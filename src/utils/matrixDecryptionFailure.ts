@@ -56,3 +56,28 @@ export const isMissingKeyDecryptionFailure = (event: any): boolean =>
 
 /** i18n node of the missing-key wording; plural keys `title_*`/`hint_*` via `count`. */
 export const MISSING_KEY_COPY_KEY = 'e2ee.message.encryption.missingKey';
+
+/**
+ * What a history-key request asks about: one entry per Megolm session behind
+ * the unreadable events (B10). Many unreadable messages usually share one
+ * session, so a new message from that session is no reason to ask again; a
+ * new session is. Events without a session id fall back to their event id,
+ * then to one shared entry.
+ */
+export const failedSessionKeys = (events: readonly unknown[]): string[] => {
+	const keys = new Set<string>();
+	events.forEach((event: any) => {
+		if (!isUndecryptedRoomEvent(event)) return;
+		const wire = event?.getWireContent?.() ?? event?.getContent?.();
+		const sessionId = wire?.session_id;
+		const eventId = event?.getId?.();
+		keys.add(
+			sessionId
+				? `session:${sessionId}`
+				: eventId
+					? `event:${eventId}`
+					: 'unknown'
+		);
+	});
+	return Array.from(keys);
+};

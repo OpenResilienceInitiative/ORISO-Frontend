@@ -358,6 +358,16 @@
 			"reveal": "Görseli göster",
 			"blocked": "Güvenlik kontrolü tarafından engellendi",
 			"error": "Güvenlik kontrolü yapılamadı – dosya kilitli kalıyor"
+		},
+		"viewer": {
+			"open": "{{name}} tam ekran aç",
+			"close": "Tam ekranı kapat",
+			"previous": "Önceki resim",
+			"next": "Sonraki resim",
+			"position": "Resim {{current}} / {{total}}",
+			"zoomIn": "Yakınlaştır",
+			"zoomOut": "Uzaklaştır",
+			"unavailable": "Bu resim artık mevcut değil."
 		}
 	},
 	"banner": {
@@ -564,6 +574,7 @@
 	"chatFlyout": {
 		"archive": "Arşiv",
 		"archiveDescription": "Arşivlenen sohbetler için bildirimler kapalıdır. Sohbet 12 ay içinde silinecek.",
+		"archiveLiveChatDescription": "Canlı sohbet misafir için de sona erer. Arşivde okunabilir kalır ve en geç 48 saat sonra silinir.",
 		"askerProfil": "Danışman profili",
 		"dataProtection": "Veri koruma",
 		"dearchive": "Arşivden çıkar",
@@ -2813,7 +2824,10 @@
 			},
 			"appointmentCancelledAbsence": {
 				"title": "Randevu iptal edildi",
-				"text": "Danışmanınız o saatte müsait değil, bu nedenle randevu iptal edildi. Görüşmede yeni bir randevu ayarlayabilirsiniz."
+				"text": "Danışmanınız o saatte müsait değil, bu nedenle randevu iptal edildi. Görüşmede yeni bir randevu ayarlayabilirsiniz.",
+				"withTime": {
+					"text": "{{appointmentDate}} saat {{appointmentTime}} randevunuz, danışmanınız o saatte müsait olmadığı için iptal edildi. Görüşmede yeni bir randevu ayarlayabilirsiniz."
+				}
 			},
 			"absenceAppointmentsCancelled": {
 				"title": "Yokluğunuz sırasında iptal edilen randevular",
@@ -2890,6 +2904,7 @@
 			"preview": {
 				"authors": "Bu önizlemedeki kişiler",
 				"unavailable": "Sohbet önizlemesi henüz mevcut değil — okumak için sohbeti açın.",
+				"loading": "Sohbet yükleniyor …",
 				"empty": "Bu sohbette henüz mesaj yok.",
 				"image": "Görsel",
 				"file": "Dosya",
@@ -7998,7 +8013,6 @@
 			"fullScreen": "Tam ekran",
 			"iframeTitle": "Grup görüntülü çağrı",
 			"connecting": "Bağlanıyor…",
-			"settingUp": "Çağrı hazırlanıyor",
 			"startFailed": "Çağrı başlatılamadı: {{message}}",
 			"openInAnotherTab": "Bu arama zaten başka bir sekmede açık. Lütfen orada devam edin."
 		},
@@ -9506,7 +9520,15 @@
 			},
 			"createCircle": "Sohbet çemberi oluştur"
 		},
-		"appointmentChanged": "Randevu değiştirildi"
+		"appointmentChanged": "Randevu değiştirildi",
+		"retention": {
+			"notice": "Daha eski randevular veri koruma nedeniyle silinir."
+		},
+		"appointmentHistory": {
+			"lastAppointment": "Son randevu: {{date}}",
+			"count_one": "{{count}} randevu",
+			"count_other": "{{count}} randevu"
+		}
 	},
 	"guestAccountMode": {
 		"label": "Misafir hesabı",

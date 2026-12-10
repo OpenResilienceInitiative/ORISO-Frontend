@@ -17,6 +17,7 @@ import { OrisoCalendar } from '../form/OrisoCalendar';
 import { OrisoTimePicker } from '../form/OrisoTimePicker';
 import { M3Dialog } from '../m3Dialog/M3Dialog';
 import { OrisoPersonSelect } from '../form/OrisoPersonSelect';
+import { colleagueAvatarIdentityOf } from './calendarAvatar';
 import { AppointmentKindTiles } from './AppointmentKindTiles';
 import { FacetIcon } from './CalendarEntryGlyph';
 import type { AppointmentFormProps, DialogForm } from './dialogForm';
@@ -303,7 +304,11 @@ export const useColleagueAppointmentForm = ({
 												]
 													.filter(Boolean)
 													.join(' · ') || undefined,
-											keywords: [c.agencyName]
+											keywords: [c.agencyName],
+											// US#1849: as every counsellor, the
+											// motif they picked, else initials;
+											// never the seekers' derived animal.
+											avatar: colleagueAvatarIdentityOf(c)
 										}))}
 									onChange={(next) =>
 										selectColleague(key, next)

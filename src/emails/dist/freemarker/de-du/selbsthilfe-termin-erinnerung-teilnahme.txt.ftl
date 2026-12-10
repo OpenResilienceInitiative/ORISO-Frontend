@@ -5,9 +5,6 @@ Dies ist eine Erinnerung an deinen bevorstehenden Termin.
 
 Du nimmst an diesem Termin teil. Mehr siehst du nach der Anmeldung.
 
-Datum: ${appointmentDate!''}
-Uhrzeit: ${appointmentTime!''}
-
 Termin ansehen:
 ${appointmentUrl!''}
 

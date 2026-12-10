@@ -591,6 +591,53 @@ export const InteractiveReplyPhone: Story = {
 	}
 };
 
+/**
+ * #2924: while its lookups are pending the preview fails closed. It shows
+ * one quiet pane instead of a "not one of your cases" notice that
+ * flipped to the chat a moment later on every click. A lookup that does
+ * not answer within 2 s ends in the fail-closed notice, never a blank pane.
+ */
+const pendingAccess = access(
+	readOnly('sessionUnknown', { contentHidden: true }),
+	{ settled: false }
+);
+const expectQuietPending = async (canvasElement: HTMLElement) => {
+	await expect(
+		canvasElement.querySelector('.conversationPreview--pending')
+	).not.toBeNull();
+	await expect(canvasElement.querySelector('.messageItem')).toBeNull();
+	// Only the screen-reader status speaks; no visible verdict yet.
+	await expect(
+		canvasElement.querySelector(
+			'.conversationPreview__notice:not(.sr-only)'
+		)
+	).toBeNull();
+	await expect(within(canvasElement).getByRole('status')).toBeInTheDocument();
+};
+
+export const PendingLookups: Story = {
+	decorators: [writablePreview()],
+	args: {
+		roomId: '!preview:oriso',
+		access: pendingAccess,
+		// Pinned: the 2 s fallback must not race the play and a11y checks.
+		pendingFallbackMs: null
+	},
+	play: async ({ canvasElement }) => expectQuietPending(canvasElement)
+};
+
+export const PendingLookupsPhone: Story = {
+	decorators: [writablePreview('100%')],
+	globals: { viewport: { value: 'phone390' } },
+	args: {
+		roomId: '!preview:oriso',
+		access: pendingAccess,
+		// Pinned: the 2 s fallback must not race the play and a11y checks.
+		pendingFallbackMs: null
+	},
+	play: async ({ canvasElement }) => expectQuietPending(canvasElement)
+};
+
 export const OpenThreadNarrowPhone: Story = {
 	decorators: [writablePreview('100%')],
 	globals: { viewport: { value: 'phone320' } },

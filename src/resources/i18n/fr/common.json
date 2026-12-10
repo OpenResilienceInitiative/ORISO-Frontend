@@ -358,6 +358,16 @@
 			"reveal": "Afficher l'image",
 			"blocked": "Bloquée par le contrôle de sécurité",
 			"error": "Contrôle de sécurité impossible – le fichier reste bloqué"
+		},
+		"viewer": {
+			"open": "Ouvrir {{name}} en plein écran",
+			"close": "Fermer le plein écran",
+			"previous": "Image précédente",
+			"next": "Image suivante",
+			"position": "Image {{current}} sur {{total}}",
+			"zoomIn": "Agrandir",
+			"zoomOut": "Réduire",
+			"unavailable": "Cette image n’est plus disponible."
 		}
 	},
 	"banner": {
@@ -564,6 +574,7 @@
 	"chatFlyout": {
 		"archive": "Archiver",
 		"archiveDescription": "Les notifications sont désactivées pour les chats archivés. Le chat sera supprimé dans 12 mois.",
+		"archiveLiveChatDescription": "Le chat en direct prend aussi fin pour l'invité. Il reste lisible dans les archives et est supprimé au plus tard après 48 heures.",
 		"askerProfil": "Profil de la conseillère",
 		"dataProtection": "Protection des données",
 		"dearchive": "Désarchiver",
@@ -2813,7 +2824,10 @@
 			},
 			"appointmentCancelledAbsence": {
 				"title": "Rendez-vous annulé",
-				"text": "La personne qui vous accompagne est absente à ce moment-là, le rendez-vous a donc été annulé. Vous pouvez fixer un nouveau rendez-vous dans la conversation."
+				"text": "La personne qui vous accompagne est absente à ce moment-là, le rendez-vous a donc été annulé. Vous pouvez fixer un nouveau rendez-vous dans la conversation.",
+				"withTime": {
+					"text": "Votre rendez-vous du {{appointmentDate}} à {{appointmentTime}} a été annulé, car la personne qui vous accompagne est absente à ce moment-là. Vous pouvez fixer un nouveau rendez-vous dans la conversation."
+				}
 			},
 			"absenceAppointmentsCancelled": {
 				"title": "Rendez-vous annulés pendant votre absence",
@@ -2890,6 +2904,7 @@
 			"preview": {
 				"authors": "Personnes dans cet aperçu",
 				"unavailable": "L'aperçu de la conversation n'est pas encore disponible — ouvrez le chat pour lire.",
+				"loading": "Chargement de la conversation …",
 				"empty": "Pas encore de messages dans cette conversation.",
 				"image": "Image jointe",
 				"file": "Fichier",
@@ -7998,7 +8013,6 @@
 			"fullScreen": "Plein écran",
 			"iframeTitle": "Appel vidéo de groupe",
 			"connecting": "Connexion…",
-			"settingUp": "Préparation de l'appel",
 			"startFailed": "Impossible de démarrer l'appel : {{message}}",
 			"openInAnotherTab": "Cet appel est déjà ouvert dans un autre onglet. Veuillez continuer là-bas."
 		},
@@ -9506,7 +9520,16 @@
 			},
 			"createCircle": "Créer un cercle de parole"
 		},
-		"appointmentChanged": "Rendez-vous modifié"
+		"appointmentChanged": "Rendez-vous modifié",
+		"retention": {
+			"notice": "Les rendez-vous plus anciens sont supprimés pour des raisons de protection des données."
+		},
+		"appointmentHistory": {
+			"lastAppointment": "Dernier rendez-vous le {{date}}",
+			"count_one": "{{count}} rendez-vous",
+			"count_many": "{{count}} rendez-vous",
+			"count_other": "{{count}} rendez-vous"
+		}
 	},
 	"guestAccountMode": {
 		"label": "Compte invité",
