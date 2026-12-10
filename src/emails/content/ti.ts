@@ -63,6 +63,21 @@ const staffAssurance =
 const securityAssurance =
 	'መሕለፊ ቃልኩም ብኢመይል ፈጺምና ኣይንሓትትን። ነዚ መላግቦ ንዝኾነ ሰብ ኣይትሃብዎ።';
 
+/**
+ * Data-protection notice for invitees (US#1029), Art. 14 GDPR / § 16 KDG.
+ * PROVISIONAL, pending legal review (Daniel): Frank chose to ship this draft
+ * on 10 Dec 2026. This constant is the one place to swap the wording for
+ * this language; translated from the German source; pending human language review.
+ */
+const inviteDataNotice = {
+	heading: 'ሓበሬታ ብዛዕባ ምሕላው ውልቃዊ ሓበሬታ (Art. 14 GDPR / § 16 KDG)',
+	text: '{{dataControllerName}} ኣብ {{offeringName}} ሕሳብ ክትረኽቡ ስምኩምን ናይ ስራሕ ኢመይል ኣድራሻኹምን ሂቡና። ነዚ ኣሰራርሓ ሓላፍነት ዘለዎ {{dataControllerName}} እዩ። ነዚ ሓበሬታ ነዚ ዕድመ ክንሰደልኩምን ሕሳብኩም ክንከፍተልኩምን ጥራይ ኢና እንጥቀመሉ። ነቲ ዕድመ እንተዘይተቐቢልኩሞ፣ ሓበሬታ ዕድመ ግዜኡ ካብ ዝሓለፈ ድሕሪ 90 መዓልቲ ይድምሰስ። ሓበሬታ ናይ ምሕታት፣ ናይ ምእራም፣ ናይ ምድምሳስ፣ ኣሰራርሓ ናይ ምድራትን ናይ ምቅዋምን መሰል ኣለኩም፣ ከምኡ’ውን ናብ ብቑዕ ተቖጻጻሪ ኣካል ምሕላው ሓበሬታ ጥርዓን ናይ ምቕራብ መሰል ኣለኩም።',
+	link: {
+		href: '{{privacyUrl}}',
+		label: 'ተወሳኺ ሓበሬታ ኣብ ፖሊሲ ብሕትነት'
+	}
+};
+
 const codeAssurance = 'መሕለፊ ቃልኩም ብኢመይል ፈጺምና ኣይንሓትትን። ነዚ ኮድ ንዝኾነ ሰብ ኣይትሃብዎ።';
 
 const accountAssurance =
@@ -321,6 +336,7 @@ export const ti: Record<EmailId, EmailContent> = {
 		panel: [{ label: 'መላግቦ ክሳብ ዝሰርሓሉ', value: '{{inviteExpiresAt}}' }],
 		cta: { label: 'ቃል ምስጢር ምረጹ', href: '{{setupUrl}}' },
 		footnote: 'ነዚ ምድላው እንተዘይተጸበኹምዎ፣ ነቲ መላግቦ ኣይትጠቐሙሉ፣ ምስ ኣመሓዳሪኹም ተራኸቡ።',
+		dataNotice: inviteDataNotice,
 		assurance: securityAssurance,
 		footer: {
 			...securityFooter,
@@ -430,6 +446,10 @@ export const ti: Record<EmailId, EmailContent> = {
 		paragraphs: [],
 		authoredBody: { html: '{{bodyHtml}}', text: '{{bodyText}}' },
 		actionSlot: '{{ctaBlock}}',
+		// US#1029: UserService fills this with the notice below for an
+		// invitation only; a plain notice in this frame gets nothing.
+		dataNotice: inviteDataNotice,
+		dataNoticeSlot: '{{dataNoticeBlock}}',
 		assuranceSlot: '{{assuranceBlock}}',
 		footer: {
 			...securityFooter,

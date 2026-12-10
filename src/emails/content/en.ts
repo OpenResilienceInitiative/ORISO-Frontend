@@ -52,6 +52,21 @@ const staffAssurance =
 const securityAssurance =
 	'We will never ask for your password by email. Do not pass this link on to anyone.';
 
+/**
+ * Data-protection notice for invitees (US#1029), Art. 14 GDPR / § 16 KDG.
+ * PROVISIONAL, pending legal review (Daniel): Frank chose to ship this draft
+ * on 10 Dec 2026. This constant is the one place to swap the wording for
+ * this language; translated from the German source; pending human language review.
+ */
+const inviteDataNotice = {
+	heading: 'Data protection notice (Art. 14 GDPR / § 16 KDG)',
+	text: '{{dataControllerName}} gave us your name and work email address so that you can get an account on {{offeringName}}. {{dataControllerName}} is responsible for this processing. We use this data only to send you this invitation and to set up your account. If you do not accept the invitation, the invitation data is deleted 90 days after it expires. You have the right of access, rectification, erasure, restriction of processing and objection, and the right to lodge a complaint with the competent data protection supervisory authority.',
+	link: {
+		href: '{{privacyUrl}}',
+		label: 'More in the privacy policy'
+	}
+};
+
 const codeAssurance =
 	'We will never ask for your password by email. Do not pass this code on to anyone.';
 
@@ -323,6 +338,7 @@ export const en: Record<EmailId, EmailContent> = {
 		cta: { label: 'Choose password', href: '{{setupUrl}}' },
 		footnote:
 			'If you were not expecting this setup, do not use the link and contact your administrator.',
+		dataNotice: inviteDataNotice,
 		assurance: securityAssurance,
 		footer: { ...securityFooter, offeredBy: platformOfferedBy }
 	},
@@ -437,6 +453,10 @@ export const en: Record<EmailId, EmailContent> = {
 		// knows: with one, UserService fills the "never pass this link on"
 		// line and the invitation note; without one (a plain notice such as
 		// "contract signed") the line is dropped and the note is neutral.
+		// US#1029: UserService fills this with the notice below for an
+		// invitation only; a plain notice in this frame gets nothing.
+		dataNotice: inviteDataNotice,
+		dataNoticeSlot: '{{dataNoticeBlock}}',
 		assuranceSlot: '{{assuranceBlock}}',
 		footer: {
 			...securityFooter,

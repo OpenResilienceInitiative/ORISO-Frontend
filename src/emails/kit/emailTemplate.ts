@@ -10,11 +10,14 @@
 import { EmailDataRow, emailListRowMarkup } from './emailAtoms';
 import { emailDocument } from './emailDocument';
 import {
+	EmailDataNotice,
 	EmailFooterContent,
 	emailAssurance,
 	emailAuthoredProse,
 	emailCallToAction,
 	emailCodePanel,
+	emailDataNotice,
+	emailDataNoticeText,
 	emailDataPanel,
 	emailFooter,
 	emailFootnote,
@@ -89,6 +92,17 @@ interface EmailContentBase {
 	secondaryAction?: EmailAction;
 	/** The reassuring line under the actions. */
 	footnote?: string;
+	/**
+	 * The data-protection notice an invitation owes its recipient (US#1029).
+	 * Rendered above the closing assurance, unless `dataNoticeSlot` is set.
+	 */
+	dataNotice?: EmailDataNotice;
+	/**
+	 * A placeholder rendered where the notice would stand, for a frame that
+	 * also carries mails without an invitation: the sender expands it into the
+	 * notice (exported from `dataNotice`) or into nothing.
+	 */
+	dataNoticeSlot?: string;
 	footer: EmailFooterContent;
 }
 
@@ -149,6 +163,11 @@ export const renderEmailHtml = (
 			? emailSecondaryAction(content.secondaryAction, brand)
 			: '') +
 		(content.footnote ? emailFootnote(content.footnote) : '') +
+		(content.dataNoticeSlot !== undefined
+			? content.dataNoticeSlot
+			: content.dataNotice
+				? emailDataNotice(content.dataNotice)
+				: '') +
 		(content.assuranceSlot !== undefined
 			? content.assuranceSlot
 			: emailAssurance(content.assurance));
@@ -230,6 +249,12 @@ export const renderEmailText = (
 	}
 	if (content.footnote) {
 		lines.push(content.footnote, '');
+	}
+
+	if (content.dataNoticeSlot !== undefined) {
+		lines.push(content.dataNoticeSlot, '');
+	} else if (content.dataNotice) {
+		lines.push(emailDataNoticeText(content.dataNotice), '');
 	}
 
 	lines.push(

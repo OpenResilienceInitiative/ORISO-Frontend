@@ -64,6 +64,21 @@ const staffAssurance =
 const securityAssurance =
 	'Şifrenizi hiçbir zaman e-postayla sormayız. Bu bağlantıyı kimseyle paylaşmayın.';
 
+/**
+ * Data-protection notice for invitees (US#1029), Art. 14 GDPR / § 16 KDG.
+ * PROVISIONAL, pending legal review (Daniel): Frank chose to ship this draft
+ * on 10 Dec 2026. This constant is the one place to swap the wording for
+ * this language; translated from the German source; pending human language review.
+ */
+const inviteDataNotice = {
+	heading: 'Veri koruma bilgilendirmesi (Art. 14 GDPR / § 16 KDG)',
+	text: '{{dataControllerName}}, {{offeringName}} üzerinde bir hesap alabilmeniz için adınızı ve iş e-posta adresinizi bize iletti. Bu işlemeden {{dataControllerName}} sorumludur. Bu verileri yalnızca size bu daveti göndermek ve hesabınızı oluşturmak için kullanırız. Daveti kabul etmezseniz davet verileri, sürenin dolmasından 90 gün sonra silinir. Erişim, düzeltme, silme, işlemenin kısıtlanması ve itiraz haklarına ve yetkili veri koruma denetim makamına şikâyette bulunma hakkına sahipsiniz.',
+	link: {
+		href: '{{privacyUrl}}',
+		label: 'Gizlilik politikasında daha fazla bilgi'
+	}
+};
+
 const codeAssurance =
 	'Şifrenizi hiçbir zaman e-postayla sormayız. Bu kodu kimseyle paylaşmayın.';
 
@@ -341,6 +356,7 @@ export const tr: Record<EmailId, EmailContent> = {
 		cta: { label: 'Şifre belirle', href: '{{setupUrl}}' },
 		footnote:
 			'Bu kurulumu beklemiyorsanız bağlantıyı kullanmayın ve yöneticinizle iletişime geçin.',
+		dataNotice: inviteDataNotice,
 		assurance: securityAssurance,
 		footer: {
 			...securityFooter,
@@ -458,6 +474,10 @@ export const tr: Record<EmailId, EmailContent> = {
 		paragraphs: [],
 		authoredBody: { html: '{{bodyHtml}}', text: '{{bodyText}}' },
 		actionSlot: '{{ctaBlock}}',
+		// US#1029: UserService fills this with the notice below for an
+		// invitation only; a plain notice in this frame gets nothing.
+		dataNotice: inviteDataNotice,
+		dataNoticeSlot: '{{dataNoticeBlock}}',
 		assuranceSlot: '{{assuranceBlock}}',
 		footer: {
 			...securityFooter,

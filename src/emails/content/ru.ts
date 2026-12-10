@@ -62,6 +62,21 @@ const staffAssurance =
 const securityAssurance =
 	'Мы никогда не спрашиваем Ваш пароль по электронной почте. Не передавайте эту ссылку никому.';
 
+/**
+ * Data-protection notice for invitees (US#1029), Art. 14 GDPR / § 16 KDG.
+ * PROVISIONAL, pending legal review (Daniel): Frank chose to ship this draft
+ * on 10 Dec 2026. This constant is the one place to swap the wording for
+ * this language; translated from the German source; pending human language review.
+ */
+const inviteDataNotice = {
+	heading: 'Информация о защите данных (Art. 14 GDPR / § 16 KDG)',
+	text: 'Ваше имя и рабочий адрес электронной почты передала нам организация {{dataControllerName}}, чтобы вы могли получить учётную запись на {{offeringName}}. Ответственность за эту обработку несёт {{dataControllerName}}. Мы используем эти данные только для того, чтобы отправить вам это приглашение и создать вашу учётную запись. Если вы не примете приглашение, данные приглашения будут удалены через 90 дней после истечения его срока. Вы имеете право на доступ, исправление, удаление, ограничение обработки и возражение, а также право подать жалобу в компетентный надзорный орган по защите данных.',
+	link: {
+		href: '{{privacyUrl}}',
+		label: 'Подробнее в политике конфиденциальности'
+	}
+};
+
 const codeAssurance =
 	'Мы никогда не спрашиваем Ваш пароль по электронной почте. Не передавайте этот код никому.';
 
@@ -334,6 +349,7 @@ export const ru: Record<EmailId, EmailContent> = {
 		cta: { label: 'Выбрать пароль', href: '{{setupUrl}}' },
 		footnote:
 			'Если Вы не ожидали эту настройку, не используйте ссылку и обратитесь к администратору.',
+		dataNotice: inviteDataNotice,
 		assurance: securityAssurance,
 		footer: {
 			...securityFooter,
@@ -448,6 +464,10 @@ export const ru: Record<EmailId, EmailContent> = {
 		paragraphs: [],
 		authoredBody: { html: '{{bodyHtml}}', text: '{{bodyText}}' },
 		actionSlot: '{{ctaBlock}}',
+		// US#1029: UserService fills this with the notice below for an
+		// invitation only; a plain notice in this frame gets nothing.
+		dataNotice: inviteDataNotice,
+		dataNoticeSlot: '{{dataNoticeBlock}}',
 		assuranceSlot: '{{assuranceBlock}}',
 		footer: {
 			...securityFooter,

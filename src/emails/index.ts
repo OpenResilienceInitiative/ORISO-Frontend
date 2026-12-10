@@ -26,6 +26,7 @@ import {
 import {
 	emailAssurance,
 	emailCallToAction,
+	emailDataNotice,
 	emailFootnote
 } from './kit/emailMolecules';
 import {
@@ -106,6 +107,30 @@ export const buildEmail = (
  * Preview-only. The values are deliberately fictional: no real counselling
  * centre, no real phone number, and an example.org host throughout.
  */
+/** Sample controller for the invitation's data-protection notice (US#1029). */
+const SAMPLE_DATA_CONTROLLER = 'Caritasverband Mainz';
+
+/**
+ * The notice UserService puts into `{{dataNoticeBlock}}` for an invitation,
+ * already filled: preview substitution is one pass, so the placeholders inside
+ * an inserted block would otherwise stay visible.
+ */
+const sampleDataNoticeBlock = (): string => {
+	const notice = deSie['einladung-freitext'].dataNotice!;
+	const fill = (value: string): string =>
+		value
+			.replace(/\{\{dataControllerName\}\}/g, SAMPLE_DATA_CONTROLLER)
+			.replace(/\{\{offeringName\}\}/g, 'Online-Beratung');
+	return emailDataNotice({
+		heading: notice.heading,
+		text: fill(notice.text),
+		link: {
+			label: notice.link.label,
+			href: 'https://beratung.example.org/datenschutz'
+		}
+	});
+};
+
 export const EMAIL_SAMPLE_VALUES: Record<string, string> = {
 	messageUrl: 'https://beratung.example.org/nachrichten',
 	loginUrl: 'https://beratung.example.org/login',
@@ -208,6 +233,11 @@ export const EMAIL_SAMPLE_VALUES: Record<string, string> = {
 	),
 	footerNote:
 		'Diese E-Mail gehört zu Ihrer Einladung und lässt sich nicht abbestellen. Bitte antworten Sie nicht darauf.',
+	// US#1029: who the invitee's data came from, named in the notice. For an
+	// invitation UserService also fills {{dataNoticeBlock}} with the notice;
+	// for a plain notice in this frame it stays empty.
+	dataControllerName: SAMPLE_DATA_CONTROLLER,
+	dataNoticeBlock: sampleDataNoticeBlock(),
 
 	// Team and platform operations.
 	teamChangeStatement:
