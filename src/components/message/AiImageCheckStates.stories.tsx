@@ -1,6 +1,7 @@
 import * as React from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, userEvent, within } from 'storybook/test';
+import { useTranslation } from 'react-i18next';
 import { AttachmentCard } from './AttachmentCard';
 import { AttachmentGate, type AttachmentGateStatus } from './AttachmentGate';
 import { AiImageScanAnimation } from './AiImageScanAnimation';
@@ -26,6 +27,8 @@ import './message.styles';
  * - **uncertain** and **check not reachable**: withheld, but anyone may fetch
  *   the file at their own risk (operator decision, amends ADR-019 fail-closed).
  * - **check switched off**: the ordinary card with download.
+ *
+ * The state texts live under `attachments.aiImageCheck` in every locale.
  */
 const meta = {
 	title: 'Components/Chat/AI image check/States',
@@ -46,31 +49,54 @@ const FILE = {
 	aspectRatio: '1 / 1'
 };
 
-const CHECKING: AttachmentGateStatus = {
-	kind: 'working',
-	label: 'Die KI prüft das Bild …',
-	overlay: <AiImageScanAnimation />
+type StateKey = 'checking' | 'notSafe' | 'uncertain' | 'unavailable';
+
+/** The gate statuses, worded from `attachments.aiImageCheck`. */
+const useAiImageCheckStatuses = (): Record<StateKey, AttachmentGateStatus> => {
+	const { t } = useTranslation();
+	const riskyActionLabel = t('attachments.aiImageCheck.riskyDownload');
+	return {
+		checking: {
+			kind: 'working',
+			label: t('attachments.aiImageCheck.checking'),
+			overlay: <AiImageScanAnimation />
+		},
+		notSafe: {
+			kind: 'blocked',
+			label: t('attachments.aiImageCheck.notSafe')
+		},
+		uncertain: {
+			kind: 'uncertain',
+			label: t('attachments.aiImageCheck.uncertain'),
+			riskyActionLabel,
+			onRiskyAction: () => undefined
+		},
+		unavailable: {
+			kind: 'error',
+			label: t('attachments.aiImageCheck.unavailable'),
+			retryLabel: t('attachments.aiImageCheck.retry'),
+			onRetry: () => undefined,
+			riskyActionLabel,
+			onRiskyAction: () => undefined
+		}
+	};
 };
 
-const NOT_SAFE: AttachmentGateStatus = {
-	kind: 'blocked',
-	label: 'Zurückgehalten: Die KI-Bildprüfung hat das Bild als nicht sicher eingestuft.'
-};
-
-const UNCERTAIN: AttachmentGateStatus = {
-	kind: 'uncertain',
-	label: 'Nicht eindeutig. Die KI konnte das Bild nicht sicher einordnen.',
-	riskyActionLabel: 'Auf eigenes Risiko herunterladen',
-	onRiskyAction: () => undefined
-};
-
-const UNAVAILABLE: AttachmentGateStatus = {
-	kind: 'error',
-	label: 'KI-Bildprüfung gerade nicht erreichbar (Netzwerk oder Dienst).',
-	retryLabel: 'Erneut prüfen',
-	onRetry: () => undefined,
-	riskyActionLabel: 'Auf eigenes Risiko herunterladen',
-	onRiskyAction: () => undefined
+const Gate = ({
+	state,
+	backdrop = false
+}: {
+	state: StateKey;
+	backdrop?: boolean;
+}) => {
+	const statuses = useAiImageCheckStatuses();
+	return (
+		<AttachmentGate
+			{...FILE}
+			status={statuses[state]}
+			backdropUrl={backdrop ? demoImage : undefined}
+		/>
+	);
 };
 
 const Column = ({ children }: { children: React.ReactNode }) => (
@@ -98,26 +124,30 @@ const Labelled = ({
 	</section>
 );
 
-const SafeLabel = () => (
-	<span
-		style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}
-		className="aiImageCheckSafe"
-	>
-		<AiImageCheckIcon
-			aria-hidden="true"
-			focusable="false"
-			style={{
-				width: 14,
-				height: 14,
-				color: 'var(--oriso-primary-text, var(--m3-primary, #a5000a))'
-			}}
-		/>
-		Bild sicher
-	</span>
-);
+const SafeLabel = () => {
+	const { t } = useTranslation();
+	return (
+		<span
+			style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}
+			className="aiImageCheckSafe"
+		>
+			<AiImageCheckIcon
+				aria-hidden="true"
+				focusable="false"
+				style={{
+					width: 14,
+					height: 14,
+					color: 'var(--oriso-primary-text, var(--m3-primary, #a5000a))'
+				}}
+			/>
+			{t('attachments.aiImageCheck.safe')}
+		</span>
+	);
+};
 
 /** The cleared picture: shown in place, opens in the real image viewer. */
 const SafeImage = () => {
+	const { t } = useTranslation();
 	const { open, viewer } = useImageViewerLauncher();
 	const item = galleryItem({
 		src: demoImage,
@@ -131,14 +161,14 @@ const SafeImage = () => {
 				fileName={FILE.fileName}
 				meta={<SafeLabel />}
 				hideActionIcon
-				actionLabel={`${FILE.fileName} herunterladen`}
+				actionLabel={t('attachments.download.aria', { name: FILE.fileName })}
 				preview={
 					<span className="attachmentCard__preview">
 						<img src={demoImage} alt={FILE.fileName} />
 					</span>
 				}
 				previewAction={{
-					label: `${FILE.fileName} im Vollbild öffnen`,
+					label: t('attachments.viewer.open', { name: FILE.fileName }),
 					attributes: imageGalleryAttributes(item),
 					onOpen: (trigger) => open(trigger, item)
 				}}
@@ -148,20 +178,23 @@ const SafeImage = () => {
 	);
 };
 
-const SwitchedOff = () => (
-	<AttachmentCard
-		action={{ kind: 'download', href: demoImage, fileName: FILE.fileName }}
-		fileName={FILE.fileName}
-		meta={FILE.meta}
-		actionLabel={`${FILE.fileName} herunterladen`}
-		actionHint="Bild herunterladen"
-		preview={
-			<span className="attachmentCard__preview">
-				<img src={demoImage} alt={FILE.fileName} />
-			</span>
-		}
-	/>
-);
+const SwitchedOff = () => {
+	const { t } = useTranslation();
+	return (
+		<AttachmentCard
+			action={{ kind: 'download', href: demoImage, fileName: FILE.fileName }}
+			fileName={FILE.fileName}
+			meta={FILE.meta}
+			actionLabel={t('attachments.download.aria', { name: FILE.fileName })}
+			actionHint={t('attachments.download.hintImage')}
+			preview={
+				<span className="attachmentCard__preview">
+					<img src={demoImage} alt={FILE.fileName} />
+				</span>
+			}
+		/>
+	);
+};
 
 export const Overview: Story = {
 	name: 'Alle Zustände',
@@ -175,26 +208,22 @@ export const Overview: Story = {
 			}}
 		>
 			<Labelled title="1 · Prüfung läuft (Empfänger)">
-				<AttachmentGate {...FILE} status={CHECKING} />
+				<Gate state="checking" />
 			</Labelled>
 			<Labelled title="2 · Prüfung läuft (Absender, eigenes Bild)">
-				<AttachmentGate
-					{...FILE}
-					status={CHECKING}
-					backdropUrl={demoImage}
-				/>
+				<Gate state="checking" backdrop />
 			</Labelled>
 			<Labelled title="3 · Bild sicher">
 				<SafeImage />
 			</Labelled>
 			<Labelled title="4 · Nicht sicher">
-				<AttachmentGate {...FILE} status={NOT_SAFE} />
+				<Gate state="notSafe" />
 			</Labelled>
 			<Labelled title="5 · Nicht eindeutig">
-				<AttachmentGate {...FILE} status={UNCERTAIN} />
+				<Gate state="uncertain" />
 			</Labelled>
 			<Labelled title="6 · Prüfung nicht erreichbar">
-				<AttachmentGate {...FILE} status={UNAVAILABLE} />
+				<Gate state="unavailable" />
 			</Labelled>
 			<Labelled title="7 · KI-Bildprüfung aus">
 				<SwitchedOff />
@@ -207,8 +236,8 @@ export const Checking: Story = {
 	name: 'Prüfung läuft',
 	render: () => (
 		<Column>
-			<AttachmentGate {...FILE} status={CHECKING} />
-			<AttachmentGate {...FILE} status={CHECKING} backdropUrl={demoImage} />
+			<Gate state="checking" />
+			<Gate state="checking" backdrop />
 		</Column>
 	),
 	play: async ({ canvasElement }) => {
@@ -254,7 +283,7 @@ export const NotSafe: Story = {
 	name: 'Nicht sicher',
 	render: () => (
 		<Column>
-			<AttachmentGate {...FILE} status={NOT_SAFE} />
+			<Gate state="notSafe" />
 		</Column>
 	),
 	play: async ({ canvasElement }) => {
@@ -269,7 +298,7 @@ export const Uncertain: Story = {
 	name: 'Nicht eindeutig — auf eigenes Risiko',
 	render: () => (
 		<Column>
-			<AttachmentGate {...FILE} status={UNCERTAIN} />
+			<Gate state="uncertain" />
 		</Column>
 	),
 	play: async ({ canvasElement }) => {
@@ -285,7 +314,7 @@ export const Unavailable: Story = {
 	name: 'Prüfung nicht erreichbar — erneut prüfen',
 	render: () => (
 		<Column>
-			<AttachmentGate {...FILE} status={UNAVAILABLE} />
+			<Gate state="unavailable" />
 		</Column>
 	),
 	play: async ({ canvasElement }) => {
@@ -296,6 +325,37 @@ export const Unavailable: Story = {
 		await expect(
 			canvas.getByRole('button', { name: 'Auf eigenes Risiko herunterladen' })
 		).toBeVisible();
+	}
+};
+
+/**
+ * The sender's own picture sits blurred behind every state, not only the scan:
+ * the state glyph has to stay on top of it.
+ */
+export const UnavailableOverSenderImage: Story = {
+	name: 'Prüfung nicht erreichbar — über dem eigenen Bild',
+	render: () => (
+		<Column>
+			<Gate state="unavailable" backdrop />
+		</Column>
+	),
+	play: async ({ canvasElement }) => {
+		const backdrop = canvasElement.querySelector(
+			'.attachmentGate__backdrop'
+		) as HTMLElement;
+		const glyph = canvasElement.querySelector(
+			'.attachmentGate__stage .attachmentGate__glyph'
+		) as HTMLElement;
+		await expect(backdrop).not.toBeNull();
+		await expect(glyph).toBeVisible();
+		// Positioned after the backdrop in the stage, so it paints above it.
+		await expect(getComputedStyle(glyph).position).toBe('relative');
+		const box = glyph.getBoundingClientRect();
+		const topmost = canvasElement.ownerDocument.elementFromPoint(
+			box.left + box.width / 2,
+			box.top + box.height / 2
+		);
+		await expect(glyph.contains(topmost)).toBe(true);
 	}
 };
 

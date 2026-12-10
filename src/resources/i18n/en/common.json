@@ -367,6 +367,15 @@
 			"zoomIn": "Zoom in",
 			"zoomOut": "Zoom out",
 			"unavailable": "This image is no longer available."
+		},
+		"aiImageCheck": {
+			"checking": "The AI is checking the image …",
+			"notSafe": "Withheld: the AI image check rated this image as not safe.",
+			"uncertain": "Unclear. The AI could not classify the image with confidence.",
+			"unavailable": "AI image check not reachable right now (network or service).",
+			"retry": "Check again",
+			"riskyDownload": "Download at your own risk",
+			"safe": "Image safe"
 		}
 	},
 	"banner": {

@@ -370,6 +370,15 @@
 			"zoomIn": "Vergrößern",
 			"zoomOut": "Verkleinern",
 			"unavailable": "Dieses Bild ist nicht mehr verfügbar."
+		},
+		"aiImageCheck": {
+			"checking": "Die KI prüft das Bild …",
+			"notSafe": "Zurückgehalten: Die KI-Bildprüfung hat das Bild als nicht sicher eingestuft.",
+			"uncertain": "Nicht eindeutig. Die KI konnte das Bild nicht sicher einordnen.",
+			"unavailable": "KI-Bildprüfung gerade nicht erreichbar (Netzwerk oder Dienst).",
+			"retry": "Erneut prüfen",
+			"riskyDownload": "Auf eigenes Risiko herunterladen",
+			"safe": "Bild sicher"
 		}
 	},
 	"banUser": {

@@ -305,7 +305,9 @@
 		},
 		"download": {
 			"label": "Télécharger",
-			"aria": "Télécharger {{name}}"
+			"aria": "Télécharger {{name}}",
+			"hintImage": "Télécharger l’image",
+			"hintFile": "Télécharger le fichier"
 		},
 		"error": {
 			"format": {
@@ -368,6 +370,15 @@
 			"zoomIn": "Agrandir",
 			"zoomOut": "Réduire",
 			"unavailable": "Cette image n’est plus disponible."
+		},
+		"aiImageCheck": {
+			"checking": "L’IA vérifie l’image …",
+			"notSafe": "Retenue : le contrôle d’image par IA a jugé cette image non sûre.",
+			"uncertain": "Pas clair. L’IA n’a pas pu classer l’image avec certitude.",
+			"unavailable": "Contrôle d’image par IA momentanément injoignable (réseau ou service).",
+			"retry": "Vérifier à nouveau",
+			"riskyDownload": "Télécharger à vos risques",
+			"safe": "Image sûre"
 		}
 	},
 	"banner": {
@@ -2435,6 +2446,10 @@
 			"cancel": "Annuler",
 			"remove": "Supprimer le rappel",
 			"notSentYet": "Aperçu : votre choix est enregistré sur cet appareil. Les rappels seront envoyés dès que le serveur les prendra en charge."
+		},
+		"aiImageCheck": {
+			"approved": "Validée par le contrôle d’image par IA",
+			"checking": "Contrôle d’image par IA en cours"
 		}
 	},
 	"navigation": {

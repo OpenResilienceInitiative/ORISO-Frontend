@@ -305,7 +305,9 @@
 		},
 		"download": {
 			"label": "ምውራድ",
-			"aria": "{{name}} ኣውርድ"
+			"aria": "{{name}} ኣውርድ",
+			"hintImage": "ስእሊ ኣውርድ",
+			"hintFile": "ፋይል ኣውርድ"
 		},
 		"error": {
 			"format": {
@@ -368,6 +370,15 @@
 			"zoomIn": "ኣግፍሕ",
 			"zoomOut": "ኣንእስ",
 			"unavailable": "እዚ ስእሊ ደጊሙ ኣይርከብን እዩ።"
+		},
+		"aiImageCheck": {
+			"checking": "AI ነቲ ስእሊ ይምርምሮ ኣሎ …",
+			"notSafe": "ተዓጊቱ፦ ናይ AI ምርመራ ስእሊ እዚ ስእሊ ውሑስ ኣይኮነን ኢሉ ገምጊሙዎ።",
+			"uncertain": "ንጹር ኣይኮነን። AI ነቲ ስእሊ ብርግጽ ክፈልጦ ኣይከኣለን።",
+			"unavailable": "ናይ AI ምርመራ ስእሊ ሕጂ ኣይርከብን (መርበብ ወይ ኣገልግሎት)።",
+			"retry": "እንደገና መርምር",
+			"riskyDownload": "ብናትካ ሓላፍነት ኣውርድ",
+			"safe": "ስእሊ ውሑስ እዩ"
 		}
 	},
 	"banner": {
@@ -2409,6 +2420,10 @@
 			"cancel": "ሰርዝ",
 			"remove": "መዘኻኸሪ ደምስስ",
 			"notSentYet": "ቅድመ-ርእይቶ፦ ምርጫኹም ኣብዚ መሳርሒ ተዓቂቡ ኣሎ። መዘኻኸሪታት ሰርቨር ምስ ደገፎም ክለኣኹ እዮም።"
+		},
+		"aiImageCheck": {
+			"approved": "ብናይ AI ምርመራ ስእሊ ጸዲቑ",
+			"checking": "ናይ AI ምርመራ ስእሊ ይካየድ ኣሎ"
 		}
 	},
 	"navigation": {
