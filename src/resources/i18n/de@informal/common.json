@@ -5,8 +5,7 @@
 		}
 	},
 	"consultant": {
-		"assignedLabel": "Deine Beratungsperson",
-		"label": "Beratungsperson"
+		"assignedLabel": "Deine Beratungsperson"
 	},
 	"contactSheet": {
 		"missingEmail": "Hinterlege zuerst eine E-Mail-Adresse in deinem Profil.",
