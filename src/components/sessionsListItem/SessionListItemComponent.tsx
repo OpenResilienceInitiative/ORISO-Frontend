@@ -2155,6 +2155,11 @@ export const SessionListItemComponent = ({
 								visibility={chatroomSettingsMenu}
 								onChatSettings={handleChatSettings}
 								onArchive={handleArchiveSession}
+								archiveDescriptionKey={
+									modality === Modality.LIVE_CHAT
+										? 'chatFlyout.archiveLiveChatDescription'
+										: undefined
+								}
 								onDearchive={handleDearchiveSession}
 								onRequestHelp={handleRequestHelp}
 								legalLinks={legalLinks}
@@ -2567,14 +2572,21 @@ export const SessionListItemComponent = ({
 										presence={activeSession.queuePresence}
 									/>
 								)}
-								{sessionListTab === SESSION_LIST_TAB_ARCHIVE &&
-									isFinishedLiveChat(activeSession) && (
-										<LiveChatDeletionNote
-											endedAtSeconds={
-												activeSession.item?.messageDate
-											}
-										/>
-									)}
+								{sessionListTab ===
+									SESSION_LIST_TAB_ARCHIVE && (
+									<LiveChatDeletionNote
+										deletionDate={
+											activeSession.item
+												?.liveChatDeletionDate
+										}
+										endedAtSeconds={
+											isFinishedLiveChat(activeSession)
+												? activeSession.item
+														?.messageDate
+												: undefined
+										}
+									/>
+								)}
 								{modality === Modality.LIVE_CHAT && (
 									<div
 										className={clsx(

@@ -2654,6 +2654,80 @@ export const LiveChat: Story = {
 };
 
 /**
+ * Dec 2026: a live chat the counsellor archived (or that ended) stays readable
+ * in the archive until the server removes it; the card says by when. The date
+ * comes from the server (`liveChatDeletionDate`), at the latest 48 hours.
+ */
+const liveChatInTheArchive: Story = {
+	parameters: {
+		router: {
+			initialPath:
+				'/sessions/consultant/sessionView?sessionListTab=archive'
+		}
+	},
+	render: () => {
+		seedMatrixRoom(2);
+		return (
+			<RuntimeSessionListItem
+				lastMessage="Das soll aber einzigartig"
+				sessionOverrides={{
+					registrationType: 'ANONYMOUS' as any,
+					status: 4 as any,
+					// Midday UTC: the 6th in every time zone a test runs in.
+					liveChatDeletionDate: '2026-12-06T11:00:00Z'
+				}}
+			/>
+		);
+	},
+	play: async ({ canvasElement }) => {
+		const [row] = await settledRows(canvasElement);
+		await expect(
+			part(row, '.sessionsListItem__liveChatDeletion').textContent
+		).toMatch(/06\.12/);
+		await expectOrdinarySessionCards(canvasElement);
+		// The note is no title line: at most two lines, clipped with an ellipsis
+		// and inside the card (AGENTS.md, session cards).
+		const note = part(row, '.sessionsListItem__liveChatDeletion');
+		const style = getComputedStyle(note);
+		await expect(style.webkitLineClamp).toBe('2');
+		await expect(style.overflow).toBe('hidden');
+		const card = row.getBoundingClientRect();
+		const box = note.getBoundingClientRect();
+		await expect(box.left).toBeGreaterThanOrEqual(card.left);
+		await expect(box.right).toBeLessThanOrEqual(card.right);
+	}
+};
+
+/** #2856: archiving a running Live Chat ends it for the guest; the menu says so. */
+export const LiveChatMenuArchiveHint: Story = {
+	...LiveChat,
+	name: 'Live-Chat — Menü: Archivieren beendet auch für den Gast (#2856)',
+	play: async ({ canvasElement }) => {
+		const [row] = await settledRows(canvasElement);
+		await userEvent.click(part(row, '.sessionsListItem__menuIcon'));
+		await waitFor(() =>
+			expect(
+				within(document.body).getByText(/auch für den Gast beendet/)
+			).toBeTruthy()
+		);
+		await expect(
+			within(document.body).getByText(/spätestens 48 Stunden/)
+		).toBeTruthy();
+	}
+};
+
+export const LiveChatInTheArchive: Story = {
+	...liveChatInTheArchive,
+	name: 'Live-Chat im Archiv — wird spätestens am … gelöscht'
+};
+
+export const LiveChatInTheArchiveOnThePhone: Story = {
+	...liveChatInTheArchive,
+	name: 'Live-Chat im Archiv — 390 px',
+	globals: { viewport: { value: 'phone390' } }
+};
+
+/**
  * FE#1134: in dark the selected card is the deep brand fill; the Live Chat
  * label and mark take the card's own ink instead of the light-mode red.
  */

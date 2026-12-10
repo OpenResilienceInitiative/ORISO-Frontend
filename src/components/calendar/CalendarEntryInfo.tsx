@@ -239,7 +239,8 @@ export const CalendarEntryInfo = ({
 							<CalendarPersonAvatar
 								className="calendarEntryInfo__avatar"
 								name={person}
-								avatar={colleague ? undefined : entry.avatar}
+								avatar={entry.avatar}
+								colleague={colleague}
 								size={HERO_AVATAR_PX}
 							/>
 						) : (

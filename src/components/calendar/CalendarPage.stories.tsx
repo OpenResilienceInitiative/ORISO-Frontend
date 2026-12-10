@@ -958,6 +958,36 @@ export const QuickEntryNarrowsList: Story = {
 	}
 };
 
+/**
+ * US#1849: in "Mit wem?" → Kolleg:innen each colleague shows their own
+ * avatar: A. Kaya the owl she picked, E. Demir (no pick) his initials on
+ * the brand circle, never an advice seeker's tone.
+ */
+export const QuickEntryColleagueAvatars: Story = {
+	name: 'Quick entry — colleagues with their own avatars (US#1849)',
+	args: { initialView: 'list' },
+	play: async ({ canvasElement }) => {
+		await userEvent.click(await findCy('calendar-quick-input'));
+		await userEvent.click(await findCy('calendar-quick-who-colleagues'));
+		const person = (id: string) =>
+			canvasElement.querySelector<HTMLElement>(
+				`[data-cy="calendar-quick-person-${id}"]`
+			);
+		await waitFor(() =>
+			expect(
+				person('kaya')?.querySelector(
+					'[data-testid="counsellor-avatar"][data-avatar-kind="ICON"]'
+				)
+			).not.toBeNull()
+		);
+		const initials = person('demir')!.querySelector(
+			'.calendarQuick__personAvatar'
+		)!;
+		await expect(initials.className).toContain('calAvatar--counsellor');
+		await expect(initials.textContent).toBe('ED');
+	}
+};
+
 export const RealAvatarsListPhone: Story = {
 	name: 'Real avatars — list, phone 390 px (FE#2325)',
 	args: { initialView: 'list', compact: true },
@@ -1587,6 +1617,31 @@ export const SplitView: Story = {
 		await expect(canvas.getAllByText('alle frei').length).toBeGreaterThan(
 			0
 		);
+	}
+};
+
+/**
+ * US#1849: each colleague column is headed by the colleague's own avatar:
+ * A. Kaya's owl, E. Demir's initials on the counsellor circle.
+ */
+export const SplitViewColleagueAvatars: Story = {
+	name: 'Side by side — colleagues with their own avatars (US#1849)',
+	args: { initialView: 'split', shownColleagues: ['kaya', 'demir'] },
+	play: async ({ canvasElement }) => {
+		const head = (id: string) =>
+			canvasElement.querySelector<HTMLElement>(
+				`[data-cy="calendar-split-column-${id}"] .calendarSplit__head`
+			);
+		await waitFor(() =>
+			expect(
+				head('kaya')?.querySelector(
+					'[data-testid="counsellor-avatar"][data-avatar-kind="ICON"]'
+				)
+			).not.toBeNull()
+		);
+		await expect(
+			head('demir')?.querySelector('.calendarSplit__avatar')?.className
+		).toContain('calAvatar--counsellor');
 	}
 };
 

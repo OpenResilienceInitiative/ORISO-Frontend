@@ -951,6 +951,9 @@ export const NotificationsCenter = () => {
 	// preview would hide (room not joined, group not started, curtained)
 	// keeps its detail view — the entry's text and "Next notification" —
 	// instead of a blank read-only notice. Message entries keep the notice.
+	// #2924: `conversation.preview` is held per card while a refresh re-runs
+	// the lookups, so a settled detail view does not drop into the
+	// conversation pane and back.
 	const callEntryPreviewHidden = Boolean(
 		showEventBar && conversation.preview?.hidesContentSettled
 	);
@@ -1658,6 +1661,7 @@ export const NotificationsCenter = () => {
 									conversation.preview?.threadRootId
 								}
 								access={conversation.preview ?? undefined}
+								latchKey={conversation.latchKey}
 								openedThreadRootId={
 									conversation.openedThreadRootId
 								}

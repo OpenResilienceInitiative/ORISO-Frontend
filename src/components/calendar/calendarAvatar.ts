@@ -37,21 +37,33 @@ export const initialsOf = (name: string) =>
  */
 export const COLLEAGUE_AVATAR_CLASS = 'calAvatar--counsellor';
 
-/** A colleague's picked motif as a person avatar; none without a pick. */
-export const colleagueAvatarOf = (colleague: {
+/** The parts of a colleague their avatar is made from. */
+export interface ColleagueAvatarSource {
 	id: string;
 	displayName: string;
 	secondaryLabel?: string;
 	avatar?: AvatarIdentity;
-}): CalendarPersonAvatar | undefined => {
-	const choice = counsellorChoiceOf(chosenAvatarOf(colleague.avatar));
-	return choice.kind === 'motif'
-		? {
-				userId: colleague.id,
-				username: colleague.secondaryLabel ?? colleague.displayName,
-				choice
-			}
-		: undefined;
+}
+
+/**
+ * US#1849: a colleague as a person avatar on the counsellor rule, with
+ * initials as the choice when they picked no motif. For a shared avatar
+ * (e.g. `OrisoPersonSelect`) that must never fall back to a derived animal.
+ */
+export const colleagueAvatarIdentityOf = (
+	colleague: ColleagueAvatarSource
+): CalendarPersonAvatar => ({
+	userId: colleague.id,
+	username: colleague.secondaryLabel ?? colleague.displayName,
+	choice: counsellorChoiceOf(chosenAvatarOf(colleague.avatar))
+});
+
+/** A colleague's picked motif as a person avatar; none without a pick. */
+export const colleagueAvatarOf = (
+	colleague: ColleagueAvatarSource
+): CalendarPersonAvatar | undefined => {
+	const identity = colleagueAvatarIdentityOf(colleague);
+	return identity.choice?.kind === 'motif' ? identity : undefined;
 };
 
 /** The modifier class for a person's avatar; `me` for one's own. */
