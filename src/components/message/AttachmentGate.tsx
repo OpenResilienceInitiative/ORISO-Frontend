@@ -48,10 +48,10 @@ export type AttachmentGateStatus =
 			/** What is being looked at, when it is more than one thing. */
 			checks?: AttachmentGateCheck[];
 			/**
-			 * Replaces the file glyph on the poster, e.g. the assistant robot
-			 * while the AI image check looks at a picture.
+			 * Covers the whole poster instead of the file glyph and the default
+			 * scan band, e.g. the AI image check looking the picture over.
 			 */
-			illustration?: React.ReactNode;
+			overlay?: React.ReactNode;
 	  }
 	/** The check rejected the file. It is neither rendered nor linked. */
 	| { kind: 'blocked'; label: string }
@@ -146,8 +146,7 @@ export const AttachmentGate = ({
 					: status.kind === 'working'
 						? ShieldOutlinedIcon
 						: glyphForMimeType(mimeType);
-	const illustration =
-		status.kind === 'working' ? status.illustration : undefined;
+	const overlay = status.kind === 'working' ? status.overlay : undefined;
 	const riskyAction =
 		(status.kind === 'error' || status.kind === 'uncertain') &&
 		status.riskyActionLabel ? (
@@ -270,7 +269,7 @@ export const AttachmentGate = ({
 				poster && 'attachmentGate--poster',
 				status.kind === 'working' && 'attachmentGate--working',
 				status.kind === 'uncertain' && 'attachmentGate--uncertain',
-				illustration && 'attachmentGate--illustrated',
+				overlay && 'attachmentGate--overlaid',
 				backdropUrl && 'attachmentGate--backdrop',
 				refused && 'attachmentGate--refused',
 				status.kind === 'blocked' && 'attachmentCard--blocked',
@@ -293,13 +292,8 @@ export const AttachmentGate = ({
 								aria-hidden="true"
 							/>
 						)}
-						{illustration ? (
-							<div
-								className="attachmentGate__illustration"
-								aria-hidden="true"
-							>
-								{illustration}
-							</div>
+						{overlay ? (
+							<div className="attachmentGate__overlay">{overlay}</div>
 						) : (
 							<Glyph
 								className="attachmentGate__glyph"

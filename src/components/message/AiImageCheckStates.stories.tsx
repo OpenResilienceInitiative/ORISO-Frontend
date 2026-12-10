@@ -3,7 +3,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, userEvent, within } from 'storybook/test';
 import { AttachmentCard } from './AttachmentCard';
 import { AttachmentGate, type AttachmentGateStatus } from './AttachmentGate';
-import { CarimatRobotIcon } from '../carimat/AssistantIdentity';
+import { AiImageScanAnimation } from './AiImageScanAnimation';
 import { useImageViewerLauncher } from '../imageViewer/useImageViewerLauncher';
 import {
 	galleryItem,
@@ -16,8 +16,8 @@ import './message.styles';
  * Every state an image goes through in a room where the Träger switched the
  * AI image check on (ADR-019, product owner decisions of 9 and 10 Dec 2026):
  *
- * - **checking**: the assistant robot looks the picture over (loops while the
- *   check runs, the one allowed exception to play-once). The sender sees their
+ * - **checking**: a scan runs over the whole square frame (Lottie, loops while
+ *   the check runs, the one allowed exception to play-once). The sender sees their
  *   own picture blurred behind it; a recipient never does, their copy is still
  *   with the scanner.
  * - **safe**: shown at once, opens full screen in the existing image viewer.
@@ -43,13 +43,13 @@ const FILE = {
 	mimeType: 'image/png',
 	fileName: 'ausblick.png',
 	meta: 'PNG · 1,20 MB',
-	aspectRatio: '3 / 2'
+	aspectRatio: '1 / 1'
 };
 
 const CHECKING: AttachmentGateStatus = {
 	kind: 'working',
 	label: 'Die KI prüft das Bild …',
-	illustration: <CarimatRobotIcon />
+	overlay: <AiImageScanAnimation />
 };
 
 const NOT_SAFE: AttachmentGateStatus = {
@@ -217,7 +217,7 @@ export const Checking: Story = {
 		const status = await canvas.findAllByRole('status');
 		await expect(status[0]).toHaveTextContent('Die KI prüft das Bild');
 		await expect(
-			canvasElement.querySelectorAll('.attachmentGate__illustration')
+			canvasElement.querySelectorAll('.attachmentGate__overlay .aiImageScan')
 		).toHaveLength(2);
 		// Only the sender's own card shows the picture, and only blurred.
 		const backdrops = canvasElement.querySelectorAll(
