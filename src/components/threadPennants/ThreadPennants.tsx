@@ -55,6 +55,7 @@ export const ThreadPennants = ({
 	const { t } = useTranslation();
 	const rowRef = useRef<HTMLDivElement | null>(null);
 	const measureRef = useRef<HTMLDivElement | null>(null);
+	const compactMeasureRef = useRef<HTMLDivElement | null>(null);
 	const moreRef = useRef<HTMLSpanElement | null>(null);
 	const [menuOpen, setMenuOpen] = useState(false);
 
@@ -74,9 +75,10 @@ export const ThreadPennants = ({
 		)
 		.join('|');
 
-	const { visible, hidden } = useMeasuredOverflow({
+	const { visible, hidden, compact } = useMeasuredOverflow({
 		rowRef,
 		measureRef,
+		compactMeasureRef,
 		count: threads.length,
 		contentKey,
 		pinnedIndex
@@ -269,7 +271,10 @@ export const ThreadPennants = ({
 
 	return (
 		<div
-			className="roomThreadPennants"
+			className={clsx(
+				'roomThreadPennants',
+				compact && 'roomThreadPennants--compact'
+			)}
 			ref={rowRef}
 			data-cy="session-header-thread-pennants"
 		>
@@ -304,6 +309,15 @@ export const ThreadPennants = ({
 			    widths decide which pennants fit. Never read, never focused. */}
 			<div className="roomThreadPennants__measureBox" aria-hidden inert>
 				<div className="roomThreadPennants__measure" ref={measureRef}>
+					{threads.map((thread) => renderPennant(thread, true))}
+					{renderMore(Math.max(threads.length, 9), true)}
+				</div>
+				{/* The same copy in compact form (bubble and count): used when
+				    the open pennant and "+n" do not fit with excerpts (#2848). */}
+				<div
+					className="roomThreadPennants__measure roomThreadPennants__measure--compact"
+					ref={compactMeasureRef}
+				>
 					{threads.map((thread) => renderPennant(thread, true))}
 					{renderMore(Math.max(threads.length, 9), true)}
 				</div>

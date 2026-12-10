@@ -135,22 +135,39 @@
 	font-variant-numeric: tabular-nums;
 }
 
-// Phone: like the other pennants, only the bubble and the count; the
-// excerpt and number stay in the tooltip and the accessible name. More
-// threads then fit before the "+n".
-@media (width < 600px) {
-	.appointmentPennant--thread {
-		gap: 4px;
-		padding-right: 6px;
-	}
+// Compact thread pennant: the bubble and the count only; the excerpt and
+// number stay in the tooltip and the accessible name.
+@mixin thread-pennant-compact {
+	gap: 4px;
+	padding-right: 6px;
 
 	.threadPennant__excerpt {
 		display: none;
 	}
 
-	.threadPennant--more {
+	&.threadPennant--more {
 		padding: 0 8px;
 	}
+}
+
+// Phone: like the other pennants, compact, so more threads fit before "+n".
+@media (width < 600px) {
+	.appointmentPennant--thread {
+		@include thread-pennant-compact;
+	}
+}
+
+// A narrow row (the chat column beside an open side panel) goes compact when
+// the open pennant and "+n" would not fit with excerpts (#2848). Only the
+// row's own pennants change: the full-size measuring copy inside the row must
+// keep its excerpts, or the row would flip back on the next measurement. The
+// compact measuring copy always wears the compact form.
+.roomThreadPennants--compact > .appointmentPennant--thread,
+.roomThreadPennants--compact
+	> .roomThreadPennants__moreWrap
+	> .appointmentPennant--thread,
+.roomThreadPennants__measure--compact > .appointmentPennant--thread {
+	@include thread-pennant-compact;
 }
 
 html[data-oriso-personal-scheme='dark'] .appointmentPennant--thread {
