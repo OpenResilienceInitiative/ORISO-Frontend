@@ -5,6 +5,7 @@ import {
 	seedLastActivity,
 	toStackParticipants
 } from './headerParticipants';
+import { askerAvatarOf } from '../../utils/askerName';
 
 const event = (sender: string, ts: number) => ({
 	getSender: () => sender,
@@ -113,5 +114,27 @@ describe('header participants (T4)', () => {
 			{ isSystemUser: () => false }
 		);
 		expect(member.isCounsellor).toBe(false);
+	});
+
+	/**
+	 * FE#2346 follow-up: in the enquiry stage the header drew another animal
+	 * than the list card. The Matrix id (`@swallow_charlie_6032:server`) is a
+	 * handle, not a name, so no animal was read from it; the session's
+	 * username names the swallow, as on the card.
+	 */
+	it("draws the animal the asker's username names, as the list card does", () => {
+		const [asker] = toStackParticipants(
+			[{ userId: '@swallow_charlie_6032:dev.oriso.org', name: '' }],
+			new Map(),
+			{
+				askerMatrixUserId: '@swallow_charlie_6032:dev.oriso.org',
+				askerUsername: 'swallow_charlie_6032',
+				isSystemUser: () => false
+			}
+		);
+		expect(
+			askerAvatarOf({ seed: asker.userId, username: asker.username })
+				.file
+		).toBe('swallow.svg');
 	});
 });

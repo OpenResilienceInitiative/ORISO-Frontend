@@ -1041,6 +1041,29 @@ export const MailHandleShowsTheRole: Story = usernameTitleStory(
 );
 
 /**
+ * Dev check 10 Dec 2026 (#2346): the enquiry card showed a swallow for
+ * `swallow_charlie_6032`, the header another animal. The header now draws
+ * the animal the session username names, as the list card does.
+ */
+export const AskerAnimalMatchesListCard: Story = {
+	render: () =>
+		renderSessionHeader({
+			session: buildSingleSession(STATUS_ENQUIRY, {
+				username: 'swallow_charlie_6032'
+			}),
+			members: [{ userId: ASKER_MATRIX_ID, name: 'swallow_charlie_6032' }]
+		}),
+	play: async ({ canvasElement }) => {
+		await waitFor(() => {
+			const asker = canvasElement.querySelector(
+				`[data-cy="participant-avatar"][data-user-id="${ASKER_MATRIX_ID}"] [data-avatar-id]`
+			);
+			expect(asker?.getAttribute('data-avatar-id')).toBe('swallow');
+		});
+	}
+};
+
+/**
  * Frank, 2 Dec 2026: the counsellor's name + role block opens the
  * Ratsuchendenprofil, like the menu row: a real link, reachable by keyboard,
  * with a hover tint and a focus ring inside its box — the header never moves.

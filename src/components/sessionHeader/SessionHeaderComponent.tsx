@@ -859,6 +859,7 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 					askerDisplayName: isRegisteredAskerSession
 						? undefined
 						: headerContactName,
+					askerUsername: activeSession.user?.username,
 					isSystemUser: isSystemMatrixUser,
 					isGroup: Boolean(activeSession.isGroup),
 					moderatorIds: activeSession.item?.moderators
@@ -905,6 +906,7 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 		activeSession.rid,
 		askerMatrixUserId,
 		headerContactName,
+		activeSession.user?.username,
 		isRegisteredAskerSession,
 		activeSession.isGroup,
 		activeSession.item?.moderators
