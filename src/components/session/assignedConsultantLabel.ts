@@ -23,6 +23,16 @@ const isRegisteredAskerOneOnOne = (
 		(role) => role === 'ANONYMOUS' || role === 'CONSULTANT'
 	);
 
+/**
+ * Whether a counsellor name may be shown to an advice seeker: never a login
+ * (e-mail shaped), a Matrix ID, a raw guest login or an encoded name.
+ */
+export const isPublishableCounsellorName = (value: string): boolean =>
+	!isEmailShapedLogin(value) &&
+	!isMatrixUserId(value) &&
+	!isLegacyGuestLoginLabel(value) &&
+	!value.startsWith('enc.');
+
 /** Undefined means another viewer or modality. Null means no counsellor is assigned. */
 export const resolveAssignedConsultantLabel = (
 	session: ExtendedSessionInterface,
@@ -36,13 +46,7 @@ export const resolveAssignedConsultantLabel = (
 
 	for (const candidate of [consultant.displayName, consultant.username]) {
 		const value = candidate?.trim();
-		if (
-			value &&
-			!isEmailShapedLogin(value) &&
-			!isMatrixUserId(value) &&
-			!isLegacyGuestLoginLabel(value) &&
-			!value.startsWith('enc.')
-		) {
+		if (value && isPublishableCounsellorName(value)) {
 			return value;
 		}
 	}

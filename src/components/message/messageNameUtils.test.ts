@@ -8,6 +8,10 @@ import {
 	resolveOwnConsultantName
 } from './messageNameUtils';
 
+// Stand-in for the header's filter (assignedConsultantLabel), which needs a DOM.
+const isPublishableCounsellorName = (name: string) =>
+	!name.includes('@') && !name.includes('_at_') && !name.startsWith('enc.');
+
 describe('formatMessagePersonName', () => {
 	it('prefers the display name over the real name (#1486)', () => {
 		expect(
@@ -114,6 +118,43 @@ describe('resolveIncomingConsultantNameForAsker', () => {
 				username: 'karina.p'
 			})
 		).toEqual({ displayName: 'karina.p' });
+	});
+});
+
+describe('resolveIncomingConsultantNameForAsker after a handover (#2934)', () => {
+	it('names a sender who is not the case owner by their own name', () => {
+		expect(
+			resolveIncomingConsultantNameForAsker({
+				sessionConsultantDisplayName: 'Counsellor A',
+				senderIsAssignedConsultant: false,
+				isPublishableName: isPublishableCounsellorName,
+				matrixDisplayName: 'Counsellor B'
+			})
+		).toEqual({ displayName: 'Counsellor B' });
+	});
+
+	it('skips login-shaped names and falls back to the neutral label', () => {
+		expect(
+			resolveIncomingConsultantNameForAsker({
+				sessionConsultantDisplayName: 'Counsellor A',
+				senderIsAssignedConsultant: false,
+				isPublishableName: isPublishableCounsellorName,
+				neutralLabel: 'Counsellor',
+				matrixDisplayName: 'b.login@example.org',
+				eventDisplayName: '@b:example.org',
+				username: 'enc.mfxg63s7gezte'
+			})
+		).toEqual({ displayName: 'Counsellor' });
+	});
+
+	it('keeps the session name for the case owner', () => {
+		expect(
+			resolveIncomingConsultantNameForAsker({
+				sessionConsultantDisplayName: 'Counsellor A',
+				senderIsAssignedConsultant: true,
+				matrixDisplayName: 'a_login'
+			})
+		).toEqual({ displayName: 'Counsellor A' });
 	});
 });
 
