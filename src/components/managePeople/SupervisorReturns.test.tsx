@@ -2,6 +2,7 @@
 import * as React from 'react';
 import { afterEach, it, expect, vi } from 'vite-plus/test';
 import {
+	act,
 	cleanup,
 	render,
 	screen,
@@ -51,9 +52,89 @@ it('keeps login available if optional returns cannot load and handles a stale an
 	api.mockResolvedValueOnce([
 		{ id: 72, sessionId: 14, standInName: 'Patty' }
 	]);
-	api.mockRejectedValueOnce(new Error('Stale return'));
+	api.mockRejectedValueOnce(new Error('Transient failure'));
 	render(<SupervisorReturns />);
 	fireEvent.click(await screen.findByText('managePeople.replace.take_back'));
-	expect(api).toHaveBeenLastCalledWith(localErrors);
+	expect(api).toHaveBeenLastCalledWith(
+		expect.objectContaining({
+			responseHandling: [
+				FETCH_ERRORS.NO_MATCH,
+				FETCH_ERRORS.CATCH_ALL_EXCEPT_UNAUTHORIZED
+			]
+		})
+	);
 	expect(await screen.findByRole('alert')).toBeTruthy();
+});
+
+it.each([{ tenantId: 2 }, { iss: 'other-issuer' }, { sid: 'new-login' }])(
+	'discards the previous case when the login scope changes: %j',
+	async (change) => {
+		const { AUTH_SESSION_CHANGE_EVENT } = await import(
+			'../sessionCookie/accessSessionCookie'
+		);
+		const login = (extra = {}) => {
+			const claims = {
+				iss: 'issuer',
+				sub: 'user',
+				tenantId: 1,
+				sid: 'login',
+				...extra
+			};
+			document.cookie =
+				'keycloak=x.' + btoa(JSON.stringify(claims)) + '.x;path=/';
+			window.dispatchEvent(new Event(AUTH_SESSION_CHANGE_EVENT));
+		};
+		const load = vi
+			.fn()
+			.mockResolvedValueOnce([
+				{ id: 1, sessionId: 41, standInName: 'First' }
+			])
+			.mockResolvedValueOnce([
+				{ id: 2, sessionId: 52, standInName: 'Second' }
+			]);
+		try {
+			login();
+			render(
+				<SupervisorReturns userId="user" load={load} answer={vi.fn()} />
+			);
+			expect(await screen.findByText(/#41/)).toBeTruthy();
+			act(() => login(change));
+			expect(screen.queryByText(/#41/)).toBeNull();
+			expect(await screen.findByText(/#52/)).toBeTruthy();
+			fireEvent.click(screen.getByText('managePeople.replace.later'));
+			await waitFor(() =>
+				expect(screen.queryByRole('dialog')).toBeNull()
+			);
+			act(() => login({ ...change, exp: 999 }));
+			expect(load).toHaveBeenCalledTimes(2);
+			load.mockResolvedValueOnce([
+				{ id: 2, sessionId: 52, standInName: 'Second' }
+			]);
+			act(() => login({ ...change, sid: 'later-login' }));
+			expect(await screen.findByText(/#52/)).toBeTruthy();
+		} finally {
+			document.cookie = 'keycloak=;max-age=0;path=/';
+			sessionStorage.clear();
+		}
+	}
+);
+
+it('reloads remaining offers when a different client has already resolved this return', async () => {
+	const { fetchData, FETCH_ERRORS } = await import('../../api/fetchData');
+	const api = vi.mocked(fetchData);
+	api.mockResolvedValueOnce([{ id: 1, sessionId: 41, standInName: 'First' }])
+		.mockRejectedValueOnce(new Error(FETCH_ERRORS.NO_MATCH))
+		.mockResolvedValueOnce([
+			{ id: 2, sessionId: 52, standInName: 'Second' }
+		]);
+	render(<SupervisorReturns />);
+	fireEvent.click(await screen.findByText('managePeople.replace.take_back'));
+	expect(await screen.findByText(/#52/)).toBeTruthy();
+	expect(screen.queryByText(/#41/)).toBeNull();
+	expect(api).toHaveBeenCalledWith(
+		expect.objectContaining({
+			method: 'PUT',
+			responseHandling: expect.arrayContaining([FETCH_ERRORS.NO_MATCH])
+		})
+	);
 });
