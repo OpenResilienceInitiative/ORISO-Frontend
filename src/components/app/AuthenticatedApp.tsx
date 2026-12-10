@@ -1,7 +1,4 @@
-import {
-	MatrixBootstrapThrottledError,
-	retryMatrixBootstrap
-} from '../../services/matrixBootstrapRetry';
+import { superviseMatrixBootstrap } from '../../services/matrixBootstrapSupervisor';
 import { clearLoginRecoveryPassword } from '../../services/loginRecoveryHandoff';
 import { RecoveryKeySaveReminder } from '../E2EEncryptionSupportBanner/RecoveryKeySaveReminder';
 import * as React from 'react';
@@ -88,7 +85,6 @@ import {
 	markConsultantLoginBlocked
 } from '../auth/consultantLoginBlock';
 import { appConfig } from '../../utils/appConfig';
-import { withTimeout } from '../../utils/promiseTimeout';
 
 interface AuthenticatedAppProps {
 	onAppReady: Function;
@@ -377,29 +373,6 @@ export const AuthenticatedApp = ({
 								matrixLiveEventBridge.initialize(client);
 								markHandoverMilestone('liveEvents');
 							};
-							const connect = async () => {
-								if (!isCurrent()) return;
-								const attempt = new AbortController();
-								const cancelAttempt = () => attempt.abort();
-								controller.signal.addEventListener(
-									'abort',
-									cancelAttempt,
-									{ once: true }
-								);
-								try {
-									await withTimeout(
-										startMatrix(attempt.signal),
-										15_000,
-										'Matrix bootstrap timed out'
-									);
-								} finally {
-									controller.signal.removeEventListener(
-										'abort',
-										cancelAttempt
-									);
-									cancelAttempt();
-								}
-							};
 							const reportMatrixFailure = (error: unknown) => {
 								if (isCurrent()) {
 									clearLoginRecoveryPassword();
@@ -409,24 +382,16 @@ export const AuthenticatedApp = ({
 									);
 								}
 							};
-							try {
-								await connect();
-							} catch (error) {
-								if (
-									error instanceof
-									MatrixBootstrapThrottledError
-								) {
-									// The pending sign-in password has its own expiry and
-									// is still needed if the resumed client restores keys.
-									void retryMatrixBootstrap(
-										connect,
-										error,
-										controller.signal
-									).catch(reportMatrixFailure);
-								} else {
-									reportMatrixFailure(error);
-								}
-							}
+							// The app stops waiting for chat after 15 s, but a slower
+							// start keeps running so sync still begins (#2868). The
+							// pending sign-in password has its own expiry and is still
+							// needed if a resumed client restores keys.
+							const bootstrap = superviseMatrixBootstrap(
+								startMatrix,
+								controller.signal
+							);
+							bootstrap.settled.catch(reportMatrixFailure);
+							await bootstrap.waited;
 
 							/* Without chat (no homeserver, or a failed bootstrap)
 							   these steps are over, not pending. */
