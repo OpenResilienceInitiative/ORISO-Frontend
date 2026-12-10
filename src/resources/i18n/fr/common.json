@@ -2897,6 +2897,7 @@
 			"preview": {
 				"authors": "Personnes dans cet aperçu",
 				"unavailable": "L'aperçu de la conversation n'est pas encore disponible — ouvrez le chat pour lire.",
+				"loading": "Chargement de la conversation …",
 				"empty": "Pas encore de messages dans cette conversation.",
 				"image": "Image jointe",
 				"file": "Fichier",

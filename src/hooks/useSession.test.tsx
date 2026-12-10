@@ -124,6 +124,38 @@ describe('useSession', () => {
 		expect(apiGetCaseHandoverCandidates).not.toHaveBeenCalled();
 	});
 
+	it('#2924: says when its answer belongs to an earlier request', async () => {
+		vi.mocked(apiGetSessionRoomBySessionId).mockImplementation(
+			async (id: number) => ({ sessions: [{ session: { id } }] }) as any
+		);
+		vi.mocked(buildExtendedSession).mockImplementation(
+			(row: any) => ({ item: row.session }) as any
+		);
+		const seen: Array<{ answers: boolean; id: unknown }> = [];
+		const { result, rerender } = renderHook(
+			({ id }: { id: number }) => {
+				const value = useSession(null, id);
+				seen.push({
+					answers: value.answersCurrentRequest,
+					id: value.session?.item?.id
+				});
+				return value;
+			},
+			{ initialProps: { id: 13 } }
+		);
+		await waitFor(() =>
+			expect(result.current.answersCurrentRequest).toBe(true)
+		);
+		const before = seen.length;
+		rerender({ id: 14 });
+		// The first render for the new request still holds session 13.
+		expect(seen[before]).toEqual({ answers: false, id: 13 });
+		await waitFor(() =>
+			expect(result.current.answersCurrentRequest).toBe(true)
+		);
+		expect(result.current.session?.item?.id).toBe(14);
+	});
+
 	describe('exact room-bound counselling action', () => {
 		const roomId = '!old:matrix.example';
 		const caseId = 42;
@@ -372,6 +404,36 @@ describe('useSession', () => {
 			expect.any(AbortSignal)
 		);
 		expect(result.current.session).toBe(extendedSession);
+	});
+
+	it('#2924 review: a failed self-help fallback still answers the request', async () => {
+		const selfHelp = {
+			item: { id: 41, conversationType: 'SELF_HELP' },
+			isGroup: true
+		} as unknown as ReturnType<typeof buildExtendedSession>;
+		vi.mocked(apiGetSessionRoomsByRoomIds)
+			.mockResolvedValueOnce({
+				sessions: [{ chat: { id: 41 } }]
+			} as never)
+			.mockRejectedValueOnce(new Error('network unavailable'));
+		vi.mocked(apiGetChatRoomById).mockRejectedValue(
+			new Error('network unavailable')
+		);
+		vi.mocked(buildExtendedSession).mockReturnValue(selfHelp);
+		const { result } = renderHook(() => useSession('!self:hs'));
+		await waitFor(() => expect(result.current.session).toBe(selfHelp));
+
+		await act(async () => {
+			await result.current.reload();
+		});
+
+		await waitFor(() => expect(result.current.session).toBeNull());
+		expect(apiGetChatRoomById).toHaveBeenCalledWith(
+			41,
+			expect.any(AbortSignal)
+		);
+		expect(result.current.ready).toBe(true);
+		expect(result.current.answersCurrentRequest).toBe(true);
 	});
 
 	it('settles ready with no session when a fetch fails', async () => {

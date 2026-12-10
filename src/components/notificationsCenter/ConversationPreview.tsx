@@ -68,6 +68,7 @@ import { useMatrixTyping } from '../session/useMatrixTyping';
 import type { PreviewCapabilities } from './previewCapabilities';
 import type { PreviewComposerTarget } from './useConversationPreview';
 import './conversationPreview.styles';
+import { useSettledPreviewAccess } from './useSettledPreviewAccess';
 
 const EMPTY_TIMELINE: PreviewTimeline = {
 	messages: [],
@@ -162,6 +163,11 @@ export interface ConversationPreviewAccess {
 	/** The conversation the room belongs to (the main session for side rooms). */
 	session?: ExtendedSessionInterface | null;
 	caseHandoverStatus?: CaseHandoverStatus | null;
+	/**
+	 * #2924: `false` while the lookups behind `capabilities` are pending.
+	 * Omitted means settled (callers without a lookup model).
+	 */
+	settled?: boolean;
 }
 
 /** Read-only reasons that also rule out a read receipt. */
@@ -215,12 +221,14 @@ const READ_ONLY_TEXT: Partial<Record<string, string>> = {
 export const ConversationPreview = ({
 	roomId,
 	threadRootId,
-	access,
+	access: lookedUpAccess,
 	conversationPath,
 	onConversationRead,
 	onOpenConversation,
 	openedThreadRootId = null,
-	onShownThreadChange
+	onShownThreadChange,
+	pendingFallbackMs,
+	latchKey
 }: {
 	roomId: string | null;
 	threadRootId?: string | null;
@@ -234,8 +242,18 @@ export const ConversationPreview = ({
 	openedThreadRootId?: string | null;
 	/** The thread opened locally, so Timeline seen tracking follows the view. */
 	onShownThreadChange?: (threadRootId: string | null) => void;
+	/** #2924: bound for pending lookups; `null` only to pin a story. */
+	pendingFallbackMs?: number | null;
+	/** #2924: names the card; defaults to the room. */
+	latchKey?: string | null;
 }) => {
 	const { t: translate } = useTranslation();
+	// #2924: a re-run lookup keeps the last decision; a hung one ends in 2 s.
+	const access = useSettledPreviewAccess(
+		latchKey === undefined ? roomId : latchKey,
+		lookedUpAccess,
+		pendingFallbackMs
+	);
 	const sessionsContext = useContext(SessionsDataContext);
 	const [timeline, setTimeline] = useState<PreviewTimeline>(EMPTY_TIMELINE);
 	const [roomAvailable, setRoomAvailable] = useState<boolean>(false);
@@ -562,6 +580,19 @@ export const ConversationPreview = ({
 				{translate('notifications.center.preview.openToReply')}
 			</button>
 		);
+
+	// #2924: pending lookups fail closed as "not yours". Showing that as a
+	// notice made the pane flip notice → chat on every click; a quiet busy
+	// pane changes once, to the settled result.
+	if (access?.settled === false) {
+		return (
+			<div className="conversationPreview conversationPreview--empty conversationPreview--pending">
+				<output className="conversationPreview__notice sr-only">
+					{translate('notifications.center.preview.loading')}
+				</output>
+			</div>
+		);
+	}
 
 	// #924: a curtained case shows nothing of the conversation.
 	if (capabilities?.contentHidden) {
