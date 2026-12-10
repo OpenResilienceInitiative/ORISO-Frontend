@@ -2277,7 +2277,6 @@
 		"chatEnded": "እቲ ቻት ተዛዚሙ",
 		"consultantRenamedTitle": "ስም ተቐይሩ",
 		"consultantRenamedDescription": "ናይ {{oldName}} ስም ሕጂ {{newName}} እዩ።",
-		"anonymousUser": "ተጠቃሚ",
 		"supervisionEnabledTitle": "ምክትታል ተነቓቒሑ!",
 		"supervisionEnabledDescription": "{{name}} ከም ተቖጻጻሪ ኣማኻሪ ናብዚ ቻት ተወሲኹ።",
 		"supervisionDisabledTitle": "ምክትታል ተወዲኡ!",
@@ -5258,9 +5257,6 @@
 			},
 			"emptyFilterResult": "ናብ ምድላይ ወይ ፊልተራትካ ዝሰማማዕ ምኽሪ የለን።",
 			"draftMetadataOnly": "ዘይተላእከ መልእኽቲ ተዓቂቡ።"
-		},
-		"anonymous": {
-			"tag": "ስውር"
 		},
 		"item": {
 			"internalGroup": {

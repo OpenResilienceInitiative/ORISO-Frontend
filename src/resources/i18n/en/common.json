@@ -2312,7 +2312,6 @@
 		"chatEnded": "The chat has ended",
 		"consultantRenamedTitle": "Name changed",
 		"consultantRenamedDescription": "{{oldName}} is now called {{newName}}.",
-		"anonymousUser": "User",
 		"supervisionEnabledTitle": "Supervision Enabled!",
 		"supervisionEnabledDescription": "{{name}} was added as a consultant supervisor to this chat.",
 		"supervisionDisabledTitle": "Supervision Ended!",
@@ -5278,9 +5277,6 @@
 			},
 			"emptyFilterResult": "No consultations match your search or filters.",
 			"draftMetadataOnly": "Unsent message saved."
-		},
-		"anonymous": {
-			"tag": "Anonymous"
 		},
 		"supervision": {
 			"badge": "Supervision – you read along in this chat",

@@ -2303,7 +2303,6 @@
 		"chatEnded": "Le chat est terminé",
 		"consultantRenamedTitle": "Nom modifié",
 		"consultantRenamedDescription": "{{oldName}} s'appelle désormais {{newName}}.",
-		"anonymousUser": "Utilisateur",
 		"supervisionEnabledTitle": "Supervision activée !",
 		"supervisionEnabledDescription": "{{name}} a été ajouté·e à ce chat en tant que conseiller·ère superviseur·e.",
 		"supervisionDisabledTitle": "Supervision terminée !",
@@ -5284,9 +5283,6 @@
 			},
 			"emptyFilterResult": "Aucune consultation ne correspond à votre recherche ou aux filtres.",
 			"draftMetadataOnly": "Message non envoyé enregistré."
-		},
-		"anonymous": {
-			"tag": "Anonyme"
 		},
 		"item": {
 			"internalGroup": {

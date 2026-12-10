@@ -80,8 +80,7 @@ import { logout } from '../logout/logout';
 import { appConfig } from '../../utils/appConfig';
 import { isMatrixRoom } from '../../utils/matrixRoomUtils';
 import {
-	isLegacyGuestLoginLabel,
-	resolveAnonymousChatDisplayName,
+	resolvePersonName,
 	resolveAssignedAskerDisplayName
 } from '../../utils/anonymousChatDisplayName';
 import { ReactComponent as BackIcon } from '../../resources/img/icons/arrow-left.svg';
@@ -617,7 +616,7 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 			rid: activeSession.rid,
 			matrixRoomId: activeSession.item?.matrixRoomId,
 			chatDisplayName:
-				resolveAnonymousChatDisplayName(contact) ||
+				resolvePersonName(contact) ||
 				`Session ${activeSession.item.id}`,
 			actionPath: getCanonicalConversationActionPath()
 		};
@@ -764,15 +763,13 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 				displayName: storedPseudonym || undefined
 			});
 			if (cachedAlias) return cachedAlias;
-			const ownPseudonym = resolveAnonymousChatDisplayName({
+			const ownPseudonym = resolvePersonName({
 				username: activeSession.user?.username || userData?.userName
 			});
 			if (ownPseudonym) {
 				return ownPseudonym;
 			}
-			const consultantName = resolveAnonymousChatDisplayName(
-				activeSession.consultant
-			);
+			const consultantName = resolvePersonName(activeSession.consultant);
 			if (consultantName) {
 				return consultantName;
 			}
@@ -781,8 +778,8 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 
 		if (isConsultantUser && isAnonymousChat) {
 			return (
-				resolveAnonymousChatDisplayName(activeSession.user) ||
-				resolveAnonymousChatDisplayName(contact)
+				resolvePersonName(activeSession.user) ||
+				resolvePersonName(contact)
 			);
 		}
 
@@ -791,23 +788,26 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 		}
 
 		if (hasUserAuthority(AUTHORITIES.ASKER_DEFAULT, userData)) {
-			return (
-				contact?.displayName ||
-				(!isLegacyGuestLoginLabel(contact?.username)
-					? contact?.username
-					: null)
-			);
+			return resolvePersonName(contact);
 		}
 
-		return (
-			resolveAnonymousChatDisplayName(contact) ||
-			(!isLegacyGuestLoginLabel(contact?.username)
-				? contact?.username
-				: null)
-		);
+		return resolvePersonName(contact);
 	})();
 
-	const headerFallbackLabel = translate('sessionList.user.consultantUnknown');
+	/* FE#2346 review: a contact known only by an account handle (mail,
+	   Matrix id) is never shown by it; outside the enquiry phase the header
+	   names their role instead of "Anfragephase". */
+	/* The other person's role: "Ratsuchende:r" for the counsellor,
+	   "Berater:in" for the advice seeker. */
+	const counterpartRoleLabel = translate(
+		isConsultantUser
+			? 'groupChat.info.subscribers.role.asker'
+			: 'groupChat.info.subscribers.role.consultant'
+	);
+	const headerFallbackLabel =
+		contact && !activeSession.isEnquiry && !activeSession.isGroup
+			? counterpartRoleLabel
+			: translate('sessionList.user.consultantUnknown');
 	const headerTitle = headerContactName || headerFallbackLabel;
 	/* Frank, 2 Dec 2026: name over role, as in the supervision panel
 	   header — the counsellor reads "Ratsuchende:r" under the advice
@@ -815,19 +815,11 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 	   Only for a named one-to-one counterpart, never for a group. */
 	const headerRoleLabel =
 		!activeSession.isGroup && headerContactName
-			? translate(
-					isConsultantUser
-						? 'groupChat.info.subscribers.role.asker'
-						: 'groupChat.info.subscribers.role.consultant'
-				)
+			? counterpartRoleLabel
 			: undefined;
 	const headerAvatarDisplayName = isRegisteredAskerSession
 		? assignedConsultantLabel
-		: headerContactName ||
-			contact?.displayName ||
-			(!isLegacyGuestLoginLabel(contact?.username)
-				? contact?.username
-				: undefined);
+		: headerContactName || resolvePersonName(contact) || undefined;
 	/* T4 / FE#1193: the room's participants, latest activity first, live.
 	   Members and their last message come from the Matrix room. The
 	   subscription is scoped to the active room and "last activity" is kept

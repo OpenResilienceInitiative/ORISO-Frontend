@@ -2327,7 +2327,6 @@
 		"chatEnded": "Der Chat wurde beendet",
 		"consultantRenamedTitle": "Name geändert",
 		"consultantRenamedDescription": "{{oldName}} heißt jetzt {{newName}}.",
-		"anonymousUser": "Benutzer",
 		"supervisionEnabledTitle": "Supervision aktiviert!",
 		"supervisionEnabledDescription": "{{name}} wurde als Supervisor-Berater:in zu diesem Chat hinzugefügt.",
 		"supervisionDisabledTitle": "Supervision beendet!",
@@ -5329,9 +5328,6 @@
 			},
 			"emptyFilterResult": "Keine Beratung entspricht Ihrer Suche oder den Filtern.",
 			"draftMetadataOnly": "Ungesendete Nachricht gespeichert."
-		},
-		"anonymous": {
-			"tag": "Anonymous"
 		},
 		"supervision": {
 			"badge": "Supervision – Sie lesen in diesem Chat mit",

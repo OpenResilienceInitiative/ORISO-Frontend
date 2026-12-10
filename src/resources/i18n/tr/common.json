@@ -2303,7 +2303,6 @@
 		"chatEnded": "Sohbet sona erdi",
 		"consultantRenamedTitle": "Ad değiştirildi",
 		"consultantRenamedDescription": "{{oldName}} artık {{newName}} adını kullanıyor.",
-		"anonymousUser": "Kullanıcı",
 		"supervisionEnabledTitle": "Süpervizyon etkinleştirildi!",
 		"supervisionEnabledDescription": "{{name}} bu sohbete süpervizör danışman olarak eklendi.",
 		"supervisionDisabledTitle": "Süpervizyon sona erdi!",
@@ -5284,9 +5283,6 @@
 			},
 			"emptyFilterResult": "Aramanız veya filtrelerinize uyan istişare yok.",
 			"draftMetadataOnly": "Gönderilmemiş mesaj kaydedildi."
-		},
-		"anonymous": {
-			"tag": "Anonim"
 		},
 		"item": {
 			"internalGroup": {

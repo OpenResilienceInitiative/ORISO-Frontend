@@ -245,7 +245,6 @@ import {
 import { useLastingLiveChatAccount } from '../liveChatConversion/lastingLiveChatAccount';
 import { liveChatGuestGates } from './liveChatGuestGates';
 import { parseMessagePrefixes } from '../message/messageConstants';
-import { decodeUsername } from '../../utils/encryptionHelpers';
 import { getTenantSettings } from '../../utils/tenantSettingsHelper';
 import { PseudonymCard } from '../pseudonym/PseudonymCard';
 import { readConfirmedEntryName } from '../anonymousChat/entryRoom/entryRoomIdentity';
@@ -274,8 +273,8 @@ import { renderToString } from 'react-dom/server';
 import { mobileListView } from '../app/navigationHandler';
 import { InlineTypingIndicator } from './InlineTypingIndicator';
 import {
-	isLegacyGuestLoginLabel,
-	resolveAnonymousChatDisplayName,
+	pickPersonName,
+	resolvePersonName,
 	resolveAssignedAskerDisplayName
 } from '../../utils/anonymousChatDisplayName';
 import { directAvatarChoice } from '../../utils/sessionAvatarChoice';
@@ -795,26 +794,19 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 		) &&
 		liveChatClosedDismissed;
 	const robotIncomingUsername = useMemo(() => {
-		const resolvedCandidates = [
+		/* FE#2346: the person's username, never a Matrix id or mail handle. */
+		const resolved = pickPersonName([
 			contact?.displayName,
 			contact?.username,
 			userData?.displayName,
 			userData?.userName,
-			activeSession.user?.username,
-			activeSession.item.askerMatrixUserId
-		]
-			.map((value) => decodeUsername((value || '').toString()).trim())
-			.filter((value) => value.length > 0);
-		const resolved =
-			resolvedCandidates.find(
-				(value) => !isLegacyGuestLoginLabel(value)
-			) || resolvedCandidates[0];
+			activeSession.user?.username
+		]);
 		if (!resolved || resolved.toLowerCase() === 'system') {
 			return translate('session.waitingMiniGame.robotUsernameFallback');
 		}
 		return resolved;
 	}, [
-		activeSession.item.askerMatrixUserId,
 		activeSession.user?.username,
 		contact?.displayName,
 		contact?.username,
@@ -1905,7 +1897,7 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 		}
 
 		const contactName =
-			resolveAnonymousChatDisplayName(getContact(activeSession)) ||
+			resolvePersonName(getContact(activeSession)) ||
 			translate('sessionList.user.consultantUnknown');
 		// Backfilled replies precede the newest event already observed. Only
 		// replies appended after that boundary are new-arrival notifications.
@@ -3014,7 +3006,7 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 
 	// The name the chat header shows: the asker's alias, not the login (#2387).
 	const clientDisplayName =
-		resolveAnonymousChatDisplayName(getContact(activeSession)) ||
+		resolvePersonName(getContact(activeSession)) ||
 		translate('sessionList.user.consultantUnknown');
 
 	// Teamberatung words (Frank, 09.09.). The i18n catalogue is on a drift

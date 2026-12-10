@@ -2308,7 +2308,6 @@
 		"chatEnded": "Чат завершён",
 		"consultantRenamedTitle": "Имя изменено",
 		"consultantRenamedDescription": "{{oldName}} теперь отображается как {{newName}}.",
-		"anonymousUser": "Пользователь",
 		"supervisionEnabledTitle": "Супервизия включена!",
 		"supervisionEnabledDescription": "{{name}} добавлен(а) в этот чат в качестве консультанта-супервизора.",
 		"supervisionDisabledTitle": "Супервизия завершена!",
@@ -5297,9 +5296,6 @@
 			},
 			"emptyFilterResult": "Нет консультаций, соответствующих поиску или фильтрам.",
 			"draftMetadataOnly": "Черновик сообщения сохранён."
-		},
-		"anonymous": {
-			"tag": "Анонимно"
 		},
 		"item": {
 			"internalGroup": {
