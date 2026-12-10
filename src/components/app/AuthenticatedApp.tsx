@@ -306,7 +306,10 @@ export const AuthenticatedApp = ({
 								mounted.current &&
 								!controller.signal.aborted &&
 								getCurrentAuthSubject() === subject;
-							const startMatrix = async (signal: AbortSignal) => {
+							const startMatrix = async (
+								signal: AbortSignal,
+								published: () => void
+							) => {
 								const isActive = () =>
 									!signal.aborted && isCurrent();
 								const loginData = await getMatrixAccessToken();
@@ -349,6 +352,7 @@ export const AuthenticatedApp = ({
 								}
 
 								setMatrixClientService(clientService);
+								published();
 								markHandoverMilestone('chat');
 								(window as any).callContext = callContext;
 
@@ -388,13 +392,15 @@ export const AuthenticatedApp = ({
 							// needed if a resumed client restores keys.
 							const bootstrap = superviseMatrixBootstrap(
 								startMatrix,
-								controller.signal
+								{ signal: controller.signal, isCurrent }
 							);
 							bootstrap.settled.catch(reportMatrixFailure);
 							await bootstrap.waited;
 
-							/* Without chat (no homeserver, or a failed bootstrap)
-							   these steps are over, not pending. */
+							/* Without chat (no homeserver, a failed bootstrap, or a
+							   start still running after 15 s) these steps are over,
+							   not pending; a late client is published like one
+							   after a throttled login. */
 							markHandoverMilestone('chat');
 							markHandoverMilestone('liveEvents');
 							await entryScreens;

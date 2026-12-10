@@ -9,19 +9,30 @@ import {
 import { MatrixBootstrapThrottledError } from './matrixBootstrapRetry';
 import {
 	MatrixBootstrapStalledError,
+	type MatrixBootstrapStart,
 	superviseMatrixBootstrap
 } from './matrixBootstrapSupervisor';
 
-/** A start that only finishes when the test says so. */
+/** A start that only finishes, or publishes, when the test says so. */
 const controllableStart = () => {
 	const signals: AbortSignal[] = [];
 	const finishers: Array<() => void> = [];
-	const start = vi.fn((signal: AbortSignal) => {
+	const publishers: Array<() => void> = [];
+	const start = vi.fn<MatrixBootstrapStart>((signal, published) => {
 		signals.push(signal);
+		publishers.push(published);
 		return new Promise<void>((resolve) => finishers.push(resolve));
 	});
-	return { start, signals, finishers };
+	return { start, signals, finishers, publishers };
 };
+
+const scope = (
+	signal = new AbortController().signal,
+	isCurrent = () => true
+) => ({
+	signal,
+	isCurrent
+});
 
 describe('superviseMatrixBootstrap (#2868)', () => {
 	beforeEach(() => vi.useFakeTimers());
@@ -29,10 +40,7 @@ describe('superviseMatrixBootstrap (#2868)', () => {
 
 	it('stops waiting after 15 s but lets a slow start finish, so sync still begins', async () => {
 		const { start, signals, finishers } = controllableStart();
-		const bootstrap = superviseMatrixBootstrap(
-			start,
-			new AbortController().signal
-		);
+		const bootstrap = superviseMatrixBootstrap(start, scope());
 		const settled = vi.fn();
 		bootstrap.settled.then(settled);
 		const waited = vi.fn();
@@ -54,7 +62,7 @@ describe('superviseMatrixBootstrap (#2868)', () => {
 	it('stops waiting as soon as a fast start finishes', async () => {
 		const bootstrap = superviseMatrixBootstrap(
 			() => Promise.resolve(),
-			new AbortController().signal
+			scope()
 		);
 		const waited = vi.fn();
 		void bootstrap.waited.then(waited);
@@ -63,38 +71,68 @@ describe('superviseMatrixBootstrap (#2868)', () => {
 		await bootstrap.settled;
 	});
 
-	it('replaces a start that hangs for 60 s with one fresh start', async () => {
+	it('replaces a start that hangs for 60 s, once it has let go, with one fresh start', async () => {
 		const { start, signals, finishers } = controllableStart();
-		const bootstrap = superviseMatrixBootstrap(
-			start,
-			new AbortController().signal
-		);
+		const bootstrap = superviseMatrixBootstrap(start, scope());
 
 		await vi.advanceTimersByTimeAsync(59_999);
 		expect(signals[0].aborted).toBe(false);
 		await vi.advanceTimersByTimeAsync(1);
-		// The hung attempt is stopped so it cannot publish a second client.
+		// The hung attempt is stopped so it cannot publish a client later.
 		expect(signals[0].aborted).toBe(true);
+
+		// It still holds its crypto store: no second start yet.
+		await vi.advanceTimersByTimeAsync(10_000);
 		expect(start).toHaveBeenCalledTimes(1);
 
-		await vi.advanceTimersByTimeAsync(5_000);
+		finishers[0]();
+		await vi.advanceTimersByTimeAsync(4_999);
+		expect(start).toHaveBeenCalledTimes(1);
+		await vi.advanceTimersByTimeAsync(1);
 		expect(start).toHaveBeenCalledTimes(2);
 		finishers[1]();
 		await expect(bootstrap.settled).resolves.toBeUndefined();
 		expect(signals[1].aborted).toBe(false);
 	});
 
+	it('never opens a second start while the hung one keeps its crypto store', async () => {
+		const { start } = controllableStart();
+		const bootstrap = superviseMatrixBootstrap(start, scope());
+		const failure = expect(bootstrap.settled).rejects.toMatchObject({
+			released: false
+		});
+
+		await vi.advanceTimersByTimeAsync(120_000);
+		await failure;
+		await vi.runAllTimersAsync();
+		expect(start).toHaveBeenCalledTimes(1);
+	});
+
+	it('does not treat a start as hung once its client is published', async () => {
+		const { start, signals, finishers, publishers } = controllableStart();
+		const bootstrap = superviseMatrixBootstrap(start, scope());
+
+		await vi.advanceTimersByTimeAsync(55_000);
+		publishers[0]();
+		// Live-event setup after publication is slow; the client stays.
+		await vi.advanceTimersByTimeAsync(30_000);
+		expect(signals[0].aborted).toBe(false);
+		finishers[0]();
+		await bootstrap.settled;
+		expect(start).toHaveBeenCalledTimes(1);
+	});
+
 	it('gives up with an error after the fresh start hangs too', async () => {
-		const { start, signals } = controllableStart();
-		const bootstrap = superviseMatrixBootstrap(
-			start,
-			new AbortController().signal
-		);
+		const { start, signals, finishers } = controllableStart();
+		const bootstrap = superviseMatrixBootstrap(start, scope());
 		const failure = expect(bootstrap.settled).rejects.toBeInstanceOf(
 			MatrixBootstrapStalledError
 		);
 
-		await vi.advanceTimersByTimeAsync(60_000 + 5_000 + 60_000);
+		await vi.advanceTimersByTimeAsync(60_000);
+		finishers[0]();
+		await vi.advanceTimersByTimeAsync(5_000 + 60_000);
+		finishers[1]();
 		await failure;
 		expect(start).toHaveBeenCalledTimes(2);
 		expect(signals[1].aborted).toBe(true);
@@ -104,11 +142,8 @@ describe('superviseMatrixBootstrap (#2868)', () => {
 
 	it('reports an ordinary start failure without retrying', async () => {
 		const error = new Error('crypto store failed');
-		const start = vi.fn().mockRejectedValue(error);
-		const bootstrap = superviseMatrixBootstrap(
-			start,
-			new AbortController().signal
-		);
+		const start = vi.fn<MatrixBootstrapStart>().mockRejectedValue(error);
+		const bootstrap = superviseMatrixBootstrap(start, scope());
 		await expect(bootstrap.settled).rejects.toBe(error);
 		await vi.runAllTimersAsync();
 		expect(start).toHaveBeenCalledTimes(1);
@@ -116,13 +151,10 @@ describe('superviseMatrixBootstrap (#2868)', () => {
 
 	it('still waits for the advertised time when the device login is throttled', async () => {
 		const start = vi
-			.fn<(signal: AbortSignal) => Promise<void>>()
+			.fn<MatrixBootstrapStart>()
 			.mockRejectedValueOnce(new MatrixBootstrapThrottledError(21_000))
 			.mockResolvedValueOnce(undefined);
-		const bootstrap = superviseMatrixBootstrap(
-			start,
-			new AbortController().signal
-		);
+		const bootstrap = superviseMatrixBootstrap(start, scope());
 
 		await vi.advanceTimersByTimeAsync(20_999);
 		expect(start).toHaveBeenCalledTimes(1);
@@ -133,13 +165,10 @@ describe('superviseMatrixBootstrap (#2868)', () => {
 
 	it('stops waiting at once when the device login is throttled, so the app can open', async () => {
 		const start = vi
-			.fn<(signal: AbortSignal) => Promise<void>>()
+			.fn<MatrixBootstrapStart>()
 			.mockRejectedValueOnce(new MatrixBootstrapThrottledError(21_000))
 			.mockResolvedValueOnce(undefined);
-		const bootstrap = superviseMatrixBootstrap(
-			start,
-			new AbortController().signal
-		);
+		const bootstrap = superviseMatrixBootstrap(start, scope());
 		const waited = vi.fn();
 		void bootstrap.waited.then(waited);
 
@@ -150,10 +179,27 @@ describe('superviseMatrixBootstrap (#2868)', () => {
 		await bootstrap.settled;
 	});
 
+	it('starts nothing new once the session is no longer current', async () => {
+		let current = true;
+		const start = vi
+			.fn<MatrixBootstrapStart>()
+			.mockRejectedValueOnce(new MatrixBootstrapThrottledError(21_000));
+		const bootstrap = superviseMatrixBootstrap(
+			start,
+			scope(undefined, () => current)
+		);
+
+		await vi.advanceTimersByTimeAsync(0);
+		current = false;
+		await vi.advanceTimersByTimeAsync(21_000);
+		await bootstrap.settled;
+		expect(start).toHaveBeenCalledTimes(1);
+	});
+
 	it('stops the running start and starts nothing new when the app is left', async () => {
 		const { start, signals } = controllableStart();
 		const app = new AbortController();
-		const bootstrap = superviseMatrixBootstrap(start, app.signal);
+		const bootstrap = superviseMatrixBootstrap(start, scope(app.signal));
 		const settled = vi.fn();
 		const failed = vi.fn();
 		bootstrap.settled.then(settled, failed);
