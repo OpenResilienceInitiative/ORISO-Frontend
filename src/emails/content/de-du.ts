@@ -70,6 +70,17 @@ const inviteDataNotice = {
 	}
 };
 
+/**
+ * The same notice for `konto-einrichten`, the setup link for an account an
+ * administrator already created: the account stays, so this variant promises
+ * no deletion date and points to the privacy policy instead. Also PROVISIONAL,
+ * pending legal review (Daniel).
+ */
+const accountSetupDataNotice = {
+	...inviteDataNotice,
+	text: '{{dataControllerName}} hat uns deinen Namen und deine dienstliche E-Mail-Adresse übermittelt, damit du ein Konto auf {{offeringName}} erhältst. Verantwortlich für diese Verarbeitung ist {{dataControllerName}}. Wir nutzen die Daten, um dir diese E-Mail zu senden und dein Konto bereitzustellen. Wie lange sie gespeichert werden, steht in der Datenschutzerklärung. Du hast das Recht auf Auskunft, Berichtigung, Löschung, Einschränkung der Verarbeitung und Widerspruch sowie das Recht, dich bei der zuständigen Datenschutzaufsicht zu beschweren.'
+};
+
 const codeAssurance =
 	'Wir fragen dich nie per E-Mail nach deinem Passwort. Gib diesen Code an niemanden weiter.';
 
@@ -344,7 +355,7 @@ export const deDu: Record<EmailId, EmailContent> = {
 		cta: { label: 'Passwort festlegen', href: '{{setupUrl}}' },
 		footnote:
 			'Wenn du diese Einrichtung nicht erwartet hast, verwende den Link nicht und wende dich an deine Administration.',
-		dataNotice: inviteDataNotice,
+		dataNotice: accountSetupDataNotice,
 		assurance: securityAssurance,
 		footer: { ...securityFooter, offeredBy: platformOfferedBy }
 	},

@@ -79,6 +79,17 @@ const inviteDataNotice = {
 	}
 };
 
+/**
+ * The same notice for `konto-einrichten`, the setup link for an account an
+ * administrator already created: the account stays, so this variant promises
+ * no deletion date and points to the privacy policy instead. Also PROVISIONAL,
+ * pending legal review (Daniel).
+ */
+const accountSetupDataNotice = {
+	...inviteDataNotice,
+	text: '{{dataControllerName}}, {{offeringName}} üzerinde bir hesap alabilmeniz için adınızı ve iş e-posta adresinizi bize iletti. Bu işlemeden {{dataControllerName}} sorumludur. Bu verileri size bu e-postayı göndermek ve hesabınızı sağlamak için kullanırız. Ne kadar süre saklandıkları gizlilik politikasında belirtilmiştir. Erişim, düzeltme, silme, işlemenin kısıtlanması ve itiraz haklarına ve yetkili veri koruma denetim makamına şikâyette bulunma hakkına sahipsiniz.'
+};
+
 const codeAssurance =
 	'Şifrenizi hiçbir zaman e-postayla sormayız. Bu kodu kimseyle paylaşmayın.';
 
@@ -356,7 +367,7 @@ export const tr: Record<EmailId, EmailContent> = {
 		cta: { label: 'Şifre belirle', href: '{{setupUrl}}' },
 		footnote:
 			'Bu kurulumu beklemiyorsanız bağlantıyı kullanmayın ve yöneticinizle iletişime geçin.',
-		dataNotice: inviteDataNotice,
+		dataNotice: accountSetupDataNotice,
 		assurance: securityAssurance,
 		footer: {
 			...securityFooter,

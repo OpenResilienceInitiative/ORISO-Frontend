@@ -78,6 +78,17 @@ const inviteDataNotice = {
 	}
 };
 
+/**
+ * The same notice for `konto-einrichten`, the setup link for an account an
+ * administrator already created: the account stays, so this variant promises
+ * no deletion date and points to the privacy policy instead. Also PROVISIONAL,
+ * pending legal review (Daniel).
+ */
+const accountSetupDataNotice = {
+	...inviteDataNotice,
+	text: '{{dataControllerName}} ኣብ {{offeringName}} ሕሳብ ክትረኽቡ ስምኩምን ናይ ስራሕ ኢመይል ኣድራሻኹምን ሂቡና። ነዚ ኣሰራርሓ ሓላፍነት ዘለዎ {{dataControllerName}} እዩ። ነዚ ሓበሬታ ነዛ ኢመይል ክንሰደልኩምን ሕሳብኩም ከነቕርበልኩምን ኢና እንጥቀመሉ። ክንደይ ግዜ ከም ዝዕቀብ ኣብ ፖሊሲ ብሕትነት ተገሊጹ ኣሎ። ሓበሬታ ናይ ምሕታት፣ ናይ ምእራም፣ ናይ ምድምሳስ፣ ኣሰራርሓ ናይ ምድራትን ናይ ምቅዋምን መሰል ኣለኩም፣ ከምኡ’ውን ናብ ብቑዕ ተቖጻጻሪ ኣካል ምሕላው ሓበሬታ ጥርዓን ናይ ምቕራብ መሰል ኣለኩም።'
+};
+
 const codeAssurance = 'መሕለፊ ቃልኩም ብኢመይል ፈጺምና ኣይንሓትትን። ነዚ ኮድ ንዝኾነ ሰብ ኣይትሃብዎ።';
 
 const accountAssurance =
@@ -336,7 +347,7 @@ export const ti: Record<EmailId, EmailContent> = {
 		panel: [{ label: 'መላግቦ ክሳብ ዝሰርሓሉ', value: '{{inviteExpiresAt}}' }],
 		cta: { label: 'ቃል ምስጢር ምረጹ', href: '{{setupUrl}}' },
 		footnote: 'ነዚ ምድላው እንተዘይተጸበኹምዎ፣ ነቲ መላግቦ ኣይትጠቐሙሉ፣ ምስ ኣመሓዳሪኹም ተራኸቡ።',
-		dataNotice: inviteDataNotice,
+		dataNotice: accountSetupDataNotice,
 		assurance: securityAssurance,
 		footer: {
 			...securityFooter,

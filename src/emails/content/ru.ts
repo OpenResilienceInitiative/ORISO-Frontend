@@ -77,6 +77,17 @@ const inviteDataNotice = {
 	}
 };
 
+/**
+ * The same notice for `konto-einrichten`, the setup link for an account an
+ * administrator already created: the account stays, so this variant promises
+ * no deletion date and points to the privacy policy instead. Also PROVISIONAL,
+ * pending legal review (Daniel).
+ */
+const accountSetupDataNotice = {
+	...inviteDataNotice,
+	text: 'Ваше имя и рабочий адрес электронной почты передала нам организация {{dataControllerName}}, чтобы вы могли получить учётную запись на {{offeringName}}. Ответственность за эту обработку несёт {{dataControllerName}}. Мы используем эти данные, чтобы отправить вам это письмо и предоставить вам вашу учётную запись. Срок их хранения указан в политике конфиденциальности. Вы имеете право на доступ, исправление, удаление, ограничение обработки и возражение, а также право подать жалобу в компетентный надзорный орган по защите данных.'
+};
+
 const codeAssurance =
 	'Мы никогда не спрашиваем Ваш пароль по электронной почте. Не передавайте этот код никому.';
 
@@ -349,7 +360,7 @@ export const ru: Record<EmailId, EmailContent> = {
 		cta: { label: 'Выбрать пароль', href: '{{setupUrl}}' },
 		footnote:
 			'Если Вы не ожидали эту настройку, не используйте ссылку и обратитесь к администратору.',
-		dataNotice: inviteDataNotice,
+		dataNotice: accountSetupDataNotice,
 		assurance: securityAssurance,
 		footer: {
 			...securityFooter,

@@ -102,12 +102,6 @@ export const buildEmail = (
 };
 
 /**
- * Sample data for every `{{placeholder}}` the templates use.
- *
- * Preview-only. The values are deliberately fictional: no real counselling
- * centre, no real phone number, and an example.org host throughout.
- */
-/**
  * Sample controller for the invitation's data-protection notice (US#1029):
  * UserService names the mail's sender organisation, so the preview does too.
  */
@@ -118,8 +112,10 @@ const SAMPLE_DATA_CONTROLLER = emailSampleBrand.orgName;
  * already filled: preview substitution is one pass, so the placeholders inside
  * an inserted block would otherwise stay visible.
  */
-const sampleDataNoticeBlock = (): string => {
-	const notice = deSie['einladung-freitext'].dataNotice!;
+export const emailSampleDataNoticeBlock = (
+	locale: EmailLocale = 'de-sie'
+): string => {
+	const notice = EMAIL_CONTENT[locale]['einladung-freitext'].dataNotice!;
 	const fill = (value: string): string =>
 		value
 			// Like UserService: a value ending in an abbreviation's dot ("e. V.")
@@ -140,6 +136,12 @@ const sampleDataNoticeBlock = (): string => {
 	});
 };
 
+/**
+ * Sample data for every `{{placeholder}}` the templates use.
+ *
+ * Preview-only. The values are deliberately fictional: no real counselling
+ * centre, no real phone number, and an example.org host throughout.
+ */
 export const EMAIL_SAMPLE_VALUES: Record<string, string> = {
 	messageUrl: 'https://beratung.example.org/nachrichten',
 	loginUrl: 'https://beratung.example.org/login',
@@ -246,7 +248,7 @@ export const EMAIL_SAMPLE_VALUES: Record<string, string> = {
 	// invitation UserService also fills {{dataNoticeBlock}} with the notice;
 	// for a plain notice in this frame it stays empty.
 	dataControllerName: SAMPLE_DATA_CONTROLLER,
-	dataNoticeBlock: sampleDataNoticeBlock(),
+	dataNoticeBlock: emailSampleDataNoticeBlock(),
 
 	// Team and platform operations.
 	teamChangeStatement:

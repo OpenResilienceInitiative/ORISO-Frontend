@@ -425,6 +425,22 @@ export const emailShipsInDialect = (id: EmailId, dialect: string): boolean =>
 	dialect === 'plain' || !PLAIN_ONLY.has(id);
 
 /**
+ * The mails an invitee receives because an administrator entered their name
+ * and work address (US#1029). Each must carry the data-protection notice
+ * (`dataNotice`); `inviteDataNotice.test.ts` fails when one does not.
+ */
+export const EMAIL_INVITE_IDS = [
+	'einladung-freitext',
+	'konto-einrichten'
+] as const satisfies readonly EmailId[];
+
+const INVITE_DATA_NOTICE_PATHS = [
+	'dataNotice.heading',
+	'dataNotice.text',
+	'dataNotice.link.label'
+] as const;
+
+/**
  * Copy that states something rather than describes something, and therefore
  * cannot ship in a machine translation nobody on the team can read.
  *
@@ -447,22 +463,6 @@ export const emailShipsInDialect = (id: EmailId, dialect: string): boolean =>
  * This table is the decision, in one place. Widening or narrowing the split is
  * an edit here, not a redesign.
  */
-/**
- * The mails an invitee receives because an administrator entered their name
- * and work address (US#1029). Each must carry the data-protection notice
- * (`dataNotice`); `inviteDataNotice.test.ts` fails when one does not.
- */
-export const EMAIL_INVITE_IDS = [
-	'einladung-freitext',
-	'konto-einrichten'
-] as const satisfies readonly EmailId[];
-
-const INVITE_DATA_NOTICE_PATHS = [
-	'dataNotice.heading',
-	'dataNotice.text',
-	'dataNotice.link.label'
-] as const;
-
 const EMAIL_PROTECTED_EXTRA: Partial<Record<EmailId, readonly string[]>> = {
 	// "Aus Datenschutzgründen zeigen wir hier weder Inhalt noch Namen."
 	'neue-nachricht': ['paragraphs.1'],

@@ -49,15 +49,15 @@ describe('invite data-protection notice (US#1029)', () => {
 				expect(notice!.heading).toMatch(/§ 16 KDG/);
 				expect(notice!.text).toContain('{{dataControllerName}}');
 				expect(notice!.text).toContain('{{offeringName}}');
-				expect(notice!.text).toContain('90');
 				expect(notice!.link.href).toBe('{{privacyUrl}}');
 				expect(notice!.link.label.trim()).not.toBe('');
 			});
 
-			it('is the same notice as the other invite mail of this language', () => {
-				expect(content.dataNotice).toEqual(
-					EMAIL_CONTENT[locale]['konto-einrichten'].dataNotice
-				);
+			it('shares heading, controller, rights and link with the other invite mail', () => {
+				const invitation =
+					EMAIL_CONTENT[locale]['einladung-freitext'].dataNotice!;
+				expect(content.dataNotice!.heading).toBe(invitation.heading);
+				expect(content.dataNotice!.link).toEqual(invitation.link);
 			});
 
 			it('protects the notice like the other privacy claims', () => {
@@ -78,6 +78,18 @@ describe('invite data-protection notice (US#1029)', () => {
 			expect(html).toContain(EMAIL_DATA_NOTICE_MARKER);
 			expect(text).toContain(notice.heading);
 			expect(text).toContain(`${notice.link.label}: {{privacyUrl}}`);
+		});
+
+		// An invitation that is not accepted is purged after the retention
+		// period (account-invite.retention.days); an account an administrator
+		// already created stays, so its setup mail must not promise deletion.
+		it('promises the invitation retention only where it applies', () => {
+			expect(
+				EMAIL_CONTENT[locale]['einladung-freitext'].dataNotice!.text
+			).toContain('90');
+			expect(
+				EMAIL_CONTENT[locale]['konto-einrichten'].dataNotice!.text
+			).not.toContain('90');
 		});
 
 		it('einladung-freitext leaves the slot for UserService in both parts', () => {

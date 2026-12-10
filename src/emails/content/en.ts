@@ -67,6 +67,17 @@ const inviteDataNotice = {
 	}
 };
 
+/**
+ * The same notice for `konto-einrichten`, the setup link for an account an
+ * administrator already created: the account stays, so this variant promises
+ * no deletion date and points to the privacy policy instead. Also PROVISIONAL,
+ * pending legal review (Daniel).
+ */
+const accountSetupDataNotice = {
+	...inviteDataNotice,
+	text: '{{dataControllerName}} gave us your name and work email address so that you can get an account on {{offeringName}}. {{dataControllerName}} is responsible for this processing. We use this data to send you this email and to provide your account. How long it is stored is set out in the privacy policy. You have the right of access, rectification, erasure, restriction of processing and objection, and the right to lodge a complaint with the competent data protection supervisory authority.'
+};
+
 const codeAssurance =
 	'We will never ask for your password by email. Do not pass this code on to anyone.';
 
@@ -338,7 +349,7 @@ export const en: Record<EmailId, EmailContent> = {
 		cta: { label: 'Choose password', href: '{{setupUrl}}' },
 		footnote:
 			'If you were not expecting this setup, do not use the link and contact your administrator.',
-		dataNotice: inviteDataNotice,
+		dataNotice: accountSetupDataNotice,
 		assurance: securityAssurance,
 		footer: { ...securityFooter, offeredBy: platformOfferedBy }
 	},
