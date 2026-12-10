@@ -68,6 +68,7 @@ import {
 	takeCallAutoJoin
 } from '../groupChat/waitingAdmission/callAutoJoin';
 import { ErstantwortMessage } from '../erstantwort/ErstantwortMessage';
+import { isJustArrived } from '../erstantwort/erstantwortJustArrived';
 import { SideChatIntroDismissButton } from '../chatStage/SideChatIntroDismissButton';
 import { ErstantwortSequence } from '../erstantwort/ErstantwortSequence';
 import { isErstantwortMessage } from '../erstantwort/erstantwortPayload';
@@ -3306,6 +3307,7 @@ export const MessageItemComponent = ({
 					isAskerEmailEnabled={
 						tenant?.settings?.featureAskerEmailEnabled
 					}
+					skipAnimation={!isJustArrived(messageTime)}
 				/>
 			</div>
 		);

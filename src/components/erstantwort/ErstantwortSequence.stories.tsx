@@ -117,7 +117,7 @@ const OPEN_STATE = {
 export const PlatformDefaults: Story = {
 	args: {
 		bausteine: platformDefaults(OPEN_STATE),
-		staggerMs: 1400,
+		staggerMs: 450,
 		skipAnimation: false
 	}
 };
@@ -535,7 +535,10 @@ export const StructuredMessageWidths: Story = {
 			const wide = optionHost.clientWidth >= 560;
 			const message = canvas
 				.getByTestId(`chat-column-${width}`)
-				.querySelector('[data-testid="erstantwort-sequence"]')!;
+				.querySelector(
+					// Each Carimat message carries the measure (Frank, 04.12.).
+					'[data-testid="erstantwort-sequence"] .carimatMessageContainer'
+				)!;
 			const actualWidth = host.clientWidth;
 			expect(message.getBoundingClientRect().width).toBe(
 				Math.min(
@@ -558,4 +561,65 @@ export const StructuredMessageWidths: Story = {
 				).toBeGreaterThan(buttons[0].getBoundingClientRect().width);
 		}
 	}
+};
+
+/* ---------------------------------------------------------------------------
+ * Entrance (Frank's pick "dots-morph", 04.12.). The welcome card and the
+ * e-mail card are two Carimat messages. Each gets one short beat of typing
+ * dots, then grows out of them. "Replay" remounts the sequence so the
+ * entrance can be watched again.
+ * ------------------------------------------------------------------------- */
+const EntranceReplay = (
+	args: React.ComponentProps<typeof ErstantwortSequence>
+) => {
+	const [run, setRun] = React.useState(0);
+	return (
+		<div>
+			<button
+				type="button"
+				className="erstantwort__action"
+				data-testid="entrance-replay"
+				onClick={() => setRun((current) => current + 1)}
+			>
+				Replay
+			</button>
+			<ErstantwortSequence key={run} {...args} />
+		</div>
+	);
+};
+
+/** Dots morph (shipped): what a first answer that has just arrived looks like. */
+export const EntranceDotsMorph: Story = {
+	args: {
+		bausteine: platformDefaults(OPEN_STATE),
+		skipAnimation: false
+	},
+	render: (args) => <EntranceReplay {...args} />,
+	parameters: {
+		docs: {
+			description: {
+				story: 'Dots for one beat (450 ms), then the bubble is revealed from the dots’ size outward in 260 ms. Under reduced motion every message is there at once, without dots.'
+			}
+		}
+	}
+};
+
+/** History and reduced motion: every message at once, no dots, no growth. */
+export const EntranceInstant: Story = {
+	args: {
+		bausteine: platformDefaults(OPEN_STATE),
+		skipAnimation: true
+	},
+	parameters: {
+		docs: {
+			description: {
+				story: 'What a reopened chat shows, and what a fresh answer shows under prefers-reduced-motion: the messages are simply there.'
+			}
+		}
+	}
+};
+
+export const EntranceDotsMorphMobile: Story = {
+	...EntranceDotsMorph,
+	globals: phone390Globals
 };
