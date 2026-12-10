@@ -6873,6 +6873,10 @@
 			"chapters": "Разделы этого документа",
 			"fullscreen": "Читать во весь экран",
 			"exitFullscreen": "Выйти из полноэкранного режима"
+		},
+		"page": {
+			"agencySection": "Ваш консультационный центр",
+			"platformSection": "Платформа"
 		}
 	},
 	"dpaSign": {

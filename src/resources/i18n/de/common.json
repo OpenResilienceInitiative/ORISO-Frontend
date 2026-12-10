@@ -1923,6 +1923,10 @@
 			"chapters": "Kapitel dieses Dokuments",
 			"fullscreen": "Im Vollbild lesen",
 			"exitFullscreen": "Vollbild verlassen"
+		},
+		"page": {
+			"agencySection": "Ihre Beratungsstelle",
+			"platformSection": "Plattform"
 		}
 	},
 	"login": {
