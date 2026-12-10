@@ -557,6 +557,7 @@
 	"chatFlyout": {
 		"archive": "Archive",
 		"archiveDescription": "Notifications are off for archived chats. The chat will be deleted in 12 months.",
+		"archiveLiveChatDescription": "The live chat also ends for the guest. It stays readable in the archive and is deleted after 48 hours at the latest.",
 		"askerProfil": "Advice seeker profile",
 		"dataProtection": "Data protection",
 		"dearchive": "Dearchive",
