@@ -13,15 +13,23 @@ import {
 	guestResumeMaxAgeSeconds,
 	keepGuestResumeWindowOpen
 } from './guestResumeWindow';
-import { setValueInCookie } from './accessSessionCookie';
+import { deleteCookieByName, setValueInCookie } from './accessSessionCookie';
 
-const signOut = vi.hoisted(() => ({ calls: [] as unknown[][] }));
-vi.mock('../logout/logout', () => ({
-	logout: (...args: unknown[]) => {
-		signOut.calls.push(args);
-		return Promise.resolve();
-	}
-}));
+/** `ends: false` plays a sign-out that returned early (one already running). */
+const signOut = vi.hoisted(() => ({ calls: [] as unknown[][], ends: true }));
+vi.mock('../logout/logout', async () => {
+	const cookies = await import('./accessSessionCookie');
+	return {
+		logout: (...args: unknown[]) => {
+			signOut.calls.push(args);
+			if (signOut.ends) {
+				cookies.deleteCookieByName('keycloak');
+				cookies.deleteCookieByName('refreshToken');
+			}
+			return Promise.resolve();
+		}
+	};
+});
 
 /*
  * Staging demo, Dec 2026: a guest who closed the browser lost the live chat,
@@ -81,12 +89,14 @@ describe('the guest resume window', () => {
 		expect(GUEST_RESUME_WINDOW_MS).toBe(15 * 60 * 1000);
 		expect(guestResumeMaxAgeSeconds(1_000_000)).toBe(900);
 		expect(guestResumeMaxAgeSeconds(1_000_000 + 60_000)).toBe(840);
+		// Two minutes past the window: the sign-out at its end still holds
+		// the tokens it needs to end the session on the server (review, #2932).
 		expect(
 			writes.find((w) => w.startsWith(`keycloak=${GUEST_ACCESS_1}`))
-		).toContain('max-age=900');
+		).toContain('max-age=1020');
 		expect(
 			writes.find((w) => w.startsWith('refreshToken=refresh-1'))
-		).toContain('max-age=900');
+		).toContain('max-age=1020');
 	});
 
 	it('is shut once the 15 minutes are over', () => {
@@ -211,6 +221,7 @@ describe('a guest who shows no sign of life for 15 minutes', () => {
 	beforeEach(() => {
 		localStorage.clear();
 		signOut.calls = [];
+		signOut.ends = true;
 		setValueInCookie('keycloak', GUEST_ACCESS_1);
 		setValueInCookie('refreshToken', 'refresh-1');
 		window.history.replaceState(null, '', '/invite/link-token');
@@ -221,6 +232,9 @@ describe('a guest who shows no sign of life for 15 minutes', () => {
 		closeGuestResumeWindow();
 		vi.useRealTimers();
 		window.history.replaceState(null, '', '/');
+		document.body.replaceChildren();
+		deleteCookieByName('keycloak');
+		deleteCookieByName('refreshToken');
 	});
 
 	const mount = async () => {
@@ -318,5 +332,97 @@ describe('a guest who shows no sign of life for 15 minutes', () => {
 		vi.advanceTimersByTime(5 * 60_000 + 30_000);
 
 		expect(signOut.calls).toHaveLength(1);
+	});
+
+	/* Review on #2932 (10 Dec 2026): logout() returns early when another
+	   sign-out is already running or a pre-logout handler cancels it. The
+	   window must not count that as done and stop looking. */
+	it('tries again when a sign-out ended nothing', async () => {
+		signOut.ends = false;
+		await mount();
+
+		vi.advanceTimersByTime(GUEST_RESUME_WINDOW_MS + 30_000);
+		await vi.advanceTimersByTimeAsync(0);
+		expect(signOut.calls).toHaveLength(1);
+
+		signOut.ends = true;
+		await vi.advanceTimersByTimeAsync(15_000);
+		expect(signOut.calls).toHaveLength(2);
+
+		await vi.advanceTimersByTimeAsync(60_000);
+		expect(signOut.calls).toHaveLength(2);
+	});
+
+	/* Review on #2932: input inside a call never reaches this document. A
+	   guest in a video or audio call is there, also without touching the
+	   page around it. */
+	it('stays signed in while a call runs', async () => {
+		await mount();
+		const call = document.createElement('iframe');
+		call.className = 'element-call-iframe';
+		document.body.append(call);
+
+		vi.advanceTimersByTime(40 * 60_000);
+		expect(signOut.calls).toHaveLength(0);
+
+		call.remove();
+		vi.advanceTimersByTime(GUEST_RESUME_WINDOW_MS + 30_000);
+		expect(signOut.calls).toHaveLength(1);
+	});
+
+	/* Review on #2932: a frame keeps focus when the guest walks away. */
+	it('does not count a focused frame alone as a sign of life', async () => {
+		await mount();
+		const embedded = document.createElement('iframe');
+		document.body.append(embedded);
+		embedded.focus();
+
+		vi.advanceTimersByTime(GUEST_RESUME_WINDOW_MS + 30_000);
+		expect(signOut.calls).toHaveLength(1);
+	});
+
+	it('tries again when the sign-out on opening the view ended nothing', async () => {
+		const { keepGuestResumeWindowOpen: seen } = await import(
+			'./guestResumeWindow'
+		);
+		seen(START);
+		vi.setSystemTime(START + GUEST_RESUME_WINDOW_MS + 1_000);
+		signOut.ends = false;
+
+		await mount();
+		await vi.advanceTimersByTimeAsync(0);
+		expect(signOut.calls).toHaveLength(1);
+
+		signOut.ends = true;
+		await vi.advanceTimersByTimeAsync(15_000);
+		expect(signOut.calls).toHaveLength(2);
+	});
+
+	/* Review on #2932: opening the view is not the guest doing anything.
+	   Idle 14 minutes in the waiting room, then accepted: one minute left. */
+	it('does not move the window on just because the chat view opens', async () => {
+		const { keepGuestResumeWindowOpen: seen } = await import(
+			'./guestResumeWindow'
+		);
+		seen(START);
+		vi.setSystemTime(START + 14 * 60_000);
+
+		await mount();
+		vi.advanceTimersByTime(90_000);
+
+		expect(signOut.calls).toHaveLength(1);
+	});
+
+	/* Review on #2932: links of earlier visits can still be remembered. */
+	it('goes to the entry page when it cannot tell which link was theirs', async () => {
+		localStorage.setItem('oriso.invite.session.link-a', '600');
+		localStorage.setItem('oriso.invite.session.link-b', '700');
+		window.history.replaceState(null, '', '/sessions/user/view/abc/700');
+		await mount();
+
+		vi.advanceTimersByTime(GUEST_RESUME_WINDOW_MS + 30_000);
+
+		expect(signOut.calls).toHaveLength(1);
+		expect(signOut.calls[0][1]).not.toContain('/invite/');
 	});
 });

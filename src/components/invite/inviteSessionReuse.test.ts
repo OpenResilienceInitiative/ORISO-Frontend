@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 import { apiGetAnonymousEnquiryDetails } from '../../api/apiGetAnonymousEnquiryDetails';
 import {
 	forgetInviteSession,
+	InviteSessionResumeError,
 	readRememberedInviteSession,
 	rememberInviteSession,
 	resolveReusableInviteSession
@@ -14,16 +15,29 @@ vi.mock('../../api/apiGetAnonymousEnquiryDetails', () => ({
 }));
 
 const details = vi.mocked(apiGetAnonymousEnquiryDetails);
+const cleanup = vi.hoisted(() => ({ registered: [] as unknown[] }));
+vi.mock('../../utils/anonymousChatSessionCleanup', () => ({
+	registerAnonymousChatSessionForCleanup: (sessionId: unknown) => {
+		cleanup.registered.push(sessionId);
+	},
+	ensureAnonymousChatPreLogoutCleanup: () => {}
+}));
+/** A Keycloak-shaped token for this user (unsigned: only the payload is read). */
+const tokenFor = (sub: string) =>
+	`h.${btoa(JSON.stringify({ sub })).replace(/=+$/, '')}.s`;
+const GUEST_1 = tokenFor('guest-1');
 const signIn = vi.hoisted(() => ({ token: 'guest-token' }));
 vi.mock('../sessionCookie/accessSessionCookie', () => ({
 	getValueFromCookie: (name: string) =>
 		name === 'keycloak' || name === 'refreshToken' ? signIn.token : ''
 }));
 
-const endedSignIns = vi.hoisted(() => ({ count: 0 }));
+/** `ends: false` plays a sign-out that returned early (one already running). */
+const endedSignIns = vi.hoisted(() => ({ count: 0, ends: true }));
 vi.mock('../logout/logout', () => ({
 	logout: () => {
 		endedSignIns.count += 1;
+		if (endedSignIns.ends) signIn.token = '';
 		return Promise.resolve();
 	}
 }));
@@ -32,6 +46,8 @@ describe('inviteSessionReuse', () => {
 	beforeEach(() => {
 		localStorage.clear();
 		endedSignIns.count = 0;
+		endedSignIns.ends = true;
+		cleanup.registered = [];
 		details.mockReset();
 		signIn.token = 'guest-token';
 	});
@@ -52,6 +68,7 @@ describe('inviteSessionReuse', () => {
 	   of life, the browser still held the sign-in (the tab had stayed open)
 	   and walked straight back into the old session. The window decides. */
 	it('does not walk back into a session whose 15-minute window has run out', async () => {
+		signIn.token = GUEST_1;
 		rememberInviteSession('tok', 4711);
 		localStorage.setItem(
 			'oriso.liveChat.resumeUntil',
@@ -63,6 +80,49 @@ describe('inviteSessionReuse', () => {
 		expect(details).not.toHaveBeenCalled();
 		expect(readRememberedInviteSession('tok')).toBeNull();
 		expect(endedSignIns.count).toBe(1);
+		// The old enquiry leaves the queue with the sign-out (review, #2932).
+		expect(cleanup.registered).toEqual([4711]);
+	});
+
+	/* Review on #2932: the window decides on every link, not only on the
+	   one that remembers a session. */
+	it('ends a run-out sign-in also on a link that remembers no session', async () => {
+		signIn.token = GUEST_1;
+		localStorage.setItem(
+			'oriso.liveChat.resumeUntil',
+			JSON.stringify({ until: Date.now() - 1_000, sub: 'guest-1' })
+		);
+
+		await expect(resolveReusableInviteSession('other')).resolves.toBeNull();
+		expect(endedSignIns.count).toBe(1);
+	});
+
+	it('leaves someone else signed in whose window it is not', async () => {
+		signIn.token = tokenFor('counsellor-1');
+		localStorage.setItem(
+			'oriso.liveChat.resumeUntil',
+			JSON.stringify({ until: Date.now() - 1_000, sub: 'guest-1' })
+		);
+
+		await expect(resolveReusableInviteSession('other')).resolves.toBeNull();
+		expect(endedSignIns.count).toBe(0);
+	});
+
+	/* Review on #2932 (10 Dec 2026): a new guest must not be redeemed next
+	   to the old sign-in. If the sign-out ended nothing, offer a retry. */
+	it('offers a retry when ending the run-out sign-in did nothing', async () => {
+		signIn.token = GUEST_1;
+		rememberInviteSession('tok', 4711);
+		localStorage.setItem(
+			'oriso.liveChat.resumeUntil',
+			JSON.stringify({ until: Date.now() - 1_000, sub: 'guest-1' })
+		);
+		endedSignIns.ends = false;
+
+		await expect(
+			resolveReusableInviteSession('tok')
+		).rejects.toBeInstanceOf(InviteSessionResumeError);
+		expect(details).not.toHaveBeenCalled();
 	});
 
 	it('still walks back into a session inside its 15-minute window', async () => {

@@ -55,12 +55,30 @@ export const writeGuestResumeWindow = (
 
 /**
  * The window ran out: the guest showed no sign of life for 15 minutes. The
- * record stays until the sign-out, so nothing can quietly reopen it.
+ * record stays until the sign-out, so nothing can quietly reopen it. With
+ * `sub`, only for that user: someone else's sign-in is not this window's.
  */
-export const guestResumeWindowExpired = (now: number = Date.now()): boolean => {
+export const guestResumeWindowExpired = (
+	now: number = Date.now(),
+	sub?: string
+): boolean => {
 	const open = readWindow();
-	return open !== null && open.until <= now;
+	if (open === null || (sub !== undefined && open.sub !== sub)) return false;
+	return open.until <= now;
 };
+
+/** When this guest's window ends, if one is open for them. */
+export const guestResumeUntil = (sub: string): number | null => {
+	const open = readWindow();
+	return open !== null && open.sub === sub ? open.until : null;
+};
+
+/**
+ * How long the sign-in cookies outlive the window. The sign-out at its end
+ * runs up to a check later (longer in a throttled background tab) and needs
+ * the tokens to end the session on the server and finish the enquiry.
+ */
+export const GUEST_SIGN_IN_GRACE_SECONDS = 2 * 60;
 
 /** Where the guest whose window this is came in, if known. */
 export const guestResumeOrigin = (): string | null =>
@@ -100,7 +118,9 @@ export const guestSignInMaxAgeSeconds = (
 	if (open === null) return null;
 	const sameGuest = subOfAccessToken(accessToken) === open.sub;
 	if (open.until > now && sameGuest) {
-		return Math.ceil((open.until - now) / 1000);
+		return (
+			Math.ceil((open.until - now) / 1000) + GUEST_SIGN_IN_GRACE_SECONDS
+		);
 	}
 	// The guest's own window ran out: keep the record, so the sign-out that
 	// follows (`useGuestResumeWindow`, `resolveReusableInviteSession`) still

@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { getValueFromCookie, setValueInCookie } from './accessSessionCookie';
 import {
 	guestResumeOrigin,
+	guestResumeUntil,
 	guestResumeWindowExpired,
 	removeGuestResumeWindow,
 	subOfAccessToken,
@@ -30,9 +31,10 @@ export { guestResumeMaxAgeSeconds } from './guestResumeStorage';
  * sign-out close the window again.
  *
  * A sign of life is the guest using the shown page (touch, click, typing,
- * scrolling) or coming back to it. An open tab alone is not one: after 15
- * minutes without a sign of life the guest is signed out, also with the tab
- * still open, and starts again at their link (Frank, 9 Dec 2026).
+ * scrolling), coming back to it, or being in a call. An open tab alone is
+ * not one: after 15 minutes without a sign of life the guest is signed out,
+ * also with the tab still open, and starts again at their link (Frank,
+ * 9 Dec 2026).
  */
 export const GUEST_RESUME_WINDOW_MS = 15 * 60 * 1000;
 
@@ -74,18 +76,25 @@ export const closeGuestResumeWindow = (): void => {
 /** Same prefix `inviteSessionReuse` records the invite link's session under. */
 const INVITE_SESSION_PREFIX = 'oriso.invite.session.';
 
-/** The link this browser's guest came through, from `inviteSessionReuse`. */
+/**
+ * The link this browser's guest came through, from `inviteSessionReuse`.
+ * Only when one link is remembered: with links of earlier visits as well,
+ * the entry page is safer than another service's link.
+ */
 const rememberedInviteLink = (): string | null => {
+	const links: string[] = [];
 	try {
 		for (let index = 0; index < localStorage.length; index += 1) {
 			const key = localStorage.key(index);
 			if (key?.startsWith(INVITE_SESSION_PREFIX))
-				return `/invite/${key.slice(INVITE_SESSION_PREFIX.length)}`;
+				links.push(
+					`/invite/${key.slice(INVITE_SESSION_PREFIX.length)}`
+				);
 		}
 	} catch {
 		// Storage blocked: the entry page instead.
 	}
-	return null;
+	return links.length === 1 ? links[0] : null;
 };
 
 /**
@@ -107,6 +116,18 @@ export const signOutExpiredGuest = async (): Promise<void> => {
 	);
 };
 
+/** The sign-in this browser holds; gone once a sign-out really ended it. */
+const isSignedIn = (): boolean =>
+	SIGN_IN_COOKIES.some((name) => Boolean(getValueFromCookie(name)));
+
+/**
+ * The guest is in a call. Element Call runs in a frame (`GroupCallWidget`),
+ * so their input there never reaches this page. A focused frame alone is
+ * not enough: it keeps the focus when the guest walks away.
+ */
+const inACall = (): boolean =>
+	document.querySelector('iframe.element-call-iframe') !== null;
+
 /** How often an open guest view looks whether the window ran out. */
 const CHECK_EVERY_MS = 15 * 1000;
 /** A sign of life moves the window on at most this often. */
@@ -127,8 +148,9 @@ const SIGN_OF_LIFE_EVENTS = [
  * While `active` (a guest's live chat is on screen) the window ends 15
  * minutes after the guest's last sign of life; then the guest is signed out
  * (`signOutExpiredGuest`), also when the tab stays open or the computer
- * slept. Turning inactive (the chat ended, a converted account) closes it.
- * Leaving the page does not: that is exactly what the window is for.
+ * slept; a sign-out that ended nothing is tried again. Turning inactive (the
+ * chat ended, a converted account) closes it. Leaving the page does not:
+ * that is exactly what the window is for.
  */
 export const useGuestResumeWindow = (active: boolean): void => {
 	useEffect(() => {
@@ -136,25 +158,44 @@ export const useGuestResumeWindow = (active: boolean): void => {
 			closeGuestResumeWindow();
 			return undefined;
 		}
-		let ended = false;
+		/* Set while a sign-out runs. `logout` can return without ending
+		   anything (another sign-out runs, a handler cancels it): then the
+		   sign-in is still here, and the next check tries again. */
+		let signingOut = false;
 		const endIfExpired = (): boolean => {
-			if (ended) return true;
+			if (signingOut) return true;
 			if (!guestResumeWindowExpired()) return false;
-			ended = true;
-			void signOutExpiredGuest();
+			signingOut = true;
+			void signOutExpiredGuest().finally(() => {
+				signingOut = !isSignedIn();
+			});
 			return true;
 		};
-		// Back after the 15 minutes (a reopened tab, a woken computer): no revival.
-		if (endIfExpired()) return undefined;
-
+		/* Opening the view is not a sign of life: a window already open for
+		   this guest keeps its end. Back after the 15 minutes (a reopened tab,
+		   a woken computer): no revival, and the checks below retry the
+		   sign-out until it worked. */
 		let movedAt = Date.now();
-		keepGuestResumeWindowOpen(movedAt);
-		const onSignOfLife = () => {
-			if (endIfExpired() || document.hidden) return;
+		if (!endIfExpired()) {
+			const sub = subOfAccessToken(getValueFromCookie('keycloak'));
+			const until = sub === null ? null : guestResumeUntil(sub);
+			if (until !== null && until > movedAt)
+				movedAt = until - GUEST_RESUME_WINDOW_MS;
+			keepGuestResumeWindowOpen(movedAt);
+		}
+		const moveOn = () => {
 			const now = Date.now();
 			if (now - movedAt < MOVE_ON_EVERY_MS) return;
 			movedAt = now;
 			keepGuestResumeWindowOpen(now);
+		};
+		const onSignOfLife = () => {
+			if (endIfExpired() || document.hidden) return;
+			moveOn();
+		};
+		const check = () => {
+			if (endIfExpired()) return;
+			if (inACall()) moveOn();
 		};
 		// Capture phase: a handler that stops propagation still counts.
 		const listening = { capture: true, passive: true } as const;
@@ -162,7 +203,7 @@ export const useGuestResumeWindow = (active: boolean): void => {
 			document.addEventListener(name, onSignOfLife, listening)
 		);
 		document.addEventListener('visibilitychange', onSignOfLife);
-		const timer = window.setInterval(endIfExpired, CHECK_EVERY_MS);
+		const timer = window.setInterval(check, CHECK_EVERY_MS);
 		return () => {
 			window.clearInterval(timer);
 			SIGN_OF_LIFE_EVENTS.forEach((name) =>
