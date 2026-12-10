@@ -2380,7 +2380,6 @@
 			"lastReplyAt": "Dernière réponse à {{time}}",
 			"title": "Fil de discussion",
 			"placeholder": "Répondre dans le fil",
-			"inlineImageAlt": "Image du message",
 			"open": "Ouvrir le fil"
 		},
 		"deliveryStatus": {

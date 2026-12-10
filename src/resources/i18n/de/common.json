@@ -2404,7 +2404,6 @@
 			"lastReplyAt": "Letzte Antwort um {{time}}",
 			"title": "Thread",
 			"placeholder": "Im Thread antworten",
-			"inlineImageAlt": "Bild in der Nachricht",
 			"open": "Thread öffnen"
 		},
 		"deliveryStatus": {

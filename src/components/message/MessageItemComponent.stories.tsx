@@ -571,6 +571,43 @@ export const NormalMessage: Story = {
 	}
 };
 
+/**
+ * #1085 — an older message carrying the composer's `[image: <url>]` marker.
+ * The marker stays the text the sender wrote: the reader's browser must not
+ * contact the host it names (IP address and read time leak from an E2EE chat,
+ * and the picture would bypass the media scanner, ADR-019).
+ */
+export const LegacyImageMarker: Story = {
+	name: 'Legacy image marker stays text',
+	parameters: {
+		activeSession: mockActiveSession1on1(),
+		userData: mockUserData()
+	},
+	args: {
+		...mockMessageItemComponentProps({
+			isMyMessage: false,
+			userId: MOCK_ASKER_MATRIX_ID,
+			askerMatrixUserId: MOCK_ASKER_MATRIX_ID,
+			message:
+				'<p>Hier ist das Foto von gestern: [image: https://tracker.example/x.png]</p>'
+		}),
+		...baseHandlers
+	},
+	play: async ({ canvasElement }) => {
+		const body = await waitFor(() => {
+			const element = canvasElement.querySelector(
+				'.messageItem__message'
+			);
+			expect(element).not.toBeNull();
+			return element as HTMLElement;
+		});
+		await expect(body.querySelector('img')).toBeNull();
+		await expect(body.textContent).toContain(
+			'[image: https://tracker.example/x.png]'
+		);
+	}
+};
+
 export const EndedCall: Story = {
 	name: 'Ended call with durable attendance',
 	parameters: NormalMessage.parameters,

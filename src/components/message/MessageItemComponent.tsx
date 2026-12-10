@@ -1178,14 +1178,14 @@ export const MessageItemComponent = ({
 	 * derived here rather than pushed into state by an effect. As state it
 	 * needed a second tick after decryption before the body existed, which is
 	 * the window the empty bubble was drawn in (#1253).
+	 *
+	 * An `[image: <url>]` marker (the composer's "Add image" button) is left as
+	 * the text the sender wrote and never becomes an `<img>` (#1085): the URL
+	 * names an arbitrary host, so rendering it made every reader's browser
+	 * report IP address and read time to that host from an end-to-end-encrypted
+	 * chat, past the media scanner (ADR-019). Pictures arrive as attachments.
 	 */
 	const renderedMessage = useMemo<string | null>((): string | null => {
-		const renderImageMarkers = (content: string) =>
-			content.replace(
-				/\[image:\s*(https?:\/\/[^\]\s]+)\s*\]/gi,
-				(_match, imageUrl: string) =>
-					`<img class="messageItem__inlineImage" src="${imageUrl}" alt="${translate('message.thread.inlineImageAlt')}" loading="lazy" decoding="async" />`
-			);
 		const decodeHtmlEntities = (content: string) => {
 			if (!content || !content.includes('&')) {
 				return content;
@@ -1253,9 +1253,7 @@ export const MessageItemComponent = ({
 		);
 		const preparedMessage = renderAlignmentTokens(
 			renderHighlightTokens(
-				renderImageMarkers(
-					normalizeMarkTagsToHighlightTokens(decodedMessage)
-				)
+				normalizeMarkTagsToHighlightTokens(decodedMessage)
 			)
 		);
 		const hasRichHtml =
@@ -1278,11 +1276,7 @@ export const MessageItemComponent = ({
 			return contentStateMessage.hasText()
 				? sanitizeHtml(
 						renderHighlightTokens(
-							renderImageMarkers(
-								urlifyLinksInText(
-									stateToHTML(contentStateMessage)
-								)
-							)
+							urlifyLinksInText(stateToHTML(contentStateMessage))
 						),
 						sanitizeHtmlDefaultOptions
 					)
@@ -1297,7 +1291,7 @@ export const MessageItemComponent = ({
 		}
 		// `parsedMessage` is itself memoized on `decryptedMessage`, so this one
 		// dependency already tracks every change to the decrypted body.
-	}, [parsedMessage.cleanedMessage, translate]);
+	}, [parsedMessage.cleanedMessage]);
 
 	const isSupervisorFeedback = parsedMessage.isSupervisorFeedback;
 	const isSystemNotification = parsedMessage.isSystemNotification;

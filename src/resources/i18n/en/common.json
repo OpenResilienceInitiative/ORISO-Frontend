@@ -2382,7 +2382,6 @@
 			"lastReplyAt": "Last reply at {{time}}",
 			"title": "Thread",
 			"placeholder": "Reply in thread",
-			"inlineImageAlt": "Message image",
 			"open": "Open thread"
 		},
 		"deliveryStatus": {

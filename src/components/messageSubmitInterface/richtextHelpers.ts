@@ -147,7 +147,10 @@ export const sanitizeHtmlDefaultOptions = {
 		'span',
 		's',
 		'strike',
-		'img',
+		// No `img` (#1085): a message image would be fetched from whatever host
+		// the sender named, telling that host the reader's IP address and read
+		// time from an end-to-end-encrypted chat, and the picture would never
+		// pass the media scanner (ADR-019). Pictures travel as attachments.
 		// The composer offers a horizontal rule (`---`); without this it showed
 		// while writing and vanished on send (#2135).
 		'hr',
@@ -181,16 +184,6 @@ export const sanitizeHtmlDefaultOptions = {
 			'data-mention-id',
 			'data-mention-username',
 			'data-mention-matrix-id'
-		],
-		img: [
-			'src',
-			'alt',
-			'title',
-			'width',
-			'height',
-			'loading',
-			'decoding',
-			'class'
 		]
 	},
 	allowedStyles: {
