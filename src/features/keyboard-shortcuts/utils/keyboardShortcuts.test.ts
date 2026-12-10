@@ -260,7 +260,7 @@ describe('resolveComposerShortcutAction', () => {
 		).toBe('newline');
 	});
 
-	it('Shift+Enter sends too where Enter makes a new line', () => {
+	it('Shift+Enter breaks the line where Enter makes a new line too (#2865)', () => {
 		for (const send of [
 			SEND_BINDING_ALT_ENTER,
 			SEND_BINDING_PRIMARY_ENTER
@@ -271,7 +271,7 @@ describe('resolveComposerShortcutAction', () => {
 					prefs(send),
 					'windows'
 				)
-			).toBe('send');
+			).toBe('newline');
 		}
 	});
 
