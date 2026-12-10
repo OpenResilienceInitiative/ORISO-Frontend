@@ -90,8 +90,34 @@ describe('the message sanitiser', () => {
 		const root = document.createElement('div');
 		root.innerHTML = out;
 		expect(fetchingElements(root)).toEqual([]);
-		expect(out).not.toContain('tracker.example');
+		const attributeValues = Array.from(root.querySelectorAll('*')).flatMap(
+			(element) =>
+				Array.from(element.attributes).map(
+					(attribute) => attribute.value
+				)
+		);
+		expect(attributeValues.join(' ')).not.toContain('tracker.example');
 		expect(root.textContent).toContain('Hallo');
+	});
+
+	it('leaves a readable trace of the image instead of an empty bubble', () => {
+		const out = sanitizeHtml(
+			`<p><img src="${TRACKER}" alt="Rezept"></p>`,
+			sanitizeHtmlDefaultOptions
+		);
+		const root = document.createElement('div');
+		root.innerHTML = out;
+		expect(fetchingElements(root)).toEqual([]);
+		expect(root.textContent).toBe(`[image: ${TRACKER}]`);
+	});
+
+	it('does not echo a non-web image source', () => {
+		const out = sanitizeHtml(
+			'<img src="javascript:alert(1)"><img src="data:image/png;base64,AAAA">',
+			sanitizeHtmlDefaultOptions
+		);
+		expect(out).not.toMatch(/javascript:|data:/);
+		expect(out).toContain('[image]');
 	});
 });
 

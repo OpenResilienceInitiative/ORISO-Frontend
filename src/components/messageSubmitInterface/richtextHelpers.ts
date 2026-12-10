@@ -252,6 +252,22 @@ export const sanitizeHtmlDefaultOptions = {
 		 * disabled state are forced so no other input kind can slip through the
 		 * newly allowed `input` tag.
 		 */
+		/**
+		 * #1085 — `img` is not allowed (see `allowedTags`), but dropping it
+		 * silently would leave a body that held only a picture as an empty
+		 * bubble. It becomes inert text in the marker's own form instead: the
+		 * reader sees that an image was meant and where it pointed, and nothing
+		 * is fetched. Only a web address is echoed; anything else (`data:`,
+		 * `javascript:`) is reduced to `[image]`.
+		 */
+		img: (_tagName, attribs) => {
+			const src = (attribs.src || '').trim();
+			return {
+				tagName: 'span',
+				attribs: {},
+				text: /^https?:\/\//i.test(src) ? `[image: ${src}]` : '[image]'
+			};
+		},
 		input: (tagName, attribs) => ({
 			tagName,
 			attribs: {
