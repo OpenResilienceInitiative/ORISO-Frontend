@@ -88,7 +88,7 @@
 	},
 	"timelineSettings": {
 		"title": "Görüşme listesinde randevular",
-		"description": "Konuşma listesinin yaklaşan randevularınızı nasıl gösterdiği. Küçük önizleme seçiminizi gösterir. Tüm cihazlarda geçerlidir.",
+		"description": "Konuşma listesinin yaklaşan randevularınızı nasıl gösterdiği. Tüm cihazlarda geçerlidir.",
 		"scrollModel": {
 			"legend": "Liste düzeni",
 			"panes": "Randevular üstte, konuşmalar altta",

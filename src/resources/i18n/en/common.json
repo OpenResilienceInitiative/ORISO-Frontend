@@ -88,7 +88,7 @@
 	},
 	"timelineSettings": {
 		"title": "Appointments in the conversation list",
-		"description": "How the conversation list shows your upcoming appointments. The small preview shows your choice. Applies on all devices.",
+		"description": "How the conversation list shows your upcoming appointments. Applies on all devices.",
 		"scrollModel": {
 			"legend": "List layout",
 			"panes": "Appointments on top, conversations below",
