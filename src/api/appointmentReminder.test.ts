@@ -129,3 +129,19 @@ it('separates same-time appointments by case and stored appointment ID, refusing
 	await expect(resolveReminderKey(7, start, end)).rejects.toThrow();
 	await expect(resolveReminderKey(7, start, end, 'c')).rejects.toThrow();
 });
+
+it('cannot prove a legacy slot unique when the service caps the session list', async () => {
+	const { resolveReminderKey } = await import('./appointmentReminder');
+	const slot = '2030-01-01T10:00:00Z';
+	const rows = Array.from({ length: 100 }, (_, i) => ({
+		id: String(i),
+		sessionId: 7,
+		startTime: i === 0 ? slot : '2031-02-01T10:00:00Z',
+		status: 'SCHEDULED'
+	}));
+	fetchData.mockResolvedValue(rows);
+	await expect(resolveReminderKey(7, Date.parse(slot))).rejects.toThrow();
+	await expect(
+		resolveReminderKey(7, Date.parse(slot), undefined, '0')
+	).resolves.toBe('7/0');
+});

@@ -56,6 +56,9 @@ export function pruneEndedAppointmentReminders(now = new Date()): number {
 	return removed;
 }
 
+// UserService SessionAppointmentService caps the session list at 100.
+const SESSION_LIST_LIMIT = 100;
+
 // Historical notices contain a slot, not a UUID. Never guess between matches.
 export async function resolveReminderKey(
 	sessionId: number,
@@ -63,7 +66,10 @@ export async function resolveReminderKey(
 	end?: number,
 	appointmentId?: string
 ) {
-	const matches = (await apiGetSessionAppointments(sessionId)).filter(
+	const appointments = await apiGetSessionAppointments(sessionId);
+	if (!appointmentId && appointments.length >= SESSION_LIST_LIMIT)
+		throw new Error('Appointment unavailable');
+	const matches = appointments.filter(
 		(a) =>
 			a.sessionId === sessionId &&
 			(appointmentId === undefined || a.id === appointmentId) &&
