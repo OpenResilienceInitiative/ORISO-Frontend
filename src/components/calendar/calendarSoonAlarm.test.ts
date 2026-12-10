@@ -51,6 +51,11 @@ describe('alarmCues (#2744)', () => {
 	it('stays quiet before the five minutes', () => {
 		expect(alarmCues(400, 359)).toEqual([]);
 	});
+
+	it('plays only the later tone when one tick jumps over both marks', () => {
+		// A throttled background tab can tick once a minute: no chord.
+		expect(alarmCues(70, 10)).toEqual([{ kind: 'tone', tone: 'start' }]);
+	});
 });
 
 describe('createSoonAlarm (#2744)', () => {
@@ -100,6 +105,30 @@ describe('createSoonAlarm (#2744)', () => {
 		alarm.disarm();
 		expect(alarm.isArmed('a')).toBe(false);
 		expect(listener).toHaveBeenCalledTimes(2);
+	});
+
+	it('rings 15 seconds before when armed in the last minute', () => {
+		const now = { value: before(30) };
+		const { out, alarm, tick } = setup(now);
+		alarm.arm('a', START);
+		now.value = before(14);
+		tick();
+		now.value = before(0);
+		tick();
+		expect(vi.mocked(out.tone).mock.calls).toEqual([['tick'], ['start']]);
+	});
+
+	it('still rings once, at the start, when armed after the last mark', () => {
+		const now = { value: before(10) };
+		const { out, alarm, tick } = setup(now);
+		alarm.arm('a', START);
+		now.value = before(5);
+		tick();
+		expect(vi.mocked(out.tone).mock.calls).toEqual([['tick']]);
+		now.value = before(0);
+		tick();
+		expect(vi.mocked(out.tone).mock.calls).toEqual([['tick'], ['start']]);
+		expect(alarm.isArmed('a')).toBe(false);
 	});
 
 	it('does not arm a started appointment', () => {

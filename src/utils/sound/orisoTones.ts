@@ -69,7 +69,7 @@ export const ORISO_TONES = {
 	],
 	/** One short, wooden tick for a countdown. */
 	tick: [note(A5, 0, 0.12, 0.18)],
-	/** It begins now. A rising fourth that lands. */
+	/** About to begin (appointment alarm, 15 s before). A rising fourth that lands. */
 	start: [note(G5, 0, 0.24, 0.22), note(C6, 0.2, 0.6, 0.22)],
 	/** Breathing: in, hold, out, rest. One soft, long note each. */
 	breatheIn: [note(C5, 0, 0.9, 0.12)],

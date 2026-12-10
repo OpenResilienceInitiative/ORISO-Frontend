@@ -27,10 +27,6 @@ export const countdownMinutes = (
 	return Math.ceil(left / 60_000);
 };
 
-/** Has it started (and the alarm is due its final sound)? */
-export const hasStarted = (start: Date | string, now: Date) =>
-	new Date(start).getTime() <= now.getTime();
-
 export type AlarmTone = 'tick' | 'notice' | 'start';
 
 export type AlarmCue = { kind: 'tone'; tone: AlarmTone };
@@ -45,14 +41,20 @@ export const ALARM_MARKS: ReadonlyArray<{ at: number; tone: AlarmTone }> = [
 	{ at: 15, tone: 'start' }
 ];
 
-/** What to play between two ticks (`before` → `after`, seconds left). */
+/**
+ * What to play between two ticks (`before` → `after`, seconds left). At most
+ * one tone: if a throttled background tab jumps over both marks, only the
+ * later one plays, so two melodies never sound as one chord.
+ */
 export const alarmCues = (
 	beforeSeconds: number,
 	afterSeconds: number
 ): AlarmCue[] =>
-	ALARM_MARKS.filter(
-		({ at }) => beforeSeconds > at && afterSeconds <= at
-	).map(({ tone }) => ({ kind: 'tone', tone }));
+	ALARM_MARKS.filter(({ at }) => beforeSeconds > at && afterSeconds <= at)
+		.slice(-1)
+		.map(({ tone }) => ({ kind: 'tone', tone }));
+
+const LAST_MARK = Math.min(...ALARM_MARKS.map(({ at }) => at));
 
 /** The parts the page supplies: sound and clock. */
 export interface AlarmOutput {
@@ -64,6 +66,8 @@ interface Armed {
 	id: string;
 	start: Date;
 	lastSeconds: number;
+	/** Armed after the last mark: ring once when it begins instead. */
+	ringAtStart: boolean;
 }
 
 const TICK_MS = 1000;
@@ -99,7 +103,10 @@ export const createSoonAlarm = (
 			out.tone(due.tone);
 		}
 		armed.lastSeconds = seconds;
-		if (seconds <= 0) stop();
+		if (seconds <= 0) {
+			if (armed.ringAtStart) out.tone('start');
+			stop();
+		}
 	};
 
 	return {
@@ -109,7 +116,12 @@ export const createSoonAlarm = (
 				(new Date(start).getTime() - out.now().getTime()) / 1000;
 			if (seconds <= 0) return;
 			if (timer !== undefined) timers.clearInterval(timer);
-			armed = { id, start: new Date(start), lastSeconds: seconds };
+			armed = {
+				id,
+				start: new Date(start),
+				lastSeconds: seconds,
+				ringAtStart: seconds <= LAST_MARK
+			};
 			// Confirm at once, so the counsellor hears it works.
 			out.tone('tick');
 			timer = timers.setInterval(tick, TICK_MS);
