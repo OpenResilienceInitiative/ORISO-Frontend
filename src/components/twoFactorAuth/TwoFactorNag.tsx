@@ -1,10 +1,4 @@
-import React, {
-	useCallback,
-	useContext,
-	useEffect,
-	useRef,
-	useState
-} from 'react';
+import React, { useCallback, useContext, useEffect, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { useOpenTwoFactorSettings } from '../../hooks/useOpenTwoFactorSettings';
 import { UserDataContext } from '../../globalState';
@@ -66,8 +60,10 @@ export const TwoFactorNag: React.FC<TwoFactorNagProps> = () => {
 	const enquirySentSinceSignIn = useEnquirySentSinceSignIn(askerId);
 	// Someone who had a second factor in this visit (and just turned it off)
 	// is not nagged about it on the spot.
-	const hadSecondFactor = useRef(false);
-	if (userData?.twoFactorAuth?.isActive) hadSecondFactor.current = true;
+	const isSecondFactorActive = !!userData?.twoFactorAuth?.isActive;
+	const [hadSecondFactor, setHadSecondFactor] = useState(false);
+	// Derived during render (React's "adjusting state on a prop change").
+	if (isSecondFactorActive && !hadSecondFactor) setHadSecondFactor(true);
 	const isRecommendableAsker =
 		hasUserAuthority(AUTHORITIES.ASKER_DEFAULT, userData) &&
 		!hasUserAuthority(AUTHORITIES.ANONYMOUS_DEFAULT, userData) &&
@@ -100,7 +96,7 @@ export const TwoFactorNag: React.FC<TwoFactorNagProps> = () => {
 			isRecommendableAsker &&
 			askerHasEnquiry &&
 			!enquirySentSinceSignIn &&
-			!hadSecondFactor.current &&
+			!hadSecondFactor &&
 			userData.twoFactorAuth?.isEnabled &&
 			!userData.twoFactorAuth?.isActive &&
 			!location.state?.openTwoFactor &&
@@ -139,6 +135,7 @@ export const TwoFactorNag: React.FC<TwoFactorNagProps> = () => {
 		askerHasEnquiry,
 		askerDismissed,
 		enquirySentSinceSignIn,
+		hadSecondFactor,
 		forceHideTwoFactorNag,
 		settings.twofactor.startObligatoryHint,
 		settings.twofactor.dateTwoFactorObligatory,
