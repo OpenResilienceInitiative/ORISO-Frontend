@@ -209,12 +209,12 @@ describe('invite token out of the address (#1684)', () => {
 	it('keeps any other part of the fragment', () => {
 		expect(
 			takeGroupChatInviteFromUrl(
-				`https://dev.oriso.org/login#x=1&gc=19.${TOKEN}`
+				`https://dev.oriso.org/login#x=1&gc=19.${TOKEN}&y`
 			)
 		).toEqual({
 			seriesId: '19',
 			inviteToken: TOKEN,
-			url: 'https://dev.oriso.org/login?gcid=19#x=1'
+			url: 'https://dev.oriso.org/login?gcid=19#x=1&y'
 		});
 	});
 

@@ -1,6 +1,9 @@
 // @vitest-environment oriso-jsdom
-import { afterEach, describe, expect, it } from 'vite-plus/test';
-import { captureGroupChatInvite } from './captureGroupChatInvite';
+import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
+import {
+	captureGroupChatInvite,
+	watchGroupChatInviteFragment
+} from './captureGroupChatInvite';
 import {
 	forgetGroupInviteToken,
 	groupInviteTokenFor
@@ -19,6 +22,7 @@ const address = () => window.location.href;
 describe('captureGroupChatInvite', () => {
 	afterEach(() => {
 		forgetGroupInviteToken('19');
+		vi.restoreAllMocks();
 		open('/');
 	});
 
@@ -66,5 +70,61 @@ describe('captureGroupChatInvite', () => {
 		captureGroupChatInvite();
 
 		expect(window.history.state).toEqual({ idx: 0, key: 'k' });
+	});
+
+	/* Without sessionStorage the token would not survive the document load
+	   after login; the link then behaves as an old one did, token in gcid. */
+	it('falls back to the old link form when the tab cannot keep the token', () => {
+		vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+			throw new Error('SecurityError');
+		});
+		open(`/login?aid=7#gc=19.${TOKEN}`);
+
+		captureGroupChatInvite();
+
+		expect(window.location.search).toBe(`?aid=7&gcid=19.${TOKEN}`);
+		expect(window.location.hash).toBe('');
+	});
+
+	it('keeps the rest of the fragment byte for byte', () => {
+		open(`/login#view&gc=19.${TOKEN}&a=%20b`);
+
+		captureGroupChatInvite();
+
+		expect(window.location.hash).toBe('#view&a=%20b');
+	});
+});
+
+/* A link that differs from the open page only by its fragment does not load
+   the page again, so the first-load capture never sees it. */
+describe('watchGroupChatInviteFragment', () => {
+	afterEach(() => {
+		forgetGroupInviteToken('19');
+		open('/');
+	});
+
+	it('loads the cleaned address when an invite arrives in the fragment', () => {
+		const load = vi.fn();
+		const stop = watchGroupChatInviteFragment(load);
+		open(`/login?aid=7#gc=19.${TOKEN}`);
+
+		window.dispatchEvent(new HashChangeEvent('hashchange'));
+		stop();
+
+		expect(groupInviteTokenFor('19')).toBe(TOKEN);
+		expect(load).toHaveBeenCalledWith(
+			`${window.location.origin}/login?aid=7&gcid=19`
+		);
+	});
+
+	it('ignores a fragment change without an invite', () => {
+		const load = vi.fn();
+		const stop = watchGroupChatInviteFragment(load);
+		open('/login#section');
+
+		window.dispatchEvent(new HashChangeEvent('hashchange'));
+		stop();
+
+		expect(load).not.toHaveBeenCalled();
 	});
 });

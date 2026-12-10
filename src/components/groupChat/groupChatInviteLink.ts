@@ -71,9 +71,14 @@ export const takeGroupChatInviteFromUrl = (
 	} catch {
 		return null;
 	}
-	const fragment = new URLSearchParams(url.hash.replace(/^#/, ''));
+	/* Split by hand so the rest of the fragment stays byte for byte. */
+	const fragment = url.hash.replace(/^#/, '').split('&');
+	const isInvitePart = (part: string) =>
+		part.startsWith(`${GROUP_CHAT_INVITE_FRAGMENT_KEY}=`);
 	const fromFragment = parseGroupChatInviteId(
-		fragment.get(GROUP_CHAT_INVITE_FRAGMENT_KEY)
+		fragment
+			.find(isInvitePart)
+			?.slice(GROUP_CHAT_INVITE_FRAGMENT_KEY.length + 1)
 	);
 	const fromQuery = parseGroupChatInviteId(
 		url.searchParams.get(GROUP_CHAT_INVITE_QUERY_KEY)
@@ -83,9 +88,8 @@ export const takeGroupChatInviteFromUrl = (
 		return null;
 	}
 	url.searchParams.set(GROUP_CHAT_INVITE_QUERY_KEY, invite.seriesId);
-	if (fragment.has(GROUP_CHAT_INVITE_FRAGMENT_KEY)) {
-		fragment.delete(GROUP_CHAT_INVITE_FRAGMENT_KEY);
-		const rest = fragment.toString();
+	if (fragment.some(isInvitePart)) {
+		const rest = fragment.filter((part) => !isInvitePart(part)).join('&');
 		url.hash = rest ? `#${rest}` : '';
 	}
 	return {

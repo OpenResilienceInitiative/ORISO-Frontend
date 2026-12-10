@@ -20,7 +20,8 @@ vi.mock('./utils/chunkLoadRecovery', () => ({
 vi.mock('./components/groupChat/captureGroupChatInvite', () => ({
 	captureGroupChatInvite: () => {
 		order.push('captureInvite');
-	}
+	},
+	watchGroupChatInviteFragment: () => () => undefined
 }));
 vi.mock('./resources/scripts/runtimeConfig', () => ({
 	getRuntimeConfigProblems: () => []

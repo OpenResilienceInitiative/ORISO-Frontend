@@ -7,12 +7,16 @@ import {
 } from './components/configurationError/ConfigurationError';
 import { loadChunk } from './utils/chunkLoadRecovery';
 import { resumeClosingAnimation } from './components/transition/closing/playClosingAnimation';
-import { captureGroupChatInvite } from './components/groupChat/captureGroupChatInvite';
+import {
+	captureGroupChatInvite,
+	watchGroupChatInviteFragment
+} from './components/groupChat/captureGroupChatInvite';
 
 // ORISO-Frontend#1684: a self-help group invite's secret token leaves the
 // address before the router, any request or the request log can read it. It is
 // kept for this tab; the address keeps only the group number.
 captureGroupChatInvite();
+watchGroupChatInviteFragment();
 
 // ORISO-Frontend#1737: a waiting room that replaced the whole page handed its
 // closing animation over. The cover goes up here, before the (large) app chunk
