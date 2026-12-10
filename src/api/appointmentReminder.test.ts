@@ -103,3 +103,29 @@ it('saves against a conversation and stable appointment ID, never against the de
 		})
 	);
 });
+
+it('separates same-time appointments by case and stored appointment ID, refusing ambiguous legacy cards', async () => {
+	const { resolveReminderKey } = await import('./appointmentReminder');
+	const startTime = '2030-01-01T10:00:00Z';
+	const endTime = '2030-01-01T11:00:00Z';
+	const start = Date.parse(startTime),
+		end = Date.parse(endTime);
+	const first = {
+		id: 'a',
+		sessionId: 7,
+		startTime,
+		endTime,
+		status: 'SCHEDULED'
+	};
+	const sameTime = [
+		first,
+		{ ...first, id: 'b' },
+		{ ...first, id: 'c', sessionId: 8 }
+	];
+	fetchData.mockResolvedValue(sameTime);
+	await expect(resolveReminderKey(7, start, end, 'b')).resolves.toBe('7/b');
+	await expect(resolveReminderKey(7, start, end, 'a')).resolves.toBe('7/a');
+	await expect(resolveReminderKey(8, start, end)).resolves.toBe('8/c');
+	await expect(resolveReminderKey(7, start, end)).rejects.toThrow();
+	await expect(resolveReminderKey(7, start, end, 'c')).rejects.toThrow();
+});

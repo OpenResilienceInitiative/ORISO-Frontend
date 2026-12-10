@@ -60,11 +60,13 @@ export function pruneEndedAppointmentReminders(now = new Date()): number {
 export async function resolveReminderKey(
 	sessionId: number,
 	start: number,
-	end?: number
+	end?: number,
+	appointmentId?: string
 ) {
 	const matches = (await apiGetSessionAppointments(sessionId)).filter(
 		(a) =>
 			a.sessionId === sessionId &&
+			(appointmentId === undefined || a.id === appointmentId) &&
 			Date.parse(a.startTime) === start &&
 			(end === undefined || Date.parse(a.endTime) === end)
 	);

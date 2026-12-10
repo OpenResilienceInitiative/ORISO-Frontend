@@ -10,6 +10,10 @@
  */
 import * as React from 'react';
 import { useContext, useEffect, useId, useState } from 'react';
+import {
+	getAuthenticatedPreferenceIdentity,
+	subscribeToAuthenticatedTenant
+} from '../../utils/authenticatedTenant';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import {
@@ -560,6 +564,7 @@ const BoundAppointmentNoticeCard = ({
 	const tenant = useTenant();
 	const { untilS } = useResponsive();
 	const slotStart = 'slot' in notice ? notice.slot.start : undefined;
+	const appointmentId = 'slot' in notice ? notice.appointmentId : undefined;
 	const start = slotStart?.getTime();
 	const end = 'slot' in notice ? notice.slot.end?.getTime() : undefined;
 	const [reminderKey, setKey] = useState('');
@@ -570,7 +575,7 @@ const BoundAppointmentNoticeCard = ({
 	useEffect(() => {
 		if (!reminderOpen || !start || !sessionId || readOnly) return;
 		let live = true;
-		void resolveReminderKey(sessionId, start, end)
+		void resolveReminderKey(sessionId, start, end, appointmentId)
 			.then(async (key) => {
 				const found = await appointmentReminderApi.get(
 					key,
@@ -587,7 +592,7 @@ const BoundAppointmentNoticeCard = ({
 		return () => {
 			live = false;
 		};
-	}, [reminderOpen, start, end, sessionId, readOnly]);
+	}, [reminderOpen, start, end, sessionId, readOnly, appointmentId]);
 	const update = async (next: AppointmentReminder | null) => {
 		if (!reminderKey || saving) return;
 		setSaving(true);
@@ -700,12 +705,18 @@ export const AppointmentNoticeCard = (
 ) => {
 	const { userData } = useContext(UserDataContext);
 	const slot = 'slot' in props.notice ? props.notice.slot : undefined;
+	const viewer = React.useSyncExternalStore(
+		subscribeToAuthenticatedTenant,
+		getAuthenticatedPreferenceIdentity
+	);
 	const scope = JSON.stringify([
+		viewer,
 		userData?.userName,
 		props.sessionId,
 		slot?.start,
 		slot?.end,
-		props.notice.kind
+		props.notice.kind,
+		'slot' in props.notice ? props.notice.appointmentId : undefined
 	]);
 	return <BoundAppointmentNoticeCard key={scope} {...props} />;
 };
