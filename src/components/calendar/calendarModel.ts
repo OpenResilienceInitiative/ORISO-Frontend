@@ -11,6 +11,10 @@ import type { EntryModality } from '../sessionsList/timeline/timelineModel';
 import type { InvitationLinkSettings } from '../directInvitation/invitationModel';
 import type { AvatarChoice, AvatarIdentity } from '../../utils/avatarChoice';
 import { clockRangeProblem } from './clockRange';
+import {
+	NEUTRAL_CALENDAR_SUMMARY,
+	neutralCalendarUrl
+} from '../../utils/neutralCalendarEvent';
 
 /** ADR-032 §2a: the four kinds of a 1:1 appointment. */
 export type AppointmentKind = 'onsite' | 'video' | 'phone' | 'chat';
@@ -372,10 +376,10 @@ export const soonEntry = (
  * subscription link. Neutral title, time and a link that needs a login.
  */
 export const neutralFeedEvent = (entry: CalendarEntry, appUrl: string) => ({
-	summary: 'ORISO-Termin',
+	summary: NEUTRAL_CALENDAR_SUMMARY,
 	start: entry.start,
 	end: entry.end,
-	url: `${appUrl.replace(/\/$/, '')}/booking/events`
+	url: neutralCalendarUrl(appUrl)
 });
 
 /** Entries the signed-in person may drag to a new time. */

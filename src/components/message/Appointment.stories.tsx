@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
+import { expect, waitFor } from 'storybook/test';
 
 import { ALIAS_MESSAGE_TYPES } from '../../api/apiSendAliasMessage';
 import { Appointment } from './Appointment';
@@ -131,4 +132,66 @@ export const Mobile: Story = {
 	},
 	parameters: mobileParameters,
 	globals: phone390Globals
+};
+
+/*
+ * #2351: the calendar file leaves ORISO, so it says what the subscription
+ * feed says and nothing the counsellor typed. The download is caught here
+ * (no file is saved) and its content is checked.
+ */
+const exported: { name?: string; ics?: Promise<string> } = {};
+
+export const CalendarExportIsNeutral: Story = {
+	name: 'Calendar export stays neutral',
+	args: {
+		data: appointment({
+			title: 'Schuldnerberatung Familie Muster',
+			note: 'Bitte den Räumungsbescheid mitbringen.',
+			location: 'Hauptstraße 5, Springfield'
+		}),
+		messageType: ALIAS_MESSAGE_TYPES.APPOINTMENT_SET
+	},
+	parameters: {
+		docs: {
+			description: {
+				story: 'The download carries the neutral title “ORISO-Termin”, the exact time and a link to the signed-in calendar: no title, note or place of the conversation, and a neutral file name.'
+			}
+		}
+	},
+	beforeEach() {
+		const createObjectURL = URL.createObjectURL;
+		const click = HTMLAnchorElement.prototype.click;
+		delete exported.name;
+		delete exported.ics;
+		URL.createObjectURL = (blob: Blob | MediaSource) => {
+			exported.ics = (blob as Blob).text();
+			return 'blob:calendar-export';
+		};
+		HTMLAnchorElement.prototype.click = function (this: HTMLAnchorElement) {
+			exported.name = this.download;
+		};
+		return () => {
+			URL.createObjectURL = createObjectURL;
+			HTMLAnchorElement.prototype.click = click;
+		};
+	},
+	play: async ({ canvas, userEvent }) => {
+		await userEvent.click(
+			canvas.getByRole('button', { name: /kalender|calendar/i })
+		);
+		await waitFor(() => expect(exported.name).toBeTruthy());
+		const ics = ((await exported.ics) ?? '').replace(/\r\n /g, '');
+
+		await expect(exported.name).toMatch(
+			/^ORISO-Termin-2026-08-1[12]\.ics$/
+		);
+		await expect(ics).toContain('\r\nSUMMARY:ORISO-Termin\r\n');
+		await expect(ics).toContain('\r\nDTSTART:20260812T090000Z\r\n');
+		await expect(ics).toContain('\r\nDTEND:20260812T095000Z\r\n');
+		await expect(ics).toContain(
+			`\r\nURL:${window.location.origin}/booking/events\r\n`
+		);
+		await expect(ics).not.toMatch(/Schuldner|Muster|Räumung|Hauptstraße/);
+		await expect(ics).not.toMatch(/\r\n(DESCRIPTION|LOCATION)[:;]/);
+	}
 };

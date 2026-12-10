@@ -186,9 +186,6 @@ export const Appointment = (param: {
 					<DownloadICSFile
 						start={parsedData.date}
 						durationMinutes={duration}
-						title={parsedData.title}
-						description={parsedData.note}
-						location={parsedData.location}
 					/>
 				)}
 			</div>

@@ -7,7 +7,16 @@
  * The previous implementation parsed already-formatted, locale-dependent
  * display strings and produced an invalid `VEVENT` (missing UID/DTSTAMP,
  * broken DURATION, unescaped text). This helper takes raw timestamps instead.
+ *
+ * An appointment of a conversation goes out through
+ * `buildNeutralAppointmentIcs` only (#2351): the file leaves ORISO, so it
+ * carries no title, note or place of the conversation.
  */
+
+import {
+	NEUTRAL_CALENDAR_SUMMARY,
+	neutralCalendarUrl
+} from './neutralCalendarEvent';
 
 export interface AppointmentIcsInput {
 	/** Event start as a Date, ISO-8601 string or epoch milliseconds. */
@@ -22,6 +31,8 @@ export interface AppointmentIcsInput {
 	description?: string;
 	/** Optional location, rendered as LOCATION. */
 	location?: string;
+	/** Optional link back into the app, rendered as URL. */
+	url?: string;
 	/** Stable unique id. Generated deterministically when omitted. */
 	uid?: string;
 	/** Creation timestamp (DTSTAMP). Defaults to "now". */
@@ -149,8 +160,62 @@ export const buildAppointmentIcs = (input: AppointmentIcsInput): string => {
 	if (input.location) {
 		lines.push(`LOCATION:${escapeText(input.location)}`);
 	}
+	if (input.url) {
+		// A URI value, not TEXT: no escaping (RFC 5545 §3.8.4.6).
+		lines.push(`URL:${input.url}`);
+	}
 
 	lines.push('END:VEVENT', 'END:VCALENDAR');
 
 	return lines.map(foldLine).join('\r\n') + '\r\n';
+};
+
+export interface NeutralAppointmentIcsInput {
+	start: Date | string | number;
+	end?: Date | string | number;
+	durationMinutes?: number;
+	/** Stable id; derived from the start when omitted. */
+	uid?: string;
+	dtstamp?: Date;
+	/**
+	 * The app's origin. The event then links to the signed-in calendar, as
+	 * the subscription feed does; nothing else of the app.
+	 */
+	appUrl?: string;
+}
+
+/**
+ * #2351, ADR-032 §4: one appointment as the subscription feed shows it. The
+ * neutral title, the exact time and a link that needs a login. There is no
+ * field for a title, note or location, so no caller can hand one over.
+ */
+export const buildNeutralAppointmentIcs = ({
+	start,
+	end,
+	durationMinutes,
+	uid,
+	dtstamp,
+	appUrl
+}: NeutralAppointmentIcsInput): string =>
+	buildAppointmentIcs({
+		start,
+		end,
+		durationMinutes,
+		uid,
+		dtstamp,
+		title: NEUTRAL_CALENDAR_SUMMARY,
+		url: appUrl ? neutralCalendarUrl(appUrl) : undefined
+	});
+
+/**
+ * The file's name: the neutral title and the day in the viewer's own
+ * calendar (the day the card shows), e.g. `ORISO-Termin-2026-08-12`.
+ */
+export const neutralAppointmentIcsFilename = (
+	start: Date | string | number
+): string => {
+	const date = toDate(start, 'start');
+	return `${NEUTRAL_CALENDAR_SUMMARY}-${date.getFullYear()}-${pad(
+		date.getMonth() + 1
+	)}-${pad(date.getDate())}`;
 };
