@@ -94,18 +94,33 @@ export const IncomingCall: Story = {
  * Setting up / connecting — room membership remains invited and the
  * Storybook-only join never resolves, so the real host stays connecting.
  */
+/*
+ * B2: "Connecting…" opens in the call's own box — the size and place the call
+ * then fills — instead of a 420×174 card in the corner of the stage. The
+ * smallest call box is 180 px high (`GROUP_MIN`), taller than that card.
+ */
+const expectConnectingInCallBox = async (canvasElement: HTMLElement) => {
+	await waitFor(() => {
+		const box = canvasElement.querySelector<HTMLElement>(
+			'.element-call-container--connecting'
+		);
+		expect(box).toBeTruthy();
+		expect(box!.querySelector('.connecting-popup')).toBeTruthy();
+		expect(box!.getBoundingClientRect().height).toBeGreaterThanOrEqual(180);
+		expect(canvasElement.querySelector('.element-call-iframe')).toBeFalsy();
+	});
+};
+
 export const Connecting: Story = {
 	args: { mode: 'connecting' },
-	play: async ({ canvasElement }) => {
-		await waitFor(() => {
-			expect(
-				canvasElement.querySelector('.connecting-popup')
-			).toBeTruthy();
-			expect(
-				canvasElement.querySelector('.element-call-iframe')
-			).toBeFalsy();
-		});
-	}
+	play: async ({ canvasElement }) => expectConnectingInCallBox(canvasElement)
+};
+
+/** B2: on a phone the box is the whole screen from the first frame. */
+export const ConnectingPhone: Story = {
+	args: { mode: 'connecting' },
+	globals: phone390Globals,
+	play: async ({ canvasElement }) => expectConnectingInCallBox(canvasElement)
 };
 
 /**
@@ -337,7 +352,8 @@ export const ConnectingInDarkScheme: Story = {
 		mode: 'connecting',
 		display: { scheme: 'dark', contrast: 'standard' }
 	},
-	globals: { scheme: 'dark', contrast: 'standard' }
+	globals: { scheme: 'dark', contrast: 'standard' },
+	play: async ({ canvasElement }) => expectConnectingInCallBox(canvasElement)
 };
 
 /**

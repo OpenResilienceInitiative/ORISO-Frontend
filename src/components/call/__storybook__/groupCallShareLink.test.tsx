@@ -217,6 +217,11 @@ describe('GroupCallWidget and the call share link', () => {
 	});
 
 	beforeEach(() => {
+		// The connecting loader draws on a canvas, which jsdom lacks; the
+		// renderer handles a missing context (as in Loading.test.tsx).
+		vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(
+			null
+		);
 		vi.useFakeTimers({ shouldAdvanceTime: true });
 		widgetHandlers.clear();
 		shareLinks.get.mockReset().mockResolvedValue(null);
