@@ -64,6 +64,12 @@ export const TwoFactorNag: React.FC<TwoFactorNagProps> = () => {
 	const [hadSecondFactor, setHadSecondFactor] = useState(false);
 	// Derived during render (React's "adjusting state on a prop change").
 	if (isSecondFactorActive && !hadSecondFactor) setHadSecondFactor(true);
+	// …and kept until the next sign-in, so a reload after turning 2FA off
+	// does not bring the recommendation straight back.
+	useEffect(() => {
+		if (isSecondFactorActive && askerId)
+			dismissTwoFactorRecommendation(askerId);
+	}, [isSecondFactorActive, askerId]);
 	const isRecommendableAsker =
 		hasUserAuthority(AUTHORITIES.ASKER_DEFAULT, userData) &&
 		!hasUserAuthority(AUTHORITIES.ANONYMOUS_DEFAULT, userData) &&

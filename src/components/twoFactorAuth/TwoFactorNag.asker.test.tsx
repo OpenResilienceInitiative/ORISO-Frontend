@@ -193,6 +193,20 @@ describe('TwoFactorNag for advice seekers (ADR-047)', () => {
 		expect(overlayMock).not.toHaveBeenCalled();
 	});
 
+	it('stays away after a reload when the asker turned a second factor off in this sign-in', async () => {
+		const first = renderNag(
+			asker({ twoFactorAuth: { isActive: true, isEnabled: true } })
+		);
+		await new Promise((resolve) => setTimeout(resolve, 0));
+		first.unmount();
+
+		// Reload: a fresh mount that only knows the factor is now off.
+		renderNag();
+
+		await settle();
+		expect(overlayMock).not.toHaveBeenCalled();
+	});
+
 	it('still closes on "Später" when the browser refuses to store it', async () => {
 		const view = renderNag();
 		await waitFor(() => expect(shownHeadline()).toBeDefined());
