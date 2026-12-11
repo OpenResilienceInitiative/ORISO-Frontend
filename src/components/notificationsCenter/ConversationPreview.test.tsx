@@ -1797,6 +1797,34 @@ describe('ConversationPreview (#1824): writable through the chat rows and compos
 			}
 		});
 
+		it('#2971 sweep: a client the context already carries counts, even before the registry has it', () => {
+			conversation();
+			setMatrixClientServiceRef(null);
+			transport.getMatrixRoom.mockReturnValue(null);
+			// The context's client has synced and does not hold the room.
+			const view = render(
+				<MatrixClientContext.Provider
+					value={{
+						matrixClientService: {
+							getClient: () => matrixClient,
+							onClientChange: () => () => undefined
+						} as any,
+						setMatrixClientService: () => undefined
+					}}
+				>
+					<MessageContextShell>
+						<ConversationPreview
+							roomId={ROOM}
+							access={{ capabilities: capabilities() }}
+						/>
+					</MessageContextShell>
+				</MatrixClientContext.Provider>
+			);
+			// Not "starting": the notice at once, no loader.
+			expect(screen.getByText(t('unavailable'))).toBeTruthy();
+			expect(view.container.querySelector('.loading')).toBeNull();
+		});
+
 		it('#2971 review: an old page without a Matrix client (none configured, start failed or stopped) says "not available yet" at once', () => {
 			conversation();
 			setMatrixClientServiceRef(null);

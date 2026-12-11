@@ -15,6 +15,7 @@ import {
 import { useTranslation } from 'react-i18next';
 import { chatTransportService } from '../../services/chatTransportService';
 import { getMatrixClientService } from '../../services/matrixClientRegistry';
+import { MatrixClientContext } from '../../globalState/context/MatrixClientContext';
 import { useMatrixRoomVersion } from '../../hooks/useMatrixRoomVersion';
 import { extractReactionEvents } from '../../utils/matrixTimelineEventFormatter';
 import {
@@ -430,7 +431,11 @@ export const ConversationPreview = ({
 	// client). Worst case: the start window plus one sync wait. Without a
 	// client on an older page (none configured, start failed or stopped),
 	// the notice shows at once, as before.
-	const matrixClientService = getMatrixClientService();
+	// The same service useMatrixRoomVersion follows: the context's (its
+	// change re-renders this pane), else the registry's.
+	const matrixClientService =
+		useContext(MatrixClientContext)?.matrixClientService ??
+		getMatrixClientService();
 	const [clientStartWindowOpen, setClientStartWindowOpen] = useState(
 		() => performance.now() < MATRIX_ROOM_LOADING_MS
 	);
