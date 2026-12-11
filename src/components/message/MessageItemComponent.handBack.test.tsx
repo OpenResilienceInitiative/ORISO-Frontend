@@ -213,6 +213,45 @@ describe('MessageItemComponent — old handover cards with a login (#2934)', () 
 		);
 	});
 
+	it('words a hand-back stored with a login without any name', () => {
+		const { container } = renderNotice({
+			raw: card({
+				handBack: true,
+				username: 'mona.simpson_at_trail.ist',
+				handover: {
+					requestId: 8,
+					clientConsent: 'NONE',
+					accessType: 'TAKEOVER'
+				}
+			}),
+			senderId: MOCK_CONSULTANT_MATRIX_ID,
+			viewer: 'asker'
+		});
+		expect(container.textContent).toContain(
+			'caseHandover.systemMessage.handBackBodyNoName'
+		);
+		expect(container.textContent).not.toMatch(/mona|_at_|eine andere/i);
+	});
+
+	it('words a takeover stored with a login and no text without any name', () => {
+		const { container } = renderNotice({
+			raw: card({
+				username: 'mona.simpson_at_trail.ist',
+				handover: {
+					requestId: 9,
+					clientConsent: 'NONE',
+					accessType: 'TAKEOVER'
+				}
+			}),
+			senderId: MOCK_CONSULTANT_MATRIX_ID,
+			viewer: 'asker'
+		});
+		expect(container.textContent).toContain(
+			'caseHandover.systemMessage.tookOverBodyNoName'
+		);
+		expect(container.textContent).not.toMatch(/mona|_at_/i);
+	});
+
 	it('leaves the stored text for a counsellor', () => {
 		const { container } = renderNotice({
 			raw: legacy,

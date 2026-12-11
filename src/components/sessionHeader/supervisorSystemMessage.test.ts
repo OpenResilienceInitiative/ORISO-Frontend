@@ -48,30 +48,47 @@ describe('supervisor system message (OBP 2.1 #119)', () => {
 });
 
 // #1486 / #2934 (Frank, 11 Dec): the case-room notice is read by the advice
-// seeker. It names the supervisor by public display name, otherwise by the
-// neutral role, never by real name or login.
+// seeker. It names the supervisor by public display name only, never by real
+// name or login; without one it is worded without a name.
 describe('seekerFacingSupervisorName', () => {
-	const role = (key: string) =>
-		key === 'supervision.panel.role.supervisor' ? 'Supervision' : key;
-
 	it('uses the public display name', () => {
 		expect(
-			seekerFacingSupervisorName(
-				{ name: 'Selma Bouvier', publicName: 'Frau S.' },
-				role
-			)
+			seekerFacingSupervisorName({
+				name: 'Selma Bouvier',
+				publicName: 'Frau S.'
+			})
 		).toBe('Frau S.');
 	});
 
-	it('falls back to the neutral role, never the staff name', () => {
+	it('gives no name instead of the staff name', () => {
+		expect(seekerFacingSupervisorName({ name: 'Selma Bouvier' })).toBe(
+			undefined
+		);
 		expect(
-			seekerFacingSupervisorName({ name: 'Selma Bouvier' }, role)
-		).toBe('Supervision');
+			seekerFacingSupervisorName({
+				name: 'Selma Bouvier',
+				publicName: '  '
+			})
+		).toBe(undefined);
+	});
+
+	it('words an unnamed notice without a name', () => {
 		expect(
-			seekerFacingSupervisorName(
-				{ name: 'Selma Bouvier', publicName: '  ' },
-				role
+			JSON.parse(
+				buildSupervisorSystemMessagePayload(
+					'added',
+					undefined,
+					translate
+				)
 			)
-		).toBe('Supervision');
+		).toEqual({
+			title: 'message.supervisionEnabledTitle',
+			description: 'message.supervisionEnabledDescriptionNoName'
+		});
+		expect(
+			JSON.parse(
+				buildSupervisorSystemMessagePayload('removed', '', translate)
+			).description
+		).toBe('message.supervisionDisabledDescriptionNoName');
 	});
 });

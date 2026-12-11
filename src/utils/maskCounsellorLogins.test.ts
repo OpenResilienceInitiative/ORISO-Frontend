@@ -1,6 +1,7 @@
 // @vitest-environment oriso-jsdom
 import { describe, expect, it } from 'vite-plus/test';
 import { maskCounsellorLogins } from './maskCounsellorLogins';
+import { encodeUsername } from './encryptionHelpers';
 
 /*
  * ORISO-Frontend#2934 (Frank, 11 Dec): handover cards stored before the fix
@@ -62,15 +63,53 @@ describe('maskCounsellorLogins', () => {
 		).toBe('Eine andere Beratungsperson kann lesen.');
 	});
 
-	it('also masks a plain e-mail address and a Matrix ID', () => {
+	it('masks a Matrix ID with its "@" but keeps a plain e-mail address and times', () => {
 		expect(
 			maskCounsellorLogins(
-				'anna@caritas.example takes over. Also @mona.simpson_at_trail.ist:dev.oriso.org reads along.',
+				'Write to beratung@caritas-musterstadt.de at @10:30. @mona.simpson_at_trail.ist:dev.oriso.org reads along.',
 				{ language: 'en' }
 			)
 		).toBe(
-			'Another counsellor takes over. Also another counsellor reads along.'
+			'Write to beratung@caritas-musterstadt.de at @10:30. Another counsellor reads along.'
 		);
+	});
+
+	it('finds the display name through the encoded username and the Matrix ID', () => {
+		const encoded = encodeUsername('herb.powell@trail.ist');
+		const mask = {
+			language: 'de',
+			knownCounsellors: [
+				{
+					username: encoded,
+					displayName: 'Herr P.',
+					matrixUserId: '@herb.powell_at_trail.ist:dev.oriso.org'
+				}
+			]
+		};
+		expect(
+			maskCounsellorLogins('herb.powell_at_trail.ist kann lesen.', mask)
+		).toBe('Herr P. kann lesen.');
+	});
+
+	it("masks a known counsellor's plain login as a whole word only", () => {
+		const mask = {
+			language: 'de',
+			knownCounsellors: [{ username: 'beraterin1', displayName: '' }]
+		};
+		expect(
+			maskCounsellorLogins(
+				'beraterin1 übernimmt. beraterin12 nicht.',
+				mask
+			)
+		).toBe('Eine andere Beratungsperson übernimmt. beraterin12 nicht.');
+	});
+
+	it('keeps German quotes around a masked login', () => {
+		expect(
+			maskCounsellorLogins('„mona_at_trail.ist“ übernimmt.', {
+				language: 'de'
+			})
+		).toBe('„Eine andere Beratungsperson“ übernimmt.');
 	});
 
 	it('writes the neutral label in the card language, German by default', () => {

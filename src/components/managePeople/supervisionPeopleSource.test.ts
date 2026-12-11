@@ -6,6 +6,7 @@ import { apiAddSessionSupervisor } from '../../api/apiAddSessionSupervisor';
 import { apiGetSessionSupervisors } from '../../api/apiGetSessionSupervisors';
 import { apiRemoveSessionSupervisor } from '../../api/apiRemoveSessionSupervisor';
 import { apiReplaceSessionSupervisor } from '../../api/apiReplaceSessionSupervisor';
+import { encodeUsername } from '../../utils/encryptionHelpers';
 
 vi.mock('../../api/apiGetAgencyConsultantList');
 vi.mock('../../api/apiAddSessionSupervisor');
@@ -218,6 +219,21 @@ describe('createSupervisionPeopleSource', () => {
 				'selma.bouvier_at_trail.ist',
 				'selma.bouvier_at_trail.ist'
 			);
+			vi.mocked(apiGetSessionSupervisors).mockResolvedValue([]);
+			const { source: people, onChanged } = source();
+			await people.loadCandidates!();
+
+			await people.addPerson!(
+				{ id: 'selma', name: 'Selma Bouvier' },
+				{ reason: 'Second opinion' }
+			);
+
+			expect(onChanged.mock.calls[0][0].publicName).toBeUndefined();
+		});
+
+		it('reports no public name when the display name is the encoded login', async () => {
+			const encoded = encodeUsername('selma.bouvier');
+			withDirectory('selma.bouvier', encoded);
 			vi.mocked(apiGetSessionSupervisors).mockResolvedValue([]);
 			const { source: people, onChanged } = source();
 			await people.loadCandidates!();

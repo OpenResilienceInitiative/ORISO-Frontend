@@ -1,4 +1,10 @@
 import { isFinishedLiveChat } from '../sessionsList/finishedLiveChat';
+import {
+	counsellorLoginMaskFor,
+	isAdviceSeekerViewer,
+	maskCounsellorLogins
+} from '../../utils/maskCounsellorLogins';
+import { toMessagePreviewText } from '../../utils/messagePreviewText';
 import type { CaseHandoverPersonKind } from '../sessionsList/caseHandoverSelectAll';
 import { useCaseHandoverCard } from './useCaseHandoverCard';
 import { AVATAR_SIZES } from '../pseudonym/avatarSizes';
@@ -869,24 +875,18 @@ export const SessionListItemComponent = ({
 	}, [plainTextLastMessage, userData?.userName]);
 
 	// #2934: old handover notices may carry a counsellor login (Frank, 11 Dec:
-	// replaced on display for the advice seeker; the stored data stays).
+	// replaced on display for the advice seeker; the stored data stays). Only
+	// system notices: a seeker's own message may hold any address they typed.
+	const viewerIsAdviceSeeker = isAdviceSeekerViewer(userData);
+	const lastMessageIsSystemNotice = isMatrixBackedSession
+		? Boolean(matrixPreviewLine?.isSystemNotice)
+		: parseMessagePrefixes(plainTextLastMessage).isSystemNotification;
 	const maskLoginsFor = useMemo(
 		() =>
-			isAsker &&
-			parseMessagePrefixes(plainTextLastMessage).isSystemNotification
-				? {
-						language: sessionItem?.language,
-						knownCounsellors: activeSession?.consultant
-							? [activeSession.consultant]
-							: []
-					}
+			viewerIsAdviceSeeker && lastMessageIsSystemNotice
+				? counsellorLoginMaskFor(activeSession)
 				: undefined,
-		[
-			isAsker,
-			plainTextLastMessage,
-			sessionItem?.language,
-			activeSession?.consultant
-		]
+		[viewerIsAdviceSeeker, lastMessageIsSystemNotice, activeSession]
 	);
 
 	// Close dropdown when clicking outside
@@ -1428,7 +1428,14 @@ export const SessionListItemComponent = ({
 				return undefined;
 			}
 			return preview.kind === 'text'
-				? preview.text || undefined
+				? (preview.isSystemNotice &&
+					viewerIsAdviceSeeker &&
+					preview.text
+						? maskCounsellorLogins(
+								preview.text,
+								counsellorLoginMaskFor(activeSession)
+							)
+						: preview.text) || undefined
 				: toPreviewKindText(
 						preview.kind,
 						translate as (key: string, fallback?: string) => string,
@@ -1459,7 +1466,12 @@ export const SessionListItemComponent = ({
 				title: railName,
 				body: isMatrixBackedSession
 					? previewBody(railChannelPreviews?.main ?? null)
-					: displayLastMessage || undefined,
+					: (maskLoginsFor && displayLastMessage
+							? maskCounsellorLogins(
+									toMessagePreviewText(displayLastMessage),
+									maskLoginsFor
+								)
+							: displayLastMessage) || undefined,
 				meta: prettyPrintDate(
 					activeSession.item.messageDate,
 					activeSession.item.createDate

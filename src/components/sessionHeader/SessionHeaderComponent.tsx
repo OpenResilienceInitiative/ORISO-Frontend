@@ -492,7 +492,7 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 	const postSupervisorSystemMessage = async (
 		origin: SupervisionOrigin,
 		kind: SupervisorSystemMessageKind,
-		supervisorName: string,
+		supervisorName: string | undefined,
 		previousName?: string
 	) => {
 		const matrixRoomId = isMatrixRoom(origin.rid)
@@ -587,7 +587,7 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 			void postSupervisorSystemMessage(
 				origin,
 				change.kind,
-				seekerFacingSupervisorName(change, translate)
+				seekerFacingSupervisorName(change)
 			).catch(() => undefined);
 		}
 		if (isOriginOnScreen) {
