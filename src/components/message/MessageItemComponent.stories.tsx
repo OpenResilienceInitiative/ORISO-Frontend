@@ -2993,8 +2993,10 @@ const expectAiImageCheckMark = async (
 	label: string
 ) => {
 	const canvas = within(canvasElement);
-	const mark = await canvas.findByRole('img', { name: label });
+	// Read out as text; the icon itself is hidden from assistive technology.
+	const mark = (await canvas.findByText(label)).parentElement as HTMLElement;
 	await expect(mark).toHaveClass(`messageItem__aiImageCheck--${state}`);
+	await expect(mark.querySelector('svg')).toHaveAttribute('aria-hidden');
 	// It belongs to the time rail, next to the time and delivery checks.
 	await expect(mark.closest('.messageItem__messageTime')).not.toBeNull();
 };

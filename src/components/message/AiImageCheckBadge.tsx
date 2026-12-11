@@ -27,11 +27,10 @@ export const AiImageCheckBadge = ({ state }: AiImageCheckBadgeProps) => {
 				'messageItem__aiImageCheck',
 				`messageItem__aiImageCheck--${state}`
 			)}
-			role="img"
-			aria-label={label}
 			title={label}
 		>
 			<AiImageCheckIcon aria-hidden focusable="false" />
+			<span className="sr-only">{label}</span>
 		</span>
 	);
 };
