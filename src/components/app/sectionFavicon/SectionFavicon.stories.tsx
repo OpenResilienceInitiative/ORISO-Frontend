@@ -32,7 +32,11 @@ import {
 const settings = { useOverviewPage: true } as any;
 const SECTIONS: Record<'consultant' | 'asker', SectionNavItem[]> = {
 	consultant: RouterConfigConsultant(settings).navigation,
-	asker: RouterConfigUser(settings, true).navigation
+	// #2934: advice seekers have no Activity Timeline; the rail hides its
+	// item by condition, so the gallery leaves it out as well.
+	asker: RouterConfigUser(settings, true).navigation.filter(
+		(item: SectionNavItem) => item.to !== '/notifications'
+	)
 };
 
 /** Two Träger seeds (story data): Caritas red and a blue Träger. */
@@ -239,7 +243,6 @@ export const Asker: Story = {
 	play: async ({ canvasElement }) => {
 		await expectEveryIconDrawn(canvasElement, [
 			'/sessions/user/view',
-			'/notifications',
 			// "Meine Termine" comes before "Mein Profil" for advice seekers too.
 			'/booking/events',
 			'/profile',

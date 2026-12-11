@@ -57,6 +57,20 @@ describe('mobileBarItems (#2744)', () => {
 		]);
 	});
 
+	// #2934: advice seekers have no Activity Timeline, and the bar keeps it
+	// out even if a seeker-side item list still carries one.
+	it("never puts the timeline in an advice seeker's bar", () => {
+		const withTimeline = [
+			{ to: '/sessions/user/view' },
+			{ to: '/notifications' },
+			{ to: '/booking/events' },
+			{ to: '/profile' }
+		];
+		expect(mobileBarItems(withTimeline, false).map((i) => i.to)).toEqual([
+			'/sessions/user/view'
+		]);
+	});
+
 	it('keeps Anzeige in the bar for advice seekers only', () => {
 		expect(displayEntryInMobileBar(false)).toBe(true);
 		expect(displayEntryInMobileBar(true)).toBe(false);
@@ -93,8 +107,7 @@ describe('smartMoreAction (#2744)', () => {
 				?.to
 		).toBe('/booking/events');
 		expect(
-			smartMoreAction({ isConsultant: false, ...none, newActivity: 4 })
-				?.to
+			smartMoreAction({ isConsultant: true, ...none, newActivity: 4 })?.to
 		).toBe('/notifications');
 	});
 
@@ -119,7 +132,7 @@ describe('smartMoreAction (#2744)', () => {
 	it('does not offer the page the person is already on', () => {
 		expect(
 			smartMoreAction({
-				isConsultant: false,
+				isConsultant: true,
 				...none,
 				newActivity: 1,
 				pathname: '/notifications'
@@ -136,7 +149,7 @@ describe('smartMoreAction (#2744)', () => {
 		).toBe('/notifications');
 		expect(
 			smartMoreAction({
-				isConsultant: false,
+				isConsultant: true,
 				...none,
 				newActivity: 1,
 				pathname: '/notifications-archive'

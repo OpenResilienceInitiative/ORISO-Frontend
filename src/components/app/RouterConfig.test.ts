@@ -4,7 +4,14 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import * as React from 'react';
 import { matchRoutes } from 'react-router-dom';
-import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
+import {
+	afterEach,
+	beforeEach,
+	describe,
+	expect,
+	it,
+	vi
+} from 'vite-plus/test';
 import { toV7Paths } from '../../utils/routeHelpers';
 
 const Stub = () => React.createElement('div');
@@ -189,45 +196,22 @@ describe('RouterConfigUser navigation', () => {
 		expect(profileItem.condition).toBeUndefined();
 	});
 
-	it('keeps the Activity Timeline rail item and route but hides it from askers', () => {
+	it('keeps the Activity Timeline rail item and route behind a condition', () => {
 		const routerConfig = RouterConfigUser(settings, false);
 		const timelineItem = routerConfig.navigation.find(
 			(item) => item.to === '/notifications'
 		);
-
-		// The rail item must exist — this fails if the route is removed.
-		expect(timelineItem).toBeDefined();
-
-		// Askers (ASKER_DEFAULT authority) must not see the timeline …
-		const askerData = { grantedAuthorities: ['ASKER_DEFAULT'] };
-		vi.mocked(hasUserAuthority).mockReturnValue(true);
-		expect(timelineItem.condition(askerData)).toBe(false);
-		expect(hasUserAuthority).toHaveBeenCalledWith(
-			'ASKER_DEFAULT',
-			askerData
-		);
-
-		// … while non-asker users do.
-		vi.mocked(hasUserAuthority).mockReturnValue(false);
-		expect(
-			timelineItem.condition({
-				grantedAuthorities: ['CONSULTANT_DEFAULT']
-			})
-		).toBe(true);
-
-		// The NotificationsCenter page itself stays reachable via its route
-		// for everyone who has the rail item.
 		const timelineRoute = routerConfig.profileRoutes.find(
 			(route) => route.path === '/notifications'
 		);
+
+		// Both entries exist — this fails if they are removed. Who may use
+		// them is decided by the condition, tested per role below.
+		expect(timelineItem).toBeDefined();
+		expect(typeof timelineItem.condition).toBe('function');
 		expect(timelineRoute).toEqual(
 			expect.objectContaining({ path: '/notifications', exact: true })
 		);
-		expect(
-			timelineRoute.condition({
-				grantedAuthorities: ['CONSULTANT_DEFAULT']
-			})
-		).toBe(true);
 	});
 
 	/* Frank (11 Dec, #2934): advice seekers have no Activity Timeline. On Dev
@@ -238,21 +222,20 @@ describe('RouterConfigUser navigation', () => {
 			RouterConfigUser(settings, false).profileRoutes.find(
 				(route) => route.path === '/notifications'
 			);
-		const holds = (authority: string) =>
-			vi
-				.mocked(hasUserAuthority)
-				.mockImplementation(
-					(asked: string, user: any) =>
-						asked === authority &&
-						user?.grantedAuthorities?.includes(authority)
-				);
+		// hasUserAuthority answers from the account's real authorities, so
+		// every case below checks the rule itself, not a blanket mock value.
+		beforeEach(() => {
+			vi.mocked(hasUserAuthority).mockImplementation(
+				(asked: string, user: any) =>
+					!!user?.grantedAuthorities?.includes(asked)
+			);
+		});
 		afterEach(() => {
 			vi.mocked(hasUserAuthority).mockReset();
 			vi.mocked(hasUserAuthority).mockReturnValue(false);
 		});
 
 		it('is not registered for a registered advice seeker', () => {
-			holds('ASKER_DEFAULT');
 			expect(
 				timelineRoute().condition({
 					grantedAuthorities: ['ASKER_DEFAULT']
@@ -261,7 +244,6 @@ describe('RouterConfigUser navigation', () => {
 		});
 
 		it('is not registered for an anonymous live-chat guest', () => {
-			holds('ANONYMOUS_DEFAULT');
 			expect(
 				timelineRoute().condition({
 					grantedAuthorities: ['ANONYMOUS_DEFAULT']
@@ -269,15 +251,29 @@ describe('RouterConfigUser navigation', () => {
 			).toBe(false);
 		});
 
-		it('stays for anyone else, with the same rule as the rail item', () => {
-			holds('ASKER_DEFAULT');
-			const routerConfig = RouterConfigUser(settings, false);
-			const railItem = routerConfig.navigation.find(
+		// Fail closed: an account the rule does not recognise as a counsellor
+		// (no authorities, or a renamed seeker role) gets no timeline either.
+		it('is not registered for an account without a known role', () => {
+			expect(timelineRoute().condition({ grantedAuthorities: [] })).toBe(
+				false
+			);
+			expect(
+				timelineRoute().condition({
+					grantedAuthorities: ['SOME_NEW_SEEKER_ROLE']
+				})
+			).toBe(false);
+			expect(timelineRoute().condition(undefined)).toBe(false);
+		});
+
+		it('stays for counsellors, with the same rule as the rail item', () => {
+			const railItem = RouterConfigUser(settings, false).navigation.find(
 				(item) => item.to === '/notifications'
 			);
-			expect(timelineRoute().condition({ grantedAuthorities: [] })).toBe(
-				true
-			);
+			expect(
+				timelineRoute().condition({
+					grantedAuthorities: ['CONSULTANT_DEFAULT']
+				})
+			).toBe(true);
 			expect(railItem.condition).toBe(timelineRoute().condition);
 		});
 	});
