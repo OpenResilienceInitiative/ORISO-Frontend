@@ -163,6 +163,35 @@ describe('resolveIncomingConsultantNameForAsker after a handover (#2934)', () =>
 		).toEqual({ displayName: 'Counsellor' });
 	});
 
+	// Review on #2963 (Frank, 11 Dec): a plain login is still a login.
+	it('never shows the case owner by a plain login', () => {
+		expect(
+			resolveIncomingConsultantNameForAsker({
+				sessionConsultantDisplayName: '',
+				senderIsAssignedConsultant: true,
+				isPublishableName: isPublishableCounsellorName,
+				neutralLabel: 'Counsellor',
+				matrixDisplayName: 'beraterin1',
+				eventDisplayName: 'beraterin1',
+				username: 'beraterin1'
+			})
+		).toEqual({ displayName: 'Counsellor' });
+	});
+
+	it('never shows a previous owner by their plain login', () => {
+		expect(
+			resolveIncomingConsultantNameForAsker({
+				sessionConsultantDisplayName: 'Counsellor A',
+				senderIsAssignedConsultant: false,
+				isPublishableName: isPublishableCounsellorName,
+				neutralLabel: 'Counsellor',
+				matrixDisplayName: 'beraterin1',
+				eventDisplayName: 'beraterin1',
+				username: 'beraterin1'
+			})
+		).toEqual({ displayName: 'Counsellor' });
+	});
+
 	it('keeps the session name for the case owner', () => {
 		expect(
 			resolveIncomingConsultantNameForAsker({

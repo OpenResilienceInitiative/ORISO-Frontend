@@ -44,20 +44,14 @@ export const resolveAssignedConsultantLabel = (
 	const consultant = session.consultant;
 	if (!consultant) return null;
 
-	for (const candidate of [consultant.displayName, consultant.username]) {
-		const value = candidate?.trim();
-		if (value && isPublishableCounsellorName(value)) {
-			return value;
-		}
-	}
-	return translate('consultant.assignedLabel');
+	return publishableCounsellorTitle(consultant, translate);
 };
 
 /**
- * #2934: the counsellor's name wherever the advice seeker reads it outside the
- * chat header (the case title in their list). Same rule as the header: a
- * publishable display name or username, otherwise the neutral label; never a
- * login in disguise such as "jacqueline.bouvier_at_trail.ist".
+ * #2934: the counsellor's name wherever the advice seeker reads it: the chat
+ * header and the case title in their list. Only the public display name,
+ * otherwise the neutral label. Never the username: a login stays a login, in
+ * disguise ("jacqueline.bouvier_at_trail.ist") or plain ("beraterin1").
  */
 export const publishableCounsellorTitle = (
 	consultant:
@@ -66,11 +60,8 @@ export const publishableCounsellorTitle = (
 		| undefined,
 	translate: (key: string) => string
 ): string => {
-	for (const candidate of [consultant?.displayName, consultant?.username]) {
-		const value = candidate?.trim();
-		if (value && isPublishableCounsellorName(value)) {
-			return value;
-		}
-	}
-	return translate('consultant.assignedLabel');
+	const displayName = consultant?.displayName?.trim();
+	return displayName && isPublishableCounsellorName(displayName)
+		? displayName
+		: translate('consultant.assignedLabel');
 };

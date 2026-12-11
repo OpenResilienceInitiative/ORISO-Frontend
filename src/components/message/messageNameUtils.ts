@@ -122,10 +122,17 @@ export const resolveIncomingConsultantNameForAsker = ({
 	eventDisplayName?: string;
 	username?: string;
 }): IncomingConsultantNameForAsker => {
+	// #2934: a counsellor without a public name has their login as Matrix
+	// name, so a name equal to the sender's username is a login, plain or not.
+	const login = (username || '').trim().toLowerCase();
+	const isPublicName = (candidate: string) =>
+		Boolean(isPublishableName?.(candidate)) &&
+		candidate.toLowerCase() !== login;
+
 	if (!senderIsAssignedConsultant) {
-		const senderName = [matrixDisplayName, eventDisplayName, username]
+		const senderName = [matrixDisplayName, eventDisplayName]
 			.map((candidate) => (candidate || '').trim())
-			.find((candidate) => candidate && isPublishableName?.(candidate));
+			.find((candidate) => candidate && isPublicName(candidate));
 		const displayName = senderName || (neutralLabel || '').trim();
 		return displayName ? { displayName } : {};
 	}
@@ -135,13 +142,10 @@ export const resolveIncomingConsultantNameForAsker = ({
 		return { displayName: publicDisplayName };
 	}
 
-	// #2934: the owner without a public name falls back to names the advice
-	// seeker may read; the Matrix name of such an account is its login.
+	// #2934: the owner without a public name is shown with the neutral label;
+	// every other name of such an account is its login.
 	if (isPublishableName) {
-		const ownerName = [matrixDisplayName, eventDisplayName, username]
-			.map((candidate) => (candidate || '').trim())
-			.find((candidate) => candidate && isPublishableName(candidate));
-		const displayName = ownerName || (neutralLabel || '').trim();
+		const displayName = (neutralLabel || '').trim();
 		return displayName ? { displayName } : {};
 	}
 

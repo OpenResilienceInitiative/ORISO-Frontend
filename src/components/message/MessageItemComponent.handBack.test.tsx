@@ -167,6 +167,23 @@ describe('MessageItemComponent — case hand-back card (#2934)', () => {
 		).toBeTruthy();
 	});
 
+	// Review on #2963: the card's name is not trusted blindly; a login or a
+	// Matrix ID never reaches the advice seeker's text.
+	it('words a hand-back neutrally when the card carries a login', () => {
+		renderNotice({
+			raw: card({
+				handBack: true,
+				username: 'jacqueline.bouvier_at_trail.ist'
+			}),
+			senderId: MOCK_CONSULTANT_MATRIX_ID,
+			viewer: 'asker'
+		});
+		expect(
+			screen.getByText('caseHandover.systemMessage.handBackBodyNoName')
+		).toBeTruthy();
+		expect(document.body.textContent).not.toContain('_at_');
+	});
+
 	it('keeps the takeover card for a counsellor who is new to the case', () => {
 		renderNotice({
 			raw: card({ username: 'Mona' }),
