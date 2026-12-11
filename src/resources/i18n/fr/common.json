@@ -7897,7 +7897,7 @@
 				"continue": "Vers la salle d'attente"
 			},
 			"credentials": {
-				"note": "Notez votre nom d’utilisateur et votre mot de passe pour pouvoir revenir plus tard dans ce chat.",
+				"note": "Notez votre nom d’utilisateur et votre mot de passe. Ils vous permettent de revenir dans ce chat si la connexion est interrompue.",
 				"username": "Nom d’utilisateur",
 				"password": "Mot de passe",
 				"copyUsername": "Copier le nom d’utilisateur",

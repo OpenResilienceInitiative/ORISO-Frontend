@@ -3521,7 +3521,7 @@
 				"temporary": "Dieser Zugang gilt nur für dieses Gespräch. Danach löschen wir ihn — samt aller Nachrichten, spätestens nach 48 Stunden. Bleib in diesem Fenster, bis du dran bist."
 			},
 			"credentials": {
-				"note": "Notiere dir Benutzername und Passwort, damit du später in diesen Chat zurückkommst.",
+				"note": "Notiere dir Benutzername und Passwort. Damit kommst du in diesen Chat zurück, falls die Verbindung abbricht.",
 				"copyFailed": "Kopieren hat nicht geklappt. Bitte schreib es von Hand ab."
 			},
 			"waiting": {

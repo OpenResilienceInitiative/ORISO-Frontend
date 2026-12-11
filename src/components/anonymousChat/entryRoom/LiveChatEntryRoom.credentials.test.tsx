@@ -103,7 +103,7 @@ describe('the door rolls a password with the User-ID (#2988)', () => {
 		expect(allPasswordCriteriaPass(passwordField().value)).toBe(true);
 		expect(
 			screen.getByText(
-				'Notieren Sie Benutzername und Passwort, damit Sie später in diesen Chat zurückkommen.'
+				'Notieren Sie Benutzername und Passwort. Damit kommen Sie in diesen Chat zurück, falls die Verbindung abbricht.'
 			)
 		).toBeTruthy();
 	});

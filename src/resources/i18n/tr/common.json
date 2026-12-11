@@ -7897,7 +7897,7 @@
 				"continue": "Bekleme odasına"
 			},
 			"credentials": {
-				"note": "Bu sohbete daha sonra geri dönebilmek için kullanıcı adınızı ve şifrenizi not edin.",
+				"note": "Kullanıcı adınızı ve şifrenizi not edin. Bağlantı koparsa bunlarla bu sohbete geri dönebilirsiniz.",
 				"username": "Kullanıcı adı",
 				"password": "Şifre",
 				"copyUsername": "Kullanıcı adını kopyala",

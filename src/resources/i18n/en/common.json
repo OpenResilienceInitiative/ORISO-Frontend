@@ -7812,7 +7812,7 @@
 				"continue": "To the waiting room"
 			},
 			"credentials": {
-				"note": "Write down your username and password so you can come back to this chat later.",
+				"note": "Write down your username and password. They bring you back to this chat if the connection drops.",
 				"username": "Username",
 				"password": "Password",
 				"copyUsername": "Copy username",

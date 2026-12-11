@@ -112,7 +112,7 @@ export const GuestCredentials = ({
 			>
 				{tr(
 					'note',
-					'Notieren Sie Benutzername und Passwort, damit Sie später in diesen Chat zurückkommen.'
+					'Notieren Sie Benutzername und Passwort. Damit kommen Sie in diesen Chat zurück, falls die Verbindung abbricht.'
 				)}
 			</Typography>
 			<Box
