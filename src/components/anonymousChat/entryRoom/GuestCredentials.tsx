@@ -5,8 +5,8 @@ import { Box, IconButton, InputAdornment, Typography } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import PersonOutlineIcon from '@mui/icons-material/PersonOutline';
 import VpnKeyOutlinedIcon from '@mui/icons-material/VpnKeyOutlined';
-import VisibilityIcon from '@mui/icons-material/Visibility';
-import VisibilityOffIcon from '@mui/icons-material/VisibilityOff';
+import { ReactComponent as ShowPasswordIcon } from '../../../resources/img/icons/eye.svg';
+import { ReactComponent as HidePasswordIcon } from '../../../resources/img/icons/eye-closed.svg';
 import ContentCopyOutlinedIcon from '@mui/icons-material/ContentCopyOutlined';
 import CheckOutlinedIcon from '@mui/icons-material/CheckOutlined';
 import { OrisoTextField } from '../../form/OrisoTextField';
@@ -180,9 +180,9 @@ export const GuestCredentials = ({
 									title={visibilityLabel}
 								>
 									{visible ? (
-										<VisibilityOffIcon />
+										<HidePasswordIcon aria-hidden />
 									) : (
-										<VisibilityIcon />
+										<ShowPasswordIcon aria-hidden />
 									)}
 								</IconButton>
 								{copyButton('password')}
