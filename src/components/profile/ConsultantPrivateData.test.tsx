@@ -13,6 +13,7 @@ import { UserDataContext } from '../../globalState';
 import { ConsultantPrivateData } from './ConsultantPrivateData';
 
 const apiDeleteTwoFactorAuthMock = vi.fn();
+const apiPutEmailMock = vi.fn();
 const removeDialogMock = vi.fn();
 
 vi.mock('react-i18next', () => ({
@@ -27,9 +28,12 @@ vi.mock('../../globalState', async () => {
 vi.mock('../../api', () => ({
 	apiDeleteTwoFactorAuth: (...args: unknown[]) =>
 		apiDeleteTwoFactorAuthMock(...args),
-	apiPutEmail: vi.fn(),
+	apiPutEmail: (...args: unknown[]) => apiPutEmailMock(...args),
 	FETCH_ERRORS: { X_REASON: 'X-Reason' },
-	X_REASON: { EMAIL_NOT_AVAILABLE: 'EMAIL_NOT_AVAILABLE' }
+	X_REASON: {
+		EMAIL_NOT_AVAILABLE: 'EMAIL_NOT_AVAILABLE',
+		EMAIL_SECOND_FACTOR_ACTIVE: 'EMAIL_SECOND_FACTOR_ACTIVE'
+	}
 }));
 
 // 2FA is optional, so confirming the e-mail change removes the factor.
@@ -46,7 +50,17 @@ vi.mock('../headline/Headline', () => ({ Headline: () => null }));
 vi.mock('../text/Text', () => ({ Text: () => null }));
 vi.mock('../button/Button', () => ({
 	BUTTON_TYPES: { LINK: 'LINK', PRIMARY: 'PRIMARY', SECONDARY: 'SECONDARY' },
-	Button: () => null
+	Button: ({
+		item,
+		buttonHandle
+	}: {
+		item: { label: string };
+		buttonHandle: () => void;
+	}) => (
+		<button type="button" onClick={buttonHandle}>
+			{item.label}
+		</button>
+	)
 }));
 vi.mock('./ProfileValueRow', () => ({
 	ProfileValueRow: ({ onEdit }: { onEdit?: () => void }) =>
@@ -57,10 +71,24 @@ vi.mock('./ProfileValueRow', () => ({
 		) : null
 }));
 vi.mock('../editableData/EditableData', () => ({
-	EditableData: ({ onSingleFocus }: { onSingleFocus: () => void }) => (
-		<button type="button" onClick={onSingleFocus}>
-			focus email
-		</button>
+	EditableData: ({
+		onSingleFocus,
+		onValueIsValid
+	}: {
+		onSingleFocus: () => void;
+		onValueIsValid: (value: string) => void;
+	}) => (
+		<>
+			<button type="button" onClick={onSingleFocus}>
+				focus email
+			</button>
+			<button
+				type="button"
+				onClick={() => onValueIsValid('new@example.test')}
+			>
+				type new email
+			</button>
+		</>
 	)
 }));
 vi.mock('../overlay/Overlay', () => ({
@@ -133,5 +161,66 @@ describe('ConsultantPrivateData (ORISO-Admin#940)', () => {
 		await act(async () => onRemoved());
 		expect(reloadUserData).toHaveBeenCalledTimes(1);
 		expect(screen.queryByTestId('remove-factor')).toBeNull();
+	});
+
+	const renderWith = (
+		twoFactorAuth: { isActive: boolean; type: string },
+		reloadUserData = vi.fn().mockResolvedValue(undefined)
+	) => {
+		render(
+			<UserDataContext.Provider
+				value={
+					{
+						userData: {
+							userName: 'counsellor',
+							email: 'old@example.test',
+							twoFactorAuth
+						},
+						reloadUserData
+					} as never
+				}
+			>
+				<ConsultantPrivateData />
+			</UserDataContext.Provider>
+		);
+		fireEvent.click(screen.getByRole('button', { name: 'edit email' }));
+		fireEvent.click(screen.getByRole('button', { name: 'type new email' }));
+		return reloadUserData;
+	};
+	const save = () =>
+		fireEvent.click(
+			screen.getByRole('button', {
+				name: 'profile.data.edit.button.save'
+			})
+		);
+
+	it('does not send the new address while the e-mail factor is active (binding 2FA path)', () => {
+		renderWith({ isActive: true, type: 'EMAIL' });
+		save();
+
+		expect(apiPutEmailMock).not.toHaveBeenCalled();
+		expect(
+			screen.getByRole('button', { name: 'CONFIRM_EDIT' })
+		).toBeTruthy();
+	});
+
+	it('a 409 from stale profile data offers the factor removal and leaves Save usable', async () => {
+		const conflict = {
+			headers: new Headers({ 'X-Reason': 'EMAIL_SECOND_FACTOR_ACTIVE' })
+		};
+		apiPutEmailMock.mockRejectedValueOnce(conflict);
+		const reloadUserData = renderWith({ isActive: false, type: 'APP' });
+
+		await act(async () => save());
+
+		expect(apiPutEmailMock).toHaveBeenCalledTimes(1);
+		expect(reloadUserData).toHaveBeenCalledTimes(1);
+		expect(
+			screen.getByRole('button', { name: 'CONFIRM_EDIT' })
+		).toBeTruthy();
+
+		apiPutEmailMock.mockResolvedValueOnce(undefined);
+		await act(async () => save());
+		expect(apiPutEmailMock).toHaveBeenCalledTimes(2);
 	});
 });

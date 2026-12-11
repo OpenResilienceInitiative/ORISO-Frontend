@@ -67,8 +67,12 @@ export const ConsultantPrivateData = () => {
 	};
 
 	const handleSaveEditButton = () => {
+		// ORISO-Admin#940: the login codes of the e-mail factor go to this
+		// address, so the server refuses the change while the factor is active.
+		// The factor is removed (or switched) first; nothing is sent until then.
 		if (isEmailEditedAndEmail2faActive) {
 			setOverlayActive(true);
+			return;
 		}
 		if (!isRequestInProgress) {
 			setIsRequestInProgress(true);
@@ -80,10 +84,17 @@ export const ConsultantPrivateData = () => {
 					setEmailLabel(translate('profile.data.email'));
 				})
 				.catch((error: Response) => {
+					setIsRequestInProgress(false);
 					const reason = error.headers?.get(FETCH_ERRORS.X_REASON);
 					if (reason === X_REASON.EMAIL_NOT_AVAILABLE) {
 						setIsEmailNotAvailable(true);
-						setIsRequestInProgress(false);
+					} else if (reason === X_REASON.EMAIL_SECOND_FACTOR_ACTIVE) {
+						// The profile was stale: the e-mail factor was switched on
+						// elsewhere. Refresh it and offer to remove the factor.
+						void Promise.resolve(reloadUserData()).catch(
+							() => undefined
+						);
+						setOverlayActive(true);
 					}
 				});
 		}
