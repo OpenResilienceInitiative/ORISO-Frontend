@@ -3290,7 +3290,13 @@ export const MessageItemComponent = ({
 				{getMessageDate()}
 				<AppointmentNoticeCard
 					notice={appointmentNotice}
-					sessionId={activeSession?.item?.id}
+					sessionId={
+						activeSession?.isSession &&
+						rid &&
+						rid === activeSession.item?.matrixRoomId
+							? activeSession.item.id
+							: undefined
+					}
 					byName={formattedName || undefined}
 					isMyMessage={isOwnEvent}
 					authorAvatar={appointmentAuthorAvatar}
