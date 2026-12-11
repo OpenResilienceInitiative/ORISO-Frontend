@@ -60,7 +60,7 @@ export const SupervisorVideoCall: Story = {
 			within(dialog).getByRole('heading', { name: 'Bea Beraterin' })
 		).toBeTruthy();
 		await userEvent.click(
-			dialog.querySelector('.call-fab--answer') as HTMLElement
+			dialog.querySelector('.call-fab-button--answer') as HTMLElement
 		);
 		await expect(
 			dialog.querySelector('.practicePreview__stage')
