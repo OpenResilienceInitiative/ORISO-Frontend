@@ -195,3 +195,106 @@ export const NarrowBesideSidePanel: StoryObj<typeof ThreadPennants> = {
 		}
 	}
 };
+
+/**
+ * The "+n" menu inside a clipping chat column far from the viewport's left
+ * edge (beside an open side panel, QA on Dev 10 Dec, #2848). The menu must
+ * stay inside the column, or the start of every thread title is cut off.
+ */
+export const MenuInsideClippedColumn: StoryObj<typeof ThreadPennants> = {
+	globals: desktop,
+	render: (args) => (
+		<div style={{ paddingLeft: 500, paddingTop: 12 }}>
+			<div
+				data-testid="clipping-column"
+				style={{ width: 340, height: 520, overflow: 'hidden' }}
+			>
+				<div className="sessionInfo" style={{ padding: 8 }}>
+					<div className="sessionInfo__metaInfo">
+						<SessionTopic name="Sozialberatung" />
+						<ThreadPennants {...args} />
+					</div>
+				</div>
+			</div>
+		</div>
+	),
+	args: {
+		threads: makeThreads(8),
+		activeRootId: 'root-8',
+		onOpen: fn()
+	},
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		const more = await canvas.findByRole('button', {
+			name: /weitere Threads?|more threads?/
+		});
+		await userEvent.click(more);
+		const column = canvas
+			.getByTestId('clipping-column')
+			.getBoundingClientRect();
+		const menu = canvasElement
+			.querySelector('.roomThreadPennants__menu')!
+			.getBoundingClientRect();
+		await expect(menu.left).toBeGreaterThanOrEqual(column.left);
+		await expect(menu.right).toBeLessThanOrEqual(column.right);
+	}
+};
+
+/**
+ * The advice seeker's header beside an open side panel (QA on Dev 11 Dec,
+ * #2848): the counselling centre with its postcode and the topic come first.
+ * The centre's name shortens with an ellipsis; the open thread's pennant and
+ * "+n" keep their room inside the column instead of running past it.
+ */
+export const BesideLongCentreName: StoryObj<typeof ThreadPennants> = {
+	globals: desktop,
+	render: (args) => (
+		<div style={{ padding: 12 }}>
+			<div
+				className="sessionInfo sessionInfo--conversation"
+				style={{ width: 320 }}
+			>
+				<div className="sessionInfo__metaInfo">
+					<div
+						className="sessionInfo__metaInfo__content"
+						title="10965 Springfield QA Dev Beratungsstelle"
+					>
+						10965 Springfield QA Dev Beratungsstelle
+					</div>
+					<SessionTopic name="Schuldnerberatung" />
+					<ThreadPennants {...args} />
+				</div>
+			</div>
+		</div>
+	),
+	args: {
+		threads: makeThreads(8),
+		activeRootId: 'root-1',
+		onOpen: fn()
+	},
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		const open = await canvas.findByRole('button', {
+			name: /^Jetzt will ich/
+		});
+		const more = await canvas.findByRole('button', {
+			name: /weitere Threads?|more threads?/
+		});
+		await expect(open).toHaveAttribute('aria-pressed', 'true');
+		const header = (
+			canvasElement.querySelector('.sessionInfo') as HTMLElement
+		).getBoundingClientRect();
+		for (const button of [open, more]) {
+			const box = button.getBoundingClientRect();
+			await expect(box.width).toBeGreaterThan(20);
+			await expect(box.right).toBeLessThanOrEqual(header.right + 0.5);
+		}
+		// The +n pennant is the element a pointer reaches at its centre.
+		const box = more.getBoundingClientRect();
+		const hit = document.elementFromPoint(
+			box.left + box.width / 2,
+			box.top + box.height / 2
+		);
+		await expect(more.contains(hit)).toBe(true);
+	}
+};

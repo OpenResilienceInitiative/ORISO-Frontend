@@ -2753,6 +2753,11 @@
 				}
 			},
 			"caseHandoverGranted": {
+				"handBack": {
+					"title": "Your counsellor is back for you",
+					"text": "Your counsellor {{toConsultantName}} is back for you.",
+					"textNoName": "Your previous counsellor is back for you."
+				},
 				"title": "New counsellor took over your case",
 				"text": "The authorised case handover was logged.",
 				"coAccess": {
@@ -4439,12 +4444,15 @@
 			"speakerHeard": "Your speaker works.",
 			"speakerNotHeard": "Turn it up or pick another device above, then test again.",
 			"headsetTip": "With headphones, nobody nearby can listen in.",
+			"suggestHint": "Tap and we create it for you:",
 			"avatarHint": {
 				"video": "This is how others see you with your camera off.",
 				"audio": "This is how others see you in the call."
 			},
 			"passwordHelper": "You need it to get back into your inbox later.",
-			"passwordMissingHint": "Please enter a password – or tap “Password” above and we will create one.",
+			"passwordMissingHint": "Please enter a password – or tap “All 3” above and we will create one.",
+			"passwordOnlyMissingHint": "Please enter a password – or tap “Password” above and we will create one.",
+			"passwordWeakHint": "The password does not meet all the rules yet.",
 			"join": {
 				"video": "Join video call",
 				"audio": "Join phone call"
@@ -4745,6 +4753,9 @@
 			"explanation": "Explanation: {{explanation}}",
 			"tookOverTitle": "New counsellor took over your case",
 			"tookOverBody": "{{advisor}} will continue your counselling from now on.",
+			"handBackTitle": "Your counsellor is back for you",
+			"handBackBody": "Your counsellor {{advisor}} is back for you.",
+			"handBackBodyNoName": "Your previous counsellor is back for you.",
 			"noActionNeeded": "You don't need to take any action",
 			"importantTitle": "Important notification",
 			"supervisionTitle": "Supervision activated!",
@@ -9584,6 +9595,15 @@
 			"confirm": "Really remove?"
 		},
 		"replace": {
+			"failed": "Could not save",
+			"keep_permanent": "Leave permanently",
+			"take_back": "Take back",
+			"later": "Later",
+			"standIn": "Stand-in",
+			"returns": "Resume supervision?",
+			"temporary": "Temporary",
+			"permanent": "Permanent",
+			"duration": "Duration of change",
 			"notifyClient": "Tell the advice seeker about the change",
 			"done": "Changed: {{from}} → {{to}}. A note is in the supervision chat.",
 			"action": "Replace",
