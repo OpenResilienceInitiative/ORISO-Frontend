@@ -1520,11 +1520,11 @@ export const MessageItemComponent = ({
 				: translate('caseHandover.systemMessage.handBackBodyNoName')
 			: isClientWordedTakeover(parsedMessage) &&
 				  !parsedMessage.systemNotificationDescription?.trim()
-				? caseCardAdvisorName
-					? translate('caseHandover.systemMessage.tookOverBody', {
-							advisor: caseCardAdvisorName
-						})
-					: undefined
+				? translate('caseHandover.systemMessage.tookOverBody', {
+						advisor:
+							caseCardAdvisorName ??
+							translate('consultant.assignedLabel')
+					})
 				: parsedMessage.systemNotificationDescription;
 	const renderedMessageWithoutPrefix =
 		renderedMessage && passageBlurs?.length
