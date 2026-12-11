@@ -15,6 +15,7 @@ import { createInstance } from 'i18next';
 import { I18nextProvider, initReactI18next } from 'react-i18next';
 import { MessageSubmitInterfaceComponent } from './messageSubmitInterfaceComponent';
 import {
+	buildMockActiveSession,
 	buildMockGroupSession,
 	buildMockInternalGroupSession,
 	ComposerStoryDecorator,
@@ -24,6 +25,7 @@ import { AUTHORITIES, SessionTypeContext } from '../../globalState';
 import { SESSION_LIST_TYPES } from '../session/sessionHelpers';
 import en from '../../resources/i18n/en/common.json';
 import { chatTransportService } from '../../services/chatTransportService';
+import { SUPERVISOR_FEEDBACK_PREFIX } from '../message/messageConstants';
 
 // Browser drawing is outside the recipient/hydration contract.
 vi.hoisted(() => {
@@ -152,8 +154,11 @@ async function waitForSendToSettle() {
 // Product owner, 11 Dec 2026: the "send to only some people" feature and its
 // recipient menu are gone from every chat. Every message goes to the whole
 // room it is written in; nothing narrows its audience.
+// The removed menu was a split button next to the field ("Alle" + chevron).
 const pickerShown = () =>
-	document.querySelector('.textarea__audienceSelector') !== null;
+	document.querySelector(
+		'.textarea__wrapper-send-message .splitButton, .textarea__audienceSelector'
+	) !== null;
 
 // Options rebuild at 700 ms and 1800 ms after mount; a picker would be back
 // by then.
@@ -202,6 +207,10 @@ describe('a Gesprächskreis (event chat)', () => {
 		);
 		expect(send.mock.calls[0][0].message).not.toContain('VISIBLE_TO');
 		expect(send.mock.calls[0][0].message).not.toContain(homer.userId);
+		// The stored list of recipients is gone from the browser.
+		expect(
+			localStorage.getItem(`oriso.audienceSelection.${session.item.id}`)
+		).toBeNull();
 	});
 
 	it('sends a reviewed voice note to the whole group room', async () => {
@@ -225,10 +234,16 @@ describe('a Gesprächskreis (event chat)', () => {
 		}
 		attachmentSend.mockReset().mockResolvedValue(undefined);
 		vi.stubGlobal('MediaRecorder', Recorder);
-		Object.assign(URL, {
-			createObjectURL: () => 'blob:synthetic-voice',
-			revokeObjectURL: () => {}
-		});
+		const createObjectURL = vi
+			.spyOn(URL, 'createObjectURL')
+			.mockReturnValue('blob:synthetic-voice');
+		const revokeObjectURL = vi
+			.spyOn(URL, 'revokeObjectURL')
+			.mockImplementation(() => {});
+		const mediaDevices = Object.getOwnPropertyDescriptor(
+			navigator,
+			'mediaDevices'
+		);
 		Object.defineProperty(navigator, 'mediaDevices', {
 			configurable: true,
 			value: {
@@ -262,6 +277,13 @@ describe('a Gesprächskreis (event chat)', () => {
 			expect(screen.queryByRole('alert')).toBeNull();
 		} finally {
 			vi.unstubAllGlobals();
+			createObjectURL.mockRestore();
+			revokeObjectURL.mockRestore();
+			if (mediaDevices) {
+				Object.defineProperty(navigator, 'mediaDevices', mediaDevices);
+			} else {
+				delete (navigator as { mediaDevices?: unknown }).mediaDevices;
+			}
 		}
 	});
 });
@@ -309,6 +331,34 @@ describe('an advice seeker in a Gesprächskreis', () => {
 		expect(pickerShown()).toBe(false);
 		expect(send.mock.calls[0][0].matrixRoomId).toBe(
 			'!storybook-group:example.org'
+		);
+		expect(send.mock.calls[0][0].message).not.toContain('VISIBLE_TO');
+	});
+});
+
+describe('a supervisor in a 1:1 case', () => {
+	it('sends feedback to the supervision side room, never to the client room', async () => {
+		const send = vi
+			.spyOn(chatTransportService, 'sendTextMessage')
+			.mockResolvedValue({ event_id: '$synthetic' });
+		const oneToOne = buildMockActiveSession();
+		render(
+			<Composer
+				chat={oneToOne as typeof session}
+				members={[system, homer]}
+				isSupervisor
+				supervisionRoomId="!synthetic-side:example.org"
+			/>
+		);
+		await sendPrivateDraft();
+		await waitFor(() => expect(send).toHaveBeenCalledOnce());
+		await waitForSendToSettle();
+		expect(pickerShown()).toBe(false);
+		expect(send.mock.calls[0][0].matrixRoomId).toBe(
+			'!synthetic-side:example.org'
+		);
+		expect(send.mock.calls[0][0].message).toContain(
+			SUPERVISOR_FEEDBACK_PREFIX
 		);
 		expect(send.mock.calls[0][0].message).not.toContain('VISIBLE_TO');
 	});

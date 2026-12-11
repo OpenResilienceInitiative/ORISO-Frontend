@@ -9,7 +9,7 @@ import {
 	unmatchedMemberKind,
 	createAudienceCollector,
 	createIdentityLookup,
-	audienceSelectionStorageKeyFor,
+	clearLegacyAudienceSelections,
 	resolveMentionCandidates,
 	conversationMentionCandidates,
 	roomMentionMemberIds,
@@ -306,19 +306,32 @@ describe('unmatchedMemberKind', () => {
 	});
 });
 
-describe('audienceSelectionStorageKeyFor', () => {
-	it('keys the saved selection by the session id', () => {
-		expect(audienceSelectionStorageKeyFor(4711)).toBe(
-			'oriso.audienceSelection.4711'
-		);
+describe('clearLegacyAudienceSelections', () => {
+	const storageWith = (entries: Record<string, string>) => {
+		const data = new Map(Object.entries(entries));
+		return {
+			get length() {
+				return data.size;
+			},
+			key: (index: number) => [...data.keys()][index] ?? null,
+			removeItem: (key: string) => void data.delete(key),
+			keys: () => [...data.keys()]
+		};
+	};
+
+	it('removes every recipient choice the removed menu stored, for any chat', () => {
+		const storage = storageWith({
+			'oriso.audienceSelection.9001': '["@homer:example.org"]',
+			'oriso.audienceSelection.42': '["__all__"]',
+			'oriso.draft.9001': 'keep me'
+		});
+		clearLegacyAudienceSelections(storage);
+		expect(storage.keys()).toEqual(['oriso.draft.9001']);
 	});
 
-	it.each([undefined, 0, -1, -2])(
-		'stores nothing for the session id %s (none, or a practice case)',
-		(sessionId) => {
-			expect(audienceSelectionStorageKeyFor(sessionId)).toBe('');
-		}
-	);
+	it('does nothing without storage', () => {
+		expect(() => clearLegacyAudienceSelections(undefined)).not.toThrow();
+	});
 });
 describe('roomMentionMemberIds', () => {
 	it('offers the joined and invited members, without the author (#1998)', () => {

@@ -2419,7 +2419,8 @@
 			"cancel": "İptal",
 			"remove": "Hatırlatıcıyı sil",
 			"notSentYet": "Önizleme: seçiminiz bu cihazda kaydedildi. Hatırlatıcılar, sunucu desteklediğinde gönderilecek."
-		}
+		},
+		"restrictedQuote": "Bu mesaj yalnızca seçilen kişiler tarafından görülebiliyordu."
 	},
 	"navigation": {
 		"mobileMenu": "Gezinme",

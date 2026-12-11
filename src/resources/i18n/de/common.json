@@ -2447,7 +2447,8 @@
 			"cancel": "Abbrechen",
 			"remove": "Erinnerung löschen",
 			"notSentYet": "Vorschau: Ihre Wahl wird auf diesem Gerät gespeichert. Verschickt werden Erinnerungen, sobald der Server sie unterstützt."
-		}
+		},
+		"restrictedQuote": "Diese Nachricht war nur für ausgewählte Personen sichtbar."
 	},
 	"navigation": {
 		"mobileMenu": "Navigation",

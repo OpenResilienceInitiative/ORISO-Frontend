@@ -2425,7 +2425,8 @@
 			"cancel": "Cancel",
 			"remove": "Delete reminder",
 			"notSentYet": "Preview: your choice is saved on this device. Reminders are sent once the server supports them."
-		}
+		},
+		"restrictedQuote": "This message was visible only to selected people."
 	},
 	"navigation": {
 		"mobileMenu": "Navigation",

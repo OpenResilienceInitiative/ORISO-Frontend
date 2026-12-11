@@ -2,8 +2,9 @@
  * ADR-008 supervisor/aside side-channel — outgoing send routing.
  *
  * An "aside" is any message the client must never receive: supervisor
- * feedback (SUPERVISOR_FEEDBACK_PREFIX) or an explicit VISIBLE_TO audience
- * selection. Those messages are sent to a per-session supervision side room
+ * feedback (SUPERVISOR_FEEDBACK_PREFIX). The composer no longer narrows an
+ * audience with VISIBLE_TO (removed, product owner, 11 Dec 2026); a retry of
+ * an older narrowed send is still routed as an aside. Those messages are sent to a per-session supervision side room
  * the client is never invited to, NOT to the client-facing room.
  *
  * SAFETY: if a message is an aside but no supervision room id is available,
@@ -12,7 +13,7 @@
  */
 
 interface AsideRoutingInput {
-	/** True when the outgoing message carries an aside (supervisor feedback or explicit VISIBLE_TO audience). */
+	/** True when the outgoing message carries an aside (supervisor feedback, or a retry of an older VISIBLE_TO send). */
 	isAside: boolean;
 	/** The client-facing Matrix room id for this session. */
 	clientRoomId?: string | null;

@@ -1326,12 +1326,14 @@ export const GroupComposerShortVisualViewport: Story = {
  */
 async function expectNoRecipientPicker(canvasElement: HTMLElement) {
 	const canvas = within(canvasElement);
-	await canvas.findByRole('textbox');
-	// Let the roster settle (options rebuild at 700 ms and 1800 ms, the
-	// supervisor directory loads async): the picker would appear by then.
-	await new Promise((resolve) => setTimeout(resolve, 2500));
+	const editor = await canvas.findByRole('textbox');
+	const card = editor.closest<HTMLElement>(
+		'.textarea__wrapper-send-message'
+	)!;
+	// The removed menu was a split button ("Alle" + chevron) on the card.
+	await expect(card.querySelector('.splitButton')).toBeNull();
 	await expect(
-		canvasElement.querySelector('.textarea__audienceSelector')
+		canvas.queryByRole('button', { name: /^Alle$|Senden-an/ })
 	).toBeNull();
 }
 

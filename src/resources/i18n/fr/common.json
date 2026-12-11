@@ -2419,7 +2419,8 @@
 			"cancel": "Annuler",
 			"remove": "Supprimer le rappel",
 			"notSentYet": "Aperçu : votre choix est enregistré sur cet appareil. Les rappels seront envoyés dès que le serveur les prendra en charge."
-		}
+		},
+		"restrictedQuote": "Ce message n'était visible que par certaines personnes."
 	},
 	"navigation": {
 		"mobileMenu": "Navigation",

@@ -1,17 +1,11 @@
 /**
- * Pure helpers behind the composer's "Send to" (audience) selector.
+ * Pure helpers that build the people of a conversation for @-mentions: who is
+ * in the room, what role they have and how they are labelled.
  *
- * They used to live inline in `messageSubmitInterfaceComponent.tsx`, where a
- * 200-line `useEffect` both derived the options and reconciled the selection.
- * Nothing about that was reachable from a test, which is how the restore bug
- * below survived: the effect read `localStorage` only when no "all" option
- * existed, while the selector itself renders only when "all" *does* exist. The
- * saved selection was therefore written on every change and never read back.
- *
- * See OpenResilienceInitiative/ORISO-Frontend#894 (rule D).
+ * They once also backed the composer's "Send to" recipient menu, which was
+ * removed (product owner, 11 Dec 2026): no message narrows its audience.
  */
 
-import { isPracticeId } from '../../practice/practiceIds';
 import { isTechnicalMatrixUser } from '../../utils/systemMatrixUsers';
 import { decodeUsernameSafely } from '../../utils/encryptionHelpers';
 import { isMatrixUserId } from '../../utils/messageMentions';
@@ -19,16 +13,33 @@ import { isMatrixUserId } from '../../utils/messageMentions';
 /** Sentinel option value meaning "everyone in this conversation". */
 export const AUDIENCE_ALL = '__all__';
 
+const LEGACY_AUDIENCE_SELECTION_PREFIX = 'oriso.audienceSelection.';
+
 /**
- * Where the selection of one chat is remembered; empty means "do not store".
- * Practice cases never persist.
+ * The removed recipient menu ("send to only some people", product owner,
+ * 11 Dec 2026) remembered each chat's chosen recipients — Matrix user ids — in
+ * the browser. Nothing reads them any more; remove them all, also for chats
+ * that are never opened again.
  */
-export const audienceSelectionStorageKeyFor = (
-	sessionId: number | undefined
-): string =>
-	!sessionId || isPracticeId(sessionId)
-		? ''
-		: `oriso.audienceSelection.${sessionId}`;
+export const clearLegacyAudienceSelections = (
+	storage: Pick<Storage, 'length' | 'key' | 'removeItem'> | undefined
+) => {
+	if (!storage) {
+		return;
+	}
+	try {
+		const stale: string[] = [];
+		for (let index = 0; index < storage.length; index += 1) {
+			const key = storage.key(index);
+			if (key?.startsWith(LEGACY_AUDIENCE_SELECTION_PREFIX)) {
+				stale.push(key);
+			}
+		}
+		stale.forEach((key) => storage.removeItem(key));
+	} catch {
+		// Storage may be disabled; nothing reads these keys any more.
+	}
+};
 
 /**
  * What a recipient *is*, decided while the options are built rather than
@@ -51,9 +62,8 @@ export interface AudienceOption {
 }
 
 /**
- * A group's roster can arrive one member at a time. Keep "everyone" available
- * throughout, so reconciliation never narrows that choice during hydration.
- * The selector may still stay hidden when there is only one human counterpart.
+ * The people list with its "everyone" entry first for a group (or more than
+ * one person); the @-mention list skips that entry.
  */
 export const buildAudienceOptions = (
 	recipients: AudienceOption[],
@@ -189,8 +199,8 @@ type ConversationMentionMember = {
 
 /**
  * The @-mention list of a conversation an advice seeker reads. A group uses
- * current Matrix membership because the audience selector also includes
- * assigned contacts. A 1:1 conversation and its threads offer the advice
+ * current Matrix membership, because the people list also includes
+ * assigned contacts who may not be in the room. A 1:1 conversation and its threads offer the advice
  * seeker only, including while its room data is still loading.
  */
 export const conversationMentionCandidates = (

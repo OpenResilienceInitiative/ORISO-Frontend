@@ -84,7 +84,7 @@ import {
 	unmatchedMemberKind,
 	createAudienceCollector,
 	createIdentityLookup,
-	audienceSelectionStorageKeyFor,
+	clearLegacyAudienceSelections,
 	resolveMentionCandidates,
 	conversationMentionCandidates,
 	roomMentionMemberIds,
@@ -723,21 +723,17 @@ export const MessageSubmitInterfaceComponent = ({
 	const [mentionDirectoryState, setMentionDirectoryState] = useState<
 		'loading' | 'ready' | 'error' | 'unavailable'
 	>('loading');
-	// The removed recipient menu stored a per-chat choice of recipients in
-	// the browser. Drop what an older version left behind.
-	const legacyAudienceStorageKey = audienceSelectionStorageKeyFor(
-		activeSession?.item?.id
-	);
+	// The removed recipient menu stored each chat's chosen recipients in the
+	// browser. Drop everything an older version left behind, once per mount.
 	useEffect(() => {
-		if (!legacyAudienceStorageKey) {
-			return;
-		}
+		let storage: Storage | undefined;
 		try {
-			window.localStorage.removeItem(legacyAudienceStorageKey);
+			storage = window.localStorage;
 		} catch {
-			// Storage may be disabled; nothing reads the key any more.
+			storage = undefined;
 		}
-	}, [legacyAudienceStorageKey]);
+		clearLegacyAudienceSelections(storage);
+	}, []);
 
 	const normalizeInitialAlignment = useCallback((rawValue: string) => {
 		if (!rawValue) {
@@ -1625,8 +1621,9 @@ export const MessageSubmitInterfaceComponent = ({
 				return;
 			}
 
-			// ADR-008: aside messages (supervisor feedback / explicit VISIBLE_TO)
-			// go to the supervision side room, never the client-facing room.
+			// ADR-008: aside messages (supervisor feedback, or a retry of an
+			// older VISIBLE_TO send) go to the supervision side room, never the
+			// client-facing room.
 			const asideRouting = resolveAsideTargetRoomId({
 				isAside,
 				clientRoomId,
@@ -1968,7 +1965,7 @@ export const MessageSubmitInterfaceComponent = ({
 					? ''
 					: composerHtmlToTransportMarkup(currentTypedMessage);
 			// Editing replaces the original event in this pane's room. The
-			// recipient and aside settings apply to newly composed messages.
+			// aside setting applies to newly composed messages.
 			if (editTargetEventId && !retryOfId) {
 				await sendMessage(
 					editTransportPrefix
@@ -3030,7 +3027,7 @@ export const MessageSubmitInterfaceComponent = ({
 			})
 			.sort((a, b) => a.label.localeCompare(b.label))
 			// WP-B2: with the parallel panel the supervisor is reached through
-			// the side room, not through a "send to" choice in the client chat.
+			// the side room, so they are not offered for @-mentions here.
 			.filter(
 				(option) =>
 					!(

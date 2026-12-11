@@ -1,3 +1,7 @@
+import {
+	canSeeQuotedMessage,
+	type ReplyQuotePreview
+} from '../session/replyQuote';
 import { useConversationFeatureSettings } from '../../hooks/useConversationFeatureSettings';
 import { CarimatMessageContainer } from '../carimat/CarimatMessageContainer';
 import { TemporaryMessageMarker } from '../temporaryAccount/TemporaryMessageMarker';
@@ -376,7 +380,7 @@ interface MessageItemComponentProps extends MessageItem {
 	/** Relations foundation (#435): this message replies to that event. */
 	replyToEventId?: string | null;
 	/** Resolved quote of the replied-to message (author + text), if known. */
-	replyQuote?: { author: string; text: string } | null;
+	replyQuote?: ReplyQuotePreview | null;
 	/**
 	 * Selection reply: jump back to the quoted passage. When set, the
 	 * in-bubble quote is a button.
@@ -2696,8 +2700,19 @@ export const MessageItemComponent = ({
 								!passageReplies?.length &&
 								!isSystemNotification &&
 								(() => {
+									// An older message sent to only some
+									// people is hidden from everyone else;
+									// so is its quote (replies reach all).
 									const quoteText =
-										replyExcerpt || replyQuote?.text;
+										replyQuote &&
+										!canSeeQuotedMessage(
+											replyQuote,
+											currentRecipientIdentifiers
+										)
+											? translate(
+													'message.restrictedQuote'
+												)
+											: replyExcerpt || replyQuote?.text;
 									const quoteClassName = clsx(
 										'messageItem__replyQuote',
 										isMyMessage &&
