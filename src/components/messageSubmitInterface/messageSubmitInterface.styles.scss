@@ -1494,10 +1494,9 @@ $inputBoxShadow: inset 0 2px 0 0 #ffffff;
 			background: transparent;
 			color: var(--m3-secondary, #4c555f);
 
-			// WCAG 2.5.8 target size: at least 24 x 24 px, also when the
-			// sticky ✕ sits right next to it while the roster scrolls.
-			// The negative margin keeps the old 18 x 14 px layout footprint,
-			// so the section title does not wrap.
+			// WCAG 2.5.8 target size: at least 24 x 24 px. The negative margin
+			// keeps the old 18 x 14 px layout footprint, so the section title
+			// does not wrap.
 			min-width: 24px;
 			min-height: 24px;
 			margin: -5px -3px;
