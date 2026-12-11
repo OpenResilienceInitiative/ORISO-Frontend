@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vite-plus/test';
+import fs from 'node:fs';
 import { toRegistrationUsername } from './registrationUsername';
+import { LANGUAGE_DATA } from '../../../utils/anonName/data';
+import { animalFileOfAskerName } from '../../../utils/askerName';
 import {
 	REGISTRATION_DATA_VALIDATION,
 	USERNAME_MAX_LENGTH
@@ -112,5 +115,46 @@ describe('toRegistrationUsername', () => {
 				name: 'Straße'
 			} as never)
 		).toMatch(/^moewe_strasse_\d{4}$/);
+	});
+});
+
+describe('every name type has its icon (#1849)', () => {
+	// The username is the one name of an advice seeker, and every surface
+	// reads the animal back from it (ADR "One name for the advice seeker").
+	// A generated name whose animal cannot be read back gets an animal
+	// derived from the id instead: a different face than the one chosen.
+	const cases = Object.entries(LANGUAGE_DATA).flatMap(([lang, data]) =>
+		data.groups.flatMap((group) =>
+			group.animals.map((animal) => ({
+				lang,
+				animal,
+				name: data.names[0]
+			}))
+		)
+	);
+
+	it.each(cases)(
+		'$lang: "$animal.label" names $animal.svg in the username',
+		({ animal, name }) => {
+			const username = toRegistrationUsername({
+				displayName: `${animal.label} ${name}`,
+				avatar: {
+					file: animal.svg,
+					bg: '#000000',
+					iconColor: '#ffffff'
+				},
+				animalLabel: animal.label,
+				name
+			});
+			expect(animalFileOfAskerName(username)).toBe(animal.svg);
+		}
+	);
+
+	it('ships a drawing for every animal of every language', () => {
+		const shipped = new Set(fs.readdirSync('public/static/anon-animals'));
+		const missing = cases
+			.map(({ animal }) => animal.svg)
+			.filter((file) => !shipped.has(file));
+		expect(missing).toEqual([]);
 	});
 });
