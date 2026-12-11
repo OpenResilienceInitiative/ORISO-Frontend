@@ -610,6 +610,11 @@
 		}
 	},
 	"message": {
+		"forwarded": {
+			"failedText": "Die Nachrichten konnten nicht weitergeleitet werden. Versuch es noch einmal.",
+			"partialText": "Nicht angekommen in: {{names}}. Drück noch einmal auf „Weiterleiten“; schon Angekommenes wird nicht doppelt gesendet.",
+			"loadFailed": "Die Chats konnten nicht geladen werden. Schließ das Fenster und versuch es noch einmal."
+		},
 		"appointmentCancelled": {
 			"title": "Dein Termin wurde abgesagt"
 		},

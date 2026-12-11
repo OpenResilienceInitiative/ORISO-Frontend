@@ -14,6 +14,9 @@
  * origin.
  */
 
+import { stripReplyFallback } from '../../utils/messageRelations';
+import { PASSAGE_REPLIES_KEY } from '../selectionReply/passageReplyContent';
+
 export const FORWARD_CONTENT_KEY = 'org.oriso.forwarded';
 
 export interface ForwardOrigin {
@@ -56,11 +59,22 @@ export interface ForwardMessageContent {
 	'file'?: ForwardEncryptedFile;
 	'url'?: string;
 	'info'?: ForwardMediaInfo;
-	'm.relates_to'?: { rel_type?: string; event_id?: string };
+	'm.relates_to'?: {
+		'rel_type'?: string;
+		'event_id'?: string;
+		'm.in_reply_to'?: { event_id?: string };
+	};
+	'm.new_content'?: ForwardMessageContent;
+	'm.mentions'?: { user_ids?: string[]; room?: boolean };
+	'org.oriso.passage_replies'?: ReadonlyArray<{ eventId?: string }>;
 	'org.oriso.forwarded'?: Partial<ForwardOrigin>;
 }
 
 const MAX_SENDER_NAME = 120;
+/* A plausible message time: after 2000 and at most a day ahead. Anything
+   else is not shown as "Weitergeleitet". */
+const MIN_TS = Date.UTC(2000, 0, 1);
+const MAX_FUTURE_MS = 24 * 60 * 60 * 1000;
 
 /* Event content comes from other clients: a field may hold anything, so a
    value counts only when it is really a string or a finite number. */
@@ -73,7 +87,13 @@ export const readForwardOrigin = (
 	const raw = content?.[FORWARD_CONTENT_KEY];
 	const senderName = asText(raw?.senderName)?.trim();
 	const ts = raw?.ts;
-	if (!senderName || ts === undefined || !Number.isFinite(ts)) {
+	if (
+		!senderName ||
+		ts === undefined ||
+		!Number.isFinite(ts) ||
+		ts < MIN_TS ||
+		ts > Date.now() + MAX_FUTURE_MS
+	) {
 		return null;
 	}
 	return { senderName: senderName.slice(0, MAX_SENDER_NAME), ts };
@@ -93,15 +113,27 @@ const copyInfo = (
 	return rest;
 };
 
+/** Answered passages quote other messages in their body: never forwarded. */
+export const hasPassageReplies = (content: ForwardMessageContent): boolean =>
+	Boolean(content[PASSAGE_REPLIES_KEY]?.length);
+
 export const buildForwardedContent = (
 	content: ForwardMessageContent,
 	origin: ForwardOrigin
 ): ForwardMessageContent => {
 	const forwarded: ForwardMessageContent = {};
+	const isReply = Boolean(content['m.relates_to']?.['m.in_reply_to']);
 	if (content.msgtype !== undefined) forwarded.msgtype = content.msgtype;
-	if (content.body !== undefined) forwarded.body = content.body;
-	if (content.format !== undefined) forwarded.format = content.format;
-	if (content.formatted_body !== undefined) {
+	if (content.body !== undefined) {
+		// A reply's quote of the message it answered stays behind.
+		forwarded.body = isReply
+			? stripReplyFallback(content.body)
+			: content.body;
+	}
+	// The HTML of a reply carries the quoted message (`<mx-reply>`): only
+	// the plain text travels then.
+	if (!isReply && content.formatted_body !== undefined) {
+		forwarded.format = content.format;
 		forwarded.formatted_body = content.formatted_body;
 	}
 	if (content.filename !== undefined) forwarded.filename = content.filename;
@@ -111,6 +143,8 @@ export const buildForwardedContent = (
 	if (info) {
 		forwarded.info = info;
 	}
+	// A copy pings nobody: no mentions, and no keyword push for "@room".
+	forwarded['m.mentions'] = {};
 	forwarded[FORWARD_CONTENT_KEY] = readForwardOrigin(content) ?? origin;
 	return forwarded;
 };

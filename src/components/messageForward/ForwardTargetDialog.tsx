@@ -12,6 +12,8 @@ export interface ForwardTargetDialogProps {
 	open: boolean;
 	/** Internal group chats only (`forwardTargetsFrom`). */
 	targets: ForwardTarget[] | null;
+	/** The chat list could not be read (not the same as "no chats"). */
+	loadFailed?: boolean;
 	busy?: boolean;
 	onClose: () => void;
 	onSubmit: (roomIds: string[]) => void;
@@ -25,6 +27,7 @@ export interface ForwardTargetDialogProps {
 export const ForwardTargetDialog = ({
 	open,
 	targets,
+	loadFailed = false,
 	busy = false,
 	onClose,
 	onSubmit
@@ -68,10 +71,14 @@ export const ForwardTargetDialog = ({
 				}
 			]}
 		>
-			{targets && targets.length === 0 ? (
-				<p className="messageForwardTargets__empty">
-					{translate('message.forwarded.noTargets')}
-				</p>
+			{loadFailed || (targets && targets.length === 0) ? (
+				<output className="messageForwardTargets__empty">
+					{translate(
+						loadFailed
+							? 'message.forwarded.loadFailed'
+							: 'message.forwarded.noTargets'
+					)}
+				</output>
 			) : (
 				<ul className="messageForwardTargets">
 					{(targets ?? []).map((target) => (

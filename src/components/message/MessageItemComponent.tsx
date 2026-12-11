@@ -2525,22 +2525,32 @@ export const MessageItemComponent = ({
 										onContextMenu: handleBubbleContextMenu
 									})}
 						>
-							{forwarded && !isSystemNotification && (
-								<span
-									className="messageItem__forwarded"
-									data-testid="message-forwarded"
-								>
-									<ArrowForwardIcon
-										aria-hidden
-										className="messageItem__forwardedIcon"
-									/>
-									{translate('message.forwarded.label', {
-										name: forwarded.senderName,
-										date: formatToDDMMYYYY(forwarded.ts),
-										time: formatToHHMM(String(forwarded.ts))
-									})}
-								</span>
-							)}
+							{forwarded &&
+								!isSystemNotification &&
+								// Forwards exist only between internal group
+								// chats; elsewhere the field is ignored so it
+								// cannot be used to fake an origin.
+								activeSession?.item?.conversationType ===
+									'INTERNAL_GROUP' && (
+									<span
+										className="messageItem__forwarded"
+										data-testid="message-forwarded"
+									>
+										<ArrowForwardIcon
+											aria-hidden
+											className="messageItem__forwardedIcon"
+										/>
+										{translate('message.forwarded.label', {
+											name: forwarded.senderName,
+											date: formatToDDMMYYYY(
+												forwarded.ts
+											),
+											time: formatToHHMM(
+												String(forwarded.ts)
+											)
+										})}
+									</span>
+								)}
 							{isSystemNotification &&
 								(isCaseHandoverGrantedEvent ||
 									isInquiryAcceptedEvent) && (

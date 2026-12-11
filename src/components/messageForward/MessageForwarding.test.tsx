@@ -25,7 +25,13 @@ import type { ForwardSelection } from './useForwardSelection';
    as unhandled by the runner even when the caller catches it). */
 const forward = vi.hoisted(() => ({
 	spy: vi.fn(),
-	result: (): Promise<unknown> => Promise.resolve({ sent: 0, skipped: [] })
+	result: (): Promise<object> =>
+		Promise.resolve({
+			messages: 0,
+			skipped: [],
+			failedRoomIds: [],
+			delivered: []
+		})
 }));
 const forwardMessages = forward.spy;
 
@@ -63,7 +69,19 @@ const conversations = async () =>
 				id: 1,
 				topic: 'Team Nord',
 				matrixRoomId: '!team:x',
-				conversationType: 'INTERNAL_GROUP'
+				conversationType: 'INTERNAL_GROUP',
+				subscribed: true,
+				active: true
+			}
+		},
+		{
+			chat: {
+				id: 4,
+				topic: 'Team Süd',
+				matrixRoomId: '!sued:x',
+				conversationType: 'INTERNAL_GROUP',
+				subscribed: true,
+				active: true
 			}
 		},
 		{
@@ -116,7 +134,13 @@ describe('MessageForwarding (P1 v2.0.21, FE#2926)', () => {
 	});
 
 	it('offers only internal group chats and forwards the ticked messages there', async () => {
-		forward.result = () => Promise.resolve({ sent: 2, skipped: [] });
+		forward.result = () =>
+			Promise.resolve({
+				messages: 2,
+				skipped: [],
+				failedRoomIds: [],
+				delivered: ['!team:x|$1', '!team:x|$2']
+			});
 		const sel = selection(['$1', '$2']);
 		const { addNotification } = renderFlow(sel);
 
@@ -138,7 +162,8 @@ describe('MessageForwarding (P1 v2.0.21, FE#2926)', () => {
 		expect(forwardMessages).toHaveBeenCalledWith(
 			'!source:x',
 			['$1', '$2'],
-			['!team:x']
+			['!team:x'],
+			new Set()
 		);
 		expect(sel.clear).toHaveBeenCalled();
 		expect(addNotification).toHaveBeenCalledWith(
@@ -165,6 +190,57 @@ describe('MessageForwarding (P1 v2.0.21, FE#2926)', () => {
 			)
 		);
 		expect(sel.clear).not.toHaveBeenCalled();
+	});
+
+	it('names the chat that failed, keeps the dialog and retries only what is missing', async () => {
+		forward.result = () =>
+			Promise.resolve({
+				messages: 0,
+				skipped: [],
+				failedRoomIds: ['!sued:x'],
+				delivered: ['!team:x|$1']
+			});
+		const sel = selection(['$1']);
+		const { addNotification } = renderFlow(sel);
+		fireEvent.click(
+			screen.getByRole('button', { name: /message.forwarded.action/ })
+		);
+		fireEvent.click(
+			await screen.findByRole('checkbox', { name: 'Team Nord' })
+		);
+		fireEvent.click(screen.getByRole('checkbox', { name: 'Team Süd' }));
+		await act(async () => {
+			fireEvent.click(screen.getByTestId('forward-target-submit'));
+		});
+		expect(addNotification).toHaveBeenCalledWith(
+			expect.objectContaining({ notificationType: 'error' })
+		);
+		expect(sel.clear).not.toHaveBeenCalled();
+		await act(async () => {
+			fireEvent.click(screen.getByTestId('forward-target-submit'));
+		});
+		expect(forwardMessages).toHaveBeenLastCalledWith(
+			'!source:x',
+			['$1'],
+			['!team:x', '!sued:x'],
+			new Set(['!team:x|$1'])
+		);
+	});
+
+	it('says the chats could not be loaded instead of "no chats"', async () => {
+		render(
+			<MessageForwarding
+				selection={selection(['$1'])}
+				sourceRoomId="!source:x"
+				loadConversations={() => Promise.reject(new Error('down'))}
+			/>
+		);
+		fireEvent.click(
+			screen.getByRole('button', { name: /message.forwarded.action/ })
+		);
+		expect(
+			await screen.findByText('message.forwarded.loadFailed')
+		).toBeTruthy();
 	});
 
 	it('ends the selection with the ✕', () => {

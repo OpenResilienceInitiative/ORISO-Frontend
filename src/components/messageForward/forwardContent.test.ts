@@ -20,10 +20,11 @@ describe('buildForwardedContent', () => {
 				origin
 			)
 		).toEqual({
-			msgtype: 'm.text',
-			body: 'Hallo Team',
-			formatted_body: '<b>Hallo</b> Team',
-			format: 'org.matrix.custom.html',
+			'msgtype': 'm.text',
+			'body': 'Hallo Team',
+			'formatted_body': '<b>Hallo</b> Team',
+			'format': 'org.matrix.custom.html',
+			'm.mentions': {},
 			[FORWARD_CONTENT_KEY]: origin
 		});
 	});
@@ -69,7 +70,7 @@ describe('buildForwardedContent', () => {
 			origin
 		);
 		expect(Object.keys(content).sort()).toEqual(
-			['body', 'msgtype', FORWARD_CONTENT_KEY].sort()
+			['body', 'msgtype', 'm.mentions', FORWARD_CONTENT_KEY].sort()
 		);
 	});
 
@@ -114,7 +115,9 @@ describe('readForwardOrigin', () => {
 		{},
 		{ [FORWARD_CONTENT_KEY]: 'x' },
 		{ [FORWARD_CONTENT_KEY]: { senderName: '', ts: 1 } },
-		{ [FORWARD_CONTENT_KEY]: { senderName: 'A', ts: 'yesterday' } }
+		{ [FORWARD_CONTENT_KEY]: { senderName: 'A', ts: 'yesterday' } },
+		{ [FORWARD_CONTENT_KEY]: { senderName: 'A', ts: 1 } },
+		{ [FORWARD_CONTENT_KEY]: { senderName: 'A', ts: 8.64e15 } }
 	])('ignores a malformed origin %#', (content) => {
 		expect(readForwardOrigin(content)).toBeNull();
 	});
@@ -123,7 +126,7 @@ describe('readForwardOrigin', () => {
 		const long = 'x'.repeat(500);
 		expect(
 			readForwardOrigin({
-				[FORWARD_CONTENT_KEY]: { senderName: long, ts: 1 }
+				[FORWARD_CONTENT_KEY]: { senderName: long, ts: origin.ts }
 			})?.senderName.length
 		).toBe(120);
 	});

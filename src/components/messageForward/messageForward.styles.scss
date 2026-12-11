@@ -79,6 +79,8 @@
 	list-style: none;
 
 	&__empty {
+		display: block;
+		margin: 0;
 		color: var(--m3-on-surface-variant, #444748);
 	}
 }

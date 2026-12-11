@@ -5,10 +5,12 @@ export interface ForwardableMessageLike {
 	_id: string;
 	message?: string | null;
 	t?: string | null;
-	alias?: unknown;
-	callLifecycle?: unknown;
+	alias?: object | null;
+	callLifecycle?: object | null;
 	undecryptableReason?: string | null;
-	attachments?: ReadonlyArray<unknown> | null;
+	attachments?: ReadonlyArray<object> | null;
+	/** Answered passages quote other messages (ADR-022). */
+	passageReplies?: ReadonlyArray<object> | null;
 	isTemporary?: boolean;
 }
 
@@ -26,7 +28,8 @@ export const isForwardableMessage = (
 		message.alias ||
 		message.callLifecycle ||
 		message.undecryptableReason ||
-		message.isTemporary
+		message.isTemporary ||
+		message.passageReplies?.length
 	) {
 		return false;
 	}

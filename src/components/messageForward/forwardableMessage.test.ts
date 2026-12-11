@@ -35,7 +35,15 @@ describe('isForwardableMessage', () => {
 			'a message for some people only',
 			{ _id: '$1', message: '[VISIBLE_TO:@a:x] nur für dich' }
 		],
-		['an empty message', { _id: '$1', message: '  ' }]
+		['an empty message', { _id: '$1', message: '  ' }],
+		[
+			'answered passages',
+			{
+				_id: '$1',
+				message: 'Antwort',
+				passageReplies: [{ eventId: '$0' }]
+			}
+		]
 	])('refuses %s', (_label, message) => {
 		expect(isForwardableMessage(message as any)).toBe(false);
 	});

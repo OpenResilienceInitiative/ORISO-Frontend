@@ -14,7 +14,8 @@ export interface ForwardSelectionBarProps {
 /**
  * The bar while messages are picked for forwarding (P1 v2.0.21, FE#2926),
  * like WhatsApp's: end the selection, how many are ticked, forward.
- * It takes the composer's place, so nothing is typed while picking.
+ * It sits above the composer; the composer stays mounted so an unsent draft
+ * is never lost while picking.
  */
 export const ForwardSelectionBar = ({
 	count,

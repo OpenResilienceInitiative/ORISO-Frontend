@@ -1,9 +1,7 @@
-import type { ListItemInterface } from '../../globalState/interfaces/SessionsDataInterface';
-import {
-	getModalityIfKnown,
-	Modality,
-	type ModalityInput
-} from '../session/getModality';
+import type {
+	GroupChatItemInterface,
+	ListItemInterface
+} from '../../globalState/interfaces/SessionsDataInterface';
 
 /**
  * Who may forward what, and where to (P1 v2.0.21, decided by Frank on
@@ -11,60 +9,67 @@ import {
  *
  * - Only counsellors forward.
  * - Only from an internal group chat (team, Interna, colleagues), and only
- *   into another internal group chat.
+ *   into another internal group chat the counsellor is a member of.
  * - A message from a conversation with an advice seeker never leaves its
- *   case: 1:1 counselling, live chat, self-help and event groups, and the
- *   team and supervision side rooms of a case offer no forwarding at all.
+ *   case: 1:1 counselling, live chat, self-help and event groups offer no
+ *   forwarding at all. The team and supervision side rooms of a case are
+ *   separate panels that never wire it.
  *
- * Fail-closed: anything that is not positively an internal group chat
- * (unknown or future types, a missing type, a legacy team session, an item
- * that names an advice seeker) is treated as a case.
+ * Fail-closed: only a group chat the backend stamped `INTERNAL_GROUP`
+ * (ADR-006) counts. A missing or unknown type, a legacy team session, a
+ * list item that also carries a session, or anything that names an advice
+ * seeker is treated as a case — the modality fallback heuristic is not
+ * trusted here.
  */
 
-type ActiveConversation = ModalityInput & {
+const INTERNAL_GROUP = 'INTERNAL_GROUP';
+
+interface ConversationChat {
+	conversationType?: string | null;
+	askerMatrixUserId?: string | null;
+	askerUserName?: string | null;
+}
+
+/** The open conversation as `ActiveSessionContext` holds it. */
+export interface ForwardConversation {
 	isGroup?: boolean;
-	item?: {
-		askerMatrixUserId?: string | null;
-		askerUserName?: string | null;
-	} | null;
+	item?: ConversationChat | null;
 	user?: { username?: string | null } | null;
-};
+}
 
 export interface ForwardViewer {
 	isConsultant: boolean;
-	/** The open timeline is a case's team or supervision side room. */
-	isCaseSideRoom?: boolean;
 }
 
-const namesAnAdviceSeeker = (conversation: ActiveConversation): boolean =>
-	Boolean(
-		conversation.item?.askerMatrixUserId ||
-			conversation.item?.askerUserName ||
-			conversation.user?.username
-	);
-
-const isInternalGroupChat = (
-	conversation: ActiveConversation | undefined | null
+const isInternalChat = (
+	chat: ConversationChat | null | undefined,
+	user: { username?: string | null } | null | undefined
 ): boolean =>
-	!!conversation &&
-	getModalityIfKnown(conversation) === Modality.INTERNAL_GROUP &&
-	!namesAnAdviceSeeker(conversation);
+	chat?.conversationType === INTERNAL_GROUP &&
+	!chat.askerMatrixUserId &&
+	!chat.askerUserName &&
+	!user?.username;
 
 export const canForwardFromConversation = (
-	conversation: ActiveConversation | undefined | null,
+	conversation: ForwardConversation | undefined | null,
 	viewer: ForwardViewer
 ): boolean =>
 	viewer.isConsultant &&
-	!viewer.isCaseSideRoom &&
 	Boolean(conversation?.isGroup) &&
-	isInternalGroupChat(conversation);
+	isInternalChat(conversation?.item, conversation?.user);
 
 export interface ForwardTarget {
 	roomId: string;
 	name: string;
 }
 
-/** The internal group chats a forward may go to, sorted by name. */
+const isJoinedActiveChat = (chat: GroupChatItemInterface): boolean =>
+	chat.subscribed === true && chat.active !== false;
+
+/**
+ * The internal group chats a forward may go to, sorted by name: stamped
+ * `INTERNAL_GROUP`, joined by the counsellor, active, not the source room.
+ */
 export const forwardTargetsFrom = (
 	items: ReadonlyArray<ListItemInterface> | null | undefined,
 	sourceRoomId: string | null | undefined
@@ -77,9 +82,11 @@ export const forwardTargetsFrom = (
 		if (
 			!chat ||
 			!roomId ||
+			item.session ||
 			roomId === sourceRoomId ||
 			seen.has(roomId) ||
-			!isInternalGroupChat({ chat, user: item.user, isGroup: true })
+			!isJoinedActiveChat(chat) ||
+			!isInternalChat(chat, item.user)
 		) {
 			return;
 		}

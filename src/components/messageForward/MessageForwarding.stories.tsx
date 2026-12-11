@@ -26,12 +26,25 @@ import { useForwardSelection } from './useForwardSelection';
  * from a conversation with an advice seeker never leaves its case: those
  * chats offer no forwarding at all.
  */
+/** An internal group chat (ADR-006 `INTERNAL_GROUP`, no advice seeker). */
+const internalGroupSession = () => {
+	const session = mockActiveSessionGroup();
+	return {
+		...session,
+		item: {
+			...session.item,
+			askerMatrixUserId: undefined,
+			conversationType: 'INTERNAL_GROUP' as const
+		}
+	};
+};
+
 const meta = {
 	...messageMeta,
 	title: 'Messages/Forwarding',
 	parameters: {
 		...messageMeta.parameters,
-		activeSession: mockActiveSessionGroup()
+		activeSession: internalGroupSession()
 	}
 } satisfies Meta<typeof messageMeta.component>;
 export default meta;

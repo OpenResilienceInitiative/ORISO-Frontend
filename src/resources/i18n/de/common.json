@@ -2293,8 +2293,12 @@
 			"successText": "{{count}} Nachrichten wurden weitergeleitet.",
 			"failedTitle": "Weiterleiten fehlgeschlagen",
 			"failedText": "Die Nachrichten konnten nicht weitergeleitet werden. Versuchen Sie es noch einmal.",
-			"skippedText": "{{count}} Nachricht(en) konnten nicht weitergeleitet werden (gelöscht, nicht lesbar oder mit Schwärzung).",
-			"selectMessage": "Nachricht auswählen"
+			"skippedText": "{{count}} Nachrichten konnten nicht weitergeleitet werden (gelöscht, nicht lesbar, mit Schwärzung oder Zitat).",
+			"selectMessage": "Nachricht auswählen",
+			"partialText": "Nicht angekommen in: {{names}}. Drücken Sie noch einmal auf „Weiterleiten“; schon Angekommenes wird nicht doppelt gesendet.",
+			"loadFailed": "Die Chats konnten nicht geladen werden. Schließen Sie das Fenster und versuchen Sie es noch einmal.",
+			"successText_one": "1 Nachricht wurde weitergeleitet.",
+			"skippedText_one": "1 Nachricht konnte nicht weitergeleitet werden (gelöscht, nicht lesbar, mit Schwärzung oder Zitat)."
 		},
 		"feedbackTag": "Feedback",
 		"menu": {

@@ -53,6 +53,7 @@ import {
 	type ForwardMessagesResult
 } from '../components/messageForward/forwardMessages';
 import type { ForwardMessageContent } from '../components/messageForward/forwardContent';
+import { assertMatrixRoomEncrypted } from '../utils/matrixRoomEncryption';
 import type { RoomMessageEventContent } from 'matrix-js-sdk/lib/@types/events';
 
 const TOKEN_REFRESH_BUFFER_MS = 2 * 60 * 1000;
@@ -789,7 +790,8 @@ export class MatrixClientService {
 	public async forwardMessages(
 		sourceRoomId: string,
 		eventIds: ReadonlyArray<string>,
-		targetRoomIds: ReadonlyArray<string>
+		targetRoomIds: ReadonlyArray<string>,
+		alreadyDelivered?: ReadonlySet<string>
 	): Promise<ForwardMessagesResult> {
 		await this.ensureFreshToken();
 		const sourceRoom = this.client?.getRoom(sourceRoomId);
@@ -804,7 +806,13 @@ export class MatrixClientService {
 			if (!client) {
 				throw new Error('Matrix client not initialized');
 			}
-			await this.ensureSyncedRoom(client, roomId);
+			// A forward never joins a room and never goes out unencrypted:
+			// the target must be a room this client already joined and that
+			// carries `m.room.encryption` (the copy may hold a file key).
+			if (client.getRoom(roomId)?.getMyMembership() !== 'join') {
+				throw new Error('Forward target is not a joined room');
+			}
+			assertMatrixRoomEncrypted(client, roomId);
 			await this.refreshTrackedRoomMemberDevices(client, roomId);
 			const txnId = client.makeTxnId?.();
 			// SAFETY: `content` is a copy of an `m.room.message` event's own
@@ -824,6 +832,7 @@ export class MatrixClientService {
 			sourceRoom,
 			eventIds,
 			targetRoomIds,
+			alreadyDelivered,
 			send: async (roomId, content) => {
 				try {
 					return await sendOnce(roomId, content);

@@ -304,13 +304,13 @@ $session-scroll-to-bottom-radius: $button-border-radius !default;
 		color: $text-low-emphasis;
 	}
 
-	&__gameChromeFadeTarget,
 	/* P1 v2.0.21 (FE#2926): the forward selection bar above the composer. */
 	&__forwardBar {
 		flex: none;
 		padding: 8px 16px 0;
 	}
 
+	&__gameChromeFadeTarget,
 	&__gameInputFadeTarget {
 		opacity: 1;
 		transform: translateY(0);

@@ -2278,8 +2278,12 @@
 			"successText": "{{count}} messages were forwarded.",
 			"failedTitle": "Forwarding failed",
 			"failedText": "The messages could not be forwarded. Please try again.",
-			"skippedText": "{{count}} message(s) could not be forwarded (deleted, unreadable or blurred).",
-			"selectMessage": "Select message"
+			"skippedText": "{{count}} messages could not be forwarded (deleted, unreadable, blurred or quoting).",
+			"selectMessage": "Select message",
+			"partialText": "Not delivered to: {{names}}. Press “Forward” again; what already arrived is not sent twice.",
+			"loadFailed": "The chats could not be loaded. Close the window and try again.",
+			"successText_one": "1 message was forwarded.",
+			"skippedText_one": "1 message could not be forwarded (deleted, unreadable, blurred or quoting)."
 		},
 		"feedbackTag": "Feedback",
 		"menu": {

@@ -1,38 +1,69 @@
 import { describe, expect, it, vi } from 'vite-plus/test';
 import { FORWARD_CONTENT_KEY } from './forwardContent';
-import { forwardMessages } from './forwardMessages';
+import { deliveryKey, forwardMessages } from './forwardMessages';
+
+interface FakeEventOptions {
+	type?: string;
+	sender?: string;
+	ts?: number;
+	redacted?: boolean;
+	utd?: boolean;
+	/** Wire content differs from the clear one (encrypted events). */
+	wire?: Record<string, unknown>;
+}
 
 const event = (
 	id: string,
 	content: Record<string, unknown>,
-	extra: Partial<Record<string, any>> = {}
+	extra: FakeEventOptions = {}
 ) => ({
 	getId: () => id,
 	getType: () => extra.type ?? 'm.room.message',
 	getSender: () => extra.sender ?? '@marge:x',
-	getTs: () => extra.ts ?? 1000,
+	getTs: () => extra.ts ?? 1765400000000,
 	isRedacted: () => Boolean(extra.redacted),
 	isDecryptionFailure: () => Boolean(extra.utd),
 	getClearContent: () => content,
-	getContent: () => content
+	getContent: () => content,
+	getWireContent: () => extra.wire ?? content
 });
 
-const roomWith = (events: any[]) => ({
+const roomWith = (events: ReturnType<typeof event>[]) => ({
 	findEventById: (id: string) => events.find((e) => e.getId() === id),
 	getMember: (userId: string) =>
 		userId === '@marge:x' ? { name: 'Marge Simpson' } : null,
 	getLiveTimeline: () => ({ getEvents: () => events })
 });
 
+const ok = () => vi.fn().mockResolvedValue({ event_id: '$new' });
+
+const forwardOne = async (events: ReturnType<typeof event>[], send = ok()) => ({
+	send,
+	result: await forwardMessages({
+		sourceRoom: roomWith(events) as any,
+		eventIds: ['$1'],
+		targetRoomIds: ['!a:x'],
+		send
+	})
+});
+
 describe('forwardMessages', () => {
 	it('sends each message to each target in timeline order with its origin', async () => {
 		const room = roomWith([
-			event('$2', { msgtype: 'm.text', body: 'zwei' }, { ts: 2000 }),
-			event('$1', { msgtype: 'm.text', body: 'eins' }, { ts: 1000 })
+			event(
+				'$2',
+				{ msgtype: 'm.text', body: 'zwei' },
+				{ ts: 1765400002000 }
+			),
+			event(
+				'$1',
+				{ msgtype: 'm.text', body: 'eins' },
+				{ ts: 1765400001000 }
+			)
 		]);
-		const send = vi.fn().mockResolvedValue({ event_id: '$new' });
+		const send = ok();
 		const result = await forwardMessages({
-			sourceRoom: room,
+			sourceRoom: room as any,
 			eventIds: ['$2', '$1'],
 			targetRoomIds: ['!a:x', '!b:x'],
 			send
@@ -47,13 +78,19 @@ describe('forwardMessages', () => {
 		]);
 		expect(send.mock.calls[0][1][FORWARD_CONTENT_KEY]).toEqual({
 			senderName: 'Marge Simpson',
-			ts: 1000
+			ts: 1765400001000
 		});
-		expect(result).toEqual({ sent: 4, skipped: [] });
+		expect(send.mock.calls[0][1]['m.mentions']).toEqual({});
+		expect(result).toMatchObject({
+			messages: 2,
+			skipped: [],
+			failedRoomIds: []
+		});
+		expect(result.delivered).toHaveLength(4);
 	});
 
 	it('never sends the words under a moderator blur', async () => {
-		const room = roomWith([
+		const { send, result } = await forwardOne([
 			event('$1', { msgtype: 'm.text', body: 'Name: Lisa, Adresse …' }),
 			event(
 				'$blur',
@@ -68,42 +105,112 @@ describe('forwardMessages', () => {
 				{ type: 'org.oriso.passage_blur' }
 			)
 		]);
-		const send = vi.fn();
-		const result = await forwardMessages({
-			sourceRoom: room,
-			eventIds: ['$1'],
-			targetRoomIds: ['!a:x'],
-			send
-		});
 		expect(send).not.toHaveBeenCalled();
-		expect(result).toEqual({ sent: 0, skipped: ['$1'] });
+		expect(result.skipped).toEqual(['$1']);
+	});
+
+	it('keeps a message back while a related event cannot be decrypted (could be a blur)', async () => {
+		const { send, result } = await forwardOne([
+			event('$1', { msgtype: 'm.text', body: 'Name: Lisa' }),
+			event(
+				'$hidden',
+				{ msgtype: 'm.bad.encrypted' },
+				{
+					type: 'm.room.encrypted',
+					utd: true,
+					wire: {
+						'algorithm': 'm.megolm.v1.aes-sha2',
+						'm.relates_to': {
+							rel_type: 'org.oriso.passage_blur',
+							event_id: '$1'
+						}
+					}
+				}
+			)
+		]);
+		expect(send).not.toHaveBeenCalled();
+		expect(result.skipped).toEqual(['$1']);
 	});
 
 	it('forwards again once the blur was lifted', async () => {
-		const room = roomWith([
+		const { result } = await forwardOne([
 			event('$1', { msgtype: 'm.text', body: 'ok' }),
 			event(
 				'$blur',
-				{
-					'm.relates_to': {
-						rel_type: 'org.oriso.passage_blur',
-						event_id: '$1'
-					},
-					'start': 0,
-					'length': 1
-				},
+				{},
 				{ type: 'org.oriso.passage_blur', redacted: true }
 			)
 		]);
-		const send = vi.fn().mockResolvedValue({});
-		expect(
-			await forwardMessages({
-				sourceRoom: room,
-				eventIds: ['$1'],
-				targetRoomIds: ['!a:x'],
-				send
+		expect(result).toMatchObject({ messages: 1, skipped: [] });
+	});
+
+	it('forwards the newest edit, never the original wording', async () => {
+		const { send } = await forwardOne([
+			event('$1', {
+				msgtype: 'm.text',
+				body: 'Frau Müller, Hauptstr. 5'
+			}),
+			event(
+				'$e1',
+				{
+					'msgtype': 'm.text',
+					'body': '* die Klientin, Hauptstr.',
+					'm.new_content': {
+						msgtype: 'm.text',
+						body: 'die Klientin, Hauptstr.'
+					},
+					'm.relates_to': { rel_type: 'm.replace', event_id: '$1' }
+				},
+				{ ts: 1765400005000 }
+			),
+			event(
+				'$e2',
+				{
+					'msgtype': 'm.text',
+					'body': '* die Klientin',
+					'm.new_content': {
+						msgtype: 'm.text',
+						body: 'die Klientin'
+					},
+					'm.relates_to': { rel_type: 'm.replace', event_id: '$1' }
+				},
+				{ ts: 1765400009000 }
+			)
+		]);
+		expect(send.mock.calls[0][1].body).toBe('die Klientin');
+	});
+
+	it('ignores an "edit" by someone else', async () => {
+		const { send } = await forwardOne([
+			event('$1', { msgtype: 'm.text', body: 'Original' }),
+			event(
+				'$e1',
+				{
+					'msgtype': 'm.text',
+					'body': '* fake',
+					'm.new_content': { msgtype: 'm.text', body: 'fake' },
+					'm.relates_to': { rel_type: 'm.replace', event_id: '$1' }
+				},
+				{ sender: '@other:x', ts: 1765400009000 }
+			)
+		]);
+		expect(send.mock.calls[0][1].body).toBe('Original');
+	});
+
+	it('drops the quote of the message a reply answered', async () => {
+		const { send } = await forwardOne([
+			event('$1', {
+				'msgtype': 'm.text',
+				'body': '> <@lisa:x> geheime Frage\n\nMach ich',
+				'format': 'org.matrix.custom.html',
+				'formatted_body': '<mx-reply>geheime Frage</mx-reply>Mach ich',
+				'm.relates_to': { 'm.in_reply_to': { event_id: '$0' } }
 			})
-		).toEqual({ sent: 1, skipped: [] });
+		]);
+		const content = send.mock.calls[0][1];
+		expect(content.body).toBe('Mach ich');
+		expect(content.formatted_body).toBeUndefined();
+		expect(content['m.relates_to']).toBeUndefined();
 	});
 
 	it.each([
@@ -114,7 +221,7 @@ describe('forwardMessages', () => {
 		],
 		['a reaction', event('$1', { key: '👍' }, { type: 'm.reaction' })],
 		[
-			'an edit',
+			'an edit event itself',
 			event('$1', {
 				'msgtype': 'm.text',
 				'body': '* x',
@@ -130,6 +237,14 @@ describe('forwardMessages', () => {
 			})
 		],
 		[
+			'a restriction hidden in the HTML',
+			event('$1', {
+				msgtype: 'm.text',
+				body: 'hi',
+				formatted_body: '[VISIBLE_TO:@a:x] vertraulich'
+			})
+		],
+		[
 			'a platform notice',
 			event('$1', {
 				msgtype: 'm.text',
@@ -142,42 +257,79 @@ describe('forwardMessages', () => {
 				msgtype: 'm.text',
 				body: '[SUPERVISOR_FEEDBACK] gut'
 			})
+		],
+		[
+			'answered passages (they quote other messages)',
+			event('$1', {
+				'msgtype': 'm.text',
+				'body': '> Zitat\n\nAntwort',
+				'org.oriso.passage_replies': [{ eventId: '$0' }]
+			})
+		],
+		[
+			'a call card',
+			event('$1', { msgtype: 'org.oriso.call.lifecycle', body: 'call' })
 		]
 	])('skips %s', async (_label, e) => {
-		const send = vi.fn();
-		const result = await forwardMessages({
-			sourceRoom: roomWith([e]),
-			eventIds: ['$1'],
-			targetRoomIds: ['!a:x'],
-			send
-		});
+		const { send, result } = await forwardOne([e]);
 		expect(send).not.toHaveBeenCalled();
 		expect(result.skipped).toEqual(['$1']);
 	});
 
 	it('skips an id that is not in the room', async () => {
-		const send = vi.fn();
-		expect(
-			await forwardMessages({
-				sourceRoom: roomWith([]),
-				eventIds: ['$gone'],
-				targetRoomIds: ['!a:x'],
-				send
-			})
-		).toEqual({ sent: 0, skipped: ['$gone'] });
+		const send = ok();
+		const result = await forwardMessages({
+			sourceRoom: roomWith([]) as any,
+			eventIds: ['$gone'],
+			targetRoomIds: ['!a:x'],
+			send
+		});
+		expect(result.skipped).toEqual(['$gone']);
 	});
 
-	it('stops at the first failed send and reports it', async () => {
-		const room = roomWith([event('$1', { msgtype: 'm.text', body: 'a' })]);
-		const send = vi.fn().mockRejectedValue(new Error('offline'));
-		await expect(
-			forwardMessages({
-				sourceRoom: room,
-				eventIds: ['$1'],
-				targetRoomIds: ['!a:x', '!b:x'],
-				send
-			})
-		).rejects.toThrow('offline');
-		expect(send).toHaveBeenCalledTimes(1);
+	it('reports a failed chat, still serves the others, and a retry sends nothing twice', async () => {
+		const room = roomWith([
+			event(
+				'$1',
+				{ msgtype: 'm.text', body: 'a' },
+				{ ts: 1765400001000 }
+			),
+			event('$2', { msgtype: 'm.text', body: 'b' }, { ts: 1765400002000 })
+		]);
+		const send = vi.fn((roomId: string) =>
+			roomId === '!b:x'
+				? Promise.reject(new Error('offline'))
+				: Promise.resolve({ event_id: '$new' })
+		);
+		const first = await forwardMessages({
+			sourceRoom: room as any,
+			eventIds: ['$1', '$2'],
+			targetRoomIds: ['!a:x', '!b:x', '!c:x'],
+			send
+		});
+		expect(first.failedRoomIds).toEqual(['!b:x']);
+		expect(first.messages).toBe(0);
+		expect(first.delivered).toEqual(
+			expect.arrayContaining([
+				deliveryKey('!a:x', '$1'),
+				deliveryKey('!a:x', '$2'),
+				deliveryKey('!c:x', '$1'),
+				deliveryKey('!c:x', '$2')
+			])
+		);
+
+		const retrySend = ok();
+		const retry = await forwardMessages({
+			sourceRoom: room as any,
+			eventIds: ['$1', '$2'],
+			targetRoomIds: ['!a:x', '!b:x', '!c:x'],
+			send: retrySend,
+			alreadyDelivered: new Set(first.delivered)
+		});
+		expect(retrySend.mock.calls.map(([roomId]) => roomId)).toEqual([
+			'!b:x',
+			'!b:x'
+		]);
+		expect(retry).toMatchObject({ messages: 2, failedRoomIds: [] });
 	});
 });
