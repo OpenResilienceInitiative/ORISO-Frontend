@@ -23,6 +23,10 @@ import {
 	registrationMotion
 } from '../../registration/registrationDesign/registrationDesign';
 import { translateWithFallback } from '../../../utils/translationFallback';
+import {
+	GuestCredentials,
+	type GuestCredentialsValue
+} from './GuestCredentials';
 
 export interface LiveChatWaitingRoomProps {
 	/** People ahead in the queue; `null` while unknown. */
@@ -61,6 +65,16 @@ export interface LiveChatWaitingRoomProps {
 	leaveFailed?: boolean;
 	/** Storybook: open the companion at once. */
 	companionStart?: boolean;
+	/**
+	 * #2988: the guest's login and password, kept at hand while they wait —
+	 * after the 15-minute sign-out they sign in again with exactly these. A
+	 * quiet "Zugangsdaten anzeigen" in the row under the middle swaps the
+	 * cards for them, the way the breathing companion does.
+	 */
+	credentials?: GuestCredentialsValue;
+	/** Show the credentials instead of the cards first: the guest was
+	 *  redeemed on arrival and has not seen them yet. */
+	credentialsOpenAtStart?: boolean;
 }
 
 const CARD_KEYS = ['wait', 'consent', 'anonymous'] as const;
@@ -202,7 +216,9 @@ export const LiveChatWaitingRoom = ({
 	onMailCounselling,
 	busy = false,
 	leaveFailed = false,
-	companionStart = false
+	companionStart = false,
+	credentials,
+	credentialsOpenAtStart = false
 }: LiveChatWaitingRoomProps) => {
 	const { t } = useTranslation();
 	const tr = (
@@ -227,6 +243,12 @@ export const LiveChatWaitingRoom = ({
 	/* The contract: when counselling starts, unmount. Accepted wins over
 	   whatever the person was doing — the breathing companion included. */
 	const companionOpen = companion && !accepted;
+	const [credentialsOpen, setCredentialsOpen] = useState(
+		credentialsOpenAtStart
+	);
+	/* Accepted wins here too: the consent needs the room. */
+	const credentialsShown =
+		Boolean(credentials) && credentialsOpen && !companionOpen && !accepted;
 	const total = Math.max(5, ahead ?? 0);
 
 	const showNobodyLive = nobodyLive && !accepted;
@@ -309,19 +331,47 @@ export const LiveChatWaitingRoom = ({
 				}
 				aside={
 					!accepted && !companionOpen ? (
-						<ButtonBase
-							onClick={onMailCounselling}
-							sx={{
-								fontSize: 14,
-								color: registrationMd3.onSurfaceVariant,
-								textAlign: 'left'
-							}}
-						>
-							{tr(
-								'mail',
-								'Lieber schreiben statt warten? Zur Mail-Beratung →'
+						<>
+							<ButtonBase
+								onClick={onMailCounselling}
+								sx={{
+									fontSize: 14,
+									color: registrationMd3.onSurfaceVariant,
+									textAlign: 'left'
+								}}
+							>
+								{tr(
+									'mail',
+									'Lieber schreiben statt warten? Zur Mail-Beratung →'
+								)}
+							</ButtonBase>
+							{credentials && (
+								<ButtonBase
+									aria-expanded={credentialsOpen}
+									data-cy="live-chat-credentials-toggle"
+									onClick={() =>
+										setCredentialsOpen((open) => !open)
+									}
+									sx={{
+										fontSize: 14,
+										color: registrationMd3.onSurfaceVariant,
+										textAlign: 'left'
+									}}
+								>
+									{credentialsOpen
+										? translateWithFallback(
+												t,
+												'liveChat.entry.credentials.hide',
+												'Zugangsdaten ausblenden'
+											)
+										: translateWithFallback(
+												t,
+												'liveChat.entry.credentials.show',
+												'Zugangsdaten anzeigen'
+											)}
+								</ButtonBase>
 							)}
-						</ButtonBase>
+						</>
 					) : undefined
 				}
 				consent={
@@ -408,6 +458,13 @@ export const LiveChatWaitingRoom = ({
 					<BreathingCompanionHost
 						onClose={() => setCompanion(false)}
 					/>
+				) : credentialsShown && credentials ? (
+					<Box sx={{ px: { xs: 2.5, sm: 0 } }}>
+						<GuestCredentials
+							username={credentials.username}
+							password={credentials.password}
+						/>
+					</Box>
 				) : (
 					<HandoverCarousel steps={cards} />
 				)}

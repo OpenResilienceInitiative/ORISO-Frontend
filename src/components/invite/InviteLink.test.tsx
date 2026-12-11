@@ -18,6 +18,7 @@ import {
 	vi
 } from 'vite-plus/test';
 import { redeemInviteLink } from '../../api/apiRedeemInviteLink';
+import { allPasswordCriteriaPass } from '../registration/accountData/passwordRules';
 import { apiPostRegistration } from '../../api/apiPostRegistration';
 import { LocaleContext, TenantContext } from '../../globalState';
 import { GlobalComponentContext } from '../../globalState/provider/GlobalComponentContext';
@@ -441,13 +442,18 @@ describe('InviteLink asks who is live before anything is created', () => {
 		await waitFor(() => expect(roomProps.current?.invite?.topicId).toBe(3));
 
 		await expect(
-			roomProps.current.invite.redeem('katze_sam_4821')
+			roomProps.current.invite.redeem(
+				'katze_sam_4821',
+				'Gerollt-Passwort-42'
+			)
 		).resolves.toBe(42);
 
-		/* The rolled User-ID travels with the redeem and becomes the login. */
+		/* The rolled User-ID travels with the redeem and becomes the login;
+		   the password shown in the room with it (#2988). */
 		expect(redeemInviteLink).toHaveBeenCalledWith(
 			'token-123',
-			'katze_sam_4821'
+			'katze_sam_4821',
+			'Gerollt-Passwort-42'
 		);
 		expect(applyRedeemSessionCredentials).toHaveBeenCalled();
 		expect(localStorage.getItem('oriso.invite.session.token-123')).toBe(
@@ -840,6 +846,31 @@ describe('InviteLink on-arrival redeem without a context', () => {
 			expect(screen.getByTestId('live-chat-entry-room')).toBeTruthy()
 		);
 		expect(document.body.textContent).not.toMatch(/anon_|Anonymous/);
+	});
+
+	/* #2988: one identity — the redeem on arrival mints a password with the
+	   User-ID and hands both to the room, which shows them before the chat.
+	   It is kept in memory only. */
+	it('sends a rolled password with the redeem and hands the credentials to the room', async () => {
+		renderInvite();
+
+		await waitFor(() =>
+			expect(screen.getByTestId('live-chat-entry-room').textContent).toBe(
+				'room 42'
+			)
+		);
+		const [, userId, password] = vi.mocked(redeemInviteLink).mock.calls[0];
+		expect(allPasswordCriteriaPass(password ?? '')).toBe(true);
+		expect(roomProps.current.credentials).toEqual({
+			username: userId,
+			password
+		});
+		for (const storage of [localStorage, sessionStorage]) {
+			for (let i = 0; i < storage.length; i++) {
+				const key = storage.key(i) ?? '';
+				expect(storage.getItem(key) ?? '').not.toContain(password);
+			}
+		}
 	});
 
 	it('rolls again when the name was taken meanwhile (409)', async () => {

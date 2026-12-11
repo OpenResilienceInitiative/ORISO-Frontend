@@ -1,6 +1,10 @@
 // @vitest-environment oriso-jsdom
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
-import { isTakenGuestName, redeemInviteLink } from './apiRedeemInviteLink';
+import {
+	isRejectedGuestPassword,
+	isTakenGuestName,
+	redeemInviteLink
+} from './apiRedeemInviteLink';
 
 afterEach(() => {
 	vi.unstubAllGlobals();
@@ -25,6 +29,43 @@ describe('redeemInviteLink', () => {
 		expect(JSON.parse(init.body as string)).toEqual({
 			username: 'katze_sam_4821'
 		});
+	});
+
+	/* #2988: one identity — the guest's password travels with the User-ID,
+	   so they can sign in again after the 15-minute sign-out. */
+	it('sends the password with the User-ID', async () => {
+		const fetchMock = vi.fn().mockResolvedValue(okSession());
+		vi.stubGlobal('fetch', fetchMock);
+
+		await redeemInviteLink(
+			'synthetic-invite',
+			'katze_sam_4821',
+			'Gerollt-Passwort-42'
+		);
+
+		const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+		expect(JSON.parse(init.body as string)).toEqual({
+			username: 'katze_sam_4821',
+			password: 'Gerollt-Passwort-42'
+		});
+		expect(url).not.toContain('Gerollt-Passwort-42');
+	});
+
+	it('hands a refused password (400) back as the response, so the door can say why', async () => {
+		const refused = new Response('', { status: 400 });
+		vi.stubGlobal('fetch', vi.fn().mockResolvedValue(refused));
+
+		const failure = await redeemInviteLink(
+			'synthetic-invite',
+			'katze_sam_4821',
+			'kurz'
+		).catch((error: unknown) => error);
+
+		expect(failure).toBe(refused);
+		expect(isRejectedGuestPassword(failure)).toBe(true);
+		expect(isRejectedGuestPassword(new Response('', { status: 409 }))).toBe(
+			false
+		);
 	});
 
 	it('sends no body when the caller has no rolled User-ID', async () => {

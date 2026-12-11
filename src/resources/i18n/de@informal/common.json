@@ -3520,6 +3520,10 @@
 				"headline": "Dein Name für heute.",
 				"temporary": "Dieser Zugang gilt nur für dieses Gespräch. Danach löschen wir ihn — samt aller Nachrichten, spätestens nach 48 Stunden. Bleib in diesem Fenster, bis du dran bist."
 			},
+			"credentials": {
+				"note": "Notiere dir Benutzername und Passwort, damit du später in diesen Chat zurückkommst.",
+				"copyFailed": "Kopieren hat nicht geklappt. Bitte schreib es von Hand ab."
+			},
 			"waiting": {
 				"aheadUnknown": "Wir suchen eine freie Beraterin für dich.",
 				"nobodyLive": "Wir behalten das im Blick und verbinden dich, sobald jemand verfügbar ist.",

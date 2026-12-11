@@ -7811,6 +7811,18 @@
 				"reroll": "Roll again",
 				"continue": "To the waiting room"
 			},
+			"credentials": {
+				"note": "Write down your username and password so you can come back to this chat later.",
+				"username": "Username",
+				"password": "Password",
+				"copyUsername": "Copy username",
+				"copyPassword": "Copy password",
+				"copiedUsername": "Username copied.",
+				"copiedPassword": "Password copied.",
+				"copyFailed": "Copying failed. Please write it down by hand.",
+				"show": "Show access details",
+				"hide": "Hide access details"
+			},
 			"waiting": {
 				"headline": "Nearly there.",
 				"aheadUnknown": "We are looking for a free counsellor for you.",

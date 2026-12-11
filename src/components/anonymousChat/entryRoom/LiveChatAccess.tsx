@@ -7,6 +7,7 @@ import type { GuestName } from './LiveChatEntryRoom';
 import { AnimalAvatar } from '../../pseudonym/AnimalAvatar';
 import { AskerDisplayNameField } from '../../pseudonym/AskerDisplayNameField';
 import { RegistrationFooter } from '../../registrationFooter/RegistrationFooter';
+import { GuestCredentials } from './GuestCredentials';
 import { registrationMd3 } from '../../registration/registrationDesign/registrationDesign';
 import { translateWithFallback } from '../../../utils/translationFallback';
 
@@ -26,13 +27,23 @@ export interface LiveChatAccessProps {
 	failed?: boolean;
 	/** #2988: the account exists under this login; no other name to roll. */
 	rerollDisabled?: boolean;
+	/**
+	 * #2988 (Frank, 11 Dec 2026): the password that goes with the chosen
+	 * User-ID — one identity, both shown with a copy button. Rolled with the
+	 * names; the guest may type their own while `onPasswordChange` is set.
+	 */
+	password?: string;
+	onPasswordChange?: (password: string) => void;
+	/** The password failed the registration's rule (or the server's). */
+	passwordAttention?: boolean;
 }
 
 const LABEL_ID = 'live-chat-access-choice-label';
 
 /**
- * A — the door. A name for today, no password: an access that deletes itself
- * needs none (Frank, 2026-09-05). The sentence under the names says so.
+ * A — the door. A name for today and its password: one identity, so the
+ * guest can sign in again after the 15-minute sign-out (Frank, 11 Dec 2026,
+ * #2988; it replaced "no password", 2026-09-05). "Neu würfeln" rolls both.
  *
  * Four generated names at once, not one die. One rolled name in a left-aligned card left
  * the screen nearly empty, on a phone above all (Frank, 2026-09-08: „statt nur
@@ -54,7 +65,10 @@ export const LiveChatAccess = ({
 	failed = false,
 	displayName,
 	onDisplayNameChange,
-	editable = false
+	editable = false,
+	password,
+	onPasswordChange,
+	passwordAttention = false
 }: LiveChatAccessProps) => {
 	const { t } = useTranslation();
 	const tr = (key: string, fallback: string) =>
@@ -240,13 +254,24 @@ export const LiveChatAccess = ({
 						/>
 					</Box>
 				)}
+				{password !== undefined && names[selectedIndex] && (
+					<Box sx={{ mt: 3 }}>
+						<GuestCredentials
+							username={names[selectedIndex].userId}
+							password={password}
+							onPasswordChange={onPasswordChange}
+							passwordAttention={passwordAttention}
+							disabled={busy}
+						/>
+					</Box>
+				)}
 				<Box
 					sx={{
 						display: 'flex',
 						gap: 1.25,
 						alignItems: 'flex-start',
 						textAlign: 'left',
-						mt: 3,
+						mt: password !== undefined ? 1 : 3,
 						mx: 'auto',
 						maxWidth: 560,
 						fontSize: 13,

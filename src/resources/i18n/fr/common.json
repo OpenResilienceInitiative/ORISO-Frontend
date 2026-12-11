@@ -7896,6 +7896,18 @@
 				"reroll": "Relancer",
 				"continue": "Vers la salle d'attente"
 			},
+			"credentials": {
+				"note": "Notez votre nom d’utilisateur et votre mot de passe pour pouvoir revenir plus tard dans ce chat.",
+				"username": "Nom d’utilisateur",
+				"password": "Mot de passe",
+				"copyUsername": "Copier le nom d’utilisateur",
+				"copyPassword": "Copier le mot de passe",
+				"copiedUsername": "Nom d’utilisateur copié.",
+				"copiedPassword": "Mot de passe copié.",
+				"copyFailed": "La copie n’a pas fonctionné. Veuillez le recopier à la main.",
+				"show": "Afficher les identifiants",
+				"hide": "Masquer les identifiants"
+			},
 			"waiting": {
 				"headline": "C'est bientôt à vous.",
 				"aheadUnknown": "Nous cherchons une conseillère disponible pour vous.",

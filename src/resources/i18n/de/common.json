@@ -7886,6 +7886,18 @@
 				"reroll": "Neu würfeln",
 				"continue": "Zum Warteraum"
 			},
+			"credentials": {
+				"note": "Notieren Sie Benutzername und Passwort, damit Sie später in diesen Chat zurückkommen.",
+				"username": "Benutzername",
+				"password": "Passwort",
+				"copyUsername": "Benutzername kopieren",
+				"copyPassword": "Passwort kopieren",
+				"copiedUsername": "Benutzername kopiert.",
+				"copiedPassword": "Passwort kopiert.",
+				"copyFailed": "Kopieren hat nicht geklappt. Bitte schreiben Sie es von Hand ab.",
+				"show": "Zugangsdaten anzeigen",
+				"hide": "Zugangsdaten ausblenden"
+			},
 			"waiting": {
 				"headline": "Gleich geht es los.",
 				"aheadUnknown": "Wir suchen eine freie Beraterin für Sie.",
