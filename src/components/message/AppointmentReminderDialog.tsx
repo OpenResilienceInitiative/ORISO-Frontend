@@ -26,7 +26,6 @@ import RemoveRoundedIcon from '@mui/icons-material/RemoveRounded';
 import AddRoundedIcon from '@mui/icons-material/AddRounded';
 import { M3Dialog } from '../m3Dialog/M3Dialog';
 import {
-	REMINDER_DELIVERY_AVAILABLE,
 	type AppointmentReminder,
 	type ReminderChannel
 } from '../../api/appointmentReminder';
@@ -84,6 +83,8 @@ export interface AppointmentReminderDialogProps {
 	emailAvailable: boolean;
 	initial?: AppointmentReminder | null;
 	fullScreen?: boolean;
+	pending?: boolean;
+	failed?: boolean;
 	onSave: (reminder: AppointmentReminder) => void;
 	onRemove?: () => void;
 	onClose: () => void;
@@ -112,6 +113,8 @@ export const AppointmentReminderDialog = ({
 	emailAvailable,
 	initial,
 	fullScreen,
+	pending,
+	failed,
 	onSave,
 	onRemove,
 	onClose
@@ -193,7 +196,7 @@ export const AppointmentReminderDialog = ({
 				{
 					label: t('message.appointmentReminder.save'),
 					primary: true,
-					disabled: usable.length === 0,
+					disabled: pending || usable.length === 0,
 					testId: 'appointment-reminder-save',
 					onClick: () =>
 						onSave({
@@ -342,12 +345,9 @@ export const AppointmentReminderDialog = ({
 					</Stack>
 				</Stack>
 
-				{!REMINDER_DELIVERY_AVAILABLE && (
-					<Typography
-						sx={hintSx}
-						data-testid="appointment-reminder-preview"
-					>
-						{t('message.appointmentReminder.notSentYet')}
+				{failed && (
+					<Typography sx={hintSx} role="alert">
+						{t('profile.notifications.error.title')}
 					</Typography>
 				)}
 			</Stack>

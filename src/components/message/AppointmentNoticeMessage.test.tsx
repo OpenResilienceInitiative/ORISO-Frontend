@@ -369,8 +369,31 @@ describe('AppointmentNoticeMessage — "Teilen" (#2733)', () => {
 });
 
 describe('AppointmentNoticeCard — "Erinnerung" from the ⋮ (#2733)', () => {
+	it('does not offer a personal reminder on a group notice', async () => {
+		const notice = {
+			kind: 'created' as const,
+			slot: { start: new Date(Date.now() + 86400000) },
+			groupAppointment: true
+		};
+		renderCard(notice, { viewer: 'asker' });
+		const menu = screen.queryByRole('button', {
+			name: 'message.menu.open'
+		});
+		if (menu) await act(async () => menu.click());
+		expect(
+			screen.queryByRole('menuitem', {
+				name: 'message.appointmentReminder.menu'
+			})
+		).toBeNull();
+	});
 	it('opens the reminder dialog from the ⋮ of a booked appointment', async () => {
-		renderCard(booked, { viewer: 'asker' });
+		renderCard(
+			{
+				kind: 'created',
+				slot: { start: new Date(Date.now() + 86400000) }
+			},
+			{ viewer: 'asker' }
+		);
 		await act(async () =>
 			screen.getByRole('button', { name: 'message.menu.open' }).click()
 		);
