@@ -133,12 +133,13 @@ describe('maskCounsellorLogins', () => {
 	});
 
 	// CodeRabbit on #2972.
-	it('masks a Matrix ID without "_at_" but keeps "@10:30"', () => {
+	it('masks the counsellor\'s Matrix ID without "_at_" but keeps "@10:30"', () => {
 		expect(
 			maskCounsellorLogins(
 				'@karina.p:oriso.invalid übernimmt um @10:30.',
 				{
-					language: 'de'
+					language: 'de',
+					knownCounsellors: [{ username: 'karina.p@oriso.invalid' }]
 				}
 			)
 		).toBe('Eine andere Beratungsperson übernimmt um @10:30.');
@@ -192,6 +193,93 @@ describe('maskCounsellorLogins', () => {
 				]
 			})
 		).toBe('Eine andere Beratungsperson übernimmt.');
+	});
+});
+
+/* Code review (xhigh) on #2972. */
+describe('maskCounsellorLogins — review findings', () => {
+	it('stays fast on a long crafted notice', () => {
+		const crafted = [
+			',_at_'.repeat(4000),
+			'a_at_'.repeat(4000),
+			`${',_at_'.repeat(100)} `.repeat(40),
+			`${'a_at_'.repeat(100)} `.repeat(40)
+		];
+		const started = performance.now();
+		for (const text of crafted) {
+			maskCounsellorLogins(text, {
+				language: 'de',
+				knownCounsellors: [{ username: 'beraterin1' }]
+			});
+		}
+		expect(performance.now() - started).toBeLessThan(1000);
+	});
+
+	it("masks the counsellor's login when it is a literal e-mail address", () => {
+		expect(
+			maskCounsellorLogins(
+				'mona.simpson@trail.ist übernimmt. Fragen an beratung@caritas.de.',
+				{
+					language: 'de',
+					knownCounsellors: [{ username: 'mona.simpson@trail.ist' }]
+				}
+			)
+		).toBe(
+			'Eine andere Beratungsperson übernimmt. Fragen an beratung@caritas.de.'
+		);
+	});
+
+	it('masks the plain login of an encoded or Matrix-only counsellor', () => {
+		const text = 'karina.p kann diese Sitzung für 3 Stunden lesen.';
+		const masked =
+			'Eine andere Beratungsperson kann diese Sitzung für 3 Stunden lesen.';
+		expect(
+			maskCounsellorLogins(text, {
+				language: 'de',
+				knownCounsellors: [
+					{ username: encodeUsername('karina.p@oriso.invalid') }
+				]
+			})
+		).toBe(masked);
+		expect(
+			maskCounsellorLogins(text, {
+				language: 'de',
+				knownCounsellors: [{ matrixUserId: '@karina.p:oriso.invalid' }]
+			})
+		).toBe(masked);
+	});
+
+	it('replaces only the login, not the words joined to it', () => {
+		const mask = { language: 'de' };
+		expect(
+			maskCounsellorLogins('Hallo,mona_at_trail.ist übernimmt.', mask)
+		).toBe('Hallo,eine andere Beratungsperson übernimmt.');
+		expect(
+			maskCounsellorLogins('mona_at_trail.ist—übernimmt heute.', mask)
+		).toBe('Eine andere Beratungsperson—übernimmt heute.');
+		expect(maskCounsellorLogins('Name:mona_at_trail.ist', mask)).toBe(
+			'Name:eine andere Beratungsperson'
+		);
+	});
+
+	it('does not rewrite an ordinary word that differs from the login in case', () => {
+		expect(
+			maskCounsellorLogins(
+				'Ihr Berater ist abwesend. berater übernimmt.',
+				{
+					language: 'de',
+					knownCounsellors: [{ username: 'berater' }]
+				}
+			)
+		).toBe(
+			'Ihr Berater ist abwesend. Eine andere Beratungsperson übernimmt.'
+		);
+	});
+
+	it('leaves a Matrix ID that is not a counsellor login as it is', () => {
+		const text =
+			'@asker42:oriso.org hat den Chat verlassen. Siehe https://matrix.to/#/@team:caritas.de.';
+		expect(maskCounsellorLogins(text, { language: 'de' })).toBe(text);
 	});
 });
 
