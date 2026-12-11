@@ -284,6 +284,72 @@ it('shows the active live-session alias instead of an account alias or stale loc
 	}
 });
 
+/* #2988 (Dirk, Staging, 11 Dec 2026, point 5): on the guest's phone the
+   header read like the counsellor's. The guest's header names the guest, or
+   nobody, and carries no "Berater:in" line under the guest's own name. */
+describe('a live-chat guest reads only their own name in the header', () => {
+	const renderGuest = (username?: string) => {
+		const session = mockActiveSession1on1();
+		const userData = mockUserData({
+			userId: 'asker-1',
+			userName: username,
+			grantedAuthorities: ['AUTHORIZATION_USER_DEFAULT']
+		});
+		return render(
+			<MemoryRouter>
+				<UserDataContext.Provider
+					value={{
+						userData,
+						setUserData: () => {},
+						reloadUserData: async () => userData
+					}}
+				>
+					<ActiveSessionContext.Provider
+						value={{
+							activeSession: {
+								...session,
+								item: {
+									...session.item,
+									id: 4411,
+									conversationType: 'LIVE_CHAT'
+								},
+								user: {
+									...session.user,
+									username,
+									displayName: ''
+								},
+								consultant: {
+									id: 'consultant-1',
+									username: 'beraterin1',
+									displayName: ''
+								} as any
+							}
+						}}
+					>
+						<SessionHeaderComponent bannedUsers={[]} />
+					</ActiveSessionContext.Provider>
+				</UserDataContext.Provider>
+			</MemoryRouter>
+		);
+	};
+	afterEach(cleanup);
+
+	it('shows the guest login without the counsellor role line', () => {
+		renderGuest('baer_jules_3873');
+		expect(
+			screen.getByRole('heading', { name: 'baer_jules_3873' })
+		).toBeTruthy();
+		expect(
+			screen.queryByText('groupChat.info.subscribers.role.consultant')
+		).toBeNull();
+	});
+
+	it('never borrows the counsellor login when the guest name is not known yet', () => {
+		renderGuest(undefined);
+		expect(screen.queryByText('beraterin1')).toBeNull();
+	});
+});
+
 describe('registered asker public counsellor identity', () => {
 	const login = 'counsellor_at_qa.invalid';
 	const consultantMatrixId = `@${login}:qa.invalid`;

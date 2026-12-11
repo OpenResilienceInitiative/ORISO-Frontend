@@ -528,13 +528,18 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 	});
 	/* #2988: the name is settled by what the server and the entry room already
 	   know, not by a per-tab flag a reopened tab no longer has. */
-	const guestLogin = resolvePersonName({
-		username: activeSession.user?.username || userData?.userName
-	});
+	const guestLogin = pickPersonName([
+		activeSession.user?.username,
+		userData?.userName
+	]);
+	/* Read once per session, not on every message render. */
+	const storedEntryName = useMemo(
+		() => readConfirmedEntryName(activeSession.item.id),
+		[activeSession.item.id]
+	);
 	const guestNameSettled = guestNameIsSettled({
-		storedConfirmation: false,
 		serverAlias: activeSession.user?.displayName,
-		entryName: readConfirmedEntryName(activeSession.item.id),
+		entryName: storedEntryName,
 		login: guestLogin
 	});
 	const [pseudonymConfirmed, setPseudonymConfirmed] = useState(() => {
@@ -678,7 +683,7 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 	const confirmedPseudonymName = pseudonymConfirmed
 		? settledGuestName({
 				serverAlias: activeSession.user?.displayName,
-				entryName: readConfirmedEntryName(activeSession.item.id),
+				entryName: storedEntryName,
 				login: guestLogin
 			})
 		: null;
@@ -1493,6 +1498,12 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 	const handleConfirmPseudonym = useCallback(() => {
 		const alias = selectedPseudonym.displayName.trim();
 		const sessionId = activeSession.item.id;
+		/* #2988: a guest who already has a name keeps it; this card never
+		   writes over it, whatever brought the card back. */
+		if (guestNameSettled) {
+			setPseudonymConfirmed(true);
+			return;
+		}
 		if (
 			(savingAliasRequest.current?.generation ===
 				aliasView.current.generation &&
@@ -1535,7 +1546,8 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 		activeSession.item.id,
 		selectedPseudonym,
 		reloadActiveSession,
-		pseudonymStorageKey
+		pseudonymStorageKey,
+		guestNameSettled
 	]);
 
 	const queueInactivity = useQueueInactivityWarning(

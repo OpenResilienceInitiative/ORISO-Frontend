@@ -27,27 +27,5 @@ export const settledGuestName = ({
 }: GuestNameSources): string | null =>
 	present(serverAlias) ?? present(entryName) ?? present(login);
 
-export const guestNameIsSettled = ({
-	storedConfirmation,
-	...sources
-}: GuestNameSources & {
-	/** The per-tab confirmation flag; one source, never the only one. */
-	storedConfirmation: boolean;
-}): boolean => storedConfirmation || settledGuestName(sources) !== null;
-
-/**
- * The name in the guest's own chat header. It names the guest and nobody
- * else: without any name it stays empty instead of borrowing the
- * counsellor's login (Dirk's report, point 5).
- */
-export const guestOwnHeaderName = ({
-	serverAlias,
-	cachedAlias,
-	login
-}: {
-	serverAlias?: string | null;
-	/** Alias cached in this tab by the name confirmation. */
-	cachedAlias?: string | null;
-	login?: string | null;
-}): string | null =>
-	present(serverAlias) ?? present(cachedAlias) ?? present(login);
+export const guestNameIsSettled = (sources: GuestNameSources): boolean =>
+	settledGuestName(sources) !== null;

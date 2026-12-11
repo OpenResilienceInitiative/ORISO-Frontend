@@ -367,6 +367,30 @@ describe('useConversationPreview (#1824)', () => {
 		sessionStorage.clear();
 	});
 
+	/* #2988: a reopened tab has no per-tab name flag. The chat now trusts the
+	   guest's login, so the preview must apply the same rule, not wait for a
+	   name card that never comes again. */
+	it('anonymous asker with a login: a reopened tab is not stuck behind the name gate', async () => {
+		fakes.useSession.mockReturnValue({
+			session: session({
+				consultant: { id: 'counsellor' },
+				user: { username: 'baer_jules_3873' },
+				item: {
+					registrationType: 'ANONYMOUS',
+					conversationType: 'LIVE_CHAT'
+				}
+			}),
+			ready: true
+		});
+		sessionStorage.clear();
+		sessionStorage.setItem('anonymous-waiting-dismissed-13', '1');
+		const { result } = render(row(), asker);
+		await waitFor(() =>
+			expect(result.current?.capabilities.composer).toBe(true)
+		);
+		sessionStorage.clear();
+	});
+
 	it('group: the chat’s join view blocks a banned member', async () => {
 		fakes.useSession.mockReturnValue({
 			session: session({

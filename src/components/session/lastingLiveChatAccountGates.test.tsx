@@ -378,6 +378,10 @@ describe('SessionItemComponent — a converted Live Chat account (FE#2330)', () 
 			await settle();
 
 			expect(screen.queryByTestId('pseudonym-action-bar')).toBeNull();
+			/* The guest gates still hold for a guest: the accepted bar leads
+			   into the running chat, the history waits behind it. */
+			expect(screen.getByTestId('consultant-accepted-bar')).toBeTruthy();
+			expect(history()).toBeNull();
 			expect(apiPutSessionData).not.toHaveBeenCalled();
 		}
 	);
