@@ -123,6 +123,46 @@ describe('apiPostError', () => {
 			'https://app.oriso-dev.site/room/!AbCdEf:matrix.oriso.org/@max.mustermann:oriso.org',
 			'https://app.oriso-dev.site/room/:id/:id'
 		],
+		[
+			'https://app.oriso-dev.site/invite/Ab3dE6gH/sucht',
+			'https://app.oriso-dev.site/invite/:token/sucht'
+		],
+		[
+			'https://app.oriso-dev.site/account-invite/Sp_chZ-x',
+			'https://app.oriso-dev.site/account-invite/:token'
+		],
+		[
+			'https://app.oriso-dev.site/dpa-sign/abcDEFghi',
+			'https://app.oriso-dev.site/dpa-sign/:token'
+		],
+		[
+			'https://app.oriso-dev.site/x/max.mustermann@example.org',
+			'https://app.oriso-dev.site/x/:id'
+		],
+		[
+			'https://app.oriso-dev.site/groups/user-42/entry',
+			'https://app.oriso-dev.site/groups/:id/entry'
+		],
+		[
+			'https://app.oriso-dev.site/t/eyJhbGciOiJIUzI1NiJ9abcdefghijkl',
+			'https://app.oriso-dev.site/t/:id'
+		],
+		[
+			'https://app.oriso-dev.site/addons/abcdefghijklmnopqrstuvwxyz',
+			'https://app.oriso-dev.site/addons/:id'
+		],
+		[
+			'https://app.oriso-dev.site/a;jsessionid=abc/sessions',
+			'https://app.oriso-dev.site/a/sessions'
+		],
+		[
+			'https://app.oriso-dev.site/sessions/consultant/sessionView',
+			'https://app.oriso-dev.site/sessions/consultant/sessionView'
+		],
+		[
+			'https://app.oriso-dev.site/deadbeef-face/live-chat',
+			'https://app.oriso-dev.site/deadbeef-face/live-chat'
+		],
 		['not a url ?token=abc', ''],
 		['/relative/path?token=abc', '']
 	])('reports %s as %s', async (url, expected) => {
