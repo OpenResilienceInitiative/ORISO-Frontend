@@ -2298,8 +2298,8 @@
 			"selectMessage": "Nachricht auswählen",
 			"partialText": "Nicht angekommen in: {{names}}. Drücken Sie noch einmal auf „Weiterleiten“; schon Angekommenes wird nicht doppelt gesendet.",
 			"loadFailed": "Die Chats konnten nicht geladen werden. Schließen Sie das Fenster und versuchen Sie es noch einmal.",
-			"successText_one": "1 Nachricht wurde weitergeleitet.",
-			"skippedText_one": "1 Nachricht konnte nicht weitergeleitet werden (gelöscht, nicht lesbar, mit Schwärzung oder Zitat)."
+			"successText_one": "{{count}} Nachricht wurde weitergeleitet.",
+			"skippedText_one": "{{count}} Nachricht konnte nicht weitergeleitet werden (gelöscht, nicht lesbar, mit Schwärzung oder Zitat)."
 		},
 		"feedbackTag": "Feedback",
 		"menu": {

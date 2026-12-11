@@ -2270,8 +2270,8 @@
 			"selectMessage": "Sélectionner le message",
 			"partialText": "Non remis à : {{names}}. Appuyez à nouveau sur « Transférer » ; ce qui est déjà arrivé n’est pas renvoyé.",
 			"loadFailed": "Les chats n’ont pas pu être chargés. Fermez la fenêtre et réessayez.",
-			"successText_one": "1 message a été transféré.",
-			"skippedText_one": "1 message n’a pas pu être transféré (supprimé, illisible, masqué ou avec citation)."
+			"successText_one": "{{count}} message a été transféré.",
+			"skippedText_one": "{{count}} message n’a pas pu être transféré (supprimé, illisible, masqué ou avec citation)."
 		},
 		"feedbackTag": "Feedback",
 		"menu": {

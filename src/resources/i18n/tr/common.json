@@ -2270,8 +2270,8 @@
 			"selectMessage": "Mesajı seç",
 			"partialText": "Şuraya ulaşmadı: {{names}}. Tekrar “İlet”e basın; ulaşanlar ikinci kez gönderilmez.",
 			"loadFailed": "Sohbetler yüklenemedi. Pencereyi kapatıp tekrar deneyin.",
-			"successText_one": "1 mesaj iletildi.",
-			"skippedText_one": "1 mesaj iletilemedi (silinmiş, okunamıyor, karartılmış veya alıntılı)."
+			"successText_one": "{{count}} mesaj iletildi.",
+			"skippedText_one": "{{count}} mesaj iletilemedi (silinmiş, okunamıyor, karartılmış veya alıntılı)."
 		},
 		"feedbackTag": "Geri bildirim",
 		"menu": {
