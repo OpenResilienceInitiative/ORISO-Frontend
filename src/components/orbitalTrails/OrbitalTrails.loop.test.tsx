@@ -80,3 +80,25 @@ it('stops asking for frames while off screen, and resumes when back', () => {
 	report([{ isIntersecting: true }]);
 	expect(frames).toHaveLength(1);
 });
+
+it('draws the canvas at the size it is shown, not at 480 × pixel ratio (#2977)', () => {
+	vi.stubGlobal('IntersectionObserver', undefined);
+	vi.stubGlobal('devicePixelRatio', 2);
+	/* The call's "Verbindet …" loader is about 208 px wide on a phone. */
+	vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue(
+		new DOMRect(0, 0, 208, 208)
+	);
+	const { container } = render(<OrbitalTrails label="Verbindet" />);
+	const canvas = container.querySelector('canvas')!;
+
+	expect(canvas.width).toBe(416);
+	expect(canvas.height).toBe(416);
+});
+
+it('keeps the full resolution where the box has no size yet', () => {
+	vi.stubGlobal('IntersectionObserver', undefined);
+	vi.stubGlobal('devicePixelRatio', 2);
+	const { container } = render(<OrbitalTrails label="Lädt" />);
+
+	expect(container.querySelector('canvas')!.width).toBe(960);
+});
