@@ -331,12 +331,13 @@ const toKindPreview = (
 				const username = askerNameOf(
 					parsed.systemNotificationUsername
 				);
-				return {
+				const notice: MatrixRoomPreview = {
 					kind: systemNotice,
-					text: null,
-					...(endedBy ? { endedBy } : {}),
-					...(username ? { username } : {})
+					text: null
 				};
+				if (endedBy) notice.endedBy = endedBy;
+				if (username) notice.username = username;
+				return notice;
 			}
 			if (systemNotice) {
 				return { kind: systemNotice, text: null };
