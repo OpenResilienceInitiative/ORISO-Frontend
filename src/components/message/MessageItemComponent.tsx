@@ -161,6 +161,7 @@ import { ReactComponent as StackVerticalIcon } from '../../resources/img/icons/s
 import {
 	formatMessagePersonName,
 	agencyLinePartsWithI18n,
+	resolveCaseCardAdvisorName,
 	resolveIncomingConsultantNameForAsker,
 	resolveOwnConsultantName
 } from './messageNameUtils';
@@ -1501,33 +1502,29 @@ export const MessageItemComponent = ({
 	   language; never the internal reason or explanation). It is what the
 	   advice seeker is meant to read, so the generic client wording only fills
 	   in when the server sent none. */
-	/* Follow-up to #2963: any room member can post a hand-back card, and its
-	   name may be a login. The advice seeker reads the name only when it is the
-	   case owner's configured display name; otherwise the neutral wording.
-	   Counsellors keep the name as posted. */
-	const cardAdvisorName = parsedMessage.systemNotificationUsername?.trim();
-	const caseOwnerPublicName = publicCounsellorName(activeSession?.consultant);
-	const handBackAdvisorName = hasUserAuthority(
-		AUTHORITIES.CONSULTANT_DEFAULT,
-		userData
-	)
-		? cardAdvisorName
-		: caseOwnerPublicName && cardAdvisorName === caseOwnerPublicName
-			? caseOwnerPublicName
-			: undefined;
+	const caseCardAdvisorName = resolveCaseCardAdvisorName({
+		cardName: parsedMessage.systemNotificationUsername,
+		caseOwnerPublicName: publicCounsellorName(activeSession?.consultant),
+		viewerIsCounsellor: hasUserAuthority(
+			AUTHORITIES.CONSULTANT_DEFAULT,
+			userData
+		)
+	});
 	const systemNotificationBody = isInquiryAcceptedEvent
 		? acceptedDescription
 		: isClientWordedHandBack(parsedMessage)
-			? handBackAdvisorName
+			? caseCardAdvisorName
 				? translate('caseHandover.systemMessage.handBackBody', {
-						advisor: handBackAdvisorName
+						advisor: caseCardAdvisorName
 					})
 				: translate('caseHandover.systemMessage.handBackBodyNoName')
 			: isClientWordedTakeover(parsedMessage) &&
 				  !parsedMessage.systemNotificationDescription?.trim()
-				? translate('caseHandover.systemMessage.tookOverBody', {
-						advisor: parsedMessage.systemNotificationUsername
-					})
+				? caseCardAdvisorName
+					? translate('caseHandover.systemMessage.tookOverBody', {
+							advisor: caseCardAdvisorName
+						})
+					: undefined
 				: parsedMessage.systemNotificationDescription;
 	const renderedMessageWithoutPrefix =
 		renderedMessage && passageBlurs?.length

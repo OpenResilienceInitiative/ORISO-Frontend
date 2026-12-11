@@ -23,6 +23,28 @@ describe('isLoginOf', () => {
 		).toBe(true);
 	});
 
+	it('matches the decoded form of an encoded Matrix local part', () => {
+		expect(
+			isLoginOf('beraterin1', {
+				matrixUserId: `@${encodeUsername('beraterin1')}:oriso.invalid`
+			})
+		).toBe(true);
+	});
+
+	it('matches an upper-case login under a Turkish locale', () => {
+		const original = String.prototype.toLocaleLowerCase;
+		String.prototype.toLocaleLowerCase = function () {
+			return original.call(this, 'tr');
+		};
+		try {
+			expect(isLoginOf('BERATERIN1', { username: 'beraterin1' })).toBe(
+				true
+			);
+		} finally {
+			String.prototype.toLocaleLowerCase = original;
+		}
+	});
+
 	it('lets a real display name through', () => {
 		expect(
 			isLoginOf('Frau M.', {

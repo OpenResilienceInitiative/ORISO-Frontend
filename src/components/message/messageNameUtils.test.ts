@@ -4,6 +4,7 @@ import {
 	formatAgencyLine,
 	formatAgencyLineWithI18n,
 	formatMessagePersonName,
+	resolveCaseCardAdvisorName,
 	resolveIncomingConsultantNameForAsker,
 	resolveOwnConsultantName
 } from './messageNameUtils';
@@ -496,5 +497,42 @@ describe('display name over real name (#1486)', () => {
 		expect(
 			formatMessagePersonName(encodeUsername('trout_milan_8303'))
 		).toBe('trout_milan_8303');
+	});
+});
+
+describe('resolveCaseCardAdvisorName', () => {
+	it('names the case owner by their configured display name', () => {
+		expect(
+			resolveCaseCardAdvisorName({
+				cardName: ' Frau M. ',
+				caseOwnerPublicName: 'Frau M.',
+				viewerIsCounsellor: false
+			})
+		).toBe('Frau M.');
+	});
+
+	it('drops a login or made-up name for the advice seeker', () => {
+		expect(
+			resolveCaseCardAdvisorName({
+				cardName: 'beraterin1',
+				caseOwnerPublicName: 'Frau M.',
+				viewerIsCounsellor: false
+			})
+		).toBeUndefined();
+		expect(
+			resolveCaseCardAdvisorName({
+				cardName: 'beraterin1',
+				viewerIsCounsellor: false
+			})
+		).toBeUndefined();
+	});
+
+	it('keeps the posted name for counsellors', () => {
+		expect(
+			resolveCaseCardAdvisorName({
+				cardName: 'beraterin1',
+				viewerIsCounsellor: true
+			})
+		).toBe('beraterin1');
 	});
 });

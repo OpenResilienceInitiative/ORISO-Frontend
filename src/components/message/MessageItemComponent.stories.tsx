@@ -2324,6 +2324,15 @@ export const AskerSeesNeutralLabelForPlainLogin: Story = {
 	}
 };
 
+export const AskerSeesNeutralLabelForPlainLoginMobile: Story = {
+	...AskerSeesNeutralLabelForPlainLogin,
+	globals: { ...phone390Globals, locale: 'de' },
+	parameters: {
+		...AskerSeesNeutralLabelForPlainLogin.parameters,
+		...mobileParameters
+	}
+};
+
 /**
  * The counsellor-internal view of the same rule (#1486).
  *

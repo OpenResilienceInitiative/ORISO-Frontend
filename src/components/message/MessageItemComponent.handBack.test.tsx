@@ -195,5 +195,18 @@ describe('MessageItemComponent — case hand-back card (#2934)', () => {
 		expect(
 			screen.queryByText('caseHandover.systemMessage.handBackTitle')
 		).toBeNull();
+		// "Mona" is not the case owner's display name ("Karina P").
+		expect(document.body.textContent).not.toContain('Mona');
+	});
+
+	it('names the new counsellor on the takeover card by display name', () => {
+		renderNotice({
+			raw: card({ username: 'Karina P' }),
+			senderId: MOCK_CONSULTANT_MATRIX_ID,
+			viewer: 'asker'
+		});
+		expect(
+			screen.getByText('caseHandover.systemMessage.tookOverBody|Karina P')
+		).toBeTruthy();
 	});
 });

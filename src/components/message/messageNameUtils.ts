@@ -317,3 +317,26 @@ export const formatAgencyLineWithI18n = (
 	translate: (keys: [string, string], options: { ns: 'agencies' }) => string
 ): string =>
 	formatAgencyLine(agency ? translatedAgency(agency, translate) : agency);
+
+/**
+ * The counsellor's name on a case-handover card (hand-back or takeover). Any
+ * room member can post such a card and its name may be a login, so the advice
+ * seeker reads it only when it is the case owner's configured display name;
+ * otherwise undefined, and the card uses its neutral wording. Counsellors
+ * keep the name as posted.
+ */
+export const resolveCaseCardAdvisorName = ({
+	cardName,
+	caseOwnerPublicName,
+	viewerIsCounsellor
+}: {
+	cardName?: string;
+	caseOwnerPublicName?: string;
+	viewerIsCounsellor: boolean;
+}): string | undefined => {
+	const name = cardName?.trim() || undefined;
+	if (viewerIsCounsellor) return name;
+	return name && caseOwnerPublicName && name === caseOwnerPublicName.trim()
+		? name
+		: undefined;
+};
