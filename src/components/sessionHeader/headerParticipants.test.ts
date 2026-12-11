@@ -135,10 +135,35 @@ describe('header participants (T4)', () => {
 				isSystemUser: () => false
 			}
 		);
+		expect(asker.username).toBe('swallow_charlie_6032');
 		expect(
-			askerAvatarOf({ seed: asker.userId, username: asker.username })
-				.file
+			askerAvatarOf({ seed: asker.userId, username: asker.username }).file
 		).toBe('swallow.svg');
+	});
+
+	it('gives only the asker the session username; others and a missing one keep the Matrix id', () => {
+		const members = [
+			{ userId: '@swallow_charlie_6032:dev.oriso.org', name: '' },
+			{ userId: '@beraterin:dev.oriso.org', name: 'Beraterin' }
+		];
+		const options = {
+			askerMatrixUserId: '@swallow_charlie_6032:dev.oriso.org',
+			isSystemUser: () => false
+		};
+		const named = toStackParticipants(members, new Map(), {
+			...options,
+			askerUsername: 'swallow_charlie_6032'
+		});
+		expect(
+			named.find((p) => p.userId === '@beraterin:dev.oriso.org')?.username
+		).toBe('@beraterin:dev.oriso.org');
+		for (const askerUsername of [null, undefined, '']) {
+			const [asker] = toStackParticipants(members, new Map(), {
+				...options,
+				askerUsername
+			});
+			expect(asker.username).toBe(asker.userId);
+		}
 	});
 });
 

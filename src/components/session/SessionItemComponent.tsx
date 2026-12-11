@@ -3171,7 +3171,9 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 					askerMatrixUserId: activeSession.item?.askerMatrixUserId,
 					askerDisplayName: clientDisplayName,
 					// The username names the animal, as in the header (#2346).
-					askerUsername: activeSession.user?.username,
+					askerUsername:
+						activeSession.user?.username ||
+						(isAskerUser ? userData?.userName : undefined),
 					isSystemUser: isTechnicalMatrixUser,
 					isGroup: Boolean(activeSession.isGroup),
 					moderatorIds: activeSession.item?.moderators
@@ -3215,6 +3217,7 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 			supervisionMarker,
 			sessionSupervisors,
 			isSupervisor,
+			isAskerUser,
 			userData,
 			clientDisplayName
 		]
