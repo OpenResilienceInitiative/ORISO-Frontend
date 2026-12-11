@@ -155,6 +155,20 @@ describe('maskCounsellorLogins', () => {
 				language: 'en'
 			})
 		).toBe('Contact help_at_home.team+tag@example.org.');
+		// Also when that login is a known counsellor's: a dot inside an
+		// address is not the end of the login.
+		expect(
+			maskCounsellorLogins('Contact help_at_home.team.tag@example.org.', {
+				language: 'en',
+				knownCounsellors: [{ username: 'help_at_home.team' }]
+			})
+		).toBe('Contact help_at_home.team.tag@example.org.');
+		expect(
+			maskCounsellorLogins('beraterin1.privat@example.org schreibt.', {
+				language: 'de',
+				knownCounsellors: [{ username: 'beraterin1' }]
+			})
+		).toBe('beraterin1.privat@example.org schreibt.');
 		// The standalone login is still masked, also before punctuation.
 		expect(
 			maskCounsellorLogins('Ask help_at_home.team, please.', {

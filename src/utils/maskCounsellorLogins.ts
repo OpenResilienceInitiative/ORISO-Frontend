@@ -28,6 +28,13 @@ const neutralLabelFor = (language?: string | null): string =>
 const STOP = `\\s()\\[\\]<>"'„“”‚‘’«»`;
 
 /*
+ * A token ends only where a word ends: at the end, a space, a bracket or
+ * quote, or punctuation followed by one of those. "x_at_y.de+tag@z.org" and
+ * "login.tag@z.org" are addresses, not logins.
+ */
+const TOKEN_END = `(?=$|[${STOP}]|[.,;:!?](?:$|[${STOP}]))`;
+
+/*
  * A counsellor login inside running text: a Matrix ID ("@x_at_y.de:server",
  * the "@" included) or the Keycloak login ("x_at_y.de"). A plain e-mail
  * address is not a login: it may be the agency's contact for the seeker.
@@ -40,10 +47,7 @@ const LOGIN_TOKEN_SOURCE =
 	`@[^${STOP}@:]+:[a-z0-9-]+(?:\\.[a-z0-9-]+)*\\.[a-z]{2,}` +
 	// The Keycloak login ("x_at_y.de"), never part of an e-mail address.
 	`|[^${STOP}@]+_at_[^${STOP}@.]+(?:\\.[^${STOP}@.,;:!?]+)+` +
-	// A token ends only where a word ends: at the end, a space, a bracket or
-	// quote, or punctuation followed by one of those. "x_at_y.de+tag@z.org"
-	// is an address, not a login.
-	`)(?=$|[${STOP}]|[.,;:!?](?:$|[${STOP}]))`;
+	`)${TOKEN_END}`;
 
 const escapeRegExp = (value: string) =>
 	value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -160,7 +164,7 @@ export const maskCounsellorLogins = (
 		.map(escapeRegExp);
 	const pattern = new RegExp(
 		plainLogins.length
-			? `${LOGIN_TOKEN_SOURCE}|(?<![^${STOP}])(?:${plainLogins.join('|')})(?![^${STOP}.,;:!?])`
+			? `${LOGIN_TOKEN_SOURCE}|(?<![^${STOP}])(?:${plainLogins.join('|')})${TOKEN_END}`
 			: LOGIN_TOKEN_SOURCE,
 		'gi'
 	);
