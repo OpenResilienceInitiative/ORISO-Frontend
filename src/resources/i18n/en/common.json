@@ -7978,7 +7978,9 @@
 			"cameraHint": "Sound keeps going.",
 			"minimize": "Minimize call",
 			"groupCall": "Group call",
-			"endsCurrentUnnamed": "Answering ends your current call."
+			"endsCurrentUnnamed": "Answering ends your current call.",
+			"bubble": "Call with {{name}}, {{duration}}",
+			"bubbleControls": "Call controls"
 		},
 		"share": {
 			"signInToJoin": "Sign in to join this call.",

@@ -61,6 +61,19 @@
 		color: var(--call-fab-on-answer);
 	}
 
+	/* A control beside the decisions (the phone's call bubble, FE#2926):
+	   the quiet surface; pressed (muted) it takes the ink, as the call's
+	   own toggles. */
+	&--neutral {
+		background: var(--m3-surface-container-highest, #e4e2e2);
+		color: var(--m3-on-surface, #1b1b1c);
+
+		&[aria-pressed='true'] {
+			background: var(--call-fab-answer);
+			color: var(--call-fab-on-answer);
+		}
+	}
+
 	/* One handset for answer and hang-up, turned down to end (Frank, 28 Oct). */
 	&--hangup {
 		background: var(--m3-error-container, #de0077);

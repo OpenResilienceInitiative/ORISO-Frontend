@@ -8037,7 +8037,9 @@
 			"cameraHint": "ድምጺ ይቕጽል።",
 			"minimize": "ጻውዒት ኣንእስ",
 			"groupCall": "ናይ ጉጅለ ጻውዒት",
-			"endsCurrentUnnamed": "እንተ መሊስኩም፡ ዘሎኩም ዝርርብ ይውዳእ።"
+			"endsCurrentUnnamed": "እንተ መሊስኩም፡ ዘሎኩም ዝርርብ ይውዳእ።",
+			"bubble": "ምስ {{name}} ጻውዒት፣ {{duration}}",
+			"bubbleControls": "ምቁጽጻር ጻውዒት"
 		},
 		"share": {
 			"signInToJoin": "ነዚ ጻውዒት ክትጽንበሩ ናብ ሕሳብኩም እተዉ።",

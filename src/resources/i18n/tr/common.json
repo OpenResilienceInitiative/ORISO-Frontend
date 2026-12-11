@@ -8063,7 +8063,9 @@
 			"cameraHint": "Ses devam eder.",
 			"minimize": "Aramayı küçült",
 			"groupCall": "Grup araması",
-			"endsCurrentUnnamed": "Yanıtlarsanız mevcut görüşmeniz sona erer."
+			"endsCurrentUnnamed": "Yanıtlarsanız mevcut görüşmeniz sona erer.",
+			"bubble": "{{name}} ile arama, {{duration}}",
+			"bubbleControls": "Arama kontrolleri"
 		},
 		"share": {
 			"signInToJoin": "Bu aramaya katılmak için oturum açın.",

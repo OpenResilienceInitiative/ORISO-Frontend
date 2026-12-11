@@ -33,6 +33,21 @@ describe('CallFab — the one handset for every call decision', () => {
 		).toContain('call-fab-button--hangup');
 	});
 
+	it('has a neutral kind for the controls beside a decision, pressed when on', () => {
+		render(
+			<CallFab
+				kind="neutral"
+				label="Stummschalten"
+				aria-pressed
+				icon={<svg data-testid="mic" />}
+			/>
+		);
+		const button = screen.getByRole('button', { name: 'Stummschalten' });
+		expect(button.className).toContain('call-fab-button--neutral');
+		expect(button.getAttribute('aria-pressed')).toBe('true');
+		expect(screen.getByTestId('mic')).toBeTruthy();
+	});
+
 	it('ignores clicks while busy but keeps focus (aria-disabled, not disabled)', async () => {
 		const onClick = vi.fn();
 		render(

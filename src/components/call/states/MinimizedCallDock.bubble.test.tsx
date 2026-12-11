@@ -1,0 +1,295 @@
+// @vitest-environment oriso-jsdom
+/**
+ * On a phone the minimised call is a round bubble (FE#2926, Frank 11 Dec,
+ * variant A): the avatar with the running time, 64 × 64. A tap opens mute,
+ * back to the call, move and hang-up above it; press and drag moves it to
+ * the nearer side. A desktop keeps the pill with the name.
+ */
+import React from 'react';
+import {
+	act,
+	cleanup,
+	fireEvent,
+	render,
+	screen
+} from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import {
+	afterEach,
+	beforeAll,
+	beforeEach,
+	describe,
+	expect,
+	it,
+	vi
+} from 'vite-plus/test';
+import { createInstance } from 'i18next';
+import { I18nextProvider, initReactI18next } from 'react-i18next';
+import englishCatalogue from '../../../resources/i18n/en/common.json';
+import { MinimizedCallDock } from './MinimizedCallDock';
+import { readDockPlacement, writeDockPlacement } from './dockPosition';
+
+if (typeof window.PointerEvent === 'undefined')
+	Object.defineProperty(window, 'PointerEvent', {
+		configurable: true,
+		value: class PointerEvent extends MouseEvent {
+			pointerId: number;
+			pointerType: string;
+			constructor(type: string, init: PointerEventInit = {}) {
+				super(type, init);
+				this.pointerId = init.pointerId ?? 1;
+				this.pointerType = init.pointerType ?? 'touch';
+			}
+		}
+	});
+
+const i18n = createInstance();
+beforeAll(async () => {
+	await i18n.use(initReactI18next).init({
+		lng: 'en',
+		resources: { en: { common: englishCatalogue } },
+		defaultNS: 'common'
+	});
+});
+
+const PHONE = { width: 390, height: 844 };
+const BUBBLE = 64;
+// Resting place from the stylesheet: right 12, 76 px above the bottom.
+const REST = { x: PHONE.width - 12 - BUBBLE, y: PHONE.height - 76 - BUBBLE };
+
+const setViewport = (width: number, height: number) => {
+	Object.defineProperty(window, 'innerWidth', {
+		configurable: true,
+		value: width
+	});
+	Object.defineProperty(window, 'innerHeight', {
+		configurable: true,
+		value: height
+	});
+};
+
+beforeEach(() => {
+	window.sessionStorage.clear();
+	setViewport(PHONE.width, PHONE.height);
+	vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(
+		function (this: HTMLElement) {
+			if (!this.classList.contains('minimized-call-dock'))
+				return new DOMRect(0, 0, 0, 0);
+			return new DOMRect(REST.x, REST.y, BUBBLE, BUBBLE);
+		}
+	);
+});
+afterEach(() => {
+	cleanup();
+	vi.restoreAllMocks();
+	vi.useRealTimers();
+});
+
+const handlers = () => ({
+	onToggleMute: vi.fn(),
+	onHangUp: vi.fn(),
+	onExpand: vi.fn()
+});
+
+const renderDock = (
+	props: Partial<React.ComponentProps<typeof MinimizedCallDock>> = {}
+) => {
+	const on = handlers();
+	render(
+		<I18nextProvider i18n={i18n}>
+			<MinimizedCallDock
+				party={{ name: 'ruhiger Fuchs 432' }}
+				elapsedSeconds={724}
+				isMuted={false}
+				positionKey="call-1"
+				{...on}
+				{...props}
+			/>
+		</I18nextProvider>
+	);
+	return on;
+};
+
+const bubble = () =>
+	screen.getByRole('button', { name: 'Call with ruhiger Fuchs 432, 12:04' });
+const controls = () => screen.queryByRole('group', { name: 'Call controls' });
+const dock = () =>
+	screen.getByRole('region', { name: 'Call with ruhiger Fuchs 432' });
+/** A tap: a press and release in place, then the click it makes. */
+const tap = (target: HTMLElement) => {
+	fireEvent.pointerDown(target, { clientX: 350, clientY: 730, buttons: 1 });
+	fireEvent.pointerUp(target, { clientX: 350, clientY: 730 });
+	fireEvent.click(target, { detail: 1 });
+};
+
+describe('the minimised call on a phone is a bubble (FE#2926)', () => {
+	it('shows the avatar and the running time, and no controls until tapped', () => {
+		renderDock();
+		expect(bubble().getAttribute('aria-expanded')).toBe('false');
+		expect(dock().classList.contains('minimized-call-dock--bubble')).toBe(
+			true
+		);
+		expect(screen.getByText('12:04')).toBeTruthy();
+		expect(controls()).toBeNull();
+		expect(screen.queryByRole('button', { name: 'Mute' })).toBeNull();
+		expect(screen.queryByRole('button', { name: 'End call' })).toBeNull();
+	});
+
+	it('opens mute, back to the call, move and hang-up on a tap, each a 44 px round button', () => {
+		renderDock();
+		tap(bubble());
+		expect(bubble().getAttribute('aria-expanded')).toBe('true');
+		const group = controls();
+		expect(group).toBeTruthy();
+		expect(bubble().getAttribute('aria-controls')).toBe(group?.id);
+		const names = Array.from(group?.querySelectorAll('button') ?? []).map(
+			(button) => button.getAttribute('aria-label')
+		);
+		expect(names).toEqual([
+			'Mute',
+			'Back to the full call',
+			'Move',
+			'End call'
+		]);
+		group?.querySelectorAll('button').forEach((button) => {
+			expect(button.className).toContain('call-fab-button');
+			expect(button.className).not.toContain('call-fab-button--large');
+		});
+		expect(
+			screen.getByRole('button', { name: 'End call' }).className
+		).toContain('call-fab-button--hangup');
+		expect(
+			screen.getByRole('button', { name: 'Mute' }).className
+		).toContain('call-fab-button--neutral');
+	});
+
+	it('closes on a second tap', () => {
+		renderDock();
+		tap(bubble());
+		tap(bubble());
+		expect(controls()).toBeNull();
+		expect(bubble().getAttribute('aria-expanded')).toBe('false');
+	});
+
+	it('mutes and stays open; hangs up and goes back to the call, closing', async () => {
+		const on = renderDock();
+		tap(bubble());
+		await userEvent.click(screen.getByRole('button', { name: 'Mute' }));
+		expect(on.onToggleMute).toHaveBeenCalledTimes(1);
+		expect(controls()).toBeTruthy();
+		await userEvent.click(
+			screen.getByRole('button', { name: 'Back to the full call' })
+		);
+		expect(on.onExpand).toHaveBeenCalledTimes(1);
+		expect(controls()).toBeNull();
+		tap(bubble());
+		await userEvent.click(screen.getByRole('button', { name: 'End call' }));
+		expect(on.onHangUp).toHaveBeenCalledTimes(1);
+	});
+
+	it('shows mute as pressed while muted', () => {
+		renderDock({ isMuted: true });
+		tap(bubble());
+		expect(
+			screen
+				.getByRole('button', { name: 'Mute' })
+				.getAttribute('aria-pressed')
+		).toBe('true');
+	});
+
+	it('offers the camera in a video call', () => {
+		renderDock({ isVideo: true, onToggleCamera: vi.fn() });
+		tap(bubble());
+		expect(
+			screen.getByRole('button', { name: 'Turn off video' })
+		).toBeTruthy();
+	});
+
+	it('closes by itself after 5 s without input after a tap', () => {
+		vi.useFakeTimers();
+		renderDock();
+		tap(bubble());
+		act(() => {
+			vi.advanceTimersByTime(4900);
+		});
+		expect(controls()).toBeTruthy();
+		act(() => {
+			vi.advanceTimersByTime(200);
+		});
+		expect(controls()).toBeNull();
+	});
+
+	it('by keyboard: opens with focus on the first control, stays open, Escape closes back onto the bubble', async () => {
+		vi.useFakeTimers({ shouldAdvanceTime: true });
+		renderDock();
+		bubble().focus();
+		await userEvent.keyboard('{Enter}');
+		expect(document.activeElement).toBe(
+			screen.getByRole('button', { name: 'Mute' })
+		);
+		// Focus inside: no timer takes the controls away (WCAG 2.2.1).
+		act(() => {
+			vi.advanceTimersByTime(10_000);
+		});
+		expect(controls()).toBeTruthy();
+		await userEvent.keyboard('{Escape}');
+		expect(controls()).toBeNull();
+		expect(document.activeElement).toBe(bubble());
+	});
+
+	it('moves by press and drag to the nearer side, and the release opens nothing', () => {
+		renderDock();
+		const from = { clientX: REST.x + 32, clientY: REST.y + 32 };
+		fireEvent.pointerDown(bubble(), { ...from, buttons: 1 });
+		fireEvent.pointerMove(bubble(), {
+			clientX: from.clientX - 250,
+			clientY: from.clientY - 300,
+			buttons: 1
+		});
+		expect(dock().getAttribute('data-dragging')).toBe('true');
+		fireEvent.pointerUp(bubble(), {
+			clientX: from.clientX - 250,
+			clientY: from.clientY - 300
+		});
+		fireEvent.click(bubble(), { detail: 1 });
+		expect(controls()).toBeNull();
+		expect(readDockPlacement('call-1')).toEqual({
+			edge: 'left',
+			inset: 12,
+			y: REST.y - 300
+		});
+		expect(dock().getAttribute('data-edge')).toBe('left');
+	});
+
+	it('moves by keyboard from "Move": arrows move, Enter puts it down', async () => {
+		renderDock();
+		bubble().focus();
+		await userEvent.keyboard('{Enter}');
+		await userEvent.click(screen.getByRole('button', { name: 'Move' }));
+		expect(controls()).toBeNull();
+		expect(document.activeElement).toBe(bubble());
+		expect(dock().getAttribute('data-dragging')).toBe('true');
+		await userEvent.keyboard('{ArrowUp}{ArrowUp}{Enter}');
+		expect(dock().getAttribute('data-dragging')).toBeNull();
+		expect(controls()).toBeNull();
+		expect(readDockPlacement('call-1')?.y).toBeLessThan(REST.y);
+	});
+
+	it('opens the controls below the bubble when it sits near the top', () => {
+		writeDockPlacement('call-1', { edge: 'right', inset: 12, y: 40 });
+		renderDock();
+		tap(bubble());
+		expect(dock().getAttribute('data-controls')).toBe('below');
+	});
+
+	it('keeps the pill with the name on a desktop', () => {
+		setViewport(1024, 768);
+		renderDock();
+		expect(screen.getByRole('button', { name: 'Move call' })).toBeTruthy();
+		expect(screen.getByRole('button', { name: 'Mute' })).toBeTruthy();
+		expect(screen.getByText('ruhiger Fuchs 432')).toBeTruthy();
+		expect(dock().classList.contains('minimized-call-dock--bubble')).toBe(
+			false
+		);
+	});
+});

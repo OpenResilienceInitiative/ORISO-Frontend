@@ -2,6 +2,8 @@ import * as React from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, fn, userEvent, within } from 'storybook/test';
 import { CallFab } from './CallFab';
+import { ReactComponent as MicOffIcon } from '../../../resources/img/icons/audio-off.svg';
+import { ReactComponent as MaximizeIcon } from '../../../resources/img/icons/maximize-content.svg';
 
 const meta = {
 	title: 'Call and notices/Handset button',
@@ -55,6 +57,58 @@ export const CompactPair: Story = {
 export const LargePair: Story = {
 	args: { kind: 'answer', label: 'Einlassen' },
 	render: () => <Pair size="large" />
+};
+
+/**
+ * `neutral`: a control beside the decisions, deciding nothing (the phone's
+ * call bubble, FE#2926): mute (pressed = muted, on the ink) and back to the
+ * call, next to the hang-up handset.
+ */
+const NeutralRow = () => (
+	<div
+		style={{
+			display: 'flex',
+			gap: 16,
+			padding: 24,
+			borderRadius: 24,
+			background: 'var(--m3-surface, #fcf9f9)'
+		}}
+	>
+		<CallFab
+			kind="neutral"
+			label="Stummschalten"
+			aria-pressed={false}
+			icon={<MicOffIcon aria-hidden="true" />}
+		/>
+		<CallFab
+			kind="neutral"
+			label="Stumm (an)"
+			aria-pressed
+			icon={<MicOffIcon aria-hidden="true" />}
+		/>
+		<CallFab
+			kind="neutral"
+			label="Zurück zur großen Ansicht"
+			icon={<MaximizeIcon aria-hidden="true" />}
+		/>
+		<CallFab kind="hangup" label="Anruf beenden" />
+	</div>
+);
+
+export const NeutralControls: Story = {
+	args: { kind: 'neutral', label: 'Stummschalten' },
+	render: () => <NeutralRow />,
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		const mute = canvas.getByRole('button', { name: 'Stummschalten' });
+		await expect(mute).toHaveClass('call-fab-button--neutral');
+		await expect(mute.getBoundingClientRect().width).toBe(44);
+	}
+};
+
+export const NeutralControlsDark: Story = {
+	...NeutralControls,
+	globals: { scheme: 'dark' }
 };
 
 /** The same two buttons in the dark scheme: tokens only, no own colours. */

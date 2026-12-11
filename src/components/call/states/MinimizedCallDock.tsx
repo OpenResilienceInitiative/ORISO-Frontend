@@ -22,6 +22,7 @@ import { ReactComponent as CameraOffIcon } from '../../../resources/img/icons/ca
 import { CallSurfaceLayer } from './CallSurfaceLayer';
 import { useRegisterFloatingSurface } from '../../floatingSurfaces/floatingSurfaces';
 import { useDockMove } from './useDockMove';
+import { CallFab } from '../callFab/CallFab';
 import './callStates.scss';
 
 export interface MinimizedCallDockProps {
@@ -57,6 +58,13 @@ export interface MinimizedCallDockProps {
 	 */
 	positionKey?: string;
 }
+
+/** The bubble's controls fold away after this long without input. */
+const CONTROLS_IDLE_MS = 5000;
+/** Room the controls need above the bubble (5 × 44 + gaps), else below. */
+const CONTROLS_ROOM = 300;
+/** The avatar fills the 64 px bubble, less its 2 px ring. */
+const BUBBLE_AVATAR = 60;
 
 /** `m:ss`, or `h:mm:ss` past the hour, as the call card shows a duration. */
 export const formatCallDuration = (totalSeconds: number): string => {
@@ -110,8 +118,9 @@ export const MinimizedCallDock: React.FC<MinimizedCallDockProps> = ({
 	React.useEffect(() => {
 		if (!autoFocus) return;
 		const expand = expandRef.current;
-		const target =
-			expand && getComputedStyle(expand).display !== 'none'
+		const target = move.bubble
+			? move.gripProps.ref.current
+			: expand && getComputedStyle(expand).display !== 'none'
 				? expand
 				: menuButtonRef.current;
 		target?.focus();
@@ -147,11 +156,189 @@ export const MinimizedCallDock: React.FC<MinimizedCallDockProps> = ({
 		}
 	};
 
+	// ── The phone's bubble (FE#2926, variant A) ─────────────────────────
+	const [controlsOpen, setControlsOpen] = React.useState(false);
+	// Opened by keyboard or a screen reader: focus goes in, no timer runs.
+	const [openedByKey, setOpenedByKey] = React.useState(false);
+	const controlsId = React.useId();
+	const controlsRef = React.useRef<HTMLFieldSetElement>(null);
+	const [lastInput, setLastInput] = React.useState(0);
+	const bubbleOnPhone = move.bubble;
+	// Back on a desktop: the pill has no bubble controls to keep open.
+	if (!bubbleOnPhone && controlsOpen) setControlsOpen(false);
+	const closeControls = (restoreFocus = false) => {
+		setControlsOpen(false);
+		if (restoreFocus) move.gripProps.ref.current?.focus();
+	};
+	React.useLayoutEffect(() => {
+		if (controlsOpen && openedByKey)
+			controlsRef.current?.querySelector<HTMLElement>('button')?.focus();
+	}, [controlsOpen, openedByKey]);
+	// Left alone for 5 s after a tap, the controls fold away; never while
+	// focus is inside them (WCAG 2.2.1).
+	React.useEffect(() => {
+		if (!controlsOpen || openedByKey) return;
+		const timer = window.setTimeout(() => {
+			if (controlsRef.current?.contains(document.activeElement)) return;
+			setControlsOpen(false);
+		}, CONTROLS_IDLE_MS);
+		return () => window.clearTimeout(timer);
+	}, [controlsOpen, openedByKey, lastInput]);
+	// Near the top there is no room above: the controls open below.
+	const controlsSide =
+		move.placement && move.placement.y < CONTROLS_ROOM ? 'below' : 'above';
+
+	const onBubbleClick = (event: React.MouseEvent<HTMLButtonElement>) => {
+		if (move.consumeDrag() || move.moveMode) return;
+		if (controlsOpen) {
+			closeControls();
+			return;
+		}
+		setOpenedByKey(event.detail === 0);
+		setLastInput(Date.now());
+		setControlsOpen(true);
+	};
+	const onBubbleKeyDown = (event: React.KeyboardEvent<HTMLButtonElement>) => {
+		if (move.moveMode) move.gripProps.onKeyDown(event);
+	};
+	const onBubbleKeyUp = (event: React.KeyboardEvent<HTMLButtonElement>) => {
+		if (move.moveMode) move.gripProps.onKeyUp(event);
+	};
+	// Escape folds the controls back onto the bubble. A listener, not a
+	// handler prop: the group itself is no control.
+	React.useEffect(() => {
+		const group = controlsRef.current;
+		if (!controlsOpen || !group) return;
+		const onKeyDown = (event: KeyboardEvent) => {
+			if (event.key !== 'Escape') return;
+			event.preventDefault();
+			event.stopPropagation();
+			setControlsOpen(false);
+			move.gripProps.ref.current?.focus();
+		};
+		group.addEventListener('keydown', onKeyDown);
+		return () => group.removeEventListener('keydown', onKeyDown);
+	}, [controlsOpen, move.gripProps.ref]);
+
+	const bubbleView = (
+		<>
+			<button
+				type="button"
+				ref={move.gripProps.ref}
+				className="minimized-call-dock__bubble"
+				aria-label={t('calls.states.bubble', {
+					name: party.name,
+					duration
+				})}
+				aria-expanded={controlsOpen}
+				aria-controls={controlsOpen ? controlsId : undefined}
+				onPointerDown={move.gripProps.onPointerDown}
+				onPointerMove={move.gripProps.onPointerMove}
+				onPointerUp={move.gripProps.onPointerUp}
+				onPointerCancel={move.gripProps.onPointerCancel}
+				onKeyDown={onBubbleKeyDown}
+				onKeyUp={onBubbleKeyUp}
+				onBlur={move.gripProps.onBlur}
+				onClick={onBubbleClick}
+			>
+				<span
+					className="minimized-call-dock__avatar"
+					aria-hidden="true"
+				>
+					{party.avatar ? (
+						<UserAvatar {...party.avatar} size={BUBBLE_AVATAR} />
+					) : (
+						<span className="minimized-call-dock__glyph">
+							{avatarIcon ??
+								(isGroup ? <GroupsIcon /> : <PersonIcon />)}
+						</span>
+					)}
+				</span>
+				<span className="minimized-call-dock__time" aria-hidden="true">
+					{isMuted && <MicOffIcon aria-hidden="true" />}
+					{duration}
+				</span>
+			</button>
+			{controlsOpen && (
+				<ClickAwayListener onClickAway={() => closeControls()}>
+					<fieldset
+						ref={controlsRef}
+						id={controlsId}
+						aria-label={t('calls.states.bubbleControls')}
+						className="minimized-call-dock__controls"
+					>
+						<CallFab
+							kind="neutral"
+							label={t('calls.mute')}
+							aria-pressed={isMuted}
+							icon={<MicOffIcon aria-hidden="true" />}
+							onClick={() => {
+								setLastInput(Date.now());
+								onToggleMute();
+							}}
+						/>
+						{isVideo && onToggleCamera && (
+							<CallFab
+								kind="neutral"
+								label={
+									isCameraOff
+										? t('calls.turnOnVideo')
+										: t('calls.turnOffVideo')
+								}
+								icon={
+									isCameraOff ? (
+										<CameraOnIcon aria-hidden="true" />
+									) : (
+										<CameraOffIcon aria-hidden="true" />
+									)
+								}
+								onClick={() => {
+									setLastInput(Date.now());
+									onToggleCamera();
+								}}
+							/>
+						)}
+						<CallFab
+							kind="neutral"
+							label={t('calls.states.backToCall')}
+							icon={<MaximizeIcon aria-hidden="true" />}
+							data-tour-target={expandTourTarget}
+							onClick={() => {
+								closeControls();
+								onExpand();
+							}}
+						/>
+						<CallFab
+							kind="neutral"
+							label={t('calls.states.move')}
+							icon={<OpenWithIcon aria-hidden="true" />}
+							onClick={() => {
+								closeControls();
+								move.startMoveMode();
+							}}
+						/>
+						<CallFab
+							kind="hangup"
+							label={t('calls.endCall')}
+							onClick={() => {
+								closeControls();
+								onHangUp();
+							}}
+						/>
+					</fieldset>
+				</ClickAwayListener>
+			)}
+		</>
+	);
+
 	return (
 		<CallSurfaceLayer>
 			<section
 				ref={dockRef}
-				className="minimized-call-dock"
+				className={`minimized-call-dock${move.bubble ? ' minimized-call-dock--bubble' : ''}`}
+				data-controls={
+					move.bubble && controlsOpen ? controlsSide : undefined
+				}
 				aria-label={t('calls.states.dockLabel', { name: party.name })}
 				data-speaking={isSpeaking ? 'true' : undefined}
 				data-dragging={move.held ? 'true' : undefined}
@@ -169,53 +356,63 @@ export const MinimizedCallDock: React.FC<MinimizedCallDockProps> = ({
 						: undefined
 				}
 			>
-				<ButtonBase
-					className="minimized-call-dock__grip"
-					aria-label={t('calls.states.moveGrip')}
-					title={t('calls.states.moveGrip')}
-					disableRipple
-					{...move.gripProps}
-				>
-					<span
-						className="minimized-call-dock__grip-pill"
-						aria-hidden="true"
-					/>
-				</ButtonBase>
-				<div className="minimized-call-dock__who">
-					<span className="minimized-call-dock__avatar">
-						{party.avatar ? (
-							<UserAvatar {...party.avatar} size={40} />
-						) : (
-							<span className="minimized-call-dock__glyph">
-								{avatarIcon ??
-									(isGroup ? <GroupsIcon /> : <PersonIcon />)}
-							</span>
-						)}
-					</span>
-					<span className="minimized-call-dock__text">
-						<span
-							className="minimized-call-dock__name"
-							title={party.name}
+				{move.bubble ? (
+					bubbleView
+				) : (
+					<>
+						<ButtonBase
+							className="minimized-call-dock__grip"
+							aria-label={t('calls.states.moveGrip')}
+							title={t('calls.states.moveGrip')}
+							disableRipple
+							{...move.gripProps}
 						>
-							{party.name}
-						</span>
-						<span className="minimized-call-dock__meta">
-							{isSpeaking ? (
+							<span
+								className="minimized-call-dock__grip-pill"
+								aria-hidden="true"
+							/>
+						</ButtonBase>
+						<div className="minimized-call-dock__who">
+							<span className="minimized-call-dock__avatar">
+								{party.avatar ? (
+									<UserAvatar {...party.avatar} size={40} />
+								) : (
+									<span className="minimized-call-dock__glyph">
+										{avatarIcon ??
+											(isGroup ? (
+												<GroupsIcon />
+											) : (
+												<PersonIcon />
+											))}
+									</span>
+								)}
+							</span>
+							<span className="minimized-call-dock__text">
 								<span
-									className="minimized-call-dock__bars"
-									aria-hidden="true"
+									className="minimized-call-dock__name"
+									title={party.name}
 								>
-									<span />
-									<span />
-									<span />
+									{party.name}
 								</span>
-							) : (
-								<LockIcon aria-hidden="true" />
-							)}
-							<span>{duration}</span>
-						</span>
-					</span>
-				</div>
+								<span className="minimized-call-dock__meta">
+									{isSpeaking ? (
+										<span
+											className="minimized-call-dock__bars"
+											aria-hidden="true"
+										>
+											<span />
+											<span />
+											<span />
+										</span>
+									) : (
+										<LockIcon aria-hidden="true" />
+									)}
+									<span>{duration}</span>
+								</span>
+							</span>
+						</div>
+					</>
+				)}
 				<span className="call-visually-hidden" aria-live="polite">
 					{isSpeaking
 						? t('calls.states.speaking', { name: party.name })
@@ -229,118 +426,132 @@ export const MinimizedCallDock: React.FC<MinimizedCallDockProps> = ({
 							: ''}
 				</span>
 
-				<ButtonBase
-					className={`call-icon-button${isMuted ? ' call-icon-button--off' : ''}`}
-					onClick={onToggleMute}
-					aria-pressed={isMuted}
-					aria-label={t('calls.mute')}
-				>
-					{/* One glyph, filled when muted, as in the call's control bar. */}
-					<MicOffIcon aria-hidden="true" />
-				</ButtonBase>
-				<ButtonBase
-					className="call-icon-button minimized-call-dock__expand"
-					ref={expandRef}
-					onClick={onExpand}
-					aria-label={t('calls.states.backToCall')}
-					data-tour-target={expandTourTarget}
-				>
-					<MaximizeIcon aria-hidden="true" />
-				</ButtonBase>
-				<ButtonBase
-					className="call-icon-button"
-					ref={menuButtonRef}
-					onClick={(event) =>
-						setMenuAnchor(menuAnchor ? null : event.currentTarget)
-					}
-					aria-label={t('calls.moreOptions')}
-					aria-haspopup="menu"
-					aria-expanded={menuAnchor ? true : undefined}
-					aria-controls={menuAnchor ? menuId : undefined}
-				>
-					<MoreVertIcon aria-hidden="true" />
-				</ButtonBase>
-				{/*
-				 * Not MUI's modal `Menu`: that hides the rest of the page from
-				 * assistive technology while open, the dock included. A call menu
-				 * is a popover beside a call that keeps running.
-				 */}
-				<Popper
-					open={!!menuAnchor}
-					// Anchored to the pill, not the button: right edges line up,
-					// and the menu never lies over the name it belongs to.
-					anchorEl={menuAnchor ? dockRef.current : null}
-					placement="top-end"
-					modifiers={[
-						{ name: 'offset', options: { offset: [0, 8] } }
-					]}
-					className="call-dock-menu-popper"
-				>
-					<ClickAwayListener onClickAway={() => closeMenu()}>
-						{/* The app's shared menu atoms, as every other menu. */}
-						<ChatMenuDropdown
-							ref={attachMenu}
-							id={menuId}
-							role="menu"
-							density="compact"
-							ariaLabel={t('calls.moreOptions')}
-							className="call-dock-menu"
-							onKeyDown={onMenuKeyDown}
+				{!move.bubble && (
+					<>
+						<ButtonBase
+							className={`call-icon-button${isMuted ? ' call-icon-button--off' : ''}`}
+							onClick={onToggleMute}
+							aria-pressed={isMuted}
+							aria-label={t('calls.mute')}
 						>
-							{isVideo && onToggleCamera && (
-								<ChatMenuDropdownItem
-									role="menuitem"
-									tabIndex={-1}
-									icon={
-										isCameraOff ? (
-											<CameraOnIcon aria-hidden="true" />
-										) : (
-											<CameraOffIcon aria-hidden="true" />
-										)
-									}
-									title={
-										isCameraOff
-											? t('calls.turnOnVideo')
-											: t('calls.turnOffVideo')
-									}
-									description={t('calls.states.cameraHint')}
-									onClick={() => {
-										closeMenu(true);
-										onToggleCamera();
-									}}
-								/>
-							)}
-							<ChatMenuDropdownItem
-								role="menuitem"
-								tabIndex={-1}
-								icon={<MaximizeIcon aria-hidden="true" />}
-								title={t('calls.states.backToCall')}
-								onClick={() => {
-									closeMenu();
-									onExpand();
-								}}
-							/>
-							<ChatMenuDropdownItem
-								role="menuitem"
-								tabIndex={-1}
-								icon={<OpenWithIcon aria-hidden="true" />}
-								title={t('calls.states.move')}
-								description={t('calls.states.moveMenuHint')}
-								onClick={() => {
-									closeMenu();
-									move.startMoveMode();
-								}}
-							/>
-						</ChatMenuDropdown>
-					</ClickAwayListener>
-				</Popper>
-				<ButtonBase
-					className="call-fab call-fab--hangup call-fab--bar"
-					onClick={onHangUp}
-					aria-label={t('calls.endCall')}
-				>
-					<HangUpIcon aria-hidden="true" />
-				</ButtonBase>
+							{/* One glyph, filled when muted, as in the call's control bar. */}
+							<MicOffIcon aria-hidden="true" />
+						</ButtonBase>
+						<ButtonBase
+							className="call-icon-button minimized-call-dock__expand"
+							ref={expandRef}
+							onClick={onExpand}
+							aria-label={t('calls.states.backToCall')}
+							data-tour-target={expandTourTarget}
+						>
+							<MaximizeIcon aria-hidden="true" />
+						</ButtonBase>
+						<ButtonBase
+							className="call-icon-button"
+							ref={menuButtonRef}
+							onClick={(event) =>
+								setMenuAnchor(
+									menuAnchor ? null : event.currentTarget
+								)
+							}
+							aria-label={t('calls.moreOptions')}
+							aria-haspopup="menu"
+							aria-expanded={menuAnchor ? true : undefined}
+							aria-controls={menuAnchor ? menuId : undefined}
+						>
+							<MoreVertIcon aria-hidden="true" />
+						</ButtonBase>
+						{/*
+						 * Not MUI's modal `Menu`: that hides the rest of the page from
+						 * assistive technology while open, the dock included. A call menu
+						 * is a popover beside a call that keeps running.
+						 */}
+						<Popper
+							open={!!menuAnchor}
+							// Anchored to the pill, not the button: right edges line up,
+							// and the menu never lies over the name it belongs to.
+							anchorEl={menuAnchor ? dockRef.current : null}
+							placement="top-end"
+							modifiers={[
+								{ name: 'offset', options: { offset: [0, 8] } }
+							]}
+							className="call-dock-menu-popper"
+						>
+							<ClickAwayListener onClickAway={() => closeMenu()}>
+								{/* The app's shared menu atoms, as every other menu. */}
+								<ChatMenuDropdown
+									ref={attachMenu}
+									id={menuId}
+									role="menu"
+									density="compact"
+									ariaLabel={t('calls.moreOptions')}
+									className="call-dock-menu"
+									onKeyDown={onMenuKeyDown}
+								>
+									{isVideo && onToggleCamera && (
+										<ChatMenuDropdownItem
+											role="menuitem"
+											tabIndex={-1}
+											icon={
+												isCameraOff ? (
+													<CameraOnIcon aria-hidden="true" />
+												) : (
+													<CameraOffIcon aria-hidden="true" />
+												)
+											}
+											title={
+												isCameraOff
+													? t('calls.turnOnVideo')
+													: t('calls.turnOffVideo')
+											}
+											description={t(
+												'calls.states.cameraHint'
+											)}
+											onClick={() => {
+												closeMenu(true);
+												onToggleCamera();
+											}}
+										/>
+									)}
+									<ChatMenuDropdownItem
+										role="menuitem"
+										tabIndex={-1}
+										icon={
+											<MaximizeIcon aria-hidden="true" />
+										}
+										title={t('calls.states.backToCall')}
+										onClick={() => {
+											closeMenu();
+											onExpand();
+										}}
+									/>
+									<ChatMenuDropdownItem
+										role="menuitem"
+										tabIndex={-1}
+										icon={
+											<OpenWithIcon aria-hidden="true" />
+										}
+										title={t('calls.states.move')}
+										description={t(
+											'calls.states.moveMenuHint'
+										)}
+										onClick={() => {
+											closeMenu();
+											move.startMoveMode();
+										}}
+									/>
+								</ChatMenuDropdown>
+							</ClickAwayListener>
+						</Popper>
+						<ButtonBase
+							className="call-fab call-fab--hangup call-fab--bar"
+							onClick={onHangUp}
+							aria-label={t('calls.endCall')}
+						>
+							<HangUpIcon aria-hidden="true" />
+						</ButtonBase>
+					</>
+				)}
 			</section>
 		</CallSurfaceLayer>
 	);

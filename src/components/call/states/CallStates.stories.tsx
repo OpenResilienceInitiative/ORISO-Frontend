@@ -447,6 +447,63 @@ const MinimizedHarness: React.FC<{ isSpeaking?: boolean }> = ({
 	);
 };
 
+/**
+ * On a phone the call is the round bubble (FE#2926, Frank 11 Dec, variant
+ * A): 64 × 64, opaque, the time on its foot; a tap opens the controls.
+ */
+const findBubble = () =>
+	within(document.body).findByRole('button', {
+		name: /^(anruf mit|call with) .+, 12:0\d$/i
+	});
+const expectBubble = async () => {
+	const bubble = await findBubble();
+	expect(bubble.getAttribute('aria-expanded')).toBe('false');
+	const box = bubble.getBoundingClientRect();
+	expect(Math.round(box.width)).toBe(64);
+	expect(Math.round(box.height)).toBe(64);
+	// Opaque on a phone: no blur over the live video (FE#2977).
+	expect(getComputedStyle(bubble.closest('section')!).backdropFilter).toMatch(
+		/^(none|)$/
+	);
+	expect(within(document.body).getByText('12:04')).toBeTruthy();
+	expect(
+		within(document.body).queryByRole('button', { name: /stumm|mute/i })
+	).toBeNull();
+	return bubble;
+};
+const openBubble = async () => {
+	const bubble = await expectBubble();
+	await userEvent.click(bubble);
+	const group = await within(document.body).findByRole('group', {
+		name: /anrufsteuerung|call controls/i
+	});
+	expect(bubble.getAttribute('aria-expanded')).toBe('true');
+	// Every control a 44 px target, wholly on the screen.
+	for (const button of Array.from(group.querySelectorAll('button'))) {
+		const box = button.getBoundingClientRect();
+		expect(Math.round(box.width)).toBe(44);
+		expect(Math.round(box.height)).toBe(44);
+		expect(box.top).toBeGreaterThanOrEqual(0);
+		expect(box.left).toBeGreaterThanOrEqual(0);
+		expect(box.right).toBeLessThanOrEqual(window.innerWidth);
+	}
+	return group;
+};
+const phoneBubble: Pick<Story, 'play'> = {
+	play: async () => {
+		await expectBubble();
+	}
+};
+const phoneBubbleOpen: Pick<Story, 'play'> = {
+	play: async () => {
+		const group = await openBubble();
+		const names = Array.from(group.querySelectorAll('button')).map((b) =>
+			b.getAttribute('aria-label')
+		);
+		expect(names).toHaveLength(5); // mute, camera, back, move, hang up
+	}
+};
+
 export const MinimizedCall: Story = {
 	render: () => <MinimizedHarness />,
 	play: async () => {
@@ -458,10 +515,12 @@ export const MinimizedCall: Story = {
 };
 export const MinimizedCallPhone412: Story = {
 	...MinimizedCall,
+	...phoneBubble,
 	globals: PHONE_412
 };
 export const MinimizedCallPhone320: Story = {
 	...MinimizedCall,
+	...phoneBubble,
 	globals: PHONE_320
 };
 
@@ -497,12 +556,15 @@ export const MinimizedMenuOpen: Story = {
 		expect(camera).toHaveFocus();
 	}
 };
+/** On a phone: the bubble's controls, opened by a tap. */
 export const MinimizedMenuOpenPhone412: Story = {
 	...MinimizedMenuOpen,
+	...phoneBubbleOpen,
 	globals: PHONE_412
 };
 export const MinimizedMenuOpenPhone320: Story = {
 	...MinimizedMenuOpen,
+	...phoneBubbleOpen,
 	globals: PHONE_320
 };
 
@@ -660,23 +722,22 @@ export const MinimizedMovedPhone390: Story = {
 	...MinimizedMoved,
 	globals: PHONE_390,
 	play: async () => {
-		const body = within(document.body);
-		const grip = await body.findByRole('button', {
-			name: /anruf verschieben|move call/i
-		});
-		expectGlassAndGrip(grip);
+		const bubble = await expectBubble();
 		const before = (await dockSettled()).getBoundingClientRect();
-		await dragGrip(grip, 120, -240);
+		// Press and drag the bubble itself; it snaps to the nearer side.
+		await dragGrip(bubble, -200, -240);
 		await waitFor(() =>
 			expect(dockOf().getAttribute('data-dragging')).toBeNull()
 		);
 		const after = dockOf().getBoundingClientRect();
 		expect(after.left).toBe(12);
-		expect(after.right).toBe(window.innerWidth - 12);
+		expect(Math.round(after.width)).toBe(64);
 		expect(Math.round(after.top)).toBe(Math.round(before.top - 240));
+		// The release opened nothing.
+		expect(bubble.getAttribute('aria-expanded')).toBe('false');
 		// Dragged far down it stops where it rested: never over the
 		// navigation at the bottom.
-		await dragGrip(grip, 0, 600);
+		await dragGrip(bubble, 0, 600);
 		await waitFor(() =>
 			expect(dockOf().getAttribute('data-dragging')).toBeNull()
 		);

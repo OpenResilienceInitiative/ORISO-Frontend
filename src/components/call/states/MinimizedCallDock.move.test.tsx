@@ -191,14 +191,18 @@ describe('moving the minimised call (#2908)', () => {
 			value: 844
 		});
 		renderDock('call-1');
+		// A phone shows the bubble (FE#2926); it is its own handle.
+		const handle = screen.getByRole('button', {
+			name: /^Call with ruhiger Fuchs 432/
+		});
 		const from = { clientX: 30, clientY: 600 };
-		fireEvent.pointerDown(grip(), { ...from, buttons: 1 });
-		fireEvent.pointerMove(grip(), {
+		fireEvent.pointerDown(handle, { ...from, buttons: 1 });
+		fireEvent.pointerMove(handle, {
 			clientX: 30,
 			clientY: 2000,
 			buttons: 1
 		});
-		fireEvent.pointerUp(grip(), { clientX: 30, clientY: 2000 });
+		fireEvent.pointerUp(handle, { clientX: 30, clientY: 2000 });
 		// What JS keeps is where CSS draws it, so the next drag or arrow key
 		// moves the dock at once instead of using up a hidden gap first.
 		expect(readDockPlacement('call-1')?.y).toBe(844 - 64 - 76);
