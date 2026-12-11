@@ -8,6 +8,7 @@ import {
 	useEffect,
 	useLayoutEffect,
 	useMemo,
+	useReducer,
 	useRef,
 	useState
 } from 'react';
@@ -421,21 +422,58 @@ export const ConversationPreview = ({
 	const roomHeld = Boolean(
 		readableRoomId && chatTransportService.getMatrixRoom(readableRoomId)
 	);
-	// #2924: a message card opened while the client's first sync has not
-	// stored the room yet (FE#2694's `isMatrixRoomPending`) shows the loader,
-	// not "not available yet" — for at most MATRIX_ROOM_LOADING_MS, so a sync
-	// that never comes still ends in the notice. No client means no loader.
+	// #2924: a message card shows the loader, not "not available yet", while
+	// the Matrix client has not started yet on a young page (it starts slowly
+	// after a reload, e.g. its crypto set-up; at most MATRIX_ROOM_LOADING_MS
+	// after page load) and then while its first sync has not stored the room
+	// (FE#2694's `isMatrixRoomPending`; MATRIX_ROOM_LOADING_MS per room and
+	// client). Worst case: the start window plus one sync wait. Without a
+	// client on an older page (none configured, start failed or stopped),
+	// the notice shows at once, as before.
+	const matrixClientService = getMatrixClientService();
+	const [clientStartWindowOpen, setClientStartWindowOpen] = useState(
+		() => performance.now() < MATRIX_ROOM_LOADING_MS
+	);
+	useEffect(() => {
+		if (!clientStartWindowOpen) return undefined;
+		const timer = setTimeout(
+			() => setClientStartWindowOpen(false),
+			Math.max(0, MATRIX_ROOM_LOADING_MS - performance.now())
+		);
+		return () => clearTimeout(timer);
+	}, [clientStartWindowOpen]);
+	const matrixClientStarting =
+		clientStartWindowOpen && !matrixClientService?.getClient?.();
 	const roomLoading = Boolean(
 		readableRoomId &&
 			!roomHeld &&
-			chatTransportService.isMatrixRoomPending(readableRoomId)
+			(matrixClientStarting ||
+				chatTransportService.isMatrixRoomPending(readableRoomId))
 	);
+	// A client announced after this render (the service had none yet) is
+	// not always a new room version: render again to read it.
+	const [, renderAnnouncedClient] = useReducer(
+		(announcements: number) => announcements + 1,
+		0
+	);
+	useEffect(() => {
+		if (!matrixClientStarting) return undefined;
+		const unsubscribe = matrixClientService?.onClientChange?.(() =>
+			renderAnnouncedClient()
+		);
+		// A client announced between render and this subscription.
+		if (matrixClientService?.getClient?.()) renderAnnouncedClient();
+		return unsubscribe;
+	}, [matrixClientService, matrixClientStarting]);
 	// One wait per room and Matrix client, started once the lookups have
-	// answered (their own quiet wait does not use it up). Another room, or a
-	// replaced client (`matrixRoomVersion`), starts a fresh wait.
+	// answered (their own quiet wait does not use it up). Another room, a
+	// replaced client (`matrixRoomVersion`) or the client appearing after
+	// its start starts a fresh wait.
 	const loadingWait =
 		roomLoading && access?.settled !== false
-			? `${readableRoomId}|${matrixRoomVersion}`
+			? `${readableRoomId}|${matrixRoomVersion}|${
+					matrixClientStarting ? 'starting' : 'syncing'
+				}`
 			: null;
 	const [gaveUpWait, setGaveUpWait] = useState<string | null>(null);
 	if (gaveUpWait !== null && gaveUpWait !== loadingWait) {

@@ -25,6 +25,7 @@ import {
 	conversationSessionListItem
 } from '../../test/fixtures/conversationPolicyFixtures';
 import { setMatrixClientServiceRef } from '../../services/matrixClientRegistry';
+import { MatrixClientContext } from '../../globalState/context/MatrixClientContext';
 import { composerHtmlToTransportMarkup } from '../messageSubmitInterface/composerTransportEncoding';
 import { ServerSettingsContext } from '../../globalState/provider/ServerSettingsProvider';
 import { ModalProvider } from '../../globalState/provider/ModalProvider';
@@ -1607,6 +1608,206 @@ describe('ConversationPreview (#1824): writable through the chat rows and compos
 			transport.isMatrixRoomPending.mockReturnValue(false);
 			vi.useRealTimers();
 		}
+	});
+
+	/** Every "not available yet" notice put on screen while `act` runs. */
+	const watchNotices = (container: HTMLElement) => {
+		const shown: string[] = [];
+		const collect = (records: MutationRecord[]) =>
+			records.forEach((record) =>
+				record.addedNodes.forEach((node) => {
+					if (node.textContent?.includes(t('unavailable'))) {
+						shown.push(node.textContent);
+					}
+				})
+			);
+		const observer = new MutationObserver(collect);
+		observer.observe(container, { childList: true, subtree: true });
+		return () => {
+			collect(observer.takeRecords());
+			observer.disconnect();
+			return shown;
+		};
+	};
+
+	describe('#2924 B: the Matrix client starts after a reload', () => {
+		/** Time since navigation, as the browser counts it, follows the clock. */
+		const youngPage = (sinceLoad = 1000) => {
+			const loadedAt = Date.now() - sinceLoad;
+			vi.spyOn(performance, 'now').mockImplementation(
+				() => Date.now() - loadedAt
+			);
+		};
+		beforeEach(() => youngPage());
+		afterEach(() => vi.restoreAllMocks());
+
+		it('#2924 B: while the Matrix client does not exist yet, a message card shows the loader, not "not available yet"', () => {
+			conversation();
+			setMatrixClientServiceRef(null);
+			transport.getMatrixRoom.mockReturnValue(null);
+			const view = renderSwitchable({ roomId: ROOM });
+			expect(screen.queryByText(t('unavailable'))).toBeNull();
+			expectVisibleLoading(view.container);
+		});
+
+		it('#2924 B: the client is published once it has started; the room is there: the chat, the pane changes once', () => {
+			conversation();
+			setMatrixClientServiceRef(null);
+			transport.getMatrixRoom.mockReturnValue(null);
+			const Pane = ({ service }: { service: any }) => (
+				<MatrixClientContext.Provider
+					value={{
+						matrixClientService: service,
+						setMatrixClientService: () => undefined
+					}}
+				>
+					<MessageContextShell>
+						<ConversationPreview
+							roomId={ROOM}
+							access={{ capabilities: capabilities() }}
+						/>
+					</MessageContextShell>
+				</MatrixClientContext.Provider>
+			);
+			const view = render(<Pane service={null} />);
+			expectVisibleLoading(view.container);
+			const notices = watchNotices(view.container);
+			// As AuthenticatedApp does: the started service, then its context.
+			const service = {
+				getClient: () => matrixClient,
+				onClientChange: () => () => undefined
+			};
+			setMatrixClientServiceRef(service as any);
+			transport.getMatrixRoom.mockReturnValue(room);
+			view.rerender(<Pane service={service} />);
+			expect(screen.getByText('Von Lisa')).toBeTruthy();
+			expect(notices()).toEqual([]);
+		});
+
+		it('#2924 B: a client announced by the service re-renders the pane: the chat, the pane changes once', () => {
+			conversation();
+			transport.getMatrixRoom.mockReturnValue(null);
+			const listeners = new Set<(client: unknown) => void>();
+			let current: object | null = null;
+			setMatrixClientServiceRef({
+				getClient: () => current,
+				onClientChange: (listener: (client: unknown) => void) => {
+					listeners.add(listener);
+					return () => listeners.delete(listener);
+				}
+			} as any);
+			const view = renderSwitchable({ roomId: ROOM });
+			expectVisibleLoading(view.container);
+			const notices = watchNotices(view.container);
+			act(() => {
+				current = { ...matrixClient, on: vi.fn() };
+				transport.getMatrixRoom.mockReturnValue(room);
+				listeners.forEach((listener) => listener(current));
+			});
+			expect(screen.getByText('Von Lisa')).toBeTruthy();
+			expect(notices()).toEqual([]);
+		});
+
+		it('#2971 review: a client announced between render and subscription is read too', () => {
+			conversation();
+			transport.getMatrixRoom.mockReturnValue(null);
+			let current: object | null = null;
+			setMatrixClientServiceRef({
+				getClient: () => current,
+				onClientChange: () => {
+					// The client was announced right before this subscription,
+					// so the listener itself never hears about it. It has
+					// synced and does not hold the room.
+					current = { ...matrixClient, on: vi.fn() };
+					return () => undefined;
+				}
+			} as any);
+			renderSwitchable({ roomId: ROOM });
+			// Read on the next render: no longer "starting", so the notice.
+			expect(screen.getByText(t('unavailable'))).toBeTruthy();
+		});
+
+		it('#2924 B: still no Matrix client after the wait: "not available yet"', () => {
+			vi.useFakeTimers();
+			try {
+				conversation();
+				setMatrixClientServiceRef(null);
+				transport.getMatrixRoom.mockReturnValue(null);
+				const view = renderSwitchable({ roomId: ROOM });
+				expectVisibleLoading(view.container);
+				act(() => {
+					vi.advanceTimersByTime(MATRIX_ROOM_LOADING_MS);
+				});
+				expect(screen.getByText(t('unavailable'))).toBeTruthy();
+			} finally {
+				vi.useRealTimers();
+			}
+		});
+
+		it('#2971 review: the client appears at 29 s, the room at 33 s: loader, then the chat, no notice in between', () => {
+			vi.useFakeTimers();
+			// Clicked right after the reload.
+			youngPage(0);
+			try {
+				conversation();
+				setMatrixClientServiceRef(null);
+				transport.getMatrixRoom.mockReturnValue(null);
+				const Pane = ({ service }: { service: any }) => (
+					<MatrixClientContext.Provider
+						value={{
+							matrixClientService: service,
+							setMatrixClientService: () => undefined
+						}}
+					>
+						<MessageContextShell>
+							<ConversationPreview
+								roomId={ROOM}
+								access={{ capabilities: capabilities() }}
+							/>
+						</MessageContextShell>
+					</MatrixClientContext.Provider>
+				);
+				const view = render(<Pane service={null} />);
+				expectVisibleLoading(view.container);
+				const notices = watchNotices(view.container);
+				act(() => {
+					vi.advanceTimersByTime(29000);
+				});
+				// The started service is published; its first sync runs.
+				transport.isMatrixRoomPending.mockReturnValue(true);
+				const service = {
+					getClient: () => matrixClient,
+					onClientChange: () => () => undefined
+				};
+				setMatrixClientServiceRef(service as any);
+				view.rerender(<Pane service={service} />);
+				act(() => {
+					vi.advanceTimersByTime(4000);
+				});
+				expectVisibleLoading(view.container);
+				// The first sync brings the room at 33 s.
+				transport.isMatrixRoomPending.mockReturnValue(false);
+				transport.getMatrixRoom.mockReturnValue(room);
+				view.rerender(<Pane service={service} />);
+				expect(screen.getByText('Von Lisa')).toBeTruthy();
+				expect(notices()).toEqual([]);
+			} finally {
+				transport.isMatrixRoomPending.mockReturnValue(false);
+				vi.useRealTimers();
+			}
+		});
+
+		it('#2971 review: an old page without a Matrix client (none configured, start failed or stopped) says "not available yet" at once', () => {
+			conversation();
+			setMatrixClientServiceRef(null);
+			transport.getMatrixRoom.mockReturnValue(null);
+			vi.spyOn(performance, 'now').mockReturnValue(
+				MATRIX_ROOM_LOADING_MS + 30000
+			);
+			const view = renderSwitchable({ roomId: ROOM });
+			expect(screen.getByText(t('unavailable'))).toBeTruthy();
+			expect(view.container.querySelector('.loading')).toBeNull();
+		});
 	});
 
 	it('#2953 review: the quiet lookup wait does not use up the loading wait', () => {

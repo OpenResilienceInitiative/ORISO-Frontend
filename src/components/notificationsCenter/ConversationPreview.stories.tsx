@@ -1,7 +1,7 @@
 import * as React from 'react';
 import type { Decorator, Meta, StoryObj } from '@storybook/react-vite';
 import { a11yExcept } from '../../../.storybook/a11yExceptions';
-import { expect, userEvent, waitFor, within } from 'storybook/test';
+import { expect, spyOn, userEvent, waitFor, within } from 'storybook/test';
 import { ConversationPreview } from './ConversationPreview';
 import { setMatrixClientServiceRef } from '../../services/matrixClientRegistry';
 import { MessageContextShell } from '../message/messageStoryShell';
@@ -645,21 +645,24 @@ export const PendingLookupsPhone: Story = {
  * once the sync brings the room (at most 30 s, then the notice).
  */
 const firstSyncPreview =
-	(width: number | string = 640): Decorator =>
+	(width: number | string = 640, clientStarted = true): Decorator =>
 	(StoryComponent) => {
 		writeCalls.length = 0;
-		setMatrixClientServiceRef({
-			getClient: () => ({
-				getUserId: () => '@marge:oriso',
-				getRoom: () => null,
-				// The first sync is still running.
-				isInitialSyncComplete: () => false,
-				on: () => undefined,
-				off: () => undefined,
-				removeListener: () => undefined
-			}),
-			getRoomMessages: () => []
-		} as any);
+		// #2924 B: before the client exists (slow start) there is no service.
+		if (!clientStarted) setMatrixClientServiceRef(null);
+		else
+			setMatrixClientServiceRef({
+				getClient: () => ({
+					getUserId: () => '@marge:oriso',
+					getRoom: () => null,
+					// The first sync is still running.
+					isInitialSyncComplete: () => false,
+					on: () => undefined,
+					off: () => undefined,
+					removeListener: () => undefined
+				}),
+				getRoomMessages: () => []
+			} as any);
 		return (
 			<ComposerStoryDecorator
 				activeSession={buildMockActiveSession()}
@@ -704,6 +707,28 @@ export const MatrixRoomLoading: Story = {
 export const MatrixRoomLoadingPhone: Story = {
 	decorators: [firstSyncPreview('100%')],
 	globals: { viewport: { value: 'phone390' } },
+	args: {
+		roomId: '!preview:oriso',
+		access: access(can())
+	},
+	play: async ({ canvasElement }) => expectMatrixLoading(canvasElement)
+};
+
+/**
+ * #2924 B: the Matrix client has not even started yet (a slow crypto
+ * set-up after a reload). The pane shows the same loader, not "not
+ * available yet".
+ */
+export const MatrixClientStarting: Story = {
+	// Right after a reload: the client-start window is open.
+	beforeEach: () => {
+		const loadedAt = Date.now() - 1000;
+		const now = spyOn(performance, 'now').mockImplementation(
+			() => Date.now() - loadedAt
+		);
+		return () => now.mockRestore();
+	},
+	decorators: [firstSyncPreview(640, false)],
 	args: {
 		roomId: '!preview:oriso',
 		access: access(can())
