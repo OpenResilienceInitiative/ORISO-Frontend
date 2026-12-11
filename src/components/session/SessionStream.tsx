@@ -4,6 +4,7 @@ import {
 	PASSAGE_BLUR_EVENT_TYPE,
 	withPassageBlurs
 } from '../selectionReply/passageBlurEvents';
+import { supervisionSessionIdOf } from './supervisionSessionId';
 import { isTeamRoomKnownEmpty } from '../chatStage/teamPanelState';
 import { notificationConversationType } from '../erstantwort/notificationConversationType';
 import { isPendingCaseHandoverStatus } from '../../api/apiCaseHandover';
@@ -475,13 +476,17 @@ export const SessionStream = ({
 		activeSession.item?.id
 	);
 
+	// ADR-008: supervision is per 1:1 case. A group chat's id is a chat id
+	// from another sequence and may name an unrelated case's side room.
+	const supervisionLookupSessionId = supervisionSessionIdOf(activeSession);
+
 	// ADR-008: resolve the per-session supervision side room id for members.
 	// The backend only returns supervisor entries (with the side room id) to
 	// authorized callers, so non-members never receive one and asides stay
 	// invisible to them. The security boundary is Matrix room membership.
 	useEffect(() => {
 		let cancelled = false;
-		const sessionId = activeSession.item?.id;
+		const sessionId = supervisionLookupSessionId;
 
 		setSupervisionRoomId(undefined);
 		setHasSupervisionAccess(false);
@@ -523,7 +528,7 @@ export const SessionStream = ({
 			cancelled = true;
 		};
 	}, [
-		activeSession.item?.id,
+		supervisionLookupSessionId,
 		userData,
 		practiceSupervisorsRevision,
 		sessionSupervisorsRevision
