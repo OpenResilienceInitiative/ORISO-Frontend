@@ -49,8 +49,39 @@ const WARN_LEVELS: ReadonlyArray<TError['level']> = [
 const severityFor = (level?: TError['level']): 'error' | 'warn' =>
 	level && WARN_LEVELS.includes(level) ? 'warn' : 'error';
 
+const ID_SEGMENT =
+	/^(?:\d+|[0-9a-fA-F-]{8,}|[!@#$+][^/]*:[^/]+|[!@#$+]?[^/]*%[0-9a-fA-F]{2}[^/]*)$/;
+
+/**
+ * The page the error happened on, without anything that identifies a person
+ * or grants access: no query string, no fragment (invite, knock, magic-link
+ * and reset tokens live there), and every id-shaped path segment (numeric,
+ * UUID, Matrix room/user id, percent-encoded value) replaced with `:id`.
+ * Anything that is not an absolute http(s) URL is reported as ''.
+ */
+export const reportableUrl = (raw: string): string => {
+	let parsed: URL;
+	try {
+		parsed = new URL(raw);
+	} catch {
+		return '';
+	}
+	if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
+		return '';
+	}
+	const path = parsed.pathname
+		.split('/')
+		.map((segment) => (ID_SEGMENT.test(segment) ? ':id' : segment))
+		.join('/');
+	return `${parsed.origin}${path}`;
+};
+
 const currentUrl = (fallback?: string): string =>
-	fallback || (typeof window !== 'undefined' && window.location?.href) || '';
+	reportableUrl(
+		fallback ||
+			(typeof window !== 'undefined' && window.location?.href) ||
+			''
+	);
 
 const currentUserAgent = (headers?: TErrorHeaders): string | undefined =>
 	headers?.['User-Agent'] ||

@@ -101,4 +101,44 @@ describe('apiPostError', () => {
 		expect(body.message).toBe('Unknown frontend error');
 		expect(body.source).toBe('frontend');
 	});
+
+	// The report is logged by UserService at ERROR. A query string or
+	// fragment can hold an invite, knock, magic-link or reset token, and path
+	// segments carry session, user and Matrix ids: none of that may leave the
+	// browser in an error report.
+	it.each([
+		[
+			'https://app.oriso-dev.site/invite?token=abc123&email=max%40example.org',
+			'https://app.oriso-dev.site/invite'
+		],
+		[
+			'https://app.oriso-dev.site/sessions/consultant/sessionView/4711#key=secret',
+			'https://app.oriso-dev.site/sessions/consultant/sessionView/:id'
+		],
+		[
+			'https://app.oriso-dev.site/session/3f2b6c1e-9a1d-4c55-8f0e-2b7d9e4a1c10/call',
+			'https://app.oriso-dev.site/session/:id/call'
+		],
+		[
+			'https://app.oriso-dev.site/room/!AbCdEf:matrix.oriso.org/@max.mustermann:oriso.org',
+			'https://app.oriso-dev.site/room/:id/:id'
+		],
+		['not a url ?token=abc', ''],
+		['/relative/path?token=abc', '']
+	])('reports %s as %s', async (url, expected) => {
+		vi.stubGlobal(
+			'fetch',
+			vi.fn().mockResolvedValue(new Response(null, { status: 202 }))
+		);
+		const fetchMock = fetch as unknown as ReturnType<typeof vi.fn>;
+
+		await apiPostError({
+			name: 'Error',
+			message: 'boom',
+			url
+		} as Parameters<typeof apiPostError>[0]);
+
+		const [, options] = fetchMock.mock.calls[0];
+		expect(JSON.parse(options.body).url).toBe(expected);
+	});
 });
