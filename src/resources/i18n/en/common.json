@@ -4419,12 +4419,15 @@
 			"speakerHeard": "Your speaker works.",
 			"speakerNotHeard": "Turn it up or pick another device above, then test again.",
 			"headsetTip": "With headphones, nobody nearby can listen in.",
+			"suggestHint": "Tap and we create it for you:",
 			"avatarHint": {
 				"video": "This is how others see you with your camera off.",
 				"audio": "This is how others see you in the call."
 			},
 			"passwordHelper": "You need it to get back into your inbox later.",
-			"passwordMissingHint": "Please enter a password – or tap “Password” above and we will create one.",
+			"passwordMissingHint": "Please enter a password – or tap “All 3” above and we will create one.",
+			"passwordOnlyMissingHint": "Please enter a password – or tap “Password” above and we will create one.",
+			"passwordWeakHint": "The password does not meet all the rules yet.",
 			"join": {
 				"video": "Join video call",
 				"audio": "Join phone call"

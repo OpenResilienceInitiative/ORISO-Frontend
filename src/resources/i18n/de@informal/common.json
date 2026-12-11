@@ -1533,12 +1533,14 @@
 			"micMuted": "Du trittst stumm bei und kannst dich jederzeit zuschalten.",
 			"speakerHeard": "Dein Lautsprecher funktioniert.",
 			"headsetTip": "Mit Kopfhörern hört in deiner Nähe niemand mit.",
+			"suggestHint": "Antippen, wir erstellen es für dich:",
 			"avatarHint": {
 				"video": "So sieht man dich bei ausgeschalteter Kamera.",
 				"audio": "So sieht man dich im Gespräch."
 			},
 			"passwordHelper": "Damit kommst du später wieder in dein Postfach.",
-			"passwordMissingHint": "Gib bitte ein Passwort ein – oder tipp oben auf „Passwort“, dann erstellen wir eins.",
+			"passwordMissingHint": "Gib bitte ein Passwort ein – oder tipp oben auf „Alle 3“, dann erstellen wir eins.",
+			"passwordOnlyMissingHint": "Gib bitte ein Passwort ein – oder tipp oben auf „Passwort“, dann erstellen wir eins.",
 			"consent": {
 				"heading": "Gleich bist du verbunden.",
 				"subtitle": "Bitte stimm zu, um beizutreten.",
