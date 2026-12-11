@@ -1,0 +1,89 @@
+import { Canvas, Meta } from '@storybook/addon-docs/blocks';
+import * as CallGlassStories from './CallGlass.stories';
+import * as CallStatesStories from '../call/states/CallStates.stories';
+
+<Meta of={CallGlassStories} />
+
+# Call glass
+
+Every surface that floats over a call is one glass: the call's control bar,
+its menus and sheets, and, outside the call, the minimised call in this app.
+The rule is ORISO-ElementCall's `docs/design/call-glass.md` (accepted by
+Frank on 9 Dec 2026). This page shows it in both repositories.
+
+## Why
+
+The call used to have a white opaque bar, a white menu with a red rim, a dark
+rail with a yellow pill and two different translucent whites. Each looked
+fine alone. Together they read as five products, and the white bar was
+mistaken for the high contrast look. The minimised call in this app was a
+sixth white. A person moving between the app and the call should see one
+surface language, and the high contrast look should only appear when they
+chose it.
+
+## The rule
+
+1. **Take the tokens, never copies of the values.** They sit on `:root`
+   (`mui-variables-mapping.scss`) under the same names as Element Call's
+   `src/oriso/glass.css`, built on the scheme roles, so a tenant colour and
+   dark mode carry over:
+
+    | Token                   | What                                                           |
+    | ----------------------- | -------------------------------------------------------------- |
+    | `--oriso-glass-bg`      | 72% veil of the dialog grey, for icon-only bars and strips     |
+    | `--oriso-glass-bg-text` | 86% veil, for anything with text: menus, sheets, the dock name |
+    | `--oriso-glass-filter`  | `blur(24px) saturate(190%) brightness(1.04)`                   |
+    | `--oriso-glass-shadow`  | a light rim on top and the dialog shadow; dark-safe in dark    |
+    | `--oriso-glass-ink`     | the text and icon colour on the glass                          |
+
+    In SCSS, `@include call-glass;` or `@include call-glass($text: true);`
+    from `src/resources/styles/_callGlass.scss` applies all of them, with the
+    fallbacks below.
+
+2. **Contrast and transparency fall back to a solid surface.**
+
+    | Situation                                                         | Surface                        |
+    | ----------------------------------------------------------------- | ------------------------------ |
+    | Standard, light or dark                                           | glass                          |
+    | `prefers-reduced-transparency`, or no `backdrop-filter` support   | the surface colour, no veil    |
+    | Medium or high contrast (ORISO setting), `prefers-contrast: more` | the opaque canvas, a 1 px edge |
+
+3. **Touch targets are at least 44 px.** The dock's grip is a full 44 px
+   target at the start of the pill, not the 6 px strip of the large call
+   window.
+
+4. **A held handle wears the active colour.** While the dock is dragged or in
+   the keyboard move mode it wears the 2 px ring in `--m3-primary`, as every
+   grip in this app does (`_handles.scss`).
+
+## Example
+
+A new floating notice over the call, for example "Hand raised":
+
+- **With the rule:** `@include call-glass;`. It is glass in light and dark,
+  solid for reduced transparency, opaque with an edge in high contrast, and
+  follows the tenant colour, without a line of its own.
+- **Without it:** the notice picks a white at 94%, a shadow and a text
+  colour. It looks right on the light page it was made on, turns into a white
+  block in dark mode, stays translucent in high contrast, and the next person
+  copies its values into the next surface.
+
+## The minimised call
+
+Drag it by the grip; it snaps to the nearer side edge and keeps its place for
+this call. Without a pointer: "Move" in its menu (or Enter on the grip),
+arrow keys to move it (Shift for four times as far), Enter to put it down,
+Escape to put it back.
+
+<Canvas of={CallStatesStories.MinimizedMoved} />
+
+<Canvas of={CallStatesStories.MinimizedGlassDark} />
+
+<Canvas of={CallStatesStories.MinimizedGlassHighContrast} />
+
+## Element Call's surfaces
+
+The proof page from ORISO-ElementCall, built by `yarn build:harness` and added
+to this Storybook by CI.
+
+<Canvas of={CallGlassStories.ProofPage} />
