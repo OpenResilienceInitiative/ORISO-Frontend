@@ -129,7 +129,7 @@ describe('MessageItemComponent — case hand-back card (#2934)', () => {
 		renderNotice({
 			raw: card({
 				handBack: true,
-				username: 'Jacqueline',
+				username: 'Karina P',
 				description:
 					'Ihre bisherige Beratungsperson ist vorübergehend abwesend.',
 				handover: {
@@ -146,9 +146,7 @@ describe('MessageItemComponent — case hand-back card (#2934)', () => {
 				.length
 		).toBeGreaterThan(0);
 		expect(
-			screen.getByText(
-				'caseHandover.systemMessage.handBackBody|Jacqueline'
-			)
+			screen.getByText('caseHandover.systemMessage.handBackBody|Karina P')
 		).toBeTruthy();
 		expect(document.body.textContent).not.toContain('abwesend');
 		expect(document.body.textContent).not.toContain(
@@ -167,6 +165,23 @@ describe('MessageItemComponent — case hand-back card (#2934)', () => {
 		).toBeTruthy();
 	});
 
+	/*
+	 * Follow-up to ORISO-Frontend#2963: any room member can post this card,
+	 * so its name is shown only when it is the case owner's configured
+	 * display name. A login or a made-up name gets the neutral wording.
+	 */
+	it('drops a card name that is not the case owner display name', () => {
+		renderNotice({
+			raw: card({ handBack: true, username: 'beraterin1' }),
+			senderId: MOCK_CONSULTANT_MATRIX_ID,
+			viewer: 'asker'
+		});
+		expect(
+			screen.getByText('caseHandover.systemMessage.handBackBodyNoName')
+		).toBeTruthy();
+		expect(document.body.textContent).not.toContain('beraterin1');
+	});
+
 	it('keeps the takeover card for a counsellor who is new to the case', () => {
 		renderNotice({
 			raw: card({ username: 'Mona' }),
@@ -180,5 +195,23 @@ describe('MessageItemComponent — case hand-back card (#2934)', () => {
 		expect(
 			screen.queryByText('caseHandover.systemMessage.handBackTitle')
 		).toBeNull();
+		// "Mona" is not the case owner's display name ("Karina P").
+		expect(document.body.textContent).not.toContain('Mona');
+		expect(
+			screen.getByText(
+				'caseHandover.systemMessage.tookOverBody|consultant.assignedLabel'
+			)
+		).toBeTruthy();
+	});
+
+	it('names the new counsellor on the takeover card by display name', () => {
+		renderNotice({
+			raw: card({ username: 'Karina P' }),
+			senderId: MOCK_CONSULTANT_MATRIX_ID,
+			viewer: 'asker'
+		});
+		expect(
+			screen.getByText('caseHandover.systemMessage.tookOverBody|Karina P')
+		).toBeTruthy();
 	});
 });
