@@ -165,6 +165,7 @@ import {
 	resolveIncomingConsultantNameForAsker,
 	resolveOwnConsultantName
 } from './messageNameUtils';
+import { isVisibleToViewer, viewerRecipientIds } from './messageRecipients';
 import { useMatrixRoomUsers } from '../../hooks/useMatrixRoomUsers';
 import { ConsultantListContext } from '../../globalState/provider/ConsultantListProvider';
 import { AggregatedReaction } from '../../utils/messageRelations';
@@ -503,42 +504,15 @@ export const MessageItemComponent = ({
 	// FE#2344: inside the supervision side room the author is shown exactly
 	// as the panel header shows them (name, role-neutral avatar).
 	const supervisionPerson = useSupervisionPerson(userId);
-	const getComparableRecipientIds = useCallback(
-		(rawValue?: string | null) => {
-			const baseValue = (rawValue || '').trim().toLowerCase();
-			if (!baseValue) {
-				return new Set<string>();
-			}
-			const identifiers = new Set<string>([baseValue]);
-			if (baseValue.startsWith('@')) {
-				const usernameWithDomain = baseValue.slice(1);
-				const [username] = usernameWithDomain.split(':');
-				if (username) {
-					identifiers.add(username);
-					identifiers.add(`@${username}`);
-				}
-			} else {
-				identifiers.add(`@${baseValue}`);
-			}
-			return identifiers;
-		},
-		[]
+	const currentRecipientIdentifiers = useMemo(
+		() =>
+			viewerRecipientIds([
+				getCurrentMatrixUserId(),
+				userData?.userName,
+				userData?.displayName
+			]),
+		[userData?.displayName, userData?.userName]
 	);
-
-	const currentRecipientIdentifiers = useMemo(() => {
-		const matrixUserIdFromSession = getCurrentMatrixUserId();
-		const merged = new Set<string>();
-		[
-			matrixUserIdFromSession,
-			userData?.userName,
-			userData?.displayName
-		].forEach((value) => {
-			getComparableRecipientIds(value).forEach((entry) =>
-				merged.add(entry)
-			);
-		});
-		return merged;
-	}, [getComparableRecipientIds, userData?.displayName, userData?.userName]);
 
 	const [isExpanded, setIsExpanded] = useState(false);
 	const { motionEnabled } = useMenuEffects();
@@ -3046,21 +3020,14 @@ export const MessageItemComponent = ({
 
 	// Frontend-only recipient visibility: targeted messages are visible only to
 	// selected recipients and the sender.
-	if (parsedMessage.visibleToUserIds.length > 0 && !isMyMessage) {
-		const canCurrentUserSeeMessage = parsedMessage.visibleToUserIds.some(
-			(recipient) => {
-				const recipientIds = getComparableRecipientIds(recipient);
-				for (const id of recipientIds) {
-					if (currentRecipientIdentifiers.has(id)) {
-						return true;
-					}
-				}
-				return false;
-			}
-		);
-		if (!canCurrentUserSeeMessage) {
-			return null;
-		}
+	if (
+		!isMyMessage &&
+		!isVisibleToViewer(
+			parsedMessage.visibleToUserIds,
+			currentRecipientIdentifiers
+		)
+	) {
+		return null;
 	}
 
 	// MSC3440 (#435) / ADR-017 hard cut: thread membership comes ONLY from the

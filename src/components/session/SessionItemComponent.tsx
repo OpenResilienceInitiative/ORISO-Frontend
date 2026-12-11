@@ -66,6 +66,8 @@ import { getCurrentMatrixUserId } from '../../utils/matrixSession';
 import { MessageItem } from '../message/MessageItemComponent';
 import { MessageTimeline } from './MessageTimeline';
 import { newMessageAnnouncement } from './newMessageAnnouncement';
+import { newMessageSenderName } from './newMessageSenderName';
+import { viewerRecipientIds } from '../message/messageRecipients';
 import { useThreadFocusReturn } from './useThreadFocusReturn';
 import { useMatrixDecryptionFailures } from '../../hooks/useMatrixDecryptionFailures';
 import { useMatrixRoomUsers } from '../../hooks/useMatrixRoomUsers';
@@ -1085,7 +1087,25 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 	const [arrivalAnnouncement, setArrivalAnnouncement] = useState<{
 		id: string;
 		text: string;
+		/** The message as announced, to notice an edit. */
+		message: string;
 	} | null>(null);
+	// The reader's identities, for messages addressed only to some people,
+	// and whether they read as an advice seeker (the bubble's isAskerViewer).
+	const announcementViewerIds = useMemo(
+		() =>
+			viewerRecipientIds([
+				getCurrentMatrixUserId(),
+				userData?.userName,
+				userData?.displayName
+			]),
+		[userData?.displayName, userData?.userName]
+	);
+	const isAnnouncementViewerAsker =
+		hasUserAuthority(AUTHORITIES.ASKER_DEFAULT, userData) ||
+		hasUserAuthority(AUTHORITIES.ANONYMOUS_DEFAULT, userData) ||
+		(userData?.userRoles || []).includes('USER') ||
+		(userData?.userRoles || []).includes('ANONYMOUS');
 	// Cleared once spoken, so a reader browsing the page later does not meet
 	// an old "new message" line.
 	useEffect(() => {
@@ -1097,15 +1117,18 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 		return () => window.clearTimeout(timer);
 	}, [arrivalAnnouncement]);
 	// A moderator may blur part of the message right after it was read
-	// out: the hidden words must not stay in the page (review, 11 Dec).
+	// out, or the sender may delete or edit it: the words must not stay in
+	// the page (review, 11 Dec).
 	useEffect(() => {
+		if (!arrivalAnnouncement) return;
+		const announcedRow = messages?.find(
+			(message) => message._id === arrivalAnnouncement.id
+		);
 		if (
-			arrivalAnnouncement &&
-			messages?.some(
-				(message) =>
-					message._id === arrivalAnnouncement.id &&
-					message.passageBlurs?.length
-			)
+			!announcedRow ||
+			announcedRow.t ||
+			announcedRow.passageBlurs?.length ||
+			announcedRow.message !== arrivalAnnouncement.message
 		) {
 			setArrivalAnnouncement(null);
 		}
@@ -1114,6 +1137,8 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 		sessionId: number;
 		id?: string;
 		count: number;
+		/** Every row the reader has had, to tell arrivals from history. */
+		ids: Set<string>;
 	} | null>(null);
 
 	const [isScrolledToBottom, setIsScrolledToBottom] = useState(true);
@@ -2054,7 +2079,8 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 		previousTimelineTail.current = {
 			sessionId: activeSession.item.id,
 			id: lastId,
-			count: messages.length
+			count: messages.length,
+			ids: new Set(messages.map((message) => message._id))
 		};
 		if (
 			previous?.sessionId === activeSession.item.id &&
@@ -2073,36 +2099,62 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 		// Nothing is read out while a consent or pseudonym gate hides the
 		// chat; the tail above still moves, so passing the gate stays silent.
 		const sameSession = previous?.sessionId === activeSession.item.id;
+		// Another chat's line must not stay in this one.
+		if (!sameSession) setArrivalAnnouncement(null);
 		const chatWasOpen =
 			!blocksConversation &&
 			(initialScrollCompleted || (sameSession && previous?.count === 0));
-		// Rows after the previous tail are new, even when older history was
-		// loaded in the same update (review, 11 Dec).
-		const previousTailIndex =
-			sameSession && previous?.id
-				? messages.findIndex((message) => message._id === previous.id)
-				: -1;
+		// Rows after the last row the reader already had are new, even when
+		// older history was loaded in the same update or the reader's own
+		// message swapped its local ID for the server's (review, 11 Dec).
+		let lastKnownIndex = -1;
+		if (sameSession && previous) {
+			for (let index = messages.length - 1; index >= 0; index--) {
+				if (previous.ids.has(messages[index]._id)) {
+					lastKnownIndex = index;
+					break;
+				}
+			}
+		}
 		const firstNewIndex = !sameSession
 			? messages.length
-			: previousTailIndex >= 0
-				? previousTailIndex + 1
-				: (previous?.count ?? 0);
+			: lastKnownIndex >= 0
+				? lastKnownIndex + 1
+				: previous?.count === 0
+					? 0
+					: // Nothing the reader had is left: not news, a new window.
+						messages.length;
 		const newRows = chatWasOpen ? messages.slice(firstNewIndex) : [];
 		// The newest row that has something to read out wins; a redacted
 		// or system row after a reply must not silence the reply.
 		for (let index = newRows.length - 1; index >= 0; index--) {
 			const arrived = newRows[index];
 			if (isMyMessageMatrix(arrived.userId)) continue;
-			// The same name as on the message and the typing line (#2387).
-			const senderName =
-				(arrived.userId === activeSession.item?.askerMatrixUserId
-					? resolveAssignedAskerDisplayName(activeSession.user)
-					: null) ||
-				arrived.displayName ||
-				arrived.username;
-			const text = newMessageAnnouncement(arrived, senderName, translate);
+			// The main chat hides thread replies; the thread toast tells.
+			if (isThreadsEnabled && arrived.threadRootEventId) continue;
+			// The same name as on the message (ADR-002: never a login).
+			const senderName = newMessageSenderName({
+				sender: arrived,
+				session: activeSession,
+				viewerIsAsker: isAnnouncementViewerAsker,
+				askerDeleted:
+					activeSession.user?.deleted === true ||
+					// Like the bubble's isDeletedGuest.
+					Boolean(activeSession.user?.temporaryAccount?.deleted),
+				translate
+			});
+			const text = newMessageAnnouncement(
+				arrived,
+				senderName,
+				translate,
+				announcementViewerIds
+			);
 			if (text) {
-				setArrivalAnnouncement({ id: arrived._id, text });
+				setArrivalAnnouncement({
+					id: arrived._id,
+					text,
+					message: arrived.message
+				});
 				break;
 			}
 		}

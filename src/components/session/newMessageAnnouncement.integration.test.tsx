@@ -333,4 +333,111 @@ describe('new message announcement', () => {
 		});
 		expect(announced()).toBe('');
 	});
+
+	it('does not read out a thread reply the main chat does not show', async () => {
+		let view!: ReturnType<typeof render>;
+		const opening = [row('$1', COUNSELLOR_ID, 'Old message')];
+		await act(async () => {
+			view = render(chat(opening));
+		});
+		await act(async () => {
+			view.rerender(
+				chat([
+					...opening,
+					{
+						...row('$2', ASKER_ID, 'Antwort im Thread'),
+						threadRootEventId: '$1'
+					}
+				])
+			);
+		});
+		expect(announced()).toBe('');
+	});
+
+	it('takes the words out of the page once the sender deletes the message', async () => {
+		let view!: ReturnType<typeof render>;
+		const opening = [row('$1', COUNSELLOR_ID, 'Old message')];
+		const reply = row('$2', ASKER_ID, 'Mein Name ist Erika Muster');
+		await act(async () => {
+			view = render(chat(opening));
+		});
+		await act(async () => {
+			view.rerender(chat([...opening, reply]));
+		});
+		expect(announced()).toContain('Erika');
+		await act(async () => {
+			view.rerender(
+				chat([...opening, { ...reply, message: '', t: 'rm' }])
+			);
+		});
+		expect(announced()).toBe('');
+	});
+
+	it('takes the words out of the page once the sender edits the message', async () => {
+		let view!: ReturnType<typeof render>;
+		const opening = [row('$1', COUNSELLOR_ID, 'Old message')];
+		const reply = row('$2', ASKER_ID, 'Mein Name ist Erika Muster');
+		await act(async () => {
+			view = render(chat(opening));
+		});
+		await act(async () => {
+			view.rerender(chat([...opening, reply]));
+		});
+		await act(async () => {
+			view.rerender(
+				chat([
+					...opening,
+					{ ...reply, message: 'Mein Name tut nichts zur Sache' }
+				])
+			);
+		});
+		expect(announced()).not.toContain('Erika');
+	});
+
+	it('does not read out shown history when the tail was swapped while older pages loaded', async () => {
+		let view!: ReturnType<typeof render>;
+		const opening = [
+			row('$2', ASKER_ID, 'Already shown'),
+			row('~local', COUNSELLOR_ID, 'My own answer')
+		];
+		await act(async () => {
+			view = render(chat(opening));
+		});
+		// The local echo becomes `$3`, and a page of older history lands in
+		// the same update: nothing here is new from the other side.
+		await act(async () => {
+			view.rerender(
+				chat([
+					row('$0', ASKER_ID, 'Much older'),
+					row('$1', ASKER_ID, 'Older'),
+					row('$2', ASKER_ID, 'Already shown'),
+					row('$3', COUNSELLOR_ID, 'My own answer')
+				])
+			);
+		});
+		expect(announced()).toBe('');
+	});
+
+	it('still reads out a reply that arrived while the reader’s message was confirmed', async () => {
+		let view!: ReturnType<typeof render>;
+		const opening = [
+			row('$1', ASKER_ID, 'Already shown'),
+			row('~local', COUNSELLOR_ID, 'My own answer')
+		];
+		await act(async () => {
+			view = render(chat(opening));
+		});
+		await act(async () => {
+			view.rerender(
+				chat([
+					row('$1', ASKER_ID, 'Already shown'),
+					row('$2', ASKER_ID, 'Their reply'),
+					row('$3', COUNSELLOR_ID, 'My own answer')
+				])
+			);
+		});
+		expect(announced()).toBe(
+			'session.announcement.newMessage|Harbour Lights|Their reply'
+		);
+	});
 });

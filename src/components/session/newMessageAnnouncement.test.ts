@@ -112,4 +112,31 @@ describe('newMessageAnnouncement', () => {
 			)
 		).toBeNull();
 	});
+
+	it('does not read out a message addressed only to other people', () => {
+		const targeted = message({
+			message:
+				'[VISIBLE_TO:@participant-a:matrix.example.org] Nur für dich'
+		});
+		const notARecipient = new Set(['@participant-b:matrix.example.org']);
+		expect(newMessageAnnouncement(targeted, 'Anna', t, notARecipient)).toBe(
+			null
+		);
+		// Without knowing who reads, a targeted message stays silent.
+		expect(newMessageAnnouncement(targeted, 'Anna', t)).toBeNull();
+	});
+
+	it('reads out a targeted message to one of its recipients', () => {
+		expect(
+			newMessageAnnouncement(
+				message({
+					message:
+						'[VISIBLE_TO:@participant-a:matrix.example.org] Nur für dich'
+				}),
+				'Anna',
+				t,
+				new Set(['participant-a'])
+			)
+		).toBe('session.announcement.newMessage|Anna|Nur für dich');
+	});
 });
