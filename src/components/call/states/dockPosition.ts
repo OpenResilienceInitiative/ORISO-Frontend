@@ -126,10 +126,12 @@ export const untransformed = (
 	rect: { left: number; top: number },
 	transform: string
 ): DockPosition => {
-	const matrix = /^matrix\(([^)]*)\)$/.exec(transform.trim());
-	const parts = matrix?.[1].split(',').map(Number) ?? [];
-	const dx = Number.isFinite(parts[4]) ? parts[4] : 0;
-	const dy = Number.isFinite(parts[5]) ? parts[5] : 0;
+	const matrix = /^matrix(3d)?\(([^)]*)\)$/.exec(transform.trim());
+	const parts = matrix?.[2].split(',').map(Number) ?? [];
+	// 2D: translate at 4 and 5; 3D (column-major 4×4): at 12 and 13.
+	const at = matrix?.[1] ? 12 : 4;
+	const dx = Number.isFinite(parts[at]) ? parts[at] : 0;
+	const dy = Number.isFinite(parts[at + 1]) ? parts[at + 1] : 0;
 	return { x: rect.left - dx, y: rect.top - dy };
 };
 

@@ -2,6 +2,7 @@ import * as React from 'react';
 import {
 	clampDock,
 	DOCK_KEY_STEP,
+	DOCK_MARGIN,
 	dockAt,
 	moveDockBy,
 	placeDock,
@@ -21,6 +22,15 @@ const PHONE_MAX_WIDTH = 599;
 const DOCK_WIDTH = 392;
 const DOCK_HEIGHT = 64;
 const PHONE_SIDE = 12;
+/**
+ * How far above the bottom the resting dock ends, as `callStates.scss`
+ * sets `--call-dock-rest-bottom`: 12 + 12 px, and 76 px above a phone's
+ * navigation. A moved dock goes no lower; the stylesheet caps it there too,
+ * so JS keeping a lower place would only leave a gap a drag or arrow key
+ * has to use up before the dock moves (#2908 review).
+ */
+const DESKTOP_REST_BOTTOM = 24;
+const PHONE_REST_BOTTOM = 76;
 
 /**
  * The dock's size on a screen of this size, as `callStates.scss` sets it:
@@ -41,6 +51,22 @@ const subscribeViewport = (onChange: () => void) => {
 };
 const viewportSnapshot = () => `${window.innerWidth}x${window.innerHeight}`;
 const serverViewport = () => '1024x768';
+
+/**
+ * The area the dock may use: the screen less what lies below the resting
+ * dock beyond the usual margin. The safe area (iOS home indicator) is left
+ * to the stylesheet, which still caps the dock above it.
+ */
+export const dockAreaFor = (viewport: DockSize): DockSize => {
+	const restBottom =
+		viewport.width <= PHONE_MAX_WIDTH
+			? PHONE_REST_BOTTOM
+			: DESKTOP_REST_BOTTOM;
+	return {
+		width: viewport.width,
+		height: viewport.height - (restBottom - DOCK_MARGIN)
+	};
+};
 
 const useViewport = (): DockSize => {
 	const snapshot = React.useSyncExternalStore(
@@ -93,8 +119,9 @@ export const useDockMove = (
 	dockRef: React.RefObject<HTMLElement | null>,
 	positionKey: string | undefined
 ) => {
-	const viewport = useViewport();
-	const size = dockSizeFor(viewport);
+	const screenSize = useViewport();
+	const size = dockSizeFor(screenSize);
+	const viewport = React.useMemo(() => dockAreaFor(screenSize), [screenSize]);
 	const [kept, setKept] = React.useState(() => ({
 		key: positionKey,
 		placement: readDockPlacement(positionKey)
@@ -167,6 +194,13 @@ export const useDockMove = (
 
 	const onPointerDown = (event: React.PointerEvent<HTMLButtonElement>) => {
 		if (event.button !== 0 || moveMode) return;
+		// Captured at once: a fast flick can leave the 44 px grip before its
+		// first move event, which would then never reach it.
+		try {
+			event.currentTarget.setPointerCapture?.(event.pointerId);
+		} catch {
+			// A synthetic pointer has nothing to capture.
+		}
 		drag.current = {
 			pointerId: event.pointerId,
 			startX: event.clientX,
@@ -192,11 +226,6 @@ export const useDockMove = (
 		if (!held.dragging) {
 			held.dragging = true;
 			setDragging(true);
-			try {
-				event.currentTarget.setPointerCapture?.(event.pointerId);
-			} catch {
-				// A synthetic pointer has nothing to capture.
-			}
 		}
 		setDraft(
 			clampDock(
