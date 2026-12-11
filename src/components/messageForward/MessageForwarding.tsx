@@ -28,21 +28,21 @@ export interface MessageForwardingProps {
 	loadConversations?: () => Promise<ListItemInterface[]>;
 }
 
-/** Every conversation of the counsellor, page by page. Throws on failure. */
-const loadMyConversations = async (): Promise<ListItemInterface[]> => {
+/**
+ * Every conversation of the counsellor, page by page. Throws on failure.
+ * Pages by what arrived (the backend may serve fewer than asked for) and
+ * stops at its `total`, like the case-handover search.
+ */
+export const loadMyConversations = async (): Promise<ListItemInterface[]> => {
 	const items: ListItemInterface[] = [];
 	for (let page = 0; page < MAX_PAGES; page++) {
+		let response;
 		try {
-			const response = await apiGetConsultantSessionList({
+			response = await apiGetConsultantSessionList({
 				type: SESSION_LIST_TYPES.MY_SESSION,
-				offset: page * PAGE_SIZE,
+				offset: items.length,
 				count: PAGE_SIZE
 			});
-			const sessions = response?.sessions ?? [];
-			items.push(...sessions);
-			if (sessions.length < PAGE_SIZE) {
-				break;
-			}
 		} catch (error) {
 			// An empty page answers 204, which the API rejects as EMPTY.
 			if (
@@ -52,6 +52,16 @@ const loadMyConversations = async (): Promise<ListItemInterface[]> => {
 				break;
 			}
 			throw error;
+		}
+		const sessions = response?.sessions ?? [];
+		items.push(...sessions);
+		const total = response?.total ?? 0;
+		const done =
+			Number.isFinite(total) && total > 0
+				? items.length >= total
+				: sessions.length < PAGE_SIZE;
+		if (!sessions.length || done) {
+			break;
 		}
 	}
 	return items;

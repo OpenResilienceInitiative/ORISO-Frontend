@@ -53,6 +53,14 @@ export interface ForwardSendResponse {
 
 export interface ForwardMessagesInput {
 	sourceRoom: ForwardSourceRoom;
+	/**
+	 * The source room as the client holds it right now. A token refresh
+	 * replaces the matrix client, and the room captured before it stops
+	 * syncing: every re-check before a send reads the current room instead,
+	 * so a blur, edit or deletion that lands later still applies. Returning
+	 * null (the room is gone) keeps the remaining messages back.
+	 */
+	currentSourceRoom?: () => ForwardSourceRoom | null | undefined;
 	eventIds: ReadonlyArray<string>;
 	targetRoomIds: ReadonlyArray<string>;
 	send: (
@@ -175,26 +183,33 @@ const forwardableContent = (
  */
 export const forwardMessages = async ({
 	sourceRoom,
+	currentSourceRoom,
 	eventIds,
 	targetRoomIds,
 	send,
 	alreadyDelivered
 }: ForwardMessagesInput): Promise<ForwardMessagesResult> => {
+	const roomNow = (): ForwardSourceRoom | null | undefined =>
+		currentSourceRoom ? currentSourceRoom() : sourceRoom;
 	// Checked once up front (what can go at all, in which order) and again
 	// right before every send: a blur, edit or deletion that lands while an
 	// earlier chat is still being served applies to the remaining sends.
 	const prepare = (eventId: string): ForwardMessageContent | null => {
-		const event = sourceRoom.findEventById(eventId);
+		const room = roomNow();
+		if (!room) {
+			return null;
+		}
+		const event = room.findEventById(eventId);
 		const content = forwardableContent(
 			event,
-			sourceRoom.getLiveTimeline().getEvents()
+			room.getLiveTimeline().getEvents()
 		);
 		if (!event || !content) {
 			return null;
 		}
 		const senderId = event.getSender() || '';
 		const senderName =
-			sourceRoom.getMember(senderId)?.name ||
+			room.getMember(senderId)?.name ||
 			senderId.split(':')[0].replace(/^@/, '') ||
 			'?';
 		return buildForwardedContent(content, {
@@ -205,7 +220,7 @@ export const forwardMessages = async ({
 	const skipped = new Set<string>();
 	const ready: Array<{ eventId: string; ts: number }> = [];
 	eventIds.forEach((eventId) => {
-		const event = sourceRoom.findEventById(eventId);
+		const event = roomNow()?.findEventById(eventId);
 		if (!event || !prepare(eventId)) {
 			skipped.add(eventId);
 			return;

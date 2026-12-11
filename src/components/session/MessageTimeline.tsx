@@ -225,7 +225,10 @@ export const MessageTimeline = ({
 						}
 						canRemovePassageBlur={canRemovePassageBlur}
 						onEditDirect={
-							own && onEditDirect
+							// A forwarded copy stays as forwarded (FE#2926):
+							// its "Weitergeleitet · <author>" label must never
+							// stand above words its author did not write.
+							own && onEditDirect && !message.forwarded
 								? () => onEditDirect(message)
 								: undefined
 						}

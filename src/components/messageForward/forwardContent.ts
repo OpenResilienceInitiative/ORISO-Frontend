@@ -128,7 +128,9 @@ export const buildForwardedContent = (
 	const forwarded: ForwardMessageContent = {};
 	const isReply = Boolean(content['m.relates_to']?.['m.in_reply_to']);
 	if (content.msgtype !== undefined) forwarded.msgtype = content.msgtype;
-	if (content.body !== undefined) {
+	// Only a real string is a body (content comes from other clients); a
+	// malformed one is left out rather than breaking the whole forward.
+	if (isText(content.body)) {
 		// A reply's quote of the message it answered stays behind.
 		forwarded.body = isReply
 			? stripReplyFallback(content.body)

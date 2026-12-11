@@ -836,6 +836,13 @@ export class MatrixClientService {
 		};
 		return forwardMessages({
 			sourceRoom,
+			// A token refresh replaces the client; the room captured above
+			// then stops syncing. Every re-check reads the room the current
+			// client holds as joined, or keeps the rest back.
+			currentSourceRoom: () => {
+				const room = this.client?.getRoom(sourceRoomId);
+				return room?.getMyMembership() === 'join' ? room : null;
+			},
 			eventIds,
 			targetRoomIds,
 			alreadyDelivered,
@@ -847,6 +854,15 @@ export class MatrixClientService {
 						throw error;
 					}
 					await this.refreshMatrixToken();
+					// The replacement client syncs anew: wait for the source
+					// room so the next re-check does not see an empty store.
+					if (this.client) {
+						await waitForJoinedRoom(
+							this.client,
+							sourceRoomId,
+							this.sendRoomWaitOptions
+						);
+					}
 					return sendOnce(roomId, content);
 				}
 			}

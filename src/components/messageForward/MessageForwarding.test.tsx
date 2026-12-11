@@ -17,7 +17,7 @@ import {
 	vi
 } from 'vite-plus/test';
 import { NotificationsContext } from '../../globalState';
-import { MessageForwarding } from './MessageForwarding';
+import { loadMyConversations, MessageForwarding } from './MessageForwarding';
 import type { ForwardSelection } from './useForwardSelection';
 
 /* The spy only records the call; the result comes from a plain function, so
@@ -44,6 +44,12 @@ vi.mock('../../globalState/context/MatrixClientContext', () => ({
 			}
 		}
 	})
+}));
+
+const sessionList = vi.hoisted(() => ({ page: vi.fn() }));
+vi.mock('../../api/apiGetConsultantSessionList', () => ({
+	apiGetConsultantSessionList: (...args: unknown[]) =>
+		sessionList.page(...args)
 }));
 
 vi.mock('react-i18next', () => ({
@@ -290,5 +296,29 @@ describe('MessageForwarding (P1 v2.0.21, FE#2926)', () => {
 			})
 		);
 		expect(sel.clear).toHaveBeenCalled();
+	});
+});
+
+describe('loadMyConversations', () => {
+	const items = (from: number, n: number) =>
+		Array.from({ length: n }, (_, i) => ({ chat: { id: from + i } }));
+
+	it('pages by what arrived and stops at the total, even when the backend serves short pages', async () => {
+		sessionList.page.mockReset();
+		sessionList.page
+			.mockResolvedValueOnce({ sessions: items(0, 50), total: 80 })
+			.mockResolvedValueOnce({ sessions: items(50, 30), total: 80 });
+		const result = await loadMyConversations();
+		expect(result).toHaveLength(80);
+		expect(
+			sessionList.page.mock.calls.map(([query]) => query.offset)
+		).toEqual([0, 50]);
+	});
+
+	it('stops on a short page when the backend sends no total', async () => {
+		sessionList.page.mockReset();
+		sessionList.page.mockResolvedValueOnce({ sessions: items(0, 3) });
+		expect(await loadMyConversations()).toHaveLength(3);
+		expect(sessionList.page).toHaveBeenCalledTimes(1);
 	});
 });

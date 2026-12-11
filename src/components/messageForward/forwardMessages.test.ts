@@ -213,6 +213,77 @@ describe('forwardMessages', () => {
 		expect(result.messages).toBe(0);
 	});
 
+	it('re-checks against the current room after the client was replaced (token refresh)', async () => {
+		const blur = event(
+			'$blur',
+			{
+				'm.relates_to': {
+					rel_type: 'org.oriso.passage_blur',
+					event_id: '$1'
+				},
+				'start': 6,
+				'length': 4
+			},
+			{ type: 'org.oriso.passage_blur' }
+		);
+		const message = () =>
+			event('$1', { msgtype: 'm.text', body: 'Name: Lisa' });
+		// The room captured up front stops syncing; the replacement client's
+		// room already holds the blur that landed meanwhile.
+		const staleRoom = roomWith([message()]);
+		let current = staleRoom;
+		const send = vi.fn(async () => {
+			current = roomWith([message(), blur]);
+			return { event_id: '$new' };
+		});
+		const result = await forwardMessages({
+			sourceRoom: staleRoom as any,
+			currentSourceRoom: () => current as any,
+			eventIds: ['$1'],
+			targetRoomIds: ['!a:x', '!b:x'],
+			send
+		});
+		expect(send.mock.calls.map(([roomId]) => roomId)).toEqual(['!a:x']);
+		expect(result.skipped).toEqual(['$1']);
+	});
+
+	it('keeps everything back when the current source room is gone', async () => {
+		const send = ok();
+		const result = await forwardMessages({
+			sourceRoom: roomWith([
+				event('$1', { msgtype: 'm.text', body: 'eins' })
+			]) as any,
+			currentSourceRoom: () => null,
+			eventIds: ['$1'],
+			targetRoomIds: ['!a:x'],
+			send
+		});
+		expect(send).not.toHaveBeenCalled();
+		expect(result.skipped).toEqual(['$1']);
+	});
+
+	it('forwards a reply with a malformed (non-string) body without throwing', async () => {
+		const send = ok();
+		const result = await forwardMessages({
+			sourceRoom: roomWith([
+				event('$1', {
+					'msgtype': 'm.image',
+					'body': { toString: 0 },
+					'url': 'mxc://x/pic',
+					'm.relates_to': { 'm.in_reply_to': { event_id: '$0' } }
+				}),
+				event('$2', { msgtype: 'm.text', body: 'zwei' })
+			]) as any,
+			eventIds: ['$1', '$2'],
+			targetRoomIds: ['!a:x'],
+			send
+		});
+		expect(send).toHaveBeenCalledTimes(2);
+		expect(send.mock.calls[0][1].body).toBeUndefined();
+		expect(send.mock.calls[0][1].url).toBe('mxc://x/pic');
+		expect(result.failedRoomIds).toEqual([]);
+	});
+
 	it('forwards again once the blur was lifted', async () => {
 		const { result } = await forwardOne([
 			event('$1', { msgtype: 'm.text', body: 'ok' }),

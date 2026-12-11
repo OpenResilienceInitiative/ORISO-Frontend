@@ -29,14 +29,19 @@ const renderRow = (canReplyInThread?: boolean) => {
 				threadsEnabled
 				onOpenThread={() => {}}
 				canReplyInThread={canReplyInThread}
+				// A row with nothing to do has no menu at all (P1 v2.0.21):
+				// a direct reply keeps the menu there, so the thread entry is
+				// really looked for in it.
+				onReplyDirect={() => {}}
 			/>
 		</MessageContextShell>
 	);
 	const kebab = container.querySelector('.messageItem__kebabButton');
-	// P1 v2.0.21: a row with nothing to do has no menu at all.
-	if (kebab) {
-		fireEvent.click(kebab as HTMLElement);
-	}
+	expect(kebab).not.toBeNull();
+	fireEvent.click(kebab as HTMLElement);
+	expect(
+		screen.getByRole('menuitem', { name: 'message.menu.replyDirect' })
+	).toBeTruthy();
 };
 
 // FE#2321: a thread reply is written in the client's room.
