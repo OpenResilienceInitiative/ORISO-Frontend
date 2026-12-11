@@ -1,4 +1,5 @@
 import * as React from 'react';
+import { useCopiedFeedback } from '../../../hooks/useCopiedFeedback';
 import { useEffect, useRef, useState } from 'react';
 import { Box, IconButton, InputAdornment, Typography } from '@mui/material';
 import { useTranslation } from 'react-i18next';
@@ -29,10 +30,6 @@ export interface GuestCredentialsProps extends GuestCredentialsValue {
 	disabled?: boolean;
 }
 
-type Copied = 'username' | 'password' | 'failed' | null;
-
-const COPIED_MS = 2500;
-
 /**
  * User-ID and password of a live-chat guest, each with a copy button, and
  * the sentence that says why to keep them: after the 15-minute sign-out the
@@ -57,31 +54,23 @@ export const GuestCredentials = ({
 		translateWithFallback(t, `liveChat.entry.credentials.${key}`, fallback);
 	const editable = Boolean(onPasswordChange);
 	const [visible, setVisible] = useState(false);
-	const [copied, setCopied] = useState<Copied>(null);
+	const { copied, copy: markCopied } = useCopiedFeedback<
+		'username' | 'password'
+	>();
 	const passwordRef = useRef<HTMLInputElement>(null);
-
-	useEffect(() => {
-		if (!copied) return undefined;
-		const timer = window.setTimeout(() => setCopied(null), COPIED_MS);
-		return () => window.clearTimeout(timer);
-	}, [copied]);
 
 	/* The closed gate points at the field that needs fixing. */
 	useEffect(() => {
 		if (passwordAttention) passwordRef.current?.focus();
 	}, [passwordAttention]);
 
-	const copy = async (which: 'username' | 'password') => {
-		try {
+	const copy = (which: 'username' | 'password') =>
+		markCopied(which, async () => {
 			if (!navigator.clipboard?.writeText) throw new Error('unavailable');
 			await navigator.clipboard.writeText(
 				which === 'username' ? username : password
 			);
-			setCopied(which);
-		} catch {
-			setCopied('failed');
-		}
-	};
+		});
 
 	const usernameLabel = tr('username', 'Benutzername');
 	const passwordLabel = tr('password', 'Passwort');
