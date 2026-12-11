@@ -56,6 +56,19 @@ import {
 } from '../message/ParticipantAvatarStack';
 import type { StackParticipant } from '../message/participantStack';
 import { isTechnicalMatrixUser } from '../../utils/systemMatrixUsers';
+import {
+	AUTHORITIES,
+	hasUserAuthority,
+	UserDataContext
+} from '../../globalState';
+import {
+	isPublishableCounsellorName,
+	resolveAssignedConsultantLabel
+} from '../session/assignedConsultantLabel';
+import {
+	buildPreviewParticipants,
+	type PreviewSeekerView
+} from './previewParticipants';
 import { resolveRoomHeaderDensity } from '../sessionHeader/roomHeaderDensity';
 import useMeasure from 'react-use-measure';
 import { ResizeObserverImpl as ResizeObserver } from '../../utils/resizeObserver';
@@ -263,6 +276,7 @@ export const ConversationPreview = ({
 		pendingFallbackMs
 	);
 	const sessionsContext = useContext(SessionsDataContext);
+	const { userData } = useContext(UserDataContext);
 	const [timeline, setTimeline] = useState<PreviewTimeline>(EMPTY_TIMELINE);
 	const [roomAvailable, setRoomAvailable] = useState<boolean>(false);
 	const [previewRef, previewBounds] = useMeasure({
@@ -585,24 +599,41 @@ export const ConversationPreview = ({
 	// The preview knows visible messages, not the session's privacy allow-list.
 	// Derive authors from that exact slice; joined room members can include
 	// silent agency counsellors and must never be exposed here (ADR-002).
-	const participants = useMemo<StackParticipant[]>(() => {
-		const authors = new Map<string, StackParticipant>();
-		visibleMessages.forEach((message) => {
-			if (!message.userId || isTechnicalMatrixUser(message.userId))
-				return;
-			const previous = authors.get(message.userId);
-			const lastActivity = timeline.activityByEvent.get(message._id) ?? 0;
-			if (!previous || lastActivity > (previous.lastActivity ?? 0)) {
-				authors.set(message.userId, {
-					userId: message.userId,
-					username: message.userId,
-					displayName: message.displayName,
-					lastActivity
-				});
-			}
-		});
-		return [...authors.values()];
-	}, [visibleMessages, timeline.activityByEvent]);
+	// #2934: an advice seeker never reads a counsellor login here either.
+	const seekerView = useMemo<PreviewSeekerView | undefined>(() => {
+		if (
+			!hasUserAuthority(AUTHORITIES.ASKER_DEFAULT, userData) ||
+			hasUserAuthority(AUTHORITIES.CONSULTANT_DEFAULT, userData)
+		) {
+			return undefined;
+		}
+		return {
+			ownIds: [ownUserId, activeSession?.item?.askerMatrixUserId],
+			ownerMatrixUserId: activeSession?.item?.consultantMatrixUserId,
+			ownerLabel:
+				(activeSession &&
+					resolveAssignedConsultantLabel(
+						activeSession,
+						userData,
+						translate
+					)) ||
+				translate('consultant.assignedLabel'),
+			neutralLabel: translate('consultant.label'),
+			isPublishableName: isPublishableCounsellorName
+		};
+	}, [activeSession, ownUserId, translate, userData]);
+	const participants = useMemo<StackParticipant[]>(
+		() =>
+			buildPreviewParticipants(
+				visibleMessages,
+				timeline.activityByEvent,
+				{
+					isSystemUser: isTechnicalMatrixUser,
+					seeker: seekerView
+				}
+			),
+		[visibleMessages, timeline.activityByEvent, seekerView]
+	);
 
 	const historyControl = (
 		<PreviewHistoryControl
