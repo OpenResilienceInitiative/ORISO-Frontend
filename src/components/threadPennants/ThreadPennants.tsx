@@ -18,7 +18,11 @@ import { useTranslation } from 'react-i18next';
 import type { ThreadSummary } from '../../utils/threadSummaries';
 import { ThreadListPanel } from '../session/ThreadListPanel';
 import { useMeasuredOverflow } from './useMeasuredOverflow';
-import { menuLeftWithinViewport } from './menuPlacement';
+import {
+	clippingBoundsOf,
+	menuPlacementWithin,
+	menuWidthFor
+} from './menuPlacement';
 import { ReactComponent as ThreadGlyph } from '../../resources/img/icons/fab-menu-thread.svg';
 import '../sessionsList/timeline/appointmentPennant.styles.scss';
 import './threadPennants.styles.scss';
@@ -91,6 +95,9 @@ export const ThreadPennants = ({
 	const menuId = useId();
 	// Left edge of the menu relative to the "+n" wrapper, in px.
 	const [menuLeft, setMenuLeft] = useState(0);
+	// Set inline only when a narrow clipping box needs it; otherwise the
+	// stylesheet's responsive width applies.
+	const [menuWidth, setMenuWidth] = useState<number | undefined>(undefined);
 	const moreButton = () =>
 		moreRef.current?.querySelector<HTMLButtonElement>(
 			'[data-cy="session-header-thread-more"]'
@@ -162,15 +169,24 @@ export const ThreadPennants = ({
 
 	const toggleMenu = () => {
 		if (!menuOpen) {
-			const rect = moreRef.current?.getBoundingClientRect();
-			setMenuLeft(
-				rect
-					? menuLeftWithinViewport(
-							rect,
-							document.documentElement.clientWidth
-						)
-					: 0
-			);
+			const wrap = moreRef.current;
+			if (wrap) {
+				const viewportWidth = document.documentElement.clientWidth;
+				const placement = menuPlacementWithin(
+					wrap.getBoundingClientRect(),
+					clippingBoundsOf(wrap),
+					viewportWidth
+				);
+				setMenuLeft(placement.left);
+				setMenuWidth(
+					placement.width < menuWidthFor(viewportWidth)
+						? placement.width
+						: undefined
+				);
+			} else {
+				setMenuLeft(0);
+				setMenuWidth(undefined);
+			}
 		}
 		setMenuOpen((open) => !open);
 	};
@@ -286,7 +302,7 @@ export const ThreadPennants = ({
 						<ThreadListPanel
 							id={menuId}
 							className="roomThreadPennants__menu"
-							style={{ left: menuLeft }}
+							style={{ left: menuLeft, width: menuWidth }}
 							summaries={hiddenThreads.map(
 								(thread) => thread.summary
 							)}

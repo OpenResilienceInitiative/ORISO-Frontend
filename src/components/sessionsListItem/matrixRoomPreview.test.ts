@@ -218,6 +218,21 @@ describe('getLatestMatrixRoomPreview', () => {
 					'Während der Abwesenheit übernimmt Counsellor deine Beratung.'
 			},
 			'case_handover_taken_over'
+		],
+		// #2934: a hand-back is worded as the counsellor being back.
+		[
+			{
+				type: 'CASE_HANDOVER_GRANTED',
+				handBack: true,
+				username: 'Jacqueline',
+				description:
+					'Ihre bisherige Beratungsperson ist vorübergehend abwesend.'
+			},
+			'case_handover_handed_back'
+		],
+		[
+			{ type: 'CASE_HANDOVER_GRANTED', handBack: true },
+			'case_handover_handed_back'
 		]
 	])(
 		'shows a system notice kind instead of its raw JSON: %j',

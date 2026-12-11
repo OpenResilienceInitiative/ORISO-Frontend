@@ -16,6 +16,7 @@ import {
 export interface SupervisionPeopleSourceOptions {
 	sessionId: number;
 	/** Directory of the case's agency; the caller resolves it from the session. */
+	allowMultiple?: boolean;
 	agencyId: string | null;
 	currentConsultantId?: string | null;
 	/**
@@ -70,6 +71,7 @@ const consultantName = (consultant: Consultant): string =>
  */
 export const createSupervisionPeopleSource = ({
 	sessionId,
+	allowMultiple,
 	agencyId,
 	currentConsultantId,
 	unknownName,
@@ -92,7 +94,7 @@ export const createSupervisionPeopleSource = ({
 		kind: 'supervision',
 		requiresReason: true,
 		replaceCanNotifyClient: true,
-		onePersonOnly: true,
+		onePersonOnly: !allowMultiple,
 		loadMembers: async () => {
 			supervisors = await apiGetSessionSupervisors(sessionId);
 			if (agencyId && directory.length === 0) {
@@ -146,13 +148,18 @@ export const createSupervisionPeopleSource = ({
 		 * so a refused candidate leaves the case unchanged. It keeps the
 		 * supervision side room, posts the one notice there and logs one swap.
 		 */
-		replacePerson: async (person, candidate, { reason, notifyClient }) => {
+		replacePerson: async (
+			person,
+			candidate,
+			{ reason, notifyClient, temporary }
+		) => {
 			const added = await apiReplaceSessionSupervisor(
 				sessionId,
 				Number(person.id),
 				candidate.id,
 				reason,
-				notifyClient !== false
+				notifyClient !== false,
+				temporary === true
 			);
 			announce(onChanged, {
 				kind: 'replaced',

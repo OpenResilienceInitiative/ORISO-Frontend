@@ -173,6 +173,7 @@ export const parseMessagePrefixes = (message?: string | null) => {
 			systemNotificationDirectInvitationRenewed:
 				null as DirectInvitationRenewedNotice | null,
 			systemNotificationAppointment: null as AppointmentNotice | null,
+			systemNotificationHandBack: false,
 			systemNotificationDismissKind:
 				null as SideChatIntroDismissKind | null,
 			visibleToUserIds: [] as string[]
@@ -201,6 +202,7 @@ export const parseMessagePrefixes = (message?: string | null) => {
 	let systemNotificationDirectInvitationRenewed: DirectInvitationRenewedNotice | null =
 		null;
 	let systemNotificationAppointment: AppointmentNotice | null = null;
+	let systemNotificationHandBack = false;
 	let visibleToUserIds: string[] = [];
 
 	let keepParsingPrefixes = true;
@@ -267,9 +269,12 @@ export const parseMessagePrefixes = (message?: string | null) => {
 				explanation?: string;
 				handover?: unknown;
 				acceptance?: unknown;
+				handBack?: unknown;
 			};
 			systemNotificationType = parsed?.type?.trim() || null;
 			systemNotificationUsername = parsed?.username?.trim() || '';
+			// #2934: the case is back with a counsellor who had it before.
+			systemNotificationHandBack = parsed?.handBack === true;
 			systemNotificationEndedBy = toChatEndedBy(parsed?.endedBy);
 			systemNotificationTitle = parsed?.title?.trim() || '';
 			systemNotificationDescription = parsed?.description?.trim() || '';
@@ -337,6 +342,7 @@ export const parseMessagePrefixes = (message?: string | null) => {
 		systemNotificationSupervisorReplaced,
 		systemNotificationDirectInvitationRenewed,
 		systemNotificationAppointment,
+		systemNotificationHandBack,
 		systemNotificationDismissKind,
 		visibleToUserIds
 	};
@@ -353,4 +359,19 @@ export const isClientWordedTakeover = (
 	parsed.systemNotificationType ===
 		SYSTEM_NOTIFICATION_CASE_HANDOVER_GRANTED &&
 	parsed.systemNotificationHandoverGrant?.accessType !== 'CO_ACCESS' &&
+	!parsed.systemNotificationHandBack &&
 	Boolean(parsed.systemNotificationUsername);
+
+/**
+ * #2934, product owner 11 Dec: the case went back to a counsellor who had it
+ * before. The client always words it ("Ihre Beratungsperson {Name} ist wieder
+ * für Sie da."), with or without a public name; the stored text could be the
+ * absence wording of the offer's reason.
+ */
+export const isClientWordedHandBack = (
+	parsed: ReturnType<typeof parseMessagePrefixes>
+): boolean =>
+	parsed.systemNotificationType ===
+		SYSTEM_NOTIFICATION_CASE_HANDOVER_GRANTED &&
+	parsed.systemNotificationHandoverGrant?.accessType !== 'CO_ACCESS' &&
+	parsed.systemNotificationHandBack;

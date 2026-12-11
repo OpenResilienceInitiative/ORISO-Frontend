@@ -101,7 +101,7 @@ import {
 	type VisibleParticipantRules
 } from '../message/visibleParticipants';
 import { getCurrentMatrixUserId } from '../../utils/matrixSession';
-import { isSystemMatrixUser } from '../../utils/systemMatrixUsers';
+import { isTechnicalMatrixUser } from '../../utils/systemMatrixUsers';
 import './sessionHeader.styles';
 import { SessionTopic } from './SessionTopic';
 import { useSearchParam } from '../../hooks/useSearchParams';
@@ -253,6 +253,7 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 		polyfill: ResizeObserver
 	});
 	const {
+		featureMultipleSupervisorsEnabled = false,
 		featureSupervisionEnabled = true,
 		featureSupervisionAnonymousChatsEnabled = true,
 		featureSupervisionOneOnOneChatsEnabled = true
@@ -630,6 +631,7 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 			actionPath: getCanonicalConversationActionPath()
 		};
 		return createSupervisionPeopleSource({
+			allowMultiple: featureMultipleSupervisorsEnabled === true,
 			sessionId: activeSession.item.id,
 			agencyId: supervisorDirectoryAgencyId
 				? String(supervisorDirectoryAgencyId)
@@ -640,7 +642,12 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 		});
 		// The origin is fixed per case on purpose.
 		// eslint-disable-next-line react-hooks/exhaustive-deps
-	}, [activeSession.item.id, supervisorDirectoryAgencyId, userData?.userId]);
+	}, [
+		activeSession.item.id,
+		supervisorDirectoryAgencyId,
+		userData?.userId,
+		featureMultipleSupervisorsEnabled
+	]);
 
 	const sessionView = getViewPathForType(type);
 	const userProfileLink = `/sessions/consultant/${sessionView}/${
@@ -859,7 +866,7 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 					askerDisplayName: isRegisteredAskerSession
 						? undefined
 						: headerContactName,
-					isSystemUser: isSystemMatrixUser,
+					isSystemUser: isTechnicalMatrixUser,
 					isGroup: Boolean(activeSession.isGroup),
 					moderatorIds: activeSession.item?.moderators
 				})

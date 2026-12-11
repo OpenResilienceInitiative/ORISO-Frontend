@@ -101,7 +101,8 @@ export type IncomingConsultantNameForAsker = {
  * #2934: the session's name belongs to the counsellor who owns the case now.
  * A message from anyone else (the previous owner after a handover, a team
  * colleague) is labelled with that sender's own name that passes
- * `isPublishableName`, or the neutral label when the sender has none.
+ * `isPublishableName`, or the neutral label when the sender has none. The
+ * owner without a public display name is filtered the same way.
  */
 export const resolveIncomingConsultantNameForAsker = ({
 	sessionConsultantDisplayName,
@@ -132,6 +133,16 @@ export const resolveIncomingConsultantNameForAsker = ({
 	const publicDisplayName = (sessionConsultantDisplayName || '').trim();
 	if (publicDisplayName) {
 		return { displayName: publicDisplayName };
+	}
+
+	// #2934: the owner without a public name falls back to names the advice
+	// seeker may read; the Matrix name of such an account is its login.
+	if (isPublishableName) {
+		const ownerName = [matrixDisplayName, eventDisplayName, username]
+			.map((candidate) => (candidate || '').trim())
+			.find((candidate) => candidate && isPublishableName(candidate));
+		const displayName = ownerName || (neutralLabel || '').trim();
+		return displayName ? { displayName } : {};
 	}
 
 	const matrixName = (matrixDisplayName || '').trim();

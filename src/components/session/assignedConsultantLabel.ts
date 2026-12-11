@@ -52,3 +52,25 @@ export const resolveAssignedConsultantLabel = (
 	}
 	return translate('consultant.assignedLabel');
 };
+
+/**
+ * #2934: the counsellor's name wherever the advice seeker reads it outside the
+ * chat header (the case title in their list). Same rule as the header: a
+ * publishable display name or username, otherwise the neutral label; never a
+ * login in disguise such as "jacqueline.bouvier_at_trail.ist".
+ */
+export const publishableCounsellorTitle = (
+	consultant:
+		| { displayName?: string | null; username?: string | null }
+		| null
+		| undefined,
+	translate: (key: string) => string
+): string => {
+	for (const candidate of [consultant?.displayName, consultant?.username]) {
+		const value = candidate?.trim();
+		if (value && isPublishableCounsellorName(value)) {
+			return value;
+		}
+	}
+	return translate('consultant.assignedLabel');
+};

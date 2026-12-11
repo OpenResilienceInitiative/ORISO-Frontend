@@ -51,7 +51,7 @@ import { groupCardParticipants } from './groupCardMemberParticipants';
 import { useGroupCardMembers } from '../../hooks/useGroupCardMembers';
 import { SESSION_CARD_GEOMETRY } from './SessionCardBody/sessionCardGeometry';
 import { MessageAvatar } from '../message/MessageAvatar';
-import { formatMessagePersonName } from '../message/messageNameUtils';
+import { publishableCounsellorTitle } from '../session/assignedConsultantLabel';
 import { ConsultantSearchLoader } from '../sessionHeader/ConsultantSearchLoader';
 import { ShowPasswordIcon } from '../../resources/img/icons';
 import { config } from '../../resources/scripts/config';
@@ -1352,9 +1352,10 @@ export const SessionListItemComponent = ({
 	//   Match the header exactly.
 	if (isAsker) {
 		if (hasConsultantData) {
-			sessionTopic = formatMessagePersonName(
-				activeSession.consultant.displayName,
-				activeSession.consultant.username
+			// #2934: like the chat header, never the counsellor's login.
+			sessionTopic = publishableCounsellorTitle(
+				activeSession.consultant,
+				translate
 			);
 		} else if (activeSession.isEmptyEnquiry) {
 			sessionTopic = translate('sessionList.user.writeEnquiry');

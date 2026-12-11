@@ -31,6 +31,7 @@ export type MatrixActivityPreviewLabels = {
 	/** Notices whose stored text is frozen in the session's language (#1844). */
 	inquiryAccepted?: string;
 	caseHandoverTakenOver?: string;
+	caseHandoverHandedBack?: string;
 	systemNotification: string;
 	unsupported: string;
 	undecryptable: string;
@@ -167,6 +168,8 @@ export const buildMatrixActivityTextPreview = (
 						labels?.inquiryAccepted) ||
 					(systemNotice === 'case_handover_taken_over' &&
 						labels?.caseHandoverTakenOver) ||
+					(systemNotice === 'case_handover_handed_back' &&
+						labels?.caseHandoverHandedBack) ||
 					labels?.systemNotification) || fallbackText
 		);
 	}
