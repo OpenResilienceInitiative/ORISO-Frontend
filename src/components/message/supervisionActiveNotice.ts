@@ -20,17 +20,40 @@ export interface SupervisionActiveNotice {
 	storedWording?: string;
 }
 
-/** The fields of the parsed `[SYSTEM_NOTIFICATION]` JSON this notice reads. */
-export interface SupervisionActivePayload {
-	type?: string;
-	agencyName?: string;
-	description?: string;
-	wording?: string;
+/**
+ * A field of the parsed `[SYSTEM_NOTIFICATION]` JSON. The sender controls the
+ * JSON, so a field the notice expects as text can arrive as any JSON value.
+ */
+type PayloadField =
+	| string
+	| number
+	| boolean
+	| null
+	| undefined
+	| PayloadList
+	| PayloadRecord;
+type PayloadList = readonly PayloadField[];
+interface PayloadRecord {
+	readonly [field: string]: PayloadField;
 }
 
-/** A payload field as trimmed text; anything that is not a string reads as ''. */
-const text = (value: unknown): string =>
-	typeof value === 'string' ? value.trim() : '';
+/** The fields of the parsed `[SYSTEM_NOTIFICATION]` JSON this notice reads. */
+export interface SupervisionActivePayload {
+	type?: PayloadField;
+	agencyName?: PayloadField;
+	description?: PayloadField;
+	wording?: PayloadField;
+}
+
+/**
+ * Decodes one payload field into trimmed text. Only a JSON string is text:
+ * a string is the one value equal to its own `String()` form, so numbers,
+ * booleans, objects, null and a missing field all decode to ''.
+ */
+const text = (value: PayloadField): string => {
+	const asText = String(value);
+	return value === asText ? asText.trim() : '';
+};
 
 export const parseSupervisionActiveNotice = (
 	payload: SupervisionActivePayload | null | undefined
