@@ -1,6 +1,5 @@
 import * as React from 'react';
 import { useEffect, useId, useRef, useState } from 'react';
-import { keyframes } from '@emotion/react';
 import { Box, Button, IconButton, Typography } from '@mui/material';
 import type { SxProps, Theme } from '@mui/material';
 import ChevronLeftIcon from '@mui/icons-material/ChevronLeft';
@@ -14,6 +13,9 @@ import { chosenAvatarOf } from '../../../utils/avatarChoice';
 import { usePrefersReducedMotion } from '../../../hooks/usePrefersReducedMotion';
 import { playKnockTone } from '../../../utils/knockTone';
 import { OptionStepper } from '../../optionStepper/OptionStepper';
+import { CallFab } from '../callFab/CallFab';
+import { ReactComponent as PhoneIcon } from '../../../resources/img/icons/call.svg';
+import './callKnockNotice.scss';
 import { M3Checkbox } from '../../M3Checkbox';
 import { OrisoTextField } from '../../form/OrisoTextField';
 import {
@@ -79,15 +81,6 @@ export interface CallKnockNoticeProps {
 /** Waited this long, the host is reminded once (Frank, 2026-11-12). */
 export const KNOCK_NUDGE_AFTER_MS = 60_000;
 
-const wiggle = keyframes`
-	0%, 100% { transform: rotate(0deg); }
-	15% { transform: rotate(-6deg); }
-	30% { transform: rotate(5deg); }
-	45% { transform: rotate(-4deg); }
-	60% { transform: rotate(3deg); }
-	75% { transform: rotate(-1deg); }
-`;
-
 /** Whole minutes since `requestedAt`; `null` without a time. Never negative. */
 const waitedMs = (requestedAt: string | undefined, now: number) => {
 	if (!requestedAt) return null;
@@ -101,7 +94,8 @@ const waitedMs = (requestedAt: string | undefined, now: number) => {
  * the literals are the light-scheme defaults.
  */
 const knockColors = {
-	surface: 'var(--m3-surface-container-lowest, #ffffff)',
+	surface: 'var(--m3-surface-container-high, #eae7e8)',
+	pill: 'var(--m3-surface-container-lowest, #ffffff)',
 	onSurface: 'var(--m3-on-surface, #1b1b1c)',
 	onSurfaceVariant: 'var(--m3-on-surface-variant, #444748)',
 	outline: 'var(--m3-outline-variant, #c4c7c8)',
@@ -141,19 +135,36 @@ const textAction: SxProps<Theme> = {
 	'&[aria-disabled="true"]': { opacity: 0.38, cursor: 'default' }
 };
 
-/* The one filled action, as in the self-help knock snackbar (#1499). */
-const filledAction: SxProps<Theme> = {
+/* Confirming the decline is the handset turned down, as a labelled pill
+   (FE#2926): the same error-container fill as the hang-up button. */
+const hangupAction: SxProps<Theme> = {
 	...textAction,
-	'backgroundColor': knockColors.action,
-	'color': knockColors.onAction,
+	'backgroundColor': 'var(--m3-error-container, #de0077)',
+	'color': 'var(--m3-on-error-container, #fff7f7)',
 	'px': 2,
 	'&:hover': {
-		backgroundColor: knockColors.action,
-		boxShadow: '0 1px 2px rgba(0, 0, 0, 0.3)'
+		backgroundColor: 'var(--m3-error-container, #de0077)',
+		filter: 'brightness(0.92)'
 	},
-	'&:focus-visible': focusRing(knockColors.actionText)
+	'&:focus-visible': focusRing(knockColors.actionText),
+	'& .MuiButton-startIcon svg': { width: 16, height: 16 }
 };
 
+/* "Ton aus": a quiet pill in the head's corner, not a third decision. */
+const quietPill: SxProps<Theme> = {
+	...textAction,
+	'minHeight': 32,
+	'height': 32,
+	'px': 1.5,
+	'borderRadius': '16px',
+	'fontSize': 13,
+	'color': knockColors.onSurfaceVariant,
+	'backgroundColor': knockColors.pill,
+	'borderColor': knockColors.outline,
+	'& .MuiButton-startIcon': { mr: 0.75 },
+	'& .MuiButton-startIcon svg': { fontSize: 16 },
+	'&[aria-pressed="true"]': { color: knockColors.actionText }
+};
 const pagerButton: SxProps<Theme> = {
 	'color': knockColors.onSurface,
 	'width': 40,
@@ -324,6 +335,19 @@ export const CallKnockNotice = ({
 		setSelected({ id: people[index].id, index });
 	};
 
+	const declineClick = guard(() => {
+		if (!declinePreference) {
+			setDeclining(null);
+			onDecline(current.id);
+			return;
+		}
+		setMessage(declinePreference.message);
+		setChoice(declinePreference.choice);
+		setEmergency(declinePreference.emergency);
+		setDeclining(current.id);
+	}, isBusy);
+	const nudging = due && !reducedMotion;
+
 	return (
 		<Box
 			ref={rootRef}
@@ -337,42 +361,71 @@ export const CallKnockNotice = ({
 				...placementSx[placement],
 				backgroundColor: knockColors.surface,
 				color: knockColors.onSurface,
-				borderRadius: '12px',
-				border: `1px solid ${knockColors.outline}`,
+				borderRadius: '24px',
 				boxShadow: KNOCK_ELEVATION,
 				boxSizing: 'border-box',
 				pt: 1.5,
-				pb: 1,
-				px: 2
+				pb: 1.5,
+				px: 2.5
 			}}
 		>
-			<Typography
-				id={regionId}
-				component="h2"
+			{/* Head: what this is, and the quiet switch in its corner. */}
+			<Box
 				sx={{
-					color: knockColors.onSurfaceVariant,
-					fontSize: 12,
-					fontWeight: 500,
-					lineHeight: '16px',
-					letterSpacing: '0.5px',
-					m: 0
+					display: 'flex',
+					alignItems: 'center',
+					justifyContent: 'space-between',
+					gap: 1,
+					minHeight: 32
 				}}
 			>
-				{t('calls.knock.region')}
-				{several && (
-					<>
-						{' · '}
-						<span data-testid="call-knock-position">
-							{t('calls.knock.position', {
-								current: page + 1,
-								total: count
-							})}
-						</span>
-					</>
+				<Typography
+					id={regionId}
+					component="h2"
+					sx={{
+						color: knockColors.onSurfaceVariant,
+						fontSize: 12,
+						fontWeight: 500,
+						lineHeight: '16px',
+						letterSpacing: '0.5px',
+						m: 0
+					}}
+				>
+					{t('calls.knock.region')}
+					{several && (
+						<>
+							{' · '}
+							<span data-testid="call-knock-position">
+								{t('calls.knock.position', {
+									current: page + 1,
+									total: count
+								})}
+							</span>
+						</>
+					)}
+				</Typography>
+				{onMute && (
+					<Button
+						variant="outlined"
+						startIcon={<VolumeOffIcon aria-hidden />}
+						onClick={() => onMute(current.id)}
+						aria-pressed={Boolean(current.muted)}
+						aria-describedby={nameId}
+						sx={quietPill}
+						data-testid="call-knock-mute"
+					>
+						{t('calls.knock.mute')}
+					</Button>
 				)}
-			</Typography>
+			</Box>
+			{/* The person, and the two handsets beside them (FE#2926). */}
 			<Box
-				sx={{ display: 'flex', alignItems: 'center', gap: 1.5, mt: 1 }}
+				sx={{
+					display: 'flex',
+					alignItems: 'center',
+					gap: 1.5,
+					mt: 1.5
+				}}
 			>
 				{/* The picture the person chose, as in the chat (#2237). */}
 				<Box data-testid="call-knock-avatar" sx={{ flexShrink: 0 }}>
@@ -380,7 +433,7 @@ export const CallKnockNotice = ({
 						username={current.name ?? ''}
 						displayName={current.name ?? undefined}
 						userId={current.name ?? String(current.id)}
-						size={40}
+						size={48}
 						outline={false}
 						choice={chosenAvatarOf({ avatarId: current.avatarId })}
 					/>
@@ -394,7 +447,7 @@ export const CallKnockNotice = ({
 							color: 'inherit',
 							fontSize: 16,
 							fontWeight: 500,
-							lineHeight: '24px',
+							lineHeight: '22px',
 							letterSpacing: '0.15px',
 							overflowWrap: 'anywhere',
 							m: 0
@@ -426,8 +479,48 @@ export const CallKnockNotice = ({
 										})}
 					</Typography>
 				</Box>
-				{several && (
-					<Box sx={{ display: 'flex', flexShrink: 0 }}>
+				<Box sx={{ display: 'flex', gap: 1.5, flexShrink: 0 }}>
+					<CallFab
+						ref={declineRef}
+						kind="hangup"
+						label={t('calls.knock.decline')}
+						busy={isBusy}
+						onClick={declineClick}
+						aria-describedby={nameId}
+						aria-expanded={
+							declinePreference
+								? declining === current.id
+								: undefined
+						}
+						data-testid="call-knock-decline"
+					/>
+					<CallFab
+						kind="answer"
+						label={admitLabel ?? t('calls.knock.admit')}
+						busy={isBusy}
+						onClick={() => onAdmit(current.id)}
+						aria-describedby={nameId}
+						className={nudging ? 'call-knock-nudge' : undefined}
+						data-nudge={nudging ? 'true' : undefined}
+						data-testid="call-knock-admit"
+					/>
+				</Box>
+			</Box>
+			{/* Several waiting: page between them, or let all in. */}
+			{several && (
+				<Box
+					sx={{
+						display: 'flex',
+						alignItems: 'center',
+						justifyContent: 'space-between',
+						gap: 0.5,
+						mt: 1.5,
+						mx: -1,
+						pt: 0.5,
+						borderTop: `1px solid ${knockColors.outline}`
+					}}
+				>
+					<Box sx={{ display: 'flex' }}>
 						<IconButton
 							onClick={turn(-1)}
 							aria-label={t('calls.knock.previous')}
@@ -445,32 +538,6 @@ export const CallKnockNotice = ({
 							<ChevronRightIcon aria-hidden="true" />
 						</IconButton>
 					</Box>
-				)}
-			</Box>
-			<Box
-				sx={{
-					display: 'flex',
-					alignItems: 'center',
-					flexWrap: 'wrap',
-					gap: 0.5,
-					mt: 1,
-					mx: -1
-				}}
-			>
-				{onMute && (
-					<Button
-						variant="text"
-						startIcon={<VolumeOffIcon aria-hidden />}
-						onClick={() => onMute(current.id)}
-						aria-pressed={Boolean(current.muted)}
-						aria-describedby={nameId}
-						sx={textAction}
-						data-testid="call-knock-mute"
-					>
-						{t('calls.knock.mute')}
-					</Button>
-				)}
-				{several && (
 					<Button
 						variant="text"
 						onClick={guard(onAdmitAll, isBusy)}
@@ -480,64 +547,8 @@ export const CallKnockNotice = ({
 					>
 						{t('calls.knock.admitAll')}
 					</Button>
-				)}
-				{/* The pair wraps as one, so "Einlassen" never ends up alone;
-				    only a label too long for the row breaks the pair. */}
-				<Box
-					sx={{
-						display: 'flex',
-						flexWrap: 'wrap',
-						justifyContent: 'flex-end',
-						gap: 0.5,
-						ml: 'auto'
-					}}
-				>
-					<Button
-						ref={declineRef}
-						variant="text"
-						onClick={guard(() => {
-							if (!declinePreference) {
-								setDeclining(null);
-								onDecline(current.id);
-								return;
-							}
-							setMessage(declinePreference.message);
-							setChoice(declinePreference.choice);
-							setEmergency(declinePreference.emergency);
-							setDeclining(current.id);
-						}, isBusy)}
-						aria-describedby={nameId}
-						aria-disabled={isBusy || undefined}
-						aria-expanded={
-							declinePreference
-								? declining === current.id
-								: undefined
-						}
-						sx={textAction}
-						data-testid="call-knock-decline"
-					>
-						{t('calls.knock.decline')}
-					</Button>
-					<Button
-						variant="text"
-						onClick={guard(() => onAdmit(current.id), isBusy)}
-						aria-describedby={nameId}
-						aria-disabled={isBusy || undefined}
-						sx={
-							due && !reducedMotion
-								? {
-										...filledAction,
-										animation: `${wiggle} 0.7s ease-in-out 0s 3`
-									}
-								: filledAction
-						}
-						data-nudge={due && !reducedMotion ? 'true' : undefined}
-						data-testid="call-knock-admit"
-					>
-						{admitLabel ?? t('calls.knock.admit')}
-					</Button>
 				</Box>
-			</Box>
+			)}
 			{/* Always there, so a screen reader announces the text when it
 			    appears; empty, it takes no room. */}
 			<Typography
@@ -646,7 +657,14 @@ export const CallKnockNotice = ({
 								setDeclining(null);
 							}, isBusy)}
 							aria-disabled={isBusy || undefined}
-							sx={filledAction}
+							startIcon={
+								<PhoneIcon
+									aria-hidden="true"
+									focusable="false"
+									className="call-knock-hangup-icon"
+								/>
+							}
+							sx={hangupAction}
 							data-testid="call-knock-decline-confirm"
 						>
 							{t('calls.knock.declineConfirm')}

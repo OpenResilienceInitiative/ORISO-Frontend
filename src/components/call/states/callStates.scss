@@ -211,7 +211,9 @@
 	box-sizing: border-box;
 	padding: 28px 24px 24px;
 	border-radius: 28px;
-	background: var(--m3-surface, #fcf9f9);
+	/* The grey of the house dialogs, one step darker than the page
+	   (Frank, 11 Dec 2026, FE#2926): every call card shares this ground. */
+	background: var(--m3-surface-container-high, #eae7e8);
 	color: var(--m3-on-surface, #1a1c1e);
 	box-shadow:
 		0 4px 8px 3px rgba(0, 0, 0, 0.15),

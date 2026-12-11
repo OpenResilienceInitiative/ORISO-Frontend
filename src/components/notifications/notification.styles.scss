@@ -3,15 +3,18 @@
 	flex-direction: column;
 	align-items: stretch;
 	width: 100%;
-	padding: $grid-base-two;
-	border-radius: 4px;
-	background-color: rgba(0, 0, 0, 0.7);
-
-	// Always dark in every scheme, with white text: the shared focus ring
-	// (Frontend#1134) follows that text colour here, also for the incoming
-	// call card, which is a `.notification` too.
-	--oriso-focus-ring-color: #{$white};
-	backdrop-filter: blur(2px);
+	box-sizing: border-box;
+	padding: 14px 12px 12px $grid-base-two;
+	/* FE#2926 (Frank, 11 Dec 2026): the grey of the house dialogs and the
+	   call cards, in the scheme's own roles, light and dark. No longer the
+	   dark translucent box. */
+	border-radius: 16px;
+	background-color: var(--m3-surface-container-high, #eae7e8);
+	color: var(--m3-on-surface, #1b1b1c);
+	box-shadow:
+		0 4px 8px 3px rgba(0, 0, 0, 0.15),
+		0 1px 3px rgba(0, 0, 0, 0.3);
+	--oriso-focus-ring-color: var(--oriso-primary-text, #a5000a);
 	animation: flyIn 0.3s ease forwards;
 
 	&__header {
@@ -33,7 +36,7 @@
 		padding: 0;
 		border: 0;
 		background: none;
-		color: $white;
+		color: var(--m3-on-surface-variant, #444748);
 		cursor: pointer;
 
 		/* The shared focus treatment, like every other control. */
@@ -58,12 +61,18 @@
 		font-weight: $font-weight-bold;
 	}
 
+	/* A round chip, like the call cards' avatar slot. */
 	&__icon {
-		flex: 0 24px;
-		height: 24px;
-		text-align: center;
-		border-radius: 50%;
+		display: flex;
+		flex: 0 0 32px;
+		align-items: center;
+		justify-content: center;
+		height: 32px;
+		margin-top: -4px;
 		margin-right: 12px;
+		border-radius: 50%;
+		background: var(--m3-surface-container-lowest, #ffffff);
+		color: var(--m3-on-surface-variant, #444748);
 
 		svg {
 			width: 14px;
@@ -78,7 +87,7 @@
 		a:hover,
 		.button__link:not([disabled]),
 		.button__link:not([disabled]):hover {
-			color: $white;
+			color: var(--oriso-primary-text, #a5000a);
 			text-decoration: underline;
 		}
 	}
@@ -97,16 +106,20 @@
 	&__action {
 		min-height: $grid-base-four;
 		padding: 0 $grid-base-two;
-		border: 1px solid $white;
+		border: 1px solid var(--m3-outline-variant, #c4c7c8);
 		border-radius: $grid-base-four;
-		background: none;
-		color: $white;
+		background: var(--m3-surface-container-lowest, #ffffff);
+		color: var(--oriso-primary-text, #a5000a);
 		font-size: $font-size-tertiary;
-		font-weight: $font-weight-bold;
+		font-weight: 500;
 		cursor: pointer;
 
 		&:hover {
-			background: rgba(255, 255, 255, 0.12);
+			background: color-mix(
+				in srgb,
+				var(--oriso-primary-text, #a5000a) 8%,
+				var(--m3-surface-container-lowest, #ffffff)
+			);
 		}
 
 		&:focus-visible {
@@ -120,7 +133,7 @@
 	&--warning,
 	&--error,
 	&--success {
-		color: $white;
+		color: var(--m3-on-surface, #1b1b1c);
 		text-align: left;
 	}
 
@@ -131,16 +144,17 @@
 		}
 	}
 
+	/* Status shows in the icon's colour, never in the card's. */
 	&--success &__icon {
-		background: var(--m3-success, $form-success);
+		color: var(--m3-success, $form-success);
 	}
 
 	&--error &__icon {
-		background: var(--m3-error, $form-error);
+		color: var(--m3-error, $form-error);
 	}
 
 	&--warning &__icon {
-		background: $form-medium;
+		color: $form-medium;
 	}
 }
 

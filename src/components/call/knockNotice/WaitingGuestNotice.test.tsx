@@ -68,10 +68,11 @@ describe('WaitingGuestNotice (nobody is in a call yet)', () => {
 		expect(screen.getByTestId('call-knock-name').textContent).toContain(
 			'giraffe_alva_3914'
 		);
-		// The button says what it does here: it starts the call too.
-		expect(screen.getByTestId('call-knock-admit').textContent).toContain(
-			'calls.knock.startAndAdmit'
-		);
+		// The handset is named for what it does here: it starts the call too
+		// (FE#2926: an icon button, so the words are its name and tooltip).
+		expect(
+			screen.getByTestId('call-knock-admit').getAttribute('aria-label')
+		).toBe('calls.knock.startAndAdmit');
 	});
 
 	it('starts the call of that conversation and lets the person in with one click', async () => {

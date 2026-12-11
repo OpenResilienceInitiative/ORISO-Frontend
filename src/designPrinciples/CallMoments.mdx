@@ -1,0 +1,67 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+
+<Meta title="Design principles/Call moments" />
+
+# Call moments and notices: one card, one handset
+
+Set by the product owner on 2026-12-11 (FE#2926) after ORISO had grown several
+designs for the same moment: someone is waiting, someone knocks, a call rings.
+This page is the rule for people **and for AI agents**. Read it before you build
+anything that rings, waits, knocks or pops up.
+
+## The rules
+
+1. **One ground.** Every call card and every pop-up notice sits on
+   `--m3-surface-container-high`, the grey of the house dialogs. Never white,
+   never the old dark translucent box. Text: `--m3-on-surface`, secondary text
+   `--m3-on-surface-variant`.
+2. **One handset.** Every call decision is the round `CallFab`
+   (`src/components/call/callFab/CallFab.tsx`):
+    - `kind="answer"`: the handset on `--m3-on-surface`. Answer, let in, start
+      the call, knock again.
+    - `kind="hangup"`: the handset turned down on `--m3-error-container`.
+      Decline, stop waiting.
+    - No text link and no plain text button for a call decision. In a
+      `M3Dialog` footer use an action with `call: 'hangup' | 'answer'`: the
+      same fills with the label still visible.
+3. **One layout for a card.** Head row: what it is (12px label) and, in its
+   corner, a quiet pill such as "Ton aus". Person row: avatar, name, one status
+   line, and the handsets to the right, grouped. Optional foot row: paging and
+   "Alle einlassen". Optional body (the decline area with message, emergency
+   note and quiet minutes) opens **inside** the same card.
+4. **Sizes.** `compact` (44px) on cards and the phone sheet; `large` (56px) on
+   the ringing call and the guest waiting bar.
+5. **Dark scheme comes from the tokens.** Do not write a colour for dark. If a
+   part looks wrong in dark, the token is wrong, not the card.
+6. **Icons only from `src/resources/img/icons/`.** Handset `call.svg`, video
+   `modality-video.svg`, chat `modality-chat.svg`, case handover
+   `case_handover_200_24px.svg`, enquiry `navigation/counsellor_request_400.svg`,
+   close `close.svg`. Do not draw your own.
+7. **Short confirmations are snackbars.** "Gespeichert" and a short error use
+   the existing global `M3Snackbar`, with its X. Pop-up notices are for things
+   that need the person's attention.
+
+## Where each moment lives
+
+| Moment                                    | Component                                    | Story                                             |
+| ----------------------------------------- | -------------------------------------------- | ------------------------------------------------- |
+| A call rings                              | `IncomingCallCard`                           | Components/Call/Call states                       |
+| Someone waits, no call yet                | `WaitingGuestNoticeHost` → `CallKnockNotice` | Components/Call/Knock notice/Nobody in a call yet |
+| Someone knocks during a call              | `CallKnockNoticeHost` → `CallKnockNotice`    | Components/Call/Knock notice                      |
+| Decline with a message                    | `CallKnockNotice` decline area               | …/Nobody in a call yet → Decline area open        |
+| Advice seeker waits, is declined, blocked | `KnockWaitDialog`                            | Entry flows/Knock wait dialog                     |
+| Guest waits on the link page              | `CallEntryRoom` (bar + hang-up handset)      | Entry flows/Call entry/Device check               |
+| Pop-up notices                            | `Notification`, `EventNotice`, …             | Components/Notifications/…                        |
+| The handset itself                        | `CallFab`                                    | Call and notices/Handset button                   |
+
+## Building something new
+
+- **A new call moment?** Use `CallFab` for the decision and the card layout
+  above. Add it to the table on this page in the same pull request.
+- **A new pop-up notice?** Use the `.notification` card (`Notification.tsx`):
+  icon chip, title, "von Name", one action. No new colours.
+- **Something does not fit?** Do not make a fourth design. Ask the product
+  owner on the issue, with a screenshot of the existing card next to your need.
+- **Proof:** every new story runs in light and dark (`globals: { scheme:
+'dark' }`) and passes the accessibility check. Take screenshots only with
+  `npm run storybook:screenshot`.

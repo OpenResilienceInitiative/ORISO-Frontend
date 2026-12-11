@@ -102,6 +102,29 @@ changes what the card says or which button it carries, never how it looks.
 - **Before building:** look at the card in Storybook ("Components/Session/List/
   SessionListItem"); the mode you need is usually there already.
 
+## Call moments and notices: one card, one handset
+
+Someone rings, waits, knocks or is turned away: that is a call moment, and it
+has one design (product owner, 11 Dec 2026, FE#2926). Do not design another.
+
+- **Rules first:** Storybook "Design principles/Call moments"
+  (`src/designPrinciples/CallMoments.mdx`). It lists every moment, its
+  component and its story.
+- **Decision = handset:** `CallFab` (`src/components/call/callFab/`).
+  `answer` = handset on `--m3-on-surface` (yes, let in, knock again);
+  `hangup` = handset turned down on `--m3-error-container` (no, stop
+  waiting). Never a text link for a call decision. In a `M3Dialog` footer:
+  an action with `call: 'hangup' | 'answer'`.
+- **Ground:** `--m3-surface-container-high` for every call card and pop-up
+  notice. Dark mode comes from the tokens only.
+- **Icons:** only from `src/resources/img/icons/` (`call.svg`,
+  `modality-video.svg`, `modality-chat.svg`, `case_handover_200_24px.svg`, …).
+- **Short confirmations** ("Gespeichert", a short error) go to `M3Snackbar`;
+  pop-up notices (`Notification.tsx`) are for things that need attention.
+- **New moment?** Reuse the card layout (head with label and quiet pill,
+  person row with handsets right, optional foot and body) and add a row to
+  the table on the rules page in the same PR. Stories in light and dark.
+
 ## UI baselines set by the product owner
 
 - **Waiting-room step cards are a carousel with arrows and dots** (registration,
