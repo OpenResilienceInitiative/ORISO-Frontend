@@ -1,6 +1,12 @@
+import * as React from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { expect, fn, waitFor } from 'storybook/test';
-import { DeletionLockedComposerNotice } from './DeletionLockedComposerNotice';
+import { expect, fn, waitFor, within } from 'storybook/test';
+import { M3SnackbarHost } from '../m3Snackbar/M3SnackbarHost';
+import { appSnackbarStack } from '../m3Snackbar/snackbarStack';
+import {
+	DeletionLockedComposerNotice,
+	UNDO_DELETION_FAILED_ID
+} from './DeletionLockedComposerNotice';
 import '../session/session.styles.scss';
 
 /**
@@ -52,14 +58,37 @@ export const SeekerUndo: Story = {
 	}
 };
 
+/** A failed undo raises the app's error pop-up (#2322), not a line here. */
 export const SeekerUndoFails: Story = {
 	args: { viewer: 'seeker' },
-	beforeEach: stubDearchive(500),
-	play: async ({ canvas, userEvent, args }) => {
-		await userEvent.click(canvas.getByRole('button'));
-		await expect(await canvas.findByRole('alert')).toBeVisible();
+	beforeEach: () => {
+		appSnackbarStack.clear();
+		const restore = stubDearchive(500)();
+		return () => {
+			restore();
+			appSnackbarStack.clear();
+		};
+	},
+	decorators: [
+		(Story) => (
+			<>
+				<Story />
+				<M3SnackbarHost />
+			</>
+		)
+	],
+	play: async ({ canvas, canvasElement, userEvent, args }) => {
+		await userEvent.click(
+			canvas.getByRole('button', { name: 'Rückgängig machen' })
+		);
+		const body = within(canvasElement.ownerDocument.body);
+		await waitFor(() =>
+			expect(body.getByTestId(UNDO_DELETION_FAILED_ID)).toBeVisible()
+		);
 		await expect(args.onUndone).not.toHaveBeenCalled();
-		await expect(canvas.getByRole('button')).toBeEnabled();
+		await expect(
+			canvas.getByRole('button', { name: 'Rückgängig machen' })
+		).toBeEnabled();
 	}
 };
 

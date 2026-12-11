@@ -35,6 +35,7 @@ import { SESSION_LIST_TYPES } from '../session/sessionHelpers';
 import { apiPutDearchive } from '../../api';
 import { apiDeleteSessionAndUser } from '../../api/apiDeleteSessionAndUser';
 import { SessionMenu } from './SessionMenu';
+import { appSnackbarStack } from '../m3Snackbar/snackbarStack';
 
 // Browser-only animation renderers have no canvas in jsdom.
 vi.mock('lottie-web', () => ({ default: { loadAnimation: () => ({}) } }));
@@ -306,7 +307,8 @@ describe('SessionMenu: a registered advice seeker deletes a chat (FE#2974)', () 
 		);
 	});
 
-	it('keeps the dialog and says so when the deletion fails', async () => {
+	it('closes the dialog and reports a failed deletion with the error pop-up (#2322)', async () => {
+		appSnackbarStack.clear();
 		vi.mocked(apiDeleteSessionAndUser).mockRejectedValue(
 			new Error('FORBIDDEN')
 		);
@@ -315,10 +317,21 @@ describe('SessionMenu: a registered advice seeker deletes a chat (FE#2974)', () 
 		fireEvent.click(entry('sessionDeletion.deleteChat.menu'));
 		fireEvent.click(await screen.findByTestId('delete-chat-confirm'));
 
-		expect(
-			await screen.findByText('sessionDeletion.deleteChat.failed')
-		).toBeTruthy();
+		await waitFor(() =>
+			expect(
+				appSnackbarStack
+					.getSnapshot()
+					.map((item) => [item.id, item.announcement])
+			).toEqual([
+				[
+					'session-delete-chat-failed',
+					'sessionDeletion.deleteChat.failedTitle. sessionDeletion.deleteChat.failedText'
+				]
+			])
+		);
+		expect(screen.queryByTestId('delete-chat-dialog')).toBeNull();
 		expect(reload).not.toHaveBeenCalled();
+		appSnackbarStack.clear();
 	});
 
 	it('offers no chat deletion to the counsellor, for a deleted chat or a group', () => {

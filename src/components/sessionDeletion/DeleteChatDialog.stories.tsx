@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { expect, fn, screen, waitFor } from 'storybook/test';
+import { expect, fn, screen } from 'storybook/test';
 import { DeleteChatDialog } from './DeleteChatDialog';
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -47,14 +47,6 @@ export const UnknownWindow: Story = {
 
 export const Busy: Story = {
 	args: { busy: true }
-};
-
-export const Failed: Story = {
-	args: { failed: true },
-	play: async () => {
-		const alert = await screen.findByRole('alert');
-		await waitFor(() => expect(alert).toBeVisible());
-	}
 };
 
 export const PhoneDark: Story = {

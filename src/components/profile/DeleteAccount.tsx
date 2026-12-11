@@ -18,20 +18,25 @@ import {
 	type DeletedMatrixAccount
 } from '../../services/matrixAccountStorage';
 import { useDeletionWindows } from '../sessionDeletion/useDeletionWindows';
+import { errorSnackbarEntry } from '../m3Snackbar/errorSnackbarEntry';
+import { appSnackbarStack } from '../m3Snackbar/snackbarStack';
 import {
 	deletionWindowPhrase,
 	dueAtFrom,
 	formatDeletionLongDay
 } from '../sessionDeletion/deletionWindow';
 
-type Failure = 'password' | 'other' | null;
+// #2322: the same failure twice replaces the first pop-up.
+export const DELETE_ACCOUNT_FAILED_ID = 'delete-account-failed';
 
 /**
  * "Konto löschen" in "Mein Profil". The one place where an advice seeker
  * confirms a deletion with their password (Frank, ORISO-Frontend#2974): a
  * registered account always has one. The dialog names the window the server
  * keeps the chats readable for the counsellor (ADR-049 D1) and, once the
- * deletion runs, by when the account is gone.
+ * deletion runs, by when the account is gone. A wrong password marks the
+ * field; any other failure closes the dialog and is reported with the app's
+ * error pop-up (#2322).
  */
 export const DeleteAccount = () => {
 	const settings = useAppConfig();
@@ -47,7 +52,7 @@ export const DeleteAccount = () => {
 		/** End of the read window, counted from the confirmation. */
 		dueAt: string | null;
 	} | null>(null);
-	const [failure, setFailure] = useState<Failure>(null);
+	const [passwordWrong, setPasswordWrong] = useState(false);
 	const [isRequestInProgress, setIsRequestInProgress] =
 		useState<boolean>(false);
 
@@ -74,24 +79,38 @@ export const DeleteAccount = () => {
 	const close = () => {
 		if (isRequestInProgress) return;
 		setIsOpen(false);
-		setFailure(null);
+		setPasswordWrong(false);
 	};
 
 	const confirm = async () => {
 		if (isRequestInProgress || deletion || password.length === 0) return;
 		const account = captureMatrixAccountForDeletion();
 		setIsRequestInProgress(true);
-		setFailure(null);
+		setPasswordWrong(false);
+		appSnackbarStack.dismiss(DELETE_ACCOUNT_FAILED_ID);
 		try {
 			await apiDeleteAskerAccount(password);
 		} catch (error) {
-			setFailure(
-				error instanceof Error &&
-					error.message === FETCH_ERRORS.BAD_REQUEST
-					? 'password'
-					: 'other'
-			);
 			setIsRequestInProgress(false);
+			if (
+				error instanceof Error &&
+				error.message === FETCH_ERRORS.BAD_REQUEST
+			) {
+				setPasswordWrong(true);
+				return;
+			}
+			setIsOpen(false);
+			setPassword('');
+			appSnackbarStack.enqueue(
+				errorSnackbarEntry({
+					id: DELETE_ACCOUNT_FAILED_ID,
+					title: translate(
+						'sessionDeletion.deleteAccount.failedTitle'
+					),
+					text: translate('sessionDeletion.deleteAccount.failedText'),
+					t: translate
+				})
+			);
 			return;
 		}
 		setPassword('');
@@ -140,7 +159,6 @@ export const DeleteAccount = () => {
 					onClose={close}
 					closeLabel={translate('app.close')}
 					bottomSheet={phone}
-					severity="error"
 					icon={<TrashIcon aria-hidden="true" focusable="false" />}
 					title={translate('sessionDeletion.deleteAccount.title')}
 					description={translate(
@@ -186,31 +204,20 @@ export const DeleteAccount = () => {
 							value={password}
 							onChange={(event) => {
 								setPassword(event.target.value);
-								setFailure(null);
+								setPasswordWrong(false);
 							}}
 							autoComplete="current-password"
 							fullWidth
 							margin="normal"
-							error={failure === 'password'}
+							error={passwordWrong}
 							helperText={
-								failure === 'password'
+								passwordWrong
 									? translate(
 											'sessionDeletion.deleteAccount.passwordWrong'
 										)
 									: undefined
 							}
 						/>
-						{failure === 'other' && (
-							<Typography
-								role="alert"
-								color="error"
-								variant="body2"
-							>
-								{translate(
-									'sessionDeletion.deleteAccount.failed'
-								)}
-							</Typography>
-						)}
 						{/* Enter submits. */}
 						<button
 							type="submit"

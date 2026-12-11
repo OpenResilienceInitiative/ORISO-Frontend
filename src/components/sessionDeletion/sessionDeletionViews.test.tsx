@@ -10,7 +10,11 @@ import {
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 import { apiPutDearchive } from '../../api/apiPutDearchive';
 import { PendingDeletionNotice } from './PendingDeletionNotice';
-import { DeletionLockedComposerNotice } from './DeletionLockedComposerNotice';
+import {
+	DeletionLockedComposerNotice,
+	UNDO_DELETION_FAILED_ID
+} from './DeletionLockedComposerNotice';
+import { appSnackbarStack } from '../m3Snackbar/snackbarStack';
 import { PendingDeletionListNote } from './PendingDeletionListNote';
 
 vi.mock('react-i18next', () => ({
@@ -104,7 +108,8 @@ describe('DeletionLockedComposerNotice', () => {
 		await waitFor(() => expect(onUndone).toHaveBeenCalledOnce());
 	});
 
-	it('says so when the undo fails and keeps the button', async () => {
+	it('reports a failed undo with the error pop-up and keeps the button (#2322)', async () => {
+		appSnackbarStack.clear();
 		vi.mocked(apiPutDearchive).mockRejectedValue(new Error('CATCH_ALL'));
 		render(
 			<DeletionLockedComposerNotice
@@ -117,7 +122,19 @@ describe('DeletionLockedComposerNotice', () => {
 		fireEvent.click(
 			screen.getByRole('button', { name: 'sessionDeletion.seeker.undo' })
 		);
-		expect(await screen.findByRole('alert')).toBeTruthy();
+		await waitFor(() =>
+			expect(
+				appSnackbarStack
+					.getSnapshot()
+					.map((entry) => [entry.id, entry.announcement])
+			).toEqual([
+				[
+					UNDO_DELETION_FAILED_ID,
+					'sessionDeletion.seeker.undoFailedTitle. sessionDeletion.seeker.undoFailedText'
+				]
+			])
+		);
+		expect(screen.queryByRole('alert')).toBeNull();
 		expect(
 			(
 				screen.getByRole('button', {
@@ -125,6 +142,7 @@ describe('DeletionLockedComposerNotice', () => {
 				}) as HTMLButtonElement
 			).disabled
 		).toBe(false);
+		appSnackbarStack.clear();
 	});
 
 	it('offers no undo for an account deletion', () => {

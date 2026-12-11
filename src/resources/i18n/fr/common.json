@@ -9817,7 +9817,8 @@
 			"lockedNotice": "Vous avez supprimé ce chat. Il sera définitivement effacé le {{day}}.",
 			"lockedNoticeUnknown": "Vous avez supprimé ce chat. Il sera définitivement effacé à la fin du délai de suppression.",
 			"undo": "Annuler",
-			"undoFailed": "L'annulation n'a pas fonctionné. Veuillez réessayer."
+			"undoFailedTitle": "L'annulation n'a pas fonctionné.",
+			"undoFailedText": "Veuillez réessayer."
 		},
 		"deleteChat": {
 			"menu": "Supprimer le chat",
@@ -9825,7 +9826,8 @@
 			"text": "Le chat sera définitivement supprimé {{window}} ; d'ici là, vous pouvez annuler.",
 			"cancel": "Annuler",
 			"confirm": "Supprimer le chat",
-			"failed": "Le chat n'a pas pu être supprimé. Veuillez réessayer."
+			"failedTitle": "Le chat n'a pas pu être supprimé.",
+			"failedText": "Veuillez réessayer."
 		},
 		"deleteAccount": {
 			"title": "Supprimer le compte ?",
@@ -9834,7 +9836,8 @@
 			"passwordWrong": "Le mot de passe n'est pas correct.",
 			"cancel": "Annuler",
 			"confirm": "Supprimer le compte",
-			"failed": "Le compte n'a pas pu être supprimé. Veuillez réessayer.",
+			"failedTitle": "Le compte n'a pas pu être supprimé.",
+			"failedText": "Veuillez réessayer.",
 			"doneTitle": "La suppression est en cours",
 			"doneText": "Votre compte sera entièrement supprimé au plus tard le {{date}}.",
 			"doneTextUnknownWindow": "Votre compte sera entièrement supprimé à la fin du délai de suppression.",

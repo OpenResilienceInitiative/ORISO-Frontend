@@ -2,11 +2,12 @@ import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 import { formatDeletionDay } from './deletionWindow';
 import { PendingDeletion } from './pendingDeletion';
+import { DeletionDeadlineChip } from '../sessionsListItem/LiveChatDeletionNote';
 
 /**
  * ORISO-Frontend#2974: the line on a list card of a chat that waits for its
- * deletion. The counsellor reads "Noch lesbar bis 25.12.", the advice seeker
- * "Wird am 25.12. gelöscht". Same chip as the live-chat deletion note.
+ * deletion, on the live-chat deletion chip. The counsellor reads "Noch
+ * lesbar bis 25.12.", the advice seeker "Wird am 25.12. gelöscht".
  */
 export const PendingDeletionListNote = ({
 	pending,
@@ -19,13 +20,10 @@ export const PendingDeletionListNote = ({
 	const day = formatDeletionDay(pending.dueAt, i18n.language);
 	const base = `sessionDeletion.${viewer}`;
 	return (
-		<span
-			className="sessionsListItem__liveChatDeletion"
-			data-cy="pending-deletion-list-note"
-		>
+		<DeletionDeadlineChip testId="pending-deletion-list-note">
 			{day
 				? translate(`${base}.listNote`, { day })
 				: translate(`${base}.listNoteUnknown`)}
-		</span>
+		</DeletionDeadlineChip>
 	);
 };

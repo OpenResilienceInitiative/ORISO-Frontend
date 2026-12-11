@@ -3980,15 +3980,15 @@
 		"seeker": {
 			"lockedNotice": "Du hast diesen Chat gelöscht. Er wird am {{day}} endgültig entfernt.",
 			"lockedNoticeUnknown": "Du hast diesen Chat gelöscht. Er wird nach Ablauf der Löschfrist endgültig entfernt.",
-			"undoFailed": "Rückgängig machen hat nicht geklappt. Bitte versuche es erneut."
+			"undoFailedText": "Bitte versuche es erneut."
 		},
 		"deleteChat": {
 			"text": "Der Chat wird {{window}} endgültig gelöscht; bis dahin kannst du das rückgängig machen.",
-			"failed": "Der Chat konnte nicht gelöscht werden. Bitte versuche es erneut."
+			"failedText": "Bitte versuche es erneut."
 		},
 		"deleteAccount": {
 			"text": "Dein Konto und deine Chats werden {{window}} endgültig gelöscht; bis dahin kann deine Beratung die Chats noch lesen, aber nicht mehr antworten.",
-			"failed": "Das Konto konnte nicht gelöscht werden. Bitte versuche es erneut.",
+			"failedText": "Bitte versuche es erneut.",
 			"doneText": "Dein Konto ist spätestens am {{date}} vollständig gelöscht.",
 			"doneTextUnknownWindow": "Dein Konto wird nach Ablauf der Löschfrist vollständig gelöscht."
 		},

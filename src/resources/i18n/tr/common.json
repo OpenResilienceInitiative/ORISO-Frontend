@@ -9816,7 +9816,8 @@
 			"lockedNotice": "Bu sohbeti sildiniz. {{day}} tarihinde kalıcı olarak kaldırılacak.",
 			"lockedNoticeUnknown": "Bu sohbeti sildiniz. Silme süresi dolduğunda kalıcı olarak kaldırılacak.",
 			"undo": "Geri al",
-			"undoFailed": "Geri alma işe yaramadı. Lütfen tekrar deneyin."
+			"undoFailedTitle": "Geri alma işe yaramadı.",
+			"undoFailedText": "Lütfen tekrar deneyin."
 		},
 		"deleteChat": {
 			"menu": "Sohbeti sil",
@@ -9824,7 +9825,8 @@
 			"text": "Sohbet {{window}} kalıcı olarak silinir; o zamana kadar bunu geri alabilirsiniz.",
 			"cancel": "İptal",
 			"confirm": "Sohbeti sil",
-			"failed": "Sohbet silinemedi. Lütfen tekrar deneyin."
+			"failedTitle": "Sohbet silinemedi.",
+			"failedText": "Lütfen tekrar deneyin."
 		},
 		"deleteAccount": {
 			"title": "Hesap silinsin mi?",
@@ -9833,7 +9835,8 @@
 			"passwordWrong": "Şifre doğru değil.",
 			"cancel": "İptal",
 			"confirm": "Hesabı sil",
-			"failed": "Hesap silinemedi. Lütfen tekrar deneyin.",
+			"failedTitle": "Hesap silinemedi.",
+			"failedText": "Lütfen tekrar deneyin.",
 			"doneTitle": "Silme işlemi sürüyor",
 			"doneText": "Hesabınız en geç {{date}} tarihinde tamamen silinmiş olur.",
 			"doneTextUnknownWindow": "Hesabınız silme süresi dolduğunda tamamen silinir.",

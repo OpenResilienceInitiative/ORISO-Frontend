@@ -3,9 +3,13 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { apiPutDearchive } from '../../api/apiPutDearchive';
 import { FETCH_ERRORS } from '../../api/fetchData';
+import { errorSnackbarEntry } from '../m3Snackbar/errorSnackbarEntry';
+import { appSnackbarStack } from '../m3Snackbar/snackbarStack';
+import { ReadOnlyComposerNotice } from '../session/ReadOnlyComposerNotice';
 import { formatDeletionDay } from './deletionWindow';
 import { canUndoDeletion, PendingDeletion } from './pendingDeletion';
-import './sessionDeletion.styles.scss';
+
+export const UNDO_DELETION_FAILED_ID = 'session-deletion-undo-failed';
 
 export interface DeletionLockedComposerNoticeProps {
 	pending: PendingDeletion;
@@ -19,7 +23,8 @@ export interface DeletionLockedComposerNoticeProps {
  * ORISO-Frontend#2974, ADR-049 D1/D3: takes the composer's place while a
  * deleted chat waits in the archive. Nobody writes in it any more. The
  * counsellor reads "Nur lesen"; the advice seeker who deleted the chat can
- * undo it here until the window ends.
+ * undo it here until the window ends. A failed undo is reported with the
+ * app's error pop-up (#2322).
  */
 export const DeletionLockedComposerNotice = ({
 	pending,
@@ -28,7 +33,7 @@ export const DeletionLockedComposerNotice = ({
 	onUndone
 }: DeletionLockedComposerNoticeProps) => {
 	const { t: translate, i18n } = useTranslation();
-	const [state, setState] = useState<'idle' | 'busy' | 'failed'>('idle');
+	const [busy, setBusy] = useState(false);
 	const day = formatDeletionDay(pending.dueAt, i18n.language);
 	const canUndo =
 		viewer === 'seeker' &&
@@ -37,23 +42,36 @@ export const DeletionLockedComposerNotice = ({
 		Boolean(onUndone);
 
 	const undo = () => {
-		if (!sessionId || !onUndone) return;
-		setState('busy');
+		if (!sessionId || !onUndone || busy) return;
+		setBusy(true);
+		appSnackbarStack.dismiss(UNDO_DELETION_FAILED_ID);
 		apiPutDearchive(sessionId, [FETCH_ERRORS.CATCH_ALL_EXCEPT_UNAUTHORIZED])
 			.then(() => {
-				setState('idle');
+				setBusy(false);
 				onUndone();
 			})
-			.catch(() => setState('failed'));
+			.catch(() => {
+				setBusy(false);
+				appSnackbarStack.enqueue(
+					errorSnackbarEntry({
+						id: UNDO_DELETION_FAILED_ID,
+						title: translate(
+							'sessionDeletion.seeker.undoFailedTitle'
+						),
+						text: translate(
+							'sessionDeletion.seeker.undoFailedText'
+						),
+						t: translate
+					})
+				);
+			});
 	};
 
 	return (
-		<div className="session__pseudonymActionBarSlot">
-			<output
-				className="session__readOnlyNote deletionLockedNotice"
-				data-cy="deletion-locked-notice"
-			>
-				{viewer === 'counsellor'
+		<ReadOnlyComposerNotice
+			testId="deletion-locked-notice"
+			message={
+				viewer === 'counsellor'
 					? translate('sessionDeletion.counsellor.readOnly')
 					: day
 						? translate('sessionDeletion.seeker.lockedNotice', {
@@ -61,26 +79,18 @@ export const DeletionLockedComposerNotice = ({
 							})
 						: translate(
 								'sessionDeletion.seeker.lockedNoticeUnknown'
-							)}
-				{state === 'failed' && (
-					<span className="session__readOnlyNoteDetail" role="alert">
-						{' '}
-						{translate('sessionDeletion.seeker.undoFailed')}
-					</span>
-				)}
-			</output>
-			{canUndo && (
-				<button
-					type="button"
-					className="session__readOnlyExtend"
-					onClick={undo}
-					disabled={state === 'busy'}
-					aria-busy={state === 'busy'}
-					data-cy="deletion-undo"
-				>
-					{translate('sessionDeletion.seeker.undo')}
-				</button>
-			)}
-		</div>
+							)
+			}
+			action={
+				canUndo
+					? {
+							label: translate('sessionDeletion.seeker.undo'),
+							onClick: undo,
+							busy,
+							testId: 'deletion-undo'
+						}
+					: undefined
+			}
+		/>
 	);
 };

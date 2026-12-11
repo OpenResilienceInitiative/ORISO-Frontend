@@ -9731,7 +9731,8 @@
 			"lockedNotice": "You deleted this chat. It will be removed for good on {{day}}.",
 			"lockedNoticeUnknown": "You deleted this chat. It will be removed for good when the deletion period ends.",
 			"undo": "Undo",
-			"undoFailed": "Undo did not work. Please try again."
+			"undoFailedTitle": "Undo did not work.",
+			"undoFailedText": "Please try again."
 		},
 		"deleteChat": {
 			"menu": "Delete chat",
@@ -9739,7 +9740,8 @@
 			"text": "The chat will be deleted for good {{window}}; until then you can undo this.",
 			"cancel": "Cancel",
 			"confirm": "Delete chat",
-			"failed": "The chat could not be deleted. Please try again."
+			"failedTitle": "The chat could not be deleted.",
+			"failedText": "Please try again."
 		},
 		"deleteAccount": {
 			"title": "Delete account?",
@@ -9748,7 +9750,8 @@
 			"passwordWrong": "The password is not correct.",
 			"cancel": "Cancel",
 			"confirm": "Delete account",
-			"failed": "The account could not be deleted. Please try again.",
+			"failedTitle": "The account could not be deleted.",
+			"failedText": "Please try again.",
 			"doneTitle": "Deletion is under way",
 			"doneText": "Your account will be fully deleted by {{date}} at the latest.",
 			"doneTextUnknownWindow": "Your account will be fully deleted when the deletion period ends.",

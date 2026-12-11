@@ -15,7 +15,8 @@ import {
 	it,
 	vi
 } from 'vite-plus/test';
-import { DeleteAccount } from './DeleteAccount';
+import { DELETE_ACCOUNT_FAILED_ID, DeleteAccount } from './DeleteAccount';
+import { appSnackbarStack } from '../m3Snackbar/snackbarStack';
 import type { ButtonItem } from '../button/Button';
 
 const calls = vi.hoisted(() => ({
@@ -232,13 +233,25 @@ describe('DeleteAccount', () => {
 		expect(calls.cleanup).not.toHaveBeenCalled();
 	});
 
-	it('says so when the server fails for another reason', async () => {
+	it('reports another server failure with the error pop-up, not in the dialog (#2322)', async () => {
+		appSnackbarStack.clear();
 		calls.deleteAccount.mockRejectedValueOnce(new Error('CATCH_ALL'));
 		confirmDeletion();
 
-		expect(
-			await screen.findByText('sessionDeletion.deleteAccount.failed')
-		).toBeTruthy();
+		await waitFor(() =>
+			expect(
+				appSnackbarStack
+					.getSnapshot()
+					.map((entry) => [entry.id, entry.announcement])
+			).toEqual([
+				[
+					DELETE_ACCOUNT_FAILED_ID,
+					'sessionDeletion.deleteAccount.failedTitle. sessionDeletion.deleteAccount.failedText'
+				]
+			])
+		);
+		expect(screen.queryByTestId('delete-account-dialog')).toBeNull();
 		expect(calls.cleanup).not.toHaveBeenCalled();
+		appSnackbarStack.clear();
 	});
 });

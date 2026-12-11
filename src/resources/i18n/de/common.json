@@ -9806,7 +9806,8 @@
 			"lockedNotice": "Sie haben diesen Chat gelöscht. Er wird am {{day}} endgültig entfernt.",
 			"lockedNoticeUnknown": "Sie haben diesen Chat gelöscht. Er wird nach Ablauf der Löschfrist endgültig entfernt.",
 			"undo": "Rückgängig machen",
-			"undoFailed": "Rückgängig machen hat nicht geklappt. Bitte versuchen Sie es erneut."
+			"undoFailedTitle": "Rückgängig machen hat nicht geklappt.",
+			"undoFailedText": "Bitte versuchen Sie es erneut."
 		},
 		"deleteChat": {
 			"menu": "Chat löschen",
@@ -9814,7 +9815,8 @@
 			"text": "Der Chat wird {{window}} endgültig gelöscht; bis dahin können Sie das rückgängig machen.",
 			"cancel": "Abbrechen",
 			"confirm": "Chat löschen",
-			"failed": "Der Chat konnte nicht gelöscht werden. Bitte versuchen Sie es erneut."
+			"failedTitle": "Der Chat konnte nicht gelöscht werden.",
+			"failedText": "Bitte versuchen Sie es erneut."
 		},
 		"deleteAccount": {
 			"title": "Konto löschen?",
@@ -9823,7 +9825,8 @@
 			"passwordWrong": "Das Passwort ist nicht korrekt.",
 			"cancel": "Abbrechen",
 			"confirm": "Konto löschen",
-			"failed": "Das Konto konnte nicht gelöscht werden. Bitte versuchen Sie es erneut.",
+			"failedTitle": "Das Konto konnte nicht gelöscht werden.",
+			"failedText": "Bitte versuchen Sie es erneut.",
 			"doneTitle": "Die Löschung läuft",
 			"doneText": "Ihr Konto ist spätestens am {{date}} vollständig gelöscht.",
 			"doneTextUnknownWindow": "Ihr Konto wird nach Ablauf der Löschfrist vollständig gelöscht.",

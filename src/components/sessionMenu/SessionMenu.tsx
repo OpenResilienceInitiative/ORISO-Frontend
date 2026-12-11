@@ -162,6 +162,9 @@ import { RestoreRefusedDialog } from '../sessionDeletion/RestoreRefusedDialog';
 import { DeleteChatDialog } from '../sessionDeletion/DeleteChatDialog';
 import { useSeekerDeletionWindows } from '../sessionDeletion/useDeletionWindows';
 import { ReactComponent as DeleteChatIcon } from '../../resources/img/icons/trash.svg';
+import { errorSnackbarEntry } from '../m3Snackbar/errorSnackbarEntry';
+import { appSnackbarStack } from '../m3Snackbar/snackbarStack';
+
 import {
 	canEndTopicDuplicate,
 	canRecommendFurtherCounselling
@@ -178,6 +181,9 @@ import { isAnonymousAsker } from '../termsandconditions/isAnonymousAsker';
 import { emitTourEvent } from '../productTour/tourEvents';
 import { GROUP_CIRCLE_STOP_DIALOG_LEFT } from '../productTour/tours/groupCircleTour';
 import { anonymousEndChatLabelKey } from './anonymousEndChatLabel';
+
+// FE#2974: the same failure twice replaces the first pop-up.
+const DELETE_CHAT_FAILED_ID = 'session-delete-chat-failed';
 
 export interface SessionMenuProps {
 	hasUserInitiatedStopOrLeaveRequest: React.MutableRefObject<boolean>;
@@ -787,7 +793,7 @@ export const SessionMenu = (props: SessionMenuProps) => {
 			!hasUserAuthority(AUTHORITIES.CONSULTANT_DEFAULT, userData)
 	);
 	const [deleteChatState, setDeleteChatState] = useState<
-		'closed' | 'open' | 'busy' | 'failed'
+		'closed' | 'open' | 'busy'
 	>('closed');
 
 	if (redirectToSessionsList) {
@@ -896,13 +902,29 @@ export const SessionMenu = (props: SessionMenuProps) => {
 		const sessionId = activeSession.item?.id;
 		if (sessionId === undefined || deleteChatState === 'busy') return;
 		setDeleteChatState('busy');
+		appSnackbarStack.dismiss(DELETE_CHAT_FAILED_ID);
 		apiDeleteSessionAndUser(sessionId)
 			.then(() => {
 				setDeleteChatState('closed');
 				// The chat comes back read-only, with its deletion date and the undo.
 				reloadActiveSession?.();
 			})
-			.catch(() => setDeleteChatState('failed'));
+			.catch(() => {
+				// #2322: the app's error pop-up, not a line in the dialog.
+				setDeleteChatState('closed');
+				appSnackbarStack.enqueue(
+					errorSnackbarEntry({
+						id: DELETE_CHAT_FAILED_ID,
+						title: translate(
+							'sessionDeletion.deleteChat.failedTitle'
+						),
+						text: translate(
+							'sessionDeletion.deleteChat.failedText'
+						),
+						t: translate
+					})
+				);
+			});
 	};
 	const callButtonsShown = callControlsShown || askerCallInfoShown;
 	const videoButtonShown = callButtonsShown && isVideoCallsEnabled;
@@ -1957,7 +1979,6 @@ export const SessionMenu = (props: SessionMenuProps) => {
 						: deletionWindows.session
 				}
 				busy={deleteChatState === 'busy'}
-				failed={deleteChatState === 'failed'}
 				onConfirm={handleDeleteChat}
 				onCancel={() => setDeleteChatState('closed')}
 			/>

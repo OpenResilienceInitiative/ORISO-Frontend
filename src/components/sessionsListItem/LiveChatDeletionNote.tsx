@@ -24,6 +24,24 @@ export const deletionDeadlineOf = (
 };
 
 /**
+ * The chip on a list card that says until when an archived chat stays
+ * readable. A live chat's clean-up (below) and a chat the advice seeker
+ * deleted (FE#2974, `PendingDeletionListNote`) share it.
+ */
+export const DeletionDeadlineChip = ({
+	children,
+	testId
+}: {
+	/** Already translated. */
+	children: React.ReactNode;
+	testId?: string;
+}) => (
+	<span className="sessionsListItem__liveChatDeletion" data-cy={testId}>
+		{children}
+	</span>
+);
+
+/**
  * A live chat in the counsellor's archive stays readable until its clean-up
  * (product decision, Dec 2026). The card says by when.
  */
@@ -49,8 +67,8 @@ export const LiveChatDeletionNote = ({
 		}
 	);
 	return (
-		<span className="sessionsListItem__liveChatDeletion">
+		<DeletionDeadlineChip>
 			{translate('liveChat.archive.deletedBy', { date })}
-		</span>
+		</DeletionDeadlineChip>
 	);
 };
