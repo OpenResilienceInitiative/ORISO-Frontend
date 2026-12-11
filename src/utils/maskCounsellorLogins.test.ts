@@ -142,6 +142,12 @@ describe('maskCounsellorLogins', () => {
 				}
 			)
 		).toBe('Eine andere Beratungsperson übernimmt um @10:30.');
+		// A login-shaped Matrix ID also on a server without a dot.
+		expect(
+			maskCounsellorLogins('@mona_at_trail.ist:server übernimmt.', {
+				language: 'de'
+			})
+		).toBe('Eine andere Beratungsperson übernimmt.');
 	});
 
 	it('leaves an e-mail address whose local part contains "_at_" intact', () => {

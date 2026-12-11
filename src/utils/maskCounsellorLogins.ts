@@ -45,6 +45,8 @@ const LOGIN_TOKEN_SOURCE =
 	// A Matrix ID on a real server ("@karina.p:oriso.invalid"); "@10:30" has
 	// no dotted server and stays.
 	`@[^${STOP}@:]+:[a-z0-9-]+(?:\\.[a-z0-9-]+)*\\.[a-z]{2,}` +
+	// A login-shaped Matrix ID ("@mona_at_x.de:server") on any server.
+	`|@[^${STOP}@:]*_at_[^${STOP}@:]+:[a-z0-9.-]*[a-z0-9]` +
 	// The Keycloak login ("x_at_y.de"), never part of an e-mail address.
 	`|[^${STOP}@]+_at_[^${STOP}@.]+(?:\\.[^${STOP}@.,;:!?]+)+` +
 	`)${TOKEN_END}`;
