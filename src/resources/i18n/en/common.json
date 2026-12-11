@@ -7980,7 +7980,8 @@
 			"groupCall": "Group call",
 			"endsCurrentUnnamed": "Answering ends your current call.",
 			"bubble": "Call with {{name}}, {{duration}}",
-			"bubbleControls": "Call controls"
+			"bubbleControls": "Call controls",
+			"bubbleMuted": "Call with {{name}}, {{duration}}, muted"
 		},
 		"share": {
 			"signInToJoin": "Sign in to join this call.",

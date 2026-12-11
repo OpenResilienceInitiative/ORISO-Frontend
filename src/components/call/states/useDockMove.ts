@@ -242,7 +242,8 @@ export const useDockMove = (
 		if (!held || held.pointerId !== event.pointerId) return;
 		drag.current = null;
 		if (!held.dragging) return;
-		dragged.current = true;
+		// A cancel makes no click: nothing would ask, so nothing is kept.
+		dragged.current = event.type !== 'pointercancel';
 		const released =
 			event.type === 'pointercancel'
 				? null
@@ -314,6 +315,21 @@ export const useDockMove = (
 		if (moveMode) endMoveMode(true);
 	};
 
+	const bubble = screenSize.width <= PHONE_MAX_WIDTH;
+	// Bubble ↔ pill (a rotated phone, a resized window): the held element
+	// is gone, so the move mode ends where it began and focus goes to the
+	// new grip or bubble instead of falling to the page.
+	const wasBubble = React.useRef(bubble);
+	React.useEffect(() => {
+		if (wasBubble.current === bubble) return;
+		wasBubble.current = bubble;
+		if (!moveMode) return;
+		endMoveMode(false);
+		gripRef.current?.focus();
+		// Only on the switch itself.
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [bubble]);
+
 	/** Whether the click now arriving ends a drag; asks only once. */
 	const consumeDrag = () => {
 		const was = dragged.current;
@@ -324,8 +340,10 @@ export const useDockMove = (
 	return {
 		placement,
 		/** A phone: the dock is the round bubble. */
-		bubble: screenSize.width <= PHONE_MAX_WIDTH,
+		bubble,
 		consumeDrag,
+		/** Ends the move mode where the dock is now (a tap on a phone). */
+		putDown: () => endMoveMode(true),
 		held: dragging || moveMode,
 		moveMode,
 		announcement,

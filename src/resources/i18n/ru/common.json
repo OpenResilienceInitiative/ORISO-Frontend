@@ -8086,7 +8086,8 @@
 			"groupCall": "Групповой звонок",
 			"endsCurrentUnnamed": "Если вы ответите, текущий разговор завершится.",
 			"bubble": "Звонок с {{name}}, {{duration}}",
-			"bubbleControls": "Управление звонком"
+			"bubbleControls": "Управление звонком",
+			"bubbleMuted": "Звонок с {{name}}, {{duration}}, микрофон выключен"
 		},
 		"share": {
 			"signInToJoin": "Войдите, чтобы присоединиться к звонку.",

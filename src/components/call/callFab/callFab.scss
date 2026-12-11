@@ -71,6 +71,13 @@
 		&[aria-pressed='true'] {
 			background: var(--call-fab-answer);
 			color: var(--call-fab-on-answer);
+
+			/* Not by colour alone: in forced colours "pressed" stays visible. */
+			@media (forced-colors: active) {
+				forced-color-adjust: none;
+				background: Highlight;
+				color: HighlightText;
+			}
 		}
 	}
 

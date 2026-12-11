@@ -61,8 +61,33 @@ export interface MinimizedCallDockProps {
 
 /** The bubble's controls fold away after this long without input. */
 const CONTROLS_IDLE_MS = 5000;
-/** Room the controls need above the bubble (5 × 44 + gaps), else below. */
-const CONTROLS_ROOM = 300;
+const CONTROL_SIZE = 44;
+const CONTROL_GAP = 8;
+/** The gap between the bubble and its controls, and to the screen edge. */
+const CONTROLS_OFFSET = 16;
+const SCREEN_MARGIN = 12;
+
+type ControlsSide = 'above' | 'below' | 'start' | 'end';
+
+/**
+ * Where the bubble's controls open: above it, else below it, else (a
+ * phone on its side, a keyboard open) in a row beside it, towards the
+ * middle of the screen. Never off the screen.
+ */
+export const controlsSideFor = (
+	bubble: Pick<DOMRect, 'top' | 'bottom' | 'left' | 'right'>,
+	viewport: { width: number; height: number },
+	count: number
+): ControlsSide => {
+	const needed =
+		count * CONTROL_SIZE + (count - 1) * CONTROL_GAP + CONTROLS_OFFSET;
+	if (bubble.top - SCREEN_MARGIN >= needed) return 'above';
+	if (viewport.height - bubble.bottom - SCREEN_MARGIN >= needed)
+		return 'below';
+	return (bubble.left + bubble.right) / 2 > viewport.width / 2
+		? 'start'
+		: 'end';
+};
 /** The avatar fills the 64 px bubble, less its 2 px ring. */
 const BUBBLE_AVATAR = 60;
 
@@ -158,45 +183,94 @@ export const MinimizedCallDock: React.FC<MinimizedCallDockProps> = ({
 
 	// ── The phone's bubble (FE#2926, variant A) ─────────────────────────
 	const [controlsOpen, setControlsOpen] = React.useState(false);
-	// Opened by keyboard or a screen reader: focus goes in, no timer runs.
+	// Opened by keyboard or a screen reader: focus goes in.
 	const [openedByKey, setOpenedByKey] = React.useState(false);
+	// A key was used while open: no timer takes the controls away from a
+	// keyboard user (WCAG 2.2.1). A tap that focuses a button is no key.
+	const [keyUsed, setKeyUsed] = React.useState(false);
+	const [controlsSide, setControlsSide] =
+		React.useState<ControlsSide>('above');
 	const controlsId = React.useId();
 	const controlsRef = React.useRef<HTMLFieldSetElement>(null);
 	const [lastInput, setLastInput] = React.useState(0);
 	const bubbleOnPhone = move.bubble;
 	// Back on a desktop: the pill has no bubble controls to keep open.
 	if (!bubbleOnPhone && controlsOpen) setControlsOpen(false);
+	const controlCount = isVideo && onToggleCamera ? 5 : 4;
 	const closeControls = (restoreFocus = false) => {
 		setControlsOpen(false);
 		if (restoreFocus) move.gripProps.ref.current?.focus();
+	};
+	const openControls = (byKey: boolean) => {
+		const dock = dockRef.current;
+		setControlsSide(
+			dock
+				? controlsSideFor(
+						dock.getBoundingClientRect(),
+						{
+							width: window.innerWidth,
+							height: window.innerHeight
+						},
+						controlCount
+					)
+				: 'above'
+		);
+		setOpenedByKey(byKey);
+		setKeyUsed(byKey);
+		setLastInput(Date.now());
+		setControlsOpen(true);
 	};
 	React.useLayoutEffect(() => {
 		if (controlsOpen && openedByKey)
 			controlsRef.current?.querySelector<HTMLElement>('button')?.focus();
 	}, [controlsOpen, openedByKey]);
-	// Left alone for 5 s after a tap, the controls fold away; never while
-	// focus is inside them (WCAG 2.2.1).
+	// Left alone for 5 s after a tap, the controls fold away.
 	React.useEffect(() => {
-		if (!controlsOpen || openedByKey) return;
-		const timer = window.setTimeout(() => {
-			if (controlsRef.current?.contains(document.activeElement)) return;
-			setControlsOpen(false);
-		}, CONTROLS_IDLE_MS);
+		if (!controlsOpen || keyUsed) return;
+		const timer = window.setTimeout(
+			() => setControlsOpen(false),
+			CONTROLS_IDLE_MS
+		);
 		return () => window.clearTimeout(timer);
-	}, [controlsOpen, openedByKey, lastInput]);
-	// Near the top there is no room above: the controls open below.
-	const controlsSide =
-		move.placement && move.placement.y < CONTROLS_ROOM ? 'below' : 'above';
+	}, [controlsOpen, keyUsed, lastInput]);
+	// While open: any key marks a keyboard user; Escape (from the bubble or
+	// a control) folds the controls back onto the bubble; focus leaving the
+	// dock (Tab past the last control) folds them too.
+	React.useEffect(() => {
+		const dock = dockRef.current;
+		if (!controlsOpen || !dock) return;
+		const onKeyDown = (event: KeyboardEvent) => {
+			setKeyUsed(true);
+			if (event.key !== 'Escape') return;
+			event.preventDefault();
+			event.stopPropagation();
+			setControlsOpen(false);
+			move.gripProps.ref.current?.focus();
+		};
+		const onFocusOut = (event: FocusEvent) => {
+			const next = event.relatedTarget;
+			if (next instanceof Node && !dock.contains(next))
+				setControlsOpen(false);
+		};
+		dock.addEventListener('keydown', onKeyDown);
+		dock.addEventListener('focusout', onFocusOut);
+		return () => {
+			dock.removeEventListener('keydown', onKeyDown);
+			dock.removeEventListener('focusout', onFocusOut);
+		};
+	}, [controlsOpen, move.gripProps.ref]);
 
 	const onBubbleClick = (event: React.MouseEvent<HTMLButtonElement>) => {
-		if (move.consumeDrag() || move.moveMode) return;
-		if (controlsOpen) {
-			closeControls();
+		// The release of a drag is no tap.
+		if (event.detail > 0 && move.consumeDrag()) return;
+		// In the move mode a tap (or a screen reader's activation) puts it
+		// down: a phone has no arrow keys or Enter to end it.
+		if (move.moveMode) {
+			move.putDown();
 			return;
 		}
-		setOpenedByKey(event.detail === 0);
-		setLastInput(Date.now());
-		setControlsOpen(true);
+		if (controlsOpen) closeControls();
+		else openControls(event.detail === 0);
 	};
 	const onBubbleKeyDown = (event: React.KeyboardEvent<HTMLButtonElement>) => {
 		if (move.moveMode) move.gripProps.onKeyDown(event);
@@ -204,21 +278,17 @@ export const MinimizedCallDock: React.FC<MinimizedCallDockProps> = ({
 	const onBubbleKeyUp = (event: React.KeyboardEvent<HTMLButtonElement>) => {
 		if (move.moveMode) move.gripProps.onKeyUp(event);
 	};
-	// Escape folds the controls back onto the bubble. A listener, not a
-	// handler prop: the group itself is no control.
-	React.useEffect(() => {
-		const group = controlsRef.current;
-		if (!controlsOpen || !group) return;
-		const onKeyDown = (event: KeyboardEvent) => {
-			if (event.key !== 'Escape') return;
-			event.preventDefault();
-			event.stopPropagation();
-			setControlsOpen(false);
-			move.gripProps.ref.current?.focus();
-		};
-		group.addEventListener('keydown', onKeyDown);
-		return () => group.removeEventListener('keydown', onKeyDown);
-	}, [controlsOpen, move.gripProps.ref]);
+	// A tap on the bubble is its own toggle, not a tap "away" (a touch
+	// screen's touchend comes before the click and would reopen them).
+	const onClickAway = (event: MouseEvent | TouchEvent) => {
+		const target = event.target;
+		if (
+			target instanceof Node &&
+			move.gripProps.ref.current?.contains(target)
+		)
+			return;
+		closeControls();
+	};
 
 	const bubbleView = (
 		<>
@@ -226,10 +296,12 @@ export const MinimizedCallDock: React.FC<MinimizedCallDockProps> = ({
 				type="button"
 				ref={move.gripProps.ref}
 				className="minimized-call-dock__bubble"
-				aria-label={t('calls.states.bubble', {
-					name: party.name,
-					duration
-				})}
+				aria-label={t(
+					isMuted
+						? 'calls.states.bubbleMuted'
+						: 'calls.states.bubble',
+					{ name: party.name, duration }
+				)}
 				aria-expanded={controlsOpen}
 				aria-controls={controlsOpen ? controlsId : undefined}
 				onPointerDown={move.gripProps.onPointerDown}
@@ -260,7 +332,7 @@ export const MinimizedCallDock: React.FC<MinimizedCallDockProps> = ({
 				</span>
 			</button>
 			{controlsOpen && (
-				<ClickAwayListener onClickAway={() => closeControls()}>
+				<ClickAwayListener onClickAway={onClickAway}>
 					<fieldset
 						ref={controlsRef}
 						id={controlsId}

@@ -779,6 +779,24 @@
 		bottom: auto;
 		flex-direction: column;
 	}
+
+	/* No room above or below (a phone on its side): a row beside it. */
+	&[data-controls='start'] .minimized-call-dock__controls,
+	&[data-controls='end'] .minimized-call-dock__controls {
+		top: 10px;
+		bottom: auto;
+		left: auto;
+	}
+
+	&[data-controls='start'] .minimized-call-dock__controls {
+		right: calc(100% + 16px);
+		flex-direction: row-reverse;
+	}
+
+	&[data-controls='end'] .minimized-call-dock__controls {
+		left: calc(100% + 16px);
+		flex-direction: row;
+	}
 }
 
 /* MUI portals the menu outside the layer; it uses the shared menu atoms. */

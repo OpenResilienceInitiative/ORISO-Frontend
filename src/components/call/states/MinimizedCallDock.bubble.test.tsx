@@ -75,7 +75,26 @@ beforeEach(() => {
 		function (this: HTMLElement) {
 			if (!this.classList.contains('minimized-call-dock'))
 				return new DOMRect(0, 0, 0, 0);
-			return new DOMRect(REST.x, REST.y, BUBBLE, BUBBLE);
+			// jsdom lays nothing out: the place comes from the style.
+			if (this.getAttribute('data-placed') === 'true') {
+				const inset = Number.parseFloat(
+					this.style.getPropertyValue('--dock-inset')
+				);
+				const y = Number.parseFloat(
+					this.style.getPropertyValue('--dock-y')
+				);
+				const x =
+					this.getAttribute('data-edge') === 'right'
+						? window.innerWidth - BUBBLE - inset
+						: inset;
+				return new DOMRect(x, y, BUBBLE, BUBBLE);
+			}
+			return new DOMRect(
+				window.innerWidth - 12 - BUBBLE,
+				window.innerHeight - 76 - BUBBLE,
+				BUBBLE,
+				BUBBLE
+			);
 		}
 	);
 });
@@ -111,7 +130,7 @@ const renderDock = (
 };
 
 const bubble = () =>
-	screen.getByRole('button', { name: 'Call with ruhiger Fuchs 432, 12:04' });
+	screen.getByRole('button', { name: /^Call with ruhiger Fuchs 432, 12:04/ });
 const controls = () => screen.queryByRole('group', { name: 'Call controls' });
 const dock = () =>
 	screen.getByRole('region', { name: 'Call with ruhiger Fuchs 432' });
@@ -121,6 +140,10 @@ const tap = (target: HTMLElement) => {
 	fireEvent.pointerUp(target, { clientX: 350, clientY: 730 });
 	fireEvent.click(target, { detail: 1 });
 };
+
+/** MUI's click-away listener arms itself a tick after it mounts. */
+const settle = () =>
+	act(() => new Promise<void>((resolve) => setTimeout(resolve, 0)));
 
 describe('the minimised call on a phone is a bubble (FE#2926)', () => {
 	it('shows the avatar and the running time, and no controls until tapped', () => {
@@ -291,5 +314,117 @@ describe('the minimised call on a phone is a bubble (FE#2926)', () => {
 		expect(dock().classList.contains('minimized-call-dock--bubble')).toBe(
 			false
 		);
+	});
+	// ── From the review (FE#2926) ───────────────────────────────────────
+	it('closes on a second tap on a touch screen, whose touchend comes before the click', async () => {
+		renderDock();
+		tap(bubble());
+		await settle();
+		const b = bubble();
+		fireEvent.pointerDown(b, { clientX: 350, clientY: 730, buttons: 1 });
+		fireEvent.touchStart(b);
+		fireEvent.pointerUp(b, { clientX: 350, clientY: 730 });
+		fireEvent.touchEnd(b);
+		fireEvent.click(b, { detail: 1 });
+		expect(controls()).toBeNull();
+	});
+
+	it('closes on a tap outside', async () => {
+		renderDock();
+		tap(bubble());
+		await settle();
+		fireEvent.click(document.body, { detail: 1 });
+		expect(controls()).toBeNull();
+	});
+
+	it('puts the bubble down with a tap after "Move", for a phone without arrow keys', async () => {
+		renderDock();
+		tap(bubble());
+		await userEvent.click(screen.getByRole('button', { name: 'Move' }));
+		expect(dock().getAttribute('data-dragging')).toBe('true');
+		tap(bubble());
+		expect(dock().getAttribute('data-dragging')).toBeNull();
+		expect(controls()).toBeNull();
+	});
+
+	it('puts the bubble down with a screen-reader activation in move mode', async () => {
+		renderDock();
+		tap(bubble());
+		await userEvent.click(screen.getByRole('button', { name: 'Move' }));
+		fireEvent.click(bubble(), { detail: 0 });
+		expect(dock().getAttribute('data-dragging')).toBeNull();
+	});
+
+	it('still folds away 5 s after a control was tapped (it took focus)', async () => {
+		vi.useFakeTimers({ shouldAdvanceTime: true });
+		renderDock();
+		tap(bubble());
+		const mute = screen.getByRole('button', { name: 'Mute' });
+		mute.focus();
+		fireEvent.click(mute, { detail: 1 });
+		act(() => {
+			vi.advanceTimersByTime(5100);
+		});
+		expect(controls()).toBeNull();
+	});
+
+	it('lays the controls beside the bubble where neither above nor below has room', () => {
+		setViewport(568, 320);
+		renderDock();
+		tap(bubble());
+		expect(dock().getAttribute('data-controls')).toBe('start');
+	});
+
+	it('a drag ended by the browser (pointercancel) does not swallow the next keyboard activation', async () => {
+		renderDock();
+		const from = { clientX: REST.x + 32, clientY: REST.y + 32 };
+		fireEvent.pointerDown(bubble(), { ...from, buttons: 1 });
+		fireEvent.pointerMove(bubble(), {
+			clientX: from.clientX - 100,
+			clientY: from.clientY - 100,
+			buttons: 1
+		});
+		fireEvent.pointerCancel(bubble(), from);
+		bubble().focus();
+		await userEvent.keyboard('{Enter}');
+		expect(controls()).toBeTruthy();
+	});
+
+	it('closes from the bubble with Escape too', async () => {
+		renderDock();
+		tap(bubble());
+		bubble().focus();
+		await userEvent.keyboard('{Escape}');
+		expect(controls()).toBeNull();
+	});
+
+	it('opens with Space', async () => {
+		renderDock();
+		bubble().focus();
+		await userEvent.keyboard(' ');
+		expect(controls()).toBeTruthy();
+	});
+
+	it('ends the move mode and keeps focus on the dock when the screen crosses the phone width', async () => {
+		renderDock();
+		tap(bubble());
+		await userEvent.click(screen.getByRole('button', { name: 'Move' }));
+		act(() => {
+			setViewport(1024, 768);
+			window.dispatchEvent(new Event('resize'));
+		});
+		expect(dock().getAttribute('data-dragging')).toBeNull();
+		expect(document.activeElement).toBe(
+			screen.getByRole('button', { name: 'Move call' })
+		);
+	});
+
+	it('says "muted" in its name while muted', () => {
+		renderDock({ isMuted: true });
+		expect(
+			screen.getByRole('button', {
+				name: 'Call with ruhiger Fuchs 432, 12:04, muted'
+			})
+		).toBeTruthy();
 	});
 });

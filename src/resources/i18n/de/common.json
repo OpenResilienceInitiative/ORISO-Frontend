@@ -8055,7 +8055,8 @@
 			"groupCall": "Gruppenanruf",
 			"endsCurrentUnnamed": "Wenn Sie annehmen, endet Ihr laufendes Gespräch.",
 			"bubble": "Anruf mit {{name}}, {{duration}}",
-			"bubbleControls": "Anrufsteuerung"
+			"bubbleControls": "Anrufsteuerung",
+			"bubbleMuted": "Anruf mit {{name}}, {{duration}}, stummgeschaltet"
 		},
 		"share": {
 			"signInToJoin": "Melden Sie sich an, um diesem Anruf beizutreten.",

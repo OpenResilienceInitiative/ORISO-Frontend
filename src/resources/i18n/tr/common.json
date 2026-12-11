@@ -8065,7 +8065,8 @@
 			"groupCall": "Grup araması",
 			"endsCurrentUnnamed": "Yanıtlarsanız mevcut görüşmeniz sona erer.",
 			"bubble": "{{name}} ile arama, {{duration}}",
-			"bubbleControls": "Arama kontrolleri"
+			"bubbleControls": "Arama kontrolleri",
+			"bubbleMuted": "{{name}} ile arama, {{duration}}, sessizde"
 		},
 		"share": {
 			"signInToJoin": "Bu aramaya katılmak için oturum açın.",

@@ -8039,7 +8039,8 @@
 			"groupCall": "ናይ ጉጅለ ጻውዒት",
 			"endsCurrentUnnamed": "እንተ መሊስኩም፡ ዘሎኩም ዝርርብ ይውዳእ።",
 			"bubble": "ምስ {{name}} ጻውዒት፣ {{duration}}",
-			"bubbleControls": "ምቁጽጻር ጻውዒት"
+			"bubbleControls": "ምቁጽጻር ጻውዒት",
+			"bubbleMuted": "ምስ {{name}} ጻውዒት፣ {{duration}}፣ ድምጺ ጠፊኡ"
 		},
 		"share": {
 			"signInToJoin": "ነዚ ጻውዒት ክትጽንበሩ ናብ ሕሳብኩም እተዉ።",
