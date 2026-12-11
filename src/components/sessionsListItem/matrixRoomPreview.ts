@@ -14,7 +14,7 @@ import {
 	chatEndedText,
 	parseMessagePrefixes
 } from '../message/messageConstants';
-import { askerNameOf } from '../../utils/askerName';
+import { askerNameOf } from '../../utils/askerHandle';
 import {
 	isVoiceMessageFileName,
 	voiceDurationMsFromFileName

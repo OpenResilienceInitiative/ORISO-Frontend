@@ -13,7 +13,7 @@
  * the advice seeker after that hashed animal ("Yak"). Every asker surface now
  * asks this module instead.
  */
-import { decodeUsernameSafely } from './encryptionHelpers';
+import { askerNameOf } from './askerHandle';
 import { LANGUAGE_DATA } from './anonName/data';
 import { type Avatar, generateAvatarForUser } from './pseudonymGenerator';
 import type { AvatarChoice } from './avatarChoice';
@@ -67,27 +67,7 @@ const ANIMAL_PREFIXES: ReadonlyArray<readonly [string, string]> = (() => {
 	return [...prefixes.entries()].sort((a, b) => b[0].length - a[0].length);
 })();
 
-/** A control character or the replacement character: bytes, not text. */
-const isNotText = (char: string): boolean => {
-	const code = char.codePointAt(0) ?? 0;
-	return code < 0x20 || code === 0x7f || code === 0xfffd;
-};
-
-/** The username as people read it: decoded, or '' for a login handle. */
-export const askerNameOf = (raw?: string | null): string => {
-	const value = decodeUsernameSafely((raw ?? '').trim()).trim();
-	// A Matrix id or a mail address is an account handle, not a name; so is
-	// an enc. value that did not decode, or bytes that are not text.
-	if (
-		!value ||
-		value.includes('@') ||
-		/_at_/i.test(value) ||
-		/^enc\./i.test(value) ||
-		[...value].some(isNotText)
-	)
-		return '';
-	return value;
-};
+export { askerNameOf };
 
 /** The artwork of the animal a username starts with, if it starts with one. */
 export const animalFileOfAskerName = (
