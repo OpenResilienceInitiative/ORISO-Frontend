@@ -425,7 +425,23 @@ export const SharePhone: Story = {
  */
 export const ReminderFromMenu: Story = {
 	args: { viewer: 'asker', compact: false, onCreateNew: fn() },
-	render: AddToCalendar.render,
+	render: ({ viewer, compact, onCreateNew }) => {
+		const start = new Date(Date.now() + 86400000);
+		const end = new Date(start.getTime() + 3600000);
+		return (
+			<Conversation
+				viewer={viewer}
+				compact={compact}
+				onCreateNew={onCreateNew}
+				items={[
+					{
+						notice: { kind: 'created', slot: { start, end } },
+						time: '11:19'
+					}
+				]}
+			/>
+		);
+	},
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
 		await userEvent.click(

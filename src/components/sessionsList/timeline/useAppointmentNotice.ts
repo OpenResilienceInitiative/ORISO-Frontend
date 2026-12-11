@@ -32,6 +32,7 @@ export interface AppointmentNotice {
 	start: Date;
 	end?: Date;
 	sessionId: number;
+	appointmentId?: string;
 	matrixRoomId?: string;
 	/** A move: the slot it had before, shown struck through. */
 	previousStart?: Date;
@@ -56,6 +57,7 @@ export const useAppointmentNotice = () => {
 			start,
 			end,
 			sessionId,
+			appointmentId,
 			matrixRoomId,
 			previousStart,
 			previousEnd,
@@ -76,6 +78,7 @@ export const useAppointmentNotice = () => {
 							end,
 							previousStart,
 							previousEnd,
+							appointmentId,
 							description: sentence
 						}
 					)}`
