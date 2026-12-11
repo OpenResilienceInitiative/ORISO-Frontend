@@ -34,7 +34,7 @@ import {
 } from '../../globalState';
 import { STATUS_ARCHIVED } from '../../globalState/interfaces';
 import { MessageDisplayName } from './MessageDisplayName';
-import { formatToHHMM } from '../../utils/dateHelpers';
+import { formatShortLocalDate, formatToHHMM } from '../../utils/dateHelpers';
 import type { ForwardOrigin } from '../messageForward/forwardContent';
 import { markdownToDraft } from 'markdown-draft-js';
 import { stateToHTML } from 'draft-js-export-html';
@@ -2572,9 +2572,8 @@ export const MessageItemComponent = ({
 												'message.forwarded.label',
 												{
 													name: forwarded.senderName,
-													date: new Date(
-														forwarded.ts
-													).toLocaleDateString(
+													date: formatShortLocalDate(
+														forwarded.ts,
 														i18n.language
 													),
 													time: formatToHHMM(
