@@ -533,7 +533,7 @@ const expectSingleBoxComposers = async (canvasElement: HTMLElement) => {
  * recorded supervision topic separate from the configurable assistant sender.
  * The notice remains first in the timeline and has no generic system chrome. */
 const CARIMAT_ORGANISM_PARTS = [
-	'.carimatMessageFrame.erstantwort',
+	'.carimatMessageFrame.erstantwort__message',
 	'.carimatMessageFrame__row',
 	'.carimatMessageFrame__avatarColumn > .carimatMessageFrame__avatar > .carimatMessageFrame__avatarIcon > svg',
 	'.carimatMessageFrame__content',

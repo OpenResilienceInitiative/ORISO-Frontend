@@ -25,6 +25,7 @@ import { isOpaqueDraftScope } from '../../services/draftCryptography';
 import { getCurrentMatrixUserId } from '../../utils/matrixSession';
 import { isMatrixRoomEncrypted } from '../../utils/matrixRoomEncryption';
 import { apiGetSessionRoomBySessionId } from '../../api/apiGetSessionRooms';
+import { useReopenArchivedAfterSend } from './useReopenArchivedAfterSend';
 import { deriveSendButtonState } from './inputField/sendButtonState';
 import { DragHandle } from './inputField/DragHandle';
 import { scrollTimelineToNewest } from './scrollToNewest';
@@ -99,12 +100,13 @@ import {
 	audienceSelectionStorageKeyFor,
 	groupAudienceOptions,
 	resolveMentionCandidates,
+	conversationMentionCandidates,
 	roomMentionMemberIds,
 	roomMemberMentionDirectory,
 	type AudienceKind,
 	type AudienceOption
 } from './audienceOptions';
-import { mentionDirectorySource } from './mentionDirectorySource';
+import { mentionDirectorySource, mentionScope } from './mentionDirectorySource';
 import {
 	AUTHORITIES,
 	getContact,
@@ -160,6 +162,7 @@ import {
 } from '../message/messageConstants';
 import { useE2EE } from '../../hooks/useE2EE';
 import { useLoadRoomMembers } from '../../hooks/useLoadRoomMembers';
+import { useRoomMembershipVersion } from '../../hooks/useRoomMembershipVersion';
 import {
 	apiPostError,
 	ERROR_LEVEL_ERROR,
@@ -1623,6 +1626,14 @@ export const MessageSubmitInterfaceComponent = ({
 		]
 	);
 
+	// #2345: after a new message reached the client room, re-open the case
+	// if this tab missed that the other side archived it.
+	const reopenIfArchivedAfterSend = useReopenArchivedAfterSend({
+		allowDearchive,
+		toSideRoom:
+			Boolean(targetRoomId) || teamDiscussion || Boolean(isSupervisor)
+	});
+
 	const handleMessageSendSuccess = useCallback(
 		(preserveComposer = false) => {
 			reloadSessionAfterSendIfNeeded(
@@ -1929,6 +1940,15 @@ export const MessageSubmitInterfaceComponent = ({
 					teamDiscussion,
 					sentFeedbackMailIntent
 				)
+					.then(() => {
+						// The message is in the room now, whatever the key
+						// step below does (#2345).
+						reopenIfArchivedAfterSend(
+							isAside ||
+								(matrixRoomId || null) !==
+									(clientRoomId || null)
+						);
+					})
 					.then(() => encryptRoom(setE2EEState))
 					.then(() => {
 						onSendButton && onSendButton();
@@ -1989,6 +2009,9 @@ export const MessageSubmitInterfaceComponent = ({
 			} else {
 				// Matrix file upload already sent the message
 				onSendButton && onSendButton();
+				reopenIfArchivedAfterSend(
+					isAside || (matrixRoomId || null) !== (clientRoomId || null)
+				);
 				if (leftChatDuringSend && !preserveComposerOnSuccess) {
 					void retireDraftScope(draftScope);
 				}
@@ -2006,6 +2029,7 @@ export const MessageSubmitInterfaceComponent = ({
 			hasMessageContent,
 			handleAttachmentSendFailure,
 			handleMessageSendSuccess,
+			reopenIfArchivedAfterSend,
 			markAttachmentSending,
 			isSupervisor,
 			matrixClientService,
@@ -2818,6 +2842,18 @@ export const MessageSubmitInterfaceComponent = ({
 		() => resolvedChatSession.matrixRoomId || null,
 		[resolvedChatSession]
 	);
+	// Somebody joining or leaving the room rebuilds the recipients and with
+	// them the @-mention list: in a Gesprächskreis a person who joins after
+	// the composer opened must be offered, one who left must not (#2800).
+	const roomMembershipVersion = useRoomMembershipVersion(
+		matrixClientService,
+		getMatrixRoomId()
+	);
+	// The client syncs with lazyLoadMembers, so a Gesprächskreis entered
+	// directly can lack a silent member until its full membership is loaded.
+	const participantsMembersLoad = useLoadRoomMembers(
+		isSelfHelpGroup ? getMatrixRoomId() : null
+	);
 
 	const deriveLabelFromUserId = useCallback((rawUserId: string) => {
 		if (!rawUserId) {
@@ -3255,6 +3291,8 @@ export const MessageSubmitInterfaceComponent = ({
 		formatAudiencePersonLabel,
 		getMatrixRoomId,
 		audienceRefreshTick,
+		roomMembershipVersion,
+		participantsMembersLoad,
 		sessionSupervisors,
 		agencyConsultantDirectory,
 		mentionDirectoryState,
@@ -4160,6 +4198,9 @@ export const MessageSubmitInterfaceComponent = ({
 	// once on mount, so its getCandidates closure reads through this ref to
 	// always see the current agency directory and room membership.
 	const mentionDataRef = useRef({
+		readConversationCandidates: ():
+			| ReturnType<typeof conversationMentionCandidates>
+			| undefined => undefined,
 		readDirectory: () => agencyConsultantDirectory,
 		directoryState: mentionDirectoryState,
 		readMemberIds: (): string[] => [],
@@ -4181,6 +4222,11 @@ export const MessageSubmitInterfaceComponent = ({
 			: undefined;
 	const liveMentionRoomId = teamMentionRoomId || internalMentionRoomId;
 	useLoadRoomMembers(liveMentionRoomId);
+	// The team room's own joins and leaves, for an open @ list.
+	const liveMentionMembershipVersion = useRoomMembershipVersion(
+		matrixClientService,
+		liveMentionRoomId
+	);
 	const readLiveMentionRoom = () =>
 		liveMentionRoomId
 			? matrixClientService?.getClient?.()?.getRoom?.(liveMentionRoomId)
@@ -4188,7 +4234,55 @@ export const MessageSubmitInterfaceComponent = ({
 	const audienceMentionMemberIds = audienceOptions
 		.filter((option) => option.value !== AUDIENCE_ALL)
 		.map((option) => option.value);
+	// A conversation an advice seeker reads (the chat and its threads) only
+	// names people in it — in a 1:1 only the advice seeker. Colleagues stay
+	// mentionable where no advice seeker reads along: side rooms
+	// (supervision, team) and internal colleague chats.
+	const scopeOfMentions = mentionScope({
+		isAskerOnly:
+			hasUserAuthority(AUTHORITIES.ASKER_DEFAULT, userData) &&
+			!hasUserAuthority(AUTHORITIES.CONSULTANT_DEFAULT, userData),
+		modality: sessionModality,
+		isSideRoom: !!targetRoomId || teamDiscussion
+	});
+	const conversationScope =
+		scopeOfMentions === 'participants' || scopeOfMentions === 'counterpart'
+			? scopeOfMentions
+			: undefined;
+	const conversationRoomId = conversationScope ? getMatrixRoomId() : null;
+	const conversationRoom = conversationRoomId
+		? matrixClientService?.getClient?.()?.getRoom?.(conversationRoomId)
+		: undefined;
+	// A group's people are known once its full membership is in (the
+	// client lazy-loads members); a 1:1 needs only the room.
+	const conversationMentionState: 'ready' | 'loading' | 'error' =
+		!conversationRoom
+			? 'loading'
+			: conversationScope !== 'participants' ||
+				  conversationRoom.membersLoaded?.() !== false
+				? 'ready'
+				: participantsMembersLoad === 'failed'
+					? 'error'
+					: 'loading';
 	mentionDataRef.current = {
+		readConversationCandidates: () => {
+			if (scopeOfMentions === 'none') {
+				// Advice seekers and live chats: silent by design.
+				return [];
+			}
+			if (!conversationScope) {
+				return undefined;
+			}
+			const clientRoomId = getMatrixRoomId();
+			const room = clientRoomId
+				? matrixClientService?.getClient?.()?.getRoom?.(clientRoomId)
+				: undefined;
+			return conversationMentionCandidates(
+				audienceOptions,
+				conversationScope,
+				room
+			);
+		},
 		readDirectory: () =>
 			internalMentionRoomId
 				? roomMemberMentionDirectory(
@@ -4196,7 +4290,16 @@ export const MessageSubmitInterfaceComponent = ({
 						getCurrentMatrixUserId()
 					)
 				: agencyConsultantDirectory,
-		directoryState: mentionDirectoryState,
+		// The conversation's own people need no centre list: only "no list
+		// by design" (advice seekers, live chat) still shows as such. Until
+		// the room is in the client (and, for a group, its full membership),
+		// its people are still loading.
+		directoryState:
+			scopeOfMentions === 'none'
+				? 'unavailable'
+				: conversationScope
+					? conversationMentionState
+					: mentionDirectoryState,
 		// Intentional mentions (#435): audienceOptions already resolves room
 		// members to their real Matrix user id (option.value is member.userId
 		// for room members — see the audience-options effect above), so only
@@ -4212,6 +4315,18 @@ export const MessageSubmitInterfaceComponent = ({
 		selfId: userData?.userId
 	};
 
+	const mentionListenersRef = useRef(new Set<() => void>());
+	// After the render that put the new people into mentionDataRef.
+	useEffect(() => {
+		mentionListenersRef.current.forEach((listener) => listener());
+	}, [
+		audienceOptions,
+		roomMembershipVersion,
+		liveMentionMembershipVersion,
+		participantsMembersLoad,
+		mentionDirectoryState
+	]);
+
 	const mentionProvider = useMemo(
 		() => ({
 			selfId: userData?.userId,
@@ -4226,9 +4341,24 @@ export const MessageSubmitInterfaceComponent = ({
 				translate('message.mention.check', { name }),
 			getCheckedLabel: (count: number) =>
 				translate('message.mention.checked', { value: count }),
+			// An open list follows joins and leaves (#2800).
+			subscribe: (listener: () => void) => {
+				mentionListenersRef.current.add(listener);
+				return () => {
+					mentionListenersRef.current.delete(listener);
+				};
+			},
 			getCandidates: () => {
-				const { readDirectory, readMemberIds, reachOutsideRoom } =
-					mentionDataRef.current;
+				const {
+					readConversationCandidates,
+					readDirectory,
+					readMemberIds,
+					reachOutsideRoom
+				} = mentionDataRef.current;
+				const conversationCandidates = readConversationCandidates();
+				if (conversationCandidates) {
+					return conversationCandidates;
+				}
 				return resolveMentionCandidates(
 					readDirectory(),
 					readMemberIds(),

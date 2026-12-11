@@ -892,26 +892,6 @@ describe('SessionListItemComponent — supervision list marker (ADR-008)', () =>
 		}
 	);
 
-	it('supervisedByMe → supervision badge, no eye, no handover action', async () => {
-		renderItem(
-			makeSession({
-				supervision: {
-					supervisedByMe: true,
-					supervisorConsultantIds: [ME],
-					supervisorDisplayNames: ['Sabine Supervisor']
-				}
-			}),
-			makeUserData(ME)
-		);
-		await nextTick();
-		const badge = screen.getByTestId('supervision-badge');
-		expect(badge.getAttribute('title')).toBe(
-			'sessionList.supervision.badge'
-		);
-		expect(screen.queryByTestId('silent-member-eye')).toBeNull();
-		expect(screen.queryByTestId('case-handover-action')).toBeNull();
-	});
-
 	it('owner sees a supervisor indicator when someone else supervises', async () => {
 		renderItem(
 			makeSession({
@@ -939,30 +919,43 @@ describe('SessionListItemComponent — supervision list marker (ADR-008)', () =>
 		expect(screen.queryByTestId('case-handover-action')).toBeNull();
 	});
 
-	it('supervisor of the session does not get an indicator for themselves', async () => {
+	/*
+	 * Frank, 7 Dec 2026 (variant F): a supervisor's row shows the two people
+	 * the case is about — the counsellor who is helped first, the advice
+	 * seeker second, each with a role — instead of the small supervision
+	 * circle. The kind (Mail …) stays with its word, and the supervision
+	 * icon is always there: a click opens the supervision side room.
+	 * Replaces #1306 ("the modality slot reads Supervision, not Mail").
+	 */
+	it('supervisedByMe → both people in the avatar slot, counsellor first', async () => {
 		renderItem(
 			makeSession({
 				supervision: {
 					supervisedByMe: true,
 					supervisorConsultantIds: [ME],
-					supervisorDisplayNames: ['Me']
+					supervisorDisplayNames: ['Sabine Supervisor']
 				}
 			}),
 			makeUserData(ME)
 		);
 		await nextTick();
-		expect(screen.queryByTestId('supervision-indicator')).toBeNull();
+		expect(screen.queryByTestId('supervision-badge')).toBeNull();
+		expect(screen.queryByTestId('silent-member-eye')).toBeNull();
+		expect(screen.queryByTestId('case-handover-action')).toBeNull();
+		const people = document.querySelector(
+			'[data-cy="supervision-people"]'
+		) as HTMLElement;
+		expect(people).not.toBeNull();
+		const faces = Array.from(
+			people.querySelectorAll('[data-cy="participant-avatar"]')
+		).map((face) => face.getAttribute('aria-label'));
+		expect(faces).toEqual([
+			'Owner, sessionList.toolbar.search.role.consultant',
+			'Asker, sessionList.toolbar.search.role.asker'
+		]);
 	});
 
-	/*
-	 * #1306. The badge above is icon-only — the word "Supervision" lives in
-	 * `title`/`aria-label` — so before this the only VISIBLE word on a
-	 * supervisor's row was "Mail", and the row read as mail counselling to the
-	 * one person it is not. Measured on dev 14.09.2026, the row rendered
-	 * "Migration | 12042 | Heute | harry_braucht_rat_sep14 | Audionachricht |
-	 * Mail" while `supervision-badge` was present.
-	 */
-	it('supervisedByMe → the modality slot reads Supervision, not Mail', async () => {
+	it('supervisedByMe → the counsellor names the card, the advice seeker follows, each with a role', async () => {
 		renderItem(
 			makeSession({
 				supervision: {
@@ -973,22 +966,76 @@ describe('SessionListItemComponent — supervision list marker (ADR-008)', () =>
 			makeUserData(ME)
 		);
 		await nextTick();
-		const modality = screen.getByTestId('supervision-modality');
-		expect(modality.textContent).toContain(
-			'sessionList.toolbar.chips.supervision'
+		const name = document.querySelector('.sessionsListItem__username');
+		expect(name?.textContent).toBe(
+			'OwnersessionList.toolbar.search.role.consultant'
 		);
-		// The consulting type is not shown twice and not shown at all here —
-		// it is one panel to the right, in the client chat the supervisor
-		// reads along with.
+		const asker = screen.getByTestId('supervision-asker');
+		expect(asker.textContent).toBe(
+			'AskersessionList.toolbar.search.role.asker'
+		);
+	});
+
+	it('supervisedByMe → the kind keeps its word and the supervision icon opens the side room', async () => {
+		renderItem(
+			makeSession({
+				supervision: {
+					supervisedByMe: true,
+					supervisorConsultantIds: [ME],
+					supervisorDisplayNames: ['Sabine Supervisor']
+				}
+			}),
+			makeUserData(ME)
+		);
+		await nextTick();
+		expect(screen.queryByTestId('supervision-modality')).toBeNull();
 		expect(
 			document.querySelector(
 				'.sessionsListItem__consultingTypeIcon--nearbyLabel'
-			)
-		).toBeNull();
+			)?.textContent
+		).toBe('sessionList.toolbar.chips.nearby');
+		const indicator = screen.getByTestId('supervision-indicator');
+		expect(indicator.tagName).toBe('BUTTON');
+		mockNavigate.mockClear();
+		fireEvent.click(indicator);
+		expect(mockNavigate).toHaveBeenCalledWith(
+			expect.stringContaining('supervision')
+		);
 	});
 
-	it('uses the real short English modality label while retaining its explanatory tooltip', async () => {
-		localeState.realEnglish = true;
+	it('supervisedByMe → the supervision icon is there without supervisor names and never names the viewer', async () => {
+		renderItem(
+			makeSession({ supervision: { supervisedByMe: true } }),
+			makeUserData(ME)
+		);
+		await nextTick();
+		expect(
+			screen
+				.getByTestId('supervision-indicator')
+				.getAttribute('aria-label')
+		).toBe('sessionList.supervision.badge');
+	});
+
+	it('supervisedByMe → the icon names the other supervisors, not the viewer', async () => {
+		renderItem(
+			makeSession({
+				supervision: {
+					supervisedByMe: true,
+					supervisorConsultantIds: [ME, 'sup-2'],
+					supervisorDisplayNames: ['Me Myself', 'Sabine Supervisor']
+				}
+			}),
+			makeUserData(ME)
+		);
+		await nextTick();
+		expect(
+			screen
+				.getByTestId('supervision-indicator')
+				.getAttribute('aria-label')
+		).toBe('sessionList.supervision.supervisedBy:Sabine Supervisor');
+	});
+
+	it('supervisedByMe → the faces repeat the visible names, so they are no extra tab stops', async () => {
 		renderItem(
 			makeSession({
 				supervision: {
@@ -999,14 +1046,39 @@ describe('SessionListItemComponent — supervision list marker (ADR-008)', () =>
 			makeUserData(ME)
 		);
 		await nextTick();
-		const label = screen
-			.getByTestId('supervision-modality')
-			.querySelector(
-				'.sessionsListItem__consultingTypeIcon--supervisionLabel'
-			);
-		expect(label?.textContent).toBe('Supervision');
-		expect(label?.getAttribute('title')).toBe(
-			'Supervision – you read along in this chat'
+		const holder = document
+			.querySelector('[data-cy="supervision-people"]')
+			?.closest('[inert]');
+		expect(holder).not.toBeNull();
+	});
+
+	it('supervisedByMe → on a read row both names read as read', async () => {
+		renderItem(
+			makeSession({
+				supervision: {
+					supervisedByMe: true,
+					supervisorConsultantIds: [ME]
+				}
+			}),
+			makeUserData(ME)
+		);
+		await nextTick();
+		expect(
+			screen
+				.getByTestId('supervision-asker')
+				.classList.contains('sessionsListItem__supervisionAsker--read')
+		).toBe(true);
+	});
+
+	it('supervisedByMe → a deleted guest reads as deleted, as in the header', async () => {
+		const session = makeSession({
+			supervision: { supervisedByMe: true, supervisorConsultantIds: [ME] }
+		}) as any;
+		session.user = { ...session.user, temporaryAccount: { deleted: true } };
+		renderItem(session, makeUserData(ME));
+		await nextTick();
+		expect(screen.getByTestId('supervision-asker').textContent).toContain(
+			'temporaryAccount.deletedGuest'
 		);
 	});
 
@@ -1043,52 +1115,6 @@ describe('SessionListItemComponent — supervision list marker (ADR-008)', () =>
 		expect(
 			screen.getByTestId('team-discussion-badge').hasAttribute('disabled')
 		).toBe(true);
-	});
-
-	it('supervisedByMe → the icon travels with the word', async () => {
-		renderItem(
-			makeSession({
-				supervision: {
-					supervisedByMe: true,
-					supervisorConsultantIds: [ME]
-				}
-			}),
-			makeUserData(ME)
-		);
-		await nextTick();
-		// Frank, 14.09.2026: "Hauptsache, das Icon ist dabei." Since FE#2494
-		// it is the 32px kind icon (CSS mask), grey like the Mail icon.
-		expect(
-			screen
-				.getByTestId('supervision-modality')
-				.querySelector(
-					'.sessionsListItem__consultingTypeIcon--kindIcon'
-				)
-		).toBeTruthy();
-	});
-
-	it('supervisedByMe → the full word stays reachable when the label truncates', async () => {
-		renderItem(
-			makeSession({
-				supervision: {
-					supervisedByMe: true,
-					supervisorConsultantIds: [ME]
-				}
-			}),
-			makeUserData(ME)
-		);
-		await nextTick();
-		// Truncation itself is CSS (`text-overflow: ellipsis`), which jsdom
-		// does not apply — what must not regress is the `title`, because it is
-		// the only way back to the full word once the label is cut.
-		const label = screen
-			.getByTestId('supervision-modality')
-			.querySelector(
-				'.sessionsListItem__consultingTypeIcon--supervisionLabel'
-			);
-		expect(label?.getAttribute('title')).toBe(
-			'sessionList.supervision.badge'
-		);
 	});
 
 	it('the OWNER of a supervised case keeps the consulting type', async () => {

@@ -13,6 +13,7 @@ import {
 import { v4 as uuid } from 'uuid';
 import { t } from 'i18next';
 import { sendNotification } from '../../utils/notificationHelpers';
+import { osNotificationTitleTemplate } from '../../components/notificationsCenter/eventDescriptors/renderEventStrings';
 import { parseJwt } from '../../utils/parseJWT';
 import {
 	IncomingVideoCallProps,
@@ -76,6 +77,8 @@ import {
 	getEventDescriptor
 } from '../../components/notificationsCenter/eventDescriptors';
 import { refreshAddonRegistries } from '../../addons/addonRegistry';
+import { isQuietRepeatKnock } from '../../components/call/knockNotice/waitingGuests';
+import { signedInAccount } from '../../components/call/knockFallback/knockFallback';
 import { displayFilterStore } from '../../utils/displayFilter/store';
 import {
 	isEventMutedByKind,
@@ -746,6 +749,9 @@ export function NotificationsProvider(props) {
 					);
 				}
 			}
+			// B14: the same person knocking again right after "Ablehnen" stays
+			// in the knock notice, but neither rings nor raises an OS banner.
+			if (isQuietRepeatKnock(event, signedInAccount())) continue;
 			// #1377 "Ton": the user muted this kind of session in the list's
 			// display filter → no sound, whatever the area settings say. Before
 			// the account data is synced the store already holds the local
@@ -781,7 +787,9 @@ export function NotificationsProvider(props) {
 			// copy server text or decrypted counselling content to the lock screen.
 			try {
 				sendNotification(
-					t(descriptor.titleTemplate, { senderDisplayName: '' }),
+					t(osNotificationTitleTemplate(descriptor, event.params), {
+						senderDisplayName: ''
+					}),
 					{
 						family: descriptor.family,
 						eventType: event.eventType,
@@ -828,6 +836,7 @@ export function NotificationsProvider(props) {
 						item.eventType === 'request.new' ||
 						item.eventType === 'request.denied' ||
 						item.eventType === 'inquiry.accepted' ||
+						item.eventType === 'case.handover.granted' ||
 						item.eventType === 'waiting_room.client.joined' ||
 						item.eventType === 'conversation.finished'
 				);
@@ -874,9 +883,12 @@ export function NotificationsProvider(props) {
 						source: 'notification-feed'
 					});
 				}
+				// #2934: a handover changes the counsellor of that one case; the
+				// open chat reloads it so the header and names follow the owner.
 				for (const item of newEvents) {
 					if (
 						(item.eventType !== 'inquiry.accepted' &&
+							item.eventType !== 'case.handover.granted' &&
 							(item.eventType !== 'request.denied' ||
 								initialReconciliation)) ||
 						item.sourceSessionId == null

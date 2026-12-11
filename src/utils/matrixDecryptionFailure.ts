@@ -19,6 +19,21 @@ export const isUndecryptedRoomEvent = (event: any): boolean => {
 };
 
 /**
+ * True while the SDK has not finished with the event: it is being decrypted
+ * (or retried), or decryption has not started yet. Such an event counts as
+ * unreadable for display, but it is no evidence that a key is missing: a
+ * new Megolm session's key often reaches this device a moment after the
+ * session's first event (#2858).
+ */
+export const isDecryptionPending = (event: any): boolean =>
+	event?.isBeingDecrypted?.() === true ||
+	event?.shouldAttemptDecryption?.() === true;
+
+/** Unreadable, and the SDK has finished trying: a failure that stays. */
+export const isSettledDecryptionFailure = (event: any): boolean =>
+	isUndecryptedRoomEvent(event) && !isDecryptionPending(event);
+
+/**
  * SDK failure codes (`DecryptionFailureCode`, matrix-js-sdk) that mean one
  * thing for the person reading: this device never received the room key for
  * that message. Megolm keys only reach devices that existed when the message
@@ -57,6 +72,9 @@ export const isMissingKeyDecryptionFailure = (event: any): boolean =>
 /** i18n node of the missing-key wording; plural keys `title_*`/`hint_*` via `count`. */
 export const MISSING_KEY_COPY_KEY = 'e2ee.message.encryption.missingKey';
 
+/** The key for an unreadable event that names neither session nor event id. */
+export const ANY_FAILED_SESSION = 'unknown';
+
 /**
  * What a history-key request asks about: one entry per Megolm session behind
  * the unreadable events (B10). Many unreadable messages usually share one
@@ -76,7 +94,7 @@ export const failedSessionKeys = (events: readonly unknown[]): string[] => {
 				? `session:${sessionId}`
 				: eventId
 					? `event:${eventId}`
-					: 'unknown'
+					: ANY_FAILED_SESSION
 		);
 	});
 	return Array.from(keys);

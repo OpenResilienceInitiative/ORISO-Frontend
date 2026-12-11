@@ -64,3 +64,23 @@ describe('snapSessionsListWidth (unchanged list rule)', () => {
 		expect(snapSessionsListWidth(450, 80, 600)).toBe(450);
 	});
 });
+
+describe('snapSessionsListWidth with a text-scaled floor (Frank, 9 Dec 2026)', () => {
+	const scaled = { expandedMin: 596, expandedSnap: 408 };
+
+	it('snaps the gap below a scaled floor to that floor', () => {
+		expect(snapSessionsListWidth(450, 80, 700, scaled)).toBe(596);
+	});
+
+	it('snaps the lower half of the gap back to icon-only', () => {
+		expect(snapSessionsListWidth(400, 80, 700, scaled)).toBe(220);
+	});
+
+	it('leaves the scaled expanded band alone', () => {
+		expect(snapSessionsListWidth(650, 80, 700, scaled)).toBe(650);
+	});
+
+	it('never returns more than the maximum it was given', () => {
+		expect(snapSessionsListWidth(450, 80, 519, scaled)).toBe(519);
+	});
+});

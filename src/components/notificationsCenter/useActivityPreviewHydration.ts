@@ -67,6 +67,9 @@ export const useActivityPreviewHydration = (feed: NotificationFeedItem[]) => {
 			caseHandoverTakenOver: translate(
 				'caseHandover.systemMessage.tookOverTitle'
 			),
+			caseHandoverHandedBack: translate(
+				'caseHandover.systemMessage.handBackTitle'
+			),
 			systemNotification: translate('message.systemNotificationTitle'),
 			unsupported: translate('notifications.center.preview.unsupported'),
 			// The chat's own wording for a message this device cannot decrypt.

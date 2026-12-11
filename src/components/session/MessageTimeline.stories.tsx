@@ -410,13 +410,15 @@ export const WithSystemNotice: Story = {
 	play: async ({ canvasElement }) => {
 		await waitFor(() =>
 			expect(
-				canvasElement.querySelector('.carimatMessageFrame.erstantwort')
+				canvasElement.querySelector(
+					'.carimatMessageFrame.erstantwort__message'
+				)
 			).not.toBeNull()
 		);
 		const first = rowsOf(canvasElement)[0];
 		// The notice is the first row of the room …
 		await expect(
-			first.querySelector('.carimatMessageFrame.erstantwort')
+			first.querySelector('.carimatMessageFrame.erstantwort__message')
 		).not.toBeNull();
 		await expect(first.textContent).toContain('Supervision durch');
 		// Assistant sender is separate from the immutable supervision topic.

@@ -88,7 +88,7 @@
 	},
 	"timelineSettings": {
 		"title": "Appointments in the conversation list",
-		"description": "How the conversation list shows your upcoming appointments. The small preview shows your choice. Applies on all devices.",
+		"description": "How the conversation list shows your upcoming appointments. Applies on all devices.",
 		"scrollModel": {
 			"legend": "List layout",
 			"panes": "Appointments on top, conversations below",
@@ -557,6 +557,7 @@
 	"chatFlyout": {
 		"archive": "Archive",
 		"archiveDescription": "Notifications are off for archived chats. The chat will be deleted in 12 months.",
+		"archiveLiveChatDescription": "The live chat also ends for the guest. It stays readable in the archive and is deleted after 48 hours at the latest.",
 		"askerProfil": "Advice seeker profile",
 		"dataProtection": "Data protection",
 		"dearchive": "Dearchive",
@@ -586,6 +587,7 @@
 			"message": " is absent"
 		},
 		"assignedLabel": "Your counsellor",
+		"label": "Counsellor",
 		"jobTitle": "Consultant"
 	},
 	"date": {
@@ -1907,6 +1909,10 @@
 			"chapters": "Chapters of this document",
 			"fullscreen": "Read in full screen",
 			"exitFullscreen": "Leave full screen"
+		},
+		"page": {
+			"agencySection": "Your counselling centre",
+			"platformSection": "Platform"
 		}
 	},
 	"login": {
@@ -2311,7 +2317,6 @@
 		"chatEnded": "The chat has ended",
 		"consultantRenamedTitle": "Name changed",
 		"consultantRenamedDescription": "{{oldName}} is now called {{newName}}.",
-		"anonymousUser": "User",
 		"supervisionEnabledTitle": "Supervision Enabled!",
 		"supervisionEnabledDescription": "{{name}} was added as a consultant supervisor to this chat.",
 		"supervisionDisabledTitle": "Supervision Ended!",
@@ -2376,8 +2381,14 @@
 		"thread": {
 			"unknownRoot": "Earlier message",
 			"targetLabel": "Destination: Thread",
-			"listToggle": "Threads",
+			"pennant": "Thread {{n}}",
+			"pennantLabel": "{{preview}}, {{replies}} – Thread {{n}}",
+			"pennantUnread": "new replies",
+			"more": "{{count}} more threads",
+			"more_one": "1 more thread",
+			"moreShort": "+{{count}}",
 			"replies": "{{count}} replies",
+			"replies_one": "{{count}} reply",
 			"lastReplyAt": "Last reply at {{time}}",
 			"title": "Thread",
 			"placeholder": "Reply in thread",
@@ -2442,6 +2453,8 @@
 	"navigation": {
 		"mobileMenu": "Navigation",
 		"mobileMore": "More",
+		"railMore": "More",
+		"railMoreMenu": "More menu bar items",
 		"appointments": "Video dates",
 		"asker": {
 			"sessions": {
@@ -2720,6 +2733,11 @@
 				}
 			},
 			"caseHandoverGranted": {
+				"handBack": {
+					"title": "Your counsellor is back for you",
+					"text": "Your counsellor {{toConsultantName}} is back for you.",
+					"textNoName": "Your previous counsellor is back for you."
+				},
 				"title": "New counsellor took over your case",
 				"text": "The authorised case handover was logged.",
 				"coAccess": {
@@ -2897,6 +2915,7 @@
 			"preview": {
 				"authors": "People in this preview",
 				"unavailable": "The conversation preview is not available yet — open the chat to read it.",
+				"loading": "Loading the conversation …",
 				"empty": "No messages in this conversation yet.",
 				"image": "Image",
 				"file": "File",
@@ -3001,6 +3020,10 @@
 			"initials": "Initials"
 		},
 		"appLanguage": {
+			"viaSidebar": {
+				"label": "Language in the menu bar",
+				"description": "Shows the language switch as its own item in the menu bar. When it is off, you still set the language here in your profile."
+			},
 			"info": "Set the language of the application here.",
 			"title": "Language"
 		},
@@ -4401,12 +4424,15 @@
 			"speakerHeard": "Your speaker works.",
 			"speakerNotHeard": "Turn it up or pick another device above, then test again.",
 			"headsetTip": "With headphones, nobody nearby can listen in.",
+			"suggestHint": "Tap and we create it for you:",
 			"avatarHint": {
 				"video": "This is how others see you with your camera off.",
 				"audio": "This is how others see you in the call."
 			},
 			"passwordHelper": "You need it to get back into your inbox later.",
-			"passwordMissingHint": "Please enter a password – or tap “Password” above and we will create one.",
+			"passwordMissingHint": "Please enter a password – or tap “All 3” above and we will create one.",
+			"passwordOnlyMissingHint": "Please enter a password – or tap “Password” above and we will create one.",
+			"passwordWeakHint": "The password does not meet all the rules yet.",
 			"join": {
 				"video": "Join video call",
 				"audio": "Join phone call"
@@ -4707,6 +4733,9 @@
 			"explanation": "Explanation: {{explanation}}",
 			"tookOverTitle": "New counsellor took over your case",
 			"tookOverBody": "{{advisor}} will continue your counselling from now on.",
+			"handBackTitle": "Your counsellor is back for you",
+			"handBackBody": "Your counsellor {{advisor}} is back for you.",
+			"handBackBodyNoName": "Your previous counsellor is back for you.",
 			"noActionNeeded": "You don't need to take any action",
 			"importantTitle": "Important notification",
 			"supervisionTitle": "Supervision activated!",
@@ -5111,9 +5140,6 @@
 			"maxValue": "99+"
 		},
 		"supervisor": {
-			"reason": {
-				"title": "Supervision reason"
-			},
 			"startChat": {
 				"title": "Start chat",
 				"hint": "Use the message field at the bottom to send the first supervision message."
@@ -5270,9 +5296,6 @@
 			},
 			"emptyFilterResult": "No consultations match your search or filters.",
 			"draftMetadataOnly": "Unsent message saved."
-		},
-		"anonymous": {
-			"tag": "Anonymous"
 		},
 		"supervision": {
 			"badge": "Supervision – you read along in this chat",
@@ -6537,6 +6560,7 @@
 		},
 		"appointment": {
 			"title": "Book an appointment with the supervisor",
+			"titleShort": "Supervision appointment",
 			"with": "With",
 			"description": "Choose the day, time and kind. The appointment then shows in both calendars.",
 			"unreachable": "{{name}} cannot be reached from your calendar. An appointment is not possible here; write to {{name}} in the supervision chat.",
@@ -6561,6 +6585,14 @@
 					"description": "You can also move the appointment there."
 				}
 			}
+		},
+		"reason": {
+			"label": "Reason",
+			"standing": "Standard supervision (set up by the counselling agency)",
+			"peerSupport": "Peer support",
+			"clinicalOversight": "Clinical supervision",
+			"safeguardingU25": "U25 safeguarding (four-eyes principle)",
+			"training": "Training"
 		}
 	},
 	"teamDiscussion": {
@@ -7920,7 +7952,6 @@
 			"fullScreen": "Full screen",
 			"iframeTitle": "Group video call",
 			"connecting": "Connecting…",
-			"settingUp": "Setting up call",
 			"startFailed": "Failed to start call: {{message}}",
 			"openInAnotherTab": "This call is already open in another tab. Please continue there."
 		},
@@ -7999,7 +8030,32 @@
 			"previous": "Previous person",
 			"next": "Next person",
 			"participants": "Participants",
-			"participantsWaiting": "Participants – waiting: {{count}}"
+			"participantsWaiting": "Participants – waiting: {{count}}",
+			"mute": "Sound off",
+			"declineArea": "Decline",
+			"messageLabel": "Message (optional)",
+			"messagePlaceholder": "Can’t talk right now",
+			"messageHint": "Goes to the chat as an ordinary message.",
+			"quietLabel": "Prevent interruptions",
+			"quietHint": "This person cannot knock again until then.",
+			"quietOff": "Off",
+			"quietMinutes_one": "{{count}} min",
+			"quietMinutes_other": "{{count}} min",
+			"quietToday": "Not today",
+			"quietLess": "Shorter",
+			"quietMore": "Longer",
+			"quietCustom": "Enter minutes",
+			"declineConfirm": "Decline",
+			"declineAreaGone": "A message is no longer possible here right now.",
+			"declineMessageDropped": "Declined – a message was not possible right now and was not sent.",
+			"declineMessageFailed": "Declined – but the message could not be delivered.",
+			"declineAlreadySettled": "This request was already settled – the message was not sent.",
+			"declineCancel": "Cancel",
+			"blockedUntil": "muted until {{time}}",
+			"blockChip": "Knocking blocked until {{time}}",
+			"lift": "Lift",
+			"quietHintSilent": "Until then, this person’s knocks arrive without sound.",
+			"emergency": "Send emergency numbers along"
 		},
 		"admission": {
 			"label": "Knock first",
@@ -8282,9 +8338,15 @@
 		"declined": {
 			"title": "Not right now",
 			"descriptionCall": "Your counsellor cannot let you in at the moment. Try again later or send a message.",
+			"descriptionCallMessage": "Your counsellor cannot talk right now.",
 			"descriptionGroup": "The group lead cannot let you in at the moment. Try again later."
 		},
 		"knockAgain": "Knock again",
+		"leaveMessage": "Leave a message",
+		"blocked": {
+			"title": "Your counsellor is not available until {{time}}",
+			"description": "You can leave them a message."
+		},
 		"devices": {
 			"camera": "Camera",
 			"microphone": "Microphone",
@@ -8306,7 +8368,9 @@
 			"retry": "Check again",
 			"knocking": "Request sent, please wait …",
 			"notApplied": "Your camera and microphone setting was not applied. Please check both in the call."
-		}
+		},
+		"keepAccountReason": "You can only leave a message with an account – that is how you can read the reply later.",
+		"leaveMessageInstead": "Leave a message instead"
 	},
 	"furtherCounselling": {
 		"menu": {
@@ -8439,7 +8503,7 @@
 			"offer": {
 				"status": "You are signed in as a counsellor",
 				"title": "Join as counsellor",
-				"text": "You join the call with your own account and stay signed in. The person who invited you lets you in. You will not see the chat of this appointment.",
+				"text": "You join the call with your own account and stay signed in. The person who invited you lets you in. You will not see the chat of the conversation.",
 				"join": "Join as counsellor"
 			},
 			"waiting": {
@@ -9428,7 +9492,15 @@
 			},
 			"createCircle": "Create conversation circle"
 		},
-		"appointmentChanged": "Appointment changed"
+		"appointmentChanged": "Appointment changed",
+		"retention": {
+			"notice": "Older appointments are deleted for data protection reasons."
+		},
+		"appointmentHistory": {
+			"lastAppointment": "Last appointment on {{date}}",
+			"count_one": "{{count}} appointment",
+			"count_other": "{{count}} appointments"
+		}
 	},
 	"guestAccountMode": {
 		"label": "Guest account",
@@ -9503,6 +9575,15 @@
 			"confirm": "Really remove?"
 		},
 		"replace": {
+			"failed": "Could not save",
+			"keep_permanent": "Leave permanently",
+			"take_back": "Take back",
+			"later": "Later",
+			"standIn": "Stand-in",
+			"returns": "Resume supervision?",
+			"temporary": "Temporary",
+			"permanent": "Permanent",
+			"duration": "Duration of change",
 			"notifyClient": "Tell the advice seeker about the change",
 			"done": "Changed: {{from}} → {{to}}. A note is in the supervision chat.",
 			"action": "Replace",
