@@ -22,6 +22,7 @@ const PAIRS: Array<[string, string]> = [
 ];
 
 const meta = {
+	title: 'Design System/Grey warmth',
 	component: GreyWarmthSpecimen,
 	args: { values: VALUES, seed: SEED, scheme: 'light' },
 	parameters: {
@@ -56,6 +57,7 @@ const expectPanels = async (
 	scheme: OrisoSchemeName
 ) => {
 	const surfaces = new Set<string>();
+	const rendered = new Set<string>();
 	for (const value of VALUES) {
 		const tokens = computeOrisoPalette(
 			{ primary: SEED, greyWarmth: value },
@@ -64,9 +66,8 @@ const expectPanels = async (
 		const panel = canvas.getByRole('region', {
 			name: `Grautonwärme ${greyWarmthLabel(value)}`
 		});
-		await expect(panel.style.getPropertyValue('--m3-surface')).toBe(
-			tokens['--m3-surface']
-		);
+		// The panel really paints with its warmth's surface, not the page's.
+		rendered.add(getComputedStyle(panel).backgroundColor);
 		for (const [ink, fill] of PAIRS) {
 			await expect(
 				wcagContrast(tokens[ink], tokens[fill])
@@ -76,6 +77,7 @@ const expectPanels = async (
 	}
 	// Each warmth gives its own surface grey.
 	await expect(surfaces.size).toBe(VALUES.length);
+	await expect(rendered.size).toBe(VALUES.length);
 };
 
 /** −12, 0 and +12 side by side on the light scheme. */

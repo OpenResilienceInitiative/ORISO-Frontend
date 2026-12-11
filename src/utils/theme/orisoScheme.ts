@@ -77,7 +77,8 @@ export interface OrisoSeeds {
 	 * Optional "Grautonwärme" (FE#2926 C): integer -12..+12 tinting the
 	 * surface greys warm (+) or cool (-); lines and text take the opposite
 	 * hue. `null`/absent (or not a finite number) keeps today's greys bit for
-	 * bit. Out-of-range values are clamped, fractions rounded.
+	 * bit. The engine clamps to -12..+12 and rounds; the API and preview
+	 * inputs reject such values instead and treat them as unset.
 	 */
 	greyWarmth?: number | null;
 }

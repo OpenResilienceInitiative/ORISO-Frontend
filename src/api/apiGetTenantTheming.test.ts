@@ -271,6 +271,46 @@ describe("apiGetTenantTheming – platform colours fill a Träger's gaps", () =>
 		});
 	});
 
+	// FE#2926 C: as in TenantService, a Träger's own warmth stays, 0 included.
+	it("keeps a Träger's own grey warmth, neutral 0 included", async () => {
+		mocks.apiGetAgencyById.mockResolvedValue({ id: 1, tenantId: 2 });
+		answer({
+			'/public/id/2': {
+				id: 2,
+				theming: { primaryColor: '', greyWarmth: 0 }
+			},
+			'/public/platform': {
+				...platform,
+				theming: { ...platform.theming, greyWarmth: 6 }
+			}
+		});
+
+		const tenant = await apiGetTenantTheming(1);
+
+		expect(tenant.theming).toMatchObject({
+			primaryColor: '#123456',
+			greyWarmth: 0
+		});
+	});
+
+	it("takes the platform's grey warmth for a Träger without its own", async () => {
+		mocks.apiGetAgencyById.mockResolvedValue({ id: 1, tenantId: 2 });
+		answer({
+			'/public/id/2': {
+				id: 2,
+				theming: { primaryColor: '', greyWarmth: null }
+			},
+			'/public/platform': {
+				...platform,
+				theming: { ...platform.theming, greyWarmth: 6 }
+			}
+		});
+
+		const tenant = await apiGetTenantTheming(1);
+
+		expect(tenant.theming).toMatchObject({ greyWarmth: 6 });
+	});
+
 	it('does the same for the signed-in tenant, so sign-up does not change colours', async () => {
 		setValueInCookie('keycloak', tokenForTenant(14));
 		answer({

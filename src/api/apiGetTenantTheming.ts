@@ -54,10 +54,15 @@ const withPlatformColours = async (
 	if (!tenant?.theming || readTenantSeeds(tenant.theming)) return tenant;
 	const platform = await fetchPlatformColours();
 	if (!platform) return tenant;
-	const colours: Record<string, unknown> = {};
-	for (const field of COLOUR_FIELDS) {
-		if (field in platform) colours[field] = platform[field];
-	}
+	// A Träger's own warmth (0 included) stays, as TenantService keeps it.
+	const ownWarmth =
+		(tenant.theming as TenantThemingSeedFields).greyWarmth != null;
+	const colours = Object.fromEntries(
+		COLOUR_FIELDS.filter(
+			(field) =>
+				field in platform && !(field === 'greyWarmth' && ownWarmth)
+		).map((field) => [field, platform[field]])
+	) as Partial<TenantThemingSeedFields>;
 	return { ...tenant, theming: { ...tenant.theming, ...colours } };
 };
 
