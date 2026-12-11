@@ -790,6 +790,9 @@
 		top: 10px;
 		bottom: auto;
 		left: auto;
+		flex-wrap: wrap;
+		width: max-content;
+		max-width: var(--call-controls-room, none);
 	}
 
 	&[data-controls='start'] .minimized-call-dock__controls {

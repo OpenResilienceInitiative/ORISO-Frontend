@@ -427,4 +427,70 @@ describe('the minimised call on a phone is a bubble (FE#2926)', () => {
 			})
 		).toBeTruthy();
 	});
+	it('folds the controls away when a drag starts, so they never ride off the screen', () => {
+		renderDock();
+		tap(bubble());
+		expect(controls()).toBeTruthy();
+		const from = { clientX: REST.x + 32, clientY: REST.y + 32 };
+		fireEvent.pointerDown(bubble(), { ...from, buttons: 1 });
+		fireEvent.pointerMove(bubble(), {
+			clientX: from.clientX,
+			clientY: 40,
+			buttons: 1
+		});
+		expect(controls()).toBeNull();
+		expect(bubble().getAttribute('aria-expanded')).toBe('false');
+	});
+
+	it('limits the row beside the bubble to the room left on a narrow screen', () => {
+		// 320 × 480, video (5 controls), bubble on the left at y 148: the
+		// row needs 268 px but only 216 px are left to its right.
+		setViewport(320, 480);
+		writeDockPlacement('call-1', { edge: 'left', inset: 12, y: 148 });
+		renderDock({ isVideo: true, onToggleCamera: vi.fn() });
+		tap(bubble());
+		expect(dock().getAttribute('data-controls')).toBe('end');
+		const group = controls() as HTMLElement;
+		expect(group.style.getPropertyValue('--call-controls-room')).toBe(
+			'216px'
+		);
+	});
+
+	it('keeps focus on the dock when the screen crosses the phone width with the controls open', async () => {
+		renderDock();
+		bubble().focus();
+		await userEvent.keyboard('{Enter}');
+		expect(document.activeElement).toBe(
+			screen.getByRole('button', { name: 'Mute' })
+		);
+		act(() => {
+			setViewport(1024, 768);
+			window.dispatchEvent(new Event('resize'));
+		});
+		expect(document.activeElement).toBe(
+			screen.getByRole('button', { name: 'Move call' })
+		);
+	});
+
+	it('keeps focus on the dock when the screen crosses back to a phone', () => {
+		setViewport(1024, 768);
+		renderDock();
+		screen.getByRole('button', { name: 'Move call' }).focus();
+		act(() => {
+			setViewport(PHONE.width, PHONE.height);
+			window.dispatchEvent(new Event('resize'));
+		});
+		expect(document.activeElement).toBe(bubble());
+	});
+
+	it('tells a screen reader the bubble is being moved', async () => {
+		renderDock();
+		tap(bubble());
+		await userEvent.click(screen.getByRole('button', { name: 'Move' }));
+		expect(bubble().getAttribute('aria-describedby')).toBeTruthy();
+		const hint = document.getElementById(
+			bubble().getAttribute('aria-describedby') as string
+		);
+		expect(hint?.textContent).toMatch(/arrow/i);
+	});
 });

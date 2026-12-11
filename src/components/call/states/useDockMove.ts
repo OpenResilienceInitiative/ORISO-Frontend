@@ -320,12 +320,26 @@ export const useDockMove = (
 	// is gone, so the move mode ends where it began and focus goes to the
 	// new grip or bubble instead of falling to the page.
 	const wasBubble = React.useRef(bubble);
+	// Whether focus is in the dock. An element that is removed fires no
+	// focusin elsewhere, so this still holds after the switch removed it.
+	const focusInDock = React.useRef(false);
 	React.useEffect(() => {
+		const onFocusIn = (event: FocusEvent) => {
+			focusInDock.current =
+				event.target instanceof Node &&
+				!!dockRef.current?.contains(event.target);
+		};
+		document.addEventListener('focusin', onFocusIn);
+		return () => document.removeEventListener('focusin', onFocusIn);
+	}, [dockRef]);
+	React.useLayoutEffect(() => {
 		if (wasBubble.current === bubble) return;
 		wasBubble.current = bubble;
-		if (!moveMode) return;
-		endMoveMode(false);
-		gripRef.current?.focus();
+		if (moveMode) endMoveMode(false);
+		const lost =
+			document.activeElement === document.body ||
+			document.activeElement === null;
+		if (focusInDock.current && lost) gripRef.current?.focus();
 		// Only on the switch itself.
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [bubble]);

@@ -72,7 +72,8 @@ type ControlsSide = 'above' | 'below' | 'start' | 'end';
 /**
  * Where the bubble's controls open: above it, else below it, else (a
  * phone on its side, a keyboard open) in a row beside it, towards the
- * middle of the screen. Never off the screen.
+ * middle of the screen, wrapping where the row is wider than the room
+ * left (`controlsRoomBeside`). Never off the screen.
  */
 export const controlsSideFor = (
 	bubble: Pick<DOMRect, 'top' | 'bottom' | 'left' | 'right'>,
@@ -88,6 +89,19 @@ export const controlsSideFor = (
 		? 'start'
 		: 'end';
 };
+
+/** The px left beside the bubble for a row of controls. */
+export const controlsRoomBeside = (
+	bubble: Pick<DOMRect, 'left' | 'right'>,
+	viewportWidth: number,
+	side: 'start' | 'end'
+): number =>
+	Math.max(
+		CONTROL_SIZE,
+		side === 'end'
+			? viewportWidth - bubble.right - CONTROLS_OFFSET - SCREEN_MARGIN
+			: bubble.left - CONTROLS_OFFSET - SCREEN_MARGIN
+	);
 /** The avatar fills the 64 px bubble, less its 2 px ring. */
 const BUBBLE_AVATAR = 60;
 
@@ -190,30 +204,38 @@ export const MinimizedCallDock: React.FC<MinimizedCallDockProps> = ({
 	const [keyUsed, setKeyUsed] = React.useState(false);
 	const [controlsSide, setControlsSide] =
 		React.useState<ControlsSide>('above');
+	// Beside the bubble: the px the row may take before it would leave the
+	// screen; it wraps into a second row past that.
+	const [controlsRoom, setControlsRoom] = React.useState<number>();
 	const controlsId = React.useId();
+	const moveHintId = React.useId();
 	const controlsRef = React.useRef<HTMLFieldSetElement>(null);
 	const [lastInput, setLastInput] = React.useState(0);
 	const bubbleOnPhone = move.bubble;
 	// Back on a desktop: the pill has no bubble controls to keep open.
 	if (!bubbleOnPhone && controlsOpen) setControlsOpen(false);
+	// A drag takes the bubble away from its controls: they fold away
+	// rather than ride along off the screen.
+	if (move.held && !move.moveMode && controlsOpen) setControlsOpen(false);
 	const controlCount = isVideo && onToggleCamera ? 5 : 4;
 	const closeControls = (restoreFocus = false) => {
 		setControlsOpen(false);
 		if (restoreFocus) move.gripProps.ref.current?.focus();
 	};
 	const openControls = (byKey: boolean) => {
-		const dock = dockRef.current;
-		setControlsSide(
-			dock
-				? controlsSideFor(
-						dock.getBoundingClientRect(),
-						{
-							width: window.innerWidth,
-							height: window.innerHeight
-						},
-						controlCount
-					)
-				: 'above'
+		const rect = dockRef.current?.getBoundingClientRect();
+		const side = rect
+			? controlsSideFor(
+					rect,
+					{ width: window.innerWidth, height: window.innerHeight },
+					controlCount
+				)
+			: 'above';
+		setControlsSide(side);
+		setControlsRoom(
+			rect && (side === 'start' || side === 'end')
+				? controlsRoomBeside(rect, window.innerWidth, side)
+				: undefined
 		);
 		setOpenedByKey(byKey);
 		setKeyUsed(byKey);
@@ -303,6 +325,7 @@ export const MinimizedCallDock: React.FC<MinimizedCallDockProps> = ({
 					{ name: party.name, duration }
 				)}
 				aria-expanded={controlsOpen}
+				aria-describedby={move.moveMode ? moveHintId : undefined}
 				aria-controls={controlsOpen ? controlsId : undefined}
 				onPointerDown={move.gripProps.onPointerDown}
 				onPointerMove={move.gripProps.onPointerMove}
@@ -338,6 +361,15 @@ export const MinimizedCallDock: React.FC<MinimizedCallDockProps> = ({
 						id={controlsId}
 						aria-label={t('calls.states.bubbleControls')}
 						className="minimized-call-dock__controls"
+						// SAFETY: React's CSSProperties has no index for custom
+						// properties; the object holds only --call-controls-room.
+						style={
+							controlsRoom === undefined
+								? undefined
+								: ({
+										'--call-controls-room': `${controlsRoom}px`
+									} as React.CSSProperties)
+						}
 					>
 						<CallFab
 							kind="neutral"
@@ -399,6 +431,11 @@ export const MinimizedCallDock: React.FC<MinimizedCallDockProps> = ({
 						/>
 					</fieldset>
 				</ClickAwayListener>
+			)}
+			{move.moveMode && (
+				<span id={moveHintId} className="call-visually-hidden">
+					{t('calls.states.moveHint')}
+				</span>
 			)}
 		</>
 	);
