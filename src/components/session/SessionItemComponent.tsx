@@ -478,9 +478,12 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 	// entries). Aside sends are routed here so the client never receives them.
 	const [supervisionRoomLookup, setSupervisionRoomLookup] =
 		useState<SupervisionRoomLookup | null>(null);
+	// ADR-008: supervision is per 1:1 case. A group chat's id is a chat id
+	// from another sequence and may name an unrelated case.
+	const supervisionLookupSessionId = supervisionSessionIdOf(activeSession);
 	const supervisionRoomId = roomIdForActiveSession(
 		supervisionRoomLookup,
-		activeSession.item.id
+		supervisionLookupSessionId
 	);
 	// Hydrate and observe the side room independently of message arrivals.
 	const { users: supervisionRoomUsers } = useMatrixRoomUsers(
@@ -1233,9 +1236,6 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 	const sessionSupervisorsRevision = useSessionSupervisorsRevision(
 		activeSession.item?.id
 	);
-	// ADR-008: supervision is per 1:1 case. A group chat's id is a chat id
-	// from another sequence and may name an unrelated case.
-	const supervisionLookupSessionId = supervisionSessionIdOf(activeSession);
 	// Check if current user is a supervisor. The response stays tied to the
 	// session that requested it: a late lookup must never expose the previous
 	// case's side room to the new session.
@@ -5327,7 +5327,7 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 	const supervisionChrome = supervisionPanelChrome({
 		supervisors: sessionSupervisors,
 		supervisorsSessionId: supervisionRoomLookup?.sessionId,
-		activeSessionId: activeSession.item.id,
+		activeSessionId: supervisionLookupSessionId,
 		viewerUserId: userData?.userId,
 		isSupervisor,
 		messageCount: supervisionMessages?.length ?? 0

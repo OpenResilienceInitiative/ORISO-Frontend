@@ -9,35 +9,58 @@ import { supervisionSessionIdOf } from './supervisionSessionId';
 describe('supervisionSessionIdOf', () => {
 	it('returns the session id of a 1:1 case', () => {
 		expect(
-			supervisionSessionIdOf({ isGroup: false, item: { id: 42 } })
+			supervisionSessionIdOf({
+				isSession: true,
+				isGroup: false,
+				item: { id: 42 }
+			})
 		).toBe(42);
 	});
 
 	it('accepts a numeric string id', () => {
-		expect(supervisionSessionIdOf({ item: { id: '42' } })).toBe(42);
+		expect(
+			supervisionSessionIdOf({ isSession: true, item: { id: '42' } })
+		).toBe(42);
 	});
 
-	it.each([
-		['self-help group / event chat', 'SELF_HELP'],
-		['internal colleagues chat', 'INTERNAL_GROUP'],
-		['group chat of unknown type', undefined]
-	])(
-		'never treats the chat id of a %s as a session id',
-		(_label, conversationType) => {
-			expect(
-				supervisionSessionIdOf({
-					isGroup: true,
-					item: { id: 42, conversationType }
-				})
-			).toBeUndefined();
-		}
-	);
+	it('keeps the negative id of a practice case', () => {
+		expect(
+			supervisionSessionIdOf({ isSession: true, item: { id: -1 } })
+		).toBe(-1);
+	});
 
-	it.each([undefined, null, 0, -1, Number.NaN, 'abc'])(
+	it('never treats a group chat id as a session id', () => {
+		expect(
+			supervisionSessionIdOf({
+				isGroup: true,
+				isSession: false,
+				item: { id: 42 }
+			})
+		).toBeUndefined();
+	});
+
+	it('stays closed for a group chat even if it is wrongly flagged as a session', () => {
+		expect(
+			supervisionSessionIdOf({
+				isGroup: true,
+				isSession: true,
+				item: { id: 42 }
+			})
+		).toBeUndefined();
+	});
+
+	it('fails closed when the conversation is not flagged as a session', () => {
+		expect(supervisionSessionIdOf({ item: { id: 42 } })).toBeUndefined();
+	});
+
+	it.each([undefined, null, 0, 1.5, Number.NaN, 'abc'])(
 		'returns undefined for a missing or invalid id (%s)',
 		(id) => {
 			expect(
-				supervisionSessionIdOf({ item: { id: id as number } })
+				supervisionSessionIdOf({
+					isSession: true,
+					item: { id: id as number }
+				})
 			).toBeUndefined();
 		}
 	);
