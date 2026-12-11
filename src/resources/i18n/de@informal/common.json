@@ -818,6 +818,11 @@
 				"text": "Wir haben dir im Chat die wichtigsten Informationen geschrieben."
 			},
 			"caseHandoverGranted": {
+				"handBack": {
+					"title": "Deine Beratungsperson ist wieder für dich da",
+					"text": "Deine Beratungsperson {{toConsultantName}} ist wieder für dich da.",
+					"textNoName": "Deine bisherige Beratungsperson ist wieder für dich da."
+				},
 				"generic": {
 					"text": "Die berechtigte Freigabe wurde protokolliert. Den aktuellen Stand siehst du im Gespräch."
 				}
@@ -2740,6 +2745,9 @@
 		"systemMessage": {
 			"tookOverTitle": "Neue Berater:in hat deinen Fall übernommen",
 			"tookOverBody": "{{advisor}} führt deine Beratung ab jetzt weiter.",
+			"handBackTitle": "Deine Beratungsperson ist wieder für dich da",
+			"handBackBody": "Deine Beratungsperson {{advisor}} ist wieder für dich da.",
+			"handBackBodyNoName": "Deine bisherige Beratungsperson ist wieder für dich da.",
 			"noActionNeeded": "Du musst nichts weiter tun"
 		},
 		"offer": {

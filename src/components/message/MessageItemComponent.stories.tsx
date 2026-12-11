@@ -2651,6 +2651,85 @@ export const GrantedPreferenceDefaultTablet: Story = {
 	globals: { ...tablet834Globals, locale: 'de' }
 };
 
+/*
+ * #2934, product owner 11 Dec: the case went back to a counsellor who had it
+ * before. The advice seeker reads "Ihre Beratungsperson {Name} ist wieder für
+ * Sie da." — never the absence text of the offer's reason (shown here as the
+ * stored description, which must not appear) and never "Neue Berater:in".
+ */
+export const CaseHandBackForAsker: Story = {
+	...GrantedPreferenceDefault,
+	name: 'Persisted handover — hand-back to the previous counsellor',
+	args: {
+		...GrantedPreferenceDefault.args,
+		message:
+			'[SYSTEM_NOTIFICATION]' +
+			JSON.stringify({
+				type: 'CASE_HANDOVER_GRANTED',
+				handBack: true,
+				username: 'Jacqueline B.',
+				description:
+					'Ihre bisherige Beratungsperson ist vorübergehend abwesend.',
+				handover: {
+					requestId: 43,
+					clientConsent: 'NONE',
+					accessType: 'TAKEOVER'
+				}
+			})
+	},
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		await expect(
+			await canvas.findByText(
+				'Ihre Beratungsperson Jacqueline B. ist wieder für Sie da.'
+			)
+		).toBeInTheDocument();
+		await expect(
+			canvas.getAllByText('Ihre Beratungsperson ist wieder für Sie da')
+				.length
+		).toBeGreaterThan(0);
+		await expect(canvasElement.textContent).not.toContain('abwesend');
+		await expect(canvasElement.textContent).not.toContain('Neue Berater');
+	}
+};
+export const CaseHandBackForAskerMobile: Story = {
+	...CaseHandBackForAsker,
+	globals: { ...phone390Globals, locale: 'de' },
+	parameters: { ...CaseHandBackForAsker.parameters, ...mobileParameters }
+};
+/* Without a public display name: neutral, never the login (#2934). */
+export const CaseHandBackForAskerWithoutName: Story = {
+	...CaseHandBackForAsker,
+	name: 'Persisted handover — hand-back, counsellor without public name',
+	args: {
+		...CaseHandBackForAsker.args,
+		message:
+			'[SYSTEM_NOTIFICATION]' +
+			JSON.stringify({
+				type: 'CASE_HANDOVER_GRANTED',
+				handBack: true,
+				// Stored text of the offer's reason: must not be shown.
+				description:
+					'Ihre bisherige Beratungsperson ist vorübergehend abwesend.',
+				handover: {
+					requestId: 44,
+					clientConsent: 'NONE',
+					accessType: 'TAKEOVER'
+				}
+			})
+	},
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		await expect(
+			await canvas.findByText(
+				'Ihre bisherige Beratungsperson ist wieder für Sie da.'
+			)
+		).toBeInTheDocument();
+		await expect(canvasElement.textContent).not.toContain('abwesend');
+		await expect(canvasElement.textContent).not.toContain('Neue Berater');
+	}
+};
+
 export const CoAccessPreferenceDefault: Story = {
 	...GrantedPreferenceDefault,
 	name: 'Persisted co-access — support notice, no takeover claim',
