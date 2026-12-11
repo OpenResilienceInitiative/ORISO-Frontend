@@ -132,6 +132,87 @@ describe('forwardMessages', () => {
 		expect(result.skipped).toEqual(['$1']);
 	});
 
+	it('keeps a message back when a related event failed to decrypt but reports a clear type', async () => {
+		const { send, result } = await forwardOne([
+			event('$1', { msgtype: 'm.text', body: 'Name: Lisa' }),
+			event(
+				'$hidden',
+				{ msgtype: 'm.bad.encrypted', body: '** Unable to decrypt **' },
+				{
+					type: 'm.room.message',
+					utd: true,
+					wire: {
+						'm.relates_to': {
+							rel_type: 'org.oriso.passage_blur',
+							event_id: '$1'
+						}
+					}
+				}
+			)
+		]);
+		expect(send).not.toHaveBeenCalled();
+		expect(result.skipped).toEqual(['$1']);
+	});
+
+	it('does not throw on a body that is not a string', async () => {
+		const { send, result } = await forwardOne([
+			event('$1', { msgtype: 'm.text', body: { toString: 0 } })
+		]);
+		expect(send).not.toHaveBeenCalled();
+		expect(result.skipped).toEqual(['$1']);
+	});
+
+	it('picks the later of two edits with the same time, as the timeline does', async () => {
+		const edit = (id: string, body: string) =>
+			event(
+				id,
+				{
+					'msgtype': 'm.text',
+					'body': `* ${body}`,
+					'm.new_content': { msgtype: 'm.text', body },
+					'm.relates_to': { rel_type: 'm.replace', event_id: '$1' }
+				},
+				{ ts: 1765400009000 }
+			);
+		const { send } = await forwardOne([
+			event('$1', { msgtype: 'm.text', body: 'Original' }),
+			edit('$e1', 'erste'),
+			edit('$e2', 'zweite')
+		]);
+		expect(send.mock.calls[0][1].body).toBe('zweite');
+	});
+
+	it('checks again before every send: a blur set while the first chat is served stops the rest', async () => {
+		const events = [event('$1', { msgtype: 'm.text', body: 'Name: Lisa' })];
+		const room = roomWith(events);
+		const send = vi.fn(async () => {
+			events.push(
+				event(
+					'$blur',
+					{
+						'm.relates_to': {
+							rel_type: 'org.oriso.passage_blur',
+							event_id: '$1'
+						},
+						'start': 6,
+						'length': 4
+					},
+					{ type: 'org.oriso.passage_blur' }
+				)
+			);
+			return { event_id: '$new' };
+		});
+		const result = await forwardMessages({
+			sourceRoom: room as any,
+			eventIds: ['$1'],
+			targetRoomIds: ['!a:x', '!b:x'],
+			send
+		});
+		expect(send.mock.calls.map(([roomId]) => roomId)).toEqual(['!a:x']);
+		expect(result.skipped).toEqual(['$1']);
+		expect(result.messages).toBe(0);
+	});
+
 	it('forwards again once the blur was lifted', async () => {
 		const { result } = await forwardOne([
 			event('$1', { msgtype: 'm.text', body: 'ok' }),

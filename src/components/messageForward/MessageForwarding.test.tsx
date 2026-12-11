@@ -227,6 +227,44 @@ describe('MessageForwarding (P1 v2.0.21, FE#2926)', () => {
 		);
 	});
 
+	it('says it is loading, and ignores a late answer from an earlier opening', async () => {
+		let failFirst: (reason: Error) => void = () => undefined;
+		let calls = 0;
+		const load = () => {
+			calls += 1;
+			return calls === 1
+				? new Promise<any[]>((_resolve, reject) => {
+						failFirst = reject;
+					})
+				: conversations();
+		};
+		const { container } = render(
+			<MessageForwarding
+				selection={selection(['$1'])}
+				sourceRoomId="!source:x"
+				loadConversations={load}
+			/>
+		);
+		const openFromBar = () =>
+			fireEvent.click(
+				container.querySelector(
+					'[data-cy="forward-selection-submit"]'
+				) as HTMLElement
+			);
+		openFromBar();
+		expect(screen.getByText('message.forwarded.loading')).toBeTruthy();
+		fireEvent.click(screen.getByText('message.forwarded.dialogCancel'));
+		openFromBar();
+		await screen.findByRole('checkbox', { name: 'Team Nord' });
+		await act(async () => {
+			failFirst(new Error('late'));
+		});
+		expect(screen.queryByText('message.forwarded.loadFailed')).toBeNull();
+		expect(
+			screen.getByRole('checkbox', { name: 'Team Nord' })
+		).toBeTruthy();
+	});
+
 	it('says the chats could not be loaded instead of "no chats"', async () => {
 		render(
 			<MessageForwarding

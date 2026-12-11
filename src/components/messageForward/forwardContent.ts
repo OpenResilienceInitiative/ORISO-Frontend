@@ -76,10 +76,14 @@ const MAX_SENDER_NAME = 120;
 const MIN_TS = Date.UTC(2000, 0, 1);
 const MAX_FUTURE_MS = 24 * 60 * 60 * 1000;
 
-/* Event content comes from other clients: a field may hold anything, so a
-   value counts only when it is really a string or a finite number. */
+/* Event content comes from other clients: a field may hold anything. A
+   value counts as text only when it is a real string; nothing is coerced
+   (an object with a broken `toString` must not throw while history loads). */
+export const isText = (value: string | undefined): value is string =>
+	Object.prototype.toString.call(value) === '[object String]';
+
 const asText = (value: string | undefined): string | undefined =>
-	String(value) === value ? value : undefined;
+	isText(value) ? `${value}` : undefined;
 
 export const readForwardOrigin = (
 	content: ForwardMessageContent | null | undefined

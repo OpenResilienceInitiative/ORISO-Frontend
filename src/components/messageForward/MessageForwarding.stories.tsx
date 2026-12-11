@@ -129,6 +129,16 @@ const timelineMessages = [
 		username: 'karina.p@oriso.invalid',
 		message: 'Mache ich, danke!',
 		messageTime: '1765393620000'
+	}),
+	// A thread reply: not shown in the main timeline, so never pickable.
+	mockMessageItem({
+		_id: '$f4',
+		userId: MOCK_GROUP_MODERATOR_MATRIX_ID,
+		displayName: 'Angela K',
+		username: 'angela.k@oriso.invalid',
+		message: 'Antwort im Thread',
+		messageTime: '1765393680000',
+		threadRootEventId: '$f1'
 	})
 ];
 

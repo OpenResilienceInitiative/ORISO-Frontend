@@ -71,7 +71,11 @@ export const ForwardTargetDialog = ({
 				}
 			]}
 		>
-			{loadFailed || (targets && targets.length === 0) ? (
+			{targets === null && !loadFailed ? (
+				<output className="messageForwardTargets__empty">
+					{translate('message.forwarded.loading')}
+				</output>
+			) : loadFailed || targets?.length === 0 ? (
 				<output className="messageForwardTargets__empty">
 					{translate(
 						loadFailed

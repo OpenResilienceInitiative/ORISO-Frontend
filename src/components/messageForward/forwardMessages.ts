@@ -4,6 +4,7 @@ import { parseMessagePrefixes } from '../message/messageConstants';
 import {
 	buildForwardedContent,
 	hasPassageReplies,
+	isText,
 	type ForwardMessageContent
 } from './forwardContent';
 
@@ -11,7 +12,7 @@ import {
    would widen who sees it or fake a platform notice. */
 const isRestrictedText = (text: string | undefined): boolean => {
 	// Content comes from another client: only a real string is text.
-	if (String(text) !== text || !text) {
+	if (!isText(text) || !text) {
 		return false;
 	}
 	const parsed = parseMessagePrefixes(text);
@@ -104,8 +105,15 @@ const forwardableContent = (
 		(other) => other !== event && relationOf(other)?.event_id === id
 	);
 	// A related event this device cannot read may be a blur or an edit:
-	// without knowing which, the message stays where it is.
-	if (related.some((other) => other.getType() === ENCRYPTED_TYPE)) {
+	// without knowing which, the message stays where it is. A failed
+	// decryption can report a clear type, so both signals count.
+	if (
+		related.some(
+			(other) =>
+				other.getType() === ENCRYPTED_TYPE ||
+				other.isDecryptionFailure()
+		)
+	) {
 		return null;
 	}
 	// A live moderator blur hides words the copy would show.
@@ -115,14 +123,19 @@ const forwardableContent = (
 	// The newest edit by the author is what the room shows; the original
 	// wording must not come back through a forward.
 	const sender = event.getSender();
-	const latestEdit = related
-		.filter(
-			(other) =>
-				!other.isRedacted() &&
-				other.getSender() === sender &&
-				relationOf(other)?.rel_type === 'm.replace'
-		)
-		.sort((a, b) => b.getTs() - a.getTs())[0];
+	// Same tie rule as the timeline (`applyMessageEdits`, `>=`): of two
+	// edits with the same time, the later one in the timeline wins.
+	let latestEdit: ForwardableEvent | undefined;
+	related.forEach((other) => {
+		if (
+			!other.isRedacted() &&
+			other.getSender() === sender &&
+			relationOf(other)?.rel_type === 'm.replace' &&
+			(!latestEdit || other.getTs() >= latestEdit.getTs())
+		) {
+			latestEdit = other;
+		}
+	});
 	const original = event.getClearContent() ?? event.getContent();
 	const content = latestEdit
 		? (latestEdit.getClearContent() ?? latestEdit.getContent())[
@@ -140,7 +153,7 @@ const forwardableContent = (
 	) {
 		return null;
 	}
-	const body = String(content.body) === content.body ? content.body : '';
+	const body = isText(content.body) ? `${content.body}` : '';
 	const hasText = Boolean(body.trim());
 	const hasMedia = Boolean(content.file?.url || content.url);
 	if (!hasText && !hasMedia) {
@@ -167,53 +180,64 @@ export const forwardMessages = async ({
 	send,
 	alreadyDelivered
 }: ForwardMessagesInput): Promise<ForwardMessagesResult> => {
-	const timeline = sourceRoom.getLiveTimeline().getEvents();
-	const skipped: string[] = [];
-	const ready: Array<{
-		eventId: string;
-		ts: number;
-		content: ForwardMessageContent;
-	}> = [];
-	eventIds.forEach((eventId) => {
+	// Checked once up front (what can go at all, in which order) and again
+	// right before every send: a blur, edit or deletion that lands while an
+	// earlier chat is still being served applies to the remaining sends.
+	const prepare = (eventId: string): ForwardMessageContent | null => {
 		const event = sourceRoom.findEventById(eventId);
-		const content = forwardableContent(event, timeline);
+		const content = forwardableContent(
+			event,
+			sourceRoom.getLiveTimeline().getEvents()
+		);
 		if (!event || !content) {
-			skipped.push(eventId);
-			return;
+			return null;
 		}
 		const senderId = event.getSender() || '';
 		const senderName =
 			sourceRoom.getMember(senderId)?.name ||
 			senderId.split(':')[0].replace(/^@/, '') ||
 			'?';
-		ready.push({
-			eventId,
-			ts: event.getTs(),
-			content: buildForwardedContent(content, {
-				senderName,
-				ts: event.getTs()
-			})
+		return buildForwardedContent(content, {
+			senderName,
+			ts: event.getTs()
 		});
+	};
+	const skipped = new Set<string>();
+	const ready: Array<{ eventId: string; ts: number }> = [];
+	eventIds.forEach((eventId) => {
+		const event = sourceRoom.findEventById(eventId);
+		if (!event || !prepare(eventId)) {
+			skipped.add(eventId);
+			return;
+		}
+		ready.push({ eventId, ts: event.getTs() });
 	});
 	ready.sort((a, b) => a.ts - b.ts);
 	const delivered = new Set(alreadyDelivered ?? []);
 	const failedRoomIds: string[] = [];
 	for (const roomId of targetRoomIds) {
 		try {
-			for (const { eventId, content } of ready) {
+			for (const { eventId } of ready) {
 				const key = deliveryKey(roomId, eventId);
-				if (!delivered.has(key)) {
-					await send(roomId, content);
-					delivered.add(key);
+				if (delivered.has(key) || skipped.has(eventId)) {
+					continue;
 				}
+				const content = prepare(eventId);
+				if (!content) {
+					skipped.add(eventId);
+					continue;
+				}
+				await send(roomId, content);
+				delivered.add(key);
 			}
 		} catch {
 			failedRoomIds.push(roomId);
 		}
 	}
+	const forwarded = ready.filter(({ eventId }) => !skipped.has(eventId));
 	return {
-		messages: failedRoomIds.length === 0 ? ready.length : 0,
-		skipped,
+		messages: failedRoomIds.length === 0 ? forwarded.length : 0,
+		skipped: [...skipped],
 		failedRoomIds,
 		delivered: [...delivered]
 	};

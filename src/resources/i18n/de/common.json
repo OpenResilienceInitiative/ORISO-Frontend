@@ -350,6 +350,7 @@
 			"decrypt": "Entschlüsseln",
 			"decrypting": "Wird entschlüsselt …",
 			"encryptedHint": "Ende-zu-Ende-verschlüsselt",
+			"loading": "Chats werden geladen …",
 			"loadFailed": "Die Datei konnte nicht geladen werden",
 			"retry": "Erneut versuchen"
 		},

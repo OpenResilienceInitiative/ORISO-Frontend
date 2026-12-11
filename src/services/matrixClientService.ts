@@ -794,10 +794,16 @@ export class MatrixClientService {
 		alreadyDelivered?: ReadonlySet<string>
 	): Promise<ForwardMessagesResult> {
 		await this.ensureFreshToken();
-		const sourceRoom = this.client?.getRoom(sourceRoomId);
-		if (!sourceRoom) {
-			throw new Error('Matrix room not available');
+		if (!this.client) {
+			throw new Error('Matrix client not initialized');
 		}
+		// A refreshed client syncs its rooms anew: wait for the source room
+		// (never join it) instead of failing on a not yet hydrated store.
+		const sourceRoom = await waitForJoinedRoom(
+			this.client,
+			sourceRoomId,
+			this.sendRoomWaitOptions
+		);
 		const sendOnce = async (
 			roomId: string,
 			content: ForwardMessageContent
@@ -809,9 +815,9 @@ export class MatrixClientService {
 			// A forward never joins a room and never goes out unencrypted:
 			// the target must be a room this client already joined and that
 			// carries `m.room.encryption` (the copy may hold a file key).
-			if (client.getRoom(roomId)?.getMyMembership() !== 'join') {
-				throw new Error('Forward target is not a joined room');
-			}
+			// Waits for sync after a token refresh; a room this client has
+			// not joined is refused once the wait runs out.
+			await waitForJoinedRoom(client, roomId, this.sendRoomWaitOptions);
 			assertMatrixRoomEncrypted(client, roomId);
 			await this.refreshTrackedRoomMemberDevices(client, roomId);
 			const txnId = client.makeTxnId?.();

@@ -203,6 +203,13 @@ $sender-name-drop: 3px;
 		text-overflow: ellipsis;
 	}
 
+	&__forwardedText {
+		min-width: 0;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+
 	&__forwardedIcon {
 		flex: none;
 		width: 16px;
@@ -1035,7 +1042,9 @@ $sender-name-drop: 3px;
 			.messageItem__messageTime,
 			.attachmentCard *,
 			.messageItem__replyQuote *,
-			.messageItem__passageReplies *
+			.messageItem__passageReplies *,
+			.messageItem__forwarded,
+			.messageItem__forwarded *
 		) {
 			display: inline;
 		}

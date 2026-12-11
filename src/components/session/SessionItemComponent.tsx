@@ -4155,7 +4155,10 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 						shouldShowGroupConsentGate &&
 							'session__content--groupConsentGate',
 						shouldShowPseudonymGate &&
-							'session__content--pseudonymGate'
+							'session__content--pseudonymGate',
+						canForward &&
+							forwardSelection.active &&
+							'session__content--forwarding'
 					)}
 					ref={scrollContainerRef}
 					/* Keyboard users scroll the history even when no row has a

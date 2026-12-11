@@ -350,6 +350,7 @@
 			"decrypt": "Déchiffrer",
 			"decrypting": "Déchiffrement …",
 			"encryptedHint": "Chiffré de bout en bout",
+			"loading": "Chargement des chats …",
 			"loadFailed": "Impossible de charger le fichier",
 			"retry": "Réessayer"
 		},

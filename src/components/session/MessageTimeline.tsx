@@ -165,9 +165,18 @@ export const MessageTimeline = ({
 				const { message, index } = entry;
 				const own = isMyMessage(message.userId);
 				const broke = decryptionFailures?.has(message._id) ?? false;
+				// A thread reply is not shown in the main timeline
+				// (MessageItemComponent returns null there): no checkbox,
+				// nothing unseen can be picked.
+				const hiddenThreadReply =
+					renderMode === 'main' &&
+					threadsEnabled &&
+					!forceShow &&
+					Boolean(message.threadRootEventId);
 				const forwardable =
 					Boolean(onForward || forwardSelection) &&
 					!broke &&
+					!hiddenThreadReply &&
 					isForwardableMessage(message);
 				const picking = Boolean(forwardSelection?.active);
 				const row = (

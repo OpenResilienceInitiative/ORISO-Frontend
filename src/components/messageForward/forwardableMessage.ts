@@ -11,6 +11,8 @@ export interface ForwardableMessageLike {
 	attachments?: ReadonlyArray<object> | null;
 	/** Answered passages quote other messages (ADR-022). */
 	passageReplies?: ReadonlyArray<object> | null;
+	/** Live moderator blurs on this message (#2229). */
+	passageBlurs?: ReadonlyArray<object> | null;
 	isTemporary?: boolean;
 }
 
@@ -29,7 +31,8 @@ export const isForwardableMessage = (
 		message.callLifecycle ||
 		message.undecryptableReason ||
 		message.isTemporary ||
-		message.passageReplies?.length
+		message.passageReplies?.length ||
+		message.passageBlurs?.length
 	) {
 		return false;
 	}

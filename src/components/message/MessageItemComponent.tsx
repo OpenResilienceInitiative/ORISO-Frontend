@@ -2540,15 +2540,20 @@ export const MessageItemComponent = ({
 											aria-hidden
 											className="messageItem__forwardedIcon"
 										/>
-										{translate('message.forwarded.label', {
-											name: forwarded.senderName,
-											date: formatToDDMMYYYY(
-												forwarded.ts
-											),
-											time: formatToHHMM(
-												String(forwarded.ts)
-											)
-										})}
+										<span className="messageItem__forwardedText">
+											{translate(
+												'message.forwarded.label',
+												{
+													name: forwarded.senderName,
+													date: formatToDDMMYYYY(
+														forwarded.ts
+													),
+													time: formatToHHMM(
+														String(forwarded.ts)
+													)
+												}
+											)}
+										</span>
 									</span>
 								)}
 							{isSystemNotification &&

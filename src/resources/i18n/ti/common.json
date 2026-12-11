@@ -350,6 +350,7 @@
 			"decrypt": "ምስጢር ፍታሕ",
 			"decrypting": "ምስጢር ይፍታሕ ኣሎ …",
 			"encryptedHint": "ካብ ጫፍ ናብ ጫፍ ምስጢራዊ",
+			"loading": "ቻታት ይጽዓኑ ኣለዉ …",
 			"loadFailed": "ፋይል ክጽዓን ኣይከኣለን",
 			"retry": "እንደገና ፈትን"
 		},

@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { useCallback, useContext, useRef, useState } from 'react';
+import { useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { NotificationsContext } from '../../globalState';
 import {
@@ -80,24 +80,52 @@ export const MessageForwarding = ({
 	// What already reached which chat, so a retry after a partial failure
 	// sends nothing twice. Reset when the selection ends.
 	const delivered = useRef<Set<string>>(new Set());
+	// Each opening of the dialog loads its own list; an older answer that
+	// arrives late must not overwrite it.
+	const loadGeneration = useRef(0);
+	// A send that finishes after the person left this chat must not end a
+	// selection they have since started somewhere else.
+	const mounted = useRef(true);
+	useEffect(() => {
+		mounted.current = true;
+		return () => {
+			mounted.current = false;
+			loadGeneration.current += 1;
+		};
+	}, []);
 
 	const openDialog = useCallback(() => {
 		setDialogKey((key) => key + 1);
 		setDialogOpen(true);
 		setTargets(null);
 		setLoadFailed(false);
+		loadGeneration.current += 1;
+		const generation = loadGeneration.current;
+		const isCurrent = () => generation === loadGeneration.current;
 		loadConversations().then(
-			(items) => setTargets(forwardTargetsFrom(items, sourceRoomId)),
+			(items) => {
+				if (isCurrent()) {
+					setTargets(forwardTargetsFrom(items, sourceRoomId));
+				}
+			},
 			() => {
-				setLoadFailed(true);
-				setTargets([]);
+				if (isCurrent()) {
+					setLoadFailed(true);
+					setTargets([]);
+				}
 			}
 		);
 	}, [loadConversations, sourceRoomId]);
 
+	const closeDialog = useCallback(() => {
+		loadGeneration.current += 1;
+		setDialogOpen(false);
+	}, []);
+
 	const { clear } = selection;
 	const endSelection = useCallback(() => {
 		delivered.current = new Set();
+		loadGeneration.current += 1;
 		setDialogOpen(false);
 		clear();
 	}, [clear]);
@@ -122,6 +150,9 @@ export const MessageForwarding = ({
 					targetRoomIds,
 					delivered.current
 				);
+				if (!mounted.current) {
+					return;
+				}
 				delivered.current = new Set(result.delivered);
 				if (result.skipped.length > 0) {
 					addNotification?.({
@@ -161,13 +192,18 @@ export const MessageForwarding = ({
 				}
 				endSelection();
 			} catch {
+				if (!mounted.current) {
+					return;
+				}
 				addNotification?.({
 					notificationType: NOTIFICATION_TYPE_ERROR,
 					title: translate('message.forwarded.failedTitle'),
 					text: translate('message.forwarded.failedText')
 				});
 			} finally {
-				setBusy(false);
+				if (mounted.current) {
+					setBusy(false);
+				}
 			}
 		},
 		[
@@ -197,7 +233,7 @@ export const MessageForwarding = ({
 				targets={targets}
 				loadFailed={loadFailed}
 				busy={busy}
-				onClose={() => !busy && setDialogOpen(false)}
+				onClose={() => !busy && closeDialog()}
 				onSubmit={submit}
 			/>
 		</>

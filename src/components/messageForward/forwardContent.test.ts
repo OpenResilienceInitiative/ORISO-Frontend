@@ -122,6 +122,17 @@ describe('readForwardOrigin', () => {
 		expect(readForwardOrigin(content)).toBeNull();
 	});
 
+	it('does not throw on a sender name that is not a string', () => {
+		expect(
+			readForwardOrigin({
+				[FORWARD_CONTENT_KEY]: {
+					senderName: { toString: 0 } as any,
+					ts: origin.ts
+				}
+			})
+		).toBeNull();
+	});
+
 	it('cuts an over-long sender name', () => {
 		const long = 'x'.repeat(500);
 		expect(
