@@ -25,7 +25,8 @@ const COLOUR_FIELDS = [
 	'accent',
 	'signal',
 	'darkModeMainColor',
-	'darkModeAccentColor'
+	'darkModeAccentColor',
+	'greyWarmth'
 ] as const satisfies readonly (keyof TenantThemingSeedFields)[];
 
 /* The platform admin's colours (TenantService#416, tenant 0 with gaps filled
@@ -53,7 +54,7 @@ const withPlatformColours = async (
 	if (!tenant?.theming || readTenantSeeds(tenant.theming)) return tenant;
 	const platform = await fetchPlatformColours();
 	if (!platform) return tenant;
-	const colours: TenantThemingSeedFields = {};
+	const colours: Record<string, unknown> = {};
 	for (const field of COLOUR_FIELDS) {
 		if (field in platform) colours[field] = platform[field];
 	}

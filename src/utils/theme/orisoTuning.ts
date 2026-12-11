@@ -18,6 +18,23 @@
 export const NEUTRAL = { hue: 250.5, chroma: 1.5 };
 export const NEUTRAL_VARIANT = { hue: 210.5, chroma: 4.25 };
 
+/**
+ * "Grautonwärme" per Träger (ORISO-Frontend#2926 decision C, spec
+ * ORISO-Admin#1374): `theming.greyWarmth` is an integer -12..+12. The
+ * surface greys (`NEUTRAL`) take the warm hue for w > 0 and the cool hue for
+ * w < 0, with chroma |w|. Lines and text (`NEUTRAL_VARIANT`) take the
+ * opposite hue, chroma 4 at |w| = 1 rising linearly to 8 at |w| = 12. w = 0
+ * is plain grey (chroma 0 on both). Unset keeps `NEUTRAL`/`NEUTRAL_VARIANT`.
+ *
+ * Warm: HCT hue 50, a red-orange between the brand reds (~25) and the
+ * yellows (~90), so the tint reads as warm paper rather than pink.
+ * Cool: today's surface hue, the blue of `NEUTRAL`.
+ */
+export const GREY_WARMTH_WARM_HUE = 50;
+export const GREY_WARMTH_COOL_HUE = NEUTRAL.hue;
+export const GREY_WARMTH_MAX = 12;
+export const GREY_WARMTH_LINE_CHROMA = { min: 4, max: 8 } as const;
+
 /** Default secondary/tertiary anchor — the muted blue-grey "slate". */
 export const SLATE = { hue: 249, chroma: 11.5 };
 

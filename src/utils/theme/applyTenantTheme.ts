@@ -15,7 +15,7 @@ import {
 	normalizeHex
 } from './orisoScheme';
 import { THEME_APPLIED_EVENT } from './themeEvents';
-import { DEFAULT_PRIMARY_SEED } from './orisoTuning';
+import { DEFAULT_PRIMARY_SEED, GREY_WARMTH_MAX } from './orisoTuning';
 
 import { counsellorAvatarTokens } from '../avatarColours';
 export { THEME_APPLIED_EVENT } from './themeEvents';
@@ -40,7 +40,26 @@ export interface TenantThemingSeedFields {
 	darkModeMainColor?: string | null;
 	/** "Akzentfarbe Dunkelmodus" (FE#1134): Träger override for the dark accent colour; derived when unset. */
 	darkModeAccentColor?: string | null;
+	/**
+	 * "Grautonwärme" (FE#2926 C, Admin#1374): integer -12..+12 tinting the
+	 * surface greys warm (+) or cool (-). `null`/absent keeps today's greys.
+	 */
+	greyWarmth?: number | null;
 }
+
+/** Valid "Grautonwärme": an integer within -12..+12; anything else is unset. */
+const validGreyWarmth = (value: unknown): number | undefined =>
+	typeof value === 'number' &&
+	Number.isInteger(value) &&
+	Math.abs(value) <= GREY_WARMTH_MAX
+		? value
+		: undefined;
+
+/** `{ greyWarmth }` when set, else nothing, so unset seeds stay as they were. */
+const greyWarmthField = (
+	greyWarmth: number | undefined
+): Pick<OrisoSeeds, 'greyWarmth'> =>
+	greyWarmth === undefined ? {} : { greyWarmth };
 
 /**
  * Blank (empty or whitespace) is absent — the same as a missing field.
@@ -77,7 +96,8 @@ export const readTenantSeeds = (
 		accent: absentIfBlank(theming?.accent),
 		signal: absentIfBlank(theming?.signal),
 		primaryDark: absentIfBlank(theming?.darkModeMainColor),
-		accentDark: absentIfBlank(theming?.darkModeAccentColor)
+		accentDark: absentIfBlank(theming?.darkModeAccentColor),
+		...greyWarmthField(validGreyWarmth(theming?.greyWarmth))
 	};
 };
 
@@ -197,7 +217,11 @@ const resolveTenantPalette = (
 		return null;
 	}
 
-	const resolved: OrisoSeeds = { primary: seeds.primary };
+	// Already validated by `readTenantSeeds`; cannot make the engine throw.
+	const resolved: OrisoSeeds = {
+		primary: seeds.primary,
+		...greyWarmthField(seeds.greyWarmth ?? undefined)
+	};
 
 	if (seeds.accent !== undefined) {
 		const accentResult = tryComputePalette(
@@ -260,7 +284,9 @@ const resolveTenantPalette = (
 	}
 
 	const { tokens } =
-		resolved.accent === undefined && resolved.signal === undefined
+		resolved.accent === undefined &&
+		resolved.signal === undefined &&
+		resolved.greyWarmth === undefined
 			? primaryResult
 			: computeOrisoPalette(resolved, 'light');
 
@@ -279,7 +305,8 @@ const resolveTenantPalette = (
 			}),
 			...(resolved.accentDark !== undefined && {
 				accentDark: normalizeHex(resolved.accentDark, 'accentDark')
-			})
+			}),
+			...greyWarmthField(resolved.greyWarmth ?? undefined)
 		},
 		tokens
 	};
@@ -341,7 +368,8 @@ export const applyTenantPalette = (
 const PREVIEW_PARAMS = {
 	primary: 'themePreviewPrimary',
 	accent: 'themePreviewAccent',
-	signal: 'themePreviewSignal'
+	signal: 'themePreviewSignal',
+	greyWarmth: 'themePreviewWarmth'
 } as const;
 
 export const THEME_PREVIEW_PATH = '/theme-demo';
@@ -357,6 +385,9 @@ export const isThemePreviewRoute = (pathname: string): boolean =>
 
 /** Bare 6-digit hex only — anything else is ignored (no injection surface). */
 const BARE_HEX = /^[0-9a-fA-F]{6}$/;
+
+/** Optional sign and one or two digits; the range check follows. */
+const SIGNED_SMALL_INT = /^-?\d{1,2}$/;
 
 /**
  * Theme Builder preview mode (decided 2026-06-11): the admin embeds the
@@ -376,10 +407,16 @@ export const readPreviewSeeds = (search: string): OrisoSeeds | null => {
 	if (!primary) {
 		return null;
 	}
+	const warmth = params.get(PREVIEW_PARAMS.greyWarmth);
 	return {
 		primary,
 		accent: read(PREVIEW_PARAMS.accent),
-		signal: read(PREVIEW_PARAMS.signal)
+		signal: read(PREVIEW_PARAMS.signal),
+		...greyWarmthField(
+			warmth !== null && SIGNED_SMALL_INT.test(warmth)
+				? validGreyWarmth(Number(warmth) || 0)
+				: undefined
+		)
 	};
 };
 
