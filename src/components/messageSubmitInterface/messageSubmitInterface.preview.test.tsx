@@ -17,7 +17,6 @@ import {
 	it,
 	vi
 } from 'vite-plus/test';
-import { chatTransportService } from '../../services/chatTransportService';
 import { MessageSubmitInterfaceComponent } from './messageSubmitInterfaceComponent';
 import {
 	ActiveSessionContext,
@@ -251,23 +250,45 @@ describe('composer outside its conversation (#1824: Activity Timeline preview)',
 			[
 				'the registration of a guest',
 				{ conversationType: undefined, registrationType: 'ANONYMOUS' }
+			],
+			[
+				// The same rule as isArchivedOnServer: a postcode-0 case
+				// counts as a live chat there, so it is not re-opened here.
+				'the postcode of a guest',
+				{ conversationType: undefined, postcode: 0 }
 			]
 		])(
 			'is neither re-opened nor written to (known from %s)',
 			async (_label, item) => {
-				const send = vi.spyOn(chatTransportService, 'sendTextMessage');
 				render(<Composer status={STATUS_ARCHIVED} item={item} />);
 				await submit('<p>Hallo</p>');
 				expect(api.apiPutDearchive).not.toHaveBeenCalled();
-				expect(send).not.toHaveBeenCalled();
+				expect(api.apiSendMessage).not.toHaveBeenCalled();
 				expect(mocks.clearDraft).not.toHaveBeenCalled();
 			}
 		);
 
 		it('is recognised with the status as a string too', async () => {
 			render(<Composer status="4" item={liveChat} />);
+			expect(
+				await screen.findByText('liveChat.ended.title')
+			).toBeTruthy();
 			await submit('<p>Hallo</p>');
 			expect(api.apiPutDearchive).not.toHaveBeenCalled();
+			expect(api.apiSendMessage).not.toHaveBeenCalled();
+			expect(mocks.clearDraft).not.toHaveBeenCalled();
+		});
+
+		it('does not block the supervision composer before its room id resolves', async () => {
+			render(
+				<Composer
+					status={STATUS_ARCHIVED}
+					item={liveChat}
+					accent="supervision"
+				/>
+			);
+			await act(async () => undefined);
+			expect(screen.queryByText('liveChat.ended.title')).toBeNull();
 		});
 
 		it.each([
@@ -313,11 +334,11 @@ describe('composer outside its conversation (#1824: Activity Timeline preview)',
 			expect(screen.queryByText('liveChat.ended.title')).toBeNull();
 		});
 
-		it('does not take an ordinary case with postcode 0 for a live chat', async () => {
+		it('still re-opens an ordinary archived case', async () => {
 			render(
 				<Composer
 					status={STATUS_ARCHIVED}
-					item={{ registrationType: 'REGISTERED', postcode: 0 }}
+					item={{ registrationType: 'REGISTERED', postcode: '12345' }}
 				/>
 			);
 			await submit('<p>Hallo</p>');

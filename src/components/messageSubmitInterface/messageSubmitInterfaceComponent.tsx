@@ -991,22 +991,16 @@ export const MessageSubmitInterfaceComponent = ({
 	const contact = getContact(activeSession);
 	const isAnonymousChat = getModality(activeSession) === Modality.LIVE_CHAT;
 	// An archived live chat stays ended and read-only (Frank, 11 Dec 2026).
-	// Only a live chat known for certain counts — the server's type, or a
-	// guest's registration — never getModality's postcode fallback, which can
-	// name an ordinary case a live chat and would make it unwritable.
-	const liveChatItem = activeSession.item as {
-		conversationType?: string | null;
-		registrationType?: string | null;
-	};
-	const isCertainLiveChat =
-		liveChatItem.conversationType === Modality.LIVE_CHAT ||
-		(liveChatItem.conversationType == null &&
-			liveChatItem.registrationType === 'ANONYMOUS');
-	const isArchivedLiveChat = isSessionArchived && isCertainLiveChat;
+	// The same rule as isArchivedOnServer (getModality), so this tab and the
+	// server check never disagree on what may be re-opened.
+	const isArchivedLiveChat = isSessionArchived && isAnonymousChat;
 	// Notes to its supervision or team side room still go out (and never
-	// re-open it); only the chat with the guest itself is closed.
+	// re-open it); only the chat with the guest itself is closed. The accent
+	// marks a side-room composer even before its room id has resolved.
+	const isSideRoomComposer =
+		Boolean(targetRoomId) || accent !== 'default' || teamDiscussion;
 	const blocksArchivedLiveChatSend =
-		isArchivedLiveChat && !targetRoomId && !teamDiscussion && !isSupervisor;
+		isArchivedLiveChat && !isSideRoomComposer && !isSupervisor;
 	const currentChatType: 'anonymous' | 'oneOnOne' | 'group' | 'supervision' =
 		isSupervisor
 			? 'supervision'
@@ -2350,7 +2344,12 @@ export const MessageSubmitInterfaceComponent = ({
 		}
 		if (blocksArchivedLiveChatSend) {
 			// An archived live chat is never re-opened and never written to.
-			// Say so on every attempt, before any other prompt.
+			// Say so on every attempt, before any other prompt, and end a
+			// running take so the microphone does not stay on.
+			if (isVoiceRecording) {
+				voiceSendAfterStopRef.current = false;
+				stopVoiceRecording();
+			}
 			setActiveInfo(INFO_TYPES.ARCHIVED);
 			return null;
 		}

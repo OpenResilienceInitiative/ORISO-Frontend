@@ -1407,12 +1407,30 @@ export const ArchivedLiveChat: Story = {
 			)}
 		/>
 	),
-	play: async ({ canvas }) => {
+	play: async ({ canvas, canvasElement }) => {
 		await expect(
 			await canvas.findByText('Dieser Chat wurde beendet')
 		).toBeVisible();
 		await expect(
 			canvas.getByText(/Ein beendeter Live-Chat bleibt im Archiv lesbar/)
+		).toBeVisible();
+		// Pressing send neither sends nor re-opens: the text stays and the
+		// ended notice keeps showing.
+		const editor = await waitFor(() => {
+			const node = canvasElement.querySelector<HTMLElement>(
+				'[contenteditable="true"]'
+			);
+			if (!node) throw new Error('composer editor not mounted yet');
+			return node;
+		});
+		await userEvent.click(editor);
+		await userEvent.type(editor, 'Hallo');
+		await userEvent.click(
+			canvas.getByRole('button', { name: /senden|send/i })
+		);
+		await expect(editor).toHaveTextContent('Hallo');
+		await expect(
+			canvas.getByText('Dieser Chat wurde beendet')
 		).toBeVisible();
 	}
 };
