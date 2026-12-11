@@ -1,6 +1,9 @@
 // @vitest-environment oriso-jsdom
 import { describe, expect, it } from 'vite-plus/test';
-import { maskCounsellorLogins } from './maskCounsellorLogins';
+import {
+	isCounsellorLogin,
+	maskCounsellorLogins
+} from './maskCounsellorLogins';
 import { encodeUsername } from './encryptionHelpers';
 
 /*
@@ -127,5 +130,54 @@ describe('maskCounsellorLogins', () => {
 		const text = 'Ihre Beratungsperson Frau M. ist wieder für Sie da.';
 		expect(maskCounsellorLogins(text, { language: 'de' })).toBe(text);
 		expect(maskCounsellorLogins('', { language: 'de' })).toBe('');
+	});
+
+	// CodeRabbit on #2972.
+	it('masks a Matrix ID without "_at_" but keeps "@10:30"', () => {
+		expect(
+			maskCounsellorLogins(
+				'@karina.p:oriso.invalid übernimmt um @10:30.',
+				{
+					language: 'de'
+				}
+			)
+		).toBe('Eine andere Beratungsperson übernimmt um @10:30.');
+	});
+
+	it('leaves an e-mail address whose local part contains "_at_" intact', () => {
+		expect(
+			maskCounsellorLogins('Contact help_at_home.team@example.org.', {
+				language: 'en'
+			})
+		).toBe('Contact help_at_home.team@example.org.');
+	});
+
+	it("does not give one counsellor's name to a login with another domain", () => {
+		expect(
+			maskCounsellorLogins('mona_at_beta.org übernimmt.', {
+				language: 'de',
+				knownCounsellors: [
+					{ username: 'mona_at_alpha.org', displayName: 'Frau A.' }
+				]
+			})
+		).toBe('Eine andere Beratungsperson übernimmt.');
+	});
+});
+
+describe('isCounsellorLogin', () => {
+	it('recognises a plain login, an encoded one and its local part', () => {
+		const mask = {
+			knownCounsellors: [
+				{
+					username: encodeUsername('selma.bouvier@trail.ist'),
+					matrixUserId: '@selma.bouvier_at_trail.ist:dev.oriso.org'
+				},
+				{ username: 'beratung42' }
+			]
+		};
+		expect(isCounsellorLogin('selma.bouvier', mask)).toBe(true);
+		expect(isCounsellorLogin('Selma.Bouvier@trail.ist', mask)).toBe(true);
+		expect(isCounsellorLogin('beratung42', mask)).toBe(true);
+		expect(isCounsellorLogin('Frau S.', mask)).toBe(false);
 	});
 });

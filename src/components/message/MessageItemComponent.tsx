@@ -165,6 +165,7 @@ import { useMatrixRoomUsers } from '../../hooks/useMatrixRoomUsers';
 import {
 	counsellorLoginMaskFor,
 	isAdviceSeekerViewer,
+	isCounsellorLogin,
 	maskCounsellorLogins
 } from '../../utils/maskCounsellorLogins';
 import { ConsultantListContext } from '../../globalState/provider/ConsultantListProvider';
@@ -1481,7 +1482,13 @@ export const MessageItemComponent = ({
 	const cardAdvisorName =
 		viewerIsAdviceSeeker &&
 		parsedMessage.systemNotificationUsername &&
-		!isPublishableCounsellorName(parsedMessage.systemNotificationUsername)
+		(!isPublishableCounsellorName(
+			parsedMessage.systemNotificationUsername
+		) ||
+			isCounsellorLogin(
+				parsedMessage.systemNotificationUsername,
+				counsellorLoginMaskFor(activeSession)
+			))
 			? undefined
 			: parsedMessage.systemNotificationUsername;
 	const systemNotificationTitle =

@@ -469,6 +469,9 @@ export const SessionListItemComponent = ({
 	const [plainTextLastMessage, setPlainTextLastMessage] = useState<
 		string | null
 	>(null);
+	// #2934: whether the Matrix preview text above is a system notice.
+	const [plainTextIsSystemNotice, setPlainTextIsSystemNotice] =
+		useState(false);
 	const matrixRoomId = isMatrixRoomIdHeuristic(sessionItem?.matrixRoomId)
 		? sessionItem?.matrixRoomId
 		: null;
@@ -613,11 +616,16 @@ export const SessionListItemComponent = ({
 			setPlainTextLastMessage(
 				translate('caseHandover.list.hiddenPreview')
 			);
+			setPlainTextIsSystemNotice(false);
 			return;
 		}
 
 		if (matrixPreviewLine) {
 			setPlainTextLastMessage(matrixPreviewLine.text);
+			// Set with its text, so mask and text change in the same render.
+			setPlainTextIsSystemNotice(
+				Boolean(matrixPreviewLine.isSystemNotice)
+			);
 		}
 	}, [caseHandoverContentLocked, matrixPreviewLine, translate]);
 
@@ -879,7 +887,7 @@ export const SessionListItemComponent = ({
 	// system notices: a seeker's own message may hold any address they typed.
 	const viewerIsAdviceSeeker = isAdviceSeekerViewer(userData);
 	const lastMessageIsSystemNotice = isMatrixBackedSession
-		? Boolean(matrixPreviewLine?.isSystemNotice)
+		? plainTextIsSystemNotice
 		: parseMessagePrefixes(plainTextLastMessage).isSystemNotification;
 	const maskLoginsFor = useMemo(
 		() =>

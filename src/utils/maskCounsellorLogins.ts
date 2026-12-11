@@ -1,7 +1,7 @@
 import { AUTHORITIES, hasUserAuthority } from '../globalState';
 import type { UserDataInterface } from '../globalState/interfaces';
 import { isPublishableCounsellorName } from '../components/session/assignedConsultantLabel';
-import { participantIdentityKeys } from '../components/message/visibleParticipants';
+import { decodeUsernameSafely } from './encryptionHelpers';
 
 /**
  * The neutral label per card language. The same words UserService writes
@@ -34,8 +34,13 @@ const STOP = `\\s()\\[\\]<>"'„“”‚‘’«»`;
  * Trailing sentence punctuation is not part of the token.
  */
 const LOGIN_TOKEN_SOURCE =
-	`@[^${STOP}@:]+_at_[^${STOP}@:]+:[^${STOP},;!?]*[^${STOP}.,;:!?]` +
-	`|[^${STOP}@]+_at_[^${STOP}@.]+(?:\\.[^${STOP}@.,;:!?]+)+`;
+	`(?<![\\w@.\\-])(?:` +
+	// A Matrix ID on a real server ("@karina.p:oriso.invalid"); "@10:30" has
+	// no dotted server and stays.
+	`@[^${STOP}@:]+:[a-z0-9-]+(?:\\.[a-z0-9-]+)*\\.[a-z]{2,}` +
+	// The Keycloak login ("x_at_y.de"), never part of an e-mail address.
+	`|[^${STOP}@]+_at_[^${STOP}@.]+(?:\\.[^${STOP}@.,;:!?]+)+` +
+	`)(?![\\w@])`;
 
 const escapeRegExp = (value: string) =>
 	value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -46,12 +51,29 @@ const startsSentence = (text: string, index: number) =>
 const lowerFirst = (value: string) =>
 	value ? value.charAt(0).toLocaleLowerCase() + value.slice(1) : value;
 
-/** Every spelling of an identity: decoded `enc.`, `_at_` as `@`, Matrix localpart. */
-const identityKeys = (value?: string | null) => {
-	const keys = participantIdentityKeys(value);
-	participantIdentityKeys(value?.replace(/_at_/gi, '@')).forEach((key) =>
-		keys.add(key)
-	);
+/**
+ * One spelling of a login: decoded `enc.`, without the Matrix "@" and
+ * server, `_at_` as "@", lower case. "enc.NVXW…", "@mona_at_x.de:server" and
+ * "mona@x.de" all read "mona@x.de".
+ */
+const fullLoginIdentity = (value?: string | null): string => {
+	let login = (value ?? '').trim();
+	if (login.toLowerCase().startsWith('enc.')) {
+		login = decodeUsernameSafely(login);
+	}
+	return login
+		.toLowerCase()
+		.replace(/^@/, '')
+		.split(':')[0]
+		.replace(/_at_/g, '@');
+};
+
+/** The login and its local part: a name equal to either gives the login away. */
+const loginKeys = (value?: string | null): Set<string> => {
+	const full = fullLoginIdentity(value);
+	const keys = new Set<string>();
+	if (full) keys.add(full);
+	if (full.includes('@')) keys.add(full.split('@')[0]);
 	return keys;
 };
 
@@ -122,13 +144,6 @@ export const maskCounsellorLogins = (
 ): string => {
 	if (!text) return text;
 	const neutral = neutralLabelFor(language);
-	const known = knownCounsellors.map((counsellor) => ({
-		counsellor,
-		keys: new Set([
-			...identityKeys(counsellor.username),
-			...identityKeys(counsellor.matrixUserId)
-		])
-	}));
 	// A known counsellor's plain login ("beraterin1") is a token as well.
 	const plainLogins = knownCounsellors
 		.map(({ username }) => username?.trim())
@@ -148,17 +163,44 @@ export const maskCounsellorLogins = (
 	);
 
 	return text.replace(pattern, (token: string, offset: number) => {
-		const tokenKeys = identityKeys(token);
-		const displayName = known
-			.find(({ keys }) => sharesKey(keys, tokenKeys))
-			?.counsellor.displayName?.trim();
+		// Exact identity only: "mona_at_beta.org" is not "mona_at_alpha.org".
+		const identity = fullLoginIdentity(token);
+		const counsellor = knownCounsellors.find(
+			({ username, matrixUserId }) =>
+				fullLoginIdentity(username) === identity ||
+				fullLoginIdentity(matrixUserId) === identity
+		);
+		const displayName = counsellor?.displayName?.trim();
 		if (
 			displayName &&
 			isPublishableCounsellorName(displayName) &&
-			!sharesKey(identityKeys(displayName), tokenKeys)
+			!sharesKey(loginKeys(displayName), loginKeys(token))
 		) {
 			return displayName;
 		}
 		return startsSentence(text, offset) ? neutral : lowerFirst(neutral);
 	});
 };
+
+/**
+ * Whether `name` gives a known counsellor's login away: the login itself, in
+ * any spelling, or its local part ("karina.p" for "karina.p@oriso.invalid").
+ * A pattern check cannot see a plain login such as "beratung42".
+ */
+export const isCounsellorLogin = (
+	name: string | null | undefined,
+	{ knownCounsellors = [] }: CounsellorLoginMask
+): boolean => {
+	const keys = loginKeys(name);
+	return knownCounsellors.some(
+		({ username, matrixUserId }) =>
+			sharesKey(keys, loginKeys(username)) ||
+			sharesKey(keys, loginKeys(matrixUserId))
+	);
+};
+
+/** For a directory entry: is its display name the login (also encoded)? */
+export const isLoginName = (
+	name: string | null | undefined,
+	username: string | null | undefined
+): boolean => sharesKey(loginKeys(name), loginKeys(username));

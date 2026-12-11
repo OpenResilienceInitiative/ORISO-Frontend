@@ -252,6 +252,26 @@ describe('MessageItemComponent — old handover cards with a login (#2934)', () 
 		expect(container.textContent).not.toMatch(/mona|_at_/i);
 	});
 
+	it("words a hand-back stored with the counsellor's plain login without a name", () => {
+		const { container } = renderNotice({
+			raw: card({
+				handBack: true,
+				// The session counsellor's login is karina.p@oriso.invalid.
+				username: 'karina.p',
+				handover: {
+					requestId: 10,
+					clientConsent: 'NONE',
+					accessType: 'TAKEOVER'
+				}
+			}),
+			senderId: MOCK_CONSULTANT_MATRIX_ID,
+			viewer: 'asker'
+		});
+		expect(container.textContent).toContain(
+			'caseHandover.systemMessage.handBackBodyNoName'
+		);
+	});
+
 	it('leaves the stored text for a counsellor', () => {
 		const { container } = renderNotice({
 			raw: legacy,

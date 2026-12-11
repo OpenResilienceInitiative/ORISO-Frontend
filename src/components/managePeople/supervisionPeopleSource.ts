@@ -7,7 +7,7 @@ import { apiRemoveSessionSupervisor } from '../../api/apiRemoveSessionSupervisor
 import { apiReplaceSessionSupervisor } from '../../api/apiReplaceSessionSupervisor';
 import { filterEligibleSupervisorConsultants } from '../sessionHeader/supervisorDirectory';
 import { isPublishableCounsellorName } from '../session/assignedConsultantLabel';
-import { participantIdentityKeys } from '../message/visibleParticipants';
+import { isLoginName } from '../../utils/maskCounsellorLogins';
 import {
 	ManagedPeopleSource,
 	ManagedPerson,
@@ -62,25 +62,13 @@ const announce = (
 	}
 };
 
-/** Every spelling of an identity: decoded `enc.`, `_at_` as `@`, localpart. */
-const identityKeys = (value?: string | null) => {
-	const keys = participantIdentityKeys(value);
-	participantIdentityKeys(value?.replace(/_at_/gi, '@')).forEach((key) =>
-		keys.add(key)
-	);
-	return keys;
-};
-
 /** The display name the advice seeker may read: never a login or encoded name. */
 const publicNameOf = (
 	consultant: Consultant | undefined
 ): string | undefined => {
 	const name = consultant?.displayName?.trim();
 	if (!name || !isPublishableCounsellorName(name)) return undefined;
-	const loginKeys = identityKeys(consultant?.username);
-	return [...identityKeys(name)].some((key) => loginKeys.has(key))
-		? undefined
-		: name;
+	return isLoginName(name, consultant?.username) ? undefined : name;
 };
 
 /** `{ publicName }` only when there is one, so the change stays minimal. */

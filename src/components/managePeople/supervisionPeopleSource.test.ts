@@ -246,6 +246,23 @@ describe('createSupervisionPeopleSource', () => {
 			expect(onChanged.mock.calls[0][0].publicName).toBeUndefined();
 		});
 
+		it('reports no public name when the display name is the local part of an encoded login', async () => {
+			withDirectory(
+				'selma.bouvier',
+				encodeUsername('selma.bouvier@trail.ist')
+			);
+			vi.mocked(apiGetSessionSupervisors).mockResolvedValue([]);
+			const { source: people, onChanged } = source();
+			await people.loadCandidates!();
+
+			await people.addPerson!(
+				{ id: 'selma', name: 'Selma Bouvier' },
+				{ reason: 'Second opinion' }
+			);
+
+			expect(onChanged.mock.calls[0][0].publicName).toBeUndefined();
+		});
+
 		it('reports the public display name when a supervisor is removed', async () => {
 			withDirectory('Frau S.', 'enc.selma');
 			vi.mocked(apiGetSessionSupervisors).mockResolvedValue([
