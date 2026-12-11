@@ -9661,6 +9661,15 @@
 			"confirm": "Vraiment retirer ?"
 		},
 		"replace": {
+			"failed": "Échec de la modification",
+			"keep_permanent": "Céder définitivement",
+			"take_back": "Reprendre",
+			"later": "Plus tard",
+			"standIn": "Remplacement",
+			"returns": "Reprendre la supervision ?",
+			"temporary": "Temporaire",
+			"permanent": "Définitif",
+			"duration": "Durée du remplacement",
 			"notifyClient": "Informer la personne conseillée du changement",
 			"done": "Changé : {{from}} → {{to}}. Une note figure dans le chat de supervision.",
 			"action": "Remplacer",
