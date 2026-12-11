@@ -6,6 +6,7 @@ import {
 import type { UserDataInterface } from '../../globalState/interfaces';
 import { isLegacyGuestLoginLabel } from '../../utils/anonymousChatDisplayName';
 import { isEmailShapedLogin } from '../../utils/isEmailShapedLogin';
+import { isLoginOf } from '../../utils/isLoginOf';
 import { isMatrixUserId } from '../../utils/messageMentions';
 import { getModality, Modality } from './getModality';
 
@@ -33,6 +34,30 @@ export const isPublishableCounsellorName = (value: string): boolean =>
 	!isLegacyGuestLoginLabel(value) &&
 	!value.startsWith('enc.');
 
+type CounsellorNames = {
+	displayName?: string | null;
+	username?: string | null;
+};
+
+/**
+ * The counsellor's name an advice seeker may read: only the display name the
+ * counsellor configured, never the username (a plain login such as
+ * "beraterin1" is still a login). Undefined when there is none.
+ */
+export const publicCounsellorName = (
+	consultant: CounsellorNames | null | undefined
+): string | undefined => {
+	const value = consultant?.displayName?.trim();
+	if (
+		!value ||
+		!isPublishableCounsellorName(value) ||
+		isLoginOf(value, { username: consultant?.username })
+	) {
+		return undefined;
+	}
+	return value;
+};
+
 /** Undefined means another viewer or modality. Null means no counsellor is assigned. */
 export const resolveAssignedConsultantLabel = (
 	session: ExtendedSessionInterface,
@@ -44,33 +69,20 @@ export const resolveAssignedConsultantLabel = (
 	const consultant = session.consultant;
 	if (!consultant) return null;
 
-	for (const candidate of [consultant.displayName, consultant.username]) {
-		const value = candidate?.trim();
-		if (value && isPublishableCounsellorName(value)) {
-			return value;
-		}
-	}
-	return translate('consultant.assignedLabel');
+	return (
+		publicCounsellorName(consultant) ??
+		translate('consultant.assignedLabel')
+	);
 };
 
 /**
  * #2934: the counsellor's name wherever the advice seeker reads it outside the
- * chat header (the case title in their list). Same rule as the header: a
- * publishable display name or username, otherwise the neutral label; never a
- * login in disguise such as "jacqueline.bouvier_at_trail.ist".
+ * chat header (the case title in their list). Same rule as the header: the
+ * configured display name, otherwise the neutral label; never a login, plain
+ * ("beraterin1") or in disguise ("jacqueline.bouvier_at_trail.ist").
  */
 export const publishableCounsellorTitle = (
-	consultant:
-		| { displayName?: string | null; username?: string | null }
-		| null
-		| undefined,
+	consultant: CounsellorNames | null | undefined,
 	translate: (key: string) => string
-): string => {
-	for (const candidate of [consultant?.displayName, consultant?.username]) {
-		const value = candidate?.trim();
-		if (value && isPublishableCounsellorName(value)) {
-			return value;
-		}
-	}
-	return translate('consultant.assignedLabel');
-};
+): string =>
+	publicCounsellorName(consultant) ?? translate('consultant.assignedLabel');

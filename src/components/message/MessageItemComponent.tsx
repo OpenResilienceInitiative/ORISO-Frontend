@@ -79,7 +79,10 @@ import type { MediaCheckState } from './MessageAttachment';
 import { passageReplyAudioAttachment } from '../../utils/matrixTimelineEventFormatter';
 import type { ChatAttachment, ChatFile } from './chatAttachmentTypes';
 import { getModality, Modality } from '../session/getModality';
-import { isPublishableCounsellorName } from '../session/assignedConsultantLabel';
+import {
+	isPublishableCounsellorName,
+	publicCounsellorName
+} from '../session/assignedConsultantLabel';
 import {
 	hasMediaInlineDisplayFeature,
 	type MediaChatType
@@ -1498,12 +1501,26 @@ export const MessageItemComponent = ({
 	   language; never the internal reason or explanation). It is what the
 	   advice seeker is meant to read, so the generic client wording only fills
 	   in when the server sent none. */
+	/* Follow-up to #2963: any room member can post a hand-back card, and its
+	   name may be a login. The advice seeker reads the name only when it is the
+	   case owner's configured display name; otherwise the neutral wording.
+	   Counsellors keep the name as posted. */
+	const cardAdvisorName = parsedMessage.systemNotificationUsername?.trim();
+	const caseOwnerPublicName = publicCounsellorName(activeSession?.consultant);
+	const handBackAdvisorName = hasUserAuthority(
+		AUTHORITIES.CONSULTANT_DEFAULT,
+		userData
+	)
+		? cardAdvisorName
+		: caseOwnerPublicName && cardAdvisorName === caseOwnerPublicName
+			? caseOwnerPublicName
+			: undefined;
 	const systemNotificationBody = isInquiryAcceptedEvent
 		? acceptedDescription
 		: isClientWordedHandBack(parsedMessage)
-			? parsedMessage.systemNotificationUsername
+			? handBackAdvisorName
 				? translate('caseHandover.systemMessage.handBackBody', {
-						advisor: parsedMessage.systemNotificationUsername
+						advisor: handBackAdvisorName
 					})
 				: translate('caseHandover.systemMessage.handBackBodyNoName')
 			: isClientWordedTakeover(parsedMessage) &&
@@ -2056,15 +2073,17 @@ export const MessageItemComponent = ({
 	const askerIncomingConsultantName =
 		!isMyMessage && isAskerViewer && !isUserMessage()
 			? resolveIncomingConsultantNameForAsker({
-					sessionConsultantDisplayName:
-						activeSession?.consultant?.displayName,
+					sessionConsultantDisplayName: publicCounsellorName(
+						activeSession?.consultant
+					),
 					senderIsAssignedConsultant,
 					isPublishableName: isPublishableCounsellorName,
 					neutralLabel: translate('consultant.label'),
 					matrixDisplayName:
 						groupMemberDisplayName ?? roomUser?.displayName,
 					eventDisplayName: displayName,
-					username
+					username,
+					senderMatrixUserId: userId
 				})
 			: null;
 	/**

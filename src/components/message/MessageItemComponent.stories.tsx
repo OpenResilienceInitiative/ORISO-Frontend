@@ -2284,6 +2284,47 @@ export const AnonymousGuestWithoutDisplayNameSeesTheAnchor: Story = {
 };
 
 /**
+ * Follow-up to #2963 (review, 11 Dec): a plain login such as "beraterin1" is
+ * not e-mail-shaped, so the shape filter let it through. A counsellor without
+ * a display name has the login as Matrix name; the bubble shows the neutral
+ * label instead.
+ */
+export const AskerSeesNeutralLabelForPlainLogin: Story = {
+	...AnonymousGuestWithoutDisplayNameSeesTheAnchor,
+	name: 'Identity — plain login without display name shows the neutral label',
+	parameters: {
+		...AnonymousGuestWithoutDisplayNameSeesTheAnchor.parameters,
+		activeSession: mockActiveSession1on1({
+			consultant: {
+				consultantId: 'consultant-storybook',
+				id: 'consultant-storybook',
+				username: 'beraterin1',
+				displayName: '',
+				absent: false
+			} as never
+		}),
+		userData: mockUserData({
+			userId: MOCK_ASKER_MATRIX_ID,
+			grantedAuthorities: [AUTHORITIES.ASKER_DEFAULT]
+		})
+	},
+	args: {
+		...AnonymousGuestWithoutDisplayNameSeesTheAnchor.args,
+		displayName: 'beraterin1',
+		username: 'beraterin1'
+	},
+	play: async ({ canvasElement }) => {
+		await waitFor(() => {
+			expect(canvasElement.querySelector('.messageItem')).not.toBeNull();
+		});
+		await expect(canvasElement.textContent).not.toContain('beraterin1');
+		await expect(canvasElement.textContent).toMatch(
+			/Beratungsperson|Counsellor/
+		);
+	}
+};
+
+/**
  * The counsellor-internal view of the same rule (#1486).
  *
  * The bubble used to reach into `ConsultantListContext` for a colleague's
@@ -2671,7 +2712,8 @@ export const CaseHandBackForAsker: Story = {
 			JSON.stringify({
 				type: 'CASE_HANDOVER_GRANTED',
 				handBack: true,
-				username: 'Jacqueline B.',
+				// The case owner's configured display name (mockActiveSession1on1).
+				username: 'Karina P',
 				description:
 					'Ihre bisherige Beratungsperson ist vorübergehend abwesend.',
 				handover: {
@@ -2685,7 +2727,7 @@ export const CaseHandBackForAsker: Story = {
 		const canvas = within(canvasElement);
 		await expect(
 			await canvas.findByText(
-				'Ihre Beratungsperson Jacqueline B. ist wieder für Sie da.'
+				'Ihre Beratungsperson Karina P ist wieder für Sie da.'
 			)
 		).toBeInTheDocument();
 		await expect(
@@ -2731,6 +2773,48 @@ export const CaseHandBackForAskerWithoutName: Story = {
 		).toBeInTheDocument();
 		await expect(canvasElement.textContent).not.toContain('abwesend');
 		await expect(canvasElement.textContent).not.toContain('Neue Berater');
+	}
+};
+
+/*
+ * Follow-up to #2963 (review, 11 Dec): any room member can post a hand-back
+ * card, and its name may be a plain login. The advice seeker reads the name
+ * only when it is the case owner's configured display name.
+ */
+export const CaseHandBackForAskerLoginName: Story = {
+	...CaseHandBackForAsker,
+	name: 'Persisted handover — hand-back card with a login, neutral wording',
+	args: {
+		...CaseHandBackForAsker.args,
+		message:
+			'[SYSTEM_NOTIFICATION]' +
+			JSON.stringify({
+				type: 'CASE_HANDOVER_GRANTED',
+				handBack: true,
+				username: 'beraterin1',
+				handover: {
+					requestId: 45,
+					clientConsent: 'NONE',
+					accessType: 'TAKEOVER'
+				}
+			})
+	},
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		await expect(
+			await canvas.findByText(
+				'Ihre bisherige Beratungsperson ist wieder für Sie da.'
+			)
+		).toBeInTheDocument();
+		await expect(canvasElement.textContent).not.toContain('beraterin1');
+	}
+};
+export const CaseHandBackForAskerLoginNameMobile: Story = {
+	...CaseHandBackForAskerLoginName,
+	globals: { ...phone390Globals, locale: 'de' },
+	parameters: {
+		...CaseHandBackForAskerLoginName.parameters,
+		...mobileParameters
 	}
 };
 

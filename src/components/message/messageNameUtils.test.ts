@@ -174,6 +174,69 @@ describe('resolveIncomingConsultantNameForAsker after a handover (#2934)', () =>
 	});
 });
 
+/*
+ * Follow-up to ORISO-Frontend#2963 (review, 11 Dec): a plain login such as
+ * "beraterin1" passes the shape filter. A counsellor without a display name
+ * has the login as Matrix name, so the advice seeker read it in the bubble.
+ */
+describe('resolveIncomingConsultantNameForAsker never shows a plain login', () => {
+	it('labels the case owner without a public name neutrally', () => {
+		expect(
+			resolveIncomingConsultantNameForAsker({
+				sessionConsultantDisplayName: '',
+				senderIsAssignedConsultant: true,
+				isPublishableName: isPublishableCounsellorName,
+				neutralLabel: 'Counsellor',
+				matrixDisplayName: 'beraterin1',
+				eventDisplayName: 'beraterin1',
+				username: 'beraterin1',
+				senderMatrixUserId: '@beraterin1:oriso.invalid'
+			})
+		).toEqual({ displayName: 'Counsellor' });
+	});
+
+	it('labels another sender whose Matrix name is their login neutrally', () => {
+		expect(
+			resolveIncomingConsultantNameForAsker({
+				sessionConsultantDisplayName: 'Frau M.',
+				senderIsAssignedConsultant: false,
+				isPublishableName: isPublishableCounsellorName,
+				neutralLabel: 'Counsellor',
+				matrixDisplayName: 'Beraterin2',
+				eventDisplayName: 'beraterin2',
+				username: 'beraterin2',
+				senderMatrixUserId: '@beraterin2:oriso.invalid'
+			})
+		).toEqual({ displayName: 'Counsellor' });
+	});
+
+	it('never falls back to the username of another sender', () => {
+		expect(
+			resolveIncomingConsultantNameForAsker({
+				sessionConsultantDisplayName: 'Frau M.',
+				senderIsAssignedConsultant: false,
+				isPublishableName: isPublishableCounsellorName,
+				neutralLabel: 'Counsellor',
+				username: 'beraterin2'
+			})
+		).toEqual({ displayName: 'Counsellor' });
+	});
+
+	it('keeps the public Matrix name of another sender', () => {
+		expect(
+			resolveIncomingConsultantNameForAsker({
+				sessionConsultantDisplayName: 'Frau M.',
+				senderIsAssignedConsultant: false,
+				isPublishableName: isPublishableCounsellorName,
+				neutralLabel: 'Counsellor',
+				matrixDisplayName: 'Herr K.',
+				username: 'beraterin2',
+				senderMatrixUserId: '@beraterin2:oriso.invalid'
+			})
+		).toEqual({ displayName: 'Herr K.' });
+	});
+});
+
 describe('resolveOwnConsultantName', () => {
 	it('prefers displayName over firstName and lastName', () => {
 		expect(
