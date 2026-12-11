@@ -2226,6 +2226,22 @@
 			"markerTitle": "እቲ መልእኽቲ ተስተኻኺሉ",
 			"previewLabel": "መልእኽቲ ኣስተኻኽል"
 		},
+		"forwarded": {
+			"label": "ዝተሰደደ · {{name}}, {{date}} {{time}}",
+			"selected": "{{count}} ተመሪጹ",
+			"action": "ስደድ",
+			"cancelSelection": "ምርጫ ደምድም",
+			"dialogTitle": "ስደድ ናብ",
+			"dialogDescription": "መልእኽትታት ናብ ውሽጣዊ ቻታት ጥራይ ይኸዱ። ምስ ምኽሪ ደለይቲ ዘሎ ቻት ኣይርከብን።",
+			"dialogCancel": "ሰርዝ",
+			"noTargets": "ውሽጣዊ ቻት ኣይተረኽበን።",
+			"successTitle": "ተሰዲዱ",
+			"successText": "{{count}} መልእኽትታት ተሰዲዶም።",
+			"failedTitle": "ምስዳድ ኣይተዓወተን",
+			"failedText": "መልእኽትታት ክስደዱ ኣይከኣሉን። በጃኹም እንደገና ፈትኑ።",
+			"skippedText": "{{count}} መልእኽቲ ክስደድ ኣይከኣለን (ዝተሰረዘ፡ ዘይንበብ ወይ ዝተሸፈነ)።",
+			"selectMessage": "መልእኽቲ ምረጽ"
+		},
 		"feedbackTag": "ርእይቶ",
 		"menu": {
 			"open": "ተወሰኽቲ ኣማራጽታት",

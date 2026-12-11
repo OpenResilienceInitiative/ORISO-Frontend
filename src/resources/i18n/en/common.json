@@ -2265,6 +2265,22 @@
 			"markerTitle": "Message was edited",
 			"previewLabel": "Edit message"
 		},
+		"forwarded": {
+			"label": "Forwarded · {{name}}, {{date}} {{time}}",
+			"selected": "{{count}} selected",
+			"action": "Forward",
+			"cancelSelection": "End selection",
+			"dialogTitle": "Forward to",
+			"dialogDescription": "Messages only go to internal chats. Chats with advice seekers are not listed.",
+			"dialogCancel": "Cancel",
+			"noTargets": "No internal chats found.",
+			"successTitle": "Forwarded",
+			"successText": "{{count}} messages were forwarded.",
+			"failedTitle": "Forwarding failed",
+			"failedText": "The messages could not be forwarded. Please try again.",
+			"skippedText": "{{count}} message(s) could not be forwarded (deleted, unreadable or blurred).",
+			"selectMessage": "Select message"
+		},
 		"feedbackTag": "Feedback",
 		"menu": {
 			"open": "More options",

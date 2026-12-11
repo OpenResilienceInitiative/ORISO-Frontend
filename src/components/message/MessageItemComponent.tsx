@@ -34,7 +34,8 @@ import {
 } from '../../globalState';
 import { STATUS_ARCHIVED } from '../../globalState/interfaces';
 import { MessageDisplayName } from './MessageDisplayName';
-import { formatToHHMM } from '../../utils/dateHelpers';
+import { formatToDDMMYYYY, formatToHHMM } from '../../utils/dateHelpers';
+import type { ForwardOrigin } from '../messageForward/forwardContent';
 import { markdownToDraft } from 'markdown-draft-js';
 import { stateToHTML } from 'draft-js-export-html';
 import { convertFromRaw } from 'draft-js';
@@ -332,6 +333,8 @@ export interface MessageItem {
 	threadRootEventId?: string | null;
 	/** Editing (m.replace, #435): true when a later m.replace was applied. */
 	isEdited?: boolean;
+	/** P1 v2.0.21 (FE#2926): this message is a forwarded copy. */
+	forwarded?: ForwardOrigin | null;
 	/** #1827: this device has no room key for the message (not an error). */
 	undecryptableReason?: 'missing-key';
 	/** #1869: sent by a temporary account and deleted together with it. */
@@ -412,6 +415,14 @@ interface MessageItemComponentProps extends MessageItem {
 	 *   handler here.
 	 */
 	previewMode?: 'read' | 'interactive';
+	/**
+	 * P1 v2.0.21 (FE#2926): "Nachricht weiterleiten" starts the selection
+	 * with this message. Only wired in internal group chats
+	 * (`messageForward/forwardRules.ts`); without it the entry is not offered.
+	 */
+	onForward?: () => void;
+	/** While messages are picked for forwarding the row has no menu. */
+	selectionMode?: boolean;
 }
 
 export const MessageItemComponent = ({
@@ -466,7 +477,10 @@ export const MessageItemComponent = ({
 	onUnreact,
 	sendFailed,
 	encryptionBroke,
-	previewMode
+	previewMode,
+	onForward,
+	selectionMode = false,
+	forwarded
 }: MessageItemComponentProps) => {
 	const { t: translate, i18n } = useTranslation();
 	const inPreview = previewMode !== undefined;
@@ -1650,16 +1664,17 @@ export const MessageItemComponent = ({
 						}
 					]
 				: []),
-			// #1824: no handlers outside the conversation.
-			...(inPreview
-				? []
-				: [
+			// P1 v2.0.21 (FE#2926): only where a handler is wired — internal
+			// group chats; a seeker's message never leaves its case.
+			...(onForward && !inPreview
+				? [
 						{
 							key: 'forward',
 							label: translate('message.menu.forward'),
 							icon: <MenuForwardIcon />
 						}
-					]),
+					]
+				: []),
 			// Delete (#827): Matrix redact handler + allow-deleting + not archived.
 			...(canDeleteMessage
 				? [
@@ -1678,7 +1693,8 @@ export const MessageItemComponent = ({
 			canDeleteMessage,
 			inPreview,
 			onOpenThread,
-			canReplyInThread
+			canReplyInThread,
+			onForward
 		]
 	);
 
@@ -1686,7 +1702,9 @@ export const MessageItemComponent = ({
 	// action is reacting (a supervisor in the preview) still gets it; a row
 	// with nothing to do shows no menu button and no long-press.
 	const hasMenuActions =
-		!readOnly && (actionMenuItems.length > 0 || Boolean(onReact));
+		!readOnly &&
+		!selectionMode &&
+		(actionMenuItems.length > 0 || Boolean(onReact));
 
 	const handleActionMenuItemClick = useCallback(
 		(actionKey: string) => {
@@ -1701,6 +1719,9 @@ export const MessageItemComponent = ({
 			if (actionKey === 'edit' && onEditDirect) {
 				onEditDirect();
 			}
+			if (actionKey === 'forward' && onForward) {
+				onForward();
+			}
 			if (actionKey === 'delete' && onDeleteDirect) {
 				setDeleteOverlay(true);
 			}
@@ -1710,6 +1731,7 @@ export const MessageItemComponent = ({
 			onReplyDirect,
 			onEditDirect,
 			onDeleteDirect,
+			onForward,
 			closeMessageMenus
 		]
 	);
@@ -2503,6 +2525,22 @@ export const MessageItemComponent = ({
 										onContextMenu: handleBubbleContextMenu
 									})}
 						>
+							{forwarded && !isSystemNotification && (
+								<span
+									className="messageItem__forwarded"
+									data-testid="message-forwarded"
+								>
+									<ArrowForwardIcon
+										aria-hidden
+										className="messageItem__forwardedIcon"
+									/>
+									{translate('message.forwarded.label', {
+										name: forwarded.senderName,
+										date: formatToDDMMYYYY(forwarded.ts),
+										time: formatToHHMM(String(forwarded.ts))
+									})}
+								</span>
+							)}
 							{isSystemNotification &&
 								(isCaseHandoverGrantedEvent ||
 									isInquiryAcceptedEvent) && (

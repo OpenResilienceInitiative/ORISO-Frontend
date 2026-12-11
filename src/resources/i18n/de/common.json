@@ -2280,6 +2280,22 @@
 			"markerTitle": "Nachricht wurde bearbeitet",
 			"previewLabel": "Nachricht bearbeiten"
 		},
+		"forwarded": {
+			"label": "Weitergeleitet · {{name}}, {{date}} {{time}}",
+			"selected": "{{count}} ausgewählt",
+			"action": "Weiterleiten",
+			"cancelSelection": "Auswahl beenden",
+			"dialogTitle": "Weiterleiten an",
+			"dialogDescription": "Nachrichten gehen nur an interne Chats. Ein Chat mit Ratsuchenden ist nicht dabei.",
+			"dialogCancel": "Abbrechen",
+			"noTargets": "Keine internen Chats gefunden.",
+			"successTitle": "Weitergeleitet",
+			"successText": "{{count}} Nachrichten wurden weitergeleitet.",
+			"failedTitle": "Weiterleiten fehlgeschlagen",
+			"failedText": "Die Nachrichten konnten nicht weitergeleitet werden. Versuchen Sie es noch einmal.",
+			"skippedText": "{{count}} Nachricht(en) konnten nicht weitergeleitet werden (gelöscht, nicht lesbar oder mit Schwärzung).",
+			"selectMessage": "Nachricht auswählen"
+		},
 		"feedbackTag": "Feedback",
 		"menu": {
 			"open": "Weitere Optionen",

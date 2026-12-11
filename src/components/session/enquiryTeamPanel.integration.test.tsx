@@ -1540,9 +1540,21 @@ it.each([2, 5])(
 );
 
 it.each([2, 5])(
-	'keeps message history menus but permits reply and reactions only in active cases (status%s)',
+	'permits reply and reactions only in active cases (status%s)',
 	async (status) => {
 		openEnquiry(SESSION_LIST_TYPES.MY_SESSION, { status, seeker: true });
+		if (status === 5) {
+			// P1 v2.0.21: the rejected history had only the dead "Text
+			// markieren" and "Weiterleiten" entries; a row with nothing to
+			// do shows no menu button.
+			await screen.findByText(/Meine vollständige Anfrage/);
+			await waitFor(() =>
+				expect(
+					screen.queryByRole('button', { name: 'message.menu.open' })
+				).toBeNull()
+			);
+			return;
+		}
 		fireEvent.click(
 			await screen.findByRole('button', { name: 'message.menu.open' })
 		);

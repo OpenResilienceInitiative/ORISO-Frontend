@@ -2252,6 +2252,22 @@
 			"markerTitle": "Mesaj düzenlendi",
 			"previewLabel": "Mesajı düzenle"
 		},
+		"forwarded": {
+			"label": "İletildi · {{name}}, {{date}} {{time}}",
+			"selected": "{{count}} seçildi",
+			"action": "İlet",
+			"cancelSelection": "Seçimi bitir",
+			"dialogTitle": "Şuraya ilet",
+			"dialogDescription": "Mesajlar yalnızca dahili sohbetlere gider. Danışanlarla olan sohbetler listede yok.",
+			"dialogCancel": "İptal",
+			"noTargets": "Dahili sohbet bulunamadı.",
+			"successTitle": "İletildi",
+			"successText": "{{count}} mesaj iletildi.",
+			"failedTitle": "İletme başarısız",
+			"failedText": "Mesajlar iletilemedi. Lütfen tekrar deneyin.",
+			"skippedText": "{{count}} mesaj iletilemedi (silinmiş, okunamıyor veya karartılmış).",
+			"selectMessage": "Mesajı seç"
+		},
 		"feedbackTag": "Geri bildirim",
 		"menu": {
 			"open": "Diğer seçenekler",

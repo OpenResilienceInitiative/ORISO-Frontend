@@ -32,9 +32,11 @@ const renderRow = (canReplyInThread?: boolean) => {
 			/>
 		</MessageContextShell>
 	);
-	fireEvent.click(
-		container.querySelector('.messageItem__kebabButton') as HTMLElement
-	);
+	const kebab = container.querySelector('.messageItem__kebabButton');
+	// P1 v2.0.21: a row with nothing to do has no menu at all.
+	if (kebab) {
+		fireEvent.click(kebab as HTMLElement);
+	}
 };
 
 // FE#2321: a thread reply is written in the client's room.

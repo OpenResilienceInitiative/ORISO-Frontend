@@ -22,6 +22,9 @@ import { MissingKeyPlaceholder } from '../message/MissingKeyPlaceholder';
 import { groupMissingKeyMessages } from './missingKeyGroups';
 import { useTranslation } from 'react-i18next';
 import type { AggregatedReaction } from '../../utils/messageRelations';
+import { M3Checkbox } from '../M3Checkbox';
+import { isForwardableMessage } from '../messageForward/forwardableMessage';
+import '../messageForward/messageForward.styles.scss';
 
 type MessageItemProps = React.ComponentProps<typeof MessageItemComponent>;
 
@@ -75,6 +78,17 @@ export interface MessageTimelineProps {
 	onUnreact?: (reactionEventId: string) => void;
 	/** #420 / #1824: rows in the Activity Timeline preview (see MessageItemComponent). */
 	previewMode?: MessageItemProps['previewMode'];
+	/**
+	 * P1 v2.0.21 (FE#2926): only internal group chats pass this. Starts the
+	 * forward selection with the message the menu was opened on.
+	 */
+	onForward?: (message: MessageItem) => void;
+	/** While messages are picked for forwarding: ticked ids and the toggle. */
+	forwardSelection?: {
+		active: boolean;
+		selected: ReadonlySet<string>;
+		toggle: (messageId: string) => void;
+	};
 }
 
 const never = () => false;
@@ -113,7 +127,9 @@ export const MessageTimeline = ({
 	reactionsFor,
 	onReact,
 	onUnreact,
-	previewMode
+	previewMode,
+	onForward,
+	forwardSelection
 }: MessageTimelineProps) => {
 	const { t: translate } = useTranslation();
 	const supplementIndex =
@@ -149,75 +165,116 @@ export const MessageTimeline = ({
 				const { message, index } = entry;
 				const own = isMyMessage(message.userId);
 				const broke = decryptionFailures?.has(message._id) ?? false;
+				const forwardable =
+					Boolean(onForward || forwardSelection) &&
+					!broke &&
+					isForwardableMessage(message);
+				const picking = Boolean(forwardSelection?.active);
+				const row = (
+					<MessageItemComponent
+						{...message}
+						clientName={clientName}
+						askerMatrixUserId={
+							askerMatrixUserIdFor
+								? askerMatrixUserIdFor(message)
+								: message.askerMatrixUserId
+						}
+						isOnlyEnquiry={isOnlyEnquiry}
+						showFullContent={showFullContent}
+						hideSystemMessages={hideSystemMessages}
+						isMyMessage={own}
+						isUserBanned={isUserBanned(message.username)}
+						handleDecryptionErrors={handleDecryptionErrors}
+						handleDecryptionSuccess={handleDecryptionSuccess}
+						e2eeParams={e2eeParams}
+						renderMode={renderMode}
+						threadsEnabled={threadsEnabled}
+						threadRootId={threadRootId}
+						forceShow={forceShow}
+						threadSummary={threadSummaryFor?.(message._id)}
+						onOpenThread={
+							onOpenThread
+								? (opener) => onOpenThread(message, opener)
+								: undefined
+						}
+						canReplyInThread={canReplyInThread}
+						replyQuote={resolveReplyQuote?.(message.replyToEventId)}
+						onReplyDirect={
+							onReplyDirect
+								? () => onReplyDirect(message)
+								: undefined
+						}
+						onJumpToReplyQuote={
+							onJumpToReplyQuote && message.replyToEventId
+								? () => onJumpToReplyQuote(message)
+								: undefined
+						}
+						onJumpToPassage={
+							message.passageReplies?.length
+								? onJumpToPassage
+								: undefined
+						}
+						canRemovePassageBlur={canRemovePassageBlur}
+						onEditDirect={
+							own && onEditDirect
+								? () => onEditDirect(message)
+								: undefined
+						}
+						onDeleteDirect={
+							own && onDeleteDirect
+								? () => onDeleteDirect(message)
+								: undefined
+						}
+						reactions={reactionsFor?.(message._id)}
+						onReact={
+							onReact
+								? (key: string) => onReact(message._id, key)
+								: undefined
+						}
+						onUnreact={onUnreact}
+						encryptionBroke={broke}
+						previewMode={previewMode}
+						onForward={
+							onForward && forwardable
+								? () => onForward(message)
+								: undefined
+						}
+						selectionMode={picking}
+					/>
+				);
 				return (
 					<React.Fragment key={`${keyPrefix}${message._id}`}>
 						{index === supplementIndex && supplement}
-						<MessageItemComponent
-							{...message}
-							clientName={clientName}
-							askerMatrixUserId={
-								askerMatrixUserIdFor
-									? askerMatrixUserIdFor(message)
-									: message.askerMatrixUserId
-							}
-							isOnlyEnquiry={isOnlyEnquiry}
-							showFullContent={showFullContent}
-							hideSystemMessages={hideSystemMessages}
-							isMyMessage={own}
-							isUserBanned={isUserBanned(message.username)}
-							handleDecryptionErrors={handleDecryptionErrors}
-							handleDecryptionSuccess={handleDecryptionSuccess}
-							e2eeParams={e2eeParams}
-							renderMode={renderMode}
-							threadsEnabled={threadsEnabled}
-							threadRootId={threadRootId}
-							forceShow={forceShow}
-							threadSummary={threadSummaryFor?.(message._id)}
-							onOpenThread={
-								onOpenThread
-									? (opener) => onOpenThread(message, opener)
-									: undefined
-							}
-							canReplyInThread={canReplyInThread}
-							replyQuote={resolveReplyQuote?.(
-								message.replyToEventId
-							)}
-							onReplyDirect={
-								onReplyDirect
-									? () => onReplyDirect(message)
-									: undefined
-							}
-							onJumpToReplyQuote={
-								onJumpToReplyQuote && message.replyToEventId
-									? () => onJumpToReplyQuote(message)
-									: undefined
-							}
-							onJumpToPassage={
-								message.passageReplies?.length
-									? onJumpToPassage
-									: undefined
-							}
-							canRemovePassageBlur={canRemovePassageBlur}
-							onEditDirect={
-								own && onEditDirect
-									? () => onEditDirect(message)
-									: undefined
-							}
-							onDeleteDirect={
-								own && onDeleteDirect
-									? () => onDeleteDirect(message)
-									: undefined
-							}
-							reactions={reactionsFor?.(message._id)}
-							onReact={
-								onReact
-									? (key: string) => onReact(message._id, key)
-									: undefined
-							}
-							onUnreact={onUnreact}
-							encryptionBroke={broke}
-							previewMode={previewMode}
-						/>
+						{picking && forwardable ? (
+							<div
+								className="messageForwardRow"
+								data-testid="forward-row"
+							>
+								<span className="messageForwardRow__check">
+									<M3Checkbox
+										hideLabel
+										label={translate(
+											'message.forwarded.selectMessage'
+										)}
+										checked={
+											forwardSelection?.selected.has(
+												message._id
+											) ?? false
+										}
+										onChange={() =>
+											forwardSelection?.toggle(
+												message._id
+											)
+										}
+									/>
+								</span>
+								<div className="messageForwardRow__message">
+									{row}
+								</div>
+							</div>
+						) : (
+							row
+						)}
 						{broke &&
 							(showDecryptionCardFor
 								? showDecryptionCardFor(message)

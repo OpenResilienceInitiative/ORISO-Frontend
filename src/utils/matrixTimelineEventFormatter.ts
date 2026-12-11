@@ -18,6 +18,7 @@ import type {
 	ChatAttachment,
 	ChatFile
 } from '../components/message/chatAttachmentTypes';
+import { readForwardOrigin } from '../components/messageForward/forwardContent';
 import {
 	isMissingKeyDecryptionFailure,
 	isUndecryptedRoomEvent
@@ -272,6 +273,11 @@ export const formatMatrixTimelineEvent = (
 		// #1827: lets the timeline show an honest "not on this device" notice
 		// instead of the generic encrypted-message text.
 		baseMessage.undecryptableReason = 'missing-key';
+	}
+	// P1 v2.0.21 (FE#2926): a forwarded copy says who wrote it and when.
+	const forwarded = isUndecryptedEvent ? null : readForwardOrigin(content);
+	if (forwarded) {
+		baseMessage.forwarded = forwarded;
 	}
 	const callLifecycle = parseCallLifecycleMessage(content);
 	if (callLifecycle) {

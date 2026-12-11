@@ -2252,6 +2252,22 @@
 			"markerTitle": "Le message a été modifié",
 			"previewLabel": "Modifier le message"
 		},
+		"forwarded": {
+			"label": "Transféré · {{name}}, {{date}} {{time}}",
+			"selected": "{{count}} sélectionné(s)",
+			"action": "Transférer",
+			"cancelSelection": "Terminer la sélection",
+			"dialogTitle": "Transférer à",
+			"dialogDescription": "Les messages ne vont qu’aux chats internes. Les chats avec des personnes conseillées n’y figurent pas.",
+			"dialogCancel": "Annuler",
+			"noTargets": "Aucun chat interne trouvé.",
+			"successTitle": "Transféré",
+			"successText": "{{count}} messages ont été transférés.",
+			"failedTitle": "Échec du transfert",
+			"failedText": "Les messages n’ont pas pu être transférés. Veuillez réessayer.",
+			"skippedText": "{{count}} message(s) n’ont pas pu être transférés (supprimés, illisibles ou masqués).",
+			"selectMessage": "Sélectionner le message"
+		},
 		"feedbackTag": "Feedback",
 		"menu": {
 			"open": "Plus d'options",

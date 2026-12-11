@@ -1,0 +1,180 @@
+// @vitest-environment oriso-jsdom
+import * as React from 'react';
+import {
+	act,
+	cleanup,
+	fireEvent,
+	render,
+	screen,
+	waitFor
+} from '@testing-library/react';
+import {
+	afterEach,
+	beforeEach,
+	describe,
+	expect,
+	it,
+	vi
+} from 'vite-plus/test';
+import { NotificationsContext } from '../../globalState';
+import { MessageForwarding } from './MessageForwarding';
+import type { ForwardSelection } from './useForwardSelection';
+
+/* The spy only records the call; the result comes from a plain function, so
+   a rejection is the component's to handle (a rejecting vi.fn is reported
+   as unhandled by the runner even when the caller catches it). */
+const forward = vi.hoisted(() => ({
+	spy: vi.fn(),
+	result: (): Promise<unknown> => Promise.resolve({ sent: 0, skipped: [] })
+}));
+const forwardMessages = forward.spy;
+
+vi.mock('../../globalState/context/MatrixClientContext', () => ({
+	useMatrixClient: () => ({
+		matrixClientService: {
+			forwardMessages: (...args: unknown[]) => {
+				forward.spy(...args);
+				return forward.result();
+			}
+		}
+	})
+}));
+
+vi.mock('react-i18next', () => ({
+	useTranslation: () => ({
+		t: (key: string, options?: Record<string, unknown>) =>
+			options?.count !== undefined ? `${key}:${options.count}` : key
+	})
+}));
+
+const selection = (ids: string[]): ForwardSelection => ({
+	active: true,
+	selectedIds: ids,
+	selected: new Set(ids),
+	start: vi.fn(),
+	toggle: vi.fn(),
+	clear: vi.fn()
+});
+
+const conversations = async () =>
+	[
+		{
+			chat: {
+				id: 1,
+				topic: 'Team Nord',
+				matrixRoomId: '!team:x',
+				conversationType: 'INTERNAL_GROUP'
+			}
+		},
+		{
+			chat: {
+				id: 2,
+				topic: 'Gesprächskreis',
+				matrixRoomId: '!group:x',
+				conversationType: 'SELF_HELP'
+			}
+		},
+		{
+			session: {
+				id: 3,
+				matrixRoomId: '!seeker:x',
+				conversationType: 'AGENCY_COUNSELLING'
+			},
+			user: { username: 'robbe_aven_9676' }
+		}
+	] as any;
+
+const renderFlow = (sel: ForwardSelection) => {
+	const addNotification = vi.fn();
+	render(
+		<NotificationsContext.Provider
+			value={{ addNotification, notifications: [] } as any}
+		>
+			<MessageForwarding
+				selection={sel}
+				sourceRoomId="!source:x"
+				loadConversations={conversations}
+			/>
+		</NotificationsContext.Provider>
+	);
+	return { addNotification };
+};
+
+describe('MessageForwarding (P1 v2.0.21, FE#2926)', () => {
+	beforeEach(() => forwardMessages.mockReset());
+	afterEach(cleanup);
+
+	it('shows nothing while no selection runs', () => {
+		const { container } = render(
+			<MessageForwarding
+				selection={{ ...selection([]), active: false }}
+				sourceRoomId="!source:x"
+				loadConversations={conversations}
+			/>
+		);
+		expect(container.innerHTML).toBe('');
+	});
+
+	it('offers only internal group chats and forwards the ticked messages there', async () => {
+		forward.result = () => Promise.resolve({ sent: 2, skipped: [] });
+		const sel = selection(['$1', '$2']);
+		const { addNotification } = renderFlow(sel);
+
+		expect(screen.getByText('message.forwarded.selected:2')).toBeTruthy();
+		fireEvent.click(
+			screen.getByRole('button', { name: /message.forwarded.action/ })
+		);
+		const team = await screen.findByRole('checkbox', { name: 'Team Nord' });
+		expect(
+			screen.queryByRole('checkbox', { name: 'Gesprächskreis' })
+		).toBeNull();
+		expect(screen.queryByText(/robbe/)).toBeNull();
+
+		fireEvent.click(team);
+		await act(async () => {
+			fireEvent.click(screen.getByTestId('forward-target-submit'));
+		});
+
+		expect(forwardMessages).toHaveBeenCalledWith(
+			'!source:x',
+			['$1', '$2'],
+			['!team:x']
+		);
+		expect(sel.clear).toHaveBeenCalled();
+		expect(addNotification).toHaveBeenCalledWith(
+			expect.objectContaining({ notificationType: 'success' })
+		);
+	});
+
+	it('says so when the forward fails and keeps the selection', async () => {
+		forward.result = () => Promise.reject(new Error('offline'));
+		const sel = selection(['$1']);
+		const { addNotification } = renderFlow(sel);
+		fireEvent.click(
+			screen.getByRole('button', { name: /message.forwarded.action/ })
+		);
+		fireEvent.click(
+			await screen.findByRole('checkbox', { name: 'Team Nord' })
+		);
+		await act(async () => {
+			fireEvent.click(screen.getByTestId('forward-target-submit'));
+		});
+		await waitFor(() =>
+			expect(addNotification).toHaveBeenCalledWith(
+				expect.objectContaining({ notificationType: 'error' })
+			)
+		);
+		expect(sel.clear).not.toHaveBeenCalled();
+	});
+
+	it('ends the selection with the ✕', () => {
+		const sel = selection(['$1']);
+		renderFlow(sel);
+		fireEvent.click(
+			screen.getByRole('button', {
+				name: 'message.forwarded.cancelSelection'
+			})
+		);
+		expect(sel.clear).toHaveBeenCalled();
+	});
+});

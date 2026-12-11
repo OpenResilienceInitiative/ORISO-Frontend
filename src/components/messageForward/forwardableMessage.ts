@@ -1,0 +1,47 @@
+import { parseMessagePrefixes } from '../message/messageConstants';
+
+/** What a timeline row needs to say whether it can be ticked for forwarding. */
+export interface ForwardableMessageLike {
+	_id: string;
+	message?: string | null;
+	t?: string | null;
+	alias?: unknown;
+	callLifecycle?: unknown;
+	undecryptableReason?: string | null;
+	attachments?: ReadonlyArray<unknown> | null;
+	isTemporary?: boolean;
+}
+
+/**
+ * Only real messages can be ticked: text or a file someone sent. Platform
+ * notices, supervisor feedback, messages for some people only, calls,
+ * deleted or unreadable messages and messages still being sent are not. The transport checks again (blurs, redactions) before sending.
+ */
+export const isForwardableMessage = (
+	message: ForwardableMessageLike
+): boolean => {
+	if (
+		!message?._id?.startsWith('$') ||
+		message.t === 'rm' ||
+		message.alias ||
+		message.callLifecycle ||
+		message.undecryptableReason ||
+		message.isTemporary
+	) {
+		return false;
+	}
+	const text = message.message ?? '';
+	if (text) {
+		const parsed = parseMessagePrefixes(text);
+		// A notice, supervisor feedback or a message meant for some people
+		// only: a copy would show it to everyone in the target room.
+		if (
+			parsed.isSystemNotification ||
+			parsed.isSupervisorFeedback ||
+			parsed.visibleToUserIds.length > 0
+		) {
+			return false;
+		}
+	}
+	return Boolean(text.trim()) || Boolean(message.attachments?.length);
+};

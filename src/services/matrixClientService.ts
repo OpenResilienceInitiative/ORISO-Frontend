@@ -48,6 +48,12 @@ import {
 	type PassageReplyContentItem
 } from '../components/selectionReply/passageReplyContent';
 import { MATRIX_TYPING_SERVER_TIMEOUT_MS } from './matrixTypingTimeout';
+import {
+	forwardMessages,
+	type ForwardMessagesResult
+} from '../components/messageForward/forwardMessages';
+import type { ForwardMessageContent } from '../components/messageForward/forwardContent';
+import type { RoomMessageEventContent } from 'matrix-js-sdk/lib/@types/events';
 
 const TOKEN_REFRESH_BUFFER_MS = 2 * 60 * 1000;
 const isPreparedSyncState = (state: string | null): boolean =>
@@ -771,6 +777,65 @@ export class MatrixClientService {
 			await this.refreshMatrixToken();
 			return sendToRoom();
 		}
+	}
+
+	/**
+	 * Forward messages of one room into other rooms (P1 v2.0.21, FE#2926).
+	 * Callers allow this only between internal group chats
+	 * (`messageForward/forwardRules.ts`). Each copy is an ordinary message in
+	 * the target room, so the SDK encrypts it for that room's members; an
+	 * attachment keeps its key and is not uploaded again.
+	 */
+	public async forwardMessages(
+		sourceRoomId: string,
+		eventIds: ReadonlyArray<string>,
+		targetRoomIds: ReadonlyArray<string>
+	): Promise<ForwardMessagesResult> {
+		await this.ensureFreshToken();
+		const sourceRoom = this.client?.getRoom(sourceRoomId);
+		if (!sourceRoom) {
+			throw new Error('Matrix room not available');
+		}
+		const sendOnce = async (
+			roomId: string,
+			content: ForwardMessageContent
+		) => {
+			const client = this.client;
+			if (!client) {
+				throw new Error('Matrix client not initialized');
+			}
+			await this.ensureSyncedRoom(client, roomId);
+			await this.refreshTrackedRoomMemberDevices(client, roomId);
+			const txnId = client.makeTxnId?.();
+			// SAFETY: `content` is a copy of an `m.room.message` event's own
+			// content (msgtype, body, file, info; built in forwardContent.ts),
+			// which is what the SDK's message content type describes.
+			const message = content as RoomMessageEventContent;
+			try {
+				return await (txnId
+					? client.sendMessage(roomId, message, txnId)
+					: client.sendMessage(roomId, message));
+			} catch (error) {
+				this.dropFailedLocalEcho(client, roomId, txnId, error);
+				throw error;
+			}
+		};
+		return forwardMessages({
+			sourceRoom,
+			eventIds,
+			targetRoomIds,
+			send: async (roomId, content) => {
+				try {
+					return await sendOnce(roomId, content);
+				} catch (error) {
+					if (!isMatrixExpiredTokenError(error)) {
+						throw error;
+					}
+					await this.refreshMatrixToken();
+					return sendOnce(roomId, content);
+				}
+			}
+		});
 	}
 
 	// Edit a previously sent message (m.replace)
