@@ -17,6 +17,7 @@ import {
 	it,
 	vi
 } from 'vite-plus/test';
+import { chatTransportService } from '../../services/chatTransportService';
 import { MessageSubmitInterfaceComponent } from './messageSubmitInterfaceComponent';
 import {
 	ActiveSessionContext,
@@ -143,10 +144,12 @@ const session = (
 const Composer = ({
 	status = 2,
 	item,
+	authorities = ['CONSULTANT'],
 	...props
 }: Partial<React.ComponentProps<typeof MessageSubmitInterfaceComponent>> & {
 	status?: number | string;
 	item?: Record<string, unknown>;
+	authorities?: string[];
 }) => (
 	<MemoryRouter initialEntries={['/notifications']}>
 		<ActiveSessionContext.Provider
@@ -162,7 +165,7 @@ const Composer = ({
 					{
 						userData: {
 							userId: 'counsellor',
-							grantedAuthorities: ['CONSULTANT'],
+							grantedAuthorities: authorities,
 							agencies: []
 						}
 					} as any
@@ -241,8 +244,10 @@ describe('composer outside its conversation (#1824: Activity Timeline preview)',
 	// Frank, 11 Dec 2026: an archived live chat stays ended and read-only. A
 	// tab that already knows it is archived must not re-open it.
 	describe('an archived live chat', () => {
+		const liveChat = { conversationType: 'LIVE_CHAT' };
+
 		it.each([
-			['the server type', { conversationType: 'LIVE_CHAT' }],
+			['the server type', liveChat],
 			[
 				'the registration of a guest',
 				{ conversationType: undefined, registrationType: 'ANONYMOUS' }
@@ -250,27 +255,75 @@ describe('composer outside its conversation (#1824: Activity Timeline preview)',
 		])(
 			'is neither re-opened nor written to (known from %s)',
 			async (_label, item) => {
+				const send = vi.spyOn(chatTransportService, 'sendTextMessage');
 				render(<Composer status={STATUS_ARCHIVED} item={item} />);
 				await submit('<p>Hallo</p>');
 				expect(api.apiPutDearchive).not.toHaveBeenCalled();
+				expect(send).not.toHaveBeenCalled();
 				expect(mocks.clearDraft).not.toHaveBeenCalled();
 			}
 		);
 
-		it('tells the counsellor the chat has ended, not that a message re-opens it', async () => {
+		it('is recognised with the status as a string too', async () => {
+			render(<Composer status="4" item={liveChat} />);
+			await submit('<p>Hallo</p>');
+			expect(api.apiPutDearchive).not.toHaveBeenCalled();
+		});
+
+		it.each([
+			['the counsellor', ['CONSULTANT']],
+			['the advice seeker', ['ASKER']]
+		])(
+			'tells %s the chat has ended, not that a message re-opens it',
+			async (_label, authorities) => {
+				render(
+					<Composer
+						status={STATUS_ARCHIVED}
+						item={liveChat}
+						authorities={authorities}
+					/>
+				);
+				expect(
+					await screen.findByText('liveChat.ended.title')
+				).toBeTruthy();
+				expect(
+					screen.getByText('archive.submitInfo.liveChatMessage')
+				).toBeTruthy();
+				expect(
+					screen.queryByText('archive.submitInfo.message')
+				).toBeNull();
+			}
+		);
+
+		it('still lets a note go to its side room, without re-opening it', async () => {
 			render(
 				<Composer
 					status={STATUS_ARCHIVED}
-					item={{ conversationType: 'LIVE_CHAT' }}
+					item={liveChat}
+					targetRoomId="!team:x"
+					teamDiscussion
 				/>
 			);
+			await submit('<p>Notiz</p>');
+			await waitFor(() => expect(api.apiSendMessage).toHaveBeenCalled());
 			expect(
-				await screen.findByText('liveChat.ended.title')
-			).toBeTruthy();
-			expect(
-				screen.getByText('archive.submitInfo.liveChatMessage')
-			).toBeTruthy();
-			expect(screen.queryByText('archive.submitInfo.message')).toBeNull();
+				JSON.stringify(vi.mocked(api.apiSendMessage).mock.calls[0])
+			).toContain('!team:x');
+			expect(api.apiPutDearchive).not.toHaveBeenCalled();
+			expect(screen.queryByText('liveChat.ended.title')).toBeNull();
+		});
+
+		it('does not take an ordinary case with postcode 0 for a live chat', async () => {
+			render(
+				<Composer
+					status={STATUS_ARCHIVED}
+					item={{ registrationType: 'REGISTERED', postcode: 0 }}
+				/>
+			);
+			await submit('<p>Hallo</p>');
+			await waitFor(() =>
+				expect(api.apiPutDearchive).toHaveBeenCalledWith(13)
+			);
 		});
 	});
 });

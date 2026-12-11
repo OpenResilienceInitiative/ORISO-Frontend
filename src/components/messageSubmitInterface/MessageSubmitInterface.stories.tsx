@@ -1393,6 +1393,45 @@ async function expectNoRecipientPicker(canvasElement: HTMLElement) {
 	).toBeNull();
 }
 
+/**
+ * An archived live chat stays ended and read-only (Frank, 11 Dec 2026): the
+ * composer says so and a send neither goes out nor re-opens the chat.
+ */
+export const ArchivedLiveChat: Story = {
+	name: 'Archived live chat — ended, not re-opened',
+	render: () => (
+		<ComposerShell
+			activeSession={buildMockActiveSession(
+				{},
+				{ status: 4, conversationType: 'LIVE_CHAT' }
+			)}
+		/>
+	),
+	play: async ({ canvas }) => {
+		await expect(
+			await canvas.findByText('Dieser Chat wurde beendet')
+		).toBeVisible();
+		await expect(
+			canvas.getByText(/Ein beendeter Live-Chat bleibt im Archiv lesbar/)
+		).toBeVisible();
+	}
+};
+
+/** For comparison: an archived counselling case re-opens with a message. */
+export const ArchivedCase: Story = {
+	name: 'Archived case — a message re-opens it',
+	render: () => (
+		<ComposerShell
+			activeSession={buildMockActiveSession({}, { status: 4 })}
+		/>
+	),
+	play: async ({ canvas }) => {
+		await expect(
+			await canvas.findByText('Die Beratung ist archiviert.')
+		).toBeVisible();
+	}
+};
+
 export const Supervisor: Story = {
 	name: 'Supervisor aside — no recipient picker',
 	render: () => (

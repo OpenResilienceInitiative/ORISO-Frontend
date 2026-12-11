@@ -716,7 +716,7 @@ export const MessageSubmitInterfaceComponent = ({
 			activeSession.consultant?.absent
 	);
 	const [isSessionArchived, setIsSessionArchived] = useState(
-		activeSession.item.status === STATUS_ARCHIVED
+		Number(activeSession.item.status) === STATUS_ARCHIVED
 	);
 	const [isTypingActive, setIsTypingActive] = useState(activeSession.isGroup);
 	const [isVoiceRecording, setIsVoiceRecording] = useState(false);
@@ -946,7 +946,9 @@ export const MessageSubmitInterfaceComponent = ({
 			hasUserAuthority(AUTHORITIES.ASKER_DEFAULT, userData) &&
 				activeSession.consultant?.absent
 		);
-		setIsSessionArchived(activeSession.item.status === STATUS_ARCHIVED);
+		setIsSessionArchived(
+			Number(activeSession.item.status) === STATUS_ARCHIVED
+		);
 		setIsTypingActive(activeSession.isGroup);
 	}, [activeSession, activeSession.item.status, userData]);
 
@@ -988,6 +990,23 @@ export const MessageSubmitInterfaceComponent = ({
 
 	const contact = getContact(activeSession);
 	const isAnonymousChat = getModality(activeSession) === Modality.LIVE_CHAT;
+	// An archived live chat stays ended and read-only (Frank, 11 Dec 2026).
+	// Only a live chat known for certain counts — the server's type, or a
+	// guest's registration — never getModality's postcode fallback, which can
+	// name an ordinary case a live chat and would make it unwritable.
+	const liveChatItem = activeSession.item as {
+		conversationType?: string | null;
+		registrationType?: string | null;
+	};
+	const isCertainLiveChat =
+		liveChatItem.conversationType === Modality.LIVE_CHAT ||
+		(liveChatItem.conversationType == null &&
+			liveChatItem.registrationType === 'ANONYMOUS');
+	const isArchivedLiveChat = isSessionArchived && isCertainLiveChat;
+	// Notes to its supervision or team side room still go out (and never
+	// re-open it); only the chat with the guest itself is closed.
+	const blocksArchivedLiveChatSend =
+		isArchivedLiveChat && !targetRoomId && !teamDiscussion && !isSupervisor;
 	const currentChatType: 'anonymous' | 'oneOnOne' | 'group' | 'supervision' =
 		isSupervisor
 			? 'supervision'
@@ -1172,8 +1191,12 @@ export const MessageSubmitInterfaceComponent = ({
 	}, []);
 
 	useEffect(() => {
-		if (
+		if (blocksArchivedLiveChatSend) {
+			// Everyone in the chat with the guest is told it has ended.
+			setActiveInfo(INFO_TYPES.ARCHIVED);
+		} else if (
 			isSessionArchived &&
+			!isArchivedLiveChat &&
 			hasUserAuthority(AUTHORITIES.CONSULTANT_DEFAULT, userData)
 		) {
 			setActiveInfo(INFO_TYPES.ARCHIVED);
@@ -1182,7 +1205,13 @@ export const MessageSubmitInterfaceComponent = ({
 		} else {
 			setActiveInfo(null);
 		}
-	}, [isConsultantAbsent, isSessionArchived, userData]);
+	}, [
+		blocksArchivedLiveChatSend,
+		isArchivedLiveChat,
+		isConsultantAbsent,
+		isSessionArchived,
+		userData
+	]);
 
 	const getTypedMarkdownMessage = useCallback(() => {
 		const liveEditorHtml = composerRef.current?.getHTML();
@@ -2319,6 +2348,12 @@ export const MessageSubmitInterfaceComponent = ({
 		if (uploadProgress || isRequestInProgress || dearchivingRef.current) {
 			return null;
 		}
+		if (blocksArchivedLiveChatSend) {
+			// An archived live chat is never re-opened and never written to.
+			// Say so on every attempt, before any other prompt.
+			setActiveInfo(INFO_TYPES.ARCHIVED);
+			return null;
+		}
 		if (retentionGate.gate(() => handleButtonClickRef.current())) {
 			return null;
 		}
@@ -2342,11 +2377,9 @@ export const MessageSubmitInterfaceComponent = ({
 		) {
 			return null;
 		}
-		if (isSessionArchived && (!allowDearchive || isAnonymousChat)) {
+		if (isSessionArchived && !allowDearchive) {
 			// #1824: never re-open a conversation from outside it. Collected
 			// quotes wait behind the same gate as every other send.
-			// An archived live chat stays ended and read-only (Frank,
-			// 11 Dec 2026): nothing is sent and it is never re-opened.
 			return null;
 		}
 		// An active edit goes out as the edit; the queued quotes wait.
@@ -2375,7 +2408,7 @@ export const MessageSubmitInterfaceComponent = ({
 				composerRef.current?.clear();
 				void clearDraftMessage();
 			};
-			if (isSessionArchived) {
+			if (isSessionArchived && !isArchivedLiveChat) {
 				// Re-open first; the draft stays if that fails. A second
 				// press while it runs must not send the quotes twice.
 				holdWhileDearchiving(apiPutDearchive(activeSession.item.id))
@@ -2397,7 +2430,7 @@ export const MessageSubmitInterfaceComponent = ({
 			}
 		};
 
-		if (isSessionArchived) {
+		if (isSessionArchived && !isArchivedLiveChat) {
 			// What goes out is what was typed here when send was pressed: the
 			// person may type on, or open another chat, while this one
 			// re-opens, and that text must neither become this file's caption
@@ -2456,8 +2489,9 @@ export const MessageSubmitInterfaceComponent = ({
 		activeSession.item.id,
 		attachmentRejection,
 		attachmentSelected,
+		blocksArchivedLiveChatSend,
 		clearDraftMessage,
-		isAnonymousChat,
+		isArchivedLiveChat,
 		editingMessage,
 		editingMessageId,
 		getTypedMarkdownMessage,
@@ -2789,7 +2823,7 @@ export const MessageSubmitInterfaceComponent = ({
 		} else if (activeInfo === INFO_TYPES.ARCHIVED) {
 			// A live chat is never re-opened by a new message, so it must not
 			// promise that; it says the chat has ended.
-			infoData = isAnonymousChat
+			infoData = isArchivedLiveChat
 				? {
 						isInfo: true,
 						infoHeadline: translate('liveChat.ended.title'),
@@ -2805,7 +2839,7 @@ export const MessageSubmitInterfaceComponent = ({
 		}
 
 		return infoData;
-	}, [activeInfo, activeSession, isAnonymousChat, translate, userData]);
+	}, [activeInfo, activeSession, isArchivedLiveChat, translate, userData]);
 
 	const isSelfHelpGroup = getModality(activeSession) === Modality.SELF_HELP;
 	const sessionModality = getModality(activeSession);
