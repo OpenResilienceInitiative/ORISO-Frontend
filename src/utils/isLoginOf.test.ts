@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vite-plus/test';
+import { describe, expect, it, vi } from 'vite-plus/test';
 import { encodeUsername } from './encryptionHelpers';
 import { isLoginOf } from './isLoginOf';
 
@@ -33,15 +33,17 @@ describe('isLoginOf', () => {
 
 	it('matches an upper-case login under a Turkish locale', () => {
 		const original = String.prototype.toLocaleLowerCase;
-		String.prototype.toLocaleLowerCase = function () {
-			return original.call(this, 'tr');
-		};
+		const spy = vi
+			.spyOn(String.prototype, 'toLocaleLowerCase')
+			.mockImplementation(function (this: string) {
+				return original.call(this, 'tr');
+			});
 		try {
 			expect(isLoginOf('BERATERIN1', { username: 'beraterin1' })).toBe(
 				true
 			);
 		} finally {
-			String.prototype.toLocaleLowerCase = original;
+			spy.mockRestore();
 		}
 	});
 
