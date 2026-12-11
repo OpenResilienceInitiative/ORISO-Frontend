@@ -276,6 +276,10 @@ export const formatMatrixTimelineEvent = (
 	}
 	// P1 v2.0.21 (FE#2926): a forwarded copy says who wrote it and when.
 	const forwarded = isUndecryptedEvent ? null : readForwardOrigin(content);
+	// A bot or server notice (`m.notice`) is never picked for forwarding.
+	if (!isUndecryptedEvent && content?.msgtype === 'm.notice') {
+		baseMessage.isNotice = true;
+	}
 	if (forwarded) {
 		baseMessage.forwarded = forwarded;
 	}

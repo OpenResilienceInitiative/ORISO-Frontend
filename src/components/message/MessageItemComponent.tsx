@@ -34,7 +34,7 @@ import {
 } from '../../globalState';
 import { STATUS_ARCHIVED } from '../../globalState/interfaces';
 import { MessageDisplayName } from './MessageDisplayName';
-import { formatToDDMMYYYY, formatToHHMM } from '../../utils/dateHelpers';
+import { formatToHHMM } from '../../utils/dateHelpers';
 import type { ForwardOrigin } from '../messageForward/forwardContent';
 import { markdownToDraft } from 'markdown-draft-js';
 import { stateToHTML } from 'draft-js-export-html';
@@ -338,6 +338,8 @@ export interface MessageItem {
 	threadRootEventId?: string | null;
 	/** Editing (m.replace, #435): true when a later m.replace was applied. */
 	isEdited?: boolean;
+	/** An `m.notice` (bot or server notice); never forwarded. */
+	isNotice?: boolean;
 	/** P1 v2.0.21 (FE#2926): this message is a forwarded copy. */
 	forwarded?: ForwardOrigin | null;
 	/** #1827: this device has no room key for the message (not an error). */
@@ -2570,8 +2572,10 @@ export const MessageItemComponent = ({
 												'message.forwarded.label',
 												{
 													name: forwarded.senderName,
-													date: formatToDDMMYYYY(
+													date: new Date(
 														forwarded.ts
+													).toLocaleDateString(
+														i18n.language
 													),
 													time: formatToHHMM(
 														String(forwarded.ts)

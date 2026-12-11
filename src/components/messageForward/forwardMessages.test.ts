@@ -284,6 +284,50 @@ describe('forwardMessages', () => {
 		expect(result.failedRoomIds).toEqual([]);
 	});
 
+	it("builds each copy again right before the SDK send: a blur that lands during the sender's own waits stops it", async () => {
+		const events = [event('$1', { msgtype: 'm.text', body: 'Name: Lisa' })];
+		const sdkSend = vi.fn();
+		const result = await forwardMessages({
+			sourceRoom: roomWith(events) as any,
+			eventIds: ['$1'],
+			targetRoomIds: ['!a:x'],
+			send: async (_roomId, _content, rebuild) => {
+				// e.g. waiting for room sync or device keys
+				events.push(
+					event(
+						'$blur',
+						{
+							'm.relates_to': {
+								rel_type: 'org.oriso.passage_blur',
+								event_id: '$1'
+							},
+							'start': 6,
+							'length': 4
+						},
+						{ type: 'org.oriso.passage_blur' }
+					)
+				);
+				const content = rebuild();
+				if (!content) {
+					return null;
+				}
+				sdkSend(content);
+				return { event_id: '$new' };
+			}
+		});
+		expect(sdkSend).not.toHaveBeenCalled();
+		expect(result).toMatchObject({ messages: 0, skipped: ['$1'] });
+		expect(result.delivered).toEqual([]);
+	});
+
+	it('never forwards a bot or server notice (m.notice)', async () => {
+		const { send, result } = await forwardOne([
+			event('$1', { msgtype: 'm.notice', body: 'Wartung heute Abend' })
+		]);
+		expect(send).not.toHaveBeenCalled();
+		expect(result.skipped).toEqual(['$1']);
+	});
+
 	it('forwards again once the blur was lifted', async () => {
 		const { result } = await forwardOne([
 			event('$1', { msgtype: 'm.text', body: 'ok' }),

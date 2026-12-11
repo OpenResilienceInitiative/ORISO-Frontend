@@ -220,6 +220,7 @@ export const prepareMessages = (messagesData): MessageItem[] => {
 				isEdited: !!message.isEdited,
 				// P1 v2.0.21 (FE#2926): "Weitergeleitet" survives the mapping.
 				forwarded: message.forwarded ?? null,
+				isNotice: Boolean(message.isNotice),
 				...(message.undecryptableReason
 					? { undecryptableReason: message.undecryptableReason }
 					: {}),

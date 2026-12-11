@@ -37,6 +37,10 @@ describe('isForwardableMessage', () => {
 		],
 		['an empty message', { _id: '$1', message: '  ' }],
 		[
+			'a bot or server notice',
+			{ _id: '$1', message: 'Wartung', isNotice: true }
+		],
+		[
 			'a message with a moderator blur',
 			{ _id: '$1', message: 'Name: Lisa', passageBlurs: [{ start: 6 }] }
 		],

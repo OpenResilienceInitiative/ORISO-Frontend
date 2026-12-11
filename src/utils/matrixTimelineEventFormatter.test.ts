@@ -748,6 +748,15 @@ describe('forwarded messages (P1 v2.0.21, FE#2926)', () => {
 		});
 	});
 
+	it('marks an m.notice so it cannot be picked for forwarding', () => {
+		const formatted = formatMatrixTimelineEvent(
+			makeEvent({ msgtype: 'm.notice', body: 'Wartung' }),
+			null,
+			'encrypted'
+		);
+		expect(formatted.isNotice).toBe(true);
+	});
+
 	it('an ordinary message is not marked as forwarded', () => {
 		const formatted = formatMatrixTimelineEvent(
 			makeEvent({ msgtype: 'm.text', body: 'Hallo' }),

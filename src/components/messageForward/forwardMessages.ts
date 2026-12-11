@@ -63,10 +63,18 @@ export interface ForwardMessagesInput {
 	currentSourceRoom?: () => ForwardSourceRoom | null | undefined;
 	eventIds: ReadonlyArray<string>;
 	targetRoomIds: ReadonlyArray<string>;
+	/**
+	 * Sends one copy. `rebuild` builds it again from the source room as it is
+	 * now; the sender calls it after its own waits (room sync, device keys,
+	 * token refresh) right before the SDK send, and sends nothing when it
+	 * answers null (blurred, edited away, deleted meanwhile). Resolves null
+	 * when it sent nothing for that reason.
+	 */
 	send: (
 		roomId: string,
-		content: ForwardMessageContent
-	) => Promise<ForwardSendResponse>;
+		content: ForwardMessageContent,
+		rebuild: () => ForwardMessageContent | null
+	) => Promise<ForwardSendResponse | null>;
 	/**
 	 * `roomId|eventId` pairs a previous attempt already delivered: a retry
 	 * after a partial failure sends only what is still missing.
@@ -154,6 +162,7 @@ const forwardableContent = (
 		!content ||
 		original['m.relates_to']?.rel_type === 'm.replace' ||
 		content.msgtype === CALL_LIFECYCLE_MSGTYPE ||
+		content.msgtype === 'm.notice' ||
 		hasPassageReplies(original) ||
 		hasPassageReplies(content) ||
 		isRestrictedText(content.body) ||
@@ -242,7 +251,13 @@ export const forwardMessages = async ({
 					skipped.add(eventId);
 					continue;
 				}
-				await send(roomId, content);
+				const sent = await send(roomId, content, () =>
+					prepare(eventId)
+				);
+				if (!sent) {
+					skipped.add(eventId);
+					continue;
+				}
 				delivered.add(key);
 			}
 		} catch {

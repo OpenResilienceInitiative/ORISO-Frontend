@@ -806,7 +806,7 @@ export class MatrixClientService {
 		);
 		const sendOnce = async (
 			roomId: string,
-			content: ForwardMessageContent
+			rebuild: () => ForwardMessageContent | null
 		) => {
 			const client = this.client;
 			if (!client) {
@@ -820,6 +820,12 @@ export class MatrixClientService {
 			await waitForJoinedRoom(client, roomId, this.sendRoomWaitOptions);
 			assertMatrixRoomEncrypted(client, roomId);
 			await this.refreshTrackedRoomMemberDevices(client, roomId);
+			// Built again after every wait above, right before the SDK send:
+			// a blur, edit or deletion that landed meanwhile counts.
+			const content = rebuild();
+			if (!content) {
+				return null;
+			}
 			const txnId = client.makeTxnId?.();
 			// SAFETY: `content` is a copy of an `m.room.message` event's own
 			// content (msgtype, body, file, info; built in forwardContent.ts),
@@ -846,9 +852,9 @@ export class MatrixClientService {
 			eventIds,
 			targetRoomIds,
 			alreadyDelivered,
-			send: async (roomId, content) => {
+			send: async (roomId, _content, rebuild) => {
 				try {
-					return await sendOnce(roomId, content);
+					return await sendOnce(roomId, rebuild);
 				} catch (error) {
 					if (!isMatrixExpiredTokenError(error)) {
 						throw error;
@@ -863,7 +869,7 @@ export class MatrixClientService {
 							this.sendRoomWaitOptions
 						);
 					}
-					return sendOnce(roomId, content);
+					return sendOnce(roomId, rebuild);
 				}
 			}
 		});
