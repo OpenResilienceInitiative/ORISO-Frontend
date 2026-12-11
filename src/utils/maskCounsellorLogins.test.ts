@@ -150,6 +150,17 @@ describe('maskCounsellorLogins', () => {
 				language: 'en'
 			})
 		).toBe('Contact help_at_home.team@example.org.');
+		expect(
+			maskCounsellorLogins('Contact help_at_home.team+tag@example.org.', {
+				language: 'en'
+			})
+		).toBe('Contact help_at_home.team+tag@example.org.');
+		// The standalone login is still masked, also before punctuation.
+		expect(
+			maskCounsellorLogins('Ask help_at_home.team, please.', {
+				language: 'en'
+			})
+		).toBe('Ask another counsellor, please.');
 	});
 
 	it("does not give one counsellor's name to a login with another domain", () => {

@@ -40,7 +40,10 @@ const LOGIN_TOKEN_SOURCE =
 	`@[^${STOP}@:]+:[a-z0-9-]+(?:\\.[a-z0-9-]+)*\\.[a-z]{2,}` +
 	// The Keycloak login ("x_at_y.de"), never part of an e-mail address.
 	`|[^${STOP}@]+_at_[^${STOP}@.]+(?:\\.[^${STOP}@.,;:!?]+)+` +
-	`)(?![\\w@])`;
+	// A token ends only where a word ends: at the end, a space, a bracket or
+	// quote, or punctuation followed by one of those. "x_at_y.de+tag@z.org"
+	// is an address, not a login.
+	`)(?=$|[${STOP}]|[.,;:!?](?:$|[${STOP}]))`;
 
 const escapeRegExp = (value: string) =>
 	value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
