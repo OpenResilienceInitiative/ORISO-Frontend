@@ -10,6 +10,10 @@ import {
 	avatarFilesOfSet,
 	type AskerAvatarSetId
 } from '../../utils/avatarSets';
+import { LANGUAGE_DATA } from '../../utils/anonName/data';
+import { animalFileOfAskerName } from '../../utils/askerName';
+import { toRegistrationUsername } from '../registration/accountData/registrationUsername';
+import { expect } from 'storybook/test';
 import './iconCatalog.styles.scss';
 
 type CatalogEntry = (typeof catalog)[number];
@@ -494,5 +498,111 @@ export const AvatarSets: Story = {
 				story: 'Every drawing of every avatar set, rendered through the same AnimalAvatar the chat uses. A missing file shows initials there, so a gap here is a bug.'
 			}
 		}
+	}
+};
+
+/** The animal part of a generated username, without the four-digit suffix. */
+const usernameWordOf = (lang: string, label: string, svg: string) =>
+	toRegistrationUsername({
+		displayName: label,
+		avatar: { file: svg, bg: '#000000', iconColor: '#ffffff' },
+		animalLabel: label,
+		name: LANGUAGE_DATA[lang].names[0]
+	}).replace(/_\d{4}$/, '');
+
+/**
+ * #1849: every name type the username generator rolls, per language, with
+ * the icon the app reads back from the username. A ✗ means the username
+ * names no animal, so every surface draws one derived from the id instead.
+ */
+export const AnimalNamesPerLanguage: Story = {
+	render: () => {
+		const langs = Object.keys(LANGUAGE_DATA);
+		const files = avatarFilesOfSet('animals');
+		return (
+			<main className="iconCatalog">
+				<header className="iconCatalog__header">
+					<div>
+						<h1>Animal names → icons</h1>
+						<p>
+							Label, then the start of the username the generator
+							builds from it, per language. ✓: the app reads this
+							icon back from the username.
+						</p>
+					</div>
+				</header>
+				<table style={{ borderCollapse: 'collapse', fontSize: 12 }}>
+					<thead>
+						<tr>
+							<th scope="col">Icon</th>
+							{langs.map((lang) => (
+								<th key={lang} scope="col">
+									{lang}
+								</th>
+							))}
+						</tr>
+					</thead>
+					<tbody>
+						{files.map((svg) => (
+							<tr
+								key={svg}
+								style={{ borderTop: '1px solid #ddd' }}
+							>
+								<th scope="row" title={svg}>
+									<AnimalAvatar
+										avatar={{
+											...generateAvatarForUser(svg),
+											file: svg
+										}}
+										size={32}
+									/>
+									<div>{svg.replace(/\.svg$/, '')}</div>
+								</th>
+								{langs.map((lang) => {
+									const animals = LANGUAGE_DATA[lang].groups
+										.flatMap((group) => group.animals)
+										.filter((animal) => animal.svg === svg);
+									return (
+										<td key={lang} style={{ padding: 4 }}>
+											{animals.map((animal) => {
+												const word = usernameWordOf(
+													lang,
+													animal.label,
+													svg
+												);
+												const ok =
+													animalFileOfAskerName(
+														word
+													) === svg;
+												return (
+													<div
+														key={animal.label}
+														data-name-ok={ok}
+													>
+														{ok ? '✓' : '✗'}{' '}
+														{animal.label} →{' '}
+														<code>{word}</code>
+													</div>
+												);
+											})}
+										</td>
+									);
+								})}
+							</tr>
+						))}
+					</tbody>
+				</table>
+			</main>
+		);
+	},
+	play: async ({ canvasElement }) => {
+		await expect(
+			canvasElement.querySelectorAll('[data-name-ok]').length
+		).toBeGreaterThan(300);
+		await expect(
+			[...canvasElement.querySelectorAll('[data-name-ok="false"]')].map(
+				(node) => node.textContent
+			)
+		).toEqual([]);
 	}
 };
