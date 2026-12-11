@@ -8,7 +8,7 @@ import { participantIdentityKeys } from '../components/message/visibleParticipan
  * into new cards (`CaseHandoverService.NEUTRAL_ADVISOR_LABEL`), so old and
  * new cards read alike.
  */
-const NEUTRAL_ADVISOR_LABEL: Record<string, string> = {
+const NEUTRAL_ADVISOR_LABEL = {
 	de: 'Eine andere Beratungsperson',
 	en: 'Another counsellor',
 	fr: 'Une autre personne consultante',
@@ -16,7 +16,13 @@ const NEUTRAL_ADVISOR_LABEL: Record<string, string> = {
 	tr: 'Başka bir danışman',
 	uk: 'Інший консультант',
 	ti: 'ካልእ ኣማኻሪ'
-};
+} as const satisfies Record<string, string>;
+
+const NEUTRAL_BY_LANGUAGE = new Map(Object.entries(NEUTRAL_ADVISOR_LABEL));
+
+const neutralLabelFor = (language?: string | null): string =>
+	NEUTRAL_BY_LANGUAGE.get((language ?? '').slice(0, 2).toLowerCase()) ??
+	NEUTRAL_ADVISOR_LABEL.de;
 
 /* Characters that end a token: space, brackets, quotes (also „“‚‘«»). */
 const STOP = `\\s()\\[\\]<>"'„“”‚‘’«»`;
@@ -115,9 +121,7 @@ export const maskCounsellorLogins = (
 	{ language, knownCounsellors = [] }: CounsellorLoginMask
 ): string => {
 	if (!text) return text;
-	const neutral =
-		NEUTRAL_ADVISOR_LABEL[(language ?? '').slice(0, 2).toLowerCase()] ??
-		NEUTRAL_ADVISOR_LABEL.de;
+	const neutral = neutralLabelFor(language);
 	const known = knownCounsellors.map((counsellor) => ({
 		counsellor,
 		keys: new Set([
