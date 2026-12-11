@@ -19,6 +19,7 @@ import {
 import {
 	isRedeemInviteLinkSessionResponse,
 	isPausedInvite,
+	RejectedGuestPasswordError,
 	isTakenGuestName,
 	redeemInviteLink,
 	RedeemInviteLinkLegacyResponse
@@ -109,24 +110,35 @@ const TAKEN_NAME_ATTEMPTS = 3;
  * Redeem on arrival with a User-ID rolled by the shared generator (ADR-041).
  * Returns the roll that was accepted, so the courtesy display name is the
  * display spelling of the same identity, not a second independent roll.
+ *
+ * #2988: one identity is User-ID and password. The password is minted with
+ * the User-ID (the registration's generator, `crypto.getRandomValues`) and
+ * sent with the redeem, so the guest can sign in again after the 15-minute
+ * sign-out; the room shows both before the chat. It lives in memory only.
  */
 const redeemWithRolledName = async (
 	token: string,
 	locale: string
 ): Promise<{
 	data: Awaited<ReturnType<typeof redeemInviteLink>>;
-	rolled: Pick<InviteGuestCredentials, 'identity' | 'username'>;
+	rolled: InviteGuestCredentials;
 }> => {
-	let rolled: Pick<InviteGuestCredentials, 'identity' | 'username'> =
-		mintInviteGuestCredentials(locale);
+	let rolled: InviteGuestCredentials = mintInviteGuestCredentials(locale);
 	for (let attempt = 1; ; attempt++) {
 		try {
-			const data = await redeemInviteLink(token, rolled.username);
+			const data = await redeemInviteLink(
+				token,
+				rolled.username,
+				rolled.password
+			);
 			return { data, rolled };
 		} catch (err) {
 			if (!isTakenGuestName(err) || attempt >= TAKEN_NAME_ATTEMPTS)
 				throw err;
-			rolled = rerollInviteGuestUsername(rolled.identity, locale);
+			rolled = {
+				...rerollInviteGuestUsername(rolled.identity, locale),
+				password: rolled.password
+			};
 		}
 	}
 };
@@ -284,6 +296,12 @@ export const InviteLink = () => {
 		consultingTypeId?: number;
 	} | null>(null);
 	const [roomSessionId, setRoomSessionId] = useState<number | null>(null);
+	/* #2988: what the redeem on arrival created — shown in the room, never
+	   stored. A reload walks back into the session without it. */
+	const [roomCredentials, setRoomCredentials] = useState<{
+		username: string;
+		password: string;
+	} | null>(null);
 	const [errorMessage, setErrorMessage] = useState('');
 	const [dpaFailure, setDpaFailure] =
 		useState<ReturnType<typeof getCounsellingDpaFailure>>(null);
@@ -569,17 +587,15 @@ export const InviteLink = () => {
 					   counsellor has accepted and consent is given. */
 					applyRedeemSessionCredentials(data);
 					rememberInviteSession(token, data.sessionId);
-					/* A courtesy name before anyone can look: without it
-					   the queue shows the bare User-ID the server rolled. Not
-					   awaited — there is no page load to race any more, and
-					   the room must not wait up to five seconds on a name
-					   the guest is about to confirm or reroll at its door.
-					   That choice wins over this one. */
-					void assignInviteSessionDisplayName(
-						data,
-						locale,
-						rolled.identity
-					);
+					/* #2988: the alias is the login itself, exactly as
+					   redeemed — one identity, never a second display name.
+					   Not awaited: the room must not wait up to five seconds
+					   on a courtesy write, and it offers no other name. */
+					void assignInviteSessionDisplayName(data, rolled.username);
+					setRoomCredentials({
+						username: rolled.username,
+						password: rolled.password
+					});
 					setRoomSessionId(data.sessionId);
 					setStatus('room');
 					return;
@@ -612,7 +628,7 @@ export const InviteLink = () => {
 	}, [token, locale, resumeAttempt, t, askJoinConsent]);
 
 	const redeemForRoom = useCallback(
-		async (userId: string): Promise<number> => {
+		async (userId: string, password?: string): Promise<number> => {
 			if (!token) throw new Error(t('inviteLink.error.missingToken'));
 			/* Again here, not only on arrival: cookies are shared across tabs, and a
 		   counsellor may have signed in elsewhere while this tab waited. */
@@ -622,7 +638,7 @@ export const InviteLink = () => {
 			}
 			let data;
 			try {
-				data = await redeemInviteLink(token, userId);
+				data = await redeemInviteLink(token, userId, password);
 				if (!isRedeemInviteLinkSessionResponse(data)) {
 					throw new Error(
 						'Invite link did not open a live-chat session'
@@ -632,6 +648,9 @@ export const InviteLink = () => {
 				/* Somebody took the rolled name meanwhile: the link is fine, the room
 			   offers fresh names. */
 				if (isTakenGuestName(err)) throw err;
+				/* #2988: the server refused the password: the room says which
+				   rule, the link is fine. */
+				if (err instanceof RejectedGuestPasswordError) throw err;
 				if (await isPausedInvite(err)) {
 					if (mountedRef.current) setStatus('paused');
 					throw err;
@@ -915,6 +934,7 @@ export const InviteLink = () => {
 		return (
 			<LiveChatEntryRoom
 				sessionId={roomSessionId}
+				credentials={roomCredentials ?? undefined}
 				topicSlug={topicSlug}
 			/>
 		);

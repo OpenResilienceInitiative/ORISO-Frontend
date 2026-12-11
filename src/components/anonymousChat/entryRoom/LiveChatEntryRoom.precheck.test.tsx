@@ -159,9 +159,12 @@ describe('LiveChatEntryRoom — who is live, before anything is created', () => 
 		);
 		await flush();
 		expect(apiGetPublicTenantById).toHaveBeenCalledWith(7);
-		expect(screen.getByRole<HTMLInputElement>('textbox').readOnly).toBe(
-			false
-		);
+		/* By name: the door also shows the login (#2988), read-only. */
+		expect(
+			screen.getByRole<HTMLInputElement>('textbox', {
+				name: 'profile.data.displayName'
+			}).readOnly
+		).toBe(false);
 	});
 
 	it('asks who is live first, with the loader, and creates nothing', async () => {
@@ -504,6 +507,14 @@ describe('LiveChatEntryRoom — who is live, before anything is created', () => 
 		await flush();
 
 		expect(apiGetConsultantAvailability).not.toHaveBeenCalled();
-		expect(nameCards().length).toBeGreaterThan(0);
+		/* #2988: the session already has its login, which is the guest's one
+		   name — no other User-IDs are offered (before: the name cards). */
+		expect(nameCards()).toHaveLength(0);
+		expect(apiPutSessionData).not.toHaveBeenCalled();
+		expect(apiGetAnonymousEnquiryDetails).toHaveBeenCalledWith(
+			41,
+			expect.any(AbortSignal),
+			expect.any(Number)
+		);
 	});
 });

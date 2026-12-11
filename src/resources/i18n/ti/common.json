@@ -7870,6 +7870,18 @@
 				"reroll": "ደጊምካ ፈትን",
 				"continue": "ናብ መጸበዪ ክፍሊ"
 			},
+			"credentials": {
+				"note": "ስም ተጠቃሚን መሕለፊ ቓልን ጽሓፍዎ። ርክብ እንተተቋሪጹ፡ ብእኦም ናብዚ ቻት ክትምለሱ ትኽእሉ ኢኹም።",
+				"username": "ስም ተጠቃሚ",
+				"password": "መሕለፊ ቓል",
+				"copyUsername": "ስም ተጠቃሚ ቅዳሕ",
+				"copyPassword": "መሕለፊ ቓል ቅዳሕ",
+				"copiedUsername": "ስም ተጠቃሚ ተቐዲሑ።",
+				"copiedPassword": "መሕለፊ ቓል ተቐዲሑ።",
+				"copyFailed": "ምቕዳሕ ኣይሰለጠን። በጃኹም ብኢድኩም ጽሓፍዎ።",
+				"show": "ናይ መእተዊ ሓበሬታ ኣርኢ",
+				"hide": "ናይ መእተዊ ሓበሬታ ሕባእ"
+			},
 			"waiting": {
 				"headline": "ቀሪቡ እዩ።",
 				"aheadUnknown": "ንዓኹም ነጻ ኣማኻሪ ንደሊ ኣለና።",

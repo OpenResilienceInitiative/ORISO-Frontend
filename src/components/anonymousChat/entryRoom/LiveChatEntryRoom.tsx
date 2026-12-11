@@ -36,7 +36,10 @@ import { apiGetConsentText } from '../../../api/apiGetConsentText';
 import { apiPatchUserData } from '../../../api/apiPatchUserData';
 import { apiPutSessionConsent } from '../../../api/apiPutSessionConsent';
 import { apiPutSessionData } from '../../../api/apiPutSessionData';
-import { isTakenGuestName } from '../../../api/apiRedeemInviteLink';
+import {
+	RejectedGuestPasswordError,
+	isTakenGuestName
+} from '../../../api/apiRedeemInviteLink';
 import {
 	DepartmentConsentState,
 	resolveEntryRoomConsent,
@@ -44,7 +47,12 @@ import {
 } from './entryRoomConsent';
 import { performLeaveQueueDelete } from '../../pseudonym/leaveQueueDelete';
 import { toRegistrationUsername } from '../../registration/accountData/registrationUsername';
-import { generatePseudonym } from '../../../utils/pseudonymGenerator';
+import {
+	generatePassword,
+	generatePseudonym
+} from '../../../utils/pseudonymGenerator';
+import { allPasswordCriteriaPass } from '../../registration/accountData/passwordRules';
+import type { GuestCredentialsValue } from './GuestCredentials';
 import type { Pseudonym } from '../../../utils/anonName/engine';
 import { buildInviteSessionAppUrl } from '../../invite/inviteLinkHelpers';
 import { translateWithFallback } from '../../../utils/translationFallback';
@@ -82,9 +90,15 @@ export interface LiveChatEntryRoomProps {
 		tenantId?: number | null;
 		consultingTypeId?: number;
 		/** Redeems the link under `userId` — the User-ID on the chosen card
-		 *  becomes the login — sets its tokens, and returns the new session. */
-		redeem: (userId: string) => Promise<number>;
+		 *  becomes the login — with `password` (#2988), sets its tokens, and
+		 *  returns the new session. */
+		redeem: (userId: string, password: string) => Promise<number>;
 	};
+	/**
+	 * #2988: login and password of a session the page redeemed on arrival
+	 * (no door). The waiting room shows them before the chat. Memory only.
+	 */
+	credentials?: GuestCredentialsValue;
 	/** The topic slug from the link, for the heading. */
 	topicSlug?: string;
 }
@@ -206,6 +220,7 @@ export const LiveChatEntryRoom = (props: LiveChatEntryRoomProps) => (
 const LiveChatEntryRoomContent = ({
 	sessionId: givenSessionId,
 	invite,
+	credentials,
 	topicSlug
 }: LiveChatEntryRoomProps) => {
 	const { t } = useTranslation();
@@ -254,17 +269,34 @@ const LiveChatEntryRoomContent = ({
 			? null
 			: readConfirmedEntryName(givenSessionId)
 	);
+	/* #2988: a session that already exists (redeemed on arrival, or walked
+	   back into after a reload) has its login, and that is the guest's one
+	   name: no names to offer, straight on to the queue. */
 	const [stage, setStage] = useState<'checking' | 'access' | 'waiting'>(() =>
-		givenSessionId === undefined
-			? 'checking'
-			: confirmedName
-				? 'waiting'
-				: 'access'
+		givenSessionId === undefined ? 'checking' : 'waiting'
 	);
 	useEffect(() => {
 		if (confirmedName && sessionId !== null)
 			rememberConfirmedEntryName(sessionId, confirmedName);
 	}, [confirmedName, sessionId]);
+	/* #2988: what "Weiter" did for an existing session besides the name. The
+	   chat behind the room must not ask for a second name, and the account
+	   keeps the language the guest reads (the redeem stores German). Best
+	   effort: a failed PATCH must not keep the guest out of the queue. */
+	useEffect(() => {
+		if (givenSessionId === undefined || confirmedName) return;
+		try {
+			sessionStorage.setItem(
+				`anonymous-pseudonym-${givenSessionId}`,
+				'1'
+			);
+		} catch {
+			/* storage restrictions must not block the queue */
+		}
+		apiPatchUserData({
+			preferredLanguage: normalizePreferredLanguage(locale)
+		}).catch(() => undefined);
+	}, []); // eslint-disable-line react-hooks/exhaustive-deps
 	/* 3 Dec 2026: a guest who closes the browser while waiting keeps their
 	   place for 15 minutes (`guestResumeWindow`). */
 	useGuestResumeWindow(stage === 'waiting' && sessionId !== null);
@@ -272,6 +304,16 @@ const LiveChatEntryRoomContent = ({
 		rollGuestNames(locale)
 	);
 	const [selectedIndex, setSelectedIndex] = useState(0);
+	/* #2988: the password of the one identity — rolled with the names, the
+	   guest may type their own. Component state only, until the redeem; never
+	   stored, never in a URL, never logged. */
+	const [password, setPassword] = useState(() =>
+		givenSessionId === undefined ? generatePassword() : ''
+	);
+	const [passwordAttention, setPasswordAttention] = useState(false);
+	/* #2988 review: a password the guest typed (and may have written down) is
+	   theirs; the dice rolls only a password nobody chose. */
+	const [passwordTyped, setPasswordTyped] = useState(false);
 	const [customDisplayName, setCustomDisplayName] = useState<string | null>(
 		null
 	);
@@ -293,6 +335,11 @@ const LiveChatEntryRoomContent = ({
 	const [closedDismissed, setClosedDismissed] = useState(false);
 	const [leaveFailed, setLeaveFailed] = useState(false);
 	const [continueFailed, setContinueFailed] = useState(false);
+	/* #2988: the User-ID this room redeemed the link under — the login. A
+	   retry after a failed name save keeps it; no other card may become a
+	   second name. */
+	const redeemedLogin = useRef<GuestName | null>(null);
+	const [redeemedUserId, setRedeemedUserId] = useState<string | null>(null);
 	const cancelled = useRef(false);
 	useEffect(
 		() => () => {
@@ -410,9 +457,18 @@ const LiveChatEntryRoomContent = ({
 	   Asker displayName on account PATCH is not a supported persistence path. */
 	const handleContinue = useCallback(async () => {
 		if (busy) return;
-		const chosen = names[selectedIndex];
-		const alias = selectedName.trim();
+		const chosen = redeemedLogin.current ?? names[selectedIndex];
+		const alias = (
+			nameEditable && customDisplayName !== null
+				? customDisplayName
+				: (chosen?.userId ?? '')
+		).trim();
 		if (!chosen || !alias || alias.length > 255) return;
+		/* #2988: the registration's password rule, before anything exists. */
+		if (sessionId === null && !allPasswordCriteriaPass(password)) {
+			setPasswordAttention(true);
+			return;
+		}
 		setBusy(true);
 		setContinueFailed(false);
 		try {
@@ -457,8 +513,13 @@ const LiveChatEntryRoomContent = ({
 				}
 				/* The User-ID on the card is the login, not a label on a
 				   server-minted `anon_N` account (ORISO-Frontend#2346). */
-				id = await invite.redeem(chosen.userId);
+				id = await invite.redeem(chosen.userId, password);
 				if (cancelled.current) return;
+				/* #2988: from here only the login can be the name. */
+				redeemedLogin.current = chosen;
+				setRedeemedUserId(chosen.userId);
+				setNames([chosen]);
+				setSelectedIndex(0);
 				setSessionId(id);
 				/* Door samples describe the door, not this session: from here
 				   only the session's own enquiry details may call it closed. */
@@ -484,6 +545,12 @@ const LiveChatEntryRoomContent = ({
 		} catch (error) {
 			/* Somebody took the rolled User-ID between offer and Join: nothing
 			   was created, so offer fresh names and let the guest pick again. */
+			/* The server refused the password (#2988): nothing was created;
+			   the field says which rule. */
+			if (error instanceof RejectedGuestPasswordError) {
+				if (!cancelled.current) setPasswordAttention(true);
+				return;
+			}
 			if (isTakenGuestName(error)) {
 				if (!cancelled.current) {
 					setNames(rollGuestNames(locale, [chosen.userId]));
@@ -499,7 +566,25 @@ const LiveChatEntryRoomContent = ({
 		} finally {
 			if (!cancelled.current) setBusy(false);
 		}
-	}, [busy, names, selectedIndex, selectedName, sessionId, invite, locale]); // eslint-disable-line react-hooks/exhaustive-deps
+	}, [
+		busy,
+		names,
+		selectedIndex,
+		nameEditable,
+		customDisplayName,
+		sessionId,
+		invite,
+		locale,
+		password
+	]); // eslint-disable-line react-hooks/exhaustive-deps
+
+	/* #2988: the one identity for the waiting room — the door's login and
+	   password once redeemed, or what the redeem on arrival created. */
+	const guestCredentials: GuestCredentialsValue | undefined =
+		credentials ??
+		(redeemedUserId !== null
+			? { username: redeemedUserId, password }
+			: undefined);
 
 	/* Before any session: who is live for this topic, on the public endpoint
 	   that needs no account. An answered zero needs a second look, because the
@@ -662,9 +747,13 @@ const LiveChatEntryRoomContent = ({
 		if (busy) return false;
 		setBusy(true);
 		try {
+			/* #2988: the language rides along with the consent, so a guest
+			   whose room skipped "Weiter" (an existing session) keeps it even
+			   if the best-effort save on mount failed; this one is retried. */
 			await apiPatchUserData({
 				dataPrivacyConfirmation: true,
-				termsAndConditionsConfirmation: true
+				termsAndConditionsConfirmation: true,
+				preferredLanguage: normalizePreferredLanguage(locale)
 			});
 			/* Pin the agreement to the exact wording that was on screen
 			   (ADR-022 decision 2). The account-level flag above records only
@@ -698,7 +787,7 @@ const LiveChatEntryRoomContent = ({
 			// The person stays: the closing animation need not wait for a chat.
 			return false;
 		}
-	}, [busy, sessionId, consent]); // eslint-disable-line react-hooks/exhaustive-deps
+	}, [busy, sessionId, consent, locale]); // eslint-disable-line react-hooks/exhaustive-deps
 
 	const handleLeave = useCallback(async () => {
 		if (sessionId === null) return;
@@ -796,13 +885,35 @@ const LiveChatEntryRoomContent = ({
 							setSelectedIndex(index);
 							setCustomDisplayName(null);
 						}}
+						rerollDisabled={redeemedUserId !== null}
 						onReroll={() => {
+							/* #2988: the link is redeemed under its login
+							   already; a new set would be a second name. */
+							if (redeemedLogin.current) return;
 							/* A new set, and the first of it taken: the way on
 						   must never need a second click. */
 							setNames(rollGuestNames(locale));
 							setSelectedIndex(0);
 							setCustomDisplayName(null);
+							/* #2988: the dice rolls the password with them,
+							   unless the guest typed their own. */
+							if (!passwordTyped) {
+								setPassword(generatePassword());
+								setPasswordAttention(false);
+							}
 						}}
+						password={password}
+						/* #2988: once redeemed, the account has this one. */
+						onPasswordChange={
+							redeemedUserId !== null
+								? undefined
+								: (next) => {
+										setPassword(next);
+										setPasswordTyped(true);
+										setPasswordAttention(false);
+									}
+						}
+						passwordAttention={passwordAttention}
 						onContinue={() => {
 							void handleContinue();
 						}}
@@ -837,6 +948,10 @@ const LiveChatEntryRoomContent = ({
 						onAccept={() => handleAccept()}
 						onLeave={handleLeave}
 						onMailCounselling={goToMail}
+						credentials={guestCredentials}
+						/* Redeemed on arrival: the guest never saw a door,
+						   so the credentials stand open first. */
+						credentialsOpenAtStart={Boolean(credentials)}
 					/>
 				)}
 			</EntryRoomView>

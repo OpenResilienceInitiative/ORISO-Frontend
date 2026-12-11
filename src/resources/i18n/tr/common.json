@@ -7896,6 +7896,18 @@
 				"reroll": "Yeniden at",
 				"continue": "Bekleme odasına"
 			},
+			"credentials": {
+				"note": "Kullanıcı adınızı ve şifrenizi not edin. Bağlantı koparsa bunlarla bu sohbete geri dönebilirsiniz.",
+				"username": "Kullanıcı adı",
+				"password": "Şifre",
+				"copyUsername": "Kullanıcı adını kopyala",
+				"copyPassword": "Şifreyi kopyala",
+				"copiedUsername": "Kullanıcı adı kopyalandı.",
+				"copiedPassword": "Şifre kopyalandı.",
+				"copyFailed": "Kopyalama başarısız oldu. Lütfen elle not edin.",
+				"show": "Giriş bilgilerini göster",
+				"hide": "Giriş bilgilerini gizle"
+			},
 			"waiting": {
 				"headline": "Az kaldı.",
 				"aheadUnknown": "Sizin için müsait bir danışman arıyoruz.",

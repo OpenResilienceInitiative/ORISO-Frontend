@@ -2,7 +2,6 @@ import { setTokens } from '../auth/auth';
 import { generateCsrfToken } from '../../utils/generateCsrfToken';
 import { RedeemInviteLinkSessionResponse } from '../../api/apiRedeemInviteLink';
 import { apiPutSessionData } from '../../api/apiPutSessionData';
-import { generatePseudonym, type Pseudonym } from '../../utils/anonName/engine';
 
 export const buildInviteSessionAppUrl = (sessionId: number | string): string =>
 	`${window.location.origin}/sessions/user/view/session/${sessionId}`;
@@ -27,27 +26,25 @@ export const redirectToInviteSession = (
 };
 
 /**
- * Give the guest an animal display name for an invite session opened on
+ * Store the guest's login as the session alias of an invite session opened on
  * arrival (without the entry room's name step).
  *
- * The redeem carried a User-ID rolled by the shared generator (ADR-041,
- * ORISO-Frontend#2346); pass that roll as `identity` so the display name is
- * the display spelling of the same identity. Without it a fresh roll is used.
+ * #2988 (Frank, 11 Dec 2026): a live-chat guest has one identity. The User-ID
+ * the redeem carried (ADR-041, ORISO-Frontend#2346) is the login and the name;
+ * pass it as `login`, exactly as it was sent. A three-word display spelling of
+ * the same roll was a second name, and the server refuses an alias that differs
+ * from the login where the Träger forbids free names.
  *
- * The User-ID stays exactly as the backend created it: it is the identity
- * anchor. Only the human-facing name is added.
- *
- * Best-effort by design. The name is a courtesy, the session is not: if the
+ * Best-effort by design. The alias is a courtesy, the session is not: if the
  * write fails the guest still gets their chat, and the resolver falls back to
- * the raw User-ID.
+ * the raw User-ID — the same string.
  */
 export const assignInviteSessionDisplayName = async (
 	data: RedeemInviteLinkSessionResponse,
-	locale: string,
-	identity?: Pseudonym
+	login: string
 ): Promise<string | null> => {
 	try {
-		const { displayName } = identity ?? generatePseudonym(locale);
+		const displayName = login;
 
 		let timeoutId: ReturnType<typeof setTimeout> | undefined;
 		const storePromise = apiPutSessionData(data.sessionId, { displayName })
