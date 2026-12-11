@@ -2728,6 +2728,57 @@ export const LiveChatInTheArchiveOnThePhone: Story = {
 };
 
 /**
+ * FE#2974, ADR-049 D1: the advice seeker deleted the chat. It waits in the
+ * archive, read-only, and the card says when the server deletes it. The card
+ * stays an ordinary card; the date is the same two-line note as a live chat's.
+ */
+const pendingDeletionInTheArchive: Story = {
+	parameters: {
+		router: {
+			initialPath:
+				'/sessions/consultant/sessionView?sessionListTab=archive'
+		}
+	},
+	render: () => {
+		seedMatrixRoom(2);
+		return (
+			<RuntimeSessionListItem
+				lastMessage="Danke für alles, ich lösche den Chat jetzt."
+				sessionOverrides={{
+					status: 5 as any,
+					// Midday UTC: the 25th in every time zone a test runs in.
+					deletionDueAt: '2026-12-25T11:00:00Z',
+					deletionRequestedBy: 'ADVICE_SEEKER'
+				}}
+			/>
+		);
+	},
+	play: async ({ canvasElement }) => {
+		const [row] = await settledRows(canvasElement);
+		const note = part(row, '[data-cy="pending-deletion-list-note"]');
+		await expect(note.textContent).toMatch(/25\.12\./);
+		await expectOrdinarySessionCards(canvasElement);
+		const style = getComputedStyle(note);
+		await expect(style.webkitLineClamp).toBe('2');
+		const card = row.getBoundingClientRect();
+		const box = note.getBoundingClientRect();
+		await expect(box.left).toBeGreaterThanOrEqual(card.left);
+		await expect(box.right).toBeLessThanOrEqual(card.right);
+	}
+};
+
+export const PendingDeletionInTheArchive: Story = {
+	...pendingDeletionInTheArchive,
+	name: 'Vom Ratsuchenden gelöscht — wird am … gelöscht (FE#2974)'
+};
+
+export const PendingDeletionInTheArchiveOnThePhoneDark: Story = {
+	...pendingDeletionInTheArchive,
+	name: 'Vom Ratsuchenden gelöscht — 390 px, dark (FE#2974)',
+	globals: { viewport: { value: 'phone390' }, scheme: 'dark' }
+};
+
+/**
  * FE#1134: in dark the selected card is the deep brand fill; the Live Chat
  * label and mark take the card's own ink instead of the light-mode red.
  */

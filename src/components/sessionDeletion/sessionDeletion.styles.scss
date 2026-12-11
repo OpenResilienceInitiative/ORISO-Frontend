@@ -1,0 +1,17 @@
+// ORISO-Frontend#2974, ADR-049 D1: a chat waiting in the archive for its
+// deletion. Card and composer notice reuse the chat's system-message card and
+// the read-only composer notice (`session__readOnlyNote`); only the spacing
+// around them lives here.
+.pendingDeletionNotice {
+	padding: $grid-base-two $grid-base-three 0;
+
+	&__text {
+		margin: 0;
+	}
+}
+
+// The locked composer notice is an <output> (a status), which is inline by
+// default; it keeps the block layout of `session__readOnlyNote`.
+.deletionLockedNotice {
+	display: block;
+}

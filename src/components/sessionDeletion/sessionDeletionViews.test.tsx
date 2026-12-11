@@ -1,0 +1,171 @@
+// @vitest-environment oriso-jsdom
+import * as React from 'react';
+import {
+	cleanup,
+	fireEvent,
+	render,
+	screen,
+	waitFor
+} from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
+import { apiPutDearchive } from '../../api/apiPutDearchive';
+import { PendingDeletionNotice } from './PendingDeletionNotice';
+import { DeletionLockedComposerNotice } from './DeletionLockedComposerNotice';
+import { PendingDeletionListNote } from './PendingDeletionListNote';
+
+vi.mock('react-i18next', () => ({
+	useTranslation: () => ({
+		t: (key: string, options?: Record<string, unknown>) =>
+			options ? `${key}:${Object.values(options).join('|')}` : key,
+		i18n: { language: 'de' }
+	})
+}));
+vi.mock('../../api/apiPutDearchive', () => ({ apiPutDearchive: vi.fn() }));
+
+afterEach(() => {
+	cleanup();
+	vi.mocked(apiPutDearchive).mockReset();
+});
+
+const due = '2099-12-25T09:00:00Z';
+
+describe('PendingDeletionNotice (counsellor)', () => {
+	it('names who deleted the account and until when the chat stays readable', () => {
+		render(
+			<PendingDeletionNotice
+				pending={{ kind: 'account', dueAt: due }}
+				name="Mia K."
+			/>
+		);
+		expect(
+			screen.getByText('sessionDeletion.counsellor.accountTitle:Mia K.')
+		).toBeTruthy();
+		expect(
+			screen.getByText(
+				/^sessionDeletion\.counsellor\.readableUntil:sessionDeletion\.dueAt:25\.12\.2099\|\d\d:\d\d$/
+			)
+		).toBeTruthy();
+	});
+
+	it('says "this chat" for a chat deletion and falls back without a name or date', () => {
+		render(
+			<PendingDeletionNotice
+				pending={{ kind: 'chat', dueAt: null }}
+				name="  "
+			/>
+		);
+		expect(
+			screen.getByText(
+				'sessionDeletion.counsellor.chatTitle:sessionDeletion.counsellor.someone'
+			)
+		).toBeTruthy();
+		expect(
+			screen.getByText('sessionDeletion.counsellor.readableForNow')
+		).toBeTruthy();
+	});
+});
+
+describe('DeletionLockedComposerNotice', () => {
+	it('tells the counsellor the chat is read-only, with no undo', () => {
+		render(
+			<DeletionLockedComposerNotice
+				pending={{ kind: 'chat', dueAt: due }}
+				viewer="counsellor"
+				sessionId={7}
+				onUndone={vi.fn()}
+			/>
+		);
+		expect(
+			screen.getByText('sessionDeletion.counsellor.readOnly')
+		).toBeTruthy();
+		expect(screen.queryByRole('button')).toBeNull();
+	});
+
+	it('lets the advice seeker undo their chat deletion', async () => {
+		const onUndone = vi.fn();
+		vi.mocked(apiPutDearchive).mockResolvedValue(undefined);
+		render(
+			<DeletionLockedComposerNotice
+				pending={{ kind: 'chat', dueAt: due }}
+				viewer="seeker"
+				sessionId={7}
+				onUndone={onUndone}
+			/>
+		);
+		expect(
+			screen.getByText('sessionDeletion.seeker.lockedNotice:25.12.')
+		).toBeTruthy();
+		fireEvent.click(
+			screen.getByRole('button', { name: 'sessionDeletion.seeker.undo' })
+		);
+		expect(apiPutDearchive).toHaveBeenCalledWith(7, [
+			'CATCH_ALL_EXCEPT_UNAUTHORIZED'
+		]);
+		await waitFor(() => expect(onUndone).toHaveBeenCalledOnce());
+	});
+
+	it('says so when the undo fails and keeps the button', async () => {
+		vi.mocked(apiPutDearchive).mockRejectedValue(new Error('CATCH_ALL'));
+		render(
+			<DeletionLockedComposerNotice
+				pending={{ kind: 'chat', dueAt: due }}
+				viewer="seeker"
+				sessionId={7}
+				onUndone={vi.fn()}
+			/>
+		);
+		fireEvent.click(
+			screen.getByRole('button', { name: 'sessionDeletion.seeker.undo' })
+		);
+		expect(await screen.findByRole('alert')).toBeTruthy();
+		expect(
+			(
+				screen.getByRole('button', {
+					name: 'sessionDeletion.seeker.undo'
+				}) as HTMLButtonElement
+			).disabled
+		).toBe(false);
+	});
+
+	it('offers no undo for an account deletion', () => {
+		render(
+			<DeletionLockedComposerNotice
+				pending={{ kind: 'account', dueAt: null }}
+				viewer="seeker"
+				sessionId={7}
+				onUndone={vi.fn()}
+			/>
+		);
+		expect(screen.queryByRole('button')).toBeNull();
+	});
+});
+
+describe('PendingDeletionListNote', () => {
+	it('reads differently for counsellor and advice seeker', () => {
+		render(
+			<>
+				<PendingDeletionListNote
+					pending={{ kind: 'chat', dueAt: due }}
+					viewer="counsellor"
+				/>
+				<PendingDeletionListNote
+					pending={{ kind: 'chat', dueAt: due }}
+					viewer="seeker"
+				/>
+				<PendingDeletionListNote
+					pending={{ kind: 'account', dueAt: null }}
+					viewer="counsellor"
+				/>
+			</>
+		);
+		expect(
+			screen.getByText('sessionDeletion.counsellor.listNote:25.12.')
+		).toBeTruthy();
+		expect(
+			screen.getByText('sessionDeletion.seeker.listNote:25.12.')
+		).toBeTruthy();
+		expect(
+			screen.getByText('sessionDeletion.counsellor.listNoteUnknown')
+		).toBeTruthy();
+	});
+});

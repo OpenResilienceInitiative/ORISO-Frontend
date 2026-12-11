@@ -6365,7 +6365,7 @@
 				},
 				"confirm": {
 					"headline": "Hesabınızı gerçekten silmek istiyor musunuz?",
-					"copy": "Sohbet sona erer ve hesabınız silinir. 48 saat sonra kalıcı olarak kaldırılır. Görüşme danışmanda arşivlenmiş olarak kalır.",
+					"copy": "Sohbet sona erer ve hesabınız silinir.",
 					"buttonConfirm": "Hesabı sil",
 					"buttonCancel": "İptal"
 				},
@@ -9788,5 +9788,65 @@
 		"nextDay": "{{end}} (ertesi gün)",
 		"confirm": "Randevu ertesi gün bitiyor. Doğru mu?",
 		"confirmYes": "Evet, doğru"
+	},
+	"sessionDeletion": {
+		"window": {
+			"minutes_one": "{{count}} dakika içinde",
+			"minutes_other": "{{count}} dakika içinde",
+			"hours_one": "{{count}} saat sonra",
+			"hours_other": "{{count}} saat sonra",
+			"days_one": "{{count}} gün sonra",
+			"days_other": "{{count}} gün sonra"
+		},
+		"unknownWindow": "silme süresi dolduğunda",
+		"dueAt": "{{date}}, saat {{time}}",
+		"counsellor": {
+			"someone": "Danışan kişi",
+			"accountTitle": "{{name}} hesabını sildi",
+			"chatTitle": "{{name}} bu sohbeti sildi",
+			"readableUntil": "Geçmişi {{dueAt}} tarihine kadar okuyabilir ve gerekirse başka bir yerde belgeleyebilirsiniz; sonrasında artık erişiminiz olmaz.",
+			"readableForNow": "Geçmişi silme süresi dolana kadar okuyabilir ve gerekirse başka bir yerde belgeleyebilirsiniz; sonrasında artık erişiminiz olmaz.",
+			"readOnly": "Yalnızca okuma: Artık yanıt verilemez.",
+			"listNote": "{{day}} tarihine kadar okunabilir",
+			"listNoteUnknown": "Silindi, hâlâ okunabilir"
+		},
+		"seeker": {
+			"listNote": "{{day}} tarihinde silinecek",
+			"listNoteUnknown": "Siliniyor",
+			"lockedNotice": "Bu sohbeti sildiniz. {{day}} tarihinde kalıcı olarak kaldırılacak.",
+			"lockedNoticeUnknown": "Bu sohbeti sildiniz. Silme süresi dolduğunda kalıcı olarak kaldırılacak.",
+			"undo": "Geri al",
+			"undoFailed": "Geri alma işe yaramadı. Lütfen tekrar deneyin."
+		},
+		"deleteChat": {
+			"menu": "Sohbeti sil",
+			"title": "Bu sohbet silinsin mi?",
+			"text": "Sohbet {{window}} kalıcı olarak silinir; o zamana kadar bunu geri alabilirsiniz.",
+			"cancel": "İptal",
+			"confirm": "Sohbeti sil",
+			"failed": "Sohbet silinemedi. Lütfen tekrar deneyin."
+		},
+		"deleteAccount": {
+			"title": "Hesap silinsin mi?",
+			"text": "Hesabınız ve sohbetleriniz {{window}} kalıcı olarak silinir; o zamana kadar danışmanınız sohbetleri okuyabilir ama artık yanıt veremez.",
+			"password": "Onay için şifre",
+			"passwordWrong": "Şifre doğru değil.",
+			"cancel": "İptal",
+			"confirm": "Hesabı sil",
+			"failed": "Hesap silinemedi. Lütfen tekrar deneyin.",
+			"doneTitle": "Silme işlemi sürüyor",
+			"doneText": "Hesabınız en geç {{date}} tarihinde tamamen silinmiş olur.",
+			"doneTextUnknownWindow": "Hesabınız silme süresi dolduğunda tamamen silinir.",
+			"toHome": "Ana sayfaya"
+		},
+		"liveChat": {
+			"window": "Danışmanınız sohbeti {{dueAt}} tarihine kadar okuyabilir; sonrasında kalıcı olarak silinir."
+		},
+		"restoreRefused": {
+			"title": "Geri yükleme mümkün değil",
+			"deletionPending": "Danışan kişi bu sohbeti sildi ve bunu yalnızca o geri alabilir.",
+			"accountDeleted": "Danışan kişinin hesabı silindi; geçmiş yalnızca okunabilir.",
+			"ok": "Tamam"
+		}
 	}
 }

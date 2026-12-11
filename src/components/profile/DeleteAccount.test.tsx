@@ -17,8 +17,6 @@ import {
 } from 'vite-plus/test';
 import { DeleteAccount } from './DeleteAccount';
 import type { ButtonItem } from '../button/Button';
-import type { InputFieldItem } from '../inputField/InputField';
-import type { OverlayItem } from '../overlay/Overlay';
 
 const calls = vi.hoisted(() => ({
 	deleteAccount: vi.fn(),
@@ -27,6 +25,10 @@ const calls = vi.hoisted(() => ({
 	isCurrentSession: vi.fn(),
 	removeCookies: vi.fn()
 }));
+const config = vi.hoisted(() => ({
+	value: { urls: { home: '#home' } } as Record<string, unknown>
+}));
+const accountWindow = vi.hoisted(() => ({ value: null as number | null }));
 
 vi.mock('../../api', () => ({
 	apiDeleteAskerAccount: calls.deleteAccount,
@@ -41,10 +43,22 @@ vi.mock('../sessionCookie/accessSessionCookie', () => ({
 	removeAllCookies: calls.removeCookies
 }));
 vi.mock('../../hooks/useAppConfig', () => ({
-	useAppConfig: () => ({ urls: { home: '#home' } })
+	useAppConfig: () => config.value
+}));
+// The account window is not published yet (null in the app); the tests set it
+// to show what the dialog says once it is.
+vi.mock('../sessionDeletion/useDeletionWindows', () => ({
+	useDeletionWindows: () => ({
+		account: accountWindow.value,
+		liveChat: 48 * 60 * 60 * 1000
+	})
 }));
 vi.mock('react-i18next', () => ({
-	useTranslation: () => ({ t: (key: string) => key })
+	useTranslation: () => ({
+		t: (key: string, options?: Record<string, unknown>) =>
+			options ? `${key}:${Object.values(options).join('|')}` : key,
+		i18n: { language: 'de' }
+	})
 }));
 vi.mock('../button/Button', () => ({
 	BUTTON_TYPES: { PRIMARY: 'PRIMARY', SECONDARY: 'SECONDARY' },
@@ -56,43 +70,6 @@ vi.mock('../button/Button', () => ({
 		buttonHandle: () => void;
 	}) => <button onClick={buttonHandle}>{item.label}</button>
 }));
-vi.mock('../inputField/InputField', () => ({
-	InputField: ({
-		item,
-		inputHandle
-	}: {
-		item: InputFieldItem;
-		inputHandle: React.ChangeEventHandler<HTMLInputElement>;
-	}) => <input aria-label={item.label} onChange={inputHandle} />
-}));
-vi.mock('../overlay/Overlay', () => ({
-	OVERLAY_FUNCTIONS: {
-		CLOSE: 'CLOSE',
-		DELETE_ACCOUNT: 'DELETE_ACCOUNT',
-		REDIRECT: 'REDIRECT'
-	},
-	Overlay: ({
-		item,
-		handleOverlay
-	}: {
-		item: OverlayItem;
-		handleOverlay: (action?: string) => void;
-	}) => (
-		<section aria-label={item.headline}>
-			{item.copy && <p>{item.copy}</p>}
-			{item.nestedComponent}
-			{item.buttonSet?.map((button) => (
-				<button
-					key={button.label}
-					disabled={button.disabled}
-					onClick={() => handleOverlay(button.function)}
-				>
-					{button.label}
-				</button>
-			))}
-		</section>
-	)
-}));
 
 const capture = {
 	subject: 'deleted-subject',
@@ -101,31 +78,84 @@ const capture = {
 	deviceIds: ['ORISO_WEB_DELETED']
 };
 
-const confirmDeletion = () => {
+const openDialog = () => {
 	render(<DeleteAccount />);
 	fireEvent.click(
 		screen.getByRole('button', { name: 'deleteAccount.button.label' })
 	);
+};
+
+const confirmDeletion = () => {
+	openDialog();
 	fireEvent.change(
-		screen.getByLabelText('deleteAccount.confirmOverlay.input.label'),
-		{
-			target: { value: 'synthetic-password' }
-		}
+		screen.getByLabelText('sessionDeletion.deleteAccount.password'),
+		{ target: { value: 'synthetic-password' } }
 	);
 	fireEvent.click(
 		screen.getByRole('button', {
-			name: 'deleteAccount.confirmOverlay.button.confirm'
+			name: 'sessionDeletion.deleteAccount.confirm'
 		})
 	);
 };
 
-describe('DeleteAccount browser cleanup', () => {
+describe('DeleteAccount', () => {
 	afterEach(cleanup);
 	beforeEach(() => {
 		vi.resetAllMocks();
+		config.value = { urls: { home: '#home' } };
+		accountWindow.value = null;
 		calls.capture.mockReturnValue(capture);
 		calls.deleteAccount.mockResolvedValue(undefined);
+		calls.cleanup.mockResolvedValue(true);
 		calls.isCurrentSession.mockReturnValue(true);
+	});
+
+	it('asks for the password and names the configured window before deleting (FE#2974)', () => {
+		accountWindow.value = 48 * 60 * 60 * 1000;
+		openDialog();
+
+		expect(
+			screen.getByText('sessionDeletion.deleteAccount.title')
+		).toBeTruthy();
+		expect(
+			screen.getByText(
+				'sessionDeletion.deleteAccount.text:sessionDeletion.window.hours:48'
+			)
+		).toBeTruthy();
+		const confirm = screen.getByRole('button', {
+			name: 'sessionDeletion.deleteAccount.confirm'
+		}) as HTMLButtonElement;
+		expect(confirm.disabled).toBe(true);
+		expect(calls.deleteAccount).not.toHaveBeenCalled();
+	});
+
+	it('names no number when the server publishes no window', () => {
+		openDialog();
+
+		expect(
+			screen.getByText(
+				'sessionDeletion.deleteAccount.text:sessionDeletion.unknownWindow'
+			)
+		).toBeTruthy();
+	});
+
+	it('says by when the account is gone once the deletion runs', async () => {
+		accountWindow.value = 14 * 24 * 60 * 60 * 1000;
+		confirmDeletion();
+
+		expect(
+			await screen.findByText('sessionDeletion.deleteAccount.doneTitle')
+		).toBeTruthy();
+		expect(
+			screen.getByText(/^sessionDeletion\.deleteAccount\.doneText:\d/)
+		).toBeTruthy();
+		expect(calls.deleteAccount).toHaveBeenCalledWith('synthetic-password');
+		fireEvent.click(
+			screen.getByRole('button', {
+				name: 'sessionDeletion.deleteAccount.toHome'
+			})
+		);
+		expect(calls.removeCookies).toHaveBeenCalledOnce();
 	});
 
 	it('captures before DELETE, retries only local cleanup, and keeps replacement cookies', async () => {
@@ -135,6 +165,7 @@ describe('DeleteAccount browser cleanup', () => {
 				serverConfirmed = resolve;
 			})
 		);
+		calls.cleanup.mockReset();
 		calls.cleanup.mockResolvedValueOnce(false).mockResolvedValueOnce(true);
 		confirmDeletion();
 		expect(calls.capture.mock.invocationCallOrder[0]).toBeLessThan(
@@ -163,14 +194,15 @@ describe('DeleteAccount browser cleanup', () => {
 		expect(calls.deleteAccount).toHaveBeenCalledOnce();
 		fireEvent.click(
 			screen.getByRole('button', {
-				name: 'deleteAccount.successOverlay.button'
+				name: 'sessionDeletion.deleteAccount.toHome'
 			})
 		);
 		expect(calls.isCurrentSession).toHaveBeenCalledWith(capture);
 		expect(calls.removeCookies).not.toHaveBeenCalled();
 	});
 
-	it('shows retry after a local exception instead of wedging the success overlay', async () => {
+	it('shows retry after a local exception instead of wedging the result', async () => {
+		calls.cleanup.mockReset();
 		calls.cleanup.mockRejectedValueOnce(new Error('storage unavailable'));
 		confirmDeletion();
 
@@ -194,8 +226,18 @@ describe('DeleteAccount browser cleanup', () => {
 
 		expect(
 			await screen.findByText(
-				'deleteAccount.confirmOverlay.input.warning'
+				'sessionDeletion.deleteAccount.passwordWrong'
 			)
+		).toBeTruthy();
+		expect(calls.cleanup).not.toHaveBeenCalled();
+	});
+
+	it('says so when the server fails for another reason', async () => {
+		calls.deleteAccount.mockRejectedValueOnce(new Error('CATCH_ALL'));
+		confirmDeletion();
+
+		expect(
+			await screen.findByText('sessionDeletion.deleteAccount.failed')
 		).toBeTruthy();
 		expect(calls.cleanup).not.toHaveBeenCalled();
 	});

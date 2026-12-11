@@ -7,7 +7,7 @@ import { useTranslation } from 'react-i18next';
  * the counsellor archived: its anonymous clean-up runs hourly and takes the
  * chat 47 hours after its last status change, so at the latest after 48 hours.
  */
-const DELETED_WITHIN_MS = 48 * 60 * 60 * 1000;
+export const DELETED_WITHIN_MS = 48 * 60 * 60 * 1000;
 
 export const deletionDeadlineOf = (
 	deletionDate: string | null | undefined,

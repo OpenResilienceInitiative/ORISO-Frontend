@@ -6394,7 +6394,7 @@
 				},
 				"confirm": {
 					"headline": "Möchten Sie Ihr Konto wirklich löschen?",
-					"copy": "Der Chat wird beendet und Ihr Konto gelöscht. Nach 48 Stunden ist es endgültig entfernt. Das Gespräch bleibt bei der beratenden Person archiviert.",
+					"copy": "Der Chat wird beendet und Ihr Konto gelöscht.",
 					"buttonConfirm": "Konto löschen",
 					"buttonCancel": "Abbrechen"
 				},
@@ -9778,5 +9778,65 @@
 		"nextDay": "{{end}} (am nächsten Tag)",
 		"confirm": "Der Termin endet am nächsten Tag. Stimmt das?",
 		"confirmYes": "Ja, stimmt"
+	},
+	"sessionDeletion": {
+		"window": {
+			"minutes_one": "in {{count}} Minute",
+			"minutes_other": "in {{count}} Minuten",
+			"hours_one": "nach {{count}} Stunde",
+			"hours_other": "nach {{count}} Stunden",
+			"days_one": "nach {{count}} Tag",
+			"days_other": "nach {{count}} Tagen"
+		},
+		"unknownWindow": "nach Ablauf der Löschfrist",
+		"dueAt": "{{date}}, {{time}} Uhr",
+		"counsellor": {
+			"someone": "Die ratsuchende Person",
+			"accountTitle": "{{name}} hat das Konto gelöscht",
+			"chatTitle": "{{name}} hat diesen Chat gelöscht",
+			"readableUntil": "Sie können den Verlauf noch bis {{dueAt}} lesen und bei Bedarf extern dokumentieren; danach haben Sie keinen Zugriff mehr.",
+			"readableForNow": "Sie können den Verlauf bis zum Ablauf der Löschfrist lesen und bei Bedarf extern dokumentieren; danach haben Sie keinen Zugriff mehr.",
+			"readOnly": "Nur lesen: Antworten ist nicht mehr möglich.",
+			"listNote": "Noch lesbar bis {{day}}",
+			"listNoteUnknown": "Gelöscht, noch lesbar"
+		},
+		"seeker": {
+			"listNote": "Wird am {{day}} gelöscht",
+			"listNoteUnknown": "Wird gelöscht",
+			"lockedNotice": "Sie haben diesen Chat gelöscht. Er wird am {{day}} endgültig entfernt.",
+			"lockedNoticeUnknown": "Sie haben diesen Chat gelöscht. Er wird nach Ablauf der Löschfrist endgültig entfernt.",
+			"undo": "Rückgängig machen",
+			"undoFailed": "Rückgängig machen hat nicht geklappt. Bitte versuchen Sie es erneut."
+		},
+		"deleteChat": {
+			"menu": "Chat löschen",
+			"title": "Diesen Chat löschen?",
+			"text": "Der Chat wird {{window}} endgültig gelöscht; bis dahin können Sie das rückgängig machen.",
+			"cancel": "Abbrechen",
+			"confirm": "Chat löschen",
+			"failed": "Der Chat konnte nicht gelöscht werden. Bitte versuchen Sie es erneut."
+		},
+		"deleteAccount": {
+			"title": "Konto löschen?",
+			"text": "Ihr Konto und Ihre Chats werden {{window}} endgültig gelöscht; bis dahin kann Ihre Beratung die Chats noch lesen, aber nicht mehr antworten.",
+			"password": "Passwort zur Bestätigung",
+			"passwordWrong": "Das Passwort ist nicht korrekt.",
+			"cancel": "Abbrechen",
+			"confirm": "Konto löschen",
+			"failed": "Das Konto konnte nicht gelöscht werden. Bitte versuchen Sie es erneut.",
+			"doneTitle": "Die Löschung läuft",
+			"doneText": "Ihr Konto ist spätestens am {{date}} vollständig gelöscht.",
+			"doneTextUnknownWindow": "Ihr Konto wird nach Ablauf der Löschfrist vollständig gelöscht.",
+			"toHome": "Zur Startseite"
+		},
+		"liveChat": {
+			"window": "Ihre Beratung kann den Chat noch bis {{dueAt}} lesen, danach wird er endgültig gelöscht."
+		},
+		"restoreRefused": {
+			"title": "Wiederherstellen nicht möglich",
+			"deletionPending": "Die ratsuchende Person hat diesen Chat gelöscht, und nur sie kann das rückgängig machen.",
+			"accountDeleted": "Das Konto der ratsuchenden Person ist gelöscht; der Verlauf kann nur noch gelesen werden.",
+			"ok": "OK"
+		}
 	}
 }

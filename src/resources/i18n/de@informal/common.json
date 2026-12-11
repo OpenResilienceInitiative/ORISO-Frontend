@@ -2353,7 +2353,7 @@
 				"ending": "Wird beendet …",
 				"confirm": {
 					"headline": "Möchtest du dein Konto wirklich löschen?",
-					"copy": "Der Chat wird beendet und dein Konto gelöscht. Nach 48 Stunden ist es endgültig entfernt. Das Gespräch bleibt bei der beratenden Person archiviert.",
+					"copy": "Der Chat wird beendet und dein Konto gelöscht.",
 					"buttonCancel": "Abbrechen"
 				},
 				"success": {
@@ -3975,5 +3975,25 @@
 			"mostHint": "Termine füllen fast die ganze Liste. Deine Gespräche erreichst du weiter unten."
 		},
 		"writeFailed": "Die Einstellung konnte nicht gespeichert werden. Bitte versuche es noch einmal."
+	},
+	"sessionDeletion": {
+		"seeker": {
+			"lockedNotice": "Du hast diesen Chat gelöscht. Er wird am {{day}} endgültig entfernt.",
+			"lockedNoticeUnknown": "Du hast diesen Chat gelöscht. Er wird nach Ablauf der Löschfrist endgültig entfernt.",
+			"undoFailed": "Rückgängig machen hat nicht geklappt. Bitte versuche es erneut."
+		},
+		"deleteChat": {
+			"text": "Der Chat wird {{window}} endgültig gelöscht; bis dahin kannst du das rückgängig machen.",
+			"failed": "Der Chat konnte nicht gelöscht werden. Bitte versuche es erneut."
+		},
+		"deleteAccount": {
+			"text": "Dein Konto und deine Chats werden {{window}} endgültig gelöscht; bis dahin kann deine Beratung die Chats noch lesen, aber nicht mehr antworten.",
+			"failed": "Das Konto konnte nicht gelöscht werden. Bitte versuche es erneut.",
+			"doneText": "Dein Konto ist spätestens am {{date}} vollständig gelöscht.",
+			"doneTextUnknownWindow": "Dein Konto wird nach Ablauf der Löschfrist vollständig gelöscht."
+		},
+		"liveChat": {
+			"window": "Deine Beratung kann den Chat noch bis {{dueAt}} lesen, danach wird er endgültig gelöscht."
+		}
 	}
 }

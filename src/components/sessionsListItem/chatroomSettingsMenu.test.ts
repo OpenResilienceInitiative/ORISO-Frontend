@@ -94,6 +94,20 @@ describe('getChatroomSettingsMenuVisibility', () => {
 			}
 		});
 
+		it("offers neither while the advice seeker's deletion is pending (FE#2974)", () => {
+			for (const isArchiveTab of [true, false]) {
+				const { showArchive, showDearchive } =
+					getChatroomSettingsMenuVisibility(
+						consultantSession({
+							isArchiveTab,
+							isPendingDeletion: true
+						})
+					);
+				expect(showArchive).toBe(false);
+				expect(showDearchive).toBe(false);
+			}
+		});
+
 		it('offers neither on an enquiry', () => {
 			const { showArchive, showDearchive } =
 				getChatroomSettingsMenuVisibility(consultantEnquiry());
