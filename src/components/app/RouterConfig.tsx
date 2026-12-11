@@ -250,6 +250,11 @@ export const RouterConfigUser = (
 		],
 		profileRoutes: [
 			{
+				// Frank (11 Dec, #2934): advice seekers have no activity feed.
+				// Without the route a typed URL falls to the catch-all, which
+				// opens their chats.
+				condition: (userData) =>
+					!hasUserAuthority(AUTHORITIES.ASKER_DEFAULT, userData),
 				path: '/notifications',
 				exact: true,
 				component: NotificationsCenter

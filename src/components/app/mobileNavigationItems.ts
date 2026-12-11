@@ -76,12 +76,15 @@ export const smartMoreAction = ({
 	openEnquiries,
 	openProposals,
 	newActivity,
+	hasActivityPage = true,
 	pathname
 }: {
 	isConsultant: boolean;
 	openEnquiries: number;
 	openProposals: number;
 	newActivity: number;
+	/** #2934: advice seekers have no activity page to be sent to. */
+	hasActivityPage?: boolean;
 	/** The current page; its own action is skipped. */
 	pathname?: string;
 }): MoreAction | null => {
@@ -99,7 +102,7 @@ export const smartMoreAction = ({
 		{
 			to: '/notifications',
 			labelKey: 'navigation.moreSheet.cta.activity',
-			count: newActivity
+			count: hasActivityPage ? newActivity : 0
 		}
 	];
 	const isHere = (to: string) =>

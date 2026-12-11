@@ -214,14 +214,36 @@ describe('RouterConfigUser navigation', () => {
 			})
 		).toBe(true);
 
-		// The NotificationsCenter page itself stays reachable via its route.
-		expect(routerConfig.profileRoutes).toEqual(
-			expect.arrayContaining([
-				expect.objectContaining({
-					path: '/notifications',
-					exact: true
-				})
-			])
+		// The NotificationsCenter page itself stays reachable via its route
+		// for everyone who has the rail item.
+		const timelineRoute = routerConfig.profileRoutes.find(
+			(route) => route.path === '/notifications'
+		);
+		expect(timelineRoute).toEqual(
+			expect.objectContaining({ path: '/notifications', exact: true })
+		);
+		expect(
+			timelineRoute.condition({
+				grantedAuthorities: ['CONSULTANT_DEFAULT']
+			})
+		).toBe(true);
+	});
+
+	/* Frank (11 Dec, #2934): advice seekers have no activity feed. On Dev a
+	   seeker still opened /notifications by typing the URL. Without the route
+	   the catch-all sends them to their chats. */
+	it('does not register the Activity Timeline route for askers', () => {
+		const timelineRoute = RouterConfigUser(
+			settings,
+			false
+		).profileRoutes.find((route) => route.path === '/notifications');
+		const askerData = { grantedAuthorities: ['ASKER_DEFAULT'] };
+		vi.mocked(hasUserAuthority).mockReturnValue(true);
+
+		expect(timelineRoute.condition?.(askerData)).toBe(false);
+		expect(hasUserAuthority).toHaveBeenCalledWith(
+			'ASKER_DEFAULT',
+			askerData
 		);
 	});
 });

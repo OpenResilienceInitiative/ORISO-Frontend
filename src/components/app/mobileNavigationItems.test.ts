@@ -93,6 +93,18 @@ describe('smartMoreAction (#2744)', () => {
 		).toBe('/notifications');
 	});
 
+	// #2934 (Frank, 11 Dec): advice seekers have no activity page.
+	it('does not offer new activity to a person without the activity page', () => {
+		expect(
+			smartMoreAction({
+				isConsultant: false,
+				...none,
+				newActivity: 4,
+				hasActivityPage: false
+			})
+		).toBeNull();
+	});
+
 	it('never offers enquiries to advice seekers', () => {
 		expect(
 			smartMoreAction({ isConsultant: false, ...none, openEnquiries: 3 })
