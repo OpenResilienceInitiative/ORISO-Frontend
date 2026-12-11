@@ -73,10 +73,6 @@ vi.mock('../overlay/Overlay', () => ({
 
 vi.mock('./twoFactorNag.styles', () => ({}));
 
-vi.mock('../../globalState/context/MatrixClientContext', () => ({
-	useMatrixClient: () => ({ matrixClientService: null })
-}));
-
 type OverlayProps = {
 	handleOverlayClose: unknown;
 	handleOverlay: (buttonFunction: string) => void;

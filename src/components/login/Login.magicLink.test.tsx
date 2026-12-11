@@ -30,11 +30,7 @@ import { resetLoginHandoverForTests } from '../app/loginHandover';
  * recommendation. The magic link signs in without autoLogin, so it must
  * reset the recommendation state too (Codex review on #2942).
  *
- * Harness copied from Login.handover.test.tsx: Login flicker: after "Login" the page went red → white (tenant switch
- * modal) → red (login form during Matrix token and user data) → white
- * (document load) → app. Once the credentials are accepted one handover
- * screen must cover everything until the app is ready, and the user data
- * must load in parallel with the Matrix token instead of after it.
+ * The render harness is the one of Login.handover.test.tsx.
  */
 
 vi.mock('../registration/autoLogin', async (importOriginal) => ({

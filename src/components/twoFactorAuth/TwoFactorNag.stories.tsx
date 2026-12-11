@@ -3,9 +3,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, userEvent, waitFor, within } from 'storybook/test';
 import { UserDataContext } from '../../globalState';
 import { AUTHORITIES } from '../../globalState/helpers/stateHelpers';
-import { MatrixClientContext } from '../../globalState/context/MatrixClientContext';
 import { ModalProvider } from '../../globalState/provider/ModalProvider';
-import type { MatrixClientService } from '../../services/matrixClientService';
 import { endpoints } from '../../resources/scripts/endpoints';
 import {
 	isTwoFactorRecommendationDismissed,
@@ -13,10 +11,6 @@ import {
 } from '../../services/twoFactorRecommendationState';
 import { TwoFactorNag } from './TwoFactorNag';
 
-const USER_ID = '@robbe_aven_9676:example.test';
-const service = {
-	getClient: () => ({ getUserId: () => USER_ID })
-} as unknown as MatrixClientService;
 const askerUserData = {
 	userId: 'asker-story',
 	userName: 'robbe_aven_9676',
@@ -69,29 +63,20 @@ const meta = {
 					} as never
 				}
 			>
-				<MatrixClientContext.Provider
-					value={{
-						matrixClientService: service,
-						setMatrixClientService: () => undefined
-					}}
-				>
-					<ModalProvider>
-						<Story />
-						{/* The app renders overlays into #overlay. */}
-						<div id="overlay" />
-					</ModalProvider>
-				</MatrixClientContext.Provider>
+				<ModalProvider>
+					<Story />
+					{/* The app renders overlays into #overlay. */}
+					<div id="overlay" />
+				</ModalProvider>
 			</UserDataContext.Provider>
 		)
 	],
 	beforeEach: () => {
-		sessionStorage.removeItem('oriso.recoveryReminder.' + USER_ID);
 		// A fresh sign-in: no enquiry sent and nothing dismissed yet.
 		startTwoFactorRecommendationSignIn();
 		const restoreFetch = installSessionList();
 		return () => {
 			restoreFetch();
-			sessionStorage.removeItem('oriso.recoveryReminder.' + USER_ID);
 			startTwoFactorRecommendationSignIn();
 		};
 	}

@@ -63,15 +63,6 @@ export const isRecoveryReminderEligible = (matrixUserId: string): boolean => {
 	const state = read(matrixUserId);
 	return state.sessionId !== undefined && !state.dismissed;
 };
-/** True once an enquiry was sent in this browser session; dismissals aside. */
-export const hasFinalizedEnquiry = (matrixUserId: string): boolean =>
-	!!matrixUserId && read(matrixUserId).sessionId !== undefined;
-export const useEnquiryFinalized = (userId: string): boolean =>
-	useSyncExternalStore(
-		subscribeRecoveryState,
-		() => hasFinalizedEnquiry(userId),
-		() => false
-	);
 export const useRecoveryReminder = (userId: string): boolean =>
 	useSyncExternalStore(
 		subscribeRecoveryState,
