@@ -128,6 +128,7 @@ const ReturnDialog = ({
 		}
 	};
 	const copy = (suffix: string) => t('managePeople.replace.' + suffix);
+	const standInName = row.standInName?.trim();
 	return (
 		<M3Dialog
 			open
@@ -145,7 +146,7 @@ const ReturnDialog = ({
 		>
 			<p>
 				#{row.sessionId} · {copy('standIn')}
-				{row.standInName ? ` · ${row.standInName}` : ''}
+				{standInName ? ` · ${standInName}` : ''}
 			</p>
 			{failed && <p role="alert">{copy('failed')}</p>}
 			<button
