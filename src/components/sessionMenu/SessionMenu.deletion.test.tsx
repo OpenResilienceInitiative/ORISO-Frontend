@@ -1,0 +1,348 @@
+// @vitest-environment oriso-jsdom
+/**
+ * FE#2974, ADR-049 D1/D3: a chat the advice seeker deleted waits in the
+ * archive. The counsellor gets neither "Archivieren" nor "Wiederherstellen";
+ * a refused restore says why; a registered advice seeker deletes one chat
+ * from the menu without a password.
+ */
+import * as React from 'react';
+import {
+	cleanup,
+	fireEvent,
+	render,
+	screen,
+	waitFor
+} from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
+import {
+	afterEach,
+	beforeEach,
+	describe,
+	expect,
+	it,
+	vi
+} from 'vite-plus/test';
+import {
+	ActiveSessionContext,
+	AUTHORITIES,
+	ConsultingTypesContext,
+	ModalProvider,
+	SessionsDataContext,
+	SessionTypeContext,
+	UserDataContext
+} from '../../globalState';
+import { SESSION_LIST_TYPES } from '../session/sessionHelpers';
+import { apiPutDearchive } from '../../api';
+import { apiDeleteSessionAndUser } from '../../api/apiDeleteSessionAndUser';
+import { SessionMenu } from './SessionMenu';
+import { appSnackbarStack } from '../m3Snackbar/snackbarStack';
+
+// Browser-only animation renderers have no canvas in jsdom.
+vi.mock('lottie-web', () => ({ default: { loadAnimation: () => ({}) } }));
+vi.mock('lottie-react', () => ({ default: () => null }));
+vi.mock('react-i18next', () => ({
+	useTranslation: () => ({
+		t: (key: string, options?: Record<string, unknown>) =>
+			options && Object.keys(options).length
+				? `${key}:${Object.values(options).join('|')}`
+				: key
+	})
+}));
+vi.mock('../../hooks/useSessionTenantSettings', () => ({
+	useSessionTenantSettings: () => ({ settings: {}, isLoading: false })
+}));
+vi.mock('../../hooks/useNotificationSettings', () => ({
+	useNotificationSettings: () => ({
+		settings: {},
+		updateSettings: vi.fn()
+	})
+}));
+vi.mock('../../hooks/useMatrixRoomUsers', () => ({
+	useMatrixRoomUsers: () => ({ users: [] })
+}));
+vi.mock('../../hooks/useAppConfig', () => ({
+	useAppConfig: () => ({ releaseToggles: {} })
+}));
+vi.mock('../../api', async (importOriginal) => ({
+	...(await importOriginal<object>()),
+	apiPutArchive: vi.fn(),
+	apiPutDearchive: vi.fn(),
+	apiPutGroupChat: vi.fn()
+}));
+vi.mock('../../api/apiDeleteSessionAndUser', () => ({
+	apiDeleteSessionAndUser: vi.fn()
+}));
+vi.mock('../../api/apiGetDeletionWindows', () => ({
+	apiGetDeletionWindows: vi.fn(() =>
+		Promise.resolve({
+			sessionReadWindow: 'P14D',
+			groupChatReadWindow: 'PT2H'
+		})
+	)
+}));
+
+const baseSession = {
+	isSession: true,
+	isGroup: false,
+	isEnquiry: false,
+	rid: '!room-7:example.test',
+	consultant: { id: 'counsellor' },
+	user: { username: 'mia', displayName: 'Mia K.' },
+	item: {
+		id: 7,
+		consultingType: 0,
+		matrixRoomId: '!room-7:example.test',
+		active: true,
+		subscribed: true,
+		status: 2,
+		registrationType: 'REGISTERED'
+	}
+};
+
+const counsellor = {
+	userId: 'counsellor',
+	grantedAuthorities: [AUTHORITIES.CONSULTANT_DEFAULT]
+};
+const seeker = {
+	userId: 'seeker',
+	userName: 'mia',
+	grantedAuthorities: [AUTHORITIES.ASKER_DEFAULT]
+};
+
+const reload = vi.fn();
+
+const Menu = ({
+	userData = counsellor,
+	session = baseSession,
+	route = '/sessions/consultant/sessionView'
+}: {
+	userData?: object;
+	session?: object;
+	route?: string;
+}) => (
+	<MemoryRouter initialEntries={[route]}>
+		<SessionTypeContext.Provider
+			value={
+				{
+					type: SESSION_LIST_TYPES.MY_SESSION,
+					path: '/sessions/consultant/sessionView'
+				} as any
+			}
+		>
+			<UserDataContext.Provider value={{ userData } as any}>
+				<ActiveSessionContext.Provider
+					value={
+						{
+							activeSession: session,
+							reloadActiveSession: reload
+						} as any
+					}
+				>
+					<ConsultingTypesContext.Provider
+						value={{ consultingTypes: [{ id: 0 }] } as any}
+					>
+						<SessionsDataContext.Provider
+							value={{ dispatch: vi.fn() } as any}
+						>
+							<ModalProvider>
+								<SessionMenu
+									hasUserInitiatedStopOrLeaveRequest={{
+										current: false
+									}}
+								/>
+							</ModalProvider>
+						</SessionsDataContext.Provider>
+					</ConsultingTypesContext.Provider>
+				</ActiveSessionContext.Provider>
+			</UserDataContext.Provider>
+		</SessionTypeContext.Provider>
+	</MemoryRouter>
+);
+
+beforeEach(() => {
+	const host = document.createElement('div');
+	host.id = 'overlay';
+	document.body.appendChild(host);
+	vi.spyOn(HTMLElement.prototype, 'getClientRects').mockImplementation(
+		() => [{ width: 100, height: 40 }] as unknown as DOMRectList
+	);
+	reload.mockReset();
+	vi.mocked(apiPutDearchive).mockReset();
+	vi.mocked(apiDeleteSessionAndUser).mockReset();
+	window.matchMedia = ((query: string) => ({
+		matches: false,
+		media: query,
+		addEventListener() {},
+		removeEventListener() {},
+		addListener() {},
+		removeListener() {}
+	})) as any;
+});
+afterEach(() => {
+	cleanup();
+	vi.restoreAllMocks();
+	document.getElementById('overlay')?.remove();
+});
+
+const entries = () =>
+	Array.from(document.querySelectorAll('.sessionMenu__item')).map(
+		(el) => el.textContent ?? ''
+	);
+const entry = (label: string) =>
+	Array.from(document.querySelectorAll('.sessionMenu__item')).find((el) =>
+		el.textContent?.includes(label)
+	) as Element;
+const pending = {
+	...baseSession,
+	item: {
+		...baseSession.item,
+		status: 4,
+		deletionDueAt: '2026-12-25T09:00:00Z',
+		deletionRequestedBy: 'ADVICE_SEEKER'
+	}
+};
+const refusal = (reason: string) =>
+	new Response(null, { status: 409, headers: { 'X-Reason': reason } });
+
+describe('SessionMenu while a deletion is pending (FE#2974)', () => {
+	it('offers the counsellor neither archive nor restore for a deleted chat', () => {
+		render(<Menu session={pending} />);
+		expect(entries().some((t) => t.includes('chatFlyout.archive'))).toBe(
+			false
+		);
+		cleanup();
+		render(
+			<Menu
+				session={pending}
+				route="/sessions/consultant/sessionView?sessionListTab=archive"
+			/>
+		);
+		expect(entries().some((t) => t.includes('chatFlyout.dearchive'))).toBe(
+			false
+		);
+	});
+
+	it('offers neither once the advice seeker deleted the account', () => {
+		render(
+			<Menu
+				session={{
+					...baseSession,
+					user: { ...baseSession.user, deleted: true }
+				}}
+			/>
+		);
+		expect(entries().some((t) => t.includes('chatFlyout.archive'))).toBe(
+			false
+		);
+	});
+
+	it.each([
+		[
+			'SESSION_DELETION_PENDING',
+			'sessionDeletion.restoreRefused.deletionPending'
+		],
+		['ACCOUNT_DELETED', 'sessionDeletion.restoreRefused.accountDeleted']
+	])('explains a refused restore (%s) in a dialog', async (reason, text) => {
+		vi.mocked(apiPutDearchive).mockRejectedValue(refusal(reason));
+		render(
+			<Menu route="/sessions/consultant/sessionView?sessionListTab=archive" />
+		);
+		fireEvent.click(entry('chatFlyout.dearchive'));
+
+		const dialog = await screen.findByTestId('restore-refused-dialog');
+		expect(dialog.textContent).toContain(
+			'sessionDeletion.restoreRefused.title'
+		);
+		expect(dialog.textContent).toContain(text);
+		expect(apiPutDearchive).toHaveBeenCalledWith(7, [
+			'CONFLICT_WITH_RESPONSE',
+			'CATCH_ALL_EXCEPT_UNAUTHORIZED'
+		]);
+		fireEvent.click(screen.getByTestId('restore-refused-ok'));
+		await waitFor(() =>
+			expect(screen.queryByTestId('restore-refused-dialog')).toBeNull()
+		);
+	});
+
+	it('keeps the generic error for any other failed restore', async () => {
+		vi.mocked(apiPutDearchive).mockRejectedValue(new Error('CATCH_ALL'));
+		render(
+			<Menu route="/sessions/consultant/sessionView?sessionListTab=archive" />
+		);
+		fireEvent.click(entry('chatFlyout.dearchive'));
+
+		await waitFor(() =>
+			expect(document.body.textContent).toContain(
+				'groupChat.createError.overlay.headline'
+			)
+		);
+		expect(screen.queryByTestId('restore-refused-dialog')).toBeNull();
+	});
+});
+
+describe('SessionMenu: a registered advice seeker deletes a chat (FE#2974)', () => {
+	it('deletes without a password after one confirmation, then reloads the chat', async () => {
+		vi.mocked(apiDeleteSessionAndUser).mockResolvedValue(undefined);
+		render(<Menu userData={seeker} />);
+
+		fireEvent.click(entry('sessionDeletion.deleteChat.menu'));
+		const dialog = await screen.findByTestId('delete-chat-dialog');
+		expect(dialog.textContent).toContain(
+			'sessionDeletion.deleteChat.title'
+		);
+		// The window the server applies (GET /users/deletion-windows).
+		await waitFor(() =>
+			expect(dialog.textContent).toContain(
+				'sessionDeletion.deleteChat.text:sessionDeletion.window.days:14'
+			)
+		);
+		expect(dialog.querySelector('input[type="password"]')).toBeNull();
+		expect(apiDeleteSessionAndUser).not.toHaveBeenCalled();
+
+		fireEvent.click(screen.getByTestId('delete-chat-confirm'));
+		expect(apiDeleteSessionAndUser).toHaveBeenCalledWith(7);
+		await waitFor(() => expect(reload).toHaveBeenCalled());
+		await waitFor(() =>
+			expect(screen.queryByTestId('delete-chat-dialog')).toBeNull()
+		);
+	});
+
+	it('closes the dialog and reports a failed deletion with the error pop-up (#2322)', async () => {
+		appSnackbarStack.clear();
+		vi.mocked(apiDeleteSessionAndUser).mockRejectedValue(
+			new Error('FORBIDDEN')
+		);
+		render(<Menu userData={seeker} />);
+
+		fireEvent.click(entry('sessionDeletion.deleteChat.menu'));
+		fireEvent.click(await screen.findByTestId('delete-chat-confirm'));
+
+		await waitFor(() =>
+			expect(
+				appSnackbarStack
+					.getSnapshot()
+					.map((item) => [item.id, item.announcement])
+			).toEqual([
+				[
+					'session-delete-chat-failed',
+					'sessionDeletion.deleteChat.failedTitle. sessionDeletion.deleteChat.failedText'
+				]
+			])
+		);
+		expect(screen.queryByTestId('delete-chat-dialog')).toBeNull();
+		expect(reload).not.toHaveBeenCalled();
+		appSnackbarStack.clear();
+	});
+
+	it('offers no chat deletion to the counsellor, for a deleted chat or a group', () => {
+		render(<Menu />);
+		expect(
+			entries().some((t) => t.includes('sessionDeletion.deleteChat.menu'))
+		).toBe(false);
+		cleanup();
+		render(<Menu userData={seeker} session={pending} />);
+		expect(
+			entries().some((t) => t.includes('sessionDeletion.deleteChat.menu'))
+		).toBe(false);
+	});
+});

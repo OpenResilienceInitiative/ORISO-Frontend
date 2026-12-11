@@ -1669,10 +1669,12 @@ export const SessionsList = ({
 				}
 				// For other types or askers, show all chats
 				return true;
-				// If the user is marked for deletion we should hide the message from the list
-			} else if (session?.user?.deleted) {
-				return false;
 			}
+			// FE#2974, ADR-049 D1: a chat whose advice seeker deleted it or
+			// their account stays in the counsellor's own list, read-only,
+			// until the server purges it. It no longer vanishes at once. An
+			// unanswered enquiry of a deleted account is no new enquiry: it
+			// stays out of "Anfragen".
 
 			switch (type) {
 				// filter my sessions
@@ -1691,7 +1693,7 @@ export const SessionsList = ({
 					);
 				// only show sessions without an assigned consultant in sessionPreview
 				case SESSION_LIST_TYPES.ENQUIRY:
-					return !session?.consultant?.id;
+					return !session?.consultant?.id && !session?.user?.deleted;
 				default:
 					return true;
 			}

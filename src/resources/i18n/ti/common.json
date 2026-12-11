@@ -6339,7 +6339,7 @@
 				},
 				"confirm": {
 					"headline": "ብሓቂ ሕሳብኩም ክትድምስስዎ ትደልዩ ዲኹም?",
-					"copy": "እቲ ቻት ክውዳእ፡ ሕሳብኩም ድማ ክድምሰስ እዩ። ድሕሪ 48 ሰዓት ንሓዋሩ ይእለ። እቲ ዝርርብ ኣብ ኣማኻሪ ተዓቂቡ ይጸንሕ።",
+					"copy": "እቲ ቻት ክውዳእ፡ ሕሳብኩም ድማ ክድምሰስ እዩ።",
 					"buttonConfirm": "ሕሳብ ደምስስ",
 					"buttonCancel": "ሰርዝ"
 				},
@@ -9755,5 +9755,68 @@
 		"nextDay": "{{end}} (ኣብ ዝቕጽል መዓልቲ)",
 		"confirm": "ቆጸራ ኣብ ዝቕጽል መዓልቲ ይውዳእ። ቅኑዕ ድዩ?",
 		"confirmYes": "እወ፡ ቅኑዕ"
+	},
+	"sessionDeletion": {
+		"window": {
+			"minutes_one": "ኣብ {{count}} ደቒቕ",
+			"minutes_other": "ኣብ {{count}} ደቓይቕ",
+			"hours_one": "ድሕሪ {{count}} ሰዓት",
+			"hours_other": "ድሕሪ {{count}} ሰዓታት",
+			"days_one": "ድሕሪ {{count}} መዓልቲ",
+			"days_other": "ድሕሪ {{count}} መዓልታት"
+		},
+		"unknownWindow": "ግዜ ምድምሳስ ምስ ተወድአ",
+		"dueAt": "{{date}}፣ {{time}}",
+		"counsellor": {
+			"someone": "ምኽሪ ዝደሊ ሰብ",
+			"accountTitle": "{{name}} ሕሳቡ ደምሲሱ",
+			"chatTitle": "{{name}} ነዚ ቻት ደምሲሱ",
+			"readableUntil": "ታሪኽ ክሳብ {{dueAt}} ከተንብቡን ኣድላዪ እንተኾይኑ ኣብ ካልእ ቦታ ክትሰንዱን ትኽእሉ ኢኹም፤ ድሕሪኡ ኣይክትረኽብዎን ኢኹም።",
+			"readableForNow": "ታሪኽ ግዜ ምድምሳስ ክሳብ ዝውዳእ ከተንብቡን ኣድላዪ እንተኾይኑ ኣብ ካልእ ቦታ ክትሰንዱን ትኽእሉ ኢኹም፤ ድሕሪኡ ኣይክትረኽብዎን ኢኹም።",
+			"readOnly": "ንምንባብ ጥራይ፦ ምምላስ ድሕሪ ሕጂ ኣይከኣልን።",
+			"listNote": "ክሳብ {{day}} ይንበብ",
+			"listNoteUnknown": "ተደምሲሱ፡ ገና ይንበብ"
+		},
+		"seeker": {
+			"listNote": "ብ{{day}} ክድምሰስ እዩ",
+			"listNoteUnknown": "ይድምሰስ ኣሎ",
+			"lockedNotice": "ነዚ ቻት ደምሲስኩሞ። ብ{{day}} ንሓዋሩ ክእለ እዩ።",
+			"lockedNoticeUnknown": "ነዚ ቻት ደምሲስኩሞ። ግዜ ምድምሳስ ምስ ተወድአ ንሓዋሩ ክእለ እዩ።",
+			"undo": "ምምላስ",
+			"undoFailedTitle": "ምምላስ ኣይሰለጠን።",
+			"undoFailedText": "በጃኹም ደጊምኩም ፈትኑ።"
+		},
+		"deleteChat": {
+			"menu": "ቻት ደምስስ",
+			"title": "ነዚ ቻት ክድምሰስ?",
+			"text": "እቲ ቻት {{window}} ንሓዋሩ ክድምሰስ እዩ፤ ክሳብ ሽዑ ክትመልስዎ ትኽእሉ ኢኹም።",
+			"cancel": "ሰርዝ",
+			"confirm": "ቻት ደምስስ",
+			"failedTitle": "እቲ ቻት ክድምሰስ ኣይከኣለን።",
+			"failedText": "በጃኹም ደጊምኩም ፈትኑ።"
+		},
+		"deleteAccount": {
+			"title": "ሕሳብ ክድምሰስ?",
+			"text": "ሕሳብኩምን ቻትኩምን {{window}} ንሓዋሩ ክድምሰሱ እዮም፤ ክሳብ ሽዑ ኣማኻሪኹም ነቶም ቻት ከንብቦም ይኽእል፡ ክምልስ ግን ኣይክእልን።",
+			"password": "ንምርግጋጽ ፓስዎርድ",
+			"passwordWrong": "እቲ ፓስዎርድ ቅኑዕ ኣይኮነን።",
+			"cancel": "ሰርዝ",
+			"confirm": "ሕሳብ ደምስስ",
+			"failedTitle": "እቲ ሕሳብ ክድምሰስ ኣይከኣለን።",
+			"failedText": "በጃኹም ደጊምኩም ፈትኑ።",
+			"doneTitle": "ምድምሳስ ይካየድ ኣሎ",
+			"doneText": "ሕሳብኩም እንተደንጎየ ብ{{date}} ምሉእ ብምሉእ ክድምሰስ እዩ።",
+			"doneTextUnknownWindow": "ሕሳብኩም ግዜ ምድምሳስ ምስ ተወድአ ምሉእ ብምሉእ ክድምሰስ እዩ።",
+			"toHome": "ናብ መበገሲ ገጽ"
+		},
+		"liveChat": {
+			"window": "ኣማኻሪኹም ነቲ ቻት ክሳብ {{dueAt}} ከንብቦ ይኽእል፤ ድሕሪኡ ንሓዋሩ ይድምሰስ።"
+		},
+		"restoreRefused": {
+			"title": "ምምላስ ኣይከኣልን",
+			"deletionPending": "ምኽሪ ዝደሊ ሰብ ነዚ ቻት ደምሲሱዎ፡ ክመልሶ ዝኽእል ድማ ንሱ ጥራይ እዩ።",
+			"accountDeleted": "ሕሳብ ምኽሪ ዝደሊ ሰብ ተደምሲሱ፤ ታሪኽ ክንበብ ጥራይ ይኽእል።",
+			"ok": "ሕራይ"
+		}
 	}
 }

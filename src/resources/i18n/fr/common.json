@@ -6365,7 +6365,7 @@
 				},
 				"confirm": {
 					"headline": "Voulez-vous vraiment supprimer votre compte ?",
-					"copy": "Le chat sera terminé et votre compte supprimé. Après 48 heures, il sera effacé définitivement. L'entretien reste archivé chez la personne conseillère.",
+					"copy": "Le chat sera terminé et votre compte supprimé.",
 					"buttonConfirm": "Supprimer le compte",
 					"buttonCancel": "Annuler"
 				},
@@ -9789,5 +9789,68 @@
 		"nextDay": "{{end}} (le lendemain)",
 		"confirm": "Le rendez-vous se termine le lendemain. Est-ce correct ?",
 		"confirmYes": "Oui, c’est correct"
+	},
+	"sessionDeletion": {
+		"window": {
+			"minutes_one": "dans {{count}} minute",
+			"minutes_other": "dans {{count}} minutes",
+			"hours_one": "après {{count}} heure",
+			"hours_other": "après {{count}} heures",
+			"days_one": "après {{count}} jour",
+			"days_other": "après {{count}} jours"
+		},
+		"unknownWindow": "à la fin du délai de suppression",
+		"dueAt": "{{date}} à {{time}}",
+		"counsellor": {
+			"someone": "La personne qui demande conseil",
+			"accountTitle": "{{name}} a supprimé son compte",
+			"chatTitle": "{{name}} a supprimé ce chat",
+			"readableUntil": "Vous pouvez encore lire l'historique jusqu'au {{dueAt}} et le documenter ailleurs si nécessaire ; ensuite, vous n'y aurez plus accès.",
+			"readableForNow": "Vous pouvez lire l'historique jusqu'à la fin du délai de suppression et le documenter ailleurs si nécessaire ; ensuite, vous n'y aurez plus accès.",
+			"readOnly": "Lecture seule : il n'est plus possible de répondre.",
+			"listNote": "Lisible jusqu'au {{day}}",
+			"listNoteUnknown": "Supprimé, encore lisible"
+		},
+		"seeker": {
+			"listNote": "Supprimé le {{day}}",
+			"listNoteUnknown": "Suppression en cours",
+			"lockedNotice": "Vous avez supprimé ce chat. Il sera définitivement effacé le {{day}}.",
+			"lockedNoticeUnknown": "Vous avez supprimé ce chat. Il sera définitivement effacé à la fin du délai de suppression.",
+			"undo": "Annuler",
+			"undoFailedTitle": "L'annulation n'a pas fonctionné.",
+			"undoFailedText": "Veuillez réessayer."
+		},
+		"deleteChat": {
+			"menu": "Supprimer le chat",
+			"title": "Supprimer ce chat ?",
+			"text": "Le chat sera définitivement supprimé {{window}} ; d'ici là, vous pouvez annuler.",
+			"cancel": "Annuler",
+			"confirm": "Supprimer le chat",
+			"failedTitle": "Le chat n'a pas pu être supprimé.",
+			"failedText": "Veuillez réessayer."
+		},
+		"deleteAccount": {
+			"title": "Supprimer le compte ?",
+			"text": "Votre compte et vos chats seront définitivement supprimés {{window}} ; d'ici là, votre conseiller ou conseillère peut encore lire les chats, mais ne peut plus répondre.",
+			"password": "Mot de passe pour confirmer",
+			"passwordWrong": "Le mot de passe n'est pas correct.",
+			"cancel": "Annuler",
+			"confirm": "Supprimer le compte",
+			"failedTitle": "Le compte n'a pas pu être supprimé.",
+			"failedText": "Veuillez réessayer.",
+			"doneTitle": "La suppression est en cours",
+			"doneText": "Votre compte sera entièrement supprimé au plus tard le {{date}}.",
+			"doneTextUnknownWindow": "Votre compte sera entièrement supprimé à la fin du délai de suppression.",
+			"toHome": "Vers la page d'accueil"
+		},
+		"liveChat": {
+			"window": "Votre conseiller ou conseillère peut encore lire le chat jusqu'au {{dueAt}} ; ensuite, il sera définitivement supprimé."
+		},
+		"restoreRefused": {
+			"title": "Restauration impossible",
+			"deletionPending": "La personne qui demande conseil a supprimé ce chat, et elle seule peut annuler cette action.",
+			"accountDeleted": "Le compte de la personne qui demande conseil est supprimé ; l'historique peut seulement être lu.",
+			"ok": "OK"
+		}
 	}
 }

@@ -6319,7 +6319,7 @@
 				},
 				"confirm": {
 					"headline": "Do you really want to delete your account?",
-					"copy": "The chat ends and your account is deleted. After 48 hours it is removed for good. The conversation stays archived with the counsellor.",
+					"copy": "The chat ends and your account is deleted.",
 					"buttonConfirm": "Delete account",
 					"buttonCancel": "Cancel"
 				},
@@ -9703,5 +9703,68 @@
 		"nextDay": "{{end}} (the next day)",
 		"confirm": "The appointment ends the next day. Is that right?",
 		"confirmYes": "Yes, that is right"
+	},
+	"sessionDeletion": {
+		"window": {
+			"minutes_one": "in {{count}} minute",
+			"minutes_other": "in {{count}} minutes",
+			"hours_one": "after {{count}} hour",
+			"hours_other": "after {{count}} hours",
+			"days_one": "after {{count}} day",
+			"days_other": "after {{count}} days"
+		},
+		"unknownWindow": "when the deletion period ends",
+		"dueAt": "{{date}}, {{time}}",
+		"counsellor": {
+			"someone": "The advice seeker",
+			"accountTitle": "{{name}} deleted the account",
+			"chatTitle": "{{name}} deleted this chat",
+			"readableUntil": "You can still read the history until {{dueAt}} and document it elsewhere if needed; after that you no longer have access.",
+			"readableForNow": "You can read the history until the deletion period ends and document it elsewhere if needed; after that you no longer have access.",
+			"readOnly": "Read only: replying is no longer possible.",
+			"listNote": "Readable until {{day}}",
+			"listNoteUnknown": "Deleted, still readable"
+		},
+		"seeker": {
+			"listNote": "Will be deleted on {{day}}",
+			"listNoteUnknown": "Being deleted",
+			"lockedNotice": "You deleted this chat. It will be removed for good on {{day}}.",
+			"lockedNoticeUnknown": "You deleted this chat. It will be removed for good when the deletion period ends.",
+			"undo": "Undo",
+			"undoFailedTitle": "Undo did not work.",
+			"undoFailedText": "Please try again."
+		},
+		"deleteChat": {
+			"menu": "Delete chat",
+			"title": "Delete this chat?",
+			"text": "The chat will be deleted for good {{window}}; until then you can undo this.",
+			"cancel": "Cancel",
+			"confirm": "Delete chat",
+			"failedTitle": "The chat could not be deleted.",
+			"failedText": "Please try again."
+		},
+		"deleteAccount": {
+			"title": "Delete account?",
+			"text": "Your account and your chats will be deleted for good {{window}}; until then your counsellor can still read the chats but can no longer reply.",
+			"password": "Password to confirm",
+			"passwordWrong": "The password is not correct.",
+			"cancel": "Cancel",
+			"confirm": "Delete account",
+			"failedTitle": "The account could not be deleted.",
+			"failedText": "Please try again.",
+			"doneTitle": "Deletion is under way",
+			"doneText": "Your account will be fully deleted by {{date}} at the latest.",
+			"doneTextUnknownWindow": "Your account will be fully deleted when the deletion period ends.",
+			"toHome": "Go to the home page"
+		},
+		"liveChat": {
+			"window": "Your counsellor can still read the chat until {{dueAt}}; after that it is deleted for good."
+		},
+		"restoreRefused": {
+			"title": "Restore not possible",
+			"deletionPending": "The advice seeker deleted this chat, and only they can undo that.",
+			"accountDeleted": "The advice seeker's account is deleted; the history can only be read.",
+			"ok": "OK"
+		}
 	}
 }

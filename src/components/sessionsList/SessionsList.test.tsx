@@ -774,8 +774,9 @@ describe('Supervision filter over fetched pages (#1306)', () => {
 		supervisionPin.on = true;
 		try {
 			const total = SESSION_COUNT + 1;
-			// The first page holds only deleted people: the list drops them,
-			// so no row asks for the next page except the supervision scan.
+			// The first page holds only people the counsellor does not
+			// supervise, so no row asks for the next page except the
+			// supervision scan.
 			const deletedOnly = page(0).map((raw) => ({
 				...raw,
 				user: { ...raw.user, deleted: true }
