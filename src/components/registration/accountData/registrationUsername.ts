@@ -1,6 +1,7 @@
 import { Pseudonym } from '../../../utils/anonName/engine';
 import { USERNAME_MAX_LENGTH } from '../registrationDataValidation';
 import { slugifyNameFragment } from '../../../utils/askerName';
+import { LANGUAGE_DATA } from '../../../utils/anonName/data';
 
 const slugify = slugifyNameFragment;
 
@@ -36,19 +37,31 @@ export const isRegistrationUsernameOf = (
 	);
 };
 
+/** Each generator label → its artwork's stem, e.g. "Ласточка" → "swallow". */
+const ARTWORK_STEM_OF_LABEL = new Map(
+	Object.values(LANGUAGE_DATA).flatMap((lang) =>
+		lang.groups.flatMap((group) =>
+			group.animals.map(
+				(animal) =>
+					[animal.label, animal.svg.replace(/\.svg$/i, '')] as const
+			)
+		)
+	)
+);
+
 /**
  * The animal as the username spells it. A label the slug cannot spell
  * (Cyrillic: "Ласточка") would vanish and leave a name without an animal,
  * so every surface would draw one derived from the id instead (#1849). The
  * artwork's own stem ("swallow") is what `animalFileOfAskerName` reads for
- * such scripts.
+ * such scripts. It comes from the label, never from the avatar, which a
+ * typed User-ID can change.
  */
-const animalWordOf = (identity: Pseudonym): string | undefined =>
-	slugify(identity.animalLabel ?? '')
-		? identity.animalLabel
-		: identity.animalLabel && identity.avatar?.file
-			? identity.avatar.file.replace(/\.svg$/i, '')
-			: identity.animalLabel;
+const animalWordOf = (identity: Pseudonym): string | undefined => {
+	const label = identity.animalLabel;
+	if (!label || slugify(label)) return label;
+	return ARTWORK_STEM_OF_LABEL.get(label) ?? label;
+};
 
 const usernameBase = (identity: Pseudonym): string => {
 	const fromParts = slugify(

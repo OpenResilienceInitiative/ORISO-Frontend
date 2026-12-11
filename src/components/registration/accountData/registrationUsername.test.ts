@@ -125,28 +125,30 @@ describe('every name type has its icon (#1849)', () => {
 	// derived from the id instead: a different face than the one chosen.
 	const cases = Object.entries(LANGUAGE_DATA).flatMap(([lang, data]) =>
 		data.groups.flatMap((group) =>
-			group.animals.map((animal) => ({
-				lang,
-				animal,
-				name: data.names[0]
-			}))
+			group.animals.map((animal) => ({ lang, animal, names: data.names }))
 		)
 	);
 
 	it.each(cases)(
-		'$lang: "$animal.label" names $animal.svg in the username',
-		({ animal, name }) => {
-			const username = toRegistrationUsername({
-				displayName: `${animal.label} ${name}`,
-				avatar: {
-					file: animal.svg,
-					bg: '#000000',
-					iconColor: '#ffffff'
-				},
-				animalLabel: animal.label,
-				name
+		'$lang: "$animal.label" names $animal.svg in the username, with every given name',
+		({ animal, names }) => {
+			const wrong = names.flatMap((name) => {
+				const username = toRegistrationUsername({
+					displayName: `${animal.label} ${name}`,
+					// A different avatar: the word must come from the label.
+					avatar: {
+						file: 'yak.svg',
+						bg: '#000000',
+						iconColor: '#ffffff'
+					},
+					animalLabel: animal.label,
+					name
+				});
+				return animalFileOfAskerName(username) === animal.svg
+					? []
+					: [username];
 			});
-			expect(animalFileOfAskerName(username)).toBe(animal.svg);
+			expect(wrong).toEqual([]);
 		}
 	);
 

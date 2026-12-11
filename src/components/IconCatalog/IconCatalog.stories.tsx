@@ -513,7 +513,7 @@ const usernameWordOf = (lang: string, label: string, svg: string) =>
 /**
  * #1849: every name type the username generator rolls, per language, with
  * the icon the app reads back from the username. A ✗ means the username
- * names no animal, so every surface draws one derived from the id instead.
+ * names no animal, or a different one, so the surfaces draw another face.
  */
 export const AnimalNamesPerLanguage: Story = {
 	render: () => {
@@ -527,11 +527,12 @@ export const AnimalNamesPerLanguage: Story = {
 						<p>
 							Label, then the start of the username the generator
 							builds from it, per language. ✓: the app reads this
-							icon back from the username.
+							icon back from the username; ✗: no animal or a
+							different one.
 						</p>
 					</div>
 				</header>
-				<table style={{ borderCollapse: 'collapse', fontSize: 12 }}>
+				<table className="iconCatalog__nameTable">
 					<thead>
 						<tr>
 							<th scope="col">Icon</th>
@@ -563,7 +564,7 @@ export const AnimalNamesPerLanguage: Story = {
 										.flatMap((group) => group.animals)
 										.filter((animal) => animal.svg === svg);
 									return (
-										<td key={lang} style={{ padding: 4 }}>
+										<td key={lang}>
 											{animals.map((animal) => {
 												const word = usernameWordOf(
 													lang,
