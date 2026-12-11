@@ -138,3 +138,17 @@ it('reloads remaining offers when a different client has already resolved this r
 		})
 	);
 });
+
+it.each([
+	[{ standInName: 'Patty' }, '#14 · managePeople.replace.standIn · Patty'],
+	[{ standInName: null }, '#14 · managePeople.replace.standIn'],
+	[{}, '#14 · managePeople.replace.standIn']
+] as const)('shows the return label for %j', async (name, label) => {
+	render(
+		<SupervisorReturns
+			load={async () => [{ id: 72, sessionId: 14, ...name }]}
+			answer={vi.fn()}
+		/>
+	);
+	expect((await screen.findByText(/#14/)).textContent).toBe(label);
+});

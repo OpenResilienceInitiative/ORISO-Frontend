@@ -13,7 +13,11 @@ import {
 import { getDraftAuthSessionIdentity } from '../../services/draftAuthSession';
 import './managePeople.styles.scss';
 
-type PendingReturn = { id: number; sessionId: number; standInName: string };
+type PendingReturn = {
+	id: number;
+	sessionId: number;
+	standInName?: string | null;
+};
 type Decision = 'later' | 'take_back' | 'keep_permanent';
 const read = (): Promise<PendingReturn[]> =>
 	fetchData({
@@ -140,7 +144,8 @@ const ReturnDialog = ({
 			}))}
 		>
 			<p>
-				#{row.sessionId} · {copy('standIn')} · {row.standInName}
+				#{row.sessionId} · {copy('standIn')}
+				{row.standInName ? ` · ${row.standInName}` : ''}
 			</p>
 			{failed && <p role="alert">{copy('failed')}</p>}
 			<button
