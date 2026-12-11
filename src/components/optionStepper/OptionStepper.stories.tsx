@@ -223,9 +223,13 @@ export const TypedMinutesEscape: Story = {
 		).toHaveTextContent('Aus');
 		// The popup is a named dialog, as the field announces.
 		await userEvent.click(canvas.getByTestId('option-stepper-value'));
-		await expect(
-			await page.findByRole('dialog', { name: 'Störungen verhindern' })
-		).toBeVisible();
+		// The popover paper is in the DOM before it has finished opening, so
+		// retry the visibility check instead of asserting it once.
+		await waitFor(() =>
+			expect(
+				page.getByRole('dialog', { name: 'Störungen verhindern' })
+			).toBeVisible()
+		);
 	}
 };
 
