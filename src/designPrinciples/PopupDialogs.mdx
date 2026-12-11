@@ -1,0 +1,60 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+
+<Meta title="Design principles/Pop-up dialogs" />
+
+# Pop-up dialogs: one look for every pop-up
+
+The product owner set this on 2026-12-09, after a pop-up was restyled white
+with red pill buttons and lost its icon. Read this page before you build or
+change a pop-up, a bottom sheet or a confirm box. It applies to the frontend
+and to Element Call: a dialog inside the call must look like a dialog outside
+it.
+
+- Reference component:
+  <a href="./?path=/docs/components-dialog-m3dialog--docs" target="_top">M3Dialog</a>
+  (`import { M3Dialog } from 'src/components/m3Dialog/M3Dialog'`)
+- Icons:
+  <a href="./?path=/story/design-system-icons-avatars--catalog" target="_top">Icons &amp; Avatars</a>
+- Colours:
+  <a href="./?path=/story/design-system-colour-tokens--roles" target="_top">Colour tokens</a>
+- Worked example:
+  <a href="./?path=/story/entry-flows-knock-wait-dialog--call-declined-leave-message" target="_top">Knock declined · leave a message</a>
+  and its <a href="./?path=/story/entry-flows-knock-wait-dialog--call-declined-leave-message-phone" target="_top">phone sheet</a>
+
+## The rules
+
+1. **Use `M3Dialog`.** Never a bare MUI `Dialog`, never a new dialog shell,
+   never an Ant Design or legacy modal.
+2. **The house colours, not white.** The sheet is
+   `--m3-surface-container-high` (the light grey). Text buttons use the
+   M3 roles that `M3Dialog` already sets. Do not override the surface or the
+   button colours in a feature stylesheet. **White is the high-contrast
+   mode only**; the theme switches it, the feature does not.
+3. **Every pop-up has its hero icon.** It sits centred above the title.
+   Take it from the icon catalogue; it is the icon of the button or menu row
+   that opened the dialog. **No fitting icon in the catalogue? Add it to the
+   catalogue once** (`src/resources/img/icons/`, then
+   `npm run generate:icon-catalog`) and import it from there, instead of
+   pulling a one-off icon into the feature. The one exception: a dialog that
+   shows a live preview (the camera check while waiting) uses the preview in
+   the icon's place.
+4. **Few words.** A title and at most one sentence. Do not repeat what people
+   already know (that nobody sees their camera before they are let in, for
+   example). The buttons say what happens.
+5. **Tidy buttons.**
+   - Desktop: all actions in **one row**, right-aligned, the main action last.
+   - Phone (`bottomSheet`): the actions **stacked, full width**, one under
+     the other, and a grab handle on top so the sheet can be swiped down.
+   - The **✕ closes**. Do not add a "Schließen" button next to two real
+     decisions; that is the third button that breaks the row.
+6. **Test it in the story.** A play function asserts the surface is not white,
+   the hero icon is there (`.m3Dialog__heroIcon`), the actions sit in one row
+   on desktop and stack on a phone. See `expectKnockCardLook`,
+   `expectOneRow` and `expectStacked` in `KnockWaitDialog.stories.tsx`.
+
+## Without this page
+
+Each team picks its own white card, its own red pill and its own icon, and
+the person sees three designs on the way into one call. Every fix then has to
+be made in five places, and every agent spends its tokens rediscovering the
+rules instead of reading them here.

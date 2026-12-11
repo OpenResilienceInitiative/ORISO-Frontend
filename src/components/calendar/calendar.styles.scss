@@ -3832,6 +3832,26 @@ $cal-new-pill-hover: #4b4f51;
 	color: var(--m3-on-error-container, #410002);
 }
 
+// ADR-042 §5: days before the retention period, said as information.
+.calendarPage__banner--info {
+	flex-wrap: nowrap;
+	justify-content: flex-start;
+	gap: 12px;
+	background: var(--m3-surface-container-high, #ece7e6);
+	color: var(--m3-on-surface, #1d1b1b);
+
+	svg {
+		flex: none;
+		color: var(--m3-on-surface-variant, #444748);
+	}
+
+	// The text wraps beside the glyph, never below it.
+	> span {
+		flex: 1 1 auto;
+		min-width: 0;
+	}
+}
+
 .calendarPage__retry {
 	height: 40px;
 	padding: 0 24px;
@@ -4329,6 +4349,30 @@ $cal-new-pill-hover: #4b4f51;
 	overflow-y: auto;
 }
 
+// FE#2927 (kept after the rules it overrides): below 900 px the page runs
+// under the floating phone bar, which sets `--oriso-mobile-nav-clearance`
+// (mobileNavigation.scss; 0 elsewhere).
+// The scroll area at the page's foot keeps that clearance below its last
+// row: "Links ohne Termin" when shown, else the list. Week and day grids
+// scroll inside FullCalendar, which has no stable hook, so there the card
+// runs under the bar and the grid ends above it.
+.calendarPage__links,
+.calendarStage__grid:not(:has(.calendarPage__links)) .calendarView--list {
+	padding-block-end: var(--oriso-mobile-nav-clearance, 0px);
+	scroll-padding-block-end: var(--oriso-mobile-nav-clearance, 0px);
+}
+
+.calendarStage__grid:not(:has(.calendarPage__links, .calendarView--list)) {
+	padding-block-end: var(--oriso-mobile-nav-clearance, 0px);
+}
+
+// The appointment's info covers the whole card, so its scroller runs under
+// the bar too: its last action keeps the clearance above its own 24 px.
+.calendarStage__info .calendarEntryInfo__body {
+	padding-block-end: calc(24px + var(--oriso-mobile-nav-clearance, 0px));
+	scroll-padding-block-end: var(--oriso-mobile-nav-clearance, 0px);
+}
+
 /* Planned absence tab (ORISO-Frontend#2303): the appointments it covers. */
 .calendarAbsence__conflicts {
 	padding: 12px 16px;
@@ -4461,6 +4505,10 @@ $cal-new-pill-hover: #4b4f51;
 		.calendarPage__beside:not(:empty)
 	) {
 	overflow: auto;
+	// FE#2927: here the page itself scrolls (the asker's booking panel
+	// below the card), so its foot keeps the floating bar's clearance.
+	padding-block-end: var(--oriso-mobile-nav-clearance, 0px);
+	scroll-padding-block-end: var(--oriso-mobile-nav-clearance, 0px);
 
 	.calendarStage {
 		flex: none;
@@ -4777,9 +4825,10 @@ $cal-new-pill-hover: #4b4f51;
 		background: var(--m3-primary-fixed, #ffdad6) !important;
 		color: var(--m3-on-primary-fixed, #410002) !important;
 
+		// The kind's plate keeps its own `on-primary` ink (FE#2755).
 		.calEntry__listTime,
 		.calEntry__inner,
-		.calEntry__icon {
+		.calEntry__icon:not(.calEntry__icon--plate) {
 			color: var(--m3-on-primary-fixed, #410002);
 		}
 
@@ -5324,6 +5373,33 @@ $cal-new-pill-hover: #4b4f51;
 	}
 }
 
+// FE#2755 QA (Frank, 9 Dec 2026): on phone and tablet "Zum Chat" keeps one
+// column in every row, beside the person, also in the next appointment's
+// row; "Beginnt gleich" takes the line below.
+.calendarView--compact .calEntry .calEntry__inner.calEntry__inner--listRow {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto;
+	align-items: center;
+
+	.calEntry__listOpen {
+		grid-area: 1 / 1;
+		min-width: 0;
+	}
+
+	.calEntry__chatButton {
+		grid-area: 1 / 2;
+	}
+
+	.calendarSoonButton {
+		grid-area: 2 / 1 / 3 / -1;
+		justify-self: start;
+	}
+
+	.calendarSoonButton__menuHost {
+		grid-area: 2 / 2;
+	}
+}
+
 // FE#2744 *6: "Zum Chat" on phone and tablet is a round button, the chat
 // bubble with an arrow; its name stays as the label. Wide screens keep the
 // words.
@@ -5543,7 +5619,6 @@ $cal-new-pill-hover: #4b4f51;
 		align-self: center;
 		width: 40px;
 		height: 40px;
-		margin-right: 6px;
 
 		> span,
 		> span > div {
@@ -5572,9 +5647,10 @@ $cal-new-pill-hover: #4b4f51;
 		line-height: 18px;
 	}
 
+	// Every list kind sits on its plate and keeps the plate's
+	// `on-primary` ink; no quiet grey here (FE#2755).
 	.calEntry__icon {
 		grid-area: icon;
-		color: var(--m3-on-surface-variant, #534341);
 	}
 
 	.calendarSoon {
@@ -5588,6 +5664,18 @@ $cal-new-pill-hover: #4b4f51;
 	// from #2744 CP4 where that has landed (`calEntry__icon--plate`).
 	&:not(:has(.calEntry__avatar)) .calEntry__icon {
 		grid-area: avatar;
+	}
+
+	// Without a person the kind's plate is as large as the avatars
+	// (Frank, 9 Dec 2026, FE#2755 QA).
+	.calEntry__icon.calEntry__icon--lead {
+		width: 40px;
+		height: 40px;
+
+		svg {
+			width: 24px;
+			height: 24px;
+		}
 	}
 
 	&:not(:has(.calEntry__avatar)) .calEntry__icon:not(.calEntry__icon--plate) {

@@ -18,7 +18,10 @@ import {
 	WaitingRoomConsentPanel
 } from '../../waitingRoom/WaitingRoomConsent';
 import { liveChatArtwork } from '../../../resources/img/registration-md3/registrationArtwork';
-import { registrationMd3 } from '../../registration/registrationDesign/registrationDesign';
+import {
+	registrationMd3,
+	registrationMotion
+} from '../../registration/registrationDesign/registrationDesign';
 import { translateWithFallback } from '../../../utils/translationFallback';
 
 export interface LiveChatWaitingRoomProps {
@@ -103,6 +106,77 @@ const TurningClock = () => (
 			'@media (prefers-reduced-motion: reduce)': { animation: 'none' }
 		}}
 	/>
+);
+
+/**
+ * The way into the breathing companion: a filled tonal pill, full width on a
+ * phone, with a mark that breathes at the companion's own 5-second pace — the
+ * room's most visible offer besides the bar (Frank, 2026-12-04: "visueller
+ * noch sichtbarer"). It used to be a grey pill that the cards pushed behind
+ * the bar on a phone.
+ */
+const companionEntrySx = {
+	'display': 'flex',
+	'alignItems': 'center',
+	'gap': 1.5,
+	'width': { xs: '100%', sm: 'auto' },
+	'minHeight': 56,
+	'pl': 1,
+	'pr': 2.5,
+	'py': 1,
+	'borderRadius': '999px',
+	/* Tonal: a light wash of the brand colour, so it stands out from the
+	   grey surface without competing with the filled gate button. */
+	'bgcolor': `color-mix(in srgb, ${registrationMd3.primary} 12%, ${registrationMd3.surface})`,
+	'color': registrationMd3.primaryText,
+	'fontSize': 15,
+	'fontWeight': 600,
+	'textAlign': 'left',
+	'transition': `box-shadow ${registrationMotion.quick} ease`,
+	'&:hover': { boxShadow: '0 1px 3px rgba(0, 0, 0, 0.18)' },
+	'&:focus-visible': {
+		outline: `3px solid ${registrationMd3.focus}`,
+		outlineOffset: 2
+	}
+} as const;
+
+/** A circle that grows and settles at the companion's 5-second phases. */
+const BreathingMark = () => (
+	<Box
+		aria-hidden
+		sx={{
+			'position': 'relative',
+			'flexShrink': 0,
+			'width': 40,
+			'height': 40,
+			'borderRadius': '50%',
+			'display': 'flex',
+			'alignItems': 'center',
+			'justifyContent': 'center',
+			'color': registrationMd3.onPrimary,
+			'bgcolor': registrationMd3.primary,
+			'&::before': {
+				content: '""',
+				position: 'absolute',
+				inset: 0,
+				borderRadius: '50%',
+				bgcolor: registrationMd3.primary,
+				opacity: 0.28,
+				animation: 'liveChatBreath 20s ease-in-out infinite'
+			},
+			'@keyframes liveChatBreath': {
+				'0%, 100%': { transform: 'scale(1)' },
+				'25%, 50%': { transform: 'scale(1.35)' },
+				'75%': { transform: 'scale(1)' }
+			},
+			'@media (prefers-reduced-motion: reduce)': {
+				'&::before': { animation: 'none' }
+			},
+			'& svg': { position: 'relative', fontSize: 24 }
+		}}
+	>
+		<SentimentSatisfiedAltOutlinedIcon />
+	</Box>
 );
 
 /**
@@ -217,45 +291,37 @@ export const LiveChatWaitingRoom = ({
 						: aheadLine
 				}
 				contentBox={!companionOpen}
+				compactHeader={companionOpen}
+				lead={
+					!accepted && !companionOpen ? (
+						<ButtonBase
+							data-cy="live-chat-companion-entry"
+							onClick={() => setCompanion(true)}
+							sx={companionEntrySx}
+						>
+							<BreathingMark />
+							{tr(
+								'companion',
+								'Ruhige Begleitung, bis es losgeht'
+							)}
+						</ButtonBase>
+					) : undefined
+				}
 				aside={
 					!accepted && !companionOpen ? (
-						<>
-							<ButtonBase
-								onClick={() => setCompanion(true)}
-								sx={{
-									'display': 'flex',
-									'alignItems': 'center',
-									'gap': 1.5,
-									'px': 2,
-									'py': 1.25,
-									'borderRadius': '999px',
-									'bgcolor': registrationMd3.surfaceContainer,
-									'fontSize': 14,
-									'& svg': {
-										color: registrationMd3.primaryText
-									}
-								}}
-							>
-								<SentimentSatisfiedAltOutlinedIcon />
-								{tr(
-									'companion',
-									'Ruhige Begleitung, bis es losgeht'
-								)}
-							</ButtonBase>
-							<ButtonBase
-								onClick={onMailCounselling}
-								sx={{
-									fontSize: 14,
-									color: registrationMd3.onSurfaceVariant,
-									textAlign: 'left'
-								}}
-							>
-								{tr(
-									'mail',
-									'Lieber schreiben statt warten? Zur Mail-Beratung →'
-								)}
-							</ButtonBase>
-						</>
+						<ButtonBase
+							onClick={onMailCounselling}
+							sx={{
+								fontSize: 14,
+								color: registrationMd3.onSurfaceVariant,
+								textAlign: 'left'
+							}}
+						>
+							{tr(
+								'mail',
+								'Lieber schreiben statt warten? Zur Mail-Beratung →'
+							)}
+						</ButtonBase>
 					) : undefined
 				}
 				consent={

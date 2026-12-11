@@ -108,6 +108,7 @@ export interface TenantDataSettingsInterface extends GuestAccountSettings {
 	featureMediaAiScanSupervisionChatsEnabled?: boolean;
 	featureAnonymousChatEnabled?: boolean;
 	featureCallsEnabled?: boolean;
+	featureMultipleSupervisorsEnabled?: boolean;
 	featureSupervisionEnabled?: boolean;
 	featureSupervisionAnonymousChatsEnabled?: boolean;
 	featureSupervisionOneOnOneChatsEnabled?: boolean;

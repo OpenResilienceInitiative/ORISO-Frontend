@@ -21,6 +21,7 @@ import {
 	useOpenTwoFactorSettings
 } from '../../hooks/useOpenTwoFactorSettings';
 import { ErstantwortSequence } from './ErstantwortSequence';
+import { claimErstantwortEntrance } from './erstantwortJustArrived';
 import {
 	ErstantwortEmailOverlay,
 	type EmailRefreshStatus
@@ -79,8 +80,10 @@ export interface ErstantwortMessageProps {
 	 */
 	isAskerEmailEnabled?: boolean;
 	/**
-	 * The first answer is drawn as one block (Frank, 2026-10-14: the staged
-	 * reveal was far too slow). Pass `false` to bring the stagger back.
+	 * History draws the first answer as one block (Frank, 2026-10-14: the old
+	 * staged reveal was far too slow). The chat passes `false` only for an
+	 * answer that has just arrived (`isJustArrived`), which then enters with
+	 * the short dots-morph (Frank, 2026-12-04).
 	 */
 	skipAnimation?: boolean;
 	onFirstReveal?: () => void;
@@ -106,6 +109,11 @@ export const ErstantwortMessage: React.FC<ErstantwortMessageProps> = ({
 	readOnly = false
 }) => {
 	const { t, i18n } = useTranslation();
+	/* Decided once per mount and once per answer: a remount of an answer whose
+	   entrance already played draws it as one block (#2838 review). */
+	const [playEntrance] = useState(
+		() => !skipAnimation && claimErstantwortEntrance(messageId)
+	);
 	const { userData, reloadUserData } = useContext(UserDataContext);
 	const openTwoFactorSettings = useOpenTwoFactorSettings();
 	const navigate = useNavigate();
@@ -403,7 +411,7 @@ export const ErstantwortMessage: React.FC<ErstantwortMessageProps> = ({
 				sections={journeyModule.sections.filter(
 					(section) => section.kind !== 'questions'
 				)}
-				skipAnimation={skipAnimation}
+				skipAnimation={!playEntrance}
 				onFirstReveal={onFirstReveal}
 				slots={{
 					email:
@@ -440,7 +448,7 @@ export const ErstantwortMessage: React.FC<ErstantwortMessageProps> = ({
 						: item
 				)}
 				compactFaq={conversationType !== 'LIVE_CHAT'}
-				skipAnimation={skipAnimation}
+				skipAnimation={!playEntrance}
 				onAction={offersActions ? handleAction : undefined}
 				onFirstReveal={onFirstReveal}
 				slots={{

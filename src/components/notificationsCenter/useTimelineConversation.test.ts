@@ -69,6 +69,24 @@ describe('useTimelineConversation (#1888: the selected card’s conversation)', 
 		expect(setup(card('a')).result.current.roomId).toBe(ROOM);
 	});
 
+	it('#2924 review: D1 waits while the pane still waits for its first answer', () => {
+		mocks.useConversationPreview.mockReturnValue({
+			...access(),
+			settled: false
+		});
+		setup(card('a'));
+		expect(mocks.useSeenWhileReading).toHaveBeenLastCalledWith(
+			expect.objectContaining({ enabled: false })
+		);
+	});
+
+	it('#2924 review: names the latch by card, so two cards in one room do not share it', () => {
+		mocks.useConversationPreview.mockReturnValue(access());
+		expect(setup(card('a')).result.current.latchKey).toBe(`a|${ROOM}`);
+		expect(setup(card('b')).result.current.latchKey).toBe(`b|${ROOM}`);
+		expect(setup(null).result.current.latchKey).toBeNull();
+	});
+
 	it('D1: sees new cards while reading, never while content is hidden (#924)', () => {
 		mocks.useConversationPreview.mockReturnValue(access());
 		setup(card('a'));

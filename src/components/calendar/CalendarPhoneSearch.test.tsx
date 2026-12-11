@@ -50,3 +50,46 @@ describe('CalendarPhoneSearch booking action', () => {
 		expect(screen.queryByText('calendar.phoneSearch.newWith')).toBeNull();
 	});
 });
+
+describe('CalendarPhoneSearch colleagues (US#1849)', () => {
+	it('shows the motif a colleague picked, else initials on the counsellor circle', () => {
+		render(
+			<CalendarPhoneSearch
+				ownerId="me"
+				now={new Date(2026, 10, 16, 9)}
+				entries={[]}
+				conversations={[]}
+				colleagues={[
+					{
+						id: 'kaya',
+						displayName: 'A. Kaya',
+						agencyName: 'Nord',
+						relation: 'sameAgency',
+						avatar: { avatarKind: 'ICON', avatarId: 'owl' }
+					},
+					{
+						id: 'demir',
+						displayName: 'E. Demir',
+						agencyName: 'Nord',
+						relation: 'sameAgency'
+					}
+				]}
+				onShowEntry={vi.fn()}
+				onCreateWith={vi.fn()}
+				onClose={vi.fn()}
+			/>
+		);
+		const row = (id: string) =>
+			document.querySelector(
+				`[data-cy="calendar-phone-search-person-colleague:${id}"]`
+			)!;
+		expect(
+			row('kaya').querySelector(
+				'[data-testid="calendar-person-avatar"] [data-testid="counsellor-avatar"]'
+			)
+		).not.toBeNull();
+		const initials = row('demir').querySelector('.calPhoneSearch__avatar')!;
+		expect(initials.className).toContain('calAvatar--counsellor');
+		expect(initials.textContent).toBe('ED');
+	});
+});

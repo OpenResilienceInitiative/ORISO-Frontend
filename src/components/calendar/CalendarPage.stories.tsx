@@ -83,6 +83,7 @@ import {
 	rightmost
 } from '../../../.storybook/resizeGripAssertions';
 import { AskerFreeTimesPanel } from './AskerFreeTimesPanel';
+import { wcagContrast } from '../../utils/theme/wcagContrast';
 import { storyBookSlot, storyFreeSlots } from './calendarStoryFreeSlots';
 import {
 	describeLowContrast,
@@ -92,11 +93,14 @@ import {
 	expectInsideOutline,
 	resolveColour
 } from '../../../.storybook/outlineAssertions';
+import { expectContentUnderFloatingNav } from '../../../.storybook/floatingNavContract';
 
 interface HarnessProps {
 	role?: CalendarRole;
 	/** #2744: another fixed "now" (default `STORY_NOW`, 9:50). */
 	now?: Date;
+	/** ADR-042 §5: the day the calendar opens on ("Im Kalender öffnen"). */
+	initialDate?: Date;
 	/** FE#2597 *34: the Direkteinladung an appointment came from. */
 	invitationOf?: CalendarPageProps['invitationOf'];
 	scope?: CalendarVisibilityScope;
@@ -217,6 +221,7 @@ const Scenario = ({
 	freeTimes = false,
 	invitationOf,
 	now: fixedNow,
+	initialDate,
 	editInDialog = false
 }: HarnessProps) => {
 	// Unset: as the app does, compact below 960 px of canvas (Frank, 24 Nov:
@@ -365,6 +370,7 @@ const Scenario = ({
 			initialSwitcherStyle={switcherStyle}
 			initialSplitDays={splitDays}
 			now={fixedNow ?? STORY_NOW}
+			initialDate={initialDate}
 			onCreate={role === 'consultant' ? create : undefined}
 			onMove={(entry, start, end) =>
 				setOwn((all) =>
@@ -519,29 +525,23 @@ const Scenario = ({
 	);
 
 	if (!shell) return page;
+	// As in the app (Routing.tsx), the page shares the bar's wrapper, so
+	// below 900 px the bar floats over it (FE#2927).
 	return (
-		<div
+		<NavigationStoryShell
+			role={role}
+			appointmentFeatureEnabled
+			onLogout={() => undefined}
 			className={`calendarStory${compact ? ' calendarStory--compact' : ''}`}
 		>
 			<style>{`
-				.calendarStory { display: flex; height: 100vh; background: var(--m3-surface-container, #f0edee); }
-				.calendarStory__main { flex: 1; min-width: 0; padding: 12px 12px 12px 0; box-sizing: border-box; }
-				.calendarStory--compact .calendarStory__main { overflow: auto; }
-				/* The app's nav is a bottom bar below 900 px ($fromLarge) and a
-				   rail above, also while the calendar is compact (< 960 px). */
-				@media (max-width: 899px) {
-					.calendarStory--compact { flex-direction: column; }
-					.calendarStory--compact .calendarStory__main { flex: 1; min-height: 0; padding: 0; }
-					.calendarStory--compact .app__wrapper { flex: none; height: auto; order: 2; }
-				}
+				.calendarStory.app__wrapper { height: 100vh; max-height: 100vh; background: var(--m3-surface-container, #f0edee); }
+				.calendarStory__main { order: 2; }
 			`}</style>
-			<NavigationStoryShell
-				role={role}
-				appointmentFeatureEnabled
-				onLogout={() => undefined}
-			/>
-			<main className="calendarStory__main">{page}</main>
-		</div>
+			<main className="calendarStory__main contentWrapper__calendar">
+				{page}
+			</main>
+		</NavigationStoryShell>
 	);
 };
 
@@ -767,6 +767,50 @@ export const Week: Story = {
 	args: { initialView: 'week' }
 };
 
+/**
+ * ADR-042 §5: a week before the retention period (90 days) shows why it is
+ * empty. "Im Kalender öffnen" on an old appointment card opens such a day.
+ */
+export const OlderThanRetention: Story = {
+	name: 'Counsellor — list older than the retention period',
+	// The list, the default view: an empty week grid has a scroll area
+	// without focusable content, which axe reports on its own.
+	args: {
+		initialView: 'list',
+		empty: true,
+		initialDate: new Date(2026, 5, 10)
+	},
+	play: async ({ canvasElement }) => {
+		const notice = await waitFor(() => {
+			const el = canvasElement.querySelector<HTMLElement>(
+				'[data-cy="calendar-retention-notice"]'
+			);
+			expect(el).toBeTruthy();
+			return el!;
+		});
+		await expect(notice).toHaveTextContent(
+			'Ältere Termine werden aus Datenschutzgründen gelöscht.'
+		);
+		await expect(notice.tagName).toBe('OUTPUT');
+	}
+};
+
+/** Within the retention period: no notice. */
+export const WithinRetention: Story = {
+	name: 'Counsellor — week within the retention period',
+	args: { initialView: 'week' },
+	play: async ({ canvasElement }) => {
+		await waitFor(() =>
+			expect(
+				canvasElement.querySelector('[data-cy="calendar-pager"]')
+			).toBeTruthy()
+		);
+		await expect(
+			canvasElement.querySelector('[data-cy="calendar-retention-notice"]')
+		).toBeNull();
+	}
+};
+
 export const ThreeDays: Story = {
 	name: 'Counsellor — three days',
 	args: { initialView: 'threeDays' }
@@ -873,6 +917,95 @@ export const SelfHelpKindTablet: Story = kindPlateStory('group', false);
 export const TeamChatKindPhone: Story = kindPlateStory('team', true);
 export const TeamChatKindTablet: Story = kindPlateStory('team', false);
 
+/**
+ * FE#2755 QA (9 Dec 2026): the kind glyph on its red plate took the grey of
+ * the compact list (`on-surface-variant`) and, in the next appointment's
+ * row, the dark ink of the light fill (`on-primary-fixed`). The plate owns
+ * its ink in every list mode and scheme: `on-primary` on `primary`.
+ */
+const PLATE_GLYPH_MIN_CONTRAST = 4.5;
+
+const glyphOnPlate = (plate: HTMLElement) => {
+	// The drawn glyph, not the plate's own `color` (FE#2755 QA).
+	const path = plate.querySelector('svg path');
+	expect(path).not.toBeNull();
+	const ink = getComputedStyle(path!).fill;
+	const fill = getComputedStyle(plate).backgroundColor;
+	return { ink, fill, ratio: wcagContrast(ink, fill) };
+};
+
+const plateGlyphStory = (
+	layout: 'list' | 'phone' | 'tablet',
+	scheme: 'light' | 'dark'
+): Story => ({
+	args: {
+		initialView: 'list',
+		...(layout === 'list'
+			? { compact: false }
+			: { compact: true, phone: layout === 'phone' })
+	},
+	globals: {
+		...(layout === 'phone'
+			? phone390Globals
+			: layout === 'tablet'
+				? tablet820Globals
+				: {}),
+		...(scheme === 'dark'
+			? { scheme: 'dark', backgrounds: { value: 'dark' } }
+			: {})
+	},
+	play: async ({ canvasElement }) => {
+		const plates = await waitFor(() => {
+			const soon = canvasElement.querySelector(
+				'.calEntry--listRow.calEntry--soon .calEntry__icon--plate'
+			);
+			expect(soon).not.toBeNull();
+			return Array.from(
+				canvasElement.querySelectorAll<HTMLElement>(
+					'.calEntry--listRow .calEntry__icon--plate'
+				)
+			);
+		});
+		const belowMinimum = plates
+			.map((plate) => ({
+				entry:
+					plate.closest('.calEntry')?.textContent?.slice(0, 40) ?? '',
+				...glyphOnPlate(plate)
+			}))
+			.filter((reading) => reading.ratio < PLATE_GLYPH_MIN_CONTRAST);
+		await expect(belowMinimum).toEqual([]);
+		// Frank, 9 Dec 2026 (FE#2755 QA): a kind without a person is as
+		// large as the avatars, and "Zum Chat" keeps one column, also in
+		// the next appointment's row, where "Beginnt gleich" wraps below.
+		const widths = (selector: string) =>
+			Array.from(
+				canvasElement.querySelectorAll<HTMLElement>(selector),
+				(el) => Math.round(el.getBoundingClientRect().width)
+			);
+		const avatarWidth = widths('.calEntry--listRow .calEntry__avatar')[0];
+		for (const width of widths(
+			'.calEntry--listRow .calEntry__icon--lead'
+		)) {
+			await expect(width).toBe(avatarWidth);
+		}
+		const chatRights = Array.from(
+			canvasElement.querySelectorAll<HTMLElement>(
+				'.calEntry--listRow .calEntry__chatButton'
+			),
+			(el) => Math.round(el.getBoundingClientRect().right)
+		);
+		await expect(chatRights.length).toBeGreaterThan(1);
+		await expect(new Set(chatRights).size).toBe(1);
+	}
+});
+
+export const PlateGlyphList: Story = plateGlyphStory('list', 'light');
+export const PlateGlyphListDark: Story = plateGlyphStory('list', 'dark');
+export const PlateGlyphPhone: Story = plateGlyphStory('phone', 'light');
+export const PlateGlyphPhoneDark: Story = plateGlyphStory('phone', 'dark');
+export const PlateGlyphTablet: Story = plateGlyphStory('tablet', 'light');
+export const PlateGlyphTabletDark: Story = plateGlyphStory('tablet', 'dark');
+
 /** FE#2325: the 32 px avatar a person has everywhere else, in a list row. */
 const expectRealAvatars = async (canvasElement: HTMLElement) => {
 	const row = await waitFor(() => {
@@ -963,8 +1096,38 @@ export const QuickEntryNarrowsList: Story = {
 	}
 };
 
+/**
+ * US#1849: in "Mit wem?" → Kolleg:innen each colleague shows their own
+ * avatar: A. Kaya the owl she picked, E. Demir (no pick) his initials on
+ * the brand circle, never an advice seeker's tone.
+ */
+export const QuickEntryColleagueAvatars: Story = {
+	name: 'Quick entry — colleagues with their own avatars (US#1849)',
+	args: { initialView: 'list' },
+	play: async ({ canvasElement }) => {
+		await userEvent.click(await findCy('calendar-quick-input'));
+		await userEvent.click(await findCy('calendar-quick-who-colleagues'));
+		const person = (id: string) =>
+			canvasElement.querySelector<HTMLElement>(
+				`[data-cy="calendar-quick-person-${id}"]`
+			);
+		await waitFor(() =>
+			expect(
+				person('kaya')?.querySelector(
+					'[data-testid="counsellor-avatar"][data-avatar-kind="ICON"]'
+				)
+			).not.toBeNull()
+		);
+		const initials = person('demir')!.querySelector(
+			'.calendarQuick__personAvatar'
+		)!;
+		await expect(initials.className).toContain('calAvatar--counsellor');
+		await expect(initials.textContent).toBe('ED');
+	}
+};
+
 export const RealAvatarsListPhone: Story = {
-	name: 'Real avatars — list, phone 390 px (FE#2325)',
+	name: 'Real avatars — list, phone 390 px, 40 px (FE#2325, FE#2755)',
 	args: { initialView: 'list', compact: true },
 	globals: phone390Globals,
 	play: async ({ canvasElement }) => {
@@ -975,7 +1138,8 @@ export const RealAvatarsListPhone: Story = {
 			expect(found).not.toBeNull();
 			return found!;
 		});
-		await expect(avatar.style.width).toBe('32px');
+		// 40 px on phone and tablet, the row's avatar column (FE#2755 QA).
+		await expect(avatar.style.width).toBe('40px');
 	}
 };
 
@@ -1592,6 +1756,31 @@ export const SplitView: Story = {
 		await expect(canvas.getAllByText('alle frei').length).toBeGreaterThan(
 			0
 		);
+	}
+};
+
+/**
+ * US#1849: each colleague column is headed by the colleague's own avatar:
+ * A. Kaya's owl, E. Demir's initials on the counsellor circle.
+ */
+export const SplitViewColleagueAvatars: Story = {
+	name: 'Side by side — colleagues with their own avatars (US#1849)',
+	args: { initialView: 'split', shownColleagues: ['kaya', 'demir'] },
+	play: async ({ canvasElement }) => {
+		const head = (id: string) =>
+			canvasElement.querySelector<HTMLElement>(
+				`[data-cy="calendar-split-column-${id}"] .calendarSplit__head`
+			);
+		await waitFor(() =>
+			expect(
+				head('kaya')?.querySelector(
+					'[data-testid="counsellor-avatar"][data-avatar-kind="ICON"]'
+				)
+			).not.toBeNull()
+		);
+		await expect(
+			head('demir')?.querySelector('.calendarSplit__avatar')?.className
+		).toContain('calAvatar--counsellor');
 	}
 };
 
@@ -2349,6 +2538,80 @@ export const Phone: Story = {
 			menu.getByRole('menuitemcheckbox', { name: /A\. Kaya/ })
 		).toBeTruthy();
 		await userEvent.keyboard('{Escape}');
+	}
+};
+
+/**
+ * FE#2927 (Frank, 9 Dec 2026): on a tablet the list ran only to the top of
+ * the floating bar and left empty strips beside it. It now runs under it.
+ */
+export const ListPhoneUnderBar: Story = {
+	name: 'List — phone 390: scrolls under the floating bar (FE#2927)',
+	args: { compact: true, initialView: 'list' },
+	globals: phone390Globals,
+	play: async ({ canvasElement }) => {
+		await expectContentUnderFloatingNav(canvasElement);
+	}
+};
+
+/** FE#2927 review: the asker's page scrolls with the booking panel below. */
+export const AdviceSeekerPhoneUnderBar: Story = {
+	name: 'Advice seeker — phone 390: booking panel clears the floating bar (FE#2927)',
+	args: {
+		role: 'asker',
+		withProposals: false,
+		compact: true,
+		freeTimes: true
+	},
+	globals: phone390Globals,
+	play: async ({ canvasElement }) => {
+		await expectContentUnderFloatingNav(canvasElement);
+	}
+};
+
+/** FE#2927 review: the appointment's info covers the card and scrolls on its own. */
+export const InfoPhoneClearsBar: Story = {
+	name: 'Termin-Info — phone 390: last action clears the floating bar (FE#2927)',
+	args: { compact: true, initialView: 'list' },
+	globals: phone390Globals,
+	play: async ({ canvasElement }) => {
+		const row = await waitFor(() => {
+			const found = canvasElement.querySelector<HTMLElement>(
+				'.calEntry--listRow.calEntry--k-video'
+			);
+			if (!found) throw new Error('no video row yet');
+			return found;
+		});
+		await userEvent.click(
+			row.querySelector<HTMLElement>('.calEntry__listOpen')!
+		);
+		const body = await waitFor(() => {
+			const found = canvasElement.querySelector<HTMLElement>(
+				'.calendarStage__info .calendarEntryInfo__body'
+			);
+			expect(found).not.toBeNull();
+			return found!;
+		});
+		const bar = canvasElement.ownerDocument
+			.querySelector<HTMLElement>('.navigation__mobileBar')!
+			.getBoundingClientRect();
+		// Scrolled to its end, its last child sits above the bar.
+		body.scrollTop = body.scrollHeight;
+		const last = body.lastElementChild!.getBoundingClientRect();
+		await expect(last.bottom).toBeLessThanOrEqual(bar.top + 1);
+	}
+};
+
+export const ListTabletDarkUnderBar: Story = {
+	name: 'List — tablet 820, dark: scrolls under the floating bar (FE#2927)',
+	args: { compact: true, phone: false, initialView: 'list' },
+	globals: {
+		...tablet820Globals,
+		scheme: 'dark',
+		backgrounds: { value: 'dark' }
+	},
+	play: async ({ canvasElement }) => {
+		await expectContentUnderFloatingNav(canvasElement);
 	}
 };
 
