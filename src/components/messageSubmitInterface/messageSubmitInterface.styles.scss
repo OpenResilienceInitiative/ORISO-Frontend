@@ -1355,20 +1355,23 @@ $inputBoxShadow: inset 0 2px 0 0 #ffffff;
 		}
 
 		// The ✕ follows M3Dialog's close button: inside the menu's line
-		// (AGENTS.md outline contract, `expectInsideOutline`), no own fill,
-		// the on-surface-variant role with an 8 % state layer.
+		// (AGENTS.md outline contract, `expectInsideOutline`), the menu's own
+		// surface (no own colour), the on-surface-variant role with an 8 %
+		// state layer. Sticky, so it stays in the top-right corner while a
+		// long roster scrolls; the negative bottom margin keeps it out of the
+		// flow, the text beside it leaves room via padding-right.
 		&__audienceSelectorMenuClose {
-			position: absolute;
-			right: 8px;
-			top: 8px;
+			position: sticky;
+			top: 0;
 			width: 40px;
 			height: 40px;
+			margin: 0 0 -40px auto;
 			border: 0;
 			border-radius: 50%;
-			background: transparent;
+			background: var(--m3-surface-container-lowest, #ffffff);
 			color: var(--m3-on-surface-variant, #444748);
 			padding: 0;
-			display: inline-flex;
+			display: flex;
 			align-items: center;
 			justify-content: center;
 			cursor: pointer;
@@ -1383,7 +1386,11 @@ $inputBoxShadow: inset 0 2px 0 0 #ffffff;
 			}
 
 			&:hover {
-				background: color-mix(in srgb, currentColor 8%, transparent);
+				background: color-mix(
+					in srgb,
+					currentColor 8%,
+					var(--m3-surface-container-lowest, #ffffff)
+				);
 			}
 
 			&:focus-visible {

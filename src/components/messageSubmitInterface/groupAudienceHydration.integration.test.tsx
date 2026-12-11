@@ -477,6 +477,9 @@ describe('internal colleagues chat ("Nachricht an die Kolleg:innen")', () => {
 		view.unmount();
 		render(<Composer chat={internal} members={[system, homer, marge]} />);
 		await screen.findByRole('textbox');
+		// Let the roster settle (options rebuild at 700 ms and 1800 ms): a
+		// picker would appear by then, so checking earlier proves nothing.
+		await new Promise((resolve) => setTimeout(resolve, 2500));
 		expect(
 			document.querySelector('.textarea__audienceSelector')
 		).toBeNull();
@@ -485,7 +488,7 @@ describe('internal colleagues chat ("Nachricht an die Kolleg:innen")', () => {
 				name: i18n.t('message.audience.all')
 			})
 		).toBeNull();
-	});
+	}, 15000);
 
 	it('ignores a stale stored restriction and sends to the whole room', async () => {
 		const send = vi

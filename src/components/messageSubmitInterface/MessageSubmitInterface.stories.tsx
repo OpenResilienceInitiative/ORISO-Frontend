@@ -1462,8 +1462,9 @@ export const RecipientMenuOpen: Story = {
 			name: /Senden-an-Menü schließen|Close send-to menu/
 		});
 		await expectInsideOutline(menu, close);
+		// No own colour: the ✕ sits on the menu's own surface.
 		await expect(getComputedStyle(close).backgroundColor).toBe(
-			'rgba(0, 0, 0, 0)'
+			style.backgroundColor
 		);
 		// The heading never slides under the ✕.
 		const heading = menu.querySelector<HTMLElement>(
@@ -1476,6 +1477,15 @@ export const RecipientMenuOpen: Story = {
 		).toBeLessThanOrEqual(close.getBoundingClientRect().left + 0.5);
 		// A long roster scrolls inside the line instead of spilling past it.
 		await expect(['auto', 'scroll']).toContain(style.overflowY);
+		// …and the ✕ stays reachable inside the line while it scrolls.
+		menu.style.maxHeight = '160px';
+		await waitFor(() =>
+			expect(menu.scrollHeight).toBeGreaterThan(menu.clientHeight)
+		);
+		menu.scrollTop = menu.scrollHeight;
+		await waitFor(() => expect(menu.scrollTop).toBeGreaterThan(0));
+		await expectInsideOutline(menu, close);
+		await expectReachableAtCentre(close);
 	}
 };
 
