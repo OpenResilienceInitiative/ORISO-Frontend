@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { menuLeftWithinViewport } from './menuPlacement';
+import { menuLeftWithinViewport, menuPlacementWithin } from './menuPlacement';
 
 describe('menuLeftWithinViewport', () => {
 	it('hangs right-aligned under the anchor when there is room', () => {
@@ -29,5 +29,29 @@ describe('menuLeftWithinViewport', () => {
 		expect(10 + menuLeftWithinViewport({ left: 10, right: 50 }, 320)).toBe(
 			16
 		);
+	});
+});
+
+describe('menuPlacementWithin', () => {
+	it('stays inside a narrow chat column beside the side panel', () => {
+		// Dev, 10 Dec (#2848): column 517–838, "+n" at 762–801. Clamped to the
+		// viewport the menu started at 482 and lost 35px under the column edge.
+		const anchor = { left: 762, right: 801 };
+		const { left, width } = menuPlacementWithin(anchor, {
+			left: 517,
+			right: 838
+		});
+		const start = anchor.left + left;
+		expect(width).toBe(289);
+		expect(start).toBeGreaterThanOrEqual(517 + 16);
+		expect(start + width).toBeLessThanOrEqual(838 - 16);
+	});
+
+	it('matches the viewport placement when the bounds are the viewport', () => {
+		const anchor = { left: 900, right: 940 };
+		expect(menuPlacementWithin(anchor, { left: 0, right: 1280 })).toEqual({
+			left: menuLeftWithinViewport(anchor, 1280),
+			width: 320
+		});
 	});
 });
