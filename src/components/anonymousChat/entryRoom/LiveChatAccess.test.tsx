@@ -618,13 +618,19 @@ describe('an existing session keeps its login as its one name (#2988)', () => {
 			);
 			expect(redeem).toHaveBeenCalledWith(chosen);
 
-			/* The account exists now under `chosen`: another roll or card must
-			   not become a second name. */
-			fireEvent.click(
-				screen.getByTestId('registration-footer-secondary')
+			/* The account exists now under `chosen`: the door shows only that
+			   card, and "Neu würfeln" is off — another roll would be a second
+			   name. */
+			await waitFor(() =>
+				expect(
+					(
+						screen.getByTestId(
+							'registration-footer-secondary'
+						) as HTMLButtonElement
+					).disabled
+				).toBe(true)
 			);
-			const cards = screen.queryAllByRole('radio');
-			if (cards.length > 1) fireEvent.click(cards[cards.length - 1]);
+			expect(screen.queryAllByRole('radio')).toHaveLength(1);
 			fireEvent.click(screen.getByTestId('registration-footer-primary'));
 
 			await waitFor(() =>

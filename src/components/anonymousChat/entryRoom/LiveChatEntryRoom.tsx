@@ -314,6 +314,7 @@ const LiveChatEntryRoomContent = ({
 	   retry after a failed name save keeps it; no other card may become a
 	   second name. */
 	const redeemedLogin = useRef<GuestName | null>(null);
+	const [redeemedLoginKnown, setRedeemedLoginKnown] = useState(false);
 	const cancelled = useRef(false);
 	useEffect(
 		() => () => {
@@ -486,6 +487,7 @@ const LiveChatEntryRoomContent = ({
 				if (cancelled.current) return;
 				/* #2988: from here only the login can be the name. */
 				redeemedLogin.current = chosen;
+				setRedeemedLoginKnown(true);
 				setNames([chosen]);
 				setSelectedIndex(0);
 				setSessionId(id);
@@ -700,9 +702,13 @@ const LiveChatEntryRoomContent = ({
 		if (busy) return false;
 		setBusy(true);
 		try {
+			/* #2988: the language rides along with the consent, so a guest
+			   whose room skipped "Weiter" (an existing session) keeps it even
+			   if the best-effort save on mount failed; this one is retried. */
 			await apiPatchUserData({
 				dataPrivacyConfirmation: true,
-				termsAndConditionsConfirmation: true
+				termsAndConditionsConfirmation: true,
+				preferredLanguage: normalizePreferredLanguage(locale)
 			});
 			/* Pin the agreement to the exact wording that was on screen
 			   (ADR-022 decision 2). The account-level flag above records only
@@ -736,7 +742,7 @@ const LiveChatEntryRoomContent = ({
 			// The person stays: the closing animation need not wait for a chat.
 			return false;
 		}
-	}, [busy, sessionId, consent]); // eslint-disable-line react-hooks/exhaustive-deps
+	}, [busy, sessionId, consent, locale]); // eslint-disable-line react-hooks/exhaustive-deps
 
 	const handleLeave = useCallback(async () => {
 		if (sessionId === null) return;
@@ -834,6 +840,7 @@ const LiveChatEntryRoomContent = ({
 							setSelectedIndex(index);
 							setCustomDisplayName(null);
 						}}
+						rerollDisabled={redeemedLoginKnown}
 						onReroll={() => {
 							/* #2988: the link is redeemed under its login
 							   already; a new set would be a second name. */
