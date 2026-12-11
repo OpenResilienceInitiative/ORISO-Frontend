@@ -116,6 +116,13 @@ describe('dock position', () => {
 			x: 876,
 			y: 724
 		});
+		// Some engines report a composited animation as a 3D matrix.
+		expect(
+			untransformed(
+				rect,
+				'matrix3d(1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 12, 0, 1)'
+			)
+		).toEqual({ x: 876, y: 724 });
 		expect(untransformed(rect, 'none')).toEqual({ x: 876, y: 736 });
 		expect(untransformed(rect, '')).toEqual({ x: 876, y: 736 });
 	});

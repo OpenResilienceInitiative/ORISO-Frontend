@@ -175,8 +175,46 @@ describe('moving the minimised call (#2908)', () => {
 		renderDock('call-1');
 		expect(placeOf(dock())).toEqual({
 			x: VIEWPORT.width - 392 - 12,
-			y: VIEWPORT.height - 64 - 12
+			// No lower than the resting dock: 12 + 12 above the bottom.
+			y: VIEWPORT.height - 64 - 24
 		});
+	});
+
+	it('stops a drag where the stylesheet stops the dock, above the phone navigation', () => {
+		// A phone: the resting dock keeps 76 px above the bottom (the nav).
+		Object.defineProperty(window, 'innerWidth', {
+			configurable: true,
+			value: 390
+		});
+		Object.defineProperty(window, 'innerHeight', {
+			configurable: true,
+			value: 844
+		});
+		renderDock('call-1');
+		const from = { clientX: 30, clientY: 600 };
+		fireEvent.pointerDown(grip(), { ...from, buttons: 1 });
+		fireEvent.pointerMove(grip(), {
+			clientX: 30,
+			clientY: 2000,
+			buttons: 1
+		});
+		fireEvent.pointerUp(grip(), { clientX: 30, clientY: 2000 });
+		// What JS keeps is where CSS draws it, so the next drag or arrow key
+		// moves the dock at once instead of using up a hidden gap first.
+		expect(readDockPlacement('call-1')?.y).toBe(844 - 64 - 76);
+	});
+
+	it('captures the pointer on press, so a fast drag off the grip still moves it', () => {
+		renderDock('call-1');
+		const capture = vi.fn();
+		grip().setPointerCapture = capture;
+		fireEvent.pointerDown(grip(), {
+			clientX: REST.x + 20,
+			clientY: REST.y + 32,
+			buttons: 1,
+			pointerId: 7
+		});
+		expect(capture).toHaveBeenCalledWith(7);
 	});
 
 	it('moves by keyboard from the menu: arrows move, Enter puts it down', async () => {
