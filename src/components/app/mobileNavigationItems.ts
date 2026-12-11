@@ -4,8 +4,8 @@
  *
  * - Counsellors: Anfragen, Gespräche, Termine. "Anzeige" moves into "Mehr";
  *   they set it once there.
- * - Advice seekers: their conversations only; "Anzeige" stays in the bar
- *   and the timeline ("Zeitstrahl") moves into "Mehr".
+ * - Advice seekers: their conversations only; "Anzeige" stays in the bar.
+ *   They have no Activity Timeline (#2934).
  */
 export const CONSULTANT_MOBILE_BAR_PATHS = [
 	'/sessions/consultant/sessionPreview',
@@ -76,15 +76,15 @@ export const smartMoreAction = ({
 	openEnquiries,
 	openProposals,
 	newActivity,
-	hasActivityPage = true,
+	hasActivityTimeline,
 	pathname
 }: {
 	isConsultant: boolean;
 	openEnquiries: number;
 	openProposals: number;
 	newActivity: number;
-	/** #2934: advice seekers have no activity page to be sent to. */
-	hasActivityPage?: boolean;
+	/** #2934: advice seekers have no Activity Timeline to be sent to. */
+	hasActivityTimeline: boolean;
 	/** The current page; its own action is skipped. */
 	pathname?: string;
 }): MoreAction | null => {
@@ -102,7 +102,7 @@ export const smartMoreAction = ({
 		{
 			to: '/notifications',
 			labelKey: 'navigation.moreSheet.cta.activity',
-			count: hasActivityPage ? newActivity : 0
+			count: hasActivityTimeline ? newActivity : 0
 		}
 	];
 	const isHere = (to: string) =>

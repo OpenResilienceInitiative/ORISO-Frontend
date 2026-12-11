@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import * as React from 'react';
 import { matchRoutes } from 'react-router-dom';
-import { describe, expect, it, vi } from 'vite-plus/test';
+import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 import { toV7Paths } from '../../utils/routeHelpers';
 
 const Stub = () => React.createElement('div');
@@ -16,6 +16,7 @@ const ProfileFilledStub = () => React.createElement('div');
 vi.mock('../../globalState', () => ({
 	AUTHORITIES: {
 		ASKER_DEFAULT: 'ASKER_DEFAULT',
+		ANONYMOUS_DEFAULT: 'ANONYMOUS_DEFAULT',
 		CONSULTANT_DEFAULT: 'CONSULTANT_DEFAULT'
 	},
 	hasUserAuthority: vi.fn(() => false)
@@ -229,22 +230,56 @@ describe('RouterConfigUser navigation', () => {
 		).toBe(true);
 	});
 
-	/* Frank (11 Dec, #2934): advice seekers have no activity feed. On Dev a
-	   seeker still opened /notifications by typing the URL. Without the route
-	   the catch-all sends them to their chats. */
-	it('does not register the Activity Timeline route for askers', () => {
-		const timelineRoute = RouterConfigUser(
-			settings,
-			false
-		).profileRoutes.find((route) => route.path === '/notifications');
-		const askerData = { grantedAuthorities: ['ASKER_DEFAULT'] };
-		vi.mocked(hasUserAuthority).mockReturnValue(true);
+	/* Frank (11 Dec, #2934): advice seekers have no Activity Timeline. On Dev
+	   a seeker still opened /notifications by typing the URL. Without the
+	   route the catch-all sends them to their chats. */
+	describe('Activity Timeline route', () => {
+		const timelineRoute = () =>
+			RouterConfigUser(settings, false).profileRoutes.find(
+				(route) => route.path === '/notifications'
+			);
+		const holds = (authority: string) =>
+			vi
+				.mocked(hasUserAuthority)
+				.mockImplementation(
+					(asked: string, user: any) =>
+						asked === authority &&
+						user?.grantedAuthorities?.includes(authority)
+				);
+		afterEach(() => {
+			vi.mocked(hasUserAuthority).mockReset();
+			vi.mocked(hasUserAuthority).mockReturnValue(false);
+		});
 
-		expect(timelineRoute.condition?.(askerData)).toBe(false);
-		expect(hasUserAuthority).toHaveBeenCalledWith(
-			'ASKER_DEFAULT',
-			askerData
-		);
+		it('is not registered for a registered advice seeker', () => {
+			holds('ASKER_DEFAULT');
+			expect(
+				timelineRoute().condition({
+					grantedAuthorities: ['ASKER_DEFAULT']
+				})
+			).toBe(false);
+		});
+
+		it('is not registered for an anonymous live-chat guest', () => {
+			holds('ANONYMOUS_DEFAULT');
+			expect(
+				timelineRoute().condition({
+					grantedAuthorities: ['ANONYMOUS_DEFAULT']
+				})
+			).toBe(false);
+		});
+
+		it('stays for anyone else, with the same rule as the rail item', () => {
+			holds('ASKER_DEFAULT');
+			const routerConfig = RouterConfigUser(settings, false);
+			const railItem = routerConfig.navigation.find(
+				(item) => item.to === '/notifications'
+			);
+			expect(timelineRoute().condition({ grantedAuthorities: [] })).toBe(
+				true
+			);
+			expect(railItem.condition).toBe(timelineRoute().condition);
+		});
 	});
 });
 

@@ -15,7 +15,6 @@ const consultantNav = [
 ];
 const askerNav = [
 	{ to: '/sessions/user/view' },
-	{ to: '/notifications' },
 	{ to: '/booking/events' },
 	{ to: '/profile' }
 ];
@@ -65,7 +64,12 @@ describe('mobileBarItems (#2744)', () => {
 });
 
 describe('smartMoreAction (#2744)', () => {
-	const none = { openEnquiries: 0, openProposals: 0, newActivity: 0 };
+	const none = {
+		openEnquiries: 0,
+		openProposals: 0,
+		newActivity: 0,
+		hasActivityTimeline: true
+	};
 
 	it('sends counsellors to open enquiries first', () => {
 		expect(
@@ -73,7 +77,8 @@ describe('smartMoreAction (#2744)', () => {
 				isConsultant: true,
 				openEnquiries: 3,
 				openProposals: 2,
-				newActivity: 5
+				newActivity: 5,
+				hasActivityTimeline: true
 			})
 		).toEqual({
 			to: '/sessions/consultant/sessionPreview',
@@ -94,13 +99,13 @@ describe('smartMoreAction (#2744)', () => {
 	});
 
 	// #2934 (Frank, 11 Dec): advice seekers have no activity page.
-	it('does not offer new activity to a person without the activity page', () => {
+	it('does not offer new activity to a person without the Activity Timeline', () => {
 		expect(
 			smartMoreAction({
 				isConsultant: false,
 				...none,
 				newActivity: 4,
-				hasActivityPage: false
+				hasActivityTimeline: false
 			})
 		).toBeNull();
 	});
