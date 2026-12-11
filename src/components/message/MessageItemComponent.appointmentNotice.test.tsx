@@ -1,6 +1,6 @@
 // @vitest-environment oriso-jsdom
 import * as React from 'react';
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 import {
@@ -17,6 +17,7 @@ import {
 	MOCK_ASKER_MATRIX_ID,
 	MOCK_CONSULTANT_MATRIX_ID,
 	mockActiveSession1on1,
+	mockActiveSessionGroup,
 	mockE2EEContext,
 	mockE2eeParams,
 	mockMessageItemComponentProps,
@@ -39,12 +40,16 @@ const renderNotice = ({
 	senderId,
 	viewer,
 	isMyMessage = false,
+	active = mockActiveSession1on1(),
+	rid = active.rid,
 	consultantMatrixUserId = MOCK_CONSULTANT_MATRIX_ID
 }: {
 	raw: string;
 	senderId: string;
 	viewer: 'asker' | 'consultant';
 	isMyMessage?: boolean;
+	active?: ReturnType<typeof mockActiveSession1on1>;
+	rid?: string;
 	consultantMatrixUserId?: string;
 }) =>
 	render(
@@ -81,9 +86,9 @@ const renderNotice = ({
 								value={
 									{
 										activeSession: {
-											...mockActiveSession1on1(),
+											...active,
 											item: {
-												...mockActiveSession1on1().item,
+												...active.item,
 												conversationType:
 													'AGENCY_COUNSELLING',
 												consultantMatrixUserId
@@ -97,6 +102,7 @@ const renderNotice = ({
 								<MessageItemComponent
 									{...mockMessageItemComponentProps({
 										message: raw,
+										rid,
 										userId: senderId,
 										isMyMessage,
 										messageTime: '1',
@@ -227,3 +233,47 @@ describe('MessageItemComponent — appointment notices (FE#1960)', () => {
 		expect(card('created')).toBeNull();
 	});
 });
+
+it.each([
+	['case room', mockActiveSession1on1(), mockActiveSession1on1().rid, true],
+	[
+		'group room',
+		mockActiveSessionGroup(),
+		mockActiveSessionGroup().rid,
+		false
+	],
+	[
+		'supervision side room',
+		mockActiveSession1on1(),
+		'!side:example.org',
+		false
+	]
+] as const)(
+	'scopes personal reminders in the %s',
+	(_label, active, rid, available) => {
+		renderNotice({
+			raw:
+				'[SYSTEM_NOTIFICATION]' +
+				buildAppointmentNoticePayload({
+					kind: 'created',
+					start: new Date(Date.now() + 86400000),
+					description: 'appointment'
+				}),
+			senderId: MOCK_CONSULTANT_MATRIX_ID,
+			viewer: 'asker',
+			active,
+			rid
+		});
+		const menu = screen.queryByRole('button', {
+			name: 'message.menu.open'
+		});
+		if (menu) fireEvent.click(menu);
+		expect(
+			Boolean(
+				screen.queryByRole('menuitem', {
+					name: 'message.appointmentReminder.menu'
+				})
+			)
+		).toBe(available);
+	}
+);
