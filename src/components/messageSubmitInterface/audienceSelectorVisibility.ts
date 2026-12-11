@@ -8,8 +8,12 @@ export type ComposerChatType =
 
 interface ComposerAudienceContext {
 	chatType: ComposerChatType;
-	/** ADR-006 modality of the conversation (`getModality(activeSession)`). */
-	modality: Modality;
+	/**
+	 * ADR-006 modality of the conversation (`getModalityIfKnown(activeSession)`).
+	 * `undefined` when the backend sent a conversation type this frontend does
+	 * not know yet.
+	 */
+	modality: Modality | undefined;
 	isClientUser: boolean;
 }
 
@@ -17,21 +21,28 @@ interface ComposerAudienceContext {
  * The recipient picker ("Adressaten wählen") belongs to the event chat type
  * only: a counsellor writing in the group chat of a self-help group / circle,
  * the one group format with advice seekers (ADR-006 modality `SELF_HELP`;
- * UserService classifies every repeating group chat as SELF_HELP and every
- * other group chat as INTERNAL_GROUP). Product owner, 11 Dec 2026: "This
- * menu only makes sense for the event chat type, i.e. groups and self-help
- * groups. We don't need it in any other chat."
+ * UserService marks every group chat created with a repeat count or interval,
+ * one-off Gesprächskreise included, as SELF_HELP and every other group chat
+ * as INTERNAL_GROUP). Product owner, 11 Dec 2026: "This menu only makes sense
+ * for the event chat type, i.e. groups and self-help groups. We don't need it
+ * in any other chat."
  *
  * Everywhere else — 1:1 counselling, live chat, team sessions, the internal
  * colleagues chat ("Nachricht an die Kolleg:innen") and every supervision
  * composer — there is no picker and a message goes to the whole room.
+ *
+ * A group chat of an unknown type keeps the picker (fail safe): hiding it
+ * would silently drop a saved restriction and widen the next message to the
+ * whole room, advice seekers included.
  */
 export const isEventChatComposer = ({
 	chatType,
 	modality,
 	isClientUser
 }: ComposerAudienceContext): boolean =>
-	!isClientUser && chatType === 'group' && modality === Modality.SELF_HELP;
+	!isClientUser &&
+	chatType === 'group' &&
+	(modality === Modality.SELF_HELP || modality === undefined);
 
 /**
  * An event chat keeps a restricted audience through a partial roster: the

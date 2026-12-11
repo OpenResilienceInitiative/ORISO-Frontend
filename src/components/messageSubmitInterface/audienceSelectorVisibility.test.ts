@@ -55,7 +55,7 @@ describe('shouldShowAudienceSelector per chat type', () => {
 		],
 		['self-help group / event chat', 'group', Modality.SELF_HELP, true]
 	] as const)(
-		'%s: picker shown = %s',
+		'%s (%s, %s): picker shown = %s',
 		(_label, chatType, modality, shown) => {
 			expect(
 				shouldShowAudienceSelector({ ...crowded, chatType, modality })
@@ -88,6 +88,35 @@ describe('shouldShowAudienceSelector per chat type', () => {
 			expect(getExplicitAudienceValues(selection)).toEqual([
 				'@homer:example.org'
 			]);
+		}
+	});
+
+	// Fail safe: a group chat whose type this frontend does not know (a
+	// future backend value) keeps the picker, so a privacy choice is never
+	// silently dropped and widened to the whole room.
+	it('keeps the picker and a restriction in a group chat of unknown type', () => {
+		const unknown = {
+			...crowded,
+			chatType: 'group' as const,
+			modality: undefined,
+			selectedValues: ['@homer:example.org']
+		};
+		expect(shouldShowAudienceSelector(unknown)).toBe(true);
+		expect(retainsGroupAudienceSelection(unknown)).toBe(true);
+		expect(getExplicitAudienceValues(unknown)).toEqual([
+			'@homer:example.org'
+		]);
+	});
+
+	it('an unknown type never adds a picker outside a group chat', () => {
+		for (const chatType of ['oneOnOne', 'anonymous', 'supervision'] as const) {
+			expect(
+				shouldShowAudienceSelector({
+					...crowded,
+					chatType,
+					modality: undefined
+				})
+			).toBe(false);
 		}
 	});
 

@@ -82,7 +82,11 @@ import { chatTransportService } from '../../services/chatTransportService';
 import { extractMentionedUserIds } from '../../utils/messageMentions';
 import { decodeUsernameSafely } from '../../utils/encryptionHelpers';
 import { SESSION_LIST_TYPES } from '../session/sessionHelpers';
-import { getModality, Modality } from '../session/getModality';
+import {
+	getModality,
+	getModalityIfKnown,
+	Modality
+} from '../session/getModality';
 import { resolveAssignedConsultantLabel } from '../session/assignedConsultantLabel';
 import { STATUS_ENQUIRY } from '../../globalState/interfaces/SessionsDataInterface';
 import {
@@ -1006,8 +1010,9 @@ export const MessageSubmitInterfaceComponent = ({
 		return hasAskerAuthority && !hasConsultantAuthority;
 	}, [userData]);
 	// ADR-006 modality: the recipient picker exists only in the event chat
-	// type (a self-help group's chat, SELF_HELP). See audienceSelectorVisibility.
-	const audienceModality = getModality(activeSession);
+	// type (a self-help group's chat, SELF_HELP). An unknown type stays
+	// undefined so the picker fails safe. See audienceSelectorVisibility.
+	const audienceModality = getModalityIfKnown(activeSession);
 	const retainsGroupAudience = retainsGroupAudienceSelection({
 		chatType: currentChatType,
 		modality: audienceModality,
