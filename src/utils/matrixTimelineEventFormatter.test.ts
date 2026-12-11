@@ -734,14 +734,17 @@ describe('forwarded messages (P1 v2.0.21, FE#2926)', () => {
 			makeEvent({
 				'msgtype': 'm.text',
 				'body': 'Hallo',
-				'org.oriso.forwarded': { senderName: 'Marge Simpson', ts: 1 }
+				'org.oriso.forwarded': {
+					senderName: 'Marge Simpson',
+					ts: 1765400000000
+				}
 			}),
 			null,
 			'encrypted'
 		);
 		expect(formatted.forwarded).toEqual({
 			senderName: 'Marge Simpson',
-			ts: 1
+			ts: 1765400000000
 		});
 	});
 
