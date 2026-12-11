@@ -6,6 +6,7 @@ import type { SessionSupervisor } from '../../api/apiGetSessionSupervisors';
 import { apiRemoveSessionSupervisor } from '../../api/apiRemoveSessionSupervisor';
 import { apiReplaceSessionSupervisor } from '../../api/apiReplaceSessionSupervisor';
 import { filterEligibleSupervisorConsultants } from '../sessionHeader/supervisorDirectory';
+import { isPublishableCounsellorName } from '../session/assignedConsultantLabel';
 import {
 	ManagedPeopleSource,
 	ManagedPerson,
@@ -32,8 +33,13 @@ export interface SupervisionPeopleSourceOptions {
 }
 
 export type SupervisionChange =
-	| { kind: 'added'; name: string }
-	| { kind: 'removed'; name: string }
+	/**
+	 * `name` is the staff-facing name (dialog, toast). `publicName` is the
+	 * supervisor's public display name, absent when there is none: only it
+	 * may reach the advice seeker (#1486).
+	 */
+	| { kind: 'added'; name: string; publicName?: string }
+	| { kind: 'removed'; name: string; publicName?: string }
 	| {
 			kind: 'replaced';
 			from: string;
@@ -53,6 +59,22 @@ const announce = (
 	} catch {
 		// The change itself succeeded.
 	}
+};
+
+/** The display name the advice seeker may read: never a login or encoded name. */
+const publicNameOf = (
+	consultant: Consultant | undefined
+): string | undefined => {
+	const name = consultant?.displayName?.trim();
+	if (!name || !isPublishableCounsellorName(name)) return undefined;
+	const login = consultant?.username?.trim().toLowerCase();
+	return login && name.toLowerCase() === login ? undefined : name;
+};
+
+/** `{ publicName }` only when there is one, so the change stays minimal. */
+const withPublicName = (consultant: Consultant | undefined) => {
+	const publicName = publicNameOf(consultant);
+	return publicName ? { publicName } : {};
 };
 
 const consultantName = (consultant: Consultant): string =>
@@ -141,7 +163,15 @@ export const createSupervisionPeopleSource = ({
 		},
 		addPerson: async (candidate, { reason }) => {
 			await apiAddSessionSupervisor(sessionId, candidate.id, reason);
-			announce(onChanged, { kind: 'added', name: candidate.name });
+			announce(onChanged, {
+				kind: 'added',
+				name: candidate.name,
+				...withPublicName(
+					directory.find(
+						({ consultantId }) => consultantId === candidate.id
+					)
+				)
+			});
 		},
 		/**
 		 * One server step (#2494 *6): the server checks the new person first,
@@ -171,7 +201,19 @@ export const createSupervisionPeopleSource = ({
 		},
 		removePerson: async (person) => {
 			await apiRemoveSessionSupervisor(sessionId, Number(person.id));
-			announce(onChanged, { kind: 'removed', name: person.name });
+			const removed = supervisors.find(
+				({ id }) => String(id) === person.id
+			);
+			announce(onChanged, {
+				kind: 'removed',
+				name: person.name,
+				...withPublicName(
+					directory.find(
+						({ consultantId }) =>
+							consultantId === removed?.supervisorConsultantId
+					)
+				)
+			});
 		}
 	};
 };

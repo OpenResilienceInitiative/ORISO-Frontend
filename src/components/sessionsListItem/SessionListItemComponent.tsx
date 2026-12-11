@@ -868,6 +868,27 @@ export const SessionListItemComponent = ({
 		return parsed.cleanedMessage;
 	}, [plainTextLastMessage, userData?.userName]);
 
+	// #2934: old handover notices may carry a counsellor login (Frank, 11 Dec:
+	// replaced on display for the advice seeker; the stored data stays).
+	const maskLoginsFor = useMemo(
+		() =>
+			isAsker &&
+			parseMessagePrefixes(plainTextLastMessage).isSystemNotification
+				? {
+						language: sessionItem?.language,
+						knownCounsellors: activeSession?.consultant
+							? [activeSession.consultant]
+							: []
+					}
+				: undefined,
+		[
+			isAsker,
+			plainTextLastMessage,
+			sessionItem?.language,
+			activeSession?.consultant
+		]
+	);
+
 	// Close dropdown when clicking outside
 	useEffect(() => {
 		const handleClickOutside = (e: MouseEvent) => {
@@ -1924,6 +1945,7 @@ export const SessionListItemComponent = ({
 										/>
 									) : (
 										<SessionListItemLastMessage
+											maskLoginsFor={maskLoginsFor}
 											lastMessage={
 												displayLastMessage
 													? displayLastMessage
@@ -2423,6 +2445,7 @@ export const SessionListItemComponent = ({
 										// message keeps its first line.
 										<div className="sessionsListItem__previewOneLine">
 											<SessionListItemLastMessage
+												maskLoginsFor={maskLoginsFor}
 												lastMessage={displayLastMessage}
 												lastMessageType={null}
 												language={language}
@@ -2436,6 +2459,7 @@ export const SessionListItemComponent = ({
 										caseHandoverInRow && appointmentAction
 									) && (
 										<SessionListItemLastMessage
+											maskLoginsFor={maskLoginsFor}
 											lastMessage={
 												caseHandoverContentLocked
 													? translate(

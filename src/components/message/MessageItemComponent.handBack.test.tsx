@@ -182,3 +182,45 @@ describe('MessageItemComponent — case hand-back card (#2934)', () => {
 		).toBeNull();
 	});
 });
+
+/*
+ * ORISO-Frontend#2934 (Frank, 11 Dec): cards stored before the fix still name
+ * the counsellor by login. The stored message stays; the advice seeker reads
+ * the neutral label (or the display name) in its place. Counsellors still see
+ * the stored text.
+ */
+describe('MessageItemComponent — old handover cards with a login (#2934)', () => {
+	const legacy = card({
+		username: 'mona.simpson_at_trail.ist',
+		description:
+			'Ihre bisherige Beratungsperson ist vorübergehend abwesend. mona.simpson_at_trail.ist übernimmt in dieser Zeit Ihre Beratung.',
+		handover: {
+			requestId: 7,
+			clientConsent: 'NONE',
+			accessType: 'TAKEOVER'
+		}
+	});
+
+	it('shows the advice seeker no login in the card body', () => {
+		const { container } = renderNotice({
+			raw: legacy,
+			senderId: MOCK_CONSULTANT_MATRIX_ID,
+			viewer: 'asker'
+		});
+		expect(container.textContent).not.toMatch(/mona\.simpson|_at_/i);
+		expect(container.textContent).toContain(
+			'Eine andere Beratungsperson übernimmt in dieser Zeit Ihre Beratung.'
+		);
+	});
+
+	it('leaves the stored text for a counsellor', () => {
+		const { container } = renderNotice({
+			raw: legacy,
+			senderId: MOCK_CONSULTANT_MATRIX_ID,
+			viewer: 'consultant'
+		});
+		expect(container.textContent).toContain(
+			'mona.simpson_at_trail.ist übernimmt'
+		);
+	});
+});

@@ -162,6 +162,7 @@ import {
 	resolveOwnConsultantName
 } from './messageNameUtils';
 import { useMatrixRoomUsers } from '../../hooks/useMatrixRoomUsers';
+import { maskCounsellorLogins } from '../../utils/maskCounsellorLogins';
 import { ConsultantListContext } from '../../globalState/provider/ConsultantListProvider';
 import { AggregatedReaction } from '../../utils/messageRelations';
 import { ReactComponent as DeliverySentIcon } from '../../resources/img/icons/delivery-sent.svg';
@@ -1467,12 +1468,31 @@ export const MessageItemComponent = ({
 		supervisorReplacedText?.title ||
 		parsedMessage.systemNotificationTitle ||
 		translate('message.systemNotificationTitle');
-	const systemNotificationDescription =
+	/* #2934 (Frank, 11 Dec): notices stored before the fix may name a
+	   counsellor by login. The advice seeker reads the display name or the
+	   neutral label instead; the stored message stays as it is. */
+	const viewerIsAdviceSeeker =
+		!hasUserAuthority(AUTHORITIES.CONSULTANT_DEFAULT, userData) &&
+		(hasUserAuthority(AUTHORITIES.ASKER_DEFAULT, userData) ||
+			hasUserAuthority(AUTHORITIES.ANONYMOUS_DEFAULT, userData) ||
+			(userData?.userRoles || []).includes('USER') ||
+			(userData?.userRoles || []).includes('ANONYMOUS'));
+	const forAdviceSeeker = (text?: string | null) =>
+		text && viewerIsAdviceSeeker && isSystemNotification
+			? maskCounsellorLogins(text, {
+					language: activeSession?.item?.language,
+					knownCounsellors: activeSession?.consultant
+						? [activeSession.consultant]
+						: []
+				})
+			: text;
+	const systemNotificationDescription = forAdviceSeeker(
 		renewedText?.description ||
-		consultantRenamedText?.description ||
-		supervisorReplacedText?.description ||
-		parsedMessage.systemNotificationDescription ||
-		parsedMessage.cleanedMessage;
+			consultantRenamedText?.description ||
+			supervisorReplacedText?.description ||
+			parsedMessage.systemNotificationDescription ||
+			parsedMessage.cleanedMessage
+	);
 	const systemNotificationReasonLabel = neutralLegacyReasonLabel(
 		translate,
 		parsedMessage.systemNotificationReasonLabel
@@ -1498,20 +1518,22 @@ export const MessageItemComponent = ({
 	   language; never the internal reason or explanation). It is what the
 	   advice seeker is meant to read, so the generic client wording only fills
 	   in when the server sent none. */
-	const systemNotificationBody = isInquiryAcceptedEvent
-		? acceptedDescription
-		: isClientWordedHandBack(parsedMessage)
-			? parsedMessage.systemNotificationUsername
-				? translate('caseHandover.systemMessage.handBackBody', {
-						advisor: parsedMessage.systemNotificationUsername
-					})
-				: translate('caseHandover.systemMessage.handBackBodyNoName')
-			: isClientWordedTakeover(parsedMessage) &&
-				  !parsedMessage.systemNotificationDescription?.trim()
-				? translate('caseHandover.systemMessage.tookOverBody', {
-						advisor: parsedMessage.systemNotificationUsername
-					})
-				: parsedMessage.systemNotificationDescription;
+	const systemNotificationBody = forAdviceSeeker(
+		isInquiryAcceptedEvent
+			? acceptedDescription
+			: isClientWordedHandBack(parsedMessage)
+				? parsedMessage.systemNotificationUsername
+					? translate('caseHandover.systemMessage.handBackBody', {
+							advisor: parsedMessage.systemNotificationUsername
+						})
+					: translate('caseHandover.systemMessage.handBackBodyNoName')
+				: isClientWordedTakeover(parsedMessage) &&
+					  !parsedMessage.systemNotificationDescription?.trim()
+					? translate('caseHandover.systemMessage.tookOverBody', {
+							advisor: parsedMessage.systemNotificationUsername
+						})
+					: parsedMessage.systemNotificationDescription
+	);
 	const renderedMessageWithoutPrefix =
 		renderedMessage && passageBlurs?.length
 			? applyPassageBlursToHtml(renderedMessage, passageBlurs, {

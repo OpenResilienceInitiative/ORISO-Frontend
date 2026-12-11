@@ -39,3 +39,14 @@ export const buildSupervisorSystemMessagePayload = (
 			}
 		)
 	});
+
+/**
+ * #1486 / #2934 (Frank, 11 Dec): the notice lands in the case room, where the
+ * advice seeker reads it. It names the supervisor by their public display
+ * name, otherwise by the neutral role — never by real name or login.
+ */
+export const seekerFacingSupervisorName = (
+	change: { name: string; publicName?: string },
+	translate: (key: string) => string
+): string =>
+	change.publicName?.trim() || translate('supervision.panel.role.supervisor');
