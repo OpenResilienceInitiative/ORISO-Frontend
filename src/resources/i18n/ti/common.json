@@ -2192,33 +2192,10 @@
 			"counsellors": "ኣማኸርቲ",
 			"moderators": "መራሕቲ ዘተ",
 			"all": "ኩሉ",
-			"multiCount": "{{count}} ሰባት",
 			"sendToAll": "ናብ ኩሉ ስደድ",
-			"openMenu": "ናይ ተቐባሊ ዝርዝር ክፈት",
-			"menuAriaLabel": "ናይ ተቐባሊ ምርጫ",
-			"closeMenu": "ናይ ተቐባሊ ዝርዝር ዕጸው",
-			"menuSubheading": "እዛ መልእኽቲ መን ክርእያ ከም ዝኽእል ምረጽ",
-			"menuHeading": "ተቐበልቲ ምረጽ",
-			"clientsSelectSuffix": "ምኽሪ ዝደልዩ ምረጽ",
-			"clientsSelected": "{{count}} ምኽሪ ዝደልዩ ተመሪጾም",
-			"clientsSelectAll": "ኩሎም ምኽሪ ዝደልዩ ምረጽ",
-			"counsellorsSelect": "ኩሎም ኣማኸርቲ ምረጽ",
-			"counsellorsSelected": "{{count}} ኣማኸርቲ ተመሪጾም",
-			"moderatorsSelect": "ኩሎም መራሕቲ ዘተ ምረጽ",
-			"moderatorsSelected": "{{count}} መራሕቲ ዘተ ተመሪጾም",
 			"clientsEmpty": "ኣብዚ ክፍሊ ምኽሪ ዝደልዩ የለዉን",
 			"counsellorsEmpty": "ኣብዚ ክፍሊ ኣማኸርቲ የለዉን",
-			"moderatorsEmpty": "ኣብዚ ክፍሊ መራሕቲ ዘተ የለዉን",
-			"toggleSection": "ክፍሊ ቀያይር",
-			"selectAllBottom": "ኩሉ ምረጽ",
-			"unresolved": {
-				"headline": "በጃኹም ተቐበልቲ ኣረጋግጹ",
-				"text": "ዝተመርጹ ተቐበልቲ ንዚ ዕላል እዚ ክረጋገጹ ኣይከኣሉን። ተቐበልቲ እንደገና ምረጹ፡ ድሕሪኡ ስደዱ። ጽሑፍኩም ኣብዚ ቦታ ይጸንሕ።"
-			},
-			"attachmentBlocked": {
-				"headline": "ፋይላት ንኹሉ ጥራይ ይኸዱ",
-				"text": "ፋይላትን ናይ ድምጺ መልእኽትታትን ናብ ዝተመርጹ ብጾት ጥራይ ክድረቱ ኣይክእሉን። ምስ ኩሉ ንምክፋል «ኩሎም» ምረጹ፡ ወይ ኣብ ክንዳኡ ጽሑፍ መልእኽቲ ስደዱ። ፋይልኩም ወይ ቅጂኹም ይዕቀብ።"
-			}
+			"moderatorsEmpty": "ኣብዚ ክፍሊ መራሕቲ ዘተ የለዉን"
 		},
 		"edit": {
 			"cancel": "ምስትኽኻል ሰርዝ",

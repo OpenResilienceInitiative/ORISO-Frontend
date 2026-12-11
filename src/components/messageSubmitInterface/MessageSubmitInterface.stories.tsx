@@ -20,10 +20,7 @@ import '../session/session.styles.scss';
 import { resetTemporaryAccount } from '../temporaryAccount/temporaryAccountStore';
 import { focusSessionChromeOnPointerDown } from '../session/focusSessionChrome';
 import { Modality } from '../session/getModality';
-import {
-	expectInsideOutline,
-	resolveColour
-} from '../../../.storybook/outlineAssertions';
+import { expectInsideOutline } from '../../../.storybook/outlineAssertions';
 import { expectToolbarAboveText } from '../../../.storybook/composerRowAssertions';
 import { expectReachableAtCentre } from '../../../.storybook/hitTestAssertions';
 import {
@@ -1251,13 +1248,14 @@ export const EditingMessageMobile: Story = {
 };
 
 export const GroupChat: Story = {
-	name: 'Group chat (multiple recipients)',
+	name: 'Gesprächskreis — no recipient menu, sends to everyone',
 	render: () => (
 		<ComposerShell
 			activeSession={buildMockGroupSession()}
 			roomMembers={storybookGroupRoomMembers}
 		/>
-	)
+	),
+	play: async ({ canvasElement }) => expectNoRecipientPicker(canvasElement)
 };
 
 export const GroupComposerShortVisualViewport: Story = {
@@ -1275,17 +1273,10 @@ export const GroupComposerShortVisualViewport: Story = {
 	play: async ({ canvas, canvasElement, userEvent }) => {
 		const viewport = window.visualViewport;
 		if (!viewport) throw new Error('This story needs the visual viewport');
-		const audience = await waitFor(() => {
-			const selector = canvasElement.querySelector<HTMLElement>(
-				'.textarea__audienceSelector'
-			);
-			expect(selector).toBeVisible();
-			return selector!;
-		});
-		const shell = audience.closest<HTMLElement>(
+		const editor = await canvas.findByRole('textbox');
+		const shell = editor.closest<HTMLElement>(
 			'.textarea__wrapper-send-message'
 		)!;
-		const editor = await canvas.findByRole('textbox');
 		await userEvent.click(editor);
 		await userEvent.keyboard('Draft above the keyboard');
 
@@ -1302,9 +1293,6 @@ export const GroupComposerShortVisualViewport: Story = {
 		await waitFor(() => {
 			const card = shell.getBoundingClientRect();
 			expect(card.height).toBeLessThanOrEqual(heightLimit);
-			expect(audience.getBoundingClientRect().bottom).toBeLessThanOrEqual(
-				card.bottom + 1
-			);
 
 			const line = editor.querySelector('p')!;
 			const lineHeight = Number.parseFloat(
@@ -1331,56 +1319,10 @@ export const GroupComposerShortVisualViewport: Story = {
 	}
 };
 
-/** Production caller: both split segments must return focus after Escape. */
-export const RecipientMenuKeyboard: Story = {
-	...GroupChat,
-	name: 'Recipient menu — Escape restores keyboard focus',
-	play: async ({ canvasElement }) => {
-		const canvas = within(canvasElement);
-		await waitFor(() =>
-			expect(
-				canvasElement.querySelectorAll(
-					'.textarea__audienceSelector .splitButton > button'
-				)
-			).toHaveLength(2)
-		);
-		const triggers = Array.from(
-			canvasElement.querySelectorAll<HTMLButtonElement>(
-				'.textarea__audienceSelector .splitButton > button'
-			)
-		);
-		for (const trigger of triggers) {
-			trigger.focus();
-			await userEvent.keyboard('{Enter}');
-			await waitFor(() =>
-				expect(trigger.getAttribute('aria-expanded')).toBe('true')
-			);
-			const dialog = await canvas.findByRole('dialog');
-			const popupButton =
-				dialog.querySelector<HTMLButtonElement>('button')!;
-			popupButton.focus();
-			await expect(document.activeElement).toBe(popupButton);
-			await userEvent.keyboard('{Escape}');
-			await waitFor(() =>
-				expect(trigger.getAttribute('aria-expanded')).toBe('false')
-			);
-			await expect(canvas.queryByRole('dialog')).toBeNull();
-			await expect(document.activeElement).toBe(trigger);
-		}
-		const closedEscape = new KeyboardEvent('keydown', {
-			key: 'Escape',
-			bubbles: true,
-			cancelable: true
-		});
-		document.dispatchEvent(closedEscape);
-		await expect(closedEscape.defaultPrevented).toBe(false);
-	}
-};
-
 /**
- * The recipient picker exists only in the event chat type (a self-help
- * group's chat, ADR-006 SELF_HELP). Product owner, 11 Dec 2026: "This menu
- * only makes sense for the event chat type … take it out everywhere else."
+ * The "send to only some people" feature and its recipient menu were removed
+ * from every chat (product owner, 11 Dec 2026): every message goes to the
+ * whole room it is written in.
  */
 async function expectNoRecipientPicker(canvasElement: HTMLElement) {
 	const canvas = within(canvasElement);
@@ -1394,7 +1336,7 @@ async function expectNoRecipientPicker(canvasElement: HTMLElement) {
 }
 
 export const Supervisor: Story = {
-	name: 'Supervisor aside — no recipient picker',
+	name: 'Supervisor aside — no recipient menu',
 	render: () => (
 		<ComposerShell
 			activeSession={buildMockActiveSession()}
@@ -1406,7 +1348,7 @@ export const Supervisor: Story = {
 };
 
 export const SupervisorInEventChat: Story = {
-	name: 'Supervisor aside in a self-help group — no recipient picker',
+	name: 'Supervisor in a Gesprächskreis — no recipient menu',
 	render: () => (
 		<ComposerShell
 			activeSession={buildMockGroupSession()}
@@ -1418,7 +1360,7 @@ export const SupervisorInEventChat: Story = {
 };
 
 export const InternalGroupChat: Story = {
-	name: 'Colleagues chat (Kolleg:innen) — no recipient picker',
+	name: 'Colleagues chat (Kolleg:innen) — no recipient menu',
 	render: () => (
 		<ComposerShell
 			activeSession={buildMockInternalGroupSession()}
@@ -1427,76 +1369,6 @@ export const InternalGroupChat: Story = {
 		/>
 	),
 	play: async ({ canvasElement }) => expectNoRecipientPicker(canvasElement)
-};
-
-export const RecipientMenuOpen: Story = {
-	name: 'Recipient menu open — event chat, quiet outline, ✕ inside',
-	render: () => (
-		<ComposerShell
-			activeSession={buildMockGroupSession()}
-			roomMembers={storybookGroupRoomMembers}
-			shellHeight={760}
-		/>
-	),
-	play: async ({ canvasElement }) => {
-		const canvas = within(canvasElement);
-		const trigger = await waitFor(() => {
-			const button = canvasElement.querySelector<HTMLButtonElement>(
-				'.textarea__audienceSelector .splitButton > button'
-			);
-			expect(button).not.toBeNull();
-			return button!;
-		});
-		await userEvent.click(trigger);
-		const menu = await canvas.findByRole('dialog');
-		const style = getComputedStyle(menu);
-		// Quiet outline role, not the brand red frame.
-		await expect(style.borderTopWidth).toBe('1px');
-		await expect(style.borderTopColor).toBe(
-			resolveColour('var(--m3-outline-variant, #c4c7c8)', menu)
-		);
-		await expect(style.borderTopColor).not.toBe(
-			resolveColour('var(--m3-primary-container, #cc1e1c)', menu)
-		);
-		const close = within(menu).getByRole('button', {
-			name: /Senden-an-Menü schließen|Close send-to menu/
-		});
-		await expectInsideOutline(menu, close);
-		// No own colour: the ✕ sits on the menu's own surface.
-		await expect(getComputedStyle(close).backgroundColor).toBe(
-			style.backgroundColor
-		);
-		// The heading never slides under the ✕.
-		const heading = menu.querySelector<HTMLElement>(
-			'.textarea__audienceSelectorMenuHeading'
-		)!;
-		const headingText = document.createRange();
-		headingText.selectNodeContents(heading);
-		await expect(
-			headingText.getBoundingClientRect().right
-		).toBeLessThanOrEqual(close.getBoundingClientRect().left + 0.5);
-		// A long roster scrolls inside the line instead of spilling past it.
-		// Only the roster scrolls: the ✕ and the heading never scroll, so
-		// nothing slides under the ✕ and covers a section's chevron.
-		const roster = menu.querySelector<HTMLElement>(
-			'.textarea__audienceSelectorMenuSections'
-		)!;
-		await expect(['auto', 'scroll']).toContain(
-			getComputedStyle(roster).overflowY
-		);
-		menu.style.maxHeight = '220px';
-		await waitFor(() =>
-			expect(roster.scrollHeight).toBeGreaterThan(roster.clientHeight)
-		);
-		roster.scrollTop = roster.scrollHeight;
-		await waitFor(() => expect(roster.scrollTop).toBeGreaterThan(0));
-		await expectInsideOutline(menu, close);
-		await expectReachableAtCentre(close);
-		const footer = menu.querySelector<HTMLElement>(
-			'.textarea__audienceSelectorMenuFooter'
-		);
-		if (footer) await expectInsideOutline(menu, footer);
-	}
 };
 
 export const Mobile: Story = {
@@ -1884,272 +1756,6 @@ export const MaximisedPlusMenuAboveEditorTablet: Story = {
 	play: async ({ canvasElement }) => {
 		await expectMaximisedPlusMenuOnTop(canvasElement);
 	}
-};
-
-const LONG_RECIPIENT = 'P. BouvierMitSehrLangemNachnamen';
-const recipientLayoutMembers = [
-	...storybookGroupRoomMembers,
-	{
-		userId: '@andrea:beratung.local',
-		name: 'Patty BouvierMitSehrLangemNachnamen'
-	}
-];
-const RecipientLayoutScenario = ({
-	productionSessionFade = true
-}: {
-	productionSessionFade?: boolean;
-}) => (
-	<ComposerShell
-		productionSessionFade={productionSessionFade}
-		activeSession={buildMockGroupSession()}
-		roomMembers={recipientLayoutMembers}
-		autoFocusEditor={false}
-	/>
-);
-const overlaps = (a: DOMRect, b: DOMRect) =>
-	Math.min(a.right, b.right) - Math.max(a.left, b.left) > 0.5 &&
-	Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 0.5;
-
-async function expectRecipientClearOfComposer(
-	canvasElement: HTMLElement,
-	reserveEditor: boolean
-) {
-	await document.fonts.ready;
-	await waitFor(() => {
-		const card = canvasElement.querySelector<HTMLElement>(
-			'.textarea__wrapper-send-message'
-		)!;
-		expect(
-			card
-				.getAnimations()
-				.some((animation) => animation.playState === 'running')
-		).toBe(false);
-		const fade = card.closest<HTMLElement>('.session__gameInputFadeTarget');
-		if (fade)
-			expect(
-				fade
-					.getAnimations()
-					.some((animation) => animation.playState === 'running')
-			).toBe(false);
-		const selector = canvasElement.querySelector<HTMLElement>(
-			'.textarea__audienceSelector'
-		)!;
-		const chip = selector
-			.querySelector<HTMLElement>('.splitButton')!
-			.getBoundingClientRect();
-		expect(Math.round(chip.height)).toBe(32);
-		const cardBox = card.getBoundingClientRect();
-		expect(chip.left).toBeGreaterThanOrEqual(cardBox.left - 0.5);
-		expect(chip.right).toBeLessThanOrEqual(cardBox.right + 0.5);
-		expect(chip.bottom).toBeLessThanOrEqual(cardBox.bottom + 0.5);
-		const controls = Array.from(
-			canvasElement.querySelectorAll<HTMLElement>(
-				'.textarea__figmaToolbar button, .textarea__attachmentSelect button'
-			)
-		);
-		for (const control of controls) {
-			const box = control.getBoundingClientRect();
-			if (box.width && box.height)
-				expect(
-					overlaps(chip, box),
-					`recipient overlaps ${control.getAttribute('aria-label')}`
-				).toBe(false);
-		}
-		const editor =
-			canvasElement.querySelector<HTMLElement>('.ProseMirror')!;
-		const text = editor.querySelector<HTMLElement>('p')!;
-		expect(editor.getBoundingClientRect().height).toBeGreaterThan(0);
-		expect(
-			overlaps(
-				chip,
-				(reserveEditor ? editor : text).getBoundingClientRect()
-			),
-			'recipient overlaps editable text'
-		).toBe(false);
-	});
-}
-
-async function recipientLayoutJourney(
-	canvasElement: HTMLElement,
-	reserveEditor: boolean
-) {
-	await waitFor(() =>
-		expect(
-			canvasElement.querySelector(
-				'.textarea__audienceSelector .splitButton'
-			)
-		).not.toBeNull()
-	);
-	const canvas = within(canvasElement);
-	const toggle = () =>
-		canvasElement.querySelector<HTMLButtonElement>(
-			'.textarea__audienceSelector .splitButton__trailing'
-		)!;
-	// Explicitly choose All so per-chat memory from another scenario cannot
-	// substitute a previously narrowed audience for this geometry check.
-	await userEvent.click(toggle());
-	const allDialog = await canvas.findByRole('dialog');
-	await userEvent.click(
-		allDialog.querySelector<HTMLButtonElement>(
-			'.textarea__audienceSelectorMenuSelectAll'
-		)!
-	);
-	await userEvent.keyboard('{Escape}');
-	await waitFor(() =>
-		expect(
-			canvasElement.querySelector(
-				'.textarea__audienceSelector .splitButton__label'
-			)?.textContent
-		).toBe('Alle')
-	);
-	await expectRecipientClearOfComposer(canvasElement, reserveEditor);
-	await userEvent.click(toggle());
-	const dialog = await canvas.findByRole('dialog');
-	for (const button of Array.from(
-		dialog.querySelectorAll<HTMLButtonElement>(
-			'.textarea__audienceSelectorSectionChevron'
-		)
-	)) {
-		if (button.getAttribute('aria-expanded') === 'false')
-			await userEvent.click(button);
-	}
-	await userEvent.click(
-		within(dialog).getByRole('button', {
-			name: LONG_RECIPIENT
-		})
-	);
-	await userEvent.keyboard('{Escape}');
-	await waitFor(() =>
-		expect(
-			canvasElement.querySelector(
-				'.textarea__audienceSelector .splitButton__label'
-			)?.textContent
-		).toBe(LONG_RECIPIENT)
-	);
-	await expectRecipientClearOfComposer(canvasElement, reserveEditor);
-	const editor = canvasElement.querySelector<HTMLElement>('.ProseMirror')!;
-	await userEvent.click(editor);
-	await userEvent.keyboard('Eine Nachricht an die Gruppe.');
-	await expectRecipientClearOfComposer(canvasElement, reserveEditor);
-	const expand =
-		canvasElement.querySelector<HTMLButtonElement>(
-			'.textarea__figmaToolbar button[aria-label="Maximieren"]'
-		) ||
-		Array.from(
-			canvasElement.querySelectorAll<HTMLButtonElement>(
-				'.textarea__figmaToolbar button'
-			)
-		).find((button) =>
-			/maxim|expand|vergröß/i.test(
-				button.getAttribute('aria-label') || ''
-			)
-		);
-	// Up to 899 px the control lives in the plus menu (Frank, 03.11.).
-	if (expand) {
-		await userEvent.click(expand);
-	} else {
-		await choosePlusMenuItem(canvasElement, 'Editor vergrößern');
-	}
-	await waitFor(() =>
-		expect(
-			canvasElement.querySelector(
-				'.textarea__wrapper-send-message--expanded'
-			)
-		).not.toBeNull()
-	);
-	await expectRecipientClearOfComposer(canvasElement, reserveEditor);
-	await expect(
-		canvasElement
-			.querySelector('.textarea__wrapper-send-message--expanded')!
-			.getBoundingClientRect().height
-	).toBeGreaterThan(window.innerHeight * 0.5);
-	const viewport = window.visualViewport;
-	const viewTop = viewport?.offsetTop || 0;
-	const viewLeft = viewport?.offsetLeft || 0;
-	const viewBottom = viewTop + (viewport?.height || window.innerHeight);
-	const viewRight = viewLeft + (viewport?.width || window.innerWidth);
-	await waitFor(() => {
-		const card = canvasElement.querySelector<HTMLElement>(
-			'.textarea__wrapper-send-message--expanded'
-		)!;
-		const cardBox = card.getBoundingClientRect();
-		const recipient = canvasElement
-			.querySelector<HTMLElement>('.textarea__audienceSelector')!
-			.getBoundingClientRect();
-		expect(
-			cardBox.top,
-			'expanded composer must remain below the viewport top'
-		).toBeGreaterThanOrEqual(viewTop - 0.5);
-		expect(
-			cardBox.bottom,
-			'expanded composer must remain above the viewport bottom'
-		).toBeLessThanOrEqual(viewBottom + 0.5);
-		expect(cardBox.left).toBeGreaterThanOrEqual(viewLeft - 0.5);
-		expect(cardBox.right).toBeLessThanOrEqual(viewRight + 0.5);
-		expect(
-			recipient.bottom,
-			'recipient must remain reachable inside the visible viewport'
-		).toBeLessThanOrEqual(viewBottom + 0.5);
-	});
-	const fade = canvasElement.querySelector<HTMLElement>(
-		'.session__gameInputFadeTarget'
-	);
-	if (fade) {
-		await expect(getComputedStyle(fade).transform).toBe('none');
-		const collapse = Array.from(
-			canvasElement.querySelectorAll<HTMLButtonElement>(
-				'.textarea__figmaToolbar button'
-			)
-		).find((button) =>
-			/minim|verkleiner/i.test(button.getAttribute('aria-label') || '')
-		);
-		if (collapse) {
-			await userEvent.click(collapse);
-		} else {
-			await choosePlusMenuItem(canvasElement, 'Editor verkleinern');
-		}
-		await waitFor(() =>
-			expect(
-				canvasElement.querySelector(
-					'.textarea__wrapper-send-message--expanded'
-				)
-			).toBeNull()
-		);
-		await expect(getComputedStyle(fade).transform).not.toBe('none');
-	}
-}
-
-export const RecipientLayoutPhone: Story = {
-	name: 'Recipient layout — 390px All, long target and expanded',
-	globals: phone390Globals,
-	render: () => <RecipientLayoutScenario />,
-	play: async ({ canvasElement }) =>
-		recipientLayoutJourney(canvasElement, true)
-};
-export const RecipientLayoutTablet: Story = {
-	name: 'Recipient layout — 820px All, long target and expanded',
-	parameters: {
-		viewport: {
-			options: {
-				recipientTablet820: {
-					name: 'Recipient tablet 820',
-					styles: { width: '820px', height: '1180px' },
-					type: 'tablet'
-				}
-			}
-		}
-	},
-	globals: { viewport: { value: 'recipientTablet820' } },
-	render: () => <RecipientLayoutScenario />,
-	play: async ({ canvasElement }) =>
-		recipientLayoutJourney(canvasElement, true)
-};
-export const RecipientLayoutDesktop: Story = {
-	name: 'Recipient layout — desktop retains the shared control',
-	globals: desktop1440Globals,
-	render: () => <RecipientLayoutScenario productionSessionFade={false} />,
-	play: async ({ canvasElement }) =>
-		recipientLayoutJourney(canvasElement, false)
 };
 
 /**

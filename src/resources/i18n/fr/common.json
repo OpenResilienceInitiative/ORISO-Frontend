@@ -2218,33 +2218,10 @@
 			"counsellors": "Conseiller·ères",
 			"moderators": "Modérateur·rices",
 			"all": "Tous",
-			"multiCount": "{{count}} personnes",
 			"sendToAll": "Envoyer à tous",
-			"openMenu": "Ouvrir le menu des destinataires",
-			"menuAriaLabel": "Sélecteur des destinataires",
-			"closeMenu": "Fermer le menu des destinataires",
-			"menuSubheading": "Choisissez qui peut voir ce message",
-			"menuHeading": "Choisir les destinataires",
-			"clientsSelectSuffix": "Sélectionner les personnes en quête de conseils",
-			"clientsSelected": "{{count}} personnes en quête de conseils sélectionnées",
-			"clientsSelectAll": "Sélectionner toutes les personnes en quête de conseils",
-			"counsellorsSelect": "Sélectionner tous les conseiller·ères",
-			"counsellorsSelected": "{{count}} conseiller·ères sélectionné·es",
-			"moderatorsSelect": "Sélectionner tous les modérateur·rices",
-			"moderatorsSelected": "{{count}} modérateur·rices sélectionné·es",
 			"clientsEmpty": "Aucune personne en quête de conseils dans cette salle",
 			"counsellorsEmpty": "Aucun·e conseiller·ère dans cette salle",
-			"moderatorsEmpty": "Aucun·e modérateur·rice dans cette salle",
-			"toggleSection": "Basculer la section",
-			"selectAllBottom": "Tout sélectionner",
-			"unresolved": {
-				"headline": "Veuillez vérifier les destinataires",
-				"text": "Les destinataires sélectionnés n’ont pas pu être confirmés pour cette discussion. Choisissez à nouveau les destinataires, puis envoyez. Votre texte reste dans ce champ."
-			},
-			"attachmentBlocked": {
-				"headline": "Les fichiers sont envoyés à tout le monde",
-				"text": "Les fichiers et les messages vocaux ne peuvent pas être limités à certains collègues. Choisissez « Tous » pour les partager avec tout le monde, ou envoyez plutôt un message texte. Votre fichier ou enregistrement est conservé."
-			}
+			"moderatorsEmpty": "Aucun·e modérateur·rice dans cette salle"
 		},
 		"edit": {
 			"cancel": "Annuler la modification",

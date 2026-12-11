@@ -2231,33 +2231,10 @@
 			"counsellors": "Counsellors",
 			"moderators": "Moderators",
 			"all": "All",
-			"multiCount": "{{count}} persons",
 			"sendToAll": "Send to all",
-			"openMenu": "Open send-to menu",
-			"menuAriaLabel": "Send to selector",
-			"closeMenu": "Close send-to menu",
-			"menuSubheading": "Choose who should see this message",
-			"menuHeading": "Select recipients",
-			"clientsSelectSuffix": "Client Select",
-			"clientsSelected": "{{count}} Clients Selected",
-			"clientsSelectAll": "Select All Clients",
-			"counsellorsSelect": "Select All Counsellors",
-			"counsellorsSelected": "{{count}} Counsellors Selected",
-			"moderatorsSelect": "Select All Moderators",
-			"moderatorsSelected": "{{count}} Moderators Selected",
 			"clientsEmpty": "No clients are in this room",
 			"counsellorsEmpty": "No counsellors are in this room",
-			"moderatorsEmpty": "No moderators are in this room",
-			"toggleSection": "Toggle section",
-			"selectAllBottom": "Select All",
-			"unresolved": {
-				"headline": "Please check the recipients",
-				"text": "The selected recipients could not be confirmed for this chat. Choose the recipients again, then send. Your text stays in this field."
-			},
-			"attachmentBlocked": {
-				"headline": "Files only go to everyone",
-				"text": "Files and voice messages cannot be limited to selected colleagues. Choose “All” to share them with everyone, or send a text message instead. Your file or recording stays here."
-			}
+			"moderatorsEmpty": "No moderators are in this room"
 		},
 		"edit": {
 			"cancel": "Cancel editing",

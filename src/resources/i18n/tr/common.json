@@ -2218,33 +2218,10 @@
 			"counsellors": "Danışmanlar",
 			"moderators": "Moderatörler",
 			"all": "Tümü",
-			"multiCount": "{{count}} kişi",
 			"sendToAll": "Herkese gönder",
-			"openMenu": "Alıcı menüsünü aç",
-			"menuAriaLabel": "Alıcı seçici",
-			"closeMenu": "Alıcı menüsünü kapat",
-			"menuSubheading": "Bu mesajı kimin göreceğini seçin",
-			"menuHeading": "Alıcıları seçin",
-			"clientsSelectSuffix": "Danışanları seç",
-			"clientsSelected": "{{count}} danışan seçildi",
-			"clientsSelectAll": "Tüm danışanları seç",
-			"counsellorsSelect": "Tüm danışmanları seç",
-			"counsellorsSelected": "{{count}} danışman seçildi",
-			"moderatorsSelect": "Tüm moderatörleri seç",
-			"moderatorsSelected": "{{count}} moderatör seçildi",
 			"clientsEmpty": "Bu odada hiç danışan yok",
 			"counsellorsEmpty": "Bu odada hiç danışman yok",
-			"moderatorsEmpty": "Bu odada hiç moderatör yok",
-			"toggleSection": "Bölümü aç/kapat",
-			"selectAllBottom": "Tümünü seç",
-			"unresolved": {
-				"headline": "Lütfen alıcıları kontrol edin",
-				"text": "Seçilen alıcılar bu sohbet için doğrulanamadı. Alıcıları yeniden seçin ve ardından gönderin. Metniniz bu alanda kalır."
-			},
-			"attachmentBlocked": {
-				"headline": "Dosyalar yalnızca herkese gider",
-				"text": "Dosyalar ve sesli mesajlar seçilen meslektaşlarla sınırlandırılamaz. Herkesle paylaşmak için „Tümü“ seçeneğini seçin veya bunun yerine bir metin mesajı gönderin. Dosyanız veya kaydınız korunur."
-			}
+			"moderatorsEmpty": "Bu odada hiç moderatör yok"
 		},
 		"edit": {
 			"cancel": "Düzenlemeyi iptal et",
