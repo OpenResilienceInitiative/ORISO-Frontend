@@ -78,6 +78,12 @@
 			width: 14px;
 			height: 14px;
 		}
+
+		/* Some icons (checkmark-white.svg) hard-code a white fill; the status
+		   colour must reach them on the white chip. */
+		svg path {
+			fill: currentColor;
+		}
 	}
 
 	&__text {

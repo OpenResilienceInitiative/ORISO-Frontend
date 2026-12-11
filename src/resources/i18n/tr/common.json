@@ -5939,9 +5939,6 @@
 			"duration": "Süre: {{duration}}"
 		},
 		"button": {
-			"answerCall": "Görüntülü aramayı kabul et",
-			"answerVideoCall": "Görüntülü aramayı kabul et",
-			"rejectCall": "Görüntülü aramayı reddetme",
 			"startCall": "Sesli aramayı başlat",
 			"startVideoCall": "Görüntülü aramayı başlat"
 		},
@@ -5984,16 +5981,10 @@
 			"nextRequested": "Talep ettiğiniz randevu"
 		},
 		"incomingCall": {
-			"description": "arar.",
 			"ignored": "sana ulaşmaya çalışıyor.",
 			"rejected": {
 				"prefix": "Denediniz",
 				"suffix": "ulaşmak için."
-			},
-			"unsupported": {
-				"button": "Açık yardım",
-				"description": "{{username}} seni aramaya çalışıyor",
-				"hint": "Tarayıcınız gerekli güvenlik gereksinimlerini karşılamıyor. Görüntülü görüşmelere katılabilmek için lütfen farklı bir tarayıcı kullanın."
 			}
 		},
 		"info": "Çağrı bilgileri",

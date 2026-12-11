@@ -99,12 +99,9 @@ const knockColors = {
 	onSurface: 'var(--m3-on-surface, #1b1b1c)',
 	onSurfaceVariant: 'var(--m3-on-surface-variant, #444748)',
 	outline: 'var(--m3-outline-variant, #c4c7c8)',
-	/* A fill keeps the exact brand colour with its own label … */
-	action: 'var(--m3-primary, #a5000a)',
-	onAction: 'var(--m3-on-primary, #ffffff)',
-	/* … text and rings take the legible brand ink (FE#1134): text buttons
-	   ("Ablehnen", "Alle einlassen") are text, not a fill, and a yellow
-	   Träger read 1.97:1 as the fill on the light card. */
+	/* Text and rings take the legible brand ink (FE#1134): a yellow Träger
+	   read 1.97:1 on the light card. Call decisions are handsets, which
+	   carry their own fills (FE#2926). */
 	actionText: 'var(--oriso-primary-text, #a5000a)',
 	hover: 'color-mix(in srgb, var(--oriso-primary-text, #a5000a) 8%, transparent)'
 } as const;
@@ -148,6 +145,24 @@ const hangupAction: SxProps<Theme> = {
 	},
 	'&:focus-visible': focusRing(knockColors.actionText),
 	'& .MuiButton-startIcon svg': { width: 16, height: 16 }
+};
+
+/* "Alle einlassen" is a call decision too: the answer handset as a labelled
+   pill, the same ink fill as the answer button (FE#2926). */
+const answerAction: SxProps<Theme> = {
+	...textAction,
+	'--knock-answer': 'var(--m3-on-surface, #1b1b1c)',
+	'--knock-on-answer': 'var(--m3-surface, #fcf9f9)',
+	'backgroundColor': 'var(--knock-answer)',
+	'color': 'var(--knock-on-answer)',
+	'px': 2,
+	'&:hover': {
+		backgroundColor: 'var(--knock-answer)',
+		filter: 'brightness(0.92)'
+	},
+	'&:focus-visible': focusRing(knockColors.actionText),
+	'& .MuiButton-startIcon svg': { width: 16, height: 16 },
+	'& .MuiButton-startIcon svg path': { fill: 'currentColor', fillOpacity: 1 }
 };
 
 /* "Ton aus": a quiet pill in the head's corner, not a third decision. */
@@ -201,7 +216,7 @@ const placementSx: Record<CallKnockPlacement, SxProps<Theme>> = {
 			xs: 'calc(env(safe-area-inset-bottom, 0px) + 84px)',
 			md: 'calc(env(safe-area-inset-bottom, 0px) + 12px)'
 		},
-		// Wide enough for "Anruf starten und einlassen" beside "Ablehnen".
+		// Room for the name beside both handsets, and for the decline message.
 		width: 'min(360px, calc(100vw - 24px))',
 		zIndex: 1300
 	}
@@ -542,7 +557,10 @@ export const CallKnockNotice = ({
 						variant="text"
 						onClick={guard(onAdmitAll, isBusy)}
 						aria-disabled={isBusy || undefined}
-						sx={textAction}
+						startIcon={
+							<PhoneIcon aria-hidden="true" focusable="false" />
+						}
+						sx={answerAction}
 						data-testid="call-knock-admit-all"
 					>
 						{t('calls.knock.admitAll')}

@@ -309,9 +309,21 @@
 			color: var(--dialog-call-on-answer);
 		}
 
-		&--hangup:hover:not(:disabled),
-		&--answer:hover:not(:disabled) {
+		/* Keep the fill on hover (the base tint above would replace it) and
+		   ring in the brand ink: the label colour is near white here. */
+		&--hangup:hover:not(:disabled) {
+			background: var(--m3-error-container, #de0077);
 			filter: brightness(0.92);
+		}
+
+		&--answer:hover:not(:disabled) {
+			background: var(--dialog-call-answer);
+			filter: brightness(0.92);
+		}
+
+		&--hangup:focus-visible,
+		&--answer:focus-visible {
+			outline-color: var(--oriso-primary-text, #a5000a);
 		}
 
 		&--hangup &Handset {

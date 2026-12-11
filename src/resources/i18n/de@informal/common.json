@@ -2082,10 +2082,6 @@
 			"ignored": "hat versucht Dich zu erreichen.",
 			"rejected": {
 				"prefix": "Du hast versucht"
-			},
-			"unsupported": {
-				"description": "{{username}} versucht Dich anzurufen",
-				"hint": "Dein Browser erfüllt nicht die notwendigen Sicherheitsanforderungen. Bitte verwende einen anderen Browser, damit Du an Video-Calls teilnehmen kannst."
 			}
 		},
 		"overlay": {

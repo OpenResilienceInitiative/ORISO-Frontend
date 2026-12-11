@@ -5939,9 +5939,6 @@
 			"duration": "Durée : {{duration}}"
 		},
 		"button": {
-			"answerCall": "Accepter un appel vidéo",
-			"answerVideoCall": "Accepter un appel vidéo",
-			"rejectCall": "Refuser un appel vidéo",
 			"startCall": "Démarrer un appel audio",
 			"startVideoCall": "Démarrer un appel vidéo"
 		},
@@ -5984,16 +5981,10 @@
 			"nextRequested": "Votre rendez-vous demandé"
 		},
 		"incomingCall": {
-			"description": "appelle...",
 			"ignored": "a essayé de vous contacter.",
 			"rejected": {
 				"prefix": "Ils ont essayé",
 				"suffix": "à atteindre."
-			},
-			"unsupported": {
-				"button": "Ouvrir l'aide",
-				"description": "{{username}} essaie de vous appeler",
-				"hint": "Votre navigateur ne répond pas aux exigences de sécurité nécessaires. Veuillez utiliser un autre navigateur pour pouvoir participer aux appels vidéo."
 			}
 		},
 		"info": "Informations sur l'appel",

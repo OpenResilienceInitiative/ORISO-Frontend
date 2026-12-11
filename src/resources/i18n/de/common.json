@@ -5963,9 +5963,6 @@
 			"duration": "Dauer: {{duration}}"
 		},
 		"button": {
-			"answerCall": "Video-Call annehmen",
-			"answerVideoCall": "Video-Call annehmen",
-			"rejectCall": "Video-Call ablehnen",
 			"startCall": "Audio-Call starten",
 			"startVideoCall": "Video-Call starten"
 		},
@@ -6008,16 +6005,10 @@
 			"nextRequested": "Ihr angefragter Termin"
 		},
 		"incomingCall": {
-			"description": "ruft an...",
 			"ignored": "hat versucht Sie zu erreichen.",
 			"rejected": {
 				"prefix": "Sie haben versucht",
 				"suffix": "zu erreichen."
-			},
-			"unsupported": {
-				"button": "Hilfe öffnen",
-				"description": "{{username}} versucht Sie anzurufen",
-				"hint": "Ihr Browser erfüllt nicht die notwendigen Sicherheitsanforderungen. Bitte verwenden Sie einen anderen Browser, damit Sie an Video-Calls teilnehmen können."
 			}
 		},
 		"info": "Anrufinformation",
