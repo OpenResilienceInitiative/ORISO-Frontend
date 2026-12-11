@@ -1486,6 +1486,11 @@ $inputBoxShadow: inset 0 2px 0 0 #ffffff;
 			background: transparent;
 			color: var(--m3-secondary, #4c555f);
 			padding: 4px;
+
+			// WCAG 2.5.8 target size: at least 24 × 24 px, so the toggle stays
+			// usable next to the sticky ✕ when the roster is scrolled.
+			min-width: 24px;
+			min-height: 24px;
 			cursor: pointer;
 		}
 
