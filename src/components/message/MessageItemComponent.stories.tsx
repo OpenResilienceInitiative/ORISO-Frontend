@@ -2262,12 +2262,13 @@ export const AnonymousGuestSeesHistoricalReassignWithoutLegalName: Story = {
 };
 
 /**
- * Same counsellor with no public display name: the bubble falls back to the
- * User-ID — the identity anchor the chat header and the session list already
- * show — and still not to the legal name (#1486).
+ * Same counsellor with no public display name: the bubble shows the neutral
+ * label, like the chat header and the session list, and still not the legal
+ * name (#1486). Since #2934 (product owner, 11 Dec) the advice seeker never
+ * reads a login either; this one is e-mail-shaped.
  */
 export const AnonymousGuestWithoutDisplayNameSeesTheAnchor: Story = {
-	name: 'Identity — no display name falls back to the User-ID, not the real name',
+	name: 'Identity — no display name shows the neutral label, not the login or the real name',
 	parameters: {
 		activeSession: mockActiveSession1on1({
 			consultant: {
@@ -2292,7 +2293,7 @@ export const AnonymousGuestWithoutDisplayNameSeesTheAnchor: Story = {
 		consultantList: consultantWithRealName,
 		docs: {
 			description: {
-				story: 'With the public display name cleared, the counsellor is named by their User-ID. The legal name stays out of the thread entirely.'
+				story: 'With the public display name cleared, the counsellor is shown with the neutral label. Neither the login nor the legal name appears in the thread.'
 			}
 		}
 	},
@@ -2312,7 +2313,60 @@ export const AnonymousGuestWithoutDisplayNameSeesTheAnchor: Story = {
 			expect(canvasElement.querySelector('.messageItem')).not.toBeNull();
 		});
 		await expect(canvasElement.textContent).not.toContain('Karina P');
-		await expect(canvasElement.textContent).toContain('karina.p');
+		await expect(canvasElement.textContent).not.toContain('karina.p');
+		await expect(canvasElement.textContent).toMatch(
+			/Beratungsperson|Counsellor/
+		);
+	}
+};
+
+/**
+ * Follow-up to #2963 (review, 11 Dec): a plain login such as "beraterin1" is
+ * not e-mail-shaped, so the shape filter let it through. A counsellor without
+ * a display name has the login as Matrix name; the bubble shows the neutral
+ * label instead.
+ */
+export const AskerSeesNeutralLabelForPlainLogin: Story = {
+	...AnonymousGuestWithoutDisplayNameSeesTheAnchor,
+	name: 'Identity — plain login without display name shows the neutral label',
+	parameters: {
+		...AnonymousGuestWithoutDisplayNameSeesTheAnchor.parameters,
+		activeSession: mockActiveSession1on1({
+			consultant: {
+				consultantId: 'consultant-storybook',
+				id: 'consultant-storybook',
+				username: 'beraterin1',
+				displayName: '',
+				absent: false
+			} as never
+		}),
+		userData: mockUserData({
+			userId: MOCK_ASKER_MATRIX_ID,
+			grantedAuthorities: [AUTHORITIES.ASKER_DEFAULT]
+		})
+	},
+	args: {
+		...AnonymousGuestWithoutDisplayNameSeesTheAnchor.args,
+		displayName: 'beraterin1',
+		username: 'beraterin1'
+	},
+	play: async ({ canvasElement }) => {
+		await waitFor(() => {
+			expect(canvasElement.querySelector('.messageItem')).not.toBeNull();
+		});
+		await expect(canvasElement.textContent).not.toContain('beraterin1');
+		await expect(canvasElement.textContent).toMatch(
+			/Beratungsperson|Counsellor/
+		);
+	}
+};
+
+export const AskerSeesNeutralLabelForPlainLoginMobile: Story = {
+	...AskerSeesNeutralLabelForPlainLogin,
+	globals: { ...phone390Globals, locale: 'de' },
+	parameters: {
+		...AskerSeesNeutralLabelForPlainLogin.parameters,
+		...mobileParameters
 	}
 };
 
@@ -2686,6 +2740,128 @@ export const GrantedPreferenceDefaultMobile: Story = {
 export const GrantedPreferenceDefaultTablet: Story = {
 	...GrantedPreferenceDefault,
 	globals: { ...tablet834Globals, locale: 'de' }
+};
+
+/*
+ * #2934, product owner 11 Dec: the case went back to a counsellor who had it
+ * before. The advice seeker reads "Ihre Beratungsperson {Name} ist wieder für
+ * Sie da." — never the absence text of the offer's reason (shown here as the
+ * stored description, which must not appear) and never "Neue Berater:in".
+ */
+export const CaseHandBackForAsker: Story = {
+	...GrantedPreferenceDefault,
+	name: 'Persisted handover — hand-back to the previous counsellor',
+	args: {
+		...GrantedPreferenceDefault.args,
+		message:
+			'[SYSTEM_NOTIFICATION]' +
+			JSON.stringify({
+				type: 'CASE_HANDOVER_GRANTED',
+				handBack: true,
+				// The case owner's configured display name (mockActiveSession1on1).
+				username: 'Karina P',
+				description:
+					'Ihre bisherige Beratungsperson ist vorübergehend abwesend.',
+				handover: {
+					requestId: 43,
+					clientConsent: 'NONE',
+					accessType: 'TAKEOVER'
+				}
+			})
+	},
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		await expect(
+			await canvas.findByText(
+				'Ihre Beratungsperson Karina P ist wieder für Sie da.'
+			)
+		).toBeInTheDocument();
+		await expect(
+			canvas.getAllByText('Ihre Beratungsperson ist wieder für Sie da')
+				.length
+		).toBeGreaterThan(0);
+		await expect(canvasElement.textContent).not.toContain('abwesend');
+		await expect(canvasElement.textContent).not.toContain('Neue Berater');
+	}
+};
+export const CaseHandBackForAskerMobile: Story = {
+	...CaseHandBackForAsker,
+	globals: { ...phone390Globals, locale: 'de' },
+	parameters: { ...CaseHandBackForAsker.parameters, ...mobileParameters }
+};
+/* Without a public display name: neutral, never the login (#2934). */
+export const CaseHandBackForAskerWithoutName: Story = {
+	...CaseHandBackForAsker,
+	name: 'Persisted handover — hand-back, counsellor without public name',
+	args: {
+		...CaseHandBackForAsker.args,
+		message:
+			'[SYSTEM_NOTIFICATION]' +
+			JSON.stringify({
+				type: 'CASE_HANDOVER_GRANTED',
+				handBack: true,
+				// Stored text of the offer's reason: must not be shown.
+				description:
+					'Ihre bisherige Beratungsperson ist vorübergehend abwesend.',
+				handover: {
+					requestId: 44,
+					clientConsent: 'NONE',
+					accessType: 'TAKEOVER'
+				}
+			})
+	},
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		await expect(
+			await canvas.findByText(
+				'Ihre bisherige Beratungsperson ist wieder für Sie da.'
+			)
+		).toBeInTheDocument();
+		await expect(canvasElement.textContent).not.toContain('abwesend');
+		await expect(canvasElement.textContent).not.toContain('Neue Berater');
+	}
+};
+
+/*
+ * Follow-up to #2963 (review, 11 Dec): any room member can post a hand-back
+ * card, and its name may be a plain login. The advice seeker reads the name
+ * only when it is the case owner's configured display name.
+ */
+export const CaseHandBackForAskerLoginName: Story = {
+	...CaseHandBackForAsker,
+	name: 'Persisted handover — hand-back card with a login, neutral wording',
+	args: {
+		...CaseHandBackForAsker.args,
+		message:
+			'[SYSTEM_NOTIFICATION]' +
+			JSON.stringify({
+				type: 'CASE_HANDOVER_GRANTED',
+				handBack: true,
+				username: 'beraterin1',
+				handover: {
+					requestId: 45,
+					clientConsent: 'NONE',
+					accessType: 'TAKEOVER'
+				}
+			})
+	},
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		await expect(
+			await canvas.findByText(
+				'Ihre bisherige Beratungsperson ist wieder für Sie da.'
+			)
+		).toBeInTheDocument();
+		await expect(canvasElement.textContent).not.toContain('beraterin1');
+	}
+};
+export const CaseHandBackForAskerLoginNameMobile: Story = {
+	...CaseHandBackForAskerLoginName,
+	globals: { ...phone390Globals, locale: 'de' },
+	parameters: {
+		...CaseHandBackForAskerLoginName.parameters,
+		...mobileParameters
+	}
 };
 
 export const CoAccessPreferenceDefault: Story = {

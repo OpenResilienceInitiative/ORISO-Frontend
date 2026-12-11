@@ -24,6 +24,7 @@ import {
 	STACK_OVERLAP,
 	HEADER_STACK_AVATAR_SIZE,
 	HEADER_STACK_OVERLAP,
+	type ParticipantStackOrder,
 	type StackParticipant
 } from './participantStack';
 import './participantAvatarStack.styles.scss';
@@ -35,6 +36,8 @@ export interface ParticipantAvatarStackProps {
 	/** Overlap between avatars; header and card geometry are independent. */
 	'overlap'?: number;
 	'maxVisible'?: number;
+	/** `given` keeps the caller's order (supervision row: counsellor first). */
+	'order'?: ParticipantStackOrder;
 	/**
 	 * How the "+N" folds in. `pill` (default, headers) is a static chip;
 	 * `badge` sits on the last avatar and `bubble` is a grey speech bubble
@@ -110,6 +113,7 @@ export const ParticipantAvatarStack = ({
 	size = STACK_AVATAR_SIZE,
 	overlap = STACK_OVERLAP,
 	maxVisible = STACK_MAX_VISIBLE,
+	order = 'activity',
 	overflowStyle = 'pill',
 	leading,
 	className,
@@ -134,7 +138,8 @@ export const ParticipantAvatarStack = ({
 	}, [openIndex]);
 	const { visible, overflow, hidden } = resolveParticipantStack(
 		participants,
-		maxVisible
+		maxVisible,
+		order
 	);
 
 	if (visible.length === 0 && overflow === 0) {

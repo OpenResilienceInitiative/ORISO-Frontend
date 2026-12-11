@@ -111,6 +111,19 @@ vi.mock('../../../resources/scripts/runtimeConfig', async (importOriginal) => ({
 	getElementCallBaseUrl: () => 'https://call.storybook.test'
 }));
 
+/** A link as the server makes it (UserService#1487). */
+const oneToOneLink = {
+	id: 7,
+	url: 'https://app.oriso.test/c/abc',
+	settings: { knock: true, guestAccountMode: 'GUEST_CHOOSES' as const },
+	temporaryAccountAllowed: true,
+	allowedGuestAccountModes: [
+		'TEMPORARY',
+		'GUEST_CHOOSES',
+		'PERMANENT'
+	] as const
+};
+
 const oneToOne = {
 	sessions: [
 		{
@@ -373,6 +386,42 @@ describe('GroupCallWidget and the call share link', () => {
 		expect(shareLinks.get.mock.calls.length).toBe(asked);
 		expect(shareLinks.create.mock.calls.length).toBe(created);
 		expect(view.container.querySelector('.element-call-share')).toBeNull();
+	});
+
+	/*
+	 * #2902 review (with B12): the share button is the one place for the
+	 * link, so while it cannot get one the call is told so
+	 * (`invite_available: false`) and shows its own share button again
+	 * (ORISO-ElementCall#239). Once the link arrives, the call is told it is
+	 * there again.
+	 */
+	it('tells the call the link is missing while it cannot be made, and back when it comes', async () => {
+		sessionRooms.byRoomIds.mockResolvedValue(oneToOne);
+		answerCall(false);
+		const view = renderCall();
+		widgetSends.mockClear();
+		await joinCall(view);
+		const lastInviteState = () =>
+			widgetSends.mock.calls
+				.filter((call) => call[0] === 'org.oriso.call.invite_available')
+				.at(-1);
+
+		await passTime(16_000);
+		expect(shareLinks.create.mock.calls.length).toBeGreaterThanOrEqual(5);
+		expect(lastInviteState()).toEqual([
+			'org.oriso.call.invite_available',
+			{ available: false }
+		]);
+
+		shareLinks.create.mockResolvedValue(oneToOneLink);
+		await passTime(31_000);
+		expect(lastInviteState()).toEqual([
+			'org.oriso.call.invite_available',
+			{ available: true }
+		]);
+		expect(
+			view.container.querySelector('.element-call-share button')
+		).toBeTruthy();
 	});
 
 	it('a group call stops asking for its share link once the counsellor hangs up', async () => {

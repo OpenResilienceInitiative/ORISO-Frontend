@@ -1,4 +1,8 @@
 import { FittedHeaderTitle } from '../FittedHeaderTitle';
+import {
+	ThreadPennants,
+	type ThreadPennantsProps
+} from '../../threadPennants/ThreadPennants';
 import { useConversationFeatureSettings } from '../../../hooks/useConversationFeatureSettings';
 import React, { useContext, useMemo, useRef, useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
@@ -48,6 +52,7 @@ import { canInviteToInternalChat } from './internalChatInvite';
 import { GroupCallStartRequest } from './GroupCallStartRequest';
 import { isPracticeMode, openPracticeCallStage } from '../../../practice';
 import { useResponsive } from '../../../hooks/useResponsive';
+import { prewarmRoomEncryption } from '../../../services/prewarmRoomEncryption';
 
 // Width of the title row taken by the type pill (incl. "+" button), the flex
 // gaps and a minimum for the room title; the avatar stack gets the rest.
@@ -71,6 +76,8 @@ interface GroupChatHeaderProps {
 	 * same rule as the 1:1 header in `SessionHeaderComponent`.
 	 */
 	hideBackButton?: boolean;
+	/** Each thread of the group as a pennant below the header line. */
+	threadPennants?: ThreadPennantsProps;
 }
 
 export const GroupChatHeader = ({
@@ -78,7 +85,8 @@ export const GroupChatHeader = ({
 	isJoinGroupChatView,
 	bannedUsers,
 	hideTopic = false,
-	hideBackButton = false
+	hideBackButton = false,
+	threadPennants
 }: GroupChatHeaderProps) => {
 	const { t } = useTranslation(['common', 'consultingTypes', 'agencies']);
 	const { untilM } = useResponsive();
@@ -255,6 +263,10 @@ export const GroupChatHeader = ({
 				}
 				return;
 			}
+
+			// #2861: share the room key while the permission is asked, so the
+			// call's first encrypted event does not wait for it.
+			prewarmRoomEncryption(roomId);
 
 			// Request media permissions IMMEDIATELY in click handler
 			// console.log('🎤 Requesting media permissions (SYNC with user click)...');
@@ -519,6 +531,12 @@ export const GroupChatHeader = ({
 			</div>
 			{/* ADR-021: the next date of the series, below the header line. */}
 			<RoomNextAppointmentSlot />
+			{/* Frank, 2026-12-04: the group's threads hang as pennants too. */}
+			{threadPennants && (
+				<div className="sessionInfo__metaInfo">
+					<ThreadPennants {...threadPennants} />
+				</div>
+			)}
 		</div>
 	);
 };

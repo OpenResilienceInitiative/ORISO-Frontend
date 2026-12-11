@@ -233,6 +233,7 @@ describe('shared params contract (#846)', () => {
 				'requesterName',
 				'initiatorName',
 				'accessType',
+				'handBack',
 				'threadRootId',
 				'mentioned',
 				'seriesId',

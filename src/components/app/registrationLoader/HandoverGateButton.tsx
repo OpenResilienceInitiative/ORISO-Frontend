@@ -27,6 +27,13 @@ export interface HandoverGateButtonProps {
 	/** Registration completion stays owned by its containing form. */
 	type?: 'button' | 'submit';
 	disabled?: boolean;
+	/**
+	 * A press on the closed gate, by pointer or keyboard: the room points at
+	 * what is still missing. With it the closed gate stays focusable
+	 * (`aria-disabled`), so a keyboard user gets the same hint as a click
+	 * (PR #2842 review). Without it the closed gate is shut as before.
+	 */
+	onClosedPress?: () => void;
 	title?: string;
 	testId?: string;
 	/** Preserve the completion consumer's existing E2E target. */
@@ -97,6 +104,7 @@ export const HandoverGateButton = ({
 	icon,
 	type = 'button',
 	disabled = false,
+	onClosedPress,
 	title,
 	testId,
 	testingAttribute = 'handover-gate-button',
@@ -223,9 +231,11 @@ export const HandoverGateButton = ({
 	const button = (
 		<ButtonBase
 			ref={buttonRef}
-			onClick={open ? handleClick : undefined}
-			type={type}
-			disabled={!open}
+			onClick={open ? handleClick : onClosedPress}
+			// A closed gate that answers presses must not submit its form.
+			type={!open && onClosedPress ? 'button' : type}
+			disabled={!open && !onClosedPress}
+			aria-disabled={!open && onClosedPress ? true : undefined}
 			aria-busy={shownState === 'entering'}
 			title={title ?? label}
 			data-testid={testId}
@@ -256,7 +266,7 @@ export const HandoverGateButton = ({
 				// Disabled here means "not yet", not "unavailable": the button
 				// keeps its brand colour and stays legible, it just does not
 				// respond. Greying it out would read as an error.
-				'&.Mui-disabled': {
+				'&.Mui-disabled, &[aria-disabled="true"]': {
 					color: registrationMd3.onPrimary,
 					opacity: 0.92
 				},

@@ -10,7 +10,9 @@ vi.mock('../resources/scripts/endpoints', () => ({
 		sessionAppointments: (id: number) =>
 			`https://api.test/service/users/sessions/${id}/appointments`,
 		sessionAppointmentSlots: (id: number) =>
-			`https://api.test/service/users/sessions/${id}/appointment-slots`
+			`https://api.test/service/users/sessions/${id}/appointment-slots`,
+		sessionAppointmentSummary: (id: number) =>
+			`https://api.test/service/users/sessions/${id}/appointments/summary`
 	}
 }));
 
@@ -81,4 +83,30 @@ describe('apiSessionAppointments requests', () => {
 			);
 		}
 	);
+});
+
+/** ADR-042 §5: the conversation's appointment history after deletion. */
+describe('apiGetSessionAppointmentSummary', () => {
+	beforeEach(() => {
+		fetchData.mockReset();
+	});
+
+	it('reads the summary and lets a missing endpoint reject as NO_MATCH', async () => {
+		fetchData.mockResolvedValue({
+			lastAppointmentDate: '2026-11-30',
+			appointmentCount: 3
+		});
+		await expect(api.apiGetSessionAppointmentSummary(7)).resolves.toEqual({
+			lastAppointmentDate: '2026-11-30',
+			appointmentCount: 3
+		});
+		const call = fetchData.mock.calls[0][0];
+		expect(call.url).toBe(
+			'https://api.test/service/users/sessions/7/appointments/summary'
+		);
+		expect(call.method).toBe('GET');
+		expect(call.responseHandling).toEqual(
+			expect.arrayContaining(['NO_MATCH'])
+		);
+	});
 });

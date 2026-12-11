@@ -99,15 +99,25 @@ const CALL_INVITE_LIFETIME_MS = 60_000;
 const CALL_INVITE_RETRY_WINDOW_MS = 10_000;
 const CALL_INVITE_FALLBACK_DELAYS_MS = [2_000, 4_000];
 /**
- * How long an outgoing call may stay published as `invitationPending` before
- * its start counts as failed (#2882). The call box shows "Verbindet…" for
- * that long at most. On dev.oriso.org the card and the invitation took up to
- * 13 s at 4x CPU, and the invitation's own retries end after
+ * How long the card and the invitation of an outgoing call may take before
+ * its start counts as failed (#2882). On dev.oriso.org they took up to 13 s
+ * at 4x CPU, and the invitation's own retries end after
  * CALL_INVITE_RETRY_WINDOW_MS, so this leaves room for a slow device without
  * outliving the invitation (CALL_INVITE_LIFETIME_MS).
+ *
+ * It counts from a client that can write the card, not from the box opening
+ * with "Verbindet…": right after a page load the wait for that client alone
+ * took 35 s on Dev (10 Dec 2026), and it has its own cap,
+ * TIMELINE_CLIENT_WAIT_MS. Counting the wait as well ended such a start
+ * before its card was written, so nobody rang. The worst case is therefore
+ * the warm-up cap plus this limit: "Verbindet…" for up to about 75 s.
  */
 const UNANNOUNCED_START_LIMIT_MS = 30_000;
-/** How long a start waits for a client that can write the call card. */
+/**
+ * How long a start waits for a client that can write the call card. Together
+ * with UNANNOUNCED_START_LIMIT_MS, "Verbindet…" stays up for at most this
+ * plus that, about 75 s, when the warm-up only ends at its cap.
+ */
 const TIMELINE_CLIENT_WAIT_MS = 45_000;
 const TIMELINE_CLIENT_POLL_MS = 250;
 /** How long a fresh call-room join waits for sync to bring its state. */
@@ -800,30 +810,35 @@ class CallManager {
 			// The call box opens now with "Verbindet…" (#2882); it starts
 			// Element Call once `invitationPending` clears below.
 			this.notifyListeners();
-			// A card or an invitation that never settles must not keep the box
-			// on "Verbindet…" for good.
-			unannouncedLimit = setTimeout(() => {
-				if (this.pendingStart !== start || !this.isUnannouncedStart())
-					return;
-				const sameAccount = this.currentAccount() === start.startedBy;
-				start.abandoned = true;
-				this.endCall(false);
-				if (sameAccount) {
-					(options?.notify ?? alert)(
-						i18n.t('calls.error.startFailed', {
-							message: i18n.t('calls.error.unknown')
-						})
-					);
-					told = true;
-				}
-			}, UNANNOUNCED_START_LIMIT_MS);
-
 			// Send Matrix call invite event to the original session room so
 			// the other participant sees the incoming call notification.
 			const outgoingCall = this.currentCall;
 			// Again: a token refresh during `createRoom` brings a new client.
-			if (await this.clientCanWriteCard(roomId, start))
+			if (await this.clientCanWriteCard(roomId, start)) {
+				// A card or an invitation that never settles must not keep the
+				// box on "Verbindet…" for good. Armed only now: the wait for a
+				// client that can write the card has its own cap (#2882).
+				unannouncedLimit = setTimeout(() => {
+					if (
+						this.pendingStart !== start ||
+						!this.isUnannouncedStart()
+					)
+						return;
+					const sameAccount =
+						this.currentAccount() === start.startedBy;
+					start.abandoned = true;
+					this.endCall(false);
+					if (sameAccount) {
+						(options?.notify ?? alert)(
+							i18n.t('calls.error.startFailed', {
+								message: i18n.t('calls.error.unknown')
+							})
+						);
+						told = true;
+					}
+				}, UNANNOUNCED_START_LIMIT_MS);
 				await callLifecycleTracker.begin(outgoingCall);
+			}
 			if (!this.stillOwnsStart(start)) {
 				callLifecycleTracker.finish(outgoingCall.callId);
 				/*
@@ -843,6 +858,10 @@ class CallManager {
 						created.roomId,
 						created.createdBy
 					);
+				// The box is still ours when the account changed while it
+				// waited (#2882): close it. A newer start or × already did.
+				if (this.currentCall?.callId === start.callId)
+					this.endCall(false);
 				return false;
 			}
 			const invitingClient = await this.sendGroupCallInvite(
@@ -993,9 +1012,14 @@ class CallManager {
 				const sameAccount = this.currentAccount() === start.startedBy;
 				if (sameAccount) {
 					// console.error("❌ Error while starting call:", err);
+					// A client that never got ready has no words of its own for
+					// the person; its message is English for the log.
 					(options?.notify ?? alert)(
 						i18n.t('calls.error.startFailed', {
-							message: (err as Error).message
+							message:
+								err instanceof TimelineClientUnavailableError
+									? i18n.t('calls.error.unknown')
+									: (err as Error).message
 						})
 					);
 					told = true;

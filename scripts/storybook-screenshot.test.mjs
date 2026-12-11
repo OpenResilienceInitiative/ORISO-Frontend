@@ -23,6 +23,17 @@ describe('classifyStoryState', () => {
 		assert.deepEqual(classifyStoryState(good), { ok: true });
 	});
 
+	it('accepts a dialog story that portals into <body>', () => {
+		assert.deepEqual(
+			classifyStoryState({
+				...good,
+				rootChildCount: 0,
+				portalDialogCount: 1
+			}),
+			{ ok: true }
+		);
+	});
+
 	it('rejects the error page and returns its text', () => {
 		const r = classifyStoryState({
 			...good,
