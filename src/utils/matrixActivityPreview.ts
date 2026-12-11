@@ -157,20 +157,26 @@ export const buildMatrixActivityTextPreview = (
 		return withSender(senderName, preview);
 	}
 	const systemNotice = getSystemNotificationPreview(rawBody);
+	if (systemNotice === 'user_left_chat') {
+		const notice = parseMessagePrefixes(rawBody);
+		return (
+			labels?.chatEndedText?.(
+				notice.systemNotificationEndedBy,
+				notice.systemNotificationUsername
+			) ||
+			labels?.userLeftChat ||
+			fallbackText
+		);
+	}
 	if (systemNotice) {
 		return (
-			(systemNotice === 'user_left_chat'
-				? labels?.chatEndedText?.(
-						parseMessagePrefixes(rawBody).systemNotificationEndedBy,
-						parseMessagePrefixes(rawBody).systemNotificationUsername
-					) || labels?.userLeftChat
-				: (systemNotice === 'inquiry_accepted' &&
-						labels?.inquiryAccepted) ||
-					(systemNotice === 'case_handover_taken_over' &&
-						labels?.caseHandoverTakenOver) ||
-					(systemNotice === 'case_handover_handed_back' &&
-						labels?.caseHandoverHandedBack) ||
-					labels?.systemNotification) || fallbackText
+			(systemNotice === 'inquiry_accepted' && labels?.inquiryAccepted) ||
+			(systemNotice === 'case_handover_taken_over' &&
+				labels?.caseHandoverTakenOver) ||
+			(systemNotice === 'case_handover_handed_back' &&
+				labels?.caseHandoverHandedBack) ||
+			labels?.systemNotification ||
+			fallbackText
 		);
 	}
 	const body = toMessagePreviewText(rawBody);
