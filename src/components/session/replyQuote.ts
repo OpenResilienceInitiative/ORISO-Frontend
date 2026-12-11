@@ -66,22 +66,21 @@ export const buildReplyQuoteContext = (
 export const buildReplyQuotePreview = (
 	message: QuotableMessage
 ): ReplyQuotePreview => {
-	const { visibleToUserIds } = parseMessagePrefixes(message.message);
-	return {
+	const preview: ReplyQuotePreview = {
 		author: resolveAuthor(message),
 		text: toMessagePreviewText(message.message).slice(
 			0,
 			REPLY_QUOTE_PREVIEW_MAX_LENGTH
-		),
-		...(visibleToUserIds.length
-			? {
-					visibleToUserIds,
-					authorIds: [message.userId, message.username].filter(
-						(id): id is string => Boolean(id)
-					)
-				}
-			: {})
+		)
 	};
+	const { visibleToUserIds } = parseMessagePrefixes(message.message);
+	if (visibleToUserIds.length) {
+		preview.visibleToUserIds = visibleToUserIds;
+		preview.authorIds = [message.userId, message.username].filter(
+			(id): id is string => Boolean(id)
+		);
+	}
+	return preview;
 };
 
 /**
