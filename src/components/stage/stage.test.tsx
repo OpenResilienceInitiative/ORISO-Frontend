@@ -1,7 +1,13 @@
 // @vitest-environment oriso-jsdom
 
 import * as React from 'react';
-import { act, cleanup, render, screen } from '@testing-library/react';
+import {
+	act,
+	cleanup,
+	fireEvent,
+	render,
+	screen
+} from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 import { TenantContext } from '../../globalState/provider/TenantProvider';
 import { LegalLinksContext } from '../../globalState/provider/LegalLinksProvider';
@@ -80,6 +86,27 @@ describe('Stage centre branding', () => {
 		expect(headline?.firstElementChild).toBe(logo);
 		// Only the Träger logo; the association mark stays off the stage.
 		expect(container.querySelectorAll('img')).toHaveLength(1);
+	});
+
+	// Without a Träger name the alt text must not name the app as the logo's owner.
+	it('labels the logo plainly when the Träger has no name', () => {
+		renderStage({
+			...tenantWith({ logo: 'https://cdn.test.local/tenant.svg' }),
+			name: ''
+		});
+
+		expect(screen.getByRole('img', { name: 'app.logo' })).toBeTruthy();
+	});
+
+	// A dead logo URL must not leave an empty plate on the stage.
+	it('drops a Träger logo that fails to load', () => {
+		const { container } = renderStage(
+			tenantWith({ logo: 'https://cdn.test.local/gone.svg' })
+		);
+
+		fireEvent.error(container.querySelector('.stage__tenantLogo')!);
+
+		expect(container.querySelector('.stage__tenantLogo')).toBeNull();
 	});
 
 	it('renders no Träger logo when the tenant has none', () => {

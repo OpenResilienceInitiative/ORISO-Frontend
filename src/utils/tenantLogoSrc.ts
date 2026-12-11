@@ -20,4 +20,18 @@ export const tenantLogoSrc = (
 	tenant: TenantLogoSource | null | undefined
 ): string | undefined => getSafeFaviconUrl(tenant?.theming?.logo?.trim());
 
+/**
+ * The alt text of the Träger logo: "Logo von <Träger>". Without a Träger name
+ * it stays the plain "Logo", rather than naming the app as the logo's owner.
+ */
+export const tenantLogoAlt = (
+	translate: (key: string, options?: { name: string }) => string,
+	name: string | null | undefined
+): string => {
+	const trimmed = name?.trim();
+	return trimmed
+		? translate('app.tenantLogoAlt', { name: trimmed })
+		: translate('app.logo');
+};
+
 export default tenantLogoSrc;

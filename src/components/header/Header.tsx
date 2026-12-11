@@ -1,7 +1,7 @@
 import * as React from 'react';
 import { Headline } from '../headline/Headline';
 import { Text } from '../text/Text';
-import { useContext } from 'react';
+import { useContext, useState } from 'react';
 import { TenantContext } from '../../globalState';
 import './header.styles';
 import { useTranslation } from 'react-i18next';
@@ -9,7 +9,7 @@ import { useAtomValue } from 'jotai';
 import { agencyLogoAtom } from '../../store/agencyLogoAtom';
 import { UIVersionToggle } from '../uiVersionToggle/UIVersionToggle';
 import { usePracticeActive } from '../../practice';
-import { tenantLogoSrc } from '../../utils/tenantLogoSrc';
+import { tenantLogoAlt, tenantLogoSrc } from '../../utils/tenantLogoSrc';
 
 export const Header = () => {
 	const { t: translate } = useTranslation();
@@ -21,7 +21,10 @@ export const Header = () => {
 	// the agency logo wins, else the Träger logo, else the claim; the title is
 	// the Träger name, with the app title as fallback.
 	const tenantName = tenant?.name?.trim();
-	const tenantLogo = agencyLogo ? undefined : tenantLogoSrc(tenant);
+	const logoSrc = agencyLogo ? undefined : tenantLogoSrc(tenant);
+	// A logo that fails to load falls back to the claim.
+	const [brokenLogo, setBrokenLogo] = useState<string>();
+	const tenantLogo = logoSrc === brokenLogo ? undefined : logoSrc;
 
 	return (
 		<header className="header">
@@ -42,9 +45,8 @@ export const Header = () => {
 					<img
 						src={tenantLogo}
 						className="header__logo"
-						alt={translate('app.tenantLogoAlt', {
-							name: tenantName || translate('app.title')
-						})}
+						alt={tenantLogoAlt(translate, tenantName)}
+						onError={() => setBrokenLogo(tenantLogo)}
 					/>
 				) : (
 					<Text

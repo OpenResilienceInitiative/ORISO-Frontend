@@ -1,7 +1,7 @@
 // @vitest-environment oriso-jsdom
 
 import * as React from 'react';
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 import { Provider as JotaiProvider, createStore } from 'jotai';
 import { TenantContext } from '../../globalState/provider/TenantProvider';
@@ -104,6 +104,21 @@ describe('Header branding', () => {
 
 		expect(screen.queryByRole('img')).toBeNull();
 		expect(screen.getByText('Tenant claim')).toBeTruthy();
+	});
+
+	it('falls back to the claim when the Träger logo fails to load', () => {
+		renderHeader(tenant());
+
+		fireEvent.error(screen.getByRole('img'));
+
+		expect(screen.queryByRole('img')).toBeNull();
+		expect(screen.getByText('Tenant claim')).toBeTruthy();
+	});
+
+	it('labels the logo plainly when the Träger has no name', () => {
+		renderHeader(tenant({ name: '' }));
+
+		expect(screen.getByRole('img', { name: 'app.logo' })).toBeTruthy();
 	});
 
 	it('titles the header with the Träger name', () => {

@@ -22,7 +22,7 @@ import { StageCarrierLogos } from './StageCarrierLogos';
 import { useTenant } from '../../globalState/provider/TenantProvider';
 import { useStageEffect } from './effects/useStageEffect';
 import { resolveTenantStageEffect } from './effects/tenantStageEffect';
-import { tenantLogoSrc } from '../../utils/tenantLogoSrc';
+import { tenantLogoAlt, tenantLogoSrc } from '../../utils/tenantLogoSrc';
 
 export interface StageProps {
 	claim?: string;
@@ -45,7 +45,10 @@ export const Stage = ({
 	const legalLinks = useContext(LegalLinksContext);
 	const tenant = useTenant();
 	const stageClaim = claim || tenant?.content?.claim;
-	const tenantLogo = tenantLogoSrc(tenant);
+	const logoSrc = tenantLogoSrc(tenant);
+	// A logo that fails to load is dropped, so no empty plate stays behind.
+	const [brokenLogo, setBrokenLogo] = useState<string>();
+	const tenantLogo = logoSrc === brokenLogo ? undefined : logoSrc;
 
 	const rootNodeRef = useRef<HTMLDivElement>(null);
 	const effectCanvasRef = useRef<HTMLCanvasElement>(null);
@@ -224,11 +227,8 @@ export const Stage = ({
 						<img
 							className="stage__tenantLogo"
 							src={tenantLogo}
-							alt={translate('app.tenantLogoAlt', {
-								name:
-									tenant?.name?.trim() ||
-									translate('app.title')
-							})}
+							alt={tenantLogoAlt(translate, tenant?.name)}
+							onError={() => setBrokenLogo(tenantLogo)}
 						/>
 					)}
 					<Headline

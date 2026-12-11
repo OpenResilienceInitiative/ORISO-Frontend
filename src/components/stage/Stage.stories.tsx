@@ -98,6 +98,44 @@ export const WithTraegerLogo: Story = {
 	}
 };
 
+/**
+ * Device in dark mode before sign-in: the page takes the dark palette, but the
+ * stage keeps the brand colour and the logo keeps its white plate, because
+ * logos are drawn for a light ground.
+ */
+export const WithTraegerLogoDarkDevice: Story = {
+	render: () => (
+		<TenantContext.Provider
+			value={{
+				tenant: storyTenant(),
+				setTenant: () => {},
+				updateTenantSettings: () => {}
+			}}
+		>
+			<div style={{ height: '100vh' }}>
+				<Stage hasAnimation={false} isReady />
+			</div>
+		</TenantContext.Provider>
+	),
+	beforeEach: () => {
+		const { body } = document;
+		const previous = body.style.getPropertyValue('--m3-surface');
+		// What SystemLoginAppearance writes on a dark device: a near-black surface.
+		body.style.setProperty('--m3-surface', 'rgb(20, 20, 22)');
+		body.setAttribute('data-oriso-login-dark', '');
+		return () => {
+			body.style.setProperty('--m3-surface', previous);
+			body.removeAttribute('data-oriso-login-dark');
+		};
+	},
+	play: async ({ canvas }) => {
+		const logo = canvas.getByRole('img', { name: /Musterträger e\.V\./ });
+		await expect(getComputedStyle(logo).backgroundColor).toBe(
+			'rgb(255, 255, 255)'
+		);
+	}
+};
+
 /** A Träger without a logo: the stage shows no mark, only title and claim. */
 export const TraegerWithoutLogo: Story = {
 	render: () => (
