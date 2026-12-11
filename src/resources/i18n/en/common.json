@@ -347,7 +347,6 @@
 			"decrypt": "Decrypt",
 			"decrypting": "Decrypting …",
 			"encryptedHint": "End-to-end encrypted",
-			"loading": "Loading chats …",
 			"loadFailed": "The file could not be loaded",
 			"retry": "Try again"
 		},
@@ -2267,6 +2266,7 @@
 			"previewLabel": "Edit message"
 		},
 		"forwarded": {
+			"loading": "Loading chats …",
 			"label": "Forwarded · {{name}}, {{date}} {{time}}",
 			"selected": "{{count}} selected",
 			"action": "Forward",

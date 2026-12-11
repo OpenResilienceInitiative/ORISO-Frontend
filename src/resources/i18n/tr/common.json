@@ -350,7 +350,6 @@
 			"decrypt": "Şifreyi çöz",
 			"decrypting": "Şifre çözülüyor …",
 			"encryptedHint": "Uçtan uca şifreli",
-			"loading": "Sohbetler yükleniyor …",
 			"loadFailed": "Dosya yüklenemedi",
 			"retry": "Tekrar dene"
 		},
@@ -2254,6 +2253,7 @@
 			"previewLabel": "Mesajı düzenle"
 		},
 		"forwarded": {
+			"loading": "Sohbetler yükleniyor …",
 			"label": "İletildi · {{name}}, {{date}} {{time}}",
 			"selected": "{{count}} seçildi",
 			"action": "İlet",

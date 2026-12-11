@@ -350,7 +350,6 @@
 			"decrypt": "Entschlüsseln",
 			"decrypting": "Wird entschlüsselt …",
 			"encryptedHint": "Ende-zu-Ende-verschlüsselt",
-			"loading": "Chats werden geladen …",
 			"loadFailed": "Die Datei konnte nicht geladen werden",
 			"retry": "Erneut versuchen"
 		},
@@ -2282,6 +2281,7 @@
 			"previewLabel": "Nachricht bearbeiten"
 		},
 		"forwarded": {
+			"loading": "Chats werden geladen …",
 			"label": "Weitergeleitet · {{name}}, {{date}} {{time}}",
 			"selected": "{{count}} ausgewählt",
 			"action": "Weiterleiten",

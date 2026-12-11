@@ -350,7 +350,6 @@
 			"decrypt": "ምስጢር ፍታሕ",
 			"decrypting": "ምስጢር ይፍታሕ ኣሎ …",
 			"encryptedHint": "ካብ ጫፍ ናብ ጫፍ ምስጢራዊ",
-			"loading": "ቻታት ይጽዓኑ ኣለዉ …",
 			"loadFailed": "ፋይል ክጽዓን ኣይከኣለን",
 			"retry": "እንደገና ፈትን"
 		},
@@ -2228,6 +2227,7 @@
 			"previewLabel": "መልእኽቲ ኣስተኻኽል"
 		},
 		"forwarded": {
+			"loading": "ቻታት ይጽዓኑ ኣለዉ …",
 			"label": "ዝተሰደደ · {{name}}, {{date}} {{time}}",
 			"selected": "{{count}} ተመሪጹ",
 			"action": "ስደድ",

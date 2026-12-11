@@ -350,7 +350,6 @@
 			"decrypt": "Déchiffrer",
 			"decrypting": "Déchiffrement …",
 			"encryptedHint": "Chiffré de bout en bout",
-			"loading": "Chargement des chats …",
 			"loadFailed": "Impossible de charger le fichier",
 			"retry": "Réessayer"
 		},
@@ -2254,6 +2253,7 @@
 			"previewLabel": "Modifier le message"
 		},
 		"forwarded": {
+			"loading": "Chargement des chats …",
 			"label": "Transféré · {{name}}, {{date}} {{time}}",
 			"selected": "{{count}} sélectionné(s)",
 			"action": "Transférer",
