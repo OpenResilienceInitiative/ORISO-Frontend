@@ -6,6 +6,7 @@ import { MessageSubmitInterfaceComponent } from './messageSubmitInterfaceCompone
 import {
 	buildMockActiveSession,
 	buildMockGroupSession,
+	buildMockInternalGroupSession,
 	ComposerStoryDecorator,
 	mockComposerAskerData,
 	storybookGroupRoomMembers
@@ -19,7 +20,10 @@ import '../session/session.styles.scss';
 import { resetTemporaryAccount } from '../temporaryAccount/temporaryAccountStore';
 import { focusSessionChromeOnPointerDown } from '../session/focusSessionChrome';
 import { Modality } from '../session/getModality';
-import { expectInsideOutline } from '../../../.storybook/outlineAssertions';
+import {
+	expectInsideOutline,
+	resolveColour
+} from '../../../.storybook/outlineAssertions';
 import { expectToolbarAboveText } from '../../../.storybook/composerRowAssertions';
 import { expectReachableAtCentre } from '../../../.storybook/hitTestAssertions';
 import {
@@ -1373,14 +1377,106 @@ export const RecipientMenuKeyboard: Story = {
 	}
 };
 
+/**
+ * The recipient picker exists only in the event chat type (a self-help
+ * group's chat, ADR-006 SELF_HELP). Product owner, 11 Dec 2026: "This menu
+ * only makes sense for the event chat type … take it out everywhere else."
+ */
+async function expectNoRecipientPicker(canvasElement: HTMLElement) {
+	const canvas = within(canvasElement);
+	await canvas.findByRole('textbox');
+	// Let the roster settle (options rebuild at 700 ms and 1800 ms, the
+	// supervisor directory loads async): the picker would appear by then.
+	await new Promise((resolve) => setTimeout(resolve, 2500));
+	await expect(
+		canvasElement.querySelector('.textarea__audienceSelector')
+	).toBeNull();
+}
+
 export const Supervisor: Story = {
-	name: 'Supervisor aside',
+	name: 'Supervisor aside — no recipient picker',
 	render: () => (
 		<ComposerShell
 			activeSession={buildMockActiveSession()}
+			roomMembers={storybookGroupRoomMembers}
 			isSupervisor={true}
 		/>
-	)
+	),
+	play: async ({ canvasElement }) => expectNoRecipientPicker(canvasElement)
+};
+
+export const SupervisorInEventChat: Story = {
+	name: 'Supervisor aside in a self-help group — no recipient picker',
+	render: () => (
+		<ComposerShell
+			activeSession={buildMockGroupSession()}
+			roomMembers={storybookGroupRoomMembers}
+			isSupervisor={true}
+		/>
+	),
+	play: async ({ canvasElement }) => expectNoRecipientPicker(canvasElement)
+};
+
+export const InternalGroupChat: Story = {
+	name: 'Colleagues chat (Kolleg:innen) — no recipient picker',
+	render: () => (
+		<ComposerShell
+			activeSession={buildMockInternalGroupSession()}
+			roomMembers={storybookGroupRoomMembers}
+			placeholder="Nachricht an die Kolleg:innen"
+		/>
+	),
+	play: async ({ canvasElement }) => expectNoRecipientPicker(canvasElement)
+};
+
+export const RecipientMenuOpen: Story = {
+	name: 'Recipient menu open — event chat, quiet outline, ✕ inside',
+	render: () => (
+		<ComposerShell
+			activeSession={buildMockGroupSession()}
+			roomMembers={storybookGroupRoomMembers}
+			shellHeight={760}
+		/>
+	),
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		const trigger = await waitFor(() => {
+			const button = canvasElement.querySelector<HTMLButtonElement>(
+				'.textarea__audienceSelector .splitButton > button'
+			);
+			expect(button).not.toBeNull();
+			return button!;
+		});
+		await userEvent.click(trigger);
+		const menu = await canvas.findByRole('dialog');
+		const style = getComputedStyle(menu);
+		// Quiet outline role, not the brand red frame.
+		await expect(style.borderTopWidth).toBe('1px');
+		await expect(style.borderTopColor).toBe(
+			resolveColour('var(--m3-outline-variant, #c4c7c8)', menu)
+		);
+		await expect(style.borderTopColor).not.toBe(
+			resolveColour('var(--m3-primary-container, #cc1e1c)', menu)
+		);
+		const close = within(menu).getByRole('button', {
+			name: /Senden-an-Menü schließen|Close send-to menu/
+		});
+		await expectInsideOutline(menu, close);
+		await expect(getComputedStyle(close).backgroundColor).toBe(
+			'rgba(0, 0, 0, 0)'
+		);
+		// The heading never slides under the ✕.
+		const heading = menu.querySelector<HTMLElement>(
+			'.textarea__audienceSelectorMenuHeading'
+		)!;
+		const headingText = document.createRange();
+		headingText.selectNodeContents(heading);
+		await expect(
+			headingText.getBoundingClientRect().right
+		).toBeLessThanOrEqual(close.getBoundingClientRect().left + 0.5);
+		// A long roster scrolls inside the line instead of spilling past it.
+		await expect(['auto', 'scroll']).toContain(style.overflowY);
+	}
 };
 
 export const Mobile: Story = {

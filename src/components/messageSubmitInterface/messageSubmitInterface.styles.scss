@@ -1320,7 +1320,11 @@ $inputBoxShadow: inset 0 2px 0 0 #ffffff;
 			max-width: 260px;
 			max-height: min(72vh, 520px);
 			overflow-y: auto;
-			border: 2px solid var(--m3-primary-container, #cc1e1c);
+
+			// A menu is an elevated surface with the quiet outline role, not
+			// the brand red (product owner, 11 Dec 2026): the red frame read
+			// as an error/selection state.
+			border: 1px solid var(--m3-outline-variant, #c4c7c8);
 			border-radius: 12px;
 			background: var(--m3-surface-container-lowest, #ffffff) !important;
 			opacity: 1;
@@ -1331,7 +1335,9 @@ $inputBoxShadow: inset 0 2px 0 0 #ffffff;
 				0 4px 8px 3px rgba(0, 0, 0, 0.08),
 				0 1px 3px rgba(0, 0, 0, 0.2);
 			z-index: 999999;
-			overflow: visible;
+
+			// No `overflow: visible` any more: it only let the old ✕ hang
+			// over the corner and made a long roster spill past the line.
 		}
 
 		&__audienceSelectorMenuOverlay {
@@ -1348,26 +1354,40 @@ $inputBoxShadow: inset 0 2px 0 0 #ffffff;
 			pointer-events: auto;
 		}
 
+		// The ✕ follows M3Dialog's close button: inside the menu's line
+		// (AGENTS.md outline contract, `expectInsideOutline`), no own fill,
+		// the on-surface-variant role with an 8 % state layer.
 		&__audienceSelectorMenuClose {
 			position: absolute;
-			right: -16px;
-			top: -16px;
-			width: 32px;
-			height: 32px;
+			right: 8px;
+			top: 8px;
+			width: 40px;
+			height: 40px;
 			border: 0;
+			border-radius: 50%;
 			background: transparent;
+			color: var(--m3-on-surface-variant, #444748);
 			padding: 0;
 			display: inline-flex;
 			align-items: center;
 			justify-content: center;
 			cursor: pointer;
-			overflow: visible;
 			z-index: 2;
+			transition: background-color 150ms ease;
 
 			svg {
 				display: block;
-				width: 32px;
-				height: 32px;
+				width: 16px;
+				height: 16px;
+				fill: currentColor;
+			}
+
+			&:hover {
+				background: color-mix(in srgb, currentColor 8%, transparent);
+			}
+
+			&:focus-visible {
+				@include control-focus-ring(-2px);
 			}
 		}
 
@@ -1378,17 +1398,18 @@ $inputBoxShadow: inset 0 2px 0 0 #ffffff;
 			font-weight: 400;
 			line-height: 1.4;
 			color: var(--m3-secondary, #4b515a);
-			text-align: right;
+
+			// Leaves room for the ✕ so the text never slides under it.
+			padding-right: 48px;
 		}
 
 		&__audienceSelectorMenuHeading {
 			margin: 0;
-			padding: 0 12px 8px;
+			padding: 0 48px 8px 12px;
 			font-size: 16px;
 			font-weight: 500;
 			line-height: 1.4;
 			color: var(--oriso-text-high, rgba(0, 0, 0, 0.9));
-			text-align: right;
 		}
 
 		&__audienceSelectorMenuDivider {
