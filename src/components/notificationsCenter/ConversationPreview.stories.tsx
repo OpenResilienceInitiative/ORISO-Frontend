@@ -5,6 +5,8 @@ import { expect, userEvent, waitFor, within } from 'storybook/test';
 import { ConversationPreview } from './ConversationPreview';
 import { setMatrixClientServiceRef } from '../../services/matrixClientRegistry';
 import { MessageContextShell } from '../message/messageStoryShell';
+import { mockUserData } from '../message/MessageItemComponent.mocks';
+import { AUTHORITIES } from '../../globalState';
 import { composerHtmlToTransportMarkup } from '../messageSubmitInterface/composerTransportEncoding';
 import type { PreviewCapabilities } from './previewCapabilities';
 import type { ConversationPreviewAccess } from './ConversationPreview';
@@ -447,6 +449,110 @@ export const ManyVisibleAuthorsPhone: Story = {
 		await expect(
 			canvasElement.querySelector('[data-cy="participant-overflow"]')
 		).toHaveTextContent('+5');
+	}
+};
+
+/* ORISO-Frontend#2934 (Dev, 11 Dec): the advice seeker's preview pane named
+   counsellors by login in the avatar labels and tooltips. Counsellors without
+   a public name have their login as Matrix name. */
+const SEEKER_ID = '@sideshow.bob_at_trail.ist:oriso';
+const OWNER_ID = '@jacqueline.bouvier_at_trail.ist:oriso';
+const PREVIOUS_ID = '@mona.simpson_at_trail.ist:oriso';
+const seekerPreview: Story['decorators'] = [
+	(StoryComponent) => {
+		const events = [
+			fakeEvent('$prev', PREVIOUS_ID, 'Ich bin ab morgen abwesend.', 30),
+			fakeEvent('$owner', OWNER_ID, 'Ich übernehme Ihre Beratung.', 20),
+			fakeEvent('$seeker', SEEKER_ID, 'Danke!', 10)
+		];
+		const room = {
+			roomId: '!preview:oriso',
+			getMember: (senderId: string) => ({
+				name: senderId.replace(/^@/, '').split(':')[0]
+			})
+		};
+		setMatrixClientServiceRef({
+			getClient: () => ({
+				getUserId: () => SEEKER_ID,
+				getRoom: () => room,
+				on: () => undefined,
+				off: () => undefined,
+				removeListener: () => undefined
+			}),
+			getRoomMessages: () => events
+		} as any);
+		const session = buildMockActiveSession() as any;
+		return (
+			<MessageContextShell
+				userData={mockUserData({
+					userId: 'sideshow-bob',
+					userName: 'sideshow.bob_at_trail.ist',
+					displayName: '',
+					grantedAuthorities: [AUTHORITIES.ASKER_DEFAULT]
+				})}
+			>
+				<div
+					style={{
+						height: 480,
+						maxWidth: 640,
+						width: '100%',
+						display: 'flex'
+					}}
+				>
+					<StoryComponent
+						args={{
+							roomId: '!preview:oriso',
+							access: {
+								session: {
+									...session,
+									rid: '!preview:oriso',
+									isGroup: false,
+									consultant: {
+										...(session.consultant ?? {}),
+										displayName: null,
+										username:
+											'jacqueline.bouvier_at_trail.ist'
+									},
+									item: {
+										...(session.item ?? {}),
+										matrixRoomId: '!preview:oriso',
+										askerMatrixUserId: SEEKER_ID,
+										consultantMatrixUserId: OWNER_ID
+									}
+								}
+							} as ConversationPreviewAccess
+						}}
+					/>
+				</div>
+			</MessageContextShell>
+		);
+	}
+];
+
+export const SeekerSeesNoCounsellorLogin: Story = {
+	decorators: seekerPreview,
+	args: { roomId: '!preview:oriso' },
+	play: async ({ canvasElement }) => {
+		const header = await waitFor(() => {
+			const element = canvasElement.querySelector(
+				'.conversationPreview__header'
+			) as HTMLElement | null;
+			expect(element).not.toBeNull();
+			return element as HTMLElement;
+		});
+		await waitFor(() =>
+			expect(
+				header.querySelectorAll('[data-cy="participant-avatar"]')
+			).toHaveLength(3)
+		);
+		const exposed = [
+			header.textContent,
+			...Array.from(header.querySelectorAll('[aria-label],[title]')).map(
+				(node) =>
+					`${node.getAttribute('aria-label') ?? ''} ${node.getAttribute('title') ?? ''}`
+			)
+		].join(' | ');
+		await expect(exposed).not.toMatch(/jacqueline|mona\.simpson/i);
 	}
 };
 

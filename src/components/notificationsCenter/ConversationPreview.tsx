@@ -63,7 +63,7 @@ import {
 } from '../../globalState';
 import {
 	isPublishableCounsellorName,
-	resolveAssignedConsultantLabel
+	publishableCounsellorTitle
 } from '../session/assignedConsultantLabel';
 import {
 	buildPreviewParticipants,
@@ -601,23 +601,32 @@ export const ConversationPreview = ({
 	// silent agency counsellors and must never be exposed here (ADR-002).
 	// #2934: an advice seeker never reads a counsellor login here either.
 	const seekerView = useMemo<PreviewSeekerView | undefined>(() => {
+		// The chat's own test (MessageItemComponent `isAskerViewer`): live-chat
+		// guests carry ANONYMOUS_DEFAULT or only a role, not ASKER_DEFAULT.
+		const isAskerViewer =
+			hasUserAuthority(AUTHORITIES.ASKER_DEFAULT, userData) ||
+			hasUserAuthority(AUTHORITIES.ANONYMOUS_DEFAULT, userData) ||
+			(userData?.userRoles || []).includes('USER') ||
+			(userData?.userRoles || []).includes('ANONYMOUS');
 		if (
-			!hasUserAuthority(AUTHORITIES.ASKER_DEFAULT, userData) ||
+			!isAskerViewer ||
 			hasUserAuthority(AUTHORITIES.CONSULTANT_DEFAULT, userData)
 		) {
 			return undefined;
 		}
+		const isGroup = Boolean(activeSession?.isGroup);
+		const askerMatrixUserId = activeSession?.item?.askerMatrixUserId;
 		return {
-			ownIds: [ownUserId, activeSession?.item?.askerMatrixUserId],
+			ownIds: [ownUserId, isGroup ? undefined : askerMatrixUserId],
+			isGroup,
+			moderatorIds: activeSession?.item?.moderators,
+			askerMatrixUserId: askerMatrixUserId || ownUserId,
 			ownerMatrixUserId: activeSession?.item?.consultantMatrixUserId,
-			ownerLabel:
-				(activeSession &&
-					resolveAssignedConsultantLabel(
-						activeSession,
-						userData,
-						translate
-					)) ||
-				translate('consultant.assignedLabel'),
+			ownerLabel: publishableCounsellorTitle(
+				activeSession?.consultant,
+				translate
+			),
+			ownerAvatar: activeSession?.consultant ?? undefined,
 			neutralLabel: translate('consultant.label'),
 			isPublishableName: isPublishableCounsellorName
 		};

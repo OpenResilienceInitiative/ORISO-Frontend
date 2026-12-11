@@ -906,6 +906,68 @@ describe('ConversationPreview: approved author header', () => {
 			header.querySelectorAll('[data-cy="participant-avatar"]')
 		).toHaveLength(3);
 	});
+	it('treats a live-chat guest as an advice seeker too', async () => {
+		const { mockActiveSession1on1, mockUserData } = await import(
+			'../message/MessageItemComponent.mocks'
+		);
+		const { AUTHORITIES } = await import('../../globalState');
+		const guest = '@guest-4711:matrix.example';
+		const counsellor = '@jacqueline.bouvier_at_trail.ist:matrix.example';
+		arrange([
+			matrixEvent({ id: '$c', sender: counsellor, body: 'Hallo', ts: 1 }),
+			matrixEvent({ id: '$g', sender: guest, body: 'Hi', ts: 2 })
+		]);
+		setMatrixClientServiceRef({
+			getClient: () => ({ ...matrixClient, getUserId: () => guest })
+		} as any);
+		const session = mockActiveSession1on1();
+		const { container } = render(
+			<MessageContextShell
+				activeSession={session}
+				userData={mockUserData({
+					userId: 'guest-4711',
+					userName: 'guest-4711',
+					displayName: '',
+					grantedAuthorities: [AUTHORITIES.ANONYMOUS_DEFAULT]
+				})}
+			>
+				<ConversationPreview
+					roomId="!room:matrix.example"
+					access={
+						{
+							session: {
+								...session,
+								rid: '!room:matrix.example',
+								consultant: {
+									displayName: null,
+									username: null
+								},
+								item: {
+									...session.item,
+									matrixRoomId: '!room:matrix.example',
+									askerMatrixUserId: guest,
+									consultantMatrixUserId: undefined
+								}
+							}
+						} as any
+					}
+				/>
+			</MessageContextShell>
+		);
+
+		const header = container.querySelector(
+			'.conversationPreview__header'
+		) as HTMLElement;
+		const exposed = [
+			header.textContent,
+			...Array.from(header.querySelectorAll('[aria-label],[title]')).map(
+				(node) =>
+					`${node.getAttribute('aria-label') ?? ''} ${node.getAttribute('title') ?? ''}`
+			)
+		].join(' | ');
+		expect(exposed).not.toMatch(/jacqueline/i);
+		expect(exposed).toContain('consultant.assignedLabel');
+	});
 	it('limits thread-header identities to that thread and excludes unrelated authors', () => {
 		arrange([
 			matrixEvent({

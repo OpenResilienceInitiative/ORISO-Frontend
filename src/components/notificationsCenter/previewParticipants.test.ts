@@ -32,6 +32,7 @@ const isSystemUser = (userId: string) => userId === SYSTEM;
 
 const seeker = {
 	ownIds: [SEEKER],
+	askerMatrixUserId: SEEKER,
 	ownerMatrixUserId: OWNER,
 	ownerLabel: 'Ihre Beratungsperson',
 	neutralLabel: 'Beratungsperson',
@@ -124,5 +125,74 @@ describe('buildPreviewParticipants (#2934: notification preview pane)', () => {
 		);
 
 		expect(labelsOf(participants)).toEqual(['Beratungsperson']);
+	});
+	it('rejects a Matrix-disambiguated name that carries the login', () => {
+		const participants = buildPreviewParticipants(
+			[
+				message(
+					'c4',
+					COLLEAGUE,
+					'Anna (@anna.mueller_at_caritas.de:dev.oriso.org)'
+				)
+			],
+			new Map(),
+			{ isSystemUser, seeker }
+		);
+
+		expect(labelsOf(participants)).toEqual(['Beratungsperson']);
+	});
+
+	it('without the owner id, a 1:1 names every staff author like the owner (as the bubbles do)', () => {
+		const participants = buildPreviewParticipants(messages, activity, {
+			isSystemUser,
+			seeker: {
+				...seeker,
+				ownerMatrixUserId: undefined,
+				ownerAvatar: { avatarKind: 'ICON', avatarId: 'magpie' }
+			}
+		});
+
+		expect(
+			participants.find((participant) => participant.userId === OWNER)
+		).toMatchObject({
+			displayName: 'Ihre Beratungsperson',
+			avatarKind: 'ICON',
+			avatarId: 'magpie'
+		});
+		expect(
+			participants.find((participant) => participant.userId === PREVIOUS)
+				?.displayName
+		).toBe('Ihre Beratungsperson');
+	});
+
+	it('in a group chat only moderators are staff; other advice seekers keep their name', () => {
+		const otter = '@quiet_otter_6824:dev.oriso.org';
+		const participants = buildPreviewParticipants(
+			[
+				message('g1', otter, 'quiet_otter_6824'),
+				message('g2', OWNER, 'jacqueline.bouvier_at_trail.ist')
+			],
+			new Map(),
+			{
+				isSystemUser,
+				seeker: {
+					...seeker,
+					isGroup: true,
+					moderatorIds: [OWNER],
+					ownerMatrixUserId: undefined
+				}
+			}
+		);
+
+		expect(
+			participants.find((participant) => participant.userId === otter)
+		).toEqual(expect.objectContaining({ displayName: 'quiet_otter_6824' }));
+		expect(
+			participants.find((participant) => participant.userId === otter)
+				?.isCounsellor
+		).toBeUndefined();
+		expect(
+			participants.find((participant) => participant.userId === OWNER)
+		).toMatchObject({ displayName: 'Beratungsperson', isCounsellor: true });
 	});
 });
