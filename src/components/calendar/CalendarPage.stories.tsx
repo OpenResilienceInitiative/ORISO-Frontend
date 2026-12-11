@@ -83,6 +83,7 @@ import {
 	rightmost
 } from '../../../.storybook/resizeGripAssertions';
 import { AskerFreeTimesPanel } from './AskerFreeTimesPanel';
+import { wcagContrast } from '../../utils/theme/wcagContrast';
 import { storyBookSlot, storyFreeSlots } from './calendarStoryFreeSlots';
 import {
 	describeLowContrast,
@@ -916,6 +917,95 @@ export const SelfHelpKindTablet: Story = kindPlateStory('group', false);
 export const TeamChatKindPhone: Story = kindPlateStory('team', true);
 export const TeamChatKindTablet: Story = kindPlateStory('team', false);
 
+/**
+ * FE#2755 QA (9 Dec 2026): the kind glyph on its red plate took the grey of
+ * the compact list (`on-surface-variant`) and, in the next appointment's
+ * row, the dark ink of the light fill (`on-primary-fixed`). The plate owns
+ * its ink in every list mode and scheme: `on-primary` on `primary`.
+ */
+const PLATE_GLYPH_MIN_CONTRAST = 4.5;
+
+const glyphOnPlate = (plate: HTMLElement) => {
+	// The drawn glyph, not the plate's own `color` (FE#2755 QA).
+	const path = plate.querySelector('svg path');
+	expect(path).not.toBeNull();
+	const ink = getComputedStyle(path!).fill;
+	const fill = getComputedStyle(plate).backgroundColor;
+	return { ink, fill, ratio: wcagContrast(ink, fill) };
+};
+
+const plateGlyphStory = (
+	layout: 'list' | 'phone' | 'tablet',
+	scheme: 'light' | 'dark'
+): Story => ({
+	args: {
+		initialView: 'list',
+		...(layout === 'list'
+			? { compact: false }
+			: { compact: true, phone: layout === 'phone' })
+	},
+	globals: {
+		...(layout === 'phone'
+			? phone390Globals
+			: layout === 'tablet'
+				? tablet820Globals
+				: {}),
+		...(scheme === 'dark'
+			? { scheme: 'dark', backgrounds: { value: 'dark' } }
+			: {})
+	},
+	play: async ({ canvasElement }) => {
+		const plates = await waitFor(() => {
+			const soon = canvasElement.querySelector(
+				'.calEntry--listRow.calEntry--soon .calEntry__icon--plate'
+			);
+			expect(soon).not.toBeNull();
+			return Array.from(
+				canvasElement.querySelectorAll<HTMLElement>(
+					'.calEntry--listRow .calEntry__icon--plate'
+				)
+			);
+		});
+		const belowMinimum = plates
+			.map((plate) => ({
+				entry:
+					plate.closest('.calEntry')?.textContent?.slice(0, 40) ?? '',
+				...glyphOnPlate(plate)
+			}))
+			.filter((reading) => reading.ratio < PLATE_GLYPH_MIN_CONTRAST);
+		await expect(belowMinimum).toEqual([]);
+		// Frank, 9 Dec 2026 (FE#2755 QA): a kind without a person is as
+		// large as the avatars, and "Zum Chat" keeps one column, also in
+		// the next appointment's row, where "Beginnt gleich" wraps below.
+		const widths = (selector: string) =>
+			Array.from(
+				canvasElement.querySelectorAll<HTMLElement>(selector),
+				(el) => Math.round(el.getBoundingClientRect().width)
+			);
+		const avatarWidth = widths('.calEntry--listRow .calEntry__avatar')[0];
+		for (const width of widths(
+			'.calEntry--listRow .calEntry__icon--lead'
+		)) {
+			await expect(width).toBe(avatarWidth);
+		}
+		const chatRights = Array.from(
+			canvasElement.querySelectorAll<HTMLElement>(
+				'.calEntry--listRow .calEntry__chatButton'
+			),
+			(el) => Math.round(el.getBoundingClientRect().right)
+		);
+		await expect(chatRights.length).toBeGreaterThan(1);
+		await expect(new Set(chatRights).size).toBe(1);
+	}
+});
+
+export const PlateGlyphList: Story = plateGlyphStory('list', 'light');
+export const PlateGlyphListDark: Story = plateGlyphStory('list', 'dark');
+export const PlateGlyphPhone: Story = plateGlyphStory('phone', 'light');
+export const PlateGlyphPhoneDark: Story = plateGlyphStory('phone', 'dark');
+export const PlateGlyphTablet: Story = plateGlyphStory('tablet', 'light');
+export const PlateGlyphTabletDark: Story = plateGlyphStory('tablet', 'dark');
+
 /** FE#2325: the 32 px avatar a person has everywhere else, in a list row. */
 const expectRealAvatars = async (canvasElement: HTMLElement) => {
 	const row = await waitFor(() => {
@@ -1037,7 +1127,7 @@ export const QuickEntryColleagueAvatars: Story = {
 };
 
 export const RealAvatarsListPhone: Story = {
-	name: 'Real avatars — list, phone 390 px (FE#2325)',
+	name: 'Real avatars — list, phone 390 px, 40 px (FE#2325, FE#2755)',
 	args: { initialView: 'list', compact: true },
 	globals: phone390Globals,
 	play: async ({ canvasElement }) => {
@@ -1048,7 +1138,8 @@ export const RealAvatarsListPhone: Story = {
 			expect(found).not.toBeNull();
 			return found!;
 		});
-		await expect(avatar.style.width).toBe('32px');
+		// 40 px on phone and tablet, the row's avatar column (FE#2755 QA).
+		await expect(avatar.style.width).toBe('40px');
 	}
 };
 

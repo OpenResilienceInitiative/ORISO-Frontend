@@ -2729,6 +2729,11 @@
 				}
 			},
 			"caseHandoverGranted": {
+				"handBack": {
+					"title": "Danışmanınız yeniden sizin için burada",
+					"text": "Danışmanınız {{toConsultantName}} yeniden sizin için burada.",
+					"textNoName": "Önceki danışmanınız yeniden sizin için burada."
+				},
 				"title": "Yeni danışman vakayı devraldı",
 				"text": "Yetkili vaka devri kayda geçirildi.",
 				"coAccess": {
@@ -4446,12 +4451,15 @@
 			"speakerHeard": "Hoparlörünüz çalışıyor.",
 			"speakerNotHeard": "Sesi açın veya yukarıdan başka bir cihaz seçin, sonra tekrar deneyin.",
 			"headsetTip": "Kulaklıkla yakınınızdaki kimse görüşmeyi duymaz.",
+			"suggestHint": "Dokunun, sizin için oluşturalım:",
 			"avatarHint": {
 				"video": "Kameranız kapalıyken sizi böyle görürler.",
 				"audio": "Görüşmede sizi böyle görürler."
 			},
 			"passwordHelper": "Daha sonra gelen kutunuza bununla dönersiniz.",
-			"passwordMissingHint": "Lütfen bir şifre girin – ya da yukarıda “Şifre”ye dokunun, biz bir tane oluşturalım.",
+			"passwordMissingHint": "Lütfen bir şifre girin – ya da yukarıda “Üçü”ne dokunun, biz bir tane oluşturalım.",
+			"passwordOnlyMissingHint": "Lütfen bir şifre girin – ya da yukarıda “Şifre”ye dokunun, biz bir tane oluşturalım.",
+			"passwordWeakHint": "Şifre henüz tüm kurallara uymuyor.",
 			"join": {
 				"video": "Görüntülü görüşmeye katıl",
 				"audio": "Sesli görüşmeye katıl"
@@ -4752,6 +4760,9 @@
 			"explanation": "Açıklama: {{explanation}}",
 			"tookOverTitle": "Yeni danışman vakanızı devraldı",
 			"tookOverBody": "Danışmanlığınıza bundan sonra {{advisor}} devam edecek.",
+			"handBackTitle": "Danışmanınız yeniden sizin için burada",
+			"handBackBody": "Danışmanınız {{advisor}} yeniden sizin için burada.",
+			"handBackBodyNoName": "Önceki danışmanınız yeniden sizin için burada.",
 			"noActionNeeded": "Başka bir şey yapmanıza gerek yok",
 			"importantTitle": "Önemli bildirim",
 			"supervisionTitle": "Süpervizyon etkinleştirildi!",
@@ -9633,6 +9644,15 @@
 			"confirm": "Gerçekten çıkarılsın mı?"
 		},
 		"replace": {
+			"failed": "Değişiklik başarısız",
+			"keep_permanent": "Kalıcı olarak bırak",
+			"take_back": "Geri al",
+			"later": "Daha sonra",
+			"standIn": "Vekil",
+			"returns": "Süpervizyonu geri al?",
+			"temporary": "Geçici",
+			"permanent": "Kalıcı",
+			"duration": "Değişim süresi",
 			"notifyClient": "Danışanı değişiklik hakkında bilgilendir",
 			"done": "Değiştirildi: {{from}} → {{to}}. Süpervizyon sohbetinde bir not var.",
 			"action": "Değiştir",

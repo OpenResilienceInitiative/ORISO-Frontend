@@ -999,6 +999,13 @@ const preview: Preview = {
 					styles: { width: '390px', height: '844px' },
 					type: 'mobile'
 				},
+				// The same phone in Safari: the address and tab bars leave
+				// about 664 px of the 844 (waiting rooms must fit it).
+				phone390Safari: {
+					name: 'Phone 390 in Safari (664 px visible)',
+					styles: { width: '390px', height: '664px' },
+					type: 'mobile'
+				},
 				phone412: {
 					name: 'Phone 412 (Pixel / Galaxy)',
 					styles: { width: '412px', height: '915px' },

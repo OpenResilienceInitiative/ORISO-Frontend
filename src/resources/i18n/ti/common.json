@@ -2703,6 +2703,11 @@
 				}
 			},
 			"caseHandoverGranted": {
+				"handBack": {
+					"title": "ኣማኻሪኹም ደጊሙ ምሳኹም ኣሎ",
+					"text": "ኣማኻሪኹም {{toConsultantName}} ደጊሙ ምሳኹም ኣሎ።",
+					"textNoName": "ናይ ቀደም ኣማኻሪኹም ደጊሙ ምሳኹም ኣሎ።"
+				},
 				"title": "ሓድሽ ኣማኻሪ ነቲ ጉዳይ ተረኪብዎ",
 				"text": "እቲ ፍቓድ ዘለዎ ናይ ጉዳይ ምትሕልላፍ ተመዝጊቡ።",
 				"coAccess": {
@@ -4401,6 +4406,7 @@
 				"audio": "ድምጺ ጥራይ፡ ስእሊ የለን። ክሳብ ትጽንበሩ ዋላ ሓደ ሰብ ኣይሰምዓኩምን።"
 			},
 			"headsetTip": "ብመስምዒ (ሄድፎን) እንተ ተጠቒምኩም፡ ኣብ ጥቓኹም ዘሎ ሰብ ክሰምዕ ኣይክእልን።",
+			"suggestHint": "ጠውቑ፡ ንሕና ክንፈጥረልኩም ኢና፦",
 			"title": {
 				"video": "ስእልን ድምጽን ቀልጢፍኩም ፈትሹ",
 				"audio": "ድምጽኹም ብንጹር ይስማዕ ድዩ?"
@@ -4425,7 +4431,9 @@
 				"audio": "ኣብ ጻውዒት ከምዚ ኢኹም እትርኣዩ።"
 			},
 			"passwordHelper": "ደሓር ናብ መእተዊ መልእኽትኹም ንምምላስ የድልየኩም።",
-			"passwordMissingHint": "በጃኹም መሕለፊ ቓል ኣእትዉ፡ ወይ ኣብ ላዕሊ «መሕለፊ ቓል» ጠውቑ፡ ንሕና ንፈጥረልኩም።",
+			"passwordMissingHint": "በጃኹም መሕለፊ ቓል ኣእትዉ፡ ወይ ኣብ ላዕሊ «ሰለስቲኦም» ጠውቑ፡ ንሕና ንፈጥረልኩም።",
+			"passwordOnlyMissingHint": "በጃኹም መሕለፊ ቓል ኣእትዉ፡ ወይ ኣብ ላዕሊ «መሕለፊ ቓል» ጠውቑ፡ ንሕና ንፈጥረልኩም።",
+			"passwordWeakHint": "እቲ መሕለፊ ቓል ገና ኩሎም ሕጋጋት ኣየማልአን።",
 			"join": {
 				"video": "ናብ ቪድዮ ጻውዒት ተጸንበሩ",
 				"audio": "ናብ ጻውዒት ተጸንበሩ"
@@ -4726,6 +4734,9 @@
 			"explanation": "መብርሂ፦ {{explanation}}",
 			"tookOverTitle": "ሓድሽ ኣማኻሪ ነቲ ጉዳይኩም ተረኪብዎ",
 			"tookOverBody": "ካብ ሕጂ ንደሓር {{advisor}} ምኽርኹም ይቕጽል።",
+			"handBackTitle": "ኣማኻሪኹም ደጊሙ ምሳኹም ኣሎ",
+			"handBackBody": "ኣማኻሪኹም {{advisor}} ደጊሙ ምሳኹም ኣሎ።",
+			"handBackBodyNoName": "ናይ ቀደም ኣማኻሪኹም ደጊሙ ምሳኹም ኣሎ።",
 			"noActionNeeded": "ተወሳኺ ክትገብሩዎ ዘለኩም የለን",
 			"importantTitle": "ኣገዳሲ መልእኽቲ",
 			"supervisionTitle": "ምክትታል ተነቓቒሑ!",
@@ -9600,6 +9611,15 @@
 			"confirm": "ብሓቂ ይውጻእ?"
 		},
 		"replace": {
+			"failed": "ለውጢ ኣይተቐመጠን",
+			"keep_permanent": "ንሓዋሩ ኣረክብ",
+			"take_back": "ምለስ",
+			"later": "ድሒሩ",
+			"standIn": "ተካኢ",
+			"returns": "ናብ ምክትታል ክትምለስ?",
+			"temporary": "ግዝያዊ",
+			"permanent": "ቀዋሚ",
+			"duration": "ግዜ ምትካእ",
 			"notifyClient": "ንሓታቲ ምኽሪ ብዛዕባ እቲ ለውጢ ኣፍልጥ",
 			"done": "ተቐይሩ: {{from}} → {{to}}። ኣብ ዕላል ቁጽጽር መዘኻኸሪ ኣሎ።",
 			"action": "ቀይር",

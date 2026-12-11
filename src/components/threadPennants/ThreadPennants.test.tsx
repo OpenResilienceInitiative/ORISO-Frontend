@@ -59,6 +59,33 @@ const layOut = (rowWidth: number) => {
 	);
 };
 
+/**
+ * Full pennants and "+n" are 100px, the compact copy measures 40px each;
+ * the row is `rowWidth`.
+ */
+const layOutWithCompact = (rowWidth: number) => {
+	vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(
+		function (this: HTMLElement) {
+			const width = this.classList.contains('roomThreadPennants')
+				? rowWidth
+				: this.closest('.roomThreadPennants__measure--compact')
+					? 40
+					: 100;
+			return {
+				width,
+				height: 30,
+				top: 0,
+				left: 0,
+				right: width,
+				bottom: 30,
+				x: 0,
+				y: 0,
+				toJSON: () => ({})
+			} as DOMRect;
+		}
+	);
+};
+
 beforeEach(() => {
 	vi.stubGlobal(
 		'ResizeObserver',
@@ -81,6 +108,61 @@ const pennantFor = (rootId: string) =>
 	) as HTMLButtonElement | null;
 
 describe('ThreadPennants', () => {
+	it('shows compact pennants when the open one and "+n" would overflow the row', () => {
+		// Full: the open pennant (100) + gap + "+n" (100) needs 208px > 150.
+		// Compact: three 40px pennants and two gaps (136px) fit without a menu.
+		layOutWithCompact(150);
+		render(
+			<ThreadPennants
+				threads={[thread(1), thread(2), thread(3)]}
+				activeRootId="root-3"
+				onOpen={vi.fn()}
+			/>
+		);
+		const row = document.querySelector('.roomThreadPennants');
+		expect(row?.classList.contains('roomThreadPennants--compact')).toBe(
+			true
+		);
+		expect(pennantFor('root-3')?.getAttribute('aria-pressed')).toBe('true');
+		expect(pennantFor('root-1')).not.toBeNull();
+		expect(
+			document.querySelector('[data-cy="session-header-thread-more"]')
+		).toBeNull();
+	});
+
+	it('keeps room for the open pennant and "+n" beside long pennants', () => {
+		// QA on Dev 11 Dec (#2848): beside the centre's name the row shrank
+		// to 0px and the threads ran past the chat column. The row now asks
+		// for the compact open pennant (40), the gap and compact "+n" (40).
+		layOutWithCompact(0);
+		render(
+			<ThreadPennants
+				threads={[thread(1), thread(2), thread(3)]}
+				activeRootId="root-3"
+				onOpen={vi.fn()}
+			/>
+		);
+		const row = document.querySelector<HTMLElement>('.roomThreadPennants')!;
+		const gap = parseFloat(getComputedStyle(row).columnGap) || 0;
+		expect(row.style.minInlineSize).toBe(`${40 + gap + 40}px`);
+	});
+
+	it('keeps full pennants in a row that has room', () => {
+		layOutWithCompact(1000);
+		render(
+			<ThreadPennants
+				threads={[thread(1), thread(2)]}
+				activeRootId="root-2"
+				onOpen={vi.fn()}
+			/>
+		);
+		expect(
+			document
+				.querySelector('.roomThreadPennants')
+				?.classList.contains('roomThreadPennants--compact')
+		).toBe(false);
+	});
+
 	it('opens the thread whose pennant is pressed', () => {
 		layOut(1000);
 		const onOpen = vi.fn();

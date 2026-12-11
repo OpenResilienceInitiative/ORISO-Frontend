@@ -818,6 +818,11 @@
 				"text": "Wir haben dir im Chat die wichtigsten Informationen geschrieben."
 			},
 			"caseHandoverGranted": {
+				"handBack": {
+					"title": "Deine Beratungsperson ist wieder für dich da",
+					"text": "Deine Beratungsperson {{toConsultantName}} ist wieder für dich da.",
+					"textNoName": "Deine bisherige Beratungsperson ist wieder für dich da."
+				},
 				"generic": {
 					"text": "Die berechtigte Freigabe wurde protokolliert. Den aktuellen Stand siehst du im Gespräch."
 				}
@@ -1533,12 +1538,14 @@
 			"micMuted": "Du trittst stumm bei und kannst dich jederzeit zuschalten.",
 			"speakerHeard": "Dein Lautsprecher funktioniert.",
 			"headsetTip": "Mit Kopfhörern hört in deiner Nähe niemand mit.",
+			"suggestHint": "Antippen, wir erstellen es für dich:",
 			"avatarHint": {
 				"video": "So sieht man dich bei ausgeschalteter Kamera.",
 				"audio": "So sieht man dich im Gespräch."
 			},
 			"passwordHelper": "Damit kommst du später wieder in dein Postfach.",
-			"passwordMissingHint": "Gib bitte ein Passwort ein – oder tipp oben auf „Passwort“, dann erstellen wir eins.",
+			"passwordMissingHint": "Gib bitte ein Passwort ein – oder tipp oben auf „Alle 3“, dann erstellen wir eins.",
+			"passwordOnlyMissingHint": "Gib bitte ein Passwort ein – oder tipp oben auf „Passwort“, dann erstellen wir eins.",
 			"consent": {
 				"heading": "Gleich bist du verbunden.",
 				"subtitle": "Bitte stimm zu, um beizutreten.",
@@ -2740,6 +2747,9 @@
 		"systemMessage": {
 			"tookOverTitle": "Neue Berater:in hat deinen Fall übernommen",
 			"tookOverBody": "{{advisor}} führt deine Beratung ab jetzt weiter.",
+			"handBackTitle": "Deine Beratungsperson ist wieder für dich da",
+			"handBackBody": "Deine Beratungsperson {{advisor}} ist wieder für dich da.",
+			"handBackBodyNoName": "Deine bisherige Beratungsperson ist wieder für dich da.",
 			"noActionNeeded": "Du musst nichts weiter tun"
 		},
 		"offer": {

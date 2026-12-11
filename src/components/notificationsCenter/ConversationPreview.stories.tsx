@@ -638,6 +638,79 @@ export const PendingLookupsPhone: Story = {
 	play: async ({ canvasElement }) => expectQuietPending(canvasElement)
 };
 
+/**
+ * #2924: a message card opened while the Matrix client's first sync has not
+ * stored the room yet. The pane shows the shared loader (FEEDBACK/Loading)
+ * instead of "The conversation preview is not available yet", then the chat
+ * once the sync brings the room (at most 30 s, then the notice).
+ */
+const firstSyncPreview =
+	(width: number | string = 640): Decorator =>
+	(StoryComponent) => {
+		writeCalls.length = 0;
+		setMatrixClientServiceRef({
+			getClient: () => ({
+				getUserId: () => '@marge:oriso',
+				getRoom: () => null,
+				// The first sync is still running.
+				isInitialSyncComplete: () => false,
+				on: () => undefined,
+				off: () => undefined,
+				removeListener: () => undefined
+			}),
+			getRoomMessages: () => []
+		} as any);
+		return (
+			<ComposerStoryDecorator
+				activeSession={buildMockActiveSession()}
+				emptyDraftScopes={previewEmptyDraftScopes}
+			>
+				<div style={{ height: 640, width, display: 'flex' }}>
+					<StoryComponent />
+				</div>
+			</ComposerStoryDecorator>
+		);
+	};
+
+const expectMatrixLoading = async (canvasElement: HTMLElement) => {
+	const canvas = within(canvasElement);
+	// One status: the shared loader's own, from the first render on.
+	await waitFor(() => expect(canvas.getAllByRole('status')).toHaveLength(1));
+	await expect(
+		canvasElement.querySelector('.conversationPreview--pending .loading')
+	).toHaveAccessibleName(/./);
+	await expect(
+		canvasElement.querySelector('.conversationPreview--pending .loading')
+	).not.toBeNull();
+	// The loader's label is visible, and no "not available yet" verdict.
+	await expect(canvasElement.querySelector('.loading__label')).toBeVisible();
+	await expect(
+		canvasElement.querySelector(
+			'.conversationPreview__notice:not(.sr-only)'
+		)
+	).toBeNull();
+	await expect(canvasElement.querySelector('.messageItem')).toBeNull();
+};
+
+export const MatrixRoomLoading: Story = {
+	decorators: [firstSyncPreview()],
+	args: {
+		roomId: '!preview:oriso',
+		access: access(can())
+	},
+	play: async ({ canvasElement }) => expectMatrixLoading(canvasElement)
+};
+
+export const MatrixRoomLoadingPhone: Story = {
+	decorators: [firstSyncPreview('100%')],
+	globals: { viewport: { value: 'phone390' } },
+	args: {
+		roomId: '!preview:oriso',
+		access: access(can())
+	},
+	play: async ({ canvasElement }) => expectMatrixLoading(canvasElement)
+};
+
 export const OpenThreadNarrowPhone: Story = {
 	decorators: [writablePreview('100%')],
 	globals: { viewport: { value: 'phone320' } },
