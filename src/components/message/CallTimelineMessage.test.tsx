@@ -1160,3 +1160,52 @@ it('leaves an ended call and an unmarked one alone', async () => {
 	expect(autoJoin).not.toHaveBeenCalled();
 	expect(onJoin).not.toHaveBeenCalled();
 });
+
+it('draws group-call participants the way the session list does: the username animal, a counsellor without a pick as initials (#1849)', () => {
+	const call: CallLifecycleMessage = {
+		callId: 'running-group-call',
+		roomRef: '!group:example',
+		callRoomId: '!media:example',
+		callType: 'video',
+		state: 'running',
+		participants: [
+			{ userId: '@u-7f3a:example', displayName: 'Charlie' },
+			{ userId: '@c-1:example', displayName: 'Frau Müller' }
+		]
+	};
+	const activeSession = {
+		isGroup: true,
+		item: { moderators: [] }
+	} as unknown as ExtendedSessionInterface;
+	const { container } = render(
+		<ActiveSessionContext.Provider
+			value={{
+				activeSession,
+				avatarMembers: [
+					{
+						_id: '@u-7f3a:example',
+						username: 'swallow_charlie_6032',
+						displayName: 'Charlie',
+						role: 'ADVICE_SEEKER'
+					},
+					{
+						_id: '@c-1:example',
+						username: 'beraterin.mueller',
+						displayName: 'Frau Müller',
+						role: 'CONSULTANT'
+					}
+				]
+			}}
+		>
+			<CallTimelineMessage call={call} />
+		</ActiveSessionContext.Provider>
+	);
+	const animals = [...container.querySelectorAll('[data-avatar-id]')].map(
+		(node) => node.getAttribute('data-avatar-id')
+	);
+	expect(animals).toEqual(['swallow']);
+	const names = screen
+		.getAllByRole('img')
+		.map((avatar) => avatar.getAttribute('aria-label'));
+	expect(names).toEqual(expect.arrayContaining(['Charlie', 'Frau Müller']));
+});

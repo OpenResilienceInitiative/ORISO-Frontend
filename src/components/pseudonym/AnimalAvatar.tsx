@@ -144,6 +144,8 @@ export const AnimalAvatar: React.FC<AnimalAvatarProps> = ({
 
 	return (
 		<div
+			// Which animal is drawn, as the counsellor avatar names its pick.
+			data-avatar-id={avatar.file?.replace(/\.svg$/, '')}
 			style={{
 				display: 'flex',
 				padding,

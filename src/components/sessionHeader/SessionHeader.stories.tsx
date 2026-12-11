@@ -371,12 +371,14 @@ const StoryProviders = ({
 	members = [],
 	lastActivity,
 	userData = storyUserData,
+	avatarMembers,
 	children
 }: {
 	session: ExtendedSessionInterface;
 	members?: MockMember[];
 	lastActivity?: Record<string, number>;
 	userData?: typeof storyUserData;
+	avatarMembers?: UserService.Schemas.ChatMemberResponseDTO[];
 	children: React.ReactNode;
 }) => {
 	React.useLayoutEffect(() => installHeaderFetchMocks(), []);
@@ -450,6 +452,7 @@ const StoryProviders = ({
 												<ActiveSessionContext.Provider
 													value={{
 														activeSession: session,
+														avatarMembers,
 														reloadActiveSession:
 															() => {},
 														readActiveSession:
@@ -768,6 +771,66 @@ export const GroupChatHover: Story = {
 		).toBe(true);
 		await expect(
 			canvasElement.querySelector('.sessionInfo__participant')
+		).toBeNull();
+	}
+};
+
+/**
+ * #1849 §3: the header draws each member the way the session list does.
+ * The advice seeker's Matrix id says nothing about the animal; the username
+ * from the member list does (swallow_charlie_6032 → swallow). The counsellor
+ * without a pick shows initials, never an animal.
+ */
+export const GroupChatFacesFromMemberList: Story = {
+	render: () => (
+		<StoryProviders
+			session={buildGroupSession()}
+			members={[
+				{ userId: '@u-7f3a:matrix.storybook.test', name: 'Charlie' },
+				{ userId: '@c-1:matrix.storybook.test', name: 'Frau Müller' }
+			]}
+			userData={storyUserData}
+			avatarMembers={[
+				{
+					_id: '@u-7f3a:matrix.storybook.test',
+					username: 'swallow_charlie_6032',
+					displayName: 'Charlie',
+					role: 'ADVICE_SEEKER'
+				},
+				{
+					_id: '@c-1:matrix.storybook.test',
+					username: 'beraterin.mueller',
+					displayName: 'Frau Müller',
+					role: 'CONSULTANT'
+				}
+			]}
+		>
+			<LegalLinksProvider legalLinks={config.legalLinks}>
+				<GroupChatHeader
+					hasUserInitiatedStopOrLeaveRequest={noopRef}
+					isJoinGroupChatView={false}
+					bannedUsers={[]}
+				/>
+			</LegalLinksProvider>
+		</StoryProviders>
+	),
+	play: async ({ canvasElement }) => {
+		const faceOf = (userId: string) =>
+			canvasElement.querySelector(
+				`[data-cy="participant-avatar"][data-user-id="${userId}"]`
+			);
+		await waitFor(() =>
+			expect(faceOf('@u-7f3a:matrix.storybook.test')).not.toBeNull()
+		);
+		await expect(
+			faceOf('@u-7f3a:matrix.storybook.test')?.querySelector(
+				'[data-avatar-id]'
+			)
+		).toHaveAttribute('data-avatar-id', 'swallow');
+		await expect(
+			faceOf('@c-1:matrix.storybook.test')?.querySelector(
+				'[data-avatar-id]'
+			)
 		).toBeNull();
 	}
 };

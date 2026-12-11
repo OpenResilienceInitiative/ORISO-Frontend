@@ -1,3 +1,4 @@
+import type { GroupMemberAvatar } from '../../utils/groupMemberAvatar';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ParticipantAvatarStack } from '../message/ParticipantAvatarStack';
@@ -7,7 +8,7 @@ import {
 	computeVisibleAvatarCount
 } from './GroupChatHeader/memberActivity';
 
-export interface StackMember {
+export interface StackMember extends GroupMemberAvatar {
 	userId: string;
 	username: string;
 	displayName: string;
