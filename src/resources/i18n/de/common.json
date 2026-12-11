@@ -5190,6 +5190,10 @@
 			"input": {
 				"note": "Nachrichten, die Sie hier senden, sind nur für Berater:innen sichtbar."
 			}
+		},
+		"announcement": {
+			"newMessage": "Neue Nachricht von {{name}}: {{text}}",
+			"newMessageNoText": "Neue Nachricht von {{name}}"
 		}
 	},
 	"sessionList": {

@@ -5136,6 +5136,10 @@
 			"input": {
 				"note": "Messages you send here are visible only to consultants."
 			}
+		},
+		"announcement": {
+			"newMessage": "New message from {{name}}: {{text}}",
+			"newMessageNoText": "New message from {{name}}"
 		}
 	},
 	"sessionList": {

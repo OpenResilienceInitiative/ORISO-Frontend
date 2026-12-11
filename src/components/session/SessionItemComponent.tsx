@@ -65,6 +65,7 @@ import {
 import { getCurrentMatrixUserId } from '../../utils/matrixSession';
 import { MessageItem } from '../message/MessageItemComponent';
 import { MessageTimeline } from './MessageTimeline';
+import { newMessageAnnouncement } from './newMessageAnnouncement';
 import { useThreadFocusReturn } from './useThreadFocusReturn';
 import { useMatrixDecryptionFailures } from '../../hooks/useMatrixDecryptionFailures';
 import { useMatrixRoomUsers } from '../../hooks/useMatrixRoomUsers';
@@ -1077,6 +1078,24 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 		props.onLoadEarlierMessages,
 		historyWindowMayEndShort
 	);
+	// WCAG 4.1.3: one hidden status line tells screen readers about each
+	// message that arrives. Fed only by the arrival effect below, so the
+	// history a chat opens on, older pages, toolbars and cards inside the
+	// timeline are never read out as news.
+	const [arrivalAnnouncement, setArrivalAnnouncement] = useState<{
+		id: string;
+		text: string;
+	} | null>(null);
+	// Cleared once spoken, so a reader browsing the page later does not meet
+	// an old "new message" line.
+	useEffect(() => {
+		if (!arrivalAnnouncement) return undefined;
+		const timer = window.setTimeout(
+			() => setArrivalAnnouncement(null),
+			8000
+		);
+		return () => window.clearTimeout(timer);
+	}, [arrivalAnnouncement]);
 	const previousTimelineTail = useRef<{
 		sessionId: number;
 		id?: string;
@@ -2034,6 +2053,31 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 		const isOwnMessage = isMyMessageMatrix(
 			messages[messages.length - 1]?.userId
 		);
+		// Announce the newest message from someone else among the rows that
+		// just arrived; several can land in one update (review, 11 Dec). An
+		// empty chat counts as opened, so its first message is announced too.
+		const sameSession = previous?.sessionId === activeSession.item.id;
+		const chatWasOpen =
+			initialScrollCompleted || (sameSession && previous?.count === 0);
+		const arrived = chatWasOpen
+			? messages
+					.slice(
+						sameSession ? (previous?.count ?? 0) : messages.length
+					)
+					.filter((message) => !isMyMessageMatrix(message.userId))
+					.pop()
+			: undefined;
+		if (arrived) {
+			// The same name as on the message and the typing line (#2387).
+			const senderName =
+				(arrived.userId === activeSession.item?.askerMatrixUserId
+					? resolveAssignedAskerDisplayName(activeSession.user)
+					: null) ||
+				arrived.displayName ||
+				arrived.username;
+			const text = newMessageAnnouncement(arrived, senderName, translate);
+			if (text) setArrivalAnnouncement({ id: arrived._id, text });
+		}
 		// Frank (14.09.): a reader who is not writing gets carried to the
 		// newest message; a reader who IS writing keeps their place and the
 		// composer's arrow lights up instead.
@@ -4119,6 +4163,18 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 					)}
 				</div>
 
+				<output
+					className="sr-only"
+					aria-live="polite"
+					aria-atomic="true"
+					data-testid="new-message-announcement"
+				>
+					{arrivalAnnouncement && (
+						<span key={arrivalAnnouncement.id}>
+							{arrivalAnnouncement.text}
+						</span>
+					)}
+				</output>
 				<div
 					id="session-scroll-container"
 					className={clsx(
