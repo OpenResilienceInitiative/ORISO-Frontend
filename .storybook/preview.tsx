@@ -462,6 +462,18 @@ const storybookApiResponse = (url: URL, method: string): Response | null => {
 		return storybookJsonResponse(storybookTopics);
 	}
 
+	// FE#2926: every fixture topic has an active centre, so the topic step and
+	// the new-request dialog offer all of them. A story about a topic without
+	// a centre answers with its own list.
+	if (url.pathname === '/service/agencies/topics/available') {
+		return storybookJsonResponse(storybookTopics.map(({ id }) => id));
+	}
+	if (url.pathname === '/service/agencies/topics') {
+		return storybookJsonResponse(
+			storybookTopics.map(({ id, name }) => ({ id, name }))
+		);
+	}
+
 	// No shipped catalogue in stories: the topic step keeps its built-in clusters.
 	if (url.pathname === '/service/topic-groups') {
 		return storybookJsonResponse({ data: { items: [] } });

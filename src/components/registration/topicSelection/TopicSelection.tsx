@@ -36,6 +36,8 @@ import {
 } from '../../../globalState/provider/RegistrationProvider';
 import { apiGetTopicsData } from '../../../api/apiGetTopicsData';
 import { apiGetTopicGroups } from '../../../api/apiGetTopicGroups';
+import { apiGetAgencyTopicsAvailable } from '../../../api/apiGetAgencyTopicsAvailable';
+import { filterTopicsWithActiveAgency } from '../../../utils/filterTopicsWithActiveAgency';
 import { TopicsDataInterface } from '../../../globalState/interfaces/TopicsDataInterface';
 import { Loading } from '../../../components/app/Loading';
 import TaskAltIcon from '@mui/icons-material/TaskAlt';
@@ -466,12 +468,28 @@ export const TopicSelection: FC<{
 				// in its own effect, after this one: let it run first.
 				await Promise.resolve();
 				if (cancelled) return;
-				const topicsResponse = await apiGetTopicsData();
+				/* Frank, 11 Dec 2026 (FE#2926): on the platform path only topics
+				   with at least one active agency are offered. A link to an
+				   agency, a counsellor or a topic already shows that one's own
+				   topics. Unknown answer (older backend, error) → every topic. */
+				const isPlatformPath =
+					!preselectedAgency &&
+					!preselectedConsultant &&
+					!preselectedTopic;
+				const [topicsResponse, availableTopicIds] = await Promise.all([
+					apiGetTopicsData(),
+					isPlatformPath
+						? apiGetAgencyTopicsAvailable().catch(() => null)
+						: Promise.resolve(null)
+				]);
 				// The categories are optional: without them the built-in clusters apply.
 				const topicGroupsResponse = await apiGetTopicGroups().catch(
 					() => undefined
 				);
-				const filteredTopics = getFilteredTopics(topicsResponse);
+				const filteredTopics = filterTopicsWithActiveAgency(
+					getFilteredTopics(topicsResponse),
+					availableTopicIds
+				);
 				const presentationGroups =
 					buildRegistrationTopicPresentationGroups(
 						filteredTopics,

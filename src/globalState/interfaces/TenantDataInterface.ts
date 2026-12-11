@@ -85,8 +85,6 @@ export interface TenantDataSettingsInterface extends GuestAccountSettings {
 	featureStatisticsEnabled: boolean;
 	featureToolsEnabled: boolean;
 	featureToolsOICDToken: string;
-	featureTopicsEnabled: boolean;
-	topicsInRegistrationEnabled: boolean;
 	featureMediaUploadEnabled?: boolean;
 	/** "Direkteinladung erlauben" per medium (TenantService#332); unset = allowed. */
 	featureDirectInviteChatEnabled?: boolean;

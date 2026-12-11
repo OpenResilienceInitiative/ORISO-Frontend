@@ -27,6 +27,7 @@ import {
 	RegistrationStep,
 	filterRegistrationStepsForDirectLink,
 	getConsultantDirectLinkTopicIds,
+	getDirectLinkAgencySingleTopicId,
 	resolveDirectLinkZipcode
 } from '../../components/registration/registrationSteps';
 import { getGroupInviteTopicId } from '../../components/registration/groupInviteEntry/groupInviteEntryState';
@@ -402,7 +403,8 @@ export function RegistrationProvider({ children }: PropsWithChildren<{}>) {
 				preselectedConsultant,
 				preselectedTopic,
 				directLinkAgency,
-				directLinkZipcode
+				directLinkZipcode,
+				selectedTopicId: registrationData?.mainTopic?.id
 			})
 		);
 	}, [
@@ -546,14 +548,24 @@ export function RegistrationProvider({ children }: PropsWithChildren<{}>) {
 	]);
 
 	/* A self-help group link (#1499) skips the topic step: the group's agency
-	   has one topic, and that is the group's. Several topics → steps as before. */
+	   has one topic, and that is the group's. Several topics → steps as before.
+	   Frank, 11 Dec 2026 (FE#2926): the same for every `aid` link to an agency
+	   with exactly one topic. A failed load surfaces only on the group invite
+	   (its entry screen waits for it); a plain agency link keeps the topic step,
+	   which then shows that agency's one topic. */
 	const [searchParams] = useSearchParams();
 	const inviteGroupChatId = searchParams.get('gcid');
+	const isGroupInvite = Boolean(inviteGroupChatId?.trim());
 	useEffect(() => {
-		if (!inviteGroupChatId?.trim() || !preselectedAgency) {
+		if (!preselectedAgency) {
 			return;
 		}
-		const topicId = getGroupInviteTopicId(preselectedAgency);
+		if (!isGroupInvite && (preselectedConsultant || preselectedTopic)) {
+			return;
+		}
+		const topicId = isGroupInvite
+			? getGroupInviteTopicId(preselectedAgency)
+			: getDirectLinkAgencySingleTopicId(preselectedAgency);
 		if (topicId == null || registrationData?.mainTopic?.id === topicId) {
 			return;
 		}
@@ -566,18 +578,20 @@ export function RegistrationProvider({ children }: PropsWithChildren<{}>) {
 				if (mainTopic) {
 					updateRegistrationData({ mainTopic });
 				}
-				setInviteTopicFailed(!mainTopic);
+				if (isGroupInvite) setInviteTopicFailed(!mainTopic);
 			})
 			.catch(() => {
-				if (!cancelled) setInviteTopicFailed(true);
+				if (!cancelled && isGroupInvite) setInviteTopicFailed(true);
 			});
 
 		return () => {
 			cancelled = true;
 		};
 	}, [
-		inviteGroupChatId,
+		isGroupInvite,
 		preselectedAgency,
+		preselectedConsultant,
+		preselectedTopic,
 		registrationData?.mainTopic?.id,
 		updateRegistrationData,
 		loadAttempt

@@ -23,8 +23,14 @@ import { mobileListView } from '../../app/navigationHandler';
 import { useTranslation } from 'react-i18next';
 import { ReactComponent as XIcon } from '../../../resources/img/illustrations/x.svg';
 import { AdditionalAgencySelection } from '../AdditionalEnquiry/AdditionalAgencySelection';
-import { apiPostAdditionalEnquiry, FETCH_ERRORS, X_REASON } from '../../../api';
+import {
+	apiGetTenantAgenciesTopics,
+	apiPostAdditionalEnquiry,
+	FETCH_ERRORS,
+	X_REASON
+} from '../../../api';
 import { apiGetTopicsData } from '../../../api/apiGetTopicsData';
+import { filterTopicsWithActiveAgency } from '../../../utils/filterTopicsWithActiveAgency';
 import { TopicsDataInterface } from '../../../globalState/interfaces';
 import { getRegistrationTopicDisplay } from '../../registration/registrationDesign/registrationDesign';
 import { apiPutSessionConsent } from '../../../api/apiPutSessionConsent';
@@ -148,12 +154,30 @@ export const NewRequestDialog = ({
 		if (!open) {
 			return;
 		}
-		// The same topic list the registration offers (ORISO-Frontend#1655). The
-		// agency-topics endpoint lists only topics of centres that are online,
-		// so a Träger with one online centre offered one topic; whether a centre
-		// serves the topic at the postcode is answered in the next step.
-		apiGetTopicsData()
-			.then((response) => {
+		/* Frank, 11 Dec 2026 (FE#2926), replacing #1655: only topics with at
+		   least one active centre, as in the registration. The catalogue keeps
+		   names and pictures; the agency-topics endpoint only says which ids
+		   have a centre. Unknown (error) → every topic, so nobody is stranded.
+		   A topic a counsellor suggested stays on offer (FE#1876): hiding it
+		   would leave the suggestion blank; the centre search then answers. */
+		Promise.all([
+			apiGetTopicsData(),
+			apiGetTenantAgenciesTopics()
+				.then((available) =>
+					Array.isArray(available)
+						? available
+								.map(({ id }) => id)
+								.filter((id): id is number => id != null)
+						: null
+				)
+				.catch(() => null)
+		])
+			.then(([catalogue, availableTopicIds]) => {
+				const response = filterTopicsWithActiveAgency(
+					catalogue,
+					availableTopicIds,
+					[preselectedTopicId]
+				);
 				setTopics(response);
 				// keep the pre-dev behaviour: a single available topic is
 				// selected right away (unless a preselection was passed in)

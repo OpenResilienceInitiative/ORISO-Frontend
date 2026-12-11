@@ -8,7 +8,14 @@ import {
 	screen,
 	waitFor
 } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
+import {
+	afterEach,
+	beforeEach,
+	describe,
+	expect,
+	it,
+	vi
+} from 'vite-plus/test';
 import { NewRequestDialog } from './NewRequestDialog';
 
 const apiGetTenantAgenciesTopicsMock = vi.fn();
@@ -161,6 +168,11 @@ vi.mock('../AdditionalEnquiry/AdditionalAgencySelection', () => ({
 }));
 
 describe('NewRequestDialog', () => {
+	beforeEach(() => {
+		// Unknown by default: every catalogue topic stays on offer.
+		apiGetTenantAgenciesTopicsMock.mockRejectedValue(new Error('unknown'));
+	});
+
 	afterEach(() => {
 		cleanup();
 		vi.clearAllMocks();
@@ -208,16 +220,38 @@ describe('NewRequestDialog', () => {
 		});
 	});
 
-	// #1655: the agency-topics endpoint lists only topics of online centres,
-	// so a Träger with one online centre offered a single topic.
-	it('offers every topic of the catalogue, not only those of online centres', async () => {
+	/* Frank, 11 Dec 2026 (FE#2926) replaces #1655: only topics with at least
+	   one active centre are offered, as in the registration. The labels still
+	   come from the topic catalogue. */
+	it('offers only topics with an active centre', async () => {
 		apiGetTenantAgenciesTopicsMock.mockResolvedValue([
-			{ id: 14, name: 'Schulden' }
+			{ id: 14, name: 'Schulden' },
+			{ id: 12, name: 'Schwangerschaft' }
 		]);
 		apiGetTopicsDataMock.mockResolvedValue([
 			{ id: 14, name: 'Schulden' },
 			{ id: 12, name: 'Schwangerschaft' },
-			{ id: 3, name: 'Sucht' }
+			{ id: 21, name: 'Migration' }
+		]);
+
+		render(<NewRequestDialog open={true} onClose={() => {}} />);
+
+		await waitFor(() => {
+			expect(
+				screen
+					.getAllByRole('option')
+					.map((o) => o.textContent)
+					.filter(Boolean)
+			).toEqual(['Schulden', 'Schwangerschaft']);
+		});
+		expect(screen.queryByRole('option', { name: 'Migration' })).toBeNull();
+	});
+
+	it('offers every topic when the centres cannot be asked', async () => {
+		apiGetTenantAgenciesTopicsMock.mockRejectedValue(new Error('503'));
+		apiGetTopicsDataMock.mockResolvedValue([
+			{ id: 14, name: 'Schulden' },
+			{ id: 21, name: 'Migration' }
 		]);
 
 		render(<NewRequestDialog open={true} onClose={() => {}} />);
@@ -225,8 +259,41 @@ describe('NewRequestDialog', () => {
 		await waitFor(() => {
 			expect(
 				screen.getAllByRole('option').filter((o) => o.textContent)
-			).toHaveLength(3);
+			).toHaveLength(2);
 		});
+	});
+
+	// FE#1876: a topic the counsellor suggested stays on offer and selected,
+	// even without an active centre; the centre search then says so.
+	it('keeps a suggested topic without an active centre', async () => {
+		apiGetTenantAgenciesTopicsMock.mockResolvedValue([
+			{ id: 14, name: 'Schulden' }
+		]);
+		apiGetTopicsDataMock.mockResolvedValue([
+			{ id: 14, name: 'Schulden' },
+			{ id: 21, name: 'Migration' },
+			{ id: 3, name: 'Sucht' }
+		]);
+
+		render(
+			<NewRequestDialog
+				open={true}
+				onClose={() => {}}
+				preselectedTopicId={21}
+			/>
+		);
+
+		await waitFor(() => {
+			expect(
+				screen
+					.getAllByRole('option')
+					.map((o) => o.textContent)
+					.filter(Boolean)
+			).toEqual(['Migration', 'Schulden']);
+		});
+		expect((screen.getByRole('combobox') as HTMLSelectElement).value).toBe(
+			'21'
+		);
 	});
 
 	it('names the topics as the registration does, in the reader language', async () => {

@@ -4,6 +4,7 @@ import {
 	filterRegistrationStepsForDirectLink,
 	resolveDirectLinkZipcode,
 	getConsultantDirectLinkTopicIds,
+	getDirectLinkAgencySingleTopicId,
 	RegistrationStep,
 	getPreviousStepUrl
 } from './registrationSteps';
@@ -114,6 +115,80 @@ describe('registrationSteps direct link helpers', () => {
 		});
 
 		expect(steps.map((step) => step.name)).toEqual(['account-data']);
+	});
+});
+
+/* Frank, 11 Dec 2026 (FE#2926): an `aid` link to an agency with exactly one
+   topic skips "Thema wählen" — once that topic is the chosen one, so the
+   request still carries its mainTopicId. */
+describe('filterRegistrationStepsForDirectLink — agency link topic', () => {
+	it('skips the topic step for an agency with one topic once it is chosen', () => {
+		const steps = filterRegistrationStepsForDirectLink(baseSteps, {
+			directLinkAgency: { id: 1, topicIds: [17] },
+			directLinkZipcode: '10115',
+			selectedTopicId: 17
+		});
+
+		expect(steps.map((step) => step.name)).toEqual(['account-data']);
+	});
+
+	it('keeps the topic step until the single topic is chosen', () => {
+		const steps = filterRegistrationStepsForDirectLink(baseSteps, {
+			directLinkAgency: { id: 1, topicIds: [17] },
+			directLinkZipcode: '10115'
+		});
+
+		expect(steps.map((step) => step.name)).toEqual([
+			'topic-selection',
+			'account-data'
+		]);
+	});
+
+	it('keeps the topic step for an agency with two topics', () => {
+		const steps = filterRegistrationStepsForDirectLink(baseSteps, {
+			directLinkAgency: { id: 1, topicIds: [17, 18] },
+			directLinkZipcode: '10115',
+			selectedTopicId: 17
+		});
+
+		expect(steps.map((step) => step.name)).toEqual([
+			'topic-selection',
+			'account-data'
+		]);
+	});
+
+	it('keeps the topic step for an agency without topics', () => {
+		const steps = filterRegistrationStepsForDirectLink(baseSteps, {
+			directLinkAgency: { id: 1, topicIds: [] },
+			directLinkZipcode: '10115'
+		});
+
+		expect(steps.map((step) => step.name)).toEqual([
+			'topic-selection',
+			'account-data'
+		]);
+	});
+});
+
+describe('getDirectLinkAgencySingleTopicId', () => {
+	it('answers the one topic of the agency', () => {
+		expect(getDirectLinkAgencySingleTopicId({ topicIds: [17, 17] })).toBe(
+			17
+		);
+	});
+
+	it('reads the departments when the agency lists no topic ids', () => {
+		expect(
+			getDirectLinkAgencySingleTopicId({ departments: [{ topicId: 4 }] })
+		).toBe(4);
+	});
+
+	it('answers null for none or several topics', () => {
+		expect(getDirectLinkAgencySingleTopicId({ topicIds: [] })).toBeNull();
+		expect(
+			getDirectLinkAgencySingleTopicId({ topicIds: [1, 2] })
+		).toBeNull();
+		expect(getDirectLinkAgencySingleTopicId(null)).toBeNull();
 	});
 });
 
