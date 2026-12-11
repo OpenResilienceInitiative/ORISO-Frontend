@@ -4473,12 +4473,15 @@
 			"speakerHeard": "Ihr Lautsprecher funktioniert.",
 			"speakerNotHeard": "Lauter stellen oder oben ein anderes Gerät wählen, dann erneut testen.",
 			"headsetTip": "Mit Kopfhörern hört in Ihrer Nähe niemand mit.",
+			"suggestHint": "Antippen, wir erstellen es für Sie:",
 			"avatarHint": {
 				"video": "So sieht man Sie bei ausgeschalteter Kamera.",
 				"audio": "So sieht man Sie im Gespräch."
 			},
 			"passwordHelper": "Damit kommen Sie später wieder in Ihr Postfach.",
-			"passwordMissingHint": "Bitte ein Passwort eingeben – oder oben „Passwort“ antippen, dann erstellen wir eins.",
+			"passwordMissingHint": "Bitte ein Passwort eingeben – oder oben „Alle 3“ antippen, dann erstellen wir eins.",
+			"passwordOnlyMissingHint": "Bitte ein Passwort eingeben – oder oben „Passwort“ antippen, dann erstellen wir eins.",
+			"passwordWeakHint": "Das Passwort erfüllt noch nicht alle Regeln.",
 			"join": {
 				"video": "Videogespräch beitreten",
 				"audio": "Telefongespräch beitreten"

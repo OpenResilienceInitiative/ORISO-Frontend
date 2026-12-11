@@ -101,7 +101,7 @@ import {
 	type VisibleParticipantRules
 } from '../message/visibleParticipants';
 import { getCurrentMatrixUserId } from '../../utils/matrixSession';
-import { isSystemMatrixUser } from '../../utils/systemMatrixUsers';
+import { isTechnicalMatrixUser } from '../../utils/systemMatrixUsers';
 import './sessionHeader.styles';
 import { SessionTopic } from './SessionTopic';
 import { useSearchParam } from '../../hooks/useSearchParams';
@@ -860,7 +860,7 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 						? undefined
 						: headerContactName,
 					askerUsername: activeSession.user?.username,
-					isSystemUser: isSystemMatrixUser,
+					isSystemUser: isTechnicalMatrixUser,
 					isGroup: Boolean(activeSession.isGroup),
 					moderatorIds: activeSession.item?.moderators
 				})

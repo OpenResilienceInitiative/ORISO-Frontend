@@ -51,7 +51,8 @@
 }
 
 // The menu hangs under the "+n" pennant, its right edge under the pennant's,
-// clamped to the viewport in JS (menuPlacement.ts sets `left`).
+// kept inside the clipping chat column and the viewport in JS
+// (menuPlacement.ts sets `left`, and `width` when the column is narrower).
 .session__threadListPanel.roomThreadPennants__menu {
 	top: calc(100% + 18px);
 	right: auto;

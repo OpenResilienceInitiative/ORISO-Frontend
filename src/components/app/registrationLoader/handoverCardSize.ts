@@ -73,6 +73,18 @@ export const MOTIF_MIN_HEIGHT_REM = 3;
  * the free height; the text block's reserved empty last line goes first.
  */
 export const CARD_MIN_HEIGHT_REM = 7;
+/**
+ * Phones: the card fills the free height too (Frank, 2026-12-04: "nutzt
+ * einfach nicht den Platz"; the cards pushed the encryption note and the
+ * live chat's breathing-game entry behind the bar). Its motif crops down to
+ * this strip; title and text keep their size.
+ */
+export const MOTIF_MIN_HEIGHT_XS_REM = 4.5;
+/**
+ * Phones: the smallest whole card (motif strip, two title lines, three text
+ * lines, paddings). Only a screen too short even for that scrolls the page.
+ */
+export const CARD_MIN_HEIGHT_XS_REM = 13.5;
 /** Set by the carousel on its block: the block's height and width in px. */
 export const HANDOVER_BLOCK_HEIGHT_VAR = '--handover-block-h';
 export const HANDOVER_BLOCK_WIDTH_VAR = '--handover-block-w';
