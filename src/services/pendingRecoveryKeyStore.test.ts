@@ -28,14 +28,22 @@ import {
 
 // vi.mock is hoisted above the imports.
 // Stands in for IndexedDB, which jsdom lacks; outlives a simulated reload.
-const { sealKeys, beforeDelete } = vi.hoisted(() => ({
+const { sealKeys, beforeDelete, beforeRead } = vi.hoisted(() => ({
 	sealKeys: new Map<string, { key: CryptoKey; expiresAt: number }>(),
-	beforeDelete: vi.fn<() => Promise<void>>()
+	beforeDelete: vi.fn<() => Promise<void>>(),
+	beforeRead: vi.fn<() => Promise<void>>()
 }));
 vi.mock('./loginHandoffKeyStore', () => ({
 	putHandoffKey: async (id: string, key: CryptoKey, expiresAt: number) =>
 		void sealKeys.set(id, { key, expiresAt }),
+	addHandoffKey: async (id: string, key: CryptoKey, expiresAt: number) => {
+		const current = sealKeys.get(id);
+		if (current && current.expiresAt > Date.now()) return false;
+		sealKeys.set(id, { key, expiresAt });
+		return true;
+	},
 	readHandoffKey: async (id: string) => {
+		await beforeRead();
 		const entry = sealKeys.get(id);
 		return entry && entry.expiresAt > Date.now() ? entry.key : null;
 	},
@@ -57,6 +65,8 @@ describe('pendingRecoveryKeyStore (silent key-backup setup)', () => {
 		sealKeys.clear();
 		beforeDelete.mockReset();
 		beforeDelete.mockResolvedValue(undefined);
+		beforeRead.mockReset();
+		beforeRead.mockResolvedValue(undefined);
 		vi.useRealTimers();
 		vi.stubGlobal('indexedDB', {});
 	});
@@ -190,6 +200,43 @@ describe('pendingRecoveryKeyStore (silent key-backup setup)', () => {
 			expect(await loadPendingRecoveryKey(OTHER_USER)).toBe(
 				'EsTc other key'
 			);
+		});
+
+		it('stays readable for a tab still running the previous build', async () => {
+			localStorage.setItem(`oriso.pendingRecoveryKey.${USER}`, KEY);
+
+			await sealLegacyParkedRecoveryKeys();
+
+			// The previous build opens every entry with the account's one seal
+			// key and deletes what that key cannot open.
+			const envelope = JSON.parse(stored()[0]);
+			const sealKey = sealKeys.get(`pendingRecoveryKey:${USER}`);
+			expect(sealKey).toBeDefined();
+			const plain = await crypto.subtle.decrypt(
+				{
+					name: 'AES-GCM',
+					iv: Uint8Array.from(atob(envelope.iv), (c) =>
+						c.charCodeAt(0)
+					),
+					additionalData: new TextEncoder().encode(USER)
+				},
+				sealKey!.key,
+				Uint8Array.from(atob(envelope.ct), (c) => c.charCodeAt(0))
+			);
+			expect(new TextDecoder().decode(plain)).toBe(KEY);
+		});
+
+		it('keeps a sealed key when IndexedDB fails to answer once', async () => {
+			localStorage.setItem(`oriso.pendingRecoveryKey.${USER}`, KEY);
+			await sealLegacyParkedRecoveryKeys();
+			reload();
+			beforeRead.mockRejectedValueOnce(
+				new Error('Internal error opening backing store')
+			);
+
+			expect(await loadPendingRecoveryKey(USER)).toBeNull();
+			expect(stored()).toHaveLength(1);
+			expect(await loadPendingRecoveryKey(USER)).toBe(KEY);
 		});
 
 		it('keeps a migrated key as the only copy: no expiry, retained on logout', async () => {

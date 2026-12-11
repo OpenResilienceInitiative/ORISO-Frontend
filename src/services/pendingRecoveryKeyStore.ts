@@ -4,6 +4,7 @@ import {
 	subscribeRecoveryState
 } from './recoveryReminderState';
 import {
+	addHandoffKey,
 	deleteHandoffKey,
 	dropHandoffKey,
 	putHandoffKey,
@@ -37,9 +38,11 @@ const sealKeyId = (userId: string, kid?: string) =>
 const NO_EXPIRY = Number.MAX_SAFE_INTEGER;
 
 /**
- * `kid` names a seal key of its own; only the legacy-plaintext migration sets
- * it, so that sealing another account's entry never replaces the seal key a
- * concurrent save for that account is using.
+ * `kid` names a seal key of its own. Only the legacy-plaintext migration sets
+ * it, and only when the account's usual seal key slot is taken, so that
+ * sealing another account's entry never replaces the seal key a concurrent
+ * save for that account is using. Builds before `kid` cannot open such an
+ * entry and delete it, so the migration prefers the usual slot.
  */
 type Envelope = { v: 2; iv: string; ct: string; exp?: number; kid?: string };
 type Entry = { key: string; exp?: number };
@@ -239,8 +242,15 @@ const hydrate = async (
 		return null;
 	}
 	if (!canSeal()) return null;
+	let key: CryptoKey | null;
 	try {
-		const key = await readHandoffKey(sealKeyId(userId, envelope.kid));
+		key = await readHandoffKey(sealKeyId(userId, envelope.kid));
+	} catch {
+		// IndexedDB did not answer (busy, backing store error). That says
+		// nothing about the seal key: keep what may be the only copy.
+		return getPendingRecoveryKey(userId);
+	}
+	try {
 		if (!key) throw new Error('seal key gone');
 		const plain = await crypto.subtle.decrypt(
 			{
@@ -374,13 +384,18 @@ const newOwnerToken = (): string =>
  * This seals every such entry in place, for all accounts on the device, at
  * startup (relied on) and on logout (best effort, not awaited). It does not
  * delete them: a RECOVERY_KEY-mode key may be the only copy (#1071 D5).
- * Without IndexedDB/WebCrypto it changes nothing. Each entry gets a seal key
- * of its own (`kid`) and is written only if the plaintext is still there; a
- * concurrent save in another tab overwrites it (see `unsaved`).
+ * Without IndexedDB/WebCrypto it changes nothing. The entry is sealed with
+ * the account's usual seal key when that slot is free, so a tab still running
+ * the previous build (or a rollback) can open it; otherwise with a seal key
+ * of its own (`kid`). It is written only if the plaintext is still there and
+ * this tab has no save of its own in flight; a concurrent save in another tab
+ * overwrites it (see `unsaved`).
  *
- * Limit: like every sealed entry, the seal key lives in the same browser
+ * Limits: like every sealed entry, the seal key lives in the same browser
  * profile. This protects copies of the storage files, not a person using the
- * same profile with devtools — that part is decision D5 on #1071.
+ * same profile with devtools — that part is decision D5 on #1071. And the
+ * browser may keep the overwritten plaintext in its storage files until it
+ * compacts them, so a copy taken right after the migration can still hold it.
  */
 export const sealLegacyParkedRecoveryKeys = async (): Promise<void> => {
 	if (!canSeal()) return;
@@ -397,7 +412,7 @@ export const sealLegacyParkedRecoveryKeys = async (): Promise<void> => {
 	}
 	for (const [storageKey, raw] of legacy) {
 		const userId = storageKey.slice(PENDING_KEY_PREFIX.length);
-		const kid = newOwnerToken();
+		let kid: string | undefined;
 		try {
 			const key = await crypto.subtle.generateKey(
 				{ name: 'AES-GCM', length: 256 },
@@ -410,27 +425,34 @@ export const sealLegacyParkedRecoveryKeys = async (): Promise<void> => {
 				key,
 				new TextEncoder().encode(raw)
 			);
-			await putHandoffKey(sealKeyId(userId, kid), key, NO_EXPIRY);
+			// The usual slot keeps the entry readable for older builds. If it is
+			// taken, a save may be using it: never replace that key.
+			if (!(await addHandoffKey(sealId(userId), key, NO_EXPIRY))) {
+				kid = newOwnerToken();
+				await putHandoffKey(sealKeyId(userId, kid), key, NO_EXPIRY);
+			}
 			// Check and write with no await in between: only the plaintext
-			// this pass read may be replaced.
-			if (readItem(storageKey) !== raw) {
-				dropHandoffKey(sealKeyId(userId, kid));
+			// this pass read may be replaced, and a save in flight in this tab
+			// seals the entry itself. In the usual slot a concurrent save may
+			// have replaced our key already, so only a `kid` key is dropped.
+			if (readItem(storageKey) !== raw || unsaved.has(userId)) {
+				if (kid) dropHandoffKey(sealKeyId(userId, kid));
 				continue;
 			}
 			const envelope: Envelope = {
 				v: 2,
 				iv: toBase64(iv),
-				ct: toBase64(ct),
-				kid
+				ct: toBase64(ct)
 			};
+			if (kid) envelope.kid = kid;
 			const sealed = JSON.stringify(envelope);
 			writeItem(storageKey, sealed);
-			// A full or blocked storage swallows the write: drop the key too.
-			if (readItem(storageKey) !== sealed)
+			// A full or blocked storage swallows the write: drop a `kid` key too.
+			if (readItem(storageKey) !== sealed && kid)
 				dropHandoffKey(sealKeyId(userId, kid));
 		} catch {
 			// Leave the entry as it was; the next start or sign-in retries.
-			dropHandoffKey(sealKeyId(userId, kid));
+			if (kid) dropHandoffKey(sealKeyId(userId, kid));
 		}
 	}
 };
