@@ -72,12 +72,25 @@ export const menuPlacementWithin = (
 const CLIPS = /(hidden|clip|auto|scroll)/;
 
 /**
+ * The chat pane beside an open side panel. It does not clip itself (the
+ * card around both does), but the menu belongs inside it, not over the panel.
+ */
+const PANE = '.chatStage__mainPane';
+
+/**
  * The horizontal room around `element`: every ancestor that clips sideways
- * narrows it (inside its border and scrollbar), as does the viewport. The
+ * narrows it (inside its border and scrollbar), as do the chat pane it sits
+ * in and the viewport. The
  * walk stops at a fixed ancestor, which nothing above can clip.
  */
 export const clippingBoundsOf = (element: Element): MenuBounds => {
 	const bounds = { left: 0, right: document.documentElement.clientWidth };
+	const pane = element.closest(PANE);
+	if (pane) {
+		const box = pane.getBoundingClientRect();
+		bounds.left = Math.max(bounds.left, box.left);
+		bounds.right = Math.min(bounds.right, box.right);
+	}
 	for (
 		let ancestor = element.parentElement;
 		ancestor && ancestor !== document.documentElement;

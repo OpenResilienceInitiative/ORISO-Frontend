@@ -135,4 +135,21 @@ describe('clippingBoundsOf', () => {
 		document.body.append(parent);
 		expect(clippingBoundsOf(anchor)).toEqual({ left: 0, right: 390 });
 	});
+
+	it('stays inside the chat pane even when only the whole card clips', () => {
+		// Dev (#2958 review): the card (517–1256) clips and holds the chat pane
+		// (517–838) and the side panel; the pane itself does not clip.
+		Object.defineProperty(document.documentElement, 'clientWidth', {
+			value: 1280,
+			configurable: true
+		});
+		const card = box('hidden', 517, 739);
+		const pane = box('visible', 517, 321);
+		pane.className = 'chatStage__mainPane';
+		const anchor = document.createElement('span');
+		card.append(pane);
+		pane.append(anchor);
+		document.body.append(card);
+		expect(clippingBoundsOf(anchor)).toEqual({ left: 517, right: 838 });
+	});
 });
