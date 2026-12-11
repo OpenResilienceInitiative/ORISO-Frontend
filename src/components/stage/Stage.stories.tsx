@@ -9,7 +9,7 @@ import { TenantContext } from '../../globalState/provider/TenantProvider';
 import {
 	STORY_TRAEGER_LOGO,
 	storyTenant
-} from '../header/__storybook__/traegerFixture';
+} from './__storybook__/traegerFixture';
 
 const meta: Meta<typeof Stage> = {
 	title: 'Login/Stage',
