@@ -5,9 +5,6 @@ Bu, yaklaşan randevunuz için bir hatırlatmadır.
 
 Bu randevuya katılıyorsunuz. Daha fazla bilgi için giriş yapın.
 
-Tarih: ${appointmentDate!''}
-Saat: ${appointmentTime!''}
-
 Randevuyu görüntüle:
 ${appointmentUrl!''}
 

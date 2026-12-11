@@ -7,8 +7,10 @@ import {
 	hasUserAuthority,
 	NotificationsContext,
 	SessionsDataContext,
+	useTenant,
 	UserDataContext
 } from '../../../globalState';
+import { guestLinkCallIsVideo } from '../callFeatureGates';
 import { callManager } from '../../../services/CallManager';
 import { directLinkCallName } from '../callRoomName';
 import { startRoomCall } from '../startRoomCall';
@@ -17,9 +19,10 @@ import { CallKnockNotice } from './CallKnockNotice';
 import { httpCallKnockTransport } from './callKnockTransport';
 import type { CallKnockTransport } from './callKnockTransport';
 import { useCallKnocks } from './useCallKnocks';
-import type { CallKnockBusy } from './useCallKnocks';
+import type { CallKnockBusy, UseCallKnocksOptions } from './useCallKnocks';
 import { waitingConversations } from './waitingGuests';
 import type { WaitingConversation } from './waitingGuests';
+import { useMinuteClock } from '../../../hooks/useMinuteClock';
 
 /**
  * Starts the conversation's call, exactly as its call button does, and says
@@ -35,6 +38,8 @@ export type EnterWaitingGuestCall = (
 ) => Promise<boolean>;
 
 interface ConversationKnocksProps {
+	account?: string | null;
+	sendDeclineMessage?: UseCallKnocksOptions['sendDeclineMessage'];
 	conversation: WaitingConversation;
 	onEnterCall: EnterWaitingGuestCall;
 	transport: CallKnockTransport;
@@ -44,22 +49,39 @@ interface ConversationKnocksProps {
 /**
  * The people knocking in one conversation. Letting somebody in starts the
  * call first — inside the click, because the browser hands out camera and
- * microphone only during it — and admits them while it connects. The person
+ * microphone only during it — and admits them once it runs. The person
  * let in joins the call as soon as it rings. When the call does not start
  * (no camera or microphone, no room) nobody is admitted: the person keeps
  * waiting and stays in the notice.
  */
 const ConversationKnocks = ({
+	account,
+	sendDeclineMessage,
 	conversation,
 	onEnterCall,
 	transport,
 	playSound
 }: ConversationKnocksProps) => {
 	const { t } = useTranslation();
-	const { people, busy, admit, decline, admitAll } = useCallKnocks({
+	const {
+		people,
+		busy,
+		admit,
+		decline,
+		admitAll,
+		mute,
+		messageAllowed,
+		emergencyAllowed,
+		declinePreference,
+		blockSupported
+	} = useCallKnocks({
 		enabled: true,
 		scope: { sessionId: conversation.sessionId },
 		transport,
+		account,
+		sendDeclineMessage,
+		/* Knocks from a Direkteinladung come from advice seekers. */
+		adviceSeekers: true,
 		...(playSound ? { playSound } : {})
 	});
 	const [starting, setStarting] = useState<CallKnockBusy>(null);
@@ -82,7 +104,15 @@ const ConversationKnocks = ({
 			busy={busy ?? starting}
 			admitLabel={t('calls.knock.startAndAdmit')}
 			onAdmit={(knockId) => startThen(knockId, () => admit(knockId))}
-			onDecline={(knockId) => void decline(knockId)}
+			onDecline={(knockId, decision) => void decline(knockId, decision)}
+			/* B14 (Frank, 8 Dec 2026): mute, then decline with a message and
+			   "Störungen verhindern". */
+			onMute={mute}
+			/* Several people knocking, or a shared conversation: a plain
+			   decline (review, 9 Dec 2026). */
+			declinePreference={messageAllowed ? declinePreference : undefined}
+			blockSupported={blockSupported}
+			emergencyNote={emergencyAllowed}
 			onAdmitAll={() => startThen('all', () => admitAll())}
 		/>
 	);
@@ -102,6 +132,10 @@ const useNoCallInProgress = () => {
 };
 
 export interface WaitingGuestNoticeProps {
+	/** The signed-in counsellor (B14: block and last decline kept per account). */
+	account?: string | null;
+	/** Where the message from a refusal goes (B14); default: the chat. */
+	sendDeclineMessage?: UseCallKnocksOptions['sendDeclineMessage'];
 	/** Conversations with a knock entry: where each opens and calls. */
 	conversations: WaitingConversation[];
 	/** Starts the call of the conversation and opens it. */
@@ -116,6 +150,8 @@ export interface WaitingGuestNoticeProps {
  * person waiting longest. One conversation at a time: a call takes one.
  */
 export const WaitingGuestNotice = ({
+	account,
+	sendDeclineMessage,
 	conversations,
 	onEnterCall,
 	transport = httpCallKnockTransport,
@@ -145,6 +181,8 @@ export const WaitingGuestNotice = ({
 	return (
 		<ConversationKnocks
 			key={shown.sessionId}
+			account={account}
+			sendDeclineMessage={sendDeclineMessage}
 			conversation={shown}
 			onEnterCall={onEnterCall}
 			transport={transport}
@@ -188,18 +226,22 @@ export const WaitingGuestNoticeHost = ({
 	const feed = useContext(NotificationsContext)?.notificationFeed;
 	const sessions = useContext(SessionsDataContext)?.sessions;
 	const idle = useNoCallInProgress();
+	const tenantSettings = useTenant()?.settings;
 	const isCounsellor = Boolean(
 		userData && hasUserAuthority(AUTHORITIES.CONSULTANT_DEFAULT, userData)
 	);
-	// The feed changes with every poll; the conversations rarely do.
+	// The conversations rarely change. The feed keeps its identity between
+	// polls (#2860), so the clock is the minute: a knock leaves the two-hour
+	// window without the feed changing.
+	const now = useMinuteClock(nowMs === undefined);
 	const key = useMemo(
 		() =>
 			JSON.stringify(
 				isCounsellor && feed
-					? waitingConversations(feed, nowMs ?? Date.now())
+					? waitingConversations(feed, nowMs ?? now)
 					: []
 			),
-		[feed, isCounsellor, nowMs]
+		[feed, isCounsellor, nowMs, now]
 	);
 	const conversations = useMemo<WaitingConversation[]>(
 		() => JSON.parse(key),
@@ -211,7 +253,11 @@ export const WaitingGuestNoticeHost = ({
 			// microphone only then.
 			const started = start({
 				roomId: conversation.roomId,
-				isVideo: conversation.isVideo,
+				// #2790: video only where the Träger allows it in 1:1 chats.
+				isVideo: guestLinkCallIsVideo(
+					conversation.isVideo,
+					tenantSettings
+				),
 				isGroup: false,
 				// #2170: the call is called what the direct link was called.
 				roomName: directLinkCallName(
@@ -224,7 +270,7 @@ export const WaitingGuestNoticeHost = ({
 			if (conversation.path) navigate(conversation.path);
 			return started;
 		},
-		[navigate, sessions, start]
+		[navigate, sessions, start, tenantSettings]
 	);
 
 	if (!isCounsellor || !idle) return null;

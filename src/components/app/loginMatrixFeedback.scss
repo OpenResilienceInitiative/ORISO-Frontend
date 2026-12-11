@@ -306,7 +306,7 @@
 	:is(h1, h2, button):has(> .loginStepWord) {
 		position: relative;
 
-		> span:not(.loginStepWord, .loginStepProgress) {
+		> span:not(.loginStepWord) {
 			opacity: 0;
 		}
 	}
@@ -325,26 +325,73 @@
 	}
 }
 
-// The button fills a little with every step, softly, from the start.
-.loginStepProgress {
+// The button answers the press by gathering into a small pill with running
+// signs (#2774): no counter to read. The label stays in the DOM, only
+// transparent, so the accessible name does not change. The curtain on the
+// app's page (app.html) carries the same pill on until the app is ready.
+.loginForm,
+.loginTransitionPrototype {
+	button:has(> .loginButtonGather) {
+		position: relative;
+		animation:
+			login-button-gather 420ms cubic-bezier(0.3, 0, 0.15, 1) both,
+			login-button-breathe 1400ms ease-in-out 420ms infinite;
+
+		> span:not(.loginButtonGather) {
+			opacity: 0;
+		}
+
+		@media (prefers-reduced-motion: reduce) {
+			animation: none;
+			clip-path: inset(0 32% round 100px);
+		}
+	}
+}
+
+.loginButtonGather {
 	position: absolute;
 	inset: 0;
-	border-radius: inherit;
-	background: currentColor;
-	opacity: 0.14;
+	display: flex;
+	align-items: center;
+	overflow: hidden;
 	pointer-events: none;
-	transform-origin: left center;
-	transform: scaleX(var(--login-step-progress, 0));
-	transition: transform 300ms cubic-bezier(0.22, 1, 0.36, 1);
-	animation: login-step-fill 300ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+	font:
+		500 13px/1 ui-monospace,
+		'SF Mono',
+		menlo,
+		consolas,
+		monospace;
+	letter-spacing: 0.12em;
+	white-space: nowrap;
 
-	[dir='rtl'] & {
-		transform-origin: right center;
+	> span {
+		animation: login-button-signs 1600ms linear infinite;
+
+		@media (prefers-reduced-motion: reduce) {
+			animation: none;
+		}
+	}
+}
+
+@keyframes login-button-gather {
+	from {
+		clip-path: inset(0 0 round 100px);
 	}
 
-	@media (prefers-reduced-motion: reduce) {
-		transition: none;
-		animation: none;
+	to {
+		clip-path: inset(0 32% round 100px);
+	}
+}
+
+@keyframes login-button-breathe {
+	50% {
+		scale: 1.06;
+	}
+}
+
+@keyframes login-button-signs {
+	to {
+		transform: translateX(-50%);
 	}
 }
 
@@ -425,12 +472,6 @@
 		> span::before {
 			display: none;
 		}
-	}
-}
-
-@keyframes login-step-fill {
-	from {
-		transform: scaleX(0);
 	}
 }
 

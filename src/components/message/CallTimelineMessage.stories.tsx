@@ -5,7 +5,11 @@ import {
 	withMessageContexts,
 	type MessageStoryParameters
 } from './messageStoryShell';
-import { mockActiveSessionGroup } from './MessageItemComponent.mocks';
+import {
+	mockActiveSession1on1,
+	mockActiveSessionGroup
+} from './MessageItemComponent.mocks';
+import { TopicsContext } from '../../globalState/provider/TopicsProvider';
 import './message.styles.scss';
 
 /** A running call that started 4:12 ago, so the live timer has something to show. */
@@ -241,5 +245,46 @@ export const ReloadedEndedCall: Story = {
 		await expect(
 			canvas.queryByRole('button', { name: /Beitreten|Join call/ })
 		).toBeNull();
+	}
+};
+
+/**
+ * V-W2 (Dev flow test, 1 Dec 2026): the session embeds only the raw German
+ * topic name ("Schulden"). The card names the topic from the loaded topic
+ * list, which the server sends in the reader's language ("Debt").
+ */
+const debtSession = mockActiveSession1on1();
+export const EndedTopicFromTopicList: Story = {
+	parameters: {
+		activeSession: {
+			...debtSession,
+			item: {
+				...debtSession.item,
+				topic: { id: 14, name: 'Schulden', description: '' }
+			}
+		}
+	},
+	decorators: [
+		(Story) => (
+			<TopicsContext.Provider
+				value={{
+					topics: [
+						{
+							id: 14,
+							name: 'Debt',
+							slug: 'debt',
+							icon: '/service/topic/public/icons/t-05-schulden.png'
+						} as never
+					],
+					refreshTopics: () => {}
+				}}
+			>
+				<Story />
+			</TopicsContext.Provider>
+		)
+	],
+	play: async ({ canvas }) => {
+		await waitFor(() => expect(canvas.getByText(/· Debt$/)).toBeVisible());
+		expect(canvas.queryByText(/· Schulden$/)).toBeNull();
 	}
 };

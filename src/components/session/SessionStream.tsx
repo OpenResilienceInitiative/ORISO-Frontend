@@ -41,6 +41,7 @@ import {
 import { apiPostError, ERROR_LEVEL_WARN } from '../../api/apiPostError';
 import { SESSION_LIST_TAB, SESSION_LIST_TYPES } from './sessionHelpers';
 import type { TypingUser } from './SessionItemComponent';
+import { nextTypingUsersState } from './typingUsersState';
 import { decodeUsernameSafely } from '../../utils/encryptionHelpers';
 import { buildRoomTimeline } from './roomTimeline';
 import {
@@ -56,12 +57,17 @@ import { ReactComponent as CheckIcon } from '../../resources/img/illustrations/c
 import { takeSelfLeave } from '../groupChat/selfLeaveGuard';
 import { ReactComponent as XIcon } from '../../resources/img/illustrations/x.svg';
 import './session.styles';
+import { ClientEvent, SyncState } from 'matrix-js-sdk';
 import useUpdatingRef from '../../hooks/useUpdatingRef';
 import { useSearchParam } from '../../hooks/useSearchParams';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { prepareConsultantDataForSelect } from '../sessionAssign/sessionAssignHelper';
-import { messageEventEmitter } from '../../services/messageEventEmitter';
+import {
+	isFeedEvent,
+	messageEventEmitter,
+	type MessageEventData
+} from '../../services/messageEventEmitter';
 import { useMatrixClient } from '../../globalState/context/MatrixClientContext';
 import { getModality, Modality } from './getModality';
 import { getTenantSettings } from '../../utils/tenantSettingsHelper';
@@ -94,6 +100,7 @@ import {
 } from '../notificationsCenter/activityEvent';
 import {
 	MATRIX_HISTORY_KEYS_IMPORTED_EVENT,
+	failedSessionKeys,
 	isUndecryptedRoomEvent,
 	matrixRoomHistoryKeyTransfer
 } from '../../services/matrixRoomHistoryKeyTransfer';
@@ -120,10 +127,13 @@ const SIDE_ROOM_EVENT_WINDOW = 100;
 
 // Practice rooms (FE#1622) have no keys to fetch; parked in the real
 // key-transfer singleton they would be retried on the real client.
-const requestHistoryKeys = (roomId: string) => {
-	if (!isPracticeRoomId(roomId)) {
-		void matrixRoomHistoryKeyTransfer.requestKeys(roomId);
-	}
+// B10: asks only with an unreadable event in hand, naming its Megolm
+// session, so the service asks each room once unless a new session fails.
+const requestHistoryKeys = (roomId: string, events: readonly unknown[]) => {
+	if (isPracticeRoomId(roomId)) return;
+	const failedSessions = failedSessionKeys(events);
+	if (failedSessions.length === 0) return;
+	void matrixRoomHistoryKeyTransfer.requestKeys(roomId, { failedSessions });
 };
 
 interface SessionStreamProps {
@@ -137,7 +147,6 @@ export const SessionStream = ({
 	checkMutedUserForThisSession,
 	bannedUsers
 }: SessionStreamProps) => {
-	const MATRIX_TYPING_STALE_MS = 3600;
 	const { t: translate } = useTranslation();
 	const navigate = useNavigate();
 	const location = useLocation();
@@ -417,13 +426,21 @@ export const SessionStream = ({
 	const [matrixTypingUsers, setMatrixTypingUsers] = useState<TypingUser[]>(
 		[]
 	);
-	const matrixTypingActivityRef = useRef<Map<string, number>>(new Map());
 	const resolvedChatSession = useMemo(
 		() => chatTransportService.resolveSession(activeSession),
 		[activeSession]
 	);
 	const isMatrixSession = resolvedChatSession.isMatrixSession;
 	const matrixRoomId = resolvedChatSession.matrixRoomId || '';
+	// The Matrix rooms this stream reads: the chat and, for members, its
+	// supervision and team rooms.
+	const streamRoomIds = useMemo(
+		() =>
+			[matrixRoomId, supervisionRoomId, teamRoomId].filter(
+				Boolean
+			) as string[],
+		[matrixRoomId, supervisionRoomId, teamRoomId]
+	);
 	const isConsultant = hasUserAuthority(
 		AUTHORITIES.CONSULTANT_DEFAULT,
 		userData
@@ -576,11 +593,11 @@ export const SessionStream = ({
 						[supervisionRoomId, supervisionEvents],
 						[teamRoomId, teamEvents]
 					].forEach(([roomId, events]) => {
-						if (
-							roomId &&
-							(events as any[]).some(isUndecryptedRoomEvent)
-						) {
-							requestHistoryKeys(roomId as string);
+						if (roomId) {
+							requestHistoryKeys(
+								roomId as string,
+								events as unknown[]
+							);
 						}
 					});
 				}
@@ -1002,11 +1019,7 @@ export const SessionStream = ({
 
 		// ADR-008: listen on the client room AND (for members) the supervision
 		// side room, so newly-sent asides appear live for authorized viewers.
-		const watchedRoomIds = [
-			clientRoomId,
-			supervisionRoomId,
-			teamRoomId
-		].filter(Boolean) as string[];
+		const watchedRoomIds = streamRoomIds;
 		const initialHydrationKey = `${matrixClientGeneration}:${watchedRoomIds.join('|')}`;
 
 		let retryTimer: number | null = null;
@@ -1168,11 +1181,10 @@ export const SessionStream = ({
 				initialTimelineHydrationKeyRef.current !== initialHydrationKey
 			) {
 				initialTimelineHydrationKeyRef.current = initialHydrationKey;
-				// The initial timeline can be empty or already SDK-normalised by the
-				// time React sees it. Request this room's existing keys once per
-				// client generation instead of depending on a particular failure
-				// event shape.
-				watchedRoomIds.forEach(requestHistoryKeys);
+				// The refresh asks for history keys when the timeline holds an
+				// unreadable event, in either shape (isUndecryptedRoomEvent). B10:
+				// opening a readable conversation asks nobody; before, every
+				// opening sent a request to each member device.
 				refreshMessages();
 			}
 			return true;
@@ -1225,8 +1237,7 @@ export const SessionStream = ({
 		// also re-attaches listeners when token refresh replaces the SDK client.
 	}, [
 		resolvedChatSession,
-		supervisionRoomId,
-		teamRoomId,
+		streamRoomIds,
 		fetchSessionMessages,
 		matrixRoomId,
 		matrixClientService,
@@ -1375,36 +1386,40 @@ export const SessionStream = ({
 			setMatrixTypingUsers([]);
 			return;
 		}
-		// Snapshot the ref content for the cleanup below (the Map instance is
-		// stable for the lifetime of the component).
-		const matrixTypingActivity = matrixTypingActivityRef.current;
-		matrixTypingActivity.clear();
-
+		// Without a live sync no typing change can arrive, so what is shown
+		// would freeze: show nobody until sync is back.
+		const isSyncHealthy = () => {
+			const state = matrixClient.getSyncState?.();
+			return (
+				!state ||
+				state === SyncState.Prepared ||
+				state === SyncState.Syncing ||
+				state === SyncState.Catchup
+			);
+		};
 		const updateMatrixTypingUsers = () => {
 			const room = matrixClient.getRoom?.(matrixRoomId);
-			if (!room) {
-				setMatrixTypingUsers([]);
+			if (!room || !isSyncHealthy()) {
+				setMatrixTypingUsers((previous) =>
+					nextTypingUsersState(previous, [])
+				);
 				return;
 			}
 
-			const now = Date.now();
 			const currentUserId = matrixClient.getUserId?.();
 			const roomMembers = room.getMembers?.() || [];
 			const nextTypingUsers = roomMembers
-				.filter((member: any) => member?.userId !== currentUserId)
-				.filter((member: any) => Boolean(member?.typing))
-				.filter((member: any) => {
-					const userId = `${member?.userId || ''}`;
-					if (!userId) {
-						return false;
-					}
-					const lastActivity =
-						matrixTypingActivityRef.current.get(userId);
-					return (
-						Boolean(lastActivity) &&
-						now - (lastActivity as number) < MATRIX_TYPING_STALE_MS
-					);
-				})
+				// Matrix's own typing state, not the age of an event: the server
+				// sends `m.typing` only when the set of typing people changes,
+				// so someone who keeps typing sends no new one. The sender ends
+				// typing after a pause or when the page goes away; the server
+				// timeout (MATRIX_TYPING_SERVER_TIMEOUT_MS) covers the rest.
+				.filter(
+					(member: any) =>
+						Boolean(member?.userId) &&
+						member.userId !== currentUserId &&
+						Boolean(member?.typing)
+				)
 				.map((member: any): TypingUser => {
 					const matrixUserId = `${member?.userId || ''}`;
 					const matrixUserName = matrixUserId
@@ -1430,68 +1445,97 @@ export const SessionStream = ({
 						) === index
 				);
 
-			setMatrixTypingUsers(nextTypingUsers);
+			// `RoomMember.typing` fires for every typing change in the room,
+			// the echo of one's own typing included. An unchanged list must
+			// not re-render the open chat (#2860: it shares the main thread with
+			// a running call).
+			setMatrixTypingUsers((previous) =>
+				nextTypingUsersState(previous, nextTypingUsers)
+			);
 		};
 
 		const handleRoomMemberTyping = (_event: any, member: any) => {
 			if (member?.roomId && member.roomId !== matrixRoomId) {
 				return;
 			}
-			const memberUserId = `${member?.userId || ''}`;
-			if (member?.typing) {
-				matrixTypingActivityRef.current.set(memberUserId, Date.now());
-			} else {
-				matrixTypingActivityRef.current.delete(memberUserId);
-			}
 			updateMatrixTypingUsers();
 		};
 
 		(matrixClient as any).on('RoomMember.typing', handleRoomMemberTyping);
+		// The SDK emits SYNCING after every sync response; only a change of
+		// state matters here, so the view does not re-render on each one.
+		const handleSyncStateChange = (
+			state: SyncState,
+			prevState: SyncState | null
+		) => {
+			if (state !== prevState) updateMatrixTypingUsers();
+		};
+		matrixClient.on(ClientEvent.Sync, handleSyncStateChange);
 		updateMatrixTypingUsers();
-		const refreshInterval = window.setInterval(
-			updateMatrixTypingUsers,
-			1000
-		);
 
 		return () => {
 			(matrixClient as any).off(
 				'RoomMember.typing',
 				handleRoomMemberTyping
 			);
-			window.clearInterval(refreshInterval);
-			matrixTypingActivity.clear();
+			matrixClient.off(ClientEvent.Sync, handleSyncStateChange);
 			setMatrixTypingUsers([]);
 		};
 		// matrixClientGeneration re-attaches after a token-refresh client swap.
 	}, [
 		isMatrixSession,
 		matrixRoomId,
-		MATRIX_TYPING_STALE_MS,
 		matrixClientService,
 		matrixClientGeneration
 	]);
 
 	useEffect(() => {
-		const handleLiveMessageEvent = ({
+		// Which events reload this stream's Matrix room timeline.
+		const isForThisStream = ({
 			roomId,
-			sessionId
-		}: {
-			roomId?: string;
-			sessionId?: number;
-		}) => {
+			sessionId,
+			changedSessionId,
+			refreshMatrixRoomIds,
+			...event
+		}: MessageEventData): boolean => {
 			const activeMatrixRoomId = isMatrixRoom(activeSession.rid)
 				? activeSession.rid
 				: activeSession.item?.matrixRoomId || '';
 			const activeRid = activeSession.rid || '';
 			const activeSessionId = activeSession.item?.id;
+			const isActiveSession = (id?: number) =>
+				Boolean(
+					id &&
+						activeSessionId &&
+						Number(id) === Number(activeSessionId)
+				);
 
-			const belongsToActiveSession =
-				(roomId &&
-					(roomId === activeMatrixRoomId || roomId === activeRid)) ||
-				(sessionId &&
-					activeSessionId &&
-					Number(sessionId) === Number(activeSessionId)) ||
-				(!roomId && !sessionId);
+			// #2862: a deferred refresh names the rooms that received messages.
+			if (refreshMatrixRoomIds) {
+				return refreshMatrixRoomIds.some((id) =>
+					streamRoomIds.includes(id)
+				);
+			}
+			// #2916: the feed changes for every conversation; it reloads this
+			// stream only when it names this session.
+			if (isFeedEvent(event)) {
+				return isActiveSession(changedSessionId);
+			}
+			if (roomId || sessionId) {
+				return Boolean(
+					(roomId &&
+						(roomId === activeMatrixRoomId ||
+							roomId === activeRid)) ||
+						isActiveSession(sessionId)
+				);
+			}
+			// Room-less refreshes from this app (accepting, rejecting, a case
+			// handover) still reload the open chat.
+			return true;
+		};
+
+		const handleLiveMessageEvent = (event: MessageEventData) => {
+			const belongsToActiveSession = isForThisStream(event);
 
 			if (!belongsToActiveSession) {
 				return;
@@ -1510,6 +1554,7 @@ export const SessionStream = ({
 		activeSession.rid,
 		activeSession.item?.id,
 		activeSession.item?.matrixRoomId,
+		streamRoomIds,
 		fetchSessionMessages
 	]);
 

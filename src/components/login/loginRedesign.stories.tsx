@@ -689,7 +689,7 @@ const reencodeStory = (
 
 export const ReencodeSignIn = reencodeStory(
 	'Anmelden — Schritt-Wörter und Zeichen',
-	'Benutzername und Passwort eingeben und „Anmelden“ drücken. Die Überschrift nennt sofort den echten Schritt („Verbindung sichern“, dann „Zugang prüfen“, solange der Server Name und Passwort prüft), der Button zählt mit („Schritt 1 von 5“). Name und Passwort werden zu Zeichen, danach die übrigen Wörter an zufälligen Stellen, ruhig und langsam. Icons werden zu kleinen Zeichenrastern, Feldränder zu Strichen und Zeichen, und über die helle Fläche ziehen wenige, feine Zeichensträhnen. Nach „Anmeldung antwortet nach“ lehnt der Stub ab: alles blendet sanft aus, und das Formular steht wieder genau so da wie vorher, nur mit der Fehlermeldung.',
+	'Benutzername und Passwort eingeben und „Anmelden“ drücken. Die Überschrift nennt sofort den echten Schritt („Verbindung sichern“, dann „Zugang prüfen“, solange der Server Name und Passwort prüft), der Button zieht sich zu einer kleinen Pille mit laufenden Zeichen zusammen. Name und Passwort werden zu Zeichen, danach die übrigen Wörter an zufälligen Stellen, ruhig und langsam. Icons werden zu kleinen Zeichenrastern, Feldränder zu Strichen und Zeichen, und über die helle Fläche ziehen wenige, feine Zeichensträhnen. Nach „Anmeldung antwortet nach“ lehnt der Stub ab: alles blendet sanft aus, und das Formular steht wieder genau so da wie vorher, nur mit der Fehlermeldung.',
 	{ holdMs: 2500 },
 	{
 		play: async ({ canvasElement }) => {
@@ -708,15 +708,18 @@ export const ReencodeSignIn = reencodeStory(
 				(node) => [node, node.checkVisibility()] as const
 			);
 			await userEvent.keyboard('{Enter}');
-			// The heading names the first real step at once, the button counts.
+			// The heading names the first real step at once, the button gathers.
 			const word = () =>
 				form.querySelector('h2 [data-cy="login-step-word"]')
 					?.textContent ?? '';
 			await waitFor(() => expect(word()).not.toBe(''));
 			const first = word();
 			await expect(
+				buttonName.querySelector('[data-cy="login-button-gather"]')
+			).not.toBeNull();
+			await expect(
 				buttonName.querySelector('[data-cy="login-step-word"]')
-			).toHaveTextContent(/1\D+5/);
+			).toBeNull();
 			// Heading and button are not turned into signs; the rest is, on
 			// the real nodes …
 			await waitFor(() =>
@@ -732,9 +735,6 @@ export const ReencodeSignIn = reencodeStory(
 			await waitFor(() => expect(word()).not.toBe(first), {
 				timeout: 2000
 			});
-			await expect(
-				buttonName.querySelector('[data-cy="login-step-word"]')
-			).toHaveTextContent(/2\D+5/);
 			// … with no overlay, no canvas and no layout jump.
 			const panel = form.closest('.stageLayout__contentWrapper') ?? form;
 			await expect(panel.querySelector('canvas')).toBeNull();

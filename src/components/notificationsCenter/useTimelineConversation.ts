@@ -8,6 +8,7 @@ import {
 } from './useConversationPreview';
 import { useSeenWhileReading } from './useSeenWhileReading';
 import { usePreviewThreadSelection } from './usePreviewThreadSelection';
+import { useSettledPreviewAccess } from './useSettledPreviewAccess';
 
 export interface UseTimelineConversationInput {
 	/** The selected card while it shows its conversation, else null. */
@@ -18,8 +19,13 @@ export interface UseTimelineConversationInput {
 }
 
 export interface TimelineConversation {
-	/** Room, session, what the person may do there (#1824). */
+	/**
+	 * Room, session, what the person may do there (#1824). #2924: held per
+	 * card while a refresh re-runs the lookups (`useSettledPreviewAccess`).
+	 */
 	preview: ConversationPreviewModel | null;
+	/** #2924: names the card for the preview's own latch. */
+	latchKey: string | null;
 	/** The preview's room, or the event's own while it is resolving. */
 	roomId: string | null;
 	openedThreadRootId: string | null;
@@ -44,7 +50,15 @@ export const useTimelineConversation = ({
 	unreadOnly,
 	markRead
 }: UseTimelineConversationInput): TimelineConversation => {
-	const preview = useConversationPreview(event, { visible: Boolean(event) });
+	const lookedUp = useConversationPreview(event, {
+		visible: Boolean(event)
+	});
+	// #2924: one latch for the pane choice, the preview and D1. Keyed by card
+	// and room, so another card (also in the same room) never inherits it.
+	const latchKey =
+		event && lookedUp?.roomId ? `${event.id}|${lookedUp.roomId}` : null;
+	const preview =
+		useSettledPreviewAccess(latchKey, lookedUp ?? undefined) ?? null;
 	const { openedThreadRootId, setOpenedThreadRootId } =
 		usePreviewThreadSelection(
 			Boolean(event),
@@ -54,7 +68,11 @@ export const useTimelineConversation = ({
 	useSeenWhileReading({
 		roomId: preview?.roomId ?? null,
 		threadRootId: preview?.threadRootId || openedThreadRootId,
-		enabled: Boolean(preview) && !preview?.capabilities.contentHidden,
+		// #2924: not while the pane is still waiting for its first answer.
+		enabled:
+			Boolean(preview) &&
+			preview?.settled !== false &&
+			!preview?.capabilities.contentHidden,
 		feed,
 		unreadOnly,
 		markRead
@@ -72,6 +90,7 @@ export const useTimelineConversation = ({
 	);
 	return {
 		preview,
+		latchKey,
 		roomId: preview?.roomId ?? (event ? activityEventRoomId(event) : null),
 		openedThreadRootId,
 		setOpenedThreadRootId,

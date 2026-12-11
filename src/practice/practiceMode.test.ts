@@ -52,10 +52,12 @@ describe('practice mode (module-level core)', () => {
 		globalThis.fetch = originalFetch;
 	});
 
-	it('knows the two practice flows of the spec, the Live-Chat, Gesprächskreis, Kalender and Zeitstrahl tours (FE#2545) and Teamberatung', () => {
+	it('enables only the registered practice tours', () => {
 		expect([...PRACTICE_TOUR_IDS]).toEqual([
 			ACCEPT,
+			'consultant-mail-counselling',
 			SUPERVISION,
+			'consultant-case-handover',
 			'consultant-live-chat',
 			'consultant-group-circle',
 			'consultant-calendar',
@@ -107,7 +109,7 @@ describe('practice mode (module-level core)', () => {
 
 	it('refuses an unknown tour id and installs nothing (fail closed)', () => {
 		expect(() =>
-			enterPracticeMode({ tourId: 'consultant-mail-counselling' })
+			enterPracticeMode({ tourId: 'consultant-profile' })
 		).toThrow(/practice tour/i);
 		expect(() => enterPracticeMode({ tourId: '' })).toThrow();
 		expect(isPracticeMode()).toBe(false);

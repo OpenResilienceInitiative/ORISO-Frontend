@@ -217,6 +217,7 @@ export const CalendarEntryInfo = ({
 			</Box>
 
 			<Box
+				className="calendarEntryInfo__body"
 				sx={{
 					flex: 1,
 					minHeight: 0,
@@ -241,7 +242,8 @@ export const CalendarEntryInfo = ({
 							<CalendarPersonAvatar
 								className="calendarEntryInfo__avatar"
 								name={person}
-								avatar={colleague ? undefined : entry.avatar}
+								avatar={entry.avatar}
+								colleague={colleague}
 								size={HERO_AVATAR_PX}
 							/>
 						) : (

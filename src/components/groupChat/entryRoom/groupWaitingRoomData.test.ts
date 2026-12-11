@@ -1,9 +1,11 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vite-plus/test';
 import {
+	getGroupCircleEnd,
 	getGroupSeries,
 	getGroupUpcomingDates,
 	getGroupWaitingRoomSchedule,
-	getGroupWaitingRoomTopic
+	getGroupWaitingRoomTopic,
+	isGroupCircleOver
 } from './groupWaitingRoomData';
 
 /** "10-27 18:00": the wall clock of `date` in `timeZone`. */
@@ -103,6 +105,100 @@ describe('groupWaitingRoomData', () => {
 		expect(getGroupWaitingRoomSchedule(recurring).plannedStart).toEqual(
 			new Date(recurring.startDateWithTime)
 		);
+	});
+
+	describe('when a circle is over', () => {
+		const oneOff = {
+			startDateWithTime: '2026-12-04T17:00:00Z',
+			duration: 60
+		};
+		const END = Date.parse('2026-12-04T18:00:00Z');
+
+		it('ends a one-off circle at start plus duration', () => {
+			expect(getGroupCircleEnd(oneOff)).toEqual(new Date(END));
+			const { endsAt } = getGroupWaitingRoomSchedule(oneOff);
+			expect(endsAt).toEqual(new Date(END));
+			expect(isGroupCircleOver({ endsAt }, END - 1)).toBe(false);
+			expect(isGroupCircleOver({ endsAt }, END)).toBe(true);
+		});
+
+		it('ends a series with its last date, not its first', () => {
+			// 10, 17 and 24 Nov, 60 minutes each.
+			const end = getGroupCircleEnd(recurring);
+			expect(end).toEqual(new Date('2026-11-24T21:59:00Z'));
+			expect(
+				isGroupCircleOver(
+					{ endsAt: end },
+					Date.parse('2026-11-18T00:00:00Z')
+				)
+			).toBe(false);
+		});
+
+		it('counts only the dates a series has left', () => {
+			expect(
+				getGroupCircleEnd({
+					...recurring,
+					startDateWithTime: '2026-11-24T20:59:00Z',
+					currentOccurrenceIndex: 2
+				})
+			).toEqual(new Date('2026-11-24T21:59:00Z'));
+		});
+
+		it('never calls a circle over that a moderator keeps open', () => {
+			expect(
+				isGroupCircleOver(
+					{ active: true, endsAt: new Date(END) },
+					END + 3_600_000
+				)
+			).toBe(false);
+		});
+
+		it('names no end without a date or without a duration', () => {
+			expect(getGroupCircleEnd({ duration: 60 })).toBeNull();
+			expect(
+				getGroupCircleEnd({ startDateWithTime: '2026-12-04T17:00:00Z' })
+			).toBeNull();
+			expect(getGroupCircleEnd(undefined)).toBeNull();
+			expect(isGroupCircleOver({ endsAt: null }, END)).toBe(false);
+			expect(isGroupCircleOver({}, END)).toBe(false);
+		});
+
+		it('takes a moved last date and its own duration from the projection', () => {
+			const moved = projected('2026-11-26T19:00:00Z', 2, 90);
+			const { endsAt } = getGroupWaitingRoomSchedule(
+				recurring,
+				[projected(recurring.startDateWithTime, 0), moved],
+				Date.parse('2026-11-09')
+			);
+			expect(endsAt).toEqual(new Date('2026-11-26T20:30:00Z'));
+		});
+
+		it('ends an exhausted series: every projected date is behind', () => {
+			const now = Date.parse('2026-11-24T23:00:00Z');
+			const schedule = getGroupWaitingRoomSchedule(
+				{
+					...recurring,
+					startDateWithTime: '2026-11-24T20:59:00Z',
+					currentOccurrenceIndex: 2
+				},
+				[projected('2026-11-24T20:59:00Z', 2)],
+				now
+			);
+			expect(schedule.plannedStart).toBeNull();
+			expect(schedule.upcomingDates).toEqual([]);
+			expect(isGroupCircleOver(schedule, now)).toBe(true);
+		});
+
+		it("falls back to the chat's current date when the projection has none left", () => {
+			const last = {
+				...recurring,
+				startDateWithTime: '2026-11-24T20:59:00Z',
+				currentOccurrenceIndex: 2
+			};
+			expect(getGroupWaitingRoomSchedule(last, []).endsAt).toEqual(
+				new Date('2026-11-24T21:59:00Z')
+			);
+		});
 	});
 
 	it('ignores an earlier occurrence even when its original time window has not ended', () => {

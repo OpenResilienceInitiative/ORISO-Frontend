@@ -1,3 +1,20 @@
+import { useGuestResumeWindow } from '../sessionCookie/guestResumeWindow';
+import {
+	useQueueInactivityWarning,
+	queueIdleSeconds,
+	useQueueReadyAnnouncement
+} from '../anonymousChat/queuePresence/useQueueInactivityWarning';
+import { QueueIdleNotice } from '../anonymousChat/queuePresence/QueueIdleNotice';
+import {
+	acceptedWhileAway,
+	startQueueGuestPoll
+} from '../anonymousChat/queuePresence/queueGuestPoll';
+import {
+	isQueueGone,
+	leaveExpiredQueue
+} from '../anonymousChat/queuePresence/queueExpiry';
+import { useGuestLiveChatEnd } from './guestLiveChatEnd';
+import { LiveChatEndedDialog } from './LiveChatEndedDialog';
 import { isAskerDisplayNameTypingAllowed } from '../../utils/askerAccountPolicy';
 import { acceptSupervisionHistory } from '../supervisionPanel/supervisionHistoryKeys';
 import { useFrozenPhoneLayout } from '../../utils/embeddedComposerFullscreen';
@@ -17,7 +34,7 @@ import {
 	useState,
 	Suspense
 } from 'react';
-import { ResizeObserver } from '@juggle/resize-observer';
+import { ResizeObserverImpl as ResizeObserver } from '../../utils/resizeObserver';
 import { lazyWithReload } from '../../utils/chunkLoadRecovery';
 import {
 	requiresAnonymousInquiryConsent as requiresAnonymousInquiryConsentFor,
@@ -74,6 +91,10 @@ import {
 } from '../supervisionPanel/supervisionPanelState';
 // B2: the stage composition (chatStage/) wired 1:1 — same DOM, same classes.
 import { SidePanel, InfoBanner } from '../chatStage/SidePanel';
+import {
+	formatSupervisionReason,
+	supervisionPanelChrome
+} from '../supervisionPanel/supervisionReason';
 import { teamCopy } from '../chatStage/teamChannelCopy';
 import { TeamPanelBanner } from '../chatStage/TeamPanelBanner';
 import {
@@ -99,11 +120,6 @@ import { useDockedComposerOffset } from '../chatStage/useDockedComposerOffset';
 import { useComposerFocus } from '../chatStage/useComposerFocus';
 import { ResizableHandle } from '../sessionsList/ResizableHandle';
 import { useResponsive } from '../../hooks/useResponsive';
-import { useBuildIdentityOwner } from '../app/BuildIdentity';
-import {
-	getBuildCommit,
-	getPlatformVersion
-} from '../../resources/scripts/runtimeConfig';
 import { KeyBackupRecoveryNoticeSlot } from '../E2EEncryptionSupportBanner/KeyBackupRecoveryPrompt';
 import { usePersonalDisplay } from '../../features/personal-display/PersonalDisplayProvider';
 import {
@@ -130,7 +146,7 @@ import {
 	buildVisibleParticipantRules,
 	filterVisibleParticipants
 } from '../message/visibleParticipants';
-import { isSystemMatrixUser } from '../../utils/systemMatrixUsers';
+import { isTechnicalMatrixUser } from '../../utils/systemMatrixUsers';
 import '../chatStage/chatStage.styles.scss';
 import {
 	getSupervisorDisplayNames,
@@ -156,7 +172,8 @@ import {
 	markThreadRead,
 	isThreadUnread
 } from '../../utils/threadUnread';
-import { ThreadListPanel } from './ThreadListPanel';
+import type { ThreadPennantItem } from '../threadPennants/ThreadPennants';
+import { numberThreads } from '../chatStage/channelMenuModel';
 import { SessionHeaderComponent } from '../sessionHeader/SessionHeaderComponent';
 import {
 	PanelCallActions,
@@ -231,8 +248,8 @@ import {
 	registerAnonymousChatSessionForCleanup
 } from '../../utils/anonymousChatSessionCleanup';
 import { useLastingLiveChatAccount } from '../liveChatConversion/lastingLiveChatAccount';
+import { liveChatGuestGates } from './liveChatGuestGates';
 import { parseMessagePrefixes } from '../message/messageConstants';
-import { decodeUsername } from '../../utils/encryptionHelpers';
 import { getTenantSettings } from '../../utils/tenantSettingsHelper';
 import { PseudonymCard } from '../pseudonym/PseudonymCard';
 import { readConfirmedEntryName } from '../anonymousChat/entryRoom/entryRoomIdentity';
@@ -261,8 +278,8 @@ import { renderToString } from 'react-dom/server';
 import { mobileListView } from '../app/navigationHandler';
 import { InlineTypingIndicator } from './InlineTypingIndicator';
 import {
-	isLegacyGuestLoginLabel,
-	resolveAnonymousChatDisplayName,
+	pickPersonName,
+	resolvePersonName,
 	resolveAssignedAskerDisplayName
 } from '../../utils/anonymousChatDisplayName';
 import { directAvatarChoice } from '../../utils/sessionAvatarChoice';
@@ -292,6 +309,7 @@ import {
 import { AddonSessionPanel } from '../../addons/AddonSessionPanel';
 import {
 	canRenderClientComposer,
+	canWriteInThread,
 	shouldHideHeaderBackOnPhone
 } from './clientComposerPolicy';
 import {
@@ -300,7 +318,15 @@ import {
 	type SideRoomTarget
 } from '../selectionReply/SelectionReplyLayer';
 import { useSessionPassageReplies } from '../selectionReply/useSessionPassageReplies';
-import { jumpToPassage } from '../selectionReply/passageRange';
+import { useReopenArchivedAfterSend } from '../messageSubmitInterface/useReopenArchivedAfterSend';
+import {
+	findMessageBubble,
+	jumpToPassage
+} from '../selectionReply/passageRange';
+import { PanelSelectionReply } from '../selectionReply/PanelSelectionReply';
+import { shareRecorder } from '../selectionReply/sharedRecorder';
+import { useThreadPassageReplies } from '../selectionReply/useThreadPassageReplies';
+import { passageAuthorLookup } from '../selectionReply/passageAuthorLookup';
 import type { PassageReply } from '../selectionReply/PassageReplyBlocks';
 import { useSessionPassageBlur } from '../selectionReply/useSessionPassageBlur';
 import {
@@ -398,8 +424,11 @@ let initMessageCount: number;
 
 const ROBOT_MESSAGE_REVEAL_GAP_MS = 3500;
 
-/** Practice shows every call button; none of them calls anyone. */
-const PRACTICE_CALL_GATES: CallFeatureGates = { audio: true, video: true };
+/** The Teamberatung exercise can showcase both simulated call controls. */
+const TEAM_PRACTICE_CALL_GATES: CallFeatureGates = {
+	audio: true,
+	video: true
+};
 
 export const SessionItemComponent = (props: SessionItemProps) => {
 	const { t: translate } = useTranslation();
@@ -680,11 +709,15 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 	   again with an empty sessionStorage. The guest gates below must not come
 	   back for them: they hid the history (with no way out once the chat was
 	   finished) and stored a new random display name. */
-	const isLastingLiveChatAccount =
-		useLastingLiveChatAccount(
-			isAnonymousAskerExperience,
-			userData?.userId
-		) === true;
+	const lastingLiveChatAnswer = useLastingLiveChatAccount(
+		isAnonymousAskerExperience,
+		userData?.userId
+	);
+	const isLastingLiveChatAccount = lastingLiveChatAnswer === true;
+	const guestGates = liveChatGuestGates({
+		inLiveChatAsAsker: isAnonymousAskerExperience,
+		lasting: lastingLiveChatAnswer
+	});
 	const isAnonymousBreathingGameAvailable = isAnonymousAskerExperience;
 	const sessionStatusNum = Number(activeSession.item?.status);
 	const isRejectedSession = sessionStatusNum === STATUS_REJECTED;
@@ -767,26 +800,19 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 		) &&
 		liveChatClosedDismissed;
 	const robotIncomingUsername = useMemo(() => {
-		const resolvedCandidates = [
+		/* FE#2346: the person's username, never a Matrix id or mail handle. */
+		const resolved = pickPersonName([
 			contact?.displayName,
 			contact?.username,
 			userData?.displayName,
 			userData?.userName,
-			activeSession.user?.username,
-			activeSession.item.askerMatrixUserId
-		]
-			.map((value) => decodeUsername((value || '').toString()).trim())
-			.filter((value) => value.length > 0);
-		const resolved =
-			resolvedCandidates.find(
-				(value) => !isLegacyGuestLoginLabel(value)
-			) || resolvedCandidates[0];
+			activeSession.user?.username
+		]);
 		if (!resolved || resolved.toLowerCase() === 'system') {
 			return translate('session.waitingMiniGame.robotUsernameFallback');
 		}
 		return resolved;
 	}, [
-		activeSession.item.askerMatrixUserId,
 		activeSession.user?.username,
 		contact?.displayName,
 		contact?.username,
@@ -978,6 +1004,17 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 				: props.messages,
 		[props.messages, supervisionRoomId, props.teamRoomId]
 	);
+	/* 3 Dec 2026: a guest whose live chat ended sees it at once, cannot write
+	   any more, and chooses what happens to their access (LiveChatEndedDialog). */
+	const guestLiveChatEnd = useGuestLiveChatEnd({
+		isGuest: guestGates.guestEndState,
+		sessionId: activeSession.item?.id,
+		messages,
+		status: activeSession.item?.status
+	});
+	/* 3 Dec 2026: a guest who closes the browser comes back into this chat
+	   within 15 minutes; the end of the chat closes that window. */
+	useGuestResumeWindow(guestGates.resumeWindow && !guestLiveChatEnd);
 	const resolvedMatrixRoomId = isMatrixRoom(activeSession.rid)
 		? activeSession.rid
 		: activeSession.item?.matrixRoomId || activeSession.rid;
@@ -1054,9 +1091,6 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 	const [newMessages, setNewMessages] = useState(0);
 	const [canWriteMessage, setCanWriteMessage] = useState(false);
 	const [composerRemountKey, setComposerRemountKey] = useState(0);
-	const [supervisionReason, setSupervisionReason] = useState<string | null>(
-		null
-	);
 	// B2 / T24: the open side channel is DERIVED from the URL
 	// (`?channel=thread:<root>` / `?channel=supervision`, `channelRoute.ts`),
 	// never a `useState` beside it. Reload, timeline, e-mail and the panel
@@ -1132,11 +1166,6 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 		// threadReadVersion is a change signal only (localStorage isn't reactive).
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [threadSummariesRaw, resolvedMatrixRoomId, threadReadVersion]);
-	const [isThreadListOpen, setIsThreadListOpen] = useState(false);
-	const unreadThreadCount = useMemo(
-		() => Array.from(threadUnreadByRoot.values()).filter(Boolean).length,
-		[threadUnreadByRoot]
-	);
 	const [headerRef, headerBounds] = useMeasure({ polyfill: ResizeObserver });
 	const { ready, key, keyID, encrypted, subscriptionKeyLost } = useE2EE(
 		activeSession.rid
@@ -1211,7 +1240,6 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 		const lookupSessionId = activeSession.item.id;
 		if (!isSupervisionEnabledForCurrentChat) {
 			setIsSupervisor(false);
-			setSupervisionReason(null);
 			setSupervisionRoomLookup(null);
 			setSessionSupervisors([]);
 			return () => {
@@ -1228,10 +1256,6 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 						(s) => s.supervisorConsultantId === userData.userId
 					);
 					setIsSupervisor(isCurrentUserSupervisor);
-					const currentSupervisor = supervisors.find(
-						(s) => s.supervisorConsultantId === userData.userId
-					);
-					setSupervisionReason(currentSupervisor?.notes || null);
 					// ADR-008: all supervisor entries share the one per-session
 					// supervision side room id — take it from any entry.
 					const sideRoomId = supervisors.find(
@@ -1249,7 +1273,6 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 					}
 					// console.error('Failed to check supervisor status:', error);
 					setIsSupervisor(false);
-					setSupervisionReason(null);
 					setSupervisionRoomLookup({
 						sessionId: lookupSessionId,
 						roomId: undefined
@@ -1258,7 +1281,6 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 				});
 		} else {
 			setIsSupervisor(false);
-			setSupervisionReason(null);
 			setSupervisionRoomLookup(null);
 			setSessionSupervisors([]);
 		}
@@ -1499,6 +1521,14 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 		pseudonymStorageKey
 	]);
 
+	const queueInactivity = useQueueInactivityWarning(
+		isInAnonymousWaitingQueuePhase &&
+			Boolean(activeSession.item?.id) &&
+			!enquiryClosed &&
+			!consultantAccepted
+	);
+	useQueueReadyAnnouncement(consultantAccepted);
+
 	/**
 	 * Poll the live anonymous-enquiry details while the asker is in the
 	 * waiting-queue phase. Feeds `queuePeopleAhead` into WaitingQueueActionBar
@@ -1524,11 +1554,21 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 		const pollOnce = createSingleFlightPoll();
 
 		const fetchPoll = (signal: AbortSignal) => {
-			return apiGetAnonymousEnquiryDetails(sessionId, signal)
+			return apiGetAnonymousEnquiryDetails(
+				sessionId,
+				signal,
+				queueIdleSeconds()
+			)
 				.then((details) => {
 					/* A poll given up on after 15 s is stale: keep the last
 					   known state. */
 					if (cancelled || signal.aborted) return;
+					// Too long inactive: thrown out, back to the start.
+					if (isQueueGone({ answer: details })) {
+						cancelled = true;
+						void leaveExpiredQueue(sessionId);
+						return;
+					}
 					/* DONE/IN_ARCHIVE: the enquiry was finished server-side.
 					   Consultants can never see or accept it — stop polling
 					   and show the closed notice instead of queue position
@@ -1569,19 +1609,30 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 						}
 					}
 				})
-				.catch(() => {
-					/* swallow — UI falls back to "Wird verbunden …" */
+				.catch((error: Error) => {
+					/* The access is deleted: the place ran out meanwhile.
+					   Anything else: swallow — UI falls back to "Wird
+					   verbunden …" */
+					if (cancelled || !isQueueGone({ error })) return;
+					cancelled = true;
+					void leaveExpiredQueue(sessionId);
 				});
 		};
-		const refresh = () => pollOnce(fetchPoll);
-
-		refresh();
-		/* Poll every 4s so acceptance feels real-time without reload. */
-		const poll = window.setInterval(refresh, 4000);
+		/* Poll every 4s so acceptance feels real-time without reload. Hidden
+		   page: no sign of life, so the server calls the guest asleep after
+		   15 seconds and the warning tells them (Staging demo, Dec 2026). */
+		const stopPolling = startQueueGuestPoll({
+			poll: () => pollOnce(fetchPoll),
+			intervalMs: 4000,
+			checkWhileAway: () =>
+				void acceptedWhileAway(sessionId).then((yes) => {
+					if (yes && !cancelled) pollOnce(fetchPoll);
+				})
+		});
 
 		return () => {
 			cancelled = true;
-			window.clearInterval(poll);
+			stopPolling();
 		};
 	}, [
 		isInAnonymousWaitingQueuePhase,
@@ -1837,7 +1888,7 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 		}
 
 		const contactName =
-			resolveAnonymousChatDisplayName(getContact(activeSession)) ||
+			resolvePersonName(getContact(activeSession)) ||
 			translate('sessionList.user.consultantUnknown');
 		// Backfilled replies precede the newest event already observed. Only
 		// replies appended after that boundary are new-arrival notifications.
@@ -2486,18 +2537,18 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 		[openChannel]
 	);
 
-	const handleOpenThread = useCallback(
-		(message: MessageItem, opener?: HTMLElement) => {
-			rememberThreadOpener(message._id, opener);
-			openChannel({ kind: 'thread', rootId: message._id }, 'header');
-			setIsThreadListOpen(false);
-			// Per-thread unread (#435): opening a thread marks it read up to
-			// its current last reply.
-			const summary = threadSummariesRaw.get(message._id);
+	// Opens a thread in the side room and, per-thread unread (#435), marks
+	// it read up to its current last reply. Every way of opening a thread
+	// goes through here, so the unread dot cannot outlive the open.
+	const openThreadByRootId = useCallback(
+		(rootId: string, opener?: HTMLElement) => {
+			rememberThreadOpener(rootId, opener);
+			openChannel({ kind: 'thread', rootId }, 'header');
+			const summary = threadSummariesRaw.get(rootId);
 			if (resolvedMatrixRoomId && summary) {
 				markThreadRead(
 					resolvedMatrixRoomId,
-					message._id,
+					rootId,
 					summary.lastReplyTs
 				);
 				setThreadReadVersion((version) => version + 1);
@@ -2509,6 +2560,12 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 			openChannel,
 			rememberThreadOpener
 		]
+	);
+
+	const handleOpenThread = useCallback(
+		(message: MessageItem, opener?: HTMLElement) =>
+			openThreadByRootId(message._id, opener),
+		[openThreadByRootId]
 	);
 
 	const handleCloseThread = useCallback(() => {
@@ -2586,15 +2643,6 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 	const enlargedText =
 		personalDisplay.available && personalDisplay.preferences.textSize > 100;
 	const isPhoneLayout = useFrozenPhoneLayout(!fromL);
-	// Dev test 2 Dec 2026: on a phone the app's fixed version label lay over
-	// the conversation. A phone chat closes its timeline with it instead,
-	// the way a stage carries it in its footer.
-	const identityOwner = useBuildIdentityOwner();
-	const showBuildIdentity =
-		isPhoneLayout &&
-		Boolean(identityOwner) &&
-		Boolean(getPlatformVersion() || getBuildCommit());
-
 	// The panel the URL asks for, resolved against what exists. A thread
 	// whose root is not in the loaded history keeps the main chat open
 	// while its authorized history is loading.
@@ -2955,7 +3003,7 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 
 	// The name the chat header shows: the asker's alias, not the login (#2387).
 	const clientDisplayName =
-		resolveAnonymousChatDisplayName(getContact(activeSession)) ||
+		resolvePersonName(getContact(activeSession)) ||
 		translate('sessionList.user.consultantUnknown');
 
 	// Teamberatung words (Frank, 09.09.). The i18n catalogue is on a drift
@@ -3122,7 +3170,7 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 				{
 					askerMatrixUserId: activeSession.item?.askerMatrixUserId,
 					askerDisplayName: clientDisplayName,
-					isSystemUser: isSystemMatrixUser,
+					isSystemUser: isTechnicalMatrixUser,
 					isGroup: Boolean(activeSession.isGroup),
 					moderatorIds: activeSession.item?.moderators
 				}
@@ -3269,13 +3317,11 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 	// (`call/callFeatureGates.ts`) — only the room differs: the call goes to
 	// the SIDE room, so its Element Call room is created from
 	// `supervisionRoomId` and admits exactly that room's members.
-	const supervisionFeatures = conversationFeatures;
-	// Practice (P0 Übungen): both call buttons show whatever the tenant
-	// allows, so the Supervision tour can point at them; a click opens the
-	// practice dialog instead of a call (`startSupervisionCall`).
-	const supervisionCallGates = isPracticing
-		? PRACTICE_CALL_GATES
-		: resolveSupervisionCallFeatureGates(supervisionFeatures);
+	const supervisionCallGates =
+		resolveSupervisionCallFeatureGates(conversationFeatures);
+	const teamCallGates = isPracticing
+		? TEAM_PRACTICE_CALL_GATES
+		: supervisionCallGates;
 	// Role/session eligibility is separate from the feature-policy helper.
 	// Supervision intentionally does not inherit the client-facing consulting-
 	// type gate; it is an internal room with dedicated tenant flags.
@@ -3324,7 +3370,13 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 		(isVideo: boolean) => {
 			// Practice: nobody real to call, no camera, no microphone.
 			if (isPracticing) {
-				simulatePracticeCallStart(isVideo ? 'video' : 'audio');
+				if (
+					isVideo
+						? supervisionCallGates.video
+						: supervisionCallGates.audio
+				) {
+					simulatePracticeCallStart(isVideo ? 'video' : 'audio');
+				}
 				return;
 			}
 			startRoomCall({
@@ -3337,7 +3389,13 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 				isGroup: supervisionParticipants.length > 2
 			});
 		},
-		[supervisionRoomId, supervisionParticipants.length, isPracticing]
+		[
+			supervisionRoomId,
+			supervisionParticipants.length,
+			isPracticing,
+			supervisionCallGates.audio,
+			supervisionCallGates.video
+		]
 	);
 
 	// FE#2494 *7: the team panel starts a call in the TEAM room, the same
@@ -3546,11 +3604,28 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 		]
 	);
 
-	const getMessageById = useCallback(
-		(id: string): MessageItem | null =>
-			(messages || []).find((candidate) => candidate._id === id) || null,
-		[messages]
-	);
+	// Frank, 2026-12-04: each thread hangs as its own pennant in the header
+	// row (replaces the "Threads (n)" button). Numbered and ordered by the
+	// root's creation, as the side panel names them, so nothing jumps.
+	const threadPennantItems = useMemo<ThreadPennantItem[]>(() => {
+		if (!isThreadsEnabled || threadSummariesRaw.size === 0) return [];
+		const numbers = numberThreads(secondaryChannels);
+		return Array.from(threadSummariesRaw.values())
+			.map((summary) => ({
+				summary,
+				number: numbers.get(summary.rootId) ?? 0,
+				unread: threadUnreadByRoot.get(summary.rootId) === true
+			}))
+			.filter((item) => item.number > 0)
+			.sort((a, b) => a.number - b.number);
+	}, [
+		isThreadsEnabled,
+		threadSummariesRaw,
+		secondaryChannels,
+		threadUnreadByRoot
+	]);
+	// The root need not be loaded: the thread route loads its history.
+	const openThreadFromPennant = openThreadByRootId;
 
 	// Delete = Matrix redaction of the event in ITS room. The timeline only
 	// offers it on the viewer's own messages; the main chat and the
@@ -3604,26 +3679,67 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 	// send the collected answers as one message. Only where this person can
 	// write in the conversation: never for supervisors or a read-only
 	// co-access view.
+	// FE#2321: starting or answering a thread is writing in this chat.
+	const canWriteThreads = canWriteInThread({
+		isSupervisor: isSupervisorView,
+		isReadOnlyViewer,
+		isRejectedSession
+	});
+	const canReplyToPassages =
+		canWriteThreads &&
+		canRenderClientComposer({
+			canWriteMessage,
+			isSupervisor: isSupervisorView,
+			shouldBlockAnonymousInquiryChat: blocksConversation
+		});
+	const senderDisplayName =
+		userData?.displayName || userData?.userName || null;
+	// #2345: answers to passages reach the client room without the composer's
+	// send; they re-open a case this tab missed being archived, too.
+	const reopenIfArchivedAfterSend = useReopenArchivedAfterSend({
+		toSideRoom: Boolean(isSupervisor)
+	});
+	const onPassageRepliesSent = useCallback(
+		() => reopenIfArchivedAfterSend(),
+		[reopenIfArchivedAfterSend]
+	);
 	const passageReplies = useSessionPassageReplies({
 		matrixRoomId: resolvedMatrixRoomId,
-		canReply:
-			!isRejectedSession &&
-			!isReadOnlyViewer &&
-			!isSupervisorView &&
-			canRenderClientComposer({
-				canWriteMessage,
-				isSupervisor: isSupervisorView,
-				shouldBlockAnonymousInquiryChat: blocksConversation
-			}),
+		canReply: canReplyToPassages,
 		isSupervisor,
-		senderDisplayName: userData?.displayName || userData?.userName || null
+		senderDisplayName,
+		onSent: onPassageRepliesSent
 	});
+	// The thread panel has the same bar (#2841): a passage marked there
+	// collects in the thread's composer and leaves into that thread. Shares
+	// the main recorder like the side rooms below.
+	const threadPassageReplies = useThreadPassageReplies({
+		matrixRoomId: resolvedMatrixRoomId,
+		openThreadRootId: activeThreadRootId,
+		canReply: canReplyToPassages && !guestLiveChatEnd,
+		isSupervisor,
+		senderDisplayName,
+		sharedVoice: passageReplies.voice,
+		onSent: onPassageRepliesSent
+	});
+	// One microphone for the client chat's bar and a side panel's bar: a
+	// take running in one is never cancelled by the other.
+	const recorderForLayer = useMemo(
+		() => shareRecorder(passageReplies.recorder),
+		[passageReplies.recorder]
+	);
+	const mainLayerRecorder = useMemo(
+		() => recorderForLayer('main'),
+		[recorderForLayer]
+	);
+	const panelLayerRecorder = useMemo(
+		() => recorderForLayer('panel'),
+		[recorderForLayer]
+	);
 	// FE#2494 *7: "In Supervision antworten" / "Im Team-Chat antworten".
 	// The answer to a passage marked in the main chat collects in the side
 	// chat's own reply field and leaves only from there. Both side hooks
 	// share the main recorder, so a voice answer survives the hop.
-	const senderDisplayName =
-		userData?.displayName || userData?.userName || null;
 	const supervisionPassageReplies = useSessionPassageReplies({
 		matrixRoomId: hasSupervisionSideRoom ? supervisionRoomId : null,
 		canReply: hasSupervisionSideRoom && !isRejectedSession,
@@ -3694,12 +3810,17 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 			).pending.length,
 		[passageReplies, supervisionPassageReplies, teamPassageReplies]
 	);
-	const authorForPassage = useCallback(
-		(eventId: string) =>
-			(messages || []).find(
-				(candidate: MessageItem) => candidate._id === eventId
-			)?.displayName || '',
+	const authorForPassage = useMemo(
+		() => passageAuthorLookup(messages),
 		[messages]
+	);
+	const authorForSupervisionPassage = useMemo(
+		() => passageAuthorLookup(supervisionTimelineMessages),
+		[supervisionTimelineMessages]
+	);
+	const authorForTeamPassage = useMemo(
+		() => passageAuthorLookup(teamTimelineMessages),
+		[teamTimelineMessages]
 	);
 	const handleJumpToPassage = useCallback((reply: PassageReply) => {
 		if (scrollContainerRef.current) {
@@ -3761,6 +3882,7 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 		!shouldShowGroupConsentGate &&
 		!isRejectedSession &&
 		!isFinishedLiveChatOfLastingAccount &&
+		!guestLiveChatEnd &&
 		areRobotMessagesComplete &&
 		canRenderClientComposer({
 			canWriteMessage,
@@ -3980,73 +4102,22 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 										}
 									: undefined
 							}
+							threadPennants={
+								!blocksConversation &&
+								threadPennantItems.length > 0
+									? {
+											threads: threadPennantItems,
+											activeRootId:
+												openPanel === 'thread'
+													? activeThreadRootId
+													: null,
+											onOpen: openThreadFromPennant
+										}
+									: undefined
+							}
 						/>
 					)}
 				</div>
-
-				{/* Thread-panel-UX (#435): per-room list of all threads. */}
-				{!isEmbeddedNotificationsView &&
-					isThreadsEnabled &&
-					!blocksConversation &&
-					threadSummariesRaw.size > 0 && (
-						<div className="session__threadListBar">
-							<button
-								type="button"
-								aria-expanded={isThreadListOpen}
-								className={clsx(
-									'session__threadListToggle',
-									isThreadListOpen &&
-										'session__threadListToggle--active'
-								)}
-								onClick={() =>
-									setIsThreadListOpen((open) => !open)
-								}
-							>
-								{translate('message.thread.listToggle')}
-								{' ('}
-								{threadSummariesRaw.size}
-								{')'}
-								{unreadThreadCount > 0 && (
-									<span className="session__threadListUnreadBadge">
-										{unreadThreadCount}
-									</span>
-								)}
-							</button>
-							{isThreadListOpen && (
-								<ThreadListPanel
-									summaries={Array.from(
-										threadSummariesRaw.values()
-									).sort(
-										(a, b) => b.lastReplyTs - a.lastReplyTs
-									)}
-									unreadRootIds={
-										new Set(
-											Array.from(
-												threadUnreadByRoot.entries()
-											)
-												.filter(([, unread]) => unread)
-												.map(([rootId]) => rootId)
-										)
-									}
-									unknownRootLabel={translate(
-										'message.thread.unknownRoot'
-									)}
-									repliesLabel={(count) =>
-										translate('message.thread.replies', {
-											count
-										})
-									}
-									onSelectRoot={(rootId) => {
-										const rootMessage =
-											getMessageById(rootId);
-										if (rootMessage) {
-											handleOpenThread(rootMessage);
-										}
-									}}
-								/>
-							)}
-						</div>
-					)}
 
 				<div
 					id="session-scroll-container"
@@ -4273,7 +4344,7 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 											? handleThreadFromPassage
 											: undefined
 									}
-									recorder={passageReplies.recorder}
+									recorder={mainLayerRecorder}
 									onBlurPassage={passageBlur.onBlurPassage}
 									onRemoveBlur={passageBlur.onRemoveBlur}
 									blurredByFor={passageBlur.blurredByFor}
@@ -4339,6 +4410,7 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 												? handleOpenThread
 												: undefined
 										}
+										canReplyInThread={canWriteThreads}
 										resolveReplyQuote={resolveReplyQuote}
 										onReplyDirect={
 											isRejectedSession ||
@@ -4446,12 +4518,6 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 							)}
 						</div>
 					)}
-					{showBuildIdentity && (
-						<div
-							className="session__buildIdentity"
-							ref={identityOwner?.setStageTarget}
-						/>
-					)}
 				</div>
 
 				{isRejectedSession && (
@@ -4482,25 +4548,32 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 					</div>
 				)}
 
-				{isAnonymousAskerExperience && sessionStatusNum === 3 && (
-					<div className="session__pseudonymActionBarSlot">
-						<MuiButton
-							variant="contained"
-							onClick={() =>
-								navigate('/live-chat/convert', {
-									state: {
-										topicId: activeSession.item.mainTopicId
-									}
-								})
-							}
-						>
-							{translate(
-								'anonymousChat.noAvailability.startMailCounseling'
-							)}
-						</MuiButton>
-					</div>
-				)}
+				{/* A converted, lasting account: the guest dialog does not apply. */}
+				{isAnonymousAskerExperience &&
+					sessionStatusNum === 3 &&
+					!guestLiveChatEnd && (
+						<div className="session__pseudonymActionBarSlot">
+							<MuiButton
+								variant="contained"
+								onClick={() =>
+									navigate('/live-chat/convert', {
+										state: {
+											topicId:
+												activeSession.item.mainTopicId
+										}
+									})
+								}
+							>
+								{translate(
+									'anonymousChat.noAvailability.startMailCounseling'
+								)}
+							</MuiButton>
+						</div>
+					)}
 
+				{guestLiveChatEnd && (
+					<LiveChatEndedDialog endedBy={guestLiveChatEnd.endedBy} />
+				)}
 				{isFinishedLiveChatOfLastingAccount && (
 					<div className="session__pseudonymActionBarSlot">
 						<div
@@ -4540,6 +4613,13 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 									)}
 								</div>
 							)}
+							<QueueIdleNotice
+								notice={queueInactivity.notice}
+								minutesLeft={queueInactivity.minutesLeft}
+								muted={queueInactivity.muted}
+								onClose={queueInactivity.dismissNotice}
+								onToggleMute={queueInactivity.toggleMute}
+							/>
 							<WaitingQueueActionBar
 								queuePosition={queuePeopleAhead}
 								onOpenCalmCompanion={handleOpenCalmCompanion}
@@ -4613,6 +4693,7 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 				)}
 				{!isRejectedSession &&
 					!isFinishedLiveChatOfLastingAccount &&
+					!guestLiveChatEnd &&
 					canRenderClientComposer({
 						canWriteMessage,
 						isSupervisor: isSupervisorView,
@@ -5023,11 +5104,43 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 	const e2eeParams = { key, keyID, encrypted, subscriptionKeyLost };
 	const panelComposerFlush = desktopPanelOpen ? 'bottom-right' : undefined;
 
+	// FE#2494 *7: a quote in a side chat points into the client chat. On a
+	// phone the panel covers it, so close the panel first and jump once
+	// the main timeline is back on screen. A quote of a message shown in
+	// the open panel itself (thread, supervision) jumps inside the panel.
+	const handleJumpFromSideRoom = useCallback(
+		(reply: PassageReply) => {
+			const panelTimeline = document.querySelector(
+				'[data-cy="stage-panel"] [data-cy="side-panel-timeline"]'
+			);
+			if (
+				panelTimeline &&
+				findMessageBubble(panelTimeline, reply.eventId)
+			) {
+				jumpToPassage(
+					panelTimeline,
+					reply.eventId,
+					reply.excerpt,
+					reply.start
+				);
+				return;
+			}
+			if (isPhoneLayout) {
+				closeChannel();
+				window.requestAnimationFrame(() => handleJumpToPassage(reply));
+				return;
+			}
+			handleJumpToPassage(reply);
+		},
+		[isPhoneLayout, closeChannel, handleJumpToPassage]
+	);
+
 	const threadPanel =
 		openPanel === 'thread' &&
 		activeThreadRootId &&
 		activeThreadRootMessage ? (
 			<SidePanel
+				timelineKey={activeThreadRootId}
 				variant={panelVariant}
 				className={`chatStage__panel--${panelVariant}`}
 				label={translate('chatStage.panel.region', {
@@ -5045,43 +5158,61 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 				}
 				timeline={
 					<>
-						<MessageTimeline
-							keyPrefix="thread-"
-							messages={[
-								activeThreadRootMessage,
-								...(messages || []).filter(
-									(message) =>
-										message.threadRootEventId ===
-										activeThreadRootId
-								)
-							]}
-							renderMode="thread"
-							threadsEnabled
-							threadRootId={activeThreadRootId}
-							forceShow
-							clientName={clientDisplayName}
-							askerMatrixUserIdFor={askerMatrixUserIdFor}
-							isOnlyEnquiry={isOnlyEnquiry}
-							isMyMessage={isMyMessageMatrix}
-							isUserBanned={(username) =>
-								props.bannedUsers.includes(username)
-							}
-							handleDecryptionErrors={handleDecryptionErrors}
-							handleDecryptionSuccess={handleDecryptionSuccess}
-							e2eeParams={e2eeParams}
-							decryptionFailures={decryptionFailures}
-							reactionsFor={getReactionsFor}
-							onReact={
-								isRejectedSession || isReadOnlyViewer
-									? undefined
-									: handleReact
-							}
-							onUnreact={
-								isRejectedSession || isReadOnlyViewer
-									? undefined
-									: handleUnreact
-							}
-						/>
+						<PanelSelectionReply
+							// A new thread is a new target: never carry an
+							// open answer field over to it.
+							key={`thread-${resolvedMatrixRoomId}-${activeThreadRootId}`}
+							replies={threadPassageReplies}
+							recorder={panelLayerRecorder}
+							authorFor={authorForPassage}
+							onReplyInSideRoom={replyInSideRoom}
+							sideRoomCount={collectedPassageCount}
+							onBlurPassage={passageBlur.onBlurPassage}
+							onRemoveBlur={passageBlur.onRemoveBlur}
+							blurredByFor={passageBlur.blurredByFor}
+						>
+							<MessageTimeline
+								keyPrefix="thread-"
+								messages={[
+									activeThreadRootMessage,
+									...(messages || []).filter(
+										(message) =>
+											message.threadRootEventId ===
+											activeThreadRootId
+									)
+								]}
+								renderMode="thread"
+								threadsEnabled
+								threadRootId={activeThreadRootId}
+								forceShow
+								clientName={clientDisplayName}
+								askerMatrixUserIdFor={askerMatrixUserIdFor}
+								isOnlyEnquiry={isOnlyEnquiry}
+								isMyMessage={isMyMessageMatrix}
+								isUserBanned={(username) =>
+									props.bannedUsers.includes(username)
+								}
+								handleDecryptionErrors={handleDecryptionErrors}
+								handleDecryptionSuccess={
+									handleDecryptionSuccess
+								}
+								e2eeParams={e2eeParams}
+								decryptionFailures={decryptionFailures}
+								reactionsFor={getReactionsFor}
+								onReact={
+									isRejectedSession || isReadOnlyViewer
+										? undefined
+										: handleReact
+								}
+								onUnreact={
+									isRejectedSession || isReadOnlyViewer
+										? undefined
+										: handleUnreact
+								}
+								onJumpToPassage={handleJumpFromSideRoom}
+								canRemovePassageBlur={passageBlur.canBlur}
+							/>
+						</PanelSelectionReply>
 						{failedSends
 							.filter((failed) =>
 								failedSendBelongsTo(failed, {
@@ -5134,8 +5265,8 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 					</>
 				}
 				composer={
-					!isRejectedSession &&
-					!isReadOnlyViewer && (
+					canWriteThreads &&
+					!guestLiveChatEnd && (
 						<MessageSubmitInterfaceComponent
 							isTyping={props.isTyping}
 							placeholder={translate(
@@ -5168,6 +5299,17 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 							messages={messages}
 							onCloseThread={handleCloseThread}
 							isOwnMessage={isMyMessageMatrix}
+							pendingQuotes={
+								threadPassageReplies.enabled
+									? threadPassageReplies.pending
+									: undefined
+							}
+							onRemovePendingQuote={threadPassageReplies.remove}
+							onSendPendingQuotes={
+								threadPassageReplies.enabled
+									? threadPassageReplies.sendCollected
+									: undefined
+							}
 						/>
 					)
 				}
@@ -5175,24 +5317,25 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 			/>
 		) : null;
 
-	// FE#2494 *7: a quote in a side chat points into the client chat. On a
-	// phone the panel covers it, so close the panel first and jump once
-	// the main timeline is back on screen.
-	const handleJumpFromSideRoom = useCallback(
-		(reply: PassageReply) => {
-			if (isPhoneLayout) {
-				closeChannel();
-				window.requestAnimationFrame(() => handleJumpToPassage(reply));
-				return;
-			}
-			handleJumpToPassage(reply);
-		},
-		[isPhoneLayout, closeChannel, handleJumpToPassage]
+	// ADR-008: why a supervisor sits on this case — a record, shown in the
+	// supervision pennant's details, never as a banner in the chat
+	// (FE#2843). Supervisor-only, as before: counsellors see no reason.
+	const supervisionChrome = supervisionPanelChrome({
+		supervisors: sessionSupervisors,
+		supervisorsSessionId: supervisionRoomLookup?.sessionId,
+		activeSessionId: activeSession.item.id,
+		viewerUserId: userData?.userId,
+		isSupervisor,
+		messageCount: supervisionMessages?.length ?? 0
+	});
+	const supervisionReasonText = formatSupervisionReason(
+		supervisionChrome.reason,
+		(key) => translate(key)
 	);
-
 	const supervisionPanel =
 		openPanel === 'supervision' ? (
 			<SidePanel
+				timelineKey="supervision"
 				variant={panelVariant}
 				className={`chatStage__panel--${panelVariant}`}
 				label={translate('chatStage.panel.region', {
@@ -5204,6 +5347,16 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 					<PanelHeader
 						kind="supervision"
 						title={translate('supervision.panel.title')}
+						kindDetails={
+							supervisionReasonText
+								? {
+										title: translate(
+											'supervision.reason.label'
+										),
+										text: supervisionReasonText
+									}
+								: undefined
+						}
 						name={supervisionHeaderName}
 						subtitle={supervisionHeaderRole}
 						participants={supervisionParticipants}
@@ -5294,14 +5447,7 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 					/>
 				}
 				banner={
-					isSupervisor && supervisionReason ? (
-						<InfoBanner
-							title={translate('session.supervisor.reason.title')}
-							text={supervisionReason}
-						/>
-					) : isSupervisor &&
-					  (!supervisionMessages ||
-							supervisionMessages.length === 0) ? (
+					supervisionChrome.banner === 'startChat' ? (
 						<InfoBanner
 							title={translate(
 								'session.supervisor.startChat.title'
@@ -5316,23 +5462,34 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 					<SupervisionPeopleContext.Provider
 						value={supervisionPeople}
 					>
-						<MessageTimeline
-							keyPrefix="supervision-"
-							onJumpToPassage={handleJumpFromSideRoom}
-							messages={supervisionTimelineMessages}
-							renderMode="main"
-							threadsEnabled={false}
-							clientName={supervisionCounterpartName}
-							askerMatrixUserIdFor={() =>
-								activeSession.item?.askerMatrixUserId
-							}
-							isOnlyEnquiry={isOnlyEnquiry}
-							isMyMessage={isMyMessageMatrix}
-							handleDecryptionErrors={handleDecryptionErrors}
-							handleDecryptionSuccess={handleDecryptionSuccess}
-							e2eeParams={e2eeParams}
-							decryptionFailures={decryptionFailures}
-						/>
+						<PanelSelectionReply
+							// A room change remounts the layer: no open answer
+							// carries over to another conversation's room.
+							key={`supervision-${supervisionRoomId}`}
+							replies={supervisionPassageReplies}
+							recorder={panelLayerRecorder}
+							authorFor={authorForSupervisionPassage}
+						>
+							<MessageTimeline
+								keyPrefix="supervision-"
+								onJumpToPassage={handleJumpFromSideRoom}
+								messages={supervisionTimelineMessages}
+								renderMode="main"
+								threadsEnabled={false}
+								clientName={supervisionCounterpartName}
+								askerMatrixUserIdFor={() =>
+									activeSession.item?.askerMatrixUserId
+								}
+								isOnlyEnquiry={isOnlyEnquiry}
+								isMyMessage={isMyMessageMatrix}
+								handleDecryptionErrors={handleDecryptionErrors}
+								handleDecryptionSuccess={
+									handleDecryptionSuccess
+								}
+								e2eeParams={e2eeParams}
+								decryptionFailures={decryptionFailures}
+							/>
+						</PanelSelectionReply>
 						{/* Side-room sends that never reached the server: same
 						    card + retry as the client chat (review B2 D-2). */}
 						{failedSends
@@ -5437,6 +5594,7 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 	const teamPanel =
 		openPanel === 'team' ? (
 			<SidePanel
+				timelineKey="team"
 				variant={panelVariant}
 				className={`chatStage__panel--${panelVariant}`}
 				label={translate('chatStage.panel.region', {
@@ -5473,8 +5631,8 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 								<PanelCallActions
 									callsTourTarget="team-panel-calls"
 									onStartCall={startTeamCall}
-									audioEnabled={supervisionCallGates.audio}
-									videoEnabled={supervisionCallGates.video}
+									audioEnabled={teamCallGates.audio}
+									videoEnabled={teamCallGates.video}
 									participantCount={teamParticipants.length}
 									width={isPhoneLayout ? null : panelWidth}
 									phone={isPhoneLayout}
@@ -5513,31 +5671,40 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 				}
 				timeline={
 					<>
-						<MessageTimeline
-							keyPrefix="team-"
-							onJumpToPassage={handleJumpFromSideRoom}
-							messages={teamTimelineMessages}
-							renderMode="main"
-							threadsEnabled={false}
-							clientName={clientDisplayName}
-							askerMatrixUserIdFor={() =>
-								activeSession.item?.askerMatrixUserId
-							}
-							isOnlyEnquiry={isOnlyEnquiry}
-							isMyMessage={isMyMessageMatrix}
-							handleDecryptionErrors={handleDecryptionErrors}
-							handleDecryptionSuccess={handleDecryptionSuccess}
-							e2eeParams={e2eeParams}
-							decryptionFailures={decryptionFailures}
-							// An archived discussion is read-only in Matrix (ADR-016): a
-							// redaction there is refused, so it offers no delete either.
-							onDeleteDirect={
-								props.teamDiscussionStatus === 'OPEN' &&
-								!isRejectedSession
-									? handleDeleteTeamMessage
-									: undefined
-							}
-						/>
+						<PanelSelectionReply
+							key={`team-${teamRoomId}`}
+							replies={teamPassageReplies}
+							recorder={panelLayerRecorder}
+							authorFor={authorForTeamPassage}
+						>
+							<MessageTimeline
+								keyPrefix="team-"
+								onJumpToPassage={handleJumpFromSideRoom}
+								messages={teamTimelineMessages}
+								renderMode="main"
+								threadsEnabled={false}
+								clientName={clientDisplayName}
+								askerMatrixUserIdFor={() =>
+									activeSession.item?.askerMatrixUserId
+								}
+								isOnlyEnquiry={isOnlyEnquiry}
+								isMyMessage={isMyMessageMatrix}
+								handleDecryptionErrors={handleDecryptionErrors}
+								handleDecryptionSuccess={
+									handleDecryptionSuccess
+								}
+								e2eeParams={e2eeParams}
+								decryptionFailures={decryptionFailures}
+								// An archived discussion is read-only in Matrix (ADR-016): a
+								// redaction there is refused, so it offers no delete either.
+								onDeleteDirect={
+									props.teamDiscussionStatus === 'OPEN' &&
+									!isRejectedSession
+										? handleDeleteTeamMessage
+										: undefined
+								}
+							/>
+						</PanelSelectionReply>
 						{failedSends
 							.filter((failed) =>
 								failedSendBelongsTo(failed, {

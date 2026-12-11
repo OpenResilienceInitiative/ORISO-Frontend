@@ -11,6 +11,22 @@ import {
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 import { playTestTone, SpeakerTest, SpeakerTestState } from './SpeakerTest';
 
+/* The room's words come from the catalogue (#2792); the German one here,
+   so the buttons have the names a person sees. */
+vi.mock('react-i18next', async () => {
+	const { createInstance } = await import('i18next');
+	const de = (await import('../../../resources/i18n/de/common.json')).default;
+	const i18n = createInstance();
+	await i18n.init({
+		lng: 'de',
+		resources: { de: { common: de } },
+		defaultNS: 'common',
+		interpolation: { escapeValue: false }
+	});
+	const t = i18n.t.bind(i18n);
+	return { useTranslation: () => ({ t, i18n }) };
+});
+
 /* Just enough Web Audio to record the order of calls. */
 const fakeContext = (calls: string[], sink: 'ok' | 'fails' | 'none') =>
 	class {
@@ -126,6 +142,36 @@ describe('SpeakerTest', () => {
 		expect(document.activeElement?.textContent).toBe(
 			'Ihr Lautsprecher funktioniert.'
 		);
+	});
+
+	it('moves the keyboard to a visible target after "Ja" when the check is shown elsewhere', async () => {
+		const Elsewhere = () => {
+			const [state, setState] = React.useState<SpeakerTestState>('idle');
+			const picker = React.useRef<HTMLButtonElement>(null);
+			return (
+				<>
+					<button ref={picker}>Lautsprecher</button>
+					<SpeakerTest
+						state={state}
+						onChange={setState}
+						heardShownElsewhere
+						focusAfterHeard={(from) =>
+							from ? picker.current : null
+						}
+						playTone={() => Promise.resolve()}
+					/>
+				</>
+			);
+		};
+		render(<Elsewhere />);
+		await act(async () => {
+			fireEvent.click(screen.getByTestId('speaker-test'));
+		});
+		fireEvent.click(screen.getByRole('button', { name: 'Ja' }));
+		expect(row().getAttribute('data-state')).toBe('heard');
+		expect(document.activeElement?.textContent).toBe('Lautsprecher');
+		// The sentence is still there for screen readers.
+		expect(row().textContent).toBe('Ihr Lautsprecher funktioniert.');
 	});
 
 	it('moves the keyboard to "Testton abspielen" after "Nein"', async () => {

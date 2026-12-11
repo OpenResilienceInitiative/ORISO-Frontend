@@ -97,18 +97,38 @@ export type IncomingConsultantNameForAsker = {
  *
  * Since #1486 `resolvePreferredName` no longer prefers the legal name either;
  * this helper keeps it from being supplied at all on the asker-facing path.
+ *
+ * #2934: the session's name belongs to the counsellor who owns the case now.
+ * A message from anyone else (the previous owner after a handover, a team
+ * colleague) is labelled with that sender's own name that passes
+ * `isPublishableName`, or the neutral label when the sender has none.
  */
 export const resolveIncomingConsultantNameForAsker = ({
 	sessionConsultantDisplayName,
+	senderIsAssignedConsultant = true,
+	isPublishableName,
+	neutralLabel,
 	matrixDisplayName,
 	eventDisplayName,
 	username
 }: {
 	sessionConsultantDisplayName?: string;
+	senderIsAssignedConsultant?: boolean;
+	/** Rejects logins and IDs; without it a non-owner gets the neutral label. */
+	isPublishableName?: (name: string) => boolean;
+	neutralLabel?: string;
 	matrixDisplayName?: string;
 	eventDisplayName?: string;
 	username?: string;
 }): IncomingConsultantNameForAsker => {
+	if (!senderIsAssignedConsultant) {
+		const senderName = [matrixDisplayName, eventDisplayName, username]
+			.map((candidate) => (candidate || '').trim())
+			.find((candidate) => candidate && isPublishableName?.(candidate));
+		const displayName = senderName || (neutralLabel || '').trim();
+		return displayName ? { displayName } : {};
+	}
+
 	const publicDisplayName = (sessionConsultantDisplayName || '').trim();
 	if (publicDisplayName) {
 		return { displayName: publicDisplayName };

@@ -153,9 +153,7 @@ export const AnonymousMobileActions: Story = {
 		hasUserInitiatedStopOrLeaveRequest,
 		isAskerInfoAvailable: false,
 		showMobileEndAnonymousChatAction: true,
-		onMobileEndAnonymousChatAction: () => {},
-		showMobileDeleteAnonymousAccountAction: true,
-		onMobileDeleteAnonymousAccountAction: () => {}
+		onMobileEndAnonymousChatAction: () => {}
 	}
 };
 

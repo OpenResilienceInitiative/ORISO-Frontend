@@ -582,7 +582,7 @@ export const TopicSelection: FC<{
 						sx={{
 							display: 'grid',
 							gap: 1.5,
-							pb: { xs: 16, md: 0 }
+							pb: { xs: 2, md: 0 }
 						}}
 					>
 						{listView

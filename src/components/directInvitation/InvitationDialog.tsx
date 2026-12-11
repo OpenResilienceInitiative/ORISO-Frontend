@@ -42,6 +42,8 @@ import { OrisoTextField } from '../form/OrisoTextField';
 import { M3Dialog, type M3DialogAction } from '../m3Dialog/M3Dialog';
 import { Switch } from '../Switch';
 import { appointmentSlotError } from '../sessionsList/timeline/conversationAppointments';
+import { clockRange, MAX_APPOINTMENT_MINUTES } from '../calendar/clockRange';
+import { useNextDayConfirmation } from '../calendar/useNextDayConfirmation';
 import { AppointmentKindTiles } from '../calendar/AppointmentKindTiles';
 import {
 	DEFAULT_APPOINTMENT_KIND,
@@ -109,20 +111,36 @@ const at = (day: Dayjs | null, time: Dayjs | null) =>
 				.toDate()
 		: null;
 
+/** The field's clock time is the stored one's, to the minute. */
+const sameClock = (time: Dayjs | null, stored?: Date) =>
+	!!time &&
+	!!stored &&
+	time.hour() === stored.getHours() &&
+	time.minute() === stored.getMinutes();
+
 /**
- * The fields show one date: an appointment that came in over midnight
- * (23:00 to 00:00, from a calendar slot) keeps its end on the later day
- * while the end time is not after the start. Once it is, the end is on the
- * start day again; a new appointment never wraps.
+ * The Beginn and Ende fields on one date. With the stored clock times
+ * unchanged (`keepSpan`), the stored range keeps its days, also when it is
+ * moved to another date (review on the cross-midnight fix). Otherwise an
+ * Ende not after the Beginn is on the next day (clockRange).
  */
-const overnightEnd = (
-	start: Date | null,
-	end: Date | null,
+const pickedSlot = (
+	day: Dayjs | null,
+	startTime: Dayjs | null,
+	endTime: Dayjs | null,
+	keepSpan: boolean,
 	endDays: number
-): Date | undefined =>
-	start && end && endDays > 0 && end.getTime() <= start.getTime()
-		? dayjs(end).add(endDays, 'day').toDate()
-		: (end ?? undefined);
+): Partial<InvitationSlot> => {
+	if (!day || !startTime || !endTime)
+		return { start: at(day, startTime) ?? undefined };
+	if (keepSpan)
+		return {
+			start: at(day, startTime) ?? undefined,
+			end: at(day.add(endDays, 'day'), endTime) ?? undefined
+		};
+	const range = clockRange(day, startTime, endTime);
+	return { start: range.start, end: range.end };
+};
 
 export type InvitationDialogVariant = 'invitation' | 'appointment';
 
@@ -222,6 +240,12 @@ export interface InvitationFormProps {
 	icon?: React.ReactNode;
 	/** Test ids the door's own tests rely on. */
 	testIds?: { root?: string; submit?: string };
+	/** Product-tour anchors for the calendar exercise. */
+	tourTargets?: Partial<
+		Record<'form' | 'conversation' | 'time' | 'kind', string>
+	>;
+	/** A guided step is still explaining the inputs before submission. */
+	submitDisabled?: boolean;
 	/**
 	 * #2494 *1: what the "Chat erstellen" card asks before a new link (topic,
 	 * optional name), so a door outside "Gespräche" (the calendar) creates
@@ -240,6 +264,17 @@ export interface InvitationFormProps {
 	 * invitation link (no date, no conversation, valid until deleted).
 	 */
 	onOpenLink?: (preset: { kind?: AppointmentKind }) => void;
+	/**
+	 * #2783: the Beratungsstellen that offer the link's topic. A counsellor in
+	 * several agencies with the same topic must choose one — picking the first
+	 * silently put a Live-Chat invitation into another agency. Called with the
+	 * topic chosen in this dialog (`linkDetails`), else with `undefined`. The
+	 * choice shows only with more than one option; the value carries
+	 * `agencyId` whenever there is at least one.
+	 */
+	agencyChoice?: {
+		optionsFor: (topic?: string) => { value: string; label: string }[];
+	};
 	/**
 	 * With `onOpenLink`: told the "Mit Termin" setting on each submit, so
 	 * the next form can open with it (`initial.withAppointment`).
@@ -349,9 +384,12 @@ export const useInvitationForm = ({
 	description,
 	icon,
 	testIds = {},
+	tourTargets,
+	submitDisabled,
 	onOpenLink,
 	onWithAppointmentUsed,
 	linkDetails,
+	agencyChoice,
 	media
 }: InvitationFormProps): InvitationForm => {
 	const { t } = useTranslation();
@@ -386,9 +424,18 @@ export const useInvitationForm = ({
 			? dayjs(initial.end)
 			: initialStart.add(DEFAULT_MINUTES, 'minute')
 	);
-	/* #2358: setting Beginn moves Ende to Beginn + 1 h. An Ende before
-	   Beginn is still refused on submit ("order"). The time field also
-	   commits its unchanged value on blur; that must keep a custom Ende. */
+	/* Given start and end whose clock times are unchanged keep their day
+	   span: an edit of a range over midnight or several days, also moved
+	   to another date, is not shortened. */
+	const keepSpan =
+		!!initial.start &&
+		!!initial.end &&
+		sameClock(startTime, initial.start) &&
+		sameClock(endTime, initial.end);
+	/* #2358: setting Beginn moves Ende to Beginn + 1 h. An Ende not after
+	   the Beginn is on the next day (clockRange, Frank 2026-12-04). The
+	   time field also commits its unchanged value on blur; that must keep
+	   a custom Ende. */
 	const changeStartTime = (next: Dayjs | null) => {
 		const moved = next?.format('HH:mm') !== startTime?.format('HH:mm');
 		setStartTime(next);
@@ -426,7 +473,7 @@ export const useInvitationForm = ({
 	});
 	const [formError, setFormError] = useState<{
 		text: string;
-		field?: 'conversation' | 'topic';
+		field?: 'conversation' | 'topic' | 'agency';
 	}>();
 	const [pickedTopic, setPickedTopic] = useState('');
 	const [linkName, setLinkName] = useState('');
@@ -434,6 +481,17 @@ export const useInvitationForm = ({
 	const topic =
 		detailTopics.length === 1 ? detailTopics[0].value : pickedTopic;
 	const topicLabel = detailTopics.find((o) => o.value === topic)?.label;
+	const [pickedAgency, setPickedAgency] = useState('');
+	const agencyOptions =
+		agencyChoice?.optionsFor(
+			linkDetails ? topic || undefined : undefined
+		) ?? [];
+	const agency =
+		agencyOptions.length === 1
+			? agencyOptions[0].value
+			: agencyOptions.some((o) => o.value === pickedAgency)
+				? pickedAgency
+				: '';
 
 	const openLink = offersOpenLink && !withAppointment;
 	const newPerson = !openLink && conversation === NEW_PERSON;
@@ -493,14 +551,16 @@ export const useInvitationForm = ({
 								.toDate()
 						: undefined
 				}
-			: {
-					start: at(day, startTime) ?? undefined,
-					end: overnightEnd(
-						at(day, startTime),
-						at(day, endTime),
-						initialEndDays
-					)
-				};
+			: pickedSlot(day, startTime, endTime, keepSpan, initialEndDays);
+	/* Only a range the person typed into Beginn and Ende is checked for
+	   its length and asked about when it ends the next day: not a known
+	   slot (no fields to change it), not the Dauer rows, and not a given
+	   range whose clock times are unchanged. */
+	const picked =
+		!slotKnown && !(isInvitation && dateLayout !== 'month') && !keepSpan;
+	const nextDay = useNextDayConfirmation(slot.start, slot.end, {
+		ask: picked
+	});
 	const conflict =
 		withAppointment && conflicts && slot.start && slot.end
 			? conflicts({ start: slot.start, end: slot.end })
@@ -529,10 +589,15 @@ export const useInvitationForm = ({
 				{ start, end },
 				unchangedStart && start
 					? new Date(start.getTime() - 1)
-					: (now ?? new Date())
+					: (now ?? new Date()),
+				picked ? MAX_APPOINTMENT_MINUTES : undefined
 			);
 			if (problem || !start || !end) {
 				setFormError({ text: t(`${SLOT}.error.${problem}`) });
+				return;
+			}
+			if (!nextDay.confirm()) {
+				setFormError(undefined);
 				return;
 			}
 			appointment = { start, end };
@@ -548,6 +613,13 @@ export const useInvitationForm = ({
 			setFormError({
 				text: t('directLink.card.topicLabel'),
 				field: 'topic'
+			});
+			return;
+		}
+		if (agencyOptions.length > 1 && !agency) {
+			setFormError({
+				text: t('groupChat.create.agencySelect.label'),
+				field: 'agency'
 			});
 			return;
 		}
@@ -583,6 +655,7 @@ export const useInvitationForm = ({
 			...(withKind ? { kind } : {}),
 			medium: media ? medium : undefined,
 			...(conversations ? { sessionId: Number(conversation) } : {}),
+			agencyId: agency ? Number(agency) : undefined,
 			...(linkDetails
 				? {
 						linkDetails: {
@@ -666,7 +739,22 @@ export const useInvitationForm = ({
 	);
 
 	const fields = (
-		<div className="invitationDialog__fields">
+		<div
+			className="invitationDialog__fields"
+			data-tour-target={tourTargets?.form}
+		>
+			{agencyOptions.length > 1 && !linkDetails && (
+				<OrisoSelect
+					label={t('groupChat.create.agencySelect.label')}
+					value={agency}
+					options={agencyOptions}
+					onChange={(event) =>
+						setPickedAgency(String(event.target.value))
+					}
+					error={formError?.field === 'agency'}
+					fullWidth
+				/>
+			)}
 			{linkDetails && (
 				<section
 					className="invitationDialog__details"
@@ -697,6 +785,18 @@ export const useInvitationForm = ({
 							fullWidth
 						/>
 					)}
+					{agencyOptions.length > 1 && (
+						<OrisoSelect
+							label={t('groupChat.create.agencySelect.label')}
+							value={agency}
+							options={agencyOptions}
+							onChange={(event) =>
+								setPickedAgency(String(event.target.value))
+							}
+							error={formError?.field === 'agency'}
+							fullWidth
+						/>
+					)}
 					<OrisoTextField
 						id={`${id}-name`}
 						label={t('directLink.card.name')}
@@ -712,7 +812,10 @@ export const useInvitationForm = ({
 				</section>
 			)}
 			{conversations && !openLink && (
-				<section data-section="conversation">
+				<section
+					data-section="conversation"
+					data-tour-target={tourTargets?.conversation}
+				>
 					<OrisoPersonSelect
 						label={t('calendar.dialog.conversation')}
 						value={conversation}
@@ -804,7 +907,11 @@ export const useInvitationForm = ({
 					</section>
 				)}
 			{!(isInvitation && !month) && withAppointment && !slotKnown && (
-				<section className="invitationDialog__slot" data-section="slot">
+				<section
+					className="invitationDialog__slot"
+					data-section="slot"
+					data-tour-target={tourTargets?.time}
+				>
 					{!month && (
 						<OrisoDatePicker
 							label={t(`${SLOT}.date`)}
@@ -828,6 +935,7 @@ export const useInvitationForm = ({
 							ampm={false}
 							value={endTime}
 							onChange={setEndTime}
+							helperText={nextDay.hint}
 							stepMinutes={TIME_STEP_MINUTES}
 							cancelLabel={t('app.cancel')}
 						/>
@@ -835,7 +943,11 @@ export const useInvitationForm = ({
 				</section>
 			)}
 			{withKind && !known.kind && (
-				<AppointmentKindTiles value={kind} onChange={setKind} />
+				<AppointmentKindTiles
+					value={kind}
+					onChange={setKind}
+					tourTarget={tourTargets?.kind}
+				/>
 			)}
 			{!isInvitation && allowGuestInvite && !newPerson && !openLink && (
 				<section
@@ -945,6 +1057,15 @@ export const useInvitationForm = ({
 					{conflict.note}
 				</p>
 			)}
+			{nextDay.question && (
+				<p
+					className="invitationDialog__question"
+					role="alert"
+					data-testid="appointment-next-day-question"
+				>
+					{nextDay.question}
+				</p>
+			)}
 			{shownError && (
 				<p className="invitationDialog__error" role="alert">
 					{shownError}
@@ -977,10 +1098,11 @@ export const useInvitationForm = ({
 		actions: [
 			{ label: t('app.cancel'), onClick: onClose },
 			{
-				label: action,
+				label: nextDay.asking ? nextDay.confirmLabel : action,
 				onClick: submit,
 				primary: true,
-				disabled: saving || (openLink && kindMediumOff),
+				disabled:
+					submitDisabled || saving || (openLink && kindMediumOff),
 				busy: saving,
 				...(testIds.submit ? { testId: testIds.submit } : {})
 			}

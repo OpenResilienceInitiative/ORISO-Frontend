@@ -16,6 +16,7 @@ import {
 	vi
 } from 'vite-plus/test';
 import { apiPostRegistration } from '../../api/apiPostRegistration';
+import { apiGetUserData } from '../../api/apiGetUserData';
 import { TenantContext } from '../../globalState';
 import type { InviteLinkContext } from '../../api/apiGetInviteLinkContext';
 import type { CallEntryRoomProps } from '../waitingRoom/callEntry/CallEntryRoom';
@@ -23,6 +24,12 @@ import { DirectLinkCallEntry } from './DirectLinkCallEntry';
 
 vi.mock('../../api/apiPostRegistration', () => ({
 	apiPostRegistration: vi.fn()
+}));
+vi.mock('../../api/apiGetUserData', () => ({
+	apiGetUserData: vi.fn(async () => ({
+		userId: 'seeker-id',
+		userName: 'own.seeker_at_example.org'
+	}))
 }));
 vi.mock('../../api/apiGetConsentText', () => ({
 	apiGetConsentText: vi.fn(async () => ({
@@ -49,6 +56,7 @@ vi.mock('../waitingRoom/callEntry/useLiveCallDevices', () => ({
 vi.mock('../waitingRoom/callEntry/CallEntryRoom', () => ({
 	CallEntryRoom: ({
 		onJoin,
+		initialUsername,
 		signedIn,
 		hidePassword,
 		consent,
@@ -76,6 +84,7 @@ vi.mock('../waitingRoom/callEntry/CallEntryRoom', () => ({
 			>
 				Mute
 			</button>
+			<div>shown as {initialUsername ?? 'a suggestion'}</div>
 			<div>{askPostcode ? 'asks postcode' : 'no postcode'}</div>
 			<div>{usernameEditable ? 'typed names' : 'generated names'}</div>
 			<div>
@@ -248,6 +257,31 @@ describe('entry before a shared call', () => {
 		);
 		await screen.findByText('call-only entry');
 		expect(apiPostRegistration).not.toHaveBeenCalled();
+	});
+
+	it("shows a signed-in person's own name, not a guest suggestion", async () => {
+		render(
+			<DirectLinkCallEntry
+				token="shared-token"
+				context={call}
+				modality="video"
+				signedIn
+			/>
+		);
+		await screen.findByText('shown as own.seeker_at_example.org');
+	});
+
+	it('still lets a signed-in person in when their name cannot be read', async () => {
+		vi.mocked(apiGetUserData).mockRejectedValueOnce(new Error('offline'));
+		render(
+			<DirectLinkCallEntry
+				token="shared-token"
+				context={call}
+				modality="video"
+				signedIn
+			/>
+		);
+		await screen.findByText('existing account');
 	});
 
 	it('requires sign-in when there is no department for registration', async () => {

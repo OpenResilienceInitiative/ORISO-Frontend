@@ -5,7 +5,7 @@ import PlayArrowRoundedIcon from '@mui/icons-material/PlayArrowRounded';
 import CheckCircleRoundedIcon from '@mui/icons-material/CheckCircleRounded';
 import VolumeOffRoundedIcon from '@mui/icons-material/VolumeOffRounded';
 import { registrationMd3 } from '../../registration/registrationDesign/registrationDesign';
-import { callEntryCopy as copy } from './callEntryCopy';
+import { useCallEntryCopy } from './callEntryCopy';
 
 export type SpeakerTestState =
 	| 'idle'
@@ -80,6 +80,20 @@ export interface SpeakerTestProps {
 	onChange: (next: SpeakerTestState) => void;
 	/** One line under the video picture; a full card in the voice check. */
 	compact?: boolean;
+	/**
+	 * Something else already shows "heard" (the check on the speaker's
+	 * button): the sentence then stays for screen readers only, so the
+	 * screen does not say it twice (Frank, 2026-12-07).
+	 */
+	heardShownElsewhere?: boolean;
+	/**
+	 * With `heardShownElsewhere`: where the keyboard goes after "Ja", e.g.
+	 * the speaker's picker; the sentence stays in the live region for
+	 * screen readers (#2842 review).
+	 */
+	focusAfterHeard?: (
+		from: HTMLElement | null
+	) => HTMLElement | null | undefined;
 	/** The chosen speaker; the tone plays there. */
 	sinkId?: string;
 	playTone?: (sinkId?: string) => Promise<void>;
@@ -93,9 +107,12 @@ export const SpeakerTest = ({
 	state,
 	onChange,
 	compact = false,
+	heardShownElsewhere = false,
+	focusAfterHeard,
 	sinkId,
 	playTone = playTestTone
 }: SpeakerTestProps) => {
+	const copy = useCallEntryCopy();
 	// Each tone is one attempt; a newer one, another speaker or leaving
 	// makes an older tone's end meaningless.
 	const attempt = useRef(0);
@@ -121,10 +138,13 @@ export const SpeakerTest = ({
 			playButton.current?.focus();
 		}
 		if (state === 'heard' && focusNext.current === 'heard') {
-			heard.current?.focus();
+			const visible = heardShownElsewhere
+				? focusAfterHeard?.(heard.current)
+				: null;
+			(visible ?? heard.current)?.focus();
 		}
 		focusNext.current = null;
-	}, [state]);
+	}, [state, heardShownElsewhere, focusAfterHeard]);
 
 	const play = () => {
 		const mine = ++attempt.current;
@@ -192,6 +212,24 @@ export const SpeakerTest = ({
 					{copy.speakerNo}
 				</Button>
 			</Box>
+		);
+	} else if (state === 'heard' && heardShownElsewhere) {
+		body = (
+			<Typography
+				ref={heard}
+				tabIndex={-1}
+				sx={{
+					position: 'absolute',
+					width: 1,
+					height: 1,
+					margin: -1,
+					overflow: 'hidden',
+					clip: 'rect(0 0 0 0)',
+					whiteSpace: 'nowrap'
+				}}
+			>
+				{copy.speakerHeard}
+			</Typography>
 		);
 	} else if (state === 'heard') {
 		body = (
@@ -269,7 +307,14 @@ export const SpeakerTest = ({
 			data-testid="speaker-test-row"
 			data-state={state}
 			aria-live="polite"
-			sx={{ mt: compact ? 1.5 : 0 }}
+			sx={{
+				mt:
+					state === 'heard' && heardShownElsewhere
+						? 0
+						: compact
+							? 1.5
+							: 0
+			}}
 		>
 			{body}
 		</Box>

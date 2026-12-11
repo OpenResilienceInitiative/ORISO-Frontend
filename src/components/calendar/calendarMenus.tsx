@@ -42,9 +42,8 @@ import {
 	ChatMenuDropdownNote,
 	handleMenuKeyDown
 } from '../chatMenuDropdown/ChatMenuDropdown';
-import { initialsOf } from './CalendarEntryPeek';
-import { COLLEAGUE_AVATAR_CLASS, avatarToneClass } from './calendarAvatar';
-import { CalendarPersonAvatar } from './CalendarPersonAvatar';
+import { avatarToneClass } from './calendarAvatar';
+import { CalendarPersonAvatar, ColleagueAvatar } from './CalendarPersonAvatar';
 import { AVATAR_SIZES } from '../pseudonym/avatarSizes';
 import {
 	APPOINTMENT_KINDS,
@@ -69,6 +68,8 @@ import {
 	type TimeWindow,
 	type WorkEdge
 } from './calendarWorkingHours';
+/** The avatar in a row of the people menu (`.calendarPeopleMenu__avatar`). */
+const PEOPLE_MENU_AVATAR_PX = 28;
 
 /** "Sie und <Name>": the small stacked avatars, as before. */
 const MINI_AVATAR_PX = 22;
@@ -706,7 +707,8 @@ export const EntryMenuContent = ({
 					<CalendarPersonAvatar
 						className="calendarMenu__avatar"
 						name={person}
-						avatar={colleague ? undefined : entry.avatar}
+						avatar={entry.avatar}
+						colleague={colleague}
 						size={AVATAR_SIZES.session}
 					/>
 				) : (
@@ -1642,14 +1644,13 @@ const PersonRow = ({
 	on,
 	name,
 	secondaryLabel,
-	avatar,
-	toneClass
+	avatar
 }: {
 	on: boolean;
 	name: string;
 	secondaryLabel?: string;
-	avatar: string;
-	toneClass: string;
+	/** The person's avatar, already in `calendarPeopleMenu__avatar`. */
+	avatar: React.ReactNode;
 }) => (
 	<>
 		<span
@@ -1658,12 +1659,7 @@ const PersonRow = ({
 		>
 			{on && <CheckIcon />}
 		</span>
-		<span
-			className={`calendarPeopleMenu__avatar ${toneClass}`}
-			aria-hidden="true"
-		>
-			{avatar}
-		</span>
+		{avatar}
 		<ChatMenuDropdownItemContent
 			title={name}
 			description={secondaryLabel}
@@ -1712,8 +1708,14 @@ export const PeopleMenuContent = ({
 				<PersonRow
 					on
 					name={t('navigation.booking.events')}
-					avatar={t('calendar.people.meAvatar')}
-					toneClass={avatarToneClass('', true)}
+					avatar={
+						<span
+							className={`calendarPeopleMenu__avatar ${avatarToneClass('', true)}`}
+							aria-hidden="true"
+						>
+							{t('calendar.people.meAvatar')}
+						</span>
+					}
 				/>
 			</ChatMenuDropdownItem>
 			{colleagues.length === 0 && (
@@ -1753,8 +1755,13 @@ export const PeopleMenuContent = ({
 									on={on}
 									name={c.displayName}
 									secondaryLabel={secondaryLabel}
-									avatar={initialsOf(c.displayName)}
-									toneClass={COLLEAGUE_AVATAR_CLASS}
+									avatar={
+										<ColleagueAvatar
+											className="calendarPeopleMenu__avatar"
+											colleague={c}
+											size={PEOPLE_MENU_AVATAR_PX}
+										/>
+									}
 								/>
 							</ChatMenuDropdownItem>
 						);

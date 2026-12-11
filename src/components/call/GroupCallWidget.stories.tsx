@@ -2,6 +2,7 @@ import i18n from 'i18next';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, userEvent, waitFor, within } from 'storybook/test';
 import { APP_ORISO_FIGMA_URL } from '../storybookDesignLinks';
+import { phone390Globals } from '../message/messageStoryShell';
 import { appConfig, setAppConfig } from '../../utils/appConfig';
 import {
 	GroupCallStoryHarness,
@@ -93,18 +94,33 @@ export const IncomingCall: Story = {
  * Setting up / connecting — room membership remains invited and the
  * Storybook-only join never resolves, so the real host stays connecting.
  */
+/*
+ * B2: "Connecting…" opens in the call's own box — the size and place the call
+ * then fills — instead of a 420×174 card in the corner of the stage. The
+ * smallest call box is 180 px high (`GROUP_MIN`), taller than that card.
+ */
+const expectConnectingInCallBox = async (canvasElement: HTMLElement) => {
+	await waitFor(() => {
+		const box = canvasElement.querySelector<HTMLElement>(
+			'.element-call-container--connecting'
+		);
+		expect(box).toBeTruthy();
+		expect(box!.querySelector('.connecting-popup')).toBeTruthy();
+		expect(box!.getBoundingClientRect().height).toBeGreaterThanOrEqual(180);
+		expect(canvasElement.querySelector('.element-call-iframe')).toBeFalsy();
+	});
+};
+
 export const Connecting: Story = {
 	args: { mode: 'connecting' },
-	play: async ({ canvasElement }) => {
-		await waitFor(() => {
-			expect(
-				canvasElement.querySelector('.connecting-popup')
-			).toBeTruthy();
-			expect(
-				canvasElement.querySelector('.element-call-iframe')
-			).toBeFalsy();
-		});
-	}
+	play: async ({ canvasElement }) => expectConnectingInCallBox(canvasElement)
+};
+
+/** B2: on a phone the box is the whole screen from the first frame. */
+export const ConnectingPhone: Story = {
+	args: { mode: 'connecting' },
+	globals: phone390Globals,
+	play: async ({ canvasElement }) => expectConnectingInCallBox(canvasElement)
 };
 
 /**
@@ -336,5 +352,33 @@ export const ConnectingInDarkScheme: Story = {
 		mode: 'connecting',
 		display: { scheme: 'dark', contrast: 'standard' }
 	},
-	globals: { scheme: 'dark', contrast: 'standard' }
+	globals: { scheme: 'dark', contrast: 'standard' },
+	play: async ({ canvasElement }) => expectConnectingInCallBox(canvasElement)
+};
+
+/**
+ * #2793: an audio-only call on a phone. Floating (the call's own header
+ * button, S10) it is the compact strip at the top, the panel's button the
+ * size of the "More" button; it grows to the large panel once anyone shows a
+ * camera or a screen (`org.oriso.call.media_state`, see `callPanelSize.ts`).
+ * The floating state needs the call itself to ask for it, so this story
+ * shows the call before that; the harness test covers the strip.
+ */
+export const ActiveAudioCallPhone: Story = {
+	args: { mode: 'active', isVideo: false },
+	globals: phone390Globals,
+	beforeEach: withHostChrome(true),
+	play: async ({ canvasElement }) => {
+		await waitFor(
+			() => {
+				expect(
+					canvasElement.querySelector('.element-call-iframe')
+				).toBeTruthy();
+				expect(
+					canvasElement.querySelector('.group-call-widget--mobile')
+				).toBeTruthy();
+			},
+			{ timeout: 5000 }
+		);
+	}
 };

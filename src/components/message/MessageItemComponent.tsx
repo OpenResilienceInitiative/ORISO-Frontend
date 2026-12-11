@@ -68,6 +68,7 @@ import {
 	takeCallAutoJoin
 } from '../groupChat/waitingAdmission/callAutoJoin';
 import { ErstantwortMessage } from '../erstantwort/ErstantwortMessage';
+import { isJustArrived } from '../erstantwort/erstantwortJustArrived';
 import { SideChatIntroDismissButton } from '../chatStage/SideChatIntroDismissButton';
 import { ErstantwortSequence } from '../erstantwort/ErstantwortSequence';
 import { isErstantwortMessage } from '../erstantwort/erstantwortPayload';
@@ -78,6 +79,7 @@ import type { MediaCheckState } from './MessageAttachment';
 import { passageReplyAudioAttachment } from '../../utils/matrixTimelineEventFormatter';
 import type { ChatAttachment, ChatFile } from './chatAttachmentTypes';
 import { getModality, Modality } from '../session/getModality';
+import { isPublishableCounsellorName } from '../session/assignedConsultantLabel';
 import {
 	hasMediaInlineDisplayFeature,
 	type MediaChatType
@@ -361,6 +363,11 @@ interface MessageItemComponentProps extends MessageItem {
 		lastReplyText: string;
 	};
 	onOpenThread?: (opener?: HTMLElement) => void;
+	/**
+	 * FE#2321: false for a supervisor or read-only viewer. They may still
+	 * open an existing thread to read it, but get no "Reply in thread".
+	 */
+	canReplyInThread?: boolean;
 	/** Relations foundation (#435): this message replies to that event. */
 	replyToEventId?: string | null;
 	/** Resolved quote of the replied-to message (author + text), if known. */
@@ -446,6 +453,7 @@ export const MessageItemComponent = ({
 	forceShow = false,
 	threadSummary,
 	onOpenThread,
+	canReplyInThread = true,
 	replyToEventId,
 	threadRootEventId,
 	isEdited,
@@ -1630,7 +1638,7 @@ export const MessageItemComponent = ({
 						}
 					]
 				: []),
-			...(!inPreview || onOpenThread
+			...((!inPreview || onOpenThread) && canReplyInThread
 				? [
 						{
 							key: 'reply-thread',
@@ -1682,7 +1690,8 @@ export const MessageItemComponent = ({
 			onEditDirect,
 			canDeleteMessage,
 			inPreview,
-			onOpenThread
+			onOpenThread,
+			canReplyInThread
 		]
 	);
 
@@ -2019,12 +2028,34 @@ export const MessageItemComponent = ({
 	const incomingAvatarChoice = isUserMessage()
 		? resolvedIncomingAvatarChoice
 		: counsellorChoiceOf(resolvedIncomingAvatarChoice);
+	// Matrix profiles hold the login name, so after a reload the event only
+	// carries the username. The group's member list has the public display
+	// name for every participant (OBP 2.1 #12).
+	const groupMemberDisplayName = activeSession?.isGroup
+		? (
+				avatarMembers.find((member) => member._id === userId)
+					?.displayName || ''
+			).trim() || undefined
+		: undefined;
+	// #2934: the session names the counsellor who owns the case now. Only
+	// that counsellor's messages carry it; after a handover the previous
+	// owner's messages keep their own name. Without the owner's Matrix ID a
+	// one-to-one chat keeps the session name, as before.
+	const assignedConsultantMatrixUserId =
+		activeSession?.item?.consultantMatrixUserId;
+	const senderIsAssignedConsultant = assignedConsultantMatrixUserId
+		? userId === assignedConsultantMatrixUserId
+		: !activeSession?.isGroup;
 	const askerIncomingConsultantName =
-		!isMyMessage && isAskerViewer
+		!isMyMessage && isAskerViewer && !isUserMessage()
 			? resolveIncomingConsultantNameForAsker({
 					sessionConsultantDisplayName:
 						activeSession?.consultant?.displayName,
-					matrixDisplayName: roomUser?.displayName,
+					senderIsAssignedConsultant,
+					isPublishableName: isPublishableCounsellorName,
+					neutralLabel: translate('consultant.label'),
+					matrixDisplayName:
+						groupMemberDisplayName ?? roomUser?.displayName,
 					eventDisplayName: displayName,
 					username
 				})
@@ -2058,15 +2089,6 @@ export const MessageItemComponent = ({
 			return displayName;
 		return resolveAssignedAskerDisplayName(activeSession.user);
 	})();
-	// Matrix profiles hold the login name, so after a reload the event only
-	// carries the username. The group's member list has the public display
-	// name for every participant (OBP 2.1 #12).
-	const groupMemberDisplayName = activeSession?.isGroup
-		? (
-				avatarMembers.find((member) => member._id === userId)
-					?.displayName || ''
-			).trim() || undefined
-		: undefined;
 	const resolvedIncomingDisplayName =
 		sessionAskerName ??
 		(askerIncomingConsultantName
@@ -3285,6 +3307,7 @@ export const MessageItemComponent = ({
 					isAskerEmailEnabled={
 						tenant?.settings?.featureAskerEmailEnabled
 					}
+					skipAnimation={!isJustArrived(messageTime)}
 				/>
 			</div>
 		);

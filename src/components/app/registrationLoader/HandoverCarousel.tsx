@@ -1,6 +1,7 @@
 import * as React from 'react';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { Box, Typography } from '@mui/material';
+import type { SxProps, Theme } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import { registrationMd3 } from '../../registration/registrationDesign/registrationDesign';
 import { CarouselDots } from '../../carouselDots/CarouselDots';
@@ -10,10 +11,12 @@ import {
 	HANDOVER_BLOCK_HEIGHT_VAR,
 	HANDOVER_BLOCK_WIDTH_VAR,
 	CARD_MIN_HEIGHT_REM,
+	CARD_MIN_HEIGHT_XS_REM,
 	DOTS_ROW_REM,
 	cardWidthPortrait,
 	PORTRAIT_SM,
 	MOTIF_MIN_HEIGHT_REM,
+	MOTIF_MIN_HEIGHT_XS_REM,
 	rem
 } from './handoverCardSize';
 import {
@@ -45,11 +48,7 @@ export interface HandoverStep {
 	altKey?: string;
 }
 
-const STEPS: HandoverStep[] = [
-	{
-		key: 'write',
-		artwork: processArtwork.write
-	},
+const FOLLOW_UP_STEPS: HandoverStep[] = [
 	{
 		key: 'counsellor',
 		artwork: processArtwork.counsellor
@@ -61,8 +60,6 @@ const STEPS: HandoverStep[] = [
 ];
 
 export interface HandoverCarouselProps {
-	/** Called once every card image has settled (loaded or failed). */
-	onArtworkSettled?: () => void;
 	/**
 	 * The three cards. Default: the registration's. The live-chat entry room
 	 * hands in its own — the same cards, other words and pictures — so the
@@ -120,6 +117,69 @@ const cardTargets = (track: HTMLElement) => {
 };
 
 /**
+ * The words of one card. Text longer than the card (a long language at a
+ * large text size in a short window) scrolls inside this box instead of being
+ * cut off. Safari does not let the keyboard reach a scroll box that holds
+ * nothing focusable (WebKit 277290), so while the text overflows the box
+ * itself is a tab stop, named by the card's heading (#2842 review).
+ */
+export const HandoverCardText = ({
+	title,
+	titleSx,
+	children
+}: {
+	title: React.ReactNode;
+	titleSx?: SxProps<Theme>;
+	children: React.ReactNode;
+}) => {
+	const headingId = useId();
+	const boxRef = useRef<HTMLDivElement>(null);
+	const [overflowing, setOverflowing] = useState(false);
+	useEffect(() => {
+		const box = boxRef.current;
+		if (!box || typeof ResizeObserver === 'undefined') return undefined;
+		const measure = () =>
+			setOverflowing(box.scrollHeight - box.clientHeight > 1);
+		const observer = new ResizeObserver(measure);
+		observer.observe(box);
+		Array.from(box.children).forEach((child) => observer.observe(child));
+		measure();
+		return () => observer.disconnect();
+	}, []);
+	return (
+		<Box
+			ref={boxRef}
+			data-testid="handover-card-text"
+			{...(overflowing
+				? {
+						'tabIndex': 0,
+						'role': 'region',
+						'aria-labelledby': headingId
+					}
+				: {})}
+			sx={{
+				// The motif gives way first, down to its strip.
+				'flex': '0 1 auto',
+				'minHeight': 0,
+				'overflowY': 'auto',
+				'px': { xs: rem(16), sm: fluid(20) },
+				'pt': { xs: rem(14), sm: fluid(16) },
+				'pb': { xs: rem(16), sm: fluid(20) },
+				'&:focus-visible': {
+					outline: `2px solid ${registrationMd3.focus}`,
+					outlineOffset: -2
+				}
+			}}
+		>
+			<Typography component="h2" id={headingId} sx={titleSx}>
+				{title}
+			</Typography>
+			{children}
+		</Box>
+	);
+};
+
+/**
  * "So geht es weiter" — three cards the user swipes through while the app
  * finishes loading behind the gate button.
  *
@@ -128,10 +188,19 @@ const cardTargets = (track: HTMLElement) => {
  * the user is already reading.
  */
 export const HandoverCarousel = ({
-	onArtworkSettled,
-	steps = STEPS
+	steps: providedSteps
 }: HandoverCarouselProps) => {
-	const { t } = useTranslation();
+	const { t, i18n } = useTranslation();
+	const isGerman = /^de(?:[-_@]|$)/i.test(i18n?.language ?? '');
+	const steps = providedSteps ?? [
+		{
+			key: 'write',
+			artwork: isGerman
+				? processArtwork.writeGerman
+				: processArtwork.writeNeutral
+		},
+		...FOLLOW_UP_STEPS
+	];
 	const trackRef = useRef<HTMLDivElement>(null);
 	const blockRef = useRef<HTMLDivElement>(null);
 
@@ -161,14 +230,6 @@ export const HandoverCarousel = ({
 	}, []);
 	const [activeIndex, setActiveIndex] = useState(0);
 	const selectDotRef = useRef<((index: number) => void) | null>(null);
-	const settledCount = useRef(0);
-
-	const noteSettled = useCallback(() => {
-		settledCount.current += 1;
-		if (settledCount.current >= steps.length) {
-			onArtworkSettled?.();
-		}
-	}, [onArtworkSettled, steps.length]);
 
 	useEffect(() => {
 		const track = trackRef.current;
@@ -432,13 +493,18 @@ export const HandoverCarousel = ({
 				// and the cards size themselves from its height, so there is
 				// no dead space above the bar at any zoom.
 				flex: 1,
-				minHeight: 0,
 				display: 'flex',
 				flexDirection: 'column',
-				// From `sm` the block's height comes from the layout, never
-				// from the cards. Phones keep their own content height: on a
-				// 320 × 568 screen there is no free height to give.
-				contain: { sm: 'size' }
+				// The block's height comes from the layout, never from the
+				// cards, on phones too: the cards fit the free height instead
+				// of pushing what stands under them behind the bar. A screen
+				// too short for the smallest whole card keeps that card and
+				// scrolls the page (320 × 568).
+				contain: 'size',
+				minHeight: {
+					xs: `${CARD_MIN_HEIGHT_XS_REM + DOTS_ROW_REM}rem`,
+					sm: 0
+				}
 			}}
 		>
 			<HoverScrollArrows
@@ -502,6 +568,7 @@ export const HandoverCarousel = ({
 								// Not below the smallest whole card (a window too
 								// short even for that is tracked separately).
 								height: {
+									xs: `max(calc(var(${HANDOVER_BLOCK_HEIGHT_VAR}) - ${DOTS_ROW_REM}rem), ${CARD_MIN_HEIGHT_XS_REM}rem)`,
 									sm: `max(calc(var(${HANDOVER_BLOCK_HEIGHT_VAR}) - ${DOTS_ROW_REM}rem), ${CARD_MIN_HEIGHT_REM}rem)`
 								},
 								// Centre on every width: the dots and a released
@@ -531,7 +598,7 @@ export const HandoverCarousel = ({
 									// (at 1440 × 900 that is the approved 372 px).
 									flex: 1,
 									minHeight: {
-										xs: rem(170),
+										xs: `${MOTIF_MIN_HEIGHT_XS_REM}rem`,
 										sm: `${MOTIF_MIN_HEIGHT_REM}rem`
 									},
 									bgcolor: registrationMd3.surfaceContainer
@@ -554,8 +621,6 @@ export const HandoverCarousel = ({
 									loading={index === 0 ? 'eager' : 'lazy'}
 									fetchPriority={index === 0 ? 'high' : 'low'}
 									decoding="async"
-									onLoad={noteSettled}
-									onError={noteSettled}
 									sx={{
 										width: '100%',
 										height: '100%',
@@ -592,39 +657,29 @@ export const HandoverCarousel = ({
 									{index + 1}
 								</Box>
 							</Box>
-							<Box
-								sx={{
-									flex: 'none',
-									px: { xs: rem(16), sm: fluid(20) },
-									pt: { xs: rem(14), sm: fluid(16) },
-									pb: { xs: rem(16), sm: fluid(20) }
+							<HandoverCardText
+								title={t(
+									step.titleKey ??
+										`registration.handover.steps.${step.key}.title`
+								)}
+								titleSx={{
+									fontSize: {
+										xs: rem(17),
+										sm: fluid(18)
+									},
+									fontWeight: 700,
+									lineHeight: {
+										xs: 23 / 17,
+										sm: 24 / 18
+									},
+									// Two title lines are reserved so every
+									// card is the same height regardless of
+									// how its headline wraps.
+									minHeight: '2lh',
+									mb: '0.33em',
+									color: registrationMd3.onSurface
 								}}
 							>
-								<Typography
-									component="h2"
-									sx={{
-										fontSize: {
-											xs: rem(17),
-											sm: fluid(18)
-										},
-										fontWeight: 700,
-										lineHeight: {
-											xs: 23 / 17,
-											sm: 24 / 18
-										},
-										// Two title lines are reserved so every
-										// card is the same height regardless of
-										// how its headline wraps.
-										minHeight: '2lh',
-										mb: '0.33em',
-										color: registrationMd3.onSurface
-									}}
-								>
-									{t(
-										step.titleKey ??
-											`registration.handover.steps.${step.key}.title`
-									)}
-								</Typography>
 								<Typography
 									sx={{
 										fontSize: {
@@ -636,14 +691,12 @@ export const HandoverCarousel = ({
 											sm: 20 / 14
 										},
 										color: registrationMd3.onSurfaceVariant,
-										// Design rule: at most three lines after
-										// the heading, and always the same box —
-										// shorter copy pads, longer copy clips.
-										minHeight: '3lh',
-										display: '-webkit-box',
-										WebkitLineClamp: 3,
-										WebkitBoxOrient: 'vertical',
-										overflow: 'hidden'
+										// Always the same box for short copy;
+										// longer copy (a longer language, a
+										// larger text size) takes more lines
+										// from the motif above it, never cut
+										// off without a way to read it.
+										minHeight: '3lh'
 									}}
 								>
 									{t(
@@ -651,7 +704,7 @@ export const HandoverCarousel = ({
 											`registration.handover.steps.${step.key}.text`
 									)}
 								</Typography>
-							</Box>
+							</HandoverCardText>
 						</Box>
 					))}
 				</Box>

@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
 	apiCreateCallShareLink,
 	apiUpdateCallShareLink,
@@ -14,6 +14,13 @@ import type { CallShareSettings } from './callShareSettings';
  */
 export const SHARE_LINK_RETRY_MS = 3000;
 const SHARE_LINK_ATTEMPTS = 5;
+/**
+ * After the quick attempts, keep asking slowly, and at once when the window
+ * comes back into focus: this button is the one place for the call's link
+ * (#2900, ORISO-ElementCall#239), so a slow server at call start must not
+ * leave the counsellor without it for the whole call.
+ */
+export const SHARE_LINK_SLOW_RETRY_MS = 30000;
 
 export interface CallShareForCallProps {
 	/** Room of the conversation behind the call (`CallData.signalRoomId`). */
@@ -21,11 +28,17 @@ export interface CallShareForCallProps {
 	callId: string;
 	layout: CallShareProps['layout'];
 	/**
-	 * Only when the link can create a temporary account: the call's own
-	 * header hands out the link ("Link teilen", host chrome), but the guest
-	 * account select exists only here (call design S8, #2215 review).
+	 * Whether the button is on screen, on every change: false until the link
+	 * is there, and while there is nothing to offer. The call keeps a place
+	 * free for it only while it is (`org.oriso.call.host_share`).
 	 */
-	onlyForTemporaryAccounts?: boolean;
+	onShownChange?: (shown: boolean) => void;
+	/**
+	 * #2902 review: true once the quick attempts found no link, false when
+	 * one arrives after all. The call then shows its own share button
+	 * meanwhile (`invite_available`, ORISO-ElementCall#239).
+	 */
+	onLinkMissing?: (missing: boolean) => void;
 }
 
 /**
@@ -37,7 +50,8 @@ export const CallShareForCall = ({
 	sourceRoomId,
 	callId,
 	layout,
-	onlyForTemporaryAccounts = false
+	onShownChange,
+	onLinkMissing
 }: CallShareForCallProps) => {
 	const [link, setLink] = useState<CallShareLink | null>(null);
 	const [settings, setSettings] = useState<CallShareSettings | null>(null);
@@ -48,6 +62,10 @@ export const CallShareForCall = ({
 	const queue = useRef<Promise<void>>(Promise.resolve());
 	// Counts calls: answers that belong to an earlier call are dropped.
 	const call = useRef(0);
+	const onLinkMissingRef = useRef(onLinkMissing);
+	useLayoutEffect(() => {
+		onLinkMissingRef.current = onLinkMissing;
+	});
 
 	useEffect(() => {
 		let active = true;
@@ -56,30 +74,66 @@ export const CallShareForCall = ({
 		// A change still out for the previous call must not hold this one up.
 		queue.current = Promise.resolve();
 		setLink(null);
-		const ask = (attempt: number) =>
-			apiCreateCallShareLink({ sourceRoomId, callId }).then((created) => {
-				if (!active) return;
-				if (!created) {
-					if (attempt < SHARE_LINK_ATTEMPTS)
+		let found = false;
+		let asking = false;
+		const ask = (attempt: number) => {
+			asking = true;
+			clearTimeout(timer);
+			return apiCreateCallShareLink({ sourceRoomId, callId }).then(
+				(created) => {
+					asking = false;
+					if (!active) return;
+					if (!created) {
+						if (attempt >= SHARE_LINK_ATTEMPTS)
+							onLinkMissingRef.current?.(true);
 						timer = setTimeout(
 							() => ask(attempt + 1),
-							SHARE_LINK_RETRY_MS
+							attempt < SHARE_LINK_ATTEMPTS
+								? SHARE_LINK_RETRY_MS
+								: SHARE_LINK_SLOW_RETRY_MS
 						);
-					return;
+						return;
+					}
+					found = true;
+					onLinkMissingRef.current?.(false);
+					confirmed.current = created.settings;
+					setLink(created);
+					setSettings(created.settings);
 				}
-				confirmed.current = created.settings;
-				setLink(created);
-				setSettings(created.settings);
-			});
+			);
+		};
+		// Back in focus after the quick attempts: ask now, not at the next slow turn.
+		const askAgain = () => {
+			if (found || asking || document.visibilityState === 'hidden')
+				return;
+			ask(SHARE_LINK_ATTEMPTS);
+		};
+		window.addEventListener('focus', askAgain);
+		document.addEventListener('visibilitychange', askAgain);
 		ask(1);
 		return () => {
 			active = false;
 			clearTimeout(timer);
+			// Gone with the button: the call need not show its own any more.
+			onLinkMissingRef.current?.(false);
+			window.removeEventListener('focus', askAgain);
+			document.removeEventListener('visibilitychange', askAgain);
 		};
 	}, [sourceRoomId, callId]);
 
-	if (!link || !settings) return null;
-	if (onlyForTemporaryAccounts && !link.temporaryAccountAllowed) return null;
+	// #2900: the one place for the call's link, whatever its account policy.
+	const shown = !!link && !!settings;
+	const onShownChangeRef = useRef(onShownChange);
+	useLayoutEffect(() => {
+		onShownChangeRef.current = onShownChange;
+	});
+	useEffect(() => {
+		onShownChangeRef.current?.(shown);
+	}, [shown]);
+	// Gone with the button: whoever listens must not keep a place for it.
+	useEffect(() => () => onShownChangeRef.current?.(false), []);
+
+	if (!link || !settings || !shown) return null;
 
 	// One PATCH at a time, so an older change can never land after a newer one.
 	// A change replaced before it was sent is skipped: the newer one carries both

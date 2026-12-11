@@ -7,7 +7,10 @@ import { GroupChatAuthorContentDraft } from './groupChatAuthorContent';
 import { GroupChatAuthorContentFields } from './GroupChatAuthorContentFields';
 
 vi.mock('react-i18next', () => ({
-	useTranslation: () => ({ t: (key: string) => key })
+	useTranslation: () => ({
+		t: (key: string) => key,
+		i18n: { language: 'de', resolvedLanguage: 'de' }
+	})
 }));
 
 // Vitest has no SVGR transform: stub the icons the rule editor renders.
@@ -40,7 +43,7 @@ describe('GroupChatAuthorContentFields', () => {
 				onChange={vi.fn()}
 			/>
 		);
-		fireEvent.click(screen.getByRole('tab', { name: 'EN' }));
+		fireEvent.click(screen.getByRole('tab', { name: 'Englisch' }));
 
 		rerender(
 			<GroupChatAuthorContentFields
@@ -52,7 +55,7 @@ describe('GroupChatAuthorContentFields', () => {
 
 		expect(
 			screen
-				.getByRole('tab', { name: 'DE' })
+				.getByRole('tab', { name: 'Deutsch' })
 				.getAttribute('aria-selected')
 		).toBe('true');
 	});
@@ -66,7 +69,7 @@ describe('GroupChatAuthorContentFields', () => {
 			/>
 		);
 
-		const tab = screen.getByRole('tab', { name: 'DE' });
+		const tab = screen.getByRole('tab', { name: 'Deutsch' });
 		const panel = screen.getByRole('tabpanel');
 		expect(tab.getAttribute('aria-controls')).toBe(panel.id);
 		expect(panel.getAttribute('aria-labelledby')).toBe(tab.id);
@@ -80,8 +83,8 @@ describe('GroupChatAuthorContentFields', () => {
 				onChange={vi.fn()}
 			/>
 		);
-		const german = screen.getByRole('tab', { name: 'DE' });
-		const english = screen.getByRole('tab', { name: 'EN' });
+		const german = screen.getByRole('tab', { name: 'Deutsch' });
+		const english = screen.getByRole('tab', { name: 'Englisch' });
 
 		german.focus();
 		fireEvent.keyDown(german, { key: 'ArrowRight' });

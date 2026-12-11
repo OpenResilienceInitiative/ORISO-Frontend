@@ -2,6 +2,10 @@
 import React from 'react';
 import { cleanup, render } from '@testing-library/react';
 import {
+	enterPracticeMode,
+	exitPracticeMode
+} from '../../practice/practiceMode';
+import {
 	afterEach,
 	beforeEach,
 	describe,
@@ -92,6 +96,17 @@ describe('case-handover search help — one view per visit (#2716)', () => {
 			view.container.querySelectorAll('[data-cy="empty-state-animation"]')
 		).toHaveLength(1);
 		expect(view.container.textContent).not.toContain('proTip');
+	});
+
+	it('keeps the real visit history untouched during practice', () => {
+		window.localStorage.setItem(STORAGE_KEY, '0');
+		enterPracticeMode({ tourId: 'consultant-case-handover' });
+		try {
+			expect(visit().view).toBe('main');
+			expect(window.localStorage.getItem(STORAGE_KEY)).toBe('0');
+		} finally {
+			exitPracticeMode();
+		}
 	});
 
 	it('remembers the last view per person', () => {

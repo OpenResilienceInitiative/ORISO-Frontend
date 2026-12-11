@@ -18,10 +18,15 @@ import { createSupervisionPeopleSource } from '../managePeople/supervisionPeople
 import { shareSupervisionHistory } from '../supervisionPanel/supervisionHistoryKeys';
 import { mobileListView } from '../app/navigationHandler';
 import { stripChannelParams } from '../../utils/channelRoute';
-import { apiDeleteSessionAndUser } from '../../api/apiDeleteSessionAndUser';
-import { apiFinishAnonymousConversation } from '../../api/apiFinishAnonymousConversation';
+import { finishLiveChat } from '../session/finishLiveChat';
+import {
+	enterRunningLiveChat,
+	leaveRunningLiveChat,
+	markLiveChatEnded
+} from '../session/liveChatLeave';
+import { liveChatGuestName } from '../session/runningLiveChat';
+import { markGuestLiveChatEnded } from '../session/guestLiveChatEnd';
 import { formatAgencyLineWithI18n } from '../message/messageNameUtils';
-import { FETCH_ERRORS } from '../../api/fetchData';
 import {
 	apiGetSessionSupervisors,
 	SessionSupervisor
@@ -31,8 +36,7 @@ import { ConversationAppointmentSlot } from '../sessionsList/timeline/Conversati
 import { ConversationNewLinkAction } from '../directInvitation/ConversationNewLinkAction';
 import {
 	NotificationsContext,
-	NOTIFICATION_TYPE_SUCCESS,
-	NOTIFICATION_TYPE_ERROR
+	NOTIFICATION_TYPE_SUCCESS
 } from '../../globalState';
 import {
 	AUTHORITIES,
@@ -52,6 +56,7 @@ import {
 import {
 	STATUS_ENQUIRY,
 	STATUS_ACTIVE,
+	STATUS_FINISHED,
 	STATUS_REJECTED
 } from '../../globalState/interfaces/SessionsDataInterface';
 import {
@@ -65,7 +70,6 @@ import { SessionMenu } from '../sessionMenu/SessionMenu';
 import {
 	finishAnonymousChatErrorOverlayItem,
 	finishAnonymousChatSecurityOverlayItem,
-	finishAnonymousChatSuccessOverlayItem,
 	finishAnonymousChatConsultantSecurityOverlayItem,
 	finishAnonymousChatConsultantSuccessOverlayItem
 } from '../sessionMenu/sessionMenuHelpers';
@@ -76,8 +80,7 @@ import { logout } from '../logout/logout';
 import { appConfig } from '../../utils/appConfig';
 import { isMatrixRoom } from '../../utils/matrixRoomUtils';
 import {
-	isLegacyGuestLoginLabel,
-	resolveAnonymousChatDisplayName,
+	resolvePersonName,
 	resolveAssignedAskerDisplayName
 } from '../../utils/anonymousChatDisplayName';
 import { ReactComponent as BackIcon } from '../../resources/img/icons/arrow-left.svg';
@@ -98,7 +101,7 @@ import {
 	type VisibleParticipantRules
 } from '../message/visibleParticipants';
 import { getCurrentMatrixUserId } from '../../utils/matrixSession';
-import { isSystemMatrixUser } from '../../utils/systemMatrixUsers';
+import { isTechnicalMatrixUser } from '../../utils/systemMatrixUsers';
 import './sessionHeader.styles';
 import { SessionTopic } from './SessionTopic';
 import { useSearchParam } from '../../hooks/useSearchParams';
@@ -117,7 +120,7 @@ import { messageEventEmitter } from '../../services/messageEventEmitter';
 import { useMatrixClient } from '../../globalState/context/MatrixClientContext';
 import { notifyPracticeSupervisorsChanged } from '../../practice';
 import useMeasure from 'react-use-measure';
-import { ResizeObserver } from '@juggle/resize-observer';
+import { ResizeObserverImpl as ResizeObserver } from '../../utils/resizeObserver';
 import {
 	ChatroomConversationIconType,
 	ChatroomMainInteractionIcon
@@ -138,6 +141,10 @@ import { offersCaseHandoverIn } from '../session/caseHandoverHelpers';
 import { useCaseHandoverOffer } from '../caseHandover/useCaseHandoverOffer';
 import { CaseHandoverOffer } from '../caseHandover/CaseHandoverOffer';
 import { CaseHandoverOfferPennant } from '../caseHandover/CaseHandoverOfferPennant';
+import {
+	ThreadPennants,
+	type ThreadPennantsProps
+} from '../threadPennants/ThreadPennants';
 import { useCaseHandoverOfferIndicator } from '../caseHandover/useCaseHandoverOfferIndicator';
 import { isPracticeId, isPracticeRoomId } from '../../practice/practiceIds';
 import { resolveAssignedConsultantLabel } from '../session/assignedConsultantLabel';
@@ -182,6 +189,11 @@ export interface SessionHeaderProps {
 	 * "Team-Chat" chip, as it carries the supervisors while supervised.
 	 */
 	teamChatIndicator?: { active: boolean; onOpen: () => void };
+	/**
+	 * Frank, 2026-12-04: every thread as its own pennant after the other
+	 * pennants; those that do not fit go into a "+n" menu.
+	 */
+	threadPennants?: ThreadPennantsProps;
 	/**
 	 * FE#2494 *4 (Frank, 30.11.2026): a colleague reading a Teamberatung case
 	 * takes it over from the "+" menu; the advice seeker must agree first.
@@ -282,16 +294,29 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 		activeSession.consultant?.id &&
 		activeSession.consultant.id !== userData.userId;
 
-	// State for delete account button
-	const [isDeletingAccount, setIsDeletingAccount] = useState(false);
-	const [isAccountDeleted, setIsAccountDeleted] = useState(false);
+	/*
+	 * The header stays mounted when the counsellor moves from one live chat
+	 * to the next, so "finished", "finishing" and "deleted" are kept per
+	 * session id. As plain booleans they carried over: after ending the first
+	 * guest's chat, "Chat beenden" was gone for every following guest
+	 * (Staging demo, Dec 2026).
+	 */
+	const headerSessionId = activeSession.item?.id ?? null;
 
 	// State for anonymous asker end-chat flow
 	const [isEndChatOverlayActive, setIsEndChatOverlayActive] = useState(false);
 	const [endChatOverlayItem, setEndChatOverlayItem] =
 		useState<OverlayItem | null>(null);
-	const [isFinishingChat, setIsFinishingChat] = useState(false);
-	const [isChatFinished, setIsChatFinished] = useState(false);
+	const [finishingChatSessionId, setFinishingChatSessionId] = useState<
+		number | null
+	>(null);
+	const [finishedChatSessionId, setFinishedChatSessionId] = useState<
+		number | null
+	>(null);
+	const isFinishingChat =
+		headerSessionId !== null && finishingChatSessionId === headerSessionId;
+	const isChatFinished =
+		headerSessionId !== null && finishedChatSessionId === headerSessionId;
 
 	// State for supervisor management
 	const currentSupervisorSessionId = activeSession.item.id ?? null;
@@ -600,7 +625,7 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 			rid: activeSession.rid,
 			matrixRoomId: activeSession.item?.matrixRoomId,
 			chatDisplayName:
-				resolveAnonymousChatDisplayName(contact) ||
+				resolvePersonName(contact) ||
 				`Session ${activeSession.item.id}`,
 			actionPath: getCanonicalConversationActionPath()
 		};
@@ -650,6 +675,9 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 	const showMetaDetails =
 		hasUserAuthority(AUTHORITIES.ASKER_DEFAULT, userData) ||
 		hasUserAuthority(AUTHORITIES.CONSULTANT_DEFAULT, userData);
+	const isPracticeSession =
+		isPracticeId(activeSession.item.id) ||
+		isPracticeRoomId(activeSession.item.matrixRoomId);
 	// Frank, 2026-12-01: the owner's open handover offer hangs beside the
 	// topic, so "Übergabe anbieten" visibly did something. Only the owner
 	// reads it — the server returns the open offer on the owner's status
@@ -661,8 +689,7 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 		!activeSession.isEnquiry &&
 		Boolean(activeSession.consultant?.id) &&
 		String(activeSession.consultant?.id) === String(userData?.userId) &&
-		!isPracticeId(activeSession.item.id) &&
-		!isPracticeRoomId(activeSession.item.matrixRoomId) &&
+		!isPracticeSession &&
 		offersCaseHandoverIn(activeSession, userData?.agencies);
 	const handoverOffer = useCaseHandoverOfferIndicator({
 		sessionId: activeSession.item.id,
@@ -689,6 +716,34 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 		!activeSession.isEnquiry &&
 		activeSession.isSession &&
 		!isChatFinished;
+
+	/* One real live chat at a time (product owner, 3 Dec 2026): tell the leave
+	   dialog which running live chat the counsellor is in. Leaving it — to
+	   another chat, the calendar, anywhere — asks what should happen to it. */
+	const runningLiveChatId =
+		!isPracticeSession &&
+		showConsultantEndAnonymousChatButton &&
+		Number(activeSession.item?.status) === STATUS_ACTIVE
+			? (activeSession.item?.id ?? null)
+			: null;
+	const runningLiveChatName = liveChatGuestName(activeSession.user);
+	useEffect(() => {
+		if (runningLiveChatId === null) return undefined;
+		enterRunningLiveChat({
+			sessionId: runningLiveChatId,
+			name: runningLiveChatName
+		});
+		return () => leaveRunningLiveChat(runningLiveChatId);
+	}, [runningLiveChatId, runningLiveChatName]);
+	// Ended by the guest while open: leaving it afterwards asks nothing.
+	const openSessionId = activeSession.item?.id;
+	const openSessionFinished =
+		Number(activeSession.item?.status) === STATUS_FINISHED;
+	useEffect(() => {
+		if (openSessionFinished && openSessionId != null) {
+			markLiveChatEnded(openSessionId);
+		}
+	}, [openSessionFinished, openSessionId]);
 
 	const headerContactName = (() => {
 		/* ORISO-UserService#1486: the guest's temporary account is gone. */
@@ -717,15 +772,13 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 				displayName: storedPseudonym || undefined
 			});
 			if (cachedAlias) return cachedAlias;
-			const ownPseudonym = resolveAnonymousChatDisplayName({
+			const ownPseudonym = resolvePersonName({
 				username: activeSession.user?.username || userData?.userName
 			});
 			if (ownPseudonym) {
 				return ownPseudonym;
 			}
-			const consultantName = resolveAnonymousChatDisplayName(
-				activeSession.consultant
-			);
+			const consultantName = resolvePersonName(activeSession.consultant);
 			if (consultantName) {
 				return consultantName;
 			}
@@ -734,8 +787,8 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 
 		if (isConsultantUser && isAnonymousChat) {
 			return (
-				resolveAnonymousChatDisplayName(activeSession.user) ||
-				resolveAnonymousChatDisplayName(contact)
+				resolvePersonName(activeSession.user) ||
+				resolvePersonName(contact)
 			);
 		}
 
@@ -744,23 +797,26 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 		}
 
 		if (hasUserAuthority(AUTHORITIES.ASKER_DEFAULT, userData)) {
-			return (
-				contact?.displayName ||
-				(!isLegacyGuestLoginLabel(contact?.username)
-					? contact?.username
-					: null)
-			);
+			return resolvePersonName(contact);
 		}
 
-		return (
-			resolveAnonymousChatDisplayName(contact) ||
-			(!isLegacyGuestLoginLabel(contact?.username)
-				? contact?.username
-				: null)
-		);
+		return resolvePersonName(contact);
 	})();
 
-	const headerFallbackLabel = translate('sessionList.user.consultantUnknown');
+	/* FE#2346 review: a contact known only by an account handle (mail,
+	   Matrix id) is never shown by it; outside the enquiry phase the header
+	   names their role instead of "Anfragephase". */
+	/* The other person's role: "Ratsuchende:r" for the counsellor,
+	   "Berater:in" for the advice seeker. */
+	const counterpartRoleLabel = translate(
+		isConsultantUser
+			? 'groupChat.info.subscribers.role.asker'
+			: 'groupChat.info.subscribers.role.consultant'
+	);
+	const headerFallbackLabel =
+		contact && !activeSession.isEnquiry && !activeSession.isGroup
+			? counterpartRoleLabel
+			: translate('sessionList.user.consultantUnknown');
 	const headerTitle = headerContactName || headerFallbackLabel;
 	/* Frank, 2 Dec 2026: name over role, as in the supervision panel
 	   header — the counsellor reads "Ratsuchende:r" under the advice
@@ -768,19 +824,11 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 	   Only for a named one-to-one counterpart, never for a group. */
 	const headerRoleLabel =
 		!activeSession.isGroup && headerContactName
-			? translate(
-					isConsultantUser
-						? 'groupChat.info.subscribers.role.asker'
-						: 'groupChat.info.subscribers.role.consultant'
-				)
+			? counterpartRoleLabel
 			: undefined;
 	const headerAvatarDisplayName = isRegisteredAskerSession
 		? assignedConsultantLabel
-		: headerContactName ||
-			contact?.displayName ||
-			(!isLegacyGuestLoginLabel(contact?.username)
-				? contact?.username
-				: undefined);
+		: headerContactName || resolvePersonName(contact) || undefined;
 	/* T4 / FE#1193: the room's participants, latest activity first, live.
 	   Members and their last message come from the Matrix room. The
 	   subscription is scoped to the active room and "last activity" is kept
@@ -811,7 +859,7 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 					askerDisplayName: isRegisteredAskerSession
 						? undefined
 						: headerContactName,
-					isSystemUser: isSystemMatrixUser,
+					isSystemUser: isTechnicalMatrixUser,
 					isGroup: Boolean(activeSession.isGroup),
 					moderatorIds: activeSession.item?.moderators
 				})
@@ -1005,6 +1053,15 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 		setIsEndChatOverlayActive(true);
 	};
 
+	/* The guest gets the same hard choice whoever ended the chat (3 Dec
+	   2026): the conversation view shows `LiveChatEndedDialog` instead of a
+	   "Schließen" overlay that sent them away. */
+	const handOverToGuestEndedDialog = (sessionId: number) => {
+		setIsEndChatOverlayActive(false);
+		setEndChatOverlayItem(null);
+		markGuestLiveChatEnded(sessionId);
+	};
+
 	const handleEndChatOverlayAction = (buttonFunction: string) => {
 		if (buttonFunction === OVERLAY_FUNCTIONS.CLOSE) {
 			setIsEndChatOverlayActive(false);
@@ -1015,14 +1072,14 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 		if (buttonFunction === OVERLAY_FUNCTIONS.REDIRECT) {
 			setIsEndChatOverlayActive(false);
 			setEndChatOverlayItem(null);
-			// The practice live-chat tour's last step waits until the
-			// "Chat beendet" dialog is left, so it never opens behind it.
-			emitTourEvent(LIVE_CHAT_END_DIALOG_LEFT);
 			if (isConsultantUser && isAnonymousChat) {
 				navigate(listPath + getSessionListTab());
 			} else {
 				window.location.href = appConfig.urls.toEntry;
 			}
+			// Navigate first so the tour can take the learner to the profile
+			// without the chat's own redirect overwriting that route.
+			emitTourEvent(LIVE_CHAT_END_DIALOG_LEFT);
 			return;
 		}
 
@@ -1039,104 +1096,33 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 			return;
 		}
 
-		setIsFinishingChat(true);
+		const sessionId = activeSession.item.id;
+		setFinishingChatSessionId(sessionId);
 		void (async () => {
-			const sessionId = activeSession.item.id;
 			try {
-				await apiFinishAnonymousConversation(sessionId);
-				setIsChatFinished(true);
+				/* Already ended by the guest (409) counts as done in
+				   `finishLiveChat`; every other failure shows the error. */
+				await finishLiveChat(sessionId);
+				markLiveChatEnded(sessionId);
+				setFinishedChatSessionId(sessionId);
+				if (!showConsultantEndAnonymousChatButton) {
+					handOverToGuestEndedDialog(sessionId);
+					return;
+				}
 				setEndChatOverlayItem(
-					showConsultantEndAnonymousChatButton
-						? finishAnonymousChatConsultantSuccessOverlayItem
-						: finishAnonymousChatSuccessOverlayItem
+					finishAnonymousChatConsultantSuccessOverlayItem
 				);
 				if (isConsultantUser) {
 					removeSessionFromSidebar(sessionId);
 				}
-			} catch (error: unknown) {
-				if (
-					error instanceof Error &&
-					error.message === FETCH_ERRORS.CONFLICT
-				) {
-					setIsChatFinished(true);
-					setEndChatOverlayItem(
-						showConsultantEndAnonymousChatButton
-							? finishAnonymousChatConsultantSuccessOverlayItem
-							: finishAnonymousChatSuccessOverlayItem
-					);
-					if (isConsultantUser) {
-						removeSessionFromSidebar(sessionId);
-					}
-					return;
-				}
+			} catch {
 				setEndChatOverlayItem(finishAnonymousChatErrorOverlayItem);
 			} finally {
-				setIsFinishingChat(false);
+				setFinishingChatSessionId((current) =>
+					current === sessionId ? null : current
+				);
 			}
 		})();
-	};
-
-	const handleDeleteAnonymousAccount = async () => {
-		if (isAccountDeleted || isDeletingAccount) {
-			return;
-		}
-
-		if (
-			!window.confirm(
-				translate('sessionHeader.anonymous.deleteAccount.confirm')
-			)
-		) {
-			return;
-		}
-
-		setIsDeletingAccount(true);
-		try {
-			const deletedSessionId = activeSession.item.id;
-			await apiDeleteSessionAndUser(deletedSessionId);
-			setIsAccountDeleted(true);
-			removeSessionFromSidebar(deletedSessionId);
-			addNotification({
-				notificationType: NOTIFICATION_TYPE_SUCCESS,
-				title: translate(
-					'sessionHeader.anonymous.deleteAccount.success.title'
-				),
-				text: `${translate(
-					'sessionHeader.anonymous.deleteAccount.success.text'
-				)} (${contact?.username || 'Anonymous'} | Session ${activeSession.item.id})`,
-				closeable: true,
-				timeout: 5000
-			});
-			addEventNotification({
-				type: NOTIFICATION_TYPE_SUCCESS,
-				eventType: 'anonymous.account.deleted',
-				title: translate(
-					'sessionHeader.anonymous.deleteAccount.success.title'
-				),
-				text: `${translate(
-					'sessionHeader.anonymous.deleteAccount.success.text'
-				)} (${contact?.username || 'Anonymous'} | Session ${activeSession.item.id})`,
-				actionPath: listPath + getSessionListTab(),
-				actionLabel: translate('notifications.center.open'),
-				sourceSessionId: activeSession.item.id,
-				category: 'system'
-			});
-			setTimeout(() => {
-				navigate(listPath + getSessionListTab());
-			}, 2000);
-		} catch (error) {
-			setIsDeletingAccount(false);
-			addNotification({
-				notificationType: NOTIFICATION_TYPE_ERROR,
-				title: translate(
-					'sessionHeader.anonymous.deleteAccount.error.title'
-				),
-				text: translate(
-					'sessionHeader.anonymous.deleteAccount.error.text'
-				),
-				closeable: true,
-				timeout: 5000
-			});
-		}
 	};
 
 	const handleWindowClick = (event) => {
@@ -1174,6 +1160,7 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 				bannedUsers={props.bannedUsers}
 				hideTopic={props.hideGroupTopic}
 				hideBackButton={props.hideBackButton}
+				threadPennants={props.threadPennants}
 			/>
 		);
 	}
@@ -1251,16 +1238,13 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 						});
 						const canOpenSupervisorModal =
 							supervisorAddState.mode === 'interactive';
-						/* Practice conversations keep the direct "+": the
-						   supervision tour teaches exactly that click, and a
-						   handover could not leave the practice sandbox. */
+						/* Practice conversations get the same "+" menu: the
+						   handover tour teaches it and the fake backend keeps
+						   every write in memory. */
 						const isPracticeConversation =
 							isPracticeId(activeSession.item.id) ||
 							isPracticeRoomId(activeSession.item.matrixRoomId);
-						const canHandOverHere =
-							!untilL &&
-							!isPracticeConversation &&
-							canHandOverCase;
+						const canHandOverHere = !untilL && canHandOverCase;
 						/* With the handover the "+" opens a menu; it never waits
 						   for the supervision answer, the menu entry does. */
 						const teamTakeover = !isPracticeConversation
@@ -1301,6 +1285,7 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 									addExpanded={
 										plusOpensMenu ? plusMenuOpen : undefined
 									}
+									handoverAvailable={canHandOverHere}
 									onAddClick={
 										plusOpensMenu
 											? (event) => {
@@ -1460,23 +1445,11 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 					contactSheet={contactSheet}
 					bannedUsers={props.bannedUsers}
 					isSupervisor={isSupervisor}
-					showMobileDeleteAnonymousAccountAction={
-						hasUserAuthority(
-							AUTHORITIES.CONSULTANT_DEFAULT,
-							userData
-						) &&
-						isAnonymousChat &&
-						!isSupervisor &&
-						!activeSession.isEnquiry
-					}
-					onMobileDeleteAnonymousAccountAction={
-						handleDeleteAnonymousAccount
-					}
-					mobileDeleteAnonymousAccountDisabled={
-						isAccountDeleted || isDeletingAccount
-					}
 					showMobileEndAnonymousChatAction={
 						showEndAnonymousChatButton ||
+						showConsultantEndAnonymousChatButton
+					}
+					endAnonymousChatAsCounsellor={
 						showConsultantEndAnonymousChatButton
 					}
 					onMobileEndAnonymousChatAction={
@@ -1488,7 +1461,9 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 				/>
 			</div>
 
-			{(showMetaDetails || showAppointmentSlot) && (
+			{(showMetaDetails ||
+				showAppointmentSlot ||
+				props.threadPennants) && (
 				<div className="sessionInfo__metaInfo">
 					{showMetaDetails && agencyLine && (
 						/*
@@ -1555,6 +1530,10 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 							}
 						/>
 					)}
+					{/* The threads go along the row after the other pennants. */}
+					{props.threadPennants && (
+						<ThreadPennants {...props.threadPennants} />
+					)}
 				</div>
 			)}
 			{activeSession.isSession && isConsultantUser && (
@@ -1597,6 +1576,19 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 				<Overlay
 					item={endChatOverlayItem}
 					handleOverlay={handleEndChatOverlayAction}
+					onPracticeStepSkip={
+						!isFinishingChat &&
+						(endChatOverlayItem ===
+							finishAnonymousChatConsultantSecurityOverlayItem ||
+							endChatOverlayItem ===
+								finishAnonymousChatSecurityOverlayItem) &&
+						isPracticeSession
+							? () =>
+									handleEndChatOverlayAction(
+										OVERLAY_FUNCTIONS.CLOSE
+									)
+							: undefined
+					}
 					handleOverlayClose={() => {
 						if (!isFinishingChat) {
 							if (isChatFinished) {

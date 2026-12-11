@@ -12,7 +12,11 @@ import type { TourStartMode } from './TourOverviewCarousel';
 import { useAppConfig } from '../../hooks/useAppConfig';
 import { useResponsive } from '../../hooks/useResponsive';
 import { canUsePractice } from '../../practice/practiceAccess';
-import { canStartPracticeTourInViewport } from '../../practice/practiceViewport';
+import {
+	canStartPracticeTourInViewport,
+	useBeyondCompactCalendar
+} from '../../practice/practiceViewport';
+import { PRACTICE_CALENDAR_TOUR_ID } from '../../practice/practiceTourIds';
 import { isPracticeTourOffered } from '../../practice/practiceTourOffer';
 import {
 	practiceSupervisionTour,
@@ -21,8 +25,7 @@ import {
 import { useCounsellorAgencyFormats } from '../../hooks/useCounsellorAgencyFormats';
 
 /**
- * Topic tours that exist only as practice: "Supervision" (FE#2545) and
- * "Teamberatung". Their cards sit after "Fälle übergeben", in this order.
+ * Topic tours that exist only as practice: Supervision and Teamberatung.
  */
 const PRACTICE_ONLY_TOPIC_TOURS: readonly TourDefinition[] = [
 	practiceSupervisionTour,
@@ -32,7 +35,7 @@ const PRACTICE_ONLY_TOPIC_TOURS: readonly TourDefinition[] = [
 /**
  * A practice-only card shows only where the practice area is open to the
  * counsellor and the tenant can offer it (Supervision: one-on-one
- * supervision on; Teamberatung: the team chat on); elsewhere it is hidden,
+ * supervision on; Teamberatung: team chat on); elsewhere it is hidden,
  * as a flow the counsellor can do nothing about.
  */
 const withPracticeOnlyTopicTours = (
@@ -71,6 +74,7 @@ export const TourOverviewSection = ({
 	const { userData } = useContext(UserDataContext);
 	const settings = useAppConfig();
 	const { untilM: isPhone, fromXL: isWideDesktop } = useResponsive();
+	const beyondCompactCalendar = useBeyondCompactCalendar();
 	const tenantSettings = useTenant()?.settings;
 	const audience = audienceForUser(userData);
 	const { agencies: agencyFormats, isLoading: agencyFormatsLoading } =
@@ -84,6 +88,7 @@ export const TourOverviewSection = ({
 			{
 				flags,
 				userData,
+				practiceOpen,
 				agencyFormats,
 				agencyFormatsReady: !agencyFormatsLoading
 			}
@@ -101,17 +106,22 @@ export const TourOverviewSection = ({
 	// the card stays, with the hint instead of a start.
 	const unavailableHintKey = useCallback(
 		(tour: TourDefinition): string | undefined => {
-			if (!PRACTICE_ONLY_TOPIC_TOURS.includes(tour)) return undefined;
+			if (
+				tour.id !== PRACTICE_CALENDAR_TOUR_ID &&
+				!PRACTICE_ONLY_TOPIC_TOURS.includes(tour)
+			)
+				return undefined;
 			return canStartPracticeTourInViewport(tour.id, {
 				fromL: !isPhone,
-				fromXL: isWideDesktop
+				fromXL: isWideDesktop,
+				beyondCompactCalendar
 			})
 				? undefined
 				: isPhone
 					? 'practice.cards.phoneHint'
 					: 'practice.cards.windowHint';
 		},
-		[isPhone, isWideDesktop]
+		[isPhone, isWideDesktop, beyondCompactCalendar]
 	);
 
 	const loadProgress = useCallback(

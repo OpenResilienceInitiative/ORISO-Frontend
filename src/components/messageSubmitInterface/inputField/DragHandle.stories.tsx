@@ -1,7 +1,7 @@
 import * as React from 'react';
 import { useState } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { expect, waitFor, within } from 'storybook/test';
+import { expect, userEvent, waitFor, within } from 'storybook/test';
 import { DragHandle } from './DragHandle';
 import { getComposerHeightBounds, stepComposerHeight } from './composerResize';
 import '../messageSubmitInterface.styles.scss';
@@ -58,6 +58,29 @@ export const Touched: Story = {
 		await waitFor(() =>
 			expect(getComputedStyle(pill).backgroundColor).toBe(active)
 		);
+		// Frank (03.12., *2): a plain white halo, no outline ring.
+		await expect(getComputedStyle(pill).boxShadow).toContain(
+			'rgb(255, 255, 255)'
+		);
+		await expect(getComputedStyle(pill).outlineStyle).toBe('none');
+	}
+};
+
+/** Frank (03.12., *2): keyboard focus wears the same white halo, no outline. */
+export const KeyboardFocus: Story = {
+	args: { ariaLabel: 'Drag to resize composer' },
+	play: async ({ canvasElement }) => {
+		const handle = canvasElement.querySelector<HTMLElement>('.dragHandle')!;
+		const pill = canvasElement.querySelector('.dragHandle__pill')!;
+		await userEvent.tab();
+		await expect(handle).toHaveFocus();
+		await waitFor(() =>
+			expect(getComputedStyle(pill).boxShadow).toContain(
+				'rgb(255, 255, 255)'
+			)
+		);
+		await expect(getComputedStyle(handle).outlineStyle).toBe('none');
+		await expect(getComputedStyle(pill).outlineStyle).toBe('none');
 	}
 };
 

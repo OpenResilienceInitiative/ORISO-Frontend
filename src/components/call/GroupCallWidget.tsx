@@ -8,6 +8,7 @@ import React, {
 	useCallback,
 	useContext,
 	useEffect,
+	useLayoutEffect,
 	useMemo,
 	useState,
 	useRef
@@ -34,8 +35,10 @@ import {
 	NotificationsContext
 } from '../../globalState/provider/NotificationsProvider';
 import {
+	CallOpenInAnotherTabError,
 	CallRoomMembershipTimeoutError,
 	type ElementCallAppearance,
+	type OrisoHostSharePlace,
 	type OrisoWindowCommand,
 	useElementCallWidget
 } from './widget/useElementCallWidget';
@@ -85,6 +88,10 @@ import { answerOrKnock } from '../directLinkEntry/answerOrKnock';
 import { DockedCall } from './states/DockedCall';
 import { useRegisterFloatingSurface } from '../floatingSurfaces/floatingSurfaces';
 import { usePersonalDisplay } from '../../features/personal-display/PersonalDisplayProvider';
+import { callShowsPicture } from './callPanelSize';
+import { ReactComponent as MaximizeIcon } from '../../resources/img/icons/maximize-content.svg';
+import { Loading } from '../app/Loading';
+import { useCallStartedOnce } from './useCallStartedOnce';
 import './GroupCallWidget.scss';
 
 const GROUP_DEFAULT_WIDTH = 520;
@@ -108,6 +115,9 @@ const HANGUP_HANDSHAKE_MS = 1500;
  */
 const RESIZE_STEP = 16;
 const RESIZE_STEP_FAST = 64;
+
+/** The loader's fade over the starting call (`.element-call-pending`), in ms. */
+const PENDING_FADE_MS = 160;
 
 /** How long "Link teilen" waits before asking the server a second time, in ms. */
 const INVITE_LINK_RETRY_MS = 1000;
@@ -207,7 +217,8 @@ export const GroupCallWidget: React.FC = () => {
 		return (): void => unsubscribe?.();
 	}, [matrixClientService]);
 
-	const closeCallSurface = useCallback(() => {
+	/** `thisTabOnly`: another tab is in the call; it must run on there. */
+	const closeSurface = useCallback((thisTabOnly: boolean) => {
 		// Release camera and microphone while the iframe is still in the
 		// document. Clearing the state below unmounts it, and navigating an
 		// iframe that the browser has already detached does not load anything —
@@ -220,12 +231,17 @@ export const GroupCallWidget: React.FC = () => {
 		setElementCallUrl('');
 		setIsDismissed(true);
 		if (callManager.hasActiveCall()) {
-			callManager.leaveCall();
+			if (thisTabOnly) callManager.leaveThisTabOnly();
+			else callManager.leaveCall();
 		} else {
 			setCallData(null);
 			setCallState(null);
 		}
 	}, []);
+	const closeCallSurface = useCallback(
+		() => closeSurface(false),
+		[closeSurface]
+	);
 
 	// The host owns Matrix I/O and crypto. The iframe receives no access token,
 	// creates no second Matrix device and has no SPA compatibility path.
@@ -371,6 +387,9 @@ export const GroupCallWidget: React.FC = () => {
 	   built once; changing it would reload the call, so the call is told
 	   live (`inviteAvailable`) and drops its link entries. */
 	const linkShareable = shareLinkKnock.shareable;
+	// #2902 review: while the share button cannot get the link, the call
+	// shows its own share button again (ORISO-ElementCall#239).
+	const [shareLinkMissing, setShareLinkMissing] = useState(false);
 	const onInviteLink = useCallback(async (): Promise<string | null> => {
 		if (!shareLinkCall || !linkShareable) return null;
 		const created = await apiCreateCallShareLink(shareLinkCall);
@@ -409,6 +428,17 @@ export const GroupCallWidget: React.FC = () => {
 		: null;
 	const hostContextPending =
 		!!conversationRoomId && conversationSettledFor !== conversationRoomId;
+	/*
+	 * #2882: an outgoing start is published as soon as its call room exists,
+	 * so the box with "Verbindet…" shows at once; Element Call itself starts
+	 * only once the invitation is out, so the other person rings as early as
+	 * before. Read with `in` so this compiles before and after CallData
+	 * declares the field.
+	 */
+	const invitationPending =
+		!!callData &&
+		'invitationPending' in callData &&
+		callData.invitationPending === true;
 
 	const appearance: ElementCallAppearance | undefined = displayScheme
 		? {
@@ -419,6 +449,14 @@ export const GroupCallWidget: React.FC = () => {
 				fontScale: displayPreferences.textSize / 100
 			}
 		: undefined;
+	/*
+	 * The share button over the call (#1794): whether it is on screen, so
+	 * the call keeps a place free only then, and where the call wants it —
+	 * right of its ⋮ in a compact header, or the top left corner (#211
+	 * review). The call decides from its own width: one breakpoint, not two.
+	 */
+	const [shareButtonShown, setShareButtonShown] = useState(false);
+	const [sharePlace, setSharePlace] = useState<OrisoHostSharePlace>('corner');
 	const widget = useElementCallWidget(
 		matrixClientService?.getClient() ?? null,
 		{
@@ -444,12 +482,53 @@ export const GroupCallWidget: React.FC = () => {
 			callTopic: conversationParams?.topic ?? null,
 			language: i18n?.language ?? null,
 			hostContextPending,
+			startPending: invitationPending,
 			invite: canInvite,
 			onInviteLink,
-			inviteAvailable: linkShareable,
-			counsellors
+			inviteAvailable: linkShareable && !shareLinkMissing,
+			counsellors,
+			hostShareShown: isConsultantUser ? shareButtonShown : null,
+			onHostSharePlace: setSharePlace
 		}
 	);
+	/*
+	 * B2: the call has started once its address is set and the widget has
+	 * negotiated (`ready`); until then the loader stays over the box. It
+	 * leaves the DOM once its fade is over, so its drawing does not keep
+	 * running under the call. Started once per join: when `ready` drops
+	 * while the channel is set up again, the call is still running and the
+	 * loader does not come back (#2901 review); a rejoin of the same call
+	 * waits for its own `ready` again.
+	 */
+	/*
+	 * A join lasts while the widget is wanted (`shouldPrepareWidget`): a
+	 * leave makes it false even where the surface keeps its last address
+	 * (`elementCallUrl` is cleared only when the surface closes). Not
+	 * `widget.url`, which also goes null for a moment on a client refresh
+	 * while the call keeps running (CodeRabbit on #2901).
+	 */
+	const callStarted = useCallStartedOnce(
+		callData?.callId ?? null,
+		widget.ready,
+		!!elementCallUrl && shouldPrepareWidget
+	);
+	const [pendingGone, setPendingGone] = useState(false);
+	useEffect(() => {
+		if (!callStarted) {
+			setPendingGone(false);
+			return undefined;
+		}
+		const gone = window.setTimeout(
+			() => setPendingGone(true),
+			PENDING_FADE_MS + 40
+		);
+		return () => window.clearTimeout(gone);
+	}, [callStarted]);
+	// A new call says again where it wants the button; until then, the
+	// corner every call keeps free.
+	useEffect(() => {
+		if (!widget.ready) setSharePlace('corner');
+	}, [widget.ready]);
 
 	/*
 	 * Tell the call who we are, before it opens — and tell it again for
@@ -893,13 +972,15 @@ export const GroupCallWidget: React.FC = () => {
 			const message =
 				widget.error instanceof CallRoomMembershipTimeoutError
 					? t('groupChat.joinError.overlay.headline')
-					: widget.error.message;
+					: widget.error instanceof CallOpenInAnotherTabError
+						? t('calls.group.openInAnotherTab')
+						: widget.error.message;
 			alert(
 				t('calls.group.startFailed', {
 					message
 				})
 			);
-			closeCallSurface();
+			closeSurface(widget.error instanceof CallOpenInAnotherTabError);
 			return;
 		}
 		if (widget.url && elementCallUrl !== widget.url) {
@@ -907,7 +988,7 @@ export const GroupCallWidget: React.FC = () => {
 		}
 	}, [
 		callData?.usesElementCall,
-		closeCallSurface,
+		closeSurface,
 		elementCallUrl,
 		shouldPrepareWidget,
 		t,
@@ -1382,6 +1463,23 @@ export const GroupCallWidget: React.FC = () => {
 		!isDismissed && !!callData?.usesElementCall
 	);
 
+	/* #2793: a floating call grows from the compact strip to half the
+	   screen when a camera or a screen share starts. A top dragged low for
+	   the strip would then put the call, and its grip, below the screen:
+	   clamp it again once the new height is laid out. */
+	const pictureShown = callShowsPicture({
+		isVideo: !!callData?.isVideo,
+		devices: widget.devices,
+		media: widget.media
+	});
+	useLayoutEffect(() => {
+		if (!isFloating) return;
+		const height =
+			containerRef.current?.offsetHeight ?? window.innerHeight / 2;
+		const lowest = Math.max(0, window.innerHeight - height);
+		setFloatTop((top) => Math.min(Math.max(0, top), lowest));
+	}, [pictureShown, isFloating]);
+
 	// Only render for group calls
 	if (isDismissed || !callData || !callData.usesElementCall) return null;
 
@@ -1413,7 +1511,29 @@ export const GroupCallWidget: React.FC = () => {
 	}
 
 	const isDocked = isMinimized && !!elementCallUrl;
+	// A box made small by hand takes the smaller loader (B2).
+	const loaderSize =
+		!isMobileView && !isFullscreen && stageSize.height < 400
+			? 'medium'
+			: 'large';
+	// The stage's box, shared by "Connecting…" and the call (B2).
+	const stageBoxStyle =
+		isMobileView || isFullscreen
+			? undefined
+			: {
+					width: `${stageSize.width}px`,
+					height: `${stageSize.height}px`
+				};
 	const floating = isMobileView && isFloating && !!elementCallUrl;
+	/* #2793: floating without a picture (an audio call, no camera, no
+	   screen share), the call is only the compact strip at the top. */
+	const compactAudio =
+		floating &&
+		!callShowsPicture({
+			isVideo: !!callData.isVideo,
+			devices: widget.devices,
+			media: widget.media
+		});
 	// Until the call reports its devices, assume what it started with; the
 	// dock shows this and its toggles flip it.
 	const shownDevices = widget.devices ?? {
@@ -1468,7 +1588,7 @@ export const GroupCallWidget: React.FC = () => {
 				/>
 			)}
 			<div
-				className={`group-call-widget ${isDragging ? 'dragging' : ''} ${isResizing ? 'resizing' : ''} ${isMobileView ? 'group-call-widget--mobile' : ''} ${isDocked ? 'group-call-widget--docked' : ''} ${isFullscreen ? 'group-call-widget--fullscreen' : ''} ${hostChrome ? 'group-call-widget--host-chrome' : ''} ${floating ? 'group-call-widget--floating' : ''}`}
+				className={`group-call-widget ${isDragging ? 'dragging' : ''} ${isResizing ? 'resizing' : ''} ${isMobileView ? 'group-call-widget--mobile' : ''} ${isDocked ? 'group-call-widget--docked' : ''} ${isFullscreen ? 'group-call-widget--fullscreen' : ''} ${hostChrome ? 'group-call-widget--host-chrome' : ''} ${floating ? 'group-call-widget--floating' : ''} ${compactAudio ? 'group-call-widget--compact-audio' : ''}`}
 				aria-hidden={isDocked ? true : undefined}
 				style={
 					{
@@ -1483,241 +1603,290 @@ export const GroupCallWidget: React.FC = () => {
 				onMouseDown={handleMouseDown}
 				onTouchStart={handleTouchStart}
 			>
-				{elementCallUrl ? (
-					/* Active call - show Element Call iframe */
-					<div
-						className="element-call-container"
-						ref={containerRef}
-						style={
-							isMobileView || isFullscreen
-								? undefined
-								: {
-										width: `${stageSize.width}px`,
-										height: `${stageSize.height}px`
-									}
-						}
-					>
-						<div className="element-call-drag-handle" />
-						{/*
-						 * Call design S2: with host chrome the call shows
-						 * these in its own header; drawn here they covered it
-						 * (measured on dev: over the "Notizen" button).
-						 */}
-						{!hostChrome && (
-							<>
-								<button
-									className="element-call-close"
-									onClick={handleEndCall}
-									aria-label={t('calls.group.close')}
-								>
-									×
-								</button>
-								{!isMobileView && !isFullscreen && (
+				{/*
+				 * B2: one box from the press of the button to the running call —
+				 * the size and place the call opens in. It used to be a 420 px
+				 * card in the top left corner of the stage that jumped to the
+				 * full stage once the call's address was ready.
+				 */}
+				<div
+					className={`element-call-container${
+						elementCallUrl
+							? ''
+							: ' element-call-container--connecting'
+					}${
+						elementCallUrl && !callStarted
+							? ' element-call-container--loading'
+							: ''
+					}`}
+					ref={containerRef}
+					style={stageBoxStyle}
+				>
+					{elementCallUrl && (
+						<>
+							<div className="element-call-drag-handle" />
+							{/*
+							 * Call design S2: with host chrome the call shows
+							 * these in its own header; drawn here they covered it
+							 * (measured on dev: over the "Notizen" button).
+							 */}
+							{!hostChrome && (
+								<>
+									<button
+										className="element-call-close"
+										onClick={handleEndCall}
+										aria-label={t('calls.group.close')}
+									>
+										×
+									</button>
+									{!isMobileView && !isFullscreen && (
+										<button
+											type="button"
+											className="element-call-autofit"
+											onClick={(e) => {
+												e.stopPropagation();
+												applyAutoFit();
+											}}
+											aria-label={t(
+												'calls.group.autoFitAria'
+											)}
+											title={t('calls.group.autoFit')}
+										>
+											⛶
+										</button>
+									)}
+									{/* Into the dock (FE#1904); on a phone this replaces the small tile. */}
 									<button
 										type="button"
-										className="element-call-autofit"
+										className="element-call-minimize"
 										onClick={(e) => {
 											e.stopPropagation();
-											applyAutoFit();
+											minimise();
 										}}
-										aria-label={t(
-											'calls.group.autoFitAria'
-										)}
-										title={t('calls.group.autoFit')}
+										aria-label={t('calls.states.minimize')}
+										title={t('calls.states.minimize')}
 									>
-										⛶
+										–
 									</button>
-								)}
-								{/* Into the dock (FE#1904); on a phone this replaces the small tile. */}
-								<button
-									type="button"
-									className="element-call-minimize"
-									onClick={(e) => {
-										e.stopPropagation();
-										minimise();
-									}}
-									aria-label={t('calls.states.minimize')}
-									title={t('calls.states.minimize')}
-								>
-									–
-								</button>
-								{!isMobileView && (
-									<button
-										className="element-call-fullscreen"
-										onClick={handleToggleFullscreen}
-										aria-label={
-											isFullscreen
-												? t(
-														'calls.group.exitFullScreen'
-													)
-												: t(
-														'calls.group.enterFullScreen'
-													)
-										}
-										title={
-											isFullscreen
-												? t(
-														'calls.group.exitFullScreen'
-													)
-												: t('calls.group.fullScreen')
-										}
-									>
-										{isFullscreen ? '⤡' : '⤢'}
-									</button>
-								)}
-							</>
-						)}
-						{/* Host side: no widget capability needed (#1794). */}
-						{/* Element Call never sets CallData.state to connected; a
-						    ready widget is the joined call. */}
-						{/*
-						 * With host chrome and "Link teilen" in the call's
-						 * header (S8) this corner button would offer the same
-						 * link twice — except where the link may create a
-						 * temporary account: that switch exists only here.
-						 */}
-						{isConsultantUser &&
-							widget.ready &&
-							shareLinkCall &&
-							linkShareable && (
-								<div className="element-call-share">
-									<CallShareForCall
-										sourceRoomId={
-											shareLinkCall.sourceRoomId
-										}
-										callId={shareLinkCall.callId}
-										layout={
-											isMobileView ? 'phone' : 'desktop'
-										}
-										onlyForTemporaryAccounts={
-											hostChrome && canInvite
-										}
-									/>
-								</div>
+									{!isMobileView && (
+										<button
+											className="element-call-fullscreen"
+											onClick={handleToggleFullscreen}
+											aria-label={
+												isFullscreen
+													? t(
+															'calls.group.exitFullScreen'
+														)
+													: t(
+															'calls.group.enterFullScreen'
+														)
+											}
+											title={
+												isFullscreen
+													? t(
+															'calls.group.exitFullScreen'
+														)
+													: t(
+															'calls.group.fullScreen'
+														)
+											}
+										>
+											{isFullscreen ? '⤡' : '⤢'}
+										</button>
+									)}
+								</>
 							)}
-						{/*
-						 * Somebody knocking on a direct-link call (#1892):
-						 * let them in without leaving the call. Docked
-						 * above the call when it is minimised.
-						 */}
-						{isConsultantUser && (
-							<CallKnockNoticeHost
-								minimised={isMinimized}
-								knocks={callKnocks}
-							/>
-						)}
-						<iframe
-							ref={setIframeNode}
-							src={elementCallUrl}
-							referrerPolicy="no-referrer"
-							className="element-call-iframe"
-							allow="camera; microphone; display-capture; autoplay; fullscreen; clipboard-write; screen-wake-lock"
-							allowFullScreen
-							title={t('calls.group.iframeTitle')}
-						/>
-						{floating && (
-							/*
-							 * S10 (5c): below the call, never over its header —
-							 * the grip moves it, the button takes it back to
-							 * the whole screen.
-							 */
-							<div className="element-call-float-bar">
-								<div
-									className="element-call-float-grip"
-									role="separator"
-									aria-orientation="horizontal"
-									aria-label={t('calls.floating.move')}
-									aria-valuenow={Math.round(floatTop)}
-									aria-valuemin={0}
-									tabIndex={0}
-									onPointerDown={handleFloatGripPointerDown}
-									onPointerMove={handleFloatGripPointerMove}
-									onPointerUp={handleFloatGripPointerUp}
-									onPointerCancel={handleFloatGripPointerUp}
-									onKeyDown={handleFloatGripKeyDown}
-								>
-									<span aria-hidden="true" />
-								</div>
-								<button
-									type="button"
-									className="element-call-float-full"
-									onClick={() => setIsFloating(false)}
-									aria-label={t(
-										'calls.group.enterFullScreen'
-									)}
-									title={t('calls.group.fullScreen')}
-								>
-									⤢
-								</button>
-							</div>
-						)}
-						{!isMobileView &&
-							!isFullscreen &&
-							RESIZE_EDGES.filter(
-								// The top edge is the drag band with host chrome.
-								(edge) => !hostChrome || edge !== 'n'
-							).map((edge) => (
-								<div
-									key={edge}
-									className={`call-resize-handle call-resize-handle--${edge}`}
-									role="separator"
-									aria-orientation={
-										edge === 'n' || edge === 's'
-											? 'horizontal'
-											: 'vertical'
-									}
-									aria-label={t('calls.resizeAria', {
-										edge
-									})}
-									/*
-									 * Focusable, and it reports where it is.
-									 * A separator that can be moved is a
-									 * widget, so it needs a tab stop and a
-									 * value — without `aria-valuenow` a
-									 * screen reader announces a control with
-									 * no position in its range.
-									 */
-									tabIndex={0}
-									aria-valuenow={Math.round(
-										edge === 'n' || edge === 's'
-											? stageSize.height
-											: stageSize.width
-									)}
-									aria-valuemin={Math.round(
-										edge === 'n' || edge === 's'
-											? getGroupBounds().minHeight
-											: getGroupBounds().minWidth
-									)}
-									aria-valuemax={Math.round(
-										edge === 'n' || edge === 's'
-											? getGroupBounds().maxHeight
-											: getGroupBounds().maxWidth
-									)}
-									onPointerDown={(e) =>
-										handleResizePointerDown(e, edge)
-									}
-									onKeyDown={(e) =>
-										handleResizeKeyDown(e, edge)
-									}
+							{/* Host side: no widget capability needed (#1794). */}
+							{/* Element Call never sets CallData.state to connected; a
+						    ready widget is the joined call. */}
+							{/*
+							 * #2900 (Frank, 8 Dec 2026): this button is the one
+							 * place for the call's link — the call drops its own
+							 * "Gäste" button and invite entries
+							 * (ORISO-ElementCall#233) — so it shows in every call
+							 * whose link can be shared, with every guest feature.
+							 */}
+							{isConsultantUser &&
+								widget.ready &&
+								shareLinkCall &&
+								linkShareable && (
+									<div
+										className={`element-call-share${
+											sharePlace === 'header'
+												? ' element-call-share--header'
+												: ''
+										}${
+											displayPreferences.contrast ===
+											'standard'
+												? ''
+												: ' element-call-share--strong'
+										}`}
+									>
+										<CallShareForCall
+											sourceRoomId={
+												shareLinkCall.sourceRoomId
+											}
+											callId={shareLinkCall.callId}
+											layout={
+												isMobileView
+													? 'phone'
+													: 'desktop'
+											}
+											onShownChange={setShareButtonShown}
+											onLinkMissing={setShareLinkMissing}
+										/>
+									</div>
+								)}
+							{/*
+							 * Somebody knocking on a direct-link call (#1892):
+							 * let them in without leaving the call. Docked
+							 * above the call when it is minimised.
+							 */}
+							{isConsultantUser && (
+								<CallKnockNoticeHost
+									minimised={isMinimized}
+									knocks={callKnocks}
 								/>
-							))}
-					</div>
-				) : (
-					/* Connecting state */
-					<div className="connecting-popup">
-						<button
-							className="element-call-close"
-							onClick={handleEndCall}
-							aria-label={t('calls.group.close')}
+							)}
+							<iframe
+								ref={setIframeNode}
+								src={elementCallUrl}
+								referrerPolicy="no-referrer"
+								className="element-call-iframe"
+								allow="camera; microphone; display-capture; autoplay; fullscreen; clipboard-write; screen-wake-lock"
+								allowFullScreen
+								title={t('calls.group.iframeTitle')}
+							/>
+						</>
+					)}
+					{/*
+					 * B2: the app's loader with "Verbindet…" stays over the box
+					 * until the call has started (`ready`): through the wait for
+					 * the address and through the seconds in which the call's
+					 * own page is still empty. Mounted once for the whole start,
+					 * so its drawing keeps building instead of starting again
+					 * when the call arrives. Its × stays until the call has
+					 * started: with host chrome the call owns the window's
+					 * buttons (S2), but its header is not there before then,
+					 * and a call that never gets ready must still be left.
+					 * Without host chrome the host's own × is above it.
+					 */}
+					{!pendingGone && (
+						<div
+							className={`element-call-pending${
+								elementCallUrl ? '' : ' connecting-popup'
+							}${callStarted ? ' element-call-pending--done' : ''}`}
+							aria-hidden={callStarted ? true : undefined}
 						>
-							×
-						</button>
-						<div className="connecting-content">
-							<h2>{t('calls.group.connecting')}</h2>
-							<p>{t('calls.group.settingUp')}</p>
+							{!callStarted &&
+								(!elementCallUrl || hostChrome) && (
+									<button
+										className="element-call-close"
+										onClick={handleEndCall}
+										aria-label={t('calls.group.close')}
+									>
+										×
+									</button>
+								)}
+							{/*
+							 * #2882: still until the invitation is out. Its
+							 * drawing would take main-thread time from the
+							 * key sharing and the invitation, and so delay
+							 * the other person's ring on a slow device.
+							 */}
+							<Loading
+								delayMs={0}
+								layout="section"
+								size={loaderSize}
+								label={t('calls.group.connecting')}
+								paused={invitationPending}
+							/>
 						</div>
-					</div>
-				)}
+					)}
+					{elementCallUrl && floating && (
+						/*
+						 * S10 (5c): below the call, never over its header —
+						 * the grip moves it, the button takes it back to
+						 * the whole screen.
+						 */
+						<div className="element-call-float-bar">
+							<div
+								className="element-call-float-grip"
+								role="separator"
+								aria-orientation="horizontal"
+								aria-label={t('calls.floating.move')}
+								aria-valuenow={Math.round(floatTop)}
+								aria-valuemin={0}
+								tabIndex={0}
+								onPointerDown={handleFloatGripPointerDown}
+								onPointerMove={handleFloatGripPointerMove}
+								onPointerUp={handleFloatGripPointerUp}
+								onPointerCancel={handleFloatGripPointerUp}
+								onKeyDown={handleFloatGripKeyDown}
+							>
+								<span aria-hidden="true" />
+							</div>
+							<button
+								type="button"
+								className="element-call-float-full"
+								onClick={() => setIsFloating(false)}
+								aria-label={t('calls.group.enterFullScreen')}
+								title={t('calls.group.fullScreen')}
+							>
+								<MaximizeIcon aria-hidden="true" />
+							</button>
+						</div>
+					)}
+					{elementCallUrl &&
+						!isMobileView &&
+						!isFullscreen &&
+						RESIZE_EDGES.filter(
+							// The top edge is the drag band with host chrome.
+							(edge) => !hostChrome || edge !== 'n'
+						).map((edge) => (
+							<div
+								key={edge}
+								className={`call-resize-handle call-resize-handle--${edge}`}
+								role="separator"
+								aria-orientation={
+									edge === 'n' || edge === 's'
+										? 'horizontal'
+										: 'vertical'
+								}
+								aria-label={t('calls.resizeAria', {
+									edge
+								})}
+								/*
+								 * Focusable, and it reports where it is.
+								 * A separator that can be moved is a
+								 * widget, so it needs a tab stop and a
+								 * value — without `aria-valuenow` a
+								 * screen reader announces a control with
+								 * no position in its range.
+								 */
+								tabIndex={0}
+								aria-valuenow={Math.round(
+									edge === 'n' || edge === 's'
+										? stageSize.height
+										: stageSize.width
+								)}
+								aria-valuemin={Math.round(
+									edge === 'n' || edge === 's'
+										? getGroupBounds().minHeight
+										: getGroupBounds().minWidth
+								)}
+								aria-valuemax={Math.round(
+									edge === 'n' || edge === 's'
+										? getGroupBounds().maxHeight
+										: getGroupBounds().maxWidth
+								)}
+								onPointerDown={(e) =>
+									handleResizePointerDown(e, edge)
+								}
+								onKeyDown={(e) => handleResizeKeyDown(e, edge)}
+							/>
+						))}
+				</div>
 			</div>
 		</>
 	);

@@ -1,4 +1,5 @@
 import { clearLoginRecoveryPassword } from '../../services/loginRecoveryHandoff';
+import { clearDraftAuthSessionCache } from '../../services/draftAuthSession';
 import { clearSecretStorageKeys } from '../../services/matrixKeyBackupService';
 import { clearRecoveryRuntimeState } from '../../services/recoveryReminderState';
 import { apiKeycloakLogout } from '../../api/apiLogoutKeycloak';
@@ -14,7 +15,9 @@ import {
 import { sessionKindRegistry } from '../../utils/displayFilter/sessionKindRegistry';
 import { forgetKnownAppointments } from '../sessionsList/timeline/conversationAppointments';
 import { forgetReleasedAttachments } from '../message/releasedAttachments';
+import { forgetKnockBlocks } from '../call/knockFallback/knockFallback';
 import { removeTokenExpiryFromLocalStorage } from '../sessionCookie/accessSessionLocalStorage';
+import { revokePersistedMatrixDevice } from '../sessionCookie/revokeMatrixToken';
 import {
 	getAppSessionScope,
 	publishAppSessionEnd
@@ -188,6 +191,9 @@ const clearTabSessionRuntime = () => {
 	sessionKindRegistry.reset();
 	forgetKnownAppointments();
 	forgetReleasedAttachments();
+	// B14: knock blocks, also the in-memory copy (the storage sweep below
+	// takes the last decline text).
+	forgetKnockBlocks();
 	appSnackbarStack.clear();
 };
 
@@ -202,6 +208,7 @@ export const teardownPeerLocalSession = (): void => {
 		// The peer document is leaving even if its Matrix client fails to stop.
 	}
 	clearTabSessionRuntime();
+	clearDraftAuthSessionCache();
 };
 
 /**
@@ -213,6 +220,8 @@ export const teardownPeerLocalSession = (): void => {
  * *before* the login form is shown, so an expired refresh token can never
  * leave a half-signed-out tab behind: no poller keeps using the leftover
  * access token, and the next sign-in does not inherit the old Matrix device.
+ * That device is signed out on the homeserver as well, so it does not stay
+ * behind and keep receiving room keys (B9).
  * Fires the auth-session-change event (through `removeAllCookies`) so
  * providers above the router drop their session-bound state.
  */
@@ -221,9 +230,8 @@ export const teardownLocalSession = (): void => {
 	// The login form's requests are writes too (#1622). Immediate on purpose:
 	// the session is already gone, nothing practice can still write matters.
 	exitPracticeMode();
-	void getMatrixClientService()
-		?.logout()
-		.catch(() => {});
+	const matrixService = getMatrixClientService();
+	void matrixService?.logout().catch(() => {});
 	clearTabSessionRuntime();
 	// #1485: the live-chat preference, the shared lease acknowledgement and
 	// the loss record are session-bound; an auth or bootstrap failure that
@@ -232,10 +240,15 @@ export const teardownLocalSession = (): void => {
 	// Module stores that cannot be imported here (cycle via fetchData), e.g.
 	// the guest's temporary account (#1869), reset themselves on this.
 	void callEventListeners(EVENT_SESSION_TEARDOWN);
+	// The device id goes below, so the device must end on the server too (B9).
+	// A running client has just signed its own device out; only without one
+	// does the stored token have to.
+	if (!matrixService) revokePersistedMatrixDevice();
 	LEGACY_MATRIX_LOCAL_STORAGE_KEYS.forEach((key) => {
 		localStorage.removeItem(key);
 	});
 	removeAllCookies();
+	clearDraftAuthSessionCache();
 	removeTokenExpiryFromLocalStorage();
 	// #1071: counselling agencies share browser profiles, so nothing
 	// user-scoped may outlive sign-out. Runs after the pre-logout draft flush

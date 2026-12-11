@@ -1,12 +1,9 @@
 Dein Termin hat sich geändert
 =============================
 
-Bitte beachte das neue Datum und die neue Uhrzeit.
+Der Termin hat ein neues Datum oder eine neue Uhrzeit.
 
 Du begleitest diesen Termin als Fachkraft. Mehr siehst du nach der Anmeldung.
-
-Datum: [[${appointmentDate}]]
-Uhrzeit: [[${appointmentTime}]]
 
 Termin ansehen:
 [[${appointmentUrl}]]

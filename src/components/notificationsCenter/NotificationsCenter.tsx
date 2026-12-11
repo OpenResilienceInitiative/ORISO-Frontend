@@ -68,8 +68,10 @@ import {
 	SessionsDataContext,
 	UserDataContext,
 	AUTHORITIES,
-	hasUserAuthority
+	hasUserAuthority,
+	useTenant
 } from '../../globalState';
+import { guestLinkCallIsVideo } from '../call/callFeatureGates';
 import { useResponsive } from '../../hooks/useResponsive';
 import { useTranslation } from 'react-i18next';
 import {
@@ -113,6 +115,7 @@ import { useTimelineFeed } from './useTimelineFeed';
 import { MarkAllReadButton } from './MarkAllReadButton';
 import { useActivityTimeline } from './useActivityTimeline';
 import { useActivityPreviewHydration } from './useActivityPreviewHydration';
+import { useAppointmentStarts } from './useAppointmentStarts';
 import { isTimelineDraftId, toNonEmbeddedPath } from './timelineDrafts';
 import { isDirectLinkCallRoom } from '../directLinkEntry/directLinkEntryFlow';
 import { callManager } from '../../services/CallManager';
@@ -130,6 +133,7 @@ import { EmptyState } from '../emptyState/EmptyState';
 import { NOTIFICATION_SETTINGS_PATH } from '../profile/notificationSettingsPath';
 import '../sessionsList/sessionsList.styles';
 import './notificationsCenter.styles';
+import { useMinuteClock } from '../../hooks/useMinuteClock';
 
 /**
  * Keep paging (#1377 §5.1): a loaded page can be entirely hidden, so the
@@ -245,6 +249,9 @@ const CALENDAR_PATH = '/booking/events';
 
 export const NotificationsCenter = () => {
 	const { t: translate, i18n } = useTranslation();
+	// The cards' "vor 2 Min." is computed while rendering; the feed keeps its
+	// identity between polls (#2860), so the clock re-renders it.
+	useMinuteClock(true);
 	const navigate = useNavigate();
 	// WP-06 Slice 0b: the route-derived global selection is the single source of
 	// truth for the active list item. The timeline keeps its own in-page
@@ -256,6 +263,7 @@ export const NotificationsCenter = () => {
 	const { untilM: isSinglePane, fromL: isSplitView } = useResponsive();
 	const { userData } = useContext(UserDataContext);
 	const sessionsContext = useContext(SessionsDataContext);
+	const tenantSettings = useTenant()?.settings;
 	const sessions = sessionsContext?.sessions;
 	const {
 		notificationFeed: serverFeed,
@@ -306,6 +314,9 @@ export const NotificationsCenter = () => {
 		onPreviewChange: handlePreviewChange,
 		visiblePreview
 	} = useActivityPreviewHydration(notificationFeed);
+	// ORISO-UserService#1874: appointment times are not in the plaintext feed;
+	// the cards that need one load it through the appointment endpoint.
+	const appointmentStart = useAppointmentStarts(notificationFeed);
 	const pendingConsentDecisions = useRef<TimelineConsentDecisions>(new Map());
 	const [cardMenuAnchor, setCardMenuAnchor] = useState<HTMLElement | null>(
 		null
@@ -548,7 +559,8 @@ export const NotificationsCenter = () => {
 				const { title, text } = describeActivityEvent(
 					item,
 					translate,
-					i18n.language
+					i18n.language,
+					appointmentStart(item)
 				);
 				return `${title} ${visiblePreview(item.id)?.text || text}`;
 			}
@@ -564,7 +576,8 @@ export const NotificationsCenter = () => {
 		mentionsOnly,
 		translate,
 		i18n.language,
-		visiblePreview
+		visiblePreview,
+		appointmentStart
 	]);
 
 	// #1888: selection, #845 auto-read and "next unread" in one hook.
@@ -632,10 +645,11 @@ export const NotificationsCenter = () => {
 				? describeActivityEvent(
 						selectedNotification,
 						translate,
-						i18n.language
+						i18n.language,
+						appointmentStart(selectedNotification)
 					)
 				: null,
-		[selectedNotification, translate, i18n.language]
+		[selectedNotification, translate, i18n.language, appointmentStart]
 	);
 	const {
 		linksToStatusPage: selectedLinksToStatusPage,
@@ -790,8 +804,10 @@ export const NotificationsCenter = () => {
 		);
 	};
 
-	// FE#1952: a knock takes the counsellor into the call of its conversation
-	// in one click (desktop card included), and the conversation opens with it.
+	// FE#1952: "Beitreten" on a knock takes the counsellor into the call of
+	// its conversation, and the conversation opens with it. Only the explicit
+	// join action calls this (#2226, Dev 2026-12-03): a press on the card
+	// itself previews and never asks for camera or microphone.
 	// Only `false` for every entry that is no knock.
 	const openKnock = (item: NotificationFeedItem): boolean => {
 		const target = getEventDescriptor(item.eventType).resolveActionTarget(
@@ -801,6 +817,8 @@ export const NotificationsCenter = () => {
 		const entered = enterKnockCall(target, {
 			start: startRoomCall,
 			currentCall: () => callManager.getCurrentCall(),
+			// #2790: a knock call is a 1:1 call; video only where allowed.
+			videoAllowed: guestLinkCallIsVideo(true, tenantSettings),
 			// #2170: the call is called what the direct link was called.
 			roomNameFor: (roomId) =>
 				directLinkCallName(
@@ -845,14 +863,10 @@ export const NotificationsCenter = () => {
 		}
 	};
 
-	const openNotification = (
-		item: (typeof notificationFeed)[number],
-		// "Next notification" browses: it never starts a call (camera,
-		// microphone) behind the counsellor's back.
-		{ browsing = false }: { browsing?: boolean } = {}
-	) => {
+	// A card (and "Next notification") opens; it never starts a call (camera,
+	// microphone) behind the counsellor's back. Joining is "Beitreten".
+	const openNotification = (item: (typeof notificationFeed)[number]) => {
 		markOpenedNotificationRead(item);
-		if (!browsing && openKnock(item)) return;
 		const statusPage = resolveStatusPageAction(item);
 		if (isSinglePane && statusPage.linksToStatusPage) {
 			if (statusPage.url) {
@@ -914,7 +928,7 @@ export const NotificationsCenter = () => {
 				(item) => item.id === nextUnreadId
 			);
 			if (nextItem) {
-				openNotification(nextItem, { browsing: true });
+				openNotification(nextItem);
 			}
 		}
 	};
@@ -937,6 +951,9 @@ export const NotificationsCenter = () => {
 	// preview would hide (room not joined, group not started, curtained)
 	// keeps its detail view — the entry's text and "Next notification" —
 	// instead of a blank read-only notice. Message entries keep the notice.
+	// #2924: `conversation.preview` is held per card while a refresh re-runs
+	// the lookups, so a settled detail view does not drop into the
+	// conversation pane and back.
 	const callEntryPreviewHidden = Boolean(
 		showEventBar && conversation.preview?.hidesContentSettled
 	);
@@ -1262,7 +1279,8 @@ export const NotificationsCenter = () => {
 								describeActivityEvent(
 									item,
 									translate,
-									i18n.language
+									i18n.language,
+									appointmentStart(item)
 								);
 							const hydratedPreview = visiblePreview(item.id);
 							const visibleText = hydratedPreview?.text || text;
@@ -1643,6 +1661,7 @@ export const NotificationsCenter = () => {
 									conversation.preview?.threadRootId
 								}
 								access={conversation.preview ?? undefined}
+								latchKey={conversation.latchKey}
 								openedThreadRootId={
 									conversation.openedThreadRootId
 								}

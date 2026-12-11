@@ -1,3 +1,4 @@
+import { isString } from 'lodash';
 import type { UserDataInterface } from '../../globalState/interfaces';
 import {
 	STATUS_ACTIVE,
@@ -24,12 +25,15 @@ import {
 	PRACTICE_MATRIX_SERVER,
 	PRACTICE_CIRCLE_CHAT_ID,
 	PRACTICE_CIRCLE_ROOM_ID,
+	PRACTICE_COLLEAGUE_ROOM_ID,
+	PRACTICE_COLLEAGUE_SESSION_ID,
 	PRACTICE_ENQUIRY_SESSION_ID,
 	PRACTICE_MAIN_ROOM_ID,
 	PRACTICE_NUMERIC_ID_PATTERN,
 	PRACTICE_SUPERVISION_ROOM_ID,
 	PRACTICE_TEAM_ROOM_ID,
-	PRACTICE_TOPIC_ID
+	PRACTICE_TOPIC_ID,
+	practiceNumericId
 } from '../practiceIds';
 import type { ScriptEngine } from '../script/ScriptEngine';
 import { PracticeBlockedRequestError } from '../networkGuard';
@@ -68,6 +72,15 @@ import type {
 import type { AddSupervisorRequest } from '../../api/apiAddSessionSupervisor';
 // The roster as the app reads it: `matrixUserId` is not in the generated DTO.
 import type { Consultant } from '../../api/apiGetAgencyConsultantList';
+import type {
+	CaseHandoverBatchResult,
+	CaseHandoverOperation,
+	CaseHandoverOfferInput,
+	CaseHandoverReason,
+	CaseHandoverRecipient,
+	CaseHandoverStatus
+} from '../../api/apiCaseHandover';
+import { CASE_HANDOVER_REASON_CODES } from '../../components/caseHandover/caseHandoverReasons';
 
 /**
  * The Zeitstrahl tour's unsent draft (FE#2545): the composer scope of the
@@ -124,6 +137,14 @@ export interface FakeRestHooks {
 	) => void;
 	/** "Termin mit Supervisor:in vereinbaren" was saved. */
 	onSupervisorAppointmentBooked?: (entry: CalendarEntryDTO) => void;
+	/** The own practice case was offered to the fictional colleague. */
+	onCaseHandoverOffered?: (requestId: number) => void;
+	/** A people search found the fictional colleague's practice case. */
+	onColleagueCaseFound?: () => void;
+	/** A people search found no fictional practice case. */
+	onColleagueCaseMissed?: () => void;
+	/** Access to the fictional colleague's case was requested. */
+	onCaseHandoverRequested?: (requestId: number) => void;
 }
 
 export interface FakeRestBackendOptions {
@@ -289,6 +310,9 @@ export const createFakeRestBackend = ({
 	let calendarSeq: number;
 	/** The colleagues picked as its co-moderators: practice cast only. */
 	let coModerators: PracticePerson[];
+	let offer: CaseHandoverStatus | null;
+	let accessRequest: CaseHandoverStatus | null;
+	let handoverSeq: number;
 	const served: ServedRequest[] = [];
 
 	const reset = () => {
@@ -335,6 +359,9 @@ export const createFakeRestBackend = ({
 		};
 		calendarSeq = 0;
 		coModerators = [];
+		offer = null;
+		accessRequest = null;
+		handoverSeq = 0;
 		served.length = 0;
 	};
 	reset();
@@ -483,6 +510,217 @@ export const createFakeRestBackend = ({
 	const isCase = (id: string) =>
 		Number(id) === practiceCase.session.id && isPracticeId(id);
 
+	/* ------------- "Fälle übergeben" (FE#2545) ------------- */
+
+	const colleagueItem = () => {
+		const { colleague, colleagueClient } = script.cast;
+		const topic = createPracticeTopic(script.names.topic);
+		const timestamp = now() - 2 * 60 * 60_000;
+		return {
+			session: {
+				...practiceCase.session,
+				id: PRACTICE_COLLEAGUE_SESSION_ID,
+				status: STATUS_ACTIVE,
+				conversationType: 'AGENCY_COUNSELLING',
+				registrationType: 'REGISTERED',
+				matrixRoomId: PRACTICE_COLLEAGUE_ROOM_ID,
+				askerMatrixUserId: colleagueClient.matrixUserId,
+				consultantMatrixUserId: colleague.matrixUserId,
+				messageDate: Math.floor(timestamp / 1000),
+				createDate: new Date(timestamp).toISOString(),
+				topic: {
+					id: topic.id,
+					name: topic.name,
+					description: topic.description
+				}
+			},
+			user: {
+				id: colleagueClient.id,
+				username: colleagueClient.username,
+				displayName: colleagueClient.displayName
+			},
+			consultant: {
+				id: colleague.id,
+				firstName: colleague.firstName,
+				lastName: colleague.lastName,
+				username: colleague.username,
+				displayName: colleague.displayName
+			},
+			latestMessage: new Date(timestamp),
+			caseHandoverStatus: {
+				status: accessRequest?.status ?? 'NOT_REQUESTED',
+				canViewContent: false,
+				hasRequest: Boolean(accessRequest)
+			}
+		};
+	};
+
+	const isColleagueCase = (id: string) =>
+		Number(id) === PRACTICE_COLLEAGUE_SESSION_ID && isPracticeId(id);
+
+	const findsColleagueCase = (query: string) => {
+		const needle = query.trim().toLowerCase();
+		if (!needle || needle === String(PRACTICE_COLLEAGUE_SESSION_ID)) {
+			return true;
+		}
+		const { colleague, colleagueClient } = script.cast;
+		return [
+			colleague.displayName,
+			colleague.username,
+			colleague.firstName,
+			colleagueClient.displayName,
+			colleagueClient.username
+		].some((name) => name.toLowerCase().includes(needle));
+	};
+
+	const candidates = (url: URL) => {
+		const query = (url.searchParams.get('query') || '').trim();
+		const found =
+			url.searchParams.get('archived') !== 'true' &&
+			findsColleagueCase(query);
+		if (query && !isPracticeId(query)) {
+			if (found) hooks.onColleagueCaseFound?.();
+			else hooks.onColleagueCaseMissed?.();
+		}
+		const sessions = found ? [colleagueItem()] : [];
+		return ok({
+			sessions,
+			offset: 0,
+			count: sessions.length,
+			total: sessions.length
+		});
+	};
+
+	const handoverReasons: CaseHandoverReason[] =
+		CASE_HANDOVER_REASON_CODES.map((code) => ({
+			code,
+			label: code,
+			explanationLevel: code === 'PLANNED_ABSENCE' ? 'REQUIRED' : 'OFF',
+			clientConsent: 'NONE',
+			clientConsentRequired: false,
+			accessAllowed: true
+		}));
+
+	const handoverStatus = (
+		sessionId: number,
+		fields: Partial<CaseHandoverStatus>
+	): CaseHandoverStatus => ({
+		sessionId,
+		status: 'NOT_REQUESTED',
+		canViewContent: false,
+		clientConsentRequired: false,
+		ownershipRevision: 1,
+		...fields
+	});
+
+	const statusOf = (id: string): CaseHandoverStatus | null => {
+		if (isCase(id)) {
+			return handoverStatus(practiceCase.session.id, {
+				canViewContent: true,
+				openOffer: offer
+			});
+		}
+		if (isColleagueCase(id)) {
+			return (
+				accessRequest ??
+				handoverStatus(PRACTICE_COLLEAGUE_SESSION_ID, {})
+			);
+		}
+		return null;
+	};
+
+	const offerCase = (body: CaseHandoverOfferInput | null) => {
+		if (
+			practiceCase.session.status !== STATUS_ACTIVE ||
+			body?.targetConsultantId !== script.cast.colleague.id ||
+			!body.reasonCode
+		) {
+			return noContent();
+		}
+		offer = handoverStatus(practiceCase.session.id, {
+			requestId: practiceNumericId(++handoverSeq),
+			status: 'PENDING_RECIPIENT_ACCEPTANCE',
+			canViewContent: true,
+			direction: 'PUSH',
+			initiatorConsultantId: counsellor.userId,
+			recipientConsultantId: script.cast.colleague.id,
+			reasonCode: body.reasonCode,
+			accessType: 'TAKEOVER',
+			createdAt: new Date(now()).toISOString()
+		});
+		hooks.onCaseHandoverOffered?.(offer.requestId!);
+		return ok(offer);
+	};
+
+	const requestAccess = (
+		body: Pick<CaseHandoverOfferInput, 'reasonCode' | 'explanation'> | null
+	) => {
+		const reason = handoverReasons.find(
+			({ code }) => code === body?.reasonCode
+		);
+		if (
+			!reason ||
+			(reason.explanationLevel === 'REQUIRED' &&
+				(!isString(body?.explanation) || !body.explanation.trim()))
+		) {
+			return null;
+		}
+		if (!accessRequest) {
+			accessRequest = handoverStatus(PRACTICE_COLLEAGUE_SESSION_ID, {
+				requestId: practiceNumericId(++handoverSeq),
+				status: 'PENDING',
+				direction: 'PULL',
+				initiatorConsultantId: counsellor.userId,
+				recipientConsultantId: script.cast.colleague.id,
+				reasonCode: reason.code,
+				accessType: 'TAKEOVER',
+				createdAt: new Date(now()).toISOString()
+			});
+			hooks.onCaseHandoverRequested?.(accessRequest.requestId!);
+		}
+		return accessRequest;
+	};
+
+	const requestBatchAccess = (
+		body:
+			| (Pick<CaseHandoverOfferInput, 'reasonCode' | 'explanation'> & {
+					operations: CaseHandoverOperation[];
+			  })
+			| null
+	) => {
+		const operations = body?.operations;
+		// Reject the whole batch before creating any request if it addresses a real case.
+		if (
+			!Array.isArray(operations) ||
+			!operations.length ||
+			!operations.every(
+				(operation) =>
+					operation?.sessionId === PRACTICE_COLLEAGUE_SESSION_ID &&
+					isString(operation.operationId) &&
+					operation.operationId.trim().length > 0
+			)
+		) {
+			return null;
+		}
+		const status = requestAccess(body);
+		return status
+			? ok(
+					operations.map(({ sessionId, operationId }) => ({
+						sessionId,
+						operationId,
+						success: true,
+						status
+					})) satisfies CaseHandoverBatchResult[]
+				)
+			: null;
+	};
+
+	const caseHandoverPath = (suffix = '') =>
+		at(
+			endpoints.sessionBase,
+			`/${PRACTICE_ID_SEGMENT}/case-handover${suffix}`
+		);
+
 	/* ---------------- Supervision of the practice case ---------------- */
 
 	/** The practice people who may supervise; nobody real is ever one. */
@@ -506,7 +744,10 @@ export const createFakeRestBackend = ({
 		addedDate: new Date(now()).toISOString(),
 		// ADR-008: one side room per case, whoever supervises it.
 		matrixRoomId: PRACTICE_SUPERVISION_ROOM_ID,
-		notes
+		notes,
+		// UserService decodes a free-text note into `justification` too
+		// (SessionSupervisorController: notes = justification = decoded text).
+		justification: notes
 	});
 
 	/**
@@ -829,6 +1070,90 @@ export const createFakeRestBackend = ({
 	const calendarPath = (suffix: string) => at(endpoints.calendarBase, suffix);
 
 	const routes: Route[] = [
+		// Case handover practice: the search and all writes stay in memory.
+		{
+			method: 'GET',
+			path: at(endpoints.caseHandoverCandidates),
+			viewWide: true,
+			handle: ({ url }) => candidates(url)
+		},
+		{
+			method: 'GET',
+			path: at(endpoints.caseHandoverReasons),
+			viewWide: true,
+			handle: () => ok(handoverReasons)
+		},
+		{
+			method: 'POST',
+			path: at(endpoints.caseHandoverBatch),
+			viewWide: true,
+			practiceOnlyWrite: true,
+			handle: async ({ body }) => requestBatchAccess(await body())
+		},
+		{
+			method: 'GET',
+			path: caseHandoverPath(),
+			handle: (_request, [, id]) => {
+				const status = statusOf(id);
+				return status ? ok(status) : null;
+			}
+		},
+		{
+			method: 'POST',
+			path: caseHandoverPath(),
+			handle: async ({ body }, [, id]) => {
+				if (!isColleagueCase(id)) return null;
+				const status = requestAccess(await body());
+				return status ? ok(status) : noContent();
+			}
+		},
+		{
+			method: 'GET',
+			path: caseHandoverPath('/recipients'),
+			handle: (_request, [, id]) =>
+				isCase(id)
+					? ok([
+							{
+								consultantId: script.cast.colleague.id,
+								displayName: script.cast.colleague.displayName
+							}
+						] satisfies CaseHandoverRecipient[])
+					: null
+		},
+		{
+			method: 'POST',
+			path: caseHandoverPath('/offers'),
+			handle: async ({ body }, [, id]) =>
+				isCase(id) ? offerCase(await body()) : null
+		},
+		{
+			method: 'GET',
+			path: caseHandoverPath(`/${PRACTICE_ID_SEGMENT}`),
+			handle: (_request, [, id, requestId]) => {
+				const known = [offer, accessRequest].find(
+					(status) =>
+						status &&
+						String(status.sessionId) === id &&
+						String(status.requestId) === requestId
+				);
+				return known ? ok(known) : null;
+			}
+		},
+		{
+			method: 'POST',
+			path: caseHandoverPath(`/${PRACTICE_ID_SEGMENT}/withdraw`),
+			handle: (_request, [, id, requestId]) => {
+				if (!isCase(id) || String(offer?.requestId) !== requestId) {
+					return null;
+				}
+				const withdrawn: CaseHandoverStatus = {
+					...offer!,
+					status: 'WITHDRAWN'
+				};
+				offer = null;
+				return ok(withdrawn);
+			}
+		},
 		// The practice calendar (FE#2545). Its reads would show the real
 		// calendar, links and colleagues; its writes stay in memory.
 		{
@@ -1148,7 +1473,12 @@ export const createFakeRestBackend = ({
 		{
 			method: 'GET',
 			path: at(endpoints.sessionRooms, `/${PRACTICE_ID_SEGMENT}`),
-			handle: (_request, [, id]) => (isCase(id) ? ok(roomList()) : null)
+			handle: (_request, [, id]) =>
+				isCase(id)
+					? ok(roomList())
+					: isColleagueCase(id)
+						? ok({ sessions: [colleagueItem()] })
+						: null
 		},
 		{
 			method: 'GET',
@@ -1166,6 +1496,9 @@ export const createFakeRestBackend = ({
 						: []),
 					...(circle && roomIds.includes(circle.matrixRoomId)
 						? [circleItem()]
+						: []),
+					...(roomIds.includes(PRACTICE_COLLEAGUE_ROOM_ID)
+						? [colleagueItem()]
 						: [])
 				];
 				return sessions.length ? ok({ sessions }) : noContent();

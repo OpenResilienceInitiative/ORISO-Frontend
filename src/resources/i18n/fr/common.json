@@ -56,6 +56,7 @@
 		"password": "Mot de passe",
 		"passwordHelp": "Au moins 16 caractères",
 		"repeat": "Répéter le mot de passe",
+		"repeatMismatch": "Les mots de passe ne correspondent pas",
 		"submit": "Créer mon compte",
 		"readyTitle": "Votre compte est prêt",
 		"loginName": "Votre nom d'utilisateur :",
@@ -87,7 +88,7 @@
 	},
 	"timelineSettings": {
 		"title": "Rendez-vous dans la liste des conversations",
-		"description": "Comment la liste des conversations affiche vos rendez-vous à venir. Le petit aperçu montre votre choix. S’applique sur tous les appareils.",
+		"description": "Comment la liste des conversations affiche vos rendez-vous à venir. S’applique sur tous les appareils.",
 		"scrollModel": {
 			"legend": "Disposition de la liste",
 			"panes": "Rendez-vous en haut, conversations en bas",
@@ -357,6 +358,16 @@
 			"reveal": "Afficher l'image",
 			"blocked": "Bloquée par le contrôle de sécurité",
 			"error": "Contrôle de sécurité impossible – le fichier reste bloqué"
+		},
+		"viewer": {
+			"open": "Ouvrir {{name}} en plein écran",
+			"close": "Fermer le plein écran",
+			"previous": "Image précédente",
+			"next": "Image suivante",
+			"position": "Image {{current}} sur {{total}}",
+			"zoomIn": "Agrandir",
+			"zoomOut": "Réduire",
+			"unavailable": "Cette image n’est plus disponible."
 		}
 	},
 	"banner": {
@@ -563,6 +574,7 @@
 	"chatFlyout": {
 		"archive": "Archiver",
 		"archiveDescription": "Les notifications sont désactivées pour les chats archivés. Le chat sera supprimé dans 12 mois.",
+		"archiveLiveChatDescription": "Le chat en direct prend aussi fin pour l'invité. Il reste lisible dans les archives et est supprimé au plus tard après 48 heures.",
 		"askerProfil": "Profil de la conseillère",
 		"dataProtection": "Protection des données",
 		"dearchive": "Désarchiver",
@@ -592,6 +604,7 @@
 			"message": " est absent"
 		},
 		"assignedLabel": "Votre conseiller ou conseillère",
+		"label": "Conseiller ou conseillère",
 		"jobTitle": "Conseiller ou conseillère"
 	},
 	"date": {
@@ -1222,6 +1235,7 @@
 					"veryLate": "très en retard"
 				},
 				"dogMinutes": "{{value}} minutes canines",
+				"ended": "Ce cercle de parole est terminé.",
 				"romanMinutes": "{{value}} minutes",
 				"rulesLabel": "Règles du chat"
 			},
@@ -1247,6 +1261,8 @@
 			}
 		},
 		"joinError": {
+			"admissionExpired": "Votre admission a expiré. Vous attendez de nouveau que l'animateur·rice vous fasse entrer.",
+			"noAccess": "Vous avez besoin d'une invitation pour participer à ce groupe.",
 			"overlay": {
 				"buttonLabel": "Fermer",
 				"headline": "Une erreur s'est produite. Veuillez réessayer."
@@ -1266,6 +1282,7 @@
 		},
 		"listItem": {
 			"activeLabel": "Actif",
+			"endedLabel": "Terminé",
 			"subjectEmpty": {
 				"other": "Le chat a été créé.",
 				"self": "Vous avez créé le chat."
@@ -1646,12 +1663,12 @@
 				}
 			},
 			"elementCall": {
-				"stackLabel": "Element Call avec WebRTC et LiveKit",
+				"stackLabel": "Appel vidéo chiffré dans le navigateur",
 				"stepsHeadline": "Fonctionnement de l'appel vidéo",
 				"troubleshootingHeadline": "Si quelque chose ne fonctionne pas",
 				"asker": {
 					"headline": "Appel vidéo",
-					"intro": "Les appels vidéo passent maintenant directement par Element Call. Element Call utilise WebRTC et LiveKit, il n'est donc pas nécessaire de changer de navigateur ni d'installer un logiciel supplémentaire.",
+					"intro": "L'appel vidéo est chiffré et fonctionne directement dans votre navigateur. Vous n'avez besoin ni d'une application supplémentaire ni d'un autre navigateur.",
 					"steps": {
 						"open": "Ouvrez la consultation en ligne comme d'habitude.",
 						"permissions": "Autorisez la caméra et le microphone lorsque votre navigateur vous le demande.",
@@ -1661,11 +1678,11 @@
 				},
 				"consultant": {
 					"headline": "Appel vidéo",
-					"intro": "Les appels vidéo passent maintenant directement par Element Call. Element Call utilise WebRTC et LiveKit, il n'est donc pas nécessaire de changer de navigateur ni d'installer un logiciel supplémentaire.",
+					"intro": "L'appel vidéo est chiffré et fonctionne directement dans votre navigateur. Vous n'avez besoin ni d'une application supplémentaire ni d'un autre navigateur.",
 					"steps": {
 						"open": "Ouvrez la consultation dans ORISO comme d'habitude.",
 						"permissions": "Autorisez la caméra et le microphone lorsque votre navigateur vous le demande.",
-						"call": "Lancez l'appel vidéo dans le chat. Element Call ouvre automatiquement l'appel.",
+						"call": "Lancez l'appel vidéo dans le chat. Il s'ouvre automatiquement.",
 						"copyLink": "Si vous souhaitez ouvrir le lien de connexion sur un autre appareil, copiez-le ici :"
 					}
 				},
@@ -2287,7 +2304,6 @@
 		"chatEnded": "Le chat est terminé",
 		"consultantRenamedTitle": "Nom modifié",
 		"consultantRenamedDescription": "{{oldName}} s'appelle désormais {{newName}}.",
-		"anonymousUser": "Utilisateur",
 		"supervisionEnabledTitle": "Supervision activée !",
 		"supervisionEnabledDescription": "{{name}} a été ajouté·e à ce chat en tant que conseiller·ère superviseur·e.",
 		"supervisionDisabledTitle": "Supervision terminée !",
@@ -2359,8 +2375,14 @@
 		"thread": {
 			"unknownRoot": "Message précédent",
 			"targetLabel": "Destination : Fil de discussion",
-			"listToggle": "Fils de discussion",
+			"pennant": "Fil {{n}}",
+			"pennantLabel": "{{preview}}, {{replies}} – Fil {{n}}",
+			"pennantUnread": "nouvelles réponses",
+			"more": "{{count}} autres fils",
+			"more_one": "1 autre fil",
+			"moreShort": "+{{count}}",
 			"replies": "{{count}} réponses",
+			"replies_one": "{{count}} réponse",
 			"lastReplyAt": "Dernière réponse à {{time}}",
 			"title": "Fil de discussion",
 			"placeholder": "Répondre dans le fil",
@@ -2426,6 +2448,8 @@
 	"navigation": {
 		"mobileMenu": "Navigation",
 		"mobileMore": "Plus",
+		"railMore": "Plus",
+		"railMoreMenu": "Autres éléments de la barre de menu",
 		"appointments": "Vidéo - Dates",
 		"asker": {
 			"sessions": {
@@ -2803,7 +2827,10 @@
 			},
 			"appointmentCancelledAbsence": {
 				"title": "Rendez-vous annulé",
-				"text": "La personne qui vous accompagne est absente à ce moment-là, le rendez-vous a donc été annulé. Vous pouvez fixer un nouveau rendez-vous dans la conversation."
+				"text": "La personne qui vous accompagne est absente à ce moment-là, le rendez-vous a donc été annulé. Vous pouvez fixer un nouveau rendez-vous dans la conversation.",
+				"withTime": {
+					"text": "Votre rendez-vous du {{appointmentDate}} à {{appointmentTime}} a été annulé, car la personne qui vous accompagne est absente à ce moment-là. Vous pouvez fixer un nouveau rendez-vous dans la conversation."
+				}
 			},
 			"absenceAppointmentsCancelled": {
 				"title": "Rendez-vous annulés pendant votre absence",
@@ -2880,6 +2907,7 @@
 			"preview": {
 				"authors": "Personnes dans cet aperçu",
 				"unavailable": "L'aperçu de la conversation n'est pas encore disponible — ouvrez le chat pour lire.",
+				"loading": "Chargement de la conversation …",
 				"empty": "Pas encore de messages dans cette conversation.",
 				"image": "Image jointe",
 				"file": "Fichier",
@@ -2984,6 +3012,10 @@
 			"initials": "Initiales"
 		},
 		"appLanguage": {
+			"viaSidebar": {
+				"label": "Langue dans la barre de menu",
+				"description": "Affiche le choix de la langue comme élément propre dans la barre de menu. Désactivé, vous choisissez toujours la langue ici, dans votre profil."
+			},
 			"info": "Définissez ici la langue de l'application.",
 			"title": "Langue"
 		},
@@ -3803,7 +3835,8 @@
 			"asker": "Sam Muster (exercice)",
 			"colleague": "Alex (exercice)",
 			"supervisor": "Robin (exercice)",
-			"secondSupervisor": "Kim (exercice)"
+			"secondSupervisor": "Kim (exercice)",
+			"colleagueClient": "Kim (exercice)"
 		},
 		"asker": {
 			"firstMessage": "Bonjour, j’ai une question générale sur votre offre. Comment se déroule un accompagnement chez vous, et sous quel délai puis-je espérer une réponse ? Merci d’avance.",
@@ -4380,6 +4413,103 @@
 		"stepScroll": {
 			"back": "Étapes précédentes",
 			"forward": "Étapes suivantes"
+		},
+		"callEntry": {
+			"kicker": {
+				"video": "Appel vidéo",
+				"audio": "Appel audio"
+			},
+			"statusLine": {
+				"video": "Vérifiez l’image et le son, puis rejoignez.",
+				"audio": "Vérifiez le son, puis rejoignez."
+			},
+			"title": {
+				"video": "Test rapide de l’image et du son",
+				"audio": "Vous entend-on bien ?"
+			},
+			"intro": {
+				"video": "Personne ne vous voit avant que vous rejoigniez.",
+				"audio": "Son uniquement, sans image. Personne ne vous entend avant que vous rejoigniez."
+			},
+			"cameraOff": "Votre caméra est éteinte",
+			"cameraOn": "Allumer la caméra",
+			"cameraOffToggle": "Éteindre la caméra",
+			"cameraMissing": "Caméra non disponible",
+			"speaker": "Haut-parleur",
+			"micHeard": "Nous vous entendons.",
+			"micWaiting": "Dites quelque chose pour tester.",
+			"micMuted": "Vous rejoignez en sourdine et pouvez réactiver le micro à tout moment.",
+			"speakerTest": "Jouer un son test",
+			"speakerPlaying": "Lecture …",
+			"speakerQuestion": "Avez-vous entendu le son ?",
+			"speakerYes": "Oui",
+			"speakerNo": "Non",
+			"speakerHeard": "Votre haut-parleur fonctionne.",
+			"speakerNotHeard": "Montez le volume ou choisissez un autre appareil ci-dessus, puis testez à nouveau.",
+			"headsetTip": "Avec un casque, personne autour de vous n’entend la conversation.",
+			"suggestHint": "Touchez, nous le créons pour vous :",
+			"avatarHint": {
+				"video": "Voici comment on vous voit quand votre caméra est éteinte.",
+				"audio": "Voici comment on vous voit pendant l’appel."
+			},
+			"passwordHelper": "Il vous permet de revenir plus tard dans votre boîte de réception.",
+			"passwordMissingHint": "Veuillez saisir un mot de passe – ou touchez « Les 3 » ci-dessus pour en créer un.",
+			"passwordOnlyMissingHint": "Veuillez saisir un mot de passe – ou touchez « Mot de passe » ci-dessus pour en créer un.",
+			"passwordWeakHint": "Le mot de passe ne respecte pas encore toutes les règles.",
+			"join": {
+				"video": "Rejoindre l’appel vidéo",
+				"audio": "Rejoindre l’appel audio"
+			},
+			"consent": {
+				"heading": "Connexion presque établie.",
+				"subtitle": "Veuillez accepter pour rejoindre.",
+				"decline": "Refuser",
+				"missing": "L’appel ne peut pas commencer sans votre accord."
+			},
+			"missing": "Il manque encore : {{items}}",
+			"missingName": "User-ID",
+			"missingPassword": "Mot de passe",
+			"missingPostcode": "Code postal",
+			"missingMicrophone": "Micro (dites quelques mots)",
+			"allSet": "Tout est prêt",
+			"joining": "Connexion …",
+			"waiting": {
+				"label": "Vous pourrez bientôt entrer"
+			},
+			"turnedDown": "On ne vous a pas fait entrer. Vous pouvez frapper à nouveau.",
+			"waitEnded": "L’attente est terminée. Vous pouvez frapper à nouveau.",
+			"blocker": {
+				"thenRetry": "Choisissez ensuite « {{action}} ».",
+				"toMessages": "Vers mes messages",
+				"permissionDenied": {
+					"title": "Votre navigateur a bloqué le microphone",
+					"body": "Sans microphone, personne ne peut vous entendre.",
+					"step1": "Ouvrez l’icône du cadenas à côté de l’adresse.",
+					"step2": "Autorisez le microphone (et la caméra pour la vidéo)."
+				},
+				"noDevice": {
+					"title": "Aucun microphone trouvé",
+					"body": "Branchez un casque ou ouvrez le lien sur votre téléphone."
+				},
+				"deviceBusy": {
+					"title": "Votre microphone est déjà utilisé",
+					"body": "Une autre application ou un autre appel l’utilise sans doute.",
+					"step1": "Fermez l’autre appel ou l’application."
+				},
+				"notOpenYet": {
+					"title": "La salle n’est pas encore ouverte",
+					"body": "Laissez cette page ouverte. Nous vous ferons entrer le moment venu.",
+					"action": "Attendre"
+				},
+				"callEnded": {
+					"title": "Cet appel est terminé",
+					"body": "Vous pouvez écrire un message à votre conseiller."
+				},
+				"linkInvalid": {
+					"title": "Ce lien n’est plus valide",
+					"body": "Demandez un nouveau lien à votre conseiller."
+				}
+			}
 		}
 	},
 	"releaseNote": {
@@ -4396,6 +4526,8 @@
 		"offer": {
 			"title": "Transfert de dossier",
 			"pending": "Un collègue souhaite vous transférer cette consultation.",
+			"pendingReason": "Motif : {{reason}}",
+			"noRecipients": "Personne ne peut reprendre ce dossier pour le moment : aucun collègue de ce centre n'a le domaine de ce dossier. Un administrateur peut ajouter le domaine au collègue.",
 			"accept": "Accepter",
 			"decline": "Refuser",
 			"awaitingClientConsent": "Vous avez accepté. L’accès reste bloqué jusqu’au consentement de la personne conseillée.",
@@ -5028,9 +5160,6 @@
 			"maxValue": "99+"
 		},
 		"supervisor": {
-			"reason": {
-				"title": "Motif de la supervision"
-			},
 			"startChat": {
 				"title": "Démarrer le chat",
 				"hint": "Utilisez le champ de message en bas pour envoyer le premier message de supervision."
@@ -5163,9 +5292,6 @@
 			"emptyFilterResult": "Aucune consultation ne correspond à votre recherche ou aux filtres.",
 			"draftMetadataOnly": "Message non envoyé enregistré."
 		},
-		"anonymous": {
-			"tag": "Anonyme"
-		},
 		"item": {
 			"internalGroup": {
 				"mine": "Mon groupe",
@@ -5228,6 +5354,7 @@
 						"incomplete": "Veuillez choisir une date et une heure.",
 						"past": "Le rendez-vous doit se situer dans le futur.",
 						"order": "La fin doit être postérieure au début.",
+						"tooLong": "Un rendez-vous dure au maximum 12 heures. Veuillez modifier le début ou la fin.",
 						"conflict": "Ce rendez-vous ne peut plus être modifié : il a été annulé ou la consultation est terminée.",
 						"failed": "Le rendez-vous n’a pas pu être enregistré. Veuillez réessayer."
 					}
@@ -5264,6 +5391,7 @@
 			"hint": "Ce chat a été supprimé. Les données personnelles et les messages ne sont plus disponibles.",
 			"preview": "Le chat a été supprimé",
 			"previewArchived": "Supprimé · aux archives",
+			"archiveDescription": "La carte quitte votre liste et apparaît ensuite dans les archives.",
 			"topicUnknown": "supprimé"
 		},
 		"draft": {
@@ -5985,6 +6113,8 @@
 			"next": "Continuer",
 			"of": "de",
 			"prev": "Retour",
+			"skipStep": "Passer cette étape",
+			"finishAfterSkip": "Cliquez sur « Prêt » pour terminer l’exercice. Vous pouvez le relancer à tout moment.",
 			"step": "Étape"
 		},
 		"subtitle": "Pour vous expliquer les différentes fonctions, nous vous avons préparé une petite visite guidée. <br /> Vous pouvez l'interrompre à tout moment ou la relancer dans votre profil.",
@@ -6211,7 +6341,7 @@
 				}
 			},
 			"endChat": {
-				"label": "Terminer le chat",
+				"label": "Supprimer le compte",
 				"ending": "Fin en cours …",
 				"consultant": {
 					"label": "Terminer le chat",
@@ -6227,9 +6357,9 @@
 					}
 				},
 				"confirm": {
-					"headline": "Voulez-vous vraiment terminer le chat ?",
-					"copy": "L'entretien sera clos. Vous ne pourrez pas poursuivre ce chat anonyme.",
-					"buttonConfirm": "Terminer le chat",
+					"headline": "Voulez-vous vraiment supprimer votre compte ?",
+					"copy": "Le chat sera terminé et votre compte supprimé. Après 48 heures, il sera effacé définitivement. L'entretien reste archivé chez la personne conseillère.",
+					"buttonConfirm": "Supprimer le compte",
 					"buttonCancel": "Annuler"
 				},
 				"success": {
@@ -6469,6 +6599,7 @@
 		},
 		"appointment": {
 			"title": "Prendre rendez-vous avec la supervision",
+			"titleShort": "Rendez-vous de supervision",
 			"with": "Avec",
 			"description": "Choisissez le jour, l'heure et le type. Le rendez-vous apparaît ensuite dans les deux agendas.",
 			"unreachable": "{{name}} n'est pas accessible depuis votre agenda. Un rendez-vous n'est pas possible ici ; écrivez à {{name}} dans le chat de supervision.",
@@ -6493,6 +6624,14 @@
 					"description": "Vous pouvez aussi y déplacer le rendez-vous."
 				}
 			}
+		},
+		"reason": {
+			"label": "Motif",
+			"standing": "Supervision standard (mise en place par le service de conseil)",
+			"peerSupport": "Accompagnement par les pairs",
+			"clinicalOversight": "Supervision professionnelle",
+			"safeguardingU25": "Protection U25 (principe des quatre yeux)",
+			"training": "Formation"
 		}
 	},
 	"teamDiscussion": {
@@ -6723,6 +6862,10 @@
 			"chapters": "Chapitres de ce document",
 			"fullscreen": "Lire en plein écran",
 			"exitFullscreen": "Quitter le plein écran"
+		},
+		"page": {
+			"agencySection": "Votre service de consultation",
+			"platformSection": "Plateforme"
 		}
 	},
 	"dpaSign": {
@@ -6860,12 +7003,29 @@
 	},
 	"tour": {
 		"mailCounselling": {
+			"practice": {
+				"open": {
+					"title": "Ouvrir une nouvelle demande",
+					"intro": "Ouvrez la nouvelle demande d’exercice de Sam dans « Demandes ». Tout reste dans l’exercice."
+				},
+				"accept": {
+					"title": "Lire et accepter la demande",
+					"intro": "Lisez le message de Sam. Sélectionnez « Accepter la demande » pour prendre en charge la consultation et répondre."
+				},
+				"reply": {
+					"title": "Répondre à Sam",
+					"intro": "Écrivez et envoyez une courte réponse. Sam répond automatiquement dans cet exercice."
+				},
+				"result": {
+					"intro": "Les demandes acceptées figurent dans la liste des conversations. Ouvrez une conversation pour lire les messages et les réponses."
+				}
+			},
 			"title": "Conseil par messagerie",
 			"summary": "Ce qui a changé dans le conseil par messagerie — de la première demande aux archives.",
 			"step": {
 				"whatsNew": {
 					"title": "Quoi de neuf ?",
-					"intro": "Vous connaissez déjà le conseil par messagerie de la plateforme précédente. Cette courte visite vous montre où se trouvent désormais vos étapes de travail habituelles — et ce qui est vraiment nouveau."
+					"intro": "Cette visite indique où trouver les nouvelles demandes, les consultations en cours et les archives, et présente les outils de rédaction."
 				},
 				"enquiries": {
 					"title": "Premières demandes",
@@ -6929,6 +7089,34 @@
 				"done": {
 					"title": "En bref",
 					"intro": "Proposez vos dossiers dans la consultation via « + » → « Transférer la consultation ». Demandez ceux de vos collègues via la recherche de personnes. Suivez l'état dans la chronologie."
+				},
+				"practiceIntro": {
+					"title": "S’exercer au transfert de dossiers",
+					"intro": "Proposez à Alex de reprendre l’un de vos dossiers. Demandez ensuite l’accès à l’un de ses dossiers. Lors d’un vrai transfert, vous restez responsable jusqu’à l’obtention des accords nécessaires. Les personnes et les dossiers sont fictifs."
+				},
+				"practiceOffer": {
+					"intro": "Dans l’en-tête du chat, ouvrez « Ajouter ou transmettre » (+) et choisissez « Transférer la consultation ». Sélectionnez Alex et un motif, puis cliquez sur « Envoyer la proposition »."
+				},
+				"practiceOfferPending": {
+					"title": "Proposition envoyée",
+					"intro": "Alex décide maintenant, d’ici là vous restez responsable, et « Retirer l’offre » annule la proposition. Fermez la fenêtre avec « Fermer » et continuez."
+				},
+				"practiceSearch": {
+					"intro": "Saisissez « Alex » ici et validez avec la coche ✓ ou la touche Entrée. La liste affiche alors le dossier d’Alex auquel vous pouvez demander l’accès."
+				},
+				"practiceRequestAccess": {
+					"intro": "Choisissez le dossier d’Alex avec « Sélectionner le dossier ». Le formulaire de demande d’accès s’ouvre à droite."
+				},
+				"practiceRequest": {
+					"title": "Indiquer une raison",
+					"intro": "Choisissez un motif et ajoutez une explication si le champ apparaît. Cliquez ensuite sur « Demander l'accès »."
+				},
+				"practiceStatus": {
+					"intro": "La demande d’exercice est maintenant en attente d’autorisation. Pour les dossiers réels, la chronologie affiche les réponses à vos propositions de transfert et demandes d’accès."
+				},
+				"practiceDone": {
+					"title": "Bravo !",
+					"intro": "Vous avez proposé votre consultation et demandé l’accès à un dossier. Le bouton ci-dessous termine l’exercice."
 				}
 			}
 		},
@@ -6961,12 +7149,12 @@
 					"intro": "Cliquez sur l’icône de supervision ronde dans la ligne de la consultation d’exercice. Elle ouvre le chat de supervision à côté de la consultation."
 				},
 				"write": {
-					"title": "Écrire à la supervision",
-					"intro": "Écrivez ici un court message à Robin (exercice) et envoyez-le. Vous seuls voyez ce chat, pas la personne qui demande conseil."
+					"title": "Écrire à Robin",
+					"intro": "Écrivez un court message à Robin. Si les boutons sont disponibles, vous pouvez aussi essayer un message vocal ou un appel audio ou vidéo."
 				},
 				"sameAccess": {
-					"title": "La même vue",
-					"intro": "Robin a répondu. Dans ses propres cas supervisés, votre superviseur·e voit ce cas comme vous."
+					"title": "Chat de supervision",
+					"intro": "Si Robin répond, le message apparaît ici. Vous et Robin êtes les seuls à voir le chat de supervision."
 				},
 				"change": {
 					"title": "Changer de superviseur·e",
@@ -6974,15 +7162,19 @@
 				},
 				"calls": {
 					"title": "Appels en supervision",
-					"intro": "Votre organisme peut autoriser les appels audio et vidéo dans le chat de supervision, même s’ils sont désactivés avec les personnes qui demandent conseil. L’administration en décide ; personne n’est appelé pendant l’exercice."
+					"intro": "Essayez les boutons d’appel visibles. L’exercice ne fait sonner le téléphone de personne."
 				},
 				"appointment": {
 					"title": "Rendez-vous avec la supervision",
-					"intro": "Ouvrez ⋮ dans le chat de supervision et choisissez « Prendre rendez-vous avec le ou la superviseur·e ». Choisissez « Vidéo » ou « Téléphone » et enregistrez ; le rendez-vous reste dans l’exercice."
+					"intro": "Dans le menu ⋮, choisissez de prendre rendez-vous avec la supervision. Créez un rendez-vous d’exercice ou continuez."
+				},
+				"appointmentCalendar": {
+					"title": "Rendez-vous dans le chat",
+					"intro": "Ouvrez « Ajouter au calendrier » pour voir les options. Choisissez « Suivant » pour continuer."
 				},
 				"done": {
 					"title": "Bravo !",
-					"intro": "Vous connaissez maintenant les principaux chemins de la supervision. Le bouton ci-dessous termine l’exercice."
+					"intro": "L’icône de supervision de vos dossiers ouvre le chat de supervision."
 				}
 			}
 		},
@@ -7268,21 +7460,44 @@
 					"title": "S’exercer au calendrier",
 					"intro": "Ceci est un exercice : toutes les personnes sont fictives, rien n’est envoyé ni enregistré. Vous créez des rendez-vous et une invitation directe, annulez un rendez-vous, ajoutez une plage bloquée, une pause et une absence, et activez la confirmation automatique."
 				},
+				"practiceNav": {
+					"intro": "Dans la navigation, ouvrez « Mes rendez-vous » pour accéder au calendrier d’exercice."
+				},
 				"practiceOverview": {
 					"title": "Vos rendez-vous",
 					"intro": "À gauche « À venir » et vos horaires de travail, à droite le calendrier avec toutes les entrées. En haut, « Nouveau » crée une entrée, la vue se change et ⋮ ouvre les réglages."
 				},
+				"practiceAppointmentOpen": {
+					"title": "Nouvelle entrée",
+					"intro": "Cliquez sur « Nouveau » pour ouvrir le formulaire et choisir le type d’entrée à ajouter."
+				},
+				"practiceAppointmentConversation": {
+					"title": "Choisir une consultation",
+					"intro": "Ouvrez « Consultation » et choisissez la personne fictive."
+				},
+				"practiceAppointmentTime": {
+					"title": "Date et heure",
+					"intro": "Choisissez le jour dans le calendrier et modifiez le début et la fin si vous souhaitez un autre horaire."
+				},
+				"practiceAppointmentKind": {
+					"title": "Type de rendez-vous",
+					"intro": "Le type choisi détermine comment se déroule la consultation : sur place, par vidéo, par téléphone ou par chat. Choisissez « Vidéo » pour cet exercice."
+				},
 				"practiceAppointment": {
 					"title": "Ajouter un rendez-vous",
-					"intro": "Cliquez sur « Nouveau », choisissez la personne fictive sous « Consultation » et cliquez sur « Créer ». Laissez « Inviter d’autres personnes par lien » désactivé cette fois."
+					"intro": "Cliquez sur « Créer » (« Créer quand même » en cas de chevauchement). Laissez « Inviter d’autres personnes par lien » désactivé cette fois-ci."
 				},
 				"practiceCall": {
 					"title": "L’appel du rendez-vous",
 					"intro": "À l’heure du rendez-vous, vous lancez l’appel vidéo dans le chat ou depuis le rendez-vous avec « Démarrer un appel vidéo », et le téléphone de la personne qui demande conseil sonne. « Perspective : personne qui demande conseil » montre ce qu’elle voit."
 				},
+				"practiceInvitationOpen": {
+					"title": "Nouveau rendez-vous avec un lien",
+					"intro": "Cliquez de nouveau sur « Nouveau ». Cette fois, vous ajouterez un lien d’exercice."
+				},
 				"practiceInvitation": {
 					"title": "Créer une invitation directe",
-					"intro": "Rouvrez « Nouveau », choisissez la même personne, activez « Inviter d’autres personnes par lien » et cliquez sur « Créer » (« Créer quand même » en cas de chevauchement). Le lien affiché ensuite est un lien d’exercice et ne mène nulle part."
+					"intro": "Choisissez la même personne fictive, et « Vidéo », puis activez « Inviter d’autres personnes par lien » et cliquez sur « Créer » (« Créer quand même » en cas de chevauchement). Le lien d’exercice ne mène nulle part."
 				},
 				"practiceCancel": {
 					"title": "Annuler un rendez-vous",
@@ -7310,7 +7525,7 @@
 				},
 				"practiceDone": {
 					"title": "Terminé",
-					"intro": "Vous avez créé des rendez-vous et une invitation directe, annulé un rendez-vous, ajouté une plage bloquée, une pause et une absence, et activé la confirmation automatique. Dans le vrai calendrier, la personne qui demande conseil est informée de chaque rendez-vous dans le chat."
+					"intro": "Dans le vrai calendrier, la personne qui demande conseil est informée de chaque rendez-vous dans le chat."
 				}
 			}
 		},
@@ -7324,7 +7539,7 @@
 				},
 				"availabilitySettings": {
 					"title": "Votre disponibilité",
-					"intro": "Activez ou désactivez ici « Je suis disponible ». Seules les personnes disponibles reçoivent des chats en direct. Si vous le souhaitez, placez l'interrupteur dans la barre de menu."
+					"intro": "Dans votre profil, « Je suis disponible » détermine si vous recevez des propositions de chat en direct. Ce réglage est en lecture seule pendant le parcours."
 				},
 				"availabilityToggle": {
 					"title": "Interrupteur dans la barre de menu",
@@ -7353,16 +7568,25 @@
 					"title": "Répondre",
 					"intro": "Le chat est en cours : écrivez une courte réponse à la personne et envoyez-la. La réponse reste dans l'exercice et n'est enregistrée nulle part."
 				},
+				"sidebarPreference": {
+					"intro": "L’option située sous l’interrupteur de disponibilité place celui-ci dans la barre de menu. Ce réglage est en lecture seule pendant le parcours."
+				},
+				"practiceSidebarPreference": {
+					"intro": "Essayez « Gérer le Live-Chat depuis la barre de menu » ou passez cette étape. Votre choix s’applique uniquement à cet exercice."
+				},
+				"practiceSidebarControl": {
+					"intro": "L’interrupteur se trouve maintenant dans la barre de menu. Vous pouvez y régler votre disponibilité sans ouvrir votre profil."
+				},
 				"practiceAvailability": {
 					"title": "Se rendre disponible",
-					"intro": "Seules les personnes disponibles reçoivent des chats en direct. Activez « Je suis disponible » ici ou dans la barre de menu ; pendant l'exercice, votre statut réel ne change pas."
+					"intro": "Activez « Je suis disponible ». Seules les personnes disponibles reçoivent des chats en direct. Votre statut réel reste inchangé pendant l’exercice."
 				},
 				"practiceEnd": {
 					"intro": "Cliquez en haut à droite sur ⋮ (« Autres fonctions »), puis sur « Terminer le chat », et confirmez avec « Terminer le chat ». Fermez ensuite la fenêtre avec « Retour aux chats »."
 				},
 				"practiceDone": {
 					"title": "C'est fait",
-					"intro": "Vous avez pris en charge un chat en direct, vous y avez répondu et vous l'avez terminé. Votre statut réel reste inchangé."
+					"intro": "Votre disponibilité réelle et vos réglages restent inchangés."
 				}
 			}
 		},
@@ -7721,6 +7945,49 @@
 				"headline": "Vous êtes connectée en tant que conseillère.",
 				"text": "Ce lien vous déconnecterait ici et vous ne seriez plus en ligne. Pour le tester, ouvrez-le dans une fenêtre privée."
 			}
+		},
+		"ended": {
+			"title": "Ce chat est terminé",
+			"byCounsellor": "La personne conseillère a mis fin au chat. Votre compte est donc supprimé.",
+			"description": "Le chat est terminé. Votre compte est donc supprimé.",
+			"deletionNotice": "Il sera effacé définitivement après 48 heures. L'entretien est archivé chez la personne conseillère. Vous pouvez seulement vous déconnecter.",
+			"deletedTitle": "Votre compte est supprimé",
+			"deletedByGuest": "Vous avez supprimé votre compte et mis fin au chat.",
+			"logout": "Se déconnecter"
+		},
+		"leave": {
+			"title": "Votre chat en direct avec {{name}} est toujours en cours",
+			"description": "Vous avez quitté le chat en direct. Que doit-il se passer ? Vous ne pouvez mener qu'un seul chat en direct à la fois.",
+			"endAndNext": "Terminer le chat et accepter la personne suivante",
+			"end": "Terminer le chat",
+			"keep": "Laisser le chat en cours",
+			"finishFailed": "Le chat en direct n'a pas pu être terminé. Veuillez réessayer."
+		},
+		"oneAtATime": {
+			"title": "Terminer le chat en direct en cours ?",
+			"description": "Vous ne pouvez mener qu'un seul chat en direct à la fois. Si vous acceptez cette personne, votre chat en direct avec {{name}} sera terminé.",
+			"confirm": "Terminer le chat et accepter",
+			"cancel": "Annuler"
+		},
+		"queue": {
+			"asleep": "Inactif · place gardée {{time}}",
+			"inactiveTitle": "Inactif – les autres passent maintenant avant vous",
+			"inactiveSpeech": "Attention : vous avez été mis en inactif dans la file d'attente, car vous avez quitté la page. Tant que vous êtes inactif, les autres passent avant vous. Revenez dans les 15 minutes pour garder votre place.",
+			"lastMinuteTitle": "Encore 1 minute – sinon vous serez déconnecté",
+			"lastMinuteSpeech": "Encore une minute. Revenez maintenant, s'il vous plaît. Sinon votre accès sera supprimé et vous devrez vous inscrire à nouveau.",
+			"backActive": "Vous êtes de nouveau actif. Votre place dans la file d'attente a été gardée.",
+			"readyTitle": "Conversation prête – veuillez rejoindre",
+			"readySpeech": "Votre conversation est prête. Veuillez rejoindre le chat en direct maintenant.",
+			"expiredNotice": "Vous êtes resté inactif trop longtemps. Votre accès a été supprimé. Veuillez vous inscrire à nouveau.",
+			"expiredNoticeClose": "Fermer",
+			"idlePingTitle": "Êtes-vous toujours là ?",
+			"idlePing": "Êtes-vous toujours là ? Dans 30 secondes, votre place dans la file d'attente sera rendue inactive et d'autres personnes passeront avant vous. Après 15 minutes sans activité, votre accès sera supprimé. Touchez ou cliquez pour rester actif·ve.",
+			"idleInactive": "Attention : vous avez été rendu·e inactif·ve dans la file d'attente, car vous n'avez rien fait sur la page pendant trois minutes. Tant que vous êtes inactif·ve, d'autres personnes passent avant vous. Votre place est encore réservée {{minutes}} minutes, ensuite votre accès sera supprimé. Touchez ou cliquez pour redevenir actif·ve.",
+			"soundOff": "Son désactivé",
+			"soundOn": "Son activé"
+		},
+		"archive": {
+			"deletedBy": "Supprimé au plus tard le {{date}}"
 		}
 	},
 	"calls": {
@@ -7763,8 +8030,8 @@
 			"fullScreen": "Plein écran",
 			"iframeTitle": "Appel vidéo de groupe",
 			"connecting": "Connexion…",
-			"settingUp": "Préparation de l'appel",
-			"startFailed": "Impossible de démarrer l'appel : {{message}}"
+			"startFailed": "Impossible de démarrer l'appel : {{message}}",
+			"openInAnotherTab": "Cet appel est déjà ouvert dans un autre onglet. Veuillez continuer là-bas."
 		},
 		"video": {
 			"noRoomTitle": "Aucun identifiant de salle",
@@ -7841,7 +8108,32 @@
 			"previous": "Personne précédente",
 			"next": "Personne suivante",
 			"participants": "Participant·es",
-			"participantsWaiting": "Participant·es – en attente : {{count}}"
+			"participantsWaiting": "Participant·es – en attente : {{count}}",
+			"mute": "Couper le son",
+			"declineArea": "Refuser",
+			"messageLabel": "Message (facultatif)",
+			"messagePlaceholder": "Je ne peux pas parler pour le moment",
+			"messageHint": "Envoyé dans le chat comme un message normal.",
+			"quietLabel": "Éviter les interruptions",
+			"quietHint": "Cette personne ne peut pas frapper à nouveau d’ici là.",
+			"quietOff": "Désactivé",
+			"quietMinutes_one": "{{count}} minute",
+			"quietMinutes_other": "{{count}} minutes",
+			"quietToday": "Plus aujourd’hui",
+			"quietLess": "Plus court",
+			"quietMore": "Plus long",
+			"quietCustom": "Saisir les minutes",
+			"declineConfirm": "Refuser",
+			"declineAreaGone": "Un message n’est plus possible ici pour le moment.",
+			"declineMessageDropped": "Refusé – un message n’était pas possible pour le moment et n’a pas été envoyé.",
+			"declineMessageFailed": "Refusé – mais le message n’a pas pu être remis.",
+			"declineAlreadySettled": "Cette demande était déjà traitée – le message n’a pas été envoyé.",
+			"declineCancel": "Annuler",
+			"blockedUntil": "muet jusqu’à {{time}}",
+			"blockChip": "Frapper bloqué jusqu’à {{time}}",
+			"lift": "Lever",
+			"quietHintSilent": "D’ici là, cette personne frappe sans son.",
+			"emergency": "Joindre les numéros d’urgence"
 		},
 		"admission": {
 			"label": "Frapper avant d’entrer",
@@ -8124,9 +8416,15 @@
 		"declined": {
 			"title": "Pas pour le moment",
 			"descriptionCall": "Votre conseiller ne peut pas vous admettre pour le moment. Réessayez plus tard ou envoyez un message.",
+			"descriptionCallMessage": "Votre conseiller ne peut pas parler pour le moment.",
 			"descriptionGroup": "L'animation du groupe ne peut pas vous admettre pour le moment. Réessayez plus tard."
 		},
 		"knockAgain": "Frapper à nouveau",
+		"leaveMessage": "Laisser un message",
+		"blocked": {
+			"title": "Votre conseiller n’est pas joignable avant {{time}}",
+			"description": "Vous pouvez lui laisser un message."
+		},
 		"devices": {
 			"camera": "Caméra",
 			"microphone": "Micro",
@@ -8148,7 +8446,9 @@
 			"retry": "Vérifier à nouveau",
 			"knocking": "Demande envoyée, veuillez patienter …",
 			"notApplied": "Votre réglage de la caméra et du micro n’a pas été appliqué. Veuillez vérifier les deux dans l’appel."
-		}
+		},
+		"keepAccountReason": "Vous ne pouvez laisser un message qu’avec un compte – c’est ainsi que vous pourrez lire la réponse plus tard.",
+		"leaveMessageInstead": "Laisser plutôt un message"
 	},
 	"furtherCounselling": {
 		"menu": {
@@ -8281,7 +8581,7 @@
 			"offer": {
 				"status": "Vous êtes connecté·e en tant que conseiller·ère",
 				"title": "Rejoindre en tant que conseiller·ère",
-				"text": "Vous rejoignez l'appel avec votre propre compte et restez connecté·e. La personne qui vous a invité·e vous fait entrer. Vous ne verrez pas le chat de ce rendez-vous.",
+				"text": "Vous rejoignez l'appel avec votre propre compte et restez connecté·e. La personne qui vous a invité·e vous fait entrer. Vous ne verrez pas le chat de la conversation.",
 				"join": "Rejoindre en tant que conseiller·ère"
 			},
 			"waiting": {
@@ -8466,7 +8766,8 @@
 			"roomUnavailable": "La conversation est momentanément inaccessible. Veuillez réessayer dans un instant.",
 			"consent": {
 				"description": "Veuillez accepter la politique de confidentialité du service de consultation avant d’entrer dans la conversation. Chaque personne donne son accord pour elle-même.",
-				"rejected": "Sans votre accord, vous ne pouvez pas entrer dans cette conversation. Vous pouvez donner votre accord à tout moment."
+				"rejected": "Sans votre accord, vous ne pouvez pas entrer dans cette conversation. Vous pouvez donner votre accord à tout moment.",
+				"callHeadline": "Avant de rejoindre"
 			}
 		},
 		"notice": {
@@ -8603,6 +8904,7 @@
 				"incomplete": "Veuillez choisir une date et une heure.",
 				"past": "L’entrée doit se situer dans le futur.",
 				"order": "La fin doit être postérieure au début.",
+				"tooLong": "Un rendez-vous dure au maximum 12 heures. Veuillez modifier le début ou la fin.",
 				"conversation": "Veuillez choisir la consultation à laquelle le rendez-vous se rattache.",
 				"colleague": "Veuillez choisir un ou une collègue."
 			},
@@ -9307,7 +9609,16 @@
 			"createCircle": "Créer un cercle de parole",
 			"createGroupAppointment": "Créer un rendez-vous de groupe"
 		},
-		"appointmentChanged": "Rendez-vous modifié"
+		"appointmentChanged": "Rendez-vous modifié",
+		"retention": {
+			"notice": "Les rendez-vous plus anciens sont supprimés pour des raisons de protection des données."
+		},
+		"appointmentHistory": {
+			"lastAppointment": "Dernier rendez-vous le {{date}}",
+			"count_one": "{{count}} rendez-vous",
+			"count_many": "{{count}} rendez-vous",
+			"count_other": "{{count}} rendez-vous"
+		}
 	},
 	"guestAccountMode": {
 		"label": "Compte invité",
@@ -9496,5 +9807,10 @@
 		"blur": "Flouter l’arrière-plan",
 		"blurNote": "Fonctionne en appel vidéo. Pas disponible dans tous les navigateurs.",
 		"reset": "Réinitialiser le choix"
+	},
+	"appointmentRange": {
+		"nextDay": "{{end}} (le lendemain)",
+		"confirm": "Le rendez-vous se termine le lendemain. Est-ce correct ?",
+		"confirmYes": "Oui, c’est correct"
 	}
 }

@@ -591,8 +591,109 @@ export const InteractiveReplyPhone: Story = {
 	}
 };
 
-/** Activity preview shares the editor, but its timeline and composer are in flow. */
-const exercisePreviewComposer = async (canvasElement: HTMLElement) => {
+/**
+ * #2924: while its lookups are pending the preview fails closed. It shows
+ * one quiet pane instead of a "not one of your cases" notice that
+ * flipped to the chat a moment later on every click. A lookup that does
+ * not answer within 2 s ends in the fail-closed notice, never a blank pane.
+ */
+const pendingAccess = access(
+	readOnly('sessionUnknown', { contentHidden: true }),
+	{ settled: false }
+);
+const expectQuietPending = async (canvasElement: HTMLElement) => {
+	await expect(
+		canvasElement.querySelector('.conversationPreview--pending')
+	).not.toBeNull();
+	await expect(canvasElement.querySelector('.messageItem')).toBeNull();
+	// Only the screen-reader status speaks; no visible verdict yet.
+	await expect(
+		canvasElement.querySelector(
+			'.conversationPreview__notice:not(.sr-only)'
+		)
+	).toBeNull();
+	await expect(within(canvasElement).getByRole('status')).toBeInTheDocument();
+};
+
+export const PendingLookups: Story = {
+	decorators: [writablePreview()],
+	args: {
+		roomId: '!preview:oriso',
+		access: pendingAccess,
+		// Pinned: the 2 s fallback must not race the play and a11y checks.
+		pendingFallbackMs: null
+	},
+	play: async ({ canvasElement }) => expectQuietPending(canvasElement)
+};
+
+export const PendingLookupsPhone: Story = {
+	decorators: [writablePreview('100%')],
+	globals: { viewport: { value: 'phone390' } },
+	args: {
+		roomId: '!preview:oriso',
+		access: pendingAccess,
+		// Pinned: the 2 s fallback must not race the play and a11y checks.
+		pendingFallbackMs: null
+	},
+	play: async ({ canvasElement }) => expectQuietPending(canvasElement)
+};
+
+export const OpenThreadNarrowPhone: Story = {
+	decorators: [writablePreview('100%')],
+	globals: { viewport: { value: 'phone320' } },
+	args: {
+		roomId: '!preview:oriso',
+		access: access(can()),
+		openedThreadRootId: '$1'
+	},
+	play: async ({ canvas, canvasElement }) => {
+		await expectOpenedWithoutWriting(canvasElement);
+		const back = canvas.getByRole('button', {
+			name: /zurück zur unterhaltung|back to the conversation/i
+		});
+		const markRead = canvas.getByRole('button', {
+			name: /als gelesen markieren|mark conversation as read/i
+		});
+		const header = back.closest<HTMLElement>(
+			'.conversationPreview__header'
+		)!;
+		const authors = header.querySelector('.participantStack');
+		await expect(authors).toBeVisible();
+		await expect(back).toBeVisible();
+		await expect(markRead).toBeVisible();
+		await expect(back.scrollWidth).toBeLessThanOrEqual(
+			back.clientWidth + 1
+		);
+		const headerBox = header.getBoundingClientRect();
+		const backBox = back.getBoundingClientRect();
+		const readBox = markRead.getBoundingClientRect();
+		await expect(
+			Math.min(backBox.left, readBox.left)
+		).toBeGreaterThanOrEqual(headerBox.left - 1);
+		await expect(
+			Math.max(backBox.right, readBox.right)
+		).toBeLessThanOrEqual(headerBox.right + 1);
+		await expect(Math.min(backBox.top, readBox.top)).toBeGreaterThanOrEqual(
+			headerBox.top - 1
+		);
+		await expect(
+			Math.max(backBox.bottom, readBox.bottom)
+		).toBeLessThanOrEqual(headerBox.bottom + 1);
+		const horizontalOverlap =
+			Math.min(backBox.right, readBox.right) -
+			Math.max(backBox.left, readBox.left);
+		const verticalOverlap =
+			Math.min(backBox.bottom, readBox.bottom) -
+			Math.max(backBox.top, readBox.top);
+		await expect(horizontalOverlap > 0 && verticalOverlap > 0).toBe(false);
+	}
+};
+
+/**
+ * Product owner, 03.12.2026 (P0, like Slack): typing grows the field by six
+ * lines at most; from the seventh line on the text scrolls inside it.
+ */
+const typeTenLinesIntoPreview = async (canvasElement: HTMLElement) => {
 	await expectOpenedWithoutWriting(canvasElement);
 	await expectComposer(canvasElement);
 	const card = canvasElement.querySelector<HTMLElement>(
@@ -606,7 +707,7 @@ const exercisePreviewComposer = async (canvasElement: HTMLElement) => {
 	await userEvent.click(editor);
 	await userEvent.type(
 		editor,
-		'Zeile 1{enter}Zeile 2{enter}Zeile 3{enter}Zeile 4{enter}Zeile 5{enter}Zeile 6{enter}Zeile 7{enter}Zeile 8'
+		'Zeile 1{enter}Zeile 2{enter}Zeile 3{enter}Zeile 4{enter}Zeile 5{enter}Zeile 6'
 	);
 	await waitFor(() => {
 		expect(card.getBoundingClientRect().height).toBeGreaterThan(
@@ -617,6 +718,31 @@ const exercisePreviewComposer = async (canvasElement: HTMLElement) => {
 		);
 	});
 	const grown = card.getBoundingClientRect().height;
+	// Product owner, 03.12.2026 (P0, like Slack): six lines at most, then the
+	// text scrolls inside the field and the card stops growing.
+	await userEvent.type(editor, '{enter}Zeile 7{enter}Zeile 8');
+	await waitFor(() =>
+		expect(editor.scrollHeight).toBeGreaterThan(editor.clientHeight + 2)
+	);
+	const atSeven = card.getBoundingClientRect().height;
+	await userEvent.type(editor, '{enter}Zeile 9{enter}Zeile 10');
+	await waitFor(() =>
+		expect(Math.round(card.getBoundingClientRect().height)).toBe(
+			Math.round(atSeven)
+		)
+	);
+	// Line rounding only (6 × 19.6 px, the 2 px selected line): it stops
+	// growing instead of following the text.
+	expect(
+		Math.abs(card.getBoundingClientRect().height - grown)
+	).toBeLessThanOrEqual(3);
+	return { card, timeline, grown };
+};
+
+/** Activity preview shares the editor, but its timeline and composer are in flow. */
+const exercisePreviewComposer = async (canvasElement: HTMLElement) => {
+	const { card, timeline, grown } =
+		await typeTenLinesIntoPreview(canvasElement);
 	const handle = within(canvasElement).getByRole('button', {
 		name: /Ziehen, um den Editor zu vergrößern|drag to resize/i
 	});
@@ -638,6 +764,15 @@ export const InteractiveComposerGrowth: Story = {
 export const InteractiveComposerGrowthPhone: Story = {
 	...InteractiveReplyPhone,
 	play: async ({ canvasElement }) => exercisePreviewComposer(canvasElement)
+};
+
+/** Ten lines typed, nothing dragged: six show, the rest scrolls inside. */
+export const ComposerSixLinesThenScrollPhone: Story = {
+	...InteractiveReplyPhone,
+	name: 'Composer: six lines, then it scrolls inside (phone)',
+	play: async ({ canvasElement }) => {
+		await typeTenLinesIntoPreview(canvasElement);
+	}
 };
 
 export const InteractiveReact: Story = {

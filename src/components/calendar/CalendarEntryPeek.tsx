@@ -77,7 +77,8 @@ export const CalendarEntryPeek = ({
 				<CalendarPersonAvatar
 					className="calendarPeek__avatar"
 					name={person}
-					avatar={colleague ? undefined : entry.avatar}
+					avatar={entry.avatar}
+					colleague={colleague}
 					size={AVATAR_SIZES.session}
 				/>
 				<span className="calendarPeek__name">

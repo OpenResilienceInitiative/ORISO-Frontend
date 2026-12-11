@@ -1,12 +1,9 @@
 Randevunuz değişti
 ==================
 
-Lütfen yeni tarih ve saati not edin.
+Randevunun tarihi veya saati değişti.
 
 Bu randevuya katılıyorsunuz. Daha fazla bilgi için giriş yapın.
-
-Tarih: ${appointmentDate!''}
-Saat: ${appointmentTime!''}
 
 Randevuyu görüntüle:
 ${appointmentUrl!''}

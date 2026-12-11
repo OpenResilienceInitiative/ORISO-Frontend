@@ -10,7 +10,8 @@ import { storyLegalLinks } from '../../waitingRoom/storyLegalLinks';
 import { useGroupJoinHandoverCopy } from '../../groupChat/groupJoinHandoverCopy';
 import {
 	desktop1440Globals,
-	phone390Globals
+	phone390Globals,
+	phone390SafariGlobals
 } from '../../message/messageStoryShell';
 import { PostRegistrationHandover } from './PostRegistrationHandover';
 import {
@@ -139,6 +140,22 @@ export const Ready: StoryObj = {
 	}
 };
 
+export const ReadyEnglish: StoryObj = {
+	name: '4 — Ready: language-neutral illustration',
+	globals: { ...desktop1440Globals, locale: 'en' },
+	render: () => <Waiting finished={HANDOVER_MILESTONES.length} />,
+	play: async ({ canvasElement }) => {
+		await expectWaitingRoomLayout(canvasElement, { cards: true });
+		const artwork = canvasElement.querySelector<HTMLImageElement>(
+			'[data-cy="handover-card-write"] img'
+		);
+		await waitFor(() => {
+			expect(artwork?.currentSrc).toContain('step1-writing-neutral');
+			expect(artwork?.naturalWidth).toBeGreaterThan(0);
+		});
+	}
+};
+
 /**
  * ORISO-Frontend#2139: on desktop the dots under "So geht es weiter" stayed
  * on the first card while the cards moved, and every dot jumped to the end,
@@ -243,7 +260,69 @@ export const ReadyPhone: StoryObj = {
 	globals: phone390Globals,
 	render: () => <Waiting finished={HANDOVER_MILESTONES.length} />,
 	play: async ({ canvasElement }) => {
-		await expectWaitingRoomLayout(canvasElement);
+		await expectWaitingRoomLayout(canvasElement, { fitsViewport: true });
+	}
+};
+
+/* Frank, 2026-12-04: an empty scroll area between the encryption note and
+   the button held only "v2.0.20 - fd2904d" ("Dieser Scrollbereich kann
+   einfach weg"). The label is now a quiet line in the bar's bottom edge. */
+const withBuildLabel = () => {
+	const holder = window as unknown as {
+		__ORISO_RUNTIME_CONFIG__?: Record<string, string>;
+	};
+	const before = holder.__ORISO_RUNTIME_CONFIG__;
+	holder.__ORISO_RUNTIME_CONFIG__ = {
+		...before,
+		REACT_APP_PLATFORM_VERSION: 'v2.0.20'
+	};
+	return () => {
+		holder.__ORISO_RUNTIME_CONFIG__ = before;
+	};
+};
+
+const expectQuietBuildLabel = async (canvasElement: HTMLElement) => {
+	await expectWaitingRoomLayout(canvasElement, { fitsViewport: true });
+	const doc = canvasElement.ownerDocument;
+	const label = doc.querySelector<HTMLElement>(
+		'[data-testid="build-identity"]'
+	);
+	await expect(label?.textContent).toContain('v2.0.20');
+	// Inside the window, in the bar's bottom edge.
+	const bar = doc
+		.querySelector<HTMLElement>('[data-cy="registration-footer"]')!
+		.getBoundingClientRect();
+	const rect = label!.getBoundingClientRect();
+	await expect(rect.bottom).toBeLessThanOrEqual(
+		doc.defaultView!.innerHeight + 1
+	);
+	await expect(rect.top).toBeGreaterThan(bar.bottom - 16);
+};
+
+export const ReadyPhoneBuildLabel: StoryObj = {
+	name: '4 — Alles geladen, mit Versionszeile (Handy 390)',
+	globals: phone390Globals,
+	beforeEach: withBuildLabel,
+	render: () => <Waiting finished={HANDOVER_MILESTONES.length} />,
+	play: async ({ canvasElement }) => expectQuietBuildLabel(canvasElement)
+};
+
+export const ReadyDesktopBuildLabel: StoryObj = {
+	name: '4 — Alles geladen, mit Versionszeile (Desktop 1440)',
+	globals: desktop1440Globals,
+	beforeEach: withBuildLabel,
+	render: () => <Waiting finished={HANDOVER_MILESTONES.length} />,
+	play: async ({ canvasElement }) => expectQuietBuildLabel(canvasElement)
+};
+
+/* The phone in Safari: the cards take the free height, so the encryption
+   note stays above the bar. */
+export const ReadyPhoneSafari: StoryObj = {
+	name: '4 — Alles geladen (Handy 390 in Safari, 664 px)',
+	globals: phone390SafariGlobals,
+	render: () => <Waiting finished={HANDOVER_MILESTONES.length} />,
+	play: async ({ canvasElement }) => {
+		await expectWaitingRoomLayout(canvasElement, { fitsViewport: true });
 	}
 };
 

@@ -131,8 +131,13 @@ export interface EventActionParams {
 	consultingTypeId?: string | number | null;
 	/** Occurrence index for recurring group chats. */
 	occurrenceIndex?: string | number | null;
-	/** ISO start timestamp for group-chat occurrences. */
+	/** ISO start timestamp for group-chat occurrences. No longer emitted (ORISO-UserService#1874). */
 	start?: string | null;
+	/**
+	 * ORISO-UserService#1874: the appointment the event is about. Its time is
+	 * not in the plaintext feed; the card loads it by this id.
+	 */
+	appointmentId?: string | null;
 	/**
 	 * Base path for the signed-in user's conversation list, e.g.
 	 * `/sessions/consultant/sessionView` or `/sessions/user/view`. The consumer

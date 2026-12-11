@@ -26,6 +26,7 @@ import {
 	getPracticeSnapshot
 } from '../../practice/practiceMode';
 import { registerPracticeTourHostHooks } from '../../practice/practiceTourHostHooks';
+import { PRACTICE_MAIL_COUNSELLING_TOUR_ID } from '../../practice/practiceTourIds';
 import { practiceTourProgressAtom } from '../../practice/usePracticeTourProgress';
 import { Walkthrough } from './Walkthrough';
 
@@ -582,18 +583,19 @@ describe('Walkthrough', () => {
 			expect(adapterProps.onEnd).toBeUndefined();
 		});
 
-		it('hands the registered setup and teardown of the running tour to the adapter', async () => {
+		it('hands the registered Mail practice setup and teardown to the adapter', async () => {
+			appConfig.releaseToggles = { enablePracticeArea: true };
 			const setup = vi.fn();
 			const teardown = vi.fn();
 			const unregister = registerTourHostHooks(
-				'consultant-mail-counselling',
+				PRACTICE_MAIL_COUNSELLING_TOUR_ID,
 				{ setup, teardown }
 			);
 			try {
 				renderWalkthrough(
-					{},
+					{ grantedAuthorities: [AUTHORITIES.CONSULTANT_DEFAULT] },
 					{
-						tourId: 'consultant-mail-counselling',
+						tourId: PRACTICE_MAIL_COUNSELLING_TOUR_ID,
 						mode: 'start',
 						requestedAt: 31
 					}
@@ -604,6 +606,31 @@ describe('Walkthrough', () => {
 
 				expect(setup).toHaveBeenCalledTimes(1);
 				expect(teardown).toHaveBeenCalledTimes(1);
+			} finally {
+				unregister();
+			}
+		});
+
+		it('withholds the Mail practice hooks from the watch-only rendering', () => {
+			const unregister = registerTourHostHooks(
+				PRACTICE_MAIL_COUNSELLING_TOUR_ID,
+				{ setup: vi.fn(), teardown: vi.fn() }
+			);
+			try {
+				renderWalkthrough(
+					{ grantedAuthorities: [AUTHORITIES.CONSULTANT_DEFAULT] },
+					{
+						tourId: PRACTICE_MAIL_COUNSELLING_TOUR_ID,
+						mode: 'start',
+						requestedAt: 33
+					}
+				);
+
+				expect(adapterProps.tour.id).toBe(
+					PRACTICE_MAIL_COUNSELLING_TOUR_ID
+				);
+				expect(adapterProps.onBeforeStart).toBeUndefined();
+				expect(adapterProps.onEnd).toBeUndefined();
 			} finally {
 				unregister();
 			}
@@ -713,19 +740,24 @@ describe('Walkthrough', () => {
 			expect(adapterProps?.onBeforeStart).toBeUndefined();
 		});
 
-		it('ignores a Supervision request when the Träger switched Supervision off', () => {
+		it('keeps case handover but removes its supervisor steps when Supervision is off', () => {
 			practiceOn();
-			const { queryByTestId } = renderWalkthrough(
+			renderWalkthrough(
 				consultant,
 				{
-					tourId: 'consultant-practice-supervision',
+					tourId: 'consultant-case-handover',
 					mode: 'start',
 					requestedAt: 41
 				},
 				{ featureSupervisionEnabled: false }
 			);
 
-			expect(queryByTestId('product-tour-adapter')).toBeNull();
+			expect(adapterProps.tour.dismissible).toBe(false);
+			expect(stepIds(adapterProps.tour)).toContain('request');
+			expect(stepIds(adapterProps.tour)).not.toContain('add-supervisor');
+			expect(stepIds(adapterProps.tour)).not.toContain(
+				'supervisor-reply'
+			);
 		});
 
 		it('never auto-runs a practice tour, whatever the flags say: the auto-start is the watch-only Einführung', async () => {
@@ -899,15 +931,33 @@ describe('Walkthrough', () => {
 			expect(store.get(practiceTourProgressAtom)).toBeNull();
 		});
 
-		it('does not feed the practice banner for the ordinary tours', async () => {
-			practiceOn();
+		it('does not feed the practice banner for watch-only Mail', () => {
 			const { store } = renderWalkthrough(consultant, {
-				tourId: 'consultant-mail-counselling',
+				tourId: PRACTICE_MAIL_COUNSELLING_TOUR_ID,
 				mode: 'start',
 				requestedAt: 42
 			});
 
+			expect(adapterProps.tour.id).toBe(
+				PRACTICE_MAIL_COUNSELLING_TOUR_ID
+			);
 			expect(store.get(practiceTourProgressAtom)).toBeNull();
+		});
+
+		it('feeds the practice banner for Mail practice', () => {
+			practiceOn();
+			const { store } = renderWalkthrough(consultant, {
+				tourId: PRACTICE_MAIL_COUNSELLING_TOUR_ID,
+				mode: 'start',
+				requestedAt: 43
+			});
+
+			expect(store.get(practiceTourProgressAtom)).toEqual({
+				tourId: PRACTICE_MAIL_COUNSELLING_TOUR_ID,
+				stepIndex: 0,
+				stepCount: 4,
+				stepId: 'open'
+			});
 		});
 
 		it('persists progress under the practice tour id', async () => {
@@ -968,12 +1018,12 @@ describe('Walkthrough', () => {
 				}
 			});
 
-			it('hands the Supervision tour its own session', async () => {
+			it('hands the case-handover tour its own session', async () => {
 				practiceOn();
 				const unregister = registerPracticeTourHostHooks();
 				try {
 					renderWalkthrough(consultant, {
-						tourId: 'consultant-practice-supervision',
+						tourId: 'consultant-case-handover',
 						mode: 'start',
 						requestedAt: 43
 					});
@@ -981,7 +1031,7 @@ describe('Walkthrough', () => {
 					await adapterProps.onBeforeStart();
 
 					expect(getPracticeSnapshot().session?.tourId).toBe(
-						'consultant-practice-supervision'
+						'consultant-case-handover'
 					);
 				} finally {
 					unregister();

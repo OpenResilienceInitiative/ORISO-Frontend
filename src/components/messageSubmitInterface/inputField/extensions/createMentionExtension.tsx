@@ -12,7 +12,10 @@ import {
 import { filterMentionCandidates, MentionCandidate } from './mentionFiltering';
 
 export interface MentionProvider {
-	/** Returns the agency consultants to offer for the given query. */
+	/**
+	 * Returns the people to offer. Called with '' for everyone who may be
+	 * mentioned at all; the list filters by the query itself.
+	 */
 	getCandidates: (query: string) => MentionCandidate[];
 	/** The author's id, excluded from the list. */
 	selfId?: string;
@@ -29,6 +32,11 @@ export interface MentionProvider {
 	listLabel?: string;
 	getCheckLabel?: (name: string) => string;
 	getCheckedLabel?: (count: number) => string;
+	/**
+	 * Called whenever who may be mentioned changes, such as somebody joining
+	 * or leaving the conversation, so an open list follows (#2800).
+	 */
+	subscribe?: (listener: () => void) => () => void;
 }
 
 /**
@@ -104,17 +112,61 @@ export const mentionSuggestionKey = new PluginKey('mentionSuggestion');
  * layer can serialize m.mentions.
  */
 export const createMentionExtension = (provider: MentionProvider) => {
+	const itemsFor = (query: string) =>
+		filterMentionCandidates(
+			provider.getCandidates(query),
+			query,
+			provider.selfId
+		).slice(0, 8);
+	/**
+	 * Everyone who may be mentioned right now, by id. `null` while the list
+	 * is still loading: a briefly empty list (a client swap, a refetch) does
+	 * not mean that everybody left.
+	 */
+	const currentCandidates = (): Map<string, MentionCandidate> | null =>
+		provider.getDirectoryState?.() === 'loading'
+			? null
+			: new Map(
+					provider
+						.getCandidates('')
+						.map((candidate) => [candidate.id, candidate])
+				);
+	/** Changes whenever somebody's entry would look or insert differently. */
+	const candidatesSignature = () =>
+		`${provider.getDirectoryState?.() ?? 'ready'}\n${provider
+			.getCandidates('')
+			.map(
+				(candidate) =>
+					`${candidate.id}|${candidate.matrixUserId || ''}|${
+						candidate.isInRoom ? 1 : 0
+					}|${candidate.displayName}`
+			)
+			.join('\n')}`;
+	// Read at the moment of inserting: whoever left meanwhile is not named,
+	// and everyone else is inserted as they are now (Matrix id included).
+	const stillAvailable = (people: MentionPick[]): MentionPick[] => {
+		const current = currentCandidates();
+		if (!current) {
+			return people;
+		}
+		return people.flatMap((person) => {
+			const candidate = current.get(person.id);
+			return candidate
+				? [
+						{
+							...person,
+							matrixUserId: candidate.matrixUserId || null
+						}
+					]
+				: [];
+		});
+	};
 	const suggestion: Omit<SuggestionOptions, 'editor'> = {
 		char: '@',
 		...composerSuggestionPosition,
 		dismissOnOutsideClick: false,
 		pluginKey: mentionSuggestionKey,
-		items: ({ query }) =>
-			filterMentionCandidates(
-				provider.getCandidates(query),
-				query,
-				provider.selfId
-			).slice(0, 8),
+		items: ({ query }) => itemsFor(query),
 		render: () => {
 			let component: ReactRenderer<MentionListRef> | null = null;
 			let popup: HTMLDivElement | null = null;
@@ -124,6 +176,9 @@ export const createMentionExtension = (provider: MentionProvider) => {
 			let range: Range | null = null;
 			// The person decided: what is ticked was inserted or thrown away.
 			let isSettled = false;
+			let query = '';
+			let unsubscribe: (() => void) | undefined;
+			let lastSignature = '';
 
 			const statusProps = () => ({
 				directoryState: provider.getDirectoryState?.() ?? 'ready',
@@ -141,13 +196,26 @@ export const createMentionExtension = (provider: MentionProvider) => {
 				}
 			};
 
-			const commandMany = (people: MentionPick[]) => {
+			const commandMany = (picked: MentionPick[]) => {
 				isSettled = true;
-				if (editor && range) {
+				const people = stillAvailable(picked);
+				if (editor && range && people.length) {
 					insertMentions(editor, range, people);
 				}
 				close();
 			};
+
+			const commandOne =
+				(insert: (item: MentionPick) => void) =>
+				(item: MentionPick) => {
+					isSettled = true;
+					const [current] = stillAvailable([item]);
+					if (current) {
+						insert(current);
+					} else {
+						close();
+					}
+				};
 
 			// Ticking clears the search, so the next name can be typed straight away.
 			const clearQuery = () => {
@@ -177,20 +245,34 @@ export const createMentionExtension = (provider: MentionProvider) => {
 				onStart: (props) => {
 					editor = props.editor;
 					range = props.range;
+					query = props.query;
 					isSettled = false;
 					component = new ReactRenderer(MentionList, {
 						props: {
 							items: props.items,
-							command: (item: MentionPick) => {
-								isSettled = true;
-								props.command(item);
-							},
+							command: commandOne(props.command),
 							commandMany,
 							onCheckedChange: clearQuery,
 							notInChatLabel: provider.notInChatLabel,
+							available: currentCandidates(),
 							...statusProps()
 						},
 						editor: props.editor
+					});
+					lastSignature = candidatesSignature();
+					// Only a real change re-renders the list: a new but equal
+					// list would move the keyboard highlight back to the top.
+					unsubscribe = provider.subscribe?.(() => {
+						const signature = candidatesSignature();
+						if (!component || signature === lastSignature) {
+							return;
+						}
+						lastSignature = signature;
+						component.updateProps({
+							items: itemsFor(query),
+							available: currentCandidates(),
+							...statusProps()
+						});
 					});
 					popup = document.createElement('div');
 					popup.className = 'mentionList__popup';
@@ -217,13 +299,12 @@ export const createMentionExtension = (provider: MentionProvider) => {
 				},
 				onUpdate: (props) => {
 					range = props.range;
+					query = props.query;
 					component?.updateProps({
 						items: props.items,
-						command: (item: MentionPick) => {
-							isSettled = true;
-							props.command(item);
-						},
+						command: commandOne(props.command),
 						notInChatLabel: provider.notInChatLabel,
+						available: currentCandidates(),
 						...statusProps()
 					});
 				},
@@ -236,9 +317,11 @@ export const createMentionExtension = (provider: MentionProvider) => {
 					return component?.ref?.onKeyDown(props.event) ?? false;
 				},
 				onExit: () => {
+					unsubscribe?.();
+					unsubscribe = undefined;
 					const leftBehind = isSettled
 						? []
-						: (component?.ref?.getChecked() ?? []);
+						: stillAvailable(component?.ref?.getChecked() ?? []);
 					if (leftBehind.length && editor && range) {
 						const target = editor;
 						const { from } = range;

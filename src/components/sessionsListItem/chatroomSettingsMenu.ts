@@ -27,6 +27,8 @@ export interface ChatroomSettingsMenuInput {
 	isGroup: boolean;
 	listType: SESSION_LIST_TYPES;
 	isArchiveTab: boolean;
+	/** In the archive by itself, read-only: neither archive nor dearchive. */
+	isFinishedLiveChat: boolean;
 	isAgencyCounselling: boolean;
 	teamDiscussionFeatureEnabled: boolean;
 	hasExistingTeamDiscussion: boolean;
@@ -65,6 +67,7 @@ export const getChatroomSettingsMenuVisibility = ({
 	isGroup,
 	listType,
 	isArchiveTab,
+	isFinishedLiveChat,
 	isAgencyCounselling,
 	teamDiscussionFeatureEnabled,
 	hasExistingTeamDiscussion,
@@ -124,8 +127,10 @@ export const getChatroomSettingsMenuVisibility = ({
 		isCounsellorGroup && isJoinedRunningGroup && canModerateGroupChat;
 
 	return {
-		showArchive: isOwnEditableSession && !isArchiveTab,
-		showDearchive: isOwnEditableSession && isArchiveTab,
+		showArchive:
+			isOwnEditableSession && !isArchiveTab && !isFinishedLiveChat,
+		showDearchive:
+			isOwnEditableSession && isArchiveTab && !isFinishedLiveChat,
 		showRequestHelp,
 		showChatSettings,
 		showLeaveGroup,

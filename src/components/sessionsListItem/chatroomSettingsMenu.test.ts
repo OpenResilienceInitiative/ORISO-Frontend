@@ -32,6 +32,7 @@ const consultantSession = (
 	isGroupChatSubscribed: false,
 	canModerateGroupChat: false,
 	groupModeratorCount: 0,
+	isFinishedLiveChat: false,
 	...overrides
 });
 
@@ -77,6 +78,20 @@ describe('getChatroomSettingsMenuVisibility', () => {
 				);
 			expect(showArchive).toBe(false);
 			expect(showDearchive).toBe(true);
+		});
+
+		it('offers neither on a finished live chat: it is in the archive by itself, read-only', () => {
+			for (const isArchiveTab of [true, false]) {
+				const { showArchive, showDearchive } =
+					getChatroomSettingsMenuVisibility(
+						consultantSession({
+							isArchiveTab,
+							isFinishedLiveChat: true
+						})
+					);
+				expect(showArchive).toBe(false);
+				expect(showDearchive).toBe(false);
+			}
 		});
 
 		it('offers neither on an enquiry', () => {

@@ -10,6 +10,7 @@
 import type { EntryModality } from '../sessionsList/timeline/timelineModel';
 import type { InvitationLinkSettings } from '../directInvitation/invitationModel';
 import type { AvatarChoice, AvatarIdentity } from '../../utils/avatarChoice';
+import { clockRangeProblem } from './clockRange';
 
 /** ADR-032 §2a: the four kinds of a 1:1 appointment. */
 export type AppointmentKind = 'onsite' | 'video' | 'phone' | 'chat';
@@ -560,13 +561,23 @@ export const expandBlocker = (
 export const hasEmptyOccurrence = (ranges: { start: Date; end: Date }[]) =>
 	ranges.some((range) => range.end.getTime() <= range.start.getTime());
 
-/** Why a draft cannot be saved yet, or undefined when it can. */
+/**
+ * Why a draft cannot be saved yet, or undefined when it can. With
+ * `maxMinutes`, a range the person picked is also refused past that length
+ * (`tooLong`, see clockRange).
+ */
 export const draftError = (
 	draft: Partial<AppointmentDraft>,
-	now: Date
-): 'incomplete' | 'past' | 'order' | 'conversation' | undefined => {
+	now: Date,
+	maxMinutes?: number
+): 'incomplete' | 'past' | 'order' | 'tooLong' | 'conversation' | undefined => {
 	if (!draft.start || !draft.end) return 'incomplete';
 	if (draft.end.getTime() <= draft.start.getTime()) return 'order';
+	if (
+		maxMinutes !== undefined &&
+		clockRangeProblem(draft.start, draft.end, maxMinutes) === 'tooLong'
+	)
+		return 'tooLong';
 	if (draft.start.getTime() < now.getTime()) return 'past';
 	if (
 		draft.type === 'appointment' &&

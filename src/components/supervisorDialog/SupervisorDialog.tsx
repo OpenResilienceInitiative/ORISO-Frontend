@@ -59,6 +59,8 @@ export interface SupervisorDialogProps {
 	'copy': SupervisorDialogCopy;
 	'current'?: SupervisorDialogPerson[];
 	'candidates': SupervisorDialogPerson[];
+	/** #2783: says why the person list is empty, instead of an empty list. */
+	'emptyHint'?: string;
 	'reasons'?: SupervisorDialogReason[];
 	'selectedId'?: string;
 	'reason'?: string;
@@ -70,6 +72,7 @@ export interface SupervisorDialogProps {
 	'onReasonChange': (reason: string) => void;
 	'onConfirm': () => void;
 	'onClose': () => void;
+	'reachableOutside'?: HTMLElement | null;
 	'data-testid'?: string;
 }
 
@@ -78,6 +81,7 @@ export const SupervisorDialog = ({
 	copy,
 	current = [],
 	candidates,
+	emptyHint,
 	reasons = [],
 	selectedId = '',
 	reason = '',
@@ -88,6 +92,7 @@ export const SupervisorDialog = ({
 	onReasonChange,
 	onConfirm,
 	onClose,
+	reachableOutside,
 	'data-testid': testId = 'supervisor-dialog'
 }: SupervisorDialogProps) => {
 	const missingReason = reasonRequired && !reason.trim();
@@ -107,6 +112,7 @@ export const SupervisorDialog = ({
 				)
 			}
 			onClose={onClose}
+			reachableOutside={reachableOutside}
 			closeLabel={copy.close}
 			data-testid={testId}
 			className="supervisorDialog"
@@ -190,6 +196,9 @@ export const SupervisorDialog = ({
 						avatar: person.avatar
 					}))}
 					onChange={onSelect}
+					{...(emptyHint && candidates.length === 0
+						? { helperText: emptyHint, noOptionsText: emptyHint }
+						: {})}
 					data-testid={`${testId}-person`}
 				/>
 			</section>

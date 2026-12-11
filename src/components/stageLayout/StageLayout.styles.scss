@@ -370,17 +370,29 @@
 		@media (width < 720px) {
 			--curtain-corner: 1.5rem;
 
-			// 17rem on tall phones; capped on short ones so the "New here?"
-			// registration entry stays above the fold at 390x664 (Chrome's
-			// toolbar shown), the owner requirement in login-fold.smoke.spec.ts.
-			height: min(17rem, 38svh);
+			// A slim brand band, half the former height (#2774): small phones
+			// keep room for the form, and the "New here?" registration entry
+			// stays above the fold at 390x664 (login-fold.smoke.spec.ts).
+			// About 110 px stay visible; the sheet covers the bottom 52 px.
+			height: 10rem;
 
 			// Tuck the rounded edge behind the sheet until the curtains part.
 			margin-block-end: calc(-1 * var(--curtain-corner));
 			border-radius: 0 0 var(--curtain-corner) var(--curtain-corner);
 
+			// Title and claim share the top row with the language switch.
 			.stageMobileHero__copy {
-				padding-block-end: var(--curtain-corner);
+				top: 16px;
+				right: 64px;
+				bottom: auto;
+			}
+
+			.stageMobileHero__headline {
+				font-size: 24px;
+			}
+
+			.stageMobileHero__claim {
+				margin-top: 4px;
 			}
 		}
 	}
@@ -443,6 +455,42 @@
 	&--registration &__footer--withIdentity {
 		// The identity now shares the fixed bar's column on desktop too.
 		padding-bottom: $registration-footer-clearance;
+	}
+
+	// Waiting rooms fit the window and do not scroll (Frank, 2026-12-04:
+	// "Dieser Scrollbereich kann einfach weg"). The identity row used to
+	// stand under the column with the bar's clearance below it — a 136 px
+	// empty scroll area for one line, on every waiting room and size. Here
+	// the identity is a quiet line in the fixed bar's bottom padding instead:
+	// out of the flow, over nothing but the bar's own 12 px edge, never
+	// clickable. Guarded by `expectWaitingRoomLayout` (`fitsViewport`).
+	// Only where the bar is: a room without it (the live chat's precheck)
+	// keeps the label in the flow.
+	&.stageLayout--waitingRoom:has([data-cy='registration-footer'])
+		&__footer--withIdentity {
+		position: fixed;
+		right: 0;
+		bottom: env(safe-area-inset-bottom, 0px);
+		z-index: 66; // the bar is 65
+		display: flex;
+		flex-direction: row;
+		justify-content: flex-end;
+		align-items: flex-end;
+		height: 12px;
+		margin: 0;
+		padding: 0 $grid-base-two;
+		pointer-events: none;
+
+		@include breakpoint($fromXLarge) {
+			margin: 0;
+			padding: 0 $grid-base-four;
+		}
+
+		.stageLayout__platformVersion.text {
+			margin: 0;
+			font-size: 10px;
+			line-height: 12px;
+		}
 	}
 
 	.stageLayout__header > * {

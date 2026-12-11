@@ -246,6 +246,18 @@ export const VideoPasswordMissing: Story = {
 		await expectWaitingRoomLayout(canvasElement);
 		await expectProgress(canvasElement, 67);
 		await expect(canvas.getByText('Noch offen: Passwort')).toBeVisible();
+		// The User-ID is there: a press on the closed gate pulses "Passwort",
+		// which leaves it alone; "Alle 3" would replace it (Frank, 9 Dec).
+		const key = () => canvas.getByRole('button', { name: 'Passwort' });
+		await expect(key()).not.toHaveAttribute('data-attention');
+		await userEvent.click(gate(canvasElement));
+		await expect(key()).toHaveAttribute('data-attention', 'true');
+		await expect(
+			canvas.getByRole('button', { name: 'Alle 3' })
+		).not.toHaveAttribute('data-attention');
+		await expect(
+			canvas.getByText(/oben „Passwort“ antippen/)
+		).toBeVisible();
 		await userEvent.type(
 			canvasElement.querySelector<HTMLInputElement>(
 				'input[autocomplete="new-password"]'
@@ -278,13 +290,19 @@ export const VideoSwitchesAndSpeaker: Story = {
 		await userEvent.click(mic);
 		await expect(mic).toHaveAttribute('aria-pressed', 'false');
 		await expect(mic).toHaveAccessibleName('Mikrofon');
+		// The test tone opens with the speaker (Frank, 2026-12-05).
+		expect(canvas.queryByTestId('speaker-test')).toBeNull();
+		await userEvent.click(canvas.getByTestId('device-switch-speaker'));
 		await userEvent.click(canvas.getByTestId('speaker-test'));
 		await userEvent.click(
 			await canvas.findByRole('button', { name: 'Ja' })
 		);
+		// The check on the speaker's button says it; the sentence stays
+		// for screen readers only (Frank, 2026-12-07: nothing twice).
+		await expect(canvas.getByTestId('device-done-speaker')).toBeVisible();
 		await expect(
 			canvas.getByText('Ihr Lautsprecher funktioniert.')
-		).toBeVisible();
+		).toBeInTheDocument();
 	}
 };
 
@@ -366,6 +384,7 @@ export const VideoChooseDevice: Story = {
 	args: { ...ready, modality: 'video' },
 	play: async ({ canvasElement, canvas }) => {
 		await expectWaitingRoomLayout(canvasElement);
+		await userEvent.click(canvas.getByTestId('device-switch-microphone'));
 		await userEvent.click(canvas.getByTestId('device-picker-microphone'));
 		const menu = within(canvasElement.ownerDocument.body);
 		await userEvent.click(
@@ -383,7 +402,9 @@ export const VideoChangeAvatar: Story = {
 	args: { ...ready, modality: 'video', initialCameraOn: false },
 	play: async ({ canvasElement, canvas }) => {
 		await expectWaitingRoomLayout(canvasElement);
-		const avatar = canvas.getByTestId('call-entry-avatar');
+		// The animal on the preview; the identity block no longer repeats it.
+		expect(canvas.queryByTestId('call-entry-avatar')).toBeNull();
+		const avatar = canvas.getByTestId('video-avatar');
 		const before = avatar.innerHTML;
 		await userEvent.click(canvas.getByRole('button', { name: 'Avatar' }));
 		await waitFor(() => expect(avatar.innerHTML).not.toBe(before));
@@ -470,12 +491,113 @@ export const VideoGuestChoosesPhone: Story = {
 	}
 };
 
+/**
+ * #2792 (product owner, iPhone, phone language English): the whole room
+ * speaks the phone's language, and the picture with its device checks comes
+ * first, above the bar, before the identity.
+ */
+export const VideoGuestPhoneEnglish: Story = {
+	name: 'Video · guest · phone, English: preview first (#2792)',
+	globals: { ...phone390Globals, locale: 'en' },
+	args: { ...base, modality: 'video', initialMicHeard: true, micLevel: 0.55 },
+	render: (args) => <AccountChoiceStage {...args} />,
+	play: async ({ canvasElement, canvas }) => {
+		await expectWaitingRoomLayout(canvasElement);
+		// For screen readers only: the status line above says it.
+		await expect(
+			await canvas.findByRole('heading', {
+				name: /^Quick picture and sound check/
+			})
+		).toBeInTheDocument();
+		await expect(gate(canvasElement)).toHaveTextContent('Join video call');
+		// No German prototype copy left on an English page.
+		await expect(canvasElement.ownerDocument.body.textContent).not.toMatch(
+			/Sehen und hören|Prüfen Sie|beitreten|Noch offen/
+		);
+		const top = (testId: string) =>
+			canvas.getByTestId(testId).getBoundingClientRect().top;
+		await expect(top('call-entry-media-column')).toBeLessThan(
+			top('call-entry-identity-column')
+		);
+		// The preview is on the first screen, not under the bar.
+		const preview = canvas
+			.getByTestId('video-check')
+			.getBoundingClientRect();
+		await expect(preview.bottom).toBeLessThanOrEqual(
+			gate(canvasElement).getBoundingClientRect().top
+		);
+	}
+};
+
+export const VideoPhoneGatePointsAtAllThree: Story = {
+	name: 'Video · phone · closed gate points at "Alle 3"',
+	globals: phone390Globals,
+	args: {
+		...base,
+		// No User-ID yet: "Alle 3" fills both and replaces nothing typed.
+		initialUsername: '',
+		modality: 'video',
+		initialMicHeard: true,
+		micLevel: 0.3
+	},
+	play: async ({ canvasElement, canvas }) => {
+		// Frank, 2026-12-08: a press on the closed gate pulses "Alle 3",
+		// the one tap that fills User-ID and password, and brings it into
+		// view. The keyboard gets the same (#2842 review): the closed gate
+		// stays focusable and Enter points at "Alle 3" too.
+		await expectWaitingRoomLayout(canvasElement);
+		gate(canvasElement).focus();
+		await expect(gate(canvasElement)).toHaveFocus();
+		await userEvent.keyboard('{Enter}');
+		const all = canvas.getByRole('button', { name: 'Alle 3' });
+		await expect(all).toHaveAttribute('data-attention', 'true');
+		const box = all.getBoundingClientRect();
+		await expect(box.top).toBeGreaterThanOrEqual(0);
+		await expect(box.bottom).toBeLessThanOrEqual(
+			gate(canvasElement).getBoundingClientRect().top
+		);
+		await userEvent.click(all);
+		await gateOpens(canvasElement);
+		await expect(
+			canvas.getByRole('button', { name: 'Alle 3' })
+		).not.toHaveAttribute('data-attention');
+	}
+};
+
 export const VideoPhone: Story = {
 	name: 'Video · phone',
 	globals: phone390Globals,
 	args: { ...ready, modality: 'video' },
 	play: async ({ canvasElement }) => {
 		await expectWaitingRoomLayout(canvasElement);
+		// Frank, 2026-12-05: no repeated heading, the devices in one row
+		// (the open one shows its device, the others are icons), the four
+		// suggest buttons in one row.
+		const doc = canvasElement.ownerDocument;
+		const rect = (selector: string) =>
+			doc.querySelector<HTMLElement>(selector)!.getBoundingClientRect();
+		await expect(rect('h1').height).toBeLessThanOrEqual(1);
+		const camera = rect('[data-testid="device-picker-camera"]');
+		const microphone = rect('[data-testid="device-switch-microphone"]');
+		const speaker = rect('[data-testid="device-switch-speaker"]');
+		await expect(Math.abs(camera.top - microphone.top)).toBeLessThan(8);
+		await expect(Math.abs(microphone.top - speaker.top)).toBeLessThan(2);
+		await expect(camera.width).toBeGreaterThan(microphone.width * 3);
+		const suggest = Array.from(
+			doc.querySelectorAll<HTMLElement>(
+				'[data-testid="call-entry-suggest-row"] > *'
+			)
+		).map((button) => button.getBoundingClientRect().top);
+		await expect(suggest).toHaveLength(4);
+		await expect(Math.max(...suggest) - Math.min(...suggest)).toBeLessThan(
+			2
+		);
+		// Nothing in the suggest buttons is cut off.
+		doc.querySelectorAll<HTMLElement>(
+			'[data-testid="call-entry-suggest-row"] > *'
+		).forEach((button) =>
+			expect(button.scrollWidth).toBeLessThanOrEqual(button.clientWidth)
+		);
 	}
 };
 
@@ -522,7 +644,11 @@ export const AudioHeardOnceSpeaking: Story = {
 	play: async ({ canvasElement, canvas }) => {
 		await expectWaitingRoomLayout(canvasElement);
 		// A level above the threshold counts as "heard" — real, not a timer.
-		await expect(await canvas.findByText('Wir hören Sie.')).toBeVisible();
+		// The microphone's button carries the check; screen readers hear it.
+		await expect(
+			await canvas.findByTestId('device-done-microphone')
+		).toBeVisible();
+		await expect(canvas.getByText('Wir hören Sie.')).toBeInTheDocument();
 		await expectProgress(canvasElement, 100);
 	}
 };
@@ -557,8 +683,46 @@ export const AudioPhone: Story = {
 	name: 'Audio · phone, speaker question',
 	globals: phone390Globals,
 	args: { ...ready, modality: 'audio', initialSpeakerTest: 'asking' },
-	play: async ({ canvasElement }) => {
+	play: async ({ canvasElement, canvas }) => {
 		await expectWaitingRoomLayout(canvasElement);
+		// Frank, 2026-12-04/07: the checks took the phone's whole height.
+		// The mute switch sits on the animal, no cards repeat the device
+		// row's state, and the pickers share one row.
+		const doc = canvasElement.ownerDocument;
+		const meter = doc
+			.querySelector<HTMLElement>(
+				'[data-testid="voice-check"] [role="meter"]'
+			)!
+			.getBoundingClientRect();
+		const toggle = doc
+			.querySelector<HTMLElement>('[data-testid="toggle-mic"]')!
+			.getBoundingClientRect();
+		await expect(toggle.left).toBeLessThan(meter.right);
+		await expect(toggle.bottom).toBeGreaterThan(
+			meter.top + meter.height / 2
+		);
+		expect(
+			doc.querySelectorAll('[data-testid="voice-check"] li')
+		).toHaveLength(0);
+		expect(canvas.queryByText(/Kopfhörern/)).toBeNull();
+		// One row: the microphone open, the speaker an icon beside it.
+		const mic = doc
+			.querySelector<HTMLElement>(
+				'[data-testid="device-picker-microphone"]'
+			)!
+			.getBoundingClientRect();
+		const speaker = doc
+			.querySelector<HTMLElement>(
+				'[data-testid="device-switch-speaker"]'
+			)!
+			.getBoundingClientRect();
+		await expect(Math.abs(mic.top - speaker.top)).toBeLessThan(8);
+		// The speaker opens with its test; the question waits there.
+		await userEvent.click(canvas.getByTestId('device-switch-speaker'));
+		await expect(canvas.getByTestId('speaker-test-row')).toHaveAttribute(
+			'data-state',
+			'asking'
+		);
 	}
 };
 
@@ -588,7 +752,7 @@ export const VideoJoinAsksConsent: Story = {
 		// Without the tick the gate explains instead of joining.
 		await userEvent.click(gate(canvasElement));
 		await expect(
-			await body.findByText(/ohne Ihre Zustimmung/)
+			await body.findByText(/Ohne Ihre Zustimmung/)
 		).toBeInTheDocument();
 		expect(args.onJoin).not.toHaveBeenCalled();
 
@@ -831,7 +995,7 @@ export const VideoConsentFirstThenCloses: Story = {
 			// Without the tick the gate explains; still nothing closes.
 			await userEvent.click(gate(canvasElement));
 			await expect(
-				await body.findByText(/ohne Ihre Zustimmung/)
+				await body.findByText(/Ohne Ihre Zustimmung/)
 			).toBeInTheDocument();
 			expect(closingRoot(canvasElement)).toBeNull();
 			expect(onJoin).not.toHaveBeenCalled();
@@ -879,6 +1043,29 @@ export const PermissionDeniedPhone: Story = {
 	},
 	play: async ({ canvasElement }) => {
 		await expectWaitingRoomLayout(canvasElement);
+	}
+};
+
+/** #2792: the steps and the retry say the same words, in the page's language. */
+export const PermissionDeniedPhoneEnglish: Story = {
+	name: 'Blocked · microphone denied, phone, English (#2792)',
+	globals: { ...phone390Globals, locale: 'en' },
+	args: {
+		...base,
+		modality: 'audio',
+		micLevel: 0,
+		blocker: 'permissionDenied'
+	},
+	play: async ({ canvasElement, canvas }) => {
+		await expectWaitingRoomLayout(canvasElement);
+		const notice = within(await canvas.findByTestId('call-notice'));
+		await expect(
+			notice.getByText('Your browser blocked the microphone')
+		).toBeVisible();
+		await expect(
+			notice.getByText('Then choose “Check again”.')
+		).toBeVisible();
+		await expect(gate(canvasElement)).toHaveTextContent('Check again');
 	}
 };
 
@@ -1066,7 +1253,7 @@ export const LiveVideoNoWebcam: Story = {
 	render: (args) => <Live {...args} mediaDevices={noWebcam} />,
 	play: async ({ canvasElement, canvas }) => {
 		await expect(
-			await canvas.findByTestId('device-picker-microphone')
+			await canvas.findByTestId('device-switch-microphone')
 		).toHaveAccessibleName('Mikrofon: Headset-Mikrofon');
 		await expectWaitingRoomLayout(canvasElement);
 		await expect(canvas.getByText('Ihre Kamera ist aus')).toBeVisible();

@@ -472,8 +472,7 @@ export const AccountData: FC<{
 		const generatedPassword = generatePassword();
 		setPassword(generatedPassword);
 		setRepeatPassword(generatedPassword);
-		setIsPasswordVisible(true);
-		setIsRepeatPasswordVisible(true);
+		// #2783: stays masked; the eye button shows it on purpose.
 	};
 	const suggestAll = () => {
 		applyGeneratedUsername(regeneratePseudonym(identity, locale));

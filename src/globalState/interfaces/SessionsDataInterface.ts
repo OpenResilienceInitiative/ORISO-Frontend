@@ -23,6 +23,16 @@ export interface ListItemInterface {
 	user?: SessionUserInterface;
 	language?: string;
 	latestMessage?: string;
+	/**
+	 * Live-chat queue entries only (ORISO-UserService#1862): the waiting guest
+	 * is asleep (no longer on the waiting page) and how long the place is held.
+	 */
+	queuePresence?: LiveChatQueuePresence;
+}
+
+export interface LiveChatQueuePresence {
+	asleep: boolean;
+	secondsUntilRemoved: number;
 }
 
 export interface SessionConsultantInterface {
@@ -109,6 +119,11 @@ export interface SessionItemInterface {
 	lastMessageType?: string;
 	messageDate: number;
 	createDate: string;
+	/**
+	 * Archive list only: when the server removes this live chat at the latest
+	 * (ended or archived, ISO 8601). Absent for anything else.
+	 */
+	liveChatDeletionDate?: string;
 	/**
 	 * @deprecated Hard-coded to `true` by the backend since the Matrix-native
 	 * refactor — carries no information. Derive unread state from the Matrix

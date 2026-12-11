@@ -437,6 +437,7 @@ export const AppointmentNoticeMessage = ({
 										: undefined
 								}
 								data-cy="appointment-notice-add-to-calendar"
+								data-tour-target="appointment-notice-add-to-calendar"
 								sx={{
 									...actionSx,
 									borderColor: outline,
@@ -650,7 +651,12 @@ export const AppointmentNoticeCard = ({
 				initial={reminder}
 				fullScreen={untilS}
 				onClose={() => setReminderOpen(false)}
-				onSave={(next) => {
+				onSave={(chosen) => {
+					// ADR-042 §5: kept until the appointment ends.
+					const end = 'slot' in notice ? notice.slot.end : undefined;
+					const next = end
+						? { ...chosen, end: end.toISOString() }
+						: chosen;
 					void appointmentReminderApi.save(next);
 					setReminder(next);
 					setReminderOpen(false);

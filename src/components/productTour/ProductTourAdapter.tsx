@@ -1,6 +1,7 @@
 import * as React from 'react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ACTIONS, EVENTS, Joyride, STATUS } from 'react-joyride';
+import type { TooltipRenderProps } from 'react-joyride';
 import { useTranslation } from 'react-i18next';
 import { useLocation, useNavigate } from 'react-router-dom';
 import {
@@ -16,6 +17,10 @@ import {
 	TourRunState
 } from './tourEngine';
 import { subscribeToTourEvent } from './tourEvents';
+import {
+	emitPracticeEvent,
+	PRACTICE_TOUR_EVENTS
+} from '../../practice/practiceTourEvents';
 import {
 	bringTargetIntoView,
 	followTargetPosition,
@@ -70,6 +75,16 @@ const ACTION_CONTROL_SELECTOR =
 /** A highlighted wrapper is often not operable; hand focus to its editor/control. */
 const focusActionTarget = (step: TourStep | undefined) => {
 	if (!step?.advanceOn) return;
+	const focusTarget = step.focusTarget;
+	if (focusTarget) {
+		// Reporting the step can enable its action on the next render.
+		const frame = window.requestAnimationFrame(() =>
+			document.querySelector<HTMLElement>(focusTarget)?.focus({
+				preventScroll: true
+			})
+		);
+		return () => window.cancelAnimationFrame(frame);
+	}
 	const targetName =
 		step.advanceOn.type === 'click'
 			? (step.advanceOn.target ?? step.target)
@@ -148,6 +163,7 @@ export const ProductTourAdapter = ({
 	// returns to the step shown before on its own page instead of walking
 	// through (and waiting on) skipped ones.
 	const skippedRef = useRef<Set<number>>(new Set());
+	const hasSkippedActionRef = useRef(false);
 	const shownRoutesRef = useRef<Map<number, string>>(new Map());
 	// Optional steps found absent at start (`resolveOptionalAtStart`).
 	const unavailableRef = useRef<Set<number>>(new Set());
@@ -534,6 +550,9 @@ export const ProductTourAdapter = ({
 				// showing the previous step until prepared.
 				applyRunState({ ...state, stepIndex: prev.stepIndex });
 				const backwards = state.stepIndex < prev.stepIndex;
+				if (backwards && steps[prev.stepIndex]?.closeDialogOnBack) {
+					emitPracticeEvent(PRACTICE_TOUR_EVENTS.stepSkipped);
+				}
 				const shownBefore = backwards
 					? Math.max(
 							-1,
@@ -639,6 +658,20 @@ export const ProductTourAdapter = ({
 				advanceFrom(index)
 			);
 		}
+		if (currentAdvanceOn.type === 'target') {
+			const selector = tourTargetSelector(currentAdvanceOn.target);
+			const advanceWhenPresent = () => {
+				if (document.querySelector(selector)) advanceFrom(index);
+			};
+			const observer = new MutationObserver(advanceWhenPresent);
+			observer.observe(document.body, {
+				attributeFilter: ['data-tour-target'],
+				childList: true,
+				subtree: true
+			});
+			advanceWhenPresent();
+			return () => observer.disconnect();
+		}
 		if (currentAdvanceOn.type !== 'click') {
 			return undefined;
 		}
@@ -678,12 +711,37 @@ export const ProductTourAdapter = ({
 		}
 	}, [advanceFrom, currentAdvanceOn, listening, location, readyIndex]);
 
+	const skipStep = useCallback(
+		(index: number) => {
+			const skipTo = steps[index]?.skipTo;
+			const next = steps.findIndex(
+				({ id }, at) => at > index && id === skipTo
+			);
+			if (
+				next < 0 ||
+				advancedFromRef.current === index ||
+				runStateRef.current.stepIndex !== index ||
+				!runStateRef.current.run
+			) {
+				return;
+			}
+			advancedFromRef.current = index;
+			hasSkippedActionRef.current = true;
+			emitPracticeEvent(PRACTICE_TOUR_EVENTS.stepSkipped);
+			steps.slice(index + 1, next).forEach((_, offset) => {
+				skippedRef.current.add(index + 1 + offset);
+			});
+			void prepareStep(next);
+		},
+		[prepareStep, steps]
+	);
+
 	// Joyride hands the tooltip the raw index and the defined step count;
 	// skipped steps would make the counter jump ("3 of 7" -> "6 of 7").
 	const displayedTooltip = useMemo(() => {
 		if (!tooltipComponent) return undefined;
 		const Tooltip = tooltipComponent;
-		const Displayed = (props: { index: number; size: number }) => {
+		const Displayed = (props: TooltipRenderProps) => {
 			const skipped = skippedRef.current;
 			const before = Array.from(skipped).filter(
 				(i) => i < props.index
@@ -693,11 +751,20 @@ export const ProductTourAdapter = ({
 					{...props}
 					index={props.index - before}
 					size={Math.max(1, props.size - skipped.size)}
+					onSkipStep={() => skipStep(props.index)}
+					step={
+						hasSkippedActionRef.current && props.isLastStep
+							? {
+									...props.step,
+									content: 'walkthrough.step.finishAfterSkip'
+								}
+							: props.step
+					}
 				/>
 			);
 		};
 		return Displayed;
-	}, [tooltipComponent]);
+	}, [skipStep, tooltipComponent]);
 
 	if (!active || !steps.length) {
 		return null;
