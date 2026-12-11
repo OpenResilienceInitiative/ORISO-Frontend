@@ -86,6 +86,8 @@ export const addHandoffKey = async (
 	await run('readwrite', (store) => {
 		const read = store.get(id);
 		read.onsuccess = () => {
+			// SAFETY: this store only ever holds `Entry` values written by
+			// putHandoffKey/addHandoffKey; a missing id reads as undefined.
 			const current = read.result as Entry | undefined;
 			if (current && current.expiresAt > Date.now()) return;
 			added = true;
