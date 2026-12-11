@@ -1,4 +1,5 @@
 import { decodeUsername } from '../../utils/encryptionHelpers';
+import { isLoginOf } from '../../utils/isLoginOf';
 
 // Matrix names of anonymous askers are encoded ("enc.mfxg63s7gezte...");
 // shown as they are they read "enc.mfxg63s7gezte" (#1839).
@@ -93,16 +94,18 @@ export type IncomingConsultantNameForAsker = {
  *
  * Prefer the session DTO public `displayName` over Matrix member/event names.
  * When that public name is set, omit first/last so `formatMessagePersonName`
- * cannot prefer the legal name. Fallback: Matrix name → event name → username.
+ * cannot prefer the legal name. Without `isPublishableName` (callers outside
+ * the advice seeker's view) the fallback is Matrix name → event name → username.
  *
  * Since #1486 `resolvePreferredName` no longer prefers the legal name either;
  * this helper keeps it from being supplied at all on the asker-facing path.
  *
  * #2934: the session's name belongs to the counsellor who owns the case now.
  * A message from anyone else (the previous owner after a handover, a team
- * colleague) is labelled with that sender's own name that passes
- * `isPublishableName`, or the neutral label when the sender has none. The
- * owner without a public display name is filtered the same way.
+ * colleague) is labelled with that sender's own Matrix or event name when it
+ * passes `isPublishableName` and is not their login again, or the neutral
+ * label. The username itself is never shown, and the owner without a public
+ * display name gets the neutral label: their Matrix name is their login.
  */
 export const resolveIncomingConsultantNameForAsker = ({
 	sessionConsultantDisplayName,
@@ -111,7 +114,8 @@ export const resolveIncomingConsultantNameForAsker = ({
 	neutralLabel,
 	matrixDisplayName,
 	eventDisplayName,
-	username
+	username,
+	senderMatrixUserId
 }: {
 	sessionConsultantDisplayName?: string;
 	senderIsAssignedConsultant?: boolean;
@@ -121,13 +125,27 @@ export const resolveIncomingConsultantNameForAsker = ({
 	matrixDisplayName?: string;
 	eventDisplayName?: string;
 	username?: string;
+	/** The sender's Matrix ID; its local part is a login too. */
+	senderMatrixUserId?: string;
 }): IncomingConsultantNameForAsker => {
-	if (!senderIsAssignedConsultant) {
-		const senderName = [matrixDisplayName, eventDisplayName, username]
-			.map((candidate) => (candidate || '').trim())
-			.find((candidate) => candidate && isPublishableName?.(candidate));
-		const displayName = senderName || (neutralLabel || '').trim();
+	const neutral = (): IncomingConsultantNameForAsker => {
+		const displayName = (neutralLabel || '').trim();
 		return displayName ? { displayName } : {};
+	};
+
+	if (!senderIsAssignedConsultant) {
+		const senderName = [matrixDisplayName, eventDisplayName]
+			.map((candidate) => (candidate || '').trim())
+			.find(
+				(candidate) =>
+					candidate &&
+					isPublishableName?.(candidate) &&
+					!isLoginOf(candidate, {
+						username,
+						matrixUserId: senderMatrixUserId
+					})
+			);
+		return senderName ? { displayName: senderName } : neutral();
 	}
 
 	const publicDisplayName = (sessionConsultantDisplayName || '').trim();
@@ -135,14 +153,11 @@ export const resolveIncomingConsultantNameForAsker = ({
 		return { displayName: publicDisplayName };
 	}
 
-	// #2934: the owner without a public name falls back to names the advice
-	// seeker may read; the Matrix name of such an account is its login.
+	// #2934 follow-up: the owner without a public name is the neutral label.
+	// UserService registers such an account's login as its Matrix name, so no
+	// chat name of theirs may stand in.
 	if (isPublishableName) {
-		const ownerName = [matrixDisplayName, eventDisplayName, username]
-			.map((candidate) => (candidate || '').trim())
-			.find((candidate) => candidate && isPublishableName(candidate));
-		const displayName = ownerName || (neutralLabel || '').trim();
-		return displayName ? { displayName } : {};
+		return neutral();
 	}
 
 	const matrixName = (matrixDisplayName || '').trim();
@@ -302,3 +317,26 @@ export const formatAgencyLineWithI18n = (
 	translate: (keys: [string, string], options: { ns: 'agencies' }) => string
 ): string =>
 	formatAgencyLine(agency ? translatedAgency(agency, translate) : agency);
+
+/**
+ * The counsellor's name on a case-handover card (hand-back or takeover). Any
+ * room member can post such a card and its name may be a login, so the advice
+ * seeker reads it only when it is the case owner's configured display name;
+ * otherwise undefined, and the card uses its neutral wording. Counsellors
+ * keep the name as posted.
+ */
+export const resolveCaseCardAdvisorName = ({
+	cardName,
+	caseOwnerPublicName,
+	viewerIsCounsellor
+}: {
+	cardName?: string;
+	caseOwnerPublicName?: string;
+	viewerIsCounsellor: boolean;
+}): string | undefined => {
+	const name = cardName?.trim() || undefined;
+	if (viewerIsCounsellor) return name;
+	return name && caseOwnerPublicName && name === caseOwnerPublicName.trim()
+		? name
+		: undefined;
+};
