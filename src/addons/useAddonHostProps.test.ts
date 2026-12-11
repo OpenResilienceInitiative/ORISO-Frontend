@@ -3,6 +3,7 @@ import { createElement, PropsWithChildren } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { renderHook } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
+import { PersonalDisplayContext } from '../features/personal-display/PersonalDisplayProvider';
 import { LocaleContext } from '../globalState';
 import {
 	addonApiCall,
@@ -225,5 +226,36 @@ describe('useAddonHostProps', () => {
 
 		rerender({ sessionId: 43 });
 		expect(result.current.api).not.toBe(first.api);
+	});
+
+	it('reports light and dark, and offers the secret channel only beside a room', () => {
+		let scheme: 'light' | 'dark' | undefined;
+		const wrapper = ({ children }: PropsWithChildren) =>
+			createElement(
+				MemoryRouter,
+				null,
+				createElement(
+					PersonalDisplayContext.Provider,
+					{ value: { scheme } as never },
+					children
+				)
+			);
+		const { result, rerender } = renderHook(
+			({ matrixRoomId }: { matrixRoomId?: string }) =>
+				useAddonHostProps(addon, addon.apps[0], 'consultant.session', {
+					matrixRoomId
+				}),
+			{ wrapper, initialProps: {} }
+		);
+		expect(result.current.scheme).toBe('light');
+		expect(result.current.room).toBeUndefined();
+
+		scheme = 'dark';
+		rerender({ matrixRoomId: '!room:oriso' });
+		expect(result.current.scheme).toBe('dark');
+		const { room } = result.current;
+		expect(room).toBeDefined();
+		rerender({ matrixRoomId: '!room:oriso' });
+		expect(result.current.room).toBe(room);
 	});
 });

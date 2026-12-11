@@ -1150,6 +1150,76 @@ describe('MatrixClientService', () => {
 		});
 	});
 
+	describe('add-on secrets', () => {
+		const ROOM = '!room:example.org';
+		const secretEvent = (more: Record<string, unknown> = {}) => ({
+			isEncrypted: () => true,
+			isDecryptionFailure: () => false,
+			getType: () => 'org.oriso.addon.secret',
+			getContent: () => ({ addon: 'notes', secret: 's3' }),
+			...more
+		});
+		const clientWith = (
+			event: Record<string, unknown>,
+			encrypted = true
+		) => {
+			const client = {
+				makeTxnId: () => 'txn',
+				sendEvent: vi.fn().mockResolvedValue({ event_id: '$secret' }),
+				isRoomEncrypted: () => encrypted,
+				getRoom: () => ({
+					findEventById: () => event,
+					hasEncryptionStateEvent: () => encrypted
+				}),
+				decryptEventIfNeeded: vi.fn().mockResolvedValue(undefined)
+			};
+			const service = new MatrixClientService();
+			setClient(service, client);
+			return { service, client };
+		};
+
+		it('sends the secret as its own event type and answers the event id', async () => {
+			const { service, client } = clientWith(secretEvent());
+			await expect(
+				service.shareAddonSecret(ROOM, 'notes', 's3')
+			).resolves.toBe('$secret');
+			expect(client.sendEvent).toHaveBeenCalledWith(
+				ROOM,
+				'org.oriso.addon.secret',
+				{ addon: 'notes', secret: 's3' },
+				'txn'
+			);
+		});
+
+		it('never sends a secret into a room without encryption', async () => {
+			const { service, client } = clientWith(secretEvent(), false);
+			await expect(
+				service.shareAddonSecret(ROOM, 'notes', 's3')
+			).rejects.toThrow(/encrypted/);
+			expect(client.sendEvent).not.toHaveBeenCalled();
+		});
+
+		it('reads only an encrypted secret of the same add-on', async () => {
+			const read = (more?: Record<string, unknown>, addon = 'notes') =>
+				clientWith(secretEvent(more)).service.readAddonSecret(
+					ROOM,
+					addon,
+					'$secret'
+				);
+			await expect(read()).resolves.toBe('s3');
+			await expect(read({}, 'other')).resolves.toBeNull();
+			await expect(
+				read({ isEncrypted: () => false })
+			).resolves.toBeNull();
+			await expect(
+				read({ isDecryptionFailure: () => true })
+			).resolves.toBeNull();
+			await expect(
+				read({ getType: () => 'm.room.message' })
+			).resolves.toBeNull();
+		});
+	});
+
 	it('refreshes tracked room-member device keys before the first encrypted send (#551)', async () => {
 		const request = { type: 'keys-query' };
 		const clonedApu = { id: '@apu:matrix.localhost' };

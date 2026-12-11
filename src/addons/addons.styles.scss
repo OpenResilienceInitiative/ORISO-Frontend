@@ -37,8 +37,23 @@
 	}
 }
 
+// An app that marks its root element with `data-oriso-fill` (an editor, a board) gets the
+// whole area below the title row and scrolls by itself.
+.sidePanel__content:has([data-oriso-fill]) {
+	padding: 0;
+	overflow: hidden;
+
+	.addonMount,
+	.addonMount > div {
+		height: 100%;
+	}
+}
+
 .addonPanel {
 	&__header {
+		flex: none;
+		box-sizing: border-box;
+		min-height: 69px;
 		display: flex;
 		align-items: center;
 		justify-content: space-between;
@@ -63,8 +78,35 @@
 		color: var(--m3-on-surface-variant, #444748);
 	}
 
+	&__slot {
+		min-width: 0;
+
+		&:empty {
+			display: none;
+		}
+	}
+
+	// The app's actions take the title's place; screen readers still find the heading.
+	&__header:has(.addonPanel__slot:not(:empty)) {
+		padding-block: 8px;
+
+		.addonPanel__slot {
+			flex: 1;
+		}
+
+		.addonPanel__title {
+			position: absolute;
+			width: 1px;
+			height: 1px;
+			overflow: hidden;
+			clip-path: inset(50%);
+			white-space: nowrap;
+		}
+	}
+
 	&__close {
 		display: inline-flex;
+		flex: none;
 		padding: 6px;
 		border: 0;
 		border-radius: 50%;

@@ -122,6 +122,37 @@ describe('AddonSessionPanel', () => {
 		expect(props.askerId).toBeUndefined();
 	});
 
+	it('gives the app an element in the title row and keeps the heading', async () => {
+		const module: AddonModule = {
+			mount: vi.fn((props: AddonHostProps) => {
+				props.headerElement?.append('Speichern');
+			}),
+			unmount: vi.fn()
+		};
+		const { container } = render(
+			<MemoryRouter>
+				<AddonModuleLoaderContext.Provider
+					value={() => Promise.resolve(module)}
+				>
+					<AddonSessionPanel
+						addon={addon}
+						app={addon.apps[0]}
+						slot="consultant.chat"
+						chatId={77}
+						onClose={() => {}}
+					/>
+				</AddonModuleLoaderContext.Provider>
+			</MemoryRouter>
+		);
+
+		await waitFor(() =>
+			expect(
+				container.querySelector('.addonPanel__header')?.textContent
+			).toContain('Speichern')
+		);
+		expect(screen.getByRole('heading', { name: 'Ziele' })).toBeDefined();
+	});
+
 	it('hands focus to the menu button when its menu entry is hidden in the closed menu', () => {
 		const MenuCase = ({ open }: { open: boolean }) => (
 			<MemoryRouter>

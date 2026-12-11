@@ -5825,6 +5825,11 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 				agencyId={addonContext.agencyId}
 				sessionId={addonContext.sessionId}
 				chatId={addonContext.chatId}
+				matrixRoomId={
+					isMatrixRoom(resolvedMatrixRoomId)
+						? resolvedMatrixRoomId
+						: undefined
+				}
 				onClose={() =>
 					navigate({
 						pathname: location.pathname,

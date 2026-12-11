@@ -15,6 +15,8 @@ import {
 	NOTIFICATION_TYPE_SUCCESS,
 	NOTIFICATION_TYPE_WARNING
 } from '../globalState/provider/NotificationsProvider';
+import { usePersonalDisplay } from '../features/personal-display/PersonalDisplayProvider';
+import { getMatrixClientService } from '../services/matrixClientRegistry';
 import { apiUrl } from '../resources/scripts/endpoints';
 import { getValueFromCookie } from '../components/sessionCookie/accessSessionCookie';
 import {
@@ -28,6 +30,7 @@ import {
 	AddonNotice,
 	AddonRegistrationProps,
 	AddonRegistrationResult,
+	AddonRoom,
 	AddonSlot,
 	AvailableAddon
 } from './addonTypes';
@@ -40,7 +43,28 @@ export interface AddonPlacement {
 	askerId?: string;
 	/** The Träger of an anonymous visitor, when the tenant context has no id (single-domain hosts). */
 	tenantId?: number;
+	/** The encrypted Matrix room of the chat the app opens beside. */
+	matrixRoomId?: string;
+	/** Element in the side panel's title row for the app's own actions. */
+	headerElement?: HTMLElement;
 }
+
+/** The secret channel of one add-on in one room; the client may be replaced meanwhile. */
+export const addonRoom = (roomId: string, addon: string): AddonRoom => {
+	const service = () => {
+		const current = getMatrixClientService();
+		if (!current) {
+			throw new Error('Matrix client not initialized');
+		}
+		return current;
+	};
+	return {
+		shareSecret: async (secret) =>
+			service().shareAddonSecret(roomId, addon, secret),
+		readSecret: async (eventId) =>
+			service().readAddonSecret(roomId, addon, eventId)
+	};
+};
 
 const THEME_TOKEN_PREFIX = '--m3-';
 
@@ -217,10 +241,22 @@ export const useAddonHostProps = (
 		},
 		[addNotification]
 	);
-	const { agencyId, sessionId, chatId, askerId } = placement;
+	const {
+		agencyId,
+		sessionId,
+		chatId,
+		askerId,
+		matrixRoomId,
+		headerElement
+	} = placement;
+	const scheme = usePersonalDisplay().scheme === 'dark' ? 'dark' : 'light';
 	const tenantId = placement.tenantId ?? tenant?.id;
 	const themeVersion = useThemeVersion();
 	const { name, version, apiBase } = addon;
+	const room = useMemo(
+		() => (matrixRoomId ? addonRoom(matrixRoomId, name) : undefined),
+		[matrixRoomId, name]
+	);
 	// The app keeps the functions it got at mount; they call the registration's current callbacks.
 	const registrationRef = useRef(registration);
 	registrationRef.current = registration;
@@ -256,6 +292,9 @@ export const useAddonHostProps = (
 			locale,
 			informal: Boolean(informal),
 			theme: readThemeTokens(),
+			scheme,
+			headerElement,
+			room,
 			agencyId,
 			sessionId,
 			chatId,
@@ -286,6 +325,9 @@ export const useAddonHostProps = (
 			goTo,
 			notify,
 			themeVersion,
+			scheme,
+			headerElement,
+			room,
 			isRegistration,
 			topicId,
 			postcode,

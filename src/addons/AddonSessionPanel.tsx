@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { useContext, useEffect, useRef } from 'react';
+import { useContext, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import CloseIcon from '@mui/icons-material/Close';
 import { LocaleContext } from '../globalState';
@@ -17,6 +17,8 @@ interface AddonSessionPanelProps extends AddonAppInSlot {
 	sessionId?: number;
 	/** A counsellor's group chat (`consultant.chat`, `consultant.chat-menu`). */
 	chatId?: number;
+	/** The chat's encrypted Matrix room, for secrets its people share with the app. */
+	matrixRoomId?: string;
 	variant?: React.ComponentProps<typeof SidePanel>['variant'];
 	className?: string;
 	onClose: () => void;
@@ -58,6 +60,7 @@ export const AddonSessionPanel = ({
 	agencyId,
 	sessionId,
 	chatId,
+	matrixRoomId,
 	variant,
 	className,
 	onClose
@@ -72,6 +75,9 @@ export const AddonSessionPanel = ({
 	const { settled, askerId } = useCaseAskerId(sessionId, forCase);
 	const ready = !forCase || settled;
 	const heading = useRef<HTMLHeadingElement>(null);
+	const [headerElement, setHeaderElement] = useState<HTMLElement | null>(
+		null
+	);
 	const actionId = addonActionId(addon.name, app.id);
 
 	// On a phone the panel replaces the chat card: focus moves in with it and back to its button.
@@ -101,8 +107,9 @@ export const AddonSessionPanel = ({
 							icon={app.icon}
 							className="addonPanel__icon"
 						/>
-						{title}
+						<span className="addonPanel__titleText">{title}</span>
 					</h2>
+					<div className="addonPanel__slot" ref={setHeaderElement} />
 					<button
 						type="button"
 						className="addonPanel__close"
@@ -119,7 +126,14 @@ export const AddonSessionPanel = ({
 						addon={addon}
 						app={app}
 						slot={slot}
-						placement={{ agencyId, sessionId, chatId, askerId }}
+						placement={{
+							agencyId,
+							sessionId,
+							chatId,
+							askerId,
+							matrixRoomId,
+							headerElement: headerElement ?? undefined
+						}}
 					/>
 				) : (
 					<div className="addonMount" aria-busy="true" />

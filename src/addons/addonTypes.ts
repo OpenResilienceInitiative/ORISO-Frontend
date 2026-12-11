@@ -93,6 +93,18 @@ export interface AddonRegistrationProps {
 	back: () => void;
 }
 
+/**
+ * A secret shared by the people in the chat's encrypted room, e.g. the key an add-on encrypts
+ * its data with before it sends them to its own server. The secret travels in an end-to-end
+ * encrypted room event; the add-on's server only ever learns that event's id.
+ */
+export interface AddonRoom {
+	/** Sends the secret to everyone in the room and answers the event's id. */
+	shareSecret: (secret: string) => Promise<string>;
+	/** The secret of that event, or null when this device cannot read it (yet). */
+	readSecret: (eventId: string) => Promise<string | null>;
+}
+
 /** What every lifecycle function of an add-on bundle receives. */
 export interface AddonHostProps {
 	contract: typeof ADDON_CONTRACT;
@@ -107,6 +119,15 @@ export interface AddonHostProps {
 	informal: boolean;
 	/** The tenant's colour tokens (`--m3-*` custom properties). */
 	theme: Record<string, string>;
+	/** Whether ORISO shows light or dark right now; `update` reports a change. */
+	scheme: 'light' | 'dark';
+	/**
+	 * Only in a side panel: an empty element in the panel's title row for the app's own
+	 * actions. While the app has something in it, the row shows that instead of the title.
+	 */
+	headerElement?: HTMLElement;
+	/** Only beside a chat with an encrypted room. */
+	room?: AddonRoom;
 	agencyId?: number;
 	sessionId?: number;
 	/** Only in the group chat slots `consultant.chat` and `consultant.chat-menu`. */

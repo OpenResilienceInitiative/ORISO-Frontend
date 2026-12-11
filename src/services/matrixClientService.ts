@@ -26,6 +26,7 @@ import { matrixLiveEventBridge } from './matrixLiveEventBridge';
 import { startConfiguredDeviceDehydration } from './matrixDeviceDehydration';
 import { matrixRoomHistoryKeyTransfer } from './matrixRoomHistoryKeyTransfer';
 import { MATRIX_INITIAL_SYNC_LIMIT } from './matrixRoomHistory';
+import { assertMatrixRoomEncrypted } from '../utils/matrixRoomEncryption';
 import { encryptMatrixAttachment } from '../utils/matrixEncryptedAttachment';
 import {
 	TextMessageContentOptions,
@@ -50,6 +51,8 @@ import {
 import { MATRIX_TYPING_SERVER_TIMEOUT_MS } from './matrixTypingTimeout';
 
 const TOKEN_REFRESH_BUFFER_MS = 2 * 60 * 1000;
+/** Carries an add-on's shared secret; never shown in the chat. */
+const ADDON_SECRET_EVENT = 'org.oriso.addon.secret';
 const isPreparedSyncState = (state: string | null): boolean =>
 	state === 'PREPARED' || state === 'SYNCING';
 
@@ -889,6 +892,72 @@ export class MatrixClientService {
 					reason: opts.reason
 				})
 			: this.client.redactEvent(roomId, eventId);
+	}
+
+	/**
+	 * Sends a secret of an add-on to everyone in an encrypted room and answers the event's id.
+	 * Refuses a room that is not encrypted: there the secret would be readable on the server.
+	 */
+	public async shareAddonSecret(
+		roomId: string,
+		addon: string,
+		secret: string
+	): Promise<string> {
+		await this.ensureFreshToken();
+		const client = this.client;
+		if (!client) {
+			throw new Error('Matrix client not initialized');
+		}
+		await this.ensureSyncedRoom(client, roomId);
+		assertMatrixRoomEncrypted(client, roomId);
+		await this.refreshTrackedRoomMemberDevices(client, roomId);
+		const txnId = client.makeTxnId();
+		try {
+			const { event_id: eventId } = await client.sendEvent(
+				roomId,
+				ADDON_SECRET_EVENT as any,
+				{ addon, secret } as any,
+				txnId
+			);
+			return eventId;
+		} catch (error) {
+			this.dropFailedLocalEcho(client, roomId, txnId, error);
+			throw error;
+		}
+	}
+
+	/**
+	 * The secret an add-on shared with `shareAddonSecret`, or null when the event is not one of
+	 * this add-on and room, came in the clear or cannot be decrypted on this device.
+	 */
+	public async readAddonSecret(
+		roomId: string,
+		addon: string,
+		eventId: string
+	): Promise<string | null> {
+		await this.ensureFreshToken();
+		const client = this.client;
+		if (!client) {
+			return null;
+		}
+		const event =
+			client.getRoom(roomId)?.findEventById(eventId) ??
+			client.getEventMapper()({
+				...(await client.fetchRoomEvent(roomId, eventId)),
+				room_id: roomId
+			});
+		await client.decryptEventIfNeeded(event);
+		if (
+			!event.isEncrypted() ||
+			event.isDecryptionFailure() ||
+			event.getType() !== ADDON_SECRET_EVENT
+		) {
+			return null;
+		}
+		const content = event.getContent();
+		return content.addon === addon && typeof content.secret === 'string'
+			? content.secret
+			: null;
 	}
 
 	public async sendFileMessage(

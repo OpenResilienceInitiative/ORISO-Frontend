@@ -385,6 +385,64 @@ export const CaseViewSidePanel: Story = {
 	}
 };
 
+const boardModule: AddonModule = {
+	mount: ({ domElement, headerElement, scheme }) => {
+		const actions = document.createElement('div');
+		actions.style.cssText = 'display:flex;gap:8px;align-items:center';
+		actions.innerHTML =
+			'<strong style="flex:1">Antrag.docx</strong><button type="button">Speichern</button>';
+		headerElement?.replaceChildren(actions);
+		const area = document.createElement('div');
+		area.dataset.orisoFill = '';
+		area.style.cssText =
+			'height:100%;display:grid;place-items:center;background:var(--m3-surface-container, #f0eded);color:var(--m3-on-surface, #1b1b1c)';
+		area.textContent = `Dokument (${scheme})`;
+		domElement.replaceChildren(area);
+	},
+	unmount: ({ domElement, headerElement }) => {
+		headerElement?.replaceChildren();
+		domElement.replaceChildren();
+	}
+};
+
+/**
+ * An app with its own actions (`headerElement`) uses the panel's title row for them, and with
+ * `data-oriso-fill` the whole area below.
+ */
+export const SidePanelWithAppActions: Story = {
+	render: () => (
+		<AddonModuleLoaderContext.Provider
+			value={() => Promise.resolve(boardModule)}
+		>
+			<div style={{ height: 420, maxWidth: 420, display: 'flex' }}>
+				<AddonSessionPanel
+					addon={registry.addons[0]}
+					app={notesApp}
+					slot="consultant.chat"
+					chatId={7}
+					variant="card"
+					onClose={() => undefined}
+				/>
+			</div>
+		</AddonModuleLoaderContext.Provider>
+	),
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		const save = await canvas.findByRole('button', { name: 'Speichern' });
+		const header = canvasElement
+			.querySelector('.addonPanel__header')!
+			.getBoundingClientRect();
+		const button = save.getBoundingClientRect();
+		await expect(button.top).toBeGreaterThanOrEqual(header.top);
+		await expect(button.bottom).toBeLessThanOrEqual(header.bottom);
+		const area = (
+			await canvas.findByText(/^Dokument/)
+		).getBoundingClientRect();
+		await expect(Math.abs(area.top - header.bottom)).toBeLessThan(2);
+		await expect(area.height).toBeGreaterThan(300);
+	}
+};
+
 /** A bundle that cannot be loaded leaves a message, the rest of the view keeps working. */
 export const BundleFailsToLoad: Story = {
 	parameters: {
