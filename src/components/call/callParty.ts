@@ -9,7 +9,7 @@ import {
 	chosenAvatarOf,
 	counsellorChoiceOf
 } from '../../utils/avatarChoice';
-import { resolveAnonymousChatDisplayName } from '../../utils/anonymousChatDisplayName';
+import { resolvePersonName } from '../../utils/anonymousChatDisplayName';
 import { formatMessagePersonName } from '../message/messageNameUtils';
 import { decodeUsernameSafely } from '../../utils/encryptionHelpers';
 
@@ -102,8 +102,7 @@ export const callPartyOf = (
 	const user = conversation.user;
 	if (user && userId === item.askerMatrixUserId) {
 		// The advice seeker's User-ID as the chat header shows it (#1209).
-		const name =
-			resolveAnonymousChatDisplayName(user) || user.username || '';
+		const name = resolvePersonName(user) || '';
 		return name
 			? {
 					name,

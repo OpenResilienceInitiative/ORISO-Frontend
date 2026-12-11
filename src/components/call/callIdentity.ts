@@ -210,9 +210,7 @@ export function ownCallIdentity({
 		file: string | undefined
 	): { name?: string; role: CallIdentityRole } => {
 		const name =
-			publicName ||
-			cleanCallDisplayName(askerNameOf(userData.userName)) ||
-			animalNameOf(file);
+			publicName || askerNameOf(userData.userName) || animalNameOf(file);
 		return name ? { name, role } : { role };
 	};
 

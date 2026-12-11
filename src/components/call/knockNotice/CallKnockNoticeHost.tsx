@@ -40,7 +40,7 @@ export const CallKnockNoticeHost = ({
 		scope,
 		...options
 	});
-	const { people, busy, admit, decline, admitAll } = knocks ?? own;
+	const { people, busy, admit, decline, admitAll, mute } = knocks ?? own;
 
 	const notice = (
 		<CallKnockNotice
@@ -50,6 +50,10 @@ export const CallKnockNoticeHost = ({
 			onAdmit={admit}
 			onDecline={decline}
 			onAdmitAll={admitAll}
+			/* B14: "Ton aus" in a call too. "Ablehnen" stays one click here:
+			   the counsellor is talking to somebody, and the decline area is
+			   for the page notice (Codex review, 9 Dec 2026). */
+			onMute={mute}
 		/>
 	);
 

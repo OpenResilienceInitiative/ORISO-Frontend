@@ -1504,10 +1504,81 @@ describe('what the host adds around the call', () => {
 				sourceRoomId: FAKE_SIGNAL_ROOM_ID,
 				callId: FAKE_CALL_ID
 			});
-			// The corner share button would offer the same link twice.
+		});
+
+		/*
+		 * #2900 (Frank, 8 Dec 2026): the share button over the call is the one
+		 * place for the call's link (ORISO-ElementCall#233 drops the call's
+		 * own "Gäste" button and invite entries), so it shows for a counsellor
+		 * in every call whose link can be shared, not only where the link may
+		 * create a temporary account.
+		 */
+		it('shows the share button where the link may create no temporary account', async () => {
+			shareLinkApi.create.mockReset();
+			shareLinkApi.create.mockResolvedValue({
+				id: 7,
+				url: 'https://app.oriso.test/c/abc',
+				settings: { knock: true, guestAccountMode: 'PERMANENT' },
+				temporaryAccountAllowed: false,
+				allowedGuestAccountModes: ['PERMANENT']
+			});
+			activeSessionCall();
+			const view = withUser(
+				counsellor,
+				makeFakeMatrixClientService('active')
+			);
+			await iframeUrl(view);
+			const api = widgetApiMocks.instances.at(-1)!;
+			const [, ready] = api.on.mock.calls.find(
+				([name]: unknown[]) => name === 'ready'
+			)!;
+			act(() => (ready as () => void)());
+
+			const button = await view.findByRole('button', {
+				name: 'Share call'
+			});
+			expect(button.closest('.element-call-share')).toBeTruthy();
+		});
+
+		/*
+		 * #2902 review: the button now shows wherever the link can be shared,
+		 * so check the other side of the gate: an advice seeker (as a guest or
+		 * a plain member, without the counsellor authority) never gets it.
+		 */
+		it('shows an advice seeker no share button, even where the link can be shared', async () => {
+			shareLinkApi.create.mockReset();
+			shareLinkApi.create.mockResolvedValue({
+				id: 7,
+				url: 'https://app.oriso.test/c/abc',
+				settings: { knock: true, guestAccountMode: 'PERMANENT' },
+				temporaryAccountAllowed: false,
+				allowedGuestAccountModes: ['PERMANENT']
+			});
+			activeSessionCall();
+			const view = withUser(
+				{
+					userId: '@anon:matrix.storybook.test',
+					grantedAuthorities: []
+				},
+				makeFakeMatrixClientService('active')
+			);
+			await iframeUrl(view);
+			const api = widgetApiMocks.instances.at(-1)!;
+			const [, ready] = api.on.mock.calls.find(
+				([name]: unknown[]) => name === 'ready'
+			)!;
+			act(() => (ready as () => void)());
+			await act(async () => {
+				await new Promise((resolve) => setTimeout(resolve, 50));
+			});
+
 			expect(
 				view.container.querySelector('.element-call-share')
 			).toBeNull();
+			expect(
+				view.queryByRole('button', { name: 'Share call' })
+			).toBeNull();
+			expect(shareLinkApi.create).not.toHaveBeenCalled();
 		});
 
 		it('answers with an error when no link can be made', async () => {

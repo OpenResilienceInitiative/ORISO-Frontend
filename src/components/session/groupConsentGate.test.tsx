@@ -5,7 +5,13 @@
  * before the first message, and nobody else does.
  */
 import React from 'react';
-import { render, screen, act, cleanup } from '@testing-library/react';
+import {
+	render,
+	screen,
+	act,
+	cleanup,
+	fireEvent
+} from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import {
 	afterEach,
@@ -106,14 +112,34 @@ vi.mock('../pseudonym/ConsultantAcceptedActionBar', () => ({
 }));
 vi.mock('../sessionHeader/SessionHeaderComponent', () => ({
 	SessionHeaderComponent: ({
-		hideGroupTopic
+		hideGroupTopic,
+		threadPennants
 	}: {
 		hideGroupTopic?: boolean;
+		threadPennants?: {
+			threads: { summary: { rootId: string }; number: number }[];
+			activeRootId?: string | null;
+			onOpen: (rootId: string) => void;
+		};
 	}) => (
 		<div
 			data-testid="session-header"
 			data-hide-group-topic={String(Boolean(hideGroupTopic))}
-		/>
+		>
+			{threadPennants?.threads.map((thread) => (
+				<button
+					key={thread.summary.rootId}
+					type="button"
+					data-testid="thread-pennant"
+					aria-pressed={
+						threadPennants.activeRootId === thread.summary.rootId
+					}
+					onClick={() => threadPennants.onOpen(thread.summary.rootId)}
+				>
+					{`Thread ${thread.number}`}
+				</button>
+			))}
+		</div>
 	)
 }));
 vi.mock('./EncryptionBanner', () => ({
@@ -331,7 +357,7 @@ describe('SessionItemComponent — privacy gate in a self-help group', () => {
 
 		expect(await screen.findByTestId('group-consent-gate')).toBeTruthy();
 		expect(document.querySelector('[data-cy="stage-panel"]')).toBeNull();
-		expect(document.querySelector('.session__threadListBar')).toBeNull();
+		expect(screen.queryByTestId('thread-pennant')).toBeNull();
 		expect(screen.queryByTestId('composer')).toBeNull();
 	});
 
@@ -347,14 +373,32 @@ describe('SessionItemComponent — privacy gate in a self-help group', () => {
 		).not.toBeNull();
 	});
 
-	it('lists the threads once the agreement is recorded', async () => {
+	it('hangs the threads as pennants once the agreement is recorded', async () => {
 		renderGroup(client('2026-09-23T10:00:00Z'), {
 			messages: threadMessages
 		});
 
 		await act(async () => undefined);
+		expect(screen.getByTestId('thread-pennant').textContent).toBe(
+			'Thread 1'
+		);
+	});
+
+	it('opens the thread whose pennant is pressed', async () => {
+		renderGroup(client('2026-09-23T10:00:00Z'), {
+			messages: threadMessages
+		});
+
+		await act(async () => undefined);
+		expect(document.querySelector('[data-cy="stage-panel"]')).toBeNull();
+		const pennant = screen.getByTestId('thread-pennant');
+		expect(pennant.getAttribute('aria-pressed')).toBe('false');
+
+		await act(async () => {
+			fireEvent.click(pennant);
+		});
 		expect(
-			document.querySelector('.session__threadListBar')
+			document.querySelector('[data-cy="stage-panel"]')
 		).not.toBeNull();
 	});
 
