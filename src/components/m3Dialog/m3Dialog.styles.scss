@@ -300,9 +300,13 @@
 			color: var(--m3-on-error-container, #fff7f7);
 		}
 
+		/* The scheme's ink as the fill, like `--call-answer`. */
 		&--answer {
-			background: var(--m3-on-surface, #1b1b1c);
-			color: var(--m3-surface, #fcf9f9);
+			--dialog-call-answer: var(--m3-on-surface, #1b1b1c);
+			--dialog-call-on-answer: var(--m3-surface, #fcf9f9);
+
+			background: var(--dialog-call-answer);
+			color: var(--dialog-call-on-answer);
 		}
 
 		&--hangup:hover:not(:disabled),

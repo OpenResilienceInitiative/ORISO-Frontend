@@ -5,6 +5,11 @@
  * the light and the dark scheme.
  */
 .call-fab-button {
+	/* The answer fill is the scheme's ink on purpose (black in light, light
+	   in dark), as `--call-answer` in callStates.scss: a role alias keeps the
+	   intent readable and the role lint honest. */
+	--call-fab-answer: var(--m3-on-surface, #1b1b1c);
+	--call-fab-on-answer: var(--m3-surface, #fcf9f9);
 	--call-fab-size: 44px;
 	--call-fab-icon: 18px;
 
@@ -52,8 +57,8 @@
 	}
 
 	&--answer {
-		background: var(--m3-on-surface, #1b1b1c);
-		color: var(--m3-surface, #fcf9f9);
+		background: var(--call-fab-answer);
+		color: var(--call-fab-on-answer);
 	}
 
 	/* One handset for answer and hang-up, turned down to end (Frank, 28 Oct). */
