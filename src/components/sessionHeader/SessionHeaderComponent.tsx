@@ -19,6 +19,7 @@ import { shareSupervisionHistory } from '../supervisionPanel/supervisionHistoryK
 import { mobileListView } from '../app/navigationHandler';
 import { stripChannelParams } from '../../utils/channelRoute';
 import { finishLiveChat } from '../session/finishLiveChat';
+import { guestOwnHeaderName } from '../session/guestNameGate';
 import {
 	enterRunningLiveChat,
 	leaveRunningLiveChat,
@@ -775,21 +776,15 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 			} catch {
 				storedPseudonym = null;
 			}
-			const cachedAlias = resolveAssignedAskerDisplayName({
-				displayName: storedPseudonym || undefined
+			/* #2988: the guest's own name only; never the counsellor's login. */
+			return guestOwnHeaderName({
+				cachedAlias: resolveAssignedAskerDisplayName({
+					displayName: storedPseudonym || undefined
+				}),
+				login: resolvePersonName({
+					username: activeSession.user?.username || userData?.userName
+				})
 			});
-			if (cachedAlias) return cachedAlias;
-			const ownPseudonym = resolvePersonName({
-				username: activeSession.user?.username || userData?.userName
-			});
-			if (ownPseudonym) {
-				return ownPseudonym;
-			}
-			const consultantName = resolvePersonName(activeSession.consultant);
-			if (consultantName) {
-				return consultantName;
-			}
-			return null;
 		}
 
 		if (isConsultantUser && isAnonymousChat) {

@@ -228,7 +228,10 @@ const askerUserData = {
 	dataPrivacyConfirmation: '2026-11-18T12:41:00Z'
 } as any;
 
-const renderSession = (status: number) =>
+const renderSession = (
+	status: number,
+	displayName: string | undefined = 'giraffe_tarin_7559'
+) =>
 	render(
 		<MemoryRouter>
 			<NotificationsContext.Provider
@@ -251,7 +254,7 @@ const renderSession = (status: number) =>
 										isSession: true,
 										user: {
 											username: 'anon_17',
-											displayName: 'giraffe_tarin_7559'
+											displayName
 										},
 										consultant: {
 											id: 'consultant-1',
@@ -361,12 +364,21 @@ describe('SessionItemComponent — a converted Live Chat account (FE#2330)', () 
 		expect(apiFinishAnonymousConversation).not.toHaveBeenCalled();
 	});
 
-	it('still asks a guest to choose a name first', async () => {
-		conversion.state = 'ELIGIBLE';
-		renderSession(2);
-		await settle();
+	/* #2988 (Frank, 11 Dec 2026): the guest chooses their name once, on the
+	   entry page. A reopened tab, a reload or a sleeping phone must not bring
+	   back the name card, roll a new name or overwrite the session alias. */
+	it.each([
+		['a session alias', 'giraffe_tarin_7559'],
+		['only a login', undefined]
+	])(
+		'keeps the name of a guest whose tab was reopened (%s)',
+		async (_label, displayName) => {
+			conversion.state = 'ELIGIBLE';
+			renderSession(2, displayName);
+			await settle();
 
-		expect(screen.getByTestId('pseudonym-action-bar')).toBeTruthy();
-		expect(history()).toBeNull();
-	});
+			expect(screen.queryByTestId('pseudonym-action-bar')).toBeNull();
+			expect(apiPutSessionData).not.toHaveBeenCalled();
+		}
+	);
 });
