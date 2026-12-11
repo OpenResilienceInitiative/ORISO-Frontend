@@ -713,9 +713,10 @@ export const AdviceSeekerLeftChat: Story = {
 	},
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
-		await expect(
-			await canvas.findByText(/swallow_charlie_6032/)
-		).toBeVisible();
+		// The system card fades in: wait until it is painted, as the other cards do.
+		await waitFor(() =>
+			expect(canvas.getByText(/swallow_charlie_6032/)).toBeVisible()
+		);
 		await expect(canvas.queryByText(/^(Benutzer|User) /)).toBeNull();
 	}
 };
