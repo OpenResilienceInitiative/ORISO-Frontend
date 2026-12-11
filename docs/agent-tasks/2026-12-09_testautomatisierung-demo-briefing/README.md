@@ -22,7 +22,7 @@ Dev-Nachtlauf-Dateien. `main` liegt 504 Commits hinter `dev`.
 
 ### Tabelle
 
-| Job (Repository)                                                | Was läuft                                                                                                                                                                   | Wann (UTC / Berlin) | Umgebung                                            | Letzte 7 Nächte (2.–9.12.)                                                                                                                                                           | Wo landen Ergebnisse                                              | Wer wird benachrichtigt                                                                                                                  |
+| Job (Repository)                                                | Was läuft                                                                                                                                                                   | Wann (UTC / Berlin) | Umgebung                                            | Letzte 8 Nächte (2.–9.12.)                                                                                                                                                           | Wo landen Ergebnisse                                              | Wer wird benachrichtigt                                                                                                                  |
 | --------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------- | --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
 | **nightly-dev-e2e** (ORISO-E2E)                                 | Smoke-Test im Browser, Live-Chat-Gast-Prüfung, Bereitschaft für Videoanrufe, Telemetrie-Prüfung in SigNoz                                                                   | 02:30 / 03:30       | Dev (`dev.oriso.org`), technisch auf Dev festgelegt | **0 Läufe.** Die Datei liegt nur auf `dev`, nicht auf `main`. GitHub kennt den Ablauf deshalb gar nicht                                                                              | GitHub-Artefakte (14 Tage), Spans in SigNoz, JUnit-Datei          | Niemand. Ein Monitor-Skript (`scripts/dev-nightly-monitor.mjs`) existiert, läuft aber nur von Hand und würde heute „unregistered“ melden |
 | **required-dev-journeys** (ORISO-E2E)                           | Die 8 Pflicht-Reisen J01–J08 (Chat, Live-Chat, Konto-Einrichtung, AVV, Medien, Vertraulichkeit/Übergabe, Video, Telemetrie)                                                 | 03:45 / 04:45       | Dev                                                 | **0 Nachtläufe.** Gleiche Ursache. 16 Läufe bei Pull Requests, alle grün, aber dort läuft nur die Vertragsprüfung (Median 21 s), nicht die Reisen selbst                             | GitHub-Artefakte (30 Tage)                                        | Niemand. Das Gate ist zusätzlich ausgeschaltet (`ORISO_DEV_GATE_ENABLED`)                                                                |
@@ -38,7 +38,7 @@ Dev-Nachtlauf-Dateien. `main` liegt 504 Commits hinter `dev`.
 2. Die 8 Pflicht-Reisen laufen nachts ebenfalls nicht; bei Pull Requests wird nur geprüft, dass der Ablauf richtig verdrahtet ist.
 3. Die nächtlichen Health-Läufe in ORISO-Docs zeigen grün, messen aber seit dem 7.11. nichts, weil ein offener Bot-PR sie blockiert („falsches Grün“).
 4. Niemand wird automatisch benachrichtigt, wenn ein Nachtlauf fehlt oder scheitert; nur der Release-Alarm schreibt ein Issue.
-5. Ob die Tests „flaky“ sind, lässt sich für Dev nicht sagen, weil es keine Nachtläufe gibt; die Prüfläufe bei Pull Requests sind zu 93 % grün (2 Fehler, 5 abgebrochen von 100).
+5. Ob die Tests „flaky“ sind, lässt sich für Dev nicht sagen, weil es keine Nachtläufe gibt; die Prüfläufe bei Pull Requests (Workflow „E2E merge candidate contracts“) sind zu 93 % grün (2 Fehler, 5 abgebrochen von 100).
 
 ### Bewertung
 
@@ -56,7 +56,8 @@ Dev-Nachtlauf-Dateien. `main` liegt 504 Commits hinter `dev`.
     4. ORISO-Docs#260 schließen oder mergen, damit Health-Läufe wieder messen.
     5. Nachtlauf-Belege landen nur in GitHub (14 Tage), nicht im Evidence-Dienst.
 - **Flaky:** Für Dev nicht messbar. Historisch Pre-Dev: 5 rote von 44 Nächten
-  (Juli/August), aber damals im Einlaufmodus.
+  (Juli/August), aber damals im Einlaufmodus. Das ist das Ergebnis des ganzen
+  Workflows, keine Erfolgsquote der einzelnen Tests.
 
 **Beispiel mit und ohne:** Heute bricht eine Änderung am Dev-Chat in der Nacht
 J01 (verschlüsselter Chat). Mit laufendem Nachtlauf steht morgens um 05:30 (Berlin) ein
@@ -116,7 +117,7 @@ allen Änderungen seit dem letzten manuellen Test.
   → Live-Chat-Gast-Prüfung, Video-Bereitschaft
   → Bericht + Belege (GitHub, 14 Tage)
 03:45  8 Pflicht-Reisen J01–J08
-04:30  Monitor: grün / rot / fehlt
+04:30  Monitor: grün / rot / fehlt (Skript vorhanden, läuft noch nicht automatisch)
 ```
 
 ### Folie „Zahlen“
