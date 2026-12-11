@@ -254,17 +254,34 @@ const LiveChatEntryRoomContent = ({
 			? null
 			: readConfirmedEntryName(givenSessionId)
 	);
+	/* #2988: a session that already exists (redeemed on arrival, or walked
+	   back into after a reload) has its login, and that is the guest's one
+	   name: no names to offer, straight on to the queue. */
 	const [stage, setStage] = useState<'checking' | 'access' | 'waiting'>(() =>
-		givenSessionId === undefined
-			? 'checking'
-			: confirmedName
-				? 'waiting'
-				: 'access'
+		givenSessionId === undefined ? 'checking' : 'waiting'
 	);
 	useEffect(() => {
 		if (confirmedName && sessionId !== null)
 			rememberConfirmedEntryName(sessionId, confirmedName);
 	}, [confirmedName, sessionId]);
+	/* #2988: what "Weiter" did for an existing session besides the name. The
+	   chat behind the room must not ask for a second name, and the account
+	   keeps the language the guest reads (the redeem stores German). Best
+	   effort: a failed PATCH must not keep the guest out of the queue. */
+	useEffect(() => {
+		if (givenSessionId === undefined || confirmedName) return;
+		try {
+			sessionStorage.setItem(
+				`anonymous-pseudonym-${givenSessionId}`,
+				'1'
+			);
+		} catch {
+			/* storage restrictions must not block the queue */
+		}
+		apiPatchUserData({
+			preferredLanguage: normalizePreferredLanguage(locale)
+		}).catch(() => undefined);
+	}, []); // eslint-disable-line react-hooks/exhaustive-deps
 	/* 3 Dec 2026: a guest who closes the browser while waiting keeps their
 	   place for 15 minutes (`guestResumeWindow`). */
 	useGuestResumeWindow(stage === 'waiting' && sessionId !== null);
@@ -293,6 +310,10 @@ const LiveChatEntryRoomContent = ({
 	const [closedDismissed, setClosedDismissed] = useState(false);
 	const [leaveFailed, setLeaveFailed] = useState(false);
 	const [continueFailed, setContinueFailed] = useState(false);
+	/* #2988: the User-ID this room redeemed the link under — the login. A
+	   retry after a failed name save keeps it; no other card may become a
+	   second name. */
+	const redeemedLogin = useRef<GuestName | null>(null);
 	const cancelled = useRef(false);
 	useEffect(
 		() => () => {
@@ -410,8 +431,12 @@ const LiveChatEntryRoomContent = ({
 	   Asker displayName on account PATCH is not a supported persistence path. */
 	const handleContinue = useCallback(async () => {
 		if (busy) return;
-		const chosen = names[selectedIndex];
-		const alias = selectedName.trim();
+		const chosen = redeemedLogin.current ?? names[selectedIndex];
+		const alias = (
+			nameEditable && customDisplayName !== null
+				? customDisplayName
+				: (chosen?.userId ?? '')
+		).trim();
 		if (!chosen || !alias || alias.length > 255) return;
 		setBusy(true);
 		setContinueFailed(false);
@@ -459,6 +484,10 @@ const LiveChatEntryRoomContent = ({
 				   server-minted `anon_N` account (ORISO-Frontend#2346). */
 				id = await invite.redeem(chosen.userId);
 				if (cancelled.current) return;
+				/* #2988: from here only the login can be the name. */
+				redeemedLogin.current = chosen;
+				setNames([chosen]);
+				setSelectedIndex(0);
 				setSessionId(id);
 				/* Door samples describe the door, not this session: from here
 				   only the session's own enquiry details may call it closed. */
@@ -499,7 +528,16 @@ const LiveChatEntryRoomContent = ({
 		} finally {
 			if (!cancelled.current) setBusy(false);
 		}
-	}, [busy, names, selectedIndex, selectedName, sessionId, invite, locale]); // eslint-disable-line react-hooks/exhaustive-deps
+	}, [
+		busy,
+		names,
+		selectedIndex,
+		nameEditable,
+		customDisplayName,
+		sessionId,
+		invite,
+		locale
+	]); // eslint-disable-line react-hooks/exhaustive-deps
 
 	/* Before any session: who is live for this topic, on the public endpoint
 	   that needs no account. An answered zero needs a second look, because the
@@ -797,6 +835,9 @@ const LiveChatEntryRoomContent = ({
 							setCustomDisplayName(null);
 						}}
 						onReroll={() => {
+							/* #2988: the link is redeemed under its login
+							   already; a new set would be a second name. */
+							if (redeemedLogin.current) return;
 							/* A new set, and the first of it taken: the way on
 						   must never need a second click. */
 							setNames(rollGuestNames(locale));
