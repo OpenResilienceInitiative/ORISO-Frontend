@@ -286,6 +286,21 @@ describe('buildNeutralAppointmentIcs (#2351)', () => {
 			buildNeutralAppointmentIcs(neutral)
 		);
 	});
+
+	it('leaves the link out on an opaque origin', () => {
+		const ics = buildNeutralAppointmentIcs({ ...neutral, appUrl: 'null' });
+
+		expect(ics).not.toContain('URL:');
+	});
+
+	it('keeps two appointments at the same start apart without a uid', () => {
+		const uid = (durationMinutes: number) =>
+			lines(
+				buildNeutralAppointmentIcs({ ...neutral, durationMinutes })
+			).find((line) => line.startsWith('UID:'));
+
+		expect(uid(50)).not.toBe(uid(90));
+	});
 });
 
 describe('neutralAppointmentIcsFilename (#2351)', () => {
@@ -309,6 +324,16 @@ describe('appointmentMessageUid (#2351)', () => {
 		expect(appointmentMessageUid('$a1:matrix.test')).toMatch(
 			/^appointment-[A-Za-z0-9._-]+@[^\s]+$/
 		);
+	});
+
+	it('does not carry the chat message id into the outside calendar', () => {
+		const uid = appointmentMessageUid(
+			'$Xy7secretEvent:matrix.caritas.test'
+		);
+
+		expect(uid).not.toContain('Xy7secretEvent');
+		expect(uid).not.toContain('matrix');
+		expect(uid).not.toContain('caritas');
 	});
 });
 

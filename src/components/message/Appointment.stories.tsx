@@ -161,6 +161,10 @@ export const CalendarExportIsNeutral: Story = {
 	beforeEach() {
 		const createObjectURL = URL.createObjectURL;
 		const click = HTMLAnchorElement.prototype.click;
+		const ownClick = Object.prototype.hasOwnProperty.call(
+			HTMLAnchorElement.prototype,
+			'click'
+		);
 		delete exported.name;
 		delete exported.ics;
 		// Only the calendar file is caught; anything else goes through.
@@ -182,7 +186,15 @@ export const CalendarExportIsNeutral: Story = {
 		};
 		return () => {
 			URL.createObjectURL = createObjectURL;
-			HTMLAnchorElement.prototype.click = click;
+			// `click` is inherited from HTMLElement: drop the own override
+			// instead of pinning a copy that later spies would miss.
+			if (ownClick) {
+				HTMLAnchorElement.prototype.click = click;
+			} else {
+				delete (
+					HTMLAnchorElement.prototype as Partial<HTMLAnchorElement>
+				).click;
+			}
 		};
 	},
 	play: async ({ canvas, userEvent }) => {

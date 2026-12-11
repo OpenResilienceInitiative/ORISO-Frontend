@@ -200,24 +200,55 @@ export const buildNeutralAppointmentIcs = ({
 	uid,
 	dtstamp,
 	appUrl
-}: NeutralAppointmentIcsInput): string =>
-	buildAppointmentIcs({
+}: NeutralAppointmentIcsInput): string => {
+	const startDate = toDate(start, 'start');
+	// Without a uid the title cannot tell two events apart any more (it is
+	// always the neutral one), so the length goes into the fallback uid.
+	const length =
+		end !== undefined && end !== null
+			? toDate(end, 'end').getTime() - startDate.getTime()
+			: (durationMinutes ?? 0) * MS_PER_MINUTE;
+	return buildAppointmentIcs({
 		start,
 		end,
 		durationMinutes,
-		uid,
+		uid:
+			uid ??
+			generateUid(startDate, `${NEUTRAL_CALENDAR_SUMMARY}-${length}`),
 		dtstamp,
 		title: NEUTRAL_CALENDAR_SUMMARY,
-		url: appUrl ? neutralCalendarUrl(appUrl) : undefined
+		// An opaque origin ("null": sandboxed frame, file:) is no address.
+		url:
+			appUrl && /^https?:\/\//i.test(appUrl)
+				? neutralCalendarUrl(appUrl)
+				: undefined
 	});
+};
+
+/** 53-bit, dependency-free string hash (cyrb53). */
+const hash53 = (value: string): string => {
+	let h1 = 0xdeadbeef;
+	let h2 = 0x41c6ce57;
+	for (let i = 0; i < value.length; i++) {
+		const code = value.charCodeAt(i);
+		h1 = Math.imul(h1 ^ code, 2654435761);
+		h2 = Math.imul(h2 ^ code, 1597334677);
+	}
+	h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507);
+	h1 ^= Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+	h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507);
+	h2 ^= Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+	return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(36);
+};
 
 /**
  * A stable uid for the appointment of one chat message: re-exporting the same
- * card updates the same event, and two appointments at the same time stay
- * two. Only the message id goes in, never anything from its content.
+ * card gives the same uid, and two appointments at the same time stay two.
+ * Only a hash of the message id goes in, so the outside calendar learns
+ * neither the message nor its server, and nothing from its content.
  */
 export const appointmentMessageUid = (messageId: string): string =>
-	`appointment-${messageId.replace(/[^A-Za-z0-9._-]/g, '-')}@${uidDomain()}`;
+	`appointment-${hash53(messageId)}@${uidDomain()}`;
 
 /**
  * The file's name: the neutral title and the day in the viewer's own
