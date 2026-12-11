@@ -1070,11 +1070,12 @@ class CallManager {
 	/**
 	 * Whether a call we left might still have somebody in it.
 	 *
-	 * "Might": a client that cannot answer — no room, no `matrixRTC`, an
-	 * older SDK, a test double — gets a yes. Refusing reuse on a shrug would
-	 * strand the participants who stayed, which is the failure this branch
-	 * exists to prevent; an empty room is only reopened when the client
-	 * states, positively, that the session is empty.
+	 * "Might": a client that cannot answer — no room, or no session members
+	 * and room state it cannot read — gets a yes. Refusing reuse on a shrug
+	 * would strand the participants who stayed, which is the failure this
+	 * branch exists to prevent; the room is only given up when
+	 * `callRoomLiveness` answers `false`: the session lists nobody and the
+	 * readable `call.member` state shows nobody either.
 	 */
 	private retainedCallMayStillBeLive(call: CallData): boolean {
 		const client = getMatrixClientService()?.getClient?.();

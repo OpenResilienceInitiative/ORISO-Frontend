@@ -1,6 +1,6 @@
 // @vitest-environment oriso-jsdom
 import { ClientWidgetApi, Widget } from 'matrix-widget-api';
-import { describe, expect, it, vi } from 'vite-plus/test';
+import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 import type { MatrixClient } from 'matrix-js-sdk';
 
 import { OrisoWidgetDriver } from './OrisoWidgetDriver';
@@ -33,6 +33,14 @@ const createClient = () =>
 		_unstable_sendScheduledDelayedEvent: vi.fn().mockResolvedValue({})
 	}) as unknown as MatrixClient & Record<string, ReturnType<typeof vi.fn>>;
 
+/** Each setup's API and iframe, stopped and removed after every test. */
+const cleanups: Array<() => void> = [];
+
+afterEach(() => {
+	while (cleanups.length) cleanups.pop()!();
+	vi.restoreAllMocks();
+});
+
 const setup = () => {
 	const client = createClient();
 	const driver = new OrisoWidgetDriver(client, CALL_ROOM);
@@ -48,6 +56,10 @@ const setup = () => {
 		iframe,
 		driver
 	);
+	cleanups.push(() => {
+		api.stop();
+		iframe.remove();
+	});
 	// Capability negotiation is not under test: grant what the call uses.
 	const internals = api as unknown as Record<string, unknown> & {
 		transport: { reply: ReturnType<typeof vi.fn> };
