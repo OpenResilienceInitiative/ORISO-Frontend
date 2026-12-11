@@ -1565,9 +1565,11 @@ it.each([2, 5])(
 				screen.queryByRole('group', { name: 'message.reaction.add' })
 			).toBeNull();
 		}
+		// P1 v2.0.21 (Frank): marking text starts from the selection bar,
+		// so the menu no longer offers a "Text markieren" entry.
 		expect(
-			screen.getByRole('menuitem', { name: 'message.menu.markText' })
-		).toBeTruthy();
+			screen.queryByRole('menuitem', { name: 'message.menu.markText' })
+		).toBeNull();
 	},
 	20000
 );

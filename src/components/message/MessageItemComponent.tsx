@@ -226,14 +226,6 @@ const MenuReplyDirectIcon = () => (
 	</svg>
 );
 const MenuReplyThreadIcon = () => <ThreadEntryIcon aria-hidden />;
-const MenuMarkTextIcon = () => (
-	<svg width="20" height="22" viewBox="0 0 20 22" fill="none" aria-hidden>
-		<path
-			d="M2 22C0.895431 22 0 21.1046 0 20C0 18.8954 0.895431 18 2 18H18C19.1046 18 20 18.8954 20 20C20 21.1046 19.1046 22 18 22H2ZM4 14H5.4L13.2 6.225L11.775 4.8L4 12.6V14ZM2 16V11.75L13.2 0.575C13.3833 0.391667 13.5958 0.25 13.8375 0.15C14.0792 0.05 14.3333 0 14.6 0C14.8667 0 15.125 0.05 15.375 0.15C15.625 0.25 15.85 0.4 16.05 0.6L17.425 2C17.625 2.18333 17.7708 2.4 17.8625 2.65C17.9542 2.9 18 3.15833 18 3.425C18 3.675 17.9542 3.92083 17.8625 4.1625C17.7708 4.40417 17.625 4.625 17.425 4.825L6.25 16H2Z"
-			fill="#4B515A"
-		/>
-	</svg>
-);
 const MenuForwardIcon = () => <ArrowForwardIcon aria-hidden />;
 const MenuEditIcon = () => <PenIcon aria-hidden />;
 const MenuDeleteIcon = () => <TrashIcon aria-hidden />;
@@ -1662,11 +1654,6 @@ export const MessageItemComponent = ({
 			...(inPreview
 				? []
 				: [
-						{
-							key: 'mark-text',
-							label: translate('message.menu.markText'),
-							icon: <MenuMarkTextIcon />
-						},
 						{
 							key: 'forward',
 							label: translate('message.menu.forward'),
