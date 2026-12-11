@@ -22,6 +22,31 @@ describe('supervision active notice (#1315)', () => {
 		).toEqual({ agencyName: 'Beratungsstelle Springfield' });
 	});
 
+	it('reads a type with surrounding whitespace, as the prefix parser does', () => {
+		expect(
+			parseSupervisionActiveNotice({
+				type: ' SUPERVISION_ACTIVE ',
+				agencyName: 'BS'
+			})
+		).toEqual({ agencyName: 'BS' });
+	});
+
+	it('ignores a non-string field instead of throwing', () => {
+		expect(
+			parseSupervisionActiveNotice({
+				type: 'SUPERVISION_ACTIVE',
+				agencyName: { id: 1 },
+				description: 'Approved text.',
+				wording: 'STORED'
+			} as never)
+		).toEqual({ agencyName: '', storedWording: 'Approved text.' });
+		expect(
+			parseMessagePrefixes(
+				'[SYSTEM_NOTIFICATION]{"type":"SUPERVISION_ACTIVE","agencyName":{"id":1},"wording":"STORED","description":"Approved text."}'
+			).systemNotificationSupervisionActive
+		).toEqual({ agencyName: '', storedWording: 'Approved text.' });
+	});
+
 	it('keeps a stored (approved) wording', () => {
 		expect(
 			parseSupervisionActiveNotice({

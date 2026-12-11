@@ -3133,11 +3133,16 @@ export const MessageItemComponent = ({
 	) {
 		/* UserService posts it as the counsellor into the 1:1 room. The same
 		   card from the advice seeker, or in a group, is not the platform's;
-		   a rejected payload would show raw JSON. Neither draws anything. */
+		   a rejected payload would show raw JSON. Neither draws anything.
+		   The advice seeker's own message is recognised even when the room
+		   does not name her (askerMatrixUserId unset). The sender is not
+		   pinned to the assigned counsellor: the notice is sent once, and a
+		   later handover must not hide it from the advice seeker. */
 		if (
 			!supervisionActive ||
 			activeSession?.isGroup ||
-			isSessionAsker(userId)
+			isSessionAsker(userId) ||
+			(viewerIsAsker && isOwnEvent)
 		) {
 			return null;
 		}

@@ -23,7 +23,7 @@ describe('supervision opt-out is not offered (#1315)', () => {
 		const offenders = sourceFiles(SRC)
 			.filter((path) => resolve(path) !== SELF)
 			.filter((path) =>
-				/supervision\/opt-?out|supervisionOptedOut/i.test(
+				/supervision[/_-]?opt[-_]?out|supervisionOpt(ed)?Out/i.test(
 					readFileSync(path, 'utf8')
 				)
 			)

@@ -50,4 +50,17 @@ describe('getSystemNotificationPreview (#1315)', () => {
 			)
 		).toBe('supervision_active');
 	});
+
+	it('does not label a supervision notice the chat refuses to draw', () => {
+		expect(
+			getSystemNotificationPreview(
+				'[SYSTEM_NOTIFICATION]{"type":"SUPERVISION_ACTIVE","agencyName":" "}'
+			)
+		).not.toBe('supervision_active');
+		expect(
+			getSystemNotificationPreview(
+				'[SYSTEM_NOTIFICATION]{"type":"SUPERVISION_ACTIVE"}'
+			)
+		).not.toBe('supervision_active');
+	});
 });

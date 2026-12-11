@@ -28,14 +28,20 @@ export interface SupervisionActivePayload {
 	wording?: string;
 }
 
+/** A payload field as trimmed text; anything that is not a string reads as ''. */
+const text = (value: unknown): string =>
+	typeof value === 'string' ? value.trim() : '';
+
 export const parseSupervisionActiveNotice = (
 	payload: SupervisionActivePayload | null | undefined
 ): SupervisionActiveNotice | null => {
-	if (payload?.type !== SYSTEM_NOTIFICATION_SUPERVISION_ACTIVE) return null;
-	const agencyName = payload.agencyName?.trim() || '';
+	// Trimmed like parseMessagePrefixes trims systemNotificationType.
+	if (text(payload?.type) !== SYSTEM_NOTIFICATION_SUPERVISION_ACTIVE)
+		return null;
+	const agencyName = text(payload?.agencyName);
 	const storedWording =
-		payload.wording === STORED_WORDING
-			? payload.description?.trim() || ''
+		text(payload?.wording) === STORED_WORDING
+			? text(payload?.description)
 			: '';
 	if (storedWording) return { agencyName, storedWording };
 	return agencyName ? { agencyName } : null;

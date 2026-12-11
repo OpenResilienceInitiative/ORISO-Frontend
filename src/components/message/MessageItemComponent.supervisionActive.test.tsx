@@ -8,8 +8,11 @@ import {
 	MOCK_ASKER_MATRIX_ID,
 	MOCK_CONSULTANT_MATRIX_ID,
 	mockActiveSession1on1,
-	mockMessageItemComponentProps
+	mockActiveSessionGroup,
+	mockMessageItemComponentProps,
+	mockUserData
 } from './MessageItemComponent.mocks';
+import { AUTHORITIES, type ExtendedSessionInterface } from '../../globalState';
 
 vi.mock('lottie-react', () => ({ default: () => null }));
 vi.mock('lottie-web', () => ({ default: {} }));
@@ -27,8 +30,18 @@ afterEach(cleanup);
 
 /* ORISO-Frontend#1315: the "a supervisor reads along" notice is a platform
    notice — the chat's info card (ChatSystemMessageCard), never Carimat. */
-const notice = (payload: Record<string, unknown>, extra = {}) => (
-	<MessageContextShell activeSession={mockActiveSession1on1()}>
+const notice = (
+	payload: Record<string, unknown>,
+	extra = {},
+	shell: {
+		activeSession?: ExtendedSessionInterface;
+		userData?: ReturnType<typeof mockUserData>;
+	} = {}
+) => (
+	<MessageContextShell
+		activeSession={shell.activeSession ?? mockActiveSession1on1()}
+		userData={shell.userData}
+	>
 		<MessageItemComponent
 			{...mockMessageItemComponentProps({
 				_id: '$supervision-active',
@@ -82,6 +95,42 @@ describe('supervision active notice (#1315)', () => {
 			notice(
 				{ type: 'SUPERVISION_ACTIVE', agencyName: 'BS' },
 				{ userId: MOCK_ASKER_MATRIX_ID }
+			)
+		);
+		expect(container.textContent).toBe('');
+	});
+
+	it('draws nothing in a group room', () => {
+		const { container } = render(
+			notice(
+				{ type: 'SUPERVISION_ACTIVE', agencyName: 'BS' },
+				{},
+				{ activeSession: mockActiveSessionGroup() }
+			)
+		);
+		expect(container.textContent).toBe('');
+	});
+
+	it('draws nothing from the advice seeker herself when the room does not name her', () => {
+		const session = mockActiveSession1on1();
+		const { container } = render(
+			notice(
+				{
+					type: 'SUPERVISION_ACTIVE',
+					agencyName: 'BS',
+					wording: 'STORED',
+					description: 'Please call this number.'
+				},
+				{ userId: MOCK_ASKER_MATRIX_ID, isMyMessage: true },
+				{
+					activeSession: {
+						...session,
+						item: { ...session.item, askerMatrixUserId: undefined }
+					},
+					userData: mockUserData({
+						grantedAuthorities: [AUTHORITIES.ASKER_DEFAULT]
+					})
+				}
 			)
 		);
 		expect(container.textContent).toBe('');
