@@ -204,7 +204,7 @@ export const GuestCredentials = ({
 			</Box>
 			{editable && <PasswordRuleChips password={password} />}
 			<Typography
-				role="status"
+				component="output"
 				aria-live="polite"
 				sx={{
 					minHeight: 20,

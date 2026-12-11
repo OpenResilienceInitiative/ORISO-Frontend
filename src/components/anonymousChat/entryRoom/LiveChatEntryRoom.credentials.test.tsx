@@ -1,4 +1,5 @@
 // @vitest-environment oriso-jsdom
+import { RejectedGuestPasswordError } from '../../../api/apiRedeemInviteLink';
 import * as React from 'react';
 import {
 	cleanup,
@@ -149,6 +150,20 @@ describe('the door rolls a password with the User-ID (#2988)', () => {
 		expect(allPasswordCriteriaPass(after)).toBe(true);
 	});
 
+	/* #2988 review: a typed password may already be written down; the dice
+	   must not swap it for a hidden new one. */
+	it('keeps a password the guest typed when they roll new names', async () => {
+		render(door());
+		await atTheDoor();
+		fireEvent.change(passwordField(), {
+			target: { value: 'MeinEigenesPasswort-42' }
+		});
+
+		fireEvent.click(screen.getByTestId('registration-footer-secondary'));
+
+		expect(passwordField().value).toBe('MeinEigenesPasswort-42');
+	});
+
 	it('keeps „Zum Warteraum" closed for a weak typed password and names the rule', async () => {
 		render(door());
 		await atTheDoor();
@@ -178,7 +193,7 @@ describe('the door rolls a password with the User-ID (#2988)', () => {
 	});
 
 	it('keeps the door open with the rule message when the server refuses the password (400)', async () => {
-		redeem.mockRejectedValueOnce(new Response('', { status: 400 }));
+		redeem.mockRejectedValueOnce(new RejectedGuestPasswordError());
 		render(door());
 		await atTheDoor();
 

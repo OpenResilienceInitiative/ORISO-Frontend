@@ -37,7 +37,7 @@ import { apiPatchUserData } from '../../../api/apiPatchUserData';
 import { apiPutSessionConsent } from '../../../api/apiPutSessionConsent';
 import { apiPutSessionData } from '../../../api/apiPutSessionData';
 import {
-	isRejectedGuestPassword,
+	RejectedGuestPasswordError,
 	isTakenGuestName
 } from '../../../api/apiRedeemInviteLink';
 import {
@@ -311,6 +311,9 @@ const LiveChatEntryRoomContent = ({
 		givenSessionId === undefined ? generatePassword() : ''
 	);
 	const [passwordAttention, setPasswordAttention] = useState(false);
+	/* #2988 review: a password the guest typed (and may have written down) is
+	   theirs; the dice rolls only a password nobody chose. */
+	const [passwordTyped, setPasswordTyped] = useState(false);
 	const [customDisplayName, setCustomDisplayName] = useState<string | null>(
 		null
 	);
@@ -336,7 +339,7 @@ const LiveChatEntryRoomContent = ({
 	   retry after a failed name save keeps it; no other card may become a
 	   second name. */
 	const redeemedLogin = useRef<GuestName | null>(null);
-	const [redeemedLoginKnown, setRedeemedLoginKnown] = useState(false);
+	const [redeemedUserId, setRedeemedUserId] = useState<string | null>(null);
 	const cancelled = useRef(false);
 	useEffect(
 		() => () => {
@@ -514,7 +517,7 @@ const LiveChatEntryRoomContent = ({
 				if (cancelled.current) return;
 				/* #2988: from here only the login can be the name. */
 				redeemedLogin.current = chosen;
-				setRedeemedLoginKnown(true);
+				setRedeemedUserId(chosen.userId);
 				setNames([chosen]);
 				setSelectedIndex(0);
 				setSessionId(id);
@@ -544,7 +547,7 @@ const LiveChatEntryRoomContent = ({
 			   was created, so offer fresh names and let the guest pick again. */
 			/* The server refused the password (#2988): nothing was created;
 			   the field says which rule. */
-			if (isRejectedGuestPassword(error)) {
+			if (error instanceof RejectedGuestPasswordError) {
 				if (!cancelled.current) setPasswordAttention(true);
 				return;
 			}
@@ -579,8 +582,8 @@ const LiveChatEntryRoomContent = ({
 	   password once redeemed, or what the redeem on arrival created. */
 	const guestCredentials: GuestCredentialsValue | undefined =
 		credentials ??
-		(redeemedLoginKnown && redeemedLogin.current
-			? { username: redeemedLogin.current.userId, password }
+		(redeemedUserId !== null
+			? { username: redeemedUserId, password }
 			: undefined);
 
 	/* Before any session: who is live for this topic, on the public endpoint
@@ -882,7 +885,7 @@ const LiveChatEntryRoomContent = ({
 							setSelectedIndex(index);
 							setCustomDisplayName(null);
 						}}
-						rerollDisabled={redeemedLoginKnown}
+						rerollDisabled={redeemedUserId !== null}
 						onReroll={() => {
 							/* #2988: the link is redeemed under its login
 							   already; a new set would be a second name. */
@@ -892,17 +895,21 @@ const LiveChatEntryRoomContent = ({
 							setNames(rollGuestNames(locale));
 							setSelectedIndex(0);
 							setCustomDisplayName(null);
-							/* #2988: the dice rolls the password with them. */
-							setPassword(generatePassword());
-							setPasswordAttention(false);
+							/* #2988: the dice rolls the password with them,
+							   unless the guest typed their own. */
+							if (!passwordTyped) {
+								setPassword(generatePassword());
+								setPasswordAttention(false);
+							}
 						}}
 						password={password}
 						/* #2988: once redeemed, the account has this one. */
 						onPasswordChange={
-							redeemedLoginKnown
+							redeemedUserId !== null
 								? undefined
 								: (next) => {
 										setPassword(next);
+										setPasswordTyped(true);
 										setPasswordAttention(false);
 									}
 						}

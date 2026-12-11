@@ -19,7 +19,7 @@ import {
 import {
 	isRedeemInviteLinkSessionResponse,
 	isPausedInvite,
-	isRejectedGuestPassword,
+	RejectedGuestPasswordError,
 	isTakenGuestName,
 	redeemInviteLink,
 	RedeemInviteLinkLegacyResponse
@@ -650,7 +650,7 @@ export const InviteLink = () => {
 				if (isTakenGuestName(err)) throw err;
 				/* #2988: the server refused the password: the room says which
 				   rule, the link is fine. */
-				if (isRejectedGuestPassword(err)) throw err;
+				if (err instanceof RejectedGuestPasswordError) throw err;
 				if (await isPausedInvite(err)) {
 					if (mountedRef.current) setStatus('paused');
 					throw err;
