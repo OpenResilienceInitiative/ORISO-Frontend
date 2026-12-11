@@ -2342,9 +2342,11 @@ export const MessageSubmitInterfaceComponent = ({
 		) {
 			return null;
 		}
-		if (isSessionArchived && !allowDearchive) {
+		if (isSessionArchived && (!allowDearchive || isAnonymousChat)) {
 			// #1824: never re-open a conversation from outside it. Collected
 			// quotes wait behind the same gate as every other send.
+			// An archived live chat stays ended and read-only (Frank,
+			// 11 Dec 2026): nothing is sent and it is never re-opened.
 			return null;
 		}
 		// An active edit goes out as the edit; the queued quotes wait.
@@ -2455,6 +2457,7 @@ export const MessageSubmitInterfaceComponent = ({
 		attachmentRejection,
 		attachmentSelected,
 		clearDraftMessage,
+		isAnonymousChat,
 		editingMessage,
 		editingMessageId,
 		getTypedMarkdownMessage,
@@ -2784,15 +2787,25 @@ export const MessageSubmitInterfaceComponent = ({
 				infoMessage: translate('voice.recording.error.message')
 			};
 		} else if (activeInfo === INFO_TYPES.ARCHIVED) {
-			infoData = {
-				isInfo: true,
-				infoHeadline: translate('archive.submitInfo.headline'),
-				infoMessage: translate('archive.submitInfo.message')
-			};
+			// A live chat is never re-opened by a new message, so it must not
+			// promise that; it says the chat has ended.
+			infoData = isAnonymousChat
+				? {
+						isInfo: true,
+						infoHeadline: translate('liveChat.ended.title'),
+						infoMessage: translate(
+							'archive.submitInfo.liveChatMessage'
+						)
+					}
+				: {
+						isInfo: true,
+						infoHeadline: translate('archive.submitInfo.headline'),
+						infoMessage: translate('archive.submitInfo.message')
+					};
 		}
 
 		return infoData;
-	}, [activeInfo, activeSession, translate, userData]);
+	}, [activeInfo, activeSession, isAnonymousChat, translate, userData]);
 
 	const isSelfHelpGroup = getModality(activeSession) === Modality.SELF_HELP;
 	const sessionModality = getModality(activeSession);

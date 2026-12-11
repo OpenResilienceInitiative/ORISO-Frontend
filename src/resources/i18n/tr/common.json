@@ -276,7 +276,8 @@
 		},
 		"submitInfo": {
 			"headline": "İstişare toplantısı arşivlenmiştir.",
-			"message": "Siz veya tavsiye isteyen kişi bir mesaj yazar yazmaz, mesaj geçmişi tavsiye isteyen kişiler listesinde otomatik olarak yeniden düzenlenir."
+			"message": "Siz veya tavsiye isteyen kişi bir mesaj yazar yazmaz, mesaj geçmişi tavsiye isteyen kişiler listesinde otomatik olarak yeniden düzenlenir.",
+			"liveChatMessage": "Sona eren canlı sohbet arşivde okunabilir kalır. Yeni mesaj gönderilemez."
 		}
 	},
 	"attachments": {

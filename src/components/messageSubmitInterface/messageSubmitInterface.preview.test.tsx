@@ -120,7 +120,10 @@ vi.mock('./TipTapComposer', async () => {
 	};
 });
 
-const session = (status: number | string) => ({
+const session = (
+	status: number | string,
+	item: Record<string, unknown> = {}
+) => ({
 	rid: '!room:x',
 	isGroup: false,
 	isSession: true,
@@ -130,7 +133,8 @@ const session = (status: number | string) => ({
 		matrixRoomId: '!room:x',
 		status,
 		registrationType: 'REGISTERED',
-		messageDate: 1
+		messageDate: 1,
+		...item
 	},
 	consultant: { id: 'counsellor' },
 	user: { username: 'client', sessionData: {} }
@@ -138,15 +142,17 @@ const session = (status: number | string) => ({
 
 const Composer = ({
 	status = 2,
+	item,
 	...props
 }: Partial<React.ComponentProps<typeof MessageSubmitInterfaceComponent>> & {
 	status?: number | string;
+	item?: Record<string, unknown>;
 }) => (
 	<MemoryRouter initialEntries={['/notifications']}>
 		<ActiveSessionContext.Provider
 			value={
 				{
-					activeSession: session(status),
+					activeSession: session(status, item),
 					reloadActiveSession: () => undefined
 				} as any
 			}
@@ -230,5 +236,41 @@ describe('composer outside its conversation (#1824: Activity Timeline preview)',
 		await waitFor(() =>
 			expect(api.apiPutDearchive).toHaveBeenCalledWith(13)
 		);
+	});
+
+	// Frank, 11 Dec 2026: an archived live chat stays ended and read-only. A
+	// tab that already knows it is archived must not re-open it.
+	describe('an archived live chat', () => {
+		it.each([
+			['the server type', { conversationType: 'LIVE_CHAT' }],
+			[
+				'the registration of a guest',
+				{ conversationType: undefined, registrationType: 'ANONYMOUS' }
+			]
+		])(
+			'is neither re-opened nor written to (known from %s)',
+			async (_label, item) => {
+				render(<Composer status={STATUS_ARCHIVED} item={item} />);
+				await submit('<p>Hallo</p>');
+				expect(api.apiPutDearchive).not.toHaveBeenCalled();
+				expect(mocks.clearDraft).not.toHaveBeenCalled();
+			}
+		);
+
+		it('tells the counsellor the chat has ended, not that a message re-opens it', async () => {
+			render(
+				<Composer
+					status={STATUS_ARCHIVED}
+					item={{ conversationType: 'LIVE_CHAT' }}
+				/>
+			);
+			expect(
+				await screen.findByText('liveChat.ended.title')
+			).toBeTruthy();
+			expect(
+				screen.getByText('archive.submitInfo.liveChatMessage')
+			).toBeTruthy();
+			expect(screen.queryByText('archive.submitInfo.message')).toBeNull();
+		});
 	});
 });

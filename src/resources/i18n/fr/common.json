@@ -276,7 +276,8 @@
 		},
 		"submitInfo": {
 			"headline": "La consultation est archivée.",
-			"message": "Dès que vous ou le demandeur de conseils écrivez un message, l'historique des messages est automatiquement remis dans la liste des demandeurs de conseils."
+			"message": "Dès que vous ou le demandeur de conseils écrivez un message, l'historique des messages est automatiquement remis dans la liste des demandeurs de conseils.",
+			"liveChatMessage": "Un chat en direct terminé reste lisible dans les archives. Il n'est plus possible d'envoyer de nouveaux messages."
 		}
 	},
 	"attachments": {
