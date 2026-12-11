@@ -298,3 +298,49 @@ export const BesideLongCentreName: StoryObj<typeof ThreadPennants> = {
 		await expect(more.contains(hit)).toBe(true);
 	}
 };
+
+/**
+ * The phone header with no thread open, as the advice seeker sees it: the
+ * counselling centre's name, the topic, then the threads (QA on Dev 11 Dec,
+ * #2848). The row keeps room for "+n", the centre's name shortens.
+ */
+export const PhoneNoThreadOpen: StoryObj<typeof ThreadPennants> = {
+	globals: phone,
+	render: (args) => (
+		<div className="sessionInfo" style={{ padding: 16 }}>
+			<div className="sessionInfo__metaInfo">
+				{/* Inline: the chat header's shrink rules for the centre name
+				    (sessionHeader.styles.scss), which need the header around it. */}
+				<div
+					className="sessionInfo__metaInfo__content"
+					style={{
+						minInlineSize: 0,
+						overflow: 'hidden',
+						textOverflow: 'ellipsis',
+						whiteSpace: 'nowrap'
+					}}
+				>
+					10965 Springfield QA Dev Beratungsstelle
+				</div>
+				<SessionTopic name="Debt" />
+				<ThreadPennants {...args} />
+			</div>
+		</div>
+	),
+	args: {
+		threads: makeThreads(8),
+		onOpen: fn()
+	},
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		const more = await canvas.findByRole('button', {
+			name: /weitere Threads?|more threads?/
+		});
+		const header = canvasElement
+			.querySelector('.sessionInfo__metaInfo')!
+			.getBoundingClientRect();
+		await expect(more.getBoundingClientRect().right).toBeLessThanOrEqual(
+			header.right + 0.5
+		);
+	}
+};
