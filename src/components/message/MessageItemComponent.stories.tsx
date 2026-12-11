@@ -3141,3 +3141,177 @@ export const FormattedOutgoing: Story = {
 	},
 	play: verifyFormattedMessage
 };
+
+/* ---------------------------------------------------------------------------
+ * AI image check mark (ADR-019). Rooms where the Träger switched the AI image
+ * check on for this chat type show a small safety mark next to the delivery
+ * checks of an image message: quiet while the check runs, brand colour once
+ * the image was cleared. A rejected image never gets here: it stays the
+ * withheld tile of AttachmentGate. Icon supplied by the product owner.
+ * ------------------------------------------------------------------------- */
+
+const aiCheckDemoImage = `data:image/svg+xml;utf8,${encodeURIComponent(
+	'<svg xmlns="http://www.w3.org/2000/svg" width="480" height="320" viewBox="0 0 480 320"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b9d7ea"/><stop offset="1" stop-color="#f3e3c3"/></linearGradient></defs><rect width="480" height="320" fill="url(#g)"/><circle cx="380" cy="80" r="36" fill="#f6c453"/><path d="M0 260 L120 150 L220 240 L320 170 L480 280 L480 320 L0 320 Z" fill="#6f8f6a"/></svg>'
+)}`;
+
+const aiCheckImageAttachment = {
+	title: 'sonnenuntergang.png',
+	downloadUrl: aiCheckDemoImage,
+	type: 'image' as const,
+	mediaType: 'image/svg+xml',
+	width: 480,
+	height: 320
+};
+
+const expectAiImageCheckMark = async (
+	canvasElement: HTMLElement,
+	state: 'approved' | 'checking',
+	label: string
+) => {
+	const canvas = within(canvasElement);
+	// Read out as text; the icon itself is hidden from assistive technology.
+	const mark = (await canvas.findByText(label)).parentElement as HTMLElement;
+	await expect(mark).toHaveClass(`messageItem__aiImageCheck--${state}`);
+	await expect(mark.querySelector('svg')).toHaveAttribute('aria-hidden');
+	// It belongs to the time rail, next to the time and delivery checks.
+	await expect(mark.closest('.messageItem__messageTime')).not.toBeNull();
+};
+
+export const AiImageCheckApprovedIncoming: Story = {
+	name: 'AI image check: cleared (incoming)',
+	parameters: {
+		activeSession: mockActiveSession1on1(),
+		userData: mockUserData()
+	},
+	args: {
+		...mockMessageItemComponentProps({
+			isMyMessage: false,
+			userId: MOCK_ASKER_MATRIX_ID,
+			askerMatrixUserId: MOCK_ASKER_MATRIX_ID,
+			displayName: 'Sanftes Alpaka Kala',
+			username: 'sanftes.alpaka.kala@oriso.invalid',
+			message: '',
+			attachments: [aiCheckImageAttachment],
+			file: { name: 'sonnenuntergang.png', type: 'image/svg+xml' },
+			aiImageCheck: 'approved'
+		}),
+		...baseHandlers
+	},
+	play: async ({ canvasElement }) =>
+		expectAiImageCheckMark(
+			canvasElement,
+			'approved',
+			'Von der KI-Bildprüfung freigegeben'
+		)
+};
+
+export const AiImageCheckApprovedOutgoing: Story = {
+	name: 'AI image check: cleared (outgoing, next to the read checks)',
+	parameters: {
+		activeSession: mockActiveSession1on1(),
+		userData: mockUserData()
+	},
+	args: {
+		...mockMessageItemComponentProps({
+			isMyMessage: true,
+			isNotRead: false,
+			userId: MOCK_CONSULTANT_MATRIX_ID,
+			displayName: 'Karina P',
+			username: 'karina.p@oriso.invalid',
+			message: '',
+			attachments: [aiCheckImageAttachment],
+			file: { name: 'sonnenuntergang.png', type: 'image/svg+xml' },
+			aiImageCheck: 'approved'
+		}),
+		...baseHandlers
+	},
+	play: async ({ canvasElement }) =>
+		expectAiImageCheckMark(
+			canvasElement,
+			'approved',
+			'Von der KI-Bildprüfung freigegeben'
+		)
+};
+
+export const AiImageCheckChecking: Story = {
+	name: 'AI image check: running (quiet mark, nothing cleared yet)',
+	parameters: {
+		activeSession: mockActiveSession1on1(),
+		userData: mockUserData()
+	},
+	args: {
+		...mockMessageItemComponentProps({
+			isMyMessage: true,
+			isNotRead: true,
+			userId: MOCK_CONSULTANT_MATRIX_ID,
+			displayName: 'Karina P',
+			username: 'karina.p@oriso.invalid',
+			message: '',
+			attachments: [aiCheckImageAttachment],
+			file: { name: 'sonnenuntergang.png', type: 'image/svg+xml' },
+			aiImageCheck: 'checking'
+		}),
+		...baseHandlers
+	},
+	play: async ({ canvasElement }) =>
+		expectAiImageCheckMark(
+			canvasElement,
+			'checking',
+			'KI-Bildprüfung läuft'
+		)
+};
+
+export const AiImageCheckSelfHelpGroup: Story = {
+	name: 'AI image check: cleared in a self-help group',
+	parameters: {
+		activeSession: mockActiveSessionGroup(),
+		userData: mockUserData()
+	},
+	args: {
+		...mockMessageItemComponentProps({
+			isMyMessage: false,
+			userId: MOCK_ASKER_MATRIX_ID,
+			askerMatrixUserId: MOCK_ASKER_MATRIX_ID,
+			displayName: 'Sanftes Alpaka Kala',
+			username: 'sanftes.alpaka.kala@oriso.invalid',
+			message: 'Mein Ausblick heute, das hat mir gutgetan.',
+			attachments: [aiCheckImageAttachment],
+			file: { name: 'sonnenuntergang.png', type: 'image/svg+xml' },
+			aiImageCheck: 'approved'
+		}),
+		...baseHandlers
+	},
+	play: async ({ canvasElement }) =>
+		expectAiImageCheckMark(
+			canvasElement,
+			'approved',
+			'Von der KI-Bildprüfung freigegeben'
+		)
+};
+
+export const NoAiImageCheckWhenSwitchedOff: Story = {
+	name: 'AI image check switched off: no mark',
+	parameters: {
+		activeSession: mockActiveSession1on1(),
+		userData: mockUserData()
+	},
+	args: {
+		...mockMessageItemComponentProps({
+			isMyMessage: false,
+			userId: MOCK_ASKER_MATRIX_ID,
+			askerMatrixUserId: MOCK_ASKER_MATRIX_ID,
+			displayName: 'Sanftes Alpaka Kala',
+			username: 'sanftes.alpaka.kala@oriso.invalid',
+			message: '',
+			attachments: [aiCheckImageAttachment],
+			file: { name: 'sonnenuntergang.png', type: 'image/svg+xml' }
+		}),
+		...baseHandlers
+	},
+	play: async ({ canvasElement }) => {
+		await within(canvasElement).findByText(/\d{2}:\d{2}/);
+		await expect(
+			canvasElement.querySelector('.messageItem__aiImageCheck')
+		).toBeNull();
+	}
+};

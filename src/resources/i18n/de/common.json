@@ -305,7 +305,9 @@
 		},
 		"download": {
 			"label": "Herunterladen",
-			"aria": "{{name}} herunterladen"
+			"aria": "{{name}} herunterladen",
+			"hintImage": "Bild herunterladen",
+			"hintFile": "Datei herunterladen"
 		},
 		"error": {
 			"format": {
@@ -368,6 +370,15 @@
 			"zoomIn": "Vergrößern",
 			"zoomOut": "Verkleinern",
 			"unavailable": "Dieses Bild ist nicht mehr verfügbar."
+		},
+		"aiImageCheck": {
+			"checking": "Die KI prüft das Bild …",
+			"notSafe": "Zurückgehalten: Die KI-Bildprüfung hat das Bild als nicht sicher eingestuft.",
+			"uncertain": "Nicht eindeutig. Die KI konnte das Bild nicht sicher einordnen.",
+			"unavailable": "KI-Bildprüfung gerade nicht erreichbar (Netzwerk oder Dienst).",
+			"retry": "Erneut prüfen",
+			"riskyDownload": "Auf eigenes Risiko herunterladen",
+			"safe": "Bild sicher"
 		}
 	},
 	"banUser": {
@@ -2470,6 +2481,10 @@
 			"cancel": "Abbrechen",
 			"remove": "Erinnerung löschen",
 			"notSentYet": "Vorschau: Ihre Wahl wird auf diesem Gerät gespeichert. Verschickt werden Erinnerungen, sobald der Server sie unterstützt."
+		},
+		"aiImageCheck": {
+			"approved": "Von der KI-Bildprüfung freigegeben",
+			"checking": "KI-Bildprüfung läuft"
 		}
 	},
 	"navigation": {

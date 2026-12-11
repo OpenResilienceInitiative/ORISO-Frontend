@@ -305,7 +305,9 @@
 		},
 		"download": {
 			"label": "İndir",
-			"aria": "{{name}} dosyasını indir"
+			"aria": "{{name}} dosyasını indir",
+			"hintImage": "Görseli indir",
+			"hintFile": "Dosyayı indir"
 		},
 		"error": {
 			"format": {
@@ -368,6 +370,15 @@
 			"zoomIn": "Yakınlaştır",
 			"zoomOut": "Uzaklaştır",
 			"unavailable": "Bu resim artık mevcut değil."
+		},
+		"aiImageCheck": {
+			"checking": "Yapay zekâ görseli denetliyor …",
+			"notSafe": "Bekletildi: Yapay zekâ görsel denetimi bu görseli güvenli bulmadı.",
+			"uncertain": "Belirsiz. Yapay zekâ görseli kesin olarak sınıflandıramadı.",
+			"unavailable": "Yapay zekâ görsel denetimine şu anda ulaşılamıyor (ağ veya hizmet).",
+			"retry": "Yeniden denetle",
+			"riskyDownload": "Riski size ait olmak üzere indir",
+			"safe": "Görsel güvenli"
 		}
 	},
 	"banner": {
@@ -2442,6 +2453,10 @@
 			"cancel": "İptal",
 			"remove": "Hatırlatıcıyı sil",
 			"notSentYet": "Önizleme: seçiminiz bu cihazda kaydedildi. Hatırlatıcılar, sunucu desteklediğinde gönderilecek."
+		},
+		"aiImageCheck": {
+			"approved": "Yapay zekâ görsel denetiminden geçti",
+			"checking": "Yapay zekâ görsel denetimi sürüyor"
 		}
 	},
 	"navigation": {

@@ -4,6 +4,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, userEvent, within } from 'storybook/test';
 import { AttachmentCard } from './AttachmentCard';
 import { AttachmentGate, AttachmentGateStatus } from './AttachmentGate';
+import { AiImageScanAnimation } from './AiImageScanAnimation';
 import './message.styles';
 
 const meta = {
@@ -128,6 +129,8 @@ const UploadingDemo = () => {
 const IMAGE_CHECKS: AttachmentGateStatus = {
 	kind: 'working',
 	label: 'Bild wird geprüft …',
+	// As in the chat: the scan runs over the whole frame, no glyph in the middle.
+	overlay: <AiImageScanAnimation />,
 	checks: [
 		{ label: 'Virenprüfung', state: 'running' },
 		{
@@ -161,6 +164,13 @@ export const ImageCheck: Story = {
 		</Grid>
 	),
 	play: async ({ canvasElement }) => {
+		// The scan covers the frame; no static shield sits in the middle.
+		expect(
+			canvasElement.querySelectorAll('.attachmentGate__overlay .aiImageScan')
+		).toHaveLength(2);
+		expect(
+			canvasElement.querySelector('.attachmentGate__stage .attachmentGate__glyph')
+		).toBe(null);
 		// A tick here reads as "this part is safe". Nothing has answered yet.
 		expect(
 			canvasElement.querySelector('.attachmentGate__check--done')
