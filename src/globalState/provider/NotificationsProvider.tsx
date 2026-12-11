@@ -16,10 +16,6 @@ import { sendNotification } from '../../utils/notificationHelpers';
 import { osNotificationTitleTemplate } from '../../components/notificationsCenter/eventDescriptors/renderEventStrings';
 import { parseJwt } from '../../utils/parseJWT';
 import {
-	IncomingVideoCallProps,
-	NotificationTypeCall
-} from '../../components/incomingVideoCall/IncomingVideoCall';
-import {
 	isLiveChatMessageForCounsellor,
 	isLiveChatOpen,
 	liveChatMessageNoticeId,
@@ -117,7 +113,6 @@ export const NOTIFICATION_TYPE_SUCCESS = 'success';
 export type NotificationTypeSuccess = typeof NOTIFICATION_TYPE_SUCCESS;
 
 export type NotificationTypes =
-	| NotificationTypeCall
 	| NotificationTypeLiveChatMessage
 	| NotificationTypeNewEnquiry
 	| NotificationTypeEventNotice
@@ -245,7 +240,7 @@ type NotificationsContextProps = {
 	hiddenUnreadInLoadedPages: number;
 	setNotifications: Function;
 	hasNotification: Function;
-	addNotification: Dispatch<NotificationDefaultType | IncomingVideoCallProps>;
+	addNotification: Dispatch<NotificationDefaultType>;
 	addEventNotification: (event: EventNotificationInput) => void;
 	refreshNotificationFeed: () => void;
 	loadOlderNotifications: () => Promise<void>;
@@ -1117,12 +1112,7 @@ export function NotificationsProvider(props) {
 	}, [applyFeedResponse, fetchFeedPage]);
 
 	const addNotification = useCallback(
-		(
-			notification:
-				| NotificationType
-				| NotificationDefaultType
-				| IncomingVideoCallProps
-		) => {
+		(notification: NotificationType | NotificationDefaultType) => {
 			const newNotification = { ...notification };
 			if (!notification.id) {
 				newNotification.id = uuid();

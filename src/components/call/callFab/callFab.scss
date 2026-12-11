@@ -1,0 +1,100 @@
+/*
+ * The handset button (FE#2926). Same tokens as the call stage's own
+ * buttons (`--call-hangup`, `--call-answer` in callStates.scss), so a
+ * card outside the call layer reads exactly like the ringing call, in
+ * the light and the dark scheme.
+ */
+.call-fab-button {
+	/* The answer fill is the scheme's ink on purpose (black in light, light
+	   in dark), as `--call-answer` in callStates.scss: a role alias keeps the
+	   intent readable and the role lint honest. */
+	--call-fab-answer: var(--m3-on-surface, #1b1b1c);
+	--call-fab-on-answer: var(--m3-surface, #fcf9f9);
+	--call-fab-size: 44px;
+	--call-fab-icon: 18px;
+
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	justify-content: center;
+	width: var(--call-fab-size);
+	height: var(--call-fab-size);
+	padding: 0;
+	border: 0;
+	border-radius: 50%;
+	cursor: pointer;
+	transition:
+		filter 250ms cubic-bezier(0.2, 0, 0, 1),
+		transform 250ms cubic-bezier(0.2, 0, 0, 1);
+
+	svg {
+		width: var(--call-fab-icon);
+		height: var(--call-fab-icon);
+	}
+
+	svg path {
+		fill: currentColor;
+		fill-opacity: 1;
+	}
+
+	&:hover {
+		filter: brightness(0.92);
+	}
+
+	/* The shared control ring (Design Tokens/Focus ring contract), set
+	   off the fill so it reads on both the answer and the hang-up colour. */
+	&:focus-visible {
+		@include control-focus-ring(3px);
+	}
+
+	&[aria-disabled='true'] {
+		opacity: 0.38;
+		cursor: default;
+	}
+
+	&--large {
+		--call-fab-size: 56px;
+		--call-fab-icon: 24px;
+	}
+
+	&--answer {
+		background: var(--call-fab-answer);
+		color: var(--call-fab-on-answer);
+	}
+
+	/* A control beside the decisions (the phone's call bubble, FE#2926):
+	   the quiet surface; pressed (muted) it takes the ink, as the call's
+	   own toggles. */
+	&--neutral {
+		background: var(--m3-surface-container-highest, #e4e2e2);
+		color: var(--m3-on-surface, #1b1b1c);
+
+		&[aria-pressed='true'] {
+			background: var(--call-fab-answer);
+			color: var(--call-fab-on-answer);
+
+			/* Not by colour alone: in forced colours "pressed" stays visible. */
+			@media (forced-colors: active) {
+				forced-color-adjust: none;
+				background: Highlight;
+				color: HighlightText;
+			}
+		}
+	}
+
+	/* One handset for answer and hang-up, turned down to end (Frank, 28 Oct). */
+	&--hangup {
+		background: var(--m3-error-container, #de0077);
+		color: var(--m3-on-error-container, #fff7f7);
+
+		svg {
+			transform: rotate(135deg);
+		}
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.call-fab-button {
+		transition: none;
+	}
+}

@@ -5939,9 +5939,6 @@
 			"duration": "Durée : {{duration}}"
 		},
 		"button": {
-			"answerCall": "Accepter un appel vidéo",
-			"answerVideoCall": "Accepter un appel vidéo",
-			"rejectCall": "Refuser un appel vidéo",
 			"startCall": "Démarrer un appel audio",
 			"startVideoCall": "Démarrer un appel vidéo"
 		},
@@ -5984,16 +5981,10 @@
 			"nextRequested": "Votre rendez-vous demandé"
 		},
 		"incomingCall": {
-			"description": "appelle...",
 			"ignored": "a essayé de vous contacter.",
 			"rejected": {
 				"prefix": "Ils ont essayé",
 				"suffix": "à atteindre."
-			},
-			"unsupported": {
-				"button": "Ouvrir l'aide",
-				"description": "{{username}} essaie de vous appeler",
-				"hint": "Votre navigateur ne répond pas aux exigences de sécurité nécessaires. Veuillez utiliser un autre navigateur pour pouvoir participer aux appels vidéo."
 			}
 		},
 		"info": "Informations sur l'appel",
@@ -8062,12 +8053,20 @@
 			"endsCurrent": "Si vous répondez, votre appel avec {{name}} prendra fin.",
 			"answerAndEnd": "Terminer et répondre",
 			"backToCall": "Revenir à l’appel en grand",
+			"moveGrip": "Déplacer l’appel",
+			"move": "Déplacer",
+			"moveMenuHint": "Puis les flèches, Entrée le pose.",
+			"moveHint": "Déplacement de l’appel. Les flèches déplacent l’appel, Entrée le pose, Échap le remet en place.",
+			"placed": "Appel posé.",
 			"speaking": "{{name}} parle",
 			"dockLabel": "Appel avec {{name}}",
 			"cameraHint": "Le son continue.",
 			"minimize": "Réduire l'appel",
 			"groupCall": "Appel de groupe",
-			"endsCurrentUnnamed": "Si vous répondez, votre appel en cours prendra fin."
+			"endsCurrentUnnamed": "Si vous répondez, votre appel en cours prendra fin.",
+			"bubble": "Appel avec {{name}}, {{duration}}",
+			"bubbleControls": "Commandes d’appel",
+			"bubbleMuted": "Appel avec {{name}}, {{duration}}, micro coupé"
 		},
 		"share": {
 			"signInToJoin": "Connectez-vous pour rejoindre cet appel.",
