@@ -7980,6 +7980,7 @@
 			"idlePingTitle": "Êtes-vous toujours là ?",
 			"idlePing": "Êtes-vous toujours là ? Dans 30 secondes, votre place dans la file d'attente sera rendue inactive et d'autres personnes passeront avant vous. Après 15 minutes sans activité, votre accès sera supprimé. Touchez ou cliquez pour rester actif·ve.",
 			"idleInactive": "Attention : vous avez été rendu·e inactif·ve dans la file d'attente, car vous n'avez rien fait sur la page pendant trois minutes. Tant que vous êtes inactif·ve, d'autres personnes passent avant vous. Votre place est encore réservée {{minutes}} minutes, ensuite votre accès sera supprimé. Touchez ou cliquez pour redevenir actif·ve.",
+			"idleLastMinute": "Encore une minute. Revenez maintenant, s'il vous plaît. Sinon votre accès sera supprimé et vous devrez vous inscrire à nouveau.",
 			"soundOff": "Son désactivé",
 			"soundOn": "Son activé"
 		},

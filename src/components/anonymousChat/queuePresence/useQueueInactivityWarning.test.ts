@@ -87,13 +87,15 @@ describe('a guest waiting in the live-chat queue', () => {
 	});
 
 	it('is warned again one minute before the place is released', () => {
-		renderHook(() => useQueueInactivityWarning(true));
+		const view = renderHook(() => useQueueInactivityWarning(true));
 		setHidden(true);
-		vi.advanceTimersByTime(LAST_MINUTE_AFTER_MS);
+		advance(LAST_MINUTE_AFTER_MS);
 		expect(LAST_MINUTE_AFTER_MS).toBe(14 * 60 * 1000);
 		expect(sound.playQueueTone).toHaveBeenCalledTimes(2);
 		expect(sound.playQueueTone).toHaveBeenLastCalledWith('urgent');
 		expect(document.title).toBe('liveChat.queue.lastMinuteTitle');
+		// A hidden tab is not read out; coming back says "back" instead.
+		expect(view.result.current.notice).toBeNull();
 	});
 
 	it('hears nothing more once back, and the tab title returns', () => {
@@ -207,9 +209,11 @@ describe('a guest idle on the visible waiting page', () => {
 	});
 
 	it('hears the last-minute warning 14 minutes after the last activity', () => {
-		renderHook(() => useQueueInactivityWarning(true));
+		const view = renderHook(() => useQueueInactivityWarning(true));
 		advance(LAST_MINUTE_AFTER_MS);
 		expect(sound.playQueueTone).toHaveBeenLastCalledWith('urgent');
+		// Review on #2956: also in words on the page, not by tone alone.
+		expect(view.result.current.notice).toBe('lastMinute');
 	});
 
 	it.each(['pointerdown', 'pointermove', 'keydown', 'wheel', 'touchstart'])(

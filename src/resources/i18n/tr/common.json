@@ -7980,6 +7980,7 @@
 			"idlePingTitle": "Hâlâ orada mısınız?",
 			"idlePing": "Hâlâ orada mısınız? 30 saniye içinde sıradaki yeriniz pasif duruma alınacak ve diğerleri sizden önce alınacak. 15 dakika boyunca hiçbir işlem yapılmazsa erişiminiz silinecek. Aktif kalmak için dokunun veya tıklayın.",
 			"idleInactive": "Dikkat: üç dakika boyunca sayfada hiçbir şey yapmadığınız için sırada pasif duruma alındınız. Pasif olduğunuz sürece diğerleri sizden önce alınır. Yeriniz {{minutes}} dakika daha ayrılmış kalır, ardından erişiminiz silinir. Yeniden aktif olmak için dokunun veya tıklayın.",
+			"idleLastMinute": "Bir dakika kaldı. Lütfen şimdi geri dönün. Aksi halde erişiminiz silinecek ve yeniden kayıt olmanız gerekecek.",
 			"soundOff": "Sesi kapat",
 			"soundOn": "Sesi aç"
 		},

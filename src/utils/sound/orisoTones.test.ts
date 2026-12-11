@@ -24,14 +24,14 @@ interface HeardNote {
 	stoppedAt: number;
 }
 
-const listen = () => {
+const listen = (startState: AudioContextState = 'running') => {
 	const heard: HeardNote[] = [];
 	let contexts = 0;
 	type Ramp = { value: number; at: number };
 	class RecordingContext {
 		currentTime = 10;
 		destination = {};
-		state = 'running';
+		state = startState;
 		constructor() {
 			contexts += 1;
 		}
@@ -243,6 +243,47 @@ describe('ORISO tones', () => {
 		// The context's clock still reads 10: every note ends now.
 		for (const note of heard)
 			expect(note.stoppedAt).toBeLessThanOrEqual(10);
+	});
+
+	/* Review on #2956 (11 Dec 2026): tones sent to a context the browser has
+	   not let play yet wait there, and all sound together on the first touch. */
+	it('skips a tone while the browser still holds the sound back', () => {
+		const { heard } = listen('suspended');
+		vi.stubGlobal('navigator', {
+			userActivation: { hasBeenActive: false }
+		});
+
+		expect(playOrisoTone('question')).toBe(false);
+		expect(playOrisoTone('notice')).toBe(false);
+
+		expect(heard).toHaveLength(0);
+	});
+
+	it('plays once the page has had a click, which lets the sound start', () => {
+		const { heard } = listen('suspended');
+		vi.stubGlobal('navigator', { userActivation: { hasBeenActive: true } });
+
+		expect(playOrisoTone('tick')).toBe(true);
+
+		expect(heard).toHaveLength(ORISO_TONES.tick.length);
+	});
+
+	it('skips a tone while the system has paused the sound (iOS: interrupted)', () => {
+		const { heard } = listen('interrupted' as AudioContextState);
+		vi.stubGlobal('navigator', { userActivation: { hasBeenActive: true } });
+
+		expect(playOrisoTone('urgent')).toBe(false);
+
+		expect(heard).toHaveLength(0);
+	});
+
+	it('plays as before where the browser cannot say whether it was a click', () => {
+		const { heard } = listen('suspended');
+		vi.stubGlobal('navigator', {});
+
+		expect(playOrisoTone('tick')).toBe(true);
+
+		expect(heard).toHaveLength(ORISO_TONES.tick.length);
 	});
 
 	it('still silences a tone where a second stop() throws (older WebKit)', () => {

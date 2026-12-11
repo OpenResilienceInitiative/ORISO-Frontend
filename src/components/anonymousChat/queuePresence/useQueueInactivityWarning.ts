@@ -21,8 +21,8 @@ export const LAST_MINUTE_AFTER_MS = HOLD_MS - 60 * 1000;
 /** When the waiting page was left (tab closed, reload), for the notice on return. */
 export const QUEUE_LEFT_AT_KEY = 'oriso.liveChat.queueLeftAt';
 
-/** What the waiting page's notice says: the question, inactive, or back. */
-export type QueueNoticeKind = 'ping' | 'inactive' | 'back';
+/** What the waiting page's notice says: the question, inactive, last minute, or back. */
+export type QueueNoticeKind = 'ping' | 'inactive' | 'lastMinute' | 'back';
 
 /** Signs of a guest on the visible page; zoom shows as a resize. */
 const ACTIVITY_EVENTS = [
@@ -102,7 +102,8 @@ const writeLeftAt = (at: number) => {
  *   last activity, so 12 of the 15 minutes are left.
  *
  * Each step comes with its own tone (question, notice, urgent; no speech
- * since 9 Dec 2026) and the tab title; one minute before the place runs out the guest is warned again. The notice can
+ * since 9 Dec 2026) and the tab title; one minute before the place runs out
+ * the guest is warned again, in a notice read out as an alert. The notice can
  * switch the sounds off. Coming back — also after a closed tab, within the
  * 15 minutes the sign-in survives — says they are active again.
  */
@@ -197,6 +198,10 @@ export const useQueueInactivityWarning = (
 					at: since + LAST_MINUTE_AFTER_MS,
 					run: () => {
 						stage = 'lastMinute';
+						/* In words too, read out as an alert (review on #2956).
+						   A hidden tab is not read out, and a guest who comes
+						   back is told "back" instead. */
+						if (!document.hidden) setNotice('lastMinute');
 						warn('liveChat.queue.lastMinuteTitle', 'urgent');
 					}
 				};

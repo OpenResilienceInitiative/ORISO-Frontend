@@ -7895,6 +7895,7 @@
 			"idlePingTitle": "Are you still there?",
 			"idlePing": "Are you still there? In 30 seconds your place in the queue will be set to inactive, and others will be served before you. After 15 minutes without activity your access will be deleted. Tap or click to stay active.",
 			"idleInactive": "Attention: you have been set to inactive in the queue because you have not done anything on the page for three minutes. While you are inactive, others are served before you. Your place is kept for {{minutes}} more minutes, then your access will be deleted. Tap or click to become active again.",
+			"idleLastMinute": "One minute left. Please come back now. Otherwise your access will be deleted and you will have to register again.",
 			"soundOff": "Sound off",
 			"soundOn": "Sound on"
 		},

@@ -158,6 +158,23 @@ export const stopOrisoTones = (): void => {
 	sounding.clear();
 };
 
+/**
+ * A tone sent now would wait in the context and later sound together with
+ * every other one (review on #2956, 11 Dec 2026), so it is skipped: while
+ * the system has paused the sound (iOS reports "interrupted"), or while the
+ * browser holds it back because the page has had no click at all. Once
+ * there was a click, `sharedContext` resumes the context and the tone plays.
+ * Where the browser cannot say, the tone is sent as before.
+ */
+const heldBack = (audio: AudioContext): boolean => {
+	const state: string = audio.state;
+	return (
+		state === 'interrupted' ||
+		(state === 'suspended' &&
+			globalThis.navigator?.userActivation?.hasBeenActive === false)
+	);
+};
+
 const clampVolume = (volume: number) => Math.max(0, Math.min(1, volume));
 
 const playNote = (
@@ -196,7 +213,7 @@ export const playOrisoTone = (
 	const level = clampVolume(volume);
 	if (muted || level === 0) return false;
 	const audio = sharedContext();
-	if (!audio) return false;
+	if (!audio || heldBack(audio)) return false;
 	try {
 		const start = audio.currentTime + 0.01;
 		for (const played of ORISO_TONES[tone]) {
