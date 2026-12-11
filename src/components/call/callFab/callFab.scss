@@ -41,9 +41,10 @@
 		filter: brightness(0.92);
 	}
 
+	/* The shared control ring (Design Tokens/Focus ring contract), set
+	   off the fill so it reads on both the answer and the hang-up colour. */
 	&:focus-visible {
-		outline: 3px solid var(--oriso-primary-text, #a5000a);
-		outline-offset: 3px;
+		@include control-focus-ring(3px);
 	}
 
 	&[aria-disabled='true'] {
