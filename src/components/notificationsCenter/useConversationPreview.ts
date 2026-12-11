@@ -31,6 +31,9 @@ import {
 } from '../session/caseHandoverHelpers';
 import { getModality, Modality } from '../session/getModality';
 import { SESSION_LIST_TYPES } from '../session/sessionHelpers';
+import { guestNameIsSettled } from '../session/guestNameGate';
+import { readConfirmedEntryName } from '../anonymousChat/entryRoom/entryRoomIdentity';
+import { pickPersonName } from '../../utils/anonymousChatDisplayName';
 import { isActiveSupervisorOf } from '../sessionsListItem/supervisionListState';
 import { activityEventConversation } from './activityEvent';
 import { useMatrixRoomVersion } from '../../hooks/useMatrixRoomVersion';
@@ -302,7 +305,23 @@ export const useConversationPreview = (
 				: tenant.featureThreadsOneOnOneEnabled !== false);
 
 	const isAsker = isConsultant === false;
-	const gates = readAnonymousGateState(sessionId);
+	const storedGates = readAnonymousGateState(sessionId);
+	/* #2988: the same rule as the chat (`guestNameGate`): a guest whose name
+	   is already known has passed the name gate, flag or no flag. */
+	const gates = {
+		...storedGates,
+		pseudonymConfirmed:
+			storedGates.pseudonymConfirmed ||
+			(sessionId != null &&
+				guestNameIsSettled({
+					serverAlias: session?.user?.displayName,
+					entryName: readConfirmedEntryName(Number(sessionId)),
+					login: pickPersonName([
+						session?.user?.username,
+						userData?.userName
+					])
+				}))
+	};
 	const anonymousAsker = isAnonymousChat && isAsker;
 	const anonymousGateBlocked = shouldBlockAnonymousInquiryChat({
 		isAnonymousAskerExperience: anonymousAsker,

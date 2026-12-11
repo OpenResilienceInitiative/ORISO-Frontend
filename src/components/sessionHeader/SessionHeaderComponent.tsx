@@ -19,6 +19,8 @@ import { shareSupervisionHistory } from '../supervisionPanel/supervisionHistoryK
 import { mobileListView } from '../app/navigationHandler';
 import { stripChannelParams } from '../../utils/channelRoute';
 import { finishLiveChat } from '../session/finishLiveChat';
+import { settledGuestName } from '../session/guestNameGate';
+import { readConfirmedEntryName } from '../anonymousChat/entryRoom/entryRoomIdentity';
 import {
 	enterRunningLiveChat,
 	leaveRunningLiveChat,
@@ -80,6 +82,7 @@ import { logout } from '../logout/logout';
 import { appConfig } from '../../utils/appConfig';
 import { isMatrixRoom } from '../../utils/matrixRoomUtils';
 import {
+	pickPersonName,
 	resolvePersonName,
 	resolveAssignedAskerDisplayName
 } from '../../utils/anonymousChatDisplayName';
@@ -762,34 +765,19 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 			return translate('temporaryAccount.deletedGuest');
 		}
 		if (isAnonymousAsker) {
-			const sessionAlias = resolveAssignedAskerDisplayName(
-				activeSession.user
-			);
-			if (sessionAlias) return sessionAlias;
-			let storedPseudonym: string | null = null;
-			try {
-				storedPseudonym =
-					sessionStorage.getItem(
-						`anonymous-pseudonym-name-${activeSession.item.id}`
-					) || null;
-			} catch {
-				storedPseudonym = null;
-			}
-			const cachedAlias = resolveAssignedAskerDisplayName({
-				displayName: storedPseudonym || undefined
+			/* #2988: the guest's own name only, from the same sources as the
+			   chat (server alias, the entry room's stored name, the login);
+			   never the counsellor's login. */
+			return settledGuestName({
+				serverAlias: resolveAssignedAskerDisplayName(
+					activeSession.user
+				),
+				entryName: readConfirmedEntryName(activeSession.item.id),
+				login: pickPersonName([
+					activeSession.user?.username,
+					userData?.userName
+				])
 			});
-			if (cachedAlias) return cachedAlias;
-			const ownPseudonym = resolvePersonName({
-				username: activeSession.user?.username || userData?.userName
-			});
-			if (ownPseudonym) {
-				return ownPseudonym;
-			}
-			const consultantName = resolvePersonName(activeSession.consultant);
-			if (consultantName) {
-				return consultantName;
-			}
-			return null;
 		}
 
 		if (isConsultantUser && isAnonymousChat) {
@@ -829,13 +817,20 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 	   header — the counsellor reads "Ratsuchende:r" under the advice
 	   seeker's name, the advice seeker "Berater:in" under the counsellor's.
 	   Only for a named one-to-one counterpart, never for a group. */
+	/* #2988 (Dirk, point 5): the guest's header carries the guest's own
+	   name, so it gets no "Berater:in" line that would make it read as the
+	   counsellor's. */
 	const headerRoleLabel =
-		!activeSession.isGroup && headerContactName
+		!activeSession.isGroup && headerContactName && !isAnonymousAsker
 			? counterpartRoleLabel
 			: undefined;
+	/* #2988: the guest's avatar follows the guest's own name and never falls
+	   back to the counterpart's login. */
 	const headerAvatarDisplayName = isRegisteredAskerSession
 		? assignedConsultantLabel
-		: headerContactName || resolvePersonName(contact) || undefined;
+		: isAnonymousAsker
+			? headerContactName || undefined
+			: headerContactName || resolvePersonName(contact) || undefined;
 	/* T4 / FE#1193: the room's participants, latest activity first, live.
 	   Members and their last message come from the Matrix room. The
 	   subscription is scoped to the active room and "last activity" is kept
