@@ -1,5 +1,10 @@
-import { describe, expect, it } from 'vitest';
-import { menuLeftWithinViewport } from './menuPlacement';
+// @vitest-environment oriso-jsdom
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import {
+	clippingBoundsOf,
+	menuLeftWithinViewport,
+	menuPlacementWithin
+} from './menuPlacement';
 
 describe('menuLeftWithinViewport', () => {
 	it('hangs right-aligned under the anchor when there is room', () => {
@@ -29,5 +34,105 @@ describe('menuLeftWithinViewport', () => {
 		expect(10 + menuLeftWithinViewport({ left: 10, right: 50 }, 320)).toBe(
 			16
 		);
+	});
+});
+
+describe('menuPlacementWithin', () => {
+	it('stays inside a narrow chat column beside the side panel', () => {
+		// Dev, 10 Dec (#2848): column 517–838, "+n" at 762–801. Clamped to the
+		// viewport the menu started at 482 and lost 35px under the column edge.
+		const anchor = { left: 762, right: 801 };
+		const { left, width } = menuPlacementWithin(
+			anchor,
+			{ left: 517, right: 838 },
+			1280
+		);
+		const start = anchor.left + left;
+		expect(width).toBe(289);
+		expect(start).toBeGreaterThanOrEqual(517 + 16);
+		expect(start + width).toBeLessThanOrEqual(838 - 16);
+	});
+
+	it('matches the viewport placement when the bounds are the viewport', () => {
+		const anchor = { left: 900, right: 940 };
+		expect(
+			menuPlacementWithin(anchor, { left: 0, right: 1280 }, 1280)
+		).toEqual({
+			left: menuLeftWithinViewport(anchor, 1280),
+			width: 320
+		});
+	});
+
+	it('ignores a box too narrow to read and uses the viewport', () => {
+		const anchor = { left: 900, right: 940 };
+		const placement = menuPlacementWithin(
+			anchor,
+			{ left: 880, right: 1000 },
+			1280
+		);
+		expect(placement).toEqual(
+			menuPlacementWithin(anchor, { left: 0, right: 1280 }, 1280)
+		);
+		expect(placement.width).toBeGreaterThan(0);
+	});
+});
+
+describe('clippingBoundsOf', () => {
+	afterEach(() => {
+		document.body.innerHTML = '';
+		vi.restoreAllMocks();
+	});
+
+	const box = (
+		overflowX: string,
+		left: number,
+		width: number,
+		clientLeft = 0
+	) => {
+		const el = document.createElement('div');
+		el.style.overflowX = overflowX;
+		vi.spyOn(el, 'getBoundingClientRect').mockReturnValue({
+			left,
+			right: left + width,
+			width,
+			top: 0,
+			bottom: 0,
+			height: 0,
+			x: left,
+			y: 0,
+			toJSON: () => ({})
+		} as DOMRect);
+		Object.defineProperty(el, 'clientLeft', { value: clientLeft });
+		Object.defineProperty(el, 'clientWidth', { value: width - clientLeft });
+		return el;
+	};
+
+	it('narrows to every clipping ancestor, not only the nearest', () => {
+		Object.defineProperty(document.documentElement, 'clientWidth', {
+			value: 1280,
+			configurable: true
+		});
+		const card = box('hidden', 517, 739);
+		const column = box('visible', 400, 900);
+		const scroller = box('auto', 450, 800);
+		const anchor = document.createElement('span');
+		card.append(column);
+		column.append(scroller);
+		scroller.append(anchor);
+		document.body.append(card);
+		// The scroller (450–1250) is wider than the card (517–1256) on the left.
+		expect(clippingBoundsOf(anchor)).toEqual({ left: 517, right: 1250 });
+	});
+
+	it('is the viewport when nothing clips', () => {
+		Object.defineProperty(document.documentElement, 'clientWidth', {
+			value: 390,
+			configurable: true
+		});
+		const parent = box('visible', 0, 390);
+		const anchor = document.createElement('span');
+		parent.append(anchor);
+		document.body.append(parent);
+		expect(clippingBoundsOf(anchor)).toEqual({ left: 0, right: 390 });
 	});
 });
