@@ -126,6 +126,14 @@ export const sanitizeHtmlExtendedPasteOptions = {
 	]
 };
 
+/**
+ * #1085 — the class of the inert `[image: …]` text that stands where a message
+ * image used to be. It is left out of the text passage blurs are measured in
+ * (passageRange's `collectText`): the image it replaces added no characters,
+ * so older blurs keep pointing at the words they hide.
+ */
+export const IMAGE_PLACEHOLDER_CLASS = 'messageItem__imageMarker';
+
 export const sanitizeHtmlDefaultOptions = {
 	parseStyleAttributes: true,
 	allowedTags: [
@@ -247,12 +255,6 @@ export const sanitizeHtmlDefaultOptions = {
 			}
 		}),
 		/**
-		 * #1079 — a task-list checkbox may be *displayed* but never operated:
-		 * the reader is looking at the sender's list, not their own. Type and
-		 * disabled state are forced so no other input kind can slip through the
-		 * newly allowed `input` tag.
-		 */
-		/**
 		 * #1085 — `img` is not allowed (see `allowedTags`), but dropping it
 		 * silently would leave a body that held only a picture as an empty
 		 * bubble. It becomes inert text in the marker's own form instead: the
@@ -264,10 +266,16 @@ export const sanitizeHtmlDefaultOptions = {
 			const src = (attribs.src || '').trim();
 			return {
 				tagName: 'span',
-				attribs: {},
+				attribs: { class: IMAGE_PLACEHOLDER_CLASS },
 				text: /^https?:\/\//i.test(src) ? `[image: ${src}]` : '[image]'
 			};
 		},
+		/**
+		 * #1079 — a task-list checkbox may be *displayed* but never operated:
+		 * the reader is looking at the sender's list, not their own. Type and
+		 * disabled state are forced so no other input kind can slip through the
+		 * newly allowed `input` tag.
+		 */
 		input: (tagName, attribs) => ({
 			tagName,
 			attribs: {

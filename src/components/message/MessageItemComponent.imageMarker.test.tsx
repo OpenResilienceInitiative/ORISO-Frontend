@@ -18,6 +18,7 @@ import { cleanup, render } from '@testing-library/react';
 import sanitizeHtml from 'sanitize-html';
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 import { sanitizeHtmlDefaultOptions } from '../messageSubmitInterface/richtextHelpers';
+import { collectText } from '../selectionReply/passageRange';
 
 // lottie-web asks for a 2d canvas context at import time, which jsdom does not
 // have (same stubs as MessageItemComponent.body.test.tsx).
@@ -153,6 +154,58 @@ describe('an [image: …] marker in a received message (#1085)', () => {
 			expect(body.querySelector('.pwned')).toBeNull();
 			expect(body.querySelector('[width]')).toBeNull();
 			expect(body.textContent).toContain('[image: ');
+		}
+	);
+});
+
+/**
+ * Passage blurs are stored as offsets into the bubble's text (passageRange's
+ * `collectText`). Until #1085 a marker or `<img>` was an image and added no
+ * characters, so every blur after it was measured without them. The inert
+ * text that replaces it must not count either, or an older blur slides onto
+ * the wrong words and shows what a moderator hid.
+ */
+describe('image placeholders and stored passage blurs (#1085)', () => {
+	it.each([
+		[
+			'a plain-text marker',
+			`Schau mal [image: ${TRACKER}] 0171 2345678`,
+			'Schau mal 0171 2345678'
+		],
+		[
+			'a rich-text marker',
+			`<p>Schau mal [image: ${TRACKER}] 0171 2345678</p>`,
+			'Schau mal 0171 2345678'
+		],
+		[
+			'an <img> the sanitiser turned into text',
+			`<p>Foto <img src="${TRACKER}"> 0171 2345678</p>`,
+			'Foto 0171 2345678'
+		]
+	])(
+		'%s adds no characters to the text blur offsets are measured in',
+		{ timeout: 45000 },
+		async (_label, message, expected) => {
+			const body = await renderBody(message);
+
+			expect(collectText(body).text).toBe(expected);
+			expect(body.textContent).toContain('[image');
+		}
+	);
+});
+
+describe('the long-message fold', () => {
+	it(
+		'never turns escaped text back into markup',
+		{ timeout: 45000 },
+		async () => {
+			// Each `&` serialises as `&amp;`, which pushes the folded HTML past
+			// the fold's length check and into its plain-text fallback.
+			const message = `<p>${'&amp;amp; '.repeat(40)}&amp;lt;img src=x onerror=alert(1)&amp;gt; ${'lorem '.repeat(100)}</p>`;
+			const body = await renderBody(message);
+
+			expect(body.querySelector('img, [onerror]')).toBeNull();
+			expect(body.textContent).toContain('<img src=x onerror=alert(1)>');
 		}
 	);
 });
