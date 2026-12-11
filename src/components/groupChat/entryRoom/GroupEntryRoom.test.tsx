@@ -9,7 +9,7 @@ import {
 	screen,
 	waitFor
 } from '@testing-library/react';
-import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { Link, MemoryRouter, Route, Routes } from 'react-router-dom';
 import {
 	afterEach,
 	beforeEach,
@@ -293,6 +293,72 @@ describe('GroupEntryRoom', () => {
 			{ timeout: 7000 }
 		);
 	}, 10_000);
+
+	/* CodeRabbit on FE#2812: the wait belongs to the circle it was pressed
+	   in. Another circle opened in the same room is not joined for it (the
+	   client room is keyed by the circle's id, so its wait starts afresh). */
+	it('does not join another circle opened while the person waits', async () => {
+		const first = { ...sessionState.item, active: false, modality: 'TEXT' };
+		const second = {
+			...first,
+			id: 16,
+			active: true,
+			matrixRoomId: '!other:oriso',
+			topic: 'Zweiter Kreis'
+		};
+		vi.mocked(apiGetAskerSessionList).mockResolvedValue({
+			sessions: [{ chat: first }, { chat: second }]
+		} as never);
+		vi.mocked(apiGetGroupChatInfo).mockImplementation(
+			(id: number) =>
+				Promise.resolve({
+					active: id === 16,
+					id,
+					matrixRoomId: id === 16 ? '!other:oriso' : '!room:oriso',
+					callerBanState: 'NOT_BANNED'
+				}) as never
+		);
+		render(
+			<UserDataContext.Provider
+				value={{ userData: { ...CLIENT_AGREED, userId: 'u1' } } as any}
+			>
+				<MemoryRouter initialEntries={['/groups/15/entry']}>
+					<Link to="/groups/16/entry">other</Link>
+					<Routes>
+						<Route
+							path="/groups/:chatId/entry"
+							element={<GroupEntryRoom />}
+						/>
+					</Routes>
+				</MemoryRouter>
+			</UserDataContext.Provider>
+		);
+		fireEvent.click(await screen.findByText('join'));
+		expect(
+			(await screen.findByTestId('admission-waiting')).textContent
+		).toContain('Angemeldet');
+
+		fireEvent.click(screen.getByText('other'));
+		await screen.findByText('Zweiter Kreis');
+		await act(async () => {
+			await new Promise((resolve) => setTimeout(resolve, 50));
+		});
+		expect(apiPutGroupChat).not.toHaveBeenCalled();
+		expect(screen.queryByTestId('admission-waiting')).toBeNull();
+		// Back to the defaults the other cases expect.
+		vi.mocked(apiGetAskerSessionList).mockImplementation(() =>
+			Promise.resolve({
+				sessions: sessionState.item ? [{ chat: sessionState.item }] : []
+			} as never)
+		);
+		vi.mocked(apiGetGroupChatInfo).mockImplementation(() =>
+			Promise.resolve({
+				active: false,
+				id: 15,
+				matrixRoomId: '!room:oriso'
+			} as never)
+		);
+	});
 
 	it('keeps "agree and join" for a text circle', async () => {
 		sessionState.item = {

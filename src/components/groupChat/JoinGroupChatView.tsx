@@ -137,8 +137,10 @@ export const JoinGroupChatView = ({
 	const [waitingForAdmission, setWaitingForAdmission] = useState(false);
 	/* Live circle, 4 Dec 2026: an advice seeker who pressed before the
 	   circle runs waits for its start and then enters by themselves; nobody
-	   joins a circle the moderation has not started. */
-	const [waitingForStart, setWaitingForStart] = useState(false);
+	   joins a circle the moderation has not started. The wait holds the
+	   circle it was pressed in: another circle shown in this view is not
+	   joined for it (CodeRabbit on FE#2812). */
+	const [waitingForStart, setWaitingForStart] = useState<number | null>(null);
 	/* Dev, 4 Dec 2026: a refusal that is no error says what is true. Without
 	   access the way in stays shut; an admission that ran out puts the
 	   person back into the waiting room (`admissionAttempt`). */
@@ -352,10 +354,10 @@ export const JoinGroupChatView = ({
 			hasUserAuthority(AUTHORITIES.CREATE_NEW_CHAT, userData) &&
 			!activeSession.item.active;
 		if (isAsker && !startsIt && !activeSession.item.active) {
-			setWaitingForStart(true);
+			setWaitingForStart(activeSession.item.id);
 			return false;
 		}
-		setWaitingForStart(false);
+		setWaitingForStart(null);
 		setIsRequestInProgress(true);
 		const groupChatApiCall =
 			hasUserAuthority(AUTHORITIES.CREATE_NEW_CHAT, userData) &&
@@ -470,16 +472,29 @@ export const JoinGroupChatView = ({
 		callGroup && waitingForAdmission && Boolean(activeSession.item.active),
 		60_000
 	);
-	/* The circle started while the person waited for it: in they go. */
+	/* The circle started while the person waited for it: in they go. The
+	   start also opens the caller-ban check; entry waits for its answer
+	   and goes ahead once it allows it (Codex and CodeRabbit on FE#2812). */
 	const enterOnStart = useRef(handleButtonClick);
 	useEffect(() => {
 		enterOnStart.current = handleButtonClick;
 	});
+	const enterNow =
+		waitingForStart !== null &&
+		waitingForStart === activeSession.item.id &&
+		Boolean(activeSession.item.active) &&
+		!joinBlockedByBan;
 	useEffect(() => {
-		if (!waitingForStart || !activeSession.item.active) return;
+		if (!enterNow) return;
+		let cancelled = false;
 		// After this render: the join sets state of its own.
-		void Promise.resolve().then(() => enterOnStart.current());
-	}, [waitingForStart, activeSession.item.active]);
+		void Promise.resolve().then(() => {
+			if (!cancelled) enterOnStart.current();
+		});
+		return () => {
+			cancelled = true;
+		};
+	}, [enterNow]);
 	const handleRoomJoin = (): Promise<unknown> | false => {
 		if (noAccess) return false;
 		if (!callGroup) return handleButtonClick();
@@ -635,7 +650,7 @@ export const JoinGroupChatView = ({
 					joinBusy={isRequestInProgress}
 					openBeforeStart={isAsker}
 					admissionWaiting={
-						waitingForStart && !item.active
+						waitingForStart === item.id && !item.active
 							? translate(
 									'groupChat.waitingAdmission.waitingForStart'
 								)
