@@ -71,4 +71,45 @@ describe('newMessageAnnouncement', () => {
 			newMessageAnnouncement(message({ t: 'rm' }), 'Anna', t)
 		).toBeNull();
 	});
+
+	it('does not cut an emoji in half at the limit', () => {
+		const text = newMessageAnnouncement(
+			message({
+				message: `${'a'.repeat(ANNOUNCEMENT_MAX_CHARS - 1)}😀 und mehr`
+			}),
+			'Anna',
+			t
+		)!.split('|')[2];
+		expect(text).toBe(`${'a'.repeat(ANNOUNCEMENT_MAX_CHARS - 1)}😀…`);
+	});
+
+	it('does not read out the words of a message a moderator blurred', () => {
+		expect(
+			newMessageAnnouncement(
+				message({
+					message: 'Mein Name ist Erika Muster',
+					passageBlurs: [{ id: '$b1', start: 12, end: 24 }]
+				}),
+				'Anna',
+				t
+			)
+		).toBe('session.announcement.newMessageNoText|Anna|');
+	});
+
+	it('does not read out a call card', () => {
+		expect(
+			newMessageAnnouncement(
+				message({
+					message: 'video call running',
+					callLifecycle: {
+						callId: 'c1',
+						state: 'running',
+						callType: 'video'
+					}
+				}),
+				'Anna',
+				t
+			)
+		).toBeNull();
+	});
 });

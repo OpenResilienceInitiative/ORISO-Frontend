@@ -1096,6 +1096,20 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 		);
 		return () => window.clearTimeout(timer);
 	}, [arrivalAnnouncement]);
+	// A moderator may blur part of the message right after it was read
+	// out: the hidden words must not stay in the page (review, 11 Dec).
+	useEffect(() => {
+		if (
+			arrivalAnnouncement &&
+			messages?.some(
+				(message) =>
+					message._id === arrivalAnnouncement.id &&
+					message.passageBlurs?.length
+			)
+		) {
+			setArrivalAnnouncement(null);
+		}
+	}, [messages, arrivalAnnouncement]);
 	const previousTimelineTail = useRef<{
 		sessionId: number;
 		id?: string;
@@ -2056,18 +2070,29 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 		// Announce the newest message from someone else among the rows that
 		// just arrived; several can land in one update (review, 11 Dec). An
 		// empty chat counts as opened, so its first message is announced too.
+		// Nothing is read out while a consent or pseudonym gate hides the
+		// chat; the tail above still moves, so passing the gate stays silent.
 		const sameSession = previous?.sessionId === activeSession.item.id;
 		const chatWasOpen =
-			initialScrollCompleted || (sameSession && previous?.count === 0);
-		const arrived = chatWasOpen
-			? messages
-					.slice(
-						sameSession ? (previous?.count ?? 0) : messages.length
-					)
-					.filter((message) => !isMyMessageMatrix(message.userId))
-					.pop()
-			: undefined;
-		if (arrived) {
+			!blocksConversation &&
+			(initialScrollCompleted || (sameSession && previous?.count === 0));
+		// Rows after the previous tail are new, even when older history was
+		// loaded in the same update (review, 11 Dec).
+		const previousTailIndex =
+			sameSession && previous?.id
+				? messages.findIndex((message) => message._id === previous.id)
+				: -1;
+		const firstNewIndex = !sameSession
+			? messages.length
+			: previousTailIndex >= 0
+				? previousTailIndex + 1
+				: (previous?.count ?? 0);
+		const newRows = chatWasOpen ? messages.slice(firstNewIndex) : [];
+		// The newest row that has something to read out wins; a redacted
+		// or system row after a reply must not silence the reply.
+		for (let index = newRows.length - 1; index >= 0; index--) {
+			const arrived = newRows[index];
+			if (isMyMessageMatrix(arrived.userId)) continue;
 			// The same name as on the message and the typing line (#2387).
 			const senderName =
 				(arrived.userId === activeSession.item?.askerMatrixUserId
@@ -2076,7 +2101,10 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 				arrived.displayName ||
 				arrived.username;
 			const text = newMessageAnnouncement(arrived, senderName, translate);
-			if (text) setArrivalAnnouncement({ id: arrived._id, text });
+			if (text) {
+				setArrivalAnnouncement({ id: arrived._id, text });
+				break;
+			}
 		}
 		// Frank (14.09.): a reader who is not writing gets carried to the
 		// newest message; a reader who IS writing keeps their place and the
@@ -4169,7 +4197,7 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 					aria-atomic="true"
 					data-testid="new-message-announcement"
 				>
-					{arrivalAnnouncement && (
+					{!blocksConversation && arrivalAnnouncement && (
 						<span key={arrivalAnnouncement.id}>
 							{arrivalAnnouncement.text}
 						</span>

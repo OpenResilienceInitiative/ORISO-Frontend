@@ -47,9 +47,11 @@ describe('pinch zoom and touch text fields', () => {
 		);
 	});
 
-	it('sizes the composer at 16 px on touch screens', () => {
-		expect(read('src/resources/styles/mui-variables-mapping.scss')).toMatch(
-			/@media \(pointer: coarse\) \{\s*:root \{\s*--composer-font-size: max\(1rem, calc\(1in \/ 6\)\);/
+	it('floors the composer at 16 px on touch screens without dropping its token', () => {
+		// A host may set the composer token larger; the floor must not undo
+		// that, and `1em` there would be the parent's size (review, 11 Dec).
+		expect(read('src/resources/styles/_touchFieldZoom.scss')).toMatch(
+			/\.tiptap-composer__content \.ProseMirror\[contenteditable='true'\] \{\s*font-size: max\(\s*var\(--composer-font-size, 1em\),\s*calc\(1in \/ 6\)\s*\) !important;/
 		);
 	});
 });

@@ -270,4 +270,67 @@ describe('new message announcement', () => {
 			'session.announcement.newMessage|Harbour Lights|Their reply'
 		);
 	});
+
+	it('does not repeat a shown message when history and the reader’s own message land together', async () => {
+		let view!: ReturnType<typeof render>;
+		const opening = [row('$2', ASKER_ID, 'Already shown')];
+		await act(async () => {
+			view = render(chat(opening));
+		});
+		await act(async () => {
+			view.rerender(
+				chat([
+					row('$1', ASKER_ID, 'Older'),
+					...opening,
+					row('$3', COUNSELLOR_ID, 'My own answer')
+				])
+			);
+		});
+		expect(announced()).toBe('');
+	});
+
+	it('announces the reply when a removed row follows it', async () => {
+		let view!: ReturnType<typeof render>;
+		const opening = [row('$1', COUNSELLOR_ID, 'Old message')];
+		await act(async () => {
+			view = render(chat(opening));
+		});
+		await act(async () => {
+			view.rerender(
+				chat([
+					...opening,
+					row('$2', ASKER_ID, 'Their reply'),
+					{ ...row('$3', ASKER_ID, ''), t: 'rm' }
+				])
+			);
+		});
+		expect(announced()).toBe(
+			'session.announcement.newMessage|Harbour Lights|Their reply'
+		);
+	});
+
+	it('takes the words out of the page once a moderator blurs them', async () => {
+		let view!: ReturnType<typeof render>;
+		const opening = [row('$1', COUNSELLOR_ID, 'Old message')];
+		const reply = row('$2', ASKER_ID, 'Mein Name ist Erika');
+		await act(async () => {
+			view = render(chat(opening));
+		});
+		await act(async () => {
+			view.rerender(chat([...opening, reply]));
+		});
+		expect(announced()).toContain('Erika');
+		await act(async () => {
+			view.rerender(
+				chat([
+					...opening,
+					{
+						...reply,
+						passageBlurs: [{ id: '$b', start: 14, end: 19 }]
+					}
+				])
+			);
+		});
+		expect(announced()).toBe('');
+	});
 });

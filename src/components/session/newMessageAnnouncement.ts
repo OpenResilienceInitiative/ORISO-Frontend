@@ -15,24 +15,33 @@ type Translate = (key: string, values?: Record<string, string>) => string;
 export const newMessageAnnouncement = (
 	message: Pick<
 		MessageItem,
-		'message' | 'alias' | 't' | 'undecryptableReason'
+		| 'message'
+		| 'alias'
+		| 't'
+		| 'undecryptableReason'
+		| 'callLifecycle'
+		| 'passageBlurs'
 	>,
 	senderName: string,
 	translate: Translate
 ): string | null => {
-	if (message.alias || message.t) return null;
+	if (message.alias || message.t || message.callLifecycle) return null;
 	if (parseMessagePrefixes(message.message).isSystemNotification) return null;
-	// Not readable on this device: say who wrote, not the fallback text.
-	const plain = message.undecryptableReason
-		? ''
-		: toMessagePreviewText(message.message);
+	// Not readable on this device, or a moderator blurred part of it: say
+	// who wrote, never the fallback or the hidden words.
+	const plain =
+		message.undecryptableReason || message.passageBlurs?.length
+			? ''
+			: toMessagePreviewText(message.message);
 	if (!plain)
 		return translate('session.announcement.newMessageNoText', {
 			name: senderName
 		});
+	// Count characters, not UTF-16 units, so an emoji is never cut in half.
+	const characters = Array.from(plain);
 	const text =
-		plain.length > ANNOUNCEMENT_MAX_CHARS
-			? `${plain.slice(0, ANNOUNCEMENT_MAX_CHARS)}…`
+		characters.length > ANNOUNCEMENT_MAX_CHARS
+			? `${characters.slice(0, ANNOUNCEMENT_MAX_CHARS).join('')}…`
 			: plain;
 	return translate('session.announcement.newMessage', {
 		name: senderName,

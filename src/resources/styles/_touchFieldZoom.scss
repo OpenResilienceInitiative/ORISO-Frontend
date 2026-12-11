@@ -24,4 +24,13 @@
 	[contenteditable='true'] {
 		font-size: max(1em, calc(1in / 6)) !important;
 	}
+
+	// The composer keeps its own size token (a host may set it larger),
+	// floored at 16 px the same way; `1em` would be the parent's size.
+	.tiptap-composer__content .ProseMirror[contenteditable='true'] {
+		font-size: max(
+			var(--composer-font-size, 1em),
+			calc(1in / 6)
+		) !important;
+	}
 }
