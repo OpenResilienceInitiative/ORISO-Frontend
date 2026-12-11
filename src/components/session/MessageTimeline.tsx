@@ -136,6 +136,9 @@ export const MessageTimeline = ({
 							{entry.index === supplementIndex && supplement}
 							<MissingKeyPlaceholder
 								count={entry.messages.length}
+								messageIds={entry.messages.map(
+									(message) => message._id
+								)}
 								dateLabel={
 									dateKey ? translate(dateKey) : undefined
 								}

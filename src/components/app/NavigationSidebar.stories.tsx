@@ -31,6 +31,7 @@ function RuntimeNavigationRail({
 	liveChatViaSidebar = true,
 	hasAssignedConsultant = false,
 	languageOptions,
+	languageViaSidebar,
 	tenantSettings,
 	detail
 }: {
@@ -40,6 +41,8 @@ function RuntimeNavigationRail({
 	liveChatViaSidebar?: boolean;
 	hasAssignedConsultant?: boolean;
 	languageOptions?: string[];
+	/** "Sprache in der Menüleiste"; left out = pinned. */
+	languageViaSidebar?: boolean | null;
 	/** Desktop only: force a short rail to exercise vertical scroll + pinned logout */
 	railHeightPx?: number;
 	/** Exercise the production mobile shell and its version overlay. */
@@ -66,6 +69,7 @@ function RuntimeNavigationRail({
 			liveChatViaSidebar={liveChatViaSidebar}
 			hasAssignedConsultant={hasAssignedConsultant}
 			languageOptions={languageOptions}
+			languageViaSidebar={languageViaSidebar}
 			tenantSettings={tenantSettings}
 			onLogout={() => setLogoutClicked(true)}
 			// FE#1134: both roles; NavigationBar shows it while the profile
@@ -426,6 +430,196 @@ export const RuntimeConsultantRailShort: Story = {
 	}
 };
 
+/** Top-to-bottom order of the items at the foot of the desktop rail. */
+const railFootOrder = (canvasElement: HTMLElement) => {
+	const named: [string, string][] = [
+		['Live-Chat', '.navigation__item--liveChatToggle'],
+		['Sprache', '.navigation__item__language'],
+		['Mehr', '.navigation__railMore'],
+		['Anzeige', '.personalDisplayEntry--navigation'],
+		['Abmelden', '.navigation__item--nav-logout']
+	];
+	const bottom = canvasElement.querySelector('.navigation__item__bottom')!;
+	return named
+		.map(
+			([name, selector]) =>
+				[name, bottom.querySelector(selector)] as const
+		)
+		.filter(([, element]) => element)
+		.sort(([, a], [, b]) =>
+			a!.compareDocumentPosition(b!) & Node.DOCUMENT_POSITION_FOLLOWING
+				? -1
+				: 1
+		)
+		.map(([name]) => name);
+};
+
+/**
+ * Frank, 2026-12-04: "Abmelden" is the lowest item, "Anzeige" right above
+ * it, above them the optional items (Sprache, Live-Chat), each switched on
+ * or off in My Profile.
+ */
+export const RuntimeConsultantRailFootOrder: Story = {
+	name: 'Consultant rail — foot order: Live-Chat, Sprache, Anzeige, Abmelden',
+	args: { role: 'consultant', layout: 'desktop' },
+	play: async ({ canvasElement }) => {
+		await waitFor(() =>
+			expect(railFootOrder(canvasElement)).toEqual([
+				'Live-Chat',
+				'Sprache',
+				'Anzeige',
+				'Abmelden'
+			])
+		);
+		await expect(
+			canvasElement.querySelector('.navigation__railMore')
+		).toBeNull();
+	}
+};
+
+export const RuntimeAskerRailFootOrder: Story = {
+	name: 'Asker rail — foot order: Sprache, Anzeige, Abmelden',
+	args: { role: 'asker', layout: 'desktop' },
+	play: async ({ canvasElement }) => {
+		await waitFor(() =>
+			expect(railFootOrder(canvasElement)).toEqual([
+				'Sprache',
+				'Anzeige',
+				'Abmelden'
+			])
+		);
+	}
+};
+
+/** "Sprache in der Menüleiste" switched off in My Profile. */
+export const RuntimeConsultantRailWithoutLanguage: Story = {
+	name: 'Consultant rail — Sprache unpinned in the profile',
+	args: { role: 'consultant', layout: 'desktop', languageViaSidebar: false },
+	play: async ({ canvasElement }) => {
+		await waitFor(() =>
+			expect(railFootOrder(canvasElement)).toEqual([
+				'Live-Chat',
+				'Anzeige',
+				'Abmelden'
+			])
+		);
+	}
+};
+
+/**
+ * A rail too short for everything: Live-Chat and Sprache move into "Mehr";
+ * "Anzeige" and "Abmelden" stay, and nothing above has to scroll for them.
+ */
+export const RuntimeConsultantRailShortMore: Story = {
+	name: 'Consultant rail, short — Live-Chat and Sprache under "Mehr"',
+	args: { role: 'consultant', layout: 'desktop', railHeightPx: 640 },
+	play: async ({ canvasElement }) => {
+		await waitFor(() =>
+			expect(railFootOrder(canvasElement)).toEqual([
+				'Mehr',
+				'Anzeige',
+				'Abmelden'
+			])
+		);
+		const shell = canvasElement
+			.querySelector('.navigationSidebarStory')!
+			.getBoundingClientRect();
+		const logout = canvasElement
+			.querySelector('.navigation__item--nav-logout')!
+			.getBoundingClientRect();
+		await expect(logout.bottom).toBeLessThanOrEqual(shell.bottom + 1);
+
+		await userEvent.click(
+			within(canvasElement).getByRole('button', { name: 'Mehr' })
+		);
+		const menu = await within(canvasElement.ownerDocument.body).findByRole(
+			'dialog',
+			{ name: 'Mehr' }
+		);
+		await waitFor(() =>
+			expect(
+				menu.querySelector('.navigation__item--liveChatToggle')
+			).not.toBeNull()
+		);
+		await expect(
+			menu.querySelector('.navigation__item__language')
+		).not.toBeNull();
+	}
+};
+
+/** Tall again: the items come back from "Mehr" into the rail. */
+export const RuntimeConsultantRailTallNoMore: Story = {
+	name: 'Consultant rail, tall — no "Mehr"',
+	args: { role: 'consultant', layout: 'desktop', railHeightPx: 1100 },
+	play: async ({ canvasElement }) => {
+		await waitFor(() =>
+			expect(railFootOrder(canvasElement)).toEqual([
+				'Live-Chat',
+				'Sprache',
+				'Anzeige',
+				'Abmelden'
+			])
+		);
+	}
+};
+
+/** Sets the story rail's height on the same, already mounted rail. */
+const resizeStoryRail = (canvasElement: HTMLElement, heightPx: number) => {
+	const shell = canvasElement.querySelector<HTMLElement>(
+		'.navigationSidebarStory'
+	)!;
+	shell.style.setProperty('--storybook-navigation-height', `${heightPx}px`);
+	shell.style.setProperty(
+		'--storybook-navigation-min-height',
+		`${heightPx}px`
+	);
+};
+
+/**
+ * One rail, short then tall then short (CodeRabbit on FE#2923): the items
+ * come back once there is room, and an earlier open "Mehr" does not reopen
+ * by itself when they collapse again.
+ */
+export const RuntimeConsultantRailShortToTall: Story = {
+	name: 'Consultant rail, short → tall → short on the same rail',
+	args: { role: 'consultant', layout: 'desktop', railHeightPx: 640 },
+	play: async ({ canvasElement }) => {
+		const page = within(canvasElement.ownerDocument.body);
+		await waitFor(() =>
+			expect(railFootOrder(canvasElement)).toEqual([
+				'Mehr',
+				'Anzeige',
+				'Abmelden'
+			])
+		);
+		await userEvent.click(
+			within(canvasElement).getByRole('button', { name: 'Mehr' })
+		);
+		await page.findByRole('dialog', { name: 'Mehr' });
+
+		resizeStoryRail(canvasElement, 1100);
+		await waitFor(() =>
+			expect(railFootOrder(canvasElement)).toEqual([
+				'Live-Chat',
+				'Sprache',
+				'Anzeige',
+				'Abmelden'
+			])
+		);
+		await expect(page.queryByRole('dialog', { name: 'Mehr' })).toBeNull();
+
+		resizeStoryRail(canvasElement, 640);
+		await waitFor(() =>
+			expect(railFootOrder(canvasElement)).toEqual([
+				'Mehr',
+				'Anzeige',
+				'Abmelden'
+			])
+		);
+		await expect(page.queryByRole('dialog', { name: 'Mehr' })).toBeNull();
+	}
+};
+
 export const RuntimeAskerRail: Story = {
 	args: {
 		role: 'asker',
@@ -761,13 +955,14 @@ export const RuntimeConsultantRailNoOpenEnquiries: Story = {
 
 /**
  * P0 2026-11-25 ("Anzeige-Button ist futsch"): the asker's "Anzeige" entry
- * below "Abmelden" follows the rail item recipe — icon slot above the label,
- * both inside the panel — instead of an outlined pill with a spilling label.
+ * follows the rail item recipe — icon slot above the label, both inside the
+ * panel — instead of an outlined pill with a spilling label. Since
+ * 2026-12-04 it sits right above "Abmelden", which stays the lowest item.
  */
 const expectDisplayEntryInRail = async (canvasElement: HTMLElement) => {
 	const entry = await waitFor(() => {
 		const button = canvasElement.querySelector<HTMLElement>(
-			'.navigation__wrapper > .personalDisplayEntry--navigation button'
+			'.navigation__item__bottom > .personalDisplayEntry--navigation button'
 		);
 		expect(button).not.toBeNull();
 		return button as HTMLElement;
@@ -792,6 +987,7 @@ const expectDisplayEntryInRail = async (canvasElement: HTMLElement) => {
 	await expect(icon.left).toBeGreaterThanOrEqual(rail.left);
 	await expect(icon.right).toBeLessThanOrEqual(rail.right);
 	await expect(label.bottom).toBeLessThanOrEqual(rail.bottom);
+	await expect(label.bottom).toBeLessThanOrEqual(logoutSlot.top);
 };
 
 export const RuntimeAskerRailDisplayEntry: Story = {

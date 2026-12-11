@@ -10,8 +10,10 @@ import {
 } from 'react';
 import { useTranslation } from 'react-i18next';
 import { CircularProgress, useMediaQuery } from '@mui/material';
-import CheckCircleRoundedIcon from '@mui/icons-material/CheckCircleRounded';
+import { Button, BUTTON_TYPES } from '../button/Button';
+import ChatBubbleOutlineRoundedIcon from '@mui/icons-material/ChatBubbleOutlineRounded';
 import EventBusyRoundedIcon from '@mui/icons-material/EventBusyRounded';
+import CheckCircleRoundedIcon from '@mui/icons-material/CheckCircleRounded';
 import { M3Dialog, M3DialogAction } from '../m3Dialog/M3Dialog';
 import { GdprIcon } from '../../resources/img/icons';
 import {
@@ -85,11 +87,29 @@ export interface KnockWaitDialogProps {
 	 * stories may force either.
 	 */
 	sheet?: boolean;
+	/**
+	 * Call variant, `waiting` only (B14, Frank 8 Dec 2026): `waiting` offers
+	 * "Nachricht hinterlassen" from the first second, as a quiet second way
+	 * beside waiting. The host decides with `messageOffer` (`knockFallback`).
+	 */
+	messageOffer?: 'waiting' | null;
+	/**
+	 * Call variant, `declined` only: the counsellor blocked knocks until this
+	 * time ("14:30"). The refusal says so and offers no knocking again.
+	 */
+	blockedUntil?: string;
+	/**
+	 * Call variant (B14): "Nachricht hinterlassen". Given, a refusal offers
+	 * it as the main button, and `messageOffer` offers it while waiting. The
+	 * host withdraws a pending knock and opens the conversation's composer.
+	 */
+	onLeaveMessage?: () => void;
 }
 
 const HERO: Partial<Record<KnockWaitPhase, ReactNode>> = {
 	consent: <GdprIcon />,
 	admitted: <CheckCircleRoundedIcon />,
+	/* Every pop-up carries its hero icon (Frank, 9 Dec 2026). */
 	declined: <EventBusyRoundedIcon />
 };
 
@@ -125,7 +145,10 @@ export const KnockWaitDialog = ({
 	onRetry,
 	knocking = false,
 	joining = false,
-	sheet
+	sheet,
+	messageOffer = null,
+	onLeaveMessage,
+	blockedUntil
 }: KnockWaitDialogProps) => {
 	const { t } = useTranslation();
 	const phone = useMediaQuery('(max-width: 599.95px)');
@@ -185,6 +208,33 @@ export const KnockWaitDialog = ({
 			}
 		: null;
 
+	/* B14: the way forward when nobody can talk now. Call variant only. */
+	const leaveMessage: M3DialogAction | null =
+		isCall && onLeaveMessage
+			? {
+					label: t('knockWait.leaveMessage'),
+					onClick: onLeaveMessage,
+					primary: true,
+					testId: 'knock-wait-leave-message'
+				}
+			: null;
+	/* B14 (Frank, 8 Dec 2026): one clear button instead of a sentence. */
+	const leaveInstead =
+		leaveMessage && messageOffer && onLeaveMessage ? (
+			<Button
+				item={{
+					type: BUTTON_TYPES.SECONDARY,
+					label: t('knockWait.leaveMessageInstead')
+				}}
+				className="knockWaitDialog__leave"
+				customIcon={<ChatBubbleOutlineRoundedIcon aria-hidden />}
+				buttonHandle={onLeaveMessage}
+				testingAttribute="knock-wait-leave-message"
+			>
+				{t('knockWait.leaveMessageInstead')}
+			</Button>
+		) : null;
+
 	let title: ReactNode;
 	let description: ReactNode;
 	let body: ReactNode = null;
@@ -202,6 +252,14 @@ export const KnockWaitDialog = ({
 			body = media ? <CallDeviceCheck {...media} /> : null;
 			if (knocking) {
 				announcement = t('knockWait.waiting.statusCall');
+				/* "Beitreten" on a call message: the offer from the first
+				   second, as on the link (FE#2904). */
+				body = (
+					<>
+						{body}
+						{leaveInstead}
+					</>
+				);
 				actions = [
 					{
 						label: t('knockWait.waiting.cancel'),
@@ -290,10 +348,11 @@ export const KnockWaitDialog = ({
 			break;
 		case 'waiting':
 			title = t('knockWait.waiting.title');
-			description = of(
-				t('knockWait.waiting.descriptionCall'),
-				t('knockWait.waiting.descriptionGroup')
-			);
+			/* A call says no more than the status line: people know their
+			   camera and microphone (Frank, 8 Dec 2026). */
+			description = isCall
+				? undefined
+				: t('knockWait.waiting.descriptionGroup');
 			announcement = of(
 				t('knockWait.waiting.statusCall'),
 				t('knockWait.waiting.statusGroup')
@@ -302,6 +361,7 @@ export const KnockWaitDialog = ({
 				<>
 					{isCall && media && <CallDeviceCheck {...media} />}
 					<Status text={announcement} />
+					{leaveInstead}
 					{!isCall && openUntil && (
 						<p className="knockWaitDialog__quiet">
 							{t('knockWait.waiting.openUntil', {
@@ -338,6 +398,37 @@ export const KnockWaitDialog = ({
 			break;
 		case 'declined':
 			title = t('knockWait.declined.title');
+			if (blockedUntil) {
+				/* B14: blocked for a while — no knocking again. The message is
+				   the one way left where it is offered; a guest who may not
+				   keep the account still learns until when (CodeRabbit). */
+				title = t('knockWait.blocked.title', { time: blockedUntil });
+				announcement = t('knockWait.blocked.title', {
+					time: blockedUntil
+				});
+				if (leaveMessage) {
+					description = announcement = t(
+						'knockWait.blocked.description'
+					);
+					actions = [leaveMessage];
+				} else {
+					actions = [{ ...close, primary: true }];
+				}
+				break;
+			}
+			if (leaveMessage) {
+				/* B14: the message is the way forward; closing and knocking
+				   again stay possible. */
+				description = announcement = t(
+					'knockWait.declined.descriptionCallMessage'
+				);
+				/* The ✕ closes (Frank, 9 Dec 2026): two decisions, in one
+				   row on a desktop, stacked on a phone. */
+				actions = knockAgain
+					? [{ ...knockAgain, primary: false }, leaveMessage]
+					: [leaveMessage];
+				break;
+			}
 			description = announcement = of(
 				t('knockWait.declined.descriptionCall'),
 				t('knockWait.declined.descriptionGroup')
@@ -380,11 +471,10 @@ export const KnockWaitDialog = ({
 				</p>
 			}
 			showDivider={false}
-			className={
-				asSheet
-					? 'knockWaitDialog knockWaitDialog--sheet'
-					: 'knockWaitDialog'
-			}
+			/* The house bottom sheet on phones: grab handle, pull down to
+			   close (Frank, 8 Dec 2026). Closing while waiting withdraws. */
+			bottomSheet={asSheet}
+			className="knockWaitDialog"
 			id={surfaceId}
 			data-testid="knock-wait-dialog"
 		>

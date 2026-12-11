@@ -387,6 +387,9 @@ export const GroupCallWidget: React.FC = () => {
 	   built once; changing it would reload the call, so the call is told
 	   live (`inviteAvailable`) and drops its link entries. */
 	const linkShareable = shareLinkKnock.shareable;
+	// #2902 review: while the share button cannot get the link, the call
+	// shows its own share button again (ORISO-ElementCall#239).
+	const [shareLinkMissing, setShareLinkMissing] = useState(false);
 	const onInviteLink = useCallback(async (): Promise<string | null> => {
 		if (!shareLinkCall || !linkShareable) return null;
 		const created = await apiCreateCallShareLink(shareLinkCall);
@@ -482,7 +485,7 @@ export const GroupCallWidget: React.FC = () => {
 			startPending: invitationPending,
 			invite: canInvite,
 			onInviteLink,
-			inviteAvailable: linkShareable,
+			inviteAvailable: linkShareable && !shareLinkMissing,
 			counsellors,
 			hostShareShown: isConsultantUser ? shareButtonShown : null,
 			onHostSharePlace: setSharePlace
@@ -1697,10 +1700,11 @@ export const GroupCallWidget: React.FC = () => {
 							{/* Element Call never sets CallData.state to connected; a
 						    ready widget is the joined call. */}
 							{/*
-							 * With host chrome and "Link teilen" in the call's
-							 * header (S8) this corner button would offer the same
-							 * link twice — except where the link may create a
-							 * temporary account: that switch exists only here.
+							 * #2900 (Frank, 8 Dec 2026): this button is the one
+							 * place for the call's link — the call drops its own
+							 * "Gäste" button and invite entries
+							 * (ORISO-ElementCall#233) — so it shows in every call
+							 * whose link can be shared, with every guest feature.
 							 */}
 							{isConsultantUser &&
 								widget.ready &&
@@ -1728,10 +1732,8 @@ export const GroupCallWidget: React.FC = () => {
 													? 'phone'
 													: 'desktop'
 											}
-											onlyForTemporaryAccounts={
-												hostChrome && canInvite
-											}
 											onShownChange={setShareButtonShown}
+											onLinkMissing={setShareLinkMissing}
 										/>
 									</div>
 								)}

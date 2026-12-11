@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { getValueFromCookie } from '../../sessionCookie/accessSessionCookie';
+import { normalizeLinkAgencyId } from '../../../utils/linkAgencyId';
 import {
 	buildGroupInviteEntryPath,
 	isInviteLoginState,
@@ -16,7 +17,7 @@ export const useGroupInviteEntryRedirect = (): boolean => {
 	const location = useLocation();
 	const navigate = useNavigate();
 	const gcid = searchParams.get('gcid');
-	const aid = searchParams.get('aid');
+	const aid = normalizeLinkAgencyId(searchParams.get('aid'));
 	const redirecting = shouldOpenGroupInviteEntry({
 		gcid,
 		aid,

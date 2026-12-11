@@ -144,6 +144,8 @@ import {
 	OWN_LIST_COLUMN_MIN_PX
 } from './CalendarColleagueList';
 import { CalendarPager } from './CalendarPager';
+import { CalendarRetentionNotice } from './CalendarRetentionNotice';
+import { isDayBeforeRetention } from './appointmentRetention';
 import {
 	GRID_SLOT_PX,
 	SPLIT_SLOT_PX,
@@ -1317,6 +1319,13 @@ export const CalendarPage = ({
 			onRangeChange?.(start, end);
 		},
 		[controller, onRangeChange]
+	);
+
+	/* ADR-042 §5: a range reaching before the retention period says why it
+	   is empty; "Im Kalender öffnen" on an old card lands here too. */
+	const beforeRetention = isDayBeforeRetention(
+		split ? anchorDate : (shownRange?.start ?? anchorDate),
+		now
 	);
 
 	const locale = calendarLocale(i18n.language);
@@ -3348,6 +3357,7 @@ export const CalendarPage = ({
 						</button>
 					</div>
 				)}
+				{beforeRetention && <CalendarRetentionNotice />}
 				<CalendarPager
 					onPage={page}
 					enabled={!compact && !splitOverflows && !listOverflows}

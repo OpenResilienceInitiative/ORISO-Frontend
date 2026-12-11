@@ -35,6 +35,8 @@ export interface UseSessionPassageRepliesOptions {
 	 * thread's composer and leave into that thread, never the main chat.
 	 */
 	threadRootId?: string | null;
+	/** Called after answers reached the room (#2345: re-open a stale case). */
+	onSent?: () => void;
 }
 
 /**
@@ -51,7 +53,8 @@ export const useSessionPassageReplies = ({
 	sharedVoice,
 	teamDiscussion,
 	feedbackMailIntent,
-	threadRootId
+	threadRootId,
+	onSent
 }: UseSessionPassageRepliesOptions) => {
 	const { t: translate } = useTranslation();
 	const addNotification = useContext(NotificationsContext)?.addNotification;
@@ -95,6 +98,11 @@ export const useSessionPassageReplies = ({
 					};
 				})
 			});
+			try {
+				onSent?.();
+			} catch {
+				// The answers are out; a failed follow-up must not mark them failed.
+			}
 		},
 		[
 			matrixRoomId,
@@ -104,7 +112,8 @@ export const useSessionPassageReplies = ({
 			threadRootId,
 			senderDisplayName,
 			translate,
-			takeFor
+			takeFor,
+			onSent
 		]
 	);
 
