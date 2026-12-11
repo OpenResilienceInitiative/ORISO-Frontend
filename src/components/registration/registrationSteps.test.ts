@@ -5,6 +5,7 @@ import {
 	resolveDirectLinkZipcode,
 	getConsultantDirectLinkTopicIds,
 	getDirectLinkAgencySingleTopicId,
+	getLinkForcedTopicId,
 	RegistrationStep,
 	getPreviousStepUrl
 } from './registrationSteps';
@@ -177,10 +178,12 @@ describe('getDirectLinkAgencySingleTopicId', () => {
 		);
 	});
 
-	it('reads the departments when the agency lists no topic ids', () => {
+	it('reads topicIds only, as agencyExcludesTopic does', () => {
 		expect(
-			getDirectLinkAgencySingleTopicId({ departments: [{ topicId: 4 }] })
-		).toBe(4);
+			getDirectLinkAgencySingleTopicId({
+				departments: [{ topicId: 4 }]
+			} as never)
+		).toBeNull();
 	});
 
 	it('answers null for none or several topics', () => {
@@ -189,6 +192,33 @@ describe('getDirectLinkAgencySingleTopicId', () => {
 			getDirectLinkAgencySingleTopicId({ topicIds: [1, 2] })
 		).toBeNull();
 		expect(getDirectLinkAgencySingleTopicId(null)).toBeNull();
+	});
+});
+
+describe('getLinkForcedTopicId', () => {
+	const agency = { id: 1, topicIds: [17] };
+
+	it('is the one topic of an agency link', () => {
+		expect(getLinkForcedTopicId({ agency })).toBe(17);
+	});
+
+	it('is none on a counsellor or topic link, or for several topics', () => {
+		expect(getLinkForcedTopicId({ agency, consultant: {} })).toBeNull();
+		expect(getLinkForcedTopicId({ agency, topic: { id: 3 } })).toBeNull();
+		expect(
+			getLinkForcedTopicId({ agency: { topicIds: [1, 2] } })
+		).toBeNull();
+		expect(getLinkForcedTopicId({})).toBeNull();
+	});
+
+	it('is the group topic on a group invite', () => {
+		expect(
+			getLinkForcedTopicId({
+				agency,
+				topic: { id: 3 },
+				isGroupInvite: true
+			})
+		).toBe(17);
 	});
 });
 

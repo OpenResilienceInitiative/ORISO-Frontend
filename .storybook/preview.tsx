@@ -468,11 +468,6 @@ const storybookApiResponse = (url: URL, method: string): Response | null => {
 	if (url.pathname === '/service/agencies/topics/available') {
 		return storybookJsonResponse(storybookTopics.map(({ id }) => id));
 	}
-	if (url.pathname === '/service/agencies/topics') {
-		return storybookJsonResponse(
-			storybookTopics.map(({ id, name }) => ({ id, name }))
-		);
-	}
 
 	// No shipped catalogue in stories: the topic step keeps its built-in clusters.
 	if (url.pathname === '/service/topic-groups') {

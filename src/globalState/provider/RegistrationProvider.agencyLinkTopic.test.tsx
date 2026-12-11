@@ -1,7 +1,7 @@
 // @vitest-environment oriso-jsdom
 import * as React from 'react';
 import { useContext } from 'react';
-import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import {
 	afterEach,
@@ -16,6 +16,7 @@ import {
 	RegistrationProvider
 } from './RegistrationProvider';
 import { UrlParamsContext } from './UrlParamsProvider';
+import { LocaleContext } from '../context/LocaleContext';
 import { apiGetTopicById } from '../../api/apiGetTopicId';
 import { apiGetConsultingType } from '../../api';
 import { getUrlParameter } from '../../utils/getUrlParameter';
@@ -50,13 +51,23 @@ const consultingTypeMock = vi.mocked(apiGetConsultingType);
 const grief = { id: 17, name: 'Trauerberatung' };
 
 const Probe = () => {
-	const { registrationData, availableSteps } =
+	const { registrationData, availableSteps, linkForcedTopicId } =
 		useContext(RegistrationContext);
 	return (
 		<div>
 			<span data-testid="main-topic">
 				{registrationData?.mainTopic?.id ?? 'none'}
 			</span>
+			<span data-testid="main-topic-name">
+				{registrationData?.mainTopic?.name ?? 'none'}
+			</span>
+			<span data-testid="topic-group">
+				{registrationData?.topicGroupId ?? 'none'}
+			</span>
+			<span data-testid="topic-icon">
+				{registrationData?.topicIcon ?? 'none'}
+			</span>
+			<span data-testid="forced">{linkForcedTopicId ?? 'none'}</span>
 			<span data-testid="steps">
 				{availableSteps?.map(({ name }) => name).join(',')}
 			</span>
@@ -64,8 +75,16 @@ const Probe = () => {
 	);
 };
 
-const renderAgencyLink = (topicIds: number[]) =>
-	render(
+const agencyLink = (topicIds: number[], locale = 'de') => (
+	<LocaleContext.Provider
+		value={{
+			locale,
+			initLocale: 'de',
+			setLocale: vi.fn(),
+			locales: ['de', 'en'],
+			selectableLocales: ['de', 'en']
+		}}
+	>
 		<UrlParamsContext.Provider
 			value={{
 				loaded: true,
@@ -91,7 +110,9 @@ const renderAgencyLink = (topicIds: number[]) =>
 				</RegistrationProvider>
 			</MemoryRouter>
 		</UrlParamsContext.Provider>
-	);
+	</LocaleContext.Provider>
+);
+const renderAgencyLink = (topicIds: number[]) => render(agencyLink(topicIds));
 
 const steps = () => screen.getByTestId('steps').textContent;
 const mainTopic = () => screen.getByTestId('main-topic').textContent;
@@ -131,8 +152,43 @@ describe('RegistrationProvider — agency link with one topic', () => {
 		renderAgencyLink([17]);
 
 		await waitFor(() => expect(topicMock).toHaveBeenCalled());
+		// Let the rejection settle before looking.
+		await act(async () => {
+			await topicMock.mock.results[0].value.catch(() => undefined);
+		});
 		expect(mainTopic()).toBe('none');
 		expect(steps()).toBe('topic-selection,account-data');
+	});
+
+	it('replaces the category and picture of an earlier pick', async () => {
+		sessionStorage.setItem(
+			'registrationData',
+			JSON.stringify({ topicGroupId: 3, topicIcon: 'old.png' })
+		);
+		topicMock.mockResolvedValue(grief as never);
+
+		renderAgencyLink([17]);
+
+		await waitFor(() => expect(mainTopic()).toBe('17'));
+		expect(screen.getByTestId('topic-group').textContent).toBe('none');
+		expect(screen.getByTestId('topic-icon').textContent).toBe('none');
+		expect(screen.getByTestId('forced').textContent).toBe('17');
+	});
+
+	it('loads the topic again in the new language', async () => {
+		topicMock.mockResolvedValueOnce(grief as never);
+		topicMock.mockResolvedValue({ id: 17, name: 'Grief' } as never);
+
+		const view = render(agencyLink([17], 'de'));
+		await waitFor(() => expect(mainTopic()).toBe('17'));
+		view.rerender(agencyLink([17], 'en'));
+
+		await waitFor(() =>
+			expect(screen.getByTestId('main-topic-name').textContent).toBe(
+				'Grief'
+			)
+		);
+		expect(topicMock).toHaveBeenCalledTimes(2);
 	});
 
 	it('shows the topic step for an agency with two topics', async () => {

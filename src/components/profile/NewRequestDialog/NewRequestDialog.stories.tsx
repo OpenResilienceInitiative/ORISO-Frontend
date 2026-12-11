@@ -75,11 +75,8 @@ const installHttpBoundary = (
 				]);
 			}
 			// FE#2926: no active centre offers "Migration".
-			if (url.pathname === '/service/agencies/topics') {
-				return Response.json([
-					{ id: 7, name: 'Social counselling' },
-					{ id: 9, name: 'Family counselling' }
-				]);
+			if (url.pathname === '/service/agencies/topics/available') {
+				return Response.json([7, 9]);
 			}
 			if (url.pathname === '/service/agencies/by-tenant') {
 				return Response.json([

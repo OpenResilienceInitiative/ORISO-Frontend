@@ -108,28 +108,43 @@ export const getConsultantDirectLinkTopicIds = (
 	return [];
 };
 
-/**
- * The one topic of the agency an `aid` link names, or `null` when it has none
- * or several. Reads `topicIds`, else the departments (one per topic).
- */
 type DirectLinkAgencyTopics = {
 	id?: number;
 	topicIds?: number[] | null;
-	departments?: { topicId: number }[] | null;
 };
 
+/**
+ * The one topic of the agency an `aid` link names, or `null` when it has none
+ * or several. Reads `topicIds` only, as `agencyExcludesTopic` does.
+ */
 export const getDirectLinkAgencySingleTopicId = (
 	agency?: DirectLinkAgencyTopics | null
 ): number | null => {
-	const fromTopicIds = agency?.topicIds ?? [];
-	const ids = Array.from(
-		new Set(
-			fromTopicIds.length > 0
-				? fromTopicIds
-				: (agency?.departments ?? []).map(({ topicId }) => topicId)
-		)
-	);
+	const ids = Array.from(new Set(agency?.topicIds ?? []));
 	return ids.length === 1 ? ids[0] : null;
+};
+
+/**
+ * The topic an `aid` link forces (FE#2926): its agency has exactly one. Not
+ * on a counsellor (`cid`) or topic (`tid`) link, which decide themselves,
+ * except on a group invite (`gcid`), whose agency's one topic is the group's.
+ * The person cannot pick another, so the topic chip offers no ✕.
+ */
+export const getLinkForcedTopicId = ({
+	agency,
+	consultant,
+	topic,
+	isGroupInvite
+}: {
+	agency?: DirectLinkAgencyTopics | null;
+	consultant?: unknown;
+	topic?: unknown;
+	isGroupInvite?: boolean;
+}): number | null => {
+	if (!agency || (!isGroupInvite && (consultant || topic))) {
+		return null;
+	}
+	return getDirectLinkAgencySingleTopicId(agency);
 };
 
 /**

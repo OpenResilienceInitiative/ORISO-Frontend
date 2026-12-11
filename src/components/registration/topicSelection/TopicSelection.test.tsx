@@ -1,6 +1,7 @@
 // @vitest-environment oriso-jsdom
 import * as React from 'react';
 import {
+	act,
 	cleanup,
 	fireEvent,
 	render,
@@ -531,6 +532,98 @@ describe('TopicSelection', () => {
 			expect(await screen.findByText('Geld')).toBeDefined();
 			fireEvent.click(screen.getByText('Ankommen'));
 			expect(await screen.findByText('Migration')).toBeDefined();
+		});
+
+		it('keeps every topic when the answer is an empty list', async () => {
+			apiGetTopicsDataMock.mockResolvedValue([
+				topic(9, 'Schuldenberatung'),
+				topic(11, 'Migration')
+			]);
+			apiGetTopicGroupsMock.mockResolvedValue(groups);
+			apiGetAgencyTopicsAvailableMock.mockResolvedValue([]);
+
+			renderTopicSelection();
+
+			expect(await screen.findByText('Geld')).toBeDefined();
+			await waitFor(() =>
+				expect(apiGetAgencyTopicsAvailableMock).toHaveBeenCalled()
+			);
+			await act(async () => undefined);
+			expect(screen.getByText('Ankommen')).toBeDefined();
+		});
+
+		it('shows every topic at once and narrows the list when the answer arrives', async () => {
+			apiGetTopicsDataMock.mockResolvedValue([
+				topic(9, 'Schuldenberatung'),
+				topic(11, 'Migration')
+			]);
+			apiGetTopicGroupsMock.mockResolvedValue(groups);
+			let answer: (ids: number[]) => void = () => undefined;
+			apiGetAgencyTopicsAvailableMock.mockReturnValue(
+				new Promise((resolve) => {
+					answer = resolve;
+				})
+			);
+
+			renderTopicSelection();
+
+			expect(await screen.findByText('Ankommen')).toBeDefined();
+			await act(async () => answer([9]));
+			await waitFor(() =>
+				expect(screen.queryByText('Ankommen')).toBeNull()
+			);
+			expect(screen.getByText('Geld')).toBeDefined();
+		});
+
+		it('clears a restored topic no active agency offers any more', async () => {
+			apiGetTopicsDataMock.mockResolvedValue([
+				topic(9, 'Schuldenberatung'),
+				topic(11, 'Migration')
+			]);
+			apiGetTopicGroupsMock.mockResolvedValue(groups);
+			apiGetAgencyTopicsAvailableMock.mockResolvedValue([9]);
+			const updateRegistrationData = vi.fn();
+			const setDisabledNextButton = vi.fn();
+
+			render(
+				<LocaleContext.Provider
+					value={{
+						locale: 'de',
+						initLocale: 'de',
+						setLocale: vi.fn(),
+						locales: ['de'],
+						selectableLocales: ['de']
+					}}
+				>
+					<RegistrationContext.Provider
+						value={{
+							registrationData: {
+								mainTopic: topic(11, 'Migration'),
+								topicGroupId: 2,
+								topicIcon: 'data:image/png;base64,BBBB'
+							} as RegistrationData,
+							setDisabledNextButton,
+							updateRegistrationData
+						}}
+					>
+						<TopicSelection
+							onChange={vi.fn()}
+							nextStepUrl="/next"
+							onNextClick={vi.fn()}
+						/>
+					</RegistrationContext.Provider>
+				</LocaleContext.Provider>
+			);
+
+			await waitFor(() =>
+				expect(updateRegistrationData).toHaveBeenCalledWith({
+					mainTopic: undefined,
+					mainTopicId: undefined,
+					topicGroupId: undefined,
+					topicIcon: undefined
+				})
+			);
+			expect(setDisabledNextButton).toHaveBeenLastCalledWith(true);
 		});
 
 		it("shows a linked agency's own topics without asking", async () => {

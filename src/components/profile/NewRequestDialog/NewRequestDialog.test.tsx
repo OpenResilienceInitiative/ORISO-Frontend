@@ -2,6 +2,7 @@
 
 import * as React from 'react';
 import {
+	act,
 	cleanup,
 	fireEvent,
 	render,
@@ -18,7 +19,7 @@ import {
 } from 'vite-plus/test';
 import { NewRequestDialog } from './NewRequestDialog';
 
-const apiGetTenantAgenciesTopicsMock = vi.fn();
+const apiGetAgencyTopicsAvailableMock = vi.fn();
 const apiGetTopicsDataMock = vi.fn();
 const apiPostAdditionalEnquiryMock = vi.fn();
 const apiPutSessionConsentMock = vi.fn();
@@ -86,14 +87,17 @@ vi.mock('../../../globalState', async () => {
 });
 
 vi.mock('../../../api', () => ({
-	apiGetTenantAgenciesTopics: (...args: unknown[]) =>
-		apiGetTenantAgenciesTopicsMock(...args),
 	apiPostAdditionalEnquiry: (...args: unknown[]) =>
 		apiPostAdditionalEnquiryMock(...args),
 	FETCH_ERRORS: { X_REASON: 'x-reason' },
 	X_REASON: {
 		USER_ALREADY_REGISTERED_WITH_AGENCY_AND_TOPIC: 'already-registered'
 	}
+}));
+
+vi.mock('../../../api/apiGetAgencyTopicsAvailable', () => ({
+	apiGetAgencyTopicsAvailable: (...args: unknown[]) =>
+		apiGetAgencyTopicsAvailableMock(...args)
 }));
 
 vi.mock('../../../api/apiGetTopicsData', () => ({
@@ -170,7 +174,7 @@ vi.mock('../AdditionalEnquiry/AdditionalAgencySelection', () => ({
 describe('NewRequestDialog', () => {
 	beforeEach(() => {
 		// Unknown by default: every catalogue topic stays on offer.
-		apiGetTenantAgenciesTopicsMock.mockRejectedValue(new Error('unknown'));
+		apiGetAgencyTopicsAvailableMock.mockRejectedValue(new Error('unknown'));
 	});
 
 	afterEach(() => {
@@ -224,10 +228,7 @@ describe('NewRequestDialog', () => {
 	   one active centre are offered, as in the registration. The labels still
 	   come from the topic catalogue. */
 	it('offers only topics with an active centre', async () => {
-		apiGetTenantAgenciesTopicsMock.mockResolvedValue([
-			{ id: 14, name: 'Schulden' },
-			{ id: 12, name: 'Schwangerschaft' }
-		]);
+		apiGetAgencyTopicsAvailableMock.mockResolvedValue([14, 12]);
 		apiGetTopicsDataMock.mockResolvedValue([
 			{ id: 14, name: 'Schulden' },
 			{ id: 12, name: 'Schwangerschaft' },
@@ -248,7 +249,7 @@ describe('NewRequestDialog', () => {
 	});
 
 	it('offers every topic when the centres cannot be asked', async () => {
-		apiGetTenantAgenciesTopicsMock.mockRejectedValue(new Error('503'));
+		apiGetAgencyTopicsAvailableMock.mockRejectedValue(new Error('503'));
 		apiGetTopicsDataMock.mockResolvedValue([
 			{ id: 14, name: 'Schulden' },
 			{ id: 21, name: 'Migration' }
@@ -263,12 +264,54 @@ describe('NewRequestDialog', () => {
 		});
 	});
 
+	it('offers every topic when the answer is an empty list', async () => {
+		apiGetAgencyTopicsAvailableMock.mockResolvedValue([]);
+		apiGetTopicsDataMock.mockResolvedValue([
+			{ id: 14, name: 'Schulden' },
+			{ id: 21, name: 'Migration' }
+		]);
+
+		render(<NewRequestDialog open={true} onClose={() => {}} />);
+
+		await waitFor(() =>
+			expect(apiGetAgencyTopicsAvailableMock).toHaveBeenCalled()
+		);
+		await waitFor(() => {
+			expect(
+				screen.getAllByRole('option').filter((o) => o.textContent)
+			).toHaveLength(2);
+		});
+	});
+
+	it('shows the topics before the answer and narrows them when it arrives', async () => {
+		let answer: (ids: number[]) => void = () => undefined;
+		apiGetAgencyTopicsAvailableMock.mockReturnValue(
+			new Promise((resolve) => {
+				answer = resolve;
+			})
+		);
+		apiGetTopicsDataMock.mockResolvedValue([
+			{ id: 14, name: 'Schulden' },
+			{ id: 21, name: 'Migration' }
+		]);
+
+		render(<NewRequestDialog open={true} onClose={() => {}} />);
+
+		expect(
+			await screen.findByRole('option', { name: 'Migration' })
+		).toBeDefined();
+		await act(async () => answer([14]));
+		await waitFor(() =>
+			expect(
+				screen.queryByRole('option', { name: 'Migration' })
+			).toBeNull()
+		);
+	});
+
 	// FE#1876: a topic the counsellor suggested stays on offer and selected,
 	// even without an active centre; the centre search then says so.
 	it('keeps a suggested topic without an active centre', async () => {
-		apiGetTenantAgenciesTopicsMock.mockResolvedValue([
-			{ id: 14, name: 'Schulden' }
-		]);
+		apiGetAgencyTopicsAvailableMock.mockResolvedValue([14]);
 		apiGetTopicsDataMock.mockResolvedValue([
 			{ id: 14, name: 'Schulden' },
 			{ id: 21, name: 'Migration' },

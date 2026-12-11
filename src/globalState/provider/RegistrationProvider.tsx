@@ -15,6 +15,7 @@ import { useSearchParams } from 'react-router-dom';
 import { AgencyDataInterface, TopicsDataInterface } from '../interfaces';
 import { ConsultingTypeInterface } from '../interfaces/ConsultingTypeInterface';
 import { UrlParamsContext } from './UrlParamsProvider';
+import { LocaleContext } from '../context/LocaleContext';
 import { getUrlParameter } from '../../utils/getUrlParameter';
 import { apiGetTopicById } from '../../api/apiGetTopicId';
 import { apiGetAgencyById, apiGetConsultingType } from '../../api';
@@ -27,10 +28,9 @@ import {
 	RegistrationStep,
 	filterRegistrationStepsForDirectLink,
 	getConsultantDirectLinkTopicIds,
-	getDirectLinkAgencySingleTopicId,
+	getLinkForcedTopicId,
 	resolveDirectLinkZipcode
 } from '../../components/registration/registrationSteps';
-import { getGroupInviteTopicId } from '../../components/registration/groupInviteEntry/groupInviteEntryState';
 import { agencyExcludesTopic } from '../../components/registration/agencyTopicMatch';
 
 export const RegistrationContext = createContext<RegistrationContextInterface>(
@@ -75,6 +75,8 @@ interface RegistrationContextInterface {
 	hasTopicError?: boolean;
 	hasRegistrationDataError?: boolean;
 	retryRegistrationData?: () => void;
+	/** The topic an `aid` link forces (FE#2926); it cannot be removed. */
+	linkForcedTopicId?: number | null;
 }
 
 export const registrationSessionStorageKey = 'registrationData';
@@ -556,27 +558,41 @@ export function RegistrationProvider({ children }: PropsWithChildren<{}>) {
 	const [searchParams] = useSearchParams();
 	const inviteGroupChatId = searchParams.get('gcid');
 	const isGroupInvite = Boolean(inviteGroupChatId?.trim());
+	const locale = useContext(LocaleContext)?.locale;
+	const linkForcedTopicId = getLinkForcedTopicId({
+		agency: preselectedAgency,
+		consultant: preselectedConsultant,
+		topic: preselectedTopic,
+		isGroupInvite
+	});
+	// Which topic, in which language, the link last put in place.
+	const appliedLinkTopic = useRef<string | null>(null);
 	useEffect(() => {
-		if (!preselectedAgency) {
+		// The restored draft comes first; the link's topic then wins over it.
+		if (loading || linkForcedTopicId == null) {
 			return;
 		}
-		if (!isGroupInvite && (preselectedConsultant || preselectedTopic)) {
-			return;
-		}
-		const topicId = isGroupInvite
-			? getGroupInviteTopicId(preselectedAgency)
-			: getDirectLinkAgencySingleTopicId(preselectedAgency);
-		if (topicId == null || registrationData?.mainTopic?.id === topicId) {
+		const key = `${linkForcedTopicId}:${locale ?? ''}`;
+		if (
+			registrationData?.mainTopic?.id === linkForcedTopicId &&
+			appliedLinkTopic.current === key
+		) {
 			return;
 		}
 
 		let cancelled = false;
 
-		apiGetTopicById(topicId)
+		apiGetTopicById(linkForcedTopicId)
 			.then((mainTopic) => {
 				if (cancelled) return;
 				if (mainTopic) {
-					updateRegistrationData({ mainTopic });
+					appliedLinkTopic.current = key;
+					// A category and picture from an earlier pick do not belong to it.
+					updateRegistrationData({
+						mainTopic,
+						topicGroupId: undefined,
+						topicIcon: undefined
+					});
 				}
 				if (isGroupInvite) setInviteTopicFailed(!mainTopic);
 			})
@@ -589,9 +605,9 @@ export function RegistrationProvider({ children }: PropsWithChildren<{}>) {
 		};
 	}, [
 		isGroupInvite,
-		preselectedAgency,
-		preselectedConsultant,
-		preselectedTopic,
+		linkForcedTopicId,
+		loading,
+		locale,
 		registrationData?.mainTopic?.id,
 		updateRegistrationData,
 		loadAttempt
@@ -609,9 +625,11 @@ export function RegistrationProvider({ children }: PropsWithChildren<{}>) {
 			hasAgencyError,
 			hasTopicError,
 			hasRegistrationDataError: consultingTypeFailed || inviteTopicFailed,
-			retryRegistrationData
+			retryRegistrationData,
+			linkForcedTopicId
 		}),
 		[
+			linkForcedTopicId,
 			consultingTypeFailed,
 			inviteTopicFailed,
 			retryRegistrationData,
