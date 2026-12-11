@@ -1501,7 +1501,11 @@ export const MessageItemComponent = ({
 	const systemNotificationBody = isInquiryAcceptedEvent
 		? acceptedDescription
 		: isClientWordedHandBack(parsedMessage)
-			? parsedMessage.systemNotificationUsername
+			? // #2934: the card's name only if it may be shown; never a login.
+				parsedMessage.systemNotificationUsername &&
+				isPublishableCounsellorName(
+					parsedMessage.systemNotificationUsername
+				)
 				? translate('caseHandover.systemMessage.handBackBody', {
 						advisor: parsedMessage.systemNotificationUsername
 					})

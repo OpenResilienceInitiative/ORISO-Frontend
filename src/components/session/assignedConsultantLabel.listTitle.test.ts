@@ -1,6 +1,9 @@
 // @vitest-environment oriso-jsdom
 import { describe, expect, it } from 'vite-plus/test';
-import { publishableCounsellorTitle } from './assignedConsultantLabel';
+import {
+	publishableCounsellorTitle,
+	resolveAssignedConsultantLabel
+} from './assignedConsultantLabel';
 
 const translate = (key: string) => key;
 
@@ -34,12 +37,51 @@ describe('publishableCounsellorTitle', () => {
 		).toBe('consultant.assignedLabel');
 	});
 
-	it('keeps a plain username that is not a login in disguise', () => {
+	// Review on #2963 (Frank, 11 Dec): a plain login such as "beraterin1" is
+	// still a login. Only a public display name is shown.
+	it('never shows a plain login either', () => {
 		expect(
 			publishableCounsellorTitle(
-				{ displayName: '', username: 'karina.p' },
+				{ displayName: '', username: 'beraterin1' },
 				translate
 			)
-		).toBe('karina.p');
+		).toBe('consultant.assignedLabel');
+	});
+});
+
+describe('resolveAssignedConsultantLabel (chat header)', () => {
+	const askerOneOnOne = (consultant: Record<string, unknown>) =>
+		({
+			isSession: true,
+			isGroup: false,
+			item: { id: 5 },
+			consultant
+		}) as never;
+	const asker = {
+		userId: 'asker',
+		userRoles: ['user'],
+		grantedAuthorities: ['AUTHORIZATION_USER_DEFAULT']
+	} as never;
+
+	it('shows the public display name', () => {
+		expect(
+			resolveAssignedConsultantLabel(
+				askerOneOnOne({
+					displayName: 'Frau M.',
+					username: 'beraterin1'
+				}),
+				asker,
+				translate
+			)
+		).toBe('Frau M.');
+	});
+
+	it('never shows a plain login', () => {
+		const label = resolveAssignedConsultantLabel(
+			askerOneOnOne({ displayName: '', username: 'beraterin1' }),
+			asker,
+			translate
+		);
+		expect(label).toBe('consultant.assignedLabel');
 	});
 });

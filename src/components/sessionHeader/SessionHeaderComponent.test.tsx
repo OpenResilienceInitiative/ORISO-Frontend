@@ -396,12 +396,14 @@ describe('registered asker public counsellor identity', () => {
 		}
 	);
 
+	// #2934 (review on #2963, Frank, 11 Dec): only the public display name is
+	// shown; a username is a login, even a plain one like "nora-p".
 	it.each([
 		['Nora P.', login, 'Nora P.'],
-		[undefined, 'nora-p', 'nora-p'],
-		['counsellor@qa.invalid', 'nora-p', 'nora-p']
+		[undefined, 'nora-p', assignedLabel],
+		['counsellor@qa.invalid', 'nora-p', assignedLabel]
 	])(
-		'preserves a public name or chosen pseudonym (%s)',
+		'shows the public display name, never a username (%s)',
 		(displayName, username, expected) => {
 			renderSession(session(displayName, username));
 
