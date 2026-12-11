@@ -36,9 +36,23 @@ export const isRegistrationUsernameOf = (
 	);
 };
 
+/**
+ * The animal as the username spells it. A label the slug cannot spell
+ * (Cyrillic: "Ласточка") would vanish and leave a name without an animal,
+ * so every surface would draw one derived from the id instead (#1849). The
+ * artwork's own stem ("swallow") is what `animalFileOfAskerName` reads for
+ * such scripts.
+ */
+const animalWordOf = (identity: Pseudonym): string | undefined =>
+	slugify(identity.animalLabel ?? '')
+		? identity.animalLabel
+		: identity.animalLabel && identity.avatar?.file
+			? identity.avatar.file.replace(/\.svg$/i, '')
+			: identity.animalLabel;
+
 const usernameBase = (identity: Pseudonym): string => {
 	const fromParts = slugify(
-		[identity.animalLabel, identity.name].filter(Boolean).join(' ')
+		[animalWordOf(identity), identity.name].filter(Boolean).join(' ')
 	);
 	const base = fromParts || slugify(identity.displayName) || 'oriso';
 	// "_" plus the always four-digit suffix.
