@@ -695,8 +695,14 @@ export const SystemNotification: Story = {
 export const AdviceSeekerLeftChat: Story = {
 	name: 'Advice seeker left the chat (named by username)',
 	parameters: {
+		// No alias: Storybook merges story parameters into the file's, so the
+		// default asker's alias would otherwise win (alias first).
 		activeSession: mockActiveSession1on1({
-			user: { username: 'swallow_charlie_6032', sessionData: {} }
+			user: {
+				username: 'swallow_charlie_6032',
+				displayName: '',
+				sessionData: {}
+			}
 		}),
 		userData: mockUserData()
 	},
