@@ -13,6 +13,9 @@ import { useSyncExternalStore } from 'react';
 const ROOT = 'oriso.twoFactorRecommendation.';
 const PREFIX = `${ROOT}enquirySent.`;
 const DISMISSED = `${ROOT}dismissed.`;
+// The sign-in of a registration, whichever account it becomes: a direct-link
+// registration has its conversation before anything is sent.
+const REGISTRATION = `${ROOT}registrationSignIn`;
 
 const listeners = new Set<() => void>();
 const notify = () => listeners.forEach((listener) => listener());
@@ -34,10 +37,23 @@ const subscribe = (listener: () => void): (() => void) => {
 export const hasSentEnquirySinceSignIn = (userId: string): boolean => {
 	if (!userId) return false;
 	try {
-		return localStorage.getItem(PREFIX + userId) === '1';
+		return (
+			localStorage.getItem(PREFIX + userId) === '1' ||
+			localStorage.getItem(REGISTRATION) === '1'
+		);
 	} catch {
 		return false;
 	}
+};
+
+/** The sign-in that follows a registration is never the "later visit". */
+export const markRegistrationSignIn = (): void => {
+	try {
+		localStorage.setItem(REGISTRATION, '1');
+	} catch {
+		// Storage unavailable: at worst the recommendation shows once early.
+	}
+	notify();
 };
 
 export const markEnquirySentSinceSignIn = (userId: string): void => {

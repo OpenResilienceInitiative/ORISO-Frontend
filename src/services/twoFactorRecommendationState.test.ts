@@ -5,6 +5,7 @@ import {
 	hasSentEnquirySinceSignIn,
 	isTwoFactorRecommendationDismissed,
 	markEnquirySentSinceSignIn,
+	markRegistrationSignIn,
 	startTwoFactorRecommendationSignIn
 } from './twoFactorRecommendationState';
 import { purgeAppWebStorage } from './clientStorageHygiene';
@@ -62,5 +63,17 @@ describe('twoFactorRecommendationState (ADR-047)', () => {
 		expect(
 			Object.keys(localStorage).some((key) => key.includes('asker-a'))
 		).toBe(true);
+	});
+
+	it('counts the sign-in of a registration as the enquiry sign-in, for whichever account it becomes', () => {
+		// A direct-link registration has its conversation before any send.
+		markRegistrationSignIn();
+
+		expect(hasSentEnquirySinceSignIn('asker-a')).toBe(true);
+		expect(hasSentEnquirySinceSignIn('')).toBe(false);
+
+		startTwoFactorRecommendationSignIn();
+
+		expect(hasSentEnquirySinceSignIn('asker-a')).toBe(false);
 	});
 });

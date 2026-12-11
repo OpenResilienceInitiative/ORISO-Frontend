@@ -6,6 +6,7 @@ import { FETCH_ERRORS, FETCH_METHODS, fetchData } from './fetchData';
 import { COOKIE_KEY } from '../globalState';
 import { apiGetIsUsernameAvailable } from './apiGetIsUsernameAvailable';
 import { isRegistrationRef } from '../addons/registrationAddon';
+import { markRegistrationSignIn } from '../services/twoFactorRecommendationState';
 
 /**
  * Registration creates the chat room and invites every counsellor of the
@@ -37,6 +38,8 @@ export const autoLoginWithDeadline = (
 		autoLogin(props).then(
 			(value) => {
 				clearTimeout(timer);
+				// ADR-047: no 2FA recommendation in the sign-in of a new account.
+				markRegistrationSignIn();
 				resolve(value);
 			},
 			(error) => {

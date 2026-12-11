@@ -20,11 +20,11 @@ export const useAskerHasEnquiry = (enabled: boolean): boolean => {
 				if (!live) return;
 				const sessions: ListItemInterface[] = response?.sessions ?? [];
 				setHasEnquiry(
-					sessions.some(
-						(item) =>
-							!!item?.session &&
-							item.session.status !== STATUS_EMPTY
-					)
+					sessions.some((item) => {
+						// The status can arrive as text; a missing one is no enquiry.
+						const status = Number(item?.session?.status);
+						return Number.isFinite(status) && status > STATUS_EMPTY;
+					})
 				);
 			})
 			.catch(() => undefined);

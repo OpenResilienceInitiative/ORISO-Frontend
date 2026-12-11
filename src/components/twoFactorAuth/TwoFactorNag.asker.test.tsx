@@ -12,7 +12,10 @@ import {
 } from 'vite-plus/test';
 import { UserDataContext } from '../../globalState';
 import { TwoFactorNag } from './TwoFactorNag';
-import { markEnquirySentSinceSignIn } from '../../services/twoFactorRecommendationState';
+import {
+	markEnquirySentSinceSignIn,
+	markRegistrationSignIn
+} from '../../services/twoFactorRecommendationState';
 
 const overlayMock = vi.fn();
 const stableMocks = vi.hoisted(() => ({
@@ -37,7 +40,6 @@ const stableMocks = vi.hoisted(() => ({
 	},
 	getDevToolbarOption: vi.fn(() => '1'),
 	location: { state: {} },
-	matrixUserId: '@robbe_aven_9676:oriso.test',
 	askerSessions: vi.fn()
 }));
 
@@ -85,14 +87,6 @@ vi.mock('../overlay/Overlay', () => ({
 }));
 
 vi.mock('./twoFactorNag.styles', () => ({}));
-
-vi.mock('../../globalState/context/MatrixClientContext', () => ({
-	useMatrixClient: () => ({
-		matrixClientService: {
-			getClient: () => ({ getUserId: () => stableMocks.matrixUserId })
-		}
-	})
-}));
 
 type OverlayProps = {
 	handleOverlay: (buttonFunction: string) => void;
@@ -218,16 +212,19 @@ describe('TwoFactorNag for advice seekers (ADR-047)', () => {
 			});
 		overlayMock.mockClear();
 
-		expect(() => act(() => props.handleOverlay('CLOSE'))).not.toThrow();
-		// A later refresh of the user data must not bring it back.
-		view.rerender(
-			<UserDataContext.Provider value={asker()}>
-				<TwoFactorNag />
-			</UserDataContext.Provider>
-		);
+		try {
+			expect(() => act(() => props.handleOverlay('CLOSE'))).not.toThrow();
+			// A later refresh of the user data must not bring it back.
+			view.rerender(
+				<UserDataContext.Provider value={asker()}>
+					<TwoFactorNag />
+				</UserDataContext.Provider>
+			);
 
-		await new Promise((resolve) => setTimeout(resolve, 0));
-		setItem.mockRestore();
+			await new Promise((resolve) => setTimeout(resolve, 0));
+		} finally {
+			setItem.mockRestore();
+		}
 		expect(overlayMock).not.toHaveBeenCalled();
 	});
 
@@ -236,6 +233,14 @@ describe('TwoFactorNag for advice seekers (ADR-047)', () => {
 		[
 			'only an unsent registration enquiry',
 			{ sessions: [{ session: { id: 7, status: 0 } }] }
+		],
+		[
+			'an unsent registration enquiry whose status comes as text',
+			{ sessions: [{ session: { id: 7, status: '0' } }] }
+		],
+		[
+			'a conversation without a status',
+			{ sessions: [{ session: { id: 7 } }] }
 		]
 	])('does not recommend 2FA to an asker with %s', async (_label, list) => {
 		stableMocks.askerSessions.mockResolvedValue(list);
@@ -310,6 +315,35 @@ describe('TwoFactorNag for advice seekers (ADR-047)', () => {
 
 		await settle();
 		expect(overlayMock).not.toHaveBeenCalled();
+	});
+
+	it('stays away in the sign-in of a direct-link registration, whose conversation exists before any send', async () => {
+		// The server opens the conversation with the counsellor at once.
+		stableMocks.askerSessions.mockResolvedValue({
+			sessions: [{ session: { id: 9, status: 2 } }]
+		});
+		markRegistrationSignIn();
+		renderNag();
+
+		await settle();
+		expect(overlayMock).not.toHaveBeenCalled();
+	});
+
+	it('writes no recommendation state for a counsellor with an active second factor', async () => {
+		renderNag(
+			asker({
+				userId: 'counsellor-a',
+				grantedAuthorities: ['AUTHORIZATION_CONSULTANT_DEFAULT'],
+				twoFactorAuth: { isActive: true, isEnabled: true }
+			})
+		);
+		await new Promise((resolve) => setTimeout(resolve, 20));
+
+		expect(
+			Object.keys(localStorage).filter((key) =>
+				key.startsWith('oriso.twoFactorRecommendation.')
+			)
+		).toEqual([]);
 	});
 
 	it('never shows the counsellor deadline to an advice seeker', async () => {
