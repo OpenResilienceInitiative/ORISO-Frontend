@@ -145,9 +145,14 @@ export const stopOrisoTones = (): void => {
 	sounding.forEach((oscillator) => {
 		try {
 			oscillator.stop(now);
+		} catch {
+			// Already over, or older WebKit, which refuses a second stop().
+		}
+		try {
+			// Disconnecting silences the note even where stop() was refused.
 			oscillator.disconnect();
 		} catch {
-			// Already over.
+			// Already disconnected.
 		}
 	});
 	sounding.clear();

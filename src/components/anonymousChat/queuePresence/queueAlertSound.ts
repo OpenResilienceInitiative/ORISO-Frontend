@@ -60,5 +60,7 @@ export const playQueueTone = (
 	tone: QueueTone,
 	{ evenWhenMuted = false }: QueueAlertOptions = {}
 ): void => {
+	// "ready" must be heard alone, not blended with a reminder still sounding.
+	if (tone === 'ready') stopOrisoTones();
 	playOrisoTone(tone, { muted: isQueueSoundMuted() && !evenWhenMuted });
 };

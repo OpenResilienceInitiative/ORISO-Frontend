@@ -50,6 +50,37 @@ describe('the waiting page tones', () => {
 		});
 	});
 
+	it('end a reminder still sounding before "ready", so the two never blend', () => {
+		playQueueTone('urgent');
+		expect(tones.stopOrisoTones).not.toHaveBeenCalled();
+
+		playQueueTone('ready', { evenWhenMuted: true });
+
+		expect(tones.stopOrisoTones).toHaveBeenCalledTimes(1);
+		expect(tones.stopOrisoTones.mock.invocationCallOrder[0]).toBeLessThan(
+			tones.playOrisoTone.mock.invocationCallOrder[1]
+		);
+	});
+
+	it('never speak: every event is a tone (Frank, 9 Dec 2026)', () => {
+		const speak = vi.fn();
+		vi.stubGlobal('speechSynthesis', { speak, cancel: vi.fn() });
+		try {
+			for (const tone of [
+				'question',
+				'notice',
+				'urgent',
+				'ready'
+			] as const)
+				playQueueTone(tone);
+
+			expect(tones.playOrisoTone).toHaveBeenCalledTimes(4);
+			expect(speak).not.toHaveBeenCalled();
+		} finally {
+			vi.unstubAllGlobals();
+		}
+	});
+
 	it('remember the guest’s choice on this device', () => {
 		setQueueSoundMuted(true);
 		expect(isQueueSoundMuted()).toBe(true);

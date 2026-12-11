@@ -244,4 +244,42 @@ describe('ORISO tones', () => {
 		for (const note of heard)
 			expect(note.stoppedAt).toBeLessThanOrEqual(10);
 	});
+
+	it('still silences a tone where a second stop() throws (older WebKit)', () => {
+		const disconnected: number[] = [];
+		const param = {
+			setValueAtTime: () => undefined,
+			exponentialRampToValueAtTime: () => undefined
+		};
+		class OldWebKitContext {
+			currentTime = 10;
+			destination = {};
+			resume = () => Promise.resolve();
+			createOscillator = () => {
+				let stops = 0;
+				const id = disconnected.length + Math.random();
+				return {
+					type: 'sine',
+					frequency: param,
+					connect: (gain: unknown) => gain,
+					start: () => undefined,
+					stop: () => {
+						stops += 1;
+						if (stops > 1) throw new Error('InvalidStateError');
+					},
+					disconnect: () => disconnected.push(id)
+				};
+			};
+			createGain = () => ({
+				gain: param,
+				connect: (next: unknown) => next
+			});
+		}
+		vi.stubGlobal('AudioContext', OldWebKitContext);
+		playOrisoTone('urgent');
+
+		stopOrisoTones();
+
+		expect(disconnected).toHaveLength(ORISO_TONES.urgent.length);
+	});
 });

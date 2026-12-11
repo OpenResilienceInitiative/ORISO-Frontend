@@ -312,9 +312,9 @@ describe('a guest idle on the visible waiting page', () => {
 });
 
 describe('tones only (Frank, 9 Dec 2026)', () => {
-	it('never speaks: every reminder and the ready call are tones', () => {
-		const speak = vi.fn();
-		vi.stubGlobal('speechSynthesis', { speak, cancel: vi.fn() });
+	// Speech itself is ruled out where the tones are made (queueAlertSound,
+	// orisoTones); here the waiting page asks for a tone at every event.
+	it('every reminder and the ready call are tones', () => {
 		renderHook(() => useQueueInactivityWarning(true));
 		const ready = renderHook(
 			({ accepted }) => useQueueReadyAnnouncement(accepted),
@@ -330,8 +330,6 @@ describe('tones only (Frank, 9 Dec 2026)', () => {
 			'urgent',
 			'ready'
 		]);
-		expect(speak).not.toHaveBeenCalled();
-		vi.unstubAllGlobals();
 	});
 });
 
