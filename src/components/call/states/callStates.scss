@@ -710,8 +710,12 @@
 			@include control-focus-ring;
 		}
 
-		&:active {
+		/* Held: the handle contract's ring in the active colour, round
+		   like the bubble (the dock's own outline is square). */
+		&:active,
+		.minimized-call-dock[data-dragging='true'] & {
 			cursor: grabbing;
+			box-shadow: 0 0 0 2px $handle-grabbed-color;
 		}
 	}
 
