@@ -1,4 +1,4 @@
-import { decodeUsername } from '../../../utils/encryptionHelpers';
+import { decodeUsernameSafely } from '../../../utils/encryptionHelpers';
 import { groupMemberAvatarOf } from '../../../utils/groupMemberAvatar';
 import type { StackMember } from '../MemberAvatarStack';
 
@@ -8,7 +8,7 @@ interface MatrixMemberLike {
 }
 
 /**
- * The group header's faces (#1193 order kept by the caller). Each member is
+ * The group header's faces, in the caller's order (#1193). Each member is
  * joined to the userservice member list by the exact Matrix id, so the
  * header draws the same face as the session list and the chat (#1849 §3):
  * an advice seeker's pick or the animal their username names, a counsellor's
@@ -23,9 +23,16 @@ export const toGroupStackMembers = (
 		const userId = member.userId || '';
 		const parsedUsername = userId.split(':')[0]?.replace('@', '') || userId;
 		const known = groupMemberAvatarOf(member.userId, chatMembers);
+		// The member list's public name first: a Matrix profile can hold the
+		// login, and a counsellor's initials would spell it.
+		const publicName = chatMembers
+			.find((entry) => entry._id === member.userId)
+			?.displayName?.trim();
 		return {
 			userId: member.userId || parsedUsername,
-			displayName: decodeUsername(member.name || parsedUsername),
+			displayName:
+				publicName ||
+				decodeUsernameSafely(member.name || parsedUsername),
 			...known,
 			username: known.username ?? parsedUsername
 		};

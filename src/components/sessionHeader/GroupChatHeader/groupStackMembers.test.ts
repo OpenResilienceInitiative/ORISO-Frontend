@@ -3,7 +3,7 @@ import { toGroupStackMembers } from './groupStackMembers';
 
 const members = [
 	{ userId: '@u-7f3a:example', name: 'Charlie' },
-	{ userId: '@c-1:example', name: 'Frau Müller' },
+	{ userId: '@c-1:example', name: 'beraterin.mueller' },
 	{ userId: '@guest:example', name: 'guest' }
 ];
 const chatMembers: UserService.Schemas.ChatMemberResponseDTO[] = [
@@ -15,6 +15,7 @@ const chatMembers: UserService.Schemas.ChatMemberResponseDTO[] = [
 	{
 		_id: '@c-1:example',
 		username: 'beraterin.mueller',
+		displayName: 'Frau Müller',
 		role: 'CONSULTANT',
 		avatarKind: 'ICON',
 		avatarId: 'owl'
@@ -38,6 +39,17 @@ describe('toGroupStackMembers (#1849 §3)', () => {
 			avatarId: 'owl'
 		});
 		expect(counsellor.username).toBe('c-1');
+	});
+
+	it('names a member by the public name of the member list, not the login in the Matrix profile', () => {
+		const [, counsellor] = toGroupStackMembers(members, chatMembers);
+		expect(counsellor.displayName).toBe('Frau Müller');
+	});
+
+	it('survives a room member whose name only looks encoded', () => {
+		expect(() =>
+			toGroupStackMembers([{ userId: '@e:example', name: 'enc' }])
+		).not.toThrow();
 	});
 
 	it('keeps the Matrix localpart for a member the server does not list', () => {

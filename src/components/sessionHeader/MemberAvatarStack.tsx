@@ -75,6 +75,9 @@ export const MemberAvatarStack: React.FC<MemberAvatarStackProps> = ({
 	const stack = (
 		<ParticipantAvatarStack
 			participants={[...members]}
+			// Members arrive latest-active first (#1193); the default order
+			// would move advice seekers to the front once roles are known.
+			order="given"
 			maxVisible={visibleCount}
 			size={metrics.avatarSize}
 			overlap={metrics.overlap}
