@@ -75,6 +75,21 @@ describe('isArchivedOnServer (#2345)', () => {
 		).resolves.toBe(true);
 	});
 
+	it('lets an explicit counselling type win over an anonymous registration (ADR-006)', async () => {
+		const fetchSession = vi.fn().mockResolvedValue({
+			sessions: [
+				{
+					session: {
+						status: 4,
+						conversationType: 'AGENCY_COUNSELLING',
+						registrationType: 'ANONYMOUS'
+					}
+				}
+			]
+		});
+		await expect(isArchivedOnServer(1, fetchSession)).resolves.toBe(true);
+	});
+
 	it('is false when the session is missing or the read fails', async () => {
 		await expect(
 			isArchivedOnServer(1, vi.fn().mockResolvedValue({ sessions: [] }))
