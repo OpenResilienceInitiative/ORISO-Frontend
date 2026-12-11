@@ -17,7 +17,7 @@ vi.mock('../../api/apiPutDearchive', () => ({
 
 const base = {
 	allowDearchive: true,
-	isSessionArchived: false,
+	isLiveChat: false,
 	isGroup: false,
 	status: 2
 };
@@ -25,18 +25,22 @@ const answer = (status?: number) =>
 	vi.fn().mockResolvedValue({ sessions: [{ session: { status } }] });
 
 describe('shouldCheckArchiveAfterSend (#2345)', () => {
+	it('never re-opens a live chat: archived live chats stay ended and read-only', () => {
+		expect(shouldCheckArchiveAfterSend({ ...base, isLiveChat: true })).toBe(
+			false
+		);
+	});
+
 	it('checks an active 1:1 case that may be re-opened', () => {
 		expect(shouldCheckArchiveAfterSend(base)).toBe(true);
 	});
 
 	it('skips a case known as archived, a group, an enquiry and a composer that may not re-open', () => {
-		expect(
-			shouldCheckArchiveAfterSend({ ...base, isSessionArchived: true })
-		).toBe(false);
 		expect(shouldCheckArchiveAfterSend({ ...base, isGroup: true })).toBe(
 			false
 		);
 		expect(shouldCheckArchiveAfterSend({ ...base, status: 1 })).toBe(false);
+		expect(shouldCheckArchiveAfterSend({ ...base, status: 4 })).toBe(false);
 		expect(
 			shouldCheckArchiveAfterSend({ ...base, allowDearchive: false })
 		).toBe(false);
@@ -50,6 +54,25 @@ describe('isArchivedOnServer (#2345)', () => {
 	it('is true only when the server reports the case archived', async () => {
 		await expect(isArchivedOnServer(1, answer(4))).resolves.toBe(true);
 		await expect(isArchivedOnServer(1, answer(2))).resolves.toBe(false);
+	});
+
+	it('is false for a live chat on the server, whatever the local copy says', async () => {
+		const liveChat = (item: object) =>
+			vi.fn().mockResolvedValue({
+				sessions: [{ session: { status: 4, ...item } }]
+			});
+		await expect(
+			isArchivedOnServer(1, liveChat({ conversationType: 'LIVE_CHAT' }))
+		).resolves.toBe(false);
+		await expect(
+			isArchivedOnServer(1, liveChat({ registrationType: 'ANONYMOUS' }))
+		).resolves.toBe(false);
+		await expect(
+			isArchivedOnServer(
+				1,
+				liveChat({ conversationType: 'AGENCY_COUNSELLING' })
+			)
+		).resolves.toBe(true);
 	});
 
 	it('is false when the session is missing or the read fails', async () => {
