@@ -199,6 +199,7 @@
 		"info": "Информация",
 		"or": "или",
 		"logo": "Логотип",
+		"tenantLogoAlt": "Логотип {{name}}",
 		"scrollPrevious": "Предыдущий",
 		"scrollNext": "Следующий"
 	},

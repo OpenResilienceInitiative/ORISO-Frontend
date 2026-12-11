@@ -199,6 +199,7 @@
 		"info": "Information",
 		"or": "oder",
 		"logo": "Logo",
+		"tenantLogoAlt": "Logo von {{name}}",
 		"scrollPrevious": "Zurückblättern",
 		"scrollNext": "Weiterblättern"
 	},
