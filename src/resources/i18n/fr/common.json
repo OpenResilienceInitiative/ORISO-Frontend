@@ -2729,6 +2729,11 @@
 				}
 			},
 			"caseHandoverGranted": {
+				"handBack": {
+					"title": "Votre personne consultante est de nouveau là pour vous",
+					"text": "Votre personne consultante {{toConsultantName}} est de nouveau là pour vous.",
+					"textNoName": "Votre précédente personne consultante est de nouveau là pour vous."
+				},
 				"title": "Une nouvelle personne consultante a repris le dossier",
 				"text": "Le transfert de dossier autorisé a été consigné.",
 				"coAccess": {
@@ -4446,12 +4451,15 @@
 			"speakerHeard": "Votre haut-parleur fonctionne.",
 			"speakerNotHeard": "Montez le volume ou choisissez un autre appareil ci-dessus, puis testez à nouveau.",
 			"headsetTip": "Avec un casque, personne autour de vous n’entend la conversation.",
+			"suggestHint": "Touchez, nous le créons pour vous :",
 			"avatarHint": {
 				"video": "Voici comment on vous voit quand votre caméra est éteinte.",
 				"audio": "Voici comment on vous voit pendant l’appel."
 			},
 			"passwordHelper": "Il vous permet de revenir plus tard dans votre boîte de réception.",
-			"passwordMissingHint": "Veuillez saisir un mot de passe – ou touchez « Mot de passe » ci-dessus pour en créer un.",
+			"passwordMissingHint": "Veuillez saisir un mot de passe – ou touchez « Les 3 » ci-dessus pour en créer un.",
+			"passwordOnlyMissingHint": "Veuillez saisir un mot de passe – ou touchez « Mot de passe » ci-dessus pour en créer un.",
+			"passwordWeakHint": "Le mot de passe ne respecte pas encore toutes les règles.",
 			"join": {
 				"video": "Rejoindre l’appel vidéo",
 				"audio": "Rejoindre l’appel audio"
@@ -4752,6 +4760,9 @@
 			"explanation": "Explication : {{explanation}}",
 			"tookOverTitle": "Une nouvelle personne consultante a repris votre dossier",
 			"tookOverBody": "{{advisor}} poursuivra désormais votre accompagnement.",
+			"handBackTitle": "Votre personne consultante est de nouveau là pour vous",
+			"handBackBody": "Votre personne consultante {{advisor}} est de nouveau là pour vous.",
+			"handBackBodyNoName": "Votre précédente personne consultante est de nouveau là pour vous.",
 			"noActionNeeded": "Vous n'avez rien d'autre à faire",
 			"importantTitle": "Information importante",
 			"supervisionTitle": "Supervision activée !",
@@ -9650,6 +9661,15 @@
 			"confirm": "Vraiment retirer ?"
 		},
 		"replace": {
+			"failed": "Échec de la modification",
+			"keep_permanent": "Céder définitivement",
+			"take_back": "Reprendre",
+			"later": "Plus tard",
+			"standIn": "Remplacement",
+			"returns": "Reprendre la supervision ?",
+			"temporary": "Temporaire",
+			"permanent": "Définitif",
+			"duration": "Durée du remplacement",
 			"notifyClient": "Informer la personne conseillée du changement",
 			"done": "Changé : {{from}} → {{to}}. Une note figure dans le chat de supervision.",
 			"action": "Remplacer",

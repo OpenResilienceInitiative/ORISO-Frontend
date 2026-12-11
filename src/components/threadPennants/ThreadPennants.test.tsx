@@ -130,6 +130,23 @@ describe('ThreadPennants', () => {
 		).toBeNull();
 	});
 
+	it('keeps room for the open pennant and "+n" beside long pennants', () => {
+		// QA on Dev 11 Dec (#2848): beside the centre's name the row shrank
+		// to 0px and the threads ran past the chat column. The row now asks
+		// for the compact open pennant (40), the gap and compact "+n" (40).
+		layOutWithCompact(0);
+		render(
+			<ThreadPennants
+				threads={[thread(1), thread(2), thread(3)]}
+				activeRootId="root-3"
+				onOpen={vi.fn()}
+			/>
+		);
+		const row = document.querySelector<HTMLElement>('.roomThreadPennants')!;
+		const gap = parseFloat(getComputedStyle(row).columnGap) || 0;
+		expect(row.style.minInlineSize).toBe(`${40 + gap + 40}px`);
+	});
+
 	it('keeps full pennants in a row that has room', () => {
 		layOutWithCompact(1000);
 		render(
