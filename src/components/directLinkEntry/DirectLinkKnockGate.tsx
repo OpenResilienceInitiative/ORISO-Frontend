@@ -1,12 +1,14 @@
 import * as React from 'react';
 import { useContext, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useLocation } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import {
 	NOTIFICATION_TYPE_ERROR,
 	NOTIFICATION_TYPE_INFO,
 	NotificationsContext
 } from '../../globalState/provider/NotificationsProvider';
+import { clockTime } from '../call/knockFallback/knockFallback';
+import { useLeaveMessageGate } from '../temporaryAccount/KeepAccountEntry';
 import { KnockWaitDialog } from '../knockWaitDialog/KnockWaitDialog';
 import { M3Dialog } from '../m3Dialog/M3Dialog';
 import { useCallDeviceCheck } from '../waitingRoom/callEntry/useCallDeviceCheck';
@@ -32,6 +34,8 @@ import {
 } from '../call/prejoin/callPrejoin';
 
 import { DirectLinkKnockDeps, useDirectLinkKnock } from './useDirectLinkKnock';
+import { focusKnockConversation } from './knockConversationFocus';
+import { focusChatComposer } from '../call/askerCallInfo/focusChatComposer';
 import { markCallAutoJoin } from '../groupChat/waitingAdmission/callAutoJoin';
 
 /** The open device check over the call message waits for its own knock. */
@@ -257,6 +261,14 @@ export const DirectLinkKnock = ({
 		addNotification: () => undefined
 	};
 	const state = useDirectLinkKnock(knock, deps, pollMs);
+	/* B14 (Frank, 8 Dec 2026): a message only with an account. A temporary
+	   guest keeps theirs first ("Konto behalten"), then writes; one who may
+	   not keep it is not offered the message. */
+	const keep = useLeaveMessageGate(
+		state.leaveMessage,
+		t('knockWait.keepAccountReason')
+	);
+	const leaveMessage = keep.leaveMessage;
 	const device = useCallDeviceCheck(modalityOf(knock), {
 		mediaDevices: deps.mediaDevices
 	});
@@ -318,19 +330,39 @@ export const DirectLinkKnock = ({
 	}, [admitted, room, controls, cameraFound, device.blocker, devices]);
 
 	return (
-		<KnockWaitDialog
-			variant="call"
-			phase={state.phase}
-			/* A check that failed says why and can run again while the
+		<>
+			{keep.dialog}
+			<KnockWaitDialog
+				variant="call"
+				phase={state.phase}
+				/* A check that failed says why and can run again while the
 			   knock waits. */
-			media={device.check}
-			onRetry={device.retry}
-			onCancel={state.cancel}
-			/* Knocking again goes through the link; without it on this
-			   device the refusal offers only "Schließen" (FE#1893). */
-			onKnockAgain={knock.token ? state.knockAgain : undefined}
-			onClose={state.close}
-		/>
+				media={device.check}
+				onRetry={device.retry}
+				onCancel={state.cancel}
+				/* Knocking again goes through the link; without it on this
+			   device the refusal offers only "Schließen" (FE#1893). While the
+			   counsellor blocks knocks (B14) there is none either. */
+				onKnockAgain={
+					knock.token && state.messageOffer !== 'blocked'
+						? state.knockAgain
+						: undefined
+				}
+				onClose={state.close}
+				/* B14: never a dead end. Offered while waiting from the first
+			   second; a refusal offers it by its phase. */
+				onLeaveMessage={leaveMessage}
+				messageOffer={
+					state.messageOffer === 'waiting' ? 'waiting' : null
+				}
+				blockedUntil={
+					state.messageOffer === 'blocked' &&
+					state.blockedUntilMs !== null
+						? clockTime(state.blockedUntilMs)
+						: undefined
+				}
+			/>
+		</>
 	);
 };
 
@@ -386,6 +418,13 @@ export const DirectLinkKnockGate = ({
 	pollMs?: number;
 }) => {
 	const location = useLocation();
+	const navigate = useNavigate();
+	/* "Nachricht hinterlassen" from another conversation: the route at the
+	   moment of each focus try, and a way to stop the tries on unmount. */
+	const locationRef = useRef(location);
+	locationRef.current = location;
+	const pendingFocus = useRef<(() => void) | null>(null);
+	useEffect(() => () => pendingFocus.current?.(), []);
 	const { t } = useTranslation();
 	const { addNotification } = useContext(NotificationsContext) ?? {
 		addNotification: () => undefined
@@ -551,7 +590,22 @@ export const DirectLinkKnockGate = ({
 			<DirectLinkKnock
 				key={knock.knockId}
 				knock={knock}
-				deps={deps}
+				deps={{
+					...deps,
+					/* "Nachricht hinterlassen" writes in the knock's own
+					   conversation, never in one opened meanwhile. */
+					focusComposer: () => {
+						pendingFocus.current?.();
+						const result = focusKnockConversation({
+							currentPath: () => locationRef.current.pathname,
+							knock,
+							navigate,
+							focus: deps.focusComposer ?? focusChatComposer
+						});
+						pendingFocus.current = result.cancel;
+						return result.focused;
+					}
+				}}
 				pollMs={pollMs}
 				onDone={() => setKnock(null)}
 				onAdmitted={enterCall}

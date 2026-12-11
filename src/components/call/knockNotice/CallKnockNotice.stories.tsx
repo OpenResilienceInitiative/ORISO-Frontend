@@ -11,6 +11,10 @@ import {
 } from './fakeCallKnockTransport';
 import type { CallKnock } from './callKnockModel';
 import {
+	forgetKnockBlocks,
+	rememberKnockBlock
+} from '../knockFallback/knockFallback';
+import {
 	desktop1440Globals,
 	phone390Globals
 } from '../../message/messageStoryShell';
@@ -55,6 +59,8 @@ interface KnockStoryProps {
 	playSound: () => void;
 	/** Lets a play function reach the fake to assert the decisions. */
 	onTransport?: (transport: FakeCallKnockTransport) => void;
+	/** The signed-in counsellor whose "Ablehnen" this device remembers (B14). */
+	account?: string;
 }
 
 /**
@@ -65,7 +71,8 @@ const KnockStory = ({
 	knocks,
 	minimised = false,
 	playSound,
-	onTransport
+	onTransport,
+	account
 }: KnockStoryProps) => {
 	const transport = useMemo(() => {
 		const created = createFakeCallKnockTransport(knocks, ROOMS);
@@ -80,6 +87,7 @@ const KnockStory = ({
 			transport={transport}
 			scope={SCOPE}
 			playSound={playSound}
+			account={account}
 		/>
 	);
 	return (
@@ -269,6 +277,39 @@ export const LetInWithOneClick: Story = {
 };
 
 /**
+ * B14 (Frank, 8 Dec 2026): the counsellor chose "Störungen verhindern" for
+ * this conversation. A knock that still arrives is shown, but silently —
+ * no chime, no reminder after a minute — and the notice says until when.
+ */
+export const BlockedConversationKnocksSilently: Story = {
+	name: 'Blocked conversation: shown without sound, "stumm bis" (B14)',
+	globals: desktop1440Globals,
+	args: { knocks: ONE, account: '@berater-storybook:oriso' },
+	beforeEach: () => {
+		forgetKnockBlocks();
+		rememberKnockBlock(
+			'@berater-storybook:oriso',
+			CALL_SESSION,
+			Date.now() + 30 * 60_000
+		);
+		return () => forgetKnockBlocks();
+	},
+	play: async ({ args, canvas }) => {
+		const notice = await canvas.findByTestId('call-knock-notice');
+		await expect(
+			within(notice).getByTestId('call-knock-waiting')
+		).toHaveTextContent(/^stumm bis \d\d:\d\d$/);
+		await expect(args.playSound).not.toHaveBeenCalled();
+		// Still one click to let them in.
+		await expect(
+			within(notice).getByRole('button', {
+				name: i18n.t('calls.knock.admit')
+			})
+		).toBeVisible();
+	}
+};
+
+/**
  * Keyboard only: page to the second person, turn them down, let the others
  * in at once. Somebody waiting in another conversation is never shown and
  * stays waiting: "Alle einlassen" only works for this call.
@@ -293,6 +334,11 @@ export const DecideFromTheKeyboard: Story = {
 		);
 		await waitFor(() => expect(name()).toHaveTextContent('kiefer-08'));
 
+		// B14: "Ton aus" comes first in the action row, in a call too.
+		await userEvent.tab();
+		await expect(
+			within(notice).getByTestId('call-knock-mute')
+		).toHaveFocus();
 		await userEvent.tab();
 		await expect(
 			within(notice).getByTestId('call-knock-admit-all')

@@ -1,7 +1,14 @@
 import * as React from 'react';
 import { useEffect, useState } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
+import {
+	expect,
+	fireEvent,
+	fn,
+	userEvent,
+	waitFor,
+	within
+} from 'storybook/test';
 import { useMediaQuery } from '@mui/material';
 import {
 	desktop1440Globals,
@@ -296,9 +303,12 @@ const expectFitsViewport = async (canvasElement: HTMLElement) => {
 const expectBottomSheet = async (canvasElement: HTMLElement) => {
 	const surface = await dialog(canvasElement);
 	const view = canvasElement.ownerDocument.defaultView!;
-	const box = surface.getBoundingClientRect();
-	await expect(Math.round(box.bottom)).toBe(view.innerHeight);
-	await expect(Math.round(box.width)).toBe(view.innerWidth);
+	// The house bottom sheet slides up (B14): measure once it has arrived.
+	await waitFor(() => {
+		const box = surface.getBoundingClientRect();
+		expect(Math.round(box.bottom)).toBe(view.innerHeight);
+		expect(Math.round(box.width)).toBe(view.innerWidth);
+	});
 };
 
 /* ---------- Call ---------- */
@@ -517,6 +527,225 @@ export const CallDeclinedClose: Story = {
 		);
 		await expect(args.onClose).toHaveBeenCalledTimes(1);
 		await expectClosed(canvasElement);
+	}
+};
+
+/* ---------- B14: never a dead end — "Nachricht hinterlassen" ---------- */
+
+/** The main button of the dialog: filled, the one to press. */
+const leaveMessageButton = (canvasElement: HTMLElement) =>
+	page(canvasElement).findByRole('button', {
+		name: 'Nachricht hinterlassen'
+	});
+
+export const CallDeclinedLeaveMessage: Story = {
+	name: 'Call · declined → leave a message (B14)',
+	globals: desktop1440Globals,
+	args: { ...call, initialPhase: 'declined', onLeaveMessage: fn() },
+	play: async ({ canvasElement, args }) => {
+		const p = page(canvasElement);
+		await expectVisible(
+			await p.findByRole('heading', { name: 'Gerade geht es nicht' })
+		);
+		// Said in the dialog's description, which is what it announces.
+		await expect(
+			await p.findByRole('dialog', {
+				description: 'Ihre Beratung kann gerade nicht sprechen.'
+			})
+		).toBeVisible();
+		const leave = await leaveMessageButton(canvasElement);
+		// The message is the way forward; knocking again stays possible.
+		await expect(leave).toHaveClass('m3Dialog__action--primary');
+		await expectKnockCardLook(canvasElement);
+		// The ✕ closes; no extra "Schließen" next to the two decisions.
+		await expect(p.queryByTestId('knock-wait-close')).toBeNull();
+		await expectOneRow([p.getByTestId('knock-wait-again'), leave]);
+		await expect(p.getByTestId('knock-wait-again')).not.toHaveClass(
+			'm3Dialog__action--primary'
+		);
+		await userEvent.click(leave);
+		await expect(args.onLeaveMessage).toHaveBeenCalledTimes(1);
+		await expect(args.onKnockAgain).not.toHaveBeenCalled();
+	}
+};
+
+export const CallDeclinedLeaveMessagePhone: Story = {
+	name: 'Call · declined → leave a message (B14) · phone 390',
+	globals: phone390Globals,
+	args: { ...call, initialPhase: 'declined', onLeaveMessage: fn() },
+	play: async ({ canvasElement }) => {
+		const leave = await leaveMessageButton(canvasElement);
+		await expectVisible(leave);
+		await expectBottomSheet(canvasElement);
+		await expectFitsViewport(canvasElement);
+		// Phone: the decisions stacked, one under the other.
+		await expectStacked([
+			page(canvasElement).getByTestId('knock-wait-again'),
+			leave
+		]);
+	}
+};
+
+/**
+ * Frank, 8 Dec 2026 (third round): the same look as the counsellor's knock
+ * notice — a white card, red pill actions — and far less text. The
+ * message is one clear button, "Stattdessen Nachricht hinterlassen".
+ */
+const expectKnockCardLook = async (
+	canvasElement: HTMLElement,
+	/* While waiting, the person's own camera preview takes the hero's
+	   place (Frank, 9 Dec 2026). */
+	hero: 'icon' | 'preview' = 'icon'
+) => {
+	// Frank, 9 Dec 2026: the house dialog scheme, not white (white is the
+	// high-contrast mode only), and always the hero icon.
+	const root = await dialog(canvasElement);
+	const surface =
+		root.closest<HTMLElement>('.m3Dialog__surface') ??
+		root.querySelector<HTMLElement>('.m3Dialog__surface') ??
+		root;
+	await expect(getComputedStyle(surface).backgroundColor).not.toBe(
+		'rgb(255, 255, 255)'
+	);
+	if (hero === 'icon') {
+		await expect(root.querySelector('.m3Dialog__heroIcon')).not.toBeNull();
+	} else {
+		await expect(root.querySelector('.m3Dialog__heroIcon')).toBeNull();
+		await expectVisible(within(root).getByTestId('video-check'));
+	}
+};
+
+/** Desktop: the actions in one tidy row. */
+const expectOneRow = (buttons: HTMLElement[]) => {
+	const tops = buttons.map((b) => Math.round(b.getBoundingClientRect().top));
+	return expect(new Set(tops).size).toBe(1);
+};
+
+/** Phone: the actions stacked, full width. */
+const expectStacked = (buttons: HTMLElement[]) => {
+	const tops = buttons.map((b) => Math.round(b.getBoundingClientRect().top));
+	return expect(new Set(tops).size).toBe(buttons.length);
+};
+
+export const CallWaitingLeaveMessage: Story = {
+	name: 'Call · waiting: "Stattdessen Nachricht hinterlassen" (B14)',
+	globals: desktop1440Globals,
+	parameters: textOnThePicture,
+	args: { ...call, messageOffer: 'waiting', onLeaveMessage: fn() },
+	play: async ({ canvasElement, args }) => {
+		const p = page(canvasElement);
+		// Still waiting: the knock is out and the host can still let them in.
+		await expect(
+			await p.findByTestId('knock-wait-status')
+		).toHaveTextContent('Ihre Beratung sieht, dass Sie warten');
+		// Less text: what people already know is not said again.
+		await expect(
+			p.queryByText(/Bis dahin sieht und hört Sie niemand/)
+		).toBeNull();
+		await expect(p.queryByTestId('knock-wait-offer')).toBeNull();
+		const leave = await p.findByRole('button', {
+			name: 'Stattdessen Nachricht hinterlassen'
+		});
+		await expectVisible(leave);
+		await expectKnockCardLook(canvasElement, 'preview');
+		await userEvent.click(leave);
+		await expect(args.onLeaveMessage).toHaveBeenCalledTimes(1);
+		// The host withdraws the knock; the dialog does not decide that.
+		await expect(args.onCancel).not.toHaveBeenCalled();
+		await expectFitsViewport(canvasElement);
+	}
+};
+
+export const CallWaitingLeaveMessagePhone: Story = {
+	name: 'Call · waiting: "Stattdessen Nachricht hinterlassen" (B14) · phone 390',
+	globals: phone390Globals,
+	parameters: textOnThePictureAndSheetHeading,
+	args: { ...call, messageOffer: 'waiting', onLeaveMessage: fn() },
+	play: async ({ canvasElement }) => {
+		const p = page(canvasElement);
+		await expectVisible(
+			await p.findByRole('button', {
+				name: 'Stattdessen Nachricht hinterlassen'
+			})
+		);
+		// The house bottom sheet: a grab handle to pull it down.
+		await expectVisible(p.getByTestId('m3-dialog-handle'));
+		await expectBottomSheet(canvasElement);
+		await expectFitsViewport(canvasElement);
+	}
+};
+
+/** Pulling the sheet down stops waiting, like "Nicht mehr warten". */
+export const CallWaitingSwipeDownPhone: Story = {
+	name: 'Call · waiting: pull the sheet down to stop waiting (B14) · phone 390',
+	globals: phone390Globals,
+	parameters: textOnThePictureAndSheetHeading,
+	args: { ...call, messageOffer: 'waiting', onLeaveMessage: fn() },
+	play: async ({ canvasElement, args }) => {
+		const handle =
+			await page(canvasElement).findByTestId('m3-dialog-handle');
+		const from = handle.getBoundingClientRect().top + 4;
+		const init = { pointerId: 1, button: 0, bubbles: true };
+		fireEvent.pointerDown(handle, { ...init, clientY: from });
+		fireEvent.pointerMove(handle, { ...init, clientY: from + 220 });
+		fireEvent.pointerUp(handle, { ...init, clientY: from + 220 });
+		await waitFor(() => expect(args.onCancel).toHaveBeenCalledTimes(1));
+	}
+};
+
+/**
+ * Frank, 8 Dec 2026: "Störungen verhindern" blocks knocks for a while. The
+ * person learns until when, reads the counsellor's message, and cannot
+ * knock again until then — only the message is left, and it is offered.
+ */
+export const CallBlockedLeaveMessage: Story = {
+	name: 'Call · blocked until 14:30 (B14)',
+	globals: desktop1440Globals,
+	args: {
+		...call,
+		initialPhase: 'declined',
+		blockedUntil: '14:30',
+		onLeaveMessage: fn()
+	},
+	play: async ({ canvasElement, args }) => {
+		const p = page(canvasElement);
+		await expectVisible(
+			await p.findByRole('heading', {
+				name: 'Ihre Beratung ist bis 14:30 Uhr nicht erreichbar'
+			})
+		);
+		// No promise of an answer the counsellor may never send (review).
+		await expect(p.queryByText(/antwortet Ihnen/)).toBeNull();
+		// No knocking again while blocked.
+		await expect(p.queryByTestId('knock-wait-again')).toBeNull();
+		const leave = await leaveMessageButton(canvasElement);
+		await expect(leave).toHaveClass('m3Dialog__action--primary');
+		await userEvent.click(leave);
+		await expect(args.onLeaveMessage).toHaveBeenCalledTimes(1);
+		await expect(args.onKnockAgain).not.toHaveBeenCalled();
+	}
+};
+
+/**
+ * CodeRabbit review (9 Dec 2026): a temporary guest who may not keep the
+ * account gets no "Nachricht hinterlassen" — the block time still shows,
+ * and there is no knocking again until then.
+ */
+export const CallBlockedWithoutMessage: Story = {
+	name: 'Call · blocked until 14:30, no message offered (B14)',
+	globals: desktop1440Globals,
+	args: { ...call, initialPhase: 'declined', blockedUntil: '14:30' },
+	play: async ({ canvasElement, args }) => {
+		const p = page(canvasElement);
+		await expectVisible(
+			await p.findByRole('heading', {
+				name: 'Ihre Beratung ist bis 14:30 Uhr nicht erreichbar'
+			})
+		);
+		await expect(p.queryByTestId('knock-wait-again')).toBeNull();
+		await expect(p.queryByTestId('knock-wait-leave-message')).toBeNull();
+		await userEvent.click(p.getByTestId('knock-wait-close'));
+		await expect(args.onClose).toHaveBeenCalledTimes(1);
 	}
 };
 

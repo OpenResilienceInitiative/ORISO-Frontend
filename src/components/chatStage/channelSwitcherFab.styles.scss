@@ -61,7 +61,7 @@
 		}
 	}
 
-	// Same shape as `.session__threadListUnreadBadge` (18 px pill). On the
+	// Same shape as the `unread-count-badge` mixin (18 px pill). On the
 	// FAB it is inverted so it stays readable on the attention colour.
 	&__badge {
 		display: inline-flex;

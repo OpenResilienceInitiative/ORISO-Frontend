@@ -1,6 +1,15 @@
-import { describe, expect, it } from 'vite-plus/test';
+// @vitest-environment oriso-jsdom
+import { beforeEach, describe, expect, it } from 'vite-plus/test';
 import type { NotificationFeedItem } from '../../../globalState/provider/NotificationsProvider';
-import { waitingConversations, WAITING_GUEST_WINDOW_MS } from './waitingGuests';
+import {
+	forgetKnockBlocks,
+	rememberKnockBlock
+} from '../knockFallback/knockFallback';
+import {
+	isQuietRepeatKnock,
+	waitingConversations,
+	WAITING_GUEST_WINDOW_MS
+} from './waitingGuests';
 
 const NOW = Date.parse('2026-11-25T13:00:00Z');
 
@@ -77,5 +86,49 @@ describe('waitingConversations', () => {
 		expect(
 			waitingConversations(six, NOW).map(({ sessionId }) => sessionId)
 		).toEqual([1, 2, 3, 4, 5, 6]);
+	});
+});
+
+describe('isQuietRepeatKnock: the feed does not ring while the counsellor blocks a conversation (B14)', () => {
+	const COUNSELLOR = '@berater:oriso';
+	const UNTIL = NOW + 30 * 60_000;
+	beforeEach(() => forgetKnockBlocks());
+
+	it('stays silent for the conversation this counsellor blocked', () => {
+		rememberKnockBlock(COUNSELLOR, 294, UNTIL, NOW - 60_000);
+		expect(isQuietRepeatKnock(entry(294, 0), COUNSELLOR, NOW)).toBe(true);
+	});
+
+	it('also when the entry names the conversation only at the top level (sourceSessionId)', () => {
+		rememberKnockBlock(COUNSELLOR, 294, UNTIL, NOW - 60_000);
+		const topLevel = entry(294, 0, {
+			sourceSessionId: 294,
+			params: { roomRef: '!room294:oriso' }
+		});
+		expect(isQuietRepeatKnock(topLevel, COUNSELLOR, NOW)).toBe(true);
+	});
+
+	it('also when the entry names the conversation only as params.sourceSessionId (normalised feed, CodeRabbit review)', () => {
+		rememberKnockBlock(COUNSELLOR, 294, UNTIL, NOW - 60_000);
+		const nested = entry(294, 0, {
+			sourceSessionId: undefined,
+			params: { sourceSessionId: 294, roomRef: '!room294:oriso' }
+		});
+		expect(isQuietRepeatKnock(nested, COUNSELLOR, NOW)).toBe(true);
+	});
+
+	it('rings for other conversations, other events and once the block ends', () => {
+		rememberKnockBlock(COUNSELLOR, 294, UNTIL, NOW - 60_000);
+		expect(isQuietRepeatKnock(entry(295, 0), COUNSELLOR, NOW)).toBe(false);
+		expect(
+			isQuietRepeatKnock(
+				entry(294, 0, { eventType: 'call.invited' }),
+				COUNSELLOR,
+				NOW
+			)
+		).toBe(false);
+		expect(isQuietRepeatKnock(entry(294, 0), COUNSELLOR, UNTIL + 1)).toBe(
+			false
+		);
 	});
 });

@@ -31,9 +31,15 @@ import { ModalProvider } from '../../globalState/provider/ModalProvider';
 import * as roomTimeline from '../session/roomTimeline';
 import type { PreviewCapabilities } from './previewCapabilities';
 import { PREVIEW_SETTLE_FALLBACK_MS } from './useSettledPreviewAccess';
+import {
+	MATRIX_ROOM_LOADING_MS,
+	type ConversationPreviewAccess
+} from './ConversationPreview';
 
 const transport = vi.hoisted(() => ({
 	getMatrixRoom: vi.fn(),
+	// FE#2694: the client's first sync has not stored the room yet.
+	isMatrixRoomPending: vi.fn(() => false),
 	getMatrixRoomMessages: vi.fn(),
 	// #929: the history the client holds, and the chat's own paging call.
 	getMatrixRoomHistoryState: vi.fn(() => ({
@@ -101,6 +107,10 @@ vi.mock('focus-trap-react', () => ({
 // lottie-web asks for a 2d canvas context at import time.
 vi.mock('lottie-react', () => ({ default: () => null }));
 vi.mock('lottie-web', () => ({ default: { loadAnimation: () => ({}) } }));
+// The shared loader's decorative canvas drawing needs a real 2d context.
+vi.mock('../orbitalTrails/OrbitalTrails', () => ({
+	OrbitalTrails: () => null
+}));
 vi.mock('react-i18next', () => ({
 	useTranslation: () => ({
 		t: (key: string, fallback?: unknown) =>
@@ -1397,6 +1407,270 @@ describe('ConversationPreview (#1824): writable through the chat rows and compos
 			// The fail-closed result the pane showed before #2924.
 			expect(screen.getByText(t('unavailable'))).toBeTruthy();
 		} finally {
+			vi.useRealTimers();
+		}
+	});
+
+	it('#2924: a settled answer for a room the client holds never shows "not available yet" before its messages', () => {
+		conversation();
+		// A pending answer hides the room; settling then reads its messages.
+		const Pane = ({ settled }: { settled: boolean }) => (
+			<MessageContextShell>
+				<ConversationPreview
+					roomId={ROOM}
+					access={
+						settled
+							? { capabilities: capabilities() }
+							: {
+									capabilities: readOnly('sessionUnknown', {
+										contentHidden: true
+									}),
+									settled: false
+								}
+					}
+				/>
+			</MessageContextShell>
+		);
+		const view = render(<Pane settled={false} />);
+		// Every node the update put on screen, also those of the first commit.
+		const shownNotices: string[] = [];
+		const collect = (records: MutationRecord[]) =>
+			records.forEach((record) =>
+				record.addedNodes.forEach((node) => {
+					if (node.textContent?.includes(t('unavailable'))) {
+						shownNotices.push(node.textContent);
+					}
+				})
+			);
+		const observer = new MutationObserver(collect);
+		observer.observe(view.container, { childList: true, subtree: true });
+		view.rerender(<Pane settled />);
+		collect(observer.takeRecords());
+		observer.disconnect();
+		expect(screen.getByText('Von Lisa')).toBeTruthy();
+		expect(shownNotices).toEqual([]);
+	});
+
+	it('#2924: a room that arrives without a client event is read on the next render, not left loading', () => {
+		conversation();
+		transport.getMatrixRoom.mockReturnValue(null);
+		const Pane = () => (
+			<MessageContextShell>
+				<ConversationPreview
+					roomId={ROOM}
+					access={{ capabilities: capabilities() }}
+				/>
+			</MessageContextShell>
+		);
+		const view = render(<Pane />);
+		expect(screen.getByText(t('unavailable'))).toBeTruthy();
+		// The client now holds the room; no Room or sync event reached us.
+		transport.getMatrixRoom.mockReturnValue(room);
+		view.rerender(<Pane />);
+		expect(screen.getByText('Von Lisa')).toBeTruthy();
+	});
+
+	/** The shared loader, shown after its short delay; its label is visible. */
+	const expectVisibleLoading = (container: HTMLElement) => {
+		// Exactly one status, the loader itself, from the first render on.
+		const statuses = container.querySelectorAll(
+			'.conversationPreview--pending [role="status"], .conversationPreview--pending output'
+		);
+		expect(statuses).toHaveLength(1);
+		const loader = statuses[0];
+		expect(loader.classList.contains('loading')).toBe(true);
+		expect(loader.getAttribute('aria-label')).toBe(t('loading'));
+		expect(container.querySelector('.loading__label')?.textContent).toBe(
+			t('loading')
+		);
+	};
+
+	it('#2924: while the first sync has not stored the room, a message card shows the loader instead of "not available yet"', () => {
+		vi.useFakeTimers();
+		try {
+			conversation();
+			transport.getMatrixRoom.mockReturnValue(null);
+			transport.isMatrixRoomPending.mockReturnValue(true);
+			const Pane = () => (
+				<MessageContextShell>
+					<ConversationPreview
+						roomId={ROOM}
+						access={{ capabilities: capabilities() }}
+					/>
+				</MessageContextShell>
+			);
+			const view = render(<Pane />);
+			expect(screen.queryByText(t('unavailable'))).toBeNull();
+			expectVisibleLoading(view.container);
+			act(() => {
+				vi.advanceTimersByTime(PREVIEW_SETTLE_FALLBACK_MS);
+			});
+			expect(screen.queryByText(t('unavailable'))).toBeNull();
+			// The sync stores the room: the chat, with no notice in between.
+			transport.getMatrixRoom.mockReturnValue(room);
+			transport.isMatrixRoomPending.mockReturnValue(false);
+			view.rerender(<Pane />);
+			expect(screen.getByText('Von Lisa')).toBeTruthy();
+		} finally {
+			transport.isMatrixRoomPending.mockReturnValue(false);
+			vi.useRealTimers();
+		}
+	});
+
+	it('#2924: a first sync that never stores the room ends in "not available yet", not an endless loading state', () => {
+		vi.useFakeTimers();
+		try {
+			conversation();
+			transport.getMatrixRoom.mockReturnValue(null);
+			transport.isMatrixRoomPending.mockReturnValue(true);
+			const { container } = open();
+			expectVisibleLoading(container);
+			act(() => {
+				vi.advanceTimersByTime(MATRIX_ROOM_LOADING_MS);
+			});
+			expect(screen.getByText(t('unavailable'))).toBeTruthy();
+		} finally {
+			transport.isMatrixRoomPending.mockReturnValue(false);
+			vi.useRealTimers();
+		}
+	});
+
+	/** A preview whose props the test changes in place, like the pane does. */
+	const renderSwitchable = (props: {
+		roomId: string;
+		access?: ConversationPreviewAccess;
+	}) => {
+		const Pane = (current: typeof props) => (
+			<MessageContextShell>
+				<ConversationPreview
+					roomId={current.roomId}
+					access={current.access ?? { capabilities: capabilities() }}
+				/>
+			</MessageContextShell>
+		);
+		const view = render(<Pane {...props} />);
+		return {
+			...view,
+			show: (next: typeof props) => view.rerender(<Pane {...next} />)
+		};
+	};
+
+	it('#2953 review: a card visited again during the same sync gets a fresh wait (A → B → A)', () => {
+		vi.useFakeTimers();
+		try {
+			conversation();
+			transport.getMatrixRoom.mockReturnValue(null);
+			transport.isMatrixRoomPending.mockReturnValue(true);
+			const view = renderSwitchable({ roomId: ROOM });
+			act(() => {
+				vi.advanceTimersByTime(MATRIX_ROOM_LOADING_MS);
+			});
+			expect(screen.getByText(t('unavailable'))).toBeTruthy();
+			view.show({ roomId: '!other:matrix.example' });
+			view.show({ roomId: ROOM });
+			expect(screen.queryByText(t('unavailable'))).toBeNull();
+			expectVisibleLoading(view.container);
+		} finally {
+			transport.isMatrixRoomPending.mockReturnValue(false);
+			vi.useRealTimers();
+		}
+	});
+
+	it('#2953 review: room A timed out on client X; client Y, still syncing, replaces X: a fresh wait, no immediate "not available yet"', () => {
+		vi.useFakeTimers();
+		try {
+			conversation();
+			transport.getMatrixRoom.mockReturnValue(null);
+			transport.isMatrixRoomPending.mockReturnValue(true);
+			const listeners = new Set<() => void>();
+			let current: object = { ...matrixClient, on: vi.fn() };
+			setMatrixClientServiceRef({
+				getClient: () => current,
+				onClientChange: (listener: () => void) => {
+					listeners.add(listener);
+					return () => listeners.delete(listener);
+				}
+			} as any);
+			const view = renderSwitchable({ roomId: ROOM });
+			act(() => {
+				vi.advanceTimersByTime(MATRIX_ROOM_LOADING_MS);
+			});
+			expect(screen.getByText(t('unavailable'))).toBeTruthy();
+			// Token refresh: client Y replaces X and is still in its first sync.
+			act(() => {
+				current = { ...matrixClient, on: vi.fn() };
+				listeners.forEach((listener) => listener());
+			});
+			expect(screen.queryByText(t('unavailable'))).toBeNull();
+			expectVisibleLoading(view.container);
+		} finally {
+			transport.isMatrixRoomPending.mockReturnValue(false);
+			vi.useRealTimers();
+		}
+	});
+
+	it('#2953 review: the quiet lookup wait does not use up the loading wait', () => {
+		vi.useFakeTimers();
+		try {
+			conversation();
+			transport.getMatrixRoom.mockReturnValue(null);
+			transport.isMatrixRoomPending.mockReturnValue(true);
+			const view = renderSwitchable({
+				roomId: ROOM,
+				access: { capabilities: capabilities(), settled: false }
+			});
+			// The lookups answer after 1.5 s; the pane is quiet meanwhile.
+			act(() => {
+				vi.advanceTimersByTime(1500);
+			});
+			view.show({
+				roomId: ROOM,
+				access: { capabilities: capabilities() }
+			});
+			// 30.5 s after the click, 29 s after the lookups answered.
+			act(() => {
+				vi.advanceTimersByTime(MATRIX_ROOM_LOADING_MS - 1000);
+			});
+			expect(screen.queryByText(t('unavailable'))).toBeNull();
+			expectVisibleLoading(view.container);
+		} finally {
+			transport.isMatrixRoomPending.mockReturnValue(false);
+			vi.useRealTimers();
+		}
+	});
+
+	it('#2953 review: a later first sync (a replaced client) loads again, even after an earlier wait ran out', () => {
+		vi.useFakeTimers();
+		try {
+			conversation();
+			transport.getMatrixRoom.mockReturnValue(null);
+			transport.isMatrixRoomPending.mockReturnValue(true);
+			const Pane = () => (
+				<MessageContextShell>
+					<ConversationPreview
+						roomId={ROOM}
+						access={{ capabilities: capabilities() }}
+					/>
+				</MessageContextShell>
+			);
+			const view = render(<Pane />);
+			act(() => {
+				vi.advanceTimersByTime(MATRIX_ROOM_LOADING_MS);
+			});
+			expect(screen.getByText(t('unavailable'))).toBeTruthy();
+			// The room arrives late...
+			transport.getMatrixRoom.mockReturnValue(room);
+			transport.isMatrixRoomPending.mockReturnValue(false);
+			view.rerender(<Pane />);
+			expect(screen.getByText('Von Lisa')).toBeTruthy();
+			// ...then the client is replaced and syncs from scratch.
+			transport.getMatrixRoom.mockReturnValue(null);
+			transport.isMatrixRoomPending.mockReturnValue(true);
+			view.rerender(<Pane />);
+			expect(screen.queryByText(t('unavailable'))).toBeNull();
+			expectVisibleLoading(view.container);
+		} finally {
+			transport.isMatrixRoomPending.mockReturnValue(false);
 			vi.useRealTimers();
 		}
 	});

@@ -599,6 +599,9 @@
 			},
 			"back": "Zurück",
 			"confirm": "Verstanden"
+		},
+		"page": {
+			"agencySection": "Deine Beratungsstelle"
 		}
 	},
 	"chat": {
@@ -815,6 +818,11 @@
 				"text": "Wir haben dir im Chat die wichtigsten Informationen geschrieben."
 			},
 			"caseHandoverGranted": {
+				"handBack": {
+					"title": "Deine Beratungsperson ist wieder für dich da",
+					"text": "Deine Beratungsperson {{toConsultantName}} ist wieder für dich da.",
+					"textNoName": "Deine bisherige Beratungsperson ist wieder für dich da."
+				},
 				"generic": {
 					"text": "Die berechtigte Freigabe wurde protokolliert. Den aktuellen Stand siehst du im Gespräch."
 				}
@@ -862,6 +870,9 @@
 			"label": "Dein Bild"
 		},
 		"appLanguage": {
+			"viaSidebar": {
+				"description": "Zeigt die Sprachauswahl als eigenen Punkt in der Menüleiste. Ausgeschaltet stellst du die Sprache weiterhin hier in deinem Profil ein."
+			},
 			"info": "Stelle hier die Sprache der Anwendung ein."
 		},
 		"browserNotifications": {
@@ -1527,12 +1538,14 @@
 			"micMuted": "Du trittst stumm bei und kannst dich jederzeit zuschalten.",
 			"speakerHeard": "Dein Lautsprecher funktioniert.",
 			"headsetTip": "Mit Kopfhörern hört in deiner Nähe niemand mit.",
+			"suggestHint": "Antippen, wir erstellen es für dich:",
 			"avatarHint": {
 				"video": "So sieht man dich bei ausgeschalteter Kamera.",
 				"audio": "So sieht man dich im Gespräch."
 			},
 			"passwordHelper": "Damit kommst du später wieder in dein Postfach.",
-			"passwordMissingHint": "Gib bitte ein Passwort ein – oder tipp oben auf „Passwort“, dann erstellen wir eins.",
+			"passwordMissingHint": "Gib bitte ein Passwort ein – oder tipp oben auf „Alle 3“, dann erstellen wir eins.",
+			"passwordOnlyMissingHint": "Gib bitte ein Passwort ein – oder tipp oben auf „Passwort“, dann erstellen wir eins.",
 			"consent": {
 				"heading": "Gleich bist du verbunden.",
 				"subtitle": "Bitte stimm zu, um beizutreten.",
@@ -1826,9 +1839,6 @@
 			},
 			"emptyFilterResult": "Keine Beratung entspricht Deiner Suche oder den Filtern.",
 			"draftMetadataOnly": "Ungesendete Nachricht gespeichert."
-		},
-		"anonymous": {
-			"tag": "Anonymous"
 		},
 		"supervision": {
 			"badge": "Supervision – Du liest in diesem Chat mit"
@@ -2737,6 +2747,9 @@
 		"systemMessage": {
 			"tookOverTitle": "Neue Berater:in hat deinen Fall übernommen",
 			"tookOverBody": "{{advisor}} führt deine Beratung ab jetzt weiter.",
+			"handBackTitle": "Deine Beratungsperson ist wieder für dich da",
+			"handBackBody": "Deine Beratungsperson {{advisor}} ist wieder für dich da.",
+			"handBackBodyNoName": "Deine bisherige Beratungsperson ist wieder für dich da.",
 			"noActionNeeded": "Du musst nichts weiter tun"
 		},
 		"offer": {
@@ -3626,6 +3639,7 @@
 		},
 		"declined": {
 			"descriptionCall": "Deine Beratung kann dich im Moment nicht reinlassen. Versuch es später noch einmal oder schreib eine Nachricht.",
+			"descriptionCallMessage": "Deine Beratung kann gerade nicht sprechen.",
 			"descriptionGroup": "Die Gruppenleitung kann dich im Moment nicht reinlassen. Versuch es später noch einmal."
 		},
 		"devices": {
@@ -3636,7 +3650,12 @@
 			"descriptionCheck": "Deine Einstellung gilt, wenn du in dieser Gruppe einem Gespräch beitrittst. Die Vorschau siehst nur du.",
 			"knocking": "Anfrage gesendet, bitte warte …",
 			"notApplied": "Deine Einstellung für Kamera und Mikrofon wurde nicht übernommen. Bitte prüfe beide im Anruf."
-		}
+		},
+		"blocked": {
+			"title": "Deine Beratung ist bis {{time}} Uhr nicht erreichbar",
+			"description": "Du kannst ihr eine Nachricht hinterlassen."
+		},
+		"keepAccountReason": "Eine Nachricht kannst du nur mit einem Konto hinterlassen – nur so liest du später auch die Antwort."
 	},
 	"furtherCounselling": {
 		"recommend": {
@@ -3710,7 +3729,7 @@
 		},
 		"staffJoin": {
 			"offer": {
-				"text": "Du trittst dem Anruf mit deinem eigenen Konto bei und bleibst angemeldet. Die einladende Person lässt dich herein. Den Chat dieses Termins siehst du dabei nicht.",
+				"text": "Du trittst dem Anruf mit deinem eigenen Konto bei und bleibst angemeldet. Die einladende Person lässt dich herein. Den Chat der Beratung siehst du dabei nicht.",
 				"status": "Du bist als Berater:in angemeldet"
 			},
 			"waiting": {
@@ -3945,7 +3964,7 @@
 		}
 	},
 	"timelineSettings": {
-		"description": "So zeigt die Gesprächsliste deine anstehenden Termine. Die kleine Vorschau zeigt deine Auswahl. Gilt auf allen Geräten.",
+		"description": "So zeigt die Gesprächsliste deine anstehenden Termine. Gilt auf allen Geräten.",
 		"scrollModel": {
 			"panesHint": "Anstehende Termine haben oben einen eigenen Bereich. Darunter stehen deine Gespräche. Beide Bereiche blätterst du getrennt.",
 			"singleHint": "Termine und Gespräche stehen in einer durchgehenden Liste, getrennt durch die Linie „Jetzt“. Die anstehenden Termine öffnen sich, wenn du über „Jetzt“ hinaus weiterziehst."

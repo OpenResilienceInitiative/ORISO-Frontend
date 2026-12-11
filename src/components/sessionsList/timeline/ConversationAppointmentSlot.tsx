@@ -43,6 +43,10 @@ import { buildFutureEntries, type FutureEntry } from './timelineModel';
 import { useAppointmentActions } from './useAppointmentActions';
 import { useRequestExpiryTick } from './useRequestExpiryTick';
 import { useSupervisorPennant } from './useSupervisorPennant';
+import {
+	ConversationAppointmentHistory,
+	useSessionAppointmentSummary
+} from './ConversationAppointmentHistory';
 
 /** Waits before the retries of a failed appointment load (then it gives up). */
 export const APPOINTMENT_LOAD_RETRY_DELAYS_MS = [1000, 3000, 8000];
@@ -227,6 +231,10 @@ export const ConversationAppointmentSlot = ({
 	/* A request expires at its start (FE#2287): the slot renders again then. */
 	useRequestExpiryTick(appointments);
 	const supervisorPennant = useSupervisorPennant(supervisorId);
+	/* ADR-042 §5: what is left of the history once old appointments are
+	   deleted. Independent of the list: it shows even when that fails. */
+	const summary = useSessionAppointmentSummary(sessionId);
+	const history = <ConversationAppointmentHistory summary={summary} />;
 	/* The split button shows the nearest appointment or request (FE#2287). */
 	const next = Array.isArray(appointments)
 		? nextConversationAppointment(appointments, new Date())
@@ -245,12 +253,17 @@ export const ConversationAppointmentSlot = ({
 	}, [canCreate, sessionId, openCreate, hasUpcoming]);
 	if (sessionId === undefined) return null;
 	if (!Array.isArray(appointments))
-		return supervisorPennant ? (
-			<RoomNextAppointment
-				role="counsellor"
-				extra={[supervisorPennant]}
-			/>
-		) : null;
+		return (
+			<>
+				{supervisorPennant && (
+					<RoomNextAppointment
+						role="counsellor"
+						extra={[supervisorPennant]}
+					/>
+				)}
+				{history}
+			</>
+		);
 
 	const entry = next
 		? buildFutureEntries({
@@ -285,6 +298,7 @@ export const ConversationAppointmentSlot = ({
 				onAction={onAction}
 				extra={supervisorPennant ? [supervisorPennant] : undefined}
 			/>
+			{history}
 			{dialog && (
 				<CreateOrMoveDialog
 					sessionId={sessionId}

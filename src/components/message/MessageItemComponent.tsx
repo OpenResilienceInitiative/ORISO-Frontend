@@ -68,6 +68,7 @@ import {
 	takeCallAutoJoin
 } from '../groupChat/waitingAdmission/callAutoJoin';
 import { ErstantwortMessage } from '../erstantwort/ErstantwortMessage';
+import { isJustArrived } from '../erstantwort/erstantwortJustArrived';
 import { SideChatIntroDismissButton } from '../chatStage/SideChatIntroDismissButton';
 import { ErstantwortSequence } from '../erstantwort/ErstantwortSequence';
 import { isErstantwortMessage } from '../erstantwort/erstantwortPayload';
@@ -78,6 +79,10 @@ import type { MediaCheckState } from './MessageAttachment';
 import { passageReplyAudioAttachment } from '../../utils/matrixTimelineEventFormatter';
 import type { ChatAttachment, ChatFile } from './chatAttachmentTypes';
 import { getModality, Modality } from '../session/getModality';
+import {
+	isPublishableCounsellorName,
+	publicCounsellorName
+} from '../session/assignedConsultantLabel';
 import {
 	hasMediaInlineDisplayFeature,
 	type MediaChatType
@@ -125,6 +130,7 @@ import { ReactComponent as ShieldPersonIcon } from '../../resources/img/icons/ti
 import { ReactComponent as KeyboardArrowUpIcon } from '../../resources/img/icons/keyboard_arrow_up.svg';
 import {
 	chatEndedTextKey,
+	isClientWordedHandBack,
 	isClientWordedTakeover,
 	parseMessagePrefixes,
 	SYSTEM_NOTIFICATION_USER_LEFT_CHAT,
@@ -155,6 +161,7 @@ import { ReactComponent as StackVerticalIcon } from '../../resources/img/icons/s
 import {
 	formatMessagePersonName,
 	agencyLinePartsWithI18n,
+	resolveCaseCardAdvisorName,
 	resolveIncomingConsultantNameForAsker,
 	resolveOwnConsultantName
 } from './messageNameUtils';
@@ -1495,14 +1502,30 @@ export const MessageItemComponent = ({
 	   language; never the internal reason or explanation). It is what the
 	   advice seeker is meant to read, so the generic client wording only fills
 	   in when the server sent none. */
+	const caseCardAdvisorName = resolveCaseCardAdvisorName({
+		cardName: parsedMessage.systemNotificationUsername,
+		caseOwnerPublicName: publicCounsellorName(activeSession?.consultant),
+		viewerIsCounsellor: hasUserAuthority(
+			AUTHORITIES.CONSULTANT_DEFAULT,
+			userData
+		)
+	});
 	const systemNotificationBody = isInquiryAcceptedEvent
 		? acceptedDescription
-		: isClientWordedTakeover(parsedMessage) &&
-			  !parsedMessage.systemNotificationDescription?.trim()
-			? translate('caseHandover.systemMessage.tookOverBody', {
-					advisor: parsedMessage.systemNotificationUsername
-				})
-			: parsedMessage.systemNotificationDescription;
+		: isClientWordedHandBack(parsedMessage)
+			? caseCardAdvisorName
+				? translate('caseHandover.systemMessage.handBackBody', {
+						advisor: caseCardAdvisorName
+					})
+				: translate('caseHandover.systemMessage.handBackBodyNoName')
+			: isClientWordedTakeover(parsedMessage) &&
+				  !parsedMessage.systemNotificationDescription?.trim()
+				? translate('caseHandover.systemMessage.tookOverBody', {
+						advisor:
+							caseCardAdvisorName ??
+							translate('consultant.assignedLabel')
+					})
+				: parsedMessage.systemNotificationDescription;
 	const renderedMessageWithoutPrefix =
 		renderedMessage && passageBlurs?.length
 			? applyPassageBlursToHtml(renderedMessage, passageBlurs, {
@@ -2026,14 +2049,38 @@ export const MessageItemComponent = ({
 	const incomingAvatarChoice = isUserMessage()
 		? resolvedIncomingAvatarChoice
 		: counsellorChoiceOf(resolvedIncomingAvatarChoice);
+	// Matrix profiles hold the login name, so after a reload the event only
+	// carries the username. The group's member list has the public display
+	// name for every participant (OBP 2.1 #12).
+	const groupMemberDisplayName = activeSession?.isGroup
+		? (
+				avatarMembers.find((member) => member._id === userId)
+					?.displayName || ''
+			).trim() || undefined
+		: undefined;
+	// #2934: the session names the counsellor who owns the case now. Only
+	// that counsellor's messages carry it; after a handover the previous
+	// owner's messages keep their own name. Without the owner's Matrix ID a
+	// one-to-one chat keeps the session name, as before.
+	const assignedConsultantMatrixUserId =
+		activeSession?.item?.consultantMatrixUserId;
+	const senderIsAssignedConsultant = assignedConsultantMatrixUserId
+		? userId === assignedConsultantMatrixUserId
+		: !activeSession?.isGroup;
 	const askerIncomingConsultantName =
-		!isMyMessage && isAskerViewer
+		!isMyMessage && isAskerViewer && !isUserMessage()
 			? resolveIncomingConsultantNameForAsker({
-					sessionConsultantDisplayName:
-						activeSession?.consultant?.displayName,
-					matrixDisplayName: roomUser?.displayName,
+					sessionConsultantDisplayName: publicCounsellorName(
+						activeSession?.consultant
+					),
+					senderIsAssignedConsultant,
+					isPublishableName: isPublishableCounsellorName,
+					neutralLabel: translate('consultant.label'),
+					matrixDisplayName:
+						groupMemberDisplayName ?? roomUser?.displayName,
 					eventDisplayName: displayName,
-					username
+					username,
+					senderMatrixUserId: userId
 				})
 			: null;
 	/**
@@ -2065,15 +2112,6 @@ export const MessageItemComponent = ({
 			return displayName;
 		return resolveAssignedAskerDisplayName(activeSession.user);
 	})();
-	// Matrix profiles hold the login name, so after a reload the event only
-	// carries the username. The group's member list has the public display
-	// name for every participant (OBP 2.1 #12).
-	const groupMemberDisplayName = activeSession?.isGroup
-		? (
-				avatarMembers.find((member) => member._id === userId)
-					?.displayName || ''
-			).trim() || undefined
-		: undefined;
 	const resolvedIncomingDisplayName =
 		sessionAskerName ??
 		(askerIncomingConsultantName
@@ -2315,7 +2353,9 @@ export const MessageItemComponent = ({
 					? translate(
 							persistedHandoverGrant?.accessType === 'CO_ACCESS'
 								? 'caseHandover.consent.info.noticeTitle'
-								: 'caseHandover.systemMessage.tookOverTitle'
+								: isClientWordedHandBack(parsedMessage)
+									? 'caseHandover.systemMessage.handBackTitle'
+									: 'caseHandover.systemMessage.tookOverTitle'
 						)
 					: isInquiryAcceptedEvent
 						? translate('caseHandover.accepted.title')
@@ -3292,6 +3332,7 @@ export const MessageItemComponent = ({
 					isAskerEmailEnabled={
 						tenant?.settings?.featureAskerEmailEnabled
 					}
+					skipAnimation={!isJustArrived(messageTime)}
 				/>
 			</div>
 		);

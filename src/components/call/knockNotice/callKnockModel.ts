@@ -19,6 +19,12 @@ export interface CallKnock {
 	decidedAt?: string | null;
 	/** The avatar the person picked (animal id), as in the chat. #2237 */
 	avatarId?: string | null;
+	/**
+	 * #2252: a conversation shared by everybody who opened the invitation
+	 * (proposed in ORISO-UserService#1891; absent today, so treated as
+	 * not shared unless several people knock).
+	 */
+	appointmentConversation?: boolean | null;
 }
 
 /**
@@ -70,6 +76,13 @@ export interface KnockingPerson {
 	requestedAt?: string;
 	/** The avatar the person picked, so the host sees the same picture as in the chat. */
 	avatarId?: string | null;
+	/** B14: "Ton aus" was pressed for this knock: no sound, no reminder. */
+	muted?: boolean;
+	/**
+	 * B14: the counsellor blocked this conversation until this time
+	 * ("14:30"). Shown, but without any sound.
+	 */
+	blockedUntil?: string | null;
 }
 
 /** The knocks a fresh list adds to the ones already known: those ring. */

@@ -35,7 +35,25 @@ vi.mock('../../registration/accountData/useUsernameAvailability', () => ({
 vi.mock('./VideoCheck', () => ({ VideoCheck: () => null }));
 vi.mock('./VoiceCheck', () => ({ VoiceCheck: () => null }));
 vi.mock('./DevicePicker', () => ({ DevicePicker: () => null }));
-vi.mock('./SpeakerTest', () => ({ SpeakerTest: () => null }));
+vi.mock('./SpeakerTest', () => ({
+	SpeakerTest: ({
+		state,
+		onChange
+	}: {
+		state: string;
+		onChange: (next: string) => void;
+	}) => (
+		<button
+			type="button"
+			data-testid="speaker-test"
+			data-state={state}
+			disabled={state === 'playing'}
+			onClick={() => onChange('playing')}
+		>
+			tone
+		</button>
+	)
+}));
 vi.mock('./CallEntryIdentity', () => ({
 	CallEntryIdentity: ({
 		username,
@@ -171,5 +189,26 @@ describe('the account choice in the call entry room', () => {
 		expect(
 			screen.getByLabelText<HTMLInputElement>('Passwort').value.length
 		).toBeGreaterThanOrEqual(16);
+	});
+});
+
+describe('the speaker test in the call entry room', () => {
+	afterEach(cleanup);
+
+	it('can be played again after the person opened another device mid-tone (#2842 review)', () => {
+		render(room(true));
+		fireEvent.click(screen.getByTestId('device-switch-speaker'));
+		fireEvent.click(screen.getByTestId('speaker-test'));
+		expect(screen.getByTestId('speaker-test').dataset.state).toBe(
+			'playing'
+		);
+
+		// The tone is still sounding; the speaker panel closes.
+		fireEvent.click(screen.getByTestId('device-switch-microphone'));
+		fireEvent.click(screen.getByTestId('device-switch-speaker'));
+
+		const again = screen.getByTestId<HTMLButtonElement>('speaker-test');
+		expect(again.dataset.state).toBe('idle');
+		expect(again.disabled).toBe(false);
 	});
 });

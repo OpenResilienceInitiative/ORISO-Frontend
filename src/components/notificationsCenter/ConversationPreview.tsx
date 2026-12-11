@@ -69,6 +69,7 @@ import type { PreviewCapabilities } from './previewCapabilities';
 import type { PreviewComposerTarget } from './useConversationPreview';
 import './conversationPreview.styles';
 import { useSettledPreviewAccess } from './useSettledPreviewAccess';
+import { Loading } from '../app/Loading';
 
 const EMPTY_TIMELINE: PreviewTimeline = {
 	messages: [],
@@ -155,6 +156,13 @@ const fallbackSession = (roomId: string): ExtendedSessionInterface =>
 		type: CHAT_TYPE_SINGLE_CHAT,
 		item: { matrixRoomId: roomId, topic: '' }
 	}) as ExtendedSessionInterface;
+
+/**
+ * #2924: how long a room the Matrix client's first sync has not stored yet
+ * shows the loading state before "not available yet". Dev measured a first
+ * sync of up to about 20 s after a page load.
+ */
+export const MATRIX_ROOM_LOADING_MS = 30000;
 
 /** #1824: what the preview may do in its room, from `useConversationPreview`. */
 export interface ConversationPreviewAccess {
@@ -407,6 +415,41 @@ export const ConversationPreview = ({
 		matrixRoomVersion
 	]);
 
+	// #2924: the room can reach the client (or leave it, with a replaced
+	// client) without an event this preview follows; the load below re-runs
+	// when a render finds that changed, so the loading state never stays.
+	const roomHeld = Boolean(
+		readableRoomId && chatTransportService.getMatrixRoom(readableRoomId)
+	);
+	// #2924: a message card opened while the client's first sync has not
+	// stored the room yet (FE#2694's `isMatrixRoomPending`) shows the loader,
+	// not "not available yet" — for at most MATRIX_ROOM_LOADING_MS, so a sync
+	// that never comes still ends in the notice. No client means no loader.
+	const roomLoading = Boolean(
+		readableRoomId &&
+			!roomHeld &&
+			chatTransportService.isMatrixRoomPending(readableRoomId)
+	);
+	// One wait per room and Matrix client, started once the lookups have
+	// answered (their own quiet wait does not use it up). Another room, or a
+	// replaced client (`matrixRoomVersion`), starts a fresh wait.
+	const loadingWait =
+		roomLoading && access?.settled !== false
+			? `${readableRoomId}|${matrixRoomVersion}`
+			: null;
+	const [gaveUpWait, setGaveUpWait] = useState<string | null>(null);
+	if (gaveUpWait !== null && gaveUpWait !== loadingWait) {
+		setGaveUpWait(null);
+	}
+	useEffect(() => {
+		if (!loadingWait) return undefined;
+		const timer = setTimeout(
+			() => setGaveUpWait(loadingWait),
+			MATRIX_ROOM_LOADING_MS
+		);
+		return () => clearTimeout(timer);
+	}, [loadingWait]);
+
 	useEffect(() => {
 		loadMessages();
 		if (!readableRoomId) {
@@ -421,7 +464,9 @@ export const ConversationPreview = ({
 		return () => {
 			detach?.();
 		};
-	}, [readableRoomId, loadMessages]);
+		// roomHeld: read again when the room reaches or leaves the client.
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [readableRoomId, loadMessages, roomHeld]);
 
 	const agencyFeatures = useSessionAgencyPolicy(
 		roomId ?? undefined,
@@ -584,14 +629,26 @@ export const ConversationPreview = ({
 	// #2924: pending lookups fail closed as "not yours". Showing that as a
 	// notice made the pane flip notice → chat on every click; a quiet busy
 	// pane changes once, to the settled result.
-	if (access?.settled === false) {
-		return (
-			<div className="conversationPreview conversationPreview--empty conversationPreview--pending">
+	// One pending pane with exactly one status: quiet for the short lookup
+	// wait, the shared loader (shown at once) while the room loads.
+	const pendingPane = (visibleLoader: boolean) => (
+		<div className="conversationPreview conversationPreview--empty conversationPreview--pending">
+			{visibleLoader ? (
+				<Loading
+					layout="section"
+					size="medium"
+					delayMs={0}
+					label={translate('notifications.center.preview.loading')}
+				/>
+			) : (
 				<output className="conversationPreview__notice sr-only">
 					{translate('notifications.center.preview.loading')}
 				</output>
-			</div>
-		);
+			)}
+		</div>
+	);
+	if (access?.settled === false) {
+		return pendingPane(false);
 	}
 
 	// #924: a curtained case shows nothing of the conversation.
@@ -607,6 +664,18 @@ export const ConversationPreview = ({
 				{openButton}
 			</div>
 		);
+	}
+
+	// #2924: the client holds the room, but its messages are read after this
+	// render; or its first sync has not stored the room yet. Saying "not
+	// available yet" then made the pane flip notice → chat. The shared loader
+	// shows instead; the lookups' own short wait above stays quiet.
+	if (
+		!roomAvailable &&
+		activeSession &&
+		(roomHeld || (roomLoading && gaveUpWait !== loadingWait))
+	) {
+		return pendingPane(true);
 	}
 
 	if (!roomId || !roomAvailable || !activeSession) {
