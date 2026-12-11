@@ -1,3 +1,4 @@
+import { isString } from 'lodash';
 import type { UserDataInterface } from '../../globalState/interfaces';
 import {
 	STATUS_ACTIVE,
@@ -72,6 +73,8 @@ import type { AddSupervisorRequest } from '../../api/apiAddSessionSupervisor';
 // The roster as the app reads it: `matrixUserId` is not in the generated DTO.
 import type { Consultant } from '../../api/apiGetAgencyConsultantList';
 import type {
+	CaseHandoverBatchResult,
+	CaseHandoverOperation,
 	CaseHandoverOfferInput,
 	CaseHandoverReason,
 	CaseHandoverRecipient,
@@ -588,10 +591,11 @@ export const createFakeRestBackend = ({
 		});
 	};
 
-	const handoverReasons = (): CaseHandoverReason[] =>
+	const handoverReasons: CaseHandoverReason[] =
 		CASE_HANDOVER_REASON_CODES.map((code) => ({
 			code,
 			label: code,
+			explanationLevel: code === 'PLANNED_ABSENCE' ? 'REQUIRED' : 'OFF',
 			clientConsent: 'NONE',
 			clientConsentRequired: false,
 			accessAllowed: true
@@ -651,8 +655,15 @@ export const createFakeRestBackend = ({
 	const requestAccess = (
 		body: Pick<CaseHandoverOfferInput, 'reasonCode' | 'explanation'> | null
 	) => {
-		if (!body?.reasonCode || !body.explanation?.trim()) {
-			return noContent();
+		const reason = handoverReasons.find(
+			({ code }) => code === body?.reasonCode
+		);
+		if (
+			!reason ||
+			(reason.explanationLevel === 'REQUIRED' &&
+				(!isString(body?.explanation) || !body.explanation.trim()))
+		) {
+			return null;
 		}
 		if (!accessRequest) {
 			accessRequest = handoverStatus(PRACTICE_COLLEAGUE_SESSION_ID, {
@@ -661,13 +672,47 @@ export const createFakeRestBackend = ({
 				direction: 'PULL',
 				initiatorConsultantId: counsellor.userId,
 				recipientConsultantId: script.cast.colleague.id,
-				reasonCode: body.reasonCode,
+				reasonCode: reason.code,
 				accessType: 'TAKEOVER',
 				createdAt: new Date(now()).toISOString()
 			});
 			hooks.onCaseHandoverRequested?.(accessRequest.requestId!);
 		}
-		return ok(accessRequest);
+		return accessRequest;
+	};
+
+	const requestBatchAccess = (
+		body:
+			| (Pick<CaseHandoverOfferInput, 'reasonCode' | 'explanation'> & {
+					operations: CaseHandoverOperation[];
+			  })
+			| null
+	) => {
+		const operations = body?.operations;
+		// Reject the whole batch before creating any request if it addresses a real case.
+		if (
+			!Array.isArray(operations) ||
+			!operations.length ||
+			!operations.every(
+				(operation) =>
+					operation?.sessionId === PRACTICE_COLLEAGUE_SESSION_ID &&
+					isString(operation.operationId) &&
+					operation.operationId.trim().length > 0
+			)
+		) {
+			return null;
+		}
+		const status = requestAccess(body);
+		return status
+			? ok(
+					operations.map(({ sessionId, operationId }) => ({
+						sessionId,
+						operationId,
+						success: true,
+						status
+					})) satisfies CaseHandoverBatchResult[]
+				)
+			: null;
 	};
 
 	const caseHandoverPath = (suffix = '') =>
@@ -699,7 +744,10 @@ export const createFakeRestBackend = ({
 		addedDate: new Date(now()).toISOString(),
 		// ADR-008: one side room per case, whoever supervises it.
 		matrixRoomId: PRACTICE_SUPERVISION_ROOM_ID,
-		notes
+		notes,
+		// UserService decodes a free-text note into `justification` too
+		// (SessionSupervisorController: notes = justification = decoded text).
+		justification: notes
 	});
 
 	/**
@@ -1033,7 +1081,14 @@ export const createFakeRestBackend = ({
 			method: 'GET',
 			path: at(endpoints.caseHandoverReasons),
 			viewWide: true,
-			handle: () => ok(handoverReasons())
+			handle: () => ok(handoverReasons)
+		},
+		{
+			method: 'POST',
+			path: at(endpoints.caseHandoverBatch),
+			viewWide: true,
+			practiceOnlyWrite: true,
+			handle: async ({ body }) => requestBatchAccess(await body())
 		},
 		{
 			method: 'GET',
@@ -1046,8 +1101,11 @@ export const createFakeRestBackend = ({
 		{
 			method: 'POST',
 			path: caseHandoverPath(),
-			handle: async ({ body }, [, id]) =>
-				isColleagueCase(id) ? requestAccess(await body()) : null
+			handle: async ({ body }, [, id]) => {
+				if (!isColleagueCase(id)) return null;
+				const status = requestAccess(await body());
+				return status ? ok(status) : noContent();
+			}
 		},
 		{
 			method: 'GET',

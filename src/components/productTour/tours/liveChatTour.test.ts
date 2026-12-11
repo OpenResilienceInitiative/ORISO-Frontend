@@ -11,21 +11,26 @@ describe('consultant-live-chat', () => {
 		LIVE_CHAT_TOUR_VERSION
 	);
 
-	it('is version 3: the practice rendering (FE#2545) shares id and version, and now ends the chat too', () => {
-		expect(LIVE_CHAT_TOUR_VERSION).toBe(3);
+	it('uses version 4 in both renderings so completed learners can see the new preference step', () => {
+		expect(LIVE_CHAT_TOUR_VERSION).toBe(4);
 	});
 
-	it('walks settings → rail toggle → queue → accept, centred at both ends', () => {
+	it('walks availability, queue and chat before showing the optional placement setting', () => {
 		expect(consultantLiveChatTour.steps.map((step) => step.id)).toEqual([
 			'intro',
 			'availability-settings',
-			'availability-toggle',
 			'queue',
 			'accept',
-			'done'
+			'done',
+			'sidebar-preference'
 		]);
 		expect(consultantLiveChatTour.steps[0].target).toBe('');
-		expect(consultantLiveChatTour.steps.at(-1)?.target).toBe('');
+		expect(consultantLiveChatTour.steps.at(-1)?.target).toBe(
+			'livechat-sidebar-preference'
+		);
+		expect(
+			consultantLiveChatTour.steps.some(({ advanceOn }) => advanceOn)
+		).toBe(false);
 	});
 
 	it('makes only the content-dependent steps optional', () => {
@@ -33,7 +38,7 @@ describe('consultant-live-chat', () => {
 			consultantLiveChatTour.steps
 				.filter((step) => step.optional)
 				.map((step) => step.id)
-		).toEqual(['availability-toggle', 'queue', 'accept']);
+		).toEqual(['queue', 'accept']);
 	});
 
 	it('anchors the queue on the live-chat filter chip', () => {

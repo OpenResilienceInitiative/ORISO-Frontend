@@ -6,6 +6,8 @@
  * watch-only Einführung runs under the same id.
  */
 export const PRACTICE_INTRO_TOUR_ID = 'consultant-walkthrough';
+/** The Mail-Beratung tour handles an incoming enquiry in the practice world. */
+export const PRACTICE_MAIL_COUNSELLING_TOUR_ID = 'consultant-mail-counselling';
 /**
  * FE#2545: the Supervision topic tour. The id of the old card F2 ("Übung:
  * Supervision hinzufügen"), already on the UserService allowlist; version 2
@@ -31,10 +33,8 @@ export const PRACTICE_LIVE_CHAT_TOUR_ID = 'consultant-live-chat';
  */
 export const PRACTICE_GROUP_CIRCLE_TOUR_ID = 'consultant-group-circle';
 /**
- * FE#2545: the Kalender topic tour. Where practice is open the counsellor
- * enters appointments, a Terminlink, a Sperrzeit and automatic confirmation
- * in a practice calendar; elsewhere the Help list keeps its explanation tour
- * under the same id.
+ * The Kalender exercise uses the existing progress id. It is offered only
+ * where the practice calendar can host appointments and settings safely.
  */
 export const PRACTICE_CALENDAR_TOUR_ID = 'consultant-calendar';
 /**
@@ -71,6 +71,7 @@ export const PRACTICE_GROUP_CIRCLE_EDIT_STEP_ID = 'edit';
  */
 export const PRACTICE_TOUR_IDS = [
 	PRACTICE_INTRO_TOUR_ID,
+	PRACTICE_MAIL_COUNSELLING_TOUR_ID,
 	PRACTICE_SUPERVISION_TOUR_ID,
 	PRACTICE_CASE_HANDOVER_TOUR_ID,
 	PRACTICE_LIVE_CHAT_TOUR_ID,

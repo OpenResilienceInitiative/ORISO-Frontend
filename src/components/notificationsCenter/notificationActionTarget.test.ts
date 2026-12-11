@@ -233,6 +233,7 @@ describe('shared params contract (#846)', () => {
 				'requesterName',
 				'initiatorName',
 				'accessType',
+				'handBack',
 				'threadRootId',
 				'mentioned',
 				'seriesId',
@@ -257,7 +258,10 @@ describe('shared params contract (#846)', () => {
 				'important',
 				'title',
 				'text',
-				'linkId'
+				'linkId',
+				// ORISO-UserService#1874: an id, never the appointment's time.
+				'appointmentId',
+				'reason'
 			].sort()
 		);
 	});

@@ -204,13 +204,17 @@ export const storybookGroupRoomMembers = [
  * room membership when building the audience options.
  */
 export const buildMockMatrixClientService = (
-	members: Array<{ userId: string; name: string }>
+	members: Array<{ userId: string; name: string; membership?: string }>
 ) =>
 	({
 		getClient: () => ({
 			getRoom: () => ({
 				getMembers: () => members,
-				getJoinedMembers: () => members
+				// Without a membership a member counts as joined.
+				getJoinedMembers: () =>
+					members.filter(
+						(member) => (member.membership ?? 'join') === 'join'
+					)
 			})
 		})
 	}) as any;
@@ -397,7 +401,7 @@ export function ComposerStoryDecorator({
 	children
 }: {
 	activeSession?: any;
-	roomMembers?: Array<{ userId: string; name: string }>;
+	roomMembers?: Array<{ userId: string; name: string; membership?: string }>;
 	/** Override the signed-in user; defaults to the consultant. Asker-only
 	 *  chrome such as the absence banner needs an asker here. */
 	userData?: any;

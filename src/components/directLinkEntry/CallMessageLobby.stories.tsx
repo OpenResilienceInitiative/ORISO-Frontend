@@ -293,10 +293,14 @@ const expectSettled = async (canvasElement: HTMLElement) => {
 
 /** Phone: the lobby sits on the bottom edge, full width. */
 const expectBottomSheet = async (canvasElement: HTMLElement) => {
-	const box = (await lobby(canvasElement)).getBoundingClientRect();
+	const sheet = await lobby(canvasElement);
 	const view = canvasElement.ownerDocument.defaultView!;
-	await expect(Math.round(box.bottom)).toBe(view.innerHeight);
-	await expect(Math.round(box.width)).toBe(view.innerWidth);
+	// The house bottom sheet slides up (B14): measure once it has arrived.
+	await waitFor(() => {
+		const box = sheet.getBoundingClientRect();
+		expect(Math.round(box.bottom)).toBe(view.innerHeight);
+		expect(Math.round(box.width)).toBe(view.innerWidth);
+	});
 };
 
 /** Desktop: a dialog in the middle of the screen, not a sheet. */
@@ -350,6 +354,31 @@ export const WaitThenLetIn: Story = {
 	}
 };
 
+/**
+ * B14 review (9 Dec 2026): on "Beitreten", as on the link, "Nachricht
+ * hinterlassen" is there from the first second of waiting, not only after
+ * a refusal. Pressing it stops waiting and leaves the person in the chat.
+ */
+export const WaitLeaveMessage: Story = {
+	name: '1b · … knocking → "Stattdessen Nachricht hinterlassen" from the first second (B14)',
+	globals: desktop1440Globals,
+	beforeEach: () => setUp({ api: { knockAnswers: ['PENDING'] } }),
+	play: async ({ canvasElement }) => {
+		const body = page(canvasElement);
+		await checkThenJoin(canvasElement);
+		await expectKnocking(canvasElement);
+		const leave = await body.findByRole('button', {
+			name: 'Stattdessen Nachricht hinterlassen'
+		});
+		await expectVisible(leave);
+		await userEvent.click(leave);
+		await waitFor(() =>
+			expect(body.queryByTestId('knock-wait-dialog')).toBeNull()
+		);
+		await expect(joinCalls()).toHaveLength(0);
+	}
+};
+
 export const WaitPhone: Story = {
 	name: '2 · Beitreten → check, then waiting, as a bottom sheet (phone 390)',
 	globals: phone390Globals,
@@ -377,7 +406,7 @@ export const TurnedDown: Story = {
 				).toBeVisible(),
 			{ timeout: 5000 }
 		);
-		await userEvent.click(body.getByTestId('knock-wait-close'));
+		await userEvent.click(body.getByTestId('m3-dialog-close'));
 		await waitFor(() =>
 			expect(body.queryByTestId('knock-wait-dialog')).toBeNull()
 		);
@@ -388,6 +417,34 @@ export const TurnedDown: Story = {
 				name: /Beitreten|Join call/
 			})
 		);
+	}
+};
+
+/**
+ * B14 (Frank, 8 Dec 2026): a refusal is never a dead end. "Nachricht
+ * hinterlassen" closes the window and leaves the person in this
+ * conversation, where the counsellor answers.
+ */
+export const TurnedDownLeaveMessage: Story = {
+	name: '3b · … turned down → "Nachricht hinterlassen" closes into the chat, no call (B14)',
+	globals: desktop1440Globals,
+	beforeEach: () => setUp({ api: { knockAnswers: ['PENDING', 'DECLINED'] } }),
+	play: async ({ canvasElement }) => {
+		const body = page(canvasElement);
+		await checkThenJoin(canvasElement);
+		const leave = await body.findByRole(
+			'button',
+			{ name: 'Nachricht hinterlassen' },
+			{ timeout: 5000 }
+		);
+		// The ✕ closes; the two decisions sit side by side (Frank, 9 Dec).
+		await expect(body.queryByTestId('knock-wait-close')).toBeNull();
+		await expectVisible(body.getByTestId('m3-dialog-close'));
+		await userEvent.click(leave);
+		await waitFor(() =>
+			expect(body.queryByTestId('knock-wait-dialog')).toBeNull()
+		);
+		await expect(joinCalls()).toHaveLength(0);
 	}
 };
 
@@ -442,11 +499,11 @@ export const TurnedDownBeforeOnAnotherDevice: Story = {
 			await body.findByRole('heading', { name: 'Gerade geht es nicht' })
 		);
 		await expect(body.getAllByTestId('knock-wait-dialog')).toHaveLength(1);
-		// Without the link this device cannot knock again: only "Schließen".
+		// Without the link this device cannot knock again: only the ✕.
 		await expect(body.queryByTestId('knock-wait-again')).toBeNull();
 		// The server would refuse the call: it is never opened.
 		await expect(joinCalls()).toHaveLength(0);
-		await userEvent.click(body.getByTestId('knock-wait-close'));
+		await userEvent.click(body.getByTestId('m3-dialog-close'));
 		await waitFor(() =>
 			expect(body.queryByTestId('knock-wait-dialog')).toBeNull()
 		);

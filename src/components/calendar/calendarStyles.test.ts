@@ -16,6 +16,18 @@ const settings = read('src/resources/styles/settings.scss');
 const pillPath = 'src/resources/styles/_listEntryPill.scss';
 
 describe('calendar stylesheet', () => {
+	// Staging 2026-12-04: opened from the Supervision side chat, before the
+	// calendar page had loaded, the form showed "MitDeveloper Supervisor".
+	it('is loaded by the colleague form itself, outside the calendar page', () => {
+		const form = read(
+			'src/components/calendar/ColleagueAppointmentForm.tsx'
+		);
+		expect(form).toMatch(/^import '\.\/calendar\.styles\.scss';$/m);
+		expect(calendar).toMatch(
+			/\.calendarDialog__fixedColleague \{[^}]*flex-direction: column;/
+		);
+	});
+
 	it('takes its focus ring from the shared list-item styles', () => {
 		expect(listItemSelection).toMatch(/@mixin control-focus-ring\(/);
 		expect(calendar).not.toMatch(/@mixin [\w-]*focus/);
@@ -64,5 +76,34 @@ describe('calendar stylesheet', () => {
 		expect(calendar).not.toMatch(/@media \(width >= 600px\)/);
 		expect(calendar).not.toMatch(/@media \(max-width: 899px\)/);
 		expect(calendar).not.toMatch(/@media[^{]*\d+px/);
+	});
+	// FE#2755 QA (9 Dec 2026): the kind glyph on its red plate took the grey
+	// of the compact list and the dark ink of the next appointment's light
+	// fill. Those inks may colour every other icon in the row, never the
+	// plate's; the stories `PlateGlyph*` measure the contrast.
+	it('leaves the plate glyph its own ink in the compact list and the soon row (FE#2755)', () => {
+		const block = (start: string) => {
+			const from = calendar.indexOf(start);
+			expect(from).toBeGreaterThan(-1);
+			const end = calendar.indexOf('\n}', from);
+			return calendar.slice(from, end);
+		};
+		const soonFrom = calendar.indexOf(
+			'&.calEntry--soon {',
+			calendar.indexOf('.calEntry.calEntry--listRow {')
+		);
+		const soon = calendar.slice(
+			soonFrom,
+			calendar.indexOf('\n\t}', soonFrom)
+		);
+		const compact = block('.calendarView--compact .calEntry__listOpen {');
+		// A bare `.calEntry__icon` in a rule that sets `color` reaches the plate.
+		const colouredBareIcon =
+			/\.calEntry__icon(?![\w-]|:not\(\.calEntry__icon--plate\))[^{]*\{[^}]*\bcolor:/;
+		expect(soon).not.toMatch(colouredBareIcon);
+		expect(compact).not.toMatch(colouredBareIcon);
+		expect(calendar).toMatch(
+			/\.calEntry \.calEntry__icon\.calEntry__icon--plate \{[^}]*color: var\(--m3-on-primary,/
+		);
 	});
 });

@@ -215,7 +215,8 @@ describe('createSupervisionPeopleSource', () => {
 				1,
 				'selma',
 				'Different focus',
-				true
+				true,
+				false
 			);
 			expect(apiRemoveSessionSupervisor).not.toHaveBeenCalled();
 			expect(apiAddSessionSupervisor).not.toHaveBeenCalled();
@@ -247,6 +248,7 @@ describe('createSupervisionPeopleSource', () => {
 				1,
 				'selma',
 				'x',
+				false,
 				false
 			);
 		});

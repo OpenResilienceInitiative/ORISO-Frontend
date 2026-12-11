@@ -141,6 +141,35 @@ describe('WaitingGuestNotice (nobody is in a call yet)', () => {
 		);
 	});
 
+	it('lets nobody in while the call is still starting, nor when it then fails', async () => {
+		// Dev, 4 Dec 2026: the person was let in, but no call started.
+		let finish!: (started: boolean) => void;
+		const transport = createFakeCallKnockTransport([
+			knock(86, 294, 'giraffe_alva_3914')
+		]);
+		render(
+			<WaitingGuestNotice
+				conversations={[conversation(294)]}
+				onEnterCall={() =>
+					new Promise<boolean>((resolve) => {
+						finish = resolve;
+					})
+				}
+				transport={transport}
+				playSound={vi.fn()}
+			/>
+		);
+		await userEvent.click(await screen.findByTestId('call-knock-admit'));
+		await act(async () => undefined);
+		expect(transport.decisions).toEqual([]);
+
+		await act(async () => finish(false));
+		expect(transport.decisions).toEqual([]);
+		expect(screen.getByTestId('call-knock-name').textContent).toContain(
+			'giraffe_alva_3914'
+		);
+	});
+
 	it('finds the person who still waits among conversations that were answered', async () => {
 		// Six conversations knocked today; only the oldest still waits.
 		const all = [1, 2, 3, 4, 5, 6].map(conversation);

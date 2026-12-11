@@ -123,6 +123,8 @@ export interface EventActionParams {
 	initiatorName?: string | null;
 	/** Frozen server handover semantics; never inferred from a reason label. */
 	accessType?: 'CO_ACCESS' | 'TAKEOVER' | null;
+	/** #2934: the case went back to a counsellor who had it before. */
+	handBack?: boolean;
 	/** Agency the enquiry belongs to (request events). */
 	agencyId?: string | number | null;
 	/** Main topic of the enquiry (request events). */
@@ -131,8 +133,13 @@ export interface EventActionParams {
 	consultingTypeId?: string | number | null;
 	/** Occurrence index for recurring group chats. */
 	occurrenceIndex?: string | number | null;
-	/** ISO start timestamp for group-chat occurrences. */
+	/** ISO start timestamp for group-chat occurrences. No longer emitted (ORISO-UserService#1874). */
 	start?: string | null;
+	/**
+	 * ORISO-UserService#1874: the appointment the event is about. Its time is
+	 * not in the plaintext feed; the card loads it by this id.
+	 */
+	appointmentId?: string | null;
 	/**
 	 * Base path for the signed-in user's conversation list, e.g.
 	 * `/sessions/consultant/sessionView` or `/sessions/user/view`. The consumer

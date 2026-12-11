@@ -144,6 +144,8 @@ import {
 	OWN_LIST_COLUMN_MIN_PX
 } from './CalendarColleagueList';
 import { CalendarPager } from './CalendarPager';
+import { CalendarRetentionNotice } from './CalendarRetentionNotice';
+import { isDayBeforeRetention } from './appointmentRetention';
 import {
 	GRID_SLOT_PX,
 	SPLIT_SLOT_PX,
@@ -228,6 +230,9 @@ import {
 	type CalendarBandCardProps
 } from './CalendarBandCard';
 import { M3Dialog } from '../m3Dialog/M3Dialog';
+import { PRACTICE_CALENDAR_TOUR_ID } from '../../practice/practiceTourIds';
+import { usePracticeControlsElement } from '../../practice/usePracticeControlsElement';
+import { usePracticeTourProgress } from '../../practice/usePracticeTourProgress';
 import { entryFitsNames, type QuickKind } from './calendarQuickEntry';
 import { useLiveNow } from './useLiveNow';
 import '../sessionsList/sessionsList.styles.scss';
@@ -850,6 +855,13 @@ export const CalendarPage = ({
 	/** A new entry onto other entries, made outside a dialog, waits too. */
 	/** "Absagen" asks first: the advice seeker is told at once (test C10). */
 	const [cancelAsk, setCancelAsk] = useState<CalendarEntry | null>(null);
+	const practiceProgress = usePracticeTourProgress();
+	const practiceControls = usePracticeControlsElement(
+		practiceProgress?.tourId === PRACTICE_CALENDAR_TOUR_ID &&
+			(Boolean(cancelAsk) ||
+				dialog?.type === 'workingHours' ||
+				dialog?.type === 'consultationHours')
+	);
 	/** FE#2597 *34: the list row whose Termin-Info is open. */
 	const [info, setInfo] = useState<CalendarEntry | null>(null);
 	/** Where focus goes back to when the Termin-Info closes. */
@@ -1307,6 +1319,13 @@ export const CalendarPage = ({
 			onRangeChange?.(start, end);
 		},
 		[controller, onRangeChange]
+	);
+
+	/* ADR-042 §5: a range reaching before the retention period says why it
+	   is empty; "Im Kalender öffnen" on an old card lands here too. */
+	const beforeRetention = isDayBeforeRetention(
+		split ? anchorDate : (shownRange?.start ?? anchorDate),
+		now
 	);
 
 	const locale = calendarLocale(i18n.language);
@@ -3338,6 +3357,7 @@ export const CalendarPage = ({
 						</button>
 					</div>
 				)}
+				{beforeRetention && <CalendarRetentionNotice />}
 				<CalendarPager
 					onPage={page}
 					enabled={!compact && !splitOverflows && !listOverflows}
@@ -4124,6 +4144,7 @@ export const CalendarPage = ({
 					holidayRegion={holidayRegion}
 					now={now}
 					fullScreen={compact}
+					reachableOutside={practiceControls}
 					onSave={(hours, region) => {
 						setDialog(null);
 						const next = summarise(hours);
@@ -4145,6 +4166,7 @@ export const CalendarPage = ({
 						open
 						hours={consultationHours}
 						fullScreen={compact}
+						reachableOutside={practiceControls}
 						saving={savingConsultationHours}
 						onSave={saveConsultationHours}
 						onClose={() => {
@@ -4210,6 +4232,7 @@ export const CalendarPage = ({
 				<M3Dialog
 					open
 					data-testid="calendar-cancel-dialog"
+					reachableOutside={practiceControls}
 					title={t('calendar.cancelAsk.title')}
 					description={t(
 						cancelAsk.meeting

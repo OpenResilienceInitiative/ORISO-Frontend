@@ -173,8 +173,10 @@ describe('AppointmentDateDialog', () => {
 	});
 
 	it.each([
-		['end equal to start', '2026-11-05', 14, 14, 'order'],
-		['end before start', '2026-11-05', 14, 13, 'order'],
+		// An Ende not after the Beginn is the next day (Frank, 2026-12-04):
+		// 24 and 23 hours are past the 12-hour maximum.
+		['end equal to start', '2026-11-05', 14, 14, 'tooLong'],
+		['end before start', '2026-11-05', 14, 13, 'tooLong'],
 		['a time already past today', '2026-11-03', 9, 10, 'past']
 	])('refuses %s', async (_name, date, start, end, error) => {
 		open();
@@ -188,6 +190,28 @@ describe('AppointmentDateDialog', () => {
 		);
 		expect(create).not.toHaveBeenCalled();
 		expect(onClose).not.toHaveBeenCalled();
+	});
+
+	it('moves an appointment to 23:00–00:30 after one question (Frank, 2026-12-04)', async () => {
+		open({
+			start: new Date(local(6, 9)),
+			end: new Date(local(6, 10)),
+			booking: { appointmentId: 'a-1' }
+		} as unknown as FutureEntry);
+		setField('date', '2026-11-05');
+		setTime('start', 23);
+		setField('end', '00:30');
+		await clickButton(`${KEYS}.moveAction`);
+		expect(move).not.toHaveBeenCalled();
+		expect(
+			screen.getByTestId('appointment-next-day-question').textContent
+		).toBe('appointmentRange.confirm');
+
+		await clickButton('appointmentRange.confirmYes');
+		expect(move).toHaveBeenCalledWith(4401, 'a-1', {
+			startTime: local(5, 23),
+			endTime: local(6, 0, 30)
+		});
 	});
 
 	it('refuses an empty time field', async () => {

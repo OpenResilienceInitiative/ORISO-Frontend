@@ -17,6 +17,7 @@ import { OrisoCalendar } from '../form/OrisoCalendar';
 import { OrisoTimePicker } from '../form/OrisoTimePicker';
 import { M3Dialog } from '../m3Dialog/M3Dialog';
 import { OrisoPersonSelect } from '../form/OrisoPersonSelect';
+import { colleagueAvatarIdentityOf } from './calendarAvatar';
 import { AppointmentKindTiles } from './AppointmentKindTiles';
 import { FacetIcon } from './CalendarEntryGlyph';
 import type { AppointmentFormProps, DialogForm } from './dialogForm';
@@ -31,6 +32,12 @@ import {
 	type Colleague
 } from './calendarModel';
 import { useDayLabels, useEntryLabel, useRangeFormat } from './useEntryLabel';
+import { clockRange, MAX_APPOINTMENT_MINUTES } from './clockRange';
+import { useNextDayConfirmation } from './useNextDayConfirmation';
+// The form carries the calendarDialog classes: it is also opened outside
+// the calendar page (Supervision side chat, FE#2494), where nothing else
+// loads them ("MitDeveloper Supervisor" on Staging, 2026-12-04).
+import './calendar.styles.scss';
 
 const join = (day: Dayjs | null, time: Dayjs | null, original?: Date) => {
 	if (!day || !time) return undefined;
@@ -44,6 +51,13 @@ const join = (day: Dayjs | null, time: Dayjs | null, original?: Date) => {
 		? original
 		: minute.toDate();
 };
+
+/** The picker's clock time is the stored one's, to the minute. */
+const sameClock = (time: Dayjs | null, at?: Date) =>
+	!!time &&
+	!!at &&
+	time.hour() === at.getHours() &&
+	time.minute() === at.getMinutes();
 
 const ONSITE_ONLY: AppointmentKind[] = ['onsite'];
 
@@ -134,14 +148,29 @@ export const useColleagueAppointmentForm = ({
 	// A kind that is not offered is never saved: fall back to the first one.
 	const chosenKind: AppointmentKind = kinds.includes(kind) ? kind : kinds[0];
 
+	// A timed slot, or an edit whose clock times are unchanged, keeps its
+	// day span (an edit may move it to another day). Otherwise the Ende is
+	// on the Beginn's day, or on the next one when it is not later
+	// (clockRange, Frank 2026-12-04).
+	const keepsSpan =
+		timed ||
+		(!!initialIds &&
+			sameClock(start, slot?.start) &&
+			sameClock(end, slot?.end));
+	const picked =
+		!keepsSpan && day && start && end
+			? clockRange(day, start, end)
+			: undefined;
 	const draft: Partial<AppointmentDraft> = {
 		type: 'appointment',
 		start: join(day, start, initialIds ? slot?.start : undefined),
-		end: join(
-			day ? day.add(span, 'day') : null,
-			end,
-			initialIds ? slot?.end : undefined
-		),
+		end: picked
+			? picked.end
+			: join(
+					day ? day.add(span, 'day') : null,
+					end,
+					initialIds ? slot?.end : undefined
+				),
 		kind: chosenKind,
 		colleagueId: colleagueId || undefined,
 		...(ids.length > 1 && { colleagueIds: ids })
@@ -151,7 +180,12 @@ export const useColleagueAppointmentForm = ({
 		initialIds &&
 		slot &&
 		(slot.start <= now || (draft.start && draft.start <= now));
-	const checked = locked ? 'past' : draftError(draft, now);
+	const checked = locked
+		? 'past'
+		: draftError(draft, now, picked ? MAX_APPOINTMENT_MINUTES : undefined);
+	const nextDay = useNextDayConfirmation(draft.start, draft.end, {
+		ask: !!picked
+	});
 	const error = checked === 'conversation' ? 'colleague' : checked;
 	const conflicts = useMemo(
 		() =>
@@ -171,6 +205,7 @@ export const useColleagueAppointmentForm = ({
 			setShowError(true);
 			return;
 		}
+		if (!nextDay.confirm()) return;
 		onSave(draft as AppointmentDraft);
 	};
 
@@ -188,13 +223,15 @@ export const useColleagueAppointmentForm = ({
 		actions: [
 			{ label: t('app.cancel'), onClick: onClose },
 			{
-				label: t(
-					conflicts.length
-						? 'calendar.dialog.saveAnyway'
-						: initialIds
-							? 'app.save'
-							: 'calendar.dialog.save'
-				),
+				label: nextDay.asking
+					? nextDay.confirmLabel
+					: t(
+							conflicts.length
+								? 'calendar.dialog.saveAnyway'
+								: initialIds
+									? 'app.save'
+									: 'calendar.dialog.save'
+						),
 				onClick: save,
 				primary: true,
 				testId: 'calendar-appointment-save'
@@ -267,7 +304,11 @@ export const useColleagueAppointmentForm = ({
 												]
 													.filter(Boolean)
 													.join(' · ') || undefined,
-											keywords: [c.agencyName]
+											keywords: [c.agencyName],
+											// US#1849: as every counsellor, the
+											// motif they picked, else initials;
+											// never the seekers' derived animal.
+											avatar: colleagueAvatarIdentityOf(c)
 										}))}
 									onChange={(next) =>
 										selectColleague(key, next)
@@ -318,6 +359,7 @@ export const useColleagueAppointmentForm = ({
 								ampm={false}
 								value={end}
 								onChange={setEnd}
+								helperText={nextDay.hint}
 								cancelLabel={t('app.cancel')}
 							/>
 						</div>
@@ -339,6 +381,15 @@ export const useColleagueAppointmentForm = ({
 									)
 									.join(', ')
 							})}
+						</p>
+					)}
+					{nextDay.question && (
+						<p
+							className="calendarDialog__question"
+							role="alert"
+							data-testid="appointment-next-day-question"
+						>
+							{nextDay.question}
 						</p>
 					)}
 					{showError && error && (
