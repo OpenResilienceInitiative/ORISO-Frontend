@@ -5911,9 +5911,6 @@
 			"duration": "Duration: {{duration}}"
 		},
 		"button": {
-			"answerCall": "Accept audio call",
-			"answerVideoCall": "Accept video call",
-			"rejectCall": "Reject call",
 			"startCall": "Start audio call",
 			"startVideoCall": "Start video call"
 		},
@@ -5956,16 +5953,10 @@
 			"nextRequested": "Your requested appointment"
 		},
 		"incomingCall": {
-			"description": "calls...",
 			"ignored": "has been trying to reach you.",
 			"rejected": {
 				"prefix": "You have tried",
 				"suffix": "to reach."
-			},
-			"unsupported": {
-				"button": "Open help",
-				"description": "{{username}} tries to call you",
-				"hint": "Your browser does not meet the necessary security requirements. Please use a different browser so that you can participate in video calls."
 			}
 		},
 		"info": "Call information",
@@ -7977,6 +7968,11 @@
 			"endsCurrent": "Answering ends your call with {{name}}.",
 			"answerAndEnd": "End call and answer",
 			"backToCall": "Back to the full call",
+			"moveGrip": "Move call",
+			"move": "Move",
+			"moveMenuHint": "Then arrow keys, Enter puts it down.",
+			"moveHint": "Moving the call. Arrow keys move the call, Enter puts it down, Escape puts it back.",
+			"placed": "Call put down.",
 			"speaking": "{{name}} is speaking",
 			"dockLabel": "Call with {{name}}",
 			"cameraHint": "Sound keeps going.",

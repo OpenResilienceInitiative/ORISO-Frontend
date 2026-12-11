@@ -5913,9 +5913,6 @@
 			"duration": "ንውሓት ግዜ፦ {{duration}}"
 		},
 		"button": {
-			"answerCall": "ቪድዮ ጻውዒት ተቐበል",
-			"answerVideoCall": "ቪድዮ ጻውዒት ተቐበል",
-			"rejectCall": "ቪድዮ ጻውዒት ምቕባል",
 			"startCall": "ናይ ድምጺ ጻውዒት ጀምር",
 			"startVideoCall": "ቪድዮ ጻውዒት ጀምር"
 		},
@@ -5958,16 +5955,10 @@
 			"nextRequested": "ዝሓተትካዮ ቈጸራ"
 		},
 		"incomingCall": {
-			"description": "ጻውዒታት...",
 			"ignored": "ክበጽሓካ ፈቲኑ።",
 			"rejected": {
 				"prefix": "ፈቲኖም",
 				"suffix": "ንምብጻሕ።"
-			},
-			"unsupported": {
-				"button": "ክፉት ሓገዝ",
-				"description": "{{username}} ክድውለልካ ይፍትን ኣሎ።",
-				"hint": "መርበብ ሓበሬታኻ ኣድላዪ ናይ ድሕነት ረቛሒታት ኣየማልእን እዩ። ኣብ ቪድዮ ጻውዒት ምእንቲ ክትሳተፉ በጃኹም ዝተፈላለየ መርበብ ሓበሬታ ተጠቐሙ።"
 			}
 		},
 		"info": "ሓበሬታ ጻውዒት።",
@@ -8036,6 +8027,11 @@
 			"endsCurrent": "እንተ መሊስኩም፡ ምስ {{name}} ዘሎኩም ዝርርብ ይውዳእ።",
 			"answerAndEnd": "ኣቋሪጽኩም ተቐበሉ",
 			"backToCall": "ናብ ምሉእ ርእይቶ ጻውዒት ተመለሱ",
+			"moveGrip": "ጻውዒት ኣግዕዝ",
+			"move": "ኣግዕዝ",
+			"moveMenuHint": "ድሕሪኡ ብመምልከቲ መፍትሕታት፡ Enter የቐምጦ።",
+			"moveHint": "ጻውዒት ይግዕዝ ኣሎ። መምልከቲ መፍትሕታት ጻውዒት የንቀሳቕሱ፡ Enter የቐምጦ፡ Escape ናብ ቦታኡ ይመልሶ።",
+			"placed": "ጻውዒት ተቐሚጡ።",
 			"speaking": "{{name}} ይዛረብ ኣሎ",
 			"dockLabel": "ምስ {{name}} ዝርርብ",
 			"cameraHint": "ድምጺ ይቕጽል።",

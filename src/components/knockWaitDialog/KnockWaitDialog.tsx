@@ -204,6 +204,7 @@ export const KnockWaitDialog = ({
 				label: t('knockWait.knockAgain'),
 				onClick: onKnockAgain,
 				primary: true,
+				call: 'answer',
 				testId: 'knock-wait-again'
 			}
 		: null;
@@ -264,6 +265,7 @@ export const KnockWaitDialog = ({
 					{
 						label: t('knockWait.waiting.cancel'),
 						onClick: onCancel,
+						call: 'hangup',
 						testId: 'knock-wait-cancel'
 					},
 					{
@@ -384,6 +386,7 @@ export const KnockWaitDialog = ({
 				{
 					label: t('knockWait.waiting.cancel'),
 					onClick: onCancel,
+					call: 'hangup',
 					testId: 'knock-wait-cancel'
 				}
 			];

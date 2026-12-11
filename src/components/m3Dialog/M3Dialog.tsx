@@ -17,6 +17,7 @@ import { useFloatingSnackbarPresence } from '../m3Snackbar/M3Snackbar';
 import { subscribeToTourEvent } from '../productTour/tourEvents';
 import { PRACTICE_TOUR_EVENTS } from '../../practice/practiceTourEvents';
 import './m3Dialog.styles.scss';
+import { ReactComponent as CallHandsetIcon } from '../../resources/img/icons/call.svg';
 
 export type M3DialogSeverity = 'info' | 'error';
 
@@ -31,6 +32,12 @@ export interface M3DialogAction {
 	busy?: boolean;
 	/** Overrides the generated `data-testid`. */
 	testId?: string;
+	/**
+	 * A call decision (FE#2926): `hangup` = stop waiting, decline (the
+	 * handset turned down); `answer` = knock again, join (the handset).
+	 * Same fills as the call buttons; the label stays visible.
+	 */
+	call?: 'hangup' | 'answer';
 }
 
 export interface M3DialogHero {
@@ -380,7 +387,9 @@ export const M3Dialog = ({
 									className={clsx(
 										'm3Dialog__action',
 										action.primary &&
-											'm3Dialog__action--primary'
+											'm3Dialog__action--primary',
+										action.call &&
+											`m3Dialog__action--${action.call}`
 									)}
 									disabled={action.disabled}
 									onClick={action.onClick}
@@ -393,6 +402,13 @@ export const M3Dialog = ({
 											thickness={5}
 											color="inherit"
 											aria-hidden
+										/>
+									)}
+									{action.call && !action.busy && (
+										<CallHandsetIcon
+											aria-hidden="true"
+											focusable="false"
+											className="m3Dialog__actionHandset"
 										/>
 									)}
 									{action.label}
