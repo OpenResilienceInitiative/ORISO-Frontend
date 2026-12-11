@@ -127,6 +127,7 @@ import { ReactComponent as ShieldPersonIcon } from '../../resources/img/icons/ti
 import { ReactComponent as KeyboardArrowUpIcon } from '../../resources/img/icons/keyboard_arrow_up.svg';
 import {
 	chatEndedTextKey,
+	isClientWordedHandBack,
 	isClientWordedTakeover,
 	parseMessagePrefixes,
 	SYSTEM_NOTIFICATION_USER_LEFT_CHAT,
@@ -1499,12 +1500,18 @@ export const MessageItemComponent = ({
 	   in when the server sent none. */
 	const systemNotificationBody = isInquiryAcceptedEvent
 		? acceptedDescription
-		: isClientWordedTakeover(parsedMessage) &&
-			  !parsedMessage.systemNotificationDescription?.trim()
-			? translate('caseHandover.systemMessage.tookOverBody', {
-					advisor: parsedMessage.systemNotificationUsername
-				})
-			: parsedMessage.systemNotificationDescription;
+		: isClientWordedHandBack(parsedMessage)
+			? parsedMessage.systemNotificationUsername
+				? translate('caseHandover.systemMessage.handBackBody', {
+						advisor: parsedMessage.systemNotificationUsername
+					})
+				: translate('caseHandover.systemMessage.handBackBodyNoName')
+			: isClientWordedTakeover(parsedMessage) &&
+				  !parsedMessage.systemNotificationDescription?.trim()
+				? translate('caseHandover.systemMessage.tookOverBody', {
+						advisor: parsedMessage.systemNotificationUsername
+					})
+				: parsedMessage.systemNotificationDescription;
 	const renderedMessageWithoutPrefix =
 		renderedMessage && passageBlurs?.length
 			? applyPassageBlursToHtml(renderedMessage, passageBlurs, {
@@ -2330,7 +2337,9 @@ export const MessageItemComponent = ({
 					? translate(
 							persistedHandoverGrant?.accessType === 'CO_ACCESS'
 								? 'caseHandover.consent.info.noticeTitle'
-								: 'caseHandover.systemMessage.tookOverTitle'
+								: isClientWordedHandBack(parsedMessage)
+									? 'caseHandover.systemMessage.handBackTitle'
+									: 'caseHandover.systemMessage.tookOverTitle'
 						)
 					: isInquiryAcceptedEvent
 						? translate('caseHandover.accepted.title')

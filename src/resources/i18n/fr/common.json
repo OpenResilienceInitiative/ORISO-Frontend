@@ -2729,6 +2729,11 @@
 				}
 			},
 			"caseHandoverGranted": {
+				"handBack": {
+					"title": "Votre personne consultante est de nouveau là pour vous",
+					"text": "Votre personne consultante {{toConsultantName}} est de nouveau là pour vous.",
+					"textNoName": "Votre précédente personne consultante est de nouveau là pour vous."
+				},
 				"title": "Une nouvelle personne consultante a repris le dossier",
 				"text": "Le transfert de dossier autorisé a été consigné.",
 				"coAccess": {
@@ -4755,6 +4760,9 @@
 			"explanation": "Explication : {{explanation}}",
 			"tookOverTitle": "Une nouvelle personne consultante a repris votre dossier",
 			"tookOverBody": "{{advisor}} poursuivra désormais votre accompagnement.",
+			"handBackTitle": "Votre personne consultante est de nouveau là pour vous",
+			"handBackBody": "Votre personne consultante {{advisor}} est de nouveau là pour vous.",
+			"handBackBodyNoName": "Votre précédente personne consultante est de nouveau là pour vous.",
 			"noActionNeeded": "Vous n'avez rien d'autre à faire",
 			"importantTitle": "Information importante",
 			"supervisionTitle": "Supervision activée !",

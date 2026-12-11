@@ -2757,6 +2757,11 @@
 				}
 			},
 			"caseHandoverGranted": {
+				"handBack": {
+					"title": "Ihre Beratungsperson ist wieder für Sie da",
+					"text": "Ihre Beratungsperson {{toConsultantName}} ist wieder für Sie da.",
+					"textNoName": "Ihre bisherige Beratungsperson ist wieder für Sie da."
+				},
 				"title": "Neue Beratungsperson hat den Fall übernommen",
 				"text": "Die berechtigte Fallübergabe wurde protokolliert.",
 				"coAccess": {
@@ -4782,6 +4787,9 @@
 			"explanation": "Erläuterung: {{explanation}}",
 			"tookOverTitle": "Neue Berater:in hat Ihren Fall übernommen",
 			"tookOverBody": "{{advisor}} führt Ihre Beratung ab jetzt weiter.",
+			"handBackTitle": "Ihre Beratungsperson ist wieder für Sie da",
+			"handBackBody": "Ihre Beratungsperson {{advisor}} ist wieder für Sie da.",
+			"handBackBodyNoName": "Ihre bisherige Beratungsperson ist wieder für Sie da.",
 			"noActionNeeded": "Sie müssen nichts weiter tun",
 			"importantTitle": "Wichtige Mitteilung",
 			"supervisionTitle": "Supervision aktiviert!",

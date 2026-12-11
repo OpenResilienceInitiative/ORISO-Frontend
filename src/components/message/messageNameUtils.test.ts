@@ -147,6 +147,22 @@ describe('resolveIncomingConsultantNameForAsker after a handover (#2934)', () =>
 		).toEqual({ displayName: 'Counsellor' });
 	});
 
+	// Dev, 11 Dec: the owner had no public name, so the bubble fell through to
+	// the Matrix name, the login "mona.simpson_at_trail.ist".
+	it('never shows the case owner by login when they have no public name', () => {
+		expect(
+			resolveIncomingConsultantNameForAsker({
+				sessionConsultantDisplayName: '',
+				senderIsAssignedConsultant: true,
+				isPublishableName: isPublishableCounsellorName,
+				neutralLabel: 'Counsellor',
+				matrixDisplayName: 'mona.simpson_at_trail.ist',
+				eventDisplayName: 'mona.simpson@trail.ist',
+				username: 'mona.simpson_at_trail.ist'
+			})
+		).toEqual({ displayName: 'Counsellor' });
+	});
+
 	it('keeps the session name for the case owner', () => {
 		expect(
 			resolveIncomingConsultantNameForAsker({

@@ -2729,6 +2729,11 @@
 				}
 			},
 			"caseHandoverGranted": {
+				"handBack": {
+					"title": "Danışmanınız yeniden sizin için burada",
+					"text": "Danışmanınız {{toConsultantName}} yeniden sizin için burada.",
+					"textNoName": "Önceki danışmanınız yeniden sizin için burada."
+				},
 				"title": "Yeni danışman vakayı devraldı",
 				"text": "Yetkili vaka devri kayda geçirildi.",
 				"coAccess": {
@@ -4755,6 +4760,9 @@
 			"explanation": "Açıklama: {{explanation}}",
 			"tookOverTitle": "Yeni danışman vakanızı devraldı",
 			"tookOverBody": "Danışmanlığınıza bundan sonra {{advisor}} devam edecek.",
+			"handBackTitle": "Danışmanınız yeniden sizin için burada",
+			"handBackBody": "Danışmanınız {{advisor}} yeniden sizin için burada.",
+			"handBackBodyNoName": "Önceki danışmanınız yeniden sizin için burada.",
 			"noActionNeeded": "Başka bir şey yapmanıza gerek yok",
 			"importantTitle": "Önemli bildirim",
 			"supervisionTitle": "Süpervizyon etkinleştirildi!",
