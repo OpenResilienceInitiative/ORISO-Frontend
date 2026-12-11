@@ -239,3 +239,62 @@ export const MenuInsideClippedColumn: StoryObj<typeof ThreadPennants> = {
 		await expect(menu.right).toBeLessThanOrEqual(column.right);
 	}
 };
+
+/**
+ * The advice seeker's header beside an open side panel (QA on Dev 11 Dec,
+ * #2848): the counselling centre with its postcode and the topic come first.
+ * The centre's name shortens with an ellipsis; the open thread's pennant and
+ * "+n" keep their room inside the column instead of running past it.
+ */
+export const BesideLongCentreName: StoryObj<typeof ThreadPennants> = {
+	globals: desktop,
+	render: (args) => (
+		<div style={{ padding: 12 }}>
+			<div
+				className="sessionInfo sessionInfo--conversation"
+				style={{ width: 320 }}
+			>
+				<div className="sessionInfo__metaInfo">
+					<div
+						className="sessionInfo__metaInfo__content"
+						title="10965 Springfield QA Dev Beratungsstelle"
+					>
+						10965 Springfield QA Dev Beratungsstelle
+					</div>
+					<SessionTopic name="Schuldnerberatung" />
+					<ThreadPennants {...args} />
+				</div>
+			</div>
+		</div>
+	),
+	args: {
+		threads: makeThreads(8),
+		activeRootId: 'root-1',
+		onOpen: fn()
+	},
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		const open = await canvas.findByRole('button', {
+			name: /^Jetzt will ich/
+		});
+		const more = await canvas.findByRole('button', {
+			name: /weitere Threads?|more threads?/
+		});
+		await expect(open).toHaveAttribute('aria-pressed', 'true');
+		const header = (
+			canvasElement.querySelector('.sessionInfo') as HTMLElement
+		).getBoundingClientRect();
+		for (const button of [open, more]) {
+			const box = button.getBoundingClientRect();
+			await expect(box.width).toBeGreaterThan(20);
+			await expect(box.right).toBeLessThanOrEqual(header.right + 0.5);
+		}
+		// The +n pennant is the element a pointer reaches at its centre.
+		const box = more.getBoundingClientRect();
+		const hit = document.elementFromPoint(
+			box.left + box.width / 2,
+			box.top + box.height / 2
+		);
+		await expect(more.contains(hit)).toBe(true);
+	}
+};
