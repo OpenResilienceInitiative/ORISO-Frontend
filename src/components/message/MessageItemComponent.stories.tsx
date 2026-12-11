@@ -2225,12 +2225,13 @@ export const AnonymousGuestSeesHistoricalReassignWithoutLegalName: Story = {
 };
 
 /**
- * Same counsellor with no public display name: the bubble falls back to the
- * User-ID — the identity anchor the chat header and the session list already
- * show — and still not to the legal name (#1486).
+ * Same counsellor with no public display name: the bubble shows the neutral
+ * label, like the chat header and the session list, and still not the legal
+ * name (#1486). Since #2934 (product owner, 11 Dec) the advice seeker never
+ * reads a login either; this one is e-mail-shaped.
  */
 export const AnonymousGuestWithoutDisplayNameSeesTheAnchor: Story = {
-	name: 'Identity — no display name falls back to the User-ID, not the real name',
+	name: 'Identity — no display name shows the neutral label, not the login or the real name',
 	parameters: {
 		activeSession: mockActiveSession1on1({
 			consultant: {
@@ -2255,7 +2256,7 @@ export const AnonymousGuestWithoutDisplayNameSeesTheAnchor: Story = {
 		consultantList: consultantWithRealName,
 		docs: {
 			description: {
-				story: 'With the public display name cleared, the counsellor is named by their User-ID. The legal name stays out of the thread entirely.'
+				story: 'With the public display name cleared, the counsellor is shown with the neutral label. Neither the login nor the legal name appears in the thread.'
 			}
 		}
 	},
@@ -2275,7 +2276,10 @@ export const AnonymousGuestWithoutDisplayNameSeesTheAnchor: Story = {
 			expect(canvasElement.querySelector('.messageItem')).not.toBeNull();
 		});
 		await expect(canvasElement.textContent).not.toContain('Karina P');
-		await expect(canvasElement.textContent).toContain('karina.p');
+		await expect(canvasElement.textContent).not.toContain('karina.p');
+		await expect(canvasElement.textContent).toMatch(
+			/Beratungsperson|Counsellor/
+		);
 	}
 };
 
