@@ -113,7 +113,7 @@ describe('canSeeQuotedMessage (older VISIBLE_TO messages)', () => {
 
 	it('carries the recipients and the author of the quoted message', () => {
 		expect(restricted.visibleToUserIds).toEqual(['@a:example.org']);
-		expect(restricted.authorIds).toEqual(['@b:example.org', 'b']);
+		expect(restricted.authorIds).toEqual(['@b:example.org']);
 	});
 
 	it('shows the quote to a listed recipient', () => {
@@ -122,8 +122,19 @@ describe('canSeeQuotedMessage (older VISIBLE_TO messages)', () => {
 		);
 	});
 
-	it('shows the quote to its author', () => {
-		expect(canSeeQuotedMessage(restricted, viewer('b'))).toBe(true);
+	it('shows the quote to its author, known by the Matrix sender id', () => {
+		expect(
+			canSeeQuotedMessage(restricted, viewer('b'), '@b:example.org')
+		).toBe(true);
+	});
+
+	it('never takes a viewer for the author by a name', () => {
+		// Someone whose display name or username is the author's name is
+		// not the author.
+		expect(canSeeQuotedMessage(restricted, viewer('b', 'B'))).toBe(false);
+		expect(
+			canSeeQuotedMessage(restricted, viewer('b'), '@c:example.org')
+		).toBe(false);
 	});
 
 	it('hides the quote from anyone else in the room', () => {

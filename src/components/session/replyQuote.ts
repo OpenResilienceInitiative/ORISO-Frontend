@@ -76,9 +76,8 @@ export const buildReplyQuotePreview = (
 	const { visibleToUserIds } = parseMessagePrefixes(message.message);
 	if (visibleToUserIds.length) {
 		preview.visibleToUserIds = visibleToUserIds;
-		preview.authorIds = [message.userId, message.username].filter(
-			(id): id is string => Boolean(id)
-		);
+		// Only the Matrix sender id: a name can be anyone's display name.
+		preview.authorIds = message.userId ? [message.userId] : [];
 	}
 	return preview;
 };
@@ -114,7 +113,9 @@ export const comparableRecipientIds = (rawValue?: string | null) => {
  */
 export const canSeeQuotedMessage = (
 	quote: Pick<ReplyQuotePreview, 'visibleToUserIds' | 'authorIds'>,
-	viewerIdentifiers: Set<string>
+	viewerIdentifiers: Set<string>,
+	/** The viewer's own Matrix id; the author is recognised by it alone. */
+	viewerMatrixUserId?: string | null
 ): boolean => {
 	if (!quote.visibleToUserIds?.length) {
 		return true;
@@ -125,7 +126,14 @@ export const canSeeQuotedMessage = (
 		);
 	return (
 		quote.visibleToUserIds.some(isViewer) ||
-		(quote.authorIds ?? []).some(isViewer)
+		Boolean(
+			viewerMatrixUserId &&
+				(quote.authorIds ?? []).some(
+					(id) =>
+						id.trim().toLowerCase() ===
+						viewerMatrixUserId.trim().toLowerCase()
+				)
+		)
 	);
 };
 

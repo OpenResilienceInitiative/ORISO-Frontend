@@ -199,6 +199,7 @@ import {
 	applyPassageBlursToHtml,
 	type PassageBlur
 } from '../selectionReply/passageBlur';
+import { RESTRICTED_AUDIENCE_CLASS } from '../selectionReply/useMessageSelection';
 
 // Slack-style long-press on the bubble opens the message action menu.
 const LONG_PRESS_MS = 500;
@@ -840,6 +841,7 @@ export const MessageItemComponent = ({
 		() => parseMessagePrefixes(decryptedMessage),
 		[decryptedMessage]
 	);
+	const isRestrictedAudience = parsedMessage.visibleToUserIds.length > 0;
 	/* #1188: a system notice belongs to the conversation, not to the account
 	   that happened to post it. Laid out as "mine", the takeover notice lost
 	   its header and sat on the right for the counsellor who took the case. */
@@ -2533,7 +2535,7 @@ export const MessageItemComponent = ({
 								isMyMessage
 									? 'messageItem__message messageItem__message--myMessage'
 									: 'messageItem__message'
-							} ${rendersInCarimatFrame ? 'messageItem__message--systemNotification' : ''} ${isWideMessage ? 'messageItem__message--wide' : ''}`}
+							} ${rendersInCarimatFrame ? 'messageItem__message--systemNotification' : ''} ${isWideMessage ? 'messageItem__message--wide' : ''} ${isRestrictedAudience ? RESTRICTED_AUDIENCE_CLASS : ''}`}
 							{...(!hasMenuActions
 								? {}
 								: {
@@ -2707,7 +2709,8 @@ export const MessageItemComponent = ({
 										replyQuote &&
 										!canSeeQuotedMessage(
 											replyQuote,
-											currentRecipientIdentifiers
+											currentRecipientIdentifiers,
+											getCurrentMatrixUserId()
 										)
 											? translate(
 													'message.restrictedQuote'

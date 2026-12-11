@@ -57,6 +57,10 @@ const MIN_PASSAGE_LENGTH = 2;
 // The answers shown above a bubble (passage replies) are not part of its
 // text mapping, so a passage marked there could not be blurred or found
 // again: they are no place to mark a passage.
+/** Marks the bubble of an older message sent to only some people. */
+export const RESTRICTED_AUDIENCE_CLASS =
+	'messageItem__message--restrictedAudience';
+
 const QUOTE_OR_CONTROL =
 	'.messageItem__replyQuote, .messageItem__passageReplies, button, input, textarea, [contenteditable="true"]';
 
@@ -140,7 +144,10 @@ export const useMessageSelection = (
 			!layer.contains(bubble) ||
 			bubble !== endEl?.closest('.messageItem__message') ||
 			startEl?.closest(QUOTE_OR_CONTROL) ||
-			endEl?.closest(QUOTE_OR_CONTROL)
+			endEl?.closest(QUOTE_OR_CONTROL) ||
+			// A passage reply copies its excerpt into a message for the
+			// whole room: never from an older message sent to only some.
+			bubble.classList.contains(RESTRICTED_AUDIENCE_CLASS)
 		) {
 			return null;
 		}
