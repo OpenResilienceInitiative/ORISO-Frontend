@@ -31,6 +31,7 @@ import {
 	apiGetSessionSupervisors,
 	SessionSupervisor
 } from '../../api/apiGetSessionSupervisors';
+import { supervisionSessionIdOf } from '../session/supervisionSessionId';
 import { apiSendMessage } from '../../api/apiSendMessage';
 import { ConversationAppointmentSlot } from '../sessionsList/timeline/ConversationAppointmentSlot';
 import { ConversationNewLinkAction } from '../directInvitation/ConversationNewLinkAction';
@@ -441,7 +442,8 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 			});
 			return [];
 		}
-		const sessionId = activeSession.item.id;
+		// ADR-008: supervision is per 1:1 case; a group chat id is no session id.
+		const sessionId = supervisionSessionIdOf(activeSession);
 		if (!sessionId) return null;
 		const requestId = ++supervisorRequestIdRef.current;
 		setSupervisorSnapshot({

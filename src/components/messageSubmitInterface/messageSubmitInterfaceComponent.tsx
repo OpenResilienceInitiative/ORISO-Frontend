@@ -82,6 +82,7 @@ import { extractMentionedUserIds } from '../../utils/messageMentions';
 import { decodeUsernameSafely } from '../../utils/encryptionHelpers';
 import { SESSION_LIST_TYPES } from '../session/sessionHelpers';
 import { getModality, Modality } from '../session/getModality';
+import { supervisionSessionIdOf } from '../session/supervisionSessionId';
 import { resolveAssignedConsultantLabel } from '../session/assignedConsultantLabel';
 import { STATUS_ENQUIRY } from '../../globalState/interfaces/SessionsDataInterface';
 import {
@@ -2911,8 +2912,10 @@ export const MessageSubmitInterfaceComponent = ({
 		};
 	}, [activeSession?.item?.id, threadRootId]);
 
+	// ADR-008: supervision is per 1:1 case; a group chat id is no session id.
+	const supervisionLookupSessionId = supervisionSessionIdOf(activeSession);
 	useEffect(() => {
-		const sessionId = Number(activeSession?.item?.id);
+		const sessionId = supervisionLookupSessionId;
 		const hasAskerAuthority = hasUserAuthority(
 			AUTHORITIES.ASKER_DEFAULT,
 			userData
@@ -2926,7 +2929,7 @@ export const MessageSubmitInterfaceComponent = ({
 			setSessionSupervisors([]);
 			return;
 		}
-		if (!sessionId || Number.isNaN(sessionId)) {
+		if (!sessionId) {
 			setSessionSupervisors([]);
 			return;
 		}
@@ -2953,7 +2956,7 @@ export const MessageSubmitInterfaceComponent = ({
 		return () => {
 			cancelled = true;
 		};
-	}, [activeSession?.item?.id, isAnonymousChat, userData]);
+	}, [supervisionLookupSessionId, isAnonymousChat, userData]);
 
 	useEffect(() => {
 		const agencyId =

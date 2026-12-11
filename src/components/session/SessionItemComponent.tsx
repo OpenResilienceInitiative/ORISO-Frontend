@@ -233,6 +233,7 @@ import {
 	roomIdForActiveSession,
 	type SupervisionRoomLookup
 } from './supervisionRoomLookup';
+import { supervisionSessionIdOf } from './supervisionSessionId';
 import { apiPatchNotificationActiveView } from '../../api/apiPatchNotificationActiveView';
 import {
 	isNotificationActiveViewRoute,
@@ -1232,12 +1233,15 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 	const sessionSupervisorsRevision = useSessionSupervisorsRevision(
 		activeSession.item?.id
 	);
+	// ADR-008: supervision is per 1:1 case. A group chat's id is a chat id
+	// from another sequence and may name an unrelated case.
+	const supervisionLookupSessionId = supervisionSessionIdOf(activeSession);
 	// Check if current user is a supervisor. The response stays tied to the
 	// session that requested it: a late lookup must never expose the previous
 	// case's side room to the new session.
 	useEffect(() => {
 		let cancelled = false;
-		const lookupSessionId = activeSession.item.id;
+		const lookupSessionId = supervisionLookupSessionId;
 		if (!isSupervisionEnabledForCurrentChat) {
 			setIsSupervisor(false);
 			setSupervisionRoomLookup(null);
@@ -1288,7 +1292,7 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 			cancelled = true;
 		};
 	}, [
-		activeSession.item.id,
+		supervisionLookupSessionId,
 		isConsultantUser,
 		isSupervisionEnabledForCurrentChat,
 		userData.userId,
