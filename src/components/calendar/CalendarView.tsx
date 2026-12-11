@@ -944,7 +944,9 @@ export const CalendarView = ({
 				: undefined;
 		const avatarSize = entryAvatarSize(
 			viewType.startsWith('list')
-				? 'list'
+				? compact
+					? 'compactList'
+					: 'list'
 				: viewType.startsWith('timeGrid') && !info.event.allDay
 					? 'timeGrid'
 					: 'dayGrid',
