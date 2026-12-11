@@ -221,11 +221,17 @@ export const TypedMinutesEscape: Story = {
 		await expect(
 			canvas.getByTestId('option-stepper-value')
 		).toHaveTextContent('Aus');
-		// The popup is a named dialog, as the field announces.
+		// The popup is a named dialog, as the field announces. Reopening right
+		// after Escape races the popover's enter transition, so the visibility
+		// check retries instead of sampling one frame (flaked ~1 in 8 on dev).
 		await userEvent.click(canvas.getByTestId('option-stepper-value'));
-		await expect(
-			await page.findByRole('dialog', { name: 'Störungen verhindern' })
-		).toBeVisible();
+		await waitFor(async () =>
+			expect(
+				await page.findByRole('dialog', {
+					name: 'Störungen verhindern'
+				})
+			).toBeVisible()
+		);
 	}
 };
 
