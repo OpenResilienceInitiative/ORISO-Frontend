@@ -1396,12 +1396,17 @@ export const MessageItemComponent = ({
 	const isSupervisionNoticeEvent =
 		parsedMessage.systemNotificationType ===
 		SYSTEM_NOTIFICATION_SUPERVISION_NOTICE;
-	const userLeftChatEventText = chatEndedText(
-		translate,
-		parsedMessage.systemNotificationEndedBy,
-		hasUserAuthority(AUTHORITIES.CONSULTANT_DEFAULT, userData),
-		parsedMessage.systemNotificationUsername
-	);
+	/* #2346: names only this session's own advice seeker, as the header
+	   does; never in a group, never once the account is deleted. */
+	const userLeftChatEventText = isUserLeftChatEvent
+		? chatEndedText(
+				translate,
+				parsedMessage.systemNotificationEndedBy,
+				hasUserAuthority(AUTHORITIES.CONSULTANT_DEFAULT, userData),
+				parsedMessage.systemNotificationUsername,
+				activeSession?.isGroup ? null : activeSession?.user
+			)
+		: '';
 	/* OBP 2.1 #119: the rename notice carries names only; it is worded here,
 	   in the reader's language, and then drawn by the generic chrome. */
 	const consultantRenamedText =

@@ -687,14 +687,17 @@ export const SystemNotification: Story = {
 };
 
 /**
- * FE#2346 follow-up: the counsellor reads who left, by the username the
- * notice carries (`swallow_charlie_6032`), not "Benutzer hat den Chat
- * verlassen". A mail or Matrix handle keeps the role wording (unit tests).
+ * FE#2346 follow-up: the counsellor reads who left, by the username of the
+ * session's advice seeker (`swallow_charlie_6032`), not "Benutzer hat den
+ * Chat verlassen". A handle, a deleted account or a notice naming anyone but
+ * the session's advice seeker keeps the role wording (unit tests).
  */
 export const AdviceSeekerLeftChat: Story = {
 	name: 'Advice seeker left the chat (named by username)',
 	parameters: {
-		activeSession: mockActiveSession1on1(),
+		activeSession: mockActiveSession1on1({
+			user: { username: 'swallow_charlie_6032', sessionData: {} }
+		}),
 		userData: mockUserData()
 	},
 	args: {

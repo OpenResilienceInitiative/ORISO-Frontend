@@ -43,8 +43,10 @@ describe('USER_LEFT_CHAT: who ended the chat (#1838)', () => {
 
 /**
  * FE#2346 follow-up: the counsellor read "User has left the chat" although
- * the notice names the advice seeker. The person is named by their username,
- * like everywhere else; a mail or Matrix handle is never shown as a name.
+ * the notice names the advice seeker. The person is named as the rest of the
+ * session names them; a mail or Matrix handle is never shown as a name. The
+ * notice's text is not trusted: only the session's own, undeleted advice
+ * seeker is named.
  */
 describe('USER_LEFT_CHAT names the advice seeker (#2346)', () => {
 	const translate = (key: string, values?: { name?: string }) =>
@@ -56,15 +58,18 @@ describe('USER_LEFT_CHAT names the advice seeker (#2346)', () => {
 			'message.chatEnded': 'The chat has ended'
 		})[key] ?? `?${key}`;
 
+	// The session's own advice seeker, as the session list knows them.
+	const asker = { username: 'swallow_charlie_6032' };
+
 	it.each([
 		['ADVICE_SEEKER', 'swallow_charlie_6032'],
 		[null, 'swallow_charlie_6032']
 	] as const)(
 		'a counsellor reads the username when ended by %s',
 		(endedBy, username) => {
-			expect(chatEndedText(translate, endedBy, true, username)).toBe(
-				'swallow_charlie_6032 has left the chat'
-			);
+			expect(
+				chatEndedText(translate, endedBy, true, username, asker)
+			).toBe('swallow_charlie_6032 has left the chat');
 		}
 	);
 
@@ -75,9 +80,74 @@ describe('USER_LEFT_CHAT names the advice seeker (#2346)', () => {
 		['no name', ''],
 		['no username field', undefined]
 	])('keeps the role wording for %s', (_case, username) => {
-		expect(chatEndedText(translate, 'ADVICE_SEEKER', true, username)).toBe(
-			'User has left the chat'
-		);
+		expect(
+			chatEndedText(translate, 'ADVICE_SEEKER', true, username, {
+				username
+			})
+		).toBe('User has left the chat');
+	});
+
+	it('shows the name the rest of the session shows: the alias first', () => {
+		expect(
+			chatEndedText(
+				translate,
+				'ADVICE_SEEKER',
+				true,
+				'swallow_charlie_6032',
+				{
+					username: 'swallow_charlie_6032',
+					displayName: 'Maria K.'
+				}
+			)
+		).toBe('Maria K. has left the chat');
+	});
+
+	it.each([
+		['a deleted account', { ...asker, deleted: true }],
+		[
+			'a deleted guest',
+			{
+				...asker,
+				temporaryAccount: {
+					messageRetention: 'ALWAYS_TEMPORARY' as const,
+					deleted: true
+				}
+			}
+		]
+	])('names no one for %s', (_case, deletedAsker) => {
+		expect(
+			chatEndedText(
+				translate,
+				'ADVICE_SEEKER',
+				true,
+				'swallow_charlie_6032',
+				deletedAsker
+			)
+		).toBe('User has left the chat');
+	});
+
+	it('trusts no free text: a notice naming someone else keeps the role wording', () => {
+		expect(
+			chatEndedText(
+				translate,
+				'ADVICE_SEEKER',
+				true,
+				'Team notice: please call 0151 1234567',
+				asker
+			)
+		).toBe('User has left the chat');
+	});
+
+	it('names no one without the session the notice belongs to', () => {
+		expect(
+			chatEndedText(
+				translate,
+				'ADVICE_SEEKER',
+				true,
+				'swallow_charlie_6032',
+				null
+			)
+		).toBe('User has left the chat');
 	});
 
 	it.each([
@@ -93,7 +163,8 @@ describe('USER_LEFT_CHAT names the advice seeker (#2346)', () => {
 					translate,
 					endedBy,
 					viewerIsConsultant,
-					'swallow_charlie_6032'
+					'swallow_charlie_6032',
+					asker
 				)
 			).toBe(text);
 		}

@@ -37,6 +37,10 @@ export const useActivityPreviewHydration = (feed: NotificationFeedItem[]) => {
 	const language = i18n.language;
 	const { userData } = useContext(UserDataContext);
 	const sessions = useContext(SessionsDataContext)?.sessions;
+	const isConsultantViewer = hasUserAuthority(
+		AUTHORITIES.CONSULTANT_DEFAULT,
+		userData
+	);
 	const previewLabels = useMemo<MatrixActivityPreviewLabels>(
 		() => ({
 			image: translate('notifications.center.preview.image'),
@@ -45,19 +49,11 @@ export const useActivityPreviewHydration = (feed: NotificationFeedItem[]) => {
 			video: translate('notifications.center.preview.video'),
 			notice: translate('notifications.center.preview.notice'),
 			// System notices read as the chat words them (MessageItemComponent).
-			userLeftChat: hasUserAuthority(
-				AUTHORITIES.CONSULTANT_DEFAULT,
-				userData
-			)
+			userLeftChat: isConsultantViewer
 				? translate('message.userLeftChat')
 				: translate('message.consultantLeftChat'),
-			chatEndedText: (endedBy, username) =>
-				chatEndedText(
-					translate,
-					endedBy,
-					hasUserAuthority(AUTHORITIES.CONSULTANT_DEFAULT, userData),
-					username
-				),
+			chatEndedText: (endedBy) =>
+				chatEndedText(translate, endedBy, isConsultantViewer),
 			inquiryAccepted: translate(
 				'notifications.events.inquiryAccepted.text'
 			),
@@ -79,7 +75,7 @@ export const useActivityPreviewHydration = (feed: NotificationFeedItem[]) => {
 				'notifications.center.preview.eventUnavailable'
 			)
 		}),
-		[translate, userData]
+		[translate, isConsultantViewer]
 	);
 	const candidatePreviewSources = useMemo(
 		() =>
@@ -146,7 +142,20 @@ export const useActivityPreviewHydration = (feed: NotificationFeedItem[]) => {
 							translate,
 							language
 						).text,
-						labels: previewLabels,
+						// #2346: the left-chat line names only this case's asker.
+						labels: session.isGroup
+							? previewLabels
+							: {
+									...previewLabels,
+									chatEndedText: (endedBy, username) =>
+										chatEndedText(
+											translate,
+											endedBy,
+											isConsultantViewer,
+											username,
+											session.user
+										)
+								},
 						sessionId,
 						side,
 						group: session?.isGroup
@@ -164,7 +173,15 @@ export const useActivityPreviewHydration = (feed: NotificationFeedItem[]) => {
 					}
 				];
 			}),
-		[feed, previewLabels, sessions, translate, language, userData?.userId]
+		[
+			feed,
+			previewLabels,
+			sessions,
+			translate,
+			language,
+			userData?.userId,
+			isConsultantViewer
+		]
 	);
 	// Only sessions that could be curtained cost a status request; a group
 	// chat, an enquiry or one's own case previews without one.

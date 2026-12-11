@@ -12,6 +12,7 @@ import { isErstantwortMessage } from '../erstantwort/erstantwortPayload';
 import {
 	type ChatEndedBy,
 	chatEndedText,
+	type LeftChatSessionAsker,
 	parseMessagePrefixes
 } from '../message/messageConstants';
 import { askerNameOf } from '../../utils/askerHandle';
@@ -98,10 +99,11 @@ export const toPreviewKindText = (
 	translate: PreviewTranslate,
 	isConsultant: boolean,
 	endedBy: ChatEndedBy | null = null,
-	username?: string
+	username?: string,
+	asker?: LeftChatSessionAsker | null
 ): string => {
 	if (kind === 'user_left_chat') {
-		return chatEndedText(translate, endedBy, isConsultant, username);
+		return chatEndedText(translate, endedBy, isConsultant, username, asker);
 	}
 	if (kind === 'system_notification') {
 		return translate('message.systemNotificationTitle');
@@ -126,7 +128,14 @@ export const toListPreviewLine = (
 	preview: MatrixRoomPreview | null,
 	translate: PreviewTranslate,
 	isConsultant = false,
-	{ roomLoaded = true }: { roomLoaded?: boolean } = {}
+	{
+		roomLoaded = true,
+		asker = null
+	}: {
+		roomLoaded?: boolean;
+		/** The card's own advice seeker: the only person a left-chat line names. */
+		asker?: LeftChatSessionAsker | null;
+	} = {}
 ): ListPreviewLine => {
 	// Nothing read yet is not the same as unreadable: before the first sync
 	// fills the room the card says so instead of calling the message encrypted.
@@ -158,7 +167,8 @@ export const toListPreviewLine = (
 			translate,
 			isConsultant,
 			preview.endedBy,
-			preview.username
+			preview.username,
+			asker
 		);
 	}
 	if (preview.channel === 'supervision') {
@@ -332,9 +342,7 @@ const toKindPreview = (
 			if (systemNotice === 'user_left_chat') {
 				const parsed = parseMessagePrefixes(body);
 				const endedBy = parsed.systemNotificationEndedBy;
-				const username = askerNameOf(
-					parsed.systemNotificationUsername
-				);
+				const username = askerNameOf(parsed.systemNotificationUsername);
 				const notice: MatrixRoomPreview = {
 					kind: systemNotice,
 					text: null
