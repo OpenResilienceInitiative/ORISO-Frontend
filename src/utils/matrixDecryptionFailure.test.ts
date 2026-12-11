@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vite-plus/test';
 import {
 	getUndecryptedReason,
-	isMissingKeyDecryptionFailure
+	isDecryptionPending,
+	isMissingKeyDecryptionFailure,
+	isSettledDecryptionFailure
 } from './matrixDecryptionFailure';
 
 const failedEvent = (reason: string | null) => ({
@@ -60,5 +62,55 @@ describe('missing-key classification (#1827)', () => {
 		};
 		expect(getUndecryptedReason(readable)).toBeNull();
 		expect(isMissingKeyDecryptionFailure(readable)).toBe(false);
+	});
+});
+
+describe('settled decryption failures (#2858)', () => {
+	const encrypted = (state: {
+		failed: boolean;
+		running?: boolean;
+		notStarted?: boolean;
+	}) => ({
+		getType: () => 'm.room.encrypted',
+		getContent: () => ({}),
+		getClearContent: () => null,
+		isDecryptionFailure: () => state.failed,
+		isBeingDecrypted: () => state.running === true,
+		shouldAttemptDecryption: () => state.notStarted === true
+	});
+
+	it('counts a failure the SDK has finished with', () => {
+		const event = encrypted({ failed: true });
+		expect(isDecryptionPending(event)).toBe(false);
+		expect(isSettledDecryptionFailure(event)).toBe(true);
+	});
+
+	it('does not count an event that is being decrypted or retried', () => {
+		expect(
+			isSettledDecryptionFailure(
+				encrypted({ failed: false, running: true })
+			)
+		).toBe(false);
+		expect(
+			isSettledDecryptionFailure(
+				encrypted({ failed: true, running: true })
+			)
+		).toBe(false);
+	});
+
+	it('does not count an event whose decryption has not started', () => {
+		expect(
+			isSettledDecryptionFailure(
+				encrypted({ failed: false, notStarted: true })
+			)
+		).toBe(false);
+	});
+
+	it('counts a raw failure shape without SDK methods', () => {
+		expect(
+			isSettledDecryptionFailure({
+				getContent: () => ({ msgtype: 'm.bad.encrypted' })
+			})
+		).toBe(true);
 	});
 });

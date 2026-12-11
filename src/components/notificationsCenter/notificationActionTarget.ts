@@ -49,6 +49,8 @@ export const EVENT_PARAM_KEYS = [
 	// #1714: accepted before the backend emits it, like `matrixEventId`;
 	// absent today, so the wording stays neutral.
 	'accessType',
+	// #2934: the case went back to a counsellor who had it before.
+	'handBack',
 	'threadRootId',
 	'mentioned',
 	'seriesId',
@@ -195,6 +197,9 @@ export const parseEventActionParams = (raw: unknown): EventActionParams => {
 	if (source.accessType === 'CO_ACCESS' || source.accessType === 'TAKEOVER') {
 		params.accessType = source.accessType;
 	}
+	if (source.handBack === true) {
+		params.handBack = true;
+	}
 	const clientConsent = asNullableString(source.clientConsent);
 	if (
 		clientConsent === 'OPT_IN' ||
@@ -292,6 +297,10 @@ export const toInterpolationValues = (
 			values[key] = value;
 		}
 	});
+	// #2934: the only boolean the wording reads; strings are what templates take.
+	if (params?.handBack === true) {
+		values.handBack = 'true';
+	}
 	// The team-discussion template renders {{senderDisplayName}} — fall back
 	// to the plain sender label, and always define the key so a missing
 	// value renders empty instead of a raw "{{senderDisplayName}}".

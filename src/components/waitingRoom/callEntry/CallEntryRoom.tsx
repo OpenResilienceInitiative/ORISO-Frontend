@@ -1,8 +1,7 @@
 import * as React from 'react';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Box, Button, Typography } from '@mui/material';
-import HeadphonesRoundedIcon from '@mui/icons-material/HeadphonesRounded';
 import { EntryRoomShell } from '../../anonymousChat/entryRoom/EntryRoomShell';
 import { WaitingRoomBar } from '../WaitingRoomBar';
 import { HandoverGateButton } from '../../app/registrationLoader/HandoverGateButton';
@@ -15,10 +14,9 @@ import { getUsernameFeedback } from '../../registration/accountData/usernameFeed
 import { REGISTRATION_DATA_VALIDATION } from '../../registration/registrationDataValidation';
 import {
 	registrationMd3,
-	registrationScreenIntroSx,
-	registrationScreenTitleSx
+	registrationScreenIntroSx
 } from '../../registration/registrationDesign/registrationDesign';
-import { CallEntryIdentity } from './CallEntryIdentity';
+import { CallEntryIdentity, SuggestTarget } from './CallEntryIdentity';
 import { isDirectLinkPostcodeMissing } from '../../directLinkEntry/directLinkPostcode';
 import {
 	useWaitingRoomConsent,
@@ -34,7 +32,7 @@ import {
 	type Pseudonym
 } from '../../../utils/pseudonymGenerator';
 import { CallNotice } from './CallNotice';
-import { DevicePicker } from './DevicePicker';
+import { DeviceSwitcher } from './DeviceSwitcher';
 import { SpeakerTest, SpeakerTestState } from './SpeakerTest';
 import { FIRST_SEGMENT_LEVEL } from './MicLevelMeter';
 import { VideoCheck } from './VideoCheck';
@@ -57,6 +55,19 @@ export interface CallEntryAccount {
 	/** Only when the room asked for it (`askPostcode`, #1795). */
 	postcode?: string;
 }
+
+/** Read by screen readers, not shown: the status line above says it. */
+const visuallyHiddenSx = {
+	position: 'absolute',
+	width: 1,
+	height: 1,
+	margin: -1,
+	padding: 0,
+	overflow: 'hidden',
+	clip: 'rect(0 0 0 0)',
+	whiteSpace: 'nowrap',
+	border: 0
+} as const;
 
 /** A level above this once means the microphone demonstrably hears. */
 const HEARD_LEVEL = FIRST_SEGMENT_LEVEL;
@@ -236,6 +247,12 @@ export const CallEntryRoom = ({
 	/* A press on the closed gate shows what is missing at its place: the
 	   password field turns red and its suggest button lights up. */
 	const [gatePressed, setGatePressed] = useState(false);
+	/* Presses on the closed gate while the User-ID or password is missing
+	   (Frank, 2026-12-08); each one scrolls and pulses `pressTarget`. */
+	const [suggestPresses, setSuggestPresses] = useState(0);
+	/* The button a press pointed at. Only that one pulses, so nothing
+	   starts pulsing later while the person types (#2842 review). */
+	const [pressTarget, setPressTarget] = useState<SuggestTarget>('none');
 	const [postcode, setPostcode] = useState('');
 	/* UserService#1662: when the guest switches to "without an account" and
 	   the platform hides that password, the account still needs one that
@@ -250,6 +267,11 @@ export const CallEntryRoom = ({
 	const [speakerTest, setSpeakerTest] = useState(initialSpeakerTest);
 	const [micHeard, setMicHeard] = useState(initialMicHeard);
 	const [selection, setSelection] = useState(initialSelection);
+	/* The open kind of the device row: the camera for video, else the
+	   microphone. */
+	const [openKind, setOpenKind] = useState<CallDeviceKind>(
+		modality === 'video' ? 'camera' : 'microphone'
+	);
 	const { platformHtml } = useConsentSentences();
 	const askConsent = consentOption !== false;
 	const consent = useWaitingRoomConsent({
@@ -305,6 +327,16 @@ export const CallEntryRoom = ({
 		if (kind === 'speaker') setSpeakerTest('idle');
 	};
 
+	/* Closing the speaker panel mid-tone unmounts the test, whose end is then
+	   never reported: the tone attempt ends with the panel, so the play
+	   button is ready again on return (#2842 review). */
+	const openDeviceKind = (kind: CallDeviceKind) => {
+		setOpenKind(kind);
+		if (kind !== 'speaker') {
+			setSpeakerTest((state) => (state === 'playing' ? 'idle' : state));
+		}
+	};
+
 	// The registration's own rule and its backend check, so the gate never
 	// opens on a User-ID the account creation would reject.
 	const usernameValid =
@@ -345,10 +377,62 @@ export const CallEntryRoom = ({
 			: [])
 	];
 	const passwordMissing = !signedIn && !allPasswordCriteriaPass(password);
+	// User-ID or password: what "Alle 3" fills. Not the postcode.
+	const accountMissing =
+		!signedIn && accountConditions.slice(0, 2).some((c) => !c.done);
 	const conditions = [
 		...(signedIn ? [] : accountConditions),
 		{ done: micHeard || !micOn, missing: copy.missingMicrophone }
 	];
+	/* What the closed gate points at never replaces what the person typed
+	   (Frank, 9 Dec 2026, #2842 review). What counts is whether a field
+	   was typed in, not whether it already passes: a weak password or a
+	   short User-ID the person fixes by hand; a press turns the field red
+	   and scrolls to it. Only while the password is fine, a taken User-ID
+	   or one whose check failed is offered a new one. */
+	const usernameDone = accountConditions[0].done;
+	const usernameTaken = availability.checked && !availability.isAvailable;
+	const usernameTyped = username.length > 0;
+	const passwordTyped = password.length > 0;
+	const usernamePending =
+		usernameValid && !availability.checked && !availability.failed;
+	const suggestTarget: SuggestTarget = (() => {
+		if (passwordMissing && !usernameDone) {
+			if (!usernameTyped && !passwordTyped) return 'all';
+			if (!passwordTyped) return 'password';
+			return usernameTyped ? 'none' : 'username';
+		}
+		if (passwordMissing) return passwordTyped ? 'none' : 'password';
+		if (usernameDone || usernamePending) return 'none';
+		// The password is fine: a taken User-ID, or one that could not be
+		// checked, cannot be used as it is, so a new one may be offered.
+		const usable = usernameTyped && !usernameTaken && !availability.failed;
+		return usable ? 'none' : 'username';
+	})();
+	/* After "Ja" the keyboard goes to the speaker's own pill, which now
+	   carries the check, instead of the clipped sentence (#2842 review). */
+	const focusSpeakerPicker = useCallback((from: HTMLElement | null) => {
+		// This room's own row, not the first one on the page; a single
+		// speaker's pill is shut, its named group takes the focus then.
+		const speaker = from
+			?.closest('[data-testid="call-entry-device-switcher"]')
+			?.querySelector<HTMLElement>('[data-kind="speaker"]');
+		return (
+			speaker?.querySelector<HTMLElement>('button:not([disabled])') ??
+			(speaker?.hasAttribute('tabindex') ? speaker : null)
+		);
+	}, []);
+	/* Presses count until the account is complete; typing afterwards must
+	   neither scroll nor pulse again. Adjusted while rendering. */
+	if (!accountMissing && suggestPresses) setSuggestPresses(0);
+	/* Once the state moves away from what the press pointed at, that pulse
+	   is over for good: coming back while typing does not restart it. */
+	if (
+		pressTarget !== 'none' &&
+		(!accountMissing || suggestTarget !== pressTarget)
+	) {
+		setPressTarget('none');
+	}
 	const doneCount = conditions.filter((condition) => condition.done).length;
 	const ready = doneCount === conditions.length;
 	const missing = conditions
@@ -405,31 +489,30 @@ export const CallEntryRoom = ({
 
 	return (
 		<EntryRoomShell kicker={kicker} statusLine={copy.statusLine[modality]}>
-			<Box data-testid="call-entry-room" data-modality={modality}>
-				{/* #2792: smaller on a phone, so the preview starts high up. */}
-				<Typography
-					component="h1"
-					sx={{
-						...registrationScreenTitleSx,
-						fontSize: { xs: 22, sm: 28 },
-						lineHeight: { xs: '28px', sm: '35px' }
-					}}
-				>
-					{copy.title[modality]}
-				</Typography>
-				<Typography
-					sx={{
-						...registrationScreenIntroSx,
-						mt: { xs: 0.5, sm: 1 },
-						fontSize: { xs: 14, sm: 16 },
-						lineHeight: { xs: '20px', sm: '24px' }
-					}}
-				>
-					{copy.intro[modality]}
+			<Box
+				data-testid="call-entry-room"
+				data-modality={modality}
+				sx={{
+					/* Tablet: one centred column rather than controls stretched
+					   over the whole width (Frank, 2026-12-08: "das andere
+					   eher enger machen"). Phone fills, desktop has two. */
+					width: '100%',
+					maxWidth: { sm: 560, lg: 'none' },
+					mx: 'auto',
+					/* and in the middle of the free height, not stuck to the
+					   top with empty space below it. */
+					my: { sm: 'auto', lg: 0 }
+				}}
+			>
+				{/* Frank, 2026-12-05: the status line above already says it, so
+				    the heading is for screen readers only and the preview starts
+				    right under the status line. */}
+				<Typography component="h1" sx={visuallyHiddenSx}>
+					{copy.title[modality]}. {copy.intro[modality]}
 				</Typography>
 				<Box
 					sx={{
-						mt: { xs: 2, sm: 3 },
+						mt: { xs: 1, sm: 2 },
 						display: 'grid',
 						gap: { xs: 3, lg: 4 },
 						alignItems: 'start',
@@ -474,53 +557,47 @@ export const CallEntryRoom = ({
 								micLevel={micLevel}
 								micHeard={micHeard}
 								onToggleMic={() => setMicOn(!micOn)}
-								speakerTest={speakerTest}
-								onSpeakerTest={setSpeakerTest}
-								sinkId={selection.speaker}
-								playTone={playTone}
 							/>
 						)}
-						<Box sx={{ mt: 2, display: 'grid', gap: 1 }}>
-							{pickerKinds.map((kind) => (
-								<DevicePicker
-									key={kind}
-									kind={kind}
-									kindLabel={copy.devices[kind]}
-									devices={devices[kind]}
-									selectedId={selection[kind]}
-									onSelect={(id) => select(kind, id)}
-								/>
-							))}
-						</Box>
-						{modality === 'video' && (
-							<SpeakerTest
-								compact
-								state={speakerTest}
-								onChange={setSpeakerTest}
-								sinkId={selection.speaker}
-								playTone={playTone}
-							/>
-						)}
-						{modality === 'audio' && (
-							<Box
-								sx={{
-									mt: 2,
-									display: 'flex',
-									gap: 1.5,
-									alignItems: 'flex-start',
-									color: registrationMd3.onSurfaceVariant
+						{/* One row: the open kind shows its device, the others are
+						    icons (Frank, 2026-12-05). The speaker's test tone opens
+						    with the speaker; a check on a button says it works
+						    (Frank, 2026-12-07: no cards repeating it). */}
+						<Box sx={{ mt: 1.5 }}>
+							<DeviceSwitcher
+								kinds={pickerKinds}
+								kindLabels={copy.devices}
+								label={pickerKinds
+									.map((kind) => copy.devices[kind])
+									.join(', ')}
+								devices={devices}
+								selection={selection}
+								onSelect={select}
+								active={openKind}
+								onActiveChange={openDeviceKind}
+								off={{
+									camera: !(cameraOn && cameraAvailable),
+									microphone: !micOn
 								}}
-							>
-								<HeadphonesRoundedIcon
-									sx={{ fontSize: 20, mt: '2px' }}
-								/>
-								<Typography
-									sx={{ fontSize: 14, lineHeight: '20px' }}
-								>
-									{copy.headsetTip}
-								</Typography>
-							</Box>
-						)}
+								done={{
+									microphone: micOn && micHeard,
+									speaker: speakerTest === 'heard'
+								}}
+								extra={{
+									speaker: (
+										<SpeakerTest
+											compact
+											heardShownElsewhere
+											focusAfterHeard={focusSpeakerPicker}
+											state={speakerTest}
+											onChange={setSpeakerTest}
+											sinkId={selection.speaker}
+											playTone={playTone}
+										/>
+									)
+								}}
+							/>
+						</Box>
 					</Box>
 					{/* #2792: on a phone the picture and the device checks come
 					    first, where the person sees them without scrolling; the
@@ -578,6 +655,11 @@ export const CallEntryRoom = ({
 								passwordAttention={
 									gatePressed && passwordMissing
 								}
+								suggestAttention={
+									accountMissing ? suggestPresses : 0
+								}
+								suggestTarget={suggestTarget}
+								pulseTarget={pressTarget}
 								usernameFeedback={usernameFeedback}
 								onUsernameBlur={() => setUsernameBlurred(true)}
 								usernameEditable={usernameEditable}
@@ -606,14 +688,8 @@ export const CallEntryRoom = ({
 					) : undefined
 				}
 			>
-				{/* The closed gate lets clicks through (pointer-events: none), so
-				    a press lands here and points at what is missing. */}
 				<Box
 					sx={{ width: '100%' }}
-					onClick={() => {
-						if (!ready && !joining && !waiting)
-							setGatePressed(true);
-					}}
 					data-cy-progress={Math.round(
 						(doneCount / conditions.length) * 100
 					)}
@@ -636,6 +712,26 @@ export const CallEntryRoom = ({
 								: (doneCount / conditions.length) * 100
 						}
 						beforeEnter={mayJoin}
+						/* A press on the closed gate, by click or key, points
+						   at what is missing (#2842 review). Waiting or
+						   entering, there is nothing to point at: the gate is
+						   simply shut. */
+						onClosedPress={
+							ready || joining || waiting
+								? undefined
+								: () => {
+										setGatePressed(true);
+										// The User-ID field says what is wrong
+										// at once, not only after a blur.
+										setUsernameBlurred(true);
+										if (accountMissing) {
+											setPressTarget(suggestTarget);
+											setSuggestPresses(
+												(presses) => presses + 1
+											);
+										}
+									}
+						}
 						onEnter={() =>
 							onJoin?.({
 								username,

@@ -19,6 +19,44 @@ export interface MeasuredOverflowOptions {
 	pinnedIndex?: number;
 }
 
+/** The split, plus the narrowest the row may get (see `minWidth`). */
+export interface MeasuredPennantRow extends PennantRowSplit {
+	/**
+	 * Width in px the row needs for its least: the open thread's pennant and
+	 * "+n", both compact (0 without an open thread). Set as the row's
+	 * `min-inline-size`, so pennants beside it (the counselling centre, the
+	 * topic) shorten with an ellipsis instead of pushing the row to 0px and
+	 * the threads past the chat column (#2848, QA on Dev 11 Dec).
+	 */
+	minWidth: number;
+}
+
+/**
+ * Least room for the open thread's pennant and "+n" (or for all pennants,
+ * when that is less). Without an open thread it is 0: nothing must stay in
+ * the row then, and on the phone the topic and appointment pennants do not
+ * shrink, so a minimum would only push "+n" further out.
+ */
+export const rowMinWidth = ({
+	widths,
+	count,
+	gap,
+	pinnedIndex
+}: {
+	widths: number[];
+	count: number;
+	gap: number;
+	pinnedIndex?: number;
+}): number => {
+	if (count === 0 || pinnedIndex === undefined) return 0;
+	const pennants = widths.slice(0, count);
+	const all =
+		pennants.reduce((sum, width) => sum + width, 0) + gap * (count - 1);
+	const pinned = pennants[pinnedIndex] ?? 0;
+	const more = count > 1 ? (widths[count] ?? 0) : 0;
+	return Math.ceil(Math.min(all, pinned + (more > 0 ? gap + more : 0)));
+};
+
 const allVisible = (count: number): PennantRowSplit => ({
 	visible: Array.from({ length: count }, (_, i) => i),
 	hidden: [],
@@ -40,10 +78,11 @@ export const useMeasuredOverflow = ({
 	count,
 	contentKey,
 	pinnedIndex
-}: MeasuredOverflowOptions): PennantRowSplit => {
+}: MeasuredOverflowOptions): MeasuredPennantRow => {
 	const [split, setSplit] = useState<PennantRowSplit>(() =>
 		allVisible(count)
 	);
+	const [minWidth, setMinWidth] = useState(0);
 
 	useLayoutEffect(() => {
 		const row = rowRef.current;
@@ -51,6 +90,7 @@ export const useMeasuredOverflow = ({
 		const compactMeasure = compactMeasureRef?.current ?? null;
 		if (!row || !measure || typeof ResizeObserver === 'undefined') {
 			setSplit(allVisible(count));
+			setMinWidth(0);
 			return;
 		}
 		const update = () => {
@@ -78,6 +118,14 @@ export const useMeasuredOverflow = ({
 						}
 					: undefined
 			});
+			setMinWidth(
+				rowMinWidth({
+					widths: compactWidths ?? widths,
+					count,
+					gap,
+					pinnedIndex
+				})
+			);
 			setSplit((previous) =>
 				previous.visible.join() === next.visible.join() &&
 				previous.hidden.join() === next.hidden.join() &&
@@ -110,6 +158,6 @@ export const useMeasuredOverflow = ({
 				(index) => !known.has(index)
 			)
 		].sort((a, b) => a - b);
-		return { visible, hidden, compact: split.compact };
-	}, [split, count]);
+		return { visible, hidden, compact: split.compact, minWidth };
+	}, [split, count, minWidth]);
 };

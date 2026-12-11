@@ -147,7 +147,7 @@ import {
 	buildVisibleParticipantRules,
 	filterVisibleParticipants
 } from '../message/visibleParticipants';
-import { isSystemMatrixUser } from '../../utils/systemMatrixUsers';
+import { isTechnicalMatrixUser } from '../../utils/systemMatrixUsers';
 import '../chatStage/chatStage.styles.scss';
 import {
 	getSupervisorDisplayNames,
@@ -3242,7 +3242,7 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 				{
 					askerMatrixUserId: activeSession.item?.askerMatrixUserId,
 					askerDisplayName: clientDisplayName,
-					isSystemUser: isSystemMatrixUser,
+					isSystemUser: isTechnicalMatrixUser,
 					isGroup: Boolean(activeSession.isGroup),
 					moderatorIds: activeSession.item?.moderators
 				}
