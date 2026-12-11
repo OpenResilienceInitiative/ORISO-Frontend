@@ -4736,7 +4736,6 @@
 			"explanation": "መብርሂ፦ {{explanation}}",
 			"tookOverTitle": "ሓድሽ ኣማኻሪ ነቲ ጉዳይኩም ተረኪብዎ",
 			"tookOverBody": "ካብ ሕጂ ንደሓር {{advisor}} ምኽርኹም ይቕጽል።",
-			"tookOverBodyNoName": "ካብ ሕጂ ንደሓር ካልእ ኣማኻሪ ምኽርኹም ይቕጽል።",
 			"handBackTitle": "ኣማኻሪኹም ደጊሙ ምሳኹም ኣሎ",
 			"handBackBody": "ኣማኻሪኹም {{advisor}} ደጊሙ ምሳኹም ኣሎ።",
 			"handBackBodyNoName": "ናይ ቀደም ኣማኻሪኹም ደጊሙ ምሳኹም ኣሎ።",

@@ -79,7 +79,10 @@ import type { MediaCheckState } from './MessageAttachment';
 import { passageReplyAudioAttachment } from '../../utils/matrixTimelineEventFormatter';
 import type { ChatAttachment, ChatFile } from './chatAttachmentTypes';
 import { getModality, Modality } from '../session/getModality';
-import { isPublishableCounsellorName } from '../session/assignedConsultantLabel';
+import {
+	isPublishableCounsellorName,
+	publicCounsellorName
+} from '../session/assignedConsultantLabel';
 import {
 	hasMediaInlineDisplayFeature,
 	type MediaChatType
@@ -158,6 +161,7 @@ import { ReactComponent as StackVerticalIcon } from '../../resources/img/icons/s
 import {
 	formatMessagePersonName,
 	agencyLinePartsWithI18n,
+	resolveCaseCardAdvisorName,
 	resolveIncomingConsultantNameForAsker,
 	resolveOwnConsultantName
 } from './messageNameUtils';
@@ -1477,8 +1481,10 @@ export const MessageItemComponent = ({
 		text && viewerIsAdviceSeeker && isSystemNotification
 			? maskCounsellorLogins(text, counsellorLoginMaskFor(activeSession))
 			: text;
-	/* The name a card may say about the counsellor: for the advice seeker
-	   only a publishable one, otherwise the card's no-name wording. */
+	/* For the advice seeker a card name that is a login in any spelling
+	   (also the session counsellor's plain login) is no name at all;
+	   resolveCaseCardAdvisorName then keeps only the case owner's display
+	   name. */
 	const cardAdvisorName =
 		viewerIsAdviceSeeker &&
 		parsedMessage.systemNotificationUsername &&
@@ -1530,21 +1536,29 @@ export const MessageItemComponent = ({
 	   language; never the internal reason or explanation). It is what the
 	   advice seeker is meant to read, so the generic client wording only fills
 	   in when the server sent none. */
+	const caseCardAdvisorName = resolveCaseCardAdvisorName({
+		cardName: cardAdvisorName,
+		caseOwnerPublicName: publicCounsellorName(activeSession?.consultant),
+		viewerIsCounsellor: hasUserAuthority(
+			AUTHORITIES.CONSULTANT_DEFAULT,
+			userData
+		)
+	});
 	const systemNotificationBody = isInquiryAcceptedEvent
 		? acceptedDescription
 		: isClientWordedHandBack(parsedMessage)
-			? cardAdvisorName
+			? caseCardAdvisorName
 				? translate('caseHandover.systemMessage.handBackBody', {
-						advisor: cardAdvisorName
+						advisor: caseCardAdvisorName
 					})
 				: translate('caseHandover.systemMessage.handBackBodyNoName')
 			: isClientWordedTakeover(parsedMessage) &&
 				  !parsedMessage.systemNotificationDescription?.trim()
-				? cardAdvisorName
-					? translate('caseHandover.systemMessage.tookOverBody', {
-							advisor: cardAdvisorName
-						})
-					: translate('caseHandover.systemMessage.tookOverBodyNoName')
+				? translate('caseHandover.systemMessage.tookOverBody', {
+						advisor:
+							caseCardAdvisorName ??
+							translate('consultant.assignedLabel')
+					})
 				: storedForAdviceSeeker(
 						parsedMessage.systemNotificationDescription
 					);
@@ -2092,15 +2106,17 @@ export const MessageItemComponent = ({
 	const askerIncomingConsultantName =
 		!isMyMessage && isAskerViewer && !isUserMessage()
 			? resolveIncomingConsultantNameForAsker({
-					sessionConsultantDisplayName:
-						activeSession?.consultant?.displayName,
+					sessionConsultantDisplayName: publicCounsellorName(
+						activeSession?.consultant
+					),
 					senderIsAssignedConsultant,
 					isPublishableName: isPublishableCounsellorName,
 					neutralLabel: translate('consultant.label'),
 					matrixDisplayName:
 						groupMemberDisplayName ?? roomUser?.displayName,
 					eventDisplayName: displayName,
-					username
+					username,
+					senderMatrixUserId: userId
 				})
 			: null;
 	/**

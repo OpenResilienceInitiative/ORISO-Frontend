@@ -4735,7 +4735,6 @@
 			"explanation": "Explanation: {{explanation}}",
 			"tookOverTitle": "New counsellor took over your case",
 			"tookOverBody": "{{advisor}} will continue your counselling from now on.",
-			"tookOverBodyNoName": "Another counsellor will continue your counselling from now on.",
 			"handBackTitle": "Your counsellor is back for you",
 			"handBackBody": "Your counsellor {{advisor}} is back for you.",
 			"handBackBodyNoName": "Your previous counsellor is back for you.",

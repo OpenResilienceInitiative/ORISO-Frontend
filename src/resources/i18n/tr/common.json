@@ -4762,7 +4762,6 @@
 			"explanation": "Açıklama: {{explanation}}",
 			"tookOverTitle": "Yeni danışman vakanızı devraldı",
 			"tookOverBody": "Danışmanlığınıza bundan sonra {{advisor}} devam edecek.",
-			"tookOverBodyNoName": "Danışmanlığınıza bundan sonra başka bir danışman devam edecek.",
 			"handBackTitle": "Danışmanınız yeniden sizin için burada",
 			"handBackBody": "Danışmanınız {{advisor}} yeniden sizin için burada.",
 			"handBackBodyNoName": "Önceki danışmanınız yeniden sizin için burada.",

@@ -4762,7 +4762,6 @@
 			"explanation": "Explication : {{explanation}}",
 			"tookOverTitle": "Une nouvelle personne consultante a repris votre dossier",
 			"tookOverBody": "{{advisor}} poursuivra désormais votre accompagnement.",
-			"tookOverBodyNoName": "Une autre personne consultante poursuivra désormais votre accompagnement.",
 			"handBackTitle": "Votre personne consultante est de nouveau là pour vous",
 			"handBackBody": "Votre personne consultante {{advisor}} est de nouveau là pour vous.",
 			"handBackBodyNoName": "Votre précédente personne consultante est de nouveau là pour vous.",

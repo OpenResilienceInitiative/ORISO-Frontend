@@ -2747,7 +2747,6 @@
 		"systemMessage": {
 			"tookOverTitle": "Neue Berater:in hat deinen Fall übernommen",
 			"tookOverBody": "{{advisor}} führt deine Beratung ab jetzt weiter.",
-			"tookOverBodyNoName": "Eine andere Beratungsperson führt deine Beratung ab jetzt weiter.",
 			"handBackTitle": "Deine Beratungsperson ist wieder für dich da",
 			"handBackBody": "Deine Beratungsperson {{advisor}} ist wieder für dich da.",
 			"handBackBodyNoName": "Deine bisherige Beratungsperson ist wieder für dich da.",

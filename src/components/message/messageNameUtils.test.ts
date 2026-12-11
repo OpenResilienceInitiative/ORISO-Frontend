@@ -4,6 +4,7 @@ import {
 	formatAgencyLine,
 	formatAgencyLineWithI18n,
 	formatMessagePersonName,
+	resolveCaseCardAdvisorName,
 	resolveIncomingConsultantNameForAsker,
 	resolveOwnConsultantName
 } from './messageNameUtils';
@@ -171,6 +172,69 @@ describe('resolveIncomingConsultantNameForAsker after a handover (#2934)', () =>
 				matrixDisplayName: 'a_login'
 			})
 		).toEqual({ displayName: 'Counsellor A' });
+	});
+});
+
+/*
+ * Follow-up to ORISO-Frontend#2963 (review, 11 Dec): a plain login such as
+ * "beraterin1" passes the shape filter. A counsellor without a display name
+ * has the login as Matrix name, so the advice seeker read it in the bubble.
+ */
+describe('resolveIncomingConsultantNameForAsker never shows a plain login', () => {
+	it('labels the case owner without a public name neutrally', () => {
+		expect(
+			resolveIncomingConsultantNameForAsker({
+				sessionConsultantDisplayName: '',
+				senderIsAssignedConsultant: true,
+				isPublishableName: isPublishableCounsellorName,
+				neutralLabel: 'Counsellor',
+				matrixDisplayName: 'beraterin1',
+				eventDisplayName: 'beraterin1',
+				username: 'beraterin1',
+				senderMatrixUserId: '@beraterin1:oriso.invalid'
+			})
+		).toEqual({ displayName: 'Counsellor' });
+	});
+
+	it('labels another sender whose Matrix name is their login neutrally', () => {
+		expect(
+			resolveIncomingConsultantNameForAsker({
+				sessionConsultantDisplayName: 'Frau M.',
+				senderIsAssignedConsultant: false,
+				isPublishableName: isPublishableCounsellorName,
+				neutralLabel: 'Counsellor',
+				matrixDisplayName: 'Beraterin2',
+				eventDisplayName: 'beraterin2',
+				username: 'beraterin2',
+				senderMatrixUserId: '@beraterin2:oriso.invalid'
+			})
+		).toEqual({ displayName: 'Counsellor' });
+	});
+
+	it('never falls back to the username of another sender', () => {
+		expect(
+			resolveIncomingConsultantNameForAsker({
+				sessionConsultantDisplayName: 'Frau M.',
+				senderIsAssignedConsultant: false,
+				isPublishableName: isPublishableCounsellorName,
+				neutralLabel: 'Counsellor',
+				username: 'beraterin2'
+			})
+		).toEqual({ displayName: 'Counsellor' });
+	});
+
+	it('keeps the public Matrix name of another sender', () => {
+		expect(
+			resolveIncomingConsultantNameForAsker({
+				sessionConsultantDisplayName: 'Frau M.',
+				senderIsAssignedConsultant: false,
+				isPublishableName: isPublishableCounsellorName,
+				neutralLabel: 'Counsellor',
+				matrixDisplayName: 'Herr K.',
+				username: 'beraterin2',
+				senderMatrixUserId: '@beraterin2:oriso.invalid'
+			})
+		).toEqual({ displayName: 'Herr K.' });
 	});
 });
 
@@ -433,5 +497,42 @@ describe('display name over real name (#1486)', () => {
 		expect(
 			formatMessagePersonName(encodeUsername('trout_milan_8303'))
 		).toBe('trout_milan_8303');
+	});
+});
+
+describe('resolveCaseCardAdvisorName', () => {
+	it('names the case owner by their configured display name', () => {
+		expect(
+			resolveCaseCardAdvisorName({
+				cardName: ' Frau M. ',
+				caseOwnerPublicName: 'Frau M.',
+				viewerIsCounsellor: false
+			})
+		).toBe('Frau M.');
+	});
+
+	it('drops a login or made-up name for the advice seeker', () => {
+		expect(
+			resolveCaseCardAdvisorName({
+				cardName: 'beraterin1',
+				caseOwnerPublicName: 'Frau M.',
+				viewerIsCounsellor: false
+			})
+		).toBeUndefined();
+		expect(
+			resolveCaseCardAdvisorName({
+				cardName: 'beraterin1',
+				viewerIsCounsellor: false
+			})
+		).toBeUndefined();
+	});
+
+	it('keeps the posted name for counsellors', () => {
+		expect(
+			resolveCaseCardAdvisorName({
+				cardName: 'beraterin1',
+				viewerIsCounsellor: true
+			})
+		).toBe('beraterin1');
 	});
 });

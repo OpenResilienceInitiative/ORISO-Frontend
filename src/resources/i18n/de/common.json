@@ -4789,7 +4789,6 @@
 			"explanation": "Erläuterung: {{explanation}}",
 			"tookOverTitle": "Neue Berater:in hat Ihren Fall übernommen",
 			"tookOverBody": "{{advisor}} führt Ihre Beratung ab jetzt weiter.",
-			"tookOverBodyNoName": "Eine andere Beratungsperson führt Ihre Beratung ab jetzt weiter.",
 			"handBackTitle": "Ihre Beratungsperson ist wieder für Sie da",
 			"handBackBody": "Ihre Beratungsperson {{advisor}} ist wieder für Sie da.",
 			"handBackBodyNoName": "Ihre bisherige Beratungsperson ist wieder für Sie da.",

@@ -4775,7 +4775,6 @@
 			"explanation": "Пояснение: {{explanation}}",
 			"tookOverTitle": "Новый консультант взял ваш случай",
 			"tookOverBody": "Теперь вашу консультацию продолжит {{advisor}}.",
-			"tookOverBodyNoName": "Теперь вашу консультацию продолжит другой консультант.",
 			"handBackTitle": "Ваш консультант снова с вами",
 			"handBackBody": "Ваш консультант {{advisor}} снова с вами.",
 			"handBackBodyNoName": "Ваш прежний консультант снова с вами.",

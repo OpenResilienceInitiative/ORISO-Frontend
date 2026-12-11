@@ -123,7 +123,10 @@ describe('resolveParticipantStack order "given" (supervision row, Frank 7 Dec 20
 	it('keeps the caller order even when the asker spoke last', () => {
 		const stack = resolveParticipantStack(
 			[
-				person('@counsellor:x', { isCounsellor: true, lastActivity: 1 }),
+				person('@counsellor:x', {
+					isCounsellor: true,
+					lastActivity: 1
+				}),
 				person('@asker:x', { isAsker: true, lastActivity: 9 })
 			],
 			3,
