@@ -1319,7 +1319,13 @@ $inputBoxShadow: inset 0 2px 0 0 #ffffff;
 			min-width: 260px;
 			max-width: 260px;
 			max-height: min(72vh, 520px);
-			overflow-y: auto;
+
+			// Only the roster scrolls (…MenuSections); the heading with the ✕
+			// and the "Alle auswählen" footer stay put, so nothing scrolls
+			// underneath the ✕ and covers a section's chevron.
+			display: flex;
+			flex-direction: column;
+			overflow: hidden;
 
 			// A menu is an elevated surface with the quiet outline role, not
 			// the brand red (product owner, 11 Dec 2026): the red frame read
@@ -1357,15 +1363,14 @@ $inputBoxShadow: inset 0 2px 0 0 #ffffff;
 		// The ✕ follows M3Dialog's close button: inside the menu's line
 		// (AGENTS.md outline contract, `expectInsideOutline`), the menu's own
 		// surface (no own colour), the on-surface-variant role with an 8 %
-		// state layer. Sticky, so it stays in the top-right corner while a
-		// long roster scrolls; the negative bottom margin keeps it out of the
-		// flow, the text beside it leaves room via padding-right.
+		// state layer. It never scrolls: only the roster below the heading
+		// does, and the text beside it leaves room via padding-right.
 		&__audienceSelectorMenuClose {
-			position: sticky;
-			top: 0;
+			position: absolute;
+			top: 8px;
+			right: 8px;
 			width: 40px;
 			height: 40px;
-			margin: 0 0 -40px auto;
 			border: 0;
 			border-radius: 50%;
 			background: var(--m3-surface-container-lowest, #ffffff);
@@ -1429,6 +1434,9 @@ $inputBoxShadow: inset 0 2px 0 0 #ffffff;
 			display: flex;
 			flex-direction: column;
 			gap: 9px;
+			flex: 1 1 auto;
+			min-height: 0;
+			overflow-y: auto;
 		}
 
 		&__audienceSelectorSection {
@@ -1485,7 +1493,16 @@ $inputBoxShadow: inset 0 2px 0 0 #ffffff;
 			border: 0;
 			background: transparent;
 			color: var(--m3-secondary, #4c555f);
-			padding: 4px;
+
+			// WCAG 2.5.8 target size: at least 24 x 24 px, also when the
+			// sticky ✕ sits right next to it while the roster scrolls.
+			// The negative margin keeps the old 18 x 14 px layout footprint,
+			// so the section title does not wrap.
+			min-width: 24px;
+			min-height: 24px;
+			margin: -5px -3px;
+			padding: 0;
+			border-radius: 50%;
 			cursor: pointer;
 		}
 

@@ -1476,16 +1476,26 @@ export const RecipientMenuOpen: Story = {
 			headingText.getBoundingClientRect().right
 		).toBeLessThanOrEqual(close.getBoundingClientRect().left + 0.5);
 		// A long roster scrolls inside the line instead of spilling past it.
-		await expect(['auto', 'scroll']).toContain(style.overflowY);
-		// …and the ✕ stays reachable inside the line while it scrolls.
-		menu.style.maxHeight = '160px';
-		await waitFor(() =>
-			expect(menu.scrollHeight).toBeGreaterThan(menu.clientHeight)
+		// Only the roster scrolls: the ✕ and the heading never scroll, so
+		// nothing slides under the ✕ and covers a section's chevron.
+		const roster = menu.querySelector<HTMLElement>(
+			'.textarea__audienceSelectorMenuSections'
+		)!;
+		await expect(['auto', 'scroll']).toContain(
+			getComputedStyle(roster).overflowY
 		);
-		menu.scrollTop = menu.scrollHeight;
-		await waitFor(() => expect(menu.scrollTop).toBeGreaterThan(0));
+		menu.style.maxHeight = '220px';
+		await waitFor(() =>
+			expect(roster.scrollHeight).toBeGreaterThan(roster.clientHeight)
+		);
+		roster.scrollTop = roster.scrollHeight;
+		await waitFor(() => expect(roster.scrollTop).toBeGreaterThan(0));
 		await expectInsideOutline(menu, close);
 		await expectReachableAtCentre(close);
+		const footer = menu.querySelector<HTMLElement>(
+			'.textarea__audienceSelectorMenuFooter'
+		);
+		if (footer) await expectInsideOutline(menu, footer);
 	}
 };
 
