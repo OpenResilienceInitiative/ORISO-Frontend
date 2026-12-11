@@ -48,8 +48,10 @@ export interface TenantThemingSeedFields {
 }
 
 /** Valid "Grautonwärme": an integer within -12..+12; anything else is unset. */
-const validGreyWarmth = (value: unknown): number | undefined =>
-	typeof value === 'number' &&
+const validGreyWarmth = (
+	value: number | null | undefined
+): number | undefined =>
+	value != null &&
 	Number.isInteger(value) &&
 	Math.abs(value) <= GREY_WARMTH_MAX
 		? value

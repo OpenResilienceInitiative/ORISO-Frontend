@@ -37,13 +37,16 @@ export const GreyWarmthSpecimen: React.FC<GreyWarmthSpecimenProps> = ({
 				{ primary: seed, greyWarmth: value },
 				scheme
 			);
+			// SAFETY: every key of `tokens` is a `--m3-*` custom property with a
+			// string value, which React applies as a CSS variable.
+			const style = tokens as React.CSSProperties;
 			return (
 				<section
 					key={value}
 					className="greyWarmth__panel"
 					data-grey-warmth={value}
 					aria-label={`Grautonwärme ${greyWarmthLabel(value)}`}
-					style={tokens as React.CSSProperties}
+					style={style}
 				>
 					<h2 className="greyWarmth__title">
 						Grautonwärme {greyWarmthLabel(value)}

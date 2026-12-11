@@ -56,13 +56,13 @@ const withPlatformColours = async (
 	if (!platform) return tenant;
 	// A Träger's own warmth (0 included) stays, as TenantService keeps it.
 	const ownWarmth =
-		(tenant.theming as TenantThemingSeedFields).greyWarmth != null;
-	const colours = Object.fromEntries(
-		COLOUR_FIELDS.filter(
-			(field) =>
-				field in platform && !(field === 'greyWarmth' && ownWarmth)
-		).map((field) => [field, platform[field]])
-	) as Partial<TenantThemingSeedFields>;
+		'greyWarmth' in tenant.theming && tenant.theming.greyWarmth != null;
+	const colours: Partial<TenantThemingSeedFields> = {};
+	for (const field of COLOUR_FIELDS) {
+		if (!(field in platform) || (field === 'greyWarmth' && ownWarmth))
+			continue;
+		Object.assign(colours, { [field]: platform[field] });
+	}
 	return { ...tenant, theming: { ...tenant.theming, ...colours } };
 };
 

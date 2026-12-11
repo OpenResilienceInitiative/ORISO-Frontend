@@ -520,7 +520,7 @@ const contrastLayerEdge = (
 export const greyWarmthPalettes = (
 	greyWarmth: number | null | undefined
 ): { neutral: TonalPalette; variant: TonalPalette } => {
-	if (typeof greyWarmth !== 'number' || !Number.isFinite(greyWarmth)) {
+	if (greyWarmth == null || !Number.isFinite(greyWarmth)) {
 		return {
 			neutral: TonalPalette.fromHueAndChroma(NEUTRAL.hue, NEUTRAL.chroma),
 			variant: TonalPalette.fromHueAndChroma(
