@@ -204,6 +204,19 @@ describe('GroupEntryRoom', () => {
 	afterEach(cleanup);
 	beforeEach(() => {
 		vi.clearAllMocks();
+		// Cases below change these answers; every case starts from the defaults.
+		vi.mocked(apiGetAskerSessionList).mockImplementation(() =>
+			Promise.resolve({
+				sessions: sessionState.item ? [{ chat: sessionState.item }] : []
+			} as never)
+		);
+		vi.mocked(apiGetGroupChatInfo).mockImplementation(() =>
+			Promise.resolve({
+				active: false,
+				id: 15,
+				matrixRoomId: '!room:oriso'
+			} as never)
+		);
 		sessionState.ready = true;
 		sessionState.item = { ...sessionState.item, active: false };
 		delete (sessionState.item as Record<string, unknown>).modality;
@@ -267,6 +280,40 @@ describe('GroupEntryRoom', () => {
 		);
 		expect(apiPutGroupChat).not.toHaveBeenCalled();
 	});
+
+	/* Code review on FE#2812: an admission used before the start would have
+	   run out by then. At the start the person knocks again and only that
+	   answer lets them in. */
+	it('knocks again at the start of a video circle after an early admission', async () => {
+		sessionState.item = {
+			...sessionState.item,
+			active: false,
+			modality: 'VIDEO'
+		};
+		waiting.status = 'ADMITTED';
+		renderRoom();
+		fireEvent.click(await screen.findByText('join'));
+		await waitFor(() =>
+			expect(
+				screen.getByTestId('admission-waiting').textContent
+			).toContain('Angemeldet')
+		);
+		expect(apiWaitInGroupChat).toHaveBeenCalledTimes(1);
+
+		// The moderation starts the circle; the room notices on its next poll.
+		waiting.status = 'WAITING';
+		sessionState.item = { ...sessionState.item, active: true };
+		vi.mocked(apiGetGroupChatInfo).mockResolvedValue({
+			active: true,
+			id: 15,
+			matrixRoomId: '!room:oriso'
+		} as never);
+		await waitFor(
+			() => expect(apiWaitInGroupChat).toHaveBeenCalledTimes(2),
+			{ timeout: 7000 }
+		);
+		expect(apiPutGroupChat).not.toHaveBeenCalled();
+	}, 10_000);
 
 	it('waits for the start of a text circle and then joins by itself', async () => {
 		sessionState.item = {
@@ -345,19 +392,6 @@ describe('GroupEntryRoom', () => {
 		});
 		expect(apiPutGroupChat).not.toHaveBeenCalled();
 		expect(screen.queryByTestId('admission-waiting')).toBeNull();
-		// Back to the defaults the other cases expect.
-		vi.mocked(apiGetAskerSessionList).mockImplementation(() =>
-			Promise.resolve({
-				sessions: sessionState.item ? [{ chat: sessionState.item }] : []
-			} as never)
-		);
-		vi.mocked(apiGetGroupChatInfo).mockImplementation(() =>
-			Promise.resolve({
-				active: false,
-				id: 15,
-				matrixRoomId: '!room:oriso'
-			} as never)
-		);
 	});
 
 	it('keeps "agree and join" for a text circle', async () => {

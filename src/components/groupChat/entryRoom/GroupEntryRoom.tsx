@@ -292,7 +292,12 @@ const ClientGroupEntryRoom = () => {
 	   (`callAutoJoin`). Text circles keep "agree and join". */
 	useGroupWaitingAdmission({
 		chatId,
-		enabled: callGroup && waitingForAdmission && !joinBlocked,
+		// Let in before the start: parked until it starts (no knocking).
+		enabled:
+			callGroup &&
+			waitingForAdmission &&
+			!waitingForStart &&
+			!joinBlocked,
 		attempt: admissionAttempt,
 		onAdmitted: () => {
 			if (item?.id) markCallAutoJoin(item.id);
@@ -304,19 +309,26 @@ const ClientGroupEntryRoom = () => {
 			setJoinRefusal('noAccess');
 		}
 	});
-	/* The circle started while the person waited for it: in they go. */
+	/* The circle started while the person waited for it: in they go. In a
+	   call circle an admission from before the start may have run out
+	   (10 min): the person knocks again and enters on that answer, which
+	   also marks the call to open by itself (code review on FE#2812). */
 	useEffect(() => {
 		if (!waitingForStart || !active || joinBlocked) return;
 		let cancelled = false;
 		// After this render: the join sets state of its own. A newer render
 		// takes over, so one start never sends two joins.
 		void Promise.resolve().then(() => {
-			if (!cancelled) void join();
+			if (cancelled) return;
+			if (callGroup) {
+				setWaitingForStart(false);
+				setAdmissionAttempt((attempt) => attempt + 1);
+			} else void join();
 		});
 		return () => {
 			cancelled = true;
 		};
-	}, [waitingForStart, active, joinBlocked, join]);
+	}, [waitingForStart, active, joinBlocked, join, callGroup]);
 	const waitedAMinute = useAfterDelay(
 		callGroup && waitingForAdmission && active,
 		60_000

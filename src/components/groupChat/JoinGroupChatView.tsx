@@ -129,7 +129,8 @@ export const JoinGroupChatView = ({
 	   moderator in the group's running call sees them and lets them in; that
 	   click is the only one: the group is joined here and its running call
 	   joins by itself once the chat is open (`callAutoJoin`). Text groups
-	   keep "agree and join". */
+	   keep "agree and join" once they run; before the start everybody
+	   waits for it (FE#2812). */
 	const callGroup =
 		isAsker &&
 		(activeSession.item.modality === 'VIDEO' ||
@@ -455,8 +456,13 @@ export const JoinGroupChatView = ({
 	const noAccess = joinRefusal === 'noAccess';
 	useGroupWaitingAdmission({
 		chatId: activeSession.item.id,
+		// Let in before the start: parked until it starts (no knocking).
 		enabled:
-			callGroup && waitingForAdmission && !joinBlockedByBan && !noAccess,
+			callGroup &&
+			waitingForAdmission &&
+			waitingForStart === null &&
+			!joinBlockedByBan &&
+			!noAccess,
 		attempt: admissionAttempt,
 		onAdmitted: () => {
 			markCallAutoJoin(activeSession.item.id);
@@ -474,7 +480,10 @@ export const JoinGroupChatView = ({
 	);
 	/* The circle started while the person waited for it: in they go. The
 	   start also opens the caller-ban check; entry waits for its answer
-	   and goes ahead once it allows it (Codex and CodeRabbit on FE#2812). */
+	   and goes ahead once it allows it (Codex and CodeRabbit on FE#2812).
+	   In a call circle an admission from before the start may have run out
+	   (10 min): the person knocks again and enters on that answer, which
+	   also marks the call to open by itself. */
 	const enterOnStart = useRef(handleButtonClick);
 	useEffect(() => {
 		enterOnStart.current = handleButtonClick;
@@ -489,12 +498,16 @@ export const JoinGroupChatView = ({
 		let cancelled = false;
 		// After this render: the join sets state of its own.
 		void Promise.resolve().then(() => {
-			if (!cancelled) enterOnStart.current();
+			if (cancelled) return;
+			if (callGroup) {
+				setWaitingForStart(null);
+				setAdmissionAttempt((attempt) => attempt + 1);
+			} else void enterOnStart.current();
 		});
 		return () => {
 			cancelled = true;
 		};
-	}, [enterNow]);
+	}, [enterNow, callGroup]);
 	const handleRoomJoin = (): Promise<unknown> | false => {
 		if (noAccess) return false;
 		if (!callGroup) return handleButtonClick();

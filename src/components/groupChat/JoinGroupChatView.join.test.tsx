@@ -454,6 +454,46 @@ describe('JoinGroupChatView — the embedded room hands its join request back', 
 			expect(screen.getByText('join').dataset.waiting).toBe('');
 		});
 
+		/* Code review on FE#2812: an admission used before the start would
+		   have run out by then. The person knocks again at the start and
+		   enters on that answer, so the call still opens by itself. */
+		it('knocks again at the start after an early admission, and joins on that answer', async () => {
+			vi.mocked(apiPutGroupChat).mockResolvedValue(undefined as never);
+			const video = { ...state.item, active: false, modality: 'VIDEO' };
+			const view = (item: Record<string, unknown>) => (
+				<ActiveSessionContext.Provider
+					value={
+						{
+							activeSession: { item },
+							reloadActiveSession
+						} as never
+					}
+				>
+					<JoinGroupChatView />
+				</ActiveSessionContext.Provider>
+			);
+			const { rerender } = render(view(video));
+			fireEvent.click(screen.getByText('join'));
+			await waitFor(() => expect(admission.options?.enabled).toBe(true));
+			await act(async () => admission.options?.onAdmitted());
+			expect(apiPutGroupChat).not.toHaveBeenCalled();
+			expect(admission.options?.enabled, 'parked until the start').toBe(
+				false
+			);
+
+			rerender(view({ ...video, active: true }));
+			await waitFor(() => expect(admission.options?.enabled).toBe(true));
+			expect(admission.options?.attempt).toBe(1);
+			expect(
+				apiPutGroupChat,
+				'no join on the old admission'
+			).not.toHaveBeenCalled();
+
+			await act(async () => admission.options?.onAdmitted());
+			expect(apiPutGroupChat).toHaveBeenCalledTimes(1);
+			expect(apiPutGroupChat).toHaveBeenCalledWith(15, '/join');
+		});
+
 		it('does not join a call group let in before it started', () => {
 			renderIn({ ...state.item, active: false, modality: 'VIDEO' });
 			fireEvent.click(screen.getByText('join'));
