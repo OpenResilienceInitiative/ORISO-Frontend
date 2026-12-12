@@ -14,7 +14,6 @@ import {
 	useRef,
 	useState
 } from 'react';
-import { createPortal } from 'react-dom';
 import { useNavigate, useLocation } from 'react-router-dom';
 
 import { SendButton } from './inputField/SendButton';
@@ -48,9 +47,6 @@ import {
 import { EmojiPickerPopup } from './inputField/EmojiPickerPopup';
 import { rememberEmoji } from '../../utils/recentEmojis';
 import { composerHtmlToTransportMarkup } from './composerTransportEncoding';
-import { RecipientSplitButton } from './inputField/RecipientSplitButton';
-import { useAudienceMenuDismissal } from './inputField/useAudienceMenuDismissal';
-import { CrossMarkIcon } from '../../resources/img/icons';
 import { getMenuDirection } from './inputField/menuDirection';
 import {
 	calculateAutoComposerHeight,
@@ -61,11 +57,6 @@ import {
 	getComposerHeightBounds as getComposerHeightBoundsPure,
 	stepComposerHeight
 } from './inputField/composerResize';
-import {
-	getExplicitAudienceValues,
-	retainsGroupAudienceSelection,
-	shouldShowAudienceSelector
-} from './audienceSelectorVisibility';
 import { useComposerDock } from './useComposerDock';
 import { useEditorResize } from './useEditorResize';
 import {
@@ -82,11 +73,7 @@ import { chatTransportService } from '../../services/chatTransportService';
 import { extractMentionedUserIds } from '../../utils/messageMentions';
 import { decodeUsernameSafely } from '../../utils/encryptionHelpers';
 import { SESSION_LIST_TYPES } from '../session/sessionHelpers';
-import {
-	getModality,
-	getModalityIfKnown,
-	Modality
-} from '../session/getModality';
+import { getModality, Modality } from '../session/getModality';
 import { resolveAssignedConsultantLabel } from '../session/assignedConsultantLabel';
 import { STATUS_ENQUIRY } from '../../globalState/interfaces/SessionsDataInterface';
 import {
@@ -97,13 +84,7 @@ import {
 	unmatchedMemberKind,
 	createAudienceCollector,
 	createIdentityLookup,
-	defaultAudienceSelection,
-	reconcileAudienceSelection,
-	restoreAudienceSelection,
-	hasUnresolvedAudienceSelection,
-	audienceOptionsReady,
-	audienceSelectionStorageKeyFor,
-	groupAudienceOptions,
+	clearLegacyAudienceSelections,
 	resolveMentionCandidates,
 	conversationMentionCandidates,
 	roomMentionMemberIds,
@@ -161,10 +142,7 @@ import './messageSubmitInterface.styles';
 import clsx from 'clsx';
 import { mobileListView } from '../app/navigationHandler';
 import { useTranslation } from 'react-i18next';
-import {
-	SUPERVISOR_FEEDBACK_PREFIX,
-	buildVisibleToPrefix
-} from '../message/messageConstants';
+import { SUPERVISOR_FEEDBACK_PREFIX } from '../message/messageConstants';
 import { useE2EE } from '../../hooks/useE2EE';
 import { useLoadRoomMembers } from '../../hooks/useLoadRoomMembers';
 import { useRoomMembershipVersion } from '../../hooks/useRoomMembershipVersion';
@@ -257,8 +235,6 @@ const INFO_TYPES = {
 	ATTACHMENT_QUOTA_REACHED_ERROR: 'ATTACHMENT_QUOTA_REACHED_ERROR',
 	ATTACHMENT_OTHER_ERROR: 'ATTACHMENT_OTHER_ERROR',
 	MESSAGE_SEND_ERROR: 'MESSAGE_SEND_ERROR',
-	AUDIENCE_UNRESOLVED: 'AUDIENCE_UNRESOLVED',
-	AUDIENCE_ATTACHMENT_BLOCKED: 'AUDIENCE_ATTACHMENT_BLOCKED',
 	ENQUIRY_ROOM_UNAVAILABLE: 'ENQUIRY_ROOM_UNAVAILABLE',
 	DPA_RESTRICTED: 'DPA_RESTRICTED',
 	DPA_UNAVAILABLE: 'DPA_UNAVAILABLE',
@@ -415,106 +391,6 @@ export interface MessageSubmitInterfaceComponentProps {
 	allowDearchive?: boolean;
 }
 
-/*
- * Presentational glyphs for the composer, at module scope on purpose.
- *
- * They used to be declared inside the component body, which makes them a new
- * component *type* on every render: React cannot reconcile the old element
- * with the new one, so it unmounts and remounts the whole SVG subtree instead
- * of leaving it alone. This is the composer - it re-renders on every keystroke
- * - so that churn is not academic.
- *
- * None of them closes over anything from the component; the chevron takes the
- * only prop. Keep them here.
- */
-const AudienceAllMultiIcon = () => (
-	<svg
-		width="19"
-		height="14"
-		viewBox="0 0 19 14"
-		fill="none"
-		xmlns="http://www.w3.org/2000/svg"
-		aria-hidden="true"
-	>
-		<path
-			d="M0 13.3333V11C0 10.5278 0.121528 10.0937 0.364583 9.69792C0.607639 9.30208 0.930556 9 1.33333 8.79167C2.19444 8.36111 3.06944 8.03819 3.95833 7.82292C4.84722 7.60764 5.75 7.5 6.66667 7.5C7.58333 7.5 8.48611 7.60764 9.375 7.82292C10.2639 8.03819 11.1389 8.36111 12 8.79167C12.4028 9 12.7257 9.30208 12.9688 9.69792C13.2118 10.0937 13.3333 10.5278 13.3333 11V13.3333H0ZM15 13.3333V10.8333C15 10.2222 14.8299 9.63542 14.4896 9.07292C14.1493 8.51042 13.6667 8.02778 13.0417 7.625C13.75 7.70833 14.4167 7.85069 15.0417 8.05208C15.6667 8.25347 16.25 8.5 16.7917 8.79167C17.2917 9.06944 17.6736 9.37847 17.9375 9.71875C18.2014 10.059 18.3333 10.4306 18.3333 10.8333V13.3333H15ZM6.66667 6.66667C5.75 6.66667 4.96528 6.34028 4.3125 5.6875C3.65972 5.03472 3.33333 4.25 3.33333 3.33333C3.33333 2.41667 3.65972 1.63194 4.3125 0.979167C4.96528 0.326389 5.75 0 6.66667 0C7.58333 0 8.36806 0.326389 9.02083 0.979167C9.67361 1.63194 10 2.41667 10 3.33333C10 4.25 9.67361 5.03472 9.02083 5.6875C8.36806 6.34028 7.58333 6.66667 6.66667 6.66667ZM15 3.33333C15 4.25 14.6736 5.03472 14.0208 5.6875C13.3681 6.34028 12.5833 6.66667 11.6667 6.66667C11.5139 6.66667 11.3194 6.6493 11.0833 6.61458C10.8472 6.57986 10.6528 6.54167 10.5 6.5C10.875 6.05556 11.1632 5.5625 11.3646 5.02083C11.566 4.47917 11.6667 3.91667 11.6667 3.33333C11.6667 2.75 11.566 2.1875 11.3646 1.64583C11.1632 1.10417 10.875 0.611111 10.5 0.166667C10.6944 0.0972222 10.8889 0.0520833 11.0833 0.03125C11.2778 0.0104167 11.4722 0 11.6667 0C12.5833 0 13.3681 0.326389 14.0208 0.979167C14.6736 1.63194 15 2.41667 15 3.33333Z"
-			fill="currentColor"
-		/>
-	</svg>
-);
-
-const AudienceChipChevronIcon = ({ className }: { className?: string }) => (
-	<svg
-		width="11"
-		height="7"
-		viewBox="0 0 11 7"
-		fill="none"
-		xmlns="http://www.w3.org/2000/svg"
-		className={className}
-		aria-hidden="true"
-	>
-		<path
-			d="M5.5 2.56667L1.28333 6.78333L0 5.5L5.5 0L11 5.5L9.71667 6.78333L5.5 2.56667Z"
-			fill="currentColor"
-		/>
-	</svg>
-);
-
-/*
- * All four glyphs inherit `currentColor` so they follow the chip's variant.
- * The consultant icon was hardcoded to #4C555F, which is near-invisible on
- * the accent fill — invisible in practice too, because the old label-string
- * icon picker almost never selected it. Now that the role decides
- * (#894 rule C), it shows up.
- */
-const AudienceSingleUserIcon = () => (
-	<svg
-		width="14"
-		height="14"
-		viewBox="0 0 14 14"
-		fill="none"
-		xmlns="http://www.w3.org/2000/svg"
-		aria-hidden="true"
-	>
-		<path
-			d="M2.56667 10.0667C3.13333 9.63333 3.76667 9.29167 4.46667 9.04167C5.16667 8.79167 5.9 8.66667 6.66667 8.66667C7.43333 8.66667 8.16667 8.79167 8.86667 9.04167C9.56667 9.29167 10.2 9.63333 10.7667 10.0667C11.1556 9.61111 11.4583 9.09445 11.675 8.51667C11.8917 7.93889 12 7.32222 12 6.66667C12 5.18889 11.4806 3.93056 10.4417 2.89167C9.40278 1.85278 8.14444 1.33333 6.66667 1.33333C5.18889 1.33333 3.93056 1.85278 2.89167 2.89167C1.85278 3.93056 1.33333 5.18889 1.33333 6.66667C1.33333 7.32222 1.44167 7.93889 1.65833 8.51667C1.875 9.09445 2.17778 9.61111 2.56667 10.0667ZM6.66667 7.33333C6.01111 7.33333 5.45833 7.10833 5.00833 6.65833C4.55833 6.20833 4.33333 5.65556 4.33333 5C4.33333 4.34444 4.55833 3.79167 5.00833 3.34167C5.45833 2.89167 6.01111 2.66667 6.66667 2.66667C7.32222 2.66667 7.875 2.89167 8.325 3.34167C8.775 3.79167 9 4.34444 9 5C9 5.65556 8.775 6.20833 8.325 6.65833C7.875 7.10833 7.32222 7.33333 6.66667 7.33333ZM6.66667 13.3333C5.74444 13.3333 4.87778 13.1583 4.06667 12.8083C3.25556 12.4583 2.55 11.9833 1.95 11.3833C1.35 10.7833 0.875 10.0778 0.525 9.26667C0.175 8.45556 0 7.58889 0 6.66667C0 5.74444 0.175 4.87778 0.525 4.06667C0.875 3.25556 1.35 2.55 1.95 1.95C2.55 1.35 3.25556 0.875 4.06667 0.525C4.87778 0.175 5.74444 0 6.66667 0C7.58889 0 8.45556 0.175 9.26667 0.525C10.0778 0.875 10.7833 1.35 11.3833 1.95C11.9833 2.55 12.4583 3.25556 12.8083 4.06667C13.1583 4.87778 13.3333 5.74444 13.3333 6.66667C13.3333 7.58889 13.1583 8.45556 12.8083 9.26667C12.4583 10.0778 11.9833 10.7833 11.3833 11.3833C10.7833 11.9833 10.0778 12.4583 9.26667 12.8083C8.45556 13.1583 7.58889 13.3333 6.66667 13.3333Z"
-			fill="currentColor"
-		/>
-	</svg>
-);
-
-const AudienceSingleConsultantIcon = () => (
-	<svg
-		width="9"
-		height="14"
-		viewBox="0 0 9 14"
-		fill="none"
-		xmlns="http://www.w3.org/2000/svg"
-		aria-hidden="true"
-	>
-		<path
-			d="M4.33333 0C4.88889 0 5.36111 0.194444 5.75 0.583333C6.13889 0.972222 6.33333 1.44444 6.33333 2C6.33333 2.55556 6.13889 3.02778 5.75 3.41667C5.36111 3.80556 4.88889 4 4.33333 4C3.77778 4 3.30556 3.80556 2.91667 3.41667C2.52778 3.02778 2.33333 2.55556 2.33333 2C2.33333 1.44444 2.52778 0.972222 2.91667 0.583333C3.30556 0.194444 3.77778 0 4.33333 0ZM4.33333 4.66667C4.85556 4.66667 5.37222 4.72778 5.88333 4.85C6.39444 4.97222 6.85556 5.14444 7.26667 5.36667C7.68889 5.57778 8.02778 5.82778 8.28333 6.11667C8.53889 6.40556 8.66667 6.72222 8.66667 7.06667V10.9333C8.66667 11.1222 8.62222 11.3083 8.53333 11.4917C8.44444 11.675 8.32222 11.8444 8.16667 12C8.01111 12.1556 7.83056 12.3 7.625 12.4333C7.41944 12.5667 7.18889 12.6889 6.93333 12.8V11.3C6.93333 10.8778 6.64167 10.5333 6.05833 10.2667C5.475 10 4.9 9.86667 4.33333 9.86667C3.77778 9.86667 3.24167 9.98056 2.725 10.2083C2.20833 10.4361 1.88889 10.7333 1.76667 11.1C2.18889 11.2667 2.62222 11.3833 3.06667 11.45C3.51111 11.5167 3.96667 11.5556 4.43333 11.5667H5V13.3C4.92222 13.3222 4.84167 13.3333 4.75833 13.3333H4.5C4.1 13.3333 3.64167 13.2889 3.125 13.2C2.60833 13.1111 2.11667 12.9722 1.65 12.7833C1.18333 12.5944 0.791667 12.3472 0.475 12.0417C0.158333 11.7361 0 11.3667 0 10.9333V7.06667C0 6.72222 0.127778 6.40556 0.383333 6.11667C0.638889 5.82778 0.972222 5.57778 1.38333 5.36667C1.80556 5.14444 2.27222 4.97222 2.78333 4.85C3.29444 4.72778 3.81111 4.66667 4.33333 4.66667ZM4.33333 8.66667C4.7 8.66667 5.01389 8.53611 5.275 8.275C5.53611 8.01389 5.66667 7.7 5.66667 7.33333C5.66667 6.96667 5.53611 6.65278 5.275 6.39167C5.01389 6.13056 4.7 6 4.33333 6C3.96667 6 3.65278 6.13056 3.39167 6.39167C3.13056 6.65278 3 6.96667 3 7.33333C3 7.7 3.13056 8.01389 3.39167 8.275C3.65278 8.53611 3.96667 8.66667 4.33333 8.66667Z"
-			fill="currentColor"
-		/>
-	</svg>
-);
-
-const AudienceModeratorIcon = () => (
-	<svg
-		width="11"
-		height="14"
-		viewBox="0 0 11 14"
-		fill="none"
-		xmlns="http://www.w3.org/2000/svg"
-		aria-hidden="true"
-	>
-		<path
-			d="M3.675 6.65833C3.225 6.20833 3 5.65556 3 5C3 4.34444 3.225 3.79167 3.675 3.34167C4.125 2.89167 4.67778 2.66667 5.33333 2.66667C5.98889 2.66667 6.54167 2.89167 6.99167 3.34167C7.44167 3.79167 7.66667 4.34444 7.66667 5C7.66667 5.65556 7.44167 6.20833 6.99167 6.65833C6.54167 7.10833 5.98889 7.33333 5.33333 7.33333C4.67778 7.33333 4.125 7.10833 3.675 6.65833ZM5.33333 13.3333C3.78889 12.9444 2.51389 12.0583 1.50833 10.675C0.502778 9.29167 0 7.75556 0 6.06667V2L5.33333 0L10.6667 2V6.06667C10.6667 7.75556 10.1639 9.29167 9.15833 10.675C8.15278 12.0583 6.87778 12.9444 5.33333 13.3333ZM5.33333 1.41667L1.33333 2.91667V6.06667C1.33333 6.66667 1.41667 7.25 1.58333 7.81667C1.75 8.38333 1.97778 8.91667 2.26667 9.41667C2.73333 9.18333 3.22222 9 3.73333 8.86667C4.24444 8.73333 4.77778 8.66667 5.33333 8.66667C5.88889 8.66667 6.42222 8.73333 6.93333 8.86667C7.44445 9 7.93333 9.18333 8.4 9.41667C8.68889 8.91667 8.91667 8.38333 9.08333 7.81667C9.25 7.25 9.33333 6.66667 9.33333 6.06667V2.91667L5.33333 1.41667Z"
-			fill="currentColor"
-		/>
-	</svg>
-);
-
 const VOICE_RECORDING_MIN_HEIGHT = 144;
 
 // The height is what the person can see: with the phone keyboard open the
@@ -609,7 +485,6 @@ export const MessageSubmitInterfaceComponent = ({
 		[clearAutoFocusMark]
 	);
 	const inputWrapperRef = useRef<HTMLSpanElement>(null);
-	const audienceMenuRef = useRef<HTMLDivElement>(null);
 	const attachmentInputRef = useRef<HTMLInputElement>(null);
 	const mediaRecorderRef = useRef<MediaRecorder | null>(null);
 	// Bumped when the composer unmounts: a permission prompt or recorder
@@ -820,30 +695,11 @@ export const MessageSubmitInterfaceComponent = ({
 		previousHeight: number | null;
 		moved: boolean;
 	} | null>(null);
-	const [isAudienceMenuOpen, setIsAudienceMenuOpen] = useState(false);
-	// Only the setter is needed while the audience blur overlay is disabled
-	// (see audienceMenuOverlayStyle below).
-	const [, setAudienceOverlayBounds] = useState<{
-		top: number;
-		left: number;
-		width: number;
-		height: number;
-		borderRadius: string;
-	} | null>(null);
+	// The people of this conversation, for @-mentions. (The recipient menu
+	// that also read them was removed, product owner, 11 Dec 2026.)
 	const [audienceOptions, setAudienceOptions] = useState<AudienceOption[]>([
 		{ value: AUDIENCE_ALL, label: 'ALL', kind: 'all' }
 	]);
-	/**
-	 * Which chat's stored selection has already been restored. Without this the
-	 * restore effect would re-run on every option rebuild and overwrite what the
-	 * user just picked — see #894 rule D.
-	 */
-	const [restoredAudienceKey, setRestoredAudienceKey] = useState<
-		string | null
-	>(null);
-	const [selectedAudienceValues, setSelectedAudienceValues] = useState<
-		string[]
-	>([AUDIENCE_ALL]);
 	const [audienceRefreshTick, setAudienceRefreshTick] = useState(0);
 	const [sessionSupervisors, setSessionSupervisors] = useState<
 		Array<{ id: string; username: string }>
@@ -867,14 +723,17 @@ export const MessageSubmitInterfaceComponent = ({
 	const [mentionDirectoryState, setMentionDirectoryState] = useState<
 		'loading' | 'ready' | 'error' | 'unavailable'
 	>('loading');
-	const [expandedAudienceSections, setExpandedAudienceSections] = useState({
-		clients: true,
-		counsellors: true,
-		moderators: true
-	});
-	const audienceSelectionStorageKey = audienceSelectionStorageKeyFor(
-		activeSession?.item?.id
-	);
+	// The removed recipient menu stored each chat's chosen recipients in the
+	// browser. Drop everything an older version left behind, once per mount.
+	useEffect(() => {
+		let storage: Storage | undefined;
+		try {
+			storage = window.localStorage;
+		} catch {
+			storage = undefined;
+		}
+		clearLegacyAudienceSelections(storage);
+	}, []);
 
 	const normalizeInitialAlignment = useCallback((rawValue: string) => {
 		if (!rawValue) {
@@ -996,28 +855,6 @@ export const MessageSubmitInterfaceComponent = ({
 				: isAnonymousChat
 					? 'anonymous'
 					: 'oneOnOne';
-	const isClientUser = useMemo(() => {
-		const hasAskerAuthority = hasUserAuthority(
-			AUTHORITIES.ASKER_DEFAULT,
-			userData
-		);
-		const hasConsultantAuthority = hasUserAuthority(
-			AUTHORITIES.CONSULTANT_DEFAULT,
-			userData
-		);
-		// "Client" here means pure asker only. Whether a counsellor gets the
-		// recipient picker is decided by the chat type (audienceSelectorVisibility).
-		return hasAskerAuthority && !hasConsultantAuthority;
-	}, [userData]);
-	// ADR-006 modality: the recipient picker exists only in the event chat
-	// type (a self-help group's chat, SELF_HELP). An unknown type stays
-	// undefined so the picker fails safe. See audienceSelectorVisibility.
-	const audienceModality = getModalityIfKnown(activeSession);
-	const retainsGroupAudience = retainsGroupAudienceSelection({
-		chatType: currentChatType,
-		modality: audienceModality,
-		isClientUser
-	});
 
 	const draftTitle = useMemo(() => {
 		const topicName =
@@ -1660,16 +1497,6 @@ export const MessageSubmitInterfaceComponent = ({
 			}
 			setComposerText('');
 			composerRef.current?.clear();
-			/**
-			 * The recipient selection deliberately survives sending (#894 rule
-			 * D). Resetting to "everyone" here would widen the audience of the
-			 * *next* message beyond what the user last chose — the disclosing
-			 * direction — and would also make the per-chat memory pointless,
-			 * since the stored value would only ever be the post-send default.
-			 * The chip stays in its "targeted" colour so the restriction is
-			 * visible while it is in force.
-			 */
-			setIsAudienceMenuOpen(false);
 			const draftCleared = clearDraftMessage();
 			setActiveInfo('');
 			// Loading or saving the next draft must not cross the pending
@@ -1794,8 +1621,9 @@ export const MessageSubmitInterfaceComponent = ({
 				return;
 			}
 
-			// ADR-008: aside messages (supervisor feedback / explicit VISIBLE_TO)
-			// go to the supervision side room, never the client-facing room.
+			// ADR-008: aside messages (supervisor feedback, or a retry of an
+			// older VISIBLE_TO send) go to the supervision side room, never the
+			// client-facing room.
 			const asideRouting = resolveAsideTargetRoomId({
 				isAside,
 				clientRoomId,
@@ -2137,7 +1965,7 @@ export const MessageSubmitInterfaceComponent = ({
 					? ''
 					: composerHtmlToTransportMarkup(currentTypedMessage);
 			// Editing replaces the original event in this pane's room. The
-			// recipient and aside settings apply to newly composed messages.
+			// aside setting applies to newly composed messages.
 			if (editTargetEventId && !retryOfId) {
 				await sendMessage(
 					editTransportPrefix
@@ -2151,20 +1979,6 @@ export const MessageSubmitInterfaceComponent = ({
 					preserveComposerOnSuccess
 				);
 				return;
-			}
-			if (
-				!retryContext &&
-				retainsGroupAudience &&
-				((audienceSelectionStorageKey &&
-					restoredAudienceKey !== audienceSelectionStorageKey) ||
-					hasUnresolvedAudienceSelection(
-						selectedAudienceValues,
-						audienceOptions
-					))
-			) {
-				setIsRequestInProgress(false);
-				setActiveInfo(INFO_TYPES.AUDIENCE_UNRESOLVED);
-				return null;
 			}
 			let isAside = retryContext?.isAside || false;
 			const sentFeedbackMailIntent =
@@ -2181,45 +1995,15 @@ export const MessageSubmitInterfaceComponent = ({
 			// MSC3440 m.thread relation on the event (see chatTransportService),
 			// not as a [THREAD:...] text prefix anymore. Old messages with the
 			// prefix keep rendering via the legacy parse fallback.
-			// VISIBLE_TO recipient targeting is an opt-in supervisor/coordinator aside
-			// (ADR-008) and only exists when the audience selector is actually shown —
-			// i.e. a counsellor in an event chat (self-help group, SELF_HELP) with more
-			// than one human counterpart. Everywhere else the selector is hidden, so a
-			// message must never carry a VISIBLE_TO prefix, regardless of any stale
-			// selection state.
+			// No message narrows its audience: the "send to only some people"
+			// feature (VISIBLE_TO) was removed (product owner, 11 Dec 2026).
+			// The one aside left is the supervisor's feedback, and ADR-008
+			// routes it to the supervision side room, never the client room.
 			if (!retryContext) {
-				const humanTargetCount = audienceOptions.filter(
-					(option) => option.value !== AUDIENCE_ALL
-				).length;
-				const explicitAudience = getExplicitAudienceValues({
-					chatType: currentChatType,
-					modality: audienceModality,
-					isClientUser,
-					targetCount: humanTargetCount,
-					hasAllOption: audienceOptions.some(
-						(option) => option.value === AUDIENCE_ALL
-					),
-					selectedValues: selectedAudienceValues
-				});
-				const hasExplicitAudience = explicitAudience.length > 0;
-				// An attachment (a voice note too) carries no VISIBLE_TO: in
-				// the side room every member would receive it. Keep it for a
-				// retry instead of widening the chosen audience.
-				if (hasExplicitAudience && attachment) {
-					setIsRequestInProgress(false);
-					setActiveInfo(INFO_TYPES.AUDIENCE_ATTACHMENT_BLOCKED);
-					return null;
-				}
-				if (hasExplicitAudience) {
-					prefixParts.push(buildVisibleToPrefix(explicitAudience));
-				}
 				if (isSupervisor) {
 					prefixParts.push(SUPERVISOR_FEEDBACK_PREFIX);
 				}
-				// ADR-008: any message carrying an aside (supervisor feedback OR an
-				// explicit VISIBLE_TO audience) must be routed to the supervision side
-				// room, never the client-facing room.
-				isAside = Boolean(isSupervisor) || hasExplicitAudience;
+				isAside = Boolean(isSupervisor);
 				if (prefixParts.length && message.length > 0) {
 					message = `${prefixParts.join(' ')} ${message}`;
 				}
@@ -2278,24 +2062,16 @@ export const MessageSubmitInterfaceComponent = ({
 			await sendCurrentMessage();
 		},
 		[
-			audienceModality,
-			retainsGroupAudience,
-			audienceSelectionStorageKey,
-			restoredAudienceKey,
 			attachmentRejection,
 			attachmentSelected,
 			feedbackMailIntent,
 			teamDiscussion,
-			audienceOptions,
 			editTargetEventId,
 			editTransportPrefix,
 			getTypedMarkdownMessage,
 			hasMessageContent,
 			askerMessageTransport,
-			currentChatType,
-			isClientUser,
 			isSupervisor,
-			selectedAudienceValues,
 			sendEnquiry,
 			sendMessage
 		]
@@ -2754,19 +2530,6 @@ export const MessageSubmitInterfaceComponent = ({
 				infoHeadline: translate('statusOverlay.error.headline'),
 				infoMessage: translate('statusOverlay.error.text')
 			};
-		} else if (
-			activeInfo === INFO_TYPES.AUDIENCE_UNRESOLVED ||
-			activeInfo === INFO_TYPES.AUDIENCE_ATTACHMENT_BLOCKED
-		) {
-			const key =
-				activeInfo === INFO_TYPES.AUDIENCE_UNRESOLVED
-					? 'message.audience.unresolved'
-					: 'message.audience.attachmentBlocked';
-			infoData = {
-				isInfo: false,
-				infoHeadline: translate(`${key}.headline`),
-				infoMessage: translate(`${key}.text`)
-			};
 		} else if (activeInfo === INFO_TYPES.ENQUIRY_ROOM_UNAVAILABLE) {
 			infoData = {
 				isInfo: false,
@@ -3097,7 +2860,6 @@ export const MessageSubmitInterfaceComponent = ({
 			activeSession?.item?.status === STATUS_ENQUIRY;
 		if (isInquiryNotAccepted) {
 			setAudienceOptions([defaultOption]);
-			setSelectedAudienceValues([AUDIENCE_ALL]);
 			return;
 		}
 		/**
@@ -3265,7 +3027,7 @@ export const MessageSubmitInterfaceComponent = ({
 			})
 			.sort((a, b) => a.label.localeCompare(b.label))
 			// WP-B2: with the parallel panel the supervisor is reached through
-			// the side room, not through a "send to" choice in the client chat.
+			// the side room, so they are not offered for @-mentions here.
 			.filter(
 				(option) =>
 					!(
@@ -3274,17 +3036,11 @@ export const MessageSubmitInterfaceComponent = ({
 						option.kind === 'supervisor'
 					)
 			);
-		const nextOptions = buildAudienceOptions(
-			mapped,
-			defaultOption,
-			retainsGroupAudience
-		);
-		setAudienceOptions(nextOptions);
-		setSelectedAudienceValues((currentValues) =>
-			reconcileAudienceSelection(
-				currentValues,
-				nextOptions,
-				retainsGroupAudience
+		setAudienceOptions(
+			buildAudienceOptions(
+				mapped,
+				defaultOption,
+				!!activeSession?.isGroup
 			)
 		);
 	}, [
@@ -3310,375 +3066,12 @@ export const MessageSubmitInterfaceComponent = ({
 		currentChatType,
 		isSelfHelpGroup,
 		activeSession?.isGroup,
-		retainsGroupAudience,
 		hideSupervisorAudience,
 		translate,
 		userData?.displayName,
 		userData?.userName,
 		matrixClientService
 	]);
-
-	/**
-	 * Switching chat or thread closes the menu and arms the restore below.
-	 *
-	 * It deliberately does *not* touch the selection itself and does *not*
-	 * depend on `audienceOptions`. The previous version did both, and since the
-	 * option array is rebuilt on a 700 ms timer and again whenever a Matrix
-	 * member arrives, it reset the audience to "everyone" seconds after the
-	 * user had chosen a single recipient.
-	 */
-	useEffect(() => {
-		setIsAudienceMenuOpen(false);
-		setRestoredAudienceKey(null);
-	}, [activeSession?.item?.id, threadRootId]);
-
-	/**
-	 * Restore this chat's stored recipients once. Groups retain restrictions
-	 * before any human member arrives; a partial roster must never broaden them.
-	 *
-	 * `audienceOptions` starts as a lone `__all__` placeholder and gains the
-	 * actual recipients when the Matrix members load. Other chat kinds still
-	 * wait for the real list before matching their stored recipients.
-	 */
-	useEffect(() => {
-		if (
-			!audienceSelectionStorageKey ||
-			(!retainsGroupAudience && !audienceOptionsReady(audienceOptions))
-		) {
-			return;
-		}
-		if (restoredAudienceKey === audienceSelectionStorageKey) {
-			return;
-		}
-		let saved: string | null = null;
-		try {
-			saved = window.localStorage.getItem(audienceSelectionStorageKey);
-		} catch (_error) {
-			// Storage can be unavailable (private mode, blocked cookies).
-		}
-		setSelectedAudienceValues(
-			restoreAudienceSelection(
-				saved,
-				audienceOptions,
-				retainsGroupAudience
-			) ?? defaultAudienceSelection(audienceOptions)
-		);
-		// Commit the restored key with the selection, so persistence cannot
-		// overwrite a restricted saved choice with the initial Everyone state.
-		setRestoredAudienceKey(audienceSelectionStorageKey);
-	}, [
-		retainsGroupAudience,
-		audienceOptions,
-		audienceSelectionStorageKey,
-		restoredAudienceKey
-	]);
-
-	/**
-	 * Persist the selection — but never before the restore above has run for
-	 * this chat, or the initial default would overwrite what was stored.
-	 */
-	useEffect(() => {
-		if (
-			!audienceSelectionStorageKey ||
-			restoredAudienceKey !== audienceSelectionStorageKey
-		) {
-			return;
-		}
-		try {
-			window.localStorage.setItem(
-				audienceSelectionStorageKey,
-				JSON.stringify(selectedAudienceValues)
-			);
-		} catch (_error) {
-			// Ignore quota/storage exceptions.
-		}
-	}, [
-		audienceSelectionStorageKey,
-		selectedAudienceValues,
-		restoredAudienceKey
-	]);
-
-	useAudienceMenuDismissal(
-		isAudienceMenuOpen,
-		audienceMenuRef,
-		setIsAudienceMenuOpen
-	);
-	useEffect(() => {
-		if (!isAudienceMenuOpen) {
-			setAudienceOverlayBounds(null);
-			return;
-		}
-		const updateAudienceOverlayBounds = () => {
-			const sessionElement = audienceMenuRef.current?.closest(
-				'.session'
-			) as HTMLElement | null;
-			if (!sessionElement) {
-				setAudienceOverlayBounds(null);
-				return;
-			}
-			const rect = sessionElement.getBoundingClientRect();
-			const computedStyle = window.getComputedStyle(sessionElement);
-			setAudienceOverlayBounds({
-				top: rect.top,
-				left: rect.left,
-				width: rect.width,
-				height: rect.height,
-				borderRadius: computedStyle.borderRadius || '0px'
-			});
-		};
-		updateAudienceOverlayBounds();
-		window.addEventListener('resize', updateAudienceOverlayBounds);
-		window.addEventListener('scroll', updateAudienceOverlayBounds, true);
-		return () => {
-			window.removeEventListener('resize', updateAudienceOverlayBounds);
-			window.removeEventListener(
-				'scroll',
-				updateAudienceOverlayBounds,
-				true
-			);
-		};
-	}, [isAudienceMenuOpen]);
-
-	const selectedAudienceLabels = useMemo(() => {
-		const isAllSelected =
-			selectedAudienceValues.length === 0 ||
-			selectedAudienceValues.includes(AUDIENCE_ALL);
-		if (isAllSelected) {
-			return [translate('message.audience.sendToAll')];
-		}
-		const labels = selectedAudienceValues
-			.map(
-				(value) =>
-					audienceOptions.find((option) => option.value === value)
-						?.label || value
-			)
-			.filter(Boolean);
-		return Array.from(new Set(labels));
-	}, [audienceOptions, selectedAudienceValues, translate]);
-	const selectedAudienceChipLabel = useMemo(() => {
-		if (
-			hasUnresolvedAudienceSelection(
-				selectedAudienceValues,
-				audienceOptions
-			)
-		) {
-			return translate('message.audience.menuHeading');
-		}
-		const isAllSelected =
-			selectedAudienceValues.length === 0 ||
-			selectedAudienceValues.includes(AUDIENCE_ALL);
-		if (isAllSelected) {
-			return translate('message.audience.all');
-		}
-		if (selectedAudienceLabels.length === 1) {
-			return selectedAudienceLabels[0];
-		}
-		return translate('message.audience.multiCount', {
-			count: selectedAudienceLabels.length
-		});
-	}, [
-		audienceOptions,
-		selectedAudienceLabels,
-		selectedAudienceValues,
-		translate
-	]);
-	const audienceTargetCount = useMemo(
-		() =>
-			audienceOptions.filter((option) => option.value !== AUDIENCE_ALL)
-				.length,
-		[audienceOptions]
-	);
-	const showAudienceSelector = useMemo(() => {
-		return shouldShowAudienceSelector({
-			chatType: currentChatType,
-			modality: audienceModality,
-			isClientUser,
-			targetCount: audienceTargetCount,
-			selectedValues: selectedAudienceValues,
-			hasAllOption: audienceOptions.some(
-				(option) => option.value === AUDIENCE_ALL
-			)
-		});
-	}, [
-		audienceModality,
-		audienceOptions,
-		audienceTargetCount,
-		currentChatType,
-		isClientUser,
-		selectedAudienceValues
-	]);
-	useEffect(() => {
-		if (showAudienceSelector || retainsGroupAudience) {
-			return;
-		}
-		setIsAudienceMenuOpen(false);
-		setSelectedAudienceValues([AUDIENCE_ALL]);
-		if (audienceSelectionStorageKey) {
-			try {
-				window.localStorage.removeItem(audienceSelectionStorageKey);
-			} catch {
-				// Storage may be disabled; in-memory reset still keeps routing safe.
-			}
-		}
-	}, [
-		retainsGroupAudience,
-		audienceSelectionStorageKey,
-		showAudienceSelector
-	]);
-	/**
-	 * #894 rule C: the symbol follows the recipient's actual role, taken from
-	 * the option that was built for them. It used to be inferred by searching
-	 * the rendered label for "moderator"/"supervisor"/"berater", which both
-	 * missed real moderators and mislabelled generated pseudonyms.
-	 */
-	const selectedAudienceIcon = useMemo(() => {
-		const isAllSelected =
-			selectedAudienceValues.length === 0 ||
-			selectedAudienceValues.includes(AUDIENCE_ALL);
-		if (isAllSelected || selectedAudienceValues.length > 1) {
-			return <AudienceAllMultiIcon />;
-		}
-		const selectedKind = audienceOptions.find(
-			(option) => option.value === selectedAudienceValues[0]
-		)?.kind;
-		if (selectedKind === 'supervisor') {
-			return <AudienceModeratorIcon />;
-		}
-		return selectedKind === 'consultant' ? (
-			<AudienceSingleConsultantIcon />
-		) : (
-			<AudienceSingleUserIcon />
-		);
-	}, [audienceOptions, selectedAudienceValues]);
-	const isMultiAudienceSelection = useMemo(() => {
-		const explicitAudience = selectedAudienceValues.filter(
-			(value) => value !== AUDIENCE_ALL
-		);
-		return explicitAudience.length > 1;
-	}, [selectedAudienceValues]);
-	const isAllAudienceChip = useMemo(
-		() =>
-			selectedAudienceValues.length === 0 ||
-			selectedAudienceValues.includes(AUDIENCE_ALL),
-		[selectedAudienceValues]
-	);
-	const isAllAudienceSelectedInMenu = useMemo(
-		() =>
-			selectedAudienceValues.length === 0 ||
-			selectedAudienceValues.includes(AUDIENCE_ALL),
-		[selectedAudienceValues]
-	);
-	const audienceSelectableOptions = useMemo(
-		() => audienceOptions.filter((option) => option.value !== AUDIENCE_ALL),
-		[audienceOptions]
-	);
-	/**
-	 * The three menu sections, grouped by the role each option already carries.
-	 *
-	 * This used to re-derive the roles here with `getComparableAudienceIds`,
-	 * whose 4+ character tokens include the homeserver name — every
-	 * participant on `example.org` shares the token `example`, so one supervisor in
-	 * the room could pull unrelated people into the moderator section, and the
-	 * section is what decides their pill icon. Reported by CodeRabbit on #948.
-	 */
-	const audienceGroupedSections = useMemo(
-		() =>
-			groupAudienceOptions(audienceSelectableOptions, [
-				userData?.userName,
-				userData?.displayName
-			]),
-		[audienceSelectableOptions, userData?.displayName, userData?.userName]
-	);
-	const sectionDefinitions = useMemo(
-		() =>
-			[
-				{ key: 'clients' as const },
-				{ key: 'counsellors' as const },
-				{ key: 'moderators' as const }
-			] as const,
-		[]
-	);
-
-	// A deliberate pick replaces restored recipients who are no longer in
-	// the room; keeping them would block every send (#1805).
-	const toggleAudienceSelection = useCallback(
-		(value: string) => {
-			setSelectedAudienceValues((previousValues) => {
-				if (value === AUDIENCE_ALL) {
-					return [AUDIENCE_ALL];
-				}
-				const withoutAll = previousValues.filter(
-					(entry) =>
-						entry !== AUDIENCE_ALL &&
-						audienceOptions.some((option) => option.value === entry)
-				);
-				if (withoutAll.includes(value)) {
-					const nextValues = withoutAll.filter(
-						(entry) => entry !== value
-					);
-					return nextValues.length > 0 ? nextValues : [AUDIENCE_ALL];
-				}
-				return [...withoutAll, value];
-			});
-		},
-		[audienceOptions]
-	);
-	const toggleAudienceSectionExpanded = useCallback(
-		(sectionKey: 'clients' | 'counsellors' | 'moderators') => {
-			setExpandedAudienceSections((previousValue) => ({
-				...previousValue,
-				[sectionKey]: !previousValue[sectionKey]
-			}));
-		},
-		[]
-	);
-	const toggleAudienceSectionSelectAll = useCallback(
-		(sectionKey: 'clients' | 'counsellors' | 'moderators') => {
-			const sectionValues = audienceGroupedSections[sectionKey]
-				.filter((entry) => !entry.disabled)
-				.map((entry) => entry.value);
-			if (sectionValues.length === 0) {
-				return;
-			}
-			setSelectedAudienceValues((previousValues) => {
-				const allVisibleValues = [
-					...audienceGroupedSections.clients,
-					...audienceGroupedSections.counsellors,
-					...audienceGroupedSections.moderators
-				]
-					.filter((entry) => !entry.disabled)
-					.map((entry) => entry.value);
-				const withoutAll = previousValues.includes(AUDIENCE_ALL)
-					? allVisibleValues
-					: previousValues.filter(
-							(value) =>
-								value !== AUDIENCE_ALL &&
-								audienceOptions.some(
-									(option) => option.value === value
-								)
-						);
-				const hasAllSelected = sectionValues.every((value) =>
-					withoutAll.includes(value)
-				);
-				if (hasAllSelected) {
-					const nextValues = withoutAll.filter(
-						(value) => !sectionValues.includes(value)
-					);
-					return nextValues.length > 0 ? nextValues : [AUDIENCE_ALL];
-				}
-				const nextValues = Array.from(
-					new Set([...withoutAll, ...sectionValues])
-				);
-				const isEverythingSelected =
-					allVisibleValues.length > 0 &&
-					allVisibleValues.every((value) =>
-						nextValues.includes(value)
-					);
-				return isEverythingSelected ? [AUDIENCE_ALL] : nextValues;
-			});
-		},
-		[audienceGroupedSections, audienceOptions]
-	);
 
 	const startVoiceRecording = useCallback(async () => {
 		if (
@@ -4155,40 +3548,6 @@ export const MessageSubmitInterfaceComponent = ({
 			['--composer-viewport-bottom' as string]: `${visualViewport.bottomInset}px`
 		};
 	}, [isExpandedComposer, visualViewport]);
-	// Blur is intentionally disabled for now.
-	// To re-enable: remove the immediate `display: 'none'` return below
-	// and uncomment the blur style block.
-	const audienceMenuOverlayStyle = useMemo<React.CSSProperties>(() => {
-		return {
-			display: 'none'
-		};
-
-		/*
-		const baseStyle: React.CSSProperties = {
-			position: 'fixed',
-			background: 'rgba(255, 255, 255, 0.8)',
-			backdropFilter: 'blur(4px)',
-			WebkitBackdropFilter: 'blur(4px)',
-			zIndex: 999998,
-			pointerEvents: 'none'
-		};
-		if (!audienceOverlayBounds) {
-			return {
-				...baseStyle,
-				inset: 0
-			};
-		}
-		return {
-			...baseStyle,
-			top: `${audienceOverlayBounds.top}px`,
-			left: `${audienceOverlayBounds.left}px`,
-			width: `${audienceOverlayBounds.width}px`,
-			height: `${audienceOverlayBounds.height}px`,
-			borderRadius: audienceOverlayBounds.borderRadius
-		};
-		*/
-	}, []);
-
 	const handleEmojiPick = useCallback((emoji: string) => {
 		if (!emoji) {
 			return;
@@ -4959,346 +4318,6 @@ export const MessageSubmitInterfaceComponent = ({
 									'message.mobileNav.dragToExpand'
 								)}
 							/>
-						)}
-						{showAudienceSelector && (
-							<div
-								className="textarea__audienceSelector"
-								ref={audienceMenuRef}
-							>
-								<RecipientSplitButton
-									label={selectedAudienceChipLabel}
-									icon={selectedAudienceIcon}
-									variant={
-										isAllAudienceChip ? 'all' : 'targeted'
-									}
-									isOpen={isAudienceMenuOpen}
-									isMulti={isMultiAudienceSelection}
-									onToggle={() =>
-										setIsAudienceMenuOpen(
-											(previousState) => !previousState
-										)
-									}
-									chevronLabel={translate(
-										'message.audience.openMenu'
-									)}
-								/>
-								{isAudienceMenuOpen && (
-									<>
-										{typeof document !== 'undefined' &&
-											createPortal(
-												<div
-													className="textarea__audienceSelectorMenuOverlay"
-													style={
-														audienceMenuOverlayStyle
-													}
-													onClick={() =>
-														setIsAudienceMenuOpen(
-															false
-														)
-													}
-													aria-hidden="true"
-												/>,
-												document.body
-											)}
-										<div
-											className="textarea__audienceSelectorMenu"
-											role="dialog"
-											aria-label={translate(
-												'message.audience.menuAriaLabel'
-											)}
-										>
-											<button
-												type="button"
-												className="textarea__audienceSelectorMenuClose"
-												onClick={() =>
-													setIsAudienceMenuOpen(false)
-												}
-												aria-label={translate(
-													'message.audience.closeMenu'
-												)}
-											>
-												<CrossMarkIcon aria-hidden="true" />
-											</button>
-											<p className="textarea__audienceSelectorMenuSubheading">
-												{translate(
-													'message.audience.menuSubheading'
-												)}
-											</p>
-											<p className="textarea__audienceSelectorMenuHeading">
-												{translate(
-													'message.audience.menuHeading'
-												)}
-											</p>
-											<div className="textarea__audienceSelectorMenuDivider" />
-											<div className="textarea__audienceSelectorMenuSections">
-												{sectionDefinitions.map(
-													(sectionDefinition) => {
-														const sectionOptions =
-															audienceGroupedSections[
-																sectionDefinition
-																	.key
-															];
-														const selectableOptions =
-															sectionOptions.filter(
-																(option) =>
-																	!option.disabled
-															);
-														const selectedCount =
-															selectableOptions.filter(
-																(option) =>
-																	selectedAudienceValues.includes(
-																		option.value
-																	)
-															).length;
-														const hasAllSelected =
-															isAllAudienceSelectedInMenu ||
-															(selectableOptions.length >
-																0 &&
-																selectedCount ===
-																	selectableOptions.length);
-														const hasPartialSelected =
-															!isAllAudienceSelectedInMenu &&
-															selectedCount > 0 &&
-															selectedCount <
-																selectableOptions.length;
-														const sectionSelectLabel =
-															selectedCount > 0
-																? sectionDefinition.key ===
-																	'clients'
-																	? translate(
-																			'message.audience.clientsSelected',
-																			{
-																				count: selectedCount
-																			}
-																		)
-																	: sectionDefinition.key ===
-																		  'counsellors'
-																		? translate(
-																				'message.audience.counsellorsSelected',
-																				{
-																					count: selectedCount
-																				}
-																			)
-																		: translate(
-																				'message.audience.moderatorsSelected',
-																				{
-																					count: selectedCount
-																				}
-																			)
-																: sectionDefinition.key ===
-																	  'clients'
-																	? translate(
-																			'message.audience.clientsSelectAll'
-																		)
-																	: sectionDefinition.key ===
-																		  'counsellors'
-																		? translate(
-																				'message.audience.counsellorsSelect'
-																			)
-																		: translate(
-																				'message.audience.moderatorsSelect'
-																			);
-														return (
-															<div
-																key={
-																	sectionDefinition.key
-																}
-																className="textarea__audienceSelectorSection"
-															>
-																<div className="textarea__audienceSelectorSectionHeader">
-																	<button
-																		type="button"
-																		className="textarea__audienceSelectorSectionSelectAll"
-																		onClick={() =>
-																			toggleAudienceSectionSelectAll(
-																				sectionDefinition.key
-																			)
-																		}
-																	>
-																		<span
-																			className={clsx(
-																				'textarea__audienceSelectorSectionRadio',
-																				hasAllSelected &&
-																					'textarea__audienceSelectorSectionRadio--selected',
-																				hasPartialSelected &&
-																					'textarea__audienceSelectorSectionRadio--partial'
-																			)}
-																		/>
-																		<span className="textarea__audienceSelectorSectionTitle">
-																			{selectedCount >
-																			0 ? (
-																				<>
-																					<span className="textarea__audienceSelectorSectionTitleCount">
-																						{
-																							selectedCount
-																						}
-																					</span>{' '}
-																					{sectionSelectLabel.replace(
-																						/^\d+\s*/,
-																						''
-																					)}
-																				</>
-																			) : (
-																				sectionSelectLabel
-																			)}
-																		</span>
-																	</button>
-																	<button
-																		type="button"
-																		className="textarea__audienceSelectorSectionChevron"
-																		onClick={() =>
-																			toggleAudienceSectionExpanded(
-																				sectionDefinition.key
-																			)
-																		}
-																		aria-label={translate(
-																			'message.audience.toggleSection'
-																		)}
-																		aria-expanded={
-																			expandedAudienceSections[
-																				sectionDefinition
-																					.key
-																			]
-																		}
-																	>
-																		<AudienceChipChevronIcon
-																			className={clsx(
-																				'textarea__audienceSelectorSectionChevronIcon',
-																				expandedAudienceSections[
-																					sectionDefinition
-																						.key
-																				] &&
-																					'textarea__audienceSelectorSectionChevronIcon--open'
-																			)}
-																		/>
-																	</button>
-																</div>
-																<div
-																	className={clsx(
-																		'textarea__audienceSelectorSectionBody',
-																		expandedAudienceSections[
-																			sectionDefinition
-																				.key
-																		] &&
-																			'textarea__audienceSelectorSectionBody--open'
-																	)}
-																>
-																	{sectionOptions.length ===
-																	0 ? (
-																		<div className="textarea__audienceSelectorSectionEmpty">
-																			{sectionDefinition.key ===
-																			'clients'
-																				? translate(
-																						'message.audience.clientsEmpty'
-																					)
-																				: sectionDefinition.key ===
-																					  'counsellors'
-																					? translate(
-																							'message.audience.counsellorsEmpty'
-																						)
-																					: translate(
-																							'message.audience.moderatorsEmpty'
-																						)}
-																		</div>
-																	) : (
-																		sectionOptions.map(
-																			(
-																				option
-																			) => {
-																				const isSelected =
-																					isAllAudienceSelectedInMenu ||
-																					selectedAudienceValues.includes(
-																						option.value
-																					);
-																				return (
-																					<button
-																						type="button"
-																						key={
-																							option.value
-																						}
-																						className={clsx(
-																							'textarea__audienceSelectorPill',
-																							isSelected &&
-																								'textarea__audienceSelectorPill--selected',
-																							option.disabled &&
-																								'textarea__audienceSelectorPill--disabled'
-																						)}
-																						disabled={
-																							option.disabled
-																						}
-																						onClick={() => {
-																							if (
-																								option.disabled
-																							) {
-																								return;
-																							}
-																							toggleAudienceSelection(
-																								option.value
-																							);
-																						}}
-																					>
-																						<span
-																							className={clsx(
-																								'textarea__audienceSelectorPillIcon',
-																								sectionDefinition.key ===
-																									'counsellors' &&
-																									'textarea__audienceSelectorPillIcon--counsellor'
-																							)}
-																						>
-																							{sectionDefinition.key ===
-																							'moderators' ? (
-																								<AudienceModeratorIcon />
-																							) : sectionDefinition.key ===
-																							  'counsellors' ? (
-																								<AudienceSingleConsultantIcon />
-																							) : (
-																								<AudienceSingleUserIcon />
-																							)}
-																						</span>
-																						<span className="textarea__audienceSelectorPillText">
-																							{
-																								option.label
-																							}
-																						</span>
-																					</button>
-																				);
-																			}
-																		)
-																	)}
-																</div>
-															</div>
-														);
-													}
-												)}
-											</div>
-											<div className="textarea__audienceSelectorMenuFooter">
-												<button
-													type="button"
-													className="textarea__audienceSelectorMenuSelectAll"
-													onClick={() =>
-														toggleAudienceSelection(
-															AUDIENCE_ALL
-														)
-													}
-												>
-													<span
-														className={clsx(
-															'textarea__audienceSelectorSectionRadio',
-															isAllAudienceSelectedInMenu &&
-																'textarea__audienceSelectorSectionRadio--selected'
-														)}
-													/>
-													<span>
-														{translate(
-															'message.audience.selectAllBottom'
-														)}
-													</span>
-												</button>
-											</div>
-										</div>
-									</>
-								)}
-							</div>
 						)}
 						<span
 							className="textarea__inputWrapper"

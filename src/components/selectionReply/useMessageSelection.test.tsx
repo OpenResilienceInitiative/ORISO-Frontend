@@ -34,6 +34,11 @@ function Timeline() {
 					<p data-testid="next">Und ich in Basel.</p>
 				</div>
 			</div>
+			<div data-message-id="$3">
+				<div className="messageItem__message messageItem__message--restrictedAudience">
+					<p data-testid="restricted">Nur für ausgewählte Personen.</p>
+				</div>
+			</div>
 		</div>
 	);
 }
@@ -64,6 +69,22 @@ describe('useMessageSelection', () => {
 		cleanup();
 		latest = null;
 		window.getSelection()?.removeAllRanges();
+	});
+
+	// A passage reply copies its excerpt into a message for the whole room,
+	// so a passage of an older message sent to only some people is marked
+	// as restricted (Blur only, no reply).
+	it('marks a passage in an older message sent to only some people', async () => {
+		render(<Timeline />);
+		await selectTextOf('restricted');
+		expect(latest?.passage.eventId).toBe('$3');
+		expect(latest?.restricted).toBe(true);
+	});
+
+	it('does not mark a passage in an ordinary message', async () => {
+		render(<Timeline />);
+		await selectTextOf('body');
+		expect(latest?.restricted).toBe(false);
 	});
 
 	it('offers a passage marked in the message text', async () => {

@@ -2246,33 +2246,10 @@
 			"counsellors": "Beratende",
 			"moderators": "Moderierende",
 			"all": "Alle",
-			"multiCount": "{{count}} Personen",
 			"sendToAll": "An alle senden",
-			"openMenu": "Senden-an-Menü öffnen",
-			"menuAriaLabel": "Senden-an-Auswahl",
-			"closeMenu": "Senden-an-Menü schließen",
-			"menuSubheading": "Wähle wer diese Nachricht sehen soll",
-			"menuHeading": "Adressaten wählen",
-			"clientsSelectSuffix": "Ratsuchende auswählen",
-			"clientsSelected": "{{count}} Ratsuchende ausgewählt",
-			"clientsSelectAll": "Alle Ratsuchenden auswählen",
-			"counsellorsSelect": "Alle Beratenden auswählen",
-			"counsellorsSelected": "{{count}} Beratende ausgewählt",
-			"moderatorsSelect": "Alle Moderierenden auswählen",
-			"moderatorsSelected": "{{count}} Moderierende ausgewählt",
 			"clientsEmpty": "In diesem Raum sind keine Ratsuchenden",
 			"counsellorsEmpty": "In diesem Raum sind keine Beratenden",
-			"moderatorsEmpty": "In diesem Raum sind keine Moderierenden",
-			"toggleSection": "Bereich umschalten",
-			"selectAllBottom": "Alle auswählen",
-			"unresolved": {
-				"headline": "Bitte Adressaten prüfen",
-				"text": "Die gewählten Adressaten konnten für diesen Chat nicht bestätigt werden. Wählen Sie die Adressaten erneut aus und senden Sie dann. Ihr Text bleibt in diesem Feld erhalten."
-			},
-			"attachmentBlocked": {
-				"headline": "Dateien gehen nur an alle",
-				"text": "Dateien und Sprachnachrichten lassen sich nicht auf ausgewählte Kolleg:innen beschränken. Wählen Sie „Alle“, um sie mit allen zu teilen, oder senden Sie stattdessen eine Textnachricht. Ihre Datei oder Aufnahme bleibt erhalten."
-			}
+			"moderatorsEmpty": "In diesem Raum sind keine Moderierenden"
 		},
 		"edit": {
 			"cancel": "Bearbeiten abbrechen",
@@ -2470,7 +2447,8 @@
 			"cancel": "Abbrechen",
 			"remove": "Erinnerung löschen",
 			"notSentYet": "Vorschau: Ihre Wahl wird auf diesem Gerät gespeichert. Verschickt werden Erinnerungen, sobald der Server sie unterstützt."
-		}
+		},
+		"restrictedQuote": "Diese Nachricht war nur für ausgewählte Personen sichtbar."
 	},
 	"navigation": {
 		"mobileMenu": "Navigation",
