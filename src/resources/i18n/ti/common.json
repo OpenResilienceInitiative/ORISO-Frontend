@@ -2282,6 +2282,8 @@
 		"supervisionEnabledDescription": "{{name}} ከም ተቖጻጻሪ ኣማኻሪ ናብዚ ቻት ተወሲኹ።",
 		"supervisionDisabledTitle": "ምክትታል ተወዲኡ!",
 		"supervisionDisabledDescription": "{{name}} ከም ተቖጻጻሪ ኣማኻሪ ካብዚ ቻት ተወጊዱ።",
+		"supervisionEnabledDescriptionNoName": "ተቖጻጻሪ ናብዚ ቻት ተወሲኹ።",
+		"supervisionDisabledDescriptionNoName": "ተቖጻጻሪ ካብዚ ቻት ተወጊዱ።",
 		"today": "ሎምዓንቲ",
 		"tomorrow": "ጉሓት",
 		"unread": "ዘይተነበበ",

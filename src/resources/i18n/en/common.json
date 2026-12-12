@@ -2321,6 +2321,8 @@
 		"supervisionEnabledDescription": "{{name}} was added as a consultant supervisor to this chat.",
 		"supervisionDisabledTitle": "Supervision Ended!",
 		"supervisionDisabledDescription": "{{name}} was removed as a consultant supervisor from this chat.",
+		"supervisionEnabledDescriptionNoName": "A supervisor was added to this chat.",
+		"supervisionDisabledDescriptionNoName": "A supervisor was removed from this chat.",
 		"today": "Today",
 		"tomorrow": "Tomorrow",
 		"unread": "unread",

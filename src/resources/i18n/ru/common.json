@@ -2313,6 +2313,8 @@
 		"supervisionEnabledDescription": "{{name}} добавлен(а) в этот чат в качестве консультанта-супервизора.",
 		"supervisionDisabledTitle": "Супервизия завершена!",
 		"supervisionDisabledDescription": "{{name}} удален(а) из этого чата как консультант-супервизор.",
+		"supervisionEnabledDescriptionNoName": "В этот чат добавлен супервизор.",
+		"supervisionDisabledDescriptionNoName": "Супервизор удален из этого чата.",
 		"today": "Сегодня",
 		"tomorrow": "Завтра",
 		"unread": "непрочитанное",

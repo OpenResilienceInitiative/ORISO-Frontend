@@ -166,6 +166,12 @@ import {
 	resolveOwnConsultantName
 } from './messageNameUtils';
 import { useMatrixRoomUsers } from '../../hooks/useMatrixRoomUsers';
+import {
+	counsellorLoginMaskFor,
+	isAdviceSeekerViewer,
+	isCounsellorLogin,
+	maskCounsellorLogins
+} from '../../utils/maskCounsellorLogins';
 import { ConsultantListContext } from '../../globalState/provider/ConsultantListProvider';
 import { AggregatedReaction } from '../../utils/messageRelations';
 import { ReactComponent as DeliverySentIcon } from '../../resources/img/icons/delivery-sent.svg';
@@ -1465,18 +1471,46 @@ export const MessageItemComponent = ({
 				)}
 			</>
 		) : null;
+	/* #2934 (Frank, 11 Dec): notices stored before the fix may name a
+	   counsellor by login. The advice seeker reads the display name or the
+	   neutral label instead; the stored message stays as it is. Only the
+	   server's stored text is masked, in the session language it was written
+	   in; text worded here never carries a login. */
+	const viewerIsAdviceSeeker = isAdviceSeekerViewer(userData);
+	const storedForAdviceSeeker = (text?: string | null) =>
+		text && viewerIsAdviceSeeker && isSystemNotification
+			? maskCounsellorLogins(text, counsellorLoginMaskFor(activeSession))
+			: text;
+	/* For the advice seeker a card name that is a login in any spelling
+	   (also the session counsellor's plain login) is no name at all;
+	   resolveCaseCardAdvisorName then keeps only the case owner's display
+	   name. */
+	const cardAdvisorName =
+		viewerIsAdviceSeeker &&
+		parsedMessage.systemNotificationUsername &&
+		(!isPublishableCounsellorName(
+			parsedMessage.systemNotificationUsername
+		) ||
+			isCounsellorLogin(
+				parsedMessage.systemNotificationUsername,
+				counsellorLoginMaskFor(activeSession)
+			))
+			? undefined
+			: parsedMessage.systemNotificationUsername;
 	const systemNotificationTitle =
 		renewedText?.title ||
 		consultantRenamedText?.title ||
 		supervisorReplacedText?.title ||
-		parsedMessage.systemNotificationTitle ||
+		storedForAdviceSeeker(parsedMessage.systemNotificationTitle) ||
 		translate('message.systemNotificationTitle');
 	const systemNotificationDescription =
 		renewedText?.description ||
 		consultantRenamedText?.description ||
 		supervisorReplacedText?.description ||
-		parsedMessage.systemNotificationDescription ||
-		parsedMessage.cleanedMessage;
+		storedForAdviceSeeker(
+			parsedMessage.systemNotificationDescription ||
+				parsedMessage.cleanedMessage
+		);
 	const systemNotificationReasonLabel = neutralLegacyReasonLabel(
 		translate,
 		parsedMessage.systemNotificationReasonLabel
@@ -1503,7 +1537,7 @@ export const MessageItemComponent = ({
 	   advice seeker is meant to read, so the generic client wording only fills
 	   in when the server sent none. */
 	const caseCardAdvisorName = resolveCaseCardAdvisorName({
-		cardName: parsedMessage.systemNotificationUsername,
+		cardName: cardAdvisorName,
 		caseOwnerPublicName: publicCounsellorName(activeSession?.consultant),
 		viewerIsCounsellor: hasUserAuthority(
 			AUTHORITIES.CONSULTANT_DEFAULT,
@@ -1525,7 +1559,9 @@ export const MessageItemComponent = ({
 							caseCardAdvisorName ??
 							translate('consultant.assignedLabel')
 					})
-				: parsedMessage.systemNotificationDescription;
+				: storedForAdviceSeeker(
+						parsedMessage.systemNotificationDescription
+					);
 	const renderedMessageWithoutPrefix =
 		renderedMessage && passageBlurs?.length
 			? applyPassageBlursToHtml(renderedMessage, passageBlurs, {
