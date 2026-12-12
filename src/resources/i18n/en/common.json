@@ -2423,6 +2423,10 @@
 		},
 		"supervisionChangedTitle": "Supervision changed",
 		"supervisionChangedDescription": "{{name}} now supervises this chat in place of {{from}}.",
+		"supervisionActive": {
+			"title": "A supervisor reads along",
+			"description": "In this counselling session, an experienced supervisor at {{agencyName}} is reading along. This is part of how the counselling centre works and is there for your safety. They do not write to you and are not visible in the chat; they support your counsellor professionally. You can find more in the counselling centre's privacy notice."
+		},
 		"supervisionChangedReason": "Reason: {{reason}}",
 		"appointmentReminder": {
 			"menu": "Set a reminder",
