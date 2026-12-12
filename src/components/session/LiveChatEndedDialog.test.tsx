@@ -15,7 +15,7 @@ const dialogProps = vi.hoisted(() => ({ current: null as any }));
 vi.mock('react-i18next', () => ({
 	useTranslation: () => ({ t: (key: string) => key })
 }));
-vi.mock('../logout/logout', () => ({ logoutAndForgetDevice: logout }));
+vi.mock('../logout/logout', () => ({ logout }));
 vi.mock('../m3Dialog/M3Dialog', () => ({
 	M3Dialog: (props: any) => {
 		dialogProps.current = props;
@@ -90,6 +90,14 @@ describe('the guest whose live chat ended', () => {
 
 		fireEvent.click(screen.getByText('liveChat.ended.logout'));
 		expect(logout).toHaveBeenCalledTimes(1);
+		// #1096: forgets the device without the recovery key dialog, which
+		// could leave this uncloseable dialog with a dead button.
+		expect(logout).toHaveBeenCalledWith(
+			true,
+			undefined,
+			undefined,
+			'forget'
+		);
 	});
 
 	it('can try again when signing out failed (code review, Dec 2026)', async () => {

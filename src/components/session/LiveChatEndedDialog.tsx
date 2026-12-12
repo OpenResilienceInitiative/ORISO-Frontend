@@ -2,7 +2,7 @@ import * as React from 'react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { M3Dialog } from '../m3Dialog/M3Dialog';
-import { logoutAndForgetDevice } from '../logout/logout';
+import { logout } from '../logout/logout';
 import type { ChatEndedBy } from '../message/messageConstants';
 
 /**
@@ -47,10 +47,12 @@ export const LiveChatEndedDialog = ({
 					onClick: () => {
 						if (signingOut) return;
 						setSigningOut(true);
+						// The account is deleted, so there is no recovery key to
+						// show (#1096 D5): forget the device without asking.
 						// A failed sign-out must not leave the button dead.
-						Promise.resolve(logoutAndForgetDevice()).catch(() =>
-							setSigningOut(false)
-						);
+						Promise.resolve(
+							logout(true, undefined, undefined, 'forget')
+						).catch(() => setSigningOut(false));
 					},
 					primary: true,
 					disabled: signingOut
