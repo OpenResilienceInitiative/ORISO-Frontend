@@ -28,6 +28,7 @@ import { ProposalNoLongerValid } from './calendarActions';
 import { onReceivedProposalCount } from './calendarProposalCount';
 import { notifyAppointmentsChanged } from '../sessionsList/timeline/conversationAppointments';
 import { startCallState } from '../call/startCallIntent';
+import { appSnackbarStack } from '../m3Snackbar/snackbarStack';
 
 let props: CalendarPageProps;
 const addNotification = vi.hoisted(() => vi.fn());
@@ -524,6 +525,11 @@ describe('CalendarPageWired', () => {
 	});
 
 	describe('one appointment with several advice seekers (UserService#1845)', () => {
+		const enqueue = vi.spyOn(appSnackbarStack, 'enqueue');
+		beforeEach(() => {
+			enqueue.mockReset();
+			enqueue.mockReturnValue('snackbar');
+		});
 		const slot = {
 			start: new Date('2026-11-19T09:00:00Z'),
 			end: new Date('2026-11-19T10:00:00Z')
@@ -668,7 +674,7 @@ describe('CalendarPageWired', () => {
 					groupAppointment: true
 				})
 			);
-			expect(addNotification).not.toHaveBeenCalled();
+			expect(enqueue).not.toHaveBeenCalled();
 		});
 
 		it('reports notices that did not arrive once, with how many', async () => {
@@ -684,9 +690,12 @@ describe('CalendarPageWired', () => {
 			} finally {
 				sendNotice.mockImplementation(() => Promise.resolve());
 			}
-			expect(addNotification).toHaveBeenCalledTimes(1);
-			expect(addNotification).toHaveBeenCalledWith(
-				expect.objectContaining({ notificationType: 'error' })
+			expect(enqueue).toHaveBeenCalledTimes(1);
+			expect(enqueue).toHaveBeenCalledWith(
+				expect.objectContaining({
+					id: 'group-appointment-notice-failed',
+					dismissible: true
+				})
 			);
 		});
 

@@ -33,8 +33,6 @@ import { useNavigate } from 'react-router-dom';
 import {
 	AUTHORITIES,
 	hasUserAuthority,
-	NOTIFICATION_TYPE_ERROR,
-	NotificationsContext,
 	UserDataContext
 } from '../../globalState';
 import { useMediaQuery } from 'react-responsive';
@@ -136,6 +134,7 @@ import {
 	InvitationAfterAppointmentError,
 	saveAppointmentInvitation
 } from '../directInvitation/saveAppointmentInvitation';
+import { errorSnackbarEntry } from '../m3Snackbar/errorSnackbarEntry';
 import { appSnackbarStack } from '../m3Snackbar/snackbarStack';
 import { AskerConversationFreeTimes } from './AskerConversationFreeTimes';
 import type { CallChatType } from '../call/callFeatureGates';
@@ -362,7 +361,6 @@ const ScopedCalendar = ({
 	// "Meine Direktlinks" lives under the list now (Frank, 2026-11-17).
 	const ownerId = userData?.userId ?? '';
 	const sendNotice = useAppointmentNotice();
-	const addNotification = useContext(NotificationsContext)?.addNotification;
 	const { t } = useTranslation();
 	/* UserService#1845: whether this Träger allows digital group
 	   appointments. Only an explicit answer enables booking: while it is
@@ -886,14 +884,20 @@ const ScopedCalendar = ({
 			})
 		);
 		if (failed)
-			addNotification?.({
-				notificationType: NOTIFICATION_TYPE_ERROR,
-				title: t('sessionList.timeline.appointment.noticeFailed.title'),
-				text: t('calendar.groupAppointment.noticeFailed', {
-					count: failed,
-					total: sessionIds.length
+			// The app's error pop-up: it stays until closed (no legacy toast).
+			appSnackbarStack.enqueue(
+				errorSnackbarEntry({
+					id: 'group-appointment-notice-failed',
+					title: t(
+						'sessionList.timeline.appointment.noticeFailed.title'
+					),
+					text: t('calendar.groupAppointment.noticeFailed', {
+						count: failed,
+						total: sessionIds.length
+					}),
+					t
 				})
-			});
+			);
 	};
 
 	const createGroupAppointment = async (draft: GroupAppointmentDraft) => {
