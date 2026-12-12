@@ -31,6 +31,29 @@ describe('new message to the consultant', () => {
 		}
 	);
 
+	// Product decision (ORISO-Frontend#2926): the notification subject names the
+	// Träger with "bei" (at/with the organisation), never "auf" or "von".
+	it.each([
+		['de-sie', 'Neue Nachricht bei {{platformName}}'],
+		['de-du', 'Neue Nachricht bei {{platformName}}'],
+		['en', 'New message at {{platformName}}'],
+		['fr', 'Nouveau message chez {{platformName}}'],
+		['ru', 'Новое сообщение в {{platformName}}'],
+		['ti', 'ሓድሽ መልእኽቲ ኣብ {{platformName}}'],
+		['tr', '{{platformName}} bünyesinde yeni mesaj']
+	] as const)(
+		'%s names the Träger as the place of the new message',
+		(locale, subject) => {
+			for (const id of [
+				occasion,
+				'mitteilung',
+				'rueckmeldung'
+			] as const) {
+				expect(buildEmail(id, locale).subject).toBe(subject);
+			}
+		}
+	);
+
 	it.each(EMAIL_LOCALES)(
 		'%s uses consultant copy and the existing message destination in both MIME parts',
 		(locale) => {

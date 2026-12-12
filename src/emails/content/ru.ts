@@ -89,7 +89,7 @@ export const ru: Record<EmailId, EmailContent> = {
 	},
 
 	'neue-nachricht-beratung': {
-		subject: 'Новое сообщение на {{platformName}}',
+		subject: 'Новое сообщение в {{platformName}}',
 		preheader: 'Пожалуйста, войдите в систему.',
 		headline: 'Новое сообщение для Вас',
 		paragraphs: [
@@ -296,7 +296,7 @@ export const ru: Record<EmailId, EmailContent> = {
 	},
 
 	'rueckmeldung': {
-		subject: 'Новое сообщение на {{platformName}}',
+		subject: 'Новое сообщение в {{platformName}}',
 		preheader: 'Пожалуйста, войдите в систему.',
 		headline: 'Новый отклик в профессиональном обмене',
 		paragraphs: [
@@ -311,7 +311,7 @@ export const ru: Record<EmailId, EmailContent> = {
 	},
 
 	'mitteilung': {
-		subject: 'Новое сообщение на {{platformName}}',
+		subject: 'Новое сообщение в {{platformName}}',
 		preheader: 'Пожалуйста, войдите в систему.',
 		headline: '{{messageHeadline}}',
 		paragraphs: ['{{messageBody}}'],
