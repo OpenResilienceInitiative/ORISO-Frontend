@@ -190,3 +190,34 @@ describe('MemberAvatarStack opens the member view', () => {
 		expect(screen.queryByRole('link')).toBeNull();
 	});
 });
+
+describe('MemberAvatarStack order (#1849 review)', () => {
+	afterEach(cleanup);
+	it('keeps the caller order, so a counsellor who spoke last is not pushed behind the advice seekers', () => {
+		render(
+			<MemoryRouter>
+				<MemberAvatarStack
+					members={[
+						{
+							userId: '@c:x',
+							username: 'c',
+							displayName: 'Frau Müller',
+							isCounsellor: true
+						},
+						{
+							userId: '@a:x',
+							username: 'swallow_charlie_6032',
+							displayName: 'Charlie',
+							isAsker: true
+						}
+					]}
+				/>
+			</MemoryRouter>
+		);
+		expect(
+			screen
+				.getAllByTestId('user-avatar')
+				.map((node) => node.getAttribute('data-user-id'))
+		).toEqual(['@c:x', '@a:x']);
+	});
+});

@@ -137,6 +137,8 @@ export type MessageStoryParameters = {
 	activeSession?: ExtendedSessionInterface;
 	userData?: UserDataInterface;
 	compactShell?: boolean;
+	/** The group's userservice member list (names, roles, avatar picks). */
+	avatarMembers?: UserService.Schemas.ChatMemberResponseDTO[];
 };
 
 /** Decorator for components that need no session context — layout only. */
@@ -158,6 +160,7 @@ export const withMessageContexts = (
 		compact={Boolean(parameters.compactShell)}
 		activeSession={parameters.activeSession ?? mockActiveSession1on1()}
 		userData={parameters.userData ?? mockUserData()}
+		avatarMembers={parameters.avatarMembers}
 	>
 		<Story />
 	</MessageContextShell>
