@@ -2,16 +2,14 @@ import * as React from 'react';
 import { useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { NotificationsContext } from '../../globalState';
-import {
-	NOTIFICATION_TYPE_ERROR,
-	NOTIFICATION_TYPE_INFO,
-	NOTIFICATION_TYPE_SUCCESS
-} from '../../globalState/provider/NotificationsProvider';
+import { NOTIFICATION_TYPE_SUCCESS } from '../../globalState/provider/NotificationsProvider';
 import { useMatrixClient } from '../../globalState/context/MatrixClientContext';
 import { apiGetConsultantSessionList } from '../../api/apiGetConsultantSessionList';
 import { FETCH_ERRORS } from '../../api/fetchData';
 import { SESSION_LIST_TYPES } from '../session/sessionHelpers';
 import type { ListItemInterface } from '../../globalState/interfaces/SessionsDataInterface';
+import { appSnackbarStack } from '../m3Snackbar/snackbarStack';
+import { errorSnackbarEntry } from '../m3Snackbar/errorSnackbarEntry';
 import { ForwardSelectionBar } from './ForwardSelectionBar';
 import { ForwardTargetDialog } from './ForwardTargetDialog';
 import { forwardTargetsFrom, type ForwardTarget } from './forwardRules';
@@ -164,14 +162,19 @@ export const MessageForwarding = ({
 					return;
 				}
 				delivered.current = new Set(result.delivered);
+				// A failure is one error pop-up on the app stack (Design
+				// principles/Error messages): it stays until dismissed.
 				if (result.skipped.length > 0) {
-					addNotification?.({
-						notificationType: NOTIFICATION_TYPE_INFO,
-						title: translate('message.forwarded.failedTitle'),
-						text: translate('message.forwarded.skippedText', {
-							count: result.skipped.length
+					appSnackbarStack.enqueue(
+						errorSnackbarEntry({
+							id: 'forward-skipped',
+							title: translate('message.forwarded.failedTitle'),
+							text: translate('message.forwarded.skippedText', {
+								count: result.skipped.length
+							}),
+							t: translate
 						})
-					});
+					);
 				}
 				if (result.failedRoomIds.length > 0) {
 					// The dialog stays open; "Weiterleiten" again sends only
@@ -182,13 +185,16 @@ export const MessageForwarding = ({
 						)
 						.map((target) => target.name)
 						.join(', ');
-					addNotification?.({
-						notificationType: NOTIFICATION_TYPE_ERROR,
-						title: translate('message.forwarded.failedTitle'),
-						text: translate('message.forwarded.partialText', {
-							names
+					appSnackbarStack.enqueue(
+						errorSnackbarEntry({
+							id: 'forward-failed',
+							title: translate('message.forwarded.failedTitle'),
+							text: translate('message.forwarded.partialText', {
+								names
+							}),
+							t: translate
 						})
-					});
+					);
 					return;
 				}
 				if (result.messages > 0) {
@@ -205,11 +211,14 @@ export const MessageForwarding = ({
 				if (!mounted.current) {
 					return;
 				}
-				addNotification?.({
-					notificationType: NOTIFICATION_TYPE_ERROR,
-					title: translate('message.forwarded.failedTitle'),
-					text: translate('message.forwarded.failedText')
-				});
+				appSnackbarStack.enqueue(
+					errorSnackbarEntry({
+						id: 'forward-failed',
+						title: translate('message.forwarded.failedTitle'),
+						text: translate('message.forwarded.failedText'),
+						t: translate
+					})
+				);
 			} finally {
 				if (mounted.current) {
 					setBusy(false);

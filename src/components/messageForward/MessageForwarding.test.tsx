@@ -18,7 +18,12 @@ import {
 } from 'vite-plus/test';
 import { NotificationsContext } from '../../globalState';
 import { loadMyConversations, MessageForwarding } from './MessageForwarding';
+import { appSnackbarStack } from '../m3Snackbar/snackbarStack';
 import type { ForwardSelection } from './useForwardSelection';
+
+/** Ids of the error pop-ups on the app stack (the one way to report a failure). */
+const errorPopups = () =>
+	appSnackbarStack.getSnapshot().map((entry) => entry.id);
 
 /* The spy only records the call; the result comes from a plain function, so
    a rejection is the component's to handle (a rejecting vi.fn is reported
@@ -126,7 +131,10 @@ const renderFlow = (sel: ForwardSelection) => {
 
 describe('MessageForwarding (P1 v2.0.21, FE#2926)', () => {
 	beforeEach(() => forwardMessages.mockReset());
-	afterEach(cleanup);
+	afterEach(() => {
+		cleanup();
+		appSnackbarStack.clear();
+	});
 
 	it('shows nothing while no selection runs', () => {
 		const { container } = render(
@@ -180,7 +188,7 @@ describe('MessageForwarding (P1 v2.0.21, FE#2926)', () => {
 	it('says so when the forward fails and keeps the selection', async () => {
 		forward.result = () => Promise.reject(new Error('offline'));
 		const sel = selection(['$1']);
-		const { addNotification } = renderFlow(sel);
+		renderFlow(sel);
 		fireEvent.click(
 			screen.getByRole('button', { name: /message.forwarded.action/ })
 		);
@@ -190,11 +198,7 @@ describe('MessageForwarding (P1 v2.0.21, FE#2926)', () => {
 		await act(async () => {
 			fireEvent.click(screen.getByTestId('forward-target-submit'));
 		});
-		await waitFor(() =>
-			expect(addNotification).toHaveBeenCalledWith(
-				expect.objectContaining({ notificationType: 'error' })
-			)
-		);
+		await waitFor(() => expect(errorPopups()).toContain('forward-failed'));
 		expect(sel.clear).not.toHaveBeenCalled();
 	});
 
@@ -207,7 +211,7 @@ describe('MessageForwarding (P1 v2.0.21, FE#2926)', () => {
 				delivered: ['!team:x|$1']
 			});
 		const sel = selection(['$1']);
-		const { addNotification } = renderFlow(sel);
+		renderFlow(sel);
 		fireEvent.click(
 			screen.getByRole('button', { name: /message.forwarded.action/ })
 		);
@@ -218,9 +222,7 @@ describe('MessageForwarding (P1 v2.0.21, FE#2926)', () => {
 		await act(async () => {
 			fireEvent.click(screen.getByTestId('forward-target-submit'));
 		});
-		expect(addNotification).toHaveBeenCalledWith(
-			expect.objectContaining({ notificationType: 'error' })
-		);
+		expect(errorPopups()).toContain('forward-failed');
 		expect(sel.clear).not.toHaveBeenCalled();
 		await act(async () => {
 			fireEvent.click(screen.getByTestId('forward-target-submit'));
