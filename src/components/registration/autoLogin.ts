@@ -16,6 +16,7 @@ import {
 } from '../../globalState/interfaces';
 import { appConfig } from '../../utils/appConfig';
 import { parseJwt } from '../../utils/parseJWT';
+import { startTwoFactorRecommendationSignIn } from '../../services/twoFactorRecommendationState';
 import {
 	clearAuthSession,
 	CONSULTANT_LOGIN_BLOCKED_ERROR,
@@ -131,6 +132,8 @@ export const autoLogin = async ({
 	}
 
 	onCredentialsAccepted?.();
+	// ADR-047: a new sign-in is the "later visit" for the 2FA recommendation.
+	startTwoFactorRecommendationSignIn();
 
 	// Matrix is the only chat backend: fetch and persist the Matrix login
 	// data. The Matrix client itself is created once by AuthenticatedApp.

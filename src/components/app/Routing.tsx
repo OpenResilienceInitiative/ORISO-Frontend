@@ -169,10 +169,8 @@ export const Routing = (props: RoutingProps) => {
 									AUTHORITIES.CONSULTANT_DEFAULT,
 									userData
 								) && <ReleaseNote />}
-								{hasUserAuthority(
-									AUTHORITIES.CONSULTANT_DEFAULT,
-									userData
-								) && <TwoFactorNag />}
+								{/* Counsellor deadline or asker recommendation (ADR-047); it gates itself. */}
+								<TwoFactorNag />
 							</div>
 						</E2EEProvider>
 					</>

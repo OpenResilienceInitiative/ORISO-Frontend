@@ -11,6 +11,7 @@ import { autoLogin } from '../components/registration/autoLogin';
 import { accountPolicyTenant } from '../test/fixtures/askerAccountPolicyFixtures';
 import { fetchData } from './fetchData';
 import { apiGetIsUsernameAvailable } from './apiGetIsUsernameAvailable';
+import { hasSentEnquirySinceSignIn } from '../services/twoFactorRecommendationState';
 
 vi.mock('./fetchData', () => ({
 	FETCH_ERRORS: {
@@ -181,6 +182,20 @@ describe('apiPostRegistration auto-login deadline', () => {
 
 		await expect(result).resolves.toBe('logged-in');
 		expect(vi.getTimerCount()).toBe(0);
+	});
+
+	it('marks the sign-in of a new account, so the 2FA recommendation waits for a later visit (ADR-047)', async () => {
+		localStorage.clear();
+		vi.mocked(autoLogin).mockResolvedValueOnce(undefined);
+
+		await apiPostRegistration(
+			'/service/users/askers/new',
+			{ username: 'tender_frog_784', password: 'TestPass123!' },
+			false,
+			{} as any
+		);
+
+		expect(hasSentEnquirySinceSignIn('asker-a')).toBe(true);
 	});
 });
 

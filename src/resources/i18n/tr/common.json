@@ -5628,7 +5628,7 @@
 		},
 		"nag": {
 			"button": {
-				"later": "Sonra hatırla",
+				"later": "Daha geç hatırlat",
 				"protect": "Şimdi koruyun"
 			},
 			"copy": "Hesabınızı olası yetkisiz erişime karşı güvence altına alın. Çevrimiçi danışma merkezinde oturum açmak için ikinci bir faktör (uygulama veya e-posta) kullanın.",

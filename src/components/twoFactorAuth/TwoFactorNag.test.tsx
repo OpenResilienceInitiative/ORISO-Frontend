@@ -81,6 +81,7 @@ type OverlayProps = {
 
 const contextValue = {
 	userData: {
+		grantedAuthorities: ['AUTHORIZATION_CONSULTANT_DEFAULT'],
 		twoFactorAuth: { isActive: false, isEnabled: true }
 	}
 } as React.ContextType<typeof UserDataContext>;

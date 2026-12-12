@@ -5628,7 +5628,7 @@
 		},
 		"nag": {
 			"button": {
-				"later": "Se souvenir plus tard",
+				"later": "Me le rappeler plus tard",
 				"protect": "Protéger maintenant"
 			},
 			"copy": "Sécurisez votre compte contre un éventuel accès non autorisé. Utilisez un deuxième facteur (app ou e-mail) pour vous connecter à la consultation en ligne.",
