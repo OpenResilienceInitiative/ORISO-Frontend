@@ -267,6 +267,60 @@ describe('useSessionPassageBlur', () => {
 		expect(failedNotices()).toHaveLength(0);
 	});
 
+	it('keeps the error when something else works: another blur or another conversation', async () => {
+		transport.redactMessage.mockRejectedValueOnce(new Error('network'));
+		const { result } = renderHook(() => useSessionPassageBlur(moderator), {
+			wrapper
+		});
+		const other = renderHook(
+			() =>
+				useSessionPassageBlur({
+					...moderator,
+					matrixRoomId: '!other:hs'
+				}),
+			{ wrapper }
+		);
+
+		await act(async () => {
+			await result.current.onRemoveBlur!('$msg', '$blur');
+		});
+		await act(async () => {
+			await result.current.onRemoveBlur!('$msg', '$another-blur');
+			result.current.onBlurPassage!(
+				{ eventId: '$msg' },
+				{ start: 0, length: 3 }
+			);
+			await other.result.current.onRemoveBlur!('$msg', '$blur');
+		});
+
+		expect(failedNotices()).toHaveLength(1);
+	});
+
+	it('keeps a newer failure when an older attempt at the same blur works late', async () => {
+		let finishSlowLift: (value: object) => void = () => undefined;
+		transport.redactMessage
+			.mockImplementationOnce(
+				() => new Promise((resolve) => (finishSlowLift = resolve))
+			)
+			.mockRejectedValueOnce(new Error('network'));
+		const { result } = renderHook(() => useSessionPassageBlur(moderator), {
+			wrapper
+		});
+
+		let slowLift: Promise<void> = Promise.resolve();
+		await act(async () => {
+			slowLift = result.current.onRemoveBlur!('$msg', '$blur');
+			await result.current.onRemoveBlur!('$msg', '$blur');
+		});
+		expect(failedNotices()).toHaveLength(1);
+
+		await act(async () => {
+			finishSlowLift({});
+			await slowLift;
+		});
+		expect(failedNotices()).toHaveLength(1);
+	});
+
 	it('shows and announces a repeated failure afresh, still as one notice', async () => {
 		transport.redactMessage.mockRejectedValue(new Error('network'));
 		render(<M3SnackbarHost />);
