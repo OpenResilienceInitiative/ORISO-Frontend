@@ -140,6 +140,8 @@ import { AskerConversationFreeTimes } from './AskerConversationFreeTimes';
 import type { CallChatType } from '../call/callFeatureGates';
 import { getModality, Modality } from '../session/getModality';
 import { resolveConversationAgencyId } from '../../utils/conversationFeatureSettings';
+import { apiGetSessionRoomBySessionId } from '../../api/apiGetSessionRooms';
+import { resolveSessionRoomRouteId } from '../../utils/matrixRoomUtils';
 import { STATUS_ACTIVE } from '../../globalState/interfaces/SessionsDataInterface';
 import { parseCalendarDayParam } from '../message/appointmentNotice';
 import { CalendarPage, type CalendarLoadState } from './CalendarPage';
@@ -360,6 +362,7 @@ const ScopedCalendar = ({
 	);
 	// "Meine Direktlinks" lives under the list now (Frank, 2026-11-17).
 	const ownerId = userData?.userId ?? '';
+	const senderIdentity = getAuthenticatedPreferenceIdentity();
 	const sendNotice = useAppointmentNotice();
 	const { t } = useTranslation();
 	/* UserService#1845: whether this Träger allows digital group
@@ -867,13 +870,30 @@ const ScopedCalendar = ({
 		}
 	) => {
 		const previous = change?.previous;
-		const failed = await sendToEach(sessionIds, (sessionId) =>
-			sendNotice({
+		const failed = await sendToEach(sessionIds, async (sessionId) => {
+			const { sessions } = await apiGetSessionRoomBySessionId(sessionId);
+			const current = sessions?.length === 1 ? sessions[0] : undefined;
+			const assigned =
+				current?.consultant?.consultantId ?? current?.consultant?.id;
+			const matrixRoomId = resolveSessionRoomRouteId(current?.session);
+			// A readable team case may already be closed or assigned to another counsellor.
+			if (
+				!consultant ||
+				!ownerId ||
+				ownerId !== assigned ||
+				current?.chat ||
+				current?.session?.id !== sessionId ||
+				current.session.status !== STATUS_ACTIVE ||
+				!matrixRoomId ||
+				senderIdentity !== getAuthenticatedPreferenceIdentity()
+			)
+				return;
+			return sendNotice({
 				kind,
 				start,
 				end,
 				sessionId,
-				matrixRoomId: conversationOf(sessionId)?.matrixRoomId,
+				matrixRoomId,
 				quiet: true,
 				newModality: change?.newModality,
 				groupAppointment: true,
@@ -881,8 +901,8 @@ const ScopedCalendar = ({
 					previousStart: new Date(previous.start),
 					previousEnd: new Date(previous.end)
 				})
-			})
-		);
+			});
+		});
 		if (failed)
 			// The app's error pop-up: it stays until closed (no legacy toast).
 			appSnackbarStack.enqueue(
@@ -901,9 +921,16 @@ const ScopedCalendar = ({
 	};
 
 	const createGroupAppointment = async (draft: GroupAppointmentDraft) => {
-		await apiCreateGroupAppointment(groupAppointmentToApi(draft));
+		const created = await apiCreateGroupAppointment(
+			groupAppointmentToApi(draft)
+		);
 		afterChange();
-		await groupNotice('created', draft.sessionIds, draft.start, draft.end);
+		await groupNotice(
+			'created',
+			created?.noticeSessionIds ?? [],
+			draft.start,
+			draft.end
+		);
 	};
 
 	/** A new time or Art resets every answer; the people stay. */
@@ -911,7 +938,10 @@ const ScopedCalendar = ({
 		entry: CalendarEntry,
 		draft: GroupAppointmentDraft
 	) => {
-		await apiUpdateGroupAppointment(entry.id, groupAppointmentToApi(draft));
+		const updated = await apiUpdateGroupAppointment(
+			entry.id,
+			groupAppointmentToApi(draft)
+		);
 		afterChange();
 		const kindChanged = entry.kind !== draft.kind;
 		const timeChanged =
@@ -920,7 +950,7 @@ const ScopedCalendar = ({
 		if (timeChanged || kindChanged)
 			await groupNotice(
 				'moved',
-				draft.sessionIds,
+				updated?.noticeSessionIds ?? [],
 				draft.start,
 				draft.end,
 				{
@@ -1119,11 +1149,11 @@ const ScopedCalendar = ({
 	const cancel = async (entry: CalendarEntry) => {
 		const { meeting, group } = entry;
 		if (group) {
-			await apiCancelGroupAppointment(entry.id);
+			const cancelled = await apiCancelGroupAppointment(entry.id);
 			afterChange();
 			await groupNotice(
 				'cancelled',
-				group.sessionIds ?? [],
+				cancelled?.noticeSessionIds ?? [],
 				new Date(entry.start),
 				new Date(entry.end)
 			);
