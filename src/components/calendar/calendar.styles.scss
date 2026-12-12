@@ -624,6 +624,20 @@ $cal-off-hatch: repeating-linear-gradient(
 		color: var(--m3-on-surface-variant, #444748) !important;
 	}
 
+	// An add-on's entry, read-only: dashed and neutral like its pill in the
+	// sessions list.
+	&--addon {
+		--cal-kind: var(--m3-on-surface-variant, #444748);
+
+		border: 1px dashed var(--m3-outline, #747878) !important;
+		background: var(--m3-surface-container-low, #f6f3f3) !important;
+		color: var(--m3-on-surface, #1b1b1c) !important;
+	}
+
+	&--addonInert {
+		cursor: default;
+	}
+
 	// A move proposal: hatched pink and dashed red at the proposed time
 	// until it is confirmed (prototype v17).
 	&--proposal {
@@ -4838,9 +4852,14 @@ $cal-new-pill-hover: #4b4f51;
 		}
 	}
 
+	&.calEntry--addon {
+		border: 1px dashed var(--m3-outline, #747878) !important;
+	}
+
 	// A colleague's row and a blocker keep a quiet bar.
 	&.calEntry--colleague::before,
-	&.calEntry--blocker::before {
+	&.calEntry--blocker::before,
+	&.calEntry--addon::before {
 		background: var(--m3-outline-variant, #d8c2bf);
 	}
 }
