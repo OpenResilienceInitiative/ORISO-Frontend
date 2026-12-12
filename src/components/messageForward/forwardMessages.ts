@@ -44,6 +44,10 @@ export interface ForwardSourceRoom {
 	findEventById: (eventId: string) => ForwardableEvent | undefined;
 	getMember: (userId: string) => { name: string } | null;
 	getLiveTimeline: () => { getEvents: () => ForwardableEvent[] };
+	/** Every timeline the room keeps (older pages after a reset, too). */
+	getUnfilteredTimelineSet?: () => {
+		getTimelines: () => Array<{ getEvents: () => ForwardableEvent[] }>;
+	};
 }
 
 /** What the homeserver answers for a sent event. */
@@ -95,6 +99,26 @@ export interface ForwardMessagesResult {
 
 export const deliveryKey = (roomId: string, eventId: string): string =>
 	`${roomId}|${eventId}`;
+
+/*
+ * Blurs and edits of a message can sit in any timeline the room keeps: after
+ * a live-timeline reset the older page that holds the message (and its blur)
+ * is no longer the live one. Read them all, the live one included.
+ */
+const roomEvents = (room: ForwardSourceRoom): ForwardableEvent[] => {
+	const timelines = room.getUnfilteredTimelineSet?.().getTimelines() ?? [];
+	const seen = new Set<ForwardableEvent>();
+	const events: ForwardableEvent[] = [];
+	[...timelines, room.getLiveTimeline()].forEach((timeline) =>
+		timeline.getEvents().forEach((event) => {
+			if (!seen.has(event)) {
+				seen.add(event);
+				events.push(event);
+			}
+		})
+	);
+	return events;
+};
 
 const relationOf = (event: ForwardableEvent) =>
 	event.getWireContent()?.['m.relates_to'];
@@ -209,10 +233,7 @@ export const forwardMessages = async ({
 			return null;
 		}
 		const event = room.findEventById(eventId);
-		const content = forwardableContent(
-			event,
-			room.getLiveTimeline().getEvents()
-		);
+		const content = forwardableContent(event, roomEvents(room));
 		if (!event || !content) {
 			return null;
 		}
@@ -264,9 +285,17 @@ export const forwardMessages = async ({
 			failedRoomIds.push(roomId);
 		}
 	}
-	const forwarded = ready.filter(({ eventId }) => !skipped.has(eventId));
+	// A message counts once it reached every chosen chat, this attempt or an
+	// earlier one, even when another message then failed.
+	const messages = ready.filter(
+		({ eventId }) =>
+			!skipped.has(eventId) &&
+			targetRoomIds.every((roomId) =>
+				delivered.has(deliveryKey(roomId, eventId))
+			)
+	).length;
 	return {
-		messages: failedRoomIds.length === 0 ? forwarded.length : 0,
+		messages,
 		skipped: [...skipped],
 		failedRoomIds,
 		delivered: [...delivered]

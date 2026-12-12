@@ -14,6 +14,8 @@ export interface ForwardTargetDialogProps {
 	targets: ForwardTarget[] | null;
 	/** The chat list could not be read (not the same as "no chats"). */
 	loadFailed?: boolean;
+	/** Only part of the conversations could be read: say so. */
+	truncated?: boolean;
 	busy?: boolean;
 	onClose: () => void;
 	onSubmit: (roomIds: string[]) => void;
@@ -28,6 +30,7 @@ export const ForwardTargetDialog = ({
 	open,
 	targets,
 	loadFailed = false,
+	truncated = false,
 	busy = false,
 	onClose,
 	onSubmit
@@ -99,6 +102,11 @@ export const ForwardTargetDialog = ({
 						</li>
 					))}
 				</ul>
+			)}
+			{truncated && !loadFailed && targets !== null && (
+				<output className="messageForwardTargets__empty">
+					{translate('message.forwarded.listTruncated')}
+				</output>
 			)}
 		</M3Dialog>
 	);

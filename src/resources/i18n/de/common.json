@@ -2281,6 +2281,7 @@
 			"previewLabel": "Nachricht bearbeiten"
 		},
 		"forwarded": {
+			"listTruncated": "Nicht alle Gespräche konnten geladen werden; ein Chat kann hier fehlen.",
 			"loading": "Chats werden geladen …",
 			"label": "Weitergeleitet · {{name}}, {{date}} {{time}}",
 			"selected": "{{count}} ausgewählt",

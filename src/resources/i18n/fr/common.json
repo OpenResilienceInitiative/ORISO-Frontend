@@ -2253,6 +2253,7 @@
 			"previewLabel": "Modifier le message"
 		},
 		"forwarded": {
+			"listTruncated": "Toutes les conversations n’ont pas pu être chargées ; un chat peut manquer ici.",
 			"loading": "Chargement des chats …",
 			"label": "Transféré · {{name}}, {{date}} {{time}}",
 			"selected": "{{count}} sélectionné(s)",

@@ -2227,6 +2227,7 @@
 			"previewLabel": "መልእኽቲ ኣስተኻኽል"
 		},
 		"forwarded": {
+			"listTruncated": "ኩሉ ዕላላት ክጽዓኑ ኣይከኣሉን፤ ሓደ ቻት ኣብዚ ክጎድል ይኽእል።",
 			"loading": "ቻታት ይጽዓኑ ኣለዉ …",
 			"label": "ዝተሰደደ · {{name}}, {{date}} {{time}}",
 			"selected": "{{count}} ተመሪጹ",

@@ -273,6 +273,28 @@ describe('MessageForwarding (P1 v2.0.21, FE#2926)', () => {
 		).toBeTruthy();
 	});
 
+	it('tells the person when the chat list was cut', async () => {
+		render(
+			<MessageForwarding
+				selection={selection(['$1'])}
+				sourceRoomId="!source:x"
+				loadConversations={async () => ({
+					items: await conversations(),
+					truncated: true
+				})}
+			/>
+		);
+		fireEvent.click(
+			screen.getByRole('button', { name: /message.forwarded.action/ })
+		);
+		expect(
+			await screen.findByText('message.forwarded.listTruncated')
+		).toBeTruthy();
+		expect(
+			screen.getByRole('checkbox', { name: 'Team Nord' })
+		).toBeTruthy();
+	});
+
 	it('says the chats could not be loaded instead of "no chats"', async () => {
 		render(
 			<MessageForwarding
@@ -311,16 +333,38 @@ describe('loadMyConversations', () => {
 			.mockResolvedValueOnce({ sessions: items(0, 50), total: 80 })
 			.mockResolvedValueOnce({ sessions: items(50, 30), total: 80 });
 		const result = await loadMyConversations();
-		expect(result).toHaveLength(80);
+		expect(result.items).toHaveLength(80);
+		expect(result.truncated).toBe(false);
 		expect(
 			sessionList.page.mock.calls.map(([query]) => query.offset)
 		).toEqual([0, 50]);
 	});
 
+	it('says the list was cut when the page cap ends it with more to read', async () => {
+		sessionList.page.mockReset();
+		sessionList.page.mockImplementation(async ({ offset }) => ({
+			sessions: items(offset, 100),
+			total: 5000
+		}));
+		const result = await loadMyConversations();
+		expect(result.truncated).toBe(true);
+		expect(result.items).toHaveLength(1000);
+	});
+
+	it('passes the abort signal to every page request', async () => {
+		sessionList.page.mockReset();
+		sessionList.page.mockResolvedValueOnce({ sessions: items(0, 3) });
+		const controller = new AbortController();
+		await loadMyConversations(controller.signal);
+		expect(sessionList.page.mock.calls[0][0].signal).toBe(
+			controller.signal
+		);
+	});
+
 	it('stops on a short page when the backend sends no total', async () => {
 		sessionList.page.mockReset();
 		sessionList.page.mockResolvedValueOnce({ sessions: items(0, 3) });
-		expect(await loadMyConversations()).toHaveLength(3);
+		expect((await loadMyConversations()).items).toHaveLength(3);
 		expect(sessionList.page).toHaveBeenCalledTimes(1);
 	});
 });

@@ -23,7 +23,16 @@ export interface MessageForwardingProps {
 	selection: ForwardSelection;
 	sourceRoomId: string;
 	/** Seam for stories and tests; defaults to the counsellor's list. */
-	loadConversations?: () => Promise<ListItemInterface[]>;
+	loadConversations?: (
+		signal?: AbortSignal
+	) => Promise<ListItemInterface[] | LoadedConversations>;
+}
+
+/** The counsellor's conversations, and whether the page cap cut the list. */
+export interface LoadedConversations {
+	items: ListItemInterface[];
+	/** More conversations exist than were read: the target list may lack some. */
+	truncated: boolean;
 }
 
 /**
@@ -31,7 +40,9 @@ export interface MessageForwardingProps {
  * Pages by what arrived (the backend may serve fewer than asked for) and
  * stops at its `total`, like the case-handover search.
  */
-export const loadMyConversations = async (): Promise<ListItemInterface[]> => {
+export const loadMyConversations = async (
+	signal?: AbortSignal
+): Promise<LoadedConversations> => {
 	const items: ListItemInterface[] = [];
 	for (let page = 0; page < MAX_PAGES; page++) {
 		let response;
@@ -39,7 +50,8 @@ export const loadMyConversations = async (): Promise<ListItemInterface[]> => {
 			response = await apiGetConsultantSessionList({
 				type: SESSION_LIST_TYPES.MY_SESSION,
 				offset: items.length,
-				count: PAGE_SIZE
+				count: PAGE_SIZE,
+				signal
 			});
 		} catch (error) {
 			// An empty page answers 204, which the API rejects as EMPTY.
@@ -47,7 +59,7 @@ export const loadMyConversations = async (): Promise<ListItemInterface[]> => {
 				error instanceof Error &&
 				error.message === FETCH_ERRORS.EMPTY
 			) {
-				break;
+				return { items, truncated: false };
 			}
 			throw error;
 		}
@@ -59,10 +71,12 @@ export const loadMyConversations = async (): Promise<ListItemInterface[]> => {
 				? items.length >= total
 				: sessions.length < PAGE_SIZE;
 		if (!sessions.length || done) {
-			break;
+			return { items, truncated: false };
 		}
 	}
-	return items;
+	// The page cap ended the loop with more to read: say so instead of
+	// presenting a partial list as complete.
+	return { items, truncated: true };
 };
 
 /**
@@ -82,6 +96,9 @@ export const MessageForwarding = ({
 	const [dialogOpen, setDialogOpen] = useState(false);
 	const [targets, setTargets] = useState<ForwardTarget[] | null>(null);
 	const [loadFailed, setLoadFailed] = useState(false);
+	const [truncated, setTruncated] = useState(false);
+	// The running target load; a close, reopen or unmount aborts it.
+	const loadAbort = useRef<AbortController | null>(null);
 	const [busy, setBusy] = useState(false);
 	// A fresh dialog (empty choice) for every forward.
 	const [dialogKey, setDialogKey] = useState(0);
@@ -99,6 +116,7 @@ export const MessageForwarding = ({
 		return () => {
 			mounted.current = false;
 			loadGeneration.current += 1;
+			loadAbort.current?.abort();
 		};
 	}, []);
 
@@ -107,13 +125,21 @@ export const MessageForwarding = ({
 		setDialogOpen(true);
 		setTargets(null);
 		setLoadFailed(false);
+		setTruncated(false);
 		loadGeneration.current += 1;
 		const generation = loadGeneration.current;
 		const isCurrent = () => generation === loadGeneration.current;
-		loadConversations().then(
-			(items) => {
+		loadAbort.current?.abort();
+		const controller = new AbortController();
+		loadAbort.current = controller;
+		loadConversations(controller.signal).then(
+			(loaded) => {
 				if (isCurrent()) {
+					const { items, truncated: cut } = Array.isArray(loaded)
+						? { items: loaded, truncated: false }
+						: loaded;
 					setTargets(forwardTargetsFrom(items, sourceRoomId));
+					setTruncated(cut);
 				}
 			},
 			() => {
@@ -127,6 +153,7 @@ export const MessageForwarding = ({
 
 	const closeDialog = useCallback(() => {
 		loadGeneration.current += 1;
+		loadAbort.current?.abort();
 		setDialogOpen(false);
 	}, []);
 
@@ -134,6 +161,7 @@ export const MessageForwarding = ({
 	const endSelection = useCallback(() => {
 		delivered.current = new Set();
 		loadGeneration.current += 1;
+		loadAbort.current?.abort();
 		setDialogOpen(false);
 		clear();
 	}, [clear]);
@@ -251,6 +279,7 @@ export const MessageForwarding = ({
 				open={dialogOpen}
 				targets={targets}
 				loadFailed={loadFailed}
+				truncated={truncated}
 				busy={busy}
 				onClose={() => !busy && closeDialog()}
 				onSubmit={submit}

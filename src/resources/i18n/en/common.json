@@ -2266,6 +2266,7 @@
 			"previewLabel": "Edit message"
 		},
 		"forwarded": {
+			"listTruncated": "Not all conversations could be loaded; a chat may be missing here.",
 			"loading": "Loading chats …",
 			"label": "Forwarded · {{name}}, {{date}} {{time}}",
 			"selected": "{{count}} selected",

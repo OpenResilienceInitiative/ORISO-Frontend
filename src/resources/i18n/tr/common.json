@@ -2253,6 +2253,7 @@
 			"previewLabel": "Mesajı düzenle"
 		},
 		"forwarded": {
+			"listTruncated": "Tüm konuşmalar yüklenemedi; burada bir sohbet eksik olabilir.",
 			"loading": "Sohbetler yükleniyor …",
 			"label": "İletildi · {{name}}, {{date}} {{time}}",
 			"selected": "{{count}} seçildi",

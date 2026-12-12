@@ -328,6 +328,65 @@ describe('forwardMessages', () => {
 		expect(result.skipped).toEqual(['$1']);
 	});
 
+	it('sees a blur kept in an older timeline after a live-timeline reset', async () => {
+		const message = event('$1', { msgtype: 'm.text', body: 'Name: Lisa' });
+		const blur = event(
+			'$blur',
+			{
+				'm.relates_to': {
+					rel_type: 'org.oriso.passage_blur',
+					event_id: '$1'
+				},
+				'start': 6,
+				'length': 4
+			},
+			{ type: 'org.oriso.passage_blur' }
+		);
+		const older = { getEvents: () => [message, blur] };
+		const send = ok();
+		const result = await forwardMessages({
+			sourceRoom: {
+				findEventById: (id: string) =>
+					id === '$1' ? message : undefined,
+				getMember: () => ({ name: 'Marge Simpson' }),
+				// The live timeline was reset and no longer holds either event.
+				getLiveTimeline: () => ({ getEvents: () => [] }),
+				getUnfilteredTimelineSet: () => ({
+					getTimelines: () => [older]
+				})
+			} as any,
+			eventIds: ['$1'],
+			targetRoomIds: ['!a:x'],
+			send
+		});
+		expect(send).not.toHaveBeenCalled();
+		expect(result.skipped).toEqual(['$1']);
+	});
+
+	it('counts a message that reached every chosen chat even when a later one failed', async () => {
+		const room = roomWith([
+			event(
+				'$1',
+				{ msgtype: 'm.text', body: 'a' },
+				{ ts: 1765400001000 }
+			),
+			event('$2', { msgtype: 'm.text', body: 'b' }, { ts: 1765400002000 })
+		]);
+		const send = vi.fn((roomId: string, content: { body?: string }) =>
+			roomId === '!b:x' && content.body === 'b'
+				? Promise.reject(new Error('offline'))
+				: Promise.resolve({ event_id: '$new' })
+		);
+		const result = await forwardMessages({
+			sourceRoom: room as any,
+			eventIds: ['$1', '$2'],
+			targetRoomIds: ['!a:x', '!b:x'],
+			send
+		});
+		expect(result.failedRoomIds).toEqual(['!b:x']);
+		expect(result.messages).toBe(1);
+	});
+
 	it('forwards again once the blur was lifted', async () => {
 		const { result } = await forwardOne([
 			event('$1', { msgtype: 'm.text', body: 'ok' }),
