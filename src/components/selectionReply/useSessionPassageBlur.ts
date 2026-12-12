@@ -14,6 +14,22 @@ import {
 
 const PASSAGE_BLUR_FAILED_ID = 'passage-blur-failed';
 
+/**
+ * The stack entry of the failure notice on screen. Each failure gets an
+ * entry id of its own, so the host treats a repeat as a new arrival: it
+ * slides in and is announced again instead of being replaced silently. The
+ * one before is taken away first, so there is never more than one notice.
+ */
+let shownFailureId: string | null = null;
+let failureCount = 0;
+
+const dismissFailedNotice = () => {
+	if (shownFailureId) {
+		appSnackbarStack.dismiss(shownFailureId);
+		shownFailureId = null;
+	}
+};
+
 export interface UseSessionPassageBlurOptions
 	extends PassageBlurPermissionInput {
 	/** The conversation's Matrix room. */
@@ -39,16 +55,20 @@ export const useSessionPassageBlur = ({
 		: undefined;
 
 	// #2322: the app's error pop-up (M3 snackbar), which stays until it is
-	// dismissed and is announced as an alert.
+	// dismissed and is announced as an alert. A later attempt that works
+	// takes it away again.
 	const notifyFailed = useCallback(() => {
-		appSnackbarStack.enqueue(
-			errorSnackbarEntry({
+		dismissFailedNotice();
+		shownFailureId = appSnackbarStack.enqueue({
+			// Rendered with the stable test id; only the entry id is new.
+			...errorSnackbarEntry({
 				id: PASSAGE_BLUR_FAILED_ID,
 				title: translate('message.selectionReply.blurFailed.title'),
 				text: translate('message.selectionReply.blurFailed.text'),
 				t: translate
-			})
-		);
+			}),
+			id: `${PASSAGE_BLUR_FAILED_ID}-${++failureCount}`
+		});
 	}, [translate]);
 
 	const blurPassage = useCallback(
@@ -66,7 +86,7 @@ export const useSessionPassageBlur = ({
 					start: blur.start,
 					length: blur.length
 				})
-				.catch(notifyFailed);
+				.then(dismissFailedNotice, notifyFailed);
 		},
 		[matrixRoomId, notifyFailed]
 	);
@@ -95,7 +115,7 @@ export const useSessionPassageBlur = ({
 						redact
 					);
 				})
-				.then(() => undefined, notifyFailed);
+				.then(dismissFailedNotice, notifyFailed);
 		},
 		[groupSeriesId, matrixRoomId, notifyFailed]
 	);

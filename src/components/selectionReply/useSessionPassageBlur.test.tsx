@@ -1,8 +1,16 @@
 // @vitest-environment oriso-jsdom
 import * as React from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vite-plus/test';
-import { act, renderHook } from '@testing-library/react';
+import {
+	act,
+	cleanup,
+	render,
+	renderHook,
+	screen
+} from '@testing-library/react';
 
+import { M3SnackbarHost } from '../m3Snackbar/M3SnackbarHost';
+import { appSnackbarStack } from '../m3Snackbar/snackbarStack';
 import { useSessionPassageBlur } from './useSessionPassageBlur';
 
 const transport = vi.hoisted(() => ({
@@ -17,15 +25,21 @@ const repair = vi.hoisted(() => vi.fn());
 vi.mock('../../api/apiGroupChatRoles', () => ({
 	apiRepairGroupModeratorPower: repair
 }));
-const snackbars = vi.hoisted(() => ({ enqueue: vi.fn() }));
-vi.mock('../m3Snackbar/snackbarStack', () => ({
-	appSnackbarStack: snackbars
-}));
+// A stack of its own per test file, so the real host can show what it holds.
+vi.mock('../m3Snackbar/snackbarStack', async (importOriginal) => {
+	const actual =
+		await importOriginal<typeof import('../m3Snackbar/snackbarStack')>();
+	return { ...actual, appSnackbarStack: actual.createSnackbarStack() };
+});
 vi.mock('react-i18next', () => ({
 	useTranslation: () => ({ t: (key: string) => key })
 }));
 
-const enqueueSnackbar = snackbars.enqueue;
+const enqueueSnackbar = vi.spyOn(appSnackbarStack, 'enqueue');
+const failedNotices = () =>
+	appSnackbarStack
+		.getSnapshot()
+		.filter((entry) => entry.id.startsWith('passage-blur-failed'));
 const wrapper = ({ children }: { children: React.ReactNode }) => (
 	<>{children}</>
 );
@@ -39,6 +53,8 @@ const moderator = {
 };
 
 beforeEach(() => {
+	cleanup();
+	appSnackbarStack.clear();
 	vi.clearAllMocks();
 	transport.sendPassageBlur.mockResolvedValue({ event_id: '$blur' });
 	transport.redactMessage.mockResolvedValue({});
@@ -125,7 +141,7 @@ describe('useSessionPassageBlur', () => {
 
 		expect(enqueueSnackbar).toHaveBeenCalledWith(
 			expect.objectContaining({
-				id: 'passage-blur-failed',
+				id: expect.stringMatching(/^passage-blur-failed/),
 				announcement:
 					'message.selectionReply.blurFailed.title. message.selectionReply.blurFailed.text'
 			})
@@ -170,7 +186,7 @@ describe('useSessionPassageBlur', () => {
 		expect(transport.redactMessage).toHaveBeenCalledTimes(2);
 		const notice = enqueueSnackbar.mock.calls[0][0];
 		// The app's error pop-up: it stays until it is dismissed.
-		expect(notice).toMatchObject({ id: 'passage-blur-failed' });
+		expect(notice.id).toMatch(/^passage-blur-failed/);
 		expect(notice.autoHideDuration).toBeUndefined();
 	});
 
@@ -210,6 +226,72 @@ describe('useSessionPassageBlur', () => {
 		});
 
 		expect(repair).not.toHaveBeenCalled();
+		expect(enqueueSnackbar).toHaveBeenCalledTimes(2);
+	});
+
+	// #2322 follow-up to #2913: the notice must not outlive the problem.
+	it('takes the error away once lifting the blur works after all', async () => {
+		transport.redactMessage.mockRejectedValueOnce(new Error('network'));
+		const { result } = renderHook(() => useSessionPassageBlur(moderator), {
+			wrapper
+		});
+
+		await act(async () => {
+			await result.current.onRemoveBlur!('$msg', '$blur');
+		});
+		expect(failedNotices()).toHaveLength(1);
+
+		await act(async () => {
+			await result.current.onRemoveBlur!('$msg', '$blur');
+		});
+		expect(failedNotices()).toHaveLength(0);
+	});
+
+	it('takes the error away once blurring works after all', async () => {
+		transport.sendPassageBlur.mockRejectedValueOnce(new Error('403'));
+		const { result } = renderHook(() => useSessionPassageBlur(moderator), {
+			wrapper
+		});
+		const blurOnce = async () =>
+			act(async () => {
+				result.current.onBlurPassage!(
+					{ eventId: '$msg' },
+					{ start: 0, length: 3 }
+				);
+			});
+
+		await blurOnce();
+		expect(failedNotices()).toHaveLength(1);
+
+		await blurOnce();
+		expect(failedNotices()).toHaveLength(0);
+	});
+
+	it('shows and announces a repeated failure afresh, still as one notice', async () => {
+		transport.redactMessage.mockRejectedValue(new Error('network'));
+		render(<M3SnackbarHost />);
+		const { result } = renderHook(() => useSessionPassageBlur(moderator), {
+			wrapper
+		});
+		const liftOnce = () =>
+			act(async () => {
+				await result.current.onRemoveBlur!('$msg', '$blur');
+			});
+		const announced = () => screen.getByRole('status').firstElementChild;
+
+		await liftOnce();
+		const firstNotice = screen.getByTestId('passage-blur-failed');
+		const firstAnnouncement = announced();
+		expect(firstAnnouncement?.textContent).toBe(
+			'message.selectionReply.blurFailed.title. message.selectionReply.blurFailed.text'
+		);
+
+		await liftOnce();
+		// One notice, but a new one: it slides in again and is read again.
+		expect(screen.getAllByTestId('passage-blur-failed')).toHaveLength(1);
+		expect(screen.getByTestId('passage-blur-failed')).not.toBe(firstNotice);
+		expect(announced()).not.toBe(firstAnnouncement);
+		expect(announced()?.textContent).toBe(firstAnnouncement?.textContent);
 		expect(enqueueSnackbar).toHaveBeenCalledTimes(2);
 	});
 
