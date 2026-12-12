@@ -55,7 +55,7 @@ const notice = (
 // teamDiscussion, feedbackMailIntent, requireEncryptedRoom)
 const FEEDBACK_MAIL_ARG = 13;
 const TEAM_DISCUSSION_ARG = 12;
-const REQUIRE_ENCRYPTED_ARG = 14;
+const REQUIRE_ENCRYPTED_ROOM_ARG = 14;
 
 describe('useAppointmentNotice', () => {
 	it('sends a created appointment as the card payload', async () => {
@@ -72,6 +72,14 @@ describe('useAppointmentNotice', () => {
 			expect(send.mock.calls[0][0]).toBe(
 				`sessionList.timeline.appointment.notice.${kind}`
 			);
+		}
+	);
+
+	it.each(['created', 'declined'] as const)(
+		'requires an encrypted room for a %s notice (#2337)',
+		async (kind) => {
+			await notice(kind);
+			expect(send.mock.calls[0][REQUIRE_ENCRYPTED_ROOM_ARG]).toBe(true);
 		}
 	);
 
@@ -102,12 +110,4 @@ it('sends the group modality with a readable chat preview', async () => {
 		newModality: 'chat'
 	});
 	expect(payload.appointment).not.toHaveProperty('previousStart');
-});
-
-it('sends a group notice only into a room proven encrypted', async () => {
-	await notice('created', { groupAppointment: true });
-	expect(send.mock.calls[0][REQUIRE_ENCRYPTED_ARG]).toBe(true);
-	send.mockClear();
-	await notice('created');
-	expect(send.mock.calls[0][REQUIRE_ENCRYPTED_ARG]).toBe(false);
 });

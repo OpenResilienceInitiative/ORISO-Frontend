@@ -16,8 +16,6 @@ import {
 	resolveSessionRoomRouteId
 } from '../utils/matrixRoomUtils';
 import { getMatrixClientService } from './matrixClientRegistry';
-import { waitForJoinedRoom } from './matrixSendRoomGuard';
-import { assertMatrixRoomEncrypted } from '../utils/matrixRoomEncryption';
 import type {
 	MatrixClientService,
 	MatrixFileMessageOptions,
@@ -65,11 +63,7 @@ export interface SendTextMessageOptions {
 	senderDisplayName?: string | null;
 	teamDiscussion?: boolean;
 	feedbackMailIntent?: boolean;
-	/**
-	 * Refuse unless the target room is a synced room with
-	 * `m.room.encryption` (a group appointment's notice, UserService#1845):
-	 * never sent in the clear, never into a room only assumed encrypted.
-	 */
+	/** Refuse to send unless the Matrix room is encrypted (#2337). */
 	requireEncryptedRoom?: boolean;
 	matrixClientServiceOverride?: MatrixClientService | null;
 }
@@ -210,12 +204,6 @@ class ChatTransportService {
 		if (!matrixClientService?.getClient()) {
 			return Promise.reject(new Error('Matrix client not initialized'));
 		}
-		if (requireEncryptedRoom) {
-			const client = matrixClientService.getClient()!;
-			// Only a synced room tells its encryption state.
-			await waitForJoinedRoom(client, resolvedMatrixRoomId);
-			assertMatrixRoomEncrypted(client, resolvedMatrixRoomId);
-		}
 
 		const matrixSenderUserId =
 			feedbackMailIntent && !teamDiscussion
@@ -227,7 +215,8 @@ class ChatTransportService {
 			{
 				replyToEventId: replyToEventId || null,
 				threadRootId: threadRootId || null,
-				mentionedUserIds
+				mentionedUserIds,
+				requireEncryptedRoom
 			}
 		);
 

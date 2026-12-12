@@ -1,7 +1,8 @@
 /**
  * The line a 1:1 appointment change leaves in its conversation (FE#1960). It
- * goes through the normal send path, so the room's encryption covers it. The
- * appointment already changed: a failed notice only tells the person.
+ * goes through the normal send path, so the room's encryption covers it, and
+ * it is refused when the room is not encrypted (#2337). The appointment
+ * already changed: a failed notice only tells the person.
  *
  * It carries the slot as data (`appointmentNotice.ts`), so the chat draws it
  * as an appointment card in the reader's language, with the old slot of a
@@ -117,8 +118,8 @@ export const useAppointmentNotice = () => {
 				undefined,
 				false,
 				feedbackMailIntent,
-				// UserService#1845: never into a room not proven encrypted.
-				groupAppointment
+				// #2337: an appointment's time never goes into an unencrypted room.
+				true
 			).catch((error) => {
 				if (quiet) throw error;
 				addNotification?.({
