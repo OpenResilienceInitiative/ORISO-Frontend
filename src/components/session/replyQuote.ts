@@ -129,9 +129,8 @@ export const canSeeQuotedMessage = (
 		Boolean(
 			viewerMatrixUserId &&
 				(quote.authorIds ?? []).some(
-					(id) =>
-						id.trim().toLowerCase() ===
-						viewerMatrixUserId.trim().toLowerCase()
+					// Exact: Matrix server names are case-sensitive.
+					(id) => id === viewerMatrixUserId
 				)
 		)
 	);

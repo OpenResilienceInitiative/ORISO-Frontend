@@ -135,6 +135,10 @@ describe('canSeeQuotedMessage (older VISIBLE_TO messages)', () => {
 		expect(
 			canSeeQuotedMessage(restricted, viewer('b'), '@c:example.org')
 		).toBe(false);
+		// Matrix server names are case-sensitive: another server, another user.
+		expect(
+			canSeeQuotedMessage(restricted, viewer('b'), '@b:EXAMPLE.ORG')
+		).toBe(false);
 	});
 
 	it('hides the quote from anyone else in the room', () => {

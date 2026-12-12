@@ -51,6 +51,12 @@ export interface MessageSelection {
 	anchor: PassageAnchor;
 	/** A copy of the selected range, kept after the native selection goes. */
 	range: Range;
+	/**
+	 * Marked in an older message sent to only some people. A reply copies
+	 * its excerpt into a message for a whole room, so it may only be
+	 * blurred, never answered.
+	 */
+	restricted?: boolean;
 }
 
 const MIN_PASSAGE_LENGTH = 2;
@@ -144,10 +150,7 @@ export const useMessageSelection = (
 			!layer.contains(bubble) ||
 			bubble !== endEl?.closest('.messageItem__message') ||
 			startEl?.closest(QUOTE_OR_CONTROL) ||
-			endEl?.closest(QUOTE_OR_CONTROL) ||
-			// A passage reply copies its excerpt into a message for the
-			// whole room: never from an older message sent to only some.
-			bubble.classList.contains(RESTRICTED_AUDIENCE_CLASS)
+			endEl?.closest(QUOTE_OR_CONTROL)
 		) {
 			return null;
 		}
@@ -167,7 +170,8 @@ export const useMessageSelection = (
 				start: passageBlurFromRange(bubble, range)?.start ?? null
 			},
 			anchor: anchorFor(range.getBoundingClientRect(), layer),
-			range: range.cloneRange()
+			range: range.cloneRange(),
+			restricted: bubble.classList.contains(RESTRICTED_AUDIENCE_CLASS)
 		};
 	}, [layerRef, authorFor]);
 
