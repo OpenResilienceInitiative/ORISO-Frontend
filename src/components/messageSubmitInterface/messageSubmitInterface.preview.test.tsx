@@ -334,6 +334,47 @@ describe('composer outside its conversation (#1824: Activity Timeline preview)',
 			expect(screen.queryByText('liveChat.ended.title')).toBeNull();
 		});
 
+		// Frank, 11 Dec 2026: an ended live chat (status 3, "Chat beenden")
+		// is read-only like an archived one. A restored live chat comes back
+		// from the server as ended (status 3), so it stays read-only too.
+		it.each([
+			['ended with "Chat beenden"', 3],
+			['ended, as a string', '3']
+		])(
+			'an ended live chat (%s) is read-only with the same notice',
+			async (_label, status) => {
+				render(<Composer status={status} item={liveChat} />);
+				expect(
+					await screen.findByText('liveChat.ended.title')
+				).toBeTruthy();
+				await submit('<p>Hallo</p>');
+				expect(api.apiSendMessage).not.toHaveBeenCalled();
+				expect(api.apiPutDearchive).not.toHaveBeenCalled();
+				expect(mocks.clearDraft).not.toHaveBeenCalled();
+			}
+		);
+
+		it('an ended live chat still lets a note go to its side room', async () => {
+			render(
+				<Composer
+					status={3}
+					item={liveChat}
+					targetRoomId="!team:x"
+					teamDiscussion
+				/>
+			);
+			await submit('<p>Notiz</p>');
+			await waitFor(() => expect(api.apiSendMessage).toHaveBeenCalled());
+			expect(api.apiPutDearchive).not.toHaveBeenCalled();
+		});
+
+		it('a running live chat (status 2) stays writable', async () => {
+			render(<Composer status={2} item={liveChat} />);
+			await submit('<p>Hallo</p>');
+			await waitFor(() => expect(api.apiSendMessage).toHaveBeenCalled());
+			expect(screen.queryByText('liveChat.ended.title')).toBeNull();
+		});
+
 		it('still re-opens an ordinary archived case', async () => {
 			render(
 				<Composer

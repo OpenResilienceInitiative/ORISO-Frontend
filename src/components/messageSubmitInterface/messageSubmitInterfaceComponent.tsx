@@ -122,7 +122,10 @@ import {
 	ActiveSessionContext
 } from '../../globalState';
 import { useMatrixClient } from '../../globalState/context/MatrixClientContext';
-import { STATUS_ARCHIVED } from '../../globalState/interfaces';
+import {
+	STATUS_ARCHIVED,
+	STATUS_FINISHED
+} from '../../globalState/interfaces';
 import {
 	fetchAgencyConsultantList,
 	apiPutDearchive,
@@ -994,13 +997,20 @@ export const MessageSubmitInterfaceComponent = ({
 	// The same rule as isArchivedOnServer (getModality), so this tab and the
 	// server check never disagree on what may be re-opened.
 	const isArchivedLiveChat = isSessionArchived && isAnonymousChat;
+	// An ended live chat ("Chat beenden", status 3) is read-only the same
+	// way (Frank, 11 Dec 2026). A restored live chat comes back from the
+	// server as ended (status 3), so it stays read-only too.
+	const isEndedLiveChat =
+		isAnonymousChat &&
+		(isSessionArchived ||
+			Number(activeSession.item.status) === STATUS_FINISHED);
 	// Notes to its supervision or team side room still go out (and never
 	// re-open it); only the chat with the guest itself is closed. The accent
 	// marks a side-room composer even before its room id has resolved.
 	const isSideRoomComposer =
 		Boolean(targetRoomId) || accent !== 'default' || teamDiscussion;
 	const blocksArchivedLiveChatSend =
-		isArchivedLiveChat && !isSideRoomComposer && !isSupervisor;
+		isEndedLiveChat && !isSideRoomComposer && !isSupervisor;
 	const currentChatType: 'anonymous' | 'oneOnOne' | 'group' | 'supervision' =
 		isSupervisor
 			? 'supervision'
@@ -2822,7 +2832,7 @@ export const MessageSubmitInterfaceComponent = ({
 		} else if (activeInfo === INFO_TYPES.ARCHIVED) {
 			// A live chat is never re-opened by a new message, so it must not
 			// promise that; it says the chat has ended.
-			infoData = isArchivedLiveChat
+			infoData = isEndedLiveChat
 				? {
 						isInfo: true,
 						infoHeadline: translate('liveChat.ended.title'),
@@ -2838,7 +2848,7 @@ export const MessageSubmitInterfaceComponent = ({
 		}
 
 		return infoData;
-	}, [activeInfo, activeSession, isArchivedLiveChat, translate, userData]);
+	}, [activeInfo, activeSession, isEndedLiveChat, translate, userData]);
 
 	const isSelfHelpGroup = getModality(activeSession) === Modality.SELF_HELP;
 	const sessionModality = getModality(activeSession);
