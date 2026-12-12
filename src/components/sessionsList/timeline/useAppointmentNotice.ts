@@ -116,7 +116,9 @@ export const useAppointmentNotice = () => {
 				null,
 				undefined,
 				false,
-				feedbackMailIntent
+				feedbackMailIntent,
+				// UserService#1845: never into a room not proven encrypted.
+				groupAppointment
 			).catch((error) => {
 				if (quiet) throw error;
 				addNotification?.({

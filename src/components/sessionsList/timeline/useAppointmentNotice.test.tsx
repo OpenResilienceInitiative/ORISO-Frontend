@@ -52,9 +52,10 @@ const notice = (
 
 // apiSendMessage(message, room, sendMail, encrypted, sessionId, matrixRoomId,
 // threadRoot, supervisorMessage, sender, client, replyTo, mentions,
-// teamDiscussion, feedbackMailIntent)
+// teamDiscussion, feedbackMailIntent, requireEncryptedRoom)
 const FEEDBACK_MAIL_ARG = 13;
 const TEAM_DISCUSSION_ARG = 12;
+const REQUIRE_ENCRYPTED_ARG = 14;
 
 describe('useAppointmentNotice', () => {
 	it('sends a created appointment as the card payload', async () => {
@@ -101,4 +102,12 @@ it('sends the group modality with a readable chat preview', async () => {
 		newModality: 'chat'
 	});
 	expect(payload.appointment).not.toHaveProperty('previousStart');
+});
+
+it('sends a group notice only into a room proven encrypted', async () => {
+	await notice('created', { groupAppointment: true });
+	expect(send.mock.calls[0][REQUIRE_ENCRYPTED_ARG]).toBe(true);
+	send.mockClear();
+	await notice('created');
+	expect(send.mock.calls[0][REQUIRE_ENCRYPTED_ARG]).toBe(false);
 });

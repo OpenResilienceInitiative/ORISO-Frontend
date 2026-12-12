@@ -664,6 +664,36 @@ describe('chatTransportService sendTextMessage (Matrix-only transport)', () => {
 		expect(apiPostMessageEventNotification).not.toHaveBeenCalled();
 	});
 
+	// UserService#1845: a group appointment's notice never goes into a room
+	// that is not proven encrypted (the SDK would send it in the clear).
+	it.each([
+		[false, 0],
+		[true, 1]
+	])(
+		'with requireEncryptedRoom, an encrypted room %s gets %i sends',
+		async (encrypted, sends) => {
+			const room = {
+				getMyMembership: () => 'join',
+				hasEncryptionStateEvent: () => encrypted
+			};
+			const sendMessage = vi.fn(() =>
+				Promise.resolve({ event_id: '$evt:matrix.example.org' })
+			);
+			const result = chatTransportService.sendTextMessage({
+				message: 'notice',
+				matrixRoomId: ROOM_ID,
+				requireEncryptedRoom: true,
+				matrixClientServiceOverride: {
+					getClient: () => createFakeMatrixClient(room),
+					sendMessage
+				} as any
+			});
+			if (encrypted) await result;
+			else await expect(result).rejects.toThrow('encrypted Matrix room');
+			expect(sendMessage).toHaveBeenCalledTimes(sends);
+		}
+	);
+
 	it('rejects when a Matrix room exists but the client is not initialized', async () => {
 		const override = {
 			getClient: () => null,
