@@ -248,6 +248,10 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 		phone: untilM
 	});
 	const callsInMenu = props.callsInMenu || density.callsInMenu;
+	const addonActionsShown =
+		hasUserAuthority(AUTHORITIES.CONSULTANT_DEFAULT, userData) &&
+		!activeSession.isGroup &&
+		!activeSession.isEnquiry;
 	// The row the stack shares with the name: on a narrow header it shows as
 	// many faces next to the "+N" badge as the name can spare (Frank, 1 Dec).
 	const [usernameRef, usernameBounds] = useMeasure({
@@ -1387,9 +1391,9 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 						</Link>
 					)}
 				</div>
-				{hasUserAuthority(AUTHORITIES.CONSULTANT_DEFAULT, userData) &&
-					!activeSession.isGroup &&
-					!activeSession.isEnquiry && <AddonSessionActions />}
+				{addonActionsShown && !density.compact && (
+					<AddonSessionActions />
+				)}
 				{/* FE#2494: the Team-Chat hangs as a pennant beside the topic. */}
 				{/* Anonymous end/delete actions live in SessionMenu on all breakpoints. */}
 				{/* Supervisor Management Button replaced by the "+" overlay on
@@ -1443,6 +1447,7 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 						props.hasUserInitiatedStopOrLeaveRequest
 					}
 					callsInMenu={callsInMenu}
+					addonActionsInMenu={addonActionsShown && density.compact}
 					onOpenTeamChat={props.onOpenTeamChat}
 					teamChatUnreadCount={props.teamChatUnreadCount}
 					onSwitchTeamChatOn={props.onSwitchTeamChatOn}
