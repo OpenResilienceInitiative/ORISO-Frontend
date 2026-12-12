@@ -1968,6 +1968,17 @@
 			},
 			"title": "Schütze Dein Konto"
 		},
+		"remove": {
+			"copy": {
+				"app": "Bitte bestätige, dass Du es bist: Gib Dein Passwort und den aktuellen Code aus Deiner Authenticator-App ein.",
+				"email": "Bitte bestätige, dass Du es bist: Gib Dein Passwort ein. Danach senden wir Dir einen Code an Deine E-Mail-Adresse.",
+				"emailSent": "Wir haben Dir einen Code an Deine E-Mail-Adresse gesendet. Bitte gib ihn zusammen mit Deinem Passwort ein."
+			},
+			"error": {
+				"rejected": "Das Passwort oder der Code ist nicht korrekt. Bitte versuche es erneut.",
+				"tooMany": "Zu viele Versuche. Bitte warte eine Weile und versuche es später erneut."
+			}
+		},
 		"setupDialog": {
 			"action": {
 				"back": "Zurück",
@@ -2039,6 +2050,7 @@
 				"disable": "Die Zwei-Faktor-Authentifizierung konnte nicht deaktiviert werden.",
 				"emailSend": "Der E-Mail-Code konnte nicht gesendet werden. Bitte versuche es erneut.",
 				"emailSetup": "Die E-Mail-Authentifizierung konnte nicht bestätigt werden. Bitte versuche es erneut.",
+				"factorActive": "Es ist noch eine andere Methode aktiv. Bitte deaktiviere diese zuerst und richte dann die neue ein.",
 				"invalidCode": "Bitte gib einen gültigen sechsstelligen Code ein.",
 				"invalidEmail": "Bitte gib eine gültige E-Mail-Adresse ein.",
 				"precondition": "Diese E-Mail-Adresse wird bereits verwendet. Bitte wähle eine andere Adresse oder nutze die App.",

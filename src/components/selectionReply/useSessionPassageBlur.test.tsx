@@ -3,7 +3,6 @@ import * as React from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 import { act, renderHook } from '@testing-library/react';
 
-import { NotificationsContext } from '../../globalState';
 import { useSessionPassageBlur } from './useSessionPassageBlur';
 
 const transport = vi.hoisted(() => ({
@@ -14,15 +13,21 @@ const transport = vi.hoisted(() => ({
 vi.mock('../../services/chatTransportService', () => ({
 	chatTransportService: transport
 }));
+const repair = vi.hoisted(() => vi.fn());
+vi.mock('../../api/apiGroupChatRoles', () => ({
+	apiRepairGroupModeratorPower: repair
+}));
+const snackbars = vi.hoisted(() => ({ enqueue: vi.fn() }));
+vi.mock('../m3Snackbar/snackbarStack', () => ({
+	appSnackbarStack: snackbars
+}));
 vi.mock('react-i18next', () => ({
 	useTranslation: () => ({ t: (key: string) => key })
 }));
 
-const addNotification = vi.fn();
+const enqueueSnackbar = snackbars.enqueue;
 const wrapper = ({ children }: { children: React.ReactNode }) => (
-	<NotificationsContext.Provider value={{ addNotification } as any}>
-		{children}
-	</NotificationsContext.Provider>
+	<>{children}</>
 );
 
 const moderator = {
@@ -37,7 +42,25 @@ beforeEach(() => {
 	vi.clearAllMocks();
 	transport.sendPassageBlur.mockResolvedValue({ event_id: '$blur' });
 	transport.redactMessage.mockResolvedValue({});
+	repair.mockResolvedValue(undefined);
 });
+
+const forbidden = () =>
+	Object.assign(new Error('M_FORBIDDEN'), {
+		errcode: 'M_FORBIDDEN',
+		httpStatus: 403
+	});
+
+const coModerator = {
+	matrixRoomId: '!group:hs',
+	activeSession: {
+		isGroup: true,
+		item: { id: 18, moderators: ['u-owner', 'u-me'] }
+	},
+	userData: { userId: 'u-me' },
+	isConsultant: true,
+	isSupervisorView: false
+};
 
 describe('useSessionPassageBlur', () => {
 	it('sends the position of a marked passage as a blur', async () => {
@@ -100,12 +123,94 @@ describe('useSessionPassageBlur', () => {
 			);
 		});
 
-		expect(addNotification).toHaveBeenCalledWith(
+		expect(enqueueSnackbar).toHaveBeenCalledWith(
 			expect.objectContaining({
-				notificationType: 'error',
-				title: 'message.selectionReply.blurFailed.title'
+				id: 'passage-blur-failed',
+				announcement:
+					'message.selectionReply.blurFailed.title. message.selectionReply.blurFailed.text'
 			})
 		);
+	});
+
+	// #2322: a group room made before moderators held the Matrix level
+	// refuses a co-moderator who lifts someone else's blur.
+	it('repairs the group room levels and lifts the blur again when Matrix refuses a co-moderator', async () => {
+		transport.redactMessage
+			.mockRejectedValueOnce(forbidden())
+			.mockResolvedValueOnce({});
+		const { result } = renderHook(
+			() => useSessionPassageBlur(coModerator),
+			{
+				wrapper
+			}
+		);
+
+		await act(async () => {
+			await result.current.onRemoveBlur!('$msg', '$blur');
+		});
+
+		expect(repair).toHaveBeenCalledWith(18);
+		expect(transport.redactMessage).toHaveBeenCalledTimes(2);
+		expect(enqueueSnackbar).not.toHaveBeenCalled();
+	});
+
+	it('keeps a lasting error in view when the blur still cannot be lifted', async () => {
+		transport.redactMessage.mockRejectedValue(forbidden());
+		const { result } = renderHook(
+			() => useSessionPassageBlur(coModerator),
+			{
+				wrapper
+			}
+		);
+
+		await act(async () => {
+			await result.current.onRemoveBlur!('$msg', '$blur');
+		});
+
+		expect(transport.redactMessage).toHaveBeenCalledTimes(2);
+		const notice = enqueueSnackbar.mock.calls[0][0];
+		// The app's error pop-up: it stays until it is dismissed.
+		expect(notice).toMatchObject({ id: 'passage-blur-failed' });
+		expect(notice.autoHideDuration).toBeUndefined();
+	});
+
+	it('says so when the repair itself fails, without lifting again', async () => {
+		transport.redactMessage.mockRejectedValue(forbidden());
+		repair.mockRejectedValue(new Error('502'));
+		const { result } = renderHook(
+			() => useSessionPassageBlur(coModerator),
+			{
+				wrapper
+			}
+		);
+
+		await act(async () => {
+			await result.current.onRemoveBlur!('$msg', '$blur');
+		});
+
+		expect(transport.redactMessage).toHaveBeenCalledTimes(1);
+		expect(enqueueSnackbar).toHaveBeenCalledTimes(1);
+	});
+
+	it('repairs nothing outside a group or on another failure', async () => {
+		transport.redactMessage.mockRejectedValue(forbidden());
+		const oneToOne = renderHook(() => useSessionPassageBlur(moderator), {
+			wrapper
+		});
+		await act(async () => {
+			await oneToOne.result.current.onRemoveBlur!('$msg', '$blur');
+		});
+
+		transport.redactMessage.mockRejectedValue(new Error('network'));
+		const group = renderHook(() => useSessionPassageBlur(coModerator), {
+			wrapper
+		});
+		await act(async () => {
+			await group.result.current.onRemoveBlur!('$msg', '$blur');
+		});
+
+		expect(repair).not.toHaveBeenCalled();
+		expect(enqueueSnackbar).toHaveBeenCalledTimes(2);
 	});
 
 	it('offers nothing to an advice seeker', () => {

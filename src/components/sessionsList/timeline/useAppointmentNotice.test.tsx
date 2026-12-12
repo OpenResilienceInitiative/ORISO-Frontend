@@ -48,9 +48,10 @@ const notice = (
 
 // apiSendMessage(message, room, sendMail, encrypted, sessionId, matrixRoomId,
 // threadRoot, supervisorMessage, sender, client, replyTo, mentions,
-// teamDiscussion, feedbackMailIntent)
+// teamDiscussion, feedbackMailIntent, requireEncryptedRoom)
 const FEEDBACK_MAIL_ARG = 13;
 const TEAM_DISCUSSION_ARG = 12;
+const REQUIRE_ENCRYPTED_ROOM_ARG = 14;
 
 describe('useAppointmentNotice', () => {
 	it('sends a created appointment as the card payload', async () => {
@@ -67,6 +68,14 @@ describe('useAppointmentNotice', () => {
 			expect(send.mock.calls[0][0]).toBe(
 				`sessionList.timeline.appointment.notice.${kind}`
 			);
+		}
+	);
+
+	it.each(['created', 'declined'] as const)(
+		'requires an encrypted room for a %s notice (#2337)',
+		async (kind) => {
+			await notice(kind);
+			expect(send.mock.calls[0][REQUIRE_ENCRYPTED_ROOM_ARG]).toBe(true);
 		}
 	);
 

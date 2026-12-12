@@ -56,6 +56,11 @@ export interface MatrixRoomPreview {
 	durationMs?: number;
 	/** USER_LEFT_CHAT only: who ended the chat, when the event says so. */
 	endedBy?: ChatEndedBy | null;
+	/**
+	 * The text is a system notice's stored description: for the advice
+	 * seeker it may need its counsellor logins replaced (#2934).
+	 */
+	isSystemNotice?: boolean;
 }
 
 /** A glyph that stands in for a word on the list card's preview line. */
@@ -65,6 +70,8 @@ export interface ListPreviewLine {
 	/** Rendered before the text, in this order. */
 	glyphs: ListPreviewGlyph[];
 	text: string;
+	/** See `MatrixRoomPreview.isSystemNotice`. */
+	isSystemNotice?: boolean;
 }
 
 const pad2 = (value: number) => String(value).padStart(2, '0');
@@ -153,7 +160,9 @@ export const toListPreviewLine = (
 	if (preview.channel === 'supervision') {
 		text = `${translate('sessionList.preview.channel.supervision')} ${text}`;
 	}
-	return { glyphs, text };
+	return preview.isSystemNotice
+		? { glyphs, text, isSystemNotice: true }
+		: { glyphs, text };
 };
 
 export const getPreviewLastMessageType = (
@@ -333,7 +342,10 @@ const toKindPreview = (
 				return toPassageRepliesPreview(content, passageReplies);
 			}
 			const text = toMessagePreviewText(stripReplyFallback(body));
-			return text ? { kind: 'text', text } : null;
+			if (!text) return null;
+			return parseMessagePrefixes(body).isSystemNotification
+				? { kind: 'text', text, isSystemNotice: true }
+				: { kind: 'text', text };
 		}
 		case 'm.audio': {
 			const duration = content.info?.duration;

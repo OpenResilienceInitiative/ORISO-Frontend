@@ -42,7 +42,6 @@ describe('resolveSectionNavItem: route → the nav icon the rail shows', () => {
 
 	it.each([
 		['/sessions/user/view/3/4', NavChatsIconFilled],
-		['/notifications', NavActivityIconFilled],
 		['/profile', ProfileIconFilled],
 		['/booking/events', CalendarIconFilled],
 		['/tools', ToolsIconFilled]

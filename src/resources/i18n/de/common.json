@@ -2356,6 +2356,8 @@
 		"supervisionEnabledDescription": "{{name}} wurde als Supervisor-Berater:in zu diesem Chat hinzugefügt.",
 		"supervisionDisabledTitle": "Supervision beendet!",
 		"supervisionDisabledDescription": "{{name}} wurde als Supervisor-Berater:in aus diesem Chat entfernt.",
+		"supervisionEnabledDescriptionNoName": "Eine Supervision wurde zu diesem Chat hinzugefügt.",
+		"supervisionDisabledDescriptionNoName": "Eine Supervision wurde aus diesem Chat entfernt.",
 		"today": "Heute",
 		"tomorrow": "Morgen",
 		"unread": "ungelesen",
@@ -5684,6 +5686,20 @@
 			},
 			"title": "Schützen Sie Ihr Konto"
 		},
+		"remove": {
+			"copy": {
+				"app": "Bitte bestätigen Sie, dass Sie es sind: Geben Sie Ihr Passwort und den aktuellen Code aus Ihrer Authenticator-App ein.",
+				"email": "Bitte bestätigen Sie, dass Sie es sind: Geben Sie Ihr Passwort ein. Danach senden wir Ihnen einen Code an Ihre E-Mail-Adresse.",
+				"emailSent": "Wir haben Ihnen einen Code an Ihre E-Mail-Adresse gesendet. Bitte geben Sie ihn zusammen mit Ihrem Passwort ein."
+			},
+			"error": {
+				"rejected": "Das Passwort oder der Code ist nicht korrekt. Bitte versuchen Sie es erneut.",
+				"tooMany": "Zu viele Versuche. Bitte warten Sie eine Weile und versuchen Sie es später erneut."
+			},
+			"password": "Passwort",
+			"sendCode": "Code senden",
+			"title": "Zwei-Faktor-Authentifizierung deaktivieren"
+		},
 		"setupDialog": {
 			"action": {
 				"back": "Zurück",
@@ -5763,6 +5779,7 @@
 				"disable": "Die Zwei-Faktor-Authentifizierung konnte nicht deaktiviert werden.",
 				"emailSend": "Der E-Mail-Code konnte nicht gesendet werden. Bitte versuchen Sie es erneut.",
 				"emailSetup": "Die E-Mail-Authentifizierung konnte nicht bestätigt werden. Bitte versuchen Sie es erneut.",
+				"factorActive": "Es ist noch eine andere Methode aktiv. Bitte deaktivieren Sie diese zuerst und richten Sie dann die neue ein.",
 				"invalidCode": "Bitte geben Sie einen gültigen sechsstelligen Code ein.",
 				"invalidEmail": "Bitte geben Sie eine gültige E-Mail-Adresse ein.",
 				"precondition": "Diese E-Mail-Adresse wird bereits verwendet. Bitte wählen Sie eine andere Adresse oder nutzen Sie die App.",

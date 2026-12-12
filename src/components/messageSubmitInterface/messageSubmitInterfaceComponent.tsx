@@ -50,6 +50,7 @@ import { rememberEmoji } from '../../utils/recentEmojis';
 import { composerHtmlToTransportMarkup } from './composerTransportEncoding';
 import { RecipientSplitButton } from './inputField/RecipientSplitButton';
 import { useAudienceMenuDismissal } from './inputField/useAudienceMenuDismissal';
+import { CrossMarkIcon } from '../../resources/img/icons';
 import { getMenuDirection } from './inputField/menuDirection';
 import {
 	calculateAutoComposerHeight,
@@ -81,7 +82,11 @@ import { chatTransportService } from '../../services/chatTransportService';
 import { extractMentionedUserIds } from '../../utils/messageMentions';
 import { decodeUsernameSafely } from '../../utils/encryptionHelpers';
 import { SESSION_LIST_TYPES } from '../session/sessionHelpers';
-import { getModality, Modality } from '../session/getModality';
+import {
+	getModality,
+	getModalityIfKnown,
+	Modality
+} from '../session/getModality';
 import { resolveAssignedConsultantLabel } from '../session/assignedConsultantLabel';
 import { STATUS_ENQUIRY } from '../../globalState/interfaces/SessionsDataInterface';
 import {
@@ -1000,13 +1005,18 @@ export const MessageSubmitInterfaceComponent = ({
 			AUTHORITIES.CONSULTANT_DEFAULT,
 			userData
 		);
-		// "Client" here means pure asker only; consultant/supervisor views must keep Send-to available.
+		// "Client" here means pure asker only. Whether a counsellor gets the
+		// recipient picker is decided by the chat type (audienceSelectorVisibility).
 		return hasAskerAuthority && !hasConsultantAuthority;
 	}, [userData]);
+	// ADR-006 modality: the recipient picker exists only in the event chat
+	// type (a self-help group's chat, SELF_HELP). An unknown type stays
+	// undefined so the picker fails safe. See audienceSelectorVisibility.
+	const audienceModality = getModalityIfKnown(activeSession);
 	const retainsGroupAudience = retainsGroupAudienceSelection({
 		chatType: currentChatType,
-		isClientUser,
-		isGroupSession: !!activeSession?.isGroup
+		modality: audienceModality,
+		isClientUser
 	});
 
 	const draftTitle = useMemo(() => {
@@ -2173,17 +2183,18 @@ export const MessageSubmitInterfaceComponent = ({
 			// prefix keep rendering via the legacy parse fallback.
 			// VISIBLE_TO recipient targeting is an opt-in supervisor/coordinator aside
 			// (ADR-008) and only exists when the audience selector is actually shown —
-			// i.e. there is more than one human counterpart (group / supervision). In a
-			// 1:1 conversation the selector is hidden, so a reply must never carry a
-			// VISIBLE_TO prefix, regardless of any stale selection state.
+			// i.e. a counsellor in an event chat (self-help group, SELF_HELP) with more
+			// than one human counterpart. Everywhere else the selector is hidden, so a
+			// message must never carry a VISIBLE_TO prefix, regardless of any stale
+			// selection state.
 			if (!retryContext) {
 				const humanTargetCount = audienceOptions.filter(
 					(option) => option.value !== AUDIENCE_ALL
 				).length;
 				const explicitAudience = getExplicitAudienceValues({
 					chatType: currentChatType,
+					modality: audienceModality,
 					isClientUser,
-					isGroupSession: !!activeSession.isGroup,
 					targetCount: humanTargetCount,
 					hasAllOption: audienceOptions.some(
 						(option) => option.value === AUDIENCE_ALL
@@ -2267,7 +2278,7 @@ export const MessageSubmitInterfaceComponent = ({
 			await sendCurrentMessage();
 		},
 		[
-			activeSession.isGroup,
+			audienceModality,
 			retainsGroupAudience,
 			audienceSelectionStorageKey,
 			restoredAudienceKey,
@@ -3480,8 +3491,8 @@ export const MessageSubmitInterfaceComponent = ({
 	const showAudienceSelector = useMemo(() => {
 		return shouldShowAudienceSelector({
 			chatType: currentChatType,
+			modality: audienceModality,
 			isClientUser,
-			isGroupSession: !!activeSession?.isGroup,
 			targetCount: audienceTargetCount,
 			selectedValues: selectedAudienceValues,
 			hasAllOption: audienceOptions.some(
@@ -3489,7 +3500,7 @@ export const MessageSubmitInterfaceComponent = ({
 			)
 		});
 	}, [
-		activeSession?.isGroup,
+		audienceModality,
 		audienceOptions,
 		audienceTargetCount,
 		currentChatType,
@@ -5006,28 +5017,7 @@ export const MessageSubmitInterfaceComponent = ({
 													'message.audience.closeMenu'
 												)}
 											>
-												<svg
-													width="32"
-													height="32"
-													viewBox="0 0 32 32"
-													fill="none"
-													xmlns="http://www.w3.org/2000/svg"
-												>
-													<rect
-														width="32"
-														height="32"
-														rx="16"
-														fill="#CC1E1C"
-													/>
-													<path
-														d="M20.0003 12.0001L12.0003 20.0001M12.0003 12.0001L20.0003 20.0001M29.3337 16.0001C29.3337 23.3639 23.3641 29.3334 16.0003 29.3334C8.63653 29.3334 2.66699 23.3639 2.66699 16.0001C2.66699 8.63628 8.63653 2.66675 16.0003 2.66675C23.3641 2.66675 29.3337 8.63628 29.3337 16.0001Z"
-														fill="none"
-														stroke="white"
-														strokeWidth="2"
-														strokeLinecap="round"
-														strokeLinejoin="round"
-													/>
-												</svg>
+												<CrossMarkIcon aria-hidden="true" />
 											</button>
 											<p className="textarea__audienceSelectorMenuSubheading">
 												{translate(
