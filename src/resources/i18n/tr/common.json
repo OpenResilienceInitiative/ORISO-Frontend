@@ -5640,6 +5640,20 @@
 			},
 			"title": "Hesabınızı koruyun"
 		},
+		"remove": {
+			"copy": {
+				"app": "Lütfen siz olduğunuzu onaylayın: Şifrenizi ve kimlik doğrulama uygulamanızdaki güncel kodu girin.",
+				"email": "Lütfen siz olduğunuzu onaylayın: Şifrenizi girin. Ardından e-posta adresinize bir kod göndereceğiz.",
+				"emailSent": "E-posta adresinize bir kod gönderdik. Lütfen kodu şifrenizle birlikte girin."
+			},
+			"error": {
+				"rejected": "Şifre veya kod yanlış. Lütfen tekrar deneyin.",
+				"tooMany": "Çok fazla deneme yapıldı. Lütfen bir süre bekleyip daha sonra tekrar deneyin."
+			},
+			"password": "Şifre",
+			"sendCode": "Kod gönder",
+			"title": "İki faktörlü kimlik doğrulamayı devre dışı bırak"
+		},
 		"setupDialog": {
 			"action": {
 				"back": "Geri",
@@ -5719,6 +5733,7 @@
 				"disable": "İki faktörlü kimlik doğrulama devre dışı bırakılamadı.",
 				"emailSend": "E-posta kodu gönderilemedi. Lütfen tekrar deneyin.",
 				"emailSetup": "E-posta ile kimlik doğrulama onaylanamadı. Lütfen tekrar deneyin.",
+				"factorActive": "Başka bir yöntem hâlâ etkin. Lütfen önce onu devre dışı bırakın, ardından yenisini kurun.",
 				"invalidCode": "Lütfen geçerli, altı haneli bir kod girin.",
 				"invalidEmail": "Lütfen geçerli bir e-posta adresi girin.",
 				"precondition": "Bu e-posta adresi zaten kullanılıyor. Lütfen başka bir adres seçin veya uygulamayı kullanın.",

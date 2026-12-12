@@ -5612,6 +5612,20 @@
 			},
 			"title": "Protect your account"
 		},
+		"remove": {
+			"copy": {
+				"app": "Please confirm that it is you: enter your password and the current code from your authenticator app.",
+				"email": "Please confirm that it is you: enter your password. We will then send a code to your email address.",
+				"emailSent": "We have sent a code to your email address. Please enter it together with your password."
+			},
+			"error": {
+				"rejected": "The password or the code is not correct. Please try again.",
+				"tooMany": "Too many attempts. Please wait a while and try again later."
+			},
+			"password": "Password",
+			"sendCode": "Send code",
+			"title": "Disable two-factor authentication"
+		},
 		"setupDialog": {
 			"action": {
 				"back": "Back",
@@ -5691,6 +5705,7 @@
 				"disable": "Two-factor authentication could not be disabled.",
 				"emailSend": "The email code could not be sent. Please try again.",
 				"emailSetup": "Email authentication could not be confirmed. Please try again.",
+				"factorActive": "Another method is still active. Please disable it first, then set up the new one.",
 				"invalidCode": "Please enter a valid six-digit code.",
 				"invalidEmail": "Please enter a valid email address.",
 				"precondition": "This email address is already in use. Please choose another address or use the app.",

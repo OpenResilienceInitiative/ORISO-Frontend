@@ -5640,6 +5640,20 @@
 			},
 			"title": "Protéger son compte"
 		},
+		"remove": {
+			"copy": {
+				"app": "Veuillez confirmer qu'il s'agit bien de vous : saisissez votre mot de passe et le code actuel de votre application d'authentification.",
+				"email": "Veuillez confirmer qu'il s'agit bien de vous : saisissez votre mot de passe. Nous vous enverrons ensuite un code à votre adresse e-mail.",
+				"emailSent": "Nous vous avons envoyé un code à votre adresse e-mail. Veuillez le saisir avec votre mot de passe."
+			},
+			"error": {
+				"rejected": "Le mot de passe ou le code est incorrect. Veuillez réessayer.",
+				"tooMany": "Trop de tentatives. Veuillez patienter un moment et réessayer plus tard."
+			},
+			"password": "Mot de passe",
+			"sendCode": "Envoyer le code",
+			"title": "Désactiver l'authentification à deux facteurs"
+		},
 		"setupDialog": {
 			"action": {
 				"back": "Retour",
@@ -5719,6 +5733,7 @@
 				"disable": "L'authentification à deux facteurs n'a pas pu être désactivée.",
 				"emailSend": "Le code par e-mail n'a pas pu être envoyé. Veuillez réessayer.",
 				"emailSetup": "L'authentification par e-mail n'a pas pu être confirmée. Veuillez réessayer.",
+				"factorActive": "Une autre méthode est encore active. Veuillez d'abord la désactiver, puis configurer la nouvelle.",
 				"invalidCode": "Veuillez saisir un code valide à six chiffres.",
 				"invalidEmail": "Veuillez saisir une adresse e-mail valide.",
 				"precondition": "Cette adresse e-mail est déjà utilisée. Veuillez choisir une autre adresse ou utiliser l'application.",
