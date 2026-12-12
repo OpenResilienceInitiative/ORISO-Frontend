@@ -865,3 +865,218 @@ describe('a call that outlives the Matrix client it started on', () => {
 		expect(somebodyElse.sendMessage).not.toHaveBeenCalled();
 	});
 });
+
+describe('a token refresh during an answered call', () => {
+	/*
+	 * A refresh creates a fresh SDK client, so the MatrixRTC sessions are new.
+	 * In matrix-js-sdk 45 a new session's `memberships` is [] until its first
+	 * async calculation (`initialMembershipCalculated`); in 38 the constructor
+	 * filled it synchronously. Reading that first [] as "everybody left" wrote
+	 * a terminal `ended` card for a call that was still live.
+	 */
+	const ME = '@me:example';
+	const OTHER = '@other:example';
+	let sequence = 0;
+
+	type Session = {
+		memberships: { sender: string }[];
+		initialMembershipCalculated?: Promise<void>;
+		on: (event: string, handler: () => void) => void;
+		off: () => void;
+		emit: () => void;
+	};
+	const sessionDouble = (
+		memberships: { sender: string }[],
+		initialMembershipCalculated?: Promise<void>
+	): Session => {
+		let handler: (() => void) | undefined;
+		return {
+			memberships,
+			initialMembershipCalculated,
+			on: (_event, next) => {
+				handler = next;
+			},
+			off: () => {},
+			emit: () => handler?.()
+		};
+	};
+	const clientDouble = (session: Session) => {
+		const room = { getMember: (userId: string) => ({ name: userId }) };
+		return {
+			sendMessage: vi.fn().mockResolvedValue({ event_id: '$root' }),
+			sendEvent: vi.fn().mockResolvedValue({ event_id: '$edit' }),
+			getUserId: () => ME,
+			getRoom: () => room,
+			isRoomEncrypted: () => true,
+			matrixRTC: { getRoomSession: () => session },
+			on: vi.fn(),
+			off: vi.fn()
+		};
+	};
+
+	afterEach(() => {
+		setMatrixClientServiceRef(null);
+		vi.restoreAllMocks();
+	});
+
+	const settled = async (): Promise<void> => {
+		for (let i = 0; i < 6; i++) await Promise.resolve();
+	};
+
+	it('keeps the card running until the new session has computed its members', async () => {
+		vi.spyOn(console, 'warn').mockImplementation(() => {});
+		const before = clientDouble(
+			sessionDouble([{ sender: ME }, { sender: OTHER }])
+		);
+		let current: ReturnType<typeof clientDouble> = before;
+		const listeners = new Set<(client: unknown) => void>();
+		setMatrixClientServiceRef({
+			getClient: () => current,
+			onClientChange: (listener: (client: unknown) => void) => {
+				listeners.add(listener);
+				return () => listeners.delete(listener);
+			}
+		} as never);
+		const call: CallData = {
+			callId: `refresh-call-${++sequence}`,
+			roomId: '!media:example',
+			signalRoomId: '!source:example',
+			isVideo: true,
+			isIncoming: false,
+			isGroup: true,
+			usesElementCall: true,
+			state: 'connecting'
+		};
+		await callLifecycleTracker.begin(call);
+		await settled();
+
+		// The token refresh: a new client whose session has not calculated yet.
+		let calculated!: () => void;
+		const pending = new Promise<void>((resolve) => {
+			calculated = resolve;
+		});
+		const afterSession = sessionDouble([], pending);
+		const after = clientDouble(afterSession);
+		current = after;
+		listeners.forEach((listener) => listener(after));
+		await settled();
+
+		const writes = () =>
+			[
+				...before.sendMessage.mock.calls,
+				...after.sendMessage.mock.calls,
+				...before.sendEvent.mock.calls,
+				...after.sendEvent.mock.calls
+			]
+				.map((args) => JSON.stringify(args))
+				.join('\n');
+		expect(writes()).not.toContain('"state":"ended"');
+		expect(callLifecycleTracker.hasEnded?.(call.callId) ?? false).toBe(
+			false
+		);
+
+		// The first calculation finds both people still in the call.
+		afterSession.memberships = [{ sender: ME }, { sender: OTHER }];
+		calculated();
+		await settled();
+		afterSession.emit();
+		await settled();
+		expect(writes()).not.toContain('"state":"ended"');
+
+		// Only a computed, empty session ends the call.
+		afterSession.memberships = [];
+		afterSession.emit();
+		await settled();
+		expect(writes()).toContain('"state":"ended"');
+		callLifecycleTracker.finish(call.callId);
+	});
+
+	const harness = () => {
+		vi.spyOn(console, 'warn').mockImplementation(() => {});
+		const before = clientDouble(
+			sessionDouble([{ sender: ME }, { sender: OTHER }])
+		);
+		let current: ReturnType<typeof clientDouble> = before;
+		const listeners = new Set<(client: unknown) => void>();
+		setMatrixClientServiceRef({
+			getClient: () => current,
+			onClientChange: (listener: (client: unknown) => void) => {
+				listeners.add(listener);
+				return () => listeners.delete(listener);
+			}
+		} as never);
+		const sent: ReturnType<typeof clientDouble>[] = [before];
+		const rotateTo = (next: ReturnType<typeof clientDouble>) => {
+			current = next;
+			sent.push(next);
+			listeners.forEach((listener) => listener(next));
+		};
+		const writes = () =>
+			sent
+				.flatMap((c) => [
+					...c.sendMessage.mock.calls,
+					...c.sendEvent.mock.calls
+				])
+				.map((args) => JSON.stringify(args))
+				.join('\n');
+		const call: CallData = {
+			callId: `refresh-call-${++sequence}`,
+			roomId: '!media:example',
+			signalRoomId: '!source:example',
+			isVideo: true,
+			isIncoming: false,
+			isGroup: true,
+			usesElementCall: true,
+			state: 'connecting'
+		};
+		return { rotateTo, writes, call };
+	};
+
+	it('treats a failed first calculation as unknown, not as "everybody left"', async () => {
+		const { rotateTo, writes, call } = harness();
+		await callLifecycleTracker.begin(call);
+		await settled();
+
+		const afterSession = sessionDouble(
+			[],
+			Promise.reject(new Error('calculation failed'))
+		);
+		rotateTo(clientDouble(afterSession));
+		await settled();
+		expect(writes()).not.toContain('"state":"ended"');
+		expect(callLifecycleTracker.hasEnded(call.callId)).toBe(false);
+
+		// A later MembershipsChanged is a computed list: an empty one ends it.
+		afterSession.emit();
+		await settled();
+		expect(writes()).toContain('"state":"ended"');
+		callLifecycleTracker.finish(call.callId);
+	});
+
+	it('ignores a first calculation that settles after the client was replaced again', async () => {
+		const { rotateTo, writes, call } = harness();
+		await callLifecycleTracker.begin(call);
+		await settled();
+
+		let firstSettles!: () => void;
+		const firstSession = sessionDouble(
+			[],
+			new Promise<void>((resolve) => {
+				firstSettles = resolve;
+			})
+		);
+		rotateTo(clientDouble(firstSession));
+		await settled();
+		// A second refresh before the first session ever calculated.
+		const secondSession = sessionDouble([], new Promise<void>(() => {}));
+		rotateTo(clientDouble(secondSession));
+		await settled();
+
+		// The stale session settles empty: it must not end the call.
+		firstSettles();
+		await settled();
+		expect(writes()).not.toContain('"state":"ended"');
+		expect(callLifecycleTracker.hasEnded(call.callId)).toBe(false);
+		callLifecycleTracker.finish(call.callId);
+	});
+});

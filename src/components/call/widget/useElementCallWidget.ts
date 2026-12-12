@@ -921,8 +921,9 @@ export const useElementCallWidget = (
 					event.stopImmediatePropagation();
 				}
 			};
-			// matrix-widget-api 1.13's strictOriginCheck compares with the host
-			// origin and therefore rejects a legitimate cross-origin widget. A
+			// matrix-widget-api's strictOriginCheck (still in 1.20) compares with
+			// the host origin and therefore rejects a legitimate cross-origin
+			// widget. A
 			// capture-phase guard gives this channel the correct two-part
 			// boundary: configured origin plus the mounted iframe window.
 			window.addEventListener('message', guardWidgetChannel, true);
@@ -1312,9 +1313,18 @@ export const useElementCallWidget = (
 			// verification and room-key material that has nothing to do with the
 			// call. Forwarding it wholesale would hand that to a separate origin.
 			if (!ALLOWED_TO_DEVICE_EVENT_TYPES.has(event.getType())) return;
+			const sender = event.getSender();
+			if (!sender) return;
+			// The widget API's own shape, mapped field by field: a
+			// to-device message has no room, id or timestamp to pass on.
+			const message: Parameters<ClientWidgetApi['feedToDevice']>[0] = {
+				type: event.getType(),
+				sender,
+				content: event.getContent()
+			};
 			apiRef.current
 				?.feedToDevice(
-					event.getEffectiveEvent() as never,
+					message,
 					event.getWireType() === 'm.room.encrypted'
 				)
 				.catch(() => {

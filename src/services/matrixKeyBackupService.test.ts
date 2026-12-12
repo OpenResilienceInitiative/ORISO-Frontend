@@ -1,5 +1,9 @@
 import { describe, expect, it, vi, beforeEach } from 'vite-plus/test';
-import { encodeRecoveryKey } from 'matrix-js-sdk/lib/crypto-api';
+import {
+	type CrossSigningKey,
+	encodeRecoveryKey
+} from 'matrix-js-sdk/lib/crypto-api';
+import { CROSS_SIGNING_NAME } from '../test-utils/crossSigningKeyNames';
 import { KEY_BACKUP_ACTIVATION_TIMEOUT_MS } from './matrixKeyBackupActivation';
 import {
 	bindDraftCryptographyClient,
@@ -74,7 +78,11 @@ const buildCrypto = (overrides: Record<string, unknown> = {}) => ({
 		}
 	}),
 	crossSignDevice: vi.fn().mockResolvedValue(undefined),
-	getCrossSigningKeyId: vi.fn(async (type) => `public-${type}`),
+	// The SDK's CrossSigningKey values changed in 45 ("master" -> "master_key");
+	// map by enum so the ids match the published keys below either way.
+	getCrossSigningKeyId: vi.fn(
+		async (type: CrossSigningKey) => `public-${CROSS_SIGNING_NAME[type]}`
+	),
 	bootstrapSecretStorage: vi.fn().mockResolvedValue(undefined),
 	resetKeyBackup: vi.fn().mockResolvedValue(undefined),
 	checkKeyBackupAndEnable: vi.fn().mockResolvedValue({ backupInfo: {} }),
