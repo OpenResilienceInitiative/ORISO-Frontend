@@ -10,6 +10,7 @@ import { M3Dialog } from '../m3Dialog/M3Dialog';
 import { OrisoTextField } from '../form/OrisoTextField';
 import { ButtonGroup } from '../buttonGroup/ButtonGroup';
 import { useRangeFormat } from './useEntryLabel';
+import { NEUTRAL_CALENDAR_SUMMARY } from '../../utils/neutralCalendarEvent';
 
 export interface CalendarFeed {
 	url: string;
@@ -191,7 +192,8 @@ export const CalendarSyncDialog = ({
 						{t('calendar.syncDialog.preview')}
 					</span>
 					<span className="calendarSync__previewEvent">
-						<strong>ORISO-Termin</strong> · 10:00–11:00
+						<strong>{NEUTRAL_CALENDAR_SUMMARY}</strong> ·
+						10:00–11:00
 					</span>
 				</div>
 				<p className="calendarSync__meta">

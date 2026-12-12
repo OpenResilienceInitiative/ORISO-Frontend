@@ -1,6 +1,11 @@
 // @vitest-environment oriso-jsdom
 import { describe, it, expect } from 'vite-plus/test';
-import { buildAppointmentIcs } from './appointmentIcs';
+import {
+	appointmentMessageUid,
+	buildAppointmentIcs,
+	buildNeutralAppointmentIcs,
+	neutralAppointmentIcsFilename
+} from './appointmentIcs';
 
 // A fixed reference instant so DTSTART/DTEND/DTSTAMP are deterministic
 // regardless of the machine timezone the tests run in.
@@ -236,5 +241,109 @@ describe('buildAppointmentIcs', () => {
 				buildAppointmentIcs({ ...baseInput, title: '' })
 			).toThrow();
 		});
+	});
+});
+
+describe('buildNeutralAppointmentIcs (#2351)', () => {
+	const neutral = {
+		start: START_ISO,
+		durationMinutes: 50,
+		dtstamp: STAMP,
+		appUrl: 'https://app.oriso.org/'
+	};
+
+	it('says only what the subscription feed says', () => {
+		const event = lines(buildNeutralAppointmentIcs(neutral)).filter(
+			(line) =>
+				line &&
+				!/^(BEGIN|END|VERSION|PRODID|CALSCALE|METHOD|UID|DTSTAMP):/.test(
+					line
+				)
+		);
+
+		expect(event).toEqual([
+			'DTSTART:20260712T093000Z',
+			'DTEND:20260712T102000Z',
+			'SUMMARY:ORISO-Termin',
+			'URL:https://app.oriso.org/booking/events'
+		]);
+	});
+
+	it('leaves the link out without an app address', () => {
+		const ics = buildNeutralAppointmentIcs({
+			...neutral,
+			appUrl: undefined
+		});
+
+		expect(ics).not.toContain('URL:');
+	});
+
+	it('keeps an explicit uid and is stable without one', () => {
+		expect(
+			buildNeutralAppointmentIcs({ ...neutral, uid: 'evt-1@oriso' })
+		).toContain('\r\nUID:evt-1@oriso\r\n');
+		expect(buildNeutralAppointmentIcs(neutral)).toBe(
+			buildNeutralAppointmentIcs(neutral)
+		);
+	});
+
+	it('leaves the link out on an opaque origin', () => {
+		const ics = buildNeutralAppointmentIcs({ ...neutral, appUrl: 'null' });
+
+		expect(ics).not.toContain('URL:');
+	});
+
+	it('keeps two appointments at the same start apart without a uid', () => {
+		const uid = (durationMinutes: number) =>
+			lines(
+				buildNeutralAppointmentIcs({ ...neutral, durationMinutes })
+			).find((line) => line.startsWith('UID:'));
+
+		expect(uid(50)).not.toBe(uid(90));
+	});
+});
+
+describe('neutralAppointmentIcsFilename (#2351)', () => {
+	it('is the neutral title and the local date', () => {
+		const start = new Date(2026, 7, 12, 23, 30);
+
+		expect(neutralAppointmentIcsFilename(start)).toBe(
+			'ORISO-Termin-2026-08-12'
+		);
+	});
+});
+
+describe('appointmentMessageUid (#2351)', () => {
+	it('keeps two messages apart and one message stable', () => {
+		expect(appointmentMessageUid('$a1:matrix.test')).toBe(
+			appointmentMessageUid('$a1:matrix.test')
+		);
+		expect(appointmentMessageUid('$a1:matrix.test')).not.toBe(
+			appointmentMessageUid('$a2:matrix.test')
+		);
+		expect(appointmentMessageUid('$a1:matrix.test')).toMatch(
+			/^appointment-[A-Za-z0-9._-]+@[^\s]+$/
+		);
+	});
+
+	it('does not carry the chat message id into the outside calendar', () => {
+		const uid = appointmentMessageUid(
+			'$Xy7secretEvent:matrix.caritas.test'
+		);
+
+		expect(uid).not.toContain('Xy7secretEvent');
+		expect(uid).not.toContain('matrix');
+		expect(uid).not.toContain('caritas');
+	});
+});
+
+describe('buildAppointmentIcs url', () => {
+	it('refuses a url with a line break', () => {
+		expect(() =>
+			buildAppointmentIcs({
+				...baseInput,
+				url: 'https://x.test/\r\nDESCRIPTION:leak'
+			})
+		).toThrow();
 	});
 });
