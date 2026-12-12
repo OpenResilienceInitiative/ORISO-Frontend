@@ -2388,7 +2388,6 @@
 			"lastReplyAt": "Son yanıt {{time}}",
 			"title": "Konu",
 			"placeholder": "Konuda yanıtla",
-			"inlineImageAlt": "Mesaj görseli",
 			"open": "Konuyu aç"
 		},
 		"deliveryStatus": {

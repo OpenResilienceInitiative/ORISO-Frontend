@@ -39,6 +39,7 @@ import { markdownToDraft } from 'markdown-draft-js';
 import { stateToHTML } from 'draft-js-export-html';
 import { convertFromRaw } from 'draft-js';
 import {
+	IMAGE_PLACEHOLDER_CLASS,
 	markdownToDraftDefaultOptions,
 	normalizeHighlightColor,
 	sanitizeHtmlDefaultOptions,
@@ -1191,13 +1192,28 @@ export const MessageItemComponent = ({
 	 * derived here rather than pushed into state by an effect. As state it
 	 * needed a second tick after decryption before the body existed, which is
 	 * the window the empty bubble was drawn in (#1253).
+	 *
+	 * An `[image: <url>]` marker (the composer's "Add image" button) is left as
+	 * the text the sender wrote and never becomes an `<img>` (#1085): the URL
+	 * names an arbitrary host, so rendering it made every reader's browser
+	 * report IP address and read time to that host from an end-to-end-encrypted
+	 * chat, past the media scanner (ADR-019). Pictures arrive as attachments.
+	 * The text is wrapped in an escaped placeholder span so it takes the same
+	 * route through this function as the old `<img>` did and adds no
+	 * characters to stored passage-blur offsets.
 	 */
 	const renderedMessage = useMemo<string | null>((): string | null => {
+		const escapeHtmlText = (content: string) =>
+			content
+				.replace(/&/g, '&amp;')
+				.replace(/</g, '&lt;')
+				.replace(/>/g, '&gt;')
+				.replace(/"/g, '&quot;');
 		const renderImageMarkers = (content: string) =>
 			content.replace(
 				/\[image:\s*(https?:\/\/[^\]\s]+)\s*\]/gi,
 				(_match, imageUrl: string) =>
-					`<img class="messageItem__inlineImage" src="${imageUrl}" alt="${translate('message.thread.inlineImageAlt')}" loading="lazy" decoding="async" />`
+					`<span class="${IMAGE_PLACEHOLDER_CLASS}">[image: ${escapeHtmlText(imageUrl)}]</span>`
 			);
 		const decodeHtmlEntities = (content: string) => {
 			if (!content || !content.includes('&')) {
@@ -1291,11 +1307,7 @@ export const MessageItemComponent = ({
 			return contentStateMessage.hasText()
 				? sanitizeHtml(
 						renderHighlightTokens(
-							renderImageMarkers(
-								urlifyLinksInText(
-									stateToHTML(contentStateMessage)
-								)
-							)
+							urlifyLinksInText(stateToHTML(contentStateMessage))
 						),
 						sanitizeHtmlDefaultOptions
 					)
@@ -1310,7 +1322,7 @@ export const MessageItemComponent = ({
 		}
 		// `parsedMessage` is itself memoized on `decryptedMessage`, so this one
 		// dependency already tracks every change to the decrypted body.
-	}, [parsedMessage.cleanedMessage, translate]);
+	}, [parsedMessage.cleanedMessage]);
 
 	const isSupervisorFeedback = parsedMessage.isSupervisorFeedback;
 	const isSystemNotification = parsedMessage.isSystemNotification;
@@ -2944,11 +2956,17 @@ export const MessageItemComponent = ({
 											resultText.length >
 											maxLength + 50
 										) {
-											// Fallback: simple truncation
-											const simpleTruncated =
+											// Fallback: simple truncation.
+											// `text` is decoded text, so it is
+											// escaped back into HTML: escaped
+											// `&lt;img …&gt;` in a message must
+											// not come back as a live tag.
+											const plain =
+												document.createElement('div');
+											plain.textContent =
 												text.substring(0, truncateAt) +
 												'...';
-											return simpleTruncated;
+											return plain.innerHTML;
 										}
 
 										return result;

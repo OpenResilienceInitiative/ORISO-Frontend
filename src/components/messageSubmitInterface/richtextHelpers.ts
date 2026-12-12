@@ -126,6 +126,14 @@ export const sanitizeHtmlExtendedPasteOptions = {
 	]
 };
 
+/**
+ * #1085 — the class of the inert `[image: …]` text that stands where a message
+ * image used to be. It is left out of the text passage blurs are measured in
+ * (passageRange's `collectText`): the image it replaces added no characters,
+ * so older blurs keep pointing at the words they hide.
+ */
+export const IMAGE_PLACEHOLDER_CLASS = 'messageItem__imageMarker';
+
 export const sanitizeHtmlDefaultOptions = {
 	parseStyleAttributes: true,
 	allowedTags: [
@@ -147,7 +155,10 @@ export const sanitizeHtmlDefaultOptions = {
 		'span',
 		's',
 		'strike',
-		'img',
+		// No `img` (#1085): a message image would be fetched from whatever host
+		// the sender named, telling that host the reader's IP address and read
+		// time from an end-to-end-encrypted chat, and the picture would never
+		// pass the media scanner (ADR-019). Pictures travel as attachments.
 		// The composer offers a horizontal rule (`---`); without this it showed
 		// while writing and vanished on send (#2135).
 		'hr',
@@ -181,16 +192,6 @@ export const sanitizeHtmlDefaultOptions = {
 			'data-mention-id',
 			'data-mention-username',
 			'data-mention-matrix-id'
-		],
-		img: [
-			'src',
-			'alt',
-			'title',
-			'width',
-			'height',
-			'loading',
-			'decoding',
-			'class'
 		]
 	},
 	allowedStyles: {
@@ -253,6 +254,22 @@ export const sanitizeHtmlDefaultOptions = {
 				rel: 'noopener noreferrer nofollow'
 			}
 		}),
+		/**
+		 * #1085 — `img` is not allowed (see `allowedTags`), but dropping it
+		 * silently would leave a body that held only a picture as an empty
+		 * bubble. It becomes inert text in the marker's own form instead: the
+		 * reader sees that an image was meant and where it pointed, and nothing
+		 * is fetched. Only a web address is echoed; anything else (`data:`,
+		 * `javascript:`) is reduced to `[image]`.
+		 */
+		img: (_tagName, attribs) => {
+			const src = (attribs.src || '').trim();
+			return {
+				tagName: 'span',
+				attribs: { class: IMAGE_PLACEHOLDER_CLASS },
+				text: /^https?:\/\//i.test(src) ? `[image: ${src}]` : '[image]'
+			};
+		},
 		/**
 		 * #1079 — a task-list checkbox may be *displayed* but never operated:
 		 * the reader is looking at the sender's list, not their own. Type and

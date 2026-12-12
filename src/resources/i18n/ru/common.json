@@ -2393,7 +2393,6 @@
 			"lastReplyAt": "Последний ответ в {{time}}",
 			"title": "Тема",
 			"placeholder": "Ответить в теме",
-			"inlineImageAlt": "Изображение в сообщении",
 			"open": "Открыть тему"
 		},
 		"deliveryStatus": {
