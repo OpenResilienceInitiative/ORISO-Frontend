@@ -8,6 +8,7 @@ import {
 import { filterVisibleParticipants } from '../message/visibleParticipants';
 import { resolvePanelCallActions } from '../chatStage/panelCallActionsState';
 import { isTechnicalMatrixUser } from '../../utils/systemMatrixUsers';
+import { askerAvatarOf } from '../../utils/askerName';
 
 const event = (sender: string, ts: number) => ({
 	getSender: () => sender,
@@ -116,6 +117,53 @@ describe('header participants (T4)', () => {
 			{ isSystemUser: () => false }
 		);
 		expect(member.isCounsellor).toBe(false);
+	});
+
+	/**
+	 * FE#2346 follow-up: in the enquiry stage the header drew another animal
+	 * than the list card. The Matrix id (`@swallow_charlie_6032:server`) is a
+	 * handle, not a name, so no animal was read from it; the session's
+	 * username names the swallow, as on the card.
+	 */
+	it("draws the animal the asker's username names, as the list card does", () => {
+		const [asker] = toStackParticipants(
+			[{ userId: '@swallow_charlie_6032:dev.oriso.org', name: '' }],
+			new Map(),
+			{
+				askerMatrixUserId: '@swallow_charlie_6032:dev.oriso.org',
+				askerUsername: 'swallow_charlie_6032',
+				isSystemUser: () => false
+			}
+		);
+		expect(asker.username).toBe('swallow_charlie_6032');
+		expect(
+			askerAvatarOf({ seed: asker.userId, username: asker.username }).file
+		).toBe('swallow.svg');
+	});
+
+	it('gives only the asker the session username; others and a missing one keep the Matrix id', () => {
+		const members = [
+			{ userId: '@swallow_charlie_6032:dev.oriso.org', name: '' },
+			{ userId: '@beraterin:dev.oriso.org', name: 'Beraterin' }
+		];
+		const options = {
+			askerMatrixUserId: '@swallow_charlie_6032:dev.oriso.org',
+			isSystemUser: () => false
+		};
+		const named = toStackParticipants(members, new Map(), {
+			...options,
+			askerUsername: 'swallow_charlie_6032'
+		});
+		expect(
+			named.find((p) => p.userId === '@beraterin:dev.oriso.org')?.username
+		).toBe('@beraterin:dev.oriso.org');
+		for (const askerUsername of [null, undefined, '']) {
+			const [asker] = toStackParticipants(members, new Map(), {
+				...options,
+				askerUsername
+			});
+			expect(asker.username).toBe(asker.userId);
+		}
 	});
 });
 

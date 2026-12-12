@@ -868,6 +868,11 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 					askerDisplayName: isRegisteredAskerSession
 						? undefined
 						: headerContactName,
+					// The advice seeker's own session can lack `user`; their
+					// own username names their animal then (#2346).
+					askerUsername:
+						activeSession.user?.username ||
+						(isAskerUser ? userData?.userName : undefined),
 					isSystemUser: isTechnicalMatrixUser,
 					isGroup: Boolean(activeSession.isGroup),
 					moderatorIds: activeSession.item?.moderators
@@ -914,6 +919,9 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 		activeSession.rid,
 		askerMatrixUserId,
 		headerContactName,
+		activeSession.user?.username,
+		isAskerUser,
+		userData?.userName,
 		isRegisteredAskerSession,
 		activeSession.isGroup,
 		activeSession.item?.moderators
