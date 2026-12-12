@@ -187,6 +187,39 @@ $sender-name-drop: 3px;
 	}
 
 	// Editing (m.replace, #435): marker next to the timestamp.
+	/* P1 v2.0.21 (FE#2926): "Weitergeleitet · Name, Datum Zeit" on top of a
+	   forwarded copy. Takes the bubble's own text colour, so it reads on the
+	   incoming surface and on the outgoing primary fill alike. */
+	&__forwarded {
+		display: flex;
+		align-items: center;
+		gap: 4px;
+		margin-bottom: 4px;
+		font-size: $font-size-secondary;
+		font-style: italic;
+		color: inherit;
+		overflow: hidden;
+		white-space: nowrap;
+		text-overflow: ellipsis;
+	}
+
+	&__forwardedText {
+		min-width: 0;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+
+	&__forwardedIcon {
+		flex: none;
+		width: 16px;
+		height: 16px;
+
+		path {
+			fill: currentColor;
+		}
+	}
+
 	&__editedMarker {
 		font-size: $font-size-secondary;
 		color: var(--m3-on-surface-variant, $tertiary);
@@ -1009,7 +1042,9 @@ $sender-name-drop: 3px;
 			.messageItem__messageTime,
 			.attachmentCard *,
 			.messageItem__replyQuote *,
-			.messageItem__passageReplies *
+			.messageItem__passageReplies *,
+			.messageItem__forwarded,
+			.messageItem__forwarded *
 		) {
 			display: inline;
 		}

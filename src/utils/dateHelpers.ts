@@ -40,6 +40,17 @@ export const formatChatMessageDateDivider = (
 		year: 'numeric'
 	});
 
+/**
+ * A short numeric date in the active UI language: "11.12.2026" (de and
+ * de@informal), "12/11/2026" (en). For dates inside sentences, such as the
+ * "Weitergeleitet · Name, Datum" label (FE#2926).
+ */
+export const formatShortLocalDate = (
+	msSinceEpoch: number,
+	locale: string = resolveDateLocale()
+): string =>
+	new Date(msSinceEpoch).toLocaleDateString(locale.split('@')[0] || 'de');
+
 const printPrettyDate = (
 	messageDate: number,
 	showDayOfTheWeek: boolean = false,

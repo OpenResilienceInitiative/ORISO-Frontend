@@ -7,12 +7,18 @@ import { MessageTimeline } from './MessageTimeline';
 vi.mock('../message/MessageItemComponent', () => ({
 	MessageItemComponent: ({
 		askerMatrixUserId,
-		message
+		message,
+		onEditDirect
 	}: {
 		askerMatrixUserId?: string;
 		message?: string;
+		onEditDirect?: () => void;
 	}) => (
-		<div data-testid="message" data-asker-id={askerMatrixUserId}>
+		<div
+			data-testid="message"
+			data-asker-id={askerMatrixUserId}
+			data-can-edit={String(Boolean(onEditDirect))}
+		>
 			{message}
 		</div>
 	)
@@ -140,5 +146,47 @@ describe('MessageTimeline missing-key messages (#1827)', () => {
 		renderRows([row('Nachricht verschlüsselt')]);
 		expect(screen.queryByTestId('missing-key')).toBeNull();
 		expect(screen.getAllByTestId('message')).toHaveLength(1);
+	});
+});
+
+describe('MessageTimeline forwarded copies (FE#2926)', () => {
+	const ownMessage = (id: string, forwarded?: object) => ({
+		_id: id,
+		message: id,
+		messageDate: { str: '', date: null },
+		messageTime: '1',
+		isNotRead: false,
+		t: null,
+		rid: '!team:oriso.invalid',
+		displayName: 'Me',
+		username: 'me',
+		userId: '@me:oriso.invalid',
+		...(forwarded ? { forwarded } : {})
+	});
+
+	it('offers no edit on a forwarded copy, so its origin label never covers new words', () => {
+		const seen: Record<string, boolean> = {};
+		render(
+			<MessageTimeline
+				messages={[
+					ownMessage('$plain'),
+					ownMessage('$copy', {
+						senderName: 'Marge Simpson',
+						ts: Date.UTC(2026, 11, 10)
+					})
+				]}
+				clientName="Team"
+				isMyMessage={() => true}
+				handleDecryptionErrors={vi.fn()}
+				handleDecryptionSuccess={vi.fn()}
+				e2eeParams={{} as never}
+				onEditDirect={vi.fn()}
+			/>
+		);
+		screen.getAllByTestId('message').forEach((row) => {
+			seen[row.textContent ?? ''] =
+				row.getAttribute('data-can-edit') === 'true';
+		});
+		expect(seen).toEqual({ $plain: true, $copy: false });
 	});
 });

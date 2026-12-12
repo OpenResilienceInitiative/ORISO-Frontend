@@ -304,6 +304,25 @@ $session-scroll-to-bottom-radius: $button-border-radius !default;
 		color: $text-low-emphasis;
 	}
 
+	/* P1 v2.0.21 (FE#2926): the forward selection bar sits on top of the
+	   docked composer (measured `--composer-dock-height`, 0 when there is
+	   none), so the composer stays mounted and keeps its draft. */
+	&__forwardBar {
+		position: absolute;
+		right: 0;
+		bottom: var(--composer-dock-height, 0px);
+		left: 0;
+		z-index: 1001;
+		padding: 0 16px 8px;
+	}
+
+	/* Keeps the last rows visible above the bar while picking. */
+	&__content--forwarding {
+		padding-bottom: calc(
+			var(--composer-dock-height, 240px) + #{$grid-base-three} + 72px
+		);
+	}
+
 	&__gameChromeFadeTarget,
 	&__gameInputFadeTarget {
 		opacity: 1;

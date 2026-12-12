@@ -187,10 +187,12 @@ describe('getGroupJoin with the token kept for this tab', () => {
 	it('joins with the remembered token when the address only names the group', () => {
 		rememberGroupInviteToken('19', 'Ab3_x-Yz');
 		try {
-			expect(getGroupJoin({ gcid: '19', aid: '7', agencyId: 7 })).toEqual({
-				chatId: 19,
-				inviteToken: 'Ab3_x-Yz'
-			});
+			expect(getGroupJoin({ gcid: '19', aid: '7', agencyId: 7 })).toEqual(
+				{
+					chatId: 19,
+					inviteToken: 'Ab3_x-Yz'
+				}
+			);
 		} finally {
 			forgetGroupInviteToken('19');
 		}

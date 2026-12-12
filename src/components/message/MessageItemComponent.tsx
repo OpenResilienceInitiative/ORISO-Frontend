@@ -34,7 +34,8 @@ import {
 } from '../../globalState';
 import { STATUS_ARCHIVED } from '../../globalState/interfaces';
 import { MessageDisplayName } from './MessageDisplayName';
-import { formatToHHMM } from '../../utils/dateHelpers';
+import { formatShortLocalDate, formatToHHMM } from '../../utils/dateHelpers';
+import type { ForwardOrigin } from '../messageForward/forwardContent';
 import { markdownToDraft } from 'markdown-draft-js';
 import { stateToHTML } from 'draft-js-export-html';
 import { convertFromRaw } from 'draft-js';
@@ -237,14 +238,6 @@ const MenuReplyDirectIcon = () => (
 	</svg>
 );
 const MenuReplyThreadIcon = () => <ThreadEntryIcon aria-hidden />;
-const MenuMarkTextIcon = () => (
-	<svg width="20" height="22" viewBox="0 0 20 22" fill="none" aria-hidden>
-		<path
-			d="M2 22C0.895431 22 0 21.1046 0 20C0 18.8954 0.895431 18 2 18H18C19.1046 18 20 18.8954 20 20C20 21.1046 19.1046 22 18 22H2ZM4 14H5.4L13.2 6.225L11.775 4.8L4 12.6V14ZM2 16V11.75L13.2 0.575C13.3833 0.391667 13.5958 0.25 13.8375 0.15C14.0792 0.05 14.3333 0 14.6 0C14.8667 0 15.125 0.05 15.375 0.15C15.625 0.25 15.85 0.4 16.05 0.6L17.425 2C17.625 2.18333 17.7708 2.4 17.8625 2.65C17.9542 2.9 18 3.15833 18 3.425C18 3.675 17.9542 3.92083 17.8625 4.1625C17.7708 4.40417 17.625 4.625 17.425 4.825L6.25 16H2Z"
-			fill="#4B515A"
-		/>
-	</svg>
-);
 const MenuForwardIcon = () => <ArrowForwardIcon aria-hidden />;
 const MenuEditIcon = () => <PenIcon aria-hidden />;
 const MenuDeleteIcon = () => <TrashIcon aria-hidden />;
@@ -351,6 +344,10 @@ export interface MessageItem {
 	threadRootEventId?: string | null;
 	/** Editing (m.replace, #435): true when a later m.replace was applied. */
 	isEdited?: boolean;
+	/** An `m.notice` (bot or server notice); never forwarded. */
+	isNotice?: boolean;
+	/** P1 v2.0.21 (FE#2926): this message is a forwarded copy. */
+	forwarded?: ForwardOrigin | null;
 	/** #1827: this device has no room key for the message (not an error). */
 	undecryptableReason?: 'missing-key';
 	/** #1869: sent by a temporary account and deleted together with it. */
@@ -431,6 +428,14 @@ interface MessageItemComponentProps extends MessageItem {
 	 *   handler here.
 	 */
 	previewMode?: 'read' | 'interactive';
+	/**
+	 * P1 v2.0.21 (FE#2926): "Nachricht weiterleiten" starts the selection
+	 * with this message. Only wired in internal group chats
+	 * (`messageForward/forwardRules.ts`); without it the entry is not offered.
+	 */
+	onForward?: () => void;
+	/** While messages are picked for forwarding the row has no menu. */
+	selectionMode?: boolean;
 }
 
 export const MessageItemComponent = ({
@@ -485,7 +490,10 @@ export const MessageItemComponent = ({
 	onUnreact,
 	sendFailed,
 	encryptionBroke,
-	previewMode
+	previewMode,
+	onForward,
+	selectionMode = false,
+	forwarded
 }: MessageItemComponentProps) => {
 	const { t: translate, i18n } = useTranslation();
 	const inPreview = previewMode !== undefined;
@@ -1715,21 +1723,17 @@ export const MessageItemComponent = ({
 						}
 					]
 				: []),
-			// #1824: no handlers outside the conversation.
-			...(inPreview
-				? []
-				: [
-						{
-							key: 'mark-text',
-							label: translate('message.menu.markText'),
-							icon: <MenuMarkTextIcon />
-						},
+			// P1 v2.0.21 (FE#2926): only where a handler is wired — internal
+			// group chats; a seeker's message never leaves its case.
+			...(onForward && !inPreview
+				? [
 						{
 							key: 'forward',
 							label: translate('message.menu.forward'),
 							icon: <MenuForwardIcon />
 						}
-					]),
+					]
+				: []),
 			// Delete (#827): Matrix redact handler + allow-deleting + not archived.
 			...(canDeleteMessage
 				? [
@@ -1748,7 +1752,8 @@ export const MessageItemComponent = ({
 			canDeleteMessage,
 			inPreview,
 			onOpenThread,
-			canReplyInThread
+			canReplyInThread,
+			onForward
 		]
 	);
 
@@ -1756,7 +1761,9 @@ export const MessageItemComponent = ({
 	// action is reacting (a supervisor in the preview) still gets it; a row
 	// with nothing to do shows no menu button and no long-press.
 	const hasMenuActions =
-		!readOnly && (actionMenuItems.length > 0 || Boolean(onReact));
+		!readOnly &&
+		!selectionMode &&
+		(actionMenuItems.length > 0 || Boolean(onReact));
 
 	const handleActionMenuItemClick = useCallback(
 		(actionKey: string) => {
@@ -1771,6 +1778,9 @@ export const MessageItemComponent = ({
 			if (actionKey === 'edit' && onEditDirect) {
 				onEditDirect();
 			}
+			if (actionKey === 'forward' && onForward) {
+				onForward();
+			}
 			if (actionKey === 'delete' && onDeleteDirect) {
 				setDeleteOverlay(true);
 			}
@@ -1780,6 +1790,7 @@ export const MessageItemComponent = ({
 			onReplyDirect,
 			onEditDirect,
 			onDeleteDirect,
+			onForward,
 			closeMessageMenus
 		]
 	);
@@ -2577,6 +2588,38 @@ export const MessageItemComponent = ({
 										onContextMenu: handleBubbleContextMenu
 									})}
 						>
+							{forwarded &&
+								!isSystemNotification &&
+								// Forwards exist only between internal group
+								// chats; elsewhere the field is ignored so it
+								// cannot be used to fake an origin.
+								activeSession?.item?.conversationType ===
+									'INTERNAL_GROUP' && (
+									<span
+										className="messageItem__forwarded"
+										data-testid="message-forwarded"
+									>
+										<ArrowForwardIcon
+											aria-hidden
+											className="messageItem__forwardedIcon"
+										/>
+										<span className="messageItem__forwardedText">
+											{translate(
+												'message.forwarded.label',
+												{
+													name: forwarded.senderName,
+													date: formatShortLocalDate(
+														forwarded.ts,
+														i18n.language
+													),
+													time: formatToHHMM(
+														String(forwarded.ts)
+													)
+												}
+											)}
+										</span>
+									</span>
+								)}
 							{isSystemNotification &&
 								(isCaseHandoverGrantedEvent ||
 									isInquiryAcceptedEvent) && (

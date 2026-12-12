@@ -1,0 +1,86 @@
+// P1 v2.0.21 (FE#2926): forwarding messages between internal group chats.
+// Colours are ORISO roles (--m3-*) only; the dialog itself is M3Dialog.
+
+.messageForwardBar {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	min-height: 56px;
+	padding: 8px 16px;
+	border-radius: 28px;
+	background: var(--m3-surface-container-high, #eae7e8);
+	color: var(--m3-on-surface, #1b1b1c);
+
+	&__cancel {
+		display: inline-flex;
+		flex: none;
+		align-items: center;
+		justify-content: center;
+		width: 40px;
+		height: 40px;
+		padding: 0;
+		border: none;
+		border-radius: 50%;
+		background: transparent;
+		color: var(--m3-on-surface-variant, #444748);
+		cursor: pointer;
+
+		svg {
+			width: 20px;
+			height: 20px;
+
+			path {
+				fill: currentColor;
+			}
+		}
+
+		&:hover {
+			background: var(--m3-surface-container-highest, #e4e2e2);
+		}
+
+		&:focus-visible {
+			@include control-focus-ring(2px);
+		}
+	}
+
+	&__count {
+		flex: 1 1 auto;
+		min-width: 0;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+		font-weight: 500;
+	}
+}
+
+// One ticked row in the timeline: the checkbox in a fixed column on the
+// left, the message unchanged beside it.
+.messageForwardRow {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+
+	&__check {
+		flex: none;
+	}
+
+	&__message {
+		flex: 1 1 auto;
+		min-width: 0;
+	}
+}
+
+.messageForwardTargets {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+
+	&__empty {
+		display: block;
+		margin: 0;
+		color: var(--m3-on-surface-variant, #444748);
+	}
+}

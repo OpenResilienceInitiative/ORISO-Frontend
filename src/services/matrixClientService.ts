@@ -49,6 +49,12 @@ import {
 	type PassageReplyContentItem
 } from '../components/selectionReply/passageReplyContent';
 import { MATRIX_TYPING_SERVER_TIMEOUT_MS } from './matrixTypingTimeout';
+import {
+	forwardMessages,
+	type ForwardMessagesResult
+} from '../components/messageForward/forwardMessages';
+import type { ForwardMessageContent } from '../components/messageForward/forwardContent';
+import type { RoomMessageEventContent } from 'matrix-js-sdk/lib/@types/events';
 
 const TOKEN_REFRESH_BUFFER_MS = 2 * 60 * 1000;
 const isPreparedSyncState = (state: string | null): boolean =>
@@ -778,6 +784,101 @@ export class MatrixClientService {
 			await this.refreshMatrixToken();
 			return sendToRoom();
 		}
+	}
+
+	/**
+	 * Forward messages of one room into other rooms (P1 v2.0.21, FE#2926).
+	 * Callers allow this only between internal group chats
+	 * (`messageForward/forwardRules.ts`). Each copy is an ordinary message in
+	 * the target room, so the SDK encrypts it for that room's members; an
+	 * attachment keeps its key and is not uploaded again.
+	 */
+	public async forwardMessages(
+		sourceRoomId: string,
+		eventIds: ReadonlyArray<string>,
+		targetRoomIds: ReadonlyArray<string>,
+		alreadyDelivered?: ReadonlySet<string>
+	): Promise<ForwardMessagesResult> {
+		await this.ensureFreshToken();
+		if (!this.client) {
+			throw new Error('Matrix client not initialized');
+		}
+		// A refreshed client syncs its rooms anew: wait for the source room
+		// (never join it) instead of failing on a not yet hydrated store.
+		const sourceRoom = await waitForJoinedRoom(
+			this.client,
+			sourceRoomId,
+			this.sendRoomWaitOptions
+		);
+		const sendOnce = async (
+			roomId: string,
+			rebuild: () => ForwardMessageContent | null
+		) => {
+			const client = this.client;
+			if (!client) {
+				throw new Error('Matrix client not initialized');
+			}
+			// A forward never joins a room and never goes out unencrypted:
+			// the target must be a room this client already joined and that
+			// carries `m.room.encryption` (the copy may hold a file key).
+			// Waits for sync after a token refresh; a room this client has
+			// not joined is refused once the wait runs out.
+			await waitForJoinedRoom(client, roomId, this.sendRoomWaitOptions);
+			assertMatrixRoomEncrypted(client, roomId);
+			await this.refreshTrackedRoomMemberDevices(client, roomId);
+			// Built again after every wait above, right before the SDK send:
+			// a blur, edit or deletion that landed meanwhile counts.
+			const content = rebuild();
+			if (!content) {
+				return null;
+			}
+			const txnId = client.makeTxnId?.();
+			// SAFETY: `content` is a copy of an `m.room.message` event's own
+			// content (msgtype, body, file, info; built in forwardContent.ts),
+			// which is what the SDK's message content type describes.
+			const message = content as RoomMessageEventContent;
+			try {
+				return await (txnId
+					? client.sendMessage(roomId, message, txnId)
+					: client.sendMessage(roomId, message));
+			} catch (error) {
+				this.dropFailedLocalEcho(client, roomId, txnId, error);
+				throw error;
+			}
+		};
+		return forwardMessages({
+			sourceRoom,
+			// A token refresh replaces the client; the room captured above
+			// then stops syncing. Every re-check reads the room the current
+			// client holds as joined, or keeps the rest back.
+			currentSourceRoom: () => {
+				const room = this.client?.getRoom(sourceRoomId);
+				return room?.getMyMembership() === 'join' ? room : null;
+			},
+			eventIds,
+			targetRoomIds,
+			alreadyDelivered,
+			send: async (roomId, _content, rebuild) => {
+				try {
+					return await sendOnce(roomId, rebuild);
+				} catch (error) {
+					if (!isMatrixExpiredTokenError(error)) {
+						throw error;
+					}
+					await this.refreshMatrixToken();
+					// The replacement client syncs anew: wait for the source
+					// room so the next re-check does not see an empty store.
+					if (this.client) {
+						await waitForJoinedRoom(
+							this.client,
+							sourceRoomId,
+							this.sendRoomWaitOptions
+						);
+					}
+					return sendOnce(roomId, rebuild);
+				}
+			}
+		});
 	}
 
 	// Edit a previously sent message (m.replace)

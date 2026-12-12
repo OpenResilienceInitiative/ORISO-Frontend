@@ -49,6 +49,9 @@ import {
 	SESSION_LIST_TYPES
 } from './sessionHelpers';
 import { getModality, getModalityIfKnown, Modality } from './getModality';
+import { canForwardFromConversation } from '../messageForward/forwardRules';
+import { useForwardSelection } from '../messageForward/useForwardSelection';
+import { MessageForwarding } from '../messageForward/MessageForwarding';
 import { composerPlaceholderKey } from './composerPlaceholder';
 import {
 	isComposerBusy,
@@ -3832,6 +3835,26 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 			);
 		}
 	}, []);
+	// P1 v2.0.21 (FE#2926, Frank 11 Dec 2026): forwarding exists only from
+	// one internal group chat to another; a seeker's message never leaves
+	// its case, so every other conversation offers no forward at all.
+	const forwardSelection = useForwardSelection();
+	const canForward =
+		Boolean(resolvedMatrixRoomId) &&
+		!isRejectedSession &&
+		!isReadOnlyViewer &&
+		!isSupervisorView &&
+		canForwardFromConversation(activeSession, {
+			isConsultant: isConsultantUser
+		});
+	const { clear: clearForwardSelection } = forwardSelection;
+	useEffect(() => {
+		clearForwardSelection();
+	}, [resolvedMatrixRoomId, clearForwardSelection]);
+	const handleForwardMessage = useCallback(
+		(message: MessageItem) => forwardSelection.start(message._id),
+		[forwardSelection]
+	);
 	// Moderator blur (#2229): only the room's moderators blur a passage or
 	// lift a blur; everyone in the chat sees it.
 	const passageBlur = useSessionPassageBlur({
@@ -4132,9 +4155,18 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 						shouldShowGroupConsentGate &&
 							'session__content--groupConsentGate',
 						shouldShowPseudonymGate &&
-							'session__content--pseudonymGate'
+							'session__content--pseudonymGate',
+						canForward &&
+							forwardSelection.active &&
+							'session__content--forwarding'
 					)}
 					ref={scrollContainerRef}
+					/* Keyboard users scroll the history even when no row has a
+					   control (a read-only or rejected case has no menus). The
+					   lint rule cannot see that this region scrolls, as in
+					   M3Dialog's body. */
+					// eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
+					tabIndex={0}
 					onScroll={(e) => handleScroll(e)}
 					onWheel={loadEarlierMessages}
 					onDragEnter={onDragEnter}
@@ -4445,6 +4477,16 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 										canRemovePassageBlur={
 											passageBlur.canBlur
 										}
+										onForward={
+											canForward
+												? handleForwardMessage
+												: undefined
+										}
+										forwardSelection={
+											canForward
+												? forwardSelection
+												: undefined
+										}
 									/>
 								</SelectionReplyLayer>
 							)}
@@ -4691,6 +4733,16 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 						takeoverFailed={teamTakeover?.failed}
 					/>
 				)}
+				{canForward &&
+					forwardSelection.active &&
+					resolvedMatrixRoomId && (
+						<div className="session__forwardBar">
+							<MessageForwarding
+								selection={forwardSelection}
+								sourceRoomId={resolvedMatrixRoomId}
+							/>
+						</div>
+					)}
 				{!isRejectedSession &&
 					!isFinishedLiveChatOfLastingAccount &&
 					!guestLiveChatEnd &&
