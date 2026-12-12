@@ -420,7 +420,7 @@ export const SharePhone: Story = {
 };
 
 /**
- * #2733: ⋮ → "Erinnerung einstellen" opens the reminder dialog
+ * #2733: ⋮ → "Erinnerung" opens the reminder dialog
  * (Storybook "Chat/System messages/Appointment reminder").
  */
 export const ReminderFromMenu: Story = {
@@ -452,7 +452,7 @@ export const ReminderFromMenu: Story = {
 		const page = within(canvasElement.ownerDocument.body);
 		await userEvent.click(
 			await page.findByRole('menuitem', {
-				name: /Erinnerung einstellen|Set a reminder/
+				name: /^(Erinnerung|Reminder)$/
 			})
 		);
 		await expect(

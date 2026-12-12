@@ -115,6 +115,35 @@ describe('AppointmentReminderDialog (#2733)', () => {
 	});
 });
 
+it.each([['email'], ['email', 'push']] as const)(
+	'keeps a saved reminder removable when email is disabled: %s',
+	(...channels) => {
+		const onRemove = vi.fn();
+		const { onSave } = setup({
+			emailAvailable: false,
+			initial: {
+				appointmentKey: 'k1',
+				start: start.toISOString(),
+				leadMinutes: 15,
+				channels: [...channels]
+			},
+			onRemove
+		});
+		expect(checkbox('email')).toBeNull();
+		const save = screen.getByTestId(
+			'appointment-reminder-save'
+		) as HTMLButtonElement;
+		if (channels.length === 1) expect(save.disabled).toBe(true);
+		else {
+			act(() => save.click());
+			expect(onSave).toHaveBeenCalledWith(
+				expect.objectContaining({ channels: ['push'] })
+			);
+		}
+		act(() => screen.getByTestId('appointment-reminder-remove').click());
+		expect(onRemove).toHaveBeenCalledOnce();
+	}
+);
 describe('stepLead', () => {
 	it.each([
 		[15, 1, 20],
