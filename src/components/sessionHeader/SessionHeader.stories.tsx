@@ -43,6 +43,7 @@ import {
 	desktop1440Globals,
 	phone375Globals,
 	phone390Globals,
+	tablet820Globals,
 	tablet834Globals
 } from '../message/messageStoryShell';
 import { RoomNextAppointment } from '../sessionsList/timeline/AppointmentSplitButton';
@@ -172,15 +173,15 @@ const makeMatrixClientService = (
  * ------------------------------------------------------------------ */
 
 const buildSingleSession = (
-	status: typeof STATUS_ACTIVE | typeof STATUS_EMPTY | typeof STATUS_ENQUIRY
+	status: typeof STATUS_ACTIVE | typeof STATUS_EMPTY | typeof STATUS_ENQUIRY,
+	user: { username: string; displayName?: string } = {
+		username: 'ruhiges-yak-kim@example.invalid',
+		displayName: 'Ruhiges Yak Kim'
+	}
 ): ExtendedSessionInterface =>
 	buildExtendedSession(
 		{
-			user: {
-				username: 'ruhiges-yak-kim@example.invalid',
-				displayName: 'Ruhiges Yak Kim',
-				sessionData: {}
-			},
+			user: { ...user, sessionData: {} },
 			consultant: {
 				consultantId: CONSULTANT_ID,
 				id: CONSULTANT_ID,
@@ -1015,6 +1016,40 @@ export const NameOverRole: Story = {
 		});
 	}
 };
+
+/**
+ * Frank, 4 Dec 2026: no "Anon" placeholder anywhere. The counsellor reads
+ * the advice seeker's username — the User-ID handle — and nothing else, even
+ * for a historical guest login (anon_N) that has no display name. Before,
+ * that login fell back to "Anfragephase".
+ */
+const usernameTitleStory = (
+	username: string,
+	expected: string = username
+): Story => ({
+	render: () =>
+		renderSessionHeader({
+			session: buildSingleSession(STATUS_ACTIVE, { username })
+		}),
+	play: async ({ canvasElement }) => {
+		await waitFor(() => {
+			const title = canvasElement.querySelector(
+				'.sessionInfo__username h3'
+			);
+			expect(title?.textContent?.trim()).toBe(expected);
+		});
+	}
+});
+
+export const UsernameIsTheName: Story = usernameTitleStory('robbe_aven_9676');
+
+export const LegacyGuestLoginShowsItself: Story = usernameTitleStory('anon_7');
+
+/** A mail-address login is an account handle: the header names the role. */
+export const MailHandleShowsTheRole: Story = usernameTitleStory(
+	'kim@example.invalid',
+	'Ratsuchende:r'
+);
 
 /**
  * Frank, 2 Dec 2026: the counsellor's name + role block opens the
@@ -1950,7 +1985,7 @@ const makeStoryAppointment = () => {
 	};
 };
 
-const installAppointmentFetch = (items: unknown[]) => {
+const installAppointmentFetch = (items: unknown[], summary?: unknown) => {
 	const previous = window.fetch;
 	window.fetch = async (input, init) => {
 		const url =
@@ -1959,7 +1994,10 @@ const installAppointmentFetch = (items: unknown[]) => {
 				: input instanceof URL
 					? input.href
 					: input.url;
-		if (/\/sessions\/4401\/appointments$/.test(url.split('?')[0]))
+		const path = url.split('?')[0];
+		if (summary && path.endsWith('/sessions/4401/appointments/summary'))
+			return jsonResponse(summary);
+		if (path.endsWith('/sessions/4401/appointments'))
 			return jsonResponse(items);
 		return previous(input, init);
 	};
@@ -2451,4 +2489,85 @@ export const AddonActionsInMenuPhone: Story = {
 			expect(within(entry).getByRole('img', { name: /2/ })).toBeVisible()
 		);
 	}
+};
+
+/* ADR-042 §5 (UserService#1880): the conversation's appointment history. */
+const inTwoDays = (hour: number) => {
+	const date = new Date();
+	date.setDate(date.getDate() + 2);
+	date.setHours(hour, 0, 0, 0);
+	return date.toISOString();
+};
+
+/** Answers this conversation's appointment reads; everything else passes. */
+const AppointmentHistoryFetch = ({
+	children
+}: {
+	children: React.ReactNode;
+}) => {
+	const [restore] = React.useState(() =>
+		installAppointmentFetch(
+			[
+				{
+					id: '6f1c1a70-0000-4000-8000-0000000000aa',
+					sessionId: 4401,
+					startTime: inTwoDays(16),
+					endTime: inTwoDays(17),
+					status: 'SCHEDULED',
+					kind: 'VIDEO'
+				}
+			],
+			{ lastAppointmentDate: '2026-11-30', appointmentCount: 3 }
+		)
+	);
+	React.useEffect(() => restore, [restore]);
+	return <>{children}</>;
+};
+
+/**
+ * "Letzter Termin am <Datum> · <n> Termine" beside the topic and the next
+ * appointment. The meta row never pushes past the header: the line wraps
+ * instead of being cut.
+ */
+const expectHistoryInsideHeader = async (canvasElement: HTMLElement) => {
+	const line = await waitFor(() => {
+		const found = canvasElement.querySelector<HTMLElement>(
+			'[data-cy="conversation-appointment-history"]'
+		);
+		expect(found).not.toBeNull();
+		return found!;
+	});
+	await expect(line.textContent).toBe(
+		'Letzter Termin am 30.11.2026 · 3 Termine'
+	);
+	// Shown (on the phone too, beside the pennant), whole and inside the
+	// header: it wraps rather than overflows or cuts the count.
+	const box = line.getBoundingClientRect();
+	await expect(box.width).toBeGreaterThan(0);
+	await expect(line.scrollWidth).toBeLessThanOrEqual(line.clientWidth);
+	const header = canvasElement
+		.querySelector('.sessionInfo')!
+		.getBoundingClientRect();
+	await expect(box.right).toBeLessThanOrEqual(header.right + 0.5);
+	await expect(box.bottom).toBeLessThanOrEqual(header.bottom + 0.5);
+};
+
+const renderWithAppointmentHistory = () => (
+	<AppointmentHistoryFetch>
+		{renderSessionHeader(mockActiveConversation())}
+	</AppointmentHistoryFetch>
+);
+
+export const AppointmentHistoryPhone: Story = {
+	name: '1:1 header with appointment history — phone',
+	globals: phone375Globals,
+	render: renderWithAppointmentHistory,
+	play: async ({ canvasElement }) => expectHistoryInsideHeader(canvasElement)
+};
+
+export const AppointmentHistoryTablet: Story = {
+	name: '1:1 header with appointment history — tablet',
+	globals: tablet820Globals,
+	render: renderWithAppointmentHistory,
+	play: async ({ canvasElement }) => expectHistoryInsideHeader(canvasElement)
 };

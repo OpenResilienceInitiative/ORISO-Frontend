@@ -17,18 +17,36 @@ import {
 	pendingKnockFrom,
 	rememberPendingKnock
 } from './directLinkEntryFlow';
+import {
+	knockBlockedUntil,
+	MessageOffer,
+	messageOffer as offerFor,
+	rememberKnockBlock,
+	signedInAccount
+} from '../call/knockFallback/knockFallback';
+import { focusChatComposer } from '../call/askerCallInfo/focusChatComposer';
+import {
+	recordKnockFallbackChosen,
+	recordKnockFallbackOffered
+} from '../../utils/observability/knockFallbackTracker';
 
 export interface DirectLinkKnockDeps {
 	getKnock: typeof apiGetOwnCallKnock;
 	cancelKnock: typeof apiCancelOwnCallKnock;
 	/** "Erneut anklopfen" opens the link again, which knocks anew. */
 	start: typeof apiStartDirectLinkConversation;
+	/** Whose refusal this device remembers (B14): the signed-in account. */
+	account: () => string | null;
+	/** "Nachricht hinterlassen": the cursor goes into the conversation. */
+	focusComposer: () => boolean;
 }
 
 const DEFAULT_DEPS: DirectLinkKnockDeps = {
 	getKnock: apiGetOwnCallKnock,
 	cancelKnock: apiCancelOwnCallKnock,
-	start: apiStartDirectLinkConversation
+	start: apiStartDirectLinkConversation,
+	account: signedInAccount,
+	focusComposer: focusChatComposer
 };
 
 /** The dialog polls; the counsellor's answer usually comes within seconds. */
@@ -56,6 +74,20 @@ export interface DirectLinkKnockState {
 	cancel: () => void;
 	knockAgain: () => void;
 	close: () => void;
+	/**
+	 * B14: why the dialog offers "Nachricht hinterlassen" now — while
+	 * waiting (from the first second), after a refusal, or while the
+	 * counsellor blocks knocks. `null`: not here.
+	 */
+	messageOffer: MessageOffer;
+	/** Until when the counsellor blocks knocks; `null` when not. */
+	blockedUntilMs: number | null;
+	/**
+	 * "Nachricht hinterlassen": withdraws a knock that still waits, closes
+	 * the dialog and puts the cursor into the person's own conversation with
+	 * the counsellor, which the dialog sits over.
+	 */
+	leaveMessage: () => void;
 }
 
 /**
@@ -69,7 +101,10 @@ export const useDirectLinkKnock = (
 	deps: Partial<DirectLinkKnockDeps> = {},
 	pollMs = KNOCK_POLL_MS
 ): DirectLinkKnockState => {
-	const { getKnock, cancelKnock, start } = { ...DEFAULT_DEPS, ...deps };
+	const { getKnock, cancelKnock, start, account, focusComposer } = {
+		...DEFAULT_DEPS,
+		...deps
+	};
 	const [current, setCurrent] = useState(knock);
 	const [phase, setPhase] = useState<KnockWaitPhase>(() =>
 		phaseForKnockStatus(knock.status)
@@ -78,6 +113,20 @@ export const useDirectLinkKnock = (
 	const [inactive, setInactive] = useState(false);
 	const [paused, setPaused] = useState(false);
 	const knockingAgain = useRef(false);
+	/* B14: a refusal with "Störungen verhindern" blocks knocks until a
+	   time. The server's answer says so; this device remembers it, so a
+	   reopened dialog knows before any answer. */
+	const [blockedUntilMs, setBlockedUntilMs] = useState(() =>
+		knockBlockedUntil(account(), knock.sessionId)
+	);
+	const [now, setNow] = useState(() => Date.now());
+	useEffect(() => {
+		if (blockedUntilMs === null) return;
+		const left = blockedUntilMs - Date.now();
+		if (left <= 0) return;
+		const timer = window.setTimeout(() => setNow(Date.now()), left + 1);
+		return () => window.clearTimeout(timer);
+	}, [blockedUntilMs]);
 
 	useEffect(() => {
 		if (phase !== 'waiting' || gone) return;
@@ -90,6 +139,13 @@ export const useDirectLinkKnock = (
 					forgetPendingKnock();
 					setGone(true);
 					return;
+				}
+				const until = answer.blockedUntil
+					? Date.parse(answer.blockedUntil)
+					: Number.NaN;
+				if (answer.status === 'DECLINED' && until > Date.now()) {
+					rememberKnockBlock(account(), current.sessionId, until);
+					setBlockedUntilMs(until);
 				}
 				if (
 					answer.status === 'ADMITTED' ||
@@ -114,7 +170,8 @@ export const useDirectLinkKnock = (
 			cancelled = true;
 			window.clearInterval(timer);
 		};
-	}, [current.knockId, getKnock, gone, phase, pollMs]);
+		// eslint-disable-next-line react-hooks/exhaustive-deps -- `account` is a lookup
+	}, [current.knockId, current.sessionId, getKnock, gone, phase, pollMs]);
 
 	const cancel = useCallback(() => {
 		forgetPendingKnock();
@@ -156,6 +213,7 @@ export const useDirectLinkKnock = (
 				};
 				rememberPendingKnock(next);
 				setCurrent(next);
+				setNow(Date.now());
 				setPhase((now) => {
 					const waiting = nextKnockWaitPhase(now, 'knockAgain');
 					return next.status === 'ADMITTED'
@@ -176,6 +234,31 @@ export const useDirectLinkKnock = (
 			});
 	}, [close, current.joinCall, current.joinExisting, current.token, start]);
 
+	const offer = gone
+		? null
+		: offerFor({
+				phase,
+				blockedUntilMs,
+				nowMs: Math.max(now, Date.now())
+			});
+	/* Measured once per knock and reason, however often this renders. */
+	const offered = useRef(new Set<string>());
+	useEffect(() => {
+		if (!offer) return;
+		const key = `${current.knockId}:${offer}`;
+		if (offered.current.has(key)) return;
+		offered.current.add(key);
+		recordKnockFallbackOffered(offer);
+	}, [current.knockId, offer]);
+
+	const leaveMessage = useCallback(() => {
+		if (offer) recordKnockFallbackChosen(offer);
+		if (phase === 'waiting') cancel();
+		else close();
+		/* After the dialog has gone, so the focus is not trapped in it. */
+		window.setTimeout(() => focusComposer(), 0);
+	}, [cancel, close, focusComposer, offer, phase]);
+
 	return {
 		knockId: current.knockId,
 		phase,
@@ -184,6 +267,9 @@ export const useDirectLinkKnock = (
 		paused,
 		cancel,
 		knockAgain,
-		close
+		close,
+		messageOffer: offer,
+		blockedUntilMs: offer === 'blocked' ? blockedUntilMs : null,
+		leaveMessage
 	};
 };

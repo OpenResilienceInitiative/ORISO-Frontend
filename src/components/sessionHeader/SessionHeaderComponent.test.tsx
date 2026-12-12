@@ -429,12 +429,14 @@ describe('registered asker public counsellor identity', () => {
 		}
 	);
 
+	// Follow-up to #2963: a username is a login, even a plain one like
+	// "nora-p"; without a configured display name the header is neutral.
 	it.each([
 		['Nora P.', login, 'Nora P.'],
-		[undefined, 'nora-p', 'nora-p'],
-		['counsellor@qa.invalid', 'nora-p', 'nora-p']
+		[undefined, 'nora-p', assignedLabel],
+		['counsellor@qa.invalid', 'nora-p', assignedLabel]
 	])(
-		'preserves a public name or chosen pseudonym (%s)',
+		'shows only the configured display name (%s)',
 		(displayName, username, expected) => {
 			renderSession(session(displayName, username));
 

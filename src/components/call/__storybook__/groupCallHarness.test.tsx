@@ -24,7 +24,7 @@ import englishCatalogue from '../../../resources/i18n/en/common.json';
 
 import { MatrixClientContext } from '../../../globalState/context/MatrixClientContext';
 import { UserDataContext } from '../../../globalState';
-import { callManager } from '../../../services/CallManager';
+import { callManager, CallData } from '../../../services/CallManager';
 import { GroupCallWidget } from '../GroupCallWidget';
 import { CALL_IDENTITY_EVENT_TYPE } from '../callIdentity';
 import { forgetPublishedIdentity } from '../publishCallIdentity';
@@ -142,6 +142,11 @@ describe('GroupCallWidget Storybook harness', () => {
 	});
 
 	beforeEach(() => {
+		// The connecting loader draws on a canvas, which jsdom lacks; the
+		// renderer handles a missing context (as in Loading.test.tsx).
+		vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(
+			null
+		);
 		widgetApiMocks.instances.length = 0;
 		resetCallManager();
 		// These cases drive the host's own corner buttons; the call design's
@@ -327,8 +332,42 @@ describe('GroupCallWidget Storybook harness', () => {
 			return { api, detail };
 		};
 
+		const callReady = async () => {
+			await waitFor(() =>
+				expect(
+					widgetApiMocks.instances
+						.at(-1)
+						?.on.mock.calls.some(
+							([name]: unknown[]) => name === 'ready'
+						)
+				).toBe(true)
+			);
+			const [, ready] = widgetApiMocks.instances
+				.at(-1)!
+				.on.mock.calls.find(([name]: unknown[]) => name === 'ready')!;
+			act(() => (ready as () => void)());
+		};
+
+		/*
+		 * Until the call has started, its header is not there yet and the
+		 * loader covers the box: the loader's × is the only way out, also
+		 * when the call never gets ready (CodeRabbit on #2901).
+		 */
+		it('keeps a way out while the call is still loading', async () => {
+			const { view } = await renderActiveCall();
+			const close = view.getByRole('button', { name: 'Close call' });
+			expect(close.closest('.element-call-pending')).toBeTruthy();
+
+			fireEvent.click(close);
+
+			await waitFor(() =>
+				expect(callManager.hasActiveCall()).toBe(false)
+			);
+		});
+
 		it('asks the call for its header buttons and draws none of its own over it', async () => {
 			const { view, iframe } = await renderActiveCall();
+			await callReady();
 			expect(
 				new URLSearchParams(new URL(iframe.src).hash.slice(2)).get(
 					'orisoHostChrome'
@@ -1034,6 +1073,257 @@ describe('GroupCallWidget Storybook harness', () => {
 		expect(callManager.getCurrentCall()).toBeNull();
 	});
 
+	/*
+	 * B2: from the press of the button to the call's first picture the box
+	 * keeps its size and place, and "Connecting…" stays until the call has
+	 * started instead of an empty frame.
+	 */
+	it('opens "Connecting…" in the box the call then fills', async () => {
+		const view = renderTranslated(
+			<GroupCallStoryHarness mode="connecting" />
+		);
+		const connecting = await waitFor(() => {
+			const box = view.container.querySelector<HTMLElement>(
+				'.element-call-container--connecting'
+			);
+			expect(box).toBeTruthy();
+			return box!;
+		});
+		expect(connecting.querySelector('.connecting-popup')).toBeTruthy();
+		const connectingSize = [
+			connecting.style.width,
+			connecting.style.height
+		];
+		expect(connectingSize[0]).toMatch(/px$/);
+
+		view.rerender(<GroupCallStoryHarness mode="active" />);
+		const call = await waitFor(() => {
+			const box = view.container.querySelector<HTMLElement>(
+				'.element-call-container:not(.element-call-container--connecting)'
+			);
+			expect(box?.querySelector('.element-call-iframe')).toBeTruthy();
+			return box!;
+		});
+		expect([call.style.width, call.style.height]).toEqual(connectingSize);
+	});
+
+	it('keeps "Connecting…" over the call until the call has started', async () => {
+		const view = renderTranslated(<GroupCallStoryHarness mode="active" />);
+		const pending = await waitFor(() => {
+			const overlay = view.container.querySelector(
+				'.element-call-pending'
+			);
+			expect(overlay).toBeTruthy();
+			return overlay!;
+		});
+		expect(pending.hasAttribute('aria-hidden')).toBe(false);
+		expect(pending.className).not.toContain('element-call-pending--done');
+
+		await waitFor(() =>
+			expect(
+				widgetApiMocks.instances
+					.at(-1)
+					?.on.mock.calls.some(
+						([name]: unknown[]) => name === 'ready'
+					)
+			).toBe(true)
+		);
+		const [, ready] = widgetApiMocks.instances
+			.at(-1)!
+			.on.mock.calls.find(([name]: unknown[]) => name === 'ready')!;
+		act(() => (ready as () => void)());
+
+		await waitFor(() =>
+			expect(pending.className).toContain('element-call-pending--done')
+		);
+		expect(pending.getAttribute('aria-hidden')).toBe('true');
+		// Gone once faded, so its drawing does not keep running under the call.
+		await waitFor(() =>
+			expect(
+				view.container.querySelector('.element-call-pending')
+			).toBeNull()
+		);
+	});
+
+	/*
+	 * #2882: CallManager publishes an outgoing start with
+	 * `invitationPending: true` as soon as its room exists, and again
+	 * without it once the invitation is out (a new object each time).
+	 */
+	it('shows "Verbindet…" at once but starts the call only after the invitation', async () => {
+		const matrixClientService = makeFakeMatrixClientService('active');
+		seedIncomingElementCall();
+		callManager.answerCall();
+		const internals = callManager as unknown as {
+			currentCall: CallData | null;
+			notifyListeners(): void;
+		};
+		const call = internals.currentCall!;
+		internals.currentCall = {
+			...call,
+			invitationPending: true
+		} as CallData;
+
+		const view = renderTranslated(
+			<MatrixClientContext.Provider
+				value={{
+					matrixClientService,
+					setMatrixClientService: () => {}
+				}}
+			>
+				<GroupCallWidget />
+			</MatrixClientContext.Provider>
+		);
+		await waitFor(() =>
+			expect(
+				view.container.querySelector(
+					'.element-call-container--connecting'
+				)
+			).toBeTruthy()
+		);
+		await act(async () => {
+			await new Promise((resolve) => setTimeout(resolve, 50));
+		});
+		expect(view.container.querySelector('.element-call-iframe')).toBeNull();
+
+		act(() => {
+			internals.currentCall = {
+				...internals.currentCall!,
+				invitationPending: false
+			} as CallData;
+			internals.notifyListeners();
+		});
+		await waitFor(() =>
+			expect(
+				view.container.querySelector('.element-call-iframe')
+			).toBeTruthy()
+		);
+	});
+
+	/*
+	 * #2901 review: the box can be moved while the call loads. The drag band
+	 * lies above the loader then (`--loading`), and back in its place once
+	 * the call has started.
+	 */
+	it('keeps the drag band above the loader while the call loads', async () => {
+		const view = renderTranslated(<GroupCallStoryHarness mode="active" />);
+		const box = await waitFor(() => {
+			const found = view.container.querySelector(
+				'.element-call-container--loading'
+			);
+			expect(found).toBeTruthy();
+			return found!;
+		});
+		expect(
+			box.querySelector(':scope > .element-call-drag-handle')
+		).toBeTruthy();
+
+		await waitFor(() =>
+			expect(
+				widgetApiMocks.instances
+					.at(-1)
+					?.on.mock.calls.some(
+						([name]: unknown[]) => name === 'ready'
+					)
+			).toBe(true)
+		);
+		const [, ready] = widgetApiMocks.instances
+			.at(-1)!
+			.on.mock.calls.find(([name]: unknown[]) => name === 'ready')!;
+		act(() => (ready as () => void)());
+
+		await waitFor(() =>
+			expect(
+				view.container.querySelector('.element-call-container--loading')
+			).toBeNull()
+		);
+	});
+
+	/*
+	 * CodeRabbit on #2901: leaving and joining an attended group call again
+	 * keeps its call id. The rejoin shows the loader (and its ×) until its
+	 * own `ready`; "started" belongs to one join, not to the call id.
+	 */
+	it('shows the loader again when the same call is left and joined again', async () => {
+		const view = renderTranslated(<GroupCallStoryHarness mode="active" />);
+		const fireReady = async () => {
+			await waitFor(() =>
+				expect(
+					widgetApiMocks.instances
+						.at(-1)
+						?.on.mock.calls.some(
+							([name]: unknown[]) => name === 'ready'
+						)
+				).toBe(true)
+			);
+			const [, ready] = widgetApiMocks.instances
+				.at(-1)!
+				.on.mock.calls.find(([name]: unknown[]) => name === 'ready')!;
+			act(() => (ready as () => void)());
+		};
+		await fireReady();
+		await waitFor(() =>
+			expect(
+				view.container.querySelector('.element-call-pending')
+			).toBeNull()
+		);
+		const internals = callManager as unknown as {
+			currentCall: CallData | null;
+			notifyListeners(): void;
+		};
+		const callId = internals.currentCall!.callId;
+
+		act(() => callManager.leaveCall());
+		await waitFor(() =>
+			expect(
+				view.container.querySelector('.element-call-iframe')
+			).toBeNull()
+		);
+
+		// What CallManager.startCall does for a rejoin of the same group call.
+		act(() => {
+			internals.currentCall = {
+				...internals.currentCall!,
+				isIncoming: false,
+				state: 'connecting'
+			} as CallData;
+			internals.notifyListeners();
+		});
+		await waitFor(() =>
+			expect(
+				view.container.querySelector('.element-call-iframe')
+			).toBeTruthy()
+		);
+		expect(internals.currentCall!.callId).toBe(callId);
+		const pending = view.container.querySelector('.element-call-pending');
+		expect(pending).toBeTruthy();
+		expect(pending!.hasAttribute('aria-hidden')).toBe(false);
+	});
+
+	it('keeps one loader from "Verbindet…" to the running call', async () => {
+		const view = renderTranslated(<GroupCallStoryHarness mode="active" />);
+		// Before the address: the loader in the box, with its own ×.
+		const before = await waitFor(() => {
+			const overlay = view.container.querySelector(
+				'.element-call-pending.connecting-popup'
+			);
+			expect(overlay).toBeTruthy();
+			return overlay!;
+		});
+		expect(before.querySelector('.loading')).toBeTruthy();
+		// The call arrives in the same box, under the same loader: the
+		// drawing goes on instead of starting again.
+		await waitFor(() =>
+			expect(
+				view.container.querySelector('.element-call-iframe')
+			).toBeTruthy()
+		);
+		expect(view.container.querySelector('.element-call-pending')).toBe(
+			before
+		);
+		expect(before.className).not.toContain('connecting-popup');
+	});
+
 	it('reseeds the actual harness without carrying active UI across modes', async () => {
 		const view = renderTranslated(<GroupCallStoryHarness mode="active" />);
 
@@ -1214,10 +1504,81 @@ describe('what the host adds around the call', () => {
 				sourceRoomId: FAKE_SIGNAL_ROOM_ID,
 				callId: FAKE_CALL_ID
 			});
-			// The corner share button would offer the same link twice.
+		});
+
+		/*
+		 * #2900 (Frank, 8 Dec 2026): the share button over the call is the one
+		 * place for the call's link (ORISO-ElementCall#233 drops the call's
+		 * own "Gäste" button and invite entries), so it shows for a counsellor
+		 * in every call whose link can be shared, not only where the link may
+		 * create a temporary account.
+		 */
+		it('shows the share button where the link may create no temporary account', async () => {
+			shareLinkApi.create.mockReset();
+			shareLinkApi.create.mockResolvedValue({
+				id: 7,
+				url: 'https://app.oriso.test/c/abc',
+				settings: { knock: true, guestAccountMode: 'PERMANENT' },
+				temporaryAccountAllowed: false,
+				allowedGuestAccountModes: ['PERMANENT']
+			});
+			activeSessionCall();
+			const view = withUser(
+				counsellor,
+				makeFakeMatrixClientService('active')
+			);
+			await iframeUrl(view);
+			const api = widgetApiMocks.instances.at(-1)!;
+			const [, ready] = api.on.mock.calls.find(
+				([name]: unknown[]) => name === 'ready'
+			)!;
+			act(() => (ready as () => void)());
+
+			const button = await view.findByRole('button', {
+				name: 'Share call'
+			});
+			expect(button.closest('.element-call-share')).toBeTruthy();
+		});
+
+		/*
+		 * #2902 review: the button now shows wherever the link can be shared,
+		 * so check the other side of the gate: an advice seeker (as a guest or
+		 * a plain member, without the counsellor authority) never gets it.
+		 */
+		it('shows an advice seeker no share button, even where the link can be shared', async () => {
+			shareLinkApi.create.mockReset();
+			shareLinkApi.create.mockResolvedValue({
+				id: 7,
+				url: 'https://app.oriso.test/c/abc',
+				settings: { knock: true, guestAccountMode: 'PERMANENT' },
+				temporaryAccountAllowed: false,
+				allowedGuestAccountModes: ['PERMANENT']
+			});
+			activeSessionCall();
+			const view = withUser(
+				{
+					userId: '@anon:matrix.storybook.test',
+					grantedAuthorities: []
+				},
+				makeFakeMatrixClientService('active')
+			);
+			await iframeUrl(view);
+			const api = widgetApiMocks.instances.at(-1)!;
+			const [, ready] = api.on.mock.calls.find(
+				([name]: unknown[]) => name === 'ready'
+			)!;
+			act(() => (ready as () => void)());
+			await act(async () => {
+				await new Promise((resolve) => setTimeout(resolve, 50));
+			});
+
 			expect(
 				view.container.querySelector('.element-call-share')
 			).toBeNull();
+			expect(
+				view.queryByRole('button', { name: 'Share call' })
+			).toBeNull();
+			expect(shareLinkApi.create).not.toHaveBeenCalled();
 		});
 
 		it('answers with an error when no link can be made', async () => {

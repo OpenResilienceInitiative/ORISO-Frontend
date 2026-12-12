@@ -143,6 +143,10 @@ export const buildMockActiveSession = (
 		...overrides
 	}) as any;
 
+/**
+ * A self-help group / event chat (ADR-006 SELF_HELP): the one chat type with
+ * the recipient picker. Explicit `conversationType`, as UserService sends it.
+ */
 export const buildMockGroupSession = () =>
 	({
 		rid: null,
@@ -155,6 +159,7 @@ export const buildMockGroupSession = () =>
 			agencyId: 101,
 			assignedAgencies: [],
 			consultingType: 2,
+			conversationType: 'SELF_HELP',
 			duration: 60,
 			matrixRoomId: '!storybook-group:example.org',
 			hintMessage: '',
@@ -178,6 +183,23 @@ export const buildMockGroupSession = () =>
 		},
 		consultant: storybookConsultant
 	}) as any;
+
+/**
+ * The internal colleagues chat ("Nachricht an die Kolleg:innen", ADR-006
+ * INTERNAL_GROUP): a group chat without a recipient picker.
+ */
+export const buildMockInternalGroupSession = () => {
+	const session = buildMockGroupSession();
+	session.item = {
+		...session.item,
+		id: 9002,
+		conversationType: 'INTERNAL_GROUP',
+		matrixRoomId: '!storybook-internal:example.org',
+		moderators: [],
+		topic: 'Interna Team Springfield'
+	};
+	return session;
+};
 
 /**
  * Room membership for the group story — drives the real recipient split
@@ -204,13 +226,17 @@ export const storybookGroupRoomMembers = [
  * room membership when building the audience options.
  */
 export const buildMockMatrixClientService = (
-	members: Array<{ userId: string; name: string }>
+	members: Array<{ userId: string; name: string; membership?: string }>
 ) =>
 	({
 		getClient: () => ({
 			getRoom: () => ({
 				getMembers: () => members,
-				getJoinedMembers: () => members
+				// Without a membership a member counts as joined.
+				getJoinedMembers: () =>
+					members.filter(
+						(member) => (member.membership ?? 'join') === 'join'
+					)
 			})
 		})
 	}) as any;
@@ -397,7 +423,7 @@ export function ComposerStoryDecorator({
 	children
 }: {
 	activeSession?: any;
-	roomMembers?: Array<{ userId: string; name: string }>;
+	roomMembers?: Array<{ userId: string; name: string; membership?: string }>;
 	/** Override the signed-in user; defaults to the consultant. Asker-only
 	 *  chrome such as the absence banner needs an asker here. */
 	userData?: any;

@@ -88,7 +88,7 @@
 	},
 	"timelineSettings": {
 		"title": "Termine in der Gesprächsliste",
-		"description": "So zeigt die Gesprächsliste Ihre anstehenden Termine. Die kleine Vorschau zeigt Ihre Auswahl. Gilt auf allen Geräten.",
+		"description": "So zeigt die Gesprächsliste Ihre anstehenden Termine. Gilt auf allen Geräten.",
 		"scrollModel": {
 			"legend": "Aufbau der Liste",
 			"panes": "Termine oben, Gespräche unten",
@@ -569,6 +569,7 @@
 	"chatFlyout": {
 		"archive": "Archivieren",
 		"archiveDescription": "Bei archivierten Chats sind Benachrichtigungen inaktiv. Der Chat wird in 12 Monaten gelöscht.",
+		"archiveLiveChatDescription": "Der Live-Chat wird auch für den Gast beendet. Er bleibt im Archiv lesbar und wird nach spätestens 48 Stunden gelöscht.",
 		"askerProfil": "Ratsuchendenprofil",
 		"dataProtection": "Datenschutz",
 		"dearchive": "Dearchivieren",
@@ -598,6 +599,7 @@
 			"message": " ist abwesend"
 		},
 		"assignedLabel": "Ihre Beratungsperson",
+		"label": "Beratungsperson",
 		"jobTitle": "Beraterin oder Berater"
 	},
 	"date": {
@@ -1921,6 +1923,10 @@
 			"chapters": "Kapitel dieses Dokuments",
 			"fullscreen": "Im Vollbild lesen",
 			"exitFullscreen": "Vollbild verlassen"
+		},
+		"page": {
+			"agencySection": "Ihre Beratungsstelle",
+			"platformSection": "Plattform"
 		}
 	},
 	"login": {
@@ -2326,11 +2332,12 @@
 		"chatEnded": "Der Chat wurde beendet",
 		"consultantRenamedTitle": "Name geändert",
 		"consultantRenamedDescription": "{{oldName}} heißt jetzt {{newName}}.",
-		"anonymousUser": "Benutzer",
 		"supervisionEnabledTitle": "Supervision aktiviert!",
 		"supervisionEnabledDescription": "{{name}} wurde als Supervisor-Berater:in zu diesem Chat hinzugefügt.",
 		"supervisionDisabledTitle": "Supervision beendet!",
 		"supervisionDisabledDescription": "{{name}} wurde als Supervisor-Berater:in aus diesem Chat entfernt.",
+		"supervisionEnabledDescriptionNoName": "Eine Supervision wurde zu diesem Chat hinzugefügt.",
+		"supervisionDisabledDescriptionNoName": "Eine Supervision wurde aus diesem Chat entfernt.",
 		"today": "Heute",
 		"tomorrow": "Morgen",
 		"unread": "ungelesen",
@@ -2398,8 +2405,14 @@
 		"thread": {
 			"unknownRoot": "Frühere Nachricht",
 			"targetLabel": "Ziel: Thread",
-			"listToggle": "Threads",
+			"pennant": "Thread {{n}}",
+			"pennantLabel": "{{preview}}, {{replies}} – Thread {{n}}",
+			"pennantUnread": "neue Antworten",
+			"more": "{{count}} weitere Threads",
+			"more_one": "1 weiterer Thread",
+			"moreShort": "+{{count}}",
 			"replies": "{{count}} Antworten",
+			"replies_one": "{{count}} Antwort",
 			"lastReplyAt": "Letzte Antwort um {{time}}",
 			"title": "Thread",
 			"placeholder": "Im Thread antworten",
@@ -2464,6 +2477,8 @@
 	"navigation": {
 		"mobileMenu": "Navigation",
 		"mobileMore": "Mehr",
+		"railMore": "Mehr",
+		"railMoreMenu": "Weitere Punkte der Menüleiste",
 		"appointments": "Video - Termine",
 		"asker": {
 			"sessions": {
@@ -2744,6 +2759,11 @@
 				}
 			},
 			"caseHandoverGranted": {
+				"handBack": {
+					"title": "Ihre Beratungsperson ist wieder für Sie da",
+					"text": "Ihre Beratungsperson {{toConsultantName}} ist wieder für Sie da.",
+					"textNoName": "Ihre bisherige Beratungsperson ist wieder für Sie da."
+				},
 				"title": "Neue Beratungsperson hat den Fall übernommen",
 				"text": "Die berechtigte Fallübergabe wurde protokolliert.",
 				"coAccess": {
@@ -2921,6 +2941,7 @@
 			"preview": {
 				"authors": "Personen in dieser Vorschau",
 				"unavailable": "Die Chat-Vorschau ist noch nicht verfügbar — öffnen Sie den Chat, um mitzulesen.",
+				"loading": "Unterhaltung wird geladen …",
 				"empty": "Noch keine Nachrichten in diesem Gespräch.",
 				"image": "Bild",
 				"file": "Datei",
@@ -3025,6 +3046,10 @@
 			"initials": "Initialen"
 		},
 		"appLanguage": {
+			"viaSidebar": {
+				"label": "Sprache in der Menüleiste",
+				"description": "Zeigt die Sprachauswahl als eigenen Punkt in der Menüleiste. Ausgeschaltet stellen Sie die Sprache weiterhin hier in Ihrem Profil ein."
+			},
 			"info": "Stellen Sie hier die Sprache der Anwendung ein.",
 			"title": "Sprache"
 		},
@@ -4455,12 +4480,15 @@
 			"speakerHeard": "Ihr Lautsprecher funktioniert.",
 			"speakerNotHeard": "Lauter stellen oder oben ein anderes Gerät wählen, dann erneut testen.",
 			"headsetTip": "Mit Kopfhörern hört in Ihrer Nähe niemand mit.",
+			"suggestHint": "Antippen, wir erstellen es für Sie:",
 			"avatarHint": {
 				"video": "So sieht man Sie bei ausgeschalteter Kamera.",
 				"audio": "So sieht man Sie im Gespräch."
 			},
 			"passwordHelper": "Damit kommen Sie später wieder in Ihr Postfach.",
-			"passwordMissingHint": "Bitte ein Passwort eingeben – oder oben „Passwort“ antippen, dann erstellen wir eins.",
+			"passwordMissingHint": "Bitte ein Passwort eingeben – oder oben „Alle 3“ antippen, dann erstellen wir eins.",
+			"passwordOnlyMissingHint": "Bitte ein Passwort eingeben – oder oben „Passwort“ antippen, dann erstellen wir eins.",
+			"passwordWeakHint": "Das Passwort erfüllt noch nicht alle Regeln.",
 			"join": {
 				"video": "Videogespräch beitreten",
 				"audio": "Telefongespräch beitreten"
@@ -4761,6 +4789,9 @@
 			"explanation": "Erläuterung: {{explanation}}",
 			"tookOverTitle": "Neue Berater:in hat Ihren Fall übernommen",
 			"tookOverBody": "{{advisor}} führt Ihre Beratung ab jetzt weiter.",
+			"handBackTitle": "Ihre Beratungsperson ist wieder für Sie da",
+			"handBackBody": "Ihre Beratungsperson {{advisor}} ist wieder für Sie da.",
+			"handBackBodyNoName": "Ihre bisherige Beratungsperson ist wieder für Sie da.",
 			"noActionNeeded": "Sie müssen nichts weiter tun",
 			"importantTitle": "Wichtige Mitteilung",
 			"supervisionTitle": "Supervision aktiviert!",
@@ -5165,9 +5196,6 @@
 			"maxValue": "99+"
 		},
 		"supervisor": {
-			"reason": {
-				"title": "Supervisionsgrund"
-			},
 			"startChat": {
 				"title": "Chat starten",
 				"hint": "Nutzen Sie das Nachrichtenfeld unten, um die erste Supervisionsnachricht zu senden."
@@ -5321,9 +5349,6 @@
 			},
 			"emptyFilterResult": "Keine Beratung entspricht Ihrer Suche oder den Filtern.",
 			"draftMetadataOnly": "Ungesendete Nachricht gespeichert."
-		},
-		"anonymous": {
-			"tag": "Anonymous"
 		},
 		"supervision": {
 			"badge": "Supervision – Sie lesen in diesem Chat mit",
@@ -5641,6 +5666,20 @@
 			},
 			"title": "Schützen Sie Ihr Konto"
 		},
+		"remove": {
+			"copy": {
+				"app": "Bitte bestätigen Sie, dass Sie es sind: Geben Sie Ihr Passwort und den aktuellen Code aus Ihrer Authenticator-App ein.",
+				"email": "Bitte bestätigen Sie, dass Sie es sind: Geben Sie Ihr Passwort ein. Danach senden wir Ihnen einen Code an Ihre E-Mail-Adresse.",
+				"emailSent": "Wir haben Ihnen einen Code an Ihre E-Mail-Adresse gesendet. Bitte geben Sie ihn zusammen mit Ihrem Passwort ein."
+			},
+			"error": {
+				"rejected": "Das Passwort oder der Code ist nicht korrekt. Bitte versuchen Sie es erneut.",
+				"tooMany": "Zu viele Versuche. Bitte warten Sie eine Weile und versuchen Sie es später erneut."
+			},
+			"password": "Passwort",
+			"sendCode": "Code senden",
+			"title": "Zwei-Faktor-Authentifizierung deaktivieren"
+		},
 		"setupDialog": {
 			"action": {
 				"back": "Zurück",
@@ -5720,6 +5759,7 @@
 				"disable": "Die Zwei-Faktor-Authentifizierung konnte nicht deaktiviert werden.",
 				"emailSend": "Der E-Mail-Code konnte nicht gesendet werden. Bitte versuchen Sie es erneut.",
 				"emailSetup": "Die E-Mail-Authentifizierung konnte nicht bestätigt werden. Bitte versuchen Sie es erneut.",
+				"factorActive": "Es ist noch eine andere Methode aktiv. Bitte deaktivieren Sie diese zuerst und richten Sie dann die neue ein.",
 				"invalidCode": "Bitte geben Sie einen gültigen sechsstelligen Code ein.",
 				"invalidEmail": "Bitte geben Sie eine gültige E-Mail-Adresse ein.",
 				"precondition": "Diese E-Mail-Adresse wird bereits verwendet. Bitte wählen Sie eine andere Adresse oder nutzen Sie die App.",
@@ -6612,6 +6652,7 @@
 		},
 		"appointment": {
 			"title": "Termin mit Supervisor:in vereinbaren",
+			"titleShort": "Supervisionstermin",
 			"with": "Mit",
 			"description": "Wählen Sie Tag, Uhrzeit und Art. Der Termin steht danach in beiden Kalendern.",
 			"unreachable": "{{name}} ist in Ihrem Kalender nicht erreichbar. Ein Termin ist hier nicht möglich; schreiben Sie {{name}} im Supervisions-Chat.",
@@ -6636,6 +6677,14 @@
 					"description": "Dort können Sie den Termin auch verschieben."
 				}
 			}
+		},
+		"reason": {
+			"label": "Grund",
+			"standing": "Standard-Supervision (von der Beratungsstelle eingerichtet)",
+			"peerSupport": "Peer-Begleitung",
+			"clinicalOversight": "Fachliche Supervision",
+			"safeguardingU25": "Schutzauftrag U25 (Vier-Augen-Prinzip)",
+			"training": "Einarbeitung"
 		}
 	},
 	"teamDiscussion": {
@@ -7994,8 +8043,7 @@
 			"smallView": "Kleine Ansicht",
 			"fullScreen": "Vollbild",
 			"iframeTitle": "Gruppen-Videoanruf",
-			"connecting": "Verbindung wird hergestellt…",
-			"settingUp": "Anruf wird eingerichtet",
+			"connecting": "Verbindet…",
 			"startFailed": "Anruf konnte nicht gestartet werden: {{message}}",
 			"openInAnotherTab": "Dieser Anruf ist bereits in einem anderen Tab geöffnet. Bitte machen Sie dort weiter."
 		},
@@ -8074,7 +8122,32 @@
 			"previous": "Vorherige Person",
 			"next": "Nächste Person",
 			"participants": "Teilnehmende",
-			"participantsWaiting": "Teilnehmende – wartend: {{count}}"
+			"participantsWaiting": "Teilnehmende – wartend: {{count}}",
+			"mute": "Ton aus",
+			"declineArea": "Ablehnen",
+			"messageLabel": "Nachricht (optional)",
+			"messagePlaceholder": "Kann gerade nicht",
+			"messageHint": "Geht als normale Nachricht in den Chat.",
+			"quietLabel": "Störungen verhindern",
+			"quietHint": "So lange kann diese Person nicht erneut anklopfen.",
+			"quietOff": "Aus",
+			"quietMinutes_one": "{{count}} Min.",
+			"quietMinutes_other": "{{count}} Min.",
+			"quietToday": "Heute nicht mehr",
+			"quietLess": "Kürzer",
+			"quietMore": "Länger",
+			"quietCustom": "Minuten eingeben",
+			"declineConfirm": "Ablehnen",
+			"declineAreaGone": "Eine Nachricht ist hier gerade nicht mehr möglich.",
+			"declineMessageDropped": "Abgelehnt – eine Nachricht war gerade nicht möglich und wurde nicht gesendet.",
+			"declineMessageFailed": "Abgelehnt – die Nachricht konnte aber nicht zugestellt werden.",
+			"declineAlreadySettled": "Die Anfrage war schon erledigt – die Nachricht wurde nicht gesendet.",
+			"declineCancel": "Abbrechen",
+			"blockedUntil": "stumm bis {{time}}",
+			"blockChip": "Anklopfen gesperrt bis {{time}}",
+			"lift": "Aufheben",
+			"quietHintSilent": "So lange klopft diese Person nur ohne Ton an.",
+			"emergency": "Notfallhinweis mitschicken"
 		},
 		"admission": {
 			"label": "Anklopfen",
@@ -8357,9 +8430,15 @@
 		"declined": {
 			"title": "Gerade geht es nicht",
 			"descriptionCall": "Ihre Beratung kann Sie im Moment nicht hereinlassen. Versuchen Sie es später noch einmal oder schreiben Sie eine Nachricht.",
+			"descriptionCallMessage": "Ihre Beratung kann gerade nicht sprechen.",
 			"descriptionGroup": "Die Gruppenleitung kann Sie im Moment nicht hereinlassen. Versuchen Sie es später noch einmal."
 		},
 		"knockAgain": "Erneut anklopfen",
+		"leaveMessage": "Nachricht hinterlassen",
+		"blocked": {
+			"title": "Ihre Beratung ist bis {{time}} Uhr nicht erreichbar",
+			"description": "Sie können ihr eine Nachricht hinterlassen."
+		},
 		"devices": {
 			"camera": "Kamera",
 			"microphone": "Mikrofon",
@@ -8381,7 +8460,9 @@
 			"retry": "Erneut prüfen",
 			"knocking": "Anfrage gesendet, bitte warten …",
 			"notApplied": "Ihre Einstellung für Kamera und Mikrofon wurde nicht übernommen. Bitte prüfen Sie beide im Anruf."
-		}
+		},
+		"keepAccountReason": "Eine Nachricht können Sie nur mit einem Konto hinterlassen – nur so lesen Sie später auch die Antwort.",
+		"leaveMessageInstead": "Stattdessen Nachricht hinterlassen"
 	},
 	"furtherCounselling": {
 		"menu": {
@@ -8514,7 +8595,7 @@
 			"offer": {
 				"status": "Sie sind als Berater:in angemeldet",
 				"title": "Als Berater:in beitreten",
-				"text": "Sie treten dem Anruf mit Ihrem eigenen Konto bei und bleiben angemeldet. Die einladende Person lässt Sie herein. Den Chat dieses Termins sehen Sie dabei nicht.",
+				"text": "Sie treten dem Anruf mit Ihrem eigenen Konto bei und bleiben angemeldet. Die einladende Person lässt Sie herein. Den Chat der Beratung sehen Sie dabei nicht.",
 				"join": "Als Berater:in beitreten"
 			},
 			"waiting": {
@@ -9503,7 +9584,15 @@
 			},
 			"createCircle": "Gesprächskreis anlegen"
 		},
-		"appointmentChanged": "Termin geändert"
+		"appointmentChanged": "Termin geändert",
+		"retention": {
+			"notice": "Ältere Termine werden aus Datenschutzgründen gelöscht."
+		},
+		"appointmentHistory": {
+			"lastAppointment": "Letzter Termin am {{date}}",
+			"count_one": "{{count}} Termin",
+			"count_other": "{{count}} Termine"
+		}
 	},
 	"guestAccountMode": {
 		"label": "Gastkonto",
@@ -9578,6 +9667,15 @@
 			"confirm": "Wirklich entfernen?"
 		},
 		"replace": {
+			"failed": "Änderung fehlgeschlagen",
+			"keep_permanent": "Dauerhaft überlassen",
+			"take_back": "Zurücknehmen",
+			"later": "Später",
+			"standIn": "Vertretung",
+			"returns": "Supervision zurücknehmen?",
+			"temporary": "Vorübergehend",
+			"permanent": "Dauerhaft",
+			"duration": "Dauer des Wechsels",
 			"notifyClient": "Ratsuchende über den Wechsel benachrichtigen",
 			"done": "Gewechselt: {{from}} → {{to}}. Im Supervisions-Chat steht ein Hinweis.",
 			"action": "Wechseln",

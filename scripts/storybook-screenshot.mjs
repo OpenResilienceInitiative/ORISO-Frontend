@@ -45,6 +45,7 @@ export function classifyStoryState({
 	bodyClasses = [],
 	phase,
 	rootChildCount = 0,
+	portalDialogCount = 0,
 	errorMessage = '',
 	errorStack = '',
 	pageErrors = []
@@ -80,7 +81,9 @@ export function classifyStoryState({
 			ok: false,
 			reason: 'Storybook did not show the story canvas.'
 		};
-	if (rootChildCount === 0)
+	// A dialog story (MUI `Dialog`) portals into <body> and leaves the root
+	// empty: an open dialog is content too.
+	if (rootChildCount === 0 && portalDialogCount === 0)
 		return {
 			ok: false,
 			reason: '#storybook-root is empty — the story rendered nothing.'
@@ -165,6 +168,9 @@ const snapshot = (page, pageErrors) =>
 			rootChildCount:
 				document.getElementById('storybook-root')?.childElementCount ??
 				0,
+			portalDialogCount: document.querySelectorAll(
+				'body > .MuiDialog-root [role="dialog"]'
+			).length,
 			errorMessage: text('error-message'),
 			errorStack: text('error-stack'),
 			pageErrors: errors

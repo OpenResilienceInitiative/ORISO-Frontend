@@ -1,4 +1,7 @@
-import { parseGroupChatInviteId } from '../../groupChat/groupChatInviteLink';
+import {
+	parseGroupChatInviteId,
+	resolveGroupChatInvite
+} from '../../groupChat/groupChatInviteLink';
 import { getCounsellingDpaFailure } from '../../../api/counsellingDpaFailure';
 /**
  * Self-help group invite entry (#1499, FE#1289): `/login?gcid=<id>&aid=<agency>`
@@ -114,8 +117,9 @@ export const resolveGroupInviteEntry = ({
 
 /**
  * The group a registration joins instead of opening a counselling enquiry
- * (#1499), with the invite token its link carries (`gcid=<id>.<token>`,
- * ORISO-UserService#1237). Only when the person registers at the agency the
+ * (#1499), with the invite token its link carries (ORISO-UserService#1237):
+ * kept for this tab since the first load took it out of the address (#1684),
+ * or still in an old `gcid=<id>.<token>`. Only when the person registers at the agency the
  * link names; an agency picked in the steps is an ordinary counselling
  * registration.
  */
@@ -128,7 +132,7 @@ export const getGroupJoin = ({
 	aid?: string | null;
 	agencyId?: string | number | null;
 }): { chatId: number; inviteToken?: string } | undefined => {
-	const invite = parseGroupChatInviteId(gcid);
+	const invite = resolveGroupChatInvite(gcid);
 	if (!invite || !present(aid) || String(agencyId ?? '') !== aid.trim()) {
 		return undefined;
 	}

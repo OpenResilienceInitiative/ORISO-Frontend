@@ -134,6 +134,12 @@
 			inset: auto;
 			flex: 1 1 auto;
 			min-height: 0;
+
+			// FE#2731: the soft top edge under the header pennants
+			// (`_timelineTopFade.scss`). `.session > .session__content` in
+			// `session.styles.scss` never reaches this timeline: here it is a
+			// grandchild of `.session`, inside the main pane.
+			@include timeline-top-fade;
 		}
 	}
 

@@ -83,6 +83,7 @@ import { apiPatchUserData } from '../../api/apiPatchUserData';
 import { apiRequestMagicLinkLogin } from '../../api/apiRequestMagicLinkLogin';
 import { apiConsumeMagicLinkLogin } from '../../api/apiConsumeMagicLinkLogin';
 import { useSearchParam } from '../../hooks/useSearchParams';
+import { normalizeLinkAgencyId } from '../../utils/linkAgencyId';
 import {
 	LOGIN_NOTICE_PARAM,
 	isTemporaryAccountDeletedNotice
@@ -153,7 +154,7 @@ export const Login = () => {
 	const guestAccountWasDeleted = isTemporaryAccountDeletedNotice(
 		useSearchParam<string>(LOGIN_NOTICE_PARAM)
 	);
-	const inviteAgencyId = useSearchParam<string>('aid');
+	const inviteAgencyId = normalizeLinkAgencyId(useSearchParam<string>('aid'));
 	const openingGroupInviteEntry = useGroupInviteEntryRedirect();
 	const registrationUrl = buildRegistrationLink(
 		settings.urls.toRegistration,

@@ -71,6 +71,7 @@ import {
 	getPreviousStepUrl
 } from './registrationSteps';
 import { getUrlParameter } from '../../utils/getUrlParameter';
+import { normalizeLinkAgencyId } from '../../utils/linkAgencyId';
 import { withAgencyLinkReferer } from '../sessionsList/agencyLinkLabel';
 import { resolveRegistrationConsultingType } from './resolveRegistrationConsultingType';
 import { UrlParamsContext } from '../../globalState/provider/UrlParamsProvider';
@@ -232,7 +233,9 @@ export const Registration = () => {
 	   it is a decision about *this* screen, not a value that is registered, and
 	   the account draft already carries the minted password across steps. */
 	const groupChatId = getPostRegistrationGroupChatId(location.search);
-	const inviteAgencyId = new URLSearchParams(location.search).get('aid');
+	const inviteAgencyId = normalizeLinkAgencyId(
+		new URLSearchParams(location.search).get('aid')
+	);
 	const isAccountDataStep = step === 'account-data';
 	/* UserService#1662: the circle's guest account mode decides which way in
 	   is offered: TEMPORARY only without an account, PERMANENT only with

@@ -5,6 +5,7 @@ import { expect, userEvent, waitFor, within } from 'storybook/test';
 import { PersonalDisplayControls } from '../../features/personal-display/PersonalDisplayEntry';
 import { DisplayViaSidebarSetting } from '../../features/personal-display/DisplayViaSidebarSetting';
 import { DEFAULT_DISPLAY } from '../../features/personal-display/preferences';
+import { Locale } from '../profile/Locale';
 import { NavigationStoryShell } from './NavigationStoryShell';
 import './navigationSidebarStory.styles.scss';
 
@@ -64,6 +65,8 @@ interface StageProps {
 	displayViaSidebar?: boolean | null;
 	/** Shows My Profile → Einstellungen → Anzeige next to the navigation. */
 	withProfileSwitch?: boolean;
+	/** Shows My Profile → Anzeige → Sprache with "Sprache in der Menüleiste". */
+	withLanguageSwitch?: boolean;
 }
 
 /**
@@ -75,7 +78,8 @@ function DisplayRailStage({
 	role,
 	layout,
 	displayViaSidebar,
-	withProfileSwitch = false
+	withProfileSwitch = false,
+	withLanguageSwitch = false
 }: StageProps) {
 	useStubbedUserDataPatch();
 	const [preferences, setPreferences] = useState(DEFAULT_DISPLAY);
@@ -110,7 +114,7 @@ function DisplayRailStage({
 					'--storybook-navigation-menu-height': desktop
 						? '100%'
 						: 'auto',
-					...(desktop && withProfileSwitch
+					...(desktop && (withProfileSwitch || withLanguageSwitch)
 						? { width: 'auto', maxWidth: 'none' }
 						: {})
 				} as React.CSSProperties
@@ -129,6 +133,7 @@ function DisplayRailStage({
 				}}
 			>
 				{withProfileSwitch && <DisplayViaSidebarSetting />}
+				{withLanguageSwitch && <Locale />}
 			</div>
 		</NavigationStoryShell>
 	);
@@ -367,5 +372,52 @@ export const ProfileSwitchOff: Story = {
 		});
 		await expect(pin).not.toBeChecked();
 		await expectNoItem(canvasElement);
+	}
+};
+
+/**
+ * "Sprache in der Menüleiste" (Frank, 2026-12-04): the language item is
+ * optional like "Anzeige", on by default, saved as `languageViaSidebar`.
+ */
+const languageItem = (canvasElement: HTMLElement) =>
+	canvasElement.querySelector(
+		'.navigation__item__bottom .navigation__item__language'
+	);
+
+export const LanguageSwitchConsultant: Story = {
+	name: 'Profile switch "Sprache in der Menüleiste" — counsellor',
+	args: { withLanguageSwitch: true },
+	play: async ({ canvasElement }) => {
+		const pin = await within(canvasElement).findByRole('switch', {
+			name: 'Sprache in der Menüleiste'
+		});
+		await expect(pin).toBeChecked();
+		await expect(languageItem(canvasElement)).not.toBeNull();
+
+		await userEvent.click(pin);
+		await waitFor(() => expect(pin).not.toBeChecked());
+		await waitFor(() => expect(languageItem(canvasElement)).toBeNull());
+		await waitFor(() =>
+			expect(userDataPatches).toEqual([{ languageViaSidebar: false }])
+		);
+
+		await userEvent.click(pin);
+		await waitFor(() => expect(pin).toBeChecked());
+		await waitFor(() => expect(languageItem(canvasElement)).not.toBeNull());
+		await waitFor(() =>
+			expect(userDataPatches).toEqual([
+				{ languageViaSidebar: false },
+				{ languageViaSidebar: true }
+			])
+		);
+	}
+};
+
+export const LanguageSwitchAsker: Story = {
+	...LanguageSwitchConsultant,
+	name: 'Profile switch "Sprache in der Menüleiste" — advice seeker',
+	args: { role: 'asker', withLanguageSwitch: true },
+	parameters: {
+		router: { initialPath: '/sessions/user/view/session/123' }
 	}
 };

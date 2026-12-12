@@ -6,6 +6,7 @@ import { MessageSubmitInterfaceComponent } from './messageSubmitInterfaceCompone
 import {
 	buildMockActiveSession,
 	buildMockGroupSession,
+	buildMockInternalGroupSession,
 	ComposerStoryDecorator,
 	mockComposerAskerData,
 	storybookGroupRoomMembers
@@ -18,11 +19,17 @@ import './messageSubmitInterface.styles.scss';
 import '../session/session.styles.scss';
 import { resetTemporaryAccount } from '../temporaryAccount/temporaryAccountStore';
 import { focusSessionChromeOnPointerDown } from '../session/focusSessionChrome';
-import { expectInsideOutline } from '../../../.storybook/outlineAssertions';
+import { Modality } from '../session/getModality';
+import {
+	expectInsideOutline,
+	resolveColour
+} from '../../../.storybook/outlineAssertions';
 import { expectToolbarAboveText } from '../../../.storybook/composerRowAssertions';
+import { expectReachableAtCentre } from '../../../.storybook/hitTestAssertions';
 import {
 	phone390Globals,
 	desktop1440Globals,
+	tablet820Globals,
 	tablet834Globals
 } from '../message/messageStoryShell';
 
@@ -55,7 +62,11 @@ function ComposerShell({
 	...composerProps
 }: {
 	activeSession?: any;
-	roomMembers?: Array<{ userId: string; name: string }>;
+	roomMembers?: Array<{
+		userId: string;
+		name: string;
+		membership?: string;
+	}>;
 	userData?: any;
 	/**
 	 * T41: the composer never grows past its host minus
@@ -1366,14 +1377,126 @@ export const RecipientMenuKeyboard: Story = {
 	}
 };
 
+/**
+ * The recipient picker exists only in the event chat type (a self-help
+ * group's chat, ADR-006 SELF_HELP). Product owner, 11 Dec 2026: "This menu
+ * only makes sense for the event chat type … take it out everywhere else."
+ */
+async function expectNoRecipientPicker(canvasElement: HTMLElement) {
+	const canvas = within(canvasElement);
+	await canvas.findByRole('textbox');
+	// Let the roster settle (options rebuild at 700 ms and 1800 ms, the
+	// supervisor directory loads async): the picker would appear by then.
+	await new Promise((resolve) => setTimeout(resolve, 2500));
+	await expect(
+		canvasElement.querySelector('.textarea__audienceSelector')
+	).toBeNull();
+}
+
 export const Supervisor: Story = {
-	name: 'Supervisor aside',
+	name: 'Supervisor aside — no recipient picker',
 	render: () => (
 		<ComposerShell
 			activeSession={buildMockActiveSession()}
+			roomMembers={storybookGroupRoomMembers}
 			isSupervisor={true}
 		/>
-	)
+	),
+	play: async ({ canvasElement }) => expectNoRecipientPicker(canvasElement)
+};
+
+export const SupervisorInEventChat: Story = {
+	name: 'Supervisor aside in a self-help group — no recipient picker',
+	render: () => (
+		<ComposerShell
+			activeSession={buildMockGroupSession()}
+			roomMembers={storybookGroupRoomMembers}
+			isSupervisor={true}
+		/>
+	),
+	play: async ({ canvasElement }) => expectNoRecipientPicker(canvasElement)
+};
+
+export const InternalGroupChat: Story = {
+	name: 'Colleagues chat (Kolleg:innen) — no recipient picker',
+	render: () => (
+		<ComposerShell
+			activeSession={buildMockInternalGroupSession()}
+			roomMembers={storybookGroupRoomMembers}
+			placeholder="Nachricht an die Kolleg:innen"
+		/>
+	),
+	play: async ({ canvasElement }) => expectNoRecipientPicker(canvasElement)
+};
+
+export const RecipientMenuOpen: Story = {
+	name: 'Recipient menu open — event chat, quiet outline, ✕ inside',
+	render: () => (
+		<ComposerShell
+			activeSession={buildMockGroupSession()}
+			roomMembers={storybookGroupRoomMembers}
+			shellHeight={760}
+		/>
+	),
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		const trigger = await waitFor(() => {
+			const button = canvasElement.querySelector<HTMLButtonElement>(
+				'.textarea__audienceSelector .splitButton > button'
+			);
+			expect(button).not.toBeNull();
+			return button!;
+		});
+		await userEvent.click(trigger);
+		const menu = await canvas.findByRole('dialog');
+		const style = getComputedStyle(menu);
+		// Quiet outline role, not the brand red frame.
+		await expect(style.borderTopWidth).toBe('1px');
+		await expect(style.borderTopColor).toBe(
+			resolveColour('var(--m3-outline-variant, #c4c7c8)', menu)
+		);
+		await expect(style.borderTopColor).not.toBe(
+			resolveColour('var(--m3-primary-container, #cc1e1c)', menu)
+		);
+		const close = within(menu).getByRole('button', {
+			name: /Senden-an-Menü schließen|Close send-to menu/
+		});
+		await expectInsideOutline(menu, close);
+		// No own colour: the ✕ sits on the menu's own surface.
+		await expect(getComputedStyle(close).backgroundColor).toBe(
+			style.backgroundColor
+		);
+		// The heading never slides under the ✕.
+		const heading = menu.querySelector<HTMLElement>(
+			'.textarea__audienceSelectorMenuHeading'
+		)!;
+		const headingText = document.createRange();
+		headingText.selectNodeContents(heading);
+		await expect(
+			headingText.getBoundingClientRect().right
+		).toBeLessThanOrEqual(close.getBoundingClientRect().left + 0.5);
+		// A long roster scrolls inside the line instead of spilling past it.
+		// Only the roster scrolls: the ✕ and the heading never scroll, so
+		// nothing slides under the ✕ and covers a section's chevron.
+		const roster = menu.querySelector<HTMLElement>(
+			'.textarea__audienceSelectorMenuSections'
+		)!;
+		await expect(['auto', 'scroll']).toContain(
+			getComputedStyle(roster).overflowY
+		);
+		menu.style.maxHeight = '220px';
+		await waitFor(() =>
+			expect(roster.scrollHeight).toBeGreaterThan(roster.clientHeight)
+		);
+		roster.scrollTop = roster.scrollHeight;
+		await waitFor(() => expect(roster.scrollTop).toBeGreaterThan(0));
+		await expectInsideOutline(menu, close);
+		await expectReachableAtCentre(close);
+		const footer = menu.querySelector<HTMLElement>(
+			'.textarea__audienceSelectorMenuFooter'
+		);
+		if (footer) await expectInsideOutline(menu, footer);
+	}
 };
 
 export const Mobile: Story = {
@@ -1671,6 +1794,95 @@ export const RepeatedMaximiseToggle: Story = {
 				)
 			).not.toBeNull()
 		);
+	}
+};
+
+/**
+ * #1324 / #1321 — on touch widths (≤ 899 px) the only way out of the
+ * maximised editor is the plus menu's "Editor verkleinern". That menu is
+ * portalled to <body>; it has to paint above the maximised overlay, or the
+ * editor swallows every tap and the person is stuck. Opened from the docked
+ * composer it keeps its old layer below dialogs and snackbars.
+ *
+ * `userEvent` from `storybook/test` skips hit-testing, which is why #1249's
+ * ten-toggle story stayed green while the menu was hidden. So this asserts
+ * what is actually under each entry's centre, then taps "Editor verkleinern"
+ * with a real pointer.
+ */
+async function openMaximisedPlusMenu(canvasElement: HTMLElement) {
+	const editor = await waitFor(() => {
+		const node = canvasElement.querySelector<HTMLElement>(
+			'[contenteditable="true"]'
+		);
+		if (!node) throw new Error('composer editor not mounted yet');
+		return node;
+	});
+	await userEvent.click(editor);
+	await userEvent.type(editor, 'a');
+
+	const docked = await openPlusMenu();
+	await expect(getComputedStyle(docked).zIndex).toBe('1200');
+	await userEvent.click(
+		within(docked).getByRole('menuitem', { name: 'Editor vergrößern' })
+	);
+	await waitFor(() =>
+		expect(
+			document.querySelector('.messageSubmit__wrapper--expanded')
+		).not.toBeNull()
+	);
+
+	const menu = await openPlusMenu();
+	const entries = within(menu).getAllByRole('menuitem');
+	await expect(entries.length).toBeGreaterThan(0);
+	// Before the fix every entry hit the maximised editor's ProseMirror div.
+	await waitFor(() => {
+		for (const entry of entries) {
+			expectReachableAtCentre(entry, `"${entry.textContent?.trim()}"`);
+		}
+	});
+	return menu;
+}
+
+async function expectMaximisedPlusMenuOnTop(canvasElement: HTMLElement) {
+	const menu = await openMaximisedPlusMenu(canvasElement);
+
+	// Real Playwright pointer: it refuses to click a covered element.
+	const { userEvent: pointer } = await import('vitest/browser');
+	await pointer.click(
+		within(menu).getByRole('menuitem', { name: 'Editor verkleinern' })
+	);
+	await waitFor(() =>
+		expect(
+			document.querySelector('.messageSubmit__wrapper--expanded')
+		).toBeNull()
+	);
+}
+
+/** The same state left open, for screenshots and manual review (#1324). */
+export const MaximisedPlusMenuOpen: Story = {
+	name: 'Phone — maximised, plus menu open (#1324)',
+	globals: phone390Globals,
+	render: () => <ComposerShell />,
+	play: async ({ canvasElement }) => {
+		await openMaximisedPlusMenu(canvasElement);
+	}
+};
+
+export const MaximisedPlusMenuAboveEditorPhone: Story = {
+	name: 'Phone 390 — maximised, plus menu above the editor (#1324)',
+	globals: phone390Globals,
+	render: () => <ComposerShell />,
+	play: async ({ canvasElement }) => {
+		await expectMaximisedPlusMenuOnTop(canvasElement);
+	}
+};
+
+export const MaximisedPlusMenuAboveEditorTablet: Story = {
+	name: 'Tablet 820 — maximised, plus menu above the editor (#1324)',
+	globals: tablet820Globals,
+	render: () => <ComposerShell />,
+	play: async ({ canvasElement }) => {
+		await expectMaximisedPlusMenuOnTop(canvasElement);
 	}
 };
 
@@ -2263,10 +2475,118 @@ export const MentionExperience: Story = {
 	}
 };
 
-/** Several people: tick them, search in between, click beside the list. */
+/**
+ * A 1:1 counselling chat: the advice seeker reads every message, threads
+ * included, so @ offers them and nobody else. A colleague is never named in
+ * front of them — not from the centre list, not even one in the room.
+ */
+export const MentionCounsellingOnlyAdviceSeeker: Story = {
+	name: 'Erlebnis — @ im Beratungschat nur die ratsuchende Person',
+	render: () => (
+		<ComposerShell
+			activeSession={buildMockActiveSession(
+				{
+					user: {
+						username: 'sanftes.alpaka.kala',
+						displayName: 'Sanftes Alpaka Kala',
+						sessionData: {}
+					}
+				},
+				{ askerMatrixUserId: '@sanftes.alpaka.kala:beratung.local' }
+			)}
+			roomMembers={[
+				{
+					userId: '@sanftes.alpaka.kala:beratung.local',
+					name: 'Sanftes Alpaka Kala'
+				},
+				{ userId: '@a.kraeger:beratung.local', name: 'A. Kräger' }
+			]}
+		/>
+	),
+	parameters: {
+		a11y: {
+			// Same as MentionExperience: the list opens over the toolbar.
+			context: { exclude: ['.composerToolbar__button--scrollToNewest'] }
+		}
+	},
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		await userEvent.click(
+			await canvas.findByRole('button', { name: /erwähnen|mention/i })
+		);
+		const body = within(document.body);
+		await waitFor(() =>
+			expect(body.getAllByRole('checkbox')).toHaveLength(1)
+		);
+		const list = document.querySelector('.mentionList') as HTMLElement;
+		expect(list.textContent).toMatch(/alpaka\.kala/i);
+		expect(list.textContent).not.toMatch(/Kräger|Lehmann/);
+	}
+};
+
+export const MentionGroupOnlyJoinedMembers: Story = {
+	...MentionCounsellingOnlyAdviceSeeker,
+	name: 'Erlebnis — @ im Gesprächskreis nur beigetretene Personen',
+	render: () => {
+		const group = buildMockGroupSession();
+		return (
+			<ComposerShell
+				activeSession={{
+					...group,
+					item: {
+						...group.item,
+						conversationType: Modality.SELF_HELP
+					},
+					consultant: {
+						...group.consultant,
+						username: 'alex.abwesend',
+						displayName: 'Alex Abwesend'
+					}
+				}}
+				roomMembers={[
+					{
+						userId: '@alpaka.leon:beratung.local',
+						name: 'Alpaka Leon'
+					},
+					{ userId: '@bruno.p:beratung.local', name: 'Bruno P.' },
+					// Invited, never joined: the joined-member filter keeps
+					// them out, so this story fails if that filter goes.
+					{
+						userId: '@alex.abwesend:beratung.local',
+						name: 'Alex Abwesend',
+						membership: 'invite'
+					}
+				]}
+			/>
+		);
+	},
+	play: async ({ canvas, userEvent }) => {
+		await userEvent.type(await canvas.findByRole('textbox'), '@');
+		const body = within(document.body);
+		await waitFor(() => {
+			expect(body.getAllByRole('checkbox')).toHaveLength(2);
+			const list = document.querySelector('.mentionList');
+			expect(list?.textContent).toMatch(/A\. Leon/);
+			expect(list?.textContent).toMatch(/B\. P\./);
+			expect(list?.textContent).not.toMatch(/Abwesend/);
+		});
+	}
+};
+
+/**
+ * Several people: tick them, search in between, click beside the list. Set in
+ * the supervision side room, where no advice seeker reads along and the
+ * centre's colleagues stay mentionable.
+ */
 export const MentionSeveralPeople: Story = {
 	name: 'Erlebnis — @ mehrere Personen auswählen',
-	render: () => <ComposerShell />,
+	render: () => (
+		<ComposerShell
+			placeholder="Nachricht an die Supervision"
+			targetRoomId="!supervision-storybook:example.org"
+			supervisionRoomId="!supervision-storybook:example.org"
+		/>
+	),
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
 		await userEvent.click(
@@ -2309,6 +2629,26 @@ async function choosePlusMenuItem(canvasElement: HTMLElement, name: string) {
 	await userEvent.click(
 		await within(document.body).findByRole('menuitem', { name })
 	);
+}
+
+/**
+ * Open the phone's "+" menu wherever the action bar is (the maximised
+ * composer portals it out of the canvas) and return the menu.
+ */
+async function openPlusMenu() {
+	const bar = await waitFor(() => {
+		const node = document.querySelector<HTMLElement>(
+			'[data-cy="composer-action-bar"]'
+		);
+		if (!node) throw new Error('action bar not mounted');
+		return node;
+	});
+	await userEvent.click(
+		within(bar).getByRole('button', { name: 'Weitere Werkzeuge' })
+	);
+	return within(document.body).findByRole('menu', {
+		name: 'Weitere Werkzeuge'
+	});
 }
 
 const favouriteProps = {

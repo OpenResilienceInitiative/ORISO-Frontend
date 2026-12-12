@@ -218,6 +218,21 @@ describe('getLatestMatrixRoomPreview', () => {
 					'Während der Abwesenheit übernimmt Counsellor deine Beratung.'
 			},
 			'case_handover_taken_over'
+		],
+		// #2934: a hand-back is worded as the counsellor being back.
+		[
+			{
+				type: 'CASE_HANDOVER_GRANTED',
+				handBack: true,
+				username: 'Jacqueline',
+				description:
+					'Ihre bisherige Beratungsperson ist vorübergehend abwesend.'
+			},
+			'case_handover_handed_back'
+		],
+		[
+			{ type: 'CASE_HANDOVER_GRANTED', handBack: true },
+			'case_handover_handed_back'
 		]
 	])(
 		'shows a system notice kind instead of its raw JSON: %j',
@@ -240,7 +255,12 @@ describe('getLatestMatrixRoomPreview', () => {
 			getLatestMatrixRoomPreview([
 				event('m.room.message', { msgtype: 'm.text', body }, 5)
 			])
-		).toEqual({ kind: 'text', text: 'A new counsellor took over.' });
+		).toEqual({
+			kind: 'text',
+			text: 'A new counsellor took over.',
+			// #2934: the list masks counsellor logins in system notices.
+			isSystemNotice: true
+		});
 	});
 
 	it('uses an Element-style semantic preview for voice messages', () => {

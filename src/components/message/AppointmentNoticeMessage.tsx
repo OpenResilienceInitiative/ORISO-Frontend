@@ -10,6 +10,10 @@
  */
 import * as React from 'react';
 import { useContext, useEffect, useId, useState } from 'react';
+import {
+	getAuthenticatedPreferenceIdentity,
+	subscribeToAuthenticatedTenant
+} from '../../utils/authenticatedTenant';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import {
@@ -35,14 +39,15 @@ import { GroupChatCalendarPopover } from '../groupChat/GroupChatCalendarMenu';
 import { useTenant } from '../../globalState/provider/TenantProvider';
 import { useResponsive } from '../../hooks/useResponsive';
 import { NOTIFICATION_SETTINGS_PATH } from '../profile/notificationSettingsPath';
-import { askerEmailNotificationsPermitted } from '../profile/EmailNotifications/emailNotificationAccess';
+import { notificationChannelPolicy } from '../erstantwort/notificationChannelPolicy';
+import { notificationConversationType } from '../erstantwort/notificationConversationType';
 import {
 	isSupported as notificationsSupported,
 	requestNotificationPermissionSafe
 } from '../../utils/notificationHelpers';
 import {
 	appointmentReminderApi,
-	appointmentReminderKey,
+	resolveReminderKey,
 	type AppointmentReminder
 } from '../../api/appointmentReminder';
 import {
@@ -198,8 +203,6 @@ export interface AppointmentNoticeMessageProps {
 	 * the caller opens the reminder dialog. Absent: the ⋮ stays off.
 	 */
 	onRemind?: () => void;
-	/** A reminder is set: the ⋮ entry says so. */
-	hasReminder?: boolean;
 }
 
 /** Without an end the export assumes the calendar's usual hour. */
@@ -218,8 +221,7 @@ export const AppointmentNoticeMessage = ({
 	canAddToCalendar = false,
 	canShare = false,
 	webShare,
-	onRemind,
-	hasReminder = false
+	onRemind
 }: AppointmentNoticeMessageProps) => {
 	const [menuAnchor, setMenuAnchor] = useState<HTMLElement | null>(null);
 	const [share] = useState<WebShare | null>(() =>
@@ -476,11 +478,7 @@ export const AppointmentNoticeMessage = ({
 							<NotificationsActiveOutlinedIcon fontSize="small" />
 						</ListItemIcon>
 						<ListItemText>
-							{t(
-								hasReminder
-									? 'message.appointmentReminder.menuEdit'
-									: 'message.appointmentReminder.menu'
-							)}
+							{t('message.appointmentReminder.title')}
 						</ListItemText>
 					</MenuItem>
 				</Menu>
@@ -527,7 +525,7 @@ export const AppointmentNoticeMessage = ({
  * the room lends its create dialog (its counsellor, a running conversation,
  * nothing booked yet), "Im Kalender öffnen" only with "Meine Termine".
  */
-export const AppointmentNoticeCard = ({
+const BoundAppointmentNoticeCard = ({
 	notice,
 	sessionId,
 	byName,
@@ -560,32 +558,79 @@ export const AppointmentNoticeCard = ({
 	const tenant = useTenant();
 	const { untilS } = useResponsive();
 	const slotStart = 'slot' in notice ? notice.slot.start : undefined;
-	const reminderKey = slotStart ? appointmentReminderKey(slotStart) : '';
+	const appointmentId = 'slot' in notice ? notice.appointmentId : undefined;
+	const start = slotStart?.getTime();
+	const end = 'slot' in notice ? notice.slot.end?.getTime() : undefined;
+	const [reminderKey, setKey] = useState('');
 	const [reminderOpen, setReminderOpen] = useState(false);
 	const [reminder, setReminder] = useState<AppointmentReminder | null>(null);
+	const [failed, setFailed] = useState(false);
+	const [saving, setSaving] = useState(false);
 	useEffect(() => {
-		if (!reminderKey || readOnly) return;
+		if (!reminderOpen || !start || !sessionId || readOnly) return;
 		let live = true;
-		void appointmentReminderApi
-			.get(reminderKey)
-			.then((found) => live && setReminder(found));
+		void resolveReminderKey(sessionId, start, end, appointmentId)
+			.then(async (key) => {
+				const found = await appointmentReminderApi.get(
+					key,
+					new Date(start).toISOString()
+				);
+				if (live) {
+					setReminder(found);
+					setKey(key);
+				}
+			})
+			.catch(() => {
+				if (live) setFailed(true);
+			});
 		return () => {
 			live = false;
 		};
-	}, [reminderKey, readOnly]);
+	}, [reminderOpen, start, end, sessionId, readOnly, appointmentId]);
+	const update = async (next: AppointmentReminder | null) => {
+		if (!reminderKey || saving) return;
+		setSaving(true);
+		try {
+			if (next) await appointmentReminderApi.save(next);
+			else await appointmentReminderApi.remove(reminderKey);
+			setReminder(next);
+			setReminderOpen(false);
+		} catch {
+			setFailed(true);
+		} finally {
+			setSaving(false);
+		}
+	};
 	const isConsultant = hasUserAuthority(
 		AUTHORITIES.CONSULTANT_DEFAULT,
 		userData
 	);
-	// E-mail only with an address and where the Träger allows it (#1979).
+	const conversationType =
+		sessionId === activeSession?.item?.id
+			? notificationConversationType(activeSession)
+			: undefined;
+	const preferences = userData?.emailNotifications;
 	const emailAvailable =
-		Boolean(userData?.email) &&
-		(isConsultant || askerEmailNotificationsPermitted(tenant?.settings));
+		tenant != null &&
+		tenant.settings?.featureSystemNotificationEmailsEnabled !== false &&
+		Boolean(userData?.email?.trim()) &&
+		preferences?.emailNotificationsEnabled === true &&
+		preferences.settings?.appointmentNotificationEnabled === true &&
+		(isConsultant ||
+			(hasUserAuthority(AUTHORITIES.ASKER_DEFAULT, userData) &&
+				!userData?.temporaryAccount &&
+				Boolean(conversationType) &&
+				notificationChannelPolicy(tenant.settings, conversationType)
+					.emailAllowed));
 	const pushState: PushState = notificationsSupported()
 		? Notification.permission
 		: 'denied';
+	const [openedAt] = useState(() => Date.now());
 	const canRemind =
-		!readOnly && Boolean(slotStart) && notice.kind !== 'cancelled';
+		!('groupAppointment' in notice && notice.groupAppointment === true) &&
+		!readOnly &&
+		Boolean(sessionId && start && start > openedAt) &&
+		notice.kind !== 'cancelled';
 
 	const actions = readOnly
 		? []
@@ -606,16 +651,21 @@ export const AppointmentNoticeCard = ({
 			actions={actions}
 			canAddToCalendar={!readOnly}
 			canShare={!readOnly}
-			onRemind={canRemind ? () => setReminderOpen(true) : undefined}
-			hasReminder={Boolean(reminder)}
+			onRemind={
+				canRemind
+					? () => {
+							setKey('');
+							setFailed(false);
+							setReminderOpen(true);
+						}
+					: undefined
+			}
 			onCreateNew={loan?.open}
 			onOpenCalendar={
 				'slot' in notice
 					? () =>
 							navigate(
-								`${CALENDAR_PATH}?date=${calendarDayParam(
-									notice.slot.start
-								)}`
+								`${CALENDAR_PATH}?date=${calendarDayParam(notice.slot.start)}`
 							)
 					: undefined
 			}
@@ -640,20 +690,39 @@ export const AppointmentNoticeCard = ({
 				onRequestPush={async () => requestNotificationPermissionSafe()}
 				settingsHref={NOTIFICATION_SETTINGS_PATH}
 				emailAvailable={emailAvailable}
-				initial={reminder}
+				initial={reminderKey ? reminder : null}
 				fullScreen={untilS}
-				onClose={() => setReminderOpen(false)}
-				onSave={(next) => {
-					void appointmentReminderApi.save(next);
-					setReminder(next);
-					setReminderOpen(false);
-				}}
-				onRemove={() => {
-					void appointmentReminderApi.remove(reminderKey);
-					setReminder(null);
-					setReminderOpen(false);
-				}}
+				key={reminderKey}
+				pending={!reminderKey || saving}
+				failed={failed}
+				onClose={() => !saving && setReminderOpen(false)}
+				onSave={(next) => void update(next)}
+				onRemove={
+					reminderKey && !saving ? () => void update(null) : undefined
+				}
 			/>
 		</>
 	);
+};
+
+/** Personal choices and in-flight requests belong to one viewer and slot. */
+export const AppointmentNoticeCard = (
+	props: Parameters<typeof BoundAppointmentNoticeCard>[0]
+) => {
+	const { userData } = useContext(UserDataContext);
+	const slot = 'slot' in props.notice ? props.notice.slot : undefined;
+	const viewer = React.useSyncExternalStore(
+		subscribeToAuthenticatedTenant,
+		getAuthenticatedPreferenceIdentity
+	);
+	const scope = JSON.stringify([
+		viewer,
+		userData?.userName,
+		props.sessionId,
+		slot?.start,
+		slot?.end,
+		props.notice.kind,
+		'slot' in props.notice ? props.notice.appointmentId : undefined
+	]);
+	return <BoundAppointmentNoticeCard key={scope} {...props} />;
 };
