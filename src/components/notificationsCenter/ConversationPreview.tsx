@@ -193,6 +193,7 @@ const OPENS_TO_REPLY = new Set(['archived', 'enquiry', 'consentGate']);
 
 const READ_ONLY_TEXT: Partial<Record<string, string>> = {
 	archived: 'notifications.center.preview.archivedOpenToReply',
+	liveChatEnded: 'archive.submitInfo.liveChatMessage',
 	supervisor: 'notifications.center.preview.supervisorNoComposer',
 	notJoined: 'notifications.center.preview.notJoined',
 	teamClosed: 'notifications.center.preview.teamClosed',

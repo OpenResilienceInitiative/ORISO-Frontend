@@ -1641,10 +1641,15 @@ export const MessageItemComponent = ({
 		alias?.messageType === ALIAS_MESSAGE_TYPES.INITIAL_APPOINTMENT_DEFINED;
 	const isFullWidthMessage =
 		isVideoCallMessage && !videoCallMessage?.eventType;
-	// Archived, or an ended live chat (Frank, 11 Dec 2026): read-only.
+	// Archived (as before), or a row of the client room of an ended live
+	// chat (Frank, 11 Dec 2026): read-only. Its side rooms stay writable.
+	const isClientRoomRow =
+		Boolean(rid) &&
+		(rid === activeSession?.rid ||
+			rid === activeSession?.item?.matrixRoomId);
 	const isReadOnlySession =
 		Number(activeSession?.item?.status) === STATUS_ARCHIVED ||
-		isReadOnlyLiveChat(activeSession);
+		(isClientRoomRow && isReadOnlyLiveChat(activeSession));
 	const canDeleteMessage =
 		Boolean(onDeleteDirect) &&
 		!isReadOnlySession &&

@@ -45,11 +45,16 @@ export const isReadOnlyLiveChat = (
 	raw: { isGroup?: boolean; item?: { status?: unknown } } | null | undefined
 ): boolean => {
 	if (!raw || raw.isGroup || !raw.item) return false;
-	const status = Number(raw.item.status);
 	return (
-		(status === STATUS_FINISHED || status === STATUS_ARCHIVED) &&
+		isReadOnlyLiveChatStatus(raw.item.status) &&
 		getModality(raw as ModalityInput) === Modality.LIVE_CHAT
 	);
+};
+
+/** The statuses in which a live chat is read-only: ended (3) or archived (4). */
+export const isReadOnlyLiveChatStatus = (status: unknown): boolean => {
+	const value = Number(status);
+	return value === STATUS_FINISHED || value === STATUS_ARCHIVED;
 };
 
 /** An open session carries `item`; a list row carries `session` or `chat`. */

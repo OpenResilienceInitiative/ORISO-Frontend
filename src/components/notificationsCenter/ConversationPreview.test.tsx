@@ -1796,6 +1796,18 @@ describe('ConversationPreview (#1824): writable through the chat rows and compos
 			);
 		});
 
+		// An ended live chat cannot be replied to anywhere (Frank, 11 Dec 2026).
+		it('liveChatEnded: says the chat has ended, no "open to reply" promise', () => {
+			conversation();
+			open({ access: { capabilities: readOnly('liveChatEnded') } });
+			expect(
+				screen.getByText('archive.submitInfo.liveChatMessage')
+			).toBeTruthy();
+			expect(
+				screen.queryByRole('button', { name: t('openToReply') })
+			).toBeNull();
+		});
+
 		it.each(['supervisor', 'teamClosed', 'notJoined', 'coAccess'] as const)(
 			'%s: no "open to reply" promise',
 			(reason) => {

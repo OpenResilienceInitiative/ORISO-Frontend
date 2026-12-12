@@ -58,7 +58,10 @@ import {
 	SESSION_LIST_TYPES
 } from '../session/sessionHelpers';
 import { getModality, Modality } from '../session/getModality';
-import { isFinishedLiveChat } from '../sessionsList/finishedLiveChat';
+import {
+	isFinishedLiveChat,
+	isReadOnlyLiveChat
+} from '../sessionsList/finishedLiveChat';
 import { Overlay, OVERLAY_FUNCTIONS } from '../overlay/Overlay';
 import {
 	archiveSessionSuccessOverlayItem,
@@ -804,8 +807,12 @@ export const SessionMenu = (props: SessionMenuProps) => {
 	const isAudioCallsEnabled = callGates.audio && !isPracticing;
 	const isVideoCallsEnabled = callGates.video && !isPracticing;
 
+	// Frank, 11 Dec 2026: an ended or archived live chat is read-only; no
+	// call goes into it (side rooms have their own controls).
+	const isEndedLiveChat = isReadOnlyLiveChat(activeSession);
 	const hasVideoCallFeatures = () =>
 		!isRejectedCase &&
+		!isEndedLiveChat &&
 		hasUserAuthority(AUTHORITIES.CONSULTANT_DEFAULT, userData) &&
 		(activeSession.isSession || activeSession.isGroup) && // 🎯 Enable for both 1-on-1 AND group chats
 		type !== SESSION_LIST_TYPES.ENQUIRY &&
@@ -848,7 +855,7 @@ export const SessionMenu = (props: SessionMenuProps) => {
 
 	const handleStartVideoCall = async (isVideoActivated: boolean = false) => {
 		setOfferedCall(null);
-		if (isRejectedCase) return;
+		if (isRejectedCase || isEndedLiveChat) return;
 		// The trigger lives in `call/startRoomCall.ts` because the side room needs
 		// the same steps against a different Matrix room. One implementation
 		// serves both callers.

@@ -233,6 +233,32 @@ describe('the durable call action in an actual message row', () => {
 		expect(callManagerSpies.startCall).not.toHaveBeenCalled();
 	});
 
+	it('keeps the join action in a side room of an ended live chat', () => {
+		const baseSession = mockActiveSession1on1();
+		const activeSession = {
+			...baseSession,
+			item: { ...baseSession.item, status: 3, conversationType: 'LIVE_CHAT' }
+		};
+		render(
+			<MessageContextShell activeSession={activeSession}>
+				<MessageItemComponent
+					{...mockMessageItemComponentProps({
+						rid: '!supervision-side-room:oriso.invalid',
+						callLifecycle: {
+							callId: 'side-room-call',
+							roomRef: '!supervision-side-room:oriso.invalid',
+							callRoomId: '!side-media:oriso.invalid',
+							callType: 'video',
+							state: 'running',
+							participants: []
+						}
+					})}
+				/>
+			</MessageContextShell>
+		);
+		expect(screen.queryByRole('button')).not.toBeNull();
+	});
+
 	it('offers no call join in the embedded Activity Timeline preview (#1824)', () => {
 		const activeSession = mockActiveSession1on1();
 		render(
