@@ -87,7 +87,9 @@ describe('invite link for the current host (#1499)', () => {
 			location: { origin: 'https://predev.example.org' }
 		});
 		const link = currentHostGroupChatInviteLink(4711, undefined, TOKEN);
-		expect(link).toBe(`https://predev.example.org/login#gc=4711.${TOKEN}`);
+		expect(link).toBe(
+			`https://predev.example.org/login#gc=4711.${TOKEN}`
+		);
 		expect(link).not.toContain('app.oriso.org');
 	});
 
@@ -175,9 +177,7 @@ describe('invite token out of the address (#1684)', () => {
 			TOKEN
 		) as string;
 		const url = new URL(link);
-		expect(`${url.origin}${url.pathname}${url.search}`).not.toContain(
-			TOKEN
-		);
+		expect(`${url.origin}${url.pathname}${url.search}`).not.toContain(TOKEN);
 		expect(url.searchParams.get('gcid')).toBeNull();
 		expect(url.hash).toBe(`#gc=19.${TOKEN}`);
 	});
