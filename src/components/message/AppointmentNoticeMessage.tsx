@@ -39,7 +39,8 @@ import { GroupChatCalendarPopover } from '../groupChat/GroupChatCalendarMenu';
 import { useTenant } from '../../globalState/provider/TenantProvider';
 import { useResponsive } from '../../hooks/useResponsive';
 import { NOTIFICATION_SETTINGS_PATH } from '../profile/notificationSettingsPath';
-import { askerEmailNotificationsPermitted } from '../profile/EmailNotifications/emailNotificationAccess';
+import { notificationChannelPolicy } from '../erstantwort/notificationChannelPolicy';
+import { notificationConversationType } from '../erstantwort/notificationConversationType';
 import {
 	isSupported as notificationsSupported,
 	requestNotificationPermissionSafe
@@ -202,8 +203,6 @@ export interface AppointmentNoticeMessageProps {
 	 * the caller opens the reminder dialog. Absent: the ⋮ stays off.
 	 */
 	onRemind?: () => void;
-	/** A reminder is set: the ⋮ entry says so. */
-	hasReminder?: boolean;
 }
 
 /** Without an end the export assumes the calendar's usual hour. */
@@ -222,8 +221,7 @@ export const AppointmentNoticeMessage = ({
 	canAddToCalendar = false,
 	canShare = false,
 	webShare,
-	onRemind,
-	hasReminder = false
+	onRemind
 }: AppointmentNoticeMessageProps) => {
 	const [menuAnchor, setMenuAnchor] = useState<HTMLElement | null>(null);
 	const [share] = useState<WebShare | null>(() =>
@@ -480,11 +478,7 @@ export const AppointmentNoticeMessage = ({
 							<NotificationsActiveOutlinedIcon fontSize="small" />
 						</ListItemIcon>
 						<ListItemText>
-							{t(
-								hasReminder
-									? 'message.appointmentReminder.menuEdit'
-									: 'message.appointmentReminder.menu'
-							)}
+							{t('message.appointmentReminder.title')}
 						</ListItemText>
 					</MenuItem>
 				</Menu>
@@ -611,10 +605,23 @@ const BoundAppointmentNoticeCard = ({
 		AUTHORITIES.CONSULTANT_DEFAULT,
 		userData
 	);
-	// E-mail only with an address and where the Träger allows it (#1979).
+	const conversationType =
+		sessionId === activeSession?.item?.id
+			? notificationConversationType(activeSession)
+			: undefined;
+	const preferences = userData?.emailNotifications;
 	const emailAvailable =
-		Boolean(userData?.email) &&
-		(isConsultant || askerEmailNotificationsPermitted(tenant?.settings));
+		tenant != null &&
+		tenant.settings?.featureSystemNotificationEmailsEnabled !== false &&
+		Boolean(userData?.email?.trim()) &&
+		preferences?.emailNotificationsEnabled === true &&
+		preferences.settings?.appointmentNotificationEnabled === true &&
+		(isConsultant ||
+			(hasUserAuthority(AUTHORITIES.ASKER_DEFAULT, userData) &&
+				!userData?.temporaryAccount &&
+				Boolean(conversationType) &&
+				notificationChannelPolicy(tenant.settings, conversationType)
+					.emailAllowed));
 	const pushState: PushState = notificationsSupported()
 		? Notification.permission
 		: 'denied';
@@ -653,7 +660,6 @@ const BoundAppointmentNoticeCard = ({
 						}
 					: undefined
 			}
-			hasReminder={Boolean(reminder)}
 			onCreateNew={loan?.open}
 			onOpenCalendar={
 				'slot' in notice
