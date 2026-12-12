@@ -1,0 +1,36 @@
+// WCAG 1.4.4: the viewport no longer blocks pinch zoom. iOS zooms into a
+// text field whose font is smaller than 16 px as soon as it gets focus,
+// which is why zoom used to be switched off. On touch screens every text
+// field therefore uses at least 16 px (Frank, 11 Dec 2026). `!important`
+// on purpose: component classes set smaller sizes, and one missed field
+// would bring the jump back. Desktop sizes stay as designed.
+// The floor is `calc(1in / 6)`, exactly 16 CSS px: not `16px`, which the
+// build rewrites to 1rem, and not `1rem`, which follows the personal text
+// size and drops to 12 px at 75 %. Larger text sizes still win via max().
+@media (pointer: coarse) {
+	input:not(
+		[type='checkbox'],
+		[type='radio'],
+		[type='range'],
+		[type='button'],
+		[type='submit'],
+		[type='reset'],
+		[type='file'],
+		[type='color'],
+		[type='image']
+	),
+	select,
+	textarea,
+	[contenteditable='true'] {
+		font-size: max(1em, calc(1in / 6)) !important;
+	}
+
+	// The composer keeps its own size token (a host may set it larger),
+	// floored at 16 px the same way; `1em` would be the parent's size.
+	.tiptap-composer__content .ProseMirror[contenteditable='true'] {
+		font-size: max(
+			var(--composer-font-size, 1em),
+			calc(1in / 6)
+		) !important;
+	}
+}

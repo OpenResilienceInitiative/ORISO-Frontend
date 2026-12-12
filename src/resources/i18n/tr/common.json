@@ -5176,6 +5176,10 @@
 			"input": {
 				"note": "Burada gönderdiğiniz mesajları yalnızca danışmanlar görebilir."
 			}
+		},
+		"announcement": {
+			"newMessage": "{{name}} kişisinden yeni mesaj: {{text}}",
+			"newMessageNoText": "{{name}} kişisinden yeni mesaj"
 		}
 	},
 	"sessionList": {

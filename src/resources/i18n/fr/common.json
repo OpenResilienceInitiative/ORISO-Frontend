@@ -5176,6 +5176,10 @@
 			"input": {
 				"note": "Les messages que vous envoyez ici ne sont visibles que par les conseiller·ères."
 			}
+		},
+		"announcement": {
+			"newMessage": "Nouveau message de {{name}} : {{text}}",
+			"newMessageNoText": "Nouveau message de {{name}}"
 		}
 	},
 	"sessionList": {
