@@ -2704,6 +2704,11 @@
 				}
 			},
 			"caseHandoverGranted": {
+				"handBack": {
+					"title": "ኣማኻሪኹም ደጊሙ ምሳኹም ኣሎ",
+					"text": "ኣማኻሪኹም {{toConsultantName}} ደጊሙ ምሳኹም ኣሎ።",
+					"textNoName": "ናይ ቀደም ኣማኻሪኹም ደጊሙ ምሳኹም ኣሎ።"
+				},
 				"title": "ሓድሽ ኣማኻሪ ነቲ ጉዳይ ተረኪብዎ",
 				"text": "እቲ ፍቓድ ዘለዎ ናይ ጉዳይ ምትሕልላፍ ተመዝጊቡ።",
 				"coAccess": {
@@ -4730,6 +4735,9 @@
 			"explanation": "መብርሂ፦ {{explanation}}",
 			"tookOverTitle": "ሓድሽ ኣማኻሪ ነቲ ጉዳይኩም ተረኪብዎ",
 			"tookOverBody": "ካብ ሕጂ ንደሓር {{advisor}} ምኽርኹም ይቕጽል።",
+			"handBackTitle": "ኣማኻሪኹም ደጊሙ ምሳኹም ኣሎ",
+			"handBackBody": "ኣማኻሪኹም {{advisor}} ደጊሙ ምሳኹም ኣሎ።",
+			"handBackBodyNoName": "ናይ ቀደም ኣማኻሪኹም ደጊሙ ምሳኹም ኣሎ።",
 			"noActionNeeded": "ተወሳኺ ክትገብሩዎ ዘለኩም የለን",
 			"importantTitle": "ኣገዳሲ መልእኽቲ",
 			"supervisionTitle": "ምክትታል ተነቓቒሑ!",
@@ -9659,6 +9667,15 @@
 			"confirm": "ብሓቂ ይውጻእ?"
 		},
 		"replace": {
+			"failed": "ለውጢ ኣይተቐመጠን",
+			"keep_permanent": "ንሓዋሩ ኣረክብ",
+			"take_back": "ምለስ",
+			"later": "ድሒሩ",
+			"standIn": "ተካኢ",
+			"returns": "ናብ ምክትታል ክትምለስ?",
+			"temporary": "ግዝያዊ",
+			"permanent": "ቀዋሚ",
+			"duration": "ግዜ ምትካእ",
 			"notifyClient": "ንሓታቲ ምኽሪ ብዛዕባ እቲ ለውጢ ኣፍልጥ",
 			"done": "ተቐይሩ: {{from}} → {{to}}። ኣብ ዕላል ቁጽጽር መዘኻኸሪ ኣሎ።",
 			"action": "ቀይር",

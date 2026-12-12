@@ -10,6 +10,7 @@
  * by their sentence, in every language the app shipped them in.
  */
 
+import { isString } from 'lodash';
 import {
 	APPOINTMENT_KINDS,
 	type AppointmentKind
@@ -36,6 +37,8 @@ export type AppointmentNotice = (
 			kind: AppointmentNoticeKind;
 			/** From the payload: worded by the reader. */
 			slot: AppointmentNoticeSlot;
+			appointmentId?: string;
+			groupAppointment?: boolean;
 			/** A move: where it stood before. */
 			previous?: AppointmentNoticeSlot;
 	  }
@@ -57,7 +60,7 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 	!!value && typeof value === 'object' && !Array.isArray(value);
 
 const toDate = (value: unknown): Date | undefined => {
-	if (typeof value !== 'string' || !value.trim()) return undefined;
+	if (!isString(value)) return undefined;
 	const date = new Date(value);
 	return Number.isFinite(date.getTime()) ? date : undefined;
 };
@@ -83,7 +86,8 @@ export const buildAppointmentNoticePayload = ({
 	previousEnd,
 	description,
 	groupAppointment = false,
-	newModality
+	newModality,
+	appointmentId
 }: {
 	kind: AppointmentNoticeKind;
 	start: Date;
@@ -95,6 +99,7 @@ export const buildAppointmentNoticePayload = ({
 	/** A group appointment (UserService#1845); see `AppointmentNotice`. */
 	groupAppointment?: boolean;
 	newModality?: AppointmentKind;
+	appointmentId?: string;
 }): string =>
 	JSON.stringify({
 		type: SYSTEM_NOTIFICATION_APPOINTMENT,
@@ -105,6 +110,7 @@ export const buildAppointmentNoticePayload = ({
 			...(groupAppointment &&
 				kind === 'moved' &&
 				newModality && { newModality }),
+			...(appointmentId && { appointmentId }),
 			start: start.toISOString(),
 			...(end && { end: end.toISOString() }),
 			...(kind === 'moved' &&
@@ -129,6 +135,11 @@ export const parseAppointmentNoticePayload = (
 	if (!KINDS.includes(kind)) return null;
 	const slot = toSlot(appointment.start, appointment.end);
 	if (!slot) return null;
+	const appointmentId = isString(appointment.appointmentId)
+		? appointment.appointmentId
+		: undefined;
+	if (appointment.appointmentId !== undefined && !appointmentId?.trim())
+		return null;
 	const previous =
 		kind === 'moved'
 			? toSlot(appointment.previousStart, appointment.previousEnd)
@@ -146,7 +157,8 @@ export const parseAppointmentNoticePayload = (
 		...(newModality && { newModality }),
 		...(appointment.groupAppointment === true && {
 			groupAppointment: true
-		})
+		}),
+		...(appointmentId && { appointmentId })
 	};
 };
 

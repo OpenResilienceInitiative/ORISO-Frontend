@@ -13,6 +13,7 @@ import {
 import { v4 as uuid } from 'uuid';
 import { t } from 'i18next';
 import { sendNotification } from '../../utils/notificationHelpers';
+import { osNotificationTitleTemplate } from '../../components/notificationsCenter/eventDescriptors/renderEventStrings';
 import { parseJwt } from '../../utils/parseJWT';
 import {
 	IncomingVideoCallProps,
@@ -786,7 +787,9 @@ export function NotificationsProvider(props) {
 			// copy server text or decrypted counselling content to the lock screen.
 			try {
 				sendNotification(
-					t(descriptor.titleTemplate, { senderDisplayName: '' }),
+					t(osNotificationTitleTemplate(descriptor, event.params), {
+						senderDisplayName: ''
+					}),
 					{
 						family: descriptor.family,
 						eventType: event.eventType,

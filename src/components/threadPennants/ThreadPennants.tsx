@@ -79,7 +79,7 @@ export const ThreadPennants = ({
 		)
 		.join('|');
 
-	const { visible, hidden, compact } = useMeasuredOverflow({
+	const { visible, hidden, compact, minWidth } = useMeasuredOverflow({
 		rowRef,
 		measureRef,
 		compactMeasureRef,
@@ -292,6 +292,8 @@ export const ThreadPennants = ({
 				compact && 'roomThreadPennants--compact'
 			)}
 			ref={rowRef}
+			// Room for the open pennant and "+n" even beside a long centre name.
+			style={minWidth > 0 ? { minInlineSize: minWidth } : undefined}
 			data-cy="session-header-thread-pennants"
 		>
 			{visible.map((index) => renderPennant(threads[index], false))}

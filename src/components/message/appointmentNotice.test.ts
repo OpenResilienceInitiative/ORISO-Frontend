@@ -286,3 +286,19 @@ describe('the calendar day in the link', () => {
 		}
 	);
 });
+
+it('preserves a stored appointment ID and rejects an invalid supplied ID instead of treating it as a legacy notice', () => {
+	const payload = JSON.parse(
+		buildAppointmentNoticePayload({
+			kind: 'created',
+			start: new Date('2030-01-01'),
+			description: 'Booked',
+			appointmentId: 'a1'
+		})
+	);
+	expect(parseAppointmentNoticePayload(payload)).toMatchObject({
+		appointmentId: 'a1'
+	});
+	payload.appointment.appointmentId = 42;
+	expect(parseAppointmentNoticePayload(payload)).toBeNull();
+});

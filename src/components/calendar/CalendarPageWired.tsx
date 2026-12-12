@@ -833,13 +833,15 @@ const ScopedCalendar = ({
 		start: Date,
 		end: Date,
 		/** A move: where it stood, for the chat card's old → new. */
-		previous?: { start: string | Date; end: string | Date }
+		previous?: { start: string | Date; end: string | Date },
+		appointmentId?: string
 	) =>
 		sendNotice({
 			kind,
 			start,
 			end,
 			sessionId,
+			appointmentId,
 			matrixRoomId: conversationOf(sessionId)?.matrixRoomId,
 			...(previous && {
 				previousStart: new Date(previous.start),
@@ -960,18 +962,20 @@ const ScopedCalendar = ({
 		/* The 1:1's save path: the appointment with its Art, then the
 		   invitation that meets at it ("Weitere Personen per Link"). */
 		let invitation: DirectLink | undefined;
+		let appointmentId: string | undefined;
 		try {
-			invitation = (
-				await saveAppointmentInvitation({
-					sessionId: first.sessionId,
-					slot: { start: first.start, end: first.end },
-					kind: first.kind,
-					link: first.link ?? null
-				})
-			).invitation;
+			const result = await saveAppointmentInvitation({
+				sessionId: first.sessionId,
+				slot: { start: first.start, end: first.end },
+				kind: first.kind,
+				link: first.link ?? null
+			});
+			invitation = result.invitation;
+			appointmentId = result.appointmentId;
 		} catch (cause) {
 			if (!(cause instanceof InvitationAfterAppointmentError))
 				throw cause;
+			appointmentId = cause.appointmentId;
 			// The appointment stands; only the link is missing.
 			appSnackbarStack.enqueue(
 				invitationErrorEntry({
@@ -989,7 +993,14 @@ const ScopedCalendar = ({
 			notifyDirectLinksChanged();
 			setSharedInvitation(invitation);
 		}
-		await notice('created', first.sessionId, first.start, first.end);
+		await notice(
+			'created',
+			first.sessionId,
+			first.start,
+			first.end,
+			undefined,
+			appointmentId
+		);
 	};
 
 	/* "Neue Person per Direkteinladung …": door A with the calendar's slot. */
@@ -1039,7 +1050,14 @@ const ScopedCalendar = ({
 					entry.id,
 					slot
 				);
-				await notice('moved', entry.sessionId, start, end, entry);
+				await notice(
+					'moved',
+					entry.sessionId,
+					start,
+					end,
+					entry,
+					entry.id
+				);
 			}
 		} finally {
 			afterChange();
@@ -1081,7 +1099,14 @@ const ScopedCalendar = ({
 		try {
 			await apiMoveSessionAppointment(entry.sessionId, entry.id, slot);
 			if (timeChanged)
-				await notice('moved', entry.sessionId, start, end, entry);
+				await notice(
+					'moved',
+					entry.sessionId,
+					start,
+					end,
+					entry,
+					entry.id
+				);
 		} finally {
 			afterChange();
 		}
@@ -1237,7 +1262,8 @@ const ScopedCalendar = ({
 				before ??
 					(proposal.entryStart && proposal.entryEnd
 						? { start: proposal.entryStart, end: proposal.entryEnd }
-						: undefined)
+						: undefined),
+				proposal.entryId
 			);
 	};
 
