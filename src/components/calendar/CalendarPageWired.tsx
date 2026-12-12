@@ -836,8 +836,9 @@ const ScopedCalendar = ({
 				kind: kindToApi(first.kind ?? 'video')
 			});
 			afterChange();
+			// Not awaited, like the 1:1 notice below.
 			if (created?.matrixRoomId && typeof created.chatId === 'number')
-				await sendNotice({
+				void sendNotice({
 					kind: 'created',
 					start: first.start,
 					end: first.end,
@@ -881,7 +882,11 @@ const ScopedCalendar = ({
 			notifyDirectLinksChanged();
 			setSharedInvitation(invitation);
 		}
-		await notice(
+		// The appointment is stored: the dialog closes now. The encrypted chat
+		// notice takes seconds and reports its own failure; awaiting it kept
+		// the dialog open, where the reloaded entries made it offer "Create
+		// anyway" for the appointment it had just saved.
+		void notice(
 			'created',
 			first.sessionId,
 			first.start,
