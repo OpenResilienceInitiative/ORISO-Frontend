@@ -36,6 +36,8 @@ import {
 } from '../../../globalState/provider/RegistrationProvider';
 import { apiGetTopicsData } from '../../../api/apiGetTopicsData';
 import { apiGetTopicGroups } from '../../../api/apiGetTopicGroups';
+import { apiGetAgencyTopicsAvailable } from '../../../api/apiGetAgencyTopicsAvailable';
+import { filterTopicsWithActiveAgency } from '../../../utils/filterTopicsWithActiveAgency';
 import { TopicsDataInterface } from '../../../globalState/interfaces/TopicsDataInterface';
 import { Loading } from '../../../components/app/Loading';
 import TaskAltIcon from '@mui/icons-material/TaskAlt';
@@ -60,7 +62,7 @@ export const TopicSelection: FC<{
 	nextStepUrl: string;
 	onNextClick(): void;
 }> = ({ onChange }) => {
-	const { setDisabledNextButton, registrationData } =
+	const { setDisabledNextButton, registrationData, updateRegistrationData } =
 		useContext(RegistrationContext);
 	const {
 		topic: preselectedTopic,
@@ -72,9 +74,49 @@ export const TopicSelection: FC<{
 	const [value, setValue] = useState<number | undefined>(
 		registrationData?.mainTopicId || undefined
 	);
-	const [topicGroups, setTopicGroups] =
+	const [reloadKey, setReloadKey] = useState<number>(0);
+	/* Topics and groups as loaded; what is shown is derived below once the
+	   answer which topics have an active agency arrives (FE#2926). */
+	const [allTopicGroups, setTopicGroups] =
 		useState<RegistrationTopicPresentationGroup[]>();
-	const [topics, setTopics] = useState<TopicsDataInterface[]>();
+	const [allTopics, setTopics] = useState<TopicsDataInterface[]>();
+	/* Frank, 11 Dec 2026 (FE#2926): on the platform path only topics with at
+	   least one active agency are offered. A link to an agency, a counsellor
+	   or a topic already shows that one's own topics. The answer is optional:
+	   the full list shows at once and is narrowed when it arrives; no answer,
+	   an error or an empty list keeps every topic. */
+	const isPlatformPath =
+		!preselectedAgency && !preselectedConsultant && !preselectedTopic;
+	const [availableTopicIds, setAvailableTopicIds] = useState<number[] | null>(
+		null
+	);
+	const topics = useMemo(
+		() =>
+			allTopics &&
+			filterTopicsWithActiveAgency(
+				allTopics,
+				isPlatformPath ? availableTopicIds : null
+			),
+		[allTopics, availableTopicIds, isPlatformPath]
+	);
+	/* Groups are built from every topic (the built-in clusters match on the
+	   whole catalogue); then the placements without an active agency go, and
+	   a group left empty goes with them. */
+	const topicGroups = useMemo(() => {
+		if (!allTopicGroups || !topics || topics === allTopics) {
+			return allTopicGroups;
+		}
+		const offered = new Set(topics.map(({ id }) => id));
+		return allTopicGroups
+			.map((topicGroup) => ({
+				...topicGroup,
+				topicIds: topicGroup.topicIds.filter((id) => offered.has(id)),
+				topics: topicGroup.topics.filter((placement) =>
+					offered.has(placement.topic.id)
+				)
+			}))
+			.filter((topicGroup) => topicGroup.topics.length > 0);
+	}, [allTopicGroups, allTopics, topics]);
 	const [listView, setListView] = useState<boolean>(false);
 	const [topicGroupId, setTopicGroupId] = useState<number | undefined>(
 		registrationData?.topicGroupId || undefined
@@ -82,8 +124,55 @@ export const TopicSelection: FC<{
 	const [selectedPlacementId, setSelectedPlacementId] = useState<
 		string | undefined
 	>();
+	/* A pick no active agency offers any more — restored from an earlier visit
+	   or made before the answer arrived — is cleared, with its category and
+	   picture, so nobody walks on with a topic nobody serves (FE#2926). An
+	   empty answer means "unknown" and clears nothing. Kept in a ref so the
+	   answer, whenever it arrives, sees the current pick. */
+	const clearUnofferedPick = (ids: number[]) => {
+		if (!ids.length) return;
+		const isOffered = (id?: number) => id == null || ids.includes(id);
+		const registeredTopicId = registrationData?.mainTopic?.id;
+		if (isOffered(value) && isOffered(registeredTopicId)) return;
+		setValue(undefined);
+		setTopicGroupId(undefined);
+		setSelectedPlacementId(undefined);
+		setDisabledNextButton(true);
+		onChange({
+			mainTopic: undefined,
+			topicGroupId: undefined,
+			topicIcon: undefined
+		});
+		if (!isOffered(registeredTopicId)) {
+			updateRegistrationData?.({
+				mainTopic: undefined,
+				mainTopicId: undefined,
+				topicGroupId: undefined,
+				topicIcon: undefined
+			});
+		}
+	};
+	const clearUnofferedPickRef = useRef(clearUnofferedPick);
+	useEffect(() => {
+		clearUnofferedPickRef.current = clearUnofferedPick;
+	});
+	useEffect(() => {
+		if (!isPlatformPath) {
+			return;
+		}
+		let cancelled = false;
+		apiGetAgencyTopicsAvailable()
+			.then((ids) => {
+				if (cancelled) return;
+				setAvailableTopicIds(ids);
+				clearUnofferedPickRef.current(ids);
+			})
+			.catch(() => undefined);
+		return () => {
+			cancelled = true;
+		};
+	}, [isPlatformPath, reloadKey]);
 	const [loadError, setLoadError] = useState<boolean>(false);
-	const [reloadKey, setReloadKey] = useState<number>(0);
 	const [expandedTopicGroupIds, setExpandedTopicGroupIds] = useState<
 		number[]
 	>([]);

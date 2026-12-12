@@ -1,16 +1,25 @@
 // @vitest-environment oriso-jsdom
 import * as React from 'react';
 import {
+	act,
 	cleanup,
 	fireEvent,
 	render,
 	screen,
 	waitFor
 } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
+import {
+	afterEach,
+	beforeEach,
+	describe,
+	expect,
+	it,
+	vi
+} from 'vite-plus/test';
 import { TopicSelection } from './TopicSelection';
 import { apiGetTopicGroups } from '../../../api/apiGetTopicGroups';
 import { apiGetTopicsData } from '../../../api/apiGetTopicsData';
+import { apiGetAgencyTopicsAvailable } from '../../../api/apiGetAgencyTopicsAvailable';
 import { LocaleContext } from '../../../globalState/context/LocaleContext';
 import { RegistrationContext } from '../../../globalState/provider/RegistrationProvider';
 import type { RegistrationData } from '../../../globalState/provider/RegistrationProvider';
@@ -59,8 +68,13 @@ vi.mock('../../../api/apiGetTopicsData', () => ({
 	apiGetTopicsData: vi.fn()
 }));
 
+vi.mock('../../../api/apiGetAgencyTopicsAvailable', () => ({
+	apiGetAgencyTopicsAvailable: vi.fn()
+}));
+
 const apiGetTopicGroupsMock = vi.mocked(apiGetTopicGroups);
 const apiGetTopicsDataMock = vi.mocked(apiGetTopicsData);
+const apiGetAgencyTopicsAvailableMock = vi.mocked(apiGetAgencyTopicsAvailable);
 
 const topic = (id: number, name: string): TopicsDataInterface => ({
 	id,
@@ -184,6 +198,11 @@ const selectionIn = (locale: string) => (
 );
 
 describe('TopicSelection', () => {
+	beforeEach(() => {
+		// An older AgencyService without the endpoint: the full list stays.
+		apiGetAgencyTopicsAvailableMock.mockRejectedValue(new Error('404'));
+	});
+
 	afterEach(() => {
 		cleanup();
 		vi.clearAllMocks();
@@ -458,5 +477,202 @@ describe('TopicSelection', () => {
 
 		await waitFor(() => expect(asked).toHaveLength(2));
 		expect(asked[1]).toBe('en');
+	});
+
+	/* Frank, 11 Dec 2026 (FE#2926): only topics with at least one active
+	   agency are offered; a category left without one is not shown. */
+	describe('only topics with an active agency', () => {
+		const groups = {
+			data: {
+				items: [
+					{
+						id: 1,
+						name: 'Geld',
+						icon: 'data:image/png;base64,AAAA',
+						topicIds: [9, 10]
+					},
+					{
+						id: 2,
+						name: 'Ankommen',
+						icon: 'data:image/png;base64,BBBB',
+						topicIds: [11]
+					}
+				]
+			}
+		};
+
+		it('hides topics without an active agency and the empty category', async () => {
+			apiGetTopicsDataMock.mockResolvedValue([
+				topic(9, 'Schuldenberatung'),
+				topic(10, 'Mietberatung'),
+				topic(11, 'Migration')
+			]);
+			apiGetTopicGroupsMock.mockResolvedValue(groups);
+			apiGetAgencyTopicsAvailableMock.mockResolvedValue([9, 10]);
+
+			renderTopicSelection();
+
+			fireEvent.click(await screen.findByText('Geld'));
+			expect(await screen.findByText('Schuldenberatung')).toBeDefined();
+			expect(screen.getByText('Mietberatung')).toBeDefined();
+			expect(screen.queryByText('Ankommen')).toBeNull();
+			expect(screen.queryByText('Migration')).toBeNull();
+		});
+
+		it('keeps every topic when the endpoint is unavailable', async () => {
+			apiGetTopicsDataMock.mockResolvedValue([
+				topic(9, 'Schuldenberatung'),
+				topic(11, 'Migration')
+			]);
+			apiGetTopicGroupsMock.mockResolvedValue(groups);
+			apiGetAgencyTopicsAvailableMock.mockRejectedValue(new Error('404'));
+
+			renderTopicSelection();
+
+			expect(await screen.findByText('Geld')).toBeDefined();
+			fireEvent.click(screen.getByText('Ankommen'));
+			expect(await screen.findByText('Migration')).toBeDefined();
+		});
+
+		it('keeps every topic when the answer is an empty list', async () => {
+			apiGetTopicsDataMock.mockResolvedValue([
+				topic(9, 'Schuldenberatung'),
+				topic(11, 'Migration')
+			]);
+			apiGetTopicGroupsMock.mockResolvedValue(groups);
+			apiGetAgencyTopicsAvailableMock.mockResolvedValue([]);
+
+			renderTopicSelection();
+
+			expect(await screen.findByText('Geld')).toBeDefined();
+			await waitFor(() =>
+				expect(apiGetAgencyTopicsAvailableMock).toHaveBeenCalled()
+			);
+			await act(async () => undefined);
+			expect(screen.getByText('Ankommen')).toBeDefined();
+		});
+
+		it('shows every topic at once and narrows the list when the answer arrives', async () => {
+			apiGetTopicsDataMock.mockResolvedValue([
+				topic(9, 'Schuldenberatung'),
+				topic(11, 'Migration')
+			]);
+			apiGetTopicGroupsMock.mockResolvedValue(groups);
+			let answer: (ids: number[]) => void = () => undefined;
+			apiGetAgencyTopicsAvailableMock.mockReturnValue(
+				new Promise((resolve) => {
+					answer = resolve;
+				})
+			);
+
+			renderTopicSelection();
+
+			expect(await screen.findByText('Ankommen')).toBeDefined();
+			await act(async () => answer([9]));
+			await waitFor(() =>
+				expect(screen.queryByText('Ankommen')).toBeNull()
+			);
+			expect(screen.getByText('Geld')).toBeDefined();
+		});
+
+		it('clears a restored topic no active agency offers any more', async () => {
+			apiGetTopicsDataMock.mockResolvedValue([
+				topic(9, 'Schuldenberatung'),
+				topic(11, 'Migration')
+			]);
+			apiGetTopicGroupsMock.mockResolvedValue(groups);
+			apiGetAgencyTopicsAvailableMock.mockResolvedValue([9]);
+			const updateRegistrationData = vi.fn();
+			const setDisabledNextButton = vi.fn();
+
+			render(
+				<LocaleContext.Provider
+					value={{
+						locale: 'de',
+						initLocale: 'de',
+						setLocale: vi.fn(),
+						locales: ['de'],
+						selectableLocales: ['de']
+					}}
+				>
+					<RegistrationContext.Provider
+						value={{
+							registrationData: {
+								mainTopic: topic(11, 'Migration'),
+								topicGroupId: 2,
+								topicIcon: 'data:image/png;base64,BBBB'
+							} as RegistrationData,
+							setDisabledNextButton,
+							updateRegistrationData
+						}}
+					>
+						<TopicSelection
+							onChange={vi.fn()}
+							nextStepUrl="/next"
+							onNextClick={vi.fn()}
+						/>
+					</RegistrationContext.Provider>
+				</LocaleContext.Provider>
+			);
+
+			await waitFor(() =>
+				expect(updateRegistrationData).toHaveBeenCalledWith({
+					mainTopic: undefined,
+					mainTopicId: undefined,
+					topicGroupId: undefined,
+					topicIcon: undefined
+				})
+			);
+			expect(setDisabledNextButton).toHaveBeenLastCalledWith(true);
+		});
+
+		it("shows a linked agency's own topics without asking", async () => {
+			apiGetTopicsDataMock.mockResolvedValue([
+				topic(9, 'Schuldenberatung'),
+				topic(11, 'Migration')
+			]);
+			apiGetTopicGroupsMock.mockResolvedValue(groups);
+			apiGetAgencyTopicsAvailableMock.mockResolvedValue([9]);
+
+			render(
+				<LocaleContext.Provider
+					value={{
+						locale: 'de',
+						initLocale: 'de',
+						setLocale: vi.fn(),
+						locales: ['de'],
+						selectableLocales: ['de']
+					}}
+				>
+					<UrlParamsContext.Provider
+						value={{
+							agency: { id: 5, topicIds: [9, 11] } as never,
+							consultingType: null,
+							consultant: null,
+							topic: null,
+							loaded: true,
+							slugFallback: undefined,
+							zipcode: undefined
+						}}
+					>
+						<RegistrationContext.Provider
+							value={{
+								registrationData: {} as RegistrationData,
+								setDisabledNextButton: vi.fn()
+							}}
+						>
+							<TopicSelection
+								onChange={vi.fn()}
+								nextStepUrl="/next"
+								onNextClick={vi.fn()}
+							/>
+						</RegistrationContext.Provider>
+					</UrlParamsContext.Provider>
+				</LocaleContext.Provider>
+			);
+
+			expect(await screen.findByText('Migration')).toBeDefined();
+			expect(apiGetAgencyTopicsAvailableMock).not.toHaveBeenCalled();
+		});
 	});
 });

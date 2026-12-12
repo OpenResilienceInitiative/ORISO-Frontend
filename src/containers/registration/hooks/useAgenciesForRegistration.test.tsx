@@ -146,4 +146,22 @@ describe('useAgenciesForRegistration consulting type (FE#245)', () => {
 		await waitFor(() => expect(apiAgencySelection).toHaveBeenCalled());
 		expect(lastSearchParams()).toMatchObject({ consultingType: 0 });
 	});
+
+	/* Frank, 11 Dec 2026 (FE#2926): topics are always on; the tenant switches
+	   featureTopicsEnabled/topicsInRegistrationEnabled are gone. Without a
+	   chosen topic there is nothing to search for, whatever the tenant says. */
+	it('asks for no agencies while no topic is chosen, without tenant switches', async () => {
+		vi.mocked(useAppConfig).mockReturnValue(appConfig({}));
+
+		const { result } = renderHook(() =>
+			useAgenciesForRegistration({
+				topic: undefined as unknown as TopicsDataInterface,
+				postcode: undefined
+			})
+		);
+
+		await waitFor(() => expect(result.current.isLoading).toBe(false));
+		expect(apiAgencySelection).not.toHaveBeenCalled();
+		expect(result.current.agencies).toEqual([]);
+	});
 });

@@ -1,6 +1,6 @@
 import * as React from 'react';
 import { useEffect, useState } from 'react';
-import { useLocaleData, useTenant } from '../../globalState';
+import { useLocaleData } from '../../globalState';
 import {
 	AgencyDataInterface,
 	ConsultingTypeBasicInterface
@@ -43,7 +43,6 @@ export interface AgencySelectionProps {
 export const AgencySelection = (props: AgencySelectionProps) => {
 	const { t: translate } = useTranslation(['common', 'agencies']);
 	const { locale } = useLocaleData();
-	const tenantData = useTenant();
 	const settings = useAppConfig();
 	const [isLoading, setIsLoading] = useState(false);
 	const [postcodeFallbackLink, setPostcodeFallbackLink] = useState('');
@@ -64,9 +63,6 @@ export const AgencySelection = (props: AgencySelectionProps) => {
 
 	const isSelectedAgencyValidated = () =>
 		validPostcode() && typeof selectedAgency?.id === 'number';
-	const topicsAreRequired =
-		tenantData?.settings?.topicsInRegistrationEnabled &&
-		tenantData?.settings?.featureTopicsEnabled;
 
 	useEffect(() => {
 		setSelectedPostcode(props.initialPostcode || '');
@@ -146,16 +142,9 @@ export const AgencySelection = (props: AgencySelectionProps) => {
 					setIsLoading(true);
 					setSelectedAgency(null);
 					setPostcodeFallbackLink('');
-					// When we have the topics in in registration enabled to prevent for us doing the request
-					// we need to ensure that we've the mainTopicId is set
-					const isValidWhenTopicInRegistrationIsActive =
-						(topicsAreRequired && props.mainTopicId) ||
-						!tenantData?.settings?.topicsInRegistrationEnabled;
-
-					if (
-						validPostcode() &&
-						isValidWhenTopicInRegistrationIsActive
-					) {
+					// Topics are always on (Frank, 11 Dec 2026, FE#2926): no
+					// agency request before a topic is chosen.
+					if (validPostcode() && props.mainTopicId) {
 						const agencies = (
 							await apiAgencySelection({
 								postcode: selectedPostcode,
