@@ -91,7 +91,7 @@ export const tr: Record<EmailId, EmailContent> = {
 	},
 
 	'neue-nachricht-beratung': {
-		subject: '{{platformName}} üzerinde yeni mesaj',
+		subject: '{{platformName}} bünyesinde yeni mesaj',
 		preheader: 'Lütfen giriş yapın.',
 		headline: 'Sizin için yeni bir mesaj',
 		paragraphs: [
@@ -298,7 +298,7 @@ export const tr: Record<EmailId, EmailContent> = {
 	},
 
 	'rueckmeldung': {
-		subject: '{{platformName}} üzerinde yeni mesaj',
+		subject: '{{platformName}} bünyesinde yeni mesaj',
 		preheader: 'Lütfen giriş yapın.',
 		headline: 'Uzmanlar arası paylaşımda yeni geri bildirim',
 		paragraphs: [
@@ -312,7 +312,7 @@ export const tr: Record<EmailId, EmailContent> = {
 	},
 
 	'mitteilung': {
-		subject: '{{platformName}} üzerinde yeni mesaj',
+		subject: '{{platformName}} bünyesinde yeni mesaj',
 		preheader: 'Lütfen giriş yapın.',
 		headline: '{{messageHeadline}}',
 		paragraphs: ['{{messageBody}}'],

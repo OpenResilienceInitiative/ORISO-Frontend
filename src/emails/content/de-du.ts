@@ -85,7 +85,7 @@ export const deDu: Record<EmailId, EmailContent> = {
 	},
 
 	'neue-nachricht-beratung': {
-		subject: 'Neue Nachricht auf {{platformName}}',
+		subject: 'Neue Nachricht bei {{platformName}}',
 		preheader: 'Bitte melde dich an.',
 		headline: 'Eine neue Nachricht für dich',
 		paragraphs: [
@@ -293,7 +293,7 @@ export const deDu: Record<EmailId, EmailContent> = {
 	},
 
 	'rueckmeldung': {
-		subject: 'Neue Nachricht auf {{platformName}}',
+		subject: 'Neue Nachricht bei {{platformName}}',
 		preheader: 'Bitte melde dich an.',
 		headline: 'Neue Rückmeldung im Fachaustausch',
 		paragraphs: [
@@ -308,7 +308,7 @@ export const deDu: Record<EmailId, EmailContent> = {
 	},
 
 	'mitteilung': {
-		subject: 'Neue Nachricht auf {{platformName}}',
+		subject: 'Neue Nachricht bei {{platformName}}',
 		preheader: 'Bitte melde dich an.',
 		headline: '{{messageHeadline}}',
 		paragraphs: ['{{messageBody}}'],
