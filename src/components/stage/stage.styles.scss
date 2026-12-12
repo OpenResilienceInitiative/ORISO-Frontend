@@ -236,6 +236,23 @@ $animation-easing-title: cubic-bezier(0, 0, 0.5, 1);
 		}
 	}
 
+	// The Träger mark (ORISO-Frontend#2926, decision A): above the title in
+	// the headline block, clear of the lamp-map composition. Logos are drawn
+	// for a light ground, so they sit on a white plate, not the brand red. The
+	// plate stays white in dark mode too: the stage keeps the brand colour
+	// there, and `--m3-surface` would turn near-black under the logo.
+	&__tenantLogo {
+		align-self: center;
+		box-sizing: content-box;
+		max-width: 200px;
+		max-height: 56px;
+		margin-bottom: $grid-base-three;
+		padding: $grid-base $grid-base-two;
+		border-radius: $grid-base;
+		background-color: $text-invert;
+		object-fit: contain;
+	}
+
 	&__title {
 		margin-bottom: $grid-base;
 	}

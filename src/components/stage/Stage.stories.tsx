@@ -1,9 +1,15 @@
 import * as React from 'react';
 import { useState } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
+import { expect } from 'storybook/test';
 import { Stage } from './stage';
 import type { CarrierId } from './lampMap/carrierPresence';
 import { useLampMap } from './lampMap/useLampMap';
+import { TenantContext } from '../../globalState/provider/TenantProvider';
+import {
+	STORY_TRAEGER_LOGO,
+	storyTenant
+} from './__storybook__/traegerFixture';
 
 const meta: Meta<typeof Stage> = {
 	title: 'Login/Stage',
@@ -61,6 +67,94 @@ export const Default: Story = {
 			<Stage hasAnimation={false} isReady />
 		</div>
 	)
+};
+
+/**
+ * The Träger logo is back on the stage (ORISO-Frontend#2926, decision A,
+ * 11 Dec 2026), in the headline block above the title so the lamp-map
+ * composition in the centre stays clear.
+ */
+export const WithTraegerLogo: Story = {
+	render: () => (
+		<TenantContext.Provider
+			value={{
+				tenant: storyTenant(),
+				setTenant: () => {},
+				updateTenantSettings: () => {}
+			}}
+		>
+			<div style={{ height: '100vh' }}>
+				<Stage hasAnimation={false} isReady />
+			</div>
+		</TenantContext.Provider>
+	),
+	play: async ({ canvas, canvasElement }) => {
+		const logo = canvas.getByRole('img', { name: /Musterträger e\.V\./ });
+		await expect(logo).toBeVisible();
+		await expect(logo).toHaveAttribute('src', STORY_TRAEGER_LOGO);
+		const headline = canvasElement.querySelector('.stage__headline');
+		await expect(headline?.firstElementChild).toBe(logo);
+		await expect(canvas.getByRole('heading', { level: 1 })).toBeVisible();
+	}
+};
+
+/**
+ * Device in dark mode before sign-in: the page takes the dark palette, but the
+ * stage keeps the brand colour and the logo keeps its white plate, because
+ * logos are drawn for a light ground.
+ */
+export const WithTraegerLogoDarkDevice: Story = {
+	render: () => (
+		<TenantContext.Provider
+			value={{
+				tenant: storyTenant(),
+				setTenant: () => {},
+				updateTenantSettings: () => {}
+			}}
+		>
+			<div style={{ height: '100vh' }}>
+				<Stage hasAnimation={false} isReady />
+			</div>
+		</TenantContext.Provider>
+	),
+	beforeEach: () => {
+		const { body } = document;
+		const previous = body.style.getPropertyValue('--m3-surface');
+		// What SystemLoginAppearance writes on a dark device: a near-black surface.
+		body.style.setProperty('--m3-surface', 'rgb(20, 20, 22)');
+		body.setAttribute('data-oriso-login-dark', '');
+		return () => {
+			body.style.setProperty('--m3-surface', previous);
+			body.removeAttribute('data-oriso-login-dark');
+		};
+	},
+	play: async ({ canvas }) => {
+		const logo = canvas.getByRole('img', { name: /Musterträger e\.V\./ });
+		await expect(getComputedStyle(logo).backgroundColor).toBe(
+			'rgb(255, 255, 255)'
+		);
+	}
+};
+
+/** A Träger without a logo: the stage shows no mark, only title and claim. */
+export const TraegerWithoutLogo: Story = {
+	render: () => (
+		<TenantContext.Provider
+			value={{
+				tenant: storyTenant(''),
+				setTenant: () => {},
+				updateTenantSettings: () => {}
+			}}
+		>
+			<div style={{ height: '100vh' }}>
+				<Stage hasAnimation={false} isReady />
+			</div>
+		</TenantContext.Provider>
+	),
+	play: async ({ canvas }) => {
+		await expect(canvas.queryByRole('img')).toBeNull();
+		await expect(canvas.getByRole('heading', { level: 1 })).toBeVisible();
+	}
 };
 
 const CARRIERS: CarrierId[] = [

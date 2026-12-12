@@ -22,6 +22,7 @@ import { StageCarrierLogos } from './StageCarrierLogos';
 import { useTenant } from '../../globalState/provider/TenantProvider';
 import { useStageEffect } from './effects/useStageEffect';
 import { resolveTenantStageEffect } from './effects/tenantStageEffect';
+import { tenantLogoAlt, tenantLogoSrc } from '../../utils/tenantLogoSrc';
 
 export interface StageProps {
 	claim?: string;
@@ -44,6 +45,10 @@ export const Stage = ({
 	const legalLinks = useContext(LegalLinksContext);
 	const tenant = useTenant();
 	const stageClaim = claim || tenant?.content?.claim;
+	const logoSrc = tenantLogoSrc(tenant);
+	// A logo that fails to load is dropped, so no empty plate stays behind.
+	const [brokenLogo, setBrokenLogo] = useState<string>();
+	const tenantLogo = logoSrc === brokenLogo ? undefined : logoSrc;
 
 	const rootNodeRef = useRef<HTMLDivElement>(null);
 	const effectCanvasRef = useRef<HTMLCanvasElement>(null);
@@ -218,6 +223,14 @@ export const Stage = ({
 
 			<div className="stage__content">
 				<div className="stage__headline">
+					{tenantLogo && (
+						<img
+							className="stage__tenantLogo"
+							src={tenantLogo}
+							alt={tenantLogoAlt(translate, tenant?.name)}
+							onError={() => setBrokenLogo(tenantLogo)}
+						/>
+					)}
 					<Headline
 						className="stage__title"
 						semanticLevel="1"
@@ -237,8 +250,11 @@ export const Stage = ({
 				) : null}
 				{/* The centre of the panel belongs to the lamp-map composition.
 				    The tenant/association mark that used to sit here was removed
-				    on the owner's decision (2026-08-19): it doubled branding that
-				    already lives on the header and covered the composition. */}
+				    on the owner's decision (2026-08-19). That decision is
+				    overridden by ORISO-Frontend#2926, decision A (product owner,
+				    11 Dec 2026): the Träger logo is back on the stage, but in the
+				    headline block above the title, so it does not cover the
+				    composition. The association mark stays off the stage. */}
 				<StageCarrierLogos
 					allowed={tenant?.theming?.associationLogos}
 					onHighlight={lampMap.setCarrier}

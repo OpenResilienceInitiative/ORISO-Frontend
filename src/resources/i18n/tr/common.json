@@ -199,6 +199,7 @@
 		"info": "Bilgi",
 		"or": "veya",
 		"logo": "Logo",
+		"tenantLogoAlt": "{{name}} logosu",
 		"scrollPrevious": "Önceki",
 		"scrollNext": "Sonraki"
 	},

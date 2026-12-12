@@ -196,6 +196,7 @@
 		},
 		"wait": "Please wait",
 		"logo": "Logo",
+		"tenantLogoAlt": "{{name}} logo",
 		"scrollPrevious": "Previous",
 		"scrollNext": "Next"
 	},

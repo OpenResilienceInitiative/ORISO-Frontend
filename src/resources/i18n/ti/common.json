@@ -199,6 +199,7 @@
 		"info": "ሓበሬታ",
 		"or": "ወይ",
 		"logo": "Logo",
+		"tenantLogoAlt": "ምልክት {{name}}",
 		"scrollPrevious": "ዝሓለፈ",
 		"scrollNext": "ዝቕጽል"
 	},
