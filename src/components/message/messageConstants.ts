@@ -1,3 +1,4 @@
+import { askerNameOf } from '../../utils/askerHandle';
 import {
 	FurtherCounsellingNotice,
 	parseFurtherCounsellingNotice
@@ -117,6 +118,63 @@ export const chatEndedTextKey = (
 	if (endedBy === 'ADVICE_SEEKER') return 'message.userLeftChat';
 	if (endedBy === 'CONSULTANT') return 'message.consultantLeftChat';
 	return viewerIsConsultant ? 'message.userLeftChat' : 'message.chatEnded';
+};
+
+/**
+ * The advice seeker of the session a notice is shown in, as the session list
+ * knows them (`SessionUserInterface`). Structural, so this module stays free
+ * of the session store.
+ */
+export type LeftChatSessionAsker = {
+	username?: string | null;
+	displayName?: string | null;
+	deleted?: boolean;
+	temporaryAccount?: { deleted?: boolean } | null;
+};
+
+/**
+ * The name for "{name} has left the chat", or '' for the role wording.
+ *
+ * Any room member can post a `[SYSTEM_NOTIFICATION]` body, so the notice's
+ * `username` is never shown as such: it only says WHICH person left, and is
+ * accepted when it is the session's own advice seeker. That person is then
+ * named as the rest of the session names them (alias first, then the
+ * username), and not at all once their account or guest account is deleted
+ * (the header reads "Guest (deleted)" then).
+ */
+export const leftChatAskerName = (
+	noticeUsername: string | null | undefined,
+	asker: LeftChatSessionAsker | null | undefined
+): string => {
+	if (!asker || asker.deleted === true || asker.temporaryAccount?.deleted)
+		return '';
+	const named = askerNameOf(noticeUsername);
+	if (!named || named !== askerNameOf(asker.username)) return '';
+	return askerNameOf(asker.displayName) || named;
+};
+
+/**
+ * The "chat ended" line in words. Where the counsellor would read the role
+ * ("User has left the chat"), the session's advice seeker the notice names is
+ * shown by name instead (FE#2346: no placeholder where a person is meant).
+ * Without the session's asker, for a handle or for anyone else, the role
+ * wording stays.
+ */
+export const chatEndedText = (
+	translate: (key: string, values?: { name: string }) => string,
+	endedBy: ChatEndedBy | null,
+	viewerIsConsultant: boolean,
+	username?: string | null,
+	asker?: LeftChatSessionAsker | null
+): string => {
+	const key = chatEndedTextKey(endedBy, viewerIsConsultant);
+	const name =
+		key === 'message.userLeftChat'
+			? leftChatAskerName(username, asker)
+			: '';
+	return name
+		? translate('message.personLeftChat', { name })
+		: translate(key);
 };
 
 /** The side chat an intro notice belongs to (`sideChatIntroPreference`). */

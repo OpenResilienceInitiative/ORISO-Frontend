@@ -686,6 +686,50 @@ export const SystemNotification: Story = {
 	}
 };
 
+/**
+ * FE#2346 follow-up: the counsellor reads who left, by the username of the
+ * session's advice seeker (`swallow_charlie_6032`), not "Benutzer hat den
+ * Chat verlassen". A handle, a deleted account or a notice naming anyone but
+ * the session's advice seeker keeps the role wording (unit tests).
+ */
+export const AdviceSeekerLeftChat: Story = {
+	name: 'Advice seeker left the chat (named by username)',
+	parameters: {
+		// No alias: Storybook merges story parameters into the file's, so the
+		// default asker's alias would otherwise win (alias first).
+		activeSession: mockActiveSession1on1({
+			user: {
+				username: 'swallow_charlie_6032',
+				displayName: '',
+				sessionData: {}
+			}
+		}),
+		userData: mockUserData()
+	},
+	args: {
+		...mockMessageItemComponentProps({
+			isMyMessage: false,
+			userId: 'system',
+			displayName: 'system',
+			username: 'system',
+			message: `[SYSTEM_NOTIFICATION]${JSON.stringify({
+				type: 'USER_LEFT_CHAT',
+				username: 'swallow_charlie_6032',
+				endedBy: 'ADVICE_SEEKER'
+			})}`
+		}),
+		...baseHandlers
+	},
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		// The system card fades in: wait until it is painted, as the other cards do.
+		await waitFor(() =>
+			expect(canvas.getByText(/swallow_charlie_6032/)).toBeVisible()
+		);
+		await expect(canvas.queryByText(/^(Benutzer|User) /)).toBeNull();
+	}
+};
+
 export const CaseHandoverGranted: Story = {
 	name: 'Case handover granted (system card)',
 	parameters: {

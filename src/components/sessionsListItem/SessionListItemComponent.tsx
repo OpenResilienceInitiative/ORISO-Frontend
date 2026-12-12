@@ -177,6 +177,7 @@ import {
 	getLatestTimedMatrixRoomPreview,
 	getPreviewLastMessageType,
 	getRoomPreviewsByChannel,
+	type PreviewTranslate,
 	TimedRoomPreview,
 	toListPreviewLine,
 	toPreviewKindText
@@ -557,19 +558,23 @@ export const SessionListItemComponent = ({
 		AUTHORITIES.CONSULTANT_DEFAULT,
 		userData
 	);
+	/* #2346: a left-chat line names only this card's own advice seeker,
+	   as the card title names them (never a group, never a deleted guest). */
+	const leftChatAsker = activeSession?.isGroup ? null : activeSession?.user;
 	const matrixPreviewLine = useMemo(
 		() =>
 			isMatrixBackedSession
 				? toListPreviewLine(
 						matrixSessionPreview,
-						translate as (key: string, fallback?: string) => string,
+						translate as PreviewTranslate,
 						isConsultantViewer,
 						{
 							roomLoaded:
 								matrixPreviewEvents.length > 0 ||
 								!chatTransportService.isMatrixRoomPending(
 									matrixRoomId
-								)
+								),
+							asker: leftChatAsker
 						}
 					)
 				: null,
@@ -579,7 +584,8 @@ export const SessionListItemComponent = ({
 			translate,
 			isConsultantViewer,
 			matrixPreviewEvents,
-			matrixRoomId
+			matrixRoomId,
+			leftChatAsker
 		]
 	);
 	// The guest ended or left their live chat: the list drops it at once.
@@ -1446,9 +1452,11 @@ export const SessionListItemComponent = ({
 						: preview.text) || undefined
 				: toPreviewKindText(
 						preview.kind,
-						translate as (key: string, fallback?: string) => string,
+						translate as PreviewTranslate,
 						isConsultantViewer,
-						preview.endedBy
+						preview.endedBy,
+						preview.username,
+						leftChatAsker
 					);
 		};
 		const previewWhen = (preview: TimedRoomPreview | null) =>

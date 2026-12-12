@@ -2304,6 +2304,7 @@
 		"systemNotification": "Системное уведомление",
 		"systemNotificationTitle": "Системное уведомление",
 		"userLeftChat": "Пользователь покинул чат",
+		"personLeftChat": "{{name}} покинул(а) чат",
 		"consultantLeftChat": "Консультант покинул чат",
 		"youEndedChat": "Вы завершили чат",
 		"chatEnded": "Чат завершён",
