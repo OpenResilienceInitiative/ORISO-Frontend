@@ -257,6 +257,34 @@ describe('resolvePreviewCapabilities (#1824: one row per room type)', () => {
 			});
 		});
 
+		// Frank, 11 Dec 2026: an ended live chat (also after a restore) is
+		// read-only like an archived one; its side rooms stay writable.
+		it.each([3, '3'])(
+			'ended (status %s): read only, like archived',
+			(status) => {
+				const ended = session({ item: { status } });
+				expect(
+					resolve(counsellor({ isAnonymousChat: true, session: ended }))
+				).toMatchObject({ ...NOTHING, readOnlyReason: 'archived' });
+				expect(
+					resolve(
+						counsellor({
+							isAnonymousChat: true,
+							session: ended,
+							roomKind: 'supervision'
+						})
+					).composer
+				).toBe(true);
+			}
+		);
+
+		it('an ordinary finished case (status 3) stays writable', () => {
+			expect(
+				resolve(counsellor({ session: session({ item: { status: 3 } }) }))
+					.composer
+			).toBe(true);
+		});
+
 		it('blocked while the asker’s consent is not on record', () => {
 			expect(
 				resolve(

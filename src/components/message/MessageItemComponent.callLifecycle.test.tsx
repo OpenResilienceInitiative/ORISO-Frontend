@@ -190,14 +190,22 @@ describe('the durable call action in an actual message row', () => {
 	});
 
 	it.each([
-		['a banned user', true, false] as const,
-		['an archived session', false, true] as const
-	])('offers no join action to %s', async (_, isUserBanned, isArchived) => {
+		['a banned user', true, null] as const,
+		['an archived session', false, { status: STATUS_ARCHIVED }] as const,
+		['an archived session (status as a string)', false, { status: '4' }] as const,
+		// Frank, 11 Dec 2026: an ended live chat (also after a restore) is
+		// read-only like an archived one.
+		[
+			'an ended live chat',
+			false,
+			{ status: 3, conversationType: 'LIVE_CHAT' }
+		] as const
+	])('offers no join action to %s', async (_, isUserBanned, itemPatch) => {
 		const baseSession = mockActiveSession1on1();
-		const activeSession = isArchived
+		const activeSession = itemPatch
 			? {
 					...baseSession,
-					item: { ...baseSession.item, status: STATUS_ARCHIVED }
+					item: { ...baseSession.item, ...itemPatch }
 				}
 			: baseSession;
 

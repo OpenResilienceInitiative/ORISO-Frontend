@@ -1453,6 +1453,9 @@ export const FinishedLiveChat: Story = {
 		await expect(
 			await canvas.findByText('Dieser Chat wurde beendet')
 		).toBeVisible();
+		await expect(
+			canvas.getByText(/Ein beendeter Live-Chat bleibt im Archiv lesbar/)
+		).toBeVisible();
 		const editor = await waitFor(() => {
 			const node = canvasElement.querySelector<HTMLElement>(
 				'[contenteditable="true"]'

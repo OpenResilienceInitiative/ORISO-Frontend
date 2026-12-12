@@ -1,4 +1,5 @@
 import { ExtendedSessionInterface } from '../../globalState/helpers/stateHelpers';
+import { STATUS_FINISHED } from '../../globalState/interfaces/SessionsDataInterface';
 
 /**
  * #1824: what a person may do from the Activity Timeline conversation preview,
@@ -195,7 +196,14 @@ export const resolvePreviewCapabilities = ({
 		return writable({});
 	}
 
-	if (session.isArchive) {
+	// An ended live chat (status 3, also after a restore) is read-only like
+	// an archived one (Frank, 11 Dec 2026); its side rooms stay writable.
+	if (
+		session.isArchive ||
+		(isAnonymousChat &&
+			Number(session.item?.status) === STATUS_FINISHED &&
+			!session.isGroup)
+	) {
 		return readOnly('archived');
 	}
 	if (session.isEnquiry) {

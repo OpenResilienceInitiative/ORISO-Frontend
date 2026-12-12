@@ -1,5 +1,6 @@
 import {
 	ListItemInterface,
+	STATUS_ARCHIVED,
 	STATUS_FINISHED
 } from '../../globalState/interfaces/SessionsDataInterface';
 import {
@@ -32,6 +33,23 @@ export const isFinishedLiveChat = (
 			getModality(raw) === Modality.LIVE_CHAT
 		);
 	return isFinishedLiveChatRow(raw);
+};
+
+/**
+ * An open live chat nobody may write into any more (Frank, 11 Dec 2026):
+ * ended with "Chat beenden" (status 3), archived (status 4), or restored from
+ * the archive, which the UserService brings back as ended (status 3). It
+ * stays readable; its supervision and team side rooms stay writable.
+ */
+export const isReadOnlyLiveChat = (
+	raw: { isGroup?: boolean; item?: { status?: unknown } } | null | undefined
+): boolean => {
+	if (!raw || raw.isGroup || !raw.item) return false;
+	const status = Number(raw.item.status);
+	return (
+		(status === STATUS_FINISHED || status === STATUS_ARCHIVED) &&
+		getModality(raw as ModalityInput) === Modality.LIVE_CHAT
+	);
 };
 
 /** An open session carries `item`; a list row carries `session` or `chat`. */

@@ -354,6 +354,32 @@ describe('composer outside its conversation (#1824: Activity Timeline preview)',
 			}
 		);
 
+		it('a retry of a failed message is not sent into an ended live chat', async () => {
+			const onRetrySettled = vi.fn();
+			render(
+				<Composer
+					status={3}
+					item={liveChat}
+					onRetrySettled={onRetrySettled}
+					retryRequest={{
+						requestId: 'retry-ended',
+						failedSendId: 'failed-1',
+						message: 'Hallo',
+						transportMessage: 'Hallo',
+						isAside: false,
+						mentionedUserIds: [],
+						targetRoomId: '!room:x',
+						feedbackMailIntent: false
+					}}
+				/>
+			);
+			await waitFor(() =>
+				expect(onRetrySettled).toHaveBeenCalledWith('retry-ended')
+			);
+			expect(api.apiSendMessage).not.toHaveBeenCalled();
+			expect(screen.getByText('liveChat.ended.title')).toBeTruthy();
+		});
+
 		it('an ended live chat still lets a note go to its side room', async () => {
 			render(
 				<Composer
@@ -365,6 +391,34 @@ describe('composer outside its conversation (#1824: Activity Timeline preview)',
 			);
 			await submit('<p>Notiz</p>');
 			await waitFor(() => expect(api.apiSendMessage).toHaveBeenCalled());
+			expect(
+				JSON.stringify(vi.mocked(api.apiSendMessage).mock.calls[0])
+			).toContain('!team:x');
+			expect(api.apiPutDearchive).not.toHaveBeenCalled();
+			expect(screen.queryByText('liveChat.ended.title')).toBeNull();
+		});
+
+		it('an ordinary finished case (status 3) stays writable', async () => {
+			render(
+				<Composer
+					status={3}
+					item={{ registrationType: 'REGISTERED', postcode: '12345' }}
+				/>
+			);
+			await submit('<p>Hallo</p>');
+			await waitFor(() => expect(api.apiSendMessage).toHaveBeenCalled());
+			expect(screen.queryByText('liveChat.ended.title')).toBeNull();
+		});
+
+		it('a restored live chat (archived, then back as ended) stays read-only', async () => {
+			const view = render(
+				<Composer status={STATUS_ARCHIVED} item={liveChat} />
+			);
+			expect(await screen.findByText('liveChat.ended.title')).toBeTruthy();
+			view.rerender(<Composer status={3} item={liveChat} />);
+			expect(await screen.findByText('liveChat.ended.title')).toBeTruthy();
+			await submit('<p>Hallo</p>');
+			expect(api.apiSendMessage).not.toHaveBeenCalled();
 			expect(api.apiPutDearchive).not.toHaveBeenCalled();
 		});
 
