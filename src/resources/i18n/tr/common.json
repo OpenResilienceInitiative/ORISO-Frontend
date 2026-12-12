@@ -2395,6 +2395,7 @@
 			"sent": "Gönderildi"
 		},
 		"appointmentNotice": {
+			"groupUpdated": "Grup randevusu güncellendi · {{modality}}",
 			"title": {
 				"created": "Randevu belirlendi",
 				"moved": "Randevu ertelendi",
@@ -8815,6 +8816,44 @@
 		"fromCalendarPopup": "Takvimden randevu: {{range}}"
 	},
 	"calendar": {
+		"groupAppointment": {
+			"label": "Grup randevusu",
+			"createTitle": "Yeni grup randevusu",
+			"editTitle": "Grup randevusunu düzenle",
+			"description": "Birden fazla danışan ile tek bir randevu.",
+			"participants": "Davet edilenler ({{count}})",
+			"participantsHeading": "Davet edilen kişiler ve yanıtları",
+			"privacy": "Her kişi kendi davetini alır ve başka kimin davet edildiğini görmez.",
+			"peopleLocked": "Davet edilen kişiler değiştirilemez. Başkalarını davet etmek için bu randevuyu iptal edin ve yeni bir randevu oluşturun.",
+			"titleLabel": "Başlık (isteğe bağlı)",
+			"onsiteOnly": "Kurumunuz dijital grup randevularına henüz izin vermedi. Yalnızca yüz yüze randevu mümkündür.",
+			"answersReset": "Bu değişiklikten sonra herkesten yeniden yanıt istenir.",
+			"created": "Grup randevusu oluşturuldu",
+			"invitedNote": "Davet edildiniz. Lütfen kabul edin veya reddedin.",
+			"acceptedNote": "Kabul ettiniz. Randevu başladığında katılın.",
+			"unknownPerson": "Danışan",
+			"addPerson": "Danışan kişi ekle",
+			"caseSelection": "Grup randevusu yalnızca her biri randevu alınabilen bir görüşmesi olan danışanlarla mümkündür.",
+			"pickError": "Lütfen en az iki danışan kişi seçin.",
+			"caseLabel": "{{name}} ile görüşme",
+			"caseHint": "{{name}} kişisinin birden fazla görüşmesi var. Davetin gideceği görüşmeyi seçin.",
+			"cancelSub": "Davet edilen herkese bir mesaj gönderilir",
+			"joinSub": "Onayla ve şifreli odayı aç",
+			"noticeFailed": "Randevu ile ilgili mesaj {{total}} kişiden {{count}} kişiye gönderilemedi.",
+			"join": {
+				"title": "Grup randevusuna katıl",
+				"heading": "Katılmadan önce",
+				"subtitle": "Randevu, yalnızca davet edilen kişilerin girebileceği şifreli bir odada gerçekleşir.",
+				"consent": "Bu randevunun diğer katılımcılarının odada kullanıcı adımı görmesini kabul ediyorum.",
+				"missing": "Onayınız olmadan bu randevuya katılamazsınız.",
+				"button": "Katıl",
+				"waiting": "Danışman odayı henüz açmadı. Lütfen bekleyin: oda açılır açılmaz katılacaksınız.",
+				"waitingButton": "Danışman bekleniyor",
+				"notStarted": "Randevu henüz başlamadı. Lütfen başlangıç saatinde tekrar deneyin.",
+				"ended": "Randevu sona erdi.",
+				"failed": "Oda açılamadı. Lütfen tekrar deneyin."
+			}
+		},
 		"bandLoading": "Yükleniyor: {{names}}",
 		"colleagueLoadingShort": "yükleniyor …",
 		"zoomOut": "Uzaklaştır",
@@ -9592,7 +9631,8 @@
 				"asker": "Danışanlar",
 				"colleague": "Meslektaşlar"
 			},
-			"createCircle": "Sohbet çemberi oluştur"
+			"createCircle": "Sohbet çemberi oluştur",
+			"createGroupAppointment": "Grup randevusu oluştur"
 		},
 		"appointmentChanged": "Randevu değiştirildi",
 		"retention": {

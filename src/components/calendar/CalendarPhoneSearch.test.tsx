@@ -51,6 +51,70 @@ describe('CalendarPhoneSearch booking action', () => {
 	});
 });
 
+describe('CalendarPhoneSearch group appointment (UserService#1845)', () => {
+	const conversations = [
+		{ sessionId: 1, username: 'mutige_eule' },
+		{ sessionId: 2, username: 'mutige_eule' },
+		{ sessionId: 3, username: 'ruhiges_yak' }
+	];
+	const pick = (
+		list: typeof conversations,
+		{ colleague = false }: { colleague?: boolean } = {}
+	) => {
+		const book = vi.fn();
+		render(
+			<CalendarPhoneSearch
+				ownerId="me"
+				now={new Date(2026, 10, 16, 9)}
+				entries={[]}
+				colleagues={[
+					{
+						id: 'consultant',
+						displayName: 'Alex',
+						agencyName: 'Agency',
+						relation: 'sameAgency'
+					}
+				]}
+				conversations={list}
+				onShowEntry={vi.fn()}
+				onCreateGroupAppointment={book}
+				onClose={vi.fn()}
+			/>
+		);
+		for (const name of ['mutige_eule', 'ruhiges_yak'])
+			fireEvent.click(screen.getByRole('button', { name }));
+		if (colleague)
+			fireEvent.click(screen.getByRole('button', { name: /Alex/ }));
+		return book;
+	};
+	const create = () =>
+		screen.queryByText('calendar.phoneSearch.createGroupAppointment');
+
+	it('hands over both cases of a person with two, whatever the result order', () => {
+		for (const list of [conversations, [...conversations].reverse()]) {
+			const book = pick(list);
+			fireEvent.click(create()!);
+			// No case is picked here: the group dialog asks which one.
+			expect(book).toHaveBeenCalledWith([
+				{
+					name: 'mutige_eule',
+					cases: [{ sessionId: 1 }, { sessionId: 2 }]
+				},
+				{ name: 'ruhiges_yak', cases: [{ sessionId: 3 }] }
+			]);
+			cleanup();
+		}
+	});
+
+	it('is offered for advice seekers only, and says why when not', () => {
+		pick(conversations, { colleague: true });
+		expect(create()).toBeNull();
+		expect(
+			screen.getByText('calendar.groupAppointment.caseSelection')
+		).toBeTruthy();
+	});
+});
+
 describe('CalendarPhoneSearch colleagues (US#1849)', () => {
 	it('shows the motif a colleague picked, else initials on the counsellor circle', () => {
 		render(

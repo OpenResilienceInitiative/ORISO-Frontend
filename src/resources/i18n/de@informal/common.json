@@ -3837,6 +3837,20 @@
 		"fromCalendar": "Termin aus dem Kalender: {{range}}. Wähle Thema und Medium, dann erstellst du die Direkteinladung."
 	},
 	"calendar": {
+		"groupAppointment": {
+			"caseHint": "{{name}} hat mehrere Beratungen. Bitte wähle die, in der die Einladung ankommen soll.",
+			"peopleLocked": "Die eingeladenen Personen lassen sich nicht ändern. Um andere einzuladen, sag diesen Termin ab und leg einen neuen an.",
+			"onsiteOnly": "Dein Träger hat digitale gemeinsame Termine noch nicht freigegeben. Möglich ist nur ein Termin vor Ort.",
+			"invitedNote": "Du bist eingeladen. Bitte nimm an oder lehne ab.",
+			"acceptedNote": "Du hast zugesagt. Tritt bei, sobald der Termin beginnt.",
+			"join": {
+				"heading": "Bevor du beitrittst",
+				"missing": "Ohne deine Zustimmung kannst du diesem Termin nicht beitreten.",
+				"waiting": "Die Beratungsperson hat den Raum noch nicht geöffnet. Bitte warte: Du trittst bei, sobald er offen ist.",
+				"notStarted": "Der Termin hat noch nicht begonnen. Bitte versuch es zur Startzeit erneut.",
+				"failed": "Der Raum konnte nicht geöffnet werden. Bitte versuch es erneut."
+			}
+		},
 		"grip": {
 			"tooManyDays": "Zu viele eigene Tage: höchstens {{max}}. Lösch ältere Ausnahmen."
 		},

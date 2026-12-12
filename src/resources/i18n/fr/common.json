@@ -2395,6 +2395,7 @@
 			"sent": "Envoyé"
 		},
 		"appointmentNotice": {
+			"groupUpdated": "Rendez-vous de groupe modifié · {{modality}}",
 			"title": {
 				"created": "Rendez-vous fixé",
 				"moved": "Rendez-vous déplacé",
@@ -8815,6 +8816,44 @@
 		"fromCalendarPopup": "Rendez-vous du calendrier : {{range}}"
 	},
 	"calendar": {
+		"groupAppointment": {
+			"label": "Rendez-vous de groupe",
+			"createTitle": "Nouveau rendez-vous de groupe",
+			"editTitle": "Modifier le rendez-vous de groupe",
+			"description": "Un rendez-vous avec plusieurs personnes en recherche de conseil.",
+			"participants": "Invités ({{count}})",
+			"participantsHeading": "Personnes invitées et leurs réponses",
+			"privacy": "Chaque personne reçoit sa propre invitation et ne voit pas qui d'autre est invité.",
+			"peopleLocked": "Les personnes invitées ne peuvent pas être modifiées. Pour inviter d'autres personnes, annulez ce rendez-vous et créez-en un nouveau.",
+			"titleLabel": "Titre (facultatif)",
+			"onsiteOnly": "Votre organisme n'a pas encore autorisé les rendez-vous de groupe numériques. Seul un rendez-vous sur place est possible.",
+			"answersReset": "Après cette modification, chacun devra répondre à nouveau.",
+			"created": "Rendez-vous de groupe créé",
+			"invitedNote": "Vous êtes invité. Veuillez accepter ou refuser.",
+			"acceptedNote": "Vous avez accepté. Rejoignez le rendez-vous dès qu'il commence.",
+			"unknownPerson": "Personne en recherche de conseil",
+			"addPerson": "Ajouter une personne conseillée",
+			"caseSelection": "Un rendez-vous de groupe n’est possible qu’avec des personnes conseillées ayant chacune une conversation ouverte aux rendez-vous.",
+			"pickError": "Veuillez choisir au moins deux personnes conseillées.",
+			"caseLabel": "Conversation avec {{name}}",
+			"caseHint": "{{name}} a plusieurs conversations. Choisissez celle qui reçoit l’invitation.",
+			"cancelSub": "Chaque personne invitée reçoit un message",
+			"joinSub": "Accepter et ouvrir la salle chiffrée",
+			"noticeFailed": "Le message concernant le rendez-vous n'a pas pu être envoyé à {{count}} personne(s) sur {{total}}.",
+			"join": {
+				"title": "Rejoindre le rendez-vous de groupe",
+				"heading": "Avant de rejoindre",
+				"subtitle": "Le rendez-vous a lieu dans une salle chiffrée accessible uniquement aux personnes invitées.",
+				"consent": "J'accepte que les autres participants à ce rendez-vous voient mon nom d'utilisateur dans la salle.",
+				"missing": "Sans votre consentement, vous ne pouvez pas rejoindre ce rendez-vous.",
+				"button": "Rejoindre",
+				"waiting": "Le conseiller n'a pas encore ouvert la salle. Veuillez patienter : vous la rejoindrez dès qu'elle sera ouverte.",
+				"waitingButton": "En attente du conseiller",
+				"notStarted": "Le rendez-vous n'a pas encore commencé. Veuillez réessayer à l'heure de début.",
+				"ended": "Le rendez-vous est terminé.",
+				"failed": "La salle n'a pas pu être ouverte. Veuillez réessayer."
+			}
+		},
 		"bandLoading": "Chargement : {{names}}",
 		"colleagueLoadingShort": "chargement …",
 		"zoomOut": "Zoom arrière",
@@ -9592,7 +9631,8 @@
 				"asker": "Personnes conseillées",
 				"colleague": "Collègues"
 			},
-			"createCircle": "Créer un cercle de parole"
+			"createCircle": "Créer un cercle de parole",
+			"createGroupAppointment": "Créer un rendez-vous de groupe"
 		},
 		"appointmentChanged": "Rendez-vous modifié",
 		"retention": {
