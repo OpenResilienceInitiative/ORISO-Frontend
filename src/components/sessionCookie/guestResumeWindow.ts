@@ -14,7 +14,7 @@ import {
 	QUEUE_EXPIRED_NOTICE,
 	QUEUE_NOTICE_PARAM
 } from '../anonymousChat/queuePresence/queueExpiry';
-import { stopQueueAlert } from '../anonymousChat/queuePresence/queueAlertSound';
+import { stopOrisoTones } from '../../utils/sound/orisoTones';
 
 export { guestResumeMaxAgeSeconds } from './guestResumeStorage';
 
@@ -103,7 +103,7 @@ const rememberedInviteLink = (): string | null => {
  * live then. The old sign-in ends on the server too (`logout`).
  */
 export const signOutExpiredGuest = async (): Promise<void> => {
-	stopQueueAlert();
+	stopOrisoTones();
 	const start =
 		guestResumeOrigin() ??
 		rememberedInviteLink() ??

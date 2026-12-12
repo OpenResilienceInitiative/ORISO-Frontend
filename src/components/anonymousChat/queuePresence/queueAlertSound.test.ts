@@ -1,194 +1,96 @@
 // @vitest-environment oriso-jsdom
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
-import {
-	isQueueSoundMuted,
-	playQueueAlert,
-	resetQueueAudioForTests,
-	setQueueSoundMuted,
-	speakQueueAlert,
-	speechLanguageOf,
-	stopQueueAlert
-} from './queueAlertSound';
 
-const fakeAudioContext = () => {
-	const node = () => ({
-		connect: (next: unknown) => next,
-		start: vi.fn(),
-		stop: vi.fn(),
-		type: '',
-		frequency: { value: 0 },
-		gain: {
-			setValueAtTime: vi.fn(),
-			exponentialRampToValueAtTime: vi.fn()
-		}
-	});
-	const created = { count: 0, oscillators: 0 };
-	class FakeContext {
-		currentTime = 0;
-		destination = {};
-		constructor() {
-			created.count += 1;
-		}
-		resume = () => Promise.resolve();
-		createOscillator = () => {
-			created.oscillators += 1;
-			return node();
-		};
-		createGain = () => node();
-	}
-	return { FakeContext, created };
-};
+const tones = vi.hoisted(() => ({
+	playOrisoTone: vi.fn(() => true),
+	unlockOrisoTones: vi.fn(),
+	stopOrisoTones: vi.fn(),
+	resetOrisoTonesForTests: vi.fn()
+}));
+vi.mock('../../../utils/sound/orisoTones', () => tones);
+
+const {
+	isQueueSoundMuted,
+	playQueueTone,
+	resetQueueAudioForTests,
+	setQueueSoundMuted
+} = await import('./queueAlertSound');
 
 afterEach(() => {
 	resetQueueAudioForTests();
-	vi.unstubAllGlobals();
-	vi.useRealTimers();
+	vi.clearAllMocks();
 });
 
-describe('the queue chime', () => {
-	it('plays even when the guest never touched the waiting page', () => {
-		const { FakeContext, created } = fakeAudioContext();
-		vi.stubGlobal('AudioContext', FakeContext);
+describe('the waiting page tones', () => {
+	it('play the shared ORISO tone for the event', () => {
+		playQueueTone('question');
 
-		playQueueAlert();
-
-		expect(created.count).toBe(1);
-		expect(created.oscillators).toBe(2);
+		expect(tones.playOrisoTone).toHaveBeenCalledWith('question', {
+			muted: false
+		});
 	});
 
-	it('uses the prefixed context of older Safari', () => {
-		const { FakeContext, created } = fakeAudioContext();
-		vi.stubGlobal('AudioContext', undefined);
-		vi.stubGlobal('webkitAudioContext', FakeContext);
-
-		playQueueAlert();
-
-		expect(created.oscillators).toBe(2);
-	});
-
-	it('stays quiet while the guest switched sound off', () => {
-		const { FakeContext, created } = fakeAudioContext();
-		vi.stubGlobal('AudioContext', FakeContext);
+	it('stay quiet while the guest switched sound off', () => {
 		setQueueSoundMuted(true);
 
-		playQueueAlert();
-		expect(created.oscillators).toBe(0);
+		playQueueTone('urgent');
 
-		playQueueAlert({ evenWhenMuted: true });
-		expect(created.oscillators).toBe(2);
-	});
-});
-
-describe('stopping the spoken warning', () => {
-	it('also cancels a sentence that has not started yet', () => {
-		vi.useFakeTimers();
-		const speak = vi.fn();
-		vi.stubGlobal('speechSynthesis', {
-			cancel: vi.fn(),
-			speak,
-			getVoices: () => []
+		expect(tones.playOrisoTone).toHaveBeenCalledWith('urgent', {
+			muted: true
 		});
-		vi.stubGlobal(
-			'SpeechSynthesisUtterance',
-			class {
-				lang = '';
-				rate = 1;
-				voice: unknown = null;
-				constructor(public text: string) {}
-			}
-		);
-
-		speakQueueAlert('Hallo', 'de-DE');
-		stopQueueAlert();
-		vi.advanceTimersByTime(1000);
-
-		expect(speak).not.toHaveBeenCalled();
-	});
-});
-
-describe('the spoken queue warning', () => {
-	it('speaks the guest’s language, German first', () => {
-		expect(speechLanguageOf('de')).toBe('de-DE');
-		expect(speechLanguageOf('de@informal')).toBe('de-DE');
-		expect(speechLanguageOf('en')).toBe('en-GB');
-		expect(speechLanguageOf(undefined)).toBe('de-DE');
-		expect(speechLanguageOf('xx')).toBe('xx');
 	});
 
-	it('stays silent, without failing, where the browser has no sound', () => {
-		expect(() => playQueueAlert()).not.toThrow();
-		expect(() => speakQueueAlert('Hallo', 'de-DE')).not.toThrow();
-	});
-});
+	it('still ring "ready" when muted: the one alert a guest must hear', () => {
+		setQueueSoundMuted(true);
 
-describe('the voice of the spoken warning', () => {
-	const stubSpeech = (voices: { lang: string }[]) => {
-		vi.useFakeTimers();
-		const speak = vi.fn();
-		vi.stubGlobal('speechSynthesis', {
-			cancel: vi.fn(),
-			speak,
-			getVoices: () => voices
+		playQueueTone('ready', { evenWhenMuted: true });
+
+		expect(tones.playOrisoTone).toHaveBeenCalledWith('ready', {
+			muted: false
 		});
-		vi.stubGlobal(
-			'SpeechSynthesisUtterance',
-			class {
-				lang = '';
-				rate = 1;
-				voice: unknown = null;
-				constructor(public text: string) {}
-			}
+	});
+
+	it('end a reminder still sounding before "ready", so the two never blend', () => {
+		playQueueTone('urgent');
+		expect(tones.stopOrisoTones).not.toHaveBeenCalled();
+
+		playQueueTone('ready', { evenWhenMuted: true });
+
+		expect(tones.stopOrisoTones).toHaveBeenCalledTimes(1);
+		expect(tones.stopOrisoTones.mock.invocationCallOrder[0]).toBeLessThan(
+			tones.playOrisoTone.mock.invocationCallOrder[1]
 		);
-		return speak;
-	};
-
-	it('speaks with a voice of the guest’s language', () => {
-		const speak = stubSpeech([{ lang: 'en-GB' }, { lang: 'de-DE' }]);
-		speakQueueAlert('Hallo', 'de-DE');
-		vi.advanceTimersByTime(1000);
-		expect(speak.mock.calls[0][0].voice).toEqual({ lang: 'de-DE' });
 	});
 
-	it('speaks English with an English voice when the language has none (product owner, 3 Dec 2026)', () => {
-		const speak = stubSpeech([{ lang: 'de-DE' }, { lang: 'en-GB' }]);
-		speakQueueAlert('ሰላም', 'ti-ER', 'Hello');
-		vi.advanceTimersByTime(1000);
-		expect(speak).toHaveBeenCalledTimes(1);
-		expect(speak.mock.calls[0][0].text).toBe('Hello');
-		expect(speak.mock.calls[0][0].lang).toBe('en-GB');
-		expect(speak.mock.calls[0][0].voice).toEqual({ lang: 'en-GB' });
+	it('never speak: every event is a tone (Frank, 9 Dec 2026)', () => {
+		const speak = vi.fn();
+		vi.stubGlobal('speechSynthesis', { speak, cancel: vi.fn() });
+		try {
+			for (const tone of [
+				'question',
+				'notice',
+				'urgent',
+				'ready'
+			] as const)
+				playQueueTone(tone);
+
+			expect(tones.playOrisoTone).toHaveBeenCalledTimes(4);
+			expect(speak).not.toHaveBeenCalled();
+		} finally {
+			vi.unstubAllGlobals();
+		}
 	});
 
-	it('stays silent rather than read the text with a foreign voice', () => {
-		const speak = stubSpeech([{ lang: 'de-DE' }]);
-		speakQueueAlert('ሰላም', 'ti-ER', 'Hello');
-		vi.advanceTimersByTime(1000);
-		expect(speak).not.toHaveBeenCalled();
-	});
-
-	it('says nothing and plays nothing while the guest switched sound off', () => {
-		const speak = stubSpeech([{ lang: 'de-DE' }]);
+	it('remember the guest’s choice on this device', () => {
 		setQueueSoundMuted(true);
 		expect(isQueueSoundMuted()).toBe(true);
-		speakQueueAlert('Hallo', 'de-DE');
-		vi.advanceTimersByTime(1000);
-		expect(speak).not.toHaveBeenCalled();
-
-		// The accept must be heard all the same.
-		speakQueueAlert('Hallo', 'de-DE', undefined, { evenWhenMuted: true });
-		vi.advanceTimersByTime(1000);
-		expect(speak).toHaveBeenCalledTimes(1);
-
 		setQueueSoundMuted(false);
-		speakQueueAlert('Hallo', 'de-DE');
-		vi.advanceTimersByTime(1000);
-		expect(speak).toHaveBeenCalledTimes(2);
+		expect(isQueueSoundMuted()).toBe(false);
 	});
 
-	it('lets the browser choose while its voices are still loading', () => {
-		const speak = stubSpeech([]);
-		speakQueueAlert('Hallo', 'de-DE');
-		vi.advanceTimersByTime(1000);
-		expect(speak).toHaveBeenCalledTimes(1);
+	it('end a tone that is still sounding when the guest switches sound off', () => {
+		setQueueSoundMuted(true);
+
+		expect(tones.stopOrisoTones).toHaveBeenCalled();
 	});
 });

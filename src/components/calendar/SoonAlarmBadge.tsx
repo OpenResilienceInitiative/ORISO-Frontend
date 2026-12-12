@@ -1,14 +1,13 @@
 /**
  * #2744 checkpoint 2: the next appointment's "Beginnt gleich" in the list is
  * a button. It counts down the last five minutes ("in 4 Min.") and opens a
- * small menu to arm an alarm: a beep that gets insistent in the last minute,
- * or a spoken countdown. The page runs one alarm at a time.
+ * small menu to arm an alarm: one soft ORISO tone a minute before and one
+ * 15 seconds before the start (tones only, Frank, 9–10 Dec 2026). The page
+ * runs one alarm at a time.
  */
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 import NotificationsActiveOutlinedIcon from '@mui/icons-material/NotificationsActiveOutlined';
-import NotificationsOffOutlinedIcon from '@mui/icons-material/NotificationsOffOutlined';
-import RecordVoiceOverOutlinedIcon from '@mui/icons-material/RecordVoiceOverOutlined';
 import ScheduleIcon from '@mui/icons-material/Schedule';
 import VolumeUpOutlinedIcon from '@mui/icons-material/VolumeUpOutlined';
 import { ChatMenuDropdownItem } from '../chatMenuDropdown/ChatMenuDropdown';
@@ -16,24 +15,20 @@ import { useSoonText } from './CalendarEntryGlyph';
 import { CalendarMenu } from './CalendarMenu';
 import {
 	createSoonAlarm,
-	playBeeps,
-	speakText,
+	playAlarmTone,
 	type AlarmOutput,
-	type SoonAlarm,
-	type SoonAlarmMode
+	type SoonAlarm
 } from './calendarSoonAlarm';
 
 let output: AlarmOutput = {
-	beep: playBeeps,
-	speak: (text) => speakText(text, document.documentElement.lang || 'de'),
-	words: { minutes: (count) => String(count), start: '' },
+	tone: playAlarmTone,
 	now: () => new Date()
 };
 
 /** The page's one alarm. Tests and stories may pass their own. */
 export const pageSoonAlarm: SoonAlarm = createSoonAlarm(() => output);
 
-/** The mounted badge hands the page language to the page's alarm. */
+/** The mounted badge hands its clock to the page's alarm. */
 const updatePageOutput = (next: Partial<AlarmOutput>) => {
 	output = { ...output, ...next };
 };
@@ -52,44 +47,38 @@ export const SoonAlarmBadge = ({
 	now,
 	alarm = pageSoonAlarm
 }: SoonAlarmBadgeProps) => {
-	const { t, i18n } = useTranslation();
+	const { t } = useTranslation();
 	const text = useSoonText(start, now);
 	const [anchor, setAnchor] = React.useState<HTMLElement | null>(null);
-	const mode = React.useSyncExternalStore(
+	const armed = React.useSyncExternalStore(
 		alarm.subscribe,
-		() => alarm.modeFor(entryId),
-		() => undefined
+		() => alarm.isArmed(entryId),
+		() => false
 	);
 
-	// The words the alarm speaks follow the page language.
 	React.useEffect(() => {
-		updatePageOutput({
-			speak: (spoken) => speakText(spoken, i18n.language || 'de'),
-			words: {
-				minutes: (count) => t('calendar.alarm.speak', { count }),
-				start: t('calendar.alarm.speakStart')
-			},
-			...(now ? { now: () => now } : { now: () => new Date() })
-		});
-	}, [i18n.language, now, t]);
+		updatePageOutput(now ? { now: () => now } : { now: () => new Date() });
+	}, [now]);
 
-	const choose = (next: SoonAlarmMode | 'off') => {
+	/* One switch: the same item arms and disarms (tones only, so there is
+	   no second mode to choose). */
+	const toggleAlarm = () => {
 		setAnchor(null);
-		if (next === 'off') alarm.disarm();
-		else alarm.arm(entryId, start, next);
+		if (armed) alarm.disarm();
+		else alarm.arm(entryId, start);
 	};
 
 	return (
 		<>
 			<button
 				type="button"
-				className={`calendarSoonButton${mode ? ' calendarSoonButton--armed' : ''}`}
+				className={`calendarSoonButton${armed ? ' calendarSoonButton--armed' : ''}`}
 				data-cy="calendar-soon"
 				data-row-action
 				aria-haspopup="menu"
 				aria-expanded={anchor ? true : undefined}
 				aria-label={`${text}. ${t(
-					mode ? 'calendar.alarm.armedLabel' : 'calendar.alarm.menu'
+					armed ? 'calendar.alarm.armedLabel' : 'calendar.alarm.menu'
 				)}`}
 				onClick={(event) => {
 					/* The row itself opens the entry. */
@@ -97,7 +86,7 @@ export const SoonAlarmBadge = ({
 					setAnchor(event.currentTarget);
 				}}
 			>
-				{mode ? (
+				{armed ? (
 					<NotificationsActiveOutlinedIcon
 						className="calendarSoonButton__icon"
 						aria-hidden
@@ -127,36 +116,15 @@ export const SoonAlarmBadge = ({
 					data-cy="calendar-soon-menu"
 				>
 					<ChatMenuDropdownItem
-						role="menuitemradio"
-						aria-checked={mode === 'beep'}
-						active={mode === 'beep'}
+						role="menuitemcheckbox"
+						aria-checked={armed}
+						active={armed}
 						icon={<VolumeUpOutlinedIcon fontSize="small" />}
 						title={t('calendar.alarm.beep')}
 						description={t('calendar.alarm.beepHint')}
-						onClick={() => choose('beep')}
+						onClick={toggleAlarm}
 						data-cy="calendar-soon-alarm-beep"
 					/>
-					<ChatMenuDropdownItem
-						role="menuitemradio"
-						aria-checked={mode === 'voice'}
-						active={mode === 'voice'}
-						icon={<RecordVoiceOverOutlinedIcon fontSize="small" />}
-						title={t('calendar.alarm.voice')}
-						description={t('calendar.alarm.voiceHint')}
-						onClick={() => choose('voice')}
-						data-cy="calendar-soon-alarm-voice"
-					/>
-					{mode && (
-						<ChatMenuDropdownItem
-							role="menuitem"
-							icon={
-								<NotificationsOffOutlinedIcon fontSize="small" />
-							}
-							title={t('calendar.alarm.off')}
-							onClick={() => choose('off')}
-							data-cy="calendar-soon-alarm-off"
-						/>
-					)}
 				</CalendarMenu>
 			</span>
 		</>

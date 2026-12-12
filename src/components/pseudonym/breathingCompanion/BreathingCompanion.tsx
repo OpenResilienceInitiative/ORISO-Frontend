@@ -1,5 +1,4 @@
 import * as React from 'react';
-import { breathingVoiceFor } from './breathingSpeech';
 
 // All user-facing copy, including accessible labels. Translate the entire quote
 // template; keep each placeholder once, in whichever order the language needs.
@@ -42,16 +41,13 @@ export const BREATHING_COPY = {
 	],
 	soundOn: 'Klang an',
 	soundOff: 'Klang aus',
-	soundOptions: 'Klang und Ansage',
+	soundOptions: 'Klang und Töne',
 	wind: 'Atemwind · Weicher Hall',
-	voice: 'Atemphasen ansagen',
-	voiceHint: 'Mit der Stimme deines Geräts',
-	voiceMissing: 'Auf diesem Gerät ist keine Ansage verfügbar.',
-	voiceCue: ['Einatmen', 'Halten', 'Ausatmen', 'Pause'],
+	phaseTone: 'Atemphasen mit Ton',
+	phaseToneHint: 'Ein leiser Ton bei jedem Wechsel',
+	phaseToneMissing: 'Auf diesem Gerät gibt es keinen Ton.',
 	audioError:
 		'Klang ist gerade nicht verfügbar. Du kannst ohne Klang weiteratmen.',
-	voiceError:
-		'Die Ansage ist nicht verfügbar. Der Atemwind begleitet dich weiter.',
 	words: { serenity: 'Gelassenheit', courage: 'Mut', wisdom: 'Weisheit' },
 	quote: 'Gott, gib mir die {serenity}, Dinge hinzunehmen, die ich nicht ändern kann, den {courage}, Dinge zu ändern, die ich ändern kann, und die {wisdom}, das eine vom anderen zu unterscheiden.'
 } as const;
@@ -63,9 +59,10 @@ export const BREATHING_COPY = {
  * React 18+; React is the only dependency. No imports of CSS, fonts, icons or audio.
  * Start is explicit. Sound starts OFF and is enabled by a user gesture.
  * Native browser APIs: request/cancelAnimationFrame, ResizeObserver, matchMedia,
- * document visibility, Web Audio; optional SpeechSynthesis. No network/storage.
+ * document visibility, Web Audio (wind). No network/storage.
  * These are intentionally allowed: banning all browser APIs would remove sound,
- * container measurement, lifecycle cleanup and the optional spoken guidance.
+ * container measurement and lifecycle cleanup. Phase tones come from the host
+ * (`phaseTones`), so this file still imports nothing but React.
  * Browser objects are only accessed in effects, events or lazily created helpers.
  *
  * HOST CONTRACT FOR CLAUDE / THE INTEGRATING DEVELOPER:
@@ -91,7 +88,7 @@ export const BREATHING_COPY = {
  *   Long translations / zoom may scroll in the middle; controls remain reachable.
  * - Host owns dialog/focus trap/Escape/return-focus and chat availability.
  *   When counselling starts, UNMOUNT the component. Unmount/close releases audio,
- *   speech, animation and observers; no chat or routing logic is embedded here.
+ *   tones, animation and observers; no chat or routing logic is embedded here.
  * - Validate host themes, longest supported languages, physical iOS audio policy,
  *   modal focus and the real incoming-chat handover after integration.
  *
@@ -115,6 +112,23 @@ export interface BreathingCompanionProps {
 	 * passes its own design-system checkbox (ORISO: `M3Checkbox`).
 	 */
 	toggle?: React.ComponentType<BreathingToggleProps>;
+	/**
+	 * Optional phase tones (tones only, Frank, 9 Dec 2026): one soft tone per
+	 * phase change, played by the host. Without it the option is shown but
+	 * disabled. ORISO hands in its shared tones (`BreathingCompanionHost`).
+	 */
+	phaseTones?: BreathingPhaseTones;
+}
+
+/** The host's player for the four phase tones: in, hold, out, rest. */
+export interface BreathingPhaseTones {
+	/** Whether this browser can play them at all. */
+	available: () => boolean;
+	/** Called inside the click that may lead to a tone: browsers need it. */
+	unlock: () => void;
+	play: (phase: 0 | 1 | 2 | 3) => void;
+	/** Ends a tone that is still sounding. */
+	stop: () => void;
 }
 
 export interface BreathingToggleProps {
@@ -740,7 +754,8 @@ export default function BreathingCompanion({
 	onClose,
 	reducedMotion,
 	copy = BREATHING_COPY,
-	toggle: Toggle = BuiltInToggle
+	toggle: Toggle = BuiltInToggle,
+	phaseTones
 }: BreathingCompanionProps) {
 	const rootRef = React.useRef<HTMLElement>(null),
 		sceneRef = React.useRef<HTMLDivElement>(null);
@@ -753,89 +768,46 @@ export default function BreathingCompanion({
 	reducedRef.current = reduced;
 	const [sound, setSound] = React.useState(false),
 		soundRef = React.useRef(false);
-	const [voice, setVoice] = React.useState(false),
-		voiceRef = React.useRef(false);
+	const [phaseTone, setPhaseTone] = React.useState(false),
+		phaseToneRef = React.useRef(false);
 	const [options, setOptions] = React.useState(false),
 		[audioError, setAudioError] = React.useState('');
-	const [voiceAvailable, setVoiceAvailable] = React.useState(false);
+	const [toneAvailable, setToneAvailable] = React.useState(false);
 	const [compact, setCompact] = React.useState(true);
 	const audioRef = React.useRef<WindPlayer | null>(null),
 		mounted = React.useRef(false);
-	const spokenRef = React.useRef<SpeechSynthesisUtterance | null>(null),
-		spokenKey = React.useRef('');
+	const spokenKey = React.useRef('');
 	const optionsId = React.useId();
-	/* The engine effect runs once, so `speak` inside it would keep the copy of
-	   the first render: switching the language mid-session changed every
-	   visible word and none of the spoken ones. */
+	/* The engine effect runs once, so a callback inside it would keep the
+	   copy of the first render: read the current copy through a ref. */
 	const copyRef = React.useRef(copy);
 	copyRef.current = copy;
 	const j = journey.current,
 		active = j.stage === 'breathing' || j.stage === 'ending';
 
-	function clearSpeech() {
-		if (spokenRef.current && typeof speechSynthesis !== 'undefined')
-			speechSynthesis.cancel();
-		spokenRef.current = null;
-		audioRef.current?.duck(false);
+	/* Tones only (Frank, 9 Dec 2026): one soft tone as each phase begins,
+	   no spoken cue. The words stay on screen. The key keeps it to one tone
+	   per phase, whoever asks first. */
+	const tonesRef = React.useRef(phaseTones);
+	tonesRef.current = phaseTones;
+	function phaseKey(state: Journey) {
+		return state.manual
+			? `manual-${state.segment.start}-${state.phase}`
+			: `auto-${state.segment.start}`;
 	}
-	function speak(phase: Phase, key: string) {
+	function chime(phase: Phase, key: string) {
 		if (
-			!voiceRef.current ||
+			!phaseToneRef.current ||
 			!soundRef.current ||
-			key === spokenKey.current ||
-			typeof speechSynthesis === 'undefined'
+			key === spokenKey.current
 		)
 			return;
-		clearSpeech();
 		spokenKey.current = key;
-		const utterance = new SpeechSynthesisUtterance(
-			copyRef.current.voiceCue[phase]
-		);
-		utterance.lang =
-			rootRef.current?.closest('[lang]')?.getAttribute('lang') || 'de-DE';
-		utterance.rate = 0.92;
-		utterance.pitch = 0.9;
-		utterance.volume = 0.8;
-		// Only an on-device voice: a network voice (or the browser default)
-		// would send the cue text off the device. Without one, stay silent.
-		const voice = breathingVoiceFor(
-			speechSynthesis.getVoices(),
-			utterance.lang
-		);
-		if (!voice) {
-			voiceRef.current = false;
-			setVoice(false);
-			setAudioError(copyRef.current.voiceMissing);
-			return;
-		}
-		utterance.voice = voice;
-		spokenRef.current = utterance;
-		audioRef.current?.duck(true);
-		utterance.onend = () => {
-			if (spokenRef.current === utterance) {
-				spokenRef.current = null;
-				audioRef.current?.duck(false);
-			}
-		};
-		utterance.onerror = (event) => {
-			if (
-				!mounted.current ||
-				spokenRef.current !== utterance ||
-				event.error === 'canceled' ||
-				event.error === 'interrupted'
-			)
-				return;
-			spokenRef.current = null;
-			audioRef.current?.duck(false);
-			voiceRef.current = false;
-			setVoice(false);
-			setAudioError(copyRef.current.voiceError);
-		};
-		speechSynthesis.speak(utterance);
+		tonesRef.current?.play(phase);
 	}
 	function stop() {
 		audioRef.current?.stop();
-		clearSpeech();
+		tonesRef.current?.stop();
 	}
 	function syncSound() {
 		const state = journey.current;
@@ -847,7 +819,6 @@ export default function BreathingCompanion({
 			return;
 		if (state.stage === 'ending' && state.endingTime >= 19.5) {
 			audioRef.current?.stop(1.5);
-			clearSpeech();
 			return;
 		}
 		const offset = state.time - state.segment.start;
@@ -859,18 +830,10 @@ export default function BreathingCompanion({
 					: 'lower'
 				: null
 		);
-		if (voiceRef.current) {
-			if (state.manual)
-				speak(
-					state.phase,
-					`manual-${state.segment.start}-${state.phase}`
-				);
-			else if (offset >= 3.8)
-				speak(
-					((state.phase + 1) % 4) as Phase,
-					`auto-${state.segment.start}`
-				);
-		}
+		// The tone marks the start of a phase. (The spoken cue came 1.2 s
+		// early so its word ended on the change; a tone needs no lead.)
+		if (phaseToneRef.current && (state.manual || offset < 1))
+			chime(state.phase, phaseKey(state));
 	}
 	async function prepareSound() {
 		if (!audioRef.current) audioRef.current = new WindPlayer();
@@ -883,9 +846,9 @@ export default function BreathingCompanion({
 		} catch {
 			if (mounted.current) {
 				soundRef.current = false;
-				voiceRef.current = false;
+				phaseToneRef.current = false;
 				setSound(false);
-				setVoice(false);
+				setPhaseTone(false);
 				setAudioError(copyRef.current.audioError);
 				stop();
 			}
@@ -900,8 +863,9 @@ export default function BreathingCompanion({
 		};
 		spokenKey.current = '';
 		redraw();
+		tonesRef.current?.unlock();
 		if (soundRef.current) void prepareSound();
-		if (voiceRef.current) speak(0, 'begin');
+		if (phaseToneRef.current) chime(0, phaseKey(journey.current));
 	}
 	function finish() {
 		const state = journey.current;
@@ -918,6 +882,7 @@ export default function BreathingCompanion({
 	function togglePause() {
 		const state = journey.current;
 		state.paused = !state.paused;
+		tonesRef.current?.unlock();
 		if (state.paused) stop();
 		else if (soundRef.current) void prepareSound();
 		redraw();
@@ -933,7 +898,6 @@ export default function BreathingCompanion({
 		if (state.cycles >= CYCLES) finish();
 		else {
 			audioRef.current?.resync();
-			clearSpeech();
 			syncSound();
 		}
 		redraw();
@@ -947,7 +911,6 @@ export default function BreathingCompanion({
 			advancePhase(state, state.time);
 		if (state.cycles >= CYCLES) finish();
 		audioRef.current?.resync();
-		clearSpeech();
 		redraw();
 	}
 	function close() {
@@ -958,22 +921,20 @@ export default function BreathingCompanion({
 		redraw();
 	}
 	function toggleSound() {
+		tonesRef.current?.unlock();
 		soundRef.current = !soundRef.current;
 		setSound(soundRef.current);
 		if (soundRef.current) void prepareSound();
 		else {
-			voiceRef.current = false;
-			setVoice(false);
+			phaseToneRef.current = false;
+			setPhaseTone(false);
 			stop();
 		}
 	}
 
 	React.useEffect(() => {
 		mounted.current = true;
-		setVoiceAvailable(
-			typeof speechSynthesis !== 'undefined' &&
-				typeof SpeechSynthesisUtterance !== 'undefined'
-		);
+		setToneAvailable(tonesRef.current?.available() ?? false);
 		const media =
 			typeof matchMedia === 'undefined'
 				? null
@@ -1185,25 +1146,27 @@ export default function BreathingCompanion({
 						label={copy.wind}
 					/>
 					<Toggle
-						checked={voice}
-						disabled={!voiceAvailable}
-						label={copy.voice}
+						checked={phaseTone}
+						disabled={!toneAvailable}
+						label={copy.phaseTone}
 						onChange={() => {
-							voiceRef.current = !voiceRef.current;
-							setVoice(voiceRef.current);
-							clearSpeech();
+							tonesRef.current?.unlock();
+							phaseToneRef.current = !phaseToneRef.current;
+							setPhaseTone(phaseToneRef.current);
 							spokenKey.current = '';
-							if (voiceRef.current) {
+							if (phaseToneRef.current) {
 								soundRef.current = true;
 								setSound(true);
 								void prepareSound();
 								if (active && !j.paused)
-									speak(j.phase, `enabled-${j.time}`);
+									chime(j.phase, phaseKey(j));
 							}
 						}}
 					/>
 					<small>
-						{voiceAvailable ? copy.voiceHint : copy.voiceMissing}
+						{toneAvailable
+							? copy.phaseToneHint
+							: copy.phaseToneMissing}
 					</small>
 				</div>
 			)}
@@ -1347,14 +1310,6 @@ class WindPlayer {
 				if (!this.disposed) this.buffer = buffer;
 			});
 		await this.preparing;
-	}
-	duck(quiet: boolean) {
-		if (this.context && this.master && !this.disposed)
-			this.master.gain.setTargetAtTime(
-				quiet ? 0.3 : 1,
-				this.context.currentTime,
-				quiet ? 0.1 : 0.3
-			);
 	}
 	stop(seconds = 0.35) {
 		const active = this.active;
