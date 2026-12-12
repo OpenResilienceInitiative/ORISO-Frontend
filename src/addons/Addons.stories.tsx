@@ -309,7 +309,7 @@ export const NavigationPage: Story = {
 	parameters: { router: { initialPath: '/addons/notes/journal' } },
 	render: () => (
 		<Routes>
-			<Route path="/addons/:addonName/:appId" element={<AddonPage />} />
+			<Route path="/addons/:addonName/:appId/*" element={<AddonPage />} />
 		</Routes>
 	),
 	play: async ({ canvasElement }) => {

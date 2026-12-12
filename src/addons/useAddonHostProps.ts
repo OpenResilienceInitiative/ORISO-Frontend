@@ -1,4 +1,4 @@
-import { useCallback, useContext, useMemo, useRef } from 'react';
+import { useCallback, useContext, useMemo, useRef, useState } from 'react';
 import { useThemeVersion } from '../utils/theme/useThemeVersion';
 import { useNavigate } from 'react-router-dom';
 import {
@@ -30,6 +30,7 @@ import {
 	AddonSlot,
 	AvailableAddon
 } from './addonTypes';
+import { AddonRouting, normalizeAddonPath } from './addonLocation';
 
 export interface AddonPlacement {
 	agencyId?: number;
@@ -184,12 +185,16 @@ export const addonNotice = (
 	};
 };
 
+const NO_PARAMS: Record<string, string> = Object.freeze({});
+
 export const useAddonHostProps = (
 	addon: AvailableAddon,
 	app: AddonApp,
 	slot: AddonSlot,
 	placement: AddonPlacement = {},
-	registration?: AddonRegistrationProps
+	registration?: AddonRegistrationProps,
+	params: Record<string, string> = NO_PARAMS,
+	routing?: AddonRouting
 ): Omit<AddonHostProps, 'domElement'> => {
 	const { userData } = useContext(UserDataContext) ?? {};
 	const { tenant } = useContext(TenantContext) ?? {};
@@ -221,6 +226,39 @@ export const useAddonHostProps = (
 		[]
 	);
 	const back = useCallback(() => registrationRef.current?.back(), []);
+	const routingRef = useRef(routing);
+	routingRef.current = routing;
+	const paramsRef = useRef(params);
+	paramsRef.current = params;
+	// Notification params belong to the view they opened, not to the views the app moves on to.
+	const [paramsLeft, setParamsLeft] = useState<Record<string, string>>();
+	const isRouted = Boolean(routing);
+	const path = routing?.path;
+	const navigateApp = useCallback(
+		(to: string, options?: { replace?: boolean }) => {
+			// Bundles are plain JavaScript: whatever they pass becomes a string first.
+			const next = normalizeAddonPath(String(to ?? ''));
+			if (next === null) {
+				console.warn(`Add-on ${name}/${app.id}: path refused`, to);
+				return;
+			}
+			const routing = routingRef.current;
+			setParamsLeft(paramsRef.current);
+			// Going to the view already shown adds no history entry.
+			routing?.navigate(
+				next,
+				Boolean(options?.replace) || next === routing.path
+			);
+		},
+		[name, app.id]
+	);
+	const location = useMemo(
+		() =>
+			path === undefined
+				? undefined
+				: { path, params: params === paramsLeft ? NO_PARAMS : params },
+		[path, params, paramsLeft]
+	);
 	const topicId = registration?.topicId;
 	const postcode = registration?.postcode;
 	const api = useMemo(
@@ -251,7 +289,10 @@ export const useAddonHostProps = (
 			askerId,
 			api,
 			navigate: goTo,
+			params,
 			notify,
+			location,
+			navigateApp: isRouted ? navigateApp : undefined,
 			...(isRegistration ? { topicId, postcode, complete, back } : {})
 		}),
 		// themeVersion: the tokens are read again once a tenant palette landed.
@@ -272,7 +313,11 @@ export const useAddonHostProps = (
 			askerId,
 			api,
 			goTo,
+			params,
 			notify,
+			isRouted,
+			location,
+			navigateApp,
 			themeVersion,
 			isRegistration,
 			topicId,

@@ -6,6 +6,8 @@ import { LocaleContext } from '../globalState';
 import { SidePanel } from '../components/chatStage/SidePanel';
 import { AddonAppInSlot, appTitle } from './addonRegistry';
 import { AddonMount } from './AddonMount';
+import { useAddonParams } from './useAddonParams';
+import { useAddonPanelRouting } from './addonLocation';
 import { useCaseAskerId } from './useCaseAskerId';
 import { addonActionId, AddonPanelSlot } from './addonPanel';
 import { AddonIcon } from './AddonIcon';
@@ -67,6 +69,8 @@ export const AddonSessionPanel = ({
 	const ready = !forCounsellor || settled;
 	const heading = useRef<HTMLHeadingElement>(null);
 	const actionId = addonActionId(addon.name, app.id);
+	const params = useAddonParams();
+	const routing = useAddonPanelRouting();
 
 	// On a phone the panel replaces the chat card: focus moves in with it and back to its button.
 	useEffect(() => {
@@ -114,6 +118,8 @@ export const AddonSessionPanel = ({
 						app={app}
 						slot={slot}
 						placement={{ agencyId, sessionId, askerId }}
+						params={params}
+						routing={routing}
 					/>
 				) : (
 					<div className="addonMount" aria-busy="true" />

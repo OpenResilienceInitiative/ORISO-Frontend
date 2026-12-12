@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { createElement, PropsWithChildren } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { renderHook } from '@testing-library/react';
+import { act, renderHook } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { LocaleContext } from '../globalState';
 import {
@@ -209,5 +209,65 @@ describe('useAddonHostProps', () => {
 
 		rerender({ sessionId: 43 });
 		expect(result.current.api).not.toBe(first.api);
+	});
+
+	it('passes the params of a notification action, an empty object without', () => {
+		const wrapper = ({ children }: PropsWithChildren) =>
+			createElement(MemoryRouter, null, children);
+		const params = { reminder: 'r-1', answer: 'yes' };
+		const { result, rerender } = renderHook(
+			({ given }: { given?: Record<string, string> }) =>
+				useAddonHostProps(
+					addon,
+					addon.apps[0],
+					'consultant.session',
+					{},
+					undefined,
+					given
+				),
+			{ wrapper, initialProps: { given: params } }
+		);
+		expect(result.current.params).toBe(params);
+
+		rerender({ given: undefined });
+		expect(result.current.params).toEqual({});
+	});
+
+	it('gives a routed app its location and a checked navigateApp; others get none', () => {
+		const wrapper = ({ children }: PropsWithChildren) =>
+			createElement(MemoryRouter, null, children);
+		const navigate = vi.fn();
+		const params = { reminder: 'r-1' };
+		const { result, rerender } = renderHook(
+			({ path }: { path?: string }) =>
+				useAddonHostProps(
+					addon,
+					addon.apps[0],
+					'consultant.session',
+					{},
+					undefined,
+					params,
+					path === undefined ? undefined : { path, navigate }
+				),
+			{ wrapper, initialProps: { path: 'entry/7' } as { path?: string } }
+		);
+		expect(result.current.location).toEqual({ path: 'entry/7', params });
+
+		act(() => result.current.navigateApp?.('/new/', { replace: false }));
+		expect(navigate).toHaveBeenLastCalledWith('new', false);
+		expect(result.current.location?.params).toEqual({});
+
+		act(() => result.current.navigateApp?.('entry/7'));
+		expect(navigate).toHaveBeenLastCalledWith('entry/7', true);
+
+		const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+		act(() => result.current.navigateApp?.('../../admin'));
+		act(() => result.current.navigateApp?.('https://example.org'));
+		expect(navigate).toHaveBeenCalledTimes(2);
+		warn.mockRestore();
+
+		rerender({ path: undefined });
+		expect(result.current.location).toBeUndefined();
+		expect(result.current.navigateApp).toBeUndefined();
 	});
 });

@@ -87,6 +87,17 @@ export interface AddonRegistrationProps {
 	back: () => void;
 }
 
+/**
+ * Where a mounted app is: `/addons/<add-on>/<app>/<path>` on its own page,
+ * `?addon=<add-on>/<app>/<slot>&addonPath=<path>` in the side panel of a case.
+ */
+export interface AddonLocation {
+	/** Relative to the app without leading slash; '' is the app's main page. */
+	path: string;
+	/** The notification params the view was opened with, as in `params`. */
+	params: Record<string, string>;
+}
+
 /** What every lifecycle function of an add-on bundle receives. */
 export interface AddonHostProps {
 	contract: typeof ADDON_CONTRACT;
@@ -117,6 +128,23 @@ export interface AddonHostProps {
 	 */
 	api: (path: string, init?: RequestInit) => Promise<Response>;
 	navigate: (to: string) => void;
+	/**
+	 * Ids from the notification action that opened the app (contract section 1), e.g.
+	 * `{ reminder: '…', answer: 'yes' }`; empty otherwise. A new object arrives through `update`
+	 * each time an action opens the app again. Untrusted input: the person can edit the URL.
+	 */
+	params: Record<string, string>;
+	/**
+	 * The app's own view on its page and in the side panel of a case, kept in the browser URL
+	 * and history; absent in other slots. Back and forward change it through `update`, so the
+	 * app renders its view from it.
+	 */
+	location?: AddonLocation;
+	/**
+	 * Changes `location` to a path relative to the app ('' is its main page): a new history
+	 * entry, or the current one with `replace`. Paths the host refuses are ignored.
+	 */
+	navigateApp?: (to: string, options?: { replace?: boolean }) => void;
 	/** Shows a short message through the host's notifications. */
 	notify: (notice: AddonNotice) => void;
 }

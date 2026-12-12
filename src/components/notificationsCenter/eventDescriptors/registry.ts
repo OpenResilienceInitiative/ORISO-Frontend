@@ -197,21 +197,39 @@ const statusPageTarget = (params: EventActionParams): EventActionTarget => ({
 	url: params.statusUrl ?? null
 });
 
-const addonTarget = (params: EventActionParams): EventActionTarget => ({
-	kind: 'addon',
-	path:
-		addonLinkPath(
+const addonTarget = (params: EventActionParams): EventActionTarget => {
+	const sessionsBasePath =
+		params.sessionsBasePath || DEFAULT_SESSIONS_BASE_PATH;
+	const actions = (params.addonActions ?? []).flatMap((action) => {
+		const path = addonLinkPath(
 			{
 				addon: params.addon,
-				appId: params.appId,
-				slot: params.slot,
+				appId: action.appId,
+				slot: action.slot,
 				sessionId: params.sourceSessionId
 			},
-			params.sessionsBasePath || DEFAULT_SESSIONS_BASE_PATH
-		) ??
-		params.actionPath ??
-		null
-});
+			sessionsBasePath,
+			action.params
+		);
+		return path ? [{ label: action.label, path }] : [];
+	});
+	return {
+		kind: 'addon',
+		path:
+			addonLinkPath(
+				{
+					addon: params.addon,
+					appId: params.appId,
+					slot: params.slot,
+					sessionId: params.sourceSessionId
+				},
+				sessionsBasePath
+			) ??
+			params.actionPath ??
+			null,
+		actions
+	};
+};
 
 // #1159: a deleted advice-seeker chat opens its deletion notice, where the
 // counsellor archives it. Navigates like a request: never shown inline, there
