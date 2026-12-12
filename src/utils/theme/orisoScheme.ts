@@ -30,6 +30,10 @@ import {
 	DARK_DEEP_NEUTRAL_TONES,
 	DARK_NEUTRAL_TONES,
 	DEFAULT_SIGNAL,
+	GREY_WARMTH_COOL_HUE,
+	GREY_WARMTH_LINE_CHROMA,
+	GREY_WARMTH_MAX,
+	GREY_WARMTH_WARM_HUE,
 	HIGH_CONTRAST_INK_TONES,
 	INVERTED_NEUTRAL_TONES,
 	LIGHT_NEUTRAL_TONES,
@@ -69,6 +73,14 @@ export interface OrisoSeeds {
 	 * default slate); an override without readable ink falls back to that.
 	 */
 	accentDark?: string;
+	/**
+	 * Optional "Grautonwärme" (FE#2926 C): integer -12..+12 tinting the
+	 * surface greys warm (+) or cool (-); lines and text take the opposite
+	 * hue. `null`/absent (or not a finite number) keeps today's greys bit for
+	 * bit. The engine clamps to -12..+12 and rounds; the API and preview
+	 * inputs reject such values instead and treat them as unset.
+	 */
+	greyWarmth?: number | null;
 }
 
 export interface OrisoPaletteResult {
@@ -501,6 +513,41 @@ const contrastLayerEdge = (
 };
 
 /**
+ * The two neutral families for a "Grautonwärme" value (see `orisoTuning`):
+ * surfaces (`neutral`) and lines/text (`variant`). Unset or not a finite
+ * number → today's `NEUTRAL`/`NEUTRAL_VARIANT`, so the palette is unchanged.
+ */
+export const greyWarmthPalettes = (
+	greyWarmth: number | null | undefined
+): { neutral: TonalPalette; variant: TonalPalette } => {
+	if (greyWarmth == null || !Number.isFinite(greyWarmth)) {
+		return {
+			neutral: TonalPalette.fromHueAndChroma(NEUTRAL.hue, NEUTRAL.chroma),
+			variant: TonalPalette.fromHueAndChroma(
+				NEUTRAL_VARIANT.hue,
+				NEUTRAL_VARIANT.chroma
+			)
+		};
+	}
+	const w = Math.max(
+		-GREY_WARMTH_MAX,
+		Math.min(GREY_WARMTH_MAX, Math.round(greyWarmth))
+	);
+	const strength = Math.abs(w);
+	const { min, max } = GREY_WARMTH_LINE_CHROMA;
+	const lineChroma =
+		strength === 0
+			? 0
+			: min + ((strength - 1) * (max - min)) / (GREY_WARMTH_MAX - 1);
+	const surfaceHue = w < 0 ? GREY_WARMTH_COOL_HUE : GREY_WARMTH_WARM_HUE;
+	const lineHue = w < 0 ? GREY_WARMTH_WARM_HUE : GREY_WARMTH_COOL_HUE;
+	return {
+		neutral: TonalPalette.fromHueAndChroma(surfaceHue, strength),
+		variant: TonalPalette.fromHueAndChroma(lineHue, lineChroma)
+	};
+};
+
+/**
  * Computes the full Oriso role palette for the given seeds and scheme.
  *
  * Throws on syntactically invalid seeds — callers (admin preview,
@@ -529,11 +576,7 @@ export const computeOrisoPalette = (
 			? undefined
 			: normalizeHex(seeds.signal, 'signal');
 
-	const neutral = TonalPalette.fromHueAndChroma(NEUTRAL.hue, NEUTRAL.chroma);
-	const variant = TonalPalette.fromHueAndChroma(
-		NEUTRAL_VARIANT.hue,
-		NEUTRAL_VARIANT.chroma
-	);
+	const { neutral, variant } = greyWarmthPalettes(seeds.greyWarmth);
 	const slate = TonalPalette.fromHueAndChroma(SLATE.hue, SLATE.chroma);
 
 	const primaryPalette = TonalPalette.fromInt(argbFromHex(primarySeed));
