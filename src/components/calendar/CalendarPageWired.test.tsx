@@ -194,9 +194,15 @@ vi.mock('../../api/apiCalendar', () => ({
 	apiGetGroupAppointmentAvailability: vi.fn(() =>
 		Promise.resolve({ digital: true })
 	),
-	apiCreateGroupAppointment: vi.fn(() => Promise.resolve({})),
-	apiUpdateGroupAppointment: vi.fn(() => Promise.resolve({})),
-	apiCancelGroupAppointment: vi.fn(() => Promise.resolve()),
+	apiCreateGroupAppointment: vi.fn(() =>
+		Promise.resolve({ noticeSessionIds: [4401, 4402] })
+	),
+	apiUpdateGroupAppointment: vi.fn(() =>
+		Promise.resolve({ noticeSessionIds: [4401, 4402] })
+	),
+	apiCancelGroupAppointment: vi.fn(() =>
+		Promise.resolve({ noticeSessionIds: [4401, 4402] })
+	),
 	apiAcceptGroupAppointment: vi.fn(() => Promise.resolve({})),
 	apiDeclineGroupAppointment: vi.fn(() => Promise.resolve()),
 	apiJoinGroupAppointment: vi.fn(),
@@ -613,6 +619,50 @@ describe('CalendarPageWired', () => {
 			);
 			expect(sendNotice).not.toHaveBeenCalled();
 		});
+
+		it.each([
+			[
+				'current eligible case only',
+				{ sessionIds: [4401, 4402], noticeSessionIds: [4401] },
+				[4401]
+			],
+			['old roster-only response', { sessionIds: [4401, 4402] }, []],
+			[
+				'all cases ineligible',
+				{ sessionIds: [4401, 4402], noticeSessionIds: [] },
+				[]
+			],
+			['empty response', undefined, []]
+		] as const)(
+			'uses only eligible case recipients: %s',
+			async (_label, result, expected) => {
+				render(<CalendarPageWired />);
+				await showWeek();
+				const draft = {
+					...slot,
+					sessionIds: [4401, 4402],
+					kind: 'chat' as const
+				};
+
+				api.apiCreateGroupAppointment.mockResolvedValueOnce(result);
+				api.apiUpdateGroupAppointment.mockResolvedValueOnce(result);
+				api.apiCancelGroupAppointment.mockResolvedValueOnce(result);
+				await act(() => props.onCreateGroupAppointment?.(draft));
+				await act(() => props.onEditGroupAppointment?.(group, draft));
+				await act(() => props.onCancelAppointment?.(group));
+				expect(sendNotice.mock.calls).toEqual(
+					['created', 'moved', 'cancelled'].flatMap((kind) =>
+						expected.map((sessionId) => [
+							expect.objectContaining({
+								kind,
+								sessionId,
+								groupAppointment: true
+							})
+						])
+					)
+				);
+			}
+		);
 
 		it('creates, moves and cancels one and tells each conversation on its own', async () => {
 			render(<CalendarPageWired />);

@@ -267,3 +267,18 @@ describe('apiCalendar appointments with a colleague (FE#2305)', () => {
 		expect(JSON.parse(call(1).bodyData)).toEqual({ colleagueIds: ['kai'] });
 	});
 });
+
+it('requests the eligible notice recipients in the group cancellation response', async () => {
+	fetchData.mockResolvedValueOnce({ noticeSessionIds: [7] });
+	await expect(api.apiCancelGroupAppointment('group-1')).resolves.toEqual({
+		noticeSessionIds: [7]
+	});
+	expect(fetchData).toHaveBeenCalledWith(
+		expect.objectContaining({
+			method: 'DELETE',
+			url: expect.stringMatching(
+				/\/group-appointments\/group-1\?includeNoticeRecipients=true$/
+			)
+		})
+	);
+});

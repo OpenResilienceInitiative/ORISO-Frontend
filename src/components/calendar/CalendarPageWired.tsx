@@ -901,9 +901,16 @@ const ScopedCalendar = ({
 	};
 
 	const createGroupAppointment = async (draft: GroupAppointmentDraft) => {
-		await apiCreateGroupAppointment(groupAppointmentToApi(draft));
+		const created = await apiCreateGroupAppointment(
+			groupAppointmentToApi(draft)
+		);
 		afterChange();
-		await groupNotice('created', draft.sessionIds, draft.start, draft.end);
+		await groupNotice(
+			'created',
+			created?.noticeSessionIds ?? [],
+			draft.start,
+			draft.end
+		);
 	};
 
 	/** A new time or Art resets every answer; the people stay. */
@@ -911,7 +918,10 @@ const ScopedCalendar = ({
 		entry: CalendarEntry,
 		draft: GroupAppointmentDraft
 	) => {
-		await apiUpdateGroupAppointment(entry.id, groupAppointmentToApi(draft));
+		const updated = await apiUpdateGroupAppointment(
+			entry.id,
+			groupAppointmentToApi(draft)
+		);
 		afterChange();
 		const kindChanged = entry.kind !== draft.kind;
 		const timeChanged =
@@ -920,7 +930,7 @@ const ScopedCalendar = ({
 		if (timeChanged || kindChanged)
 			await groupNotice(
 				'moved',
-				draft.sessionIds,
+				updated?.noticeSessionIds ?? [],
 				draft.start,
 				draft.end,
 				{
@@ -1119,11 +1129,11 @@ const ScopedCalendar = ({
 	const cancel = async (entry: CalendarEntry) => {
 		const { meeting, group } = entry;
 		if (group) {
-			await apiCancelGroupAppointment(entry.id);
+			const cancelled = await apiCancelGroupAppointment(entry.id);
 			afterChange();
 			await groupNotice(
 				'cancelled',
-				group.sessionIds ?? [],
+				cancelled?.noticeSessionIds ?? [],
 				new Date(entry.start),
 				new Date(entry.end)
 			);
