@@ -17,11 +17,13 @@ import AlternateEmailIcon from '@mui/icons-material/AlternateEmail';
 import MarkChatUnreadOutlinedIcon from '@mui/icons-material/MarkChatUnreadOutlined';
 import { Menu, MenuItem } from '@mui/material';
 import {
+	ADDON_NOTIFICATION_EVENT_TYPE,
 	getEventDescriptor,
 	getEventIcon,
 	requiresExactActionPath
 } from './eventDescriptors';
 import {
+	resolveAddonNotificationActions,
 	resolveEndedCallConversationPath,
 	resolveNotificationActionPath,
 	resolveStatusPageAction
@@ -117,6 +119,12 @@ import { useActivityTimeline } from './useActivityTimeline';
 import { useActivityPreviewHydration } from './useActivityPreviewHydration';
 import { useAppointmentStarts } from './useAppointmentStarts';
 import { isTimelineDraftId, toNonEmbeddedPath } from './timelineDrafts';
+import { localizedText } from '../../addons/addonLink';
+import {
+	appTitle,
+	findAddonApp,
+	useAddonRegistry
+} from '../../addons/addonRegistry';
 import { isDirectLinkCallRoom } from '../directLinkEntry/directLinkEntryFlow';
 import { callManager } from '../../services/CallManager';
 import { startRoomCall } from '../call/startRoomCall';
@@ -658,6 +666,22 @@ export const NotificationsCenter = () => {
 		() => resolveStatusPageAction(selectedNotification),
 		[selectedNotification]
 	);
+	const { addons: availableAddons } = useAddonRegistry();
+	// Without buttons of its own, an add-on notification opens its app: "Dokumentation öffnen".
+	const addonOpenLabel = (item: NotificationFeedItem) => {
+		const { addon, appId } = item.params ?? {};
+		const found =
+			addon && appId
+				? findAddonApp(availableAddons, addon, appId)
+				: undefined;
+		return found
+			? translate('notifications.center.openAddonApp', {
+					title: appTitle(found.app, i18n.language)
+				})
+			: translate('notifications.center.openAddon');
+	};
+	const isAddonNotification = (item: NotificationFeedItem | null) =>
+		item?.eventType === ADDON_NOTIFICATION_EVENT_TYPE;
 	// #2226: "Beitreten" exactly when the action joins a call.
 	const joinsFromAction = (item: NotificationFeedItem) =>
 		joinsOnOpen(item.eventType) ||
@@ -666,13 +690,15 @@ export const NotificationsCenter = () => {
 		? translate('notifications.center.openStatusPage')
 		: opensCalendar
 			? translate('notifications.center.openCalendar')
-			: selectedNotification?.actionLabel ||
-				translate(
-					selectedNotification &&
-						joinsFromAction(selectedNotification)
-						? 'notifications.center.join'
-						: 'notifications.center.open'
-				);
+			: selectedNotification && isAddonNotification(selectedNotification)
+				? addonOpenLabel(selectedNotification)
+				: selectedNotification?.actionLabel ||
+					translate(
+						selectedNotification &&
+							joinsFromAction(selectedNotification)
+							? 'notifications.center.join'
+							: 'notifications.center.open'
+					);
 	const selectedSessionNumericId = useMemo(
 		() =>
 			selectedNotification
@@ -710,6 +736,9 @@ export const NotificationsCenter = () => {
 				: '/sessions/user/view',
 		[userData]
 	);
+	const addonActionsOf = (item: NotificationFeedItem | null) =>
+		resolveAddonNotificationActions(item, getDefaultSessionsPath());
+	const selectedAddonActions = addonActionsOf(selectedNotification);
 	const getNotificationActionPath = useCallback(
 		(item: (typeof notificationFeed)[number]) =>
 			toNonEmbeddedPath(
@@ -874,6 +903,12 @@ export const NotificationsCenter = () => {
 			}
 			return;
 		}
+		// An add-on's own buttons have no default among them: on a phone the
+		// tap shows them on the card instead of opening anything.
+		if (isSinglePane && addonActionsOf(item).length > 0) {
+			selectNotification(item.id);
+			return;
+		}
 		if (isSinglePane) {
 			// #2226 (Frank, 2026-11-12): a tap on a phone opens the
 			// conversation, like selecting the card on a desktop; it never
@@ -904,6 +939,29 @@ export const NotificationsCenter = () => {
 		if (joinCall(selectedNotification)) return;
 		openActivityConversation(selectedNotification);
 	};
+
+	// Only navigates; the add-on reads the params when its app opens.
+	const handleAddonAction = (path: string) => {
+		if (!selectedNotification) return;
+		markOpenedNotificationRead(selectedNotification);
+		if (nextUnreadId) {
+			selectNotification(nextUnreadId);
+		}
+		navigate(toNonEmbeddedPath(path) ?? path);
+	};
+
+	const renderAddonActions = (className: string) =>
+		selectedAddonActions.map((action, index) => (
+			<button
+				key={`${index}:${action.path}`}
+				type="button"
+				className={`${className}${index > 0 ? ` ${className}--secondary` : ''}`}
+				data-cy="activity-addon-action"
+				onClick={() => handleAddonAction(action.path)}
+			>
+				{localizedText(action.label, i18n.language)}
+			</button>
+		));
 
 	const handleOpenCalendar = () => {
 		if (!selectedNotification) return;
@@ -1336,8 +1394,15 @@ export const NotificationsCenter = () => {
 											? 'notificationsCenter__listRow--active'
 											: ''
 									} ${
-										isActive && canOpenShown
+										isActive &&
+										canOpenShown &&
+										selectedAddonActions.length === 0
 											? 'notificationsCenter__listRow--withExpander'
+											: ''
+									} ${
+										isActive &&
+										selectedAddonActions.length > 0
+											? 'notificationsCenter__listRow--withActions'
 											: ''
 									} ${
 										isBeforeActive
@@ -1445,30 +1510,46 @@ export const NotificationsCenter = () => {
 									    origin (Figma arrow affordance) — it no longer
 									    toggles the preview, which is open by default
 									    for chat events. */}
-									{isActive && canOpenShown && (
-										<button
-											type="button"
-											className="notificationsCenter__expander"
-											aria-label={
-												selectedLinksToStatusPage
-													? `${selectedOpenLabel} ${translate('notifications.center.opensInNewTab')}`
-													: item.actionLabel ||
-														translate(
-															joinsFromAction(
-																item
-															)
-																? 'notifications.center.join'
-																: 'notifications.center.open'
-														)
-											}
-											onClick={handleOpenAction}
-										>
-											<JumpIcon
-												aria-hidden="true"
-												data-icon="jump"
-											/>
-										</button>
-									)}
+									{isActive &&
+										selectedAddonActions.length > 0 && (
+											<div className="notificationsCenter__cardActions">
+												{renderAddonActions(
+													'notificationsCenter__cardAction'
+												)}
+											</div>
+										)}
+									{isActive &&
+										canOpenShown &&
+										selectedAddonActions.length === 0 && (
+											<button
+												type="button"
+												className="notificationsCenter__expander"
+												aria-label={
+													selectedLinksToStatusPage
+														? `${selectedOpenLabel} ${translate('notifications.center.opensInNewTab')}`
+														: isAddonNotification(
+																	item
+															  )
+															? addonOpenLabel(
+																	item
+																)
+															: item.actionLabel ||
+																translate(
+																	joinsFromAction(
+																		item
+																	)
+																		? 'notifications.center.join'
+																		: 'notifications.center.open'
+																)
+												}
+												onClick={handleOpenAction}
+											>
+												<JumpIcon
+													aria-hidden="true"
+													data-icon="jump"
+												/>
+											</button>
+										)}
 								</div>
 							);
 						})
@@ -1802,24 +1883,30 @@ export const NotificationsCenter = () => {
 													)}
 												</button>
 											)}
-										{canOpenShown && (
-											<button
-												type="button"
-												className="notificationsCenter__openButton"
-												data-tour-target="timeline-open-action"
-												onClick={handleOpenAction}
-											>
-												{opensCalendar ? (
-													<CalendarMonthOutlinedIcon />
-												) : (
-													<JumpIcon
-														aria-hidden="true"
-														data-icon="jump"
-													/>
+										{selectedAddonActions.length > 0
+											? renderAddonActions(
+													'notificationsCenter__openButton'
+												)
+											: canOpenShown && (
+													<button
+														type="button"
+														className="notificationsCenter__openButton"
+														data-tour-target="timeline-open-action"
+														onClick={
+															handleOpenAction
+														}
+													>
+														{opensCalendar ? (
+															<CalendarMonthOutlinedIcon />
+														) : (
+															<JumpIcon
+																aria-hidden="true"
+																data-icon="jump"
+															/>
+														)}
+														{selectedOpenLabel}
+													</button>
 												)}
-												{selectedOpenLabel}
-											</button>
-										)}
 									</>
 								)}
 								<button

@@ -54,6 +54,8 @@ interface AddonMountProps {
 	slot: AddonSlot;
 	placement?: AddonPlacement;
 	registration?: AddonRegistrationProps;
+	/** Ids from the notification action that opened the app. */
+	params?: Record<string, string>;
 	/** Injected in tests; defaults to the loader from context. */
 	loader?: AddonModuleLoader;
 	onMounted?: () => void;
@@ -73,6 +75,7 @@ export const AddonMount = ({
 	slot,
 	placement,
 	registration,
+	params,
 	loader: loaderProp,
 	onMounted,
 	onFailure
@@ -87,7 +90,8 @@ export const AddonMount = ({
 		app,
 		slot,
 		placement,
-		registration
+		registration,
+		params
 	);
 	const hostPropsRef = useRef(hostProps);
 	hostPropsRef.current = hostProps;

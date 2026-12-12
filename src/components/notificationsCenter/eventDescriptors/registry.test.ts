@@ -481,7 +481,51 @@ describe('WP-06 event-descriptor registry', () => {
 					sourceSessionId: sessionId,
 					sessionsBasePath: '/sessions/consultant/sessionView'
 				})
-			).toEqual({ kind: 'addon', path });
+			).toEqual({ kind: 'addon', path, actions: [] });
+		});
+
+		it('resolves the add-on buttons with their params', () => {
+			const target = descriptor.resolveActionTarget({
+				addon: 'documentation',
+				appId: 'documentation',
+				slot: 'consultant.session',
+				sourceSessionId: 42,
+				sessionsBasePath: '/sessions/consultant/sessionView',
+				addonActions: [
+					{
+						label: { de: 'Ja, dokumentieren' },
+						appId: 'documentation',
+						slot: 'consultant.session',
+						params: { reminder: 'r-1', answer: 'yes' }
+					},
+					{
+						label: { de: 'Zur Übersicht' },
+						appId: 'overview',
+						slot: 'consultant.navigation',
+						params: {}
+					},
+					{
+						label: { de: 'Nirgendwohin' },
+						appId: 'documentation',
+						slot: 'admin.page',
+						params: {}
+					}
+				]
+			});
+			expect(target).toEqual({
+				kind: 'addon',
+				path: '/sessions/consultant/sessionView/session/42?addon=documentation%2Fdocumentation%2Fconsultant.session',
+				actions: [
+					{
+						label: { de: 'Ja, dokumentieren' },
+						path: '/sessions/consultant/sessionView/session/42?addon=documentation%2Fdocumentation%2Fconsultant.session&addonParams=reminder%3Dr-1%26answer%3Dyes'
+					},
+					{
+						label: { de: 'Zur Übersicht' },
+						path: '/addons/documentation/overview'
+					}
+				]
+			});
 		});
 
 		it('renders the add-on text instead of a template', () => {
