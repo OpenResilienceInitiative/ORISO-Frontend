@@ -5,7 +5,8 @@ import {
 	EMAIL_LOCALE_RELEASE,
 	EmailId,
 	EmailLocale,
-	buildEmail
+	buildEmail,
+	emailSampleDataNoticeBlock
 } from '../index';
 import {
 	emailColor,
@@ -77,7 +78,16 @@ export const EmailPage: React.FC<EmailPageProps> = ({
 
 	return (
 		<EmailPreview
-			html={built.html}
+			// The invitation's data-protection notice in this page's own language
+			// (US#1029); the shared sample values carry only the German one.
+			html={
+				filled
+					? built.html.replace(
+							'{{dataNoticeBlock}}',
+							emailSampleDataNoticeBlock(locale)
+						)
+					: built.html
+			}
 			width={width}
 			filled={filled}
 			subject={built.subject}

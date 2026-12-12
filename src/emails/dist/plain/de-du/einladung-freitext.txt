@@ -5,6 +5,8 @@
 
 {{ctaBlock}}
 
+{{dataNoticeBlock}}
+
 {{assuranceBlock}}
 
 {{orgName}}

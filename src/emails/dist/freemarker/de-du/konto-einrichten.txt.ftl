@@ -12,6 +12,10 @@ ${setupUrl!''}
 
 Wenn du diese Einrichtung nicht erwartet hast, verwende den Link nicht und wende dich an deine Administration.
 
+Hinweis zum Datenschutz (Art. 14 DSGVO / § 16 KDG)
+${dataControllerName!''} hat uns deinen Namen und deine dienstliche E-Mail-Adresse übermittelt, damit du ein Konto auf ${offeringName!''} erhältst. Verantwortlich für diese Verarbeitung ist ${dataControllerName!''}. Wir nutzen die Daten, um dir diese E-Mail zu senden und dein Konto bereitzustellen. Wie lange sie gespeichert werden, steht in der Datenschutzerklärung. Du hast das Recht auf Auskunft, Berichtigung, Löschung, Einschränkung der Verarbeitung und Widerspruch sowie das Recht, dich bei der zuständigen Datenschutzaufsicht zu beschweren.
+Mehr dazu in der Datenschutzerklärung: ${privacyUrl!''}
+
 ----------------------------------------------------------------
 Wir fragen dich nie per E-Mail nach deinem Passwort. Gib diesen Link an niemanden weiter.
 
