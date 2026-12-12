@@ -22,6 +22,7 @@ import {
 	desktop1440Globals,
 	phone375Globals,
 	phone390Globals,
+	phone390SafariGlobals,
 	tablet834Globals
 } from '../message/messageStoryShell';
 import { revealHoverArrow } from '../hoverScrollArrows/hoverScrollArrowsStoryPlay';
@@ -327,7 +328,8 @@ export const StepWaiting: StoryObj = {
 	)
 };
 export const StepWaitingMobile: StoryObj = {
-	play: async ({ canvasElement }) => expectWaitingRoomLayout(canvasElement),
+	play: async ({ canvasElement }) =>
+		expectWaitingRoomLayout(canvasElement, { fitsViewport: true }),
 	name: 'B — Warteraum, mobil',
 	globals: phone375Globals,
 	render: () => <Waiting />,
@@ -378,6 +380,55 @@ export const StepCompanionMobile: StoryObj = {
 	globals: phone375Globals,
 	render: () => <Waiting companionStart />,
 	parameters: { layout: 'fullscreen' }
+};
+/* Frank, 2026-12-04: on a phone the cards pushed the breathing game's entry
+   behind the bar, and the game was "saumäßig klein". The entry now stands
+   under the queue line, where the cards cannot reach it, and the open game
+   gets the height a smaller headline leaves — in Safari's 664 px too. */
+export const StepWaitingPhoneSafari: StoryObj = {
+	name: 'B — Warteraum, Handy in Safari (390 × 664)',
+	globals: phone390SafariGlobals,
+	render: () => <Waiting />,
+	parameters: { layout: 'fullscreen' },
+	play: async ({ canvasElement }) => {
+		// The contract fails when the entry is behind the bar.
+		await expectWaitingRoomLayout(canvasElement);
+		const entry = canvasElement.ownerDocument.querySelector<HTMLElement>(
+			'[data-cy="live-chat-companion-entry"]'
+		);
+		await expect(entry).not.toBeNull();
+		// Full width on a phone: the room's most visible offer.
+		await expect(entry!.getBoundingClientRect().width).toBeGreaterThan(
+			canvasElement.ownerDocument.defaultView!.innerWidth - 60
+		);
+	}
+};
+export const StepCompanionRunningPhoneSafari: StoryObj = {
+	name: 'B — Ruhige Begleitung läuft, Handy in Safari (390 × 664)',
+	globals: phone390SafariGlobals,
+	render: () => <Waiting />,
+	parameters: { layout: 'fullscreen' },
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		await userEvent.click(
+			canvasElement.ownerDocument.querySelector<HTMLElement>(
+				'[data-cy="live-chat-companion-entry"]'
+			)!
+		);
+		await userEvent.click(
+			await canvas.findByRole('button', { name: /Beginnen/ })
+		);
+		await expectWaitingRoomLayout(canvasElement, { fitsViewport: true });
+		const game = canvasElement.ownerDocument.querySelector<HTMLElement>(
+			'[data-cy="breathing-companion"]'
+		)!;
+		// The game takes at least half the window's height.
+		await waitFor(() =>
+			expect(game.getBoundingClientRect().height).toBeGreaterThan(
+				canvasElement.ownerDocument.defaultView!.innerHeight * 0.5
+			)
+		);
+	}
 };
 const verifyAcceptedLayout: NonNullable<StoryObj['play']> = async ({
 	canvasElement

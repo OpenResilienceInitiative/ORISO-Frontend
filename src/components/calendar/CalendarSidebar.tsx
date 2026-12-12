@@ -1345,10 +1345,11 @@ export const QuickEntry = ({
 			? conversation
 			: undefined;
 	const chosen = colleague
-		? { name: colleague.displayName, avatar: undefined }
+		? { name: colleague.displayName, avatar: undefined, colleague }
 		: chosenConversation && {
 				name: chosenConversation.username,
-				avatar: chosenConversation.avatar
+				avatar: chosenConversation.avatar,
+				colleague: undefined
 			};
 
 	const reset = () => {
@@ -1478,6 +1479,7 @@ export const QuickEntry = ({
 							key: `c-${c.id}`,
 							name: c.displayName,
 							avatar: undefined,
+							colleague: c,
 							pick: () => {
 								setColleagueId(c.id);
 								setSessionId(undefined);
@@ -1491,6 +1493,7 @@ export const QuickEntry = ({
 							key: `s-${c.sessionId}`,
 							name: c.username,
 							avatar: c.avatar,
+							colleague: undefined,
 							pick: () => {
 								setSessionId(c.sessionId);
 								setChipPick(c.sessionId);
@@ -1550,6 +1553,7 @@ export const QuickEntry = ({
 									className="calendarQuick__personAvatar"
 									name={chosen.name}
 									avatar={chosen.avatar}
+									colleague={chosen.colleague}
 									size={QUICK_PERSON_AVATAR_PX}
 								/>
 								<span className="calendarQuick__chosenName">
@@ -1787,6 +1791,7 @@ export const QuickEntry = ({
 									className="calendarQuick__personAvatar"
 									name={p.name}
 									avatar={p.avatar}
+									colleague={p.colleague}
 									size={QUICK_PERSON_AVATAR_PX}
 								/>
 								<span>{p.name}</span>

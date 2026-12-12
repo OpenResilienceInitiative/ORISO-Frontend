@@ -1,0 +1,33 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+
+<Meta title="Design principles/Error messages" />
+
+# Error messages: one pop-up, nothing new
+
+Set by the product owner on 2026-12-09 (ORISO-Frontend#2322), after error
+boxes in new designs kept appearing. A failed action — saving, sending,
+blurring, inviting, booking — is reported in **exactly one way**.
+
+- The error pop-up:
+  <a href="./?path=/story/components-chat-selectionreply-blur-failed-notice--desktop" target="_top">Blur failed (desktop)</a>,
+  <a href="./?path=/story/molecules-m3snackbar--docs" target="_top">M3Snackbar</a>
+
+## The rules
+
+1. **It is the M3 snackbar with `tone="error"`.** Build it with
+   `errorSnackbarEntry({ id, title, text, t })` and queue it on
+   `appSnackbarStack`. Title = what failed, one short sentence = what to do.
+2. **It stays until it is dismissed** and a screen reader hears it as an
+   alert. No timer: an error that vanishes after 3 seconds is not reported.
+3. **One glyph, the outline one.** The pop-up brings `ErrorOutlineRounded` in
+   inverse-primary. Never a filled or magenta X, a red circle or a second icon.
+4. **No own boxes.** No `<Alert severity="error">`, no red card or banner in
+   the page, no legacy notification toast (`NOTIFICATION_TYPE_ERROR`).
+5. **The same failure twice replaces the first pop-up** (a stable `id`).
+
+## The gate
+
+`npm run test:error-surfaces` (part of `npm run lint:scripts`) counts the old
+designs in every source file. The counts in
+`scripts/error-surface-baseline.json` may only go down: a new use fails the
+lint. After replacing old ones, run `npm run lint:error-surfaces:update`.

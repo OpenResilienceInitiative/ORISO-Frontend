@@ -20,6 +20,11 @@ import {
 } from './AppointmentNoticeMessage';
 import type { AppointmentNotice } from './appointmentNotice';
 
+import * as reminders from '../../api/appointmentReminder';
+import { TenantContext } from '../../globalState/provider/TenantProvider';
+import type { TenantDataSettingsInterface } from '../../globalState/interfaces/TenantDataInterface';
+import type { UserDataInterface } from '../../globalState/interfaces/UserDataInterface';
+
 vi.mock('react-i18next', () => ({
 	useTranslation: () => ({
 		t: (key: string, options?: Record<string, unknown>) =>
@@ -46,8 +51,19 @@ const renderCard = (
 	notice: AppointmentNotice,
 	{
 		viewer = 'consultant',
-		readOnly = false
-	}: { viewer?: 'consultant' | 'asker'; readOnly?: boolean } = {}
+		readOnly = false,
+		settings,
+		tenantLoaded = true,
+		conversationType = 'AGENCY_COUNSELLING',
+		profile = {}
+	}: {
+		viewer?: 'consultant' | 'asker';
+		readOnly?: boolean;
+		settings?: Partial<TenantDataSettingsInterface>;
+		tenantLoaded?: boolean;
+		conversationType?: string;
+		profile?: Partial<UserDataInterface>;
+	} = {}
 ) =>
 	render(
 		<MemoryRouter initialEntries={['/sessions/consultant/sessionView']}>
@@ -56,6 +72,7 @@ const renderCard = (
 					{
 						userData: {
 							userId: viewer,
+							...profile,
 							grantedAuthorities: [
 								viewer === 'asker'
 									? AUTHORITIES.ASKER_DEFAULT
@@ -69,7 +86,7 @@ const renderCard = (
 					value={
 						{
 							activeSession: {
-								item: { id: SESSION },
+								item: { id: SESSION, conversationType },
 								consultant: { id: 'c1' }
 							}
 						} as never
@@ -85,7 +102,22 @@ const renderCard = (
 					<Location />
 				</ActiveSessionContext.Provider>
 			</UserDataContext.Provider>
-		</MemoryRouter>
+		</MemoryRouter>,
+		{
+			wrapper: ({ children }) => (
+				<TenantContext.Provider
+					value={
+						{
+							tenant: tenantLoaded
+								? { id: 1, settings }
+								: undefined
+						} as never
+					}
+				>
+					{children}
+				</TenantContext.Provider>
+			)
+		}
 	);
 
 const createButton = () =>
@@ -369,19 +401,65 @@ describe('AppointmentNoticeMessage — "Teilen" (#2733)', () => {
 });
 
 describe('AppointmentNoticeCard — "Erinnerung" from the ⋮ (#2733)', () => {
-	it('opens the reminder dialog from the ⋮ of a booked appointment', async () => {
-		renderCard(booked, { viewer: 'asker' });
-		await act(async () =>
-			screen.getByRole('button', { name: 'message.menu.open' }).click()
-		);
-		await act(async () =>
-			screen
-				.getByRole('menuitem', {
-					name: 'message.appointmentReminder.menu'
-				})
-				.click()
-		);
-		expect(screen.getByTestId('appointment-reminder-dialog')).toBeTruthy();
+	it('does not offer a personal reminder on a group notice', async () => {
+		const notice = {
+			kind: 'created' as const,
+			slot: { start: new Date(Date.now() + 86400000) },
+			groupAppointment: true
+		};
+		renderCard(notice, { viewer: 'asker' });
+		const menu = screen.queryByRole('button', {
+			name: 'message.menu.open'
+		});
+		if (menu) await act(async () => menu.click());
+		expect(
+			screen.queryByRole('menuitem', {
+				name: 'message.appointmentReminder.title'
+			})
+		).toBeNull();
+	});
+	it('opens a saved reminder after reload using a neutral menu and reads only on selection', async () => {
+		const resolve = vi
+			.spyOn(reminders, 'resolveReminderKey')
+			.mockResolvedValue('7/abc');
+		const read = vi
+			.spyOn(reminders.appointmentReminderApi, 'get')
+			.mockResolvedValue({
+				appointmentKey: '7/abc',
+				start: '2030-01-01',
+				leadMinutes: 15,
+				channels: ['email']
+			});
+		try {
+			renderCard(
+				{
+					kind: 'created',
+					slot: { start: new Date(Date.now() + 86400000) }
+				},
+				{ viewer: 'asker' }
+			);
+			await act(async () =>
+				screen
+					.getByRole('button', { name: 'message.menu.open' })
+					.click()
+			);
+			expect(resolve).not.toHaveBeenCalled();
+			expect(read).not.toHaveBeenCalled();
+			await act(async () =>
+				screen
+					.getByRole('menuitem', {
+						name: 'message.appointmentReminder.title'
+					})
+					.click()
+			);
+			expect(
+				screen.getByTestId('appointment-reminder-remove')
+			).toBeTruthy();
+			expect(read).toHaveBeenCalledTimes(1);
+		} finally {
+			resolve.mockRestore();
+			read.mockRestore();
+		}
 	});
 
 	it('keeps the ⋮ off on a cancellation and in a preview', () => {
@@ -396,3 +474,100 @@ describe('AppointmentNoticeCard — "Erinnerung" from the ⋮ (#2733)', () => {
 		).toBeNull();
 	});
 });
+
+const optedIn = {
+	email: 'person@example.org',
+	emailNotifications: {
+		emailNotificationsEnabled: true,
+		settings: { appointmentNotificationEnabled: true }
+	}
+};
+const mailOn = { featureSystemNotificationEmailsEnabled: true };
+const mailOff = { featureSystemNotificationEmailsEnabled: false };
+const agencyOff = {
+	...mailOn,
+	featureAskerEmailAgencyCounsellingEnabled: false
+};
+it.each([
+	['consultant with tenant mail off', { settings: mailOff }, false],
+	[
+		'asker with tenant mail off',
+		{ viewer: 'asker', settings: mailOff },
+		false
+	],
+	['unresolved tenant', { tenantLoaded: false }, false],
+	['loaded legacy tenant', { settings: {} }, true],
+	['consultant independent of asker policy', { settings: agencyOff }, true],
+	[
+		'agency session disabled for asker',
+		{ viewer: 'asker', settings: agencyOff },
+		false
+	],
+	['agency session enabled for asker', { viewer: 'asker' }, true],
+	[
+		'self-help session enabled for asker',
+		{ viewer: 'asker', conversationType: 'SELF_HELP', settings: agencyOff },
+		true
+	],
+	[
+		'global asker veto',
+		{
+			viewer: 'asker',
+			conversationType: 'SELF_HELP',
+			settings: { ...mailOn, featureAskerEmailEnabled: false }
+		},
+		false
+	],
+	['live chat', { viewer: 'asker', conversationType: 'LIVE_CHAT' }, false],
+	['no address', { profile: { ...optedIn, email: '  ' } }, false],
+	[
+		'account email disabled',
+		{
+			profile: {
+				...optedIn,
+				emailNotifications: {
+					...optedIn.emailNotifications,
+					emailNotificationsEnabled: false
+				}
+			}
+		},
+		false
+	],
+	[
+		'appointment opt-in missing',
+		{
+			profile: {
+				...optedIn,
+				emailNotifications: { emailNotificationsEnabled: true }
+			}
+		},
+		false
+	]
+] as const)(
+	'shows the permitted reminder channels: %s',
+	async (_label, options, expected) => {
+		renderCard(
+			{
+				kind: 'created',
+				slot: { start: new Date(Date.now() + 86400000) }
+			},
+			{ settings: mailOn, profile: optedIn, ...options }
+		);
+		await act(async () =>
+			screen.getByRole('button', { name: 'message.menu.open' }).click()
+		);
+		await act(async () => screen.getByRole('menuitem').click());
+		expect(
+			Boolean(
+				screen.queryByRole('checkbox', {
+					name: 'message.appointmentReminder.email'
+				})
+			)
+		).toBe(expected);
+		expect(
+			screen.getByRole('checkbox', {
+				name: 'message.appointmentReminder.push'
+			})
+		).toBeTruthy();
+	}
+);

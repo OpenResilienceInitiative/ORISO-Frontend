@@ -133,6 +133,7 @@ import { EmptyState } from '../emptyState/EmptyState';
 import { NOTIFICATION_SETTINGS_PATH } from '../profile/notificationSettingsPath';
 import '../sessionsList/sessionsList.styles';
 import './notificationsCenter.styles';
+import { useMinuteClock } from '../../hooks/useMinuteClock';
 
 /**
  * Keep paging (#1377 §5.1): a loaded page can be entirely hidden, so the
@@ -248,6 +249,9 @@ const CALENDAR_PATH = '/booking/events';
 
 export const NotificationsCenter = () => {
 	const { t: translate, i18n } = useTranslation();
+	// The cards' "vor 2 Min." is computed while rendering; the feed keeps its
+	// identity between polls (#2860), so the clock re-renders it.
+	useMinuteClock(true);
 	const navigate = useNavigate();
 	// WP-06 Slice 0b: the route-derived global selection is the single source of
 	// truth for the active list item. The timeline keeps its own in-page
@@ -947,6 +951,9 @@ export const NotificationsCenter = () => {
 	// preview would hide (room not joined, group not started, curtained)
 	// keeps its detail view — the entry's text and "Next notification" —
 	// instead of a blank read-only notice. Message entries keep the notice.
+	// #2924: `conversation.preview` is held per card while a refresh re-runs
+	// the lookups, so a settled detail view does not drop into the
+	// conversation pane and back.
 	const callEntryPreviewHidden = Boolean(
 		showEventBar && conversation.preview?.hidesContentSettled
 	);
@@ -1654,6 +1661,7 @@ export const NotificationsCenter = () => {
 									conversation.preview?.threadRootId
 								}
 								access={conversation.preview ?? undefined}
+								latchKey={conversation.latchKey}
 								openedThreadRootId={
 									conversation.openedThreadRootId
 								}

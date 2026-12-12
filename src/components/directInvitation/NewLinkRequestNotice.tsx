@@ -7,6 +7,7 @@ import * as React from 'react';
 import type { TFunction } from 'i18next';
 import { M3Snackbar } from '../m3Snackbar/M3Snackbar';
 import type { SnackbarStackEntryInput } from '../m3Snackbar/snackbarStack';
+import './directInvitation.styles.scss';
 
 const KEYS = 'directInvitation.notice';
 

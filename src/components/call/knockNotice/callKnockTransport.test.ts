@@ -106,6 +106,11 @@ describe('createHttpCallKnockTransport (#1892)', () => {
 		expect(onChange).toHaveBeenCalledWith([knock(1)]);
 	});
 
+	it('says when a decline really happened', async () => {
+		const transport = createHttpCallKnockTransport({ api: api() });
+		await expect(transport.decline(1)).resolves.toBe(true);
+	});
+
 	it('treats a knock somebody already settled as settled', async () => {
 		const transport = createHttpCallKnockTransport({
 			api: api({
@@ -121,7 +126,9 @@ describe('createHttpCallKnockTransport (#1892)', () => {
 			})
 		});
 		await expect(transport.admit(1)).resolves.toBeUndefined();
-		await expect(transport.decline(1)).resolves.toBeUndefined();
+		// B14 (Codex review): "already settled" is no decline of ours — the
+		// caller must not send a refusal or block somebody who was let in.
+		await expect(transport.decline(1)).resolves.toBe(false);
 		await expect(transport.admitAll(SCOPE)).rejects.toThrow(
 			FETCH_ERRORS.CATCH_ALL
 		);

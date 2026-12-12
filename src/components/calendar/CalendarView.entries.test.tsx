@@ -135,6 +135,34 @@ describe('CalendarView — one entry (prototype v17)', () => {
 		expect(entry.querySelector('.calEntry__time')).not.toBeNull();
 	});
 
+	it('shows the motif a colleague picked on their entries (US#1849)', async () => {
+		render(
+			<Grid
+				view="workWeek"
+				colleagues={{
+					kaya: {
+						...KAYA,
+						avatar: { avatarKind: 'ICON', avatarId: 'owl' }
+					}
+				}}
+			/>
+		);
+		await waitFor(() => expect(shown('kaya-1')).not.toBeNull());
+		expect(
+			shown('kaya-1')!.querySelector(
+				'[data-testid="calendar-person-avatar"] [data-testid="counsellor-avatar"]'
+			)
+		).not.toBeNull();
+	});
+
+	it('shows a colleague without a pick in initials on the counsellor circle (US#1849)', async () => {
+		render(<Grid view="month" />);
+		await waitFor(() => expect(shown('kaya-1')).not.toBeNull());
+		const avatar = shown('kaya-1')!.querySelector('.calEntry__avatar')!;
+		expect(avatar.className).toContain('calAvatar--counsellor');
+		expect(avatar.className).not.toMatch(/calAvatar--tone-\d/);
+	});
+
 	it('draws an advice seeker’s request dashed like a move proposal, with its status (FE#2287)', async () => {
 		const request: CalendarEntry = {
 			...OWN,

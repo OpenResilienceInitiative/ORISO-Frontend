@@ -121,13 +121,17 @@ describe('conversation feature registry (#363)', () => {
 				});
 			}
 			it.each([true, false])(
-				'tenant-only path uses the served tenant value %s',
+				'tenant-only path respects the need for centre consent with tenant value %s',
 				(value) => {
 					expect(
 						resolveConversationFeatureSettings({ [key]: value })[
 							key
 						]
-					).toBe(value);
+					).toBe(
+						key === 'featureMultipleSupervisorsEnabled'
+							? false
+							: value
+					);
 				}
 			);
 		}

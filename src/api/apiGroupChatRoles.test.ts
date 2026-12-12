@@ -3,6 +3,7 @@ import { fetchData } from './fetchData';
 import {
 	apiChangeGroupChatParticipantRole,
 	apiRemoveGroupChatParticipant,
+	apiRepairGroupModeratorPower,
 	apiTransferGroupChatOwnership
 } from './apiGroupChatRoles';
 
@@ -59,6 +60,18 @@ describe('group-chat role API helpers', () => {
 			expect.objectContaining({
 				url: 'https://api.example/service/users/chat-series/42/participants/consultant-9',
 				method: 'DELETE'
+			})
+		);
+	});
+
+	// #2322: every moderator holds the Matrix level, so any may lift a blur.
+	it('asks the server to repair the moderator levels of the group room', async () => {
+		await apiRepairGroupModeratorPower(18);
+
+		expect(fetchData).toHaveBeenCalledWith(
+			expect.objectContaining({
+				url: 'https://api.example/service/users/chat-series/18/moderator-power',
+				method: 'POST'
 			})
 		);
 	});

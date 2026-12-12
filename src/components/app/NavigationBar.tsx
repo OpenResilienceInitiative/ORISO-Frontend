@@ -61,6 +61,11 @@ import {
 } from '../../utils/liveChatToggle';
 import { useNotifStatusViaSidebar } from '../../utils/notificationStatusToggle';
 import { useDisplayViaSidebar } from '../../features/personal-display/displayViaSidebar';
+import { useLanguageViaSidebar } from '../../features/personal-display/languageViaSidebar';
+import {
+	shouldForgetRailMore,
+	useRailExtrasOverflow
+} from './railExtrasOverflow';
 import { useNotificationSettings } from '../../hooks/useNotificationSettings';
 import { ReactComponent as NotifStatusOnIcon } from '../../resources/img/icons/notification_bell.svg';
 import { ReactComponent as NotifStatusOffIcon } from '../../resources/img/icons/bell-off.svg';
@@ -147,6 +152,15 @@ export const NavigationBar = ({
 	const [moreOpen, setMoreOpen] = useState(false);
 	const [moreTarget, setMoreTarget] = useState<HTMLElement | null>(null);
 	const moreId = useId();
+	// Desktop rail, too short for everything: the optional account items
+	// move into a "Mehr" menu; "Anzeige" and "Abmelden" stay (Frank,
+	// 2026-12-04).
+	const railRef = useRef<HTMLDivElement>(null);
+	const [railMoreOpen, setRailMoreOpen] = useState(false);
+	const [railMoreTarget, setRailMoreTarget] = useState<HTMLElement | null>(
+		null
+	);
+	const railMoreId = useId();
 
 	useEffect(() => {
 		if (fromL) setMoreOpen(false);
@@ -179,6 +193,9 @@ export const NavigationBar = ({
 	// reachable in My Profile → Einstellungen → Anzeige.
 	const [displayViaSidebar] = useDisplayViaSidebar();
 	const displayEntry = displayViaSidebar ? displayEntryProp : undefined;
+	// "Sprache in der Menüleiste": pinned by default, like "Anzeige".
+	const [languageViaSidebar] = useLanguageViaSidebar();
+	const showLanguageNav = selectableLocales.length > 1 && languageViaSidebar;
 	// #576: optional global notification-status button in the rail — flips the
 	// account-wide mute (the one switch that overrides everything). Placement
 	// is opt-in from the settings page, like the Live Chat rail toggle.
@@ -227,6 +244,7 @@ export const NavigationBar = ({
 			});
 			if (target) {
 				setMoreOpen(false);
+				setRailMoreOpen(false);
 				navigate(target);
 			}
 		} catch {
@@ -249,6 +267,48 @@ export const NavigationBar = ({
 	 * the preference, availability is switched in My Profile.
 	 */
 	const showLiveChatNav = isConsultant && liveChatViaSidebar;
+	const hasRailExtras =
+		notifStatusViaSidebar || showLiveChatNav || showLanguageNav;
+	// Practice tours point at the rail's Live-Chat toggle (FE#2545): while
+	// practising, the optional items stay in the rail.
+	const { collapsed: extrasCollapsed, remeasuring: railExtrasRemeasuring } =
+		useRailExtrasOverflow(
+			railRef,
+			fromL && hasRailExtras && !practising,
+			[
+				notifStatusViaSidebar,
+				showLiveChatNav,
+				showLanguageNav,
+				Boolean(displayEntry),
+				routerConfig?.navigation?.length ?? 0
+			].join()
+		);
+	// A breakpoint change or a taller rail removes "Mehr": forget that it was
+	// open, so it does not reopen by itself when the extras collapse again.
+	// Not while the extras only came back to be measured (another pin): then
+	// an open "Mehr" opens again once they are back in it.
+	// (State adjusted during render, not in an effect: no extra paint.)
+	const [railExtrasBefore, setRailExtrasBefore] = useState({
+		collapsed: extrasCollapsed,
+		remeasuring: railExtrasRemeasuring
+	});
+	if (
+		railExtrasBefore.collapsed !== extrasCollapsed ||
+		railExtrasBefore.remeasuring !== railExtrasRemeasuring
+	) {
+		const railExtrasNow = {
+			collapsed: extrasCollapsed,
+			remeasuring: railExtrasRemeasuring
+		};
+		if (shouldForgetRailMore(railExtrasBefore, railExtrasNow)) {
+			setRailMoreOpen(false);
+		}
+		setRailExtrasBefore(railExtrasNow);
+	}
+	// The language item is drawn as a rail item only while it sits in the
+	// desktop rail; in a "Mehr" menu it is a row, on every breakpoint.
+	const languageAsRailItem = fromL && !extrasCollapsed;
+	const languageInRail = showLanguageNav && languageAsRailItem;
 	const languageMenuPlacement = fromL
 		? MENUPLACEMENT_RIGHT
 		: MENUPLACEMENT_TOP;
@@ -378,7 +438,7 @@ export const NavigationBar = ({
 			ref_logout.current.setAttribute('tabindex', '0');
 			ref_menu.current[index].setAttribute('tabindex', '-1');
 		} else if (document.activeElement === ref_logout.current) {
-			if (selectableLocales.length > 1) {
+			if (languageInRail) {
 				ref_local.current.focus();
 				ref_local.current.setAttribute('tabindex', '0');
 				ref_logout.current.setAttribute('tabindex', '-1');
@@ -409,7 +469,7 @@ export const NavigationBar = ({
 
 	const handleArrowDown = (index) => {
 		if (index === ref_menu.current.length - 1) {
-			if (selectableLocales.length > 1) {
+			if (languageInRail) {
 				ref_local.current.focus();
 				ref_local.current.setAttribute('tabindex', '0');
 				ref_menu.current[index].setAttribute('tabindex', '-1');
@@ -467,12 +527,18 @@ export const NavigationBar = ({
 				openEnquiries: openEnquiryCount ?? 0,
 				openProposals: openProposalCount ?? 0,
 				newActivity: visibleUnreadCount,
+				hasActivityTimeline: items.some(
+					(item) => item.to === '/notifications'
+				),
 				pathname: location.pathname
 			});
 	const moreActive = items.some(
 		(item) =>
 			!primaryItems.includes(item) && location.pathname.includes(item.to)
 	);
+
+	// The menu closes by itself once its items are back in the rail.
+	const railMenuOpen = extrasCollapsed && railMoreOpen;
 
 	return (
 		<div
@@ -498,6 +564,7 @@ export const NavigationBar = ({
 					fromL ? undefined : translate('navigation.mobileMenu')
 				}
 				aria-orientation={fromL ? 'vertical' : undefined}
+				ref={railRef}
 			>
 				<NavGroup className="navigation__item__top">
 					{sessions &&
@@ -804,237 +871,272 @@ export const NavigationBar = ({
 							)
 					})}
 				>
-					{notifStatusViaSidebar && (
-						<button
-							type="button"
-							className={clsx(
-								'navigation__item',
-								'navigation__item--notifStatus',
-								notifMuted && 'navigation__item--muted'
-							)}
-							tabIndex={0}
-							role="switch"
-							aria-checked={!notifMuted}
-							aria-label={translate(
-								notifMuted
-									? 'profile.notifications.config.statusButton.muted'
-									: 'profile.notifications.config.statusButton.active'
-							)}
-							title={translate(
-								notifMuted
-									? 'profile.notifications.config.statusButton.muted'
-									: 'profile.notifications.config.statusButton.active'
-							)}
-							onClick={() =>
-								updateNotifSettings({
-									globalMute: !notifMuted
-								})
-							}
-							data-cy="nav-notif-status"
-						>
-							<div className="navigation__icon-slot">
-								<div className="navigation__icon-slot__inner">
-									{notifMuted ? (
-										<NotifStatusOffIcon
-											className="navigation__notifStatusIcon navigation__notifStatusIcon--muted"
-											aria-hidden
-										/>
-									) : (
-										<NotifStatusOnIcon
-											className="navigation__notifStatusIcon"
-											aria-hidden
-										/>
-									)}
+					{/* Abmelden is always the lowest item, "Anzeige" right above it.
+					    Above them the optional items, each switched in My
+					    Profile (Frank, 2026-12-04); in a short desktop rail
+					    they move into "Mehr". */}
+					<NavGroup
+						className="navigation__item__extras"
+						target={extrasCollapsed ? railMoreTarget : undefined}
+					>
+						{notifStatusViaSidebar && (
+							<button
+								type="button"
+								className={clsx(
+									'navigation__item',
+									'navigation__item--notifStatus',
+									notifMuted && 'navigation__item--muted'
+								)}
+								tabIndex={0}
+								role="switch"
+								aria-checked={!notifMuted}
+								aria-label={translate(
+									notifMuted
+										? 'profile.notifications.config.statusButton.muted'
+										: 'profile.notifications.config.statusButton.active'
+								)}
+								title={translate(
+									notifMuted
+										? 'profile.notifications.config.statusButton.muted'
+										: 'profile.notifications.config.statusButton.active'
+								)}
+								onClick={() =>
+									updateNotifSettings({
+										globalMute: !notifMuted
+									})
+								}
+								data-cy="nav-notif-status"
+							>
+								<div className="navigation__icon-slot">
+									<div className="navigation__icon-slot__inner">
+										{notifMuted ? (
+											<NotifStatusOffIcon
+												className="navigation__notifStatusIcon navigation__notifStatusIcon--muted"
+												aria-hidden
+											/>
+										) : (
+											<NotifStatusOnIcon
+												className="navigation__notifStatusIcon"
+												aria-hidden
+											/>
+										)}
+									</div>
 								</div>
-							</div>
-						</button>
-					)}
-					{showLiveChatNav && (
-						<button
-							type="button"
-							className={clsx(
-								'navigation__item',
-								'navigation__item--nav-live',
-								'navigation__item--liveChatToggle',
-								liveChatAvailable && 'navigation__item--active'
-							)}
-							tabIndex={0}
-							role="switch"
-							data-tour-target="livechat-availability-toggle"
-							aria-checked={liveChatAvailable}
-							aria-label={translate(
-								liveChatAvailable
-									? 'navigation.liveChatToggleActive'
-									: 'navigation.liveChatToggleInactive'
-							)}
-							aria-busy={liveChatPending}
-							disabled={
-								watchOnlyLiveChatTour ||
-								liveChatLoading ||
-								liveChatPending
-							}
-							title={
-								liveChatLostReason
-									? translate(
-											LIVE_CHAT_AVAILABILITY_LOSS_TEXT_KEYS[
-												liveChatLostReason
-											]
-										)
-									: liveChatError
+							</button>
+						)}
+						{showLiveChatNav && (
+							<button
+								type="button"
+								className={clsx(
+									'navigation__item',
+									'navigation__item--nav-live',
+									'navigation__item--liveChatToggle',
+									liveChatAvailable &&
+										'navigation__item--active'
+								)}
+								tabIndex={0}
+								role="switch"
+								data-tour-target="livechat-availability-toggle"
+								aria-checked={liveChatAvailable}
+								aria-label={translate(
+									liveChatAvailable
+										? 'navigation.liveChatToggleActive'
+										: 'navigation.liveChatToggleInactive'
+								)}
+								aria-busy={liveChatPending}
+								disabled={
+									watchOnlyLiveChatTour ||
+									liveChatLoading ||
+									liveChatPending
+								}
+								title={
+									liveChatLostReason
 										? translate(
-												'error.statusCodes.500.description'
+												LIVE_CHAT_AVAILABILITY_LOSS_TEXT_KEYS[
+													liveChatLostReason
+												]
 											)
-										: undefined
-							}
-							onClick={handleLiveChatToggle}
-						>
+										: liveChatError
+											? translate(
+													'error.statusCodes.500.description'
+												)
+											: undefined
+								}
+								onClick={handleLiveChatToggle}
+							>
+								<div
+									className={clsx(
+										'navigation__icon-slot',
+										'navigation__icon-slot--live',
+										liveChatAvailable &&
+											'navigation__icon-slot--active'
+									)}
+									// The practice live-chat tour's anchor: the
+									// control the counsellor uses (FE#2545).
+									data-tour-target="livechat-availability-control"
+								>
+									<div className="navigation__icon-slot__inner">
+										{liveChatAvailable ? (
+											<LiveChatToggleActiveIcon
+												className="navigation__liveChatToggleIcon navigation__liveChatToggleIcon--active"
+												aria-hidden
+											/>
+										) : (
+											<LiveChatToggleInactiveIcon
+												className="navigation__liveChatToggleIcon"
+												aria-hidden
+											/>
+										)}
+									</div>
+								</div>
+								<span className="navigation__title navigation__title--figma">
+									{translate('navigation.liveChat')}
+								</span>
+							</button>
+						)}
+						{showLanguageNav && (
 							<div
 								className={clsx(
-									'navigation__icon-slot',
-									'navigation__icon-slot--live',
-									liveChatAvailable &&
-										'navigation__icon-slot--active'
+									'navigation__item',
+									'navigation__item__language',
+									figmaConsultantNav &&
+										'navigation__item--nav-language'
 								)}
-								// The practice live-chat tour's anchor: the
-								// control the counsellor uses (FE#2545).
-								data-tour-target="livechat-availability-control"
+								tabIndex={-1}
+								ref={(el) => {
+									ref_local.current = el;
+								}}
+								onKeyDown={(e) =>
+									languageAsRailItem &&
+									handleKeyDownMenu(e, null)
+								}
+								onMouseEnter={() =>
+									setHoveredNavItem('__language__')
+								}
+								onMouseLeave={() => setHoveredNavItem(null)}
+								onFocus={() => {
+									setHoveredNavItem('__language__');
+								}}
+								onBlur={() => {
+									setHoveredNavItem(null);
+								}}
+								id="local-switch-wrapper"
 							>
+								{figmaConsultantNav ? (
+									<div
+										className={clsx(
+											languageAsRailItem
+												? 'navigation__icon-slot navigation__icon-slot--row navigation__icon-slot--language'
+												: 'navigationMoreDialog__language',
+											languageAsRailItem &&
+												isLanguageSelected &&
+												'navigation__icon-slot--active'
+										)}
+									>
+										<div
+											className={
+												languageAsRailItem
+													? 'navigation__icon-slot__inner'
+													: undefined
+											}
+										>
+											<LocaleSwitch
+												showIcon={true}
+												iconOnly={languageAsRailItem}
+												updateUserData
+												vertical={languageAsRailItem}
+												iconSize={24}
+												label={stripLocalePrefix(
+													translate(
+														[
+															activeLocale,
+															activeLocale
+														],
+														{ ns: 'languages' }
+													)
+												)}
+												menuPlacement={
+													languageMenuPlacement
+												}
+												color="currentColor"
+												colorHover="currentColor"
+												selectRef={(el) =>
+													(ref_select.current = el)
+												}
+												isInsideMenu={
+													languageAsRailItem
+												}
+												inlineMenu={!languageAsRailItem}
+												onMenuOpen={() =>
+													setIsLanguageSelected(true)
+												}
+												onMenuClose={() =>
+													setIsLanguageSelected(false)
+												}
+												leadingIconOverride={
+													isLanguageSelected ? (
+														<NavGlobeIconFilled className="navigation__globe-svg" />
+													) : isLanguageHovered ? (
+														<NavGlobeIconHover className="navigation__globe-svg" />
+													) : (
+														<NavGlobeIcon className="navigation__globe-svg" />
+													)
+												}
+											/>
+										</div>
+									</div>
+								) : (
+									<LocaleSwitch
+										showIcon={true}
+										iconOnly={true}
+										updateUserData
+										vertical
+										iconSize={24}
+										label={translate('navigation.language')}
+										menuPlacement={languageMenuPlacement}
+										selectRef={(el) =>
+											(ref_select.current = el)
+										}
+										isInsideMenu={languageAsRailItem}
+									/>
+								)}
+								{figmaConsultantNav && languageAsRailItem && (
+									<span className="navigation__title navigation__title--figma">
+										{stripLocalePrefix(
+											translate(
+												[activeLocale, activeLocale],
+												{
+													ns: 'languages'
+												}
+											)
+										)}
+									</span>
+								)}
+							</div>
+						)}
+					</NavGroup>
+					{extrasCollapsed && (
+						<button
+							type="button"
+							className="navigation__item navigation__railMore"
+							aria-haspopup="dialog"
+							aria-expanded={railMenuOpen}
+							aria-controls={
+								railMenuOpen ? railMoreId : undefined
+							}
+							onClick={() => setRailMoreOpen(true)}
+						>
+							<div className="navigation__icon-slot navigation__icon-slot--more">
 								<div className="navigation__icon-slot__inner">
-									{liveChatAvailable ? (
-										<LiveChatToggleActiveIcon
-											className="navigation__liveChatToggleIcon navigation__liveChatToggleIcon--active"
-											aria-hidden
-										/>
-									) : (
-										<LiveChatToggleInactiveIcon
-											className="navigation__liveChatToggleIcon"
-											aria-hidden
-										/>
-									)}
+									<MoreHorizIcon aria-hidden />
 								</div>
 							</div>
 							<span className="navigation__title navigation__title--figma">
-								{translate('navigation.liveChat')}
+								{translate('navigation.railMore')}
 							</span>
 						</button>
 					)}
-					{selectableLocales.length > 1 && (
-						<div
-							className={clsx(
-								'navigation__item',
-								'navigation__item__language',
-								figmaConsultantNav &&
-									'navigation__item--nav-language'
-							)}
-							tabIndex={-1}
-							ref={(el) => {
-								ref_local.current = el;
-							}}
-							onKeyDown={(e) =>
-								fromL && handleKeyDownMenu(e, null)
-							}
-							onMouseEnter={() =>
-								setHoveredNavItem('__language__')
-							}
-							onMouseLeave={() => setHoveredNavItem(null)}
-							onFocus={() => {
-								setHoveredNavItem('__language__');
-							}}
-							onBlur={() => {
-								setHoveredNavItem(null);
-							}}
-							id="local-switch-wrapper"
-						>
-							{figmaConsultantNav ? (
-								<div
-									className={clsx(
-										fromL
-											? 'navigation__icon-slot navigation__icon-slot--row navigation__icon-slot--language'
-											: 'navigationMoreDialog__language',
-										fromL &&
-											isLanguageSelected &&
-											'navigation__icon-slot--active'
-									)}
-								>
-									<div
-										className={
-											fromL
-												? 'navigation__icon-slot__inner'
-												: undefined
-										}
-									>
-										<LocaleSwitch
-											showIcon={true}
-											iconOnly={fromL}
-											updateUserData
-											vertical={fromL}
-											iconSize={24}
-											label={stripLocalePrefix(
-												translate(
-													[
-														activeLocale,
-														activeLocale
-													],
-													{ ns: 'languages' }
-												)
-											)}
-											menuPlacement={
-												languageMenuPlacement
-											}
-											color="currentColor"
-											colorHover="currentColor"
-											selectRef={(el) =>
-												(ref_select.current = el)
-											}
-											isInsideMenu={fromL}
-											inlineMenu={!fromL}
-											onMenuOpen={() =>
-												setIsLanguageSelected(true)
-											}
-											onMenuClose={() =>
-												setIsLanguageSelected(false)
-											}
-											leadingIconOverride={
-												isLanguageSelected ? (
-													<NavGlobeIconFilled className="navigation__globe-svg" />
-												) : isLanguageHovered ? (
-													<NavGlobeIconHover className="navigation__globe-svg" />
-												) : (
-													<NavGlobeIcon className="navigation__globe-svg" />
-												)
-											}
-										/>
-									</div>
-								</div>
-							) : (
-								<LocaleSwitch
-									showIcon={true}
-									iconOnly={true}
-									updateUserData
-									vertical
-									iconSize={24}
-									label={translate('navigation.language')}
-									menuPlacement={languageMenuPlacement}
-									selectRef={(el) =>
-										(ref_select.current = el)
-									}
-									isInsideMenu={fromL}
-								/>
-							)}
-							{figmaConsultantNav && fromL && (
-								<span className="navigation__title navigation__title--figma">
-									{stripLocalePrefix(
-										translate(
-											[activeLocale, activeLocale],
-											{
-												ns: 'languages'
-											}
-										)
-									)}
-								</span>
-							)}
-						</div>
-					)}
+					{fromL && displayEntry}
 					<div
 						onClick={handleLogout}
 						className={clsx(
@@ -1143,7 +1245,24 @@ export const NavigationBar = ({
 					</button>
 				)}
 			</div>
-			{fromL && displayEntry}
+			{fromL && extrasCollapsed && (
+				<M3Dialog
+					id={railMoreId}
+					open={railMenuOpen}
+					title={translate('navigation.railMore')}
+					closeLabel={translate('app.close')}
+					onClose={() => setRailMoreOpen(false)}
+					width={360}
+					className="navigationMoreDialog navigationRailMoreDialog"
+					showDivider={false}
+				>
+					<nav
+						ref={setRailMoreTarget}
+						className="navigationMoreDialog__items"
+						aria-label={translate('navigation.railMoreMenu')}
+					/>
+				</M3Dialog>
+			)}
 			{!fromL && (
 				<M3Dialog
 					id={moreId}

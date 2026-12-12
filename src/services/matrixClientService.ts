@@ -35,6 +35,7 @@ import {
 	buildEditContent,
 	buildReactionContent
 } from '../utils/messageRelations';
+import { assertMatrixRoomEncrypted } from '../utils/matrixRoomEncryption';
 
 import { getImageDimensions } from '../utils/imageDimensions';
 import { buildMentionsContent } from '../utils/messageMentions';
@@ -733,7 +734,10 @@ export class MatrixClientService {
 	public async sendMessage(
 		roomId: string,
 		message: string,
-		options?: TextMessageContentOptions,
+		options?: TextMessageContentOptions & {
+			/** Refuse unless the room is encrypted (#2337: appointment notices). */
+			requireEncryptedRoom?: boolean;
+		},
 		transactionId?: string
 	): Promise<any> {
 		await this.ensureFreshToken();
@@ -747,6 +751,9 @@ export class MatrixClientService {
 				throw new Error('Matrix client not initialized');
 			}
 			await this.ensureSyncedRoom(client, roomId);
+			if (options?.requireEncryptedRoom) {
+				assertMatrixRoomEncrypted(client, roomId);
+			}
 			await this.refreshTrackedRoomMemberDevices(client, roomId);
 			// Every real matrix-js-sdk client provides makeTxnId(). The guard also
 			// keeps deliberately minimal test doubles and adapters compatible.

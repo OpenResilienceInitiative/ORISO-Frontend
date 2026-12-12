@@ -944,18 +944,23 @@ export const CalendarView = ({
 				: undefined;
 		const avatarSize = entryAvatarSize(
 			viewType.startsWith('list')
-				? 'list'
+				? compact
+					? 'compactList'
+					: 'list'
 				: viewType.startsWith('timeGrid') && !info.event.allDay
 					? 'timeGrid'
 					: 'dayGrid',
 			start && end ? (end.getTime() - start.getTime()) / 60_000 : 0,
 			slotPx
 		);
+		// US#1849: a colleague's entry shows the colleague as every
+		// counsellor: their pick, else initials on the brand circle.
 		const avatar = avatarName && (
 			<CalendarPersonAvatar
 				className="calEntry__avatar"
 				name={avatarName}
-				avatar={owner ? undefined : entry.avatar}
+				avatar={entry.avatar}
+				colleague={owner}
 				size={avatarSize}
 			/>
 		);
