@@ -2283,6 +2283,8 @@
 		"supervisionEnabledDescription": "{{name}} ከም ተቖጻጻሪ ኣማኻሪ ናብዚ ቻት ተወሲኹ።",
 		"supervisionDisabledTitle": "ምክትታል ተወዲኡ!",
 		"supervisionDisabledDescription": "{{name}} ከም ተቖጻጻሪ ኣማኻሪ ካብዚ ቻት ተወጊዱ።",
+		"supervisionEnabledDescriptionNoName": "ተቖጻጻሪ ናብዚ ቻት ተወሲኹ።",
+		"supervisionDisabledDescriptionNoName": "ተቖጻጻሪ ካብዚ ቻት ተወጊዱ።",
 		"today": "ሎምዓንቲ",
 		"tomorrow": "ጉሓት",
 		"unread": "ዘይተነበበ",
@@ -5615,6 +5617,20 @@
 			},
 			"title": "ኣካውንትካ ሓልው"
 		},
+		"remove": {
+			"copy": {
+				"app": "ንስኹም ምዃንኩም ኣረጋግጹ፦ መሕለፊ ቓልኩምን ካብ Authenticator ኣፕኩም ዘሎ ህሉው ኮድን ኣእትዉ።",
+				"email": "ንስኹም ምዃንኩም ኣረጋግጹ፦ መሕለፊ ቓልኩም ኣእትዉ። ድሕሪኡ ናብ ኢመይል ኣድራሻኹም ኮድ ክንሰደልኩም ኢና።",
+				"emailSent": "ናብ ኢመይል ኣድራሻኹም ኮድ ሰዲድናልኩም ኣለና። በጃኹም ምስ መሕለፊ ቓልኩም ኣእትውዎ።"
+			},
+			"error": {
+				"rejected": "መሕለፊ ቓል ወይ ኮድ ጌጋ እዩ። በጃኹም ደጊምኩም ፈትኑ።",
+				"tooMany": "ብዙሕ ፈተነታት። በጃኹም ቅሩብ ተጸበዩ እሞ ደሓር ደጊምኩም ፈትኑ።"
+			},
+			"password": "መሕለፊ ቓል",
+			"sendCode": "ኮድ ስደድ",
+			"title": "ናይ ክልተ ረቛሒ ምርግጋጽ ኣጥፍእ"
+		},
 		"setupDialog": {
 			"action": {
 				"back": "ተመለስ",
@@ -5694,6 +5710,7 @@
 				"disable": "እቲ ናይ ክልተ ረቛሒ ምርግጋጽ ክጠፍእ ኣይከኣለን።",
 				"emailSend": "እቲ ናይ ኢመይል ኮድ ክለኣኽ ኣይከኣለን። በጃኹም ደጊምኩም ፈትኑ።",
 				"emailSetup": "ናይ ኢመይል ምርግጋጽ ክረጋገጽ ኣይከኣለን። በጃኹም ደጊምኩም ፈትኑ።",
+				"factorActive": "ካልእ ኣገባብ ገና ንጡፍ እዩ። በጃኹም መጀመርታ ኣጥፍእዎ፣ ድሕሪኡ ነቲ ሓድሽ ኣዳልዉ።",
 				"invalidCode": "በጃኹም ቅኑዕ ሽዱሽተ ኣሃዝ ዘለዎ ኮድ ኣእትዉ።",
 				"invalidEmail": "በጃኹም ቅኑዕ ኢመይል ኣድራሻ ኣእትዉ።",
 				"precondition": "እዚ ኢመይል ኣድራሻ ድሮ ኣብ ጥቕሚ ኣሎ። በጃኹም ካልእ ኣድራሻ ምረጹ ወይ ነታ ኣፕ ተጠቐሙ።",

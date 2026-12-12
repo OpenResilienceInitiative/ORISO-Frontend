@@ -215,3 +215,104 @@ describe('MessageItemComponent — case hand-back card (#2934)', () => {
 		).toBeTruthy();
 	});
 });
+
+/*
+ * ORISO-Frontend#2934 (Frank, 11 Dec): cards stored before the fix still name
+ * the counsellor by login. The stored message stays; the advice seeker reads
+ * the neutral label (or the display name) in its place. Counsellors still see
+ * the stored text.
+ */
+describe('MessageItemComponent — old handover cards with a login (#2934)', () => {
+	const legacy = card({
+		username: 'mona.simpson_at_trail.ist',
+		description:
+			'Ihre bisherige Beratungsperson ist vorübergehend abwesend. mona.simpson_at_trail.ist übernimmt in dieser Zeit Ihre Beratung.',
+		handover: {
+			requestId: 7,
+			clientConsent: 'NONE',
+			accessType: 'TAKEOVER'
+		}
+	});
+
+	it('shows the advice seeker no login in the card body', () => {
+		const { container } = renderNotice({
+			raw: legacy,
+			senderId: MOCK_CONSULTANT_MATRIX_ID,
+			viewer: 'asker'
+		});
+		expect(container.textContent).not.toMatch(/mona\.simpson|_at_/i);
+		expect(container.textContent).toContain(
+			'Eine andere Beratungsperson übernimmt in dieser Zeit Ihre Beratung.'
+		);
+	});
+
+	it('words a hand-back stored with a login without any name', () => {
+		const { container } = renderNotice({
+			raw: card({
+				handBack: true,
+				username: 'mona.simpson_at_trail.ist',
+				handover: {
+					requestId: 8,
+					clientConsent: 'NONE',
+					accessType: 'TAKEOVER'
+				}
+			}),
+			senderId: MOCK_CONSULTANT_MATRIX_ID,
+			viewer: 'asker'
+		});
+		expect(container.textContent).toContain(
+			'caseHandover.systemMessage.handBackBodyNoName'
+		);
+		expect(container.textContent).not.toMatch(/mona|_at_|eine andere/i);
+	});
+
+	it('words a takeover stored with a login and no text with the neutral label', () => {
+		const { container } = renderNotice({
+			raw: card({
+				username: 'mona.simpson_at_trail.ist',
+				handover: {
+					requestId: 9,
+					clientConsent: 'NONE',
+					accessType: 'TAKEOVER'
+				}
+			}),
+			senderId: MOCK_CONSULTANT_MATRIX_ID,
+			viewer: 'asker'
+		});
+		expect(container.textContent).toContain(
+			'caseHandover.systemMessage.tookOverBody|consultant.assignedLabel'
+		);
+		expect(container.textContent).not.toMatch(/mona|_at_/i);
+	});
+
+	it("words a hand-back stored with the counsellor's plain login without a name", () => {
+		const { container } = renderNotice({
+			raw: card({
+				handBack: true,
+				// The session counsellor's login is karina.p@oriso.invalid.
+				username: 'karina.p',
+				handover: {
+					requestId: 10,
+					clientConsent: 'NONE',
+					accessType: 'TAKEOVER'
+				}
+			}),
+			senderId: MOCK_CONSULTANT_MATRIX_ID,
+			viewer: 'asker'
+		});
+		expect(container.textContent).toContain(
+			'caseHandover.systemMessage.handBackBodyNoName'
+		);
+	});
+
+	it('leaves the stored text for a counsellor', () => {
+		const { container } = renderNotice({
+			raw: legacy,
+			senderId: MOCK_CONSULTANT_MATRIX_ID,
+			viewer: 'consultant'
+		});
+		expect(container.textContent).toContain(
+			'mona.simpson_at_trail.ist übernimmt'
+		);
+	});
+});
