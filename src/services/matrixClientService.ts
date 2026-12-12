@@ -54,7 +54,6 @@ import {
 	type ForwardMessagesResult
 } from '../components/messageForward/forwardMessages';
 import type { ForwardMessageContent } from '../components/messageForward/forwardContent';
-import { assertMatrixRoomEncrypted } from '../utils/matrixRoomEncryption';
 import type { RoomMessageEventContent } from 'matrix-js-sdk/lib/@types/events';
 
 const TOKEN_REFRESH_BUFFER_MS = 2 * 60 * 1000;
