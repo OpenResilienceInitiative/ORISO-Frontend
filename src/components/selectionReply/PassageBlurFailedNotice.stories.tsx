@@ -25,6 +25,8 @@ const FailedLift = () => {
 	useEffect(() => {
 		appSnackbarStack.clear();
 		onRemoveBlur?.('$message', '$blur');
+		// The stack is app-wide: leave nothing behind for the next story.
+		return () => appSnackbarStack.clear();
 		// Once, on mount.
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, []);
