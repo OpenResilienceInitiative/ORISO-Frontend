@@ -9,7 +9,9 @@ import type {
  *
  * - Only counsellors forward.
  * - Only from an internal group chat (team, Interna, colleagues), and only
- *   into another internal group chat the counsellor is a member of.
+ *   into another internal group chat the counsellor is a member of — the
+ *   colleague chat and team rooms. Never into a supervision room (Frank,
+ *   12 Dec 2026: it always belongs to exactly one case).
  * - A message from a conversation with an advice seeker never leaves its
  *   case: 1:1 counselling, live chat, self-help and event groups offer no
  *   forwarding at all. The team and supervision side rooms of a case are
@@ -66,6 +68,16 @@ export interface ForwardTarget {
 const isJoinedActiveChat = (chat: GroupChatItemInterface): boolean =>
 	chat.subscribed === true && chat.active !== false;
 
+/*
+ * Frank, 12 Dec 2026: supervision rooms are never a target, because a
+ * supervision room always belongs to exactly one case (ADR-008). Targets are
+ * the colleague chat and team rooms only. A list entry tied to a case — it
+ * carries a session, or a supervision marker — is therefore never offered,
+ * whatever its type says.
+ */
+const isTiedToACase = (item: ListItemInterface): boolean =>
+	Boolean(item.session) || Boolean(item.chat && 'supervision' in item.chat);
+
 /**
  * The internal group chats a forward may go to, sorted by name: stamped
  * `INTERNAL_GROUP`, joined by the counsellor, active, not the source room.
@@ -82,7 +94,7 @@ export const forwardTargetsFrom = (
 		if (
 			!chat ||
 			!roomId ||
-			item.session ||
+			isTiedToACase(item) ||
 			roomId === sourceRoomId ||
 			seen.has(roomId) ||
 			!isJoinedActiveChat(chat) ||

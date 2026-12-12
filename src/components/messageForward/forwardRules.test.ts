@@ -139,6 +139,52 @@ describe('forwardTargetsFrom', () => {
 		]);
 	});
 
+	it('never offers a supervision room or any room tied to a case (Frank, 12 Dec 2026)', () => {
+		const targets = forwardTargetsFrom(
+			[
+				internalChat(1, '!team:x', 'Team Nord'),
+				// A case's supervision side room, should it ever be listed:
+				// stamped internal, but it carries the case's session.
+				{
+					...internalChat(
+						2,
+						'!supervision:x',
+						'Supervision Fall 4711'
+					),
+					session: {
+						id: 4711,
+						matrixRoomId: '!case:x',
+						supervision: {
+							supervisedByMe: true,
+							supervisorConsultantIds: ['sup-1']
+						}
+					}
+				},
+				// A chat that carries a supervision marker itself.
+				internalChat(3, '!supervision2:x', 'Supervision', {
+					supervision: {
+						supervisedByMe: false,
+						supervisorConsultantIds: ['sup-2']
+					}
+				}),
+				// A supervised case listed as a session, even if stamped internal.
+				{
+					session: {
+						id: 12,
+						matrixRoomId: '!supervised-case:x',
+						conversationType: 'INTERNAL_GROUP',
+						supervision: {
+							supervisedByMe: true,
+							supervisorConsultantIds: ['sup-1']
+						}
+					}
+				}
+			] as any,
+			'!source:x'
+		);
+		expect(targets).toEqual([{ roomId: '!team:x', name: 'Team Nord' }]);
+	});
+
 	it('lists a room once even when the list carries it twice', () => {
 		expect(
 			forwardTargetsFrom(
