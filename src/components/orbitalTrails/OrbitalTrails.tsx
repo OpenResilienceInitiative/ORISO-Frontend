@@ -132,7 +132,7 @@ const drawFrame = (
 	// Both canvases stay transparent so any surface can show through.
 	context.clearRect(0, 0, CANVAS_SIZE, CANVAS_SIZE);
 	context.globalAlpha = 1;
-	context.drawImage(trailsCanvas, 0, 0);
+	context.drawImage(trailsCanvas, 0, 0, CANVAS_SIZE, CANVAS_SIZE);
 
 	systems.forEach((system, systemIndex) => {
 		const color = colors[systemIndex % colors.length];
@@ -197,8 +197,6 @@ export const OrbitalTrails = ({
 		const context = canvas?.getContext('2d');
 		if (!root || !canvas || !context) return;
 		const trailsCanvas = document.createElement('canvas');
-		trailsCanvas.width = CANVAS_SIZE;
-		trailsCanvas.height = CANVAS_SIZE;
 		const trailsContext = trailsCanvas.getContext('2d');
 		if (!trailsContext) return;
 
@@ -215,10 +213,22 @@ export const OrbitalTrails = ({
 			dot: cssOpacity(styles, '--oriso-loader-dot-opacity', 0.9)
 		};
 		const pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
-
-		canvas.width = CANVAS_SIZE * pixelRatio;
-		canvas.height = CANVAS_SIZE * pixelRatio;
-		context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+		/* Only the pixels it is shown at (#2977): the call's "Verbindet …"
+		   loader is about 208 px wide, and 480 × pixel ratio drew five times
+		   as many pixels as a phone shows, on the main thread, while the call
+		   itself starts up. A box without a size yet keeps the full 480. */
+		const shownSize = root.getBoundingClientRect().width;
+		const backing = Math.round(
+			(shownSize > 0 ? Math.min(shownSize, CANVAS_SIZE) : CANVAS_SIZE) *
+				pixelRatio
+		);
+		const scale = backing / CANVAS_SIZE;
+		[canvas, trailsCanvas].forEach((target) => {
+			target.width = backing;
+			target.height = backing;
+		});
+		context.setTransform(scale, 0, 0, scale, 0, 0);
+		trailsContext.setTransform(scale, 0, 0, scale, 0, 0);
 
 		const systems = createOrbitalSystems(seed, variant);
 		const initialFrames = Math.min(Math.max(warmupFrames, 0), MAX_FRAMES);
