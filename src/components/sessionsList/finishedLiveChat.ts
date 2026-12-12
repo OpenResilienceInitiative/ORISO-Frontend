@@ -42,17 +42,19 @@ export const isFinishedLiveChat = (
  * stays readable; its supervision and team side rooms stay writable.
  */
 export const isReadOnlyLiveChat = (
-	raw: { isGroup?: boolean; item?: { status?: unknown } } | null | undefined
+	raw: ModalityInput | null | undefined
 ): boolean => {
-	if (!raw || raw.isGroup || !raw.item) return false;
+	if (!raw || isListRow(raw) || raw.isGroup || !raw.item) return false;
 	return (
 		isReadOnlyLiveChatStatus(raw.item.status) &&
-		getModality(raw as ModalityInput) === Modality.LIVE_CHAT
+		getModality(raw) === Modality.LIVE_CHAT
 	);
 };
 
 /** The statuses in which a live chat is read-only: ended (3) or archived (4). */
-export const isReadOnlyLiveChatStatus = (status: unknown): boolean => {
+export const isReadOnlyLiveChatStatus = (
+	status: number | string | null | undefined
+): boolean => {
 	const value = Number(status);
 	return value === STATUS_FINISHED || value === STATUS_ARCHIVED;
 };
