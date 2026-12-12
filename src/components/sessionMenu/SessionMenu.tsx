@@ -77,7 +77,7 @@ import {
 	apiPutGroupChat,
 	GROUP_CHAT_API
 } from '../../api';
-import { logout } from '../logout/logout';
+import { logoutAndForgetDevice } from '../logout/logout';
 import { mobileListView } from '../app/navigationHandler';
 import {
 	canEditGroupChatSettings,
@@ -644,7 +644,7 @@ export const SessionMenu = (props: SessionMenuProps) => {
 			}
 			setRedirectToSessionsList(true);
 		} else if (buttonFunction === OVERLAY_FUNCTIONS.LOGOUT) {
-			logout();
+			logoutAndForgetDevice();
 		} else if (buttonFunction === OVERLAY_FUNCTIONS.ARCHIVE) {
 			// The request already succeeded; this only leaves the archived chat.
 			setOverlayActive(false);

@@ -90,6 +90,14 @@ describe('the guest whose live chat ended', () => {
 
 		fireEvent.click(screen.getByText('liveChat.ended.logout'));
 		expect(logout).toHaveBeenCalledTimes(1);
+		// #1096: forgets the device without the recovery key dialog, which
+		// could leave this uncloseable dialog with a dead button.
+		expect(logout).toHaveBeenCalledWith(
+			true,
+			undefined,
+			undefined,
+			'forget'
+		);
 	});
 
 	it('can try again when signing out failed (code review, Dec 2026)', async () => {

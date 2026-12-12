@@ -1,4 +1,11 @@
 {
+	"logout": {
+		"recoveryKey": {
+			"title": "Enregistrez votre clé de récupération avant de vous déconnecter",
+			"description": "Cet appareil contient la seule copie de votre clé de récupération. La déconnexion la supprime de cet appareil. Sans elle, vous ne pourrez pas lire vos anciens messages sur un nouvel appareil.",
+			"stay": "Rester connecté"
+		}
+	},
 	"personalDisplay": {
 		"title": "Affichage",
 		"viaSidebar": {

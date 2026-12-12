@@ -76,7 +76,7 @@ import {
 import { Overlay, OVERLAY_FUNCTIONS, OverlayItem } from '../overlay/Overlay';
 import { emitTourEvent } from '../productTour/tourEvents';
 import { LIVE_CHAT_END_DIALOG_LEFT } from '../productTour/tours/liveChatTour';
-import { logout } from '../logout/logout';
+import { logoutAndForgetDevice } from '../logout/logout';
 import { appConfig } from '../../utils/appConfig';
 import { isMatrixRoom } from '../../utils/matrixRoomUtils';
 import {
@@ -1093,7 +1093,7 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 		}
 
 		if (buttonFunction === OVERLAY_FUNCTIONS.LOGOUT) {
-			void logout();
+			void logoutAndForgetDevice();
 			return;
 		}
 

@@ -251,6 +251,17 @@ export const loadPendingRecoveryKey = (
 	return pending;
 };
 
+/**
+ * The parked key when it is the only copy (RECOVERY_KEY mode: no expiry, not
+ * yet confirmed). A password-protected convenience copy returns null.
+ */
+export const loadOnlyCopyRecoveryKey = async (
+	userId: string
+): Promise<string | null> => {
+	const key = await loadPendingRecoveryKey(userId);
+	return key && cache.get(userId)?.exp === undefined ? key : null;
+};
+
 export const usePendingRecoveryKey = (userId: string): string | null => {
 	useEffect(() => {
 		if (userId) void loadPendingRecoveryKey(userId);

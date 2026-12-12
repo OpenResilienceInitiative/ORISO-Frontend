@@ -52,7 +52,7 @@ import { MessageItem } from '../message/MessageItemComponent';
 import { isMatrixRoom } from '../../utils/matrixRoomUtils';
 import { Overlay, OVERLAY_FUNCTIONS, OverlayItem } from '../overlay/Overlay';
 import { Button, BUTTON_TYPES } from '../button/Button';
-import { logout } from '../logout/logout';
+import { logoutAndForgetDevice } from '../logout/logout';
 import { ReactComponent as CheckIcon } from '../../resources/img/illustrations/check.svg';
 import { takeSelfLeave } from '../groupChat/selfLeaveGuard';
 import { ReactComponent as XIcon } from '../../resources/img/illustrations/x.svg';
@@ -1805,7 +1805,7 @@ export const SessionStream = ({
 					(sessionListTab ? `?sessionListTab=${sessionListTab}` : '')
 			);
 		} else if (buttonFunction === OVERLAY_FUNCTIONS.LOGOUT) {
-			logout();
+			logoutAndForgetDevice();
 		}
 	};
 
