@@ -664,6 +664,32 @@ describe('CalendarPageWired', () => {
 			}
 		);
 
+		it('lets the transport resolve the current room even when the calendar has a previous room for the case', async () => {
+			render(<CalendarPageWired />);
+			await showWeek();
+			await waitFor(() =>
+				expect(props.conversations).toEqual(
+					expect.arrayContaining([
+						expect.objectContaining({
+							sessionId: 4401,
+							matrixRoomId: '!room:oriso'
+						})
+					])
+				)
+			);
+			api.apiCancelGroupAppointment.mockResolvedValueOnce({
+				noticeSessionIds: [4401]
+			});
+			await act(() => props.onCancelAppointment?.(group));
+			expect(sendNotice).toHaveBeenCalledOnce();
+			expect(sendNotice).toHaveBeenCalledWith(
+				expect.objectContaining({ sessionId: 4401 })
+			);
+			expect(sendNotice).not.toHaveBeenCalledWith(
+				expect.objectContaining({ matrixRoomId: expect.anything() })
+			);
+		});
+
 		it('creates, moves and cancels one and tells each conversation on its own', async () => {
 			render(<CalendarPageWired />);
 			await showWeek();

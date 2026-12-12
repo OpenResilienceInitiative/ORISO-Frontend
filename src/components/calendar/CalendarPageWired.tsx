@@ -873,7 +873,7 @@ const ScopedCalendar = ({
 				start,
 				end,
 				sessionId,
-				matrixRoomId: conversationOf(sessionId)?.matrixRoomId,
+				// Resolve the case’s current room at send time. The calendar may predate a room replacement.
 				quiet: true,
 				newModality: change?.newModality,
 				groupAppointment: true,
