@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vite-plus/test';
-import { isFinishedLiveChat } from './finishedLiveChat';
+import { isFinishedLiveChat, isReadOnlyLiveChat } from './finishedLiveChat';
 import type { ListItemInterface } from '../../globalState/interfaces/SessionsDataInterface';
 
 const row = (session: Record<string, unknown>, extra = {}) =>
@@ -65,5 +65,39 @@ describe('a finished live chat in the counsellor list', () => {
 		expect(isFinishedLiveChat(open(3))).toBe(true);
 		expect(isFinishedLiveChat(open(2))).toBe(false);
 		expect(isFinishedLiveChat(open(3, true))).toBe(false);
+	});
+});
+
+// Frank, 11 Dec 2026: an ended live chat (status 3, also after a restore) and
+// an archived one (status 4) are read-only; nothing is sent into them.
+describe('a read-only live chat (open session)', () => {
+	const open = (status: number | string, item = {}, extra = {}) =>
+		({
+			isGroup: false,
+			item: { id: 1, status, conversationType: 'LIVE_CHAT', ...item },
+			...extra
+		}) as never;
+
+	it('is an ended or archived live chat', () => {
+		for (const status of [3, '3', 4, '4']) {
+			expect(isReadOnlyLiveChat(open(status))).toBe(true);
+		}
+	});
+
+	it('is not a running or waiting live chat', () => {
+		for (const status of [0, 1, 2]) {
+			expect(isReadOnlyLiveChat(open(status))).toBe(false);
+		}
+	});
+
+	it('is not an ordinary finished or archived case, nor a group', () => {
+		expect(
+			isReadOnlyLiveChat(open(3, { conversationType: 'AGENCY_COUNSELLING' }))
+		).toBe(false);
+		expect(
+			isReadOnlyLiveChat(open(4, { conversationType: 'AGENCY_COUNSELLING' }))
+		).toBe(false);
+		expect(isReadOnlyLiveChat(open(3, {}, { isGroup: true }))).toBe(false);
+		expect(isReadOnlyLiveChat(null)).toBe(false);
 	});
 });

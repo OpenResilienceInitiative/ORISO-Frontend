@@ -1,4 +1,5 @@
 import { ExtendedSessionInterface } from '../../globalState/helpers/stateHelpers';
+import { isReadOnlyLiveChatStatus } from '../sessionsList/finishedLiveChat';
 
 /**
  * #1824: what a person may do from the Activity Timeline conversation preview,
@@ -26,6 +27,7 @@ export type PreviewReadOnlyReason =
 	| 'notJoined'
 	| 'consentGate'
 	| 'teamClosed'
+	| 'liveChatEnded'
 	| 'threadsDisabled';
 
 export interface PreviewCapabilities {
@@ -195,6 +197,16 @@ export const resolvePreviewCapabilities = ({
 		return writable({});
 	}
 
+	// An ended or archived live chat (status 3 or 4, also after a restore)
+	// is read-only for good (Frank, 11 Dec 2026): nobody replies or reacts,
+	// and opening it does not change that. Its side rooms stay writable.
+	if (
+		isAnonymousChat &&
+		!session.isGroup &&
+		isReadOnlyLiveChatStatus(session.item?.status)
+	) {
+		return readOnly('liveChatEnded');
+	}
 	if (session.isArchive) {
 		return readOnly('archived');
 	}

@@ -120,7 +120,10 @@ vi.mock('./TipTapComposer', async () => {
 	};
 });
 
-const session = (status: number | string) => ({
+const session = (
+	status: number | string,
+	item: Record<string, unknown> = {}
+) => ({
 	rid: '!room:x',
 	isGroup: false,
 	isSession: true,
@@ -130,7 +133,8 @@ const session = (status: number | string) => ({
 		matrixRoomId: '!room:x',
 		status,
 		registrationType: 'REGISTERED',
-		messageDate: 1
+		messageDate: 1,
+		...item
 	},
 	consultant: { id: 'counsellor' },
 	user: { username: 'client', sessionData: {} }
@@ -138,15 +142,19 @@ const session = (status: number | string) => ({
 
 const Composer = ({
 	status = 2,
+	item,
+	authorities = ['CONSULTANT'],
 	...props
 }: Partial<React.ComponentProps<typeof MessageSubmitInterfaceComponent>> & {
 	status?: number | string;
+	item?: Record<string, unknown>;
+	authorities?: string[];
 }) => (
 	<MemoryRouter initialEntries={['/notifications']}>
 		<ActiveSessionContext.Provider
 			value={
 				{
-					activeSession: session(status),
+					activeSession: session(status, item),
 					reloadActiveSession: () => undefined
 				} as any
 			}
@@ -156,7 +164,7 @@ const Composer = ({
 					{
 						userData: {
 							userId: 'counsellor',
-							grantedAuthorities: ['CONSULTANT'],
+							grantedAuthorities: authorities,
 							agencies: []
 						}
 					} as any
@@ -230,5 +238,208 @@ describe('composer outside its conversation (#1824: Activity Timeline preview)',
 		await waitFor(() =>
 			expect(api.apiPutDearchive).toHaveBeenCalledWith(13)
 		);
+	});
+
+	// Frank, 11 Dec 2026: an archived live chat stays ended and read-only. A
+	// tab that already knows it is archived must not re-open it.
+	describe('an archived live chat', () => {
+		const liveChat = { conversationType: 'LIVE_CHAT' };
+
+		it.each([
+			['the server type', liveChat],
+			[
+				'the registration of a guest',
+				{ conversationType: undefined, registrationType: 'ANONYMOUS' }
+			],
+			[
+				// The same rule as isArchivedOnServer: a postcode-0 case
+				// counts as a live chat there, so it is not re-opened here.
+				'the postcode of a guest',
+				{ conversationType: undefined, postcode: 0 }
+			]
+		])(
+			'is neither re-opened nor written to (known from %s)',
+			async (_label, item) => {
+				render(<Composer status={STATUS_ARCHIVED} item={item} />);
+				await submit('<p>Hallo</p>');
+				expect(api.apiPutDearchive).not.toHaveBeenCalled();
+				expect(api.apiSendMessage).not.toHaveBeenCalled();
+				expect(mocks.clearDraft).not.toHaveBeenCalled();
+			}
+		);
+
+		it('is recognised with the status as a string too', async () => {
+			render(<Composer status="4" item={liveChat} />);
+			expect(
+				await screen.findByText('liveChat.ended.title')
+			).toBeTruthy();
+			await submit('<p>Hallo</p>');
+			expect(api.apiPutDearchive).not.toHaveBeenCalled();
+			expect(api.apiSendMessage).not.toHaveBeenCalled();
+			expect(mocks.clearDraft).not.toHaveBeenCalled();
+		});
+
+		it('does not block the supervision composer before its room id resolves', async () => {
+			render(
+				<Composer
+					status={STATUS_ARCHIVED}
+					item={liveChat}
+					accent="supervision"
+				/>
+			);
+			await act(async () => undefined);
+			expect(screen.queryByText('liveChat.ended.title')).toBeNull();
+		});
+
+		it.each([
+			['the counsellor', ['CONSULTANT']],
+			['the advice seeker', ['ASKER']]
+		])(
+			'tells %s the chat has ended, not that a message re-opens it',
+			async (_label, authorities) => {
+				render(
+					<Composer
+						status={STATUS_ARCHIVED}
+						item={liveChat}
+						authorities={authorities}
+					/>
+				);
+				expect(
+					await screen.findByText('liveChat.ended.title')
+				).toBeTruthy();
+				expect(
+					screen.getByText('archive.submitInfo.liveChatMessage')
+				).toBeTruthy();
+				expect(
+					screen.queryByText('archive.submitInfo.message')
+				).toBeNull();
+			}
+		);
+
+		it('still lets a note go to its side room, without re-opening it', async () => {
+			render(
+				<Composer
+					status={STATUS_ARCHIVED}
+					item={liveChat}
+					targetRoomId="!team:x"
+					teamDiscussion
+				/>
+			);
+			await submit('<p>Notiz</p>');
+			await waitFor(() => expect(api.apiSendMessage).toHaveBeenCalled());
+			expect(
+				JSON.stringify(vi.mocked(api.apiSendMessage).mock.calls[0])
+			).toContain('!team:x');
+			expect(api.apiPutDearchive).not.toHaveBeenCalled();
+			expect(screen.queryByText('liveChat.ended.title')).toBeNull();
+		});
+
+		// Frank, 11 Dec 2026: an ended live chat (status 3, "Chat beenden")
+		// is read-only like an archived one. A restored live chat comes back
+		// from the server as ended (status 3), so it stays read-only too.
+		it.each([
+			['ended with "Chat beenden"', 3],
+			['ended, as a string', '3']
+		])(
+			'an ended live chat (%s) is read-only with the same notice',
+			async (_label, status) => {
+				render(<Composer status={status} item={liveChat} />);
+				expect(
+					await screen.findByText('liveChat.ended.title')
+				).toBeTruthy();
+				await submit('<p>Hallo</p>');
+				expect(api.apiSendMessage).not.toHaveBeenCalled();
+				expect(api.apiPutDearchive).not.toHaveBeenCalled();
+				expect(mocks.clearDraft).not.toHaveBeenCalled();
+			}
+		);
+
+		it('a retry of a failed message is not sent into an ended live chat', async () => {
+			const onRetrySettled = vi.fn();
+			render(
+				<Composer
+					status={3}
+					item={liveChat}
+					onRetrySettled={onRetrySettled}
+					retryRequest={{
+						requestId: 'retry-ended',
+						failedSendId: 'failed-1',
+						message: 'Hallo',
+						transportMessage: 'Hallo',
+						isAside: false,
+						mentionedUserIds: [],
+						targetRoomId: '!room:x',
+						feedbackMailIntent: false
+					}}
+				/>
+			);
+			await waitFor(() =>
+				expect(onRetrySettled).toHaveBeenCalledWith('retry-ended')
+			);
+			expect(api.apiSendMessage).not.toHaveBeenCalled();
+			expect(screen.getByText('liveChat.ended.title')).toBeTruthy();
+		});
+
+		it('an ended live chat still lets a note go to its side room', async () => {
+			render(
+				<Composer
+					status={3}
+					item={liveChat}
+					targetRoomId="!team:x"
+					teamDiscussion
+				/>
+			);
+			await submit('<p>Notiz</p>');
+			await waitFor(() => expect(api.apiSendMessage).toHaveBeenCalled());
+			expect(
+				JSON.stringify(vi.mocked(api.apiSendMessage).mock.calls[0])
+			).toContain('!team:x');
+			expect(api.apiPutDearchive).not.toHaveBeenCalled();
+			expect(screen.queryByText('liveChat.ended.title')).toBeNull();
+		});
+
+		it('an ordinary finished case (status 3) stays writable', async () => {
+			render(
+				<Composer
+					status={3}
+					item={{ registrationType: 'REGISTERED', postcode: '12345' }}
+				/>
+			);
+			await submit('<p>Hallo</p>');
+			await waitFor(() => expect(api.apiSendMessage).toHaveBeenCalled());
+			expect(screen.queryByText('liveChat.ended.title')).toBeNull();
+		});
+
+		it('a restored live chat (archived, then back as ended) stays read-only', async () => {
+			const view = render(
+				<Composer status={STATUS_ARCHIVED} item={liveChat} />
+			);
+			expect(await screen.findByText('liveChat.ended.title')).toBeTruthy();
+			view.rerender(<Composer status={3} item={liveChat} />);
+			expect(await screen.findByText('liveChat.ended.title')).toBeTruthy();
+			await submit('<p>Hallo</p>');
+			expect(api.apiSendMessage).not.toHaveBeenCalled();
+			expect(api.apiPutDearchive).not.toHaveBeenCalled();
+		});
+
+		it('a running live chat (status 2) stays writable', async () => {
+			render(<Composer status={2} item={liveChat} />);
+			await submit('<p>Hallo</p>');
+			await waitFor(() => expect(api.apiSendMessage).toHaveBeenCalled());
+			expect(screen.queryByText('liveChat.ended.title')).toBeNull();
+		});
+
+		it('still re-opens an ordinary archived case', async () => {
+			render(
+				<Composer
+					status={STATUS_ARCHIVED}
+					item={{ registrationType: 'REGISTERED', postcode: '12345' }}
+				/>
+			);
+			await submit('<p>Hallo</p>');
+			await waitFor(() =>
+				expect(api.apiPutDearchive).toHaveBeenCalledWith(13)
+			);
+		});
 	});
 });

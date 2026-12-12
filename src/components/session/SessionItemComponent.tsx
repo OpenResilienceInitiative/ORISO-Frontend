@@ -224,6 +224,8 @@ import { useE2EE } from '../../hooks/useE2EE';
 import { MessageSubmitInterfaceSkeleton } from '../messageSubmitInterface/messageSubmitInterfaceSkeleton';
 import { MessageSubmitErrorBoundary } from '../messageSubmitInterface/MessageSubmitErrorBoundary';
 import { buildReplyQuotePreview } from './replyQuote';
+import { clientRoomActionsFor } from './clientRoomActions';
+import { isReadOnlyLiveChat } from '../sessionsList/finishedLiveChat';
 import { EncryptionBanner } from './EncryptionBanner';
 import {
 	apiGetSessionSupervisors,
@@ -3685,13 +3687,22 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 		isReadOnlyViewer,
 		isRejectedSession
 	});
-	const canReplyToPassages =
-		canWriteThreads &&
-		canRenderClientComposer({
-			canWriteMessage,
-			isSupervisor: isSupervisorView,
-			shouldBlockAnonymousInquiryChat: blocksConversation
-		});
+	// Frank, 11 Dec 2026: an ended or archived live chat is read-only; its
+	// client room takes nothing more (side rooms decide their own).
+	const clientRoomActions = clientRoomActionsFor({
+		isRejectedSession,
+		isReadOnlyViewer,
+		isReadOnlyLiveChat: isReadOnlyLiveChat(activeSession),
+		canWriteThreads,
+		canReplyToPassages:
+			canWriteThreads &&
+			canRenderClientComposer({
+				canWriteMessage,
+				isSupervisor: isSupervisorView,
+				shouldBlockAnonymousInquiryChat: blocksConversation
+			})
+	});
+	const canReplyToPassages = clientRoomActions.passageReply;
 	const senderDisplayName =
 		userData?.displayName || userData?.userName || null;
 	// #2345: answers to passages reach the client room without the composer's
@@ -4410,36 +4421,35 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 												? handleOpenThread
 												: undefined
 										}
-										canReplyInThread={canWriteThreads}
+										canReplyInThread={
+											clientRoomActions.threadReply
+										}
 										resolveReplyQuote={resolveReplyQuote}
 										onReplyDirect={
-											isRejectedSession ||
-											isReadOnlyViewer
-												? undefined
-												: handleReplyDirect
+											clientRoomActions.reply
+												? handleReplyDirect
+												: undefined
 										}
 										onEditDirect={
-											isRejectedSession
-												? undefined
-												: handleEditDirect
+											clientRoomActions.edit
+												? handleEditDirect
+												: undefined
 										}
 										onDeleteDirect={
-											isRejectedSession
-												? undefined
-												: handleDeleteDirect
+											clientRoomActions.delete
+												? handleDeleteDirect
+												: undefined
 										}
 										reactionsFor={getReactionsFor}
 										onReact={
-											isRejectedSession ||
-											isReadOnlyViewer
-												? undefined
-												: handleReact
+											clientRoomActions.react
+												? handleReact
+												: undefined
 										}
 										onUnreact={
-											isRejectedSession ||
-											isReadOnlyViewer
-												? undefined
-												: handleUnreact
+											clientRoomActions.react
+												? handleUnreact
+												: undefined
 										}
 										onJumpToPassage={handleJumpToPassage}
 										canRemovePassageBlur={
@@ -4499,7 +4509,7 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 											failed.id
 										}
 										retryDisabled={
-											isRejectedSession ||
+											!clientRoomActions.retry ||
 											Boolean(
 												retryRequest &&
 													retryRequest.failedSendId !==
@@ -5253,7 +5263,7 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 										retryRequest?.failedSendId === failed.id
 									}
 									retryDisabled={
-										isRejectedSession ||
+										!clientRoomActions.retry ||
 										Boolean(
 											retryRequest &&
 												retryRequest.failedSendId !==
@@ -5265,7 +5275,7 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 					</>
 				}
 				composer={
-					canWriteThreads &&
+					clientRoomActions.threadReply &&
 					!guestLiveChatEnd && (
 						<MessageSubmitInterfaceComponent
 							isTyping={props.isTyping}

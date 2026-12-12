@@ -201,6 +201,7 @@ import {
 	applyPassageBlursToHtml,
 	type PassageBlur
 } from '../selectionReply/passageBlur';
+import { isReadOnlyLiveChat } from '../sessionsList/finishedLiveChat';
 
 // Slack-style long-press on the bubble opens the message action menu.
 const LONG_PRESS_MS = 500;
@@ -1676,9 +1677,18 @@ export const MessageItemComponent = ({
 		alias?.messageType === ALIAS_MESSAGE_TYPES.INITIAL_APPOINTMENT_DEFINED;
 	const isFullWidthMessage =
 		isVideoCallMessage && !videoCallMessage?.eventType;
+	// Archived (as before), or a row of the client room of an ended live
+	// chat (Frank, 11 Dec 2026): read-only. Its side rooms stay writable.
+	const isClientRoomRow =
+		Boolean(rid) &&
+		(rid === activeSession?.rid ||
+			rid === activeSession?.item?.matrixRoomId);
+	const isReadOnlySession =
+		Number(activeSession?.item?.status) === STATUS_ARCHIVED ||
+		(isClientRoomRow && isReadOnlyLiveChat(activeSession));
 	const canDeleteMessage =
 		Boolean(onDeleteDirect) &&
-		activeSession?.item?.status !== STATUS_ARCHIVED &&
+		!isReadOnlySession &&
 		Boolean(
 			getSetting<IBooleanSetting>(SETTING_MESSAGE_ALLOWDELETING)?.value
 		);
@@ -3191,7 +3201,7 @@ export const MessageItemComponent = ({
 					onJoin={
 						blocksLeavingActions ||
 						isUserBanned ||
-						activeSession?.item?.status === STATUS_ARCHIVED
+						isReadOnlySession
 							? undefined
 							: (hooks?: CallJoinHooks) =>
 									/* FE#1893: a direct-link call conversation knocks first;
