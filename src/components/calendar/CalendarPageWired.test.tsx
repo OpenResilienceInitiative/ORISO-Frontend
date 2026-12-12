@@ -531,10 +531,17 @@ describe('CalendarPageWired', () => {
 	});
 
 	describe('one appointment with several advice seekers (UserService#1845)', () => {
+		const currentCase = (id: number) => ({
+			consultant: { id: 'me' },
+			session: { id, status: 2, matrixRoomId: '!current:oriso' }
+		});
 		const enqueue = vi.spyOn(appSnackbarStack, 'enqueue');
 		beforeEach(() => {
 			enqueue.mockReset();
 			enqueue.mockReturnValue('snackbar');
+			rooms.apiGetSessionRoomBySessionId.mockImplementation(
+				async (id) => ({ sessions: [currentCase(id)] }) as never
+			);
 		});
 		const slot = {
 			start: new Date('2026-11-19T09:00:00Z'),
@@ -664,7 +671,7 @@ describe('CalendarPageWired', () => {
 			}
 		);
 
-		it('lets the transport resolve the current room even when the calendar has a previous room for the case', async () => {
+		it('uses the verified current room even when the calendar has a previous room for the case', async () => {
 			render(<CalendarPageWired />);
 			await showWeek();
 			await waitFor(() =>
@@ -681,14 +688,63 @@ describe('CalendarPageWired', () => {
 				noticeSessionIds: [4401]
 			});
 			await act(() => props.onCancelAppointment?.(group));
+			expect(rooms.apiGetSessionRoomBySessionId).toHaveBeenCalledWith(
+				4401
+			);
 			expect(sendNotice).toHaveBeenCalledOnce();
 			expect(sendNotice).toHaveBeenCalledWith(
-				expect.objectContaining({ sessionId: 4401 })
-			);
-			expect(sendNotice).not.toHaveBeenCalledWith(
-				expect.objectContaining({ matrixRoomId: expect.anything() })
+				expect.objectContaining({
+					sessionId: 4401,
+					matrixRoomId: '!current:oriso'
+				})
 			);
 		});
+
+		it.each([
+			[
+				'closed',
+				[
+					{
+						...currentCase(4401),
+						session: { ...currentCase(4401).session, status: 4 }
+					}
+				]
+			],
+			[
+				'transferred',
+				[{ ...currentCase(4401), consultant: { id: 'another' } }]
+			],
+			['unassigned', [{ ...currentCase(4401), consultant: undefined }]],
+			['other case', [currentCase(4402)]],
+			['ambiguous rooms', [currentCase(4401), currentCase(4401)]],
+			['linked group', [{ ...currentCase(4401), chat: { id: 4401 } }]],
+			[
+				'missing Matrix room',
+				[
+					{
+						...currentCase(4401),
+						session: {
+							...currentCase(4401).session,
+							matrixRoomId: ''
+						}
+					}
+				]
+			]
+		] as const)(
+			'skips a previously authorized case that the fresh room lookup reports as %s',
+			async (_label, sessions) => {
+				render(<CalendarPageWired />);
+				await showWeek();
+				api.apiCancelGroupAppointment.mockResolvedValueOnce({
+					noticeSessionIds: [4401]
+				});
+				rooms.apiGetSessionRoomBySessionId.mockResolvedValueOnce({
+					sessions
+				} as never);
+				await act(() => props.onCancelAppointment?.(group));
+				expect(sendNotice).not.toHaveBeenCalled();
+			}
+		);
 
 		it('creates, moves and cancels one and tells each conversation on its own', async () => {
 			render(<CalendarPageWired />);
