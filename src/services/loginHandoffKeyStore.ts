@@ -72,6 +72,33 @@ export const putHandoffKey = async (
 	});
 };
 
+/**
+ * Puts the key only if its slot is free (or holds an expired key), in one
+ * transaction, so a concurrent `putHandoffKey` in another tab is never
+ * overwritten. Resolves whether the key was stored.
+ */
+export const addHandoffKey = async (
+	id: string,
+	key: CryptoKey,
+	expiresAt: number
+): Promise<boolean> => {
+	let added = false;
+	await run('readwrite', (store) => {
+		const read = store.get(id);
+		read.onsuccess = () => {
+			// SAFETY: this store only ever holds `Entry` values written by
+			// putHandoffKey/addHandoffKey; a missing id reads as undefined.
+			const current = read.result as Entry | undefined;
+			if (current && current.expiresAt > Date.now()) return;
+			added = true;
+			const entry: Entry = { key, expiresAt };
+			store.put(entry, id);
+		};
+		return read;
+	});
+	return added;
+};
+
 /** Reads and deletes in one transaction: a key is handed out at most once. */
 export const takeHandoffKey = async (id: string): Promise<CryptoKey | null> => {
 	let entry: Entry | undefined;

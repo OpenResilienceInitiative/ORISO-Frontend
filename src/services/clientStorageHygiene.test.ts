@@ -10,6 +10,14 @@ import {
 	RETAINED_STORAGE_PREFIXES
 } from './clientStorageHygiene';
 
+const { sealLegacy } = vi.hoisted(() => ({
+	sealLegacy: vi.fn(async () => undefined)
+}));
+vi.mock('./pendingRecoveryKeyStore', async (importOriginal) => ({
+	...(await importOriginal<typeof import('./pendingRecoveryKeyStore')>()),
+	sealLegacyParkedRecoveryKeys: sealLegacy
+}));
+
 const installStorageMock = (property: 'localStorage' | 'sessionStorage') => {
 	const backing = new Map<string, string>();
 	const mock = {
@@ -115,6 +123,14 @@ describe('clientStorageHygiene (#1071)', () => {
 			expect(
 				localStorage.getItem('oriso.recoverySetupInFlight.@ned:oriso')
 			).toBe('123');
+		});
+
+		it('seals plaintext recovery keys that older builds left behind', () => {
+			sealLegacy.mockClear();
+
+			purgeAppWebStorage();
+
+			expect(sealLegacy).toHaveBeenCalledTimes(1);
 		});
 
 		it('drops a parked key the login password protects', () => {
