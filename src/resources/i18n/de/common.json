@@ -1598,6 +1598,7 @@
 		},
 		"waitingAdmission": {
 			"waiting": "Sobald die Gruppenleitung Sie hereinlässt, öffnen sich Chat und Anruf von selbst.",
+			"waitingForStart": "Angemeldet. Sobald die Gruppe beginnt, kommen Sie automatisch hinein.",
 			"openSoon": "Die Sitzung läuft. Die Gruppenleitung weiß, dass Sie warten, und lässt Sie gleich herein."
 		}
 	},

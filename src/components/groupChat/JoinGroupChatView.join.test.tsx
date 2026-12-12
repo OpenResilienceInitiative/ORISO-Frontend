@@ -341,12 +341,167 @@ describe('JoinGroupChatView — the embedded room hands its join request back', 
 		it('keeps a text group as it was: agree and join', () => {
 			vi.mocked(apiPutGroupChat).mockResolvedValue(undefined as never);
 			renderIn({ ...state.item, modality: 'TEXT' });
-			expect(screen.getByText('join').dataset.openBeforeStart).toBe(
-				'false'
-			);
 			fireEvent.click(screen.getByText('join'));
 			expect(apiPutGroupChat).toHaveBeenCalledWith(15, '/join');
 			expect(admission.options?.enabled).toBe(false);
+		});
+
+		/* Live circle, 4 Dec 2026: pressed before the start, nobody joins;
+		   the person waits and enters once the moderation starts it. */
+		it('never joins a group that has not started, and says it waits', () => {
+			renderIn({ ...state.item, active: false, modality: 'TEXT' });
+			const join = screen.getByText('join');
+			expect(join.dataset.openBeforeStart).toBe('true');
+			fireEvent.click(join);
+			expect(apiPutGroupChat).not.toHaveBeenCalled();
+			expect(screen.getByText('join').dataset.waiting).toBe(
+				'groupChat.waitingAdmission.waitingForStart'
+			);
+		});
+
+		/* Codex and CodeRabbit on FE#2812: the start also starts the
+		   caller-ban check. Entry waits for its answer, then goes ahead. */
+		it('enters by itself once the circle starts and the ban check has cleared', async () => {
+			const { apiGetGroupChatInfo } = await import('../../api');
+			vi.mocked(apiPutGroupChat).mockResolvedValue(undefined as never);
+			const reply =
+				Promise.withResolvers<
+					Awaited<ReturnType<typeof apiGetGroupChatInfo>>
+				>();
+			vi.mocked(apiGetGroupChatInfo).mockReturnValueOnce(reply.promise);
+			const text = {
+				...state.item,
+				active: false,
+				modality: 'TEXT',
+				matrixRoomId: '!room:oriso'
+			};
+			const view = (item: Record<string, unknown>) => (
+				<UserDataContext.Provider
+					value={
+						{
+							userData: { ...state.userData, userId: 'asker-id' }
+						} as never
+					}
+				>
+					<ActiveSessionContext.Provider
+						value={
+							{
+								activeSession: { item },
+								reloadActiveSession
+							} as never
+						}
+					>
+						<JoinGroupChatView />
+					</ActiveSessionContext.Provider>
+				</UserDataContext.Provider>
+			);
+			const { rerender } = render(view(text));
+			fireEvent.click(screen.getByText('join'));
+			expect(apiPutGroupChat).not.toHaveBeenCalled();
+
+			rerender(view({ ...text, active: true }));
+			await act(async () => undefined);
+			expect(
+				apiPutGroupChat,
+				'the ban check is still open'
+			).not.toHaveBeenCalled();
+
+			await act(async () =>
+				reply.resolve({
+					active: true,
+					id: 15,
+					matrixRoomId: '!room:oriso',
+					callerBanState: 'NOT_BANNED'
+				} as Awaited<ReturnType<typeof apiGetGroupChatInfo>>)
+			);
+			await waitFor(() =>
+				expect(apiPutGroupChat).toHaveBeenCalledWith(15, '/join')
+			);
+			expect(apiPutGroupChat).toHaveBeenCalledTimes(1);
+		});
+
+		/* CodeRabbit on FE#2812: the wait belongs to the circle it was
+		   pressed in. Another circle shown in the same view is not joined. */
+		it('does not join another circle that is shown while the person waits', async () => {
+			vi.mocked(apiPutGroupChat).mockResolvedValue(undefined as never);
+			const { rerender } = renderIn({
+				...state.item,
+				active: false,
+				modality: 'TEXT'
+			});
+			fireEvent.click(screen.getByText('join'));
+			rerender(
+				<ActiveSessionContext.Provider
+					value={
+						{
+							activeSession: {
+								item: {
+									...state.item,
+									id: 16,
+									active: true,
+									modality: 'TEXT'
+								}
+							},
+							reloadActiveSession
+						} as never
+					}
+				>
+					<JoinGroupChatView />
+				</ActiveSessionContext.Provider>
+			);
+			await act(async () => undefined);
+			expect(apiPutGroupChat).not.toHaveBeenCalled();
+			expect(screen.getByText('join').dataset.waiting).toBe('');
+		});
+
+		/* Code review on FE#2812: an admission used before the start would
+		   have run out by then. The person knocks again at the start and
+		   enters on that answer, so the call still opens by itself. */
+		it('knocks again at the start after an early admission, and joins on that answer', async () => {
+			vi.mocked(apiPutGroupChat).mockResolvedValue(undefined as never);
+			const video = { ...state.item, active: false, modality: 'VIDEO' };
+			const view = (item: Record<string, unknown>) => (
+				<ActiveSessionContext.Provider
+					value={
+						{
+							activeSession: { item },
+							reloadActiveSession
+						} as never
+					}
+				>
+					<JoinGroupChatView />
+				</ActiveSessionContext.Provider>
+			);
+			const { rerender } = render(view(video));
+			fireEvent.click(screen.getByText('join'));
+			await waitFor(() => expect(admission.options?.enabled).toBe(true));
+			await act(async () => admission.options?.onAdmitted());
+			expect(apiPutGroupChat).not.toHaveBeenCalled();
+			expect(admission.options?.enabled, 'parked until the start').toBe(
+				false
+			);
+
+			rerender(view({ ...video, active: true }));
+			await waitFor(() => expect(admission.options?.enabled).toBe(true));
+			expect(admission.options?.attempt).toBe(1);
+			expect(
+				apiPutGroupChat,
+				'no join on the old admission'
+			).not.toHaveBeenCalled();
+
+			await act(async () => admission.options?.onAdmitted());
+			expect(apiPutGroupChat).toHaveBeenCalledTimes(1);
+			expect(apiPutGroupChat).toHaveBeenCalledWith(15, '/join');
+		});
+
+		it('does not join a call group let in before it started', () => {
+			renderIn({ ...state.item, active: false, modality: 'VIDEO' });
+			fireEvent.click(screen.getByText('join'));
+			act(() => admission.options?.onAdmitted());
+			expect(apiPutGroupChat).not.toHaveBeenCalled();
+			expect(screen.getByText('join').dataset.waiting).toBe(
+				'groupChat.waitingAdmission.waitingForStart'
+			);
 		});
 	});
 

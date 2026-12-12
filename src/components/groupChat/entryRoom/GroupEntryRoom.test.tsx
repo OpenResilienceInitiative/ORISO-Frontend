@@ -9,7 +9,7 @@ import {
 	screen,
 	waitFor
 } from '@testing-library/react';
-import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { Link, MemoryRouter, Route, Routes } from 'react-router-dom';
 import {
 	afterEach,
 	beforeEach,
@@ -113,7 +113,10 @@ vi.mock('./GroupWaitingRoom', () => ({
 				onClick={() => {
 					joinResult.value = props.onJoin();
 				}}
-				disabled={!props.active || props.joinBlocked}
+				disabled={
+					(!props.active && !props.openBeforeStart) ||
+					props.joinBlocked
+				}
 			>
 				join
 			</button>
@@ -131,9 +134,8 @@ const { apiGetChatOccurrences } = await import(
 	'../../../api/apiGetChatOccurrences'
 );
 const { apiWaitInGroupChat } = await import('../../../api/apiGroupWaitingRoom');
-const { apiPutGroupChat, apiGetAskerSessionList } = await import(
-	'../../../api'
-);
+const { apiPutGroupChat, apiGetAskerSessionList, apiGetGroupChatInfo } =
+	await import('../../../api');
 const { UserDataContext } = await import(
 	'../../../globalState/context/UserDataContext'
 );
@@ -202,6 +204,19 @@ describe('GroupEntryRoom', () => {
 	afterEach(cleanup);
 	beforeEach(() => {
 		vi.clearAllMocks();
+		// Cases below change these answers; every case starts from the defaults.
+		vi.mocked(apiGetAskerSessionList).mockImplementation(() =>
+			Promise.resolve({
+				sessions: sessionState.item ? [{ chat: sessionState.item }] : []
+			} as never)
+		);
+		vi.mocked(apiGetGroupChatInfo).mockImplementation(() =>
+			Promise.resolve({
+				active: false,
+				id: 15,
+				matrixRoomId: '!room:oriso'
+			} as never)
+		);
 		sessionState.ready = true;
 		sessionState.item = { ...sessionState.item, active: false };
 		delete (sessionState.item as Record<string, unknown>).modality;
@@ -244,6 +259,139 @@ describe('GroupEntryRoom', () => {
 				{ replace: true }
 			)
 		);
+	});
+
+	/* Live circle, 4 Dec 2026: a guest pressed before the start and was in
+	   the chat at once. Nobody enters before the moderation starts it; the
+	   person waits and goes in by themselves once it runs. */
+	it('does not join a video circle before it starts, even when let in early', async () => {
+		sessionState.item = {
+			...sessionState.item,
+			active: false,
+			modality: 'VIDEO'
+		};
+		waiting.status = 'ADMITTED';
+		renderRoom();
+		fireEvent.click(await screen.findByText('join'));
+		await waitFor(() =>
+			expect(
+				screen.getByTestId('admission-waiting').textContent
+			).toContain('Angemeldet')
+		);
+		expect(apiPutGroupChat).not.toHaveBeenCalled();
+	});
+
+	/* Code review on FE#2812: an admission used before the start would have
+	   run out by then. At the start the person knocks again and only that
+	   answer lets them in. */
+	it('knocks again at the start of a video circle after an early admission', async () => {
+		sessionState.item = {
+			...sessionState.item,
+			active: false,
+			modality: 'VIDEO'
+		};
+		waiting.status = 'ADMITTED';
+		renderRoom();
+		fireEvent.click(await screen.findByText('join'));
+		await waitFor(() =>
+			expect(
+				screen.getByTestId('admission-waiting').textContent
+			).toContain('Angemeldet')
+		);
+		expect(apiWaitInGroupChat).toHaveBeenCalledTimes(1);
+
+		// The moderation starts the circle; the room notices on its next poll.
+		waiting.status = 'WAITING';
+		sessionState.item = { ...sessionState.item, active: true };
+		vi.mocked(apiGetGroupChatInfo).mockResolvedValue({
+			active: true,
+			id: 15,
+			matrixRoomId: '!room:oriso'
+		} as never);
+		await waitFor(
+			() => expect(apiWaitInGroupChat).toHaveBeenCalledTimes(2),
+			{ timeout: 7000 }
+		);
+		expect(apiPutGroupChat).not.toHaveBeenCalled();
+	}, 10_000);
+
+	it('waits for the start of a text circle and then joins by itself', async () => {
+		sessionState.item = {
+			...sessionState.item,
+			active: false,
+			modality: 'TEXT'
+		};
+		renderRoom();
+		fireEvent.click(await screen.findByText('join'));
+		expect(
+			(await screen.findByTestId('admission-waiting')).textContent
+		).toContain('Angemeldet');
+		expect(apiPutGroupChat).not.toHaveBeenCalled();
+
+		// The moderation starts the circle; the room notices on its next poll.
+		sessionState.item = { ...sessionState.item, active: true };
+		vi.mocked(apiGetGroupChatInfo).mockResolvedValue({
+			active: true,
+			id: 15,
+			matrixRoomId: '!room:oriso'
+		} as never);
+		await waitFor(
+			() => expect(apiPutGroupChat).toHaveBeenCalledWith(15, '/join'),
+			{ timeout: 7000 }
+		);
+	}, 10_000);
+
+	/* CodeRabbit on FE#2812: the wait belongs to the circle it was pressed
+	   in. Another circle opened in the same room is not joined for it (the
+	   client room is keyed by the circle's id, so its wait starts afresh). */
+	it('does not join another circle opened while the person waits', async () => {
+		const first = { ...sessionState.item, active: false, modality: 'TEXT' };
+		const second = {
+			...first,
+			id: 16,
+			active: true,
+			matrixRoomId: '!other:oriso',
+			topic: 'Zweiter Kreis'
+		};
+		vi.mocked(apiGetAskerSessionList).mockResolvedValue({
+			sessions: [{ chat: first }, { chat: second }]
+		} as never);
+		vi.mocked(apiGetGroupChatInfo).mockImplementation(
+			(id: number) =>
+				Promise.resolve({
+					active: id === 16,
+					id,
+					matrixRoomId: id === 16 ? '!other:oriso' : '!room:oriso',
+					callerBanState: 'NOT_BANNED'
+				}) as never
+		);
+		render(
+			<UserDataContext.Provider
+				value={{ userData: { ...CLIENT_AGREED, userId: 'u1' } } as any}
+			>
+				<MemoryRouter initialEntries={['/groups/15/entry']}>
+					<Link to="/groups/16/entry">other</Link>
+					<Routes>
+						<Route
+							path="/groups/:chatId/entry"
+							element={<GroupEntryRoom />}
+						/>
+					</Routes>
+				</MemoryRouter>
+			</UserDataContext.Provider>
+		);
+		fireEvent.click(await screen.findByText('join'));
+		expect(
+			(await screen.findByTestId('admission-waiting')).textContent
+		).toContain('Angemeldet');
+
+		fireEvent.click(screen.getByText('other'));
+		await screen.findByText('Zweiter Kreis');
+		await act(async () => {
+			await new Promise((resolve) => setTimeout(resolve, 50));
+		});
+		expect(apiPutGroupChat).not.toHaveBeenCalled();
+		expect(screen.queryByTestId('admission-waiting')).toBeNull();
 	});
 
 	it('keeps "agree and join" for a text circle', async () => {

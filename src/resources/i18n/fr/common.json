@@ -1603,6 +1603,7 @@
 		},
 		"waitingAdmission": {
 			"waiting": "Dès que l'animateur·rice vous fait entrer, le chat et l'appel s'ouvrent automatiquement.",
+			"waitingForStart": "Inscrit·e. Dès que le groupe commence, vous serez admis·e automatiquement.",
 			"openSoon": "La séance est en cours. L’animateur sait que vous attendez et vous fera entrer sous peu."
 		}
 	},
