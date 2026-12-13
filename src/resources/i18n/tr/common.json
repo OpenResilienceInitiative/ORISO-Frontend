@@ -5393,7 +5393,59 @@
 					"taken": "Bu zaman artık dolu. Talebi reddedin veya sohbette başka bir zaman önerin.",
 					"failed": "Bu işe yaramadı. Lütfen tekrar deneyin."
 				},
-				"menu": "Randevu menüsü"
+				"menu": "Randevu menüsü",
+				"menuItems": {
+					"label": "Randevu",
+					"comingSoon": "(yakında)",
+					"withdraw": {
+						"title": "Talebi geri çek",
+						"description": "Bu randevu talebini geri çek."
+					},
+					"confirm": {
+						"title": "Randevuyu onayla",
+						"description": "İstenen saat kesinleşir."
+					},
+					"decline": {
+						"title": "Randevuyu reddet",
+						"description": "Talep reddedilir."
+					},
+					"askerReminder": {
+						"title": "Hatırlatma",
+						"description": "Randevudan önce hatırlatma al"
+					},
+					"cancelGroupDate": {
+						"title": "Grup randevusunu iptal et",
+						"description": "Yalnızca bu randevuyu iptal et"
+					},
+					"cancelOneToOne": {
+						"title": "1:1 randevuyu iptal et",
+						"description": "Bu danışmanlık randevusunu iptal et."
+					},
+					"reminder": {
+						"title": "Hatırlatma ayarla",
+						"description": "Ne kadar erken ve ne kadar ısrarlı"
+					},
+					"editGroupDate": {
+						"title": "Bu randevuyu düzenle",
+						"description": "Yalnızca bu randevu, serinin tamamı değil"
+					},
+					"reschedule": {
+						"title": "Randevuyu taşı",
+						"description": "Yeni bir zaman seç."
+					},
+					"cancel": {
+						"title": "Randevuyu iptal et",
+						"description": "Yalnızca bu randevuyu iptal et."
+					},
+					"duplicate": {
+						"title": "Tekil randevu olarak çoğalt",
+						"description": "Bu randevuyu ayrı olarak devral."
+					},
+					"configure": {
+						"title": "Grubu yapılandır",
+						"description": "Konu, zaman planı ve moderasyonu değiştir."
+					}
+				}
 			}
 		},
 		"deletedAsker": {
