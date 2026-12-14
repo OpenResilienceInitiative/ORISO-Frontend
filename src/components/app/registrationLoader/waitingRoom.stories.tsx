@@ -622,6 +622,7 @@ export const ReadyShortWindowZoom125: StoryObj = {
 	globals: { viewport: { value: 'desktop1024x506' } },
 	render: () => <Waiting finished={HANDOVER_MILESTONES.length} />,
 	play: async ({ canvasElement }) => {
+		await expectWaitingRoomLayout(canvasElement, { cards: true });
 		await expectArtworkWordsWhole(canvasElement);
 		await expectWholeCardsInShortWindow(canvasElement);
 	}
@@ -637,6 +638,7 @@ export const ReadyWideLowWindow: StoryObj = {
 	globals: { viewport: { value: 'desktop1600x400' } },
 	render: () => <Waiting finished={HANDOVER_MILESTONES.length} />,
 	play: async ({ canvasElement }) => {
+		await expectWaitingRoomLayout(canvasElement, { cards: true });
 		await expectArtworkWordsWhole(canvasElement);
 		await expectWholeCardsInShortWindow(canvasElement);
 	}
