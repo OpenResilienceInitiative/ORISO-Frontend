@@ -257,6 +257,25 @@ describe('autoLogin', () => {
 		);
 	});
 
+	it('starts a fresh sign-in for the 2FA recommendation (ADR-047)', async () => {
+		localStorage.setItem(
+			'oriso.twoFactorRecommendation.enquirySent.asker-a',
+			'1'
+		);
+
+		await autoLogin({
+			username: 'shanzae@example.com',
+			password: 'secret!',
+			tenantData: { settings: {} } as any
+		});
+
+		expect(
+			localStorage.getItem(
+				'oriso.twoFactorRecommendation.enquirySent.asker-a'
+			)
+		).toBeNull();
+	});
+
 	it('throws unauthorized when tenant validation fails', async () => {
 		mockAppConfig.useTenantService = true;
 		vi.mocked(parseJwt).mockReturnValue({ tenantId: 'tenant-from-token' });
