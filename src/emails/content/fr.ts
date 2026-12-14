@@ -90,7 +90,7 @@ export const fr: Record<EmailId, EmailContent> = {
 	},
 
 	'neue-nachricht-beratung': {
-		subject: 'Nouveau message sur {{platformName}}',
+		subject: 'Nouveau message chez {{platformName}}',
 		preheader: 'Veuillez vous connecter.',
 		headline: 'Un nouveau message pour vous',
 		paragraphs: [
@@ -298,7 +298,7 @@ export const fr: Record<EmailId, EmailContent> = {
 	},
 
 	'rueckmeldung': {
-		subject: 'Nouveau message sur {{platformName}}',
+		subject: 'Nouveau message chez {{platformName}}',
 		preheader: 'Veuillez vous connecter.',
 		headline: 'Nouveau retour dans l’échange entre professionnels',
 		paragraphs: [
@@ -313,7 +313,7 @@ export const fr: Record<EmailId, EmailContent> = {
 	},
 
 	'mitteilung': {
-		subject: 'Nouveau message sur {{platformName}}',
+		subject: 'Nouveau message chez {{platformName}}',
 		preheader: 'Veuillez vous connecter.',
 		headline: '{{messageHeadline}}',
 		paragraphs: ['{{messageBody}}'],

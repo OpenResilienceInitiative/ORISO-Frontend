@@ -97,7 +97,7 @@ export const deSie: Record<EmailId, EmailContent> = {
 	},
 
 	'neue-nachricht-beratung': {
-		subject: 'Neue Nachricht auf {{platformName}}',
+		subject: 'Neue Nachricht bei {{platformName}}',
 		preheader: 'Bitte melden Sie sich an.',
 		headline: 'Eine neue Nachricht für Sie',
 		paragraphs: [
@@ -305,7 +305,7 @@ export const deSie: Record<EmailId, EmailContent> = {
 	},
 
 	'rueckmeldung': {
-		subject: 'Neue Nachricht auf {{platformName}}',
+		subject: 'Neue Nachricht bei {{platformName}}',
 		preheader: 'Bitte melden Sie sich an.',
 		headline: 'Neue Rückmeldung im Fachaustausch',
 		paragraphs: [
@@ -320,7 +320,7 @@ export const deSie: Record<EmailId, EmailContent> = {
 	},
 
 	'mitteilung': {
-		subject: 'Neue Nachricht auf {{platformName}}',
+		subject: 'Neue Nachricht bei {{platformName}}',
 		preheader: 'Bitte melden Sie sich an.',
 		headline: '{{messageHeadline}}',
 		paragraphs: ['{{messageBody}}'],

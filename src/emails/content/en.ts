@@ -79,7 +79,7 @@ export const en: Record<EmailId, EmailContent> = {
 	},
 
 	'neue-nachricht-beratung': {
-		subject: 'New message on {{platformName}}',
+		subject: 'New message at {{platformName}}',
 		preheader: 'Please sign in.',
 		headline: 'A new message for you',
 		paragraphs: [
@@ -287,7 +287,7 @@ export const en: Record<EmailId, EmailContent> = {
 	},
 
 	'rueckmeldung': {
-		subject: 'New message on {{platformName}}',
+		subject: 'New message at {{platformName}}',
 		preheader: 'Please sign in.',
 		headline: 'New reply in the professional exchange',
 		paragraphs: [
@@ -302,7 +302,7 @@ export const en: Record<EmailId, EmailContent> = {
 	},
 
 	'mitteilung': {
-		subject: 'New message on {{platformName}}',
+		subject: 'New message at {{platformName}}',
 		preheader: 'Please sign in.',
 		headline: '{{messageHeadline}}',
 		paragraphs: ['{{messageBody}}'],
