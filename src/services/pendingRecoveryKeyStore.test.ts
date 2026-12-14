@@ -22,19 +22,28 @@ import {
 	refreshRecoverySetup,
 	resetPendingRecoveryKeyCacheForTests,
 	savePendingRecoveryKey,
+	sealLegacyParkedRecoveryKeys,
 	withRecoverySetupLock
 } from './pendingRecoveryKeyStore';
 
 // vi.mock is hoisted above the imports.
 // Stands in for IndexedDB, which jsdom lacks; outlives a simulated reload.
-const { sealKeys, beforeDelete } = vi.hoisted(() => ({
+const { sealKeys, beforeDelete, beforeRead } = vi.hoisted(() => ({
 	sealKeys: new Map<string, { key: CryptoKey; expiresAt: number }>(),
-	beforeDelete: vi.fn<() => Promise<void>>()
+	beforeDelete: vi.fn<() => Promise<void>>(),
+	beforeRead: vi.fn<() => Promise<void>>()
 }));
 vi.mock('./loginHandoffKeyStore', () => ({
 	putHandoffKey: async (id: string, key: CryptoKey, expiresAt: number) =>
 		void sealKeys.set(id, { key, expiresAt }),
+	addHandoffKey: async (id: string, key: CryptoKey, expiresAt: number) => {
+		const current = sealKeys.get(id);
+		if (current && current.expiresAt > Date.now()) return false;
+		sealKeys.set(id, { key, expiresAt });
+		return true;
+	},
 	readHandoffKey: async (id: string) => {
+		await beforeRead();
 		const entry = sealKeys.get(id);
 		return entry && entry.expiresAt > Date.now() ? entry.key : null;
 	},
@@ -56,6 +65,8 @@ describe('pendingRecoveryKeyStore (silent key-backup setup)', () => {
 		sealKeys.clear();
 		beforeDelete.mockReset();
 		beforeDelete.mockResolvedValue(undefined);
+		beforeRead.mockReset();
+		beforeRead.mockResolvedValue(undefined);
 		vi.useRealTimers();
 		vi.stubGlobal('indexedDB', {});
 	});
@@ -164,6 +175,183 @@ describe('pendingRecoveryKeyStore (silent key-backup setup)', () => {
 		expect(await loadPendingRecoveryKey(USER)).toBe(KEY);
 		await pendingRecoveryKeyPersisted();
 		expect(stored()[0]).not.toContain(KEY);
+	});
+
+	describe('sealLegacyParkedRecoveryKeys (plaintext left by older builds)', () => {
+		it('seals the plaintext keys of every account on the device, without a sign-in', async () => {
+			localStorage.setItem(`oriso.pendingRecoveryKey.${USER}`, KEY);
+			localStorage.setItem(
+				`oriso.pendingRecoveryKey.${OTHER_USER}`,
+				'EsTc other key'
+			);
+
+			await sealLegacyParkedRecoveryKeys();
+
+			expect(stored()).toHaveLength(2);
+			stored().forEach((value) => {
+				expect(value).not.toContain(KEY);
+				expect(value).not.toContain('EsTc other key');
+			});
+			// Another account's key is not pulled into this tab's memory.
+			expect(getPendingRecoveryKey(OTHER_USER)).toBeNull();
+
+			reload();
+			expect(await loadPendingRecoveryKey(USER)).toBe(KEY);
+			expect(await loadPendingRecoveryKey(OTHER_USER)).toBe(
+				'EsTc other key'
+			);
+		});
+
+		it('stays readable for a tab still running the previous build', async () => {
+			localStorage.setItem(`oriso.pendingRecoveryKey.${USER}`, KEY);
+
+			await sealLegacyParkedRecoveryKeys();
+
+			// The previous build opens every entry with the account's one seal
+			// key and deletes what that key cannot open.
+			const envelope = JSON.parse(stored()[0]);
+			const sealKey = sealKeys.get(`pendingRecoveryKey:${USER}`);
+			expect(sealKey).toBeDefined();
+			const plain = await crypto.subtle.decrypt(
+				{
+					name: 'AES-GCM',
+					iv: Uint8Array.from(atob(envelope.iv), (c) =>
+						c.charCodeAt(0)
+					),
+					additionalData: new TextEncoder().encode(USER)
+				},
+				sealKey!.key,
+				Uint8Array.from(atob(envelope.ct), (c) => c.charCodeAt(0))
+			);
+			expect(new TextDecoder().decode(plain)).toBe(KEY);
+		});
+
+		it('keeps a sealed key when IndexedDB fails to answer once', async () => {
+			localStorage.setItem(`oriso.pendingRecoveryKey.${USER}`, KEY);
+			await sealLegacyParkedRecoveryKeys();
+			reload();
+			beforeRead.mockRejectedValueOnce(
+				new Error('Internal error opening backing store')
+			);
+
+			expect(await loadPendingRecoveryKey(USER)).toBeNull();
+			expect(stored()).toHaveLength(1);
+			expect(await loadPendingRecoveryKey(USER)).toBe(KEY);
+		});
+
+		it('keeps a migrated key as the only copy: no expiry, retained on logout', async () => {
+			localStorage.setItem(`oriso.pendingRecoveryKey.${USER}`, KEY);
+			await sealLegacyParkedRecoveryKeys();
+
+			purgeParkedRecoveryKeys('passwordProtected');
+			reload();
+
+			expect(await loadPendingRecoveryKey(USER)).toBe(KEY);
+		});
+
+		it('never overwrites a key saved while the legacy entry was being sealed', async () => {
+			localStorage.setItem(`oriso.pendingRecoveryKey.${USER}`, KEY);
+
+			const sealing = sealLegacyParkedRecoveryKeys();
+			savePendingRecoveryKey(USER, 'EsTc newer key');
+			await sealing;
+			await pendingRecoveryKeyPersisted();
+
+			reload();
+			expect(await loadPendingRecoveryKey(USER)).toBe('EsTc newer key');
+		});
+
+		it('keeps this tab’s unsaved key when another tab seals the old plaintext meanwhile', async () => {
+			const storageKey = `oriso.pendingRecoveryKey.${USER}`;
+			localStorage.setItem(storageKey, KEY);
+			await sealLegacyParkedRecoveryKeys();
+			const otherTabEnvelope = localStorage.getItem(storageKey)!;
+			localStorage.setItem(storageKey, KEY);
+
+			savePendingRecoveryKey(USER, 'EsTc newer key');
+			// The other tab's write arrives before this tab's seal is on disk.
+			localStorage.setItem(storageKey, otherTabEnvelope);
+			window.dispatchEvent(
+				new StorageEvent('storage', {
+					key: storageKey,
+					newValue: otherTabEnvelope
+				})
+			);
+			await pendingRecoveryKeyPersisted();
+
+			expect(getPendingRecoveryKey(USER)).toBe('EsTc newer key');
+			reload();
+			expect(await loadPendingRecoveryKey(USER)).toBe('EsTc newer key');
+		});
+
+		it('reads the replacement instead of deleting it when another tab replaced a migrated entry', async () => {
+			const storageKey = `oriso.pendingRecoveryKey.${USER}`;
+			savePendingRecoveryKey(USER, 'EsTc newer key');
+			await pendingRecoveryKeyPersisted();
+			const newerEnvelope = localStorage.getItem(storageKey)!;
+			reload();
+			localStorage.setItem(storageKey, KEY);
+			await sealLegacyParkedRecoveryKeys();
+			reload();
+			// The other tab dropped the migration seal key when it saved.
+			Array.from(sealKeys.keys())
+				.filter((id) => id.startsWith(`pendingRecoveryKey:${USER}:`))
+				.forEach((id) => sealKeys.delete(id));
+
+			const loading = loadPendingRecoveryKey(USER);
+			localStorage.setItem(storageKey, newerEnvelope);
+
+			expect(await loading).toBe('EsTc newer key');
+			expect(localStorage.getItem(storageKey)).toBe(newerEnvelope);
+		});
+
+		it('cancels a pending save when another tab deletes the entry', async () => {
+			savePendingRecoveryKey(USER, KEY);
+			// Another tab confirms the key, signs out or deletes the account.
+			window.dispatchEvent(
+				new StorageEvent('storage', {
+					key: `oriso.pendingRecoveryKey.${USER}`,
+					newValue: null
+				})
+			);
+			await pendingRecoveryKeyPersisted();
+
+			expect(getPendingRecoveryKey(USER)).toBeNull();
+			expect(stored()).toHaveLength(0);
+		});
+
+		it('drops the migration seal key when the entry is cleared', async () => {
+			localStorage.setItem(`oriso.pendingRecoveryKey.${USER}`, KEY);
+			await sealLegacyParkedRecoveryKeys();
+			reload();
+			await loadPendingRecoveryKey(USER);
+
+			clearPendingRecoveryKey(USER);
+
+			expect(sealKeys.size).toBe(0);
+			expect(stored()).toHaveLength(0);
+		});
+
+		it('leaves sealed entries alone and is idempotent', async () => {
+			savePendingRecoveryKey(USER, KEY);
+			await pendingRecoveryKeyPersisted();
+			const before = stored();
+
+			await sealLegacyParkedRecoveryKeys();
+			await sealLegacyParkedRecoveryKeys();
+
+			expect(stored()).toEqual(before);
+			expect(sealKeys.size).toBe(1);
+		});
+
+		it('keeps the plaintext key rather than lose it when the browser cannot seal', async () => {
+			vi.stubGlobal('indexedDB', undefined);
+			localStorage.setItem(`oriso.pendingRecoveryKey.${USER}`, KEY);
+
+			await sealLegacyParkedRecoveryKeys();
+
+			expect(stored()).toEqual([KEY]);
+		});
 	});
 
 	it('drops the sealing key together with the entry', async () => {
