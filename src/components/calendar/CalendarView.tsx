@@ -1,3 +1,4 @@
+import { avatarFileOfId } from '../../utils/avatarChoice';
 /**
  * The calendar grid (ADR-032 §1–§2): FullCalendar's MIT core in ORISO
  * tokens. The page owns the toolbar, the view and the paging and hands in
@@ -50,6 +51,7 @@ import {
 	type Colleague,
 	type MoveResult
 } from './calendarModel';
+import { ParticipantAvatarStack } from '../message/ParticipantAvatarStack';
 import { CalendarEntryGlyph, SoonBadge, facetOf } from './CalendarEntryGlyph';
 import { SoonAlarmBadge } from './SoonAlarmBadge';
 import type { MoveProposal } from './calendarActions';
@@ -1070,6 +1072,33 @@ export const CalendarView = ({
 		// beside it; in a list row it sits on the one line.
 		/* FE#2597 *34: a list row names its time and has "Zum Chat". */
 		const listRow = viewType.startsWith('list');
+		const stack =
+			listRow && !proposal && (entry.participantCount ?? 0) > 0 ? (
+				<ParticipantAvatarStack
+					size={32}
+					order="given"
+					maxVisible={3}
+					participantCount={entry.participantCount}
+					participants={(entry.participants ?? []).flatMap(
+						({ id, displayName, avatarKind, avatarId }) => {
+							const name =
+								displayName?.trim() ||
+								(avatarFileOfId(avatarId) &&
+									t('groupChat.roles.PARTICIPANT'));
+							return name
+								? [
+										{
+											userId: id,
+											displayName: name,
+											avatarKind,
+											avatarId
+										}
+									]
+								: [];
+						}
+					)}
+				/>
+			) : null;
 		const lead =
 			!!avatar &&
 			avatarSize > ENTRY_DOT_AVATAR_PX &&
@@ -1087,13 +1116,13 @@ export const CalendarView = ({
 		const body = (
 			<>
 				<span className="calEntry__line">
-					{!lead && avatar}
+					{!stack && !lead && avatar}
 					{/* #2744: in the list the kind sits on a primary plate;
 					    without a person it takes the avatar's place. */}
 					<span
 						className={
 							listRow
-								? `calEntry__icon calEntry__icon--plate${avatar ? '' : ' calEntry__icon--lead'}`
+								? `calEntry__icon calEntry__icon--plate${avatar && !stack ? '' : ' calEntry__icon--lead'}`
 								: 'calEntry__icon'
 						}
 						data-testid="calendar-entry-icon"
@@ -1143,7 +1172,15 @@ export const CalendarView = ({
 					<button
 						type="button"
 						className="calEntry__listOpen"
-						aria-label={ariaLabelOf(entry, proposal)}
+						aria-label={[
+							ariaLabelOf(entry, proposal),
+							stack &&
+								t('chatStage.panel.participantCount', {
+									count: entry.participantCount
+								})
+						]
+							.filter(Boolean)
+							.join(', ')}
 					>
 						<span className="calEntry__listTime">
 							{info.event.allDay || !start || !end
@@ -1152,6 +1189,7 @@ export const CalendarView = ({
 						</span>
 						<span className="calEntry__listBody">{body}</span>
 					</button>
+					{stack}
 					{/* #2744: in the list the soon state is a button with
 					    the countdown and the alarm menu. */}
 					{!proposal && entry.id === soonId && (
