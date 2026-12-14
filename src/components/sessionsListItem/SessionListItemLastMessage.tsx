@@ -2,6 +2,10 @@ import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { ALIAS_LAST_MESSAGES } from '../../resources/scripts/config';
 import { toMessagePreviewText } from '../../utils/messagePreviewText';
+import {
+	maskCounsellorLogins,
+	type KnownCounsellor
+} from '../../utils/maskCounsellorLogins';
 import { ReactComponent as ThreadGlyph } from '../../resources/img/icons/fab-menu-thread.svg';
 import { ReactComponent as VoiceGlyph } from '../../resources/img/icons/audio-on.svg';
 import type { ListPreviewGlyph } from './matrixRoomPreview';
@@ -14,6 +18,14 @@ interface SessionListItemLastMessageProps {
 	lastMessageType?: string | null;
 	/** Thread / voice marks drawn before the text. */
 	glyphs?: ListPreviewGlyph[];
+	/**
+	 * Advice seeker, last message a system notice: replace any counsellor
+	 * login in the preview (#2934). Absent: the text is shown as it is.
+	 */
+	maskLoginsFor?: {
+		language?: string | null;
+		knownCounsellors?: readonly KnownCounsellor[];
+	};
 }
 
 const GLYPHS: Record<
@@ -32,7 +44,8 @@ export const SessionListItemLastMessage: React.FC<
 	lastMessage,
 	lastMessageType,
 	showLanguage,
-	glyphs = []
+	glyphs = [],
+	maskLoginsFor
 }) => {
 	const { t: translate } = useTranslation();
 
@@ -48,7 +61,12 @@ export const SessionListItemLastMessage: React.FC<
 	);
 
 	let aliasMessage = ALIAS_LAST_MESSAGES[lastMessageType];
-	const previewMessage = toMessagePreviewText(lastMessage);
+	const previewText = toMessagePreviewText(lastMessage);
+	// #2934: an advice seeker never reads a counsellor login, also not in an
+	// old system notice stored with one (Frank, 11 Dec: replaced on display).
+	const previewMessage = maskLoginsFor
+		? maskCounsellorLogins(previewText, maskLoginsFor)
+		: previewText;
 
 	// reassign_consultant alias can have multiple states
 	if (lastMessageType === 'REASSIGN_CONSULTANT') {

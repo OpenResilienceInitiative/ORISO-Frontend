@@ -15,7 +15,8 @@ export const apiSendMessage = (
 	replyToEventId?: string | null,
 	mentionedUserIds?: string[],
 	teamDiscussion?: boolean,
-	feedbackMailIntent?: boolean
+	feedbackMailIntent?: boolean,
+	requireEncryptedRoom?: boolean
 ): Promise<any> =>
 	chatTransportService.sendTextMessage({
 		roomIdOrSessionId: roomIdOrSessionId,
@@ -31,5 +32,6 @@ export const apiSendMessage = (
 		senderDisplayName,
 		teamDiscussion,
 		feedbackMailIntent,
+		requireEncryptedRoom,
 		matrixClientServiceOverride
 	});

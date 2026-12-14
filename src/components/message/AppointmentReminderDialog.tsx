@@ -134,18 +134,9 @@ export const AppointmentReminderDialog = ({
 		setSeenPush(initialPushState);
 		setPushState(initialPushState);
 	}
-	const [seenOpen, setSeenOpen] = useState<{
-		open: boolean;
-		initial: typeof initial;
-		emailAvailable: typeof emailAvailable;
-	}>({ open: false, initial, emailAvailable });
-	if (
-		seenOpen.open !== open ||
-		(open &&
-			(seenOpen.initial !== initial ||
-				seenOpen.emailAvailable !== emailAvailable))
-	) {
-		setSeenOpen({ open, initial, emailAvailable });
+	const [seenOpen, setSeenOpen] = useState({ open: false, initial });
+	if (seenOpen.open !== open || (open && seenOpen.initial !== initial)) {
+		setSeenOpen({ open, initial });
 		if (open) {
 			setChannels(
 				(initial?.channels ?? ['push']).filter(
@@ -154,6 +145,8 @@ export const AppointmentReminderDialog = ({
 			);
 			setLead(initial?.leadMinutes ?? DEFAULT_LEAD);
 		}
+	} else if (open && !emailAvailable && channels.includes('email')) {
+		setChannels(channels.filter((channel) => channel !== 'email'));
 	}
 
 	const toggle = (channel: ReminderChannel) =>

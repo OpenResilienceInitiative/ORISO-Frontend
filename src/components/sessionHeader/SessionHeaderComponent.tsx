@@ -129,6 +129,7 @@ import { getSupervisorAddState } from './getSupervisorAddState';
 import { resolveSupervisorDirectoryAgencyId } from './supervisorDirectory';
 import {
 	buildSupervisorSystemMessagePayload,
+	seekerFacingSupervisorName,
 	type SupervisorSystemMessageKind
 } from './supervisorSystemMessage';
 import {
@@ -491,7 +492,7 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 	const postSupervisorSystemMessage = async (
 		origin: SupervisionOrigin,
 		kind: SupervisorSystemMessageKind,
-		supervisorName: string,
+		supervisorName: string | undefined,
 		previousName?: string
 	) => {
 		const matrixRoomId = isMatrixRoom(origin.rid)
@@ -582,10 +583,11 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 					change.supervisorMatrixUserId
 				);
 		} else {
+			// The advice seeker reads this notice (#1486): public name or role.
 			void postSupervisorSystemMessage(
 				origin,
 				change.kind,
-				change.name
+				seekerFacingSupervisorName(change)
 			).catch(() => undefined);
 		}
 		if (isOriginOnScreen) {

@@ -2285,6 +2285,8 @@
 		"supervisionEnabledDescription": "{{name}} bu sohbete süpervizör danışman olarak eklendi.",
 		"supervisionDisabledTitle": "Süpervizyon sona erdi!",
 		"supervisionDisabledDescription": "{{name}} bu sohbetten süpervizör danışman olarak çıkarıldı.",
+		"supervisionEnabledDescriptionNoName": "Bu sohbete bir süpervizör eklendi.",
+		"supervisionDisabledDescriptionNoName": "Bu sohbetten bir süpervizör çıkarıldı.",
 		"today": "Bugün",
 		"tomorrow": "Yarın",
 		"unread": "okunmamış",
@@ -2370,6 +2372,7 @@
 			"sent": "Gönderildi"
 		},
 		"appointmentNotice": {
+			"groupUpdated": "Grup randevusu güncellendi · {{modality}}",
 			"title": {
 				"created": "Randevu belirlendi",
 				"moved": "Randevu ertelendi",
@@ -2391,6 +2394,10 @@
 		},
 		"supervisionChangedTitle": "Süpervizyon değiştirildi",
 		"supervisionChangedDescription": "{{name}} artık bu sohbeti {{from}} yerine süpervize ediyor.",
+		"supervisionActive": {
+			"title": "Bir süpervizör yazışmaları okuyor",
+			"description": "Bu danışmanlıkta {{agencyName}} bünyesinden deneyimli bir süpervizör yazışmaları okuyor. Bu, danışma merkezinin çalışma biçiminin bir parçasıdır ve güvenliğiniz içindir. Süpervizör size yazmaz ve sohbette görünmez; danışmanınızı mesleki olarak destekler. Daha fazla bilgiyi danışma merkezinin gizlilik bildiriminde bulabilirsiniz."
+		},
 		"supervisionChangedReason": "Gerekçe: {{reason}}",
 		"appointmentReminder": {
 			"menu": "Hatırlatıcı kur",
@@ -5152,6 +5159,10 @@
 			"input": {
 				"note": "Burada gönderdiğiniz mesajları yalnızca danışmanlar görebilir."
 			}
+		},
+		"announcement": {
+			"newMessage": "{{name}} kişisinden yeni mesaj: {{text}}",
+			"newMessageNoText": "{{name}} kişisinden yeni mesaj"
 		}
 	},
 	"sessionList": {
@@ -5368,7 +5379,59 @@
 					"taken": "Bu zaman artık dolu. Talebi reddedin veya sohbette başka bir zaman önerin.",
 					"failed": "Bu işe yaramadı. Lütfen tekrar deneyin."
 				},
-				"menu": "Randevu menüsü"
+				"menu": "Randevu menüsü",
+				"menuItems": {
+					"label": "Randevu",
+					"comingSoon": "(yakında)",
+					"withdraw": {
+						"title": "Talebi geri çek",
+						"description": "Bu randevu talebini geri çek."
+					},
+					"confirm": {
+						"title": "Randevuyu onayla",
+						"description": "İstenen saat kesinleşir."
+					},
+					"decline": {
+						"title": "Randevuyu reddet",
+						"description": "Talep reddedilir."
+					},
+					"askerReminder": {
+						"title": "Hatırlatma",
+						"description": "Randevudan önce hatırlatma al"
+					},
+					"cancelGroupDate": {
+						"title": "Grup randevusunu iptal et",
+						"description": "Yalnızca bu randevuyu iptal et"
+					},
+					"cancelOneToOne": {
+						"title": "1:1 randevuyu iptal et",
+						"description": "Bu danışmanlık randevusunu iptal et."
+					},
+					"reminder": {
+						"title": "Hatırlatma ayarla",
+						"description": "Ne kadar erken ve ne kadar ısrarlı"
+					},
+					"editGroupDate": {
+						"title": "Bu randevuyu düzenle",
+						"description": "Yalnızca bu randevu, serinin tamamı değil"
+					},
+					"reschedule": {
+						"title": "Randevuyu taşı",
+						"description": "Yeni bir zaman seç."
+					},
+					"cancel": {
+						"title": "Randevuyu iptal et",
+						"description": "Yalnızca bu randevuyu iptal et."
+					},
+					"duplicate": {
+						"title": "Tekil randevu olarak çoğalt",
+						"description": "Bu randevuyu ayrı olarak devral."
+					},
+					"configure": {
+						"title": "Grubu yapılandır",
+						"description": "Konu, zaman planı ve moderasyonu değiştir."
+					}
+				}
 			}
 		},
 		"deletedAsker": {
@@ -5618,6 +5681,20 @@
 			},
 			"title": "Hesabınızı koruyun"
 		},
+		"remove": {
+			"copy": {
+				"app": "Lütfen siz olduğunuzu onaylayın: Şifrenizi ve kimlik doğrulama uygulamanızdaki güncel kodu girin.",
+				"email": "Lütfen siz olduğunuzu onaylayın: Şifrenizi girin. Ardından e-posta adresinize bir kod göndereceğiz.",
+				"emailSent": "E-posta adresinize bir kod gönderdik. Lütfen kodu şifrenizle birlikte girin."
+			},
+			"error": {
+				"rejected": "Şifre veya kod yanlış. Lütfen tekrar deneyin.",
+				"tooMany": "Çok fazla deneme yapıldı. Lütfen bir süre bekleyip daha sonra tekrar deneyin."
+			},
+			"password": "Şifre",
+			"sendCode": "Kod gönder",
+			"title": "İki faktörlü kimlik doğrulamayı devre dışı bırak"
+		},
 		"setupDialog": {
 			"action": {
 				"back": "Geri",
@@ -5697,6 +5774,7 @@
 				"disable": "İki faktörlü kimlik doğrulama devre dışı bırakılamadı.",
 				"emailSend": "E-posta kodu gönderilemedi. Lütfen tekrar deneyin.",
 				"emailSetup": "E-posta ile kimlik doğrulama onaylanamadı. Lütfen tekrar deneyin.",
+				"factorActive": "Başka bir yöntem hâlâ etkin. Lütfen önce onu devre dışı bırakın, ardından yenisini kurun.",
 				"invalidCode": "Lütfen geçerli, altı haneli bir kod girin.",
 				"invalidEmail": "Lütfen geçerli bir e-posta adresi girin.",
 				"precondition": "Bu e-posta adresi zaten kullanılıyor. Lütfen başka bir adres seçin veya uygulamayı kullanın.",
@@ -8776,6 +8854,44 @@
 		"fromCalendarPopup": "Takvimden randevu: {{range}}"
 	},
 	"calendar": {
+		"groupAppointment": {
+			"label": "Grup randevusu",
+			"createTitle": "Yeni grup randevusu",
+			"editTitle": "Grup randevusunu düzenle",
+			"description": "Birden fazla danışan ile tek bir randevu.",
+			"participants": "Davet edilenler ({{count}})",
+			"participantsHeading": "Davet edilen kişiler ve yanıtları",
+			"privacy": "Her kişi kendi davetini alır ve başka kimin davet edildiğini görmez.",
+			"peopleLocked": "Davet edilen kişiler değiştirilemez. Başkalarını davet etmek için bu randevuyu iptal edin ve yeni bir randevu oluşturun.",
+			"titleLabel": "Başlık (isteğe bağlı)",
+			"onsiteOnly": "Kurumunuz dijital grup randevularına henüz izin vermedi. Yalnızca yüz yüze randevu mümkündür.",
+			"answersReset": "Bu değişiklikten sonra herkesten yeniden yanıt istenir.",
+			"created": "Grup randevusu oluşturuldu",
+			"invitedNote": "Davet edildiniz. Lütfen kabul edin veya reddedin.",
+			"acceptedNote": "Kabul ettiniz. Randevu başladığında katılın.",
+			"unknownPerson": "Danışan",
+			"addPerson": "Danışan kişi ekle",
+			"caseSelection": "Grup randevusu yalnızca her biri randevu alınabilen bir görüşmesi olan danışanlarla mümkündür.",
+			"pickError": "Lütfen en az iki danışan kişi seçin.",
+			"caseLabel": "{{name}} ile görüşme",
+			"caseHint": "{{name}} kişisinin birden fazla görüşmesi var. Davetin gideceği görüşmeyi seçin.",
+			"cancelSub": "Davet edilen herkese bir mesaj gönderilir",
+			"joinSub": "Onayla ve şifreli odayı aç",
+			"noticeFailed": "Randevu ile ilgili mesaj {{total}} kişiden {{count}} kişiye gönderilemedi.",
+			"join": {
+				"title": "Grup randevusuna katıl",
+				"heading": "Katılmadan önce",
+				"subtitle": "Randevu, yalnızca davet edilen kişilerin girebileceği şifreli bir odada gerçekleşir.",
+				"consent": "Bu randevunun diğer katılımcılarının odada kullanıcı adımı görmesini kabul ediyorum.",
+				"missing": "Onayınız olmadan bu randevuya katılamazsınız.",
+				"button": "Katıl",
+				"waiting": "Danışman odayı henüz açmadı. Lütfen bekleyin: oda açılır açılmaz katılacaksınız.",
+				"waitingButton": "Danışman bekleniyor",
+				"notStarted": "Randevu henüz başlamadı. Lütfen başlangıç saatinde tekrar deneyin.",
+				"ended": "Randevu sona erdi.",
+				"failed": "Oda açılamadı. Lütfen tekrar deneyin."
+			}
+		},
 		"bandLoading": "Yükleniyor: {{names}}",
 		"colleagueLoadingShort": "yükleniyor …",
 		"zoomOut": "Uzaklaştır",
@@ -9553,7 +9669,8 @@
 				"asker": "Danışanlar",
 				"colleague": "Meslektaşlar"
 			},
-			"createCircle": "Sohbet çemberi oluştur"
+			"createCircle": "Sohbet çemberi oluştur",
+			"createGroupAppointment": "Grup randevusu oluştur"
 		},
 		"appointmentChanged": "Randevu değiştirildi",
 		"retention": {
