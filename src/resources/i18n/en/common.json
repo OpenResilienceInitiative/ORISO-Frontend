@@ -274,7 +274,7 @@
 		"submitInfo": {
 			"headline": "The consultation is archived.",
 			"message": "As soon as you or the advice seeker writes a message, the message history is automatically put back into the advice seeker list.",
-			"liveChatMessage": "An ended live chat stays readable in the archive. New messages are not possible."
+			"liveChatMessage": "An ended live chat stays readable. New messages are not possible."
 		}
 	},
 	"attachments": {
