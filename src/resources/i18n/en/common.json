@@ -5374,7 +5374,59 @@
 					"taken": "This time is no longer free. Decline the request or suggest another time in the chat.",
 					"failed": "That did not work. Please try again."
 				},
-				"menu": "Appointment menu"
+				"menu": "Appointment menu",
+				"menuItems": {
+					"label": "Appointment",
+					"comingSoon": "(coming soon)",
+					"withdraw": {
+						"title": "Withdraw request",
+						"description": "Withdraw this appointment request."
+					},
+					"confirm": {
+						"title": "Confirm appointment",
+						"description": "The requested time becomes binding."
+					},
+					"decline": {
+						"title": "Decline appointment",
+						"description": "The request is declined."
+					},
+					"askerReminder": {
+						"title": "Reminder",
+						"description": "Get a reminder before the appointment"
+					},
+					"cancelGroupDate": {
+						"title": "Cancel group appointment",
+						"description": "Cancel only this appointment"
+					},
+					"cancelOneToOne": {
+						"title": "Cancel 1:1",
+						"description": "Cancel this counselling appointment."
+					},
+					"reminder": {
+						"title": "Set reminder",
+						"description": "How early and how insistent"
+					},
+					"editGroupDate": {
+						"title": "Edit this appointment",
+						"description": "Only this appointment, not the series"
+					},
+					"reschedule": {
+						"title": "Move appointment",
+						"description": "Choose a new time."
+					},
+					"cancel": {
+						"title": "Cancel appointment",
+						"description": "Cancel only this appointment."
+					},
+					"duplicate": {
+						"title": "Duplicate as single appointment",
+						"description": "Take over this appointment on its own."
+					},
+					"configure": {
+						"title": "Configure group",
+						"description": "Change topic, schedule and moderation."
+					}
+				}
 			}
 		},
 		"draft": {

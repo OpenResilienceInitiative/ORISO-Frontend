@@ -5401,7 +5401,59 @@
 					"taken": "Ce créneau n’est plus libre. Refusez la demande ou proposez un autre horaire dans le chat.",
 					"failed": "Cela n’a pas fonctionné. Veuillez réessayer."
 				},
-				"menu": "Menu du rendez-vous"
+				"menu": "Menu du rendez-vous",
+				"menuItems": {
+					"label": "Rendez-vous",
+					"comingSoon": "(bientôt disponible)",
+					"withdraw": {
+						"title": "Retirer la demande",
+						"description": "Retirer cette demande de rendez-vous."
+					},
+					"confirm": {
+						"title": "Confirmer le rendez-vous",
+						"description": "L’horaire demandé devient définitif."
+					},
+					"decline": {
+						"title": "Refuser le rendez-vous",
+						"description": "La demande est refusée."
+					},
+					"askerReminder": {
+						"title": "Rappel",
+						"description": "Recevoir un rappel avant le rendez-vous"
+					},
+					"cancelGroupDate": {
+						"title": "Annuler le rendez-vous de groupe",
+						"description": "Annuler uniquement ce rendez-vous"
+					},
+					"cancelOneToOne": {
+						"title": "Annuler le 1:1",
+						"description": "Annuler ce rendez-vous de conseil."
+					},
+					"reminder": {
+						"title": "Régler le rappel",
+						"description": "Quand et avec quelle insistance"
+					},
+					"editGroupDate": {
+						"title": "Modifier ce rendez-vous",
+						"description": "Uniquement ce rendez-vous, pas la série"
+					},
+					"reschedule": {
+						"title": "Déplacer le rendez-vous",
+						"description": "Choisir un nouvel horaire."
+					},
+					"cancel": {
+						"title": "Annuler le rendez-vous",
+						"description": "Annuler uniquement ce rendez-vous."
+					},
+					"duplicate": {
+						"title": "Dupliquer en rendez-vous individuel",
+						"description": "Reprendre ce rendez-vous séparément."
+					},
+					"configure": {
+						"title": "Configurer le groupe",
+						"description": "Modifier le thème, le planning et la modération."
+					}
+				}
 			}
 		},
 		"deletedAsker": {

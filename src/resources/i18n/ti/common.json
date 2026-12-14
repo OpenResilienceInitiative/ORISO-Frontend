@@ -5375,7 +5375,59 @@
 					"taken": "እዚ ግዜ ተታሒዙ ኣሎ። ነቲ ሕቶ ንጸጎ ወይ ኣብ ቻት ካልእ ግዜ ኣቕርብ።",
 					"failed": "ኣይሰለጠን። በጃኻ ደጊምካ ፈትን።"
 				},
-				"menu": "ናይ ቆጸራ መዘርዝር"
+				"menu": "ናይ ቆጸራ መዘርዝር",
+				"menuItems": {
+					"label": "ቆጸራ",
+					"comingSoon": "(ቀልጢፉ ክመጽእ እዩ)",
+					"withdraw": {
+						"title": "ሕቶ ስሓብ",
+						"description": "ነዚ ሕቶ ቆጸራ ስሓብ።"
+					},
+					"confirm": {
+						"title": "ቆጸራ ኣረጋግጽ",
+						"description": "እቲ ዝተሓተ ግዜ ዝተረጋገጸ ይኸውን።"
+					},
+					"decline": {
+						"title": "ቆጸራ ንጸግ",
+						"description": "እቲ ሕቶ ይንጸግ።"
+					},
+					"askerReminder": {
+						"title": "መዘኻኸሪ",
+						"description": "ቅድሚ ቆጸራ መዘኻኸሪ ተቐበል"
+					},
+					"cancelGroupDate": {
+						"title": "ናይ ጉጅለ ቆጸራ ሰርዝ",
+						"description": "ነዚ ቆጸራ ጥራይ ሰርዝ"
+					},
+					"cancelOneToOne": {
+						"title": "1:1 ሰርዝ",
+						"description": "ነዚ ናይ ምኽሪ ቆጸራ ሰርዝ።"
+					},
+					"reminder": {
+						"title": "መዘኻኸሪ ኣዳሉ",
+						"description": "ክንደይ ኣቐዲሙን ክንደይ ብትግሃትን"
+					},
+					"editGroupDate": {
+						"title": "ነዚ ቆጸራ ኣርም",
+						"description": "እዚ ቆጸራ ጥራይ፡ ኩሉ ተኸታታሊ ኣይኮነን"
+					},
+					"reschedule": {
+						"title": "ቆጸራ ኣግዕዝ",
+						"description": "ሓድሽ ግዜ ምረጽ።"
+					},
+					"cancel": {
+						"title": "ቆጸራ ሰርዝ",
+						"description": "ነዚ ቆጸራ ጥራይ ሰርዝ።"
+					},
+					"duplicate": {
+						"title": "ከም ውልቀ ቆጸራ ቅዳሕ",
+						"description": "ነዚ ቆጸራ በይኑ ውሰድ።"
+					},
+					"configure": {
+						"title": "ጉጅለ ኣዋቅር",
+						"description": "ኣርእስቲ፡ መደብ ግዜን ምምሕዳርን ቀይር።"
+					}
+				}
 			}
 		},
 		"deletedAsker": {
