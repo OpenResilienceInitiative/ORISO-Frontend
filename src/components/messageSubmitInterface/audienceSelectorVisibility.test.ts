@@ -109,7 +109,11 @@ describe('shouldShowAudienceSelector per chat type', () => {
 	});
 
 	it('an unknown type never adds a picker outside a group chat', () => {
-		for (const chatType of ['oneOnOne', 'anonymous', 'supervision'] as const) {
+		for (const chatType of [
+			'oneOnOne',
+			'anonymous',
+			'supervision'
+		] as const) {
 			expect(
 				shouldShowAudienceSelector({
 					...crowded,

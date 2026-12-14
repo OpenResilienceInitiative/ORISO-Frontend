@@ -34,6 +34,7 @@ export type MatrixRoomPreviewKind =
 	| 'inquiry_accepted'
 	| 'case_handover_taken_over'
 	| 'case_handover_handed_back'
+	| 'supervision_active'
 	| 'system_notification'
 	| 'blurred';
 
@@ -123,6 +124,9 @@ export const toPreviewKindText = (
 	}
 	if (kind === 'case_handover_handed_back') {
 		return translate('caseHandover.systemMessage.handBackTitle');
+	}
+	if (kind === 'supervision_active') {
+		return translate('message.supervisionActive.title');
 	}
 	return translate(`sessionList.preview.${kind}`, kind);
 };

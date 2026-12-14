@@ -112,9 +112,12 @@ export interface WaitingRoomConsentPanelProps {
 	subtitle?: string;
 	/** Default: the waving hand of the live chat. */
 	icon?: React.ReactNode;
-	/** The round X: nobody is left with one choice (Frank, 2026-09-05). */
-	declineLabel: string;
-	onDecline: () => void;
+	/**
+	 * The round X: nobody is left with one choice (Frank, 2026-09-05).
+	 * Without `onDecline` there is none, e.g. in a dialog that has its own X.
+	 */
+	declineLabel?: string;
+	onDecline?: () => void;
 	/** Shown under the box when the button was pressed without consent. */
 	missingText: string;
 	/** Ties the checkbox to its error; unique per page. */
@@ -143,7 +146,7 @@ export const WaitingRoomConsentPanel = ({
 			heading,
 			icon,
 			subtitle,
-			trailingAction: (
+			trailingAction: onDecline && (
 				<ButtonBase
 					aria-label={declineLabel}
 					onClick={() => {
