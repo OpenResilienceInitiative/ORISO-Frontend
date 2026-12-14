@@ -1197,7 +1197,6 @@ const InvitationBeforeStartPage = ({
 	/** The person chose the chat before the call opens. */
 	onOpenChat: () => void;
 }) => {
-	const { t } = useTranslation();
 	const start = new Date(context.appointmentStartTime ?? NaN);
 	const end = new Date(context.appointmentEndTime ?? NaN);
 	const opensAtMs = Date.parse(context.callOpensAt ?? '');
@@ -1222,12 +1221,7 @@ const InvitationBeforeStartPage = ({
 			slot={{ start, end }}
 			callOpensAt={new Date(opensAtMs)}
 			onAddToCalendar={() =>
-				downloadInvitationIcs({
-					title: t('directInvitation.entry.beforeStart.title'),
-					slot: { start, end },
-					url: `${window.location.origin}/invite/${token}`,
-					uid: `direct-invitation-${token}`
-				})
+				downloadInvitationIcs({ slot: { start, end }, token })
 			}
 			onOpenChat={onOpenChat}
 		/>

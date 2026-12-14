@@ -255,7 +255,12 @@ describe('getLatestMatrixRoomPreview', () => {
 			getLatestMatrixRoomPreview([
 				event('m.room.message', { msgtype: 'm.text', body }, 5)
 			])
-		).toEqual({ kind: 'text', text: 'A new counsellor took over.' });
+		).toEqual({
+			kind: 'text',
+			text: 'A new counsellor took over.',
+			// #2934: the list masks counsellor logins in system notices.
+			isSystemNotice: true
+		});
 	});
 
 	it('uses an Element-style semantic preview for voice messages', () => {

@@ -46,7 +46,8 @@ import {
 	type CalendarEntry,
 	type CalendarRole,
 	type CalendarVisibility,
-	type Colleague
+	type Colleague,
+	type GroupAppointmentDraft
 } from './calendarModel';
 import {
 	facetOf,
@@ -194,6 +195,8 @@ import type {
 } from '../directInvitation/invitationModel';
 import type { DirectLinkMedium } from '../conversationCreate/directLink/directLink';
 import { EditMeetingDialog } from './ColleagueAppointmentForm';
+import { GroupAppointmentDialog } from './GroupAppointmentDialog';
+import { participantsOfEntry, type GroupParticipant } from './groupAppointment';
 import { NewEntryDialog } from './NewEntryDialog';
 import { CalendarPhoneSearch } from './CalendarPhoneSearch';
 import { AutoAcceptDialog } from './AutoAcceptDialog';
@@ -451,6 +454,20 @@ export interface CalendarPageProps {
 		answer: 'accept' | 'decline'
 	) => ChangeResult;
 	/**
+	 * UserService#1845: several advice seekers picked in the search —
+	 * "Gruppentermin anlegen", one appointment for all of them.
+	 */
+	onCreateGroupAppointment?: (draft: GroupAppointmentDraft) => Promise<void>;
+	/** Moves an upcoming group appointment; its people stay. */
+	onEditGroupAppointment?: (
+		entry: CalendarEntry,
+		draft: GroupAppointmentDraft
+	) => Promise<void>;
+	/** The Träger allows digital group appointments; else on site only. */
+	groupAppointmentsDigital?: boolean;
+	/** Consent, then the group appointment's room (both roles). */
+	onJoinGroupAppointment?: (entry: CalendarEntry) => void;
+	/**
 	 * The colleagues whose appointments are accepted automatically; with
 	 * `onSaveAutoAccept` the more menu offers to change the list (FE#2305).
 	 */
@@ -697,6 +714,10 @@ export const CalendarPage = ({
 	onCancelAppointment,
 	onEditMeeting,
 	onAnswerMeeting,
+	onCreateGroupAppointment,
+	onEditGroupAppointment,
+	groupAppointmentsDigital = false,
+	onJoinGroupAppointment,
 	autoAcceptIds,
 	onSaveAutoAccept,
 	onRemoveBlocker,
@@ -2184,6 +2205,14 @@ export const CalendarPage = ({
 	};
 
 	const [editing, setEditing] = useState<CalendarEntry>();
+	/**
+	 * "Gruppentermin anlegen": the advice seekers picked in the search or in
+	 * "Neuer Eintrag", with the time chosen there.
+	 */
+	const [groupCreate, setGroupCreate] = useState<{
+		participants: GroupParticipant[];
+		slot?: { start: Date; end: Date; kind?: AppointmentKind };
+	}>();
 	const can = {
 		editMeeting: !!onEditMeeting,
 		start: !!onStart,
@@ -2194,7 +2223,9 @@ export const CalendarPage = ({
 		cancel: !!onCancelAppointment,
 		remove: !!onRemoveBlocker,
 		accept: !!onAnswerMeeting,
-		decline: !!onAnswerMeeting
+		decline: !!onAnswerMeeting,
+		editGroup: !!onEditGroupAppointment,
+		joinGroup: !!onJoinGroupAppointment
 	};
 
 	const actionContext = { ownerId, role, can, now };
@@ -2437,7 +2468,8 @@ export const CalendarPage = ({
 		else if (action === 'show') showEntry(entry);
 		else if (action === 'start') openRoom(onStart, entry);
 		else if (action === 'chat') openRoom(onOpenChat, entry);
-		else if (action === 'join') onJoin?.(entry);
+		else if (action === 'join')
+			(entry.group ? onJoinGroupAppointment : onJoin)?.(entry);
 		else if (action === 'cancel') setCancelAsk(entry);
 		else
 			run(onRemoveBlocker?.(entry), {
@@ -3898,6 +3930,53 @@ export const CalendarPage = ({
 				</CalendarSheet>
 			)}
 
+			{editing?.group && onEditGroupAppointment && (
+				<GroupAppointmentDialog
+					participants={participantsOfEntry(editing, conversations)}
+					initial={{
+						start: new Date(editing.start),
+						end: new Date(editing.end),
+						kind: editing.kind,
+						title: editing.title
+					}}
+					digital={groupAppointmentsDigital}
+					entries={entries.filter((e) => e.id !== editing.id)}
+					ownerId={ownerId}
+					now={now}
+					fullScreen={compact}
+					onClose={() => setEditing(undefined)}
+					onSave={async (draft) => {
+						if (
+							await run(onEditGroupAppointment(editing, draft), {
+								message: t('calendar.dialog.updated')
+							})
+						)
+							setEditing((current) =>
+								current === editing ? undefined : current
+							);
+					}}
+				/>
+			)}
+			{groupCreate && (
+				<GroupAppointmentDialog
+					participants={groupCreate.participants}
+					slot={groupCreate.slot}
+					digital={groupAppointmentsDigital}
+					entries={entries}
+					ownerId={ownerId}
+					now={now}
+					fullScreen={compact}
+					onClose={() => setGroupCreate(undefined)}
+					onSave={async (draft) => {
+						if (
+							await run(onCreateGroupAppointment?.(draft), {
+								message: t('calendar.groupAppointment.created')
+							})
+						)
+							setGroupCreate(undefined);
+					}}
+				/>
+			)}
 			{editing?.meeting && (
 				<EditMeetingDialog
 					slot={{
@@ -3980,6 +4059,14 @@ export const CalendarPage = ({
 							? (names) => {
 									setSearchOpen(false);
 									onCreateCircle(names);
+								}
+							: undefined
+					}
+					onCreateGroupAppointment={
+						consultant && onCreateGroupAppointment
+							? (participants) => {
+									setSearchOpen(false);
+									setGroupCreate({ participants });
 								}
 							: undefined
 					}
@@ -4081,6 +4168,17 @@ export const CalendarPage = ({
 							setDialog(null);
 							onCreateOpenLink(preset);
 						})
+					}
+					onGroupAppointment={
+						consultant && onCreateGroupAppointment
+							? (participants) => {
+									setDialog(null);
+									setGroupCreate({
+										participants,
+										slot: dialog.slot
+									});
+								}
+							: undefined
 					}
 					onSaveBlocker={(drafts) =>
 						dialog.type === 'blocker' && dialog.replaces

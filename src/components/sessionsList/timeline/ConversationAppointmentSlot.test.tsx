@@ -551,8 +551,12 @@ describe('ConversationAppointmentSlot', () => {
 			fireEvent.click(await splitButtonLabel(container));
 			const items = screen.getAllByRole('menuitem');
 			expect(items.map((item) => item.textContent)).toEqual([
-				expect.stringContaining('Termin bestätigen'),
-				expect.stringContaining('Termin ablehnen')
+				expect.stringContaining(
+					'sessionList.timeline.appointment.menuItems.confirm.title'
+				),
+				expect.stringContaining(
+					'sessionList.timeline.appointment.menuItems.decline.title'
+				)
 			]);
 			fireEvent.click(items[0]);
 			expect(onAction).toHaveBeenCalledWith(
@@ -577,7 +581,9 @@ describe('ConversationAppointmentSlot', () => {
 			fireEvent.click(main);
 			const items = screen.getAllByRole('menuitem');
 			expect(items.map((item) => item.textContent)).toEqual([
-				expect.stringContaining('Anfrage zurückziehen')
+				expect.stringContaining(
+					'sessionList.timeline.appointment.menuItems.withdraw.title'
+				)
 			]);
 			fireEvent.click(items[0]);
 			expect(onAction).toHaveBeenCalledWith(
