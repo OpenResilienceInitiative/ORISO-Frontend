@@ -626,9 +626,14 @@ export const apiGetGroupAppointmentAvailability = (): Promise<{
 		responseHandling: READ_HANDLING
 	});
 
+/** Authorized by the mutation, independently of the organizer's calendar roster. */
+interface GroupNoticeRecipients {
+	noticeSessionIds?: number[];
+}
+
 export const apiCreateGroupAppointment = (
 	request: GroupAppointmentCreateDTO
-): Promise<CalendarEntryDTO> =>
+): Promise<CalendarEntryDTO & GroupNoticeRecipients> =>
 	fetchData({
 		url: groupUrl(),
 		method: FETCH_METHODS.POST,
@@ -640,7 +645,7 @@ export const apiCreateGroupAppointment = (
 export const apiUpdateGroupAppointment = (
 	id: string,
 	request: GroupAppointmentCreateDTO
-): Promise<CalendarEntryDTO> =>
+): Promise<CalendarEntryDTO & GroupNoticeRecipients> =>
 	fetchData({
 		url: groupUrl(id),
 		method: FETCH_METHODS.PUT,
@@ -648,10 +653,12 @@ export const apiUpdateGroupAppointment = (
 		responseHandling: WRITE_HANDLING
 	});
 
-/** Upcoming only (204). */
-export const apiCancelGroupAppointment = (id: string): Promise<void> =>
+/** Older servers cancel with 204 and do not authorize any notices. */
+export const apiCancelGroupAppointment = (
+	id: string
+): Promise<GroupNoticeRecipients | undefined> =>
 	fetchData({
-		url: groupUrl(id),
+		url: groupUrl(id) + '?includeNoticeRecipients=true',
 		method: FETCH_METHODS.DELETE,
 		responseHandling: WRITE_HANDLING
 	});
