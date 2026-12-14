@@ -5155,6 +5155,10 @@
 			"input": {
 				"note": "ኣብዚ እትሰድዎም መልእኽትታት ንኣማኸርቲ ጥራይ እዮም ዝረኣዩ።"
 			}
+		},
+		"announcement": {
+			"newMessage": "ሓድሽ መልእኽቲ ካብ {{name}}: {{text}}",
+			"newMessageNoText": "ሓድሽ መልእኽቲ ካብ {{name}}"
 		}
 	},
 	"sessionList": {
