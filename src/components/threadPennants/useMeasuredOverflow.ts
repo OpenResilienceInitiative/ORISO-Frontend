@@ -23,7 +23,8 @@ export interface MeasuredOverflowOptions {
 export interface MeasuredPennantRow extends PennantRowSplit {
 	/**
 	 * Width in px the row needs for its least: the open thread's pennant and
-	 * "+n", both compact (0 without an open thread). Set as the row's
+	 * "+n", both compact (without an open thread only "+n"; a single thread: its
+	 * pennant). Set as the row's
 	 * `min-inline-size`, so pennants beside it (the counselling centre, the
 	 * topic) shorten with an ellipsis instead of pushing the row to 0px and
 	 * the threads past the chat column (#2848, QA on Dev 11 Dec).
@@ -33,9 +34,10 @@ export interface MeasuredPennantRow extends PennantRowSplit {
 
 /**
  * Least room for the open thread's pennant and "+n" (or for all pennants,
- * when that is less). Without an open thread it is 0: nothing must stay in
- * the row then, and on the phone the topic and appointment pennants do not
- * shrink, so a minimum would only push "+n" further out.
+ * when that is less). Without an open thread it is "+n" alone (a single
+ * thread: its pennant). With 0 the row collapsed on the phone and "+n" ran
+ * past the screen edge (#2848, QA on Dev 11 Dec, 320 and 390px); the
+ * counselling centre's name beside it shortens instead.
  */
 export const rowMinWidth = ({
 	widths,
@@ -48,12 +50,15 @@ export const rowMinWidth = ({
 	gap: number;
 	pinnedIndex?: number;
 }): number => {
-	if (count === 0 || pinnedIndex === undefined) return 0;
+	if (count === 0) return 0;
 	const pennants = widths.slice(0, count);
 	const all =
 		pennants.reduce((sum, width) => sum + width, 0) + gap * (count - 1);
-	const pinned = pennants[pinnedIndex] ?? 0;
 	const more = count > 1 ? (widths[count] ?? 0) : 0;
+	if (pinnedIndex === undefined) {
+		return Math.ceil(Math.min(all, more > 0 ? more : all));
+	}
+	const pinned = pennants[pinnedIndex] ?? 0;
 	return Math.ceil(Math.min(all, pinned + (more > 0 ? gap + more : 0)));
 };
 

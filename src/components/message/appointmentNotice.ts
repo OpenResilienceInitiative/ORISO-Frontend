@@ -11,6 +11,10 @@
  */
 
 import { isString } from 'lodash';
+import {
+	APPOINTMENT_KINDS,
+	type AppointmentKind
+} from '../calendar/calendarModel';
 
 export const SYSTEM_NOTIFICATION_APPOINTMENT = 'APPOINTMENT_NOTICE';
 
@@ -28,7 +32,7 @@ export interface AppointmentNoticeSlot {
 }
 
 /** A notice the card can draw. */
-export type AppointmentNotice =
+export type AppointmentNotice = (
 	| {
 			kind: AppointmentNoticeKind;
 			/** From the payload: worded by the reader. */
@@ -42,7 +46,15 @@ export type AppointmentNotice =
 			kind: AppointmentNoticeKind;
 			/** From an old plain sentence: the sender's own wording. */
 			slotText: string;
-	  };
+	  }
+) & {
+	/**
+	 * One appointment with several advice seekers (UserService#1845): no
+	 * personal reminder, no 1:1 to book again. Absent: a 1:1.
+	 */
+	groupAppointment?: boolean;
+	newModality?: AppointmentKind;
+};
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
 	!!value && typeof value === 'object' && !Array.isArray(value);
@@ -73,6 +85,8 @@ export const buildAppointmentNoticePayload = ({
 	previousStart,
 	previousEnd,
 	description,
+	groupAppointment = false,
+	newModality,
 	appointmentId
 }: {
 	kind: AppointmentNoticeKind;
@@ -82,6 +96,9 @@ export const buildAppointmentNoticePayload = ({
 	previousEnd?: Date;
 	/** The sentence previews and older clients show. */
 	description: string;
+	/** A group appointment (UserService#1845); see `AppointmentNotice`. */
+	groupAppointment?: boolean;
+	newModality?: AppointmentKind;
 	appointmentId?: string;
 }): string =>
 	JSON.stringify({
@@ -89,6 +106,10 @@ export const buildAppointmentNoticePayload = ({
 		description,
 		appointment: {
 			kind,
+			...(groupAppointment && { groupAppointment: true }),
+			...(groupAppointment &&
+				kind === 'moved' &&
+				newModality && { newModality }),
 			...(appointmentId && { appointmentId }),
 			start: start.toISOString(),
 			...(end && { end: end.toISOString() }),
@@ -123,10 +144,17 @@ export const parseAppointmentNoticePayload = (
 		kind === 'moved'
 			? toSlot(appointment.previousStart, appointment.previousEnd)
 			: undefined;
+	const newModality =
+		appointment.groupAppointment === true && kind === 'moved'
+			? APPOINTMENT_KINDS.find(
+					(value) => value === appointment.newModality
+				)
+			: undefined;
 	return {
 		kind,
 		slot,
 		...(previous && { previous }),
+		...(newModality && { newModality }),
 		...(appointment.groupAppointment === true && {
 			groupAppointment: true
 		}),
@@ -228,7 +256,9 @@ export const appointmentNoticeActions = ({
 	canOpenCalendar: boolean;
 }): AppointmentNoticeAction[] => {
 	if (notice.kind === 'cancelled')
-		return canCreate && !hasUpcoming ? ['createNew'] : [];
+		return canCreate && !hasUpcoming && !notice.groupAppointment
+			? ['createNew']
+			: [];
 	return canOpenCalendar && 'slot' in notice ? ['openCalendar'] : [];
 };
 

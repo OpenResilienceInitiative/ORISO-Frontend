@@ -52,6 +52,10 @@ import type { CallJoinHooks } from '../directLinkEntry/callMessageKnock';
 import { CallTimelineMessage } from './CallTimelineMessage';
 import { AppointmentNoticeCard } from './AppointmentNoticeMessage';
 import { ChatSystemMessageCard } from './ChatSystemMessageCard';
+import {
+	SYSTEM_NOTIFICATION_SUPERVISION_ACTIVE,
+	supervisionActiveNoticeText
+} from './supervisionActiveNotice';
 import { BLUR_REMOVED_MESSAGE_TYPE } from '../../utils/matrixTimelineEventFormatter';
 import {
 	TEAM_ARCHIVED_MESSAGE_TYPE,
@@ -166,6 +170,7 @@ import {
 	resolveIncomingConsultantNameForAsker,
 	resolveOwnConsultantName
 } from './messageNameUtils';
+import { isVisibleToViewer, viewerRecipientIds } from './messageRecipients';
 import { useMatrixRoomUsers } from '../../hooks/useMatrixRoomUsers';
 import {
 	counsellorLoginMaskFor,
@@ -517,42 +522,15 @@ export const MessageItemComponent = ({
 	// FE#2344: inside the supervision side room the author is shown exactly
 	// as the panel header shows them (name, role-neutral avatar).
 	const supervisionPerson = useSupervisionPerson(userId);
-	const getComparableRecipientIds = useCallback(
-		(rawValue?: string | null) => {
-			const baseValue = (rawValue || '').trim().toLowerCase();
-			if (!baseValue) {
-				return new Set<string>();
-			}
-			const identifiers = new Set<string>([baseValue]);
-			if (baseValue.startsWith('@')) {
-				const usernameWithDomain = baseValue.slice(1);
-				const [username] = usernameWithDomain.split(':');
-				if (username) {
-					identifiers.add(username);
-					identifiers.add(`@${username}`);
-				}
-			} else {
-				identifiers.add(`@${baseValue}`);
-			}
-			return identifiers;
-		},
-		[]
+	const currentRecipientIdentifiers = useMemo(
+		() =>
+			viewerRecipientIds([
+				getCurrentMatrixUserId(),
+				userData?.userName,
+				userData?.displayName
+			]),
+		[userData?.displayName, userData?.userName]
 	);
-
-	const currentRecipientIdentifiers = useMemo(() => {
-		const matrixUserIdFromSession = getCurrentMatrixUserId();
-		const merged = new Set<string>();
-		[
-			matrixUserIdFromSession,
-			userData?.userName,
-			userData?.displayName
-		].forEach((value) => {
-			getComparableRecipientIds(value).forEach((entry) =>
-				merged.add(entry)
-			);
-		});
-		return merged;
-	}, [getComparableRecipientIds, userData?.displayName, userData?.userName]);
 
 	const [isExpanded, setIsExpanded] = useState(false);
 	const { motionEnabled } = useMenuEffects();
@@ -2442,6 +2420,7 @@ export const MessageItemComponent = ({
 					<Appointment
 						data={alias.content}
 						messageType={alias.messageType}
+						messageId={_id}
 					/>
 				);
 			case isVideoCallMessage && !videoCallMessage?.eventType:
@@ -3125,21 +3104,14 @@ export const MessageItemComponent = ({
 
 	// Frontend-only recipient visibility: targeted messages are visible only to
 	// selected recipients and the sender.
-	if (parsedMessage.visibleToUserIds.length > 0 && !isMyMessage) {
-		const canCurrentUserSeeMessage = parsedMessage.visibleToUserIds.some(
-			(recipient) => {
-				const recipientIds = getComparableRecipientIds(recipient);
-				for (const id of recipientIds) {
-					if (currentRecipientIdentifiers.has(id)) {
-						return true;
-					}
-				}
-				return false;
-			}
-		);
-		if (!canCurrentUserSeeMessage) {
-			return null;
-		}
+	if (
+		!isMyMessage &&
+		!isVisibleToViewer(
+			parsedMessage.visibleToUserIds,
+			currentRecipientIdentifiers
+		)
+	) {
+		return null;
 	}
 
 	// MSC3440 (#435) / ADR-017 hard cut: thread membership comes ONLY from the
@@ -3193,6 +3165,50 @@ export const MessageItemComponent = ({
 					dataCy="team-archived-notice"
 				>
 					<p>{archived.text}</p>
+				</ChatSystemMessageCard>
+			</div>
+		);
+	}
+
+	/* ORISO-Frontend#1315: the advice seeker is told once that a supervisor
+	   of the counselling centre reads along. A platform fact, so the chat's
+	   info card — names the counselling centre only, never a person. */
+	const supervisionActive = parsedMessage.systemNotificationSupervisionActive;
+	if (
+		parsedMessage.systemNotificationType ===
+		SYSTEM_NOTIFICATION_SUPERVISION_ACTIVE
+	) {
+		/* UserService posts it as the counsellor into the 1:1 room. The same
+		   card from the advice seeker, or in a group, is not the platform's;
+		   a rejected payload would show raw JSON. Neither draws anything.
+		   The advice seeker's own message is recognised even when the room
+		   does not name her (askerMatrixUserId unset). The sender is not
+		   pinned to the assigned counsellor: the notice is sent once, and a
+		   later handover must not hide it from the advice seeker. */
+		if (
+			!supervisionActive ||
+			activeSession?.isGroup ||
+			isSessionAsker(userId) ||
+			(viewerIsAsker && isOwnEvent)
+		) {
+			return null;
+		}
+		const supervisionActiveText = supervisionActiveNoticeText(
+			supervisionActive,
+			translate
+		);
+		return (
+			<div className="messageItem" data-message-id={_id}>
+				{getMessageDate()}
+				<ChatSystemMessageCard
+					title={supervisionActiveText.title}
+					timestamp={
+						messageTime ? formatToHHMM(messageTime) : undefined
+					}
+					dataCy="supervision-active-notice"
+					testId="supervision-active-notice"
+				>
+					<p>{supervisionActiveText.description}</p>
 				</ChatSystemMessageCard>
 			</div>
 		);
