@@ -420,6 +420,40 @@ export const WaitingForAdmission1440: Story = {
 	}
 };
 
+/* Live circle, 4 Dec 2026 (FE#2812): nobody joins a circle before it
+   starts. A person who pressed "Beitreten" early is signed up and waits;
+   they enter by themselves once the moderation starts the circle. */
+export const WaitingForStart1440: Story = {
+	name: '1c · Text group — signed up, waiting for the start (FE#2812) · 1440',
+	globals: desktop1440Globals,
+	render: () => (
+		<StageProviders>
+			<GroupWaitingRoom
+				topicName="Trauerbegleitung"
+				agencyName="Caritas Berlin, Selbsthilfegruppe Trauer"
+				agencyId={null}
+				plannedStart={new Date(NOW + 10 * 60e3)}
+				eventId={20}
+				welcomeText="Schön, dass Sie da sind."
+				rules={['Was hier gesagt wird, bleibt hier.']}
+				active={false}
+				openBeforeStart
+				admissionWaiting="Angemeldet. Sobald die Gruppe beginnt, kommen Sie automatisch hinein."
+				onJoin={() => undefined}
+				nowMs={NOW}
+			/>
+		</StageProviders>
+	),
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		await canvas.findByText(/Sobald die Gruppe beginnt/);
+		await expect(
+			canvasElement.querySelector('[data-testid="group-entry-join"]')
+		).toBeDisabled();
+		await expectWaitingRoomLayout(canvasElement);
+	}
+};
+
 /* #2237 (Frank, 2026-11-12): after a minute of waiting in a running group,
    the greyed-out button gives way to "the session is running, you will be
    let in shortly". */
