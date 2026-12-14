@@ -5345,15 +5345,18 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 								e2eeParams={e2eeParams}
 								decryptionFailures={decryptionFailures}
 								reactionsFor={getReactionsFor}
+								// A thread lives in the client room: an
+								// ended or archived live chat takes no
+								// reaction here either.
 								onReact={
-									isRejectedSession || isReadOnlyViewer
-										? undefined
-										: handleReact
+									clientRoomActions.react
+										? handleReact
+										: undefined
 								}
 								onUnreact={
-									isRejectedSession || isReadOnlyViewer
-										? undefined
-										: handleUnreact
+									clientRoomActions.react
+										? handleUnreact
+										: undefined
 								}
 								onJumpToPassage={handleJumpFromSideRoom}
 								canRemovePassageBlur={passageBlur.canBlur}
