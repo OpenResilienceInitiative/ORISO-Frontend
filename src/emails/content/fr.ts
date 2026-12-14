@@ -62,6 +62,33 @@ const staffAssurance =
 const securityAssurance =
 	'Nous ne vous demandons jamais votre mot de passe par e-mail. Ne transmettez ce lien à personne.';
 
+/**
+ * Data-protection notice for invitees (US#1029), Art. 14 GDPR / § 16 KDG.
+ * PROVISIONAL, pending legal review (Daniel): Frank chose to ship this draft
+ * on 10 Dec 2026. This constant is the one place to swap the wording for
+ * this language; translated from the German source; pending human language review.
+ */
+const inviteDataNotice = {
+	heading:
+		'Information sur la protection des données (Art. 14 RGPD / § 16 KDG)',
+	text: '{{dataControllerName}} nous a transmis votre nom et votre adresse e-mail professionnelle afin que vous puissiez obtenir un compte sur {{offeringName}}. {{dataControllerName}} est responsable de ce traitement. Nous utilisons ces données uniquement pour vous envoyer cette invitation et créer votre compte. Si vous n’acceptez pas l’invitation, les données de l’invitation sont supprimées 90 jours après son expiration. Vous disposez d’un droit d’accès, de rectification, d’effacement, de limitation du traitement et d’opposition, ainsi que du droit d’introduire une réclamation auprès de l’autorité de contrôle compétente en matière de protection des données.',
+	link: {
+		href: '{{privacyUrl}}',
+		label: 'En savoir plus dans la politique de confidentialité'
+	}
+};
+
+/**
+ * The same notice for `konto-einrichten`, the setup link for an account an
+ * administrator already created: the account stays, so this variant promises
+ * no deletion date and points to the privacy policy instead. Also PROVISIONAL,
+ * pending legal review (Daniel).
+ */
+const accountSetupDataNotice = {
+	...inviteDataNotice,
+	text: '{{dataControllerName}} nous a transmis votre nom et votre adresse e-mail professionnelle afin que vous puissiez obtenir un compte sur {{offeringName}}. {{dataControllerName}} est responsable de ce traitement. Nous utilisons ces données pour vous envoyer cet e-mail et mettre votre compte à votre disposition. La durée de leur conservation est indiquée dans la politique de confidentialité. Vous disposez d’un droit d’accès, de rectification, d’effacement, de limitation du traitement et d’opposition, ainsi que du droit d’introduire une réclamation auprès de l’autorité de contrôle compétente en matière de protection des données.'
+};
+
 const codeAssurance =
 	'Nous ne vous demandons jamais votre mot de passe par e-mail. Ne transmettez ce code à personne.';
 
@@ -336,6 +363,7 @@ export const fr: Record<EmailId, EmailContent> = {
 		cta: { label: 'Choisir le mot de passe', href: '{{setupUrl}}' },
 		footnote:
 			'Si vous n’attendiez pas cette configuration, n’utilisez pas ce lien et contactez votre administration.',
+		dataNotice: accountSetupDataNotice,
 		assurance: securityAssurance,
 		footer: {
 			...securityFooter,
@@ -452,6 +480,10 @@ export const fr: Record<EmailId, EmailContent> = {
 		paragraphs: [],
 		authoredBody: { html: '{{bodyHtml}}', text: '{{bodyText}}' },
 		actionSlot: '{{ctaBlock}}',
+		// US#1029: UserService fills this with the notice below for an
+		// invitation only; a plain notice in this frame gets nothing.
+		dataNotice: inviteDataNotice,
+		dataNoticeSlot: '{{dataNoticeBlock}}',
 		assuranceSlot: '{{assuranceBlock}}',
 		footer: {
 			...securityFooter,
