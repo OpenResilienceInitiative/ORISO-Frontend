@@ -871,6 +871,10 @@ const kindPlateStory = (kind: 'group' | 'team', phone: boolean): Story => {
 	starts.setHours(14, 0, 0, 0);
 	const entry: CalendarEntry = {
 		id: kind,
+		participantCount: 5,
+		participants: ['mutige_eule', 'froher_fuchs', 'leiser_rabe'].map(
+			(displayName) => ({ id: displayName, displayName })
+		),
 		type: group ? 'group' : 'appointment',
 		title: group ? 'Selbsthilfegruppe' : 'Teamtermin Nord',
 		start: starts.toISOString(),
@@ -905,6 +909,9 @@ const kindPlateStory = (kind: 'group' | 'team', phone: boolean): Story => {
 					plate?.querySelector(`.calendarGlyph--${kind}`)
 				).toBeTruthy();
 				const bounds = plate?.getBoundingClientRect();
+				await expect(
+					within(canvasElement).getByText('+2')
+				).toBeVisible();
 				await expect(bounds?.width).toBe(bounds?.height);
 				await expect(bounds?.width).toBeGreaterThanOrEqual(24);
 			});
