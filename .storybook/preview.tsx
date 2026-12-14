@@ -1056,6 +1056,11 @@ const preview: Preview = {
 					styles: { width: '1024px', height: '506px' },
 					type: 'desktop'
 				},
+				desktop1600x400: {
+					name: 'Desktop 1600×400 (wide and very low window, #2781)',
+					styles: { width: '1600px', height: '400px' },
+					type: 'desktop'
+				},
 				desktop1440: {
 					name: 'Desktop 1440',
 					styles: { width: '1440px', height: '900px' },

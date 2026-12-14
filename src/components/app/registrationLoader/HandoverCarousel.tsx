@@ -10,13 +10,13 @@ import {
 	fluid,
 	HANDOVER_BLOCK_HEIGHT_VAR,
 	HANDOVER_BLOCK_WIDTH_VAR,
-	CARD_MIN_HEIGHT_REM,
-	CARD_MIN_HEIGHT_XS_REM,
+	cardMinHeight,
+	cardMinHeightPortrait,
 	DOTS_ROW_REM,
 	cardWidthPortrait,
 	PORTRAIT_SM,
-	MOTIF_MIN_HEIGHT_REM,
-	MOTIF_MIN_HEIGHT_XS_REM,
+	motifMinHeight,
+	motifMinHeightPortrait,
 	rem
 } from './handoverCardSize';
 import {
@@ -500,11 +500,15 @@ export const HandoverCarousel = ({
 				// cards, on phones too: the cards fit the free height instead
 				// of pushing what stands under them behind the bar. A screen
 				// too short for the smallest whole card keeps that card and
-				// scrolls the page (320 × 568).
+				// scrolls the page (320 × 568; a desktop window at high
+				// zoom, #2781).
 				contain: 'size',
 				minHeight: {
-					xs: `${CARD_MIN_HEIGHT_XS_REM + DOTS_ROW_REM}rem`,
-					sm: 0
+					xs: `calc(${cardMinHeight.xs} + ${DOTS_ROW_REM}rem)`,
+					sm: `calc(${cardMinHeight.sm} + ${DOTS_ROW_REM}rem)`
+				},
+				[PORTRAIT_SM]: {
+					minHeight: `calc(${cardMinHeightPortrait} + ${DOTS_ROW_REM}rem)`
 				}
 			}}
 		>
@@ -566,11 +570,11 @@ export const HandoverCarousel = ({
 								// between headline and bar, like a phone — the
 								// motif takes what the text leaves (Frank,
 								// 2026-11-20: use the space, no dead white).
-								// Not below the smallest whole card (a window too
-								// short even for that is tracked separately).
+								// Not below the smallest whole card; the block
+								// keeps room for it and the page scrolls.
 								height: {
-									xs: `max(calc(var(${HANDOVER_BLOCK_HEIGHT_VAR}) - ${DOTS_ROW_REM}rem), ${CARD_MIN_HEIGHT_XS_REM}rem)`,
-									sm: `max(calc(var(${HANDOVER_BLOCK_HEIGHT_VAR}) - ${DOTS_ROW_REM}rem), ${CARD_MIN_HEIGHT_REM}rem)`
+									xs: `max(calc(var(${HANDOVER_BLOCK_HEIGHT_VAR}) - ${DOTS_ROW_REM}rem), ${cardMinHeight.xs})`,
+									sm: `max(calc(var(${HANDOVER_BLOCK_HEIGHT_VAR}) - ${DOTS_ROW_REM}rem), ${cardMinHeight.sm})`
 								},
 								// Centre on every width: the dots and a released
 								// drag centre their card (`cardTargets`), and a
@@ -579,7 +583,10 @@ export const HandoverCarousel = ({
 								scrollSnapAlign: 'center',
 								// Tablet upright: the same card as the same tablet
 								// turned sideways (its long side sets the size).
-								[PORTRAIT_SM]: { width: cardWidthPortrait },
+								[PORTRAIT_SM]: {
+									width: cardWidthPortrait,
+									height: `max(calc(var(${HANDOVER_BLOCK_HEIGHT_VAR}) - ${DOTS_ROW_REM}rem), ${cardMinHeightPortrait})`
+								},
 								display: 'flex',
 								flexDirection: 'column',
 								bgcolor: registrationMd3.surface,
@@ -600,9 +607,9 @@ export const HandoverCarousel = ({
 									// Words inside a motif stay whole (#2781), see
 									// `artworkPosition`.
 									flex: 1,
-									minHeight: {
-										xs: `${MOTIF_MIN_HEIGHT_XS_REM}rem`,
-										sm: `${MOTIF_MIN_HEIGHT_REM}rem`
+									minHeight: motifMinHeight,
+									[PORTRAIT_SM]: {
+										minHeight: motifMinHeightPortrait
 									},
 									bgcolor: registrationMd3.surfaceContainer
 								}}
