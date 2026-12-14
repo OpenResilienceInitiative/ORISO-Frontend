@@ -18,6 +18,13 @@ const CENTERS = [
 const SINGLE_CENTER = [240, 240] as const;
 const SINGLE_RADII = RADII.map((radius) => radius * 2);
 const MAX_FRAMES = 1200;
+/* Layout jitter below this does not rebuild the canvases. */
+const RESIZE_THRESHOLD = 4;
+
+/* The width the backing store is drawn for: the shown width, capped at the
+   canvas size; a box without a size yet keeps the full canvas. */
+const drawnWidth = (shownWidth: number) =>
+	shownWidth > 0 ? Math.min(shownWidth, CANVAS_SIZE) : CANVAS_SIZE;
 
 export type OrbitalPalette = 'brand' | 'mixed' | 'neutral';
 /** `grid`: four systems, the original sketch. `single`: one, centred. */
@@ -184,11 +191,32 @@ export const OrbitalTrails = ({
 		(version: number) => version + 1,
 		0
 	);
+	const sizedWidthRef = useRef(0);
+	const [sizeVersion, refreshSize] = useReducer(
+		(version: number) => version + 1,
+		0
+	);
 
 	useEffect(() => {
 		window.addEventListener(THEME_APPLIED_EVENT, refreshTheme);
 		return () =>
 			window.removeEventListener(THEME_APPLIED_EVENT, refreshTheme);
+	}, []);
+
+	/* The canvases are sized once per drawing; when the box later grows or
+	   shrinks (phone turned, window widened) they would be stretched and
+	   blurry, so re-size and restart them once the width really changes. */
+	useEffect(() => {
+		const root = rootRef.current;
+		if (!root || typeof ResizeObserver === 'undefined') return;
+		const observer = new ResizeObserver(() => {
+			const width = drawnWidth(root.getBoundingClientRect().width);
+			if (Math.abs(width - sizedWidthRef.current) > RESIZE_THRESHOLD) {
+				refreshSize();
+			}
+		});
+		observer.observe(root);
+		return () => observer.disconnect();
 	}, []);
 
 	useEffect(() => {
@@ -217,11 +245,9 @@ export const OrbitalTrails = ({
 		   loader is about 208 px wide, and 480 × pixel ratio drew five times
 		   as many pixels as a phone shows, on the main thread, while the call
 		   itself starts up. A box without a size yet keeps the full 480. */
-		const shownSize = root.getBoundingClientRect().width;
-		const backing = Math.round(
-			(shownSize > 0 ? Math.min(shownSize, CANVAS_SIZE) : CANVAS_SIZE) *
-				pixelRatio
-		);
+		const sizedWidth = drawnWidth(root.getBoundingClientRect().width);
+		sizedWidthRef.current = sizedWidth;
+		const backing = Math.round(sizedWidth * pixelRatio);
 		const scale = backing / CANVAS_SIZE;
 		[canvas, trailsCanvas].forEach((target) => {
 			target.width = backing;
@@ -322,8 +348,17 @@ export const OrbitalTrails = ({
 			window.cancelAnimationFrame(animationFrame);
 		};
 		// Rebuild both canvases on a theme update: accumulated old-colour trails
-		// must not remain behind the new tenant colour, even when motion is off.
-	}, [palette, paused, seed, variant, warmupFrames, themeVersion]);
+		// must not remain behind the new tenant colour, even when motion is off,
+		// and on a real size change, so the trails are redrawn sharp.
+	}, [
+		palette,
+		paused,
+		seed,
+		variant,
+		warmupFrames,
+		themeVersion,
+		sizeVersion
+	]);
 
 	return (
 		<div
