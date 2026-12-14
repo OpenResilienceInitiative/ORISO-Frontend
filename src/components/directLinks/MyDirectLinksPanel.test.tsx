@@ -30,6 +30,7 @@ import { appSnackbarStack } from '../m3Snackbar/snackbarStack';
 import { apiGetTenantAgenciesTopics } from '../../api/apiGetTenantAgenciesTopics';
 import { apiGetUpcomingAppointments } from '../../api/apiSessionAppointments';
 import { DirectLink } from '../conversationCreate/directLink/directLink';
+import { onAppointmentsChanged } from '../sessionsList/timeline/conversationAppointments';
 import {
 	CREATE_CHAT_PATH,
 	MyDirectLinksPage,
@@ -1029,5 +1030,90 @@ describe('Deleting a link in Meine Termine (#2597 *3)', () => {
 		fireEvent.click(await screen.findByText('directLink.delete.cancel'));
 		expect(apiDeleteDirectLink).not.toHaveBeenCalled();
 		expect(screen.getByText('Flyer Schule')).toBeTruthy();
+	});
+});
+
+describe('Links ohne Termin in the calendar (FE#2926, P0 v2.0.21 Termine)', () => {
+	const at = (hour: number) => {
+		const day = new Date();
+		day.setDate(day.getDate() + 2);
+		day.setHours(hour, 0, 0, 0);
+		return day.toISOString();
+	};
+	/* A Direkteinladung created without a time. */
+	const open: DirectLink = {
+		...flyer,
+		id: '21',
+		name: 'Einladung ohne Zeit',
+		access: 'guests',
+		knock: false
+	};
+	const booked: DirectLink = {
+		...open,
+		appointment: { id: 'a-21', start: at(10), end: at(11) },
+		validityMinutes: 1440
+	};
+
+	const renderCalendarList = () =>
+		render(
+			<UserDataContext.Provider
+				value={
+					{ userData: { agencies: [] }, setUserData: vi.fn() } as any
+				}
+			>
+				<MyDirectLinksPanel compact title="Links ohne Termin" />
+			</UserDataContext.Provider>
+		);
+
+	it('does not list a link that has an appointment', async () => {
+		vi.mocked(apiGetOwnDirectLinks).mockResolvedValue([flyer, booked]);
+		renderCalendarList();
+
+		expect(await screen.findByText('Flyer Schule')).toBeTruthy();
+		expect(screen.queryByText('Einladung ohne Zeit')).toBeNull();
+	});
+
+	it('edits a Direkteinladung in the shared dialog, which can book a real appointment', async () => {
+		vi.mocked(apiGetOwnDirectLinks).mockResolvedValue([open]);
+		renderCalendarList();
+		await screen.findByText('Einladung ohne Zeit');
+
+		fireEvent.click(
+			screen.getByRole('button', {
+				name: 'directLink.list.edit:Einladung ohne Zeit'
+			})
+		);
+
+		expect(await screen.findByTestId('invitation-dialog')).toBeTruthy();
+		expect(screen.queryByTestId('direct-link-edit-dialog')).toBeNull();
+	});
+
+	it('drops the link from the list and tells the calendar once saving gave it an appointment', async () => {
+		vi.mocked(apiGetOwnDirectLinks).mockResolvedValue([open]);
+		vi.mocked(apiUpdateDirectLink).mockResolvedValue(booked);
+		const calendarReload = vi.fn();
+		const stop = onAppointmentsChanged(calendarReload);
+		renderCalendarList();
+		await screen.findByText('Einladung ohne Zeit');
+
+		fireEvent.click(
+			screen.getByRole('button', {
+				name: 'directLink.list.edit:Einladung ohne Zeit'
+			})
+		);
+		const dialog = await screen.findByTestId('invitation-dialog');
+		fireEvent.click(
+			within(dialog).getByRole('button', {
+				name: 'directInvitation.dialog.saveAction'
+			})
+		);
+
+		await waitFor(() => expect(apiUpdateDirectLink).toHaveBeenCalled());
+		await waitFor(() =>
+			expect(screen.queryByText('Einladung ohne Zeit')).toBeNull()
+		);
+		/* The calendar's appointment list reloads and shows it there. */
+		expect(calendarReload).toHaveBeenCalled();
+		stop();
 	});
 });

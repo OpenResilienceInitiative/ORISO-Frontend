@@ -23,7 +23,10 @@ import {
 	apiGetUpcomingAppointments,
 	type SessionAppointment
 } from '../../api/apiSessionAppointments';
-import { onAppointmentsChanged } from '../sessionsList/timeline/conversationAppointments';
+import {
+	notifyAppointmentsChanged,
+	onAppointmentsChanged
+} from '../sessionsList/timeline/conversationAppointments';
 import { InvitationsOverview } from '../directInvitation/InvitationsOverview';
 import { InvitationDialog } from '../directInvitation/InvitationDialog';
 import type { InvitationDialogValue } from '../directInvitation/invitationModel';
@@ -32,7 +35,11 @@ import {
 	READ_RETRY_MS
 } from '../directInvitation/invitationModel';
 import { directInvitationSettings } from '../directInvitation/directInvitationSettings';
-import { overviewSections } from './invitationsOverviewData';
+import {
+	isDirectInvitation,
+	linksWithoutAppointment,
+	overviewSections
+} from './invitationsOverviewData';
 import { useSendNewLink } from '../directInvitation/useSendNewLink';
 import { invitationErrorEntry } from '../directInvitation/invitationErrorSnackbar';
 import { appSnackbarStack } from '../m3Snackbar/snackbarStack';
@@ -261,7 +268,13 @@ export const MyDirectLinksPanel = ({
 		setSaving(true);
 		setInvitationError(undefined);
 		try {
-			await update(editingInvitation.id, directInvitationSettings(value));
+			const saved = await update(
+				editingInvitation.id,
+				directInvitationSettings(value)
+			);
+			/* FE#2926: a new or moved date belongs in the calendar's list. */
+			if (saved.appointment || editingInvitation.appointment)
+				notifyAppointmentsChanged();
 			if (editor === invitationEditor.current) openInvitationEditor(null);
 		} catch {
 			if (editor === invitationEditor.current)
@@ -269,6 +282,13 @@ export const MyDirectLinksPanel = ({
 		} finally {
 			if (editor === invitationEditor.current) setSaving(false);
 		}
+	};
+
+	/* Legacy direct links still use the legacy editor; a Direkteinladung
+	   uses the shared dialog, which can book a real appointment (FE#2926). */
+	const editLink = (link: DirectLink) => {
+		if (isDirectInvitation(link)) openInvitationEditor(link);
+		else setEditing(link);
 	};
 
 	const sections = overview
@@ -312,29 +332,20 @@ export const MyDirectLinksPanel = ({
 						onToggle={toggle}
 						pendingIds={pendingIds}
 						onShowQr={setQrLink}
-						onEdit={(link) => {
-							/* Legacy direct links still use the legacy editor. A
-							   Direkteinladung is identifiable by its invitation-only
-							   access / knock settings even without an appointment. */
-							if (
-								link.access !== undefined ||
-								link.knock !== undefined
-							)
-								openInvitationEditor(link);
-							else setEditing(link);
-						}}
+						onEdit={editLink}
 					/>
 					{newLink.dialog}
 				</>
 			) : (
 				<MyDirectLinksView
 					state={state}
-					links={links}
+					/* FE#2926: once a link has a date it is an appointment. */
+					links={compact ? linksWithoutAppointment(links) : links}
 					toggleFailed={toggleFailed}
 					onToggle={toggle}
 					pendingIds={pendingIds}
 					onShowQr={setQrLink}
-					onEdit={setEditing}
+					onEdit={editLink}
 					onDelete={askDelete}
 					onCreate={
 						compact ? undefined : () => navigate(CREATE_CHAT_PATH)
