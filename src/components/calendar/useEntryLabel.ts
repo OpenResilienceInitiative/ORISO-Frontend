@@ -28,6 +28,8 @@ export const useEntryLabel = () => {
 			if (entry.type === 'group')
 				return entry.title ?? t('calendar.types.group');
 			if (colleague) return entry.title ?? t('calendar.types.colleague');
+			if (entry.group)
+				return entry.title ?? t('calendar.groupAppointment.label');
 			return entry.title ?? t(`calendar.kinds.${entry.kind ?? 'video'}`);
 		},
 		[t]

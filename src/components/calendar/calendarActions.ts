@@ -28,6 +28,9 @@ export type EntryAction =
 	| 'accept'
 	| 'decline';
 
+/** Permissions beyond the actions: the group appointment's own handlers. */
+type ExtraCan = 'joinGroup' | 'editGroup';
+
 /** The kinds that open something to start: video, phone and chat. */
 const STARTABLE = ['video', 'phone', 'chat'];
 
@@ -36,7 +39,7 @@ export interface EntryActionContext {
 	ownerId: string;
 	role: CalendarRole;
 	/** Handlers the host passed; an action without one is not offered. */
-	can: Partial<Record<EntryAction, boolean>>;
+	can: Partial<Record<EntryAction | ExtraCan, boolean>>;
 }
 
 /** Main action first, as in the ChatMenuDropdown menus. */
@@ -56,6 +59,25 @@ export const entryActions = (
 		// appointment is never movable, but a move can be proposed.
 		if (consultant && can.propose && entry.type === 'appointment')
 			actions.push('propose');
+		return actions;
+	}
+	if (entry.type === 'appointment' && entry.group) {
+		// UserService#1845: the invited advice seeker answers first; nobody
+		// joins on an answer alone. On site there is no room to join. Only
+		// an upcoming one is moved or cancelled, by its organizer.
+		const { group } = entry;
+		const room = !!can.joinGroup && entry.kind !== 'onsite';
+		const upcoming = !!now && Date.parse(entry.start) > now.getTime();
+		if (group.invited) {
+			if (!group.confirmed) {
+				if (can.accept) actions.push('accept');
+				if (can.decline) actions.push('decline');
+			} else if (room) actions.push('join');
+			return actions;
+		}
+		if (room) actions.push('join');
+		if (can.editGroup && upcoming) actions.push('editMeeting');
+		if (can.cancel && upcoming) actions.push('cancel');
 		return actions;
 	}
 	if (entry.type === 'appointment' && entry.meeting) {

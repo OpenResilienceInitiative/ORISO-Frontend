@@ -87,6 +87,11 @@ describe('arguments', () => {
 		);
 	});
 
+	it('emulates a touch phone only when asked', () => {
+		assert.equal(parseArgs(['a', 'b']).touch, false);
+		assert.equal(parseArgs(['a', 'b', '--touch']).touch, true);
+	});
+
 	it('builds the iframe URL with literal globals', () => {
 		assert.equal(
 			storyUrl({
