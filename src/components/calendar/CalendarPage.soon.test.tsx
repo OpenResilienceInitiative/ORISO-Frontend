@@ -91,7 +91,7 @@ describe('CalendarPage — "Beginnt gleich" (review 4577641949)', () => {
 			await screen.findByRole('button', { name: /calendar\.alarm\.menu/ })
 		);
 		fireEvent.click(
-			await screen.findByRole('menuitemradio', {
+			await screen.findByRole('menuitemcheckbox', {
 				name: /calendar\.alarm\.beep/
 			})
 		);
@@ -104,6 +104,41 @@ describe('CalendarPage — "Beginnt gleich" (review 4577641949)', () => {
 
 		expect(
 			screen.queryByRole('button', { name: /calendar\.alarm\.menu/ })
+		).not.toBeNull();
+	});
+
+	it('switches the tone alarm off with the same item that switched it on', async () => {
+		render(
+			<CalendarPage
+				role="consultant"
+				ownerId="me"
+				now={NOW}
+				entries={[own('next', 4)]}
+				initialView="list"
+			/>
+		);
+		const openMenu = async () =>
+			fireEvent.click(
+				await screen.findByRole('button', {
+					name: /calendar\.alarm\.(menu|armedLabel)/
+				})
+			);
+		await openMenu();
+		fireEvent.click(
+			await screen.findByRole('menuitemcheckbox', {
+				name: /calendar\.alarm\.beep/
+			})
+		);
+		await openMenu();
+		const item = await screen.findByRole('menuitemcheckbox', {
+			name: /calendar\.alarm\.beep/
+		});
+		expect(item.getAttribute('aria-checked')).toBe('true');
+
+		fireEvent.click(item);
+
+		expect(
+			screen.getByRole('button', { name: /calendar\.alarm\.menu/ })
 		).not.toBeNull();
 	});
 
