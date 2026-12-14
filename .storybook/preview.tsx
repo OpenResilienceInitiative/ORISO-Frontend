@@ -1046,6 +1046,16 @@ const preview: Preview = {
 					styles: { width: '1280px', height: '720px' },
 					type: 'desktop'
 				},
+				desktop1280x633: {
+					name: 'Desktop 1280×633 (laptop window with browser bars, #2781)',
+					styles: { width: '1280px', height: '633px' },
+					type: 'desktop'
+				},
+				desktop1024x506: {
+					name: 'Desktop 1280×633 at 125 % zoom (1024×506 CSS px)',
+					styles: { width: '1024px', height: '506px' },
+					type: 'desktop'
+				},
 				desktop1440: {
 					name: 'Desktop 1440',
 					styles: { width: '1440px', height: '900px' },

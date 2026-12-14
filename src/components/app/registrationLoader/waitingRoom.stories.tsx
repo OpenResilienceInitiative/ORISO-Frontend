@@ -22,6 +22,10 @@ import {
 } from './handoverProgress';
 import { expectWaitingRoomLayout } from './waitingRoomLayoutContract';
 import {
+	processArtwork,
+	visibleArtworkRows
+} from '../../../resources/img/registration-md3/registrationArtwork';
+import {
 	expectArrowStepsOneCard,
 	revealHoverArrow
 } from '../../hoverScrollArrows/hoverScrollArrowsStoryPlay';
@@ -530,6 +534,58 @@ export const ReadyZoom150: StoryObj = {
 	render: () => <Waiting finished={HANDOVER_MILESTONES.length} />,
 	play: async ({ canvasElement }) => {
 		await expectCarouselAtThisSize(canvasElement, { scrolls: false });
+	}
+};
+
+/**
+ * The first card's picture has words in it ("Was? Wo? Seit wann?"). In a
+ * short window the picture is a low, wide strip; cropped around its centre
+ * it lost "Was? Wo?" at 1280×633 and every word at 1024×506 (#2781). The
+ * crop is anchored on the words instead: read from the rendered picture,
+ * the rows it shows include all of them.
+ */
+const expectArtworkWordsWhole = async (canvasElement: HTMLElement) => {
+	const img = canvasElement.ownerDocument.querySelector<HTMLImageElement>(
+		'[data-cy="handover-card-write"] img'
+	)!;
+	await waitFor(() => expect(img.naturalHeight).toBeGreaterThan(0));
+	const keep = processArtwork.writeGerman.keep!;
+	await waitFor(() => {
+		const box = img.getBoundingClientRect();
+		const rows = visibleArtworkRows({
+			boxWidth: box.width,
+			boxHeight: box.height,
+			naturalWidth: img.naturalWidth,
+			naturalHeight: img.naturalHeight,
+			positionY: parseFloat(
+				getComputedStyle(img).objectPosition.split(' ')[1]
+			)
+		});
+		// The picture really is cropped top and bottom here.
+		expect(rows.bottom - rows.top).toBeLessThan(1);
+		expect(rows.top).toBeLessThanOrEqual(keep.top + 0.005);
+		expect(rows.bottom).toBeGreaterThanOrEqual(keep.bottom - 0.005);
+	});
+};
+
+/** 1280×633, the window the defect was reported in. */
+export const ReadyShortWindow1280x633: StoryObj = {
+	name: '4 — Alles geladen (kurzes Fenster 1280×633): Bildtext bleibt ganz',
+	globals: { viewport: { value: 'desktop1280x633' } },
+	render: () => <Waiting finished={HANDOVER_MILESTONES.length} />,
+	play: async ({ canvasElement }) => {
+		await expectWaitingRoomLayout(canvasElement, { cards: true });
+		await expectArtworkWordsWhole(canvasElement);
+	}
+};
+
+/** The same window at 125 % zoom: the picture is down to its strip. */
+export const ReadyShortWindowZoom125: StoryObj = {
+	name: '4 — Alles geladen (1280×633 bei 125 % Zoom): Bildtext bleibt ganz',
+	globals: { viewport: { value: 'desktop1024x506' } },
+	render: () => <Waiting finished={HANDOVER_MILESTONES.length} />,
+	play: async ({ canvasElement }) => {
+		await expectArtworkWordsWhole(canvasElement);
 	}
 };
 

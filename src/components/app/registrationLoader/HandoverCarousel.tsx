@@ -26,6 +26,7 @@ import {
 } from '../../hoverScrollArrows/HoverScrollArrows';
 import {
 	artworkFit,
+	artworkPosition,
 	processArtwork,
 	RegistrationArtworkEntry
 } from '../../../resources/img/registration-md3/registrationArtwork';
@@ -596,6 +597,8 @@ export const HandoverCarousel = ({
 									// Every size: the motif takes the card's height
 									// left over by the text and is cropped to it
 									// (at 1440 × 900 that is the approved 372 px).
+									// Words inside a motif stay whole (#2781), see
+									// `artworkPosition`.
 									flex: 1,
 									minHeight: {
 										xs: `${MOTIF_MIN_HEIGHT_XS_REM}rem`,
@@ -625,6 +628,11 @@ export const HandoverCarousel = ({
 										width: '100%',
 										height: '100%',
 										objectFit: artworkFit(step.artwork),
+										// A motif with words in it is cropped
+										// around them, never through them.
+										objectPosition: artworkPosition(
+											step.artwork
+										),
 										p: step.artwork.pending ? rem(40) : 0,
 										opacity: step.artwork.pending
 											? 0.45
