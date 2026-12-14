@@ -2417,6 +2417,10 @@
 		},
 		"supervisionChangedTitle": "Supervision modifiée",
 		"supervisionChangedDescription": "{{name}} supervise désormais ce chat à la place de {{from}}.",
+		"supervisionActive": {
+			"title": "Un·e superviseur·e lit les échanges",
+			"description": "Dans cette consultation, un·e superviseur·e expérimenté·e de {{agencyName}} lit les échanges. Cela fait partie du fonctionnement du centre de conseil et sert votre sécurité. Cette personne ne vous écrit pas et n'est pas visible dans le chat ; elle soutient votre conseiller·ère sur le plan professionnel. Vous trouverez plus d'informations dans la politique de confidentialité du centre de conseil."
+		},
 		"supervisionChangedReason": "Motif : {{reason}}",
 		"appointmentReminder": {
 			"menu": "Programmer un rappel",

@@ -2391,6 +2391,10 @@
 		},
 		"supervisionChangedTitle": "ምክትታል ተቐይሩ",
 		"supervisionChangedDescription": "{{name}} ሕጂ ነዚ ዕላል ከም ምትካል {{from}} ይከታተሎ።",
+		"supervisionActive": {
+			"title": "ሱፐርቫይዘር የንብብ ኣሎ",
+			"description": "ኣብዚ ምኽሪ ካብ {{agencyName}} ተመኩሮ ዘለዎ ሱፐርቫይዘር ነቲ ዕላል የንብብ። እዚ ኣካል ናይ ኣሰራርሓ ማእከል ምኽሪ ኮይኑ ንድሕንነትኩም እዩ። ሱፐርቫይዘር ኣይጽሕፈልኩምን፡ ኣብ ቻት ድማ ኣይርአን፤ ንኣማኻሪኹም ብሞያ ይድግፍ። ተወሳኺ ሓበሬታ ኣብ መምርሒ ብሕትና ናይ ማእከል ምኽሪ ክትረኽቡ ትኽእሉ ኢኹም።"
+		},
 		"supervisionChangedReason": "ምኽንያት: {{reason}}",
 		"appointmentReminder": {
 			"menu": "መዘኻኸሪ ኣቐምጥ",

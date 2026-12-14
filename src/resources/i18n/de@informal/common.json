@@ -610,6 +610,9 @@
 		}
 	},
 	"message": {
+		"supervisionActive": {
+			"description": "In dieser Beratung liest bei {{agencyName}} eine erfahrene Supervisor:in mit. Das gehört zur Arbeitsweise der Beratungsstelle und dient deiner Sicherheit. Sie schreibt dir nicht und ist im Chat nicht sichtbar; sie unterstützt deine Berater:in fachlich. Mehr dazu findest du in den Datenschutzhinweisen der Beratungsstelle."
+		},
 		"appointmentCancelled": {
 			"title": "Dein Termin wurde abgesagt"
 		},

@@ -51,6 +51,10 @@ import type { CallJoinHooks } from '../directLinkEntry/callMessageKnock';
 import { CallTimelineMessage } from './CallTimelineMessage';
 import { AppointmentNoticeCard } from './AppointmentNoticeMessage';
 import { ChatSystemMessageCard } from './ChatSystemMessageCard';
+import {
+	SYSTEM_NOTIFICATION_SUPERVISION_ACTIVE,
+	supervisionActiveNoticeText
+} from './supervisionActiveNotice';
 import { BLUR_REMOVED_MESSAGE_TYPE } from '../../utils/matrixTimelineEventFormatter';
 import {
 	TEAM_ARCHIVED_MESSAGE_TYPE,
@@ -3151,6 +3155,50 @@ export const MessageItemComponent = ({
 					dataCy="team-archived-notice"
 				>
 					<p>{archived.text}</p>
+				</ChatSystemMessageCard>
+			</div>
+		);
+	}
+
+	/* ORISO-Frontend#1315: the advice seeker is told once that a supervisor
+	   of the counselling centre reads along. A platform fact, so the chat's
+	   info card — names the counselling centre only, never a person. */
+	const supervisionActive = parsedMessage.systemNotificationSupervisionActive;
+	if (
+		parsedMessage.systemNotificationType ===
+		SYSTEM_NOTIFICATION_SUPERVISION_ACTIVE
+	) {
+		/* UserService posts it as the counsellor into the 1:1 room. The same
+		   card from the advice seeker, or in a group, is not the platform's;
+		   a rejected payload would show raw JSON. Neither draws anything.
+		   The advice seeker's own message is recognised even when the room
+		   does not name her (askerMatrixUserId unset). The sender is not
+		   pinned to the assigned counsellor: the notice is sent once, and a
+		   later handover must not hide it from the advice seeker. */
+		if (
+			!supervisionActive ||
+			activeSession?.isGroup ||
+			isSessionAsker(userId) ||
+			(viewerIsAsker && isOwnEvent)
+		) {
+			return null;
+		}
+		const supervisionActiveText = supervisionActiveNoticeText(
+			supervisionActive,
+			translate
+		);
+		return (
+			<div className="messageItem" data-message-id={_id}>
+				{getMessageDate()}
+				<ChatSystemMessageCard
+					title={supervisionActiveText.title}
+					timestamp={
+						messageTime ? formatToHHMM(messageTime) : undefined
+					}
+					dataCy="supervision-active-notice"
+					testId="supervision-active-notice"
+				>
+					<p>{supervisionActiveText.description}</p>
 				</ChatSystemMessageCard>
 			</div>
 		);
