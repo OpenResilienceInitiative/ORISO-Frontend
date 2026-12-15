@@ -24,6 +24,9 @@ import { initUtdTracking } from './utils/observability/utdTracker';
 import { lazyWithReload } from './utils/chunkLoadRecovery';
 import { installAddonShared } from './addons/addonShared';
 import { AppThemeProvider } from './resources/scripts/AppThemeProvider';
+import { installScrollActivity } from './utils/scrollActivity';
+
+installScrollActivity(document);
 
 // OBS-P8 (ORISO-Helm#62): browser-side Real User Monitoring. Register the
 // MeterProvider before anything else gets a chance to call
