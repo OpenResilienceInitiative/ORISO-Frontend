@@ -119,11 +119,25 @@ const copyAndClose: Story['play'] = async ({ canvasElement, args }) => {
 	await expect(args.onClose).toHaveBeenCalled();
 };
 
-/** Video call, desktop: basic dialog over the create stage. */
+const textContrast = (element: HTMLElement) =>
+	wcagContrast(getComputedStyle(element).color, effectiveBackground(element));
+
+/**
+ * Video call, desktop: basic dialog over the create stage. Default Träger:
+ * "Link kopieren" is the filled primary button.
+ */
 export const VideoCallDesktop: Story = {
 	name: 'Video call · 1440',
 	globals: desktop1440Globals,
-	play: showsLinkAndDetails
+	play: async (context) => {
+		await showsLinkAndDetails?.(context);
+		const dialog = within(
+			await openDialog(context.canvasElement, 'Video-Call angelegt')
+		);
+		await expect(
+			textContrast(dialog.getByRole('button', { name: 'Link kopieren' }))
+		).toBeGreaterThanOrEqual(4.5);
+	}
 };
 
 /** Copy flips the button to "Kopiert"; "Fertig" closes. */
@@ -167,9 +181,6 @@ export const TextCircleOnce: Story = {
 /** Träger 2 on Dev: a light-blue brand colour (#1499 Dev test). */
 const TRAEGER_2_SEED = '#b4ddee';
 
-const textContrast = (element: HTMLElement) =>
-	wcagContrast(getComputedStyle(element).color, effectiveBackground(element));
-
 /**
  * Dev test of #1499: with Träger 2's light-blue brand colour the text
  * button "Fertig" read at ~1.2:1. Text drawn in the brand colour now uses
@@ -194,19 +205,5 @@ export const LightBrandColour1440: Story = {
 		await expect(getComputedStyle(copy).backgroundColor).toBe(
 			'rgb(180, 221, 238)'
 		);
-	}
-};
-
-/** Default Träger: "Link kopieren" is the filled primary button. */
-export const CopyButtonPrimary1440: Story = {
-	name: 'Link kopieren as primary button · 1440',
-	globals: desktop1440Globals,
-	play: async ({ canvasElement }) => {
-		const dialog = within(
-			await openDialog(canvasElement, 'Video-Call angelegt')
-		);
-		await expect(
-			textContrast(dialog.getByRole('button', { name: 'Link kopieren' }))
-		).toBeGreaterThanOrEqual(4.5);
 	}
 };

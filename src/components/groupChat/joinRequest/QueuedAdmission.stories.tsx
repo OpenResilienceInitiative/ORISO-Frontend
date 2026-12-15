@@ -110,10 +110,11 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** Click Let in: 204 accepts the intent, not completed membership. */
+/**
+ * Click Let in, or open Details and choose co-moderation first: 204 accepts
+ * the intent, not completed membership.
+ */
 export const ModeratorParticipant: Story = { render: () => <Moderator /> };
-/** Open Details and choose co-moderation before accepting the intent. */
-export const ModeratorCoModerator: Story = { render: () => <Moderator /> };
 /** The public own-status resource returns ADMITTING; no second request or withdrawal is valid. */
 export const RequesterAdmitting: Story = { render: () => <Requester /> };
 

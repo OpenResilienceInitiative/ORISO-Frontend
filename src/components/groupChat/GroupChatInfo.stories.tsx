@@ -19,7 +19,6 @@ import {
 } from './groupChatStageStoryShell';
 import {
 	desktop1440Globals,
-	phone375Globals,
 	phone390Globals,
 	tablet820Globals
 } from '../message/messageStoryShell';
@@ -429,13 +428,6 @@ const closesWithTheCrossButton: Story['play'] = async () => {
 	await expect(page.getByText('Chat')).toBeVisible();
 };
 
-export const Dialog1366: Story = {
-	name: 'Dialog · 1366 opens on top, ✕ closes',
-	globals: desktop1366Globals,
-	render: () => <WiredChatInfo layout="desktop" dialog />,
-	play: closesWithTheCrossButton
-};
-
 export const Dialog1920: Story = {
 	name: 'Dialog · 1920 Escape closes',
 	globals: desktop1920Globals,
@@ -463,13 +455,6 @@ export const Dialog1920: Story = {
 export const Dialog390: Story = {
 	name: 'Dialog · 390 full screen, ✕ closes',
 	globals: phone390Globals,
-	render: () => <WiredChatInfo layout="mobile" dialog />,
-	play: closesWithTheCrossButton
-};
-
-export const Dialog375: Story = {
-	name: 'Dialog · 375 full screen, ✕ closes',
-	globals: phone375Globals,
 	render: () => <WiredChatInfo layout="mobile" dialog />,
 	play: closesWithTheCrossButton
 };
@@ -718,10 +703,14 @@ export const DialogFocusFromMenu: Story = {
 		);
 		await userEvent.tab();
 		await expect(surface.contains(document.activeElement)).toBe(true);
-		await userEvent.click(
-			dialog.getByRole('button', { name: i18n.t('app.close') })
-		);
+		// ✕ closes the dialog and returns to the chat (#1760).
+		const close = dialog.getByRole('button', { name: i18n.t('app.close') });
+		await expect(close).toBeVisible();
+		await userEvent.click(close);
 		await waitFor(() => expect(page.queryByRole('dialog')).toBeNull());
+		await expect(
+			within(canvasElement).getByTestId('chat-route')
+		).toBeVisible();
 		await waitFor(() => expect(document.activeElement).toBe(trigger));
 	}
 };

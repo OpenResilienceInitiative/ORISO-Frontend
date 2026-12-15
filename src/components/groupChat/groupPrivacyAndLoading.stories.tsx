@@ -357,12 +357,6 @@ const WaitingRoom = ({ showTopic = true }: { showTopic?: boolean }) => (
 	</StageProviders>
 );
 
-export const WaitingRoom1440: Story = {
-	name: '1b · Client waiting room — legal links in the stage · 1440',
-	globals: desktop1440Globals,
-	render: () => <WaitingRoom />
-};
-
 /* Before the privacy statement is agreed to, `GroupEntryRoom` hands the
    waiting room no topic: it is left out, not greyed (#1499). */
 export const WaitingRoomBeforeConsentNoTopic1440: Story = {
@@ -376,6 +370,7 @@ export const WaitingRoomBeforeConsentNoTopic1440: Story = {
 	}
 };
 
+/* Also the client waiting room with the legal links in the stage. */
 export const WaitingRoomAfterConsentShowsTopic1440: Story = {
 	name: '1b · Client waiting room — topic shown after consent · 1440',
 	globals: desktop1440Globals,
