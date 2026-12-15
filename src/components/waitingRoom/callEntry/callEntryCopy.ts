@@ -66,9 +66,17 @@ export const callEntryCopyOf = (t: TFunction) => {
 		speakerHeard: t(`${KEY}.speakerHeard`),
 		speakerNotHeard: t(`${KEY}.speakerNotHeard`),
 		headsetTip: t(`${KEY}.headsetTip`),
+		/* Says what the suggest buttons do instead of the registration's
+		   "Daten automatisch vorschlagen" (Frank, 2026-12-07). */
+		suggestHint: t(`${KEY}.suggestHint`),
 		avatarHint: byModality('avatarHint'),
 		passwordHelper: t(`${KEY}.passwordHelper`),
 		passwordMissingHint: t(`${KEY}.passwordMissingHint`),
+		/* Only the password missing: the hint names "Passwort", which keeps
+		   the typed User-ID (Frank, 9 Dec 2026). */
+		passwordOnlyMissingHint: t(`${KEY}.passwordOnlyMissingHint`),
+		/* Typed but weak: the red field says why (#2842 review). */
+		passwordWeakHint: t(`${KEY}.passwordWeakHint`),
 		join: byModality('join'),
 		consent: {
 			heading: t(`${KEY}.consent.heading`),

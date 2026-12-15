@@ -46,6 +46,35 @@ export const Section: Story = {
 	]
 };
 
+/**
+ * `paused`: the drawing's pre-rendered first picture, held still without
+ * asking for animation frames, for a wait that competes with work on the main
+ * thread. The call box keeps it still until the invitation is out (#2882),
+ * then it draws on from this picture.
+ */
+export const Paused: Story = {
+	args: { layout: 'section', paused: true },
+	render: function ConnectingPaused(args) {
+		const { t } = useTranslation();
+		return <Loading {...args} label={t('calls.group.connecting')} />;
+	},
+	decorators: [
+		(Story) => (
+			<div style={{ display: 'flex', minHeight: 420, padding: 24 }}>
+				<Story />
+			</div>
+		)
+	],
+	play: async ({ canvasElement }) => {
+		const canvas = canvasElement.querySelector('canvas');
+		expect(canvas).not.toBeNull();
+		if (!canvas) return;
+		const first = canvas.toDataURL();
+		await new Promise((resolve) => setTimeout(resolve, 600));
+		expect(canvas.toDataURL()).toBe(first);
+	}
+};
+
 export const Inline: Story = {
 	args: { layout: 'inline', size: 'small' },
 	decorators: [

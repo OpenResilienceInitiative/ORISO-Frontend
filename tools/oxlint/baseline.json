@@ -927,10 +927,6 @@
 	"src/components/directInvitation/NewLinkRequestNotice.tsx": {
 		"jsx-a11y(prefer-tag-over-role)": 1
 	},
-	"src/components/directInvitation/ValidityStepper.tsx": {
-		"jsx-a11y(prefer-tag-over-role)": 1,
-		"react(refs)": 1
-	},
 	"src/components/directInvitation/directInvitationSettings.ts": {
 		"anti-slop(no-conditional-empty-object-spread)": 4,
 		"anti-slop(no-runtime-typeof)": 1
@@ -1791,6 +1787,10 @@
 		"react(refs)": 2,
 		"react(set-state-in-effect)": 1
 	},
+	"src/components/optionStepper/OptionStepper.tsx": {
+		"jsx-a11y(prefer-tag-over-role)": 1,
+		"react(refs)": 1
+	},
 	"src/components/orbitalTrails/OrbitalTrails.tsx": {
 		"anti-slop(no-runtime-typeof)": 1,
 		"anti-slop(require-safety-comment-for-type-assertion)": 2,
@@ -2278,6 +2278,10 @@
 	"src/components/sessionCookie/cache-bust.ts": {
 		"unicorn(no-empty-file)": 1
 	},
+	"src/components/sessionCookie/currentAuthSubject.ts": {
+		"anti-slop(no-runtime-typeof)": 3,
+		"anti-slop(require-safety-comment-for-type-assertion)": 2
+	},
 	"src/components/sessionCookie/getBudibaseAccessToken.ts": {
 		"anti-slop(require-safety-comment-for-type-assertion)": 7,
 		"eslint(no-async-promise-executor)": 1,
@@ -2288,9 +2292,8 @@
 	},
 	"src/components/sessionCookie/getMatrixAccessToken.ts": {
 		"anti-slop(no-conditional-empty-object-spread)": 1,
-		"anti-slop(no-runtime-typeof)": 4,
-		"anti-slop(no-unknown-parameters)": 1,
-		"anti-slop(require-safety-comment-for-type-assertion)": 2
+		"anti-slop(no-runtime-typeof)": 1,
+		"anti-slop(no-unknown-parameters)": 1
 	},
 	"src/components/sessionCookie/observeAppSession.ts": {
 		"anti-slop(no-runtime-typeof)": 2
@@ -2534,9 +2537,6 @@
 	"src/components/sessionsListItem/__storybook__/runtimeSessionCard.tsx": {
 		"anti-slop(no-runtime-typeof)": 1,
 		"anti-slop(require-safety-comment-for-type-assertion)": 3
-	},
-	"src/components/sessionsListItem/enquiryWaitingTime.ts": {
-		"react(set-state-in-effect)": 1
 	},
 	"src/components/sessionsListItem/matrixRoomPreview.ts": {
 		"anti-slop(no-array-filter-map)": 1,
@@ -2987,6 +2987,9 @@
 	"src/hooks/useMatrixSessionPreview.ts": {
 		"anti-slop(no-chained-type-assertions)": 1,
 		"anti-slop(require-safety-comment-for-type-assertion)": 2,
+		"react(set-state-in-effect)": 1
+	},
+	"src/hooks/useMinuteClock.ts": {
 		"react(set-state-in-effect)": 1
 	},
 	"src/hooks/useNotificationPermission.ts": {

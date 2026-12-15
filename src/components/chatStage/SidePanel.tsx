@@ -11,16 +11,17 @@
  * `variant="card"` wraps it in the chat card chrome as a second card.
  */
 import * as React from 'react';
-import { useEffect, useRef } from 'react';
+import { useRef } from 'react';
 import { useDockedComposerOffset } from './useDockedComposerOffset';
 import { useComposerFocus } from './useComposerFocus';
+import { useTimelineFollow } from './useTimelineFollow';
 import './sidePanel.styles.scss';
 
 export type SidePanelVariant = 'inside' | 'card' | 'fullscreen';
 
 export interface SidePanelProps {
 	'header': React.ReactNode;
-	/** Optional info banner between header and timeline (e.g. supervision reason). */
+	/** Optional info banner between header and timeline (e.g. the "start chat" hint). The supervision reason is NOT a banner: it lives in the pennant details (`PanelHeader.kindDetails`, FE#2843). */
 	'banner'?: React.ReactNode;
 	'timeline'?: React.ReactNode;
 	/** Content that is not a message log (e.g. an add-on app); replaces the timeline. */
@@ -34,6 +35,11 @@ export interface SidePanelProps {
 		fabHidden?: boolean;
 	}>;
 	'variant'?: SidePanelVariant;
+	/**
+	 * Identity of the room the timeline shows (e.g. the thread root). A new
+	 * value starts at the newest message again.
+	 */
+	'timelineKey'?: string;
 	/** Accessible name of the region, e.g. "Nebenraum: Supervision". */
 	'label': string;
 	'className'?: string;
@@ -51,6 +57,7 @@ export const SidePanel = ({
 	composer,
 	switcher,
 	variant = 'inside',
+	timelineKey,
 	label,
 	className,
 	'data-cy': dataCy = 'side-panel',
@@ -58,7 +65,6 @@ export const SidePanel = ({
 }: SidePanelProps) => {
 	const rootRef = useRef<HTMLElement | null>(null);
 	const timelineRef = useRef<HTMLDivElement | null>(null);
-	const didInitialScrollRef = useRef(false);
 	const hasTimeline = React.Children.toArray(timeline).length > 0;
 	const switcherOffset = useDockedComposerOffset(rootRef);
 	// On the phone (`fullscreen`) the switcher steps back while the person
@@ -69,32 +75,17 @@ export const SidePanel = ({
 		switcher?.props.fabHidden === true ||
 		(variant === 'fullscreen' && composing);
 
-	// Newest message in view on open and whenever the timeline grows, unless
-	// the user has scrolled up to read history. The
-	// rows animate in (`.messageItem` enters at scale 0.98) and the editor
-	// mounts late, so scroll once more after they have settled.
-	useEffect(() => {
-		const node = timelineRef.current;
-		if (!node) {
-			return undefined;
-		}
-		const firstScroll = !didInitialScrollRef.current;
-		didInitialScrollRef.current = true;
-		const nearBottom =
-			node.scrollHeight - node.scrollTop - node.clientHeight < 120;
-		if (!firstScroll && !nearBottom) {
-			return undefined;
-		}
-		const toBottom = () => {
-			const node = timelineRef.current;
-			if (node) {
-				node.scrollTop = node.scrollHeight;
-			}
-		};
-		toBottom();
-		const timer = window.setTimeout(toBottom, 400);
-		return () => window.clearTimeout(timer);
-	}, [timeline]);
+	// Newest message in view on open; afterwards the main chat's rule:
+	// follow while the reader rests at the end, always bring their own sent
+	// message into view, never pull them out of the history
+	// (`useTimelineFollow`). It reacts to the timeline's content, not to
+	// re-renders of the session around it.
+	useTimelineFollow(
+		timelineRef,
+		// Supervision, Teamberatung and threads share one slot (the same
+		// instance): each passes its own key; the label is only a fallback.
+		`${content ? 'content' : 'timeline'}:${timelineKey ?? label}`
+	);
 
 	// `card` and `fullscreen` are chat cards of their own: the `.session`
 	// class brings the card chrome AND scopes the composer stylesheet

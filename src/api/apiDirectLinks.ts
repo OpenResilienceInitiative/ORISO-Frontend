@@ -166,6 +166,11 @@ export interface CallKnock {
 	decidedAt?: string | null;
 	/** The avatar the person picked (#2237). */
 	avatarId?: string | null;
+	/**
+	 * B14 (proposed UserService contract): a refusal with "Störungen
+	 * verhindern" — no new knock from this conversation until then (ISO).
+	 */
+	blockedUntil?: string | null;
 }
 
 /* Every call names the statuses it expects: without a `responseHandling`

@@ -1,0 +1,122 @@
+{
+	"src/addons/useAddonHostProps.ts": {
+		"legacy-error-toast": 3
+	},
+	"src/components/accountInvite/AccountInviteAcceptance.tsx": {
+		"adhoc-error-box": 1
+	},
+	"src/components/banUser/BanUserConfirmDialog.tsx": {
+		"adhoc-error-box": 1
+	},
+	"src/components/calendar/CalendarPage.tsx": {
+		"adhoc-error-box": 2
+	},
+	"src/components/call/prejoin/CallPrejoinDialog.tsx": {
+		"legacy-error-toast": 2
+	},
+	"src/components/directLinkEntry/DirectLinkCallEntry.tsx": {
+		"legacy-error-toast": 2
+	},
+	"src/components/directLinkEntry/DirectLinkKnockGate.tsx": {
+		"legacy-error-toast": 3
+	},
+	"src/components/directLinkEntry/SharedCallGuest.tsx": {
+		"adhoc-error-box": 1
+	},
+	"src/components/directLinks/DirectLinkDeleteDialog.tsx": {
+		"adhoc-error-box": 1
+	},
+	"src/components/dpaSign/DpaSign.tsx": {
+		"adhoc-error-box": 2
+	},
+	"src/components/erstantwort/ErstantwortEmailOverlay.tsx": {
+		"adhoc-error-box": 1
+	},
+	"src/components/furtherCounselling/RecommendFurtherCounsellingDialog.tsx": {
+		"adhoc-error-box": 2
+	},
+	"src/components/groupChat/GroupChatRoleManager.tsx": {
+		"adhoc-error-box": 1
+	},
+	"src/components/input/input.tsx": {
+		"filled-error-glyph": 1
+	},
+	"src/components/liveChatConversion/LiveChatConversionForm.tsx": {
+		"adhoc-error-box": 1
+	},
+	"src/components/liveChatConversion/LiveChatConversionPage.tsx": {
+		"adhoc-error-box": 4
+	},
+	"src/components/message/MessageAttachment.tsx": {
+		"legacy-error-toast": 2
+	},
+	"src/components/messageSubmitInterface/ComposerContextBar.tsx": {
+		"filled-error-glyph": 1
+	},
+	"src/components/notice/Notice.tsx": {
+		"filled-error-glyph": 1
+	},
+	"src/components/notificationsCenter/NotificationsCenter.tsx": {
+		"legacy-error-toast": 2
+	},
+	"src/components/profile/AskerDisplayNameSettings.tsx": {
+		"legacy-error-toast": 2
+	},
+	"src/components/profile/ConsultantInformation.tsx": {
+		"legacy-error-toast": 2
+	},
+	"src/components/profile/DisplayNameSettings.tsx": {
+		"legacy-error-toast": 2
+	},
+	"src/components/profile/EmailNotifications/SetEmailModal/index.tsx": {
+		"legacy-error-toast": 1
+	},
+	"src/components/profile/EmailNotifications/emailSetting.ts": {
+		"legacy-error-toast": 1
+	},
+	"src/components/profile/EnableWalkthrough.tsx": {
+		"legacy-error-toast": 2
+	},
+	"src/components/profile/FavouriteDefaultsSettings.tsx": {
+		"legacy-error-toast": 2
+	},
+	"src/components/profile/NewRequestDialog/NewRequestDialog.tsx": {
+		"adhoc-error-box": 1
+	},
+	"src/components/profile/ProfileAvatarChoice.tsx": {
+		"legacy-error-toast": 2
+	},
+	"src/components/registration/Registration.tsx": {
+		"legacy-error-toast": 3
+	},
+	"src/components/registration/accountData/AccountData.tsx": {
+		"adhoc-error-box": 1
+	},
+	"src/components/registration/agencySelection/useRegistrationAddonComplete.ts": {
+		"legacy-error-toast": 2
+	},
+	"src/components/registration/topicSelection/TopicSelection.tsx": {
+		"adhoc-error-box": 1
+	},
+	"src/components/selectionReply/useSessionPassageReplies.ts": {
+		"legacy-error-toast": 2
+	},
+	"src/components/sessionsList/SessionsList.tsx": {
+		"legacy-error-toast": 2
+	},
+	"src/components/sessionsList/timeline/useAppointmentActions.ts": {
+		"legacy-error-toast": 3
+	},
+	"src/components/sessionsList/timeline/useAppointmentNotice.ts": {
+		"legacy-error-toast": 2
+	},
+	"src/components/sessionsList/timeline/useSupervisorPennant.ts": {
+		"legacy-error-toast": 2
+	},
+	"src/components/temporaryAccount/useGuestRetentionGate.tsx": {
+		"legacy-error-toast": 3
+	},
+	"src/utils/counsellingDpaNotification.ts": {
+		"legacy-error-toast": 1
+	}
+}

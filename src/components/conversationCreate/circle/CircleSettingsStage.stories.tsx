@@ -369,7 +369,7 @@ export const CreateOpensShareDialog: Story = {
 		await expect(
 			within(dialog).getByLabelText('Einladungs-Link')
 		).toHaveValue(
-			`${window.location.origin}/login?gcid=4711.Ab3_x-Yz&aid=101`
+			`${window.location.origin}/login?aid=101#gc=4711.Ab3_x-Yz`
 		);
 		await expect(within(dialog).getByText('Sucht')).toBeVisible();
 	}

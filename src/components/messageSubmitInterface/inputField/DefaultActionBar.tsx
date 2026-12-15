@@ -249,6 +249,7 @@ export const DefaultActionBar = ({
 									'message.submit.toolbar.more'
 								)}
 								anchorEl={plusAnchorRef.current}
+								overExpandedComposer={isExpanded}
 							/>
 						)}
 					</span>

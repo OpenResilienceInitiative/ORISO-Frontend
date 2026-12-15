@@ -18,6 +18,7 @@ import {
 	audienceSelectionStorageKeyFor,
 	groupAudienceOptions,
 	resolveMentionCandidates,
+	conversationMentionCandidates,
 	roomMentionMemberIds,
 	roomMemberMentionDirectory,
 	type AudienceOption
@@ -936,5 +937,125 @@ describe('roomMemberMentionDirectory (FE#1211 internal colleague chat)', () => {
 		expect(
 			roomMemberMentionDirectory(undefined, '@clancy:dev.example').size
 		).toBe(0);
+	});
+});
+
+describe('conversationMentionCandidates', () => {
+	const options = [
+		{ value: AUDIENCE_ALL, label: 'Alle', kind: 'all' as const },
+		{
+			value: '@enc.ratsuchend:example.org',
+			label: 'ratsuchend',
+			kind: 'asker' as const
+		},
+		{
+			value: '@sabine:example.org',
+			label: 'S. Fähndrich',
+			kind: 'consultant' as const
+		},
+		{
+			value: '@supervisorin:example.org',
+			label: 'Supervisorin',
+			kind: 'supervisor' as const
+		}
+	];
+
+	it('offers a counsellor only the advice seeker in a 1:1 chat', () => {
+		expect(conversationMentionCandidates(options, 'counterpart')).toEqual([
+			{
+				id: '@enc.ratsuchend:example.org',
+				displayName: 'ratsuchend',
+				username: 'enc.ratsuchend',
+				matrixUserId: '@enc.ratsuchend:example.org',
+				isInRoom: true
+			}
+		]);
+	});
+
+	it('offers a Gesprächskreis only its own participants', () => {
+		const room = {
+			getJoinedMembers: () =>
+				options.slice(1).map(({ value }) => ({ userId: value }))
+		};
+		expect(
+			conversationMentionCandidates(options, 'participants', room).map(
+				(candidate) => candidate.id
+			)
+		).toEqual([
+			'@enc.ratsuchend:example.org',
+			'@sabine:example.org',
+			'@supervisorin:example.org'
+		]);
+	});
+
+	it('never puts the stored enc. form of a name on a pill', () => {
+		const [candidate] = conversationMentionCandidates(
+			[
+				{
+					value: '@enc.mfrgg...:example.org',
+					label: 'enc.mfrgg...',
+					kind: 'asker'
+				}
+			],
+			'counterpart'
+		);
+		expect(candidate.displayName).toBe('abc');
+		expect(candidate.username).toBe('abc');
+	});
+
+	it('drops participants who have left the group', () => {
+		const room = {
+			getMembers: () => [
+				{ userId: '@enc.ratsuchend:example.org', membership: 'join' },
+				{ userId: '@sabine:example.org', membership: 'leave' },
+				{ userId: '@supervisorin:example.org', membership: 'ban' }
+			]
+		};
+		expect(
+			conversationMentionCandidates(options, 'participants', room).map(
+				(candidate) => candidate.id
+			)
+		).toEqual(['@enc.ratsuchend:example.org']);
+	});
+
+	it('excludes assigned consultants and invitees who have never joined the group', () => {
+		const room = {
+			getMembers: () => [
+				{ userId: '@enc.ratsuchend:example.org', membership: 'join' },
+				{ userId: '@supervisorin:example.org', membership: 'invite' }
+			]
+		};
+		expect(
+			conversationMentionCandidates(options, 'participants', room).map(
+				(candidate) => candidate.id
+			)
+		).toEqual(['@enc.ratsuchend:example.org']);
+	});
+
+	it('does not offer the group audience while the room is loading', () => {
+		expect(conversationMentionCandidates(options, 'participants')).toEqual(
+			[]
+		);
+	});
+
+	it('names nobody before anyone is resolved in the conversation', () => {
+		expect(
+			conversationMentionCandidates([options[0]], 'counterpart')
+		).toEqual([]);
+	});
+
+	it('offers no advice seeker known only by username: a mention without a Matrix id notifies nobody', () => {
+		expect(
+			conversationMentionCandidates(
+				[
+					{
+						value: 'sanftes.alpaka.kala',
+						label: 'Sanftes Alpaka Kala',
+						kind: 'asker'
+					}
+				],
+				'counterpart'
+			)
+		).toEqual([]);
 	});
 });

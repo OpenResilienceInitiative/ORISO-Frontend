@@ -153,3 +153,162 @@ describe('createMentionExtension: how a search ends', () => {
 		expect(isListOpen()).toBe(false);
 	});
 });
+
+describe('createMentionExtension: somebody leaves while the list is open (#2800)', () => {
+	afterEach(() => cleanup());
+
+	const LiveEditor = ({
+		onReady,
+		provider
+	}: {
+		onReady: (editor: Editor) => void;
+		provider: Parameters<typeof createMentionExtension>[0];
+	}) => {
+		const editor = useEditor({
+			extensions: [
+				Document,
+				Paragraph,
+				Text,
+				createMentionExtension(provider)
+			]
+		});
+		React.useEffect(() => {
+			if (editor) {
+				onReady(editor);
+			}
+		}, [editor, onReady]);
+		return <EditorContent editor={editor} />;
+	};
+
+	const openLiveList = async () => {
+		let current: ((typeof people)[number] & { matrixUserId?: string })[] = [
+			...people
+		];
+		const notify = () => listeners.forEach((listener) => listener());
+		const listeners = new Set<() => void>();
+		let editor: Editor | undefined;
+		render(
+			<LiveEditor
+				onReady={(ready) => {
+					editor = ready;
+				}}
+				provider={{
+					getCandidates: () => current,
+					notInChatLabel: 'not in chat',
+					subscribe: (listener) => {
+						listeners.add(listener);
+						return () => listeners.delete(listener);
+					}
+				}}
+			/>
+		);
+		await waitFor(() => expect(editor).toBeDefined());
+		act(() => {
+			editor?.commands.focus();
+			editor?.commands.insertContent('@');
+		});
+		await screen.findByRole('button', { name: /Max Bauer/ });
+		return {
+			editor: editor as Editor,
+			// The popup re-renders after a microtask, as in the editor.
+			leave: (id: string) =>
+				act(async () => {
+					current = current.filter((person) => person.id !== id);
+					notify();
+					await Promise.resolve();
+				}),
+			set: (next: typeof current) =>
+				act(async () => {
+					current = next;
+					notify();
+					await Promise.resolve();
+				})
+		};
+	};
+
+	it('drops the row of a person who left', async () => {
+		const { leave } = await openLiveList();
+
+		await leave('c-2');
+
+		await waitFor(() =>
+			expect(
+				screen.queryByRole('button', { name: /Max Bauer/ })
+			).toBeNull()
+		);
+		expect(screen.getByRole('button', { name: /Anna Berg/ })).toBeTruthy();
+	});
+
+	it('never inserts a person who left after being ticked', async () => {
+		const { editor, leave } = await openLiveList();
+
+		fireEvent.click(screen.getAllByRole('checkbox')[0]);
+		fireEvent.click(screen.getAllByRole('checkbox')[1]);
+		await leave('c-2');
+		fireEvent.pointerDown(document.body);
+
+		await waitFor(() => expect(isListOpen()).toBe(false));
+		await act(async () => {
+			await Promise.resolve();
+		});
+		expect(mentionIds(editor)).toEqual(['c-1']);
+	});
+
+	it('keeps the keyboard highlight when nothing really changed', async () => {
+		const { editor, set } = await openLiveList();
+		const press = (key: string) =>
+			act(() => {
+				editor.view.someProp('handleKeyDown', (handle) =>
+					handle(editor.view, new KeyboardEvent('keydown', { key }))
+				);
+			});
+
+		press('ArrowDown');
+		await set([...people]);
+		press('Enter');
+
+		await waitFor(() => expect(mentionIds(editor)).toEqual(['c-2']));
+	});
+
+	it('must be ticked again after leaving and rejoining', async () => {
+		const { editor, leave, set } = await openLiveList();
+
+		fireEvent.click(screen.getAllByRole('checkbox')[0]);
+		fireEvent.click(screen.getAllByRole('checkbox')[1]);
+		await leave('c-2');
+		await set([...people]);
+		fireEvent.pointerDown(document.body);
+
+		await waitFor(() => expect(isListOpen()).toBe(false));
+		await act(async () => {
+			await Promise.resolve();
+		});
+		expect(mentionIds(editor)).toEqual(['c-1']);
+	});
+
+	it('inserts a ticked person with their Matrix id as it is now', async () => {
+		const { editor, set } = await openLiveList();
+		await set(
+			people.map((person) => ({
+				...person,
+				matrixUserId: `@${person.username}:x.org`
+			}))
+		);
+
+		fireEvent.click(screen.getAllByRole('checkbox')[0]);
+		await set(people.map((person) => ({ ...person, isInRoom: false })));
+		fireEvent.pointerDown(document.body);
+
+		await waitFor(() => expect(isListOpen()).toBe(false));
+		await act(async () => {
+			await Promise.resolve();
+		});
+		const matrixIds: unknown[] = [];
+		editor.state.doc.descendants((node) => {
+			if (node.type.name === 'mention') {
+				matrixIds.push(node.attrs.matrixUserId);
+			}
+		});
+		expect(matrixIds).toEqual([null]);
+	});
+});

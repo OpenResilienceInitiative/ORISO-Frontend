@@ -482,6 +482,7 @@
 		},
 		"waitingAdmission": {
 			"waiting": "Sobald die Gruppenleitung dich hereinlässt, öffnen sich Chat und Anruf von selbst.",
+			"waitingForStart": "Angemeldet. Sobald die Gruppe beginnt, kommst du automatisch hinein.",
 			"openSoon": "Die Sitzung läuft. Die Gruppenleitung weiß, dass du wartest, und lässt dich gleich herein."
 		},
 		"calendar": {
@@ -599,6 +600,9 @@
 			},
 			"back": "Zurück",
 			"confirm": "Verstanden"
+		},
+		"page": {
+			"agencySection": "Deine Beratungsstelle"
 		}
 	},
 	"chat": {
@@ -607,6 +611,9 @@
 		}
 	},
 	"message": {
+		"supervisionActive": {
+			"description": "In dieser Beratung liest bei {{agencyName}} eine erfahrene Supervisor:in mit. Das gehört zur Arbeitsweise der Beratungsstelle und dient deiner Sicherheit. Sie schreibt dir nicht und ist im Chat nicht sichtbar; sie unterstützt deine Berater:in fachlich. Mehr dazu findest du in den Datenschutzhinweisen der Beratungsstelle."
+		},
 		"appointmentCancelled": {
 			"title": "Dein Termin wurde abgesagt"
 		},
@@ -815,6 +822,11 @@
 				"text": "Wir haben dir im Chat die wichtigsten Informationen geschrieben."
 			},
 			"caseHandoverGranted": {
+				"handBack": {
+					"title": "Deine Beratungsperson ist wieder für dich da",
+					"text": "Deine Beratungsperson {{toConsultantName}} ist wieder für dich da.",
+					"textNoName": "Deine bisherige Beratungsperson ist wieder für dich da."
+				},
 				"generic": {
 					"text": "Die berechtigte Freigabe wurde protokolliert. Den aktuellen Stand siehst du im Gespräch."
 				}
@@ -862,6 +874,9 @@
 			"label": "Dein Bild"
 		},
 		"appLanguage": {
+			"viaSidebar": {
+				"description": "Zeigt die Sprachauswahl als eigenen Punkt in der Menüleiste. Ausgeschaltet stellst du die Sprache weiterhin hier in deinem Profil ein."
+			},
 			"info": "Stelle hier die Sprache der Anwendung ein."
 		},
 		"browserNotifications": {
@@ -1527,12 +1542,14 @@
 			"micMuted": "Du trittst stumm bei und kannst dich jederzeit zuschalten.",
 			"speakerHeard": "Dein Lautsprecher funktioniert.",
 			"headsetTip": "Mit Kopfhörern hört in deiner Nähe niemand mit.",
+			"suggestHint": "Antippen, wir erstellen es für dich:",
 			"avatarHint": {
 				"video": "So sieht man dich bei ausgeschalteter Kamera.",
 				"audio": "So sieht man dich im Gespräch."
 			},
 			"passwordHelper": "Damit kommst du später wieder in dein Postfach.",
-			"passwordMissingHint": "Gib bitte ein Passwort ein – oder tipp oben auf „Passwort“, dann erstellen wir eins.",
+			"passwordMissingHint": "Gib bitte ein Passwort ein – oder tipp oben auf „Alle 3“, dann erstellen wir eins.",
+			"passwordOnlyMissingHint": "Gib bitte ein Passwort ein – oder tipp oben auf „Passwort“, dann erstellen wir eins.",
 			"consent": {
 				"heading": "Gleich bist du verbunden.",
 				"subtitle": "Bitte stimm zu, um beizutreten.",
@@ -1827,9 +1844,6 @@
 			"emptyFilterResult": "Keine Beratung entspricht Deiner Suche oder den Filtern.",
 			"draftMetadataOnly": "Ungesendete Nachricht gespeichert."
 		},
-		"anonymous": {
-			"tag": "Anonymous"
-		},
 		"supervision": {
 			"badge": "Supervision – Du liest in diesem Chat mit"
 		},
@@ -1942,7 +1956,7 @@
 			}
 		},
 		"nag": {
-			"copy": "Sicher Dein Konto vor einem möglichen unbefugten Zugriff. Nutze einen zweiten Faktor (App oder E-Mail) für die Anmeldung in der Online Beratung.",
+			"copy": "Sichere Dein Konto vor einem möglichen unbefugten Zugriff. Nutze einen zweiten Faktor (App oder E-Mail) für die Anmeldung in der Online Beratung.",
 			"obligatory": {
 				"copy": "Du musst jetzt einen zweiten Faktor (App oder E-Mail) für die Anmeldung in der Online-Beratung hinterlegen. Das dient der Sicherheit und schützt Dein Konto vor einem möglichen unbefugten Zugriff. <br><br><b>Ohne einen zweiten Faktor darfst Du nicht mehr online beraten.</b>",
 				"moment": {
@@ -1952,6 +1966,17 @@
 				"title": "Schütze nun Dein Konto"
 			},
 			"title": "Schütze Dein Konto"
+		},
+		"remove": {
+			"copy": {
+				"app": "Bitte bestätige, dass Du es bist: Gib Dein Passwort und den aktuellen Code aus Deiner Authenticator-App ein.",
+				"email": "Bitte bestätige, dass Du es bist: Gib Dein Passwort ein. Danach senden wir Dir einen Code an Deine E-Mail-Adresse.",
+				"emailSent": "Wir haben Dir einen Code an Deine E-Mail-Adresse gesendet. Bitte gib ihn zusammen mit Deinem Passwort ein."
+			},
+			"error": {
+				"rejected": "Das Passwort oder der Code ist nicht korrekt. Bitte versuche es erneut.",
+				"tooMany": "Zu viele Versuche. Bitte warte eine Weile und versuche es später erneut."
+			}
 		},
 		"setupDialog": {
 			"action": {
@@ -2024,6 +2049,7 @@
 				"disable": "Die Zwei-Faktor-Authentifizierung konnte nicht deaktiviert werden.",
 				"emailSend": "Der E-Mail-Code konnte nicht gesendet werden. Bitte versuche es erneut.",
 				"emailSetup": "Die E-Mail-Authentifizierung konnte nicht bestätigt werden. Bitte versuche es erneut.",
+				"factorActive": "Es ist noch eine andere Methode aktiv. Bitte deaktiviere diese zuerst und richte dann die neue ein.",
 				"invalidCode": "Bitte gib einen gültigen sechsstelligen Code ein.",
 				"invalidEmail": "Bitte gib eine gültige E-Mail-Adresse ein.",
 				"precondition": "Diese E-Mail-Adresse wird bereits verwendet. Bitte wähle eine andere Adresse oder nutze die App.",
@@ -2072,10 +2098,6 @@
 			"ignored": "hat versucht Dich zu erreichen.",
 			"rejected": {
 				"prefix": "Du hast versucht"
-			},
-			"unsupported": {
-				"description": "{{username}} versucht Dich anzurufen",
-				"hint": "Dein Browser erfüllt nicht die notwendigen Sicherheitsanforderungen. Bitte verwende einen anderen Browser, damit Du an Video-Calls teilnehmen kannst."
 			}
 		},
 		"overlay": {
@@ -2737,6 +2759,9 @@
 		"systemMessage": {
 			"tookOverTitle": "Neue Berater:in hat deinen Fall übernommen",
 			"tookOverBody": "{{advisor}} führt deine Beratung ab jetzt weiter.",
+			"handBackTitle": "Deine Beratungsperson ist wieder für dich da",
+			"handBackBody": "Deine Beratungsperson {{advisor}} ist wieder für dich da.",
+			"handBackBodyNoName": "Deine bisherige Beratungsperson ist wieder für dich da.",
 			"noActionNeeded": "Du musst nichts weiter tun"
 		},
 		"offer": {
@@ -3494,9 +3519,7 @@
 					"1": "Du darfst dir Zeit lassen."
 				}
 			},
-			"voiceHint": "Mit der Stimme deines Geräts",
-			"audioError": "Klang ist gerade nicht verfügbar. Du kannst ohne Klang weiteratmen.",
-			"voiceError": "Die Ansage ist nicht verfügbar. Der Atemwind begleitet dich weiter."
+			"audioError": "Klang ist gerade nicht verfügbar. Du kannst ohne Klang weiteratmen."
 		},
 		"entry": {
 			"status": {
@@ -3564,15 +3587,13 @@
 		},
 		"queue": {
 			"inactiveTitle": "Inaktiv – andere kommen jetzt vor dir dran",
-			"inactiveSpeech": "Achtung: Du wurdest in der Warteschlange auf inaktiv geschaltet, weil du die Seite verlassen hast. Solange du inaktiv bist, kommen andere vor dir dran. Komm innerhalb von 15 Minuten zurück, dann behältst du deinen Platz.",
 			"lastMinuteTitle": "Noch 1 Minute – sonst wirst du abgemeldet",
-			"lastMinuteSpeech": "Noch eine Minute. Bitte komm jetzt zurück. Sonst wird dein Zugang gelöscht und du musst dich neu registrieren.",
 			"backActive": "Du bist wieder aktiv. Dein Platz in der Warteschlange wurde gehalten.",
-			"readySpeech": "Dein Gespräch ist bereit. Bitte tritt jetzt dem Live-Chat bei.",
 			"expiredNotice": "Du warst zu lange inaktiv. Dein Zugang wurde gelöscht. Bitte registriere dich neu.",
 			"idlePingTitle": "Bist du noch da?",
 			"idlePing": "Bist du noch da? In 30 Sekunden wird dein Platz in der Warteschlange inaktiv geschaltet, dann kommen andere vor dir dran. Nach 15 Minuten ohne Aktivität wird dein Zugang gelöscht. Tippe oder klicke, um aktiv zu bleiben.",
-			"idleInactive": "Achtung: Du wurdest in der Warteschlange auf inaktiv geschaltet, weil du drei Minuten lang nichts auf der Seite getan hast. Solange du inaktiv bist, kommen andere vor dir dran. Dein Platz bleibt noch {{minutes}} Minuten reserviert, danach wird dein Zugang gelöscht. Tippe oder klicke, um wieder aktiv zu werden."
+			"idleInactive": "Achtung: Du wurdest in der Warteschlange auf inaktiv geschaltet, weil du drei Minuten lang nichts auf der Seite getan hast. Solange du inaktiv bist, kommen andere vor dir dran. Dein Platz bleibt noch {{minutes}} Minuten reserviert, danach wird dein Zugang gelöscht. Tippe oder klicke, um wieder aktiv zu werden.",
+			"idleLastMinute": "Noch eine Minute. Bitte komm jetzt zurück. Sonst wird dein Zugang gelöscht und du musst dich neu registrieren."
 		}
 	},
 	"inviteLink": {
@@ -3627,6 +3648,7 @@
 		},
 		"declined": {
 			"descriptionCall": "Deine Beratung kann dich im Moment nicht reinlassen. Versuch es später noch einmal oder schreib eine Nachricht.",
+			"descriptionCallMessage": "Deine Beratung kann gerade nicht sprechen.",
 			"descriptionGroup": "Die Gruppenleitung kann dich im Moment nicht reinlassen. Versuch es später noch einmal."
 		},
 		"devices": {
@@ -3637,7 +3659,12 @@
 			"descriptionCheck": "Deine Einstellung gilt, wenn du in dieser Gruppe einem Gespräch beitrittst. Die Vorschau siehst nur du.",
 			"knocking": "Anfrage gesendet, bitte warte …",
 			"notApplied": "Deine Einstellung für Kamera und Mikrofon wurde nicht übernommen. Bitte prüfe beide im Anruf."
-		}
+		},
+		"blocked": {
+			"title": "Deine Beratung ist bis {{time}} Uhr nicht erreichbar",
+			"description": "Du kannst ihr eine Nachricht hinterlassen."
+		},
+		"keepAccountReason": "Eine Nachricht kannst du nur mit einem Konto hinterlassen – nur so liest du später auch die Antwort."
 	},
 	"furtherCounselling": {
 		"recommend": {
@@ -3711,7 +3738,7 @@
 		},
 		"staffJoin": {
 			"offer": {
-				"text": "Du trittst dem Anruf mit deinem eigenen Konto bei und bleibst angemeldet. Die einladende Person lässt dich herein. Den Chat dieses Termins siehst du dabei nicht.",
+				"text": "Du trittst dem Anruf mit deinem eigenen Konto bei und bleibst angemeldet. Die einladende Person lässt dich herein. Den Chat der Beratung siehst du dabei nicht.",
 				"status": "Du bist als Berater:in angemeldet"
 			},
 			"waiting": {
@@ -3807,6 +3834,20 @@
 		"fromCalendar": "Termin aus dem Kalender: {{range}}. Wähle Thema und Medium, dann erstellst du die Direkteinladung."
 	},
 	"calendar": {
+		"groupAppointment": {
+			"caseHint": "{{name}} hat mehrere Beratungen. Bitte wähle die, in der die Einladung ankommen soll.",
+			"peopleLocked": "Die eingeladenen Personen lassen sich nicht ändern. Um andere einzuladen, sag diesen Termin ab und leg einen neuen an.",
+			"onsiteOnly": "Dein Träger hat digitale gemeinsame Termine noch nicht freigegeben. Möglich ist nur ein Termin vor Ort.",
+			"invitedNote": "Du bist eingeladen. Bitte nimm an oder lehne ab.",
+			"acceptedNote": "Du hast zugesagt. Tritt bei, sobald der Termin beginnt.",
+			"join": {
+				"heading": "Bevor du beitrittst",
+				"missing": "Ohne deine Zustimmung kannst du diesem Termin nicht beitreten.",
+				"waiting": "Die Beratungsperson hat den Raum noch nicht geöffnet. Bitte warte: Du trittst bei, sobald er offen ist.",
+				"notStarted": "Der Termin hat noch nicht begonnen. Bitte versuch es zur Startzeit erneut.",
+				"failed": "Der Raum konnte nicht geöffnet werden. Bitte versuch es erneut."
+			}
+		},
 		"grip": {
 			"tooManyDays": "Zu viele eigene Tage: höchstens {{max}}. Lösch ältere Ausnahmen."
 		},
@@ -3946,7 +3987,7 @@
 		}
 	},
 	"timelineSettings": {
-		"description": "So zeigt die Gesprächsliste deine anstehenden Termine. Die kleine Vorschau zeigt deine Auswahl. Gilt auf allen Geräten.",
+		"description": "So zeigt die Gesprächsliste deine anstehenden Termine. Gilt auf allen Geräten.",
 		"scrollModel": {
 			"panesHint": "Anstehende Termine haben oben einen eigenen Bereich. Darunter stehen deine Gespräche. Beide Bereiche blätterst du getrennt.",
 			"singleHint": "Termine und Gespräche stehen in einer durchgehenden Liste, getrennt durch die Linie „Jetzt“. Die anstehenden Termine öffnen sich, wenn du über „Jetzt“ hinaus weiterziehst."

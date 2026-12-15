@@ -384,122 +384,67 @@ export interface EntryMenuItem {
 	disabled: boolean;
 }
 
-const COMING_SOON = '(kommt bald)';
+/** Translates a key; the default keeps pure callers (tests) key-based. */
+export type MenuTranslate = (key: string) => string;
 
-/** The entry's menu, per role and kind (ADR-021 table). */
+const MENU = 'sessionList.timeline.appointment.menuItems';
+
+/** The entry's menu, per role and kind (ADR-021 table), in the UI language (FE#2866). */
 export const entryMenu = (
 	entry: Pick<
 		FutureEntry,
 		'kind' | 'canDuplicate' | 'canModerate' | 'canConfigure' | 'requested'
 	>,
-	role: TimelineRole
+	role: TimelineRole,
+	t: MenuTranslate = (key) => key
 ): EntryMenuItem[] => {
+	const item = (
+		key: string,
+		name: string,
+		disabled = false
+	): EntryMenuItem => ({
+		key,
+		title: t(`${MENU}.${name}.title`),
+		// A disabled entry is not built yet: say so after its description.
+		description: disabled
+			? `${t(`${MENU}.${name}.description`)} ${t(`${MENU}.comingSoon`)}`
+			: t(`${MENU}.${name}.description`),
+		disabled
+	});
 	const isGroup = entry.kind === 'group';
 	const request = entry.kind === 'one-to-one' && entry.requested === true;
 	if (request && role === 'asker') {
 		// FE#2287: the cancel entry withdraws the advice seeker's request.
-		return [
-			{
-				key: 'cancel',
-				title: 'Anfrage zurückziehen',
-				description: 'Diese Terminanfrage zurückziehen.',
-				disabled: false
-			}
-		];
+		return [item('cancel', 'withdraw')];
 	}
 	if (request && entry.canModerate !== false) {
 		// FE#2287: a request is answered, not moved or cancelled.
-		return [
-			{
-				key: 'confirm',
-				title: 'Termin bestätigen',
-				description: 'Die angefragte Zeit wird verbindlich.',
-				disabled: false
-			},
-			{
-				key: 'decline',
-				title: 'Termin ablehnen',
-				description: 'Die Anfrage wird abgelehnt.',
-				disabled: false
-			}
-		];
+		return [item('confirm', 'confirm'), item('decline', 'decline')];
 	}
 	if (role === 'asker') {
 		return [
-			{
-				key: 'reminder',
-				title: 'Erinnerung',
-				description: `Vor dem Termin erinnert werden ${COMING_SOON}`,
-				disabled: true
-			},
+			item('reminder', 'askerReminder', true),
 			isGroup
-				? {
-						key: 'cancel',
-						title: 'Gruppentermin absagen',
-						description: `Nur diesen Termin absagen ${COMING_SOON}`,
-						disabled: true
-					}
-				: {
-						key: 'cancel',
-						title: '1:1 absagen',
-						description: 'Diesen Beratungstermin absagen.',
-						disabled: false
-					}
+				? item('cancel', 'cancelGroupDate', true)
+				: item('cancel', 'cancelOneToOne')
 		];
 	}
 	if (entry.canModerate === false) {
 		// Not this counsellor's room: only what is open to every member.
-		return [
-			{
-				key: 'reminder',
-				title: 'Erinnerung einstellen',
-				description: `Wie früh und wie aufdringlich ${COMING_SOON}`,
-				disabled: true
-			}
-		];
+		return [item('reminder', 'reminder', true)];
 	}
 	const items: EntryMenuItem[] = [
 		isGroup
-			? {
-					key: 'edit',
-					title: 'Diesen Termin bearbeiten',
-					description: `Nur dieser Termin, nicht die Serie ${COMING_SOON}`,
-					disabled: true
-				}
-			: {
-					key: 'reschedule',
-					title: 'Termin verschieben',
-					description: 'Neuen Zeitpunkt wählen.',
-					disabled: false
-				},
-		{
-			key: 'cancel',
-			title: 'Termin absagen',
-			description: 'Nur diesen Termin absagen.',
-			disabled: false
-		}
+			? item('edit', 'editGroupDate', true)
+			: item('reschedule', 'reschedule'),
+		item('cancel', 'cancel')
 	];
 	if (entry.canDuplicate) {
-		items.push({
-			key: 'duplicate',
-			title: 'Als Einzeltermin duplizieren',
-			description: 'Diesen Termin einzeln übernehmen.',
-			disabled: false
-		});
+		items.push(item('duplicate', 'duplicate'));
 	}
 	if (isGroup && entry.canConfigure === true) {
-		items.push({
-			key: 'configure',
-			title: 'Gruppe konfigurieren',
-			description: 'Thema, Zeitplan und Moderation ändern.',
-			disabled: false
-		});
+		items.push(item('configure', 'configure'));
 	}
-	items.push({
-		key: 'reminder',
-		title: 'Erinnerung einstellen',
-		description: `Wie früh und wie aufdringlich ${COMING_SOON}`,
-		disabled: true
-	});
+	items.push(item('reminder', 'reminder', true));
 	return items;
 };

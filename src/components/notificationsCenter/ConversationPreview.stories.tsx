@@ -1,7 +1,7 @@
 import * as React from 'react';
 import type { Decorator, Meta, StoryObj } from '@storybook/react-vite';
 import { a11yExcept } from '../../../.storybook/a11yExceptions';
-import { expect, userEvent, waitFor, within } from 'storybook/test';
+import { expect, spyOn, userEvent, waitFor, within } from 'storybook/test';
 import { ConversationPreview } from './ConversationPreview';
 import { setMatrixClientServiceRef } from '../../services/matrixClientRegistry';
 import { MessageContextShell } from '../message/messageStoryShell';
@@ -589,6 +589,151 @@ export const InteractiveReplyPhone: Story = {
 			composer.clientWidth + 1
 		);
 	}
+};
+
+/**
+ * #2924: while its lookups are pending the preview fails closed. It shows
+ * one quiet pane instead of a "not one of your cases" notice that
+ * flipped to the chat a moment later on every click. A lookup that does
+ * not answer within 2 s ends in the fail-closed notice, never a blank pane.
+ */
+const pendingAccess = access(
+	readOnly('sessionUnknown', { contentHidden: true }),
+	{ settled: false }
+);
+const expectQuietPending = async (canvasElement: HTMLElement) => {
+	await expect(
+		canvasElement.querySelector('.conversationPreview--pending')
+	).not.toBeNull();
+	await expect(canvasElement.querySelector('.messageItem')).toBeNull();
+	// Only the screen-reader status speaks; no visible verdict yet.
+	await expect(
+		canvasElement.querySelector(
+			'.conversationPreview__notice:not(.sr-only)'
+		)
+	).toBeNull();
+	await expect(within(canvasElement).getByRole('status')).toBeInTheDocument();
+};
+
+export const PendingLookups: Story = {
+	decorators: [writablePreview()],
+	args: {
+		roomId: '!preview:oriso',
+		access: pendingAccess,
+		// Pinned: the 2 s fallback must not race the play and a11y checks.
+		pendingFallbackMs: null
+	},
+	play: async ({ canvasElement }) => expectQuietPending(canvasElement)
+};
+
+export const PendingLookupsPhone: Story = {
+	decorators: [writablePreview('100%')],
+	globals: { viewport: { value: 'phone390' } },
+	args: {
+		roomId: '!preview:oriso',
+		access: pendingAccess,
+		// Pinned: the 2 s fallback must not race the play and a11y checks.
+		pendingFallbackMs: null
+	},
+	play: async ({ canvasElement }) => expectQuietPending(canvasElement)
+};
+
+/**
+ * #2924: a message card opened while the Matrix client's first sync has not
+ * stored the room yet. The pane shows the shared loader (FEEDBACK/Loading)
+ * instead of "The conversation preview is not available yet", then the chat
+ * once the sync brings the room (at most 30 s, then the notice).
+ */
+const firstSyncPreview =
+	(width: number | string = 640, clientStarted = true): Decorator =>
+	(StoryComponent) => {
+		writeCalls.length = 0;
+		// #2924 B: before the client exists (slow start) there is no service.
+		if (!clientStarted) setMatrixClientServiceRef(null);
+		else
+			setMatrixClientServiceRef({
+				getClient: () => ({
+					getUserId: () => '@marge:oriso',
+					getRoom: () => null,
+					// The first sync is still running.
+					isInitialSyncComplete: () => false,
+					on: () => undefined,
+					off: () => undefined,
+					removeListener: () => undefined
+				}),
+				getRoomMessages: () => []
+			} as any);
+		return (
+			<ComposerStoryDecorator
+				activeSession={buildMockActiveSession()}
+				emptyDraftScopes={previewEmptyDraftScopes}
+			>
+				<div style={{ height: 640, width, display: 'flex' }}>
+					<StoryComponent />
+				</div>
+			</ComposerStoryDecorator>
+		);
+	};
+
+const expectMatrixLoading = async (canvasElement: HTMLElement) => {
+	const canvas = within(canvasElement);
+	// One status: the shared loader's own, from the first render on.
+	await waitFor(() => expect(canvas.getAllByRole('status')).toHaveLength(1));
+	await expect(
+		canvasElement.querySelector('.conversationPreview--pending .loading')
+	).toHaveAccessibleName(/./);
+	await expect(
+		canvasElement.querySelector('.conversationPreview--pending .loading')
+	).not.toBeNull();
+	// The loader's label is visible, and no "not available yet" verdict.
+	await expect(canvasElement.querySelector('.loading__label')).toBeVisible();
+	await expect(
+		canvasElement.querySelector(
+			'.conversationPreview__notice:not(.sr-only)'
+		)
+	).toBeNull();
+	await expect(canvasElement.querySelector('.messageItem')).toBeNull();
+};
+
+export const MatrixRoomLoading: Story = {
+	decorators: [firstSyncPreview()],
+	args: {
+		roomId: '!preview:oriso',
+		access: access(can())
+	},
+	play: async ({ canvasElement }) => expectMatrixLoading(canvasElement)
+};
+
+export const MatrixRoomLoadingPhone: Story = {
+	decorators: [firstSyncPreview('100%')],
+	globals: { viewport: { value: 'phone390' } },
+	args: {
+		roomId: '!preview:oriso',
+		access: access(can())
+	},
+	play: async ({ canvasElement }) => expectMatrixLoading(canvasElement)
+};
+
+/**
+ * #2924 B: the Matrix client has not even started yet (a slow crypto
+ * set-up after a reload). The pane shows the same loader, not "not
+ * available yet".
+ */
+export const MatrixClientStarting: Story = {
+	// Right after a reload: the client-start window is open.
+	beforeEach: () => {
+		const loadedAt = Date.now() - 1000;
+		const now = spyOn(performance, 'now').mockImplementation(
+			() => Date.now() - loadedAt
+		);
+		return () => now.mockRestore();
+	},
+	decorators: [firstSyncPreview(640, false)],
+	args: {
+		roomId: '!preview:oriso',
+		access: access(can())
+	},
+	play: async ({ canvasElement }) => expectMatrixLoading(canvasElement)
 };
 
 export const OpenThreadNarrowPhone: Story = {

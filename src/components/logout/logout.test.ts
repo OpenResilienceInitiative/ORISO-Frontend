@@ -86,6 +86,29 @@ describe('logout storage sweep (#1071)', () => {
 		expect(localStorage.getItem('i18nextLng')).toBe('de');
 	});
 
+	// B14 review (9 Dec 2026): a counsellor's knock blocks and last decline
+	// text belong to that person, also the copy kept in memory.
+	it('forgets the knock blocks and the last decline text', async () => {
+		const fallback = await import('../call/knockFallback/knockFallback');
+		const until = Date.now() + 600_000;
+		fallback.rememberKnockBlock('@berater:oriso', 294, until);
+		fallback.rememberDeclinePreference('@berater:oriso', {
+			message: 'Bin gleich da',
+			choice: 30,
+			emergency: true
+		});
+		sessionStorage.clear(); // storage blocked: only the memory copy is left
+
+		const { logout } = await import('./logout');
+		await logout(false);
+		await flush();
+
+		expect(fallback.knockBlockedUntil('@berater:oriso', 294)).toBeNull();
+		expect(fallback.readDeclinePreference('@berater:oriso').message).toBe(
+			''
+		);
+	});
+
 	it('expires leftover Matrix SSO handoff cookies', async () => {
 		const written: string[] = [];
 		vi.spyOn(document, 'cookie', 'set').mockImplementation((value) => {

@@ -194,6 +194,56 @@ describe('useLiveCallDevices', () => {
 		expect(result.current.cameraMissing).toBe(false);
 	});
 
+	it('asks once more when the camera was still held a moment ago', async () => {
+		// Dev, Frank 2026-12-05: the preview stayed dark until the camera was
+		// switched off and on. A camera just released answers "busy" first.
+		const full = fakeStream(['audio', 'video']);
+		let cameraAsks = 0;
+		const media = devicesFor((constraints) => {
+			if (!constraints.video)
+				return Promise.resolve(fakeStream(['audio']));
+			cameraAsks += 1;
+			return cameraAsks === 1
+				? Promise.reject(domError('NotReadableError'))
+				: Promise.resolve(full);
+		});
+		const { result } = renderHook(() =>
+			useLiveCallDevices('video', on, media)
+		);
+		await waitFor(() => expect(result.current.stream).toBe(full), {
+			timeout: 2000
+		});
+		expect(cameraAsks).toBe(2);
+		expect(result.current.cameraMissing).toBe(false);
+		expect(result.current.cameraBlocker).toBeUndefined();
+	});
+
+	it('asks for nothing more when the page closes during the busy-camera pause (#2842 review)', async () => {
+		vi.useFakeTimers();
+		try {
+			const media = devicesFor((constraints) =>
+				constraints.video
+					? Promise.reject(domError('NotReadableError'))
+					: Promise.resolve(fakeStream(['audio']))
+			);
+			const { unmount } = renderHook(() =>
+				useLiveCallDevices('video', on, media)
+			);
+			await act(async () => {
+				await Promise.resolve();
+			});
+			expect(media.getUserMedia).toHaveBeenCalledTimes(1);
+			unmount();
+			await act(async () => {
+				await vi.advanceTimersByTimeAsync(2000);
+			});
+			// Neither the camera retry nor the microphone-only fallback.
+			expect(media.getUserMedia).toHaveBeenCalledTimes(1);
+		} finally {
+			vi.useRealTimers();
+		}
+	});
+
 	it('blocks as denied when the microphone is denied too', async () => {
 		const media = devicesFor(() =>
 			Promise.reject(domError('NotAllowedError'))

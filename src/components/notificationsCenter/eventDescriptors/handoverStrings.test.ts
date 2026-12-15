@@ -12,7 +12,10 @@ import {
 	toInterpolationValues
 } from '../notificationActionTarget';
 import { getEventDescriptor } from './registry';
-import { renderEventStrings } from './renderEventStrings';
+import {
+	osNotificationTitleTemplate,
+	renderEventStrings
+} from './renderEventStrings';
 
 const i18n = createInstance();
 beforeAll(async () => {
@@ -142,11 +145,17 @@ describe('handover variants exist in every locale (#1714)', () => {
 			offerKey.coAccess,
 			grantKey,
 			grantKey.coAccess,
-			grantKey.generic
+			grantKey.generic,
+			grantKey.handBack
 		]) {
 			expect(entry.title).toBeTruthy();
 			expect(entry.text).toBeTruthy();
 		}
+		// #2934: the hand-back names the returning counsellor, or nobody.
+		expect(placeholders(grantKey.handBack.text)).toEqual([
+			'{{toConsultantName}}'
+		]);
+		expect(placeholders(grantKey.handBack.textNoName)).toEqual([]);
 		expect(placeholders(offerKey.text)).toEqual(['{{fromConsultantName}}']);
 		expect(placeholders(offerKey.coAccess.text)).toEqual([
 			'{{fromConsultantName}}'
@@ -282,4 +291,59 @@ describe('consent request wording follows the clientConsent mode', () => {
 			expect(optOut.someone).toBeTruthy();
 		}
 	);
+});
+
+/*
+ * ORISO-Frontend#2934, product owner 11 Dec: when the case goes back to a
+ * counsellor who had it before, the advice seeker's notification says so,
+ * like the hand-back card in the chat, never "Neue Beratungsperson".
+ */
+describe('hand-back in the notification centre (#2934)', () => {
+	it('words the case going back, not a new counsellor', () => {
+		const { title, text } = granted({
+			accessType: 'TAKEOVER',
+			handBack: true,
+			requesterName: 'Jacqueline B.'
+		});
+		expect(title).toBe('Ihre Beratungsperson ist wieder für Sie da');
+		expect(text).toBe(
+			'Ihre Beratungsperson Jacqueline B. ist wieder für Sie da.'
+		);
+		expect(`${title} ${text}`).not.toMatch(/Neue Beratungsperson/);
+	});
+
+	it('words a hand-back without a public name neutrally', () => {
+		const { text } = granted({
+			accessType: 'TAKEOVER',
+			handBack: true,
+			requesterName: undefined
+		});
+		expect(text).toBe(
+			'Ihre bisherige Beratungsperson ist wieder für Sie da.'
+		);
+	});
+
+	it('keeps the takeover wording without the marker', () => {
+		expect(granted({ accessType: 'TAKEOVER' }).title).toBe(
+			'Neue Beratungsperson hat den Fall übernommen'
+		);
+	});
+});
+
+describe('OS notification title for a hand-back (#2934)', () => {
+	const descriptor = getEventDescriptor('case.handover.granted');
+	it('uses the generic hand-back title, without a name', () => {
+		const key = osNotificationTitleTemplate(descriptor, {
+			accessType: 'TAKEOVER',
+			handBack: true
+		});
+		expect(String(i18n.t(key))).toBe(
+			'Ihre Beratungsperson ist wieder für Sie da'
+		);
+	});
+	it('keeps the takeover title without the marker', () => {
+		expect(osNotificationTitleTemplate(descriptor, {})).toBe(
+			descriptor.titleTemplate
+		);
+	});
 });

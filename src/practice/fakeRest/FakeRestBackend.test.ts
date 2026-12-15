@@ -1630,7 +1630,9 @@ describe('FakeRestBackend: the Supervision topic tour (FE#2545)', () => {
 			supervisorConsultantId: script.cast.secondSupervisor.id,
 			supervisorMatrixUserId: script.cast.secondSupervisor.matrixUserId,
 			matrixRoomId: PRACTICE_SUPERVISION_ROOM_ID,
-			notes: 'Urlaubsvertretung'
+			notes: 'Urlaubsvertretung',
+			// as UserService answers: the free-text note is the justification
+			justification: 'Urlaubsvertretung'
 		});
 		expect(replaced.id).toBeLessThan(0);
 		expect(await supervisorsOf(backend)).toEqual([replaced]);

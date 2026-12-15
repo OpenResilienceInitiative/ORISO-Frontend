@@ -23,6 +23,17 @@ describe('classifyStoryState', () => {
 		assert.deepEqual(classifyStoryState(good), { ok: true });
 	});
 
+	it('accepts a dialog story that portals into <body>', () => {
+		assert.deepEqual(
+			classifyStoryState({
+				...good,
+				rootChildCount: 0,
+				portalDialogCount: 1
+			}),
+			{ ok: true }
+		);
+	});
+
 	it('rejects the error page and returns its text', () => {
 		const r = classifyStoryState({
 			...good,
@@ -74,6 +85,11 @@ describe('arguments', () => {
 			() => parseArgs(['a', 'b', '--viewport', 'huge']),
 			/Bad --viewport/
 		);
+	});
+
+	it('emulates a touch phone only when asked', () => {
+		assert.equal(parseArgs(['a', 'b']).touch, false);
+		assert.equal(parseArgs(['a', 'b', '--touch']).touch, true);
 	});
 
 	it('builds the iframe URL with literal globals', () => {

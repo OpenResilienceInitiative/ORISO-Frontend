@@ -2,6 +2,27 @@
    is the house `M3Dialog`. Selectors start at the dialog root so they outrank
    the M3 sheet's own (0,2,0) rules regardless of stylesheet order. */
 .m3Dialog.knockWaitDialog {
+	/*
+	 * B14 (Frank, 9 Dec 2026): the house dialog scheme (surface, hero icon,
+	 * primary in the text role) — white is the high-contrast mode only. On
+	 * a phone the decisions stack, full width, one under the other.
+	 */
+	&.m3Dialog--bottomSheet .m3Dialog__actions {
+		flex-direction: column;
+		align-items: stretch;
+
+		.m3Dialog__action {
+			width: 100%;
+			justify-content: center;
+		}
+	}
+
+	/* "Stattdessen Nachricht hinterlassen": the ORISO secondary button,
+	   centred under the status line. */
+	.knockWaitDialog__leave {
+		align-self: center;
+	}
+
 	.m3Dialog__body {
 		display: flex;
 		flex-direction: column;
@@ -60,20 +81,5 @@
 	   its empty action row must not add space under the status line. */
 	.m3Dialog__actions:empty {
 		display: none;
-	}
-}
-
-/* Phone: an M3 bottom sheet. The chat stays visible above it, so the person
-   still sees where they knocked; the thumb reaches the one way out. */
-.m3Dialog.knockWaitDialog--sheet {
-	.MuiDialog-container {
-		align-items: flex-end;
-	}
-
-	.m3Dialog__surface {
-		max-height: calc(100% - 48px);
-		margin: 0;
-		border-radius: 28px 28px 0 0;
-		padding-bottom: calc(20px + env(safe-area-inset-bottom, 0px));
 	}
 }

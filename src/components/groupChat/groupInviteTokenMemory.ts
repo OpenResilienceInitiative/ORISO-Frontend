@@ -9,15 +9,18 @@
 const KEY = (seriesId: number | string) => `oriso.groupInviteToken.${seriesId}`;
 const memory = new Map<string, string>();
 
+/** True when the token survives a document load of this tab (#1684). */
 export const rememberGroupInviteToken = (
 	seriesId: number | string,
 	token: string
-) => {
+): boolean => {
 	memory.set(String(seriesId), token);
 	try {
 		window.sessionStorage.setItem(KEY(seriesId), token);
+		return true;
 	} catch {
 		/* memory only */
+		return false;
 	}
 };
 

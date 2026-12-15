@@ -1,16 +1,17 @@
 import * as React from 'react';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import CallRoundedIcon from '@mui/icons-material/CallRounded';
 import ExpandMoreRoundedIcon from '@mui/icons-material/ExpandMoreRounded';
-import {
-	CarimatMessageFrame,
-	CarimatMessageBubble
-} from '../carimat/CarimatMessageFrame';
-import { TypingDots } from '../pseudonym/BotMessageAnimation';
+import { CarimatMessageBubble } from '../carimat/CarimatMessageFrame';
 import { ErstantwortActionKind } from './erstantwortPayload';
 import { bausteinById } from './erstantwortCatalogue';
 import { ResolvedBaustein } from './erstantwortResolve';
+import {
+	ERSTANTWORT_STAGGER_MS,
+	ErstantwortMessageList,
+	useStaggeredReveal
+} from './ErstantwortMessageList';
 import '../pseudonym/PseudonymCard.styles.scss';
 import './ErstantwortSequence.styles.scss';
 
@@ -23,8 +24,9 @@ import './ErstantwortSequence.styles.scss';
  * Staged, not all at once, for a reason that is not decoration: this is a
  * ~10-bubble message that lands on someone who has just written about something
  * hard. Dropping ten paragraphs into the room in one frame reads as a wall of
- * terms and conditions. Revealing them at a human pace, each preceded by typing
- * dots, reads as somebody answering.
+ * terms and conditions. Each message is its own Carimat message; a short beat
+ * of typing dots precedes it and the bubble grows out of the dots (Frank,
+ * 04.12.: no slow typing-then-fade).
  *
  * Carimat is a **rendering identity, not a Matrix account** (ADR-018 §3) — the
  * name and avatar are drawn here, client-side. Nothing in this component joins
@@ -40,7 +42,7 @@ import './ErstantwortSequence.styles.scss';
 export interface ErstantwortSequenceProps {
 	bausteine: ResolvedBaustein[];
 	compactFaq?: boolean;
-	/** Delay between two bubbles. Also the typing-dots duration. */
+	/** Delay between two messages. */
 	staggerMs?: number;
 	/** Render everything at once — Storybook, tests, and re-renders of history. */
 	skipAnimation?: boolean;
@@ -64,7 +66,6 @@ export interface ErstantwortSequenceProps {
 	slots?: Record<string, React.ReactNode>;
 }
 
-const DEFAULT_STAGGER_MS = 1400;
 // Presentation only: the persisted text stays the source of every answer.
 const FAQ_IDS = new Set([
 	'whoReadsAlong',
@@ -259,7 +260,7 @@ const CombinedMessage = ({
 export const ErstantwortSequence: React.FC<ErstantwortSequenceProps> = ({
 	bausteine,
 	compactFaq = true,
-	staggerMs = DEFAULT_STAGGER_MS,
+	staggerMs = ERSTANTWORT_STAGGER_MS,
 	skipAnimation = false,
 	onFirstReveal,
 	onAction,
@@ -274,97 +275,51 @@ export const ErstantwortSequence: React.FC<ErstantwortSequenceProps> = ({
 	);
 	const total = bubbles.length;
 
-	/* How many bubbles have revealed so far. With the animation skipped every
-	   bubble is present from the first render, which is what history re-renders
-	   and Storybook need — nobody wants to sit through the stagger twice. */
-	const [revealed, setRevealed] = useState(skipAnimation ? total : 0);
-
-	/* Stashed in a ref so a fresh callback identity from the caller does not
-	   restart the sequence from bubble zero — the same trap TypewriterText
-	   documents in BotMessageAnimation.tsx. */
-	const onFirstRevealRef = useRef(onFirstReveal);
-	useEffect(() => {
-		onFirstRevealRef.current = onFirstReveal;
-	}, [onFirstReveal]);
-	const firstRevealFired = useRef(false);
-
-	useEffect(() => {
-		if (skipAnimation) {
-			setRevealed(total);
-			return;
-		}
-		setRevealed(0);
-		firstRevealFired.current = false;
-		if (!total) return;
-
-		const timers: number[] = [];
-		for (let index = 0; index < total; index += 1) {
-			timers.push(
-				window.setTimeout(
-					() =>
-						setRevealed((current) => Math.max(current, index + 1)),
-					staggerMs * (index + 1)
-				)
-			);
-		}
-		return () => timers.forEach((timer) => window.clearTimeout(timer));
-	}, [total, staggerMs, skipAnimation]);
-
-	useEffect(() => {
-		if (revealed < 1 || firstRevealFired.current) return;
-		firstRevealFired.current = true;
-		const callback = onFirstRevealRef.current;
-		if (callback) callback();
-	}, [revealed]);
-
-	const visible = bubbles.slice(0, revealed);
-	/* Typing dots stand in for the bubble that is still coming, so a short
-	   Baustein is not immediately followed by the next one out of nowhere. */
-	const isTyping = revealed < total;
+	const { revealed, animate } = useStaggeredReveal({
+		total,
+		staggerMs,
+		skipAnimation,
+		onFirstReveal
+	});
 
 	if (!total) return null;
 
-	return (
-		<CarimatMessageFrame
-			className="erstantwort"
-			subtitle={subtitle ?? t('erstantwort.subtitle')}
-			aria-live="polite"
-			data-testid="erstantwort-sequence"
-		>
-			{visible.map((bubble, index) =>
-				bubble.combined ? (
-					<CombinedMessage
-						key={bubble.key}
-						items={bubble.items}
-						slots={slots}
-						onAction={onAction}
-						topic={index === 0 ? name : undefined}
-					/>
-				) : (
-					<CarimatMessageBubble
-						key={bubble.key}
-						topic={index === 0 ? name : undefined}
-						className="erstantwort__bubble"
-					>
-						{bubble.items[0].headline && (
-							<h4 className="erstantwort__headline">
-								{bubble.items[0].headline}
-							</h4>
-						)}
-						<BausteinContent
-							baustein={bubble.items[0]}
-							slots={slots}
-							onAction={onAction}
-						/>
-					</CarimatMessageBubble>
-				)
-			)}
+	const bubbleFor = (bubble: Bubble, index: number) =>
+		bubble.combined ? (
+			<CombinedMessage
+				items={bubble.items}
+				slots={slots}
+				onAction={onAction}
+				topic={index === 0 ? name : undefined}
+			/>
+		) : (
+			<CarimatMessageBubble
+				topic={index === 0 ? name : undefined}
+				className="erstantwort__bubble"
+			>
+				{bubble.items[0].headline && (
+					<h4 className="erstantwort__headline">
+						{bubble.items[0].headline}
+					</h4>
+				)}
+				<BausteinContent
+					baustein={bubble.items[0]}
+					slots={slots}
+					onAction={onAction}
+				/>
+			</CarimatMessageBubble>
+		);
 
-			{isTyping && (
-				<CarimatMessageBubble className="erstantwort__bubble erstantwort__bubble--typing">
-					<TypingDots />
-				</CarimatMessageBubble>
-			)}
-		</CarimatMessageFrame>
+	return (
+		<ErstantwortMessageList
+			messages={bubbles.map((bubble, index) => ({
+				key: bubble.key,
+				content: bubbleFor(bubble, index)
+			}))}
+			revealed={revealed}
+			animate={animate}
+			subtitle={subtitle ?? t('erstantwort.subtitle')}
+			testId="erstantwort-sequence"
+		/>
 	);
 };

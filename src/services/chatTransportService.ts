@@ -63,6 +63,8 @@ export interface SendTextMessageOptions {
 	senderDisplayName?: string | null;
 	teamDiscussion?: boolean;
 	feedbackMailIntent?: boolean;
+	/** Refuse to send unless the Matrix room is encrypted (#2337). */
+	requireEncryptedRoom?: boolean;
 	matrixClientServiceOverride?: MatrixClientService | null;
 }
 
@@ -177,6 +179,7 @@ class ChatTransportService {
 		senderDisplayName,
 		teamDiscussion,
 		feedbackMailIntent,
+		requireEncryptedRoom,
 		matrixClientServiceOverride
 	}: SendTextMessageOptions): Promise<any> {
 		let resolvedMatrixRoomId = matrixRoomId;
@@ -212,7 +215,8 @@ class ChatTransportService {
 			{
 				replyToEventId: replyToEventId || null,
 				threadRootId: threadRootId || null,
-				mentionedUserIds
+				mentionedUserIds,
+				requireEncryptedRoom
 			}
 		);
 

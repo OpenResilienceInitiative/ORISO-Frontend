@@ -28,7 +28,6 @@
 import * as React from 'react';
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { SESSIONS_LIST_RESIZE } from './sessionsListResize.constants';
 import {
 	clampReveal,
 	heightFromDrag,
@@ -38,11 +37,13 @@ import {
 } from './verticalHandleMath';
 import {
 	clampWidth,
+	DEFAULT_EXPANDED_SNAP,
 	getToggledSidebarWidth,
 	HOLD_TO_COLLAPSE_MS,
 	isHoldGesture,
 	snapSessionsListWidth,
 	widthFromPointer,
+	type ExpandedSnap,
 	type ResizeAnchor
 } from './resizableHandleMath';
 
@@ -55,6 +56,11 @@ interface ResizableHandleCommonProps {
 	'scrollTargetRef'?: React.RefObject<HTMLDivElement | null>;
 	'minWidth'?: number;
 	'maxWidth'?: number;
+	/**
+	 * Session list only: the expanded floor and its snap midpoint, scaled with
+	 * the personal text size (`textScaledListBounds`). Defaults to the px bounds.
+	 */
+	'expandedSnap'?: ExpandedSnap;
 	'ariaLabel'?: string;
 	/** Extra class for placement; the base class carries the behaviour styles. */
 	'className'?: string;
@@ -107,6 +113,7 @@ const HorizontalResizableHandle: React.FC<HorizontalHandleProps> = ({
 	scrollTargetRef,
 	minWidth = 80,
 	maxWidth = 600,
+	expandedSnap = DEFAULT_EXPANDED_SNAP,
 	anchor = 'end',
 	snapping = true,
 	ariaLabel,
@@ -115,7 +122,7 @@ const HorizontalResizableHandle: React.FC<HorizontalHandleProps> = ({
 }) => {
 	const isScrollOnly = mode === 'scroll';
 	const { t } = useTranslation();
-	const { EXPANDED_MIN_WIDTH } = SESSIONS_LIST_RESIZE;
+	const EXPANDED_MIN_WIDTH = expandedSnap.expandedMin;
 	const [isDragging, setIsDragging] = useState(false);
 	const isDraggingRef = useRef(false);
 	const handleRef = useRef<HTMLDivElement | null>(null);
@@ -151,9 +158,9 @@ const HorizontalResizableHandle: React.FC<HorizontalHandleProps> = ({
 	const normalizeWidth = useCallback(
 		(width: number) =>
 			snapping
-				? snapSessionsListWidth(width, minWidth, maxWidth)
+				? snapSessionsListWidth(width, minWidth, maxWidth, expandedSnap)
 				: clampWidth(width, minWidth, maxWidth),
-		[maxWidth, minWidth, snapping]
+		[expandedSnap, maxWidth, minWidth, snapping]
 	);
 
 	const applyClientXToWidth = useCallback(

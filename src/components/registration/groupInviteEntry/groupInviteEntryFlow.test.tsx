@@ -842,6 +842,22 @@ describe('UserService#1662: the Gesprächskreis entry follows the circle’s gue
 		);
 	});
 
+	/* Stray characters behind the agency number (a link pasted into a
+	   sentence) made the server answer 400 and the app show the server-error
+	   page (Dev, 4 Dec 2026). */
+	it('asks with the agency number alone when the link carries "aid=19de"', async () => {
+		renderAt('?gcid=19.q2Vx8mK4TzJ1bR7n&aid=19de');
+
+		const account = await screen.findByTestId('account-data');
+		expect(account.dataset.entry).toBe('link');
+		expect(apiGetGroupInviteContext).toHaveBeenCalledWith(
+			19,
+			'19',
+			'q2Vx8mK4TzJ1bR7n'
+		);
+		expect(lastStage().loginParams).toBe('gcid=19.q2Vx8mK4TzJ1bR7n&aid=19');
+	});
+
 	it('TEMPORARY: only "Der Gruppe beitreten" without an account, no "Konto anlegen"', async () => {
 		circleMode = 'TEMPORARY';
 		renderAt(signedLink);

@@ -186,11 +186,6 @@ $card-border-grow: $list-item-selected-border-width - 1px;
 			color: var(--m3-on-surface-variant, #444748) !important;
 		}
 
-		// FE#2494: Supervision reads like Mail — grey, not the primary red.
-		.sessionsListItem__consultingTypeIcon--supervisionLabel {
-			color: var(--m3-secondary, #4c555f) !important;
-		}
-
 		// The master icons are grey already; the black-to-red filter above belongs
 		// to the older modality glyphs.
 		.sessionsListItem__consultingTypeIcon
@@ -1023,6 +1018,30 @@ $card-border-grow: $list-item-selected-border-width - 1px;
 		}
 	}
 
+	// Frank, 7 Dec 2026: a supervision row names two people, each with a
+	// role.
+	// The name is what the supervisor looks for: the role gives way first.
+	&__personName {
+		flex: 0 1 auto;
+		min-width: 0;
+		overflow: hidden;
+		white-space: nowrap;
+		text-overflow: ellipsis;
+	}
+
+	&__personRole {
+		flex: 0 1000 auto;
+		min-width: 0;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		margin-left: 6px;
+		font-size: 0.75rem;
+		font-weight: $font-weight-regular;
+		letter-spacing: 0.4px;
+		color: $session-postcode-color;
+		white-space: nowrap;
+	}
+
 	&__activeLabel {
 		padding: 0 8px;
 		height: 16px;
@@ -1131,38 +1150,6 @@ $card-border-grow: $list-item-selected-border-width - 1px;
 			height: 38px;
 		}
 
-		/* #1306: the supervisor's row reads "Supervision" where the
-		   consulting type would be. Same shape as --liveChat (icon + word,
-		   kept inside the card), with one difference: the label TRUNCATES.
-		   "Supervision" fits, but a longer translation must not push the
-		   date out of the card — the description stays on `title`. */
-		&--supervision {
-			min-width: 0;
-			align-items: center;
-
-			svg {
-				width: $icon-size-small;
-				height: $icon-size-small;
-				flex-shrink: 0;
-
-				* {
-					fill: var(--m3-secondary, $secondary);
-				}
-			}
-		}
-
-		&--supervisionLabel {
-			font-family: $font-family-sans-serif;
-			font-size: 14px;
-			font-weight: 500;
-			color: var(--m3-secondary, #4c555f);
-			line-height: 20px;
-			overflow: hidden;
-			text-overflow: ellipsis;
-			white-space: nowrap;
-			max-width: 11ch;
-		}
-
 		&--liveChat {
 			// Centre icon and word on each other (FE#2182), as --nearby and
 			// --directLink do; the base rule's `end` hangs them from a shared
@@ -1243,38 +1230,6 @@ $card-border-grow: $list-item-selected-border-width - 1px;
 		&--internal,
 		&--selfHelp {
 			height: 38px;
-		}
-
-		/* #1306: the supervisor's row reads "Supervision" where the
-		   consulting type would be. Same shape as --liveChat (icon + word,
-		   kept inside the card), with one difference: the label TRUNCATES.
-		   "Supervision" fits, but a longer translation must not push the
-		   date out of the card — the description stays on `title`. */
-		&--supervision {
-			min-width: 0;
-			align-items: center;
-
-			svg {
-				width: $icon-size-small;
-				height: $icon-size-small;
-				flex-shrink: 0;
-
-				* {
-					fill: var(--m3-secondary, $secondary);
-				}
-			}
-		}
-
-		&--supervisionLabel {
-			font-family: $font-family-sans-serif;
-			font-size: 14px;
-			font-weight: 500;
-			color: var(--m3-secondary, #4c555f);
-			line-height: 20px;
-			overflow: hidden;
-			text-overflow: ellipsis;
-			white-space: nowrap;
-			max-width: 11ch;
 		}
 
 		&--liveChat {
@@ -1895,8 +1850,7 @@ $card-border-grow: $list-item-selected-border-width - 1px;
 
 	.sessionsListItem__consultingTypeIcon--nearbyLabel,
 	.sessionsListItem__consultingTypeIcon--internalLabel,
-	.sessionsListItem__consultingTypeIcon--selfHelpLabel,
-	.sessionsListItem__consultingTypeIcon--supervisionLabel {
+	.sessionsListItem__consultingTypeIcon--selfHelpLabel {
 		color: var(--m3-on-primary-fixed-variant, #930008) !important;
 	}
 
@@ -1910,8 +1864,7 @@ $card-border-grow: $list-item-selected-border-width - 1px;
 
 		.sessionsListItem__consultingTypeIcon--nearbyLabel,
 		.sessionsListItem__consultingTypeIcon--internalLabel,
-		.sessionsListItem__consultingTypeIcon--selfHelpLabel,
-		.sessionsListItem__consultingTypeIcon--supervisionLabel {
+		.sessionsListItem__consultingTypeIcon--selfHelpLabel {
 			color: var(
 				--oriso-primary-text,
 				var(--m3-primary, #ffb4aa)
@@ -2192,4 +2145,51 @@ $card-border-grow: $list-item-selected-border-width - 1px;
 	color: var(--md-sys-color-on-surface-variant, #49454f);
 	background: var(--md-sys-color-surface-container-high, #ece6f0);
 	white-space: nowrap;
+}
+
+// The counsellor's line: name and role side by side, the role gives way first.
+.sessionCard .sessionCard__name > .sessionsListItem__username--people {
+	display: flex;
+	align-items: baseline;
+	min-width: 0;
+}
+
+// The advice seeker's line under the counsellor (supervision row): one line,
+// the role gives way before the name does.
+.sessionCard .sessionCard__preview > .sessionsListItem__supervisionAsker {
+	display: flex;
+	align-items: baseline;
+	min-width: 0;
+	white-space: nowrap;
+
+	// One preview line high, so it sits beside the avatar and above the
+	// marks' reserve instead of being pushed narrow by it.
+	height: var(--card-preview-line);
+	font-size: var(--session-preview-font-size, 12px);
+	line-height: var(--card-preview-line);
+	letter-spacing: 0.25px;
+	color: var(--session-preview-color, var(--m3-on-surface, #1e1e1e));
+
+	.sessionsListItem__personName {
+		font-weight: $font-weight-medium;
+	}
+
+	// Read row: like the counsellor's name above it.
+	&.sessionsListItem__supervisionAsker--read .sessionsListItem__personName {
+		font-weight: $font-weight-regular;
+	}
+}
+
+/* The deletion date is longer than the row's other marks: on a phone it
+   takes a second line inside the card instead of running out on the left,
+   and ends in an ellipsis beyond that (card text contract, AGENTS.md). */
+.sessionsListItem__liveChatDeletion {
+	flex: 0 1 auto;
+	min-width: 0;
+	white-space: normal;
+	display: -webkit-box;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 2;
+	line-clamp: 2;
+	overflow: hidden;
 }

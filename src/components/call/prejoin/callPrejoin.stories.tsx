@@ -256,9 +256,12 @@ const expectReleased = () =>
 const expectBottomSheet = async (canvasElement: HTMLElement) => {
 	const surface = await dialog(canvasElement);
 	const view = canvasElement.ownerDocument.defaultView!;
-	const box = surface.getBoundingClientRect();
-	await expect(Math.round(box.bottom)).toBe(view.innerHeight);
-	await expect(Math.round(box.width)).toBe(view.innerWidth);
+	// The house bottom sheet slides up (B14): measure once it has arrived.
+	await waitFor(() => {
+		const box = surface.getBoundingClientRect();
+		expect(Math.round(box.bottom)).toBe(view.innerHeight);
+		expect(Math.round(box.width)).toBe(view.innerWidth);
+	});
 	await expect(surface.scrollWidth).toBeLessThanOrEqual(
 		surface.clientWidth + 1
 	);

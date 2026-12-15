@@ -152,6 +152,12 @@ describe('Login registration keeps the group invitation (#1499)', () => {
 
 		expectInvite(stageLayoutProps.registrationUrl);
 	});
+
+	it('names the agency by its number when the link carries stray characters behind it', () => {
+		renderInviteLogin('?gcid=1017&aid=42de');
+
+		expectInvite(stageLayoutProps.registrationUrl);
+	});
 });
 
 describe('authenticated self-help appointment entry uses fresh roles', () => {

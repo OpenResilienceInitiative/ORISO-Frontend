@@ -1,7 +1,4 @@
-import {
-	MatrixBootstrapThrottledError,
-	retryMatrixBootstrap
-} from '../../services/matrixBootstrapRetry';
+import { superviseMatrixBootstrap } from '../../services/matrixBootstrapSupervisor';
 import { clearLoginRecoveryPassword } from '../../services/loginRecoveryHandoff';
 import { RecoveryKeySaveReminder } from '../E2EEncryptionSupportBanner/RecoveryKeySaveReminder';
 import * as React from 'react';
@@ -58,6 +55,7 @@ import {
 import './authenticatedApp.styles';
 import './navigation.styles';
 import { requestPermissions } from '../../utils/notificationHelpers';
+import { pruneEndedAppointmentReminders } from '../../api/appointmentReminder';
 import { useNotificationPermission } from '../../hooks/useNotificationPermission';
 import { useAuthenticatedChatRecovery } from '../../hooks/useAuthenticatedChatRecovery';
 import { usePendingGroupChatJoin } from '../../hooks/usePendingGroupChatJoin';
@@ -88,7 +86,6 @@ import {
 	markConsultantLoginBlocked
 } from '../auth/consultantLoginBlock';
 import { appConfig } from '../../utils/appConfig';
-import { withTimeout } from '../../utils/promiseTimeout';
 
 interface AuthenticatedAppProps {
 	onAppReady: Function;
@@ -133,6 +130,10 @@ export const AuthenticatedApp = ({
 			!isAccountSetupPending(userData) &&
 			!userData.temporaryAccount
 	);
+	// ADR-042 §5: reminders of appointments that have ended leave the device.
+	useEffect(() => {
+		pruneEndedAppointmentReminders();
+	}, []);
 	const mounted = useRef(true);
 	const [mountedSession] = useState(getAppSessionScope);
 	const [peerExitPath, setPeerExitPath] = useState<string | null>(null);
@@ -310,7 +311,10 @@ export const AuthenticatedApp = ({
 								mounted.current &&
 								!controller.signal.aborted &&
 								getCurrentAuthSubject() === subject;
-							const startMatrix = async (signal: AbortSignal) => {
+							const startMatrix = async (
+								signal: AbortSignal,
+								published: () => void
+							) => {
 								const isActive = () =>
 									!signal.aborted && isCurrent();
 								const loginData = await getMatrixAccessToken();
@@ -353,6 +357,7 @@ export const AuthenticatedApp = ({
 								}
 
 								setMatrixClientService(clientService);
+								published();
 								markHandoverMilestone('chat');
 								(window as any).callContext = callContext;
 
@@ -377,29 +382,6 @@ export const AuthenticatedApp = ({
 								matrixLiveEventBridge.initialize(client);
 								markHandoverMilestone('liveEvents');
 							};
-							const connect = async () => {
-								if (!isCurrent()) return;
-								const attempt = new AbortController();
-								const cancelAttempt = () => attempt.abort();
-								controller.signal.addEventListener(
-									'abort',
-									cancelAttempt,
-									{ once: true }
-								);
-								try {
-									await withTimeout(
-										startMatrix(attempt.signal),
-										15_000,
-										'Matrix bootstrap timed out'
-									);
-								} finally {
-									controller.signal.removeEventListener(
-										'abort',
-										cancelAttempt
-									);
-									cancelAttempt();
-								}
-							};
 							const reportMatrixFailure = (error: unknown) => {
 								if (isCurrent()) {
 									clearLoginRecoveryPassword();
@@ -409,27 +391,21 @@ export const AuthenticatedApp = ({
 									);
 								}
 							};
-							try {
-								await connect();
-							} catch (error) {
-								if (
-									error instanceof
-									MatrixBootstrapThrottledError
-								) {
-									// The pending sign-in password has its own expiry and
-									// is still needed if the resumed client restores keys.
-									void retryMatrixBootstrap(
-										connect,
-										error,
-										controller.signal
-									).catch(reportMatrixFailure);
-								} else {
-									reportMatrixFailure(error);
-								}
-							}
+							// The app stops waiting for chat after 15 s, but a slower
+							// start keeps running so sync still begins (#2868). The
+							// pending sign-in password has its own expiry and is still
+							// needed if a resumed client restores keys.
+							const bootstrap = superviseMatrixBootstrap(
+								startMatrix,
+								{ signal: controller.signal, isCurrent }
+							);
+							bootstrap.settled.catch(reportMatrixFailure);
+							await bootstrap.waited;
 
-							/* Without chat (no homeserver, or a failed bootstrap)
-							   these steps are over, not pending. */
+							/* Without chat (no homeserver, a failed bootstrap, or a
+							   start still running after 15 s) these steps are over,
+							   not pending; a late client is published like one
+							   after a throttled login. */
 							markHandoverMilestone('chat');
 							markHandoverMilestone('liveEvents');
 							await entryScreens;

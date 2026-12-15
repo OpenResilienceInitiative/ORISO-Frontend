@@ -54,6 +54,7 @@ export class PersonChangeRefusedError extends Error {
 export interface ChangePersonInput {
 	reason?: string;
 	/** #2494 *6: tell the advice seeker about a replacement. */
+	temporary?: boolean;
 	notifyClient?: boolean;
 }
 

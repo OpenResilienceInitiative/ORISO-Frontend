@@ -3622,3 +3622,30 @@ describe('SessionStream typing indicator', () => {
 		expect(typingUserIds()).toEqual([PEER]);
 	});
 });
+
+describe('SessionStream supervision lookup (ADR-008, per 1:1 case)', () => {
+	beforeEach(() => mocks.getSessionSupervisors.mockClear());
+	afterEach(cleanup);
+
+	it('asks with the session id of a 1:1 case', async () => {
+		renderSessionStream({
+			isGroup: false,
+			userData: consultantUserData as any
+		});
+		await waitFor(() =>
+			expect(mocks.getSessionSupervisors).toHaveBeenCalledWith(1)
+		);
+	});
+
+	it('never asks with a group chat id, which can name an unrelated case', async () => {
+		renderSessionStream({
+			isGroup: true,
+			userData: consultantUserData as any
+		});
+		// The 1:1 case above resolves in the same tick; give the group the same.
+		await act(async () => {
+			await Promise.resolve();
+		});
+		expect(mocks.getSessionSupervisors).not.toHaveBeenCalled();
+	});
+});

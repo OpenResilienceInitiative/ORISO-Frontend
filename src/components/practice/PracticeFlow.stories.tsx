@@ -808,7 +808,13 @@ export const MailCounselling: Story = {
 		await sendReplyWhereVisible(mainPane(), reply);
 		await expectStep(4, 4);
 		await waitFor(() => {
-			const conversation = within(mainPane());
+			// The timeline only: the hidden arrival announcement above it
+			// repeats the answer's text for screen readers (#2871).
+			const conversation = within(
+				mainPane().querySelector<HTMLElement>(
+					'#session-scroll-container'
+				)!
+			);
 			expect(conversation.getByText(reply)).toBeVisible();
 			expect(
 				conversation.getByText(/Vielen Dank für Ihre Antwort/)
@@ -1189,16 +1195,26 @@ export const Supervision: Story = {
 					{ name: 'Zum Kalender hinzufügen' },
 					SLOW
 				);
-				await expect(
-					within(popover).getByRole('link', {
-						name: 'Google Kalender'
-					})
-				).toBeVisible();
-				await expect(
-					within(popover).getByRole('link', {
-						name: 'Outlook Kalender'
-					})
-				).toBeVisible();
+				// The dialog is in the accessibility tree from the first frame of
+				// its reveal animation, which starts at opacity 0.
+				await waitFor(
+					() =>
+						expect(
+							within(popover).getByRole('link', {
+								name: 'Google Kalender'
+							})
+						).toBeVisible(),
+					SLOW
+				);
+				await waitFor(
+					() =>
+						expect(
+							within(popover).getByRole('link', {
+								name: 'Outlook Kalender'
+							})
+						).toBeVisible(),
+					SLOW
+				);
 				await userEvent.keyboard('{Escape}');
 				await waitFor(() => expect(popover).not.toBeVisible(), SLOW);
 				await nextWhereVisible();

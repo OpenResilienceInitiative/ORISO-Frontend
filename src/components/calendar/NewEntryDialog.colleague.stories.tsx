@@ -46,6 +46,36 @@ const body = () => within(document.body);
 /** As before: a counselling conversation is chosen. */
 export const WithAdviceSeeker: Story = {};
 
+/**
+ * US#1849: the colleague picker shows each colleague as every counsellor
+ * in ORISO: the motif they picked (A. Kaya, owl), else their initials on
+ * the brand circle (E. Demir), never an advice seeker's derived animal.
+ */
+export const ColleaguePickerAvatars: Story = {
+	play: async () => {
+		await userEvent.click(
+			await body().findByRole('radio', { name: 'Kolleg:in' })
+		);
+		await userEvent.click(
+			await body().findByRole('combobox', { name: 'Kolleg:in' })
+		);
+		const avatarOf = async (name: string) =>
+			(
+				await body().findByRole('option', {
+					name: new RegExp(`^${name}`)
+				})
+			).querySelector<HTMLElement>('[data-testid="counsellor-avatar"]');
+		await waitFor(async () =>
+			expect(
+				(await avatarOf('A. Kaya'))?.getAttribute('data-avatar-kind')
+			).toBe('ICON')
+		);
+		await expect(
+			(await avatarOf('E. Demir'))?.getAttribute('data-avatar-kind')
+		).toBe('INITIALS');
+	}
+};
+
 /** "Kolleg:in" chosen: the colleague list replaces "Beratung". */
 export const WithColleague: Story = {
 	play: async ({ args }) => {

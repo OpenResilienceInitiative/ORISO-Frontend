@@ -42,9 +42,8 @@ import {
 	ChatMenuDropdownNote,
 	handleMenuKeyDown
 } from '../chatMenuDropdown/ChatMenuDropdown';
-import { initialsOf } from './CalendarEntryPeek';
-import { COLLEAGUE_AVATAR_CLASS, avatarToneClass } from './calendarAvatar';
-import { CalendarPersonAvatar } from './CalendarPersonAvatar';
+import { avatarToneClass } from './calendarAvatar';
+import { CalendarPersonAvatar, ColleagueAvatar } from './CalendarPersonAvatar';
 import { AVATAR_SIZES } from '../pseudonym/avatarSizes';
 import {
 	APPOINTMENT_KINDS,
@@ -56,6 +55,7 @@ import {
 	type Colleague,
 	type CalendarPersonAvatar as CalendarPersonAvatarIdentity
 } from './calendarModel';
+import { groupStatusLines } from './groupAppointment';
 import { CalendarEntryGlyph, FacetIcon, facetOf } from './CalendarEntryGlyph';
 import type { EntryAction, MoveProposal } from './calendarActions';
 import { type CalendarViewName, type ViewSwitcherStyle } from './calendarViews';
@@ -68,6 +68,8 @@ import {
 	type TimeWindow,
 	type WorkEdge
 } from './calendarWorkingHours';
+/** The avatar in a row of the people menu (`.calendarPeopleMenu__avatar`). */
+const PEOPLE_MENU_AVATAR_PX = 28;
 
 /** "Sie und <Name>": the small stacked avatars, as before. */
 const MINI_AVATAR_PX = 22;
@@ -603,7 +605,11 @@ export const useEntryActionText = (
 					? t('calendar.entryMenu.chatSub', { name })
 					: undefined;
 			case 'join':
-				return t('calendar.entryMenu.joinSub');
+				return t(
+					entry.group
+						? 'calendar.groupAppointment.joinSub'
+						: 'calendar.entryMenu.joinSub'
+				);
 			case 'move':
 				return t('calendar.entryMenu.moveSub');
 			case 'propose':
@@ -613,6 +619,8 @@ export const useEntryActionText = (
 						})
 					: undefined;
 			case 'cancel':
+				if (entry.group)
+					return t('calendar.groupAppointment.cancelSub');
 				if (entry.meeting)
 					return t('calendar.meeting.cancelSub', { name });
 				return name
@@ -679,12 +687,17 @@ export const EntryMenuContent = ({
 	// Who it is with, in the avatar tone ORISO gives that name: the
 	// colleague or the advice seeker of an appointment; other entries show
 	// their kind (prototype v17).
+	// A group appointment's title names no person (UserService#1845).
 	const person =
 		colleague?.displayName ??
-		(entry.type === 'appointment' ? entry.title : undefined);
+		(entry.type === 'appointment' && !entry.group
+			? entry.title
+			: undefined);
 	// One's own appointment: "Sie und <Name>", both avatars stacked.
 	const partner =
-		!colleague && entry.type === 'appointment' ? entry.title : undefined;
+		!colleague && entry.type === 'appointment' && !entry.group
+			? entry.title
+			: undefined;
 	// The move / proposal form is a dialog and may carry a heading; the
 	// action list is a menu and may not.
 	const header = (
@@ -694,7 +707,8 @@ export const EntryMenuContent = ({
 					<CalendarPersonAvatar
 						className="calendarMenu__avatar"
 						name={person}
-						avatar={colleague ? undefined : entry.avatar}
+						avatar={entry.avatar}
+						colleague={colleague}
 						size={AVATAR_SIZES.session}
 					/>
 				) : (
@@ -782,6 +796,9 @@ export const EntryMenuContent = ({
 								})}
 					</ChatMenuDropdownNote>
 				)}
+			{groupStatusLines(entry, t).map((line) => (
+				<ChatMenuDropdownNote key={line}>{line}</ChatMenuDropdownNote>
+			))}
 			{entry.type === 'group' && (
 				<ChatMenuDropdownNote>
 					{t('calendar.entryMenu.groupHint')}
@@ -1627,14 +1644,13 @@ const PersonRow = ({
 	on,
 	name,
 	secondaryLabel,
-	avatar,
-	toneClass
+	avatar
 }: {
 	on: boolean;
 	name: string;
 	secondaryLabel?: string;
-	avatar: string;
-	toneClass: string;
+	/** The person's avatar, already in `calendarPeopleMenu__avatar`. */
+	avatar: React.ReactNode;
 }) => (
 	<>
 		<span
@@ -1643,12 +1659,7 @@ const PersonRow = ({
 		>
 			{on && <CheckIcon />}
 		</span>
-		<span
-			className={`calendarPeopleMenu__avatar ${toneClass}`}
-			aria-hidden="true"
-		>
-			{avatar}
-		</span>
+		{avatar}
 		<ChatMenuDropdownItemContent
 			title={name}
 			description={secondaryLabel}
@@ -1697,8 +1708,14 @@ export const PeopleMenuContent = ({
 				<PersonRow
 					on
 					name={t('navigation.booking.events')}
-					avatar={t('calendar.people.meAvatar')}
-					toneClass={avatarToneClass('', true)}
+					avatar={
+						<span
+							className={`calendarPeopleMenu__avatar ${avatarToneClass('', true)}`}
+							aria-hidden="true"
+						>
+							{t('calendar.people.meAvatar')}
+						</span>
+					}
 				/>
 			</ChatMenuDropdownItem>
 			{colleagues.length === 0 && (
@@ -1738,8 +1755,13 @@ export const PeopleMenuContent = ({
 									on={on}
 									name={c.displayName}
 									secondaryLabel={secondaryLabel}
-									avatar={initialsOf(c.displayName)}
-									toneClass={COLLEAGUE_AVATAR_CLASS}
+									avatar={
+										<ColleagueAvatar
+											className="calendarPeopleMenu__avatar"
+											colleague={c}
+											size={PEOPLE_MENU_AVATAR_PX}
+										/>
+									}
 								/>
 							</ChatMenuDropdownItem>
 						);

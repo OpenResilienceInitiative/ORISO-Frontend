@@ -1,9 +1,13 @@
-import { localizedText } from '../../addons/addonLink';
+import { localizedText, sanitizeAddonParams } from '../../addons/addonLink';
 import {
 	getEventDescriptor,
 	requiresExactActionPath
 } from './eventDescriptors';
-import { EventActionParams } from './eventDescriptors/types';
+import {
+	AddonActionLink,
+	AddonNotificationAction,
+	EventActionParams
+} from './eventDescriptors/types';
 
 type Identifier = string | number | null;
 
@@ -49,6 +53,8 @@ export const EVENT_PARAM_KEYS = [
 	// #1714: accepted before the backend emits it, like `matrixEventId`;
 	// absent today, so the wording stays neutral.
 	'accessType',
+	// #2934: the case went back to a counsellor who had it before.
+	'handBack',
 	'threadRootId',
 	'mentioned',
 	'seriesId',
@@ -76,6 +82,9 @@ export const EVENT_PARAM_KEYS = [
 	'important',
 	'title',
 	'text',
+	// At most two buttons of the add-on: label per locale, app, slot and a
+	// few ids as params (never content; the feed is stored in plaintext).
+	'actions',
 	// FE#2252: the invitation a "Neuen Link anfragen" is about
 	// (direct_invitation.renewal_requested), for "Neuen Link senden".
 	'linkId',
@@ -118,7 +127,8 @@ const webUrl = (value: unknown): string | undefined => {
 	}
 };
 
-const localizedTexts = (value: unknown): Record<string, string> | undefined => {
+/** The non-blank string values of an object: texts per locale, or add-on params. */
+const stringEntries = (value: unknown): Record<string, string> | undefined => {
 	if (!value || typeof value !== 'object' || Array.isArray(value)) {
 		return undefined;
 	}
@@ -130,6 +140,20 @@ const localizedTexts = (value: unknown): Record<string, string> | undefined => {
 	);
 	return Object.keys(texts).length ? texts : undefined;
 };
+
+const MAX_ADDON_ACTIONS = 2;
+
+/** An add-on button as UserService stores it, before parsing. */
+interface StoredAddonAction {
+	label?: unknown;
+	target?: unknown;
+}
+
+interface StoredAddonTarget {
+	appId?: unknown;
+	slot?: unknown;
+	params?: unknown;
+}
 
 /** Parse only the known, non-content fields accepted by action-target resolvers. */
 export const parseEventActionParams = (raw: unknown): EventActionParams => {
@@ -195,6 +219,9 @@ export const parseEventActionParams = (raw: unknown): EventActionParams => {
 	if (source.accessType === 'CO_ACCESS' || source.accessType === 'TAKEOVER') {
 		params.accessType = source.accessType;
 	}
+	if (source.handBack === true) {
+		params.handBack = true;
+	}
 	const clientConsent = asNullableString(source.clientConsent);
 	if (
 		clientConsent === 'OPT_IN' ||
@@ -238,10 +265,33 @@ export const parseEventActionParams = (raw: unknown): EventActionParams => {
 	if (typeof source.important === 'boolean') {
 		params.important = source.important;
 	}
-	const addonTitle = localizedTexts(source.title);
+	const addonTitle = stringEntries(source.title);
 	if (addonTitle) params.addonTitle = addonTitle;
-	const addonText = localizedTexts(source.text);
+	const addonText = stringEntries(source.text);
 	if (addonText) params.addonText = addonText;
+	const addonActions = (Array.isArray(source.actions) ? source.actions : [])
+		.slice(0, MAX_ADDON_ACTIONS)
+		.flatMap((raw): AddonNotificationAction[] => {
+			// Object() turns anything into an object without asserting its shape.
+			const action: StoredAddonAction = Object(raw);
+			const target: StoredAddonTarget = Object(action.target);
+			const label = stringEntries(action.label);
+			const appId = asNullableString(target.appId);
+			const slot = asNullableString(target.slot);
+			return label && appId && slot
+				? [
+						{
+							label,
+							appId,
+							slot,
+							params: sanitizeAddonParams(
+								stringEntries(target.params)
+							)
+						}
+					]
+				: [];
+		});
+	if (addonActions.length) params.addonActions = addonActions;
 	return params;
 };
 
@@ -292,6 +342,10 @@ export const toInterpolationValues = (
 			values[key] = value;
 		}
 	});
+	// #2934: the only boolean the wording reads; strings are what templates take.
+	if (params?.handBack === true) {
+		values.handBack = 'true';
+	}
 	// The team-discussion template renders {{senderDisplayName}} — fall back
 	// to the plain sender label, and always define the key so a missing
 	// value renders empty instead of a raw "{{senderDisplayName}}".
@@ -378,3 +432,21 @@ export const resolveEndedCallConversationPath = (
 		{ ...item, eventType: 'call.ended' },
 		sessionsBasePath
 	);
+
+/**
+ * The add-on's own buttons of an add-on notification, each with the path it opens; empty for
+ * every other notification and for add-on notifications without buttons.
+ */
+export const resolveAddonNotificationActions = (
+	item: NotificationActionInput | null | undefined,
+	sessionsBasePath: string
+): AddonActionLink[] => {
+	if (!item) return [];
+	const target = getEventDescriptor(item.eventType).resolveActionTarget({
+		...item.params,
+		actionPath: item.actionPath,
+		sourceSessionId: item.sourceSessionId ?? item.params?.sourceSessionId,
+		sessionsBasePath
+	});
+	return target.kind === 'addon' ? target.actions : [];
+};

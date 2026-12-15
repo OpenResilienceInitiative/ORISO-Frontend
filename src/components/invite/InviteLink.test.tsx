@@ -30,7 +30,6 @@ import {
 import { apiGetAnonymousEnquiryDetails } from '../../api/apiGetAnonymousEnquiryDetails';
 import { apiGetInviteLinkContext } from '../../api/apiGetInviteLinkContext';
 import { apiFinishAnonymousConversation } from '../../api/apiFinishAnonymousConversation';
-import { slugifyNameFragment } from '../../utils/askerName';
 import { setTokenExpiryInLocalStorage } from '../sessionCookie/accessSessionLocalStorage';
 
 vi.mock('../../api/apiRedeemInviteLink', async () => {
@@ -823,23 +822,20 @@ describe('InviteLink on-arrival redeem without a context', () => {
 		expect(userId).not.toMatch(/^anon/i);
 	});
 
-	it('names the guest with the display spelling of the same roll, never anon_', async () => {
+	/* #2988 (Frank, 11 Dec 2026): one identity. The session alias is the
+	   redeemed User-ID itself — the exact login string — not a three-word
+	   display spelling of the same roll. */
+	it('names the guest with the redeemed User-ID itself, never a second name', async () => {
 		renderInvite();
 
 		await waitFor(() =>
 			expect(assignInviteSessionDisplayName).toHaveBeenCalled()
 		);
 		const userId = vi.mocked(redeemInviteLink).mock.calls[0][1]!;
-		const [, , identity] = vi.mocked(assignInviteSessionDisplayName).mock
+		const [, alias] = vi.mocked(assignInviteSessionDisplayName).mock
 			.calls[0];
-		expect(identity?.displayName).toBeTruthy();
-		expect(identity?.displayName).not.toMatch(/anon|Anonym/i);
-		/* Same identity: the handle is built from its animal and name. */
-		expect(
-			userId.startsWith(`${slugifyNameFragment(identity!.animalLabel)}_`)
-		).toBe(true);
-		expect(userId).toContain(slugifyNameFragment(identity!.name));
-		expect(identity!.displayName).toContain(identity!.name);
+		expect(userId).toMatch(GENERATOR_HANDLE);
+		expect(alias).toBe(userId);
 		await waitFor(() =>
 			expect(screen.getByTestId('live-chat-entry-room')).toBeTruthy()
 		);

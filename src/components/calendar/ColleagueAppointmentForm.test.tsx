@@ -5,6 +5,7 @@ import {
 	fireEvent,
 	render,
 	screen,
+	waitFor,
 	within
 } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
@@ -58,6 +59,14 @@ vi.mock('../form/OrisoDatePicker', () => ({
 			}
 		/>
 	)
+}));
+/* The motif loads asynchronously; resolve it at once so a test can tell a
+   picked motif from initials (US#1849, review r4855335421). */
+vi.mock('../../utils/pseudonymGenerator', async (importOriginal) => ({
+	...(await importOriginal<
+		typeof import('../../utils/pseudonymGenerator')
+	>()),
+	renderAvatarSvg: async () => '<svg data-motif="test"></svg>'
 }));
 vi.mock('../form/OrisoCalendar', () => ({
 	OrisoCalendar: () => null
@@ -374,5 +383,36 @@ describe('an appointment over midnight (Frank, 2026-12-04)', () => {
 		expect(screen.getByRole('alert').textContent).toBe(
 			'calendar.dialog.error.tooLong'
 		);
+	});
+});
+
+describe('the colleague picker shows each colleague’s own avatar (US#1849)', () => {
+	it('shows the picked motif, else initials on the counsellor circle, never a derived animal', async () => {
+		open({
+			colleagues: [
+				{
+					...COLLEAGUES[0],
+					avatar: { avatarKind: 'ICON', avatarId: 'owl' }
+				},
+				COLLEAGUES[1]
+			]
+		});
+		fireEvent.click(withColleague());
+		fireEvent.mouseDown(
+			screen.getByRole('combobox', { name: 'calendar.dialog.colleague' })
+		);
+		const avatarOf = (name: string) =>
+			screen
+				.getByRole('option', { name: new RegExp(`^${name}`) })
+				.querySelector('[data-testid="counsellor-avatar"]');
+		await waitFor(() =>
+			expect(
+				avatarOf('Kai Colleague')!.getAttribute('data-avatar-id')
+			).toBe('owl')
+		);
+		expect(avatarOf('Far Colleague')).not.toBeNull();
+		expect(
+			avatarOf('Far Colleague')!.getAttribute('data-avatar-kind')
+		).toBe('INITIALS');
 	});
 });

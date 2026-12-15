@@ -247,6 +247,7 @@ export const PracticeCallStageView = ({
 				onExpand={onExpand}
 				tourTarget={PRACTICE_CALL_TARGETS.dock}
 				expandTourTarget={PRACTICE_CALL_TARGETS.expand}
+				positionKey="practice-call"
 				{...DOCK_TAKES_FOCUS}
 			/>
 		);

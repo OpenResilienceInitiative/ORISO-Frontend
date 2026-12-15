@@ -1,5 +1,6 @@
 import * as React from 'react';
 import { useEffect, useRef, useState } from 'react';
+import type { UserDataInterface } from '../../globalState/interfaces/UserDataInterface';
 import {
 	AUTHORITIES,
 	ConsultingTypesContext,
@@ -92,6 +93,7 @@ export function NavigationStoryProviders({
 	role,
 	liveChatViaSidebar = true,
 	displayViaSidebar,
+	languageViaSidebar,
 	tenantSettings,
 	appointmentFeatureEnabled = false,
 	languageOptions = ['de', 'en'],
@@ -113,6 +115,8 @@ export function NavigationStoryProviders({
 	 * UserService that does not send it yet — which counts as pinned.
 	 */
 	displayViaSidebar?: boolean | null;
+	/** "Sprache in der Menüleiste"; left out = field absent = pinned. */
+	languageViaSidebar?: boolean | null;
 	/** Extra Träger settings, e.g. "Direkteinladung erlauben" (#1894). */
 	tenantSettings?: Record<string, unknown>;
 	children: React.ReactNode;
@@ -126,9 +130,17 @@ export function NavigationStoryProviders({
 						appointmentFeatureEnabled
 					}
 				: { ...askerUserData, appointmentFeatureEnabled };
-		return displayViaSidebar === undefined
-			? base
-			: { ...base, displayViaSidebar };
+		// Left out, a pin is absent from the profile, like a UserService
+		// that does not send it yet.
+		const pins: Pick<
+			UserDataInterface,
+			'displayViaSidebar' | 'languageViaSidebar'
+		> = {};
+		if (displayViaSidebar !== undefined)
+			pins.displayViaSidebar = displayViaSidebar;
+		if (languageViaSidebar !== undefined)
+			pins.languageViaSidebar = languageViaSidebar;
+		return { ...base, ...pins };
 	});
 
 	/*

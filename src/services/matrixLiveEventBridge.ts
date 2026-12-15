@@ -6,6 +6,7 @@ import {
 	SYSTEM_NOTIFICATION_PREFIX
 } from '../components/message/messageConstants';
 import { isSettledCall } from './settledCalls';
+import { isCallRoom } from './callRoom';
 
 /**
  * P2 feed-update signal (ADR-020). UserService emits this content-free Matrix
@@ -20,6 +21,7 @@ export const FEED_UPDATE_EVENT_TYPE = 'org.oriso.feed.updated';
 export const FEED_UPDATE_BRIDGE_EVENT = 'feedUpdated';
 
 const CALL_INVITE_FRESHNESS_SECONDS = 10;
+
 const MAX_LIVE_CALL_INVITE_LIFETIME_MS = 60_000;
 
 type CallManagerModule = typeof import('./CallManager');
@@ -374,7 +376,7 @@ export class MatrixLiveEventBridge {
 	): void {
 		switch (event.getType()) {
 			case 'm.room.message':
-				if (!fromDecryptionRetry) {
+				if (!fromDecryptionRetry && !isCallRoom(room)) {
 					this.handleRoomMessage(event, room);
 				}
 				break;
@@ -382,8 +384,9 @@ export class MatrixLiveEventBridge {
 			case 'm.room.encrypted':
 				// Room.timeline can fire before Rust-Crypto has the Megolm key.
 				// Keep the existing metadata refresh, but also redispatch the clear
-				// event when a later decryption retry succeeds.
-				this.handleRoomMessage(event, room);
+				// event when a later decryption retry succeeds. A call room's
+				// events are never messages; only their clear form is dispatched.
+				if (!isCallRoom(room)) this.handleRoomMessage(event, room);
 				const ageSeconds = Math.floor(event.getLocalAge() / 1000);
 				this.waitForSuccessfulDecryption(
 					event,

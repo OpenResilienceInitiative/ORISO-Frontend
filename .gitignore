@@ -107,6 +107,8 @@ _shots/
 !docs/agent-tasks/2026-09-15_pr1378-coderabbit-timers/**
 !docs/agent-tasks/2026-10-16_call-v2-epic/
 !docs/agent-tasks/2026-10-16_call-v2-epic/**
+!docs/agent-tasks/2026-12-04_b9-no-orphan-devices/
+!docs/agent-tasks/2026-12-04_b9-no-orphan-devices/**
 
 # Portable engineering-skill adapters; shared rules remain routed.
 !docs/agents/

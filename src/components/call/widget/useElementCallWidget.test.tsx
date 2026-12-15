@@ -748,6 +748,7 @@ describe('useElementCallWidget', () => {
 			callType?: 'single' | 'circle' | 'group' | null;
 			callTopic?: string | null;
 			hostContextPending?: boolean;
+			startPending?: boolean;
 		};
 
 		const mount = (initialProps: HostProps) =>
@@ -823,6 +824,30 @@ describe('useElementCallWidget', () => {
 			expect(fragmentOf(result.current.url!).get('orisoCallType')).toBe(
 				'circle'
 			);
+		});
+
+		it('starts the call only once the invitation is out (#2864 b)', async () => {
+			const client = createClient();
+			const { result, rerender } = mount({
+				c: client,
+				roomId: CALL_ROOM,
+				callType: 'single',
+				startPending: true
+			});
+			// The room is joined meanwhile; Element Call waits for its address.
+			await waitFor(() => expect(client.getRoom).toHaveBeenCalled());
+			await act(async () => {
+				await new Promise((resolve) => setTimeout(resolve, 20));
+			});
+			expect(result.current.url).toBeNull();
+
+			rerender({
+				c: client,
+				roomId: CALL_ROOM,
+				callType: 'single',
+				startPending: false
+			});
+			await waitFor(() => expect(result.current.url).not.toBeNull());
 		});
 
 		it('does not rebuild the address when the language, kind or topic change mid-call', async () => {

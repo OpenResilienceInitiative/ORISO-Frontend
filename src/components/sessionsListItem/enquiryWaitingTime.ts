@@ -1,5 +1,3 @@
-import * as React from 'react';
-
 const MINUTE = 60 * 1000;
 const HOUR = 60 * MINUTE;
 const WEEK = 7 * 24 * HOUR;
@@ -34,18 +32,4 @@ export const getEnquiryWaitingTime = (
 		return { unit: 'hours', count: Math.floor(elapsed / HOUR) };
 	}
 	return { unit: 'weeks', count: Math.floor(elapsed / WEEK) };
-};
-
-/** The current time, refreshed every minute while `enabled`. */
-export const useMinuteClock = (enabled: boolean): number => {
-	const [now, setNow] = React.useState(() => Date.now());
-	React.useEffect(() => {
-		if (!enabled) {
-			return undefined;
-		}
-		setNow(Date.now());
-		const timer = window.setInterval(() => setNow(Date.now()), MINUTE);
-		return () => window.clearInterval(timer);
-	}, [enabled]);
-	return now;
 };

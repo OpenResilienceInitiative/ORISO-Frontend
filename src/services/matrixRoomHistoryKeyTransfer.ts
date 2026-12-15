@@ -12,8 +12,17 @@ import {
 	RustKeysQueryCrypto,
 	submitRustKeysQuery
 } from './matrixRustKeysQuery';
-import { retryRoomDecryptionFailures } from './matrixDecryptionRetry';
-import { isUndecryptedRoomEvent } from '../utils/matrixDecryptionFailure';
+import {
+	collectLoadedRoomEvents,
+	retryRoomDecryptionFailures
+} from './matrixDecryptionRetry';
+import {
+	ANY_FAILED_SESSION,
+	failedSessionKeys,
+	isDecryptionPending,
+	isSettledDecryptionFailure,
+	isUndecryptedRoomEvent
+} from '../utils/matrixDecryptionFailure';
 
 /**
  * A user whose identity changed since first seen and was not verified again —
@@ -64,7 +73,15 @@ const MAX_DECIDED_REQUESTS = 100;
  */
 const AUTOMATIC_REQUEST_GAP_MS = 2_000;
 /** Stands for "some event in this room" when the caller names no session. */
-const ANY_FAILURE = 'unknown';
+const ANY_FAILURE = ANY_FAILED_SESSION;
+/**
+ * A room that was already asked waits this long before it asks every device
+ * again, and then asks only about sessions that are still unreadable (#2858).
+ * While the other side writes, a new Megolm session's first event is
+ * unreadable until its key arrives on the normal room-key path, usually
+ * within a sync or two.
+ */
+const FOLLOW_UP_SETTLE_MS = 10_000;
 
 export const MATRIX_HISTORY_KEYS_IMPORTED_EVENT =
 	'oriso:matrix-history-keys-imported';
@@ -132,6 +149,12 @@ type AskedRoom = {
 	 */
 	unreached: Set<string>;
 	retriedAt: number;
+	/**
+	 * When a request last reached every member's devices (not only new ones).
+	 * It is room-wide and responders send every key of the room they hold, so
+	 * a session that fails within the next 30 seconds is covered by it (#2858).
+	 */
+	fullRequestAt: number;
 };
 
 type AutomaticRequest = {
@@ -139,6 +162,14 @@ type AutomaticRequest = {
 	sessions: Set<string>;
 	/** Only devices that appeared after the room was asked (#2769 recovery). */
 	onlyNewDevices: boolean;
+	/**
+	 * Set for a full request in a room that already had one (#2858): it
+	 * waits until then and asks only about sessions still unreadable. 0 for
+	 * a first request and for new-device asks.
+	 */
+	notBefore: number;
+	/** The check found only events still being decrypted, and waited again. */
+	postponed: boolean;
 	settle: (sent: boolean) => void;
 };
 
@@ -224,7 +255,7 @@ export class MatrixRoomHistoryKeyTransfer {
 	private readonly askedRooms = new Map<string, AskedRoom>();
 	private askedRoomsOwner: string | null = null;
 	private readonly automaticQueue: AutomaticRequest[] = [];
-	private readonly automaticInFlight = new Map<string, Set<string>>();
+	private readonly automaticInFlight = new Map<string, AutomaticRequest>();
 	private lastAutomaticRunAt = 0;
 	/** Written reasons of requests queued before the client was ready. */
 	private readonly pendingReasons = new Map<string, string>();
@@ -639,33 +670,65 @@ export class MatrixRoomHistoryKeyTransfer {
 		}
 		const covered = this.coveredSessions(roomId);
 		const fresh = sessions.filter((session) => !covered.has(session));
-		if (fresh.length === 0) {
-			// Synapse keeps an undelivered request until the device syncs, so
-			// asking the same devices again adds load and no keys.
-			// A device the last request could not reach never got it: try that
-			// one again, alone, at most every 30 seconds while the room stays
-			// unreadable (Codex review on #2859).
-			const asked = this.askedRooms.get(roomId);
-			const lastTry = Math.max(
-				asked?.retriedAt || 0,
-				this.lastRequestAt.get(roomId) || 0
+		if (fresh.length > 0) {
+			const covering = this.roomRequestCovering(roomId);
+			if (!covering)
+				return this.enqueueAutomatic(roomId, fresh, false, {
+					followUp: this.hadFullRequest(roomId)
+				});
+			fresh.forEach((session) => covering.sessions.add(session));
+			emitDiagnostic(
+				covering.inFlight
+					? 'request-coalesced'
+					: 'request-already-asked'
 			);
-			if (
-				asked &&
-				asked.unreached.size > 0 &&
-				Date.now() - lastTry >= REQUEST_THROTTLE_MS
-			) {
-				asked.retriedAt = Date.now();
-				return this.enqueueAutomatic(roomId, [], true);
-			}
-			emitDiagnostic('request-already-asked');
-			if (!this.pendingReasons.has(roomId)) {
-				this.pendingRooms.delete(roomId);
-				this.pendingSessions.delete(roomId);
-			}
 			return Promise.resolve(false);
 		}
-		return this.enqueueAutomatic(roomId, fresh, false);
+		// Synapse keeps an undelivered request until the device syncs, so
+		// asking the same devices again adds load and no keys.
+		// A device the last request could not reach never got it: try that
+		// one again, alone, at most every 30 seconds while the room stays
+		// unreadable (Codex review on #2859).
+		const asked = this.askedRooms.get(roomId);
+		const lastTry = Math.max(
+			asked?.retriedAt || 0,
+			this.lastRequestAt.get(roomId) || 0
+		);
+		if (
+			asked &&
+			asked.unreached.size > 0 &&
+			Date.now() - lastTry >= REQUEST_THROTTLE_MS
+		) {
+			asked.retriedAt = Date.now();
+			return this.enqueueAutomatic(roomId, [], true);
+		}
+		emitDiagnostic('request-already-asked');
+		if (!this.pendingReasons.has(roomId)) {
+			this.pendingRooms.delete(roomId);
+			this.pendingSessions.delete(roomId);
+		}
+		return Promise.resolve(false);
+	}
+
+	/**
+	 * The request is room-wide: responders send every key of the room they
+	 * hold, not only the sessions it was made for. A session that fails while
+	 * a request to every member's devices is in flight, or within 30 seconds
+	 * of one, gets nothing from another full round (#2858): it joins the
+	 * request in flight, or counts as asked. If the request in flight then
+	 * reaches nobody, the session is not recorded and the next refresh of the
+	 * conversation asks about it again.
+	 */
+	private roomRequestCovering(
+		roomId: string
+	): { sessions: Set<string>; inFlight: boolean } | null {
+		const inFlight = this.automaticInFlight.get(roomId);
+		if (inFlight && !inFlight.onlyNewDevices)
+			return { sessions: inFlight.sessions, inFlight: true };
+		const asked = this.askedRooms.get(roomId);
+		if (asked && Date.now() - asked.fullRequestAt < REQUEST_THROTTLE_MS)
+			return { sessions: asked.sessions, inFlight: false };
+		return null;
 	}
 
 	/** Parks a request until the next client is ready. */
@@ -689,7 +752,8 @@ export class MatrixRoomHistoryKeyTransfer {
 				sessions: new Set(),
 				devices: new Set(),
 				unreached: new Set(),
-				retriedAt: 0
+				retriedAt: 0,
+				fullRequestAt: 0
 			};
 			this.askedRooms.set(roomId, asked);
 		}
@@ -699,7 +763,9 @@ export class MatrixRoomHistoryKeyTransfer {
 	/** Sessions already asked about, being asked about, or waiting to be. */
 	private coveredSessions(roomId: string): Set<string> {
 		const covered = new Set(this.askedRooms.get(roomId)?.sessions || []);
-		this.automaticInFlight.get(roomId)?.forEach((s) => covered.add(s));
+		this.automaticInFlight
+			.get(roomId)
+			?.sessions.forEach((s) => covered.add(s));
 		this.automaticQueue
 			.filter((entry) => entry.roomId === roomId && !entry.onlyNewDevices)
 			.forEach((entry) => entry.sessions.forEach((s) => covered.add(s)));
@@ -712,13 +778,17 @@ export class MatrixRoomHistoryKeyTransfer {
 	private enqueueAutomatic(
 		roomId: string,
 		sessions: Iterable<string>,
-		onlyNewDevices: boolean
+		onlyNewDevices: boolean,
+		{ followUp = false }: { followUp?: boolean } = {}
 	): Promise<boolean> {
+		// A new-device ask (#2769) does not join a follow-up that waits for
+		// late keys: the follow-up may end without sending, and the new
+		// device would never be asked.
 		const waiting = this.automaticQueue.find(
 			(entry) =>
 				entry.roomId === roomId &&
 				(entry.onlyNewDevices === onlyNewDevices ||
-					!entry.onlyNewDevices)
+					(!entry.onlyNewDevices && entry.notBefore === 0))
 		);
 		if (waiting) {
 			// One queued request per room: it takes the new sessions along, and a
@@ -732,6 +802,8 @@ export class MatrixRoomHistoryKeyTransfer {
 				roomId,
 				sessions: new Set(sessions),
 				onlyNewDevices,
+				notBefore: followUp ? Date.now() + FOLLOW_UP_SETTLE_MS : 0,
+				postponed: false,
 				settle
 			});
 			this.wakeAutomaticWorker?.();
@@ -743,6 +815,51 @@ export class MatrixRoomHistoryKeyTransfer {
 		});
 	}
 
+	/** Whether a request already reached every member's devices in this room. */
+	private hadFullRequest(roomId: string): boolean {
+		return (this.askedRooms.get(roomId)?.fullRequestAt || 0) > 0;
+	}
+
+	/**
+	 * Which of `sessions` the room's loaded events still fail to decrypt
+	 * (`failing`), and which only have events the SDK is still decrypting
+	 * (`pending`). `null` when the room is not loaded, so nothing can be
+	 * checked (#2858).
+	 */
+	private unreadableNow(
+		client: MatrixClient,
+		roomId: string,
+		sessions: Set<string>
+	): { failing: Set<string>; pending: Set<string> } | null {
+		const room = client.getRoom?.(roomId);
+		if (!room) return null;
+		const events = collectLoadedRoomEvents(room);
+		const pick = (keys: string[]) => {
+			const present = new Set(keys);
+			return new Set(
+				Array.from(sessions).filter((session) =>
+					session === ANY_FAILURE
+						? present.size > 0
+						: present.has(session)
+				)
+			);
+		};
+		return {
+			failing: pick(
+				failedSessionKeys(events.filter(isSettledDecryptionFailure))
+			),
+			pending: pick(
+				failedSessionKeys(
+					events.filter(
+						(event) =>
+							isUndecryptedRoomEvent(event) &&
+							isDecryptionPending(event)
+					)
+				)
+			)
+		};
+	}
+
 	/** Sends queued automatic requests one room at a time. */
 	private async drainAutomaticQueue(client: MatrixClient): Promise<void> {
 		const gapMs = this.options.automaticGapMs ?? AUTOMATIC_REQUEST_GAP_MS;
@@ -751,6 +868,7 @@ export class MatrixRoomHistoryKeyTransfer {
 		const readyAt = (entry: AutomaticRequest) =>
 			Math.max(
 				this.lastAutomaticRunAt + gapMs,
+				entry.notBefore,
 				entry.onlyNewDevices
 					? 0
 					: (this.lastRequestAt.get(entry.roomId) || 0) +
@@ -777,7 +895,38 @@ export class MatrixRoomHistoryKeyTransfer {
 					this.automaticQueue.indexOf(next),
 					1
 				);
-				this.automaticInFlight.set(next.roomId, next.sessions);
+				const now =
+					next.notBefore > 0
+						? this.unreadableNow(client, next.roomId, next.sessions)
+						: null;
+				if (now) {
+					if (
+						now.failing.size === 0 &&
+						now.pending.size > 0 &&
+						!next.postponed
+					) {
+						// Still decrypting: decide once it is done.
+						next.postponed = true;
+						next.notBefore = Date.now() + FOLLOW_UP_SETTLE_MS;
+						this.automaticQueue.push(next);
+						continue;
+					}
+					// After one more wait, an event still being decrypted
+					// counts: the view does not refresh on a failure, so a
+					// dropped session might never be asked about.
+					const unreadable = next.postponed
+						? new Set([...now.failing, ...now.pending])
+						: now.failing;
+					if (unreadable.size === 0) {
+						// Every key arrived meanwhile. Nothing is recorded, so
+						// a session that fails for good is asked about later.
+						emitDiagnostic('request-settled');
+						next.settle(false);
+						continue;
+					}
+					next.sessions = unreadable;
+				}
+				this.automaticInFlight.set(next.roomId, next);
 				this.lastAutomaticRunAt = Date.now();
 				let sent = false;
 				try {
@@ -788,11 +937,17 @@ export class MatrixRoomHistoryKeyTransfer {
 				} catch {
 					sent = false;
 				} finally {
-					if (
-						this.automaticInFlight.get(next.roomId) ===
-						next.sessions
-					)
+					if (this.automaticInFlight.get(next.roomId) === next)
 						this.automaticInFlight.delete(next.roomId);
+				}
+				// The request recorded its sessions when it was queued for the
+				// devices; sessions that joined it after that moment were
+				// asked about too.
+				if (sent && this.client === client) {
+					const asked = this.askedRoom(next.roomId);
+					next.sessions.forEach((session) =>
+						asked.sessions.add(session)
+					);
 				}
 				next.settle(sent);
 			}
@@ -953,6 +1108,10 @@ export class MatrixRoomHistoryKeyTransfer {
 			) => {
 				if (reasoned) return;
 				const asked = this.askedRoom(roomId);
+				// The window starts when the request has left, not when it
+				// began: the device lookups can take seconds.
+				if (!onlyNewDevices && targets.length > 0)
+					asked.fullRequestAt = Date.now();
 				options.sessions?.forEach((session) =>
 					asked.sessions.add(session)
 				);

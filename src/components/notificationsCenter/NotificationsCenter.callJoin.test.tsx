@@ -27,6 +27,7 @@ import { apiCallState } from '../../api/apiCallState';
 import { apiGetCaseHandoverRequestStatus } from '../../api/apiCaseHandover';
 import { apiFetchUserDrafts } from '../../api/apiUserDrafts';
 import type { NotificationFeedItem } from '../../globalState/provider/NotificationsProvider';
+import { PREVIEW_SETTLE_FALLBACK_MS } from './useSettledPreviewAccess';
 
 // Third-party decorative animation requires a canvas absent from jsdom.
 vi.mock('lottie-react', () => ({ default: () => null }));
@@ -188,7 +189,8 @@ const renderCenter = async (
 		resources: { en: { translation: en } },
 		interpolation: { escapeValue: false }
 	});
-	return render(
+	// #2924: every render gets fresh row objects, as a feed poll does.
+	const tree = () => (
 		<I18nextProvider i18n={i18n}>
 			<ResponsiveContext.Provider value={{ width }}>
 				<MemoryRouter initialEntries={['/notifications']}>
@@ -212,7 +214,7 @@ const renderCenter = async (
 							<NotificationsContext.Provider
 								value={
 									{
-										notificationFeed: [item],
+										notificationFeed: [{ ...item }],
 										markNotificationAsRead: markRead,
 										addNotification,
 										refreshNotificationFeed: vi.fn(),
@@ -231,6 +233,8 @@ const renderCenter = async (
 			</ResponsiveContext.Provider>
 		</I18nextProvider>
 	);
+	const result = render(tree());
+	return { ...result, rerenderCenter: () => result.rerender(tree()) };
 };
 
 it('locks timeline display filter edits during initial Matrix sync without asking for an upgrade', async () => {
@@ -370,6 +374,85 @@ it('#2226: a call card whose preview would hide the conversation (group not star
 	).toBeNull();
 	expect(joinRoom).not.toHaveBeenCalled();
 	expect(sendReadReceipt).not.toHaveBeenCalled();
+	expect(
+		screen.getByText(en.notifications.center.preview.hiddenNotJoined)
+	).toBeTruthy();
+});
+
+// #2924: a refresh re-runs the preview's lookups. A call card that settled
+// on its detail view used to drop into the conversation pane for that
+// re-run and come back: detail view -> quiet pane -> detail view per poll.
+const hiddenCallPreview = () => ({
+	roomId: call.roomRef,
+	threadRootId: null,
+	session: null,
+	roomKind: 'main',
+	capabilities: {
+		composer: false,
+		react: false,
+		manageOwn: false,
+		threadReply: false,
+		readOnlyReason: 'notJoined',
+		contentHidden: true
+	},
+	hidesContentSettled: true,
+	settled: true,
+	composerTarget: {},
+	caseHandoverStatus: null,
+	senderDisplayName: null
+});
+const rerunningPreview = () => ({
+	...hiddenCallPreview(),
+	// Fail-closed while loading: hidden, no reason yet, not settled.
+	capabilities: {
+		...hiddenCallPreview().capabilities,
+		readOnlyReason: null
+	},
+	hidesContentSettled: false,
+	settled: false
+});
+
+it('#2924: a call card keeps its detail view while a refresh re-runs the lookups', async () => {
+	settledPreview = hiddenCallPreview();
+	const { rerenderCenter } = await renderCenter();
+	await screen.findByText(en.notifications.center.preview.hiddenNotJoined);
+
+	settledPreview = rerunningPreview();
+	rerenderCenter();
+	expect(
+		screen.queryByRole('region', { name: 'Conversation preview' })
+	).toBeNull();
+	expect(
+		screen.getByText(en.notifications.center.preview.hiddenNotJoined)
+	).toBeTruthy();
+
+	settledPreview = hiddenCallPreview();
+	rerenderCenter();
+	expect(
+		screen.queryByRole('region', { name: 'Conversation preview' })
+	).toBeNull();
+	expect(
+		screen.getByText(en.notifications.center.preview.hiddenNotJoined)
+	).toBeTruthy();
+});
+
+it('#2924 review: a slow re-run (over the bound) still keeps the hidden call card on its detail view', async () => {
+	settledPreview = hiddenCallPreview();
+	const { rerenderCenter } = await renderCenter();
+	await screen.findByText(en.notifications.center.preview.hiddenNotJoined);
+
+	settledPreview = rerunningPreview();
+	rerenderCenter();
+	await act(
+		() =>
+			new Promise((resolve) =>
+				setTimeout(resolve, PREVIEW_SETTLE_FALLBACK_MS + 200)
+			)
+	);
+	// Hidden is already fail-closed: no swap to the notice and back.
+	expect(
+		screen.queryByRole('region', { name: 'Conversation preview' })
+	).toBeNull();
 	expect(
 		screen.getByText(en.notifications.center.preview.hiddenNotJoined)
 	).toBeTruthy();

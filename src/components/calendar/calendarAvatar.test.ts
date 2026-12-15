@@ -109,6 +109,12 @@ describe('entry avatar size (FE#2325)', () => {
 		expect(entryAvatarSize('list', 15, 22)).toBe(AVATAR_SIZES.default);
 	});
 
+	it('is 40 px in a list row on phone and tablet, like the plates (FE#2755)', () => {
+		expect(entryAvatarSize('compactList', 15, 22)).toBe(
+			AVATAR_SIZES.session
+		);
+	});
+
 	it('is 32 px in a time-grid box with room for it', () => {
 		// One hour at the starting zoom: 44 px high.
 		expect(entryAvatarSize('timeGrid', 60, 22)).toBe(AVATAR_SIZES.default);

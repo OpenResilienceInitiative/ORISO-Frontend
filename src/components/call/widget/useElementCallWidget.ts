@@ -118,6 +118,13 @@ export interface ElementCallWidgetOptions {
 	 */
 	hostContextPending?: boolean;
 	/**
+	 * #2864 (b): the caller's invitation is not out yet. The call room is
+	 * joined meanwhile; Element Call itself starts (its address is built)
+	 * once this turns false, so the other person rings as early as before
+	 * while the window already shows "Verbindet…".
+	 */
+	startPending?: boolean;
+	/**
 	 * Call design S8 (`orisoInvite=1`): this person may hand out a link to
 	 * the running call, so the call shows "Link teilen". Only together with
 	 * `onInviteLink`.
@@ -515,6 +522,7 @@ export const useElementCallWidget = (
 		callTopic = null,
 		language = null,
 		hostContextPending = false,
+		startPending = false,
 		invite = false,
 		onInviteLink,
 		inviteAvailable = true,
@@ -683,8 +691,9 @@ export const useElementCallWidget = (
 				);
 				if (signal.aborted) return;
 				// Prepared, but the conversation's kind and topic are still
-				// on their way: this effect runs again when they arrive.
-				if (hostContextPending) return;
+				// on their way, or the caller's invitation is not out yet
+				// (#2864 b): this effect runs again when they are.
+				if (hostContextPending || startPending) return;
 				const host = hostContextFor(roomId);
 				elementCallUrl.hash = `?${new URLSearchParams({
 					widgetId,
@@ -760,6 +769,7 @@ export const useElementCallWidget = (
 		callStartQuery,
 		hostChrome,
 		hostContextPending,
+		startPending,
 		offersInvite
 	]);
 

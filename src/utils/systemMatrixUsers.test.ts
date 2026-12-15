@@ -22,9 +22,19 @@ describe('isSystemMatrixUser', () => {
 		);
 	});
 
-	it('filters accounts on the legacy Caritas homeserver', () => {
+	it('filters the legacy notification sender', () => {
 		expect(isSystemMatrixUser('@notification:caritas.local')).toBe(true);
-		expect(isSystemMatrixUser('@service-bot:caritas.local')).toBe(true);
+		expect(isSystemMatrixUser('@system:caritas.local')).toBe(true);
+	});
+
+	it('lets people on a server still named caritas.local through (#2830)', () => {
+		// Staging's server_name is caritas.local: a suffix filter hid both
+		// staff members of a supervision room and disabled its calls.
+		expect(isSystemMatrixUser('@mona.simpson:caritas.local')).toBe(false);
+		expect(isSystemMatrixUser('@bettina.berg:caritas.local')).toBe(false);
+		expect(
+			isSystemMatrixUser('@enc.onxw43tfnzrgy5lnmvptiny.:caritas.local')
+		).toBe(false);
 	});
 
 	it('lets a human counsellor or advice seeker through', () => {
@@ -58,6 +68,8 @@ describe('isTechnicalMatrixUser', () => {
 		'@system-broadcast:matrix.example',
 		'@notification:caritas.local',
 		'@group-chat-system-40:matrix.example',
+		'@group-chat-system-40:caritas.local',
+		'@agency-12-service:caritas.local',
 		'@agency-12-service:matrix.example',
 		'group-chat-system',
 		'group-chat-system-40',

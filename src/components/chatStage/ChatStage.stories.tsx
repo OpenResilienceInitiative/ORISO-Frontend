@@ -31,6 +31,7 @@ import {
 } from './__storybook__/chatStageFixtures';
 import { phone390Globals } from '../message/messageStoryShell';
 import { expectToolbarAboveText } from '../../../.storybook/composerRowAssertions';
+import { expectTimelineTopFade } from '../../../.storybook/timelineFadeAssertions';
 import './chatStage.styles.scss';
 
 const CHAT_ROOM_FIGMA_URL =
@@ -532,7 +533,7 @@ const expectSingleBoxComposers = async (canvasElement: HTMLElement) => {
  * recorded supervision topic separate from the configurable assistant sender.
  * The notice remains first in the timeline and has no generic system chrome. */
 const CARIMAT_ORGANISM_PARTS = [
-	'.carimatMessageFrame.erstantwort',
+	'.carimatMessageFrame.erstantwort__message',
 	'.carimatMessageFrame__row',
 	'.carimatMessageFrame__avatarColumn > .carimatMessageFrame__avatar > .carimatMessageFrame__avatarIcon > svg',
 	'.carimatMessageFrame__content',
@@ -708,6 +709,7 @@ export const SupervisionInsideTheCard: Story = {
 			composers: 2,
 			bubblesAtLeast: 10
 		});
+		await expectTimelineTopFade(canvasElement);
 		await expect(
 			canvasElement.querySelectorAll('.sessionsListItem').length
 		).toBe(3);
@@ -2184,6 +2186,7 @@ export const PhoneMainChatWithFab: Story = {
 			composers: 1,
 			bubblesAtLeast: 6
 		});
+		await expectTimelineTopFade(canvasElement);
 		const root = canvasElement.querySelector(
 			'[data-cy="channel-switcher"]'
 		);

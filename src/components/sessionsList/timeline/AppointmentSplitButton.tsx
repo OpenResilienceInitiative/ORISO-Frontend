@@ -151,7 +151,8 @@ export const EntryMenu = ({
 	onClose: () => void;
 	onAction?: AppointmentAction;
 }) => {
-	const items = ownItems ?? entryMenu(entry, role);
+	const { t } = useTranslation();
+	const items = ownItems ?? entryMenu(entry, role, t);
 	const ref = useRef<HTMLDivElement>(null);
 	// Where dialogs open (the demo phone in the practice preview); unset in
 	// the app, where the menu opens over the window as before.
@@ -188,7 +189,7 @@ export const EntryMenu = ({
 				ref={ref}
 				id={id}
 				role="menu"
-				ariaLabel="Termin"
+				ariaLabel={t('sessionList.timeline.appointment.menuItems.label')}
 				data-cy="timeline-entry-menu"
 				// The demo phone is only 320 px wide: the menu keeps its inset.
 				style={{
@@ -296,7 +297,7 @@ export const AppointmentSplitButton = ({
 				onClick={onOpen ?? toggleMenu}
 				onToggleMenu={toggleMenu}
 				open={Boolean(menuAnchor)}
-				menuLabel="Terminmenü"
+				menuLabel={t('sessionList.timeline.appointment.menu')}
 				menuPopup="menu"
 				menuId={menuId}
 				trailingRef={toggleRef}

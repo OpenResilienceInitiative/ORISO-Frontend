@@ -3,6 +3,7 @@ import { useConversationFeatureSettings } from '../../hooks/useConversationFeatu
 import { getCounsellingDpaFailure } from '../../api/counsellingDpaFailure';
 import { resolveFeedbackMailIntent } from './feedbackMailIntent';
 import { markEnquiryFinalized } from '../../services/recoveryReminderState';
+import { markEnquirySentSinceSignIn } from '../../services/twoFactorRecommendationState';
 import * as React from 'react';
 import {
 	useCallback,
@@ -25,6 +26,7 @@ import { isOpaqueDraftScope } from '../../services/draftCryptography';
 import { getCurrentMatrixUserId } from '../../utils/matrixSession';
 import { isMatrixRoomEncrypted } from '../../utils/matrixRoomEncryption';
 import { apiGetSessionRoomBySessionId } from '../../api/apiGetSessionRooms';
+import { useReopenArchivedAfterSend } from './useReopenArchivedAfterSend';
 import { deriveSendButtonState } from './inputField/sendButtonState';
 import { DragHandle } from './inputField/DragHandle';
 import { scrollTimelineToNewest } from './scrollToNewest';
@@ -49,6 +51,7 @@ import { rememberEmoji } from '../../utils/recentEmojis';
 import { composerHtmlToTransportMarkup } from './composerTransportEncoding';
 import { RecipientSplitButton } from './inputField/RecipientSplitButton';
 import { useAudienceMenuDismissal } from './inputField/useAudienceMenuDismissal';
+import { CrossMarkIcon } from '../../resources/img/icons';
 import { getMenuDirection } from './inputField/menuDirection';
 import {
 	calculateAutoComposerHeight,
@@ -76,11 +79,16 @@ import {
 } from './messageEncryptionMode';
 import { resolveAsideTargetRoomId, resolvePrimaryRoomId } from './asideRouting';
 import { reloadSessionAfterSendIfNeeded } from './sessionRefreshAfterSend';
+import { supervisionSessionIdOf } from '../session/supervisionSessionId';
 import { chatTransportService } from '../../services/chatTransportService';
 import { extractMentionedUserIds } from '../../utils/messageMentions';
 import { decodeUsernameSafely } from '../../utils/encryptionHelpers';
 import { SESSION_LIST_TYPES } from '../session/sessionHelpers';
-import { getModality, Modality } from '../session/getModality';
+import {
+	getModality,
+	getModalityIfKnown,
+	Modality
+} from '../session/getModality';
 import { resolveAssignedConsultantLabel } from '../session/assignedConsultantLabel';
 import { STATUS_ENQUIRY } from '../../globalState/interfaces/SessionsDataInterface';
 import {
@@ -99,12 +107,13 @@ import {
 	audienceSelectionStorageKeyFor,
 	groupAudienceOptions,
 	resolveMentionCandidates,
+	conversationMentionCandidates,
 	roomMentionMemberIds,
 	roomMemberMentionDirectory,
 	type AudienceKind,
 	type AudienceOption
 } from './audienceOptions';
-import { mentionDirectorySource } from './mentionDirectorySource';
+import { mentionDirectorySource, mentionScope } from './mentionDirectorySource';
 import {
 	AUTHORITIES,
 	getContact,
@@ -160,6 +169,7 @@ import {
 } from '../message/messageConstants';
 import { useE2EE } from '../../hooks/useE2EE';
 import { useLoadRoomMembers } from '../../hooks/useLoadRoomMembers';
+import { useRoomMembershipVersion } from '../../hooks/useRoomMembershipVersion';
 import {
 	apiPostError,
 	ERROR_LEVEL_ERROR,
@@ -708,7 +718,7 @@ export const MessageSubmitInterfaceComponent = ({
 			activeSession.consultant?.absent
 	);
 	const [isSessionArchived, setIsSessionArchived] = useState(
-		activeSession.item.status === STATUS_ARCHIVED
+		Number(activeSession.item.status) === STATUS_ARCHIVED
 	);
 	const [isTypingActive, setIsTypingActive] = useState(activeSession.isGroup);
 	const [isVoiceRecording, setIsVoiceRecording] = useState(false);
@@ -938,7 +948,9 @@ export const MessageSubmitInterfaceComponent = ({
 			hasUserAuthority(AUTHORITIES.ASKER_DEFAULT, userData) &&
 				activeSession.consultant?.absent
 		);
-		setIsSessionArchived(activeSession.item.status === STATUS_ARCHIVED);
+		setIsSessionArchived(
+			Number(activeSession.item.status) === STATUS_ARCHIVED
+		);
 		setIsTypingActive(activeSession.isGroup);
 	}, [activeSession, activeSession.item.status, userData]);
 
@@ -980,6 +992,17 @@ export const MessageSubmitInterfaceComponent = ({
 
 	const contact = getContact(activeSession);
 	const isAnonymousChat = getModality(activeSession) === Modality.LIVE_CHAT;
+	// An archived live chat stays ended and read-only (Frank, 11 Dec 2026).
+	// The same rule as isArchivedOnServer (getModality), so this tab and the
+	// server check never disagree on what may be re-opened.
+	const isArchivedLiveChat = isSessionArchived && isAnonymousChat;
+	// Notes to its supervision or team side room still go out (and never
+	// re-open it); only the chat with the guest itself is closed. The accent
+	// marks a side-room composer even before its room id has resolved.
+	const isSideRoomComposer =
+		Boolean(targetRoomId) || accent !== 'default' || teamDiscussion;
+	const blocksArchivedLiveChatSend =
+		isArchivedLiveChat && !isSideRoomComposer && !isSupervisor;
 	const currentChatType: 'anonymous' | 'oneOnOne' | 'group' | 'supervision' =
 		isSupervisor
 			? 'supervision'
@@ -997,13 +1020,18 @@ export const MessageSubmitInterfaceComponent = ({
 			AUTHORITIES.CONSULTANT_DEFAULT,
 			userData
 		);
-		// "Client" here means pure asker only; consultant/supervisor views must keep Send-to available.
+		// "Client" here means pure asker only. Whether a counsellor gets the
+		// recipient picker is decided by the chat type (audienceSelectorVisibility).
 		return hasAskerAuthority && !hasConsultantAuthority;
 	}, [userData]);
+	// ADR-006 modality: the recipient picker exists only in the event chat
+	// type (a self-help group's chat, SELF_HELP). An unknown type stays
+	// undefined so the picker fails safe. See audienceSelectorVisibility.
+	const audienceModality = getModalityIfKnown(activeSession);
 	const retainsGroupAudience = retainsGroupAudienceSelection({
 		chatType: currentChatType,
-		isClientUser,
-		isGroupSession: !!activeSession?.isGroup
+		modality: audienceModality,
+		isClientUser
 	});
 
 	const draftTitle = useMemo(() => {
@@ -1159,8 +1187,12 @@ export const MessageSubmitInterfaceComponent = ({
 	}, []);
 
 	useEffect(() => {
-		if (
+		if (blocksArchivedLiveChatSend) {
+			// Everyone in the chat with the guest is told it has ended.
+			setActiveInfo(INFO_TYPES.ARCHIVED);
+		} else if (
 			isSessionArchived &&
+			!isArchivedLiveChat &&
 			hasUserAuthority(AUTHORITIES.CONSULTANT_DEFAULT, userData)
 		) {
 			setActiveInfo(INFO_TYPES.ARCHIVED);
@@ -1169,7 +1201,13 @@ export const MessageSubmitInterfaceComponent = ({
 		} else {
 			setActiveInfo(null);
 		}
-	}, [isConsultantAbsent, isSessionArchived, userData]);
+	}, [
+		blocksArchivedLiveChatSend,
+		isArchivedLiveChat,
+		isConsultantAbsent,
+		isSessionArchived,
+		userData
+	]);
 
 	const getTypedMarkdownMessage = useCallback(() => {
 		const liveEditorHtml = composerRef.current?.getHTML();
@@ -1484,6 +1522,9 @@ export const MessageSubmitInterfaceComponent = ({
 				return;
 			}
 			const matrixRoomId = roomResolution.roomId;
+			// ADR-047: no 2FA recommendation in the sign-in that sends the
+			// enquiry. Marked on the attempt, so a lost confirmation counts too.
+			markEnquirySentSinceSignIn(userData?.userId ?? '');
 			const submissionUserId = matrixClientService
 				.getClient()
 				?.getUserId();
@@ -1616,12 +1657,21 @@ export const MessageSubmitInterfaceComponent = ({
 			removeSelectedAttachment,
 			cleanupAttachment,
 			userData?.displayName,
+			userData?.userId,
 			userData?.userName,
 			reloadActiveSession,
 			resolvedChatSession.matrixRoomId,
 			setE2EEState
 		]
 	);
+
+	// #2345: after a new message reached the client room, re-open the case
+	// if this tab missed that the other side archived it.
+	const reopenIfArchivedAfterSend = useReopenArchivedAfterSend({
+		allowDearchive,
+		toSideRoom:
+			Boolean(targetRoomId) || teamDiscussion || Boolean(isSupervisor)
+	});
 
 	const handleMessageSendSuccess = useCallback(
 		(preserveComposer = false) => {
@@ -1929,6 +1979,15 @@ export const MessageSubmitInterfaceComponent = ({
 					teamDiscussion,
 					sentFeedbackMailIntent
 				)
+					.then(() => {
+						// The message is in the room now, whatever the key
+						// step below does (#2345).
+						reopenIfArchivedAfterSend(
+							isAside ||
+								(matrixRoomId || null) !==
+									(clientRoomId || null)
+						);
+					})
 					.then(() => encryptRoom(setE2EEState))
 					.then(() => {
 						onSendButton && onSendButton();
@@ -1989,6 +2048,9 @@ export const MessageSubmitInterfaceComponent = ({
 			} else {
 				// Matrix file upload already sent the message
 				onSendButton && onSendButton();
+				reopenIfArchivedAfterSend(
+					isAside || (matrixRoomId || null) !== (clientRoomId || null)
+				);
 				if (leftChatDuringSend && !preserveComposerOnSuccess) {
 					void retireDraftScope(draftScope);
 				}
@@ -2006,6 +2068,7 @@ export const MessageSubmitInterfaceComponent = ({
 			hasMessageContent,
 			handleAttachmentSendFailure,
 			handleMessageSendSuccess,
+			reopenIfArchivedAfterSend,
 			markAttachmentSending,
 			isSupervisor,
 			matrixClientService,
@@ -2149,17 +2212,18 @@ export const MessageSubmitInterfaceComponent = ({
 			// prefix keep rendering via the legacy parse fallback.
 			// VISIBLE_TO recipient targeting is an opt-in supervisor/coordinator aside
 			// (ADR-008) and only exists when the audience selector is actually shown —
-			// i.e. there is more than one human counterpart (group / supervision). In a
-			// 1:1 conversation the selector is hidden, so a reply must never carry a
-			// VISIBLE_TO prefix, regardless of any stale selection state.
+			// i.e. a counsellor in an event chat (self-help group, SELF_HELP) with more
+			// than one human counterpart. Everywhere else the selector is hidden, so a
+			// message must never carry a VISIBLE_TO prefix, regardless of any stale
+			// selection state.
 			if (!retryContext) {
 				const humanTargetCount = audienceOptions.filter(
 					(option) => option.value !== AUDIENCE_ALL
 				).length;
 				const explicitAudience = getExplicitAudienceValues({
 					chatType: currentChatType,
+					modality: audienceModality,
 					isClientUser,
-					isGroupSession: !!activeSession.isGroup,
 					targetCount: humanTargetCount,
 					hasAllOption: audienceOptions.some(
 						(option) => option.value === AUDIENCE_ALL
@@ -2243,7 +2307,7 @@ export const MessageSubmitInterfaceComponent = ({
 			await sendCurrentMessage();
 		},
 		[
-			activeSession.isGroup,
+			audienceModality,
 			retainsGroupAudience,
 			audienceSelectionStorageKey,
 			restoredAudienceKey,
@@ -2282,6 +2346,17 @@ export const MessageSubmitInterfaceComponent = ({
 
 	const handleButtonClick = useCallback(() => {
 		if (uploadProgress || isRequestInProgress || dearchivingRef.current) {
+			return null;
+		}
+		if (blocksArchivedLiveChatSend) {
+			// An archived live chat is never re-opened and never written to.
+			// Say so on every attempt, before any other prompt, and end a
+			// running take so the microphone does not stay on.
+			if (isVoiceRecording) {
+				voiceSendAfterStopRef.current = false;
+				stopVoiceRecording();
+			}
+			setActiveInfo(INFO_TYPES.ARCHIVED);
 			return null;
 		}
 		if (retentionGate.gate(() => handleButtonClickRef.current())) {
@@ -2338,7 +2413,7 @@ export const MessageSubmitInterfaceComponent = ({
 				composerRef.current?.clear();
 				void clearDraftMessage();
 			};
-			if (isSessionArchived) {
+			if (isSessionArchived && !isArchivedLiveChat) {
 				// Re-open first; the draft stays if that fails. A second
 				// press while it runs must not send the quotes twice.
 				holdWhileDearchiving(apiPutDearchive(activeSession.item.id))
@@ -2360,7 +2435,7 @@ export const MessageSubmitInterfaceComponent = ({
 			}
 		};
 
-		if (isSessionArchived) {
+		if (isSessionArchived && !isArchivedLiveChat) {
 			// What goes out is what was typed here when send was pressed: the
 			// person may type on, or open another chat, while this one
 			// re-opens, and that text must neither become this file's caption
@@ -2419,7 +2494,9 @@ export const MessageSubmitInterfaceComponent = ({
 		activeSession.item.id,
 		attachmentRejection,
 		attachmentSelected,
+		blocksArchivedLiveChatSend,
 		clearDraftMessage,
+		isArchivedLiveChat,
 		editingMessage,
 		editingMessageId,
 		getTypedMarkdownMessage,
@@ -2749,15 +2826,25 @@ export const MessageSubmitInterfaceComponent = ({
 				infoMessage: translate('voice.recording.error.message')
 			};
 		} else if (activeInfo === INFO_TYPES.ARCHIVED) {
-			infoData = {
-				isInfo: true,
-				infoHeadline: translate('archive.submitInfo.headline'),
-				infoMessage: translate('archive.submitInfo.message')
-			};
+			// A live chat is never re-opened by a new message, so it must not
+			// promise that; it says the chat has ended.
+			infoData = isArchivedLiveChat
+				? {
+						isInfo: true,
+						infoHeadline: translate('liveChat.ended.title'),
+						infoMessage: translate(
+							'archive.submitInfo.liveChatMessage'
+						)
+					}
+				: {
+						isInfo: true,
+						infoHeadline: translate('archive.submitInfo.headline'),
+						infoMessage: translate('archive.submitInfo.message')
+					};
 		}
 
 		return infoData;
-	}, [activeInfo, activeSession, translate, userData]);
+	}, [activeInfo, activeSession, isArchivedLiveChat, translate, userData]);
 
 	const isSelfHelpGroup = getModality(activeSession) === Modality.SELF_HELP;
 	const sessionModality = getModality(activeSession);
@@ -2818,6 +2905,18 @@ export const MessageSubmitInterfaceComponent = ({
 		() => resolvedChatSession.matrixRoomId || null,
 		[resolvedChatSession]
 	);
+	// Somebody joining or leaving the room rebuilds the recipients and with
+	// them the @-mention list: in a Gesprächskreis a person who joins after
+	// the composer opened must be offered, one who left must not (#2800).
+	const roomMembershipVersion = useRoomMembershipVersion(
+		matrixClientService,
+		getMatrixRoomId()
+	);
+	// The client syncs with lazyLoadMembers, so a Gesprächskreis entered
+	// directly can lack a silent member until its full membership is loaded.
+	const participantsMembersLoad = useLoadRoomMembers(
+		isSelfHelpGroup ? getMatrixRoomId() : null
+	);
 
 	const deriveLabelFromUserId = useCallback((rawUserId: string) => {
 		if (!rawUserId) {
@@ -2875,8 +2974,10 @@ export const MessageSubmitInterfaceComponent = ({
 		};
 	}, [activeSession?.item?.id, threadRootId]);
 
+	// ADR-008: supervision is per 1:1 case; a group chat id is no session id.
+	const supervisionLookupSessionId = supervisionSessionIdOf(activeSession);
 	useEffect(() => {
-		const sessionId = Number(activeSession?.item?.id);
+		const sessionId = supervisionLookupSessionId;
 		const hasAskerAuthority = hasUserAuthority(
 			AUTHORITIES.ASKER_DEFAULT,
 			userData
@@ -2890,7 +2991,7 @@ export const MessageSubmitInterfaceComponent = ({
 			setSessionSupervisors([]);
 			return;
 		}
-		if (!sessionId || Number.isNaN(sessionId)) {
+		if (!sessionId) {
 			setSessionSupervisors([]);
 			return;
 		}
@@ -2917,7 +3018,7 @@ export const MessageSubmitInterfaceComponent = ({
 		return () => {
 			cancelled = true;
 		};
-	}, [activeSession?.item?.id, isAnonymousChat, userData]);
+	}, [supervisionLookupSessionId, isAnonymousChat, userData]);
 
 	useEffect(() => {
 		const agencyId =
@@ -3255,6 +3356,8 @@ export const MessageSubmitInterfaceComponent = ({
 		formatAudiencePersonLabel,
 		getMatrixRoomId,
 		audienceRefreshTick,
+		roomMembershipVersion,
+		participantsMembersLoad,
 		sessionSupervisors,
 		agencyConsultantDirectory,
 		mentionDirectoryState,
@@ -3442,8 +3545,8 @@ export const MessageSubmitInterfaceComponent = ({
 	const showAudienceSelector = useMemo(() => {
 		return shouldShowAudienceSelector({
 			chatType: currentChatType,
+			modality: audienceModality,
 			isClientUser,
-			isGroupSession: !!activeSession?.isGroup,
 			targetCount: audienceTargetCount,
 			selectedValues: selectedAudienceValues,
 			hasAllOption: audienceOptions.some(
@@ -3451,7 +3554,7 @@ export const MessageSubmitInterfaceComponent = ({
 			)
 		});
 	}, [
-		activeSession?.isGroup,
+		audienceModality,
 		audienceOptions,
 		audienceTargetCount,
 		currentChatType,
@@ -4087,6 +4190,9 @@ export const MessageSubmitInterfaceComponent = ({
 			position: 'fixed' as const,
 			left: '0',
 			right: '0',
+			// Inline on purpose: it must beat every host's docked wrapper rule
+			// (`.session`, the side panel: 1000). Keep in step with
+			// `$z-index-composer-expanded-backdrop` in settings.scss.
 			zIndex: 4000,
 			pointerEvents: 'none' as const
 		};
@@ -4157,6 +4263,9 @@ export const MessageSubmitInterfaceComponent = ({
 	// once on mount, so its getCandidates closure reads through this ref to
 	// always see the current agency directory and room membership.
 	const mentionDataRef = useRef({
+		readConversationCandidates: ():
+			| ReturnType<typeof conversationMentionCandidates>
+			| undefined => undefined,
 		readDirectory: () => agencyConsultantDirectory,
 		directoryState: mentionDirectoryState,
 		readMemberIds: (): string[] => [],
@@ -4178,6 +4287,11 @@ export const MessageSubmitInterfaceComponent = ({
 			: undefined;
 	const liveMentionRoomId = teamMentionRoomId || internalMentionRoomId;
 	useLoadRoomMembers(liveMentionRoomId);
+	// The team room's own joins and leaves, for an open @ list.
+	const liveMentionMembershipVersion = useRoomMembershipVersion(
+		matrixClientService,
+		liveMentionRoomId
+	);
 	const readLiveMentionRoom = () =>
 		liveMentionRoomId
 			? matrixClientService?.getClient?.()?.getRoom?.(liveMentionRoomId)
@@ -4185,7 +4299,55 @@ export const MessageSubmitInterfaceComponent = ({
 	const audienceMentionMemberIds = audienceOptions
 		.filter((option) => option.value !== AUDIENCE_ALL)
 		.map((option) => option.value);
+	// A conversation an advice seeker reads (the chat and its threads) only
+	// names people in it — in a 1:1 only the advice seeker. Colleagues stay
+	// mentionable where no advice seeker reads along: side rooms
+	// (supervision, team) and internal colleague chats.
+	const scopeOfMentions = mentionScope({
+		isAskerOnly:
+			hasUserAuthority(AUTHORITIES.ASKER_DEFAULT, userData) &&
+			!hasUserAuthority(AUTHORITIES.CONSULTANT_DEFAULT, userData),
+		modality: sessionModality,
+		isSideRoom: !!targetRoomId || teamDiscussion
+	});
+	const conversationScope =
+		scopeOfMentions === 'participants' || scopeOfMentions === 'counterpart'
+			? scopeOfMentions
+			: undefined;
+	const conversationRoomId = conversationScope ? getMatrixRoomId() : null;
+	const conversationRoom = conversationRoomId
+		? matrixClientService?.getClient?.()?.getRoom?.(conversationRoomId)
+		: undefined;
+	// A group's people are known once its full membership is in (the
+	// client lazy-loads members); a 1:1 needs only the room.
+	const conversationMentionState: 'ready' | 'loading' | 'error' =
+		!conversationRoom
+			? 'loading'
+			: conversationScope !== 'participants' ||
+				  conversationRoom.membersLoaded?.() !== false
+				? 'ready'
+				: participantsMembersLoad === 'failed'
+					? 'error'
+					: 'loading';
 	mentionDataRef.current = {
+		readConversationCandidates: () => {
+			if (scopeOfMentions === 'none') {
+				// Advice seekers and live chats: silent by design.
+				return [];
+			}
+			if (!conversationScope) {
+				return undefined;
+			}
+			const clientRoomId = getMatrixRoomId();
+			const room = clientRoomId
+				? matrixClientService?.getClient?.()?.getRoom?.(clientRoomId)
+				: undefined;
+			return conversationMentionCandidates(
+				audienceOptions,
+				conversationScope,
+				room
+			);
+		},
 		readDirectory: () =>
 			internalMentionRoomId
 				? roomMemberMentionDirectory(
@@ -4193,7 +4355,16 @@ export const MessageSubmitInterfaceComponent = ({
 						getCurrentMatrixUserId()
 					)
 				: agencyConsultantDirectory,
-		directoryState: mentionDirectoryState,
+		// The conversation's own people need no centre list: only "no list
+		// by design" (advice seekers, live chat) still shows as such. Until
+		// the room is in the client (and, for a group, its full membership),
+		// its people are still loading.
+		directoryState:
+			scopeOfMentions === 'none'
+				? 'unavailable'
+				: conversationScope
+					? conversationMentionState
+					: mentionDirectoryState,
 		// Intentional mentions (#435): audienceOptions already resolves room
 		// members to their real Matrix user id (option.value is member.userId
 		// for room members — see the audience-options effect above), so only
@@ -4209,6 +4380,18 @@ export const MessageSubmitInterfaceComponent = ({
 		selfId: userData?.userId
 	};
 
+	const mentionListenersRef = useRef(new Set<() => void>());
+	// After the render that put the new people into mentionDataRef.
+	useEffect(() => {
+		mentionListenersRef.current.forEach((listener) => listener());
+	}, [
+		audienceOptions,
+		roomMembershipVersion,
+		liveMentionMembershipVersion,
+		participantsMembersLoad,
+		mentionDirectoryState
+	]);
+
 	const mentionProvider = useMemo(
 		() => ({
 			selfId: userData?.userId,
@@ -4223,9 +4406,24 @@ export const MessageSubmitInterfaceComponent = ({
 				translate('message.mention.check', { name }),
 			getCheckedLabel: (count: number) =>
 				translate('message.mention.checked', { value: count }),
+			// An open list follows joins and leaves (#2800).
+			subscribe: (listener: () => void) => {
+				mentionListenersRef.current.add(listener);
+				return () => {
+					mentionListenersRef.current.delete(listener);
+				};
+			},
 			getCandidates: () => {
-				const { readDirectory, readMemberIds, reachOutsideRoom } =
-					mentionDataRef.current;
+				const {
+					readConversationCandidates,
+					readDirectory,
+					readMemberIds,
+					reachOutsideRoom
+				} = mentionDataRef.current;
+				const conversationCandidates = readConversationCandidates();
+				if (conversationCandidates) {
+					return conversationCandidates;
+				}
 				return resolveMentionCandidates(
 					readDirectory(),
 					readMemberIds(),
@@ -4873,28 +5071,7 @@ export const MessageSubmitInterfaceComponent = ({
 													'message.audience.closeMenu'
 												)}
 											>
-												<svg
-													width="32"
-													height="32"
-													viewBox="0 0 32 32"
-													fill="none"
-													xmlns="http://www.w3.org/2000/svg"
-												>
-													<rect
-														width="32"
-														height="32"
-														rx="16"
-														fill="#CC1E1C"
-													/>
-													<path
-														d="M20.0003 12.0001L12.0003 20.0001M12.0003 12.0001L20.0003 20.0001M29.3337 16.0001C29.3337 23.3639 23.3641 29.3334 16.0003 29.3334C8.63653 29.3334 2.66699 23.3639 2.66699 16.0001C2.66699 8.63628 8.63653 2.66675 16.0003 2.66675C23.3641 2.66675 29.3337 8.63628 29.3337 16.0001Z"
-														fill="none"
-														stroke="white"
-														strokeWidth="2"
-														strokeLinecap="round"
-														strokeLinejoin="round"
-													/>
-												</svg>
+												<CrossMarkIcon aria-hidden="true" />
 											</button>
 											<p className="textarea__audienceSelectorMenuSubheading">
 												{translate(

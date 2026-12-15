@@ -8,12 +8,14 @@ import {
 	useEffect,
 	useLayoutEffect,
 	useMemo,
+	useReducer,
 	useRef,
 	useState
 } from 'react';
 import { useTranslation } from 'react-i18next';
 import { chatTransportService } from '../../services/chatTransportService';
 import { getMatrixClientService } from '../../services/matrixClientRegistry';
+import { MatrixClientContext } from '../../globalState/context/MatrixClientContext';
 import { useMatrixRoomVersion } from '../../hooks/useMatrixRoomVersion';
 import { extractReactionEvents } from '../../utils/matrixTimelineEventFormatter';
 import {
@@ -68,6 +70,8 @@ import { useMatrixTyping } from '../session/useMatrixTyping';
 import type { PreviewCapabilities } from './previewCapabilities';
 import type { PreviewComposerTarget } from './useConversationPreview';
 import './conversationPreview.styles';
+import { useSettledPreviewAccess } from './useSettledPreviewAccess';
+import { Loading } from '../app/Loading';
 
 const EMPTY_TIMELINE: PreviewTimeline = {
 	messages: [],
@@ -155,6 +159,13 @@ const fallbackSession = (roomId: string): ExtendedSessionInterface =>
 		item: { matrixRoomId: roomId, topic: '' }
 	}) as ExtendedSessionInterface;
 
+/**
+ * #2924: how long a room the Matrix client's first sync has not stored yet
+ * shows the loading state before "not available yet". Dev measured a first
+ * sync of up to about 20 s after a page load.
+ */
+export const MATRIX_ROOM_LOADING_MS = 30000;
+
 /** #1824: what the preview may do in its room, from `useConversationPreview`. */
 export interface ConversationPreviewAccess {
 	capabilities: PreviewCapabilities;
@@ -162,6 +173,11 @@ export interface ConversationPreviewAccess {
 	/** The conversation the room belongs to (the main session for side rooms). */
 	session?: ExtendedSessionInterface | null;
 	caseHandoverStatus?: CaseHandoverStatus | null;
+	/**
+	 * #2924: `false` while the lookups behind `capabilities` are pending.
+	 * Omitted means settled (callers without a lookup model).
+	 */
+	settled?: boolean;
 }
 
 /** Read-only reasons that also rule out a read receipt. */
@@ -215,12 +231,14 @@ const READ_ONLY_TEXT: Partial<Record<string, string>> = {
 export const ConversationPreview = ({
 	roomId,
 	threadRootId,
-	access,
+	access: lookedUpAccess,
 	conversationPath,
 	onConversationRead,
 	onOpenConversation,
 	openedThreadRootId = null,
-	onShownThreadChange
+	onShownThreadChange,
+	pendingFallbackMs,
+	latchKey
 }: {
 	roomId: string | null;
 	threadRootId?: string | null;
@@ -234,8 +252,18 @@ export const ConversationPreview = ({
 	openedThreadRootId?: string | null;
 	/** The thread opened locally, so Timeline seen tracking follows the view. */
 	onShownThreadChange?: (threadRootId: string | null) => void;
+	/** #2924: bound for pending lookups; `null` only to pin a story. */
+	pendingFallbackMs?: number | null;
+	/** #2924: names the card; defaults to the room. */
+	latchKey?: string | null;
 }) => {
 	const { t: translate } = useTranslation();
+	// #2924: a re-run lookup keeps the last decision; a hung one ends in 2 s.
+	const access = useSettledPreviewAccess(
+		latchKey === undefined ? roomId : latchKey,
+		lookedUpAccess,
+		pendingFallbackMs
+	);
 	const sessionsContext = useContext(SessionsDataContext);
 	const [timeline, setTimeline] = useState<PreviewTimeline>(EMPTY_TIMELINE);
 	const [roomAvailable, setRoomAvailable] = useState<boolean>(false);
@@ -389,6 +417,82 @@ export const ConversationPreview = ({
 		matrixRoomVersion
 	]);
 
+	// #2924: the room can reach the client (or leave it, with a replaced
+	// client) without an event this preview follows; the load below re-runs
+	// when a render finds that changed, so the loading state never stays.
+	const roomHeld = Boolean(
+		readableRoomId && chatTransportService.getMatrixRoom(readableRoomId)
+	);
+	// #2924: a message card shows the loader, not "not available yet", while
+	// the Matrix client has not started yet on a young page (it starts slowly
+	// after a reload, e.g. its crypto set-up; at most MATRIX_ROOM_LOADING_MS
+	// after page load) and then while its first sync has not stored the room
+	// (FE#2694's `isMatrixRoomPending`; MATRIX_ROOM_LOADING_MS per room and
+	// client). Worst case: the start window plus one sync wait. Without a
+	// client on an older page (none configured, start failed or stopped),
+	// the notice shows at once, as before.
+	// The same service useMatrixRoomVersion follows: the context's (its
+	// change re-renders this pane), else the registry's.
+	const matrixClientService =
+		useContext(MatrixClientContext)?.matrixClientService ??
+		getMatrixClientService();
+	const [clientStartWindowOpen, setClientStartWindowOpen] = useState(
+		() => performance.now() < MATRIX_ROOM_LOADING_MS
+	);
+	useEffect(() => {
+		if (!clientStartWindowOpen) return undefined;
+		const timer = setTimeout(
+			() => setClientStartWindowOpen(false),
+			Math.max(0, MATRIX_ROOM_LOADING_MS - performance.now())
+		);
+		return () => clearTimeout(timer);
+	}, [clientStartWindowOpen]);
+	const matrixClientStarting =
+		clientStartWindowOpen && !matrixClientService?.getClient?.();
+	const roomLoading = Boolean(
+		readableRoomId &&
+			!roomHeld &&
+			(matrixClientStarting ||
+				chatTransportService.isMatrixRoomPending(readableRoomId))
+	);
+	// A client announced after this render (the service had none yet) is
+	// not always a new room version: render again to read it.
+	const [, renderAnnouncedClient] = useReducer(
+		(announcements: number) => announcements + 1,
+		0
+	);
+	useEffect(() => {
+		if (!matrixClientStarting) return undefined;
+		const unsubscribe = matrixClientService?.onClientChange?.(() =>
+			renderAnnouncedClient()
+		);
+		// A client announced between render and this subscription.
+		if (matrixClientService?.getClient?.()) renderAnnouncedClient();
+		return unsubscribe;
+	}, [matrixClientService, matrixClientStarting]);
+	// One wait per room and Matrix client, started once the lookups have
+	// answered (their own quiet wait does not use it up). Another room, a
+	// replaced client (`matrixRoomVersion`) or the client appearing after
+	// its start starts a fresh wait.
+	const loadingWait =
+		roomLoading && access?.settled !== false
+			? `${readableRoomId}|${matrixRoomVersion}|${
+					matrixClientStarting ? 'starting' : 'syncing'
+				}`
+			: null;
+	const [gaveUpWait, setGaveUpWait] = useState<string | null>(null);
+	if (gaveUpWait !== null && gaveUpWait !== loadingWait) {
+		setGaveUpWait(null);
+	}
+	useEffect(() => {
+		if (!loadingWait) return undefined;
+		const timer = setTimeout(
+			() => setGaveUpWait(loadingWait),
+			MATRIX_ROOM_LOADING_MS
+		);
+		return () => clearTimeout(timer);
+	}, [loadingWait]);
+
 	useEffect(() => {
 		loadMessages();
 		if (!readableRoomId) {
@@ -403,7 +507,9 @@ export const ConversationPreview = ({
 		return () => {
 			detach?.();
 		};
-	}, [readableRoomId, loadMessages]);
+		// roomHeld: read again when the room reaches or leaves the client.
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [readableRoomId, loadMessages, roomHeld]);
 
 	const agencyFeatures = useSessionAgencyPolicy(
 		roomId ?? undefined,
@@ -563,6 +669,31 @@ export const ConversationPreview = ({
 			</button>
 		);
 
+	// #2924: pending lookups fail closed as "not yours". Showing that as a
+	// notice made the pane flip notice → chat on every click; a quiet busy
+	// pane changes once, to the settled result.
+	// One pending pane with exactly one status: quiet for the short lookup
+	// wait, the shared loader (shown at once) while the room loads.
+	const pendingPane = (visibleLoader: boolean) => (
+		<div className="conversationPreview conversationPreview--empty conversationPreview--pending">
+			{visibleLoader ? (
+				<Loading
+					layout="section"
+					size="medium"
+					delayMs={0}
+					label={translate('notifications.center.preview.loading')}
+				/>
+			) : (
+				<output className="conversationPreview__notice sr-only">
+					{translate('notifications.center.preview.loading')}
+				</output>
+			)}
+		</div>
+	);
+	if (access?.settled === false) {
+		return pendingPane(false);
+	}
+
 	// #924: a curtained case shows nothing of the conversation.
 	if (capabilities?.contentHidden) {
 		return (
@@ -576,6 +707,18 @@ export const ConversationPreview = ({
 				{openButton}
 			</div>
 		);
+	}
+
+	// #2924: the client holds the room, but its messages are read after this
+	// render; or its first sync has not stored the room yet. Saying "not
+	// available yet" then made the pane flip notice → chat. The shared loader
+	// shows instead; the lookups' own short wait above stays quiet.
+	if (
+		!roomAvailable &&
+		activeSession &&
+		(roomHeld || (roomLoading && gaveUpWait !== loadingWait))
+	) {
+		return pendingPane(true);
 	}
 
 	if (!roomId || !roomAvailable || !activeSession) {

@@ -25,9 +25,25 @@ export interface CallKnockTransport {
 	 */
 	watchAllPending: (onChange: (knocks: CallKnock[]) => void) => () => void;
 	admit: (knockId: number) => Promise<void>;
-	decline: (knockId: number) => Promise<void>;
+	/**
+	 * B14: `blockedUntil` (ISO) asks the server to refuse knocks from this
+	 * conversation until then. Sent only where `supportsBlock` is true.
+	 * Resolves `true` when this decline happened, `false` when somebody had
+	 * already settled the knock (let in, withdrawn): then nothing else of a
+	 * refusal may follow (Codex review, 9 Dec 2026).
+	 */
+	decline: (
+		knockId: number,
+		options?: { blockedUntil?: string }
+	) => Promise<boolean>;
 	/** Admits everybody waiting for this call only. */
 	admitAll: (scope: CallKnockScope) => Promise<void>;
+	/**
+	 * B14: the server keeps a block chosen when declining. UserService does
+	 * not yet (draft issue), so the HTTP transport says `false` and the
+	 * block feature stays off on the server side.
+	 */
+	supportsBlock?: boolean;
 }
 
 export interface CallKnockApi {
@@ -69,6 +85,16 @@ const settle = (request: Promise<unknown>): Promise<void> =>
 		() => undefined,
 		(error) => {
 			if (alreadySettled(error)) return;
+			throw error;
+		}
+	);
+
+/** Like `settle`, but says whether this request decided the knock. */
+const decided = (request: Promise<unknown>): Promise<boolean> =>
+	request.then(
+		() => true,
+		(error) => {
+			if (alreadySettled(error)) return false;
 			throw error;
 		}
 	);
@@ -141,7 +167,7 @@ export const createHttpCallKnockTransport = ({
 		watchAllPending: (onChange) =>
 			watch(() => api.listAllPending(), onChange),
 		admit: (knockId) => settle(api.admit(knockId)),
-		decline: (knockId) => settle(api.decline(knockId)),
+		decline: (knockId) => decided(api.decline(knockId)),
 		admitAll: (scope) => settle(api.admitAll(scope))
 	};
 };

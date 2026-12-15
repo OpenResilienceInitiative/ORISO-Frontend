@@ -16,6 +16,8 @@ export const ChatMenuDropdown = React.forwardRef<
 		/** Focus leaving the card (a host that owns focus watches this). */
 		'onBlur'?: React.FocusEventHandler<HTMLDivElement>;
 		'role'?: string;
+		/** A card that scrolls on its own (e.g. a capped note) is focusable. */
+		'tabIndex'?: number;
 		'data-cy'?: string;
 	}
 >(
@@ -30,6 +32,7 @@ export const ChatMenuDropdown = React.forwardRef<
 			onKeyDown,
 			onBlur,
 			role = 'dialog',
+			tabIndex,
 			'data-cy': dataCy
 		},
 		ref
@@ -44,6 +47,7 @@ export const ChatMenuDropdown = React.forwardRef<
 			)}
 			style={style}
 			role={role}
+			tabIndex={tabIndex}
 			aria-label={ariaLabel}
 			onKeyDown={onKeyDown}
 			onBlur={onBlur}

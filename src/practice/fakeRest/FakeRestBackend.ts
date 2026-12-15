@@ -744,7 +744,10 @@ export const createFakeRestBackend = ({
 		addedDate: new Date(now()).toISOString(),
 		// ADR-008: one side room per case, whoever supervises it.
 		matrixRoomId: PRACTICE_SUPERVISION_ROOM_ID,
-		notes
+		notes,
+		// UserService decodes a free-text note into `justification` too
+		// (SessionSupervisorController: notes = justification = decoded text).
+		justification: notes
 	});
 
 	/**
@@ -1260,6 +1263,14 @@ export const createFakeRestBackend = ({
 			path: calendarPath('/working-hours'),
 			viewWide: true,
 			handle: () => ok(workingHours)
+		},
+		// UserService#1845: the practice world has no group booking (no
+		// create route), so it names no capability and none is offered.
+		{
+			method: 'GET',
+			path: calendarPath('/group-appointments/availability'),
+			viewWide: true,
+			handle: () => ok({})
 		},
 		{
 			method: 'PUT',

@@ -268,7 +268,7 @@ describe('outgoing call startup ownership', () => {
 		}
 	});
 
-	it('gives up on a client that never gets ready with the old message, and at once when cancelled', async () => {
+	it('gives up on a client that never gets ready with a translated message, and at once when cancelled', async () => {
 		warmingClient();
 		const notify = vi.fn();
 		const t = vi.spyOn(i18n, 't');
@@ -285,7 +285,13 @@ describe('outgoing call startup ownership', () => {
 			await vi.advanceTimersByTimeAsync(45_000);
 			await expect(capped).resolves.toBe(false);
 			expect(notify).toHaveBeenCalledTimes(1);
-			expect(t).toHaveBeenCalledWith('calls.error.startFailed', {
+			// Not the error's English text (review of #2954).
+			expect(t).toHaveBeenCalledWith('calls.error.unknown');
+			expect(t).toHaveBeenCalledWith(
+				'calls.error.startFailed',
+				expect.anything()
+			);
+			expect(t).not.toHaveBeenCalledWith('calls.error.startFailed', {
 				message: 'Matrix client unavailable for call timeline'
 			});
 			expect(createRoom).not.toHaveBeenCalled();

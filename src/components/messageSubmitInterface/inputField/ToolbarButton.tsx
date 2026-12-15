@@ -81,6 +81,11 @@ export const ToolbarButton = ({
 					describeChild
 					enterTouchDelay={0}
 					leaveTouchDelay={3000}
+					// Portalled like the menus; MUI's default layer (1500) is
+					// behind the maximised editor (#1324).
+					PopperProps={{
+						className: 'composerToolbar__tooltipPopper'
+					}}
 				>
 					{button}
 				</Tooltip>
