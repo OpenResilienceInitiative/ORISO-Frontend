@@ -167,6 +167,8 @@ export const SelectionFollowsEditorScroll: Story = {
 	play: async ({ canvas, canvasElement }) => {
 		const field = await canvas.findByRole('textbox', { name: 'Nachricht' });
 		await userEvent.click(field);
+		// Focusing a long draft can put the caret at the end. Start the scroll test at the top.
+		field.scrollTop = 0;
 		const anchor = field.querySelectorAll('p')[4];
 		const from =
 			1 +
@@ -182,6 +184,7 @@ export const SelectionFollowsEditorScroll: Story = {
 		const originalTextTop = anchor.getBoundingClientRect().top;
 		const originalMenuTop = menu.getBoundingClientRect().top;
 		const originalWindowScroll = window.scrollY;
+		const originalWidth = field.clientWidth;
 
 		field.scrollTop += 48;
 		await waitFor(() =>
@@ -195,6 +198,19 @@ export const SelectionFollowsEditorScroll: Story = {
 			).toBeCloseTo(48, 0)
 		);
 		expect(window.scrollY).toBe(originalWindowScroll);
+		if (
+			CSS.supports('scrollbar-color', 'auto') &&
+			!window.matchMedia('(forced-colors: active)').matches
+		) {
+			await waitFor(
+				() =>
+					expect(getComputedStyle(field).scrollbarColor).toBe(
+						'rgba(0, 0, 0, 0) rgba(0, 0, 0, 0)'
+					),
+				{ timeout: 2000 }
+			);
+			expect(field.clientWidth).toBe(originalWidth);
+		}
 	}
 };
 
