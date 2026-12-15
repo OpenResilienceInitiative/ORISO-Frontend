@@ -31,3 +31,22 @@ it('tracks nested scroll areas independently from their latest scroll', () => {
 		outer.remove();
 	}
 });
+
+it('clears active markers and timers and stops listening on cleanup', () => {
+	vi.useFakeTimers();
+	const remove = installScrollActivity(document);
+	const area = document.createElement('div');
+	document.body.append(area);
+	try {
+		area.dispatchEvent(new Event('scroll'));
+		expect(area.hasAttribute('data-oriso-scrolling')).toBe(true);
+		remove();
+		expect(vi.getTimerCount()).toBe(0);
+		expect(area.hasAttribute('data-oriso-scrolling')).toBe(false);
+		area.dispatchEvent(new Event('scroll'));
+		expect(area.hasAttribute('data-oriso-scrolling')).toBe(false);
+	} finally {
+		remove();
+		area.remove();
+	}
+});
