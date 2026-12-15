@@ -922,7 +922,11 @@ $unreadBubbleAnimation: count 500ms ease 500ms forwards;
 			align-items: center;
 			justify-content: flex-start;
 			gap: 12px;
-			width: 100%;
+
+			// Use the rail's right inset for the track without moving the bottom group.
+			width: calc(100% + 10px);
+			margin-right: -10px;
+			padding-right: 4px;
 
 			&::-webkit-scrollbar {
 				display: block;

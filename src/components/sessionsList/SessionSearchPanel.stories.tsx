@@ -255,6 +255,22 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const PeopleTab: Story = {
+	play: async ({ canvasElement }) => {
+		const results = canvasElement.querySelector<HTMLElement>(
+			'.sessionsListToolbar__searchResultsScroll'
+		)!;
+		const panel = results.closest('.sessionsListToolbar__searchModal')!;
+		const row = results.querySelector('button')!;
+		const edge = results.getBoundingClientRect().left + results.clientWidth;
+		await expect(
+			edge - row.getBoundingClientRect().right
+		).toBeGreaterThanOrEqual(4);
+		if (window.innerHeight >= 500) {
+			await expect(panel.scrollHeight).toBeLessThanOrEqual(
+				panel.clientHeight + 1
+			);
+		}
+	},
 	render: () => (
 		<SessionSearchPanelPlayground
 			initialSelectedPersonIds={['consultant:ingrid:77']}

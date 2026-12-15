@@ -100,7 +100,12 @@ export const Standalone: Story = {
 	render: (args) => (
 		<div
 			className="orisoScrollSurface"
-			style={{ maxWidth: 760, height: '100vh', overflowY: 'auto' }}
+			style={{
+				maxWidth: 760,
+				height: '100vh',
+				overflowY: 'auto',
+				paddingRight: 4
+			}}
 		>
 			<LegalTextReader {...args} />
 		</div>
