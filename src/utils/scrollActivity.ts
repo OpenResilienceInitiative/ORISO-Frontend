@@ -1,7 +1,10 @@
 // Scroll does not bubble. Capture also covers dialogs mounted outside the app root.
 export function installScrollActivity(doc: Document) {
 	const timers = new Map<HTMLElement, number>();
-	const markScrolling = ({ target }: Event) => {
+	const markScrolling = (event: Event) => {
+		// Viewport scrolling fires on Document, but the root element paints its scrollbar.
+		const target =
+			event.target === doc ? doc.documentElement : event.target;
 		if (!(target instanceof HTMLElement)) return;
 		const previous = timers.get(target);
 		if (previous === undefined) {

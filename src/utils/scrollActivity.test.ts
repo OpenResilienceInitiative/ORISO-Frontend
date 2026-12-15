@@ -50,3 +50,20 @@ it('clears active markers and timers and stops listening on cleanup', () => {
 		area.remove();
 	}
 });
+
+it('marks the viewport when the document scrolls', () => {
+	vi.useFakeTimers();
+	const remove = installScrollActivity(document);
+	try {
+		document.dispatchEvent(new Event('scroll'));
+		expect(
+			document.documentElement.hasAttribute('data-oriso-scrolling')
+		).toBe(true);
+		vi.advanceTimersByTime(800);
+		expect(
+			document.documentElement.hasAttribute('data-oriso-scrolling')
+		).toBe(false);
+	} finally {
+		remove();
+	}
+});
