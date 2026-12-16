@@ -195,6 +195,20 @@ describe('WaitingAreaCountdown', () => {
 		expect(screen.queryByText('Tage')).toBeNull();
 	});
 
+	it('keeps the delayed dial discoverable and transfers focus between faces', () => {
+		renderCountdown(-252, { reducedMotion: true });
+		expect(
+			screen.getByText(/Uhr antippen, dahinter Begrüßung und Netiquette/)
+		).toBeTruthy();
+
+		cardButton().focus();
+		fireEvent.click(cardButton(), { detail: 1 });
+		const close = screen.getByRole('button', { name: /Zurück zur Uhr/ });
+		expect(document.activeElement).toBe(close);
+		fireEvent.click(close, { detail: 1 });
+		expect(document.activeElement).toBe(cardButton());
+	});
+
 	it('does not wrap overdue minutes at 60', () => {
 		renderCountdown(-(65 * 60 + 5)); // 65m 5s late
 

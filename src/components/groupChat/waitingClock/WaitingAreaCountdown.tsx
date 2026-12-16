@@ -23,6 +23,11 @@ const INK = 'var(--m3-on-surface, #1a1c1e)';
 const pad = (n: number) => String(n).padStart(2, '0');
 const WEEK_SECONDS = 7 * 86400;
 
+// Keep focus on the visible face if activation focused the old one.
+const shouldMoveFlipFocus = (event: React.MouseEvent<HTMLElement>) =>
+	event.detail === 0 ||
+	event.currentTarget.ownerDocument.activeElement === event.currentTarget;
+
 const marks = Array.from({ length: 60 }, (_, index) => (
 	<path
 		key={index}
@@ -313,7 +318,7 @@ export const WaitingAreaCountdown = ({
 		setCardOpen(true);
 	};
 	const closeCard = (event: React.MouseEvent<HTMLButtonElement>) => {
-		moveFocusAfterFlip.current = event.detail === 0;
+		moveFocusAfterFlip.current = shouldMoveFlipFocus(event);
 		setCardOpen(false);
 	};
 	const flipped = cardOpen && canFlip;
@@ -338,13 +343,14 @@ export const WaitingAreaCountdown = ({
 		audience === 'moderator'
 			? tr('moderatorOverdueHeadline')
 			: tr('overdueHeadline');
-	const subtitle = isOverdue
-		? audience === 'moderator'
+	const overdueSubtitle =
+		audience === 'moderator'
 			? tr(moderatorSubtitleKey(callKind))
-			: tr('overdueSubtitle')
-		: canFlip
-			? tr('subtitleCard')
-			: '';
+			: tr('overdueSubtitle');
+	const cardHint = canFlip ? tr('subtitleCard') : '';
+	const subtitle = isOverdue
+		? [overdueSubtitle, cardHint].filter(Boolean).join(' ')
+		: cardHint;
 	const clockFootprint = Math.min(360, Math.max(160, fitHeight ?? 340));
 	const unit = (value: number, name: string, short = false) =>
 		new Intl.NumberFormat(locale, {
@@ -520,7 +526,9 @@ export const WaitingAreaCountdown = ({
 						tabIndex={flipped ? -1 : 0}
 						aria-pressed={flipped}
 						aria-label={tr('cardOpenAria')}
-						onClick={(event) => openCard(event.detail === 0)}
+						onClick={(event) =>
+							openCard(shouldMoveFlipFocus(event))
+						}
 						onKeyDown={(event) => {
 							if (event.key === 'Enter' || event.key === ' ') {
 								event.preventDefault();
