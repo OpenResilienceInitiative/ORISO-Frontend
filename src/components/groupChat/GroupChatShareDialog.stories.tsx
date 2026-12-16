@@ -189,7 +189,7 @@ const TRAEGER_2_SEED = '#b4ddee';
  * an on-primary label).
  */
 export const LightBrandColour1440: Story = {
-	name: 'Light brand colour (Träger 2) · 1440',
+	name: 'Light brand colour (organisation 2) · 1440',
 	globals: desktop1440Globals,
 	parameters: { orisoSeed: TRAEGER_2_SEED },
 	play: async ({ canvasElement }) => {

@@ -41,7 +41,7 @@ export const NewMessage: Story = {
 };
 
 export const Appointment: Story = {
-	name: 'Termin (with data)',
+	name: 'Appointment (with data)',
 	args: { id: 'termin' }
 };
 

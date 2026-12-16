@@ -832,7 +832,7 @@ export const Day: Story = {
 };
 
 export const List: Story = {
-	name: 'Counsellor — list (default), with "Links ohne Termin"',
+	name: 'Counsellor — list (default), with "Links without an appointment"',
 	args: { initialView: 'unset', links: true },
 	play: async ({ canvasElement }) => {
 		const canvas = canvasOf(canvasElement);
@@ -1044,7 +1044,7 @@ export const ListDarkReadable: Story = {
 
 /** Typing a name in "Mit wem?" (With whom?) narrows the list at once. */
 export const QuickEntryNarrowsList: Story = {
-	name: 'Quick entry — "Mit wem?" narrows the list (#2744)',
+	name: 'Quick entry — "Who with?" narrows the list',
 	args: { initialView: 'list' },
 	play: async ({ canvasElement }) => {
 		const input = await findCy('calendar-quick-input');
@@ -1078,7 +1078,7 @@ export const QuickEntryNarrowsList: Story = {
 };
 
 export const RealAvatarsWeekPhoneDark: Story = {
-	name: 'Real avatars — three days, phone 390 px, dark (FE#2325)',
+	name: 'Real avatars — three days, phone 390 px, dark',
 	args: { initialView: 'threeDays', compact: true },
 	globals: {
 		...phone390Globals,
@@ -1277,7 +1277,7 @@ const sideBandCard = () =>
 	);
 
 export const ColleaguesBandClick: Story = {
-	name: 'Colleagues shown — a click on a band opens who is busy, no "Eintragen als" (Frank *16.2)',
+	name: 'Colleagues shown — a click on a band opens who is busy, no "Add as"',
 	args: { shownColleagues: ['kaya', 'demir'] },
 	play: async ({ canvasElement }) => {
 		// Measured when used: the grid scrolls to 08:00 once it is laid out.
@@ -1988,7 +1988,7 @@ const appointmentRequestEl = async (canvasElement: HTMLElement) => {
 };
 
 export const AppointmentRequestMenu: Story = {
-	name: 'Appointment request — "Bestätigen" / "Ablehnen" like a move proposal',
+	name: 'Appointment request — "Confirm" / "Decline" like a move proposal',
 	args: { appointmentRequests: STORY_APPOINTMENT_REQUESTS },
 	play: async ({ canvasElement }) => {
 		// Dashed until answered, and says so in words.
@@ -2339,7 +2339,7 @@ const contrastOf = (a: string, b: string) => {
  * with their avatar and a cross to remove them.
  */
 export const QuickEntryPickedPerson: Story = {
-	name: 'Quick entry — "Mit wem?" avatars readable, picked person shown',
+	name: 'Quick entry — "Who with?" avatars readable, picked person shown',
 	play: async ({ canvasElement }) => {
 		await userEvent.click(await findCy('calendar-quick-kind-video'));
 		await findCy('calendar-quick-person-4402');
@@ -2387,7 +2387,7 @@ export const QuickEntryPickedPerson: Story = {
  * follow right under it.
  */
 export const ListEmptyPeriodFitsContent: Story = {
-	name: 'List — an empty period stays small (#2597)',
+	name: 'List — an empty period stays small',
 	args: { initialView: 'list', links: true },
 	play: async ({ canvasElement }) => {
 		const next = await findCy('calendar-next');
@@ -2432,7 +2432,7 @@ export const Phone: Story = {
  * left beside it.
  */
 export const ListPhoneUnderBar: Story = {
-	name: 'List — phone 390: scrolls under the floating bar (FE#2927)',
+	name: 'List — phone 390: scrolls under the floating bar',
 	args: { compact: true, initialView: 'list' },
 	globals: phone390Globals,
 	play: async ({ canvasElement }) => {
@@ -2451,7 +2451,7 @@ export const ListPhoneUnderBar: Story = {
 
 /** The advice seeker's page scrolls with the booking panel below. */
 export const AdviceSeekerPhoneUnderBar: Story = {
-	name: 'Advice seeker — phone 390: booking panel clears the floating bar (FE#2927)',
+	name: 'Advice seeker — phone 390: booking panel clears the floating bar',
 	args: {
 		role: 'asker',
 		withProposals: false,
@@ -2466,7 +2466,7 @@ export const AdviceSeekerPhoneUnderBar: Story = {
 
 /** The appointment's info covers the card and scrolls on its own. */
 export const InfoPhoneClearsBar: Story = {
-	name: 'Termin-Info — phone 390: last action clears the floating bar (FE#2927)',
+	name: 'Appointment info — phone 390: last action clears the floating bar',
 	args: { compact: true, initialView: 'list' },
 	globals: phone390Globals,
 	play: async ({ canvasElement }) => {
@@ -2498,7 +2498,7 @@ export const InfoPhoneClearsBar: Story = {
 };
 
 export const ListTabletDarkUnderBar: Story = {
-	name: 'List — tablet 820, dark: scrolls under the floating bar (FE#2927)',
+	name: 'List — tablet 820, dark: scrolls under the floating bar',
 	args: { compact: true, phone: false, initialView: 'list' },
 	globals: {
 		...tablet820Globals,
@@ -2511,7 +2511,7 @@ export const ListTabletDarkUnderBar: Story = {
 };
 
 export const ListInsertAfterLongPress: Story = {
-	name: 'List — long press opens “Eintragen als” (#2744)',
+	name: 'List — long press opens “Add as”',
 	args: { compact: true, initialView: 'list' },
 	globals: phone390Globals,
 	play: async ({ canvasElement }) => {
@@ -2997,7 +2997,7 @@ export const ConsultationHoursSettings: Story = {
 
 /** The filter button opens "Ansicht · Kalender" (View · Calendar), as on the conversations page. */
 export const ViewSettings: Story = {
-	name: 'Settings — "Ansicht · Kalender" dialog',
+	name: 'Settings — "View · Calendar" dialog',
 	play: async ({ canvasElement }) => {
 		const canvas = canvasOf(canvasElement);
 		await canvas.findByTestId('calendar-view');
@@ -3040,7 +3040,7 @@ export const ViewSettings: Story = {
 };
 
 export const TeamCounsellingCentre: Story = {
-	name: 'Team — Träger allows the counselling centre',
+	name: 'Team — the organisation allows the counselling centre',
 	args: { scope: 'AGENCY' },
 	play: async ({ canvasElement }) => {
 		const canvas = canvasOf(canvasElement);
@@ -3072,7 +3072,7 @@ export const TeamCounsellingCentre: Story = {
 };
 
 export const TeamTraeger: Story = {
-	name: 'Team — Träger allows the whole Träger',
+	name: 'Team — the organisation allows the whole organisation',
 	args: { scope: 'TENANT' }
 };
 
@@ -3445,7 +3445,7 @@ export const WorkingHoursPiece: StoryObj = {
 };
 
 export const RepeatingBlocker: StoryObj = {
-	name: 'Piece — Sperrzeit every Monday',
+	name: 'Piece — blocked time every Monday',
 	render: () => (
 		<BlockerDialog
 			open
@@ -3486,7 +3486,7 @@ export const RepeatingBlocker: StoryObj = {
  * opens the entry.
  */
 export const ListRowsTimeAndChat: Story = {
-	name: 'List — white rows with time and "Zum Chat" (#2597 *34)',
+	name: 'List — white rows with time and "To the chat"',
 	args: { initialView: 'list' },
 	play: async ({ canvasElement }) => {
 		const row = await waitFor(() => {
@@ -3528,7 +3528,7 @@ export const ListRowsTimeAndChat: Story = {
  * "Zurück" (Back) returns to the row.
  */
 export const ListRowOpensInfo: Story = {
-	name: 'List — a row opens the Termin-Info (#2597 *34)',
+	name: 'List — a row opens the appointment info',
 	args: {
 		initialView: 'list',
 		invitationOf: (entry) =>
@@ -3588,7 +3588,7 @@ export const ListRowOpensInfo: Story = {
 
 /** In fullscreen, Escape closes the appointment info first. */
 export const InfoEscapeKeepsFullscreen: Story = {
-	name: 'List — Escape closes the Termin-Info, then fullscreen (#2597 *34)',
+	name: 'List — Escape closes the appointment info, then fullscreen',
 	args: { initialView: 'list', fullscreen: true },
 	play: async ({ canvasElement }) => {
 		const page = () =>
@@ -3621,7 +3621,7 @@ export const InfoEscapeKeepsFullscreen: Story = {
  * with times. A colleague's row opens the appointment info as well.
  */
 export const ListColleagueColumns: Story = {
-	name: 'List — a column per colleague shown (#2597 *34)',
+	name: 'List — a column per colleague shown',
 	args: { initialView: 'list', shownColleagues: ['kaya', 'demir'] },
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
@@ -3661,7 +3661,7 @@ export const ListColleagueColumns: Story = {
  * seconds before the start. Tones only: no spoken countdown, no ticking.
  */
 export const ListSoonCountdown: Story = {
-	name: 'List — next appointment counts down, alarm menu (#2744)',
+	name: 'List — next appointment counts down, alarm menu',
 	args: { initialView: 'list', now: new Date(2026, 10, 16, 9, 56) },
 	play: async ({ canvasElement }) => {
 		const badge = await waitFor(() => {
@@ -3686,7 +3686,7 @@ export const ListSoonCountdown: Story = {
 };
 
 export const ListSoonCountdownPhone: Story = {
-	name: 'List — countdown and alarm menu, phone 390 px (#2744)',
+	name: 'List — countdown and alarm menu, phone 390 px',
 	args: {
 		initialView: 'list',
 		compact: true,
@@ -3714,7 +3714,7 @@ export const ListSoonCountdownPhone: Story = {
  * "Absagen" (Cancel) sit under the form.
  */
 export const ListRowOpensEditDialog: Story = {
-	name: 'List — own appointment opens the edit dialog (#2733)',
+	name: 'List — own appointment opens the edit dialog',
 	args: {
 		initialView: 'list',
 		editInDialog: true,
@@ -3750,6 +3750,6 @@ export const ListRowOpensEditDialog: Story = {
 /** The same on a phone: the dialog fills the screen. */
 export const ListRowOpensEditDialogPhone: Story = {
 	...ListRowOpensEditDialog,
-	name: 'List — own appointment opens the edit dialog, phone (#2733)',
+	name: 'List — own appointment opens the edit dialog, phone',
 	globals: phone390Globals
 };

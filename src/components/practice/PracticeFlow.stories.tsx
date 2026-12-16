@@ -723,7 +723,7 @@ const introduction: NonNullable<Story['play']> = async ({ canvas, step }) => {
 };
 
 export const Introduction: Story = {
-	name: 'Einführung with a practice enquiry · desktop',
+	name: 'Introduction with a practice enquiry · desktop',
 	parameters: {
 		docs: {
 			description: {
@@ -762,7 +762,7 @@ const acceptMailEnquiry = async () => {
 };
 
 export const MailCounsellingIncoming: Story = {
-	name: 'Mail-Beratung · incoming enquiry',
+	name: 'Mail counselling · incoming enquiry',
 	play: async ({ canvas }) => {
 		await startMailCounsellingFromHelp(canvas);
 		await expect(await target('enquiry-list-item')).toHaveTextContent(
@@ -772,7 +772,7 @@ export const MailCounsellingIncoming: Story = {
 };
 
 export const MailCounsellingAccept: Story = {
-	name: 'Mail-Beratung · read and accept',
+	name: 'Mail counselling · read and accept',
 	play: async ({ canvas }) => {
 		await startMailCounsellingFromHelp(canvas);
 		await openMailEnquiry();
@@ -784,7 +784,7 @@ export const MailCounsellingAccept: Story = {
 };
 
 export const MailCounsellingReply: Story = {
-	name: 'Mail-Beratung · write a reply',
+	name: 'Mail counselling · write a reply',
 	play: async ({ canvas }) => {
 		await startMailCounsellingFromHelp(canvas);
 		await openMailEnquiry();
@@ -797,7 +797,7 @@ export const MailCounsellingReply: Story = {
 };
 
 export const MailCounselling: Story = {
-	name: 'Mail-Beratung · sent message and answer',
+	name: 'Mail counselling · sent message and answer',
 	play: async ({ canvas }) => {
 		await startMailCounsellingFromHelp(canvas);
 		await openMailEnquiry();
@@ -825,7 +825,7 @@ export const MailCounselling: Story = {
 };
 
 export const MailCounsellingSkip: Story = {
-	name: 'Mail-Beratung · back to the list and skip',
+	name: 'Mail counselling · back to the list and skip',
 	play: async ({ canvas }) => {
 		const storageBefore = storageSnapshot();
 		await startMailCounsellingFromHelp(canvas);
@@ -847,7 +847,7 @@ export const MailCounsellingSkip: Story = {
 };
 
 export const IntroductionEnded: Story = {
-	name: 'The step X ends an interrupted Einführung · desktop',
+	name: 'The step X ends an interrupted introduction · desktop',
 	play: async ({ canvas }) => {
 		const storageBefore = storageSnapshot();
 		await startIntroductionFromHelp(canvas);
@@ -871,7 +871,7 @@ export const IntroductionEnded: Story = {
 };
 
 export const IntroductionOnPhone: Story = {
-	name: 'Einführung on a phone: the watch-only fallback · phone 390',
+	name: 'Introduction on a phone: the watch-only fallback · phone 390',
 	globals: { viewport: { value: 'phone390', isRotated: false } },
 	beforeEach: () => {
 		realReadsAnswerEmpty = true;
@@ -1970,7 +1970,7 @@ const sessionMenuRow = (dataCy: string) =>
 	}, SLOW);
 
 export const CalendarSkipAppointment: Story = {
-	name: 'Kalender · skip to blocking time',
+	name: 'Calendar · skip to blocking time',
 	play: async ({ canvas, userEvent }) => {
 		const card = (
 			await canvas.findByRole('heading', { name: 'Kalender' }, SLOW)
@@ -2029,7 +2029,7 @@ const startCalendarFromHelp = async () => {
 };
 
 export const CalendarNavigation: Story = {
-	name: 'Kalender · Meine Termine finden',
+	name: 'Calendar · find My dates',
 	play: async () => {
 		await startCalendarFromHelp();
 		await expect(await target('nav-calendar')).toBeVisible();
@@ -2037,7 +2037,7 @@ export const CalendarNavigation: Story = {
 };
 
 export const CalendarSkipOpenDialogs: Story = {
-	name: 'Kalender · geöffnete Dialoge mit der Tastatur überspringen',
+	name: 'Calendar · skip open dialogs with the keyboard',
 	play: async () => {
 		const pressTourButton = async (name: string) => {
 			const button = within(await tooltip()).getByRole('button', {
@@ -2141,13 +2141,13 @@ const expectCalendarWidthHint = async (hint: RegExp) => {
 };
 
 export const CalendarCompact: Story = {
-	name: 'Kalender · Hinweis im schmalen Fenster',
+	name: 'Calendar · hint in a narrow window',
 	globals: { viewport: { value: 'tablet820', isRotated: false } },
 	play: () => expectCalendarWidthHint(/Bitte üben Sie am Computer/)
 };
 
 export const CalendarPhone: Story = {
-	name: 'Kalender · Hinweis auf dem Handy',
+	name: 'Calendar · hint on a phone',
 	globals: { viewport: { value: 'phone390', isRotated: false } },
 	play: () => expectCalendarWidthHint(/Bitte üben Sie am Computer/)
 };
@@ -2369,7 +2369,7 @@ const selectHandoverRecipient = async (dialog: ReturnType<typeof within>) => {
 };
 
 export const HandoverFirstAction: Story = {
-	name: 'Fälle übergeben · first action',
+	name: 'Hand over cases · first action',
 	play: async ({ canvas }) => {
 		await startHandover(canvas);
 		await waitFor(async () => {
@@ -2410,7 +2410,7 @@ const expectSavedUnreadFilterRestored = async () => {
 };
 
 export const HandOverCases: Story = {
-	name: 'Fälle übergeben · desktop',
+	name: 'Hand over cases · desktop',
 	parameters: {
 		docs: {
 			description: {
@@ -2576,7 +2576,7 @@ export const HandOverCases: Story = {
  */
 export const HandOverCasesAccessForm: Story = {
 	...HandOverCases,
-	name: 'Fälle übergeben · access request form',
+	name: 'Hand over cases · access request form',
 	args: { oneOnOneSupervision: false, savedUnreadFilter: true },
 	parameters: {
 		...HandOverCases.parameters,
@@ -2585,7 +2585,7 @@ export const HandOverCasesAccessForm: Story = {
 };
 
 export const HandoverPhone: Story = {
-	name: 'Fälle übergeben · Erklärung am Handy',
+	name: 'Hand over cases · explanation on a phone',
 	globals: { viewport: { value: 'phone390', isRotated: false } },
 	play: async ({ canvas }) => {
 		const card = within(await handoverCard(canvas));
@@ -2606,12 +2606,12 @@ export const HandoverPhone: Story = {
 
 export const HandoverTablet: Story = {
 	...HandoverPhone,
-	name: 'Fälle übergeben · Erklärung am Tablet',
+	name: 'Hand over cases · explanation on a tablet',
 	globals: { viewport: { value: 'tablet820', isRotated: false } }
 };
 
 export const HandoverSkipAndReplay: Story = {
-	name: 'Fälle übergeben · skip an open offer and replay',
+	name: 'Hand over cases · skip an open offer and replay',
 	args: { savedUnreadFilter: true },
 	play: async ({ canvas }) => {
 		const storageBefore = storageSnapshot();
@@ -2673,7 +2673,7 @@ const timelineCards = () =>
 	}));
 
 export const Timeline: Story = {
-	name: 'Zeitstrahl · desktop',
+	name: 'Timeline · desktop',
 	parameters: {
 		docs: {
 			description: {

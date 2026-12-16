@@ -1689,7 +1689,7 @@ describe('practice flows on the real app shell', () => {
 		120000
 	);
 
-	it('Einführung at 1199px (below the Supervision width) still runs as practice: its controls need fromL only', async () => {
+	it('Introduction at 1199px (below the Supervision width) still runs as practice: its controls need fromL only', async () => {
 		const app = renderApp({ width: 1199 });
 		await app.start(INTRO);
 		await expectStep(0);
@@ -1721,7 +1721,7 @@ describe('practice flows on the real app shell', () => {
 		}
 	);
 
-	it('no auto-start with the switch off; Help starts the practice Einführung by hand', async () => {
+	it('no auto-start with the switch off; Help starts the practice introduction by hand', async () => {
 		const app = renderApp({ walkThroughEnabled: false });
 		await act(() => new Promise<void>((resolve) => setTimeout(resolve, 0)));
 		expect(joyride).toBeNull();
@@ -1735,7 +1735,7 @@ describe('practice flows on the real app shell', () => {
 		);
 	});
 
-	it('Einführung: narrowing the window below fromL ends the practice run, and widening does not restart it', async () => {
+	it('Introduction: narrowing the window below fromL ends the practice run, and widening does not restart it', async () => {
 		const app = renderApp({ width: 1440 });
 		await app.start(INTRO);
 		await expectStep(0);
@@ -1754,7 +1754,7 @@ describe('practice flows on the real app shell', () => {
 		expect(progressWrites()).not.toContain('completed');
 	}, 120000);
 
-	it('a stale launch of the retired card "Übung: Anfrage annehmen" reaches nothing', async () => {
+	it('a stale launch of the retired card "Practice: accept enquiry" reaches nothing', async () => {
 		const app = renderApp();
 		await app.request('consultant-practice-accept');
 		await act(() => new Promise<void>((resolve) => setTimeout(resolve, 0)));
@@ -1815,7 +1815,7 @@ describe('practice flows on the real app shell', () => {
 		expectNothingLeftThePracticeWorld();
 	});
 
-	it('Live chat (FE#2545): availability is switched on in practice only, then a practice live chat waits, is started with the real button, answered and ended', async () => {
+	it('Live chat: availability is switched on in practice only, then a practice live chat waits, is started with the real button, answered and ended', async () => {
 		const app = renderApp();
 		const storageBefore = liveChatStorage();
 		// The Help list starts topic tours by request; there is no card.
@@ -2143,7 +2143,7 @@ describe('practice flows on the real app shell', () => {
 		120000
 	);
 
-	it('Gesprächskreis with only the circle format: the picker steps are skipped and the flow still ends at done', async () => {
+	it('Discussion circle with only the circle format: the picker steps are skipped and the flow still ends at done', async () => {
 		const app = renderApp({ groupCircle: true, circleOnly: true });
 		await app.request(GROUP_CIRCLE);
 		await expectStep(0);
@@ -2172,7 +2172,7 @@ describe('practice flows on the real app shell', () => {
 		await createOpenStartAndCall(create + 3);
 	}, 120000);
 
-	it('Gesprächskreis: the tour X during the practice call stops every track and closes the audio', async () => {
+	it('Discussion circle: the tour X during the practice call stops every track and closes the audio', async () => {
 		const app = renderApp({ groupCircle: true, circleOnly: true });
 		await app.request(GROUP_CIRCLE);
 		await expectStep(0);
@@ -2186,7 +2186,7 @@ describe('practice flows on the real app shell', () => {
 		await createOpenStartAndCall(create + 3, { endInCall: true });
 	}, 120000);
 
-	it('Gesprächskreis without the practice area: the explanation tour runs on the real page', async () => {
+	it('Discussion circle without the practice area: the explanation tour runs on the real page', async () => {
 		const app = renderApp({ practiceArea: false, groupCircle: true });
 		await app.request(GROUP_CIRCLE);
 		await expectStep(0);
@@ -2206,7 +2206,7 @@ describe('practice flows on the real app shell', () => {
 		expect(joyride).toBeNull();
 	});
 
-	it('Kalender (FE#2545): the panel, a practice appointment and its call, a Terminlink, a cancel, a Sperrzeit, a lunch break, an absence, the week view and automatic confirmation, all through the real calendar', async () => {
+	it('Calendar: the panel, a practice appointment and its call, an appointment link, a cancel, a blocked time, a lunch break, an absence, the week view and automatic confirmation, all through the real calendar', async () => {
 		writeNewEntryWithDate(counsellor.userId, false);
 		const at = (id: string) =>
 			practiceCalendarTour.steps.findIndex((s) => s.id === id);
@@ -2466,7 +2466,7 @@ describe('practice flows on the real app shell', () => {
 		expectCalendarStayedInPractice(practiceStart);
 	}, 120000);
 
-	it('Kalender where the Beratungsstelle allows no video invitation: the Terminlink step is left out, as the calendar offers none', async () => {
+	it('Calendar where the counselling centre allows no video invitation: the appointment link step is left out, as the calendar offers none', async () => {
 		// The tenant allows it (unset); the agency's own setting does not.
 		realAgencySettings = { featureDirectInviteVideoEnabled: false };
 		const app = renderApp();
@@ -2512,7 +2512,7 @@ describe('practice flows on the real app shell', () => {
 		}
 	);
 
-	it('Kalender without practice clears a stale request and leaves the ordinary nav usable', async () => {
+	it('Calendar without practice clears a stale request and leaves the ordinary nav usable', async () => {
 		const app = renderApp({ practiceArea: false });
 		await app.request(CALENDAR);
 		await waitFor(() =>
@@ -2531,7 +2531,7 @@ describe('practice flows on the real app shell', () => {
 		expect(getPracticeSnapshot().status).toBe('inactive');
 	});
 
-	it('Zeitstrahl (FE#2545): the newest entry opens and is read, the rest is marked read, another entry opens its conversation, and the practice draft is found, continued and sent', async () => {
+	it('Timeline: the newest entry opens and is read, the rest is marked read, another entry opens its conversation, and the practice draft is found, continued and sent', async () => {
 		const app = renderApp();
 		await app.request(TIMELINE);
 
@@ -2663,7 +2663,7 @@ describe('practice flows on the real app shell', () => {
 		).toEqual([]);
 	}, 120000);
 
-	it('Zeitstrahl without the practice area: the explanation tour runs on the real page', async () => {
+	it('Timeline without the practice area: the explanation tour runs on the real page', async () => {
 		const app = renderApp({ practiceArea: false });
 		await app.request(TIMELINE);
 		await expectStep(0);
@@ -2674,7 +2674,7 @@ describe('practice flows on the real app shell', () => {
 		expect(getPracticeNetworkGuard()).toBeFalsy();
 	});
 
-	it('Supervision (FE#2545): accept brings Robin, chip and row icon, a reply in the side room, Robin swapped for Kim, a phone appointment, all in memory', async () => {
+	it('Supervision: accept brings Robin, chip and row icon, a reply in the side room, Robin swapped for Kim, a phone appointment, all in memory', async () => {
 		const app = renderApp();
 		// A topic tour in Help → Tours: started by request, no card.
 		await app.request(SUPERVISION);
@@ -2823,7 +2823,7 @@ describe('practice flows on the real app shell', () => {
 		expect(window.fetch).toBe(networkFetch);
 		expectNothingLeftThePracticeWorld();
 	}, 120000);
-	it('release flag off: no practice registry lookup, no sandbox; the Einführung started from Help runs watch-only', async () => {
+	it('release flag off: no practice registry lookup, no sandbox; the introduction started from Help runs watch-only', async () => {
 		const lookup = vi.spyOn(practiceHostedTours, 'find');
 		const app = renderApp({ practiceArea: false });
 		await app.start(INTRO);

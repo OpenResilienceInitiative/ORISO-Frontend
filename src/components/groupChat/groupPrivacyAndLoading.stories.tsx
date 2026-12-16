@@ -382,7 +382,7 @@ export const WaitingRoomAfterConsentShowsTopic1440: Story = {
    The bar then says they are signed in and waiting; the moderator's
    "Reinlassen" (Let in) in the call opens chat and call. */
 export const WaitingForAdmission1440: Story = {
-	name: '1c · Video group — agreed, waiting to be let in (#2237) · 1440',
+	name: '1c · Video group — agreed, waiting to be let in · 1440',
 	globals: desktop1440Globals,
 	render: () => (
 		<StageProviders>
@@ -415,7 +415,7 @@ export const WaitingForAdmission1440: Story = {
    (Join) early is signed up and waits; they enter by themselves once the
    moderator starts the circle. */
 export const WaitingForStart1440: Story = {
-	name: '1c · Text group — signed up, waiting for the start (FE#2812) · 1440',
+	name: '1c · Text group — signed up, waiting for the start · 1440',
 	globals: desktop1440Globals,
 	render: () => (
 		<StageProviders>
@@ -448,7 +448,7 @@ export const WaitingForStart1440: Story = {
 /* After a minute of waiting in a running group, the greyed-out button gives
    way to "the session is running, you will be let in shortly". */
 export const WaitingOverAMinute1440: Story = {
-	name: '1c · Video group — running, waited a minute (#2237) · 1440',
+	name: '1c · Video group — running, waited a minute · 1440',
 	globals: desktop1440Globals,
 	render: () => (
 		<StageProviders>
@@ -481,7 +481,7 @@ export const WaitingOverAMinute1440: Story = {
 /* Before agreeing, a video group's "Beitreten" (Join) is open ahead of the
    start, so the person can agree and wait. */
 export const VideoGroupOpenBeforeStart1440: Story = {
-	name: '1c · Video group — "Beitreten" open before the start (#2237) · 1440',
+	name: '1c · Video group — "Join" open before the start · 1440',
 	globals: desktop1440Globals,
 	render: () => (
 		<StageProviders>
@@ -615,7 +615,7 @@ const openMenuAndExpectLegal = async (canvasElement: HTMLElement) => {
 };
 
 export const RunningGroupClientMenu1440: Story = {
-	name: '1b · Running group — client menu keeps Datenschutz and Impressum · 1440',
+	name: '1b · Running group — client menu keeps privacy and imprint · 1440',
 	globals: desktop1440Globals,
 	parameters: { router: { initialPath: stageRoute } },
 	render: () => <RunningGroupMenu />,

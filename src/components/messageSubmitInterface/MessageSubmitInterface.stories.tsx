@@ -610,7 +610,7 @@ export const AutomaticFocusKeepsSessionUnfocused: Story = {
  * portalled to document.body, outside `.session { overflow: hidden }`.
  */
 export const DockedEmojiPickerNoOverlay: Story = {
-	name: 'Docked emoji picker — no dark overlay (#835)',
+	name: 'Docked emoji picker — no dark overlay',
 	render: () => (
 		<div
 			style={{
@@ -1486,7 +1486,7 @@ export const Mobile: Story = {
  * toolbar and send button are reachable without scrolling the page.
  */
 export const MaximisedMobileKeyboardOpen: Story = {
-	name: 'Mobile — maximised, keyboard-sized viewport (#1248)',
+	name: 'Mobile — maximised, keyboard-sized viewport',
 	parameters: {
 		viewport: {
 			options: {
@@ -1607,7 +1607,7 @@ export const MaximisedMobileKeyboardOpen: Story = {
 
 /** The same control at desktop height, which must not regress. */
 export const MaximisedDesktop: Story = {
-	name: 'Desktop — maximised (unchanged by #1248)',
+	name: 'Desktop — maximised',
 	parameters: {
 		viewport: {
 			options: {
@@ -1682,7 +1682,7 @@ export const MaximisedDesktop: Story = {
  * editor still accepts input and the toggle control is still there.
  */
 export const RepeatedMaximiseToggle: Story = {
-	name: 'Mobile — ten maximise/restore cycles stay usable (#1249)',
+	name: 'Mobile — ten maximise/restore cycles stay usable',
 	globals: phone390Globals,
 	render: () => <ComposerShell />,
 	play: async ({ canvasElement }) => {
@@ -1800,7 +1800,7 @@ async function expectMaximisedPlusMenuOnTop(canvasElement: HTMLElement) {
 
 /** The same state left open, for screenshots and manual review. */
 export const MaximisedPlusMenuOpen: Story = {
-	name: 'Phone — maximised, plus menu open (#1324)',
+	name: 'Phone — maximised, plus menu open',
 	globals: phone390Globals,
 	render: () => <ComposerShell />,
 	play: async ({ canvasElement }) => {
@@ -1809,7 +1809,7 @@ export const MaximisedPlusMenuOpen: Story = {
 };
 
 export const MaximisedPlusMenuAboveEditorTablet: Story = {
-	name: 'Tablet 820 — maximised, plus menu above the editor (#1324)',
+	name: 'Tablet 820 — maximised, plus menu above the editor',
 	globals: tablet820Globals,
 	render: () => <ComposerShell />,
 	play: async ({ canvasElement }) => {
@@ -2264,7 +2264,7 @@ const ReplyExperienceShell = () => {
 
 /** The X takes the reply back, and the normal composer shows again. */
 export const ReplyExperience: Story = {
-	name: 'Erlebnis — Antworten und zurücknehmen',
+	name: 'Experience — reply and take back',
 	render: () => <ReplyExperienceShell />,
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
@@ -2291,14 +2291,14 @@ export const ReplyExperience: Story = {
 
 /** On the phone the bar sits above the card; the composer stays unchanged. */
 export const ReplyExperienceMobile: Story = {
-	name: 'Erlebnis — Antworten, Telefon',
+	name: 'Experience — reply, phone',
 	render: () => <ReplyExperienceShell />,
 	globals: phone390Globals
 };
 
 /** File too large: the message shows on the file's card, not as a snackbar. */
 export const AttachmentTooLargeCard: Story = {
-	name: 'Erlebnis — Datei zu groß, Meldung auf der Karte',
+	name: 'Experience — file too large, message on the card',
 	render: () => <ComposerShell />,
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
@@ -2330,7 +2330,7 @@ export const AttachmentTooLargeCard: Story = {
 
 /** The @ button opens the list in the real composer, ready to click through. */
 export const MentionExperience: Story = {
-	name: 'Erlebnis — @ im echten Composer',
+	name: 'Experience — @ in the real composer',
 	render: () => <ComposerShell />,
 	parameters: {
 		a11y: {
@@ -2369,7 +2369,7 @@ export const MentionExperience: Story = {
  * front of them — not from the centre list, not even one in the room.
  */
 export const MentionCounsellingOnlyAdviceSeeker: Story = {
-	name: 'Erlebnis — @ im Beratungschat nur die ratsuchende Person',
+	name: 'Experience — @ in a counselling chat: only the advice seeker',
 	render: () => (
 		<ComposerShell
 			activeSession={buildMockActiveSession(
@@ -2414,7 +2414,7 @@ export const MentionCounsellingOnlyAdviceSeeker: Story = {
 
 export const MentionGroupOnlyJoinedMembers: Story = {
 	...MentionCounsellingOnlyAdviceSeeker,
-	name: 'Erlebnis — @ im Gesprächskreis nur beigetretene Personen',
+	name: 'Experience — @ in a discussion circle: only people who joined',
 	render: () => {
 		const group = buildMockGroupSession();
 		return (
@@ -2467,7 +2467,7 @@ export const MentionGroupOnlyJoinedMembers: Story = {
  * centre's colleagues stay mentionable.
  */
 export const MentionSeveralPeople: Story = {
-	name: 'Erlebnis — @ mehrere Personen auswählen',
+	name: 'Experience — @ picks several people',
 	render: () => (
 		<ComposerShell
 			placeholder="Nachricht an die Supervision"
@@ -2546,7 +2546,7 @@ const favouriteProps = {
 
 /** Round, calm buttons; the arrow draws attention when new messages wait. */
 export const FavouritePhone: Story = {
-	name: 'Favorit — Telefon, neue Nachricht',
+	name: 'Favourite — phone, new message',
 	globals: phone390Globals,
 	render: () => <ComposerShell {...favouriteProps} />,
 	play: async ({ canvasElement }) => {
@@ -2565,7 +2565,7 @@ export const FavouritePhone: Story = {
 };
 
 export const FavouritePhoneFormatBox: Story = {
-	name: 'Favorit — Telefon, graue Format-Box',
+	name: 'Favourite — phone, grey format box',
 	globals: phone390Globals,
 	render: () => <ComposerShell onMobileNavigateBack={() => {}} />,
 	play: async ({ canvasElement }) => {
@@ -2590,7 +2590,7 @@ export const FavouritePhoneFormatBox: Story = {
 };
 
 export const FavouritePhoneFormatBoxOverReply: Story = {
-	name: 'Favorit — Telefon, Format-Box über der Antwort',
+	name: 'Favourite — phone, format box above the reply',
 	globals: phone390Globals,
 	render: () => (
 		<ComposerShell
@@ -2621,7 +2621,7 @@ export const FavouritePhoneFormatBoxOverReply: Story = {
 };
 
 export const FavouritePhonePlusMenu: Story = {
-	name: 'Favorit — Telefon, Plus-Menü',
+	name: 'Favourite — phone, plus menu',
 	globals: phone390Globals,
 	render: () => <ComposerShell onMobileNavigateBack={() => {}} />,
 	play: async ({ canvasElement }) => {
@@ -2643,7 +2643,7 @@ export const FavouritePhonePlusMenu: Story = {
 };
 
 export const FavouritePhoneMaximisedFormatBox: Story = {
-	name: 'Favorit — Telefon, Format-Box im maximierten Editor',
+	name: 'Favourite — phone, format box in the maximised editor',
 	globals: phone390Globals,
 	render: () => <ComposerShell onMobileNavigateBack={() => {}} />,
 	play: async ({ canvasElement }) => {
@@ -2688,7 +2688,7 @@ export const FavouritePhoneMaximisedFormatBox: Story = {
 };
 
 export const FavouritePhoneRecording: Story = {
-	name: 'Favorit — Telefon, Aufnahme läuft',
+	name: 'Favourite — phone, recording in progress',
 	globals: phone390Globals,
 	beforeEach: installFakeMicrophone,
 	render: () => <ComposerShell onMobileNavigateBack={() => {}} />,
@@ -2701,14 +2701,14 @@ export const FavouritePhoneRecording: Story = {
 };
 
 export const FavouriteDesktop: Story = {
-	name: 'Favorit — Desktop, neue Nachricht',
+	name: 'Favourite — desktop, new message',
 	globals: desktop1440Globals,
 	render: () => <ComposerShell mobileUnreadCount={3} />
 };
 
 /** The T-pen opens every format in the real composer, ready to click through. */
 export const FormatsExperience: Story = {
-	name: 'Erlebnis — Formate im echten Composer',
+	name: 'Experience — formats in the real composer',
 	render: () => <ComposerShell />,
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);

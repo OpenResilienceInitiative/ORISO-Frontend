@@ -38,7 +38,7 @@ const withAll = (...rest: AudienceOption[]): AudienceOption[] => [
 	...rest
 ];
 
-describe('group audience hydration (#1805)', () => {
+describe('group audience hydration', () => {
 	const allOption = withAll()[0];
 	it('retains a group restriction whose selected member has not loaded yet', () => {
 		const options = buildAudienceOptions(
@@ -619,7 +619,7 @@ describe('audienceSelectionStorageKeyFor', () => {
 	);
 });
 describe('roomMentionMemberIds', () => {
-	it('offers the joined and invited members, without the author (#1998)', () => {
+	it('offers the joined and invited members, without the author', () => {
 		const room = {
 			getMembers: () => [
 				{ userId: '@marge:dev.example', membership: 'join' },
@@ -645,7 +645,7 @@ describe('roomMentionMemberIds', () => {
 describe('resolveMentionCandidates', () => {
 	const person = (username: string) => ({ displayName: username, username });
 
-	it('matches a decoded directory name to the member Matrix id (#1998)', () => {
+	it('matches a decoded directory name to the member Matrix id', () => {
 		const directory = new Map([['id-1', person('Hans.Meier')]]);
 		expect(
 			resolveMentionCandidates(directory, ['@hans.meier:dev.example'])
@@ -693,7 +693,7 @@ describe('resolveMentionCandidates', () => {
 		});
 	});
 
-	describe('a colleague who is not in the room (#1998)', () => {
+	describe('a colleague who is not in the room', () => {
 		const directory = new Map([
 			[
 				'id-1',
@@ -775,7 +775,7 @@ describe('resolveMentionCandidates', () => {
 	});
 });
 
-describe('roomMemberMentionDirectory (FE#1211 internal colleague chat)', () => {
+describe('roomMemberMentionDirectory (internal colleague chat)', () => {
 	// An internal colleague chat has no counselling centre, so the agency
 	// list cannot name its people. Every member of that room is a colleague,
 	// so the room itself is the directory.
@@ -895,7 +895,7 @@ describe('conversationMentionCandidates', () => {
 		]);
 	});
 
-	it('offers a Gesprächskreis only its own participants', () => {
+	it('offers a discussion circle only its own participants', () => {
 		const room = {
 			getJoinedMembers: () =>
 				options.slice(1).map(({ value }) => ({ userId: value }))
