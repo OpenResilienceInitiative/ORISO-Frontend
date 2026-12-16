@@ -2721,14 +2721,7 @@ describe('practice flows on the real app shell', () => {
 		expect(progressWrites()).toEqual([]);
 	});
 
-	it('Supervision launches as practice at its real breakpoint (1200px)', async () => {
-		const app = renderApp({ width: 1200 });
-		await app.request(SUPERVISION);
-		await expectStep(0);
-		expect(getPracticeSnapshot().status).toBe('active');
-	}, 120000);
-
-	it('Supervision: narrowing below 1200px ends the practice run, and widening does not restart it', async () => {
+	it('Supervision launches as practice at its real breakpoint (1200px); narrowing below 1200px ends the practice run, and widening does not restart it', async () => {
 		const app = renderApp({ width: 1200 });
 		await app.request(SUPERVISION);
 		await expectStep(0);

@@ -846,19 +846,8 @@ export const MailCounsellingSkip: Story = {
 	}
 };
 
-export const IntroductionWithTeamDiscussion: Story = {
-	name: 'Einführung with team discussion · desktop',
-	args: { teamDiscussion: true },
-	parameters: {
-		docs: {
-			description: {
-				story: 'With the team chat enabled the Einführung walks the same nine steps (FE#2491: the team chat is switched on in "Weitere Funktionen"; there is no team button beside "Annehmen" for the tour to point at).'
-			}
-		}
-	},
-	play: introduction
-};
-
+// With the team chat on, the Einführung walks the same nine steps (FE#2491):
+// PracticeFlow.integration.test.tsx runs it with the team chat on and off.
 export const IntroductionEnded: Story = {
 	name: 'The step X ends an interrupted Einführung · desktop',
 	play: async ({ canvas }) => {
@@ -1070,13 +1059,12 @@ export const Supervision: Story = {
 	parameters: {
 		docs: {
 			description: {
-				story: 'The Supervision topic tour (FE#2545), started from Help → Rundgänge. A practice enquiry is accepted and the standing supervisor Robin (Übung) comes with it, as an Admin-side automatic assignment would. The counsellor finds the case by the "Supervision" chip and the row icon, writes in the Supervision chat (Robin answers), swaps Robin for Kim (Übung) through "Supervisor verwalten" and books a phone appointment with the supervisor from the panel ⋮. Every control is hit-tested before its click; only the completed progress is written.'
+				story: 'The Supervision topic tour (FE#2545), started from Help → Rundgänge. A practice enquiry is accepted and the standing supervisor Robin (Übung) comes with it, as an Admin-side automatic assignment would. The counsellor finds the case by the "Supervision" chip and the row icon, writes in the Supervision chat (Robin answers), swaps Robin for Kim (Übung) through "Supervisor verwalten", books a phone appointment with the supervisor from the panel ⋮ and ends at the appointment\'s calendar options in the chat. Every control is hit-tested before its click. The last step (finish, only the completed progress written) is checked by PracticeFlow.integration.test.tsx and, in the browser, by the text-only Supervision story.'
 			}
 		}
 	},
-	play: async ({ canvas, step, parameters }) => {
+	play: async ({ canvas, step }) => {
 		const of = 13;
-		const storageBefore = storageSnapshot();
 		await step('Start Supervision from Help → Rundgänge', async () => {
 			await startSupervisionFromHelp(canvas);
 		});
@@ -1187,8 +1175,6 @@ export const Supervision: Story = {
 					SLOW
 				);
 				await expectHitTarget(addToCalendar, 'Zum Kalender hinzufügen');
-				if (parameters.showSupervisionCalendar) return;
-
 				await userEvent.click(addToCalendar);
 				const popover = await screen.findByRole(
 					'dialog',
@@ -1217,30 +1203,11 @@ export const Supervision: Story = {
 				);
 				await userEvent.keyboard('{Escape}');
 				await waitFor(() => expect(popover).not.toBeVisible(), SLOW);
-				await nextWhereVisible();
-			}
-		);
-		if (parameters.showSupervisionCalendar) return;
-		await step(
-			'13: Finish and return to Help without outbound writes',
-			async () => {
-				await expectStep(of, of);
 				await expect(
 					getPracticeNetworkGuard()?.blockedRequests
 				).toEqual([]);
-				await next('Fertig');
-				await expectExited(canvas, storageBefore);
 			}
 		);
-	}
-};
-
-export const SupervisionCalendarOptions: Story = {
-	...Supervision,
-	name: 'Supervision · optional appointment export in the chat',
-	parameters: {
-		...Supervision.parameters,
-		showSupervisionCalendar: true
 	}
 };
 
@@ -1450,15 +1417,14 @@ const liveChatStorage = () =>
 		.sort();
 
 /**
- * The Live-Chat tour starts at the profile switch and lets the counsellor
- * try placing it in the rail after the chat.
+ * The Live-Chat tour starts at the profile switch and offers placing it in
+ * the rail after the chat. Moving it there is walked in
+ * PracticeFlow.integration.test.tsx; here the step is skipped or the run ends.
  */
 const practiseLiveChat =
-	({
-		skipEndConfirmation = false,
-		skipSidebar = false,
-		stopAtSidebar = false
-	} = {}): NonNullable<Story['play']> =>
+	({ skipEndConfirmation = false, stopAtSidebar = false } = {}): NonNullable<
+		Story['play']
+	> =>
 	async ({ canvas, step }) => {
 		const of = 10;
 		const storageBefore = storageSnapshot();
@@ -1586,38 +1552,18 @@ const practiseLiveChat =
 				await expect(preference).toBeEnabled();
 				await expect(preference).not.toBeChecked();
 				if (stopAtSidebar) return;
-				if (skipSidebar) {
-					await userEvent.click(
-						within(await tooltip()).getByRole('button', {
-							name: 'Schritt überspringen'
-						})
-					);
-					return;
-				}
-				await userEvent.click(preference);
-				await expect(preference).toBeChecked();
-				await expect(
-					screen.getByRole('switch', { name: 'Bin verfügbar' })
-				).toBeDisabled();
+				await userEvent.click(
+					within(await tooltip()).getByRole('button', {
+						name: 'Schritt überspringen'
+					})
+				);
 			}
 		);
 		if (stopAtSidebar) return;
-		if (!skipSidebar) {
-			await step(
-				'9: See the availability switch in the menu bar',
-				async () => {
-					await expectStep(9, of);
-					await expect(
-						await target('livechat-availability-toggle')
-					).toBeChecked();
-					await next();
-				}
-			);
-		}
 		await step(
-			`${of}: Finish and return to Help without outbound writes`,
+			'9: Finish and return to Help without outbound writes',
 			async () => {
-				await expectStep(skipSidebar ? 9 : of, skipSidebar ? 9 : of);
+				await expectStep(9, 9);
 				await expect(
 					getPracticeNetworkGuard()?.blockedRequests
 				).toEqual([]);
@@ -1642,36 +1588,20 @@ export const LiveChatWithProfileSwitch: Story = {
 	parameters: {
 		docs: {
 			description: {
-				story: 'Starts the Live-Chat tour from Help with the practice area open (FE#2545). "Bin verfügbar" on the real settings page is switched on in practice only, the waiting practice live chat is opened, started with "Chat starten", answered by the scripted asker and ended with the real "Chat beenden" (answered in memory). Completion is written; the real availability, its heartbeat and the `oriso_liveChat*` storage stay untouched.'
+				story: 'Starts the Live-Chat tour from Help with the practice area open (FE#2545). "Bin verfügbar" on the real settings page is switched on in practice only, the waiting practice live chat is opened, started with "Chat starten", answered by the scripted asker and ended with the real "Chat beenden" (answered in memory). It ends at the optional menu-bar preference. The finish (completion written; the real availability, its heartbeat and the `oriso_liveChat*` storage untouched) is checked by the keyboard story below and by PracticeFlow.integration.test.tsx.'
 			}
 		}
 	},
-	play: practiseLiveChat()
+	play: practiseLiveChat({ stopAtSidebar: true })
 };
 
-export const LiveChatWithSidebarToggle: Story = {
-	name: 'Live chat with the menu bar toggle · desktop',
-	args: { liveChat: true, liveChatViaSidebar: true },
-	parameters: {
-		docs: {
-			description: {
-				story: 'Starts with the profile switch even if the counsellor already uses the rail outside practice. The exercise can then place it in the menu bar temporarily.'
-			}
-		}
-	},
-	play: practiseLiveChat()
-};
+// A rail saved outside practice: the tour still starts at the profile switch
+// (PracticeFlow.integration.test.tsx, "even with the rail saved").
 
 export const LiveChatSkipOpenConfirmation: Story = {
 	...LiveChatWithProfileSwitch,
 	name: 'Live chat · skip the open end confirmation by keyboard',
-	play: practiseLiveChat({ skipEndConfirmation: true, skipSidebar: true })
-};
-
-export const LiveChatSidebarPreference: Story = {
-	...LiveChatWithProfileSwitch,
-	name: 'Live chat · optional menu-bar preference',
-	play: practiseLiveChat({ stopAtSidebar: true })
+	play: practiseLiveChat({ skipEndConfirmation: true })
 };
 
 export const LiveChatExplanationSidebarPreference: Story = {
@@ -2642,20 +2572,20 @@ export const HandOverCases: Story = {
 			await expect(
 				requestLog.filter(({ url }) => url.includes('case-handover'))
 			).toEqual([]);
-			if (args.savedUnreadFilter) await expectSavedUnreadFilterRestored();
 		});
 	}
 };
 
-export const HandOverCasesWithoutSupervision: Story = {
-	...HandOverCases,
-	name: 'Fälle übergeben without one-on-one supervision · desktop',
-	args: { oneOnOneSupervision: false, savedUnreadFilter: true }
-};
-
+/**
+ * Without one-on-one supervision and with a saved "Ungelesen" filter, up to
+ * the access request form. The steps after it do not depend on either: the
+ * desktop story above submits and finishes, and "skip an open offer and
+ * replay" checks that the saved filter comes back.
+ */
 export const HandOverCasesAccessForm: Story = {
-	...HandOverCasesWithoutSupervision,
+	...HandOverCases,
 	name: 'Fälle übergeben · access request form',
+	args: { oneOnOneSupervision: false, savedUnreadFilter: true },
 	parameters: {
 		...HandOverCases.parameters,
 		showAccessForm: true
