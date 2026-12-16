@@ -163,10 +163,30 @@ const legalLinks: TProvidedLegalLink[] = [
 ];
 
 const GroupEntry = ({
-	temporaryStart = true
+	temporaryStart = true,
+	inlineDesktop = false,
+	failFirst = false
 }: {
 	temporaryStart?: boolean;
+	inlineDesktop?: boolean;
+	failFirst?: boolean;
 }) => {
+	// Simulate the response only. No timer drives a progress value.
+	const [phase, setPhase] = React.useState<
+		'idle' | 'sending' | 'retry' | 'retrying' | 'waiting'
+	>('idle');
+	const busy = phase === 'sending' || phase === 'retrying';
+	React.useEffect(() => {
+		if (!busy) return;
+		const timer = window.setTimeout(
+			() =>
+				setPhase(
+					failFirst && phase === 'sending' ? 'retry' : 'waiting'
+				),
+			1800
+		);
+		return () => window.clearTimeout(timer);
+	}, [busy, phase, failFirst]);
 	const [temporary, setTemporary] = React.useState(temporaryStart);
 	const [disabledNextButton, setDisabledNextButton] = React.useState(true);
 	return (
@@ -194,11 +214,27 @@ const GroupEntry = ({
 							gcid="15"
 							aid={String(agency.id)}
 							temporary={temporary}
-							onToggleTemporary={() => setTemporary((v) => !v)}
+							inlineDesktop={inlineDesktop}
+							joinState={
+								phase === 'retry' || phase === 'waiting'
+									? phase
+									: undefined
+							}
+							onToggleTemporary={() => {
+								setPhase('idle');
+								setTemporary((v) => !v);
+							}}
 							onChange={() => undefined}
-							onJoin={() => undefined}
+							onJoin={() => {
+								if (temporary)
+									setPhase(
+										phase === 'retry'
+											? 'retrying'
+											: 'sending'
+									);
+							}}
 							joinDisabled={disabledNextButton}
-							busy={false}
+							busy={busy}
 							agencyName={agency.name}
 						/>
 					</AgencySpecificContext.Provider>
@@ -221,6 +257,68 @@ export const EntryScreenTemporary: StoryObj = {
 			}
 		}
 	}
+};
+
+export const GuestInlineDesktop: StoryObj = {
+	globals: desktop1440Globals,
+	name: '0a — Desktop · Aktionen nebeneinander',
+	parameters: { layout: 'fullscreen' },
+	render: () => <GroupEntry inlineDesktop />
+};
+const retryGuest: NonNullable<StoryObj['play']> = async ({ canvasElement }) => {
+	const page = within(canvasElement.ownerDocument.body);
+	const input = await page.findByRole('textbox', { name: 'User-ID' });
+	const gate = page.getByTestId('registration-footer-primary');
+	const account = page.getByTestId('registration-footer-secondary');
+	await userEvent.clear(input);
+	await waitFor(() => expect(gate).toHaveTextContent('User-ID'));
+	expect(gate).toHaveAttribute('aria-disabled', 'true');
+	await userEvent.click(gate);
+	expect(input).toHaveFocus();
+	await userEvent.type(input, 'anon-musterstadt');
+	const consent = await page.findByRole('checkbox', {}, { timeout: 5000 });
+	await waitFor(() => expect(gate).toHaveTextContent('Datenschutz'));
+	expect(gate).toHaveAttribute('aria-disabled', 'true');
+	await userEvent.click(gate);
+	expect(consent).toHaveFocus();
+	await userEvent.click(consent);
+	await waitFor(() => expect(gate).toBeEnabled());
+	await userEvent.click(gate);
+	expect(gate).toBeDisabled();
+	expect(account).toBeDisabled();
+	expect(gate).toHaveTextContent('Anmeldung läuft');
+	gate.click();
+	account.click();
+	expect(page.queryByLabelText('Passwort')).toBeNull();
+	await waitFor(() => expect(gate).toHaveTextContent('Erneut versuchen'), {
+		timeout: 5000
+	});
+	expect(input).toHaveValue('anon-musterstadt');
+	expect(page.getByRole('checkbox')).toBeChecked();
+	await userEvent.click(gate);
+	await waitFor(() => expect(gate).toHaveTextContent('Warten auf Einlass'), {
+		timeout: 5000
+	});
+	expect(gate).toBeDisabled();
+	expect(account).toBeDisabled();
+	expect(page.queryByRole('progressbar')).toBeNull();
+};
+export const GuestRetryDesktop: StoryObj = {
+	name: '0a — Anmeldung wiederholen · Desktop',
+	globals: desktop1440Globals,
+	parameters: { layout: 'fullscreen' },
+	render: () => <GroupEntry failFirst />,
+	play: retryGuest
+};
+export const GuestRetryTablet: StoryObj = {
+	...GuestRetryDesktop,
+	name: '0a — Anmeldung wiederholen · Tablet',
+	globals: tablet820Globals
+};
+export const GuestRetryMobile: StoryObj = {
+	...GuestRetryDesktop,
+	name: '0a — Anmeldung wiederholen · Mobil',
+	globals: phone390Globals
 };
 
 export const EntryScreenWithAccount: StoryObj = {

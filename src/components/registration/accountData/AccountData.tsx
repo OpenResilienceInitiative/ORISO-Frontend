@@ -112,6 +112,7 @@ export const AccountData: FC<{
 	 * that is exactly the defect this variant must not repeat.
 	 */
 	temporary?: boolean;
+	onConsentVisibleChange?: (visible: boolean) => void;
 	/**
 	 * Tighten the screen for a container that already has its own chrome.
 	 *
@@ -149,6 +150,7 @@ export const AccountData: FC<{
 	entry = 'registration',
 	conversationType = 'AGENCY_COUNSELLING',
 	temporary = false,
+	onConsentVisibleChange,
 	compact = false,
 	dataProtection = 'checkbox',
 	onGroupConsent
@@ -565,12 +567,16 @@ export const AccountData: FC<{
 	};
 	const gap = (full: string) =>
 		compact ? `${parseInt(full, 10) / 2}px` : full;
+	const consentVisible = otherAnswersReady && isConsentSentenceResolved;
+	useEffect(() => {
+		onConsentVisibleChange?.(consentVisible);
+	}, [consentVisible, onConsentVisibleChange]);
 	const completionContent = useMemo(
 		() =>
 			dataProtection === 'checkbox' ? (
 				<>
 					<ConsentCompletionPanel
-						visible={otherAnswersReady && isConsentSentenceResolved}
+						visible={consentVisible}
 						ariaLabel={t('chatFlyout.dataProtection')}
 						checked={dataProtectionChecked}
 						disabled={!isConsentSentenceResolved}
@@ -615,6 +621,7 @@ export const AccountData: FC<{
 			otherAnswersReady,
 			t,
 			dataProtectionChecked,
+			consentVisible,
 			isConsentSentenceResolved,
 			currentConsentBinding,
 			guardPrivacyNoticeToggle,

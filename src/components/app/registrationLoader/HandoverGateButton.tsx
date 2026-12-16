@@ -1,5 +1,11 @@
 import * as React from 'react';
-import { Box, ButtonBase, Typography } from '@mui/material';
+import { Box, ButtonBase, CircularProgress, Typography } from '@mui/material';
+import LockOutlinedIcon from '@mui/icons-material/LockOutlined';
+import ReplayRoundedIcon from '@mui/icons-material/ReplayRounded';
+
+import MicRoundedIcon from '@mui/icons-material/MicRounded';
+import CheckBoxOutlineBlankRoundedIcon from '@mui/icons-material/CheckBoxOutlineBlankRounded';
+import PersonOutlineRoundedIcon from '@mui/icons-material/PersonOutlineRounded';
 import ArrowForwardRoundedIcon from '@mui/icons-material/ArrowForwardRounded';
 import { useTranslation } from 'react-i18next';
 import { warmClosingDestination, warmWhenIdle } from '../appChunks';
@@ -9,7 +15,6 @@ import { ClosingSwapResult } from '../../transition/closing/playClosingAnimation
 import { useClosingAnimation } from '../../transition/closing/useClosingAnimation';
 import {
 	GATE_IS_OPEN,
-	GATE_PROGRESS,
 	GATE_STATUS_KEY,
 	HandoverGateState
 } from './handoverGate';
@@ -34,6 +39,8 @@ export interface HandoverGateButtonProps {
 	 * (PR #2842 review). Without it the closed gate is shut as before.
 	 */
 	onClosedPress?: () => void;
+	/** Reveal the next action in the gate itself, without adding a popover. */
+	promptFor?: 'microphone' | 'consent' | 'username';
 	title?: string;
 	testId?: string;
 	/** Preserve the completion consumer's existing E2E target. */
@@ -42,11 +49,14 @@ export interface HandoverGateButtonProps {
 	label?: string;
 	/** Already translated status line. Default: the state's own line. */
 	status?: string;
-	/**
-	 * Fill in percent, when the caller knows better than the state — the
-	 * live-chat waiting room fills the button as the queue moves.
-	 */
+	/** Percentage derived from completed milestones only. */
 	progress?: number;
+	/** Ordered checks reported by the caller. Never infer completion from elapsed time. */
+	checks?: readonly {
+		label: string;
+		complete: boolean;
+		icon?: React.ReactNode;
+	}[];
 	/**
 	 * A slow sweep across the whole bar instead of a fill that creeps to the
 	 * right. Waiting for a free counsellor has no measurable progress — a bar
@@ -85,26 +95,158 @@ export interface HandoverGateButtonProps {
 	buttonRef?: React.Ref<HTMLButtonElement>;
 }
 
-/**
- * The button *is* the progress indicator, and it is the gate: it only opens
- * once everything behind it has loaded, because pressing it drops the user
- * straight into the message field, ready to type.
- *
- * The fill and the status line are driven by `state` alone, so a future Altcha
- * check or an overload queue is a new state — not a new component.
- */
+/** A breathing dial, not a countdown. No indication of remaining time. */
+const waitingDial = (
+	<Box
+		component="span"
+		sx={{
+			'position': 'relative',
+			'display': 'grid',
+			'placeItems': 'center',
+			'width': 36,
+			'height': 36,
+			'color': registrationMd3.primaryText,
+			'& svg, & svg *': { fill: 'none' },
+			'&::before': {
+				content: '""',
+				position: 'absolute',
+				inset: 0,
+				borderRadius: '50%',
+				backgroundColor: 'currentColor',
+				opacity: 0.1
+			},
+			'@media (prefers-reduced-motion: no-preference)': {
+				'&::before': {
+					animation: 'gateBreath 3.8s ease-in-out infinite'
+				},
+				'& .gateHand': {
+					transformOrigin: '12px 12px',
+					animation: 'gateTick 12s steps(12) infinite'
+				}
+			},
+			'@keyframes gateBreath': {
+				'0%,100%': { transform: 'scale(.84)', opacity: 0.08 },
+				'50%': { transform: 'scale(1.16)', opacity: 0.19 }
+			},
+			'@keyframes gateTick': { to: { transform: 'rotate(360deg)' } }
+		}}
+	>
+		<svg
+			width="26"
+			height="26"
+			viewBox="0 0 24 24"
+			fill="none"
+			stroke="currentColor"
+			strokeWidth="1.8"
+			strokeLinecap="round"
+		>
+			<circle cx="12" cy="12" r="9.5" />
+			<path d="M12 12l3 2" />
+			<path className="gateHand" d="M12 12V6" />
+		</svg>
+	</Box>
+);
+const spinner = (
+	<CircularProgress
+		color="inherit"
+		size={24}
+		sx={{
+			'@media (prefers-reduced-motion: reduce)': {
+				'animation': 'none',
+				'& circle': { animation: 'none', strokeDasharray: '80 200' }
+			}
+		}}
+	/>
+);
+const speechCue = (
+	<Box
+		component="span"
+		sx={{
+			'display': 'grid',
+			'placeItems': 'center',
+			'position': 'relative',
+			'width': 44,
+			'height': 44,
+			'&::before, &::after': {
+				content: '""',
+				position: 'absolute',
+				inset: '9px 3px',
+				border: '2px solid currentColor',
+				borderTopColor: 'transparent',
+				borderBottomColor: 'transparent',
+				borderRadius: '50%'
+			},
+			'&::after': { inset: '12px 8px' },
+			'@media (prefers-reduced-motion: no-preference)': {
+				'&::before, &::after': {
+					animation: 'gateSpeak 1.15s ease-out 3'
+				},
+				'&::before': { animationDelay: '180ms' }
+			},
+			'@keyframes gateSpeak': {
+				'0%,100%': { opacity: 1, transform: 'scale(1)' },
+				'40%': { opacity: 0.25, transform: 'scale(.82)' },
+				'75%': { opacity: 1, transform: 'scale(1.06)' }
+			}
+		}}
+	>
+		<MicRoundedIcon />
+	</Box>
+);
+const promptIcons = {
+	microphone: speechCue,
+	consent: <CheckBoxOutlineBlankRoundedIcon />,
+	username: <PersonOutlineRoundedIcon />
+};
+const checkIcon = (icon: React.ReactNode) => (
+	<Box
+		component="span"
+		sx={{
+			'display': 'grid',
+			'placeItems': 'center',
+			'position': 'relative',
+			'width': 36,
+			'height': 36,
+			'&::after': {
+				content: '""',
+				position: 'absolute',
+				inset: 0,
+				border: '2px solid currentColor',
+				borderLeftColor: 'transparent',
+				borderRadius: '50%'
+			},
+			'@media (prefers-reduced-motion: no-preference)': {
+				'&::after': { animation: 'gateCheck 1.8s linear infinite' }
+			},
+			'@keyframes gateCheck': { to: { transform: 'rotate(360deg)' } }
+		}}
+	>
+		{icon}
+	</Box>
+);
+const stateIcons: Partial<Record<HandoverGateState, React.ReactNode>> = {
+	incomplete: <LockOutlinedIcon />,
+	retry: <ReplayRoundedIcon />,
+	waiting: waitingDial,
+	queued: waitingDial,
+	entering: spinner,
+	verifying: spinner
+};
+
 export const HandoverGateButton = ({
 	state,
 	onEnter,
 	label,
 	status,
-	progress,
+	progress: reportedProgress,
+	checks,
 	indeterminate = false,
 	glow = false,
 	icon,
 	type = 'button',
 	disabled = false,
 	onClosedPress,
+	promptFor,
 	title,
 	testId,
 	testingAttribute = 'handover-gate-button',
@@ -114,7 +256,7 @@ export const HandoverGateButton = ({
 }: HandoverGateButtonProps) => {
 	const { t } = useTranslation();
 	const { play } = useClosingAnimation();
-	const [closingBusy, setClosingBusy] = React.useState(false);
+	const [entryBusy, setEntryBusy] = React.useState(false);
 	/* The screen takes a moment to cover, and the overlay lets every pointer
 	   through: what the room says then counts, not what it said at the press. */
 	const room = React.useRef({ beforeEnter, onEnter });
@@ -127,7 +269,7 @@ export const HandoverGateButton = ({
 	const keyboardOn = React.useRef<HTMLButtonElement | null>(null);
 	React.useEffect(() => {
 		const pressed = keyboardOn.current;
-		if (closingBusy || !pressed) {
+		if (entryBusy || !pressed) {
 			return;
 		}
 		keyboardOn.current = null;
@@ -139,7 +281,7 @@ export const HandoverGateButton = ({
 		) {
 			pressed.focus({ preventScroll: true });
 		}
-	}, [closingBusy]);
+	}, [entryBusy]);
 	/* The screen behind the button is fetched while the person reads, so the
 	   click lands on a screen that is already loaded. */
 	React.useEffect(
@@ -149,9 +291,65 @@ export const HandoverGateButton = ({
 				: undefined,
 		[closing]
 	);
-	const shownState: HandoverGateState = closingBusy ? 'entering' : state;
+	const shownState: HandoverGateState = entryBusy ? 'entering' : state;
+	const statusId = React.useId();
+	const canGuide = shownState === 'preparing' || shownState === 'incomplete';
+	const target = canGuide ? promptFor : undefined;
+	const [guidance, setGuidance] = React.useState({ target, shown: false });
+	if (guidance.target !== target) setGuidance({ target, shown: false });
+	const guiding = target && guidance.target === target && guidance.shown;
+	const hint =
+		canGuide && (target || onClosedPress)
+			? () => {
+					setGuidance({ target, shown: true });
+					onClosedPress?.();
+				}
+			: undefined;
+	const heading = guiding
+		? t('registration.handover.almost', 'Fast geschafft!')
+		: label;
+	const activeChecks =
+		shownState === 'verifying' || shownState === 'preparing'
+			? checks
+			: undefined;
+	const pending = activeChecks?.find((check) => !check.complete);
+	const completed =
+		activeChecks?.filter((check) => check.complete).length ?? 0;
+	const progress = activeChecks?.length
+		? (100 * completed) / activeChecks.length
+		: reportedProgress;
+	const measured =
+		!indeterminate &&
+		progress !== undefined &&
+		Number.isFinite(progress) &&
+		(progress > 0 || Boolean(activeChecks?.length)) &&
+		progress <= 100 &&
+		(shownState === 'preparing' ||
+			shownState === 'slow' ||
+			shownState === 'verifying' ||
+			shownState === 'ready');
 	const open = GATE_IS_OPEN[shownState] && !disabled;
-	const statusLabel = status ?? t(GATE_STATUS_KEY[shownState]);
+	const statusLabel =
+		guiding && target === 'microphone'
+			? t('registration.handover.speak', 'Bitte sagen Sie kurz etwas.')
+			: pending && activeChecks
+				? `${completed + 1} / ${activeChecks.length} · ${pending.label}`
+				: (status ?? t(GATE_STATUS_KEY[shownState]));
+	const ink = guiding
+		? registrationMd3.onSecondary
+		: open
+			? registrationMd3.onPrimary
+			: registrationMd3.onSurface;
+	const edge = guiding
+		? registrationMd3.outline
+		: open
+			? registrationMd3.primaryDark
+			: 'var(--m3-outline-variant)';
+	const accent = guiding
+		? registrationMd3.onSecondary
+		: open
+			? registrationMd3.onPrimary
+			: registrationMd3.primaryText;
 
 	const handleClick = (event: React.MouseEvent<HTMLButtonElement>) => {
 		if (!open) {
@@ -160,20 +358,28 @@ export const HandoverGateButton = ({
 		if (beforeEnter && !beforeEnter()) {
 			return;
 		}
-		if (!closing) {
-			onEnter?.(event);
-			return;
-		}
-		// Already warm in nearly every case; if not, the download starts now and
-		// has the cover (340 ms) before the room is swapped.
-		warmClosingDestination(closing);
-		setClosingBusy(true);
 		// A mouse click has a count; a key press or a script (the live-chat
 		// leave dialog presses this button for the person) has none.
 		keyboardOn.current =
 			document.activeElement === event.currentTarget || event.detail === 0
 				? event.currentTarget
 				: null;
+		if (!closing) {
+			const result = onEnter?.(event);
+			if (result && result !== true) {
+				setEntryBusy(true);
+				void result
+					.catch(() => {
+						/* The caller owns its error and retry UI. */
+					})
+					.finally(() => setEntryBusy(false));
+			}
+			return;
+		}
+		// Already warm in nearly every case; if not, the download starts now and
+		// has the cover (340 ms) before the room is swapped.
+		warmClosingDestination(closing);
+		setEntryBusy(true);
 		const rect = event.currentTarget.getBoundingClientRect();
 		void play({
 			focal: closing,
@@ -192,7 +398,7 @@ export const HandoverGateButton = ({
 		})
 			.catch((error) => console.error('Closing animation failed', error))
 			.finally(() => {
-				setClosingBusy(false);
+				setEntryBusy(false);
 			});
 	};
 
@@ -213,7 +419,8 @@ export const HandoverGateButton = ({
 			'aspectRatio': '1',
 			'transform': 'translate(-50%, -50%)',
 			'backgroundImage': `conic-gradient(from 0deg, transparent 0deg, transparent 150deg, ${registrationMd3.primary} 340deg, transparent 360deg)`,
-			'animation': 'handoverGateGlow 2.4s linear infinite',
+			'animation': 'handoverGateGlow 6s linear infinite',
+			'opacity': 0.35,
 			'@keyframes handoverGateGlow': {
 				from: { transform: 'translate(-50%, -50%) rotate(0deg)' },
 				to: { transform: 'translate(-50%, -50%) rotate(360deg)' }
@@ -228,19 +435,26 @@ export const HandoverGateButton = ({
 		}
 	} as const;
 
-	const button = (
+	const control = (
 		<ButtonBase
 			ref={buttonRef}
-			onClick={open ? handleClick : onClosedPress}
+			onClick={open ? handleClick : hint}
 			// A closed gate that answers presses must not submit its form.
-			type={!open && onClosedPress ? 'button' : type}
-			disabled={!open && !onClosedPress}
-			aria-disabled={!open && onClosedPress ? true : undefined}
-			aria-busy={shownState === 'entering'}
-			title={title ?? label}
+			type={!open && hint ? 'button' : type}
+			disabled={!open && !hint}
+			aria-disabled={!open && hint ? true : undefined}
+			aria-label={heading && statusLabel ? heading : undefined}
+			aria-describedby={heading && statusLabel ? statusId : undefined}
+			aria-busy={
+				shownState === 'entering' ||
+				shownState === 'verifying' ||
+				!!pending
+			}
+			title={guiding ? undefined : (title ?? label)}
 			data-testid={testId}
 			data-cy={testingAttribute}
 			data-cy-state={shownState}
+			data-guidance={guiding ? target : undefined}
 			data-cy-closing={closing}
 			sx={{
 				'position': 'relative',
@@ -250,27 +464,33 @@ export const HandoverGateButton = ({
 				'py': 1,
 				'borderRadius': '30px',
 				'overflow': 'hidden',
-				'bgcolor': registrationMd3.primary,
-				'color': registrationMd3.onPrimary,
-				'boxShadow': `0 6px 0 0 ${registrationMd3.primaryDark}`,
+				'bgcolor': guiding
+					? registrationMd3.secondary
+					: open
+						? registrationMd3.primary
+						: registrationMd3.surfaceContainerHigh,
+				'color': ink,
+				'boxShadow': `0 6px 0 0 ${edge}`,
 				'display': 'flex',
 				'alignItems': 'center',
 				'justifyContent': 'space-between',
 				'pl': 3,
 				'pr': 1,
 				'textAlign': 'left',
+				// The raised edge would fill the gap below the focus ring.
 				'&:focus-visible': {
-					outline: `3px solid ${registrationMd3.focusLayer}`,
-					outlineOffset: 2
+					boxShadow: 'none',
+					outline: `2px solid ${registrationMd3.primaryText}`,
+					outlineOffset: 4
 				},
-				// Disabled here means "not yet", not "unavailable": the button
-				// keeps its brand colour and stays legible, it just does not
-				// respond. Greying it out would read as an error.
 				'&.Mui-disabled, &[aria-disabled="true"]': {
-					color: registrationMd3.onPrimary,
-					opacity: 0.92
+					color: ink,
+					opacity: 1
 				},
-				'&:active': open
+				'@media (prefers-reduced-motion: no-preference)': {
+					transition: 'background-color 240ms ease, color 240ms ease'
+				},
+				'&:active:not(:focus-visible)': open
 					? {
 							boxShadow: `0 2px 0 0 ${registrationMd3.primaryDark}`,
 							transform: 'translateY(4px)'
@@ -295,7 +515,7 @@ export const HandoverGateButton = ({
 						'bottom': 0,
 						'height': 4,
 						'opacity': 0.6,
-						'backgroundImage': `linear-gradient(100deg, transparent 20%, ${registrationMd3.onPrimary} 50%, transparent 80%)`,
+						'backgroundImage': `linear-gradient(100deg, transparent 20%, ${accent} 50%, transparent 80%)`,
 						'backgroundSize': '220% 100%',
 						'backgroundRepeat': 'no-repeat',
 						'animation': 'handoverGateSweep 2.8s linear infinite',
@@ -307,12 +527,12 @@ export const HandoverGateButton = ({
 						'@media (prefers-reduced-motion: reduce)': {
 							animation: 'none',
 							backgroundImage: 'none',
-							bgcolor: registrationMd3.onPrimary,
+							bgcolor: accent,
 							opacity: 0.3
 						}
 					}}
 				/>
-			) : (
+			) : measured ? (
 				<Box
 					aria-hidden
 					sx={{
@@ -320,8 +540,8 @@ export const HandoverGateButton = ({
 						'left': 0,
 						'bottom': 0,
 						'height': 4,
-						'width': `${progress ?? GATE_PROGRESS[shownState]}%`,
-						'bgcolor': registrationMd3.onPrimary,
+						'width': `${progress}%`,
+						'bgcolor': accent,
 						'opacity': 0.55,
 						'transition':
 							'width 600ms cubic-bezier(0.4, 0, 0.2, 1)',
@@ -330,7 +550,7 @@ export const HandoverGateButton = ({
 						}
 					}}
 				/>
-			)}
+			) : null}
 			<Box
 				sx={{
 					position: 'relative',
@@ -350,16 +570,16 @@ export const HandoverGateButton = ({
 						overflowWrap: 'anywhere'
 					}}
 				>
-					{label ?? t('registration.handover.cta')}
+					{heading ?? t('registration.handover.cta')}
 				</Typography>
 				{statusLabel && (
 					<Typography
-						component="span"
-						role="status"
+						component="output"
+						id={statusId}
 						aria-live="polite"
 						sx={{
 							color: 'inherit',
-							fontSize: 12,
+							fontSize: 13,
 							lineHeight: '16px',
 							opacity: 0.92,
 							whiteSpace: 'normal',
@@ -392,9 +612,42 @@ export const HandoverGateButton = ({
 					}
 				}}
 			>
-				{icon ?? <ArrowForwardRoundedIcon />}
+				{guiding
+					? promptIcons[target]
+					: (icon ??
+						(pending?.icon ? (
+							checkIcon(pending.icon)
+						) : target === 'microphone' ? (
+							<MicRoundedIcon />
+						) : target ? (
+							promptIcons[target]
+						) : (
+							(stateIcons[shownState] ??
+							(open ? (
+								<ArrowForwardRoundedIcon />
+							) : pending || measured ? (
+								spinner
+							) : (
+								<LockOutlinedIcon />
+							)))
+						)))}
 			</Box>
 		</ButtonBase>
+	);
+	const button = (
+		<>
+			{measured && (
+				<Box
+					component="progress"
+					className="sr-only"
+					max={100}
+					value={Math.round(progress)}
+					aria-label={label ?? t('registration.handover.cta')}
+					aria-valuenow={Math.round(progress)}
+				/>
+			)}
+			{control}
+		</>
 	);
 	/* Wrapped only while it glows: every other consumer keeps the button as
 	   the direct child it lays out and tests against. */

@@ -108,6 +108,8 @@ vi.mock('./GroupWaitingRoom', () => ({
 		agencyName?: string;
 		active: boolean;
 		joinBlocked?: boolean;
+		joinRetry?: boolean;
+		consentRecorded?: boolean;
 		joinNotice?: string;
 		plannedStart: Date | null;
 		onJoin: () => unknown;
@@ -117,6 +119,7 @@ vi.mock('./GroupWaitingRoom', () => ({
 		<div
 			data-testid="waiting-room"
 			data-planned={props.plannedStart?.toISOString()}
+			data-consent-recorded={String(Boolean(props.consentRecorded))}
 		>
 			{props.joinNotice && <p role="alert">{props.joinNotice}</p>}
 			{props.admissionWaiting && (
@@ -133,7 +136,7 @@ vi.mock('./GroupWaitingRoom', () => ({
 					props.joinBlocked
 				}
 			>
-				join
+				{props.joinRetry ? 'retry join' : 'join'}
 			</button>
 		</div>
 	)
@@ -454,6 +457,31 @@ describe('GroupEntryRoom', () => {
 				expect(apiPutGroupChat).toHaveBeenCalledWith(15, '/join')
 			);
 			expect(shouldAutoJoinCall(15)).toBe(true);
+			expect(readGroupInviteJoin(15)).toBeNull();
+		});
+
+		it('retries saving the same agreement without asking for it again', async () => {
+			invite.record.mockRejectedValueOnce(
+				new Error('Temporary save failure')
+			);
+			submitInvite();
+			renderRoom(CLIENT);
+
+			const retry = await screen.findByRole('button', {
+				name: 'retry join'
+			});
+			expect(
+				screen
+					.getByTestId('waiting-room')
+					.getAttribute('data-consent-recorded')
+			).toBe('true');
+			expect(readGroupInviteJoin(15)).not.toBeNull();
+			expect(apiWaitInGroupChat).not.toHaveBeenCalled();
+
+			fireEvent.click(retry);
+			await screen.findByTestId('admission-waiting');
+			expect(invite.record).toHaveBeenCalledTimes(2);
+			expect(apiWaitInGroupChat).toHaveBeenCalledTimes(1);
 			expect(readGroupInviteJoin(15)).toBeNull();
 		});
 

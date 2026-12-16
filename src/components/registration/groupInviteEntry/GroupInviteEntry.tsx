@@ -30,6 +30,8 @@ export const GroupInviteEntry = ({
 	joinDisabled,
 	busy,
 	agencyName,
+	joinState,
+	inlineDesktop = false,
 	loginRetry = false
 }: {
 	stage: ReactElement;
@@ -50,11 +52,89 @@ export const GroupInviteEntry = ({
 	 * tries the sign-in again.
 	 */
 	loginRetry?: boolean;
+	joinState?: 'waiting' | 'retry';
+	inlineDesktop?: boolean;
 }) => {
 	const { t } = useTranslation();
 	const [groupConsent, setGroupConsent] = useState<GroupInviteConsent | null>(
 		null
 	);
+	const [consentVisible, setConsentVisible] = React.useState(false);
+	const entryRef = React.useRef<HTMLDivElement>(null);
+	const pointToMissing = () => {
+		const field = entryRef.current?.querySelector<HTMLInputElement>(
+			consentVisible
+				? '[data-cy="consent-completion"] input[type=checkbox]'
+				: 'input[autocomplete=username]'
+		);
+		field?.focus({ preventScroll: true });
+		field?.scrollIntoView?.({ block: 'center' });
+	};
+	const locked = busy || joinState === 'waiting';
+	const gateState = busy
+		? 'entering'
+		: joinState === 'waiting'
+			? 'waiting'
+			: joinDisabled
+				? 'incomplete'
+				: loginRetry || joinState === 'retry'
+					? 'retry'
+					: 'ready';
+	const guestActions = {
+		incomplete: {
+			status: consentVisible
+				? t(
+						'registration.account.temporary.consent',
+						'Bitte bestätigen Sie den Datenschutz.'
+					)
+				: t(
+						'registration.account.temporary.missing',
+						'Bitte prüfen Sie Ihre User-ID.'
+					)
+		},
+		ready: {
+			status: t(
+				'registration.account.temporary.ready',
+				'Bereit zum Beitritt als Gast'
+			)
+		},
+		entering: {
+			label: t(
+				'registration.account.temporary.signingIn',
+				'Anmeldung läuft …'
+			),
+			status: t(
+				'registration.account.temporary.sending',
+				'Ihre Anfrage wird gesendet.'
+			)
+		},
+		waiting: {
+			label: t(
+				'registration.account.temporary.waiting',
+				'Warten auf Einlass'
+			),
+			status: t(
+				'registration.account.temporary.admission',
+				'Die Gruppenleitung lässt Sie ein.'
+			)
+		},
+		retry: {
+			label: t(
+				'registration.account.temporary.retry',
+				'Erneut versuchen'
+			),
+			status: t(
+				'registration.account.temporary.failed',
+				'Anmeldung fehlgeschlagen.'
+			)
+		}
+	};
+
+	const visibleCopy: { label?: string; status: string } | undefined =
+		temporary || gateState === 'retry'
+			? guestActions[gateState]
+			: undefined;
+
 	/* Only the agency: the topic stays hidden until the privacy agreement
 	   is recorded, as in the waiting room (#1499). */
 	const heading = <GroupHeading agencyName={agencyName} textAlign="left" />;
@@ -74,6 +154,7 @@ export const GroupInviteEntry = ({
 				{/* Once `busy`, `Registration` swaps this whole screen for the
 				    shared waiting room (`WaitingRoomFrame`, #1219). */}
 				<Box
+					ref={entryRef}
 					data-cy="group-invite-entry"
 					sx={{
 						width: '100%',
@@ -94,28 +175,38 @@ export const GroupInviteEntry = ({
 							{heading}
 						</Box>
 					)}
-					{loginRetry ? (
-						<Alert
-							severity="warning"
-							data-cy="group-invite-login-retry"
-						>
-							{t('registration.accountCreated.retry')}
-						</Alert>
-					) : (
-						<AccountData
-							onChange={onChange}
-							entry="link"
-							conversationType="SELF_HELP"
-							temporary={temporary}
-							onGroupConsent={setGroupConsent}
-						/>
-					)}
+					<Box inert={locked} sx={{ display: 'contents' }}>
+						{loginRetry ? (
+							<Alert
+								severity="warning"
+								data-cy="group-invite-login-retry"
+							>
+								{t('registration.accountCreated.retry')}
+							</Alert>
+						) : (
+							<AccountData
+								onConsentVisibleChange={setConsentVisible}
+								onGroupConsent={setGroupConsent}
+								onChange={onChange}
+								entry="link"
+								conversationType="SELF_HELP"
+								temporary={temporary}
+							/>
+						)}
+					</Box>
 					<RegistrationFooter
+						inlineDesktop={inlineDesktop}
 						secondary={
 							loginRetry || !onToggleTemporary
 								? undefined
 								: {
 										compact: true,
+										alternativeHint: temporary
+											? t(
+													'registration.account.temporary.returnLater',
+													'Später wiederkommen?'
+												)
+											: undefined,
 										label: temporary
 											? t(
 													'registration.account.temporary.toggleOff',
@@ -125,21 +216,38 @@ export const GroupInviteEntry = ({
 													'registration.account.temporary.toggleOn',
 													'Ohne Konto beitreten'
 												),
-										onClick: onToggleTemporary
+										disabled: locked,
+										onClick: locked
+											? undefined
+											: onToggleTemporary
 									}
 						}
 						primary={{
-							label: temporary
-								? t(
-										'registration.account.temporary.joinGroup',
-										'Der Gruppe beitreten'
-									)
-								: t('registration.register'),
+							label:
+								visibleCopy?.label ??
+								(temporary
+									? t(
+											'registration.account.temporary.joinGroup',
+											'Der Gruppe beitreten'
+										)
+									: t('registration.register')),
+							status: visibleCopy?.status,
 							onClick: () => {
-								if (!joinDisabled && !busy)
+								if (!joinDisabled && !locked)
 									onJoin(groupConsent ?? undefined);
 							},
-							disabled: joinDisabled || busy
+							gateState,
+							promptFor: temporary
+								? consentVisible
+									? 'consent'
+									: 'username'
+								: undefined,
+							onClosedPress:
+								temporary && gateState === 'incomplete'
+									? pointToMissing
+									: undefined,
+							busy,
+							disabled: joinDisabled || locked
 						}}
 					/>
 				</Box>

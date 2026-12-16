@@ -323,6 +323,7 @@ export const Registration = () => {
 	/* The entry opens on 0a (temporary join); "Konto anlegen" leads to 0b. */
 	const [inviteWithAccount, setInviteWithAccount] = useState<boolean>(false);
 	const [inviteRefused, setInviteRefused] = useState<boolean>(false);
+	const [inviteRetry, setInviteRetry] = useState(false);
 	/* The minted password is never shown, so nobody can log in again once the
 	   browser is closed; the backend deletes such an account later
 	   (ORISO-UserService#1001). */
@@ -331,10 +332,11 @@ export const Registration = () => {
 		(circleGuestChooses && !inviteWithAccount);
 	const joinsTemporarily =
 		inviteEntry === 'entry' ? entryTemporary : temporaryJoin;
-	const toggleInviteWithAccount = useCallback(
-		() => setInviteWithAccount((withAccount) => !withAccount),
-		[]
-	);
+	const toggleInviteWithAccount = useCallback(() => {
+		if (isRegistrationSubmitting()) return;
+		setInviteRetry(false);
+		setInviteWithAccount((withAccount) => !withAccount);
+	}, []);
 
 	const checkForStepsWithMissingMandatoryFields =
 		useCallback((): number[] => {
@@ -935,6 +937,7 @@ export const Registration = () => {
 						setInviteRefused(true);
 						return;
 					}
+					if (groupJoin) setInviteRetry(true);
 					addNotification({
 						notificationType: NOTIFICATION_TYPE_ERROR,
 						title: t('registration.errors.ups.title'),
@@ -972,6 +975,8 @@ export const Registration = () => {
 	]);
 
 	const submitGroupInvite = (consent?: GroupInviteConsent) => {
+		if (isRegistrationSubmitting()) return;
+		setInviteRetry(false);
 		inviteConsentRef.current = consent;
 		onRegisterClick();
 	};
@@ -1081,6 +1086,7 @@ export const Registration = () => {
 				}
 				onChange={setStepData}
 				onJoin={submitGroupInvite}
+				joinState={inviteRetry ? 'retry' : undefined}
 				joinDisabled={Boolean(disabledNextButton) || isRegistering}
 				busy={isRegistering}
 				agencyName={urlParamsAgency?.name}

@@ -4231,6 +4231,16 @@
 			},
 			"temporary": {
 				"join": "Beitreten",
+				"consent": "Bitte bestätigen Sie den Datenschutz.",
+				"missing": "Bitte prüfen Sie Ihre User-ID.",
+				"ready": "Bereit zum Beitritt als Gast",
+				"signingIn": "Anmeldung läuft …",
+				"sending": "Ihre Anfrage wird gesendet.",
+				"waiting": "Warten auf Einlass",
+				"admission": "Die Gruppenleitung lässt Sie ein.",
+				"retry": "Erneut versuchen",
+				"failed": "Anmeldung fehlgeschlagen.",
+				"returnLater": "Später wiederkommen?",
 				"joinGroup": "Der Gruppe beitreten",
 				"incompleteLink": "Dieser Einladungslink ist unvollständig, daher ist das Beitreten ohne Konto nicht möglich. Bitte registrieren Sie sich mit einem Konto oder fragen Sie nach einem neuen Link.",
 				"toggleOff": "Konto anlegen",
@@ -4400,6 +4410,9 @@
 			"progressShort": "Schritt {{current}}/{{total}}"
 		},
 		"handover": {
+			"confirmConsent": "Bitte bestätigen Sie die Einwilligung.",
+			"almost": "Fast geschafft!",
+			"speak": "Bitte sagen Sie kurz etwas.",
 			"badge": "Registriert",
 			"headline": "Geschafft.",
 			"subline": "So geht es weiter:",
@@ -4421,6 +4434,9 @@
 				}
 			},
 			"status": {
+				"incomplete": "Eingabe fehlt",
+				"waiting": "Warten auf Einlass",
+				"retry": "Bitte erneut versuchen",
 				"preparing": "Beratungsraum wird verschlüsselt …",
 				"verifying": "Prüfung: Mensch oder Bot …",
 				"queued": "Gleich sind Sie an der Reihe …",

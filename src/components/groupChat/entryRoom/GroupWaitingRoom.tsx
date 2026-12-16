@@ -75,6 +75,7 @@ export interface GroupWaitingRoomProps {
 	 */
 	onJoin: () => ClosingSwapResult;
 	joinBusy?: boolean;
+	joinRetry?: boolean;
 	/** The group's next dates, soonest first — shown behind "Alle Termine". */
 	upcomingDates?: (Date | GroupUpcomingDate)[];
 	/**
@@ -166,6 +167,7 @@ export const GroupWaitingRoom = ({
 	active,
 	onJoin,
 	joinBusy = false,
+	joinRetry = false,
 	upcomingDates,
 	series,
 	nowMs,
@@ -366,7 +368,16 @@ export const GroupWaitingRoom = ({
 	const joinAction = {
 		label: admissionWaiting
 			? tr('waitingForAdmission', 'Angemeldet')
-			: joinLabel,
+			: joinRetry
+				? t('registration.account.temporary.retry', 'Erneut versuchen')
+				: joinLabel,
+		gateState: admissionWaiting
+			? ('waiting' as const)
+			: joinBusy
+				? ('preparing' as const)
+				: joinRetry && !joinBlocked && open
+					? ('retry' as const)
+					: undefined,
 		onClick:
 			askConsent && !consentRecorded ? () => setAsking(true) : onJoin,
 		disabled:

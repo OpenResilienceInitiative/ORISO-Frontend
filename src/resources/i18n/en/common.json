@@ -4259,6 +4259,16 @@
 			},
 			"temporary": {
 				"join": "Join",
+				"consent": "Please confirm the privacy notice.",
+				"missing": "Please check your user ID.",
+				"ready": "Ready to join as a guest",
+				"signingIn": "Signing in …",
+				"sending": "Sending your request.",
+				"waiting": "Waiting for admission",
+				"admission": "A group leader will let you in.",
+				"retry": "Try again",
+				"failed": "Sign-in failed.",
+				"returnLater": "Coming back later?",
 				"joinGroup": "Join the group",
 				"incompleteLink": "This invite link is incomplete, so joining without an account is not available. Please register with an account or ask for a new link.",
 				"toggleOff": "Create an account",
@@ -4340,6 +4350,9 @@
 			"progressShort": "Step {{current}}/{{total}}"
 		},
 		"handover": {
+			"confirmConsent": "Please confirm your consent.",
+			"almost": "Almost there!",
+			"speak": "Please say a few words.",
 			"badge": "Registered",
 			"headline": "All done.",
 			"subline": "Here is what happens next:",
@@ -4361,6 +4374,9 @@
 				}
 			},
 			"status": {
+				"incomplete": "Input required",
+				"waiting": "Waiting for admission",
+				"retry": "Please try again",
 				"preparing": "Encrypting your counselling room …",
 				"verifying": "Checking: human or bot …",
 				"queued": "You are next in line …",

@@ -25,8 +25,8 @@ export const useGroupJoinHandoverCopy = (
 			),
 			cta: automaticallyContinues
 				? t(
-						'registration.handover.status.preparing',
-						'Wird vorbereitet …'
+						'registration.account.temporary.signingIn',
+						'Anmeldung läuft …'
 					)
 				: t('groupChat.joinHandover.cta', 'Zur Gruppe'),
 			status: {

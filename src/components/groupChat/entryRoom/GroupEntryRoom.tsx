@@ -369,8 +369,7 @@ const ClientGroupEntryRoom = () => {
 	}, [callGroup, item, joinBlocked, join]);
 
 	/* The submit happened in registration. Record the same policy for this
-	   circle, then use the normal waiting/admission path. A changed policy,
-	   failed save or invalid session falls back to the explicit room gate. */
+	   circle, then use the normal waiting/admission path. A changed policy or invalid session falls back to the explicit room gate. */
 	const canUseInvite = Boolean(
 		invite &&
 			invitePolicy?.binding === invite.binding &&
@@ -409,18 +408,19 @@ const ClientGroupEntryRoom = () => {
 		void confirmation
 			.then((confirmed) => {
 				if (
-					!confirmed ||
-					!mounted.current ||
-					!readGroupInviteJoin(chatId)
-				)
-					return;
-				void continueInvite.current();
+					confirmed &&
+					mounted.current &&
+					readGroupInviteJoin(chatId)
+				) {
+					void continueInvite.current();
+				}
+				forgetGroupInviteJoin(chatId);
 			})
 			.catch(() => {
+				// The same agreement may still be recorded on an explicit retry.
 				if (mounted.current) setInviteConsentSaveFailed(true);
 			})
 			.finally(() => {
-				forgetGroupInviteJoin(chatId);
 				if (mounted.current) setInvitePending(false);
 			});
 	}, [
@@ -436,6 +436,16 @@ const ClientGroupEntryRoom = () => {
 		canUseInvite,
 		record
 	]);
+
+	const retryInviteConsent = inviteConsentSaveFailed && canUseInvite;
+	const handleEntryAction = () => {
+		if (!retryInviteConsent) return handleJoin();
+		if (invitePending) return false;
+		inviteSaveStarted.current = false;
+		setInviteConsentSaveFailed(false);
+		setInvitePending(true);
+		return false;
+	};
 
 	if (!ready) {
 		return <EntryRoomLoading />;
@@ -485,7 +495,8 @@ const ClientGroupEntryRoom = () => {
 				welcomeText={authorContent.hintMessage || undefined}
 				rules={authorContent.rules}
 				active={active}
-				onJoin={handleJoin}
+				onJoin={handleEntryAction}
+				joinRetry={retryInviteConsent}
 				joinBusy={joinBusy || invitePending}
 				primaryLabel={
 					invitePending
@@ -496,7 +507,8 @@ const ClientGroupEntryRoom = () => {
 						: undefined
 				}
 				consentRecorded={
-					canUseInvite && recordedPolicy === invite?.binding
+					canUseInvite &&
+					(retryInviteConsent || recordedPolicy === invite?.binding)
 				}
 				joinBlocked={joinBlocked}
 				openBeforeStart
