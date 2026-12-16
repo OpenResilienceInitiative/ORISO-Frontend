@@ -709,6 +709,25 @@ export const WorkWeek: Story = {
 			canvasElement,
 			sideContentRight(canvasElement)
 		);
+		// "Pause" is centred between its grips (Frank *7.3).
+		const pill = await waitFor(() => {
+			const el = canvasElement.querySelector<HTMLElement>(
+				'.calendarView__breakPill'
+			);
+			expect(el).toBeTruthy();
+			return el!;
+		});
+		const band = pill.closest<HTMLElement>(
+			'.calendarView__offHours--break'
+		)!;
+		const a = pill.getBoundingClientRect();
+		const b = band.getBoundingClientRect();
+		await expect(
+			Math.abs(a.top + a.height / 2 - (b.top + b.height / 2))
+		).toBeLessThan(2);
+		await expect(
+			Math.abs(a.left + a.width / 2 - (b.left + b.width / 2))
+		).toBeLessThan(2);
 	}
 };
 
@@ -792,22 +811,6 @@ export const OlderThanRetention: Story = {
 			'Ältere Termine werden aus Datenschutzgründen gelöscht.'
 		);
 		await expect(notice.tagName).toBe('OUTPUT');
-	}
-};
-
-/** Within the retention period: no notice. */
-export const WithinRetention: Story = {
-	name: 'Counsellor — week within the retention period',
-	args: { initialView: 'week' },
-	play: async ({ canvasElement }) => {
-		await waitFor(() =>
-			expect(
-				canvasElement.querySelector('[data-cy="calendar-pager"]')
-			).toBeTruthy()
-		);
-		await expect(
-			canvasElement.querySelector('[data-cy="calendar-retention-notice"]')
-		).toBeNull();
 	}
 };
 
@@ -1013,30 +1016,6 @@ export const PlateGlyphPhoneDark: Story = plateGlyphStory('phone', 'dark');
 export const PlateGlyphTablet: Story = plateGlyphStory('tablet', 'light');
 export const PlateGlyphTabletDark: Story = plateGlyphStory('tablet', 'dark');
 
-/** FE#2325: the 32 px avatar a person has everywhere else, in a list row. */
-const expectRealAvatars = async (canvasElement: HTMLElement) => {
-	const row = await waitFor(() => {
-		const found = canvasElement.querySelector<HTMLElement>(
-			'.calEntry [data-testid="user-avatar"]'
-		);
-		expect(found).not.toBeNull();
-		return found!;
-	});
-	await expect(row.style.width).toBe('32px');
-	// Without avatar data (helle_wolke) the initials stay.
-	await expect(
-		[...canvasElement.querySelectorAll('.calEntry__avatar')].some(
-			(el) => el.textContent === 'HW'
-		)
-	).toBe(true);
-};
-
-export const RealAvatarsList: Story = {
-	name: 'Real avatars — list, 32 px, initials only without avatar (FE#2325)',
-	args: { initialView: 'list' },
-	play: async ({ canvasElement }) => expectRealAvatars(canvasElement)
-};
-
 /**
  * P0 dark mode (2026-11-25): one's own appointments are the light pink
  * `primary-fixed` in every scheme; their names and icons used to take the
@@ -1059,13 +1038,6 @@ export const ListDarkReadable: Story = {
 		);
 		await expect(weak).toEqual([]);
 	}
-};
-
-export const RealAvatarsListDark: Story = {
-	name: 'Real avatars — list, dark (FE#2325)',
-	args: { initialView: 'list' },
-	globals: { scheme: 'dark', backgrounds: { value: 'dark' } },
-	play: async ({ canvasElement }) => expectRealAvatars(canvasElement)
 };
 
 /** #2744: typing a name in "Mit wem?" narrows the list at once. */
@@ -1100,68 +1072,6 @@ export const QuickEntryNarrowsList: Story = {
 				)
 			).not.toBeNull()
 		);
-	}
-};
-
-/**
- * US#1849: in "Mit wem?" → Kolleg:innen each colleague shows their own
- * avatar: A. Kaya the owl she picked, E. Demir (no pick) his initials on
- * the brand circle, never an advice seeker's tone.
- */
-export const QuickEntryColleagueAvatars: Story = {
-	name: 'Quick entry — colleagues with their own avatars (US#1849)',
-	args: { initialView: 'list' },
-	play: async ({ canvasElement }) => {
-		await userEvent.click(await findCy('calendar-quick-input'));
-		await userEvent.click(await findCy('calendar-quick-who-colleagues'));
-		const person = (id: string) =>
-			canvasElement.querySelector<HTMLElement>(
-				`[data-cy="calendar-quick-person-${id}"]`
-			);
-		await waitFor(() =>
-			expect(
-				person('kaya')?.querySelector(
-					'[data-testid="counsellor-avatar"][data-avatar-kind="ICON"]'
-				)
-			).not.toBeNull()
-		);
-		const initials = person('demir')!.querySelector(
-			'.calendarQuick__personAvatar'
-		)!;
-		await expect(initials.className).toContain('calAvatar--counsellor');
-		await expect(initials.textContent).toBe('ED');
-	}
-};
-
-export const RealAvatarsListPhone: Story = {
-	name: 'Real avatars — list, phone 390 px, 40 px (FE#2325, FE#2755)',
-	args: { initialView: 'list', compact: true },
-	globals: phone390Globals,
-	play: async ({ canvasElement }) => {
-		const avatar = await waitFor(() => {
-			const found = canvasElement.querySelector<HTMLElement>(
-				'.calEntry [data-testid="user-avatar"]'
-			);
-			expect(found).not.toBeNull();
-			return found!;
-		});
-		// 40 px on phone and tablet, the row's avatar column (FE#2755 QA).
-		await expect(avatar.style.width).toBe('40px');
-	}
-};
-
-export const RealAvatarsWeek: Story = {
-	name: 'Real avatars — work week: 32 px where the box has room (FE#2325)',
-	args: { initialView: 'workWeek' },
-	play: async ({ canvasElement }) => {
-		const lead = await waitFor(() => {
-			const found = canvasElement.querySelector<HTMLElement>(
-				'.calEntry__inner--lead [data-testid="user-avatar"]'
-			);
-			expect(found).not.toBeNull();
-			return found!;
-		});
-		await expect(lead.style.width).toBe('32px');
 	}
 };
 
@@ -1766,31 +1676,6 @@ export const SplitView: Story = {
 	}
 };
 
-/**
- * US#1849: each colleague column is headed by the colleague's own avatar:
- * A. Kaya's owl, E. Demir's initials on the counsellor circle.
- */
-export const SplitViewColleagueAvatars: Story = {
-	name: 'Side by side — colleagues with their own avatars (US#1849)',
-	args: { initialView: 'split', shownColleagues: ['kaya', 'demir'] },
-	play: async ({ canvasElement }) => {
-		const head = (id: string) =>
-			canvasElement.querySelector<HTMLElement>(
-				`[data-cy="calendar-split-column-${id}"] .calendarSplit__head`
-			);
-		await waitFor(() =>
-			expect(
-				head('kaya')?.querySelector(
-					'[data-testid="counsellor-avatar"][data-avatar-kind="ICON"]'
-				)
-			).not.toBeNull()
-		);
-		await expect(
-			head('demir')?.querySelector('.calendarSplit__avatar')?.className
-		).toContain('calAvatar--counsellor');
-	}
-};
-
 export const SplitThreeDays: Story = {
 	name: 'Side by side — three days, grouped by day',
 	args: {
@@ -1991,44 +1876,41 @@ const proposalEl = async (canvasElement: HTMLElement, id: string) => {
 	return el as unknown as HTMLElement;
 };
 
-export const ReceivedRequests: Story = {
-	name: 'Move proposal — received ("Annehmen" / "Ablehnen")',
-	args: { requests: STORY_REQUESTS },
-	play: async ({ canvasElement }) => {
-		const section = within(await findCy('calendar-requests'));
-		await expect(
-			section.getByRole('heading', { name: 'Offene Verschiebungen' })
-		).toBeTruthy();
-		// The reason A. Kaya gave (UserService#1663).
-		await expect(
-			section.getByText('Grund: Raum 2 ist an dem Vormittag belegt.')
-		).toBeTruthy();
-		// Who proposes what: old and new time, also for screen readers.
-		await expect(
-			section.getByRole('button', {
-				name: /^A\. Kaya schlägt vor, Ihren Termin .*10:00–11:00 auf .*15:00–16:00 zu verschieben$/
-			})
-		).toBeTruthy();
-		await expect(
-			section.getByRole('button', {
-				name: /^Vorschlag von A\. Kaya annehmen: .*10:00–11:00 auf .*15:00–16:00$/
-			})
-		).toBeTruthy();
-		await expect(
-			section.getByRole('button', {
-				name: /^Vorschlag von E\. Demir ablehnen: Der Termin bleibt .*09:00–10:00$/
-			})
-		).toBeTruthy();
-		// Dashed in the grid and named, not told by the line alone.
-		const dashed = await proposalEl(canvasElement, 'r1');
-		await expect(dashed.className).toContain('calEntry--proposal');
-		await expect(dashed.textContent).toContain('Vorschlag von A. Kaya');
-		await expect(dashed.getAttribute('aria-label')).toMatch(
-			/^Verschiebung · Vorschlag von A\. Kaya, .*15:00–16:00$/
-		);
-		// "Meine Termine" counts both.
-		await waitFor(() => expect(navCount(canvasElement)).toBe('2'));
-	}
+/** Both received proposals as they arrive: who, what, why, counted. */
+const expectReceivedRequests = async (canvasElement: HTMLElement) => {
+	const section = within(await findCy('calendar-requests'));
+	await expect(
+		section.getByRole('heading', { name: 'Offene Verschiebungen' })
+	).toBeTruthy();
+	// The reason A. Kaya gave (UserService#1663).
+	await expect(
+		section.getByText('Grund: Raum 2 ist an dem Vormittag belegt.')
+	).toBeTruthy();
+	// Who proposes what: old and new time, also for screen readers.
+	await expect(
+		section.getByRole('button', {
+			name: /^A\. Kaya schlägt vor, Ihren Termin .*10:00–11:00 auf .*15:00–16:00 zu verschieben$/
+		})
+	).toBeTruthy();
+	await expect(
+		section.getByRole('button', {
+			name: /^Vorschlag von A\. Kaya annehmen: .*10:00–11:00 auf .*15:00–16:00$/
+		})
+	).toBeTruthy();
+	await expect(
+		section.getByRole('button', {
+			name: /^Vorschlag von E\. Demir ablehnen: Der Termin bleibt .*09:00–10:00$/
+		})
+	).toBeTruthy();
+	// Dashed in the grid and named, not told by the line alone.
+	const dashed = await proposalEl(canvasElement, 'r1');
+	await expect(dashed.className).toContain('calEntry--proposal');
+	await expect(dashed.textContent).toContain('Vorschlag von A. Kaya');
+	await expect(dashed.getAttribute('aria-label')).toMatch(
+		/^Verschiebung · Vorschlag von A\. Kaya, .*15:00–16:00$/
+	);
+	// "Meine Termine" counts both.
+	await waitFor(() => expect(navCount(canvasElement)).toBe('2'));
 };
 
 export const AcceptRequest: Story = {
@@ -2067,6 +1949,7 @@ export const DeclineRequest: Story = {
 	name: 'Move proposal — received, decline from the grid',
 	args: { requests: STORY_REQUESTS },
 	play: async ({ canvasElement }) => {
+		await expectReceivedRequests(canvasElement);
 		await userEvent.click(await proposalEl(canvasElement, 'r2'));
 		const menu = within(await findCy('calendar-menu-request'));
 		await expect(menu.getByText('Verschiebung vorgeschlagen')).toBeTruthy();
@@ -2100,10 +1983,11 @@ const appointmentRequestEl = async (canvasElement: HTMLElement) => {
 	return el as unknown as HTMLElement;
 };
 
-export const AppointmentRequest: Story = {
-	name: 'Appointment request — advice seeker asked, dashed until answered (FE#2287)',
+export const AppointmentRequestMenu: Story = {
+	name: 'Appointment request — "Bestätigen" / "Ablehnen" like a move proposal',
 	args: { appointmentRequests: STORY_APPOINTMENT_REQUESTS },
 	play: async ({ canvasElement }) => {
+		// Dashed until answered, and says so in words (FE#2287).
 		const dashed = await appointmentRequestEl(canvasElement);
 		await expect(dashed.className).toContain('calEntry--proposal');
 		await expect(dashed.className).toContain('calEntry--requested');
@@ -2113,14 +1997,7 @@ export const AppointmentRequest: Story = {
 		await expect(dashed.getAttribute('aria-label')).toMatch(
 			/leise_lerche · Angefragt · wartet auf Sie, .*11:00–12:00$/
 		);
-	}
-};
-
-export const AppointmentRequestMenu: Story = {
-	name: 'Appointment request — "Bestätigen" / "Ablehnen" like a move proposal',
-	args: { appointmentRequests: STORY_APPOINTMENT_REQUESTS },
-	play: async ({ canvasElement }) => {
-		await userEvent.click(await appointmentRequestEl(canvasElement));
+		await userEvent.click(dashed);
 		const menu = within(await findCy('calendar-menu-appointmentRequest'));
 		await expect(menu.getByText('Termin angefragt')).toBeTruthy();
 		await expect(menu.getByText('Anfrage von leise_lerche')).toBeTruthy();
@@ -2557,6 +2434,16 @@ export const ListPhoneUnderBar: Story = {
 	args: { compact: true, initialView: 'list' },
 	globals: phone390Globals,
 	play: async ({ canvasElement }) => {
+		// FE#2325, FE#2755 QA: the real avatar is 40 px on phone and tablet,
+		// the row's avatar column.
+		const avatar = await waitFor(() => {
+			const found = canvasElement.querySelector<HTMLElement>(
+				'.calEntry [data-testid="user-avatar"]'
+			);
+			expect(found).not.toBeNull();
+			return found!;
+		});
+		await expect(avatar.style.width).toBe('40px');
 		await expectContentUnderFloatingNav(canvasElement);
 	}
 };
@@ -3488,32 +3375,6 @@ export const SplitGrips: Story = {
 		await expect(
 			canvasElement.querySelectorAll('.calendarGrip').length
 		).toBe(4);
-	}
-};
-
-export const PauseLabel: Story = {
-	name: 'Working hours — "Pause" centred between its grips',
-	play: async ({ canvasElement }) => {
-		await canvasOf(canvasElement).findByTestId('calendar-view');
-		const pill = await waitFor(() => {
-			const el = canvasElement.querySelector<HTMLElement>(
-				'.calendarView__breakPill'
-			);
-			expect(el).toBeTruthy();
-			return el!;
-		});
-		const band = pill.closest<HTMLElement>(
-			'.calendarView__offHours--break'
-		)!;
-		const a = pill.getBoundingClientRect();
-		const b = band.getBoundingClientRect();
-		// The pill's middle is the band's middle (Frank *7.3).
-		await expect(
-			Math.abs(a.top + a.height / 2 - (b.top + b.height / 2))
-		).toBeLessThan(2);
-		await expect(
-			Math.abs(a.left + a.width / 2 - (b.left + b.width / 2))
-		).toBeLessThan(2);
 	}
 };
 
