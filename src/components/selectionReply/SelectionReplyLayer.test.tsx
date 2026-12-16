@@ -583,6 +583,48 @@ describe('SelectionReplyLayer review fixes (#2505)', () => {
 	});
 });
 
+describe('SelectionReplyLayer offers per role (FE#2321, FE#2494 *7)', () => {
+	afterEach(cleanup);
+
+	const recorder = () => ({
+		start: vi.fn(async () => {}),
+		stop: vi.fn(),
+		cancel: vi.fn()
+	});
+
+	it('a supervisor or read-only viewer is offered no thread, only the side room', () => {
+		const onStartThread = vi.fn();
+		renderLayer(recorder(), {
+			canReplyHere: false,
+			onStartThread,
+			onReplyInSideRoom: {
+				supervision: { onCollect: vi.fn(), onSend: vi.fn() }
+			}
+		});
+		expect(
+			screen.queryByLabelText('message.selectionReply.startThread')
+		).toBeNull();
+		expect(
+			screen.queryByLabelText('message.selectionReply.reply')
+		).toBeNull();
+		expect(
+			screen.getAllByLabelText(
+				'message.selectionReply.replyInSupervision'
+			).length
+		).toBeGreaterThan(0);
+		expect(onStartThread).not.toHaveBeenCalled();
+	});
+
+	it('a person who writes here keeps the thread entry', () => {
+		const onStartThread = vi.fn();
+		renderLayer(recorder(), { canReplyHere: true, onStartThread });
+		fireEvent.click(
+			screen.getByLabelText('message.selectionReply.startThread')
+		);
+		expect(onStartThread).toHaveBeenCalledTimes(1);
+	});
+});
+
 describe('SelectionReplyLayer keeps a side-chat answer when the side chat closed (FE#2494 review)', () => {
 	afterEach(cleanup);
 

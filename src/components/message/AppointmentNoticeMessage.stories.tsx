@@ -420,12 +420,28 @@ export const SharePhone: Story = {
 };
 
 /**
- * #2733: ⋮ → "Erinnerung einstellen" opens the reminder dialog
+ * #2733: ⋮ → "Erinnerung" opens the reminder dialog
  * (Storybook "Chat/System messages/Appointment reminder").
  */
 export const ReminderFromMenu: Story = {
 	args: { viewer: 'asker', compact: false, onCreateNew: fn() },
-	render: AddToCalendar.render,
+	render: ({ viewer, compact, onCreateNew }) => {
+		const start = new Date(Date.now() + 86400000);
+		const end = new Date(start.getTime() + 3600000);
+		return (
+			<Conversation
+				viewer={viewer}
+				compact={compact}
+				onCreateNew={onCreateNew}
+				items={[
+					{
+						notice: { kind: 'created', slot: { start, end } },
+						time: '11:19'
+					}
+				]}
+			/>
+		);
+	},
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
 		await userEvent.click(
@@ -436,11 +452,46 @@ export const ReminderFromMenu: Story = {
 		const page = within(canvasElement.ownerDocument.body);
 		await userEvent.click(
 			await page.findByRole('menuitem', {
-				name: /Erinnerung einstellen|Set a reminder/
+				name: /^(Erinnerung|Reminder)$/
 			})
 		);
 		await expect(
 			await page.findByTestId('appointment-reminder-dialog')
 		).toBeInTheDocument();
+	}
+};
+
+export const GroupModalityChanged: Story = {
+	globals: { locale: 'en' },
+	args: { viewer: 'asker', compact: false, onCreateNew: fn() },
+	render: ({ viewer, compact, onCreateNew }) => (
+		<Conversation
+			viewer={viewer}
+			compact={compact}
+			onCreateNew={onCreateNew}
+			items={[
+				{
+					notice: {
+						kind: 'moved',
+						groupAppointment: true,
+						newModality: 'chat',
+						slot: { start: at(10), end: at(11) }
+					},
+					time: '11:19'
+				}
+			]}
+		/>
+	),
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		// The row fades in like every chat message.
+		await waitFor(() =>
+			expect(
+				canvas.getByText('Group appointment updated · Chat')
+			).toBeVisible()
+		);
+		await expect(
+			canvas.queryByTestId('appointment-notice-previous')
+		).toBeNull();
 	}
 };

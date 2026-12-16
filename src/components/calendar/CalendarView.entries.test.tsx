@@ -135,6 +135,34 @@ describe('CalendarView — one entry (prototype v17)', () => {
 		expect(entry.querySelector('.calEntry__time')).not.toBeNull();
 	});
 
+	it('shows the motif a colleague picked on their entries (US#1849)', async () => {
+		render(
+			<Grid
+				view="workWeek"
+				colleagues={{
+					kaya: {
+						...KAYA,
+						avatar: { avatarKind: 'ICON', avatarId: 'owl' }
+					}
+				}}
+			/>
+		);
+		await waitFor(() => expect(shown('kaya-1')).not.toBeNull());
+		expect(
+			shown('kaya-1')!.querySelector(
+				'[data-testid="calendar-person-avatar"] [data-testid="counsellor-avatar"]'
+			)
+		).not.toBeNull();
+	});
+
+	it('shows a colleague without a pick in initials on the counsellor circle (US#1849)', async () => {
+		render(<Grid view="month" />);
+		await waitFor(() => expect(shown('kaya-1')).not.toBeNull());
+		const avatar = shown('kaya-1')!.querySelector('.calEntry__avatar')!;
+		expect(avatar.className).toContain('calAvatar--counsellor');
+		expect(avatar.className).not.toMatch(/calAvatar--tone-\d/);
+	});
+
 	it('draws an advice seeker’s request dashed like a move proposal, with its status (FE#2287)', async () => {
 		const request: CalendarEntry = {
 			...OWN,
@@ -249,6 +277,57 @@ describe('CalendarView — one entry (prototype v17)', () => {
 		await waitFor(() => expect(shown('own')).not.toBeNull());
 		expect(
 			document.querySelector('[data-cy="calendar-insert-after"]')
+		).toBeNull();
+	});
+
+	it('counts people omitted from the calendar preview without inventing names', async () => {
+		const group: CalendarEntry = {
+			id: 'group',
+			type: 'group',
+			title: 'Circle',
+			start: at(17),
+			end: at(18),
+			ownerId: 'me',
+			participantCount: 5,
+			participants: ['A', 'B', 'C'].map((id) => ({ id, displayName: id }))
+		};
+		render(<Grid view="list" entries={[group]} />);
+		await waitFor(() =>
+			expect(shown('group')?.textContent).toContain('+2')
+		);
+	});
+	it('keeps an explicitly shared avatar anonymous when the calendar withholds its name', async () => {
+		const entry: CalendarEntry = {
+			...OWN,
+			id: 'preview',
+			type: 'group',
+			participantCount: 4,
+			participants: [{ id: 'private-account', avatarId: 'magpie' }]
+		};
+		render(<Grid view="list" entries={[entry]} />);
+		await waitFor(() =>
+			expect(shown('preview')?.textContent).toContain('+3')
+		);
+		const row = shown('preview')!;
+		expect(
+			row
+				.querySelector('[data-cy="participant-avatar"]')
+				?.getAttribute('aria-label')
+		).toBe('groupChat.roles.PARTICIPANT');
+		expect(row.textContent).not.toContain('private-account');
+		expect(row.querySelector('.calEntry__listOpen [tabindex]')).toBeNull();
+	});
+
+	it('shows only the count when the calendar withholds all previews', async () => {
+		render(
+			<Grid
+				view="list"
+				entries={[{ ...OWN, type: 'group', participantCount: 5 }]}
+			/>
+		);
+		await waitFor(() => expect(shown('own')?.textContent).toContain('+5'));
+		expect(
+			shown('own')?.querySelector('[data-cy="participant-avatar"]')
 		).toBeNull();
 	});
 

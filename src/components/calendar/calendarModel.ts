@@ -10,6 +10,11 @@
 import type { EntryModality } from '../sessionsList/timeline/timelineModel';
 import type { InvitationLinkSettings } from '../directInvitation/invitationModel';
 import type { AvatarChoice, AvatarIdentity } from '../../utils/avatarChoice';
+import { clockRangeProblem } from './clockRange';
+import {
+	NEUTRAL_CALENDAR_SUMMARY,
+	neutralCalendarUrl
+} from '../../utils/neutralCalendarEvent';
 
 /** ADR-032 §2a: the four kinds of a 1:1 appointment. */
 export type AppointmentKind = 'onsite' | 'video' | 'phone' | 'chat';
@@ -36,6 +41,8 @@ export type CalendarEntryType =
 	| 'absence';
 
 export interface CalendarEntry {
+	participantCount?: number;
+	participants?: import('../../api/apiCalendar').CalendarParticipant[];
 	id: string;
 	type: CalendarEntryType;
 	/** ISO date-time. */
@@ -75,6 +82,12 @@ export interface CalendarEntry {
 	 */
 	meeting?: ColleagueMeeting;
 	/**
+	 * Own view only: one appointment with several advice seekers
+	 * (UserService#1845). Kept apart from `meeting`: other endpoints, and an
+	 * advice seeker never learns who else is invited.
+	 */
+	group?: GroupAppointment;
+	/**
 	 * FE#2325: the person's real avatar, taken from the conversation of
 	 * `sessionId`. Absent where no conversation is loaded; the calendar then
 	 * shows initials in the person's tone.
@@ -105,6 +118,33 @@ export interface ColleagueMeeting {
 	invited: boolean;
 	matrixRoomId?: string;
 	chatId?: number;
+}
+
+/** One appointment with several advice seekers (UserService#1845). */
+export interface GroupAppointment {
+	/**
+	 * The calendar's owner is an invited advice seeker: answers, and joins
+	 * once the counsellor opened the room. Else the owner organized it.
+	 */
+	invited: boolean;
+	/**
+	 * Organizer: nobody's answer is pending. Invited advice seeker: they
+	 * accepted.
+	 */
+	confirmed: boolean;
+	/** Organizer only: the invited conversations. */
+	sessionIds?: number[];
+	/** Organizer only: each invited person (id = session id) and their answer. */
+	invitees?: import('../../api/apiCalendar').CalendarInvitee[];
+}
+
+/** "Gruppentermin": what the dialog hands over to create or move one. */
+export interface GroupAppointmentDraft {
+	sessionIds: number[];
+	start: Date;
+	end: Date;
+	kind: AppointmentKind;
+	title?: string;
 }
 
 /** Appointments made before the kind existed were video calls. */
@@ -371,10 +411,10 @@ export const soonEntry = (
  * subscription link. Neutral title, time and a link that needs a login.
  */
 export const neutralFeedEvent = (entry: CalendarEntry, appUrl: string) => ({
-	summary: 'ORISO-Termin',
+	summary: NEUTRAL_CALENDAR_SUMMARY,
 	start: entry.start,
 	end: entry.end,
-	url: `${appUrl.replace(/\/$/, '')}/booking/events`
+	url: neutralCalendarUrl(appUrl)
 });
 
 /** Entries the signed-in person may drag to a new time. */
@@ -527,13 +567,23 @@ export const expandBlocker = (
 export const hasEmptyOccurrence = (ranges: { start: Date; end: Date }[]) =>
 	ranges.some((range) => range.end.getTime() <= range.start.getTime());
 
-/** Why a draft cannot be saved yet, or undefined when it can. */
+/**
+ * Why a draft cannot be saved yet, or undefined when it can. With
+ * `maxMinutes`, a range the person picked is also refused past that length
+ * (`tooLong`, see clockRange).
+ */
 export const draftError = (
 	draft: Partial<AppointmentDraft>,
-	now: Date
-): 'incomplete' | 'past' | 'order' | 'conversation' | undefined => {
+	now: Date,
+	maxMinutes?: number
+): 'incomplete' | 'past' | 'order' | 'tooLong' | 'conversation' | undefined => {
 	if (!draft.start || !draft.end) return 'incomplete';
 	if (draft.end.getTime() <= draft.start.getTime()) return 'order';
+	if (
+		maxMinutes !== undefined &&
+		clockRangeProblem(draft.start, draft.end, maxMinutes) === 'tooLong'
+	)
+		return 'tooLong';
 	if (draft.start.getTime() < now.getTime()) return 'past';
 	if (
 		draft.type === 'appointment' &&

@@ -1,0 +1,49 @@
+/* The − / field / + stepper (#2252), shared since B14. */
+.optionStepper {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+
+	&__label {
+		color: var(--m3-on-surface-variant, #444748);
+		font-size: 12px;
+		font-weight: 500;
+		letter-spacing: 0.5px;
+		line-height: 16px;
+	}
+
+	&__row {
+		align-items: center;
+		display: flex;
+		gap: 8px;
+	}
+
+	&__step.MuiIconButton-root {
+		border: 1px solid var(--m3-outline, #747878);
+		color: var(--m3-on-surface-variant, #444748);
+		height: 40px;
+		width: 40px;
+	}
+
+	/* MUI's outlined button, laid out as the field of the stepper. */
+	&__field.MuiButton-root {
+		flex: 1;
+		height: 48px;
+		justify-content: space-between;
+		text-transform: none;
+	}
+
+	&__hint {
+		color: var(--m3-on-surface-variant, #444748);
+		font-size: 12px;
+		line-height: 16px;
+	}
+
+	&__menu {
+		max-height: 320px;
+	}
+
+	&__custom {
+		padding: 8px 16px;
+	}
+}

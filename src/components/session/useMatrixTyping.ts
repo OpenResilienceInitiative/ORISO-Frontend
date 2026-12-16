@@ -52,6 +52,13 @@ export const useMatrixTyping = (roomId: string | null | undefined) => {
 	// A new room (or closing the view) ends what is still announced.
 	useEffect(() => endTyping, [roomId, endTyping]);
 
+	// Closing the tab or leaving the page ends it too (best effort): the
+	// server timeout is only the fallback when nothing gets out any more.
+	useEffect(() => {
+		window.addEventListener('pagehide', endTyping);
+		return () => window.removeEventListener('pagehide', endTyping);
+	}, [endTyping]);
+
 	return useCallback(
 		(isCleared: boolean, targetRoomId: string | null = roomId ?? null) => {
 			if (!targetRoomId) {

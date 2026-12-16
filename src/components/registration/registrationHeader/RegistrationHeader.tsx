@@ -289,7 +289,11 @@ export const RegistrationHeader = ({
 								<RegistrationSelectionChips
 									chips={chips}
 									placement="header"
-									selectedPrefix=""
+									// Not shown in the row; it gives each chip
+									// its context for screen readers.
+									selectedPrefix={t(
+										'registration.selectedLabel'
+									)}
 									emptyLabel=""
 								/>
 							</Box>

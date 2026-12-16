@@ -89,3 +89,22 @@ export const getSupervisorDisplayNames = (
 	}
 	return result.filter(Boolean);
 };
+
+/**
+ * The supervisors a supervisor's own row names: everyone but the viewer
+ * (the icon must not read "Supervision: <me>"). Ids stand in for names.
+ */
+export const getOtherSupervisorNames = (
+	session: SupervisionListSessionInput | null | undefined,
+	userId: string | number | null | undefined
+): string[] => {
+	const marker = getMarker(session);
+	if (!marker) return [];
+	const ids = (marker.supervisorConsultantIds ?? []).map(String);
+	const names = marker.supervisorDisplayNames ?? [];
+	const me = userId === undefined || userId === null ? '' : String(userId);
+	return ids
+		.map((id, i) => ({ id, name: (names[i] || '').trim() || id }))
+		.filter(({ id }) => id !== me)
+		.map(({ name }) => name);
+};

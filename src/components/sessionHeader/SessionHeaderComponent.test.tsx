@@ -94,7 +94,7 @@ vi.mock('../../hooks/useResponsive', () => ({
 	useResponsive: () => responsive
 }));
 vi.mock('../../addons/AddonSessionActions', () => ({
-	AddonSessionActions: () => null
+	AddonSessionActions: () => <div data-testid="addon-header-actions" />
 }));
 vi.mock('../sessionMenu/SessionMenu', () => ({
 	SessionMenu: (props: Record<string, any>) => {
@@ -210,6 +210,39 @@ describe('SessionHeaderComponent', () => {
 			pending: false,
 			onRequest
 		});
+	});
+});
+
+describe('SessionHeaderComponent add-on actions', () => {
+	const renderCounsellorHeader = () =>
+		render(
+			<MemoryRouter>
+				<UserDataContext.Provider
+					value={{ userData: mockUserData() } as any}
+				>
+					<ActiveSessionContext.Provider
+						value={
+							{ activeSession: mockActiveSession1on1() } as any
+						}
+					>
+						<SessionHeaderComponent bannedUsers={[]} />
+					</ActiveSessionContext.Provider>
+				</UserDataContext.Provider>
+			</MemoryRouter>
+		);
+
+	it('keeps them as header buttons on a roomy header', () => {
+		renderCounsellorHeader();
+		expect(screen.queryByTestId('addon-header-actions')).not.toBeNull();
+		expect(sessionMenuProps.current?.addonActionsInMenu).toBe(false);
+	});
+
+	it('moves them into the session menu on a phone', () => {
+		responsive.untilL = true;
+		responsive.untilM = true;
+		renderCounsellorHeader();
+		expect(screen.queryByTestId('addon-header-actions')).toBeNull();
+		expect(sessionMenuProps.current?.addonActionsInMenu).toBe(true);
 	});
 });
 
@@ -396,12 +429,14 @@ describe('registered asker public counsellor identity', () => {
 		}
 	);
 
+	// Follow-up to #2963: a username is a login, even a plain one like
+	// "nora-p"; without a configured display name the header is neutral.
 	it.each([
 		['Nora P.', login, 'Nora P.'],
-		[undefined, 'nora-p', 'nora-p'],
-		['counsellor@qa.invalid', 'nora-p', 'nora-p']
+		[undefined, 'nora-p', assignedLabel],
+		['counsellor@qa.invalid', 'nora-p', assignedLabel]
 	])(
-		'preserves a public name or chosen pseudonym (%s)',
+		'shows only the configured display name (%s)',
 		(displayName, username, expected) => {
 			renderSession(session(displayName, username));
 

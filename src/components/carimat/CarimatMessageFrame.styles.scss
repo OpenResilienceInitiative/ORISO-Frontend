@@ -162,4 +162,16 @@
 	.carimatMessageFrame__header + .botReveal .carimatMessageFrame__bubble {
 		border-top-left-radius: 4px;
 	}
+
+	/* A follow-up message has no name line: its first bubble attaches to the
+	   avatar the same way the first message's bubble attaches to the header. */
+	&.carimatMessageFrame--continued .carimatMessageFrame__content {
+		padding-top: 10px;
+	}
+
+	&.carimatMessageFrame--continued
+		.carimatMessageFrame__content
+		> .carimatMessageFrame__bubble:first-child {
+		border-top-left-radius: 4px;
+	}
 }

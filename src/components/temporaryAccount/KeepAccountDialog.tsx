@@ -25,6 +25,11 @@ export interface KeepAccountDialogProps {
 	onClose: () => void;
 	/** The server kept the account; the caller refreshes the user data. */
 	onKept: (result: KeepTemporaryAccountResult) => void;
+	/**
+	 * Why keeping is asked for right now, said before the usual text (B14:
+	 * a message can only be left, and its answer read, with an account).
+	 */
+	reason?: string;
 }
 
 /**
@@ -37,7 +42,8 @@ export const KeepAccountDialog = ({
 	userName,
 	account,
 	onClose,
-	onKept
+	onKept,
+	reason
 }: KeepAccountDialogProps) => {
 	const { t } = useTranslation();
 	const phone = useMediaQuery('(max-width: 599.95px)');
@@ -118,7 +124,11 @@ export const KeepAccountDialog = ({
 			fullScreen={phone}
 			icon={<VerifiedUserOutlinedIcon />}
 			title={t('guestAccountMode.keep.title')}
-			description={t('guestAccountMode.keep.text')}
+			description={
+				reason
+					? `${reason} ${t('guestAccountMode.keep.text')}`
+					: t('guestAccountMode.keep.text')
+			}
 			data-testid="keep-account-dialog"
 			actions={[
 				{ label: t('guestAccountMode.keep.cancel'), onClick: onClose },

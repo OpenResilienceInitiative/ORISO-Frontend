@@ -87,7 +87,7 @@ describe('practice tour progress', () => {
 	it('does not track a tour that is not a practice tour', () => {
 		const { reader } = setup({
 			...practiceTour(['a']),
-			id: 'consultant-mail-counselling'
+			id: 'consultant-profile'
 		});
 
 		expect(reader.result.current).toBeNull();

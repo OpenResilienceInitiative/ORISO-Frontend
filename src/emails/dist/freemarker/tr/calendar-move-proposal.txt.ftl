@@ -1,7 +1,7 @@
 Randevu için yeni zaman önerisi
 ===============================
 
-${proposerName!''}, ${currentDate!''} saat ${currentTime!''} tarihindeki randevunuzu ${proposedDate!''} saat ${proposedTime!''} olarak değiştirmeyi öneriyor.
+${proposerName!''}, randevularınızdan birinin zamanını değiştirmeyi öneriyor. Mevcut ve önerilen zamanı giriş yaptıktan sonra takviminizde görebilirsiniz.
 
 Öneriyi takviminizde kabul edebilir veya reddedebilirsiniz. O zamana kadar randevu yerinde kalır.
 

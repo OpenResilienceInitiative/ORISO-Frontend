@@ -73,6 +73,16 @@ describe('askerName', () => {
 			expect(askerNameOf('   ')).toBe('');
 			expect(askerNameOf(undefined)).toBe('');
 		});
+
+		/* Review of FE#2346 checkpoint: an enc. value that does not decode
+		   is an account handle, not a name. */
+		it.each([
+			'enc.!!!!',
+			'enc.1234',
+			encodeUsername(encodeUsername('kim'))
+		])('never passes on the undecodable value %s', (raw) => {
+			expect(askerNameOf(raw)).toBe('');
+		});
 	});
 
 	describe('askerAvatarOf', () => {

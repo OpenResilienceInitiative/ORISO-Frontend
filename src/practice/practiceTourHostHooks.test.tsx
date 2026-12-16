@@ -59,7 +59,7 @@ describe('registerPracticeTourHostHooks', () => {
 			expect(getTourHostHooks(id)?.setup).toBeTypeOf('function');
 			expect(getTourHostHooks(id)?.teardown).toBeTypeOf('function');
 		});
-		expect(getTourHostHooks('consultant-mail-counselling')).toBeUndefined();
+		expect(getTourHostHooks('consultant-profile')).toBeUndefined();
 
 		unregister();
 		PRACTICE_TOUR_IDS.forEach((id) =>

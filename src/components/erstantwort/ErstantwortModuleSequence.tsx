@@ -2,10 +2,7 @@ import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 import CallRoundedIcon from '@mui/icons-material/CallRounded';
 import ExpandMoreRoundedIcon from '@mui/icons-material/ExpandMoreRounded';
-import {
-	CarimatMessageBubble,
-	CarimatMessageFrame
-} from '../carimat/CarimatMessageFrame';
+import { CarimatMessageBubble } from '../carimat/CarimatMessageFrame';
 import type { ErstantwortLink } from './erstantwortPayload';
 import type {
 	ErstantwortFixedModule,
@@ -17,6 +14,11 @@ import {
 	ErstantwortQuestionBlock,
 	type ErstantwortAnswer
 } from './ErstantwortQuestionBlock';
+import {
+	ERSTANTWORT_STAGGER_MS,
+	ErstantwortMessageList,
+	useStaggeredReveal
+} from './ErstantwortMessageList';
 import '../pseudonym/PseudonymCard.styles.scss';
 import './ErstantwortSequence.styles.scss';
 
@@ -59,8 +61,6 @@ export interface ErstantwortModuleSequenceProps {
 	/** Fires once, when the first bubble is visible. */
 	onFirstReveal?: () => void;
 }
-
-const DEFAULT_STAGGER_MS = 1400;
 
 const Links = ({ links }: { links?: ErstantwortLink[] }) =>
 	links?.length ? (
@@ -186,7 +186,7 @@ export const ErstantwortModuleSequence: React.FC<
 	name,
 	subtitle,
 	skipAnimation = true,
-	staggerMs = DEFAULT_STAGGER_MS,
+	staggerMs = ERSTANTWORT_STAGGER_MS,
 	onFirstReveal
 }) => {
 	const { t } = useTranslation();
@@ -196,143 +196,119 @@ export const ErstantwortModuleSequence: React.FC<
 		counsellorReplied
 	);
 	const total = bubbles.length;
-	const [revealed, setRevealed] = React.useState(skipAnimation ? total : 0);
-	// A ref, so a new callback identity does not restart the sequence.
-	const onFirstRevealRef = React.useRef(onFirstReveal);
-	React.useEffect(() => {
-		onFirstRevealRef.current = onFirstReveal;
-	}, [onFirstReveal]);
-	const firstRevealFired = React.useRef(false);
-	React.useEffect(() => {
-		if (skipAnimation) {
-			setRevealed(total);
-			return undefined;
+	const { revealed, animate } = useStaggeredReveal({
+		total,
+		staggerMs,
+		skipAnimation,
+		onFirstReveal
+	});
+
+	const renderBubble = (bubble: Bubble, topic: string | undefined) => {
+		if (bubble.kind === 'message') {
+			return (
+				<CarimatMessageBubble
+					key={bubble.key}
+					topic={topic}
+					className="erstantwort__bubble erstantwort__bubble--message"
+					data-testid="erstantwort-module-bubble"
+				>
+					{bubble.sections.map((section) => {
+						if (section.kind === 'panel') {
+							return <Panel key={section.id} section={section} />;
+						}
+						return section.kind === 'message' ? (
+							<React.Fragment key={section.id}>
+								<p className="pseudonymCard__bubbleText erstantwort__body">
+									{section.body}
+								</p>
+								<Links links={section.links} />
+							</React.Fragment>
+						) : null;
+					})}
+				</CarimatMessageBubble>
+			);
 		}
-		setRevealed(0);
-		firstRevealFired.current = false;
-		const timers = Array.from({ length: total }, (_, index) =>
-			window.setTimeout(
-				() => setRevealed((current) => Math.max(current, index + 1)),
-				staggerMs * (index + 1)
-			)
+		if (bubble.kind === 'fixed') {
+			return (
+				<CarimatMessageBubble
+					key={bubble.key}
+					topic={topic}
+					className="erstantwort__bubble"
+					data-testid="erstantwort-module-bubble"
+				>
+					{bubble.section.title && (
+						<h4 className="erstantwort__headline">
+							{bubble.section.title}
+						</h4>
+					)}
+					{bubble.section.body && (
+						<p className="pseudonymCard__bubbleText erstantwort__body">
+							{bubble.section.body}
+						</p>
+					)}
+					<Links links={bubble.section.links} />
+					{slots?.[bubble.section.module]}
+				</CarimatMessageBubble>
+			);
+		}
+		const { section } = bubble;
+		const block = (
+			<ErstantwortQuestionBlock
+				section={section}
+				onAnswer={onAnswer}
+				answered={answeredSectionIds.includes(section.id)}
+			/>
 		);
-		return () => timers.forEach((timer) => window.clearTimeout(timer));
-	}, [total, staggerMs, skipAnimation]);
-	React.useEffect(() => {
-		if (revealed < 1 || firstRevealFired.current) return;
-		firstRevealFired.current = true;
-		onFirstRevealRef.current?.();
-	}, [revealed]);
+		const title =
+			section.title ??
+			t('erstantwort.questions.title', 'Ein paar Fragen');
+		return (
+			<CarimatMessageBubble
+				key={bubble.key}
+				topic={topic}
+				className="erstantwort__bubble erstantwort__bubble--questions"
+				data-testid="erstantwort-module-bubble"
+			>
+				<section
+					aria-label={title}
+					data-testid={`erstantwort-questions-${section.id}`}
+				>
+					{section.display === 'collapsed' ? (
+						<details className="erstantwort__faq">
+							<summary>
+								<span className="erstantwort__faqLabel">
+									{title}
+								</span>
+								<ExpandMoreRoundedIcon
+									className="erstantwort__faqChevron"
+									aria-hidden="true"
+								/>
+							</summary>
+							{block}
+						</details>
+					) : (
+						<>
+							<h4 className="erstantwort__headline">{title}</h4>
+							{block}
+						</>
+					)}
+				</section>
+			</CarimatMessageBubble>
+		);
+	};
+
 	if (!total) return null;
 
 	return (
-		<CarimatMessageFrame
-			className="erstantwort"
+		<ErstantwortMessageList
+			revealed={revealed}
+			animate={animate}
 			subtitle={subtitle ?? t('erstantwort.subtitle')}
-			aria-live="polite"
-			data-testid="erstantwort-module-sequence"
-		>
-			{bubbles.slice(0, revealed).map((bubble, index) => {
-				const topic = index === 0 ? name : undefined;
-				if (bubble.kind === 'message') {
-					return (
-						<CarimatMessageBubble
-							key={bubble.key}
-							topic={topic}
-							className="erstantwort__bubble erstantwort__bubble--message"
-							data-testid="erstantwort-module-bubble"
-						>
-							{bubble.sections.map((section) => {
-								if (section.kind === 'panel') {
-									return (
-										<Panel
-											key={section.id}
-											section={section}
-										/>
-									);
-								}
-								return section.kind === 'message' ? (
-									<React.Fragment key={section.id}>
-										<p className="pseudonymCard__bubbleText erstantwort__body">
-											{section.body}
-										</p>
-										<Links links={section.links} />
-									</React.Fragment>
-								) : null;
-							})}
-						</CarimatMessageBubble>
-					);
-				}
-				if (bubble.kind === 'fixed') {
-					return (
-						<CarimatMessageBubble
-							key={bubble.key}
-							topic={topic}
-							className="erstantwort__bubble"
-							data-testid="erstantwort-module-bubble"
-						>
-							{bubble.section.title && (
-								<h4 className="erstantwort__headline">
-									{bubble.section.title}
-								</h4>
-							)}
-							{bubble.section.body && (
-								<p className="pseudonymCard__bubbleText erstantwort__body">
-									{bubble.section.body}
-								</p>
-							)}
-							<Links links={bubble.section.links} />
-							{slots?.[bubble.section.module]}
-						</CarimatMessageBubble>
-					);
-				}
-				const { section } = bubble;
-				const block = (
-					<ErstantwortQuestionBlock
-						section={section}
-						onAnswer={onAnswer}
-						answered={answeredSectionIds.includes(section.id)}
-					/>
-				);
-				const title =
-					section.title ??
-					t('erstantwort.questions.title', 'Ein paar Fragen');
-				return (
-					<CarimatMessageBubble
-						key={bubble.key}
-						topic={topic}
-						className="erstantwort__bubble erstantwort__bubble--questions"
-						data-testid="erstantwort-module-bubble"
-					>
-						<section
-							aria-label={title}
-							data-testid={`erstantwort-questions-${section.id}`}
-						>
-							{section.display === 'collapsed' ? (
-								<details className="erstantwort__faq">
-									<summary>
-										<span className="erstantwort__faqLabel">
-											{title}
-										</span>
-										<ExpandMoreRoundedIcon
-											className="erstantwort__faqChevron"
-											aria-hidden="true"
-										/>
-									</summary>
-									{block}
-								</details>
-							) : (
-								<>
-									<h4 className="erstantwort__headline">
-										{title}
-									</h4>
-									{block}
-								</>
-							)}
-						</section>
-					</CarimatMessageBubble>
-				);
-			})}
-		</CarimatMessageFrame>
+			testId="erstantwort-module-sequence"
+			messages={bubbles.map((bubble, index) => ({
+				key: bubble.key,
+				content: renderBubble(bubble, index === 0 ? name : undefined)
+			}))}
+		/>
 	);
 };

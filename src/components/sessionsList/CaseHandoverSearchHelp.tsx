@@ -1,6 +1,7 @@
 import * as React from 'react';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { isPracticeMode } from '../../practice/practiceMode';
 import { EmptyState, type EmptyStateVariant } from '../emptyState/EmptyState';
 import { hasFinePointer } from './SelectionSearchLayer';
 import '../session/session.styles';
@@ -66,9 +67,12 @@ const nextView = (last: LastView, count: number): 'main' | number =>
 const useVisitView = (userId: string) => {
 	const [tips] = useState(tipsHere);
 	const [view] = useState(() =>
-		nextView(readLastView(userId, tips), tips.length)
+		isPracticeMode()
+			? STORED_MAIN
+			: nextView(readLastView(userId, tips), tips.length)
 	);
 	useEffect(() => {
+		if (isPracticeMode()) return;
 		try {
 			window.localStorage.setItem(
 				viewStorageKey(userId),

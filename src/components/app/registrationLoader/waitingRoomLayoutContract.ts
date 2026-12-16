@@ -31,6 +31,13 @@ export interface WaitingRoomLayoutOptions {
 	 * red-dominant (the dots used to be drawn in a fixed red, #1735).
 	 */
 	stageNotRed?: boolean;
+	/**
+	 * The room fits the window: the page does not scroll (Frank, 2026-12-04:
+	 * "dass man nicht wirklich scrollen soll, wenn man es nicht braucht").
+	 * Off for rooms whose content really needs the height (a guest's sign-up
+	 * form under the call check).
+	 */
+	fitsViewport?: boolean;
 	timeoutMs?: number;
 }
 
@@ -249,6 +256,50 @@ const checkFrame = (canvasElement: HTMLElement): string | null => {
 	return null;
 };
 
+/**
+ * Always: the build label never takes a row of its own (it stood under the
+ * column with the bar's clearance below it: a 136 px empty scroll area), and
+ * the live chat's breathing-companion entry is never behind the bar.
+ * With `fitsViewport`: the page itself does not scroll.
+ */
+const checkFit = (
+	canvasElement: HTMLElement,
+	options: WaitingRoomLayoutOptions
+): string | null => {
+	const doc = canvasElement.ownerDocument;
+	const view = doc.defaultView!;
+	const identity = doc.querySelector<HTMLElement>(
+		'.stageLayout--waitingRoom .stageLayout__footer--withIdentity'
+	);
+	if (identity && identity.getClientRects().length > 0) {
+		if (getComputedStyle(identity).position !== 'fixed') {
+			return 'the build label takes a row of its own under the column';
+		}
+		if (identity.getBoundingClientRect().height > 16) {
+			return `the build label is ${identity.getBoundingClientRect().height}px high`;
+		}
+	}
+	const footer = doc.querySelector<HTMLElement>(
+		'[data-cy="registration-footer"]'
+	);
+	const barTop = footer?.getBoundingClientRect().top ?? view.innerHeight;
+	const companion = doc.querySelector<HTMLElement>(
+		'[data-cy="live-chat-companion-entry"]'
+	);
+	if (companion) {
+		const rect = companion.getBoundingClientRect();
+		if (rect.bottom > barTop + 1 || !reachable(doc, companion)) {
+			return 'the breathing-companion entry is behind the bar';
+		}
+	}
+	if (options.fitsViewport) {
+		const scroll = doc.scrollingElement!;
+		const over = scroll.scrollHeight - view.innerHeight;
+		if (over > 1) return `the page scrolls by ${over}px`;
+	}
+	return null;
+};
+
 const check = (
 	canvasElement: HTMLElement,
 	options: WaitingRoomLayoutOptions
@@ -259,6 +310,7 @@ const check = (
 			? checkCardFrame(canvasElement)
 			: checkFrame(canvasElement)) ??
 	checkCards(canvasElement, options) ??
+	(options.frame === false ? null : checkFit(canvasElement, options)) ??
 	(options.stageNotRed ? checkStageColour(canvasElement) : null);
 
 /**
@@ -275,6 +327,9 @@ const check = (
  * - On a desktop the legal links stand once, on the stage; below 1200 px in
  * the header's "Rechtliches" menu, never behind the bar (#1895).
  * - Cards, wherever shown, have the live chat's size.
+ * - The build label is a quiet line in the bar's edge, never a row; the
+ *   breathing-companion entry is never behind the bar; with `fitsViewport`
+ *   the page does not scroll (Frank, 2026-12-04).
  *
  * Plain DOM and plain errors, like `waitingClockStoryChecks.ts`, so this file
  * type-checks with the app and needs no `storybook/test`.

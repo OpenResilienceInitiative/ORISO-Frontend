@@ -7,32 +7,53 @@ export const REQUEST_COLLECTOR_EVENT = 'requestCollector';
 
 // The log is shown in the DevToolbar; a group's invite token is a secret.
 const SECRET_QUERY_KEYS = new Set(['invitetoken']);
+/* #1684: an invite id is `<group>.<token>`; the group number may stay. Old
+   links carry it in the query (`gcid`), new ones in the fragment (`gc`). */
+const INVITE_ID_QUERY_KEYS = new Set(['gcid']);
+const INVITE_ID_FRAGMENT_KEYS = new Set(['gc']);
 
-const decodedKey = (key: string) => {
+const decoded = (part: string) => {
 	try {
-		return decodeURIComponent(key.replace(/\+/g, ' ')).toLowerCase();
+		return decodeURIComponent(part.replace(/\+/g, ' '));
 	} catch {
-		return key.toLowerCase();
+		return part;
 	}
 };
+
+const decodedKey = (key: string) => decoded(key).toLowerCase();
+
+const redactPair = (pair: string, inviteIdKeys: Set<string>) => {
+	const [key] = pair.split('=', 1);
+	const name = decodedKey(key);
+	if (SECRET_QUERY_KEYS.has(name)) return `${key}=[redacted]`;
+	if (!inviteIdKeys.has(name)) return pair;
+	const value = decoded(pair.slice(key.length + 1));
+	const dotAt = value.indexOf('.');
+	return dotAt < 0
+		? pair
+		: `${key}=${encodeURIComponent(value.slice(0, dotAt))}.[redacted]`;
+};
+
+const redactPairs = (part: string, inviteIdKeys: Set<string>) =>
+	part
+		.split('&')
+		.map((pair) => redactPair(pair, inviteIdKeys))
+		.join('&');
 
 /* Rewrites only the secret values; every other byte of the URL stays. */
 const redactUrl = (url: string) => {
 	const hashAt = url.indexOf('#');
 	const beforeHash = hashAt < 0 ? url : url.slice(0, hashAt);
-	const hash = hashAt < 0 ? '' : url.slice(hashAt);
+	const hash =
+		hashAt < 0
+			? ''
+			: `#${redactPairs(url.slice(hashAt + 1), INVITE_ID_FRAGMENT_KEYS)}`;
 	const queryAt = beforeHash.indexOf('?');
-	if (queryAt < 0) return url;
-	const query = beforeHash
-		.slice(queryAt + 1)
-		.split('&')
-		.map((pair) => {
-			const [key] = pair.split('=', 1);
-			return SECRET_QUERY_KEYS.has(decodedKey(key))
-				? `${key}=[redacted]`
-				: pair;
-		})
-		.join('&');
+	if (queryAt < 0) return `${beforeHash}${hash}`;
+	const query = redactPairs(
+		beforeHash.slice(queryAt + 1),
+		INVITE_ID_QUERY_KEYS
+	);
 	return `${beforeHash.slice(0, queryAt + 1)}${query}${hash}`;
 };
 

@@ -16,12 +16,14 @@ export interface AppointmentKindTilesProps {
 	onChange: (kind: AppointmentKind) => void;
 	/** The kinds offered; all four unless narrowed (FE#2305: on site only). */
 	kinds?: readonly AppointmentKind[];
+	tourTarget?: string;
 }
 
 export const AppointmentKindTiles = ({
 	value,
 	onChange,
-	kinds = APPOINTMENT_KINDS
+	kinds = APPOINTMENT_KINDS,
+	tourTarget
 }: AppointmentKindTilesProps) => {
 	const { t } = useTranslation();
 	const id = useId();
@@ -31,6 +33,7 @@ export const AppointmentKindTiles = ({
 			role="group"
 			aria-labelledby={`${id}-kind`}
 			data-section="kind"
+			data-tour-target={tourTarget}
 		>
 			<span id={`${id}-kind`} className="appointmentKindTiles__label">
 				{t('calendar.dialog.kind')}

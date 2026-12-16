@@ -569,17 +569,11 @@ export const InviteLink = () => {
 					   counsellor has accepted and consent is given. */
 					applyRedeemSessionCredentials(data);
 					rememberInviteSession(token, data.sessionId);
-					/* A courtesy name before anyone can look: without it
-					   the queue shows the bare User-ID the server rolled. Not
-					   awaited — there is no page load to race any more, and
-					   the room must not wait up to five seconds on a name
-					   the guest is about to confirm or reroll at its door.
-					   That choice wins over this one. */
-					void assignInviteSessionDisplayName(
-						data,
-						locale,
-						rolled.identity
-					);
+					/* #2988: the alias is the login itself, exactly as
+					   redeemed — one identity, never a second display name.
+					   Not awaited: the room must not wait up to five seconds
+					   on a courtesy write, and it offers no other name. */
+					void assignInviteSessionDisplayName(data, rolled.username);
 					setRoomSessionId(data.sessionId);
 					setStatus('room');
 					return;
@@ -1197,7 +1191,6 @@ const InvitationBeforeStartPage = ({
 	/** The person chose the chat before the call opens. */
 	onOpenChat: () => void;
 }) => {
-	const { t } = useTranslation();
 	const start = new Date(context.appointmentStartTime ?? NaN);
 	const end = new Date(context.appointmentEndTime ?? NaN);
 	const opensAtMs = Date.parse(context.callOpensAt ?? '');
@@ -1222,12 +1215,7 @@ const InvitationBeforeStartPage = ({
 			slot={{ start, end }}
 			callOpensAt={new Date(opensAtMs)}
 			onAddToCalendar={() =>
-				downloadInvitationIcs({
-					title: t('directInvitation.entry.beforeStart.title'),
-					slot: { start, end },
-					url: `${window.location.origin}/invite/${token}`,
-					uid: `direct-invitation-${token}`
-				})
+				downloadInvitationIcs({ slot: { start, end }, token })
 			}
 			onOpenChat={onOpenChat}
 		/>

@@ -50,6 +50,7 @@ export interface ConsultationHoursDialogProps {
 	open: boolean;
 	hours: ConsultationHours;
 	fullScreen?: boolean;
+	reachableOutside?: HTMLElement | null;
 	/** A save is on its way: the dialog holds a second one back. */
 	saving?: boolean;
 	onSave: (hours: ConsultationHours) => void;
@@ -737,6 +738,7 @@ export const ConsultationHoursDialog = ({
 	open,
 	hours,
 	fullScreen,
+	reachableOutside,
 	saving = false,
 	onSave,
 	onClose
@@ -749,6 +751,7 @@ export const ConsultationHoursDialog = ({
 			title={t('calendar.consultationHours.title')}
 			description={form.description}
 			fullScreen={fullScreen}
+			reachableOutside={reachableOutside}
 			onClose={onClose}
 			closeLabel={t('app.close')}
 			data-testid={form.testId}

@@ -59,6 +59,29 @@ describe('ChatroomMainInteractionIcon', () => {
 		).toBe(false);
 	});
 
+	it('anchors case handover inside the plus button when that action is available', () => {
+		const { container } = render(
+			<ChatroomMainInteractionIcon
+				type="nearby"
+				showAddIcon
+				addLabel="Hinzufügen oder übergeben"
+				handoverAvailable
+				onAddClick={vi.fn()}
+			/>
+		);
+		const plus = screen.getByRole('button', {
+			name: 'Hinzufügen oder übergeben'
+		});
+		const handover = container.querySelector(
+			'[data-tour-target="case-handover-offer-trigger"]'
+		);
+		expect(handover).not.toBeNull();
+		expect(plus.contains(handover)).toBe(true);
+		expect(plus.getAttribute('data-tour-target')).toBe(
+			'session-supervisor-add'
+		);
+	});
+
 	it('renders a disabled button with an honest tooltip when no handler is provided', () => {
 		render(
 			<ChatroomMainInteractionIcon

@@ -1,4 +1,10 @@
 import { isFinishedLiveChat } from '../sessionsList/finishedLiveChat';
+import {
+	counsellorLoginMaskFor,
+	isAdviceSeekerViewer,
+	maskCounsellorLogins
+} from '../../utils/maskCounsellorLogins';
+import { toMessagePreviewText } from '../../utils/messagePreviewText';
 import type { CaseHandoverPersonKind } from '../sessionsList/caseHandoverSelectAll';
 import { useCaseHandoverCard } from './useCaseHandoverCard';
 import { AVATAR_SIZES } from '../pseudonym/avatarSizes';
@@ -39,18 +45,19 @@ import {
 	isRoomUnread
 } from '../../utils/sessionUnread';
 import { useUnreadVersion } from '../../hooks/useUnreadVersion';
-import { resolveAnonymousChatDisplayName } from '../../utils/anonymousChatDisplayName';
+import { resolvePersonName } from '../../utils/anonymousChatDisplayName';
 import { chosenAvatarOf, counsellorChoiceOf } from '../../utils/avatarChoice';
 import { UserAvatar } from '../message/UserAvatar';
 import {
 	GroupCardParticipants,
+	GROUP_CARD_OVERLAP,
 	groupCardStackWidth
 } from './GroupCardParticipants';
 import { groupCardParticipants } from './groupCardMemberParticipants';
 import { useGroupCardMembers } from '../../hooks/useGroupCardMembers';
 import { SESSION_CARD_GEOMETRY } from './SessionCardBody/sessionCardGeometry';
 import { MessageAvatar } from '../message/MessageAvatar';
-import { formatMessagePersonName } from '../message/messageNameUtils';
+import { publishableCounsellorTitle } from '../session/assignedConsultantLabel';
 import { ConsultantSearchLoader } from '../sessionHeader/ConsultantSearchLoader';
 import { ShowPasswordIcon } from '../../resources/img/icons';
 import { config } from '../../resources/scripts/config';
@@ -66,8 +73,6 @@ import { SupervisionIconButton } from './SupervisionIconButton';
 import { ReactComponent as SupervisionIcon } from '../../resources/img/icons/supervision_circ_400_24px.svg';
 // Self-help consulting-type icon (not the supervision marker).
 import selfHelpIcon from '../../resources/img/icons/chatroom/self_help_group_200_32.svg';
-import supervisionKindIcon from '../../resources/img/icons/chatroom/supervision_200_32.svg';
-import supervisionKindHoverIcon from '../../resources/img/icons/chatroom/supervision_400_24.svg';
 import teamImage from '../../resources/img/illustrations/Team.svg';
 import {
 	SESSION_LIST_TAB,
@@ -178,12 +183,16 @@ import {
 } from './matrixRoomPreview';
 import { SessionCardBody } from './SessionCardBody/SessionCardBody';
 import { SessionFallbackAvatar } from './SessionFallbackAvatar';
-import { getEnquiryWaitingTime, useMinuteClock } from './enquiryWaitingTime';
+import { ParticipantAvatarStack } from '../message/ParticipantAvatarStack';
+import { supervisionRowPeople } from './supervisionRowPeople';
+import { getEnquiryWaitingTime } from './enquiryWaitingTime';
+import { useMinuteClock } from '../../hooks/useMinuteClock';
 import {
 	isCaseHandoverAccessControlled,
 	isCaseHandoverCandidate
 } from '../session/caseHandoverHelpers';
 import {
+	getOtherSupervisorNames,
 	getSupervisionListState,
 	getSupervisorDisplayNames
 } from './supervisionListState';
@@ -460,6 +469,9 @@ export const SessionListItemComponent = ({
 	const [plainTextLastMessage, setPlainTextLastMessage] = useState<
 		string | null
 	>(null);
+	// #2934: whether the Matrix preview text above is a system notice.
+	const [plainTextIsSystemNotice, setPlainTextIsSystemNotice] =
+		useState(false);
 	const matrixRoomId = isMatrixRoomIdHeuristic(sessionItem?.matrixRoomId)
 		? sessionItem?.matrixRoomId
 		: null;
@@ -604,11 +616,16 @@ export const SessionListItemComponent = ({
 			setPlainTextLastMessage(
 				translate('caseHandover.list.hiddenPreview')
 			);
+			setPlainTextIsSystemNotice(false);
 			return;
 		}
 
 		if (matrixPreviewLine) {
 			setPlainTextLastMessage(matrixPreviewLine.text);
+			// Set with its text, so mask and text change in the same render.
+			setPlainTextIsSystemNotice(
+				Boolean(matrixPreviewLine.isSystemNotice)
+			);
 		}
 	}, [caseHandoverContentLocked, matrixPreviewLine, translate]);
 
@@ -708,12 +725,29 @@ export const SessionListItemComponent = ({
 		isSupervisorView &&
 		!isSupervisedByMe &&
 		!(caseHandoverBatchMode && caseHandoverContentLocked);
+	// Frank, 7 Dec 2026 (variant F): the supervisor's row shows the two
+	// people the case is about — counsellor first, advice seeker second.
+	const supervisionPeople = isSupervisedByMe
+		? supervisionRowPeople(activeSession ?? {}, {
+				counsellor: translate(
+					'sessionList.toolbar.search.role.consultant'
+				),
+				asker: translate('sessionList.toolbar.search.role.asker'),
+				deletedGuest: translate('temporaryAccount.deletedGuest')
+			})
+		: null;
+	// ADR-008: the owner sees who supervises. The supervisor keeps the same
+	// icon on every supervised row (it opens the supervision side room); it
+	// names the other supervisors, never the viewer.
 	const supervisorNames =
 		!isAsker &&
 		!isSupervisorView &&
 		supervisionState === 'supervisedByOthers'
 			? getSupervisorDisplayNames(activeSession)
-			: [];
+			: isSupervisedByMe
+				? getOtherSupervisorNames(activeSession, userData?.userId)
+				: [];
+	const showSupervisionIcon = supervisorNames.length > 0 || isSupervisedByMe;
 
 	// FE#781 — Chatroom Settings menu, see chatroomSettingsMenu.ts.
 	// FE#2491: the effective team-chat policy, never the raw tenant value —
@@ -848,6 +882,21 @@ export const SessionListItemComponent = ({
 		return parsed.cleanedMessage;
 	}, [plainTextLastMessage, userData?.userName]);
 
+	// #2934: old handover notices may carry a counsellor login (Frank, 11 Dec:
+	// replaced on display for the advice seeker; the stored data stays). Only
+	// system notices: a seeker's own message may hold any address they typed.
+	const viewerIsAdviceSeeker = isAdviceSeekerViewer(userData);
+	const lastMessageIsSystemNotice = isMatrixBackedSession
+		? plainTextIsSystemNotice
+		: parseMessagePrefixes(plainTextLastMessage).isSystemNotification;
+	const maskLoginsFor = useMemo(
+		() =>
+			viewerIsAdviceSeeker && lastMessageIsSystemNotice
+				? counsellorLoginMaskFor(activeSession)
+				: undefined,
+		[viewerIsAdviceSeeker, lastMessageIsSystemNotice, activeSession]
+	);
+
 	// Close dropdown when clicking outside
 	useEffect(() => {
 		const handleClickOutside = (e: MouseEvent) => {
@@ -957,8 +1006,7 @@ export const SessionListItemComponent = ({
 				`/sessions/consultant/sessionView/${activeSession.item.id}`
 			);
 		const fallbackName =
-			resolveAnonymousChatDisplayName(activeSession.user) ||
-			activeSession.user?.username ||
+			resolvePersonName(activeSession.user) ||
 			translate('sessionList.user.unknown');
 		const fallbackTopic =
 			// SAFETY: a string topic has no `name`, so it falls through to the label.
@@ -1332,9 +1380,10 @@ export const SessionListItemComponent = ({
 	//   Match the header exactly.
 	if (isAsker) {
 		if (hasConsultantData) {
-			sessionTopic = formatMessagePersonName(
-				activeSession.consultant.displayName,
-				activeSession.consultant.username
+			// #2934: like the chat header, never the counsellor's login.
+			sessionTopic = publishableCounsellorTitle(
+				activeSession.consultant,
+				translate
 			);
 		} else if (activeSession.isEmptyEnquiry) {
 			sessionTopic = translate('sessionList.user.writeEnquiry');
@@ -1348,10 +1397,12 @@ export const SessionListItemComponent = ({
 		// ORISO-UserService#1486: the guest's temporary account is gone.
 		sessionTopic = translate('temporaryAccount.deletedGuest');
 	} else {
+		/* FE#2346: an advice seeker known only by an account handle (mail,
+		   Matrix id) is named by role, as in the chat header — never the
+		   handle, never a blank title. */
 		sessionTopic =
-			resolveAnonymousChatDisplayName(activeSession.user) ||
-			activeSession.user?.username ||
-			'';
+			resolvePersonName(activeSession.user) ||
+			translate('groupChat.info.subscribers.role.asker');
 	}
 
 	// -------------------------------------------------------------------
@@ -1385,7 +1436,14 @@ export const SessionListItemComponent = ({
 				return undefined;
 			}
 			return preview.kind === 'text'
-				? preview.text || undefined
+				? (preview.isSystemNotice &&
+					viewerIsAdviceSeeker &&
+					preview.text
+						? maskCounsellorLogins(
+								preview.text,
+								counsellorLoginMaskFor(activeSession)
+							)
+						: preview.text) || undefined
 				: toPreviewKindText(
 						preview.kind,
 						translate as (key: string, fallback?: string) => string,
@@ -1416,7 +1474,12 @@ export const SessionListItemComponent = ({
 				title: railName,
 				body: isMatrixBackedSession
 					? previewBody(railChannelPreviews?.main ?? null)
-					: displayLastMessage || undefined,
+					: (maskLoginsFor && displayLastMessage
+							? maskCounsellorLogins(
+									toMessagePreviewText(displayLastMessage),
+									maskLoginsFor
+								)
+							: displayLastMessage) || undefined,
 				meta: prettyPrintDate(
 					activeSession.item.messageDate,
 					activeSession.item.createDate
@@ -1902,6 +1965,7 @@ export const SessionListItemComponent = ({
 										/>
 									) : (
 										<SessionListItemLastMessage
+											maskLoginsFor={maskLoginsFor}
 											lastMessage={
 												displayLastMessage
 													? displayLastMessage
@@ -2134,6 +2198,11 @@ export const SessionListItemComponent = ({
 								visibility={chatroomSettingsMenu}
 								onChatSettings={handleChatSettings}
 								onArchive={handleArchiveSession}
+								archiveDescriptionKey={
+									modality === Modality.LIVE_CHAT
+										? 'chatFlyout.archiveLiveChatDescription'
+										: undefined
+								}
 								onDearchive={handleDearchiveSession}
 								onRequestHelp={handleRequestHelp}
 								legalLinks={legalLinks}
@@ -2169,7 +2238,12 @@ export const SessionListItemComponent = ({
 									previewLines:
 										SESSION_CARD_GEOMETRY.previewLines + 1
 								}
-							: undefined
+							: supervisionPeople
+								? {
+										...SESSION_CARD_GEOMETRY,
+										avatarWidth: groupCardStackWidth(2)
+									}
+								: undefined
 					}
 					name={
 						<div
@@ -2177,7 +2251,9 @@ export const SessionListItemComponent = ({
 							className={clsx(
 								'sessionsListItem__username',
 								!isItemUnread &&
-									'sessionsListItem__username--readLabel'
+									'sessionsListItem__username--readLabel',
+								supervisionPeople &&
+									'sessionsListItem__username--people'
 							)}
 						>
 							{activeSession.isGroup &&
@@ -2189,12 +2265,49 @@ export const SessionListItemComponent = ({
 										)}
 									/>
 								)}
-							{sessionTopic}
+							{supervisionPeople ? (
+								<>
+									<span className="sessionsListItem__personName">
+										{
+											supervisionPeople.counsellor
+												.displayName
+										}
+									</span>
+									{supervisionPeople.counsellor.roleLabel && (
+										<span className="sessionsListItem__personRole">
+											{
+												supervisionPeople.counsellor
+													.roleLabel
+											}
+										</span>
+									)}
+								</>
+							) : (
+								sessionTopic
+							)}
 						</div>
 					}
 					avatar={
 						<div className="sessionsListItem__icon">
-							{isSupervisedByMe ? (
+							{supervisionPeople ? (
+								// The faces repeat the names written beside them:
+								// no extra tab stops, read once (review on #2853).
+								<div
+									className="sessionsListItem__participants"
+									inert
+								>
+									<ParticipantAvatarStack
+										participants={
+											supervisionPeople.participants
+										}
+										size={AVATAR_SIZES.message}
+										overlap={GROUP_CARD_OVERLAP}
+										maxVisible={2}
+										order="given"
+										data-cy="supervision-people"
+									/>
+								</div>
+							) : isSupervisedByMe ? (
 								<div
 									className="sessionsListItem__supervisionBadge"
 									data-testid="supervision-badge"
@@ -2288,8 +2401,33 @@ export const SessionListItemComponent = ({
 						</div>
 					}
 					preview={
-						hasCardPreview ? (
+						hasCardPreview || supervisionPeople ? (
 							<>
+								{supervisionPeople && (
+									<div
+										className={clsx(
+											'sessionsListItem__supervisionAsker',
+											!isItemUnread &&
+												'sessionsListItem__supervisionAsker--read'
+										)}
+										data-testid="supervision-asker"
+									>
+										<span className="sessionsListItem__personName">
+											{
+												supervisionPeople.asker
+													.displayName
+											}
+										</span>
+										{supervisionPeople.asker.roleLabel && (
+											<span className="sessionsListItem__personRole">
+												{
+													supervisionPeople.asker
+														.roleLabel
+												}
+											</span>
+										)}
+									</div>
+								)}
 								{/* Figma nodes 115/1139/312: when the case-handover action
 							    button is shown it takes the place of the last-message
 							    preview (the text sits "under" the button). Without a
@@ -2327,6 +2465,7 @@ export const SessionListItemComponent = ({
 										// message keeps its first line.
 										<div className="sessionsListItem__previewOneLine">
 											<SessionListItemLastMessage
+												maskLoginsFor={maskLoginsFor}
 												lastMessage={displayLastMessage}
 												lastMessageType={null}
 												language={language}
@@ -2340,6 +2479,7 @@ export const SessionListItemComponent = ({
 										caseHandoverInRow && appointmentAction
 									) && (
 										<SessionListItemLastMessage
+											maskLoginsFor={maskLoginsFor}
 											lastMessage={
 												caseHandoverContentLocked
 													? translate(
@@ -2421,9 +2561,16 @@ export const SessionListItemComponent = ({
 						<>
 							{/* ADR-008: the owning consultant sees who supervises the
 						    session (supervisor sits read-only in the room). */}
-							{supervisorNames.length > 0 && (
+							{showSupervisionIcon && (
 								<SupervisionIconButton
 									supervisorNames={supervisorNames}
+									label={
+										supervisorNames.length === 0
+											? translate(
+													'sessionList.supervision.badge'
+												)
+											: undefined
+									}
 									onOpen={() =>
 										navigate(
 											withSupervisionChannelParam(
@@ -2462,137 +2609,113 @@ export const SessionListItemComponent = ({
 							{/* Consulting-type modality icon (Mail / Live Chat / Interna
 						    / Gesprächskreis) — always shown, including alongside the
 						    case-handover action button (Figma node 115). */}
-							{isSupervisedByMe ? (
-								<div
-									className="sessionsListItem__consultingTypeIcon sessionsListItem__consultingTypeIcon--supervision"
-									data-testid="supervision-modality"
-								>
-									{/* FE#2494: the same 32 px, weight-200 kind
-									    icon and grey as Mail (Frank, 23 Nov). */}
-									<ConsultingKindIcon
-										src={supervisionKindIcon}
-										hoverSrc={supervisionKindHoverIcon}
+							{/* Frank, 7 Dec 2026: a supervised row keeps its kind
+							    (Mail …); the supervision icon above says the rest. */}
+							<>
+								{activeSession.isEnquiry && (
+									<LiveChatQueueSleepBadge
+										presence={activeSession.queuePresence}
 									/>
-									<span
-										className="sessionsListItem__consultingTypeIcon--supervisionLabel"
-										title={translate(
-											'sessionList.supervision.badge',
-											'Supervision'
+								)}
+								{sessionListTab ===
+									SESSION_LIST_TAB_ARCHIVE && (
+									<LiveChatDeletionNote
+										deletionDate={
+											activeSession.item
+												?.liveChatDeletionDate
+										}
+										endedAtSeconds={
+											isFinishedLiveChat(activeSession)
+												? activeSession.item
+														?.messageDate
+												: undefined
+										}
+									/>
+								)}
+								{modality === Modality.LIVE_CHAT && (
+									<div
+										className={clsx(
+											'sessionsListItem__consultingTypeIcon',
+											'sessionsListItem__consultingTypeIcon--liveChat'
 										)}
 									>
-										{translate(
-											'sessionList.toolbar.chips.supervision',
-											'Supervision'
+										<svg
+											width="22"
+											height="19"
+											viewBox="0 0 22 19"
+											fill="none"
+											xmlns="http://www.w3.org/2000/svg"
+											aria-hidden="true"
+										>
+											<path
+												d="M0 18V6L8 0L14.95 5.19175C14.55 5.20842 14.1639 5.25008 13.7917 5.31675C13.4194 5.38342 13.0527 5.47783 12.6917 5.6L8 2.08325L1.66675 6.83325V16.3333H8.11675C8.25558 16.6444 8.41525 16.9361 8.59575 17.2083C8.77642 17.4806 8.97225 17.7445 9.18325 18H0ZM10.8333 17.5833C10.2056 16.9832 9.71533 16.2847 9.3625 15.4875C9.00967 14.6903 8.83325 13.8612 8.83325 13C8.83325 11.2278 9.44992 9.72925 10.6832 8.50425C11.9166 7.27925 13.4111 6.66675 15.1667 6.66675C16.9389 6.66675 18.4375 7.27925 19.6625 8.50425C20.8875 9.72925 21.5 11.2278 21.5 13C21.5 13.8612 21.3306 14.6876 20.9918 15.4792C20.6528 16.2709 20.1638 16.9639 19.525 17.5583L18.7 16.7332C19.2388 16.2499 19.6458 15.6861 19.9207 15.0418C20.1957 14.3973 20.3333 13.7167 20.3333 13C20.3333 11.5555 19.8333 10.3332 18.8333 9.33325C17.8333 8.33325 16.6111 7.83325 15.1667 7.83325C13.7389 7.83325 12.5208 8.33325 11.5125 9.33325C10.5042 10.3332 10 11.5555 10 13C10 13.7167 10.1431 14.3986 10.4292 15.0457C10.7153 15.6931 11.1249 16.2584 11.6582 16.7417L10.8333 17.5833ZM12.6083 15.7917C12.2083 15.4306 11.8958 15.0083 11.6708 14.525C11.4458 14.0417 11.3333 13.5333 11.3333 13C11.3333 11.9278 11.7083 11.0209 12.4583 10.2793C13.2083 9.53758 14.1111 9.16675 15.1667 9.16675C16.2389 9.16675 17.1458 9.53758 17.8875 10.2793C18.6292 11.0209 19 11.9278 19 13C19 13.5278 18.8958 14.0362 18.6875 14.525C18.4792 15.0138 18.1722 15.4388 17.7667 15.8L16.925 14.9832C17.2138 14.7277 17.4374 14.4277 17.5958 14.0832C17.7541 13.7389 17.8333 13.3778 17.8333 13C17.8333 12.2555 17.5749 11.6249 17.0583 11.1082C16.5416 10.5916 15.9111 10.3333 15.1667 10.3333C14.4334 10.3333 13.8056 10.5916 13.2833 11.1082C12.7611 11.6249 12.5 12.2555 12.5 13C12.5 13.3778 12.5833 13.7362 12.75 14.075C12.9167 14.4138 13.1389 14.7111 13.4167 14.9668L12.6083 15.7917ZM14.5833 19V13.9168C14.4332 13.8056 14.3124 13.6708 14.2208 13.5125C14.1291 13.3542 14.0833 13.1833 14.0833 13C14.0833 12.6945 14.1888 12.4376 14.4 12.2292C14.6112 12.0209 14.8667 11.9167 15.1667 11.9167C15.4722 11.9167 15.7292 12.0209 15.9375 12.2292C16.1458 12.4376 16.25 12.6945 16.25 13C16.25 13.1833 16.2097 13.3556 16.1292 13.5168C16.0486 13.6778 15.9222 13.8111 15.75 13.9168V19H14.5833Z"
+												fill="#4B515A"
+											/>
+										</svg>
+										<span className="sessionsListItem__consultingTypeIcon--liveChatLabel">
+											{translate(
+												'sessionList.item.sessionType.liveChat'
+											)}
+										</span>
+									</div>
+								)}
+								{modality === Modality.AGENCY_COUNSELLING && (
+									<div
+										className={clsx(
+											'sessionsListItem__consultingTypeIcon',
+											'sessionsListItem__consultingTypeIcon--nearby'
 										)}
-									</span>
-								</div>
-							) : (
-								<>
-									{activeSession.isEnquiry && (
-										<LiveChatQueueSleepBadge
-											presence={
-												activeSession.queuePresence
+									>
+										<ConsultingKindIcon
+											src={mailConversationIcon}
+											hoverSrc={mailConversationHoverIcon}
+										/>
+										<span className="sessionsListItem__consultingTypeIcon--nearbyLabel">
+											{translate(
+												'sessionList.toolbar.chips.nearby'
+											)}
+										</span>
+									</div>
+								)}
+								{modality === Modality.INTERNAL_GROUP && (
+									<div
+										className={clsx(
+											'sessionsListItem__consultingTypeIcon',
+											'sessionsListItem__consultingTypeIcon--internal'
+										)}
+									>
+										<ConsultingKindIcon
+											src={internalConversationIcon}
+											hoverSrc={
+												internalConversationHoverIcon
 											}
 										/>
-									)}
-									{sessionListTab ===
-										SESSION_LIST_TAB_ARCHIVE &&
-										isFinishedLiveChat(activeSession) && (
-											<LiveChatDeletionNote
-												endedAtSeconds={
-													activeSession.item
-														?.messageDate
-												}
-											/>
+										<span className="sessionsListItem__consultingTypeIcon--internalLabel">
+											{translate(
+												'sessionList.item.sessionType.internal'
+											)}
+										</span>
+									</div>
+								)}
+								{modality === Modality.SELF_HELP && (
+									<div
+										className={clsx(
+											'sessionsListItem__consultingTypeIcon',
+											'sessionsListItem__consultingTypeIcon--selfHelp'
 										)}
-									{modality === Modality.LIVE_CHAT && (
-										<div
-											className={clsx(
-												'sessionsListItem__consultingTypeIcon',
-												'sessionsListItem__consultingTypeIcon--liveChat'
+									>
+										<ConsultingKindIcon
+											src={selfHelpIcon}
+											hoverSrc={selfHelpHoverIcon}
+										/>
+										<span className="sessionsListItem__consultingTypeIcon--selfHelpLabel">
+											{translate(
+												'sessionList.item.sessionType.selfHelp'
 											)}
-										>
-											<svg
-												width="22"
-												height="19"
-												viewBox="0 0 22 19"
-												fill="none"
-												xmlns="http://www.w3.org/2000/svg"
-												aria-hidden="true"
-											>
-												<path
-													d="M0 18V6L8 0L14.95 5.19175C14.55 5.20842 14.1639 5.25008 13.7917 5.31675C13.4194 5.38342 13.0527 5.47783 12.6917 5.6L8 2.08325L1.66675 6.83325V16.3333H8.11675C8.25558 16.6444 8.41525 16.9361 8.59575 17.2083C8.77642 17.4806 8.97225 17.7445 9.18325 18H0ZM10.8333 17.5833C10.2056 16.9832 9.71533 16.2847 9.3625 15.4875C9.00967 14.6903 8.83325 13.8612 8.83325 13C8.83325 11.2278 9.44992 9.72925 10.6832 8.50425C11.9166 7.27925 13.4111 6.66675 15.1667 6.66675C16.9389 6.66675 18.4375 7.27925 19.6625 8.50425C20.8875 9.72925 21.5 11.2278 21.5 13C21.5 13.8612 21.3306 14.6876 20.9918 15.4792C20.6528 16.2709 20.1638 16.9639 19.525 17.5583L18.7 16.7332C19.2388 16.2499 19.6458 15.6861 19.9207 15.0418C20.1957 14.3973 20.3333 13.7167 20.3333 13C20.3333 11.5555 19.8333 10.3332 18.8333 9.33325C17.8333 8.33325 16.6111 7.83325 15.1667 7.83325C13.7389 7.83325 12.5208 8.33325 11.5125 9.33325C10.5042 10.3332 10 11.5555 10 13C10 13.7167 10.1431 14.3986 10.4292 15.0457C10.7153 15.6931 11.1249 16.2584 11.6582 16.7417L10.8333 17.5833ZM12.6083 15.7917C12.2083 15.4306 11.8958 15.0083 11.6708 14.525C11.4458 14.0417 11.3333 13.5333 11.3333 13C11.3333 11.9278 11.7083 11.0209 12.4583 10.2793C13.2083 9.53758 14.1111 9.16675 15.1667 9.16675C16.2389 9.16675 17.1458 9.53758 17.8875 10.2793C18.6292 11.0209 19 11.9278 19 13C19 13.5278 18.8958 14.0362 18.6875 14.525C18.4792 15.0138 18.1722 15.4388 17.7667 15.8L16.925 14.9832C17.2138 14.7277 17.4374 14.4277 17.5958 14.0832C17.7541 13.7389 17.8333 13.3778 17.8333 13C17.8333 12.2555 17.5749 11.6249 17.0583 11.1082C16.5416 10.5916 15.9111 10.3333 15.1667 10.3333C14.4334 10.3333 13.8056 10.5916 13.2833 11.1082C12.7611 11.6249 12.5 12.2555 12.5 13C12.5 13.3778 12.5833 13.7362 12.75 14.075C12.9167 14.4138 13.1389 14.7111 13.4167 14.9668L12.6083 15.7917ZM14.5833 19V13.9168C14.4332 13.8056 14.3124 13.6708 14.2208 13.5125C14.1291 13.3542 14.0833 13.1833 14.0833 13C14.0833 12.6945 14.1888 12.4376 14.4 12.2292C14.6112 12.0209 14.8667 11.9167 15.1667 11.9167C15.4722 11.9167 15.7292 12.0209 15.9375 12.2292C16.1458 12.4376 16.25 12.6945 16.25 13C16.25 13.1833 16.2097 13.3556 16.1292 13.5168C16.0486 13.6778 15.9222 13.8111 15.75 13.9168V19H14.5833Z"
-													fill="#4B515A"
-												/>
-											</svg>
-											<span className="sessionsListItem__consultingTypeIcon--liveChatLabel">
-												{translate(
-													'sessionList.item.sessionType.liveChat'
-												)}
-											</span>
-										</div>
-									)}
-									{modality ===
-										Modality.AGENCY_COUNSELLING && (
-										<div
-											className={clsx(
-												'sessionsListItem__consultingTypeIcon',
-												'sessionsListItem__consultingTypeIcon--nearby'
-											)}
-										>
-											<ConsultingKindIcon
-												src={mailConversationIcon}
-												hoverSrc={
-													mailConversationHoverIcon
-												}
-											/>
-											<span className="sessionsListItem__consultingTypeIcon--nearbyLabel">
-												{translate(
-													'sessionList.toolbar.chips.nearby'
-												)}
-											</span>
-										</div>
-									)}
-									{modality === Modality.INTERNAL_GROUP && (
-										<div
-											className={clsx(
-												'sessionsListItem__consultingTypeIcon',
-												'sessionsListItem__consultingTypeIcon--internal'
-											)}
-										>
-											<ConsultingKindIcon
-												src={internalConversationIcon}
-												hoverSrc={
-													internalConversationHoverIcon
-												}
-											/>
-											<span className="sessionsListItem__consultingTypeIcon--internalLabel">
-												{translate(
-													'sessionList.item.sessionType.internal'
-												)}
-											</span>
-										</div>
-									)}
-									{modality === Modality.SELF_HELP && (
-										<div
-											className={clsx(
-												'sessionsListItem__consultingTypeIcon',
-												'sessionsListItem__consultingTypeIcon--selfHelp'
-											)}
-										>
-											<ConsultingKindIcon
-												src={selfHelpIcon}
-												hoverSrc={selfHelpHoverIcon}
-											/>
-											<span className="sessionsListItem__consultingTypeIcon--selfHelpLabel">
-												{translate(
-													'sessionList.item.sessionType.selfHelp'
-												)}
-											</span>
-										</div>
-									)}
-								</>
-							)}
+										</span>
+									</div>
+								)}
+							</>
 							{/* FE#514: team-only discussion exists on this
 								    enquiry (consultants only, ADR-016). */}
 							{!isAsker &&

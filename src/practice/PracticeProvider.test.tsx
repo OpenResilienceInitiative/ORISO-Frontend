@@ -168,7 +168,7 @@ describe('PracticeProvider and usePractice', () => {
 		});
 
 		expect(() =>
-			result.current.enter({ tourId: 'consultant-mail-counselling' })
+			result.current.enter({ tourId: 'consultant-profile' })
 		).toThrow(/practice tour/i);
 
 		expect(result.current.state).toBe('inactive');

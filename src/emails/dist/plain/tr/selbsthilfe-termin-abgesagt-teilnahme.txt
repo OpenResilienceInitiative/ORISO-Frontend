@@ -5,9 +5,6 @@ Planlanan randevu yapılmayacak.
 
 Bu randevuya katılıyorsunuz. Daha fazla bilgi için giriş yapın.
 
-Tarih: {{appointmentDate}}
-Saat: {{appointmentTime}}
-
 Randevuyu görüntüle:
 {{appointmentUrl}}
 

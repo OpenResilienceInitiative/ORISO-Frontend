@@ -21,6 +21,8 @@ import {
 	consultantMailCounsellingTour,
 	consultantWalkthroughTour
 } from '../tourDefinitions';
+import { consultantCalendarTour } from '../tours/calendarTour';
+import type { TourDefinition } from '../types';
 import {
 	TourLauncherMenu,
 	type TourLauncherProgress
@@ -55,19 +57,24 @@ const TOURS = [consultantWalkthroughTour, consultantMailCounsellingTour];
 const Stage = ({
 	initial = null,
 	progress = [],
+	tours = TOURS,
+	unavailableHintKey,
 	onMove = vi.fn(),
 	onHide = vi.fn()
 }: {
 	initial?: TourLauncherPosition | null;
 	progress?: TourLauncherProgress[];
+	tours?: TourDefinition[];
+	unavailableHintKey?: (tour: TourDefinition) => string | undefined;
 	onMove?: (position: TourLauncherPosition | null) => void;
 	onHide?: () => void;
 }) => {
 	const [position, setPosition] = useState(initial);
 	return (
 		<TourLauncherMenu
-			tours={TOURS}
+			tours={tours}
 			progress={progress}
+			unavailableHintKey={unavailableHintKey}
 			onStartTour={vi.fn()}
 			onManage={vi.fn()}
 			position={position}
@@ -113,6 +120,44 @@ beforeEach(() => setViewport(1000, 800));
 afterEach(() => {
 	cleanup();
 	vi.restoreAllMocks();
+});
+
+describe('keyboard focus when opening the "?" menu', () => {
+	it.each([
+		{
+			tours: [consultantCalendarTour, consultantMailCounsellingTour],
+			focus: /^Starten: Mail-Beratung/
+		},
+		{
+			tours: [consultantCalendarTour],
+			focus: 'Rundgänge verwalten'
+		}
+	])(
+		'skips the unavailable calendar and focuses $focus',
+		({ tours, focus }) => {
+			render(
+				<Stage
+					tours={tours}
+					unavailableHintKey={(tour) =>
+						tour.id === consultantCalendarTour.id
+							? 'practice.cards.windowHint'
+							: undefined
+					}
+				/>
+			);
+			fab().focus();
+			fireEvent.click(fab());
+
+			expect(document.activeElement).toBe(
+				screen.getByRole('menuitem', { name: focus })
+			);
+			expect(
+				screen.getByText(
+					'Bitte vergrößern Sie das Browserfenster für diese Übung.'
+				)
+			).toBeTruthy();
+		}
+	);
 });
 
 describe('moving the "?"', () => {

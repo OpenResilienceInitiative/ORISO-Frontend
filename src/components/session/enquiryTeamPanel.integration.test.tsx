@@ -80,6 +80,7 @@ const boundary = vi.hoisted(() => {
 		rejectEnquiry: vi.fn(),
 		reload: vi.fn(),
 		changeCase: null as ((id: number) => void) | null,
+		changeRoom: null as ((matrixRoomId: string) => void) | null,
 		client: null as any
 	};
 });
@@ -131,7 +132,12 @@ vi.mock('../../api/apiGetSessionRooms', () => ({
 	apiGetSessionRoomsByRoomIds: async () => ({ sessions: [] })
 }));
 vi.mock('../../api/apiSessionAppointments', () => ({
-	apiGetSessionAppointments: async () => []
+	apiGetSessionAppointments: async () => [],
+	// ADR-042 §5: no history summary in these conversations.
+	apiGetSessionAppointmentSummary: async () => ({
+		lastAppointmentDate: null,
+		appointmentCount: 0
+	})
 }));
 // FE#2494: the supervisor's appointment pennant reads the own calendar.
 vi.mock('../../api/apiCalendar', async (original) => ({
@@ -181,6 +187,10 @@ vi.mock('../../utils/pseudonymGenerator', async (original) => ({
 const MAIN = '!enquiry:test';
 const TEAM = '!team:test';
 const SUPERVISION = '!supervision:test';
+/** The case the open chat shows. */
+const OPEN_SESSION_ID = 4711;
+/** The case the open chat switches to (#2862 room-switch test). */
+const NEXT_SESSION_ID = 4712;
 const TEXT =
 	'Meine vollständige Anfrage: ' +
 	'Dieser Absatz erklärt meine Situation ausführlich. '.repeat(24) +
@@ -383,7 +393,7 @@ function openEnquiry(
 				}
 			: {}),
 		item: {
-			id: options.id ?? 4711,
+			id: options.id ?? OPEN_SESSION_ID,
 			topic: {},
 			matrixRoomId: MAIN,
 			status,
@@ -404,6 +414,15 @@ function openEnquiry(
 			setCurrent({
 				...activeSession,
 				item: { ...activeSession.item, id }
+			});
+		boundary.changeRoom = (matrixRoomId) =>
+			setCurrent({
+				...activeSession,
+				item: {
+					...activeSession.item,
+					id: NEXT_SESSION_ID,
+					matrixRoomId
+				}
 			});
 		return (
 			<ActiveSessionContext.Provider
@@ -2254,3 +2273,269 @@ it('never offers the team chat to the advice seeker (FE#2491)', async () => {
 		document.querySelector('[data-cy="session-menu-team-chat-on"]')
 	).toBeNull();
 }, 20000);
+
+// #2862 (option B): the deferred refresh names the Matrix rooms that received
+// messages; the open chat reloads only when it reads one of them.
+const fullReadsOf = (reads: { mock: { calls: unknown[][] } }, roomId: string) =>
+	reads.mock.calls.filter(
+		([id, limit]) => id === roomId && limit === Infinity
+	).length;
+const settle = () =>
+	act(async () => {
+		await new Promise((resolve) => setTimeout(resolve, 300));
+	});
+const showsInMainPane = async (
+	view: ReturnType<typeof openEnquiry>,
+	text: string
+) => {
+	await waitFor(
+		() =>
+			expect(
+				view.container.querySelector('.chatStage__mainPane')
+					?.textContent
+			).toContain(text),
+		{ timeout: 15000 }
+	);
+	// Let the first load and its follow-up reads finish before counting.
+	await settle();
+};
+const openLoadedEnquiry = async (
+	options: Parameters<typeof openEnquiry>[1] = {}
+) => {
+	const view = openEnquiry(SESSION_LIST_TYPES.ENQUIRY, options);
+	await showsInMainPane(view, TEXT);
+	return view;
+};
+const emitAndSettle = async (
+	...events: Parameters<typeof messageEventEmitter.emit>[0][]
+) => {
+	await act(async () => {
+		events.forEach((event) => messageEventEmitter.emit(event));
+		await new Promise((resolve) => setTimeout(resolve, 100));
+	});
+};
+const withSideRoom = (channel: 'team' | 'supervision') => {
+	if (channel === 'team') {
+		boundary.getTeam.mockResolvedValue({
+			matrixRoomId: TEAM,
+			status: 'OPEN'
+		});
+		return { teamChannel: true };
+	}
+	boundary.rooms.set(SUPERVISION, room(SUPERVISION, []));
+	boundary.getSupervisors.mockResolvedValue([
+		{ supervisorConsultantId: 'supervisor', matrixRoomId: SUPERVISION }
+	]);
+	return { supervisionChannel: true };
+};
+const openWithSidePanel = async (channel: 'team' | 'supervision') => {
+	const view = await openLoadedEnquiry(withSideRoom(channel));
+	await waitFor(
+		() =>
+			expect(
+				view.container.querySelector('.chatStage__panel .sidePanel')
+			).not.toBeNull(),
+		{ timeout: 15000 }
+	);
+	return view;
+};
+const CALL_ROOM = '!call:test';
+
+it.each([
+	['another conversation', '!other:test'],
+	// A call room is a room the open chat does not read (with #2863 the
+	// bridge does not even report its events).
+	['a call room', CALL_ROOM],
+	['a room the client has not mapped yet', '!new-invite:test']
+])(
+	'does not reload the open chat for a refresh of %s',
+	async (_label, roomId) => {
+		boundary.rooms.set(CALL_ROOM, {
+			...room(CALL_ROOM, []),
+			currentState: {
+				getStateEvents: (type: string) =>
+					type === 'org.oriso.call.binding'
+						? { call_id: 'call' }
+						: null,
+				maySendEvent: () => true
+			}
+		});
+		await openLoadedEnquiry();
+		const reads = vi.spyOn(chatTransportService, 'getMatrixRoomMessages');
+
+		await emitAndSettle({ refreshMatrixRoomIds: [roomId] });
+
+		expect(fullReadsOf(reads, MAIN)).toBe(0);
+	},
+	20000
+);
+
+it('reloads the open chat once for a refresh of its own room', async () => {
+	await openLoadedEnquiry();
+	const reads = vi.spyOn(chatTransportService, 'getMatrixRoomMessages');
+
+	await emitAndSettle({ refreshMatrixRoomIds: [MAIN] });
+
+	expect(fullReadsOf(reads, MAIN)).toBe(1);
+}, 20000);
+
+// The stream renders its supervision and team rooms too.
+it.each([
+	['team', TEAM],
+	['supervision', SUPERVISION]
+] as const)(
+	'reloads the open chat for a refresh of its %s room',
+	async (channel, sideRoom) => {
+		await openWithSidePanel(channel);
+		const reads = vi.spyOn(chatTransportService, 'getMatrixRoomMessages');
+
+		await emitAndSettle({ refreshMatrixRoomIds: [sideRoom] });
+
+		expect(fullReadsOf(reads, MAIN)).toBe(1);
+		expect(reads).toHaveBeenCalledWith(sideRoom, expect.any(Number));
+	},
+	20000
+);
+
+// A message reaches the open chat as its room event, then as part of the
+// render's one deferred refresh: two reads, also when the same render
+// brought a message in its team room.
+it.each([
+	['its room', [MAIN]],
+	['its room and its team room', [MAIN, TEAM]]
+] as const)(
+	're-reads the open chat at most twice for messages in %s',
+	async (_label, refreshed) => {
+		await openWithSidePanel('team');
+		const reads = vi.spyOn(chatTransportService, 'getMatrixRoomMessages');
+
+		await emitAndSettle(
+			{
+				roomId: MAIN,
+				matrixEventId: '$incoming',
+				isOwnMessage: false,
+				timestamp: Date.now()
+			},
+			{ refreshMatrixRoomIds: [...refreshed] }
+		);
+
+		expect(fullReadsOf(reads, MAIN)).toBeGreaterThan(0);
+		expect(fullReadsOf(reads, MAIN)).toBeLessThanOrEqual(2);
+	},
+	20000
+);
+
+// After a room switch the open chat answers for the room it shows now.
+it('applies a refresh to the room the open chat shows after a room switch', async () => {
+	const NEXT = '!next:test';
+	const NEXT_TEXT = 'Nachricht im nächsten Gespräch';
+	boundary.rooms.set(
+		NEXT,
+		room(NEXT, [
+			new MatrixEvent({
+				event_id: '$next',
+				room_id: NEXT,
+				sender: '@asker:test',
+				type: 'm.room.message',
+				origin_server_ts: Date.now(),
+				content: { msgtype: 'm.text', body: NEXT_TEXT }
+			})
+		])
+	);
+	const view = await openLoadedEnquiry();
+	act(() => boundary.changeRoom?.(NEXT));
+	await showsInMainPane(view, NEXT_TEXT);
+	const reads = vi.spyOn(chatTransportService, 'getMatrixRoomMessages');
+
+	await emitAndSettle({ refreshMatrixRoomIds: [MAIN] });
+	expect(fullReadsOf(reads, NEXT)).toBe(0);
+
+	await emitAndSettle({ refreshMatrixRoomIds: [NEXT] });
+	expect(fullReadsOf(reads, NEXT)).toBe(1);
+}, 30000);
+
+// #2916: events from the feed reload the open chat only when they name its
+// session; the other room-less refreshes keep reloading it.
+
+it.each([
+	['the feed-update signal', { source: 'feed-update' }],
+	[
+		'a new enquiry elsewhere',
+		{ refreshEnquiryList: true, source: 'notification-feed' }
+	],
+	[
+		'a conversation finished elsewhere',
+		{
+			refreshEnquiryList: true,
+			refreshSessionList: true,
+			source: 'notification-feed'
+		}
+	],
+	[
+		'a colleague accepting another enquiry',
+		{ changedSessionId: NEXT_SESSION_ID, source: 'notification-feed' }
+	]
+] as const)(
+	'does not reload the open chat for %s',
+	async (_label, event) => {
+		await openLoadedEnquiry();
+		const reads = vi.spyOn(chatTransportService, 'getMatrixRoomMessages');
+
+		await emitAndSettle(event);
+
+		expect(fullReadsOf(reads, MAIN)).toBe(0);
+	},
+	20000
+);
+
+it('reloads the open chat when the feed reports a change of its own session', async () => {
+	await openLoadedEnquiry();
+	const reads = vi.spyOn(chatTransportService, 'getMatrixRoomMessages');
+
+	await emitAndSettle({
+		changedSessionId: OPEN_SESSION_ID,
+		source: 'notification-feed'
+	});
+
+	expect(fullReadsOf(reads, MAIN)).toBe(1);
+}, 20000);
+
+const roomLessRefreshes = [
+	[
+		'a rejection (AcceptAssign)',
+		{
+			refreshEnquiryList: true,
+			refreshSessionList: true,
+			changedSessionId: OPEN_SESSION_ID
+		}
+	],
+	[
+		'an acceptance (AcceptAssign)',
+		{ refreshEnquiryList: true, refreshSessionList: true }
+	],
+	['a case handover change', { changedSessionId: OPEN_SESSION_ID }]
+] as const;
+const sideRooms = [
+	['team', TEAM],
+	['supervision', SUPERVISION]
+] as const;
+
+it.each(
+	roomLessRefreshes.flatMap(([label, event]) =>
+		sideRooms.map(
+			([channel, sideRoom]) => [label, channel, sideRoom, event] as const
+		)
+	)
+)(
+	'still reloads the open chat and its side room after %s (%s room)',
+	async (_label, channel, sideRoom, event) => {
+		await openWithSidePanel(channel);
+		const reads = vi.spyOn(chatTransportService, 'getMatrixRoomMessages');
+
+		await emitAndSettle(event);
+
+		expect(fullReadsOf(reads, MAIN)).toBe(1);
+		expect(reads).toHaveBeenCalledWith(sideRoom, expect.any(Number));
+	},
+	20000
+);

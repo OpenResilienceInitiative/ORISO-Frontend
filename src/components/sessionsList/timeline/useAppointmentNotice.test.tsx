@@ -23,8 +23,12 @@ vi.mock('react-i18next', () => ({
 afterEach(() => send.mockReset());
 
 const notice = (
-	kind: 'created' | 'declined' | 'expired',
-	extra: { feedbackMailIntent?: boolean } = {}
+	kind: 'created' | 'moved' | 'declined' | 'expired',
+	extra: {
+		feedbackMailIntent?: boolean;
+		groupAppointment?: boolean;
+		newModality?: 'chat';
+	} = {}
 ) => {
 	send.mockResolvedValue(undefined);
 	const { result } = renderHook(() => useAppointmentNotice(), {
@@ -48,9 +52,10 @@ const notice = (
 
 // apiSendMessage(message, room, sendMail, encrypted, sessionId, matrixRoomId,
 // threadRoot, supervisorMessage, sender, client, replyTo, mentions,
-// teamDiscussion, feedbackMailIntent)
+// teamDiscussion, feedbackMailIntent, requireEncryptedRoom)
 const FEEDBACK_MAIL_ARG = 13;
 const TEAM_DISCUSSION_ARG = 12;
+const REQUIRE_ENCRYPTED_ROOM_ARG = 14;
 
 describe('useAppointmentNotice', () => {
 	it('sends a created appointment as the card payload', async () => {
@@ -70,6 +75,14 @@ describe('useAppointmentNotice', () => {
 		}
 	);
 
+	it.each(['created', 'declined'] as const)(
+		'requires an encrypted room for a %s notice (#2337)',
+		async (kind) => {
+			await notice(kind);
+			expect(send.mock.calls[0][REQUIRE_ENCRYPTED_ROOM_ARG]).toBe(true);
+		}
+	);
+
 	it('keeps an ordinary conversation on the generic notification', async () => {
 		await notice('created');
 		expect(send.mock.calls[0][FEEDBACK_MAIL_ARG]).toBe(false);
@@ -81,4 +94,20 @@ describe('useAppointmentNotice', () => {
 		// The protected path is skipped for team discussions.
 		expect(send.mock.calls[0][TEAM_DISCUSSION_ARG]).toBe(false);
 	});
+});
+
+it('sends the group modality with a readable chat preview', async () => {
+	await notice('moved', { groupAppointment: true, newModality: 'chat' });
+	const payload = JSON.parse(
+		String(send.mock.calls[0][0]).slice(SYSTEM_NOTIFICATION_PREFIX.length)
+	);
+	expect(payload.description).toContain(
+		'message.appointmentNotice.groupUpdated'
+	);
+	expect(payload.appointment).toMatchObject({
+		kind: 'moved',
+		groupAppointment: true,
+		newModality: 'chat'
+	});
+	expect(payload.appointment).not.toHaveProperty('previousStart');
 });

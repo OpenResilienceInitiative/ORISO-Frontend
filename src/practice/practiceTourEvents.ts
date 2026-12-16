@@ -13,6 +13,7 @@ export const PRACTICE_TOUR_EVENTS = {
 	supervisorAdded: 'practice:supervisor-added',
 	/** "Bin verfügbar" switched on in practice (FE#2545); never the real state. */
 	liveChatAvailable: 'practice:live-chat-available',
+	liveChatSidebarEnabled: 'practice:live-chat-sidebar-enabled',
 	/** "Chat beenden" of the practice live chat was confirmed (in memory).
 	 * The end step waits for the "Chat beendet" dialog to be left instead
 	 * (`LIVE_CHAT_END_DIALOG_LEFT`); kept as the contract of the world. */

@@ -82,7 +82,9 @@ import {
 import { apiPatchUserData } from '../../api/apiPatchUserData';
 import { apiRequestMagicLinkLogin } from '../../api/apiRequestMagicLinkLogin';
 import { apiConsumeMagicLinkLogin } from '../../api/apiConsumeMagicLinkLogin';
+import { startTwoFactorRecommendationSignIn } from '../../services/twoFactorRecommendationState';
 import { useSearchParam } from '../../hooks/useSearchParams';
+import { normalizeLinkAgencyId } from '../../utils/linkAgencyId';
 import {
 	LOGIN_NOTICE_PARAM,
 	isTemporaryAccountDeletedNotice
@@ -153,7 +155,7 @@ export const Login = () => {
 	const guestAccountWasDeleted = isTemporaryAccountDeletedNotice(
 		useSearchParam<string>(LOGIN_NOTICE_PARAM)
 	);
-	const inviteAgencyId = useSearchParam<string>('aid');
+	const inviteAgencyId = normalizeLinkAgencyId(useSearchParam<string>('aid'));
 	const openingGroupInviteEntry = useGroupInviteEntryRedirect();
 	const registrationUrl = buildRegistrationLink(
 		settings.urls.toRegistration,
@@ -539,6 +541,8 @@ export const Login = () => {
 					tokenResponse.refresh_token,
 					tokenResponse.refresh_expires_in
 				);
+				// ADR-047: like autoLogin, a new sign-in is the "later visit".
+				startTwoFactorRecommendationSignIn();
 				// Magic-token login is complete once tokens are set.
 				// Continue directly into authenticated app bootstrap.
 				return postLogin();

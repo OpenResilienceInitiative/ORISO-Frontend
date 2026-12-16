@@ -5,9 +5,6 @@ Ein Termin wurde für dich eingetragen.
 
 Du begleitest diesen Termin als Fachkraft. Mehr siehst du nach der Anmeldung.
 
-Datum: [[${appointmentDate}]]
-Uhrzeit: [[${appointmentTime}]]
-
 Termin ansehen:
 [[${appointmentUrl}]]
 

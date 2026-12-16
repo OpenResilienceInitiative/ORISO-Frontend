@@ -178,11 +178,12 @@ describe('consultantMailCounsellingTour', () => {
 		]);
 	});
 
-	it('marks only the composer step optional so a fresh account can finish', () => {
-		const optionalIds = consultantMailCounsellingTour.steps
-			.filter((s) => s.optional)
-			.map((s) => s.id);
-		expect(optionalIds).toEqual(['composer']);
+	it('explains writing without highlighting an active composer', () => {
+		expect(
+			consultantMailCounsellingTour.steps.find(
+				({ id }) => id === 'composer'
+			)
+		).toMatchObject({ target: '', placement: 'center' });
 	});
 
 	it('routes through the real consultant session views', () => {
@@ -197,12 +198,17 @@ describe('consultantMailCounsellingTour', () => {
 		]);
 	});
 
-	it('anchors every non-intro step on a semantic target', () => {
-		const [intro, ...anchored] = consultantMailCounsellingTour.steps;
-		expect(intro.target).toBe('');
-		anchored.forEach((step) => {
-			expect(step.target).toMatch(/^[a-z0-9-]+$/);
-		});
+	it('uses semantic targets for the list and archive explanations', () => {
+		expect(
+			consultantMailCounsellingTour.steps
+				.filter(({ target }) => target)
+				.map(({ target }) => target)
+		).toEqual([
+			'consultant-enquiries-list',
+			'consultant-enquiries-list',
+			'consultant-sessions-list',
+			'sessions-archive-tab'
+		]);
 	});
 });
 

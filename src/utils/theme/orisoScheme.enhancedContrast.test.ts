@@ -117,17 +117,24 @@ describe('enhanced contrast scheme', () => {
 						}
 					};
 
-					// Dark + high keeps the deep surface ladder (FE#1134); the
-					// standard dark surfaces were lifted off near-black.
-					const deepDark = scheme === 'dark' && level === 'high';
-					if (deepDark) {
-						expect(tokens['--m3-surface']).toBe('#131314');
-						expect(tokens['--m3-surface-container-lowest']).toBe(
-							'#0e0e0f'
+					// High is the contrast layer (FE#1134, 4 Dec): one flat
+					// surface, white in light and near black in dark; edges
+					// separate the areas. Medium keeps the scheme's surfaces.
+					const flat = level === 'high';
+					if (flat) {
+						expect(tokens['--m3-surface']).toBe(
+							scheme === 'light' ? '#ffffff' : '#131314'
 						);
+						expect(
+							new Set(
+								neutralFills
+									.filter((fill) => !/dim|bright/.test(fill))
+									.map((fill) => tokens[fill])
+							).size
+						).toBe(1);
 					}
 					for (const fill of [
-						...(deepDark ? [] : neutralFills),
+						...(flat ? [] : neutralFills),
 						'--m3-surface-variant',
 						'--m3-inverse-surface',
 						...primaryFixed,

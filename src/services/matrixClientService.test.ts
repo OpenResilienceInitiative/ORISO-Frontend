@@ -1150,6 +1150,51 @@ describe('MatrixClientService', () => {
 		});
 	});
 
+	it('refuses a send that requires encryption into a room without encryption state (#2337)', async () => {
+		const sendMessage = vi.fn(() =>
+			Promise.resolve({ event_id: '$event' })
+		);
+		const service = new MatrixClientService();
+		setClient(service, {
+			sendMessage,
+			isRoomEncrypted: () => false,
+			getRoom: () => ({
+				hasEncryptionStateEvent: () => false,
+				currentState: {
+					getStateEvents: () => null
+				}
+			})
+		});
+
+		await expect(
+			service.sendMessage('!room:example.org', 'Termin am 18.11.', {
+				requireEncryptedRoom: true
+			})
+		).rejects.toThrow('confirmed as an encrypted Matrix room');
+		expect(sendMessage).not.toHaveBeenCalled();
+	});
+
+	it('sends a message that requires encryption into an encrypted room (#2337)', async () => {
+		const sendMessage = vi.fn(() =>
+			Promise.resolve({ event_id: '$event' })
+		);
+		const service = new MatrixClientService();
+		setClient(service, {
+			sendMessage,
+			getRoom: () => ({ hasEncryptionStateEvent: () => true })
+		});
+
+		await expect(
+			service.sendMessage('!room:example.org', 'Termin am 18.11.', {
+				requireEncryptedRoom: true
+			})
+		).resolves.toEqual({ event_id: '$event' });
+		expect(sendMessage).toHaveBeenCalledWith('!room:example.org', {
+			msgtype: 'm.text',
+			body: 'Termin am 18.11.'
+		});
+	});
+
 	it('refreshes tracked room-member device keys before the first encrypted send (#551)', async () => {
 		const request = { type: 'keys-query' };
 		const clonedApu = { id: '@apu:matrix.localhost' };
@@ -1581,6 +1626,30 @@ describe('MatrixClientService', () => {
 		expect(content['org.oriso.passage_replies_text']).toBe('Bis morgen.');
 	});
 
+	it('sends answered passages into the open thread (m.thread)', async () => {
+		const sendMessage = vi.fn().mockResolvedValue({ event_id: '$answer' });
+		const { client } = createRefreshableClient({
+			sendMessage,
+			makeTxnId: () => 'txn-thread-passages'
+		});
+		const service = new MatrixClientService();
+		setClient(service, client);
+
+		await service.sendPassageReplies(
+			'!room:matrix.localhost',
+			[{ eventId: '$t1', author: 'Lena', excerpt: 'im Thread' }],
+			'',
+			{ voice: (sec) => `[voice ${sec}]` },
+			{ threadRootId: '$root' }
+		);
+
+		const [, content] = sendMessage.mock.calls[0];
+		expect(content['m.relates_to']).toMatchObject({
+			rel_type: 'm.thread',
+			event_id: '$root'
+		});
+	});
+
 	it('sends no passage answers when a clip upload fails', async () => {
 		const sendMessage = vi.fn();
 		const { client } = createRefreshableClient({
@@ -1855,7 +1924,7 @@ describe('MatrixClientService', () => {
 		expect(sendTyping).toHaveBeenCalledWith(
 			'!room:example.org',
 			true,
-			30000
+			6000
 		);
 	});
 });

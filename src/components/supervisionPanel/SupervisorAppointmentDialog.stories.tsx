@@ -7,7 +7,6 @@ import {
 	OWN_ENTRIES,
 	STORY_NOW
 } from '../calendar/calendarStoryData';
-import '../calendar/calendar.styles.scss';
 
 /**
  * FE#2494 — "Termin mit Supervisor:in vereinbaren" from the ⋮ menu of the
@@ -171,9 +170,91 @@ export const SaveFailed: Story = {
 	}
 };
 
-/** Phone: the dialog fills the screen, as every calendar dialog. */
+/**
+ * Phone: the dialog fills the screen, as every calendar dialog. A short,
+ * smaller title and no description (Frank, 3 Dec 2026), so the month and
+ * the fields start higher up.
+ */
 export const Phone: Story = {
 	name: 'Telefon: Vollbild',
 	args: { fullScreen: true },
-	globals: { viewport: { value: 'mobile1', isRotated: false } }
+	globals: { viewport: { value: 'mobile1', isRotated: false } },
+	play: async () => {
+		const title = await body().findByRole('heading', {
+			name: 'Supervisionstermin'
+		});
+		await waitFor(() => expect(title).toBeVisible());
+		await expect(
+			body().queryByText(/Wählen Sie Tag, Uhrzeit und Art/)
+		).toBeNull();
+		await expect(getComputedStyle(title).fontSize).toBe('22px');
+	}
+};
+
+/**
+ * Types a clock time into the Beginn or Ende field and commits it. The fields are named by their placeholder, in this order.
+ */
+const setClock = async (name: 'Beginn' | 'Ende', clock: string) => {
+	const fields = await body().findAllByPlaceholderText('HH:mm');
+	const field = fields[name === 'Beginn' ? 0 : 1];
+	await userEvent.clear(field);
+	// Enter commits the typed time, as leaving the field does.
+	await userEvent.type(field, `${clock}{Enter}`);
+};
+
+/**
+ * Frank, 2026-12-04 (Staging): 23:00–00:30 was refused with "Das Ende muss
+ * nach dem Beginn liegen." An Ende not after the Beginn is now the next
+ * day, and the Ende field says so at once.
+ */
+export const OverMidnight: Story = {
+	name: 'Über Mitternacht: Ende am nächsten Tag',
+	play: async () => {
+		await body().findByText(SUPERVISOR.displayName);
+		await setClock('Beginn', '23:00');
+		await setClock('Ende', '00:30');
+		await expect(
+			await body().findByText(/00:30 \(am nächsten Tag\)/)
+		).toBeInTheDocument();
+		await expect(
+			body().queryByText('Das Ende muss nach dem Beginn liegen.')
+		).toBeNull();
+	}
+};
+
+/** "Anlegen" asks once; "Ja, stimmt" creates it, ending the next day. */
+export const OverMidnightQuestion: Story = {
+	name: 'Über Mitternacht: kurze Rückfrage beim Anlegen',
+	play: async (context) => {
+		await OverMidnight.play?.(context);
+		await userEvent.click(
+			await body().findByTestId('calendar-appointment-save')
+		);
+		await expect(
+			await body().findByText(
+				'Der Termin endet am nächsten Tag. Stimmt das?'
+			)
+		).toBeInTheDocument();
+		await expect(context.args.onSave).not.toHaveBeenCalled();
+		await expect(
+			body().getByTestId('calendar-appointment-save')
+		).toHaveTextContent('Ja, stimmt');
+	}
+};
+
+/** 23:30–23:30 is a whole day: past the 12-hour maximum, said plainly. */
+export const TooLong: Story = {
+	name: 'Länger als 12 Stunden: Fehler',
+	play: async ({ args }) => {
+		await body().findByText(SUPERVISOR.displayName);
+		await setClock('Beginn', '23:30');
+		await setClock('Ende', '23:30');
+		await userEvent.click(
+			await body().findByTestId('calendar-appointment-save')
+		);
+		await expect(
+			await body().findByText(/höchstens 12 Stunden/)
+		).toBeInTheDocument();
+		await expect(args.onSave).not.toHaveBeenCalled();
+	}
 };

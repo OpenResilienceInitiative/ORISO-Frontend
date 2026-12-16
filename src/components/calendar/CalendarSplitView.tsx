@@ -45,14 +45,13 @@ import {
 	type GripGeometry
 } from './CalendarWorkGrip';
 import type { PublicHoliday } from './calendarHolidays';
-import { CalendarEntryPeek, initialsOf } from './CalendarEntryPeek';
+import { CalendarEntryPeek } from './CalendarEntryPeek';
 import {
-	COLLEAGUE_AVATAR_CLASS,
 	ENTRY_DOT_AVATAR_PX,
 	avatarToneClass,
 	entryAvatarSize
 } from './calendarAvatar';
-import { CalendarPersonAvatar } from './CalendarPersonAvatar';
+import { CalendarPersonAvatar, ColleagueAvatar } from './CalendarPersonAvatar';
 import {
 	gridMinutes,
 	type CalendarHighlight,
@@ -65,6 +64,8 @@ import {
 } from './useEntryLabel';
 import { calendarLocale } from './calendarLocale';
 import { SPLIT_SLOT_PX } from './calendarZoom';
+/** The avatar in a column head (`.calendarSplit__avatar`, 28 px). */
+const SPLIT_HEAD_AVATAR_PX = 28;
 
 /** Height of an hour, unless the page zooms. */
 export const SPLIT_HOUR_PX = SPLIT_SLOT_PX * 2;
@@ -823,14 +824,20 @@ export const CalendarSplitView = ({
 						className="calendarSplit__person"
 						aria-current={marked || undefined}
 					>
-						<span
-							className={`calendarSplit__avatar ${own ? avatarToneClass(name, true) : COLLEAGUE_AVATAR_CLASS}`}
-							aria-hidden="true"
-						>
-							{own
-								? t('calendar.people.meAvatar')
-								: initialsOf(name)}
-						</span>
+						{person.colleague ? (
+							<ColleagueAvatar
+								className="calendarSplit__avatar"
+								colleague={person.colleague}
+								size={SPLIT_HEAD_AVATAR_PX}
+							/>
+						) : (
+							<span
+								className={`calendarSplit__avatar ${avatarToneClass(name, true)}`}
+								aria-hidden="true"
+							>
+								{t('calendar.people.meAvatar')}
+							</span>
+						)}
 						<span className="calendarSplit__name">{name}</span>
 						{unknownIds.has(person.id) &&
 							(loading.includes(person.id) ? (

@@ -68,10 +68,11 @@ describe('WaitingGuestNotice (nobody is in a call yet)', () => {
 		expect(screen.getByTestId('call-knock-name').textContent).toContain(
 			'giraffe_alva_3914'
 		);
-		// The button says what it does here: it starts the call too.
-		expect(screen.getByTestId('call-knock-admit').textContent).toContain(
-			'calls.knock.startAndAdmit'
-		);
+		// The handset is named for what it does here: it starts the call too
+		// (FE#2926: an icon button, so the words are its name and tooltip).
+		expect(
+			screen.getByTestId('call-knock-admit').getAttribute('aria-label')
+		).toBe('calls.knock.startAndAdmit');
 	});
 
 	it('starts the call of that conversation and lets the person in with one click', async () => {
@@ -135,6 +136,35 @@ describe('WaitingGuestNotice (nobody is in a call yet)', () => {
 		await userEvent.click(await screen.findByTestId('call-knock-admit'));
 		await waitFor(() => expect(onEnterCall).toHaveBeenCalledTimes(1));
 		await act(async () => undefined);
+		expect(transport.decisions).toEqual([]);
+		expect(screen.getByTestId('call-knock-name').textContent).toContain(
+			'giraffe_alva_3914'
+		);
+	});
+
+	it('lets nobody in while the call is still starting, nor when it then fails', async () => {
+		// Dev, 4 Dec 2026: the person was let in, but no call started.
+		let finish!: (started: boolean) => void;
+		const transport = createFakeCallKnockTransport([
+			knock(86, 294, 'giraffe_alva_3914')
+		]);
+		render(
+			<WaitingGuestNotice
+				conversations={[conversation(294)]}
+				onEnterCall={() =>
+					new Promise<boolean>((resolve) => {
+						finish = resolve;
+					})
+				}
+				transport={transport}
+				playSound={vi.fn()}
+			/>
+		);
+		await userEvent.click(await screen.findByTestId('call-knock-admit'));
+		await act(async () => undefined);
+		expect(transport.decisions).toEqual([]);
+
+		await act(async () => finish(false));
 		expect(transport.decisions).toEqual([]);
 		expect(screen.getByTestId('call-knock-name').textContent).toContain(
 			'giraffe_alva_3914'

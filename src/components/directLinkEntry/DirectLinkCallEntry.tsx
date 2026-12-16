@@ -51,7 +51,10 @@ import { EntryRoomShell } from '../anonymousChat/entryRoom/EntryRoomShell';
 import { hasActiveAuthSession } from '../auth/auth';
 import { isAskerDisplayNameTypingAllowed } from '../../utils/askerAccountPolicy';
 import { apiPatchUserData } from '../../api/apiPatchUserData';
-import { avatarIdOfFile } from '../../utils/avatarChoice';
+import { apiGetUserData } from '../../api/apiGetUserData';
+import { FETCH_ERRORS } from '../../api/fetchData';
+import { avatarIdOfFile, ownAskerAvatar } from '../../utils/avatarChoice';
+import type { Pseudonym } from '../../utils/anonName/engine';
 import {
 	chosenDeviceLabel,
 	joinMediaFrom,
@@ -180,6 +183,39 @@ const DirectLinkCallEntryForm = ({
 	const latestDevices = useRef({ controls, live });
 	latestDevices.current = { controls, live };
 	const [joining, setJoining] = useState(false);
+	/* A signed-in person joins as themselves: the check shows the name and
+	   animal their knock and the call show, not a guest's suggestion. */
+	const [own, setOwn] = useState<{
+		username: string;
+		identity: Pseudonym;
+	} | null>(null);
+	useEffect(() => {
+		if (!signedIn) return;
+		let active = true;
+		/* A failed read costs the name on the preview, never the entry. */
+		void apiGetUserData([FETCH_ERRORS.CATCH_ALL])
+			.catch(() => null)
+			.then((data) => {
+				if (!active) return;
+				const username = data?.userName ?? '';
+				setOwn({
+					username,
+					identity: {
+						displayName: username,
+						animalLabel: '',
+						name: '',
+						avatar: ownAskerAvatar(
+							data?.userId || username,
+							data,
+							username
+						)
+					}
+				});
+			});
+		return () => {
+			active = false;
+		};
+	}, [signedIn]);
 	/*
 	 * FE#2542: a link with knocking waits here, on the page the person already
 	 * knows, until the counsellor lets them in. The app, and with it the knock
@@ -394,10 +430,13 @@ const DirectLinkCallEntryForm = ({
 	};
 
 	if (isSharedCall && (!consent.readable || namesPending)) return <Loading />;
+	if (signedIn && !own) return <Loading />;
 
 	return (
 		<CallEntryRoom
 			modality={modality}
+			initialIdentity={own?.identity}
+			initialUsername={own?.username}
 			devices={live.devices}
 			stream={live.stream}
 			micLevel={live.micLevel}

@@ -21,6 +21,7 @@ import {
 } from './practiceRoutes';
 import { LIVE_CHAT_QUEUE_PATH } from '../components/app/liveChatRailTarget';
 import { PRACTICE_TOUR_EVENTS } from './practiceTourEvents';
+import { practiceMailCounsellingTour } from './practiceMailCounsellingTour';
 import { PRACTICE_CALL_TARGETS } from './practiceCallTargets';
 import {
 	PRACTICE_GROUP_CIRCLE_EDIT_STEP_ID,
@@ -113,6 +114,19 @@ describe('practice tours registry', () => {
 				if (step.target) {
 					expect(step.target).toMatch(/^[a-z0-9-]+$/);
 				}
+			});
+		}
+	);
+});
+
+describe('practice mail counselling copy', () => {
+	it.each(bundledLocales.filter(([locale]) => locale !== 'de@informal'))(
+		'provides every step in %s',
+		(_locale, bundle) => {
+			keysOf(practiceMailCounsellingTour).forEach((key) => {
+				expect(resolveKey(bundle, key), key).toEqual(
+					expect.any(String)
+				);
 			});
 		}
 	);
@@ -888,7 +902,7 @@ describe('practiceCalendarTour (FE#2545, Kalender)', () => {
 	const tour = practiceCalendarTour;
 	const step = (id: string) => tour.steps.find((s) => s.id === id)!;
 
-	it('runs under the explanation tour id and version, without a card', () => {
+	it('keeps the existing calendar catalogue id and progress version', () => {
 		expect(tour.id).toBe(consultantCalendarTour.id);
 		expect(tour.version).toBe(CALENDAR_TOUR_VERSION);
 		expect(tour.version).toBe(consultantCalendarTour.version);
@@ -903,10 +917,16 @@ describe('practiceCalendarTour (FE#2545, Kalender)', () => {
 	it('runs the whole counsellor flow: panel, appointment, its call, Terminlink, cancellation, Sperrzeit, lunch break, absence, week view, automatic confirmation', () => {
 		expect(tour.steps.map((s) => [s.id, s.target])).toEqual([
 			['intro', ''],
-			['overview', 'calendar-create'],
-			['appointment', 'calendar-create'],
+			['nav', 'nav-calendar'],
+			['overview', 'calendar-view-switch'],
+			['appointment-open', 'calendar-create'],
+			['appointment-conversation', 'calendar-appointment-conversation'],
+			['appointment-time', 'calendar-appointment-time'],
+			['appointment-kind', 'calendar-appointment-kind'],
+			['appointment', 'calendar-appointment-form'],
 			['call', 'calendar-upcoming'],
-			['invitation', 'calendar-create'],
+			['invitation-open', 'calendar-create'],
+			['invitation', 'calendar-appointment-form'],
 			['cancel', 'calendar-upcoming'],
 			['blocker', 'calendar-create'],
 			['pause', 'calendar-settings'],
@@ -926,18 +946,27 @@ describe('practiceCalendarTour (FE#2545, Kalender)', () => {
 		expect(step('call').advanceOn).toBeUndefined();
 	});
 
-	it('waits for each saved result in the practice world, never for a click on the button', () => {
+	it('shows the form once it exists, then waits for each saved result in practice', () => {
 		expect(
 			tour.steps
 				.filter((s) => s.advanceOn)
 				.map((s) => [s.id, s.advanceOn])
 		).toEqual([
+			['nav', { type: 'click' }],
+			[
+				'appointment-open',
+				{ type: 'target', target: 'calendar-appointment-form' }
+			],
 			[
 				'appointment',
 				{
 					type: 'event',
 					name: PRACTICE_TOUR_EVENTS.calendarAppointmentCreated
 				}
+			],
+			[
+				'invitation-open',
+				{ type: 'target', target: 'calendar-appointment-form' }
 			],
 			[
 				'invitation',
@@ -984,15 +1013,18 @@ describe('practiceCalendarTour (FE#2545, Kalender)', () => {
 		]);
 	});
 
-	it('offers no Back after the cancellation, which cannot be undone', () => {
+	it('does not send Back to a completed form or a cancelled entry', () => {
 		expect(tour.steps.filter((s) => s.hideBack).map((s) => s.id)).toEqual([
+			'call',
+			'cancel',
 			'blocker'
 		]);
 	});
 
-	it('works on "Meine Termine" throughout', () => {
+	it('shows where to click before routing the rest of the exercise to "Meine Termine"', () => {
+		expect(step('nav').route).toBeUndefined();
 		tour.steps
-			.filter((s) => s.target)
+			.filter((s) => s.target && s.id !== 'nav')
 			.forEach((s) => expect(s.route).toBe('/booking/events'));
 	});
 
@@ -1002,7 +1034,12 @@ describe('practiceCalendarTour (FE#2545, Kalender)', () => {
 		expect(ids({})).toContain('invitation');
 		expect(ids({ featureDirectInviteVideoEnabled: false })).toEqual([
 			'intro',
+			'nav',
 			'overview',
+			'appointment-open',
+			'appointment-conversation',
+			'appointment-time',
+			'appointment-kind',
 			'appointment',
 			'call',
 			'cancel',
@@ -1232,6 +1269,8 @@ describe('practiceLiveChatTour (FE#2545)', () => {
 			'accept',
 			'reply',
 			'end',
+			'sidebar-preference',
+			'sidebar-control',
 			'done'
 		]);
 	});
@@ -1302,16 +1341,42 @@ describe('practiceLiveChatTour (FE#2545)', () => {
 		});
 	});
 
-	it('points at the control the counsellor uses, on the settings page, and waits for the practice switch-on', () => {
+	it('starts with the profile switch and waits for practice availability', () => {
 		const availability = step('availability');
 		expect(availability.route).toBe(PRACTICE_LIVE_CHAT_SETTINGS_ROUTE);
 		expect(availability.target).toBe('livechat-availability-control');
-		// Required: whichever preference, exactly one control carries it.
 		expect(availability.optional).toBeFalsy();
 		expect(availability.advanceOn).toEqual({
 			type: 'event',
 			name: PRACTICE_TOUR_EVENTS.liveChatAvailable
 		});
+	});
+
+	it('lets the counsellor skip the menu-bar preference or see its result in the rail', () => {
+		const preference = step('sidebar-preference');
+		expect(preference).toMatchObject({
+			route: PRACTICE_LIVE_CHAT_SETTINGS_ROUTE,
+			target: 'livechat-sidebar-preference',
+			skipTo: 'done',
+			advanceOn: {
+				type: 'event',
+				name: PRACTICE_TOUR_EVENTS.liveChatSidebarEnabled
+			}
+		});
+		expect(step('sidebar-control').target).toBe(
+			'livechat-availability-toggle'
+		);
+		for (const [locale, bundle] of bundledLocales) {
+			for (const key of [
+				preference.contentKey,
+				step('sidebar-control').contentKey
+			]) {
+				expect(
+					typeof resolveKey(bundle, key),
+					`${locale}: ${key}`
+				).toBe('string');
+			}
+		}
 	});
 
 	it('goes on where switching on lands: the queue with the live-chat filter on', () => {
@@ -1337,7 +1402,7 @@ describe('practiceLiveChatTour (FE#2545)', () => {
 		expect(resolveKey(deTranslations, contentKey)).toMatch(/\bSie\b/);
 		expect(resolveKey(deInformalTranslations, titleKey)).toBeUndefined();
 		expect(resolveKey(deInformalTranslations, contentKey)).toMatch(
-			/\bdein\b/
+			/\bdein\b/i
 		);
 	});
 });

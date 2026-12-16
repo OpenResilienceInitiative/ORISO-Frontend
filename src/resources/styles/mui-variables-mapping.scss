@@ -104,6 +104,27 @@
 	   mode and contrast (orisoScheme.ts `overlayScrim`). */
 	--oriso-scrim: #fffc;
 	--oriso-scrim-blur: 2px;
+
+	/* Call glass (#2908): the same names and recipe as Element Call's
+	   src/oriso/glass.css. Built on the scheme roles, so a tenant scheme
+	   and dark mode carry over; _callGlass.scss applies them. */
+	--oriso-glass-bg: color-mix(
+		in srgb,
+		var(--m3-surface-container-high, #eae7e8) 72%,
+		transparent
+	);
+	--oriso-glass-bg-text: color-mix(
+		in srgb,
+		var(--m3-surface-container-high, #eae7e8) 86%,
+		transparent
+	);
+	--oriso-glass-filter: blur(24px) saturate(190%) brightness(1.04);
+	--oriso-glass-ink: var(--m3-on-surface, #1a1c1e);
+	--oriso-glass-shadow:
+		inset 0 1px 0 rgba(255, 255, 255, 0.7),
+		inset 0 0 0 1px rgba(255, 255, 255, 0.3),
+		0 0 0 1px rgba(12, 12, 13, 0.06), 0 16px 24px rgba(12, 12, 13, 0.16),
+		0 4px 6px rgba(12, 12, 13, 0.1);
 	--m3-error: #{$form-error};
 	--m3-on-error: #{$white};
 	--m3-success: #{$form-success};
@@ -167,7 +188,25 @@
 // light pale blue there, and the menu labels turn light pink — light on
 // light. The hover surface takes the dark `secondary-container` instead and
 // its quiet text the matching `on-` role.
+// The pages before sign-in follow the system's dark mode on the body
+// (`SystemLoginAppearance`), not on `html`. Without the same text inks
+// every `.text` there fell back to black on the dark surface.
+body[data-oriso-login-dark] {
+	--oriso-text-high: var(--m3-on-surface, #e4e2e2);
+	--oriso-text-low: var(--m3-on-surface-variant, #c4c7c8);
+	--oriso-text-disabled: color-mix(
+		in srgb,
+		var(--m3-on-surface, #e4e2e2) 38%,
+		transparent
+	);
+}
+
 html[data-oriso-personal-scheme='dark'] {
+	/* A bright rim would glow on dark glass: the dark-safe shadow. */
+	--oriso-glass-shadow:
+		inset 0 1px 0 rgba(255, 255, 255, 0.18),
+		inset 0 0 0 1px rgba(255, 255, 255, 0.1),
+		0 16px 24px rgba(12, 12, 13, 0.18), 0 4px 6px rgba(12, 12, 13, 0.12);
 	--oriso-scrim: #0009;
 	--oriso-scrim-blur: 0px;
 	--oriso-menu-hover-surface: var(--m3-secondary-container, #3f4852);

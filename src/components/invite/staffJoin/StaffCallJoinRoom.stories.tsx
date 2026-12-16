@@ -22,7 +22,7 @@ const meta = {
 		docs: {
 			description: {
 				component:
-					'#2356: a signed-in counsellor opens a Direkteinladung for an audio or video appointment. They join the call only, with their own account, also from another Träger; no sign-out, no guest account, and the conversation stays closed to them. With "Anklopfen" on they wait until the conversation\'s counsellor lets them in; with it off they are in at once. A counsellor already in the conversation is taken there instead. One room of the shared waiting-room frame (EntryRoomShell, shared bar).'
+					'#2356: a signed-in counsellor opens a Direkteinladung for an audio or video call, with or without an appointment. They join the call only, with their own account, also from another Träger; no sign-out, no guest account, and the conversation stays closed to them. With "Anklopfen" on they wait until the conversation\'s counsellor lets them in; with it off they are in at once. A counsellor already in the conversation is taken there instead. One room of the shared waiting-room frame (EntryRoomShell, shared bar).'
 			}
 		}
 	},
@@ -76,6 +76,24 @@ export const Offer: Story = {
 				})
 			).toBeVisible()
 		);
+		await userEvent.click(body().getByTestId('staff-join-button'));
+		await expect(args.onJoin).toHaveBeenCalledTimes(1);
+	}
+};
+
+/* Product owner, 1 Dec 2026: the same offer for a Direkteinladung without an
+   appointment, so its text must not speak of a Termin. */
+export const OfferWithoutAppointment: Story = {
+	name: 'Offer · link without appointment',
+	globals: desktop1440Globals,
+	play: async ({ canvasElement, args }) => {
+		await expectWaitingRoomLayout(canvasElement);
+		await waitFor(() =>
+			expect(
+				body().getByText(/Den Chat der Beratung sehen Sie dabei nicht/)
+			).toBeVisible()
+		);
+		await expect(body().queryByText(/Termin/)).toBeNull();
 		await userEvent.click(body().getByTestId('staff-join-button'));
 		await expect(args.onJoin).toHaveBeenCalledTimes(1);
 	}

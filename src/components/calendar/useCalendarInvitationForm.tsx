@@ -42,8 +42,17 @@ import {
 	writeNewEntryWithDate
 } from './calendarPreferences';
 import { isPracticeMode } from '../../practice/practiceMode';
+import { PRACTICE_CALENDAR_TOUR_ID } from '../../practice/practiceTourIds';
+import { usePracticeTourProgress } from '../../practice/usePracticeTourProgress';
 
 const DEFAULT_HOUR = 10;
+
+const CALENDAR_PRACTICE_FORM_TARGETS = {
+	form: 'calendar-appointment-form',
+	conversation: 'calendar-appointment-conversation',
+	time: 'calendar-appointment-time',
+	kind: 'calendar-appointment-kind'
+};
 
 export interface CalendarInvitationFormProps extends AppointmentFormProps {
 	/** "Weitere Personen per Link einladen" ("Direkteinladung erlauben"). */
@@ -88,6 +97,10 @@ export const useCalendarInvitationForm = ({
 	onCreateOpenLink
 }: CalendarInvitationFormProps): DialogForm => {
 	const { t } = useTranslation();
+	const practiceProgress = usePracticeTourProgress();
+	const calendarExercise =
+		isPracticeMode() &&
+		practiceProgress?.tourId === PRACTICE_CALENDAR_TOUR_ID;
 	const format = useRangeFormat();
 	const label = useEntryLabel();
 	// A month selection covers whole days: an appointment still needs its
@@ -105,8 +118,8 @@ export const useCalendarInvitationForm = ({
 
 	const initial: InvitationDialogInitial = { start, end };
 	if (slot?.kind) initial.kind = slot.kind;
-	// FE#2510 *2: the "Mit Termin" setting last used (Frank).
-	if (onCreateOpenLink)
+	// The exercise starts with a dated appointment regardless of the saved preference.
+	if (onCreateOpenLink && !isPracticeMode())
 		initial.withAppointment = readNewEntryWithDate(ownerId);
 
 	const form = useInvitationForm({
@@ -157,6 +170,13 @@ export const useCalendarInvitationForm = ({
 			root: 'calendar-appointment-dialog',
 			submit: 'calendar-appointment-save'
 		},
+		tourTargets: calendarExercise
+			? CALENDAR_PRACTICE_FORM_TARGETS
+			: undefined,
+		submitDisabled:
+			calendarExercise &&
+			practiceProgress.stepId !== 'appointment' &&
+			practiceProgress.stepId !== 'invitation',
 		onSubmit: (value) => {
 			const draft = draftFromInvitation(value);
 			if (draft) onSave(draft);

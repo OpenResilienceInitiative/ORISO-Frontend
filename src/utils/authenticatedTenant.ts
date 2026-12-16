@@ -4,6 +4,25 @@ import {
 } from '../components/sessionCookie/accessSessionCookie';
 import { parseJwt } from './parseJWT';
 
+const tenantIdOf = (accessToken: string): number | null => {
+	const claim = parseJwt(accessToken)?.tenantId;
+	// Keycloak serialises the claim as a number on some realms and as a string
+	// on others; both mean the same tenant.
+	const tenantId =
+		typeof claim === 'number'
+			? claim
+			: typeof claim === 'string' && claim.trim() !== ''
+				? Number(claim)
+				: Number.NaN;
+
+	return Number.isFinite(tenantId) && tenantId > 0 ? tenantId : null;
+};
+
+// #2860: this is a `useSyncExternalStore` snapshot, read on every render of
+// every message; decoding the token once per token is enough.
+let lastToken: string | null = null;
+let lastTenantId: number | null = null;
+
 /**
  * The tenant the *signed-in* user belongs to, taken from the access token.
  *
@@ -20,18 +39,10 @@ export const getAuthenticatedTenantId = (): number | null => {
 	if (!accessToken) {
 		return null;
 	}
-
-	const claim = parseJwt(accessToken)?.tenantId;
-	// Keycloak serialises the claim as a number on some realms and as a string
-	// on others; both mean the same tenant.
-	const tenantId =
-		typeof claim === 'number'
-			? claim
-			: typeof claim === 'string' && claim.trim() !== ''
-				? Number(claim)
-				: Number.NaN;
-
-	return Number.isFinite(tenantId) && tenantId > 0 ? tenantId : null;
+	if (accessToken === lastToken) return lastTenantId;
+	lastToken = accessToken;
+	lastTenantId = tenantIdOf(accessToken);
+	return lastTenantId;
 };
 
 /**

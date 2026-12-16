@@ -67,6 +67,8 @@ export interface TourResolveContext {
 export type TourAdvanceOn =
 	/** A click on `target` (a tour target name; default the step's own). */
 	| { type: 'click'; target?: string }
+	/** Advance once a control or dialog mounts, including if already open. */
+	| { type: 'target'; target: string }
 	/**
 	 * The location matches `path`: a router pattern such as
 	 * `/sessions/consultant/sessionView/:rid/:id`, optionally with query
@@ -99,6 +101,8 @@ export interface TourStep {
 	optional?: boolean;
 	/** Finish this step without "Next"; see {@link TourAdvanceOn}. */
 	advanceOn?: TourAdvanceOn;
+	/** Focus this control instead of the first matching control in the highlight. */
+	focusTarget?: string;
 	/** Forward step ID to use when the learner skips this action. */
 	skipTo?: string;
 	/**
@@ -107,6 +111,8 @@ export interface TourStep {
 	 * no longer matches the app.
 	 */
 	hideBack?: boolean;
+	/** Close the open practice dialog before returning to its launcher. */
+	closeDialogOnBack?: boolean;
 	/**
 	 * The learner works inside the highlighted area before pressing Next
 	 * (fields, selects whose menus open in a portal), so the tooltip does

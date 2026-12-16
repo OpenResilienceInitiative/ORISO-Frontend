@@ -2,6 +2,7 @@ import * as React from 'react';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, userEvent, waitFor, within } from 'storybook/test';
+import { expectTimelineTopFade } from '../../../.storybook/timelineFadeAssertions';
 import { SessionsListToolbar } from '../sessionsList/SessionsListToolbar';
 import { ResizableHandle } from '../sessionsList/ResizableHandle';
 import type { SessionToolbarChipFilter } from '../sessionsList/sessionToolbarFilters';
@@ -1586,6 +1587,7 @@ export const ConsultantChat: Story = {
 		await expect(headerTitle).toHaveTextContent('Sanftes Alpaka Kala');
 		const header = canvasElement.querySelector('.sessionInfo')!;
 		const mainPane = canvasElement.querySelector('.chatStage__mainPane')!;
+		await expectTimelineTopFade(canvasElement);
 		const topicTags = header.querySelectorAll(
 			'.sessionInfo__metaInfo__content'
 		);
@@ -1848,6 +1850,82 @@ export const RuntimeRoutingShellFutureZone: Story = {
 export const ConsultantChatOnPhone: Story = {
 	...ConsultantChat,
 	globals: { viewport: { value: 'phone375', isRotated: false } }
+};
+
+// FE#1134 contrast layer (Frank, 4 Dec 2026): Medium and High change how the
+// whole screen is drawn. Every card and bubble gets a visible edge; High also
+// flattens the surfaces (white / near black) and outlines the selected card in
+// the brand ink.
+const layerEdge = (element: Element) =>
+	getComputedStyle(element).boxShadow.includes('inset');
+const rootToken = (name: string) =>
+	getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+
+const expectContrastLayer = async (
+	canvasElement: HTMLElement,
+	surface: string | null
+) => {
+	await waitFor(() =>
+		expect(
+			canvasElement.querySelectorAll('.sessionsListItem__content').length
+		).toBeGreaterThan(1)
+	);
+	const bubble = canvasElement.querySelector('.messageItem__message')!;
+	const card = canvasElement.querySelector(
+		'.sessionsListItem:not(.sessionsListItem--active) .sessionsListItem__content'
+	)!;
+	await expect(layerEdge(bubble)).toBe(true);
+	await expect(layerEdge(card)).toBe(true);
+	await expect(rootToken('--oriso-layer-edge-width')).toBe('1px');
+	if (surface) await expect(rootToken('--m3-surface')).toBe(surface);
+	const selected = canvasElement.querySelector(
+		'.sessionsListItem--active .sessionsListItem__content'
+	)!;
+	// The selected card is outlined in the brand ink, not in the neutral edge.
+	const probe = document.createElement('span');
+	probe.style.color = rootToken('--oriso-outline-rest');
+	document.body.append(probe);
+	const brandInk = getComputedStyle(probe).color;
+	probe.remove();
+	// The card animates its border colour (160ms): wait for it to settle.
+	await waitFor(() =>
+		expect(getComputedStyle(selected).borderTopColor).toBe(brandInk)
+	);
+};
+
+export const ContrastLayerLightMedium: Story = {
+	name: 'Contrast layer: light, medium',
+	render: () => <AppOrisoConsultantChatSurface />,
+	globals: { scheme: 'light', contrast: 'medium' },
+	play: async ({ canvasElement }) => expectContrastLayer(canvasElement, null)
+};
+
+export const ContrastLayerLightHigh: Story = {
+	name: 'Contrast layer: light, high',
+	render: () => <AppOrisoConsultantChatSurface />,
+	globals: { scheme: 'light', contrast: 'high' },
+	play: async ({ canvasElement }) => {
+		await expectContrastLayer(canvasElement, '#ffffff');
+		await expect(rootToken('--oriso-layer-control-edge-width')).toBe('2px');
+	}
+};
+
+export const ContrastLayerDarkMedium: Story = {
+	name: 'Contrast layer: dark, medium (calm grey)',
+	render: () => <AppOrisoConsultantChatSurface />,
+	globals: { scheme: 'dark', contrast: 'medium' },
+	play: async ({ canvasElement }) =>
+		expectContrastLayer(canvasElement, '#1f1f20')
+};
+
+export const ContrastLayerDarkHigh: Story = {
+	name: 'Contrast layer: dark, high',
+	render: () => <AppOrisoConsultantChatSurface />,
+	globals: { scheme: 'dark', contrast: 'high' },
+	play: async ({ canvasElement }) => {
+		await expectContrastLayer(canvasElement, '#131314');
+		await expect(rootToken('--oriso-layer-control-edge-width')).toBe('2px');
+	}
 };
 
 export const RuntimeRoutingShell: Story = {

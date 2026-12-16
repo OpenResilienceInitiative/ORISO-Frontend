@@ -55,6 +55,32 @@ const staffAssurance =
 const securityAssurance =
 	'Wir fragen dich nie per E-Mail nach deinem Passwort. Gib diesen Link an niemanden weiter.';
 
+/**
+ * Data-protection notice for invitees (US#1029), Art. 14 GDPR / § 16 KDG.
+ * PROVISIONAL, pending legal review (Daniel): Frank chose to ship this draft
+ * on 10 Dec 2026. This constant is the one place to swap the wording for
+ * this language; a tone variant of the German source.
+ */
+const inviteDataNotice = {
+	heading: 'Hinweis zum Datenschutz (Art. 14 DSGVO / § 16 KDG)',
+	text: '{{dataControllerName}} hat uns deinen Namen und deine dienstliche E-Mail-Adresse übermittelt, damit du ein Konto auf {{offeringName}} erhältst. Verantwortlich für diese Verarbeitung ist {{dataControllerName}}. Wir nutzen die Daten nur, um dir diese Einladung zu senden und dein Konto einzurichten. Nimmst du die Einladung nicht an, werden die Einladungsdaten 90 Tage nach Ablauf gelöscht. Du hast das Recht auf Auskunft, Berichtigung, Löschung, Einschränkung der Verarbeitung und Widerspruch sowie das Recht, dich bei der zuständigen Datenschutzaufsicht zu beschweren.',
+	link: {
+		href: '{{privacyUrl}}',
+		label: 'Mehr dazu in der Datenschutzerklärung'
+	}
+};
+
+/**
+ * The same notice for `konto-einrichten`, the setup link for an account an
+ * administrator already created: the account stays, so this variant promises
+ * no deletion date and points to the privacy policy instead. Also PROVISIONAL,
+ * pending legal review (Daniel).
+ */
+const accountSetupDataNotice = {
+	...inviteDataNotice,
+	text: '{{dataControllerName}} hat uns deinen Namen und deine dienstliche E-Mail-Adresse übermittelt, damit du ein Konto auf {{offeringName}} erhältst. Verantwortlich für diese Verarbeitung ist {{dataControllerName}}. Wir nutzen die Daten, um dir diese E-Mail zu senden und dein Konto bereitzustellen. Wie lange sie gespeichert werden, steht in der Datenschutzerklärung. Du hast das Recht auf Auskunft, Berichtigung, Löschung, Einschränkung der Verarbeitung und Widerspruch sowie das Recht, dich bei der zuständigen Datenschutzaufsicht zu beschweren.'
+};
+
 const codeAssurance =
 	'Wir fragen dich nie per E-Mail nach deinem Passwort. Gib diesen Code an niemanden weiter.';
 
@@ -85,7 +111,7 @@ export const deDu: Record<EmailId, EmailContent> = {
 	},
 
 	'neue-nachricht-beratung': {
-		subject: 'Neue Nachricht auf {{platformName}}',
+		subject: 'Neue Nachricht bei {{platformName}}',
 		preheader: 'Bitte melde dich an.',
 		headline: 'Eine neue Nachricht für dich',
 		paragraphs: [
@@ -133,24 +159,13 @@ export const deDu: Record<EmailId, EmailContent> = {
 	},
 
 	'termin': {
-		subject: 'Dein Termin am {{appointmentDate}}',
-		preheader:
-			'{{appointmentDate}}, {{appointmentTime}} Uhr – {{appointmentType}}.',
+		subject: 'Dein Termin ist bestätigt',
+		preheader: 'Datum, Uhrzeit und Ort siehst du nach der Anmeldung.',
 		headline: 'Dein Termin ist bestätigt',
 		paragraphs: [
-			'Wir haben deinen Termin notiert. Du brauchst nichts vorzubereiten – komm einfach, wie du bist.'
-		],
-		panel: [
-			{ label: 'Datum', value: '{{appointmentDate}}' },
-			{ label: 'Uhrzeit', value: '{{appointmentTime}} Uhr' },
-			{ label: 'Art', value: '{{appointmentType}}' },
-			{ label: 'Ort', value: '{{locationName}}<br>{{locationAddress}}' }
+			'Wir haben deinen Termin notiert. Datum, Uhrzeit und Ort siehst du, wenn du dich anmeldest.'
 		],
 		cta: { label: 'Termin ansehen', href: '{{appointmentUrl}}' },
-		secondaryAction: {
-			label: 'Adresse auf der Karte öffnen',
-			href: '{{mapUrl}}'
-		},
 		footnote:
 			'Du erhältst 24 Stunden vorher eine Erinnerung. Absagen ist jederzeit möglich.',
 		assurance,
@@ -304,7 +319,7 @@ export const deDu: Record<EmailId, EmailContent> = {
 	},
 
 	'rueckmeldung': {
-		subject: 'Neue Nachricht auf {{platformName}}',
+		subject: 'Neue Nachricht bei {{platformName}}',
 		preheader: 'Bitte melde dich an.',
 		headline: 'Neue Rückmeldung im Fachaustausch',
 		paragraphs: [
@@ -319,7 +334,7 @@ export const deDu: Record<EmailId, EmailContent> = {
 	},
 
 	'mitteilung': {
-		subject: 'Neue Nachricht auf {{platformName}}',
+		subject: 'Neue Nachricht bei {{platformName}}',
 		preheader: 'Bitte melde dich an.',
 		headline: '{{messageHeadline}}',
 		paragraphs: ['{{messageBody}}'],
@@ -340,6 +355,7 @@ export const deDu: Record<EmailId, EmailContent> = {
 		cta: { label: 'Passwort festlegen', href: '{{setupUrl}}' },
 		footnote:
 			'Wenn du diese Einrichtung nicht erwartet hast, verwende den Link nicht und wende dich an deine Administration.',
+		dataNotice: accountSetupDataNotice,
 		assurance: securityAssurance,
 		footer: { ...securityFooter, offeredBy: platformOfferedBy }
 	},
@@ -452,6 +468,10 @@ export const deDu: Record<EmailId, EmailContent> = {
 		// knows: with one, UserService fills the "never pass this link on"
 		// line and the invitation note; without one (a plain notice such as
 		// "contract signed") the line is dropped and the note is neutral.
+		// US#1029: UserService fills this with the notice below for an
+		// invitation only; a plain notice in this frame gets nothing.
+		dataNotice: inviteDataNotice,
+		dataNoticeSlot: '{{dataNoticeBlock}}',
 		assuranceSlot: '{{assuranceBlock}}',
 		footer: {
 			...securityFooter,
@@ -563,7 +583,7 @@ export const deDu: Record<EmailId, EmailContent> = {
 			'{{proposerName}} schlägt eine neue Zeit für einen deiner Termine vor.',
 		headline: 'Vorschlag: Termin verschieben',
 		paragraphs: [
-			'{{proposerName}} schlägt vor, deinen Termin am {{currentDate}} um {{currentTime}} Uhr auf den {{proposedDate}} um {{proposedTime}} Uhr zu verschieben.',
+			'{{proposerName}} schlägt vor, einen deiner Termine zu verschieben. Den bisherigen und den vorgeschlagenen Zeitpunkt siehst du nach der Anmeldung im Kalender.',
 			'Du kannst den Vorschlag im Kalender annehmen oder ablehnen. Bis dahin bleibt der Termin, wo er ist.'
 		],
 		cta: { label: 'Im Kalender ansehen', href: '{{calendarUrl}}' },

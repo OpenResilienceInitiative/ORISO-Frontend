@@ -3,6 +3,7 @@
  * reloads when a new enquiry arrives or one is taken here (the enquiry-list
  * refresh signal), drops when a colleague takes one (Matrix acceptance
  * notice), and re-checks every 30 s while the tab is visible as a fallback.
+ * Signals in quick succession (app start) share one request per second.
  *
  * @vitest-environment oriso-jsdom
  */
@@ -16,6 +17,7 @@ import {
 	vi
 } from 'vite-plus/test';
 import {
+	ENQUIRY_COUNT_MIN_INTERVAL_MS,
 	ENQUIRY_COUNT_POLL_MS,
 	useOpenEnquiryCount
 } from './useOpenEnquiryCount';
@@ -28,6 +30,13 @@ vi.mock('../../api/apiGetConsultantSessionList', () => ({
 }));
 
 let visibility: DocumentVisibilityState = 'visible';
+
+/** Fake timers: let `ms` pass and settle the requests that started. */
+const pass = async (ms = 0) => {
+	await act(async () => {
+		await vi.advanceTimersByTimeAsync(ms);
+	});
+};
 
 describe('useOpenEnquiryCount (FE#1435)', () => {
 	beforeEach(() => {
@@ -58,9 +67,12 @@ describe('useOpenEnquiryCount (FE#1435)', () => {
 	});
 
 	it('goes up when a new enquiry arrives and down when one is taken here', async () => {
+		vi.useFakeTimers();
 		apiGetConsultantEnquiryCount.mockResolvedValue(0);
 		const { result } = renderHook(() => useOpenEnquiryCount(true));
-		await waitFor(() => expect(result.current).toBe(0));
+		await pass();
+		expect(result.current).toBe(0);
+		await pass(ENQUIRY_COUNT_MIN_INTERVAL_MS);
 
 		// The feed saw request.new and asks every enquiry consumer to reload.
 		apiGetConsultantEnquiryCount.mockResolvedValue(1);
@@ -70,14 +82,18 @@ describe('useOpenEnquiryCount (FE#1435)', () => {
 				source: 'notification-feed'
 			});
 		});
-		await waitFor(() => expect(result.current).toBe(1));
+		await pass();
+		expect(result.current).toBe(1);
+		await pass(ENQUIRY_COUNT_MIN_INTERVAL_MS);
 
 		// Accepting an enquiry removes its row (sessionId) and reloads lists.
 		apiGetConsultantEnquiryCount.mockResolvedValue(0);
 		act(() => {
 			messageEventEmitter.emit({ sessionId: 246 });
 		});
-		await waitFor(() => expect(result.current).toBe(0));
+		await pass();
+		expect(result.current).toBe(0);
+		expect(apiGetConsultantEnquiryCount).toHaveBeenCalledTimes(3);
 	});
 
 	it('ignores plain message traffic', async () => {
@@ -94,10 +110,14 @@ describe('useOpenEnquiryCount (FE#1435)', () => {
 	});
 
 	it('drops at once when a colleague takes an enquiry (Matrix acceptance notice)', async () => {
+		vi.useFakeTimers();
 		apiGetConsultantEnquiryCount.mockResolvedValue(2);
 		const { result } = renderHook(() => useOpenEnquiryCount(true));
-		await waitFor(() => expect(result.current).toBe(2));
+		await pass();
+		expect(result.current).toBe(2);
+		await pass(ENQUIRY_COUNT_MIN_INTERVAL_MS);
 
+		// A single signal after a quiet second loads without any wait.
 		apiGetConsultantEnquiryCount.mockResolvedValue(1);
 		act(() => {
 			messageEventEmitter.emit({
@@ -106,7 +126,80 @@ describe('useOpenEnquiryCount (FE#1435)', () => {
 				enquiryAccepted: true
 			});
 		});
-		await waitFor(() => expect(result.current).toBe(1));
+		expect(apiGetConsultantEnquiryCount).toHaveBeenCalledTimes(2);
+		await pass();
+		expect(result.current).toBe(1);
+
+		// One signal, one request: nothing follows when the second is over.
+		await pass(ENQUIRY_COUNT_MIN_INTERVAL_MS * 5);
+		expect(apiGetConsultantEnquiryCount).toHaveBeenCalledTimes(2);
+	});
+
+	it('loads once at once and once more for a burst of signals inside one second', async () => {
+		vi.useFakeTimers();
+		expect(ENQUIRY_COUNT_MIN_INTERVAL_MS).toBe(1000);
+		apiGetConsultantEnquiryCount.mockResolvedValue(3);
+		const { result } = renderHook(() => useOpenEnquiryCount(true));
+		await pass();
+		await pass(ENQUIRY_COUNT_MIN_INTERVAL_MS);
+		expect(apiGetConsultantEnquiryCount).toHaveBeenCalledTimes(1);
+
+		// App start: every ended live-chat card and Matrix event signals.
+		for (let signal = 0; signal < 10; signal++) {
+			apiGetConsultantEnquiryCount.mockResolvedValue(3 - (signal % 2));
+			act(() => {
+				messageEventEmitter.emit({
+					refreshSessionList: true,
+					sessionId: 100 + signal
+				});
+			});
+			await pass(50);
+		}
+		// Only the first of them has loaded so far ...
+		expect(apiGetConsultantEnquiryCount).toHaveBeenCalledTimes(2);
+		expect(result.current).toBe(3);
+
+		// ... and the rest share one load when the second is over.
+		await pass(ENQUIRY_COUNT_MIN_INTERVAL_MS - 10 * 50 - 1);
+		expect(apiGetConsultantEnquiryCount).toHaveBeenCalledTimes(2);
+		await pass(1);
+		expect(apiGetConsultantEnquiryCount).toHaveBeenCalledTimes(3);
+		expect(result.current).toBe(2);
+
+		await pass(ENQUIRY_COUNT_MIN_INTERVAL_MS * 5);
+		expect(apiGetConsultantEnquiryCount).toHaveBeenCalledTimes(3);
+	});
+
+	it('reloads after a slow request when a signal arrived meanwhile', async () => {
+		vi.useFakeTimers();
+		let answer: (count: number) => void = () => undefined;
+		apiGetConsultantEnquiryCount.mockImplementation(
+			() =>
+				new Promise<number>((resolve) => {
+					answer = resolve;
+				})
+		);
+		const { result } = renderHook(() => useOpenEnquiryCount(true));
+		await pass(ENQUIRY_COUNT_MIN_INTERVAL_MS * 2);
+		act(() => {
+			messageEventEmitter.emit({ refreshEnquiryList: true });
+			messageEventEmitter.emit({ refreshEnquiryList: true });
+		});
+		// Never two requests at the same time.
+		expect(apiGetConsultantEnquiryCount).toHaveBeenCalledTimes(1);
+
+		await act(async () => {
+			answer(4);
+			await vi.advanceTimersByTimeAsync(0);
+		});
+		expect(result.current).toBe(4);
+		expect(apiGetConsultantEnquiryCount).toHaveBeenCalledTimes(2);
+		await act(async () => {
+			answer(5);
+			await vi.advanceTimersByTimeAsync(0);
+		});
+		expect(result.current).toBe(5);
+		await pass(ENQUIRY_COUNT_MIN_INTERVAL_MS * 5);
 		expect(apiGetConsultantEnquiryCount).toHaveBeenCalledTimes(2);
 	});
 
@@ -143,17 +236,19 @@ describe('useOpenEnquiryCount (FE#1435)', () => {
 	});
 
 	it('keeps the last count when a reload fails', async () => {
+		vi.useFakeTimers();
 		apiGetConsultantEnquiryCount.mockResolvedValue(2);
 		const { result } = renderHook(() => useOpenEnquiryCount(true));
-		await waitFor(() => expect(result.current).toBe(2));
+		await pass();
+		expect(result.current).toBe(2);
 
+		// Inside the first second: the reload waits until it is over.
 		apiGetConsultantEnquiryCount.mockRejectedValue(new Error('500'));
 		act(() => {
 			messageEventEmitter.emit({ refreshEnquiryList: true });
 		});
-		await waitFor(() =>
-			expect(apiGetConsultantEnquiryCount).toHaveBeenCalledTimes(2)
-		);
+		await pass(ENQUIRY_COUNT_MIN_INTERVAL_MS);
+		expect(apiGetConsultantEnquiryCount).toHaveBeenCalledTimes(2);
 		expect(result.current).toBe(2);
 	});
 
@@ -165,6 +260,21 @@ describe('useOpenEnquiryCount (FE#1435)', () => {
 		);
 		unmount();
 		messageEventEmitter.emit({ refreshEnquiryList: true });
+		expect(apiGetConsultantEnquiryCount).toHaveBeenCalledTimes(1);
+	});
+
+	it('drops a waiting reload on unmount', async () => {
+		vi.useFakeTimers();
+		apiGetConsultantEnquiryCount.mockResolvedValue(1);
+		const { unmount } = renderHook(() => useOpenEnquiryCount(true));
+		await pass();
+		// Inside the first second, so this one waits for its end.
+		act(() => {
+			messageEventEmitter.emit({ refreshEnquiryList: true });
+		});
+		expect(apiGetConsultantEnquiryCount).toHaveBeenCalledTimes(1);
+		unmount();
+		await pass(ENQUIRY_COUNT_MIN_INTERVAL_MS * 5);
 		expect(apiGetConsultantEnquiryCount).toHaveBeenCalledTimes(1);
 	});
 });

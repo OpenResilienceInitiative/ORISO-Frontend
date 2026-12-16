@@ -27,6 +27,7 @@ import {
 
 import { OrisoWidgetDriver } from './OrisoWidgetDriver';
 import { callBrandParams } from './callBrand';
+import { callLockName, holdCallLock } from './callTabLock';
 import {
 	ALLOWED_RECEIVE_ROOM_EVENT_TYPES,
 	ALLOWED_RECEIVE_STATE_EVENT_TYPES,
@@ -116,6 +117,13 @@ export interface ElementCallWidgetOptions {
 	 * because they arrived late.
 	 */
 	hostContextPending?: boolean;
+	/**
+	 * #2864 (b): the caller's invitation is not out yet. The call room is
+	 * joined meanwhile; Element Call itself starts (its address is built)
+	 * once this turns false, so the other person rings as early as before
+	 * while the window already shows "Verbindet…".
+	 */
+	startPending?: boolean;
 	/**
 	 * Call design S8 (`orisoInvite=1`): this person may hand out a link to
 	 * the running call, so the call shows "Link teilen". Only together with
@@ -357,6 +365,11 @@ export class CallRoomMembershipTimeoutError extends Error {
 	readonly name = 'CallRoomMembershipTimeoutError';
 }
 
+/** Another tab of this browser is in a call as the same Matrix device. */
+export class CallOpenInAnotherTabError extends Error {
+	readonly name = 'CallOpenInAnotherTabError';
+}
+
 const waitForWidgetRoomMembership = (
 	client: MatrixClient,
 	roomId: string,
@@ -509,6 +522,7 @@ export const useElementCallWidget = (
 		callTopic = null,
 		language = null,
 		hostContextPending = false,
+		startPending = false,
 		invite = false,
 		onInviteLink,
 		inviteAvailable = true,
@@ -600,6 +614,12 @@ export const useElementCallWidget = (
 
 		if (!roomId) frozenHostContextRef.current = null;
 		if (!client || !roomId) return undefined;
+		const lockUser = client.getUserId();
+		const lockDevice = client.getDeviceId();
+		const callLock =
+			lockUser && lockDevice
+				? holdCallLock(callLockName(lockUser, lockDevice))
+				: null;
 
 		const hostContextFor = (room: string) => {
 			if (frozenHostContextRef.current?.roomId !== room) {
@@ -657,6 +677,13 @@ export const useElementCallWidget = (
 					signal
 				);
 				if (signal.aborted) return;
+				// Before the widget exists: a refused tab never joins the call.
+				if (callLock && !(await callLock.granted)) {
+					throw new CallOpenInAnotherTabError(
+						'This call is already open in another tab.'
+					);
+				}
+				if (signal.aborted) return;
 
 				const widgetId = await widgetIdForRoom(
 					roomId,
@@ -664,8 +691,9 @@ export const useElementCallWidget = (
 				);
 				if (signal.aborted) return;
 				// Prepared, but the conversation's kind and topic are still
-				// on their way: this effect runs again when they arrive.
-				if (hostContextPending) return;
+				// on their way, or the caller's invitation is not out yet
+				// (#2864 b): this effect runs again when they are.
+				if (hostContextPending || startPending) return;
 				const host = hostContextFor(roomId);
 				elementCallUrl.hash = `?${new URLSearchParams({
 					widgetId,
@@ -729,7 +757,10 @@ export const useElementCallWidget = (
 		};
 
 		void prepare();
-		return () => preparation.abort();
+		return () => {
+			preparation.abort();
+			callLock?.release();
+		};
 	}, [
 		client,
 		roomId,
@@ -738,6 +769,7 @@ export const useElementCallWidget = (
 		callStartQuery,
 		hostChrome,
 		hostContextPending,
+		startPending,
 		offersInvite
 	]);
 

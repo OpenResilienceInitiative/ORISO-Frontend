@@ -7,13 +7,13 @@ import {
 } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import CheckIcon from '@mui/icons-material/Check';
+import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
 import { Headline } from '../headline/Headline';
 import { useTimelineSettings } from '../../hooks/useTimelineSettings';
 import {
 	TIMELINE_SETTING_OPTIONS,
 	type TimelineSettings as TimelineSettingsValue
 } from '../../utils/timelineSettings/model';
-import { TimelineSettingsPreview } from './TimelineSettingsPreview';
 import { optionIconFor } from './timelineSettingsIcons';
 import './timelineSettings.scss';
 
@@ -42,15 +42,12 @@ export const TimelineSettings = () => {
 					semanticLevel="5"
 				/>
 			</div>
-			<div className="timelineSettings__intro">
-				<TimelineSettingsPreview settings={settings} />
-				<Typography variant="body2" color="text.secondary">
-					{t('timelineSettings.description')}
-				</Typography>
-			</div>
-			{/* #2558 (Frank): pills like the rest of the profile, not radio
-			    lists. MUI toggle buttons (aria-pressed), one choice per row,
-			    and a check on the chosen pill (not colour alone). */}
+			<Typography variant="body2" color="text.secondary">
+				{t('timelineSettings.description')}
+			</Typography>
+			{/* #2558 (Frank): no radio lists. MUI toggle buttons (aria-pressed)
+			    drawn as icon tiles side by side, one row per setting, and a
+			    check on the chosen tile (not colour alone). */}
 			{GROUPS.map((key) => {
 				const options = TIMELINE_SETTING_OPTIONS[key];
 				const choose = (value: string) =>
@@ -71,7 +68,7 @@ export const TimelineSettings = () => {
 							exclusive
 							aria-labelledby={`timelineSettings-${key}-legend`}
 							aria-describedby={`timelineSettings-${key}-hint`}
-							className="timelineSettings__pills"
+							className={`timelineSettings__pills timelineSettings__pills--${options.length}`}
 							value={settings[key]}
 							disabled={!canWrite}
 							onChange={(_, value: string | null) => {
@@ -95,7 +92,11 @@ export const TimelineSettings = () => {
 												aria-hidden="true"
 											/>
 										)}
-										{t(`timelineSettings.${key}.${value}`)}
+										<span className="timelineSettings__pillLabel">
+											{t(
+												`timelineSettings.${key}.${value}`
+											)}
+										</span>
 										{checked && (
 											<CheckIcon
 												className="timelineSettings__pillCheck"
@@ -113,6 +114,10 @@ export const TimelineSettings = () => {
 							data-cy={`timelineSettings-${key}-hint`}
 							aria-live="polite"
 						>
+							<InfoOutlinedIcon
+								className="timelineSettings__hintIcon"
+								aria-hidden="true"
+							/>
 							{t(`timelineSettings.${key}.${settings[key]}Hint`)}
 						</p>
 					</fieldset>

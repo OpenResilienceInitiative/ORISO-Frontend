@@ -7,8 +7,7 @@ import {
 	createMatrixErrorAwareLogger,
 	getMatrixClientLogger
 } from '../../utils/matrixLogging';
-import { getValueFromCookie } from './accessSessionCookie';
-import { parseJwt } from '../../utils/parseJWT';
+import { getCurrentAuthSubject } from './currentAuthSubject';
 import { secretStorageKeyCallback } from '../../services/matrixKeyBackupService';
 import {
 	MATRIX_ACCESS_TOKEN_STORAGE_KEY,
@@ -20,6 +19,7 @@ import {
 import { registerDeviceSigningPassword } from '../../services/matrixInteractiveAuth';
 import { installSendRoomGuard } from '../../services/matrixSendRoomGuard';
 import { MatrixBootstrapThrottledError } from '../../services/matrixBootstrapRetry';
+import { revokeMatrixToken } from './revokeMatrixToken';
 
 export interface MatrixLoginData {
 	accessToken: string;
@@ -106,35 +106,10 @@ const getOrCreateRequestedDeviceId = (): string => {
 	return deviceId;
 };
 
-export const getCurrentAuthSubject = (): string | null => {
-	try {
-		const keycloakToken = getValueFromCookie('keycloak');
-		if (!keycloakToken) {
-			return null;
-		}
-
-		const claims = parseJwt(keycloakToken) as unknown;
-		if (typeof claims !== 'object' || claims === null) {
-			return null;
-		}
-		const authClaims = claims as {
-			exp?: unknown;
-			sub?: unknown;
-		};
-		if (
-			typeof authClaims.sub !== 'string' ||
-			authClaims.sub.length === 0 ||
-			typeof authClaims.exp !== 'number' ||
-			authClaims.exp * 1000 <= Date.now()
-		) {
-			return null;
-		}
-
-		return authClaims.sub;
-	} catch {
-		return null;
-	}
-};
+// Lives in ./currentAuthSubject so teardown can read it without the fetchData -> logout import
+// cycle. Re-exported because its consumers, and the tests that mock it through this module,
+// import it from here; new code imports it from ./currentAuthSubject.
+export { getCurrentAuthSubject };
 
 const getPersistedMatrixLoginData = (): MatrixLoginData | null => {
 	const accessToken = localStorage.getItem(MATRIX_ACCESS_TOKEN_STORAGE_KEY);
@@ -179,16 +154,6 @@ const matrixTokenUrl = (deviceId: string): string =>
 	`${endpoints.matrixAccessToken}${
 		endpoints.matrixAccessToken.includes('?') ? '&' : '?'
 	}deviceId=${encodeURIComponent(deviceId)}`;
-
-/** Ends the session behind a token. Matrix logout deletes that token's device, so only use it on a
- * token of another device or after this browser was signed out. */
-const revokeMatrixToken = (homeserverUrl: string, accessToken: string) =>
-	void fetch(`${homeserverUrl}/_matrix/client/v3/logout`, {
-		method: 'POST',
-		// Survives the navigation that usually follows sign-out.
-		keepalive: true,
-		headers: { Authorization: `Bearer ${accessToken}` }
-	}).catch(() => undefined);
 
 /**
  * The account's Matrix password as of now, for one device-signing UIA. The same call signs this

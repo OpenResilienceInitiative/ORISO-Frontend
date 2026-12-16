@@ -26,6 +26,8 @@ interface ChatroomMainInteractionIconProps {
 	onAddClick?: (event: React.MouseEvent<HTMLButtonElement>) => void;
 	/** The "+" opens a menu: its open state for `aria-expanded`. */
 	addExpanded?: boolean;
+	/** The desktop "+" menu includes the case handover action. */
+	handoverAvailable?: boolean;
 	showAddIcon?: boolean;
 	type: ChatroomConversationIconType;
 	/**
@@ -50,6 +52,7 @@ export const ChatroomMainInteractionIcon = ({
 	addTooltip = true,
 	addPending = false,
 	addExpanded,
+	handoverAvailable = false,
 	className,
 	onAddClick,
 	showAddIcon = false,
@@ -58,7 +61,14 @@ export const ChatroomMainInteractionIcon = ({
 	searchingLabel
 }: ChatroomMainInteractionIconProps) => {
 	const addContent = (
-		<span className="chatroomMainInteractionIcon__addContent">
+		<span
+			className="chatroomMainInteractionIcon__addContent"
+			data-tour-target={
+				handoverAvailable && !addPending && onAddClick
+					? 'case-handover-offer-trigger'
+					: undefined
+			}
+		>
 			{/* A mask, not an <img>: the glyph takes the fill's `on-` ink, so
 			    it stays dark on the light dark-mode fill (FE#1134). */}
 			<span

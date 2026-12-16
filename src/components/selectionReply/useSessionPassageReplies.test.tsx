@@ -62,6 +62,65 @@ describe('useSessionPassageReplies (FE#2494 *7)', () => {
 		);
 	});
 
+	it('inside a thread, sends to that thread and keeps its answers apart', async () => {
+		sendPassageReplies.mockClear();
+		const answer: SelectionAnswer = {
+			passage: { eventId: '$t1', author: 'Lena', text: 'im Thread' },
+			text: 'Danke',
+			voice: null
+		};
+		const { result, rerender } = renderHook(
+			({ threadRootId }: { threadRootId: string | null }) =>
+				useSessionPassageReplies({
+					matrixRoomId: '!room:oriso',
+					canReply: true,
+					threadRootId
+				}),
+			{ initialProps: { threadRootId: '$root' as string | null } }
+		);
+
+		act(() => result.current.collect(answer));
+		expect(result.current.pending).toHaveLength(1);
+		await act(() => result.current.sendNow(answer));
+		expect(sendPassageReplies).toHaveBeenCalledWith(
+			expect.objectContaining({
+				matrixRoomId: '!room:oriso',
+				threadRootId: '$root'
+			})
+		);
+
+		// Another thread opens: an answer collected for the first one is
+		// never sent into the other thread.
+		act(() => result.current.collect(answer));
+		expect(result.current.pending).toHaveLength(1);
+		rerender({ threadRootId: '$other' });
+		expect(result.current.pending).toHaveLength(0);
+	});
+
+	it('tells the session when answers reached the room, not when they failed (#2345)', async () => {
+		sendPassageReplies.mockClear();
+		const onSent = vi.fn();
+		const answer: SelectionAnswer = {
+			passage: { eventId: '$m2', author: 'Lena', text: 'Frage' },
+			text: 'Antwort',
+			voice: null
+		};
+		const { result } = renderHook(() =>
+			useSessionPassageReplies({
+				matrixRoomId: '!room:oriso',
+				canReply: true,
+				onSent
+			})
+		);
+
+		sendPassageReplies.mockRejectedValueOnce(new Error('offline'));
+		await act(() => result.current.sendNow(answer));
+		expect(onSent).not.toHaveBeenCalled();
+
+		await act(() => result.current.sendCollected(''));
+		expect(onSent).toHaveBeenCalledOnce();
+	});
+
 	it('offers nothing without a room', () => {
 		const { result } = renderHook(() =>
 			useSessionPassageReplies({ matrixRoomId: null, canReply: true })

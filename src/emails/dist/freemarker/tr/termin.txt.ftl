@@ -1,18 +1,10 @@
 Randevunuz onaylandı
 ====================
 
-Randevunuzu not aldık. Hazırlanmanız gereken bir şey yok – olduğunuz gibi gelin.
-
-Tarih: ${appointmentDate!''}
-Saat: ${appointmentTime!''}
-Tür: ${appointmentType!''}
-Yer: ${locationName!''}, ${locationAddress!''}
+Randevunuzu kaydettik. Tarih, saat ve yeri görmek için giriş yapın.
 
 Randevuyu görüntüle:
 ${appointmentUrl!''}
-
-Adresi haritada aç:
-${mapUrl!''}
 
 24 saat önce bir hatırlatma alırsınız. İptal etmek her zaman mümkündür.
 

@@ -157,6 +157,7 @@ let finishRequested = false;
 let finishGrace = 0;
 let finishCap = 0;
 let finishSettle = 0;
+let detailCap = 0;
 
 /**
  * How long after "ready" the first content may take to mount and register
@@ -175,6 +176,16 @@ export const LOGIN_HANDOVER_FINISH_MAX_WAIT_MS = 15_000;
  * this long without any.
  */
 export const LOGIN_HANDOVER_SETTLE_MS = 300;
+/**
+ * Once the list itself is there, what its cards still read (a last-message
+ * preview, a running call's state) keeps the screen up only this long. The
+ * screen is there to cover the app while it builds up, not to wait for every
+ * card: on Dev the previews of five cards waited about 10 s for the first
+ * Matrix sync and then only said "encrypted" (4 Dec 2026).
+ */
+export const LOGIN_HANDOVER_DETAIL_MAX_WAIT_MS = 1_500;
+/** Holds of single cards, as opposed to the theme and the lists. */
+const DETAIL_HOLD = /^(?:sessionPreview|runningCall):/;
 
 const clearFinish = () => {
 	finishRequested = false;
@@ -183,14 +194,35 @@ const clearFinish = () => {
 	window.clearTimeout(finishGrace);
 	window.clearTimeout(finishCap);
 	window.clearTimeout(finishSettle);
+	window.clearTimeout(detailCap);
 	finishGrace = 0;
 	finishCap = 0;
 	finishSettle = 0;
+	detailCap = 0;
 };
 
 const isFinished = () => finishRequested && !finishGrace && holds.size === 0;
 
+/**
+ * Runs while only cards hold the screen. It keeps running while one card
+ * hands over to the next, so a row of cards cannot stretch the wait.
+ */
+const limitDetailWait = () => {
+	const waitsForMore = [...holds].some((key) => !DETAIL_HOLD.test(key));
+	if (!finishRequested || finishGrace || waitsForMore) {
+		window.clearTimeout(detailCap);
+		detailCap = 0;
+		return;
+	}
+	if (detailCap || holds.size === 0) return;
+	detailCap = window.setTimeout(() => {
+		detailCap = 0;
+		clearLoginHandover(true);
+	}, LOGIN_HANDOVER_DETAIL_MAX_WAIT_MS);
+};
+
 const endIfFinished = () => {
+	limitDetailWait();
 	if (!isFinished()) {
 		window.clearTimeout(finishSettle);
 		finishSettle = 0;
@@ -247,8 +279,9 @@ export const useHoldLoginHandover = (key: string, holding: boolean) => {
  * there too. Content gets `LOGIN_HANDOVER_CONTENT_GRACE_MS` to mount and
  * register (a hold that registers and releases inside it ends the screen as
  * soon as the grace is over), and gives up waiting after
- * `LOGIN_HANDOVER_FINISH_MAX_WAIT_MS`. Failure exits call `endLoginHandover`
- * directly and never wait.
+ * `LOGIN_HANDOVER_FINISH_MAX_WAIT_MS`; single cards hold it for
+ * `LOGIN_HANDOVER_DETAIL_MAX_WAIT_MS` at most. Failure exits call
+ * `endLoginHandover` directly and never wait.
  */
 export const finishLoginHandover = () => {
 	if (!active) {

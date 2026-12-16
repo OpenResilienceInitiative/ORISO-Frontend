@@ -80,3 +80,22 @@ export const apiJoinSharedCall = async (
 	}
 	throw new Error('Invalid shared call response');
 };
+
+/**
+ * The 409 of a member of the call's conversation: the conversation the server
+ * names (`sessionId`), else null (an older server, a group call).
+ */
+export const memberConversationOf = async (
+	response: Response
+): Promise<number | null> => {
+	if (response.status !== 409) return null;
+	const body: { sessionId?: number } | null = await response
+		.json()
+		.catch(() => null);
+	const sessionId = body?.sessionId;
+	return Number.isSafeInteger(sessionId) &&
+		sessionId !== undefined &&
+		sessionId > 0
+		? sessionId
+		: null;
+};

@@ -18,6 +18,10 @@ import {
 	DirectInvitationRenewedNotice,
 	parseDirectInvitationRenewedNotice
 } from './directInvitationRenewedNotice';
+import {
+	parseSupervisionActiveNotice,
+	SupervisionActiveNotice
+} from './supervisionActiveNotice';
 
 export const SUPERVISOR_FEEDBACK_PREFIX = '[SUPERVISOR_FEEDBACK]';
 export const SYSTEM_NOTIFICATION_PREFIX = '[SYSTEM_NOTIFICATION]';
@@ -150,9 +154,13 @@ export const parseMessagePrefixes = (message?: string | null) => {
 				null as ConsultantRenamedNotice | null,
 			systemNotificationSupervisorReplaced:
 				null as SupervisorReplacedNotice | null,
+			// SAFETY: types the empty-message default; null is a valid value of the field.
+			systemNotificationSupervisionActive:
+				null as SupervisionActiveNotice | null,
 			systemNotificationDirectInvitationRenewed:
 				null as DirectInvitationRenewedNotice | null,
 			systemNotificationAppointment: null as AppointmentNotice | null,
+			systemNotificationHandBack: false,
 			systemNotificationDismissKind:
 				null as SideChatIntroDismissKind | null,
 			visibleToUserIds: [] as string[]
@@ -178,9 +186,12 @@ export const parseMessagePrefixes = (message?: string | null) => {
 		null;
 	let systemNotificationSupervisorReplaced: SupervisorReplacedNotice | null =
 		null;
+	let systemNotificationSupervisionActive: SupervisionActiveNotice | null =
+		null;
 	let systemNotificationDirectInvitationRenewed: DirectInvitationRenewedNotice | null =
 		null;
 	let systemNotificationAppointment: AppointmentNotice | null = null;
+	let systemNotificationHandBack = false;
 	let visibleToUserIds: string[] = [];
 
 	let keepParsingPrefixes = true;
@@ -242,14 +253,19 @@ export const parseMessagePrefixes = (message?: string | null) => {
 				description?: string;
 				type?: string;
 				username?: string;
+				agencyName?: string;
+				wording?: string;
 				endedBy?: string;
 				reasonLabel?: string;
 				explanation?: string;
 				handover?: unknown;
 				acceptance?: unknown;
+				handBack?: unknown;
 			};
 			systemNotificationType = parsed?.type?.trim() || null;
 			systemNotificationUsername = parsed?.username?.trim() || '';
+			// #2934: the case is back with a counsellor who had it before.
+			systemNotificationHandBack = parsed?.handBack === true;
 			systemNotificationEndedBy = toChatEndedBy(parsed?.endedBy);
 			systemNotificationTitle = parsed?.title?.trim() || '';
 			systemNotificationDescription = parsed?.description?.trim() || '';
@@ -271,6 +287,8 @@ export const parseMessagePrefixes = (message?: string | null) => {
 				parseConsultantRenamedNotice(parsed);
 			systemNotificationSupervisorReplaced =
 				parseSupervisorReplacedNotice(parsed);
+			systemNotificationSupervisionActive =
+				parseSupervisionActiveNotice(parsed);
 			systemNotificationDirectInvitationRenewed =
 				parseDirectInvitationRenewedNotice(parsed);
 			systemNotificationAppointment =
@@ -315,8 +333,10 @@ export const parseMessagePrefixes = (message?: string | null) => {
 		systemNotificationFurtherCounselling,
 		systemNotificationConsultantRenamed,
 		systemNotificationSupervisorReplaced,
+		systemNotificationSupervisionActive,
 		systemNotificationDirectInvitationRenewed,
 		systemNotificationAppointment,
+		systemNotificationHandBack,
 		systemNotificationDismissKind,
 		visibleToUserIds
 	};
@@ -333,4 +353,19 @@ export const isClientWordedTakeover = (
 	parsed.systemNotificationType ===
 		SYSTEM_NOTIFICATION_CASE_HANDOVER_GRANTED &&
 	parsed.systemNotificationHandoverGrant?.accessType !== 'CO_ACCESS' &&
+	!parsed.systemNotificationHandBack &&
 	Boolean(parsed.systemNotificationUsername);
+
+/**
+ * #2934, product owner 11 Dec: the case went back to a counsellor who had it
+ * before. The client always words it ("Ihre Beratungsperson {Name} ist wieder
+ * für Sie da."), with or without a public name; the stored text could be the
+ * absence wording of the offer's reason.
+ */
+export const isClientWordedHandBack = (
+	parsed: ReturnType<typeof parseMessagePrefixes>
+): boolean =>
+	parsed.systemNotificationType ===
+		SYSTEM_NOTIFICATION_CASE_HANDOVER_GRANTED &&
+	parsed.systemNotificationHandoverGrant?.accessType !== 'CO_ACCESS' &&
+	parsed.systemNotificationHandBack;

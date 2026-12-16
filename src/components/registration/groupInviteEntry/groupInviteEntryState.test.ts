@@ -2,11 +2,16 @@ import { describe, expect, it } from 'vite-plus/test';
 import {
 	buildGroupInviteEntryPath,
 	getGroupInviteTopicId,
+	getGroupJoin,
 	INVITE_LOGIN_STATE,
 	isInviteLoginState,
 	resolveGroupInviteEntry,
 	shouldOpenGroupInviteEntry
 } from './groupInviteEntryState';
+import {
+	forgetGroupInviteToken,
+	rememberGroupInviteToken
+} from '../../groupChat/groupInviteTokenMemory';
 
 /*
  * A self-help group invite (`/login?gcid=<id>&aid=<agency>`, #1499) opens the
@@ -173,5 +178,29 @@ describe('resolveGroupInviteEntry — what the registration route shows', () => 
 	it('is not an invite without gcid and aid', () => {
 		expect(resolveGroupInviteEntry({ ...base, gcid: null })).toBe('none');
 		expect(resolveGroupInviteEntry({ ...base, aid: null })).toBe('none');
+	});
+});
+
+/* #1684: after the first load the address only names the group; the
+   registration takes the token the tab kept, so the join still works. */
+describe('getGroupJoin with the token kept for this tab', () => {
+	it('joins with the remembered token when the address only names the group', () => {
+		rememberGroupInviteToken('19', 'Ab3_x-Yz');
+		try {
+			expect(getGroupJoin({ gcid: '19', aid: '7', agencyId: 7 })).toEqual(
+				{
+					chatId: 19,
+					inviteToken: 'Ab3_x-Yz'
+				}
+			);
+		} finally {
+			forgetGroupInviteToken('19');
+		}
+	});
+
+	it('still joins number-only when nothing is remembered', () => {
+		expect(getGroupJoin({ gcid: '19', aid: '7', agencyId: 7 })).toEqual({
+			chatId: 19
+		});
 	});
 });

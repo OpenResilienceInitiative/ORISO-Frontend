@@ -118,3 +118,33 @@ describe('overflow list', () => {
 		expect(formatOverflowCount(100)).toBe('99+');
 	});
 });
+
+describe('resolveParticipantStack order "given" (supervision row, Frank 7 Dec 2026)', () => {
+	it('keeps the caller order even when the asker spoke last', () => {
+		const stack = resolveParticipantStack(
+			[
+				person('@counsellor:x', {
+					isCounsellor: true,
+					lastActivity: 1
+				}),
+				person('@asker:x', { isAsker: true, lastActivity: 9 })
+			],
+			3,
+			'given'
+		);
+		expect(stack.visible.map((p) => p.userId)).toEqual([
+			'@counsellor:x',
+			'@asker:x'
+		]);
+	});
+
+	it('still collapses duplicates and folds the tail', () => {
+		const stack = resolveParticipantStack(
+			[person('@a:x'), person('@a:x'), person('@b:x'), person('@c:x')],
+			2,
+			'given'
+		);
+		expect(stack.visible.map((p) => p.userId)).toEqual(['@a:x', '@b:x']);
+		expect(stack.overflow).toBe(1);
+	});
+});

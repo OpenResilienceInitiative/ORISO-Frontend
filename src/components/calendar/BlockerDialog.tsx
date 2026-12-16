@@ -31,6 +31,8 @@ import { FacetIcon } from './CalendarEntryGlyph';
 import { useDayLabels } from './useEntryLabel';
 import { calendarLocale } from './calendarLocale';
 import type { DialogForm } from './dialogForm';
+import { clockRange } from './clockRange';
+import { useNextDayConfirmation } from './useNextDayConfirmation';
 
 /** Monday first, JavaScript weekday numbers. */
 const WEEKDAYS = [1, 2, 3, 4, 5, 6, 0];
@@ -126,23 +128,41 @@ export const useBlockerForm = ({
 		}).format(new Date(2026, 10, 15 + weekday));
 
 	// One more than the bound, so a series the bound would cut is noticed.
-	const expanded = useMemo(() => {
-		if (!day) return [];
+	const { first: picked, expanded } = useMemo<{
+		first?: { start: Date; end: Date };
+		expanded: { start: Date; end: Date }[];
+	}>(() => {
+		if (!day) return { expanded: [] };
 		const lastDay = day.add(span, 'day');
 		const s = allDay ? day.startOf('day') : join(day, start);
-		const e = allDay ? lastDay.endOf('day') : untilEnd(lastDay, end);
-		if (!s || !e || !e.isAfter(s)) return [];
+		// On one day, an Ende not after the Beginn is on the next day
+		// (clockRange, Frank 2026-12-04); a selection over days keeps its span.
+		const e = allDay
+			? lastDay.endOf('day')
+			: span === 0 && start && end
+				? dayjs(clockRange(day, start, end).end)
+				: untilEnd(lastDay, end);
+		if (!s || !e || !e.isAfter(s)) return { expanded: [] };
+		// The range on the chosen day, for the next-day hint; a series may
+		// start on a later weekday.
+		const first = { start: s.toDate(), end: e.toDate() };
 		// Chosen weekdays without a last day are not a single blocker.
-		if (weekdays.length && !until) return [];
-		return expandBlocker(
-			{ start: s.toDate(), end: e.toDate() },
-			weekdays.length && until
-				? { weekdays, until: until.toDate() }
-				: undefined,
-			MAX_BLOCKER_OCCURRENCES + 1
-		);
+		if (weekdays.length && !until) return { first, expanded: [] };
+		return {
+			first,
+			expanded: expandBlocker(
+				first,
+				weekdays.length && until
+					? { weekdays, until: until.toDate() }
+					: undefined,
+				MAX_BLOCKER_OCCURRENCES + 1
+			)
+		};
 	}, [day, span, start, end, allDay, weekdays, until]);
 	const tooMany = expanded.length > MAX_BLOCKER_OCCURRENCES;
+	const nextDay = useNextDayConfirmation(picked?.start, picked?.end, {
+		ask: span === 0 && !allDay
+	});
 	const ranges = tooMany ? [] : expanded;
 	// A repeat whose clock time the spring change skips; never saved.
 	const clockGap = hasEmptyOccurrence(ranges);
@@ -182,15 +202,18 @@ export const useBlockerForm = ({
 			{
 				// Over appointments the save is the question, as in the
 				// appointment dialog (test finding C16).
-				label: t(
-					conflicts.length
-						? 'calendar.dialog.saveAnyway'
-						: 'calendar.blocker.save'
-				),
+				label: nextDay.asking
+					? nextDay.confirmLabel
+					: t(
+							conflicts.length
+								? 'calendar.dialog.saveAnyway'
+								: 'calendar.blocker.save'
+						),
 				primary: true,
 				disabled: invalid,
 				testId: 'calendar-blocker-save',
 				onClick: () =>
+					nextDay.confirm() &&
 					onSave(
 						ranges.map((r) => ({
 							type: 'blocker',
@@ -239,9 +262,19 @@ export const useBlockerForm = ({
 								ampm={false}
 								value={end}
 								onChange={setEnd}
+								helperText={nextDay.hint}
 								cancelLabel={t('app.cancel')}
 							/>
 						</div>
+					)}
+					{nextDay.question && (
+						<p
+							className="calendarDialog__question"
+							role="alert"
+							data-testid="appointment-next-day-question"
+						>
+							{nextDay.question}
+						</p>
 					)}
 					<div
 						className="calendarDialog__group"

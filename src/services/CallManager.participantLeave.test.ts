@@ -333,4 +333,29 @@ describe('Element Call participant leave', () => {
 			expect.objectContaining({ call_id: 'one-to-one-call' })
 		);
 	});
+
+	/*
+	 * Dev, 4 Dec 2026: a second tab of the same person was refused, closed its
+	 * call through `leaveCall`, and the hangup ended the one-to-one call for
+	 * everybody — the first tab and the counsellor included.
+	 */
+	it('closes only this tab when another tab of the same device holds the call', () => {
+		const finish = vi.spyOn(callLifecycleTracker, 'finish');
+		callManager.receiveCall(
+			CALL_ROOM,
+			false,
+			'one-to-one-call',
+			'@patty:oriso.example',
+			false,
+			SIGNAL_ROOM,
+			true
+		);
+
+		callManager.leaveThisTabOnly();
+
+		expect(callManager.getCurrentCall()).toBeNull();
+		expect(sendEvent).not.toHaveBeenCalled();
+		expect(finish).not.toHaveBeenCalled();
+		finish.mockRestore();
+	});
 });

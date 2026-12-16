@@ -5,9 +5,6 @@ The planned appointment will not take place.
 
 You are attending this appointment. Sign in to see more information.
 
-Date: ${appointmentDate!''}
-Time: ${appointmentTime!''}
-
 View appointment:
 ${appointmentUrl!''}
 

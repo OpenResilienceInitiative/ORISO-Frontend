@@ -41,18 +41,24 @@ type PickerProps = {
 	label: string;
 	value: Dayjs | null;
 	onChange?: (value: Dayjs | null) => void;
+	helperText?: React.ReactNode;
 };
 vi.mock('../form/OrisoTimePicker', () => ({
-	OrisoTimePicker: ({ label, value, onChange }: PickerProps) => (
-		<input
-			aria-label={label}
-			value={value ? value.format('HH:mm') : ''}
-			onChange={(e) =>
-				onChange?.(
-					e.target.value ? dayjs(e.target.value, 'HH:mm') : null
-				)
-			}
-		/>
+	OrisoTimePicker: ({ label, value, onChange, helperText }: PickerProps) => (
+		<>
+			<input
+				aria-label={label}
+				value={value ? value.format('HH:mm') : ''}
+				onChange={(e) =>
+					onChange?.(
+						e.target.value ? dayjs(e.target.value, 'HH:mm') : null
+					)
+				}
+			/>
+			{helperText && (
+				<span data-testid={`helper-${label}`}>{helperText}</span>
+			)}
+		</>
 	)
 }));
 vi.mock('../form/OrisoDatePicker', () => ({
@@ -179,6 +185,36 @@ describe('BlockerDialog — date span of the selection', () => {
 		expect(draft.allDay).toBe(true);
 		expect(draft.start).toEqual(new Date(2026, 10, 16));
 		expect(draft.end).toEqual(new Date(2026, 10, 17, 23, 59, 59, 999));
+	});
+});
+
+describe('BlockerDialog — over midnight (Frank, 2026-12-04)', () => {
+	it('puts an Ende before the Beginn on the next day after one question', () => {
+		const onSave = vi.fn();
+		open(undefined, onSave);
+		fireEvent.change(screen.getByLabelText('calendar.dialog.start'), {
+			target: { value: '23:00' }
+		});
+		fireEvent.change(screen.getByLabelText('calendar.dialog.end'), {
+			target: { value: '00:30' }
+		});
+		expect(save().hasAttribute('disabled')).toBe(false);
+		expect(
+			screen.getByTestId('helper-calendar.dialog.end').textContent
+		).toBe('appointmentRange.nextDay');
+
+		fireEvent.click(save());
+		expect(onSave).not.toHaveBeenCalled();
+		expect(
+			screen.getByTestId('appointment-next-day-question').textContent
+		).toBe('appointmentRange.confirm');
+		expect(save().textContent).toBe('appointmentRange.confirmYes');
+
+		fireEvent.click(save());
+		const [[drafts]] = onSave.mock.calls;
+		expect(drafts).toHaveLength(1);
+		expect(drafts[0].start).toEqual(new Date(2026, 10, 15, 23));
+		expect(drafts[0].end).toEqual(new Date(2026, 10, 16, 0, 30));
 	});
 });
 

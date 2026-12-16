@@ -83,13 +83,44 @@ export const apiGetUpcomingAppointments = (): Promise<SessionAppointment[]> =>
 		responseHandling: [FETCH_ERRORS.NO_MATCH, ...READ_HANDLING]
 	});
 
+/**
+ * Rejects with `NO_MATCH` when the backend has no such endpoint (404); a
+ * `timeout` lets a caller give up on a hanging read sooner and retry.
+ */
 export const apiGetSessionAppointments = (
-	sessionId: number
+	sessionId: number,
+	{ timeout }: { timeout?: number } = {}
 ): Promise<SessionAppointment[]> =>
 	fetchData({
 		url: endpoints.sessionAppointments(sessionId),
 		method: FETCH_METHODS.GET,
-		responseHandling: READ_HANDLING
+		responseHandling: [FETCH_ERRORS.NO_MATCH, ...READ_HANDLING],
+		timeout
+	});
+
+/**
+ * ADR-042 §5: what remains of a conversation's appointment history once old
+ * appointments are deleted. `appointmentCount` counts the appointments that
+ * took place, deleted ones included.
+ */
+export interface SessionAppointmentSummary {
+	/** `YYYY-MM-DD`, the day only; null without any appointment. */
+	/** Absent when the count is 0. */
+	lastAppointmentDate?: string | null;
+	appointmentCount: number;
+}
+
+/**
+ * ADR-042 §5. Rejects on any failure, `NO_MATCH` included (a backend without
+ * the endpoint); callers show nothing then.
+ */
+export const apiGetSessionAppointmentSummary = (
+	sessionId: number
+): Promise<SessionAppointmentSummary> =>
+	fetchData({
+		url: endpoints.sessionAppointmentSummary(sessionId),
+		method: FETCH_METHODS.GET,
+		responseHandling: [FETCH_ERRORS.NO_MATCH, ...READ_HANDLING]
 	});
 
 export const apiCreateSessionAppointment = (

@@ -779,7 +779,7 @@ describe('InviteLink with a counsellor direct link (#1795)', () => {
 		);
 	});
 
-	it('keeps the old flow for a signed-in counsellor, without reading the form of counselling', async () => {
+	it('keeps the old flow for a signed-in counsellor on a chat link, without reading the form of counselling', async () => {
 		const jwt = [
 			btoa(JSON.stringify({ alg: 'none' })),
 			btoa(JSON.stringify({ realm_access: { roles: ['consultant'] } })),
@@ -793,7 +793,7 @@ describe('InviteLink with a counsellor direct link (#1795)', () => {
 				isVideoCallAllowed: false
 			} as any);
 			vi.mocked(apiGetInviteLinkContext).mockResolvedValueOnce(
-				directContext('VIDEO') as any
+				directContext('CHAT') as any
 			);
 			renderInvite();
 
@@ -830,6 +830,39 @@ describe('InviteLink with a counsellor direct link (#1795)', () => {
 				const join = await screen.findByTestId('staff-call-join');
 				expect(join.textContent).toBe(medium);
 				expect(join.getAttribute('data-token')).toBe('token-123');
+				expect(
+					screen.queryByText('Sie sind als Beraterin angemeldet.')
+				).toBeNull();
+				expect(apiStartDirectLinkConversation).not.toHaveBeenCalled();
+			} finally {
+				document.cookie =
+					'keycloak=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT';
+			}
+		}
+	);
+
+	/* Product owner, 1 Dec 2026: the join is offered without an appointment
+	   too; before, the counsellor hit the "privates Fenster" notice. */
+	it.each(['VIDEO', 'AUDIO'])(
+		'offers a signed-in counsellor to join the %s call of a link without an appointment (#2356)',
+		async (medium) => {
+			const jwt = [
+				btoa(JSON.stringify({ alg: 'none' })),
+				btoa(
+					JSON.stringify({ realm_access: { roles: ['consultant'] } })
+				),
+				'sig'
+			].join('.');
+			document.cookie = `keycloak=${jwt}; path=/`;
+			try {
+				vi.mocked(hasActiveAuthSession).mockReturnValue(true);
+				vi.mocked(apiGetInviteLinkContext).mockResolvedValueOnce(
+					directContext(medium) as any
+				);
+				renderInvite();
+
+				const join = await screen.findByTestId('staff-call-join');
+				expect(join.textContent).toBe(medium);
 				expect(
 					screen.queryByText('Sie sind als Beraterin angemeldet.')
 				).toBeNull();

@@ -1,6 +1,7 @@
 import { Pseudonym } from '../../../utils/anonName/engine';
 import { USERNAME_MAX_LENGTH } from '../registrationDataValidation';
 import { slugifyNameFragment } from '../../../utils/askerName';
+import { LANGUAGE_DATA } from '../../../utils/anonName/data';
 
 const slugify = slugifyNameFragment;
 
@@ -21,20 +22,56 @@ const SUFFIX_SPAN = 9000;
  * structured `animalLabel`/`name` fields fall back to the full display name so
  * the result is still valid (just possibly truncated).
  */
-export const toRegistrationUsername = (identity: Pseudonym): string => {
+export const toRegistrationUsername = (identity: Pseudonym): string =>
+	`${usernameBase(identity)}_${Math.floor(SUFFIX_MIN + Math.random() * SUFFIX_SPAN)}`;
+
+/** Whether `username` is a suggestion {@link toRegistrationUsername} makes for `identity`. */
+export const isRegistrationUsernameOf = (
+	identity: Pseudonym,
+	username: string
+): boolean => {
+	const base = usernameBase(identity);
+	return (
+		username.startsWith(`${base}_`) &&
+		/^[1-9]\d{3}$/.test(username.slice(base.length + 1))
+	);
+};
+
+/** Each generator label → its artwork's stem, e.g. "Ласточка" → "swallow". */
+const ARTWORK_STEM_OF_LABEL = new Map(
+	Object.values(LANGUAGE_DATA).flatMap((lang) =>
+		lang.groups.flatMap((group) =>
+			group.animals.map(
+				(animal) =>
+					[animal.label, animal.svg.replace(/\.svg$/i, '')] as const
+			)
+		)
+	)
+);
+
+/**
+ * The animal as the username spells it. A label the slug cannot spell
+ * (Cyrillic: "Ласточка") would vanish and leave a name without an animal,
+ * so every surface would draw one derived from the id instead (#1849). The
+ * artwork's own stem ("swallow") is what `animalFileOfAskerName` reads for
+ * such scripts. It comes from the label, never from the avatar, which a
+ * typed User-ID can change.
+ */
+const animalWordOf = (identity: Pseudonym): string | undefined => {
+	const label = identity.animalLabel;
+	if (!label || slugify(label)) return label;
+	return ARTWORK_STEM_OF_LABEL.get(label) ?? label;
+};
+
+const usernameBase = (identity: Pseudonym): string => {
 	const fromParts = slugify(
-		[identity.animalLabel, identity.name].filter(Boolean).join(' ')
+		[animalWordOf(identity), identity.name].filter(Boolean).join(' ')
 	);
 	const base = fromParts || slugify(identity.displayName) || 'oriso';
-
-	const suffix = Math.floor(SUFFIX_MIN + Math.random() * SUFFIX_SPAN);
-	const suffixText = `_${suffix}`;
-	const maxBaseLength = USERNAME_MAX_LENGTH - suffixText.length;
+	// "_" plus the always four-digit suffix.
+	const maxBaseLength = USERNAME_MAX_LENGTH - 5;
 
 	// Truncate to the budget, then drop any trailing underscore the cut may have
 	// left so we never emit "..._" before the numeric suffix.
-	const trimmedBase =
-		base.slice(0, maxBaseLength).replace(/_+$/, '') || 'oriso';
-
-	return `${trimmedBase}${suffixText}`;
+	return base.slice(0, maxBaseLength).replace(/_+$/, '') || 'oriso';
 };

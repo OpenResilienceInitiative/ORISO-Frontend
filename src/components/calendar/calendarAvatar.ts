@@ -37,21 +37,33 @@ export const initialsOf = (name: string) =>
  */
 export const COLLEAGUE_AVATAR_CLASS = 'calAvatar--counsellor';
 
-/** A colleague's picked motif as a person avatar; none without a pick. */
-export const colleagueAvatarOf = (colleague: {
+/** The parts of a colleague their avatar is made from. */
+export interface ColleagueAvatarSource {
 	id: string;
 	displayName: string;
 	secondaryLabel?: string;
 	avatar?: AvatarIdentity;
-}): CalendarPersonAvatar | undefined => {
-	const choice = counsellorChoiceOf(chosenAvatarOf(colleague.avatar));
-	return choice.kind === 'motif'
-		? {
-				userId: colleague.id,
-				username: colleague.secondaryLabel ?? colleague.displayName,
-				choice
-			}
-		: undefined;
+}
+
+/**
+ * US#1849: a colleague as a person avatar on the counsellor rule, with
+ * initials as the choice when they picked no motif. For a shared avatar
+ * (e.g. `OrisoPersonSelect`) that must never fall back to a derived animal.
+ */
+export const colleagueAvatarIdentityOf = (
+	colleague: ColleagueAvatarSource
+): CalendarPersonAvatar => ({
+	userId: colleague.id,
+	username: colleague.secondaryLabel ?? colleague.displayName,
+	choice: counsellorChoiceOf(chosenAvatarOf(colleague.avatar))
+});
+
+/** A colleague's picked motif as a person avatar; none without a pick. */
+export const colleagueAvatarOf = (
+	colleague: ColleagueAvatarSource
+): CalendarPersonAvatar | undefined => {
+	const identity = colleagueAvatarIdentityOf(colleague);
+	return identity.choice?.kind === 'motif' ? identity : undefined;
 };
 
 /** The modifier class for a person's avatar; `me` for one's own. */
@@ -145,10 +157,13 @@ const ENTRY_BOX_CHROME_PX = 6;
  * avatar would be cut off in.
  */
 export const entryAvatarSize = (
-	view: 'list' | 'timeGrid' | 'dayGrid',
+	view: 'list' | 'compactList' | 'timeGrid' | 'dayGrid',
 	minutes: number,
 	slotPx: number
 ): number => {
+	// Phone and tablet: the person-first row's 40 px column (FE#2744 *6),
+	// as large as the kind's plate without a person (FE#2755).
+	if (view === 'compactList') return AVATAR_SIZES.session;
 	if (view === 'list') return AVATAR_SIZES.default;
 	if (view === 'dayGrid') return ENTRY_DOT_AVATAR_PX;
 	const boxPx = (minutes / 30) * slotPx;

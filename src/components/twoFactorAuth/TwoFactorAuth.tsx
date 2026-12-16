@@ -2,7 +2,6 @@ import * as React from 'react';
 import { useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useLocation } from 'react-router-dom';
-import { apiDeleteTwoFactorAuth } from '../../api';
 import { UserDataContext } from '../../globalState';
 import { Headline } from '../headline/Headline';
 import { Switch } from '../Switch';
@@ -10,6 +9,7 @@ import { Text } from '../text/Text';
 import { ProfileValueRow } from '../profile/ProfileValueRow';
 import { useAppConfig } from '../../hooks/useAppConfig';
 import { TwoFactorSetupDialog } from './TwoFactorSetupDialog';
+import { TwoFactorRemoveDialog } from './TwoFactorRemoveDialog';
 import { TWO_FACTOR_TYPES } from './twoFactorAuthConstants';
 import { BackupKeyAfterTwoFactorDialog } from '../profile/EncryptionSettings/BackupKeyAfterTwoFactorDialog';
 import './twoFactorAuth.styles';
@@ -29,6 +29,7 @@ export const TwoFactorAuth = () => {
 	const settings = useAppConfig();
 	const [isDialogOpen, setIsDialogOpen] = useState(false);
 	const [isBackupKeyStepOpen, setIsBackupKeyStepOpen] = useState(false);
+	const [isRemoveDialogOpen, setIsRemoveDialogOpen] = useState(false);
 	const setupCompletedRef = useRef(false);
 	const [isSwitchChecked, setIsSwitchChecked] = useState<boolean>(
 		userData.twoFactorAuth.isActive
@@ -72,11 +73,12 @@ export const TwoFactorAuth = () => {
 		[]
 	);
 
+	/** The factor is already removed, after its password and code check. */
 	const disableTwoFactorAuth = useCallback(async () => {
-		await apiDeleteTwoFactorAuth();
-		await reloadUserData();
-		setIsSwitchChecked(false);
+		setIsRemoveDialogOpen(false);
 		setIsDialogOpen(false);
+		setIsSwitchChecked(false);
+		await Promise.resolve(reloadUserData()).catch(() => undefined);
 	}, [reloadUserData]);
 
 	const handleSwitchChange = () => {
@@ -86,10 +88,8 @@ export const TwoFactorAuth = () => {
 			return;
 		}
 
-		setIsSwitchChecked(false);
-		apiDeleteTwoFactorAuth()
-			.then(reloadUserData)
-			.catch(() => setIsSwitchChecked(true));
+		// The switch stays on until the password and code are confirmed.
+		setIsRemoveDialogOpen(true);
 	};
 
 	const handleEditButton = () => {
@@ -164,12 +164,22 @@ export const TwoFactorAuth = () => {
 				email={userData.email}
 				onClose={closeDialog}
 				onDisable={disableTwoFactorAuth}
+				onFactorRemoved={async () => {
+					await reloadUserData();
+				}}
 				onSetupAborted={abortSetup}
 				onSetupComplete={completeSetup}
 				open={isDialogOpen}
 				qrCode={userData.twoFactorAuth.qrCode}
 				secret={userData.twoFactorAuth.secret}
 			/>
+			{isRemoveDialogOpen && (
+				<TwoFactorRemoveDialog
+					type={userData.twoFactorAuth.type}
+					onCancel={() => setIsRemoveDialogOpen(false)}
+					onRemoved={() => void disableTwoFactorAuth()}
+				/>
+			)}
 			<BackupKeyAfterTwoFactorDialog
 				open={isBackupKeyStepOpen}
 				onClose={closeBackupKeyStep}

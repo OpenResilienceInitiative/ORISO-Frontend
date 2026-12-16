@@ -136,7 +136,7 @@
 
 /* The corner that points at the @, so the list reads as speaking from it. */
 .mentionList__popup {
-	z-index: 4600;
+	z-index: $z-index-composer-popover;
 
 	&[data-placement='top-start'] .mentionList {
 		border-bottom-left-radius: 0;

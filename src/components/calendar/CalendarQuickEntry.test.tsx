@@ -594,6 +594,43 @@ describe('QuickEntry — "Mit wem?" narrows and offers colleagues (#2744)', () =
 		expect(onNameQuery).toHaveBeenLastCalledWith([]);
 	});
 
+	it('shows each colleague with their own avatar, not the advice seekers’ tones (US#1849)', () => {
+		openWith({
+			colleagues: [
+				{ ...KAYA, avatar: { avatarKind: 'ICON', avatarId: 'owl' } },
+				{ ...KAYA, id: 'demir', displayName: 'E. Demir' }
+			]
+		});
+		fireEvent.focus(input());
+		fireEvent.click(
+			document.querySelector('[data-cy="calendar-quick-who-colleagues"]')!
+		);
+		const person = (id: string) =>
+			document.querySelector(`[data-cy="calendar-quick-person-${id}"]`)!;
+		// The owl the colleague picked, as the shared counsellor avatar.
+		expect(
+			person('kaya').querySelector(
+				'[data-testid="calendar-person-avatar"] [data-testid="counsellor-avatar"]'
+			)
+		).not.toBeNull();
+		// No pick: initials on the counsellor circle, not a seeker's tone.
+		const initials = person('demir').querySelector(
+			'.calendarQuick__personAvatar'
+		)!;
+		expect(initials.className).toContain('calAvatar--counsellor');
+		expect(initials.className).not.toMatch(/calAvatar--tone-\d/);
+		expect(initials.textContent).toBe('ED');
+
+		fireEvent.click(person('kaya'));
+		expect(
+			document
+				.querySelector('[data-cy="calendar-quick-chosen"]')!
+				.querySelector(
+					'[data-testid="calendar-person-avatar"] [data-testid="counsellor-avatar"]'
+				)
+		).not.toBeNull();
+	});
+
 	it('limits the people to advice seekers or colleagues', () => {
 		openWith();
 		fireEvent.focus(input());

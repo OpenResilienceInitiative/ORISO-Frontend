@@ -9,6 +9,7 @@ import type {
 	SessionAppointmentSlot
 } from '../../../api/apiSessionAppointments';
 import type { TimelineBooking } from './timelineModel';
+import { clockRangeProblem } from '../../calendar/clockRange';
 
 const LOCATION: Record<SessionAppointmentKind, TimelineBooking['location']> = {
 	ONSITE: 'IN_PERSON',
@@ -90,15 +91,25 @@ export const nextConversationAppointment = (
 			new Date(a.startTime).getTime() - new Date(b.startTime).getTime()
 	)[0];
 
-export type AppointmentSlotError = 'incomplete' | 'past' | 'order';
+export type AppointmentSlotError = 'incomplete' | 'past' | 'order' | 'tooLong';
 
+/**
+ * Why a slot cannot be saved. With `maxMinutes`, a range the person picked
+ * is also refused past that length (`tooLong`, see clockRange).
+ */
 export const appointmentSlotError = (
 	slot: { start?: Date | null; end?: Date | null },
-	now: Date
+	now: Date,
+	maxMinutes?: number
 ): AppointmentSlotError | null => {
 	if (!slot.start || !slot.end) return 'incomplete';
 	if (slot.start.getTime() <= now.getTime()) return 'past';
 	if (slot.end.getTime() <= slot.start.getTime()) return 'order';
+	if (
+		maxMinutes !== undefined &&
+		clockRangeProblem(slot.start, slot.end, maxMinutes) === 'tooLong'
+	)
+		return 'tooLong';
 	return null;
 };
 

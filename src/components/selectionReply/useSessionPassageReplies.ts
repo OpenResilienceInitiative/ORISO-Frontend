@@ -30,6 +30,13 @@ export interface UseSessionPassageRepliesOptions {
 	teamDiscussion?: boolean;
 	/** Supervision room: announce through the protected feedback-mail path. */
 	feedbackMailIntent?: boolean;
+	/**
+	 * The thread panel: answers to passages marked there collect in the
+	 * thread's composer and leave into that thread, never the main chat.
+	 */
+	threadRootId?: string | null;
+	/** Called after answers reached the room (#2345: re-open a stale case). */
+	onSent?: () => void;
 }
 
 /**
@@ -45,7 +52,9 @@ export const useSessionPassageReplies = ({
 	senderDisplayName,
 	sharedVoice,
 	teamDiscussion,
-	feedbackMailIntent
+	feedbackMailIntent,
+	threadRootId,
+	onSent
 }: UseSessionPassageRepliesOptions) => {
 	const { t: translate } = useTranslation();
 	const addNotification = useContext(NotificationsContext)?.addNotification;
@@ -63,6 +72,7 @@ export const useSessionPassageReplies = ({
 				supervisorMessage: !!isSupervisor,
 				teamDiscussion: !!teamDiscussion,
 				feedbackMailIntent: !!feedbackMailIntent,
+				threadRootId: threadRootId || null,
 				senderDisplayName,
 				labels: {
 					voice: (seconds) =>
@@ -88,15 +98,22 @@ export const useSessionPassageReplies = ({
 					};
 				})
 			});
+			try {
+				onSent?.();
+			} catch {
+				// The answers are out; a failed follow-up must not mark them failed.
+			}
 		},
 		[
 			matrixRoomId,
 			isSupervisor,
 			teamDiscussion,
 			feedbackMailIntent,
+			threadRootId,
 			senderDisplayName,
 			translate,
-			takeFor
+			takeFor,
+			onSent
 		]
 	);
 
@@ -112,7 +129,10 @@ export const useSessionPassageReplies = ({
 		send,
 		onSendFailed,
 		releaseVoice: release,
-		conversationKey: matrixRoomId || ''
+		// One queue per thread: answers never cross into another thread.
+		conversationKey: threadRootId
+			? `${matrixRoomId || ''}#${threadRootId}`
+			: matrixRoomId || ''
 	});
 
 	return {

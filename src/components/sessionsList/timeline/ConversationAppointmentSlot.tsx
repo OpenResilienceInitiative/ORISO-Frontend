@@ -8,7 +8,8 @@
  * same button, marked "angefragt"; its menu answers or withdraws it.
  */
 import * as React from 'react';
-import { useCallback, useContext, useEffect, useState } from 'react';
+import { useCallback, useContext, useEffect, useRef, useState } from 'react';
+import { FETCH_ERRORS } from '../../../api/fetchData';
 import {
 	ActiveSessionContext,
 	AUTHORITIES,
@@ -42,6 +43,15 @@ import { buildFutureEntries, type FutureEntry } from './timelineModel';
 import { useAppointmentActions } from './useAppointmentActions';
 import { useRequestExpiryTick } from './useRequestExpiryTick';
 import { useSupervisorPennant } from './useSupervisorPennant';
+import {
+	ConversationAppointmentHistory,
+	useSessionAppointmentSummary
+} from './ConversationAppointmentHistory';
+
+/** Waits before the retries of a failed appointment load (then it gives up). */
+export const APPOINTMENT_LOAD_RETRY_DELAYS_MS = [1000, 3000, 8000];
+/** A first load still pending after this counts as failed and is retried. */
+export const APPOINTMENT_LOAD_TIMEOUT_MS = 10_000;
 
 /* #2252: "Weitere Personen per Link einladen" only where "Direkteinladung
    erlauben" allows a medium. Mounted with the dialog, so the agencies'
@@ -100,6 +110,13 @@ export const ConversationAppointmentSlot = ({
 			: knownSessionAppointments(sessionId);
 	const [dialog, setDialog] = useState<{ entry?: FutureEntry } | null>(null);
 	const [reload, setReload] = useState(0);
+	/* Retries of this conversation's first load (see the load below). */
+	const [retryTick, setRetryTick] = useState(0);
+	const firstLoadRef = useRef<{
+		sessionId?: number;
+		attempts: number;
+		hasList: boolean;
+	}>({ attempts: 0, hasList: false });
 
 	useEffect(() => onAppointmentsChanged(() => setReload((n) => n + 1)), []);
 	useEffect(() => {
@@ -111,10 +128,18 @@ export const ConversationAppointmentSlot = ({
 	useEffect(() => {
 		if (sessionId === undefined) return undefined;
 		let active = true;
+		let retryTimer: number | undefined;
+		if (firstLoadRef.current.sessionId !== sessionId)
+			firstLoadRef.current = { sessionId, attempts: 0, hasList: false };
+		const firstLoad = firstLoadRef.current;
 		const epoch = appointmentsEpoch();
-		apiGetSessionAppointments(sessionId).then(
+		apiGetSessionAppointments(sessionId, {
+			timeout: APPOINTMENT_LOAD_TIMEOUT_MS
+		}).then(
 			(items) => {
 				if (!active) return;
+				firstLoad.hasList = Array.isArray(items);
+				firstLoad.attempts = 0;
 				if (Array.isArray(items))
 					rememberSessionAppointments(sessionId, items, epoch);
 				setLoaded({
@@ -126,18 +151,43 @@ export const ConversationAppointmentSlot = ({
 			// keeps this visit's list, so an open dialog stays mounted: after
 			// a refused link it holds the saved appointment for the retry
 			// (FE#2279 review). Leaving the conversation resets above.
-			() =>
-				active &&
+			(error: Error | Response) => {
+				if (!active) return;
+				// "Termin anlegen" waits for this list. One slow or failed
+				// first answer used to hide it until the counsellor left the
+				// conversation and came back (Frank, 4 Dec 2026): try the
+				// first load again a few times, and meanwhile keep what the
+				// list already knows, so the header does not jump. A backend
+				// without the endpoint (404) is not asked again.
+				const noEndpoint =
+					error instanceof Error &&
+					error.message === FETCH_ERRORS.NO_MATCH;
+				if (
+					!firstLoad.hasList &&
+					!noEndpoint &&
+					firstLoad.attempts < APPOINTMENT_LOAD_RETRY_DELAYS_MS.length
+				) {
+					const delay =
+						APPOINTMENT_LOAD_RETRY_DELAYS_MS[firstLoad.attempts];
+					firstLoad.attempts += 1;
+					retryTimer = window.setTimeout(
+						() => setRetryTick((n) => n + 1),
+						delay
+					);
+					return;
+				}
 				setLoaded((prev) =>
 					prev?.sessionId === sessionId
 						? prev
 						: { sessionId, items: null }
-				)
+				);
+			}
 		);
 		return () => {
 			active = false;
+			window.clearTimeout(retryTimer);
 		};
-	}, [sessionId, reload]);
+	}, [sessionId, reload, retryTick]);
 
 	/*
 	 * FE#2287: a request nobody answered by its start was declined by
@@ -181,6 +231,10 @@ export const ConversationAppointmentSlot = ({
 	/* A request expires at its start (FE#2287): the slot renders again then. */
 	useRequestExpiryTick(appointments);
 	const supervisorPennant = useSupervisorPennant(supervisorId);
+	/* ADR-042 §5: what is left of the history once old appointments are
+	   deleted. Independent of the list: it shows even when that fails. */
+	const summary = useSessionAppointmentSummary(sessionId);
+	const history = <ConversationAppointmentHistory summary={summary} />;
 	/* The split button shows the nearest appointment or request (FE#2287). */
 	const next = Array.isArray(appointments)
 		? nextConversationAppointment(appointments, new Date())
@@ -199,12 +253,17 @@ export const ConversationAppointmentSlot = ({
 	}, [canCreate, sessionId, openCreate, hasUpcoming]);
 	if (sessionId === undefined) return null;
 	if (!Array.isArray(appointments))
-		return supervisorPennant ? (
-			<RoomNextAppointment
-				role="counsellor"
-				extra={[supervisorPennant]}
-			/>
-		) : null;
+		return (
+			<>
+				{supervisorPennant && (
+					<RoomNextAppointment
+						role="counsellor"
+						extra={[supervisorPennant]}
+					/>
+				)}
+				{history}
+			</>
+		);
 
 	const entry = next
 		? buildFutureEntries({
@@ -239,6 +298,7 @@ export const ConversationAppointmentSlot = ({
 				onAction={onAction}
 				extra={supervisorPennant ? [supervisorPennant] : undefined}
 			/>
+			{history}
 			{dialog && (
 				<CreateOrMoveDialog
 					sessionId={sessionId}

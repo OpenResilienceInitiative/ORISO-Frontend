@@ -5,9 +5,6 @@ Un rendez-vous a été fixé pour vous.
 
 Vous accompagnez ce rendez-vous en tant que professionnel. Connectez-vous pour en savoir plus.
 
-Date: ${appointmentDate!''}
-Heure: ${appointmentTime!''}
-
 Voir le rendez-vous:
 ${appointmentUrl!''}
 

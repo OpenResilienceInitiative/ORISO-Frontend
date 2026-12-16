@@ -172,6 +172,27 @@ describe('ErstantwortModuleSequence (ADR-036, version-2 payload)', () => {
 		);
 	});
 
+	it('draws the e-mail card as its own Carimat message, not inside the greeting (Frank, 04.12.)', () => {
+		const { container } = render(
+			<ErstantwortModuleSequence
+				sections={[greeting, email]}
+				slots={{ email: <p>E-Mail-Karte</p> }}
+			/>
+		);
+		const messages = container.querySelectorAll('.erstantwort__message');
+		expect(messages).toHaveLength(2);
+		expect(
+			messages[1].classList.contains('carimatMessageFrame--continued')
+		).toBe(true);
+		expect(messages[1].textContent).toContain('E-Mail-Karte');
+		expect(messages[0].textContent).not.toContain('E-Mail-Karte');
+		expect(
+			screen
+				.getByTestId('erstantwort-module-sequence')
+				.getAttribute('aria-live')
+		).toBe('polite');
+	});
+
 	it('draws section links as links and a fixed module with its explanation', () => {
 		render(
 			<ErstantwortModuleSequence

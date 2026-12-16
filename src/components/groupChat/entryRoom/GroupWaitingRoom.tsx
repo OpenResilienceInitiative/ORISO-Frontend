@@ -123,7 +123,9 @@ export interface GroupWaitingRoomProps {
 	onDeviceCheck?: () => void;
 	/**
 	 * #2237: an audio or video group lets the person agree and wait before
-	 * it starts; a moderator in the group's call lets them in.
+	 * it starts; a moderator in the group's call lets them in. Since
+	 * FE#2812 every advice seeker may sign up before the start and waits;
+	 * nobody joins before the moderation starts the circle.
 	 */
 	openBeforeStart?: boolean;
 	/**

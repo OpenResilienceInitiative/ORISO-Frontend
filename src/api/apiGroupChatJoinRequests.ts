@@ -5,6 +5,7 @@ import {
 	FETCH_SUCCESS,
 	fetchData
 } from './fetchData';
+import { inviteTokenHeaders } from './apiPutGroupChat';
 import type {
 	GroupChatJoinAdmitRole,
 	GroupChatJoinRequest,
@@ -29,14 +30,18 @@ const base = (seriesId: number) =>
 const orNull = <T extends { id?: number }>(value: T): T | null =>
 	value && typeof value.id === 'number' ? value : null;
 
-/** `inviteToken` is the secret part of the invite link (ORISO-UserService#1248). */
+/**
+ * `inviteToken` is the secret part of the invite link (ORISO-UserService#1248).
+ * It goes in a header, never in the URL (#1684).
+ */
 export const apiKnockOnGroupChat = (
 	seriesId: number,
 	inviteToken: string
 ): Promise<GroupChatJoinRequestOwnStatus> =>
 	fetchData({
-		url: `${base(seriesId)}?inviteToken=${encodeURIComponent(inviteToken)}`,
+		url: base(seriesId),
 		method: FETCH_METHODS.POST,
+		headersData: inviteTokenHeaders(inviteToken),
 		responseHandling: handled
 	});
 

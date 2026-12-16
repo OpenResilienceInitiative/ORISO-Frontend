@@ -31,8 +31,13 @@ describe('startRoomCall', () => {
 	const started: Array<[string, boolean, boolean | undefined]> = [];
 	const notified: string[] = [];
 	const getCallManager = () => ({
-		startCall: (roomId: string, isVideo: boolean, isGroup?: boolean) => {
+		startCall: async (
+			roomId: string,
+			isVideo: boolean,
+			isGroup?: boolean
+		) => {
 			started.push([roomId, isVideo, isGroup]);
+			return true;
 		}
 	});
 	const notify = (message: string) => {
@@ -55,6 +60,47 @@ describe('startRoomCall', () => {
 	afterEach(() => {
 		exitPracticeMode();
 		vi.unstubAllGlobals();
+	});
+
+	// #2861: the room key is shared while the device permission is asked, not
+	// after the call room exists.
+	it('starts sharing the room key before it asks for the camera', async () => {
+		const order: string[] = [];
+		vi.stubGlobal('navigator', {
+			mediaDevices: {
+				getUserMedia: vi.fn(async () => {
+					order.push('getUserMedia');
+					return { getTracks: () => [] };
+				})
+			}
+		});
+
+		await startRoomCall({
+			roomId: CLIENT_ROOM,
+			isVideo: true,
+			isGroup: false,
+			notify,
+			getCallManager,
+			prepareEncryption: (roomId) => order.push(`prepare:${roomId}`)
+		});
+
+		expect(order).toEqual([`prepare:${CLIENT_ROOM}`, 'getUserMedia']);
+		expect(started).toEqual([[CLIENT_ROOM, true, false]]);
+	});
+
+	it('prepares nothing while practising', async () => {
+		enterPracticeMode({ tourId: 'consultant-walkthrough' });
+		const prepareEncryption = vi.fn();
+
+		await startRoomCall({
+			roomId: CLIENT_ROOM,
+			isVideo: true,
+			notify,
+			getCallManager,
+			prepareEncryption
+		});
+
+		expect(prepareEncryption).not.toHaveBeenCalled();
 	});
 
 	it('starts nothing, asks for no device and says nothing while practising', async () => {
@@ -98,7 +144,8 @@ describe('startRoomCall', () => {
 			getCallManager: () => ({ startCall })
 		});
 		expect(startCall).toHaveBeenCalledWith(CLIENT_ROOM, true, false, {
-			roomName: 'Flyer Schule'
+			roomName: 'Flyer Schule',
+			notify
 		});
 	});
 
@@ -111,12 +158,21 @@ describe('startRoomCall', () => {
 			notify,
 			getCallManager: () => ({ startCall })
 		});
-		expect(startCall).toHaveBeenCalledWith(
-			CLIENT_ROOM,
-			true,
-			false,
-			undefined
-		);
+		expect(startCall.mock.calls[0][3].roomName).toBeUndefined();
+	});
+
+	/** Dev, 4 Dec 2026: a knock was let in although no call started. */
+	it('answers whether the call really started, not only that it was asked for', async () => {
+		const options = { roomId: CLIENT_ROOM, isVideo: true, notify };
+		await expect(
+			startRoomCall({ ...options, getCallManager })
+		).resolves.toBe(true);
+		const startCall = vi.fn(async () => false);
+		await expect(
+			startRoomCall({ ...options, getCallManager: () => ({ startCall }) })
+		).resolves.toBe(false);
+		// The CallManager says why, through the same `notify`.
+		expect(startCall.mock.calls[0][3]).toMatchObject({ notify });
 	});
 
 	it('carries the audio/video choice through', async () => {

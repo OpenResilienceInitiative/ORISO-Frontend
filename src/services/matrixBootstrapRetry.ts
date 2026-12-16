@@ -6,7 +6,7 @@ export class MatrixBootstrapThrottledError extends Error {
 
 const MAX_RETRIES = 3;
 
-const waitForRetry = (delayMs: number, signal: AbortSignal) =>
+export const waitForRetry = (delayMs: number, signal: AbortSignal) =>
 	new Promise<boolean>((resolve) => {
 		if (signal.aborted) {
 			resolve(false);

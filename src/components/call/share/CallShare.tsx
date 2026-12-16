@@ -1,5 +1,11 @@
 import * as React from 'react';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import {
+	useCallback,
+	useEffect,
+	useLayoutEffect,
+	useRef,
+	useState
+} from 'react';
 import { useTranslation } from 'react-i18next';
 import { Drawer, Popover, PopoverActions } from '@mui/material';
 import ShareOutlinedIcon from '@mui/icons-material/ShareOutlined';
@@ -45,6 +51,11 @@ export interface CallShareProps {
  * above the button on desktop, a bottom sheet on phones. Host side, next to
  * the Element Call iframe — no widget capability needed (Shazia, #1794).
  */
+/** Below this much room above the button, the popover is not capped (#2900). */
+const MIN_ROOM = 240;
+/** The popover's 12px gap to the toolbar plus MUI's 16px margin at the top. */
+const ROOM_MARGIN = 12 + 16;
+
 export const CallShare = ({
 	link,
 	layout,
@@ -78,11 +89,39 @@ export const CallShare = ({
 	);
 
 	const popoverActions = useRef<PopoverActions>(null);
+	/*
+	 * #2900: as the call's own menus, the popover takes at most the room
+	 * above the button and scrolls inside it, so it never covers the
+	 * toolbar (the 12px gap) or runs off the top (MUI's 16px margin).
+	 */
+	const [room, setRoom] = useState<number | undefined>(undefined);
+	const measureRoom = useCallback(() => {
+		if (!anchor) return;
+		const above = Math.floor(
+			anchor.getBoundingClientRect().top - ROOM_MARGIN
+		);
+		// Only where the room is useful: in the call the button sits in the
+		// box's top corner, and a cap there left a panel a few pixels high.
+		// Without one, MUI keeps the panel on screen as before.
+		setRoom(above >= MIN_ROOM ? above : undefined);
+	}, [anchor]);
+	// A window resize moves the button without changing the panel's size.
+	useEffect(() => {
+		if (!open) return undefined;
+		window.addEventListener('resize', measureRoom);
+		return () => window.removeEventListener('resize', measureRoom);
+	}, [open, measureRoom]);
 	// The popover grows upwards from the button: re-anchor when it grows.
-	const reanchor = useCallback(
-		() => popoverActions.current?.updatePosition(),
-		[]
-	);
+	// The panel reports its size once as it opens, so the room is measured
+	// on every open, too.
+	const reanchor = useCallback(() => {
+		measureRoom();
+		popoverActions.current?.updatePosition();
+	}, [measureRoom]);
+	// Placed again once the new height limit is on the paper.
+	useLayoutEffect(() => {
+		popoverActions.current?.updatePosition();
+	}, [room]);
 
 	const close = () => setOpen(false);
 	// The panel lives in the portal it opened in: a fullscreen change would
@@ -149,7 +188,15 @@ export const CallShare = ({
 						vertical: 'bottom',
 						horizontal: 'center'
 					}}
-					slotProps={{ paper: { className: 'callShare__popover' } }}
+					slotProps={{
+						paper: {
+							className: 'callShare__popover',
+							style:
+								room === undefined
+									? undefined
+									: { maxHeight: room }
+						}
+					}}
 					sx={{ zIndex: CALL_SHARE_LAYER }}
 					container={portalTarget}
 				>

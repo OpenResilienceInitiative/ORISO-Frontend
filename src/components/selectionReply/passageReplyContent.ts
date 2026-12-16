@@ -1,3 +1,7 @@
+import {
+	buildMessageRelationContent,
+	type MessageRelationOptions
+} from '../../utils/messageRelations';
 import type { MatrixEncryptedFile } from '../../utils/matrixEncryptedAttachment';
 
 /**
@@ -73,10 +77,18 @@ export const buildPassageRepliesBody = (
 export const buildPassageRepliesContent = (
 	replies: PassageReplyContentItem[],
 	typedText: string,
-	labels: PassageRepliesFallbackLabels
+	labels: PassageRepliesFallbackLabels,
+	/**
+	 * Answers marked in a thread stay in that thread (m.thread). Outside a
+	 * thread there is no relation: one event answers several messages.
+	 */
+	relation?: Pick<MessageRelationOptions, 'threadRootId'>
 ): Record<string, unknown> => {
 	const text = typedText.trim();
 	return {
+		...buildMessageRelationContent({
+			threadRootId: relation?.threadRootId || null
+		}),
 		msgtype: 'm.text',
 		body: buildPassageRepliesBody(replies, text, labels),
 		[PASSAGE_REPLIES_KEY]: replies.map((reply) => ({

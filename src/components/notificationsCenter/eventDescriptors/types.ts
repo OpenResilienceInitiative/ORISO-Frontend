@@ -123,6 +123,8 @@ export interface EventActionParams {
 	initiatorName?: string | null;
 	/** Frozen server handover semantics; never inferred from a reason label. */
 	accessType?: 'CO_ACCESS' | 'TAKEOVER' | null;
+	/** #2934: the case went back to a counsellor who had it before. */
+	handBack?: boolean;
 	/** Agency the enquiry belongs to (request events). */
 	agencyId?: string | number | null;
 	/** Main topic of the enquiry (request events). */
@@ -131,8 +133,13 @@ export interface EventActionParams {
 	consultingTypeId?: string | number | null;
 	/** Occurrence index for recurring group chats. */
 	occurrenceIndex?: string | number | null;
-	/** ISO start timestamp for group-chat occurrences. */
+	/** ISO start timestamp for group-chat occurrences. No longer emitted (ORISO-UserService#1874). */
 	start?: string | null;
+	/**
+	 * ORISO-UserService#1874: the appointment the event is about. Its time is
+	 * not in the plaintext feed; the card loads it by this id.
+	 */
+	appointmentId?: string | null;
 	/**
 	 * Base path for the signed-in user's conversation list, e.g.
 	 * `/sessions/consultant/sessionView` or `/sessions/user/view`. The consumer
@@ -161,6 +168,22 @@ export interface EventActionParams {
 	/** ADDON_NOTIFICATION: plain-text title and text per locale, written by the add-on. */
 	addonTitle?: Record<string, string> | null;
 	addonText?: Record<string, string> | null;
+	/** ADDON_NOTIFICATION: the add-on's own buttons, at most two, instead of the default one. */
+	addonActions?: AddonNotificationAction[] | null;
+}
+
+/** One button of an add-on notification: its label per locale and where it leads. */
+export interface AddonNotificationAction {
+	label: Record<string, string>;
+	appId: string;
+	slot: string;
+	params: Record<string, string>;
+}
+
+/** A resolved add-on button: its label per locale and the in-app path it opens. */
+export interface AddonActionLink {
+	label: Record<string, string>;
+	path: string;
 }
 
 /**
@@ -188,7 +211,7 @@ export type EventActionTarget =
 	  }
 	// #876: opens the public status page in a new tab; never an in-app route.
 	| { kind: 'statusPage'; url: string | null }
-	| { kind: 'addon'; path: string | null }
+	| { kind: 'addon'; path: string | null; actions: AddonActionLink[] }
 	| { kind: 'none' };
 
 /**

@@ -30,4 +30,27 @@ describe('HandoverCarousel card size', () => {
 		expect(css).toMatch(/width:clamp\(12rem,/);
 		expect(css).not.toMatch(/width:(300|372)px/);
 	});
+
+	/* Frank, 2026-12-04: on a phone the cards kept their own height and pushed
+	   the encryption note and the breathing game's entry behind the bar. */
+	it("takes the free height on a phone too, never the cards' own", () => {
+		render(<HandoverCarousel />);
+		const css = [...document.querySelectorAll('style')]
+			.map((node) => node.textContent)
+			.join('');
+		// The block is sized by the layout at every width (no `sm` gate).
+		expect(css).toMatch(/[{;]contain:size[;}]/);
+		// The card height comes from the block's height on phones as well.
+		expect(css).toContain(
+			'height:max(calc(var(--handover-block-h) - 2rem), 13.5rem)'
+		);
+	});
+
+	it('never clips the card text without a way to read it', () => {
+		render(<HandoverCarousel />);
+		const css = [...document.querySelectorAll('style')]
+			.map((node) => node.textContent)
+			.join('');
+		expect(css).not.toMatch(/-webkit-line-clamp/);
+	});
 });

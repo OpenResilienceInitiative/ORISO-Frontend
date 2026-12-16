@@ -1,12 +1,9 @@
 Votre rendez-vous a changé
 ==========================
 
-Veuillez noter la nouvelle date et la nouvelle heure.
+Le rendez-vous a une nouvelle date ou un nouvel horaire.
 
 Vous participez à ce rendez-vous. Connectez-vous pour en savoir plus.
-
-Date: {{appointmentDate}}
-Heure: {{appointmentTime}}
 
 Voir le rendez-vous:
 {{appointmentUrl}}

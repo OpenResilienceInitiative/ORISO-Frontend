@@ -331,6 +331,7 @@ export const ComposerToolbar = ({
 					onClose={closeMenu}
 					ariaLabel={label}
 					anchorEl={anchorRefs.current[menu]}
+					overExpandedComposer={isExpanded}
 				/>
 			)}
 		</span>

@@ -1,5 +1,12 @@
 import * as React from 'react';
-import { useContext, useEffect, useRef, useState, useCallback } from 'react';
+import {
+	useContext,
+	useEffect,
+	useMemo,
+	useRef,
+	useState,
+	useCallback
+} from 'react';
 import { ResizableHandle } from './ResizableHandle';
 import { SESSION_TYPES } from '../session/sessionHelpers';
 import {
@@ -12,6 +19,12 @@ import './sessionsList.styles';
 import { LanguagesContext } from '../../globalState/provider/LanguagesProvider';
 import { useResponsive } from '../../hooks/useResponsive';
 import { SESSIONS_LIST_RESIZE } from './sessionsListResize.constants';
+import {
+	adjustListWidthUpward,
+	scaledExpandedSnap,
+	textScaledListBounds
+} from './textScaledListBounds';
+import { usePersonalTextScale } from '../../hooks/usePersonalTextScale';
 import {
 	readPanelWidth,
 	maxListWidthBesidePanel,
@@ -35,21 +48,22 @@ export const SessionsListWrapper = ({
 		ICON_ONLY_THRESHOLD,
 		SNAP_THRESHOLD,
 		EXPANDED_MIN_WIDTH,
-		EXPANDED_MAX_WIDTH,
 		EXPANDED_SNAP_THRESHOLD
 	} = SESSIONS_LIST_RESIZE;
 	const MIN_WIDTH = 80;
-	const DEFAULT_LIST_WIDTH = 420;
 	const { fromL } = useResponsive();
 	const { fixed: fixedLanguages } = useContext(LanguagesContext);
 	const { userData } = useContext(UserDataContext);
 	const listScrollRef = useRef<HTMLDivElement | null>(null);
 
-	// Resizable sidebar width. Default sits inside the expanded desktop band
-	// (Figma node 115: min 397 / max 500).
-	const [sidebarWidth, setSidebarWidth] = useState<number>(() => {
+	// Resizable sidebar width as the person saved it; `null` while they never
+	// resized it (or widened back from the rail), so the default follows the
+	// text size (#2933): 420 px at 100 %, inside the Figma node 115 band
+	// (397-500), and growing with the text up to 45 % of the screen.
+	const [savedWidth, setSavedWidth] = useState<number | null>(() => {
 		const saved = localStorage.getItem('sessionsList_width');
-		const width = saved ? Number.parseInt(saved, 10) : DEFAULT_LIST_WIDTH;
+		const width = saved ? Number.parseInt(saved, 10) : Number.NaN;
+		if (!Number.isFinite(width) || width < MIN_WIDTH) return null;
 
 		// Snap to proper size if in awkward range (prevent text truncation)
 		if (width > MIN_WIDTH && width < ICON_ONLY_THRESHOLD) {
@@ -65,11 +79,9 @@ export const SessionsListWrapper = ({
 				: EXPANDED_MIN_WIDTH;
 		}
 
-		// Clamp anything above the expanded maximum.
-		if (width > EXPANDED_MAX_WIDTH) {
-			return EXPANDED_MAX_WIDTH;
-		}
-
+		// Anything above the expanded maximum is clamped where it is shown
+		// (`shownWidth`): the maximum grows with the text size, so a width
+		// set at 200 % survives a reload instead of shrinking to 500 px.
 		return width;
 	});
 
@@ -81,11 +93,24 @@ export const SessionsListWrapper = ({
 	// an asker's forwarded link or an unloaded thread root keeps the param
 	// without a pane. The persisted width survives the automatic snap.
 	const viewportWidth = useViewportWidth();
+	// Profil → Anzeige → Textgröße: the expanded bounds grow with the text,
+	// capped at a share of the screen; a self-set width is shown at least at
+	// the new floor (Frank, 9 Dec 2026). At 100 % these are the px bounds.
+	const textScale = usePersonalTextScale();
+	const listBounds = useMemo(
+		() => textScaledListBounds(textScale, viewportWidth),
+		[textScale, viewportWidth]
+	);
+	const sidebarWidth = savedWidth ?? listBounds.defaultWidth;
+	const shownWidth = Math.min(
+		adjustListWidthUpward(sidebarWidth, listBounds),
+		listBounds.expandedMax
+	);
 	const openPanel = useChatStageOpenPanel();
 	const panelOpen = openPanel !== null;
 	const stageLayout = resolveStageLayout({
 		viewportWidth,
-		listWidth: sidebarWidth,
+		listWidth: shownWidth,
 		panelWidth: readPanelWidth(STAGE_LAYOUT.MIN_PANE_WIDTH),
 		panelOpen: fromL && panelOpen
 	});
@@ -162,14 +187,23 @@ export const SessionsListWrapper = ({
 	const maxListWidth =
 		fromL && panelOpen
 			? Math.min(
-					EXPANDED_MAX_WIDTH,
+					listBounds.expandedMax,
 					maxListWidthBesidePanel(viewportWidth)
 				)
-			: EXPANDED_MAX_WIDTH;
+			: listBounds.expandedMax;
+	// Beside an open pane the scaled floor may not fit: then the drag and the
+	// keys keep today's px band instead of a floor above their own maximum.
+	const expandedSnap = useMemo(
+		() => scaledExpandedSnap(listBounds, maxListWidth),
+		[listBounds, maxListWidth]
+	);
 
 	const effectiveWidth = railSnapped
 		? Math.min(sidebarWidth, STAGE_LAYOUT.RAIL_WIDTH)
-		: Math.min(sidebarWidth, maxListWidth);
+		: Math.min(
+				adjustListWidthUpward(sidebarWidth, expandedSnap),
+				maxListWidth
+			);
 
 	// Switch a bit earlier so text layout never reaches the broken/truncated range.
 	const isIconOnly = effectiveWidth < ICON_ONLY_THRESHOLD;
@@ -180,7 +214,7 @@ export const SessionsListWrapper = ({
 			if (panelOpen) {
 				setWidenedBesidePanel(next > STAGE_LAYOUT.RAIL_WIDTH);
 			}
-			setSidebarWidth(next);
+			setSavedWidth(next);
 			localStorage.setItem('sessionsList_width', next.toString());
 		},
 		[maxListWidth, panelOpen]
@@ -188,10 +222,13 @@ export const SessionsListWrapper = ({
 
 	// The rail's search button: back to the default column (Frank,
 	// 2026-11-17, "like the search in Meine Termine").
-	const handleWiden = useCallback(
-		() => handleResize(DEFAULT_LIST_WIDTH),
-		[handleResize]
-	);
+	// Widening goes back to the default rather than saving today's number, so
+	// the column keeps following the text size afterwards (#2933 review).
+	const handleWiden = useCallback(() => {
+		if (panelOpen) setWidenedBesidePanel(true);
+		setSavedWidth(null);
+		localStorage.removeItem('sessionsList_width');
+	}, [panelOpen]);
 	// Review (CodeRabbit): beside an open side pane a narrow screen (about
 	// 900-980 px) leaves the list less room than its text layout needs, so
 	// widening would stay a rail. The rail then offers no search button rather
@@ -220,6 +257,7 @@ export const SessionsListWrapper = ({
 					onResize={handleResize}
 					scrollTargetRef={listScrollRef}
 					maxWidth={maxListWidth}
+					expandedSnap={expandedSnap}
 				/>
 			</div>
 		);
@@ -245,6 +283,7 @@ export const SessionsListWrapper = ({
 				onResize={handleResize}
 				scrollTargetRef={listScrollRef}
 				maxWidth={maxListWidth}
+				expandedSnap={expandedSnap}
 			/>
 		</div>
 	);

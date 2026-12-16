@@ -1,13 +1,17 @@
 // @vitest-environment oriso-jsdom
 import React from 'react';
-import { cleanup, render, screen } from '@testing-library/react';
+import { act, cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, expect, it, vi } from 'vite-plus/test';
 import {
 	apiCreateCallShareLink,
 	apiUpdateCallShareLink
 } from '../../../api/apiCallShareLink';
-import { CallShareForCall, SHARE_LINK_RETRY_MS } from './CallShareForCall';
+import {
+	CallShareForCall,
+	SHARE_LINK_RETRY_MS,
+	SHARE_LINK_SLOW_RETRY_MS
+} from './CallShareForCall';
 import type { CallShareSettings } from './callShareSettings';
 
 vi.mock('../../../api/apiCallShareLink', () => ({
@@ -182,6 +186,39 @@ it('asks again when the call could not be shared yet', async () => {
 	}
 });
 
+/*
+ * #2902 review: the share button is the one place for the call's link
+ * (ORISO-ElementCall#239). A slow server at call start must not leave the
+ * counsellor without it for the whole call: after the quick attempts it keeps
+ * asking slowly, and at once when the window comes back into focus.
+ */
+it('keeps asking after the quick attempts, slowly and when the window is focused', async () => {
+	vi.useFakeTimers({ shouldAdvanceTime: true });
+	try {
+		vi.mocked(apiCreateCallShareLink).mockResolvedValue(null);
+		render(
+			<CallShareForCall sourceRoomId="!r:x" callId="c1" layout="phone" />
+		);
+		await vi.advanceTimersByTimeAsync(SHARE_LINK_RETRY_MS * 5);
+		const quick = vi.mocked(apiCreateCallShareLink).mock.calls.length;
+		expect(quick).toBe(5);
+
+		await vi.advanceTimersByTimeAsync(SHARE_LINK_SLOW_RETRY_MS);
+		expect(apiCreateCallShareLink).toHaveBeenCalledTimes(6);
+
+		vi.mocked(apiCreateCallShareLink).mockResolvedValue(link);
+		await act(async () => {
+			window.dispatchEvent(new Event('focus'));
+		});
+		expect(
+			await screen.findByRole('button', { name: 'calls.share.open' })
+		).toBeTruthy();
+		expect(apiCreateCallShareLink).toHaveBeenCalledTimes(7);
+	} finally {
+		vi.useRealTimers();
+	}
+});
+
 /* GroupCallWidget sits at z-index 10000; MUI's default layers would open behind it. */
 it.each(['phone', 'desktop'] as const)(
 	'opens the %s surface above the call window',
@@ -294,22 +331,27 @@ it('opens inside the fullscreen call and closes when fullscreen changes', async 
 });
 
 /*
- * #2215 review: with host chrome the call's header hands out the link, but
- * the temporary-account switch exists only here, so the panel stays where
- * the link may create one.
+ * #2900 (Frank, 8 Dec 2026): the button is the one place for the call's link,
+ * so it shows whatever the link's temporary account policy is.
  */
-it('stays reachable beside the header link when temporary accounts are allowed', async () => {
+it('shows the button when the link may create no temporary account', async () => {
+	vi.mocked(apiCreateCallShareLink).mockResolvedValue({
+		...link,
+		temporaryAccountAllowed: false
+	});
+	const onShownChange = vi.fn();
 	render(
 		<CallShareForCall
 			sourceRoomId="!r:x"
 			callId="c1"
 			layout="phone"
-			onlyForTemporaryAccounts
+			onShownChange={onShownChange}
 		/>
 	);
 	expect(
 		await screen.findByRole('button', { name: 'calls.share.open' })
 	).toBeTruthy();
+	expect(onShownChange).toHaveBeenLastCalledWith(true);
 });
 
 /* UserService#1662: the select offers only what platform and Träger allow. */
@@ -334,25 +376,6 @@ it('offers only the guest account modes the server allows', async () => {
 	]);
 });
 
-it('stays out of the way of the header link when no temporary account is possible', async () => {
-	vi.mocked(apiCreateCallShareLink).mockResolvedValue({
-		...link,
-		temporaryAccountAllowed: false
-	});
-	render(
-		<CallShareForCall
-			sourceRoomId="!r:x"
-			callId="c1"
-			layout="phone"
-			onlyForTemporaryAccounts
-		/>
-	);
-	await vi.waitFor(() => expect(apiCreateCallShareLink).toHaveBeenCalled());
-	expect(
-		screen.queryByRole('button', { name: 'calls.share.open' })
-	).toBeNull();
-});
-
 /* #211 review: the call keeps a place for the button only while it is there. */
 it('reports when the button comes, and when it goes again', async () => {
 	const onShownChange = vi.fn();
@@ -369,24 +392,4 @@ it('reports when the button comes, and when it goes again', async () => {
 	expect(onShownChange).toHaveBeenLastCalledWith(true);
 	view.unmount();
 	expect(onShownChange).toHaveBeenLastCalledWith(false);
-});
-
-it('reports no button when only temporary accounts would bring one', async () => {
-	vi.mocked(apiCreateCallShareLink).mockResolvedValue({
-		...link,
-		temporaryAccountAllowed: false
-	});
-	const onShownChange = vi.fn();
-	render(
-		<CallShareForCall
-			sourceRoomId="!r:x"
-			callId="c1"
-			layout="phone"
-			onlyForTemporaryAccounts
-			onShownChange={onShownChange}
-		/>
-	);
-	await vi.waitFor(() => expect(apiCreateCallShareLink).toHaveBeenCalled());
-	await new Promise((r) => setTimeout(r, 0));
-	expect(onShownChange).not.toHaveBeenCalledWith(true);
 });

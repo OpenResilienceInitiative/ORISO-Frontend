@@ -62,6 +62,32 @@ const staffAssurance =
 const securityAssurance =
 	'Мы никогда не спрашиваем Ваш пароль по электронной почте. Не передавайте эту ссылку никому.';
 
+/**
+ * Data-protection notice for invitees (US#1029), Art. 14 GDPR / § 16 KDG.
+ * PROVISIONAL, pending legal review (Daniel): Frank chose to ship this draft
+ * on 10 Dec 2026. This constant is the one place to swap the wording for
+ * this language; translated from the German source; pending human language review.
+ */
+const inviteDataNotice = {
+	heading: 'Информация о защите данных (Art. 14 GDPR / § 16 KDG)',
+	text: 'Ваше имя и рабочий адрес электронной почты передала нам организация {{dataControllerName}}, чтобы вы могли получить учётную запись на {{offeringName}}. Ответственность за эту обработку несёт {{dataControllerName}}. Мы используем эти данные только для того, чтобы отправить вам это приглашение и создать вашу учётную запись. Если вы не примете приглашение, данные приглашения будут удалены через 90 дней после истечения его срока. Вы имеете право на доступ, исправление, удаление, ограничение обработки и возражение, а также право подать жалобу в компетентный надзорный орган по защите данных.',
+	link: {
+		href: '{{privacyUrl}}',
+		label: 'Подробнее в политике конфиденциальности'
+	}
+};
+
+/**
+ * The same notice for `konto-einrichten`, the setup link for an account an
+ * administrator already created: the account stays, so this variant promises
+ * no deletion date and points to the privacy policy instead. Also PROVISIONAL,
+ * pending legal review (Daniel).
+ */
+const accountSetupDataNotice = {
+	...inviteDataNotice,
+	text: 'Ваше имя и рабочий адрес электронной почты передала нам организация {{dataControllerName}}, чтобы вы могли получить учётную запись на {{offeringName}}. Ответственность за эту обработку несёт {{dataControllerName}}. Мы используем эти данные, чтобы отправить вам это письмо и предоставить вам вашу учётную запись. Срок их хранения указан в политике конфиденциальности. Вы имеете право на доступ, исправление, удаление, ограничение обработки и возражение, а также право подать жалобу в компетентный надзорный орган по защите данных.'
+};
+
 const codeAssurance =
 	'Мы никогда не спрашиваем Ваш пароль по электронной почте. Не передавайте этот код никому.';
 
@@ -89,7 +115,7 @@ export const ru: Record<EmailId, EmailContent> = {
 	},
 
 	'neue-nachricht-beratung': {
-		subject: 'Новое сообщение на {{platformName}}',
+		subject: 'Новое сообщение в {{platformName}}',
 		preheader: 'Пожалуйста, войдите в систему.',
 		headline: 'Новое сообщение для Вас',
 		paragraphs: [
@@ -137,24 +163,13 @@ export const ru: Record<EmailId, EmailContent> = {
 	},
 
 	'termin': {
-		subject: 'Ваша встреча {{appointmentDate}}',
-		preheader:
-			'{{appointmentDate}}, {{appointmentTime}} — {{appointmentType}}.',
+		subject: 'Ваша встреча подтверждена',
+		preheader: 'Войдите, чтобы увидеть дату, время и место.',
 		headline: 'Ваша встреча подтверждена',
 		paragraphs: [
-			'Мы записали Вашу встречу. Готовиться не нужно — просто приходите такими, какие Вы есть.'
-		],
-		panel: [
-			{ label: 'Дата', value: '{{appointmentDate}}' },
-			{ label: 'Время', value: '{{appointmentTime}}' },
-			{ label: 'Формат', value: '{{appointmentType}}' },
-			{ label: 'Место', value: '{{locationName}}<br>{{locationAddress}}' }
+			'Мы записали Вашу встречу. Дату, время и место Вы увидите после входа.'
 		],
 		cta: { label: 'Посмотреть встречу', href: '{{appointmentUrl}}' },
-		secondaryAction: {
-			label: 'Открыть адрес на карте',
-			href: '{{mapUrl}}'
-		},
 		footnote:
 			'За 24 часа до встречи Вы получите напоминание. Отменить можно в любой момент.',
 		assurance,
@@ -307,7 +322,7 @@ export const ru: Record<EmailId, EmailContent> = {
 	},
 
 	'rueckmeldung': {
-		subject: 'Новое сообщение на {{platformName}}',
+		subject: 'Новое сообщение в {{platformName}}',
 		preheader: 'Пожалуйста, войдите в систему.',
 		headline: 'Новый отклик в профессиональном обмене',
 		paragraphs: [
@@ -322,7 +337,7 @@ export const ru: Record<EmailId, EmailContent> = {
 	},
 
 	'mitteilung': {
-		subject: 'Новое сообщение на {{platformName}}',
+		subject: 'Новое сообщение в {{platformName}}',
 		preheader: 'Пожалуйста, войдите в систему.',
 		headline: '{{messageHeadline}}',
 		paragraphs: ['{{messageBody}}'],
@@ -345,6 +360,7 @@ export const ru: Record<EmailId, EmailContent> = {
 		cta: { label: 'Выбрать пароль', href: '{{setupUrl}}' },
 		footnote:
 			'Если Вы не ожидали эту настройку, не используйте ссылку и обратитесь к администратору.',
+		dataNotice: accountSetupDataNotice,
 		assurance: securityAssurance,
 		footer: {
 			...securityFooter,
@@ -459,6 +475,10 @@ export const ru: Record<EmailId, EmailContent> = {
 		paragraphs: [],
 		authoredBody: { html: '{{bodyHtml}}', text: '{{bodyText}}' },
 		actionSlot: '{{ctaBlock}}',
+		// US#1029: UserService fills this with the notice below for an
+		// invitation only; a plain notice in this frame gets nothing.
+		dataNotice: inviteDataNotice,
+		dataNoticeSlot: '{{dataNoticeBlock}}',
 		assuranceSlot: '{{assuranceBlock}}',
 		footer: {
 			...securityFooter,
@@ -569,7 +589,7 @@ export const ru: Record<EmailId, EmailContent> = {
 			'{{proposerName}} предлагает новое время для одной из Ваших встреч.',
 		headline: 'Предложение перенести встречу',
 		paragraphs: [
-			'{{proposerName}} предлагает перенести Вашу встречу с {{currentDate}} в {{currentTime}} на {{proposedDate}} в {{proposedTime}}.',
+			'{{proposerName}} предлагает перенести одну из Ваших встреч. Текущее и предложенное время Вы увидите в календаре после входа.',
 			'Вы можете принять или отклонить предложение в календаре. До тех пор встреча остаётся на месте.'
 		],
 		cta: { label: 'Открыть в календаре', href: '{{calendarUrl}}' },

@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { useEffect, useRef } from 'react';
+import { useCallback } from 'react';
 import { Box, Typography, useMediaQuery } from '@mui/material';
 import MicRoundedIcon from '@mui/icons-material/MicRounded';
 import MicOffRoundedIcon from '@mui/icons-material/MicOffRounded';
@@ -58,10 +58,27 @@ export const VideoCheck = ({
 }: VideoCheckProps) => {
 	const copy = useCallEntryCopy();
 	const phone = useMediaQuery('(max-width: 599.95px)');
-	const videoRef = useRef<HTMLVideoElement>(null);
-	useEffect(() => {
-		if (videoRef.current) videoRef.current.srcObject = stream ?? null;
-	}, [stream, cameraOn]);
+	/*
+	 * Dev, Frank 2026-12-05: the preview sometimes stayed dark until the
+	 * camera was switched off and on again. That remounts this element, so
+	 * the stream is attached whenever the element appears or the stream
+	 * changes (a callback ref, not an effect that only watched the props),
+	 * and playback is started explicitly instead of trusting `autoPlay`.
+	 */
+	const attachVideo = useCallback(
+		(video: HTMLVideoElement | null) => {
+			if (!video) return;
+			if (video.srcObject !== (stream ?? null)) {
+				video.srcObject = stream ?? null;
+			}
+			try {
+				void video.play?.()?.catch?.(() => undefined);
+			} catch {
+				/* jsdom and old browsers: autoPlay still applies. */
+			}
+		},
+		[stream]
+	);
 
 	return (
 		<Box data-testid="video-check">
@@ -89,7 +106,7 @@ export const VideoCheck = ({
 				{cameraOn && stream && (
 					<Box
 						component="video"
-						ref={videoRef}
+						ref={attachVideo}
 						autoPlay
 						muted
 						playsInline
@@ -175,14 +192,21 @@ export const VideoCheck = ({
 						color: '#fff'
 					}}
 				>
+					{/* Larger since the identity block no longer repeats it
+					    (Frank, 2026-12-05). */}
 					{face ? (
-						face(22)
+						face(28)
 					) : (
-						<AnimalAvatar
-							avatar={avatar}
-							size={22}
-							outline={false}
-						/>
+						<Box
+							data-testid="video-chip-avatar"
+							sx={{ display: 'flex' }}
+						>
+							<AnimalAvatar
+								avatar={avatar}
+								size={28}
+								outline={false}
+							/>
+						</Box>
 					)}
 					{micOn ? (
 						<MicLevelMeter

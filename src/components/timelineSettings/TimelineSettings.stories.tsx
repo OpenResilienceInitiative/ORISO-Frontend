@@ -2,7 +2,10 @@ import * as React from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, userEvent, waitFor, within } from 'storybook/test';
 import { TimelineSettings } from './TimelineSettings';
-import { TimelineSettingsPreview } from './TimelineSettingsPreview';
+import EventOutlinedIcon from '@mui/icons-material/EventOutlined';
+import { ProfileCard } from '../profile/ProfileCard';
+import '../profile/profile.styles';
+import '../app/authenticatedApp.styles.scss';
 import {
 	TIMELINE_SETTING_OPTIONS,
 	TIMELINE_SETTINGS_VERSION,
@@ -69,9 +72,21 @@ const meta = {
 		return () => timelineSettingsStore.resetForTests();
 	},
 	decorators: [
+		// As in the profile: the shared card shell with its header icon
+		// (profileSettings.routes.ts mounts the card with EventOutlined).
 		(Story) => (
-			<div style={{ maxWidth: 480, padding: 16 }}>
-				<Story />
+			<div
+				className="profile"
+				style={{
+					padding: 16,
+					background: 'var(--m3-surface, #fdf8f8)'
+				}}
+			>
+				<div className="profile__cards" style={{ maxWidth: 560 }}>
+					<ProfileCard icon={EventOutlinedIcon}>
+						<Story />
+					</ProfileCard>
+				</div>
 			</div>
 		)
 	],
@@ -142,19 +157,16 @@ export const DesktopDark: Story = {
 	globals: { scheme: 'dark' }
 };
 
-/** Controls: pick any combination; the card, its hints and the sketch follow. */
+/** Controls: pick any combination; the card and its hints follow. */
 export const Playground: Story = {
 	name: 'Playground — any combination via controls',
 	args: { scrollModel: 'single', reveal: 'half', pastDate: 'line' } as any
 };
 
 export const HintsFollowTheChoice: Story = {
-	name: 'Every option explains itself and redraws the sketch',
+	name: 'Every option explains itself',
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
-		const preview = canvasElement.querySelector(
-			'[data-cy="timeline-settings-preview"]'
-		) as HTMLElement;
 		await expect(
 			canvas.getByText(/eigenen Bereich/, { selector: 'p' })
 		).toBeVisible();
@@ -162,78 +174,58 @@ export const HintsFollowTheChoice: Story = {
 			canvas.getByRole('button', { name: /einer Zeitleiste/ })
 		);
 		await expect(canvas.getByText(/Linie „Jetzt“/)).toBeVisible();
-		await waitFor(() =>
-			expect(preview).toHaveAttribute('data-scroll-model', 'single')
-		);
 		await userEvent.click(
 			canvas.getByRole('button', { name: /Fast alles/ })
 		);
 		await expect(canvas.getByText(/fast die ganze Liste/)).toBeVisible();
-		await waitFor(() =>
-			expect(preview).toHaveAttribute('data-reveal', 'most')
-		);
 		await userEvent.click(
 			canvas.getByRole('button', { name: /eigenen Zeile/ })
 		);
 		await expect(
 			canvas.getByText(/in einer eigenen Zeile\./)
 		).toBeVisible();
-		await waitFor(() =>
-			expect(preview).toHaveAttribute('data-past-date', 'line')
-		);
 	}
 };
 
-/** The sketch for all 24 combinations (2 layouts × 4 reveals × 3 dates). */
+/** All 24 combinations (2 layouts × 4 reveals × 3 dates), chosen and stored. */
 export const AllCombinations: Story = {
-	name: 'All option combinations (sketch)',
-	render: () => (
-		<div
-			style={{
-				display: 'grid',
-				gridTemplateColumns: 'repeat(auto-fill, minmax(104px, 1fr))',
-				gap: 12,
-				maxWidth: 960,
-				fontSize: 11,
-				color: 'var(--m3-on-surface-variant)'
-			}}
-		>
-			{TIMELINE_SETTING_OPTIONS.scrollModel.flatMap((scrollModel) =>
-				TIMELINE_SETTING_OPTIONS.reveal.flatMap((reveal) =>
-					TIMELINE_SETTING_OPTIONS.pastDate.map((pastDate) => (
-						<figure
-							key={`${scrollModel}-${reveal}-${pastDate}`}
-							style={{ margin: 0 }}
-						>
-							<TimelineSettingsPreview
-								settings={{ scrollModel, reveal, pastDate }}
-							/>
-							<figcaption style={{ marginTop: 4 }}>
-								{scrollModel} · {reveal} · {pastDate}
-							</figcaption>
-						</figure>
-					))
-				)
-			)}
-		</div>
-	),
-	decorators: [(Story) => <Story />],
+	name: 'All option combinations are chosen and stored',
 	play: async ({ canvasElement }) => {
-		await expect(
-			canvasElement.querySelectorAll(
-				'[data-cy="timeline-settings-preview"]'
-			)
-		).toHaveLength(24);
+		for (const scrollModel of TIMELINE_SETTING_OPTIONS.scrollModel) {
+			for (const reveal of TIMELINE_SETTING_OPTIONS.reveal) {
+				for (const pastDate of TIMELINE_SETTING_OPTIONS.pastDate) {
+					const combination = { scrollModel, reveal, pastDate };
+					for (const [key, value] of Object.entries(combination)) {
+						const tile = canvasElement.querySelector(
+							`[data-cy="timelineSettings-${key}-${value}"]`
+						);
+						if (!(tile instanceof HTMLElement)) {
+							throw new Error(`missing tile ${key}=${value}`);
+						}
+						if (tile.getAttribute('aria-pressed') !== 'true') {
+							await userEvent.click(tile);
+						}
+						await waitFor(() =>
+							expect(tile).toHaveAttribute('aria-pressed', 'true')
+						);
+					}
+					await waitFor(() =>
+						expect(
+							timelineSettingsStore.getState().settings
+						).toMatchObject(combination)
+					);
+				}
+			}
+		}
 	}
-};
-
-export const AllCombinationsDark: Story = {
-	...AllCombinations,
-	name: 'All option combinations (sketch), dark',
-	globals: { scheme: 'dark' }
 };
 
 export const Phone320: Story = {
 	name: 'Phone 320 px',
 	globals: { viewport: { value: 'phone320' } }
+};
+
+export const Phone320Dark: Story = {
+	name: 'Phone 320 px, dark',
+	globals: { viewport: { value: 'phone320' }, scheme: 'dark' }
 };

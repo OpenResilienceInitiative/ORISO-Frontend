@@ -58,6 +58,10 @@ export const resolveConversationFeatureSettings = (
 		} else {
 			// Legacy flat responses were restrictions, never permission to lift a parent cap.
 			const own = agency?.[key];
+			if (key === 'featureMultipleSupervisorsEnabled') {
+				result[key] = tenant?.[key] === true && own === true;
+				continue;
+			}
 			if (result[key] === false || own === false) result[key] = false;
 			else if (own === true) result[key] = true;
 		}

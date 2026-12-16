@@ -29,6 +29,11 @@ import { getIconForAttachmentType } from './messageHelpers';
 import { AttachmentCard } from './AttachmentCard';
 import { AttachmentGate, AttachmentGateStatus } from './AttachmentGate';
 import { VoicePlayer } from '../voicePlayer/VoicePlayer';
+import {
+	galleryItem,
+	imageGalleryAttributes
+} from '../imageViewer/imageGallery';
+import { useImageViewerLauncher } from '../imageViewer/useImageViewerLauncher';
 import type { ChatAttachment, ChatFile } from './chatAttachmentTypes';
 import { voiceDurationMsFromFileName } from '../../utils/voiceMessageFileName';
 import {
@@ -421,6 +426,24 @@ const MessageAttachmentContent = ({
 		</span>
 	);
 
+	// Full-screen viewer: the preview opens it, stepping through the other
+	// images of the same conversation that already show a preview.
+	const { open: openViewer, viewer: imageViewer } = useImageViewerLauncher();
+	const previewAction = (src: string) => {
+		const item = galleryItem({
+			src,
+			title: props.attachment.title,
+			fileName: props.file.name
+		});
+		return {
+			label: translate('attachments.viewer.open', {
+				name: props.attachment.title
+			}),
+			attributes: imageGalleryAttributes(item),
+			onOpen: (trigger: HTMLButtonElement) => openViewer(trigger, item)
+		};
+	};
+
 	const sizeBytes = props.attachment.size;
 	const locale = (i18n?.language || i18n?.resolvedLanguage)?.split('@')[0];
 	const fileMeta = (
@@ -600,6 +623,11 @@ const MessageAttachmentContent = ({
 							? renderImagePreview(imageUrl)
 							: undefined
 					}
+					previewAction={
+						showImagePreview && imageUrl
+							? previewAction(imageUrl)
+							: undefined
+					}
 				/>
 			) : // Encrypted file - clickable to decrypt/download
 			encryptedFile && attachmentStatus === DECRYPTION_FINISHED ? (
@@ -620,6 +648,11 @@ const MessageAttachmentContent = ({
 					preview={
 						showImagePreview
 							? renderImagePreview(encryptedFile)
+							: undefined
+					}
+					previewAction={
+						showImagePreview
+							? previewAction(encryptedFile)
 							: undefined
 					}
 				/>
@@ -655,6 +688,7 @@ const MessageAttachmentContent = ({
 					}
 				/>
 			)}
+			{imageViewer}
 		</>
 	);
 };
