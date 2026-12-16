@@ -180,6 +180,3 @@ export const MobileOverflowFollowsTheSetting: Story = {
 		await userEvent.keyboard('{Escape}');
 	}
 };
-
-// Off and on again in one toolbar, button working after: "Button Off And On
-// Again In The Same Editor" in TipTapComposer.platformFormats.stories.tsx.

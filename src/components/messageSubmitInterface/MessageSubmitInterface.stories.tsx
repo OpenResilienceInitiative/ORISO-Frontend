@@ -1376,10 +1376,7 @@ export const ArchivedCase: Story = {
  * The recipient picker exists only in the event chat type (a self-help
  * group's chat, ADR-006 SELF_HELP). Product owner, 11 Dec 2026: "This menu
  * only makes sense for the event chat type … take it out everywhere else."
- * The next three stories show composers without it. That it stays away once
- * the roster has settled is tested in jsdom: audienceSelectorVisibility.test.ts
- * and groupAudienceHydration.integration.test.tsx (supervision composer,
- * colleagues chat).
+ * The next three stories show composers without it.
  */
 export const Supervisor: Story = {
 	name: 'Supervisor aside — no recipient picker',

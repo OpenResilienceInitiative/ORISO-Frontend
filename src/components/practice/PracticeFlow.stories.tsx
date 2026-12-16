@@ -846,8 +846,6 @@ export const MailCounsellingSkip: Story = {
 	}
 };
 
-// With the team chat on, the Einführung walks the same nine steps (FE#2491):
-// PracticeFlow.integration.test.tsx runs it with the team chat on and off.
 export const IntroductionEnded: Story = {
 	name: 'The step X ends an interrupted Einführung · desktop',
 	play: async ({ canvas }) => {
@@ -1418,8 +1416,7 @@ const liveChatStorage = () =>
 
 /**
  * The Live-Chat tour starts at the profile switch and offers placing it in
- * the rail after the chat. Moving it there is walked in
- * PracticeFlow.integration.test.tsx; here the step is skipped or the run ends.
+ * the rail after the chat; these stories skip that step or end the run there.
  */
 const practiseLiveChat =
 	({ skipEndConfirmation = false, stopAtSidebar = false } = {}): NonNullable<
@@ -1594,9 +1591,6 @@ export const LiveChatWithProfileSwitch: Story = {
 	},
 	play: practiseLiveChat({ stopAtSidebar: true })
 };
-
-// A rail saved outside practice: the tour still starts at the profile switch
-// (PracticeFlow.integration.test.tsx, "even with the rail saved").
 
 export const LiveChatSkipOpenConfirmation: Story = {
 	...LiveChatWithProfileSwitch,

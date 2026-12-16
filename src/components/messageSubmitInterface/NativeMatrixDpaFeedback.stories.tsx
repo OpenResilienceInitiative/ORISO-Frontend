@@ -19,9 +19,7 @@ function NativeJoinFeedback({ unavailable }: { unavailable: boolean }) {
 	const [failedMessage, setFailedMessage] = useState(false);
 	const [session] = useState(buildMockGroupSession);
 	// Synthetic SDK error injection, not a running Synapse module. The public
-	// SDK HTTP parser and production transport are covered by the integration
-	// test, which also checks the German and English titles and what an
-	// ordinary failure on retry does (nativeMatrixDpaFeedback.integration.test).
+	// SDK HTTP parser and production transport are covered by the integration test.
 	const [transport] = useState(() =>
 		Object.assign(buildMockMatrixClientService([]), {
 			sendMessage: async () => {
