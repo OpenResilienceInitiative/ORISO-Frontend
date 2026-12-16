@@ -750,7 +750,11 @@ export const Registration = () => {
 		const acceptedPolicy =
 			awaitingLogin?.groupInviteConsent ?? inviteConsentRef.current;
 		const enterApp = async () => {
-			if (groupJoin && acceptedPolicy?.agencyId === mergedData.agency?.id)
+			if (
+				groupJoin &&
+				acceptedPolicy &&
+				acceptedPolicy.agencyId === mergedData.agency?.id
+			)
 				rememberGroupInviteJoin(groupJoin.chatId, acceptedPolicy);
 			markHandoverMilestone('signedIn');
 			/* Best-effort, every one of them: Web Storage throws when

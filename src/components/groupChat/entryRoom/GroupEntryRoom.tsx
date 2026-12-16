@@ -1,5 +1,12 @@
 import * as React from 'react';
-import { useCallback, useContext, useEffect, useRef, useState } from 'react';
+import {
+	useCallback,
+	useContext,
+	useEffect,
+	useLayoutEffect,
+	useRef,
+	useState
+} from 'react';
 import { Navigate, useNavigate, useParams } from 'react-router-dom';
 import { Box, Typography } from '@mui/material';
 import { Loading } from '../../app/Loading';
@@ -371,11 +378,13 @@ const ClientGroupEntryRoom = () => {
 	);
 	const over = isGroupCircleOver({ active, endsAt });
 	const continueInvite = useRef(handleJoin);
-	continueInvite.current = () => {
-		if (!invite || !canUseInvite || over || joinBlocked) return false;
-		setRecordedPolicy(invite.binding);
-		return handleJoin();
-	};
+	useLayoutEffect(() => {
+		continueInvite.current = () => {
+			if (!invite || !canUseInvite || over || joinBlocked) return false;
+			setRecordedPolicy(invite.binding);
+			return handleJoin();
+		};
+	}, [invite, canUseInvite, over, joinBlocked, handleJoin]);
 	const inviteSaveStarted = useRef(false);
 	const mounted = useRef(false);
 	useEffect(() => {
@@ -389,21 +398,22 @@ const ClientGroupEntryRoom = () => {
 		if (!invite || !invitePending || !item || inviteSaveStarted.current)
 			return;
 		if (callerBan === 'PENDING') return;
-		if (over || joinBlocked || invite.agencyId !== agencyId) {
-			forgetGroupInviteJoin(chatId);
-			setInvitePending(false);
-			return;
-		}
-		if (!readable) return;
-		if (!canUseInvite || !readGroupInviteJoin(chatId)) {
-			forgetGroupInviteJoin(chatId);
-			setInvitePending(false);
-			return;
-		}
+		const canEnter = !over && !joinBlocked && invite.agencyId === agencyId;
+		if (canEnter && !readable) return;
+
 		inviteSaveStarted.current = true;
-		void record()
-			.then(() => {
-				if (!mounted.current || !readGroupInviteJoin(chatId)) return;
+		const confirmation =
+			canEnter && canUseInvite && readGroupInviteJoin(chatId)
+				? record().then(() => true)
+				: Promise.resolve(false);
+		void confirmation
+			.then((confirmed) => {
+				if (
+					!confirmed ||
+					!mounted.current ||
+					!readGroupInviteJoin(chatId)
+				)
+					return;
 				void continueInvite.current();
 			})
 			.catch(() => {

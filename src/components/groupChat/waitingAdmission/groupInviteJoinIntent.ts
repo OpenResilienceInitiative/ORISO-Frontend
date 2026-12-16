@@ -1,3 +1,4 @@
+import { isString } from 'lodash';
 import type { ConsentTextData } from '../../../api/apiGetConsentText';
 import { consentBindingKey } from '../../registration/accountData/consentAcceptance';
 import { getCurrentAuthSubject } from '../../sessionCookie/currentAuthSubject';
@@ -51,7 +52,7 @@ export const readGroupInviteJoin = (
 			intent?.subject !== subject ||
 			intent.chatId !== chatId ||
 			!Number.isInteger(intent.agencyId) ||
-			typeof intent.binding !== 'string' ||
+			!isString(intent.binding) ||
 			age < 0 ||
 			age > MAX_AGE_MS
 		) {
