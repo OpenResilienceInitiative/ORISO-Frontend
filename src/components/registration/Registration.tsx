@@ -317,7 +317,9 @@ export const Registration = () => {
 	});
 	/* Someone joining the group through the steps sees the group's words
 	   while the registration runs, not the counselling enquiry's (#1499). */
-	const groupJoinHandoverCopy = useGroupJoinHandoverCopy();
+	const groupJoinHandoverCopy = useGroupJoinHandoverCopy(
+		inviteEntry === 'entry'
+	);
 	/* The entry opens on 0a (temporary join); "Konto anlegen" leads to 0b. */
 	const [inviteWithAccount, setInviteWithAccount] = useState<boolean>(false);
 	const [inviteRefused, setInviteRefused] = useState<boolean>(false);
@@ -725,7 +727,7 @@ export const Registration = () => {
 	const inviteConsentRef = useRef<GroupInviteConsent>();
 	const onRegisterClick = useCallback(() => {
 		// Prevent multiple clicks
-		if (isRegistering) {
+		if (isRegistrationSubmitting()) {
 			return;
 		}
 
@@ -956,7 +958,6 @@ export const Registration = () => {
 		addNotification,
 		t,
 		locale,
-		isRegistering,
 		availableSteps,
 		registrationConsultingType,
 		location.search,

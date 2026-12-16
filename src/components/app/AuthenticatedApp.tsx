@@ -251,7 +251,9 @@ export const AuthenticatedApp = ({
 		const chatId = Number(parseGroupChatInviteId(invite)?.seriesId);
 		return postRegForGroup && Boolean(readGroupInviteJoin(chatId));
 	});
-	const groupJoinHandoverCopy = useGroupJoinHandoverCopy();
+	const groupJoinHandoverCopy = useGroupJoinHandoverCopy(
+		autoContinueGroupJoin
+	);
 
 	useEffect(() => {
 		// CRITICAL: Clear ALL old notifications on app mount (prevents phantom call notifications!)
