@@ -2514,6 +2514,15 @@ export const HandOverCases: Story = {
 			const confirm = dialog.getByRole('button', {
 				name: 'Übergabe anbieten'
 			});
+			await expect(confirm).toBeDisabled();
+			const explanation = dialog.getByRole('textbox', {
+				name: /Begründung .*Pflicht/
+			});
+			await expect(explanation).toBeRequired();
+			await userEvent.type(
+				explanation,
+				'Ich bin nächste Woche im Urlaub.'
+			);
 			await expect(confirm).toBeEnabled();
 			await userEvent.click(confirm);
 		});

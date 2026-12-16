@@ -7095,7 +7095,7 @@
 					"intro": "Offer to hand one of your cases over to Alex. Then request access to one of Alex’s cases. In a real handover, you remain responsible until the required approvals are in. The cases and people here are fictional."
 				},
 				"practiceOffer": {
-					"intro": "Open “Add or hand over” (+) in the chat header and choose “Hand over consultation”. Pick Alex and a reason, then click “Send handover offer”."
+					"intro": "Open “Add or hand over” (+) in the chat header and choose “Hand over consultation”. Pick Alex and a reason. If an explanation is required, use a made-up example. Click “Send handover offer”."
 				},
 				"practiceOfferPending": {
 					"title": "Offer sent",
