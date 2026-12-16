@@ -45,7 +45,7 @@ vi.mock('../supervisorDialog/SupervisorDialog', () => ({
 		<div data-testid="handover-dialog">
 			<div data-testid="selected-person">{props.selectedId}</div>
 			<div data-testid="selected-reason">{props.reason}</div>
-			<button onClick={() => props.onSelect('recipient-1')}>
+			<button onClick={() => props.onSelect(props.candidates[0].id)}>
 				person
 			</button>
 			<button onClick={() => props.onReasonChange('OTHER_EMERGENCY')}>
@@ -312,29 +312,67 @@ describe('AskerInfoAssign owner handover', () => {
 		).not.toHaveProperty('explanation');
 	});
 
-	it('never retries an offer for a recipient missing from the refreshed list', async () => {
-		vi.mocked(apiCreateCaseHandoverOffer).mockRejectedValueOnce(
-			new Error('NETWORK')
-		);
-		renderAssign();
-		const open = () =>
-			fireEvent.click(
-				screen.getByRole('button', { name: 'caseHandover.offer.open' })
-			);
-		open();
-		fireEvent.click(await screen.findByText('person'));
-		fireEvent.click(screen.getByText('reason'));
-		fireEvent.click(screen.getByText('confirm'));
-		await screen.findByRole('alert');
-		fireEvent.click(screen.getByText('close-dialog'));
-		vi.mocked(apiGetCaseHandoverRecipients).mockResolvedValue([]);
-		open();
-		expect((await screen.findByTestId('selected-person')).textContent).toBe(
-			''
-		);
-		fireEvent.click(screen.getByText('confirm'));
-		expect(apiCreateCaseHandoverOffer).toHaveBeenCalledTimes(1);
-	});
+	it.each([true, false])(
+		'restores a draft only for the same eligible recipient (still listed: %s)',
+		async (stillListed) => {
+			vi.mocked(apiGetCaseHandoverReasons).mockResolvedValue([
+				{
+					code: 'PLANNED_ABSENCE',
+					label: 'Planned absence',
+					clientConsentRequired: false,
+					explanationLevel: 'OPTIONAL'
+				}
+			]);
+			vi.mocked(apiCreateCaseHandoverOffer)
+				.mockRejectedValueOnce(new Error('NETWORK'))
+				.mockRejectedValueOnce(new Error('NETWORK'));
+			renderAssign();
+			const open = () =>
+				fireEvent.click(
+					screen.getByRole('button', {
+						name: 'caseHandover.offer.open'
+					})
+				);
+			open();
+			fireEvent.click(await screen.findByText('person'));
+			fireEvent.click(screen.getByText('planned'));
+			fireEvent.change(screen.getByRole('textbox'), {
+				target: { value: 'For first recipient' }
+			});
+			fireEvent.click(screen.getByText('confirm'));
+			await screen.findByRole('alert');
+			fireEvent.click(screen.getByText('close-dialog'));
+			if (!stillListed) {
+				vi.mocked(apiGetCaseHandoverRecipients).mockResolvedValue([
+					{
+						consultantId: 'recipient-2',
+						displayName: 'Another colleague'
+					}
+				]);
+			}
+			open();
+			expect(
+				(await screen.findByTestId('selected-person')).textContent
+			).toBe(stillListed ? 'recipient-1' : '');
+			expect(
+				(screen.getByRole('textbox') as HTMLTextAreaElement).value
+			).toBe(stillListed ? 'For first recipient' : '');
+			if (!stillListed) {
+				fireEvent.click(screen.getByText('confirm'));
+				expect(apiCreateCaseHandoverOffer).toHaveBeenCalledTimes(1);
+				fireEvent.click(screen.getByText('person'));
+			}
+			fireEvent.click(screen.getByText('confirm'));
+			await screen.findByRole('alert');
+			const [first, retry] = vi.mocked(apiCreateCaseHandoverOffer).mock
+				.calls;
+			if (stillListed) expect(retry[1]).toEqual(first[1]);
+			else {
+				expect(retry[1].targetConsultantId).toBe('recipient-2');
+				expect(retry[1]).not.toHaveProperty('explanation');
+			}
+		}
+	);
 
 	it('keeps the request identity and reloads ownership only after authoritative completion', async () => {
 		const reload = vi.fn();

@@ -57,6 +57,8 @@ export const isWithdrawableOfferStatus = (status: string) =>
 	status === 'PENDING_RECIPIENT_ACCEPTANCE' ||
 	status === 'PENDING_CLIENT_CONSENT';
 
+const emptyDraft = { selectedId: '', reasonCode: '', explanation: '' };
+
 /**
  * The owner's "Beratung übergeben" offer for the active session: load the
  * form, submit a guarded offer, follow its status and withdraw it.
@@ -78,9 +80,8 @@ export const useCaseHandoverOffer = () => {
 	const [offerStatus, setOfferStatus] = useState<CaseHandoverStatus>();
 	const [candidates, setCandidates] = useState<SupervisorDialogPerson[]>([]);
 	const [reasons, setReasons] = useState<CaseHandoverReason[]>([]);
-	const [selectedId, setSelectedId] = useState('');
-	const [reasonCode, setReasonCode] = useState('');
-	const [explanation, setExplanation] = useState('');
+	const [draft, setDraft] = useState(emptyDraft);
+	const { selectedId, reasonCode, explanation } = draft;
 	const generationRef = useRef(0);
 	const sequenceRef = useRef(0);
 	// Form loads count on their own: a status refresh or a submit must not
@@ -177,20 +178,27 @@ export const useCaseHandoverOffer = () => {
 					}
 				}))
 			);
-			// A saved retry target can have left the team while the form was closed.
-			setSelectedId((id) =>
-				people?.some((person) => person.consultantId === id) ? id : ''
-			);
 			setReasons(nextReasons || []);
-			setReasonCode((selectedReason) =>
-				nextReasons?.some(
-					(reason) =>
-						reason.code === selectedReason &&
-						isOfferableReason(reason)
-				)
-					? selectedReason
-					: ''
-			);
+			// A retry can only reuse the explanation for the same eligible recipient and reason.
+			setDraft((current) => {
+				const recipient = people?.find(
+					(person) => person.consultantId === current.selectedId
+				);
+				const reason = nextReasons?.find(
+					(entry) =>
+						entry.code === current.reasonCode &&
+						isOfferableReason(entry)
+				);
+				return {
+					selectedId: recipient?.consultantId ?? '',
+					reasonCode: reason?.code ?? '',
+					explanation:
+						recipient &&
+						caseHandoverExplanationLevel(reason) !== 'OFF'
+							? current.explanation
+							: ''
+				};
+			});
 		} catch (loadError) {
 			if (
 				generation === generationRef.current &&
@@ -220,37 +228,31 @@ export const useCaseHandoverOffer = () => {
 		// A load cut off by an earlier close never clears this itself.
 		setLoading(false);
 		setOpen(true);
-		setExplanation('');
 		setError('');
 		setStatus(undefined);
 		setOfferStatus(undefined);
-		if (identity) {
-			const retained = getCaseHandoverOperation(identity);
-			if (retained?.status) {
-				// Provisional only: nothing tracked the offer while the dialog
-				// was closed, so the colleague may have answered meanwhile.
-				setOfferStatus(retained.status);
-				setSelectedId(retained.targetConsultantId || '');
-				setReasonCode(retained.reasonCode);
-				const retainedRequestId = retained.status.requestId;
-				if (
-					retainedRequestId &&
-					!terminalOfferStatus(retained.status.status)
-				)
-					void refreshOfferStatus(retainedRequestId);
-				return;
-			}
-			if (retained) {
-				setSelectedId(retained.targetConsultantId || '');
-				setReasonCode(retained.reasonCode);
-				setExplanation(retained.explanation);
-			} else {
-				setSelectedId('');
-				setReasonCode('');
-			}
-		} else {
-			setSelectedId('');
-			setReasonCode('');
+		const retained = identity
+			? getCaseHandoverOperation(identity)
+			: undefined;
+		setDraft(
+			retained
+				? {
+						selectedId: retained.targetConsultantId ?? '',
+						reasonCode: retained.reasonCode,
+						explanation: retained.status ? '' : retained.explanation
+					}
+				: emptyDraft
+		);
+		if (retained?.status) {
+			// The colleague may have answered while the dialog was closed.
+			setOfferStatus(retained.status);
+			const retainedRequestId = retained.status.requestId;
+			if (
+				retainedRequestId &&
+				!terminalOfferStatus(retained.status.status)
+			)
+				void refreshOfferStatus(retainedRequestId);
+			return;
 		}
 		void loadForm();
 	};
@@ -332,9 +334,7 @@ export const useCaseHandoverOffer = () => {
 		setStatus(undefined);
 		setOfferStatus(undefined);
 		setCandidates([]);
-		setExplanation('');
-		setSelectedId('');
-		setReasonCode('');
+		setDraft(emptyDraft);
 		submittingRef.current = false;
 		return () => {
 			generationRef.current += 1;
@@ -489,15 +489,24 @@ export const useCaseHandoverOffer = () => {
 		reasonCode,
 		explanationLevel,
 		explanation,
-		setExplanation,
-		setSelectedId: (id: string) => {
-			if (selectedId && id !== selectedId) setExplanation('');
-			setSelectedId(id);
-		},
-		setReasonCode: (code: string) => {
-			if (code !== reasonCode) setExplanation('');
-			setReasonCode(code);
-		},
+		setExplanation: (value: string) =>
+			setDraft((current) => ({ ...current, explanation: value })),
+		setSelectedId: (id: string) =>
+			setDraft((current) => ({
+				...current,
+				selectedId: id,
+				explanation:
+					current.selectedId && current.selectedId !== id
+						? ''
+						: current.explanation
+			})),
+		setReasonCode: (code: string) =>
+			setDraft((current) => ({
+				...current,
+				reasonCode: code,
+				explanation:
+					current.reasonCode !== code ? '' : current.explanation
+			})),
 		handleOpen,
 		handleClose,
 		loadForm,
