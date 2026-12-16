@@ -724,7 +724,7 @@ export const Registration = () => {
 		registrationData?.mainTopic?.id
 	]);
 
-	const inviteConsentRef = useRef<GroupInviteConsent>();
+	const inviteConsentRef = useRef<GroupInviteConsent | undefined>(undefined);
 	const onRegisterClick = useCallback(() => {
 		// Prevent multiple clicks
 		if (isRegistrationSubmitting()) {
