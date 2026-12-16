@@ -472,12 +472,19 @@ $sender-name-drop: 3px;
 	// had no effect on these statically positioned flex items.
 
 	&__visibilityChip {
-		// Like the avatar frame, this canvas-coloured edge cuts into the bubble.
-		border: $chat-avatar-frame-border-width solid
-			var(--m3-surface-container-lowest, #fff);
+		// The two background layers paint the pill and the avatar-style cutout.
+		--visibility-chip-fill: var(--m3-surface-container-highest, #e4e2e2);
+
+		border: $chat-avatar-frame-border-width solid transparent;
 		border-radius: 40px;
-		background: var(--m3-surface-container-highest) padding-box;
-		color: var(--m3-on-surface-variant);
+		background:
+			linear-gradient(
+					var(--visibility-chip-fill),
+					var(--visibility-chip-fill)
+				)
+				padding-box,
+			var(--m3-surface-container-lowest, #ffffff) border-box;
+		color: var(--m3-on-surface-variant, #444748);
 		min-inline-size: 50px;
 		block-size: var(--visibility-chip-height);
 		display: inline-flex;
@@ -491,10 +498,10 @@ $sender-name-drop: 3px;
 		flex-shrink: 0;
 
 		&:hover:not([aria-expanded='true']) {
-			background-color: color-mix(
+			--visibility-chip-fill: color-mix(
 				in srgb,
-				var(--m3-on-surface-variant) 8%,
-				var(--m3-surface-container-highest)
+				currentcolor 8%,
+				var(--m3-surface-container-highest, #e4e2e2)
 			);
 		}
 
@@ -503,8 +510,9 @@ $sender-name-drop: 3px;
 		}
 
 		&--active {
-			background-color: var(--m3-primary-container);
-			color: var(--m3-on-primary-container);
+			--visibility-chip-fill: var(--m3-primary-container, #cc1e1c);
+
+			color: var(--m3-on-primary-container, #ffe2de);
 		}
 
 		&--incoming {
@@ -539,11 +547,11 @@ $sender-name-drop: 3px;
 
 	&__visibilityMenu {
 		margin: 0;
-		color: var(--m3-on-surface);
+		color: var(--m3-on-surface, #1a1c1e);
 		inline-size: min(260px, calc(100vw - 24px));
 		box-sizing: border-box;
 		padding: 8px;
-		border: 1px solid var(--m3-outline-variant);
+		border: 1px solid var(--m3-outline-variant, #c4c7c8);
 		border-radius: 12px;
 		background: var(--m3-surface-container-lowest, #ffffff);
 		box-shadow:
@@ -558,7 +566,7 @@ $sender-name-drop: 3px;
 	}
 
 	&__visibilityMenuSection {
-		border: 1px solid var(--m3-outline-variant);
+		border: 1px solid var(--m3-outline-variant, #c4c7c8);
 		border-radius: 12px;
 		padding: 4px;
 		background: var(--m3-surface-container-lowest, #ffffff);
@@ -577,7 +585,7 @@ $sender-name-drop: 3px;
 		cursor: pointer;
 
 		&:hover {
-			background: var(--m3-surface-container-low);
+			background: var(--m3-surface-container-low, #f6f3f3);
 		}
 
 		&:focus-visible {
@@ -604,14 +612,14 @@ $sender-name-drop: 3px;
 		}
 
 		path {
-			fill: var(--m3-on-surface-variant);
+			fill: var(--m3-on-surface-variant, #444748);
 		}
 	}
 
 	&__visibilityMenuSectionTitle {
 		font-size: 12px;
 		line-height: 14px;
-		color: var(--m3-on-surface-variant);
+		color: var(--m3-on-surface-variant, #444748);
 		font-weight: 400;
 	}
 
@@ -634,7 +642,7 @@ $sender-name-drop: 3px;
 		height: 20px;
 		margin: -7px -5px;
 		flex-shrink: 0;
-		color: var(--m3-on-surface-variant);
+		color: var(--m3-on-surface-variant, #444748);
 		fill: currentcolor;
 		transition: transform 180ms ease;
 		transform: rotate(180deg);
@@ -661,7 +669,7 @@ $sender-name-drop: 3px;
 	&__visibilityMenuSubheading {
 		font-size: 12px;
 		line-height: 1.4;
-		color: var(--m3-on-surface-variant);
+		color: var(--m3-on-surface-variant, #444748);
 		text-align: right;
 		padding: 8px 12px 2px;
 	}
@@ -670,14 +678,14 @@ $sender-name-drop: 3px;
 		font-size: 16px;
 		line-height: 1.4;
 		font-weight: 500;
-		color: var(--m3-on-surface);
+		color: var(--m3-on-surface, #1a1c1e);
 		text-align: right;
 		padding: 0 12px 8px;
 	}
 
 	&__visibilityMenuDivider {
 		height: 1px;
-		background: var(--m3-outline-variant);
+		background: var(--m3-outline-variant, #c4c7c8);
 		margin: 0 8px 10px;
 	}
 
@@ -693,19 +701,19 @@ $sender-name-drop: 3px;
 		align-items: center;
 		gap: 4px;
 		border-radius: 999px;
-		border: 1px solid var(--m3-outline-variant);
+		border: 1px solid var(--m3-outline-variant, #c4c7c8);
 		background: var(--m3-surface-container-lowest, #ffffff);
 		padding: 6px 10px;
 		font-size: 12px;
 		font-weight: 700;
 		line-height: 14px;
-		color: var(--m3-on-surface-variant);
+		color: var(--m3-on-surface-variant, #444748);
 	}
 
 	&__visibilityMenuPill--active {
-		background: var(--m3-secondary-container);
-		color: var(--m3-on-secondary-container);
-		border-color: var(--m3-outline);
+		background: var(--m3-secondary-container, #646d78);
+		color: var(--m3-on-secondary-container, #e7effc);
+		border-color: var(--m3-outline, #747878);
 	}
 
 	&__visibilityMenuPillIcon {
@@ -1140,13 +1148,13 @@ $sender-name-drop: 3px;
 		gap: 4px;
 		height: 26px;
 		padding: 0 10px;
-		border: 1px solid var(--m3-outline-variant);
+		border: 1px solid var(--m3-outline-variant, #c4c7c8);
 		border-radius: 999px;
 		background: var(--m3-surface-container-lowest, #ffffff);
 		font-size: 12px;
 		font-weight: 700;
 		line-height: 14px;
-		color: var(--m3-on-surface-variant);
+		color: var(--m3-on-surface-variant, #444748);
 		white-space: nowrap;
 	}
 

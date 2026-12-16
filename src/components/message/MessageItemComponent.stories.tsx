@@ -3490,7 +3490,7 @@ export const CircleMessageVisibilityOpen: Story = {
 			name: /Nachricht sichtbar für/
 		});
 		await expect(chip).toHaveAttribute('aria-expanded', 'true');
-		await expect(getComputedStyle(chip).backgroundColor).toBe(
+		await expect(getComputedStyle(chip).backgroundImage).toContain(
 			resolveColour('var(--m3-primary-container)', chip)
 		);
 		await expect(getComputedStyle(chip).color).toBe(
