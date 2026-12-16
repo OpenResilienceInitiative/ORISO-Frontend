@@ -3,6 +3,10 @@ name: Reusable Node validation and build steps
 inputs:
     node_version:
         required: true
+    run_unit_tests:
+        description: "'false' skips the unit tests: the PR workflow runs them in parallel parts (#3012)."
+        required: false
+        default: 'true'
 
 runs:
     using: 'composite'
@@ -22,13 +26,14 @@ runs:
           run: npm run lint:scripts
 
         - name: Run unit tests
+          if: inputs.run_unit_tests == 'true'
           shell: bash
           # Runs before the Docker image is built/published so a red test blocks
           # the (previously untested) :dev image on pushes to dev/main.
           run: npm run test:unit
 
         - name: Preserve unit verification evidence
-          if: always()
+          if: always() && inputs.run_unit_tests == 'true'
           uses: actions/upload-artifact@v4
           with:
               name: frontend-unit-verification-${{ github.job }}
