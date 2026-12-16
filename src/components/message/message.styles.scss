@@ -538,6 +538,8 @@ $sender-name-drop: 3px;
 	}
 
 	&__visibilityMenu {
+		margin: 0;
+		color: var(--m3-on-surface);
 		inline-size: min(260px, calc(100vw - 24px));
 		box-sizing: border-box;
 		padding: 8px;

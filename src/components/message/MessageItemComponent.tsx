@@ -552,7 +552,7 @@ export const MessageItemComponent = ({
 		top: number;
 		left: number;
 	} | null>(null);
-	const visibilityMenuRef = React.useRef<HTMLDivElement | null>(null);
+	const visibilityMenuRef = React.useRef<HTMLDialogElement | null>(null);
 	const [visibilityMenuAnchor, setVisibilityMenuAnchor] =
 		useState<Element | null>(null);
 	const [visibilityMenuPlacement, setVisibilityMenuPlacement] =
@@ -921,66 +921,33 @@ export const MessageItemComponent = ({
 		},
 		[translate]
 	);
-	const makeComparableAudienceLabel = useCallback(
-		(value: string) =>
-			`${value || ''}`
-				.toLowerCase()
-				.replace(/\s+/g, '')
-				.replace(/[^a-z0-9]/gi, ''),
-		[]
-	);
-	const senderComparableLabels = useMemo(() => {
-		const values = [displayName, username, userId];
-		return new Set(
-			values
-				.map((value) => normalizeAudienceLabel(`${value || ''}`))
-				.filter(Boolean)
-				.map((value) => makeComparableAudienceLabel(value))
-				.filter(Boolean)
-		);
-	}, [
-		displayName,
-		makeComparableAudienceLabel,
-		normalizeAudienceLabel,
-		userId,
-		username
-	]);
-	const rawVisibleAudienceLabels = useMemo(() => {
-		return parsedMessage.visibleToUserIds
-			.map((entry) => normalizeAudienceLabel(entry))
-			.filter(Boolean);
-	}, [normalizeAudienceLabel, parsedMessage.visibleToUserIds]);
-	const visibleAudienceLabels = useMemo(() => {
-		return rawVisibleAudienceLabels
-			.filter(
-				(label) =>
-					!(
-						isMyMessage &&
-						senderComparableLabels.has(
-							makeComparableAudienceLabel(label)
-						)
-					)
+	const rawAudienceIds = useMemo(
+		() => [
+			...new Set(
+				parsedMessage.visibleToUserIds
+					.map((id) => id.trim())
+					.filter(Boolean)
 			)
-			.filter(Boolean);
-	}, [
-		isMyMessage,
-		makeComparableAudienceLabel,
-		rawVisibleAudienceLabels,
-		senderComparableLabels
-	]);
-	const getAudienceRoleFromLabel = useCallback(
-		(rawLabel: string): 'clients' | 'counsellors' | 'moderators' => {
-			const roleKey = (label?: string) =>
-				normalizeAudienceLabel(label || '').toLowerCase();
-			const key = roleKey(rawLabel);
+		],
+		[parsedMessage.visibleToUserIds]
+	);
+	const audienceIds = useMemo(() => {
+		if (!isMyMessage) return rawAudienceIds;
+		const otherIds = rawAudienceIds.filter(
+			(id) => id !== userId && id !== username && id !== displayName
+		);
+		return otherIds.length ? otherIds : rawAudienceIds;
+	}, [displayName, isMyMessage, rawAudienceIds, userId, username]);
+	const getAudienceRole = useCallback(
+		(id: string): 'clients' | 'counsellors' | 'moderators' => {
 			const member = avatarMembers.find(
-				({ _id, username }) =>
-					key === roleKey(_id) || key === roleKey(username)
+				({ _id, username }) => id === _id || id === username
 			);
 			const moderators = activeSession?.item?.moderators ?? [];
 			if (
 				moderators.some(
-					(id) => roleKey(id) === key || id === member?._id
+					(moderatorId) =>
+						moderatorId === id || moderatorId === member?._id
 				)
 			) {
 				return 'moderators';
@@ -988,7 +955,7 @@ export const MessageItemComponent = ({
 			if (member?.role === 'CONSULTANT') return 'counsellors';
 			if (member?.role === 'ADVICE_SEEKER') return 'clients';
 
-			const normalized = `${rawLabel || ''}`.toLowerCase();
+			const normalized = id.toLowerCase();
 			if (
 				normalized.includes('moderator') ||
 				normalized.includes('supervisor')
@@ -1005,7 +972,7 @@ export const MessageItemComponent = ({
 			}
 			return 'clients';
 		},
-		[activeSession?.item?.moderators, avatarMembers, normalizeAudienceLabel]
+		[activeSession?.item?.moderators, avatarMembers]
 	);
 	/**
 	 * Whether this message goes to *everyone* in the room.
@@ -1028,45 +995,26 @@ export const MessageItemComponent = ({
 		return includesAllAudience || assumeAllAudienceByDefault;
 	}, [parsedMessage.visibleToUserIds, activeSession?.isGroup]);
 	const visibilityGroups = useMemo(() => {
-		const groups = {
-			clients: [] as string[],
-			counsellors: [] as string[],
-			moderators: [] as string[]
+		type AudienceGroup = ReturnType<typeof getAudienceRole>;
+		const groups: Record<AudienceGroup, string[]> = {
+			clients: [],
+			counsellors: [],
+			moderators: []
 		};
-		const labels = visibleAudienceLabels.length
-			? visibleAudienceLabels
-			: rawVisibleAudienceLabels;
-		for (const label of new Set(labels)) {
-			groups[getAudienceRoleFromLabel(label)].push(label);
+		for (const id of audienceIds) {
+			groups[getAudienceRole(id)].push(id);
 		}
 		return groups;
-	}, [
-		getAudienceRoleFromLabel,
-		rawVisibleAudienceLabels,
-		visibleAudienceLabels
-	]);
+	}, [audienceIds, getAudienceRole]);
 	const visibleAudienceSummaryLabels = useMemo(() => {
-		const sourceLabels =
-			visibleAudienceLabels.length > 0
-				? visibleAudienceLabels
-				: rawVisibleAudienceLabels;
-		const grouped = {
-			clients: [] as string[],
-			counsellors: [] as string[],
-			moderators: [] as string[]
-		};
-		sourceLabels.forEach((label) => {
-			const role = getAudienceRoleFromLabel(label);
-			grouped[role].push(label);
-		});
 		const summary: string[] = [];
 		(['clients', 'counsellors', 'moderators'] as const).forEach((role) => {
-			const entries = grouped[role];
+			const entries = visibilityGroups[role];
 			if (entries.length === 0) {
 				return;
 			}
 			if (entries.length === 1) {
-				summary.push(entries[0]);
+				summary.push(normalizeAudienceLabel(entries[0]));
 				return;
 			}
 			const roleLabel =
@@ -1079,7 +1027,7 @@ export const MessageItemComponent = ({
 		});
 		if (
 			summary.length === 0 &&
-			rawVisibleAudienceLabels.length === 0 &&
+			rawAudienceIds.length === 0 &&
 			activeSession?.isGroup
 		) {
 			summary.push(translate('message.audience.all'));
@@ -1087,10 +1035,10 @@ export const MessageItemComponent = ({
 		return summary;
 	}, [
 		activeSession?.isGroup,
-		getAudienceRoleFromLabel,
-		rawVisibleAudienceLabels,
+		normalizeAudienceLabel,
+		rawAudienceIds.length,
 		translate,
-		visibleAudienceLabels
+		visibilityGroups
 	]);
 
 	/**
@@ -3543,11 +3491,7 @@ export const MessageItemComponent = ({
 										)}
 									>
 										<span className="messageItem__visibilityChipCount">
-											+
-											{(visibleAudienceLabels.length > 0
-												? visibleAudienceLabels.length
-												: rawVisibleAudienceLabels.length) ||
-												0}
+											+{audienceIds.length}
 										</span>
 										<span className="messageItem__visibilityChipIcon">
 											<VisibilityPeopleIcon />
@@ -3607,11 +3551,7 @@ export const MessageItemComponent = ({
 										)}
 									>
 										<span className="messageItem__visibilityChipCount">
-											+
-											{(visibleAudienceLabels.length > 0
-												? visibleAudienceLabels.length
-												: rawVisibleAudienceLabels.length) ||
-												0}
+											+{audienceIds.length}
 										</span>
 										<span className="messageItem__visibilityChipIcon">
 											<VisibilityPeopleIcon />
@@ -3885,10 +3825,10 @@ export const MessageItemComponent = ({
 				: null}
 			{isVisibilityMenuOpen
 				? createPortal(
-						<div
+						<dialog
+							open
 							className="messageItem__visibilityMenu"
 							ref={visibilityMenuRef}
-							role="dialog"
 							aria-label={translate('message.visibility.title')}
 							style={{
 								position: 'fixed',
@@ -4009,37 +3949,37 @@ export const MessageItemComponent = ({
 																	)}
 													</span>
 												) : (
-													section.items.map(
-														(label) => (
+													section.items.map((id) => (
+														<span
+															key={id}
+															className="messageItem__visibilityMenuPill messageItem__visibilityMenuPill--active"
+														>
 															<span
-																key={label}
-																className="messageItem__visibilityMenuPill messageItem__visibilityMenuPill--active"
+																className="messageItem__visibilityMenuPillIcon"
+																aria-hidden
 															>
-																<span
-																	className="messageItem__visibilityMenuPillIcon"
-																	aria-hidden
-																>
-																	{section.role ===
-																	'moderators' ? (
-																		<VisibilityModeratorIcon />
-																	) : section.role ===
-																	  'counsellors' ? (
-																		<VisibilityCounsellorIcon />
-																	) : (
-																		<VisibilityClientIcon />
-																	)}
-																</span>
-																{label}
+																{section.role ===
+																'moderators' ? (
+																	<VisibilityModeratorIcon />
+																) : section.role ===
+																  'counsellors' ? (
+																	<VisibilityCounsellorIcon />
+																) : (
+																	<VisibilityClientIcon />
+																)}
 															</span>
-														)
-													)
+															{normalizeAudienceLabel(
+																id
+															)}
+														</span>
+													))
 												)}
 											</div>
 										</div>
 									</div>
 								))}
 							</div>
-						</div>,
+						</dialog>,
 						document.body
 					)
 				: null}

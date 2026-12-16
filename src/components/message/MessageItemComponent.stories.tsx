@@ -3301,9 +3301,8 @@ export const CircleMessageToOneCounsellor: Story = {
 	},
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
-		await expect(
-			canvas.findByText(singleCounsellorMessage)
-		).resolves.toBeVisible();
+		await waitForMessageEnterAnimation(canvasElement);
+		await expect(canvas.getByText(singleCounsellorMessage)).toBeVisible();
 		const chip = canvas.getByRole('button', {
 			name: 'Sichtbarkeit anzeigen'
 		});
@@ -3408,7 +3407,7 @@ export const CircleMessagesReceivedAndSent: Story = {
 		...CircleMessageToOneCounsellor.parameters,
 		docs: {
 			description: {
-				story: 'Karinas Ansicht im Gesprächskreis. Links sieht sie die an sie adressierte Nachricht. Rechts sieht sie ihre Antwort, die nur Angela sehen kann. Breite, Farbschema und Kontrast sind in der Toolbar frei einstellbar.'
+				story: 'Karinas Ansicht im Gesprächskreis. Links sieht sie die an sie adressierte Nachricht. Rechts sieht sie ihre an Angela adressierte Antwort. Die Story zeigt die Nachrichtenansicht mit Beispieldaten. Breite, Farbschema und Kontrast sind in der Toolbar frei einstellbar.'
 			}
 		}
 	},
@@ -3430,7 +3429,9 @@ export const CircleMessagesReceivedAndSent: Story = {
 			[outgoing, circleReply, 'angela.k']
 		] as const) {
 			const canvas = within(row);
-			await expect(canvas.getByText(message)).toBeVisible();
+			await waitFor(() =>
+				expect(canvas.getByText(message)).toBeVisible()
+			);
 			await expect(canvas.getByText('nur sichtbar für:')).toBeVisible();
 			await expect(
 				canvas.getByText(recipient, { exact: true })
@@ -3454,9 +3455,14 @@ export const CircleMessagesReceivedAndSent: Story = {
 			).findByRole('dialog', {
 				name: /Nachricht sichtbar für/
 			});
-			await expect(
-				within(panel).getByText(recipient, { exact: true })
-			).toBeVisible();
+			await waitFor(() => {
+				expect(
+					panel.getBoundingClientRect().left
+				).toBeGreaterThanOrEqual(0);
+				expect(
+					within(panel).getByText(recipient, { exact: true })
+				).toBeVisible();
+			});
 			await expect(
 				within(panel).queryByText(
 					row === incoming ? 'angela.k' : 'karina.p',
