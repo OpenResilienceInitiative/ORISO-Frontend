@@ -8,6 +8,7 @@ import {
 	useContext,
 	useCallback,
 	useMemo,
+	useRef,
 	useSyncExternalStore,
 	FormEvent
 } from 'react';
@@ -105,6 +106,10 @@ import ArrowBackRoundedIcon from '@mui/icons-material/ArrowBackRounded';
 import ArrowForwardRoundedIcon from '@mui/icons-material/ArrowForwardRounded';
 import { RegistrationSelectionChips } from './selectionChips/RegistrationSelectionChips';
 import { buildRegistrationSelectionChips } from './selectionChips/buildRegistrationSelectionChips';
+import {
+	rememberGroupInviteJoin,
+	type GroupInviteConsent
+} from '../groupChat/waitingAdmission/groupInviteJoinIntent';
 import { GroupInviteEntry } from './groupInviteEntry/GroupInviteEntry';
 import { useGroupInviteGuestAccountMode } from './groupInviteEntry/useGroupInviteGuestAccountMode';
 import { useGroupJoinHandoverCopy } from '../groupChat/groupJoinHandoverCopy';
@@ -717,6 +722,7 @@ export const Registration = () => {
 		registrationData?.mainTopic?.id
 	]);
 
+	const inviteConsentRef = useRef<GroupInviteConsent>();
 	const onRegisterClick = useCallback(() => {
 		// Prevent multiple clicks
 		if (isRegistering) {
@@ -738,7 +744,12 @@ export const Registration = () => {
 		rememberHandoverGroupJoin(Boolean(groupJoin));
 		/* Everything after a login that worked — the first one after the
 		   registration or a repeated one (#1941). */
+		const awaitingLogin = getTemporaryAccountAwaitingLogin();
+		const acceptedPolicy =
+			awaitingLogin?.groupInviteConsent ?? inviteConsentRef.current;
 		const enterApp = async () => {
+			if (groupJoin && acceptedPolicy?.agencyId === mergedData.agency?.id)
+				rememberGroupInviteJoin(groupJoin.chatId, acceptedPolicy);
 			markHandoverMilestone('signedIn');
 			/* Best-effort, every one of them: Web Storage throws when
 			   it is disabled or full (Safari's private mode is the
@@ -774,13 +785,13 @@ export const Registration = () => {
 		   (#1941): only the login is tried again, with the credentials the
 		   account was created with. Registering again would make a second
 		   account for the same person. */
-		const awaitingLogin = getTemporaryAccountAwaitingLogin();
 		if (awaitingLogin) {
 			resetHandoverProgress();
 			markRegistrationSubmitting();
 			markHandoverMilestone('account');
 			autoLoginWithDeadline({
-				...awaitingLogin,
+				username: awaitingLogin.username,
+				password: awaitingLogin.password,
 				tenantData: tenant
 			}).then(
 				() => {
@@ -896,7 +907,8 @@ export const Registration = () => {
 							   login again instead. */
 							setTemporaryAccountAwaitingLogin({
 								username: data.username || '',
-								password: data.password || ''
+								password: data.password || '',
+								groupInviteConsent: acceptedPolicy
 							});
 							clearRegistrationSubmitting();
 							resetHandoverProgress();
@@ -953,6 +965,11 @@ export const Registration = () => {
 		joinsTemporarily,
 		inviteLinkIncomplete
 	]);
+
+	const submitGroupInvite = (consent?: GroupInviteConsent) => {
+		inviteConsentRef.current = consent;
+		onRegisterClick();
+	};
 
 	const handleSubmit = useCallback(
 		(e: FormEvent<HTMLFormElement>) => {
@@ -1058,7 +1075,7 @@ export const Registration = () => {
 					circleGuestChooses ? toggleInviteWithAccount : undefined
 				}
 				onChange={setStepData}
-				onJoin={onRegisterClick}
+				onJoin={submitGroupInvite}
 				joinDisabled={Boolean(disabledNextButton) || isRegistering}
 				busy={isRegistering}
 				agencyName={urlParamsAgency?.name}

@@ -115,6 +115,8 @@ export interface GroupWaitingRoomProps {
 	 * the documents with their contract, not here.
 	 */
 	askConsent?: boolean;
+	/** The invite form already confirmed the current privacy policy for this circle. */
+	consentRecorded?: boolean;
 	/**
 	 * Offers the camera and microphone check (#2016) in the quiet row, as an
 	 * option beside "Mehr erfahren". The caller shows the check; without it
@@ -176,6 +178,7 @@ export const GroupWaitingRoom = ({
 	primaryLabel,
 	primaryTourTarget,
 	askConsent = true,
+	consentRecorded = false,
 	onDeviceCheck,
 	openBeforeStart = false,
 	admissionWaiting,
@@ -364,7 +367,8 @@ export const GroupWaitingRoom = ({
 		label: admissionWaiting
 			? tr('waitingForAdmission', 'Angemeldet')
 			: joinLabel,
-		onClick: askConsent ? () => setAsking(true) : onJoin,
+		onClick:
+			askConsent && !consentRecorded ? () => setAsking(true) : onJoin,
 		disabled:
 			(!open && !moderator) ||
 			joinBusy ||

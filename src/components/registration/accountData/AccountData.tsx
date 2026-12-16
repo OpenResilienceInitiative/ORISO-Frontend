@@ -65,6 +65,10 @@ import {
 	effectiveConsentResolution,
 	mayAcceptConsent
 } from './consentAcceptance';
+import {
+	groupInviteConsent,
+	type GroupInviteConsent
+} from '../../groupChat/waitingAdmission/groupInviteJoinIntent';
 import { useTraegerSentenceHtml } from './useTraegerSentenceHtml';
 import { allPasswordCriteriaPass } from './passwordRules';
 import { getUsernameFeedback } from './usernameFeedback';
@@ -138,16 +142,19 @@ export const AccountData: FC<{
 	 * — that stays with the composition (ADR-006).
 	 */
 	dataProtection?: 'checkbox' | 'snackbar';
+	/** The exact department policy accepted for continuing through a circle invite. */
+	onGroupConsent?: (consent: GroupInviteConsent | null) => void;
 }> = ({
 	onChange,
 	entry = 'registration',
 	conversationType = 'AGENCY_COUNSELLING',
 	temporary = false,
 	compact = false,
-	dataProtection = 'checkbox'
+	dataProtection = 'checkbox',
+	onGroupConsent
 }) => {
 	const { locale } = useContext(LocaleContext);
-	const { t } = useTranslation();
+	const { t, i18n } = useTranslation();
 	/* Restore the in-memory draft (if any) so navigating away and back in the
 	   stepper keeps everything typed — identity, username, passwords and the
 	   privacy checkbox. The draft never touches session/localStorage. */
@@ -318,6 +325,38 @@ export const AccountData: FC<{
 	const consentSatisfied =
 		dataProtection === 'snackbar' ||
 		(isConsentSentenceResolved && dataProtectionChecked);
+
+	const resolvedConsentText =
+		effectiveConsent.status === 'resolved'
+			? effectiveConsent.consentText
+			: null;
+	/* Both the account and the circle use this department's privacy policy.
+	   Keep the account's existing consent UI, including its missing-policy
+	   warning, and carry the acceptance to the circle's separate recording step. */
+	useEffect(() => {
+		if (!onGroupConsent) return;
+		onGroupConsent(
+			dataProtectionChecked &&
+				agency?.id &&
+				mainTopic?.id &&
+				effectiveConsent.status === 'resolved'
+				? groupInviteConsent(
+						agency.id,
+						mainTopic.id,
+						i18n?.language || 'de',
+						resolvedConsentText
+					)
+				: null
+		);
+	}, [
+		onGroupConsent,
+		dataProtectionChecked,
+		agency?.id,
+		mainTopic?.id,
+		i18n?.language,
+		effectiveConsent.status,
+		resolvedConsentText
+	]);
 
 	const resetUsernameAvailability = useCallback(() => {
 		setUsernameWasBlurred(false);

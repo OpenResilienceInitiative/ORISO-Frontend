@@ -22,7 +22,8 @@ import { AgencySpecificContext } from '../../globalState';
 import {
 	desktop1440Globals,
 	phone390Globals,
-	phone375Globals
+	phone375Globals,
+	tablet820Globals
 } from '../message/messageStoryShell';
 import {
 	expectCaptionClear,
@@ -325,6 +326,35 @@ export const WaitingArea: StoryObj = {
 			}
 		}
 	}
+};
+
+const InviteSubmittedRoom = () => {
+	const { t } = useTranslation();
+	return (
+		<Room
+			start={RUNNING}
+			active
+			admissionWaiting={t('groupChat.waitingAdmission.waiting')}
+		/>
+	);
+};
+
+export const InviteSubmittedPhone: StoryObj = {
+	name: 'Angemeldet · auf Einlass warten · Smartphone',
+	globals: phone390Globals,
+	render: () => <InviteSubmittedRoom />,
+	parameters: { layout: 'fullscreen' },
+	play: async ({ canvasElement }) => {
+		const waiting = within(canvasElement).getByTestId('group-entry-join');
+		await expect(waiting).toHaveTextContent('Angemeldet');
+		await expect(waiting).toBeDisabled();
+	}
+};
+
+export const InviteSubmittedTablet: StoryObj = {
+	...InviteSubmittedPhone,
+	name: 'Angemeldet · auf Einlass warten · Tablet',
+	globals: tablet820Globals
 };
 
 export const WaitingAreaOverdue: StoryObj = {
