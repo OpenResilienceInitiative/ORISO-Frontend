@@ -30,6 +30,17 @@
 		<meta name="theme-color" content="#cc1e1c" />
 
 		<style>
+			/* Keep the device check's system colours while the guest's
+			   personal theme loads. No overlay over live call controls. */
+			html[data-oriso-call-entry],
+			html[data-oriso-call-entry] body {
+				color-scheme: light dark;
+				background-color: Canvas;
+				color: CanvasText;
+				--m3-surface: Canvas;
+				--m3-on-surface: CanvasText;
+				--m3-on-surface-variant: CanvasText;
+			}
 			html[data-oriso-system-login] {
 				color-scheme: light dark;
 			}
@@ -52,6 +63,36 @@
 					''
 				);
 			}
+		</script>
+
+		<!-- The waiting room hands its admission to DirectLinkKnockGate.
+		     Read it without consuming it or copying guest data to the DOM. -->
+		<script>
+			(function () {
+				var session = /^\/sessions\/user\/view\/session\/(\d+)$/.exec(
+					location.pathname
+				);
+				if (!session) return;
+				try {
+					var knock = JSON.parse(
+						sessionStorage.getItem('oriso.directLinkKnock')
+					);
+					if (
+						knock &&
+						knock.admittedOnEntry === true &&
+						knock.status === 'ADMITTED' &&
+						knock.sessionId === Number(session[1]) &&
+						(knock.medium === 'VIDEO' || knock.medium === 'AUDIO')
+					) {
+						document.documentElement.setAttribute(
+							'data-oriso-call-entry',
+							''
+						);
+					}
+				} catch (e) {
+					// Storage may be unavailable. Continue the ordinary app boot.
+				}
+			})();
 		</script>
 
 		<!-- Login handover: the login page marks a sign-in right before its
