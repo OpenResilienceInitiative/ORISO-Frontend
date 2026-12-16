@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vite-plus/test';
 import {
 	EMAIL_IDS,
 	EMAIL_LOCALES,
-	EMAIL_LOCALE_DIR,
 	EMAIL_LOCALE_LANG,
 	buildEmail
 } from './index';
@@ -112,14 +111,6 @@ describe('e-mail client compatibility', () => {
 				`<html lang="${EMAIL_LOCALE_LANG[locale]}">`
 			);
 			expect(html).toMatch(/<meta charset="utf-8">/i);
-		});
-
-		it('does not need a mirrored layout', () => {
-			// The kit lays out with tables and left-aligned padding. A genuine
-			// right-to-left language would need every one of those mirrored,
-			// so the catalogue has to say `ltr` for this to hold. Tigrinya is
-			// the one people expect to be RTL and is not.
-			expect(EMAIL_LOCALE_DIR[locale]).toBe('ltr');
 		});
 
 		it('declares how it wants to be treated in dark mode', () => {

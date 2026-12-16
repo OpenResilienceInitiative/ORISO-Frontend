@@ -74,41 +74,6 @@ export const AsTemplateFile: Story = {
 	args: { filled: false }
 };
 
-/** A complete page proves that the header cannot widen the card on phones. */
-export const VeryWideLogoOnNarrowPhone: Story = {
-	name: 'Very wide logo · phone (320px)',
-	render: (args) => {
-		const built = buildEmail(args.id, args.locale ?? 'de-sie', {
-			brand: emailLogoFixtureBrand(emailLogoFixtures[3])
-		});
-		return (
-			<EmailPreview
-				html={built.html}
-				width={320}
-				subject={built.subject}
-				preheader={built.preheader}
-			/>
-		);
-	}
-};
-
-export const WideLogoBoundaryOnNarrowPhone: Story = {
-	name: '3:1 logo boundary · phone (320px)',
-	render: (args) => {
-		const built = buildEmail(args.id, args.locale ?? 'de-sie', {
-			brand: emailLogoFixtureBrand(emailLogoFixtures[2])
-		});
-		return (
-			<EmailPreview
-				html={built.html}
-				width={320}
-				subject={built.subject}
-				preheader={built.preheader}
-			/>
-		);
-	}
-};
-
 const logoPages = (width: number) => (
 	<div style={{ display: 'flex', gap: 24, flexWrap: 'wrap' }}>
 		{emailLogoFixtures.map((fixture) => {
@@ -136,14 +101,10 @@ export const LogoVariantsDesktop: Story = {
 	render: () => logoPages(700),
 	play: verifyEmailLogoVariants
 };
-export const LogoVariantsTablet: Story = {
-	render: () => logoPages(820),
-	play: verifyEmailLogoVariants
-};
-export const LogoVariantsPhone: Story = {
-	render: () => logoPages(375),
-	play: verifyEmailLogoVariants
-};
+// One width per layout: the mail has one breakpoint (620px), so 700 covers
+// tablets and 320 covers every phone. The header alone is also checked at 820
+// and 375 in Email/Atoms/LogoLockup.
+/** A complete page proves that the header cannot widen the card on phones. */
 export const LogoVariantsNarrowPhone: Story = {
 	render: () => logoPages(320),
 	play: verifyEmailLogoVariants

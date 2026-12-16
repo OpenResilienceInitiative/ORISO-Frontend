@@ -20,15 +20,8 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const SingleRow: Story = {
-	args: {
-		fragment: emailDataPanel([
-			{ label: 'Benutzername', value: '{{username}}' }
-		]),
-		width: 700
-	}
-};
-
+// The single user-name row is "Single row (user name)" in
+// Email/Molecules/DataPanel, which renders the same markup.
 export const LongValue: Story = {
 	name: 'Long value (address)',
 	args: {

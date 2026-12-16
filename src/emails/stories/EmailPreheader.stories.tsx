@@ -55,8 +55,3 @@ export const EveryMail: Story = {
 		</div>
 	)
 };
-
-export const AsTemplate: Story = {
-	name: 'Template (placeholders)',
-	args: { id: 'termin', filled: false }
-};

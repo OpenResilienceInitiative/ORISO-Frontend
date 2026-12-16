@@ -163,7 +163,9 @@ describe('e-mail translations', () => {
 			(locale) => {
 				expect(EMAIL_LOCALE_LANG[locale]).toMatch(/^[a-z]{2}$/);
 				// Answered rather than assumed: no language the platform
-				// offers is RTL. Tigrinya is Ge'ez script, which is LTR.
+				// offers is RTL. Tigrinya is Ge'ez script, which is LTR. The kit
+				// lays out with tables and left-aligned padding, so an RTL
+				// language would need a mirrored layout first.
 				expect(EMAIL_LOCALE_DIR[locale]).toBe('ltr');
 			}
 		);
