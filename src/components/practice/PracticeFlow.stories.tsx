@@ -2571,10 +2571,8 @@ export const HandOverCases: Story = {
 };
 
 /**
- * Without one-on-one supervision and with a saved "Ungelesen" filter, up to
- * the access request form. The steps after it do not depend on either: the
- * desktop story above submits and finishes, and "skip an open offer and
- * replay" checks that the saved filter comes back.
+ * Without one-on-one supervision and with a saved unread filter, up to the
+ * access request form.
  */
 export const HandOverCasesAccessForm: Story = {
 	...HandOverCases,

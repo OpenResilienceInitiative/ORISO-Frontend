@@ -703,7 +703,7 @@ export const DialogFocusFromMenu: Story = {
 		);
 		await userEvent.tab();
 		await expect(surface.contains(document.activeElement)).toBe(true);
-		// ✕ closes the dialog and returns to the chat (#1760).
+		// ✕ closes the dialog and returns to the chat.
 		const close = dialog.getByRole('button', { name: i18n.t('app.close') });
 		await expect(close).toBeVisible();
 		await userEvent.click(close);

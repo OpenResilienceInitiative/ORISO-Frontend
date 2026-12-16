@@ -20,8 +20,6 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-// The single user-name row is "Single row (user name)" in
-// Email/Molecules/DataPanel, which renders the same markup.
 export const LongValue: Story = {
 	name: 'Long value (address)',
 	args: {

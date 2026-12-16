@@ -223,12 +223,10 @@ export const ConsultantAbsent: Story = {
 };
 
 /**
- * The resting composer. Its play only reads, so the story stays this state:
- * - desktop chat card contract: the card rests on the session's inner edge;
- * - where the closing animation of every waiting room ends
- *   (ORISO-Frontend#1737): the rooms find it by this mark alone, so the
- *   composer has to keep carrying it around the field a person types in;
- * - voice note idle: the microphone is not pressed and there is no Stop.
+ * The resting composer. Its play only reads, so the story keeps this state:
+ * - on desktop the chat card rests on the session's inner edge;
+ * - it carries the mark where the waiting room's closing animation ends;
+ * - the voice note is idle: microphone not pressed, no Stop button.
  */
 export const Default: Story = {
 	name: 'Default (empty)',
@@ -1373,10 +1371,8 @@ export const ArchivedCase: Story = {
 };
 
 /**
- * The recipient picker exists only in the event chat type (a self-help
- * group's chat, ADR-006 SELF_HELP). Product owner, 11 Dec 2026: "This menu
- * only makes sense for the event chat type … take it out everywhere else."
- * The next three stories show composers without it.
+ * The recipient picker exists only in the chat of a self-help group. The
+ * next three stories show composers without it.
  */
 export const Supervisor: Story = {
 	name: 'Supervisor aside — no recipient picker',
@@ -1842,10 +1838,6 @@ export const MaximisedPlusMenuOpen: Story = {
 	}
 };
 
-/**
- * At 390 px, the hit test of every entry is "Phone — maximised, plus menu
- * open" and restoring through the menu is the ten-cycle story above.
- */
 export const MaximisedPlusMenuAboveEditorTablet: Story = {
 	name: 'Tablet 820 — maximised, plus menu above the editor (#1324)',
 	globals: tablet820Globals,
@@ -2188,7 +2180,6 @@ async function recordVoiceNote(canvasElement: HTMLElement) {
 	return canvas;
 }
 
-// Voice note idle (mic not pressed, no Stop) is checked in "Default (empty)".
 export const VoiceNoteRecording: Story = {
 	// Product owner, 03.12.2026: Send stays live while recording; pressing it
 	// stops the take and sends it straight away (the Stop button still opens

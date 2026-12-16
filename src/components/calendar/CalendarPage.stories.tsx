@@ -709,7 +709,7 @@ export const WorkWeek: Story = {
 			canvasElement,
 			sideContentRight(canvasElement)
 		);
-		// "Pause" is centred between its grips (Frank *7.3).
+		// The break label sits centred between its grips.
 		const pill = await waitFor(() => {
 			const el = canvasElement.querySelector<HTMLElement>(
 				'.calendarView__breakPill'
@@ -1882,7 +1882,7 @@ const expectReceivedRequests = async (canvasElement: HTMLElement) => {
 	await expect(
 		section.getByRole('heading', { name: 'Offene Verschiebungen' })
 	).toBeTruthy();
-	// The reason A. Kaya gave (UserService#1663).
+	// The reason the advice seeker gave.
 	await expect(
 		section.getByText('Grund: Raum 2 ist an dem Vormittag belegt.')
 	).toBeTruthy();
@@ -1909,7 +1909,7 @@ const expectReceivedRequests = async (canvasElement: HTMLElement) => {
 	await expect(dashed.getAttribute('aria-label')).toMatch(
 		/^Verschiebung · Vorschlag von A\. Kaya, .*15:00–16:00$/
 	);
-	// "Meine Termine" counts both.
+	// The "My dates" count includes both.
 	await waitFor(() => expect(navCount(canvasElement)).toBe('2'));
 };
 
@@ -1987,7 +1987,7 @@ export const AppointmentRequestMenu: Story = {
 	name: 'Appointment request — "Bestätigen" / "Ablehnen" like a move proposal',
 	args: { appointmentRequests: STORY_APPOINTMENT_REQUESTS },
 	play: async ({ canvasElement }) => {
-		// Dashed until answered, and says so in words (FE#2287).
+		// Dashed until answered, and says so in words.
 		const dashed = await appointmentRequestEl(canvasElement);
 		await expect(dashed.className).toContain('calEntry--proposal');
 		await expect(dashed.className).toContain('calEntry--requested');
@@ -2434,8 +2434,7 @@ export const ListPhoneUnderBar: Story = {
 	args: { compact: true, initialView: 'list' },
 	globals: phone390Globals,
 	play: async ({ canvasElement }) => {
-		// FE#2325, FE#2755 QA: the real avatar is 40 px on phone and tablet,
-		// the row's avatar column.
+		// On phone and tablet the avatar in the row is 40 px.
 		const avatar = await waitFor(() => {
 			const found = canvasElement.querySelector<HTMLElement>(
 				'.calEntry [data-testid="user-avatar"]'

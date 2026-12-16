@@ -102,8 +102,7 @@ export const LogoVariantsDesktop: Story = {
 	play: verifyEmailLogoVariants
 };
 // One width per layout: the mail has one breakpoint (620px), so 700 covers
-// tablets and 320 covers every phone. The header alone is also checked at 820
-// and 375 in Email/Atoms/LogoLockup.
+// tablets and 320 covers every phone.
 /** A complete page proves that the header cannot widen the card on phones. */
 export const LogoVariantsNarrowPhone: Story = {
 	render: () => logoPages(320),

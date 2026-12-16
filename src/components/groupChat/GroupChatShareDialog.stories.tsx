@@ -123,8 +123,8 @@ const textContrast = (element: HTMLElement) =>
 	wcagContrast(getComputedStyle(element).color, effectiveBackground(element));
 
 /**
- * Video call, desktop: basic dialog over the create stage. Default Träger:
- * "Link kopieren" is the filled primary button.
+ * Video call, desktop: basic dialog over the create stage. With the default
+ * theme, the copy-link button is the filled primary button.
  */
 export const VideoCallDesktop: Story = {
 	name: 'Video call · 1440',
