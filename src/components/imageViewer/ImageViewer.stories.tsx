@@ -150,16 +150,6 @@ export const Gallery: Story = {
 	}
 };
 
-export const GalleryPhone: Story = {
-	...Gallery,
-	globals: phone390Globals
-};
-
-export const GalleryTablet: Story = {
-	...Gallery,
-	globals: tablet820Globals
-};
-
 /** One image: no position and no step buttons. */
 export const SingleImage: Story = {
 	args: { items: [ITEMS[0]] }
