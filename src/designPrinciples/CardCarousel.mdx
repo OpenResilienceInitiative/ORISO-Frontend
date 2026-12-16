@@ -17,10 +17,23 @@ the mouse comes near either edge, and the dots under the cards show where you
 are.
 
 - Baseline story:
-  <a href="./?path=/story/entry-flows-waiting-room-after-registrieren--ready-desktop-carousel" target="_top">Waiting room · carousel with arrows and dots (1440)</a>
+    <a
+    	href="./?path=/story/entry-flows-waiting-room-after-registrieren--ready-desktop-carousel"
+    	target="_top"
+    >
+    	Waiting room · carousel with arrows and dots (1440)
+    </a>
 - Same component in the live chat and the self-help group:
-  <a href="./?path=/story/live-chat-entry-room--step-waiting" target="_top">Live chat waiting room</a>,
-  <a href="./?path=/story/group-chat-self-help-info--info-gallery-desktop" target="_top">Group information</a>
+    <a href="./?path=/story/live-chat-entry-room--step-waiting" target="_top">
+    	Live chat waiting room
+    </a>
+    ,
+    <a
+    	href="./?path=/story/group-chat-self-help-info--info-gallery-desktop"
+    	target="_top"
+    >
+    	Group information
+    </a>
 
 ## The rules
 
@@ -38,6 +51,10 @@ are.
    the text leaves and is cropped** — never the text. At 1440 × 900 that is the
    approved ~372 px picture; a short window (zoom, small laptop, live chat with
    more buttons under the cards) gets a lower picture, a tall one a taller one.
+   The picture stops at a strip (3rem, and never lower than the words inside a
+   picture need: 10.5 % of the card's width). A window too short for that strip
+   plus the whole title and text keeps the whole card and **scrolls the page**,
+   on a desktop as on a phone; the card is never cut off (#2781).
 4. **Use the space, leave no dead white.** No empty band between the cards,
    the note and the bar — on phones, tablets, 1440 and 4K alike.
 5. **Tablet upright** shows the same card as when it is turned sideways
@@ -53,17 +70,17 @@ are.
 When you ask for a layout, describe it in these five parts. Each one is
 measurable, so an agent cannot "interpret" it into something else.
 
-| Part | Ask | Example (this baseline) |
-| --- | --- | --- |
-| Reference | One screenshot at one window size, named as the baseline | "This screenshot at 1440 × 900 is the baseline." |
-| What is fixed | Which size must not change, in which direction | "The card width and picture height stay the same on screen at every zoom." |
-| What may adapt | What gives way when room is short, and how | "When height is short, the picture gets lower and is cropped; the text never." |
-| How many | How much is visible at once, and what scrolls | "One and a half cards visible; the row scrolls sideways with arrows and dots." |
-| Space | What happens to spare space | "No empty band between the note and the button; the cards take that space." |
+| Part           | Ask                                                      | Example (this baseline)                                                        |
+| -------------- | -------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| Reference      | One screenshot at one window size, named as the baseline | "This screenshot at 1440 × 900 is the baseline."                               |
+| What is fixed  | Which size must not change, in which direction           | "The card width and picture height stay the same on screen at every zoom."     |
+| What may adapt | What gives way when room is short, and how               | "When height is short, the picture gets lower and is cropped; the text never." |
+| How many       | How much is visible at once, and what scrolls            | "One and a half cards visible; the row scrolls sideways with arrows and dots." |
+| Space          | What happens to spare space                              | "No empty band between the note and the button; the cards take that space."    |
 
 Say what must **not** happen as well ("never all three side by side",
-"no white field under the cards on a tablet"). Words like *flexible*,
-*responsive* or *not too much scrolling* are not enough on their own: an agent
+"no white field under the cards on a tablet"). Words like _flexible_,
+_responsive_ or _not too much scrolling_ are not enough on their own: an agent
 fills them with its own idea.
 
 ## How it is built
