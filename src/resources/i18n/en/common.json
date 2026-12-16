@@ -4672,6 +4672,10 @@
 					"short": "Opt-out",
 					"text": "Opt-out: Handover right away. The client is informed and can object."
 				},
+				"SILENT": {
+					"short": "Silent",
+					"text": "Silent handover. The advice seeker receives no message about the handover. “Always ask” takes precedence."
+				},
 				"NONE": {
 					"short": "Informed",
 					"text": "Informed: The client learns about the handover but cannot object (part of the terms of use)."

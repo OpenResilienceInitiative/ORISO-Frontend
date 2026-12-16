@@ -4726,6 +4726,10 @@
 					"short": "Opt-out",
 					"text": "Opt-out: Übergabe sofort. Die ratsuchende Person wird informiert und kann widersprechen."
 				},
+				"SILENT": {
+					"short": "Still",
+					"text": "Stille Übergabe. Die ratsuchende Person erhält keine Nachricht zur Übergabe. „Immer fragen“ hat Vorrang."
+				},
 				"NONE": {
 					"short": "Informiert",
 					"text": "Informiert: Die ratsuchende Person erfährt von der Übergabe, kann aber nicht widersprechen (Teil der Nutzungsbedingungen)."

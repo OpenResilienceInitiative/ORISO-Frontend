@@ -174,6 +174,10 @@ describe('caseHandoverReasons', () => {
 				'OPT_OUT'
 			],
 			[{ clientConsent: 'NONE', clientConsentRequired: true }, 'NONE'],
+			[
+				{ clientConsent: 'SILENT', clientConsentRequired: false },
+				'SILENT'
+			],
 			[{ clientConsentRequired: true }, 'OPT_IN'],
 			[{ clientConsentRequired: false }, 'NONE']
 		] as const)('reads %o as %s', (reason, mode) => {

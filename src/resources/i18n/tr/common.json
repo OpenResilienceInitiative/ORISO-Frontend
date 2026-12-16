@@ -4699,6 +4699,10 @@
 					"short": "Opt-out",
 					"text": "Opt-out: Devir hemen gerçekleşir. Danışan bilgilendirilir ve itiraz edebilir."
 				},
+				"SILENT": {
+					"short": "Sessiz",
+					"text": "Sessiz devir. Danışana devirle ilgili mesaj gönderilmez. “Her zaman sor” önceliklidir."
+				},
 				"NONE": {
 					"short": "Bilgilendirme",
 					"text": "Bilgilendirme: Danışan devirden haberdar edilir, ancak itiraz edemez (kullanım koşullarının parçası)."
