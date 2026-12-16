@@ -1,5 +1,4 @@
 import * as React from 'react';
-import { useState } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
 import i18next from 'i18next';
@@ -182,44 +181,5 @@ export const MobileOverflowFollowsTheSetting: Story = {
 	}
 };
 
-const OffAndOnAgainHarness = ({ onAction }: Pick<Args, 'onAction'>) => {
-	const [boldOffered, setBoldOffered] = useState(true);
-	return (
-		<>
-			<label>
-				<input
-					type="checkbox"
-					checked={boldOffered}
-					onChange={(event) => setBoldOffered(event.target.checked)}
-				/>
-				Platform offers bold
-			</label>
-			<PlatformFormatsProvider
-				disabledFormats={boldOffered ? [] : ['bold']}
-			>
-				<Toolbar isMobile={false} onAction={onAction} />
-			</PlatformFormatsProvider>
-		</>
-	);
-};
-
-/** Both directions: gone when switched off, back and working when switched on. */
-export const OffAndOnAgain: Story = {
-	render: ({ onAction }) => <OffAndOnAgainHarness onAction={onAction} />,
-	play: async ({ canvasElement, args }) => {
-		const canvas = within(canvasElement);
-		const platformSwitch = canvas.getByRole('checkbox', {
-			name: 'Platform offers bold'
-		});
-		await userEvent.click(platformSwitch);
-		await expect(
-			canvas.queryByRole('button', { name: label('bold') })
-		).toBeNull();
-
-		await userEvent.click(platformSwitch);
-		await userEvent.click(
-			canvas.getByRole('button', { name: label('bold') })
-		);
-		await expect(args.onAction).toHaveBeenCalledWith('bold');
-	}
-};
+// Off and on again in one toolbar, button working after: "Button Off And On
+// Again In The Same Editor" in TipTapComposer.platformFormats.stories.tsx.

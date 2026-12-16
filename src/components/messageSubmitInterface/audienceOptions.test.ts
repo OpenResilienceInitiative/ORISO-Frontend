@@ -13,7 +13,6 @@ import {
 	defaultAudienceSelection,
 	reconcileAudienceSelection,
 	restoreAudienceSelection,
-	shouldShowAudienceSelector,
 	audienceOptionsReady,
 	audienceSelectionStorageKeyFor,
 	groupAudienceOptions,
@@ -313,62 +312,6 @@ describe('reconcileAudienceSelection', () => {
 		expect(
 			reconcileAudienceSelection(['@gone'], [options[1], options[2]])
 		).toEqual(['@kim']);
-	});
-});
-
-describe('shouldShowAudienceSelector', () => {
-	const person = (value: string): AudienceOption => ({
-		value,
-		label: value,
-		kind: 'person'
-	});
-
-	it('shows the control once more than two people can message each other', () => {
-		expect(
-			shouldShowAudienceSelector({
-				isClientUser: false,
-				options: withAll(person('@kim'), person('@ada'))
-			})
-		).toBe(true);
-	});
-
-	/** Rule A — one possible recipient means there is nothing to choose. */
-	it('hides the control in a 1-1 conversation', () => {
-		expect(
-			shouldShowAudienceSelector({
-				isClientUser: false,
-				options: withAll(person('@kim'))
-			})
-		).toBe(false);
-	});
-
-	it('hides the control when there is nobody to address', () => {
-		expect(
-			shouldShowAudienceSelector({ isClientUser: false, options: [] })
-		).toBe(false);
-	});
-
-	/** Rule E — advice seekers do not get to narrow the audience. */
-	it('hides the control from advice seekers even in a large group', () => {
-		expect(
-			shouldShowAudienceSelector({
-				isClientUser: true,
-				options: withAll(person('@kim'), person('@ada'), person('@bo'))
-			})
-		).toBe(false);
-	});
-
-	/**
-	 * Without "everyone" there is no way back from a narrowed audience, so the
-	 * control is withheld rather than offering a one-way door.
-	 */
-	it('hides the control when there is no way back to everyone', () => {
-		expect(
-			shouldShowAudienceSelector({
-				isClientUser: false,
-				options: [person('@kim'), person('@ada')]
-			})
-		).toBe(false);
 	});
 });
 

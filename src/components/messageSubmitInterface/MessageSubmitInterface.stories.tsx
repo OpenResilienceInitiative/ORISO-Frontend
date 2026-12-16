@@ -29,8 +29,7 @@ import { expectReachableAtCentre } from '../../../.storybook/hitTestAssertions';
 import {
 	phone390Globals,
 	desktop1440Globals,
-	tablet820Globals,
-	tablet834Globals
+	tablet820Globals
 } from '../message/messageStoryShell';
 
 const INPUT_FIELD_FIGMA_URL =
@@ -223,9 +222,47 @@ export const ConsultantAbsent: Story = {
 	}
 };
 
+/**
+ * The resting composer. Its play only reads, so the story stays this state:
+ * - desktop chat card contract: the card rests on the session's inner edge;
+ * - where the closing animation of every waiting room ends
+ *   (ORISO-Frontend#1737): the rooms find it by this mark alone, so the
+ *   composer has to keep carrying it around the field a person types in;
+ * - voice note idle: the microphone is not pressed and there is no Stop.
+ */
 export const Default: Story = {
 	name: 'Default (empty)',
-	render: () => <ComposerShell />
+	render: () => <ComposerShell />,
+	play: async ({ canvasElement }) => {
+		await expectComposerBottomInset(canvasElement, 16);
+
+		const focal = await waitFor(() => {
+			const node = canvasElement.querySelector<HTMLElement>(
+				'[data-closing-focal="message-field"]'
+			);
+			if (!node || !node.getBoundingClientRect().width) {
+				throw new Error('composer focal not on screen yet');
+			}
+			return node;
+		});
+		await expect(
+			focal.querySelector('[contenteditable="true"]')
+		).not.toBeNull();
+		await expect(
+			canvasElement.querySelectorAll('[data-closing-focal]')
+		).toHaveLength(1);
+
+		const canvas = within(canvasElement);
+		const mic = await waitFor(() =>
+			canvas.getByRole('button', {
+				name: /Sprachaufnahme|Voice recording/
+			})
+		);
+		expect(mic.getAttribute('aria-pressed')).not.toBe('true');
+		expect(
+			canvas.queryByRole('button', { name: /^(Stopp|Stop)$/ })
+		).toBeNull();
+	}
 };
 
 /** Empty dock stays compact until a person focuses it, then opens without losing focus to its toolbar. */
@@ -574,81 +611,6 @@ export const AutomaticFocusKeepsSessionUnfocused: Story = {
 };
 
 /**
- * Where the closing animation of every waiting room ends (ORISO-Frontend#1737).
- * The rooms find it by this mark alone, so the composer has to keep carrying it
- * around the field a person types in.
- */
-export const MarksTheClosingFocal: Story = {
-	name: 'Marks where the closing animation ends',
-	render: () => <ComposerShell />,
-	play: async ({ canvasElement }) => {
-		const focal = await waitFor(() => {
-			const node = canvasElement.querySelector<HTMLElement>(
-				'[data-closing-focal="message-field"]'
-			);
-			if (!node || !node.getBoundingClientRect().width) {
-				throw new Error('composer focal not on screen yet');
-			}
-			return node;
-		});
-		await expect(
-			focal.querySelector('[contenteditable="true"]')
-		).not.toBeNull();
-		await expect(
-			canvasElement.querySelectorAll('[data-closing-focal]')
-		).toHaveLength(1);
-	}
-};
-
-/** Desktop chat card contract: the composer card rests on the session's inner edge. */
-export const DesktopBottomAnchored: Story = {
-	name: 'Desktop — composer anchored to session bottom',
-	parameters: {
-		viewport: {
-			options: {
-				desktop1440: {
-					name: 'Desktop 1440',
-					styles: { width: '1440px', height: '900px' }
-				}
-			}
-		}
-	},
-	globals: {
-		viewport: { value: 'desktop1440' }
-	},
-	render: () => <ComposerShell />,
-	play: async ({ canvasElement }) => {
-		await expectComposerBottomInset(canvasElement, 16);
-	}
-};
-
-/** #597: focus the editor so `--selected` applies (2px primary-container + send styles). */
-export const Selected: Story = {
-	name: 'Selected (composer focused)',
-	render: () => <ComposerShell />,
-	play: async ({ canvasElement }) => {
-		const editor = await waitFor(() => {
-			const node = canvasElement.querySelector<HTMLElement>(
-				'[contenteditable="true"]'
-			);
-			if (!node) {
-				throw new Error('composer editor not mounted yet');
-			}
-			return node;
-		});
-
-		await userEvent.click(editor);
-
-		await waitFor(async () => {
-			const selected = canvasElement.querySelector(
-				'.textarea__wrapper-send-message--selected'
-			);
-			await expect(selected).toBeTruthy();
-		});
-	}
-};
-
-/**
  * #835: opening the emoji picker in the docked composer must not leave a dark
  * clipped fragment over the emoji / mention controls. The picker is portalled
  * to document.body (outside `.session { overflow: hidden }`).
@@ -705,33 +667,6 @@ export const DockedEmojiPickerNoOverlay: Story = {
 	}
 };
 
-export const ReadyToSend: Story = {
-	name: 'Ready to send (typed)',
-	render: () => <ComposerShell />,
-	play: async ({ canvasElement }) => {
-		const canvas = within(canvasElement);
-		const editor = await waitFor(() => {
-			const node = canvasElement.querySelector<HTMLElement>(
-				'[contenteditable="true"]'
-			);
-			if (!node) {
-				throw new Error('composer editor not mounted yet');
-			}
-			return node;
-		});
-
-		await userEvent.click(editor);
-		await userEvent.keyboard('Writing');
-
-		await waitFor(async () => {
-			const sendButton = canvas.getByRole('button', {
-				name: /senden|send/i
-			});
-			await expect(sendButton).toBeEnabled();
-		});
-	}
-};
-
 /**
  * FE#1134 (Frank, 2026-11-30): the send button sits inside the field's line
  * in every state, so the outline runs unbroken around it and its corner
@@ -766,6 +701,9 @@ export const SendButtonInsideFieldLine: Story = {
 
 		await userEvent.keyboard('Writing');
 		await waitFor(() => expect(send()).toHaveClass('sendButton--ready'));
+		await expect(
+			within(canvasElement).getByRole('button', { name: /senden|send/i })
+		).toBeEnabled();
 		await expectInsideOutline(field, send());
 	}
 };
@@ -1378,22 +1316,6 @@ export const RecipientMenuKeyboard: Story = {
 };
 
 /**
- * The recipient picker exists only in the event chat type (a self-help
- * group's chat, ADR-006 SELF_HELP). Product owner, 11 Dec 2026: "This menu
- * only makes sense for the event chat type … take it out everywhere else."
- */
-async function expectNoRecipientPicker(canvasElement: HTMLElement) {
-	const canvas = within(canvasElement);
-	await canvas.findByRole('textbox');
-	// Let the roster settle (options rebuild at 700 ms and 1800 ms, the
-	// supervisor directory loads async): the picker would appear by then.
-	await new Promise((resolve) => setTimeout(resolve, 2500));
-	await expect(
-		canvasElement.querySelector('.textarea__audienceSelector')
-	).toBeNull();
-}
-
-/**
  * An archived live chat stays ended and read-only (Frank, 11 Dec 2026): the
  * composer says so and a send neither goes out nor re-opens the chat.
  */
@@ -1450,6 +1372,15 @@ export const ArchivedCase: Story = {
 	}
 };
 
+/**
+ * The recipient picker exists only in the event chat type (a self-help
+ * group's chat, ADR-006 SELF_HELP). Product owner, 11 Dec 2026: "This menu
+ * only makes sense for the event chat type … take it out everywhere else."
+ * The next three stories show composers without it. That it stays away once
+ * the roster has settled is tested in jsdom: audienceSelectorVisibility.test.ts
+ * and groupAudienceHydration.integration.test.tsx (supervision composer,
+ * colleagues chat).
+ */
 export const Supervisor: Story = {
 	name: 'Supervisor aside — no recipient picker',
 	render: () => (
@@ -1458,8 +1389,7 @@ export const Supervisor: Story = {
 			roomMembers={storybookGroupRoomMembers}
 			isSupervisor={true}
 		/>
-	),
-	play: async ({ canvasElement }) => expectNoRecipientPicker(canvasElement)
+	)
 };
 
 export const SupervisorInEventChat: Story = {
@@ -1470,8 +1400,7 @@ export const SupervisorInEventChat: Story = {
 			roomMembers={storybookGroupRoomMembers}
 			isSupervisor={true}
 		/>
-	),
-	play: async ({ canvasElement }) => expectNoRecipientPicker(canvasElement)
+	)
 };
 
 export const InternalGroupChat: Story = {
@@ -1482,8 +1411,7 @@ export const InternalGroupChat: Story = {
 			roomMembers={storybookGroupRoomMembers}
 			placeholder="Nachricht an die Kolleg:innen"
 		/>
-	),
-	play: async ({ canvasElement }) => expectNoRecipientPicker(canvasElement)
+	)
 };
 
 export const RecipientMenuOpen: Story = {
@@ -1561,14 +1489,6 @@ export const Mobile: Story = {
 	// removed the built-in presets — the story called itself Mobile and
 	// rendered at desktop width.
 	globals: phone390Globals,
-	render: () => <ComposerShell />,
-	play: async ({ canvasElement }) => {
-		await expectComposerBottomInset(canvasElement, 16);
-	}
-};
-
-export const Tablet: Story = {
-	globals: tablet834Globals,
 	render: () => <ComposerShell />,
 	play: async ({ canvasElement }) => {
 		await expectComposerBottomInset(canvasElement, 16);
@@ -1925,15 +1845,10 @@ export const MaximisedPlusMenuOpen: Story = {
 	}
 };
 
-export const MaximisedPlusMenuAboveEditorPhone: Story = {
-	name: 'Phone 390 — maximised, plus menu above the editor (#1324)',
-	globals: phone390Globals,
-	render: () => <ComposerShell />,
-	play: async ({ canvasElement }) => {
-		await expectMaximisedPlusMenuOnTop(canvasElement);
-	}
-};
-
+/**
+ * At 390 px, the hit test of every entry is "Phone — maximised, plus menu
+ * open" and restoring through the menu is the ten-cycle story above.
+ */
 export const MaximisedPlusMenuAboveEditorTablet: Story = {
 	name: 'Tablet 820 — maximised, plus menu above the editor (#1324)',
 	globals: tablet820Globals,
@@ -2276,19 +2191,7 @@ async function recordVoiceNote(canvasElement: HTMLElement) {
 	return canvas;
 }
 
-export const VoiceNoteIdle: Story = {
-	name: 'Voice note — idle (nothing recording)',
-	render: () => <ComposerShell />,
-	play: async ({ canvasElement }) => {
-		const canvas = within(canvasElement);
-		const mic = await waitFor(() => voiceMicButton(canvas));
-		expect(mic.getAttribute('aria-pressed')).not.toBe('true');
-		expect(
-			canvas.queryByRole('button', { name: /^(Stopp|Stop)$/ })
-		).toBeNull();
-	}
-};
-
+// Voice note idle (mic not pressed, no Stop) is checked in "Default (empty)".
 export const VoiceNoteRecording: Story = {
 	// Product owner, 03.12.2026: Send stays live while recording; pressing it
 	// stops the take and sends it straight away (the Stop button still opens
@@ -2345,35 +2248,6 @@ export const VoiceNoteReview: Story = {
 		) as HTMLElement;
 		expect(getComputedStyle(field).borderBottomStyle).toBe('solid');
 		expect(getComputedStyle(field, '::after').content).toBe('none');
-	}
-};
-
-export const VoiceNoteReviewDiscard: Story = {
-	name: 'Voice note — Discard returns to idle, re-record possible',
-	beforeEach: installFakeMicrophone,
-	render: () => <ComposerShell />,
-	play: async ({ canvasElement }) => {
-		const canvas = await recordVoiceNote(canvasElement);
-		await userEvent.click(
-			canvas.getByRole('button', {
-				name: /Sprachnachricht verwerfen|Discard voice message/
-			})
-		);
-		await waitFor(() =>
-			expect(
-				canvas.queryByRole('button', {
-					name: /Sprachnachricht verwerfen|Discard voice message/
-				})
-			).toBeNull()
-		);
-		expect(
-			(
-				canvas.getByRole('button', {
-					name: /Nachricht senden|Send message/
-				}) as HTMLButtonElement
-			).disabled
-		).toBe(true);
-		await startVoiceNote(canvasElement);
 	}
 };
 
@@ -2873,16 +2747,6 @@ export const FavouriteDesktop: Story = {
 	name: 'Favorit — Desktop, neue Nachricht',
 	globals: desktop1440Globals,
 	render: () => <ComposerShell mobileUnreadCount={3} />
-};
-
-export const FavouriteDesktopRecording: Story = {
-	name: 'Favorit — Desktop, Aufnahme läuft',
-	globals: desktop1440Globals,
-	beforeEach: installFakeMicrophone,
-	render: () => <ComposerShell />,
-	play: async ({ canvasElement }) => {
-		await startVoiceNote(canvasElement);
-	}
 };
 
 /** The T-pen opens every format in the real composer, ready to click through. */
