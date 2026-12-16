@@ -715,13 +715,6 @@ export const useElementCallWidget = (
 						? {}
 						: { fontScale: String(host.appearance.fontScale) }),
 					skipLobby: String(skipLobby),
-					// Per-participant media E2EE is the ADR-018 default. Element
-					// Call only encrypts LiveKit media when the host asks for it
-					// (the host owns the Olm path that distributes media keys).
-					// Kill-switch: releaseToggles.enableCallMediaE2EE === false.
-					...(appConfig?.releaseToggles?.enableCallMediaE2EE === false
-						? {}
-						: { perParticipantE2EE: 'true' }),
 					// The counselling centre's backdrop, if it set one. Left off
 					// the URL entirely when it did not, so the call falls back
 					// to the handoff's default rather than to an empty string.
@@ -747,7 +740,9 @@ export const useElementCallWidget = (
 					...brandFor(roomId),
 					// FE#2233: the app's language, not the browser's. Element
 					// Call reads `lang` from the fragment.
-					...(host.language ? { lang: host.language } : {})
+					...(host.language ? { lang: host.language } : {}),
+					// Security policy takes precedence over all optional parameters.
+					perParticipantE2EE: 'true'
 				}).toString()}`;
 
 				setUrl(elementCallUrl.toString());
@@ -1239,9 +1234,7 @@ export const useElementCallWidget = (
 					// and the SDK re-runs decryption when they do. Only report it,
 					// so a call that stays silent is not silent in the log too.
 					console.warn(
-						'[call] call event still undecrypted, waiting for the key:',
-						event.getId(),
-						error?.message ?? 'no decryption error reported'
+						'[call] waiting for a call event decryption key'
 					);
 					return;
 				}
@@ -1255,11 +1248,7 @@ export const useElementCallWidget = (
 					// undecodable — the participant is connected but silent, with
 					// nothing else in the UI to explain it (see ElementCall#35).
 					console.error(
-						'[call] dropping call event that never decrypted:',
-						event.getId(),
-						'in',
-						event.getRoomId(),
-						'— media keys carried by this event are lost'
+						'[call] call event decryption timed out, media keys may be missing'
 					);
 					clearPendingDecryption(event);
 				},

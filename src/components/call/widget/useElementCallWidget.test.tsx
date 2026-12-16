@@ -334,9 +334,7 @@ describe('useElementCallWidget', () => {
 		}
 	});
 
-	it('omits media E2EE when the environment kill-switch is false', async () => {
-		// The on path alone would still pass if the parameter were always set,
-		// which would silently make the kill-switch unusable (ElementCall#35).
+	it('requires media E2EE even when a legacy release toggle is false', async () => {
 		setAppConfig({
 			releaseToggles: { enableCallMediaE2EE: false }
 		} as never);
@@ -353,7 +351,7 @@ describe('useElementCallWidget', () => {
 		const fragment = new URLSearchParams(
 			new URL(result.current.url!).hash.slice(2)
 		);
-		expect(fragment.get('perParticipantE2EE')).toBeNull();
+		expect(fragment.get('perParticipantE2EE')).toBe('true');
 	});
 
 	it('passes the counselling centre’s backdrop, when it set one', async () => {
@@ -1571,9 +1569,7 @@ describe('useElementCallWidget', () => {
 			expect(decryptionListeners.size).toBe(1);
 			expect(api.feedEvent).not.toHaveBeenCalled();
 			expect(warn).toHaveBeenCalledWith(
-				'[call] call event still undecrypted, waiting for the key:',
-				'$stuck-key-event',
-				'The sender key is unknown'
+				'[call] waiting for a call event decryption key'
 			);
 
 			// Only after the timeout is the event truly lost — and that loss is
@@ -1583,11 +1579,7 @@ describe('useElementCallWidget', () => {
 			});
 			expect(decryptionListeners.size).toBe(0);
 			expect(error).toHaveBeenCalledWith(
-				'[call] dropping call event that never decrypted:',
-				'$stuck-key-event',
-				'in',
-				CALL_ROOM,
-				'— media keys carried by this event are lost'
+				'[call] call event decryption timed out, media keys may be missing'
 			);
 		} finally {
 			warn.mockRestore();
