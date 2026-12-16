@@ -36,21 +36,16 @@ import {
 import '../sessionMenu/sessionMenu.styles.scss';
 
 /**
- * # Self-help group: privacy and the words while joining (#1499)
+ * # Self-help group: privacy and the words while joining
  *
- * Frank, 23.09.2026, on the two follow-ups:
- *
- * 1. **Privacy statement.** "ja, für die nicht registrierten, und dann sollte
- *    sie wie jeder Chatraum auch über das Menü einsehbar sein, und Impressum".
- *    A client whose agreement is not on record agrees to the statement of the
- *    Beratungsstelle that runs the group before the first message (ADR-022
- *    gate 2). Datenschutz and Impressum are reachable from a menu wherever a
- *    group participant is — the running room and, on a phone, the waiting
- *    room.
- * 2. **While joining.** The screen that bridges the registration still spoke
- *    about a counselling enquiry ("Antwort in 2 Arbeitstagen", "Anfrage
- *    schreiben"). A group join opens no enquiry, so it now shows the group's
- *    three cards.
+ * 1. **Privacy statement.** A client with no agreement on record agrees to
+ *    the privacy statement of the counselling centre that runs the group
+ *    before the first message. The privacy statement and the imprint are
+ *    reachable from a menu wherever a group participant is: the running room
+ *    and, on a phone, the waiting room.
+ * 2. **While joining.** A group join opens no counselling enquiry, so the
+ *    screen that bridges the registration shows the group's three cards, not
+ *    the enquiry copy ("reply within 2 working days", "write an enquiry").
  *
  * Every story is the production component; only the data is fixture.
  */
@@ -91,9 +86,9 @@ const StageProviders = ({ children }: { children: React.ReactNode }) => (
    2 — while joining
    --------------------------------------------------------------------------- */
 
-/* Both render what `Registration` shows from the click on: the waiting
-   room with its own frame (#1219). "Before" is the counselling copy the group
-   join used to show by mistake; "after" is the group's own. */
+/* Both render what `Registration` shows after the click: the waiting room
+   with its own frame. "Before" shows the counselling enquiry copy, which is
+   wrong for a group join; "after" shows the group's own. */
 const JoiningBefore = () => (
 	<StageProviders>
 		<RegistrationHandover
@@ -164,11 +159,11 @@ export const JoiningAfter390: Story = {
 
 /**
  * The gate over the real group room: navigation, list column and the group's
- * room behind the dialog's scrim, as the other #1499 stages frame it. The
+ * room behind the dialog's scrim, as the other group stages frame it. The
  * room behind is the waiting-room stage fixture. Storybook has no agency
- * service, so the sentence is the platform's — the fallback when the group's
- * department cannot be told; with a department that has its own wording, that
- * wording stands here.
+ * service, so the sentence is the platform fallback used when the group's
+ * department is unknown; a department with its own wording would show that
+ * wording here.
  */
 /* Plain labels: the gate renders its sentence with `renderToString`, outside
    the story's locale provider, so i18n keys would come out in English. */
@@ -225,7 +220,7 @@ const GateOverGroupRoom = ({ layout }: { layout: 'desktop' | 'mobile' }) => {
 
 const expectGate = async (canvasElement: HTMLElement) => {
 	const body = within(canvasElement.ownerDocument.body);
-	// Since #1689: the waiting room's consent panel in the bar, no dialog.
+	// The consent panel sits in the waiting room's bar, not in a dialog.
 	const gate = await body.findByTestId('group-consent-gate');
 	await expect(body.queryByRole('dialog')).toBeNull();
 	await waitFor(() =>
@@ -263,8 +258,9 @@ export const PrivacyGate390: Story = {
 	play: async ({ canvasElement }) => expectGate(canvasElement)
 };
 
-/* The agency's own sentence as dev serves it on the public path: the
-   endpoint cannot resolve `{{Thema}}` without a token and leaves it raw. */
+/* The agency's own sentence as Dev serves it on the public path: the
+   endpoint cannot resolve `{{Thema}}` (topic) without a token and leaves it
+   raw. */
 const SENTENCE_FROM_SERVER =
 	'Ich habe die {{legal_links}} zur Kenntnis genommen. Thema: {{Thema}}, Beratungsstelle: {{Beratungsstelle}}.';
 
@@ -335,7 +331,7 @@ export const PrivacyGateFilledPlaceholders390: Story = {
 };
 
 /* ---------------------------------------------------------------------------
-   1b — Datenschutz and Impressum from a menu
+   1b — privacy statement and imprint from a menu
    --------------------------------------------------------------------------- */
 
 const NOW = Date.UTC(2026, 8, 4, 14, 0, 0);
@@ -358,7 +354,7 @@ const WaitingRoom = ({ showTopic = true }: { showTopic?: boolean }) => (
 );
 
 /* Before the privacy statement is agreed to, `GroupEntryRoom` hands the
-   waiting room no topic: it is left out, not greyed (#1499). */
+   waiting room no topic: it is left out, not greyed. */
 export const WaitingRoomBeforeConsentNoTopic1440: Story = {
 	name: '1b · Client waiting room — topic hidden before consent · 1440',
 	globals: desktop1440Globals,
@@ -382,9 +378,9 @@ export const WaitingRoomAfterConsentShowsTopic1440: Story = {
 	}
 };
 
-/* #2237 (Frank, 2026-11-12): in a video group the person agrees while
-   waiting, even before the start. Then the bar says they are signed in and
-   waits: the moderator's "Reinlassen" in the call opens chat and call. */
+/* In a video group the person agrees while waiting, even before the start.
+   The bar then says they are signed in and waiting; the moderator's
+   "Reinlassen" (Let in) in the call opens chat and call. */
 export const WaitingForAdmission1440: Story = {
 	name: '1c · Video group — agreed, waiting to be let in (#2237) · 1440',
 	globals: desktop1440Globals,
@@ -415,9 +411,9 @@ export const WaitingForAdmission1440: Story = {
 	}
 };
 
-/* Live circle, 4 Dec 2026 (FE#2812): nobody joins a circle before it
-   starts. A person who pressed "Beitreten" early is signed up and waits;
-   they enter by themselves once the moderation starts the circle. */
+/* Nobody joins a circle before it starts. A person who pressed "Beitreten"
+   (Join) early is signed up and waits; they enter by themselves once the
+   moderator starts the circle. */
 export const WaitingForStart1440: Story = {
 	name: '1c · Text group — signed up, waiting for the start (FE#2812) · 1440',
 	globals: desktop1440Globals,
@@ -449,9 +445,8 @@ export const WaitingForStart1440: Story = {
 	}
 };
 
-/* #2237 (Frank, 2026-11-12): after a minute of waiting in a running group,
-   the greyed-out button gives way to "the session is running, you will be
-   let in shortly". */
+/* After a minute of waiting in a running group, the greyed-out button gives
+   way to "the session is running, you will be let in shortly". */
 export const WaitingOverAMinute1440: Story = {
 	name: '1c · Video group — running, waited a minute (#2237) · 1440',
 	globals: desktop1440Globals,
@@ -483,7 +478,7 @@ export const WaitingOverAMinute1440: Story = {
 	}
 };
 
-/* #2237: before agreeing, a video group's "Beitreten" is open ahead of the
+/* Before agreeing, a video group's "Beitreten" (Join) is open ahead of the
    start, so the person can agree and wait. */
 export const VideoGroupOpenBeforeStart1440: Story = {
 	name: '1c · Video group — "Beitreten" open before the start (#2237) · 1440',
@@ -608,7 +603,7 @@ const openMenuAndExpectLegal = async (canvasElement: HTMLElement) => {
 			'.sessionMenu__icon--desktop'
 		) ?? canvasElement.querySelector<HTMLElement>('.sessionMenu__icon');
 	await userEvent.click(trigger!);
-	// The session menu renders through a portal into the body (#1465).
+	// The session menu renders through a portal into the body.
 	const legalMenu = () =>
 		canvasElement.ownerDocument.querySelector(
 			'.legalInformationLinks--menu'

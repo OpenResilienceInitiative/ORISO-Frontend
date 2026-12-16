@@ -24,11 +24,11 @@ import {
 } from '../message/messageStoryShell';
 
 /**
- * #1499 item 2 — the real `GroupChatInfo` route, wired to the approved M3
- * surface (`Chat info/Group`). Data comes from mocked user-service responses
- * and a mocked Matrix member list, so every action runs its production code:
- * calendar menu, QR code, invite link, the ban menu per member, role
- * management and "Bearbeiten" into the settings form.
+ * The real `GroupChatInfo` route on the M3 surface (`Chat info/Group`). Data
+ * comes from mocked user-service responses and a mocked Matrix member list,
+ * so every action runs its production code: calendar menu, QR code, invite
+ * link, the ban menu per member, role management and "Bearbeiten" (Edit) into
+ * the settings form.
  */
 
 const INFO_PATH = `/sessions/consultant/sessionView/${GROUP_STAGE_ROOM_ID}/${GROUP_STAGE_CHAT_ID}/groupChatInfo`;
@@ -79,15 +79,15 @@ const MEMBERS = [
 	{ userId: '@ruhiges-yak-kim:example.org', name: 'ruhiges Yak Kim' }
 ];
 
-/**
- * Installs the mocks during render, before any child effect asks for data,
- * and restores fetch and the Matrix service when the story unmounts.
- */
 type ChatInfoResponse = 'ok' | 'fail' | 'hang';
 
 /** Ban requests the mocked backend received, reset per story. */
 const banRequests: string[] = [];
 
+/**
+ * Installs the mocks during render, before any child effect asks for data,
+ * and restores fetch and the Matrix service when the story unmounts.
+ */
 const useBackendMocks = (
 	listItem: ListItemInterface,
 	bannedUsers: string[] = [],
@@ -329,7 +329,7 @@ export const UnscheduledInternalChatWithoutDuration: Story = {
 	)
 };
 
-/** "Bearbeiten" opens the settings form in edit mode. */
+/** "Bearbeiten" (Edit) opens the settings form in edit mode. */
 export const WiredEdit: Story = {
 	name: 'Wired · Bearbeiten opens the settings form',
 	globals: desktop1440Globals,
@@ -361,7 +361,7 @@ export const Wired390: Story = {
 	}
 };
 
-/** A group without an invite token: no link to copy or scan yet (#1499). */
+/** A group without an invite token: no link to copy or scan yet. */
 export const WiredNoInviteToken: Story = {
 	name: 'Wired · no invite token yet',
 	globals: phone390Globals,
@@ -406,7 +406,7 @@ export const WiredAsAsker: Story = {
 const desktop1366Globals = { viewport: { value: 'desktop1366' } };
 const desktop1920Globals = { viewport: { value: 'desktop1920' } };
 
-/** The header's "Information & settings" opens on top (#1760); ✕ returns to the chat. */
+/** The header's "Information & settings" opens on top; ✕ returns to the chat. */
 const closesWithTheCrossButton: Story['play'] = async () => {
 	const page = within(document.body);
 	const dialog = await page.findByRole('dialog', {}, { timeout: 5000 });
@@ -528,7 +528,7 @@ const findOpenDialog = async ({ content = true } = {}) => {
 	return within(dialog);
 };
 
-/** Not joined yet (#1760): date, start, duration, repetition and agency; no topic before consent, no members, no invite ways. */
+/** Not joined yet: date, start, duration, repetition and agency; no topic before consent, no members, no invite ways. */
 const showsScheduleOnly: Story['play'] = async () => {
 	const dialog = await findOpenDialog();
 	for (const key of [
@@ -758,7 +758,7 @@ export const DialogAskerBanCheckFailed: Story = {
 	}
 };
 
-/** #1923 E — "Bannen" asks first; only the confirm button removes the member. */
+/** "Bannen" (Ban) asks first; only the confirm button removes the member. */
 const banAsksFirst: Story['play'] = async () => {
 	const page = within(document.body);
 	const info = await page.findByRole('dialog', {}, { timeout: 5000 });

@@ -46,7 +46,7 @@ const shellStyle: React.CSSProperties = {
 	display: 'flex',
 	flexDirection: 'column',
 	justifyContent: 'flex-end',
-	// Story layout only — `.session` supplies resting/active borders (#597)
+	// Story layout only; `.session` supplies the resting and active borders.
 	margin: 0,
 	borderRadius: 28,
 	overflow: 'hidden'
@@ -68,9 +68,9 @@ function ComposerShell({
 	}>;
 	userData?: any;
 	/**
-	 * T41: the composer never grows past its host minus
-	 * `MIN_TIMELINE_VISIBLE`, so a story about growth has to stand in a card
-	 * as tall as a real one (852 px at a 900 px window).
+	 * The composer never grows past its host minus `MIN_TIMELINE_VISIBLE`, so a
+	 * story about growth needs a card as tall as a real one (852 px at a 900 px
+	 * window).
 	 */
 	shellHeight?: number;
 	/** Match SessionItemComponent's real transformed reveal ancestor. */
@@ -168,11 +168,8 @@ async function expectComposerBottomInset(
 
 /**
  * The absence banner an advice seeker sees when their counsellor is away.
- *
- * It renders inside the composer wrapper, above the card. The composer card used
- * to be `position: absolute; bottom: 0` with an opaque background; that removed
- * it from flow so the wrapper didn’t reserve room for the banner and the card
- * painted over it, making the notice invisible while still present in the DOM.
+ * It renders inside the composer wrapper, above the card, and must not be
+ * painted over by the card.
  */
 export const ConsultantAbsent: Story = {
 	name: 'Asker — counsellor is absent',
@@ -200,8 +197,8 @@ export const ConsultantAbsent: Story = {
 			'I am out of office, please contact me later'
 		);
 
-		// Present in the DOM is not enough — that was true throughout the bug.
-		// Assert it is actually on screen and not painted over by the card.
+		// Being in the DOM is not enough: check it is on screen and not painted
+		// over by the card.
 		await waitFor(() => {
 			const bannerBox = banner.getBoundingClientRect();
 			expect(bannerBox.height).toBeGreaterThan(0);
@@ -288,7 +285,6 @@ export const CompactEmptyComposer: Story = {
 		await waitFor(() =>
 			expect(Math.round(shell.getBoundingClientRect().height)).toBe(196)
 		);
-		// Product owner, 03.12.2026: the bar is one row above the text.
 		await expectToolbarAboveText(shell);
 		expect(
 			shell.classList.contains('textarea__wrapper-send-message--selected')
@@ -318,8 +314,8 @@ async function expectCompactFirstDrag(
 	);
 	const initial = shell.getBoundingClientRect().height;
 	const handle = shell.querySelector<HTMLButtonElement>('.dragHandle')!;
-	// FE#1134: the visible pill must be grabbable, not covered by the
-	// format toolbar (synthetic events below would bypass the overlap).
+	// The visible pill must be grabbable, not covered by the format toolbar
+	// (the synthetic events below would bypass the overlap).
 	const pill = handle
 		.querySelector('.dragHandle__pill')!
 		.getBoundingClientRect();
@@ -609,9 +605,9 @@ export const AutomaticFocusKeepsSessionUnfocused: Story = {
 };
 
 /**
- * #835: opening the emoji picker in the docked composer must not leave a dark
- * clipped fragment over the emoji / mention controls. The picker is portalled
- * to document.body (outside `.session { overflow: hidden }`).
+ * Opening the emoji picker in the docked composer must not leave a dark
+ * clipped fragment over the emoji and mention controls. The picker is
+ * portalled to document.body, outside `.session { overflow: hidden }`.
  */
 export const DockedEmojiPickerNoOverlay: Story = {
 	name: 'Docked emoji picker — no dark overlay (#835)',
@@ -631,9 +627,8 @@ export const DockedEmojiPickerNoOverlay: Story = {
 	),
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
-		// Both languages: the Storybook preview defaults to German
-		// (`initialGlobals.locale = FALLBACK_LNG`, and the component test pins
-		// the browser to de-DE), but the toolbar can be switched to English.
+		// Match both languages: the preview defaults to German, but the toolbar can
+		// be switched to English.
 		const emojiButton = await canvas.findByRole('button', {
 			name: /emoji/i
 		});
@@ -666,9 +661,9 @@ export const DockedEmojiPickerNoOverlay: Story = {
 };
 
 /**
- * FE#1134 (Frank, 2026-11-30): the send button sits inside the field's line
- * in every state, so the outline runs unbroken around it and its corner
- * matches the line's inner corner (no stray pixel at the joint).
+ * The send button sits inside the field's line in every state, so the
+ * outline runs unbroken around it and its corner matches the line's inner
+ * corner, with no stray pixel at the joint.
  */
 export const SendButtonInsideFieldLine: Story = {
 	name: 'Send button inside the field line (rest, selected, typed)',
@@ -707,9 +702,9 @@ export const SendButtonInsideFieldLine: Story = {
 };
 
 /**
- * #1869 / ORISO-UserService#1486: a temporary guest whose platform lets them
- * decide is asked once, before the first message leaves, whether their
- * messages stay after the guest account is deleted.
+ * A temporary guest whose platform lets them decide is asked once, before
+ * the first message leaves, whether their messages stay after the guest
+ * account is deleted.
  */
 export const TemporaryGuestAskedBeforeFirstMessage: Story = {
 	name: 'Temporary guest — asked once before the first message',
@@ -756,7 +751,6 @@ export const TemporaryGuestAskedBeforeFirstMessage: Story = {
 		).toBeEnabled();
 
 		// Cancel sends nothing and keeps the draft; the next send asks again.
-		// (Confirm → PUT → send is covered by useGuestRetentionGate.test.)
 		await userEvent.click(
 			within(dialog).getByRole('button', { name: 'Abbrechen' })
 		);
@@ -796,10 +790,9 @@ export const LongMessageAutoGrow: Story = {
 			)
 		);
 
-		// Product owner, 03.12.2026 (P0, like Slack): 6 lines × 19.6 px
-		// (14 px × 1.4) + 122 px of chrome (dock, toolbar strip, insets,
-		// borders) = 240 px — it grew to 14 lines (396 px) before. The rest
-		// of the 20 lines scrolls inside the field, the newest line in view.
+		// The field grows to 6 lines: 6 × 19.6 px (14 px × 1.4) + 122 px of chrome
+		// (dock, toolbar strip, insets, borders) = 240 px. The rest of the 20 lines
+		// scrolls inside the field, the newest line in view.
 		await waitFor(() => {
 			const shell = canvasElement.querySelector<HTMLElement>(
 				'.textarea__wrapper-send-message'
@@ -852,12 +845,10 @@ export const SessionHeightReset: Story = {
 			'.textarea__wrapper-send-message'
 		)!;
 		dragHandle.focus();
-		// Dispatch on the handle rather than via `userEvent.keyboard`, which
-		// sends to whatever holds focus. The composer's editor takes focus back
-		// asynchronously, so on a slower machine the key landed on the TipTap
-		// contenteditable instead and user-event threw "Not implemented" trying
-		// to move the caret — green on macOS, red on the Linux CI runner. Same
-		// approach as DragHandle.stories.tsx.
+		// Dispatch on the handle, not via `userEvent.keyboard`, which sends to
+		// whatever holds focus. The editor takes focus back asynchronously, so on a
+		// slow machine the key would land in the editor and user-event throws
+		// "Not implemented" when it tries to move the caret.
 		dragHandle.dispatchEvent(
 			new KeyboardEvent('keydown', { key: 'End', bubbles: true })
 		);
@@ -886,12 +877,14 @@ export const SessionHeightReset: Story = {
 	}
 };
 
-/** WP-4: pasting an image into the editor routes into the attachment flow
- *  and the pre-send card shows a real thumbnail instead of a file icon. */
+/**
+ * Pasting an image into the editor routes into the attachment flow, and the
+ * pre-send card shows a real thumbnail instead of a file icon.
+ */
 export const ImageAttachmentPreview: Story = {
 	name: 'Image attachment preview (pasted)',
 	// Wrapped in StrictMode: the pre-send thumbnail must survive the
-	// mount → cleanup → mount object-URL cycle (the 1146 KB broken-thumb fix).
+	// mount → cleanup → mount object-URL cycle.
 	render: () => (
 		<StrictMode>
 			<ComposerShell />
@@ -964,7 +957,7 @@ export const ReplyingToMessage: Story = {
 			?.querySelector('.textarea__input') as HTMLElement;
 		const editorRect = editor.getBoundingClientRect();
 
-		// Figma "Reply Bar_v2": exactly as wide as the editor, one 32px line.
+		// Exactly as wide as the editor, one 32px line.
 		expect(Math.round(preview.getBoundingClientRect().left)).toBe(
 			Math.round(editorRect.left)
 		);
@@ -1049,7 +1042,7 @@ export const ReplyingFlush: Story = {
 const EDITING_LONG_TEXT =
 	'When some text is written meaning their is something the user can send to the chat room, than onlyshow the red sending state and nothing else at all';
 
-/** Shared assertions for the Figma "Reply Bar_v2" edit banner (9354:206458). */
+/** Shared assertions for the edit banner above the editor. */
 const expectEditBannerMatchesFigma = async (canvasElement: HTMLElement) => {
 	const banner = await waitFor(() => {
 		const found = canvasElement.querySelector(
@@ -1059,9 +1052,8 @@ const expectEditBannerMatchesFigma = async (canvasElement: HTMLElement) => {
 		return found;
 	});
 
-	// One 32px line, never wrapping, and flush with the *editor* below it.
-	// Figma 18:1990 puts the bar and the text component both at x=16 /
-	// width 863 — not at the outer card's edges.
+	// One 32px line, never wrapping, and flush with the *editor* below it, not
+	// with the outer card's edges.
 	const editor = banner
 		.closest('form')
 		?.querySelector('.textarea__input') as HTMLElement;
@@ -1094,11 +1086,11 @@ const expectEditBannerMatchesFigma = async (canvasElement: HTMLElement) => {
 	expect(cancel.querySelector('svg')).toBeTruthy();
 	expect(Math.round(cancel.getBoundingClientRect().width)).toBe(16);
 
-	// #978 must not come back through the newly visible preview text.
+	// The preview text must not show raw `[[` markup.
 	expect(banner.textContent).not.toMatch(/\[\[/);
 
-	// #1142: an edit replaces text; a voice note can never be sent as one.
-	// The microphone stays visible, greyed out and focusable, and says why.
+	// An edit replaces text; a voice note can never be sent as one. The
+	// microphone stays visible, greyed out and focusable, and says why.
 	const mic = await waitFor(() =>
 		within(canvasElement).getByRole('button', {
 			name: /Sprachaufnahme|Voice recording/
@@ -1140,12 +1132,12 @@ export const EditingMessage: Story = {
 };
 
 /**
- * Mobile counterpart — Figma 18:6713. Same bar, less room for the text.
+ * Mobile counterpart: the same bar, less room for the text.
  *
  * Uses `phone390Globals`, not `parameters.viewport.defaultViewport`: preview.tsx
- * replaces the viewport options with `phone375` / `phone390` only (#849), so
- * naming a built-in preset like `mobile1` silently leaves the story at desktop
- * width — and this story's whole point is the mobile breakpoint.
+ * replaces the viewport options with `phone375` / `phone390` only, so naming a
+ * built-in preset like `mobile1` silently leaves the story at desktop width,
+ * and this story is about the mobile breakpoint.
  */
 export const EditingMessageEnglish: Story = {
 	name: 'Editing (m.replace preview) — English, voice note unavailable',
@@ -1314,8 +1306,8 @@ export const RecipientMenuKeyboard: Story = {
 };
 
 /**
- * An archived live chat stays ended and read-only (Frank, 11 Dec 2026): the
- * composer says so and a send neither goes out nor re-opens the chat.
+ * An archived live chat stays ended and read-only: the composer says so, and
+ * a send neither goes out nor re-opens the chat.
  */
 export const ArchivedLiveChat: Story = {
 	name: 'Archived live chat — ended, not re-opened',
@@ -1478,9 +1470,6 @@ export const RecipientMenuOpen: Story = {
 };
 
 export const Mobile: Story = {
-	// Was `defaultViewport: 'mobile1'`, which has not resolved since #849
-	// removed the built-in presets — the story called itself Mobile and
-	// rendered at desktop width.
 	globals: phone390Globals,
 	render: () => <ComposerShell />,
 	play: async ({ canvasElement }) => {
@@ -1489,16 +1478,11 @@ export const Mobile: Story = {
 };
 
 /**
- * #1248 — mobile + maximised at a keyboard-sized viewport.
+ * Mobile and maximised at a keyboard-sized viewport.
  *
- * The gap that let the bug ship: there was no maximised story at all, so the
- * overlay was only ever reviewed at desktop height, where sizing to the layout
- * viewport looks correct.
- *
- * A Storybook iframe has no soft keyboard, so the keyboard is modelled the only
- * way it can be here — a viewport the height of what is left visible when it is
- * up (390x464). The assertion is the one the issue's acceptance asks for: with
- * the editor maximised, the whole box is inside the visible area, so the
+ * A Storybook iframe has no soft keyboard, so the keyboard is modelled as a
+ * viewport the height of what stays visible when it is up (390x464). With the
+ * editor maximised, the whole box must be inside the visible area, so the
  * toolbar and send button are reachable without scrolling the page.
  */
 export const MaximisedMobileKeyboardOpen: Story = {
@@ -1548,9 +1532,8 @@ export const MaximisedMobileKeyboardOpen: Story = {
 		await expect(overlay).toBeTruthy();
 
 		const rect = editor.getBoundingClientRect();
-		// Fully inside the visible area — nothing above the top edge, nothing
-		// past the bottom. Before the fix the box was sized from the layout
-		// viewport and overhung both.
+		// Fully inside the visible area: nothing above the top edge, nothing past
+		// the bottom. A box sized from the layout viewport would overhang both.
 		await expect(rect.top).toBeGreaterThanOrEqual(0);
 		const overlayRect = overlay.getBoundingClientRect();
 		await expect(rect.top).toBeGreaterThanOrEqual(overlayRect.top - 1);
@@ -1558,11 +1541,11 @@ export const MaximisedMobileKeyboardOpen: Story = {
 		await expect(rect.height).toBeGreaterThan(0);
 
 		/*
-		 * Long text scrolls in the editor, not in the box around it (#1319
-		 * review). `.ProseMirror` is the scroll container — absolutely
-		 * positioned inside a clipped parent — so the outer input box must NOT
-		 * become one: an overflow rule there computes overflow-x to auto too
-		 * and turns the counter and editing banner into scroll content.
+		 * Long text scrolls in the editor, not in the box around it. `.ProseMirror`
+		 * is the scroll container, absolutely positioned inside a clipped parent, so
+		 * the outer input box must NOT become one: an overflow rule there computes
+		 * overflow-x to auto too and turns the counter and editing banner into
+		 * scroll content.
 		 */
 		const prose = document.querySelector<HTMLElement>(
 			'.messageSubmit__wrapper--expanded .ProseMirror'
@@ -1578,18 +1561,16 @@ export const MaximisedMobileKeyboardOpen: Story = {
 		);
 
 		/*
-		 * The part that actually catches #1248.
-		 *
-		 * A Storybook iframe has no soft keyboard, so the layout/visual
-		 * viewport split that causes the bug cannot occur on its own here —
-		 * without this the story passes against the unfixed code too. So the
-		 * keyboard is simulated the way iOS presents it: the visual viewport
-		 * shrinks while the layout viewport (window.innerHeight) does not.
-		 * The overlay has to follow the visible height, not the layout one.
+		 * A Storybook iframe has no soft keyboard, so the layout/visual viewport
+		 * split cannot happen on its own, and without this the story would pass
+		 * against broken code too. The keyboard is simulated the way iOS presents
+		 * it: the visual viewport shrinks while the layout viewport
+		 * (window.innerHeight) does not. The overlay has to follow the visible
+		 * height, not the layout one.
 		 */
 		const viewport = window.visualViewport;
-		// No silent skip (#1319 review): without the API this story proves
-		// nothing, and a green run would hide that.
+		// No silent skip: without the API this story proves nothing, and a green
+		// run would hide that.
 		if (!viewport) {
 			throw new Error(
 				'window.visualViewport is unavailable — this story cannot verify #1248'
@@ -1617,14 +1598,14 @@ export const MaximisedMobileKeyboardOpen: Story = {
 		} finally {
 			// `delete` puts the prototype's native getter back. Redefining an own
 			// property with the captured value would freeze the height for every
-			// story that runs after this one in the same page (#1319 review).
+			// story that runs after this one in the same page.
 			delete (viewport as unknown as { height?: number }).height;
 			viewport.dispatchEvent(new Event('resize'));
 		}
 	}
 };
 
-/** The same control at desktop height, which the issue says must not regress. */
+/** The same control at desktop height, which must not regress. */
 export const MaximisedDesktop: Story = {
 	name: 'Desktop — maximised (unchanged by #1248)',
 	parameters: {
@@ -1655,8 +1636,8 @@ export const MaximisedDesktop: Story = {
 
 		const maximise = await waitFor(() =>
 			within(canvasElement).getByRole('button', {
-				// Exact: 'Ziehen, um den Editor zu vergrößern' (the drag
-				// handle) would also match a loose pattern.
+				// Exact match: the drag handle's label ("drag to enlarge the editor")
+				// would also match a loose pattern.
 				name: 'Editor vergrößern'
 			})
 		);
@@ -1697,18 +1678,8 @@ export const MaximisedDesktop: Story = {
 };
 
 /**
- * #1249 — repeated maximise/restore.
- *
- * The report is that after one or two cycles on an iPhone the composer stops
- * responding to everything but reopening it. This pins the sequence the issue
- * asks for: ten toggles, checking after **every** one that the editor still
- * accepts input and that the toggle control itself is still there.
- *
- * It does NOT reproduce the reported lock-up — see
- * `docs/agent-tasks/2026-09-06_issue-1249-composer-toggle-lockup/` for what was
- * ruled out and how. It is here as the regression guard the acceptance asks
- * for ("covers repeated toggling — not a single toggle"), so that whatever the
- * cause turns out to be, a regression in the toggle path itself is caught.
+ * Repeated maximise/restore: ten toggles, checking after every one that the
+ * editor still accepts input and the toggle control is still there.
  */
 export const RepeatedMaximiseToggle: Story = {
 	name: 'Mobile — ten maximise/restore cycles stay usable (#1249)',
@@ -1768,16 +1739,15 @@ export const RepeatedMaximiseToggle: Story = {
 };
 
 /**
- * #1324 / #1321 — on touch widths (≤ 899 px) the only way out of the
- * maximised editor is the plus menu's "Editor verkleinern". That menu is
- * portalled to <body>; it has to paint above the maximised overlay, or the
- * editor swallows every tap and the person is stuck. Opened from the docked
- * composer it keeps its old layer below dialogs and snackbars.
+ * On touch widths (≤ 899 px) the only way out of the maximised editor is the
+ * plus menu's "Editor verkleinern" (shrink editor). That menu is portalled to
+ * <body>; it has to paint above the maximised overlay, or the editor swallows
+ * every tap and the person is stuck. Opened from the docked composer it keeps
+ * its usual layer below dialogs and snackbars.
  *
- * `userEvent` from `storybook/test` skips hit-testing, which is why #1249's
- * ten-toggle story stayed green while the menu was hidden. So this asserts
- * what is actually under each entry's centre, then taps "Editor verkleinern"
- * with a real pointer.
+ * `userEvent` from `storybook/test` skips hit-testing, so this asserts what
+ * is actually under each entry's centre, then taps "Editor verkleinern" with
+ * a real pointer.
  */
 async function openMaximisedPlusMenu(canvasElement: HTMLElement) {
 	const editor = await waitFor(() => {
@@ -1804,7 +1774,7 @@ async function openMaximisedPlusMenu(canvasElement: HTMLElement) {
 	const menu = await openPlusMenu();
 	const entries = within(menu).getAllByRole('menuitem');
 	await expect(entries.length).toBeGreaterThan(0);
-	// Before the fix every entry hit the maximised editor's ProseMirror div.
+	// No entry may be covered by the maximised editor.
 	await waitFor(() => {
 		for (const entry of entries) {
 			expectReachableAtCentre(entry, `"${entry.textContent?.trim()}"`);
@@ -1828,7 +1798,7 @@ async function expectMaximisedPlusMenuOnTop(canvasElement: HTMLElement) {
 	);
 }
 
-/** The same state left open, for screenshots and manual review (#1324). */
+/** The same state left open, for screenshots and manual review. */
 export const MaximisedPlusMenuOpen: Story = {
 	name: 'Phone — maximised, plus menu open (#1324)',
 	globals: phone390Globals,
@@ -2005,7 +1975,7 @@ async function recipientLayoutJourney(
 				button.getAttribute('aria-label') || ''
 			)
 		);
-	// Up to 899 px the control lives in the plus menu (Frank, 03.11.).
+	// Up to 899 px the control lives in the plus menu.
 	if (expand) {
 		await userEvent.click(expand);
 	} else {
@@ -2114,7 +2084,7 @@ export const RecipientLayoutDesktop: Story = {
 };
 
 /**
- * #1142 — voice note: record, stop, review, then discard or send.
+ * Voice note: record, stop, review, then discard or send.
  *
  * Storybook has no microphone, so a minimal `MediaRecorder` and
  * `getUserMedia` stand in for the browser's. The composer itself is the real
@@ -2181,9 +2151,8 @@ async function recordVoiceNote(canvasElement: HTMLElement) {
 }
 
 export const VoiceNoteRecording: Story = {
-	// Product owner, 03.12.2026: Send stays live while recording; pressing it
-	// stops the take and sends it straight away (the Stop button still opens
-	// the review).
+	// Send stays live while recording; pressing it stops the take and sends it
+	// straight away (the Stop button still opens the review).
 	name: 'Voice note — recording (Stop, Cancel; Send ready)',
 	beforeEach: installFakeMicrophone,
 	render: () => <ComposerShell />,
@@ -2293,7 +2262,7 @@ const ReplyExperienceShell = () => {
 	);
 };
 
-/** X nimmt die Antwort zurück, darunter wieder der normale Composer. */
+/** The X takes the reply back, and the normal composer shows again. */
 export const ReplyExperience: Story = {
 	name: 'Erlebnis — Antworten und zurücknehmen',
 	render: () => <ReplyExperienceShell />,
@@ -2320,14 +2289,14 @@ export const ReplyExperience: Story = {
 	}
 };
 
-/** Auf dem Telefon liegt die Leiste über der Karte, der Composer bleibt unverändert. */
+/** On the phone the bar sits above the card; the composer stays unchanged. */
 export const ReplyExperienceMobile: Story = {
 	name: 'Erlebnis — Antworten, Telefon',
 	render: () => <ReplyExperienceShell />,
 	globals: phone390Globals
 };
 
-/** Zu große Datei: die Meldung steht auf der Karte der Datei, nicht mehr als Snackbar. */
+/** File too large: the message shows on the file's card, not as a snackbar. */
 export const AttachmentTooLargeCard: Story = {
 	name: 'Erlebnis — Datei zu groß, Meldung auf der Karte',
 	render: () => <ComposerShell />,
@@ -2575,7 +2544,7 @@ const favouriteProps = {
 	mobileUnreadCount: 3
 };
 
-/** Frank (03.11.): round, calm buttons; the arrow calls when new messages wait. */
+/** Round, calm buttons; the arrow draws attention when new messages wait. */
 export const FavouritePhone: Story = {
 	name: 'Favorit — Telefon, neue Nachricht',
 	globals: phone390Globals,
@@ -2753,9 +2722,9 @@ export const FormatsExperience: Story = {
 };
 
 /**
- * Selection reply on the phone (PR #2232 review): three queued passages plus
- * a reply stack above the card. The form reserves the whole stack, and the
- * format tray rests above the stack instead of on its lowest bar.
+ * Selection reply on the phone: three queued passages plus a reply stack
+ * above the card. The form reserves the whole stack, and the format tray
+ * rests above the stack instead of on its lowest bar.
  */
 export const PendingQuotesStackMobile: Story = {
 	name: 'Queued passage quotes — mobile stack',

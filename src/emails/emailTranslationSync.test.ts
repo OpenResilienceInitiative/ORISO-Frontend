@@ -30,14 +30,12 @@ import {
 } from './index';
 
 /**
- * The guard behind ORISO-Frontend#1065.
+ * Keeps the translated mails in step with the German source.
  *
- * The App catalogue defines the languages and the mail build must cover them. Adding the other
- * four is the easy half. The half that decides whether this holds up is what
- * happens *next* time somebody improves a German sentence — because the
- * failure mode of a translated mail is silent. Nothing throws when a French
- * mail says last month's thing. Nothing throws when a Tigrinya mail promises
- * encryption the platform does not provide.
+ * The app catalogue defines the languages, and the mail build must cover them.
+ * A translated mail fails silently: nothing throws when a French mail still
+ * says last month's wording, or when a Tigrinya mail promises encryption the
+ * platform does not provide.
  *
  * So this file is four rules:
  *
@@ -84,7 +82,6 @@ const allText = (content: EmailContent): string[] => [
 	content.footer.automatedNote
 ];
 
-/** Every `{{placeholder}}` an occasion interpolates. */
 const placeholdersOf = (content: EmailContent): string[] =>
 	listEmailPlaceholders(allText(content).join('\n')).sort();
 
@@ -162,10 +159,10 @@ describe('e-mail translations', () => {
 			'%s declares a language tag and a writing direction',
 			(locale) => {
 				expect(EMAIL_LOCALE_LANG[locale]).toMatch(/^[a-z]{2}$/);
-				// Answered rather than assumed: no language the platform
-				// offers is RTL. Tigrinya is Ge'ez script, which is LTR. The kit
-				// lays out with tables and left-aligned padding, so an RTL
-				// language would need a mirrored layout first.
+				// No language the platform offers is right-to-left (Tigrinya
+				// uses Ge'ez script, which is left-to-right). The kit lays out
+				// with tables and left-aligned padding, so an RTL language
+				// would need a mirrored layout first.
 				expect(EMAIL_LOCALE_DIR[locale]).toBe('ltr');
 			}
 		);
@@ -183,7 +180,7 @@ describe('e-mail translations', () => {
 			({ locale, id }) => {
 				// A dropped placeholder is a mail with a dead button. An added
 				// one is worse: `{{consultantName}}` in a mail to an advice
-				// seeker breaks the anonymity rule in ADR-019.
+				// seeker breaks the anonymity rule.
 				expect(placeholdersOf(EMAIL_CONTENT[locale][id])).toEqual(
 					placeholdersOf(source[id])
 				);
@@ -296,8 +293,8 @@ describe('e-mail translations', () => {
 		});
 
 		it('reports an unsigned protected string, and stops reporting it once signed', () => {
-			// The rule itself, exercised — otherwise it would only ever run
-			// against locales that are not released yet, and pass vacuously.
+			// Exercises the rule directly. Otherwise it only runs against
+			// locales that are not released yet, and passes vacuously.
 			const before = emailReviewGaps(EMAIL_CONTENT.fr, EMAIL_IDS, {});
 			expect(before.unsigned.length).toBeGreaterThan(0);
 			expect(before.orphaned).toEqual([]);

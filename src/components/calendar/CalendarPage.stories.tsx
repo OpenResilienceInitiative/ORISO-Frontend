@@ -97,11 +97,11 @@ import { expectContentUnderFloatingNav } from '../../../.storybook/floatingNavCo
 
 interface HarnessProps {
 	role?: CalendarRole;
-	/** #2744: another fixed "now" (default `STORY_NOW`, 9:50). */
+	/** Another fixed "now" (default `STORY_NOW`, 9:50). */
 	now?: Date;
-	/** ADR-042 §5: the day the calendar opens on ("Im Kalender öffnen"). */
+	/** The day the calendar opens on, as "Im Kalender öffnen" (Open in calendar) sets it. */
 	initialDate?: Date;
-	/** FE#2597 *34: the Direkteinladung an appointment came from. */
+	/** The direct invitation an appointment came from. */
 	invitationOf?: CalendarPageProps['invitationOf'];
 	scope?: CalendarVisibilityScope;
 	showUsernames?: boolean;
@@ -112,9 +112,9 @@ interface HarnessProps {
 	compact?: boolean;
 	/** With `compact`: a phone (three days at most); false = tablet. */
 	phone?: boolean;
-	/** 'unset' = what a counsellor sees with nothing set (the list, *19). */
+	/** 'unset' = what a counsellor sees with nothing set (the list). */
 	initialView?: CalendarViewName | 'unset';
-	/** Show "Links ohne Termin" with sample links in the list (*19). */
+	/** Show "Links ohne Termin" (Links without a date) with sample links in the list. */
 	links?: boolean;
 	shownColleagues?: string[];
 	fullscreen?: boolean;
@@ -122,7 +122,7 @@ interface HarnessProps {
 	proposals?: MoveProposal[];
 	/** Proposals colleagues sent for one's own appointments. */
 	requests?: MoveProposal[];
-	/** FE#2287: advice seekers' requests waiting for confirmation. */
+	/** Advice seekers' requests waiting for confirmation. */
 	appointmentRequests?: CalendarEntry[];
 	withProposals?: boolean;
 	workingHours?: WorkingHours;
@@ -132,11 +132,11 @@ interface HarnessProps {
 	splitDays?: SplitDays;
 	shell?: boolean;
 	/**
-	 * FE#2494 *2c: the advice seeker's "Freie Sprechzeiten" beside the
+	 * The advice seeker's "Freie Sprechzeiten" (Free office hours) beside the
 	 * calendar, with sample free times of the counsellor.
 	 */
 	freeTimes?: boolean | 'none';
-	/** #2733: one's own appointment opens as the edit dialog. */
+	/** One's own appointment opens as the edit dialog. */
 	editInDialog?: boolean;
 }
 
@@ -189,10 +189,10 @@ const useProposalFeed = (sent: MoveProposal[], received: MoveProposal[]) => {
 
 /**
  * Stand-in for the UserService container: keeps entries, working hours and
- * proposals in local state, so every click works, and applies the Träger's
+ * proposals in local state, so every click works, and applies the organisation's
  * visibility the way UserService does (only colleagues in scope, redacted
  * entries). Proposals sent and received are answered here as UserService
- * would; "Beitreten" has no backend yet, only Storybook passes it.
+ * would; "Beitreten" (Join) has no backend yet, only Storybook passes it.
  */
 const Scenario = ({
 	role = 'consultant',
@@ -224,8 +224,8 @@ const Scenario = ({
 	initialDate,
 	editInDialog = false
 }: HarnessProps) => {
-	// Unset: as the app does, compact below 960 px of canvas (Frank, 24 Nov:
-	// the desktop layout squeezed into a narrow Storybook canvas broke).
+	// Unset: as the app does, compact below 960 px of canvas; the desktop
+	// layout breaks when squeezed into a narrow Storybook canvas.
 	const narrow = useMediaQuery({ maxWidth: COMPACT_MAX_WIDTH });
 	const compact = compactArg ?? narrow;
 	const visibility = { scope, showUsernames };
@@ -239,7 +239,7 @@ const Scenario = ({
 				: [...calendarEntries, ...appointmentRequests]
 	);
 	const [hours, setHours] = useState<WorkingHours>(initialHours);
-	/* Sprechstunden (FE#2287): Tuesday and Thursday mornings, requests
+	/* Office hours: Tuesday and Thursday mornings, requests
 	   inside two days. */
 	const [consultationHours, setConsultationHours] =
 		React.useState<ConsultationHours>({
@@ -252,7 +252,7 @@ const Scenario = ({
 			noticeDays: 2,
 			slotMinutes: 60
 		});
-	/* FE#2494 *2b: one short-notice Sprechzeit on Wednesday afternoon. */
+	/* One short-notice office hour on Wednesday afternoon. */
 	const [oneOffs, setOneOffs] = useState<OneOffConsultation[]>([
 		{
 			start: new Date(2026, 10, 18, 15, 0),
@@ -266,8 +266,9 @@ const Scenario = ({
 	const [proposals, setProposals] =
 		useState<MoveProposal[]>(initialProposals);
 	const [requests, setRequests] = useState<MoveProposal[]>(initialRequests);
-	// "Meine Termine" in the navigation counts them, as in the app: it asks
-	// UserService (answered here) and hears the calendar's own number.
+	// "Meine Termine" (My dates) in the navigation counts them, as in the
+	// app: it asks UserService (answered here) and hears the calendar's
+	// own number.
 	useProposalFeed(proposals, requests);
 	useEffect(() => {
 		if (role === 'consultant')
@@ -305,7 +306,7 @@ const Scenario = ({
 		return Promise.resolve(created);
 	};
 
-	// As CalendarPageWired: each appointment gets its conversation's avatar.
+	// As in the app: each appointment gets its conversation's avatar.
 	const conversations = CONVERSATIONS;
 	const page = (
 		<CalendarPage
@@ -338,7 +339,7 @@ const Scenario = ({
 				initialView === 'unset'
 					? undefined
 					: // Stories keep the grid they were written for; the
-						// list as the default has its own story (*19).
+						// list as the default view has its own story.
 						(initialView ??
 						((phone ?? compact) ? 'threeDays' : 'workWeek'))
 			}
@@ -526,7 +527,7 @@ const Scenario = ({
 
 	if (!shell) return page;
 	// As in the app (Routing.tsx), the page shares the bar's wrapper, so
-	// below 900 px the bar floats over it (FE#2927).
+	// below 900 px the bar floats over it.
 	return (
 		<NavigationStoryShell
 			role={role}
@@ -604,9 +605,9 @@ const cyEl = (cy: string) =>
 	document.body.querySelector<HTMLElement>(`[data-cy="${cy}"]`)!;
 
 /**
- * The pink grip of the left column sits as in "Gespräche": centred in the
- * same 24 px gap between the column and the calendar card, so the pill has
- * the same room on both sides (Frank, 2026-11-17; `STAGE_LAYOUT`, T34).
+ * The pink grip of the left column sits as on the conversations page:
+ * centred in the same 24 px gap between the column and the calendar card,
+ * so the pill has the same room on both sides.
  * `leftEdge` is the right edge of what the column shows.
  */
 const expectGripAsInGespraeche = async (
@@ -637,7 +638,7 @@ const sideContentRight = (canvasElement: HTMLElement) => () =>
 		).map((el) => el.getBoundingClientRect().right)
 	);
 
-/** "Links ohne Termin" with sample links: copy, QR code, on/off. */
+/** "Links ohne Termin" (Links without a date) with sample links: copy, QR code, on/off. */
 const StoryLinksPanel = () => {
 	const [links, setLinks] = useState<DirectLink[]>(SAMPLE_DIRECT_LINKS);
 	const [qr, setQr] = useState<DirectLink | null>(null);
@@ -686,20 +687,20 @@ export const WorkWeek: Story = {
 				canvasElement.querySelectorAll('.calEntry--soon').length
 			).toBe(1)
 		);
-		// Outside 08:00–18:00 is shaded; the all-day row says "ganztägig".
+		// Outside 08:00–18:00 is shaded; the all-day row says "ganztägig" (all day).
 		await waitFor(() =>
 			expect(
 				canvasElement.querySelectorAll('.calendarView__offHours').length
 			).toBeGreaterThan(0)
 		);
 		await expect(canvas.getByText('ganztägig')).toBeTruthy();
-		// "Als Nächstes": short times, nearest at the bottom.
+		// "Als Nächstes" (Up next): short times, nearest at the bottom.
 		const upcoming = within(
 			canvasElement.querySelector<HTMLElement>(
 				'[data-cy="calendar-upcoming"]'
 			)!
 		);
-		// One button per row: "Zum Chat" is in the entry menu (Frank *4).
+		// One button per row: "Zum Chat" (To chat) is in the entry menu.
 		const rows = upcoming.getAllByRole('button');
 		await expect(
 			canvasElement.querySelector('.calendarSide__chat')
@@ -732,7 +733,7 @@ export const WorkWeek: Story = {
 };
 
 /**
- * FE#1134 (Frank, 2026-11-30): one logic for every grip, at 1440 px. The
+ * One logic for every grip, at 1440 px. The
  * resting pill is grey; held, the calendar card wears the 2 px active ring
  * and the column none; the pill in the middle of the visible gap, full and
  * as a rail; rail rows at most 12 px apart.
@@ -787,8 +788,9 @@ export const Week: Story = {
 };
 
 /**
- * ADR-042 §5: a week before the retention period (90 days) shows why it is
- * empty. "Im Kalender öffnen" on an old appointment card opens such a day.
+ * A week before the retention period (90 days) shows why it is empty.
+ * "Im Kalender öffnen" (Open in calendar) on an old appointment card opens
+ * such a day.
  */
 export const OlderThanRetention: Story = {
 	name: 'Counsellor — list older than the retention period',
@@ -834,7 +836,7 @@ export const List: Story = {
 	args: { initialView: 'unset', links: true },
 	play: async ({ canvasElement }) => {
 		const canvas = canvasOf(canvasElement);
-		// Nothing set: the list is the first view (*19).
+		// Nothing set: the list is the first view.
 		await waitFor(() =>
 			expect(
 				canvasElement.querySelector('[data-cy="calendar-links"]')
@@ -850,8 +852,8 @@ export const List: Story = {
 		).toBeTruthy();
 		await expect(links.getByText('Flyer Schule')).toBeTruthy();
 		await expect(canvas.getByTestId('calendar-view')).toBeTruthy();
-		// "Beginnt gleich" stays readable in the list: the row is filled
-		// light (#2744), the badge is a red button on it (review 4589661574).
+		// "Beginnt gleich" (Starting soon) stays readable in the list: the
+		// row is filled light, the badge is a red button on it.
 		const soonRow = await waitFor(() => {
 			const row = canvasElement.querySelector<HTMLElement>(
 				'.calEntry--listRow.calEntry--soon'
@@ -928,15 +930,15 @@ export const TeamChatKindPhone: Story = kindPlateStory('team', true);
 export const TeamChatKindTablet: Story = kindPlateStory('team', false);
 
 /**
- * FE#2755 QA (9 Dec 2026): the kind glyph on its red plate took the grey of
- * the compact list (`on-surface-variant`) and, in the next appointment's
- * row, the dark ink of the light fill (`on-primary-fixed`). The plate owns
- * its ink in every list mode and scheme: `on-primary` on `primary`.
+ * The kind glyph on its red plate owns its ink in every list mode and
+ * scheme: `on-primary` on `primary`. It must not take the compact list's
+ * grey (`on-surface-variant`) or, in the next appointment's row, the dark
+ * ink of the light fill (`on-primary-fixed`).
  */
 const PLATE_GLYPH_MIN_CONTRAST = 4.5;
 
 const glyphOnPlate = (plate: HTMLElement) => {
-	// The drawn glyph, not the plate's own `color` (FE#2755 QA).
+	// The drawn glyph, not the plate's own `color`.
 	const path = plate.querySelector('svg path');
 	expect(path).not.toBeNull();
 	const ink = getComputedStyle(path!).fill;
@@ -984,9 +986,9 @@ const plateGlyphStory = (
 			}))
 			.filter((reading) => reading.ratio < PLATE_GLYPH_MIN_CONTRAST);
 		await expect(belowMinimum).toEqual([]);
-		// Frank, 9 Dec 2026 (FE#2755 QA): a kind without a person is as
-		// large as the avatars, and "Zum Chat" keeps one column, also in
-		// the next appointment's row, where "Beginnt gleich" wraps below.
+		// A kind without a person is as large as the avatars, and "Zum Chat"
+		// (To chat) keeps one column, also in the next appointment's row,
+		// where "Beginnt gleich" (Starting soon) wraps below.
 		const widths = (selector: string) =>
 			Array.from(
 				canvasElement.querySelectorAll<HTMLElement>(selector),
@@ -1017,9 +1019,9 @@ export const PlateGlyphTablet: Story = plateGlyphStory('tablet', 'light');
 export const PlateGlyphTabletDark: Story = plateGlyphStory('tablet', 'dark');
 
 /**
- * P0 dark mode (2026-11-25): one's own appointments are the light pink
- * `primary-fixed` in every scheme; their names and icons used to take the
- * scheme's light ink (1:1 in dark). The free-time pills had the same fault.
+ * Dark mode: one's own appointments are the light pink `primary-fixed` in
+ * every scheme, so their names and icons need its dark ink, not the
+ * scheme's light ink (1:1 in dark). The same goes for the free-time pills.
  */
 export const ListDarkReadable: Story = {
 	name: 'List — dark, own appointments and free times readable',
@@ -1040,7 +1042,7 @@ export const ListDarkReadable: Story = {
 	}
 };
 
-/** #2744: typing a name in "Mit wem?" narrows the list at once. */
+/** Typing a name in "Mit wem?" (With whom?) narrows the list at once. */
 export const QuickEntryNarrowsList: Story = {
 	name: 'Quick entry — "Mit wem?" narrows the list (#2744)',
 	args: { initialView: 'list' },
@@ -1062,7 +1064,7 @@ export const QuickEntryNarrowsList: Story = {
 			expect(rows.length).toBeGreaterThan(0);
 			for (const row of rows) expect(row.textContent).toContain('mutige');
 		});
-		// "Kolleg:innen" switches the people to colleagues.
+		// "Kolleg:innen" (Colleagues) switches the people to colleagues.
 		await userEvent.clear(input);
 		await userEvent.click(await findCy('calendar-quick-who-colleagues'));
 		await waitFor(() =>
@@ -1094,7 +1096,7 @@ export const ColleaguesShown: Story = {
 			await canvas.findByRole('group', { name: 'Personen im Kalender' })
 		);
 		await expect(bar.getByText('A. Kaya')).toBeTruthy();
-		// Their timed entries fold into "k von n belegt" bands.
+		// Their timed entries fold into "k von n belegt" (k of n busy) bands.
 		const band = await waitFor(() => {
 			const el = canvasElement.querySelector<HTMLElement>(
 				'[data-cy="calendar-band"]'
@@ -1171,9 +1173,9 @@ export const ColleaguesWhoIsBusy: Story = {
 					band.textContent?.includes(label) &&
 					band.textContent.includes(name)
 			);
-		// Monday 11–12: Kaya and Nowak, an hour tall: one line, the faces
+		// Monday 11–12: two colleagues, an hour tall: one line, the faces
 		// first. At 1280 px a work-week column has no room for two names,
-		// so the faces stand alone rather than as "A. K…, P. No…".
+		// so the faces stand alone rather than as cut-off names.
 		const hour = await waitFor(() => {
 			const band = bandOf('2 von 4 belegt', 'P. Nowak');
 			expect(band).toBeTruthy();
@@ -1292,7 +1294,7 @@ export const ColleaguesBandClick: Story = {
 				return list;
 			});
 		await bandPoints();
-		// A click on free time still offers "Eintragen als" …
+		// A click on free time still offers "Eintragen als" (Enter as) …
 		await clickAt(freePointIn(canvasElement, '2026-11-18'));
 		await findCy('calendar-menu-slot');
 		await userEvent.keyboard('{Escape}');
@@ -1322,8 +1324,8 @@ export const ColleaguesBandClick: Story = {
 		await waitFor(() =>
 			expect(bandTipText(), 'explained on hover').toContain('Belegt:')
 		);
-		// Dragging over a band still offers "Eintragen als": colleagues
-		// being busy never blocks one's own calendar.
+		// Dragging over a band still offers "Eintragen als" (Enter as):
+		// colleagues being busy never blocks one's own calendar.
 		const [from] = await bandPoints();
 		const target = document.elementFromPoint(from.x, from.y)!;
 		const press = { button: 0, isPrimary: true, pointerId: 1 };
@@ -1352,7 +1354,7 @@ export const ColleaguesBandClick: Story = {
 	}
 };
 
-/** Monday 11–12: A. Kaya (video) and P. Nowak (phone), "2 von 4 belegt". */
+/** Monday 11–12: one colleague on video, one on the phone, "2 von 4 belegt" (2 of 4 busy). */
 const MONDAY_BAND = `${new Date(2026, 10, 16, 11).getTime()}-${new Date(2026, 10, 16, 12).getTime()}`;
 const TEAM = ['kaya', 'demir', 'hoffmann', 'nowak'];
 /** A band by its stretch, and a point on it no entry or grip covers. */
@@ -1434,7 +1436,8 @@ export const ColleaguesBandCard: Story = {
 		await expect(getComputedStyle(list).visibility).toBe('visible');
 		await clickAt((await bandByKey(canvasElement, MONDAY_BAND)).point);
 		await waitFor(() => expect(sideBandCard()).toBeTruthy());
-		// "Kalender ansehen": side by side on that day, A. Kaya marked.
+		// "Kalender ansehen" (View calendar): side by side on that day, the
+		// colleague marked.
 		await userEvent.click(
 			within(sideBandCard()!).getByRole('button', {
 				name: 'Kalender von A. Kaya ansehen'
@@ -1497,7 +1500,7 @@ export const ColleaguesBandCardActions: Story = {
 				document.querySelector('[data-cy="calendar-menu-entry"]')
 			).toBeNull()
 		);
-		// One's own entry at that time: "Eintragen als".
+		// One's own entry at that time: "Eintragen als" (Enter as).
 		await userEvent.click(
 			within(sideBandCard()!).getByRole('button', {
 				name: /Zu dieser Zeit eintragen/
@@ -1689,7 +1692,8 @@ export const SplitThreeDays: Story = {
 		const groups = canvasElement.querySelectorAll<HTMLElement>(
 			'.calendarSplit__group'
 		);
-		// Mon–Wed, each with Ich, A. Kaya and E. Demir and its own time axis.
+		// Mon–Wed, each with "Ich" (Me) and two colleagues, and its own time
+		// axis.
 		await expect(groups.length).toBe(3);
 		await expect(groups[0].getAttribute('aria-label')).toMatch(/16\.11\./);
 		for (const group of groups) {
@@ -1733,7 +1737,7 @@ export const SplitDaysToggle: Story = {
 					?.getAttribute('aria-label')
 			).toMatch(/17\.11\./)
 		);
-		// Back to one day: "Ich" sticks on the left again.
+		// Back to one day: "Ich" (Me) sticks on the left again.
 		await userEvent.click(canvas.getByRole('button', { name: '1 Tag' }));
 		await waitFor(() =>
 			expect(
@@ -1858,7 +1862,7 @@ export const ProposeMove: Story = {
 	}
 };
 
-/** The count on "Meine Termine" in the navigation, if any. */
+/** The count on "Meine Termine" (My dates) in the navigation, if any. */
 const navCount = (canvasElement: HTMLElement) =>
 	canvasElement.querySelector(
 		'a[href="/booking/events"] .navigation__item__count'
@@ -1973,7 +1977,7 @@ export const DeclineRequest: Story = {
 	}
 };
 
-/** FE#2287: an advice seeker's request in the grid. */
+/** An advice seeker's request in the grid. */
 const appointmentRequestEl = async (canvasElement: HTMLElement) => {
 	let el: HTMLElement | null = null;
 	await waitFor(() => {
@@ -2115,8 +2119,8 @@ export const EntryActions: Story = {
 	play: async ({ canvasElement }) => {
 		await userEvent.click(await entryEl(canvasElement, 'a1'));
 		const menu = within(await body().findByRole('menu'));
-		// Each item is named by its title and the line under it (prototype
-		// v17 menus): "Video starten mit ruhiges_yak".
+		// Each item is named by its title and the line under it:
+		// "Video starten mit ruhiges_yak" (Start video with ruhiges_yak).
 		for (const name of [
 			/^Video starten mit /,
 			/^Zum Chat Gespräch mit /,
@@ -2228,10 +2232,10 @@ export const ViewDigits: Story = {
 	args: { switcherStyle: 'digits' }
 };
 
-/** The input inside a quick-entry field (Tag, Beginn). */
+/** The input inside a quick-entry field ("Tag" = day, "Beginn" = start). */
 const quickField = async (cy: string) =>
 	(await findCy(cy)).querySelector('input') as HTMLInputElement;
-/** The "Dauer" select of quick entry. */
+/** The "Dauer" (Duration) select of quick entry. */
 const quickDuration = async () =>
 	within(await findCy('calendar-quick-duration')).getByRole('combobox');
 
@@ -2279,7 +2283,7 @@ export const QuickEntry: Story = {
 		);
 		const pills = quick.getAllByRole('button', { name: /\d/ });
 		await expect(pills.length).toBeGreaterThan(0);
-		// The kind chips in one row, right below "Mit wem?" (#2744).
+		// The kind chips in one row, right below "Mit wem?" (With whom?).
 		const kinds = canvasElement.querySelector<HTMLElement>(
 			'.calendarQuick__form > .MuiFormControl-root + .calendarQuick__kinds'
 		)!;
@@ -2330,9 +2334,8 @@ const contrastOf = (a: string, b: string) => {
 };
 
 /**
- * #2597, Step 1 (Frank, 2026-11-30): the people under "Mit wem?" keep
- * their avatar's own colours (the chip's icon rule painted every animal
- * in the dark text colour), and the person picked stays in the field
+ * The people under "Mit wem?" (With whom?) keep their avatar's own colours,
+ * not the chip's dark icon colour, and the person picked stays in the field
  * with their avatar and a cross to remove them.
  */
 export const QuickEntryPickedPerson: Story = {
@@ -2364,7 +2367,7 @@ export const QuickEntryPickedPerson: Story = {
 		await expect(
 			picked.querySelector('[data-testid="user-avatar"]')
 		).toBeTruthy();
-		// The cross sits inside the field's outline (AGENTS.md contract).
+		// The cross sits inside the field's outline.
 		const outline = canvasElement.querySelector<HTMLElement>(
 			'.calendarQuick__input .MuiOutlinedInput-notchedOutline'
 		)!;
@@ -2380,9 +2383,8 @@ export const QuickEntryPickedPerson: Story = {
 };
 
 /**
- * #2597 (Frank, 2026-11-30): "Wenn hier nichts drin ist, sollte auch nicht
- * das Feld so riesig sein." A period without dates is a short line; the
- * links follow right under it instead of under a tall empty box.
+ * A period without dates is a short line, not a tall empty box; the links
+ * follow right under it.
  */
 export const ListEmptyPeriodFitsContent: Story = {
 	name: 'List — an empty period stays small (#2597)',
@@ -2415,7 +2417,7 @@ export const Phone: Story = {
 	args: { compact: true },
 	play: async () => {
 		// No left column on a phone: the title's menu offers the people
-		// (FE#2744 *6: the phone header has three rows, no people bar).
+		// (the phone header has three rows, no people bar).
 		await userEvent.click(await findCy('calendar-who'));
 		const menu = within(await findCy('calendar-menu-people'));
 		await expect(
@@ -2426,8 +2428,8 @@ export const Phone: Story = {
 };
 
 /**
- * FE#2927 (Frank, 9 Dec 2026): on a tablet the list ran only to the top of
- * the floating bar and left empty strips beside it. It now runs under it.
+ * On a tablet the list runs under the floating bar, so no empty strips are
+ * left beside it.
  */
 export const ListPhoneUnderBar: Story = {
 	name: 'List — phone 390: scrolls under the floating bar (FE#2927)',
@@ -2447,7 +2449,7 @@ export const ListPhoneUnderBar: Story = {
 	}
 };
 
-/** FE#2927 review: the asker's page scrolls with the booking panel below. */
+/** The advice seeker's page scrolls with the booking panel below. */
 export const AdviceSeekerPhoneUnderBar: Story = {
 	name: 'Advice seeker — phone 390: booking panel clears the floating bar (FE#2927)',
 	args: {
@@ -2462,7 +2464,7 @@ export const AdviceSeekerPhoneUnderBar: Story = {
 	}
 };
 
-/** FE#2927 review: the appointment's info covers the card and scrolls on its own. */
+/** The appointment's info covers the card and scrolls on its own. */
 export const InfoPhoneClearsBar: Story = {
 	name: 'Termin-Info — phone 390: last action clears the floating bar (FE#2927)',
 	args: { compact: true, initialView: 'list' },
@@ -2558,7 +2560,7 @@ export const PhoneTouchTargets: Story = {
 	globals: phone390Globals,
 	args: { compact: true, initialView: 'threeDays' },
 	play: async ({ canvasElement }) => {
-		// The phone's three days page from the day heads (FE#2744 *6).
+		// The phone's three days page from the day heads.
 		await findCy('calendar-grid-previous');
 		const tall = (el: Element | null) =>
 			el ? Math.round(el.getBoundingClientRect().height) : 0;
@@ -2577,7 +2579,7 @@ export const PhoneTouchTargets: Story = {
 				w: true
 			});
 		}
-		// FE#2744 *6: search, "+ Neu" and ⋮ in the top row.
+		// Search, "+ Neu" (+ New) and ⋮ in the top row.
 		for (const id of [
 			'calendar-search-open',
 			'calendar-create',
@@ -2600,7 +2602,7 @@ export const Tablet: Story = {
 		await expect(
 			(await findCy('calendar-view-menu')).textContent
 		).toContain('Arbeitswoche');
-		// FE#2744 *6: search in the top row, "Was anzeigen" at the end of
+		// Search in the top row, "Was anzeigen" (What to show) at the end of
 		// the kinds.
 		const stage =
 			canvasElement.querySelector<HTMLElement>('.calendarStage')!;
@@ -2614,7 +2616,8 @@ export const Tablet: Story = {
 				'.calendarStage__kinds [data-cy="calendar-kinds-button"]'
 			)
 		).toBeTruthy();
-		// No "Als Nächstes", no hours line, no sheet without open requests.
+		// No "Als Nächstes" (Up next), no hours line, no sheet without open
+		// requests.
 		await expect(
 			canvasElement.querySelector('[data-cy="calendar-upcoming"]')
 		).toBeNull();
@@ -2675,8 +2678,8 @@ export const PhoneQuickEntry: Story = {
 			expect(el).toBeTruthy();
 			return el!;
 		});
-		// FE#2744 *6: the kinds are the last of the three top rows, with
-		// "Was anzeigen" at their end; search sits in the first row.
+		// The kinds are the last of the three top rows, with "Was anzeigen"
+		// (What to show) at their end; search sits in the first row.
 		await expect(kinds.parentElement!.lastElementChild).toBe(kinds);
 		await expect(await findCy('calendar-filter-video')).toBeTruthy();
 		await expect(
@@ -2715,8 +2718,8 @@ export const PhoneQuickEntry: Story = {
 		);
 		await userEvent.click(await findCy('calendar-quick-kind-blocker'));
 		// Thursday 14:00 is taken: quick entry asks first, with the creation
-		// dialogs' words, and only "Trotzdem anlegen" saves (review
-		// 4582758042). Saving folds it away again.
+		// dialogs' words, and only "Trotzdem anlegen" (Create anyway) saves.
+		// Saving folds it away again.
 		await userEvent.click(await findCy('calendar-quick-save'));
 		const ask = within(
 			await body().findByTestId('calendar-create-conflict')
@@ -2820,7 +2823,7 @@ export const English: Story = {
 		await expect(
 			await canvas.findByRole('button', { name: 'More …' })
 		).toBeTruthy();
-		// v17 header: "New entry" as the + button; quick entry is a region
+		// The header: "New entry" as the + button; quick entry is a region
 		// whose "Add" shows once the box is in use.
 		await expect(
 			canvas.getByRole('button', { name: 'New entry' })
@@ -2846,7 +2849,7 @@ export const CreateAppointment: Story = {
 		);
 		const root = await body().findByTestId('calendar-appointment-dialog');
 		const dialog = within(root);
-		// An icon above the title, "Art" as four tiles (Frank *1, test C7).
+		// An icon above the title, "Art" (Kind) as four tiles.
 		await expect(
 			root.querySelector('.m3Dialog__heroIcon svg')
 		).toBeTruthy();
@@ -2892,7 +2895,7 @@ export const FilterKinds: Story = {
 		);
 		// The accessibility audit runs after this: let a reload the filter
 		// started finish first, or axe sees the busy overlay over an empty
-		// all-day row (FE#2298 CI, 18 Nov).
+		// all-day row.
 		await waitFor(
 			() =>
 				expect(
@@ -2905,7 +2908,7 @@ export const FilterKinds: Story = {
 	}
 };
 
-/** Review 4594645452: a chip that leaves the row takes its filter along. */
+/** A chip that leaves the row takes its filter along. */
 export const ChipRemovedClearsFilter: Story = {
 	name: 'Settings — removing a chosen kind button clears its filter',
 	play: async ({ canvasElement }) => {
@@ -2938,11 +2941,11 @@ export const ChipRemovedClearsFilter: Story = {
 	}
 };
 
-/** Frank *14: the filter button opens "Ansicht · Kalender", as in Gespräche. */
 /**
- * FE#2287: "Sprechstunden" sits under the working hours in ⋮. Advice
+ * "Sprechstunden" (Office hours) sits under the working hours in ⋮. Advice
  * seekers book only inside these windows; outside the notice days a
- * booking is confirmed at once when "Automatisch bestätigen" is on.
+ * booking is confirmed at once when "Automatisch bestätigen" (Confirm
+ * automatically) is on.
  */
 export const SettingsMenuWithConsultationHours: Story = {
 	name: 'Settings — ⋮ menu with Sprechstunden',
@@ -2977,7 +2980,8 @@ export const ConsultationHoursSettings: Story = {
 		const dialog = within(
 			await body().findByTestId('calendar-consultation-hours-dialog')
 		);
-		// The design system's select, like "Bundesland" in the working hours.
+		// The design system's select, like "Bundesland" (federal state) in the
+		// working hours.
 		await expect(
 			dialog.getByRole('combobox', { name: 'Dauer eines Termins' })
 		).toHaveTextContent('60 Min.');
@@ -2991,6 +2995,7 @@ export const ConsultationHoursSettings: Story = {
 	}
 };
 
+/** The filter button opens "Ansicht · Kalender" (View · Calendar), as on the conversations page. */
 export const ViewSettings: Story = {
 	name: 'Settings — "Ansicht · Kalender" dialog',
 	play: async ({ canvasElement }) => {
@@ -3002,7 +3007,7 @@ export const ViewSettings: Story = {
 			)!
 		);
 		await body().findByText('Ansicht · Kalender');
-		// "Als Knopf" off for phone: its button leaves the kind row.
+		// "Als Knopf" (As a button) off for phone: its button leaves the kind row.
 		await expect(
 			canvasElement.querySelector('[data-cy="calendar-filter-phone"]')
 		).toBeTruthy();
@@ -3019,7 +3024,7 @@ export const ViewSettings: Story = {
 				canvasElement.querySelector('[data-cy="calendar-filter-phone"]')
 			).toBeNull()
 		);
-		// "Im Kalender" off for video: its entries leave the grid.
+		// "Im Kalender" (In the calendar) off for video: its entries leave the grid.
 		const before = canvasElement.querySelectorAll(
 			'.calendarView .calEntry'
 		).length;
@@ -3048,7 +3053,7 @@ export const TeamCounsellingCentre: Story = {
 				return el!;
 			})
 		);
-		// One colleague shown: the time grid names her on the band.
+		// One colleague shown: the time grid names that colleague on the band.
 		await expect(
 			(await canvas.findAllByText('A. Kaya belegt')).length
 		).toBeGreaterThan(0);
@@ -3060,7 +3065,8 @@ export const TeamCounsellingCentre: Story = {
 		);
 		const menu = within(await body().findByRole('menu'));
 		await expect(menu.queryByText('J. Brandt')).toBeNull();
-		// Without the Träger's switch colleagues' entries say only "Belegt".
+		// Without the organisation's switch, colleagues' entries say only
+		// "Belegt" (Busy).
 		await expect(canvas.queryByText(/frohe_amsel/)).toBeNull();
 	}
 };
@@ -3320,7 +3326,8 @@ export const HolidayWorkWeek: Story = {
 	play: async ({ canvasElement }) => {
 		const canvas = canvasOf(canvasElement);
 		await canvas.findByTestId('calendar-view');
-		// Buß- und Bettag: one label in the all-day row, the day is off.
+		// "Buß- und Bettag" (Day of Repentance and Prayer): one label in the
+		// all-day row, the day is off.
 		await expect(
 			await canvas.findByText('Feiertag: Buß- und Bettag')
 		).toBeTruthy();
@@ -3474,9 +3481,9 @@ export const RepeatingBlocker: StoryObj = {
 };
 
 /**
- * FE#2597 *34 (Frank, 30 Nov): a list row is a white card with a thin
- * accent bar instead of the pink block. It names the time and carries
- * "Zum Chat" as its own button; the row itself still opens the entry.
+ * A list row is a white card with a thin accent bar. It names the time and
+ * carries "Zum Chat" (To chat) as its own button; the row itself still
+ * opens the entry.
  */
 export const ListRowsTimeAndChat: Story = {
 	name: 'List — white rows with time and "Zum Chat" (#2597 *34)',
@@ -3500,7 +3507,7 @@ export const ListRowsTimeAndChat: Story = {
 		await userEvent.click(chat);
 		/* The button opens the chat, not the entry menu. */
 		await expect(within(document.body).queryByRole('menu')).toBeNull();
-		/* The rest of the row opens the Termin-Info, by pointer or Enter. */
+		/* The rest of the row opens the appointment info, by pointer or Enter. */
 		const open = row.querySelector<HTMLElement>('.calEntry__listOpen')!;
 		open.focus();
 		await userEvent.keyboard('{Enter}');
@@ -3515,10 +3522,10 @@ export const ListRowsTimeAndChat: Story = {
 };
 
 /**
- * FE#2597 *34 (Frank, 30 Nov): a click on a list row opens the Termin-Info,
- * which looks like the chat settings: back arrow, who and when, the facts
- * as icon rows, "Link kopieren" for a Direkteinladung, then the actions.
- * "Zurück" returns to the row.
+ * A click on a list row opens the appointment info, which looks like the
+ * chat settings: back arrow, who and when, the facts as icon rows,
+ * "Link kopieren" (Copy link) for a direct invitation, then the actions.
+ * "Zurück" (Back) returns to the row.
  */
 export const ListRowOpensInfo: Story = {
 	name: 'List — a row opens the Termin-Info (#2597 *34)',
@@ -3579,7 +3586,7 @@ export const ListRowOpensInfo: Story = {
 	}
 };
 
-/** Review on #2624: in fullscreen, Escape closes the Termin-Info first. */
+/** In fullscreen, Escape closes the appointment info first. */
 export const InfoEscapeKeepsFullscreen: Story = {
 	name: 'List — Escape closes the Termin-Info, then fullscreen (#2597 *34)',
 	args: { initialView: 'list', fullscreen: true },
@@ -3609,10 +3616,9 @@ export const InfoEscapeKeepsFullscreen: Story = {
 };
 
 /**
- * FE#2597 *34 part 3 (Frank, 30 Nov: "Eigene Spalte daneben"): with
- * colleagues shown, the list keeps one's own dates in its own column and
- * gives each colleague a column of their own beside it, the same days with
- * times. A colleague's row opens the Termin-Info as well.
+ * With colleagues shown, the list keeps one's own dates in its own column
+ * and gives each colleague a column of their own beside it, the same days
+ * with times. A colleague's row opens the appointment info as well.
  */
 export const ListColleagueColumns: Story = {
 	name: 'List — a column per colleague shown (#2597 *34)',
@@ -3624,7 +3630,7 @@ export const ListColleagueColumns: Story = {
 		);
 		await canvas.findByRole('region', { name: 'Termine von Ich' });
 		await canvas.findByRole('region', { name: /^Termine von E\. Demir/ });
-		/* Kaya's dates are in her column only, not mixed into one's own. */
+		/* The colleague's dates are in their column only, not mixed into one's own. */
 		const row = await waitFor(() => {
 			const found = canvasElement.querySelector<HTMLElement>(
 				'[data-cy="calendar-list-column-entry-k1"]'
@@ -3649,11 +3655,10 @@ export const ListColleagueColumns: Story = {
 };
 
 /**
- * #2744 checkpoint 2: four minutes before 10:00 the next appointment is
- * filled (no ring around time and name) and its badge counts down,
- * "in 4 Min.". The badge opens the alarm menu: one soft tone a minute
- * before and one 15 seconds before the start. Tones only (Frank, 9–10 Dec
- * 2026): no spoken countdown, no ticking.
+ * Four minutes before 10:00 the next appointment is filled (no ring around
+ * time and name) and its badge counts down, "in 4 Min." (in 4 min). The
+ * badge opens the alarm menu: one soft tone a minute before and one 15
+ * seconds before the start. Tones only: no spoken countdown, no ticking.
  */
 export const ListSoonCountdown: Story = {
 	name: 'List — next appointment counts down, alarm menu (#2744)',
@@ -3702,10 +3707,11 @@ export const ListSoonCountdownPhone: Story = {
 };
 
 /**
- * #2733 (product owner, 2 Dec 2026): one's own appointment opens as the
- * "Neuer Eintrag" dialog, filled in — month, Beginn/Ende, Art — instead of
- * the Termin-Info page. Switching the Art to "Vor Ort" and saving changes the
- * appointment; "Zum Chat", "Link kopieren" and "Absagen" sit under the form.
+ * One's own appointment opens as the "Neuer Eintrag" (New entry) dialog,
+ * filled in (month, start/end, kind) instead of the appointment info page.
+ * Switching the kind to "Vor Ort" (On site) and saving changes the
+ * appointment; "Zum Chat" (To chat), "Link kopieren" (Copy link) and
+ * "Absagen" (Cancel) sit under the form.
  */
 export const ListRowOpensEditDialog: Story = {
 	name: 'List — own appointment opens the edit dialog (#2733)',

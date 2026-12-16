@@ -18,8 +18,7 @@ const DRAFT = 'Synthetic message stays here';
 function NativeJoinFeedback({ unavailable }: { unavailable: boolean }) {
 	const [failedMessage, setFailedMessage] = useState(false);
 	const [session] = useState(buildMockGroupSession);
-	// Synthetic SDK error injection, not a running Synapse module. The public
-	// SDK HTTP parser and production transport are covered by the integration test.
+	// Injects a synthetic SDK error; no Synapse module runs here.
 	const [transport] = useState(() =>
 		Object.assign(buildMockMatrixClientService([]), {
 			sendMessage: async () => {

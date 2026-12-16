@@ -61,7 +61,7 @@ interface StageArgs {
 	teamDiscussion?: boolean;
 	oneOnOneSupervision?: boolean;
 	supervisionMedia?: 'all' | 'audio' | 'text';
-	/** The Träger offers live chat: the Live-Chat tour is on the Help page. */
+	/** The tenant offers live chat: the Live-Chat tour is on the Help page. */
 	liveChat?: boolean;
 	/** The counsellor moved the availability switch into the menu bar. */
 	liveChatViaSidebar?: boolean;
@@ -96,9 +96,9 @@ const requestLog: RecordedRequest[] = [];
 /** Write-like calls on the real Matrix client, which practice must not use. */
 const realMatrixWrites: string[] = [];
 /**
- * Set by a story that walks the watch-only Einführung on the real page: its
- * reads then answer like an empty account (204) instead of failing, so the
- * real lists show their empty state. Writes still fail.
+ * Set by a story that walks the watch-only introduction tour on the real
+ * page: its reads then answer like an empty account (204) instead of
+ * failing, so the real lists show their empty state. Writes still fail.
  */
 let realReadsAnswerEmpty = false;
 
@@ -178,8 +178,8 @@ const RecordedNetwork = ({ children }: { children: React.ReactNode }) => {
 					: new Response(null, { status: 204 });
 			}
 			if (realReadsAnswerEmpty && request.method === 'GET') {
-				// The Einführung passes the calendar page (FE#2703): its lists
-				// answer empty, in the shape the real service sends.
+				// The introduction passes the calendar page: its lists answer empty, in
+				// the shape the real service sends.
 				const calendarBody = CALENDAR_EMPTY.find(([path]) =>
 					new URL(request.url).pathname.endsWith(path)
 				)?.[1];
@@ -275,7 +275,7 @@ const PracticeFlowStage = ({
 	return (
 		<RecordedNetwork>
 			{/* The app shell's overlay host for the legacy confirmations,
-			    e.g. "Team-Chat ausschalten?" and "Chat beenden". */}
+			    e.g. "turn off team chat?" and "end chat". */}
 			<ModalProvider>
 				<JotaiProvider store={store}>
 					<AppConfigContext.Provider value={settings}>
@@ -446,12 +446,12 @@ const meta = {
 	args: { teamDiscussion: false, liveChat: false, liveChatViaSidebar: false },
 	beforeEach: ({ args }) => {
 		replaceTenantSettings(tenantFlagsFor(args));
-		// #1338: the tour (react-joyride and its floating-ui positioning)
-		// re-measures inside ResizeObserver callbacks, and Chrome reports the
-		// harmless "loop completed with undelivered notifications", once or twice
-		// per run. While these stories run, callbacks arrive on the next frame, as
-		// the browser would deliver them anyway; observers created meanwhile keep
-		// that through the story's unmount.
+		// The tour (react-joyride and its floating-ui positioning) re-measures
+		// inside ResizeObserver callbacks, and Chrome reports the harmless "loop
+		// completed with undelivered notifications", once or twice per run. While
+		// these stories run, callbacks arrive on the next frame, as the browser
+		// would deliver them anyway; observers created meanwhile keep that through
+		// the story's unmount.
 		const NativeResizeObserver = window.ResizeObserver;
 		window.ResizeObserver = class extends NativeResizeObserver {
 			constructor(callback: ResizeObserverCallback) {
@@ -585,7 +585,7 @@ const nextWhereVisible = async (label = 'Weiter') =>
 		`tooltip · ${label}`
 	);
 
-/** Help → Rundgänge → "Einführung": its tour card, no practice card. */
+/** Help → Tours → "Einführung" (introduction): its tour card, no practice card. */
 const startIntroductionFromHelp = async (canvas: ReturnType<typeof within>) => {
 	const card = (
 		await canvas.findByRole('heading', { name: 'Einführung' }, SLOW)
@@ -619,8 +619,8 @@ const sendReplyWhereVisible = async (scope: HTMLElement, text: string) => {
 };
 
 const introduction: NonNullable<Story['play']> = async ({ canvas, step }) => {
-	// FE#2545: the Einführung absorbed "Übung: Anfrage annehmen"; the team
-	// chat lives in "Weitere Funktionen" (FE#2491), so no team steps.
+	// The introduction has no team-chat steps: team chat lives in the ⋮
+	// "More functions" menu.
 	const of = 9;
 	const storageBefore = storageSnapshot();
 	await step('Start the Einführung from its Help card', async () => {
@@ -808,8 +808,8 @@ export const MailCounselling: Story = {
 		await sendReplyWhereVisible(mainPane(), reply);
 		await expectStep(4, 4);
 		await waitFor(() => {
-			// The timeline only: the hidden arrival announcement above it
-			// repeats the answer's text for screen readers (#2871).
+			// The timeline only: the hidden arrival announcement above it repeats the
+			// answer's text for screen readers.
 			const conversation = within(
 				mainPane().querySelector<HTMLElement>(
 					'#session-scroll-container'
@@ -854,7 +854,7 @@ export const IntroductionEnded: Story = {
 		await expectStep(1, 9);
 		await nextWhereVisible();
 		await expectStep(2, 9);
-		// P0 Übungen: the floating card is gone; the step's X ends practice.
+		// No floating card: the step's X ends practice.
 		await clickWhereVisible(
 			screen.getByRole('button', { name: 'Rundgang schließen' }),
 			'Rundgang schließen'
@@ -899,10 +899,10 @@ export const IntroductionOnPhone: Story = {
 		await expect(
 			screen.queryByRole('status', { name: 'Übungsmodus' })
 		).toBeNull();
-		// FE#2545 (PO): the last step points to the practice on a computer,
-		// because the practice area is open here. Optional steps whose
-		// target a phone does not show (Meine Termine) are skipped, so the
-		// count shrinks on the way (7 of 9 -> 8 of 8): walk until "Fertig".
+		// The last step points to practice on a computer, because the practice
+		// area is open here. Optional steps whose target a phone does not show
+		// (my appointments) are skipped, so the count shrinks on the way (7 of 9
+		// -> 8 of 8): walk until "Fertig" (finish).
 		const finish = () => {
 			const tip = document.querySelector<HTMLElement>(
 				'.productTourTooltip'
@@ -937,7 +937,7 @@ const supervisionPanel = () =>
 		'[data-tour-target="supervision-panel"]'
 	);
 
-/** Help → Rundgänge → "Supervision" (a topic tour, no practice card). */
+/** Help → Tours → Supervision (a topic tour, no practice card). */
 const startSupervisionFromHelp = async (canvas: ReturnType<typeof within>) => {
 	const card = (
 		await canvas.findByRole('heading', { name: 'Supervision' }, SLOW)
@@ -1099,8 +1099,8 @@ export const Supervision: Story = {
 			);
 		});
 		await step('The side chat shows the swap notice', async () => {
-			// The same system line the server posts after a replace
-			// (#2494 *6), built locally in the practice room.
+			// The same system line the server posts after a replace, built locally in
+			// the practice room.
 			const panel = within(await target('supervision-panel'));
 			// The message fades in after it mounts. Wait for the complete
 			// notice to be visible before advancing the tour.
@@ -1662,8 +1662,8 @@ const calendarDialog = async (testId: string): Promise<HTMLElement> => {
 };
 
 /**
- * "Neu" on the real calendar: the practice conversation, optionally with
- * "Weitere Personen per Link einladen", saved with the dialog's own button.
+ * "New" on the real calendar: the practice conversation, optionally with
+ * "invite more people by link", saved with the dialog's own button.
  */
 const selectPracticeCalendarConversation = async (dialog: HTMLElement) => {
 	const picker = within(dialog).getByRole('combobox');
@@ -1959,7 +1959,7 @@ const teamPanel = () =>
 		'[data-tour-target="team-discussion-panel"]'
 	);
 
-/** A row of the ⋮ flyout ("Weitere Funktionen"), above the tour layer. */
+/** A row of the ⋮ "More functions" flyout, above the tour layer. */
 const sessionMenuRow = (dataCy: string) =>
 	waitFor(() => {
 		const row = document.querySelector<HTMLElement>(

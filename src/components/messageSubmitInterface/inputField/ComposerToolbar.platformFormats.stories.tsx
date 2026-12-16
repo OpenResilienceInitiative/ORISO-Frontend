@@ -75,7 +75,7 @@ const meta = {
 export default meta;
 type Story = StoryObj<Args>;
 
-/** Never configured: exactly today's toolbar. */
+/** No formats configured: the full default toolbar. */
 export const EveryFormatOffered: Story = {
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
