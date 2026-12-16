@@ -215,17 +215,9 @@ const tryStory = (width: keyof typeof WIDTH, name: string): Story => ({
 	}
 });
 
-export const TryWaveReveal = tryStory(
-	'desktop',
-	'Try it — wave reveal, desktop'
-);
 export const TryWaveRevealTablet = tryStory(
 	'tablet',
 	'Try it — wave reveal, tablet'
-);
-export const TryWaveRevealPhone = tryStory(
-	'phone',
-	'Try it — wave reveal, phone'
 );
 
 export const WaveRevealDesktop = closingStory('desktop', {
@@ -412,22 +404,6 @@ const handoverStory = (
 		});
 	}
 });
-
-/* Press the button yourself. No assertions; the stories below carry them. */
-const tryHandOver = (width: keyof typeof WIDTH, name: string): Story => ({
-	name,
-	globals: WIDTH[width].globals,
-	render: () => <HandoverRoom showsField />
-});
-
-export const TryHandOverWaveReveal = tryHandOver(
-	'desktop',
-	'Try it — the page is replaced'
-);
-export const TryHandOverWaveRevealPhone = tryHandOver(
-	'phone',
-	'Try it — the page is replaced, phone'
-);
 
 export const WaveRevealHandsOverToTheNextDocument = handoverStory(
 	'desktop',
