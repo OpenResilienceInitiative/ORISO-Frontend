@@ -51,6 +51,18 @@ vi.mock('../supervisorDialog/SupervisorDialog', () => ({
 			<button onClick={() => props.onReasonChange('OTHER_EMERGENCY')}>
 				reason
 			</button>
+			<button onClick={() => props.onReasonChange('PLANNED_ABSENCE')}>
+				planned
+			</button>
+			{props.explanationField && (
+				<textarea
+					aria-label={props.explanationField.label}
+					value={props.explanationField.value}
+					onChange={(event) =>
+						props.explanationField.onChange(event.target.value)
+					}
+				/>
+			)}
 			<button onClick={props.onConfirm} disabled={props.busy}>
 				confirm
 			</button>
@@ -206,6 +218,122 @@ describe('AskerInfoAssign owner handover', () => {
 				operationId: expect.any(String)
 			})
 		);
+	});
+
+	it.each(['REQUIRED', 'OPTIONAL'] as const)(
+		'sends the %s explanation with a direct offer',
+		async (level) => {
+			vi.mocked(apiGetCaseHandoverReasons).mockResolvedValue([
+				{
+					code: 'PLANNED_ABSENCE',
+					label: 'Planned absence',
+					clientConsentRequired: false,
+					explanationLevel: level
+				}
+			]);
+			vi.mocked(apiCreateCaseHandoverOffer).mockResolvedValue({
+				requestId: 504,
+				sessionId: 41,
+				status: 'PENDING_RECIPIENT_ACCEPTANCE',
+				canViewContent: true,
+				clientConsentRequired: false,
+				ownershipRevision: 7
+			});
+			renderAssign();
+			fireEvent.click(
+				screen.getByRole('button', { name: 'caseHandover.offer.open' })
+			);
+			fireEvent.click(await screen.findByText('person'));
+			expect(screen.queryByRole('textbox')).toBeNull();
+			fireEvent.click(screen.getByText('planned'));
+			const input = screen.getByRole('textbox', {
+				name: 'caseHandover.explanation.' + level.toLowerCase()
+			});
+			if (level === 'REQUIRED') {
+				fireEvent.change(input, { target: { value: '  ' } });
+				fireEvent.click(screen.getByText('confirm'));
+				expect(apiCreateCaseHandoverOffer).not.toHaveBeenCalled();
+			}
+			fireEvent.change(input, { target: { value: '  Holiday cover  ' } });
+			fireEvent.click(screen.getByText('confirm'));
+			await waitFor(() =>
+				expect(apiCreateCaseHandoverOffer).toHaveBeenCalledWith(
+					41,
+					expect.objectContaining({
+						reasonCode: 'PLANNED_ABSENCE',
+						explanation: 'Holiday cover'
+					})
+				)
+			);
+		}
+	);
+
+	it('discards the previous explanation when the owner switches reasons', async () => {
+		vi.mocked(apiCreateCaseHandoverOffer).mockRejectedValueOnce(
+			new Error('NETWORK')
+		);
+		vi.mocked(apiGetCaseHandoverReasons).mockResolvedValue([
+			{
+				code: 'PLANNED_ABSENCE',
+				label: 'Planned absence',
+				clientConsentRequired: false,
+				explanationLevel: 'OPTIONAL'
+			},
+			{
+				code: 'OTHER_EMERGENCY',
+				label: 'Emergency',
+				clientConsentRequired: false,
+				explanationLevel: 'OFF'
+			}
+		]);
+		renderAssign();
+		fireEvent.click(
+			screen.getByRole('button', { name: 'caseHandover.offer.open' })
+		);
+		fireEvent.click(await screen.findByText('planned'));
+		fireEvent.change(screen.getByRole('textbox'), {
+			target: { value: 'Do not transfer' }
+		});
+		fireEvent.click(screen.getByText('reason'));
+		expect(screen.queryByRole('textbox')).toBeNull();
+		fireEvent.click(screen.getByText('planned'));
+		expect((screen.getByRole('textbox') as HTMLTextAreaElement).value).toBe(
+			''
+		);
+		fireEvent.change(screen.getByRole('textbox'), {
+			target: { value: 'Do not transfer' }
+		});
+		fireEvent.click(screen.getByText('reason'));
+		fireEvent.click(screen.getByText('person'));
+		fireEvent.click(screen.getByText('confirm'));
+		await screen.findByRole('alert');
+		expect(
+			vi.mocked(apiCreateCaseHandoverOffer).mock.calls[0][1]
+		).not.toHaveProperty('explanation');
+	});
+
+	it('never retries an offer for a recipient missing from the refreshed list', async () => {
+		vi.mocked(apiCreateCaseHandoverOffer).mockRejectedValueOnce(
+			new Error('NETWORK')
+		);
+		renderAssign();
+		const open = () =>
+			fireEvent.click(
+				screen.getByRole('button', { name: 'caseHandover.offer.open' })
+			);
+		open();
+		fireEvent.click(await screen.findByText('person'));
+		fireEvent.click(screen.getByText('reason'));
+		fireEvent.click(screen.getByText('confirm'));
+		await screen.findByRole('alert');
+		fireEvent.click(screen.getByText('close-dialog'));
+		vi.mocked(apiGetCaseHandoverRecipients).mockResolvedValue([]);
+		open();
+		expect((await screen.findByTestId('selected-person')).textContent).toBe(
+			''
+		);
+		fireEvent.click(screen.getByText('confirm'));
+		expect(apiCreateCaseHandoverOffer).toHaveBeenCalledTimes(1);
 	});
 
 	it('keeps the request identity and reloads ownership only after authoritative completion', async () => {

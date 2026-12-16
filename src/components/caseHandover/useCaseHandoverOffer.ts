@@ -18,6 +18,11 @@ import {
 	CaseHandoverReason,
 	CaseHandoverStatus
 } from '../../api/apiCaseHandover';
+import {
+	caseHandoverExplanationLevel,
+	caseHandoverExplanationToSend,
+	isCaseHandoverRequestComplete
+} from '../session/caseHandoverHelpers';
 import { FETCH_ERRORS } from '../../api/fetchData';
 import { SupervisorDialogPerson } from '../supervisorDialog/SupervisorDialog';
 import { useCaseHandoverResolutionEvents } from './useCaseHandoverResolutionEvents';
@@ -75,6 +80,7 @@ export const useCaseHandoverOffer = () => {
 	const [reasons, setReasons] = useState<CaseHandoverReason[]>([]);
 	const [selectedId, setSelectedId] = useState('');
 	const [reasonCode, setReasonCode] = useState('');
+	const [explanation, setExplanation] = useState('');
 	const generationRef = useRef(0);
 	const sequenceRef = useRef(0);
 	// Form loads count on their own: a status refresh or a submit must not
@@ -171,6 +177,10 @@ export const useCaseHandoverOffer = () => {
 					}
 				}))
 			);
+			// A saved retry target can have left the team while the form was closed.
+			setSelectedId((id) =>
+				people?.some((person) => person.consultantId === id) ? id : ''
+			);
 			setReasons(nextReasons || []);
 			setReasonCode((selectedReason) =>
 				nextReasons?.some(
@@ -210,6 +220,7 @@ export const useCaseHandoverOffer = () => {
 		// A load cut off by an earlier close never clears this itself.
 		setLoading(false);
 		setOpen(true);
+		setExplanation('');
 		setError('');
 		setStatus(undefined);
 		setOfferStatus(undefined);
@@ -232,6 +243,7 @@ export const useCaseHandoverOffer = () => {
 			if (retained) {
 				setSelectedId(retained.targetConsultantId || '');
 				setReasonCode(retained.reasonCode);
+				setExplanation(retained.explanation);
 			} else {
 				setSelectedId('');
 				setReasonCode('');
@@ -320,6 +332,7 @@ export const useCaseHandoverOffer = () => {
 		setStatus(undefined);
 		setOfferStatus(undefined);
 		setCandidates([]);
+		setExplanation('');
 		setSelectedId('');
 		setReasonCode('');
 		submittingRef.current = false;
@@ -328,22 +341,32 @@ export const useCaseHandoverOffer = () => {
 		};
 	}, [actorId, sessionId]);
 
+	const selectedReason = reasons.find(
+		(reason) => reason.code === reasonCode && isOfferableReason(reason)
+	);
+	const explanationLevel = caseHandoverExplanationLevel(selectedReason);
+
 	const submitOffer = async () => {
 		if (
 			submittingRef.current ||
 			!identity ||
 			!selectedId ||
-			!reasonCode ||
+			!candidates.some((person) => person.id === selectedId) ||
+			!isCaseHandoverRequestComplete(selectedReason, explanation) ||
 			typeof status?.ownershipRevision !== 'number'
 		)
 			return;
 		const generation = generationRef.current;
 		const sequence = ++sequenceRef.current;
+		const explanationToSend = caseHandoverExplanationToSend(
+			selectedReason,
+			explanation
+		);
 		const operation = getOrCreateCaseHandoverOperation({
 			...identity,
 			expectedOwnershipRevision: status.ownershipRevision,
 			reasonCode,
-			explanation: '',
+			explanation: explanationToSend,
 			targetConsultantId: selectedId
 		});
 		submittingRef.current = true;
@@ -353,6 +376,7 @@ export const useCaseHandoverOffer = () => {
 			const response = await apiCreateCaseHandoverOffer(sessionId, {
 				targetConsultantId: selectedId,
 				reasonCode,
+				...(explanationToSend && { explanation: explanationToSend }),
 				expectedOwnershipRevision: operation.expectedOwnershipRevision,
 				operationId: operation.operationId
 			});
@@ -463,8 +487,17 @@ export const useCaseHandoverOffer = () => {
 		reasons,
 		selectedId,
 		reasonCode,
-		setSelectedId,
-		setReasonCode,
+		explanationLevel,
+		explanation,
+		setExplanation,
+		setSelectedId: (id: string) => {
+			if (selectedId && id !== selectedId) setExplanation('');
+			setSelectedId(id);
+		},
+		setReasonCode: (code: string) => {
+			if (code !== reasonCode) setExplanation('');
+			setReasonCode(code);
+		},
 		handleOpen,
 		handleClose,
 		loadForm,
