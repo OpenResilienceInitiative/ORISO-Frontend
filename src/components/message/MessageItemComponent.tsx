@@ -3880,77 +3880,59 @@ export const MessageItemComponent = ({
 											role: 'moderators' as const
 										}
 									] as const
-								).map((section) => (
-									<div
-										key={section.key}
-										className="messageItem__visibilityMenuSection"
-									>
-										<button
-											type="button"
-											className="messageItem__visibilityMenuSectionHeader"
-											aria-expanded={
-												expandedVisibilitySections[
-													section.key
-												]
-											}
-											onClick={() =>
-												toggleVisibilitySection(
-													section.key
-												)
-											}
+								)
+									.filter(
+										(section) => section.items.length > 0
+									)
+									.map((section) => (
+										<div
+											key={section.key}
+											className="messageItem__visibilityMenuSection"
 										>
-											<span className="messageItem__visibilityMenuSectionTitleWrap">
-												<span
-													className={clsx(
-														'messageItem__visibilityMenuSectionRadio',
-														section.items.length >
-															0 &&
-															'messageItem__visibilityMenuSectionRadio--selected'
-													)}
-													aria-hidden
-												/>
-												<span className="messageItem__visibilityMenuSectionTitle">
-													{section.title}
+											<button
+												type="button"
+												className="messageItem__visibilityMenuSectionHeader"
+												aria-expanded={
+													expandedVisibilitySections[
+														section.key
+													]
+												}
+												onClick={() =>
+													toggleVisibilitySection(
+														section.key
+													)
+												}
+											>
+												<span className="messageItem__visibilityMenuSectionTitleWrap">
+													<span
+														className="messageItem__visibilityMenuSectionRadio messageItem__visibilityMenuSectionRadio--selected"
+														aria-hidden
+													/>
+													<span className="messageItem__visibilityMenuSectionTitle">
+														{section.title}
+													</span>
 												</span>
-											</span>
-											<ChevronIcon
+												<ChevronIcon
+													className={clsx(
+														'messageItem__visibilityMenuSectionChevronIcon',
+														expandedVisibilitySections[
+															section.key
+														] &&
+															'messageItem__visibilityMenuSectionChevronIcon--open'
+													)}
+												/>
+											</button>
+											<div
 												className={clsx(
-													'messageItem__visibilityMenuSectionChevronIcon',
+													'messageItem__visibilityMenuSectionBody',
 													expandedVisibilitySections[
 														section.key
 													] &&
-														'messageItem__visibilityMenuSectionChevronIcon--open'
+														'messageItem__visibilityMenuSectionBody--expanded'
 												)}
-											/>
-										</button>
-										<div
-											className={clsx(
-												'messageItem__visibilityMenuSectionBody',
-												expandedVisibilitySections[
-													section.key
-												] &&
-													'messageItem__visibilityMenuSectionBody--expanded'
-											)}
-										>
-											<div className="messageItem__visibilityMenuPills">
-												{section.items.length === 0 ? (
-													<span className="messageItem__visibilityMenuEmpty">
-														{section.key ===
-														'clients'
-															? translate(
-																	'message.audience.clientsEmpty'
-																)
-															: section.key ===
-																  'counsellors'
-																? translate(
-																		'message.audience.counsellorsEmpty'
-																	)
-																: translate(
-																		'message.audience.moderatorsEmpty'
-																	)}
-													</span>
-												) : (
-													section.items.map((id) => (
+											>
+												<div className="messageItem__visibilityMenuPills">
+													{section.items.map((id) => (
 														<span
 															key={id}
 															className="messageItem__visibilityMenuPill messageItem__visibilityMenuPill--active"
@@ -3973,12 +3955,11 @@ export const MessageItemComponent = ({
 																id
 															)}
 														</span>
-													))
-												)}
+													))}
+												</div>
 											</div>
 										</div>
-									</div>
-								))}
+									))}
 							</div>
 						</dialog>,
 						document.body
