@@ -1,3 +1,5 @@
+$chat-avatar-frame-border-width: 6px;
+
 // Shared 60px timeline frame: 48px content and 6px surface around it.
 // The surface also cuts the incoming bubble corner without a second outline.
 @mixin chat-avatar-frame {
@@ -5,7 +7,7 @@
 	height: 60px;
 	min-width: 60px;
 	min-height: 60px;
-	border: 6px solid transparent;
+	border: $chat-avatar-frame-border-width solid transparent;
 	border-radius: 50%;
 	background: var(--m3-surface-container-lowest, #ffffff);
 	box-sizing: border-box;

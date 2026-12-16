@@ -1,6 +1,7 @@
 import * as React from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
+import { resolveColour } from '../../../.storybook/outlineAssertions';
 import { ALIAS_MESSAGE_TYPES } from '../../api/apiSendAliasMessage';
 import {
 	ActiveSessionContext,
@@ -13,10 +14,14 @@ import { ConsultantListContext } from '../../globalState/provider/ConsultantList
 import { ServerSettingsContext } from '../../globalState/provider/ServerSettingsProvider';
 import type { UserDataInterface } from '../../globalState/interfaces';
 import { MessageItemComponent, type MessageItem } from './MessageItemComponent';
-import { SUPERVISOR_FEEDBACK_PREFIX } from './messageConstants';
+import {
+	buildVisibleToPrefix,
+	SUPERVISOR_FEEDBACK_PREFIX
+} from './messageConstants';
 import { composerHtmlToTransportMarkup } from '../messageSubmitInterface/composerTransportEncoding';
 import { useSilentAudio } from '../voicePlayer/__storybook__/silentAudio';
 import { buildSupervisionTimeline } from '../session/sessionHelpers';
+import { Modality } from '../session/getModality';
 import {
 	MOCK_ASKER_MATRIX_ID,
 	MOCK_CONSULTANT_MATRIX_ID,
@@ -68,6 +73,7 @@ type ConsultantListEntry = {
 type MessageItemStoryParameters = {
 	activeSession?: ExtendedSessionInterface;
 	userData?: UserDataInterface;
+	avatarMembers?: UserService.Schemas.ChatMemberResponseDTO[];
 	/**
 	 * Entries for `ConsultantListContext`. This is the list the bubble used to
 	 * pull a counsellor's legal name out of (#1486), so a story has to be able
@@ -80,12 +86,14 @@ function MessageItemContextDecorator({
 	activeSession,
 	userData,
 	consultantList,
+	avatarMembers,
 	children,
 	compact = false
 }: {
 	activeSession: ExtendedSessionInterface;
 	userData: UserDataInterface;
 	consultantList?: ConsultantListEntry[];
+	avatarMembers?: UserService.Schemas.ChatMemberResponseDTO[];
 	children: React.ReactNode;
 	compact?: boolean;
 }) {
@@ -108,6 +116,7 @@ function MessageItemContextDecorator({
 						<ActiveSessionContext.Provider
 							value={{
 								activeSession,
+								avatarMembers,
 								reloadActiveSession: () => {},
 								readActiveSession: () => {}
 							}}
@@ -237,6 +246,9 @@ const meta = {
 				}
 				consultantList={
 					(parameters as MessageItemStoryParameters).consultantList
+				}
+				avatarMembers={
+					(parameters as MessageItemStoryParameters).avatarMembers
 				}
 				compact={Boolean(
 					(parameters as { compactShell?: boolean }).compactShell
@@ -3233,4 +3245,280 @@ export const FormattedOutgoing: Story = {
 		...baseHandlers
 	},
 	play: verifyFormattedMessage
+};
+
+const singleCounsellorMessage =
+	'Können wir die Skizze nach dem Gespräch kurz gemeinsam ansehen?';
+
+const circleMockSession = mockActiveSessionGroup();
+const circleStorySession = {
+	...circleMockSession,
+	item: {
+		...circleMockSession.item,
+		conversationType: Modality.SELF_HELP,
+		topic: 'Gesprächskreis',
+		moderators: [MOCK_GROUP_MODERATOR_MATRIX_ID]
+	}
+};
+
+const circleMembers: UserService.Schemas.ChatMemberResponseDTO[] = [
+	{
+		_id: MOCK_CONSULTANT_MATRIX_ID,
+		username: 'karina.p',
+		displayName: 'Karina P',
+		role: 'CONSULTANT'
+	},
+	{
+		_id: MOCK_GROUP_MODERATOR_MATRIX_ID,
+		username: 'angela.k',
+		displayName: 'Angela K',
+		role: 'CONSULTANT'
+	}
+];
+
+export const CircleMessageToOneCounsellor: Story = {
+	name: 'Gesprächskreis — Empfangen · Dunkel',
+	globals: { scheme: 'dark', locale: 'de' },
+	parameters: {
+		activeSession: circleStorySession,
+		avatarMembers: circleMembers,
+		userData: mockUserData({ userName: 'karina.p' }),
+		docs: {
+			description: {
+				story: 'Empfängeransicht für eine eigens adressierte Beispielnachricht. Der Absender ist Angela K, der einzige Adressat Karina P. Diese Story prüft die Anzeige im Client.'
+			}
+		}
+	},
+	args: {
+		...mockMessageItemComponentProps({
+			isMyMessage: false,
+			userId: MOCK_GROUP_MODERATOR_MATRIX_ID,
+			displayName: 'Angela K',
+			username: 'angela.k@oriso.invalid',
+			message: `${buildVisibleToPrefix([MOCK_CONSULTANT_MATRIX_ID])} ${singleCounsellorMessage}`
+		}),
+		...baseHandlers
+	},
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		await expect(
+			canvas.findByText(singleCounsellorMessage)
+		).resolves.toBeVisible();
+		const chip = canvas.getByRole('button', {
+			name: 'Sichtbarkeit anzeigen'
+		});
+		const kebab = canvas.getByRole('button', { name: 'Weitere Optionen' });
+		await expect(chip).toHaveTextContent('+1');
+		await expect(
+			canvas.getByText('karina.p', { exact: true })
+		).toBeVisible();
+		await expect(chip).toHaveAttribute('aria-expanded', 'false');
+		const { top, left, width, height } = chip.getBoundingClientRect();
+		const menuButton = kebab.getBoundingClientRect();
+		await expect(top - menuButton.bottom).toBeCloseTo(2, 0);
+		await expect(left + width / 2).toBeCloseTo(
+			menuButton.left + menuButton.width / 2,
+			0
+		);
+		await expect(height).toBeCloseTo(74, 0);
+		await expect(width).toBeGreaterThanOrEqual(50);
+		await expect(width).toBeLessThan(height);
+		const bubble = canvasElement.querySelector('.messageItem__message')!;
+		const frame = canvasElement.querySelector('.messageItem__avatar')!;
+		const recipient = canvasElement.querySelector(
+			'.messageItem__visibleOnly'
+		)!;
+		const bite = left + width - bubble.getBoundingClientRect().left;
+		await expect(bite).toBeGreaterThan(0);
+		await expect(bite).toBeLessThanOrEqual(11);
+		const recipientRow = recipient.getBoundingClientRect();
+		await expect(top).toBeLessThan(recipientRow.bottom);
+		await expect(top + height).toBeGreaterThan(recipientRow.top);
+		await expect(getComputedStyle(chip).borderTopWidth).toBe(
+			getComputedStyle(frame).borderTopWidth
+		);
+		await expect(getComputedStyle(chip).borderTopColor).toBe(
+			getComputedStyle(frame).backgroundColor
+		);
+
+		kebab.focus();
+		await userEvent.tab();
+		await expect(chip).toHaveFocus();
+		await expect(getComputedStyle(chip).outlineColor).toBe(
+			resolveColour('var(--m3-primary)', chip)
+		);
+		await userEvent.keyboard('{Enter}');
+		const body = within(canvasElement.ownerDocument.body);
+		const panel = await body.findByRole('dialog', {
+			name: /Nachricht sichtbar für/
+		});
+		await expect(chip).toHaveAttribute('aria-expanded', 'true');
+		await expect(
+			within(panel).getByText('karina.p', { exact: true })
+		).toBeVisible();
+		await expect(
+			within(panel).queryByText('angela.k', { exact: true })
+		).toBeNull();
+		await waitFor(() => expect(panel).toBeVisible());
+		await waitFor(() =>
+			expect(
+				within(panel).getByRole('button', { name: 'Ratsuchende' })
+			).toHaveFocus()
+		);
+		await expect(getComputedStyle(chip).borderTopColor).toBe(
+			getComputedStyle(frame).backgroundColor
+		);
+		await expect(chip.getBoundingClientRect().height).toBe(height);
+		await userEvent.keyboard('{Escape}');
+		await expect(panel).not.toBeInTheDocument();
+		await expect(chip).toHaveFocus();
+		await expect(chip).toHaveAttribute('aria-expanded', 'false');
+		chip.blur();
+	}
+};
+
+export const CircleMessageToOneCounsellorLight: Story = {
+	...CircleMessageToOneCounsellor,
+	name: 'Gesprächskreis — Empfangen · Hell',
+	globals: { ...CircleMessageToOneCounsellor.globals, scheme: 'light' }
+};
+
+const circleReply = 'Ja, gerne. Ich bleibe nach dem Gespräch noch kurz da.';
+
+const circleReplyArgs = {
+	...mockMessageItemComponentProps({
+		_id: 'circle-story-reply',
+		messageDate: { str: '', date: null },
+		messageTime: String(new Date('2026-07-10T09:19:00').getTime()),
+		isMyMessage: true,
+		userId: MOCK_CONSULTANT_MATRIX_ID,
+		displayName: 'Karina P',
+		username: 'karina.p',
+		message: `${buildVisibleToPrefix([MOCK_GROUP_MODERATOR_MATRIX_ID])} ${circleReply}`
+	}),
+	...baseHandlers,
+	onEditDirect: fn()
+};
+
+export const CircleMessagesReceivedAndSent: Story = {
+	...CircleMessageToOneCounsellor,
+	name: 'Gesprächskreis — Empfangen und gesendet · Breite & Farben frei',
+	globals: { locale: 'de' },
+	parameters: {
+		...CircleMessageToOneCounsellor.parameters,
+		docs: {
+			description: {
+				story: 'Karinas Ansicht im Gesprächskreis. Links sieht sie die an sie adressierte Nachricht. Rechts sieht sie ihre Antwort, die nur Angela sehen kann. Breite, Farbschema und Kontrast sind in der Toolbar frei einstellbar.'
+			}
+		}
+	},
+	render: (args) => (
+		<>
+			<MessageItemComponent {...args} />
+			<MessageItemComponent {...circleReplyArgs} />
+		</>
+	),
+	play: async ({ canvasElement }) => {
+		const incoming = canvasElement.querySelector<HTMLElement>(
+			'.messageItem:has(.messageItem__visibilityChip--incoming)'
+		)!;
+		const outgoing = canvasElement.querySelector<HTMLElement>(
+			'.messageItem:has(.messageItem__visibilityChip--outgoing)'
+		)!;
+		for (const [row, message, recipient] of [
+			[incoming, singleCounsellorMessage, 'karina.p'],
+			[outgoing, circleReply, 'angela.k']
+		] as const) {
+			const canvas = within(row);
+			await expect(canvas.getByText(message)).toBeVisible();
+			await expect(canvas.getByText('nur sichtbar für:')).toBeVisible();
+			await expect(
+				canvas.getByText(recipient, { exact: true })
+			).toBeVisible();
+			const chip = canvas.getByRole('button', {
+				name: 'Sichtbarkeit anzeigen'
+			});
+			await expect(chip).toHaveTextContent('+1');
+			const bubble = row
+				.querySelector('.messageItem__message')!
+				.getBoundingClientRect();
+			const badge = chip.getBoundingClientRect();
+			await expect(
+				row === incoming
+					? badge.left < bubble.left
+					: badge.right > bubble.right
+			).toBe(true);
+			await userEvent.click(chip);
+			const panel = await within(
+				canvasElement.ownerDocument.body
+			).findByRole('dialog', {
+				name: /Nachricht sichtbar für/
+			});
+			await expect(
+				within(panel).getByText(recipient, { exact: true })
+			).toBeVisible();
+			await expect(
+				within(panel).queryByText(
+					row === incoming ? 'angela.k' : 'karina.p',
+					{ exact: true }
+				)
+			).toBeNull();
+			await userEvent.keyboard('{Escape}');
+			await expect(panel).not.toBeInTheDocument();
+			chip.blur();
+		}
+	}
+};
+
+export const CircleMessageVisibilityOpen: Story = {
+	...CircleMessageToOneCounsellor,
+	name: 'Gesprächskreis — Sichtbarkeit geöffnet · Dunkel',
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		const chip = await canvas.findByRole('button', {
+			name: 'Sichtbarkeit anzeigen'
+		});
+		await userEvent.click(chip);
+		const body = within(canvasElement.ownerDocument.body);
+		const panel = await body.findByRole('dialog', {
+			name: /Nachricht sichtbar für/
+		});
+		await expect(chip).toHaveAttribute('aria-expanded', 'true');
+		await expect(getComputedStyle(chip).backgroundColor).toBe(
+			resolveColour('var(--m3-primary-container)', chip)
+		);
+		await expect(getComputedStyle(chip).color).toBe(
+			resolveColour('var(--m3-on-primary-container)', chip)
+		);
+		await waitFor(() => {
+			const { left, right } = panel.getBoundingClientRect();
+			expect(left).toBeGreaterThanOrEqual(0);
+			expect(right).toBeLessThanOrEqual(
+				canvasElement.ownerDocument.documentElement.clientWidth
+			);
+		});
+	}
+};
+
+export const CircleMessageVisibilityOpenLight: Story = {
+	...CircleMessageVisibilityOpen,
+	name: 'Gesprächskreis — Sichtbarkeit geöffnet · Hell',
+	globals: { ...CircleMessageToOneCounsellorLight.globals }
+};
+
+export const CircleMessageForOtherCounsellor: Story = {
+	...CircleMessageToOneCounsellor,
+	name: 'Gesprächskreis — Ansicht ohne Adressierung',
+	parameters: {
+		activeSession: circleStorySession,
+		userData: mockUserData({
+			userId: 'other-counsellor-storybook',
+			userName: 'sam.test@oriso.invalid',
+			displayName: 'Karina P'
+		})
+	},
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		await expect(canvas.queryByText(singleCounsellorMessage)).toBeNull();
+	}
 };
