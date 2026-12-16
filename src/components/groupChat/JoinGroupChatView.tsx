@@ -728,10 +728,7 @@ export const JoinGroupChatView = ({
 							}
 							callKind={moderatorCallKind}
 							hideMotionToggle
-							clockSize="fit"
 							fitHeight={clockHeight}
-							spacing="tight"
-							labelsOutside
 							gap={8}
 						/>
 					</div>

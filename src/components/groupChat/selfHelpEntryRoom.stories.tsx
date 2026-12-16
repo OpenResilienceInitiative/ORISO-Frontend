@@ -45,7 +45,7 @@ import { expectWaitingRoomLayout } from '../app/registrationLoader/waitingRoomLa
  * what tells us which texts we actually need and whether a modal is required
  * mid-flow.
  *
- * What is deliberately reused, not rebuilt: `WaitingAreaCountdown` (design 4a/4b)
+ * What is deliberately reused, not rebuilt: `WaitingAreaCountdown`
  * and `WaitingAreaRules` are the components `JoinGroupChatView` already renders.
  * Nothing here invents a second waiting room.
  *
@@ -420,7 +420,7 @@ export const WaitingArea: StoryObj = {
 		layout: 'fullscreen',
 		docs: {
 			description: {
-				story: 'Franks Figma vom 4.9.: die Uhr als ein Gitter. Jeder Abstand — zwischen Zellen, zwischen den zwei Ziffern, zwischen den vier Gruppen — ist derselbe, deshalb liest sich das Ganze als ein Block und nicht als vier Bilder. Die Uhr misst ihre Spalte selbst und wird so groß, wie die weiße Fläche hergibt (vorher stand eine feste Zahl drin, die nur auf einer Bildschirmbreite stimmte). Die Beschriftungen der oberen Reihe stehen oben, die der unteren unten — zwischen den Reihen steht nichts. Der Titel wächst mit der Spalte bis 30 px. Im Fuß: Animation, Kalender, Beitreten — wie gezeichnet; „Beitreten" ist vor dem Termin sichtbar, aber gesperrt. Oben rechts „Einloggen" für die, die schon ein Konto haben.'
+				story: 'Das Zifferblatt zeigt die verbleibende Zeit. Antippen öffnet die Begrüßung und die Gruppenregeln.'
 			}
 		}
 	}
@@ -453,6 +453,38 @@ export const InviteSubmittedTablet: StoryObj = {
 	...InviteSubmittedPhone,
 	name: 'Angemeldet · auf Einlass warten · Tablet',
 	globals: tablet820Globals
+};
+
+const InviteBeforeStartRoom = () => {
+	const { t } = useTranslation();
+	return <Room admissionWaiting={t('groupChat.waitingAdmission.waiting')} />;
+};
+
+export const InviteBeforeStartPhone: StoryObj = {
+	...InviteSubmittedPhone,
+	name: 'Angemeldet · Warteuhr vor dem Start · Smartphone',
+	render: () => <InviteBeforeStartRoom />,
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		await expect(canvas.getByRole('timer')).toBeVisible();
+		const waiting = canvas.getByTestId('group-entry-join');
+		await expect(waiting).toHaveAttribute('data-cy-state', 'waiting');
+		await expect(waiting).toBeDisabled();
+		await expect(canvas.queryByRole('checkbox')).not.toBeInTheDocument();
+		await expectWaitingRoomLayout(canvasElement);
+	}
+};
+
+export const InviteBeforeStartTablet: StoryObj = {
+	...InviteBeforeStartPhone,
+	name: 'Angemeldet · Warteuhr vor dem Start · Tablet',
+	globals: tablet820Globals
+};
+
+export const InviteBeforeStartDesktop: StoryObj = {
+	...InviteBeforeStartPhone,
+	name: 'Angemeldet · Warteuhr vor dem Start · Desktop',
+	globals: desktop1440Globals
 };
 
 export const WaitingAreaOverdue: StoryObj = {
@@ -790,7 +822,7 @@ export const WaitingAreaOverdue3Digits: StoryObj = {
 		layout: 'fullscreen',
 		docs: {
 			description: {
-				story: 'Zwei Stunden und zwanzig Minuten nach dem geplanten Start. Minuten und Sekunden stehen nebeneinander, die Uhr wird dafür eine Stufe kleiner, und der Satz darunter bleibt frei. Die Minuten zeigen 140 — früher stand dort 99, während die Vorlesehilfe 140 sagte.'
+				story: 'Auch bei über 99 Minuten bleiben die vollständigen Minuten und Sekunden in einer Zeile.'
 			}
 		}
 	},
@@ -968,7 +1000,7 @@ export const WaitingAreaMobile: StoryObj = {
 		layout: 'fullscreen',
 		docs: {
 			description: {
-				story: 'Derselbe Block auf 375 pt — ohne eigene Zahl. Die Uhr misst die Breite und schrumpft die Miniaturen, bis das Quadrat hineinpasst; nichts wird abgeschnitten, nichts wird zur Spalte. Das ist der Fehler, den Frank im Screenshot gesehen hat: eine Uhr mit fester Größe auf einem Bildschirm, für den sie nicht gerechnet war.'
+				story: 'Das Zifferblatt passt sich der verfügbaren Breite und Höhe an.'
 			}
 		}
 	}

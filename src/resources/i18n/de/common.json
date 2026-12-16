@@ -1299,6 +1299,7 @@
 					"cardOpenAria": "Uhr umdrehen, Begrüßung und Netiquette lesen",
 					"cardPage": "{{current}} von {{total}}",
 					"cardPrev": "Vorherige Seite",
+					"dialRemaining": "Noch",
 					"etaDay": "in einem Tag",
 					"etaDays": "in {{count}} Tagen",
 					"etaHour": "in einer Stunde",

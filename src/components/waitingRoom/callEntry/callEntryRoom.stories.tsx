@@ -130,8 +130,9 @@ const expectProgress = async (canvasElement: HTMLElement, fill: number) =>
 const expectRetryNotProgress = async (canvasElement: HTMLElement) => {
 	const button = gate(canvasElement);
 	expect(button).toBeEnabled();
-	const fill = button.querySelector<HTMLElement>('[aria-hidden]')!;
-	expect(parseFloat(getComputedStyle(fill).width)).toBe(0);
+	await expect(
+		button.querySelector('[data-cy="handover-gate-track"]')
+	).toBeNull();
 };
 
 /* ---------- Video ---------- */

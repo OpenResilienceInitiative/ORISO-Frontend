@@ -288,21 +288,21 @@ export const GroupWaitingRoom = ({
 	const locale = useIntlLocale();
 	const menuId = `${useId().replace(/:/g, '')}-entry-calendar`;
 
-	// Same heading as the invitation's account step (#1689).
+	/* The clock is for waiting. Once the group runs it would count up a
+	   start that already happened, so the room says it has begun (#1787).
+	   A circle that is over has nothing to wait for either: the clock would
+	   count up from a start nobody can join any more. */
+	const showClock = Boolean(plannedStart) && !active && !over;
+	// In the chat card, the session header already names the circle.
 	const groupHeading = (
 		<GroupHeading
-			topicName={topicName}
+			topicName={embedded && showClock ? undefined : topicName}
 			agencyName={agencyName}
 			textAlign={embedded ? 'center' : { xs: 'center', lg: 'left' }}
 		/>
 	);
 
 	const moderator = audience === 'moderator';
-	/* The clock is for waiting. Once the group runs it would count up a
-	   start that already happened, so the room says it has begun (#1787).
-	   A circle that is over has nothing to wait for either: the clock would
-	   count up from a start nobody can join any more. */
-	const showClock = Boolean(plannedStart) && !active && !over;
 	// The switch stops whatever moves: the clock, the running clock wall, or
 	// the rules without either. An ended circle shows none of them.
 	const showMotionSwitch = !over && (showClock || active || rules.length > 0);
@@ -463,11 +463,6 @@ export const GroupWaitingRoom = ({
 						{groupHeading}
 					</Box>
 					{showClock ? (
-						/* The clock is a picture, not a text line: on a
-			   phone it may use half of the column's inset,
-			   which is one mini-clock step of extra diameter
-			   (the width, not the height, is what limits it
-			   there). */
 						<Box
 							sx={{
 								mx: { xs: -1, sm: 0 },
@@ -479,10 +474,7 @@ export const GroupWaitingRoom = ({
 								welcomeText={welcomeText}
 								rules={rules}
 								nowMs={nowMs}
-								clockSize="fit"
 								fitHeight={clockHeight}
-								spacing="tight"
-								labelsOutside
 								audience={audience}
 								callKind={callKind}
 								reducedMotion={motionOff}
@@ -558,8 +550,7 @@ export const GroupWaitingRoom = ({
 					   switch keeps its label, the two buttons
 					   drop underneath and stay flush with the
 					   bar's right edge. */
-						flexWrap: { xs: 'wrap', sm: 'nowrap' },
-						rowGap: 1,
+						flexWrap: 'wrap',
 						justifyContent: 'space-between',
 						alignItems: 'center',
 						gap: 1.5
@@ -616,11 +607,11 @@ export const GroupWaitingRoom = ({
 							/* On the wrapped phone line the pair
 						   takes the whole width, so its outer
 						   edges sit on the bar's edges again. */
-							width: { xs: '100%', sm: 'auto' },
-							justifyContent: {
-								xs: 'space-between',
-								sm: 'flex-end'
-							}
+							width: inlineCalendar ? 'auto' : '100%',
+							flexWrap: 'wrap',
+							justifyContent: inlineCalendar
+								? 'flex-end'
+								: 'space-between'
 						}}
 					>
 						{onDeviceCheck && (

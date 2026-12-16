@@ -508,6 +508,7 @@ export const HandoverGateButton = ({
 			{indeterminate ? (
 				<Box
 					aria-hidden
+					data-cy="handover-gate-track"
 					sx={{
 						'position': 'absolute',
 						'left': 0,
@@ -535,6 +536,7 @@ export const HandoverGateButton = ({
 			) : measured ? (
 				<Box
 					aria-hidden
+					data-cy="handover-gate-track"
 					sx={{
 						'position': 'absolute',
 						'left': 0,

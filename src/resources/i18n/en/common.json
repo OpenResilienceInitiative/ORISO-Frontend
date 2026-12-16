@@ -1285,6 +1285,7 @@
 					"cardOpenAria": "Flip the clock to read the greeting and netiquette",
 					"cardPage": "{{current}} of {{total}}",
 					"cardPrev": "Previous page",
+					"dialRemaining": "Starts in",
 					"etaDay": "in 1 day",
 					"etaDays": "in {{count}} days",
 					"etaHour": "in 1 hour",
