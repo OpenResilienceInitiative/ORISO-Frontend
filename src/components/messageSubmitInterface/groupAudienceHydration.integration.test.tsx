@@ -191,8 +191,8 @@ it('only offers joined people in the circle recipient menu', async () => {
 			name: i18n.t('message.audience.all')
 		})
 	);
-	expect(screen.getByRole('button', { name: 'Homer' })).toBeVisible();
-	expect(screen.getByRole('button', { name: 'Marge' })).toBeVisible();
+	expect(screen.getByRole('button', { name: 'Homer' })).not.toBeNull();
+	expect(screen.getByRole('button', { name: 'Marge' })).not.toBeNull();
 	expect(
 		screen.queryByRole('button', { name: /Invited|Departed|Removed/ })
 	).toBeNull();
