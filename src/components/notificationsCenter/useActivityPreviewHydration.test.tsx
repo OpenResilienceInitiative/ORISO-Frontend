@@ -282,32 +282,14 @@ describe('useActivityPreviewHydration (#924 / #1888)', () => {
 		expect(result.current.visiblePreview('a1')).toBeUndefined();
 	});
 
-	it('blocks a group denied by its API', async () => {
-		api.apiGetGroupChatInfo.mockRejectedValueOnce(new Error('forbidden'));
-		const group = {
-			chat: {
-				id: 77,
-				matrixRoomId: '!g:x',
-				active: true,
-				subscribed: true
-			}
-		};
-		const { result } = hydrate(
-			[card({ params: { roomRef: '!g:x', matrixEventId: '$e1' } })],
-			[group]
-		);
-		await waitFor(() =>
-			expect(api.apiGetGroupChatInfo).toHaveBeenCalledWith(77)
-		);
-		expect(result.current.sources).toEqual([]);
-	});
-
 	/*
-	 * Matrix membership alone is not enough: a group the API bans me from,
-	 * ends, or answers for another room stays without a preview. Group 77 is
-	 * the control; once its card shows, group 78's answer has arrived too.
+	 * Matrix membership alone is not enough: a group whose API call fails,
+	 * bans me, has ended or answers for another room stays without a preview.
+	 * Group 77 is the control; once its card shows, group 78's answer has
+	 * arrived too.
 	 */
 	it.each([
+		['fails', new Error('forbidden')],
 		['bans me (by my encoded name)', { bannedUsers: [encodeUsername(ME)] }],
 		['has ended', { active: false }],
 		['points to another Matrix room', { matrixRoomId: '!other:x' }],
@@ -319,9 +301,14 @@ describe('useActivityPreviewHydration (#924 / #1888)', () => {
 			matrixRoomId,
 			bannedUsers: []
 		});
-		api.apiGetGroupChatInfo
-			.mockResolvedValueOnce(groupInfo(77, '!g:x'))
-			.mockResolvedValueOnce({ ...groupInfo(78, '!g2:x'), ...answer });
+		api.apiGetGroupChatInfo.mockResolvedValueOnce(groupInfo(77, '!g:x'));
+		if (answer instanceof Error)
+			api.apiGetGroupChatInfo.mockRejectedValueOnce(answer);
+		else
+			api.apiGetGroupChatInfo.mockResolvedValueOnce({
+				...groupInfo(78, '!g2:x'),
+				...answer
+			});
 		const group = (id: number, matrixRoomId: string) => ({
 			chat: { id, matrixRoomId, active: true, subscribed: true }
 		});
