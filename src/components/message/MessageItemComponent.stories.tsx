@@ -3336,7 +3336,11 @@ export const CircleMessageToOneCounsellor: Story = {
 		await expect(getComputedStyle(chip).borderTopWidth).toBe(
 			getComputedStyle(frame).borderTopWidth
 		);
-		await expect(getComputedStyle(chip).borderTopColor).toBe(
+		// The cutout is painted by the outer background beneath the transparent border.
+		await expect(getComputedStyle(chip).backgroundClip).toBe(
+			'padding-box, border-box'
+		);
+		await expect(getComputedStyle(chip).backgroundColor).toBe(
 			getComputedStyle(frame).backgroundColor
 		);
 
@@ -3364,7 +3368,7 @@ export const CircleMessageToOneCounsellor: Story = {
 				within(panel).getByRole('button', { name: 'Ratsuchende' })
 			).toHaveFocus()
 		);
-		await expect(getComputedStyle(chip).borderTopColor).toBe(
+		await expect(getComputedStyle(chip).backgroundColor).toBe(
 			getComputedStyle(frame).backgroundColor
 		);
 		await expect(chip.getBoundingClientRect().height).toBe(height);
