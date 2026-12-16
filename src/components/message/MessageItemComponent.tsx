@@ -1007,14 +1007,20 @@ export const MessageItemComponent = ({
 		return groups;
 	}, [audienceIds, getAudienceRole]);
 	const visibleAudienceSummaryLabels = useMemo(() => {
-		const summary: string[] = [];
+		const summary: {
+			label: string;
+			role: ReturnType<typeof getAudienceRole>;
+		}[] = [];
 		(['clients', 'counsellors', 'moderators'] as const).forEach((role) => {
 			const entries = visibilityGroups[role];
 			if (entries.length === 0) {
 				return;
 			}
 			if (entries.length === 1) {
-				summary.push(normalizeAudienceLabel(entries[0]));
+				summary.push({
+					label: normalizeAudienceLabel(entries[0]),
+					role
+				});
 				return;
 			}
 			const roleLabel =
@@ -1023,14 +1029,17 @@ export const MessageItemComponent = ({
 					: role === 'counsellors'
 						? translate('message.audience.counsellors')
 						: translate('message.audience.moderators');
-			summary.push(`${entries.length} ${roleLabel}`);
+			summary.push({ label: `${entries.length} ${roleLabel}`, role });
 		});
 		if (
 			summary.length === 0 &&
 			rawAudienceIds.length === 0 &&
 			activeSession?.isGroup
 		) {
-			summary.push(translate('message.audience.all'));
+			summary.push({
+				label: translate('message.audience.all'),
+				role: 'clients'
+			});
 		}
 		return summary;
 	}, [
@@ -2388,22 +2397,18 @@ export const MessageItemComponent = ({
 									{translate('message.visibleOnlyTo')}
 								</span>
 								{visibleAudienceSummaryLabels.map(
-									(label, index) => (
+									({ label, role }) => (
 										<span
-											key={`visible-to-right-${index}-${label}`}
+											key={role}
 											className="messageItem__visibleOnlyChip"
 										>
 											<span
 												className="messageItem__visibleOnlyChipIcon"
 												aria-hidden
 											>
-												{getAudienceRoleFromLabel(
-													label
-												) === 'moderators' ? (
+												{role === 'moderators' ? (
 													<VisibilityModeratorIcon />
-												) : getAudienceRoleFromLabel(
-														label
-												  ) === 'counsellors' ? (
+												) : role === 'counsellors' ? (
 													<VisibilityCounsellorIcon />
 												) : (
 													<VisibilityClientIcon />
@@ -2892,22 +2897,18 @@ export const MessageItemComponent = ({
 									{translate('message.visibleOnlyTo')}
 								</span>
 								{visibleAudienceSummaryLabels.map(
-									(label, index) => (
+									({ label, role }) => (
 										<span
-											key={`visible-to-left-${index}-${label}`}
+											key={role}
 											className="messageItem__visibleOnlyChip"
 										>
 											<span
 												className="messageItem__visibleOnlyChipIcon"
 												aria-hidden
 											>
-												{getAudienceRoleFromLabel(
-													label
-												) === 'moderators' ? (
+												{role === 'moderators' ? (
 													<VisibilityModeratorIcon />
-												) : getAudienceRoleFromLabel(
-														label
-												  ) === 'counsellors' ? (
+												) : role === 'counsellors' ? (
 													<VisibilityCounsellorIcon />
 												) : (
 													<VisibilityClientIcon />
