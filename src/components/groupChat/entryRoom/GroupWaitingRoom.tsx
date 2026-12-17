@@ -473,7 +473,6 @@ export const GroupWaitingRoom = ({
 								fitHeight={clockHeight}
 								audience={audience}
 								callKind={callKind}
-								reducedMotion={motionOff}
 								calendarSlot={rhythm}
 								gap={8}
 							/>

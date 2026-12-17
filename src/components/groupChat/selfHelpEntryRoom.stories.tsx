@@ -436,7 +436,7 @@ const LiveDialRoom = () => {
 	return <Room start={start} live />;
 };
 export const WaitingAreaSeconds: StoryObj = {
-	name: '1a — Wartebereich mit Sekundenzeiger',
+	name: '1a — Wartebereich mit laufender Zeit',
 	render: () => <LiveDialRoom />,
 	parameters: { layout: 'fullscreen' },
 	play: async ({ canvasElement }) => {

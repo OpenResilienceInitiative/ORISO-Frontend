@@ -29,7 +29,7 @@ const meta = {
 		docs: {
 			description: {
 				component:
-					'Animated waiting dial with a seven-day arc. Days, hours and minutes give way to seconds in the last minute. Open the dial to read the greeting and rules. Pausing motion keeps the same layout. After the start the elapsed minutes and seconds are shown with a plus sign.'
+					'Waiting dial with a seven-day arc. Days, hours and minutes give way to seconds in the last minute. Open the dial to read the greeting and rules. After the start the elapsed minutes and seconds are shown with a plus sign.'
 			}
 		}
 	},
@@ -259,16 +259,21 @@ export const GreenBrandOverdue: Story = {
 	}
 };
 
-export const ReducedMotion: Story = {
+export const MinutesRemaining: Story = {
 	args: {
-		plannedStart: new Date(
-			Date.now() + (2 * 86400 + 3 * 3600 + 21 * 60 + 50) * 1000
-		),
+		plannedStart: new Date(12 * 60_000),
+		nowMs: 0,
+		fitHeight: 480,
 		welcomeText: WELCOME,
-		rules: RULES,
-		reducedMotion: true
+		rules: RULES
 	},
-	play: expectFlipFocus
+	play: async ({ canvasElement }) => {
+		const dial = canvasElement.querySelector('.waitingClock__dial')!;
+		await expect(
+			dial.querySelector('.waitingClock__secondHand')
+		).toBeNull();
+		await expect(dial.getAnimations({ subtree: true })).toHaveLength(0);
+	}
 };
 
 export const MobileFit: Story = {

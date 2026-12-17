@@ -5,7 +5,6 @@ import IconButton from '@mui/material/IconButton';
 import ChevronLeftRoundedIcon from '@mui/icons-material/ChevronLeftRounded';
 import ChevronRightRoundedIcon from '@mui/icons-material/ChevronRightRounded';
 import CloseRoundedIcon from '@mui/icons-material/CloseRounded';
-import { usePrefersReducedMotion } from '../../../hooks/usePrefersReducedMotion';
 import './waitingAreaCountdown.styles';
 import {
 	type ModeratorCallKind,
@@ -37,16 +36,8 @@ const marks = Array.from({ length: 60 }, (_, index) => (
 	/>
 ));
 
-/** The outer ring covers the final week. The short inner hand ticks
- * clockwise to the scheduled start, then counts elapsed seconds. */
-const DialRing = ({
-	remaining,
-	motionless
-}: {
-	remaining: number;
-	motionless: boolean;
-}) => {
-	const second = ((-Math.ceil(remaining) % 60) + 60) % 60;
+/** The outer ring covers the final week. */
+const DialRing = ({ remaining }: { remaining: number }) => {
 	const fraction = 1 - Math.min(1, Math.max(0, remaining) / WEEK_SECONDS);
 	return (
 		<svg aria-hidden="true" viewBox="0 0 320 320" fill="none">
@@ -85,20 +76,6 @@ const DialRing = ({
 					/>
 				)}
 			</g>
-			{!motionless && (
-				<g
-					className="waitingClock__secondHand waitingClock__ink"
-					transform={`rotate(${second * 6} 160 160)`}
-				>
-					<path
-						d="M160 21v18"
-						stroke="currentColor"
-						strokeWidth="4"
-						strokeLinecap="round"
-					/>
-					<circle cx="160" cy="39" r="4" fill="currentColor" />
-				</g>
-			)}
 		</svg>
 	);
 };
@@ -110,8 +87,6 @@ export interface WaitingAreaCountdownProps {
 	welcomeText?: string;
 	/** Netiquette rules (one page each behind the clock). */
 	rules: string[];
-	/** Force the calm, motion-free state (OS `prefers-reduced-motion` also applies). */
-	reducedMotion?: boolean;
 	/** Fixed "now" for tests/stories; defaults to a live 1s tick. */
 	nowMs?: number;
 	/** Calendar content above the dial (future state only). */
@@ -148,7 +123,6 @@ export const WaitingAreaCountdown = ({
 	plannedStart,
 	welcomeText,
 	rules,
-	reducedMotion = false,
 	fitHeight,
 	audience = 'participant',
 	callKind,
@@ -167,7 +141,6 @@ export const WaitingAreaCountdown = ({
 			),
 		[translate]
 	);
-	const prefersReducedMotion = usePrefersReducedMotion();
 	const locale = (i18n?.resolvedLanguage || i18n?.language || 'de')
 		.split('@')[0]
 		.replace('_', '-');
@@ -180,7 +153,6 @@ export const WaitingAreaCountdown = ({
 	const setFrontTrigger = React.useCallback((node: HTMLElement | null) => {
 		frontTrigger.current = node;
 	}, []);
-	const [cardHover, setCardHover] = React.useState(false);
 	React.useEffect(() => {
 		if (nowMs !== undefined) {
 			setTick(nowMs);
@@ -190,7 +162,6 @@ export const WaitingAreaCountdown = ({
 		return () => window.clearInterval(t);
 	}, [nowMs]);
 
-	const motionless = reducedMotion || prefersReducedMotion;
 	const remaining = (plannedStart.getTime() - tick) / 1000;
 	const isOverdue = remaining <= 0;
 	const rem = Math.ceil(Math.max(0, remaining));
@@ -273,7 +244,10 @@ export const WaitingAreaCountdown = ({
 	const subtitle = isOverdue
 		? [overdueSubtitle, cardHint].filter(Boolean).join(' ')
 		: cardHint;
-	const clockFootprint = Math.min(360, Math.max(160, fitHeight ?? 340));
+	const clockFootprint = Math.min(
+		isOverdue ? 360 : 460,
+		Math.max(160, fitHeight ?? 340)
+	);
 	const unit = (value: number, name: string, short = false) =>
 		new Intl.NumberFormat(locale, {
 			style: 'unit',
@@ -299,7 +273,7 @@ export const WaitingAreaCountdown = ({
 
 	const dial = (
 		<div className="waitingClock__dial" style={{ width: clockFootprint }}>
-			<DialRing remaining={remaining} motionless={motionless} />
+			<DialRing remaining={remaining} />
 			{isOverdue ? (
 				<div className="waitingClock__readout">
 					<span>{tr('sinceScheduledStart')}</span>
@@ -323,7 +297,9 @@ export const WaitingAreaCountdown = ({
 					>
 						{main}
 					</strong>
-					{detail && <span>{detail}</span>}
+					{detail && (
+						<span className="waitingClock__detail">{detail}</span>
+					)}
 				</div>
 			)}
 		</div>
@@ -414,80 +390,39 @@ export const WaitingAreaCountdown = ({
 		</div>
 	);
 
-	// One big card: the whole clock is the front, one back side carries the
-	// greeting and the netiquette. The visible face is the one in normal flow,
-	// the hidden one is taken out of it — that way the card is never shorter
-	// than the text it shows and no sentence is ever cut off.
 	const flipCard = (
 		<div
 			className="waitingClock__card"
-			style={{
-				minHeight: clockFootprint,
-				height: flipped ? 'auto' : clockFootprint
-			}}
+			style={{ minHeight: flipped ? clockFootprint : undefined }}
 		>
-			<div
-				className="waitingClock__cardInner"
-				style={{
-					minHeight: clockFootprint,
-					transform: `rotateY(${flipped ? 180 : cardHover && !motionless ? -4 : 0}deg)`
-				}}
-			>
+			<div aria-hidden={flipped} hidden={flipped}>
 				<div
-					className="waitingClock__cardFace"
-					aria-hidden={flipped}
-					style={{
-						position: flipped ? 'absolute' : 'relative',
-						inset: flipped ? 0 : undefined,
-						overflow: flipped ? 'hidden' : undefined,
-						opacity: flipped ? 0 : 1
-					}}
-				>
-					<div
-						ref={setFrontTrigger}
-						role="button"
-						tabIndex={flipped ? -1 : 0}
-						aria-pressed={flipped}
-						aria-label={tr('cardOpenAria')}
-						onClick={(event) =>
-							openCard(shouldMoveFlipFocus(event))
+					ref={setFrontTrigger}
+					role="button"
+					tabIndex={flipped ? -1 : 0}
+					aria-pressed={flipped}
+					aria-label={tr('cardOpenAria')}
+					onClick={(event) => openCard(shouldMoveFlipFocus(event))}
+					onKeyDown={(event) => {
+						if (event.key === 'Enter' || event.key === ' ') {
+							event.preventDefault();
+							openCard(true);
 						}
-						onKeyDown={(event) => {
-							if (event.key === 'Enter' || event.key === ' ') {
-								event.preventDefault();
-								openCard(true);
-							}
-						}}
-						onMouseEnter={() => setCardHover(true)}
-						onMouseLeave={() => setCardHover(false)}
-						onFocus={() => setCardHover(true)}
-						onBlur={() => setCardHover(false)}
-						className="waitingClock__cardFront"
-					>
-						{dial}
-					</div>
-				</div>
-				<div
-					className="waitingClock__cardFace waitingClock__cardFace--back"
-					aria-hidden={!flipped}
-					style={{
-						position: flipped ? 'relative' : 'absolute',
-						inset: flipped ? undefined : 0,
-						overflow: flipped ? undefined : 'hidden',
-						opacity: flipped ? 1 : 0
 					}}
+					className="waitingClock__cardFront"
 				>
-					{backSide}
+					{dial}
 				</div>
+			</div>
+			<div aria-hidden={!flipped} hidden={!flipped}>
+				{backSide}
 			</div>
 		</div>
 	);
 
 	return (
 		<div
-			className={
-				motionless ? 'waitingClock waitingClock--still' : 'waitingClock'
-			}
+			className="waitingClock"
 			style={{
 				display: 'flex',
 				flexDirection: 'column',

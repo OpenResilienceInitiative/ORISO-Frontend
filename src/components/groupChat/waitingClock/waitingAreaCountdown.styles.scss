@@ -111,14 +111,14 @@ $clock-ink: var(--oriso-primary-text, var(--m3-primary, #a5000a));
 
 		strong {
 			color: var(--m3-on-surface, #1a1c1e);
-			font-size: clamp(19px, 12cqi, 46px);
+			font-size: clamp(19px, 12cqi, 55px);
 			line-height: 1.35;
 			font-weight: 650;
 			letter-spacing: -0.035em;
 			overflow-wrap: anywhere;
 
 			&.waitingClock__longUnit {
-				font-size: clamp(16px, 10cqi, 36px);
+				font-size: clamp(16px, 11cqi, 46px);
 			}
 
 			&.waitingClock__timerOverdue {
@@ -126,6 +126,10 @@ $clock-ink: var(--oriso-primary-text, var(--m3-primary, #a5000a));
 				font-size: clamp(16px, 11cqi, 40px);
 			}
 		}
+	}
+
+	&__detail {
+		font-size: clamp(12px, 6.4cqi, 26px);
 	}
 
 	// The spoken timer still names both units when the dial is too small
@@ -144,51 +148,10 @@ $clock-ink: var(--oriso-primary-text, var(--m3-primary, #a5000a));
 		color: $clock-ink;
 	}
 
-	&--still &__cardInner,
-	&--still &__cardFace,
-	&--still &__back {
-		transition: none;
-	}
-
-	// ---------------------------------------------------------------------
-	// One big flip card. The whole clock is the front; the back carries the
-	// greeting and the netiquette, one page at a time.
-	// ---------------------------------------------------------------------
 	&__card {
 		position: relative;
 		width: 100%;
 		min-width: 0;
-		perspective: 1200px;
-	}
-
-	&__cardInner {
-		position: relative;
-		display: flex;
-		flex-direction: column;
-		width: 100%;
-		transform-style: preserve-3d;
-		transition: transform 0.6s cubic-bezier(0.4, 0, 0.2, 1);
-	}
-
-	// The visible face is the one in normal flow and stretches to the card's
-	// footprint; the hidden one is positioned out of flow by the component. So
-	// the card is never shorter than the text it shows — no sentence is ever
-	// cut in half — and never smaller than the clock it replaces.
-	&__cardFace {
-		display: flex;
-		flex: 1 0 auto;
-		width: 100%;
-		backface-visibility: hidden;
-		-webkit-backface-visibility: hidden;
-
-		// stylelint-disable-next-line scss/double-slash-comment-empty-line-before
-		// The face only fades once the card is halfway round, so the two sides
-		// never show through each other.
-		transition: opacity 0s linear 0.3s;
-
-		&--back {
-			transform: rotateY(180deg);
-		}
 	}
 
 	&__cardFront {
@@ -211,7 +174,6 @@ $clock-ink: var(--oriso-primary-text, var(--m3-primary, #a5000a));
 		padding: 14px 16px 12px;
 		border-radius: 20px;
 		text-align: left;
-		transition: background-color 0.3s ease;
 
 		@include breakpoint($fromMedium) {
 			gap: 16px;
@@ -269,19 +231,8 @@ $clock-ink: var(--oriso-primary-text, var(--m3-primary, #a5000a));
 	}
 }
 
-// The card still turns, it just stops travelling for anyone who asked the OS
-// for less motion.
 @media (prefers-reduced-motion: reduce) {
 	.waitingClock {
-		&__cardInner,
-		&__cardFace,
-		&__back {
-			transition: none;
-		}
-
-		&__secondHand {
-			display: none;
-		}
 		&__cell--pop {
 			animation: none;
 		}

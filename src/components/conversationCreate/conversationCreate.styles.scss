@@ -1496,30 +1496,6 @@ $cc-ease-in: cubic-bezier(0.05, 0.7, 0.1, 1);
 			min-width: 0;
 		}
 	}
-
-	.circleSettings__calendarActions {
-		background: $cc-surface-container-low;
-		bottom: 0;
-		display: flex;
-		flex-wrap: wrap;
-		gap: 8px;
-		padding: 12px;
-		position: sticky;
-		z-index: 1;
-
-		> button {
-			flex: 1 1 0;
-			width: auto;
-
-			&:first-child:not(:only-child):enabled {
-				background: transparent;
-				border: 1px solid $cc-outline-variant;
-				color: $cc-on-surface;
-				cursor: pointer;
-				opacity: 1;
-			}
-		}
-	}
 }
 
 @container (min-width: 580px) {
@@ -1538,6 +1514,102 @@ $cc-ease-in: cubic-bezier(0.05, 0.7, 0.1, 1);
 	}
 }
 
+.conversationCreate__cardActions--circle {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+}
+
+.circleSettings {
+	flex: 1 1 auto;
+	min-height: 0;
+	gap: 0;
+	.circleSettings__scroll {
+		overflow-y: auto;
+		overscroll-behavior: contain;
+		scrollbar-width: thin;
+		padding: 4px 4px 12px;
+	}
+	.circleSettings__scroll > :not(.circleSettings__columns) {
+		margin-bottom: 20px;
+	}
+	.circleSettings__calendarActions {
+		background: $cc-surface-container-lowest;
+		border-top: 1px solid $cc-outline-variant;
+
+		display: flex;
+		gap: 12px;
+		padding: 12px 0 max(12px, env(safe-area-inset-bottom));
+		z-index: 2;
+	}
+	.circleSettings__createButton {
+		min-height: 48px;
+		padding: 12px 16px;
+		small {
+			display: block;
+			font-size: 13px;
+			font-weight: 400;
+			line-height: 18px;
+			white-space: normal;
+		}
+		&:not(.circleSettings__createButton--primary):enabled {
+			opacity: 1;
+			background: var(--m3-surface-container-high);
+			color: $cc-on-surface;
+			cursor: pointer;
+			&:hover {
+				background: var(--m3-surface-container-highest);
+			}
+		}
+	}
+}
+.circleSettings--calendar {
+	flex: 1 1 auto;
+	min-height: 0;
+	.circleSettings__calendarActions {
+		background: var(--m3-surface-container-high);
+		padding-inline: 0;
+		> button {
+			flex: 1 1 0;
+			width: auto;
+		}
+		> button:first-child:not(:only-child):enabled {
+			border: 1px solid $cc-outline-variant;
+			background: transparent;
+		}
+	}
+	.circleSettings__sectionTitle {
+		font-size: 16px;
+		line-height: 24px;
+		color: $cc-on-surface;
+		margin: 6px 0;
+		font-weight: 500;
+	}
+	.splitButton--tonal .splitButton__segment:not(:disabled) {
+		background: $cc-surface-container-lowest;
+		border-color: $cc-outline-variant;
+		color: $cc-on-surface;
+		&:hover {
+			background: var(--m3-surface-container-high);
+		}
+	}
+	.splitButton__segment {
+		height: 48px;
+	}
+	.formatCard__content,
+	.scheduleRows {
+		gap: 8px;
+	}
+}
+.m3Dialog__body:has(> .conversationCreate > .circleSettings--calendar) {
+	display: flex;
+	flex-direction: column;
+}
 .conversationCreate:has(> .circleSettings--calendar) {
+	min-height: 0;
 	overflow: visible;
+	border: 0;
+	background: transparent;
+	border-radius: 0;
+	padding: 0;
 }

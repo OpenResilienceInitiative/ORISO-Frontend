@@ -552,3 +552,31 @@ export const CalendarContentPhoneDark: Story = {
 	...CalendarContentPhone,
 	globals: { ...phone390Globals, scheme: 'dark' }
 };
+
+export const Incomplete: Story = { args: { prefill: { topic: '' } } };
+export const IncompletePhone: Story = {
+	args: { layout: 'mobile', prefill: { topic: '' } }
+};
+export const MissingTopic: Story = {
+	globals: phone390Globals,
+	args: { layout: 'mobile', prefill: { topic: '' } },
+	play: async ({ canvasElement }) => {
+		const root = page(canvasElement);
+		const submit = await root.findByRole('button', { name: /Fehlt noch/ });
+		await expect(submit.getBoundingClientRect().bottom).toBeLessThanOrEqual(
+			canvasElement.ownerDocument.documentElement.clientHeight
+		);
+		await userEvent.click(submit);
+		const topic = root.getByRole('button', { name: 'Thema / Fachbereich' });
+		await expect(topic).toHaveFocus();
+		await userEvent.click(topic);
+		await userEvent.click(
+			await root.findByRole('option', { name: 'Schulden' })
+		);
+		await expect(submit).toHaveAccessibleName('Erstellen');
+	}
+};
+
+export const MultipleAgenciesPhone: Story = {
+	args: { layout: 'mobile', multipleAgencies: true, prefill: { topic: '' } }
+};

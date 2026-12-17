@@ -44,6 +44,7 @@ const AGENCIES = [{ value: '101', label: 'Caritas Beratungszentrum Köln' }];
 
 export type StageProps = {
 	calendar?: boolean;
+	multipleAgencies?: boolean;
 	layout: 'desktop' | 'mobile';
 	people: InternalChatPerson[];
 	activeLanguages: string[];
@@ -116,6 +117,7 @@ const ListColumnStandIn = () => (
 );
 
 const CreateCard = ({
+	multipleAgencies,
 	calendar,
 	layout,
 	people,
@@ -126,11 +128,21 @@ const CreateCard = ({
 }: StageProps) => {
 	const { t } = useTranslation();
 	const compact = layout === 'mobile';
+	const [agency, setAgency] = React.useState<number | null>(
+		multipleAgencies ? null : 101
+	);
 	const form = (
 		<CircleSettingsView
-			agencyOptions={AGENCIES}
-			selectedAgency={101}
-			onAgencyChange={() => undefined}
+			agencyOptions={
+				multipleAgencies
+					? [
+							...AGENCIES,
+							{ value: '102', label: 'Beratungsstelle Nord' }
+						]
+					: AGENCIES
+			}
+			selectedAgency={agency}
+			onAgencyChange={setAgency}
 			activeLanguages={activeLanguages}
 			translationAvailable
 			prefill={{ topic: 'Sucht', modality: 'TEXT', ...prefill }}
@@ -196,7 +208,7 @@ export const CircleSettingsStage = (props: StageProps) =>
 				display: 'flex',
 				gap: 16,
 				height: '100vh',
-				minHeight: 900,
+				minHeight: 0,
 				padding: '16px 16px 16px 0',
 				boxSizing: 'border-box'
 			}}
@@ -214,7 +226,7 @@ export const CircleSettingsStage = (props: StageProps) =>
 				display: 'flex',
 				flexDirection: 'column',
 				height: '100vh',
-				minHeight: 844
+				minHeight: 0
 			}}
 		>
 			<main
