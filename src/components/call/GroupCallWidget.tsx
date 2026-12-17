@@ -427,6 +427,11 @@ export const GroupCallWidget: React.FC = () => {
 				t('calls.share.guestCallTitle')
 			)
 		: null;
+	const noticeSource =
+		callData?.guestStateSourceRoomId ??
+		(conversationParams?.callType === 'circle'
+			? callData?.signalRoomId
+			: undefined);
 	const hostContextPending =
 		!!conversationRoomId && conversationSettledFor !== conversationRoomId;
 	/*
@@ -1629,12 +1634,14 @@ export const GroupCallWidget: React.FC = () => {
 						<>
 							<div className="element-call-drag-handle" />
 							{callStarted &&
-								conversationParams?.callType === 'circle' &&
-								shareLinkCall &&
+								callData?.isVideo &&
+								noticeSource &&
+								callData.callId &&
 								callRoomId && (
 									<CircleCallNotice
-										key={shareLinkCall.callId}
-										{...shareLinkCall}
+										key={callData.callId}
+										callId={callData.callId}
+										sourceRoomId={noticeSource}
 										callRoomId={callRoomId}
 									/>
 								)}

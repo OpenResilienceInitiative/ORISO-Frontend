@@ -90,6 +90,8 @@ export interface CallData {
 	invitationPending?: boolean;
 	/** A guest has membership only in the dedicated media room. */
 	sharedCallGuest?: string;
+	/** Read only the seated call state. Never join or signal in the source room. */
+	guestStateSourceRoomId?: string;
 }
 
 type CallStateChangeListener = (callData: CallData | null) => void;
@@ -259,6 +261,7 @@ class CallManager {
 						roomId: callRoomId,
 						elementCallRoomId: callRoomId,
 						sharedCallGuest: guestMatrixUserId,
+						guestStateSourceRoomId: sourceRoomId,
 						isVideo: medium === 'VIDEO',
 						isIncoming: false,
 						isGroup: true,
