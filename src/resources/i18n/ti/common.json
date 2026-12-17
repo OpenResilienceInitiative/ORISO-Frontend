@@ -8086,6 +8086,10 @@
 			"answerFailed": "Anruf konnte nicht angenommen werden: {{message}}"
 		},
 		"group": {
+			"moderatorAbsent": "መራሒ ካብቲ ዝርርብ ወጺኡ።",
+			"endsInSeconds": "እንተ ዘይተመሊሱ እቲ ዝርርብ ድሕሪ {{seconds}} ካልኢት ክውዳእ እዩ።",
+			"resumeCircle": "እንደገና ተጸንበር",
+			"dismissNotice": "ዕጾ",
 			"incomingTitle": "Eingehender Anruf",
 			"incomingDescription": "Jemand ruft an…",
 			"incomingFrom": "{{name}} ruft an…",

@@ -1,3 +1,4 @@
+import { CircleCallNotice } from './CircleCallNotice';
 /**
  * GroupCallWidget - Multi-participant group video calls using Element Call
  * Element Call is a production-ready group calling solution built on Matrix and LiveKit
@@ -1627,6 +1628,16 @@ export const GroupCallWidget: React.FC = () => {
 					{elementCallUrl && (
 						<>
 							<div className="element-call-drag-handle" />
+							{callStarted &&
+								conversationParams?.callType === 'circle' &&
+								shareLinkCall &&
+								callRoomId && (
+									<CircleCallNotice
+										key={shareLinkCall.callId}
+										{...shareLinkCall}
+										callRoomId={callRoomId}
+									/>
+								)}
 							{/*
 							 * Call design S2: with host chrome the call shows
 							 * these in its own header; drawn here they covered it

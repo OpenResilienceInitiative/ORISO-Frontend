@@ -176,8 +176,17 @@ export async function apiCallStateRead(
 			})
 		);
 	}
+	const deadline =
+		state === 'running' &&
+		data.callType === 'video' &&
+		timestamp(data.moderatorReconnectDeadline)
+			? data.moderatorReconnectDeadline
+			: undefined;
 	return {
 		...call,
+		moderatorReconnectDeadline: deadline,
+		canResumeAsModerator:
+			deadline !== undefined && data.canResumeAsModerator === true,
 		participants,
 		state,
 		invitedAt: new Date(data.invitedAt).toISOString(),

@@ -8112,6 +8112,10 @@
 			"answerFailed": "Yanıtlanamadı: {{message}}"
 		},
 		"group": {
+			"moderatorAbsent": "Moderatör görüşmeden ayrıldı.",
+			"endsInSeconds": "Moderatör geri dönmezse görüşme {{seconds}} sn. sonra sona erecek.",
+			"resumeCircle": "Tekrar katıl",
+			"dismissNotice": "Kapat",
 			"incomingTitle": "Gelen çağrı",
 			"incomingDescription": "Biri arıyor…",
 			"incomingFrom": "{{name}} arıyor…",

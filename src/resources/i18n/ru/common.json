@@ -8133,6 +8133,10 @@
 			"answerFailed": "Не удалось ответить: {{message}}"
 		},
 		"group": {
+			"moderatorAbsent": "Модератор вышел из звонка.",
+			"endsInSeconds": "Если он не вернётся, звонок завершится через {{seconds}} с.",
+			"resumeCircle": "Вернуться",
+			"dismissNotice": "Закрыть",
 			"incomingTitle": "Входящий вызов",
 			"incomingDescription": "Вам звонят…",
 			"incomingFrom": "{{name}} звонит…",

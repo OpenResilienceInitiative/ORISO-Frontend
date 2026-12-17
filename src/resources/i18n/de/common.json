@@ -8102,6 +8102,10 @@
 			"answerFailed": "Anruf konnte nicht angenommen werden: {{message}}"
 		},
 		"group": {
+			"moderatorAbsent": "Die Moderation ist nicht mehr im Anruf.",
+			"endsInSeconds": "Ohne Rückkehr endet der Anruf in {{seconds}} s.",
+			"resumeCircle": "Wieder beitreten",
+			"dismissNotice": "Hinweis schließen",
 			"incomingTitle": "Eingehender Anruf",
 			"incomingDescription": "Jemand ruft an…",
 			"incomingFrom": "{{name}} ruft an…",

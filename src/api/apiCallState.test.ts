@@ -290,3 +290,25 @@ it('answers a 404 with the distinct not-found result and an untrusted body with 
 	fetchDataMock.mockResolvedValueOnce({ callId: 'other' });
 	expect(await apiCallStateRead(call)).toBeNull();
 });
+
+it('takes the circle return window and permission only from the current authenticated response', async () => {
+	const deadline = Date.now() + 60000;
+	const active = {
+		...endedResponse(),
+		state: 'running',
+		endedAt: null,
+		moderatorReconnectDeadline: deadline,
+		canResumeAsModerator: true
+	};
+	fetchDataMock.mockResolvedValueOnce(active);
+	const read = await apiCallState(original);
+	expect(read?.moderatorReconnectDeadline).toBe(deadline);
+	expect(read?.canResumeAsModerator).toBe(true);
+	fetchDataMock.mockResolvedValueOnce({
+		...active,
+		moderatorReconnectDeadline: null
+	});
+	const cleared = await apiCallState(read!);
+	expect(cleared?.moderatorReconnectDeadline).toBeUndefined();
+	expect(cleared?.canResumeAsModerator).toBeFalsy();
+});

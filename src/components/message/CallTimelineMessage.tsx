@@ -1,3 +1,4 @@
+import { ModeratorReturnNotice } from '../call/ModeratorReturnNotice';
 import * as React from 'react';
 import { groupMemberAvatarOf } from '../../utils/groupMemberAvatar';
 import { personAvatarChoiceOf } from '../../utils/avatarChoice';
@@ -294,6 +295,17 @@ export const CallTimelineMessage = ({
 	const duration = seconds === undefined ? null : formatCallDuration(seconds);
 	return (
 		<>
+			{confirmed &&
+				call.state === 'running' &&
+				call.canResumeAsModerator &&
+				call.moderatorReconnectDeadline &&
+				onJoin && (
+					<ModeratorReturnNotice
+						key={call.callId}
+						deadline={call.moderatorReconnectDeadline}
+						onReturn={joinOrCheck}
+					/>
+				)}
 			<CallTimelineSystemMessage
 				state={call.state}
 				callType={call.callType}

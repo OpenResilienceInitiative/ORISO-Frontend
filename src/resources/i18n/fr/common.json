@@ -8112,6 +8112,10 @@
 			"answerFailed": "Impossible de répondre : {{message}}"
 		},
 		"group": {
+			"moderatorAbsent": "La modération a quitté l’appel.",
+			"endsInSeconds": "Sans son retour, l’appel prendra fin dans {{seconds}} s.",
+			"resumeCircle": "Rejoindre",
+			"dismissNotice": "Fermer",
 			"incomingTitle": "Appel entrant",
 			"incomingDescription": "Quelqu'un vous appelle…",
 			"incomingFrom": "{{name}} vous appelle…",

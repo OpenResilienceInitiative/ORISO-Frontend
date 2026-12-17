@@ -8027,6 +8027,10 @@
 			"answerFailed": "Failed to answer: {{message}}"
 		},
 		"group": {
+			"moderatorAbsent": "The moderator has left.",
+			"endsInSeconds": "Unless a moderator returns, the call ends in {{seconds}} s.",
+			"resumeCircle": "Rejoin",
+			"dismissNotice": "Dismiss notice",
 			"incomingTitle": "Incoming call",
 			"incomingDescription": "Someone is calling…",
 			"incomingFrom": "{{name}} is calling…",
