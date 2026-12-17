@@ -1554,11 +1554,11 @@ $cc-ease-in: cubic-bezier(0.05, 0.7, 0.1, 1);
 		}
 		&:not(.circleSettings__createButton--primary):enabled {
 			opacity: 1;
-			background: var(--m3-surface-container-high);
+			background: var(--m3-surface-container-high, #eae7e8);
 			color: $cc-on-surface;
 			cursor: pointer;
 			&:hover {
-				background: var(--m3-surface-container-highest);
+				background: var(--m3-surface-container-highest, #e4e2e2);
 			}
 		}
 	}
@@ -1567,7 +1567,7 @@ $cc-ease-in: cubic-bezier(0.05, 0.7, 0.1, 1);
 	flex: 1 1 auto;
 	min-height: 0;
 	.circleSettings__calendarActions {
-		background: var(--m3-surface-container-high);
+		background: var(--m3-surface-container-high, #eae7e8);
 		padding-inline: 0;
 		> button {
 			flex: 1 1 0;
@@ -1590,7 +1590,7 @@ $cc-ease-in: cubic-bezier(0.05, 0.7, 0.1, 1);
 		border-color: $cc-outline-variant;
 		color: $cc-on-surface;
 		&:hover {
-			background: var(--m3-surface-container-high);
+			background: var(--m3-surface-container-high, #eae7e8);
 		}
 	}
 	.splitButton__segment {
