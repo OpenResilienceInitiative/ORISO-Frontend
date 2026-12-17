@@ -1480,3 +1480,51 @@ $cc-ease-in: cubic-bezier(0.05, 0.7, 0.1, 1);
 		width: 44px;
 	}
 }
+
+/* The calendar dialog can be narrow even on a desktop. Size by the
+   available width. In a stack the shared zero flex basis hid the schedule. */
+.circleSettings--calendar {
+	container-type: inline-size;
+	gap: 0;
+
+	.circleSettings__columns {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+
+		> * {
+			max-width: none;
+			min-width: 0;
+		}
+	}
+
+	.circleSettings__calendarActions {
+		background: $cc-surface-container-low;
+		bottom: 0;
+		display: flex;
+		flex-wrap: wrap;
+		gap: 8px;
+		padding: 12px;
+		position: sticky;
+		z-index: 1;
+
+		> button {
+			flex: 1 1 auto;
+		}
+	}
+}
+
+@container (min-width: 580px) {
+	.circleSettings--calendar .circleSettings__columns {
+		gap: 12px;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+
+		> * {
+			border: 1px solid $cc-outline-variant;
+			border-radius: 24px;
+		}
+
+		.formatCard__media {
+			display: none;
+		}
+	}
+}

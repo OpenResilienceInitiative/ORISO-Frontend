@@ -461,9 +461,39 @@ export const CircleSettingsView = ({
 		</>
 	);
 
+	const actions = (
+		<>
+			{calendarBack && (
+				<button
+					type="button"
+					className="circleSettings__createButton"
+					disabled={isSubmitting}
+					onClick={calendarBack}
+				>
+					{translate('app.back')}
+				</button>
+			)}
+			<button
+				type="button"
+				data-tour-target="groupchat-circle-create"
+				className={`circleSettings__createButton${
+					canCreate ? ' circleSettings__createButton--primary' : ''
+				}`}
+				disabled={!canCreate}
+				onClick={handleCreate}
+			>
+				<AddCircleIcon aria-hidden />
+				{translate(
+					isEditMode
+						? 'groupChat.circle.saveLabel'
+						: 'groupChat.circle.createLabel'
+				)}
+			</button>
+		</>
+	);
 	return (
 		<div
-			className={`circleSettings${
+			className={`circleSettings${calendarDone ? ' circleSettings--calendar' : ''}${
 				compact ? ' circleSettings--compact' : ''
 			}${className ? ` ${className}` : ''}`}
 		>
@@ -622,36 +652,12 @@ export const CircleSettingsView = ({
 							</button>
 						</p>
 					)}
-					{calendarBack && (
-						<button
-							type="button"
-							className="circleSettings__createButton"
-							disabled={isSubmitting}
-							onClick={calendarBack}
-						>
-							{translate('app.back')}
-						</button>
-					)}
-					<button
-						type="button"
-						data-tour-target="groupchat-circle-create"
-						className={`circleSettings__createButton${
-							canCreate
-								? ' circleSettings__createButton--primary'
-								: ''
-						}`}
-						disabled={!canCreate}
-						onClick={handleCreate}
-					>
-						<AddCircleIcon aria-hidden />
-						{translate(
-							isEditMode
-								? 'groupChat.circle.saveLabel'
-								: 'groupChat.circle.createLabel'
-						)}
-					</button>
+					{!calendarDone && actions}
 				</div>
 			</div>
+			{calendarDone && (
+				<div className="circleSettings__calendarActions">{actions}</div>
+			)}
 			{identityOwner && showBuildIdentity && (
 				<div ref={identityOwner.setStageTarget} />
 			)}

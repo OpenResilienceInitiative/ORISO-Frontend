@@ -448,13 +448,34 @@ export const CalendarSchedule: Story = {
 	args: {
 		calendar: true,
 		prefill: {
+			modality: 'VIDEO',
 			startDate: '2099-12-03',
 			startTime: '11:15',
 			duration: 45,
 			repeatCount: 1
 		}
 	},
-	globals: desktop1440Globals
+	globals: desktop1440Globals,
+	play: async ({ canvasElement }) => {
+		const dialog = await page(canvasElement).findByRole('dialog');
+		const video = within(dialog).getByRole('button', { name: /^Video/ });
+		await waitFor(() => expect(video).toBeVisible());
+		const bounds = dialog.getBoundingClientRect();
+		const create = within(dialog).getByRole('button', {
+			name: /Erstellen/i
+		});
+		await expect(create.getBoundingClientRect().bottom).toBeLessThanOrEqual(
+			bounds.bottom + 1
+		);
+		await userEvent.click(video);
+		const menu = await page(canvasElement).findByRole('listbox');
+		await expect(
+			within(menu).getByRole('option', { name: 'Text' })
+		).toBeVisible();
+		await userEvent.click(
+			within(menu).getByRole('option', { name: 'Video' })
+		);
+	}
 };
 /**
  * Dev, 2026-12-03: the calendar's circle is the create form itself, both
