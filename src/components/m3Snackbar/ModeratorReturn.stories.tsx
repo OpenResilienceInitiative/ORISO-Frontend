@@ -26,7 +26,7 @@ export const InCall: Story = {
 	args: { inCall: true },
 	play: async ({ canvasElement }) => {
 		const view = within(canvasElement);
-		await expect(await view.findByRole('status')).toBeVisible();
+		await expect(await view.findByRole('alert')).toBeVisible();
 		await expect(view.getAllByRole('button')).toHaveLength(1);
 	}
 };

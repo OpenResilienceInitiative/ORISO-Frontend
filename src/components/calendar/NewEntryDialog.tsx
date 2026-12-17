@@ -325,7 +325,7 @@ export const NewEntryDialog = ({
 			)}
 			description={step === 'settings' ? undefined : form.description}
 			icon={form.icon}
-			width={680}
+			width={step === 'settings' ? 840 : 680}
 			fullScreen={fullScreen && !circle}
 			{...(fullScreen && circle
 				? { bottomSheet: true, motion: 'bottom-sheet' as const }

@@ -8103,7 +8103,7 @@
 		},
 		"group": {
 			"moderatorAbsent": "Die Moderation ist nicht mehr im Anruf.",
-			"endsInSeconds": "Ohne Rückkehr endet der Anruf in {{seconds}} s.",
+			"endsInSeconds": "Ohne sie endet er in {{seconds}} Sek.",
 			"resumeCircle": "Wieder beitreten",
 			"dismissNotice": "Hinweis schließen",
 			"incomingTitle": "Eingehender Anruf",

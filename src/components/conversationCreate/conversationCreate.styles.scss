@@ -1508,7 +1508,16 @@ $cc-ease-in: cubic-bezier(0.05, 0.7, 0.1, 1);
 		z-index: 1;
 
 		> button {
-			flex: 1 1 auto;
+			flex: 1 1 0;
+			width: auto;
+
+			&:first-child:not(:only-child):enabled {
+				background: transparent;
+				border: 1px solid $cc-outline-variant;
+				color: $cc-on-surface;
+				cursor: pointer;
+				opacity: 1;
+			}
 		}
 	}
 }
@@ -1527,4 +1536,8 @@ $cc-ease-in: cubic-bezier(0.05, 0.7, 0.1, 1);
 			display: none;
 		}
 	}
+}
+
+.conversationCreate:has(> .circleSettings--calendar) {
+	overflow: visible;
 }

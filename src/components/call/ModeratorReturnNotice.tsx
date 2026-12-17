@@ -26,7 +26,6 @@ export function ModeratorReturnNotice({
 	return (
 		<M3Snackbar
 			placement={inCall ? 'inline' : 'floating'}
-			role="status"
 			message={
 				<>
 					{t('calls.group.moderatorAbsent')}{' '}

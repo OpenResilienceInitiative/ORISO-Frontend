@@ -142,6 +142,7 @@ const CreateCard = ({
 			}
 			people={people}
 			compact={compact || calendar}
+			calendarBack={calendar ? () => undefined : undefined}
 			calendarDone={calendar ? () => undefined : undefined}
 		/>
 	);
@@ -152,7 +153,7 @@ const CreateCard = ({
 					open
 					title={t('groupChat.circle.title')}
 					closeLabel={t('app.close')}
-					width={680}
+					width={840}
 					onClose={() => undefined}
 					{...(compact
 						? { motion: 'bottom-sheet' as const, bottomSheet: true }
