@@ -66,18 +66,14 @@ afterEach(() => {
 	sessionsDispatch.mockClear();
 });
 
-// ---------------------------------------------------------------------------
 // Global state: keep real context, only stub the hooks that need values
-// ---------------------------------------------------------------------------
 vi.mock('../../globalState', async (importOriginal) => ({
 	...(await importOriginal<any>()),
 	useConsultingType: () => ({ registration: { autoSelectPostcode: false } }),
 	useTopic: () => null
 }));
 
-// ---------------------------------------------------------------------------
 // Leaf hooks — return minimal stable values
-// ---------------------------------------------------------------------------
 vi.mock('../../hooks/useE2EE', () => ({
 	useE2EE: () => ({
 		key: null,
@@ -117,9 +113,7 @@ vi.mock('../../hooks/useActiveListItem', () => ({
 	useActiveListItem: () => ({ isActive: () => false })
 }));
 
-// ---------------------------------------------------------------------------
 // API stubs
-// ---------------------------------------------------------------------------
 vi.mock('../../api', async (importOriginal) => ({
 	...(await importOriginal<any>()),
 	apiGetCaseHandoverStatus: (sessionId: number) =>
@@ -129,16 +123,12 @@ vi.mock('../../api', async (importOriginal) => ({
 	apiPutDearchive: () => Promise.resolve()
 }));
 
-// ---------------------------------------------------------------------------
 // Tenant settings
-// ---------------------------------------------------------------------------
 vi.mock('../../utils/tenantSettingsHelper', () => ({
 	getTenantSettings: () => ({})
 }));
 
-// ---------------------------------------------------------------------------
 // i18n
-// ---------------------------------------------------------------------------
 vi.mock('react-i18next', async () => {
 	const catalogue = (await import('../../resources/i18n/en/common.json'))
 		.default;
@@ -162,9 +152,7 @@ vi.mock('react-i18next', async () => {
 	};
 });
 
-// ---------------------------------------------------------------------------
 // Lottie — imported transitively through AnimatedIllustration; crashes in jsdom
-// ---------------------------------------------------------------------------
 vi.mock('../../api/apiCallState', () => ({
 	// Never answers: the card's own word stands (see `useRunningCall`).
 	apiCallState: () => new Promise(() => undefined),
@@ -174,9 +162,7 @@ vi.mock('../../api/apiCallState', () => ({
 vi.mock('lottie-react', () => ({ default: () => null }));
 vi.mock('lottie-web', () => ({ default: {} }));
 
-// ---------------------------------------------------------------------------
 // SVG / image assets
-// ---------------------------------------------------------------------------
 vi.mock('../../resources/img/icons', () => ({
 	MenuVerticalIcon: () => <span data-testid="menu-vertical-icon" />,
 	ShowPasswordIcon: () => <span data-testid="silent-member-eye" />
@@ -221,9 +207,7 @@ vi.mock('../../resources/img/illustrations/Team.svg', () => ({
 	default: ''
 }));
 
-// ---------------------------------------------------------------------------
 // Heavy sub-components that import assets or start Matrix subscriptions
-// ---------------------------------------------------------------------------
 vi.mock('../message/UserAvatar', () => ({
 	UserAvatar: () => <span data-testid="user-avatar" />
 }));
@@ -309,18 +293,14 @@ vi.mock('../app/navigationHandler', () => ({
 	mobileListView: vi.fn()
 }));
 
-// ---------------------------------------------------------------------------
 // Capture navigate calls
-// ---------------------------------------------------------------------------
 const mockNavigate = vi.fn();
 vi.mock('react-router-dom', async (importOriginal) => ({
 	...(await importOriginal<any>()),
 	useNavigate: () => mockNavigate
 }));
 
-// ---------------------------------------------------------------------------
 // Fixtures
-// ---------------------------------------------------------------------------
 
 /** Consultant user who owns the group chat. */
 const OWNER_USER_ID = 'consultant-owner-42';
@@ -491,9 +471,7 @@ const renderItem = (
 	);
 };
 
-// ---------------------------------------------------------------------------
 // Tests
-// ---------------------------------------------------------------------------
 
 describe('SessionListItemComponent — group-chat Chat settings reachability (#1189)', () => {
 	afterEach(() => {

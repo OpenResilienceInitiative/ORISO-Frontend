@@ -258,8 +258,10 @@ jobs:
 
             - name: Install browser test runtimes
               run: |
-                  npx cypress install
+                  node_modules/.bin/cypress install &
+                  cypress_pid=$!
                   node node_modules/playwright/cli.js install --with-deps chrome
+                  wait "$cypress_pid"
 
             - name: Verify complete Matrix chat history through the actual chat
               env:
@@ -311,8 +313,10 @@ jobs:
               # valid URL"), so a full run cannot use Chrome. The login fold runs
               # in the Chromium that belongs to @playwright/test.
               run: |
-                  npx cypress install
+                  node_modules/.bin/cypress install &
+                  cypress_pid=$!
                   node node_modules/@playwright/test/cli.js install --with-deps chromium
+                  wait "$cypress_pid"
 
             - name: Phone login keeps registration above the fold
               run: npm run test:e2e:login-fold
