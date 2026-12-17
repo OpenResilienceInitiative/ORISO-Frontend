@@ -81,7 +81,7 @@ $clock-ink: var(--oriso-primary-text, var(--m3-primary, #a5000a));
 		background: radial-gradient(
 			circle,
 			transparent 34%,
-			color-mix(in srgb, var(--m3-primary) 8%, transparent) 73%
+			color-mix(in srgb, var(--m3-primary, #a5000a) 8%, transparent) 73%
 		);
 
 		svg circle:not(:last-child),
@@ -107,10 +107,10 @@ $clock-ink: var(--oriso-primary-text, var(--m3-primary, #a5000a));
 		font-variant-numeric: tabular-nums;
 		line-height: 1.5;
 		text-align: center;
-		color: var(--m3-on-surface-variant);
+		color: var(--m3-on-surface-variant, #444748);
 
 		strong {
-			color: var(--m3-on-surface);
+			color: var(--m3-on-surface, #1a1c1e);
 			font-size: clamp(19px, 12cqi, 46px);
 			line-height: 1.35;
 			font-weight: 650;
