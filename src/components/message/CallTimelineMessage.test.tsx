@@ -1111,6 +1111,37 @@ it('joins a running call by itself when the waiting room let the person in', asy
 	expect(autoJoin).toHaveBeenCalledTimes(1);
 });
 
+it('uses admission only for the confirmed live call when an older card still says running', async () => {
+	const current = { ...joinCallRef, participants: [] };
+	const stale = {
+		...current,
+		callId: 'earlier-call',
+		callRoomId: '!previous:example'
+	};
+	const joined: string[] = [];
+	render(
+		<>
+			{[stale, current].map((call) => (
+				<CallTimelineMessage
+					key={call.callId}
+					call={call}
+					loadState={async (card) =>
+						card.callId === stale.callId
+							? { ...card, state: 'ended' }
+							: card
+					}
+					autoJoin={() => true}
+					onJoin={async () => {
+						joined.push(call.callId);
+						return 'joined' as const;
+					}}
+				/>
+			))}
+		</>
+	);
+	await waitFor(() => expect(joined).toEqual(['running-call']));
+});
+
 it('keeps the mark when the automatic join did not go through', async () => {
 	const call: CallLifecycleMessage = {
 		callId: 'stale-call',

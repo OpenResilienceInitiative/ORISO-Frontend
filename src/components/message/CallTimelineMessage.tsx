@@ -12,7 +12,7 @@ import type {
 import { callPartyOf } from '../call/callParty';
 import { formatMessagePersonName } from './messageNameUtils';
 import { CallTimelineSystemMessage } from './CallTimelineSystemMessage';
-import { useCallTimelineState } from './useCallTimelineState';
+import { useReconciledCall } from './useCallTimelineState';
 import { CallPrejoinDialog } from '../call/prejoin/CallPrejoinDialog';
 import type {
 	CallJoinHooks,
@@ -78,7 +78,7 @@ export const CallTimelineMessage = ({
 	/** The automatic join went through: the mark behind `autoJoin` is used up. */
 	onAutoJoined?: () => void;
 }) => {
-	const call = useCallTimelineState(initialCall, loadState);
+	const { call, confirmed } = useReconciledCall(initialCall, loadState);
 	const { t, i18n } = useTranslation();
 	const [joining, setJoining] = React.useState(false);
 	const [joinFailed, setJoinFailed] = React.useState(false);
@@ -103,15 +103,17 @@ export const CallTimelineMessage = ({
 	};
 	/* The check first; "Jetzt beitreten" closes it — releasing its camera —
 	   and only then joins. */
+	const autoJoinAsked = React.useRef(false);
 	const joinOrCheck = () => {
 		if (!onJoin || joinPending.current) return;
+		autoJoinAsked.current = true;
 		if (deviceCheck?.()) setChecking(true);
 		else void join();
 	};
-	const autoJoinAsked = React.useRef(false);
+	const readyForAutoJoin = !loadState || confirmed;
 	React.useEffect(() => {
 		if (call.state !== 'running' || !onJoin || !autoJoin) return;
-		if (autoJoinAsked.current) return;
+		if (!readyForAutoJoin || autoJoinAsked.current) return;
 		autoJoinAsked.current = true;
 		if (autoJoin()) {
 			void join().then((result) => {
@@ -119,7 +121,7 @@ export const CallTimelineMessage = ({
 			});
 		}
 		// eslint-disable-next-line react-hooks/exhaustive-deps -- once, when the call runs
-	}, [call.state]);
+	}, [call.state, readyForAutoJoin]);
 	// Live presence only means anything while the call is running.
 	const live = call.state === 'running' ? call.present : undefined;
 	// Nobody answered a missed call: its only participant is the caller, who
