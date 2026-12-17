@@ -13,6 +13,7 @@ export interface GroupRulesIntroProps {
 
 /* Keep short phone cards. A single list gives free-form rules the full
  * line width on larger screens, without gaps beside a longer neighbour. */
+const shortDesktop = '@media (min-width: 1200px) and (max-height: 780px)';
 export const GroupRulesIntro = ({
 	rules,
 	since,
@@ -28,6 +29,7 @@ export const GroupRulesIntro = ({
 				display: 'flex',
 				flexDirection: 'column',
 				gap: { xs: 1.75, sm: 2.5 },
+				[shortDesktop]: { gap: 1.25 },
 				width: '100%',
 				maxWidth: 600,
 				mx: 'auto'
@@ -114,6 +116,7 @@ export const GroupRulesIntro = ({
 							minHeight: { xs: 52, sm: 62 },
 							px: { xs: 2, sm: 0 },
 							py: { xs: 1, sm: 1.75 },
+							[shortDesktop]: { minHeight: 44, py: 0.625 },
 							borderRadius: { xs: '16px', sm: 0 },
 							bgcolor: registrationMd3.surfaceContainerLowest,
 							border: {

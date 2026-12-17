@@ -307,7 +307,7 @@ export const WaitingAreaCountdown = ({
 						<span className="waitingClock__plus">+</span>
 						<span>{`${pad(oM)}:${pad(oS)}`}</span>
 					</strong>
-					<span>
+					<span className="waitingClock__elapsedUnits">
 						{tr('unitMinutes')} : {tr('unitSeconds')}
 					</span>
 				</div>

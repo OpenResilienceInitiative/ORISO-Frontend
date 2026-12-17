@@ -128,6 +128,14 @@ $clock-ink: var(--oriso-primary-text, var(--m3-primary, #a5000a));
 		}
 	}
 
+	// The spoken timer still names both units when the dial is too small
+	// to fit another line between its minute marks.
+	@container (max-width: 230px) {
+		&__elapsedUnits {
+			display: none;
+		}
+	}
+
 	&__plus {
 		color: $clock-ink;
 	}
