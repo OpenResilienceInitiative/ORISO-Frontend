@@ -122,6 +122,9 @@ const ConversationIllustration = ({ icon }: { icon: React.ReactNode }) => {
 					'top': '38.5%',
 					'transform': 'translate(-50%, -50%) rotate(-9deg)',
 					'width': '21%',
+					// Mirror the SVG bubble beneath the icon for contrast measurement.
+					'backgroundColor': color.primary,
+					'borderRadius': '50%',
 					'color': color.onPrimary,
 					'& svg': { display: 'block', width: '100%', height: 'auto' }
 				}}

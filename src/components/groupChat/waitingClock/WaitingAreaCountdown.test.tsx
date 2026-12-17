@@ -157,6 +157,22 @@ describe('WaitingAreaCountdown', () => {
 		expect(cardButton().getAttribute('aria-pressed')).toBe('false');
 	});
 
+	it.each([
+		[45, 90],
+		[1, 354],
+		[0, 0],
+		[-15, 90]
+	])(
+		'positions the seconds hand at %s seconds from the start',
+		(seconds, angle) => {
+			const { container } = renderCountdown(seconds);
+			expect(
+				container
+					.querySelector('.waitingClock__secondHand')
+					?.getAttribute('transform')
+			).toBe(`rotate(${angle} 160 160)`);
+		}
+	);
 	it('keeps the dial and flip controls when the user stops motion', () => {
 		const { container } = renderCountdown(2 * 86400);
 		fireEvent.click(screen.getByRole('switch'));
@@ -165,6 +181,7 @@ describe('WaitingAreaCountdown', () => {
 		);
 		expect(screen.getByText('2 Tage')).toBeTruthy();
 		expect(container.querySelector('.waitingClock--still')).toBeTruthy();
+		expect(container.querySelector('.waitingClock__secondHand')).toBeNull();
 		fireEvent.click(cardButton());
 		expect(isShown(screen.getByText(WELCOME))).toBe(true);
 	});

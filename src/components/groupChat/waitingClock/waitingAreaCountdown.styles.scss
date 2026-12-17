@@ -136,14 +136,6 @@ $clock-ink: var(--oriso-primary-text, var(--m3-primary, #a5000a));
 		color: $clock-ink;
 	}
 
-	&__arc {
-		animation: waiting-dial-trace 12s ease-in-out infinite alternate;
-	}
-
-	&--still &__arc {
-		animation: none;
-	}
-
 	&--still &__cardInner,
 	&--still &__cardFace,
 	&--still &__back {
@@ -256,12 +248,6 @@ $clock-ink: var(--oriso-primary-text, var(--m3-primary, #a5000a));
 	}
 }
 
-@keyframes waiting-dial-trace {
-	to {
-		stroke-dashoffset: -5;
-	}
-}
-
 // Pop-in for the smileys that take over single mini-clocks in the overdue state.
 @keyframes oriso-clock-pop-in {
 	0% {
@@ -285,7 +271,9 @@ $clock-ink: var(--oriso-primary-text, var(--m3-primary, #a5000a));
 			transition: none;
 		}
 
-		&__arc,
+		&__secondHand {
+			display: none;
+		}
 		&__cell--pop {
 			animation: none;
 		}

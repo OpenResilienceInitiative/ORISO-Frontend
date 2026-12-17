@@ -368,12 +368,14 @@ const weekly = (start: Date) =>
    start that has passed still waits for her (#1787). */
 const Room = ({
 	start = IN_THREE_DAYS,
+	live = false,
 	active = false,
 	joinBlocked = false,
 	joinNotice,
 	admissionWaiting
 }: {
 	start?: Date;
+	live?: boolean;
 	active?: boolean;
 	joinBlocked?: boolean;
 	joinNotice?: string;
@@ -399,7 +401,7 @@ const Room = ({
 				joinNotice={joinNotice}
 				admissionWaiting={admissionWaiting}
 				onJoin={() => undefined}
-				nowMs={NOW}
+				nowMs={live ? undefined : NOW}
 				upcomingDates={weekly(start)}
 				series={{
 					repeat: 'WEEKLY',
@@ -426,6 +428,29 @@ export const WaitingArea: StoryObj = {
 	}
 };
 
+const LiveDialRoom = () => {
+	const [start] = React.useState(() => new Date(Date.now() + 291_000));
+	return <Room start={start} live />;
+};
+export const WaitingAreaSeconds: StoryObj = {
+	name: '1a — Wartebereich mit Sekundenzeiger',
+	render: () => <LiveDialRoom />,
+	parameters: { layout: 'fullscreen' },
+	play: async ({ canvasElement }) => {
+		const toggle = within(canvasElement).getByRole('switch');
+		await expect(toggle.closest('label')).toBeVisible();
+		if (!toggle.hasAttribute('disabled')) {
+			const hand = () =>
+				canvasElement.querySelector('.waitingClock__secondHand');
+			await expect(hand()).toBeInTheDocument();
+			toggle.click();
+			await waitFor(() => expect(hand()).toBeNull());
+			toggle.click();
+			await waitFor(() => expect(hand()).toBeInTheDocument());
+		}
+		await expectWaitingRoomLayout(canvasElement);
+	}
+};
 const InviteSubmittedRoom = () => {
 	const { t } = useTranslation();
 	return (
@@ -760,7 +785,7 @@ export const WaitingAreaConsent: StoryObj = {
 				'checkbox'
 			)
 		).toBeInTheDocument();
-		// The rules once, numbered and grey, while the bar asks.
+		// The rules once, numbered in speech bubbles, while the bar asks.
 		const intro = canvasElement.querySelector(
 			'[data-cy="group-rules-intro"]'
 		) as HTMLElement;
@@ -780,7 +805,7 @@ export const WaitingAreaConsent: StoryObj = {
 		layout: 'fullscreen',
 		docs: {
 			description: {
-				story: '„Beitreten" zeigt einmal die Regeln der Gruppe — nummeriert, grau, alle auf einmal, nichts bewegt sich (Frank, 19.10.: „ohne dass die eben rot sind") — und öffnet die Einwilligung des Live-Chats in der Leiste: winkende Hand, Kästchen, rundes X. Erst mit Haken geht es in die Gruppe; die Zustimmung wird dabei gespeichert.'
+				story: '„Beitreten" zeigt einmal die Regeln der Gruppe — mit nummerierten Sprechblasen, alle auf einmal, nichts bewegt sich (Frank, 19.10.: „ohne dass die eben rot sind") — und öffnet die Einwilligung des Live-Chats in der Leiste: winkende Hand, Kästchen, rundes X. Erst mit Haken geht es in die Gruppe; die Zustimmung wird dabei gespeichert.'
 			}
 		}
 	}
@@ -798,9 +823,9 @@ export const WaitingAreaConsentReady: StoryObj = {
 		const gate = page.getByTestId('group-entry-join');
 		await expect(gate).toHaveAttribute('aria-disabled', 'true');
 		const lock = () => gate.querySelector('[data-cy="consent-lock"]');
-		await expect(lock()).toBeVisible();
+		await waitFor(() => expect(lock()).toBeVisible());
 		await userEvent.click(gate);
-		await expect(lock()).toBeVisible();
+		await waitFor(() => expect(lock()).toBeVisible());
 		await expect(checkbox).toHaveFocus();
 		await expect(checkbox).not.toBeChecked();
 		await userEvent.click(checkbox);

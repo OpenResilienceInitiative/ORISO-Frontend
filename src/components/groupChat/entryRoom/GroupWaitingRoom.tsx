@@ -192,7 +192,9 @@ export const GroupWaitingRoom = ({
 			translateWithFallback(t, `groupChat.entry.${key}`, fallback),
 		[t]
 	);
-	const [motionOff, setMotionOff] = useState(false);
+	const prefersStill = useMediaQuery('(prefers-reduced-motion: reduce)');
+	const [paused, setMotionOff] = useState(false);
+	const motionOff = paused || prefersStill;
 	const [view, setView] = useState<'room' | 'more' | 'dates'>('room');
 	const now = useNow(plannedStart, endsAt, nowMs);
 	const over = isGroupCircleOver({ active, endsAt }, now);
@@ -568,6 +570,7 @@ export const GroupWaitingRoom = ({
 							}}
 						>
 							<Switch
+								disabled={prefersStill}
 								checked={motionOff}
 								onChange={(next) => setMotionOff(next)}
 								aria-label={tr(
@@ -651,42 +654,60 @@ export const GroupWaitingRoom = ({
 			<WaitingRoomBar
 				contained={embedded}
 				consent={
-					<WaitingRoomConsentPanel
-						consent={consent}
-						heading={t(
-							'groupChat.consent.headline',
-							'Bevor Sie schreiben'
-						)}
-						/* Says whom the person joins (Frank, 2026-10-17). */
-						subtitle={
-							agencyName
-								? t('groupChat.consent.descriptionNamed', {
-										agency: agencyName,
-										defaultValue:
-											'Diese Gruppe wird von {{agency}} geleitet. Bitte stimmen Sie der Datenschutzerklärung dieser Beratungsstelle zu, bevor Sie in der Gruppe schreiben.'
-									})
-								: t(
-										'groupChat.consent.description',
-										'Diese Gruppe wird von einer Beratungsstelle geleitet. Bitte stimmen Sie ihrer Datenschutzerklärung zu, bevor Sie in der Gruppe schreiben.'
-									)
+					/* Reserve space for the rules on short phones. */
+					<Box
+						sx={
+							embedded
+								? {}
+								: {
+										maxHeight: {
+											xs: 'max(35dvh, 100dvh - 350px)',
+											sm: 'none'
+										},
+										overflowY: { xs: 'auto', sm: 'visible' }
+									}
 						}
-						declineLabel={t('groupChat.consent.reject', 'Ablehnen')}
-						onDecline={() => setAsking(false)}
-						missingText={t(
-							'groupChat.consent.rejected',
-							'Ohne Ihre Zustimmung können Sie in dieser Gruppe nicht schreiben. Sie können jederzeit später zustimmen.'
-						)}
-						error={
-							saveFailed
-								? t(
-										'groupChat.consent.saveFailed',
-										'Ihre Zustimmung konnte nicht gespeichert werden. Bitte versuchen Sie es erneut.'
-									)
-								: joinNotice
-						}
-						errorId="groupWaitingConsentError"
-						disabled={saving || joinBusy}
-					/>
+					>
+						<WaitingRoomConsentPanel
+							consent={consent}
+							heading={t(
+								'groupChat.consent.headline',
+								'Bevor Sie schreiben'
+							)}
+							/* Says whom the person joins (Frank, 2026-10-17). */
+							subtitle={
+								agencyName
+									? t('groupChat.consent.descriptionNamed', {
+											agency: agencyName,
+											defaultValue:
+												'Diese Gruppe wird von {{agency}} geleitet. Bitte stimmen Sie der Datenschutzerklärung dieser Beratungsstelle zu, bevor Sie in der Gruppe schreiben.'
+										})
+									: t(
+											'groupChat.consent.description',
+											'Diese Gruppe wird von einer Beratungsstelle geleitet. Bitte stimmen Sie ihrer Datenschutzerklärung zu, bevor Sie in der Gruppe schreiben.'
+										)
+							}
+							declineLabel={t(
+								'groupChat.consent.reject',
+								'Ablehnen'
+							)}
+							onDecline={() => setAsking(false)}
+							missingText={t(
+								'groupChat.consent.rejected',
+								'Ohne Ihre Zustimmung können Sie in dieser Gruppe nicht schreiben. Sie können jederzeit später zustimmen.'
+							)}
+							error={
+								saveFailed
+									? t(
+											'groupChat.consent.saveFailed',
+											'Ihre Zustimmung konnte nicht gespeichert werden. Bitte versuchen Sie es erneut.'
+										)
+									: joinNotice
+							}
+							errorId="groupWaitingConsentError"
+							disabled={saving || joinBusy}
+						/>
+					</Box>
 				}
 				primary={{
 					...joinAction,

@@ -37,9 +37,16 @@ const marks = Array.from({ length: 60 }, (_, index) => (
 	/>
 ));
 
-/** The arc spans the final week. Its marker stays on the actual time even
- * while the end of the line gently moves. After zero the ring stays full. */
-const DialRing = ({ remaining }: { remaining: number }) => {
+/** The outer ring covers the final week. The short inner hand ticks
+ * clockwise to the scheduled start, then counts elapsed seconds. */
+const DialRing = ({
+	remaining,
+	motionless
+}: {
+	remaining: number;
+	motionless: boolean;
+}) => {
+	const second = ((-Math.ceil(remaining) % 60) + 60) % 60;
 	const fraction = 1 - Math.min(1, Math.max(0, remaining) / WEEK_SECONDS);
 	return (
 		<svg aria-hidden="true" viewBox="0 0 320 320" fill="none">
@@ -56,11 +63,6 @@ const DialRing = ({ remaining }: { remaining: number }) => {
 			</g>
 			<g className="waitingClock__ink" transform="rotate(-90 160 160)">
 				<circle
-					className={
-						fraction > 0 && fraction < 1
-							? 'waitingClock__arc'
-							: undefined
-					}
 					cx="160"
 					cy="160"
 					r="148"
@@ -80,6 +82,20 @@ const DialRing = ({ remaining }: { remaining: number }) => {
 					transform={`rotate(${fraction * 360} 160 160)`}
 				/>
 			</g>
+			{!motionless && (
+				<g
+					className="waitingClock__secondHand waitingClock__ink"
+					transform={`rotate(${second * 6} 160 160)`}
+				>
+					<path
+						d="M160 21v18"
+						stroke="currentColor"
+						strokeWidth="4"
+						strokeLinecap="round"
+					/>
+					<circle cx="160" cy="39" r="4" fill="currentColor" />
+				</g>
+			)}
 		</svg>
 	);
 };
@@ -377,7 +393,7 @@ export const WaitingAreaCountdown = ({
 
 	const dial = (
 		<div className="waitingClock__dial" style={{ width: clockFootprint }}>
-			<DialRing remaining={remaining} />
+			<DialRing remaining={remaining} motionless={motionless} />
 			{isOverdue ? (
 				<div className="waitingClock__readout">
 					<strong className="waitingClock__timerOverdue" dir="ltr">
