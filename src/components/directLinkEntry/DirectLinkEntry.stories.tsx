@@ -170,22 +170,24 @@ export const SharedCallRegistrationFailure: Story = {
 				pressed: true
 			})
 		);
-		const gate = canvasElement.ownerDocument.querySelector<HTMLElement>(
-			'[data-cy="call-entry-gate"]'
-		)!;
+		// WaitingRoomBar remounts the footer when consent opens.
+		const gate = () =>
+			canvasElement.ownerDocument.querySelector<HTMLElement>(
+				'[data-cy="call-entry-gate"]'
+			)!;
 		await waitFor(() =>
-			expect(gate.getAttribute('data-cy-state')).toBe('ready')
+			expect(gate().getAttribute('data-cy-state')).toBe('ready')
 		);
-		await userEvent.click(gate);
+		await userEvent.click(gate());
 		const consent = await body.findByRole('checkbox');
 		await userEvent.click(consent);
-		await userEvent.click(gate);
+		await userEvent.click(gate());
 		const failure = await body.findByRole('alert');
 		await expect(within(failure).getAllByRole('button')).toHaveLength(1);
 		await userEvent.click(within(failure).getByRole('button'));
 		await expect(body.queryByRole('alert')).toBeNull();
 		await expect(consent).toBeChecked();
-		await userEvent.click(gate);
+		await userEvent.click(gate());
 		await expect(await body.findByRole('alert')).toBeVisible();
 		await expect(consent).toBeChecked();
 	}
