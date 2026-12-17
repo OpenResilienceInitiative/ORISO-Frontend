@@ -257,22 +257,33 @@ export const Login = () => {
 	const wasSecurityExplainerOpen = useRef(false);
 	const { featureToolsEnabled } = getTenantSettings();
 
-	// Chromium applies the outgoing pane's inert state before the next paint.
+	// Recover focus if the slide drops it, without overriding a user's next Tab.
 	useEffect(() => {
 		if (isSecurityExplainerOpen === wasSecurityExplainerOpen.current) {
 			return;
 		}
 		wasSecurityExplainerOpen.current = isSecurityExplainerOpen;
 
-		const frame = window.requestAnimationFrame(() => {
-			const target = isSecurityExplainerOpen
-				? securityPaneRef.current?.querySelector<HTMLAnchorElement>(
-						'a[href]'
-					)
-				: securityTeaserRef.current;
-			target?.focus({ preventScroll: true });
+		const target = isSecurityExplainerOpen
+			? securityPaneRef.current?.querySelector<HTMLAnchorElement>(
+					'a[href]'
+				)
+			: securityTeaserRef.current;
+		if (!target) return;
+		target.focus({ preventScroll: true });
+		const pane = target.closest('.loginForm__pane');
+		const pending = pane?.getAnimations?.() ?? [];
+		let cancelled = false;
+		void Promise.allSettled(
+			pending.map((animation) => animation.finished)
+		).then(() => {
+			if (!cancelled && document.activeElement === document.body) {
+				target.focus({ preventScroll: true });
+			}
 		});
-		return () => window.cancelAnimationFrame(frame);
+		return () => {
+			cancelled = true;
+		};
 	}, [isSecurityExplainerOpen]);
 
 	useEffect(() => {

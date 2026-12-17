@@ -213,6 +213,18 @@ test('keyboard focus returns to the login teaser after reading the security pane
 	await openLogin(page);
 
 	const teaser = page.locator('[data-cy="login-security-teaser"]');
+	page.on('pageerror', (error) => console.error(error.name, error.message));
+	await page.evaluate(() => {
+		for (const type of ['focusin', 'focusout']) {
+			document.addEventListener(type, (event) => {
+				const target = event.target as HTMLElement;
+				console.info(type, target.tagName, target.className);
+			});
+		}
+	});
+	page.on('console', (message) => {
+		if (/^focus(in|out) /.test(message.text())) console.log(message.text());
+	});
 	await teaser.press('Enter');
 	const panel = page.locator('[data-cy="login-security-explainer"]');
 	await expect(panel.getByRole('link')).toBeFocused();
@@ -223,4 +235,22 @@ test('keyboard focus returns to the login teaser after reading the security pane
 	await page.keyboard.press('Space');
 	await expect(teaser).toBeFocused();
 	await expect(panel).toBeHidden();
+});
+
+test('mobile password reset accepts an address after whitespace without sending mail', async ({
+	page
+}) => {
+	await page.setViewportSize({ width: 390, height: 844 });
+	await openLogin(page);
+	await page.locator('.loginForm__passwordReset button').click();
+	await expect(page).toHaveURL(/\/password-reset(\?|$)/);
+	const address = page.locator('#username');
+	const submit = page.locator(
+		'.loginForm__actions button:not(.button-as-link)'
+	);
+	await address.fill('   ');
+	await expect(submit).toBeDisabled();
+	await address.fill('oriso-smoke@example.org');
+	await expect(address).toHaveValue('oriso-smoke@example.org');
+	await expect(submit).toBeEnabled();
 });
