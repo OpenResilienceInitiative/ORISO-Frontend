@@ -90,6 +90,19 @@ jobs:
             - name: Run unit tests
               run: npm run test:unit -- --shard=${{ matrix.part }}/4
 
+            # Without TZ both appointment suites skip. Reuse two existing runners.
+            - name: Verify appointment times in Europe/Berlin
+              if: matrix.part == 2
+              env:
+                  TZ: Europe/Berlin
+              run: npm run test:unit -- src/components/message/Appointment.timezone.test.tsx
+
+            - name: Verify appointment times in UTC
+              if: matrix.part == 4
+              env:
+                  TZ: UTC
+              run: npm run test:unit -- src/components/message/Appointment.timezone.test.tsx
+
             - name: Preserve unit verification evidence
               if: always()
               uses: actions/upload-artifact@v4

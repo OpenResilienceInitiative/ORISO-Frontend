@@ -213,18 +213,6 @@ test('keyboard focus returns to the login teaser after reading the security pane
 	await openLogin(page);
 
 	const teaser = page.locator('[data-cy="login-security-teaser"]');
-	page.on('pageerror', (error) => console.error(error.name, error.message));
-	await page.evaluate(() => {
-		for (const type of ['focusin', 'focusout']) {
-			document.addEventListener(type, (event) => {
-				const target = event.target as HTMLElement;
-				console.info(type, target.tagName, target.className);
-			});
-		}
-	});
-	page.on('console', (message) => {
-		if (/^focus(in|out) /.test(message.text())) console.log(message.text());
-	});
 	await teaser.press('Enter');
 	const panel = page.locator('[data-cy="login-security-explainer"]');
 	await expect(panel.getByRole('link')).toBeFocused();
