@@ -205,3 +205,22 @@ test('the whole login card stays reachable by scrolling on very short viewports'
 	const topics = await page.locator(TOPICS_LINK).boundingBox();
 	expect(topics!.y + topics!.height).toBeLessThanOrEqual(500 + 1);
 });
+
+test('keyboard focus returns to the login teaser after reading the security panel', async ({
+	page
+}) => {
+	await page.setViewportSize({ width: 390, height: 844 });
+	await openLogin(page);
+
+	const teaser = page.locator('[data-cy="login-security-teaser"]');
+	await teaser.press('Enter');
+	const panel = page.locator('[data-cy="login-security-explainer"]');
+	await expect(panel.getByRole('link')).toBeFocused();
+	// Returning before the outgoing transition finishes can mask lost focus.
+	await expect(teaser).toBeHidden();
+	await page.keyboard.press('Tab');
+	await expect(page.locator('[data-cy="login-security-back"]')).toBeFocused();
+	await page.keyboard.press('Space');
+	await expect(teaser).toBeFocused();
+	await expect(panel).toBeHidden();
+});
