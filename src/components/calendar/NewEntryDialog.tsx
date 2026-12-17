@@ -323,13 +323,13 @@ export const NewEntryDialog = ({
 					? 'groupChat.circle.title'
 					: 'calendar.dialog.createTitle'
 			)}
-			description={step === 'settings' ? undefined : form.description}
+			description={
+				step === 'settings' || circle ? undefined : form.description
+			}
 			icon={form.icon}
 			width={step === 'settings' ? 840 : 680}
-			fullScreen={fullScreen && !circle}
-			{...(fullScreen && circle
-				? { bottomSheet: true, motion: 'bottom-sheet' as const }
-				: {})}
+			bottomSheet={fullScreen}
+			motion={fullScreen ? 'bottom-sheet' : undefined}
 			onClose={() => {
 				if (!circleSubmitting) onClose();
 			}}
@@ -363,6 +363,12 @@ export const NewEntryDialog = ({
 			{step !== 'settings' && (
 				<div className="calendarNewEntry">
 					<div className="calendarNewEntry__head">
+						<span
+							aria-hidden="true"
+							className="calendarDialog__label"
+						>
+							{t('calendar.dialog.entryKind')}
+						</span>
 						<div
 							className="calendarNewEntry__tabs"
 							role="tablist"
@@ -391,41 +397,51 @@ export const NewEntryDialog = ({
 							))}
 						</div>
 						{showWithWhom && (
-							<div
-								className="calendarNewEntry__tabs calendarDialog__with"
-								role="radiogroup"
-								aria-label={t('calendar.dialog.withWhom')}
-							>
-								{WITH_WHOM.map((value) => (
-									<button
-										key={value}
-										type="button"
-										role="radio"
-										ref={
-											value === 'circle'
-												? circleChoice
-												: undefined
-										}
-										className="calendarNewEntry__tab"
-										aria-checked={withWhom === value}
-										tabIndex={withWhom === value ? 0 : -1}
-										onClick={() => setWithWhom(value)}
-										onKeyDown={onWithWhomKeyDown}
-										data-cy={`calendar-dialog-with-${value}`}
-									>
-										{t(
-											{
-												conversation:
-													'calendar.dialog.withConversation',
-												colleague:
-													'calendar.dialog.withColleague',
-												group: 'calendar.groupAppointment.label',
-												circle: 'groupChat.circle.title'
-											}[value]
-										)}
-									</button>
-								))}
-							</div>
+							<>
+								<span
+									aria-hidden="true"
+									className="calendarDialog__label"
+								>
+									{t('calendar.dialog.withWhom')}
+								</span>
+								<div
+									className="calendarNewEntry__tabs calendarDialog__with"
+									role="radiogroup"
+									aria-label={t('calendar.dialog.withWhom')}
+								>
+									{WITH_WHOM.map((value) => (
+										<button
+											key={value}
+											type="button"
+											role="radio"
+											ref={
+												value === 'circle'
+													? circleChoice
+													: undefined
+											}
+											className="calendarNewEntry__tab"
+											aria-checked={withWhom === value}
+											tabIndex={
+												withWhom === value ? 0 : -1
+											}
+											onClick={() => setWithWhom(value)}
+											onKeyDown={onWithWhomKeyDown}
+											data-cy={`calendar-dialog-with-${value}`}
+										>
+											{t(
+												{
+													conversation:
+														'calendar.dialog.withConversation',
+													colleague:
+														'calendar.dialog.withColleague',
+													group: 'calendar.groupAppointment.label',
+													circle: 'groupChat.circle.title'
+												}[value]
+											)}
+										</button>
+									))}
+								</div>
+							</>
 						)}
 					</div>
 					<div
@@ -433,7 +449,13 @@ export const NewEntryDialog = ({
 						id={panelId}
 						aria-labelledby={tabId(shown)}
 					>
-						{circle ? t('groupChat.circle.subtitle') : form.content}
+						{circle ? (
+							<div className="calendarNewEntry__circle">
+								{t('groupChat.circle.subtitle')}
+							</div>
+						) : (
+							form.content
+						)}
 					</div>
 				</div>
 			)}

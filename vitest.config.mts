@@ -178,6 +178,9 @@ export default defineConfig({
 						// Waiting-room stories otherwise discover this mid-shard and
 						// reload React modules while other stories are rendering.
 						'@mui/icons-material/WavingHandOutlined',
+						// Moderator return actions otherwise reload the browser mid-test.
+						'@mui/icons-material/Call',
+						'@mui/icons-material/Videocam',
 						// Further-counselling notices otherwise trigger optimization mid-story.
 						'@mui/icons-material/CheckCircleOutlineRounded'
 					]

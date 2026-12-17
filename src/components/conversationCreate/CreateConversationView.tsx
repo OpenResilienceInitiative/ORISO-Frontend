@@ -878,7 +878,10 @@ const CreateConversationFlow = ({
 				<br />
 				{translate('groupChat.circle.cardText')}
 			</p>
-			<div className="conversationCreate__cardActions conversationCreate__cardActions--circle">
+			<div
+				data-tour-target="groupchat-topic-picker"
+				className="conversationCreate__cardActions conversationCreate__cardActions--circle"
+			>
 				<CircleAgencyPicker
 					id="pickerAgencyButton"
 					agencyOptions={agencyOptionsFor('circle')}
@@ -897,7 +900,6 @@ const CreateConversationFlow = ({
 					<>
 						<SplitButton
 							ref={pickerSplitButtonRef}
-							tourTarget="groupchat-topic-picker"
 							fullWidth
 							icon={<TopicIcon filled={Boolean(pickerTopic)} />}
 							label={

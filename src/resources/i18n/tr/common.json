@@ -8117,6 +8117,13 @@
 		"group": {
 			"moderatorAbsent": "Moderatör görüşmeden ayrıldı.",
 			"endsInSeconds": "Moderatör geri dönmezse görüşme {{seconds}} sn. sonra sona erecek.",
+			"returnHint": "Moderatör dönmezse arama biter. Sohbet açık kalır.",
+			"returnVideo": "Videolu",
+			"returnAudio": "Yalnızca ses",
+			"endCircle": "Aramayı ve sohbeti herkes için bitir",
+			"endCircleWarning": "Herkes aramadan ayrılacak. Geçerli sohbet oturumu kapanacak.",
+			"endCircleConfirm": "Şimdi herkes için bitir",
+			"circleFailed": "İşlem başarısız. Tekrar deneyin.",
 			"resumeCircle": "Tekrar katıl",
 			"dismissNotice": "Kapat",
 			"incomingTitle": "Gelen çağrı",

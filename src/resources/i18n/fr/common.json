@@ -8117,6 +8117,13 @@
 		"group": {
 			"moderatorAbsent": "La modération a quitté l’appel.",
 			"endsInSeconds": "Sans son retour, l’appel prendra fin dans {{seconds}} s.",
+			"returnHint": "Sans retour, l’appel se termine. Le chat reste ouvert.",
+			"returnVideo": "Avec vidéo",
+			"returnAudio": "Audio seul",
+			"endCircle": "Terminer l’appel et le chat pour tous",
+			"endCircleWarning": "Tout le monde quittera l’appel. La session de chat en cours sera fermée.",
+			"endCircleConfirm": "Terminer pour tous",
+			"circleFailed": "Échec. Veuillez réessayer.",
 			"resumeCircle": "Rejoindre",
 			"dismissNotice": "Fermer",
 			"incomingTitle": "Appel entrant",

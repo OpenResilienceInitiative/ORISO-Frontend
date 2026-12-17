@@ -904,18 +904,16 @@ const closeTour = () =>
 const createOpenStartAndCall = async (
 	configureIndex: number,
 	{
-		agency,
 		cameraAllowed = true,
 		endInCall = false
 	}: {
-		agency?: string;
 		cameraAllowed?: boolean;
 		endInCall?: boolean;
 	} = {}
 ) => {
 	// The settings card: what "Erstellen" needs is filled in there, inside
 	// the spotlight; then Next.
-	const card = await expectStep(configureIndex);
+	await expectStep(configureIndex);
 	// What Joyride reports when it shows the tooltip (the mock does not):
 	// the run's progress then names this step.
 	act(() => {
@@ -933,10 +931,6 @@ const createOpenStartAndCall = async (
 	expect(joyride!.steps[configureIndex]).not.toHaveProperty(
 		'blockTargetInteraction'
 	);
-	if (agency) {
-		fireEvent.mouseDown(within(card!).getByRole('combobox'));
-		fireEvent.click(await screen.findByRole('option', { name: agency }));
-	}
 	// "Erstellen" sits in the card, but waits for its own step: a create
 	// here would leave the settings and stop the run at the next step.
 	const createInCard = document.querySelector<HTMLButtonElement>(
@@ -2113,6 +2107,23 @@ describe('practice flows on the real app shell', () => {
 
 			// 4: the topic: open the list, pick the practice topic, continue.
 			const picker = await expectStep(create + 2);
+			if (agency) {
+				expect(
+					within(picker!)
+						.getByRole('button', {
+							name: 'groupChat.circle.topicLabel'
+						})
+						.hasAttribute('disabled')
+				).toBe(true);
+				fireEvent.click(
+					within(picker!).getByRole('button', {
+						name: 'groupChat.create.agencySelect.label'
+					})
+				);
+				fireEvent.click(
+					await screen.findByRole('option', { name: agency })
+				);
+			}
 			fireEvent.click(
 				within(picker!).getByRole('button', {
 					name: 'groupChat.circle.topicLabel'
@@ -2129,17 +2140,7 @@ describe('practice flows on the real app shell', () => {
 				);
 			});
 
-			if (twoAgencies) {
-				await expectStep(create + 3);
-				expect(
-					document
-						.querySelector(
-							'[data-tour-target="groupchat-circle-create"]'
-						)!
-						.hasAttribute('disabled')
-				).toBe(true);
-			}
-			await createOpenStartAndCall(create + 3, { agency, cameraAllowed });
+			await createOpenStartAndCall(create + 3, { cameraAllowed });
 		},
 		120000
 	);

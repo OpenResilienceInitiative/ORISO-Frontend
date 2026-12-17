@@ -8107,6 +8107,13 @@
 		"group": {
 			"moderatorAbsent": "Die Moderation ist nicht mehr im Anruf.",
 			"endsInSeconds": "Ohne sie endet er in {{seconds}} Sek.",
+			"returnHint": "Ohne Rückkehr endet der Anruf. Der Chat bleibt offen.",
+			"returnVideo": "Mit Video",
+			"returnAudio": "Nur Audio",
+			"endCircle": "Anruf und Chat für alle beenden",
+			"endCircleWarning": "Alle verlassen den Anruf. Die aktuelle Chatsitzung wird geschlossen.",
+			"endCircleConfirm": "Jetzt für alle beenden",
+			"circleFailed": "Aktion fehlgeschlagen. Bitte erneut versuchen.",
 			"resumeCircle": "Wieder beitreten",
 			"dismissNotice": "Hinweis schließen",
 			"incomingTitle": "Eingehender Anruf",

@@ -8138,6 +8138,13 @@
 		"group": {
 			"moderatorAbsent": "Модератор вышел из звонка.",
 			"endsInSeconds": "Если он не вернётся, звонок завершится через {{seconds}} с.",
+			"returnHint": "Если никто не вернётся, звонок завершится. Чат останется открытым.",
+			"returnVideo": "С видео",
+			"returnAudio": "Только аудио",
+			"endCircle": "Завершить звонок и чат для всех",
+			"endCircleWarning": "Все покинут звонок. Текущий чат закроется.",
+			"endCircleConfirm": "Завершить для всех",
+			"circleFailed": "Не удалось. Повторите попытку.",
 			"resumeCircle": "Вернуться",
 			"dismissNotice": "Закрыть",
 			"incomingTitle": "Входящий вызов",

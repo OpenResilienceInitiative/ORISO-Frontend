@@ -207,3 +207,17 @@ export async function apiCallState(
 	const read = await apiCallStateRead(call);
 	return read === CALL_STATE_NOT_FOUND ? null : read;
 }
+
+export function apiEndCircle(call: CallLifecycleMessage) {
+	return fetchData({
+		url: endpoints.matrixCircleEnd,
+		method: FETCH_METHODS.POST,
+		bodyData: JSON.stringify({
+			sourceRoomId: call.roomRef,
+			callId: call.callId,
+			callRoomId: call.callRoomId,
+			deadline: call.moderatorReconnectDeadline
+		}),
+		responseHandling: [FETCH_ERRORS.CATCH_ALL]
+	});
+}

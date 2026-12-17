@@ -8032,6 +8032,13 @@
 		"group": {
 			"moderatorAbsent": "The moderator has left.",
 			"endsInSeconds": "Unless a moderator returns, the call ends in {{seconds}} s.",
+			"returnHint": "If no moderator returns, the call ends. The chat stays open.",
+			"returnVideo": "With video",
+			"returnAudio": "Audio only",
+			"endCircle": "End call and chat for everyone",
+			"endCircleWarning": "Everyone will leave the call. The current chat session will close.",
+			"endCircleConfirm": "End for everyone now",
+			"circleFailed": "Action failed. Please try again.",
 			"resumeCircle": "Rejoin",
 			"dismissNotice": "Dismiss notice",
 			"incomingTitle": "Incoming call",

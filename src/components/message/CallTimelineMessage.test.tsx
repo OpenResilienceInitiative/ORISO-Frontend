@@ -1,3 +1,4 @@
+import { takeJoinMedia } from '../call/prejoin/callPrejoin';
 // @vitest-environment oriso-jsdom
 import * as React from 'react';
 import {
@@ -1241,31 +1242,38 @@ it('draws group-call participants the way the session list does: the username an
 	expect(names).toEqual(expect.arrayContaining(['Charlie', 'Frau Müller']));
 });
 
-it('offers a single guarded return from the notice to the absent moderator', async () => {
-	const call: CallLifecycleMessage = {
-		callId: 'circle',
-		roomRef: 'source',
-		callRoomId: 'media',
-		callType: 'video',
-		state: 'running',
-		participants: []
-	};
-	const onJoin = vi.fn(async () => 'joined' as const);
-	render(
-		<CallTimelineMessage
-			call={call}
-			loadState={async () => ({
-				...call,
-				moderatorReconnectDeadline: Date.now() + 60000,
-				canResumeAsModerator: true
-			})}
-			onJoin={onJoin}
-		/>
-	);
-	const button = await screen.findByRole('button', {
-		name: 'calls.group.resumeCircle'
-	});
-	fireEvent.click(button);
-	expect(onJoin).toHaveBeenCalledTimes(1);
-	await waitFor(() => expect(button.isConnected).toBe(false));
-});
+it.each([true, false])(
+	'returns the moderator once with video enabled = %s',
+	async (video) => {
+		const call: CallLifecycleMessage = {
+			callId: 'circle',
+			roomRef: 'source',
+			callRoomId: 'media',
+			callType: 'video',
+			state: 'running',
+			participants: []
+		};
+		const onJoin = vi.fn(async () => 'joined' as const);
+		render(
+			<CallTimelineMessage
+				call={call}
+				loadState={async () => ({
+					...call,
+					moderatorReconnectDeadline: Date.now() + 60000,
+					canResumeAsModerator: true
+				})}
+				onJoin={onJoin}
+			/>
+		);
+		const button = await screen.findByRole('button', {
+			name: video ? 'calls.group.returnVideo' : 'calls.group.returnAudio'
+		});
+		fireEvent.click(button);
+		expect(takeJoinMedia('source')).toEqual({
+			audio_enabled: true,
+			video_enabled: video
+		});
+		expect(onJoin).toHaveBeenCalledTimes(1);
+		await waitFor(() => expect(button.isConnected).toBe(false));
+	}
+);

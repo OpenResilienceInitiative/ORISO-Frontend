@@ -1,3 +1,5 @@
+import { apiEndCircle } from '../../api/apiCallState';
+import { rememberJoinMedia } from '../call/prejoin/callPrejoin';
 import { ModeratorReturnNotice } from '../call/ModeratorReturnNotice';
 import * as React from 'react';
 import { groupMemberAvatarOf } from '../../utils/groupMemberAvatar';
@@ -301,9 +303,34 @@ export const CallTimelineMessage = ({
 				call.moderatorReconnectDeadline &&
 				onJoin && (
 					<ModeratorReturnNotice
-						key={call.callId}
+						key={JSON.stringify([
+							call.callId,
+							call.moderatorReconnectDeadline
+						])}
 						deadline={call.moderatorReconnectDeadline}
-						onReturn={joinOrCheck}
+						title={headline}
+						onEnd={async () => {
+							if (joinPending.current) return false;
+							joinPending.current = true;
+							try {
+								await apiEndCircle(call);
+								return true;
+							} finally {
+								joinPending.current = false;
+							}
+						}}
+						onReturn={async (video) => {
+							if (joinPending.current) return false;
+							rememberJoinMedia(
+								call.roomRef,
+								{ audio_enabled: true, video_enabled: video },
+								video
+							);
+							const result = await join();
+							if (result !== 'joined')
+								rememberJoinMedia(call.roomRef, null);
+							return result === 'joined';
+						}}
 					/>
 				)}
 			<CallTimelineSystemMessage

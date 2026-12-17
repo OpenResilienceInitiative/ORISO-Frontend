@@ -8091,6 +8091,13 @@
 		"group": {
 			"moderatorAbsent": "መራሒ ካብቲ ዝርርብ ወጺኡ።",
 			"endsInSeconds": "እንተ ዘይተመሊሱ እቲ ዝርርብ ድሕሪ {{seconds}} ካልኢት ክውዳእ እዩ።",
+			"returnHint": "እንተ ዘይተመሊሱ ጻውዒት ይዛዘም። ዕላል ክፉት ይተርፍ።",
+			"returnVideo": "ምስ ቪድዮ",
+			"returnAudio": "ድምጺ ጥራይ",
+			"endCircle": "ጻውዒትን ዕላልን ንኹሉ ዛዝም",
+			"endCircleWarning": "ኩሉ ካብ ጻውዒት ክወጽእ እዩ። እቲ ዕላል ክዕጾ እዩ።",
+			"endCircleConfirm": "ሕጂ ንኹሉ ዛዝም",
+			"circleFailed": "ኣይተዓወተን። ደጊምካ ፈትን።",
 			"resumeCircle": "እንደገና ተጸንበር",
 			"dismissNotice": "ዕጾ",
 			"incomingTitle": "Eingehender Anruf",

@@ -1,6 +1,6 @@
 // @vitest-environment oriso-jsdom
 import { expect, it, vi } from 'vite-plus/test';
-import { apiCallState } from './apiCallState';
+import { apiCallState, apiEndCircle } from './apiCallState';
 import type { CallLifecycleMessage } from '../utils/callLifecycleMessage';
 
 const { fetchDataMock, getMemberMock } = vi.hoisted(() => ({
@@ -14,7 +14,7 @@ vi.mock('../services/matrixClientRegistry', () => ({
 }));
 vi.mock('./fetchData', () => ({
 	fetchData: (args: unknown) => fetchDataMock(args),
-	FETCH_METHODS: { GET: 'GET' },
+	FETCH_METHODS: { GET: 'GET', POST: 'POST' },
 	FETCH_ERRORS: { CATCH_ALL: 'CATCH_ALL', NO_MATCH: 'NO_MATCH' }
 }));
 
@@ -311,4 +311,18 @@ it('takes the circle return window and permission only from the current authenti
 	const cleared = await apiCallState(read!);
 	expect(cleared?.moderatorReconnectDeadline).toBeUndefined();
 	expect(cleared?.canResumeAsModerator).toBeFalsy();
+});
+
+it('scopes an explicit end to the confirmed call and server window', async () => {
+	fetchDataMock.mockResolvedValueOnce(undefined);
+	await apiEndCircle({ ...original, moderatorReconnectDeadline: 12345 });
+	const request = fetchDataMock.mock.calls.at(-1)![0];
+	expect(request.method).toBe('POST');
+	expect(request.url).toMatch(/matrix\/calls\/circle\/end$/);
+	expect(JSON.parse(request.bodyData)).toEqual({
+		sourceRoomId: original.roomRef,
+		callId: original.callId,
+		callRoomId: original.callRoomId,
+		deadline: 12345
+	});
 });
