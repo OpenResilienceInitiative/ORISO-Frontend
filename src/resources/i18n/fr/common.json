@@ -4358,7 +4358,7 @@
 		},
 		"registering": "Inscription en cours…",
 		"handover": {
-			"confirmConsent": "Veuillez confirmer votre consentement.",
+			"confirmConsent": "Veuillez accepter ci-dessus.",
 			"almost": "Vous y êtes presque !",
 			"speak": "Dites quelques mots, s’il vous plaît.",
 			"badge": "Inscrit(e)",
@@ -7978,7 +7978,8 @@
 				"label": "Votre identifiant",
 				"temporary": "Cet accès ne vaut que pour cette conversation. Ensuite nous le supprimons — avec tous les messages, au plus tard après 48 heures. Restez dans cette fenêtre jusqu'à votre tour.",
 				"reroll": "Relancer",
-				"continue": "Vers la salle d'attente"
+				"continue": "Vers la salle d'attente",
+				"nameRequired": "Veuillez saisir un nom."
 			},
 			"waiting": {
 				"headline": "C'est bientôt à vous.",
@@ -8000,7 +8001,12 @@
 				"decline": "Refuser et quitter le chat",
 				"declineConfirm": "Êtes-vous sûre de vouloir annuler et fermer ?",
 				"start": "Commencer la conversation",
-				"startStatus": "Votre conseillère vous attend"
+				"startStatus": "Votre conseillère vous attend",
+				"matchedTitle": "Votre conseillère est prête",
+				"matchedText": "Vous pouvez commencer la conversation après avoir donné votre accord.",
+				"privacyTitle": "Votre consentement",
+				"privacyText": "Les informations sur la confidentialité figurent à côté de la case à cocher.",
+				"startFailed": "La conversation n’a pas pu démarrer."
 			},
 			"closed": {
 				"headline": "Le chat en direct est fermé pour le moment.",
@@ -8705,8 +8711,8 @@
 			},
 			"error": {
 				"status": "La connexion n'a pas fonctionné",
-				"title": "La connexion n'a pas fonctionné",
-				"text": "Veuillez réessayer."
+				"title": "La connexion a échoué",
+				"text": "Veuillez réessayer de rejoindre la conversation."
 			},
 			"cancel": "Annuler",
 			"retry": "Réessayer",

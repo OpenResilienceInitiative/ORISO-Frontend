@@ -4351,7 +4351,7 @@
 			"progressShort": "Step {{current}}/{{total}}"
 		},
 		"handover": {
-			"confirmConsent": "Please confirm your consent.",
+			"confirmConsent": "Please agree above.",
 			"almost": "Almost there!",
 			"speak": "Please say a few words.",
 			"badge": "Registered",
@@ -7892,6 +7892,7 @@
 				"subline": "Anonymous, no account.",
 				"label": "Your user ID",
 				"temporary": "This access is for this conversation only. Afterwards we delete it — with all messages, at the latest after 48 hours. Stay in this window until it is your turn.",
+				"nameRequired": "Please enter a name.",
 				"reroll": "Roll again",
 				"continue": "To the waiting room"
 			},
@@ -7915,6 +7916,11 @@
 				"decline": "Do not agree and leave the chat",
 				"declineConfirm": "Are you sure you want to cancel and close?",
 				"start": "Start the conversation",
+				"matchedTitle": "Your counsellor is ready",
+				"matchedText": "You can start the chat once you have given your consent.",
+				"privacyTitle": "Your consent",
+				"privacyText": "You can find the privacy information next to the checkbox.",
+				"startFailed": "The chat could not be started.",
 				"startStatus": "Your counsellor is waiting for you"
 			},
 			"closed": {
@@ -8620,8 +8626,8 @@
 			},
 			"error": {
 				"status": "Joining did not work",
-				"title": "Joining did not work",
-				"text": "Please try again."
+				"title": "We couldn’t connect you",
+				"text": "Please try joining the conversation again."
 			},
 			"cancel": "Cancel",
 			"retry": "Try again",

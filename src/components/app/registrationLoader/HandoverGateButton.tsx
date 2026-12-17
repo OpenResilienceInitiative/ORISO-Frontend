@@ -4,7 +4,6 @@ import LockOutlinedIcon from '@mui/icons-material/LockOutlined';
 import ReplayRoundedIcon from '@mui/icons-material/ReplayRounded';
 
 import MicRoundedIcon from '@mui/icons-material/MicRounded';
-import CheckBoxOutlineBlankRoundedIcon from '@mui/icons-material/CheckBoxOutlineBlankRounded';
 import PersonOutlineRoundedIcon from '@mui/icons-material/PersonOutlineRounded';
 import ArrowForwardRoundedIcon from '@mui/icons-material/ArrowForwardRounded';
 import { useTranslation } from 'react-i18next';
@@ -195,7 +194,7 @@ const speechCue = (
 );
 const promptIcons = {
 	microphone: speechCue,
-	consent: <CheckBoxOutlineBlankRoundedIcon />,
+	consent: <LockOutlinedIcon data-cy="consent-lock" />,
 	username: <PersonOutlineRoundedIcon />
 };
 const checkIcon = (icon: React.ReactNode) => (

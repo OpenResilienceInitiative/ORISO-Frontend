@@ -14,6 +14,8 @@ import BlockOutlinedIcon from '@mui/icons-material/BlockOutlined';
 import CallEndOutlinedIcon from '@mui/icons-material/CallEndOutlined';
 import VideocamOutlinedIcon from '@mui/icons-material/VideocamOutlined';
 import { EntryRoomShell } from '../../anonymousChat/entryRoom/EntryRoomShell';
+import { WaitingRoomError } from '../../waitingRoom/WaitingRoomError';
+import { WaitingRoomBar } from '../../waitingRoom/WaitingRoomBar';
 import { WaitingRoomTemplate } from '../../waitingRoom/WaitingRoomTemplate';
 import { HandoverGateButton } from '../../app/registrationLoader/HandoverGateButton';
 import { registrationMd3 } from '../../registration/registrationDesign/registrationDesign';
@@ -55,7 +57,7 @@ const ICONS: Record<StaffJoinPhase, React.ReactNode> = {
 	refused: <BlockOutlinedIcon />,
 	forbidden: <BlockOutlinedIcon />,
 	ended: <CallEndOutlinedIcon />,
-	error: <BlockOutlinedIcon />
+	error: null
 };
 
 export const StaffCallJoinRoom = ({
@@ -79,7 +81,9 @@ export const StaffCallJoinRoom = ({
 					state:
 						phase === 'joining'
 							? ('entering' as const)
-							: ('ready' as const),
+							: phase === 'error'
+								? ('retry' as const)
+								: ('ready' as const),
 					label: t(
 						phase === 'error'
 							? `${STAFF_JOIN_KEYS}.retry`
@@ -90,7 +94,7 @@ export const StaffCallJoinRoom = ({
 				}
 			: waiting
 				? {
-						state: 'queued' as const,
+						state: 'waiting' as const,
 						label: t(`${STAFF_JOIN_KEYS}.${key}.status`),
 						onEnter: () => undefined,
 						testId: 'staff-join-waiting'
@@ -101,10 +105,29 @@ export const StaffCallJoinRoom = ({
 						onEnter: onOpenOwnSessions,
 						testId: 'staff-join-own-sessions'
 					};
+	const action = (
+		<Box sx={{ flex: '1 1 0', minWidth: 0 }}>
+			<HandoverGateButton
+				state={gate.state}
+				onEnter={() => {
+					gate.onEnter();
+					return undefined;
+				}}
+				label={gate.label}
+				/* The room already announces the status. */
+				status=""
+				testId={gate.testId}
+			/>
+		</Box>
+	);
 	return (
 		<EntryRoomShell
 			kicker={t(`${STAFF_JOIN_KEYS}.kicker`)}
-			statusLine={t(`${STAFF_JOIN_KEYS}.${key}.status`)}
+			statusLine={
+				phase === 'error'
+					? undefined
+					: t(`${STAFF_JOIN_KEYS}.${key}.status`)
+			}
 		>
 			{/* `contents`: the template's parts stay children of the room's
 			    column; this box only carries the test hooks. */}
@@ -113,54 +136,48 @@ export const StaffCallJoinRoom = ({
 				data-phase={phase}
 				sx={{ display: 'contents' }}
 			>
-				<WaitingRoomTemplate
-					headline={t(`${STAFF_JOIN_KEYS}.${key}.title`)}
-					status={t(`${STAFF_JOIN_KEYS}.${key}.text`)}
-					aside={
-						waiting ? (
-							<ButtonBase
-								data-testid="staff-join-cancel"
-								onClick={onCancel}
-								sx={{
-									fontSize: 14,
-									color: registrationMd3.onSurfaceVariant,
-									textDecoration: 'underline',
-									textAlign: 'left'
-								}}
-							>
-								{t(`${STAFF_JOIN_KEYS}.cancel`)}
-							</ButtonBase>
-						) : undefined
-					}
-					gate={
-						<Box sx={{ flex: '1 1 0', minWidth: 0 }}>
-							<HandoverGateButton
-								state={gate.state}
-								onEnter={() => {
-									gate.onEnter();
-									return undefined;
-								}}
-								label={gate.label}
-								/* The room's status line already says (and
-								   announces) this; a second live region would
-								   read it twice. */
-								status=""
-								testId={gate.testId}
-							/>
-						</Box>
-					}
-				>
-					<Box
-						sx={{
-							flex: 1,
-							display: 'flex',
-							alignItems: 'center',
-							justifyContent: 'center'
-						}}
+				{phase === 'error' ? (
+					<>
+						<WaitingRoomError
+							title={t(`${STAFF_JOIN_KEYS}.error.title`)}
+							body={t(`${STAFF_JOIN_KEYS}.error.text`)}
+						/>
+						<WaitingRoomBar>{action}</WaitingRoomBar>
+					</>
+				) : (
+					<WaitingRoomTemplate
+						headline={t(`${STAFF_JOIN_KEYS}.${key}.title`)}
+						status={t(`${STAFF_JOIN_KEYS}.${key}.text`)}
+						aside={
+							waiting ? (
+								<ButtonBase
+									data-testid="staff-join-cancel"
+									onClick={onCancel}
+									sx={{
+										fontSize: 14,
+										color: registrationMd3.onSurfaceVariant,
+										textDecoration: 'underline',
+										textAlign: 'left'
+									}}
+								>
+									{t(`${STAFF_JOIN_KEYS}.cancel`)}
+								</ButtonBase>
+							) : undefined
+						}
+						gate={action}
 					>
-						<RoomIcon>{icon}</RoomIcon>
-					</Box>
-				</WaitingRoomTemplate>
+						<Box
+							sx={{
+								flex: 1,
+								display: 'flex',
+								alignItems: 'center',
+								justifyContent: 'center'
+							}}
+						>
+							<RoomIcon>{icon}</RoomIcon>
+						</Box>
+					</WaitingRoomTemplate>
+				)}
 			</Box>
 		</EntryRoomShell>
 	);

@@ -247,7 +247,9 @@ describe('LiveChatEntryRoom — who is live, before anything is created', () => 
 		expect(secondOffer).not.toEqual(firstOffer);
 		expect(secondOffer.join(' ')).not.toContain(taken);
 
-		fireEvent.click(screen.getByRole('button', { name: 'Zum Warteraum' }));
+		const retry = screen.getByTestId('registration-footer-primary');
+		expect(retry.getAttribute('data-cy-state')).toBe('retry');
+		fireEvent.click(retry);
 		await flush();
 
 		expect(redeem).toHaveBeenCalledTimes(2);

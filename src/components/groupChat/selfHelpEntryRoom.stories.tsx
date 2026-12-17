@@ -786,6 +786,31 @@ export const WaitingAreaConsent: StoryObj = {
 	}
 };
 
+export const WaitingAreaConsentReady: StoryObj = {
+	name: 'Beitreten · nach Zustimmung',
+	globals: phone390Globals,
+	parameters: { layout: 'fullscreen' },
+	render: () => <Room start={RUNNING} active />,
+	play: async ({ canvasElement }) => {
+		const page = within(canvasElement.ownerDocument.body);
+		await userEvent.click(await page.findByTestId('group-entry-join'));
+		const checkbox = await page.findByRole('checkbox');
+		const gate = page.getByTestId('group-entry-join');
+		await expect(gate).toHaveAttribute('aria-disabled', 'true');
+		const lock = () => gate.querySelector('[data-cy="consent-lock"]');
+		await expect(lock()).toBeVisible();
+		await userEvent.click(gate);
+		await expect(lock()).toBeVisible();
+		await expect(checkbox).toHaveFocus();
+		await expect(checkbox).not.toBeChecked();
+		await userEvent.click(checkbox);
+		await expect(gate).toHaveAttribute('data-cy-state', 'ready');
+		await expect(gate).toBeEnabled();
+		await expect(lock()).toBeNull();
+		await expectWaitingRoomLayout(canvasElement);
+	}
+};
+
 export const WaitingAreaConsentMobile: StoryObj = {
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);

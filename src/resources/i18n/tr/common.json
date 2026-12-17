@@ -4376,7 +4376,7 @@
 		},
 		"registering": "Kayıt yapılıyor…",
 		"handover": {
-			"confirmConsent": "Lütfen onayınızı verin.",
+			"confirmConsent": "Lütfen yukarıdan onay verin.",
 			"almost": "Neredeyse hazır!",
 			"speak": "Lütfen birkaç kelime söyleyin.",
 			"badge": "Kayıtlı",
@@ -7978,7 +7978,8 @@
 				"label": "Kullanıcı kimliğiniz",
 				"temporary": "Bu erişim yalnızca bu görüşme için geçerlidir. Sonrasında tüm mesajlarla birlikte en geç 48 saat içinde sileriz. Sıranız gelene kadar bu pencerede kalın.",
 				"reroll": "Yeniden at",
-				"continue": "Bekleme odasına"
+				"continue": "Bekleme odasına",
+				"nameRequired": "Lütfen bir ad girin."
 			},
 			"waiting": {
 				"headline": "Az kaldı.",
@@ -8000,7 +8001,12 @@
 				"decline": "Kabul etme ve sohbetten ayrıl",
 				"declineConfirm": "İptal edip kapatmak istediğinizden emin misiniz?",
 				"start": "Görüşmeyi başlat",
-				"startStatus": "Danışmanınız sizi bekliyor"
+				"startStatus": "Danışmanınız sizi bekliyor",
+				"matchedTitle": "Danışmanınız hazır",
+				"matchedText": "Onay verdikten sonra görüşmeyi başlatabilirsiniz.",
+				"privacyTitle": "Onayınız",
+				"privacyText": "Gizlilik bilgilerini onay kutusunun yanında bulabilirsiniz.",
+				"startFailed": "Görüşme başlatılamadı."
 			},
 			"closed": {
 				"headline": "Canlı sohbet şu anda kapalı.",
@@ -8705,8 +8711,8 @@
 			},
 			"error": {
 				"status": "Katılım olmadı",
-				"title": "Katılım olmadı",
-				"text": "Lütfen tekrar deneyin."
+				"title": "Bağlantı kurulamadı",
+				"text": "Lütfen görüşmeye tekrar katılmayı deneyin."
 			},
 			"cancel": "İptal",
 			"retry": "Tekrar dene",

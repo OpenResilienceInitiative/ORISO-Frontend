@@ -178,13 +178,18 @@ describe('GroupWaitingRoom', () => {
 			document.querySelector('[data-cy="consent-completion"]')
 		).not.toBeNull();
 
-		// Without the tick: no way in, the reason is shown.
+		// Only the real checkbox can grant consent.
+		expect(screen.getAllByRole('checkbox')).toHaveLength(1);
+		expect(join().getAttribute('data-cy-state')).toBe('incomplete');
+		expect(join().querySelector('[data-cy="consent-lock"]')).not.toBeNull();
 		fireEvent.click(join());
 		expect(onJoin).not.toHaveBeenCalled();
 		expect(apiPatchUserData).not.toHaveBeenCalled();
 		expect(screen.getByRole('alert')).toBeTruthy();
-
+		expect(document.activeElement).toBe(screen.getByRole('checkbox'));
 		fireEvent.click(screen.getByRole('checkbox'));
+		expect(join().getAttribute('data-cy-state')).toBe('ready');
+		expect(join().querySelector('[data-cy="consent-lock"]')).toBeNull();
 		fireEvent.click(join());
 		await waitFor(() => expect(onJoin).toHaveBeenCalledTimes(1));
 		expect(apiPatchUserData).toHaveBeenCalledWith({

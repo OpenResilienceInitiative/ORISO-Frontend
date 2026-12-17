@@ -371,10 +371,10 @@ export const GroupWaitingRoom = ({
 			: joinRetry
 				? t('registration.account.temporary.retry', 'Erneut versuchen')
 				: joinLabel,
-		gateState: admissionWaiting
-			? ('waiting' as const)
-			: joinBusy
-				? ('preparing' as const)
+		busy: joinBusy && !admissionWaiting,
+		gateState:
+			admissionWaiting || (!open && !moderator && !joinBlocked)
+				? ('waiting' as const)
 				: joinRetry && !joinBlocked && open
 					? ('retry' as const)
 					: undefined,
@@ -691,6 +691,27 @@ export const GroupWaitingRoom = ({
 				primary={{
 					...joinAction,
 					onClick: joinAfterConsent,
+					busy: saving || joinBusy,
+					gateState: !groupConsent.readable
+						? 'preparing'
+						: !consent.accepted
+							? 'incomplete'
+							: saveFailed || joinRetry
+								? 'retry'
+								: 'ready',
+					promptFor:
+						groupConsent.readable && !consent.accepted
+							? 'consent'
+							: undefined,
+					onClosedPress: groupConsent.readable
+						? consent.check
+						: undefined,
+					status:
+						saving || joinBusy
+							? t('registration.account.temporary.sending')
+							: groupConsent.readable && !consent.accepted
+								? t('registration.handover.confirmConsent')
+								: joinAction.status,
 					/* Consent is asked before the closing animation starts, so
 					   the screen never closes on a "no"; joining ends in the
 					   group chat's message field. */

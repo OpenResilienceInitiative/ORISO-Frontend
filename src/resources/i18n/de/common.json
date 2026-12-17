@@ -4411,7 +4411,7 @@
 			"progressShort": "Schritt {{current}}/{{total}}"
 		},
 		"handover": {
-			"confirmConsent": "Bitte bestätigen Sie die Einwilligung.",
+			"confirmConsent": "Bitte oben zustimmen.",
 			"almost": "Fast geschafft!",
 			"speak": "Bitte sagen Sie kurz etwas.",
 			"badge": "Registriert",
@@ -7967,6 +7967,7 @@
 				"subline": "Anonym, ohne Konto.",
 				"label": "Ihre User-ID",
 				"temporary": "Dieser Zugang gilt nur für dieses Gespräch. Danach löschen wir ihn — samt aller Nachrichten, spätestens nach 48 Stunden. Bleiben Sie in diesem Fenster, bis Sie dran sind.",
+				"nameRequired": "Bitte geben Sie einen Namen ein.",
 				"reroll": "Neu würfeln",
 				"continue": "Zum Warteraum"
 			},
@@ -7990,6 +7991,11 @@
 				"decline": "Nicht zustimmen und Chat verlassen",
 				"declineConfirm": "Sind Sie sicher, dass Sie abbrechen wollen und schließen?",
 				"start": "Gespräch beginnen",
+				"matchedTitle": "Ihre Beratung ist bereit",
+				"matchedText": "Sie können das Gespräch beginnen, sobald Sie zugestimmt haben.",
+				"privacyTitle": "Ihre Einwilligung",
+				"privacyText": "Die Hinweise zum Datenschutz finden Sie direkt beim Kästchen.",
+				"startFailed": "Das Gespräch konnte nicht gestartet werden.",
 				"startStatus": "Ihre Beraterin wartet auf Sie"
 			},
 			"closed": {
@@ -8695,8 +8701,8 @@
 			},
 			"error": {
 				"status": "Beitreten hat nicht geklappt",
-				"title": "Beitreten hat nicht geklappt",
-				"text": "Bitte versuchen Sie es noch einmal."
+				"title": "Das hat nicht geklappt",
+				"text": "Bitte versuchen Sie erneut, dem Gespräch beizutreten."
 			},
 			"cancel": "Abbrechen",
 			"retry": "Erneut versuchen",
