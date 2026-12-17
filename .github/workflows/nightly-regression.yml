@@ -208,7 +208,7 @@ jobs:
               run: |
                   set -euo pipefail
                   red="$(jq -r 'to_entries | map(select(.value.result != "success") | "- \(.key): \(.value.result)") | join("\n")' <<< "$NEEDS")"
-                  issue="$(gh issue list --state open --author app/github-actions --limit 100 --json number,title \
+                  issue="$(gh issue list --state open --author 'github-actions[bot]' --limit 100 --json number,title \
                       --jq "map(select(.title == \"$TITLE\"))[0].number // empty")"
                   if [ -z "$red" ]; then
                       if [ -n "$issue" ]; then
