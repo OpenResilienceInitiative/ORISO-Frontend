@@ -61,7 +61,7 @@ export function ModeratorReturnNotice({
 	if (!inCall && onReturn && onEnd)
 		return createPortal(
 			<Box
-				role="region"
+				component="section"
 				aria-label={label}
 				aria-busy={busy}
 				sx={[

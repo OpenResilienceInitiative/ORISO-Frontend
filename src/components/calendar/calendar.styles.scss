@@ -4010,10 +4010,12 @@ $cal-new-pill-hover: #4b4f51;
 	border-radius: 24px;
 	background: var(--m3-surface-container, #f0edee);
 
-	@media (width <= 540px) {
-		&:has(> :nth-child(4)) {
-			display: grid;
-			grid-template-columns: repeat(2, minmax(0, 1fr));
+	&:has(> :nth-child(4)) {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+
+		@include breakpoint($fromMedium) {
+			display: flex;
 		}
 	}
 }
