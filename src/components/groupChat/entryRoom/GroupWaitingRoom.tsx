@@ -5,7 +5,6 @@ import ArrowForwardRoundedIcon from '@mui/icons-material/ArrowForwardRounded';
 import CalendarMonthRoundedIcon from '@mui/icons-material/CalendarMonthRounded';
 import VideocamRoundedIcon from '@mui/icons-material/VideocamRounded';
 import { useTranslation } from 'react-i18next';
-import { Switch } from '../../Switch';
 import { WaitingRoomBar } from '../../waitingRoom/WaitingRoomBar';
 import { WaitingAreaCountdown } from '../waitingClock/WaitingAreaCountdown';
 import { WaitingAreaRules } from '../WaitingAreaRules';
@@ -146,7 +145,7 @@ export interface GroupWaitingRoomProps {
 /**
  * The self-help group's waiting room on the stage: the clock as large as the
  * white column allows, topic and agency in the stage header, the animation
- * switch and "Mehr erfahren" above the bar but not on it, calendar and
+ * "Mehr erfahren" above the bar but not on it, calendar and
  * "Beitreten" in the bar. Frank, 2026-09-04/05: the Figma with the clock as
  * one grid; "maximal groß im weißen Bereich"; "unten, aber nicht Teil des
  * Footers".
@@ -192,9 +191,7 @@ export const GroupWaitingRoom = ({
 			translateWithFallback(t, `groupChat.entry.${key}`, fallback),
 		[t]
 	);
-	const prefersStill = useMediaQuery('(prefers-reduced-motion: reduce)');
-	const [paused, setMotionOff] = useState(false);
-	const motionOff = paused || prefersStill;
+	const motionOff = useMediaQuery('(prefers-reduced-motion: reduce)');
 	const [view, setView] = useState<'room' | 'more' | 'dates'>('room');
 	const now = useNow(plannedStart, endsAt, nowMs);
 	const over = isGroupCircleOver({ active, endsAt }, now);
@@ -305,9 +302,6 @@ export const GroupWaitingRoom = ({
 	);
 
 	const moderator = audience === 'moderator';
-	// The switch stops whatever moves: the clock, the running clock wall, or
-	// the rules without either. An ended circle shows none of them.
-	const showMotionSwitch = !over && (showClock || active || rules.length > 0);
 	// The room's one sentence when there is no clock and nothing runs.
 	const quietHeadline = over
 		? translateWithFallback(
@@ -480,7 +474,6 @@ export const GroupWaitingRoom = ({
 								audience={audience}
 								callKind={callKind}
 								reducedMotion={motionOff}
-								hideMotionToggle
 								calendarSlot={rhythm}
 								gap={8}
 							/>
@@ -537,109 +530,42 @@ export const GroupWaitingRoom = ({
 						</Box>
 					)}
 				</Box>
-				{/* One block with the bar, not a stranded row: same inset
-	    as the buttons (from the column above), 12 px of air to
-	    the hairline (from the column's bottom padding) and
-	    exactly the height of the larger of its two controls. */}
 				<Box
 					sx={{
 						mt: 'auto',
 						minHeight: 44,
 						display: 'flex',
-						/* Three controls do not fit one 343 px line,
-					   and a switch without its sentence is a
-					   riddle. So the row wraps on a phone: the
-					   switch keeps its label, the two buttons
-					   drop underneath and stay flush with the
-					   bar's right edge. */
-						flexWrap: 'wrap',
-						justifyContent: 'space-between',
 						alignItems: 'center',
-						gap: 1.5
+						justifyContent:
+							onDeviceCheck && !inlineCalendar
+								? 'space-between'
+								: 'flex-end',
+						gap: 1,
+						flexWrap: 'wrap'
 					}}
 				>
-					{showMotionSwitch ? (
-						<Box
-							component="label"
-							sx={{
-								display: 'flex',
-								alignItems: 'center',
-								minWidth: 0,
-								gap: 1,
-								cursor: 'pointer'
-							}}
-						>
-							<Switch
-								disabled={prefersStill}
-								checked={motionOff}
-								onChange={(next) => setMotionOff(next)}
-								aria-label={tr(
-									'motionOff',
-									'Animation abschalten'
-								)}
-							/>
-							{/* The label is what gives when a translation
-				    is longer than the German one — the button
-				    beside it must never be pushed past the
-				    edge the bar's buttons stop at. On a phone the
-				    row wraps instead of dropping this sentence —
-				    a naked switch says nothing (Frank drew the
-				    row with its label, 2026-09-05). */}
-							<Typography
-								sx={{
-									fontSize: 13,
-									minWidth: 0,
-									overflow: 'hidden',
-									textOverflow: 'ellipsis',
-									whiteSpace: 'nowrap',
-									color: registrationMd3.onSurfaceVariant
-								}}
-							>
-								{tr('motionOff', 'Animation abschalten')}
-							</Typography>
-						</Box>
-					) : (
-						<span />
-					)}
-					<Box
-						sx={{
-							display: 'flex',
-							alignItems: 'center',
-							gap: 1,
-							minWidth: 0,
-							/* On the wrapped phone line the pair
-						   takes the whole width, so its outer
-						   edges sit on the bar's edges again. */
-							width: inlineCalendar ? 'auto' : '100%',
-							flexWrap: 'wrap',
-							justifyContent: inlineCalendar
-								? 'flex-end'
-								: 'space-between'
-						}}
-					>
-						{onDeviceCheck && (
-							<Button
-								variant="outlined"
-								size="small"
-								startIcon={<VideocamRoundedIcon />}
-								sx={moreButtonSx}
-								onClick={onDeviceCheck}
-								data-testid="group-entry-devices"
-							>
-								{tr('devices', 'Kamera & Mikrofon')}
-							</Button>
-						)}
+					{onDeviceCheck && (
 						<Button
 							variant="outlined"
 							size="small"
-							endIcon={<ArrowForwardRoundedIcon />}
+							startIcon={<VideocamRoundedIcon />}
 							sx={moreButtonSx}
-							onClick={() => openView('more', 'group-entry-more')}
-							data-testid="group-entry-more"
+							onClick={onDeviceCheck}
+							data-testid="group-entry-devices"
 						>
-							{tr('more', 'Mehr erfahren')}
+							{tr('devices', 'Kamera & Mikrofon')}
 						</Button>
-					</Box>
+					)}
+					<Button
+						variant="outlined"
+						size="small"
+						endIcon={<ArrowForwardRoundedIcon />}
+						sx={moreButtonSx}
+						onClick={() => openView('more', 'group-entry-more')}
+						data-testid="group-entry-more"
+					>
+						{tr('more', 'Mehr erfahren')}
+					</Button>
 				</Box>
 			</>
 		);
@@ -831,7 +757,7 @@ export const GroupWaitingRoom = ({
 	 * parent *height* — and this one only had a minimum, so the layout was as
 	 * tall as its content and stopped ~30 px above the fold. Stretching it as a
 	 * flex item gives the column below a bottom edge that really is the bottom
-	 * of the window, which is what the switch row's distance to the bar is
+	 * of the window, which is what the action row's distance to the bar is
 	 * measured from.
 	 */
 	return (
@@ -877,7 +803,7 @@ export const GroupWaitingRoom = ({
 						'display': 'flex',
 						'flexDirection': 'column',
 						'justifyContent': 'center',
-						/* The bar's own inset, so the switch below lines up
+						/* The bar's own inset, so the controls below line up
 						   with the left edge of "Beitreten" and "Mehr erfahren"
 						   with its right edge. */
 						...barInsetSx,
@@ -917,7 +843,7 @@ export const GroupWaitingRoom = ({
 
 /**
  * The horizontal inset of `RegistrationFooter`. The column repeats it so the
- * switch row above the bar starts where "Beitreten" starts and "Mehr erfahren"
+ * action row above the bar starts where "Beitreten" starts and "Mehr erfahren"
  * ends where it ends — the row has to read as part of the bar, not as a line
  * that happened to stop somewhere else.
  */
@@ -1071,8 +997,8 @@ const moreButtonSx = {
  * | topic + agency (+ gap)  | 36+6  | —      |
  * | headline + subline      | 108   | 78     |
  * | headline → clock        | 8     | 8      |
- * | clock → switch row      | 8     | 8      |
- * | switch row              | 44    | 44     |
+ * | clock → action row      | 8     | 8      |
+ * | action row              | 44    | 44     |
  * | bar + its 12 px of air  | 93    | 108    |
  * | **reserved**            | 377   | 350    |
  *
@@ -1136,7 +1062,7 @@ const useNow = (
 const useClockHeight = (extra: number) => {
 	/* The visual viewport is the part the person can actually see: a mobile
 	   URL bar sliding in or a keyboard opening shrinks it without a `window`
-	   resize, and the clock would keep a size that pushes the switch row and
+	   resize, and the clock would keep a size that pushes the action row and
 	   "Mehr erfahren" below the fold. */
 	const measure = () =>
 		entryRoomClockHeight(
@@ -1161,7 +1087,7 @@ const useClockHeight = (extra: number) => {
 
 /**
  * The clock in the chat card: the column's own height minus the rows around
- * the clock (topic and agency, headline, switch row and the column's padding),
+ * the clock (topic and agency, headline, action row and the column's padding),
  * the same bands `entryRoomClockHeight` subtracts from the window.
  */
 export const cardClockHeight = (

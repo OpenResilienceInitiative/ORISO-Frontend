@@ -174,11 +174,10 @@ describe('WaitingAreaCountdown', () => {
 		}
 	);
 	it('keeps the dial and flip controls when the user stops motion', () => {
-		const { container } = renderCountdown(2 * 86400);
-		fireEvent.click(screen.getByRole('switch'));
-		expect(screen.getByRole('switch').getAttribute('aria-checked')).toBe(
-			'true'
-		);
+		const { container } = renderCountdown(2 * 86400, {
+			reducedMotion: true
+		});
+		expect(screen.queryByRole('switch')).toBeNull();
 		expect(screen.getByText('2 Tage')).toBeTruthy();
 		expect(container.querySelector('.waitingClock--still')).toBeTruthy();
 		expect(container.querySelector('.waitingClock__secondHand')).toBeNull();
@@ -197,12 +196,26 @@ describe('WaitingAreaCountdown', () => {
 			expect(screen.getByText(label)).toBeTruthy();
 		}
 	);
+	it.each([
+		[0, 'Wir warten auf die Moderation.'],
+		[179, 'Wir warten auf die Moderation.'],
+		[180, 'Der Start verzögert sich.'],
+		[599, 'Der Start verzögert sich.'],
+		[600, 'Die Gruppe ist noch geschlossen.']
+	] as const)(
+		'shows the delay at %s seconds without promising a start time',
+		(seconds, title) => {
+			renderCountdown(-seconds);
+			expect(screen.getByText(title)).toBeTruthy();
+			expect(screen.queryByRole('switch')).toBeNull();
+		}
+	);
 	it('renders the overdue state counting up with minutes and seconds', () => {
 		renderCountdown(-252); // 4m 12s late
 
-		expect(screen.getByText('Die Gruppe beginnt gleich.')).toBeTruthy();
+		expect(screen.getByText('Der Start verzögert sich.')).toBeTruthy();
 		expect(
-			screen.getByText(/Die Moderation öffnet die Gruppe gleich/)
+			screen.getByText(/Die Moderation öffnet die Gruppe/)
 		).toBeTruthy();
 		expect(screen.getByText('+')).toBeTruthy();
 		expect(screen.getByRole('timer').getAttribute('aria-label')).toContain(
@@ -237,13 +250,12 @@ describe('WaitingAreaCountdown', () => {
 	it.each([99, 140, 999, 1200])(
 		'keeps %s overdue minutes exact, also without motion',
 		(minutes) => {
-			renderCountdown(-(minutes * 60 + 7));
+			renderCountdown(-(minutes * 60 + 7), { reducedMotion: true });
 			expect(
 				screen.getByRole('timer').getAttribute('aria-label')
 			).toContain('Minuten: ' + minutes);
 			expect(screen.getByText(minutes + ':07')).toBeTruthy();
-			fireEvent.click(screen.getByRole('switch'));
-			expect(screen.getByText(minutes + ':07')).toBeTruthy();
+			expect(screen.queryByRole('switch')).toBeNull();
 		}
 	);
 	it('starts the card on the netiquette when no welcome text exists', () => {

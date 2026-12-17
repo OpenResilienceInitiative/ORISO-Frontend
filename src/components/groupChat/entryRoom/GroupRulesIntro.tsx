@@ -6,58 +6,13 @@ import { formatElapsed, useElapsed } from './GroupRunningNow';
 
 export interface GroupRulesIntroProps {
 	rules: string[];
+	/** The planned start; once it has passed the kicker says how long the group runs. */
 	since: Date | null;
 	nowMs?: number;
 }
-/** Groups write their own rules. A numbered dialogue marks the order
- * without inferring the meaning of a rule from its position. */
-const RuleMarker = ({ number }: { number: number }) => (
-	<Box
-		aria-hidden
-		sx={{
-			position: 'relative',
-			display: 'grid',
-			placeItems: 'center',
-			flexShrink: 0,
-			width: { xs: 34, sm: 48 },
-			aspectRatio: '1',
-			color: 'var(--m3-on-secondary-container)',
-			fontSize: { xs: 14, sm: 18 },
-			fontWeight: 700
-		}}
-	>
-		<svg
-			viewBox="0 0 48 48"
-			width="100%"
-			style={{
-				position: 'absolute',
-				inset: 0,
-				transform: number % 2 ? 'rotate(-6deg)' : 'rotate(5deg)'
-			}}
-			focusable="false"
-		>
-			<path
-				fill="var(--m3-primary)"
-				opacity=".32"
-				d="M18 10h16q13 0 13 13v3q0 7-5 10l1 7-9-5H18Z"
-			/>
-			<path
-				fill="var(--m3-secondary-container)"
-				d="M15 4h12q14 0 14 14v4q0 14-14 14h-9L7 43l1-9q-7-4-7-12v-4Q1 4 15 4Z"
-			/>
-		</svg>
-		<Box
-			component="span"
-			sx={{
-				position: 'relative',
-				transform: 'translate(-3px, -12%)',
-				lineHeight: 1
-			}}
-		>
-			{number}
-		</Box>
-	</Box>
-);
+
+/* Keep short phone cards. A single list gives free-form rules the full
+ * line width on larger screens, without gaps beside a longer neighbour. */
 export const GroupRulesIntro = ({
 	rules,
 	since,
@@ -74,7 +29,7 @@ export const GroupRulesIntro = ({
 				flexDirection: 'column',
 				gap: { xs: 1.75, sm: 2.5 },
 				width: '100%',
-				maxWidth: 720,
+				maxWidth: 600,
 				mx: 'auto'
 			}}
 		>
@@ -129,15 +84,23 @@ export const GroupRulesIntro = ({
 					'Chat rules'
 				)}
 				sx={{
-					listStyle: 'none',
-					m: 0,
-					p: 0,
-					display: 'grid',
-					/* Two columns where a card still holds a sentence, one in
-					   a phone or a narrow chat column. */
-					gridTemplateColumns:
-						'repeat(auto-fit, minmax(min(100%, 268px), 1fr))',
-					gap: { xs: 0.75, sm: 1.5 }
+					'listStyle': 'none',
+					'm': 0,
+					'py': 0,
+					'display': 'flex',
+					'flexDirection': 'column',
+					'gap': { xs: 1, sm: 0 },
+					'borderRadius': { sm: '22px' },
+					'border': {
+						sm: `1px solid ${registrationMd3.surfaceContainerHigh}`
+					},
+					'bgcolor': { sm: registrationMd3.surfaceContainerLowest },
+					'px': { xs: 0, sm: 3 },
+					'& > li + li': {
+						borderTop: {
+							sm: `1px solid ${registrationMd3.surfaceContainerHigh}`
+						}
+					}
 				}}
 			>
 				{rules.map((rule, index) => (
@@ -147,25 +110,46 @@ export const GroupRulesIntro = ({
 						sx={{
 							display: 'flex',
 							alignItems: 'center',
-							gap: { xs: 1.25, sm: 1.75 },
-							minHeight: { xs: 48, sm: 92 },
-							px: { xs: 1.25, sm: 2 },
-							py: { xs: 0.625, sm: 1.75 },
-							borderRadius: { xs: '16px', sm: '22px' },
+							gap: 1.5,
+							minHeight: { xs: 52, sm: 62 },
+							px: { xs: 2, sm: 0 },
+							py: { xs: 1, sm: 1.75 },
+							borderRadius: { xs: '16px', sm: 0 },
 							bgcolor: registrationMd3.surfaceContainerLowest,
-							backgroundImage:
-								'linear-gradient(110deg, color-mix(in srgb, var(--m3-secondary) 8%, transparent), transparent 68%)',
-							border: `1px solid ${registrationMd3.surfaceContainerHigh}`
+							border: {
+								xs: `1px solid ${registrationMd3.surfaceContainerHigh}`,
+								sm: 0
+							}
 						}}
 					>
-						<RuleMarker number={index + 1} />
+						<Box
+							aria-hidden
+							sx={{
+								width: { xs: 28, sm: 32 },
+								height: { xs: 28, sm: 32 },
+								flexShrink: 0,
+								borderRadius: '50%',
+								bgcolor: {
+									xs: registrationMd3.surfaceContainerHigh,
+									sm: 'var(--m3-secondary-container)'
+								},
+								color: {
+									xs: registrationMd3.onSurfaceVariant,
+									sm: 'var(--m3-on-secondary-container)'
+								},
+								display: 'flex',
+								alignItems: 'center',
+								justifyContent: 'center',
+								fontSize: 13,
+								fontWeight: 700
+							}}
+						>
+							{index + 1}
+						</Box>
 						<Typography
 							sx={{
-								fontSize: { xs: 15, sm: 17 },
-								lineHeight: 1.35,
-								fontWeight: 500,
+								fontSize: { xs: 15, sm: 16 },
 								color: registrationMd3.onSurface,
-								textWrap: 'balance',
 								overflowWrap: 'anywhere'
 							}}
 						>

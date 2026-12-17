@@ -27,6 +27,7 @@ import {
 } from '../message/messageStoryShell';
 import {
 	expectCaptionClear,
+	expectRingVisible,
 	expectOverdueClockOnOneRow
 } from './waitingClock/waitingClockStoryChecks';
 import { expect, userEvent, waitFor, within } from 'storybook/test';
@@ -368,6 +369,7 @@ const weekly = (start: Date) =>
    start that has passed still waits for her (#1787). */
 const Room = ({
 	start = IN_THREE_DAYS,
+	rules = RULES,
 	live = false,
 	active = false,
 	joinBlocked = false,
@@ -375,6 +377,7 @@ const Room = ({
 	admissionWaiting
 }: {
 	start?: Date;
+	rules?: string[];
 	live?: boolean;
 	active?: boolean;
 	joinBlocked?: boolean;
@@ -395,7 +398,7 @@ const Room = ({
 				durationMinutes={90}
 				eventId={15}
 				welcomeText={WELCOME}
-				rules={RULES}
+				rules={rules}
 				active={active}
 				joinBlocked={joinBlocked}
 				joinNotice={joinNotice}
@@ -437,17 +440,8 @@ export const WaitingAreaSeconds: StoryObj = {
 	render: () => <LiveDialRoom />,
 	parameters: { layout: 'fullscreen' },
 	play: async ({ canvasElement }) => {
-		const toggle = within(canvasElement).getByRole('switch');
-		await expect(toggle.closest('label')).toBeVisible();
-		if (!toggle.hasAttribute('disabled')) {
-			const hand = () =>
-				canvasElement.querySelector('.waitingClock__secondHand');
-			await expect(hand()).toBeInTheDocument();
-			toggle.click();
-			await waitFor(() => expect(hand()).toBeNull());
-			toggle.click();
-			await waitFor(() => expect(hand()).toBeInTheDocument());
-		}
+		await expect(within(canvasElement).queryByRole('switch')).toBeNull();
+		await expect(within(canvasElement).getByRole('timer')).toBeVisible();
 		await expectWaitingRoomLayout(canvasElement);
 	}
 };
@@ -520,7 +514,7 @@ export const WaitingAreaOverdue: StoryObj = {
 		layout: 'fullscreen',
 		docs: {
 			description: {
-				story: 'Der Termin ist vorbei, die Moderation hat die Gruppe noch nicht geöffnet: die Uhr zählt hoch, „Die Gruppe beginnt gleich.", „Beitreten" bleibt gesperrt.'
+				story: 'Der Termin ist vorbei, die Moderation hat die Gruppe noch nicht geöffnet: die Uhr zählt hoch, „Der Start verzögert sich.", „Beitreten" bleibt gesperrt.'
 			}
 		}
 	}
@@ -549,10 +543,7 @@ export const WaitingAreaOpen: StoryObj = {
 		await expect(canvas.getByTestId('group-entry-dates')).toHaveTextContent(
 			'Nächste Termine'
 		);
-		// The rules still move, so the switch to stop them stays.
-		await expect(
-			canvas.getByRole('switch', { name: 'Animation abschalten' })
-		).toBeInTheDocument();
+		await expect(canvas.queryByRole('switch')).toBeNull();
 		await expectWaitingRoomLayout(canvasElement);
 	},
 	name: '2c — Gruppe läuft · 1440',
@@ -562,7 +553,7 @@ export const WaitingAreaOpen: StoryObj = {
 		layout: 'fullscreen',
 		docs: {
 			description: {
-				story: 'Die Moderation hat die Gruppe geöffnet: grünes „Läuft gerade", die Uhr aus Uhren zählt hoch (mit „Animation abschalten" die ruhigen Kacheln), wie lange die Gruppe schon läuft, darunter die Regeln in einer ruhigen Pille. In der Leiste „Nächste Termine" neben „Beitreten". Nichts ist rot (Frank, 19.10.).'
+				story: 'Die Moderation hat die Gruppe geöffnet: grünes „Läuft gerade", die Uhr zählt hoch, wie lange die Gruppe schon läuft, darunter die Regeln in einer ruhigen Pille. In der Leiste „Nächste Termine" neben „Beitreten". Nichts ist rot (Frank, 19.10.).'
 			}
 		}
 	}
@@ -728,12 +719,6 @@ export const WaitingAreaAdmissionExpiredMobile: StoryObj = {
 	parameters: { layout: 'fullscreen' }
 };
 
-/**
- * Frank, 2026-10-28: with the animation on, the running group counts up on
- * the countdown's clock of clocks; switched off, the still tiles carry the
- * numbers. Either way the switch row stands 12 px above the bar, not
- * floating in the column.
- */
 const expectRunningClock = async (canvasElement: HTMLElement) => {
 	const canvas = within(canvasElement);
 	await expect(canvas.getByRole('timer')).toHaveAttribute(
@@ -743,8 +728,8 @@ const expectRunningClock = async (canvasElement: HTMLElement) => {
 	await expect(
 		canvasElement.querySelector('[data-cy="group-running-clock"]')
 	).toBeVisible();
-	const row = canvas.getByTestId('group-entry-more').parentElement
-		?.parentElement as HTMLElement;
+	const row = canvas.getByTestId('group-entry-more')
+		.parentElement as HTMLElement;
 	const bar = canvasElement.ownerDocument.querySelector(
 		'[data-cy="registration-footer"]'
 	) as HTMLElement;
@@ -753,23 +738,23 @@ const expectRunningClock = async (canvasElement: HTMLElement) => {
 	await expect(Math.abs(gap - 12)).toBeLessThanOrEqual(3);
 };
 
-export const WaitingAreaOpenStill: StoryObj = {
+const delayedRoom = (minutes: number): StoryObj => ({
+	name: `Wartebereich · ${minutes} Minuten nach dem geplanten Start`,
+	render: () => <Room start={new Date(NOW - (minutes * 60 + 17) * 1000)} />,
+	parameters: { layout: 'fullscreen' },
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
-		await userEvent.click(
-			canvas.getByRole('switch', { name: 'Animation abschalten' })
+		await expect(canvas.queryByRole('switch')).toBeNull();
+		await expect(canvas.getByRole('timer')).toHaveTextContent(
+			`+${String(minutes).padStart(2, '0')}:17`
 		);
-		await expect(canvas.getByRole('timer')).toHaveTextContent(/00.*12.*47/);
-		await expect(
-			canvasElement.querySelector('[data-cy="group-running-clock"]')
-		).toBeNull();
+		await expectOverdueClockOnOneRow(canvasElement);
+		await expectRingVisible(canvasElement);
 		await expectWaitingRoomLayout(canvasElement);
-	},
-	name: '2c — Gruppe läuft, Animation aus · 1440',
-	globals: desktop1440Globals,
-	render: () => <Room start={RUNNING} active />,
-	parameters: { layout: 'fullscreen' }
-};
+	}
+});
+export const WaitingAreaThreeMinutesLate = delayedRoom(3);
+export const WaitingAreaTenMinutesLate = delayedRoom(10);
 
 /**
  * Frank, 2026-10-16: the live chat's consent ("Sie sind dran", waving hand,
@@ -785,7 +770,7 @@ export const WaitingAreaConsent: StoryObj = {
 				'checkbox'
 			)
 		).toBeInTheDocument();
-		// The rules once, numbered in speech bubbles, while the bar asks.
+		// The rules once, numbered in order, while the bar asks.
 		const intro = canvasElement.querySelector(
 			'[data-cy="group-rules-intro"]'
 		) as HTMLElement;
@@ -805,12 +790,37 @@ export const WaitingAreaConsent: StoryObj = {
 		layout: 'fullscreen',
 		docs: {
 			description: {
-				story: '„Beitreten" zeigt einmal die Regeln der Gruppe — mit nummerierten Sprechblasen, alle auf einmal, nichts bewegt sich (Frank, 19.10.: „ohne dass die eben rot sind") — und öffnet die Einwilligung des Live-Chats in der Leiste: winkende Hand, Kästchen, rundes X. Erst mit Haken geht es in die Gruppe; die Zustimmung wird dabei gespeichert.'
+				story: '„Beitreten" zeigt einmal die Regeln der Gruppe — nummeriert, alle auf einmal, nichts bewegt sich (Frank, 19.10.: „ohne dass die eben rot sind") — und öffnet die Einwilligung des Live-Chats in der Leiste: winkende Hand, Kästchen, rundes X. Erst mit Haken geht es in die Gruppe; die Zustimmung wird dabei gespeichert.'
 			}
 		}
 	}
 };
 
+const variedRules = [
+	RULES[0],
+	'Wir sprechen aus unserer eigenen Erfahrung und lassen anderen die Zeit, ihre Gedanken in Ruhe zu formulieren.',
+	RULES[2],
+	'Wenn Sie eine Pause brauchen, können Sie sich jederzeit kurz zurückziehen und später wieder dazukommen.',
+	RULES[3]
+];
+export const WaitingAreaLongRules: StoryObj = {
+	...WaitingAreaConsent,
+	name: 'Beitreten · unterschiedlich lange Regeln',
+	render: () => <Room start={RUNNING} active rules={variedRules} />,
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		await userEvent.click(await canvas.findByTestId('group-entry-join'));
+		const items = canvasElement.querySelectorAll(
+			'[data-cy="group-rules-intro"] li'
+		);
+		await expect(items).toHaveLength(variedRules.length);
+		for (const item of items)
+			await expect(item.scrollWidth).toBeLessThanOrEqual(
+				item.clientWidth
+			);
+		await expectWaitingRoomLayout(canvasElement);
+	}
+};
 export const WaitingAreaConsentReady: StoryObj = {
 	name: 'Beitreten · nach Zustimmung',
 	globals: phone390Globals,

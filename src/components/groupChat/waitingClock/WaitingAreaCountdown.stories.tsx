@@ -180,7 +180,6 @@ export const Overdue3Digits: Story = {
 export const Overdue3DigitsMobile: Story = {
 	args: {
 		...Overdue3Digits.args,
-		hideMotionToggle: true,
 		gap: 12
 	},
 	globals: phone375Globals,
@@ -279,7 +278,6 @@ export const MobileFit: Story = {
 		),
 		welcomeText: WELCOME,
 		rules: RULES,
-		hideMotionToggle: true,
 		gap: 12
 	},
 	globals: phone375Globals,

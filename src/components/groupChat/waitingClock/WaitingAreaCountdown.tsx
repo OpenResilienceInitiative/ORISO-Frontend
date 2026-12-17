@@ -66,21 +66,24 @@ const DialRing = ({
 					cx="160"
 					cy="160"
 					r="148"
+					className="waitingClock__ring"
 					pathLength="1000"
 					stroke="currentColor"
 					strokeWidth="4"
 					strokeLinecap="round"
 					strokeDasharray={`${fraction * 1000} 1000`}
 				/>
-				<circle
-					cx="308"
-					cy="160"
-					r="8"
-					fill="currentColor"
-					stroke="var(--m3-surface)"
-					strokeWidth="3"
-					transform={`rotate(${fraction * 360} 160 160)`}
-				/>
+				{remaining > 0 && (
+					<circle
+						cx="308"
+						cy="160"
+						r="8"
+						fill="currentColor"
+						stroke="var(--m3-surface)"
+						strokeWidth="3"
+						transform={`rotate(${fraction * 360} 160 160)`}
+					/>
+				)}
 			</g>
 			{!motionless && (
 				<g
@@ -100,74 +103,6 @@ const DialRing = ({
 	);
 };
 
-/**
- * "Animation abschalten" — the waiting room's motion switch. Exported so a
- * screen that hides the built-in one (`hideMotionToggle`) can place the same
- * control elsewhere, e.g. in its footer next to the main action (#1499).
- */
-export const WaitingAreaMotionToggle = ({
-	label,
-	checked,
-	disabled = false,
-	onChange
-}: {
-	label: string;
-	checked: boolean;
-	disabled?: boolean;
-	onChange: (checked: boolean) => void;
-}) => (
-	<label
-		style={{
-			display: 'flex',
-			alignItems: 'center',
-			gap: 10,
-			fontSize: 12,
-			color: MUTED,
-			cursor: disabled ? 'default' : 'pointer',
-			opacity: disabled ? 0.6 : 1
-		}}
-	>
-		{label}
-		<button
-			type="button"
-			role="switch"
-			aria-checked={checked}
-			aria-label={label}
-			disabled={disabled}
-			onClick={() => onChange(!checked)}
-			style={{
-				width: 46,
-				height: 26,
-				borderRadius: 13,
-				border: checked
-					? `2px solid ${RED}`
-					: '2px solid var(--m3-outline, #747878)',
-				background: checked
-					? RED
-					: 'var(--m3-surface-container-high, #eae7e8)',
-				position: 'relative',
-				cursor: disabled ? 'default' : 'pointer',
-				padding: 0,
-				transition: 'all .25s',
-				flexShrink: 0
-			}}
-		>
-			<span
-				style={{
-					position: 'absolute',
-					top: checked ? 1 : 3,
-					left: checked ? 21 : 3,
-					width: checked ? 20 : 16,
-					height: checked ? 20 : 16,
-					borderRadius: '50%',
-					background: checked ? '#fff' : MUTED,
-					transition: 'all .25s'
-				}}
-			/>
-		</button>
-	</label>
-);
-
 export interface WaitingAreaCountdownProps {
 	/** When the group chat is scheduled to start. */
 	plannedStart: Date;
@@ -184,20 +119,6 @@ export interface WaitingAreaCountdownProps {
 	/** Available height in the surrounding room, after the controls. */
 	fitHeight?: number;
 	/**
-	 * Hide the built-in "Animation abschalten" switch.
-	 *
-	 * Frank, 2026-09-04: the control belongs in the footer with the other
-	 * actions, not floating in the surface. Set this when the surrounding screen
-	 * offers it — the component keeps the behaviour, it just stops drawing its
-	 * own switch. Leaving both visible would be two controls for one setting.
-	 */
-	hideMotionToggle?: boolean;
-	/**
-	 * Controlled "Animation abschalten" state. When `onAnimationOffChange` is
-	 * set, the parent owns the switch so siblings (rules) can pause too (#1293).
-	 */
-	animationOff?: boolean;
-	/**
 	 * Who is waiting. `moderator` is the counsellor who opens the room: she
 	 * gets her own headline and subline instead of the participants' "we'll be
 	 * with you in a moment" (#1499). Default `participant`.
@@ -205,7 +126,6 @@ export interface WaitingAreaCountdownProps {
 	audience?: 'participant' | 'moderator';
 	/** An audio or video circle's moderator starts the call, not the chat. */
 	callKind?: ModeratorCallKind;
-	onAnimationOffChange?: (off: boolean) => void;
 	/**
 	 * Vertical gap between headline, clock and the rest, in px. Default 26.
 	 * The entry room passes less: every pixel of chrome is one the clock
@@ -230,11 +150,8 @@ export const WaitingAreaCountdown = ({
 	rules,
 	reducedMotion = false,
 	fitHeight,
-	hideMotionToggle = false,
-	animationOff: animationOffProp,
 	audience = 'participant',
 	callKind,
-	onAnimationOffChange,
 	gap = 26,
 	nowMs,
 	calendarSlot
@@ -255,14 +172,6 @@ export const WaitingAreaCountdown = ({
 		.split('@')[0]
 		.replace('_', '-');
 	const [tick, setTick] = React.useState(() => nowMs ?? Date.now());
-	const [uncontrolledAnimOff, setUncontrolledAnimOff] = React.useState(false);
-	const animOffControlled = onAnimationOffChange !== undefined;
-	const animOff = animOffControlled
-		? Boolean(animationOffProp)
-		: uncontrolledAnimOff;
-	const setAnimOff = animOffControlled
-		? onAnimationOffChange
-		: setUncontrolledAnimOff;
 	const [cardOpen, setCardOpen] = React.useState(false);
 	const [page, setPage] = React.useState(0);
 	const frontTrigger = React.useRef<HTMLElement | null>(null);
@@ -281,8 +190,7 @@ export const WaitingAreaCountdown = ({
 		return () => window.clearInterval(t);
 	}, [nowMs]);
 
-	const forcedMotionless = reducedMotion || prefersReducedMotion;
-	const motionless = animOff || forcedMotionless;
+	const motionless = reducedMotion || prefersReducedMotion;
 	const remaining = (plannedStart.getTime() - tick) / 1000;
 	const isOverdue = remaining <= 0;
 	const rem = Math.ceil(Math.max(0, remaining));
@@ -345,24 +253,22 @@ export const WaitingAreaCountdown = ({
 		(cardOpen ? closeButton.current : frontTrigger.current)?.focus();
 	}, [cardOpen]);
 
-	const toggleLabel = tr('toggleLabel');
-	const toggle = (
-		<WaitingAreaMotionToggle
-			label={toggleLabel}
-			checked={motionless}
-			disabled={forcedMotionless}
-			onChange={setAnimOff}
-		/>
-	);
-
 	const headline =
 		audience === 'moderator'
 			? tr('moderatorOverdueHeadline')
-			: tr('overdueHeadline');
+			: oM >= 10
+				? tr('extendedDelayHeadline')
+				: oM >= 3
+					? tr('delayHeadline')
+					: tr('overdueHeadline');
 	const overdueSubtitle =
 		audience === 'moderator'
 			? tr(moderatorSubtitleKey(callKind))
-			: tr('overdueSubtitle');
+			: oM >= 10
+				? tr('extendedDelaySubtitle')
+				: oM >= 3
+					? tr('overdueSubtitle')
+					: '';
 	const cardHint = canFlip ? tr('subtitleCard') : '';
 	const subtitle = isOverdue
 		? [overdueSubtitle, cardHint].filter(Boolean).join(' ')
@@ -396,6 +302,7 @@ export const WaitingAreaCountdown = ({
 			<DialRing remaining={remaining} motionless={motionless} />
 			{isOverdue ? (
 				<div className="waitingClock__readout">
+					<span>{tr('sinceScheduledStart')}</span>
 					<strong className="waitingClock__timerOverdue" dir="ltr">
 						<span className="waitingClock__plus">+</span>
 						<span>{`${pad(oM)}:${pad(oS)}`}</span>
@@ -615,15 +522,6 @@ export const WaitingAreaCountdown = ({
 					style={{ textAlign: 'center', fontSize: 14, color: MUTED }}
 				>
 					{subtitle}
-				</div>
-			)}
-
-			{/* Rendered only when it has content: an empty row still costs the
-			    column gap (26 px measured), and every one of those pixels is
-			    one the clock cannot have. */}
-			{!hideMotionToggle && (
-				<div style={{ display: 'flex', justifyContent: 'flex-end' }}>
-					{toggle}
 				</div>
 			)}
 		</div>

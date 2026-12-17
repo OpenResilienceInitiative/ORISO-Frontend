@@ -84,7 +84,7 @@ $clock-ink: var(--oriso-primary-text, var(--m3-primary, #a5000a));
 			color-mix(in srgb, var(--m3-primary, #a5000a) 8%, transparent) 73%
 		);
 
-		svg circle:not(:last-child),
+		svg .waitingClock__ring,
 		svg > circle,
 		svg path {
 			fill: none;
