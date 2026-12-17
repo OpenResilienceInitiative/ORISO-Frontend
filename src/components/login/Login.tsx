@@ -257,25 +257,22 @@ export const Login = () => {
 	const wasSecurityExplainerOpen = useRef(false);
 	const { featureToolsEnabled } = getTenantSettings();
 
-	// The two panes make each other `inert`, so whichever pane the focus is
-	// sitting in loses it the moment the other one takes over — opening drops
-	// focus off the teaser, going back drops it off the back button, and in
-	// both cases it lands on <body>. Hand it over explicitly instead.
+	// Chromium applies the outgoing pane's inert state before the next paint.
 	useEffect(() => {
 		if (isSecurityExplainerOpen === wasSecurityExplainerOpen.current) {
 			return;
 		}
 		wasSecurityExplainerOpen.current = isSecurityExplainerOpen;
 
-		if (isSecurityExplainerOpen) {
-			securityPaneRef.current
-				?.querySelector<HTMLElement>(
-					'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
-				)
-				?.focus();
-		} else {
-			securityTeaserRef.current?.focus();
-		}
+		const frame = window.requestAnimationFrame(() => {
+			const target = isSecurityExplainerOpen
+				? securityPaneRef.current?.querySelector<HTMLAnchorElement>(
+						'a[href]'
+					)
+				: securityTeaserRef.current;
+			target?.focus({ preventScroll: true });
+		});
+		return () => window.cancelAnimationFrame(frame);
 	}, [isSecurityExplainerOpen]);
 
 	useEffect(() => {
