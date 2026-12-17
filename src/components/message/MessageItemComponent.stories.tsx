@@ -3356,16 +3356,18 @@ export const CircleMessageToOneCounsellor: Story = {
 			name: /Nachricht sichtbar für/
 		});
 		await expect(chip).toHaveAttribute('aria-expanded', 'true');
-		await expect(
-			within(panel).getByText('karina.p', { exact: true })
-		).toBeVisible();
+		// The dialog mounts before positioning and its reveal animation finish.
+		await waitFor(() =>
+			expect(
+				within(panel).getByText('karina.p', { exact: true })
+			).toBeVisible()
+		);
 		await expect(
 			within(panel).queryByText('angela.k', { exact: true })
 		).toBeNull();
-		await waitFor(() => expect(panel).toBeVisible());
 		await waitFor(() =>
 			expect(
-				within(panel).getByRole('button', { name: 'Ratsuchende' })
+				within(panel).getByRole('button', { name: 'Beratende' })
 			).toHaveFocus()
 		);
 		await expect(getComputedStyle(chip).backgroundColor).toBe(
