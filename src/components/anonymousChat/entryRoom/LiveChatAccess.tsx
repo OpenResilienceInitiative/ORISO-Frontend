@@ -24,6 +24,8 @@ export interface LiveChatAccessProps {
 	editable?: boolean;
 	/** The name could not be saved; the door stays open, with a reason. */
 	failed?: boolean;
+	/** #2988: the account exists under this login; no other name to roll. */
+	rerollDisabled?: boolean;
 }
 
 const LABEL_ID = 'live-chat-access-choice-label';
@@ -46,6 +48,7 @@ export const LiveChatAccess = ({
 	selectedIndex,
 	onSelect,
 	onReroll,
+	rerollDisabled,
 	onContinue,
 	busy = false,
 	failed = false,
@@ -284,7 +287,7 @@ export const LiveChatAccess = ({
 				secondary={{
 					label: tr('reroll', 'Neu würfeln'),
 					onClick: onReroll,
-					disabled: busy
+					disabled: busy || rerollDisabled
 				}}
 				primary={{
 					label: tr('continue', 'Zum Warteraum'),

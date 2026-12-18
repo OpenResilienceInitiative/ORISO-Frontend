@@ -24,6 +24,9 @@ blurring, inviting, booking — is reported in **exactly one way**.
 4. **No own boxes.** No `<Alert severity="error">`, no red card or banner in
    the page, no legacy notification toast (`NOTIFICATION_TYPE_ERROR`).
 5. **The same failure twice replaces the first pop-up** (a stable `id`).
+   A failure people retry by hand should be announced again on a repeat and
+   go away once a retry works: dismiss the old entry and queue the new one
+   under an id of its own (`useSessionPassageBlur`, #2322).
 
 ## The gate
 

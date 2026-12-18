@@ -280,6 +280,57 @@ describe('CalendarView — one entry (prototype v17)', () => {
 		).toBeNull();
 	});
 
+	it('counts people omitted from the calendar preview without inventing names', async () => {
+		const group: CalendarEntry = {
+			id: 'group',
+			type: 'group',
+			title: 'Circle',
+			start: at(17),
+			end: at(18),
+			ownerId: 'me',
+			participantCount: 5,
+			participants: ['A', 'B', 'C'].map((id) => ({ id, displayName: id }))
+		};
+		render(<Grid view="list" entries={[group]} />);
+		await waitFor(() =>
+			expect(shown('group')?.textContent).toContain('+2')
+		);
+	});
+	it('keeps an explicitly shared avatar anonymous when the calendar withholds its name', async () => {
+		const entry: CalendarEntry = {
+			...OWN,
+			id: 'preview',
+			type: 'group',
+			participantCount: 4,
+			participants: [{ id: 'private-account', avatarId: 'magpie' }]
+		};
+		render(<Grid view="list" entries={[entry]} />);
+		await waitFor(() =>
+			expect(shown('preview')?.textContent).toContain('+3')
+		);
+		const row = shown('preview')!;
+		expect(
+			row
+				.querySelector('[data-cy="participant-avatar"]')
+				?.getAttribute('aria-label')
+		).toBe('groupChat.roles.PARTICIPANT');
+		expect(row.textContent).not.toContain('private-account');
+		expect(row.querySelector('.calEntry__listOpen [tabindex]')).toBeNull();
+	});
+
+	it('shows only the count when the calendar withholds all previews', async () => {
+		render(
+			<Grid
+				view="list"
+				entries={[{ ...OWN, type: 'group', participantCount: 5 }]}
+			/>
+		);
+		await waitFor(() => expect(shown('own')?.textContent).toContain('+5'));
+		expect(
+			shown('own')?.querySelector('[data-cy="participant-avatar"]')
+		).toBeNull();
+	});
+
 	it('puts the kind on a primary plate in the list, leading where no person is (#2744)', async () => {
 		const group: CalendarEntry = {
 			id: 'group',

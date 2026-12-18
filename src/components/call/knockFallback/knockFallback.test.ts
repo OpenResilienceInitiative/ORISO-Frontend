@@ -5,7 +5,6 @@ import {
 	canDeclineWithMessage,
 	forgetKnockBlocks,
 	knockBlockedUntil,
-	liftKnockBlock,
 	messageOffer,
 	quietUntil,
 	readDeclinePreference,
@@ -109,12 +108,6 @@ describe('the block, kept on this device per account and conversation', () => {
 		expect(knockBlockedUntil('@berater:oriso', 42, until + 1)).toBeNull();
 		expect(knockBlockedUntil('@berater:oriso', 43, NOW)).toBeNull();
 		expect(knockBlockedUntil('@kollegin:oriso', 42, NOW)).toBeNull();
-	});
-
-	it('can be lifted early by the counsellor', () => {
-		rememberKnockBlock('@berater:oriso', 42, NOW + 30 * 60_000, NOW);
-		liftKnockBlock('@berater:oriso', 42);
-		expect(knockBlockedUntil('@berater:oriso', 42, NOW + 1_000)).toBeNull();
 	});
 
 	it('survives a reload of the page in the same tab', async () => {

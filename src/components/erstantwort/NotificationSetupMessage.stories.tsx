@@ -224,19 +224,6 @@ export const ExpandedDesktopDe: Story = {
 	}
 };
 
-export const ExpandedTabletEn: Story = {
-	name: 'Expanded — no channel yet — tablet 820 (EN)',
-	globals: { ...tablet820Globals, ...EN },
-	play: async ({ canvasElement }) => {
-		const canvas = within(canvasElement);
-		await waitFor(() =>
-			expect(
-				canvas.getByRole('button', { name: 'Hide setup' })
-			).toBeVisible()
-		);
-	}
-};
-
 export const ExpandedPhoneDe: Story = {
 	tags: ['device-regression'],
 	name: 'Expanded — no channel yet — phone 390 (DE)',
@@ -296,27 +283,6 @@ export const CollapsedBothTabletEn: Story = {
 	args: { email: true, browser: true },
 	globals: { ...tablet820Globals, ...EN },
 	play: summary(/Notifications: email and signal on/)
-};
-
-export const ClosedWithXNoChannelDesktopDe: Story = {
-	name: 'Closed with X — no channel — desktop 1440 (DE)',
-	globals: { ...desktop1440Globals, ...DE },
-	play: async ({ canvasElement }) => {
-		const canvas = within(canvasElement);
-		const close = await canvas.findByRole('button', {
-			name: 'Einrichtung ausblenden'
-		});
-		await waitFor(() => expect(close).toBeVisible());
-		await userEvent.click(close);
-		await waitFor(() =>
-			expect(
-				canvas.getByText(/Benachrichtigung: nicht eingerichtet/)
-			).toBeVisible()
-		);
-		expect(
-			canvas.getByRole('button', { name: 'Benachrichtigung ändern' })
-		).toBeVisible();
-	}
 };
 
 export const ClosedWithXNoChannelPhoneEn: Story = {

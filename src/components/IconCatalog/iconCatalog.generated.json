@@ -4228,7 +4228,6 @@
 		"sourcePath": "src/resources/img/icons/call-off.svg",
 		"exportNames": ["CallOffIcon"],
 		"usageFiles": [
-			"src/components/incomingVideoCall/IncomingVideoCall.tsx",
 			"src/components/message/SystemMessage.tsx",
 			"src/components/notificationsCenter/eventDescriptors/icons.tsx",
 			"src/components/sessionsListItem/SessionListItemVideoCall.tsx",
@@ -4247,7 +4246,6 @@
 		"sourcePath": "src/resources/img/icons/call-on.svg",
 		"exportNames": ["CallOnIcon"],
 		"usageFiles": [
-			"src/components/incomingVideoCall/IncomingVideoCall.tsx",
 			"src/components/message/CallTimelineSystemMessage.tsx",
 			"src/resources/img/icons.ts"
 		],
@@ -4264,10 +4262,12 @@
 		"sourcePath": "src/resources/img/icons/call.svg",
 		"exportNames": [],
 		"usageFiles": [
-			"src/components/call/states/IncomingCallCard.tsx",
+			"src/components/call/callFab/CallFab.tsx",
+			"src/components/call/knockNotice/CallKnockNotice.tsx",
 			"src/components/call/states/MinimizedCallDock.tsx",
 			"src/components/displayFilter/displayFilterStoryData.ts",
 			"src/components/displayFilter/kindOptions.ts",
+			"src/components/m3Dialog/M3Dialog.tsx",
 			"src/components/message/VideoChatDetails/index.tsx",
 			"src/components/notificationsCenter/eventDescriptors/icons.tsx",
 			"src/components/notificationsCenter/NotificationsCenter.tsx",
@@ -4309,7 +4309,6 @@
 		"exportNames": ["CameraOnIcon"],
 		"usageFiles": [
 			"src/components/call/states/MinimizedCallDock.tsx",
-			"src/components/incomingVideoCall/IncomingVideoCall.tsx",
 			"src/components/message/CallTimelineSystemMessage.tsx",
 			"src/practice/PracticeCallStage.tsx",
 			"src/resources/img/icons.ts"
@@ -4795,6 +4794,7 @@
 		"exportNames": [],
 		"usageFiles": [
 			"src/components/notice/Notice.tsx",
+			"src/components/notifications/notification.styles.scss",
 			"src/components/notifications/Notification.tsx"
 		],
 		"usage": "app-used"
@@ -7813,6 +7813,7 @@
 			"src/addons/AddonIcon.tsx",
 			"src/addons/addonNavigation.ts",
 			"src/components/app/RouterConfig.tsx",
+			"src/components/calendar/CalendarView.tsx",
 			"src/components/notificationsCenter/eventDescriptors/icons.tsx"
 		],
 		"usage": "app-used"
@@ -8109,12 +8110,12 @@
 			"src/components/editableData/EditableData.tsx",
 			"src/components/groupChat/JoinGroupChatView.tsx",
 			"src/components/imageViewer/ImageViewer.tsx",
-			"src/components/incomingVideoCall/IncomingVideoCall.tsx",
 			"src/components/legalContent/LegalTextReader.tsx",
 			"src/components/m3Dialog/M3Dialog.tsx",
 			"src/components/managePeople/ManagePeopleDialog.tsx",
 			"src/components/message/MessageItemComponent.tsx",
 			"src/components/messageForward/ForwardSelectionBar.tsx",
+			"src/components/messageSubmitInterface/messageSubmitInterfaceComponent.tsx",
 			"src/components/notice/Notice.tsx",
 			"src/components/notifications/EventNotice.tsx",
 			"src/components/notifications/Notification.tsx",

@@ -1,14 +1,13 @@
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
-import ButtonBase from '@mui/material/ButtonBase';
 import { UserAvatar } from '../../message/UserAvatar';
 import type { CallParty } from '../callParty';
 import { ReactComponent as VideoIcon } from '../../../resources/img/icons/modality-video.svg';
 import { ReactComponent as AudioIcon } from '../../../resources/img/icons/modality-audio.svg';
-import { ReactComponent as PhoneIcon } from '../../../resources/img/icons/call.svg';
 import LockIcon from '@mui/icons-material/Lock';
 import PersonIcon from '@mui/icons-material/Person';
 import { CallSurfaceLayer } from './CallSurfaceLayer';
+import { CallFab } from '../callFab/CallFab';
 import { useRegisterFloatingSurface } from '../../floatingSurfaces/floatingSurfaces';
 import './callStates.scss';
 
@@ -138,33 +137,35 @@ export const IncomingCallCard: React.FC<IncomingCallCardProps> = ({
 
 				<div className="incoming-call-card__actions">
 					<div className="call-action">
-						<ButtonBase
-							className="call-fab call-fab--hangup"
+						<CallFab
+							kind="hangup"
+							size="large"
 							onClick={onDecline}
-							aria-label={t('calls.decline')}
-						>
-							<PhoneIcon aria-hidden="true" />
-						</ButtonBase>
+							label={t('calls.decline')}
+						/>
 						<span className="call-action__label" aria-hidden="true">
 							{t('calls.decline')}
 						</span>
 					</div>
 					<div className="call-action">
-						<ButtonBase
-							className="call-fab call-fab--answer"
+						<CallFab
+							kind="answer"
+							size="large"
 							onClick={onAnswer}
-							aria-label={
+							label={
 								ongoingCall
 									? t('calls.states.answerAndEnd')
 									: t('calls.answer')
 							}
-						>
-							{isVideo ? (
-								<VideoIcon aria-hidden="true" />
-							) : (
-								<PhoneIcon aria-hidden="true" />
-							)}
-						</ButtonBase>
+							icon={
+								isVideo ? (
+									<VideoIcon
+										aria-hidden="true"
+										focusable="false"
+									/>
+								) : undefined
+							}
+						/>
 						<span className="call-action__label" aria-hidden="true">
 							{ongoingCall
 								? t('calls.states.answerAndEnd')

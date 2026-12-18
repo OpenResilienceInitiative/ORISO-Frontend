@@ -57,6 +57,26 @@ vi.mock('../../../api/apiPatchUserData', () => ({
 vi.mock('../../../api/apiGetAnonymousEnquiryDetails', () => ({
 	apiGetAnonymousEnquiryDetails: vi.fn(() => Promise.resolve({}))
 }));
+vi.mock('../../../api/apiGetConsultantAvailability', () => ({
+	apiGetConsultantAvailability: vi.fn(() =>
+		Promise.resolve({ numAvailableConsultants: 1 })
+	)
+}));
+
+/* #2988: the names are offered only before the link is redeemed — the
+   chosen User-ID becomes the login there. A room for a session that already
+   exists never offers names (see the #2988 block below). */
+let redeem: ReturnType<typeof vi.fn<(userId: string) => Promise<number>>>;
+const door = (tenantId?: number) => (
+	<LiveChatEntryRoom
+		invite={{
+			topicId: 3,
+			tenantId,
+			redeem: (userId: string) => redeem(userId)
+		}}
+	/>
+);
+const atTheDoor = () => screen.findAllByRole('radio');
 
 const names = () =>
 	screen.getAllByRole('radio').map((radio) => radio.textContent);
@@ -69,14 +89,15 @@ beforeEach(() => {
 	vi.clearAllMocks();
 	sessionStorage.clear();
 	localStorage.clear();
+	redeem = vi.fn((_userId: string) => Promise.resolve(7));
 });
 afterEach(cleanup);
 
 describe('the live chat door offers a choice of names (#1341)', () => {
-	it('shows four names with the first one already taken', () => {
-		render(<LiveChatEntryRoom sessionId={7} />);
+	it('shows four names with the first one already taken', async () => {
+		render(door());
 
-		const radios = screen.getAllByRole('radio');
+		const radios = await atTheDoor();
 		expect(radios).toHaveLength(4);
 		expect(new Set(names()).size).toBe(4);
 		expect(checked()).toHaveLength(1);
@@ -84,9 +105,9 @@ describe('the live chat door offers a choice of names (#1341)', () => {
 	});
 
 	it('persists the chosen session alias without changing the login or account display name', async () => {
-		render(<LiveChatEntryRoom sessionId={7} />);
+		render(door());
 
-		const third = screen.getAllByRole('radio')[2];
+		const third = (await atTheDoor())[2];
 		const chosen = third.textContent;
 		fireEvent.click(third);
 		expect(third.getAttribute('aria-checked')).toBe('true');
@@ -99,6 +120,8 @@ describe('the live chat door offers a choice of names (#1341)', () => {
 				displayName: chosen
 			})
 		);
+		/* The alias is the login the link was redeemed under (#2988). */
+		expect(redeem).toHaveBeenCalledWith(chosen);
 		// The redeemed account keeps the guest's language (no LocaleContext here → 'de').
 		expect(apiPatchUserData).toHaveBeenCalledWith({
 			preferredLanguage: 'de'
@@ -115,9 +138,10 @@ describe('the live chat door offers a choice of names (#1341)', () => {
 			<LocaleContext.Provider
 				value={{ locale } as React.ContextType<typeof LocaleContext>}
 			>
-				<LiveChatEntryRoom sessionId={7} />
+				{door()}
 			</LocaleContext.Provider>
 		);
+		await atTheDoor();
 		fireEvent.click(screen.getByTestId('registration-footer-primary'));
 
 		await waitFor(() =>
@@ -132,10 +156,10 @@ describe('the live chat door offers a choice of names (#1341)', () => {
 	   umlauts spelled out — and stores exactly that, so nothing is minted
 	   behind their back. */
 	it('offers User-IDs, not display names, and stores the one that was picked', async () => {
-		render(<LiveChatEntryRoom sessionId={7} />);
-		const shown = screen
-			.getAllByRole('radio')
-			.map((radio) => radio.textContent ?? '');
+		render(door());
+		const shown = (await atTheDoor()).map(
+			(radio) => radio.textContent ?? ''
+		);
 		expect(shown).toHaveLength(4);
 		shown.forEach((text) => {
 			expect(text).toMatch(/^[a-z0-9]+_[a-z0-9]+_\d{4}$/);
@@ -153,8 +177,9 @@ describe('the live chat door offers a choice of names (#1341)', () => {
 		);
 	});
 
-	it('replaces the whole set on „Neu würfeln", first one taken again', () => {
-		render(<LiveChatEntryRoom sessionId={7} />);
+	it('replaces the whole set on „Neu würfeln", first one taken again', async () => {
+		render(door());
+		await atTheDoor();
 
 		fireEvent.click(screen.getAllByRole('radio')[3]);
 		const before = names();
@@ -187,11 +212,9 @@ describe('the live chat waiting-room availability (#1400)', () => {
 			() => new Promise((resolve) => responses.push(resolve))
 		);
 		try {
-			render(<LiveChatEntryRoom sessionId={7} />);
+			/* #2988: a session that exists is in the waiting room at once. */
 			await act(async () => {
-				fireEvent.click(
-					screen.getByTestId('registration-footer-primary')
-				);
+				render(<LiveChatEntryRoom sessionId={7} />);
 			});
 			expect(responses).toHaveLength(1);
 
@@ -228,11 +251,9 @@ describe('the live chat waiting-room availability (#1400)', () => {
 			() => new Promise((resolve) => responses.push(resolve))
 		);
 		try {
-			render(<LiveChatEntryRoom sessionId={7} />);
+			/* #2988: a session that exists is in the waiting room at once. */
 			await act(async () => {
-				fireEvent.click(
-					screen.getByTestId('registration-footer-primary')
-				);
+				render(<LiveChatEntryRoom sessionId={7} />);
 			});
 			await act(async () => {
 				vi.advanceTimersByTime(8000);
@@ -285,7 +306,6 @@ describe('the live chat waiting-room availability (#1400)', () => {
 
 		try {
 			render(<LiveChatEntryRoom sessionId={7} />);
-			fireEvent.click(screen.getByTestId('registration-footer-primary'));
 
 			await act(async () => {
 				await Promise.resolve();
@@ -321,7 +341,6 @@ describe('the live chat waiting-room availability (#1400)', () => {
 
 		try {
 			render(<LiveChatEntryRoom sessionId={7} />);
-			fireEvent.click(screen.getByTestId('registration-footer-primary'));
 
 			await act(async () => {
 				await Promise.resolve();
@@ -367,8 +386,9 @@ describe('resuming a confirmed live-chat identity (#1404)', () => {
 				numAvailableConsultants: 1,
 				peopleAhead: 0
 			});
-			const first = render(<LiveChatEntryRoom sessionId={17} />);
-			fireEvent.click(screen.getAllByRole('radio')[1]);
+			redeem.mockResolvedValue(17);
+			const first = render(door());
+			fireEvent.click((await atTheDoor())[1]);
 			const chosen = screen.getAllByRole('radio')[1].textContent;
 			fireEvent.click(
 				screen.getByRole('button', { name: /Zum Warteraum/i })
@@ -397,13 +417,16 @@ describe('resuming a confirmed live-chat identity (#1404)', () => {
 		}
 	);
 
+	/* #2988: before, session 18 was offered four fresh User-IDs here. A
+	   session that exists keeps its login as its one name, so no names. */
 	it('does not reuse another session name', () => {
 		sessionStorage.setItem(
 			'anonymous-pseudonym-name-17',
 			'katze_mika_1234'
 		);
 		render(<LiveChatEntryRoom sessionId={18} />);
-		expect(screen.getAllByRole('radio')).toHaveLength(4);
+		expect(screen.queryAllByRole('radio')).toHaveLength(0);
+		expect(readConfirmedEntryName(18)).toBeNull();
 	});
 });
 
@@ -417,7 +440,8 @@ describe('confirmed identity boundaries', () => {
 		rememberConfirmedEntryName(17, 'katze_mika_1234');
 		const view = render(<LiveChatEntryRoom sessionId={17} />);
 		view.rerender(<LiveChatEntryRoom sessionId={18} />);
-		expect(screen.getAllByRole('radio')).toHaveLength(4);
+		/* #2988: no names for an existing session; it was 4 before. */
+		expect(screen.queryAllByRole('radio')).toHaveLength(0);
 		expect(readConfirmedEntryName(18)).toBeNull();
 	});
 	it('makes an existing tab confirmation available on reopening', () => {
@@ -442,14 +466,14 @@ const policyRoom = (editable: boolean) => (
 			updateTenantSettings: vi.fn()
 		}}
 	>
-		<LiveChatEntryRoom sessionId={7} />
+		{door(1)}
 	</TenantContext.Provider>
 );
 
 describe('the canonical display-name typing permission', () => {
-	it('retains four generated choices and a read-only name when typing is forbidden', () => {
+	it('retains four generated choices and a read-only name when typing is forbidden', async () => {
 		render(policyRoom(false));
-		expect(screen.getAllByRole('radio')).toHaveLength(4);
+		expect(await atTheDoor()).toHaveLength(4);
 		expect(
 			screen.getByRole<HTMLInputElement>('textbox', {
 				name: 'profile.data.displayName'
@@ -458,6 +482,7 @@ describe('the canonical display-name typing permission', () => {
 	});
 	it('saves a typed alias to this session only and preserves the chosen avatar', async () => {
 		const view = render(policyRoom(true));
+		await atTheDoor();
 		const pictures = view.container.querySelectorAll('img');
 		const before = Array.from(pictures).map((image) => image.src);
 		fireEvent.change(
@@ -483,7 +508,7 @@ describe('the canonical display-name typing permission', () => {
 	});
 	it('does not submit a previously typed alias after typing is forbidden', async () => {
 		const view = render(policyRoom(true));
-		const generated = screen.getAllByRole('radio')[0].textContent;
+		const generated = (await atTheDoor())[0].textContent;
 		fireEvent.change(
 			screen.getByRole('textbox', { name: 'profile.data.displayName' }),
 			{
@@ -508,10 +533,116 @@ it('does not patch another account after the name save outlives its entry room',
 		})
 	);
 	const view = render(policyRoom(false));
+	await atTheDoor();
 	fireEvent.click(screen.getByTestId('registration-footer-primary'));
+	await waitFor(() => expect(apiPutSessionData).toHaveBeenCalled());
 	view.unmount();
 	await act(async () => {
 		finishSave();
 	});
 	expect(apiPatchUserData).not.toHaveBeenCalled();
+});
+
+/* #2988 (Frank, 11 Dec 2026): a live-chat guest has one identity — the login
+   User-ID. A room opened for a session that already exists (redeemed on
+   arrival, or walked back into after a reload, #1404) must not offer other
+   User-IDs: saving one as the alias split the guest in two, and the server
+   now refuses an alias that differs from the login. */
+describe('an existing session keeps its login as its one name (#2988)', () => {
+	const existingRoom = (editable: boolean) => (
+		<TenantContext.Provider
+			value={{
+				tenant: accountPolicyTenant({
+					featureDisplayNameEditable: editable
+				}),
+				setTenant: vi.fn(),
+				updateTenantSettings: vi.fn()
+			}}
+		>
+			<LiveChatEntryRoom sessionId={7} />
+		</TenantContext.Provider>
+	);
+
+	it.each([false, true])(
+		'resumes an existing session without a confirmed name in the waiting room and never PUTs a different User-ID (typing allowed: %s)',
+		async (editable) => {
+			render(existingRoom(editable));
+
+			await waitFor(() =>
+				expect(apiGetAnonymousEnquiryDetails).toHaveBeenCalledWith(
+					7,
+					expect.any(AbortSignal),
+					expect.any(Number)
+				)
+			);
+			expect(screen.queryAllByRole('radio')).toHaveLength(0);
+			expect(
+				screen.queryByRole('textbox', {
+					name: 'profile.data.displayName'
+				})
+			).toBeNull();
+			expect(apiPutSessionData).not.toHaveBeenCalled();
+			/* The language the guest reads is still kept on the account. */
+			await waitFor(() =>
+				expect(apiPatchUserData).toHaveBeenCalledWith({
+					preferredLanguage: 'de'
+				})
+			);
+			/* The chat behind the room must not ask for a name either. */
+			expect(sessionStorage.getItem('anonymous-pseudonym-7')).toBe('1');
+		}
+	);
+
+	it('reaches the waiting room even when the language cannot be stored', async () => {
+		vi.mocked(apiPatchUserData).mockRejectedValueOnce(new Error('offline'));
+		render(<LiveChatEntryRoom sessionId={7} />);
+
+		await waitFor(() =>
+			expect(apiGetAnonymousEnquiryDetails).toHaveBeenCalled()
+		);
+		expect(screen.queryAllByRole('radio')).toHaveLength(0);
+		expect(apiPutSessionData).not.toHaveBeenCalled();
+	});
+
+	it('keeps the redeemed login when the name save failed and the guest rolls again', async () => {
+		vi.mocked(apiPutSessionData).mockRejectedValueOnce(
+			new Error('offline')
+		);
+		const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
+		try {
+			render(door());
+			const chosen = (await atTheDoor())[0].textContent;
+			fireEvent.click(screen.getByTestId('registration-footer-primary'));
+			await waitFor(() =>
+				expect(apiPutSessionData).toHaveBeenCalledTimes(1)
+			);
+			expect(redeem).toHaveBeenCalledWith(chosen);
+
+			/* The account exists now under `chosen`: the door shows only that
+			   card, and "Neu würfeln" is off — another roll would be a second
+			   name. */
+			await waitFor(() =>
+				expect(
+					(
+						screen.getByTestId(
+							'registration-footer-secondary'
+						) as HTMLButtonElement
+					).disabled
+				).toBe(true)
+			);
+			expect(screen.queryAllByRole('radio')).toHaveLength(1);
+			fireEvent.click(screen.getByTestId('registration-footer-primary'));
+
+			await waitFor(() =>
+				expect(apiPutSessionData).toHaveBeenCalledTimes(2)
+			);
+			expect(redeem).toHaveBeenCalledTimes(1);
+			expect(vi.mocked(apiPutSessionData).mock.calls[1]).toEqual([
+				7,
+				{ displayName: chosen }
+			]);
+		} finally {
+			spy.mockRestore();
+		}
+	});
 });

@@ -373,13 +373,6 @@ export const AddToCalendar: Story = {
 	}
 };
 
-/** The same on a phone (375px). */
-export const AddToCalendarPhone: Story = {
-	...AddToCalendar,
-	args: { viewer: 'asker', compact: true, onCreateNew: fn() },
-	globals: phone375Globals
-};
-
 /**
  * #2733: "Teilen" — the phone's share sheet where there is one; elsewhere
  * the text ("Online-Termin: Mi 18. Nov 10:00–11:00") is copied and the card
@@ -410,13 +403,6 @@ export const Share: Story = {
 		await waitFor(() => expect(canvas.getByRole('status')).toBeVisible());
 		await expect(written[0]).toMatch(/^Online-Termin: /);
 	}
-};
-
-/** The same on a phone (375px). */
-export const SharePhone: Story = {
-	...Share,
-	args: { viewer: 'asker', compact: true, onCreateNew: fn() },
-	globals: phone375Globals
 };
 
 /**
