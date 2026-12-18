@@ -1,6 +1,6 @@
 import { useLayoutEffect, useState } from 'react';
 import { useLocation } from 'react-router-dom';
-import { isPostRegistrationLoad } from '../registration/autoLogin';
+import { isPostRegistrationLoad } from '../registration/postRegistrationLoad';
 import { useTenant } from '../../globalState/provider/TenantProvider';
 import {
 	resolveTenantSeeds,

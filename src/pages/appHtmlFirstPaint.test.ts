@@ -14,7 +14,10 @@ const firstPaint = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)]
 const paint = (path: string) => {
 	window.history.replaceState(null, '', path);
 	document.documentElement.removeAttribute('data-oriso-system-login');
-	new Function(firstPaint ?? '')();
+	const script = document.createElement('script');
+	script.textContent = firstPaint ?? '';
+	document.head.append(script);
+	script.remove();
 	return document.documentElement.hasAttribute('data-oriso-system-login');
 };
 

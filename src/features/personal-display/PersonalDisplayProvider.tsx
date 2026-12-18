@@ -12,7 +12,7 @@ import {
 	hasUserAuthority
 } from '../../globalState/helpers/stateHelpers';
 import { UserDataContext } from '../../globalState/context/UserDataContext';
-import { isPostRegistrationLoad } from '../../components/registration/autoLogin';
+import { isPostRegistrationLoad } from '../../components/registration/postRegistrationLoad';
 import {
 	getAuthenticatedPreferenceIdentity,
 	subscribeToAuthenticatedTenant
