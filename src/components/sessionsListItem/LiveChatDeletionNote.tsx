@@ -7,7 +7,7 @@ import { useTranslation } from 'react-i18next';
  * the counsellor archived: its anonymous clean-up runs hourly and takes the
  * chat 47 hours after its last status change, so at the latest after 48 hours.
  */
-const DELETED_WITHIN_MS = 48 * 60 * 60 * 1000;
+export const DELETED_WITHIN_MS = 48 * 60 * 60 * 1000;
 
 export const deletionDeadlineOf = (
 	deletionDate: string | null | undefined,
@@ -22,6 +22,24 @@ export const deletionDeadlineOf = (
 		? endedAt * 1000 + DELETED_WITHIN_MS
 		: null;
 };
+
+/**
+ * The chip on a list card that says until when an archived chat stays
+ * readable. A live chat's clean-up (below) and a chat the advice seeker
+ * deleted (FE#2974, `PendingDeletionListNote`) share it.
+ */
+export const DeletionDeadlineChip = ({
+	children,
+	testId
+}: {
+	/** Already translated. */
+	children: React.ReactNode;
+	testId?: string;
+}) => (
+	<span className="sessionsListItem__liveChatDeletion" data-cy={testId}>
+		{children}
+	</span>
+);
 
 /**
  * A live chat in the counsellor's archive stays readable until its clean-up
@@ -49,8 +67,8 @@ export const LiveChatDeletionNote = ({
 		}
 	);
 	return (
-		<span className="sessionsListItem__liveChatDeletion">
+		<DeletionDeadlineChip>
 			{translate('liveChat.archive.deletedBy', { date })}
-		</span>
+		</DeletionDeadlineChip>
 	);
 };

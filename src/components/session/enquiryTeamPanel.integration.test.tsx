@@ -179,6 +179,13 @@ vi.mock('../../api/apiUserDrafts', () => ({
 	apiUpsertUserDraft: async () => undefined,
 	apiDeleteUserDraft: async () => undefined
 }));
+// FE#2974: the advice seeker's chat menu reads the deletion windows.
+vi.mock('../../api/apiGetDeletionWindows', () => ({
+	apiGetDeletionWindows: async () => ({
+		sessionReadWindow: 'P14D',
+		groupChatReadWindow: 'P14D'
+	})
+}));
 vi.mock('../../utils/pseudonymGenerator', async (original) => ({
 	...(await original<any>()),
 	renderAvatarSvg: async () => '<svg xmlns="http://www.w3.org/2000/svg" />'

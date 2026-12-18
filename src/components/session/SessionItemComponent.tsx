@@ -338,6 +338,9 @@ import {
 	isTeamCounsellingReader
 } from './caseHandoverHelpers';
 import { CaseHandoverReadOnlyNotice } from './CaseHandoverReadOnlyNotice';
+import { pendingDeletionOf } from '../sessionDeletion/pendingDeletion';
+import { PendingDeletionNotice } from '../sessionDeletion/PendingDeletionNotice';
+import { DeletionLockedComposerNotice } from '../sessionDeletion/DeletionLockedComposerNotice';
 import {
 	conversationActionsResetKey,
 	useConversationActions
@@ -467,7 +470,15 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 	const isTeamReader =
 		!isCoAccessViewer &&
 		isTeamCounsellingReader({ activeSession, userData, type });
-	const isReadOnlyViewer = isCoAccessViewer || isTeamReader;
+	// FE#2974, ADR-049 D1: a chat the advice seeker deleted (or whose account
+	// they deleted) waits read-only in the archive until it is purged.
+	const pendingDeletion = useMemo(
+		() => pendingDeletionOf(activeSession),
+		[activeSession]
+	);
+	const isDeletionLocked = pendingDeletion !== null;
+	const isReadOnlyViewer =
+		isCoAccessViewer || isTeamReader || isDeletionLocked;
 	// FE#2494 *4 (Frank, 30.11.2026): the reading colleague takes the case
 	// over from the header "+"; the advice seeker has to agree first.
 	const teamTakeover = useTeamTakeover({
@@ -4337,6 +4348,14 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 							<EncryptionBanner />
 						</div>
 					)}
+					{pendingDeletion && isConsultantUser && (
+						<PendingDeletionNotice
+							pending={pendingDeletion}
+							name={resolveAssignedAskerDisplayName(
+								activeSession.user
+							)}
+						/>
+					)}
 					{!blocksConversation && (untilXS || enlargedText) && (
 						<KeyBackupRecoveryNoticeSlot />
 					)}
@@ -4564,12 +4583,14 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 												: handleReplyDirect
 										}
 										onEditDirect={
-											isRejectedSession
+											isRejectedSession ||
+											isDeletionLocked
 												? undefined
 												: handleEditDirect
 										}
 										onDeleteDirect={
-											isRejectedSession
+											isRejectedSession ||
+											isDeletionLocked
 												? undefined
 												: handleDeleteDirect
 										}
@@ -4818,7 +4839,15 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 						</div>
 					)}
 
-				{isCoAccessViewer && (
+				{pendingDeletion && (
+					<DeletionLockedComposerNotice
+						pending={pendingDeletion}
+						viewer={isConsultantUser ? 'counsellor' : 'seeker'}
+						sessionId={activeSession.item?.id}
+						onUndone={() => reloadActiveSession?.()}
+					/>
+				)}
+				{isCoAccessViewer && !pendingDeletion && (
 					<CaseHandoverReadOnlyNotice
 						expiresAt={props.caseHandoverStatus?.expiresAt}
 						sessionId={activeSession.item?.id}
@@ -4826,7 +4855,7 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 						onStatusChange={props.onCaseHandoverStatusChange}
 					/>
 				)}
-				{isTeamReader && (
+				{isTeamReader && !pendingDeletion && (
 					<CaseHandoverReadOnlyNotice
 						sessionId={activeSession.item?.id}
 						ownerName={pickDisplayOrUsername(
@@ -4837,6 +4866,7 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 					/>
 				)}
 				{!isRejectedSession &&
+					!isDeletionLocked &&
 					!isFinishedLiveChatOfLastingAccount &&
 					!guestLiveChatEnd &&
 					canRenderClientComposer({

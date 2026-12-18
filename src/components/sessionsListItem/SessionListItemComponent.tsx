@@ -26,6 +26,13 @@ import {
 import { useRefreshListWhenLiveChatEnds } from '../sessionsList/endedLiveChatRefresh';
 import { LiveChatQueueSleepBadge } from './LiveChatQueueSleepBadge';
 import { LiveChatDeletionNote } from './LiveChatDeletionNote';
+import { pendingDeletionOf } from '../sessionDeletion/pendingDeletion';
+import { PendingDeletionListNote } from '../sessionDeletion/PendingDeletionListNote';
+import {
+	RestoreRefusal,
+	restoreRefusalOf
+} from '../sessionDeletion/restoreRefusal';
+import { RestoreRefusedDialog } from '../sessionDeletion/RestoreRefusedDialog';
 import {
 	directLinkLabelKey,
 	getDirectLinkMedium,
@@ -763,6 +770,8 @@ export const SessionListItemComponent = ({
 	const isAgencyCounselling =
 		!!activeSession &&
 		getModality(activeSession) === Modality.AGENCY_COUNSELLING;
+	// FE#2974, ADR-049: a chat the advice seeker deleted, waiting in the archive.
+	const pendingDeletion = pendingDeletionOf(activeSession);
 	const chatroomSettingsMenu = getChatroomSettingsMenuVisibility({
 		isAsker,
 		isConsultant: hasUserAuthority(
@@ -776,6 +785,7 @@ export const SessionListItemComponent = ({
 		listType: type,
 		isArchiveTab: sessionListTab === SESSION_LIST_TAB_ARCHIVE,
 		isFinishedLiveChat: isFinishedLiveChat(activeSession),
+		isPendingDeletion: pendingDeletion !== null,
 		isAgencyCounselling,
 		teamDiscussionFeatureEnabled: featureTeamDiscussionEnabled,
 		hasExistingTeamDiscussion,
@@ -992,6 +1002,11 @@ export const SessionListItemComponent = ({
 		isAfterActive
 	};
 
+	// FE#2974: before the early returns, so the hook order never changes.
+	const [restoreRefusal, setRestoreRefusal] = useState<RestoreRefusal | null>(
+		null
+	);
+
 	if (!activeSession) {
 		return null;
 	}
@@ -1191,6 +1206,7 @@ export const SessionListItemComponent = ({
 	const handleDearchiveSession = () => {
 		setFlyoutOpen(false);
 		apiPutDearchive(activeSession.item.id, [
+			FETCH_ERRORS.CONFLICT_WITH_RESPONSE,
 			FETCH_ERRORS.CATCH_ALL_EXCEPT_UNAUTHORIZED
 		])
 			.then(() => {
@@ -1206,7 +1222,13 @@ export const SessionListItemComponent = ({
 					}
 				}, 1000);
 			})
-			.catch(() => {
+			.catch((error) => {
+				// ADR-049 D3: the advice seeker deleted the chat or the account.
+				const refusal = restoreRefusalOf(error);
+				if (refusal) {
+					setRestoreRefusal(refusal);
+					return;
+				}
 				setOverlayItem(groupChatErrorOverlayItem);
 				setOverlayActive(true);
 			});
@@ -2008,6 +2030,10 @@ export const SessionListItemComponent = ({
 						handleOverlay={handleOverlayAction}
 					/>
 				)}
+				<RestoreRefusedDialog
+					reason={restoreRefusal}
+					onClose={() => setRestoreRefusal(null)}
+				/>
 				{legalModal && (
 					<LegalLinkModal
 						title={legalModal.title}
@@ -2617,21 +2643,32 @@ export const SessionListItemComponent = ({
 										presence={activeSession.queuePresence}
 									/>
 								)}
-								{sessionListTab ===
-									SESSION_LIST_TAB_ARCHIVE && (
-									<LiveChatDeletionNote
-										deletionDate={
-											activeSession.item
-												?.liveChatDeletionDate
-										}
-										endedAtSeconds={
-											isFinishedLiveChat(activeSession)
-												? activeSession.item
-														?.messageDate
-												: undefined
+								{pendingDeletion && (
+									<PendingDeletionListNote
+										pending={pendingDeletion}
+										viewer={
+											isAsker ? 'seeker' : 'counsellor'
 										}
 									/>
 								)}
+								{!pendingDeletion &&
+									sessionListTab ===
+										SESSION_LIST_TAB_ARCHIVE && (
+										<LiveChatDeletionNote
+											deletionDate={
+												activeSession.item
+													?.liveChatDeletionDate
+											}
+											endedAtSeconds={
+												isFinishedLiveChat(
+													activeSession
+												)
+													? activeSession.item
+															?.messageDate
+													: undefined
+											}
+										/>
+									)}
 								{modality === Modality.LIVE_CHAT && (
 									<div
 										className={clsx(
@@ -2745,6 +2782,10 @@ export const SessionListItemComponent = ({
 					handleOverlay={handleOverlayAction}
 				/>
 			)}
+			<RestoreRefusedDialog
+				reason={restoreRefusal}
+				onClose={() => setRestoreRefusal(null)}
+			/>
 			{legalModal && (
 				<LegalLinkModal
 					title={legalModal.title}

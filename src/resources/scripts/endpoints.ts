@@ -91,6 +91,8 @@ export const endpoints = {
 	consultingTypeServiceBase:
 		consultingTypeServiceOrigin + '/service/consultingtypes',
 	deleteAskerAccount: userServiceOrigin + '/service/users/account',
+	/** ADR-049 D1: the read windows the server applies to a seeker's deletion. */
+	deletionWindows: userServiceOrigin + '/service/users/deletion-windows',
 	/** #1894: one of the counsellor's own direct links (UserService#1479). */
 	directLink: (linkId: string) =>
 		userServiceOrigin +

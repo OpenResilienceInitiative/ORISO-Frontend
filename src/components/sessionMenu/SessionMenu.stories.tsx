@@ -541,6 +541,56 @@ export const AdviceSeekerCallButtonsShowAppointment: Story = {
 	}
 };
 
+/**
+ * FE#2974, ADR-049 D1/D3: a registered advice seeker deletes this chat from
+ * the menu. No password: one confirmation that names the window the server
+ * applies (GET /service/users/deletion-windows, served by a fixture here).
+ */
+export const AdviceSeekerDeletesChat: Story = {
+	name: 'Advice seeker — "Chat löschen" names the read window (FE#2974)',
+	tags: ['autodocs', '!needs-data'],
+	parameters: { router: { initialPath: stageRoute } },
+	args: {
+		hasUserInitiatedStopOrLeaveRequest,
+		isAskerInfoAvailable: false
+	},
+	decorators: [withAskerStage],
+	beforeEach: () => {
+		const originalFetch = globalThis.fetch;
+		const fixture: typeof fetch = async (input, init) => {
+			const url = new URL(new Request(input, init).url);
+			if (url.pathname === '/service/users/deletion-windows') {
+				return Response.json({
+					sessionReadWindow: 'P14D',
+					groupChatReadWindow: 'P14D'
+				});
+			}
+			return originalFetch(input, init);
+		};
+		globalThis.fetch = fixture;
+		return () => {
+			if (globalThis.fetch === fixture) globalThis.fetch = originalFetch;
+		};
+	},
+	play: async ({ canvasElement }) => {
+		const flyout = await openTheKebab(canvasElement);
+		const row = flyout.querySelector<HTMLElement>(
+			'[data-cy="session-menu-delete-chat"]'
+		);
+		await expect(row).not.toBeNull();
+		await userEvent.click(row!);
+		const dialog = await waitFor(() => {
+			const found = document.querySelector<HTMLElement>(
+				'[data-testid="delete-chat-dialog"]'
+			);
+			expect(found).not.toBeNull();
+			return found!;
+		});
+		await waitFor(() => expect(dialog.textContent).toMatch(/14/));
+		await expect(dialog.querySelector('input[type="password"]')).toBeNull();
+	}
+};
+
 /** A counsellor opens the team conversation from the existing More menu. */
 export const TeamChatInMoreMenu: Story = {
 	name: 'Team-Chat im Mehr-Menü',
