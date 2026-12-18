@@ -10,9 +10,11 @@
 
 // A blurred passage is aria-hidden but still counts: its scrambled text has
 // the same shape as the original, so offsets stay stable. Its screen-reader
-// label does not count.
+// label does not count. An image placeholder (`messageItem__imageMarker`,
+// #1085) does not count either: it stands for an image, which had no text when
+// older blurs were measured.
 const SKIP_SELECTOR =
-	'.messageItem__replyQuote, .messageItem__passageReplies, button, [aria-hidden="true"]:not(.passageBlur), .passageBlur__srLabel, .messageItem__metaData, .messageItem__timeRail, .messageItem__reactions';
+	'.messageItem__imageMarker, .messageItem__replyQuote, .messageItem__passageReplies, button, [aria-hidden="true"]:not(.passageBlur), .passageBlur__srLabel, .messageItem__metaData, .messageItem__timeRail, .messageItem__reactions';
 
 export const normalizePassage = (text: string): string =>
 	text.replace(/\s+/g, ' ').trim();

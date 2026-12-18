@@ -940,14 +940,6 @@ $sender-name-drop: 3px;
 			overflow-wrap: anywhere;
 		}
 
-		.messageItem__inlineImage {
-			display: block;
-			max-width: 100%;
-			height: auto;
-			border-radius: 12px;
-			margin: 10px 0;
-		}
-
 		.messageItem__highlight {
 			color: var(--oriso-on-pale-marker, #141c25);
 			padding: 0 2px;
