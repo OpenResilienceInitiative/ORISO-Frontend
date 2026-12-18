@@ -33,6 +33,7 @@ import {
 	SessionsDataContext,
 	SessionTypeContext,
 	SET_SESSIONS,
+	TOUCH_SESSION_ROOM,
 	UPDATE_SESSIONS,
 	UserDataContext,
 	useTenant,
@@ -510,12 +511,43 @@ export const SessionsList = ({
 	);
 	const { untilL } = useResponsive();
 
+	const cancelRoomWork = useCallback(() => {
+		cancelRoomLookups();
+		return roomRefreshQueue.current.cancel();
+	}, [cancelRoomLookups]);
+
 	const cancelList = useCallback(() => {
 		abortController.current?.abort();
 		abortController.current = null;
-		cancelRoomLookups();
-		roomRefreshQueue.current.cancel();
-	}, [cancelRoomLookups]);
+		cancelRoomWork();
+	}, [cancelRoomWork]);
+
+	const replaceConsultantList = useCallback(
+		(controller: AbortController, sessions: ListItemInterface[]) => {
+			if (
+				abortController.current !== controller ||
+				controller.signal.aborted
+			)
+				return false;
+
+			// Active room reads can insert rows. Retire any reads started while
+			// this replacement was pending. A buffered message may be newer
+			// than the response, so recheck it only if its room survived.
+			if (type === SESSION_LIST_TYPES.MY_SESSION) {
+				const pending = cancelRoomWork();
+				if (pending.size) {
+					for (const row of sessions) {
+						const id = roomIdOf(row);
+						if (id && pending.has(id))
+							roomRefreshQueue.current.add(id);
+					}
+				}
+			}
+			dispatch({ type: SET_SESSIONS, ready: true, sessions });
+			return true;
+		},
+		[cancelRoomWork, dispatch, type]
+	);
 
 	// Replacing the list invalidates its rooms. Loading another page only
 	// supersedes the page request, leaving updates to earlier rows in flight.
@@ -559,9 +591,9 @@ export const SessionsList = ({
 		}> => {
 			const pageSize = count ?? SESSION_COUNT;
 
-			// A later 204 ends the scan without clearing earlier pages. A
-			// first-page 204 still goes to the caller's empty-state handler.
-			const fetchNext = (pageOffset: number) =>
+			// A 204 on the first page replaces the list. During an automatic
+			// scan it ends the scan without discarding earlier pages.
+			const fetchOrEmpty = (pageOffset: number) =>
 				fetchPage(pageOffset).catch((error: Error) => {
 					if (classifyListLoadError(error) !== 'empty') throw error;
 					return {
@@ -597,7 +629,7 @@ export const SessionsList = ({
 							};
 						}
 
-						return fetchNext(pageOffset + pageSize).then(
+						return fetchOrEmpty(pageOffset + pageSize).then(
 							({
 								sessions: moreSessions,
 								total: nextTotal,
@@ -655,7 +687,7 @@ export const SessionsList = ({
 						};
 					}
 
-					return fetchNext(pageOffset + pageSize).then(
+					return fetchOrEmpty(pageOffset + pageSize).then(
 						({
 							sessions: moreSessions,
 							total: nextTotal,
@@ -668,7 +700,8 @@ export const SessionsList = ({
 					);
 				});
 
-			return fetchPage(offset);
+			// Explicit pagination handles a missing last page in loadMoreSessions.
+			return offset === 0 ? fetchOrEmpty(0) : fetchPage(offset);
 		},
 		[sessionListTab, type]
 	);
@@ -695,10 +728,10 @@ export const SessionsList = ({
 					) {
 						throw new Error(FETCH_ERRORS.ABORT);
 					}
-					const lastLoadedOffset = Math.max(
-						0,
-						nextOffset - SESSION_COUNT
-					);
+					const lastLoadedOffset =
+						total === 0
+							? 0
+							: Math.max(0, nextOffset - SESSION_COUNT);
 					setCurrentOffset(lastLoadedOffset);
 					setTotalItems(total);
 					return { sessions, total };
@@ -764,13 +797,8 @@ export const SessionsList = ({
 					controller.signal
 				),
 			pageSize: SESSION_COUNT,
-			replaceSessions: (sessions) => {
-				dispatch({
-					type: SET_SESSIONS,
-					ready: true,
-					sessions
-				});
-			},
+			replaceSessions: (sessions) =>
+				replaceConsultantList(controller, sessions),
 			setTotalItems,
 			setCurrentOffset
 		}).finally(() => {
@@ -790,8 +818,8 @@ export const SessionsList = ({
 	}, [
 		beginListRequest,
 		currentOffset,
-		dispatch,
 		fetchEnquirySessionsWithAutoPage,
+		replaceConsultantList,
 		type
 	]);
 	useEffect(() => {
@@ -840,11 +868,7 @@ export const SessionsList = ({
 		const controller = abortController.current;
 		return request
 			.then(({ sessions }) => {
-				dispatch({
-					type: SET_SESSIONS,
-					ready: true,
-					sessions
-				});
+				if (!replaceConsultantList(controller, sessions)) return;
 				// `getConsultantSessionList` already set total and offset for
 				// the pages it reloaded.
 				retryAttemptRef.current = 0;
@@ -872,7 +896,14 @@ export const SessionsList = ({
 					setIsLoading(false);
 				}
 			});
-	}, [dispatch, failListLoad, getConsultantSessionList, type, userData]);
+	}, [
+		dispatch,
+		failListLoad,
+		getConsultantSessionList,
+		replaceConsultantList,
+		type,
+		userData
+	]);
 
 	/*
 	 * Re-run the enquiry fetch when switching Nearby ↔ Live Chat so auto-paging
@@ -900,13 +931,7 @@ export const SessionsList = ({
 		const request = getConsultantSessionList(0);
 		const controller = abortController.current;
 		request
-			.then(({ sessions }) => {
-				dispatch({
-					type: SET_SESSIONS,
-					ready: true,
-					sessions
-				});
-			})
+			.then(({ sessions }) => replaceConsultantList(controller, sessions))
 			.catch(() => {})
 			.finally(() => {
 				if (
@@ -916,7 +941,12 @@ export const SessionsList = ({
 					setIsLoading(false);
 				}
 			});
-	}, [dispatch, getConsultantSessionList, sessionToolbarChip, type]);
+	}, [
+		getConsultantSessionList,
+		replaceConsultantList,
+		sessionToolbarChip,
+		type
+	]);
 
 	const scrollIntoView = useCallback(() => {
 		const activeItem = document.querySelector('.sessionsListItem--active');
@@ -1128,10 +1158,6 @@ export const SessionsList = ({
 						return;
 					}
 
-					if (classifyListLoadError(error) === 'empty') {
-						setIsLoading(false);
-						return;
-					}
 					failListLoad('firstPage');
 				});
 		}
@@ -1250,58 +1276,6 @@ export const SessionsList = ({
 	// #1206: one refetch per burst of messages from rooms this list does not know.
 	const unknownRoomThrottle = useRef(createRefreshThrottle());
 
-	const touchSessionsByRids = useCallback(
-		(ridsWithTimestamp: Array<{ rid: string; timestamp: number }>) => {
-			if (!ridsWithTimestamp.length) {
-				return;
-			}
-
-			const touchedSessions = ridsWithTimestamp
-				.map(({ rid, timestamp }) => {
-					const existingSession = sessions.find(
-						(s) =>
-							s?.chat?.matrixRoomId === rid ||
-							s?.session?.matrixRoomId === rid
-					);
-					if (!existingSession) {
-						return null;
-					}
-
-					const timestampSeconds = Math.floor(timestamp / 1000);
-					if (existingSession.chat) {
-						return {
-							...existingSession,
-							chat: {
-								...existingSession.chat,
-								messageDate: timestampSeconds
-							}
-						};
-					}
-
-					if (existingSession.session) {
-						return {
-							...existingSession,
-							session: {
-								...existingSession.session,
-								messageDate: timestampSeconds
-							}
-						};
-					}
-
-					return null;
-				})
-				.filter(Boolean) as ListItemInterface[];
-
-			if (touchedSessions.length > 0) {
-				dispatch({
-					type: roomUpdateType,
-					sessions: touchedSessions
-				});
-			}
-		},
-		[dispatch, roomUpdateType, sessions]
-	);
-
 	useEffect(() => {
 		const onNewMessageEvent = ({
 			roomId,
@@ -1350,12 +1324,8 @@ export const SessionsList = ({
 				return;
 			}
 
-			// #1206: `touchSessionsByRids` can only update a session this list
-			// already holds — it drops an unknown room. A message from a room
-			// the list has never loaded is exactly the new enquiry (or the
-			// session that just became a chat) the counsellor had to hard-
-			// refresh for, so refetch instead of touching nothing. Throttled so
-			// a burst from the same new room causes one refetch, not ten.
+			// #1206: New enquiries and newly active chats need a list refresh.
+			// Throttle bursts from rooms the list has not seen yet.
 			if (!isRoomInSessions(sessionsRef.current, roomId)) {
 				if (unknownRoomThrottle.current.shouldRefresh()) {
 					void (type === SESSION_LIST_TYPES.ENQUIRY
@@ -1365,24 +1335,15 @@ export const SessionsList = ({
 				return;
 			}
 
-			touchSessionsByRids([
-				{
-					rid: roomId,
-					timestamp: timestamp || Date.now()
-				}
-			]);
-
-			// Refresh the backend room state (lastMessage / messageDate) for
-			// the touched session. Unread state is NOT part of this refetch:
-			// it is derived client-side from the Matrix room (#1147).
-			const touchesLoadedSession = sessionsRef.current.some(
-				(s) =>
-					s?.chat?.matrixRoomId === roomId ||
-					s?.session?.matrixRoomId === roomId
-			);
-			if (touchesLoadedSession) {
-				roomRefreshQueue.current.add(roomId);
-			}
+			// The reducer applies the timestamp to the latest list. A full row
+			// captured by the listener could overwrite a pending replacement.
+			dispatch({
+				type: TOUCH_SESSION_ROOM,
+				roomId,
+				messageDate: Math.floor((timestamp || Date.now()) / 1000)
+			});
+			// Refresh the last message from the backend. Matrix owns read state.
+			roomRefreshQueue.current.add(roomId);
 		};
 
 		messageEventEmitter.on(onNewMessageEvent);
@@ -1391,13 +1352,10 @@ export const SessionsList = ({
 		};
 	}, [
 		dispatch,
-		handleRIDsRef,
 		invalidateCaseHandoverRowStatuses,
 		refetchEnquiryList,
 		refetchSessionList,
-		sessionsRef,
 		startRoomLookup,
-		touchSessionsByRids,
 		type
 	]);
 
@@ -1471,11 +1429,7 @@ export const SessionsList = ({
 			!controller?.signal.aborted;
 		request
 			.then(({ sessions: firstPage }) => {
-				dispatch({
-					type: SET_SESSIONS,
-					ready: true,
-					sessions: firstPage
-				});
+				if (!replaceConsultantList(controller, firstPage)) return;
 				return refreshLoadedSessionsWithRoomState(
 					firstPage,
 					controller
@@ -1489,19 +1443,14 @@ export const SessionsList = ({
 			.catch((error) => {
 				const outcome = classifyListLoadError(error);
 				if (outcome === 'ignore' || !ownsList()) return;
-				if (outcome === 'empty') {
-					dispatch({ type: SET_SESSIONS, ready: true, sessions: [] });
-					setIsLoading(false);
-					return;
-				}
 				failListLoad('firstPage');
 			});
 	}, [
-		dispatch,
 		failListLoad,
 		getConsultantSessionList,
 		initialId,
-		refreshLoadedSessionsWithRoomState
+		refreshLoadedSessionsWithRoomState,
+		replaceConsultantList
 	]);
 
 	const handleListScroll = useCallback(() => {

@@ -23,6 +23,7 @@ const initialState: Omit<SessionsDataContextInterface, 'dispatch'> = {
 };
 export const SET_READY = 'SET_READY';
 export const SET_SESSIONS = 'SET_SESSIONS';
+export const TOUCH_SESSION_ROOM = 'TOUCH_SESSION_ROOM';
 export const UPDATE_SESSIONS = 'UPDATE_SESSIONS';
 export const APPEND_ENQUIRY_PAGE = 'APPEND_ENQUIRY_PAGE';
 export const PATCH_ENQUIRY_ROOMS = 'PATCH_ENQUIRY_ROOMS';
@@ -38,6 +39,12 @@ type SetSessionsActionType = {
 	type: typeof SET_SESSIONS;
 	sessions: ListItemInterface[];
 	ready?: boolean;
+};
+
+type TouchSessionRoomActionType = {
+	type: typeof TOUCH_SESSION_ROOM;
+	roomId: string;
+	messageDate: number;
 };
 
 type UpdateSessionsActionType = {
@@ -61,6 +68,7 @@ type RemoveSessionsActionType = {
 type ActionTypes =
 	| SetReadyType
 	| SetSessionsActionType
+	| TouchSessionRoomActionType
 	| UpdateSessionsActionType
 	| RemoveSessionsActionType;
 
@@ -79,6 +87,20 @@ function reducer(
 				ready: action.ready ?? state.ready,
 				sessions: action.sessions
 			};
+		case TOUCH_SESSION_ROOM: {
+			const index = state.sessions.findIndex(
+				(row) =>
+					getChatItemForSession(row)?.matrixRoomId === action.roomId
+			);
+			if (index === -1) return state;
+			const row = state.sessions[index];
+			const { messageDate } = action;
+			const sessions = state.sessions.slice();
+			sessions[index] = row.chat
+				? { ...row, chat: { ...row.chat, messageDate } }
+				: { ...row, session: { ...row.session, messageDate } };
+			return { ...state, sessions };
+		}
 		case APPEND_ENQUIRY_PAGE:
 			return {
 				ready: action.ready ?? state.ready,

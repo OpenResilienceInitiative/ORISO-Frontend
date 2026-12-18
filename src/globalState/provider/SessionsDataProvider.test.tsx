@@ -14,6 +14,8 @@ import {
 	REMOVE_SESSIONS,
 	SessionsDataContext,
 	SessionsDataProvider,
+	SET_SESSIONS,
+	TOUCH_SESSION_ROOM,
 	UPDATE_SESSIONS
 } from './SessionsDataProvider';
 
@@ -117,6 +119,56 @@ describe('room updates for a waiting live-chat guest', () => {
 			expect(result.current.sessions).toEqual([]);
 		}
 	);
+
+	it('changes only the message date in the current room, even when IDs overlap', () => {
+		const { result } = renderHook(() => useContext(SessionsDataContext), {
+			wrapper: SessionsDataProvider
+		});
+		const group = {
+			chat: { id: session.id, matrixRoomId: '!group:test' },
+			language: 'de'
+		} as ListItemInterface;
+		const direct = { session, queuePresence };
+		act(() => {
+			result.current.dispatch({
+				type: SET_SESSIONS,
+				ready: true,
+				sessions: [group, direct]
+			});
+			result.current.dispatch({
+				type: TOUCH_SESSION_ROOM,
+				roomId: group.chat.matrixRoomId,
+				messageDate: 321
+			});
+		});
+		expect(result.current.sessions[0]).toEqual({
+			...group,
+			chat: { ...group.chat, messageDate: 321 }
+		});
+		expect(result.current.sessions[1]).toBe(direct);
+		expect(result.current.ready).toBe(true);
+		const unchanged = result.current.sessions;
+		act(() =>
+			result.current.dispatch({
+				type: TOUCH_SESSION_ROOM,
+				roomId: '!gone:test',
+				messageDate: 333
+			})
+		);
+		expect(result.current.sessions).toBe(unchanged);
+		act(() =>
+			result.current.dispatch({
+				type: TOUCH_SESSION_ROOM,
+				roomId: session.matrixRoomId,
+				messageDate: 345
+			})
+		);
+		expect(result.current.sessions[0]).toBe(unchanged[0]);
+		expect(result.current.sessions[1]).toEqual({
+			session: { ...session, messageDate: 345 },
+			queuePresence
+		});
+	});
 
 	it('keeps the presence that room lookups omit and updates the room fields', () => {
 		const incoming = { session: { ...session, lastMessage: 'fixture' } };

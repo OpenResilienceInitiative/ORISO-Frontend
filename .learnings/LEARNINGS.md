@@ -11,6 +11,11 @@ Format:
 - Lesson: <what to do differently next time>
 ```
 
+## 2026-12-18 — Recheck room reads when the list arrives
+
+- Context: Conversation lists and Matrix message events
+- Lesson: Test a room lookup that starts after the list request and finishes after its replacement. Retire old reads when replacing the rows. Apply message timestamps in the reducer so a listener cannot write back an old row.
+
 ## 2026-12-17 — Check HTTP status during API rollouts
 
 - Context: Enquiry badge rollout and `fetchData`

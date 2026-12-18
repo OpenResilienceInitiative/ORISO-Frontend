@@ -1,12 +1,9 @@
 /**
  * Helpers for keeping a session list live when a message arrives (#1206).
  *
- * `touchSessionsByRids` can only update a session the list already holds — it
- * drops an unknown room. So a message from a room the list has never loaded (a
- * new enquiry, or a session that just became a chat) changed nothing on screen
- * and the counsellor had to hard-refresh. The caller uses `isRoomInSessions`
- * to detect that case and refetch instead, and `createRefreshThrottle` so a
- * burst of messages from the same unknown room causes one refetch, not ten.
+ * A timestamp can only be applied to an existing row. For a new room,
+ * the caller refreshes the list once per burst to pick up new enquiries
+ * and newly active conversations.
  */
 interface SessionLike {
 	session?: { matrixRoomId?: string } | null;
@@ -57,14 +54,15 @@ export const createRefreshThrottle = (
  */
 export interface RoomRefreshQueue {
 	add: (roomId: string) => void;
-	cancel: () => void;
+	/** Cancel the timer and return unsent rooms for an optional recheck. */
+	cancel: () => ReadonlySet<string>;
 }
 
 export const createRoomRefreshQueue = (
 	flush: (roomIds: string[]) => void,
 	windowMs: number = 300
 ): RoomRefreshQueue => {
-	const pending = new Set<string>();
+	let pending = new Set<string>();
 	let timer: ReturnType<typeof setTimeout> | null = null;
 	return {
 		add: (roomId) => {
@@ -81,7 +79,9 @@ export const createRoomRefreshQueue = (
 		cancel: () => {
 			if (timer) clearTimeout(timer);
 			timer = null;
-			pending.clear();
+			const unsent = pending;
+			pending = new Set<string>();
+			return unsent;
 		}
 	};
 };

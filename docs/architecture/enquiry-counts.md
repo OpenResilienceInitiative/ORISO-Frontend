@@ -54,9 +54,13 @@ The client checks the signed-in account and tenant before every request in a rea
 
 HTTP 401 or 403 from either list clears the visible rows, queue presence and pagination. A concurrent temporary failure in the other feed cannot hide that denial. An account change notification clears the badge and list even while the role flag stays enabled.
 
-List, count and related room requests supply an ownership check to `fetchData`. A 401 from an obsolete request cannot sign out a newly installed account. Active requests keep the normal session handling. Room requests share a cancellation signal for the lifetime of the list. Loading the next page leaves updates to earlier rooms in flight. Replacing the list, losing access, switching accounts or unmounting cancels the pending room updates. When a list refresh overtakes a room batch, the reducer applies updates and removals only to rows that still match both session ID and Matrix room ID.
+List, count and related room requests supply an ownership check to `fetchData`. A 401 from an obsolete request cannot sign out a newly installed account. Active requests keep the normal session handling. Loading another page leaves updates to earlier rooms in flight. Losing access, switching accounts or unmounting cancels the list and the pending room updates. An enquiry refresh can overtake a room batch. The reducer applies updates and removals only to rows that still match both session ID and Matrix room ID.
 
 ### Overlapping room reads
+
+A full refresh of a counsellor’s active or archived conversations cancels room reads twice. First it cancels work from the previous request. When the replacement arrives, it also cancels reads started while the old rows were still visible. An empty first page, including HTTP 204, clears the list and resets pagination. A temporary failure keeps the displayed rows and any room reads started during the refresh.
+
+The message buffer starts a new 300 ms window for unsent notifications whose rooms survived the replacement. The reducer updates only the timestamp on an existing row. A message arriving before React renders the new list therefore cannot restore a removed conversation or overwrite an updated field.
 
 The list numbers room requests in start order. A response advances the number only for rooms it resolves. An older response for A and B can therefore still update B after a newer response has updated or removed A. A pending or failed request cannot suppress a valid earlier response. A removal event also invalidates older reads and prevents a buffered message from restoring the row.
 
@@ -87,7 +91,7 @@ The earlier captures use production code from `963b440d6` with the story's mocke
 
 ## Local checks
 
-All 442 focused tests in 19 files passed on Node 22.23.3 with synthetic accounts and responses. They include seven practice flows through the real session screens. A separate local check exercised 504 combinations of offsets, window sizes and unequal feed lengths across 1,196 requests.
+The focused command covers 456 tests in 19 files on Node 22.23.3 with synthetic accounts and responses. They include seven practice flows through the real session screens. A separate local check exercised 504 combinations of offsets, window sizes and unequal feed lengths across 1,196 requests.
 
 A local UserService with MariaDB and Redis received the same 1,001 synthetic room IDs from both clients. The old 30,937-character query failed with HTTP 400 before it reached the database. The new client sent eight queries of 3,810 to 3,889 characters. All returned HTTP 200. The client received all 1,000 permitted rooms once and no restricted room. Proxy and header limits may differ in production.
 
@@ -103,6 +107,9 @@ A local UserService with MariaDB and Redis received the same 1,001 synthetic roo
 | A moving window returned 2,002 rows for 2,000 conversations. A chat could replace or remove a session with the same ID. | Active and archived windows return 2,000 distinct rows at offsets 0, 1,000 and 2,000. The reducer updates and removes the intended conversation. |
 | A page request cancelled an earlier room removal in both lists. | The removal now reaches both the enquiry and active lists. A full refresh still invalidates the old room signal. |
 | An old response overwrote new room fields or restored a removed conversation. A watcher could miss a change while waiting. | Deferred responses cover both arrival orders across pages, messages, removals and recurring groups. An obsolete group response cannot sign out the current account. |
+| A room read started during a list refresh could undo its result, even for a recurring group. | Once the list is replaced, both the room read and its follow-up by chat ID are obsolete. A timeout preserves valid work. |
+| HTTP 204 left old conversations visible. After an empty response the next refresh still fetched two pages. | HTTP 200 with zero rows and HTTP 204 both reset the first request to 15 rows. |
+| An event before React rendered the replacement could restore an old row. Dropping the entire buffer lost messages for retained rooms. | A message updates the current timestamp only. The next batch contains only retained rooms. |
 | Matching 100 reversed results read 5,050 room IDs. With two rooms, a failed refresh made two additional requests. | A linear lookup stays within 200 reads. Timeouts and HTTP 429 or 503 cause no extra requests. Tests retain the fallback for HTTP 400 and 414. |
 | A missing batch could start 25 simultaneous lookups. A later denied batch could affect earlier or unread rooms. | The fallback allows at most four at a time. Tests cover cancellation, empty parts, partial failures and account changes. |
 | Completed requests left listeners or timers behind. Diagnostics retained room IDs. | Tests cover success, errors, cancellation, slow JSON decoding, raw bodies and diagnostic URLs. |

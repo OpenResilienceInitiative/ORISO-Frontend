@@ -20,7 +20,7 @@ describe('isRoomInSessions (#1206: a message from an unloaded room)', () => {
 	});
 
 	it('reports a brand-new room as unknown — this is the hard-refresh bug', () => {
-		// touchSessionsByRids drops unknown rooms, so nothing on screen changes
+		// A timestamp update skips unknown rooms, so nothing on screen changes
 		// unless the caller refetches the list.
 		expect(isRoomInSessions(sessions, '!brand-new:oriso')).toBe(false);
 	});
@@ -74,6 +74,32 @@ describe('createRoomRefreshQueue (#2480: one lookup per burst, not per message)'
 		}
 	});
 
+	it('returns only unsent rooms on cancellation for a new list to recheck', () => {
+		vi.useFakeTimers();
+		try {
+			const flush = vi.fn();
+			const queue = createRoomRefreshQueue(flush, 300);
+			queue.add('!sent:test');
+			vi.advanceTimersByTime(300);
+			queue.add('!gone:test');
+			queue.add('!keep:test');
+			queue.add('!keep:test');
+			vi.advanceTimersByTime(200);
+			const pending = queue.cancel();
+			queue.add('!new:test');
+			vi.advanceTimersByTime(100);
+			expect(flush.mock.calls).toEqual([[['!sent:test']]]);
+			expect(pending).toEqual(new Set(['!gone:test', '!keep:test']));
+			vi.advanceTimersByTime(200);
+			expect(flush.mock.calls).toEqual([
+				[['!sent:test']],
+				[['!new:test']]
+			]);
+			expect(queue.cancel()).toEqual(new Set());
+		} finally {
+			vi.useRealTimers();
+		}
+	});
 	it('starts a new window for a message after the flush, and cancel drops the queue', () => {
 		vi.useFakeTimers();
 		try {

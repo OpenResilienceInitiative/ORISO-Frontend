@@ -1461,6 +1461,262 @@ describe('SessionsList enquiry pagination', () => {
 		};
 	};
 
+	const activePage = (...sessions: ListItemInterface[]) => ({
+		sessions,
+		total: sessions.length,
+		count: sessions.length,
+		offset: 0
+	});
+
+	const another = {
+		...fixture,
+		language: 'nl',
+		session: { ...fixture.session, id: 42, matrixRoomId: '!next:test' }
+	};
+	const startActiveRefresh = async (...extra: ListItemInterface[]) => {
+		const refresh = Promise.withResolvers<ReturnType<typeof activePage>>();
+		vi.mocked(apiGetConsultantSessionList)
+			.mockReset()
+			.mockResolvedValueOnce(
+				activePage({ ...fixture, language: 'en' }, ...extra)
+			)
+			.mockReturnValueOnce(refresh.promise);
+		await act(async () => {
+			render(
+				<ListTree consultant fetched>
+					<SessionsDataContext.Consumer>
+						{({ sessions }) => (
+							<output
+								data-testid="active-rows"
+								data-date={sessions[0]?.session?.messageDate}
+							>
+								{sessions.map((row) => row.language).join(',')}
+							</output>
+						)}
+					</SessionsDataContext.Consumer>
+				</ListTree>
+			);
+		});
+		const stored = screen.getByTestId('active-rows');
+		expect(stored.textContent).toBe(
+			['en', ...extra.map((row) => row.language)].join(',')
+		);
+		await act(async () =>
+			messageEventEmitter.emit({ refreshSessionList: true })
+		);
+		expect(apiGetConsultantSessionList).toHaveBeenCalledTimes(2);
+		return {
+			refresh,
+			stored,
+			lookup: vi.mocked(apiGetSessionRoomsByRoomIds)
+		};
+	};
+
+	it.each([
+		'dropped row',
+		'changed fields',
+		'late removal',
+		'empty response'
+	])(
+		'ignores room work started during a successful session refresh (%s)',
+		async (scenario) => {
+			vi.useFakeTimers();
+			const { refresh, stored, lookup } = await startActiveRefresh();
+			const rooms = Promise.withResolvers<{
+				sessions: ListItemInterface[];
+			}>();
+			lookup.mockReturnValueOnce(rooms.promise);
+			await notifyRooms(fixture);
+			expect(lookup).toHaveBeenCalledTimes(2);
+			const [, signal, current] = lookup.mock.lastCall;
+			expect(current()).toBe(true);
+			const drop =
+				scenario === 'dropped row' || scenario === 'empty response';
+			const updated = { ...fixture, language: 'fr' };
+			await act(async () =>
+				scenario === 'empty response'
+					? refresh.reject(new Error('EMPTY'))
+					: refresh.resolve(drop ? activePage() : activePage(updated))
+			);
+			expect(stored.textContent).toBe(drop ? '' : 'fr');
+			await act(async () =>
+				rooms.resolve({
+					sessions:
+						scenario === 'late removal'
+							? []
+							: [{ ...fixture, language: 'de' }]
+				})
+			);
+			expect(stored.textContent).toBe(drop ? '' : 'fr');
+			expect(signal.aborted).toBe(true);
+			expect(current()).toBe(false);
+		}
+	);
+
+	it('only rechecks buffered messages for rooms kept by the replacement list', async () => {
+		vi.useFakeTimers();
+		const { refresh, stored, lookup } = await startActiveRefresh(another);
+		act(() => {
+			for (const row of [fixture, another]) {
+				messageEventEmitter.emit({ roomId: row.session.matrixRoomId });
+			}
+		});
+		await act(async () => {
+			await vi.advanceTimersByTimeAsync(200);
+		});
+		lookup.mockResolvedValueOnce({
+			sessions: [{ ...fixture, language: 'de' }]
+		});
+		await act(async () =>
+			refresh.resolve(activePage({ ...fixture, language: 'fr' }))
+		);
+		expect(stored.textContent).toBe('fr');
+		await act(async () => {
+			await vi.advanceTimersByTimeAsync(100);
+		});
+		expect(lookup).toHaveBeenCalledTimes(1);
+		await act(async () => {
+			await vi.advanceTimersByTimeAsync(200);
+		});
+		expect(lookup).toHaveBeenCalledTimes(2);
+		expect(lookup.mock.lastCall[0]).toEqual([fixture.session.matrixRoomId]);
+		expect(lookup.mock.lastCall[1].aborted).toBe(false);
+		expect(stored.textContent).toBe('de');
+		lookup.mockResolvedValueOnce({
+			sessions: [{ ...fixture, language: 'it' }]
+		});
+		await notifyRooms(fixture);
+		expect(lookup).toHaveBeenCalledTimes(3);
+		expect(stored.textContent).toBe('it');
+	});
+
+	it.each(['removed', 'retained'])(
+		'applies a message between list dispatch and rendering to current rows only (%s)',
+		async (state) => {
+			vi.useFakeTimers();
+			const { refresh, stored, lookup } = await startActiveRefresh();
+			const late = Promise.withResolvers<{
+				sessions: ListItemInterface[];
+			}>();
+			lookup.mockReturnValueOnce(late.promise);
+			await notifyRooms(fixture);
+			const [, signal] = lookup.mock.lastCall;
+			const cancelled = Promise.withResolvers<void>();
+			signal.addEventListener('abort', () => cancelled.resolve(), {
+				once: true
+			});
+			const retained = state === 'retained';
+			await act(async () => {
+				refresh.resolve(
+					retained
+						? activePage({ ...fixture, language: 'fr' })
+						: activePage()
+				);
+				// The refresh has scheduled its replacement. React hasn't rendered it yet.
+				await cancelled.promise;
+				messageEventEmitter.emit({
+					roomId: fixture.session.matrixRoomId,
+					timestamp: 12345678
+				});
+			});
+			expect(stored.textContent).toBe(retained ? 'fr' : '');
+			if (retained) expect(stored.dataset.date).toBe('12345');
+			await act(async () => late.resolve({ sessions: [fixture] }));
+			expect(stored.textContent).toBe(retained ? 'fr' : '');
+		}
+	);
+
+	it.each(['204', '200'])(
+		'forgets previously loaded pages when a refresh returns an empty HTTP %s',
+		async (status) => {
+			vi.useFakeTimers();
+			const pages = vi
+				.mocked(apiGetConsultantSessionList)
+				.mockReset()
+				.mockResolvedValueOnce({ ...activePage(fixture), total: 16 })
+				.mockResolvedValueOnce({
+					...activePage(another),
+					offset: 15,
+					total: 16
+				});
+			if (status === '204')
+				pages.mockRejectedValueOnce(new Error('EMPTY'));
+			else pages.mockResolvedValueOnce(activePage());
+			pages.mockResolvedValueOnce(activePage(fixture));
+			await act(async () => {
+				render(<ListTree consultant fetched />);
+			});
+			await act(async () => {
+				fireEvent.scroll(
+					screen.getByRole('list', {
+						name: 'sessionList.view.headline'
+					})
+				);
+			});
+			expect(pages.mock.calls.map(([arg]) => arg.offset)).toEqual([
+				0, 15
+			]);
+			for (let i = 0; i < 2; i++) {
+				await act(async () =>
+					messageEventEmitter.emit({ refreshSessionList: true })
+				);
+			}
+			expect(
+				pages.mock.calls
+					.slice(2)
+					.map(([arg]) => [arg.offset, arg.count])
+			).toEqual([
+				[0, 30],
+				[0, 15]
+			]);
+		}
+	);
+
+	it('keeps room work started during a failed session refresh', async () => {
+		vi.useFakeTimers();
+		const { refresh, stored, lookup } = await startActiveRefresh();
+		const rooms = Promise.withResolvers<{
+			sessions: ListItemInterface[];
+		}>();
+		lookup.mockReturnValueOnce(rooms.promise);
+		await notifyRooms(fixture);
+		await act(async () => refresh.reject(new Error('TIMEOUT')));
+		await act(async () =>
+			rooms.resolve({ sessions: [{ ...fixture, language: 'de' }] })
+		);
+		expect(stored.textContent).toBe('de');
+		expect(lookup.mock.lastCall[1].aborted).toBe(false);
+	});
+
+	it.each(['watch', 'message'])(
+		'does not restore a recurring group via a %s lookup after list replacement',
+		async (source) => {
+			vi.useFakeTimers();
+			const { active, rooms, byId, renderGroup } = setupGroup(true);
+			const refresh =
+				Promise.withResolvers<ReturnType<typeof activePage>>();
+			const late = Promise.withResolvers<{
+				sessions: ListItemInterface[];
+			}>();
+			vi.mocked(apiGetConsultantSessionList).mockReturnValueOnce(
+				refresh.promise
+			);
+			rooms.mockResolvedValueOnce({ sessions: [] });
+			byId.mockReturnValueOnce(late.promise);
+			const { watch, notify, groupState } = await renderGroup();
+			await act(async () =>
+				messageEventEmitter.emit({ refreshSessionList: true })
+			);
+			await (source === 'watch' ? watch() : notify());
+			expect(byId).toHaveBeenCalledTimes(1);
+			await act(async () => refresh.resolve(activePage()));
+			expect(groupState.textContent).toBe('');
+			await act(async () => late.resolve({ sessions: [active] }));
+			expect(groupState.textContent).toBe('');
+			expect(byId.mock.lastCall[1].aborted).toBe(true);
+		}
+	);
+
 	it.each([
 		'watch update',
 		'watch removal',
