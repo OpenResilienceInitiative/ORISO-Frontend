@@ -23,6 +23,7 @@ import {
 	apiGetOwnDirectLinks,
 	apiRenewDirectInvitation,
 	apiUpdateDirectLink,
+	DIRECT_LINKS_CHANGED_EVENT,
 	notifyDirectLinksChanged
 } from '../../api/apiDirectLinks';
 import { M3SnackbarHost } from '../m3Snackbar/M3SnackbarHost';
@@ -1095,6 +1096,8 @@ describe('Links ohne Termin in the calendar (FE#2926, P0 v2.0.21 Termine)', () =
 		const stop = onAppointmentsChanged(calendarReload);
 		renderCalendarList();
 		await screen.findByText('Einladung ohne Zeit');
+		/* After the save the server lists the link with its appointment. */
+		vi.mocked(apiGetOwnDirectLinks).mockResolvedValue([booked]);
 
 		fireEvent.click(
 			screen.getByRole('button', {
@@ -1115,5 +1118,63 @@ describe('Links ohne Termin in the calendar (FE#2926, P0 v2.0.21 Termine)', () =
 		/* The calendar's appointment list reloads and shows it there. */
 		expect(calendarReload).toHaveBeenCalled();
 		stop();
+	});
+
+	it('tells the calendar its invitation links changed, so the new appointment finds its link', async () => {
+		vi.mocked(apiGetOwnDirectLinks).mockResolvedValue([open]);
+		vi.mocked(apiUpdateDirectLink).mockResolvedValue(booked);
+		const linksChanged = vi.fn();
+		window.addEventListener(DIRECT_LINKS_CHANGED_EVENT, linksChanged);
+		renderCalendarList();
+		await screen.findByText('Einladung ohne Zeit');
+
+		fireEvent.click(
+			screen.getByRole('button', {
+				name: 'directLink.list.edit:Einladung ohne Zeit'
+			})
+		);
+		const dialog = await screen.findByTestId('invitation-dialog');
+		fireEvent.click(
+			within(dialog).getByRole('button', {
+				name: 'directInvitation.dialog.saveAction'
+			})
+		);
+
+		await waitFor(() => expect(linksChanged).toHaveBeenCalled());
+		window.removeEventListener(DIRECT_LINKS_CHANGED_EVENT, linksChanged);
+	});
+
+	it('still lets the counsellor rename a Direkteinladung in the shared dialog', async () => {
+		vi.mocked(apiGetOwnDirectLinks).mockResolvedValue([open]);
+		vi.mocked(apiUpdateDirectLink).mockResolvedValue({
+			...open,
+			name: 'Elternabend'
+		});
+		renderCalendarList();
+		await screen.findByText('Einladung ohne Zeit');
+
+		fireEvent.click(
+			screen.getByRole('button', {
+				name: 'directLink.list.edit:Einladung ohne Zeit'
+			})
+		);
+		const dialog = await screen.findByTestId('invitation-dialog');
+		const name = within(dialog).getByLabelText(
+			'directLink.card.name'
+		) as HTMLInputElement;
+		expect(name.value).toBe('Einladung ohne Zeit');
+		fireEvent.change(name, { target: { value: 'Elternabend' } });
+		fireEvent.click(
+			within(dialog).getByRole('button', {
+				name: 'directInvitation.dialog.saveAction'
+			})
+		);
+
+		await waitFor(() =>
+			expect(apiUpdateDirectLink).toHaveBeenCalledWith(
+				'21',
+				expect.objectContaining({ name: 'Elternabend' })
+			)
+		);
 	});
 });

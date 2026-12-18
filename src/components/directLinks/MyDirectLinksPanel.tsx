@@ -18,7 +18,10 @@ import {
 	apiGetTenantAgenciesTopics,
 	TenantAgenciesTopicsInterface
 } from '../../api/apiGetTenantAgenciesTopics';
-import { DirectLinkUpdate } from '../../api/apiDirectLinks';
+import {
+	DirectLinkUpdate,
+	notifyDirectLinksChanged
+} from '../../api/apiDirectLinks';
 import {
 	apiGetUpcomingAppointments,
 	type SessionAppointment
@@ -95,6 +98,30 @@ const useUpcomingAppointments = (enabled: boolean) => {
 		};
 	}, [enabled, reload]);
 	return { appointments, failed, loading: enabled && !answered, retry };
+};
+
+/**
+ * FE#2926: the shared dialog edits a Direkteinladung's name and topic too
+ * (the legacy editor did before). Only what changed is sent; an emptied
+ * name keeps the old one.
+ */
+const linkDetailsChange = (
+	link: DirectLink,
+	value: InvitationDialogValue
+): Pick<DirectLinkUpdate, 'name' | 'topicId'> => {
+	const details = value.linkDetails;
+	if (!details) return {};
+	const topicId = details.topic ? Number(details.topic) : undefined;
+	return {
+		...(details.name && details.name !== link.name
+			? { name: details.name }
+			: {}),
+		...(topicId !== undefined &&
+		!Number.isNaN(topicId) &&
+		topicId !== link.topicId
+			? { topicId }
+			: {})
+	};
 };
 
 /**
@@ -221,25 +248,25 @@ export const MyDirectLinksPanel = ({
 
 	// Topics only matter once someone edits; a failed load keeps the topic fixed.
 	useEffect(() => {
-		if (!editing || topics.length) return;
+		if ((!editing && !editingInvitation) || topics.length) return;
 		apiGetTenantAgenciesTopics()
 			.then((result) => setTopics(result || []))
 			.catch(() => setTopics([]));
-	}, [editing, topics.length]);
+	}, [editing, editingInvitation, topics.length]);
 
 	const topicOptions = useMemo(
 		() =>
 			filterTopicsForAgencies(
 				topics,
 				userData?.agencies ?? [],
-				editing?.agencyId ?? null
+				(editing ?? editingInvitation)?.agencyId ?? null
 			)
 				.filter((topic) => topic.id != null)
 				.map((topic) => ({
 					value: String(topic.id),
 					label: topic.name
 				})),
-		[editing?.agencyId, topics, userData?.agencies]
+		[editing, editingInvitation, topics, userData?.agencies]
 	);
 
 	const closeEdit = () => {
@@ -268,13 +295,16 @@ export const MyDirectLinksPanel = ({
 		setSaving(true);
 		setInvitationError(undefined);
 		try {
-			const saved = await update(
-				editingInvitation.id,
-				directInvitationSettings(value)
-			);
-			/* FE#2926: a new or moved date belongs in the calendar's list. */
-			if (saved.appointment || editingInvitation.appointment)
+			const saved = await update(editingInvitation.id, {
+				...directInvitationSettings(value),
+				...linkDetailsChange(editingInvitation, value)
+			});
+			/* FE#2926: a new or moved date belongs in the calendar's list,
+			   and its invitation lookup must see the link's appointment. */
+			if (saved.appointment || editingInvitation.appointment) {
 				notifyAppointmentsChanged();
+				notifyDirectLinksChanged();
+			}
 			if (editor === invitationEditor.current) openInvitationEditor(null);
 		} catch {
 			if (editor === invitationEditor.current)
@@ -362,7 +392,13 @@ export const MyDirectLinksPanel = ({
 					mode="edit"
 					linkMedium={editingInvitation.medium}
 					guestAccountModesFor={guestAccountModesFor}
+					linkDetails={{ topics: topicOptions }}
 					initial={{
+						topic:
+							editingInvitation.topicId != null
+								? String(editingInvitation.topicId)
+								: undefined,
+						name: editingInvitation.name,
 						...(editingInvitation.appointment
 							? {
 									start: new Date(
