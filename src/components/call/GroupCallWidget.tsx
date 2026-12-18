@@ -1569,6 +1569,7 @@ export const GroupCallWidget: React.FC = () => {
 			{isDocked && callStartedAt !== null && (
 				<DockedCall
 					party={dockParty}
+					isCircle={conversationParams?.callType === 'circle'}
 					isGroup={!!callData.isGroup}
 					startedAt={callStartedAt}
 					isMuted={!shownDevices.audio_enabled}

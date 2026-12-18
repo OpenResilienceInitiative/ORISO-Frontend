@@ -97,3 +97,23 @@ it('does not expose moderator actions to participants', () => {
 	expect(screen.getAllByRole('button')).toHaveLength(1);
 	expect(screen.queryByRole('region')).toBeNull();
 });
+it('names the knock card and keeps both return modes and closing accessible', () => {
+	render(
+		<ModeratorReturnNotice
+			deadline={Date.now() + 60000}
+			title="Circle"
+			onReturn={vi.fn()}
+			onEnd={vi.fn()}
+		/>
+	);
+	expect(
+		screen.getByRole('heading', { name: 'calls.group.resumeCircle' })
+	).toBeTruthy();
+	for (const action of ['returnVideo', 'returnAudio', 'endCircle']) {
+		expect(
+			screen
+				.getByRole('button', { name: 'calls.group.' + action })
+				.getAttribute('title')
+		).toBe('calls.group.' + action);
+	}
+});

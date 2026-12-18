@@ -1,3 +1,4 @@
+import i18n from 'i18next';
 import * as React from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
@@ -454,6 +455,27 @@ export const MinimizedCall: Story = {
 		const mute = await body.findByRole('button', { name: /stumm|mute/i });
 		expect(mute.getAttribute('aria-pressed')).toBe('false');
 		expect(body.getByText('12:04')).toBeTruthy();
+	}
+};
+export const MinimizedCircle: Story = {
+	render: () => (
+		<MinimizedCallDock
+			party={{ name: i18n.t('calls.states.groupCall') }}
+			isGroup
+			isCircle
+			isVideo
+			isMuted
+			elapsedSeconds={724}
+			onToggleMute={fn()}
+			onExpand={fn()}
+			onHangUp={fn()}
+		/>
+	),
+	play: async () => {
+		const label = await within(document.body).findByText(
+			i18n.t('sessionList.item.sessionType.selfHelp')
+		);
+		await waitFor(() => expect(label).toBeVisible());
 	}
 };
 export const MinimizedCallPhone412: Story = {

@@ -54,6 +54,7 @@ export const CallTimelineMessage = ({
 	call: initialCall,
 	onJoin,
 	loadState,
+	endCircle = apiEndCircle,
 	deviceCheck,
 	autoJoin,
 	onAutoJoined
@@ -64,6 +65,7 @@ export const CallTimelineMessage = ({
 	 * closes the check before joining, or hands it a knock to wait on.
 	 */
 	onJoin?: (hooks?: CallJoinHooks) => Promise<CallJoinResult>;
+	endCircle?: typeof apiEndCircle;
 	loadState?: (
 		call: CallLifecycleMessage
 	) => Promise<CallLifecycleMessage | null | typeof CALL_STATE_NOT_FOUND>;
@@ -313,7 +315,7 @@ export const CallTimelineMessage = ({
 							if (joinPending.current) return false;
 							joinPending.current = true;
 							try {
-								await apiEndCircle(call);
+								await endCircle(call);
 								return true;
 							} finally {
 								joinPending.current = false;

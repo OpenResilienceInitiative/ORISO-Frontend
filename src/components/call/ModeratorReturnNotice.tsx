@@ -2,11 +2,11 @@ import { createPortal } from 'react-dom';
 import { Box, Button, IconButton, Typography } from '@mui/material';
 import Close from '@mui/icons-material/Close';
 import Video from '@mui/icons-material/Videocam';
-import Phone from '@mui/icons-material/Call';
+import { CallFab } from './callFab/CallFab';
 import {
 	knockCardStyle,
 	hangupAction,
-	answerAction
+	KnockCardHeader
 } from './knockNotice/CallKnockNotice';
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
@@ -73,33 +73,7 @@ export function ModeratorReturnNotice({
 					}
 				]}
 			>
-				<Box display="flex" alignItems="center" gap={1.5}>
-					<Box
-						role="timer"
-						aria-live="off"
-						sx={{
-							borderRadius: '50%',
-							bgcolor: 'var(--m3-surface-container-lowest, #fff)',
-							color: 'var(--oriso-primary-text, #a5000a)',
-							minWidth: 56,
-							lineHeight: '56px',
-							fontWeight: 700,
-							fontVariantNumeric: 'tabular-nums',
-							textAlign: 'center'
-						}}
-					>
-						{seconds} s
-					</Box>
-					<Box flex={1} minWidth={0}>
-						<Typography
-							sx={{ fontWeight: 600, overflowWrap: 'anywhere' }}
-						>
-							{title || label}
-						</Typography>
-						{title && (
-							<Typography variant="body2">{label}</Typography>
-						)}
-					</Box>
+				<KnockCardHeader title={label}>
 					<IconButton
 						disabled={busy}
 						color="inherit"
@@ -108,6 +82,29 @@ export function ModeratorReturnNotice({
 					>
 						<Close />
 					</IconButton>
+				</KnockCardHeader>
+				<Box display="flex" alignItems="center" gap={1.5} mt={1}>
+					<Box
+						role="timer"
+						aria-live="off"
+						sx={{
+							borderRadius: '50%',
+							bgcolor: 'var(--m3-surface-container-lowest, #fff)',
+							color: 'var(--oriso-primary-text, #a5000a)',
+							minWidth: 48,
+							lineHeight: '48px',
+							fontWeight: 700,
+							fontVariantNumeric: 'tabular-nums',
+							textAlign: 'center'
+						}}
+					>
+						{seconds} s
+					</Box>
+					<Typography
+						sx={{ fontWeight: 600, overflowWrap: 'anywhere' }}
+					>
+						{title || t('calls.group.moderatorAbsent')}
+					</Typography>
 				</Box>
 				{!confirm && (
 					<Typography variant="body2" sx={{ my: 1.5 }}>
@@ -149,45 +146,57 @@ export function ModeratorReturnNotice({
 					</>
 				) : (
 					<>
-						<Box display="flex" gap={1} flexWrap="wrap">
-							{[true, false].map((video) => (
-								<Button
-									key={String(video)}
-									variant={video ? 'contained' : 'outlined'}
-									disabled={busy}
-									startIcon={video ? <Video /> : <Phone />}
-									sx={{
-										...(video
-											? answerAction
-											: {
-													color: 'inherit',
-													borderColor: 'currentColor'
-												}),
-										whiteSpace: 'normal',
-										borderRadius: 8,
-										flex: '1 1 124px',
-										minHeight: 44
-									}}
-									onClick={() =>
-										void run(() => onReturn(video))
-									}
-								>
-									{t(
-										video
-											? 'calls.group.returnVideo'
-											: 'calls.group.returnAudio'
-									)}
-								</Button>
-							))}
-						</Box>
-						<Button
-							fullWidth
-							disabled={busy}
-							sx={{ mt: 1, color: 'var(--m3-error, #ba1a1a)' }}
-							onClick={() => setConfirm(true)}
+						<Box
+							display="grid"
+							gridTemplateColumns="repeat(3,minmax(0,1fr))"
+							gap={1}
 						>
-							{t('calls.group.endCircle')}
-						</Button>
+							{(
+								[
+									'returnVideo',
+									'returnAudio',
+									'endCircle'
+								] as const
+							).map((action) => {
+								const end = action === 'endCircle';
+								const video = action === 'returnVideo';
+								const name = t('calls.group.' + action);
+								return (
+									<Box
+										key={action}
+										display="flex"
+										flexDirection="column"
+										alignItems="center"
+										gap={0.75}
+									>
+										<CallFab
+											kind={end ? 'hangup' : 'answer'}
+											label={name}
+											busy={busy}
+											icon={
+												video ? (
+													<Video aria-hidden />
+												) : undefined
+											}
+											onClick={() =>
+												end
+													? setConfirm(true)
+													: void run(() =>
+															onReturn(video)
+														)
+											}
+										/>
+										<Typography
+											variant="caption"
+											textAlign="center"
+											sx={{ overflowWrap: 'anywhere' }}
+										>
+											{name}
+										</Typography>
+									</Box>
+								);
+							})}
+						</Box>
 					</>
 				)}
 			</Box>,

@@ -234,6 +234,45 @@ export const knockCardStyle = (placement: CallKnockPlacement) => ({
 	px: 2.5
 });
 
+/** Same heading, spacing and action slot for waiting and returning. */
+export function KnockCardHeader({
+	id,
+	title,
+	children
+}: {
+	id?: string;
+	title: React.ReactNode;
+	children: React.ReactNode;
+}) {
+	return (
+		<Box
+			sx={{
+				display: 'flex',
+				alignItems: 'center',
+				justifyContent: 'space-between',
+				gap: 1,
+				minHeight: 32
+			}}
+		>
+			<Typography
+				id={id}
+				component="h2"
+				sx={{
+					color: knockColors.onSurfaceVariant,
+					fontSize: 12,
+					fontWeight: 500,
+					lineHeight: '16px',
+					letterSpacing: '0.5px',
+					m: 0
+				}}
+			>
+				{title}
+			</Typography>
+			{children}
+		</Box>
+	);
+}
+
 /**
  * Someone is knocking on the call (ORISO-Frontend#1892, ADR-029 §2).
  *
@@ -387,40 +426,25 @@ export const CallKnockNotice = ({
 			sx={knockCardStyle(placement)}
 		>
 			{/* Head: what this is, and the quiet switch in its corner. */}
-			<Box
-				sx={{
-					display: 'flex',
-					alignItems: 'center',
-					justifyContent: 'space-between',
-					gap: 1,
-					minHeight: 32
-				}}
+			<KnockCardHeader
+				id={regionId}
+				title={
+					<>
+						{t('calls.knock.region')}
+						{several && (
+							<>
+								{' · '}
+								<span data-testid="call-knock-position">
+									{t('calls.knock.position', {
+										current: page + 1,
+										total: count
+									})}
+								</span>
+							</>
+						)}
+					</>
+				}
 			>
-				<Typography
-					id={regionId}
-					component="h2"
-					sx={{
-						color: knockColors.onSurfaceVariant,
-						fontSize: 12,
-						fontWeight: 500,
-						lineHeight: '16px',
-						letterSpacing: '0.5px',
-						m: 0
-					}}
-				>
-					{t('calls.knock.region')}
-					{several && (
-						<>
-							{' · '}
-							<span data-testid="call-knock-position">
-								{t('calls.knock.position', {
-									current: page + 1,
-									total: count
-								})}
-							</span>
-						</>
-					)}
-				</Typography>
 				{onMute && (
 					<Button
 						variant="outlined"
@@ -434,7 +458,7 @@ export const CallKnockNotice = ({
 						{t('calls.knock.mute')}
 					</Button>
 				)}
-			</Box>
+			</KnockCardHeader>
 			{/* The person, and the two handsets beside them (FE#2926). */}
 			<Box
 				sx={{
