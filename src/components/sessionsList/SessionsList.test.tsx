@@ -1542,12 +1542,72 @@ describe('SessionsList enquiry pagination', () => {
 		expect(stored.textContent).toBe('');
 	});
 
+	it.each([
+		{ status: 403, expected: '' },
+		{ status: 503, expected: 'fr' }
+	])(
+		'rechecks access once for a row on the initial page ($status)',
+		async ({ status, expected }) => {
+			const { first, old, latest, lookup, stored, signal } =
+				await startInitialMerge();
+			await act(async () =>
+				first.resolve(
+					activePage({ ...fixture, language: 'fr' }, another)
+				)
+			);
+			expect(signal.aborted).toBe(true);
+			expect(stored.textContent).toBe('fr');
+			lookup.mockRejectedValueOnce(new Response(null, { status }));
+			await act(async () => latest.resolve({ sessions: [another] }));
+			await act(async () => {
+				await vi.advanceTimersByTimeAsync(300);
+			});
+			expect(lookup).toHaveBeenCalledTimes(3);
+			expect(lookup.mock.calls[1][0]).toEqual([
+				another.session.matrixRoomId
+			]);
+			expect(lookup.mock.lastCall[0]).toEqual([
+				fixture.session.matrixRoomId
+			]);
+			await act(async () =>
+				old.resolve({ sessions: [{ ...fixture, language: 'de' }] })
+			);
+			expect(stored.textContent).toBe(expected);
+		}
+	);
+
+	it('rechecks a pending access lookup only once after retrying the first page', async () => {
+		const { first, old, latest, lookup, stored } =
+			await startInitialMerge();
+		await act(async () => first.reject(new Error('TIMEOUT')));
+		vi.mocked(apiGetConsultantSessionList).mockResolvedValueOnce(
+			activePage({ ...fixture, language: 'fr' })
+		);
+		await act(async () => {
+			fireEvent.click(screen.getByText('sessionList.reloadButton.label'));
+		});
+		expect(stored.textContent).toBe('fr');
+		await act(async () => {
+			await vi.advanceTimersByTimeAsync(300);
+		});
+		expect(lookup).toHaveBeenCalledTimes(2);
+		await act(async () =>
+			latest.reject(new Response(null, { status: 403 }))
+		);
+		await act(async () => old.resolve({ sessions: [fixture] }));
+		expect(stored.textContent).toBe('');
+	});
+
 	it('retires a message lookup on an existing row when the initial page takes over', async () => {
 		const { first, old, latest, lookup, stored, signal, current } =
 			await startInitialMerge();
 		await act(async () =>
 			first.resolve(activePage({ ...fixture, language: 'fr' }))
 		);
+		expect(lookup).toHaveBeenCalledTimes(1);
+		await act(async () => {
+			await vi.advanceTimersByTimeAsync(300);
+		});
 		expect(lookup).toHaveBeenCalledTimes(2);
 		expect(stored.textContent).toBe('fr');
 		await act(async () =>

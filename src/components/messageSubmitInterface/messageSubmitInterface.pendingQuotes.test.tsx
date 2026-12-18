@@ -25,6 +25,10 @@ import {
 } from '../../globalState';
 import { apiPutDearchive, apiSendMatrixAttachmentMessage } from '../../api';
 import { chatTransportService } from '../../services/chatTransportService';
+import {
+	deleteCookieByName,
+	setValueInCookie
+} from '../sessionCookie/accessSessionCookie';
 import { appSnackbarStack } from '../m3Snackbar/snackbarStack';
 
 const mocks = vi.hoisted(() => ({
@@ -780,6 +784,191 @@ describe('sending queued passage quotes (PR #2232 review)', () => {
 				expect(draftText()).toBe(DRAFT);
 			}
 		);
+
+		it.each(['file', 'quotes'])(
+			'shows a failed reopen and preserves the %s for a deliberate retry',
+			async (kind) => {
+				vi.mocked(apiPutDearchive).mockRejectedValueOnce(
+					new TypeError('Failed to fetch')
+				);
+				const onSendPendingQuotes = vi.fn();
+				const view = render(
+					<Composer
+						activeSession={archived}
+						pendingQuotes={QUOTES}
+						onSendPendingQuotes={onSendPendingQuotes}
+					/>
+				);
+				if (kind === 'file') await pickFile(view.container, makeFile());
+				act(() => mocks.typeDraft(DRAFT));
+				await clickSend();
+				await advance(1200);
+				expect(onSendPendingQuotes).not.toHaveBeenCalled();
+				expect(sendMock()).not.toHaveBeenCalled();
+				expect(mocks.reload).not.toHaveBeenCalled();
+				expect(mocks.navigate).not.toHaveBeenCalled();
+				expect(mocks.clearDraft).not.toHaveBeenCalled();
+				expect(draftText()).toBe(DRAFT);
+				if (kind === 'file')
+					expect(screen.getByText('befund.pdf')).toBeTruthy();
+				expect(
+					screen.getByText('statusOverlay.error.text')
+				).toBeTruthy();
+				await clickSend();
+				expect(onSendPendingQuotes).toHaveBeenCalledExactlyOnceWith(
+					kind === 'file' ? '' : DRAFT
+				);
+				expect(sendMock()).toHaveBeenCalledTimes(
+					kind === 'file' ? 1 : 0
+				);
+				expect(
+					screen.queryByText('statusOverlay.error.text')
+				).toBeNull();
+			}
+		);
+
+		it('does not report a failed reopen in a different chat', async () => {
+			const open = Promise.withResolvers<void>();
+			vi.mocked(apiPutDearchive).mockReturnValueOnce(open.promise);
+			const view = render(<Composer activeSession={archived} />);
+			await pickFile(view.container, makeFile());
+			await clickSend();
+			expect(apiPutDearchive).toHaveBeenCalledTimes(1);
+			switchToNextChat(view);
+			await act(async () => open.reject(new Error('TIMEOUT')));
+			expect(screen.queryByText('statusOverlay.error.text')).toBeNull();
+			expect(sendMock()).not.toHaveBeenCalled();
+		});
+
+		it.each(['active', 'archived'])(
+			'reports a silent account change before sending from an %s chat and keeps an unsent file',
+			async (kind) => {
+				const onSendPendingQuotes = vi.fn();
+				const view = render(
+					<Composer
+						activeSession={kind === 'active' ? session : archived}
+						pendingQuotes={QUOTES}
+						onSendPendingQuotes={onSendPendingQuotes}
+					/>
+				);
+				await pickFile(view.container, makeFile());
+				act(() => mocks.typeDraft(DRAFT));
+				mocks.authIdentity = 'next';
+				await clickSend();
+				expect(onSendPendingQuotes).not.toHaveBeenCalled();
+				expect(apiPutDearchive).not.toHaveBeenCalled();
+				expect(sendMock()).not.toHaveBeenCalled();
+				expect(mocks.clearDraft).not.toHaveBeenCalled();
+				expect(draftText()).toBe(DRAFT);
+				expect(screen.getByText('befund.pdf')).toBeTruthy();
+				expect(
+					screen.getByText('statusOverlay.error.text')
+				).toBeTruthy();
+			}
+		);
+
+		describe('account changes between renders', () => {
+			const login = (sub: string, exp = 1) =>
+				setValueInCookie(
+					'keycloak',
+					'header.' +
+						btoa(JSON.stringify({ sub, tenantId: 1, exp })) +
+						'.signature'
+				);
+			beforeEach(() => login('original'));
+			afterEach(() => deleteCookieByName('keycloak'));
+
+			it('cancels only the pending send when the account changes and returns while reopening', async () => {
+				const { finish } = await sendFile();
+				login('other');
+				login('original');
+				await finish();
+				expect(sendMock()).not.toHaveBeenCalled();
+				expect(mocks.reload).not.toHaveBeenCalled();
+				expect(
+					screen.getByText('statusOverlay.error.text')
+				).toBeTruthy();
+				expect(screen.getByText('befund.pdf')).toBeTruthy();
+				await clickSend();
+				expect(sendMock()).toHaveBeenCalledTimes(1);
+			});
+
+			it.each(['local', 'other tab', 'token refresh'])(
+				'checks account continuity during an upload (%s)',
+				async (change) => {
+					const pending = Promise.withResolvers<void>();
+					sendMock().mockReturnValueOnce(pending.promise);
+					const view = render(<Composer />);
+					await pickFile(view.container, makeFile());
+					await clickSend();
+					const { canSend } = sendMock().mock.calls[0][2];
+					expect(canSend()).toBe(true);
+					if (change === 'other tab') {
+						// The shared revision is visible before any storage event arrives here.
+						window.localStorage.setItem(
+							'oriso.accountRevision',
+							'peer-change'
+						);
+					} else if (change === 'local') {
+						login('other');
+						login('original');
+					} else {
+						login('original', 2);
+					}
+					expect(canSend()).toBe(change === 'token refresh');
+					await act(async () => pending.resolve());
+				}
+			);
+		});
+
+		it('keeps the owner of a handed-off upload when the composer closes', async () => {
+			const pending = Promise.withResolvers<void>();
+			sendMock().mockReturnValueOnce(pending.promise);
+			const view = render(<Composer />);
+			await pickFile(view.container, makeFile());
+			await clickSend();
+			const { canSend } = sendMock().mock.calls[0][2];
+			view.unmount();
+			expect(canSend()).toBe(true);
+			mocks.authIdentity = 'other';
+			expect(canSend()).toBe(false);
+			await act(async () => pending.resolve());
+			expect(mocks.navigate).not.toHaveBeenCalled();
+		});
+
+		it('does not adopt a silent replacement login on a thread switch', async () => {
+			const view = render(<Composer />);
+			mocks.authIdentity = 'next';
+			view.rerender(<Composer threadRootId="$later" />);
+			await pickFile(view.container, makeFile());
+			await clickSend();
+			expect(sendMock()).not.toHaveBeenCalled();
+			expect(screen.getByText('befund.pdf')).toBeTruthy();
+			expect(screen.getByText('statusOverlay.error.text')).toBeTruthy();
+		});
+
+		it('keeps an interrupted upload for a fresh click after the same account returns', async () => {
+			const pending = Promise.withResolvers<void>();
+			sendMock().mockReturnValueOnce(pending.promise);
+			const view = render(<Composer />);
+			await pickFile(view.container, makeFile());
+			act(() => mocks.typeDraft(DRAFT));
+			await clickSend();
+			const options = sendMock().mock.calls[0][2];
+			act(() => options.uploadProgress(100));
+			window.localStorage.setItem('oriso.accountRevision', 'interrupted');
+			await act(async () =>
+				pending.reject(new DOMException('cancelled', 'AbortError'))
+			);
+			expect(screen.getByText('statusOverlay.error.text')).toBeTruthy();
+			expect(screen.getByText('befund.pdf')).toBeTruthy();
+			expect(draftText()).toBe(DRAFT);
+			await clickSend();
+			expect(sendMock()).toHaveBeenCalledTimes(2);
+			expect(sendMock().mock.calls[1][2]).toMatchObject({
+				caption: DRAFT
+			});
+		});
 
 		it('leaves the next account’s draft alone when the upload completes', async () => {
 			let complete!: () => void;

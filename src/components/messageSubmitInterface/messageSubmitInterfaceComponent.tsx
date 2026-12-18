@@ -651,13 +651,18 @@ export const MessageSubmitInterfaceComponent = ({
 	const enquirySubmissionGuardRef = useRef<ReturnType<
 		typeof createEnquirySubmissionGuard
 	> | null>(null);
-	const enquirySubmissionSessionIdRef = useRef(activeSession.item.id);
+	const enquiryKey = JSON.stringify([
+		userData?.userId,
+		tenant?.id,
+		activeSession.item.id
+	]);
+	const enquirySubmissionKeyRef = useRef(enquiryKey);
 	if (
 		!enquirySubmissionGuardRef.current ||
-		enquirySubmissionSessionIdRef.current !== activeSession.item.id
+		enquirySubmissionKeyRef.current !== enquiryKey
 	) {
 		enquirySubmissionGuardRef.current = createEnquirySubmissionGuard();
-		enquirySubmissionSessionIdRef.current = activeSession.item.id;
+		enquirySubmissionKeyRef.current = enquiryKey;
 	}
 	const enquirySubmissionGuard = enquirySubmissionGuardRef.current;
 
@@ -1467,12 +1472,23 @@ export const MessageSubmitInterfaceComponent = ({
 		return;
 	}, []);
 
+	const captureVisit = useComposerVisit({
+		userId: userData?.userId,
+		tenantId: tenant?.id,
+		practice: draftPractice,
+		conversation: composerConversation,
+		roomId: activeSession.item.matrixRoomId,
+		draftKey: forcedDraftScopeKey,
+		listPath
+	});
+
 	const sendEnquiry = useCallback(
 		async (
 			message,
 			attachment: File | null = null,
 			sentComposerHtml = ''
 		) => {
+			const attempt = captureVisit();
 			if (!enquirySubmissionGuard.tryStart()) {
 				setIsRequestInProgress(false);
 				return;
@@ -1501,10 +1517,14 @@ export const MessageSubmitInterfaceComponent = ({
 					return !!client && isMatrixRoomEncrypted(client, roomId);
 				}
 			});
-			if (roomResolution.status === 'lookup-failed') {
+			if (
+				!attempt.canSend() ||
+				roomResolution.status === 'lookup-failed'
+			) {
 				enquirySubmissionGuard.markFailed();
 				setIsRequestInProgress(false);
-				setActiveInfo(INFO_TYPES.MESSAGE_SEND_ERROR);
+				if (attempt.isVisible())
+					setActiveInfo(INFO_TYPES.MESSAGE_SEND_ERROR);
 				return;
 			}
 			if (roomResolution.status !== 'ready') {
@@ -1531,6 +1551,16 @@ export const MessageSubmitInterfaceComponent = ({
 			const submissionUserId = matrixClientService
 				.getClient()
 				?.getUserId();
+			// The permission check and Matrix send can each outlive the login.
+			const requireSender = () => {
+				if (!attempt.canSend())
+					throw new DOMException(
+						'Enquiry send cancelled',
+						'AbortError'
+					);
+			};
+			let sentNow = false;
+			let matchesDraft = true;
 			return sendEncryptedInitialEnquiry({
 				sessionId: activeSession.item.id,
 				onFinalized: () => {
@@ -1544,8 +1574,10 @@ export const MessageSubmitInterfaceComponent = ({
 							activeSession.item.id
 						);
 				},
-				sendEncryptedMatrixMessage: (transactionId) =>
-					sendInitialEnquiryMatrixEvent({
+				sendEncryptedMatrixMessage: async (transactionId) => {
+					requireSender();
+					sentNow = true;
+					return sendInitialEnquiryMatrixEvent({
 						message,
 						attachment,
 						transactionId,
@@ -1553,7 +1585,7 @@ export const MessageSubmitInterfaceComponent = ({
 							matrixClientService.sendMessage(
 								matrixRoomId,
 								text,
-								undefined,
+								{ canSend: attempt.canSend },
 								txnId
 							),
 						// B3: a staged image goes out as the enquiry event
@@ -1564,6 +1596,7 @@ export const MessageSubmitInterfaceComponent = ({
 							const attachmentOptions: Parameters<
 								typeof apiSendMatrixAttachmentMessage
 							>[2] = {
+								canSend: attempt.canSend,
 								senderDisplayName:
 									userData?.displayName ||
 									userData?.userName ||
@@ -1579,25 +1612,39 @@ export const MessageSubmitInterfaceComponent = ({
 								() => Promise.resolve()
 							);
 						}
-					}),
-				finalizeEnquiry: (matrixEventId) =>
-					apiSendEnquiry(
+					});
+				},
+				finalizeEnquiry: async (matrixEventId) => {
+					matchesDraft = enquirySubmissionGuard.matchesSubmittedDraft(
+						matrixEventId,
+						sentComposerHtml,
+						sentNow
+					);
+					requireSender();
+					return apiSendEnquiry(
 						activeSession.item.id,
 						matrixEventId,
 						language
-					)
+					);
+				}
 			})
 				.then((response) => {
 					enquirySubmissionGuard.markSucceeded();
+					if (!attempt.canConfirm()) return;
 					reloadActiveSession?.();
 					return encryptRoom(
 						setE2EEState,
 						response.matrixRoomId
 					).then(() => {
-						onSendButton && onSendButton(response);
+						if (attempt.canConfirm()) onSendButton?.(response);
 					});
 				})
 				.then(async () => {
+					if (!attempt.canConfirm()) return;
+					if (!matchesDraft) {
+						setActiveInfo('');
+						return;
+					}
 					// Dev test 2 Dec 2026: the first enquiry takes seconds to
 					// go out, and the composer stays open meanwhile. Only the
 					// sent text leaves it; what was typed since stays and
@@ -1617,6 +1664,7 @@ export const MessageSubmitInterfaceComponent = ({
 						cleanupAttachment();
 					}
 					await clearDraftMessage();
+					if (!attempt.canConfirm()) return;
 					// Read again after the wait: words typed meanwhile belong
 					// in the next draft, not the snapshot from before it.
 					const nextDraft = composerDraftAfterSend(
@@ -1630,6 +1678,7 @@ export const MessageSubmitInterfaceComponent = ({
 				.catch((error) => {
 					enquirySubmissionGuard.markFailed();
 					setIsRequestInProgress(false);
+					if (!attempt.isVisible()) return;
 					const failure = getCounsellingDpaFailure(error);
 					setActiveInfo(
 						failure
@@ -1650,6 +1699,7 @@ export const MessageSubmitInterfaceComponent = ({
 		[
 			activeSession.item.agencyId,
 			activeSession.item.id,
+			captureVisit,
 			enquirySubmissionGuard,
 			encryptRoom,
 			language,
@@ -1723,16 +1773,6 @@ export const MessageSubmitInterfaceComponent = ({
 			resolvedChatSession.matrixRoomId
 		]
 	);
-
-	const captureVisit = useComposerVisit({
-		userId: userData?.userId,
-		tenantId: tenant?.id,
-		practice: draftPractice,
-		conversation: composerConversation,
-		roomId: activeSession.item.matrixRoomId,
-		draftKey: forcedDraftScopeKey,
-		listPath
-	});
 
 	const sendMessage = useCallback(
 		async (
@@ -1874,10 +1914,15 @@ export const MessageSubmitInterfaceComponent = ({
 				if (hasMatrixSessionId(matrixSessionId)) {
 					const abortController = new AbortController();
 					const sendDestination = voiceDestinationRef.current;
-					const { canSend } = captureVisit();
-					const stillOwnsUpload = () => {
+					const { canSend, ownsUpload, isVisible } = captureVisit();
+					const stillOwnsUpload = (sent = false) => {
 						if (canSend()) return true;
-						cleanupSentAttachment(attachment);
+						if (!sent && isVisible()) {
+							setUploadProgress(0);
+							setActiveInfo(INFO_TYPES.MESSAGE_SEND_ERROR);
+						} else {
+							cleanupSentAttachment(attachment);
+						}
 						setIsRequestInProgress(false);
 						return false;
 					};
@@ -1898,6 +1943,7 @@ export const MessageSubmitInterfaceComponent = ({
 							attachment,
 							{
 								abortController,
+								canSend: ownsUpload,
 								uploadProgress: setUploadProgress,
 								// The draft goes out as the caption of this one
 								// event, so file and text arrive together or not
@@ -1943,7 +1989,7 @@ export const MessageSubmitInterfaceComponent = ({
 						markAttachmentSending(false);
 						setAttachmentUpload(null);
 					}
-					if (!stillOwnsUpload()) return;
+					if (!stillOwnsUpload(true)) return;
 					leftChatDuringSend =
 						voiceDestinationRef.current !== sendDestination;
 					if (!isRecordedVoice && !leftChatDuringSend) {
@@ -2407,9 +2453,28 @@ export const MessageSubmitInterfaceComponent = ({
 			// quotes wait behind the same gate as every other send.
 			return null;
 		}
-		const reopening =
-			isSessionArchived && !isArchivedLiveChat ? captureVisit() : null;
-		if (reopening && !reopening.canSend()) return null;
+		// Check before handing off either quotes or a file. A login change
+		// in another tab can reach the browser before React updates here.
+		const attempt = captureVisit();
+		if (!attempt.canSend()) {
+			setActiveInfo(INFO_TYPES.MESSAGE_SEND_ERROR);
+			return null;
+		}
+		setActiveInfo((info) =>
+			info === INFO_TYPES.MESSAGE_SEND_ERROR ? null : info
+		);
+		const reopening = isSessionArchived && !isArchivedLiveChat;
+		const reopenAndSend = (send: () => void | Promise<void>) => {
+			// Keep the draft and release the send lock on a failed reopen.
+			// A late failure belongs only to the original chat.
+			const reportFailure = () => {
+				if (attempt.isVisible())
+					setActiveInfo(INFO_TYPES.MESSAGE_SEND_ERROR);
+			};
+			void holdWhileDearchiving(apiPutDearchive(activeSession.item.id))
+				.then(() => (attempt.canSend() ? send() : reportFailure()))
+				.catch(reportFailure);
+		};
 		// An active edit goes out as the edit; the queued quotes wait.
 		const isEditing = Boolean(editingMessage || editingMessageId);
 		const sendsQuotes = Boolean(
@@ -2426,7 +2491,7 @@ export const MessageSubmitInterfaceComponent = ({
 				// text typed while the chat was re-opening, or another chat
 				// opened meanwhile, stays in the composer and its draft.
 				if (
-					(reopening && !reopening.isCurrent()) ||
+					!attempt.isCurrent() ||
 					getTypedMarkdownMessage() !== typed
 				) {
 					return;
@@ -2436,15 +2501,10 @@ export const MessageSubmitInterfaceComponent = ({
 				void clearDraftMessage();
 			};
 			if (reopening) {
-				// Re-open first; the draft stays if that fails. A second
-				// press while it runs must not send the quotes twice.
-				holdWhileDearchiving(apiPutDearchive(activeSession.item.id))
-					.then(() => {
-						if (!reopening.canSend()) return;
-						sendQuotes();
-						if (reopening.isCurrent()) reloadActiveSession();
-					})
-					.catch(() => {});
+				reopenAndSend(() => {
+					sendQuotes();
+					if (attempt.isCurrent()) reloadActiveSession();
+				});
 			} else {
 				sendQuotes();
 			}
@@ -2464,39 +2524,32 @@ export const MessageSubmitInterfaceComponent = ({
 			// re-opens, and that text must neither become this file's caption
 			// nor be cleared by it.
 			const typedAtPress = getTypedMarkdownMessage();
-			// Hold further presses while the chat re-opens; the send itself
-			// then takes over with isRequestInProgress (prepareAndSendMessage).
-			holdWhileDearchiving(apiPutDearchive(activeSession.item.id))
-				.then(async () => {
-					if (!reopening.canSend()) return;
-					sendQuotesAlone();
-					const movedOn =
-						!reopening.isCurrent() ||
-						getTypedMarkdownMessage() !== typedAtPress;
-					await prepareAndSendMessage(
-						typedAtPress,
-						undefined,
-						undefined,
-						movedOn
-					);
-					if (!reopening.isCurrent()) return;
-					reloadActiveSession();
-					if (
-						!hasUserAuthority(AUTHORITIES.ASKER_DEFAULT, userData)
-					) {
-						reopening.navigateAfterRefresh(() => {
-							if (window.innerWidth >= 900) {
-								navigate(
-									`${listPath}/${activeSession.item.matrixRoomId}/${activeSession.item.id}`
-								);
-							} else {
-								mobileListView();
-								navigate(listPath);
-							}
-						});
-					}
-				})
-				.catch(() => {});
+			reopenAndSend(async () => {
+				sendQuotesAlone();
+				const movedOn =
+					!attempt.isCurrent() ||
+					getTypedMarkdownMessage() !== typedAtPress;
+				await prepareAndSendMessage(
+					typedAtPress,
+					undefined,
+					undefined,
+					movedOn
+				);
+				if (!attempt.isCurrent()) return;
+				reloadActiveSession();
+				if (!hasUserAuthority(AUTHORITIES.ASKER_DEFAULT, userData)) {
+					attempt.navigateAfterRefresh(() => {
+						if (window.innerWidth >= 900) {
+							navigate(
+								`${listPath}/${activeSession.item.matrixRoomId}/${activeSession.item.id}`
+							);
+						} else {
+							mobileListView();
+							navigate(listPath);
+						}
+					});
+				}
+			});
 		} else {
 			sendQuotesAlone();
 			prepareAndSendMessage().then();

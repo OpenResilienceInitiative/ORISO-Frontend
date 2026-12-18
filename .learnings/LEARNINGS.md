@@ -11,6 +11,12 @@ Format:
 - Lesson: <what to do differently next time>
 ```
 
+## 2026-12-18 — Confirm only the submitted message
+
+- Check the login at dispatch and on retry. Capture the account revision per attempt so a brief switch in another tab cancels the pending send while allowing a new click.
+- Once Matrix accepts the event, keep its receipt. Confirming a cached event must leave text composed later intact. Exercise both the SDK handoff and the separate backend confirmation with delayed promises.
+- When a page supersedes an access check, keep the access decision on the event path. The ordinary room batch enriches rows and cannot remove a denied room.
+
 ## 2026-12-18 — Reopening an archived conversation
 
 - Context: An upload and its return to the list can outlive the current chat.

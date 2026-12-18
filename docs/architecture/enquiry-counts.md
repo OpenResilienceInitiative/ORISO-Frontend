@@ -86,9 +86,13 @@ The in-memory practice sandbox owns one fictional enquiry with a reserved negati
 
 ## Returning from an archived conversation
 
-The list and the message composer check that the signed-in account and practice environment still own delayed work. An archived send checks ownership before reopening the conversation and after the response. Switching to a different chat under the same account leaves the outgoing file and caption addressed to the original chat. Changing accounts stops a queued send and drops the old attachment. An upload already in progress can finish without clearing the next account's draft or attaching the old file to its next message.
+If reopening fails, the composer shows the send error in the original chat. It keeps the draft, quotes and selected file available for another attempt. Switching chats under the same account leaves an outgoing file addressed to its original room. Only the original visit can clear the visible draft, reload the conversation or navigate after the one-second refresh delay. Leaving that visit cancels the timer.
 
-Only the original visit may clear the visible draft, reload the conversation or navigate after the one-second refresh delay. Leaving the screen cancels the timer. Opening another thread or returning to the original room starts a new visit.
+A click checks the login before sending any quotes or files. If another tab changed it, the visible composer reports the failure and keeps the unsent file. Switching the displayed account removes the old file. Each attempt also captures a random revision. The app's login and logout paths change it when the issuer, subject or tenant changes. Renewing the same account's token leaves it alone. Tabs read the revision directly from local storage, with a session cookie as a fallback if writes are blocked. The marker contains no account information, message content or credentials.
+
+A switch away and back cancels a pending send even if React never rendered the intermediate login. Matrix checks again before the media upload and before handing off the event, including on a token retry. The client cannot recall an event once handed to the SDK. A confirmed event remains successful. Closing the editor still permits a notification for the same login. The client skips follow-up notifications under a changed login.
+
+The first enquiry has a separate confirmation step. If it fails after Matrix accepts the text, a retry can confirm the stored event ID. The composer remembers which draft went out in memory for that submission only. Confirming an older event leaves a newer draft in place. The retry record in browser storage contains only the event ID.
 
 ## What counsellors see
 
@@ -103,7 +107,7 @@ The earlier captures use production code from `963b440d6` with the story's mocke
 
 ## Local checks
 
-The first command covers 472 tests in 19 files on Node 22.23.3 with synthetic accounts and responses, including seven practice flows through the real session screens. The second covers the two Matrix contract cases and 41 composer cases. A separate local check exercised 504 combinations of offsets, window sizes and unequal feed lengths across 1,196 requests.
+The first command covers 476 tests in 19 files on Node 22.23.3 with synthetic accounts and responses, including seven practice flows through the real session screens. The second covers the two Matrix contract cases and 53 composer cases. The third covers first enquiries, login changes and both Matrix service layers. A separate local check exercised 504 combinations of offsets, window sizes and unequal feed lengths across 1,196 requests.
 
 A local UserService with MariaDB and Redis received the same 1,001 synthetic room IDs from both clients. The old 30,937-character query failed with HTTP 400 before it reached the database. The new client sent eight queries of 3,810 to 3,889 characters. All returned HTTP 200. The client received all 1,000 permitted rooms once and no restricted room. Proxy and header limits may differ in production.
 
@@ -131,6 +135,9 @@ A local UserService with MariaDB and Redis received the same 1,001 synthetic roo
 | Completed requests left listeners or timers behind. Diagnostics retained room IDs. | Tests cover success, errors, cancellation, slow JSON decoding, raw bodies and diagnostic URLs. |
 | Pagination could stop group polling or start an immediate duplicate read. | A controlled clock verifies one restart after the delay and no second timer from the old poll. |
 | The navigation test could time out at the same one-second boundary as the refresh. | A controlled clock verifies both the visible count just before the boundary and the disappearance of the badge and notice on the next response. |
+| A pending access check could disappear when the first page already contained that room. | The event lookup checks the interrupted ID once, also on retry. A 403 removes the room. A 503 retains it. The ordinary batch handles the remaining rooms. |
+| Reopening could fail silently. A login change could let quotes go out before the file check. | Tests exercise failed reopening, explicit retries, account changes between renders and a new thread under a stale login. |
+| A pending upload could continue after a brief account switch. Confirming an earlier enquiry could delete later text. | Tests check the sender during device sync, encryption, upload, SDK retry and notification. A failed confirmation can be retried without resending the event or clearing a different draft. |
 | A delayed redirect ran after the screen had closed. Changing account, room or thread could update the wrong draft or screen. | Controlled promises and timers cover desktop and mobile redirects, unmount, silent login changes, the practice environment, and switching conversations before and during an upload. |
 | The Matrix contract check looked for a query string literal in the API file after that code moved to a helper. | The test now inspects the outgoing GET parameters for a direct lookup, including a plus sign in a room ID. The list tests also check encoding and order across multiple requests. |
 
@@ -149,4 +156,9 @@ npm run test:unit -- --no-file-parallelism \
   src/practice/PracticeSandbox.integration.test.tsx
 npm run test:unit -- --no-file-parallelism \
   src/api/matrixApiContract.test.ts src/components/messageSubmitInterface/messageSubmitInterface.pendingQuotes.test.tsx
+npm run test:unit -- --no-file-parallelism \
+  src/components/messageSubmitInterface/messageSubmitInterface.enquiryTypingDuringSend.test.tsx \
+  src/components/messageSubmitInterface/messageEncryptionMode.test.ts \
+  src/components/sessionCookie/accessSessionCookie.test.ts \
+  src/services/chatTransportService.test.ts src/services/matrixClientService.test.ts
 ```

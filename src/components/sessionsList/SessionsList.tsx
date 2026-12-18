@@ -536,20 +536,11 @@ export const SessionsList = ({
 			cancelRoomLookups();
 			if (!ownsList()) return false;
 			const pending = roomRefreshQueue.current.cancel();
-			// The initial load keeps earlier rows. Its room batch immediately
-			// refreshes the incoming page, but an interrupted access check for
-			// a retained row outside that page still needs to run.
+			// Only the event lookup removes denied rooms. A merge keeps older
+			// rows too. A replacement retires IDs no longer in the list.
 			if (mergeExisting) {
-				if (pending.size) {
-					const incoming = new Set(sessions.map(roomIdOf));
-					for (const id of pending) {
-						if (!incoming.has(id)) roomRefreshQueue.current.add(id);
-					}
-				}
-				dispatch({ type: UPDATE_SESSIONS, ready: true, sessions });
-				return true;
-			}
-			if (pending.size) {
+				for (const id of pending) roomRefreshQueue.current.add(id);
+			} else if (pending.size) {
 				for (const row of sessions) {
 					const id = roomIdOf(row);
 					if (id && pending.has(id)) roomRefreshQueue.current.add(id);
@@ -557,12 +548,20 @@ export const SessionsList = ({
 			}
 			// A live refresh covers previously loaded pages. A failed next
 			// page can still be missing even after a successful replacement.
-			if (reloadTargetRef.current === 'firstPage') {
+			if (!mergeExisting && reloadTargetRef.current === 'firstPage') {
 				retryAttemptRef.current = 0;
 				setIsReloadButtonVisible(false);
 			}
-			dispatch({ type: SET_SESSIONS, ready: true, sessions });
-			return true;
+			dispatch({
+				type: mergeExisting ? UPDATE_SESSIONS : SET_SESSIONS,
+				ready: true,
+				sessions
+			});
+			// Never look up an interrupted event a second time in the ordinary
+			// room batch, even on a manual retry of the first page.
+			return pending.size
+				? sessions.filter((row) => !pending.has(roomIdOf(row)))
+				: sessions;
 		},
 		[cancelRoomLookups, dispatch]
 	);
@@ -759,15 +758,15 @@ export const SessionsList = ({
 					// Accept rows and pagination together. A superseding refresh may
 					// fail and leave the old list, including its next offset, in use.
 					if (!ownsList()) throw new Error(FETCH_ERRORS.ABORT);
+					let roomsToRefresh = sessions;
 					if (offset === 0) {
-						if (
-							!publishFirstPage(
-								controller,
-								sessions,
-								mergeExisting
-							)
-						)
-							throw new Error(FETCH_ERRORS.ABORT);
+						const published = publishFirstPage(
+							controller,
+							sessions,
+							mergeExisting
+						);
+						if (!published) throw new Error(FETCH_ERRORS.ABORT);
+						roomsToRefresh = published;
 					} else {
 						dispatch({
 							type:
@@ -784,7 +783,7 @@ export const SessionsList = ({
 							: Math.max(0, nextOffset - SESSION_COUNT)
 					);
 					setTotalItems(total);
-					return sessions;
+					return roomsToRefresh;
 				})
 				.finally(() => {
 					if (ownsList()) setIsRequestInProgress(false);

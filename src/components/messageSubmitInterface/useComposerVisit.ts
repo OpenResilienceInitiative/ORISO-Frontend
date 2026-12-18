@@ -1,4 +1,5 @@
 import { useCallback, useLayoutEffect, useMemo, useRef } from 'react';
+import { getAccountRevision } from '../sessionCookie/accessSessionCookie';
 import { captureRoomOwner } from '../../utils/captureRoomOwner';
 
 type Sender = {
@@ -8,8 +9,7 @@ type Sender = {
 };
 
 type Visit = {
-	sender: Sender;
-	ownsRooms: () => boolean;
+	sender: Sender & { ownsRooms: () => boolean };
 	redirect?: ReturnType<typeof setTimeout>;
 };
 
@@ -28,14 +28,17 @@ export function useComposerVisit({
 	draftKey: string | null;
 	listPath?: string | null;
 }) {
+	// Changing rooms or threads must not rebind this sender to a different
+	// login that another tab has written behind the still-visible account.
 	const sender = useMemo(
-		() => ({ userId, tenantId, practice }),
+		() => ({ userId, tenantId, practice, ownsRooms: captureRoomOwner() }),
 		[userId, tenantId, practice]
 	);
 	const current = useRef<Visit | null>(null);
+	const lastSender = useRef(sender);
 	useLayoutEffect(() => {
-		// A second tab can change the login before this one receives a click.
-		const visit: Visit = { sender, ownsRooms: captureRoomOwner() };
+		const visit: Visit = { sender };
+		lastSender.current = sender;
 		current.current = visit;
 		return () => {
 			current.current = null;
@@ -45,11 +48,22 @@ export function useComposerVisit({
 
 	return useCallback(() => {
 		const visit = current.current;
-		const canSend = () =>
+		// Only interrupt work that was already in progress. A fresh press
+		// after the original account returns is a new decision to send.
+		const revision = getAccountRevision();
+		const isVisible = () => visit !== null && current.current === visit;
+		// An attachment already handed off to Matrix can outlive a closed
+		// editor. Its notification still belongs to the original login.
+		const ownsUpload = () =>
 			visit !== null &&
-			current.current?.sender === visit.sender &&
-			visit.ownsRooms();
-		const isCurrent = () => current.current === visit && canSend();
+			lastSender.current === visit.sender &&
+			revision === getAccountRevision() &&
+			visit.sender.ownsRooms();
+		const canSend = () => current.current !== null && ownsUpload();
+		const isCurrent = () => isVisible() && canSend();
+		// Work that was already accepted before an account round trip can
+		// be acknowledged in its original view, without starting a new send.
+		const canConfirm = () => isVisible() && visit.sender.ownsRooms();
 		const navigateAfterRefresh = (navigate: () => void) => {
 			if (!visit || !isCurrent()) return;
 			clearTimeout(visit.redirect);
@@ -58,6 +72,13 @@ export function useComposerVisit({
 			}, 1000);
 		};
 
-		return { canSend, isCurrent, navigateAfterRefresh };
+		return {
+			canSend,
+			ownsUpload,
+			canConfirm,
+			isCurrent,
+			isVisible,
+			navigateAfterRefresh
+		};
 	}, []);
 }
