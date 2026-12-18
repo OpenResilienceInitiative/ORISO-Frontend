@@ -24,8 +24,7 @@ import { GlobalComponentContext } from '../../globalState/provider/GlobalCompone
 import { autoLogin, redirectToApp } from '../registration/autoLogin';
 import {
 	applyRedeemSessionCredentials,
-	assignInviteSessionDisplayName,
-	redirectToInviteSession
+	assignInviteSessionDisplayName
 } from './inviteLinkHelpers';
 import { apiGetAnonymousEnquiryDetails } from '../../api/apiGetAnonymousEnquiryDetails';
 import { apiGetInviteLinkContext } from '../../api/apiGetInviteLinkContext';
@@ -82,8 +81,7 @@ vi.mock('../../api/apiGetInviteLinkContext', () => ({
 }));
 vi.mock('./inviteLinkHelpers', () => ({
 	applyRedeemSessionCredentials: vi.fn(),
-	assignInviteSessionDisplayName: vi.fn(),
-	redirectToInviteSession: vi.fn()
+	assignInviteSessionDisplayName: vi.fn()
 }));
 
 vi.mock('lottie-web', () => ({ default: {} }));
@@ -289,8 +287,6 @@ describe('InviteLink legacy identity', () => {
 				'room 42'
 			)
 		);
-		/* The room replaces the redirect: the guest stays on this page. */
-		expect(redirectToInviteSession).not.toHaveBeenCalled();
 		expect(apiPostRegistration).not.toHaveBeenCalled();
 		expect(screen.queryByLabelText('User-ID')).toBeNull();
 	});

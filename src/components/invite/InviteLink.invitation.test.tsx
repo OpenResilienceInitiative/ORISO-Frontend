@@ -84,8 +84,7 @@ vi.mock('../../api/apiGetConsultingType', () => ({
 }));
 vi.mock('./inviteLinkHelpers', () => ({
 	applyRedeemSessionCredentials: vi.fn(),
-	assignInviteSessionDisplayName: vi.fn(),
-	redirectToInviteSession: vi.fn()
+	assignInviteSessionDisplayName: vi.fn()
 }));
 
 /* #2252: the joiner's own consent, before the conversation opens. */

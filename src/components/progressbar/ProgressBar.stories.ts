@@ -24,13 +24,6 @@ export const Default: Story = {
 	}
 };
 
-export const HalfComplete: Story = {
-	args: {
-		max: 100,
-		current: 50
-	}
-};
-
 export const AlmostComplete: Story = {
 	args: {
 		max: 100,

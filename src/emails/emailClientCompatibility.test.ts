@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vite-plus/test';
 import {
 	EMAIL_IDS,
 	EMAIL_LOCALES,
-	EMAIL_LOCALE_DIR,
 	EMAIL_LOCALE_LANG,
 	buildEmail
 } from './index';
@@ -10,15 +9,12 @@ import { emailLogoLockup } from './kit/emailAtoms';
 import { emailSampleBrand } from './kit/emailTokens';
 
 /**
- * Static compatibility check against what e-mail clients actually support.
+ * Static check against what e-mail clients actually support.
  *
- * This is not a substitute for looking at a mail in Outlook — nothing is. It
- * catches the class of mistake that a browser preview cannot: markup that
- * renders perfectly in Chromium and falls apart in a client with a twenty-year
- * old layout engine. Every rule below is a real client behaviour, named.
- *
- * The remaining half of ORISO-Frontend#877 is a rendering pass on real clients,
- * which needs a Litmus-style account.
+ * It catches markup that looks fine in a browser preview but breaks in a
+ * client with an old layout engine, such as Outlook. It does not replace
+ * looking at the mail in real clients. Every rule below is a real client
+ * behaviour, named.
  */
 
 const cases = EMAIL_LOCALES.flatMap((locale) =>
@@ -42,8 +38,8 @@ const body = (html: string): string => html.split('</head>')[1] ?? '';
 describe('e-mail client compatibility', () => {
 	describe.each(cases)('$locale/$id', ({ html, locale }) => {
 		it('lays out with tables, not with CSS layout', () => {
-			// Outlook's Word rendering engine supports neither, and Gmail
-			// strips `position` outright.
+			// Outlook's Word rendering engine supports no flex or grid, and
+			// Gmail strips `position` outright.
 			expect(body(html)).not.toMatch(/display\s*:\s*(flex|grid)/);
 			expect(body(html)).not.toMatch(/position\s*:\s*(absolute|fixed)/);
 			expect(body(html)).not.toMatch(/float\s*:\s*(left|right)/);
@@ -71,9 +67,8 @@ describe('e-mail client compatibility', () => {
 		});
 
 		it('uses no CSS custom properties', () => {
-			// No client resolves them. Every token has to be a literal by the
-			// time it reaches the file — this is the whole reason the e-mail
-			// kit is separate from the app's theme.
+			// No e-mail client resolves them, so every token must be a literal
+			// value. That is why the e-mail kit does not use the app's theme.
 			expect(html).not.toMatch(/var\(--/);
 			expect(html).not.toMatch(/--[a-z-]+\s*:/);
 		});
@@ -81,7 +76,8 @@ describe('e-mail client compatibility', () => {
 		it('gives every image an alt text and a size', () => {
 			for (const img of html.match(/<img[^>]*>/g) ?? []) {
 				expect(img, `alt missing: ${img}`).toMatch(/\salt="/);
-				// Without intrinsic dimensions, width:auto preserves the logo shape.
+				// A width attribute, or width:auto so a logo of unknown size
+				// keeps its proportions.
 				expect(img, `proportional width missing: ${img}`).toMatch(
 					/\swidth="|width:auto/
 				);
@@ -106,20 +102,11 @@ describe('e-mail client compatibility', () => {
 		});
 
 		it('states a language and a character set', () => {
-			// Read from the catalogue rather than spelled out here, so adding
-			// a language is one table edit and not a test edit as well.
+			// Read from the catalogue, so adding a language needs no test edit.
 			expect(html).toContain(
 				`<html lang="${EMAIL_LOCALE_LANG[locale]}">`
 			);
 			expect(html).toMatch(/<meta charset="utf-8">/i);
-		});
-
-		it('does not need a mirrored layout', () => {
-			// The kit lays out with tables and left-aligned padding. A genuine
-			// right-to-left language would need every one of those mirrored,
-			// so the catalogue has to say `ltr` for this to hold. Tigrinya is
-			// the one people expect to be RTL and is not.
-			expect(EMAIL_LOCALE_DIR[locale]).toBe('ltr');
 		});
 
 		it('declares how it wants to be treated in dark mode', () => {

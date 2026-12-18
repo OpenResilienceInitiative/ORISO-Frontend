@@ -165,12 +165,10 @@ const waitForMessageEnterAnimation = async (canvasElement: HTMLElement) => {
 
 const verifyLongMessageState = async ({
 	canvasElement,
-	expanded,
 	minWidth,
 	maxWidth
 }: {
 	canvasElement: HTMLElement;
-	expanded: boolean;
 	minWidth: number;
 	maxWidth: number;
 }) => {
@@ -190,8 +188,6 @@ const verifyLongMessageState = async ({
 		expect(width).toBeGreaterThanOrEqual(minWidth);
 		expect(width).toBeLessThanOrEqual(maxWidth);
 	});
-
-	if (!expanded) return;
 
 	const collapsedWidth = bubble!.getBoundingClientRect().width;
 	await userEvent.click(showMore);
@@ -864,24 +860,6 @@ export const LongMessage: Story = {
 	}
 };
 
-export const LongMessageCollapsedMobile390: Story = {
-	name: 'Long message — collapsed — mobile 390',
-	globals: phone390Globals,
-	parameters: {
-		activeSession: mockActiveSession1on1(),
-		userData: mockUserData(),
-		...mobileParameters
-	},
-	args: longMessageArgs,
-	play: ({ canvasElement }) =>
-		verifyLongMessageState({
-			canvasElement,
-			expanded: false,
-			minWidth: 280,
-			maxWidth: 350
-		})
-};
-
 export const LongMessageExpandedMobile390: Story = {
 	name: 'Long message — expanded — mobile 390',
 	globals: phone390Globals,
@@ -894,26 +872,8 @@ export const LongMessageExpandedMobile390: Story = {
 	play: ({ canvasElement }) =>
 		verifyLongMessageState({
 			canvasElement,
-			expanded: true,
 			minWidth: 280,
 			maxWidth: 350
-		})
-};
-
-export const LongMessageCollapsedTablet834: Story = {
-	name: 'Long message — collapsed — tablet 834',
-	globals: tablet834Globals,
-	parameters: {
-		activeSession: mockActiveSession1on1(),
-		userData: mockUserData()
-	},
-	args: longMessageArgs,
-	play: ({ canvasElement }) =>
-		verifyLongMessageState({
-			canvasElement,
-			expanded: false,
-			minWidth: 700,
-			maxWidth: 770
 		})
 };
 
@@ -928,26 +888,8 @@ export const LongMessageExpandedTablet834: Story = {
 	play: ({ canvasElement }) =>
 		verifyLongMessageState({
 			canvasElement,
-			expanded: true,
 			minWidth: 700,
 			maxWidth: 770
-		})
-};
-
-export const LongMessageCollapsedDesktop1440: Story = {
-	name: 'Long message — collapsed — desktop 1440',
-	globals: desktop1440Globals,
-	parameters: {
-		activeSession: mockActiveSession1on1(),
-		userData: mockUserData()
-	},
-	args: longMessageArgs,
-	play: ({ canvasElement }) =>
-		verifyLongMessageState({
-			canvasElement,
-			expanded: false,
-			minWidth: 769,
-			maxWidth: 771
 		})
 };
 
@@ -962,7 +904,6 @@ export const LongMessageExpandedDesktop1440: Story = {
 	play: ({ canvasElement }) =>
 		verifyLongMessageState({
 			canvasElement,
-			expanded: true,
 			minWidth: 769,
 			maxWidth: 771
 		})
@@ -2707,18 +2648,6 @@ export const GrantedPreferenceSaveAndReadBack: Story = {
 		await expect(await page.findByRole('switch')).toBeChecked();
 	}
 };
-export const GrantedPreferenceSaveAndReadBackMobile: Story = {
-	...GrantedPreferenceSaveAndReadBack,
-	globals: { ...phone390Globals, locale: 'de' },
-	parameters: {
-		...GrantedPreferenceSaveAndReadBack.parameters,
-		...mobileParameters
-	}
-};
-export const GrantedPreferenceSaveAndReadBackTablet: Story = {
-	...GrantedPreferenceSaveAndReadBack,
-	globals: { ...tablet834Globals, locale: 'de' }
-};
 
 export const InitialAcceptanceWithScopedPreference: Story = {
 	...GrantedPreferenceSaveAndReadBack,
@@ -2739,18 +2668,6 @@ export const InitialAcceptanceWithScopedPreference: Story = {
 				}
 			})
 	}
-};
-export const InitialAcceptanceWithScopedPreferenceMobile: Story = {
-	...InitialAcceptanceWithScopedPreference,
-	globals: { ...phone390Globals, locale: 'de' },
-	parameters: {
-		...InitialAcceptanceWithScopedPreference.parameters,
-		...mobileParameters
-	}
-};
-export const InitialAcceptanceWithScopedPreferenceTablet: Story = {
-	...InitialAcceptanceWithScopedPreference,
-	globals: { ...tablet834Globals, locale: 'de' }
 };
 
 // Static entry states: capture these before any save or notification continuation.

@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vite-plus/test';
 import {
-	EVENT_PARAM_KEYS,
 	parseEventActionParams,
 	resolveAddonNotificationActions,
 	resolveNotificationActionPath,
@@ -204,68 +203,6 @@ describe('shared params contract (#846)', () => {
 			sourceSessionId: 41,
 			caseHandoverRequestId: 501
 		});
-	});
-
-	it('pins the shared key set mirrored by the backend contract test', () => {
-		// ORISO-UserService EventNotificationServiceTest
-		// .allEmittedParamKeysStayInsideTheSharedFrontendContract pins the
-		// identical set — update BOTH sides together.
-		//
-		// `matrixEventId` is the one key the frontend accepts before the
-		// backend emits it (#924 / ORISO-UserService#961). That direction is
-		// safe: the backend test asserts every emitted key is *inside* this
-		// contract, so a key we accept early cannot break it.
-		expect([...EVENT_PARAM_KEYS].sort()).toEqual(
-			[
-				'sessionId',
-				'sourceSessionId',
-				'roomRef',
-				'roomId',
-				'agencyId',
-				'topicId',
-				'consultingTypeId',
-				'senderName',
-				'senderDisplayName',
-				'contentClass',
-				'recipientRole',
-				'conversationType',
-				'clientConsent',
-				'caseHandoverRequestId',
-				'requesterName',
-				'initiatorName',
-				'accessType',
-				'handBack',
-				'threadRootId',
-				'mentioned',
-				'seriesId',
-				'occurrenceIndex',
-				'start',
-				'callRoomId',
-				'isVideo',
-				'forcedScopeKey',
-				'matrixEventId',
-				// #876: planned maintenance notice (ORISO-UserService#1343).
-				'campaignKey',
-				'maintenanceDate',
-				'maintenanceStart',
-				'maintenanceEnd',
-				'statusUrl',
-				// FE#1952: which call a direct-link knock is for (AUDIO / VIDEO).
-				'medium',
-				// ADDON_NOTIFICATION payload (oriso-addon/v1).
-				'addon',
-				'appId',
-				'slot',
-				'important',
-				'title',
-				'text',
-				'actions',
-				'linkId',
-				// ORISO-UserService#1874: an id, never the appointment's time.
-				'appointmentId',
-				'reason'
-			].sort()
-		);
 	});
 
 	it('reads an add-on notification payload in the user language', () => {

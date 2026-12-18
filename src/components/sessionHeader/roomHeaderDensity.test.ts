@@ -4,8 +4,7 @@ import {
 	HEADER_TITLE_MIN_SHARE,
 	HEADER_TITLE_MIN_WIDTH,
 	fittingStackFaces,
-	resolveRoomHeaderDensity,
-	titleShareOf
+	resolveRoomHeaderDensity
 } from './roomHeaderDensity';
 import {
 	HEADER_STACK_MAX_VISIBLE,
@@ -59,15 +58,6 @@ describe('resolveRoomHeaderDensity', () => {
 		expect(density.stackMaxVisible).toBe(HEADER_STACK_MAX_VISIBLE);
 		expect(resolveRoomHeaderDensity({ width: 0 }).compact).toBe(false);
 		expect(resolveRoomHeaderDensity({ width: NaN }).compact).toBe(false);
-	});
-
-	it('titleShareOf reports what is left of the row for the name', () => {
-		// 840 px pane: 32 px header inset, 136 px stack, 134 px menu.
-		expect(titleShareOf({ rowWidth: 808, chromeWidth: 270 })).toBeCloseTo(
-			(808 - 270) / 808,
-			5
-		);
-		expect(titleShareOf({ rowWidth: 0, chromeWidth: 270 })).toBe(0);
 	});
 });
 

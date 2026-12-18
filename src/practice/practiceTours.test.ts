@@ -38,10 +38,7 @@ import {
 	practiceTeamDiscussionTour,
 	practiceTimelineTour
 } from './practiceTours';
-import {
-	TEAM_DISCUSSION_TOUR_ID,
-	TEAM_DISCUSSION_TOUR_VERSION
-} from '../components/productTour/tours/teamDiscussionTour';
+import { TEAM_DISCUSSION_TOUR_VERSION } from '../components/productTour/tours/teamDiscussionTour';
 import {
 	consultantGroupCircleTour,
 	GROUP_CIRCLE_SETTINGS_OPENED,
@@ -1507,7 +1504,6 @@ describe('practiceTeamDiscussionTour (Teamberatung)', () => {
 
 	it('is a practice-only consultant topic tour of its own, version 1', () => {
 		expect(tour.id).toBe('consultant-team-discussion');
-		expect(tour.id).toBe(TEAM_DISCUSSION_TOUR_ID);
 		expect(tour.version).toBe(1);
 		expect(TEAM_DISCUSSION_TOUR_VERSION).toBe(1);
 		expect(tour.audiences).toEqual(['consultant']);

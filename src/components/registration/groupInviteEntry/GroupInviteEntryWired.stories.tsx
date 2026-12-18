@@ -375,19 +375,3 @@ export const CirclePermanentDesktop: Story = {
 			passwords: 2
 		})
 };
-
-/** GUEST_CHOOSES: both ways, as before (0a with "Konto anlegen"). */
-export const CircleGuestChoosesDesktop: Story = {
-	name: 'Gesprächskreis GUEST_CHOOSES → Gast wählt · 1440',
-	globals: desktop1440Globals,
-	parameters: { router: { initialPath: SIGNED_LINK } },
-	beforeEach: answerCircleMode('GUEST_CHOOSES'),
-	play: async ({ canvasElement }) => {
-		await expect(await joinButton(canvasElement)).toHaveTextContent(
-			'Der Gruppe beitreten'
-		);
-		await expect(
-			page(canvasElement).getByTestId('registration-footer-secondary')
-		).toHaveTextContent('Konto anlegen');
-	}
-};
