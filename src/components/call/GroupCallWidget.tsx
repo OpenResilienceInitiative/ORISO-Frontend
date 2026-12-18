@@ -1549,7 +1549,9 @@ export const GroupCallWidget: React.FC = () => {
 
 	return (
 		<>
-			{!isFullscreen && !isMobileView && !isDocked && (
+			{/* Once the frame is mounted, the desktop call is a movable
+			    window. Keep the exposed conversation interactive. */}
+			{!isFullscreen && !isMobileView && !elementCallUrl && (
 				<div className="call-modal-backdrop" aria-hidden="true" />
 			)}
 			{/* A second call rings above everything and says what it ends. */}

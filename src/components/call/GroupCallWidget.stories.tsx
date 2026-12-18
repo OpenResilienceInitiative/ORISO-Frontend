@@ -143,6 +143,10 @@ export const ActiveCall: Story = {
 					'roomId=%21sb-element-call%3Amatrix.storybook.test'
 				);
 				expect(iframeUrl.hash).not.toContain('accessToken');
+				// The visible chat outside the desktop call must still accept clicks.
+				expect(
+					canvasElement.querySelector('.call-modal-backdrop')
+				).toBeNull();
 				expect(
 					canvasElement.querySelector(
 						'button.element-call-fullscreen[aria-label]'
