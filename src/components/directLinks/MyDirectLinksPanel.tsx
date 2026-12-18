@@ -109,19 +109,17 @@ const linkDetailsChange = (
 	link: DirectLink,
 	value: InvitationDialogValue
 ): Pick<DirectLinkUpdate, 'name' | 'topicId'> => {
+	const change: Pick<DirectLinkUpdate, 'name' | 'topicId'> = {};
 	const details = value.linkDetails;
-	if (!details) return {};
-	const topicId = details.topic ? Number(details.topic) : undefined;
-	return {
-		...(details.name && details.name !== link.name
-			? { name: details.name }
-			: {}),
-		...(topicId !== undefined &&
-		!Number.isNaN(topicId) &&
-		topicId !== link.topicId
-			? { topicId }
-			: {})
-	};
+	if (!details) return change;
+	if (details.name && details.name !== link.name) {
+		change.name = details.name;
+	}
+	const topicId = details.topic ? Number(details.topic) : Number.NaN;
+	if (!Number.isNaN(topicId) && topicId !== link.topicId) {
+		change.topicId = topicId;
+	}
+	return change;
 };
 
 /**
