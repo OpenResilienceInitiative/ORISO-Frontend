@@ -189,9 +189,7 @@ export const EntryMenu = ({
 				ref={ref}
 				id={id}
 				role="menu"
-				ariaLabel={t(
-					'sessionList.timeline.appointment.menuItems.label'
-				)}
+				ariaLabel={t('sessionList.timeline.appointment.menuItems.label')}
 				data-cy="timeline-entry-menu"
 				// The demo phone is only 320 px wide: the menu keeps its inset.
 				style={{
