@@ -29,8 +29,6 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const Page: Story = { args: { layout: 'page' } };
-
 export const Section: Story = {
 	args: { layout: 'section' },
 	render: function CheckingSection(args) {

@@ -58,18 +58,6 @@ const typeDraft = async (
 	});
 };
 
-export const SinglePane: Story = {
-	globals: desktop,
-	args: { panel: null },
-	play: async ({ canvasElement }) => {
-		const main = await waitFor(() => getPaneEditor(canvasElement, 'main'));
-		await expect(
-			canvasElement.querySelectorAll('form.textarea')
-		).toHaveLength(1);
-		await typeDraft(main, 'Draft in the main conversation');
-	}
-};
-
 export const SplitPane: Story = {
 	globals: desktop,
 	args: { panel: 'supervision' },

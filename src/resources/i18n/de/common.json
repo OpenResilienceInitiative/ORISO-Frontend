@@ -199,6 +199,7 @@
 		"info": "Information",
 		"or": "oder",
 		"logo": "Logo",
+		"tenantLogoAlt": "Logo von {{name}}",
 		"scrollPrevious": "Zurückblättern",
 		"scrollNext": "Weiterblättern"
 	},
@@ -276,7 +277,8 @@
 		},
 		"submitInfo": {
 			"headline": "Die Beratung ist archiviert.",
-			"message": "Sobald Sie oder der Ratsuchende eine Nachricht schreibt, wird der Nachrichtenverlauf automatisch wieder in die Liste der Ratsuchenden eingeordnet."
+			"message": "Sobald Sie oder der Ratsuchende eine Nachricht schreibt, wird der Nachrichtenverlauf automatisch wieder in die Liste der Ratsuchenden eingeordnet.",
+			"liveChatMessage": "Ein beendeter Live-Chat bleibt im Archiv lesbar. Neue Nachrichten sind nicht möglich."
 		}
 	},
 	"attachments": {
@@ -1598,6 +1600,7 @@
 		},
 		"waitingAdmission": {
 			"waiting": "Sobald die Gruppenleitung Sie hereinlässt, öffnen sich Chat und Anruf von selbst.",
+			"waitingForStart": "Angemeldet. Sobald die Gruppe beginnt, kommen Sie automatisch hinein.",
 			"openSoon": "Die Sitzung läuft. Die Gruppenleitung weiß, dass Sie warten, und lässt Sie gleich herein."
 		}
 	},
@@ -2336,6 +2339,8 @@
 		"supervisionEnabledDescription": "{{name}} wurde als Supervisor-Berater:in zu diesem Chat hinzugefügt.",
 		"supervisionDisabledTitle": "Supervision beendet!",
 		"supervisionDisabledDescription": "{{name}} wurde als Supervisor-Berater:in aus diesem Chat entfernt.",
+		"supervisionEnabledDescriptionNoName": "Eine Supervision wurde zu diesem Chat hinzugefügt.",
+		"supervisionDisabledDescriptionNoName": "Eine Supervision wurde aus diesem Chat entfernt.",
 		"today": "Heute",
 		"tomorrow": "Morgen",
 		"unread": "ungelesen",
@@ -2421,6 +2426,7 @@
 			"sent": "Gesendet"
 		},
 		"appointmentNotice": {
+			"groupUpdated": "Gruppentermin geändert · {{modality}}",
 			"title": {
 				"created": "Termin vereinbart",
 				"moved": "Termin verschoben",
@@ -2442,6 +2448,10 @@
 		},
 		"supervisionChangedTitle": "Supervision gewechselt",
 		"supervisionChangedDescription": "{{name}} supervidiert diesen Chat jetzt anstelle von {{from}}.",
+		"supervisionActive": {
+			"title": "Eine Supervisor:in liest mit",
+			"description": "In dieser Beratung liest bei {{agencyName}} eine erfahrene Supervisor:in mit. Das gehört zur Arbeitsweise der Beratungsstelle und dient Ihrer Sicherheit. Sie schreibt Ihnen nicht und ist im Chat nicht sichtbar; sie unterstützt Ihre Berater:in fachlich. Mehr dazu finden Sie in den Datenschutzhinweisen der Beratungsstelle."
+		},
 		"supervisionChangedReason": "Grund: {{reason}}",
 		"appointmentReminder": {
 			"menu": "Erinnerung einstellen",
@@ -2930,6 +2940,8 @@
 			"unreadFilter": "Ungelesen",
 			"mentionsFilter": "Erwähnungen",
 			"openCalendar": "Zum Kalender",
+			"openAddonApp": "{{title}} öffnen",
+			"openAddon": "Öffnen",
 			"showPreview": "Chat-Vorschau anzeigen",
 			"showDetails": "Details anzeigen",
 			"next": "Nächste Benachrichtigung",
@@ -5201,6 +5213,10 @@
 			"input": {
 				"note": "Nachrichten, die Sie hier senden, sind nur für Berater:innen sichtbar."
 			}
+		},
+		"announcement": {
+			"newMessage": "Neue Nachricht von {{name}}: {{text}}",
+			"newMessageNoText": "Neue Nachricht von {{name}}"
 		}
 	},
 	"sessionList": {
@@ -5414,7 +5430,59 @@
 					"taken": "Diese Zeit ist inzwischen belegt. Lehnen Sie die Anfrage ab oder schlagen Sie im Chat eine andere Zeit vor.",
 					"failed": "Das hat nicht geklappt. Bitte versuchen Sie es noch einmal."
 				},
-				"menu": "Terminmenü"
+				"menu": "Terminmenü",
+				"menuItems": {
+					"label": "Termin",
+					"comingSoon": "(kommt bald)",
+					"withdraw": {
+						"title": "Anfrage zurückziehen",
+						"description": "Diese Terminanfrage zurückziehen."
+					},
+					"confirm": {
+						"title": "Termin bestätigen",
+						"description": "Die angefragte Zeit wird verbindlich."
+					},
+					"decline": {
+						"title": "Termin ablehnen",
+						"description": "Die Anfrage wird abgelehnt."
+					},
+					"askerReminder": {
+						"title": "Erinnerung",
+						"description": "Vor dem Termin erinnert werden"
+					},
+					"cancelGroupDate": {
+						"title": "Gruppentermin absagen",
+						"description": "Nur diesen Termin absagen"
+					},
+					"cancelOneToOne": {
+						"title": "1:1 absagen",
+						"description": "Diesen Beratungstermin absagen."
+					},
+					"reminder": {
+						"title": "Erinnerung einstellen",
+						"description": "Wie früh und wie aufdringlich"
+					},
+					"editGroupDate": {
+						"title": "Diesen Termin bearbeiten",
+						"description": "Nur dieser Termin, nicht die Serie"
+					},
+					"reschedule": {
+						"title": "Termin verschieben",
+						"description": "Neuen Zeitpunkt wählen."
+					},
+					"cancel": {
+						"title": "Termin absagen",
+						"description": "Nur diesen Termin absagen."
+					},
+					"duplicate": {
+						"title": "Als Einzeltermin duplizieren",
+						"description": "Diesen Termin einzeln übernehmen."
+					},
+					"configure": {
+						"title": "Gruppe konfigurieren",
+						"description": "Thema, Zeitplan und Moderation ändern."
+					}
+				}
 			}
 		},
 		"draft": {
@@ -5664,6 +5732,20 @@
 			},
 			"title": "Schützen Sie Ihr Konto"
 		},
+		"remove": {
+			"copy": {
+				"app": "Bitte bestätigen Sie, dass Sie es sind: Geben Sie Ihr Passwort und den aktuellen Code aus Ihrer Authenticator-App ein.",
+				"email": "Bitte bestätigen Sie, dass Sie es sind: Geben Sie Ihr Passwort ein. Danach senden wir Ihnen einen Code an Ihre E-Mail-Adresse.",
+				"emailSent": "Wir haben Ihnen einen Code an Ihre E-Mail-Adresse gesendet. Bitte geben Sie ihn zusammen mit Ihrem Passwort ein."
+			},
+			"error": {
+				"rejected": "Das Passwort oder der Code ist nicht korrekt. Bitte versuchen Sie es erneut.",
+				"tooMany": "Zu viele Versuche. Bitte warten Sie eine Weile und versuchen Sie es später erneut."
+			},
+			"password": "Passwort",
+			"sendCode": "Code senden",
+			"title": "Zwei-Faktor-Authentifizierung deaktivieren"
+		},
 		"setupDialog": {
 			"action": {
 				"back": "Zurück",
@@ -5743,6 +5825,7 @@
 				"disable": "Die Zwei-Faktor-Authentifizierung konnte nicht deaktiviert werden.",
 				"emailSend": "Der E-Mail-Code konnte nicht gesendet werden. Bitte versuchen Sie es erneut.",
 				"emailSetup": "Die E-Mail-Authentifizierung konnte nicht bestätigt werden. Bitte versuchen Sie es erneut.",
+				"factorActive": "Es ist noch eine andere Methode aktiv. Bitte deaktivieren Sie diese zuerst und richten Sie dann die neue ein.",
 				"invalidCode": "Bitte geben Sie einen gültigen sechsstelligen Code ein.",
 				"invalidEmail": "Bitte geben Sie eine gültige E-Mail-Adresse ein.",
 				"precondition": "Diese E-Mail-Adresse wird bereits verwendet. Bitte wählen Sie eine andere Adresse oder nutzen Sie die App.",
@@ -5963,9 +6046,6 @@
 			"duration": "Dauer: {{duration}}"
 		},
 		"button": {
-			"answerCall": "Video-Call annehmen",
-			"answerVideoCall": "Video-Call annehmen",
-			"rejectCall": "Video-Call ablehnen",
 			"startCall": "Audio-Call starten",
 			"startVideoCall": "Video-Call starten"
 		},
@@ -6008,16 +6088,10 @@
 			"nextRequested": "Ihr angefragter Termin"
 		},
 		"incomingCall": {
-			"description": "ruft an...",
 			"ignored": "hat versucht Sie zu erreichen.",
 			"rejected": {
 				"prefix": "Sie haben versucht",
 				"suffix": "zu erreichen."
-			},
-			"unsupported": {
-				"button": "Hilfe öffnen",
-				"description": "{{username}} versucht Sie anzurufen",
-				"hint": "Ihr Browser erfüllt nicht die notwendigen Sicherheitsanforderungen. Bitte verwenden Sie einen anderen Browser, damit Sie an Video-Calls teilnehmen können."
 			}
 		},
 		"info": "Anrufinformation",
@@ -7847,19 +7921,12 @@
 			},
 			"soundOn": "Klang an",
 			"soundOff": "Klang aus",
-			"soundOptions": "Klang und Ansage",
+			"soundOptions": "Klang und Töne",
 			"wind": "Atemwind · Weicher Hall",
-			"voice": "Atemphasen ansagen",
-			"voiceHint": "Mit der Stimme Ihres Geräts",
-			"voiceMissing": "Auf diesem Gerät ist keine Ansage verfügbar.",
-			"voiceCue": {
-				"0": "Einatmen",
-				"1": "Halten",
-				"2": "Ausatmen",
-				"3": "Pause"
-			},
+			"phaseTone": "Atemphasen mit Ton",
+			"phaseToneHint": "Ein leiser Ton bei jedem Wechsel",
+			"phaseToneMissing": "Auf diesem Gerät gibt es keinen Ton.",
 			"audioError": "Klang ist gerade nicht verfügbar. Sie können ohne Klang weiteratmen.",
-			"voiceError": "Die Ansage ist nicht verfügbar. Der Atemwind begleitet Sie weiter.",
 			"words": {
 				"serenity": "Gelassenheit",
 				"courage": "Mut",
@@ -7969,17 +8036,15 @@
 		"queue": {
 			"asleep": "Schläft · Platz noch {{time}}",
 			"inactiveTitle": "Inaktiv – andere kommen jetzt vor Ihnen dran",
-			"inactiveSpeech": "Achtung: Sie wurden in der Warteschlange auf inaktiv geschaltet, weil Sie die Seite verlassen haben. Solange Sie inaktiv sind, kommen andere vor Ihnen dran. Kommen Sie innerhalb von 15 Minuten zurück, dann behalten Sie Ihren Platz.",
 			"lastMinuteTitle": "Noch 1 Minute – sonst werden Sie abgemeldet",
-			"lastMinuteSpeech": "Noch eine Minute. Bitte kommen Sie jetzt zurück. Sonst wird Ihr Zugang gelöscht und Sie müssen sich neu registrieren.",
 			"backActive": "Sie sind wieder aktiv. Ihr Platz in der Warteschlange wurde gehalten.",
 			"readyTitle": "Gespräch bereit – bitte beitreten",
-			"readySpeech": "Ihr Gespräch ist bereit. Bitte treten Sie jetzt dem Live-Chat bei.",
 			"expiredNotice": "Sie waren zu lange inaktiv. Ihr Zugang wurde gelöscht. Bitte registrieren Sie sich neu.",
 			"expiredNoticeClose": "Schließen",
 			"idlePingTitle": "Sind Sie noch da?",
 			"idlePing": "Sind Sie noch da? In 30 Sekunden wird Ihr Platz in der Warteschlange inaktiv geschaltet, dann kommen andere vor Ihnen dran. Nach 15 Minuten ohne Aktivität wird Ihr Zugang gelöscht. Tippen oder klicken Sie, um aktiv zu bleiben.",
 			"idleInactive": "Achtung: Sie wurden in der Warteschlange auf inaktiv geschaltet, weil Sie drei Minuten lang nichts auf der Seite getan haben. Solange Sie inaktiv sind, kommen andere vor Ihnen dran. Ihr Platz bleibt noch {{minutes}} Minuten reserviert, danach wird Ihr Zugang gelöscht. Tippen oder klicken Sie, um wieder aktiv zu werden.",
+			"idleLastMinute": "Noch eine Minute. Bitte kommen Sie jetzt zurück. Sonst wird Ihr Zugang gelöscht und Sie müssen sich neu registrieren.",
 			"soundOff": "Töne aus",
 			"soundOn": "Töne an"
 		},
@@ -8052,6 +8117,11 @@
 			"endsCurrent": "Wenn Sie annehmen, endet Ihr Gespräch mit {{name}}.",
 			"answerAndEnd": "Beenden und annehmen",
 			"backToCall": "Zurück zur großen Ansicht",
+			"moveGrip": "Anruf verschieben",
+			"move": "Verschieben",
+			"moveMenuHint": "Dann mit den Pfeiltasten, Enter legt ab.",
+			"moveHint": "Anruf wird verschoben. Pfeiltasten bewegen den Anruf, Enter legt ihn ab, Escape stellt ihn zurück.",
+			"placed": "Anruf abgelegt.",
 			"speaking": "{{name}} spricht",
 			"dockLabel": "Gespräch mit {{name}}",
 			"cameraHint": "Der Ton läuft weiter.",
@@ -8788,6 +8858,44 @@
 		"fromCalendarPopup": "Termin aus dem Kalender: {{range}}"
 	},
 	"calendar": {
+		"groupAppointment": {
+			"label": "Gemeinsamer Termin",
+			"createTitle": "Neuer gemeinsamer Termin",
+			"editTitle": "Gemeinsamen Termin bearbeiten",
+			"description": "Ein Termin mit mehreren Ratsuchenden.",
+			"participants": "Eingeladen ({{count}})",
+			"participantsHeading": "Eingeladene Personen und ihre Antworten",
+			"privacy": "Jede Person bekommt ihre eigene Einladung und sieht nicht, wer noch eingeladen ist.",
+			"peopleLocked": "Die eingeladenen Personen lassen sich nicht ändern. Um andere einzuladen, sagen Sie diesen Termin ab und legen Sie einen neuen an.",
+			"titleLabel": "Titel (optional)",
+			"onsiteOnly": "Ihr Träger hat digitale gemeinsame Termine noch nicht freigegeben. Möglich ist nur ein Termin vor Ort.",
+			"answersReset": "Nach dieser Änderung werden alle erneut um eine Antwort gebeten.",
+			"created": "Gemeinsamer Termin angelegt",
+			"invitedNote": "Sie sind eingeladen. Bitte nehmen Sie an oder lehnen Sie ab.",
+			"acceptedNote": "Sie haben zugesagt. Treten Sie bei, sobald der Termin beginnt.",
+			"unknownPerson": "Ratsuchende Person",
+			"addPerson": "Ratsuchende Person hinzufügen",
+			"caseSelection": "Ein gemeinsamer Termin ist nur mit Ratsuchenden möglich, die jeweils eine Beratung haben, in der Termine möglich sind.",
+			"pickError": "Bitte mindestens zwei ratsuchende Personen wählen.",
+			"caseLabel": "Beratung mit {{name}}",
+			"caseHint": "{{name}} hat mehrere Beratungen. Bitte wählen Sie die, in der die Einladung ankommen soll.",
+			"cancelSub": "Jede eingeladene Person bekommt eine Nachricht",
+			"joinSub": "Zustimmen und den verschlüsselten Raum öffnen",
+			"noticeFailed": "Die Nachricht zum Termin konnte an {{count}} von {{total}} Personen nicht gesendet werden.",
+			"join": {
+				"title": "Gemeinsamem Termin beitreten",
+				"heading": "Bevor Sie beitreten",
+				"subtitle": "Der Termin findet in einem verschlüsselten Raum statt, den nur die eingeladenen Personen betreten können.",
+				"consent": "Ich bin einverstanden, dass die anderen Teilnehmenden dieses Termins meinen Benutzernamen im Raum sehen.",
+				"missing": "Ohne Ihre Zustimmung können Sie diesem Termin nicht beitreten.",
+				"button": "Beitreten",
+				"waiting": "Die Beratungsperson hat den Raum noch nicht geöffnet. Bitte warten Sie: Sie treten bei, sobald er offen ist.",
+				"waitingButton": "Warten auf die Beratungsperson",
+				"notStarted": "Der Termin hat noch nicht begonnen. Bitte versuchen Sie es zur Startzeit erneut.",
+				"ended": "Der Termin ist vorbei.",
+				"failed": "Der Raum konnte nicht geöffnet werden. Bitte versuchen Sie es erneut."
+			}
+		},
 		"bandLoading": "Wird geladen: {{names}}",
 		"colleagueLoadingShort": "wird geladen …",
 		"zoomOut": "Herauszoomen",
@@ -8931,13 +9039,7 @@
 			"menu": "Alarm vor dem Termin",
 			"armedLabel": "Alarm ist an",
 			"beep": "Ton-Alarm",
-			"beepHint": "Piept jede Minute, in der letzten Minute alle 5 Sekunden",
-			"voice": "Ansage",
-			"voiceHint": "Sagt die Minuten an: „Noch 3 Minuten“",
-			"off": "Alarm aus",
-			"speak_one": "Noch {{count}} Minute",
-			"speak_other": "Noch {{count}} Minuten",
-			"speakStart": "Der Termin beginnt jetzt"
+			"beepHint": "Ein leiser Ton 1 Minute vorher und 15 Sekunden vor Beginn"
 		},
 		"blockerMoved": "Sperrzeit verschoben auf {{date}}.",
 		"cancelled": "Termin abgesagt. Die ratsuchende Person wird benachrichtigt.",
@@ -9565,7 +9667,8 @@
 				"asker": "Ratsuchende",
 				"colleague": "Kolleg:innen"
 			},
-			"createCircle": "Gesprächskreis anlegen"
+			"createCircle": "Gesprächskreis anlegen",
+			"createGroupAppointment": "Gemeinsamen Termin anlegen"
 		},
 		"appointmentChanged": "Termin geändert",
 		"retention": {

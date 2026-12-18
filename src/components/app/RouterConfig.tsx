@@ -48,6 +48,7 @@ import {
 import { ToolsList } from '../tools/ToolsList';
 import { OverviewPage } from '../../containers/overview/overview';
 import { NotificationsCenter } from '../notificationsCenter/NotificationsCenter';
+import { hasActivityTimeline } from './activityTimelineAccess';
 import { DraftsCenter } from '../draftsCenter/DraftsCenter';
 import { lazyWithReload } from '../../utils/chunkLoadRecovery';
 import {
@@ -135,12 +136,7 @@ export const RouterConfigUser = (
 				}
 			},
 			{
-				condition: (userData) => {
-					return !hasUserAuthority(
-						AUTHORITIES.ASKER_DEFAULT,
-						userData
-					);
-				},
+				condition: hasActivityTimeline,
 				to: '/notifications',
 				icon: NavActivityIcon,
 				iconHover: NavActivityIconHover,
@@ -250,6 +246,10 @@ export const RouterConfigUser = (
 		],
 		profileRoutes: [
 			{
+				// Frank (11 Dec, #2934): advice seekers have no Activity Timeline.
+				// Without the route a typed URL falls to the catch-all, which
+				// opens their chats.
+				condition: hasActivityTimeline,
 				path: '/notifications',
 				exact: true,
 				component: NotificationsCenter

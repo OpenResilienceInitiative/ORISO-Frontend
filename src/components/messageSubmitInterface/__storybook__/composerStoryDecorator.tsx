@@ -143,6 +143,10 @@ export const buildMockActiveSession = (
 		...overrides
 	}) as any;
 
+/**
+ * A self-help group / event chat (ADR-006 SELF_HELP): the one chat type with
+ * the recipient picker. Explicit `conversationType`, as UserService sends it.
+ */
 export const buildMockGroupSession = () =>
 	({
 		rid: null,
@@ -155,6 +159,7 @@ export const buildMockGroupSession = () =>
 			agencyId: 101,
 			assignedAgencies: [],
 			consultingType: 2,
+			conversationType: 'SELF_HELP',
 			duration: 60,
 			matrixRoomId: '!storybook-group:example.org',
 			hintMessage: '',
@@ -178,6 +183,23 @@ export const buildMockGroupSession = () =>
 		},
 		consultant: storybookConsultant
 	}) as any;
+
+/**
+ * The internal colleagues chat ("Nachricht an die Kolleg:innen", ADR-006
+ * INTERNAL_GROUP): a group chat without a recipient picker.
+ */
+export const buildMockInternalGroupSession = () => {
+	const session = buildMockGroupSession();
+	session.item = {
+		...session.item,
+		id: 9002,
+		conversationType: 'INTERNAL_GROUP',
+		matrixRoomId: '!storybook-internal:example.org',
+		moderators: [],
+		topic: 'Interna Team Springfield'
+	};
+	return session;
+};
 
 /**
  * Room membership for the group story — drives the real recipient split

@@ -1585,6 +1585,8 @@ export const GroupCallWidget: React.FC = () => {
 					onHangUp={handleEndCall}
 					onExpand={() => setIsMinimized(false)}
 					autoFocus
+					// Where it was moved stays for this call (#2908).
+					positionKey={joinMediaCallKey ?? undefined}
 				/>
 			)}
 			<div

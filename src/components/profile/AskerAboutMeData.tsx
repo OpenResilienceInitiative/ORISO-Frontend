@@ -1,11 +1,6 @@
 import * as React from 'react';
 import { useCallback, useContext, useMemo, useRef, useState } from 'react';
-import {
-	apiDeleteTwoFactorAuth,
-	apiPutEmail,
-	FETCH_ERRORS,
-	X_REASON
-} from '../../api';
+import { apiPutEmail, FETCH_ERRORS, X_REASON } from '../../api';
 import { UserDataContext } from '../../globalState';
 import { Button, ButtonItem, BUTTON_TYPES } from '../button/Button';
 import { EditableData } from '../editableData/EditableData';
@@ -16,6 +11,7 @@ import { ReactComponent as CheckIllustration } from '../../resources/img/illustr
 import { ReactComponent as XIllustration } from '../../resources/img/illustrations/x.svg';
 import { apiDeleteEmail } from '../../api/apiDeleteEmail';
 import { TWO_FACTOR_TYPES } from '../twoFactorAuth/twoFactorAuthConstants';
+import { TwoFactorRemoveDialog } from '../twoFactorAuth/TwoFactorRemoveDialog';
 import { Headline } from '../headline/Headline';
 import { useTranslation } from 'react-i18next';
 import { ProfileAvatarChoice } from './ProfileAvatarChoice';
@@ -44,6 +40,10 @@ export const AskerAboutMeData = () => {
 		useState<boolean>(false);
 	const [isEmailNotAvailable, setIsEmailNotAvailable] =
 		useState<boolean>(false);
+	/** The e-mail factor goes first, confirmed with password and code; then this. */
+	const [afterFactorRemoval, setAfterFactorRemoval] = useState<
+		'edit' | 'delete'
+	>();
 
 	const cancelEditButton: ButtonItem = {
 		label: translate('profile.data.edit.button.cancel'),
@@ -219,8 +219,6 @@ export const AskerAboutMeData = () => {
 		deletionInFlight.current = true;
 		setIsRequestInProgress(true);
 		try {
-			// Removing an email must not leave an active factor pointing at it.
-			if (isEmail2faActive) await apiDeleteTwoFactorAuth();
 			await apiDeleteEmail();
 			setEmail(null);
 			setOverlay(overlaySuccess);
@@ -231,7 +229,18 @@ export const AskerAboutMeData = () => {
 			deletionInFlight.current = false;
 			setIsRequestInProgress(false);
 		}
-	}, [isEmail2faActive, overlaySuccess, overlayError, reloadUserData]);
+	}, [overlaySuccess, overlayError, reloadUserData]);
+
+	const handleFactorRemoved = async () => {
+		const next = afterFactorRemoval;
+		setAfterFactorRemoval(undefined);
+		await Promise.resolve(reloadUserData()).catch(() => undefined);
+		if (next === 'delete') {
+			await handleDeleteEmail();
+		} else {
+			setIsEmailDisabled(false);
+		}
+	};
 
 	const handleOverlayAction = (buttonFunction: string) => {
 		switch (buttonFunction) {
@@ -240,19 +249,11 @@ export const AskerAboutMeData = () => {
 					setOverlay(null);
 					return;
 				}
-				const handleConfirm = () => {
-					setIsEmailDisabled(false);
-					setOverlay(null);
-				};
+				setOverlay(null);
 				if (isEmail2faActive) {
-					apiDeleteTwoFactorAuth().then(() => {
-						handleConfirm();
-						reloadUserData().catch((error) => {
-							/* console.log(error); */
-						});
-					});
+					setAfterFactorRemoval('edit');
 				} else {
-					handleConfirm();
+					setIsEmailDisabled(false);
 				}
 				break;
 			case OVERLAY_FUNCTIONS.CLOSE:
@@ -260,7 +261,13 @@ export const AskerAboutMeData = () => {
 				setOverlay(null);
 				break;
 			case OVERLAY_FUNCTIONS.DELETE_EMAIL:
-				void handleDeleteEmail();
+				// Removing an email must not leave an active factor pointing at it.
+				if (isEmail2faActive) {
+					setOverlay(null);
+					setAfterFactorRemoval('delete');
+				} else {
+					void handleDeleteEmail();
+				}
 				break;
 		}
 	};
@@ -360,6 +367,13 @@ export const AskerAboutMeData = () => {
 						{overlay.nestedComponent}
 					</M3Dialog>
 				)}
+			{afterFactorRemoval && (
+				<TwoFactorRemoveDialog
+					type={TWO_FACTOR_TYPES.EMAIL}
+					onCancel={() => setAfterFactorRemoval(undefined)}
+					onRemoved={() => void handleFactorRemoved()}
+				/>
+			)}
 		</div>
 	);
 };

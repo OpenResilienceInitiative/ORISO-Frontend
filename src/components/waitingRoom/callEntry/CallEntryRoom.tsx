@@ -5,6 +5,7 @@ import { Box, Button, Typography } from '@mui/material';
 import { EntryRoomShell } from '../../anonymousChat/entryRoom/EntryRoomShell';
 import { WaitingRoomBar } from '../WaitingRoomBar';
 import { HandoverGateButton } from '../../app/registrationLoader/HandoverGateButton';
+import { CallFab } from '../../call/callFab/CallFab';
 import { ClosingFocal } from '../../transition/closing/closingFocal';
 import { ClosingSwapResult } from '../../transition/closing/playClosingAnimation';
 import { allPasswordCriteriaPass } from '../../registration/accountData/passwordRules';
@@ -688,94 +689,98 @@ export const CallEntryRoom = ({
 					) : undefined
 				}
 			>
-				<Box
-					sx={{ width: '100%' }}
-					data-cy-progress={Math.round(
-						(doneCount / conditions.length) * 100
-					)}
-				>
-					<HandoverGateButton
-						state={
-							waiting
-								? 'queued'
-								: joining
-									? 'entering'
-									: ready
-										? 'ready'
-										: 'preparing'
-						}
-						indeterminate={joining}
-						glow={waiting}
-						progress={
-							joining
-								? undefined
-								: (doneCount / conditions.length) * 100
-						}
-						beforeEnter={mayJoin}
-						/* A press on the closed gate, by click or key, points
+				<Box sx={{ width: '100%' }}>
+					{/* Waiting, the handset turned down sits beside the bar: one
+					    tap to stop waiting, no text link under it (FE#2926). */}
+					<Box
+						sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}
+					>
+						<Box
+							sx={{ flex: 1, minWidth: 0 }}
+							data-cy-progress={Math.round(
+								(doneCount / conditions.length) * 100
+							)}
+						>
+							<HandoverGateButton
+								state={
+									waiting
+										? 'queued'
+										: joining
+											? 'entering'
+											: ready
+												? 'ready'
+												: 'preparing'
+								}
+								indeterminate={joining}
+								glow={waiting}
+								progress={
+									joining
+										? undefined
+										: (doneCount / conditions.length) * 100
+								}
+								beforeEnter={mayJoin}
+								/* A press on the closed gate, by click or key, points
 						   at what is missing (#2842 review). Waiting or
 						   entering, there is nothing to point at: the gate is
 						   simply shut. */
-						onClosedPress={
-							ready || joining || waiting
-								? undefined
-								: () => {
-										setGatePressed(true);
-										// The User-ID field says what is wrong
-										// at once, not only after a blur.
-										setUsernameBlurred(true);
-										if (accountMissing) {
-											setPressTarget(suggestTarget);
-											setSuggestPresses(
-												(presses) => presses + 1
-											);
-										}
-									}
-						}
-						onEnter={() =>
-							onJoin?.({
-								username,
-								password,
-								identity,
-								...(askPostcode ? { postcode } : {})
-							})
-						}
-						closing={closing ?? undefined}
-						label={
-							waiting ? copy.waiting.label : copy.join[modality]
-						}
-						status={
-							waiting
-								? copy.waiting.status
-								: joining
-									? copy.joining
-									: !ready
-										? copy.missing(missing)
-										: turnedDown
-											? copy.turnedDown
-											: waitEnded
-												? copy.waitEnded
-												: copy.allSet
-						}
-						testingAttribute="call-entry-gate"
-					/>
-					{waiting && onStopWaiting && (
-						<Box
-							sx={{
-								display: 'flex',
-								justifyContent: 'center',
-								mt: 2
-							}}
-						>
-							<Button
-								variant="text"
+								onClosedPress={
+									ready || joining || waiting
+										? undefined
+										: () => {
+												setGatePressed(true);
+												// The User-ID field says what is wrong
+												// at once, not only after a blur.
+												setUsernameBlurred(true);
+												if (accountMissing) {
+													setPressTarget(
+														suggestTarget
+													);
+													setSuggestPresses(
+														(presses) => presses + 1
+													);
+												}
+											}
+								}
+								onEnter={() =>
+									onJoin?.({
+										username,
+										password,
+										identity,
+										...(askPostcode ? { postcode } : {})
+									})
+								}
+								closing={closing ?? undefined}
+								label={
+									waiting
+										? copy.waiting.label
+										: copy.join[modality]
+								}
+								status={
+									waiting
+										? copy.waiting.status
+										: joining
+											? copy.joining
+											: !ready
+												? copy.missing(missing)
+												: turnedDown
+													? copy.turnedDown
+													: waitEnded
+														? copy.waitEnded
+														: copy.allSet
+								}
+								testingAttribute="call-entry-gate"
+							/>
+						</Box>
+						{waiting && onStopWaiting && (
+							<CallFab
+								kind="hangup"
+								size="large"
+								label={copy.waiting.stop}
 								onClick={onStopWaiting}
 								data-cy="call-entry-stop-waiting"
-							>
-								{copy.waiting.stop}
-							</Button>
-						</Box>
-					)}
+							/>
+						)}
+					</Box>
 				</Box>
 			</WaitingRoomBar>
 		</EntryRoomShell>

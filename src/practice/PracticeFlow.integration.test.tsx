@@ -3,8 +3,8 @@
  * The REAL practice tours walk through the REAL app shell pieces
  * (tour host, navigation bar, practice surface + sandbox, session
  * containers) exactly as `Routing` wires them. Only Joyride's overlay is
- * captured (as in `ProductTourAdapter.component.test.tsx`) and browser gaps
- * are filled; anchors, routes, advance conditions and events are real.
+ * captured and browser gaps are filled; anchors, routes, advance conditions
+ * and events are real.
  */
 import React from 'react';
 import {
@@ -129,7 +129,7 @@ vi.mock('lottie-web', () => ({
 	}
 }));
 vi.mock('lottie-react', () => ({ default: () => null }));
-// The legacy overlays ("Chat beenden") trap the focus; jsdom has no layout
+// The legacy overlays (e.g. "end chat") trap the focus; jsdom has no layout
 // for focus-trap's tabbable check.
 vi.mock('focus-trap-react', () => ({
 	default: ({ children }: { children: React.ReactNode }) => <>{children}</>
@@ -160,7 +160,7 @@ vi.mock('react-joyride', async () => {
 	};
 });
 
-/** The Einführung: practice where it can run, watch-only elsewhere (FE#2545). */
+/** The introduction: practice where it can run, watch-only elsewhere. */
 const INTRO = 'consultant-walkthrough';
 const SUPERVISION = 'consultant-practice-supervision';
 const LIVE_CHAT = 'consultant-live-chat';
@@ -169,8 +169,8 @@ const CALENDAR = 'consultant-calendar';
 const CALENDAR_ROUTE = '/booking/events';
 const TIMELINE = 'consultant-timeline';
 const TIMELINE_ROUTE = '/notifications';
-/** The counsellor's real Beratungsstelle (the fixture's), read by the shell. */
-/** The counsellor's own Beratungsstellen, as the create entry reads them. */
+/** The counsellor's real counselling centre (the fixture's), read by the shell. */
+/** The counsellor's own counselling centres, as the create entry reads them. */
 const REAL_AGENCIES_URL = /^\/service\/agencies\/(\d+(?:,\d+)*)$/;
 const SECOND_AGENCY = { id: 4712, name: 'Zweite echte Beratungsstelle' };
 const HELP_ROUTE = '/profile/hilfe/rundgaenge';
@@ -196,7 +196,7 @@ interface NetworkCall {
 	practising?: boolean;
 }
 const network: NetworkCall[] = [];
-/** The Beratungsstelle's own settings in its real read; none by default. */
+/** The counselling centre's own settings in its real read; none by default. */
 let realAgencySettings: Record<string, unknown> | undefined;
 const networkFetch = vi.fn(
 	async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -214,8 +214,8 @@ const networkFetch = vi.fn(
 			status,
 			practising: getPracticeSnapshot().status !== 'inactive'
 		});
-		// A real read the create entry needs: the Beratungsstelle's own
-		// settings, without policies, so the Träger's flags decide.
+		// A real read the create entry needs: the counselling centre's own
+		// settings, without policies, so the tenant's flags decide.
 		const agencyIds =
 			method === 'GET' && REAL_AGENCIES_URL.exec(new URL(url).pathname);
 		if (agencyIds) {
@@ -307,16 +307,16 @@ const renderApp = ({
 	practiceArea = true,
 	width = 1440,
 	strictMode = false,
-	/** Gesprächskreise on, and the counsellor may create and start one. */
+	/** Discussion circles on, and the counsellor may create and start one. */
 	groupCircle = false,
 	/** Only the circle format: the create flow skips its format picker. */
 	circleOnly = false,
-	/** A second Beratungsstelle: the circle settings preselect none. */
+	/** A second counselling centre: the circle settings preselect none. */
 	twoAgencies = false,
 	liveChatViaSidebar = false,
 	/** More tenant flags, e.g. calls switched off. */
 	tenantFlags = {} as Record<string, boolean>,
-	/** The counsellor's own auto-start switch for the Einführung. */
+	/** The counsellor's own auto-start switch for the introduction. */
 	walkThroughEnabled = false
 } = {}) => {
 	const settings = {
@@ -433,8 +433,7 @@ const renderApp = ({
 						),
 						// The shell as `Routing` wires it, below `PracticeLayer`.
 						// The app's modal stack (`ModalProvider` in the global
-						// state) carries the legacy confirmations, e.g. "Chat
-						// beenden".
+						// state) carries the legacy confirmations, e.g. "end chat".
 						<ModalProvider>
 							<PracticeLayer>
 								<Walkthrough />
@@ -487,7 +486,7 @@ const renderApp = ({
 		wrapper: strictMode ? React.StrictMode : undefined
 	});
 	const resize = (viewportWidth: number) => view.rerender(app(viewportWidth));
-	/** Starts a tour from its real card in Help → Rundgänge. */
+	/** Starts a tour from its real card in Help → Tours. */
 	const start = async (tourId: string) => {
 		const title = [...frontendTours, ...practiceHostedTours].find(
 			(tour) => tour.id === tourId
@@ -752,8 +751,8 @@ const expectRealAvailabilityUntouched = (before: unknown) => {
 };
 
 /**
- * The Einführung (FE#2545) up to the open practice enquiry: the intro, the
- * Anfragen list, then a click on the practice enquiry.
+ * The introduction up to the open practice enquiry: the intro, the
+ * enquiries list, then a click on the practice enquiry.
  */
 const openThePracticeEnquiry = async () => {
 	// 1: welcome, in practice; Next.
@@ -762,7 +761,7 @@ const openThePracticeEnquiry = async () => {
 	expect(uiVersionSwitch()).toBeNull();
 	pressNext(0);
 
-	// 2: the real Anfragen list holds the practice enquiry only; Next.
+	// 2: the real enquiries list holds the practice enquiry only; Next.
 	await expectStep(1);
 	expect(route()).toBe(PRACTICE_ENQUIRIES_ROUTE);
 	await waitFor(
@@ -791,7 +790,7 @@ const openThePracticeEnquiry = async () => {
 	});
 };
 
-/** The Einführung from the accept (step 4) to the archive (step 8). */
+/** The introduction from the accept (step 4) to the archive (step 8). */
 const acceptAnswerAndLookAround = async () => {
 	// 4: the real accept button; click it.
 	const accept = await expectStep(3);
@@ -803,7 +802,7 @@ const acceptAnswerAndLookAround = async () => {
 		SLOW
 	);
 
-	// 5: the Erstantwort and the asker's message above the composer; the
+	// 5: the first response and the asker's message above the composer; the
 	// reply is answered by the script.
 	await expectStep(4);
 	await waitFor(
@@ -831,7 +830,7 @@ const acceptAnswerAndLookAround = async () => {
 	);
 	pressNext(5);
 
-	// 7: "Meine Beratungen" now holds the accepted practice case; Next.
+	// 7: "My consultations" now holds the accepted practice case; Next.
 	const sessions = await expectStep(6);
 	expect(route()).toBe('/sessions/consultant/sessionView');
 	await waitFor(
@@ -843,7 +842,7 @@ const acceptAnswerAndLookAround = async () => {
 	);
 	pressNext(6);
 
-	// 8: the real "Archiv" chip, on the practice archive (empty); Next.
+	// 8: the real archive chip, on the practice archive (empty); Next.
 	await expectStep(7);
 	expect(route()).toBe(
 		'/sessions/consultant/sessionView?sessionListTab=archive'
@@ -876,7 +875,7 @@ const progressWrites = () =>
 		.map(({ status }) => status);
 
 /**
- * The tour step's X: the only exit from practice (P0 Übungen). The X calls
+ * The tour step's X: the only exit from practice. The X calls
  * `controls.skip('button_close')`, which Joyride reports as a skipped tour
  * end; this sends that same event shape.
  */
@@ -891,12 +890,12 @@ const closeTour = () =>
 	});
 
 /**
- * The Gesprächskreis flow from the settings on (FE#2545): "Erstellen" makes
- * the circle in memory, the list opens it, the Chat-Info shows participants
- * and the invite actions, "Bearbeiten" saves in memory and the list opens it
- * again; the waiting room's start opens the practice call (D3, revised), the
- * counsellor mutes, turns the camera off, minimises into the dock, expands
- * and leaves, ends the circle with "Chat beenden", and the tour completes.
+ * The discussion circle flow from the settings on: "Create" makes the circle
+ * in memory, the list opens it, the chat info shows participants and the
+ * invite actions, "Edit" saves in memory and the list opens it again; the
+ * waiting room's start opens the practice call, the counsellor mutes, turns
+ * the camera off, minimises into the dock, expands and leaves, ends the
+ * circle with "End chat", and the tour completes.
  * `cameraAllowed: false` refuses camera and microphone like a browser and
  * offers only network speech voices, so Carimat murmurs instead of speaking;
  * `endInCall` closes the tour (its X) while the call is on screen.
@@ -913,7 +912,7 @@ const createOpenStartAndCall = async (
 		endInCall?: boolean;
 	} = {}
 ) => {
-	// The settings card: what "Erstellen" needs is filled in there, inside
+	// The settings card: what "Create" needs is filled in there, inside
 	// the spotlight; then Next.
 	const card = await expectStep(configureIndex);
 	// What Joyride reports when it shows the tooltip (the mock does not):
@@ -937,7 +936,7 @@ const createOpenStartAndCall = async (
 		fireEvent.mouseDown(within(card!).getByRole('combobox'));
 		fireEvent.click(await screen.findByRole('option', { name: agency }));
 	}
-	// "Erstellen" sits in the card, but waits for its own step: a create
+	// "Create" sits in the card, but waits for its own step: a create
 	// here would leave the settings and stop the run at the next step.
 	const createInCard = document.querySelector<HTMLButtonElement>(
 		'[data-tour-target="groupchat-circle-create"]'
@@ -948,7 +947,7 @@ const createOpenStartAndCall = async (
 	await expectStep(configureIndex);
 	pressNext(configureIndex);
 
-	// The real "Erstellen" of the settings; the circle is made in memory.
+	// The real "Create" of the settings; the circle is made in memory.
 	const settingsIndex = configureIndex + 1;
 	const settings = await expectStep(settingsIndex);
 	await waitFor(() => expect(settings!.hasAttribute('disabled')).toBe(false));
@@ -979,8 +978,8 @@ const createOpenStartAndCall = async (
 		SLOW
 	);
 
-	// Before the start: "Weitere Funktionen" → "Informationen & Einstellungen",
-	// the Chat-Info dialog route.
+	// Before the start: "More functions" → "Information & settings",
+	// the chat info dialog route.
 	const info = await expectStep(open + 1);
 	expect(info!.getAttribute('aria-label')).toBe('app.menu');
 	await act(async () => {
@@ -1009,9 +1008,9 @@ const createOpenStartAndCall = async (
 	expect(within(invite!).getByText('groupChat.copy.link.unavailable'));
 	pressNext(open + 3);
 
-	// "Bearbeiten" opens "Chat-Einstellungen": the card first (Next), then
-	// "Speichern" on its own step; the save is answered in memory and leads
-	// back to the list.
+	// "Edit" opens the chat settings: the card first (Next), then "Save" on
+	// its own step; the save is answered in memory and leads back to the
+	// list.
 	const editOpen = await expectStep(open + 4);
 	await act(async () => {
 		fireEvent.click(editOpen!);
@@ -1032,7 +1031,7 @@ const createOpenStartAndCall = async (
 		'[data-tour-target="groupchat-circle-create"]'
 	)!;
 	expect(save.textContent).toContain('groupChat.circle.saveLabel');
-	// Outside the spotlit card and held until its own step, like "Erstellen".
+	// Outside the spotlit card and held until its own step, like "Create".
 	await act(() => new Promise<void>((resolve) => setTimeout(resolve, 0)));
 	expect(save.disabled).toBe(true);
 	pressNext(editIndex);
@@ -1101,7 +1100,7 @@ const createOpenStartAndCall = async (
 			await new Promise<void>((resolve) => setTimeout(resolve, 0));
 		});
 
-	// The waiting room's real "Video-Call starten": it starts the circle in
+	// The waiting room's real "Start video call": it starts the circle in
 	// memory and opens the practice call at once, no second click.
 	const start = await expectStep(reopen + 1);
 	const startButton = within(start!).getByRole('button', {
@@ -1219,7 +1218,7 @@ const createOpenStartAndCall = async (
 		)
 	).toEqual([]);
 
-	// The real "Chat beenden": "Weitere Funktionen", the moderator row, the
+	// The real "End chat": "More functions", the moderator row, the
 	// confirmation; the stop is answered in memory.
 	const stop = await expectStep(reopen + 8);
 	expect(stop!.getAttribute('aria-label')).toBe('app.menu');
@@ -1260,7 +1259,7 @@ const createOpenStartAndCall = async (
 	).toEqual([]);
 };
 
-/** The open "Neuer Eintrag" dialog (or another calendar dialog) by test id. */
+/** The open "New entry" dialog (or another calendar dialog) by test id. */
 const calendarDialog = async (testId: string): Promise<HTMLElement> => {
 	let dialog: HTMLElement | null = null;
 	await waitFor(() => {
@@ -1273,9 +1272,9 @@ const calendarDialog = async (testId: string): Promise<HTMLElement> => {
 };
 
 /**
- * "Neuer Eintrag" on the real calendar: the practice advice seeker is the
- * one conversation to choose; optionally with "Weitere Personen per Link
- * einladen" on. Saved with the dialog's own button.
+ * "New entry" on the real calendar: the practice advice seeker is the one
+ * conversation to choose; optionally with "invite more people by link" on.
+ * Saved with the dialog's own button.
  */
 const selectPracticeCalendarPerson = async (dialog: HTMLElement) => {
 	const picker = within(dialog).getByRole('combobox');
@@ -1338,7 +1337,7 @@ const expectCalendarStayedInPractice = (from: number) =>
 			)
 	).toEqual([]);
 
-/** Supervision (FE#2545) up to the accepted case: steps 1 to 3. */
+/** Supervision up to the accepted case: steps 1 to 3. */
 const toTheAcceptedSupervisionCase = async () => {
 	// 1: what the administration sets up beforehand; Next.
 	await expectStep(0);
@@ -1423,7 +1422,7 @@ const findAndWriteToTheSupervisor = async () => {
 	pressNext(7);
 };
 
-/** Step 9 up to the open dialog: "+" ("Supervisor verwalten"). */
+/** Step 9 up to the open dialog: "+" ("manage supervisors"). */
 const openManageSupervisors = async () => {
 	const add = await expectStep(8);
 	const addLabel = add!.getAttribute('aria-label');
@@ -1448,7 +1447,7 @@ const openManageSupervisors = async () => {
 	);
 };
 
-/** Step 9: "Wechseln" at Robin, Kim, a reason, confirm. */
+/** Step 9: "Switch" at Robin, Kim, a reason, confirm. */
 const replaceRobinWithKim = async () => {
 	const replace = await openManageSupervisors();
 	await afterWorldEvent(PRACTICE_TOUR_EVENTS.supervisorReplaced, async () => {
@@ -1486,7 +1485,7 @@ const replaceRobinWithKim = async () => {
 	);
 };
 
-/** Step 11: ⋮ → "Termin mit Supervisor:in vereinbaren", Telefon, save. */
+/** Step 11: ⋮ → "arrange an appointment with the supervisor", phone, save. */
 const bookAPhoneAppointmentWithTheSupervisor = async (at: number) => {
 	const menu = await expectStep(at);
 	expect(menu!.getAttribute('data-cy')).toBe('panel-call-menu-trigger');
@@ -1542,7 +1541,7 @@ const bookAPhoneAppointmentWithTheSupervisor = async (at: number) => {
 	);
 };
 
-/** The whole Supervision topic tour (FE#2545) with the real controls. */
+/** The whole Supervision topic tour with the real controls. */
 const walkTheSupervisionTour = async ({
 	appointment
 }: {
@@ -1553,7 +1552,7 @@ const walkTheSupervisionTour = async ({
 	await toTheAcceptedSupervisionCase();
 	await findAndWriteToTheSupervisor();
 	await replaceRobinWithKim();
-	// The server's swap notice, drawn by the real message chrome (#2494 *6).
+	// The server's swap notice, drawn by the real message chrome.
 	await waitFor(() => {
 		const panel = document.querySelector<HTMLElement>(
 			'[data-tour-target="supervision-panel"]'
@@ -1619,8 +1618,8 @@ describe('practice flows on the real app shell', () => {
 			await openThePracticeEnquiry();
 			expect(joyride!.steps).toHaveLength(9);
 			expect(getPracticeSnapshot().session?.tourId).toBe(INTRO);
-			// The team chat lives in "Weitere Funktionen" (FE#2491): no team
-			// button beside "Annehmen".
+			// The team chat lives in "More functions": no team button beside
+			// "Accept".
 			await expectStep(3);
 			expect(
 				document.querySelector('[data-cy="enquiry-open-team"]')
@@ -1672,7 +1671,7 @@ describe('practice flows on the real app shell', () => {
 			// The request is kept: it is a run, not a cleared practice launch.
 			expect(app.store.get(tourLaunchRequestAtom)?.tourId).toBe(INTRO);
 
-			// Its second step shows the real Anfragen list.
+			// Its second step shows the real enquiries list.
 			pressNext(0);
 			await expectStep(1);
 			expect(route()).toBe('/sessions/consultant/sessionPreview');
@@ -1690,7 +1689,7 @@ describe('practice flows on the real app shell', () => {
 		120000
 	);
 
-	it('Einführung at 1199px (below the Supervision width) still runs as practice: its controls need fromL only', async () => {
+	it('Introduction at 1199px (below the Supervision width) still runs as practice: its controls need fromL only', async () => {
 		const app = renderApp({ width: 1199 });
 		await app.start(INTRO);
 		await expectStep(0);
@@ -1722,7 +1721,7 @@ describe('practice flows on the real app shell', () => {
 		}
 	);
 
-	it('no auto-start with the switch off; Help starts the practice Einführung by hand', async () => {
+	it('no auto-start with the switch off; Help starts the practice introduction by hand', async () => {
 		const app = renderApp({ walkThroughEnabled: false });
 		await act(() => new Promise<void>((resolve) => setTimeout(resolve, 0)));
 		expect(joyride).toBeNull();
@@ -1736,7 +1735,7 @@ describe('practice flows on the real app shell', () => {
 		);
 	});
 
-	it('Einführung: narrowing the window below fromL ends the practice run, and widening does not restart it', async () => {
+	it('Introduction: narrowing the window below fromL ends the practice run, and widening does not restart it', async () => {
 		const app = renderApp({ width: 1440 });
 		await app.start(INTRO);
 		await expectStep(0);
@@ -1755,7 +1754,7 @@ describe('practice flows on the real app shell', () => {
 		expect(progressWrites()).not.toContain('completed');
 	}, 120000);
 
-	it('a stale launch of the retired card "Übung: Anfrage annehmen" reaches nothing', async () => {
+	it('a stale launch of the retired card "Practice: accept enquiry" reaches nothing', async () => {
 		const app = renderApp();
 		await app.request('consultant-practice-accept');
 		await act(() => new Promise<void>((resolve) => setTimeout(resolve, 0)));
@@ -1816,7 +1815,7 @@ describe('practice flows on the real app shell', () => {
 		expectNothingLeftThePracticeWorld();
 	});
 
-	it('Live chat (FE#2545): availability is switched on in practice only, then a practice live chat waits, is started with the real button, answered and ended', async () => {
+	it('Live chat: availability is switched on in practice only, then a practice live chat waits, is started with the real button, answered and ended', async () => {
 		const app = renderApp();
 		const storageBefore = liveChatStorage();
 		// The Help list starts topic tours by request; there is no card.
@@ -1827,7 +1826,7 @@ describe('practice flows on the real app shell', () => {
 		expect(getPracticeSnapshot().status).toBe('active');
 		pressNext(0);
 
-		// 2: "Bin verfügbar" on the real settings page; switch it on.
+		// 2: "I'm available" on the real settings page; switch it on.
 		await switchPracticeAvailabilityOn(settingsSwitch);
 
 		// 3: switching on landed on the shared queue, the live-chat filter
@@ -1853,7 +1852,7 @@ describe('practice flows on the real app shell', () => {
 			await new Promise<void>((resolve) => setTimeout(resolve, 0));
 		});
 
-		// The real "Chat starten"; it takes the live-chat accept path.
+		// The real "Start chat"; it takes the live-chat accept path.
 		const accept = await expectStep(open + 1);
 		await afterWorldEvent(
 			PRACTICE_TOUR_EVENTS.enquiryAccepted,
@@ -1894,7 +1893,7 @@ describe('practice flows on the real app shell', () => {
 			SLOW
 		);
 
-		// The real "Chat beenden": "Weitere Funktionen", the flyout row,
+		// The real "End chat": "More functions", the flyout row,
 		// the confirmation; the end is answered in memory.
 		const end = await expectStep(open + 3);
 		expect(end!.getAttribute('aria-label')).toBe('app.menu');
@@ -1920,7 +1919,7 @@ describe('practice flows on the real app shell', () => {
 				);
 			});
 		});
-		// The end step waits until the "Chat beendet" dialog is left.
+		// The end step waits until the "chat ended" dialog is left.
 		await expectStep(open + 3);
 		await act(async () => {
 			fireEvent.click(
@@ -2082,8 +2081,8 @@ describe('practice flows on the real app shell', () => {
 
 	it.each([
 		{ twoAgencies: false, agency: undefined, cameraAllowed: true },
-		// Dev: a counsellor of several Beratungsstellen gets none preselected,
-		// and "Erstellen" waits for her choice in the settings card.
+		// A counsellor of several counselling centres gets none preselected, and
+		// "Create" waits for their choice in the settings card.
 		{ twoAgencies: true, agency: SECOND_AGENCY.name, cameraAllowed: false }
 	])(
 		'Gesprächskreis (FE#2545, two agencies: $twoAgencies, camera allowed: $cameraAllowed): the real create flow makes a practice circle, which is opened, prepared in the Chat-Info, edited, started into the practice call, and ended',
@@ -2097,7 +2096,7 @@ describe('practice flows on the real app shell', () => {
 			expect(getPracticeSnapshot().status).toBe('active');
 			pressNext(0);
 
-			// 2: the real "Erstellen" of the counsellor's own list; click it.
+			// 2: the real "Create" of the counsellor's own list; click it.
 			const create = stepIndexOf('groupchat-create-button');
 			const createButton = await expectStep(create);
 			expect(route()).toBe('/sessions/consultant/sessionView');
@@ -2144,7 +2143,7 @@ describe('practice flows on the real app shell', () => {
 		120000
 	);
 
-	it('Gesprächskreis with only the circle format: the picker steps are skipped and the flow still ends at done', async () => {
+	it('Discussion circle with only the circle format: the picker steps are skipped and the flow still ends at done', async () => {
 		const app = renderApp({ groupCircle: true, circleOnly: true });
 		await app.request(GROUP_CIRCLE);
 		await expectStep(0);
@@ -2159,7 +2158,7 @@ describe('practice flows on the real app shell', () => {
 
 		// No format picker, no topic card: the settings open directly, and
 		// the tour goes on at their card. The practice world's only topic is
-		// already chosen there (Dev, 2026-12-03: one topic is preselected).
+		// already chosen there.
 		const card = await expectStep(create + 3);
 		expect(
 			document.querySelector(
@@ -2173,7 +2172,7 @@ describe('practice flows on the real app shell', () => {
 		await createOpenStartAndCall(create + 3);
 	}, 120000);
 
-	it('Gesprächskreis: the tour X during the practice call stops every track and closes the audio', async () => {
+	it('Discussion circle: the tour X during the practice call stops every track and closes the audio', async () => {
 		const app = renderApp({ groupCircle: true, circleOnly: true });
 		await app.request(GROUP_CIRCLE);
 		await expectStep(0);
@@ -2187,7 +2186,7 @@ describe('practice flows on the real app shell', () => {
 		await createOpenStartAndCall(create + 3, { endInCall: true });
 	}, 120000);
 
-	it('Gesprächskreis without the practice area: the explanation tour runs on the real page', async () => {
+	it('Discussion circle without the practice area: the explanation tour runs on the real page', async () => {
 		const app = renderApp({ practiceArea: false, groupCircle: true });
 		await app.request(GROUP_CIRCLE);
 		await expectStep(0);
@@ -2207,7 +2206,7 @@ describe('practice flows on the real app shell', () => {
 		expect(joyride).toBeNull();
 	});
 
-	it('Kalender (FE#2545): the panel, a practice appointment and its call, a Terminlink, a cancel, a Sperrzeit, a lunch break, an absence, the week view and automatic confirmation, all through the real calendar', async () => {
+	it('Calendar: the panel, a practice appointment and its call, an appointment link, a cancel, a blocked time, a lunch break, an absence, the week view and automatic confirmation, all through the real calendar', async () => {
 		writeNewEntryWithDate(counsellor.userId, false);
 		const at = (id: string) =>
 			practiceCalendarTour.steps.findIndex((s) => s.id === id);
@@ -2232,7 +2231,7 @@ describe('practice flows on the real app shell', () => {
 		const practiceStart = network.length;
 		pressNext(0);
 
-		// "Meine Termine" in the navigation comes before any edit.
+		// "My appointments" in the navigation comes before any edit.
 		const nav = await expectStep(at('nav'));
 		expect(route()).toBe(HELP_ROUTE);
 		fireEvent.click(nav!);
@@ -2292,8 +2291,8 @@ describe('practice flows on the real app shell', () => {
 		await expectStep(at('call'));
 		pressNext(at('call'));
 
-		// 5: again, now with "Weitere Personen per Link einladen": the
-		// Terminlink is made in memory and its share dialog opens.
+		// 5: again, now with "invite more people by link": the appointment
+		// link is made in memory and its share dialog opens.
 		const invitation = await expectStep(at('invitation-open'));
 		fireEvent.click(invitation!);
 		await shown('invitation');
@@ -2310,7 +2309,7 @@ describe('practice flows on the real app shell', () => {
 			within(share).getByRole('button', { name: 'app.close' })
 		);
 
-		// 4: "Als Nächstes" lists both; one is cancelled from its menu.
+		// 4: "Up next" lists both; one is cancelled from its menu.
 		const cancel = at('cancel');
 		const upcoming = await expectStep(cancel);
 		const row = await waitFor(() => {
@@ -2342,7 +2341,7 @@ describe('practice flows on the real app shell', () => {
 			}
 		);
 
-		// 5: "Neuer Eintrag" again, tab "Sperrzeit".
+		// 5: "New entry" again, tab "blocked time".
 		const blocker = await expectStep(at('blocker'));
 		await afterWorldEvent(
 			PRACTICE_TOUR_EVENTS.calendarBlockerCreated,
@@ -2364,7 +2363,7 @@ describe('practice flows on the real app shell', () => {
 			}
 		);
 
-		// ⋮ → "Arbeitszeit festlegen": Monday gets a pause, saved.
+		// ⋮ → "set working hours": Monday gets a pause, saved.
 		const hours = await expectStep(at('pause'));
 		await afterWorldEvent(
 			PRACTICE_TOUR_EVENTS.calendarPauseSaved,
@@ -2391,7 +2390,7 @@ describe('practice flows on the real app shell', () => {
 			}
 		);
 
-		// "Neuer Eintrag", tab "Abwesenheit": kept in memory only.
+		// "New entry", tab "absence": kept in memory only.
 		const absence = await expectStep(at('absence'));
 		await afterWorldEvent(
 			PRACTICE_TOUR_EVENTS.calendarAbsenceSaved,
@@ -2417,7 +2416,7 @@ describe('practice flows on the real app shell', () => {
 		await expectStep(at('week'));
 		pressNext(at('week'));
 
-		// ⋮ → Sprechstunden: "Buchungen automatisch bestätigen" on, saved.
+		// ⋮ → office hours: "confirm bookings automatically" on, saved.
 		const settings = await expectStep(at('auto-accept'));
 		await afterWorldEvent(
 			PRACTICE_TOUR_EVENTS.calendarAutoAcceptOn,
@@ -2467,8 +2466,8 @@ describe('practice flows on the real app shell', () => {
 		expectCalendarStayedInPractice(practiceStart);
 	}, 120000);
 
-	it('Kalender where the Beratungsstelle allows no video invitation: the Terminlink step is left out, as the calendar offers none', async () => {
-		// The Träger allows it (unset); the agency's own setting does not.
+	it('Calendar where the counselling centre allows no video invitation: the appointment link step is left out, as the calendar offers none', async () => {
+		// The tenant allows it (unset); the agency's own setting does not.
 		realAgencySettings = { featureDirectInviteVideoEnabled: false };
 		const app = renderApp();
 		await app.request(CALENDAR);
@@ -2513,7 +2512,7 @@ describe('practice flows on the real app shell', () => {
 		}
 	);
 
-	it('Kalender without practice clears a stale request and leaves the ordinary nav usable', async () => {
+	it('Calendar without practice clears a stale request and leaves the ordinary nav usable', async () => {
 		const app = renderApp({ practiceArea: false });
 		await app.request(CALENDAR);
 		await waitFor(() =>
@@ -2532,7 +2531,7 @@ describe('practice flows on the real app shell', () => {
 		expect(getPracticeSnapshot().status).toBe('inactive');
 	});
 
-	it('Zeitstrahl (FE#2545): the newest entry opens and is read, the rest is marked read, another entry opens its conversation, and the practice draft is found, continued and sent', async () => {
+	it('Timeline: the newest entry opens and is read, the rest is marked read, another entry opens its conversation, and the practice draft is found, continued and sent', async () => {
 		const app = renderApp();
 		await app.request(TIMELINE);
 
@@ -2542,7 +2541,7 @@ describe('practice flows on the real app shell', () => {
 		const practiceStart = network.length;
 		pressNext(0);
 
-		// 2: the Zeitstrahl with the practice entries and the draft. The
+		// 2: the timeline with the practice entries and the draft. The
 		// newest entry, the advice seeker's reply, is open and read; Next.
 		await expectStep(1);
 		expect(route()).toBe(TIMELINE_ROUTE);
@@ -2578,7 +2577,7 @@ describe('practice flows on the real app shell', () => {
 		);
 		pressNext(1);
 
-		// 3: "Alle als gelesen markieren" reads the team-chat entry too.
+		// 3: "Mark all as read" reads the team-chat entry too.
 		const markAll = await expectStep(2);
 		await act(async () => {
 			fireEvent.click(markAll!);
@@ -2588,7 +2587,7 @@ describe('practice flows on the real app shell', () => {
 		);
 
 		// 4: the accept entry: its conversation shows beside the list,
-		// under a bar with "Chat öffnen".
+		// under a bar with "Open chat".
 		const entry = await expectStep(3);
 		await act(async () => {
 			fireEvent.click(entry!);
@@ -2602,7 +2601,7 @@ describe('practice flows on the real app shell', () => {
 			);
 		}, SLOW);
 
-		// 5: the "Entwürfe" chip: only the draft is left.
+		// 5: the drafts chip: only the draft is left.
 		const chip = await expectStep(4);
 		await act(async () => {
 			fireEvent.click(chip!);
@@ -2613,13 +2612,13 @@ describe('practice flows on the real app shell', () => {
 			])
 		);
 
-		// 6: the draft entry; its detail names "Chat öffnen".
+		// 6: the draft entry; its detail names "Open chat".
 		const draft = await expectStep(5);
 		await act(async () => {
 			fireEvent.click(draft!);
 		});
 
-		// 7: "Chat öffnen" opens the practice conversation with the draft.
+		// 7: "Open chat" opens the practice conversation with the draft.
 		const open = await expectStep(6);
 		expect(open!.textContent).toContain('notifications.center.open');
 		await act(async () => {
@@ -2664,7 +2663,7 @@ describe('practice flows on the real app shell', () => {
 		).toEqual([]);
 	}, 120000);
 
-	it('Zeitstrahl without the practice area: the explanation tour runs on the real page', async () => {
+	it('Timeline without the practice area: the explanation tour runs on the real page', async () => {
 		const app = renderApp({ practiceArea: false });
 		await app.request(TIMELINE);
 		await expectStep(0);
@@ -2675,9 +2674,9 @@ describe('practice flows on the real app shell', () => {
 		expect(getPracticeNetworkGuard()).toBeFalsy();
 	});
 
-	it('Supervision (FE#2545): accept brings Robin, chip and row icon, a reply in the side room, Robin swapped for Kim, a phone appointment, all in memory', async () => {
+	it('Supervision: accept brings Robin, chip and row icon, a reply in the side room, Robin swapped for Kim, a phone appointment, all in memory', async () => {
 		const app = renderApp();
-		// A topic tour in Help → Rundgänge: started by request, no card.
+		// A topic tour in Help → Tours: started by request, no card.
 		await app.request(SUPERVISION);
 		await walkTheSupervisionTour({ appointment: true });
 	}, 120000);
@@ -2721,14 +2720,7 @@ describe('practice flows on the real app shell', () => {
 		expect(progressWrites()).toEqual([]);
 	});
 
-	it('Supervision launches as practice at its real breakpoint (1200px)', async () => {
-		const app = renderApp({ width: 1200 });
-		await app.request(SUPERVISION);
-		await expectStep(0);
-		expect(getPracticeSnapshot().status).toBe('active');
-	}, 120000);
-
-	it('Supervision: narrowing below 1200px ends the practice run, and widening does not restart it', async () => {
+	it('Supervision launches as practice at its real breakpoint (1200px); narrowing below 1200px ends the practice run, and widening does not restart it', async () => {
 		const app = renderApp({ width: 1200 });
 		await app.request(SUPERVISION);
 		await expectStep(0);
@@ -2831,7 +2823,7 @@ describe('practice flows on the real app shell', () => {
 		expect(window.fetch).toBe(networkFetch);
 		expectNothingLeftThePracticeWorld();
 	}, 120000);
-	it('release flag off: no practice registry lookup, no sandbox; the Einführung started from Help runs watch-only', async () => {
+	it('release flag off: no practice registry lookup, no sandbox; the introduction started from Help runs watch-only', async () => {
 		const lookup = vi.spyOn(practiceHostedTours, 'find');
 		const app = renderApp({ practiceArea: false });
 		await app.start(INTRO);
