@@ -1324,7 +1324,7 @@ export const ArchivedLiveChat: Story = {
 			await canvas.findByText('Dieser Chat wurde beendet')
 		).toBeVisible();
 		await expect(
-			canvas.getByText(/Ein beendeter Live-Chat bleibt im Archiv lesbar/)
+			canvas.getByText(/Ein beendeter Live-Chat bleibt lesbar/)
 		).toBeVisible();
 		// Pressing send neither sends nor re-opens: the text stays and the
 		// ended notice keeps showing.
@@ -1366,7 +1366,7 @@ export const FinishedLiveChat: Story = {
 			await canvas.findByText('Dieser Chat wurde beendet')
 		).toBeVisible();
 		await expect(
-			canvas.getByText(/Ein beendeter Live-Chat bleibt im Archiv lesbar/)
+			canvas.getByText(/Ein beendeter Live-Chat bleibt lesbar/)
 		).toBeVisible();
 		const editor = await waitFor(() => {
 			const node = canvasElement.querySelector<HTMLElement>(
