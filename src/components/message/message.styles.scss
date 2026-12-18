@@ -1081,13 +1081,38 @@ $sender-name-drop: 3px;
 			}
 		}
 
+		// AI image check mark (ADR-019): sits in the same time rail as the
+		// delivery checks; 14px because the face-and-shield glyph is
+		// denser than a check and blurs at the checks' 10px. Approved = brand colour,
+		// like a delivered check; checking = quiet, nothing is cleared yet.
+		// The label carries the meaning, so colour is never the only signal.
+		.messageItem__aiImageCheck {
+			display: inline-flex;
+			align-items: center;
+
+			svg {
+				display: block;
+				height: 14px;
+				width: auto;
+			}
+
+			&--approved svg path {
+				fill: var(--oriso-primary-text, var(--m3-primary, #a5000a));
+			}
+
+			&--checking svg path {
+				fill: var(--m3-on-surface-variant, $tertiary);
+			}
+		}
+
 		&--myMessage {
 			color: $message-outgoing-text;
 			background-color: $message-outgoing-bg;
 			border-color: $message-outgoing-bg;
 
 			.messageItem__messageTime,
-			.messageItem__deliveryStatus svg path {
+			.messageItem__deliveryStatus svg path,
+			.messageItem__aiImageCheck--approved svg path {
 				color: var(--m3-on-primary-fixed-variant, #930008);
 				fill: currentColor;
 			}

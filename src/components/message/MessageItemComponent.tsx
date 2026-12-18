@@ -82,6 +82,7 @@ import { MessageHtml } from './MessageHtml';
 import type { MediaCheckState } from './MessageAttachment';
 import { passageReplyAudioAttachment } from '../../utils/matrixTimelineEventFormatter';
 import type { ChatAttachment, ChatFile } from './chatAttachmentTypes';
+import { AiImageCheckBadge, type AiImageCheckState } from './AiImageCheckBadge';
 import { getModality, Modality } from '../session/getModality';
 import {
 	isPublishableCounsellorName,
@@ -306,6 +307,11 @@ export interface MessageItem {
 		messageType: ALIAS_MESSAGE_TYPES;
 	};
 	attachments?: ChatAttachment[];
+	/**
+	 * Set only in rooms where the AI image check applies (ADR-019, Träger ×
+	 * chat type): shows the safety mark next to the delivery checks.
+	 */
+	aiImageCheck?: AiImageCheckState;
 	file?: ChatFile;
 	t:
 		| null
@@ -452,6 +458,7 @@ export const MessageItemComponent = ({
 	username,
 	askerMatrixUserId,
 	attachments,
+	aiImageCheck,
 	file,
 	isNotRead,
 	t,
@@ -2230,6 +2237,9 @@ export const MessageItemComponent = ({
 		>
 			{formatToHHMM(messageTime)}
 			{deliveryStatusInBubble}
+			{aiImageCheck && t !== 'rm' && (
+				<AiImageCheckBadge state={aiImageCheck} />
+			)}
 			{/* Editing (m.replace, #435): marker next to the bubble timestamp. */}
 			{isEdited && (
 				<span
