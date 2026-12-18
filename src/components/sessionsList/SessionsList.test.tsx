@@ -1131,7 +1131,9 @@ describe('SessionsList enquiry pagination', () => {
 			});
 			const roomSignal = vi.mocked(apiGetSessionRoomsByRoomIds).mock
 				.lastCall[1];
-			expect(roomSignal).toBe(getList.mock.calls[1][0].signal);
+			expect(getList.mock.calls[0][0].signal.aborted).toBe(true);
+			expect(getList.mock.calls[1][0].signal.aborted).toBe(false);
+			expect(roomSignal.aborted).toBe(false);
 			await act(async () =>
 				fresh.resolve({
 					sessions: next,
@@ -1167,6 +1169,114 @@ describe('SessionsList enquiry pagination', () => {
 				);
 				expect(row.dataset.queueSeconds).toBe('700');
 			}
+		}
+	);
+
+	it.each([SESSION_LIST_TYPES.ENQUIRY, SESSION_LIST_TYPES.MY_SESSION])(
+		'applies an earlier room removal while paging through %s',
+		async (type) => {
+			vi.useFakeTimers();
+			const first =
+				type === SESSION_LIST_TYPES.ENQUIRY ? anonymous : fixture;
+			const next =
+				type === SESSION_LIST_TYPES.ENQUIRY
+					? second
+					: {
+							...fixture,
+							session: {
+								...fixture.session,
+								id: 42,
+								matrixRoomId: '!next:test'
+							}
+						};
+			const rooms = Promise.withResolvers<{
+				sessions: ListItemInterface[];
+			}>();
+			const lookup = vi
+				.mocked(apiGetSessionRoomsByRoomIds)
+				.mockReset()
+				.mockResolvedValue({ sessions: [] });
+			const page = (row: ListItemInterface, offset: number) => ({
+				sessions: [row],
+				total: 16,
+				count: 1,
+				offset
+			});
+			const pages = vi
+				.mocked(apiGetConsultantSessionList)
+				.mockReset()
+				.mockResolvedValueOnce(page(first, 0))
+				.mockResolvedValueOnce(page(next, 15));
+			await act(async () => {
+				render(
+					<ListTree
+						consultant
+						fetched
+						type={type}
+						chip={
+							type === SESSION_LIST_TYPES.ENQUIRY
+								? 'liveChat'
+								: undefined
+						}
+					>
+						<SessionsDataContext.Consumer>
+							{({ sessions }) => (
+								<output data-testid="stored-ids">
+									{sessions
+										.map((row) => row.session.id)
+										.join(',')}
+								</output>
+							)}
+						</SessionsDataContext.Consumer>
+					</ListTree>
+				);
+			});
+			expect(pages).toHaveBeenCalledTimes(1);
+			expect(lookup).toHaveBeenCalledTimes(1);
+			lookup.mockReturnValueOnce(rooms.promise);
+			await act(async () => {
+				messageEventEmitter.emit({
+					roomId: first.session.matrixRoomId
+				});
+				await vi.advanceTimersByTimeAsync(300);
+			});
+			expect(lookup).toHaveBeenCalledTimes(2);
+			const [ids, signal, current] = lookup.mock.lastCall;
+			expect(ids).toEqual([first.session.matrixRoomId]);
+			expect(current()).toBe(true);
+			expect(pages).toHaveBeenCalledTimes(1);
+			await act(async () => {
+				fireEvent.scroll(
+					screen.getByRole('list', {
+						name: 'sessionList.view.headline'
+					})
+				);
+			});
+			expect(pages.mock.calls.map(([arg]) => arg.offset)).toEqual([
+				0, 15
+			]);
+			const stored = screen.getByTestId('stored-ids');
+			expect(stored.textContent).toBe(
+				[first.session.id, next.session.id].join(',')
+			);
+			await act(async () => rooms.resolve({ sessions: [] }));
+			expect(stored.textContent).toBe(String(next.session.id));
+			expect(signal.aborted).toBe(false);
+
+			pages.mockResolvedValueOnce({
+				sessions: [],
+				total: 0,
+				count: 0,
+				offset: 0
+			});
+			await act(async () => {
+				messageEventEmitter.emit({
+					refreshEnquiryList: type === SESSION_LIST_TYPES.ENQUIRY,
+					refreshSessionList: type === SESSION_LIST_TYPES.MY_SESSION
+				});
+			});
+			expect(signal.aborted).toBe(true);
+			expect(current()).toBe(false);
 		}
 	);
 

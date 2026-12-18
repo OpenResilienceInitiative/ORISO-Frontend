@@ -614,6 +614,7 @@ export const SessionMenu = (props: SessionMenuProps) => {
 					if (removedIds) {
 						sessionsDispatch({
 							type: REMOVE_SESSIONS,
+							isGroup: true,
 							ids: removedIds
 						});
 					}
@@ -651,6 +652,7 @@ export const SessionMenu = (props: SessionMenuProps) => {
 			if (overlayItem === leaveGroupChatSuccessOverlayItem) {
 				sessionsDispatch({
 					type: REMOVE_SESSIONS,
+					isGroup: true,
 					ids: activeSession.item.matrixRoomId
 						? [activeSession.item.matrixRoomId]
 						: [activeSession.item.id]

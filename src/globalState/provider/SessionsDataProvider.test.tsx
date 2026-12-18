@@ -11,6 +11,7 @@ import {
 } from '../interfaces/SessionsDataInterface';
 import {
 	APPEND_ENQUIRY_PAGE,
+	REMOVE_SESSIONS,
 	SessionsDataContext,
 	SessionsDataProvider,
 	UPDATE_SESSIONS
@@ -53,6 +54,69 @@ describe('room updates for a waiting live-chat guest', () => {
 			(row) => row.session.id === incoming.session.id
 		);
 	};
+
+	it('updates a group chat without replacing the session with the same ID', () => {
+		const { result } = renderHook(() => useContext(SessionsDataContext), {
+			wrapper: SessionsDataProvider
+		});
+		const chat = {
+			chat: { id: session.id, matrixRoomId: '!group:test' }
+		} as ListItemInterface;
+		const changed = { ...chat, language: 'de' };
+		act(() => {
+			for (const row of [{ session, queuePresence }, chat, changed]) {
+				result.current.dispatch({
+					type: UPDATE_SESSIONS,
+					sessions: [row]
+				});
+			}
+		});
+		expect(result.current.sessions).toEqual([
+			{ session, queuePresence },
+			changed
+		]);
+	});
+
+	it.each([
+		['session', false],
+		['group chat', true]
+	] as const)(
+		'removes only the %s when both IDs are equal',
+		(_label, isGroup) => {
+			const { result } = renderHook(
+				() => useContext(SessionsDataContext),
+				{
+					wrapper: SessionsDataProvider
+				}
+			);
+			const group = {
+				chat: { id: session.id, matrixRoomId: '!group:test' }
+			} as ListItemInterface;
+			const direct = { session, queuePresence };
+			const [keep, remove] = isGroup ? [direct, group] : [group, direct];
+			act(() => {
+				result.current.dispatch({
+					type: UPDATE_SESSIONS,
+					sessions: [keep, remove]
+				});
+				result.current.dispatch({
+					type: REMOVE_SESSIONS,
+					ids: [session.id],
+					isGroup
+				});
+			});
+			expect(result.current.sessions).toEqual([keep]);
+			act(() => {
+				result.current.dispatch({
+					type: REMOVE_SESSIONS,
+					ids: [
+						isGroup ? session.matrixRoomId : group.chat.matrixRoomId
+					]
+				});
+			});
+			expect(result.current.sessions).toEqual([]);
+		}
+	);
 
 	it('keeps the presence that room lookups omit and updates the room fields', () => {
 		const incoming = { session: { ...session, lastMessage: 'fixture' } };

@@ -215,6 +215,54 @@ describe('apiGetConsultantSessionList', () => {
 			}
 		);
 
+		it.each([
+			['active', undefined],
+			['archived', SESSION_LIST_TAB_ARCHIVE]
+		] as const)(
+			'deduplicates shifting %s pages without conflating chat and session IDs',
+			async (_label, sessionListTab) => {
+				const moved = { session: { id: 1000 }, language: 'de' };
+				const chat = { chat: { id: 1000, matrixRoomId: '!new:test' } };
+				const total = 2002;
+				vi.mocked(fetchData)
+					.mockReset()
+					.mockResolvedValueOnce({ ...first, total })
+					.mockResolvedValueOnce({
+						offset: 1000,
+						count: 1000,
+						total,
+						sessions: [
+							moved,
+							{ chat: { id: 1000, matrixRoomId: '!old:test' } },
+							...Array.from({ length: 998 }, (_, i) => ({
+								session: { id: 1001 + i }
+							}))
+						]
+					})
+					.mockResolvedValueOnce({
+						offset: 2000,
+						count: 2,
+						total,
+						sessions: [chat, { session: { id: 1999 } }]
+					});
+				const result = await apiGetConsultantSessionList({
+					type: SESSION_LIST_TYPES.MY_SESSION,
+					sessionListTab,
+					count: total
+				});
+				expect(requests().map(([, offset]) => offset)).toEqual([
+					0, 1000, 2000
+				]);
+				expect(result.total).toBe(total);
+				expect(result.count).toBe(2000);
+				expect(result.sessions).toHaveLength(2000);
+				expect(result.sessions.slice(999, 1001)).toEqual([moved, chat]);
+				expect(result.sessions.at(-1)).toEqual({
+					session: { id: 1999 }
+				});
+			}
+		);
+
 		it('pages only the longer feed and lets registered rows win across batches', async () => {
 			const registered = { session: guest(1005), source: 'registered' };
 			vi.mocked(fetchData)

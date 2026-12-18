@@ -13,7 +13,8 @@ Format:
 
 ## 2026-12-17 — Check HTTP status during API rollouts
 
-- The enquiry badge uses `fetchData` with `UNSUPPORTED_ROUTE_RESPONSE` for fallback on 404 or 405. A network error can share an error message with a missing route. `CATCH_ALL_WITH_RESPONSE` would also intercept the normal 401 session handling.
+- Context: Enquiry badge rollout and `fetchData`
+- Lesson: Require an actual HTTP 404 or 405 before falling back. Match the status with `UNSUPPORTED_ROUTE_RESPONSE`, since a network error may have the same message and `CATCH_ALL_WITH_RESPONSE` would intercept normal 401 handling.
 
 ## 2026-10-08 — #1213 approved legal hierarchy reconciliation
 

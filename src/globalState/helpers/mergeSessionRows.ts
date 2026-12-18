@@ -33,6 +33,30 @@ export const preserveQueuePresence = (
 	incoming.queuePresence ? incoming : withQueuePresence(previous, incoming);
 
 /**
+ * A live conversation can move between page reads. Keep its first position
+ * and most recent data. Session IDs and group chat IDs are independent.
+ */
+export const mergeSessionRows = (
+	...pages: ListItemInterface[][]
+): ListItemInterface[] => {
+	const rows = new Map<string | ListItemInterface, ListItemInterface>();
+	for (const page of pages) {
+		for (const row of page) {
+			const id = (row.chat ?? row.session)?.id;
+			// Never collapse unrelated rows that have no identifier.
+			const key =
+				id == null ? row : `${row.chat ? 'chat' : 'session'}:${id}`;
+			const previous = rows.get(key);
+			rows.set(
+				key,
+				previous ? preserveQueuePresence(previous, row) : row
+			);
+		}
+	}
+	return Array.from(rows.values());
+};
+
+/**
  * A registered guest can also appear in the live queue, even on a different
  * page. Keep registered fields and the queue's presence in either arrival order.
  * Within one window the API passes the registered feed first.

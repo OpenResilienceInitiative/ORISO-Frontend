@@ -4,7 +4,10 @@ import {
 	SESSION_LIST_TYPES
 } from '../components/session/sessionHelpers';
 import { ListItemsResponseInterface } from '../globalState/interfaces';
-import { mergeEnquiryRows } from '../globalState/helpers/mergeEnquiryRows';
+import {
+	mergeEnquiryRows,
+	mergeSessionRows
+} from '../globalState/helpers/mergeSessionRows';
 import { getAuthenticatedAccountIdentity } from '../utils/authenticatedTenant';
 import {
 	getPracticeListWorld,
@@ -118,7 +121,7 @@ const fetchListWindow = async (
 	const first = await page(offset);
 	if (count <= MAX_LIST_COUNT) return first;
 
-	const sessions = [...first.sessions];
+	const pages = [first.sessions];
 	let { total } = first;
 	for (
 		let start = offset + MAX_LIST_COUNT;
@@ -129,8 +132,12 @@ const fetchListWindow = async (
 		// A later page may have disappeared while the list was loading.
 		total = next?.total ?? start;
 		if (!next || start >= total) break;
-		sessions.push(...next.sessions);
+		pages.push(next.sessions);
 	}
+	// Advance by the requested window above, independent of moving rows.
+	// Enquiries have separate merge rules for the two feeds.
+	const sessions =
+		list === 'enquiry' ? pages.flat() : mergeSessionRows(...pages);
 	return { ...first, count: sessions.length, sessions, total };
 };
 

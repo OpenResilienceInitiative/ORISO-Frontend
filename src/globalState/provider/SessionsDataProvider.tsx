@@ -3,8 +3,9 @@ import { createContext, Dispatch, useReducer } from 'react';
 import { ListItemInterface } from '../interfaces/SessionsDataInterface';
 import {
 	mergeEnquiryRows,
+	mergeSessionRows,
 	preserveQueuePresence
-} from '../helpers/mergeEnquiryRows';
+} from '../helpers/mergeSessionRows';
 import { getChatItemForSession } from '../../components/session/sessionHelpers';
 
 type SessionsDataContextInterface = {
@@ -52,6 +53,8 @@ type UpdateSessionsActionType = {
 type RemoveSessionsActionType = {
 	type: typeof REMOVE_SESSIONS;
 	ids: string[] | number[];
+	/** Numeric IDs are local to either sessions (default) or group chats. */
+	isGroup?: boolean;
 	ready?: boolean;
 };
 
@@ -105,48 +108,25 @@ function reducer(
 				})
 			};
 		}
-		case UPDATE_SESSIONS: {
-			const { sessions } = action;
-			const newSessions = [...state.sessions];
-			(sessions ?? []).forEach((s) => {
-				const newChatItem = getChatItemForSession(s);
-				const index = newSessions.findIndex((s) => {
-					const chatItem = getChatItemForSession(s);
-					return chatItem.id === newChatItem.id;
-				});
-
-				if (index < 0) {
-					newSessions.push(s);
-				} else {
-					newSessions[index] = preserveQueuePresence(
-						newSessions[index],
-						s
-					);
-				}
-			});
-
+		case UPDATE_SESSIONS:
 			return {
 				ready: action.ready ?? state.ready,
-				sessions: newSessions
+				sessions: mergeSessionRows(
+					state.sessions,
+					action.sessions ?? []
+				)
 			};
-		}
 		case REMOVE_SESSIONS: {
-			const { ids } = action;
-			const newSessions = [...state.sessions];
-			(ids ?? []).forEach((id) => {
-				const index = newSessions.findIndex((s) => {
-					const chatItem = getChatItemForSession(s);
-					return chatItem.id === id || chatItem.matrixRoomId === id;
-				});
-
-				if (index >= 0) {
-					newSessions.splice(index, 1);
-				}
-			});
-
+			const ids = new Set<string | number>(action.ids);
 			return {
 				ready: action.ready ?? state.ready,
-				sessions: newSessions
+				sessions: state.sessions.filter((row) => {
+					const item = getChatItemForSession(row);
+					if (!item) return true;
+					if (item.matrixRoomId && ids.has(item.matrixRoomId))
+						return false;
+					return !!row.chat !== !!action.isGroup || !ids.has(item.id);
+				})
 			};
 		}
 		default:

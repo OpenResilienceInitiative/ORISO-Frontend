@@ -44,7 +44,9 @@ Room lookups omit queue presence. A partial update keeps the prior presence only
 
 An exhausted feed contributes no rows even if an old server replays its last page. A temporary anonymous outage can still show usable registered rows. That path logs a fixed message without error details, response headers or body. Without registered rows the outage is a failure, so it cannot clear a previously loaded queue. A genuine 204 while fetching more ends the scan and leaves earlier rows in place. Exact non-aligned windows and stable ordering within a feed require the updated server.
 
-The largest fixed page size in this client is 100. Live refreshes reload every page already displayed. After 67 pages of 15, a refresh needs 1,005 rows per feed. The API accepts up to 1,000 per request. Active sessions, archives and each enquiry feed load 1,000 rows, then five more if that feed has them. The client combines these batches before merging the two enquiry feeds. If rows change between reads, the caller may see a different order on the next refresh.
+The largest fixed page size in this client is 100. Live refreshes reload every page already displayed. After 67 pages of 15, a refresh needs 1,005 rows per feed. The API accepts up to 1,000 per request. Active sessions, archives and each enquiry feed load 1,000 rows, then five more if that feed has them. The client combines these batches before merging the two enquiry feeds. Active and archived lists keep one row per conversation when rows move between batches. The first occurrence fixes its position. Later occurrences provide the current fields. A group chat and a session can have the same numeric ID. The reducer keeps them separate during updates and removals. Room IDs can still identify either kind of conversation.
+
+The server total describes the last response. The client counts distinct returned rows and advances by the requested offset range. The batches do not share a database snapshot. A conversation that moved past a boundary before either page saw it may appear on the next refresh.
 
 ## Access changes during a read
 
@@ -52,7 +54,7 @@ The client checks the signed-in account and tenant before every request in a rea
 
 HTTP 401 or 403 from either list clears the visible rows, queue presence and pagination. A concurrent temporary failure in the other feed cannot hide that denial. An account change notification clears the badge and list even while the role flag stays enabled.
 
-List, count and related room requests supply an ownership check to `fetchData`. A 401 from an obsolete request cannot sign out a newly installed account. Active requests keep the normal session handling. Room lookups use the owning list's cancellation signal. When a list refresh overtakes a room batch, the reducer applies updates and removals only to rows that still match both session ID and Matrix room ID.
+List, count and related room requests supply an ownership check to `fetchData`. A 401 from an obsolete request cannot sign out a newly installed account. Active requests keep the normal session handling. Room requests share a cancellation signal for the lifetime of the list. Loading the next page leaves updates to earlier rooms in flight. Replacing the list, losing access, switching accounts or unmounting cancels the pending room updates. When a list refresh overtakes a room batch, the reducer applies updates and removals only to rows that still match both session ID and Matrix room ID.
 
 The in-memory practice sandbox owns one fictional enquiry with a reserved negative ID and a reserved Matrix room. Only its installed, active fetch can supply that exact pair. The standalone sandbox and the walkthrough use the same check. Unmounting immediately stops the exception, including while cleanup runs. A read that crosses into or out of a practice run aborts before it can mix live and practice data.
 
@@ -69,7 +71,7 @@ The earlier captures use production code from `963b440d6` with the story's mocke
 
 ## Local checks
 
-All 359 focused tests in 17 files passed on Node 22.23.3 with synthetic accounts and responses. They include seven practice flows through the real session screens. A separate local check exercised 504 combinations of offsets, window sizes and unequal feed lengths across 1,196 requests. These checks cover client behavior. They cannot establish production latency or server authorization.
+All 366 focused tests in 17 files passed on Node 22.23.3 with synthetic accounts and responses. They include seven practice flows through the real session screens. A separate local check exercised 504 combinations of offsets, window sizes and unequal feed lengths across 1,196 requests. These checks cover client behavior. They cannot establish production latency or server authorization.
 
 | Failing checks before the change | Passing checks after the change |
 |---|---|
@@ -80,6 +82,9 @@ All 359 focused tests in 17 files passed on Node 22.23.3 with synthetic accounts
 | A delayed missing-room result removed its replacement. Enquiries without valid session IDs reached the merge or the legacy badge. | All 335 tests in the same 16 files passed, including a group chat without a session on the active list. |
 | Positive ID validation rejected the fictional practice enquiry. A late fallback could reach a live list during unmount. | All 150 API and sandbox tests passed, including both enquiry feeds in the standalone and guarded sandbox and the legacy fallback. |
 | An anonymous queue outage exposed synthetic private data in both an error and an HTTP response. | All 25 list API tests passed. The partial result still contained the registered rows and logged only the fixed diagnostic. |
+| A moving window returned 2,002 rows for 2,000 conversations. A chat could replace or remove a session with the same ID. | Active and archived windows return 2,000 distinct rows at offsets 0, 1,000 and 2,000. The reducer updates and removes the intended conversation. |
+| A page request cancelled an earlier room removal in both lists. | The removal now reaches both the enquiry and active lists. A full refresh still invalidates the old room signal. |
+| The navigation test could time out at the same one-second boundary as the refresh. | A controlled clock verifies both the visible count just before the boundary and the disappearance of the badge and notice on the next response. |
 
 Use the repository unit project to repeat the checks.
 

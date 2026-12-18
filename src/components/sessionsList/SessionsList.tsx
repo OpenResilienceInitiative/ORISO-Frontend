@@ -41,7 +41,7 @@ import {
 	NotificationsContext,
 	TopicsContext
 } from '../../globalState';
-import { mergeEnquiryRows } from '../../globalState/helpers/mergeEnquiryRows';
+import { mergeEnquiryRows } from '../../globalState/helpers/mergeSessionRows';
 import {
 	ListItemInterface,
 	STATUS_EMPTY,
@@ -92,6 +92,7 @@ import {
 	isConsultantAccessDenied,
 	subscribeToConsultantAccountChange
 } from '../../api/consultantListAccess';
+import { getPracticeListWorld } from '../../practice/practiceListAccess';
 import { getAuthenticatedAccountIdentity } from '../../utils/authenticatedTenant';
 import { useWatcher } from '../../hooks/useWatcher';
 import { useSearchParam } from '../../hooks/useSearchParams';
@@ -337,6 +338,7 @@ export const SessionsList = ({
 		setIsReloadButtonVisible(true);
 	}, []);
 	const abortController = useRef<AbortController>(null);
+	const roomController = useRef<AbortController>(null);
 	const enquiryRefresh = useRef<{
 		controller: AbortController;
 		promise: Promise<void>;
@@ -511,17 +513,37 @@ export const SessionsList = ({
 	);
 	const { untilL } = useResponsive();
 
-	const invalidateConsultantList = useCallback(() => {
+	const cancelList = useCallback(() => {
 		abortController.current?.abort();
 		abortController.current = null;
+		roomController.current?.abort();
+		roomController.current = null;
 		roomRefreshQueue.current.cancel();
+	}, []);
+
+	// Replacing the list invalidates its rooms. Loading another page only
+	// supersedes the page request, leaving updates to earlier rows in flight.
+	const beginListRequest = useCallback(
+		(offset: number) => {
+			if (offset === 0) cancelList();
+			else abortController.current?.abort();
+			setIsRequestInProgress(true);
+			const controller = new AbortController();
+			abortController.current = controller;
+			return controller;
+		},
+		[cancelList]
+	);
+
+	const invalidateConsultantList = useCallback(() => {
+		cancelList();
 		dispatch({ type: SET_SESSIONS, ready: true, sessions: [] });
 		setCurrentOffset(0);
 		setTotalItems(0);
 		setIsLoading(false);
 		setIsRequestInProgress(false);
 		setIsReloadButtonVisible(false);
-	}, [dispatch]);
+	}, [cancelList, dispatch]);
 
 	useEffect(() => {
 		if (hasUserAuthority(AUTHORITIES.ASKER_DEFAULT, userData)) return;
@@ -661,15 +683,7 @@ export const SessionsList = ({
 			initialID?: string,
 			count?: number
 		): Promise<{ sessions: ListItemInterface[]; total: number }> => {
-			setIsRequestInProgress(true);
-
-			if (abortController.current) {
-				abortController.current.abort();
-			}
-
-			const controller = new AbortController();
-			abortController.current = controller;
-
+			const controller = beginListRequest(offset);
 			return fetchEnquirySessionsWithAutoPage(
 				offset,
 				initialID,
@@ -715,7 +729,11 @@ export const SessionsList = ({
 					}
 				});
 		},
-		[fetchEnquirySessionsWithAutoPage, invalidateConsultantList]
+		[
+			beginListRequest,
+			fetchEnquirySessionsWithAutoPage,
+			invalidateConsultantList
+		]
 	);
 
 	const refetchEnquiryList = useCallback(() => {
@@ -733,10 +751,7 @@ export const SessionsList = ({
 			running.pending = true;
 			return running.promise;
 		}
-		setIsRequestInProgress(true);
-		abortController.current?.abort();
-		const controller = new AbortController();
-		abortController.current = controller;
+		const controller = beginListRequest(0);
 		const request = {
 			controller,
 			promise: Promise.resolve(),
@@ -776,7 +791,13 @@ export const SessionsList = ({
 			}
 		});
 		return request.promise;
-	}, [currentOffset, dispatch, fetchEnquirySessionsWithAutoPage, type]);
+	}, [
+		beginListRequest,
+		currentOffset,
+		dispatch,
+		fetchEnquirySessionsWithAutoPage,
+		type
+	]);
 	useEffect(() => {
 		latestEnquiryRefresh.current = refetchEnquiryList;
 	}, [refetchEnquiryList]);
@@ -935,24 +956,23 @@ export const SessionsList = ({
 			? PATCH_ENQUIRY_ROOMS
 			: UPDATE_SESSIONS;
 
-	// A room lookup belongs to the list that scheduled it.
-	const startRoomLookup = useCallback(
-		(controller = abortController.current) => {
-			const identity = getAuthenticatedAccountIdentity();
-			return {
-				signal: controller?.signal,
-				isCurrent: () =>
-					!controller?.signal.aborted &&
-					controller === abortController.current &&
-					getAuthenticatedAccountIdentity() === identity
-			};
-		},
-		[]
-	);
+	const startRoomLookup = useCallback(() => {
+		const controller = (roomController.current ??= new AbortController());
+		const identity = getAuthenticatedAccountIdentity();
+		const practice = getPracticeListWorld();
+		return {
+			signal: controller.signal,
+			isCurrent: () =>
+				!controller.signal.aborted &&
+				getAuthenticatedAccountIdentity() === identity &&
+				getPracticeListWorld() === practice
+		};
+	}, []);
 
 	const refreshLoadedSessionsWithRoomState = useCallback(
 		(loadedSessions: ListItemInterface[], controller: AbortController) => {
-			const lookup = startRoomLookup(controller);
+			if (controller.signal.aborted) return Promise.resolve();
+			const lookup = startRoomLookup();
 			const rids = (loadedSessions || [])
 				.map(
 					(session) =>
@@ -1132,11 +1152,7 @@ export const SessionsList = ({
 		}
 
 		return () => {
-			if (abortController.current) {
-				abortController.current.abort();
-				abortController.current = null;
-			}
-
+			cancelList();
 			dispatch({
 				type: SET_SESSIONS,
 				sessions: [],
@@ -1145,6 +1161,7 @@ export const SessionsList = ({
 		};
 		/* eslint-disable */
 	}, [
+		cancelList,
 		dispatch,
 		getConsultantSessionList,
 		initialId,
@@ -1290,10 +1307,6 @@ export const SessionsList = ({
 	const roomRefreshQueue = useRef(
 		createRoomRefreshQueue((roomIds) => handleRIDsRef.current(roomIds))
 	);
-	useEffect(() => {
-		const queue = roomRefreshQueue.current;
-		return () => queue.cancel();
-	}, []);
 
 	// #1206: one refetch per burst of messages from rooms this list does not know.
 	const unknownRoomThrottle = useRef(createRefreshThrottle());
