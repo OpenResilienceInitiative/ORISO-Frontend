@@ -236,6 +236,7 @@ import {
 	roomIdForActiveSession,
 	type SupervisionRoomLookup
 } from './supervisionRoomLookup';
+import { supervisionSessionIdOf } from './supervisionSessionId';
 import { apiPatchNotificationActiveView } from '../../api/apiPatchNotificationActiveView';
 import {
 	isNotificationActiveViewRoute,
@@ -480,9 +481,12 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 	// entries). Aside sends are routed here so the client never receives them.
 	const [supervisionRoomLookup, setSupervisionRoomLookup] =
 		useState<SupervisionRoomLookup | null>(null);
+	// ADR-008: supervision is per 1:1 case. A group chat's id is a chat id
+	// from another sequence and may name an unrelated case.
+	const supervisionLookupSessionId = supervisionSessionIdOf(activeSession);
 	const supervisionRoomId = roomIdForActiveSession(
 		supervisionRoomLookup,
-		activeSession.item.id
+		supervisionLookupSessionId
 	);
 	// Hydrate and observe the side room independently of message arrivals.
 	const { users: supervisionRoomUsers } = useMatrixRoomUsers(
@@ -1295,7 +1299,7 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 	// case's side room to the new session.
 	useEffect(() => {
 		let cancelled = false;
-		const lookupSessionId = activeSession.item.id;
+		const lookupSessionId = supervisionLookupSessionId;
 		if (!isSupervisionEnabledForCurrentChat) {
 			setIsSupervisor(false);
 			setSupervisionRoomLookup(null);
@@ -1346,7 +1350,7 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 			cancelled = true;
 		};
 	}, [
-		activeSession.item.id,
+		supervisionLookupSessionId,
 		isConsultantUser,
 		isSupervisionEnabledForCurrentChat,
 		userData.userId,
@@ -3294,6 +3298,10 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 				{
 					askerMatrixUserId: activeSession.item?.askerMatrixUserId,
 					askerDisplayName: clientDisplayName,
+					// The username names the animal, as in the header (#2346).
+					askerUsername:
+						activeSession.user?.username ||
+						(isAskerUser ? userData?.userName : undefined),
 					isSystemUser: isTechnicalMatrixUser,
 					isGroup: Boolean(activeSession.isGroup),
 					moderatorIds: activeSession.item?.moderators
@@ -3337,6 +3345,7 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 			supervisionMarker,
 			sessionSupervisors,
 			isSupervisor,
+			isAskerUser,
 			userData,
 			clientDisplayName
 		]
@@ -5459,7 +5468,7 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 	const supervisionChrome = supervisionPanelChrome({
 		supervisors: sessionSupervisors,
 		supervisorsSessionId: supervisionRoomLookup?.sessionId,
-		activeSessionId: activeSession.item.id,
+		activeSessionId: supervisionLookupSessionId,
 		viewerUserId: userData?.userId,
 		isSupervisor,
 		messageCount: supervisionMessages?.length ?? 0

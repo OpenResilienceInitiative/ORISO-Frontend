@@ -17,15 +17,16 @@ import {
 } from '../../utils/theme/wcagContrast';
 
 /**
- * #1499 item 5. Wired in `CircleSettingsView` after every successful create;
- * the wired flow is the `Create → share dialog` story on the settings stage.
+ * Shown by `CircleSettingsView` after every successful create; the wired flow
+ * is the `Create → share dialog` story on the settings stage.
  *
- * After "Erstellen" on a Gesprächskreis / call this dialog shows the invite link (the existing `/login?gcid=<seriesId>` link that
- * `GroupChatCopyLinks` also copies) with a copy action and every detail the
- * author just chose. Desktop: M3 basic dialog over the create stage. Phone:
- * M3 full-screen dialog; the copy button drops under the field.
+ * After "Erstellen" (Create) on a discussion circle or call, this dialog shows
+ * the invite link (the same `/login?gcid=<seriesId>` link that
+ * `GroupChatCopyLinks` copies) with a copy action and every detail the author
+ * just chose. Desktop: M3 basic dialog over the create stage. Phone: M3
+ * full-screen dialog; the copy button drops under the field.
  *
- * No QR code and no native share button (Frank, #1499 round 2).
+ * No QR code and no native share button, on purpose.
  */
 
 /* A neutral dev-looking host: the real link is built from the host the app
@@ -119,14 +120,28 @@ const copyAndClose: Story['play'] = async ({ canvasElement, args }) => {
 	await expect(args.onClose).toHaveBeenCalled();
 };
 
-/** Video call, desktop: basic dialog over the create stage. */
+const textContrast = (element: HTMLElement) =>
+	wcagContrast(getComputedStyle(element).color, effectiveBackground(element));
+
+/**
+ * Video call, desktop: basic dialog over the create stage. With the default
+ * theme, the copy-link button is the filled primary button.
+ */
 export const VideoCallDesktop: Story = {
 	name: 'Video call · 1440',
 	globals: desktop1440Globals,
-	play: showsLinkAndDetails
+	play: async (context) => {
+		await showsLinkAndDetails?.(context);
+		const dialog = within(
+			await openDialog(context.canvasElement, 'Video-Call angelegt')
+		);
+		await expect(
+			textContrast(dialog.getByRole('button', { name: 'Link kopieren' }))
+		).toBeGreaterThanOrEqual(4.5);
+	}
 };
 
-/** Copy flips the button to "Kopiert"; "Fertig" closes. */
+/** Copy flips the button to "Kopiert" (Copied); "Fertig" (Done) closes. */
 export const CopyLinkInteraction: Story = {
 	name: 'Copy link, then close · 1440',
 	globals: desktop1440Globals,
@@ -164,21 +179,17 @@ export const TextCircleOnce: Story = {
 	}
 };
 
-/** Träger 2 on Dev: a light-blue brand colour (#1499 Dev test). */
+/** The light-blue brand colour of a test organisation on Dev. */
 const TRAEGER_2_SEED = '#b4ddee';
 
-const textContrast = (element: HTMLElement) =>
-	wcagContrast(getComputedStyle(element).color, effectiveBackground(element));
-
 /**
- * Dev test of #1499: with Träger 2's light-blue brand colour the text
- * button "Fertig" read at ~1.2:1. Text drawn in the brand colour now uses
- * the legible `--oriso-primary-text`; "Link kopieren" is a filled primary
- * button (brand colour with on-primary label) instead of the tonal pair
- * that measured 4.46:1 for every Träger.
+ * A light brand colour: text drawn in the colour itself would read at about
+ * 1.2:1, so the "Fertig" (Done) text button uses `--oriso-primary-text`, and
+ * "Link kopieren" (Copy link) is a filled primary button (brand colour with
+ * an on-primary label).
  */
 export const LightBrandColour1440: Story = {
-	name: 'Light brand colour (Träger 2) · 1440',
+	name: 'Light brand colour (organisation 2) · 1440',
 	globals: desktop1440Globals,
 	parameters: { orisoSeed: TRAEGER_2_SEED },
 	play: async ({ canvasElement }) => {
@@ -190,23 +201,9 @@ export const LightBrandColour1440: Story = {
 		).toBeGreaterThanOrEqual(4.5);
 		const copy = dialog.getByRole('button', { name: 'Link kopieren' });
 		await expect(textContrast(copy)).toBeGreaterThanOrEqual(4.5);
-		// The fill keeps the Träger's own colour.
+		// The fill keeps the organisation's own brand colour.
 		await expect(getComputedStyle(copy).backgroundColor).toBe(
 			'rgb(180, 221, 238)'
 		);
-	}
-};
-
-/** Default Träger: "Link kopieren" is the filled primary button. */
-export const CopyButtonPrimary1440: Story = {
-	name: 'Link kopieren as primary button · 1440',
-	globals: desktop1440Globals,
-	play: async ({ canvasElement }) => {
-		const dialog = within(
-			await openDialog(canvasElement, 'Video-Call angelegt')
-		);
-		await expect(
-			textContrast(dialog.getByRole('button', { name: 'Link kopieren' }))
-		).toBeGreaterThanOrEqual(4.5);
 	}
 };

@@ -14,6 +14,33 @@ import {
 
 const PASSAGE_BLUR_FAILED_ID = 'passage-blur-failed';
 
+/**
+ * The failure notice on screen, if any, and what it is about.
+ *
+ * - Each failure gets a stack entry id of its own, so the host treats a
+ *   repeat as a new arrival: it slides in and is announced again instead of
+ *   being replaced silently. The one before is taken away first, so there is
+ *   never more than one notice.
+ * - Only a later attempt at the same thing (same room, same passage or blur)
+ *   that works takes it away; an older attempt that finishes late does not.
+ */
+let shownFailure: { entryId: string; key: string; attempt: number } | null =
+	null;
+let attemptCount = 0;
+
+const dismissShownFailure = () => {
+	if (shownFailure) {
+		appSnackbarStack.dismiss(shownFailure.entryId);
+		shownFailure = null;
+	}
+};
+
+const clearFailureAfter = (key: string, attempt: number) => {
+	if (shownFailure?.key === key && shownFailure.attempt < attempt) {
+		dismissShownFailure();
+	}
+};
+
 export interface UseSessionPassageBlurOptions
 	extends PassageBlurPermissionInput {
 	/** The conversation's Matrix room. */
@@ -39,17 +66,25 @@ export const useSessionPassageBlur = ({
 		: undefined;
 
 	// #2322: the app's error pop-up (M3 snackbar), which stays until it is
-	// dismissed and is announced as an alert.
-	const notifyFailed = useCallback(() => {
-		appSnackbarStack.enqueue(
-			errorSnackbarEntry({
-				id: PASSAGE_BLUR_FAILED_ID,
-				title: translate('message.selectionReply.blurFailed.title'),
-				text: translate('message.selectionReply.blurFailed.text'),
-				t: translate
-			})
-		);
-	}, [translate]);
+	// dismissed and is announced as an alert. A later attempt at the same
+	// thing that works takes it away again.
+	const notifyFailed = useCallback(
+		(key: string, attempt: number) => {
+			dismissShownFailure();
+			const entryId = appSnackbarStack.enqueue({
+				// Rendered with the stable test id; only the entry id is new.
+				...errorSnackbarEntry({
+					id: PASSAGE_BLUR_FAILED_ID,
+					title: translate('message.selectionReply.blurFailed.title'),
+					text: translate('message.selectionReply.blurFailed.text'),
+					t: translate
+				}),
+				id: `${PASSAGE_BLUR_FAILED_ID}-${attempt}`
+			});
+			shownFailure = { entryId, key, attempt };
+		},
+		[translate]
+	);
 
 	const blurPassage = useCallback(
 		(
@@ -59,6 +94,8 @@ export const useSessionPassageBlur = ({
 			if (!matrixRoomId) {
 				return;
 			}
+			const key = `blur ${matrixRoomId} ${passage.eventId} ${blur.start} ${blur.length}`;
+			const attempt = ++attemptCount;
 			chatTransportService
 				.sendPassageBlur({
 					matrixRoomId,
@@ -66,7 +103,10 @@ export const useSessionPassageBlur = ({
 					start: blur.start,
 					length: blur.length
 				})
-				.catch(notifyFailed);
+				.then(
+					() => clearFailureAfter(key, attempt),
+					() => notifyFailed(key, attempt)
+				);
 		},
 		[matrixRoomId, notifyFailed]
 	);
@@ -76,6 +116,8 @@ export const useSessionPassageBlur = ({
 			if (!matrixRoomId) {
 				return Promise.resolve();
 			}
+			const key = `lift ${matrixRoomId} ${blurId}`;
+			const attempt = ++attemptCount;
 			const redact = () =>
 				chatTransportService.redactMessage({
 					matrixRoomId,
@@ -95,7 +137,10 @@ export const useSessionPassageBlur = ({
 						redact
 					);
 				})
-				.then(() => undefined, notifyFailed);
+				.then(
+					() => clearFailureAfter(key, attempt),
+					() => notifyFailed(key, attempt)
+				);
 		},
 		[groupSeriesId, matrixRoomId, notifyFailed]
 	);

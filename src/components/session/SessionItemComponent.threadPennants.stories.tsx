@@ -429,12 +429,3 @@ export const EightThreadsPhone: Story = {
 
 const byCy = (root: ParentNode, cy: string) =>
 	root.querySelector<HTMLElement>(`[data-cy="${cy}"]`);
-
-/** Eight threads on the phone in dark mode (the overflow menu open). */
-export const EightThreadsPhoneDark: Story = {
-	...EightThreadsPhone,
-	globals: {
-		viewport: { value: 'phone390', isRotated: false },
-		scheme: 'dark'
-	}
-};

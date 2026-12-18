@@ -199,6 +199,7 @@
 		"info": "Information",
 		"or": "oder",
 		"logo": "Logo",
+		"tenantLogoAlt": "Logo von {{name}}",
 		"scrollPrevious": "Zurückblättern",
 		"scrollNext": "Weiterblättern"
 	},
@@ -276,7 +277,8 @@
 		},
 		"submitInfo": {
 			"headline": "Die Beratung ist archiviert.",
-			"message": "Sobald Sie oder der Ratsuchende eine Nachricht schreibt, wird der Nachrichtenverlauf automatisch wieder in die Liste der Ratsuchenden eingeordnet."
+			"message": "Sobald Sie oder der Ratsuchende eine Nachricht schreibt, wird der Nachrichtenverlauf automatisch wieder in die Liste der Ratsuchenden eingeordnet.",
+			"liveChatMessage": "Ein beendeter Live-Chat bleibt im Archiv lesbar. Neue Nachrichten sind nicht möglich."
 		}
 	},
 	"attachments": {
@@ -1598,6 +1600,7 @@
 		},
 		"waitingAdmission": {
 			"waiting": "Sobald die Gruppenleitung Sie hereinlässt, öffnen sich Chat und Anruf von selbst.",
+			"waitingForStart": "Angemeldet. Sobald die Gruppe beginnt, kommen Sie automatisch hinein.",
 			"openSoon": "Die Sitzung läuft. Die Gruppenleitung weiß, dass Sie warten, und lässt Sie gleich herein."
 		}
 	},
@@ -2937,6 +2940,8 @@
 			"unreadFilter": "Ungelesen",
 			"mentionsFilter": "Erwähnungen",
 			"openCalendar": "Zum Kalender",
+			"openAddonApp": "{{title}} öffnen",
+			"openAddon": "Öffnen",
 			"showPreview": "Chat-Vorschau anzeigen",
 			"showDetails": "Details anzeigen",
 			"next": "Nächste Benachrichtigung",
@@ -6041,9 +6046,6 @@
 			"duration": "Dauer: {{duration}}"
 		},
 		"button": {
-			"answerCall": "Video-Call annehmen",
-			"answerVideoCall": "Video-Call annehmen",
-			"rejectCall": "Video-Call ablehnen",
 			"startCall": "Audio-Call starten",
 			"startVideoCall": "Video-Call starten"
 		},
@@ -6086,16 +6088,10 @@
 			"nextRequested": "Ihr angefragter Termin"
 		},
 		"incomingCall": {
-			"description": "ruft an...",
 			"ignored": "hat versucht Sie zu erreichen.",
 			"rejected": {
 				"prefix": "Sie haben versucht",
 				"suffix": "zu erreichen."
-			},
-			"unsupported": {
-				"button": "Hilfe öffnen",
-				"description": "{{username}} versucht Sie anzurufen",
-				"hint": "Ihr Browser erfüllt nicht die notwendigen Sicherheitsanforderungen. Bitte verwenden Sie einen anderen Browser, damit Sie an Video-Calls teilnehmen können."
 			}
 		},
 		"info": "Anrufinformation",
@@ -7925,19 +7921,12 @@
 			},
 			"soundOn": "Klang an",
 			"soundOff": "Klang aus",
-			"soundOptions": "Klang und Ansage",
+			"soundOptions": "Klang und Töne",
 			"wind": "Atemwind · Weicher Hall",
-			"voice": "Atemphasen ansagen",
-			"voiceHint": "Mit der Stimme Ihres Geräts",
-			"voiceMissing": "Auf diesem Gerät ist keine Ansage verfügbar.",
-			"voiceCue": {
-				"0": "Einatmen",
-				"1": "Halten",
-				"2": "Ausatmen",
-				"3": "Pause"
-			},
+			"phaseTone": "Atemphasen mit Ton",
+			"phaseToneHint": "Ein leiser Ton bei jedem Wechsel",
+			"phaseToneMissing": "Auf diesem Gerät gibt es keinen Ton.",
 			"audioError": "Klang ist gerade nicht verfügbar. Sie können ohne Klang weiteratmen.",
-			"voiceError": "Die Ansage ist nicht verfügbar. Der Atemwind begleitet Sie weiter.",
 			"words": {
 				"serenity": "Gelassenheit",
 				"courage": "Mut",
@@ -8047,17 +8036,15 @@
 		"queue": {
 			"asleep": "Schläft · Platz noch {{time}}",
 			"inactiveTitle": "Inaktiv – andere kommen jetzt vor Ihnen dran",
-			"inactiveSpeech": "Achtung: Sie wurden in der Warteschlange auf inaktiv geschaltet, weil Sie die Seite verlassen haben. Solange Sie inaktiv sind, kommen andere vor Ihnen dran. Kommen Sie innerhalb von 15 Minuten zurück, dann behalten Sie Ihren Platz.",
 			"lastMinuteTitle": "Noch 1 Minute – sonst werden Sie abgemeldet",
-			"lastMinuteSpeech": "Noch eine Minute. Bitte kommen Sie jetzt zurück. Sonst wird Ihr Zugang gelöscht und Sie müssen sich neu registrieren.",
 			"backActive": "Sie sind wieder aktiv. Ihr Platz in der Warteschlange wurde gehalten.",
 			"readyTitle": "Gespräch bereit – bitte beitreten",
-			"readySpeech": "Ihr Gespräch ist bereit. Bitte treten Sie jetzt dem Live-Chat bei.",
 			"expiredNotice": "Sie waren zu lange inaktiv. Ihr Zugang wurde gelöscht. Bitte registrieren Sie sich neu.",
 			"expiredNoticeClose": "Schließen",
 			"idlePingTitle": "Sind Sie noch da?",
 			"idlePing": "Sind Sie noch da? In 30 Sekunden wird Ihr Platz in der Warteschlange inaktiv geschaltet, dann kommen andere vor Ihnen dran. Nach 15 Minuten ohne Aktivität wird Ihr Zugang gelöscht. Tippen oder klicken Sie, um aktiv zu bleiben.",
 			"idleInactive": "Achtung: Sie wurden in der Warteschlange auf inaktiv geschaltet, weil Sie drei Minuten lang nichts auf der Seite getan haben. Solange Sie inaktiv sind, kommen andere vor Ihnen dran. Ihr Platz bleibt noch {{minutes}} Minuten reserviert, danach wird Ihr Zugang gelöscht. Tippen oder klicken Sie, um wieder aktiv zu werden.",
+			"idleLastMinute": "Noch eine Minute. Bitte kommen Sie jetzt zurück. Sonst wird Ihr Zugang gelöscht und Sie müssen sich neu registrieren.",
 			"soundOff": "Töne aus",
 			"soundOn": "Töne an"
 		},
@@ -8130,6 +8117,11 @@
 			"endsCurrent": "Wenn Sie annehmen, endet Ihr Gespräch mit {{name}}.",
 			"answerAndEnd": "Beenden und annehmen",
 			"backToCall": "Zurück zur großen Ansicht",
+			"moveGrip": "Anruf verschieben",
+			"move": "Verschieben",
+			"moveMenuHint": "Dann mit den Pfeiltasten, Enter legt ab.",
+			"moveHint": "Anruf wird verschoben. Pfeiltasten bewegen den Anruf, Enter legt ihn ab, Escape stellt ihn zurück.",
+			"placed": "Anruf abgelegt.",
 			"speaking": "{{name}} spricht",
 			"dockLabel": "Gespräch mit {{name}}",
 			"cameraHint": "Der Ton läuft weiter.",
@@ -9047,13 +9039,7 @@
 			"menu": "Alarm vor dem Termin",
 			"armedLabel": "Alarm ist an",
 			"beep": "Ton-Alarm",
-			"beepHint": "Piept jede Minute, in der letzten Minute alle 5 Sekunden",
-			"voice": "Ansage",
-			"voiceHint": "Sagt die Minuten an: „Noch 3 Minuten“",
-			"off": "Alarm aus",
-			"speak_one": "Noch {{count}} Minute",
-			"speak_other": "Noch {{count}} Minuten",
-			"speakStart": "Der Termin beginnt jetzt"
+			"beepHint": "Ein leiser Ton 1 Minute vorher und 15 Sekunden vor Beginn"
 		},
 		"blockerMoved": "Sperrzeit verschoben auf {{date}}.",
 		"cancelled": "Termin abgesagt. Die ratsuchende Person wird benachrichtigt.",

@@ -17,7 +17,6 @@ import {
 	getPracticeSnapshot,
 	holdPracticeExit,
 	isPracticeMode,
-	onPracticeBlocked,
 	onPracticeExit,
 	PRACTICE_DRAIN_TIMEOUT_MS,
 	restartPracticeMode,
@@ -304,24 +303,6 @@ describe('practice mode (module-level core)', () => {
 			expect(other).toHaveBeenCalledTimes(2);
 			expect(isPracticeMode()).toBe(false);
 			expect(globalThis.fetch).toBe(realFetch);
-		});
-
-		it('reports blocked requests to onPracticeBlocked listeners until they unsubscribe', async () => {
-			const seen: string[] = [];
-			const off = onPracticeBlocked((request) =>
-				seen.push(`${request.method} ${request.url}`)
-			);
-			enterPracticeMode({ tourId: ACCEPT });
-
-			await globalThis
-				.fetch('https://api.test.local/a', { method: 'DELETE' })
-				.catch(() => undefined);
-			off();
-			await globalThis
-				.fetch('https://api.test.local/b', { method: 'DELETE' })
-				.catch(() => undefined);
-
-			expect(seen).toEqual(['DELETE https://api.test.local/a']);
 		});
 	});
 

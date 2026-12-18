@@ -507,12 +507,6 @@ export const DarkBlurred: Story = {
 	globals: { scheme: 'dark' }
 };
 
-export const DarkPhoneModerator: Story = {
-	name: 'Dunkel · Telefon 390 — Moderation hebt auf',
-	args: { blurred: [SENSITIVE_PASSAGE], openRemoveBar: true },
-	globals: { scheme: 'dark', ...phone390Globals }
-};
-
 export const EnglishMenu: Story = {
 	name: 'English — bar with “Blur”',
 	args: { markPassage: SENSITIVE_PASSAGE },
