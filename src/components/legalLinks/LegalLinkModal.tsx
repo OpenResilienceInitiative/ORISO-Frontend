@@ -102,6 +102,7 @@ export const LegalLinkModal = ({
 
 	return (
 		<M3Dialog
+			className="legalLinkModal"
 			title={documentTitle}
 			icon={kind === 'privacy' ? <GdprIcon /> : <ImprintIcon />}
 			onClose={onClose}
