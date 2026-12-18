@@ -70,7 +70,6 @@
 		"VideoCallMessage": "src/components/message/VideoCallMessage.tsx",
 		"Toolbar": "src/components/messageSubmitInterface/inputField/ComposerToolbar.tsx",
 		"DragHandle": "src/components/messageSubmitInterface/inputField/DragHandle.tsx",
-		"RecipientSplitButton": "src/components/messageSubmitInterface/inputField/RecipientSplitButton.tsx",
 		"SendButton": "src/components/messageSubmitInterface/inputField/SendButton.tsx",
 		"MentionList": "src/components/messageSubmitInterface/inputField/extensions/MentionList.tsx",
 		"Modal": "src/components/modal/Modal.tsx",

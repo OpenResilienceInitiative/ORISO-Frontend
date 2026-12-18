@@ -2,6 +2,8 @@
 import { describe, expect, it } from 'vite-plus/test';
 import {
 	buildEditContext,
+	canSeeQuotedMessage,
+	comparableRecipientIds,
 	buildReplyQuoteContext,
 	buildReplyQuotePreview,
 	REPLY_QUOTE_PREVIEW_MAX_LENGTH
@@ -93,5 +95,64 @@ describe('buildEditContext (#978)', () => {
 		expect(edit.transportPrefix).toBe(
 			'[VISIBLE_TO:member-1] [SUPERVISOR_FEEDBACK]'
 		);
+	});
+});
+
+// The composer no longer narrows an audience (product owner, 11 Dec 2026), so
+// every reply goes to the whole room. A quote of an older message that was
+// sent to only some people must not show its text to anyone else.
+describe('canSeeQuotedMessage (older VISIBLE_TO messages)', () => {
+	const viewer = (...ids: string[]) =>
+		new Set(ids.flatMap((id) => [...comparableRecipientIds(id)]));
+	const restricted = buildReplyQuotePreview({
+		message: '[VISIBLE_TO:@a:example.org] secret',
+		displayName: 'B',
+		username: 'b',
+		userId: '@b:example.org'
+	});
+
+	it('carries the recipients and the author of the quoted message', () => {
+		expect(restricted.visibleToUserIds).toEqual(['@a:example.org']);
+		expect(restricted.authorIds).toEqual(['@b:example.org']);
+	});
+
+	it('shows the quote to a listed recipient', () => {
+		expect(canSeeQuotedMessage(restricted, viewer('@a:example.org'))).toBe(
+			true
+		);
+	});
+
+	it('shows the quote to its author, known by the Matrix sender id', () => {
+		expect(
+			canSeeQuotedMessage(restricted, viewer('b'), '@b:example.org')
+		).toBe(true);
+	});
+
+	it('never takes a viewer for the author by a name', () => {
+		// Someone whose display name or username is the author's name is
+		// not the author.
+		expect(canSeeQuotedMessage(restricted, viewer('b', 'B'))).toBe(false);
+		expect(
+			canSeeQuotedMessage(restricted, viewer('b'), '@c:example.org')
+		).toBe(false);
+		// Matrix server names are case-sensitive: another server, another user.
+		expect(
+			canSeeQuotedMessage(restricted, viewer('b'), '@b:EXAMPLE.ORG')
+		).toBe(false);
+	});
+
+	it('hides the quote from anyone else in the room', () => {
+		expect(canSeeQuotedMessage(restricted, viewer('@c:example.org'))).toBe(
+			false
+		);
+	});
+
+	it('shows an ordinary quote to everyone', () => {
+		expect(
+			canSeeQuotedMessage(
+				buildReplyQuotePreview({ message: 'hello', username: 'b' }),
+				viewer('@c:example.org')
+			)
+		).toBe(true);
 	});
 });

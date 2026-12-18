@@ -51,12 +51,22 @@ export interface MessageSelection {
 	anchor: PassageAnchor;
 	/** A copy of the selected range, kept after the native selection goes. */
 	range: Range;
+	/**
+	 * Marked in an older message sent to only some people. A reply copies
+	 * its excerpt into a message for a whole room, so it may only be
+	 * blurred, never answered.
+	 */
+	restricted?: boolean;
 }
 
 const MIN_PASSAGE_LENGTH = 2;
 // The answers shown above a bubble (passage replies) are not part of its
 // text mapping, so a passage marked there could not be blurred or found
 // again: they are no place to mark a passage.
+/** Marks the bubble of an older message sent to only some people. */
+export const RESTRICTED_AUDIENCE_CLASS =
+	'messageItem__message--restrictedAudience';
+
 const QUOTE_OR_CONTROL =
 	'.messageItem__replyQuote, .messageItem__passageReplies, button, input, textarea, [contenteditable="true"]';
 
@@ -160,7 +170,8 @@ export const useMessageSelection = (
 				start: passageBlurFromRange(bubble, range)?.start ?? null
 			},
 			anchor: anchorFor(range.getBoundingClientRect(), layer),
-			range: range.cloneRange()
+			range: range.cloneRange(),
+			restricted: bubble.classList.contains(RESTRICTED_AUDIENCE_CLASS)
 		};
 	}, [layerRef, authorFor]);
 

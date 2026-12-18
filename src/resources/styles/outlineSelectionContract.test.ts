@@ -147,8 +147,6 @@ const BASELINE = {
 		'src/components/call/GroupCallWidget.scss | .element-call-share » .callShare__trigger:focus-visible .callShare__triggerInner | outline',
 		'src/components/login/login.styles.scss | .loginForm » &__tab » &--active | box-shadow',
 		'src/components/message/message.styles.scss | .messageItem » &__visibilityMenuPill--active | border-color',
-		'src/components/messageSubmitInterface/messageSubmitInterface.styles.scss | .session, .enquiry__wrapper » .textarea » &__audienceSelectorPill--selected | border-color',
-		'src/components/messageSubmitInterface/messageSubmitInterface.styles.scss | .session, .enquiry__wrapper » .textarea » &__audienceSelectorPill--selected:hover | border-color',
 		'src/components/sessionsList/sessionsList.styles.scss | .sessionsListToolbar » &__chip » &:focus-visible | outline',
 		'src/components/sessionsListItem/sessionsListItem.styles.scss | .sessionsListItem » &--active » .sessionsListItem__content | box-shadow',
 		'src/components/sessionsListItem/sessionsListItem.styles.scss | .sessionsListItem » &__dropdownOption » &:focus-visible:not(:disabled) | outline',

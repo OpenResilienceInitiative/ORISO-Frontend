@@ -1,17 +1,11 @@
 /**
- * Pure helpers behind the composer's "Send to" (audience) selector.
+ * Pure helpers that build the people of a conversation for @-mentions: who is
+ * in the room, what role they have and how they are labelled.
  *
- * They used to live inline in `messageSubmitInterfaceComponent.tsx`, where a
- * 200-line `useEffect` both derived the options and reconciled the selection.
- * Nothing about that was reachable from a test, which is how the restore bug
- * below survived: the effect read `localStorage` only when no "all" option
- * existed, while the selector itself renders only when "all" *does* exist. The
- * saved selection was therefore written on every change and never read back.
- *
- * See OpenResilienceInitiative/ORISO-Frontend#894 (rule D).
+ * They once also backed the composer's "Send to" recipient menu, which was
+ * removed (product owner, 11 Dec 2026): no message narrows its audience.
  */
 
-import { isPracticeId } from '../../practice/practiceIds';
 import { isTechnicalMatrixUser } from '../../utils/systemMatrixUsers';
 import { decodeUsernameSafely } from '../../utils/encryptionHelpers';
 import { isMatrixUserId } from '../../utils/messageMentions';
@@ -19,16 +13,33 @@ import { isMatrixUserId } from '../../utils/messageMentions';
 /** Sentinel option value meaning "everyone in this conversation". */
 export const AUDIENCE_ALL = '__all__';
 
+const LEGACY_AUDIENCE_SELECTION_PREFIX = 'oriso.audienceSelection.';
+
 /**
- * Where the selection of one chat is remembered; empty means "do not store".
- * Practice cases never persist.
+ * The removed recipient menu ("send to only some people", product owner,
+ * 11 Dec 2026) remembered each chat's chosen recipients — Matrix user ids — in
+ * the browser. Nothing reads them any more; remove them all, also for chats
+ * that are never opened again.
  */
-export const audienceSelectionStorageKeyFor = (
-	sessionId: number | undefined
-): string =>
-	!sessionId || isPracticeId(sessionId)
-		? ''
-		: `oriso.audienceSelection.${sessionId}`;
+export const clearLegacyAudienceSelections = (
+	storage: Pick<Storage, 'length' | 'key' | 'removeItem'> | undefined
+) => {
+	if (!storage) {
+		return;
+	}
+	try {
+		const stale: string[] = [];
+		for (let index = 0; index < storage.length; index += 1) {
+			const key = storage.key(index);
+			if (key?.startsWith(LEGACY_AUDIENCE_SELECTION_PREFIX)) {
+				stale.push(key);
+			}
+		}
+		stale.forEach((key) => storage.removeItem(key));
+	} catch {
+		// Storage may be disabled; nothing reads these keys any more.
+	}
+};
 
 /**
  * What a recipient *is*, decided while the options are built rather than
@@ -51,9 +62,8 @@ export interface AudienceOption {
 }
 
 /**
- * A group's roster can arrive one member at a time. Keep "everyone" available
- * throughout, so reconciliation never narrows that choice during hydration.
- * The selector may still stay hidden when there is only one human counterpart.
+ * The people list with its "everyone" entry first for a group (or more than
+ * one person); the @-mention list skips that entry.
  */
 export const buildAudienceOptions = (
 	recipients: AudienceOption[],
@@ -61,55 +71,6 @@ export const buildAudienceOptions = (
 	isGroup = false
 ): AudienceOption[] =>
 	isGroup || recipients.length > 1 ? [allOption, ...recipients] : recipients;
-
-/**
- * The selection to use when nothing valid was restored: "all" when the
- * conversation offers it, otherwise the first concrete recipient.
- */
-export const defaultAudienceSelection = (
-	options: AudienceOption[]
-): string[] => {
-	if (options.some((option) => option.value === AUDIENCE_ALL)) {
-		return [AUDIENCE_ALL];
-	}
-	return options[0]?.value ? [options[0].value] : [AUDIENCE_ALL];
-};
-
-/**
- * Read a previously stored selection back.
- *
- * Returns `null` — rather than a default — whenever there is nothing usable,
- * so the caller can tell "the user had no saved choice" apart from "the user
- * deliberately chose everyone". By default unavailable participants are
- * dropped. Groups retain restrictions until the user changes them: a partial
- * roster cannot prove a participant left, and never permits broader delivery.
- */
-export const restoreAudienceSelection = (
-	rawSaved: string | null | undefined,
-	options: AudienceOption[],
-	retainRestrictions = false
-): string[] | null => {
-	if (!rawSaved) {
-		return null;
-	}
-	let parsed: unknown;
-	try {
-		parsed = JSON.parse(rawSaved);
-	} catch (_error) {
-		return null;
-	}
-	if (!Array.isArray(parsed)) {
-		return null;
-	}
-	const available = new Set(options.map((option) => option.value));
-	const valid = parsed.filter(
-		(value): value is string =>
-			typeof value === 'string' &&
-			!!value.trim() &&
-			(retainRestrictions || available.has(value))
-	);
-	return valid.length > 0 ? valid : null;
-};
 
 /**
  * The identifiers of everyone whose role we actually know, grouped by role.
@@ -238,8 +199,8 @@ type ConversationMentionMember = {
 
 /**
  * The @-mention list of a conversation an advice seeker reads. A group uses
- * current Matrix membership because the audience selector also includes
- * assigned contacts. A 1:1 conversation and its threads offer the advice
+ * current Matrix membership, because the people list also includes
+ * assigned contacts who may not be in the room. A 1:1 conversation and its threads offer the advice
  * seeker only, including while its room data is still loading.
  */
 export const conversationMentionCandidates = (
@@ -545,149 +506,4 @@ export const classifyAudienceKind = (
 		return 'consultant';
 	}
 	return fallback;
-};
-
-/**
- * Keep as much of the current selection as the rebuilt options still allow.
- *
- * Called whenever the option list is derived again — which happens on a timer
- * shortly after mount and whenever a Matrix member or supervisor arrives. The
- * previous implementation reset to "everyone" on every one of those rebuilds,
- * discarding a recipient the user had just picked.
- */
-export const reconcileAudienceSelection = (
-	currentValues: string[],
-	options: AudienceOption[],
-	retainRestrictions = false
-): string[] => {
-	// A missing group member may just not have loaded yet. Dropping a stored
-	// restriction would silently broaden delivery; only an explicit choice may.
-	if (
-		retainRestrictions &&
-		currentValues.some((value) => value !== AUDIENCE_ALL)
-	) {
-		return currentValues;
-	}
-	const available = new Set(options.map((option) => option.value));
-	const stillAvailable = currentValues.filter((value) =>
-		available.has(value)
-	);
-	if (stillAvailable.length > 0) {
-		return stillAvailable;
-	}
-	return defaultAudienceSelection(options);
-};
-
-/** An unavailable recipient is a reason to ask, never permission to broadcast. */
-export const hasUnresolvedAudienceSelection = (
-	values: string[],
-	options: AudienceOption[]
-): boolean =>
-	values.some(
-		(value) =>
-			value !== AUDIENCE_ALL &&
-			!options.some((option) => option.value === value)
-	);
-
-/**
- * Whether the "Send to" control is shown at all.
- *
- * - Rule A: a 1-1 conversation has exactly one possible recipient, so there is
- *   nothing to choose and the control disappears rather than sitting there
- *   inert.
- * - Rule E: advice seekers never see it. Note what that costs — from the
- *   composer alone they cannot tell who will read what they write — so the
- *   disclosure has to come from the message itself instead. Recorded on #894.
- * - It also needs the "everyone" option to exist, otherwise there is no way
- *   back from a narrowed audience.
- */
-export const shouldShowAudienceSelector = ({
-	isClientUser,
-	options
-}: {
-	isClientUser: boolean;
-	options: AudienceOption[];
-}): boolean => {
-	if (isClientUser) {
-		return false;
-	}
-	const targetCount = options.filter(
-		(option) => option.value !== AUDIENCE_ALL
-	).length;
-	if (targetCount <= 1) {
-		return false;
-	}
-	return options.some((option) => option.value === AUDIENCE_ALL);
-};
-
-/**
- * Whether the option list is real yet, as opposed to the placeholder the
- * component starts with.
- *
- * `audienceOptions` is seeded with a lone `__all__` entry and only gains the
- * actual recipients once the Matrix room members have loaded. Anything that
- * reads a stored selection has to wait for that: matching saved recipients
- * against the placeholder finds nothing, and a restore that has already run
- * will not run again when the real list arrives.
- */
-export const audienceOptionsReady = (options: AudienceOption[]): boolean =>
-	options.some((option) => option.value !== AUDIENCE_ALL);
-
-export interface GroupedAudienceOption extends AudienceOption {
-	/** The viewer's own entry: shown, but not selectable. */
-	disabled: boolean;
-}
-
-export interface GroupedAudienceOptions {
-	clients: GroupedAudienceOption[];
-	counsellors: GroupedAudienceOption[];
-	moderators: GroupedAudienceOption[];
-}
-
-/**
- * Split the recipients into the three menu sections, using the role decided
- * when the option was built.
- *
- * The menu used to re-derive roles with `getComparableAudienceIds`, whose
- * four-character-plus tokens include the homeserver name — every participant
- * on `example.org` shares the token `example`, so a single supervisor in the room
- * could pull unrelated people into the moderator section, and the section
- * decides which icon their pill gets. Reported by CodeRabbit on #948.
- *
- * `person` — somebody in the room whose role we could not establish — joins the
- * counsellors, which is where the previous implementation put them and the
- * safer of the two: it does not imply supervision that may not exist, and it
- * does not label a staff member as a client.
- */
-export const groupAudienceOptions = (
-	options: AudienceOption[],
-	selfIdentifiers: (string | null | undefined)[]
-): GroupedAudienceOptions => {
-	const selfKeys = collectKeys(selfIdentifiers);
-	const grouped: GroupedAudienceOptions = {
-		clients: [],
-		counsellors: [],
-		moderators: []
-	};
-	options.forEach((option) => {
-		if (option.value === AUDIENCE_ALL) {
-			return;
-		}
-		// Exact match, not the fuzzy one: two generated display names can share
-		// a word ("Alpaka"), and disabling the wrong row hides a real recipient.
-		const disabled = Array.from(audienceIdentityKeys(option.value)).some(
-			(key) => selfKeys.has(key)
-		);
-		const entry = { ...option, disabled };
-		if (option.kind === 'supervisor') {
-			grouped.moderators.push(entry);
-			return;
-		}
-		if (option.kind === 'asker') {
-			grouped.clients.push(entry);
-			return;
-		}
-		grouped.counsellors.push(entry);
-	});
-	return grouped;
 };

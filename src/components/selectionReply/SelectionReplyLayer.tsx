@@ -241,6 +241,13 @@ export const SelectionReplyLayer = ({
 		authorFor
 	});
 	const active = selection || initialSelection;
+	// A passage of an older message sent to only some people may be blurred
+	// but never answered: every reply copies its excerpt into a message
+	// for a whole room (supervision and team included).
+	const replyBlocked = Boolean(active?.restricted);
+	const mayReplyHere = canReplyHere && !replyBlocked;
+	const sideRooms = replyBlocked ? undefined : onReplyInSideRoom;
+	const startThreadHere = replyBlocked ? undefined : startThreadIfAllowed;
 
 	// A selection handed in after mount (story presets) opens like a real one.
 	useEffect(() => {
@@ -508,6 +515,9 @@ export const SelectionReplyLayer = ({
 	}, [abandonVoice]);
 
 	const openPopover = (withVoice: boolean) => {
+		if (replyBlocked) {
+			return;
+		}
 		setMode('popover');
 		setStartWithVoice(withVoice);
 		if (withVoice) {
@@ -592,10 +602,11 @@ export const SelectionReplyLayer = ({
 
 	const addToComposer = () =>
 		withFinishedTake((next) => {
-			const side = target && sideRoomsRef.current?.[target];
+			const side =
+				target && !replyBlocked && sideRoomsRef.current?.[target];
 			if (side) {
 				side.onCollect(next);
-			} else if (!target && canReplyHere) {
+			} else if (!target && mayReplyHere) {
 				// A side chat that closed while the answer was drafted
 				// (Team-Chat closed) is no reason to send it to the advice
 				// seeker: the draft stays.
@@ -612,10 +623,11 @@ export const SelectionReplyLayer = ({
 			if (!next.text && !next.voice) {
 				return;
 			}
-			const side = target && sideRoomsRef.current?.[target];
+			const side =
+				target && !replyBlocked && sideRoomsRef.current?.[target];
 			if (side) {
 				side.onSend(next);
-			} else if (!target && canReplyHere) {
+			} else if (!target && mayReplyHere) {
 				// A side chat that closed while the answer was drafted
 				// (Team-Chat closed) is no reason to send it to the advice
 				// seeker: the draft stays.
@@ -798,15 +810,15 @@ export const SelectionReplyLayer = ({
 	};
 
 	const replyInSideRoom = (room: SideRoomTarget) => {
-		if (active && onReplyInSideRoom?.[room]) {
+		if (active && sideRooms?.[room]) {
 			setTarget(room);
 			openPopover(false);
 		}
 	};
 
 	const startThread = () => {
-		if (active && startThreadIfAllowed) {
-			startThreadIfAllowed(active.passage);
+		if (active && startThreadHere) {
+			startThreadHere(active.passage);
 			window.getSelection()?.removeAllRanges();
 			reset();
 		}
@@ -831,7 +843,7 @@ export const SelectionReplyLayer = ({
 	// The bubble opens this chat's answer field before a destination is
 	// chosen; without a right to write here only the bar is offered, which
 	// names the side chats only.
-	const isBubble = menu === 'bubble' && canReplyHere;
+	const isBubble = menu === 'bubble' && mayReplyHere;
 	const HANDLE_SIZE = 32;
 	// The handle sits right after the end of the marked text (its last
 	// line), so it never covers words.
@@ -982,20 +994,22 @@ export const SelectionReplyLayer = ({
 							anchor.layerWidth - EDGE - toolbarHalf
 						)
 					}}
-					showVoice={Boolean(recorder) && voiceInToolbar}
-					showThread={Boolean(startThreadIfAllowed)}
+					showVoice={
+						Boolean(recorder) && voiceInToolbar && !replyBlocked
+					}
+					showThread={Boolean(startThreadHere)}
 					onReplyInSupervision={
-						onReplyInSideRoom?.supervision
+						sideRooms?.supervision
 							? () => replyInSideRoom('supervision')
 							: undefined
 					}
 					onReplyInTeam={
-						onReplyInSideRoom?.team
+						sideRooms?.team
 							? () => replyInSideRoom('team')
 							: undefined
 					}
 					onReply={
-						canReplyHere ? () => openPopover(false) : undefined
+						mayReplyHere ? () => openPopover(false) : undefined
 					}
 					onReplyWithVoice={() => openPopover(true)}
 					onStartThread={startThread}

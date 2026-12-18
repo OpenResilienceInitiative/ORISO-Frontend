@@ -782,3 +782,39 @@ describe('SelectionReplyLayer: one delivery per take (#2505)', () => {
 		expect(onAddToComposer).toHaveBeenCalledTimes(1);
 	});
 });
+
+// A reply copies the passage into a message for a whole room, so a passage of
+// an older message sent to only some people may be blurred, never answered.
+describe('SelectionReplyLayer on an older message sent to only some people', () => {
+	afterEach(cleanup);
+
+	it('offers Blur only: no reply, voice reply, thread or side room', () => {
+		const onStartThread = vi.fn();
+		const onBlurPassage = vi.fn();
+		renderLayer(
+			{ start: vi.fn(async () => {}), stop: vi.fn(), cancel: vi.fn() },
+			{
+				canReplyHere: true,
+				onStartThread,
+				onBlurPassage,
+				initialSelection: { ...selection(), restricted: true },
+				onReplyInSideRoom: {
+					supervision: { onCollect: vi.fn(), onSend: vi.fn() },
+					team: { onCollect: vi.fn(), onSend: vi.fn() }
+				}
+			}
+		);
+		for (const label of [
+			'message.selectionReply.reply',
+			'message.selectionReply.replyVoice',
+			'message.selectionReply.startThread',
+			'message.selectionReply.replyInSupervision',
+			'message.selectionReply.replyInTeam'
+		]) {
+			expect(screen.queryByLabelText(label)).toBeNull();
+		}
+		expect(
+			screen.getAllByLabelText('message.selectionReply.blur').length
+		).toBeGreaterThan(0);
+	});
+});

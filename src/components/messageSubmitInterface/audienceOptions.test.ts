@@ -5,17 +5,11 @@ import {
 	audienceIdentityKeys,
 	buildAudienceRoster,
 	buildAudienceOptions,
-	hasUnresolvedAudienceSelection,
 	classifyAudienceKind,
 	unmatchedMemberKind,
 	createAudienceCollector,
 	createIdentityLookup,
-	defaultAudienceSelection,
-	reconcileAudienceSelection,
-	restoreAudienceSelection,
-	audienceOptionsReady,
-	audienceSelectionStorageKeyFor,
-	groupAudienceOptions,
+	clearLegacyAudienceSelections,
 	resolveMentionCandidates,
 	conversationMentionCandidates,
 	roomMentionMemberIds,
@@ -38,160 +32,20 @@ const withAll = (...rest: AudienceOption[]): AudienceOption[] => [
 	...rest
 ];
 
-describe('group audience hydration', () => {
-	const allOption = withAll()[0];
-	it('retains a group restriction whose selected member has not loaded yet', () => {
-		const options = buildAudienceOptions(
-			[option('@homer')],
-			allOption,
-			true
-		);
-		const saved = JSON.stringify(['@marge']);
-		expect(restoreAudienceSelection(saved, options, true)).toEqual([
-			'@marge'
-		]);
-		expect(reconcileAudienceSelection(['@marge'], options, true)).toEqual([
-			'@marge'
-		]);
-		expect(hasUnresolvedAudienceSelection(['@marge'], options)).toBe(true);
-		expect(
-			hasUnresolvedAudienceSelection(
-				['@marge'],
-				buildAudienceOptions(
-					[option('@homer'), option('@marge')],
-					allOption,
-					true
-				)
-			)
-		).toBe(false);
-	});
-
-	it('keeps an invalid technical stored choice unresolved until an explicit new choice', () => {
-		const options = buildAudienceOptions(
-			[option('@homer')],
-			allOption,
-			true
-		);
-		const saved = JSON.stringify(['group-chat-system-40']);
-		const selection = restoreAudienceSelection(saved, options, true)!;
-		expect(selection).toEqual(['group-chat-system-40']);
-		expect(hasUnresolvedAudienceSelection(selection, options)).toBe(true);
-		expect(hasUnresolvedAudienceSelection([AUDIENCE_ALL], options)).toBe(
-			false
+describe('buildAudienceOptions (the @-mention roster)', () => {
+	it('lists the people of a group after the "everyone" entry', () => {
+		const people = [
+			option('@homer:example.org'),
+			option('@marge:example.org')
+		];
+		expect(buildAudienceOptions(people, withAll()[0], true)).toEqual(
+			withAll(...people)
 		);
 	});
-	it('retains everyone while the group roster arrives in stages', () => {
-		let selection = [AUDIENCE_ALL];
-		for (const recipients of [
-			[],
-			[option('@homer')],
-			[option('@homer'), option('@marge')]
-		]) {
-			const options = buildAudienceOptions(recipients, allOption, true);
-			selection = reconcileAudienceSelection(selection, options);
-			expect(selection).toEqual([AUDIENCE_ALL]);
-		}
-	});
 
-	it('can restore a deliberate everyone selection before the second member arrives', () => {
-		const options = buildAudienceOptions(
-			[option('@homer')],
-			allOption,
-			true
-		);
-		expect(
-			restoreAudienceSelection(JSON.stringify([AUDIENCE_ALL]), options)
-		).toEqual([AUDIENCE_ALL]);
-	});
-
-	it('keeps the existing one-to-one and explicit recipient choices', () => {
-		expect(buildAudienceOptions([option('@homer')], allOption)).toEqual([
-			option('@homer')
-		]);
-		const options = buildAudienceOptions(
-			[option('@homer'), option('@marge')],
-			allOption,
-			true
-		);
-		expect(reconcileAudienceSelection(['@marge'], options)).toEqual([
-			'@marge'
-		]);
-	});
-});
-
-describe('defaultAudienceSelection', () => {
-	it('prefers "all" when the option exists', () => {
-		expect(defaultAudienceSelection(withAll(option('@kim')))).toEqual([
-			AUDIENCE_ALL
-		]);
-	});
-
-	it('falls back to the first option when there is no "all"', () => {
-		expect(
-			defaultAudienceSelection([option('@kim'), option('@ada')])
-		).toEqual(['@kim']);
-	});
-
-	it('returns "all" for an empty option list', () => {
-		expect(defaultAudienceSelection([])).toEqual([AUDIENCE_ALL]);
-	});
-});
-
-describe('restoreAudienceSelection', () => {
-	const options = withAll(option('@kim'), option('@ada'));
-
-	/**
-	 * The selector only renders when an "all" option exists, so a saved
-	 * selection must still be restored when "all" is present.
-	 */
-	it('restores a saved person selection even though "all" is available', () => {
-		expect(
-			restoreAudienceSelection(JSON.stringify(['@ada']), options)
-		).toEqual(['@ada']);
-	});
-
-	it('restores a saved multi-person selection, preserving order', () => {
-		expect(
-			restoreAudienceSelection(JSON.stringify(['@ada', '@kim']), options)
-		).toEqual(['@ada', '@kim']);
-	});
-
-	it('restores an explicitly saved "all"', () => {
-		expect(
-			restoreAudienceSelection(JSON.stringify([AUDIENCE_ALL]), options)
-		).toEqual([AUDIENCE_ALL]);
-	});
-
-	it('drops values whose participant is no longer in the room', () => {
-		expect(
-			restoreAudienceSelection(
-				JSON.stringify(['@ada', '@someone-who-left']),
-				options
-			)
-		).toEqual(['@ada']);
-	});
-
-	it('returns null when nothing saved is still valid', () => {
-		expect(
-			restoreAudienceSelection(JSON.stringify(['@gone']), options)
-		).toBeNull();
-	});
-
-	it('returns null for missing, malformed or non-array storage', () => {
-		expect(restoreAudienceSelection(null, options)).toBeNull();
-		expect(restoreAudienceSelection('', options)).toBeNull();
-		expect(restoreAudienceSelection('{ not json', options)).toBeNull();
-		expect(restoreAudienceSelection('"@ada"', options)).toBeNull();
-		expect(restoreAudienceSelection('42', options)).toBeNull();
-	});
-
-	it('ignores non-string entries inside the saved array', () => {
-		expect(
-			restoreAudienceSelection(
-				JSON.stringify(['@ada', 7, null, { value: '@kim' }]),
-				options
-			)
-		).toEqual(['@ada']);
+	it('keeps a single counterpart of a 1:1 without an "everyone" entry', () => {
+		const people = [option('@homer:example.org')];
+		expect(buildAudienceOptions(people, withAll()[0])).toEqual(people);
 	});
 });
 
@@ -267,166 +121,6 @@ describe('classifyAudienceKind', () => {
 		expect(classifyAudienceKind('@someone-else:example.org', roster)).toBe(
 			'person'
 		);
-	});
-});
-
-describe('reconcileAudienceSelection', () => {
-	const options: AudienceOption[] = [
-		{ value: AUDIENCE_ALL, label: 'Send to all', kind: 'all' },
-		{ value: '@kim', label: 'Kim', kind: 'consultant' },
-		{ value: '@ada', label: 'Ada', kind: 'supervisor' }
-	];
-
-	/**
-	 * A refresh timer rebuilds the options array shortly after mount. A recipient
-	 * picked before that must survive, or the message goes to everyone instead.
-	 */
-	it('keeps an explicit selection when the options are rebuilt', () => {
-		expect(reconcileAudienceSelection(['@ada'], options)).toEqual(['@ada']);
-	});
-
-	it('keeps an explicit "all"', () => {
-		expect(reconcileAudienceSelection([AUDIENCE_ALL], options)).toEqual([
-			AUDIENCE_ALL
-		]);
-	});
-
-	it('drops recipients who left and keeps the rest', () => {
-		expect(reconcileAudienceSelection(['@ada', '@gone'], options)).toEqual([
-			'@ada'
-		]);
-	});
-
-	it('falls back to the default when every recipient is gone', () => {
-		expect(reconcileAudienceSelection(['@gone'], options)).toEqual([
-			AUDIENCE_ALL
-		]);
-	});
-
-	it('falls back to the first option when there is no "all" left', () => {
-		expect(
-			reconcileAudienceSelection(['@gone'], [options[1], options[2]])
-		).toEqual(['@kim']);
-	});
-});
-
-describe('audienceOptionsReady', () => {
-	/**
-	 * The options start as a one-element "all" placeholder until the Matrix room
-	 * members load. A restore against the placeholder would fall back to
-	 * "everyone", mark the chat as restored, and lose the saved selection.
-	 */
-	it('is not ready while only the placeholder exists', () => {
-		expect(
-			audienceOptionsReady([
-				{ value: AUDIENCE_ALL, label: 'Send to all', kind: 'all' }
-			])
-		).toBe(false);
-	});
-
-	it('is not ready for an empty list', () => {
-		expect(audienceOptionsReady([])).toBe(false);
-	});
-
-	it('is ready once a real recipient is present', () => {
-		expect(
-			audienceOptionsReady([
-				{ value: AUDIENCE_ALL, label: 'Send to all', kind: 'all' },
-				{ value: '@ada', label: 'Ada', kind: 'consultant' }
-			])
-		).toBe(true);
-	});
-
-	it('is ready even without an "all" option', () => {
-		expect(
-			audienceOptionsReady([
-				{ value: '@ada', label: 'Ada', kind: 'person' }
-			])
-		).toBe(true);
-	});
-});
-
-describe('groupAudienceOptions', () => {
-	const options: AudienceOption[] = [
-		{
-			value: '@enc.katze_mika:example.org',
-			label: 'Katze Mika',
-			kind: 'asker'
-		},
-		{
-			value: '@consultant42:example.org',
-			label: 'K. Paulstätter',
-			kind: 'consultant'
-		},
-		{
-			value: '@moderator7:example.org',
-			label: 'B. Pardon',
-			kind: 'supervisor'
-		},
-		{ value: '@someone:example.org', label: 'Unklar', kind: 'person' },
-		{ value: AUDIENCE_ALL, label: 'Send to all', kind: 'all' }
-	];
-
-	it('puts each option in the section its role says', () => {
-		const grouped = groupAudienceOptions(options, []);
-		expect(grouped.clients.map((o) => o.value)).toEqual([
-			'@enc.katze_mika:example.org'
-		]);
-		expect(grouped.moderators.map((o) => o.value)).toEqual([
-			'@moderator7:example.org'
-		]);
-		expect(grouped.counsellors.map((o) => o.value)).toEqual([
-			'@consultant42:example.org',
-			'@someone:example.org'
-		]);
-	});
-
-	it('never lists the "everyone" sentinel as a person', () => {
-		const grouped = groupAudienceOptions(options, []);
-		const everyone = [
-			...grouped.clients,
-			...grouped.counsellors,
-			...grouped.moderators
-		];
-		expect(everyone.some((o) => o.value === AUDIENCE_ALL)).toBe(false);
-	});
-
-	/**
-	 * Every participant on `example.org` shares the token `example`, so a fuzzy
-	 * match would pull unrelated people, and the moderator icon, into the
-	 * moderator section.
-	 */
-	it('does not let a shared homeserver drag people into the wrong section', () => {
-		const grouped = groupAudienceOptions(options, []);
-		expect(grouped.moderators).toHaveLength(1);
-		expect(grouped.clients).toHaveLength(1);
-	});
-
-	it('marks the viewer’s own entry as disabled rather than dropping it', () => {
-		const grouped = groupAudienceOptions(options, ['consultant42']);
-		expect(grouped.counsellors[0]).toMatchObject({
-			value: '@consultant42:example.org',
-			disabled: true
-		});
-		expect(grouped.counsellors[1].disabled).toBe(false);
-	});
-
-	/** Matching self must be exact too — two generated names can share a word. */
-	it('does not disable someone who merely shares a word with the viewer', () => {
-		const shared: AudienceOption[] = [
-			{
-				value: '@alpaka_mika:example.org',
-				label: 'sanftes Alpaka Mika',
-				kind: 'asker'
-			},
-			{
-				value: '@alpaka_leon:example.org',
-				label: 'gutmütiges Alpaka Leon',
-				kind: 'asker'
-			}
-		];
-		const grouped = groupAudienceOptions(shared, ['alpaka_mika']);
-		expect(grouped.clients.map((o) => o.disabled)).toEqual([true, false]);
 	});
 });
 
@@ -604,19 +298,32 @@ describe('unmatchedMemberKind', () => {
 	});
 });
 
-describe('audienceSelectionStorageKeyFor', () => {
-	it('keys the saved selection by the session id', () => {
-		expect(audienceSelectionStorageKeyFor(4711)).toBe(
-			'oriso.audienceSelection.4711'
-		);
+describe('clearLegacyAudienceSelections', () => {
+	const storageWith = (entries: Record<string, string>) => {
+		const data = new Map(Object.entries(entries));
+		return {
+			get length() {
+				return data.size;
+			},
+			key: (index: number) => [...data.keys()][index] ?? null,
+			removeItem: (key: string) => void data.delete(key),
+			keys: () => [...data.keys()]
+		};
+	};
+
+	it('removes every recipient choice the removed menu stored, for any chat', () => {
+		const storage = storageWith({
+			'oriso.audienceSelection.9001': '["@homer:example.org"]',
+			'oriso.audienceSelection.42': '["__all__"]',
+			'oriso.draft.9001': 'keep me'
+		});
+		clearLegacyAudienceSelections(storage);
+		expect(storage.keys()).toEqual(['oriso.draft.9001']);
 	});
 
-	it.each([undefined, 0, -1, -2])(
-		'stores nothing for the session id %s (none, or a practice case)',
-		(sessionId) => {
-			expect(audienceSelectionStorageKeyFor(sessionId)).toBe('');
-		}
-	);
+	it('does nothing without storage', () => {
+		expect(() => clearLegacyAudienceSelections(undefined)).not.toThrow();
+	});
 });
 describe('roomMentionMemberIds', () => {
 	it('offers the joined and invited members, without the author', () => {
