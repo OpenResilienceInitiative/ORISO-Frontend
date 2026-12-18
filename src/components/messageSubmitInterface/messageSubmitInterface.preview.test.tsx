@@ -414,12 +414,39 @@ describe('composer outside its conversation (#1824: Activity Timeline preview)',
 			const view = render(
 				<Composer status={STATUS_ARCHIVED} item={liveChat} />
 			);
-			expect(await screen.findByText('liveChat.ended.title')).toBeTruthy();
+			expect(
+				await screen.findByText('liveChat.ended.title')
+			).toBeTruthy();
 			view.rerender(<Composer status={3} item={liveChat} />);
-			expect(await screen.findByText('liveChat.ended.title')).toBeTruthy();
+			expect(
+				await screen.findByText('liveChat.ended.title')
+			).toBeTruthy();
 			await submit('<p>Hallo</p>');
 			expect(api.apiSendMessage).not.toHaveBeenCalled();
 			expect(api.apiPutDearchive).not.toHaveBeenCalled();
+		});
+
+		// Typing in the client room is a signal to the guest ("… schreibt"):
+		// an ended live chat takes none, as nothing will follow it.
+		it('typing in an ended live chat sends no typing signal', async () => {
+			const isTyping = vi.fn();
+			render(<Composer status={3} item={liveChat} isTyping={isTyping} />);
+			expect(
+				await screen.findByText('liveChat.ended.title')
+			).toBeTruthy();
+			fireEvent.change(screen.getByLabelText('Test composer'), {
+				target: { value: '<p>Hallo</p>' }
+			});
+			expect(isTyping).not.toHaveBeenCalled();
+		});
+
+		it('typing in a running live chat still signals it', () => {
+			const isTyping = vi.fn();
+			render(<Composer status={2} item={liveChat} isTyping={isTyping} />);
+			fireEvent.change(screen.getByLabelText('Test composer'), {
+				target: { value: '<p>Hallo</p>' }
+			});
+			expect(isTyping).toHaveBeenCalledWith(false);
 		});
 
 		it('a running live chat (status 2) stays writable', async () => {

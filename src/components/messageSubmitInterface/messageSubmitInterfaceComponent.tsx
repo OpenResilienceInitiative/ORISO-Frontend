@@ -1156,11 +1156,13 @@ export const MessageSubmitInterfaceComponent = ({
 			// TipTapComposer ignores a late echo of its own value.
 			React.startTransition(() => setComposerText(nextValue));
 			onDraftMessageChange(nextValue);
-			if (isTyping) {
+			// An ended live chat takes nothing from its client room's
+			// composer, not even the guest-visible typing signal.
+			if (isTyping && !blocksEndedLiveChatSend) {
 				isTyping(!getPlainTextFromComposerValue(nextValue).trim());
 			}
 		},
-		[isTyping, onDraftMessageChange]
+		[blocksEndedLiveChatSend, isTyping, onDraftMessageChange]
 	);
 
 	useEffect(() => {
