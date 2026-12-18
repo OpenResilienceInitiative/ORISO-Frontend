@@ -60,12 +60,29 @@ export const kindToApi = (kind: AppointmentKind): SessionAppointmentKind =>
  */
 export const entryFromApi = (dto: CalendarEntryDTO): CalendarEntry => {
 	const type = TYPE[dto.type] ?? 'busy';
+	const participantCount = dto.participantCount ?? 0;
+	const isGroupEntry =
+		type === 'group' ||
+		(type === 'appointment' &&
+			(dto.groupAppointment || dto.colleagueId || dto.invitees?.length));
 	return {
 		id: dto.id,
 		type,
 		start: dto.start,
 		end: dto.end,
 		ownerId: dto.ownerId,
+		...(isGroupEntry &&
+			Number.isSafeInteger(participantCount) &&
+			participantCount > 0 && {
+				participantCount,
+				participants:
+					dto.groupAppointment && dto.invited !== false
+						? []
+						: dto.participants?.slice(
+								0,
+								Math.min(3, participantCount)
+							)
+			}),
 		...(type === 'appointment' && {
 			kind: (dto.kind && KIND[dto.kind]) || DEFAULT_APPOINTMENT_KIND
 		}),

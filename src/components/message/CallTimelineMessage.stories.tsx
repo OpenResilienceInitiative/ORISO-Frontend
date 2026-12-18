@@ -219,6 +219,56 @@ export const RunningGroupCall: Story = {
 	}
 };
 
+/**
+ * #1849 §3: a group call card draws each person as the session list does.
+ * The advice seeker's animal comes from the username (swallow_charlie_6032 →
+ * swallow), the counsellor without a pick shows initials.
+ */
+export const RunningGroupCallMemberFaces: Story = {
+	parameters: {
+		activeSession: mockActiveSessionGroup(),
+		avatarMembers: [
+			{
+				_id: '@u-7f3a:example',
+				username: 'swallow_charlie_6032',
+				displayName: 'Charlie',
+				role: 'ADVICE_SEEKER'
+			},
+			{
+				_id: '@c-1:example',
+				username: 'beraterin.mueller',
+				displayName: 'Frau Müller',
+				role: 'CONSULTANT'
+			}
+		]
+	},
+	args: {
+		onJoin: fn(async () => 'joined' as const),
+		call: {
+			...meta.args.call,
+			state: 'running',
+			startedAt: startedMinutesAgo(),
+			durationSeconds: undefined,
+			present: [
+				{ userId: '@u-7f3a:example', displayName: 'Charlie' },
+				{ userId: '@c-1:example', displayName: 'Frau Müller' }
+			]
+		}
+	},
+	play: async ({ canvas, canvasElement }) => {
+		await waitFor(() =>
+			expect(canvas.getByRole('img', { name: /Charlie/ })).toBeVisible()
+		);
+		const animals = [
+			...canvasElement.querySelectorAll('[data-avatar-id]')
+		].map((node) => node.getAttribute('data-avatar-id'));
+		await expect(animals).toEqual(['swallow']);
+		await expect(
+			canvas.getByRole('img', { name: /Frau Müller/ })
+		).toBeVisible();
+	}
+};
+
 export const ReloadedEndedCall: Story = {
 	args: {
 		call: {

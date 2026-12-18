@@ -145,6 +145,13 @@ import { resolveSessionRoomRouteId } from '../../utils/matrixRoomUtils';
 import { STATUS_ACTIVE } from '../../globalState/interfaces/SessionsDataInterface';
 import { parseCalendarDayParam } from '../message/appointmentNotice';
 import { CalendarPage, type CalendarLoadState } from './CalendarPage';
+import { useAddonCalendarRange } from '../../addons/addonCalendar';
+import type { CalendarAddonItem } from './calendarAddonEvents';
+import {
+	ASKER_SESSIONS_BASE_PATH,
+	CONSULTANT_SESSIONS_BASE_PATH,
+	useCalendarAddonItems
+} from './useCalendarAddonItems';
 import type { FreeHoursState } from './CalendarSidebar';
 import {
 	blockerToApi,
@@ -506,6 +513,16 @@ const ScopedCalendar = ({
 	const dateChains = useRef<Record<string, Promise<unknown>>>({});
 
 	const range = useRef<{ from: Date; to: Date } | undefined>(undefined);
+	/** The loaded window again, as state: the add-on entries follow it. */
+	const [addonWindow, setAddonWindow] = useState<{ from: Date; to: Date }>();
+	const addonItems = useCalendarAddonItems(
+		useAddonCalendarRange(addonWindow),
+		consultant ? CONSULTANT_SESSIONS_BASE_PATH : ASKER_SESSIONS_BASE_PATH
+	);
+	const openAddon = useCallback(
+		(item: CalendarAddonItem) => item.path && navigate(item.path),
+		[navigate]
+	);
 	const shown = useRef<string[]>([]);
 	const request = useRef(0);
 	// Per colleague: only the latest request may write their entries.
@@ -686,6 +703,7 @@ const ScopedCalendar = ({
 				return;
 			}
 			range.current = next;
+			setAddonWindow(next);
 			load();
 		},
 		[load, loadNearby]
@@ -982,8 +1000,9 @@ const ScopedCalendar = ({
 				kind: kindToApi(first.kind ?? 'video')
 			});
 			afterChange();
+			// Not awaited, like the 1:1 notice below.
 			if (created?.matrixRoomId && typeof created.chatId === 'number')
-				await sendNotice({
+				void sendNotice({
 					kind: 'created',
 					start: first.start,
 					end: first.end,
@@ -1027,7 +1046,11 @@ const ScopedCalendar = ({
 			notifyDirectLinksChanged();
 			setSharedInvitation(invitation);
 		}
-		await notice(
+		// The appointment is stored: the dialog closes now. The encrypted chat
+		// notice takes seconds and reports its own failure; awaiting it kept
+		// the dialog open, where the reloaded entries made it offer "Create
+		// anyway" for the appointment it had just saved.
+		void notice(
 			'created',
 			first.sessionId,
 			first.start,
@@ -1790,6 +1813,8 @@ const ScopedCalendar = ({
 					consultant ? (plan?.holidayRegion ?? null) : null
 				}
 				onRangeChange={changeRange}
+				addonItems={addonItems}
+				onAddonOpen={openAddon}
 				onShownColleaguesChange={showColleagues}
 				conversationsFailed={conversationsFailed}
 				onRetryConversations={loadConversations}

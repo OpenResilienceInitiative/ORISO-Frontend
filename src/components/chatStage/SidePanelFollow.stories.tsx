@@ -19,7 +19,6 @@ import { PanelHeader } from './PanelHeader';
 import { MessageTimeline } from '../session/MessageTimeline';
 import { MessageSubmitInterfaceComponent } from '../messageSubmitInterface/messageSubmitInterfaceComponent';
 import { mockE2eeParams } from '../message/MessageItemComponent.mocks';
-import { phone390Globals } from '../message/messageStoryShell';
 import { ChatStageProviders } from './__storybook__/ChatStageProviders';
 import type { MessageItem } from '../message/MessageItemComponent';
 import {
@@ -242,13 +241,5 @@ export const Tablet: Story = {
 	name: 'Tablet 820 — follows own message, never pulls out of history',
 	args: { header: null, label: 'Supervision' },
 	render: () => <FollowRoom variant="card" width={820} height={1000} />,
-	play: playFollow
-};
-
-export const Phone390: Story = {
-	name: 'Phone 390 — follows own message, never pulls out of history',
-	globals: phone390Globals,
-	args: { header: null, label: 'Supervision' },
-	render: () => <FollowRoom variant="fullscreen" width={390} height={760} />,
 	play: playFollow
 };

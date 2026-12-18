@@ -166,6 +166,10 @@ const ClientGroupEntryRoom = () => {
 	const [joinRefusal, setJoinRefusal] = useState<JoinRefusal>();
 	const [waitingForAdmission, setWaitingForAdmission] = useState(false);
 	const [admissionAttempt, setAdmissionAttempt] = useState(0);
+	/* Live circle, 4 Dec 2026: pressed before the circle runs. Nobody goes
+	   in before the moderation starts it — the person waits and enters by
+	   themselves once it does. */
+	const [waitingForStart, setWaitingForStart] = useState(false);
 	// #1923: a moderator banned this person; joining again cannot work.
 	const [removed, setRemoved] = useState(false);
 
@@ -219,6 +223,14 @@ const ClientGroupEntryRoom = () => {
 		if (!item?.id || joinBusy || joinBlocked) {
 			return false;
 		}
+		/* Never into a circle that has not started (live circle, 4 Dec
+		   2026): the server would add the person to the room all the same.
+		   An admission that came early waits for the start too. */
+		if (!active) {
+			setWaitingForStart(true);
+			return false;
+		}
+		setWaitingForStart(false);
 		setJoinBusy(true);
 		setJoinFailed(false);
 		// Returned so the closing animation keeps the screen covered until the
@@ -263,6 +275,7 @@ const ClientGroupEntryRoom = () => {
 			});
 	}, [
 		item,
+		active,
 		joinBusy,
 		joinBlocked,
 		callGroup,
@@ -279,7 +292,12 @@ const ClientGroupEntryRoom = () => {
 	   (`callAutoJoin`). Text circles keep "agree and join". */
 	useGroupWaitingAdmission({
 		chatId,
-		enabled: callGroup && waitingForAdmission && !joinBlocked,
+		// Let in before the start: parked until it starts (no knocking).
+		enabled:
+			callGroup &&
+			waitingForAdmission &&
+			!waitingForStart &&
+			!joinBlocked,
 		attempt: admissionAttempt,
 		onAdmitted: () => {
 			if (item?.id) markCallAutoJoin(item.id);
@@ -291,6 +309,26 @@ const ClientGroupEntryRoom = () => {
 			setJoinRefusal('noAccess');
 		}
 	});
+	/* The circle started while the person waited for it: in they go. In a
+	   call circle an admission from before the start may have run out
+	   (10 min): the person knocks again and enters on that answer, which
+	   also marks the call to open by itself (code review on FE#2812). */
+	useEffect(() => {
+		if (!waitingForStart || !active || joinBlocked) return;
+		let cancelled = false;
+		// After this render: the join sets state of its own. A newer render
+		// takes over, so one start never sends two joins.
+		void Promise.resolve().then(() => {
+			if (cancelled) return;
+			if (callGroup) {
+				setWaitingForStart(false);
+				setAdmissionAttempt((attempt) => attempt + 1);
+			} else void join();
+		});
+		return () => {
+			cancelled = true;
+		};
+	}, [waitingForStart, active, joinBlocked, join, callGroup]);
 	const waitedAMinute = useAfterDelay(
 		callGroup && waitingForAdmission && active,
 		60_000
@@ -356,11 +394,16 @@ const ClientGroupEntryRoom = () => {
 				onJoin={handleJoin}
 				joinBusy={joinBusy}
 				joinBlocked={joinBlocked}
-				openBeforeStart={callGroup}
+				openBeforeStart
 				admissionWaiting={
-					callGroup && waitingForAdmission
-						? t('groupChat.waitingAdmission.waiting')
-						: undefined
+					waitingForStart && !active
+						? t(
+								'groupChat.waitingAdmission.waitingForStart',
+								'Angemeldet. Sobald die Gruppe beginnt, kommen Sie automatisch hinein.'
+							)
+						: callGroup && waitingForAdmission
+							? t('groupChat.waitingAdmission.waiting')
+							: undefined
 				}
 				admissionSoon={
 					waitedAMinute

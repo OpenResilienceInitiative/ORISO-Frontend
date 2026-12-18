@@ -380,34 +380,6 @@ export const DerivedLinks: Story = {
 	}
 };
 
-/**
- * **An event from a newer server.** The payload declares a version this
- * frontend does not know, so nothing renders at all rather than a
- * half-understood sequence. The event stays persisted; a later frontend renders
- * it correctly.
- */
-export const UnsupportedPayloadVersion: Story = {
-	args: {
-		skipAnimation: true,
-		bausteine: resolveErstantwortBausteine({
-			rawMessage: `${SYSTEM_NOTIFICATION_PREFIX}${JSON.stringify({
-				type: SYSTEM_NOTIFICATION_FIRST_RESPONSE,
-				version: ERSTANTWORT_PAYLOAD_VERSION + 1,
-				bausteine: [{ id: 'greeting', body: 'Aus der Zukunft.' }]
-			})}`,
-			translate,
-			state: OPEN_STATE
-		}).bausteine
-	},
-	parameters: {
-		docs: {
-			description: {
-				story: 'Renders nothing. That is the correct outcome, not a broken story.'
-			}
-		}
-	}
-};
-
 /** The sequence at phone width — the majority surface for advice seekers. */
 export const Mobile: Story = {
 	args: { ...PlatformDefaults.args, skipAnimation: true },

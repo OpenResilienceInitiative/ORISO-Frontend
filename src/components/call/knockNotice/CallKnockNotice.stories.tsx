@@ -334,15 +334,14 @@ export const DecideFromTheKeyboard: Story = {
 		);
 		await waitFor(() => expect(name()).toHaveTextContent('kiefer-08'));
 
-		// B14: "Ton aus" comes first in the action row, in a call too.
-		await userEvent.tab();
-		await expect(
-			within(notice).getByTestId('call-knock-mute')
-		).toHaveFocus();
+		// The paging sits in the foot, beside "Alle einlassen" (FE#2926).
 		await userEvent.tab();
 		await expect(
 			within(notice).getByTestId('call-knock-admit-all')
 		).toHaveFocus();
+		// The card reads top to bottom: "Ton aus" in the head's corner,
+		// then the two handsets beside the person (FE#2926).
+		within(notice).getByTestId('call-knock-mute').focus();
 		await userEvent.tab();
 		await expect(
 			within(notice).getByTestId('call-knock-decline')

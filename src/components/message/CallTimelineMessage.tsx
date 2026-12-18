@@ -1,4 +1,6 @@
 import * as React from 'react';
+import { groupMemberAvatarOf } from '../../utils/groupMemberAvatar';
+import { personAvatarChoiceOf } from '../../utils/avatarChoice';
 import { useTranslation } from 'react-i18next';
 import { ActiveSessionContext } from '../../globalState';
 import { TopicsContext } from '../../globalState/provider/TopicsProvider';
@@ -343,10 +345,22 @@ export const CallTimelineMessage = ({
 						(participant.displayName === participant.userId
 							? undefined
 							: participant.displayName);
+					// #1849: in a group the member list knows the username
+					// (the animal), the pick and the role, as the header does.
+					const member = activeSession?.isGroup
+						? groupMemberAvatarOf(
+								participant.userId,
+								sessionContext?.avatarMembers
+							)
+						: {};
 					return {
 						...participant,
 						displayName: named,
-						username: named
+						username: member.username ?? named,
+						choice: personAvatarChoiceOf(
+							member,
+							Boolean(member.isCounsellor)
+						)
 					};
 				})}
 				participantsLabel={t(

@@ -45,13 +45,16 @@ describe('resolvePreviewChannel (#1824)', () => {
 		).toBe('team');
 	});
 
-	it.each(['team.discussion.new', 'supervision.message.new'])(
-		'event type %s is internal even without a channel in the path',
-		(eventType) => {
+	it.each([
+		['team.discussion.new', 'team'],
+		['supervision.message.new', 'supervision']
+	])(
+		'event type %s is the internal %s room even without a channel in the path',
+		(eventType, kind) => {
 			expect(
 				resolve('/sessions/consultant/sessionView/!r:x/13', eventType)
 					.kind
-			).not.toBeNull();
+			).toBe(kind);
 		}
 	);
 });

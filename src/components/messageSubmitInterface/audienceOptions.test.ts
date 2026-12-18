@@ -105,8 +105,8 @@ describe('classifyAudienceKind', () => {
 	});
 
 	/**
-	 * A display name containing the word "Berater" must not be enough to make
-	 * someone a counsellor — that string test is exactly what this replaces.
+	 * A display name containing "berater" (German for counsellor) must not make
+	 * someone a counsellor: the role comes from the roster only.
 	 */
 	it('does not infer a role from the label text', () => {
 		expect(
@@ -132,7 +132,7 @@ describe('audienceIdentityKeys', () => {
 		expect(keys.has('@enc.katze_mika:example.org')).toBe(true);
 	});
 
-	/** The whole point: the homeserver must never become an identity. */
+	/** The homeserver must never become an identity key. */
 	it('never yields the homeserver as a key', () => {
 		const keys = audienceIdentityKeys('@consultant42:example.org');
 		expect(keys.has('oriso')).toBe(false);
@@ -164,14 +164,9 @@ describe('createAudienceCollector', () => {
 	});
 
 	/**
-	 * The regression this collector exists for.
-	 *
-	 * De-duplication used to run through the composer's fuzzy
-	 * `getComparableAudienceIds`, which adds every token of four or more
-	 * characters — so `@consultant42:example.org` contributed `example`, and every
-	 * account on the homeserver looked like a duplicate of every other one. The
-	 * second recipient was silently dropped and the message went out narrowed
-	 * to the wrong audience.
+	 * A fuzzy match on 4+ character tokens makes every account on `example.org`
+	 * look like a duplicate, so the second recipient would be dropped and the
+	 * message sent to the wrong audience.
 	 */
 	it('keeps two different people who share a homeserver', () => {
 		const collector = createAudienceCollector([]);
@@ -215,11 +210,8 @@ describe('createAudienceCollector', () => {
 	});
 
 	/**
-	 * The same defect on the self test, and the more damaging half: it runs
-	 * before de-duplication, over the Matrix room member list. With the fuzzy
-	 * matcher the signed-in consultant's own `example` token matched every member
-	 * of the room, so the loop discarded all of them as "me" and the selector
-	 * fell back to whatever the explicit additions could supply.
+	 * The self check runs over the room member list before de-duplication. A
+	 * fuzzy match would treat every member as "me" and drop them all.
 	 */
 	it('does not mistake a colleague on the same homeserver for the viewer', () => {
 		const collector = createAudienceCollector(['@consultant1:example.org']);
@@ -264,8 +256,8 @@ describe('createIdentityLookup', () => {
 	});
 
 	/**
-	 * Under the fuzzy matcher a single supervisor lent their label — and with
-	 * it the moderator icon — to everybody sharing the homeserver.
+	 * A fuzzy match would give one supervisor's label, and the moderator icon,
+	 * to everyone on the same homeserver.
 	 */
 	it('does not hand a supervisor label to their homeserver neighbours', () => {
 		const lookup = createIdentityLookup<string>();
@@ -334,7 +326,7 @@ describe('clearLegacyAudienceSelections', () => {
 	});
 });
 describe('roomMentionMemberIds', () => {
-	it('offers the joined and invited members, without the author (#1998)', () => {
+	it('offers the joined and invited members, without the author', () => {
 		const room = {
 			getMembers: () => [
 				{ userId: '@marge:dev.example', membership: 'join' },
@@ -360,7 +352,7 @@ describe('roomMentionMemberIds', () => {
 describe('resolveMentionCandidates', () => {
 	const person = (username: string) => ({ displayName: username, username });
 
-	it('matches a decoded directory name to the member Matrix id (#1998)', () => {
+	it('matches a decoded directory name to the member Matrix id', () => {
 		const directory = new Map([['id-1', person('Hans.Meier')]]);
 		expect(
 			resolveMentionCandidates(directory, ['@hans.meier:dev.example'])
@@ -408,7 +400,7 @@ describe('resolveMentionCandidates', () => {
 		});
 	});
 
-	describe('a colleague who is not in the room (#1998)', () => {
+	describe('a colleague who is not in the room', () => {
 		const directory = new Map([
 			[
 				'id-1',
@@ -490,7 +482,7 @@ describe('resolveMentionCandidates', () => {
 	});
 });
 
-describe('roomMemberMentionDirectory (FE#1211 internal colleague chat)', () => {
+describe('roomMemberMentionDirectory (internal colleague chat)', () => {
 	// An internal colleague chat has no counselling centre, so the agency
 	// list cannot name its people. Every member of that room is a colleague,
 	// so the room itself is the directory.
@@ -610,7 +602,7 @@ describe('conversationMentionCandidates', () => {
 		]);
 	});
 
-	it('offers a Gesprächskreis only its own participants', () => {
+	it('offers a discussion circle only its own participants', () => {
 		const room = {
 			getJoinedMembers: () =>
 				options.slice(1).map(({ value }) => ({ userId: value }))
