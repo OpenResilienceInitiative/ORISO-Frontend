@@ -165,8 +165,22 @@ export const fetchData = ({
 	recoverOnPublicAuthRoute = true,
 	referrerPolicy,
 	isStaleAuthRetry = false
-}: FetchDataProps): Promise<any> =>
-	new Promise((resolve, reject) => {
+}: FetchDataProps): Promise<any> => {
+	if (signal?.aborted) return Promise.reject(new Error(FETCH_ERRORS.ABORT));
+
+	const controller = new AbortController();
+	const release = () => {
+		clearTimeout(timer);
+		signal?.removeEventListener('abort', abort);
+	};
+	const abort = () => {
+		release();
+		controller.abort();
+	};
+	const timer = setTimeout(abort, timeout ?? 30_000);
+	signal?.addEventListener('abort', abort);
+
+	const request = new Promise((resolve, reject) => {
 		const reqLog = new RequestLog(url, method, timeout);
 
 		const accessToken = getValueFromCookie('keycloak');
@@ -211,13 +225,6 @@ export const fetchData = ({
 						: {})
 				}
 			: null;
-
-		const controller = new AbortController();
-		const timeoutMs = timeout ?? 30_000;
-		setTimeout(() => controller.abort(), timeoutMs);
-		if (signal) {
-			signal.addEventListener('abort', () => controller.abort());
-		}
 
 		// Filter out undefined values from headers
 		const allHeaders = {
@@ -487,3 +494,16 @@ export const fetchData = ({
 				}
 			});
 	});
+
+	// The outer promise also waits for JSON decoding. Callers receiving a raw
+	// response can still be reading its body and need cancellation until timeout.
+	const releaseIfDone = <T>(value: T): T => {
+		if (!(value instanceof Response && value.body && !value.bodyUsed)) {
+			release();
+		}
+		return value;
+	};
+	return request.then(releaseIfDone, (error) => {
+		throw releaseIfDone(error);
+	});
+};

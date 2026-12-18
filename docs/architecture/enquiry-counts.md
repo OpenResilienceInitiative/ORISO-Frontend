@@ -56,6 +56,22 @@ HTTP 401 or 403 from either list clears the visible rows, queue presence and pag
 
 List, count and related room requests supply an ownership check to `fetchData`. A 401 from an obsolete request cannot sign out a newly installed account. Active requests keep the normal session handling. Room requests share a cancellation signal for the lifetime of the list. Loading the next page leaves updates to earlier rooms in flight. Replacing the list, losing access, switching accounts or unmounting cancels the pending room updates. When a list refresh overtakes a room batch, the reducer applies updates and removals only to rows that still match both session ID and Matrix room ID.
 
+### Overlapping room reads
+
+The list numbers room requests in start order. A response advances the number only for rooms it resolves. An older response for A and B can therefore still update B after a newer response has updated or removed A. A pending or failed request cannot suppress a valid earlier response. A removal event also invalidates older reads and prevents a buffered message from restoring the row.
+
+Page reads, message events and the inactive group watcher share this ordering. A recurring group can move to a new Matrix room. Its follow-up read by chat ID keeps the original request number and checks both room IDs. The watcher compares the answer to group membership at the time it arrives. Replacing the list clears its request history.
+
+The inactive group watcher waits five seconds after loading a page. It resumes even if the previous poll finished during pagination. Each poll waits for the previous one to finish. Stopping a watcher prevents a late response from starting a second timer.
+
+### Large room requests
+
+The list splits encoded queries longer than 4,096 characters at room boundaries. It never splits an individual ID. It reads one part at a time and checks ownership before sending the next request. A page or group poll needs a complete answer. A failed part cannot make the other rooms look empty.
+
+Message events are independent. Each part builds one room index. A missing match or rejected batch parameters (400 or 414) allow a fallback with up to four simultaneous single-room lookups per batch. The client keeps confirmed results from earlier parts. A denial removes the affected rooms. A timeout, overload or unavailable service stops further requests and leaves unresolved rooms in place.
+
+Request diagnostics omit the room ID query parameter. Ordinary requests release their timeout and cancellation listener after decoding. A caller reading a raw response can still cancel the body until the request timeout.
+
 The in-memory practice sandbox owns one fictional enquiry with a reserved negative ID and a reserved Matrix room. Only its installed, active fetch can supply that exact pair. The standalone sandbox and the walkthrough use the same check. Unmounting immediately stops the exception, including while cleanup runs. A read that crosses into or out of a practice run aborts before it can mix live and practice data.
 
 ## What counsellors see
@@ -71,7 +87,9 @@ The earlier captures use production code from `963b440d6` with the story's mocke
 
 ## Local checks
 
-All 366 focused tests in 17 files passed on Node 22.23.3 with synthetic accounts and responses. They include seven practice flows through the real session screens. A separate local check exercised 504 combinations of offsets, window sizes and unequal feed lengths across 1,196 requests. These checks cover client behavior. They cannot establish production latency or server authorization.
+All 442 focused tests in 19 files passed on Node 22.23.3 with synthetic accounts and responses. They include seven practice flows through the real session screens. A separate local check exercised 504 combinations of offsets, window sizes and unequal feed lengths across 1,196 requests.
+
+A local UserService with MariaDB and Redis received the same 1,001 synthetic room IDs from both clients. The old 30,937-character query failed with HTTP 400 before it reached the database. The new client sent eight queries of 3,810 to 3,889 characters. All returned HTTP 200. The client received all 1,000 permitted rooms once and no restricted room. Proxy and header limits may differ in production.
 
 | Failing checks before the change | Passing checks after the change |
 |---|---|
@@ -84,7 +102,13 @@ All 366 focused tests in 17 files passed on Node 22.23.3 with synthetic accounts
 | An anonymous queue outage exposed synthetic private data in both an error and an HTTP response. | All 25 list API tests passed. The partial result still contained the registered rows and logged only the fixed diagnostic. |
 | A moving window returned 2,002 rows for 2,000 conversations. A chat could replace or remove a session with the same ID. | Active and archived windows return 2,000 distinct rows at offsets 0, 1,000 and 2,000. The reducer updates and removes the intended conversation. |
 | A page request cancelled an earlier room removal in both lists. | The removal now reaches both the enquiry and active lists. A full refresh still invalidates the old room signal. |
+| An old response overwrote new room fields or restored a removed conversation. A watcher could miss a change while waiting. | Deferred responses cover both arrival orders across pages, messages, removals and recurring groups. An obsolete group response cannot sign out the current account. |
+| Matching 100 reversed results read 5,050 room IDs. With two rooms, a failed refresh made two additional requests. | A linear lookup stays within 200 reads. Timeouts and HTTP 429 or 503 cause no extra requests. Tests retain the fallback for HTTP 400 and 414. |
+| A missing batch could start 25 simultaneous lookups. A later denied batch could affect earlier or unread rooms. | The fallback allows at most four at a time. Tests cover cancellation, empty parts, partial failures and account changes. |
+| Completed requests left listeners or timers behind. Diagnostics retained room IDs. | Tests cover success, errors, cancellation, slow JSON decoding, raw bodies and diagnostic URLs. |
+| Pagination could stop group polling or start an immediate duplicate read. | A controlled clock verifies one restart after the delay and no second timer from the old poll. |
 | The navigation test could time out at the same one-second boundary as the refresh. | A controlled clock verifies both the visible count just before the boundary and the disappearance of the badge and notice on the next response. |
+| The Matrix contract check looked for a query string literal in the API file after that code moved to a helper. | The test now inspects the outgoing GET parameters for a direct lookup, including a plus sign in a room ID. The list tests also check encoding and order across multiple requests. |
 
 Use the repository unit project to repeat the checks.
 
@@ -93,10 +117,10 @@ npm run test:unit -- --no-file-parallelism \
   src/api/apiGetConsultantEnquiryCount.test.ts src/api/apiGetConsultantSessionList.test.ts \
   src/components/app/useOpenEnquiryCount.test.tsx src/components/app/NavigationBar.enquiryCount.test.tsx \
   src/components/sessionsList/SessionsList.test.tsx src/practice/fakeRest/FakeRestBackend.test.ts \
-  src/practice/PracticeSandbox.test.tsx src/api/fetchData.staleAuth.test.ts \
+  src/practice/PracticeSandbox.test.tsx src/api/fetchData.staleAuth.test.ts src/utils/requestCollector.test.ts src/hooks/useWatcher.test.tsx \
   src/api/fetchData.temporaryAccountDeleted.test.ts src/components/session/nextLiveChat.test.ts \
   src/components/sessionsList/liveChatQueuePresence.test.ts src/components/sessionsList/refetchEnquiryList.test.ts \
   src/globalState/provider/SessionsDataProvider.test.tsx src/components/sessionsList/listLoadRetry.test.ts \
   src/components/sessionsList/liveListRefresh.test.ts src/utils/authenticatedTenant.test.ts \
-  src/practice/PracticeSandbox.integration.test.tsx
+  src/practice/PracticeSandbox.integration.test.tsx src/api/matrixApiContract.test.ts
 ```

@@ -92,11 +92,9 @@ import {
 	isConsultantAccessDenied,
 	subscribeToConsultantAccountChange
 } from '../../api/consultantListAccess';
-import { getPracticeListWorld } from '../../practice/practiceListAccess';
-import { getAuthenticatedAccountIdentity } from '../../utils/authenticatedTenant';
-import { useWatcher } from '../../hooks/useWatcher';
+import { readRoomEvents, roomIdOf, useRoomLookups } from './useRoomLookups';
+import { useGroupWatcher } from './useGroupWatcher';
 import { useSearchParam } from '../../hooks/useSearchParams';
-import { apiGetChatRoomById } from '../../api/apiGetChatRoomById';
 import { useTranslation } from 'react-i18next';
 import { EmptyListItem } from './EmptyListItem';
 import {
@@ -164,8 +162,7 @@ import { refetchEnquiryListState } from './refetchEnquiryList';
 import {
 	createRefreshThrottle,
 	createRoomRefreshQueue,
-	isRoomInSessions,
-	lookUpSessionRooms
+	isRoomInSessions
 } from './liveListRefresh';
 import { countUnreadSessions } from '../../utils/sessionUnread';
 import { useUnreadVersion } from '../../hooks/useUnreadVersion';
@@ -338,7 +335,7 @@ export const SessionsList = ({
 		setIsReloadButtonVisible(true);
 	}, []);
 	const abortController = useRef<AbortController>(null);
-	const roomController = useRef<AbortController>(null);
+	const { startRoomLookup, cancelRoomLookups } = useRoomLookups();
 	const enquiryRefresh = useRef<{
 		controller: AbortController;
 		promise: Promise<void>;
@@ -470,7 +467,7 @@ export const SessionsList = ({
 		/* eslint-disable-next-line react-hooks/exhaustive-deps */
 	}, [location.search, type]);
 
-	useGroupWatcher(isLoading);
+	useGroupWatcher(isLoading, sessionsRef, startRoomLookup);
 
 	// If create new group chat
 	const isCreateChatActive = groupIdFromParam === 'createGroupChat';
@@ -516,10 +513,9 @@ export const SessionsList = ({
 	const cancelList = useCallback(() => {
 		abortController.current?.abort();
 		abortController.current = null;
-		roomController.current?.abort();
-		roomController.current = null;
+		cancelRoomLookups();
 		roomRefreshQueue.current.cancel();
-	}, []);
+	}, [cancelRoomLookups]);
 
 	// Replacing the list invalidates its rooms. Loading another page only
 	// supersedes the page request, leaving updates to earlier rows in flight.
@@ -956,29 +952,19 @@ export const SessionsList = ({
 			? PATCH_ENQUIRY_ROOMS
 			: UPDATE_SESSIONS;
 
-	const startRoomLookup = useCallback(() => {
-		const controller = (roomController.current ??= new AbortController());
-		const identity = getAuthenticatedAccountIdentity();
-		const practice = getPracticeListWorld();
-		return {
-			signal: controller.signal,
-			isCurrent: () =>
-				!controller.signal.aborted &&
-				getAuthenticatedAccountIdentity() === identity &&
-				getPracticeListWorld() === practice
-		};
-	}, []);
+	const applyRoomUpdates = useCallback(
+		(rows: ListItemInterface[]) => {
+			if (rows.length) dispatch({ type: roomUpdateType, sessions: rows });
+		},
+		[dispatch, roomUpdateType]
+	);
 
 	const refreshLoadedSessionsWithRoomState = useCallback(
 		(loadedSessions: ListItemInterface[], controller: AbortController) => {
 			if (controller.signal.aborted) return Promise.resolve();
 			const lookup = startRoomLookup();
 			const rids = (loadedSessions || [])
-				.map(
-					(session) =>
-						session?.chat?.matrixRoomId ||
-						session?.session?.matrixRoomId
-				)
+				.map(roomIdOf)
 				.filter(Boolean) as string[];
 
 			if (!rids.length || !lookup.isCurrent()) {
@@ -995,16 +981,15 @@ export const SessionsList = ({
 						return;
 					}
 
-					dispatch({
-						type: roomUpdateType,
-						sessions
-					});
+					applyRoomUpdates(
+						sessions.filter((row) => lookup.accept(roomIdOf(row)))
+					);
 				})
 				.catch(() => {
 					// keep list rendering stable if room-state refresh fails
 				});
 		},
-		[dispatch, roomUpdateType, startRoomLookup]
+		[applyRoomUpdates, startRoomLookup]
 	);
 
 	// Initially load first sessions
@@ -1172,128 +1157,82 @@ export const SessionsList = ({
 	/* eslint-enable */
 
 	const handleRIDs = useCallback(
-		(rids: string[]) => {
-			const loadedSessions = sessions;
+		(queued: string[]) => {
+			const loaded = new Map(
+				sessionsRef.current.map((row) => [roomIdOf(row), row])
+			);
+			// A removal can overtake the 300 ms message buffer.
+			const rids = queued.filter((id) => loaded.has(id));
+			if (!rids.length) return;
 			const lookup = startRoomLookup();
+			const requested = new Set(rids);
 			const isCurrent = () =>
 				lookup.isCurrent() &&
 				(type !== SESSION_LIST_TYPES.ENQUIRY ||
-					rids.some((rid) =>
-						isRoomInSessions(sessionsRef.current, rid)
+					sessionsRef.current.some((row) =>
+						requested.has(roomIdOf(row))
 					));
-			/*
-			Always try to get each subscription from the backend because closed
-			group chats still listed as sessions but no longer backed by a room
-			 */
-			// #2480: one batched request for all rooms, with a single-room
-			// fallback inside lookUpSessionRooms.
-			lookUpSessionRooms(rids, (roomIds) =>
-				isCurrent()
-					? apiGetSessionRoomsByRoomIds(
-							roomIds,
-							lookup.signal,
-							isCurrent
-						)
-					: Promise.resolve({ sessions: [] })
-			)
-				.then((found) =>
-					rids.map((rid) => {
-						const session = found.get(rid);
-						if (!session) {
-							const loadedSession = loadedSessions.find(
-								(s) => s?.chat?.matrixRoomId === rid
-							);
-							// If repetitive group chat reload it by id because groupId has changed
-							if (
-								loadedSession &&
-								getModality(loadedSession) ===
-									Modality.SELF_HELP
-							) {
-								return ['reload', loadedSession.chat.id];
-							}
-							return ['removed', rid];
-						}
 
+			void readRoomEvents(rids, lookup.signal, isCurrent).then(
+				({ found, denied }) => {
+					if (!isCurrent()) return;
+					const updates: ListItemInterface[] = [];
+					const removed: string[] = [];
+					const reloads: ListItemInterface[] = [];
+					for (const id of rids) {
+						const row = found.get(id);
+						if (row === undefined) continue;
+						const previous = loaded.get(id);
+						if (
+							!row &&
+							!denied.has(id) &&
+							previous?.chat &&
+							getModality(previous) === Modality.SELF_HELP
+						) {
+							reloads.push(previous);
+							continue;
+						}
+						if (!lookup.accept(id, roomIdOf(row))) continue;
+						if (!row) {
+							removed.push(id);
+							continue;
+						}
 						const sessionType = getSessionType(
-							session,
+							row,
 							userData.userId
 						);
-
-						// If subscription session type has changed add it to remove list for current view
+						const archived = sessionType === SESSION_TYPE_ARCHIVED;
 						if (
-							sessionTypes.indexOf(sessionType) < 0 ||
-							(sessionType === SESSION_TYPE_ARCHIVED &&
-								sessionListTab !== SESSION_LIST_TAB_ARCHIVE) ||
-							(sessionType !== SESSION_TYPE_ARCHIVED &&
-								sessionListTab === SESSION_LIST_TAB_ARCHIVE)
+							!sessionTypes.includes(sessionType) ||
+							archived !==
+								(sessionListTab === SESSION_LIST_TAB_ARCHIVE)
 						) {
-							return ['removed', rid];
+							removed.push(id);
+						} else {
+							updates.push(row);
 						}
-
-						return ['insert', session];
-					})
-				)
-				.then((sessions) => {
-					if (!isCurrent()) return;
-					const updatedSessions = sessions
-						.filter(([event]) => event === 'insert')
-						.map(([, s]) => s);
-
-					if (updatedSessions.length > 0) {
-						dispatch({
-							type: roomUpdateType,
-							sessions: updatedSessions as ListItemInterface[]
-						});
 					}
-
-					const removedSessions = sessions
-						.filter(([event]) => event === 'removed')
-						.map(([, rid]) => rid);
-
-					if (removedSessions.length > 0) {
+					applyRoomUpdates(updates);
+					if (removed.length) {
 						if (type === SESSION_LIST_TYPES.ENQUIRY) {
-							// Use the original session IDs in case a room was reassigned.
-							const missing = new Set(removedSessions);
+							// Match the original session IDs in case a room was reassigned.
 							dispatch({
 								type: REMOVE_ENQUIRY_ROOMS,
-								sessions: loadedSessions.filter((row) =>
-									missing.has(row.session?.matrixRoomId)
-								)
+								sessions: removed.map((id) => loaded.get(id))
 							});
 						} else {
-							dispatch({
-								type: REMOVE_SESSIONS,
-								ids: removedSessions as string[]
-							});
+							dispatch({ type: REMOVE_SESSIONS, ids: removed });
 						}
 					}
-
-					const reloadedSessions = sessions
-						.filter(([event]) => event === 'reload')
-						.map(([, id]) => id as number);
-
-					if (reloadedSessions.length > 0) {
-						Promise.all(
-							reloadedSessions.map((id) => apiGetChatRoomById(id))
-						).then((sessions) => {
-							if (!isCurrent()) return;
-							dispatch({
-								type: roomUpdateType,
-								sessions: sessions.reduce<ListItemInterface[]>(
-									(acc, { sessions }) => acc.concat(sessions),
-									[]
-								)
-							});
-						});
-					}
-				});
+					return lookup.reloadGroups(reloads, applyRoomUpdates);
+				}
+			);
 		},
 		[
+			applyRoomUpdates,
 			dispatch,
-			roomUpdateType,
 			sessionListTab,
 			sessionTypes,
-			sessions,
 			startRoomLookup,
 			type,
 			userData.userId
@@ -1380,6 +1319,10 @@ export const SessionsList = ({
 			changedSessionId?: number;
 		}) => {
 			if (sessionId) {
+				const removed = sessionsRef.current.find(
+					(row) => row.session?.id === sessionId
+				);
+				if (removed) startRoomLookup().accept(roomIdOf(removed));
 				dispatch({
 					type: REMOVE_SESSIONS,
 					ids: [sessionId]
@@ -1453,6 +1396,7 @@ export const SessionsList = ({
 		refetchEnquiryList,
 		refetchSessionList,
 		sessionsRef,
+		startRoomLookup,
 		touchSessionsByRids,
 		type
 	]);
@@ -3960,109 +3904,4 @@ export const SessionsList = ({
 			)}
 		</div>
 	);
-};
-
-/*
-Watch for inactive groups because there is no api endpoint
- */
-const useGroupWatcher = (isLoading: boolean) => {
-	const { sessions, dispatch } = useContext(SessionsDataContext);
-	const location = useLocation();
-
-	const hasSessionChanged = useCallback(
-		(newSession) => {
-			const oldSession = sessions.find(
-				(s) => s.chat?.id === newSession.chat.id
-			);
-			return (
-				!oldSession ||
-				oldSession.chat.subscribed !== newSession.chat.subscribed ||
-				oldSession.chat.active !== newSession.chat.active
-			);
-		},
-		[sessions]
-	);
-
-	const refreshInactiveGroupSessions = useCallback(() => {
-		const inactiveGroupSessions = sessions.filter(
-			(s) => !!s.chat && !s.chat.subscribed
-		);
-
-		if ((location?.state as any)?.isEditMode) return;
-
-		if (inactiveGroupSessions.length <= 0) {
-			return;
-		}
-
-		return apiGetSessionRoomsByRoomIds(
-			inactiveGroupSessions.map((s) => s.chat.matrixRoomId)
-		)
-			.then(({ sessions }) => {
-				// Update sessions whose room still exists
-				dispatch({
-					type: UPDATE_SESSIONS,
-					sessions: sessions.filter(hasSessionChanged)
-				});
-
-				// Remove sessions whose room is gone and that are not repetitive chats
-				const removedGroupSessions = inactiveGroupSessions.filter(
-					(inactiveGroupSession) =>
-						!sessions.find(
-							(s) =>
-								s.chat.matrixRoomId ===
-								inactiveGroupSession.chat.matrixRoomId
-						)
-				);
-				if (removedGroupSessions.length > 0) {
-					dispatch({
-						type: REMOVE_SESSIONS,
-						ids: removedGroupSessions
-							.filter(
-								(s) => getModality(s) !== Modality.SELF_HELP
-							)
-							.map((s) => s.chat.matrixRoomId)
-					});
-				}
-
-				// Update repetitive chats by id because groupId has changed
-				const repetitiveGroupSessions = removedGroupSessions.filter(
-					(s) => getModality(s) === Modality.SELF_HELP
-				);
-				if (repetitiveGroupSessions.length > 0) {
-					Promise.all(
-						repetitiveGroupSessions.map((s) =>
-							apiGetChatRoomById(s.chat.id)
-						)
-					).then((sessions) => {
-						dispatch({
-							type: UPDATE_SESSIONS,
-							sessions: sessions.reduce<ListItemInterface[]>(
-								(acc, { sessions }) => acc.concat(sessions),
-								[]
-							)
-						});
-					});
-				}
-			})
-			.catch((e) => {
-				// console.log(e);
-			});
-	}, [dispatch, hasSessionChanged, location?.state, sessions]);
-
-	const [startWatcher, stopWatcher, isWatcherRunning] = useWatcher(
-		refreshInactiveGroupSessions,
-		5000
-	);
-
-	useEffect(() => {
-		if (!isWatcherRunning && !isLoading) {
-			startWatcher();
-		}
-
-		return () => {
-			if (isWatcherRunning) {
-				stopWatcher();
-			}
-		};
-	}, [isLoading, isWatcherRunning, startWatcher, stopWatcher]);
 };

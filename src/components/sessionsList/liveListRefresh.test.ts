@@ -116,6 +116,25 @@ describe('lookUpSessionRooms (#2480: batched room lookup)', () => {
 		expect(found.get('!s2:oriso')).toEqual(session('!s2:oriso'));
 	});
 
+	it('indexes each returned room once even for a long, reversed batch', async () => {
+		let reads = 0;
+		const ids = Array.from({ length: 100 }, (_, i) => '!' + i + ':oriso');
+		const rows = ids.toReversed().map((id) => ({
+			session: {
+				get matrixRoomId() {
+					reads++;
+					return id;
+				}
+			}
+		}));
+		const found = await lookUpSessionRooms(ids, async () => ({
+			sessions: rows
+		}));
+		expect(found.size).toBe(ids.length);
+		expect(found.get(ids[0])).toBe(rows[rows.length - 1]);
+		expect(reads).toBeLessThanOrEqual(2 * ids.length);
+	});
+
 	it('asks a room the batch did not answer on its own, and reports a closed room as null', async () => {
 		const fetchRooms = vi.fn(async (ids: string[]) =>
 			ids.length > 1
@@ -136,7 +155,7 @@ describe('lookUpSessionRooms (#2480: batched room lookup)', () => {
 		expect(found.get('!closed:oriso')).toBeNull();
 	});
 
-	it('falls back to one request per room when the batch fails', async () => {
+	it('falls back after a failed batch and distinguishes failure from a closed room', async () => {
 		const fetchRooms = vi.fn(async (ids: string[]) => {
 			if (ids.length > 1) throw new Error('batch failed');
 			if (ids[0] === '!broken:oriso') throw new Error('room failed');
@@ -150,7 +169,26 @@ describe('lookUpSessionRooms (#2480: batched room lookup)', () => {
 
 		expect(fetchRooms).toHaveBeenCalledTimes(3);
 		expect(found.get('!a:oriso')).toEqual(session('!a:oriso'));
-		expect(found.get('!broken:oriso')).toBeNull();
+		expect(found.has('!broken:oriso')).toBe(false);
+	});
+
+	it('limits concurrent single reads when a batch misses many rooms', async () => {
+		const ids = Array.from({ length: 25 }, (_, i) => '!' + i + ':oriso');
+		let active = 0;
+		let peak = 0;
+		const found = await lookUpSessionRooms(ids, async (part) => {
+			if (part.length > 1) return { sessions: [] };
+			peak = Math.max(peak, ++active);
+			await Promise.resolve();
+			active--;
+			if (part[0] === ids[0]) throw new Error('unavailable');
+			return { sessions: [session(part[0])] };
+		});
+		expect(peak).toBeLessThanOrEqual(4);
+		expect(peak).toBeGreaterThan(1);
+		expect(found.has(ids[0])).toBe(false);
+		expect(found.size).toBe(ids.length - 1);
+		expect(found.get(ids.at(-1))).toEqual(session(ids.at(-1)));
 	});
 
 	it('keeps the single-room request unchanged for one room', async () => {

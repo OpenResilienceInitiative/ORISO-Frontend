@@ -14,8 +14,10 @@ import {
 	apiGetConsultantSessionList
 } from './apiGetConsultantSessionList';
 import { SESSION_LIST_TYPES } from '../components/session/sessionHelpers';
+import { apiGetChatRoomById } from './apiGetChatRoomById';
 import { apiGetSessionRoomsByRoomIds } from './apiGetSessionRooms';
 import { FETCH_ERRORS } from './fetchData';
+import { readRoomEvents } from '../components/sessionsList/useRoomLookups';
 
 vi.mock('../components/logout/logout', () => ({ logout: vi.fn() }));
 
@@ -350,6 +352,33 @@ describe('consultant reads stay within one account', () => {
 		expect(logout).not.toHaveBeenCalled();
 	});
 
+	it('ignores a deleted-guest 401 from an obsolete group reload', async () => {
+		request.mockResolvedValueOnce(
+			new Response(null, {
+				status: 401,
+				headers: { 'X-Reason': 'TEMPORARY_ACCOUNT_DELETED' }
+			})
+		);
+		await expect(
+			apiGetChatRoomById(42, undefined, () => false)
+		).rejects.toThrow(FETCH_ERRORS.ABORT);
+		expect(logout).not.toHaveBeenCalled();
+	});
+
+	it.each([401, 403, 404, 503])(
+		'retains status %i for an owned room lookup',
+		async (code) => {
+			request.mockResolvedValueOnce(status(code));
+			await expect(
+				apiGetSessionRoomsByRoomIds(
+					['!guest:test'],
+					undefined,
+					() => true
+				)
+			).rejects.toMatchObject({ status: code });
+		}
+	);
+
 	it('retains normal 401 handling after a same-account token rotation', async () => {
 		signIn();
 		request.mockImplementationOnce(async () => {
@@ -636,4 +665,154 @@ describe('consultant reads stay within one account', () => {
 			await expect(result).rejects.toThrow(FETCH_ERRORS.FORBIDDEN);
 		}
 	);
+});
+
+describe('room updates after loading several pages', () => {
+	const ids = Array.from(
+		{ length: 1001 },
+		(_, i) => '!room' + i + ':example.invalid'
+	);
+	const readIds = (url: string) =>
+		new URL(url).searchParams.get('roomIds[]').split(',');
+	const reply = async ({ url }: TestRequest) =>
+		Response.json({
+			sessions: readIds(url).map((matrixRoomId) => ({
+				chat: { matrixRoomId }
+			}))
+		});
+	const read = (roomIds = ids, owns = () => true) =>
+		apiGetSessionRoomsByRoomIds(roomIds, undefined, owns);
+
+	const longIds = Array.from(
+		{ length: 12 },
+		(_, i) => '!room' + i + '%'.repeat(230) + ':test'
+	);
+	it.each([403, 429, 503])(
+		'limits a later %i to the affected room notifications',
+		async (code) => {
+			request
+				.mockImplementationOnce(reply)
+				.mockResolvedValueOnce(status(code))
+				.mockImplementation(reply);
+			const { found, denied } = await readRoomEvents(
+				longIds,
+				new AbortController().signal,
+				() => true
+			);
+			expect(request).toHaveBeenCalledTimes(2);
+			const [first, second] = request.mock.calls.map(([{ url }]) =>
+				readIds(url)
+			);
+			expect(denied).toEqual(new Set(code === 403 ? second : []));
+			expect(
+				first.every((id) => found.get(id)?.chat?.matrixRoomId === id)
+			).toBe(true);
+			expect(
+				second.every(
+					(id) => found.get(id) === (code === 403 ? null : undefined)
+				)
+			).toBe(true);
+			expect(found.has(longIds.at(-1))).toBe(false);
+		}
+	);
+	it.each([400, 414])(
+		'does not repeat successful rooms after a later %i',
+		async (code) => {
+			request
+				.mockImplementationOnce(reply)
+				.mockResolvedValueOnce(status(code))
+				.mockImplementation(reply);
+			const { found } = await readRoomEvents(
+				longIds,
+				new AbortController().signal,
+				() => true
+			);
+			expect(found.size).toBe(longIds.length);
+			const batches = request.mock.calls.map(([{ url }]) => readIds(url));
+			const rejected = batches[1];
+			const allSuccessful = batches.filter((_, i) => i !== 1).flat();
+			expect(rejected.length).toBeGreaterThan(1);
+			expect(allSuccessful).toEqual(longIds);
+		}
+	);
+
+	it.each([
+		['ordinary', ids],
+		['escaped', ids.slice(0, 80).map((id) => id + '+@=%ü'.repeat(6))]
+	] as const)(
+		'limits the encoded query and sends every %s room once',
+		async (_, rows) => {
+			request.mockImplementation(reply);
+			const { sessions } = await read(rows);
+			const urls = request.mock.calls.map(([{ url }]) => url);
+			const lengths = urls.map((url) => new URL(url).search.length);
+			expect(Math.max(...lengths)).toBeLessThanOrEqual(4096);
+			expect(urls.length).toBeGreaterThan(1);
+			expect(urls.length).toBeLessThanOrEqual(12);
+			expect(urls.flatMap(readIds)).toEqual(rows);
+			expect(sessions.map((row) => row.chat.matrixRoomId)).toEqual(rows);
+		}
+	);
+
+	it('keeps a short room lookup in one request with the original format', async () => {
+		request.mockImplementation(reply);
+		await read(['!a:test', '!b:test']);
+		expect(paths()).toEqual([
+			'/service/users/sessions/room?roomIds%5B%5D=%21a%3Atest%2C%21b%3Atest'
+		]);
+	});
+
+	it('continues after an empty chunk and keeps all other matches', async () => {
+		request.mockResolvedValueOnce(status(204)).mockImplementation(reply);
+		const { sessions } = await read();
+		const first = readIds(request.mock.calls[0][0].url);
+		expect(sessions.length).toBeGreaterThan(0);
+		expect(sessions.map((row) => row.chat.matrixRoomId)).toEqual(
+			ids.slice(first.length)
+		);
+	});
+
+	it('reports the original empty result when all chunks are empty', async () => {
+		request.mockImplementation(async () => status(204));
+		await expect(read()).rejects.toThrow(FETCH_ERRORS.EMPTY);
+		expect(request.mock.calls.length).toBeGreaterThan(1);
+	});
+
+	it.each([403, 429, 503])(
+		'stops on %i without returning an incomplete room list',
+		async (code) => {
+			request
+				.mockImplementationOnce(reply)
+				.mockResolvedValueOnce(status(code))
+				.mockImplementation(reply);
+			await expect(read()).rejects.toMatchObject({ status: code });
+			expect(request).toHaveBeenCalledTimes(2);
+		}
+	);
+
+	it('does not start another chunk after an account change during decoding', async () => {
+		let owned = true;
+		request.mockImplementationOnce(async (req) => {
+			const response = await reply(req);
+			const decode = response.json.bind(response);
+			vi.spyOn(response, 'json').mockImplementation(async () => {
+				owned = false;
+				return decode();
+			});
+			return response;
+		});
+		await expect(read(ids, () => owned)).rejects.toThrow(
+			FETCH_ERRORS.ABORT
+		);
+		expect(request).toHaveBeenCalledOnce();
+	});
+
+	it('leaves a malformed chunk unresolved instead of treating its rooms as closed', async () => {
+		request
+			.mockImplementationOnce(reply)
+			.mockResolvedValueOnce(Response.json({}))
+			.mockImplementation(reply);
+		await expect(read()).rejects.toThrow();
+		expect(request).toHaveBeenCalledTimes(2);
+	});
 });

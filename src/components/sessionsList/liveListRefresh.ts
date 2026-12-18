@@ -86,46 +86,76 @@ export const createRoomRefreshQueue = (
 	};
 };
 
+/** Limit simultaneous fallback requests without changing the order of the results. */
+export const mapRoomLookups = async <T, R>(
+	items: T[],
+	read: (item: T) => Promise<R>
+): Promise<R[]> => {
+	const results: R[] = [];
+	let next = 0;
+	const worker = async () => {
+		while (next < items.length) {
+			const index = next++;
+			results[index] = await read(items[index]);
+		}
+	};
+	await Promise.all(
+		Array.from({ length: Math.min(4, items.length) }, worker)
+	);
+	return results;
+};
+
 /**
- * Looks up several rooms with one request (#2480).
+ * Looks up several rooms together (#2480).
  *
  * Resolves each room id to its session, or to `null` when the UserService has
  * no session for it (a closed group chat). A room the batch answer does not
  * clearly match, or a failed batch, falls back to the single-room request
- * this list always used, so nothing is dropped on a mismatch.
+ * this list always used. If the single read fails too, leave the key
+ * absent so a transient failure cannot remove the row. Returning null
+ * from fetchRooms stops retries for a cancelled or unavailable batch.
  */
 export const lookUpSessionRooms = async <T extends SessionLike>(
 	roomIds: string[],
-	fetchRooms: (roomIds: string[]) => Promise<{ sessions: T[] }>
+	fetchRooms: (roomIds: string[]) => Promise<{ sessions: T[] } | null>
 ): Promise<Map<string, T | null>> => {
 	const found = new Map<string, T | null>();
-	const lookUpOne = (roomId: string) =>
-		fetchRooms([roomId])
-			.then(({ sessions }) => found.set(roomId, sessions?.[0] ?? null))
-			.catch(() => found.set(roomId, null));
+	const lookUpOne = async (roomId: string) => {
+		try {
+			const sessions = (await fetchRooms([roomId]))?.sessions;
+			if (Array.isArray(sessions)) found.set(roomId, sessions[0] ?? null);
+		} catch {
+			// No evidence that this room was removed.
+		}
+	};
 
 	if (roomIds.length === 1) {
 		await lookUpOne(roomIds[0]);
 		return found;
 	}
 
-	let batch: T[] | null = null;
+	const byRoom = new Map<string, T>();
 	try {
-		batch = (await fetchRooms(roomIds)).sessions ?? [];
+		const batch = await fetchRooms(roomIds);
+		if (!batch) return found;
+		for (const row of batch.sessions ?? []) {
+			for (const id of [
+				row?.session?.matrixRoomId,
+				row?.chat?.matrixRoomId
+			]) {
+				if (id && !byRoom.has(id)) byRoom.set(id, row);
+			}
+		}
 	} catch {
-		batch = null;
+		// Preserve the single-room fallback for failed batches (#2480).
 	}
 
 	const unresolved: string[] = [];
 	for (const roomId of roomIds) {
-		const match = batch?.find(
-			(item) =>
-				item?.session?.matrixRoomId === roomId ||
-				item?.chat?.matrixRoomId === roomId
-		);
+		const match = byRoom.get(roomId);
 		if (match) found.set(roomId, match);
 		else unresolved.push(roomId);
 	}
-	await Promise.all(unresolved.map(lookUpOne));
+	await mapRoomLookups(unresolved, lookUpOne);
 	return found;
 };

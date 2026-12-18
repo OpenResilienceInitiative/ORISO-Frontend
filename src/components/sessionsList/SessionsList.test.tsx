@@ -6,6 +6,7 @@ import {
 	cleanup,
 	fireEvent,
 	render,
+	renderHook,
 	screen,
 	waitFor
 } from '@testing-library/react';
@@ -34,12 +35,15 @@ import {
 import {
 	SESSION_LIST_TYPES,
 	SESSION_TYPE_ENQUIRY,
+	SESSION_TYPE_GROUP,
 	SESSION_TYPE_SESSION
 } from '../session/sessionHelpers';
 import { SessionListViewStateProvider } from './SessionListViewStateContext';
 import { SessionsList } from './SessionsList';
+import { useRoomLookups } from './useRoomLookups';
 import { apiGetConsultantSessionList, SESSION_COUNT } from '../../api';
 import { apiGetDeletedAskerSessions } from '../../api/apiGetDeletedAskerSessions';
+import { apiGetChatRoomById } from '../../api/apiGetChatRoomById';
 import { apiGetSessionRoomsByRoomIds } from '../../api/apiGetSessionRooms';
 import { messageEventEmitter } from '../../services/messageEventEmitter';
 import { AUTH_SESSION_CHANGE_EVENT } from '../sessionCookie/accessSessionCookie';
@@ -115,9 +119,6 @@ vi.mock('../../api/apiGetDeletedAskerSessions', () => ({
 	apiGetDeletedAskerSessions: vi.fn().mockResolvedValue([])
 }));
 vi.mock('./archiveDeletedAsker', () => ({ archiveDeletedAsker: vi.fn() }));
-vi.mock('../../hooks/useWatcher', () => ({
-	useWatcher: () => [vi.fn(), vi.fn(), false]
-}));
 vi.mock('../../hooks/useUnreadVersion', () => ({ useUnreadVersion: () => 0 }));
 vi.mock('../../utils/liveChatToggle', () => ({
 	useLiveChatAvailable: () => [true]
@@ -357,11 +358,14 @@ const ListTree = ({
 						<SessionListViewStateProvider>
 							<SessionsList
 								defaultLanguage="en"
-								sessionTypes={[
+								sessionTypes={
 									type === SESSION_LIST_TYPES.ENQUIRY
-										? SESSION_TYPE_ENQUIRY
-										: SESSION_TYPE_SESSION
-								]}
+										? [SESSION_TYPE_ENQUIRY]
+										: [
+												SESSION_TYPE_SESSION,
+												SESSION_TYPE_GROUP
+											]
+								}
 							/>
 						</SessionListViewStateProvider>
 					</TestSessionSource>
@@ -991,7 +995,12 @@ describe('SessionsList enquiry pagination', () => {
 	};
 
 	beforeEach(() => {
-		vi.mocked(apiGetSessionRoomsByRoomIds).mockClear();
+		vi.mocked(apiGetSessionRoomsByRoomIds)
+			.mockReset()
+			.mockResolvedValue({ sessions: [] });
+		vi.mocked(apiGetChatRoomById)
+			.mockReset()
+			.mockResolvedValue({ sessions: [] });
 	});
 
 	afterEach(() => {
@@ -1068,6 +1077,509 @@ describe('SessionsList enquiry pagination', () => {
 		});
 		expect(screen.getAllByTestId('session-row')).toHaveLength(2);
 	};
+
+	const notifyRooms = async (...rows: ListItemInterface[]) => {
+		await act(async () => {
+			for (const { session } of rows) {
+				messageEventEmitter.emit({ roomId: session.matrixRoomId });
+			}
+			await vi.advanceTimersByTimeAsync(300);
+		});
+	};
+	const languageOf = (id: number) =>
+		screen
+			.getAllByTestId('session-row')
+			.find((row) => row.textContent === String(id))?.dataset.language;
+
+	it.each(['initial batch', 'event batch', 'event removal'] as const)(
+		'keeps a newer room update when an older %s arrives last',
+		async (older) => {
+			vi.useFakeTimers();
+			const late = Promise.withResolvers<{
+				sessions: ListItemInterface[];
+			}>();
+			const lookup = vi.mocked(apiGetSessionRoomsByRoomIds).mockReset();
+			const initial = older === 'initial batch';
+			const removal = older === 'event removal';
+			if (!initial) lookup.mockResolvedValueOnce({ sessions: [] });
+			lookup.mockReturnValueOnce(late.promise).mockResolvedValueOnce({
+				sessions: [{ ...registered, language: 'fr' }]
+			});
+			vi.mocked(apiGetConsultantSessionList)
+				.mockReset()
+				.mockResolvedValueOnce(initialPage);
+			await renderPair();
+			if (!initial) {
+				if (removal) await notifyRooms(registered);
+				else await notifyRooms(registered, second);
+			}
+			await notifyRooms(registered);
+			expect(lookup).toHaveBeenCalledTimes(initial ? 2 : 3);
+			expect(languageOf(7)).toBe('fr');
+			expect(languageOf(8)).toBe('en');
+			await act(async () =>
+				late.resolve(removal ? { sessions: [] } : roomPair)
+			);
+			expect(languageOf(7)).toBe('fr');
+			expect(languageOf(8)).toBe(removal ? 'en' : 'de');
+		}
+	);
+
+	it('uses an earlier answer while a newer room request is pending', async () => {
+		vi.useFakeTimers();
+		const first = Promise.withResolvers<typeof roomPair>();
+		const next = Promise.withResolvers<typeof roomPair>();
+		vi.mocked(apiGetSessionRoomsByRoomIds)
+			.mockReset()
+			.mockReturnValueOnce(first.promise)
+			.mockReturnValueOnce(next.promise);
+		vi.mocked(apiGetConsultantSessionList)
+			.mockReset()
+			.mockResolvedValueOnce(initialPage);
+		await renderPair();
+		await notifyRooms(registered);
+		await act(async () => first.resolve(roomPair));
+		expect(languageOf(7)).toBe('de');
+		await act(async () =>
+			next.resolve({ sessions: [{ ...registered, language: 'fr' }] })
+		);
+		expect(languageOf(7)).toBe('fr');
+	});
+
+	it.each(['room lookup', 'session event'])(
+		'does not restore an active session removed by a newer %s',
+		async (source) => {
+			vi.useFakeTimers();
+			const late = Promise.withResolvers<{
+				sessions: ListItemInterface[];
+			}>();
+			vi.mocked(apiGetSessionRoomsByRoomIds)
+				.mockReset()
+				.mockReturnValueOnce(late.promise)
+				.mockResolvedValueOnce({ sessions: [] });
+			vi.mocked(apiGetConsultantSessionList)
+				.mockReset()
+				.mockResolvedValueOnce({
+					sessions: [fixture],
+					total: 1,
+					count: 1,
+					offset: 0
+				});
+			await act(async () => {
+				render(
+					<ListTree consultant fetched>
+						<SessionsDataContext.Consumer>
+							{({ sessions }) => (
+								<output data-testid="active-sessions">
+									{sessions.length}
+								</output>
+							)}
+						</SessionsDataContext.Consumer>
+					</ListTree>
+				);
+			});
+			const stored = screen.getByTestId('active-sessions');
+			expect(stored.textContent).toBe('1');
+			if (source === 'room lookup') await notifyRooms(fixture);
+			else
+				act(() =>
+					messageEventEmitter.emit({ sessionId: fixture.session.id })
+				);
+			expect(stored.textContent).toBe('0');
+			await act(async () => late.resolve({ sessions: [fixture] }));
+			expect(stored.textContent).toBe('0');
+		}
+	);
+
+	it.each([
+		{ reason: 'timeout', error: new Error('TIMEOUT'), visible: true },
+		{
+			reason: 'temporary outage',
+			error: new Response(null, { status: 503 }),
+			visible: true
+		},
+		{ reason: 'closed room', error: new Error('EMPTY'), visible: false },
+		{
+			reason: 'denied request',
+			error: new Response(null, { status: 403 }),
+			visible: false
+		}
+	])(
+		'distinguishes a $reason from pending room updates',
+		async ({ error, visible }) => {
+			vi.useFakeTimers();
+			const first = Promise.withResolvers<typeof roomPair>();
+			vi.mocked(apiGetSessionRoomsByRoomIds)
+				.mockReset()
+				.mockReturnValueOnce(first.promise)
+				.mockRejectedValueOnce(error);
+			vi.mocked(apiGetConsultantSessionList)
+				.mockReset()
+				.mockResolvedValueOnce(initialPage);
+			await renderPair();
+			await notifyRooms(registered);
+			expect(languageOf(7)).toBe(visible ? 'en' : undefined);
+			await act(async () => first.resolve(roomPair));
+			expect(languageOf(7)).toBe(visible ? 'de' : undefined);
+			expect(languageOf(8)).toBe('de');
+		}
+	);
+
+	it.each([
+		{ reason: 'timeout', error: new Error('TIMEOUT'), visible: true },
+		{
+			reason: 'overload',
+			error: new Response(null, { status: 429 }),
+			visible: true
+		},
+		{
+			reason: 'outage',
+			error: new Response(null, { status: 503 }),
+			visible: true
+		},
+		{
+			reason: 'access denial',
+			error: new Response(null, { status: 403 }),
+			visible: false
+		}
+	])(
+		'does not turn a batch $reason into one retry per room',
+		async ({ error, visible }) => {
+			vi.useFakeTimers();
+			const lookup = vi
+				.mocked(apiGetSessionRoomsByRoomIds)
+				.mockReset()
+				.mockResolvedValueOnce({ sessions: [] })
+				.mockRejectedValueOnce(error)
+				.mockResolvedValue(roomPair);
+			vi.mocked(apiGetConsultantSessionList)
+				.mockReset()
+				.mockResolvedValueOnce(initialPage);
+			await renderPair();
+			await notifyRooms(registered, second);
+			expect(lookup).toHaveBeenCalledTimes(2);
+			expect(screen.queryAllByTestId('session-row')).toHaveLength(
+				visible ? 2 : 0
+			);
+			if (visible) expect(languageOf(7)).toBe('en');
+		}
+	);
+
+	it.each([400, 414])(
+		'retains the single-room fallback for a rejected batch (%i)',
+		async (status) => {
+			vi.useFakeTimers();
+			const lookup = vi
+				.mocked(apiGetSessionRoomsByRoomIds)
+				.mockResolvedValueOnce({ sessions: [] })
+				.mockRejectedValueOnce(new Response(null, { status }))
+				.mockResolvedValueOnce({ sessions: [roomPair.sessions[0]] })
+				.mockRejectedValueOnce(new Error('TIMEOUT'));
+			vi.mocked(apiGetConsultantSessionList)
+				.mockReset()
+				.mockResolvedValueOnce(initialPage);
+			await renderPair();
+			await notifyRooms(registered, second);
+			expect(lookup.mock.calls.slice(1).map(([ids]) => ids)).toEqual([
+				[registered.session.matrixRoomId, second.session.matrixRoomId],
+				[registered.session.matrixRoomId],
+				[second.session.matrixRoomId]
+			]);
+			expect(languageOf(7)).toBe('de');
+			expect(languageOf(8)).toBe('en');
+		}
+	);
+
+	it('drops a buffered request for a row removed before the event flush', async () => {
+		vi.useFakeTimers();
+		const lookup = vi
+			.mocked(apiGetSessionRoomsByRoomIds)
+			.mockReset()
+			.mockResolvedValueOnce({ sessions: [] })
+			.mockResolvedValue(roomPair);
+		vi.mocked(apiGetConsultantSessionList)
+			.mockReset()
+			.mockResolvedValueOnce(initialPage);
+		await renderPair();
+		act(() =>
+			messageEventEmitter.emit({
+				roomId: registered.session.matrixRoomId
+			})
+		);
+		act(() =>
+			messageEventEmitter.emit({ sessionId: registered.session.id })
+		);
+		await act(async () => {
+			await vi.advanceTimersByTimeAsync(300);
+		});
+		expect(lookup).toHaveBeenCalledTimes(1);
+		expect(languageOf(7)).toBeUndefined();
+	});
+
+	it('keeps the fresh fields of a room repeated on the next page', async () => {
+		vi.useFakeTimers();
+		const late = Promise.withResolvers<typeof roomPair>();
+		const lookup = vi
+			.mocked(apiGetSessionRoomsByRoomIds)
+			.mockReset()
+			.mockResolvedValueOnce({ sessions: [] })
+			.mockReturnValueOnce(late.promise)
+			.mockResolvedValueOnce({
+				sessions: [
+					{ ...registered, language: 'fr' },
+					roomPair.sessions[1]
+				]
+			});
+		const pages = await renderQueue(undefined, 16);
+		pages.mockResolvedValueOnce({ ...initialPage, offset: 15, total: 17 });
+		await notifyRooms(registered);
+		await act(async () => {
+			fireEvent.scroll(
+				screen.getByRole('list', { name: 'sessionList.view.headline' })
+			);
+		});
+		expect(lookup).toHaveBeenCalledTimes(3);
+		expect(languageOf(7)).toBe('fr');
+		await act(async () => late.resolve({ sessions: [registered] }));
+		expect(languageOf(7)).toBe('fr');
+		expect(languageOf(8)).toBe('de');
+	});
+
+	it.each([true, false])(
+		'limits recurring group lookups and stops queued work on cancellation (%s)',
+		async (cancel) => {
+			const { group } = setupGroup(true);
+			const groups = Array.from({ length: 25 }, (_, i) => ({
+				...group,
+				chat: {
+					...group.chat,
+					id: i + 1,
+					matrixRoomId: '!' + i + ':test'
+				}
+			}));
+			const { result } = renderHook(useRoomLookups);
+			const apply = vi.fn();
+			let active = 0;
+			let peak = 0;
+			const byId = vi.mocked(apiGetChatRoomById).mockReset();
+			byId.mockImplementation(async (id) => {
+				peak = Math.max(peak, ++active);
+				await Promise.resolve();
+				active--;
+				if (id === 3) throw new Error('unavailable');
+				return { sessions: [groups[id - 1]] };
+			});
+			try {
+				const task = result.current
+					.startRoomLookup()
+					.reloadGroups(groups, apply);
+				if (cancel) result.current.cancelRoomLookups();
+				await task;
+				expect(peak).toBeLessThanOrEqual(4);
+				expect(peak).toBeGreaterThan(1);
+				if (cancel) {
+					expect(byId.mock.calls.length).toBeLessThanOrEqual(4);
+					expect(apply).not.toHaveBeenCalled();
+				} else {
+					expect(byId).toHaveBeenCalledTimes(25);
+					expect(apply).toHaveBeenCalledWith(
+						groups.filter((row) => row.chat.id !== 3)
+					);
+				}
+			} finally {
+				byId.mockReset().mockResolvedValue({ sessions: [] });
+			}
+		}
+	);
+
+	const setupGroup = (reload: boolean) => {
+		const group = {
+			chat: {
+				id: 101,
+				matrixRoomId: '!group:test',
+				active: false,
+				subscribed: false,
+				repetitive: reload,
+				moderators: [],
+				consultingType: 1,
+				topic: 'Test group',
+				messageDate: 1,
+				createDate: '2023-11-14T12:00:00Z'
+			},
+			language: 'en'
+		} as ListItemInterface;
+		const active = { ...group, chat: { ...group.chat, active: true } };
+
+		vi.mocked(apiGetConsultantSessionList)
+			.mockReset()
+			.mockResolvedValueOnce({
+				sessions: [group],
+				total: 1,
+				count: 1,
+				offset: 0
+			});
+		const rooms = vi
+			.mocked(apiGetSessionRoomsByRoomIds)
+			.mockResolvedValueOnce({ sessions: [] });
+		const byId = vi.mocked(apiGetChatRoomById);
+		return {
+			group,
+			active,
+			rooms,
+			byId,
+			renderGroup: async () => {
+				await act(async () => {
+					render(
+						<ListTree consultant fetched>
+							<SessionsDataContext.Consumer>
+								{({ sessions }) => (
+									<output data-testid="group-state">
+										{sessions[0]?.language}
+									</output>
+								)}
+							</SessionsDataContext.Consumer>
+						</ListTree>
+					);
+				});
+				const groupState = screen.getByTestId('group-state');
+				expect(groupState.textContent).toBe('en');
+				const notify = async () => {
+					await act(async () => {
+						messageEventEmitter.emit({
+							roomId: group.chat.matrixRoomId
+						});
+						await vi.advanceTimersByTimeAsync(300);
+					});
+				};
+				const watch = async () => {
+					await act(async () => {
+						await vi.advanceTimersByTimeAsync(5000);
+					});
+				};
+				return { groupState, notify, watch };
+			}
+		};
+	};
+
+	it.each([
+		'watch update',
+		'watch removal',
+		'watch reload',
+		'event reload'
+	] as const)(
+		'preserves the newer group when an older %s finishes',
+		async (older) => {
+			vi.useFakeTimers();
+			const reload = older.endsWith('reload');
+			const { active, rooms, byId, renderGroup } = setupGroup(reload);
+			const late = Promise.withResolvers<{
+				sessions: ListItemInterface[];
+			}>();
+			if (reload) {
+				rooms.mockResolvedValueOnce({ sessions: [] });
+				byId.mockReturnValueOnce(late.promise);
+			} else rooms.mockReturnValueOnce(late.promise);
+			rooms.mockResolvedValueOnce({
+				sessions: [{ ...active, language: 'fr' }]
+			});
+			const { notify, watch, groupState } = await renderGroup();
+			if (older === 'event reload') await notify();
+			else await watch();
+			expect(rooms).toHaveBeenCalledTimes(2);
+			expect(byId).toHaveBeenCalledTimes(reload ? 1 : 0);
+			await notify();
+			expect(groupState.textContent).toBe('fr');
+			await act(async () =>
+				late.resolve({
+					sessions:
+						older === 'watch removal'
+							? []
+							: [{ ...active, language: 'de' }]
+				})
+			);
+			expect(groupState.textContent).toBe('fr');
+		}
+	);
+
+	it('waits one poll interval before re-reading an inactive group from a fresh page', async () => {
+		vi.useFakeTimers();
+		const { group, rooms, renderGroup } = setupGroup(false);
+		rooms.mockResolvedValue({ sessions: [group] });
+		await renderGroup();
+		await act(async () => {
+			await vi.advanceTimersByTimeAsync(4999);
+		});
+		expect(rooms).toHaveBeenCalledTimes(1);
+		await act(async () => {
+			await vi.advanceTimersByTimeAsync(1);
+		});
+		expect(rooms).toHaveBeenCalledTimes(2);
+	});
+
+	it('keeps changed room details from a newer poll even with unchanged membership', async () => {
+		vi.useFakeTimers();
+		const { group, rooms, renderGroup } = setupGroup(false);
+		const first = Promise.withResolvers<{
+			sessions: ListItemInterface[];
+		}>();
+		rooms.mockReturnValueOnce(first.promise).mockResolvedValueOnce({
+			sessions: [{ ...group, language: 'fr' }]
+		});
+		const { notify, watch, groupState } = await renderGroup();
+		await notify();
+		await watch();
+		expect(groupState.textContent).toBe('fr');
+		await act(async () =>
+			first.resolve({ sessions: [{ ...group, language: 'de' }] })
+		);
+		expect(groupState.textContent).toBe('fr');
+	});
+
+	it('compares the watcher result to the group currently on screen', async () => {
+		vi.useFakeTimers();
+		const { group, active, rooms, renderGroup } = setupGroup(false);
+		const first = Promise.withResolvers<{
+			sessions: ListItemInterface[];
+		}>();
+		const next = Promise.withResolvers<{ sessions: ListItemInterface[] }>();
+		rooms
+			.mockReturnValueOnce(first.promise)
+			.mockReturnValueOnce(next.promise);
+		const { notify, watch, groupState } = await renderGroup();
+		await notify();
+		await watch();
+		await act(async () =>
+			first.resolve({ sessions: [{ ...active, language: 'de' }] })
+		);
+		expect(groupState.textContent).toBe('de');
+		await act(async () => next.resolve({ sessions: [group] }));
+		expect(groupState.textContent).toBe('en');
+	});
+
+	it('refreshes a recurring group by chat ID when its room changes', async () => {
+		vi.useFakeTimers();
+		const { active, byId, rooms, renderGroup } = setupGroup(true);
+		rooms.mockResolvedValueOnce({ sessions: [] });
+		byId.mockResolvedValueOnce({
+			sessions: [
+				{
+					...active,
+					chat: { ...active.chat, matrixRoomId: '!successor:test' },
+					language: 'fr'
+				}
+			]
+		});
+		const { watch, groupState } = await renderGroup();
+		await watch();
+		expect(byId).toHaveBeenCalledTimes(1);
+		const [id, signal, current] = byId.mock.lastCall;
+		expect(id).toBe(101);
+		expect(current()).toBe(true);
+		expect(groupState.textContent).toBe('fr');
+		cleanup();
+		expect(signal.aborted).toBe(true);
+		expect(current()).toBe(false);
+	});
 
 	it('does not reinsert a removed enquiry from the initial two-room lookup', async () => {
 		const rooms = Promise.withResolvers<typeof roomPair>();

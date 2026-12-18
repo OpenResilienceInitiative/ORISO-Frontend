@@ -1,23 +1,51 @@
 import { endpoints } from '../resources/scripts/endpoints';
 import { fetchData, FETCH_METHODS, FETCH_ERRORS } from './fetchData';
 import { ListItemInterface } from '../globalState/interfaces';
+import { roomQuery, roomQueries } from './sessionRoomQueries';
 
 export const apiGetSessionRoomsByRoomIds = async (
 	roomIds: string[],
 	signal?: AbortSignal,
 	isCurrentRequest?: () => boolean
 ): Promise<{ sessions: ListItemInterface[] }> => {
-	const searchParams = new URLSearchParams();
-	searchParams.set('roomIds[]', roomIds.join(','));
-	const url = `${endpoints.sessionRooms}?${searchParams.toString()}`;
+	const read = (query: string): Promise<{ sessions: ListItemInterface[] }> =>
+		fetchData({
+			url: endpoints.sessionRooms + query,
+			method: FETCH_METHODS.GET,
+			// A list distinguishes a closed or denied room from a failed refresh.
+			responseHandling: [
+				FETCH_ERRORS.EMPTY,
+				isCurrentRequest
+					? FETCH_ERRORS.CATCH_ALL_WITH_RESPONSE
+					: FETCH_ERRORS.CATCH_ALL
+			],
+			...(isCurrentRequest && { isCurrentRequest }),
+			...(signal && { signal })
+		});
 
-	return fetchData({
-		url: url,
-		method: FETCH_METHODS.GET,
-		responseHandling: [FETCH_ERRORS.EMPTY, FETCH_ERRORS.CATCH_ALL],
-		...(isCurrentRequest && { isCurrentRequest }),
-		...(signal && { signal: signal })
-	});
+	if (!isCurrentRequest) return read(roomQuery(roomIds));
+
+	// A partial response would make the list remove rooms it never checked.
+	// Read sequentially so a denial or outage stops the remaining requests.
+	const sessions: ListItemInterface[] = [];
+	let hasResponse = false;
+	for (const { query } of roomQueries(roomIds)) {
+		if (signal?.aborted || !isCurrentRequest())
+			throw new Error(FETCH_ERRORS.ABORT);
+		try {
+			const page = await read(query);
+			if (!Array.isArray(page?.sessions))
+				throw new Error('Invalid room list');
+			sessions.push(...page.sessions);
+			hasResponse = true;
+		} catch (error) {
+			if (error instanceof Error && error.message === FETCH_ERRORS.EMPTY)
+				continue;
+			throw error;
+		}
+	}
+	if (!hasResponse) throw new Error(FETCH_ERRORS.EMPTY);
+	return { sessions };
 };
 
 export const apiGetSessionRoomBySessionId = async (
