@@ -23,6 +23,7 @@ import {
 	AUTHORITIES,
 	ActiveSessionContext,
 	SessionsDataProvider,
+	SET_SESSIONS,
 	SessionsDataContext,
 	SessionTypeContext,
 	TenantContext,
@@ -1473,6 +1474,153 @@ describe('SessionsList enquiry pagination', () => {
 		language: 'nl',
 		session: { ...fixture.session, id: 42, matrixRoomId: '!next:test' }
 	};
+	const startInitialMerge = async () => {
+		vi.useFakeTimers();
+		const first = Promise.withResolvers<ReturnType<typeof activePage>>();
+		vi.mocked(apiGetConsultantSessionList)
+			.mockReset()
+			.mockReturnValueOnce(first.promise);
+		const old = Promise.withResolvers<{ sessions: ListItemInterface[] }>();
+		const latest = Promise.withResolvers<{
+			sessions: ListItemInterface[];
+		}>();
+		const lookup = vi
+			.mocked(apiGetSessionRoomsByRoomIds)
+			.mockReturnValueOnce(old.promise)
+			.mockReturnValueOnce(latest.promise);
+		const ExistingRow = () => {
+			const { dispatch, sessions } =
+				React.useContext(SessionsDataContext);
+			React.useEffect(() => {
+				dispatch({
+					type: SET_SESSIONS,
+					ready: true,
+					sessions: [{ ...fixture, language: 'en' }]
+				});
+			}, [dispatch]);
+			return (
+				<output data-testid="initial-row">
+					{
+						sessions.find(
+							(row) => row.session?.id === fixture.session.id
+						)?.language
+					}
+				</output>
+			);
+		};
+		await act(async () => {
+			render(
+				<ListTree consultant fetched>
+					<ExistingRow />
+				</ListTree>
+			);
+		});
+		await notifyRooms(fixture);
+		expect(lookup).toHaveBeenCalledTimes(1);
+		const [, signal, current] = lookup.mock.lastCall;
+		const stored = screen.getByTestId('initial-row');
+		expect(stored.textContent).toBe('en');
+		return { first, old, latest, lookup, stored, signal, current };
+	};
+
+	it('rechecks access for a retained row missing from the initial page', async () => {
+		const { first, old, latest, lookup, stored, signal } =
+			await startInitialMerge();
+		await act(async () => first.resolve(activePage(another)));
+		expect(signal.aborted).toBe(true);
+		await act(async () =>
+			old.resolve({ sessions: [{ ...fixture, language: 'de' }] })
+		);
+		expect(stored.textContent).toBe('en');
+		lookup.mockRejectedValueOnce(new Response(null, { status: 403 }));
+		await act(async () => latest.resolve({ sessions: [another] }));
+		await act(async () => {
+			await vi.advanceTimersByTimeAsync(300);
+		});
+		expect(lookup).toHaveBeenCalledTimes(3);
+		expect(lookup.mock.lastCall[0]).toEqual([fixture.session.matrixRoomId]);
+		expect(stored.textContent).toBe('');
+	});
+
+	it('retires a message lookup on an existing row when the initial page takes over', async () => {
+		const { first, old, latest, lookup, stored, signal, current } =
+			await startInitialMerge();
+		await act(async () =>
+			first.resolve(activePage({ ...fixture, language: 'fr' }))
+		);
+		expect(lookup).toHaveBeenCalledTimes(2);
+		expect(stored.textContent).toBe('fr');
+		await act(async () =>
+			old.resolve({ sessions: [{ ...fixture, language: 'de' }] })
+		);
+		expect(stored.textContent).toBe('fr');
+		expect(signal.aborted).toBe(true);
+		expect(current()).toBe(false);
+		await act(async () =>
+			latest.resolve({ sessions: [{ ...fixture, language: 'it' }] })
+		);
+		expect(stored.textContent).toBe('it');
+	});
+
+	it('discards an append superseded between page resolution and dispatch even when refresh fails', async () => {
+		vi.useFakeTimers();
+		const page = Promise.withResolvers<ReturnType<typeof activePage>>();
+		const list = vi
+			.mocked(apiGetConsultantSessionList)
+			.mockReset()
+			.mockResolvedValueOnce({ ...activePage(fixture), total: 16 })
+			.mockReturnValueOnce(page.promise)
+			.mockRejectedValueOnce(new Error('TIMEOUT'))
+			.mockResolvedValueOnce({
+				...activePage(another),
+				total: 16,
+				offset: 15
+			});
+		await act(async () => {
+			render(
+				<ListTree consultant fetched>
+					<SessionsDataContext.Consumer>
+						{({ sessions }) => (
+							<output data-testid="paged-ids">
+								{sessions
+									.map((row) => row.session.id)
+									.join(',')}
+							</output>
+						)}
+					</SessionsDataContext.Consumer>
+				</ListTree>
+			);
+		});
+		const more = () =>
+			fireEvent.scroll(
+				screen.getByRole('list', { name: 'sessionList.view.headline' })
+			);
+		const stored = screen.getByTestId('paged-ids');
+		const original = String(fixture.session.id);
+		await act(async () => {
+			more();
+		});
+		expect(list).toHaveBeenCalledTimes(2);
+		await act(async () => {
+			page.resolve({ ...activePage(another), total: 16, offset: 15 });
+			// The transport and its page mapping have fulfilled. React hasn't applied the rows yet.
+			await page.promise;
+			await Promise.resolve();
+			messageEventEmitter.emit({ refreshSessionList: true });
+		});
+		expect(list.mock.calls[1][0].signal.aborted).toBe(true);
+		expect(list).toHaveBeenCalledTimes(3);
+		expect(stored.textContent).toBe(original);
+		expect(apiGetSessionRoomsByRoomIds).toHaveBeenCalledTimes(1);
+		await act(async () => {
+			more();
+		});
+		expect(list.mock.calls.map(([arg]) => arg.offset)).toEqual([
+			0, 15, 0, 15
+		]);
+		expect(stored.textContent).toBe(original + ',42');
+	});
+
 	const startActiveRefresh = async (...extra: ListItemInterface[]) => {
 		const refresh = Promise.withResolvers<ReturnType<typeof activePage>>();
 		vi.mocked(apiGetConsultantSessionList)

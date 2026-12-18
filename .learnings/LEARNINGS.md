@@ -11,10 +11,15 @@ Format:
 - Lesson: <what to do differently next time>
 ```
 
+## 2026-12-18 — Reopening an archived conversation
+
+- Context: An upload and its return to the list can outlive the current chat.
+- Lesson: Bind pending sends to the account that opened the composer. Bind draft cleanup and navigation to that visit and cancel its timer on exit. Test both a silent login change and a switch away and back before the response.
+
 ## 2026-12-18 — Keep ownership through a live refresh
 
 - Context: Conversation lists, delayed notifications and inactive groups
-- Lesson: Capture the account when the list loads and check it before sending delayed room IDs. Test messages that finish during a refresh, then verify the first-page and next-page retries separately.
+- Lesson: Capture the account when the list loads and check it before sending delayed room IDs. Commit rows and offsets together. When merging into existing rows, resume interrupted access checks for retained rooms outside the incoming page.
 
 ## 2026-12-18 — Recheck room reads when the list arrives
 

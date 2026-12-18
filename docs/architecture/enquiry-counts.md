@@ -60,6 +60,10 @@ List, count and related room requests supply an ownership check to `fetchData`. 
 
 While a replacement is loading, the displayed rows still own their room reads. A timeout leaves those reads and the displayed rows intact. A successful replacement of enquiries, active or archived conversations retires the previous room reads, including work started during the refresh. An empty first page, including HTTP 204, clears the list and resets pagination.
 
+Rows and pagination advance together. If a newer refresh takes over while the next page is resolving, a failure leaves the previous rows and their next offset intact. The next scroll can still request the missing page.
+
+The initial load can merge into rows already on screen. It retires earlier room reads before publishing the page. The incoming rooms get a fresh batch immediately. For a retained room outside that page, an interrupted message lookup goes back into the buffer. A fresh denial removes the retained row.
+
 The 300 ms message buffer remembers rooms with pending notifications, unfinished batches and batches that finished while the replacement was loading. A successful refresh schedules one fresh check per affected room still present in the new list. Several messages for the same room share that check. A message before React renders the new list can only update the timestamp of an existing row. Delayed reads and the five-second group poll verify the displayed account, tenant and practice mode before sending room IDs.
 
 If a live refresh recovers the first page, it cancels a scheduled first-page retry. A failed next page keeps its existing retry timer while the server still reports more rows. The retry stops if the queue shrinks to fit the loaded window.
@@ -80,6 +84,12 @@ Request diagnostics omit the room ID query parameter. Ordinary requests release 
 
 The in-memory practice sandbox owns one fictional enquiry with a reserved negative ID and a reserved Matrix room. Only its installed, active fetch can supply that exact pair. The standalone sandbox and the walkthrough use the same check. Unmounting immediately stops the exception, including while cleanup runs. A read that crosses into or out of a practice run aborts before it can mix live and practice data.
 
+## Returning from an archived conversation
+
+The list and the message composer check that the signed-in account and practice environment still own delayed work. An archived send checks ownership before reopening the conversation and after the response. Switching to a different chat under the same account leaves the outgoing file and caption addressed to the original chat. Changing accounts stops a queued send and drops the old attachment. An upload already in progress can finish without clearing the next account's draft or attaching the old file to its next message.
+
+Only the original visit may clear the visible draft, reload the conversation or navigate after the one-second refresh delay. Leaving the screen cancels the timer. Opening another thread or returning to the original room starts a new visit.
+
 ## What counsellors see
 
 The `Anfragen` link still opens the enquiry list. Each Storybook scenario has one registered guest in the live queue. That guest previously appeared twice in the number on the link.
@@ -93,7 +103,7 @@ The earlier captures use production code from `963b440d6` with the story's mocke
 
 ## Local checks
 
-The focused command covers 456 tests in 19 files on Node 22.23.3 with synthetic accounts and responses. They include seven practice flows through the real session screens. A separate local check exercised 504 combinations of offsets, window sizes and unequal feed lengths across 1,196 requests.
+The first command covers 472 tests in 19 files on Node 22.23.3 with synthetic accounts and responses, including seven practice flows through the real session screens. The second covers the two Matrix contract cases and 41 composer cases. A separate local check exercised 504 combinations of offsets, window sizes and unequal feed lengths across 1,196 requests.
 
 A local UserService with MariaDB and Redis received the same 1,001 synthetic room IDs from both clients. The old 30,937-character query failed with HTTP 400 before it reached the database. The new client sent eight queries of 3,810 to 3,889 characters. All returned HTTP 200. The client received all 1,000 permitted rooms once and no restricted room. Proxy and header limits may differ in production.
 
@@ -110,6 +120,8 @@ A local UserService with MariaDB and Redis received the same 1,001 synthetic roo
 | A page request cancelled an earlier room removal in both lists. | The removal now reaches both the enquiry and active lists. A full refresh still invalidates the old room signal. |
 | An old response overwrote new room fields or restored a removed conversation. A watcher could miss a change while waiting. | Deferred responses cover both arrival orders across pages, messages, removals and recurring groups. An obsolete group response cannot sign out the current account. |
 | A room read started during a list refresh could undo its result, even for a recurring group. | Once the list is replaced, both the room read and its follow-up by chat ID are obsolete. A timeout preserves valid work. |
+| An older message lookup replaced a fresh first-page row. Cancelling it could lose a check for a different retained room. | Deferred responses verify that the fresh fields survive and that the retained room disappears after HTTP 403. |
+| A superseded page still appended a row when a live refresh failed. | The previous list survives the failure. The next scroll repeats offset 15 and appends the row exactly once. |
 | A slow room read could overwrite a new enquiry. Cancelling a message in flight could lose its update. | Deferred reads cover work that finishes before and after the replacement. Only retained rooms receive another lookup. |
 | A silent account change could expose previous room IDs to a later poll. A live refresh could cancel the retry for a missing next page. | Controlled clocks verify the account check at 300 ms and five seconds, and the retry with a growing or shrinking queue. |
 | HTTP 204 left old conversations visible. After an empty response the next refresh still fetched two pages. | HTTP 200 with zero rows and HTTP 204 both reset the first request to 15 rows. |
@@ -119,6 +131,7 @@ A local UserService with MariaDB and Redis received the same 1,001 synthetic roo
 | Completed requests left listeners or timers behind. Diagnostics retained room IDs. | Tests cover success, errors, cancellation, slow JSON decoding, raw bodies and diagnostic URLs. |
 | Pagination could stop group polling or start an immediate duplicate read. | A controlled clock verifies one restart after the delay and no second timer from the old poll. |
 | The navigation test could time out at the same one-second boundary as the refresh. | A controlled clock verifies both the visible count just before the boundary and the disappearance of the badge and notice on the next response. |
+| A delayed redirect ran after the screen had closed. Changing account, room or thread could update the wrong draft or screen. | Controlled promises and timers cover desktop and mobile redirects, unmount, silent login changes, the practice environment, and switching conversations before and during an upload. |
 | The Matrix contract check looked for a query string literal in the API file after that code moved to a helper. | The test now inspects the outgoing GET parameters for a direct lookup, including a plus sign in a room ID. The list tests also check encoding and order across multiple requests. |
 
 Use the repository unit project to repeat the checks.
@@ -133,5 +146,7 @@ npm run test:unit -- --no-file-parallelism \
   src/components/sessionsList/liveChatQueuePresence.test.ts src/components/sessionsList/refetchEnquiryList.test.ts \
   src/globalState/provider/SessionsDataProvider.test.tsx src/components/sessionsList/listLoadRetry.test.ts \
   src/components/sessionsList/liveListRefresh.test.ts src/utils/authenticatedTenant.test.ts \
-  src/practice/PracticeSandbox.integration.test.tsx src/api/matrixApiContract.test.ts
+  src/practice/PracticeSandbox.integration.test.tsx
+npm run test:unit -- --no-file-parallelism \
+  src/api/matrixApiContract.test.ts src/components/messageSubmitInterface/messageSubmitInterface.pendingQuotes.test.tsx
 ```

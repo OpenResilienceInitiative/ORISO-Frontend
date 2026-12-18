@@ -78,6 +78,7 @@ import {
 	sendInitialEnquiryMatrixEvent
 } from './messageEncryptionMode';
 import { resolveAsideTargetRoomId, resolvePrimaryRoomId } from './asideRouting';
+import { useComposerVisit } from './useComposerVisit';
 import { reloadSessionAfterSendIfNeeded } from './sessionRefreshAfterSend';
 import { supervisionSessionIdOf } from '../session/supervisionSessionId';
 import { chatTransportService } from '../../services/chatTransportService';
@@ -1366,6 +1367,8 @@ export const MessageSubmitInterfaceComponent = ({
 	// Starting a message edit counts as a change too: an edit is never sent
 	// as a voice note.
 	const composerDestinationKey = [
+		// A different account can open the same room in this tab.
+		JSON.stringify([userData?.userId, tenant?.id, draftPractice]),
 		activeSession.item.id,
 		targetRoomId ?? '',
 		threadRootId ?? '',
@@ -1721,6 +1724,16 @@ export const MessageSubmitInterfaceComponent = ({
 		]
 	);
 
+	const captureVisit = useComposerVisit({
+		userId: userData?.userId,
+		tenantId: tenant?.id,
+		practice: draftPractice,
+		conversation: composerConversation,
+		roomId: activeSession.item.matrixRoomId,
+		draftKey: forcedDraftScopeKey,
+		listPath
+	});
+
 	const sendMessage = useCallback(
 		async (
 			message,
@@ -1861,6 +1874,14 @@ export const MessageSubmitInterfaceComponent = ({
 				if (hasMatrixSessionId(matrixSessionId)) {
 					const abortController = new AbortController();
 					const sendDestination = voiceDestinationRef.current;
+					const { canSend } = captureVisit();
+					const stillOwnsUpload = () => {
+						if (canSend()) return true;
+						cleanupSentAttachment(attachment);
+						setIsRequestInProgress(false);
+						return false;
+					};
+					if (!stillOwnsUpload()) return;
 					try {
 						if (!matrixRoomId) {
 							throw new Error('Matrix room ID is missing');
@@ -1909,6 +1930,7 @@ export const MessageSubmitInterfaceComponent = ({
 							}
 						);
 					} catch (error: unknown) {
+						if (!stillOwnsUpload()) return;
 						handleAttachmentSendFailure(
 							error,
 							attachment,
@@ -1921,6 +1943,7 @@ export const MessageSubmitInterfaceComponent = ({
 						markAttachmentSending(false);
 						setAttachmentUpload(null);
 					}
+					if (!stillOwnsUpload()) return;
 					leftChatDuringSend =
 						voiceDestinationRef.current !== sendDestination;
 					if (!isRecordedVoice && !leftChatDuringSend) {
@@ -2062,6 +2085,7 @@ export const MessageSubmitInterfaceComponent = ({
 		},
 		[
 			activeSession,
+			captureVisit,
 			cleanupSentAttachment,
 			draftScope,
 			encryptRoom,
@@ -2339,10 +2363,6 @@ export const MessageSubmitInterfaceComponent = ({
 		userData?.temporaryAccount
 	);
 	const handleButtonClickRef = useRef<() => unknown>(() => undefined);
-	// The chat this composer shows now; a send that settles later checks it
-	// before it clears anything.
-	const shownSessionIdRef = useRef(activeSession.item.id);
-	shownSessionIdRef.current = activeSession.item.id;
 
 	const handleButtonClick = useCallback(() => {
 		if (uploadProgress || isRequestInProgress || dearchivingRef.current) {
@@ -2387,6 +2407,9 @@ export const MessageSubmitInterfaceComponent = ({
 			// quotes wait behind the same gate as every other send.
 			return null;
 		}
+		const reopening =
+			isSessionArchived && !isArchivedLiveChat ? captureVisit() : null;
+		if (reopening && !reopening.canSend()) return null;
 		// An active edit goes out as the edit; the queued quotes wait.
 		const isEditing = Boolean(editingMessage || editingMessageId);
 		const sendsQuotes = Boolean(
@@ -2397,14 +2420,13 @@ export const MessageSubmitInterfaceComponent = ({
 			// leave together, as one message.
 			const typed = getTypedMarkdownMessage();
 			const text = hasMessageContent(typed) ? typed : '';
-			const sentFromSessionId = activeSession.item.id;
 			const sendQuotes = () => {
 				onSendPendingQuotes!(text);
 				// Clear only what went out, and only in the chat it went to:
 				// text typed while the chat was re-opening, or another chat
 				// opened meanwhile, stays in the composer and its draft.
 				if (
-					shownSessionIdRef.current !== sentFromSessionId ||
+					(reopening && !reopening.isCurrent()) ||
 					getTypedMarkdownMessage() !== typed
 				) {
 					return;
@@ -2413,13 +2435,14 @@ export const MessageSubmitInterfaceComponent = ({
 				composerRef.current?.clear();
 				void clearDraftMessage();
 			};
-			if (isSessionArchived && !isArchivedLiveChat) {
+			if (reopening) {
 				// Re-open first; the draft stays if that fails. A second
 				// press while it runs must not send the quotes twice.
 				holdWhileDearchiving(apiPutDearchive(activeSession.item.id))
 					.then(() => {
+						if (!reopening.canSend()) return;
 						sendQuotes();
-						reloadActiveSession();
+						if (reopening.isCurrent()) reloadActiveSession();
 					})
 					.catch(() => {});
 			} else {
@@ -2435,42 +2458,33 @@ export const MessageSubmitInterfaceComponent = ({
 			}
 		};
 
-		if (isSessionArchived && !isArchivedLiveChat) {
+		if (reopening) {
 			// What goes out is what was typed here when send was pressed: the
 			// person may type on, or open another chat, while this one
 			// re-opens, and that text must neither become this file's caption
 			// nor be cleared by it.
 			const typedAtPress = getTypedMarkdownMessage();
-			const sentFromSessionId = activeSession.item.id;
 			// Hold further presses while the chat re-opens; the send itself
 			// then takes over with isRequestInProgress (prepareAndSendMessage).
 			holdWhileDearchiving(apiPutDearchive(activeSession.item.id))
-				.then(() => {
+				.then(async () => {
+					if (!reopening.canSend()) return;
 					sendQuotesAlone();
 					const movedOn =
-						shownSessionIdRef.current !== sentFromSessionId ||
+						!reopening.isCurrent() ||
 						getTypedMarkdownMessage() !== typedAtPress;
-					return prepareAndSendMessage(
+					await prepareAndSendMessage(
 						typedAtPress,
 						undefined,
 						undefined,
 						movedOn
 					);
-				})
-				.then(() => {
+					if (!reopening.isCurrent()) return;
 					reloadActiveSession();
 					if (
 						!hasUserAuthority(AUTHORITIES.ASKER_DEFAULT, userData)
 					) {
-						// Short timeout to wait for RC events finished
-						setTimeout(() => {
-							// Someone who opened another chat meanwhile
-							// stays there.
-							if (
-								shownSessionIdRef.current !== sentFromSessionId
-							) {
-								return;
-							}
+						reopening.navigateAfterRefresh(() => {
 							if (window.innerWidth >= 900) {
 								navigate(
 									`${listPath}/${activeSession.item.matrixRoomId}/${activeSession.item.id}`
@@ -2479,12 +2493,10 @@ export const MessageSubmitInterfaceComponent = ({
 								mobileListView();
 								navigate(listPath);
 							}
-						}, 1000);
+						});
 					}
 				})
-				.catch((error) => {
-					// console.error(error);
-				});
+				.catch(() => {});
 		} else {
 			sendQuotesAlone();
 			prepareAndSendMessage().then();
@@ -2499,6 +2511,7 @@ export const MessageSubmitInterfaceComponent = ({
 		isArchivedLiveChat,
 		editingMessage,
 		editingMessageId,
+		captureVisit,
 		getTypedMarkdownMessage,
 		hasMessageContent,
 		navigate,

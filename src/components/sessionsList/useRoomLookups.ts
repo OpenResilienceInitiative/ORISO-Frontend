@@ -6,20 +6,10 @@ import { isConsultantAccessDenied } from '../../api/consultantListAccess';
 import { FETCH_ERRORS } from '../../api/fetchData';
 import { lookUpSessionRooms, mapRoomLookups } from './liveListRefresh';
 import type { ListItemInterface } from '../../globalState/interfaces';
-import { getPracticeListWorld } from '../../practice/practiceListAccess';
-import { getAuthenticatedAccountIdentity } from '../../utils/authenticatedTenant';
+import { captureRoomOwner } from '../../utils/captureRoomOwner';
 
 export const roomIdOf = (row?: ListItemInterface) =>
 	row?.chat?.matrixRoomId || row?.session?.matrixRoomId;
-
-/** Capture the owner before any timer or asynchronous request can outlive it. */
-export const captureRoomOwner = () => {
-	const identity = getAuthenticatedAccountIdentity();
-	const practice = getPracticeListWorld();
-	return () =>
-		getAuthenticatedAccountIdentity() === identity &&
-		getPracticeListWorld() === practice;
-};
 
 /**
  * A denied room must disappear, even for a recurring group. A temporary
