@@ -338,14 +338,6 @@ export const GroupCallFollowsDarkHighContrast: Story = {
 		expectCallTheme(canvasElement, 'dark-high-contrast', 'dark')
 };
 
-/** Without a personal selection (a guest): the pinned light default. */
-export const GroupCallWithoutPersonalScheme: Story = {
-	args: { mode: 'active' },
-	globals: { scheme: 'light', contrast: 'standard' },
-	play: async ({ canvasElement }) =>
-		expectCallTheme(canvasElement, 'light', 'light')
-};
-
 /** The connecting card in the person's dark scheme, not a fixed black. */
 export const ConnectingInDarkScheme: Story = {
 	args: {

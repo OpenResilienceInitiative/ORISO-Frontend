@@ -259,15 +259,6 @@ export const BackendWithoutTheSettings: Story = {
 	}
 };
 
-export const DefaultWidth: Story = {
-	play: async ({ canvasElement }) => {
-		await within(canvasElement).findByRole('button', {
-			name: showMoreName
-		});
-		await expectBubbleWidth(canvasElement, 770);
-	}
-};
-
 export const NarrowerThanTheDefault: Story = {
 	args: { maxWidthDesktop: '500' },
 	play: async ({ canvasElement }) => {

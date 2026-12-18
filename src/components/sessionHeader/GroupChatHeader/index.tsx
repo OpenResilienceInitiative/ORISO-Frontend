@@ -20,11 +20,11 @@ import { SESSION_LIST_TAB } from '../../session/sessionHelpers';
 import { mobileListView } from '../../app/navigationHandler';
 import { BackIcon } from '../../../resources/img/icons';
 import { useTranslation } from 'react-i18next';
-import { decodeUsername } from '../../../utils/encryptionHelpers';
 import { BUTTON_TYPES, Button, ButtonItem } from '../../button/Button';
 import { useMatrixClient } from '../../../globalState/context/MatrixClientContext';
 import { RoomMember } from 'matrix-js-sdk';
 import { MemberAvatarStack, StackMember } from '../MemberAvatarStack';
+import { toGroupStackMembers } from './groupStackMembers';
 import { HEADER_TITLE_MIN_WIDTH } from '../roomHeaderDensity';
 import { chatTransportService } from '../../../services/chatTransportService';
 import {
@@ -90,7 +90,7 @@ export const GroupChatHeader = ({
 }: GroupChatHeaderProps) => {
 	const { t } = useTranslation(['common', 'consultingTypes', 'agencies']);
 	const { untilM } = useResponsive();
-	const { activeSession } = useContext(ActiveSessionContext);
+	const { activeSession, avatarMembers } = useContext(ActiveSessionContext);
 	const { userData } = useContext(UserDataContext);
 	const notifications = useContext(NotificationsContext);
 	const { matrixClientService } = useMatrixClient();
@@ -400,18 +400,8 @@ export const GroupChatHeader = ({
 		[matrixMembers, memberActivity]
 	);
 	const stackMembers: StackMember[] = useMemo(
-		() =>
-			visibleMembers.map((member) => {
-				const userId = member.userId || '';
-				const parsedUsername =
-					userId.split(':')[0]?.replace('@', '') || userId;
-				return {
-					userId: member.userId || parsedUsername,
-					username: parsedUsername,
-					displayName: decodeUsername(member.name || parsedUsername)
-				};
-			}),
-		[visibleMembers]
+		() => toGroupStackMembers(visibleMembers, avatarMembers),
+		[visibleMembers, avatarMembers]
 	);
 
 	return (

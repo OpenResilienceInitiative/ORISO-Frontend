@@ -20,15 +20,21 @@ export type CalendarEntryTypeDTO =
 	| 'ABSENCE';
 export type AppointmentKindDTO = 'ONSITE' | 'VIDEO' | 'PHONE' | 'CHAT';
 
-export interface CalendarInvitee {
+export interface CalendarParticipant {
 	id: string;
-	displayName: string;
-	status: 'CONFIRMED' | 'DECLINED' | 'PENDING';
+	displayName?: string | null;
 	avatarKind?: string;
 	avatarId?: string;
 }
+
+export interface CalendarInvitee extends CalendarParticipant {
+	displayName: string;
+	status: 'CONFIRMED' | 'DECLINED' | 'PENDING';
+}
 export interface CalendarEntryDTO {
 	invitees?: CalendarInvitee[];
+	participantCount?: number;
+	participants?: CalendarParticipant[];
 	id: string;
 	type: CalendarEntryTypeDTO;
 	/** UTC instants. */

@@ -166,6 +166,7 @@ import { CaseHandoverOffer } from '../caseHandover/CaseHandoverOffer';
 import { useRecommendAllowedInModality } from '../furtherCounselling/useRecommendAllowedInModality';
 import { getGroupChatInfoLink } from '../groupChat/groupChatInfoLink';
 import { AddonSessionMenuItems } from '../../addons/AddonSessionMenuItems';
+import { useAddonSessionActionsBadge } from '../../addons/AddonSessionActions';
 import { useOwnTemporaryAccount } from '../temporaryAccount/temporaryAccountStore';
 import { isAnonymousAsker } from '../termsandconditions/isAnonymousAsker';
 import { emitTourEvent } from '../productTour/tourEvents';
@@ -189,6 +190,11 @@ export interface SessionMenuProps {
 	 * Off by default — B2 sets it from the viewport (`untilL`).
 	 */
 	callsInMenu?: boolean;
+	/**
+	 * The counsellor's add-on header actions become rows of this menu where
+	 * the header is compact (phone, narrow pane); their badges add up on ⋮.
+	 */
+	addonActionsInMenu?: boolean;
 	/**
 	 * FE#1960: opens the 1:1 appointment dialog. Set only while the
 	 * counsellor may create one here and the backend can store it.
@@ -256,9 +262,17 @@ export const SessionMenu = (props: SessionMenuProps) => {
 		teamUnreadCount > 0
 			? `${translate('enquiry.teamDiscussion.open')}: ${translate('supervision.panel.unread', { count: teamUnreadCount })}`
 			: '';
-	const menuLabel = [translate('app.menu'), teamUnreadLabel]
+	const addonBadge = useAddonSessionActionsBadge(
+		Boolean(props.addonActionsInMenu)
+	);
+	const menuLabel = [
+		translate('app.menu'),
+		teamUnreadLabel,
+		...addonBadge.labels
+	]
 		.filter(Boolean)
 		.join(', ');
+	const menuBadgeCount = teamUnreadCount + addonBadge.count;
 
 	const legalLinks = useContext(LegalLinksContext);
 
@@ -1115,12 +1129,13 @@ export const SessionMenu = (props: SessionMenuProps) => {
 							title={translate('app.menu')}
 							aria-hidden="true"
 						/>
-						{teamUnreadCount > 0 && (
+						{menuBadgeCount > 0 && (
 							<span
 								className="sessionMenu__teamUnread"
 								aria-hidden="true"
+								data-cy="session-menu-badge"
 							>
-								{teamUnreadCount > 99 ? '99+' : teamUnreadCount}
+								{menuBadgeCount > 99 ? '99+' : menuBadgeCount}
 							</span>
 						)}
 					</button>
@@ -1140,12 +1155,13 @@ export const SessionMenu = (props: SessionMenuProps) => {
 							title={translate('app.menu')}
 							aria-hidden="true"
 						/>
-						{teamUnreadCount > 0 && (
+						{menuBadgeCount > 0 && (
 							<span
 								className="sessionMenu__teamUnread"
 								aria-hidden="true"
+								data-cy="session-menu-badge"
 							>
-								{teamUnreadCount > 99 ? '99+' : teamUnreadCount}
+								{menuBadgeCount > 99 ? '99+' : menuBadgeCount}
 							</span>
 						)}
 					</button>
@@ -1449,6 +1465,13 @@ export const SessionMenu = (props: SessionMenuProps) => {
 											keys={keysOf('askerProfile')}
 										/>
 									</Link>
+								)}
+
+								{props.addonActionsInMenu && (
+									<AddonSessionMenuItems
+										slot="consultant.session"
+										onSelect={closeMenu}
+									/>
 								)}
 
 								{!activeSession.isGroup && (

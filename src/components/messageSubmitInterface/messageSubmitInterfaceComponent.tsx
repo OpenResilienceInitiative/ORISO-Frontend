@@ -3,6 +3,7 @@ import { useConversationFeatureSettings } from '../../hooks/useConversationFeatu
 import { getCounsellingDpaFailure } from '../../api/counsellingDpaFailure';
 import { resolveFeedbackMailIntent } from './feedbackMailIntent';
 import { markEnquiryFinalized } from '../../services/recoveryReminderState';
+import { markEnquirySentSinceSignIn } from '../../services/twoFactorRecommendationState';
 import * as React from 'react';
 import {
 	useCallback,
@@ -78,6 +79,7 @@ import {
 } from './messageEncryptionMode';
 import { resolveAsideTargetRoomId, resolvePrimaryRoomId } from './asideRouting';
 import { reloadSessionAfterSendIfNeeded } from './sessionRefreshAfterSend';
+import { supervisionSessionIdOf } from '../session/supervisionSessionId';
 import { chatTransportService } from '../../services/chatTransportService';
 import { extractMentionedUserIds } from '../../utils/messageMentions';
 import { decodeUsernameSafely } from '../../utils/encryptionHelpers';
@@ -1525,6 +1527,9 @@ export const MessageSubmitInterfaceComponent = ({
 				return;
 			}
 			const matrixRoomId = roomResolution.roomId;
+			// ADR-047: no 2FA recommendation in the sign-in that sends the
+			// enquiry. Marked on the attempt, so a lost confirmation counts too.
+			markEnquirySentSinceSignIn(userData?.userId ?? '');
 			const submissionUserId = matrixClientService
 				.getClient()
 				?.getUserId();
@@ -1657,6 +1662,7 @@ export const MessageSubmitInterfaceComponent = ({
 			removeSelectedAttachment,
 			cleanupAttachment,
 			userData?.displayName,
+			userData?.userId,
 			userData?.userName,
 			reloadActiveSession,
 			resolvedChatSession.matrixRoomId,
@@ -2981,8 +2987,10 @@ export const MessageSubmitInterfaceComponent = ({
 		};
 	}, [activeSession?.item?.id, threadRootId]);
 
+	// ADR-008: supervision is per 1:1 case; a group chat id is no session id.
+	const supervisionLookupSessionId = supervisionSessionIdOf(activeSession);
 	useEffect(() => {
-		const sessionId = Number(activeSession?.item?.id);
+		const sessionId = supervisionLookupSessionId;
 		const hasAskerAuthority = hasUserAuthority(
 			AUTHORITIES.ASKER_DEFAULT,
 			userData
@@ -2996,7 +3004,7 @@ export const MessageSubmitInterfaceComponent = ({
 			setSessionSupervisors([]);
 			return;
 		}
-		if (!sessionId || Number.isNaN(sessionId)) {
+		if (!sessionId) {
 			setSessionSupervisors([]);
 			return;
 		}
@@ -3023,7 +3031,7 @@ export const MessageSubmitInterfaceComponent = ({
 		return () => {
 			cancelled = true;
 		};
-	}, [activeSession?.item?.id, isAnonymousChat, userData]);
+	}, [supervisionLookupSessionId, isAnonymousChat, userData]);
 
 	useEffect(() => {
 		const agencyId =

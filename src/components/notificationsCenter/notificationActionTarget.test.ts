@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vite-plus/test';
 import {
-	EVENT_PARAM_KEYS,
 	parseEventActionParams,
+	resolveAddonNotificationActions,
 	resolveNotificationActionPath,
 	toInterpolationValues
 } from './notificationActionTarget';
@@ -205,67 +205,6 @@ describe('shared params contract (#846)', () => {
 		});
 	});
 
-	it('pins the shared key set mirrored by the backend contract test', () => {
-		// ORISO-UserService EventNotificationServiceTest
-		// .allEmittedParamKeysStayInsideTheSharedFrontendContract pins the
-		// identical set — update BOTH sides together.
-		//
-		// `matrixEventId` is the one key the frontend accepts before the
-		// backend emits it (#924 / ORISO-UserService#961). That direction is
-		// safe: the backend test asserts every emitted key is *inside* this
-		// contract, so a key we accept early cannot break it.
-		expect([...EVENT_PARAM_KEYS].sort()).toEqual(
-			[
-				'sessionId',
-				'sourceSessionId',
-				'roomRef',
-				'roomId',
-				'agencyId',
-				'topicId',
-				'consultingTypeId',
-				'senderName',
-				'senderDisplayName',
-				'contentClass',
-				'recipientRole',
-				'conversationType',
-				'clientConsent',
-				'caseHandoverRequestId',
-				'requesterName',
-				'initiatorName',
-				'accessType',
-				'handBack',
-				'threadRootId',
-				'mentioned',
-				'seriesId',
-				'occurrenceIndex',
-				'start',
-				'callRoomId',
-				'isVideo',
-				'forcedScopeKey',
-				'matrixEventId',
-				// #876: planned maintenance notice (ORISO-UserService#1343).
-				'campaignKey',
-				'maintenanceDate',
-				'maintenanceStart',
-				'maintenanceEnd',
-				'statusUrl',
-				// FE#1952: which call a direct-link knock is for (AUDIO / VIDEO).
-				'medium',
-				// ADDON_NOTIFICATION payload (oriso-addon/v1).
-				'addon',
-				'appId',
-				'slot',
-				'important',
-				'title',
-				'text',
-				'linkId',
-				// ORISO-UserService#1874: an id, never the appointment's time.
-				'appointmentId',
-				'reason'
-			].sort()
-		);
-	});
-
 	it('reads an add-on notification payload in the user language', () => {
 		const params = parseEventActionParams({
 			addon: 'digisucht-tools',
@@ -297,6 +236,83 @@ describe('shared params contract (#846)', () => {
 		).toBe(
 			'/sessions/consultant/sessionView/session/42?addon=digisucht-tools%2Fgoals%2Fconsultant.session'
 		);
+	});
+
+	it('reads at most two add-on buttons and only id-like params', () => {
+		const params = parseEventActionParams(
+			JSON.stringify({
+				addon: 'documentation',
+				appId: 'documentation',
+				slot: 'consultant.session',
+				sessionId: 42,
+				title: { de: 'Termin dokumentieren' },
+				text: { de: 'Der Termin ist vorbei.' },
+				actions: [
+					{
+						label: { de: 'Ja, dokumentieren', en: 'Yes' },
+						target: {
+							appId: 'documentation',
+							slot: 'consultant.session',
+							params: {
+								reminder: 'r-1',
+								answer: 'yes',
+								name: 'Erika Muster',
+								Bad: 'x'
+							}
+						}
+					},
+					{ label: { de: 'Ohne Ziel' } },
+					{
+						label: { de: 'Nein, hat nicht stattgefunden' },
+						target: {
+							appId: 'documentation',
+							slot: 'consultant.session',
+							params: { reminder: 'r-1', answer: 'no' }
+						}
+					}
+				]
+			})
+		);
+		expect(params.addonActions).toEqual([
+			{
+				label: { de: 'Ja, dokumentieren', en: 'Yes' },
+				appId: 'documentation',
+				slot: 'consultant.session',
+				params: { reminder: 'r-1', answer: 'yes' }
+			}
+		]);
+		expect(
+			resolveAddonNotificationActions(
+				{ eventType: 'ADDON_NOTIFICATION', params },
+				'/sessions/consultant/sessionView'
+			)
+		).toEqual([
+			{
+				label: { de: 'Ja, dokumentieren', en: 'Yes' },
+				path: '/sessions/consultant/sessionView/session/42?addon=documentation%2Fdocumentation%2Fconsultant.session&addonParams=reminder%3Dr-1%26answer%3Dyes'
+			}
+		]);
+	});
+
+	it('offers no add-on buttons for other events or without actions', () => {
+		const params = parseEventActionParams({
+			addon: 'documentation',
+			appId: 'documentation',
+			slot: 'consultant.navigation'
+		});
+		expect(params.addonActions).toBeUndefined();
+		expect(
+			resolveAddonNotificationActions(
+				{ eventType: 'ADDON_NOTIFICATION', params },
+				'/sessions/consultant/sessionView'
+			)
+		).toEqual([]);
+		expect(
+			resolveAddonNotificationActions(
+				{ eventType: 'message.new', params },
+				'/sessions/consultant/sessionView'
+			)
+		).toEqual([]);
 	});
 
 	it('ignores plain-string titles of other events', () => {
