@@ -82,6 +82,11 @@
 		max-width: 335px;
 	}
 
+	// #2926: the loaded list fades in instead of replacing the spinner hard.
+	&__list {
+		@include soft-fade-in;
+	}
+
 	&__status {
 		align-items: center;
 		color: var(--m3-on-surface-variant, #444748);

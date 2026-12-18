@@ -1,0 +1,32 @@
+// Soft fade-in (Frontend#2926): content that arrives after a load appears
+// softly instead of popping in. Until ORISO has motion tokens, these two
+// variables are the motion token for it; change the timing here only.
+$motion-fade-in-duration: 180ms;
+$motion-fade-in-easing: cubic-bezier(0, 0, 0.2, 1); // ease-out
+
+// `$rise` lifts the content by a few pixels as it fades in. Use 0 where the
+// position itself carries meaning (an entry's place in the time grid).
+// Only a `from` frame: the end state is the element's own, so no transform
+// is left behind once the fade is over.
+@mixin soft-fade-in($rise: 4px) {
+	// One keyframes per rise; the same rise in two stylesheets is the same.
+	$name: oriso-soft-fade-in-#{$rise};
+
+	animation: $name $motion-fade-in-duration $motion-fade-in-easing;
+	animation-fill-mode: both;
+
+	@media (prefers-reduced-motion: reduce) {
+		animation: none;
+	}
+
+	@at-root {
+		@keyframes #{$name} {
+			from {
+				opacity: 0;
+				@if $rise != 0 {
+					transform: translateY($rise);
+				}
+			}
+		}
+	}
+}
