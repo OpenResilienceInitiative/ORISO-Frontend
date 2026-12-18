@@ -46,6 +46,8 @@ export const FETCH_ERRORS = {
 	NO_MATCH: 'NO_MATCH',
 	TIMEOUT: 'TIMEOUT',
 	UNAUTHORIZED: 'UNAUTHORIZED',
+	/** Expose a 404 or 405 response for older APIs without intercepting a 401. */
+	UNSUPPORTED_ROUTE_RESPONSE: 'UNSUPPORTED_ROUTE_RESPONSE',
 	PRECONDITION_FAILED: 'PRECONDITION FAILED',
 	TOO_MANY_REQUESTS: 'TOO_MANY_REQUESTS',
 	/** 403 with X-Reason USER_BANNED_FROM_CHAT: a moderator removed the caller. */
@@ -137,6 +139,8 @@ interface FetchDataProps {
 	responseHandling?: string[];
 	timeout?: number;
 	signal?: AbortSignal;
+	/** Ignore a late 401 if the request no longer belongs to the active account or view. */
+	isCurrentRequest?: () => boolean;
 	recoverOnPublicAuthRoute?: boolean;
 	referrerPolicy?: ReferrerPolicy;
 	/**
@@ -157,6 +161,7 @@ export const fetchData = ({
 	responseHandling,
 	timeout,
 	signal,
+	isCurrentRequest,
 	recoverOnPublicAuthRoute = true,
 	referrerPolicy,
 	isStaleAuthRetry = false
@@ -184,6 +189,7 @@ export const fetchData = ({
 				responseHandling,
 				timeout,
 				signal,
+				isCurrentRequest,
 				recoverOnPublicAuthRoute: false,
 				referrerPolicy,
 				isStaleAuthRetry: true
@@ -252,6 +258,14 @@ export const fetchData = ({
 		fetch(req)
 			.then((response) => {
 				reqLog.finish(response.status);
+				if (
+					response.status === 401 &&
+					isCurrentRequest &&
+					!isCurrentRequest()
+				) {
+					reject(new Error(FETCH_ERRORS.ABORT));
+					return;
+				}
 				if (
 					response.status === 200 ||
 					response.status === 201 ||
@@ -352,6 +366,13 @@ export const fetchData = ({
 						responseHandling.includes(FETCH_ERRORS.NO_MATCH)
 					) {
 						reject(new Error(FETCH_ERRORS.NO_MATCH));
+					} else if (
+						(response.status === 404 || response.status === 405) &&
+						responseHandling.includes(
+							FETCH_ERRORS.UNSUPPORTED_ROUTE_RESPONSE
+						)
+					) {
+						reject(response);
 					} else if (
 						response.status === 409 &&
 						(responseHandling.includes(FETCH_ERRORS.CONFLICT) ||

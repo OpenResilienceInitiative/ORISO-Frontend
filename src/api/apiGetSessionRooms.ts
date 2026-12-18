@@ -4,7 +4,8 @@ import { ListItemInterface } from '../globalState/interfaces';
 
 export const apiGetSessionRoomsByRoomIds = async (
 	roomIds: string[],
-	signal?: AbortSignal
+	signal?: AbortSignal,
+	isCurrentRequest?: () => boolean
 ): Promise<{ sessions: ListItemInterface[] }> => {
 	const searchParams = new URLSearchParams();
 	searchParams.set('roomIds[]', roomIds.join(','));
@@ -14,6 +15,7 @@ export const apiGetSessionRoomsByRoomIds = async (
 		url: url,
 		method: FETCH_METHODS.GET,
 		responseHandling: [FETCH_ERRORS.EMPTY, FETCH_ERRORS.CATCH_ALL],
+		...(isCurrentRequest && { isCurrentRequest }),
 		...(signal && { signal: signal })
 	});
 };

@@ -1,6 +1,10 @@
 import * as React from 'react';
 import { createContext, Dispatch, useReducer } from 'react';
 import { ListItemInterface } from '../interfaces/SessionsDataInterface';
+import {
+	mergeEnquiryRows,
+	preserveQueuePresence
+} from '../helpers/mergeEnquiryRows';
 import { getChatItemForSession } from '../../components/session/sessionHelpers';
 
 type SessionsDataContextInterface = {
@@ -19,6 +23,9 @@ const initialState: Omit<SessionsDataContextInterface, 'dispatch'> = {
 export const SET_READY = 'SET_READY';
 export const SET_SESSIONS = 'SET_SESSIONS';
 export const UPDATE_SESSIONS = 'UPDATE_SESSIONS';
+export const APPEND_ENQUIRY_PAGE = 'APPEND_ENQUIRY_PAGE';
+export const PATCH_ENQUIRY_ROOMS = 'PATCH_ENQUIRY_ROOMS';
+export const REMOVE_ENQUIRY_ROOMS = 'REMOVE_ENQUIRY_ROOMS';
 export const REMOVE_SESSIONS = 'REMOVE_SESSIONS';
 
 type SetReadyType = {
@@ -33,7 +40,11 @@ type SetSessionsActionType = {
 };
 
 type UpdateSessionsActionType = {
-	type: typeof UPDATE_SESSIONS;
+	type:
+		| typeof UPDATE_SESSIONS
+		| typeof APPEND_ENQUIRY_PAGE
+		| typeof REMOVE_ENQUIRY_ROOMS
+		| typeof PATCH_ENQUIRY_ROOMS;
 	sessions: ListItemInterface[];
 	ready?: boolean;
 };
@@ -65,6 +76,35 @@ function reducer(
 				ready: action.ready ?? state.ready,
 				sessions: action.sessions
 			};
+		case APPEND_ENQUIRY_PAGE:
+			return {
+				ready: action.ready ?? state.ready,
+				sessions: mergeEnquiryRows(state.sessions, action.sessions)
+			};
+		case REMOVE_ENQUIRY_ROOMS:
+		case PATCH_ENQUIRY_ROOMS: {
+			// A live refresh may have dropped or replaced individual rows while
+			// this room batch was in flight. Only the list can add enquiries.
+			const byRoom = new Map(
+				action.sessions.map((row) => [row.session?.matrixRoomId, row])
+			);
+			return {
+				...state,
+				sessions: state.sessions.flatMap((current) => {
+					const room = current.session?.matrixRoomId;
+					const update = byRoom.get(room);
+					if (
+						!room ||
+						current.session?.id == null ||
+						update?.session?.id !== current.session.id
+					) {
+						return current;
+					}
+					if (action.type === REMOVE_ENQUIRY_ROOMS) return [];
+					return preserveQueuePresence(current, update);
+				})
+			};
+		}
 		case UPDATE_SESSIONS: {
 			const { sessions } = action;
 			const newSessions = [...state.sessions];
@@ -78,7 +118,10 @@ function reducer(
 				if (index < 0) {
 					newSessions.push(s);
 				} else {
-					newSessions.splice(index, 1, s);
+					newSessions[index] = preserveQueuePresence(
+						newSessions[index],
+						s
+					);
 				}
 			});
 

@@ -22,10 +22,13 @@ import {
 } from '../session/sessionHelpers';
 import {
 	AUTHORITIES,
+	APPEND_ENQUIRY_PAGE,
 	buildExtendedSession,
 	ExtendedSessionInterface,
 	getExtendedSession,
 	hasUserAuthority,
+	PATCH_ENQUIRY_ROOMS,
+	REMOVE_ENQUIRY_ROOMS,
 	REMOVE_SESSIONS,
 	SessionsDataContext,
 	SessionTypeContext,
@@ -38,6 +41,7 @@ import {
 	NotificationsContext,
 	TopicsContext
 } from '../../globalState';
+import { mergeEnquiryRows } from '../../globalState/helpers/mergeEnquiryRows';
 import {
 	ListItemInterface,
 	STATUS_EMPTY,
@@ -84,6 +88,11 @@ import { SCROLL_PAGINATE_THRESHOLD } from './sessionsListConfig';
 import clsx from 'clsx';
 import useUpdatingRef from '../../hooks/useUpdatingRef';
 import { apiGetSessionRoomsByRoomIds } from '../../api/apiGetSessionRooms';
+import {
+	isConsultantAccessDenied,
+	subscribeToConsultantAccountChange
+} from '../../api/consultantListAccess';
+import { getAuthenticatedAccountIdentity } from '../../utils/authenticatedTenant';
 import { useWatcher } from '../../hooks/useWatcher';
 import { useSearchParam } from '../../hooks/useSearchParams';
 import { apiGetChatRoomById } from '../../api/apiGetChatRoomById';
@@ -502,6 +511,23 @@ export const SessionsList = ({
 	);
 	const { untilL } = useResponsive();
 
+	const invalidateConsultantList = useCallback(() => {
+		abortController.current?.abort();
+		abortController.current = null;
+		roomRefreshQueue.current.cancel();
+		dispatch({ type: SET_SESSIONS, ready: true, sessions: [] });
+		setCurrentOffset(0);
+		setTotalItems(0);
+		setIsLoading(false);
+		setIsRequestInProgress(false);
+		setIsReloadButtonVisible(false);
+	}, [dispatch]);
+
+	useEffect(() => {
+		if (hasUserAuthority(AUTHORITIES.ASKER_DEFAULT, userData)) return;
+		return subscribeToConsultantAccountChange(invalidateConsultantList);
+	}, [invalidateConsultantList, userData]);
+
 	const fetchEnquirySessionsWithAutoPage = useCallback(
 		(
 			offset: number,
@@ -514,6 +540,18 @@ export const SessionsList = ({
 			nextOffset: number;
 		}> => {
 			const pageSize = count ?? SESSION_COUNT;
+
+			// A later 204 ends the scan without clearing earlier pages. A
+			// first-page 204 still goes to the caller's empty-state handler.
+			const fetchNext = (pageOffset: number) =>
+				fetchPage(pageOffset).catch((error: Error) => {
+					if (classifyListLoadError(error) !== 'empty') throw error;
+					return {
+						sessions: [],
+						total: pageOffset,
+						nextOffset: pageOffset
+					};
+				});
 
 			const fetchPage = (
 				pageOffset: number
@@ -541,13 +579,19 @@ export const SessionsList = ({
 							};
 						}
 
-						return fetchPage(pageOffset + pageSize).then(
+						return fetchNext(pageOffset + pageSize).then(
 							({
 								sessions: moreSessions,
 								total: nextTotal,
 								nextOffset
 							}) => ({
-								sessions: [...sessions, ...moreSessions],
+								sessions:
+									type === SESSION_LIST_TYPES.ENQUIRY
+										? mergeEnquiryRows(
+												sessions,
+												moreSessions
+											)
+										: [...sessions, ...moreSessions],
 								total: nextTotal,
 								nextOffset
 							})
@@ -593,13 +637,13 @@ export const SessionsList = ({
 						};
 					}
 
-					return fetchPage(pageOffset + pageSize).then(
+					return fetchNext(pageOffset + pageSize).then(
 						({
 							sessions: moreSessions,
 							total: nextTotal,
 							nextOffset
 						}) => ({
-							sessions: [...sessions, ...moreSessions],
+							sessions: mergeEnquiryRows(sessions, moreSessions),
 							total: nextTotal,
 							nextOffset
 						})
@@ -657,6 +701,12 @@ export const SessionsList = ({
 					) {
 						throw new Error(FETCH_ERRORS.ABORT);
 					}
+					if (
+						error instanceof Error &&
+						isConsultantAccessDenied(error)
+					) {
+						invalidateConsultantList();
+					}
 					throw error;
 				})
 				.finally(() => {
@@ -665,7 +715,7 @@ export const SessionsList = ({
 					}
 				});
 		},
-		[fetchEnquirySessionsWithAutoPage]
+		[fetchEnquirySessionsWithAutoPage, invalidateConsultantList]
 	);
 
 	const refetchEnquiryList = useCallback(() => {
@@ -880,8 +930,29 @@ export const SessionsList = ({
 		}
 	}, [initialId, listRef]);
 
+	const roomUpdateType =
+		type === SESSION_LIST_TYPES.ENQUIRY
+			? PATCH_ENQUIRY_ROOMS
+			: UPDATE_SESSIONS;
+
+	// A room lookup belongs to the list that scheduled it.
+	const startRoomLookup = useCallback(
+		(controller = abortController.current) => {
+			const identity = getAuthenticatedAccountIdentity();
+			return {
+				signal: controller?.signal,
+				isCurrent: () =>
+					!controller?.signal.aborted &&
+					controller === abortController.current &&
+					getAuthenticatedAccountIdentity() === identity
+			};
+		},
+		[]
+	);
+
 	const refreshLoadedSessionsWithRoomState = useCallback(
-		(loadedSessions: ListItemInterface[]) => {
+		(loadedSessions: ListItemInterface[], controller: AbortController) => {
+			const lookup = startRoomLookup(controller);
 			const rids = (loadedSessions || [])
 				.map(
 					(session) =>
@@ -890,18 +961,22 @@ export const SessionsList = ({
 				)
 				.filter(Boolean) as string[];
 
-			if (!rids.length) {
+			if (!rids.length || !lookup.isCurrent()) {
 				return Promise.resolve();
 			}
 
-			return apiGetSessionRoomsByRoomIds(rids)
+			return apiGetSessionRoomsByRoomIds(
+				rids,
+				lookup.signal,
+				lookup.isCurrent
+			)
 				.then(({ sessions }) => {
-					if (!sessions?.length) {
+					if (!lookup.isCurrent() || !sessions?.length) {
 						return;
 					}
 
 					dispatch({
-						type: UPDATE_SESSIONS,
+						type: roomUpdateType,
 						sessions
 					});
 				})
@@ -909,7 +984,7 @@ export const SessionsList = ({
 					// keep list rendering stable if room-state refresh fails
 				});
 		},
-		[dispatch]
+		[dispatch, roomUpdateType, startRoomLookup]
 	);
 
 	// Initially load first sessions
@@ -1017,7 +1092,10 @@ export const SessionsList = ({
 						ready: true,
 						sessions
 					});
-					return refreshLoadedSessionsWithRoomState(sessions);
+					return refreshLoadedSessionsWithRoomState(
+						sessions,
+						controller
+					);
 				})
 				.then(() => {
 					if (
@@ -1079,6 +1157,13 @@ export const SessionsList = ({
 	const handleRIDs = useCallback(
 		(rids: string[]) => {
 			const loadedSessions = sessions;
+			const lookup = startRoomLookup();
+			const isCurrent = () =>
+				lookup.isCurrent() &&
+				(type !== SESSION_LIST_TYPES.ENQUIRY ||
+					rids.some((rid) =>
+						isRoomInSessions(sessionsRef.current, rid)
+					));
 			/*
 			Always try to get each subscription from the backend because closed
 			group chats still listed as sessions but no longer backed by a room
@@ -1086,7 +1171,13 @@ export const SessionsList = ({
 			// #2480: one batched request for all rooms, with a single-room
 			// fallback inside lookUpSessionRooms.
 			lookUpSessionRooms(rids, (roomIds) =>
-				apiGetSessionRoomsByRoomIds(roomIds)
+				isCurrent()
+					? apiGetSessionRoomsByRoomIds(
+							roomIds,
+							lookup.signal,
+							isCurrent
+						)
+					: Promise.resolve({ sessions: [] })
 			)
 				.then((found) =>
 					rids.map((rid) => {
@@ -1126,13 +1217,14 @@ export const SessionsList = ({
 					})
 				)
 				.then((sessions) => {
+					if (!isCurrent()) return;
 					const updatedSessions = sessions
 						.filter(([event]) => event === 'insert')
 						.map(([, s]) => s);
 
 					if (updatedSessions.length > 0) {
 						dispatch({
-							type: UPDATE_SESSIONS,
+							type: roomUpdateType,
 							sessions: updatedSessions as ListItemInterface[]
 						});
 					}
@@ -1142,10 +1234,21 @@ export const SessionsList = ({
 						.map(([, rid]) => rid);
 
 					if (removedSessions.length > 0) {
-						dispatch({
-							type: REMOVE_SESSIONS,
-							ids: removedSessions as string[]
-						});
+						if (type === SESSION_LIST_TYPES.ENQUIRY) {
+							// Use the original session IDs in case a room was reassigned.
+							const missing = new Set(removedSessions);
+							dispatch({
+								type: REMOVE_ENQUIRY_ROOMS,
+								sessions: loadedSessions.filter((row) =>
+									missing.has(row.session?.matrixRoomId)
+								)
+							});
+						} else {
+							dispatch({
+								type: REMOVE_SESSIONS,
+								ids: removedSessions as string[]
+							});
+						}
 					}
 
 					const reloadedSessions = sessions
@@ -1156,8 +1259,9 @@ export const SessionsList = ({
 						Promise.all(
 							reloadedSessions.map((id) => apiGetChatRoomById(id))
 						).then((sessions) => {
+							if (!isCurrent()) return;
 							dispatch({
-								type: UPDATE_SESSIONS,
+								type: roomUpdateType,
 								sessions: sessions.reduce<ListItemInterface[]>(
 									(acc, { sessions }) => acc.concat(sessions),
 									[]
@@ -1167,7 +1271,16 @@ export const SessionsList = ({
 					}
 				});
 		},
-		[dispatch, sessionListTab, sessionTypes, sessions, userData.userId]
+		[
+			dispatch,
+			roomUpdateType,
+			sessionListTab,
+			sessionTypes,
+			sessions,
+			startRoomLookup,
+			type,
+			userData.userId
+		]
 	);
 
 	const handleRIDsRef = useUpdatingRef(handleRIDs);
@@ -1229,12 +1342,12 @@ export const SessionsList = ({
 
 			if (touchedSessions.length > 0) {
 				dispatch({
-					type: UPDATE_SESSIONS,
+					type: roomUpdateType,
 					sessions: touchedSessions
 				});
 			}
 		},
-		[dispatch, sessions]
+		[dispatch, roomUpdateType, sessions]
 	);
 
 	useEffect(() => {
@@ -1339,20 +1452,35 @@ export const SessionsList = ({
 
 	const loadMoreSessions = useCallback(() => {
 		setIsLoading(true);
-		getConsultantSessionList(currentOffset + SESSION_COUNT)
+		const request = getConsultantSessionList(currentOffset + SESSION_COUNT);
+		const controller = abortController.current;
+		request
 			.then(({ sessions }) => {
 				dispatch({
-					type: UPDATE_SESSIONS,
+					type:
+						type === SESSION_LIST_TYPES.ENQUIRY
+							? APPEND_ENQUIRY_PAGE
+							: UPDATE_SESSIONS,
 					ready: true,
 					sessions
 				});
-				return refreshLoadedSessionsWithRoomState(sessions);
+				return refreshLoadedSessionsWithRoomState(sessions, controller);
 			})
 			.then(() => {
+				if (
+					controller.signal.aborted ||
+					abortController.current !== controller
+				)
+					return;
 				retryAttemptRef.current = 0;
 				setIsLoading(false);
 			})
 			.catch((error) => {
+				if (
+					controller.signal.aborted ||
+					abortController.current !== controller
+				)
+					return;
 				const outcome = classifyListLoadError(error);
 				if (outcome === 'ignore') {
 					// No action necessary. Just make sure to NOT set
@@ -1360,6 +1488,9 @@ export const SessionsList = ({
 					return;
 				}
 				if (outcome === 'empty') {
+					// The last row may have disappeared since the previous page.
+					// Stop automatic scans before releasing the loading guard.
+					setTotalItems(currentOffset + SESSION_COUNT);
 					setIsLoading(false);
 					return;
 				}
@@ -1370,7 +1501,8 @@ export const SessionsList = ({
 		dispatch,
 		failListLoad,
 		getConsultantSessionList,
-		refreshLoadedSessionsWithRoomState
+		refreshLoadedSessionsWithRoomState,
+		type
 	]);
 
 	const reloadFirstPage = useCallback(() => {
@@ -1387,7 +1519,10 @@ export const SessionsList = ({
 					ready: true,
 					sessions: firstPage
 				});
-				return refreshLoadedSessionsWithRoomState(firstPage);
+				return refreshLoadedSessionsWithRoomState(
+					firstPage,
+					controller
+				);
 			})
 			.then(() => {
 				if (!ownsList()) return;

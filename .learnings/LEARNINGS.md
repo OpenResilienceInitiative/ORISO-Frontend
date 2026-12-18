@@ -11,6 +11,10 @@ Format:
 - Lesson: <what to do differently next time>
 ```
 
+## 2026-12-17 — Check HTTP status during API rollouts
+
+- The enquiry badge uses `fetchData` with `UNSUPPORTED_ROUTE_RESPONSE` for fallback on 404 or 405. A network error can share an error message with a missing route. `CATCH_ALL_WITH_RESPONSE` would also intercept the normal 401 session handling.
+
 ## 2026-10-08 — #1213 approved legal hierarchy reconciliation
 
 - Context: #1213 legal hierarchy and profile modal integration.

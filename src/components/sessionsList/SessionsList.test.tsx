@@ -27,15 +27,23 @@ import {
 	TenantContext,
 	UserDataContext
 } from '../../globalState';
-import { STATUS_ENQUIRY } from '../../globalState/interfaces';
+import {
+	type ListItemInterface,
+	STATUS_ENQUIRY
+} from '../../globalState/interfaces';
 import {
 	SESSION_LIST_TYPES,
+	SESSION_TYPE_ENQUIRY,
 	SESSION_TYPE_SESSION
 } from '../session/sessionHelpers';
 import { SessionListViewStateProvider } from './SessionListViewStateContext';
 import { SessionsList } from './SessionsList';
 import { apiGetConsultantSessionList, SESSION_COUNT } from '../../api';
 import { apiGetDeletedAskerSessions } from '../../api/apiGetDeletedAskerSessions';
+import { apiGetSessionRoomsByRoomIds } from '../../api/apiGetSessionRooms';
+import { messageEventEmitter } from '../../services/messageEventEmitter';
+import { AUTH_SESSION_CHANGE_EVENT } from '../sessionCookie/accessSessionCookie';
+import { conversationSessionListItem } from '../../test/fixtures/conversationPolicyFixtures';
 import { archiveDeletedAsker } from './archiveDeletedAsker';
 import { deletedAskerPath } from './deletedAskerPath';
 
@@ -92,7 +100,7 @@ vi.mock('../../api', () => ({
 		.fn()
 		.mockResolvedValue({ sessions: [], total: 0 }),
 	FETCH_ERRORS: { ABORT: 'ABORT' },
-	SESSION_COUNT: 30
+	SESSION_COUNT: 15
 }));
 vi.mock('../../api/apiGetSessionRooms', () => ({
 	apiGetSessionRoomsByRoomIds: vi.fn().mockResolvedValue([])
@@ -119,9 +127,6 @@ vi.mock('../../services/matrixLiveEventBridge', () => ({
 		getClient: () => null,
 		subscribe: () => () => undefined
 	}
-}));
-vi.mock('../../services/messageEventEmitter', () => ({
-	messageEventEmitter: { on: vi.fn(), off: vi.fn() }
 }));
 /* #2494 *5: a test can pin the Supervision chip ("Fest"). */
 const supervisionPin = vi.hoisted(() => ({ on: false }));
@@ -215,7 +220,17 @@ vi.mock('../session/CaseHandoverCurtain', () => ({
 }));
 const SessionRowId = () => {
 	const { activeSession } = React.useContext(ActiveSessionContext);
-	return <span data-testid="session-row">{activeSession?.item?.id}</span>;
+	return (
+		<span
+			data-testid="session-row"
+			data-language={activeSession?.language}
+			data-queue-seconds={
+				activeSession?.queuePresence?.secondsUntilRemoved
+			}
+		>
+			{activeSession?.item?.id}
+		</span>
+	);
 };
 vi.mock('../sessionsListItem/SessionListItemComponent', () => ({
 	SessionListItemComponent: (props: any) => {
@@ -304,7 +319,6 @@ const ListTree = ({
 				sessionListPaths[type] + (chip ? `?chip=${chip}` : '')
 		]}
 	>
-		{children}
 		<TenantContext.Provider value={{ tenant: { settings: {} } } as any}>
 			<UserDataContext.Provider
 				value={
@@ -339,10 +353,15 @@ const ListTree = ({
 							dispatch: vi.fn()
 						}}
 					>
+						{children}
 						<SessionListViewStateProvider>
 							<SessionsList
 								defaultLanguage="en"
-								sessionTypes={[SESSION_TYPE_SESSION] as any}
+								sessionTypes={[
+									type === SESSION_LIST_TYPES.ENQUIRY
+										? SESSION_TYPE_ENQUIRY
+										: SESSION_TYPE_SESSION
+								]}
 							/>
 						</SessionListViewStateProvider>
 					</TestSessionSource>
@@ -747,6 +766,24 @@ describe('Supervision filter over fetched pages (#1306)', () => {
 			SESSION_COUNT
 		]);
 	});
+	it('stops the supervision scan when the last row disappears before offset 15', async () => {
+		getList.mockResolvedValueOnce({ sessions: page(0), total: 16 });
+		getList.mockRejectedValueOnce(new Error('EMPTY'));
+		await act(async () => {
+			render(
+				<ListTree
+					consultant
+					fetched
+					initialPath="/sessions/consultant/sessionView?chip=supervision"
+				/>
+			);
+		});
+		expect(getList.mock.calls.map(([request]) => request.offset)).toEqual([
+			0, 15
+		]);
+		expect(screen.getByTestId('active-chip').textContent).toBe('all');
+		expect(screen.getByTestId('case-1')).toBeTruthy();
+	});
 	it("keeps a counsellor's chosen chip for their own supervised case once all pages loaded (#2494 *5)", async () => {
 		const own = ordinary(1) as any;
 		own.consultant = { ...(own.consultant ?? {}), id: 'c1' };
@@ -912,31 +949,355 @@ describe('SessionsList first enquiry order', () => {
 });
 
 describe('SessionsList enquiry pagination', () => {
+	const fixture = conversationSessionListItem('!guest:test');
+	const agencyRows = (start: number, size: number): ListItemInterface[] =>
+		Array.from({ length: size }, (_, i) => ({
+			session: {
+				...fixture.session,
+				matrixRoomId: `!agency-${start + i + 1}:test`,
+				id: start + i + 1,
+				status: STATUS_ENQUIRY,
+				conversationType: 'AGENCY_COUNSELLING'
+			},
+			user: { ...fixture.user, username: `u${start + i + 1}` }
+		}));
+	const registered: ListItemInterface = {
+		session: {
+			...fixture.session,
+			id: 7,
+			status: STATUS_ENQUIRY,
+			conversationType: 'LIVE_CHAT'
+		},
+		user: fixture.user,
+		language: 'de'
+	};
+	const anonymous = {
+		...registered,
+		language: 'en',
+		queuePresence: { asleep: false, secondsUntilRemoved: 700 }
+	};
+	const second = {
+		...anonymous,
+		session: { ...anonymous.session, id: 8, matrixRoomId: '!second:test' }
+	};
+	const initialPage = {
+		sessions: [anonymous, second],
+		total: 2,
+		count: 2,
+		offset: 0
+	};
+	const roomPair = {
+		sessions: [registered, { ...registered, session: second.session }]
+	};
+
+	beforeEach(() => {
+		vi.mocked(apiGetSessionRoomsByRoomIds).mockClear();
+	});
+
 	afterEach(() => {
 		cleanup();
+		vi.useRealTimers();
+		document.cookie = 'keycloak=; max-age=0';
 		vi.mocked(apiGetConsultantSessionList).mockReset();
 		vi.mocked(apiGetConsultantSessionList).mockResolvedValue({
 			sessions: [],
 			total: 0,
-			count: 30,
+			count: 0,
 			offset: 0
 		});
 	});
 
-	it('advances the requested window and stops after ten pages when no Live Chat matches', async () => {
+	const renderQueue = async (nextError?: string, total = 1) => {
+		const getList = vi.mocked(apiGetConsultantSessionList).mockReset();
+		getList.mockResolvedValueOnce({
+			sessions: [anonymous],
+			total,
+			count: 1,
+			offset: 0
+		});
+		if (nextError) getList.mockRejectedValueOnce(new Error(nextError));
+		await act(async () => {
+			render(
+				<ListTree
+					consultant
+					fetched
+					type={SESSION_LIST_TYPES.ENQUIRY}
+					chip="liveChat"
+				/>
+			);
+		});
+		expect(screen.getByTestId('session-row').dataset.queueSeconds).toBe(
+			'700'
+		);
+		return getList;
+	};
+
+	const deferRoomLookup = () => {
+		const rooms = Promise.withResolvers<{
+			sessions: ListItemInterface[];
+		}>();
+		vi.mocked(apiGetSessionRoomsByRoomIds).mockReturnValueOnce(
+			rooms.promise
+		);
+		return async () => {
+			await act(async () => rooms.resolve({ sessions: [registered] }));
+			expect(screen.queryByTestId('session-row')).toBeNull();
+			expect(
+				vi.mocked(apiGetSessionRoomsByRoomIds).mock.lastCall[1]?.aborted
+			).toBe(true);
+		};
+	};
+
+	const refreshQueue = async () => {
+		await act(async () =>
+			messageEventEmitter.emit({ refreshEnquiryList: true })
+		);
+		expect(screen.queryByTestId('session-row')).toBeNull();
+	};
+
+	const renderPair = async () => {
+		await act(async () => {
+			render(
+				<ListTree
+					consultant
+					fetched
+					type={SESSION_LIST_TYPES.ENQUIRY}
+					chip="liveChat"
+				/>
+			);
+		});
+		expect(screen.getAllByTestId('session-row')).toHaveLength(2);
+	};
+
+	it('does not reinsert a removed enquiry from the initial two-room lookup', async () => {
+		const rooms = Promise.withResolvers<typeof roomPair>();
+		vi.mocked(apiGetSessionRoomsByRoomIds).mockReturnValueOnce(
+			rooms.promise
+		);
+		vi.mocked(apiGetConsultantSessionList)
+			.mockReset()
+			.mockResolvedValueOnce(initialPage);
+		await renderPair();
+		act(() => messageEventEmitter.emit({ sessionId: 7 }));
+		expect(screen.queryByTestId('case-7')).toBeNull();
+		await act(async () => rooms.resolve(roomPair));
+		expect(screen.queryByTestId('case-7')).toBeNull();
+		expect(screen.getByTestId('session-row').dataset.language).toBe('de');
+	});
+
+	const reassigned = {
+		...anonymous,
+		session: { ...anonymous.session, id: 9 }
+	};
+	const moved = {
+		...anonymous,
+		session: { ...anonymous.session, matrixRoomId: '!new:test' }
+	};
+	it.each([
+		{ change: 'removed', next: [second] },
+		{ change: 'same session with a new room', next: [second, moved] },
+		{ change: 'same room with a new session', next: [second, reassigned] },
+		{
+			change: 'missing room reassigned',
+			next: [second, reassigned],
+			missing: true
+		},
+		{
+			change: 'missing room still assigned',
+			next: [second, anonymous],
+			missing: true
+		}
+	])(
+		'applies only matching rows from an older two-room batch after a refresh ($change)',
+		async ({ next, missing }) => {
+			vi.useFakeTimers();
+			const fresh = Promise.withResolvers<typeof initialPage>();
+			const rooms = Promise.withResolvers<typeof roomPair>();
+			const getList = vi
+				.mocked(apiGetConsultantSessionList)
+				.mockReset()
+				.mockResolvedValueOnce(initialPage)
+				.mockReturnValueOnce(fresh.promise);
+			vi.mocked(apiGetSessionRoomsByRoomIds)
+				.mockResolvedValueOnce({ sessions: [] })
+				.mockReturnValueOnce(rooms.promise);
+			await renderPair();
+			await act(async () => {
+				messageEventEmitter.emit({ refreshEnquiryList: true });
+				for (const { session } of initialPage.sessions) {
+					messageEventEmitter.emit({ roomId: session.matrixRoomId });
+				}
+				await vi.advanceTimersByTimeAsync(300);
+			});
+			const roomSignal = vi.mocked(apiGetSessionRoomsByRoomIds).mock
+				.lastCall[1];
+			expect(roomSignal).toBe(getList.mock.calls[1][0].signal);
+			await act(async () =>
+				fresh.resolve({
+					sessions: next,
+					total: next.length,
+					count: next.length,
+					offset: 0
+				})
+			);
+			if (missing) {
+				// A batch omitting the first room causes a final single-room check.
+				vi.mocked(apiGetSessionRoomsByRoomIds).mockResolvedValueOnce({
+					sessions: []
+				});
+			}
+			await act(async () =>
+				rooms.resolve(
+					missing
+						? { sessions: roomPair.sessions.slice(1) }
+						: roomPair
+				)
+			);
+			expect(roomSignal.aborted).toBe(false);
+			const visible = screen.getAllByTestId('session-row');
+			const expected = missing
+				? next.filter((row) => row !== anonymous)
+				: next;
+			expect(visible.map((row) => row.textContent).sort()).toEqual(
+				expected.map(({ session }) => String(session.id)).sort()
+			);
+			for (const row of visible) {
+				expect(row.dataset.language).toBe(
+					row.textContent === '8' ? 'de' : 'en'
+				);
+				expect(row.dataset.queueSeconds).toBe('700');
+			}
+		}
+	);
+
+	it('discards an event-driven room lookup overtaken by an empty refresh', async () => {
+		vi.useFakeTimers();
+		vi.mocked(apiGetSessionRoomsByRoomIds).mockResolvedValueOnce({
+			sessions: []
+		});
+		const finishRoomLookup = deferRoomLookup();
+		await renderQueue('EMPTY');
+		await act(async () => {
+			messageEventEmitter.emit({
+				roomId: registered.session.matrixRoomId
+			});
+			await vi.advanceTimersByTimeAsync(300);
+		});
+		expect(apiGetSessionRoomsByRoomIds).toHaveBeenCalledTimes(2);
+		await refreshQueue();
+		await finishRoomLookup();
+	});
+
+	it('clears loaded enquiries when the account changes before a room lookup returns', async () => {
+		const signIn = (sub: string) => {
+			document.cookie = `keycloak=h.${btoa(JSON.stringify({ sub }))}.s`;
+			window.dispatchEvent(new Event(AUTH_SESSION_CHANGE_EVENT));
+		};
+		signIn('first');
+		const finishRoomLookup = deferRoomLookup();
+		await renderQueue();
+		act(() => signIn('second'));
+		expect(screen.queryByTestId('session-row')).toBeNull();
+		await finishRoomLookup();
+	});
+
+	it.each(['EMPTY', 'FORBIDDEN', 'UNAUTHORIZED'])(
+		'discards late room state after a newer %s refresh',
+		async (message) => {
+			const finishRoomLookup = deferRoomLookup();
+			await renderQueue(message);
+			await refreshQueue();
+			await finishRoomLookup();
+		}
+	);
+
+	it('clears already loaded enquiries on a denied next page', async () => {
+		const getList = await renderQueue('FORBIDDEN', 16);
+		await act(async () => {
+			fireEvent.scroll(
+				screen.getByRole('list', { name: 'sessionList.view.headline' })
+			);
+		});
+		expect(getList.mock.calls.map(([arg]) => arg.offset)).toEqual([0, 15]);
+		expect(screen.queryByTestId('session-row')).toBeNull();
+	});
+
+	it('keeps the confirmed first page if a later chip-scan page disappears', async () => {
+		const getList = vi.mocked(apiGetConsultantSessionList).mockReset();
+		getList.mockResolvedValueOnce({
+			sessions: agencyRows(0, SESSION_COUNT),
+			total: 16,
+			count: SESSION_COUNT,
+			offset: 0
+		});
+		getList.mockRejectedValueOnce(new Error('EMPTY'));
+		await act(async () => {
+			render(
+				<ListTree
+					consultant
+					fetched
+					type={SESSION_LIST_TYPES.ENQUIRY}
+					chip="liveChat"
+				>
+					<SessionsDataContext.Consumer>
+						{({ sessions }) => (
+							<output data-testid="loaded-rows">
+								{sessions.length}
+							</output>
+						)}
+					</SessionsDataContext.Consumer>
+				</ListTree>
+			);
+		});
+		expect(getList.mock.calls.map(([arg]) => arg.offset)).toEqual([0, 15]);
+		expect(screen.getByTestId('loaded-rows').textContent).toBe('15');
+	});
+
+	it.each(['registered', 'anonymous'])(
+		'keeps queue presence and registered fields when the %s row arrives on the first page',
+		async (first) => {
+			const getList = vi.mocked(apiGetConsultantSessionList).mockReset();
+			getList.mockImplementation(async ({ offset = 0 }) => ({
+				sessions: [
+					(offset === 0) === (first === 'registered')
+						? registered
+						: anonymous
+				],
+				total: 16,
+				offset,
+				count: 1
+			}));
+			await act(async () => {
+				render(
+					<ListTree
+						consultant
+						fetched
+						type={SESSION_LIST_TYPES.ENQUIRY}
+						chip="liveChat"
+					/>
+				);
+			});
+			await act(async () => {
+				fireEvent.scroll(
+					screen.getByRole('list', {
+						name: 'sessionList.view.headline'
+					})
+				);
+			});
+			expect(getList.mock.calls.map(([arg]) => arg.offset)).toContain(15);
+			const row = screen.getByTestId('session-row');
+			expect(row.dataset.language).toBe('de');
+			expect(row.dataset.queueSeconds).toBe('700');
+		}
+	);
+
+	it('advances by the requested window even when two feeds return twice as many rows', async () => {
 		vi.mocked(apiGetConsultantSessionList).mockReset();
 		vi.mocked(apiGetConsultantSessionList).mockImplementation(
-			async ({ offset = 0, count = 30 }) => ({
-				sessions: Array.from({ length: 30 }, (_, i) => ({
-					session: {
-						id: offset + i + 1,
-						status: STATUS_ENQUIRY,
-						conversationType: 'AGENCY_COUNSELLING'
-					},
-					user: { id: `u${offset + i}` }
-				})) as any,
+			async ({ offset = 0, count = SESSION_COUNT }) => ({
+				sessions: agencyRows(offset * 2, count * 2),
 				total: 900,
-				count,
+				count: count * 2,
 				offset
 			})
 		);
@@ -951,14 +1312,14 @@ describe('SessionsList enquiry pagination', () => {
 			expect(
 				vi
 					.mocked(apiGetConsultantSessionList)
-					.mock.calls.some(([arg]) => arg.offset === 270)
+					.mock.calls.some(([arg]) => arg.offset === 135)
 			).toBe(true)
 		);
 		const offsets = vi
 			.mocked(apiGetConsultantSessionList)
 			.mock.calls.map(([arg]) => arg.offset);
 		expect([...new Set(offsets)]).toEqual([
-			0, 30, 60, 90, 120, 150, 180, 210, 240, 270
+			0, 15, 30, 45, 60, 75, 90, 105, 120, 135
 		]);
 	});
 });
