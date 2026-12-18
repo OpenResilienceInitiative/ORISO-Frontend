@@ -114,7 +114,9 @@ export const WrongCode: Story = {
 		const host = await dialog();
 		await fillAppFactor(host);
 		await userEvent.click(primary(host));
-		await expect(await within(host).findByRole('alert')).toBeVisible();
+		// The alert can arrive while the dialog is still fading in; wait for it.
+		const alert = await within(host).findByRole('alert');
+		await waitFor(() => expect(alert).toBeVisible());
 		await expect(args.onRemoved).not.toHaveBeenCalled();
 	}
 };
@@ -126,7 +128,9 @@ export const TooManyAttempts: Story = {
 		const host = await dialog();
 		await fillAppFactor(host);
 		await userEvent.click(primary(host));
-		await expect(await within(host).findByRole('alert')).toBeVisible();
+		// The alert can arrive while the dialog is still fading in; wait for it.
+		const alert = await within(host).findByRole('alert');
+		await waitFor(() => expect(alert).toBeVisible());
 		await expect(args.onRemoved).not.toHaveBeenCalled();
 	}
 };
