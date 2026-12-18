@@ -178,6 +178,15 @@ export const autoLogin = async ({
 export const POST_REGISTRATION_LOADER_KEY =
 	'onlineBeratung_postRegistrationLoader';
 
+/** True on that page load, until AuthenticatedApp clears the flag. */
+export const isPostRegistrationLoad = () => {
+	try {
+		return sessionStorage.getItem(POST_REGISTRATION_LOADER_KEY) === 'true';
+	} catch {
+		return false;
+	}
+};
+
 export const getPostRegistrationGroupChatId = (search: string) => {
 	const value = new URLSearchParams(search).get('gcid')?.trim();
 	return value || undefined;
