@@ -12,6 +12,15 @@ import { getAuthenticatedAccountIdentity } from '../../utils/authenticatedTenant
 export const roomIdOf = (row?: ListItemInterface) =>
 	row?.chat?.matrixRoomId || row?.session?.matrixRoomId;
 
+/** Capture the owner before any timer or asynchronous request can outlive it. */
+export const captureRoomOwner = () => {
+	const identity = getAuthenticatedAccountIdentity();
+	const practice = getPracticeListWorld();
+	return () =>
+		getAuthenticatedAccountIdentity() === identity &&
+		getPracticeListWorld() === practice;
+};
+
 /**
  * A denied room must disappear, even for a recurring group. A temporary
  * outage must neither remove rows nor fan out into a retry for every room.
@@ -81,8 +90,9 @@ type RoomScope = {
 export const useRoomLookups = () => {
 	const current = useRef<RoomScope>(null);
 	const cancelRoomLookups = useCallback(() => {
-		current.current?.controller.abort();
+		const old = current.current;
 		current.current = null;
+		old?.controller.abort();
 	}, []);
 
 	const startRoomLookup = useCallback(() => {
@@ -93,12 +103,8 @@ export const useRoomLookups = () => {
 		});
 		const { signal } = scope.controller;
 		const sequence = ++scope.sequence;
-		const identity = getAuthenticatedAccountIdentity();
-		const practice = getPracticeListWorld();
-		const isCurrent = () =>
-			!signal.aborted &&
-			getAuthenticatedAccountIdentity() === identity &&
-			getPracticeListWorld() === practice;
+		const ownsRooms = captureRoomOwner();
+		const isCurrent = () => !signal.aborted && ownsRooms();
 
 		// Check account ownership once per batch, then only the room keys.
 		const isFresh = (id: string) =>

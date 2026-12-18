@@ -74,7 +74,7 @@ describe('createRoomRefreshQueue (#2480: one lookup per burst, not per message)'
 		}
 	});
 
-	it('returns only unsent rooms on cancellation for a new list to recheck', () => {
+	it('returns unsent rooms but omits completed reads on cancellation', () => {
 		vi.useFakeTimers();
 		try {
 			const flush = vi.fn();
@@ -95,6 +95,62 @@ describe('createRoomRefreshQueue (#2480: one lookup per burst, not per message)'
 				[['!sent:test']],
 				[['!new:test']]
 			]);
+			expect(queue.cancel()).toEqual(new Set());
+		} finally {
+			vi.useRealTimers();
+		}
+	});
+	it('tracks a batch even when its flush synchronously cancels the queue', async () => {
+		vi.useFakeTimers();
+		try {
+			const read = Promise.withResolvers<void>();
+			let captured: ReadonlySet<string>;
+			const queue = createRoomRefreshQueue(() => {
+				captured = queue.cancel();
+				return read.promise;
+			});
+			queue.add('started');
+			await vi.advanceTimersByTimeAsync(300);
+			expect(captured).toEqual(new Set(['started']));
+			expect(queue.cancel()).toEqual(new Set());
+			read.resolve();
+			await read.promise;
+		} finally {
+			vi.useRealTimers();
+		}
+	});
+	it('keeps overlapping reads separate from settled batches and later cancellations', async () => {
+		vi.useFakeTimers();
+		try {
+			const first = Promise.withResolvers<void>();
+			const second = Promise.withResolvers<void>();
+			const third = Promise.withResolvers<void>();
+			const flush = vi
+				.fn()
+				.mockReturnValueOnce(first.promise)
+				.mockReturnValueOnce(second.promise)
+				.mockReturnValueOnce(third.promise);
+			const queue = createRoomRefreshQueue(flush);
+			queue.add('settled');
+			queue.add('both');
+			await vi.advanceTimersByTimeAsync(300);
+			queue.add('both');
+			queue.add('running');
+			await vi.advanceTimersByTimeAsync(300);
+			first.resolve();
+			await first.promise;
+			queue.add('both');
+			queue.add('queued');
+			expect(queue.cancel()).toEqual(
+				new Set(['both', 'running', 'queued'])
+			);
+			queue.add('running');
+			await vi.advanceTimersByTimeAsync(300);
+			second.resolve();
+			await second.promise;
+			expect(queue.cancel()).toEqual(new Set(['running']));
+			third.resolve();
+			await third.promise;
 			expect(queue.cancel()).toEqual(new Set());
 		} finally {
 			vi.useRealTimers();

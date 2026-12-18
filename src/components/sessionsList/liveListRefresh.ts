@@ -54,17 +54,26 @@ export const createRefreshThrottle = (
  */
 export interface RoomRefreshQueue {
 	add: (roomId: string) => void;
-	/** Cancel the timer and return unsent rooms for an optional recheck. */
+	/** Also remember reads that settle while a replacement is being fetched. */
+	setRefreshing: (refreshing: boolean) => void;
+	/** Collect message work that may be newer than the list snapshot. */
 	cancel: () => ReadonlySet<string>;
 }
 
 export const createRoomRefreshQueue = (
-	flush: (roomIds: string[]) => void,
+	flush: (roomIds: string[]) => void | Promise<void>,
 	windowMs: number = 300
 ): RoomRefreshQueue => {
 	let pending = new Set<string>();
+	// Two overlapping batches may contain the same room. A completion
+	// releases only its own batch, even after cancellation and a new flush.
+	const inFlight = new Set<string[]>();
+	let settledDuringRefresh: Set<string> | null = null;
 	let timer: ReturnType<typeof setTimeout> | null = null;
 	return {
+		setRefreshing: (refreshing) => {
+			settledDuringRefresh = refreshing ? new Set() : null;
+		},
 		add: (roomId) => {
 			if (!roomId) return;
 			pending.add(roomId);
@@ -73,15 +82,33 @@ export const createRoomRefreshQueue = (
 				timer = null;
 				const roomIds = [...pending];
 				pending.clear();
-				flush(roomIds);
+				inFlight.add(roomIds);
+				const release = () => {
+					if (inFlight.delete(roomIds) && settledDuringRefresh) {
+						for (const id of roomIds) settledDuringRefresh.add(id);
+					}
+				};
+				let work: void | Promise<void>;
+				try {
+					work = flush(roomIds);
+				} finally {
+					if (work) void work.then(release, release);
+					else release();
+				}
 			}, windowMs);
 		},
 		cancel: () => {
 			if (timer) clearTimeout(timer);
 			timer = null;
-			const unsent = pending;
+			for (const batch of inFlight) {
+				for (const roomId of batch) pending.add(roomId);
+			}
+			inFlight.clear();
+			settledDuringRefresh?.forEach((id) => pending.add(id));
+			settledDuringRefresh = null;
+			const unfinished = pending;
 			pending = new Set<string>();
-			return unsent;
+			return unfinished;
 		}
 	};
 };

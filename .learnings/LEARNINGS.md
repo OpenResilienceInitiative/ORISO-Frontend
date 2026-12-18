@@ -11,6 +11,11 @@ Format:
 - Lesson: <what to do differently next time>
 ```
 
+## 2026-12-18 — Keep ownership through a live refresh
+
+- Context: Conversation lists, delayed notifications and inactive groups
+- Lesson: Capture the account when the list loads and check it before sending delayed room IDs. Test messages that finish during a refresh, then verify the first-page and next-page retries separately.
+
 ## 2026-12-18 — Recheck room reads when the list arrives
 
 - Context: Conversation lists and Matrix message events

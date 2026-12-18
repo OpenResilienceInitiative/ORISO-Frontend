@@ -16,13 +16,14 @@ import { roomIdOf, type useRoomLookups } from './useRoomLookups';
 export const useGroupWatcher = (
 	isLoading: boolean,
 	sessionsRef: RefObject<ListItemInterface[]>,
+	ownsVisibleRooms: RefObject<() => boolean>,
 	startRoomLookup: ReturnType<typeof useRoomLookups>['startRoomLookup']
 ) => {
 	const { dispatch } = useContext(SessionsDataContext);
 	const isEditMode = useLocation().state?.isEditMode === true;
 
 	const refreshInactiveGroupSessions = useCallback(async () => {
-		if (isEditMode) return;
+		if (isEditMode || !ownsVisibleRooms.current?.()) return;
 		const inactive = sessionsRef.current.filter(
 			(row) => row.chat && !row.chat.subscribed
 		);
@@ -67,7 +68,7 @@ export const useGroupWatcher = (
 		if (updates.length) apply(updates);
 		if (removed.length) dispatch({ type: REMOVE_SESSIONS, ids: removed });
 		return lookup.reloadGroups(reloads, apply);
-	}, [dispatch, isEditMode, sessionsRef, startRoomLookup]);
+	}, [dispatch, isEditMode, ownsVisibleRooms, sessionsRef, startRoomLookup]);
 
 	// A newly loaded page has just read its room state.
 	const [startWatcher, stopWatcher] = useWatcher(

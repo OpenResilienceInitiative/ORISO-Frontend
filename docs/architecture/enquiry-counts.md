@@ -58,9 +58,11 @@ List, count and related room requests supply an ownership check to `fetchData`. 
 
 ### Overlapping room reads
 
-A full refresh of a counsellor’s active or archived conversations cancels room reads twice. First it cancels work from the previous request. When the replacement arrives, it also cancels reads started while the old rows were still visible. An empty first page, including HTTP 204, clears the list and resets pagination. A temporary failure keeps the displayed rows and any room reads started during the refresh.
+While a replacement is loading, the displayed rows still own their room reads. A timeout leaves those reads and the displayed rows intact. A successful replacement of enquiries, active or archived conversations retires the previous room reads, including work started during the refresh. An empty first page, including HTTP 204, clears the list and resets pagination.
 
-The message buffer starts a new 300 ms window for unsent notifications whose rooms survived the replacement. The reducer updates only the timestamp on an existing row. A message arriving before React renders the new list therefore cannot restore a removed conversation or overwrite an updated field.
+The 300 ms message buffer remembers rooms with pending notifications, unfinished batches and batches that finished while the replacement was loading. A successful refresh schedules one fresh check per affected room still present in the new list. Several messages for the same room share that check. A message before React renders the new list can only update the timestamp of an existing row. Delayed reads and the five-second group poll verify the displayed account, tenant and practice mode before sending room IDs.
+
+If a live refresh recovers the first page, it cancels a scheduled first-page retry. A failed next page keeps its existing retry timer while the server still reports more rows. The retry stops if the queue shrinks to fit the loaded window.
 
 The list numbers room requests in start order. A response advances the number only for rooms it resolves. An older response for A and B can therefore still update B after a newer response has updated or removed A. A pending or failed request cannot suppress a valid earlier response. A removal event also invalidates older reads and prevents a buffered message from restoring the row.
 
@@ -108,6 +110,8 @@ A local UserService with MariaDB and Redis received the same 1,001 synthetic roo
 | A page request cancelled an earlier room removal in both lists. | The removal now reaches both the enquiry and active lists. A full refresh still invalidates the old room signal. |
 | An old response overwrote new room fields or restored a removed conversation. A watcher could miss a change while waiting. | Deferred responses cover both arrival orders across pages, messages, removals and recurring groups. An obsolete group response cannot sign out the current account. |
 | A room read started during a list refresh could undo its result, even for a recurring group. | Once the list is replaced, both the room read and its follow-up by chat ID are obsolete. A timeout preserves valid work. |
+| A slow room read could overwrite a new enquiry. Cancelling a message in flight could lose its update. | Deferred reads cover work that finishes before and after the replacement. Only retained rooms receive another lookup. |
+| A silent account change could expose previous room IDs to a later poll. A live refresh could cancel the retry for a missing next page. | Controlled clocks verify the account check at 300 ms and five seconds, and the retry with a growing or shrinking queue. |
 | HTTP 204 left old conversations visible. After an empty response the next refresh still fetched two pages. | HTTP 200 with zero rows and HTTP 204 both reset the first request to 15 rows. |
 | An event before React rendered the replacement could restore an old row. Dropping the entire buffer lost messages for retained rooms. | A message updates the current timestamp only. The next batch contains only retained rooms. |
 | Matching 100 reversed results read 5,050 room IDs. With two rooms, a failed refresh made two additional requests. | A linear lookup stays within 200 reads. Timeouts and HTTP 429 or 503 cause no extra requests. Tests retain the fallback for HTTP 400 and 414. |

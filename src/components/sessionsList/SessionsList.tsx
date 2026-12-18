@@ -93,7 +93,12 @@ import {
 	isConsultantAccessDenied,
 	subscribeToConsultantAccountChange
 } from '../../api/consultantListAccess';
-import { readRoomEvents, roomIdOf, useRoomLookups } from './useRoomLookups';
+import {
+	captureRoomOwner,
+	readRoomEvents,
+	roomIdOf,
+	useRoomLookups
+} from './useRoomLookups';
 import { useGroupWatcher } from './useGroupWatcher';
 import { useSearchParam } from '../../hooks/useSearchParams';
 import { useTranslation } from 'react-i18next';
@@ -336,6 +341,7 @@ export const SessionsList = ({
 		setIsReloadButtonVisible(true);
 	}, []);
 	const abortController = useRef<AbortController>(null);
+	const ownsVisibleRooms = useRef<() => boolean>(null);
 	const { startRoomLookup, cancelRoomLookups } = useRoomLookups();
 	const enquiryRefresh = useRef<{
 		controller: AbortController;
@@ -468,7 +474,7 @@ export const SessionsList = ({
 		/* eslint-disable-next-line react-hooks/exhaustive-deps */
 	}, [location.search, type]);
 
-	useGroupWatcher(isLoading, sessionsRef, startRoomLookup);
+	useGroupWatcher(isLoading, sessionsRef, ownsVisibleRooms, startRoomLookup);
 
 	// If create new group chat
 	const isCreateChatActive = groupIdFromParam === 'createGroupChat';
@@ -511,57 +517,54 @@ export const SessionsList = ({
 	);
 	const { untilL } = useResponsive();
 
-	const cancelRoomWork = useCallback(() => {
-		cancelRoomLookups();
-		return roomRefreshQueue.current.cancel();
-	}, [cancelRoomLookups]);
-
 	const cancelList = useCallback(() => {
-		abortController.current?.abort();
+		const previous = abortController.current;
 		abortController.current = null;
-		cancelRoomWork();
-	}, [cancelRoomWork]);
+		roomRefreshQueue.current.cancel();
+		cancelRoomLookups();
+		previous?.abort();
+	}, [cancelRoomLookups]);
 
 	const replaceConsultantList = useCallback(
 		(controller: AbortController, sessions: ListItemInterface[]) => {
-			if (
-				abortController.current !== controller ||
-				controller.signal.aborted
-			)
-				return false;
+			const ownsList = () =>
+				abortController.current === controller &&
+				!controller.signal.aborted;
+			if (!ownsList()) return false;
 
-			// Active room reads can insert rows. Retire any reads started while
-			// this replacement was pending. A buffered message may be newer
-			// than the response, so recheck it only if its room survived.
-			if (type === SESSION_LIST_TYPES.MY_SESSION) {
-				const pending = cancelRoomWork();
-				if (pending.size) {
-					for (const row of sessions) {
-						const id = roomIdOf(row);
-						if (id && pending.has(id))
-							roomRefreshQueue.current.add(id);
-					}
+			// Abort listeners run synchronously and can start another refresh.
+			cancelRoomLookups();
+			if (!ownsList()) return false;
+			const pending = roomRefreshQueue.current.cancel();
+			if (pending.size) {
+				for (const row of sessions) {
+					const id = roomIdOf(row);
+					if (id && pending.has(id)) roomRefreshQueue.current.add(id);
 				}
+			}
+			// A live refresh covers previously loaded pages. A failed next
+			// page can still be missing even after a successful replacement.
+			if (reloadTargetRef.current === 'firstPage') {
+				retryAttemptRef.current = 0;
+				setIsReloadButtonVisible(false);
 			}
 			dispatch({ type: SET_SESSIONS, ready: true, sessions });
 			return true;
 		},
-		[cancelRoomWork, dispatch, type]
+		[cancelRoomLookups, dispatch]
 	);
 
-	// Replacing the list invalidates its rooms. Loading another page only
-	// supersedes the page request, leaving updates to earlier rows in flight.
-	const beginListRequest = useCallback(
-		(offset: number) => {
-			if (offset === 0) cancelList();
-			else abortController.current?.abort();
-			setIsRequestInProgress(true);
-			const controller = new AbortController();
-			abortController.current = controller;
-			return controller;
-		},
-		[cancelList]
-	);
+	// Room reads belong to the visible rows until a replacement succeeds.
+	// A failed refresh or a page append leaves those rows in place.
+	const beginListRequest = useCallback((offset = 0) => {
+		const previous = abortController.current;
+		setIsRequestInProgress(true);
+		const controller = new AbortController();
+		abortController.current = controller;
+		roomRefreshQueue.current.setRefreshing(offset === 0);
+		previous?.abort();
+		return controller;
+	}, []);
 
 	const invalidateConsultantList = useCallback(() => {
 		cancelList();
@@ -744,6 +747,7 @@ export const SessionsList = ({
 					) {
 						throw new Error(FETCH_ERRORS.ABORT);
 					}
+					roomRefreshQueue.current.setRefreshing(false);
 					if (
 						error instanceof Error &&
 						isConsultantAccessDenied(error)
@@ -780,7 +784,7 @@ export const SessionsList = ({
 			running.pending = true;
 			return running.promise;
 		}
-		const controller = beginListRequest(0);
+		const controller = beginListRequest();
 		const request = {
 			controller,
 			promise: Promise.resolve(),
@@ -807,6 +811,7 @@ export const SessionsList = ({
 			// A live refresh takes ownership from pending pagination, including
 			// its loading indicator. Older completions cannot unlock a newer request.
 			if (abortController.current === controller) {
+				roomRefreshQueue.current.setRefreshing(false);
 				setIsRequestInProgress(false);
 				setIsLoading(false);
 				if (request.pending && !controller.signal.aborted) {
@@ -868,11 +873,7 @@ export const SessionsList = ({
 		const controller = abortController.current;
 		return request
 			.then(({ sessions }) => {
-				if (!replaceConsultantList(controller, sessions)) return;
-				// `getConsultantSessionList` already set total and offset for
-				// the pages it reloaded.
-				retryAttemptRef.current = 0;
-				setIsReloadButtonVisible(false);
+				replaceConsultantList(controller, sessions);
 			})
 			.catch((error) => {
 				// This refresh may have replaced the first page. If it fails and
@@ -991,7 +992,8 @@ export const SessionsList = ({
 
 	const refreshLoadedSessionsWithRoomState = useCallback(
 		(loadedSessions: ListItemInterface[], controller: AbortController) => {
-			if (controller.signal.aborted) return Promise.resolve();
+			if (controller.signal.aborted || !ownsVisibleRooms.current?.())
+				return Promise.resolve();
 			const lookup = startRoomLookup();
 			const rids = (loadedSessions || [])
 				.map(roomIdOf)
@@ -1024,6 +1026,7 @@ export const SessionsList = ({
 
 	// Initially load first sessions
 	useEffect(() => {
+		ownsVisibleRooms.current = captureRoomOwner();
 		setIsLoading(true);
 		setIsReloadButtonVisible(false);
 		setCurrentOffset(0);
@@ -1121,7 +1124,12 @@ export const SessionsList = ({
 			const controller = abortController.current;
 			request
 				.then(({ sessions }) => {
-					// console.log('📦 CONSULTANT: Got', sessions?.length, 'sessions');
+					if (
+						abortController.current !== controller ||
+						controller.signal.aborted
+					)
+						return;
+					roomRefreshQueue.current.setRefreshing(false);
 					dispatch({
 						type: UPDATE_SESSIONS,
 						ready: true,
@@ -1163,6 +1171,7 @@ export const SessionsList = ({
 		}
 
 		return () => {
+			ownsVisibleRooms.current = null;
 			cancelList();
 			dispatch({
 				type: SET_SESSIONS,
@@ -1184,6 +1193,9 @@ export const SessionsList = ({
 
 	const handleRIDs = useCallback(
 		(queued: string[]) => {
+			// A queued notification belongs to the account and practice world
+			// of the displayed list, even before a change event reaches this tab.
+			if (!ownsVisibleRooms.current?.()) return;
 			const loaded = new Map(
 				sessionsRef.current.map((row) => [roomIdOf(row), row])
 			);
@@ -1199,7 +1211,7 @@ export const SessionsList = ({
 						requested.has(roomIdOf(row))
 					));
 
-			void readRoomEvents(rids, lookup.signal, isCurrent).then(
+			return readRoomEvents(rids, lookup.signal, isCurrent).then(
 				({ found, denied }) => {
 					if (!isCurrent()) return;
 					const updates: ListItemInterface[] = [];
@@ -1437,7 +1449,6 @@ export const SessionsList = ({
 			})
 			.then(() => {
 				if (!ownsList()) return;
-				retryAttemptRef.current = 0;
 				setIsLoading(false);
 			})
 			.catch((error) => {
@@ -1492,12 +1503,17 @@ export const SessionsList = ({
 	}, [handleReloadButton]);
 	useEffect(() => {
 		if (!isReloadButtonVisible) return;
+		if (reloadTargetRef.current === 'nextPage' && !hasMoreSessionPages) {
+			retryAttemptRef.current = 0;
+			setIsReloadButtonVisible(false);
+			return;
+		}
 		const timer = window.setTimeout(() => {
 			retryAttemptRef.current += 1;
 			handleReloadButtonRef.current();
 		}, listRetryDelay(retryAttemptRef.current));
 		return () => window.clearTimeout(timer);
-	}, [isReloadButtonVisible]);
+	}, [hasMoreSessionPages, isReloadButtonVisible]);
 
 	// One source with the create flow: the list must not offer a filter, or an
 	// entry point, for a format this Träger — or every one of the counsellor's

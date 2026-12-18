@@ -1553,6 +1553,152 @@ describe('SessionsList enquiry pagination', () => {
 		}
 	);
 
+	it.each(['updated', 'removed'])(
+		'rechecks a room %s after the list request started but before the snapshot arrived',
+		async (outcome) => {
+			vi.useFakeTimers();
+			const { refresh, stored, lookup } =
+				await startActiveRefresh(another);
+			const response = {
+				sessions:
+					outcome === 'removed'
+						? []
+						: [{ ...fixture, language: 'de' }]
+			};
+			lookup.mockResolvedValueOnce(response);
+			await notifyRooms(fixture);
+			const expected = outcome === 'removed' ? 'nl' : 'de,nl';
+			expect(stored.textContent).toBe(expected);
+			lookup.mockResolvedValueOnce(response);
+			await act(async () =>
+				refresh.resolve(
+					activePage({ ...fixture, language: 'fr' }, another)
+				)
+			);
+			await act(async () => {
+				await vi.advanceTimersByTimeAsync(300);
+			});
+			expect(stored.textContent).toBe(expected);
+			expect(lookup).toHaveBeenCalledTimes(3);
+			expect(lookup.mock.lastCall[0]).toEqual([
+				fixture.session.matrixRoomId
+			]);
+		}
+	);
+
+	it('does not send a buffered room recheck after an unannounced account change', async () => {
+		vi.useFakeTimers();
+		const { refresh, lookup } = await startActiveRefresh();
+		act(() =>
+			messageEventEmitter.emit({ roomId: fixture.session.matrixRoomId })
+		);
+		await act(async () => refresh.resolve(activePage(fixture)));
+		document.cookie = `keycloak=h.${btoa(JSON.stringify({ sub: 'other' }))}.s`;
+		await act(async () => {
+			await vi.advanceTimersByTimeAsync(300);
+		});
+		expect(lookup).toHaveBeenCalledTimes(1);
+	});
+
+	it('abandons a replacement when cancelling its room read starts a newer list request', async () => {
+		vi.useFakeTimers();
+		const { refresh, stored, lookup } = await startActiveRefresh();
+		const next = Promise.withResolvers<ReturnType<typeof activePage>>();
+		vi.mocked(apiGetConsultantSessionList).mockReturnValueOnce(
+			next.promise
+		);
+		const old = Promise.withResolvers<{ sessions: ListItemInterface[] }>();
+		lookup.mockReturnValueOnce(old.promise);
+		await notifyRooms(fixture);
+		lookup.mock.lastCall[1].addEventListener(
+			'abort',
+			() => messageEventEmitter.emit({ refreshSessionList: true }),
+			{ once: true }
+		);
+		await act(async () => refresh.resolve(activePage(another)));
+		expect(apiGetConsultantSessionList).toHaveBeenCalledTimes(3);
+		expect(stored.textContent).toBe('en');
+		await act(async () =>
+			next.resolve(activePage({ ...fixture, language: 'fr' }))
+		);
+		expect(stored.textContent).toBe('fr');
+		await act(async () => old.resolve({ sessions: [] }));
+	});
+
+	it('cancels the pending retry when a live enquiry refresh recovers the first page', async () => {
+		vi.useFakeTimers();
+		const list = vi
+			.mocked(apiGetConsultantSessionList)
+			.mockReset()
+			.mockRejectedValueOnce(new Error('TIMEOUT'))
+			.mockResolvedValue(initialPage);
+		await act(async () => {
+			render(
+				<ListTree
+					consultant
+					fetched
+					type={SESSION_LIST_TYPES.ENQUIRY}
+					chip="liveChat"
+				/>
+			);
+		});
+		expect(screen.getByText('sessionList.reloadButton.label')).toBeTruthy();
+		await act(async () =>
+			messageEventEmitter.emit({ refreshEnquiryList: true })
+		);
+		expect(languageOf(7)).toBe('en');
+		await act(async () => {
+			await vi.advanceTimersByTimeAsync(3100);
+		});
+		expect(list).toHaveBeenCalledTimes(2);
+		expect(screen.queryByText('sessionList.reloadButton.label')).toBeNull();
+	});
+
+	it.each([16, 1])(
+		'retries a failed next page only if it is still missing after a live refresh with total %i',
+		async (total) => {
+			vi.useFakeTimers();
+			const list = await renderQueue('TIMEOUT', 16);
+			await act(async () => {
+				fireEvent.scroll(
+					screen.getByRole('list', {
+						name: 'sessionList.view.headline'
+					})
+				);
+			});
+			expect(
+				screen.getByText('sessionList.reloadButton.label')
+			).toBeTruthy();
+			list.mockResolvedValueOnce({
+				sessions: [anonymous],
+				total,
+				count: 1,
+				offset: 0
+			}).mockResolvedValueOnce({
+				sessions: [second],
+				total,
+				count: 1,
+				offset: 15
+			});
+			await act(async () =>
+				messageEventEmitter.emit({ refreshEnquiryList: true })
+			);
+			expect(
+				Boolean(screen.queryByText('sessionList.reloadButton.label'))
+			).toBe(total === 16);
+			await act(async () => {
+				await vi.advanceTimersByTimeAsync(3100);
+			});
+			expect(list.mock.calls.map(([arg]) => arg.offset)).toEqual(
+				total === 16 ? [0, 15, 0, 15] : [0, 15, 0]
+			);
+			expect(
+				screen.queryByText('sessionList.reloadButton.label')
+			).toBeNull();
+			if (total === 16) expect(languageOf(8)).toBe('en');
+		}
+	);
+
 	it('only rechecks buffered messages for rooms kept by the replacement list', async () => {
 		vi.useFakeTimers();
 		const { refresh, stored, lookup } = await startActiveRefresh(another);
@@ -1589,6 +1735,77 @@ describe('SessionsList enquiry pagination', () => {
 		expect(lookup).toHaveBeenCalledTimes(3);
 		expect(stored.textContent).toBe('it');
 	});
+
+	it('rechecks retained rooms once when a message batch has already started', async () => {
+		vi.useFakeTimers();
+		const { refresh, stored, lookup } = await startActiveRefresh(another);
+		const old = Promise.withResolvers<{ sessions: ListItemInterface[] }>();
+		lookup.mockReturnValueOnce(old.promise);
+		await notifyRooms(fixture, another);
+		const [, signal] = lookup.mock.lastCall;
+		await act(async () =>
+			refresh.resolve(activePage({ ...fixture, language: 'fr' }))
+		);
+		expect(signal.aborted).toBe(true);
+		expect(stored.textContent).toBe('fr');
+		lookup.mockResolvedValueOnce({
+			sessions: [{ ...fixture, language: 'it' }]
+		});
+		await act(async () => {
+			await vi.advanceTimersByTimeAsync(300);
+		});
+		expect(lookup).toHaveBeenCalledTimes(3);
+		expect(lookup.mock.lastCall[0]).toEqual([fixture.session.matrixRoomId]);
+		expect(lookup.mock.lastCall[1].aborted).toBe(false);
+		await act(async () => old.resolve({ sessions: [] }));
+		expect(stored.textContent).toBe('it');
+	});
+
+	it.each(['before', 'during'])(
+		'retires a message read started %s an enquiry refresh even when the session is unchanged',
+		async (order) => {
+			vi.useFakeTimers();
+			const page = Promise.withResolvers<typeof initialPage>();
+			vi.mocked(apiGetConsultantSessionList)
+				.mockReset()
+				.mockResolvedValueOnce(initialPage)
+				.mockReturnValueOnce(page.promise);
+			const old = Promise.withResolvers<typeof roomPair>();
+			const lookup = vi
+				.mocked(apiGetSessionRoomsByRoomIds)
+				.mockResolvedValueOnce({ sessions: [] })
+				.mockReturnValueOnce(old.promise);
+			await renderPair();
+			if (order === 'before') await notifyRooms(anonymous);
+			await act(async () =>
+				messageEventEmitter.emit({ refreshEnquiryList: true })
+			);
+			if (order === 'during') await notifyRooms(anonymous);
+			const [, signal, current] = lookup.mock.lastCall;
+			await act(async () =>
+				page.resolve({
+					...initialPage,
+					sessions: [{ ...anonymous, language: 'fr' }, second]
+				})
+			);
+			await act(async () => old.resolve(roomPair));
+			expect(languageOf(7)).toBe('fr');
+			expect(signal.aborted).toBe(true);
+			expect(current()).toBe(false);
+			lookup.mockResolvedValueOnce({
+				sessions: [{ ...registered, language: 'it' }]
+			});
+			await act(async () => {
+				await vi.advanceTimersByTimeAsync(300);
+			});
+			expect(lookup).toHaveBeenCalledTimes(3);
+			expect(lookup.mock.lastCall[0]).toEqual([
+				anonymous.session.matrixRoomId
+			]);
+			expect(languageOf(7)).toBe('it');
+			expect(languageOf(8)).toBe('en');
+		}
+	);
 
 	it.each(['removed', 'retained'])(
 		'applies a message between list dispatch and rendering to current rows only (%s)',
@@ -1757,6 +1974,15 @@ describe('SessionsList enquiry pagination', () => {
 		}
 	);
 
+	it('does not poll the old groups after an unannounced account change', async () => {
+		vi.useFakeTimers();
+		const { rooms, renderGroup } = setupGroup(false);
+		const { watch } = await renderGroup();
+		document.cookie = `keycloak=h.${btoa(JSON.stringify({ sub: 'other' }))}.s`;
+		await watch();
+		expect(rooms).toHaveBeenCalledTimes(1);
+	});
+
 	it('waits one poll interval before re-reading an inactive group from a fresh page', async () => {
 		vi.useFakeTimers();
 		const { group, rooms, renderGroup } = setupGroup(false);
@@ -1876,7 +2102,7 @@ describe('SessionsList enquiry pagination', () => {
 			missing: true
 		}
 	])(
-		'applies only matching rows from an older two-room batch after a refresh ($change)',
+		'uses a fresh batch for matching enquiry rooms after a refresh ($change)',
 		async ({ next, missing }) => {
 			vi.useFakeTimers();
 			const fresh = Promise.withResolvers<typeof initialPage>();
@@ -1910,12 +2136,6 @@ describe('SessionsList enquiry pagination', () => {
 					offset: 0
 				})
 			);
-			if (missing) {
-				// A batch omitting the first room causes a final single-room check.
-				vi.mocked(apiGetSessionRoomsByRoomIds).mockResolvedValueOnce({
-					sessions: []
-				});
-			}
 			await act(async () =>
 				rooms.resolve(
 					missing
@@ -1923,7 +2143,28 @@ describe('SessionsList enquiry pagination', () => {
 						: roomPair
 				)
 			);
-			expect(roomSignal.aborted).toBe(false);
+			expect(roomSignal.aborted).toBe(true);
+			for (const row of next) {
+				expect(languageOf(row.session.id)).toBe(row.language);
+			}
+			const lookup = vi.mocked(apiGetSessionRoomsByRoomIds);
+			expect(lookup).toHaveBeenCalledTimes(2);
+			// A current read may remove a missing enquiry. A room assigned
+			// to a different session now belongs to that new session.
+			lookup.mockResolvedValueOnce({
+				sessions: next.includes(reassigned)
+					? [roomPair.sessions[1], reassigned]
+					: [roomPair.sessions[1]]
+			});
+			await act(async () => {
+				await vi.advanceTimersByTimeAsync(300);
+			});
+			expect(lookup.mock.calls[2][0]).toEqual(
+				next
+					.filter((row) => row !== moved)
+					.map((row) => row.session.matrixRoomId)
+			);
+			expect(lookup.mock.calls[2][1].aborted).toBe(false);
 			const visible = screen.getAllByTestId('session-row');
 			const expected = missing
 				? next.filter((row) => row !== anonymous)
