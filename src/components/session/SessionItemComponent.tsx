@@ -49,7 +49,9 @@ import {
 	SESSION_LIST_TYPES
 } from './sessionHelpers';
 import { getModality, getModalityIfKnown, Modality } from './getModality';
-import { isLiveChatOverStatus } from '../sessionsList/finishedLiveChat';
+import { canForwardFromConversation } from '../messageForward/forwardRules';
+import { useForwardSelection } from '../messageForward/useForwardSelection';
+import { MessageForwarding } from '../messageForward/MessageForwarding';
 import { composerPlaceholderKey } from './composerPlaceholder';
 import {
 	isComposerBusy,
@@ -227,6 +229,11 @@ import { useE2EE } from '../../hooks/useE2EE';
 import { MessageSubmitInterfaceSkeleton } from '../messageSubmitInterface/messageSubmitInterfaceSkeleton';
 import { MessageSubmitErrorBoundary } from '../messageSubmitInterface/MessageSubmitErrorBoundary';
 import { buildReplyQuotePreview } from './replyQuote';
+import { clientRoomActionsFor } from './clientRoomActions';
+import {
+	isReadOnlyLiveChat,
+	isReadOnlyLiveChatStatus
+} from '../sessionsList/finishedLiveChat';
 import { EncryptionBanner } from './EncryptionBanner';
 import {
 	apiGetSessionSupervisors,
@@ -733,7 +740,7 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 	   closed notice and the way on to mail counselling. An ended live chat
 	   may be in the archive already: that is closed too. */
 	const isFinishedLiveChatOfLastingAccount =
-		isLastingLiveChatAccount && isLiveChatOverStatus(sessionStatusNum);
+		isLastingLiveChatAccount && isReadOnlyLiveChatStatus(sessionStatusNum);
 	const privacyAcceptanceRecorded = Boolean(
 		userData?.dataPrivacyConfirmation &&
 			String(userData.dataPrivacyConfirmation).trim() !== ''
@@ -3819,13 +3826,22 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 		isReadOnlyViewer,
 		isRejectedSession
 	});
-	const canReplyToPassages =
-		canWriteThreads &&
-		canRenderClientComposer({
-			canWriteMessage,
-			isSupervisor: isSupervisorView,
-			shouldBlockAnonymousInquiryChat: blocksConversation
-		});
+	// Frank, 11 Dec 2026: an ended or archived live chat is read-only; its
+	// client room takes nothing more (side rooms decide their own).
+	const clientRoomActions = clientRoomActionsFor({
+		isRejectedSession,
+		isReadOnlyViewer,
+		isReadOnlyLiveChat: isReadOnlyLiveChat(activeSession),
+		canWriteThreads,
+		canReplyToPassages:
+			canWriteThreads &&
+			canRenderClientComposer({
+				canWriteMessage,
+				isSupervisor: isSupervisorView,
+				shouldBlockAnonymousInquiryChat: blocksConversation
+			})
+	});
+	const canReplyToPassages = clientRoomActions.passageReply;
 	const senderDisplayName =
 		userData?.displayName || userData?.userName || null;
 	// #2345: answers to passages reach the client room without the composer's
@@ -3966,6 +3982,26 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 			);
 		}
 	}, []);
+	// P1 v2.0.21 (FE#2926, Frank 11 Dec 2026): forwarding exists only from
+	// one internal group chat to another; a seeker's message never leaves
+	// its case, so every other conversation offers no forward at all.
+	const forwardSelection = useForwardSelection();
+	const canForward =
+		Boolean(resolvedMatrixRoomId) &&
+		!isRejectedSession &&
+		!isReadOnlyViewer &&
+		!isSupervisorView &&
+		canForwardFromConversation(activeSession, {
+			isConsultant: isConsultantUser
+		});
+	const { clear: clearForwardSelection } = forwardSelection;
+	useEffect(() => {
+		clearForwardSelection();
+	}, [resolvedMatrixRoomId, clearForwardSelection]);
+	const handleForwardMessage = useCallback(
+		(message: MessageItem) => forwardSelection.start(message._id),
+		[forwardSelection]
+	);
 	// Moderator blur (#2229): only the room's moderators blur a passage or
 	// lift a blur; everyone in the chat sees it.
 	const passageBlur = useSessionPassageBlur({
@@ -4278,9 +4314,18 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 						shouldShowGroupConsentGate &&
 							'session__content--groupConsentGate',
 						shouldShowPseudonymGate &&
-							'session__content--pseudonymGate'
+							'session__content--pseudonymGate',
+						canForward &&
+							forwardSelection.active &&
+							'session__content--forwarding'
 					)}
 					ref={scrollContainerRef}
+					/* Keyboard users scroll the history even when no row has a
+					   control (a read-only or rejected case has no menus). The
+					   lint rule cannot see that this region scrolls, as in
+					   M3Dialog's body. */
+					// eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
+					tabIndex={0}
 					onScroll={(e) => handleScroll(e)}
 					onWheel={loadEarlierMessages}
 					onDragEnter={onDragEnter}
@@ -4556,40 +4601,49 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 												? handleOpenThread
 												: undefined
 										}
-										canReplyInThread={canWriteThreads}
+										canReplyInThread={
+											clientRoomActions.threadReply
+										}
 										resolveReplyQuote={resolveReplyQuote}
 										onReplyDirect={
-											isRejectedSession ||
-											isReadOnlyViewer
-												? undefined
-												: handleReplyDirect
+											clientRoomActions.reply
+												? handleReplyDirect
+												: undefined
 										}
 										onEditDirect={
-											isRejectedSession
-												? undefined
-												: handleEditDirect
+											clientRoomActions.edit
+												? handleEditDirect
+												: undefined
 										}
 										onDeleteDirect={
-											isRejectedSession
-												? undefined
-												: handleDeleteDirect
+											clientRoomActions.delete
+												? handleDeleteDirect
+												: undefined
 										}
 										reactionsFor={getReactionsFor}
 										onReact={
-											isRejectedSession ||
-											isReadOnlyViewer
-												? undefined
-												: handleReact
+											clientRoomActions.react
+												? handleReact
+												: undefined
 										}
 										onUnreact={
-											isRejectedSession ||
-											isReadOnlyViewer
-												? undefined
-												: handleUnreact
+											clientRoomActions.react
+												? handleUnreact
+												: undefined
 										}
 										onJumpToPassage={handleJumpToPassage}
 										canRemovePassageBlur={
 											passageBlur.canBlur
+										}
+										onForward={
+											canForward
+												? handleForwardMessage
+												: undefined
+										}
+										forwardSelection={
+											canForward
+												? forwardSelection
+												: undefined
 										}
 									/>
 								</SelectionReplyLayer>
@@ -4645,7 +4699,7 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 											failed.id
 										}
 										retryDisabled={
-											isRejectedSession ||
+											!clientRoomActions.retry ||
 											Boolean(
 												retryRequest &&
 													retryRequest.failedSendId !==
@@ -4837,6 +4891,16 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 						takeoverFailed={teamTakeover?.failed}
 					/>
 				)}
+				{canForward &&
+					forwardSelection.active &&
+					resolvedMatrixRoomId && (
+						<div className="session__forwardBar">
+							<MessageForwarding
+								selection={forwardSelection}
+								sourceRoomId={resolvedMatrixRoomId}
+							/>
+						</div>
+					)}
 				{!isRejectedSession &&
 					!isFinishedLiveChatOfLastingAccount &&
 					!guestLiveChatEnd &&
@@ -5345,15 +5409,18 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 								e2eeParams={e2eeParams}
 								decryptionFailures={decryptionFailures}
 								reactionsFor={getReactionsFor}
+								// A thread lives in the client room: an
+								// ended or archived live chat takes no
+								// reaction here either.
 								onReact={
-									isRejectedSession || isReadOnlyViewer
-										? undefined
-										: handleReact
+									clientRoomActions.react
+										? handleReact
+										: undefined
 								}
 								onUnreact={
-									isRejectedSession || isReadOnlyViewer
-										? undefined
-										: handleUnreact
+									clientRoomActions.react
+										? handleUnreact
+										: undefined
 								}
 								onJumpToPassage={handleJumpFromSideRoom}
 								canRemovePassageBlur={passageBlur.canBlur}
@@ -5399,7 +5466,7 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 										retryRequest?.failedSendId === failed.id
 									}
 									retryDisabled={
-										isRejectedSession ||
+										!clientRoomActions.retry ||
 										Boolean(
 											retryRequest &&
 												retryRequest.failedSendId !==
@@ -5411,7 +5478,7 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 					</>
 				}
 				composer={
-					canWriteThreads &&
+					clientRoomActions.threadReply &&
 					!guestLiveChatEnd && (
 						<MessageSubmitInterfaceComponent
 							isTyping={props.isTyping}

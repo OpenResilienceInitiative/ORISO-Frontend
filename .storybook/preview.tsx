@@ -510,8 +510,16 @@ const storybookApiResponse = (url: URL, method: string): Response | null => {
 		return storybookJsonResponse({ languages: ['en', 'ar', 'uk'] });
 	}
 
-	// The "Anfragen" nav badge (FE#1435) asks both enquiry feeds for a total;
-	// by default there is nothing open (204), so no badge appears.
+	// No open enquiries by default. Only list requests use 204 for empty feeds.
+	if (
+		url.pathname === '/service/conversations/consultants/enquiries/counts'
+	) {
+		return storybookJsonResponse({
+			registered: { available: true, count: 0 },
+			anonymous: { available: true, count: 0 },
+			uniqueCount: 0
+		});
+	}
 	if (
 		url.pathname.includes('/service/conversations/consultants/enquiries/')
 	) {

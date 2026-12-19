@@ -819,13 +819,11 @@ export const RuntimeConsultantMobile375Shell: Story = {
 	}
 };
 
-/** How often the badge's registered-enquiry request was answered. */
-const answeredEnquiryFeeds = { registered: 0 };
+/** How often the badge's count request was answered. */
+let answeredEnquiryCounts = 0;
 
 /**
- * FE#1435: answers the two enquiry feeds the "Anfragen" badge reads with a
- * fixed total, installed during render (before the badge's first request)
- * and restored on unmount.
+ * Answer the "Anfragen" badge with a fixed total before its first request.
  */
 const WithOpenEnquiries = ({
 	total,
@@ -836,7 +834,7 @@ const WithOpenEnquiries = ({
 }) => {
 	const restore = useRef<(() => void) | null>(null);
 	if (!restore.current) {
-		answeredEnquiryFeeds.registered = 0;
+		answeredEnquiryCounts = 0;
 		const originalFetch = globalThis.fetch;
 		globalThis.fetch = async (input, init) => {
 			const url =
@@ -845,23 +843,20 @@ const WithOpenEnquiries = ({
 					: input instanceof URL
 						? input.toString()
 						: input.url;
-			if (url.includes('/consultants/enquiries/registered')) {
-				answeredEnquiryFeeds.registered += 1;
+			if (url.includes('/consultants/enquiries/counts')) {
+				answeredEnquiryCounts += 1;
 				return new Response(
 					JSON.stringify({
-						sessions: total ? [{}] : [],
-						count: total ? 1 : 0,
-						offset: 0,
-						total
+						registered: { available: true, count: total },
+						// One registered guest is also waiting in the live queue.
+						anonymous: { available: true, count: total ? 1 : 0 },
+						uniqueCount: total
 					}),
 					{
 						status: 200,
 						headers: { 'content-type': 'application/json' }
 					}
 				);
-			}
-			if (url.includes('/consultants/enquiries/anonymous')) {
-				return new Response(null, { status: 204 });
 			}
 			return originalFetch(input, init);
 		};
@@ -929,9 +924,7 @@ export const RuntimeConsultantRailNoOpenEnquiries: Story = {
 	],
 	play: async ({ canvasElement }) => {
 		// The badge's own request came back with 0, then one task for the render.
-		await waitFor(() =>
-			expect(answeredEnquiryFeeds.registered).toBeGreaterThan(0)
-		);
+		await waitFor(() => expect(answeredEnquiryCounts).toBeGreaterThan(0));
 		await new Promise((resolve) => setTimeout(resolve, 0));
 		await expect(
 			canvasElement.querySelector(

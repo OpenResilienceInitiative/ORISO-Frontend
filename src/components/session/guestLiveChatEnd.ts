@@ -4,7 +4,7 @@ import {
 	parseMessagePrefixes,
 	SYSTEM_NOTIFICATION_USER_LEFT_CHAT
 } from '../message/messageConstants';
-import { isLiveChatOverStatus } from '../sessionsList/finishedLiveChat';
+import { isReadOnlyLiveChatStatus } from '../sessionsList/finishedLiveChat';
 
 /**
  * When a guest's live chat is over (product owner, 3 Dec 2026, after the
@@ -37,7 +37,7 @@ export const detectLiveChatEnd = (
 			return { endedBy: parsed.systemNotificationEndedBy };
 		}
 	}
-	return isLiveChatOverStatus(status) ? { endedBy: null } : null;
+	return isReadOnlyLiveChatStatus(status) ? { endedBy: null } : null;
 };
 
 const endedHere = new Set<number>();

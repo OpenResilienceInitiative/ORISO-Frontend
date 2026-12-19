@@ -100,6 +100,7 @@ interface Setup {
 	agencyFeaturePolicy?: AgencyConversationPolicy;
 	sessionId?: number;
 	isGroup?: boolean;
+	conversationType?: string;
 }
 
 const Conversation = ({
@@ -110,7 +111,8 @@ const Conversation = ({
 	isSupervisor = false,
 	agencyFeaturePolicy = ready(),
 	sessionId = SESSION,
-	isGroup = false
+	isGroup = false,
+	conversationType = 'AGENCY_COUNSELLING'
 }: Setup) => (
 	<SessionTypeContext.Provider
 		value={
@@ -139,7 +141,7 @@ const Conversation = ({
 									subscribed: true,
 									status,
 									agencyId: 101,
-									conversationType: 'AGENCY_COUNSELLING'
+									conversationType
 								}
 							},
 							reloadActiveSession: vi.fn(),
@@ -347,6 +349,13 @@ describe('SessionMenu takes up a start request (FE#1050)', () => {
 			],
 			['the person is no counsellor', { userData: asker }, false],
 			['the conversation was rejected', { status: 5 }, false],
+			// Frank, 11 Dec 2026: an ended live chat (also after a restore)
+			// is read-only; no call is started into it.
+			[
+				'the live chat has ended',
+				{ status: 3, conversationType: 'LIVE_CHAT' },
+				false
+			],
 			[
 				'the counsellor supervises this conversation',
 				{ isSupervisor: true },

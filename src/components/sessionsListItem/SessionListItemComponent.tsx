@@ -1321,6 +1321,7 @@ export const SessionListItemComponent = ({
 			if (removalIds) {
 				sessionsDispatch({
 					type: REMOVE_SESSIONS,
+					isGroup: activeSession.isGroup,
 					ids: removalIds
 				});
 			}

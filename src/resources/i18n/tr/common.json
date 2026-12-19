@@ -278,7 +278,7 @@
 		"submitInfo": {
 			"headline": "İstişare toplantısı arşivlenmiştir.",
 			"message": "Siz veya tavsiye isteyen kişi bir mesaj yazar yazmaz, mesaj geçmişi tavsiye isteyen kişiler listesinde otomatik olarak yeniden düzenlenir.",
-			"liveChatMessage": "Sona eren canlı sohbet arşivde okunabilir kalır. Yeni mesaj gönderilemez."
+			"liveChatMessage": "Sona eren canlı sohbet okunabilir kalır. Yeni mesaj gönderilemez."
 		}
 	},
 	"attachments": {
@@ -2255,13 +2255,34 @@
 			"markerTitle": "Mesaj düzenlendi",
 			"previewLabel": "Mesajı düzenle"
 		},
+		"forwarded": {
+			"listTruncated": "Tüm konuşmalar yüklenemedi; burada bir sohbet eksik olabilir.",
+			"loading": "Sohbetler yükleniyor …",
+			"label": "İletildi · {{name}}, {{date}} {{time}}",
+			"selected": "{{count}} seçildi",
+			"action": "İlet",
+			"cancelSelection": "Seçimi bitir",
+			"dialogTitle": "Şuraya ilet",
+			"dialogDescription": "Mesajlar yalnızca dahili sohbetlere gider. Danışanlarla olan sohbetler listede yok.",
+			"dialogCancel": "İptal",
+			"noTargets": "Dahili sohbet bulunamadı.",
+			"successTitle": "İletildi",
+			"successText": "{{count}} mesaj iletildi.",
+			"failedTitle": "İletme başarısız",
+			"failedText": "Mesajlar iletilemedi. Lütfen tekrar deneyin.",
+			"skippedText": "{{count}} mesaj iletilemedi (silinmiş, okunamıyor, karartılmış veya alıntılı).",
+			"selectMessage": "Mesajı seç",
+			"partialText": "Şuraya ulaşmadı: {{names}}. Tekrar “İlet”e basın; ulaşanlar ikinci kez gönderilmez.",
+			"loadFailed": "Sohbetler yüklenemedi. Pencereyi kapatıp tekrar deneyin.",
+			"successText_one": "{{count}} mesaj iletildi.",
+			"skippedText_one": "{{count}} mesaj iletilemedi (silinmiş, okunamıyor, karartılmış veya alıntılı)."
+		},
 		"feedbackTag": "Geri bildirim",
 		"menu": {
 			"open": "Diğer seçenekler",
 			"replyDirect": "Doğrudan yanıtla",
 			"replyThread": "Konuda yanıtla",
 			"edit": "Mesajı düzenle",
-			"markText": "Metni işaretle",
 			"forward": "Mesajı ilet",
 			"delete": "Mesajı sil"
 		},
@@ -4698,6 +4719,10 @@
 				"OPT_OUT": {
 					"short": "Opt-out",
 					"text": "Opt-out: Devir hemen gerçekleşir. Danışan bilgilendirilir ve itiraz edebilir."
+				},
+				"SILENT": {
+					"short": "Sessiz",
+					"text": "Sessiz devir. Danışana devirle ilgili mesaj gönderilmez. “Her zaman sor” önceliklidir."
 				},
 				"NONE": {
 					"short": "Bilgilendirme",
@@ -7176,7 +7201,7 @@
 					"intro": "Alex’e bir vakanızı devretmeyi teklif edin. Ardından Alex’in bir vakasına erişim isteyin. Gerçek bir devirde, gerekli onaylar alınana kadar sorumluluk sizde kalır. Alıştırmadaki kişiler ve vakalar kurgusaldır."
 				},
 				"practiceOffer": {
-					"intro": "Sohbet başlığındaki „Ekle veya devret“ (+) menüsünü açın ve „Danışmanlığı devret“i seçin. Alex’i ve bir neden seçtikten sonra „Devir teklifini gönder“e tıklayın."
+					"intro": "Sohbet başlığındaki „Ekle veya devret“ (+) menüsünü açın ve „Danışmanlığı devret“i seçin. Alex’i ve bir neden seçin. Açıklama zorunluysa hayalî bir örnek yazın. „Devir teklifini gönder“e tıklayın."
 				},
 				"practiceOfferPending": {
 					"title": "Teklif gönderildi",
@@ -9502,6 +9527,7 @@
 			"noticeDaysOption": "{{count}} gün",
 			"noticeDaysOption_one": "{{count}} gün",
 			"slotMinutes": "Randevu süresi",
+			"slotMinutesHint": "Bu görüşme saatinin tüm zaman aralıkları için geçerlidir.",
 			"minutes": "{{count}} dk",
 			"invalid": "Bitiş, başlangıçtan sonra olmalıdır.",
 			"loadFailed": "Yüklenemedi. Tekrar dene",

@@ -457,9 +457,7 @@ describe('NotificationsProvider × display filter (#1377)', () => {
 		expect(screen.getByTestId('server-total').textContent).toBe('60');
 	});
 
-	// ------------------------------------------------------------------
 	// Slice 7: server-side exclusions and bulk read
-	// ------------------------------------------------------------------
 
 	it('asks the server to exclude the hidden event types and trusts an echoed total as exact', async () => {
 		apiGetEventNotifications.mockImplementation(

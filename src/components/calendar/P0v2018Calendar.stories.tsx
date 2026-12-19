@@ -32,7 +32,7 @@ const meta: Meta<typeof Harness> = {
 			story: { inline: false, iframeHeight: 760 },
 			description: {
 				component:
-					'ORISO-Frontend#2494 *2 and *3 (Staging v2.0.17 findings, decisions of 23 Nov 2026). *2a: links without appointment are compact rows (small medium icon, name, topic, actions), no illustrated tiles. *2b: "Neuer Eintrag" has the tab "Sprechzeit" (same office hours as the Sprechstunden dialog); a weekday takes several windows ("+ Zeitfenster"); a stretch dragged in the grid can be released once ("Einmalig") with its own lead time ("Buchbar bis 30 Min. vorher"), also over a Sperrzeit (Frank, 23 Nov, round 2). The red round "+" next to "Links ohne Termin" is gone. *2c: advice seekers see "Freie Sprechzeiten" beside "Meine Termine", the same size, only while their counsellor offers office hours; stacked on the phone. *3: office hours are a background band in the counsellor\'s time grid; an appointment over it takes that time out of the advice seekers\' free times (UserService `CounsellorFreeTime`).'
+					'ORISO-Frontend#2494 *2 and *3 (Staging v2.0.17 findings, decisions of 23 Nov 2026). *2a: links without appointment are compact rows (small medium icon, name, topic, actions), no illustrated tiles. *2b: "Neuer Eintrag" has the tab "Sprechzeit" (same office hours as the Sprechstunden dialog); a weekday takes several time ranges ("+ Zeitraum", FE#2926) and the whole Sprechzeit has one appointment length for all of them; a stretch dragged in the grid can be released once ("Einmalig") with its own lead time ("Buchbar bis 30 Min. vorher"), also over a Sperrzeit (Frank, 23 Nov, round 2). The red round "+" next to "Links ohne Termin" is gone. *2c: advice seekers see "Freie Sprechzeiten" beside "Meine Termine", the same size, only while their counsellor offers office hours; stacked on the phone. *3: office hours are a background band in the counsellor\'s time grid; an appointment over it takes that time out of the advice seekers\' free times (UserService `CounsellorFreeTime`).'
 			}
 		}
 	},
@@ -139,6 +139,17 @@ const expectSprechzeitTab = async () => {
 	).toBeTruthy();
 	// Tuesday holds two windows; "+" adds a third.
 	await expect(body.getByTestId('consultation-window-2-1')).toBeTruthy();
+	// FE#2926: the button says "+ Zeitraum"; one appointment length for
+	// the whole Sprechzeit, said under its one select.
+	await expect(
+		document.querySelector('[data-cy="consultation-add-2"]')
+	).toHaveTextContent('Zeitraum');
+	await expect(
+		body.getAllByRole('combobox', { name: 'Dauer eines Termins' })
+	).toHaveLength(1);
+	await expect(
+		body.getByText('Gilt für alle Zeiträume dieser Sprechzeit.')
+	).toBeInTheDocument();
 	await expect(
 		body.getByRole('radio', { name: 'Jede Woche' })
 	).toHaveAttribute('aria-checked', 'true');

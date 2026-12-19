@@ -21,6 +21,18 @@ const MEDIUM: Record<SessionAppointmentKind, UpcomingInvitation['medium']> = {
 	ONSITE: 'ONSITE'
 };
 
+/**
+ * A Direkteinladung (#2252) has invitation-only access / knock settings, also
+ * without an appointment; it is edited in the shared invitation dialog.
+ */
+export const isDirectInvitation = (link: DirectLink): boolean =>
+	link.access !== undefined || link.knock !== undefined;
+
+/** FE#2926: the links the calendar lists as "Links ohne Termin". */
+export const linksWithoutAppointment = (
+	links: readonly DirectLink[]
+): DirectLink[] => links.filter((link) => !link.appointment);
+
 export const invitationRow = (link: DirectLink): UpcomingInvitation | null =>
 	link.appointment
 		? {
