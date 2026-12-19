@@ -95,6 +95,11 @@ import {
 } from '../guestAccountMode/guestAccountMode';
 import { DirectLinkJoinConsent } from '../directLinkEntry/DirectLinkJoinConsent';
 import { directLinkRegistration } from '../directLinkEntry/directLinkRegistration';
+import { apiPatchUserData } from '../../api/apiPatchUserData';
+import {
+	askerPictureToStore,
+	keepAskerPicture
+} from '../../utils/askerSetPicture';
 import {
 	asksDirectLinkPostcode,
 	isDirectLinkPostcodeMissing
@@ -708,6 +713,12 @@ export const InviteLink = () => {
 				false,
 				tenant as any
 			);
+			/* ORISO-Admin#1527: a picture of the admin-chosen set is not in
+			   the User-ID; store it before any view reads the account. */
+			await keepAskerPicture(
+				(id) => apiPatchUserData({ avatarId: id }),
+				askerPictureToStore(identity?.avatar)
+			);
 			if (directLink && token) {
 				/* The account exists and is signed in: the own conversation
 				   with the counsellor, not a new enquiry. "Zum Chat" stays the
@@ -752,6 +763,7 @@ export const InviteLink = () => {
 		}
 	}, [
 		legacyRedeem,
+		identity,
 		username,
 		password,
 		locale,

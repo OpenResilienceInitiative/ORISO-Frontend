@@ -638,3 +638,12 @@ describe('refined search: terms joined by "+" all narrow (FE#2718)', () => {
 		).toBe('');
 	});
 });
+
+describe('buildSearchPeopleResults — the advice seeker picture (ORISO-Admin#1527)', () => {
+	it('carries a stored picture of the client, so the search row shows it', () => {
+		const raw = sessionWithBoth();
+		(raw.user as { avatarId?: string }).avatarId = 'person-1089458';
+		const [asker] = build([raw]);
+		expect(asker.avatar).toEqual({ avatarId: 'person-1089458' });
+	});
+});

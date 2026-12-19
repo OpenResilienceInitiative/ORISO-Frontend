@@ -45,7 +45,7 @@ export interface SessionSearchPersonResult {
 	agencyName?: string;
 	/** Stable per-person key for the generated animal avatar (JOB4). */
 	avatarSeed: string;
-	/** Counsellor's saved avatar choice; renders on the primary pair. */
+	/** The saved avatar choice: a counsellor's motif on the primary pair, an advice seeker's picture (ORISO-Admin#1527). */
 	avatar?: AvatarIdentity;
 	/** Server query that finds this person's cases (username). */
 	lookupQuery?: string;
@@ -602,6 +602,11 @@ export function buildSearchPeopleResults(
 						raw.session?.askerMatrixUserId ||
 						raw.user.username ||
 						UNKNOWN_AVATAR_SEED,
+					// ORISO-Admin#1527: a picture of the geometry or persons
+					// set is not in the User-ID; the row shows the stored one.
+					...(raw.user.avatarId
+						? { avatar: { avatarId: raw.user.avatarId } }
+						: {}),
 					sessionKeys: [],
 					searchText: ''
 				}),

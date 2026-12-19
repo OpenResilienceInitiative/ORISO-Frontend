@@ -92,6 +92,8 @@ import {
 	registrationMd3
 } from './registrationDesign/registrationDesign';
 import { clearAccountDataDraft } from './accountData/accountDataDraft';
+import { keepAskerPicture } from '../../utils/askerSetPicture';
+import { apiPatchUserData } from '../../api/apiPatchUserData';
 import { stageAccountCreatedLogin } from './accountCreatedLogin';
 import {
 	clearRegistrationSubmitting,
@@ -740,6 +742,14 @@ export const Registration = () => {
 		   registration or a repeated one (#1941). */
 		const enterApp = async () => {
 			markHandoverMilestone('signedIn');
+			/* ORISO-Admin#1527: a picture of the admin-chosen set is not in
+			   the User-ID, so it is stored on the account now, before any
+			   view reads it. Bounded and best-effort: without it the account
+			   shows the animal its name names. */
+			await keepAskerPicture(
+				(id) => apiPatchUserData({ avatarId: id }),
+				mergedData.avatarId
+			);
 			/* Best-effort, every one of them: Web Storage throws when
 			   it is disabled or full (Safari's private mode is the
 			   classic), and none of this is worth not arriving in the
@@ -798,8 +808,11 @@ export const Registration = () => {
 		   in the chat). A draft restored from an older version can still carry
 		   one, possibly a password typed into the wrong field (#2073), so it is
 		   dropped here rather than sent unseen. */
-		const { displayName: _restoredDisplayName, ...submittable } =
-			mergedData;
+		const {
+			displayName: _restoredDisplayName,
+			avatarId: _pictureStoredAfterwards,
+			...submittable
+		} = mergedData;
 		const data = {
 			...submittable,
 			email: isContextEmailCollectionAllowed(
