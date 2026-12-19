@@ -34,6 +34,7 @@ import {
 } from '../../globalState';
 import { STATUS_REJECTED } from '../../globalState/interfaces/SessionsDataInterface';
 import { startRoomCall } from '../call/startRoomCall';
+import { useLatestValue } from '../call/useLatestValue';
 import { StartCallRequest, type CallKind } from '../call/startCallIntent';
 import { callRoomName } from '../call/callRoomName';
 import {
@@ -335,6 +336,12 @@ export const SessionMenu = (props: SessionMenuProps) => {
 		width: shortcutsOn ? MENU_WIDTH_WITH_KEYS : undefined
 	});
 	const wrapperRef = useRef<HTMLDivElement>(null);
+	// Read again once a call's device permission is granted: the chat can end
+	// or be rejected while the prompt is open.
+	const latestCallTarget = useLatestValue({
+		sessionId: activeSession.item?.id,
+		takesCalls: !isRejectedCase && !isReadOnlyLiveChat(activeSession)
+	});
 	const featuresSettled = useConversationFeatureSettingsSettled();
 	const notifications = useContext(NotificationsContext);
 	useEffect(() => {
@@ -872,6 +879,7 @@ export const SessionMenu = (props: SessionMenuProps) => {
 	const handleStartVideoCall = async (isVideoActivated: boolean = false) => {
 		setOfferedCall(null);
 		if (isRejectedCase || isEndedLiveChat) return;
+		const sessionId = activeSession.item?.id;
 		// The trigger lives in `call/startRoomCall.ts` because the side room needs
 		// the same steps against a different Matrix room. One implementation
 		// serves both callers.
@@ -884,7 +892,13 @@ export const SessionMenu = (props: SessionMenuProps) => {
 			// not misrouted to Element Call (which always enables video).
 			isGroup: activeSession.isGroup ? true : false,
 			// #2170: the call is called what the direct link was called.
-			roomName: callRoomName(activeSession.item)
+			roomName: callRoomName(activeSession.item),
+			// Only this chat's own end or rejection stops the call; another
+			// chat opened meanwhile has no say.
+			isStillAllowed: () => {
+				const now = latestCallTarget();
+				return now.sessionId !== sessionId || now.takesCalls;
+			}
 		});
 	};
 

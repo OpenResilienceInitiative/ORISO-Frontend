@@ -33,6 +33,7 @@ import type { AgencyConversationPolicy } from '../../globalState/interfaces/Conv
 import { startRoomCall } from '../call/startRoomCall';
 import { startCallState, type CallKind } from '../call/startCallIntent';
 import { SessionMenu } from './SessionMenu';
+import { LiveChatEndNoticeScope } from '../session/LiveChatEndNoticeScope';
 
 vi.mock('lottie-web', () => ({ default: { loadAnimation: () => ({}) } }));
 vi.mock('lottie-react', () => ({ default: () => null }));
@@ -101,6 +102,13 @@ interface Setup {
 	sessionId?: number;
 	isGroup?: boolean;
 	conversationType?: string;
+	/** The client room's timeline, as the open conversation hands it on. */
+	roomMessages?: Array<{
+		_id: string;
+		rid: string;
+		messageTime?: string;
+		message: string;
+	}>;
 }
 
 const Conversation = ({
@@ -112,7 +120,8 @@ const Conversation = ({
 	agencyFeaturePolicy = ready(),
 	sessionId = SESSION,
 	isGroup = false,
-	conversationType = 'AGENCY_COUNSELLING'
+	conversationType = 'AGENCY_COUNSELLING',
+	roomMessages
 }: Setup) => (
 	<SessionTypeContext.Provider
 		value={
@@ -159,14 +168,16 @@ const Conversation = ({
 						<SessionsDataContext.Provider
 							value={{ dispatch: vi.fn() } as any}
 						>
-							<SessionMenu
-								hasUserInitiatedStopOrLeaveRequest={{
-									current: false
-								}}
-								isAskerInfoAvailable
-								callsInMenu={callsInMenu}
-								isSupervisor={isSupervisor}
-							/>
+							<LiveChatEndNoticeScope messages={roomMessages}>
+								<SessionMenu
+									hasUserInitiatedStopOrLeaveRequest={{
+										current: false
+									}}
+									isAskerInfoAvailable
+									callsInMenu={callsInMenu}
+									isSupervisor={isSupervisor}
+								/>
+							</LiveChatEndNoticeScope>
 							<LocationProbe />
 						</SessionsDataContext.Provider>
 					</ConsultingTypesContext.Provider>
@@ -618,5 +629,96 @@ describe('SessionMenu takes up a start request (FE#1050)', () => {
 			expect(startedCalls()).toHaveLength(1);
 			expect(startedCalls()[0][0]).toMatchObject({ isVideo: false });
 		});
+	});
+});
+
+// Frank, 12 Dec 2026: the guest ends the live chat while the counsellor has it
+// open. Its call controls go as soon as the "chat ended" notice arrives.
+describe('the "chat ended" notice arrives in the open live chat', () => {
+	const hello = {
+		_id: 'hello',
+		rid: ROOM,
+		messageTime: String(Date.now() - 60_000),
+		message: 'Hallo'
+	};
+	const userLeft = {
+		_id: 'end',
+		messageTime: String(Date.now() + 1000),
+		rid: ROOM,
+		message: `[SYSTEM_NOTIFICATION]${JSON.stringify({
+			type: 'USER_LEFT_CHAT',
+			username: 'Fuchs',
+			endedBy: 'ADVICE_SEEKER'
+		})}`
+	};
+	const plainEntry = () => ({ pathname: PATH, key: `entry-${++entryKey}` });
+
+	it('takes the call controls away without a reload', () => {
+		const view = openConversation(
+			{ conversationType: 'LIVE_CHAT', roomMessages: [hello] },
+			plainEntry() as never
+		);
+		expect(headerVideoButton()).not.toBeNull();
+		expect(headerAudioButton()).not.toBeNull();
+
+		view.update({ roomMessages: [hello, userLeft] });
+
+		expect(headerVideoButton()).toBeNull();
+		expect(headerAudioButton()).toBeNull();
+		expect(startedCalls()).toHaveLength(0);
+	});
+
+	// The notice can arrive while the microphone prompt of a started call is
+	// still open: the call then does not go into the ended chat.
+	it('stops a call started before the notice from going into the ended chat', () => {
+		const view = openConversation(
+			{ conversationType: 'LIVE_CHAT', roomMessages: [hello] },
+			plainEntry() as never
+		);
+		fireEvent.click(headerAudioButton()!);
+		expect(startedCalls()).toHaveLength(1);
+		const { isStillAllowed } = startedCalls()[0][0];
+		expect(isStillAllowed?.()).toBe(true);
+
+		view.update({ roomMessages: [hello, userLeft] });
+
+		expect(isStillAllowed?.()).toBe(false);
+	});
+
+	// The check belongs to the chat the call was started in: another chat
+	// opened meanwhile neither stops nor allows it.
+	it('judges a started call by its own chat, not by the chat opened meanwhile', () => {
+		const view = openConversation(
+			{ conversationType: 'LIVE_CHAT', roomMessages: [hello] },
+			plainEntry() as never
+		);
+		fireEvent.click(headerAudioButton()!);
+		const { isStillAllowed } = startedCalls()[0][0];
+
+		view.update({ sessionId: SESSION + 1, status: 3 });
+
+		expect(isStillAllowed?.()).toBe(true);
+	});
+
+	it('stops a call into a chat rejected during the permission prompt', () => {
+		const view = openConversation(
+			{ conversationType: 'LIVE_CHAT', roomMessages: [hello] },
+			plainEntry() as never
+		);
+		fireEvent.click(headerAudioButton()!);
+		const { isStillAllowed } = startedCalls()[0][0];
+
+		view.update({ status: 5 });
+
+		expect(isStillAllowed?.()).toBe(false);
+	});
+
+	it('keeps them in a running live chat without the notice', () => {
+		openConversation(
+			{ conversationType: 'LIVE_CHAT', roomMessages: [hello] },
+			plainEntry() as never
+		);
+		expect(headerVideoButton()).not.toBeNull();
+		expect(headerAudioButton()).not.toBeNull();
 	});
 });

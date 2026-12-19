@@ -314,4 +314,42 @@ describe('startRoomCall', () => {
 		expect(confirm).toHaveBeenCalled();
 		expect(started).toEqual([]);
 	});
+	// The room can stop taking calls while the permission prompt is open (a
+	// live chat that ended meanwhile): the caller is asked again after it.
+	it('starts nothing when the room no longer takes calls once the permission is granted', async () => {
+		let allowed = true;
+		vi.stubGlobal('navigator', {
+			mediaDevices: {
+				getUserMedia: vi.fn(async () => {
+					allowed = false;
+					return { getTracks: () => [] };
+				})
+			}
+		});
+		const result = await startRoomCall({
+			roomId: CLIENT_ROOM,
+			isVideo: true,
+			notify,
+			getCallManager,
+			prepareEncryption: () => undefined,
+			isStillAllowed: () => allowed
+		});
+		expect(navigator.mediaDevices.getUserMedia).toHaveBeenCalled();
+		expect(result).toBe(false);
+		expect(started).toEqual([]);
+		expect(notified).toEqual([]);
+	});
+
+	it('starts the call when the room still takes calls after the permission', async () => {
+		const result = await startRoomCall({
+			roomId: CLIENT_ROOM,
+			isVideo: false,
+			notify,
+			getCallManager,
+			prepareEncryption: () => undefined,
+			isStillAllowed: () => true
+		});
+		expect(result).toBe(true);
+		expect(started).toEqual([[CLIENT_ROOM, false, undefined]]);
+	});
 });
