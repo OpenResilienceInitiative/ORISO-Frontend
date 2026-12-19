@@ -21,7 +21,11 @@ describe('soft fade-in contract', () => {
 		expect(mixin).toMatch(/@mixin soft-fade-in\(/);
 		expect(mixin).toMatch(/^\$motion-fade-in-duration: \d+ms;/m);
 		expect(mixin).toMatch(/^\$motion-fade-in-easing: /m);
-		expect(mixin).toMatch(/animation-fill-mode: both;/);
+		// Not `both`/`forwards`: a filling animation keeps every row a
+		// stacking context, so the next row covered the list's "+" insert
+		// button (FE#3044 review). `backwards` leaves nothing behind.
+		expect(mixin).toMatch(/animation-fill-mode: backwards;/);
+		expect(mixin).not.toMatch(/animation-fill-mode: (both|forwards);/);
 		expect(read('src/resources/styles/settings.scss')).toMatch(
 			/^@import '\.\/fadeIn';$/m
 		);

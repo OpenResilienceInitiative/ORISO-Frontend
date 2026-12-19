@@ -6,14 +6,16 @@ $motion-fade-in-easing: cubic-bezier(0, 0, 0.2, 1); // ease-out
 
 // `$rise` lifts the content by a few pixels as it fades in. Use 0 where the
 // position itself carries meaning (an entry's place in the time grid).
-// Only a `from` frame: the end state is the element's own, so no transform
-// is left behind once the fade is over.
+// Only a `from` frame and fill-mode `backwards`: the end state is the
+// element's own, and once the fade is over nothing of it stays in effect.
+// With `both`, the finished animation kept every element a stacking context,
+// so a list row covered the "+" insert button of the row above (FE#3044).
 @mixin soft-fade-in($rise: 4px) {
 	// One keyframes per rise; the same rise in two stylesheets is the same.
 	$name: oriso-soft-fade-in-#{$rise};
 
 	animation: $name $motion-fade-in-duration $motion-fade-in-easing;
-	animation-fill-mode: both;
+	animation-fill-mode: backwards;
 
 	@media (prefers-reduced-motion: reduce) {
 		animation: none;
@@ -23,6 +25,7 @@ $motion-fade-in-easing: cubic-bezier(0, 0, 0.2, 1); // ease-out
 		@keyframes #{$name} {
 			from {
 				opacity: 0;
+
 				@if $rise != 0 {
 					transform: translateY($rise);
 				}
