@@ -119,8 +119,20 @@ RUN npm install -g npm@11.18.0 \
 # CVE-2026-38754: BusyBox DoS via a heap overflow in ifsbreakup(), same
 # packages, fixed in 1.37.0-r33. The raised minimum also changes the layer key,
 # so a cached layer with r32 cannot be reused.
-RUN apk add --no-cache --upgrade 'busybox>=1.37.0-r33' \
-	'busybox-binsh>=1.37.0-r33' 'ssl_client>=1.37.0-r33'
+#
+# Alpine 3.24 has not yet published r33 for aarch64: on 19 Dec 2026 its
+# aarch64 index still ends at r32, while x86_64 ships r35. A floor of r33
+# therefore made every linux/arm64 build fail ("unable to select packages").
+# arm64 keeps the r32 floor (CVE-2026-140044 fixed) and `--upgrade` takes any
+# newer build as soon as Alpine publishes it; raise it to r33 then. Every other
+# platform keeps r33, so CVE-2026-38754 stays fixed where the fix exists.
+ARG TARGETARCH
+RUN case "$TARGETARCH" in \
+		arm64) busybox_min=1.37.0-r32 ;; \
+		*) busybox_min=1.37.0-r33 ;; \
+	esac \
+	&& apk add --no-cache --upgrade "busybox>=$busybox_min" \
+		"busybox-binsh>=$busybox_min" "ssl_client>=$busybox_min"
 
 USER node
 WORKDIR /app
