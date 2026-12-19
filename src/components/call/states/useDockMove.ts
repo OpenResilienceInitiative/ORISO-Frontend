@@ -17,11 +17,12 @@ import {
 
 /** A press becomes a drag only past this many px, as the tour launcher's. */
 export const DOCK_DRAG_THRESHOLD = 6;
-/** The phone breakpoint of `callStates.scss`: the dock spans the screen. */
-const PHONE_MAX_WIDTH = 599;
+/** The phone breakpoint of `callStates.scss`: the dock is a bubble. */
+export const PHONE_MAX_WIDTH = 599;
 const DOCK_WIDTH = 392;
 const DOCK_HEIGHT = 64;
-const PHONE_SIDE = 12;
+/** The phone's round bubble (FE#2926, variant A): 64 × 64. */
+export const DOCK_BUBBLE_SIZE = 64;
 /**
  * How far above the bottom the resting dock ends, as `callStates.scss`
  * sets `--call-dock-rest-bottom`: 12 + 12 px, and 76 px above a phone's
@@ -34,16 +35,13 @@ const PHONE_REST_BOTTOM = 76;
 
 /**
  * The dock's size on a screen of this size, as `callStates.scss` sets it:
- * 392 × 64, and the full width less 12 px a side on a phone. Kept in step
- * with the stylesheet so a kept place is clamped before the first paint.
+ * the 392 × 64 pill, and the 64 × 64 bubble on a phone. Kept in step with
+ * the stylesheet so a kept place is clamped before the first paint.
  */
-export const dockSizeFor = (viewport: DockSize): DockSize => ({
-	width:
-		viewport.width <= PHONE_MAX_WIDTH
-			? viewport.width - 2 * PHONE_SIDE
-			: DOCK_WIDTH,
-	height: DOCK_HEIGHT
-});
+export const dockSizeFor = (viewport: DockSize): DockSize =>
+	viewport.width <= PHONE_MAX_WIDTH
+		? { width: DOCK_BUBBLE_SIZE, height: DOCK_BUBBLE_SIZE }
+		: { width: DOCK_WIDTH, height: DOCK_HEIGHT };
 
 const subscribeViewport = (onChange: () => void) => {
 	window.addEventListener('resize', onChange);
@@ -141,6 +139,8 @@ export const useDockMove = (
 	const drag = React.useRef<PointerDrag | null>(null);
 	const moveStart = React.useRef<DockPosition | null>(null);
 	const gripRef = React.useRef<HTMLButtonElement>(null);
+	// The last press became a drag: the click its release makes is no tap.
+	const dragged = React.useRef(false);
 
 	const position: DockPosition | null = draft
 		? clampDock(draft, size, viewport)
@@ -201,6 +201,7 @@ export const useDockMove = (
 		} catch {
 			// A synthetic pointer has nothing to capture.
 		}
+		dragged.current = false;
 		drag.current = {
 			pointerId: event.pointerId,
 			startX: event.clientX,
@@ -241,6 +242,8 @@ export const useDockMove = (
 		if (!held || held.pointerId !== event.pointerId) return;
 		drag.current = null;
 		if (!held.dragging) return;
+		// A cancel makes no click: nothing would ask, so nothing is kept.
+		dragged.current = event.type !== 'pointercancel';
 		const released =
 			event.type === 'pointercancel'
 				? null
@@ -312,8 +315,49 @@ export const useDockMove = (
 		if (moveMode) endMoveMode(true);
 	};
 
+	const bubble = screenSize.width <= PHONE_MAX_WIDTH;
+	// Bubble ↔ pill (a rotated phone, a resized window): the held element
+	// is gone, so the move mode ends where it began and focus goes to the
+	// new grip or bubble instead of falling to the page.
+	const wasBubble = React.useRef(bubble);
+	// Whether focus is in the dock. An element that is removed fires no
+	// focusin elsewhere, so this still holds after the switch removed it.
+	const focusInDock = React.useRef(false);
+	React.useEffect(() => {
+		const onFocusIn = (event: FocusEvent) => {
+			focusInDock.current =
+				event.target instanceof Node &&
+				!!dockRef.current?.contains(event.target);
+		};
+		document.addEventListener('focusin', onFocusIn);
+		return () => document.removeEventListener('focusin', onFocusIn);
+	}, [dockRef]);
+	React.useLayoutEffect(() => {
+		if (wasBubble.current === bubble) return;
+		wasBubble.current = bubble;
+		if (moveMode) endMoveMode(false);
+		const lost =
+			document.activeElement === document.body ||
+			document.activeElement === null;
+		if (focusInDock.current && lost) gripRef.current?.focus();
+		// Only on the switch itself.
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [bubble]);
+
+	/** Whether the click now arriving ends a drag; asks only once. */
+	const consumeDrag = () => {
+		const was = dragged.current;
+		dragged.current = false;
+		return was;
+	};
+
 	return {
 		placement,
+		/** A phone: the dock is the round bubble. */
+		bubble,
+		consumeDrag,
+		/** Ends the move mode where the dock is now (a tap on a phone). */
+		putDown: () => endMoveMode(true),
 		held: dragging || moveMode,
 		moveMode,
 		announcement,

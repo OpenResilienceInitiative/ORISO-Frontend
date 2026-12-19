@@ -2,11 +2,15 @@ import * as React from 'react';
 import { ReactComponent as PhoneIcon } from '../../../resources/img/icons/call.svg';
 import './callFab.scss';
 
-export type CallFabKind = 'answer' | 'hangup';
+export type CallFabKind = 'answer' | 'hangup' | 'neutral';
 
 export interface CallFabProps
 	extends Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, 'children'> {
-	/** `answer` = the handset (yes, let in, call); `hangup` = turned down (no). */
+	/**
+	 * `answer` = the handset (yes, let in, call); `hangup` = turned down (no);
+	 * `neutral` = a control beside them that decides nothing (mute, back to
+	 * the call), on the quiet surface; give it its own `icon`.
+	 */
 	kind: CallFabKind;
 	/** The accessible name and tooltip. The button shows the icon only. */
 	label: string;

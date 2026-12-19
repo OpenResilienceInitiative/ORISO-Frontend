@@ -21,6 +21,10 @@ anything that rings, waits, knocks or pops up.
       the call, knock again.
     - `kind="hangup"`: the handset turned down on `--m3-error-container`.
       Decline, stop waiting.
+    - `kind="neutral"`: a control beside the decisions that decides nothing
+      (mute, camera, back to the call, move) on
+      `--m3-surface-container-highest`; pressed (`aria-pressed`, muted) it
+      takes the ink. Always with its own `icon`.
     - No text link and no plain text button for a call decision. In a
       `M3Dialog` footer use an action with `call: 'hangup' | 'answer'`: the
       same fills with the label still visible.
@@ -53,6 +57,7 @@ anything that rings, waits, knocks or pops up.
 | Guest waits on the link page              | `CallEntryRoom` (bar + hang-up handset)      | Entry flows/Call entry/Device check               |
 | Pop-up notices                            | `Notification`, `EventNotice`, …             | Components/Notifications/…                        |
 | The handset itself                        | `CallFab`                                    | Call and notices/Handset button                   |
+| The running call, minimised on a phone    | `MinimizedCallDock` bubble + `CallFab`       | Components/Call/Call states → Minimized … Phone   |
 
 ## Building something new
 
