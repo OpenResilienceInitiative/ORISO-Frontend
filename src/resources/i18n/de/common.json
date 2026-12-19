@@ -4747,6 +4747,10 @@
 					"short": "Opt-out",
 					"text": "Opt-out: Übergabe sofort. Die ratsuchende Person wird informiert und kann widersprechen."
 				},
+				"SILENT": {
+					"short": "Still",
+					"text": "Stille Übergabe. Die ratsuchende Person erhält keine Nachricht zur Übergabe. „Immer fragen“ hat Vorrang."
+				},
 				"NONE": {
 					"short": "Informiert",
 					"text": "Informiert: Die ratsuchende Person erfährt von der Übergabe, kann aber nicht widersprechen (Teil der Nutzungsbedingungen)."
@@ -7187,7 +7191,7 @@
 					"intro": "Bieten Sie Alex eine eigene Beratung zur Übergabe an. Fragen Sie dann Zugriff auf einen Fall von Alex an. Bei einer echten Übergabe bleiben Sie bis zu den nötigen Freigaben zuständig. Personen und Fälle in der Übung sind erfunden."
 				},
 				"practiceOffer": {
-					"intro": "Öffnen Sie am Chatkopf „Hinzufügen oder übergeben“ (+) und wählen Sie „Beratung übergeben“. Wählen Sie Alex und einen Grund. Klicken Sie dann auf „Übergabe anbieten“."
+					"intro": "Öffnen Sie am Chatkopf „Hinzufügen oder übergeben“ (+) und wählen Sie „Beratung übergeben“. Wählen Sie Alex und einen Grund. Falls eine Begründung nötig ist, geben Sie ein erfundenes Beispiel ein. Klicken Sie auf „Übergabe anbieten“."
 				},
 				"practiceOfferPending": {
 					"title": "Angebot gesendet",

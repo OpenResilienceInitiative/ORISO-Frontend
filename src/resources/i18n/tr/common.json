@@ -4720,6 +4720,10 @@
 					"short": "Opt-out",
 					"text": "Opt-out: Devir hemen gerçekleşir. Danışan bilgilendirilir ve itiraz edebilir."
 				},
+				"SILENT": {
+					"short": "Sessiz",
+					"text": "Sessiz devir. Danışana devirle ilgili mesaj gönderilmez. “Her zaman sor” önceliklidir."
+				},
 				"NONE": {
 					"short": "Bilgilendirme",
 					"text": "Bilgilendirme: Danışan devirden haberdar edilir, ancak itiraz edemez (kullanım koşullarının parçası)."
@@ -7197,7 +7201,7 @@
 					"intro": "Alex’e bir vakanızı devretmeyi teklif edin. Ardından Alex’in bir vakasına erişim isteyin. Gerçek bir devirde, gerekli onaylar alınana kadar sorumluluk sizde kalır. Alıştırmadaki kişiler ve vakalar kurgusaldır."
 				},
 				"practiceOffer": {
-					"intro": "Sohbet başlığındaki „Ekle veya devret“ (+) menüsünü açın ve „Danışmanlığı devret“i seçin. Alex’i ve bir neden seçtikten sonra „Devir teklifini gönder“e tıklayın."
+					"intro": "Sohbet başlığındaki „Ekle veya devret“ (+) menüsünü açın ve „Danışmanlığı devret“i seçin. Alex’i ve bir neden seçin. Açıklama zorunluysa hayalî bir örnek yazın. „Devir teklifini gönder“e tıklayın."
 				},
 				"practiceOfferPending": {
 					"title": "Teklif gönderildi",

@@ -4720,6 +4720,10 @@
 					"short": "Opt-out",
 					"text": "Opt-out : transfert immédiat. La personne conseillée est informée et peut s’y opposer."
 				},
+				"SILENT": {
+					"short": "Silencieux",
+					"text": "Transfert silencieux. La personne ne reçoit aucun message concernant le transfert. « Toujours demander » reste prioritaire."
+				},
 				"NONE": {
 					"short": "Informée",
 					"text": "Informée : la personne conseillée est informée du transfert, mais ne peut pas s’y opposer (conditions d’utilisation)."
@@ -7197,7 +7201,7 @@
 					"intro": "Proposez à Alex de reprendre l’un de vos dossiers. Demandez ensuite l’accès à l’un de ses dossiers. Lors d’un vrai transfert, vous restez responsable jusqu’à l’obtention des accords nécessaires. Les personnes et les dossiers sont fictifs."
 				},
 				"practiceOffer": {
-					"intro": "Dans l’en-tête du chat, ouvrez « Ajouter ou transmettre » (+) et choisissez « Transférer la consultation ». Sélectionnez Alex et un motif, puis cliquez sur « Envoyer la proposition »."
+					"intro": "Dans l’en-tête du chat, ouvrez « Ajouter ou transmettre » (+) et choisissez « Transférer la consultation ». Sélectionnez Alex et un motif. Si une justification est obligatoire, donnez un exemple fictif. Cliquez sur « Envoyer la proposition »."
 				},
 				"practiceOfferPending": {
 					"title": "Proposition envoyée",

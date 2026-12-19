@@ -6374,6 +6374,7 @@
 		"exportNames": [],
 		"usageFiles": [
 			"src/components/app/NavigationBar.tsx",
+			"src/components/caseHandover/CaseHandoverReasonList.tsx",
 			"src/components/erstantwort/NotificationBrowserDialog.tsx",
 			"src/components/notificationsCenter/eventDescriptors/icons.tsx",
 			"src/components/sessionsListItem/SessionFallbackAvatar.tsx"
