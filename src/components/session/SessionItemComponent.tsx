@@ -257,6 +257,7 @@ import { parseMessagePrefixes } from '../message/messageConstants';
 import { getTenantSettings } from '../../utils/tenantSettingsHelper';
 import { PseudonymCard } from '../pseudonym/PseudonymCard';
 import { readConfirmedEntryName } from '../anonymousChat/entryRoom/entryRoomIdentity';
+import { guestNameIsSettled, settledGuestName } from './guestNameGate';
 import { PseudonymActionBar } from '../pseudonym/PseudonymActionBar';
 import { PrivacyMessageCard } from '../pseudonym/PrivacyMessageCard';
 import { WaitingQueueActionBar } from '../pseudonym/WaitingQueueActionBar';
@@ -532,15 +533,32 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 			return false;
 		}
 	});
+	/* #2988: the name is settled by what the server and the entry room already
+	   know, not by a per-tab flag a reopened tab no longer has. */
+	const guestLogin = pickPersonName([
+		activeSession.user?.username,
+		userData?.userName
+	]);
+	/* Read once per session, not on every message render. */
+	const storedEntryName = useMemo(
+		() => readConfirmedEntryName(activeSession.item.id),
+		[activeSession.item.id]
+	);
+	const guestNameSettled = guestNameIsSettled({
+		serverAlias: activeSession.user?.displayName,
+		entryName: storedEntryName,
+		login: guestLogin
+	});
 	const [pseudonymConfirmed, setPseudonymConfirmed] = useState(() => {
 		try {
 			return (
+				guestNameSettled ||
 				sessionStorage.getItem(
 					anonymousGateKeys(activeSession.item.id).pseudonym
 				) === '1'
 			);
 		} catch {
-			return false;
+			return guestNameSettled;
 		}
 	});
 	const aliasView = useRef({
@@ -670,8 +688,11 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 		]
 	);
 	const confirmedPseudonymName = pseudonymConfirmed
-		? (activeSession.user?.displayName ??
-			readConfirmedEntryName(activeSession.item.id))
+		? settledGuestName({
+				serverAlias: activeSession.user?.displayName,
+				entryName: storedEntryName,
+				login: guestLogin
+			})
 		: null;
 	const handleRegeneratePseudonym = useCallback(() => {
 		setCustomPseudonymName(null);
@@ -1510,14 +1531,15 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 			setPseudonymConfirmed(true);
 			return;
 		}
+		let storedConfirmation = false;
 		try {
-			setPseudonymConfirmed(
-				sessionStorage.getItem(pseudonymStorageKey) === '1'
-			);
+			storedConfirmation =
+				sessionStorage.getItem(pseudonymStorageKey) === '1';
 		} catch {
-			setPseudonymConfirmed(false);
+			storedConfirmation = false;
 		}
-	}, [isAnonymousAskerExperience, pseudonymStorageKey]);
+		setPseudonymConfirmed(storedConfirmation || guestNameSettled);
+	}, [isAnonymousAskerExperience, pseudonymStorageKey, guestNameSettled]);
 
 	/* Declared after the sessionStorage read above so it wins on a session
 	   switch: a lasting account has passed the guest gates for good. */
@@ -1538,6 +1560,12 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 	const handleConfirmPseudonym = useCallback(() => {
 		const alias = selectedPseudonym.displayName.trim();
 		const sessionId = activeSession.item.id;
+		/* #2988: a guest who already has a name keeps it; this card never
+		   writes over it, whatever brought the card back. */
+		if (guestNameSettled) {
+			setPseudonymConfirmed(true);
+			return;
+		}
 		if (
 			(savingAliasRequest.current?.generation ===
 				aliasView.current.generation &&
@@ -1580,7 +1608,8 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 		activeSession.item.id,
 		selectedPseudonym,
 		reloadActiveSession,
-		pseudonymStorageKey
+		pseudonymStorageKey,
+		guestNameSettled
 	]);
 
 	const queueInactivity = useQueueInactivityWarning(
