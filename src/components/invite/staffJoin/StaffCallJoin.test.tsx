@@ -33,7 +33,7 @@ vi.mock('../../app/registrationLoader/HandoverGateButton', () => ({
 	HandoverGateButton: (props: any) => (
 		<button
 			data-testid={props.testId}
-			disabled={props.state !== 'ready'}
+			disabled={props.state !== 'ready' && props.state !== 'retry'}
 			onClick={props.onEnter}
 		>
 			{props.label}

@@ -174,5 +174,21 @@ export const Ended: Story = {
 
 export const Failed: Story = {
 	...phaseStory('error', 'staff-join-button', phone390Globals),
-	name: 'Joining failed · retry · 390'
+	name: 'Joining failed · retry · 390',
+	play: async ({ canvasElement, args }) => {
+		await expectWaitingRoomLayout(canvasElement);
+		const alert = await body().findByRole('alert');
+		const title = within(alert).getByRole('heading', { level: 1 });
+		await expect(body().getAllByText(title.textContent!)).toHaveLength(1);
+		const retry = body().getByTestId('staff-join-button');
+		await expect(retry).toHaveAttribute('data-cy-state', 'retry');
+		await userEvent.click(retry);
+		await expect(args.onJoin).toHaveBeenCalledTimes(1);
+	}
+};
+
+export const FailedLightBrand: Story = {
+	...Failed,
+	name: 'Joining failed · light brand',
+	parameters: { orisoSeed: '#b4ddee' }
 };

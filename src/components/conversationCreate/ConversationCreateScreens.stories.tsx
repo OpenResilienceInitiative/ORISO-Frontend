@@ -3,17 +3,16 @@ import { expect, userEvent, waitFor, within } from 'storybook/test';
 import { useRef, useState } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { useTranslation } from 'react-i18next';
-import { ReactComponent as AddCircleIcon } from '../../resources/img/icons/add-circle.svg';
 import { ReactComponent as CircleIcon } from '../../resources/img/icons/self-help-group.svg';
 import { ReactComponent as InternalIcon } from '../../resources/img/icons/internal-conversation.svg';
 import {
 	getTopicCardArtwork,
 	INTERNAL_CHAT_ARTWORK
 } from '../../resources/img/topics';
-import { GroupChatAuthorContentFields } from '../groupChat/GroupChatAuthorContentFields';
-import { GroupChatAuthorContentDraft } from '../groupChat/groupChatAuthorContent';
-import { GroupChatSeriesFieldsValue } from '../groupChat/GroupChatSeriesFields';
 import { SplitButton } from '../splitButton/SplitButton';
+import { useResponsive } from '../../hooks/useResponsive';
+import { CircleSettingsStage } from './circle/circleSettingsStage';
+import { CircleAgencyPicker } from './circle/CircleAgencyPicker';
 import { BackPill } from './BackPill';
 import { FormatPickerCard } from './FormatPickerCard';
 import { expectArrowStepsOneCard } from '../hoverScrollArrows/hoverScrollArrowsStoryPlay';
@@ -24,7 +23,6 @@ import { RowMenu } from './RowMenu';
 import { ScreenIntro } from './ScreenIntro';
 import { TopicIcon } from './TopicIcon';
 import { TopicMedia } from './TopicMedia';
-import { ScheduleRows } from './circle/ScheduleRows';
 import {
 	InternalChatCreateCard,
 	InternalChatDraft
@@ -79,7 +77,6 @@ const expectCardsMatch = async (canvasElement: HTMLElement) => {
 	/*
 	 * Both cards are named, not taken by position: the right-hand column IS the
 	 * welcome-and-rules card — it carries the surface, outline and radius, and
-	 * the create action sits inside it, as the node draws it.
 	 */
 	const left = canvasElement.querySelector(
 		'.circleSettings__card'
@@ -144,7 +141,19 @@ const MobileShell = ({ children }: { children: React.ReactNode }) => (
 	</div>
 );
 
-const CircleCard = ({ menuOpen = false }: { menuOpen?: boolean }) => {
+const CircleCard = ({
+	menuOpen = false,
+	multipleAgencies = false
+}: {
+	menuOpen?: boolean;
+	multipleAgencies?: boolean;
+}) => {
+	const [agency, setAgency] = useState<number | null>(null);
+	const topics = !multipleAgencies
+		? TOPICS
+		: agency === 1
+			? TOPICS.slice(0, 2)
+			: TOPICS.slice(2);
 	const { t } = useTranslation();
 	const anchorRef = useRef<HTMLDivElement | null>(null);
 	const [topic, setTopic] = useState('');
@@ -164,10 +173,26 @@ const CircleCard = ({ menuOpen = false }: { menuOpen?: boolean }) => {
 				<br />
 				{t('groupChat.circle.cardText')}
 			</p>
-			<div className="conversationCreate__cardActions">
+			<div className="conversationCreate__cardActions conversationCreate__cardActions--circle">
+				{multipleAgencies && (
+					<CircleAgencyPicker
+						id="pickerAgencyButton"
+						agencyOptions={[
+							{ value: '1', label: 'Beratungsstelle Nord' },
+							{ value: '2', label: 'Beratungsstelle Süd' }
+						]}
+						selectedAgency={agency}
+						onAgencyChange={(id) => {
+							if (agency !== id) setTopic('');
+							setAgency(id);
+						}}
+						onOpen={() => setOpen(false)}
+					/>
+				)}
 				<SplitButton
 					ref={anchorRef}
 					id="storyTopicButton"
+					disabled={multipleAgencies && agency === null}
 					fullWidth
 					icon={<TopicIcon filled={Boolean(topic)} />}
 					label={topic || t('groupChat.circle.topicLabel')}
@@ -180,7 +205,7 @@ const CircleCard = ({ menuOpen = false }: { menuOpen?: boolean }) => {
 				/>
 				{open && (
 					<RowMenu
-						options={TOPICS}
+						options={topics}
 						value={topic}
 						onSelect={(next) => {
 							setTopic(next);
@@ -247,12 +272,14 @@ const toDirectLink = (draft: DirectLinkDraft, index: number): DirectLink => ({
  * the overview lists the link. Its round button leads back here.
  */
 const FormatPicker = ({
+	multipleAgencies = false,
 	compact,
 	menuOpen = false,
 	initialLinks = []
 }: {
 	compact: boolean;
 	menuOpen?: boolean;
+	multipleAgencies?: boolean;
 	initialLinks?: DirectLink[];
 }) => {
 	const { t } = useTranslation();
@@ -348,7 +375,10 @@ const FormatPicker = ({
 						) : (
 							<FormatCardCarousel>
 								<div className="formatCardCarousel__slide">
-									<CircleCard menuOpen={menuOpen} />
+									<CircleCard
+										multipleAgencies={multipleAgencies}
+										menuOpen={menuOpen}
+									/>
 								</div>
 								<div className="formatCardCarousel__slide">
 									<InternaCard preset="empty" />
@@ -540,6 +570,15 @@ const createVideoLink = async (canvasElement: HTMLElement) => {
 	await expect(
 		within(overview).getByTestId('counsellor-dashboard-figures')
 	).toBeInTheDocument();
+};
+
+const MultipleAgencyPicker = () => {
+	const { fromL } = useResponsive();
+	return <FormatPicker compact={!fromL} multipleAgencies />;
+};
+
+export const FormatPickerMultipleAgencies: Story = {
+	render: () => <MultipleAgencyPicker />
 };
 
 export const FormatPickerDesktop: Story = {
@@ -1127,145 +1166,19 @@ export const InternaCardStates: Story = {
 	)
 };
 
-const CircleSettings = ({ compact }: { compact: boolean }) => {
-	const { t } = useTranslation();
-	const [topic, setTopic] = useState('Schulden');
-	const topicRef = useRef<HTMLDivElement | null>(null);
-	const [series, setSeries] = useState<GroupChatSeriesFieldsValue>({
-		startDate: '2026-08-23',
-		startTime: '19:00',
-		duration: 240,
-		repeatCount: 34,
-		interval: 'WEEKLY',
-		modality: 'VIDEO'
-	});
-	const [authorContent, setAuthorContent] =
-		useState<GroupChatAuthorContentDraft>({
-			sourceLanguage: 'de',
-			hintMessageTranslations: { de: '', en: '' },
-			groupChatRulesTranslations: {
-				de: [
-					'Sprich von dir selbst, nicht über andere.',
-					'Was hier geteilt wird, bleibt hier.'
-				],
-				en: [
-					'Speak about yourself, not about others.',
-					'What is shared here stays here.'
-				]
-			}
-		});
-
-	const rows = (
-		<ScheduleRows
-			value={series}
-			onChange={setSeries}
-			language={authorContent.sourceLanguage}
-			onLanguageChange={(language) =>
-				setAuthorContent((current) => ({
-					...current,
-					sourceLanguage: language
-				}))
-			}
-			languageOptions={[
-				{ value: 'de', label: 'Deutsch' },
-				{ value: 'en', label: 'English' }
-			]}
-		/>
-	);
-
-	return (
-		<div className="conversationCreate">
-			<PanelHeader
-				title={t('groupChat.format.panelTitle')}
-				menuLabel={t('groupChat.format.panelMenu')}
-				menuDisabled
-			/>
-			<div
-				className={`circleSettings${
-					compact ? ' circleSettings--compact' : ''
-				}`}
-			>
-				<ScreenIntro
-					title={t('groupChat.circle.settingsTitle')}
-					subtitle={t('groupChat.circle.settingsSubtitle')}
-				/>
-				<div className="circleSettings__columns">
-					<FormatCard
-						className="circleSettings__card"
-						title={t('groupChat.circle.title')}
-						subtitle={t('groupChat.circle.subtitle')}
-						avatar={<CircleIcon />}
-						media={
-							compact ? (
-								<TopicMedia
-									topic={topic}
-									alt={t('groupChat.circle.title')}
-								/>
-							) : undefined
-						}
-					>
-						{compact && (
-							<SplitButton
-								ref={topicRef}
-								fullWidth
-								icon={<TopicIcon filled={Boolean(topic)} />}
-								label={
-									topic || t('groupChat.circle.topicLabel')
-								}
-								variant={topic ? 'tonal' : 'outlined'}
-								onClick={() =>
-									setTopic(topic ? '' : TOPICS[0].value)
-								}
-								onToggleMenu={() =>
-									setTopic(topic ? '' : TOPICS[0].value)
-								}
-								menuLabel={t(
-									'groupChat.circle.toggleTopicList'
-								)}
-							/>
-						)}
-						{rows}
-					</FormatCard>
-					<div className="circleSettings__authorColumn">
-						<GroupChatAuthorContentFields
-							activeLanguages={['de', 'en']}
-							value={authorContent}
-							onChange={setAuthorContent}
-							translationAvailable
-						/>
-						<button
-							type="button"
-							className="circleSettings__createButton circleSettings__createButton--primary"
-						>
-							<AddCircleIcon aria-hidden />
-							{t('groupChat.circle.createLabel')}
-						</button>
-					</div>
-				</div>
-			</div>
-			{compact && (
-				<BackPill
-					label={t('groupChat.format.back')}
-					onClick={() => undefined}
-				/>
-			)}
-		</div>
-	);
-};
+const circleScreen = (layout: 'mobile' | 'desktop') => (
+	<CircleSettingsStage
+		layout={layout}
+		people={[]}
+		activeLanguages={['de', 'en']}
+		prefill={{ topic: 'Schulden', modality: 'VIDEO' }}
+	/>
+);
 
 export const CircleSettingsDesktop: Story = {
-	render: () => (
-		<DesktopShell>
-			<CircleSettings compact={false} />
-		</DesktopShell>
-	),
+	render: () => circleScreen('desktop'),
 	play: async ({ canvasElement }) => expectCardsMatch(canvasElement)
 };
-
 export const CircleSettingsMobile: Story = {
-	render: () => (
-		<MobileShell>
-			<CircleSettings compact />
-		</MobileShell>
-	)
+	render: () => circleScreen('mobile')
 };

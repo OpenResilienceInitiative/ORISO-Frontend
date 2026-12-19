@@ -134,7 +134,7 @@ const textAction: SxProps<Theme> = {
 
 /* Confirming the decline is the handset turned down, as a labelled pill
    (FE#2926): the same error-container fill as the hang-up button. */
-const hangupAction: SxProps<Theme> = {
+export const hangupAction = {
 	...textAction,
 	'backgroundColor': 'var(--m3-error-container, #de0077)',
 	'color': 'var(--m3-on-error-container, #fff7f7)',
@@ -149,7 +149,7 @@ const hangupAction: SxProps<Theme> = {
 
 /* "Alle einlassen" is a call decision too: the answer handset as a labelled
    pill, the same ink fill as the answer button (FE#2926). */
-const answerAction: SxProps<Theme> = {
+export const answerAction = {
 	...textAction,
 	'--knock-answer': 'var(--m3-on-surface, #1b1b1c)',
 	'--knock-on-answer': 'var(--m3-surface, #fcf9f9)',
@@ -188,7 +188,7 @@ const pagerButton: SxProps<Theme> = {
 	'&:focus-visible': focusRing(knockColors.actionText)
 };
 
-const placementSx: Record<CallKnockPlacement, SxProps<Theme>> = {
+const placementSx = {
 	overlay: {
 		position: 'absolute',
 		top: 52,
@@ -220,7 +220,58 @@ const placementSx: Record<CallKnockPlacement, SxProps<Theme>> = {
 		width: 'min(360px, calc(100vw - 24px))',
 		zIndex: 1300
 	}
-};
+} satisfies Record<CallKnockPlacement, SxProps<Theme>>;
+
+export const knockCardStyle = (placement: CallKnockPlacement) => ({
+	...placementSx[placement],
+	backgroundColor: knockColors.surface,
+	color: knockColors.onSurface,
+	borderRadius: '24px',
+	boxShadow: KNOCK_ELEVATION,
+	boxSizing: 'border-box',
+	pt: 1.5,
+	pb: 1.5,
+	px: 2.5
+});
+
+/** Same heading, spacing and action slot for waiting and returning. */
+export function KnockCardHeader({
+	id,
+	title,
+	children
+}: {
+	id?: string;
+	title: React.ReactNode;
+	children: React.ReactNode;
+}) {
+	return (
+		<Box
+			sx={{
+				display: 'flex',
+				alignItems: 'center',
+				justifyContent: 'space-between',
+				gap: 1,
+				minHeight: 32
+			}}
+		>
+			<Typography
+				id={id}
+				component="h2"
+				sx={{
+					color: knockColors.onSurfaceVariant,
+					fontSize: 12,
+					fontWeight: 500,
+					lineHeight: '16px',
+					letterSpacing: '0.5px',
+					m: 0
+				}}
+			>
+				{title}
+			</Typography>
+			{children}
+		</Box>
+	);
+}
 
 /**
  * Someone is knocking on the call (ORISO-Frontend#1892, ADR-029 §2).
@@ -372,53 +423,28 @@ export const CallKnockNotice = ({
 			data-placement={placement}
 			onMouseDown={(event) => event.stopPropagation()}
 			onTouchStart={(event) => event.stopPropagation()}
-			sx={{
-				...placementSx[placement],
-				backgroundColor: knockColors.surface,
-				color: knockColors.onSurface,
-				borderRadius: '24px',
-				boxShadow: KNOCK_ELEVATION,
-				boxSizing: 'border-box',
-				pt: 1.5,
-				pb: 1.5,
-				px: 2.5
-			}}
+			sx={knockCardStyle(placement)}
 		>
 			{/* Head: what this is, and the quiet switch in its corner. */}
-			<Box
-				sx={{
-					display: 'flex',
-					alignItems: 'center',
-					justifyContent: 'space-between',
-					gap: 1,
-					minHeight: 32
-				}}
+			<KnockCardHeader
+				id={regionId}
+				title={
+					<>
+						{t('calls.knock.region')}
+						{several && (
+							<>
+								{' · '}
+								<span data-testid="call-knock-position">
+									{t('calls.knock.position', {
+										current: page + 1,
+										total: count
+									})}
+								</span>
+							</>
+						)}
+					</>
+				}
 			>
-				<Typography
-					id={regionId}
-					component="h2"
-					sx={{
-						color: knockColors.onSurfaceVariant,
-						fontSize: 12,
-						fontWeight: 500,
-						lineHeight: '16px',
-						letterSpacing: '0.5px',
-						m: 0
-					}}
-				>
-					{t('calls.knock.region')}
-					{several && (
-						<>
-							{' · '}
-							<span data-testid="call-knock-position">
-								{t('calls.knock.position', {
-									current: page + 1,
-									total: count
-								})}
-							</span>
-						</>
-					)}
-				</Typography>
 				{onMute && (
 					<Button
 						variant="outlined"
@@ -432,7 +458,7 @@ export const CallKnockNotice = ({
 						{t('calls.knock.mute')}
 					</Button>
 				)}
-			</Box>
+			</KnockCardHeader>
 			{/* The person, and the two handsets beside them (FE#2926). */}
 			<Box
 				sx={{

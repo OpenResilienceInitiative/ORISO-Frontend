@@ -137,6 +137,7 @@ export const endpoints = {
 	passwordResetConfirm:
 		userServiceOrigin + '/service/users/password-reset/confirm',
 	matrixAccessToken: userServiceOrigin + '/service/matrix/me/token',
+	matrixCircleEnd: userServiceOrigin + '/service/matrix/calls/circle/end',
 	matrixCallState: userServiceOrigin + '/service/matrix/calls/state',
 	matrixCallObservations:
 		userServiceOrigin + '/service/matrix/calls/observations',

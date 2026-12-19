@@ -295,7 +295,6 @@
 					"moderatorSubtitle": "Du kannst den Chat starten, sobald du bereit bist.",
 					"moderatorSubtitleAudio": "Du kannst den Audio-Call starten, sobald du bereit bist.",
 					"moderatorSubtitleVideo": "Du kannst den Video-Call starten, sobald du bereit bist.",
-					"overdueSubtitle": "Die Moderation öffnet die Gruppe gleich — bitte hab noch einen Moment Geduld.",
 					"subtitle": "Klick auf eine Zahl — dahinter warten Begrüßung und Netiquette."
 				}
 			},
@@ -3529,7 +3528,8 @@
 			"access": {
 				"headline": "Dein Name für heute.",
 				"subline": "Anonym, ohne Konto. Wähle eine User-ID — oder würfle neue.",
-				"temporary": "Dieser Zugang gilt nur für dieses Gespräch. Danach löschen wir ihn — samt aller Nachrichten, spätestens nach 48 Stunden. Bleib in diesem Fenster, bis du dran bist."
+				"temporary": "Dieser Zugang gilt nur für dieses Gespräch. Danach löschen wir ihn — samt aller Nachrichten, spätestens nach 48 Stunden. Bleib in diesem Fenster, bis du dran bist.",
+				"nameRequired": "Bitte gib einen Namen ein."
 			},
 			"waiting": {
 				"aheadUnknown": "Wir suchen eine freie Beraterin für dich.",
@@ -3543,7 +3543,10 @@
 				"yourTurnSub": "Eine Beraterin hat dein Gespräch angenommen und wartet auf dich.",
 				"consentRequired": "Bitte stimme erst zu — ohne deine Zustimmung kann das Gespräch nicht beginnen.",
 				"startStatus": "Deine Beraterin wartet auf dich",
-				"declineConfirm": "Bist du sicher, dass du abbrechen und schließen willst?"
+				"declineConfirm": "Bist du sicher, dass du abbrechen und schließen willst?",
+				"matchedTitle": "Deine Beratung ist bereit",
+				"matchedText": "Du kannst das Gespräch beginnen, sobald du zugestimmt hast.",
+				"privacyText": "Die Hinweise zum Datenschutz findest du direkt beim Kästchen."
 			},
 			"closed": {
 				"text": "Gerade ist niemand im Live-Chat. Schreib uns — wir antworten innerhalb von zwei Arbeitstagen.",
@@ -3760,7 +3763,7 @@
 				"text": "Du kannst diese Seite jetzt schließen."
 			},
 			"error": {
-				"text": "Bitte versuche es noch einmal."
+				"text": "Bitte versuche erneut, dem Gespräch beizutreten."
 			}
 		},
 		"delete": {

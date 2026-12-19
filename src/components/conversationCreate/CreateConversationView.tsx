@@ -83,6 +83,7 @@ import {
 import { DirectLink } from './directLink/directLink';
 import { getDirectLinkMedia } from './directLink/directLinkAvailability';
 import { RowMenu } from './RowMenu';
+import { CircleAgencyPicker } from './circle/CircleAgencyPicker';
 import { FormatCard } from './FormatCard';
 import { FormatCardCarousel } from './FormatCardCarousel';
 import { PanelHeader } from './PanelHeader';
@@ -437,10 +438,20 @@ const CreateConversationFlow = ({
 	/* Lives here, not in the card: the card is remounted when the window
 	   crosses the phone breakpoint, and the link just made must stay up. */
 	const [createdDirectLink, setCreatedDirectLink] = useState<DirectLink>();
-	const [pickerTopic, setPickerTopic] = useState('');
+	const [requestedTopic, setPickerTopic] = useState('');
 	const [pickerTopicMenuOpen, setPickerTopicMenuOpen] = useState(false);
 	const [topics, setTopics] = useState<TenantAgenciesTopicsInterface[]>([]);
 	const [topicsLoadFailed, setTopicsLoadFailed] = useState(false);
+	const [circleChoice, setCircleChoice] = useState<number | null>(null);
+	const [pickedOnCard, setPickedOnCard] = useState(false);
+	const circleIds = agencyIdsOffering.circle;
+	const circleAgency =
+		circleChoice !== null &&
+		(isEditMode || circleIds.includes(circleChoice))
+			? circleChoice
+			: circleIds.length === 1
+				? circleIds[0]
+				: null;
 	const [selectedAgency, setSelectedAgency] = useState<number | null>(
 		agencies.length === 1 ? agencies[0].id : null
 	);
@@ -469,7 +480,7 @@ const CreateConversationFlow = ({
 			editPrefill?.agencyId != null
 		) {
 			editAgencyAppliedRef.current = true;
-			setSelectedAgency(editPrefill.agencyId);
+			setCircleChoice(editPrefill.agencyId);
 		}
 	}, [isEditMode, editPrefill]);
 
@@ -515,12 +526,8 @@ const CreateConversationFlow = ({
 		};
 	}, []);
 
-	// The format whose agency choice is on screen: the circle settings on the
-	// circle step, otherwise the internal card (the picker's only agency
-	// choice). Edit mode keeps the persisted agency.
-	const agencyChoiceFormat: ConversationFormat =
-		step === 'circle' ? 'circle' : 'internal';
-	const offeringAgencyIds = agencyIdsOffering[agencyChoiceFormat];
+	// Internal and circle cards have independent scopes and can be visible together.
+	const offeringAgencyIds = agencyIdsOffering.internal;
 	useEffect(() => {
 		if (isEditMode) {
 			return;
@@ -548,14 +555,17 @@ const CreateConversationFlow = ({
 	useEffect(() => {
 		if (
 			step !== 'circle' ||
-			selectedAgency === null ||
+			circleAgency === null ||
 			!availability.circle
 		) {
 			setAvailableConsultants([]);
 			return;
 		}
+		let cancelled = false;
+		setAvailableConsultants([]);
 		apiGetTenantConsultantList()
 			.then((consultants) => {
+				if (cancelled) return;
 				const currentUserId = userData?.userId;
 				// #2783: only colleagues of the circle's Beratungsstelle. A
 				// consultant without agency data is kept (older backend).
@@ -563,7 +573,7 @@ const CreateConversationFlow = ({
 					(consultant) =>
 						!consultant.agencies?.length ||
 						consultant.agencies.some(
-							(agency) => agency.id === selectedAgency
+							(agency) => agency.id === circleAgency
 						)
 				);
 				const unique = ofAgency.reduce((acc, consultant) => {
@@ -581,8 +591,13 @@ const CreateConversationFlow = ({
 				}, [] as Consultant[]);
 				setAvailableConsultants(unique);
 			})
-			.catch(() => setAvailableConsultants([]));
-	}, [availability.circle, selectedAgency, step, userData?.userId]);
+			.catch(() => {
+				if (!cancelled) setAvailableConsultants([]);
+			});
+		return () => {
+			cancelled = true;
+		};
+	}, [availability.circle, circleAgency, step, userData?.userId]);
 
 	// People for the internal card: only colleagues inside the recipient scope
 	// of the Träger (#1772), without the current user. Every load gets a
@@ -673,14 +688,23 @@ const CreateConversationFlow = ({
 	// Only the topics this counselling centre offers (see agencyTopics).
 	const topicOptions = useMemo(
 		() =>
-			filterTopicsForAgencies(topics, agencies, selectedAgency).map(
+			filterTopicsForAgencies(topics, agencies, circleAgency).map(
 				(topic) => ({
 					value: topic.name,
 					label: topic.name
 				})
 			),
-		[agencies, selectedAgency, topics]
+		[agencies, circleAgency, topics]
 	);
+
+	const pickerTopic = topicOptions.some(
+		({ value }) => value === requestedTopic
+	)
+		? requestedTopic
+		: '';
+	useEffect(() => {
+		if (!pickerTopic && requestedTopic) setPickerTopic('');
+	}, [pickerTopic, requestedTopic]);
 
 	const { surfaceRef, onInput, discardDialog } = useCreateViewExit({
 		hasExtraInput: () =>
@@ -780,6 +804,7 @@ const CreateConversationFlow = ({
 	};
 
 	const openCircleSettings = () => {
+		setPickedOnCard(true);
 		setCirclePrefill(pickerTopic ? { topic: pickerTopic } : undefined);
 		chooseFormat('circle');
 	};
@@ -853,7 +878,17 @@ const CreateConversationFlow = ({
 				<br />
 				{translate('groupChat.circle.cardText')}
 			</p>
-			<div className="conversationCreate__cardActions">
+			<div
+				data-tour-target="groupchat-topic-picker"
+				className="conversationCreate__cardActions conversationCreate__cardActions--circle"
+			>
+				<CircleAgencyPicker
+					id="pickerAgencyButton"
+					agencyOptions={agencyOptionsFor('circle')}
+					selectedAgency={circleAgency}
+					onAgencyChange={setCircleChoice}
+					onOpen={() => closeTopicMenu(false)}
+				/>
 				{topicsLoadFailed ? (
 					<p role="alert" className="conversationCreate__error">
 						{translate('groupChat.loadError.topics')}
@@ -865,7 +900,6 @@ const CreateConversationFlow = ({
 					<>
 						<SplitButton
 							ref={pickerSplitButtonRef}
-							tourTarget="groupchat-topic-picker"
 							fullWidth
 							icon={<TopicIcon filled={Boolean(pickerTopic)} />}
 							label={
@@ -873,6 +907,7 @@ const CreateConversationFlow = ({
 								translate('groupChat.circle.topicLabel')
 							}
 							id="pickerTopicButton"
+							disabled={circleAgency === null}
 							variant={
 								pickerTopicMenuOpen
 									? 'elevated'
@@ -1008,7 +1043,11 @@ const CreateConversationFlow = ({
 										'groupChat.circle.cardHeadline'
 									)}
 									image={getTopicCardArtwork(null)}
-									onSelect={() => chooseFormat('circle')}
+									onSelect={() => {
+										setPickedOnCard(false);
+										setCirclePrefill(undefined);
+										chooseFormat('circle');
+									}}
 									data-cy="format-choose-circle"
 								/>
 							)}
@@ -1039,9 +1078,13 @@ const CreateConversationFlow = ({
 
 	const circleForm = (
 		<CircleSettingsView
-			agencyOptions={agencyOptionsFor('circle')}
-			selectedAgency={selectedAgency}
-			onAgencyChange={setSelectedAgency}
+			agencyOptions={
+				pickedOnCard && circleAgency !== null
+					? []
+					: agencyOptionsFor('circle')
+			}
+			selectedAgency={circleAgency}
+			onAgencyChange={setCircleChoice}
 			activeLanguages={activeLanguages}
 			translationAvailable={isGroupChatTranslationAvailable(tenantData)}
 			prefill={

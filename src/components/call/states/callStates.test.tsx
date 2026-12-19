@@ -259,3 +259,23 @@ describe('call states (FE#1904)', () => {
 		expect(screen.queryByRole('menuitem', { name: /video/i })).toBeNull();
 	});
 });
+
+it('uses the chat circle name and icon rather than the generic group fallback', () => {
+	renderIn(
+		<MinimizedCallDock
+			party={{ name: 'Group call' }}
+			isGroup
+			isCircle
+			elapsedSeconds={70}
+			isMuted
+			onToggleMute={vi.fn()}
+			onHangUp={vi.fn()}
+			onExpand={vi.fn()}
+		/>
+	);
+	expect(screen.getByText('Circle')).toBeTruthy();
+	expect(screen.getByRole('region').getAttribute('aria-label')).toContain(
+		'Circle'
+	);
+	expect(document.querySelector('.minimized-call-dock__circle')).toBeTruthy();
+});

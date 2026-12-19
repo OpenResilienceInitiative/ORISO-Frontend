@@ -129,9 +129,14 @@ const expectProgress = async (canvasElement: HTMLElement, fill: number) =>
 /** A retry is clickable, but its bar stays empty: nothing has been checked. */
 const expectRetryNotProgress = async (canvasElement: HTMLElement) => {
 	const button = gate(canvasElement);
+	expect(button).toHaveAttribute('data-cy-state', 'retry');
+	await expect(
+		button.querySelector('[data-cy="handover-gate-track"]')
+	).toBeNull();
 	expect(button).toBeEnabled();
-	const fill = button.querySelector<HTMLElement>('[aria-hidden]')!;
-	expect(parseFloat(getComputedStyle(fill).width)).toBe(0);
+	expect(
+		button.parentElement!.querySelector('progress, [role=progressbar]')
+	).toBeNull();
 };
 
 /* ---------- Video ---------- */
@@ -1326,5 +1331,44 @@ export const LiveRetryAfterDenied: Story = {
 		await userEvent.click(gate(canvasElement));
 		await expect(await canvas.findByTestId('voice-check')).toBeVisible();
 		await expectWaitingRoomLayout(canvasElement);
+	}
+};
+
+export const AudioGateHint: Story = {
+	name: 'Audio · Mikrofonhinweis beim Beitritt',
+	globals: phone390Globals,
+	args: {
+		...base,
+		modality: 'audio',
+		signedIn: true,
+		micLevel: 0,
+		onJoin: fn(),
+		closing: null
+	},
+	play: async ({ canvasElement, args }) => {
+		const button = gate(canvasElement);
+		expect(button).toHaveAttribute('aria-disabled', 'true');
+		button.focus();
+		await userEvent.keyboard('{Enter}');
+		expect(
+			await within(button).findByText('Bitte sagen Sie kurz etwas.')
+		).toBeVisible();
+		expect(button).toHaveTextContent('Fast geschafft!');
+		expect(args.onJoin).not.toHaveBeenCalled();
+	}
+};
+export const AudioGateContinue: Story = {
+	...AudioGateHint,
+	name: 'Audio · mit ausgeschaltetem Mikrofon fortfahren',
+	play: async (context) => {
+		await AudioGateHint.play!(context);
+		const { canvasElement, canvas, args } = context;
+		const button = gate(canvasElement);
+		await userEvent.click(canvas.getByTestId('toggle-mic'));
+		await waitFor(() =>
+			expect(button).toHaveAttribute('data-cy-state', 'ready')
+		);
+		expect(button).not.toHaveTextContent('Fast geschafft!');
+		expect(args.onJoin).not.toHaveBeenCalled();
 	}
 };

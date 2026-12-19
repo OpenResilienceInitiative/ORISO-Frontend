@@ -6,6 +6,7 @@ import Popper from '@mui/material/Popper';
 import LockIcon from '@mui/icons-material/Lock';
 import MoreVertIcon from '@mui/icons-material/MoreVert';
 import OpenWithIcon from '@mui/icons-material/OpenWith';
+import circleIcon from '../../../resources/img/icons/chatroom/self_help_group_200_32.svg';
 import GroupsIcon from '@mui/icons-material/Groups';
 import PersonIcon from '@mui/icons-material/Person';
 import { UserAvatar } from '../../message/UserAvatar';
@@ -32,6 +33,7 @@ export interface MinimizedCallDockProps {
 	party: Pick<CallParty, 'name'> & Partial<Pick<CallParty, 'avatar'>>;
 	/** A group call: the neutral glyph shows a group. */
 	isGroup?: boolean;
+	isCircle?: boolean;
 	/** Seconds since the call began; the caller owns the clock. */
 	elapsedSeconds: number;
 	isMuted: boolean;
@@ -76,7 +78,8 @@ export const formatCallDuration = (totalSeconds: number): string => {
  * its host, nothing else — and, on the narrowest phones, the way back.
  */
 export const MinimizedCallDock: React.FC<MinimizedCallDockProps> = ({
-	party,
+	party: originalParty,
+	isCircle,
 	isGroup,
 	elapsedSeconds,
 	isMuted,
@@ -94,6 +97,12 @@ export const MinimizedCallDock: React.FC<MinimizedCallDockProps> = ({
 	positionKey
 }) => {
 	const { t } = useTranslation();
+	const party = isCircle
+		? {
+				name: t('sessionList.item.sessionType.selfHelp'),
+				avatar: undefined
+			}
+		: originalParty;
 	useRegisterFloatingSurface('call-dock');
 	const duration = formatCallDuration(elapsedSeconds);
 	const menuId = React.useId();
@@ -187,8 +196,28 @@ export const MinimizedCallDock: React.FC<MinimizedCallDockProps> = ({
 							<UserAvatar {...party.avatar} size={40} />
 						) : (
 							<span className="minimized-call-dock__glyph">
-								{avatarIcon ??
-									(isGroup ? <GroupsIcon /> : <PersonIcon />)}
+								{isCircle ? (
+									<span
+										aria-hidden="true"
+										className="minimized-call-dock__circle"
+										style={{
+											width: 26,
+											height: 26,
+											backgroundColor: 'currentColor',
+											mask:
+												'url("' +
+												circleIcon +
+												'") center / contain no-repeat',
+											WebkitMask:
+												'url("' +
+												circleIcon +
+												'") center / contain no-repeat'
+										}}
+									/>
+								) : (
+									(avatarIcon ??
+									(isGroup ? <GroupsIcon /> : <PersonIcon />))
+								)}
 							</span>
 						)}
 					</span>
