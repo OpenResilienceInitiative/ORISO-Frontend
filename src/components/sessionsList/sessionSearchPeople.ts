@@ -604,9 +604,9 @@ export function buildSearchPeopleResults(
 						UNKNOWN_AVATAR_SEED,
 					// ORISO-Admin#1527: a picture of the geometry or persons
 					// set is not in the User-ID; the row shows the stored one.
-					...(raw.user.avatarId
-						? { avatar: { avatarId: raw.user.avatarId } }
-						: {}),
+					avatar: raw.user.avatarId
+						? { avatarId: raw.user.avatarId }
+						: undefined,
 					sessionKeys: [],
 					searchText: ''
 				}),

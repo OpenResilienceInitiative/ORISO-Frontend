@@ -117,8 +117,11 @@ export const ASKER_PICTURE_SAVE_WAIT_MS = 5_000;
  * which is no reason to keep anybody out of the app, and a stalled request
  * must not hold the person on the form. A save that lands later still counts.
  */
+/** Stores an avatar id on the signed-in account. */
+export type SaveAskerPicture = (avatarId: string) => Promise<void>;
+
 export const keepAskerPicture = async (
-	save: (avatarId: string) => Promise<unknown>,
+	save: SaveAskerPicture,
 	avatarId: string | null | undefined,
 	waitMs: number = ASKER_PICTURE_SAVE_WAIT_MS
 ): Promise<void> => {

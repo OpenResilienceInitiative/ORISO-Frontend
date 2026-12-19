@@ -54,7 +54,10 @@ import { apiPatchUserData } from '../../api/apiPatchUserData';
 import { apiGetUserData } from '../../api/apiGetUserData';
 import { FETCH_ERRORS } from '../../api/fetchData';
 import { avatarIdOfFile, ownAskerAvatar } from '../../utils/avatarChoice';
-import { keepAskerPicture } from '../../utils/askerSetPicture';
+import {
+	keepAskerPicture,
+	type SaveAskerPicture
+} from '../../utils/askerSetPicture';
 import type { Pseudonym } from '../../utils/anonName/engine';
 import {
 	chosenDeviceLabel,
@@ -84,7 +87,7 @@ export interface DirectLinkCallEntryDeps {
 	cancelKnock: typeof apiCancelOwnCallKnock;
 	knockPollMs?: number;
 	/** Stores the animal picked on this page on the new account (FE#2209). */
-	saveAvatar: (avatarId: string) => Promise<unknown>;
+	saveAvatar: SaveAskerPicture;
 	mediaDevices?: MediaDevices;
 }
 
