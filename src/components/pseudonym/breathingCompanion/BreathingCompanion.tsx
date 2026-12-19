@@ -790,10 +790,10 @@ export default function BreathingCompanion({
 	   per phase, whoever asks first. */
 	const tonesRef = React.useRef(phaseTones);
 	tonesRef.current = phaseTones;
+	// The same phase keeps its key in both modes, so switching between the
+	// autopilot and the guest's own rhythm mid-phase rings no second tone.
 	function phaseKey(state: Journey) {
-		return state.manual
-			? `manual-${state.segment.start}-${state.phase}`
-			: `auto-${state.segment.start}`;
+		return `${state.segment.start}-${state.phase}`;
 	}
 	function chime(phase: Phase, key: string) {
 		if (

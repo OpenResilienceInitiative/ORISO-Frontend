@@ -148,13 +148,14 @@ vi.mock('react-joyride', async () => {
 	return {
 		...actual,
 		Joyride: (props: any) => {
-			joyride = props;
-			useEffect(
-				() => () => {
+			// A render can be discarded. Publish steps in the same effect phase
+			// as the adapter’s click listener.
+			useEffect(() => {
+				joyride = props;
+				return () => {
 					joyride = null;
-				},
-				[]
-			);
+				};
+			}, [props]);
 			return null;
 		}
 	};

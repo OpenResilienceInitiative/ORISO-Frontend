@@ -843,6 +843,42 @@ describe('chatTransportService team attachment notifications', () => {
 		expect(notify).not.toHaveBeenCalled();
 	});
 
+	it('passes the account check to Matrix and keeps it out of the notification', async () => {
+		const sendFileMessage = vi
+			.fn()
+			.mockResolvedValue({ event_id: '$file' });
+		setMatrixClientServiceRef({ sendFileMessage } as any);
+		const canSend = () => true;
+		const notify = vi.fn().mockResolvedValue({});
+		await chatTransportService.sendFileMessage(
+			ROOM_ID,
+			new File(['x'], 'note.txt'),
+			{ canSend, postMessageEventNotification: notify }
+		);
+		expect(sendFileMessage.mock.calls[0][2].canSend).toBe(canSend);
+		expect(notify).toHaveBeenCalledTimes(1);
+		expect(notify.mock.calls[0][0]).not.toHaveProperty('canSend');
+	});
+
+	it('keeps the receipt but skips follow-up work after a login change in flight', async () => {
+		let current = true;
+		const sendFileMessage = vi.fn(async () => {
+			current = false;
+			return { event_id: '$accepted' };
+		});
+		setMatrixClientServiceRef({ sendFileMessage } as any);
+		const notify = vi.fn().mockResolvedValue({});
+		await expect(
+			chatTransportService.sendFileMessage(
+				ROOM_ID,
+				new File(['x'], 'note.txt'),
+				{ canSend: () => current, postMessageEventNotification: notify }
+			)
+		).resolves.toEqual({ event_id: '$accepted' });
+		expect(sendFileMessage).toHaveBeenCalledOnce();
+		expect(notify).not.toHaveBeenCalled();
+	});
+
 	it('marks an attachment sent in the team room as teamDiscussion', async () => {
 		const postNotification = vi.fn(() => Promise.resolve({}));
 		setMatrixClientServiceRef({

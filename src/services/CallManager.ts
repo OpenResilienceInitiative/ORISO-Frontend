@@ -173,9 +173,6 @@ class CallManager {
 					return args;
 				})
 		);
-		// console.log("═══════════════════════════════════════════════");
-		// console.log("📞 CallManager initialized (singleton)");
-		// console.log("═══════════════════════════════════════════════");
 	}
 
 	public static getInstance(): CallManager {
@@ -190,12 +187,10 @@ class CallManager {
 	 */
 	public subscribe(listener: CallStateChangeListener): () => void {
 		this.listeners.add(listener);
-		// console.log(`📡 CallManager: Added listener (total: ${this.listeners.size})`);
 
 		// Return unsubscribe function
 		return () => {
 			this.listeners.delete(listener);
-			// console.log(`📡 CallManager: Removed listener (total: ${this.listeners.size})`);
 		};
 	}
 
@@ -203,9 +198,6 @@ class CallManager {
 	 * Notify all listeners of state change
 	 */
 	private notifyListeners(): void {
-		// console.log(`🔔 CallManager: Notifying ${this.listeners.size} listener(s)`);
-		// console.log(`   Current call state:`, this.currentCall);
-
 		this.listeners.forEach((listener) => {
 			try {
 				listener(this.currentCall);
@@ -580,13 +572,7 @@ class CallManager {
 		) {
 			return this.pendingStart.done ?? Promise.resolve(false);
 		}
-		// console.log("═══════════════════════════════════════════════");
-		// console.log("🚀 CallManager.startCall()");
 		this.pendingJoin = null;
-		// console.log("═══════════════════════════════════════════════");
-		// console.log("   Room ID:", roomId);
-		// console.log("   Is Video:", isVideo);
-		// console.log("   Force Group:", forceIsGroup);
 
 		if (
 			this.currentCall?.usesElementCall &&
@@ -644,7 +630,6 @@ class CallManager {
 		}
 
 		if (this.currentCall) {
-			// console.warn("⚠️  Already have an active call, cleaning up first...");
 			// A start whose invitation is not out yet sends no hangup here: its
 			// own path ends the invitation once it lands (#2882).
 			this.endCall(!this.isUnannouncedStart());
@@ -664,11 +649,9 @@ class CallManager {
 			try {
 				const matrixClientService = getMatrixClientService();
 				const client = matrixClientService?.getClient?.();
-				// console.log(`   Matrix client available: ${!!client}`);
 
 				if (client) {
 					const room = client.getRoom(roomId);
-					// console.log(`   Room found: ${!!room}`);
 
 					if (room) {
 						const allMembers = room.getJoinedMembers();
@@ -695,10 +678,6 @@ class CallManager {
 
 						// 1-on-1 = 2 members (consultant + asker), group = more than 2
 						isGroup = activeMemberCount > 2;
-
-						// console.log(`   ✅ Room member count: ${memberCount} (active: ${activeMemberCount})`);
-						// console.log(`   ✅ Joined members:`, allMembers.map(m => m.userId));
-						// console.log(`   ✅ Is group call (auto-detected): ${isGroup}`);
 					} else {
 						// console.warn(`   ⚠️  Room not found in Matrix client! RoomId: ${roomId}`);
 					}
@@ -795,9 +774,6 @@ class CallManager {
 				signalRoomId: isGroup ? roomId : roomId,
 				invitationPending: true
 			};
-
-			// console.log("✅ Outgoing call created:", this.currentCall);
-			// console.log("═══════════════════════════════════════════════");
 
 			// Make sure the Element Call room allows membership events from
 			// regular users (matches Element Call's own room creation).
@@ -1011,7 +987,6 @@ class CallManager {
 				if (this.pendingStart !== start) return false;
 				const sameAccount = this.currentAccount() === start.startedBy;
 				if (sameAccount) {
-					// console.error("❌ Error while starting call:", err);
 					// A client that never got ready has no words of its own for
 					// the person; its message is English for the log.
 					(options?.notify ?? alert)(
@@ -1191,8 +1166,6 @@ class CallManager {
 		// #2170: the room name is the call's title, and it used to be
 		// `Group call for <session room id>`, a cryptic code on both screens.
 		const name = callRoomName({ directLinkName: roomName });
-
-		// console.log("🔧 Creating dedicated Element Call room for group call, source room:", sourceRoomId);
 
 		// The call room used to be created with `preset: 'public_chat'`, which
 		// sets `join_rule: public` — anyone who learned the room id could join a
@@ -1424,14 +1397,12 @@ class CallManager {
 			const client = matrixClientService?.getClient?.();
 
 			if (!client) {
-				// console.warn("⚠️  Matrix client not available, cannot adjust power levels for group call");
 				return;
 			}
 			assertMatrixRoomEncrypted(client, roomId);
 
 			const room = client.getRoom(roomId);
 			if (!room) {
-				// console.warn("⚠️  Room not found when trying to adjust power levels for group call:", roomId);
 				return;
 			}
 
@@ -1450,7 +1421,6 @@ class CallManager {
 
 			// If it's already open enough, nothing to do.
 			if (currentLevelForCallMember === 0) {
-				// console.log("✅ Group call permissions already allow org.matrix.msc3401.call.member at level 0");
 				return;
 			}
 
@@ -1478,7 +1448,6 @@ class CallManager {
 				updatedContent,
 				''
 			);
-			// console.log("✅ Updated power levels for group call room:", roomId);
 		} catch (error) {
 			// console.error("❌ Error while updating group call room power levels:", error);
 		}
@@ -1706,16 +1675,9 @@ class CallManager {
 		signallingRoomId?: string,
 		usesElementCall: boolean = false
 	): void {
-		// console.log("═══════════════════════════════════════════════");
-		// console.log("📞 CallManager.receiveCall()");
-		// console.log("═══════════════════════════════════════════════");
-		// console.log("   Call ID:", callId);
-		// console.log("   Call Room ID:", callRoomId);
 		if (signallingRoomId && signallingRoomId !== callRoomId) {
 			// console.log("   Signalling Room ID:", signallingRoomId);
 		}
-		// console.log("   Is Video:", isVideo);
-		// console.log("   Caller:", callerUserId);
 
 		// A left group call is retained only so the same room can be reopened from
 		// its own conversation. It must not make the client busy for a different
@@ -1764,9 +1726,6 @@ class CallManager {
 			signalRoomId: signallingRoomId || callRoomId
 		};
 
-		// console.log("✅ Incoming call created:", this.currentCall);
-		// console.log("═══════════════════════════════════════════════");
-
 		this.notifyListeners();
 	}
 
@@ -1807,25 +1766,16 @@ class CallManager {
 	 * Answer the current incoming call
 	 */
 	public answerCall(): void {
-		// console.log("═══════════════════════════════════════════════");
-		// console.log("✅ CallManager.answerCall()");
-		// console.log("═══════════════════════════════════════════════");
-
 		if (!this.currentCall) {
-			// console.error("❌ No call to answer!");
 			return;
 		}
 
 		if (!this.currentCall.isIncoming) {
-			// console.error("❌ Cannot answer outgoing call!");
 			return;
 		}
 
 		this.currentCall.state = 'connecting';
 		this.settle(this.currentCall);
-
-		// console.log("✅ Call state changed to connecting");
-		// console.log("═══════════════════════════════════════════════");
 
 		this.notifyListeners();
 	}
@@ -1878,12 +1828,7 @@ class CallManager {
 	 * Reject the current incoming call
 	 */
 	public rejectCall(): void {
-		// console.log("═══════════════════════════════════════════════");
-		// console.log("❌ CallManager.rejectCall()");
-		// console.log("═══════════════════════════════════════════════");
-
 		if (!this.currentCall) {
-			// console.error("❌ No call to reject!");
 			return;
 		}
 
@@ -1897,7 +1842,6 @@ class CallManager {
 		}
 
 		if (rejectedCall.matrixCall) {
-			// console.log("📞 Rejecting Matrix call object...");
 			try {
 				(rejectedCall.matrixCall as any).reject();
 			} catch (err) {
@@ -1908,9 +1852,6 @@ class CallManager {
 		// Warm-up / orphaned capture from the session click handler
 		releaseAllCallWarmupStreams();
 		this.promoteWaitingCall();
-
-		// console.log("✅ Call rejected and cleared");
-		// console.log("═══════════════════════════════════════════════");
 
 		this.notifyListeners();
 	}
@@ -2132,31 +2073,19 @@ class CallManager {
 	 * Attach Matrix call object to current call
 	 */
 	public setMatrixCall(matrixCall: MatrixCall): void {
-		// console.log("═══════════════════════════════════════════════");
-		// console.log("🔗 CallManager.setMatrixCall()");
-		// console.log("═══════════════════════════════════════════════");
-
 		if (!this.currentCall) {
-			// console.error("❌ No current call to attach Matrix call to!");
 			return;
 		}
 
 		this.currentCall.matrixCall = matrixCall;
 		this.currentCall.state = 'connected';
 
-		// console.log("✅ Matrix call object attached");
-		// console.log("✅ Call state changed to connected");
-		// console.log("═══════════════════════════════════════════════");
-
 		// Set up state change listener on Matrix call
 		(matrixCall as any).on('state', (newState: string) => {
-			// console.log(`📞 Matrix call state changed: ${newState}`);
-
 			if (
 				newState === 'ended' &&
 				this.currentCall?.matrixCall === matrixCall
 			) {
-				// console.log("📴 Matrix call ended, cleaning up...");
 				this.endCall();
 			}
 		});

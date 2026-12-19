@@ -251,6 +251,22 @@ describe('composer outside its conversation (#1824: Activity Timeline preview)',
 		);
 	});
 
+	// Follow-up to the #3002 review: a direct-link or invite-link account
+	// registers with postcode 00000. Without a conversationType its normal
+	// case is not a live chat, so it is re-opened like any other case.
+	it('re-opens an archived registered case with the 00000 postcode', async () => {
+		render(
+			<Composer
+				status={STATUS_ARCHIVED}
+				item={{ conversationType: undefined, postcode: '00000' }}
+			/>
+		);
+		await submit('<p>Hallo</p>');
+		await waitFor(() =>
+			expect(api.apiPutDearchive).toHaveBeenCalledWith(13)
+		);
+	});
+
 	// Frank, 11 Dec 2026: an archived live chat stays ended and read-only. A
 	// tab that already knows it is archived must not re-open it.
 	describe('an archived live chat', () => {
@@ -264,9 +280,15 @@ describe('composer outside its conversation (#1824: Activity Timeline preview)',
 			],
 			[
 				// The same rule as isArchivedOnServer: a postcode-0 case
-				// counts as a live chat there, so it is not re-opened here.
+				// without a registration type counts as a live chat there, so
+				// it is not re-opened here. An explicit REGISTERED beats the
+				// postcode (direct-link and invite-link accounts use 00000).
 				'the postcode of a guest',
-				{ conversationType: undefined, postcode: 0 }
+				{
+					conversationType: undefined,
+					registrationType: undefined,
+					postcode: 0
+				}
 			]
 		])(
 			'is neither re-opened nor written to (known from %s)',

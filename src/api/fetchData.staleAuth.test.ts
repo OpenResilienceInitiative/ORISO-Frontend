@@ -30,10 +30,15 @@ const setPathname = (pathname: string) => {
 class TestRequest {
 	url: string;
 	headers: Headers;
+	signal: AbortSignal;
 
-	constructor(url: string, init: { headers?: HeadersInit } = {}) {
+	constructor(
+		url: string,
+		init: { headers?: HeadersInit; signal: AbortSignal }
+	) {
 		this.url = url;
 		this.headers = new Headers(init.headers);
+		this.signal = init.signal;
 	}
 }
 
@@ -52,6 +57,110 @@ afterEach(() => {
 	document.cookie = 'keycloak=; expires=Thu, 01 Jan 1970 00:00:00 GMT';
 	vi.unstubAllGlobals();
 	vi.clearAllMocks();
+});
+
+describe('fetchData with a long-lived list controller', () => {
+	const read = (signal: AbortSignal, method = FETCH_METHODS.GET) =>
+		fetchData({
+			method,
+			signal,
+			url: 'https://api.test.local/service/users/sessions/room',
+			timeout: 100,
+			responseHandling: [
+				FETCH_ERRORS.EMPTY,
+				FETCH_ERRORS.CATCH_ALL_WITH_RESPONSE
+			]
+		});
+
+	beforeEach(() => {
+		vi.useFakeTimers();
+	});
+	afterEach(() => {
+		vi.useRealTimers();
+	});
+
+	it('detaches each finished read from the shared signal and cancels its timer', async () => {
+		const owner = new AbortController();
+		const calls: AbortSignal[] = [];
+		vi.stubGlobal('fetch', async ({ signal }: TestRequest) => {
+			calls.push(signal);
+			return Response.json({ sessions: [] });
+		});
+		for (let i = 0; i < 25; i++) await read(owner.signal);
+		expect(calls).toHaveLength(25);
+		owner.abort();
+		expect(calls.filter((signal) => signal.aborted)).toHaveLength(0);
+		expect(vi.getTimerCount()).toBe(0);
+	});
+
+	it.each(['network', 'json', 'denied', 'empty'])(
+		'releases a failed %s request',
+		async (kind) => {
+			const owner = new AbortController();
+			const transport = vi.fn(async (_req: TestRequest) => {
+				if (kind === 'network') throw new Error('Unavailable');
+				if (kind === 'json') return new Response('{');
+				return new Response(null, {
+					status: kind === 'empty' ? 204 : 403
+				});
+			});
+			vi.stubGlobal('fetch', transport);
+			await expect(read(owner.signal)).rejects.toBeDefined();
+			owner.abort();
+			expect(transport.mock.calls[0][0].signal.aborted).toBe(false);
+			expect(vi.getTimerCount()).toBe(0);
+		}
+	);
+
+	it('skips a request cancelled before it was submitted', async () => {
+		const owner = new AbortController();
+		owner.abort();
+		const transport = vi.fn(async () => Response.json({}));
+		vi.stubGlobal('fetch', transport);
+		await expect(read(owner.signal)).rejects.toThrow(FETCH_ERRORS.ABORT);
+		expect(transport).not.toHaveBeenCalled();
+		expect(vi.getTimerCount()).toBe(0);
+	});
+
+	it.each(['cancel', 'timeout'])(
+		'keeps %s active while reading JSON',
+		async (kind) => {
+			const owner = new AbortController();
+			const started = Promise.withResolvers<void>();
+			const decoded = Promise.withResolvers<unknown>();
+			const transport = vi.fn(async (_req: TestRequest) => ({
+				status: 200,
+				json: () => {
+					started.resolve();
+					return decoded.promise;
+				}
+			}));
+			vi.stubGlobal('fetch', transport);
+			const result = read(owner.signal);
+			await started.promise;
+			const child = transport.mock.calls[0][0].signal;
+			expect(child.aborted).toBe(false);
+			if (kind === 'cancel') owner.abort();
+			else await vi.advanceTimersByTimeAsync(100);
+			expect(child.aborted).toBe(true);
+			decoded.resolve({ sessions: [] });
+			await result;
+			expect(vi.getTimerCount()).toBe(0);
+		}
+	);
+
+	it('keeps caller cancellation available for an unread response body', async () => {
+		const owner = new AbortController();
+		const transport = vi.fn(
+			async (_req: TestRequest) => new Response('still streaming')
+		);
+		vi.stubGlobal('fetch', transport);
+		const result = await read(owner.signal, FETCH_METHODS.POST);
+		expect(result.bodyUsed).toBe(false);
+		owner.abort();
+		expect(transport.mock.calls[0][0].signal.aborted).toBe(true);
+		expect(vi.getTimerCount()).toBe(0);
+	});
 });
 
 describe('fetchData on a 401 with a stale token on a public auth route', () => {

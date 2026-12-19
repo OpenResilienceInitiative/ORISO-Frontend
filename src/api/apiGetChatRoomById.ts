@@ -4,7 +4,8 @@ import { ListItemInterface } from '../globalState/interfaces';
 
 export const apiGetChatRoomById = async (
 	chatId: number,
-	signal?: AbortSignal
+	signal?: AbortSignal,
+	isCurrentRequest?: () => boolean
 ): Promise<{ sessions: ListItemInterface[] }> => {
 	const url = `${endpoints.chatRoom}/${chatId}`;
 
@@ -12,6 +13,7 @@ export const apiGetChatRoomById = async (
 		url: url,
 		method: FETCH_METHODS.GET,
 		responseHandling: [FETCH_ERRORS.EMPTY],
+		...(isCurrentRequest && { isCurrentRequest }),
 		...(signal && { signal: signal })
 	});
 };
