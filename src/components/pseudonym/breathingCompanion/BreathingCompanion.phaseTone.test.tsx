@@ -6,7 +6,13 @@
  * to the browser's speech synthesis.
  */
 import React from 'react';
-import { render, screen, fireEvent, cleanup } from '@testing-library/react';
+import {
+	act,
+	render,
+	screen,
+	fireEvent,
+	cleanup
+} from '@testing-library/react';
 import {
 	afterEach,
 	beforeEach,
@@ -48,12 +54,23 @@ class FakeUtterance {
 }
 
 const speak = vi.fn();
+/** Animation frames the companion asked for, run by hand in a test. */
+let frames: FrameRequestCallback[] = [];
+const runFrame = (now: number) => {
+	const pending = frames;
+	frames = [];
+	act(() => pending.forEach((frame) => frame(now)));
+};
 
 beforeEach(() => {
 	speak.mockReset();
+	frames = [];
 	vi.stubGlobal('SpeechSynthesisUtterance', FakeUtterance);
-	// The breathing animation is not under test: keep its frame loop idle.
-	vi.stubGlobal('requestAnimationFrame', () => 1);
+	// The frame loop stays idle unless a test runs a frame by hand.
+	vi.stubGlobal('requestAnimationFrame', (frame: FrameRequestCallback) => {
+		frames.push(frame);
+		return frames.length;
+	});
 	vi.stubGlobal('cancelAnimationFrame', () => {});
 	// jsdom lays nothing out; the scene draws its wave from its measured
 	// size, so give it a real one.
@@ -146,8 +163,28 @@ describe('BreathingCompanion phase tones', () => {
 	it('ends a sounding tone when the companion closes', () => {
 		const { tones, calls } = player();
 		const view = startWithPhaseTones(tones);
+		// Starting a session already stops any earlier tone, so count only
+		// the stop that closing adds.
+		const stopsBefore = calls.filter((call) => call === 'stop').length;
 		view.unmount();
-		expect(calls).toContain('stop');
+		expect(calls.filter((call) => call === 'stop').length).toBe(
+			stopsBefore + 1
+		);
+	});
+
+	it('does not repeat the phase tone when the guest switches to their own rhythm mid-phase', () => {
+		const { tones, heard } = player();
+		startWithPhaseTones(tones);
+		runFrame(1000);
+		runFrame(1500);
+		expect(heard).toEqual([0]);
+
+		fireEvent.click(
+			screen.getByRole('button', { name: 'Zu meinem Rhythmus wechseln' })
+		);
+		runFrame(1600);
+
+		expect(heard).toEqual([0]);
 	});
 
 	it('offers no phase tones when the host hands in no player', () => {
