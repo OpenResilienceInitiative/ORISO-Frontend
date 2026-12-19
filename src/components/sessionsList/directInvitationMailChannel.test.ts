@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vite-plus/test';
 import {
-	isDirectLinkSession,
 	normalizeSessionToolbarChip,
 	sessionMatchesToolbar
 } from './sessionToolbarFilters';
@@ -47,21 +46,6 @@ describe('direct-invitation cases are Mail-Beratung (FE#2546)', () => {
 	const audio = row({ directLinkMedium: 'AUDIO' });
 	const chat = row({ directLinkMedium: 'CHAT' });
 	const mail = row();
-
-	it('still knows which conversations came in through a direct link', () => {
-		expect(isDirectLinkSession(video.raw)).toBe(true);
-		expect(isDirectLinkSession(chat.raw)).toBe(true);
-		expect(isDirectLinkSession(mail.raw)).toBe(false);
-		// A live chat never carries a direct-link origin, whatever a field says.
-		expect(
-			isDirectLinkSession(
-				row({
-					conversationType: 'LIVE_CHAT',
-					directLinkMedium: 'VIDEO'
-				}).raw
-			)
-		).toBe(false);
-	});
 
 	it('shows them under the Mail chip', () => {
 		expect(matches(video, 'nearby')).toBe(true);

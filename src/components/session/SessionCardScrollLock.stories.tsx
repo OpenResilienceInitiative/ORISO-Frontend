@@ -13,10 +13,8 @@ import '../enquiry/enquiry.styles';
 const hideEnquiryDecoration = `.enquiry__wrapper::after { display: none; }`;
 
 const Card = ({
-	legacyHidden = false,
 	host = 'session'
 }: {
-	legacyHidden?: boolean;
 	/** The first-message card (`.enquiry__wrapper`) shares the rule. */
 	host?: 'session' | 'enquiry';
 }) => (
@@ -25,7 +23,6 @@ const Card = ({
 		<div
 			className={host === 'enquiry' ? 'enquiry__wrapper' : 'session'}
 			data-testid="session-card"
-			// Restores the old `overflow: hidden` rule, to show the defect.
 			style={{
 				// The enquiry card paints a decorative circle that makes the
 				// contrast of its text undecidable for axe; the layout under test
@@ -35,8 +32,7 @@ const Card = ({
 					: {}),
 				height: 320,
 				width: '100%',
-				maxWidth: 480,
-				...(legacyHidden ? { overflow: 'hidden' } : {})
+				maxWidth: 480
 			}}
 		>
 			<div className="session__content" style={{ overflow: 'auto' }}>
@@ -107,14 +103,4 @@ export const EnquiryCardFocusDoesNotScroll: Story = {
 export const FocusDoesNotScrollTheCardPhone390: Story = {
 	globals: { viewport: { value: 'phone390' } },
 	play: focusKeepsCardStill
-};
-
-/** The defect before the fix: `overflow: hidden` lets focus scroll the card. */
-export const BeforeFixHiddenScrollsOnFocus: Story = {
-	args: { legacyHidden: true },
-	play: async ({ canvasElement }) => {
-		const card = within(canvasElement).getByTestId('session-card');
-		await userEvent.tab();
-		expect(card.scrollTop).toBeGreaterThan(0);
-	}
 };

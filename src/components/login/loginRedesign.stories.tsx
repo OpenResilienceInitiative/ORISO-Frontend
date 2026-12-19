@@ -797,18 +797,6 @@ export const ReencodePhone = reencodeStory(
 	}
 );
 
-export const ReencodeSlowMotion = reencodeStory(
-	'Anmelden — Zeichen in Zeitlupe',
-	'Die Zeichen viermal langsamer: Name und Passwort zuerst, dann die übrigen Wörter an zufälligen Stellen, zuletzt Icons, Feldränder und der Zeichenvorhang. Die Schritt-Wörter laufen in echter Zeit.',
-	{ holdMs: 15000, pace: 4 }
-);
-
-export const ReencodeLongWait = reencodeStory(
-	'Anmelden — lange Ladezeit',
-	'Die Anmeldung antwortet erst nach 20 Sekunden. Die Überschrift bleibt bei „Zugang prüfen“, weil der Server noch prüft. Ab und zu dreht eine ruhige Welle einige Zeichen, und die wenigen Strähnen ziehen weiter, bis die Antwort kommt.',
-	{ holdMs: 20000 }
-);
-
 export const ReencodeReducedMotion = reencodeStory(
 	'Anmelden — reduzierte Bewegung',
 	'Mit „Bewegung reduzieren“ bleiben Text und Feldinhalte stehen, ohne Zeichen und ohne Vorhang. Nur die Schritt-Wörter in Überschrift und Button wechseln, ohne Animation.',

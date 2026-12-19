@@ -107,7 +107,6 @@ vi.mock(
 vi.mock('../../resources/img/topics', async (importOriginal) => ({
 	...(await importOriginal<typeof import('../../resources/img/topics')>()),
 	getTopicCardImage: () => 'topic.png',
-	hasTopicCardImage: () => false,
 	topicSlug: (value: string) => value
 }));
 

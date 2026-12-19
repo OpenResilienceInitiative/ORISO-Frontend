@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test';
 import {
 	formatTeamArchiveDate,
-	isTeamPanelWritable,
 	isTeamRoomKnownEmpty,
 	isTeamRoomListed,
 	resolveTeamPanelNotice
@@ -53,16 +52,6 @@ describe('resolveTeamPanelNotice', () => {
 		expect(
 			resolveTeamPanelNotice({ status: 'OPEN', hasMessages: true })
 		).toBeNull();
-	});
-});
-
-describe('isTeamPanelWritable', () => {
-	it('is writable only while OPEN and not rejected', () => {
-		expect(isTeamPanelWritable('OPEN')).toBe(true);
-		expect(isTeamPanelWritable('OPEN', true)).toBe(false);
-		expect(isTeamPanelWritable('CLOSED')).toBe(false);
-		expect(isTeamPanelWritable('ARCHIVED')).toBe(false);
-		expect(isTeamPanelWritable(undefined)).toBe(false);
 	});
 });
 

@@ -115,8 +115,12 @@ RUN npm install -g npm@11.18.0 \
 # root (busybox, busybox-binsh, ssl_client), fixed in 1.37.0-r32. The base
 # image carries r31; the minimum versions take the fix from Alpine 3.24 and
 # fail the build if the repo lacks it.
-RUN apk add --no-cache --upgrade 'busybox>=1.37.0-r32' \
-	'busybox-binsh>=1.37.0-r32' 'ssl_client>=1.37.0-r32'
+#
+# CVE-2026-38754: BusyBox DoS via a heap overflow in ifsbreakup(), same
+# packages, fixed in 1.37.0-r33. The raised minimum also changes the layer key,
+# so a cached layer with r32 cannot be reused.
+RUN apk add --no-cache --upgrade 'busybox>=1.37.0-r33' \
+	'busybox-binsh>=1.37.0-r33' 'ssl_client>=1.37.0-r33'
 
 USER node
 WORKDIR /app

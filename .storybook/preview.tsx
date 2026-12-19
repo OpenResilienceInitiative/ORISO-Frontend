@@ -944,6 +944,9 @@ const preview: Preview = {
 		i18n,
 		a11y: {
 			options: {
+				// axe is never injected into a story's iframes, so it cannot check
+				// them. It only waits 500 ms per frame for an answer (#3016).
+				iframes: false,
 				runOnly: {
 					type: 'tag',
 					values: [
