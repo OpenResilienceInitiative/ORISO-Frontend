@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { Box } from '@mui/material';
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
+import { parse, renderedContrast } from '../../call/__storybook__/legibleText';
 import { Stage } from '../../stage/stage';
 import { GlobalComponentContext } from '../../../globalState/provider/GlobalComponentContext';
 import { AgencySpecificContext } from '../../../globalState';
@@ -526,6 +527,32 @@ export const VideoGuestPhoneEnglish: Story = {
 		await expect(preview.bottom).toBeLessThanOrEqual(
 			gate(canvasElement).getBoundingClientRect().top
 		);
+	}
+};
+
+export const SuggestAllContrast: Story = {
+	name: 'Video · Alle 3 · contrast during attention',
+	args: {
+		...base,
+		initialUsername: '',
+		modality: 'video',
+		initialMicHeard: true,
+		micLevel: 0.3
+	},
+	play: async ({ canvasElement, canvas }) => {
+		const all = await canvas.findByRole('button', { name: 'Alle 3' });
+		await userEvent.click(gate(canvasElement));
+		await expect(all).toHaveAttribute('data-attention', 'true');
+		await waitFor(() => {
+			const style = getComputedStyle(
+				all.querySelector('.registration-suggest-icon')!
+			);
+			expect(style.maskImage).not.toBe('none');
+			expect(style.backgroundColor).toBe(getComputedStyle(all).color);
+			expect(
+				renderedContrast(all, parse(style.backgroundColor)!)
+			).toBeGreaterThanOrEqual(3);
+		});
 	}
 };
 

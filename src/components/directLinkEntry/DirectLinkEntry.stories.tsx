@@ -133,6 +133,66 @@ const dialog = (canvasElement: HTMLElement) =>
 const callGuestRegister = fn();
 const callGuestOpen = fn();
 
+// The real CALL form, before AuthenticatedApp opens. A failed registration
+// must leave the consent and generated identity intact for the next press.
+export const SharedCallRegistrationFailure: Story = {
+	name: 'Running video call · retry after failed registration',
+	globals: phone390Globals,
+	beforeEach: () => installDirectLinkMockApi(),
+	render: () => (
+		<DirectLinkCallEntry
+			token="story-call"
+			modality="video"
+			context={{
+				linkKind: 'CALL',
+				tenantId: 1,
+				agencyId: 88,
+				consultingTypeId: 3,
+				topicId: null,
+				chatType: 'VIDEO',
+				guestAccountMode: 'TEMPORARY',
+				hidePasswordField: true
+			}}
+			deps={{
+				register: async () => {
+					throw new Response(null, { status: 503 });
+				},
+				mediaDevices: scriptedDevices()
+			}}
+		/>
+	),
+	play: async ({ canvasElement, canvas }) => {
+		const body = dialog(canvasElement);
+		await canvas.findByTestId('call-entry-room');
+		await userEvent.click(
+			await canvas.findByRole('button', {
+				name: 'Mikrofon',
+				pressed: true
+			})
+		);
+		// WaitingRoomBar remounts the footer when consent opens.
+		const gate = () =>
+			canvasElement.ownerDocument.querySelector<HTMLElement>(
+				'[data-cy="call-entry-gate"]'
+			)!;
+		await waitFor(() =>
+			expect(gate().getAttribute('data-cy-state')).toBe('ready')
+		);
+		await userEvent.click(gate());
+		const consent = await body.findByRole('checkbox');
+		await userEvent.click(consent);
+		await userEvent.click(gate());
+		const failure = await body.findByRole('alert');
+		await expect(within(failure).getAllByRole('button')).toHaveLength(1);
+		await userEvent.click(within(failure).getByRole('button'));
+		await expect(body.queryByRole('alert')).toBeNull();
+		await expect(consent).toBeChecked();
+		await userEvent.click(gate());
+		await expect(await body.findByRole('alert')).toBeVisible();
+		await expect(consent).toBeChecked();
+	}
+};
+
 export const CallGuestVideo: Story = {
 	name: '1 · Video link, no account: call entry creates it',
 	globals: desktop1440Globals,
