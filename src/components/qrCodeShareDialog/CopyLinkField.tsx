@@ -1,5 +1,6 @@
 import * as React from 'react';
-import { useEffect, useId, useState } from 'react';
+import { useId } from 'react';
+import { useCopiedFeedback } from '../../hooks/useCopiedFeedback';
 import { Button } from '@mui/material';
 import ContentCopyOutlinedIcon from '@mui/icons-material/ContentCopyOutlined';
 import CheckOutlinedIcon from '@mui/icons-material/CheckOutlined';
@@ -21,8 +22,6 @@ export interface CopyLinkFieldProps {
 	'data-testid'?: string;
 }
 
-const COPIED_MS = 2500;
-
 /**
  * A link people hand out, in one calm row: label, the full link (selectable,
  * wraps on narrow screens instead of being cut) and a "Kopieren" button that
@@ -39,22 +38,10 @@ export const CopyLinkField = ({
 	'data-testid': testId
 }: CopyLinkFieldProps) => {
 	const labelId = useId();
-	const [copied, setCopied] = useState(false);
+	const { copied: copiedKey, copy: markCopied } = useCopiedFeedback<'url'>();
+	const copied = copiedKey === 'url';
 
-	useEffect(() => {
-		if (!copied) return;
-		const timer = window.setTimeout(() => setCopied(false), COPIED_MS);
-		return () => window.clearTimeout(timer);
-	}, [copied]);
-
-	const copy = async () => {
-		try {
-			await onCopy(url);
-			setCopied(true);
-		} catch {
-			setCopied(false);
-		}
-	};
+	const copy = () => markCopied('url', () => onCopy(url));
 
 	return (
 		<div className="copyLinkField" data-testid={testId}>

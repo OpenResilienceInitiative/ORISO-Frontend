@@ -4,7 +4,11 @@ import { renderToString } from 'react-dom/server';
 import { useTranslation } from 'react-i18next';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, userEvent, waitFor, within } from 'storybook/test';
-import { generatePseudonym } from '../../utils/pseudonymGenerator';
+import {
+	generatePassword,
+	generatePseudonym
+} from '../../utils/pseudonymGenerator';
+import { allPasswordCriteriaPass } from '../registration/accountData/passwordRules';
 import { GlobalComponentContext } from '../../globalState/provider/GlobalComponentContext';
 import { AgencySpecificContext } from '../../globalState';
 import { LegalLinksContext } from '../../globalState/provider/LegalLinksProvider';
@@ -109,9 +113,49 @@ const rollFour = (): GuestName[] => {
 	return picked;
 };
 
-const Access = ({ slideIn = false }: { slideIn?: boolean }) => {
+/* #2988: the door's password, rolled with the names, the registration's
+   rule on "Zum Warteraum" — the same state the room keeps. */
+const useDoorPassword = (initial?: string) => {
+	const [password, setPassword] = React.useState(
+		() => initial ?? generatePassword()
+	);
+	const [attention, setAttention] = React.useState(false);
+	return {
+		password,
+		attention,
+		reroll: () => {
+			setPassword(generatePassword());
+			setAttention(false);
+		},
+		change: (next: string) => {
+			setPassword(next);
+			setAttention(false);
+		},
+		/* True when the door may go on. */
+		check: () => {
+			const ok = allPasswordCriteriaPass(password);
+			setAttention(!ok);
+			return ok;
+		}
+	};
+};
+
+/* A fixed, synthetic identity for the waiting-room stories. */
+const storyCredentials = {
+	username: 'katze_sam_4821',
+	password: 'Gerollt-Passwort-42'
+};
+
+const Access = ({
+	slideIn = false,
+	initialPassword
+}: {
+	slideIn?: boolean;
+	initialPassword?: string;
+}) => {
 	const [names, setNames] = React.useState(rollFour);
 	const [selected, setSelected] = React.useState(0);
+	const door = useDoorPassword(initialPassword);
 	const access = (
 		<LiveChatAccess
 			names={names}
@@ -120,8 +164,12 @@ const Access = ({ slideIn = false }: { slideIn?: boolean }) => {
 			onReroll={() => {
 				setNames(rollFour());
 				setSelected(0);
+				door.reroll();
 			}}
-			onContinue={() => undefined}
+			password={door.password}
+			onPasswordChange={door.change}
+			passwordAttention={door.attention}
+			onContinue={() => void door.check()}
 		/>
 	);
 	return (
@@ -135,13 +183,16 @@ const Waiting = ({
 	companionStart = false,
 	ahead = 3,
 	nobodyLive = false,
-	consentHtml: consentHtmlOverride
+	consentHtml: consentHtmlOverride,
+	credentialsOpenAtStart
 }: {
 	accepted?: boolean;
 	companionStart?: boolean;
 	ahead?: number;
 	nobodyLive?: boolean;
 	consentHtml?: string;
+	/** #2988: with the guest's credentials; open first when `true`. */
+	credentialsOpenAtStart?: boolean;
 }) => {
 	const defaultConsentHtml = useConsentHtml();
 	const consentHtml = consentHtmlOverride ?? defaultConsentHtml;
@@ -161,6 +212,12 @@ const Waiting = ({
 				nobodyLive={nobodyLive}
 				consentHtml={consentHtml}
 				companionStart={companionStart}
+				credentials={
+					credentialsOpenAtStart === undefined
+						? undefined
+						: storyCredentials
+				}
+				credentialsOpenAtStart={credentialsOpenAtStart}
 				onAccept={() => undefined}
 				onLeave={() => undefined}
 				onMailCounselling={() => undefined}
@@ -195,6 +252,7 @@ const DoorFlow = () => {
 	>('checking');
 	const [names, setNames] = React.useState(rollFour);
 	const [selected, setSelected] = React.useState(0);
+	const door = useDoorPassword();
 	React.useEffect(() => {
 		const next =
 			view === 'checking'
@@ -242,8 +300,14 @@ const DoorFlow = () => {
 						onReroll={() => {
 							setNames(rollFour());
 							setSelected(0);
+							door.reroll();
 						}}
-						onContinue={() => setView('checking')}
+						password={door.password}
+						onPasswordChange={door.change}
+						passwordAttention={door.attention}
+						onContinue={() => {
+							if (door.check()) setView('checking');
+						}}
 					/>
 				)}
 			</EntryRoomView>
@@ -286,7 +350,7 @@ export const StepAccess: StoryObj = {
 	name: 'A — Der Zugang',
 	render: () => <Access />,
 	parameters: full(
-		'Vier Namen statt einem Würfel (#1341): eine Radiogruppe, zentriert im weißen Bereich, der erste Name ist schon gewählt — wer nichts anfassen will, drückt einfach „Zum Warteraum". Am Telefon zwei nebeneinander, ab `lg` alle vier. Kein Träger im Header — der Link ist global. Kein Passwort: ein Zugang, der sich selbst löscht, braucht keins. „Neu würfeln" holt vier frische Namen, ohne Doppel, und wählt wieder den ersten. In der App: `apiPutSessionData` + `apiPatchUserData` mit dem GEWÄHLTEN Anzeigenamen, dann der Warteraum.'
+		'Vier Namen statt einem Würfel (#1341): eine Radiogruppe, zentriert im weißen Bereich, der erste Name ist schon gewählt — wer nichts anfassen will, drückt einfach „Zum Warteraum". Am Telefon zwei nebeneinander, ab `lg` alle vier. Kein Träger im Header — der Link ist global. Darunter Benutzername und Passwort, je mit Kopieren-Knopf (#2988, Frank 11.12.2026: eine Identität), damit der Gast nach der Abmeldung nach 15 Minuten wieder hineinkommt; das Passwort darf er durch ein eigenes ersetzen (Regel der Registrierung). „Neu würfeln" holt vier frische Namen, ohne Doppel, wählt wieder den ersten und würfelt ein neues Passwort. In der App: `apiPutSessionData` + `apiPatchUserData` mit dem GEWÄHLTEN Anzeigenamen, dann der Warteraum.'
 	)
 };
 export const StepAccessMobile: StoryObj = {
@@ -317,6 +381,36 @@ export const StepAccessSlidInMobile: StoryObj = {
 	play: async ({ canvasElement }) => expectWaitingRoomLayout(canvasElement),
 	parameters: { layout: 'fullscreen' }
 };
+/* #2988: a typed password that misses the registration's rule keeps
+   „Zum Warteraum" closed; the field turns red and the rule chips say which
+   rules are open. */
+export const StepAccessWeakPassword: StoryObj = {
+	globals: desktop1440Globals,
+	name: 'A — Der Zugang: eigenes Passwort zu schwach',
+	render: () => <Access slideIn initialPassword="kurz" />,
+	play: async ({ canvasElement }) => {
+		const doc = within(canvasElement.ownerDocument.body);
+		await userEvent.click(doc.getByTestId('registration-footer-primary'));
+		const field =
+			canvasElement.ownerDocument.querySelector<HTMLInputElement>(
+				'[data-cy="guest-credentials"] input[autocomplete="new-password"]'
+			);
+		await waitFor(() =>
+			expect(field?.getAttribute('aria-invalid')).toBe('true')
+		);
+		await expectWaitingRoomLayout(canvasElement);
+	},
+	parameters: full(
+		'Das Passwort „kurz" erfüllt die Regel der Registrierung nicht (16 Zeichen, Zahl, Groß-, Kleinbuchstabe, Sonderzeichen): „Zum Warteraum" löst nichts ein, das Feld wird rot und sagt warum, die Regel-Chips zeigen, was fehlt.'
+	)
+};
+export const StepAccessWeakPasswordMobile: StoryObj = {
+	globals: phone390Globals,
+	name: 'A — Der Zugang: eigenes Passwort zu schwach, mobil (390)',
+	render: () => <Access slideIn initialPassword="kurz" />,
+	play: async ({ canvasElement }) => expectWaitingRoomLayout(canvasElement),
+	parameters: { layout: 'fullscreen' }
+};
 export const StepWaiting: StoryObj = {
 	globals: desktop1440Globals,
 	name: 'B — Warteraum: wartet',
@@ -334,6 +428,42 @@ export const StepWaitingMobile: StoryObj = {
 	globals: phone375Globals,
 	render: () => <Waiting />,
 	parameters: { layout: 'fullscreen' }
+};
+/* #2988: a guest redeemed on arrival never saw the door. The waiting room
+   shows their User-ID and password first, each with a copy button; a quiet
+   „Zugangsdaten ausblenden" brings the cards back. */
+export const StepWaitingCredentials: StoryObj = {
+	globals: desktop1440Globals,
+	name: 'B — Warteraum: Zugangsdaten (ohne Tür eingelöst)',
+	render: () => <Waiting credentialsOpenAtStart />,
+	play: async ({ canvasElement }) => {
+		await expectWaitingRoomLayout(canvasElement);
+		await expect(
+			canvasElement.ownerDocument.querySelector(
+				'[data-cy="guest-credentials"]'
+			)
+		).not.toBeNull();
+	},
+	parameters: full(
+		'Ohne Tür eingelöst (`redeemWithRolledName`): Benutzername und Passwort stehen statt der Karten in der Mitte, je mit Kopieren-Knopf, darüber der Satz, warum man sie notiert. „Zugangsdaten ausblenden" in der ruhigen Zeile bringt die Karten zurück. Wer durch die Tür kam, sieht dort „Zugangsdaten anzeigen".'
+	)
+};
+export const StepWaitingCredentialsMobile: StoryObj = {
+	globals: phone390Globals,
+	name: 'B — Warteraum: Zugangsdaten, mobil (390)',
+	render: () => <Waiting credentialsOpenAtStart />,
+	play: async ({ canvasElement }) => expectWaitingRoomLayout(canvasElement),
+	parameters: { layout: 'fullscreen' }
+};
+export const StepWaitingCredentialsClosed: StoryObj = {
+	globals: desktop1440Globals,
+	name: 'B — Warteraum: Zugangsdaten zugeklappt (nach der Tür)',
+	render: () => <Waiting credentialsOpenAtStart={false} />,
+	play: async ({ canvasElement }) =>
+		expectWaitingRoomLayout(canvasElement, { cards: true }),
+	parameters: full(
+		'Nach der Tür: die Karten wie immer, in der ruhigen Zeile „Zugangsdaten anzeigen".'
+	)
 };
 /* #1270 — "Ich warte" with a session: nobody is live, and the room says so. */
 export const StepWaitingNobodyLive: StoryObj = {
