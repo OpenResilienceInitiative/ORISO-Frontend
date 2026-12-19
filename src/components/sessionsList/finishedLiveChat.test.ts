@@ -92,14 +92,10 @@ describe('a read-only live chat (open session)', () => {
 
 	it('is not an ordinary finished or archived case, nor a group', () => {
 		expect(
-			isReadOnlyLiveChat(
-				open(3, { conversationType: 'AGENCY_COUNSELLING' })
-			)
+			isReadOnlyLiveChat(open(3, { conversationType: 'AGENCY_COUNSELLING' }))
 		).toBe(false);
 		expect(
-			isReadOnlyLiveChat(
-				open(4, { conversationType: 'AGENCY_COUNSELLING' })
-			)
+			isReadOnlyLiveChat(open(4, { conversationType: 'AGENCY_COUNSELLING' }))
 		).toBe(false);
 		expect(isReadOnlyLiveChat(open(3, {}, { isGroup: true }))).toBe(false);
 		expect(isReadOnlyLiveChat(null)).toBe(false);
