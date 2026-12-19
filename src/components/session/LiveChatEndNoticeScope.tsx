@@ -15,6 +15,9 @@ interface TimelineMessage {
 	isEdited?: boolean;
 }
 
+/** Status 3 as the item's status type takes it (a literal, not a number). */
+const ENDED_STATUS: typeof STATUS_FINISHED = STATUS_FINISHED;
+
 const stampOf = (message: TimelineMessage): number => {
 	const stamp = Number(message?.messageTime);
 	return Number.isFinite(stamp) ? stamp : Number.NEGATIVE_INFINITY;
@@ -25,7 +28,7 @@ const stampOf = (message: TimelineMessage): number => {
  * stamps it with this browser's clock, not the server's.
  */
 const isLocalEcho = (message: TimelineMessage) =>
-	typeof message?._id === 'string' && message._id.startsWith('~');
+	message?._id?.startsWith('~') === true;
 
 /** The server's stamp of the newest message the server has. */
 export const newestServerStamp = (
@@ -145,7 +148,7 @@ export const LiveChatEndNoticeScope = ({
 							...activeSession,
 							item: {
 								...activeSession.item,
-								status: STATUS_FINISHED as typeof STATUS_FINISHED
+								status: ENDED_STATUS
 							}
 						}
 					},
