@@ -47,10 +47,12 @@ export const LiveChatEndedDialog = ({
 					onClick: () => {
 						if (signingOut) return;
 						setSigningOut(true);
+						// The account is deleted, so there is no recovery key to
+						// show (#1096 D5): forget the device without asking.
 						// A failed sign-out must not leave the button dead.
-						Promise.resolve(logout()).catch(() =>
-							setSigningOut(false)
-						);
+						Promise.resolve(
+							logout(true, undefined, undefined, 'forget')
+						).catch(() => setSigningOut(false));
 					},
 					primary: true,
 					disabled: signingOut

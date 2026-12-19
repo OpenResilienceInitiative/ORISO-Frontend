@@ -122,6 +122,13 @@ vi.mock('../auth/auth', () => ({
 	handleTokenRefresh: vi.fn().mockResolvedValue(undefined),
 	isTokenRefreshUnavailableError: () => false
 }));
+// #1096: no only-copy recovery key here, so sign-out goes straight on.
+vi.mock('../../services/logoutRecoveryKeyReview', () => ({
+	decideForgetDevice: vi.fn().mockResolvedValue('forget')
+}));
+vi.mock('../logout/LogoutRecoveryKeyDialog', () => ({
+	LogoutRecoveryKeyDialog: () => null
+}));
 vi.mock('../logout/logout', () => ({
 	logout: mocks.logout,
 	teardownLocalSession: mocks.localTeardown,
@@ -321,7 +328,10 @@ describe('authenticated shell sign-out', () => {
 					mocks.getAuthSubject.mockReturnValue('replacement-user');
 					window.dispatchEvent(new Event(AUTH_SESSION_CHANGE_EVENT));
 				});
-				expect(client.stopClient).toHaveBeenCalledTimes(1);
+				// Sign-out first checks for an unsaved recovery key (#1096).
+				await waitFor(() =>
+					expect(client.stopClient).toHaveBeenCalledTimes(1)
+				);
 				expect(client.removeAllListeners).toHaveBeenCalledTimes(1);
 			} finally {
 				await act(async () => crypto.resolve());
@@ -352,7 +362,7 @@ describe('authenticated shell sign-out', () => {
 				await screen.findByRole('button', { name: 'Sign out' })
 			);
 			expect(mocks.setMatrix).toHaveBeenCalledTimes(1);
-			expect(mocks.logout).toHaveBeenCalledTimes(1);
+			await waitFor(() => expect(mocks.logout).toHaveBeenCalledTimes(1));
 			expect(client.stopClient).not.toHaveBeenCalled();
 		} finally {
 			const service: MatrixClientService | undefined =
