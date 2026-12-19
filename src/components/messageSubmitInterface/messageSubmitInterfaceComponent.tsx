@@ -125,6 +125,7 @@ import {
 } from '../../globalState';
 import { useMatrixClient } from '../../globalState/context/MatrixClientContext';
 import { STATUS_ARCHIVED } from '../../globalState/interfaces';
+import { isReadOnlyLiveChat } from '../sessionsList/finishedLiveChat';
 import {
 	fetchAgencyConsultantList,
 	apiPutDearchive,
@@ -996,13 +997,17 @@ export const MessageSubmitInterfaceComponent = ({
 	// The same rule as isArchivedOnServer (getModality), so this tab and the
 	// server check never disagree on what may be re-opened.
 	const isArchivedLiveChat = isSessionArchived && isAnonymousChat;
+	// An ended live chat ("Chat beenden", status 3) is read-only the same
+	// way (Frank, 11 Dec 2026). A restored live chat comes back from the
+	// server as ended (status 3), so it stays read-only too.
+	const isEndedLiveChat = isReadOnlyLiveChat(activeSession);
 	// Notes to its supervision or team side room still go out (and never
 	// re-open it); only the chat with the guest itself is closed. The accent
 	// marks a side-room composer even before its room id has resolved.
 	const isSideRoomComposer =
 		Boolean(targetRoomId) || accent !== 'default' || teamDiscussion;
-	const blocksArchivedLiveChatSend =
-		isArchivedLiveChat && !isSideRoomComposer && !isSupervisor;
+	const blocksEndedLiveChatSend =
+		isEndedLiveChat && !isSideRoomComposer && !isSupervisor;
 	const currentChatType: 'anonymous' | 'oneOnOne' | 'group' | 'supervision' =
 		isSupervisor
 			? 'supervision'
@@ -1151,11 +1156,13 @@ export const MessageSubmitInterfaceComponent = ({
 			// TipTapComposer ignores a late echo of its own value.
 			React.startTransition(() => setComposerText(nextValue));
 			onDraftMessageChange(nextValue);
-			if (isTyping) {
+			// An ended live chat takes nothing from its client room's
+			// composer, not even the guest-visible typing signal.
+			if (isTyping && !blocksEndedLiveChatSend) {
 				isTyping(!getPlainTextFromComposerValue(nextValue).trim());
 			}
 		},
-		[isTyping, onDraftMessageChange]
+		[blocksEndedLiveChatSend, isTyping, onDraftMessageChange]
 	);
 
 	useEffect(() => {
@@ -1187,7 +1194,7 @@ export const MessageSubmitInterfaceComponent = ({
 	}, []);
 
 	useEffect(() => {
-		if (blocksArchivedLiveChatSend) {
+		if (blocksEndedLiveChatSend) {
 			// Everyone in the chat with the guest is told it has ended.
 			setActiveInfo(INFO_TYPES.ARCHIVED);
 		} else if (
@@ -1202,7 +1209,7 @@ export const MessageSubmitInterfaceComponent = ({
 			setActiveInfo(null);
 		}
 	}, [
-		blocksArchivedLiveChatSend,
+		blocksEndedLiveChatSend,
 		isArchivedLiveChat,
 		isConsultantAbsent,
 		isSessionArchived,
@@ -2348,8 +2355,9 @@ export const MessageSubmitInterfaceComponent = ({
 		if (uploadProgress || isRequestInProgress || dearchivingRef.current) {
 			return null;
 		}
-		if (blocksArchivedLiveChatSend) {
-			// An archived live chat is never re-opened and never written to.
+		if (blocksEndedLiveChatSend) {
+			// An ended or archived live chat is never re-opened and never
+			// written to.
 			// Say so on every attempt, before any other prompt, and end a
 			// running take so the microphone does not stay on.
 			if (isVoiceRecording) {
@@ -2494,7 +2502,7 @@ export const MessageSubmitInterfaceComponent = ({
 		activeSession.item.id,
 		attachmentRejection,
 		attachmentSelected,
-		blocksArchivedLiveChatSend,
+		blocksEndedLiveChatSend,
 		clearDraftMessage,
 		isArchivedLiveChat,
 		editingMessage,
@@ -2552,6 +2560,12 @@ export const MessageSubmitInterfaceComponent = ({
 		}
 
 		handledRetryRequestRef.current = retryRequest.requestId;
+		if (blocksEndedLiveChatSend && !retryRequest.isAside) {
+			// A retry is a send too: nothing goes into an ended live chat.
+			setActiveInfo(INFO_TYPES.ARCHIVED);
+			onRetrySettled?.(retryRequest.requestId);
+			return;
+		}
 		prepareAndSendMessage(retryRequest.message, retryRequest.failedSendId, {
 			transportMessage: retryRequest.transportMessage,
 			isAside: retryRequest.isAside,
@@ -2566,6 +2580,7 @@ export const MessageSubmitInterfaceComponent = ({
 			})
 			.finally(() => onRetrySettled?.(retryRequest.requestId));
 	}, [
+		blocksEndedLiveChatSend,
 		isRequestInProgress,
 		onRetrySettled,
 		prepareAndSendMessage,
@@ -2828,7 +2843,7 @@ export const MessageSubmitInterfaceComponent = ({
 		} else if (activeInfo === INFO_TYPES.ARCHIVED) {
 			// A live chat is never re-opened by a new message, so it must not
 			// promise that; it says the chat has ended.
-			infoData = isArchivedLiveChat
+			infoData = isEndedLiveChat
 				? {
 						isInfo: true,
 						infoHeadline: translate('liveChat.ended.title'),
@@ -2844,7 +2859,7 @@ export const MessageSubmitInterfaceComponent = ({
 		}
 
 		return infoData;
-	}, [activeInfo, activeSession, isArchivedLiveChat, translate, userData]);
+	}, [activeInfo, activeSession, isEndedLiveChat, translate, userData]);
 
 	const isSelfHelpGroup = getModality(activeSession) === Modality.SELF_HELP;
 	const sessionModality = getModality(activeSession);

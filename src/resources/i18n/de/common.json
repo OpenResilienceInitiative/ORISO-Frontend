@@ -278,7 +278,7 @@
 		"submitInfo": {
 			"headline": "Die Beratung ist archiviert.",
 			"message": "Sobald Sie oder der Ratsuchende eine Nachricht schreibt, wird der Nachrichtenverlauf automatisch wieder in die Liste der Ratsuchenden eingeordnet.",
-			"liveChatMessage": "Ein beendeter Live-Chat bleibt im Archiv lesbar. Neue Nachrichten sind nicht möglich."
+			"liveChatMessage": "Ein beendeter Live-Chat bleibt lesbar. Neue Nachrichten sind nicht möglich."
 		}
 	},
 	"attachments": {
