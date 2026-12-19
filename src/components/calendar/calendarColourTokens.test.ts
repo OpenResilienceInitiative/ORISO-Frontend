@@ -78,18 +78,18 @@ const bareHexDeclarations = (scss: string): string[] => {
 describe('calendar colour tokens (FE#2926)', () => {
 	it('tells a bare hex from a token fallback', () => {
 		expect(bareHexes('var(--m3-primary, #a5000a)')).toEqual([]);
-		expect(
-			bareHexes('var(--a, var(--m3-primary-fixed, #ffdad5))')
-		).toEqual([]);
+		expect(bareHexes('var(--a, var(--m3-primary-fixed, #ffdad5))')).toEqual(
+			[]
+		);
 		expect(
 			bareHexes(
 				'color-mix(in srgb, var(--m3-primary, #a5000a) 8%, transparent)'
 			)
 		).toEqual([]);
 		expect(bareHexes('0 0 0 1.5px #f4f2f2')).toEqual(['#f4f2f2']);
-		expect(bareHexes('color-mix(in srgb, #fff 8%, transparent)')).toEqual(
-			['#fff']
-		);
+		expect(bareHexes('color-mix(in srgb, #fff 8%, transparent)')).toEqual([
+			'#fff'
+		]);
 		expect(bareHexes('#{$i - 1}')).toEqual([]);
 	});
 
