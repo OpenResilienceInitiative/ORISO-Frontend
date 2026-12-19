@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { generatePseudonym } from './anonName/engine';
 import { avatarFilesOfSet } from './avatarSets';
 import {
+	askerIdentityInSet,
 	askerPictureToStore,
 	keepAskerPicture,
 	newAskerIdentity,
@@ -85,11 +86,14 @@ describe('asker picture from the admin-chosen set (ORISO-Admin#1527, slice 5)', 
 
 	it('a picture of the geometry or persons set is stored as its id', () => {
 		expect(
-			askerPictureToStore({
-				file: 'geometry-circle-2.svg',
-				bg: '#fff',
-				iconColor: '#000'
-			})
+			askerPictureToStore(
+				{
+					file: 'geometry-circle-2.svg',
+					bg: '#fff',
+					iconColor: '#000'
+				},
+				'geometry'
+			)
 		).toBe('geometry-circle-2');
 	});
 });
@@ -156,5 +160,25 @@ describe('every view shows the stored picture, not the animal of the User-ID', (
 			kind: 'animal',
 			file: 'person-1089458.svg'
 		});
+	});
+});
+
+describe('a draft from another set, restored under animals (CodeRabbit on #3052)', () => {
+	const shapeDraft = () => ({
+		...generatePseudonym('de'),
+		avatar: { file: 'geometry-circle-2.svg', bg: '#fff', iconColor: '#000' }
+	});
+
+	it('gets back the animal its User-ID names', () => {
+		const draft = shapeDraft();
+		const restored = askerIdentityInSet(draft, 'animals');
+		expect(avatarFilesOfSet('animals')).toContain(restored.avatar.file);
+		expect(toRegistrationUsername(restored).split('_')[0]).toBe(
+			toRegistrationUsername(draft).split('_')[0]
+		);
+	});
+
+	it('is never stored under animals', () => {
+		expect(askerPictureToStore(shapeDraft().avatar, 'animals')).toBeNull();
 	});
 });

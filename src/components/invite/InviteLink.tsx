@@ -574,6 +574,13 @@ export const InviteLink = () => {
 					   counsellor has accepted and consent is given. */
 					applyRedeemSessionCredentials(data);
 					rememberInviteSession(token, data.sessionId);
+					/* ORISO-Admin#1527: a picture of the admin-chosen set is
+					   not in the User-ID; store it now that the guest is
+					   signed in. Not awaited, like the name below. */
+					void keepAskerPicture(
+						(id) => apiPatchUserData({ avatarId: id }),
+						askerPictureToStore(rolled.identity.avatar)
+					);
 					/* #2988: the alias is the login itself, exactly as
 					   redeemed — one identity, never a second display name.
 					   Not awaited: the room must not wait up to five seconds

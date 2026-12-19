@@ -20,7 +20,8 @@ import {
 	type Avatar,
 	type Pseudonym
 } from './pseudonymGenerator';
-import { withAnimalOfName } from './askerName';
+import { animalFileOfAskerName, withAnimalOfName } from './askerName';
+import { toRegistrationUsername } from '../components/registration/accountData/registrationUsername';
 import { avatarIdOfFile } from './avatarChoice';
 import {
 	activeAskerAvatarSet,
@@ -63,10 +64,22 @@ export const nextAskerIdentity = (
  * A draft restored from before the admin switched the set: the same name,
  * with a picture of the current set.
  */
-export const askerIdentityInSet = <T extends { avatar: Avatar }>(
-	identity: T,
+export const askerIdentityInSet = (
+	identity: Pseudonym,
 	set: AskerAvatarSetId = activeAskerAvatarSet()
-): T => inSet(identity, set);
+): Pseudonym => {
+	if (
+		set !== 'animals' ||
+		avatarSetOfFile(identity.avatar.file) === 'animals'
+	)
+		return inSet(identity, set);
+	// Back to animals: the picture is the animal the User-ID names again
+	// (ADR "One name for the advice seeker"), never a shape or a person.
+	const file =
+		animalFileOfAskerName(toRegistrationUsername(identity)) ??
+		generatePseudonym().avatar.file;
+	return { ...identity, avatar: { ...identity.avatar, file } };
+};
 
 /**
  * "Avatar": under animals new colours for the animal the User-ID names (ADR
@@ -94,13 +107,14 @@ export const withTypedAskerName = <T extends { avatar: Avatar }>(
 
 /**
  * The avatar id to store: a picture of the geometry or persons set, which
- * no User-ID can name. Null for an animal and for anything the app does not
- * ship.
+ * no User-ID can name, while that set is the active one. Null under the
+ * animals set, for an animal, and for anything the app does not ship.
  */
 export const askerPictureToStore = (
-	avatar: Avatar | undefined
+	avatar: Avatar | undefined,
+	activeSet: AskerAvatarSetId = activeAskerAvatarSet()
 ): string | null => {
-	if (!avatar?.file) return null;
+	if (!avatar?.file || activeSet === 'animals') return null;
 	// Animals keep their behaviour before the sets: every view reads the
 	// animal from the User-ID, and nothing is stored for them here.
 	const set = avatarSetOfFile(avatar.file);
