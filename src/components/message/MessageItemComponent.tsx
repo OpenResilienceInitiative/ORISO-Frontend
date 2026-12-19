@@ -269,7 +269,7 @@ const VisibilityCounsellorIcon = () => (
 	>
 		<path
 			d="M4.33333 0C4.88889 0 5.36111 0.194444 5.75 0.583333C6.13889 0.972222 6.33333 1.44444 6.33333 2C6.33333 2.55556 6.13889 3.02778 5.75 3.41667C5.36111 3.80556 4.88889 4 4.33333 4C3.77778 4 3.30556 3.80556 2.91667 3.41667C2.52778 3.02778 2.33333 2.55556 2.33333 2C2.33333 1.44444 2.52778 0.972222 2.91667 0.583333C3.30556 0.194444 3.77778 0 4.33333 0ZM4.33333 4.66667C4.85556 4.66667 5.37222 4.72778 5.88333 4.85C6.39444 4.97222 6.85556 5.14444 7.26667 5.36667C7.68889 5.57778 8.02778 5.82778 8.28333 6.11667C8.53889 6.40556 8.66667 6.72222 8.66667 7.06667V10.9333C8.66667 11.1222 8.62222 11.3083 8.53333 11.4917C8.44444 11.675 8.32222 11.8444 8.16667 12C8.01111 12.1556 7.83056 12.3 7.625 12.4333C7.41944 12.5667 7.18889 12.6889 6.93333 12.8V11.3C6.93333 10.8778 6.64167 10.5333 6.05833 10.2667C5.475 10 4.9 9.86667 4.33333 9.86667C3.77778 9.86667 3.24167 9.98056 2.725 10.2083C2.20833 10.4361 1.88889 10.7333 1.76667 11.1C2.18889 11.2667 2.62222 11.3833 3.06667 11.45C3.51111 11.5167 3.96667 11.5556 4.43333 11.5667H5V13.3C4.92222 13.3222 4.84167 13.3333 4.75833 13.3333H4.5C4.1 13.3333 3.64167 13.2889 3.125 13.2C2.60833 13.1111 2.11667 12.9722 1.65 12.7833C1.18333 12.5944 0.791667 12.3472 0.475 12.0417C0.158333 11.7361 0 11.3667 0 10.9333V7.06667C0 6.72222 0.127778 6.40556 0.383333 6.11667C0.638889 5.82778 0.972222 5.57778 1.38333 5.36667C1.80556 5.14444 2.27222 4.97222 2.78333 4.85C3.29444 4.72778 3.81111 4.66667 4.33333 4.66667ZM4.33333 8.66667C4.7 8.66667 5.01389 8.53611 5.275 8.275C5.53611 8.01389 5.66667 7.7 5.66667 7.33333C5.66667 6.96667 5.53611 6.65278 5.275 6.39167C5.01389 6.13056 4.7 6 4.33333 6C3.96667 6 3.65278 6.13056 3.39167 6.39167C3.13056 6.65278 3 6.96667 3 7.33333C3 7.7 3.13056 8.01389 3.39167 8.275C3.65278 8.53611 3.96667 8.66667 4.33333 8.66667Z"
-			fill="#4C555F"
+			fill="currentColor"
 		/>
 	</svg>
 );
@@ -552,7 +552,7 @@ export const MessageItemComponent = ({
 		top: number;
 		left: number;
 	} | null>(null);
-	const visibilityMenuRef = React.useRef<HTMLDivElement | null>(null);
+	const visibilityMenuRef = React.useRef<HTMLDialogElement | null>(null);
 	const [visibilityMenuAnchor, setVisibilityMenuAnchor] =
 		useState<Element | null>(null);
 	const [visibilityMenuPlacement, setVisibilityMenuPlacement] =
@@ -921,56 +921,41 @@ export const MessageItemComponent = ({
 		},
 		[translate]
 	);
-	const makeComparableAudienceLabel = useCallback(
-		(value: string) =>
-			`${value || ''}`
-				.toLowerCase()
-				.replace(/\s+/g, '')
-				.replace(/[^a-z0-9]/gi, ''),
-		[]
-	);
-	const senderComparableLabels = useMemo(() => {
-		const values = [displayName, username, userId];
-		return new Set(
-			values
-				.map((value) => normalizeAudienceLabel(`${value || ''}`))
-				.filter(Boolean)
-				.map((value) => makeComparableAudienceLabel(value))
-				.filter(Boolean)
-		);
-	}, [
-		displayName,
-		makeComparableAudienceLabel,
-		normalizeAudienceLabel,
-		userId,
-		username
-	]);
-	const rawVisibleAudienceLabels = useMemo(() => {
-		return parsedMessage.visibleToUserIds
-			.map((entry) => normalizeAudienceLabel(entry))
-			.filter(Boolean);
-	}, [normalizeAudienceLabel, parsedMessage.visibleToUserIds]);
-	const visibleAudienceLabels = useMemo(() => {
-		return rawVisibleAudienceLabels
-			.filter(
-				(label) =>
-					!(
-						isMyMessage &&
-						senderComparableLabels.has(
-							makeComparableAudienceLabel(label)
-						)
-					)
+	const rawAudienceIds = useMemo(
+		() => [
+			...new Set(
+				parsedMessage.visibleToUserIds
+					.map((id) => id.trim())
+					.filter(Boolean)
 			)
-			.filter(Boolean);
-	}, [
-		isMyMessage,
-		makeComparableAudienceLabel,
-		rawVisibleAudienceLabels,
-		senderComparableLabels
-	]);
-	const getAudienceRoleFromLabel = useCallback(
-		(rawLabel: string): 'clients' | 'counsellors' | 'moderators' => {
-			const normalized = `${rawLabel || ''}`.toLowerCase();
+		],
+		[parsedMessage.visibleToUserIds]
+	);
+	const audienceIds = useMemo(() => {
+		if (!isMyMessage) return rawAudienceIds;
+		const otherIds = rawAudienceIds.filter(
+			(id) => id !== userId && id !== username && id !== displayName
+		);
+		return otherIds.length ? otherIds : rawAudienceIds;
+	}, [displayName, isMyMessage, rawAudienceIds, userId, username]);
+	const getAudienceRole = useCallback(
+		(id: string): 'clients' | 'counsellors' | 'moderators' => {
+			const member = avatarMembers.find(
+				({ _id, username }) => id === _id || id === username
+			);
+			const moderators = activeSession?.item?.moderators ?? [];
+			if (
+				moderators.some(
+					(moderatorId) =>
+						moderatorId === id || moderatorId === member?._id
+				)
+			) {
+				return 'moderators';
+			}
+			if (member?.role === 'CONSULTANT') return 'counsellors';
+			if (member?.role === 'ADVICE_SEEKER') return 'clients';
+
+			const normalized = id.toLowerCase();
 			if (
 				normalized.includes('moderator') ||
 				normalized.includes('supervisor')
@@ -987,7 +972,7 @@ export const MessageItemComponent = ({
 			}
 			return 'clients';
 		},
-		[]
+		[activeSession?.item?.moderators, avatarMembers]
 	);
 	/**
 	 * Whether this message goes to *everyone* in the room.
@@ -1010,134 +995,32 @@ export const MessageItemComponent = ({
 		return includesAllAudience || assumeAllAudienceByDefault;
 	}, [parsedMessage.visibleToUserIds, activeSession?.isGroup]);
 	const visibilityGroups = useMemo(() => {
-		const selectedComparableLabels = new Set(
-			visibleAudienceLabels.map((entry) =>
-				makeComparableAudienceLabel(entry)
-			)
-		);
-		const allCandidates = new Map<string, string>();
-		const addCandidate = (rawValue?: string | null) => {
-			const label = normalizeAudienceLabel(`${rawValue || ''}`);
-			if (!label) {
-				return;
-			}
-			const compact = label.trim();
-			const compactLower = compact.toLowerCase();
-			if (
-				compactLower === 'all' ||
-				compactLower.startsWith('enc.') ||
-				compactLower.includes('.onugc')
-			) {
-				return;
-			}
-			const key = makeComparableAudienceLabel(compact);
-			if (!key) {
-				return;
-			}
-			if (senderComparableLabels.has(key)) {
-				return;
-			}
-			const existing = allCandidates.get(key);
-			if (!existing) {
-				allCandidates.set(key, compact);
-				return;
-			}
-			const shouldReplace =
-				(/\s/.test(compact) && !/\s/.test(existing)) ||
-				compact.length > existing.length;
-			if (shouldReplace) {
-				allCandidates.set(key, compact);
-			}
+		type AudienceGroup = ReturnType<typeof getAudienceRole>;
+		const groups: Record<AudienceGroup, string[]> = {
+			clients: [],
+			counsellors: [],
+			moderators: []
 		};
-
-		visibleAudienceLabels.forEach((label) => addCandidate(label));
-		addCandidate(activeSession?.user?.username);
-		addCandidate(activeSession?.consultant?.displayName);
-		addCandidate(activeSession?.consultant?.username);
-
-		(activeSession?.item?.moderators || []).forEach((moderatorId) => {
-			const roomMatch = (matrixRoomUsersContext?.users || []).find(
-				(entry) => entry?._id === moderatorId
-			);
-			addCandidate(
-				roomMatch?.displayName || roomMatch?.username || moderatorId
-			);
-		});
-
-		(consultantContext?.consultantList || []).forEach((entry) => {
-			addCandidate(entry?.consultantDisplayName);
-		});
-
-		type AudienceChipEntry = { label: string; selected: boolean };
-		const clients: AudienceChipEntry[] = [];
-		const counsellors: AudienceChipEntry[] = [];
-		const moderators: AudienceChipEntry[] = [];
-
-		Array.from(allCandidates.values())
-			.sort((a, b) => a.localeCompare(b))
-			.forEach((label) => {
-				const role = getAudienceRoleFromLabel(label);
-				const isSelected =
-					isAllAudienceSelected ||
-					selectedComparableLabels.has(
-						makeComparableAudienceLabel(label)
-					);
-				const chip = { label, selected: isSelected };
-				if (role === 'moderators') {
-					moderators.push(chip);
-					return;
-				}
-				if (role === 'counsellors') {
-					counsellors.push(chip);
-					return;
-				}
-				clients.push(chip);
-			});
-
-		return {
-			clients,
-			counsellors,
-			moderators
-		};
-	}, [
-		activeSession?.consultant?.displayName,
-		activeSession?.consultant?.username,
-		activeSession?.item?.moderators,
-		activeSession?.user?.username,
-		consultantContext?.consultantList,
-		makeComparableAudienceLabel,
-		getAudienceRoleFromLabel,
-		normalizeAudienceLabel,
-		matrixRoomUsersContext?.users,
-		senderComparableLabels,
-		visibleAudienceLabels,
-		// `parsedMessage.visibleToUserIds` and `activeSession?.isGroup` moved out
-		// with `isAllAudienceSelected`; this memo now depends on the derived
-		// value instead of on both inputs.
-		isAllAudienceSelected
-	]);
+		for (const id of audienceIds) {
+			groups[getAudienceRole(id)].push(id);
+		}
+		return groups;
+	}, [audienceIds, getAudienceRole]);
 	const visibleAudienceSummaryLabels = useMemo(() => {
-		const sourceLabels =
-			visibleAudienceLabels.length > 0
-				? visibleAudienceLabels
-				: rawVisibleAudienceLabels;
-		const grouped = {
-			clients: [] as string[],
-			counsellors: [] as string[],
-			moderators: [] as string[]
-		};
-		sourceLabels.forEach((label) => {
-			const role = getAudienceRoleFromLabel(label);
-			grouped[role].push(label);
-		});
-		const summary: string[] = [];
+		const summary: {
+			label: string;
+			role: ReturnType<typeof getAudienceRole>;
+		}[] = [];
 		(['clients', 'counsellors', 'moderators'] as const).forEach((role) => {
-			const entries = grouped[role];
+			const entries = visibilityGroups[role];
 			if (entries.length === 0) {
 				return;
 			}
 			if (entries.length === 1) {
-				summary.push(entries[0]);
+				summary.push({
+					label: normalizeAudienceLabel(entries[0]),
+					role
+				});
 				return;
 			}
 			const roleLabel =
@@ -1146,22 +1029,25 @@ export const MessageItemComponent = ({
 					: role === 'counsellors'
 						? translate('message.audience.counsellors')
 						: translate('message.audience.moderators');
-			summary.push(`${entries.length} ${roleLabel}`);
+			summary.push({ label: `${entries.length} ${roleLabel}`, role });
 		});
 		if (
 			summary.length === 0 &&
-			rawVisibleAudienceLabels.length === 0 &&
+			rawAudienceIds.length === 0 &&
 			activeSession?.isGroup
 		) {
-			summary.push(translate('message.audience.all'));
+			summary.push({
+				label: translate('message.audience.all'),
+				role: 'clients'
+			});
 		}
 		return summary;
 	}, [
 		activeSession?.isGroup,
-		getAudienceRoleFromLabel,
-		rawVisibleAudienceLabels,
+		normalizeAudienceLabel,
+		rawAudienceIds.length,
 		translate,
-		visibleAudienceLabels
+		visibilityGroups
 	]);
 
 	/**
@@ -2511,22 +2397,18 @@ export const MessageItemComponent = ({
 									{translate('message.visibleOnlyTo')}
 								</span>
 								{visibleAudienceSummaryLabels.map(
-									(label, index) => (
+									({ label, role }) => (
 										<span
-											key={`visible-to-right-${index}-${label}`}
+											key={role}
 											className="messageItem__visibleOnlyChip"
 										>
 											<span
 												className="messageItem__visibleOnlyChipIcon"
 												aria-hidden
 											>
-												{getAudienceRoleFromLabel(
-													label
-												) === 'moderators' ? (
+												{role === 'moderators' ? (
 													<VisibilityModeratorIcon />
-												) : getAudienceRoleFromLabel(
-														label
-												  ) === 'counsellors' ? (
+												) : role === 'counsellors' ? (
 													<VisibilityCounsellorIcon />
 												) : (
 													<VisibilityClientIcon />
@@ -3015,22 +2897,18 @@ export const MessageItemComponent = ({
 									{translate('message.visibleOnlyTo')}
 								</span>
 								{visibleAudienceSummaryLabels.map(
-									(label, index) => (
+									({ label, role }) => (
 										<span
-											key={`visible-to-left-${index}-${label}`}
+											key={role}
 											className="messageItem__visibleOnlyChip"
 										>
 											<span
 												className="messageItem__visibleOnlyChipIcon"
 												aria-hidden
 											>
-												{getAudienceRoleFromLabel(
-													label
-												) === 'moderators' ? (
+												{role === 'moderators' ? (
 													<VisibilityModeratorIcon />
-												) : getAudienceRoleFromLabel(
-														label
-												  ) === 'counsellors' ? (
+												) : role === 'counsellors' ? (
 													<VisibilityCounsellorIcon />
 												) : (
 													<VisibilityClientIcon />
@@ -3595,35 +3473,33 @@ export const MessageItemComponent = ({
 										)}
 									</button>
 								)}
+								{showVisibleAudience && (
+									<button
+										type="button"
+										className={clsx(
+											'messageItem__visibilityChip',
+											'messageItem__visibilityChip--incoming',
+											isVisibilityMenuOpen &&
+												'messageItem__visibilityChip--active'
+										)}
+										onClick={(event) =>
+											toggleVisibilityMenu(event, 'left')
+										}
+										aria-haspopup="dialog"
+										aria-expanded={isVisibilityMenuOpen}
+										aria-label={translate(
+											'message.visibility.open'
+										)}
+									>
+										<span className="messageItem__visibilityChipCount">
+											+{audienceIds.length}
+										</span>
+										<span className="messageItem__visibilityChipIcon">
+											<VisibilityPeopleIcon />
+										</span>
+									</button>
+								)}
 							</div>
-							{showVisibleAudience && (
-								<button
-									type="button"
-									className={clsx(
-										'messageItem__visibilityChip',
-										'messageItem__visibilityChip--incoming',
-										isVisibilityMenuOpen &&
-											'messageItem__visibilityChip--active'
-									)}
-									onClick={(event) =>
-										toggleVisibilityMenu(event, 'left')
-									}
-									aria-label={translate(
-										'message.visibility.open'
-									)}
-								>
-									<span className="messageItem__visibilityChipCount">
-										+
-										{(visibleAudienceLabels.length > 0
-											? visibleAudienceLabels.length
-											: rawVisibleAudienceLabels.length) ||
-											0}
-									</span>
-									<span className="messageItem__visibilityChipIcon">
-										<VisibilityPeopleIcon />
-									</span>
-								</button>
-							)}
 						</div>
 					)}
 				{!alias?.messageType &&
@@ -3656,35 +3532,33 @@ export const MessageItemComponent = ({
 					isMyMessage &&
 					!rendersInCarimatFrame && (
 						<div className="messageItem__sideColumn messageItem__sideColumn--right">
-							{showVisibleAudience && (
-								<button
-									type="button"
-									className={clsx(
-										'messageItem__visibilityChip',
-										'messageItem__visibilityChip--outgoing',
-										isVisibilityMenuOpen &&
-											'messageItem__visibilityChip--active'
-									)}
-									onClick={(event) =>
-										toggleVisibilityMenu(event, 'right')
-									}
-									aria-label={translate(
-										'message.visibility.open'
-									)}
-								>
-									<span className="messageItem__visibilityChipCount">
-										+
-										{(visibleAudienceLabels.length > 0
-											? visibleAudienceLabels.length
-											: rawVisibleAudienceLabels.length) ||
-											0}
-									</span>
-									<span className="messageItem__visibilityChipIcon">
-										<VisibilityPeopleIcon />
-									</span>
-								</button>
-							)}
 							<div className="messageItem__sideColumnGroup messageItem__sideColumnGroup--right">
+								{showVisibleAudience && (
+									<button
+										type="button"
+										className={clsx(
+											'messageItem__visibilityChip',
+											'messageItem__visibilityChip--outgoing',
+											isVisibilityMenuOpen &&
+												'messageItem__visibilityChip--active'
+										)}
+										onClick={(event) =>
+											toggleVisibilityMenu(event, 'right')
+										}
+										aria-haspopup="dialog"
+										aria-expanded={isVisibilityMenuOpen}
+										aria-label={translate(
+											'message.visibility.open'
+										)}
+									>
+										<span className="messageItem__visibilityChipCount">
+											+{audienceIds.length}
+										</span>
+										<span className="messageItem__visibilityChipIcon">
+											<VisibilityPeopleIcon />
+										</span>
+									</button>
+								)}
 								{hasMenuActions && (
 									<button
 										type="button"
@@ -3952,10 +3826,11 @@ export const MessageItemComponent = ({
 				: null}
 			{isVisibilityMenuOpen
 				? createPortal(
-						<div
+						<dialog
+							open
 							className="messageItem__visibilityMenu"
 							ref={visibilityMenuRef}
-							role="menu"
+							aria-label={translate('message.visibility.title')}
 							style={{
 								position: 'fixed',
 								maxHeight: 'calc(100vh - 24px)',
@@ -4005,127 +3880,88 @@ export const MessageItemComponent = ({
 											role: 'moderators' as const
 										}
 									] as const
-								).map((section) => (
-									<div
-										key={section.key}
-										className="messageItem__visibilityMenuSection"
-									>
-										<button
-											type="button"
-											className="messageItem__visibilityMenuSectionHeader"
-											onClick={() =>
-												toggleVisibilitySection(
-													section.key
-												)
-											}
+								)
+									.filter(
+										(section) => section.items.length > 0
+									)
+									.map((section) => (
+										<div
+											key={section.key}
+											className="messageItem__visibilityMenuSection"
 										>
-											{(() => {
-												const selectedCount =
-													section.items.filter(
-														(item) => item.selected
-													).length;
-												const hasAllSelected =
-													section.items.length > 0 &&
-													selectedCount ===
-														section.items.length;
-												const hasPartialSelected =
-													selectedCount > 0 &&
-													selectedCount <
-														section.items.length;
-												return (
-													<span className="messageItem__visibilityMenuSectionTitleWrap">
-														<span
-															className={clsx(
-																'messageItem__visibilityMenuSectionRadio',
-																hasAllSelected &&
-																	'messageItem__visibilityMenuSectionRadio--selected',
-																hasPartialSelected &&
-																	'messageItem__visibilityMenuSectionRadio--partial'
-															)}
-														/>
-														<span className="messageItem__visibilityMenuSectionTitle">
-															{section.title}
-														</span>
+											<button
+												type="button"
+												className="messageItem__visibilityMenuSectionHeader"
+												aria-expanded={
+													expandedVisibilitySections[
+														section.key
+													]
+												}
+												onClick={() =>
+													toggleVisibilitySection(
+														section.key
+													)
+												}
+											>
+												<span className="messageItem__visibilityMenuSectionTitleWrap">
+													<span
+														className="messageItem__visibilityMenuSectionRadio messageItem__visibilityMenuSectionRadio--selected"
+														aria-hidden
+													/>
+													<span className="messageItem__visibilityMenuSectionTitle">
+														{section.title}
 													</span>
-												);
-											})()}
-											<ChevronIcon
+												</span>
+												<ChevronIcon
+													className={clsx(
+														'messageItem__visibilityMenuSectionChevronIcon',
+														expandedVisibilitySections[
+															section.key
+														] &&
+															'messageItem__visibilityMenuSectionChevronIcon--open'
+													)}
+												/>
+											</button>
+											<div
 												className={clsx(
-													'messageItem__visibilityMenuSectionChevronIcon',
+													'messageItem__visibilityMenuSectionBody',
 													expandedVisibilitySections[
 														section.key
 													] &&
-														'messageItem__visibilityMenuSectionChevronIcon--open'
+														'messageItem__visibilityMenuSectionBody--expanded'
 												)}
-											/>
-										</button>
-										<div
-											className={clsx(
-												'messageItem__visibilityMenuSectionBody',
-												expandedVisibilitySections[
-													section.key
-												] &&
-													'messageItem__visibilityMenuSectionBody--expanded'
-											)}
-										>
-											<div className="messageItem__visibilityMenuPills">
-												{section.items.length === 0 ? (
-													<span className="messageItem__visibilityMenuEmpty">
-														{section.key ===
-														'clients'
-															? translate(
-																	'message.audience.clientsEmpty'
-																)
-															: section.key ===
-																  'counsellors'
-																? translate(
-																		'message.audience.counsellorsEmpty'
-																	)
-																: translate(
-																		'message.audience.moderatorsEmpty'
-																	)}
-													</span>
-												) : (
-													section.items.map(
-														(item, index) => (
+											>
+												<div className="messageItem__visibilityMenuPills">
+													{section.items.map((id) => (
+														<span
+															key={id}
+															className="messageItem__visibilityMenuPill messageItem__visibilityMenuPill--active"
+														>
 															<span
-																key={`${section.key}-${item.label}-${index}`}
-																className={clsx(
-																	'messageItem__visibilityMenuPill',
-																	item.selected &&
-																		'messageItem__visibilityMenuPill--active'
-																)}
+																className="messageItem__visibilityMenuPillIcon"
+																aria-hidden
 															>
-																<span
-																	className={clsx(
-																		'messageItem__visibilityMenuPillIcon',
-																		section.role ===
-																			'counsellors' &&
-																			'messageItem__visibilityMenuPillIcon--counsellor'
-																	)}
-																	aria-hidden
-																>
-																	{section.role ===
-																	'moderators' ? (
-																		<VisibilityModeratorIcon />
-																	) : section.role ===
-																	  'counsellors' ? (
-																		<VisibilityCounsellorIcon />
-																	) : (
-																		<VisibilityClientIcon />
-																	)}
-																</span>
-																{item.label}
+																{section.role ===
+																'moderators' ? (
+																	<VisibilityModeratorIcon />
+																) : section.role ===
+																  'counsellors' ? (
+																	<VisibilityCounsellorIcon />
+																) : (
+																	<VisibilityClientIcon />
+																)}
 															</span>
-														)
-													)
-												)}
+															{normalizeAudienceLabel(
+																id
+															)}
+														</span>
+													))}
+												</div>
 											</div>
 										</div>
-									</div>
-								))}
+									))}
 							</div>
-						</div>,
+						</dialog>,
 						document.body
 					)
 				: null}

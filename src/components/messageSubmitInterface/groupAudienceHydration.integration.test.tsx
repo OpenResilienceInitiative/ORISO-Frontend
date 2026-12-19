@@ -80,7 +80,7 @@ function Composer({
 	chat = session,
 	...props
 }: {
-	members: (typeof homer)[];
+	members: (typeof homer & { membership?: string })[];
 	user?: typeof userData;
 	chat?: typeof session;
 } & Partial<React.ComponentProps<typeof MessageSubmitInterfaceComponent>>) {
@@ -161,6 +161,42 @@ async function chooseHomer() {
 		})
 	);
 }
+
+it('only offers joined people in the circle recipient menu', async () => {
+	render(
+		<Composer
+			members={[
+				homer,
+				marge,
+				{
+					userId: '@invitee:predev.oriso.org',
+					name: 'Invited counsellor',
+					membership: 'invite'
+				},
+				{
+					userId: '@departed:predev.oriso.org',
+					name: 'Departed counsellor',
+					membership: 'leave'
+				},
+				{
+					userId: '@removed:predev.oriso.org',
+					name: 'Removed counsellor',
+					membership: 'ban'
+				}
+			]}
+		/>
+	);
+	fireEvent.click(
+		await screen.findByRole('button', {
+			name: i18n.t('message.audience.all')
+		})
+	);
+	expect(screen.getByRole('button', { name: 'Homer' })).not.toBeNull();
+	expect(screen.getByRole('button', { name: 'Marge' })).not.toBeNull();
+	expect(
+		screen.queryByRole('button', { name: /Invited|Departed|Removed/ })
+	).toBeNull();
+});
 
 it.each([false, true])(
 	'does not broaden a deliberate human audience when membership shrinks and returns (restoreFull=%s)',
