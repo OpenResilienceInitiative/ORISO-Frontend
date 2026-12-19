@@ -4,7 +4,7 @@ import {
 	parseMessagePrefixes,
 	SYSTEM_NOTIFICATION_USER_LEFT_CHAT
 } from '../message/messageConstants';
-import { STATUS_FINISHED } from '../../globalState/interfaces/SessionsDataInterface';
+import { isLiveChatOverStatus } from '../sessionsList/finishedLiveChat';
 
 /**
  * When a guest's live chat is over (product owner, 3 Dec 2026, after the
@@ -15,7 +15,8 @@ import { STATUS_FINISHED } from '../../globalState/interfaces/SessionsDataInterf
  * - the guest ended it here (`markGuestLiveChatEnded`), before anything else;
  * - the "chat ended" notice the server posts into the room (USER_LEFT_CHAT),
  *   which arrives live and says who ended it;
- * - the session status DONE, after a reload.
+ * - the session status DONE or IN_ARCHIVE, after a reload (an ended live
+ *   chat a counsellor accepted goes straight to the archive).
  *
  * After the end the guest's account is deactivated on the server, so this
  * never asks the server anything.
@@ -36,7 +37,7 @@ export const detectLiveChatEnd = (
 			return { endedBy: parsed.systemNotificationEndedBy };
 		}
 	}
-	return Number(status) === STATUS_FINISHED ? { endedBy: null } : null;
+	return isLiveChatOverStatus(status) ? { endedBy: null } : null;
 };
 
 const endedHere = new Set<number>();

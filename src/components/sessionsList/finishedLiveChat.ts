@@ -1,5 +1,6 @@
 import {
 	ListItemInterface,
+	STATUS_ARCHIVED,
 	STATUS_FINISHED
 } from '../../globalState/interfaces/SessionsDataInterface';
 import {
@@ -45,3 +46,15 @@ const isFinishedLiveChatRow = (
 	!raw?.chat &&
 	Number(raw.session.status) === STATUS_FINISHED &&
 	getModality(raw) === Modality.LIVE_CHAT;
+
+/**
+ * Whether a live chat's status says it is over. Archiving a live chat ends
+ * it, and an ended live chat a counsellor accepted goes straight to the
+ * archive (product owner, Dec 2026; ORISO-UserService "ends in archive"):
+ * DONE and IN_ARCHIVE both mean over. Only for a session known to be a live
+ * chat; a registered case in the archive is not over.
+ */
+export const isLiveChatOverStatus = (
+	status: number | string | null | undefined
+): boolean =>
+	Number(status) === STATUS_FINISHED || Number(status) === STATUS_ARCHIVED;

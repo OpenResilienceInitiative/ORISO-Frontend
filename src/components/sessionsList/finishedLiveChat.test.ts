@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vite-plus/test';
-import { isFinishedLiveChat } from './finishedLiveChat';
+import { isFinishedLiveChat, isLiveChatOverStatus } from './finishedLiveChat';
 import type { ListItemInterface } from '../../globalState/interfaces/SessionsDataInterface';
 
 const row = (session: Record<string, unknown>, extra = {}) =>
@@ -65,5 +65,20 @@ describe('a finished live chat in the counsellor list', () => {
 		expect(isFinishedLiveChat(open(3))).toBe(true);
 		expect(isFinishedLiveChat(open(2))).toBe(false);
 		expect(isFinishedLiveChat(open(3, true))).toBe(false);
+	});
+});
+
+describe('a live chat status that says the chat is over', () => {
+	it('is DONE or IN_ARCHIVE, as a number or a string', () => {
+		expect(isLiveChatOverStatus(3)).toBe(true);
+		expect(isLiveChatOverStatus(4)).toBe(true);
+		expect(isLiveChatOverStatus('4')).toBe(true);
+	});
+
+	it('is not a running, new or missing status', () => {
+		expect(isLiveChatOverStatus(2)).toBe(false);
+		expect(isLiveChatOverStatus(1)).toBe(false);
+		expect(isLiveChatOverStatus(undefined)).toBe(false);
+		expect(isLiveChatOverStatus(null)).toBe(false);
 	});
 });
