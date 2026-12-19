@@ -1371,7 +1371,9 @@ describe('useElementCallWidget', () => {
 			getRoomId: () => CALL_ROOM,
 			getEffectiveEvent: () => rawEvent,
 			getType: () => 'io.element.call.encryption_keys',
-			getWireType: () => 'm.room.encrypted'
+			getWireType: () => 'm.room.encrypted',
+			getSender: () => '@peer:oriso.example',
+			getContent: () => rawEvent.content
 		};
 		const stateEvent = {
 			...roomEvent,
@@ -1452,7 +1454,15 @@ describe('useElementCallWidget', () => {
 			stateEvent.getEffectiveEvent()
 		);
 		expect(api.feedStateUpdate).toHaveBeenCalledTimes(1);
-		expect(api.feedToDevice).toHaveBeenCalledWith(rawEvent, true);
+		// To-device messages are mapped to the widget API's own shape.
+		expect(api.feedToDevice).toHaveBeenCalledWith(
+			{
+				type: 'io.element.call.encryption_keys',
+				sender: '@peer:oriso.example',
+				content: { key: 'test-key' }
+			},
+			true
+		);
 		expect(api.feedToDevice).toHaveBeenCalledTimes(1);
 	});
 
@@ -1764,7 +1774,7 @@ describe('useElementCallWidget', () => {
 		expect(result.current.ready).toBe(true);
 
 		const after = createClient();
-		(after as any)._unstable_updateDelayedEvent = vi
+		(after as any)._unstable_restartScheduledDelayedEvent = vi
 			.fn()
 			.mockResolvedValue({});
 		const detach = result.current.attachIframe;
@@ -1781,10 +1791,10 @@ describe('useElementCallWidget', () => {
 		expect(result.current.ready).toBe(true);
 
 		// And it now speaks through the refreshed client.
-		await api.driver.updateDelayedEvent('delay-1', 'restart');
+		await api.driver.restartScheduledDelayedEvent('delay-1');
 		expect(
-			(after as any)._unstable_updateDelayedEvent
-		).toHaveBeenCalledWith('delay-1', 'restart');
+			(after as any)._unstable_restartScheduledDelayedEvent
+		).toHaveBeenCalledWith('delay-1');
 	});
 
 	it('ends the widget channel when the session signs out', async () => {

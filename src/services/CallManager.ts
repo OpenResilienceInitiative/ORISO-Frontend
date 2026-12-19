@@ -28,6 +28,7 @@ import { rememberSettledCall } from './settledCalls';
 import { callRoomName } from '../components/call/callRoomName';
 import type { SharedCallSeat } from '../api/apiJoinSharedCall';
 import type { CallLifecycleMessage } from '../utils/callLifecycleMessage';
+import { matrixRtcMembership } from './matrixRtcActiveMembership';
 import { CALL_BINDING_STATE_EVENT } from './callRoom';
 
 export type CallState =
@@ -252,7 +253,8 @@ class CallManager {
 				if (
 					room?.getMyMembership() === 'join' &&
 					isMatrixRoomEncrypted(client, callRoomId) &&
-					client.matrixRTC?.getRoomSession(room).memberships.length
+					// Unknown (null) is not yet live: keep polling.
+					matrixRtcMembership.callRoomLiveness(client, room) === true
 				) {
 					this.currentCall = {
 						callId,
@@ -441,8 +443,11 @@ class CallManager {
 								joinedClient,
 								call.callRoomId
 							) &&
-							joinedClient.matrixRTC?.getRoomSession(synced)
-								.memberships.length
+							// Unknown (null) is not hydrated yet: keep polling.
+							matrixRtcMembership.callRoomLiveness(
+								joinedClient,
+								synced
+							) === true
 					);
 				};
 				while (!hydrated() && Date.now() < deadline) {
@@ -462,9 +467,11 @@ class CallManager {
 				return 'unavailable';
 			assertMatrixRoomEncrypted(client, call.callRoomId);
 			// A historical room message is not evidence that media is still active.
+			// Joining refuses unless the call is positively live: unknown (null)
+			// refuses, like an empty call.
 			if (
 				!room ||
-				!client.matrixRTC?.getRoomSession(room).memberships.length
+				matrixRtcMembership.callRoomLiveness(client, room) !== true
 			)
 				return 'unavailable';
 			this.currentCall = {
@@ -1063,21 +1070,19 @@ class CallManager {
 	/**
 	 * Whether a call we left might still have somebody in it.
 	 *
-	 * "Might": a client that cannot answer — no room, no `matrixRTC`, an
-	 * older SDK, a test double — gets a yes. Refusing reuse on a shrug would
-	 * strand the participants who stayed, which is the failure this branch
-	 * exists to prevent; an empty room is only reopened when the client
-	 * states, positively, that the session is empty.
+	 * "Might": a client that cannot answer — no room, or no session members
+	 * and room state it cannot read — gets a yes. Refusing reuse on a shrug
+	 * would strand the participants who stayed, which is the failure this
+	 * branch exists to prevent; the room is only given up when
+	 * `callRoomLiveness` answers `false`: the session lists nobody and the
+	 * readable `call.member` state shows nobody either.
 	 */
 	private retainedCallMayStillBeLive(call: CallData): boolean {
 		const client = getMatrixClientService()?.getClient?.();
 		const room = client?.getRoom?.(call.roomId);
-		if (!room || !client?.matrixRTC?.getRoomSession) return true;
-		try {
-			return client.matrixRTC.getRoomSession(room).memberships.length > 0;
-		} catch {
-			return true;
-		}
+		if (!room) return true;
+		// Only a positive "empty" gives the room up: unknown (null) is maybe live.
+		return matrixRtcMembership.callRoomLiveness(client, room) !== false;
 	}
 
 	/** Whoever is signed in right now, or `undefined` after a sign-out. */

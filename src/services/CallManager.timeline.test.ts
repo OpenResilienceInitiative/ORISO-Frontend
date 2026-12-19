@@ -103,6 +103,195 @@ describe('call manager durable timeline', () => {
 		expect(sendEvent).not.toHaveBeenCalled();
 	});
 
+	/*
+	 * Real `org.matrix.msc3401.call.member` state through the unstubbed
+	 * liveness check. matrix-js-sdk 45 fills a new session's `memberships`
+	 * asynchronously, so the list is empty here while the room state is not.
+	 */
+	const NOW = Date.now();
+	const liveContent = {
+		application: 'm.call',
+		call_id: '',
+		device_id: 'D',
+		focus_active: { type: 'livekit', focus_selection: 'oldest_membership' },
+		foci_preferred: []
+	};
+	const memberEvent = (
+		sender: string,
+		content: Record<string, unknown>,
+		ts = NOW - 1000
+	) => ({
+		getContent: () => content,
+		getSender: () => sender,
+		getTs: () => ts
+	});
+	const mediaRoom = (
+		state: ReturnType<typeof memberEvent>[] | 'unreadable'
+	) => ({
+		getMyMembership: () => 'join',
+		hasEncryptionStateEvent: () => true,
+		getLiveTimeline: () => ({
+			getState: () =>
+				state === 'unreadable'
+					? undefined
+					: {
+							getStateEvents: (type: string) =>
+								type === 'org.matrix.msc3401.call.member'
+									? state
+									: []
+						}
+		}),
+		hasMembershipState: (userId: string, membership: string) =>
+			membership === 'join' && userId === '@counsellor:example'
+	});
+
+	it.each([
+		[
+			'one live member',
+			[memberEvent('@counsellor:example', liveContent)],
+			'joined'
+		],
+		[
+			'only left and expired members',
+			[
+				memberEvent('@counsellor:example', {}),
+				memberEvent(
+					'@counsellor:example',
+					liveContent,
+					NOW - 5 * 60 * 60 * 1000
+				)
+			],
+			'unavailable'
+		],
+		['unreadable state', 'unreadable', 'unavailable']
+	] as const)(
+		'joins an existing call the person is already in by its real room state while the session list is empty (%s)',
+		async (_label, state, expected) => {
+			const source = { getMyMembership: () => 'join' };
+			const media = mediaRoom(state as never);
+			getRoom.mockImplementation((id: string) =>
+				id === '!conversation:example' ? source : media
+			);
+			session.memberships = [];
+
+			const result = await callManager.joinExistingCall(
+				{
+					callId: 'existing-call',
+					roomRef: '!conversation:example',
+					callRoomId: '!media:example',
+					callType: 'video',
+					state: 'running',
+					participants: []
+				},
+				true
+			);
+
+			expect(result).toBe(expected);
+			if (expected === 'joined')
+				expect(callManager.getCurrentCall()).toMatchObject({
+					callId: 'existing-call',
+					roomId: '!media:example'
+				});
+			else expect(callManager.getCurrentCall()).toBeNull();
+			expect(joinRoom).not.toHaveBeenCalled();
+		}
+	);
+
+	it('lets a call-link guest join while the session list is still empty but the real room state shows a member', async () => {
+		const media = mediaRoom([
+			memberEvent('@counsellor:example', liveContent)
+		]);
+		joinRoom.mockImplementation(async (id) => {
+			getRoom.mockImplementation((wanted) =>
+				wanted === id ? media : null
+			);
+			return media;
+		});
+		session.memberships = [];
+
+		expect(await callManager.joinSharedCall(sharedCallSeat)).toBe('joined');
+		expect(callManager.getCurrentCall()).toMatchObject({
+			callId: 'shared-call',
+			roomId: '!media:example'
+		});
+	});
+
+	/** A media room whose state can be unreadable first and live later. */
+	const switchableMediaRoom = () => {
+		let state: ReturnType<typeof memberEvent>[] | 'unreadable' =
+			'unreadable';
+		const room = {
+			...mediaRoom([]),
+			getLiveTimeline: () => mediaRoom(state as never).getLiveTimeline()
+		};
+		return {
+			room,
+			goLive: () => {
+				state = [memberEvent('@counsellor:example', liveContent)];
+			}
+		};
+	};
+
+	it('keeps a call-link guest waiting while liveness is unknown, and refuses at the deadline', async () => {
+		vi.useFakeTimers();
+		try {
+			const { room } = switchableMediaRoom();
+			joinRoom.mockImplementation(async (id) => {
+				getRoom.mockImplementation((wanted) =>
+					wanted === id ? room : null
+				);
+				return room;
+			});
+			session.memberships = [];
+
+			const pending = callManager.joinSharedCall(sharedCallSeat);
+			await vi.advanceTimersByTimeAsync(13_000);
+
+			// Unknown is never "live": no call is installed on it.
+			expect(await pending).toBe('unavailable');
+			expect(callManager.getCurrentCall()).toBeNull();
+		} finally {
+			vi.useRealTimers();
+		}
+	});
+
+	it('keeps the hydration poll going while liveness is unknown, then joins once the state shows a member', async () => {
+		vi.useFakeTimers();
+		try {
+			const source = { getMyMembership: () => 'join' };
+			const { room, goLive } = switchableMediaRoom();
+			getRoom.mockImplementation((id: string) =>
+				id === '!conversation:example' ? source : null
+			);
+			joinRoom.mockImplementation(async () => {
+				getRoom.mockImplementation((id: string) =>
+					id === '!conversation:example' ? source : room
+				);
+				return room;
+			});
+			session.memberships = [];
+
+			const pending = callManager.joinExistingCall(
+				{
+					callId: 'existing-call',
+					roomRef: '!conversation:example',
+					callRoomId: '!media:example',
+					callType: 'video',
+					state: 'running',
+					participants: []
+				},
+				true
+			);
+			await vi.advanceTimersByTimeAsync(1_000);
+			goLive();
+			await vi.advanceTimersByTimeAsync(1_000);
+
+			expect(await pending).toBe('joined');
+		} finally {
+			vi.useRealTimers();
+		}
+	});
+
 	it.each([
 		{ guestMatrixUserId: '@other:example' },
 		{ callRoomId: '!source:example' }
