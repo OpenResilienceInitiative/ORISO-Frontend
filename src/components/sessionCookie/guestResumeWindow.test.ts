@@ -14,6 +14,7 @@ import {
 	keepGuestResumeWindowOpen
 } from './guestResumeWindow';
 import { deleteCookieByName, setValueInCookie } from './accessSessionCookie';
+import { GUEST_RESUME_UNTIL_KEY } from './guestResumeStorage';
 
 /** `ends: false` plays a sign-out that returned early (one already running). */
 const signOut = vi.hoisted(() => ({ calls: [] as unknown[][], ends: true }));
@@ -323,6 +324,33 @@ describe('a guest who shows no sign of life for 15 minutes', () => {
 			[true, '/invite/chat-token?notice=liveChatInactive']
 		]);
 	});
+
+	/*
+	 * The stored origin becomes the sign-out's redirect. Only an invite link
+	 * of this app may be read back; anything else written into localStorage
+	 * falls back to the remembered link.
+	 */
+	it.each([
+		['another site', 'https://evil.example/invite/x'],
+		['a protocol-relative URL', '//evil.example/invite/x'],
+		['not an invite link', '/sessions/user/view/abc/700']
+	])(
+		'never signs out to a stored origin that is %s',
+		async (_case, origin) => {
+			const { signOutExpiredGuest } = await import('./guestResumeWindow');
+			localStorage.setItem('oriso.invite.session.link-token', '600');
+			localStorage.setItem(
+				GUEST_RESUME_UNTIL_KEY,
+				JSON.stringify({ until: START, sub: 'guest-1', origin })
+			);
+
+			await signOutExpiredGuest();
+
+			expect(signOut.calls).toEqual([
+				[true, '/invite/link-token?notice=liveChatInactive']
+			]);
+		}
+	);
 
 	it('does not count the chat scrolling by itself (a new message) as a sign of life', async () => {
 		await mount();

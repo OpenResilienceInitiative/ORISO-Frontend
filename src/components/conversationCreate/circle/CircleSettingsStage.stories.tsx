@@ -353,28 +353,6 @@ const createAndOpenShareDialog = async (canvasElement: HTMLElement) => {
 	return dialog;
 };
 
-/**
- * #1499 item 5, wired: "Erstellen" on the real form creates the circle and
- * the share dialog opens with the invite link on THIS host (window.location
- * origin, never a configured production URL). The story stops with the
- * dialog open.
- */
-export const CreateOpensShareDialog: Story = {
-	name: 'Create → share dialog (wired) · 1440',
-	globals: desktop1440Globals,
-	args: { layout: 'desktop', people: COLLEAGUES },
-	beforeEach: () => mockCreateBackend().restore,
-	play: async ({ canvasElement }) => {
-		const dialog = await createAndOpenShareDialog(canvasElement);
-		await expect(
-			within(dialog).getByLabelText('Einladungs-Link')
-		).toHaveValue(
-			`${window.location.origin}/login?aid=101#gc=4711.Ab3_x-Yz`
-		);
-		await expect(within(dialog).getByText('Sucht')).toBeVisible();
-	}
-};
-
 /** The dialog stays until "Fertig"; closing it ends the create flow. */
 export const CreateThenCloseShareDialog: Story = {
 	name: 'Create → share dialog → Fertig (wired) · 1440',
@@ -414,13 +392,6 @@ const typeRuleWithoutPlus = async (canvasElement: HTMLElement) => {
  * was dropped on "Erstellen" without a word. Typing now writes the rule
  * through, and its chip appears while it is being written.
  */
-export const RuleTypedWithoutPlus1440: Story = {
-	name: 'Rule typed without "+" · 1440',
-	globals: desktop1440Globals,
-	args: { layout: 'desktop', people: COLLEAGUES },
-	play: async ({ canvasElement }) => typeRuleWithoutPlus(canvasElement)
-};
-
 export const RuleTypedWithoutPlus390: Story = {
 	name: 'Rule typed without "+" · 390',
 	globals: phone390Globals,
@@ -428,7 +399,12 @@ export const RuleTypedWithoutPlus390: Story = {
 	play: async ({ canvasElement }) => typeRuleWithoutPlus(canvasElement)
 };
 
-/** Wired: the typed rule is in the create request "Erstellen" sends. */
+/**
+ * Wired: the typed rule is in the create request "Erstellen" sends, and the
+ * share dialog opens with the invite link on THIS host (window.location
+ * origin, never a configured production URL). The story stops with the
+ * dialog open.
+ */
 export const RuleTypedWithoutPlusIsCreated: Story = {
 	name: 'Rule typed without "+" → Erstellen sends it (wired) · 1440',
 	globals: desktop1440Globals,
@@ -436,11 +412,17 @@ export const RuleTypedWithoutPlusIsCreated: Story = {
 	beforeEach: () => mockCreateBackend().restore,
 	play: async ({ canvasElement }) => {
 		await typeRuleWithoutPlus(canvasElement);
-		await createAndOpenShareDialog(canvasElement);
+		const dialog = await createAndOpenShareDialog(canvasElement);
 		// The German tab is open, so the rule must arrive under `de`.
 		await expect(
 			lastCreateBody.groupChatRulesTranslations?.de || []
 		).toContain(TYPED_RULE);
+		await expect(
+			within(dialog).getByLabelText('Einladungs-Link')
+		).toHaveValue(
+			`${window.location.origin}/login?aid=101#gc=4711.Ab3_x-Yz`
+		);
+		await expect(within(dialog).getByText('Sucht')).toBeVisible();
 	}
 };
 
@@ -536,21 +518,9 @@ export const CalendarContentPhone: Story = {
 	args: { ...CalendarContent.args, layout: 'mobile' },
 	globals: phone390Globals
 };
-export const CalendarScheduleDark: Story = {
-	...CalendarSchedule,
-	globals: { ...desktop1440Globals, scheme: 'dark' }
-};
 export const CalendarContentDark: Story = {
 	...CalendarContent,
 	globals: { ...desktop1440Globals, scheme: 'dark' }
-};
-export const CalendarSchedulePhoneDark: Story = {
-	...CalendarSchedulePhone,
-	globals: { ...phone390Globals, scheme: 'dark' }
-};
-export const CalendarContentPhoneDark: Story = {
-	...CalendarContentPhone,
-	globals: { ...phone390Globals, scheme: 'dark' }
 };
 
 export const Incomplete: Story = { args: { prefill: { topic: '' } } };

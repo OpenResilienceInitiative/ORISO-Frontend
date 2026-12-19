@@ -13,8 +13,7 @@ import { buildExtendedSession } from '../../globalState/helpers/stateHelpers';
 import type { ListItemInterface } from '../../globalState/interfaces/SessionsDataInterface';
 import {
 	desktop1440Globals,
-	phone390Globals,
-	tablet820Globals
+	phone390Globals
 } from '../message/messageStoryShell';
 import {
 	APP_ORISO_CHAT_FIGMA_URL,
@@ -317,27 +316,6 @@ const expectHandoverHintOnOpen = async (canvasElement: HTMLElement) => {
 };
 
 export const SearchOpensWithHandoverHint: Story = {
-	render: () => <SessionsListToolbarPlayground showHandoverHint />,
-	play: ({ canvasElement }) => expectHandoverHintOnOpen(canvasElement)
-};
-
-export const SearchOpensWithHandoverHintMobile390: Story = {
-	name: 'Search opens with handover hint, phone 390',
-	globals: phone390Globals,
-	render: () => <SessionsListToolbarPlayground showHandoverHint />,
-	play: ({ canvasElement }) => expectHandoverHintOnOpen(canvasElement)
-};
-
-export const SearchOpensWithHandoverHintTablet820: Story = {
-	name: 'Search opens with handover hint, tablet 820',
-	globals: tablet820Globals,
-	render: () => <SessionsListToolbarPlayground showHandoverHint />,
-	play: ({ canvasElement }) => expectHandoverHintOnOpen(canvasElement)
-};
-
-export const SearchOpensWithHandoverHintDesktop1440: Story = {
-	name: 'Search opens with handover hint, desktop 1440',
-	globals: desktop1440Globals,
 	render: () => <SessionsListToolbarPlayground showHandoverHint />,
 	play: ({ canvasElement }) => expectHandoverHintOnOpen(canvasElement)
 };

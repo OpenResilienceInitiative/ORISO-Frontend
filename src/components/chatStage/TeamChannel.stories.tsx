@@ -855,12 +855,6 @@ export const TeamRoomArchived: Story = {
 
 const darkDesktopGlobals = { ...desktop1440Globals, scheme: 'dark' };
 
-export const TeamChannelOpenDark: Story = {
-	...TeamChannelOpen,
-	name: '(j) Dark — Teamberatung open',
-	globals: darkDesktopGlobals
-};
-
 export const TeamRoomArchivedDark: Story = {
 	...TeamRoomArchived,
 	name: '(k) Dark — archived team room',

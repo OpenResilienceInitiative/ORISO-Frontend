@@ -4,10 +4,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, waitFor, within } from 'storybook/test';
 import { M3SnackbarHost } from '../m3Snackbar/M3SnackbarHost';
 import { appSnackbarStack } from '../m3Snackbar/snackbarStack';
-import {
-	desktop1440Globals,
-	phone375Globals
-} from '../message/messageStoryShell';
+import { desktop1440Globals } from '../message/messageStoryShell';
 import { useSessionPassageBlur } from './useSessionPassageBlur';
 
 /**
@@ -51,25 +48,14 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** Still shown after the old 3-second auto-close. */
-const stillShownAfterThreeSeconds: Story['play'] = async ({
-	canvasElement
-}) => {
-	const canvas = within(canvasElement.ownerDocument.body);
-	const popUp = () => canvas.getByTestId('passage-blur-failed');
-	await waitFor(() => expect(popUp()).toBeVisible());
-	await new Promise((resolve) => setTimeout(resolve, 3500));
-	await expect(popUp()).toBeVisible();
-	await expect(popUp()).toHaveAttribute('role', 'alert');
-};
-
+// That it stays (no auto-close) is checked with fake timers in
+// useSessionPassageBlur.test.tsx and M3SnackbarHost.test.tsx.
 export const Desktop: Story = {
 	name: 'Schwärzung nicht aufgehoben (Desktop)',
-	play: stillShownAfterThreeSeconds
-};
-
-export const Phone: Story = {
-	name: 'Schwärzung nicht aufgehoben (Phone)',
-	globals: phone375Globals,
-	play: stillShownAfterThreeSeconds
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement.ownerDocument.body);
+		const popUp = () => canvas.getByTestId('passage-blur-failed');
+		await waitFor(() => expect(popUp()).toBeVisible());
+		await expect(popUp()).toHaveAttribute('role', 'alert');
+	}
 };
