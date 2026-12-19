@@ -210,6 +210,7 @@ export const GroupChatInfo = ({ dialog = false }: { dialog?: boolean }) => {
 					if (removedIds) {
 						sessionsDispatch({
 							type: REMOVE_SESSIONS,
+							isGroup: true,
 							ids: removedIds
 						});
 					}

@@ -1426,6 +1426,103 @@ describe('MatrixClientService', () => {
 		expect(uploadContent).not.toHaveBeenCalled();
 	});
 
+	it('stops text handed off to Matrix if the account changes during device sync', async () => {
+		let current = true;
+		const sendMessage = vi.fn();
+		const { client, makeOutgoingRequest } = createRefreshableClient({
+			sendMessage
+		});
+		makeOutgoingRequest.mockImplementationOnce(async () => {
+			current = false;
+		});
+		const service = new MatrixClientService();
+		setClient(service, client);
+		await expect(
+			service.sendMessage('!room:matrix.localhost', 'hello', {
+				canSend: () => current
+			})
+		).rejects.toMatchObject({ name: 'AbortError' });
+		expect(makeOutgoingRequest).toHaveBeenCalledOnce();
+		expect(sendMessage).not.toHaveBeenCalled();
+	});
+
+	it('does not retry text under another account after a token refresh', async () => {
+		let current = true;
+		const sendMessage = vi.fn().mockRejectedValueOnce({
+			errcode: 'M_UNKNOWN',
+			httpStatus: 401,
+			message: 'Access token has expired'
+		});
+		const { client } = createRefreshableClient({ sendMessage });
+		const service = new MatrixClientService();
+		setClient(service, client);
+		vi.spyOn(service, 'refreshMatrixToken').mockImplementationOnce(
+			async () => {
+				current = false;
+			}
+		);
+		await expect(
+			service.sendMessage('!room:matrix.localhost', 'hello', {
+				canSend: () => current
+			})
+		).rejects.toMatchObject({ name: 'AbortError' });
+		expect(sendMessage).toHaveBeenCalledOnce();
+	});
+
+	it('checks the account again between encryption and media upload', async () => {
+		let current = true;
+		const { encryptMatrixAttachment } = await import(
+			'../utils/matrixEncryptedAttachment'
+		);
+		const encrypt = vi
+			.mocked(encryptMatrixAttachment)
+			.getMockImplementation()!;
+		vi.mocked(encryptMatrixAttachment).mockImplementationOnce(
+			async (...args) => {
+				const result = await encrypt(...args);
+				current = false;
+				return result;
+			}
+		);
+		const uploadContent = vi
+			.fn()
+			.mockResolvedValue({ content_uri: 'mxc://server/file' });
+		const sendMessage = vi.fn();
+		const { client } = createRefreshableClient({
+			uploadContent,
+			sendMessage
+		});
+		const service = new MatrixClientService();
+		setClient(service, client);
+		await expect(
+			service.sendFileMessage('!room:matrix.localhost', stubTextFile(), {
+				canSend: () => current
+			})
+		).rejects.toMatchObject({ name: 'AbortError' });
+		expect(uploadContent).not.toHaveBeenCalled();
+		expect(sendMessage).not.toHaveBeenCalled();
+	});
+
+	it('stops a delayed attachment before SDK dispatch after the account changed', async () => {
+		let current = true;
+		const sendMessage = vi.fn();
+		const { client } = createRefreshableClient({
+			uploadContent: vi.fn(async () => {
+				current = false;
+				return { content_uri: 'mxc://server/file' };
+			}),
+			sendMessage
+		});
+		const service = new MatrixClientService();
+		setClient(service, client);
+		await expect(
+			service.sendFileMessage('!room:matrix.localhost', stubTextFile(), {
+				canSend: () => current
+			})
+		).rejects.toMatchObject({ name: 'AbortError' });
+		expect(sendMessage).not.toHaveBeenCalled();
+	});
+
 	it('sends no message when the cancel comes after the upload finished', async () => {
 		const abortController = new AbortController();
 		const sendMessage = vi.fn();

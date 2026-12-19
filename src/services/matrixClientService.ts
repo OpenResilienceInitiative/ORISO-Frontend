@@ -94,10 +94,24 @@ export type OutgoingPassageReply = Omit<PassageReplyContentItem, 'audio'> & {
 	voice?: { file: File; durationMs: number } | null;
 };
 
-export interface MatrixFileMessageOptions extends MatrixFileContentOptions {
+/** Local checks only. Never part of a Matrix event. */
+type SendGuard = {
+	canSend?: () => boolean;
 	abortController?: AbortController;
+};
+
+export interface MatrixFileMessageOptions
+	extends MatrixFileContentOptions,
+		SendGuard {
 	uploadProgress?: (percentUpload: number) => void;
 }
+
+const checkSend = (options?: SendGuard) => {
+	options?.abortController?.signal.throwIfAborted();
+	if (options?.canSend && !options.canSend()) {
+		throw new DOMException('Message send cancelled', 'AbortError');
+	}
+};
 
 /**
  * The Matrix token could not be fetched or refreshed, so the upload never
@@ -740,18 +754,21 @@ export class MatrixClientService {
 	public async sendMessage(
 		roomId: string,
 		message: string,
-		options?: TextMessageContentOptions & {
-			/** Refuse unless the room is encrypted (#2337: appointment notices). */
-			requireEncryptedRoom?: boolean;
-		},
+		options?: TextMessageContentOptions &
+			SendGuard & {
+				/** Refuse unless the room is encrypted (#2337: appointment notices). */
+				requireEncryptedRoom?: boolean;
+			},
 		transactionId?: string
 	): Promise<any> {
+		checkSend(options);
 		await this.ensureFreshToken();
 
 		// Relations foundation (#435): a reply/thread is the spec relation on the
 		// content (m.relates_to / m.in_reply_to / m.thread), built by the pure helper.
 		const content = buildTextMessageContent(message, options) as any;
 		const sendToRoom = async () => {
+			checkSend(options);
 			const client = this.client;
 			if (!client) {
 				throw new Error('Matrix client not initialized');
@@ -761,6 +778,7 @@ export class MatrixClientService {
 				assertMatrixRoomEncrypted(client, roomId);
 			}
 			await this.refreshTrackedRoomMemberDevices(client, roomId);
+			checkSend(options);
 			// Every real matrix-js-sdk client provides makeTxnId(). The guard also
 			// keeps deliberately minimal test doubles and adapters compatible.
 			const txnId = transactionId || client.makeTxnId?.();
@@ -1010,11 +1028,10 @@ export class MatrixClientService {
 			});
 		// A cancel has to stop the send at every step that is still ours: once
 		// the event is on its way it cannot be taken back.
-		const stopIfCancelled = () =>
-			options.abortController?.signal.throwIfAborted();
+		checkSend(options);
 
 		await withTokenFailureNamed(this.ensureFreshToken());
-		stopIfCancelled();
+		checkSend(options);
 
 		// Token or stale-device recovery can replace this.client between awaits.
 		// Each attempt pins one client so the device-key refresh, the upload and
@@ -1027,14 +1044,15 @@ export class MatrixClientService {
 			// Like text: a room the client does not hold yet cannot be
 			// encrypted for, so wait for sync before the upload starts.
 			await this.ensureSyncedRoom(client, roomId);
-			stopIfCancelled();
+			checkSend(options);
 			await this.refreshTrackedRoomMemberDevices(client, roomId);
+			checkSend(options);
 			const content = await this.uploadFileMessageContent(
 				client,
 				file,
 				options
 			);
-			stopIfCancelled();
+			checkSend(options);
 			// Every real matrix-js-sdk client provides makeTxnId(). The guard
 			// keeps minimal test doubles compatible.
 			const txnId = client.makeTxnId?.();
@@ -1058,7 +1076,7 @@ export class MatrixClientService {
 			}
 
 			await withTokenFailureNamed(this.refreshMatrixToken());
-			stopIfCancelled();
+			checkSend(options);
 			return sendWithCurrentClient();
 		}
 	}
@@ -1371,6 +1389,7 @@ export class MatrixClientService {
 	): Promise<Record<string, unknown>> {
 		const dimensions = await getImageDimensions(file);
 		const encryptedAttachment = await encryptMatrixAttachment(file);
+		checkSend(options);
 		const uploadResponse = await client.uploadContent(
 			encryptedAttachment.encryptedBlob,
 			{
