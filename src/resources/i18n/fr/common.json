@@ -9523,6 +9523,7 @@
 			"noticeDaysOption": "{{count}} jours",
 			"noticeDaysOption_one": "{{count}} jour",
 			"slotMinutes": "Durée d’un rendez-vous",
+			"slotMinutesHint": "S’applique à toutes les plages horaires de cette permanence.",
 			"minutes": "{{count}} minutes",
 			"invalid": "La fin doit être après le début.",
 			"loadFailed": "Chargement impossible. Réessayer",

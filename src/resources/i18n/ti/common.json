@@ -9490,6 +9490,7 @@
 			"noticeDaysOption": "{{count}} መዓልታት",
 			"noticeDaysOption_one": "{{count}} መዓልቲ",
 			"slotMinutes": "ንውሓት ቈጸራ",
+			"slotMinutesHint": "ን ኩሉ እዋናት ናይዚ ግዜ ምኽሪ ይምልከት።",
 			"minutes": "{{count}} ደቒቕ",
 			"invalid": "መወዳእታ ድሕሪ መጀመርታ ክኸውን ኣለዎ።",
 			"loadFailed": "ክጽዕን ኣይተኻእለን። ደጊምካ ፈትን",
