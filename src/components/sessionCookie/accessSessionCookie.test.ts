@@ -9,6 +9,7 @@ import {
 } from 'vite-plus/test';
 import {
 	deleteCookieByName,
+	getAccountRevision,
 	getValueFromCookie,
 	removeAllCookies,
 	setValueInCookie
@@ -49,6 +50,72 @@ beforeEach(() => {
 afterEach(() => {
 	clearCookies();
 	window.localStorage.clear();
+});
+
+describe('account revision', () => {
+	const token = (
+		sub: string,
+		tenantId: number | string = 1,
+		iss = 'origin',
+		exp = 1
+	) =>
+		'header.' +
+		btoa(JSON.stringify({ sub, tenantId, iss, exp })) +
+		'.signature';
+	const login = () => setValueInCookie('keycloak', token('first-account'));
+	it('stores no identity, ignores equivalent token refreshes and other cookies', () => {
+		login();
+		const before = getAccountRevision();
+		const revision = window.localStorage.getItem('oriso.accountRevision');
+		expect(revision).toBeTruthy();
+		expect(revision).not.toContain('first-account');
+		expect(revision).not.toContain(token('first-account'));
+		setValueInCookie('keycloak', token('first-account', '1', 'origin', 2));
+		setValueInCookie('refreshToken', 'renewed');
+		deleteCookieByName('refreshToken');
+		removeAllCookies(['keycloak']);
+		expect(getAccountRevision()).toBe(before);
+	});
+	it.each(['account', 'tenant', 'issuer', 'logout', 'clear'])(
+		'remembers a %s change even after returning',
+		(change) => {
+			login();
+			const before = getAccountRevision();
+			if (change === 'logout') deleteCookieByName('keycloak');
+			else if (change === 'clear') removeAllCookies();
+			else if (change === 'account')
+				setValueInCookie('keycloak', token('second-account'));
+			else if (change === 'tenant')
+				setValueInCookie('keycloak', token('first-account', 2));
+			else
+				setValueInCookie(
+					'keycloak',
+					token('first-account', 1, 'other')
+				);
+			const changed = getAccountRevision();
+			expect(changed).not.toBe(before);
+			login();
+			expect(getAccountRevision()).not.toBe(before);
+			expect(getAccountRevision()).not.toBe(changed);
+		}
+	);
+	it('works with cookies alone if storage writes fail', () => {
+		const write = localStorageMock.setItem;
+		const original = write.getMockImplementation();
+		write.mockImplementation(() => {
+			throw new Error('storage blocked');
+		});
+		try {
+			login();
+			const revision = getAccountRevision();
+			setValueInCookie('keycloak', token('second-account'));
+			login();
+			expect(getAccountRevision()).not.toBe(revision);
+			expect(getValueFromCookie('keycloak')).toBe(token('first-account'));
+		} finally {
+			write.mockImplementation(original!);
+		}
+	});
 });
 
 describe('accessSessionCookie', () => {

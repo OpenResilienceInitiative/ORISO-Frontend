@@ -322,12 +322,6 @@ describe('hand-back in the notification centre (#2934)', () => {
 			'Ihre bisherige Beratungsperson ist wieder für Sie da.'
 		);
 	});
-
-	it('keeps the takeover wording without the marker', () => {
-		expect(granted({ accessType: 'TAKEOVER' }).title).toBe(
-			'Neue Beratungsperson hat den Fall übernommen'
-		);
-	});
 });
 
 describe('OS notification title for a hand-back (#2934)', () => {

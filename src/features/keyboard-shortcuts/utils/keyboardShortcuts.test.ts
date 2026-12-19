@@ -8,7 +8,7 @@ import { deriveNewlineBinding } from './deriveNewline';
 import { resolveComposerShortcutAction } from './resolveComposerShortcut';
 import { resolveMatchedAction } from './resolveAction';
 import { validateShortcutPreferences } from './conflicts';
-import { isCategoryExpanded, toggleExclusiveAccordion } from './accordion';
+import { toggleExclusiveAccordion } from './accordion';
 import { dispatchComposerAction } from '../hooks/useChatComposerShortcuts';
 import {
 	SEND_BINDING_ALT_ENTER,
@@ -404,8 +404,6 @@ describe('accordion helpers', () => {
 			'attachments'
 		);
 		expect(toggleExclusiveAccordion('messaging', 'messaging')).toBeNull();
-		expect(isCategoryExpanded('messaging', 'messaging')).toBe(true);
-		expect(isCategoryExpanded(null, 'messaging')).toBe(false);
 	});
 });
 

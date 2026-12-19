@@ -1,3 +1,4 @@
+import { sameTokenAccount } from '../../utils/tokenAccount';
 import { guestSignInMaxAgeSeconds } from './guestResumeStorage';
 
 const AUTH_STORAGE_KEYS: Record<string, string> = {
@@ -13,10 +14,6 @@ const getAuthStorageKey = (name: string) => AUTH_STORAGE_KEYS[name];
  * token — first of all the user's tenant — has to be told to re-resolve.
  */
 export const AUTH_SESSION_CHANGE_EVENT = 'oriso:auth-session-change';
-
-const notifyAuthSessionChange = () => {
-	window.dispatchEvent(new Event(AUTH_SESSION_CHANGE_EVENT));
-};
 
 const setAuthStorageValue = (name: string, value: string) => {
 	const storageKey = getAuthStorageKey(name);
@@ -88,6 +85,43 @@ const readCookieValue = (targetValue: string): string | null => {
 	return null;
 };
 
+// A pending send must notice even an A → B → A login in another tab,
+// before any storage event is delivered. Share only an opaque revision.
+const ACCOUNT_REVISION = 'oriso.accountRevision';
+export const getAccountRevision = () => {
+	const fallback = readCookieValue(ACCOUNT_REVISION) ?? '';
+	try {
+		return (
+			fallback +
+			'/' +
+			(window.localStorage.getItem(ACCOUNT_REVISION) ?? '')
+		);
+	} catch {
+		return fallback;
+	}
+};
+
+const notifyAuthSessionChange = (previous?: string) => {
+	if (
+		previous !== undefined &&
+		!sameTokenAccount(previous, getValueFromCookie('keycloak'))
+	) {
+		const revision = crypto.getRandomValues(new Uint32Array(3)).join('-');
+		try {
+			window.localStorage.setItem(ACCOUNT_REVISION, revision);
+		} catch {
+			// Storage writes can be blocked independently of session cookies.
+			document.cookie =
+				ACCOUNT_REVISION +
+				'=' +
+				revision +
+				';path=/;' +
+				getCookieSecurityAttributes();
+		}
+	}
+	window.dispatchEvent(new Event(AUTH_SESSION_CHANGE_EVENT));
+};
+
 /**
  * Tokens belong in the cookie alone (#1071 task 5, #196): on the shared PCs
  * counselling agencies run, a mirrored copy in localStorage is a second thing
@@ -107,6 +141,7 @@ export const setValueInCookie = (
 	value: string,
 	path: string = '/'
 ) => {
+	const previous = name === 'keycloak' ? getValueFromCookie(name) : undefined;
 	// A live-chat guest's sign-in may outlive the browser for a short window
 	// (`guestResumeWindow`); every other cookie ends with the browser.
 	const maxAge = getAuthStorageKey(name)
@@ -124,20 +159,19 @@ export const setValueInCookie = (
 
 	if (readCookieValue(name) === value) {
 		removeAuthStorageValue(name);
-		notifyAuthSessionChange();
-		return;
+	} else {
+		setAuthStorageValue(name, value);
 	}
-
-	setAuthStorageValue(name, value);
-	notifyAuthSessionChange();
+	notifyAuthSessionChange(previous);
 };
 
 export const deleteCookieByName = (name: string, path: string = '/') => {
+	const previous = name === 'keycloak' ? getValueFromCookie(name) : undefined;
 	document.cookie = `${name}=; path=${path}; expires=Thu, 01 Jan 1970 00:00:00 GMT`;
 	removeAuthStorageValue(name);
 
 	if (getAuthStorageKey(name)) {
-		notifyAuthSessionChange();
+		notifyAuthSessionChange(previous);
 	}
 };
 
@@ -154,6 +188,7 @@ export const hasAuthCookie = (name: string): boolean =>
 	Boolean(readCookieValue(name));
 
 export const removeAllCookies = (allowlist: string[] = []) => {
+	const previous = getValueFromCookie('keycloak');
 	const retainedCookies = [
 		...allowlist,
 		...(process.env.REACT_APP_COOKIES_ALLOWEDLIST ?? '').split(',')
@@ -173,5 +208,5 @@ export const removeAllCookies = (allowlist: string[] = []) => {
 		}
 	});
 
-	notifyAuthSessionChange();
+	notifyAuthSessionChange(previous);
 };

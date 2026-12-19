@@ -60,7 +60,7 @@ export const isWithdrawnAccessRequest = (
 export const isPendingCaseHandoverStatus = (status: CaseHandoverStatusValue) =>
 	!CLOSED_CASE_HANDOVER_STATUSES.includes(status);
 
-export type CaseHandoverConsentValue = 'OPT_IN' | 'OPT_OUT' | 'NONE';
+export type CaseHandoverConsentValue = 'OPT_IN' | 'OPT_OUT' | 'NONE' | 'SILENT';
 
 /** Whether the counsellor writes an explanation for a reason (FE#2040). Absent reads as OFF. */
 export type CaseHandoverExplanationLevel = 'OFF' | 'OPTIONAL' | 'REQUIRED';

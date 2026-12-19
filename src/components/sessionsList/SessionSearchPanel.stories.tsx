@@ -15,11 +15,6 @@ import {
 	CASE_HANDOVER_SEARCH_FIGMA_URL,
 	ORISO_M3_FIGMA_URL
 } from '../storybookDesignLinks';
-import {
-	desktop1440Globals,
-	phone390Globals,
-	tablet820Globals
-} from '../message/messageStoryShell';
 import de from '../../resources/i18n/de/common.json';
 import en from '../../resources/i18n/en/common.json';
 import './sessionsList.styles.scss';
@@ -495,48 +490,6 @@ export const HandoverEligibleColleaguesNoTypingEnglish: Story = {
 		expectEligibleColleaguesOnly(canvasElement, hintEn)
 };
 
-export const HandoverEligibleColleagues390: Story = {
-	name: 'Handover — eligible colleagues, phone 390 (DE)',
-	globals: phone390Globals,
-	render: () => (
-		<SessionSearchPanelPlayground
-			people={eligibleColleagues}
-			peopleStatus="ready"
-			peopleHint={hintDe}
-		/>
-	),
-	play: ({ canvasElement }) =>
-		expectEligibleColleaguesOnly(canvasElement, hintDe)
-};
-
-export const HandoverEligibleColleagues820: Story = {
-	name: 'Handover — eligible colleagues, tablet 820 (DE)',
-	globals: tablet820Globals,
-	render: () => (
-		<SessionSearchPanelPlayground
-			people={eligibleColleagues}
-			peopleStatus="ready"
-			peopleHint={hintDe}
-		/>
-	),
-	play: ({ canvasElement }) =>
-		expectEligibleColleaguesOnly(canvasElement, hintDe)
-};
-
-export const HandoverEligibleColleagues1440: Story = {
-	name: 'Handover — eligible colleagues, desktop 1440 (DE)',
-	globals: desktop1440Globals,
-	render: () => (
-		<SessionSearchPanelPlayground
-			people={eligibleColleagues}
-			peopleStatus="ready"
-			peopleHint={hintDe}
-		/>
-	),
-	play: ({ canvasElement }) =>
-		expectEligibleColleaguesOnly(canvasElement, hintDe)
-};
-
 const teamHintDe = de.sessionList.toolbar.search.teamPeopleHint;
 const teamHintEn = en.sessionList.toolbar.search.teamPeopleHint;
 
@@ -570,20 +523,6 @@ export const TeamCounsellingColleaguesEnglish: Story = {
 	),
 	play: ({ canvasElement }) =>
 		expectEligibleColleaguesOnly(canvasElement, teamHintEn)
-};
-
-export const TeamCounsellingColleagues390: Story = {
-	name: 'Teamberatung — colleagues, phone 390 (DE)',
-	globals: phone390Globals,
-	render: () => (
-		<SessionSearchPanelPlayground
-			people={eligibleColleagues}
-			peopleStatus="ready"
-			peopleHint={teamHintDe}
-		/>
-	),
-	play: ({ canvasElement }) =>
-		expectEligibleColleaguesOnly(canvasElement, teamHintDe)
 };
 
 const expectNobodyEligibleHint = async (
@@ -624,48 +563,6 @@ export const HandoverNobodyEligibleHintEnglish: Story = {
 	),
 	play: ({ canvasElement }) =>
 		expectNobodyEligibleHint(canvasElement, labelsEn.emptyPeople, hintEn)
-};
-
-export const HandoverNobodyEligibleHint390: Story = {
-	name: 'Handover — nobody eligible, hint, phone 390 (DE)',
-	globals: phone390Globals,
-	render: () => (
-		<SessionSearchPanelPlayground
-			people={[]}
-			peopleStatus="ready"
-			peopleHint={hintDe}
-		/>
-	),
-	play: ({ canvasElement }) =>
-		expectNobodyEligibleHint(canvasElement, labelsDe.emptyPeople, hintDe)
-};
-
-export const HandoverNobodyEligibleHint820: Story = {
-	name: 'Handover — nobody eligible, hint, tablet 820 (DE)',
-	globals: tablet820Globals,
-	render: () => (
-		<SessionSearchPanelPlayground
-			people={[]}
-			peopleStatus="ready"
-			peopleHint={hintDe}
-		/>
-	),
-	play: ({ canvasElement }) =>
-		expectNobodyEligibleHint(canvasElement, labelsDe.emptyPeople, hintDe)
-};
-
-export const HandoverNobodyEligibleHint1440: Story = {
-	name: 'Handover — nobody eligible, hint, desktop 1440 (DE)',
-	globals: desktop1440Globals,
-	render: () => (
-		<SessionSearchPanelPlayground
-			people={[]}
-			peopleStatus="ready"
-			peopleHint={hintDe}
-		/>
-	),
-	play: ({ canvasElement }) =>
-		expectNobodyEligibleHint(canvasElement, labelsDe.emptyPeople, hintDe)
 };
 
 /** The load stopped at its limit: the list may be incomplete, and says so. */

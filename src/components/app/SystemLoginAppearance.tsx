@@ -1,5 +1,6 @@
-import { useLayoutEffect } from 'react';
+import { useLayoutEffect, useState } from 'react';
 import { useLocation } from 'react-router-dom';
+import { isPostRegistrationLoad } from '../registration/postRegistrationLoad';
 import { useTenant } from '../../globalState/provider/TenantProvider';
 import {
 	resolveTenantSeeds,
@@ -15,9 +16,23 @@ export function SystemLoginAppearance() {
 	const { pathname } = useLocation();
 	const onLogin = isPreSignInPath(pathname);
 	const theming = useTenant()?.theming;
+	const [registered] = useState(isPostRegistrationLoad);
 
 	useLayoutEffect(() => {
 		const root = document.documentElement;
+		// app.html paints a registration's page load in the device scheme.
+		// Keep it until the personal scheme is in force: that waits for the
+		// providers below, which load data first.
+		if (!onLogin && registered && !root.dataset.orisoPersonalScheme) {
+			const handOver = new MutationObserver(() => {
+				if (root.dataset.orisoPersonalScheme)
+					root.removeAttribute(routeMarker);
+			});
+			handOver.observe(root, {
+				attributeFilter: ['data-oriso-personal-scheme']
+			});
+			return () => handOver.disconnect();
+		}
 		root.toggleAttribute(routeMarker, onLogin);
 		if (!onLogin) return;
 
@@ -70,7 +85,7 @@ export function SystemLoginAppearance() {
 			root.removeAttribute(routeMarker);
 			restore?.();
 		};
-	}, [onLogin, theming]);
+	}, [onLogin, theming, registered]);
 
 	return null;
 }

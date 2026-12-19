@@ -58,10 +58,12 @@ jobs:
         if: needs.gate.outputs.run == 'true'
         name: lint, type-check, build and test frontend
         runs-on: ubuntu-latest
-        # The unit tests alone take ~16 min (Nov 2026); 20 min cancelled green
-        # runs. Without a cap, a hung vitest process runs into GitHub's 6 h job
-        # limit and reports no test result at all.
-        timeout-minutes: 30
+        # Lint, unit tests and build take ~22 min (median, Dec 2026) and up to
+        # 29 min; a 30-min cap cancelled one run in six. Without a cap, a hung
+        # vitest process runs into GitHub's 6 h job limit and reports no test
+        # result at all. If the job nears 45 min, split the unit tests into
+        # parts as ci-pull-request.yml does.
+        timeout-minutes: 45
 
         steps:
             - name: Checkout repository

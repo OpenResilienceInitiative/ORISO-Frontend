@@ -1,0 +1,224 @@
+name: Nightly regression
+
+# Browser regression run over the day's merges to `dev` (#3016).
+#
+# GitHub runs `schedule` and offers `workflow_dispatch` only for workflows on the
+# default branch (`main`), so this starts running at night after the release that
+# brings this file to `main`. Every job checks out `dev` itself; without that the
+# schedule would test `main`.
+#
+# The pull request trigger runs the job only on changes to this file, so an edit
+# is tested before it merges.
+
+on:
+    schedule:
+        - cron: '23 0 * * *'
+    workflow_dispatch:
+    pull_request:
+        paths:
+            - '.github/workflows/nightly-regression.yml'
+
+permissions:
+    contents: read
+
+concurrency:
+    group: nightly-regression-${{ github.event.pull_request.number || 'dev' }}
+    cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+    TEST_REF: ${{ github.event_name == 'pull_request' && github.sha || 'dev' }}
+
+jobs:
+    cypress:
+        name: Cypress suite and login fold
+        # Same runner and browsers as `e2e-browser` in ci-pull-request.yml; the
+        # reasons for the Ubuntu pin and Electron are documented there.
+        runs-on: ubuntu-24.04
+        timeout-minutes: 40
+        steps:
+            - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+              with:
+                  ref: ${{ env.TEST_REF }}
+                  persist-credentials: false
+            - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+              with:
+                  node-version: '22.23.3'
+                  cache: npm
+            - run: npm ci --ignore-scripts --legacy-peer-deps
+            - name: Install browsers
+              run: |
+                  npx cypress install
+                  node node_modules/@playwright/test/cli.js install --with-deps chromium
+            - name: Phone login fold
+              run: npm run test:e2e:login-fold
+            - name: Cypress suite
+              if: ${{ !cancelled() }}
+              run: npm run test:e2e:cypress
+            - name: Keep failure evidence
+              if: failure()
+              uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+              with:
+                  name: nightly-cypress
+                  path: |
+                      cypress/screenshots
+                      test-results
+                  if-no-files-found: ignore
+                  retention-days: 14
+
+    storybook:
+        name: Storybook (part ${{ matrix.part }}/4)
+        runs-on: ubuntu-latest
+        timeout-minutes: 30
+        strategy:
+            fail-fast: false
+            matrix:
+                part: [1, 2, 3, 4]
+        steps:
+            - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+              with:
+                  ref: ${{ env.TEST_REF }}
+                  persist-credentials: false
+            - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+              with:
+                  node-version: '22.23.3'
+                  cache: npm
+            - run: npm ci --ignore-scripts --legacy-peer-deps
+            - name: Install Chrome
+              run: node node_modules/playwright/cli.js install --with-deps chrome
+            - name: Run Storybook component tests
+              run: npm run test:storybook
+              env:
+                  # Both settings are explained in ci-pull-request.yml.
+                  VITEST_CHROMIUM_GC_DISK_THRESHOLD_GB: '1000'
+                  STORYBOOK_TEST_PART: ${{ matrix.part }}/4
+            - name: Keep failure evidence
+              if: failure()
+              uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+              with:
+                  name: nightly-storybook-part-${{ matrix.part }}
+                  path: verification-artifacts/
+                  if-no-files-found: ignore
+                  retention-days: 14
+
+    playwright:
+        name: Cross-browser and preference checks
+        # These specs are in the repository but run in no other workflow.
+        runs-on: ubuntu-24.04
+        timeout-minutes: 30
+        steps:
+            - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+              with:
+                  ref: ${{ env.TEST_REF }}
+                  persist-credentials: false
+            - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+              with:
+                  node-version: '22.23.3'
+                  cache: npm
+            - run: npm ci --ignore-scripts --legacy-peer-deps
+            - name: Install browsers
+              run: node node_modules/@playwright/test/cli.js install --with-deps chromium firefox webkit
+            - name: Build Storybook
+              run: npm run build-storybook
+            - name: Start Storybook and the notification test page
+              run: |
+                  # With clean URLs, `serve` redirects /iframe.html?id=… and drops the story id.
+                  echo '{"cleanUrls": false}' > storybook-static/serve.json
+                  npx serve -l 6041 storybook-static > serve.log 2>&1 &
+                  npx vp dev --config vite.matrix-smoke.config.ts --host 127.0.0.1 --port 9010 > vite.log 2>&1 &
+                  npx wait-on --timeout 60000 http://localhost:6041/iframe.html http://127.0.0.1:9010/playwright/notification-channel-browser-harness.html
+            - name: Consent focus and credential saving in three browsers
+              env:
+                  STORYBOOK_URL: http://localhost:6041
+              run: npx playwright test --config playwright.credentials.config.ts --output test-results/crossbrowser
+            - name: Chat and appointment preferences
+              if: ${{ !cancelled() }}
+              env:
+                  PLAYWRIGHT_BASE_URL: http://localhost:6041
+              run: >-
+                  npx playwright test --output test-results/preferences
+                  playwright/internal-chat-preferences.smoke.spec.ts
+                  playwright/self-help-appointment-preferences.smoke.spec.ts
+            - name: Notification channels
+              if: ${{ !cancelled() }}
+              env:
+                  PLAYWRIGHT_BASE_URL: http://127.0.0.1:9010
+              run: >-
+                  npx playwright test --output test-results/notifications
+                  playwright/notification-channel-contract.smoke.spec.ts
+            - name: Keep failure evidence
+              if: failure()
+              uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+              with:
+                  name: nightly-playwright
+                  path: |
+                      test-results
+                      serve.log
+                      vite.log
+                  if-no-files-found: ignore
+                  retention-days: 14
+
+    dev-smoke:
+        name: Public pages on dev.oriso.org
+        # Signed out and read-only: opens pages on the deployed Dev system. The
+        # signed-in journeys live in ORISO-E2E.
+        runs-on: ubuntu-24.04
+        timeout-minutes: 15
+        steps:
+            - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+              with:
+                  ref: ${{ env.TEST_REF }}
+                  persist-credentials: false
+            - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+              with:
+                  node-version: '22.23.3'
+                  cache: npm
+            - run: npm ci --ignore-scripts --legacy-peer-deps
+            - name: Install Chromium
+              run: node node_modules/@playwright/test/cli.js install --with-deps chromium
+            - name: Open the public pages
+              env:
+                  PLAYWRIGHT_BASE_URL: https://dev.oriso.org
+              run: npx playwright test --timeout=120000 playwright/public-routes.smoke.spec.ts
+            - name: Keep failure evidence
+              if: failure()
+              uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+              with:
+                  name: nightly-dev-smoke
+                  path: test-results
+                  if-no-files-found: ignore
+                  retention-days: 14
+
+    report:
+        name: Report the night result
+        # One open issue while the night run is red, closed by the next green run.
+        needs: [cypress, storybook, playwright, dev-smoke]
+        if: ${{ always() && github.event_name == 'schedule' }}
+        runs-on: ubuntu-latest
+        timeout-minutes: 5
+        permissions:
+            issues: write
+        steps:
+            - name: Open, update or close the issue
+              env:
+                  GH_TOKEN: ${{ github.token }}
+                  GH_REPO: ${{ github.repository }}
+                  NEEDS: ${{ toJSON(needs) }}
+                  RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+                  TITLE: Nightly regression is failing on dev
+              run: |
+                  set -euo pipefail
+                  red="$(jq -r 'to_entries | map(select(.value.result != "success") | "- \(.key): \(.value.result)") | join("\n")' <<< "$NEEDS")"
+                  issue="$(gh issue list --state open --author 'github-actions[bot]' --limit 100 --json number,title \
+                      --jq "map(select(.title == \"$TITLE\"))[0].number // empty")"
+                  if [ -z "$red" ]; then
+                      if [ -n "$issue" ]; then
+                          gh issue close "$issue" --comment "Green again: $RUN_URL"
+                      fi
+                      exit 0
+                  fi
+                  body="$(printf 'The nightly browser run on `dev` did not pass.\n\n%s\n\nRun: %s' "$red" "$RUN_URL")"
+                  if [ -n "$issue" ]; then
+                      gh issue comment "$issue" --body "$body"
+                  else
+                      gh issue create --title "$TITLE" --body "$body"
+                  fi

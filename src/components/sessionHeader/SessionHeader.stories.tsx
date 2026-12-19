@@ -1045,18 +1045,10 @@ export const ActiveConversation: Story = {
 			).toBeNull();
 			expect(canvasElement.textContent).not.toContain('•••');
 		});
-	}
-};
-
-/**
- * Frank, 2 Dec 2026: name over role, as in the supervision panel header.
- * The counsellor reads the advice seeker's name and "Ratsuchende:r" under
- * it; the row stays one 40 px row. The header also stacks above the
- * timeline so a pennant's bubble ("Übergabe angeboten") is never cut off.
- */
-export const NameOverRole: Story = {
-	render: () => renderSessionHeader(mockActiveConversation()),
-	play: async ({ canvasElement }) => {
+		// Name over role, as in the supervision panel header: the advice
+		// seeker's name and "Ratsuchende:r" under it in one 40 px row. The
+		// header also stacks above the timeline so a pennant's bubble is
+		// never cut off.
 		await waitFor(() => {
 			const subtitle = canvasElement.querySelector(
 				'[data-cy="session-header-subtitle"]'
@@ -1077,6 +1069,7 @@ export const NameOverRole: Story = {
 			expect(getComputedStyle(header).position).toBe('relative');
 			expect(Number(getComputedStyle(header).zIndex)).toBeGreaterThan(0);
 		});
+		await expectLegibleTopicTag(canvasElement);
 	}
 };
 
@@ -1362,12 +1355,6 @@ const expectLegibleTopicTag = async (canvasElement: HTMLElement) => {
 			wcagContrast(getComputedStyle(tag).color, effectiveBackground(tag))
 		).toBeGreaterThanOrEqual(4.5);
 	}
-};
-
-export const TopicTagLegible: Story = {
-	name: 'Active conversation — topic tag reaches 4.5:1',
-	render: () => renderSessionHeader(mockActiveConversation()),
-	play: async ({ canvasElement }) => expectLegibleTopicTag(canvasElement)
 };
 
 export const TopicTagLegibleLightBrandColour: Story = {

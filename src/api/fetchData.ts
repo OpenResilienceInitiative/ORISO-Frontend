@@ -46,6 +46,8 @@ export const FETCH_ERRORS = {
 	NO_MATCH: 'NO_MATCH',
 	TIMEOUT: 'TIMEOUT',
 	UNAUTHORIZED: 'UNAUTHORIZED',
+	/** Expose a 404 or 405 response for older APIs without intercepting a 401. */
+	UNSUPPORTED_ROUTE_RESPONSE: 'UNSUPPORTED_ROUTE_RESPONSE',
 	PRECONDITION_FAILED: 'PRECONDITION FAILED',
 	TOO_MANY_REQUESTS: 'TOO_MANY_REQUESTS',
 	/** 403 with X-Reason USER_BANNED_FROM_CHAT: a moderator removed the caller. */
@@ -137,6 +139,8 @@ interface FetchDataProps {
 	responseHandling?: string[];
 	timeout?: number;
 	signal?: AbortSignal;
+	/** Ignore a late 401 if the request no longer belongs to the active account or view. */
+	isCurrentRequest?: () => boolean;
 	recoverOnPublicAuthRoute?: boolean;
 	referrerPolicy?: ReferrerPolicy;
 	/**
@@ -157,11 +161,26 @@ export const fetchData = ({
 	responseHandling,
 	timeout,
 	signal,
+	isCurrentRequest,
 	recoverOnPublicAuthRoute = true,
 	referrerPolicy,
 	isStaleAuthRetry = false
-}: FetchDataProps): Promise<any> =>
-	new Promise((resolve, reject) => {
+}: FetchDataProps): Promise<any> => {
+	if (signal?.aborted) return Promise.reject(new Error(FETCH_ERRORS.ABORT));
+
+	const controller = new AbortController();
+	const release = () => {
+		clearTimeout(timer);
+		signal?.removeEventListener('abort', abort);
+	};
+	const abort = () => {
+		release();
+		controller.abort();
+	};
+	const timer = setTimeout(abort, timeout ?? 30_000);
+	signal?.addEventListener('abort', abort);
+
+	const request = new Promise((resolve, reject) => {
 		const reqLog = new RequestLog(url, method, timeout);
 
 		const accessToken = getValueFromCookie('keycloak');
@@ -184,6 +203,7 @@ export const fetchData = ({
 				responseHandling,
 				timeout,
 				signal,
+				isCurrentRequest,
 				recoverOnPublicAuthRoute: false,
 				referrerPolicy,
 				isStaleAuthRetry: true
@@ -205,13 +225,6 @@ export const fetchData = ({
 						: {})
 				}
 			: null;
-
-		const controller = new AbortController();
-		const timeoutMs = timeout ?? 30_000;
-		setTimeout(() => controller.abort(), timeoutMs);
-		if (signal) {
-			signal.addEventListener('abort', () => controller.abort());
-		}
 
 		// Filter out undefined values from headers
 		const allHeaders = {
@@ -252,6 +265,14 @@ export const fetchData = ({
 		fetch(req)
 			.then((response) => {
 				reqLog.finish(response.status);
+				if (
+					response.status === 401 &&
+					isCurrentRequest &&
+					!isCurrentRequest()
+				) {
+					reject(new Error(FETCH_ERRORS.ABORT));
+					return;
+				}
 				if (
 					response.status === 200 ||
 					response.status === 201 ||
@@ -352,6 +373,13 @@ export const fetchData = ({
 						responseHandling.includes(FETCH_ERRORS.NO_MATCH)
 					) {
 						reject(new Error(FETCH_ERRORS.NO_MATCH));
+					} else if (
+						(response.status === 404 || response.status === 405) &&
+						responseHandling.includes(
+							FETCH_ERRORS.UNSUPPORTED_ROUTE_RESPONSE
+						)
+					) {
+						reject(response);
 					} else if (
 						response.status === 409 &&
 						(responseHandling.includes(FETCH_ERRORS.CONFLICT) ||
@@ -466,3 +494,16 @@ export const fetchData = ({
 				}
 			});
 	});
+
+	// The outer promise also waits for JSON decoding. Callers receiving a raw
+	// response can still be reading its body and need cancellation until timeout.
+	const releaseIfDone = <T>(value: T): T => {
+		if (!(value instanceof Response && value.body && !value.bodyUsed)) {
+			release();
+		}
+		return value;
+	};
+	return request.then(releaseIfDone, (error) => {
+		throw releaseIfDone(error);
+	});
+};

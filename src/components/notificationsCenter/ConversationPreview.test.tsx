@@ -1998,31 +1998,16 @@ describe('ConversationPreview (#1824): writable through the chat rows and compos
 			);
 		});
 
-		it('a failed reaction says the action failed, not that text was kept', async () => {
-			conversation([
-				matrixEvent({
-					id: '$r1',
-					sender: LISA,
-					type: 'm.reaction',
-					content: {
-						'm.relates_to': {
-							rel_type: 'm.annotation',
-							event_id: '$theirs',
-							key: '👍'
-						}
-					}
-				})
-			]);
-			transport.sendReaction.mockRejectedValueOnce(new Error('403'));
-			const { container } = open();
-			fireEvent.click(
-				container.querySelector(
-					'.messageItem__reactionPill'
-				) as HTMLElement
-			);
-			expect((await screen.findByRole('alert')).textContent).toBe(
-				t('actionFailed')
-			);
+		// An ended live chat cannot be replied to anywhere (Frank, 11 Dec 2026).
+		it('liveChatEnded: says the chat has ended, no "open to reply" promise', () => {
+			conversation();
+			open({ access: { capabilities: readOnly('liveChatEnded') } });
+			expect(
+				screen.getByText('archive.submitInfo.liveChatMessage')
+			).toBeTruthy();
+			expect(
+				screen.queryByRole('button', { name: t('openToReply') })
+			).toBeNull();
 		});
 
 		it.each(['supervisor', 'teamClosed', 'notJoined', 'coAccess'] as const)(

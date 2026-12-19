@@ -278,7 +278,7 @@
 		"submitInfo": {
 			"headline": "Die Beratung ist archiviert.",
 			"message": "Sobald Sie oder der Ratsuchende eine Nachricht schreibt, wird der Nachrichtenverlauf automatisch wieder in die Liste der Ratsuchenden eingeordnet.",
-			"liveChatMessage": "Ein beendeter Live-Chat bleibt im Archiv lesbar. Neue Nachrichten sind nicht möglich."
+			"liveChatMessage": "Ein beendeter Live-Chat bleibt lesbar. Neue Nachrichten sind nicht möglich."
 		}
 	},
 	"attachments": {
@@ -2283,13 +2283,34 @@
 			"markerTitle": "Nachricht wurde bearbeitet",
 			"previewLabel": "Nachricht bearbeiten"
 		},
+		"forwarded": {
+			"listTruncated": "Nicht alle Gespräche konnten geladen werden; ein Chat kann hier fehlen.",
+			"loading": "Chats werden geladen …",
+			"label": "Weitergeleitet · {{name}}, {{date}} {{time}}",
+			"selected": "{{count}} ausgewählt",
+			"action": "Weiterleiten",
+			"cancelSelection": "Auswahl beenden",
+			"dialogTitle": "Weiterleiten an",
+			"dialogDescription": "Nachrichten gehen nur an interne Chats. Ein Chat mit Ratsuchenden ist nicht dabei.",
+			"dialogCancel": "Abbrechen",
+			"noTargets": "Keine internen Chats gefunden.",
+			"successTitle": "Weitergeleitet",
+			"successText": "{{count}} Nachrichten wurden weitergeleitet.",
+			"failedTitle": "Weiterleiten fehlgeschlagen",
+			"failedText": "Die Nachrichten konnten nicht weitergeleitet werden. Versuchen Sie es noch einmal.",
+			"skippedText": "{{count}} Nachrichten konnten nicht weitergeleitet werden (gelöscht, nicht lesbar, mit Schwärzung oder Zitat).",
+			"selectMessage": "Nachricht auswählen",
+			"partialText": "Nicht angekommen in: {{names}}. Drücken Sie noch einmal auf „Weiterleiten“; schon Angekommenes wird nicht doppelt gesendet.",
+			"loadFailed": "Die Chats konnten nicht geladen werden. Schließen Sie das Fenster und versuchen Sie es noch einmal.",
+			"successText_one": "{{count}} Nachricht wurde weitergeleitet.",
+			"skippedText_one": "{{count}} Nachricht konnte nicht weitergeleitet werden (gelöscht, nicht lesbar, mit Schwärzung oder Zitat)."
+		},
 		"feedbackTag": "Feedback",
 		"menu": {
 			"open": "Weitere Optionen",
 			"replyDirect": "Direkt antworten",
 			"replyThread": "Im Thread antworten",
 			"edit": "Nachricht bearbeiten",
-			"markText": "Text markieren",
 			"forward": "Nachricht weiterleiten",
 			"delete": "Nachricht löschen"
 		},
@@ -4725,6 +4746,10 @@
 				"OPT_OUT": {
 					"short": "Opt-out",
 					"text": "Opt-out: Übergabe sofort. Die ratsuchende Person wird informiert und kann widersprechen."
+				},
+				"SILENT": {
+					"short": "Still",
+					"text": "Stille Übergabe. Die ratsuchende Person erhält keine Nachricht zur Übergabe. „Immer fragen“ hat Vorrang."
 				},
 				"NONE": {
 					"short": "Informiert",
@@ -7166,7 +7191,7 @@
 					"intro": "Bieten Sie Alex eine eigene Beratung zur Übergabe an. Fragen Sie dann Zugriff auf einen Fall von Alex an. Bei einer echten Übergabe bleiben Sie bis zu den nötigen Freigaben zuständig. Personen und Fälle in der Übung sind erfunden."
 				},
 				"practiceOffer": {
-					"intro": "Öffnen Sie am Chatkopf „Hinzufügen oder übergeben“ (+) und wählen Sie „Beratung übergeben“. Wählen Sie Alex und einen Grund. Klicken Sie dann auf „Übergabe anbieten“."
+					"intro": "Öffnen Sie am Chatkopf „Hinzufügen oder übergeben“ (+) und wählen Sie „Beratung übergeben“. Wählen Sie Alex und einen Grund. Falls eine Begründung nötig ist, geben Sie ein erfundenes Beispiel ein. Klicken Sie auf „Übergabe anbieten“."
 				},
 				"practiceOfferPending": {
 					"title": "Angebot gesendet",
@@ -9492,6 +9517,7 @@
 			"noticeDaysOption": "{{count}} Tage",
 			"noticeDaysOption_one": "{{count}} Tag",
 			"slotMinutes": "Dauer eines Termins",
+			"slotMinutesHint": "Gilt für alle Zeiträume dieser Sprechzeit.",
 			"minutes": "{{count}} Min.",
 			"invalid": "Das Ende muss nach dem Beginn liegen.",
 			"loadFailed": "Konnten nicht geladen werden. Erneut versuchen",
@@ -9519,10 +9545,10 @@
 			"onceTooLate": "Diese Zeit kann niemand mehr buchen: Die Buchungsfrist ist vorbei. Wählen Sie einen späteren Beginn oder „Buchbar bis“ kürzer.",
 			"onceTooShort": "Die Zeit ist kürzer als ein Termin ({{count}} Min.). Wählen Sie mindestens so viel Zeit.",
 			"onceSave": "Sprechzeit freigeben",
-			"addWindow": "Weiteres Zeitfenster am {{day}}",
-			"addWindowShort": "Zeitfenster",
-			"removeWindow": "Zeitfenster {{start}}–{{end}} am {{day}} entfernen",
-			"removeWindowShort": "Zeitfenster entfernen",
+			"addWindow": "Weiterer Zeitraum am {{day}}",
+			"addWindowShort": "Zeitraum",
+			"removeWindow": "Zeitraum {{start}}–{{end}} am {{day}} entfernen",
+			"removeWindowShort": "Zeitraum entfernen",
 			"menuItem": "Sprechzeit",
 			"menuHint": "Einmalig für Ratsuchende freigeben",
 			"bandOnce": "Sprechzeit einmalig",

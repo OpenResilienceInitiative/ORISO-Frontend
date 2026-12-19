@@ -4,7 +4,6 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
 import {
 	CALL_DEVICE_PREFERENCES_KEY,
-	clearCallDevicePreferences,
 	preferredSelection,
 	readCallDevicePreferences,
 	saveCallDevicePreferences,
@@ -52,8 +51,6 @@ describe('call device preferences (#2558 D2)', () => {
 		saveCallDevicePreferences({ cameraLabel: 'Logitech C920' });
 		saveCallDevicePreferences({ cameraLabel: '' });
 		expect(localStorage.getItem(CALL_DEVICE_PREFERENCES_KEY)).toBe(null);
-		saveCallDevicePreferences({ cameraLabel: 'Logitech C920' });
-		clearCallDevicePreferences();
 		expect(readCallDevicePreferences()).toEqual({});
 	});
 

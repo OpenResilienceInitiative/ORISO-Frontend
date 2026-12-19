@@ -112,12 +112,6 @@ export const TeamberatungTakeover: Story = {
 	}
 };
 
-/** A reading colleague can request the same takeover from a phone. */
-export const TeamberatungTakeoverPhone: Story = {
-	...TeamberatungTakeover,
-	globals: { viewport: { value: 'phone390', isRotated: false } }
-};
-
 /** The takeover waits for the advice seeker's answer: grey, says so. */
 export const TeamberatungTakeoverPending: Story = {
 	args: {

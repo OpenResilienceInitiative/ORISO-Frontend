@@ -190,14 +190,22 @@ describe('the durable call action in an actual message row', () => {
 	});
 
 	it.each([
-		['a banned user', true, false] as const,
-		['an archived session', false, true] as const
-	])('offers no join action to %s', async (_, isUserBanned, isArchived) => {
+		['a banned user', true, null] as const,
+		['an archived session', false, { status: STATUS_ARCHIVED }] as const,
+		['an archived session (status as a string)', false, { status: '4' }] as const,
+		// Frank, 11 Dec 2026: an ended live chat (also after a restore) is
+		// read-only like an archived one.
+		[
+			'an ended live chat',
+			false,
+			{ status: 3, conversationType: 'LIVE_CHAT' }
+		] as const
+	])('offers no join action to %s', async (_, isUserBanned, itemPatch) => {
 		const baseSession = mockActiveSession1on1();
-		const activeSession = isArchived
+		const activeSession = itemPatch
 			? {
 					...baseSession,
-					item: { ...baseSession.item, status: STATUS_ARCHIVED }
+					item: { ...baseSession.item, ...itemPatch }
 				}
 			: baseSession;
 
@@ -223,6 +231,32 @@ describe('the durable call action in an actual message row', () => {
 		expect(screen.queryByRole('button')).toBeNull();
 		expect(callManagerSpies.joinExistingCall).not.toHaveBeenCalled();
 		expect(callManagerSpies.startCall).not.toHaveBeenCalled();
+	});
+
+	it('keeps the join action in a side room of an ended live chat', () => {
+		const baseSession = mockActiveSession1on1();
+		const activeSession = {
+			...baseSession,
+			item: { ...baseSession.item, status: 3, conversationType: 'LIVE_CHAT' }
+		};
+		render(
+			<MessageContextShell activeSession={activeSession}>
+				<MessageItemComponent
+					{...mockMessageItemComponentProps({
+						rid: '!supervision-side-room:oriso.invalid',
+						callLifecycle: {
+							callId: 'side-room-call',
+							roomRef: '!supervision-side-room:oriso.invalid',
+							callRoomId: '!side-media:oriso.invalid',
+							callType: 'video',
+							state: 'running',
+							participants: []
+						}
+					})}
+				/>
+			</MessageContextShell>
+		);
+		expect(screen.queryByRole('button')).not.toBeNull();
 	});
 
 	it('offers no call join in the embedded Activity Timeline preview (#1824)', () => {

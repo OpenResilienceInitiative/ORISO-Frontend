@@ -61,7 +61,7 @@ interface StageArgs {
 	teamDiscussion?: boolean;
 	oneOnOneSupervision?: boolean;
 	supervisionMedia?: 'all' | 'audio' | 'text';
-	/** The Träger offers live chat: the Live-Chat tour is on the Help page. */
+	/** The tenant offers live chat: the Live-Chat tour is on the Help page. */
 	liveChat?: boolean;
 	/** The counsellor moved the availability switch into the menu bar. */
 	liveChatViaSidebar?: boolean;
@@ -96,9 +96,9 @@ const requestLog: RecordedRequest[] = [];
 /** Write-like calls on the real Matrix client, which practice must not use. */
 const realMatrixWrites: string[] = [];
 /**
- * Set by a story that walks the watch-only Einführung on the real page: its
- * reads then answer like an empty account (204) instead of failing, so the
- * real lists show their empty state. Writes still fail.
+ * Set by a story that walks the watch-only introduction tour on the real
+ * page: its reads then answer like an empty account (204) instead of
+ * failing, so the real lists show their empty state. Writes still fail.
  */
 let realReadsAnswerEmpty = false;
 
@@ -178,8 +178,8 @@ const RecordedNetwork = ({ children }: { children: React.ReactNode }) => {
 					: new Response(null, { status: 204 });
 			}
 			if (realReadsAnswerEmpty && request.method === 'GET') {
-				// The Einführung passes the calendar page (FE#2703): its lists
-				// answer empty, in the shape the real service sends.
+				// The introduction passes the calendar page: its lists answer empty, in
+				// the shape the real service sends.
 				const calendarBody = CALENDAR_EMPTY.find(([path]) =>
 					new URL(request.url).pathname.endsWith(path)
 				)?.[1];
@@ -275,7 +275,7 @@ const PracticeFlowStage = ({
 	return (
 		<RecordedNetwork>
 			{/* The app shell's overlay host for the legacy confirmations,
-			    e.g. "Team-Chat ausschalten?" and "Chat beenden". */}
+			    e.g. "turn off team chat?" and "end chat". */}
 			<ModalProvider>
 				<JotaiProvider store={store}>
 					<AppConfigContext.Provider value={settings}>
@@ -446,12 +446,12 @@ const meta = {
 	args: { teamDiscussion: false, liveChat: false, liveChatViaSidebar: false },
 	beforeEach: ({ args }) => {
 		replaceTenantSettings(tenantFlagsFor(args));
-		// #1338: the tour (react-joyride and its floating-ui positioning)
-		// re-measures inside ResizeObserver callbacks, and Chrome reports the
-		// harmless "loop completed with undelivered notifications", once or twice
-		// per run. While these stories run, callbacks arrive on the next frame, as
-		// the browser would deliver them anyway; observers created meanwhile keep
-		// that through the story's unmount.
+		// The tour (react-joyride and its floating-ui positioning) re-measures
+		// inside ResizeObserver callbacks, and Chrome reports the harmless "loop
+		// completed with undelivered notifications", once or twice per run. While
+		// these stories run, callbacks arrive on the next frame, as the browser
+		// would deliver them anyway; observers created meanwhile keep that through
+		// the story's unmount.
 		const NativeResizeObserver = window.ResizeObserver;
 		window.ResizeObserver = class extends NativeResizeObserver {
 			constructor(callback: ResizeObserverCallback) {
@@ -585,7 +585,7 @@ const nextWhereVisible = async (label = 'Weiter') =>
 		`tooltip · ${label}`
 	);
 
-/** Help → Rundgänge → "Einführung": its tour card, no practice card. */
+/** Help → Tours → "Einführung" (introduction): its tour card, no practice card. */
 const startIntroductionFromHelp = async (canvas: ReturnType<typeof within>) => {
 	const card = (
 		await canvas.findByRole('heading', { name: 'Einführung' }, SLOW)
@@ -619,8 +619,8 @@ const sendReplyWhereVisible = async (scope: HTMLElement, text: string) => {
 };
 
 const introduction: NonNullable<Story['play']> = async ({ canvas, step }) => {
-	// FE#2545: the Einführung absorbed "Übung: Anfrage annehmen"; the team
-	// chat lives in "Weitere Funktionen" (FE#2491), so no team steps.
+	// The introduction has no team-chat steps: team chat lives in the ⋮
+	// "More functions" menu.
 	const of = 9;
 	const storageBefore = storageSnapshot();
 	await step('Start the Einführung from its Help card', async () => {
@@ -723,7 +723,7 @@ const introduction: NonNullable<Story['play']> = async ({ canvas, step }) => {
 };
 
 export const Introduction: Story = {
-	name: 'Einführung with a practice enquiry · desktop',
+	name: 'Introduction with a practice enquiry · desktop',
 	parameters: {
 		docs: {
 			description: {
@@ -762,7 +762,7 @@ const acceptMailEnquiry = async () => {
 };
 
 export const MailCounsellingIncoming: Story = {
-	name: 'Mail-Beratung · incoming enquiry',
+	name: 'Mail counselling · incoming enquiry',
 	play: async ({ canvas }) => {
 		await startMailCounsellingFromHelp(canvas);
 		await expect(await target('enquiry-list-item')).toHaveTextContent(
@@ -772,7 +772,7 @@ export const MailCounsellingIncoming: Story = {
 };
 
 export const MailCounsellingAccept: Story = {
-	name: 'Mail-Beratung · read and accept',
+	name: 'Mail counselling · read and accept',
 	play: async ({ canvas }) => {
 		await startMailCounsellingFromHelp(canvas);
 		await openMailEnquiry();
@@ -784,7 +784,7 @@ export const MailCounsellingAccept: Story = {
 };
 
 export const MailCounsellingReply: Story = {
-	name: 'Mail-Beratung · write a reply',
+	name: 'Mail counselling · write a reply',
 	play: async ({ canvas }) => {
 		await startMailCounsellingFromHelp(canvas);
 		await openMailEnquiry();
@@ -797,7 +797,7 @@ export const MailCounsellingReply: Story = {
 };
 
 export const MailCounselling: Story = {
-	name: 'Mail-Beratung · sent message and answer',
+	name: 'Mail counselling · sent message and answer',
 	play: async ({ canvas }) => {
 		await startMailCounsellingFromHelp(canvas);
 		await openMailEnquiry();
@@ -808,8 +808,8 @@ export const MailCounselling: Story = {
 		await sendReplyWhereVisible(mainPane(), reply);
 		await expectStep(4, 4);
 		await waitFor(() => {
-			// The timeline only: the hidden arrival announcement above it
-			// repeats the answer's text for screen readers (#2871).
+			// The timeline only: the hidden arrival announcement above it repeats the
+			// answer's text for screen readers.
 			const conversation = within(
 				mainPane().querySelector<HTMLElement>(
 					'#session-scroll-container'
@@ -825,7 +825,7 @@ export const MailCounselling: Story = {
 };
 
 export const MailCounsellingSkip: Story = {
-	name: 'Mail-Beratung · back to the list and skip',
+	name: 'Mail counselling · back to the list and skip',
 	play: async ({ canvas }) => {
 		const storageBefore = storageSnapshot();
 		await startMailCounsellingFromHelp(canvas);
@@ -846,28 +846,15 @@ export const MailCounsellingSkip: Story = {
 	}
 };
 
-export const IntroductionWithTeamDiscussion: Story = {
-	name: 'Einführung with team discussion · desktop',
-	args: { teamDiscussion: true },
-	parameters: {
-		docs: {
-			description: {
-				story: 'With the team chat enabled the Einführung walks the same nine steps (FE#2491: the team chat is switched on in "Weitere Funktionen"; there is no team button beside "Annehmen" for the tour to point at).'
-			}
-		}
-	},
-	play: introduction
-};
-
 export const IntroductionEnded: Story = {
-	name: 'The step X ends an interrupted Einführung · desktop',
+	name: 'The step X ends an interrupted introduction · desktop',
 	play: async ({ canvas }) => {
 		const storageBefore = storageSnapshot();
 		await startIntroductionFromHelp(canvas);
 		await expectStep(1, 9);
 		await nextWhereVisible();
 		await expectStep(2, 9);
-		// P0 Übungen: the floating card is gone; the step's X ends practice.
+		// No floating card: the step's X ends practice.
 		await clickWhereVisible(
 			screen.getByRole('button', { name: 'Rundgang schließen' }),
 			'Rundgang schließen'
@@ -884,7 +871,7 @@ export const IntroductionEnded: Story = {
 };
 
 export const IntroductionOnPhone: Story = {
-	name: 'Einführung on a phone: the watch-only fallback · phone 390',
+	name: 'Introduction on a phone: the watch-only fallback · phone 390',
 	globals: { viewport: { value: 'phone390', isRotated: false } },
 	beforeEach: () => {
 		realReadsAnswerEmpty = true;
@@ -912,10 +899,10 @@ export const IntroductionOnPhone: Story = {
 		await expect(
 			screen.queryByRole('status', { name: 'Übungsmodus' })
 		).toBeNull();
-		// FE#2545 (PO): the last step points to the practice on a computer,
-		// because the practice area is open here. Optional steps whose
-		// target a phone does not show (Meine Termine) are skipped, so the
-		// count shrinks on the way (7 of 9 -> 8 of 8): walk until "Fertig".
+		// The last step points to practice on a computer, because the practice
+		// area is open here. Optional steps whose target a phone does not show
+		// (my appointments) are skipped, so the count shrinks on the way (7 of 9
+		// -> 8 of 8): walk until "Fertig" (finish).
 		const finish = () => {
 			const tip = document.querySelector<HTMLElement>(
 				'.productTourTooltip'
@@ -950,7 +937,7 @@ const supervisionPanel = () =>
 		'[data-tour-target="supervision-panel"]'
 	);
 
-/** Help → Rundgänge → "Supervision" (a topic tour, no practice card). */
+/** Help → Tours → Supervision (a topic tour, no practice card). */
 const startSupervisionFromHelp = async (canvas: ReturnType<typeof within>) => {
 	const card = (
 		await canvas.findByRole('heading', { name: 'Supervision' }, SLOW)
@@ -1070,13 +1057,12 @@ export const Supervision: Story = {
 	parameters: {
 		docs: {
 			description: {
-				story: 'The Supervision topic tour (FE#2545), started from Help → Rundgänge. A practice enquiry is accepted and the standing supervisor Robin (Übung) comes with it, as an Admin-side automatic assignment would. The counsellor finds the case by the "Supervision" chip and the row icon, writes in the Supervision chat (Robin answers), swaps Robin for Kim (Übung) through "Supervisor verwalten" and books a phone appointment with the supervisor from the panel ⋮. Every control is hit-tested before its click; only the completed progress is written.'
+				story: 'The Supervision topic tour (FE#2545), started from Help → Rundgänge. A practice enquiry is accepted and the standing supervisor Robin (Übung) comes with it, as an Admin-side automatic assignment would. The counsellor finds the case by the "Supervision" chip and the row icon, writes in the Supervision chat (Robin answers), swaps Robin for Kim (Übung) through "Supervisor verwalten", books a phone appointment with the supervisor from the panel ⋮ and ends at the appointment\'s calendar options in the chat. Every control is hit-tested before its click. The last step (finish, only the completed progress written) is checked by PracticeFlow.integration.test.tsx and, in the browser, by the text-only Supervision story.'
 			}
 		}
 	},
-	play: async ({ canvas, step, parameters }) => {
+	play: async ({ canvas, step }) => {
 		const of = 13;
-		const storageBefore = storageSnapshot();
 		await step('Start Supervision from Help → Rundgänge', async () => {
 			await startSupervisionFromHelp(canvas);
 		});
@@ -1113,8 +1099,8 @@ export const Supervision: Story = {
 			);
 		});
 		await step('The side chat shows the swap notice', async () => {
-			// The same system line the server posts after a replace
-			// (#2494 *6), built locally in the practice room.
+			// The same system line the server posts after a replace, built locally in
+			// the practice room.
 			const panel = within(await target('supervision-panel'));
 			// The message fades in after it mounts. Wait for the complete
 			// notice to be visible before advancing the tour.
@@ -1187,8 +1173,6 @@ export const Supervision: Story = {
 					SLOW
 				);
 				await expectHitTarget(addToCalendar, 'Zum Kalender hinzufügen');
-				if (parameters.showSupervisionCalendar) return;
-
 				await userEvent.click(addToCalendar);
 				const popover = await screen.findByRole(
 					'dialog',
@@ -1217,30 +1201,11 @@ export const Supervision: Story = {
 				);
 				await userEvent.keyboard('{Escape}');
 				await waitFor(() => expect(popover).not.toBeVisible(), SLOW);
-				await nextWhereVisible();
-			}
-		);
-		if (parameters.showSupervisionCalendar) return;
-		await step(
-			'13: Finish and return to Help without outbound writes',
-			async () => {
-				await expectStep(of, of);
 				await expect(
 					getPracticeNetworkGuard()?.blockedRequests
 				).toEqual([]);
-				await next('Fertig');
-				await expectExited(canvas, storageBefore);
 			}
 		);
-	}
-};
-
-export const SupervisionCalendarOptions: Story = {
-	...Supervision,
-	name: 'Supervision · optional appointment export in the chat',
-	parameters: {
-		...Supervision.parameters,
-		showSupervisionCalendar: true
 	}
 };
 
@@ -1450,15 +1415,13 @@ const liveChatStorage = () =>
 		.sort();
 
 /**
- * The Live-Chat tour starts at the profile switch and lets the counsellor
- * try placing it in the rail after the chat.
+ * The Live-Chat tour starts at the profile switch and offers placing it in
+ * the rail after the chat; these stories skip that step or end the run there.
  */
 const practiseLiveChat =
-	({
-		skipEndConfirmation = false,
-		skipSidebar = false,
-		stopAtSidebar = false
-	} = {}): NonNullable<Story['play']> =>
+	({ skipEndConfirmation = false, stopAtSidebar = false } = {}): NonNullable<
+		Story['play']
+	> =>
 	async ({ canvas, step }) => {
 		const of = 10;
 		const storageBefore = storageSnapshot();
@@ -1586,38 +1549,18 @@ const practiseLiveChat =
 				await expect(preference).toBeEnabled();
 				await expect(preference).not.toBeChecked();
 				if (stopAtSidebar) return;
-				if (skipSidebar) {
-					await userEvent.click(
-						within(await tooltip()).getByRole('button', {
-							name: 'Schritt überspringen'
-						})
-					);
-					return;
-				}
-				await userEvent.click(preference);
-				await expect(preference).toBeChecked();
-				await expect(
-					screen.getByRole('switch', { name: 'Bin verfügbar' })
-				).toBeDisabled();
+				await userEvent.click(
+					within(await tooltip()).getByRole('button', {
+						name: 'Schritt überspringen'
+					})
+				);
 			}
 		);
 		if (stopAtSidebar) return;
-		if (!skipSidebar) {
-			await step(
-				'9: See the availability switch in the menu bar',
-				async () => {
-					await expectStep(9, of);
-					await expect(
-						await target('livechat-availability-toggle')
-					).toBeChecked();
-					await next();
-				}
-			);
-		}
 		await step(
-			`${of}: Finish and return to Help without outbound writes`,
+			'9: Finish and return to Help without outbound writes',
 			async () => {
-				await expectStep(skipSidebar ? 9 : of, skipSidebar ? 9 : of);
+				await expectStep(9, 9);
 				await expect(
 					getPracticeNetworkGuard()?.blockedRequests
 				).toEqual([]);
@@ -1642,36 +1585,17 @@ export const LiveChatWithProfileSwitch: Story = {
 	parameters: {
 		docs: {
 			description: {
-				story: 'Starts the Live-Chat tour from Help with the practice area open (FE#2545). "Bin verfügbar" on the real settings page is switched on in practice only, the waiting practice live chat is opened, started with "Chat starten", answered by the scripted asker and ended with the real "Chat beenden" (answered in memory). Completion is written; the real availability, its heartbeat and the `oriso_liveChat*` storage stay untouched.'
+				story: 'Starts the Live-Chat tour from Help with the practice area open (FE#2545). "Bin verfügbar" on the real settings page is switched on in practice only, the waiting practice live chat is opened, started with "Chat starten", answered by the scripted asker and ended with the real "Chat beenden" (answered in memory). It ends at the optional menu-bar preference. The finish (completion written; the real availability, its heartbeat and the `oriso_liveChat*` storage untouched) is checked by the keyboard story below and by PracticeFlow.integration.test.tsx.'
 			}
 		}
 	},
-	play: practiseLiveChat()
-};
-
-export const LiveChatWithSidebarToggle: Story = {
-	name: 'Live chat with the menu bar toggle · desktop',
-	args: { liveChat: true, liveChatViaSidebar: true },
-	parameters: {
-		docs: {
-			description: {
-				story: 'Starts with the profile switch even if the counsellor already uses the rail outside practice. The exercise can then place it in the menu bar temporarily.'
-			}
-		}
-	},
-	play: practiseLiveChat()
+	play: practiseLiveChat({ stopAtSidebar: true })
 };
 
 export const LiveChatSkipOpenConfirmation: Story = {
 	...LiveChatWithProfileSwitch,
 	name: 'Live chat · skip the open end confirmation by keyboard',
-	play: practiseLiveChat({ skipEndConfirmation: true, skipSidebar: true })
-};
-
-export const LiveChatSidebarPreference: Story = {
-	...LiveChatWithProfileSwitch,
-	name: 'Live chat · optional menu-bar preference',
-	play: practiseLiveChat({ stopAtSidebar: true })
+	play: practiseLiveChat({ skipEndConfirmation: true })
 };
 
 export const LiveChatExplanationSidebarPreference: Story = {
@@ -1738,8 +1662,8 @@ const calendarDialog = async (testId: string): Promise<HTMLElement> => {
 };
 
 /**
- * "Neu" on the real calendar: the practice conversation, optionally with
- * "Weitere Personen per Link einladen", saved with the dialog's own button.
+ * "New" on the real calendar: the practice conversation, optionally with
+ * "invite more people by link", saved with the dialog's own button.
  */
 const selectPracticeCalendarConversation = async (dialog: HTMLElement) => {
 	const picker = within(dialog).getByRole('combobox');
@@ -2035,7 +1959,7 @@ const teamPanel = () =>
 		'[data-tour-target="team-discussion-panel"]'
 	);
 
-/** A row of the ⋮ flyout ("Weitere Funktionen"), above the tour layer. */
+/** A row of the ⋮ "More functions" flyout, above the tour layer. */
 const sessionMenuRow = (dataCy: string) =>
 	waitFor(() => {
 		const row = document.querySelector<HTMLElement>(
@@ -2046,7 +1970,7 @@ const sessionMenuRow = (dataCy: string) =>
 	}, SLOW);
 
 export const CalendarSkipAppointment: Story = {
-	name: 'Kalender · skip to blocking time',
+	name: 'Calendar · skip to blocking time',
 	play: async ({ canvas, userEvent }) => {
 		const card = (
 			await canvas.findByRole('heading', { name: 'Kalender' }, SLOW)
@@ -2105,7 +2029,7 @@ const startCalendarFromHelp = async () => {
 };
 
 export const CalendarNavigation: Story = {
-	name: 'Kalender · Meine Termine finden',
+	name: 'Calendar · find My dates',
 	play: async () => {
 		await startCalendarFromHelp();
 		await expect(await target('nav-calendar')).toBeVisible();
@@ -2113,7 +2037,7 @@ export const CalendarNavigation: Story = {
 };
 
 export const CalendarSkipOpenDialogs: Story = {
-	name: 'Kalender · geöffnete Dialoge mit der Tastatur überspringen',
+	name: 'Calendar · skip open dialogs with the keyboard',
 	play: async () => {
 		const pressTourButton = async (name: string) => {
 			const button = within(await tooltip()).getByRole('button', {
@@ -2217,13 +2141,13 @@ const expectCalendarWidthHint = async (hint: RegExp) => {
 };
 
 export const CalendarCompact: Story = {
-	name: 'Kalender · Hinweis im schmalen Fenster',
+	name: 'Calendar · hint in a narrow window',
 	globals: { viewport: { value: 'tablet820', isRotated: false } },
 	play: () => expectCalendarWidthHint(/Bitte üben Sie am Computer/)
 };
 
 export const CalendarPhone: Story = {
-	name: 'Kalender · Hinweis auf dem Handy',
+	name: 'Calendar · hint on a phone',
 	globals: { viewport: { value: 'phone390', isRotated: false } },
 	play: () => expectCalendarWidthHint(/Bitte üben Sie am Computer/)
 };
@@ -2445,7 +2369,7 @@ const selectHandoverRecipient = async (dialog: ReturnType<typeof within>) => {
 };
 
 export const HandoverFirstAction: Story = {
-	name: 'Fälle übergeben · first action',
+	name: 'Hand over cases · first action',
 	play: async ({ canvas }) => {
 		await startHandover(canvas);
 		await waitFor(async () => {
@@ -2486,7 +2410,7 @@ const expectSavedUnreadFilterRestored = async () => {
 };
 
 export const HandOverCases: Story = {
-	name: 'Fälle übergeben · desktop',
+	name: 'Hand over cases · desktop',
 	parameters: {
 		docs: {
 			description: {
@@ -2514,6 +2438,15 @@ export const HandOverCases: Story = {
 			const confirm = dialog.getByRole('button', {
 				name: 'Übergabe anbieten'
 			});
+			await expect(confirm).toBeDisabled();
+			const explanation = dialog.getByRole('textbox', {
+				name: /Begründung .*Pflicht/
+			});
+			await expect(explanation).toBeRequired();
+			await userEvent.type(
+				explanation,
+				'Ich bin nächste Woche im Urlaub.'
+			);
 			await expect(confirm).toBeEnabled();
 			await userEvent.click(confirm);
 		});
@@ -2642,20 +2575,18 @@ export const HandOverCases: Story = {
 			await expect(
 				requestLog.filter(({ url }) => url.includes('case-handover'))
 			).toEqual([]);
-			if (args.savedUnreadFilter) await expectSavedUnreadFilterRestored();
 		});
 	}
 };
 
-export const HandOverCasesWithoutSupervision: Story = {
-	...HandOverCases,
-	name: 'Fälle übergeben without one-on-one supervision · desktop',
-	args: { oneOnOneSupervision: false, savedUnreadFilter: true }
-};
-
+/**
+ * Without one-on-one supervision and with a saved unread filter, up to the
+ * access request form.
+ */
 export const HandOverCasesAccessForm: Story = {
-	...HandOverCasesWithoutSupervision,
-	name: 'Fälle übergeben · access request form',
+	...HandOverCases,
+	name: 'Hand over cases · access request form',
+	args: { oneOnOneSupervision: false, savedUnreadFilter: true },
 	parameters: {
 		...HandOverCases.parameters,
 		showAccessForm: true
@@ -2663,7 +2594,7 @@ export const HandOverCasesAccessForm: Story = {
 };
 
 export const HandoverPhone: Story = {
-	name: 'Fälle übergeben · Erklärung am Handy',
+	name: 'Hand over cases · explanation on a phone',
 	globals: { viewport: { value: 'phone390', isRotated: false } },
 	play: async ({ canvas }) => {
 		const card = within(await handoverCard(canvas));
@@ -2684,12 +2615,12 @@ export const HandoverPhone: Story = {
 
 export const HandoverTablet: Story = {
 	...HandoverPhone,
-	name: 'Fälle übergeben · Erklärung am Tablet',
+	name: 'Hand over cases · explanation on a tablet',
 	globals: { viewport: { value: 'tablet820', isRotated: false } }
 };
 
 export const HandoverSkipAndReplay: Story = {
-	name: 'Fälle übergeben · skip an open offer and replay',
+	name: 'Hand over cases · skip an open offer and replay',
 	args: { savedUnreadFilter: true },
 	play: async ({ canvas }) => {
 		const storageBefore = storageSnapshot();
@@ -2751,7 +2682,7 @@ const timelineCards = () =>
 	}));
 
 export const Timeline: Story = {
-	name: 'Zeitstrahl · desktop',
+	name: 'Timeline · desktop',
 	parameters: {
 		docs: {
 			description: {

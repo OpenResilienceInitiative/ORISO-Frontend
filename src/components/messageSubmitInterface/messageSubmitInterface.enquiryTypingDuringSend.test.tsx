@@ -21,6 +21,7 @@ import {
 	it,
 	vi
 } from 'vite-plus/test';
+import { apiSendEnquiry } from '../../api';
 import { MessageSubmitInterfaceComponent } from './messageSubmitInterfaceComponent';
 import {
 	ActiveSessionContext,
@@ -41,7 +42,10 @@ const mocks = vi.hoisted(() => ({
 	typeDraft: (_text: string) => {},
 	liveHtml: () => '',
 	dropFiles: (_files: File[]) => {},
-	matrixService: { getClient: () => null }
+	matrixService: {
+		getClient: () => null,
+		sendMessage: vi.fn().mockResolvedValue({ event_id: '$event' })
+	}
 }));
 vi.mock('react-i18next', () => ({
 	useTranslation: () => ({
@@ -78,6 +82,9 @@ vi.mock('../../api', () => ({
 	fetchAgencyConsultantList: vi.fn().mockResolvedValue([]),
 	apiPutDearchive: vi.fn().mockResolvedValue(undefined),
 	apiSendEnquiry: vi.fn().mockResolvedValue(undefined)
+}));
+vi.mock('../../api/apiSendEnquiry', () => ({
+	apiCheckEnquiryPermission: vi.fn().mockResolvedValue(undefined)
 }));
 vi.mock('./messageEncryptionMode', async (importOriginal) => ({
 	...(await importOriginal<typeof import('./messageEncryptionMode')>()),
@@ -225,6 +232,89 @@ describe('the first enquiry message', () => {
 		mocks.sendEnquiry.mockReset();
 	});
 	afterEach(cleanup);
+
+	it('acknowledges a confirmed first enquiry after the original login returns', async () => {
+		const finish = await sendSlowly();
+		window.localStorage.setItem('oriso.accountRevision', 'returned');
+		await finish();
+		expect(mocks.reloadActiveSession).toHaveBeenCalledTimes(1);
+		expect(mocks.clearDraft).toHaveBeenCalledTimes(1);
+	});
+
+	it.each([true, false])(
+		'finalizes the accepted event once without losing a later draft (edited: %s)',
+		async (edited) => {
+			const { sendEncryptedInitialEnquiry } = await vi.importActual<
+				typeof import('./messageEncryptionMode')
+			>('./messageEncryptionMode');
+			const storage = new Map<string, string>();
+			mocks.sendEnquiry.mockImplementation((input) =>
+				sendEncryptedInitialEnquiry({
+					...input,
+					storage: {
+						getItem: (key) => storage.get(key) ?? null,
+						setItem: (key, value) => {
+							storage.set(key, value);
+						},
+						removeItem: (key) => {
+							storage.delete(key);
+						}
+					}
+				})
+			);
+			vi.mocked(apiSendEnquiry)
+				.mockRejectedValueOnce(new TypeError('offline'))
+				.mockResolvedValueOnce({
+					sessionId: 600,
+					matrixRoomId: '!enquiry:example.org'
+				} as any);
+			render(<EnquiryComposer />);
+			act(() => mocks.typeDraft(SENT));
+			await act(async () => {
+				fireEvent.click(screen.getByRole('button', SEND));
+			});
+			expect(apiSendEnquiry).toHaveBeenCalledTimes(1);
+			expect([...storage.values()]).toEqual(['$event']);
+			const next = '<p>Andere Frage.</p>';
+			if (edited) act(() => mocks.typeDraft(next));
+			await act(async () => {
+				fireEvent.click(screen.getByRole('button', SEND));
+			});
+			expect(mocks.matrixService.sendMessage).toHaveBeenCalledTimes(1);
+			expect(apiSendEnquiry).toHaveBeenCalledTimes(2);
+			expect(storage.size).toBe(0);
+			expect(mocks.liveHtml()).toBe(edited ? next : '');
+			expect(mocks.clearDraft).toHaveBeenCalledTimes(edited ? 0 : 1);
+			const options = mocks.matrixService.sendMessage.mock.calls[0][2];
+			expect(options?.canSend).toBeTypeOf('function');
+		}
+	);
+
+	it('keeps both steps of the first enquiry on the original login', async () => {
+		const pending = Promise.withResolvers<void>();
+		mocks.sendEnquiry.mockReturnValueOnce(pending.promise);
+		const { container } = render(<EnquiryComposer />);
+		expect(container.querySelector('input[type="file"]')).toBeNull();
+		act(() => mocks.typeDraft(SENT));
+		fireEvent.click(screen.getByRole('button', SEND));
+		await waitFor(() => expect(mocks.sendEnquiry).toHaveBeenCalledTimes(1));
+		const { sendEncryptedMatrixMessage, finalizeEnquiry } =
+			mocks.sendEnquiry.mock.calls[0][0];
+		window.localStorage.setItem('oriso.accountRevision', 'changed');
+		await expect(sendEncryptedMatrixMessage('first')).rejects.toMatchObject(
+			{ name: 'AbortError' }
+		);
+		await expect(finalizeEnquiry('$event')).rejects.toMatchObject({
+			name: 'AbortError'
+		});
+		expect(mocks.matrixService.sendMessage).not.toHaveBeenCalled();
+		expect(apiSendEnquiry).not.toHaveBeenCalled();
+		await act(async () =>
+			pending.reject(new DOMException('cancelled', 'AbortError'))
+		);
+		expect(mocks.clearDraft).not.toHaveBeenCalled();
+		expect(screen.getByText('statusOverlay.error.text')).toBeTruthy();
+	});
 
 	it('keeps what was typed while it was sending', async () => {
 		const finish = await sendSlowly();

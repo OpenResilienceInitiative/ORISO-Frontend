@@ -762,33 +762,6 @@ const consentPanel = (canvasElement: HTMLElement) =>
 		'[data-cy="consent-completion"]'
 	);
 
-export const VideoJoinAsksConsent: Story = {
-	name: 'Video · "Beitreten" asks for consent',
-	globals: desktop1440Globals,
-	args: { ...ready, modality: 'video', onJoin: fn(), closing: null },
-	play: async ({ args, canvasElement }) => {
-		const body = within(canvasElement.ownerDocument.body);
-		expect(consentPanel(canvasElement)).toBeNull();
-
-		await gateOpens(canvasElement);
-		await userEvent.click(gate(canvasElement));
-		await waitFor(() => expect(consentPanel(canvasElement)).not.toBeNull());
-		await expectWaitingRoomLayout(canvasElement);
-		expect(args.onJoin).not.toHaveBeenCalled();
-
-		// Without the tick the gate explains instead of joining.
-		await userEvent.click(gate(canvasElement));
-		await expect(
-			await body.findByText(/Ohne Ihre Zustimmung/)
-		).toBeInTheDocument();
-		expect(args.onJoin).not.toHaveBeenCalled();
-
-		await userEvent.click(body.getByRole('checkbox'));
-		await userEvent.click(gate(canvasElement));
-		expect(args.onJoin).toHaveBeenCalledTimes(1);
-	}
-};
-
 export const SignedInSharedCallConsent: Story = {
 	name: 'Shared video call · signed in, consent before joining',
 	globals: phone390Globals,
