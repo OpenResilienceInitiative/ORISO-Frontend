@@ -20,6 +20,7 @@ import {
 } from 'react';
 import { Loading } from '../app/Loading';
 import { SessionItemComponent } from './SessionItemComponent';
+import { LiveChatEndNoticeScope } from './LiveChatEndNoticeScope';
 import {
 	AUTHORITIES,
 	ConsultantListContext,
@@ -1792,13 +1793,24 @@ export const SessionStream = ({
 		consentScopeKey
 	]);
 
+	// Frank, 12 Dec 2026: the guest's "Chat beenden" makes the open live chat
+	// read-only at once, from the notice in its room, not after a reload.
+	// Every view of the stream sits in the same scope, so loading or the
+	// handover curtain never forgets when the chat was opened or that it
+	// ended.
+	const withEndNotice = (view: React.ReactNode) => (
+		<LiveChatEndNoticeScope messages={messagesItem?.messages}>
+			{view}
+		</LiveChatEndNoticeScope>
+	);
+
 	if (caseHandoverCurtainNeeded && caseHandoverStatusLoading) {
-		return <Loading />;
+		return withEndNotice(<Loading />);
 	}
 
 	if (loading) {
 		// console.log('🔥 SessionStream: Showing loading spinner');
-		return <Loading />;
+		return withEndNotice(<Loading />);
 	}
 
 	// console.log('🔥 SessionStream: Rendering session content');
@@ -1896,7 +1908,7 @@ export const SessionStream = ({
 	};
 
 	if (caseHandoverCurtainNeeded && !caseHandoverStatus?.canViewContent) {
-		return (
+		return withEndNotice(
 			<div className="session__wrapper">
 				<CaseHandoverCurtain
 					actorId={userData.userId}
@@ -1909,7 +1921,7 @@ export const SessionStream = ({
 		);
 	}
 
-	return (
+	return withEndNotice(
 		<div className="session__wrapper">
 			{teamChannelRequested &&
 				teamDiscussionError &&

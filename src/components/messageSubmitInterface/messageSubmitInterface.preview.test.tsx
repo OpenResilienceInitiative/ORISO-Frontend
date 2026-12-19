@@ -26,6 +26,7 @@ import {
 } from '../../globalState';
 import * as api from '../../api';
 import { STATUS_ARCHIVED } from '../../globalState/interfaces/SessionsDataInterface';
+import { LiveChatEndNoticeScope } from '../session/LiveChatEndNoticeScope';
 
 const mocks = vi.hoisted(() => ({
 	clearDraft: vi.fn().mockResolvedValue(undefined),
@@ -144,11 +145,19 @@ const Composer = ({
 	status = 2,
 	item,
 	authorities = ['CONSULTANT'],
+	roomMessages,
 	...props
 }: Partial<React.ComponentProps<typeof MessageSubmitInterfaceComponent>> & {
 	status?: number | string;
 	item?: Record<string, unknown>;
 	authorities?: string[];
+	/** The client room's timeline, as the open conversation hands it on. */
+	roomMessages?: Array<{
+		_id: string;
+		rid: string;
+		messageTime?: string;
+		message: string;
+	}>;
 }) => (
 	<MemoryRouter initialEntries={['/notifications']}>
 		<ActiveSessionContext.Provider
@@ -176,11 +185,13 @@ const Composer = ({
 					<E2EEContext.Provider
 						value={{ isE2eeEnabled: true } as any}
 					>
-						<MessageSubmitInterfaceComponent
-							placeholder="Message"
-							autoFocusEditor={false}
-							{...props}
-						/>
+						<LiveChatEndNoticeScope messages={roomMessages}>
+							<MessageSubmitInterfaceComponent
+								placeholder="Message"
+								autoFocusEditor={false}
+								{...props}
+							/>
+						</LiveChatEndNoticeScope>
 					</E2EEContext.Provider>
 				</SessionTypeContext.Provider>
 			</UserDataContext.Provider>
@@ -468,5 +479,65 @@ describe('composer outside its conversation (#1824: Activity Timeline preview)',
 				expect(api.apiPutDearchive).toHaveBeenCalledWith(13)
 			);
 		});
+	});
+});
+
+// Frank, 12 Dec 2026: the guest ends the chat while the counsellor has it
+// open. The "chat ended" notice arrives live; the composer closes at once,
+// without a reload. The open conversation (SessionStream) hands its composer
+// the session through LiveChatEndNoticeScope; the Activity Timeline preview
+// does not.
+describe('the "chat ended" notice arrives in the open live chat', () => {
+	const liveChat = { conversationType: 'LIVE_CHAT' };
+	const hello = {
+		_id: 'hello',
+		rid: '!room:x',
+		messageTime: String(Date.now() - 60_000),
+		message: 'Hallo'
+	};
+	const userLeft = {
+		_id: 'end',
+		messageTime: String(Date.now() + 1000),
+		rid: '!room:x',
+		message: `[SYSTEM_NOTIFICATION]${JSON.stringify({
+			type: 'USER_LEFT_CHAT',
+			username: 'Fuchs',
+			endedBy: 'ADVICE_SEEKER'
+		})}`
+	};
+
+	it('closes the composer at once and sends nothing more', async () => {
+		const isTyping = vi.fn();
+		const view = render(
+			<Composer
+				status={2}
+				item={liveChat}
+				isTyping={isTyping}
+				roomMessages={[hello]}
+			/>
+		);
+		expect(screen.queryByText('liveChat.ended.title')).toBeNull();
+
+		view.rerender(
+			<Composer
+				status={2}
+				item={liveChat}
+				isTyping={isTyping}
+				roomMessages={[hello, userLeft]}
+			/>
+		);
+
+		expect(await screen.findByText('liveChat.ended.title')).toBeTruthy();
+		await submit('<p>Hallo</p>');
+		expect(api.apiSendMessage).not.toHaveBeenCalled();
+		expect(api.apiPutDearchive).not.toHaveBeenCalled();
+		expect(isTyping).not.toHaveBeenCalled();
+	});
+
+	it('a running live chat without the notice stays writable', async () => {
+		render(<Composer status={2} item={liveChat} roomMessages={[hello]} />);
+		await submit('<p>Hallo</p>');
+		await waitFor(() => expect(api.apiSendMessage).toHaveBeenCalled());
+		expect(screen.queryByText('liveChat.ended.title')).toBeNull();
 	});
 });

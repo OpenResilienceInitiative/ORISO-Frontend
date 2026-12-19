@@ -1,5 +1,6 @@
 import {
 	ListItemInterface,
+	STATUS_ACTIVE,
 	STATUS_ARCHIVED,
 	STATUS_FINISHED
 } from '../../globalState/interfaces/SessionsDataInterface';
@@ -47,6 +48,21 @@ export const isReadOnlyLiveChat = (
 	if (!raw || isListRow(raw) || raw.isGroup || !raw.item) return false;
 	return (
 		isReadOnlyLiveChatStatus(raw.item.status) &&
+		getModality(raw) === Modality.LIVE_CHAT
+	);
+};
+
+/**
+ * An open live chat that is running (status 2): the only one the "chat
+ * ended" notice can still end before the session is fetched again
+ * (`LiveChatEndNoticeScope`). Not a waiting, ended, archived or rejected one.
+ */
+export const isRunningLiveChat = (
+	raw: ModalityInput | null | undefined
+): boolean => {
+	if (!raw || isListRow(raw) || raw.isGroup || !raw.item) return false;
+	return (
+		Number(raw.item.status) === STATUS_ACTIVE &&
 		getModality(raw) === Modality.LIVE_CHAT
 	);
 };
