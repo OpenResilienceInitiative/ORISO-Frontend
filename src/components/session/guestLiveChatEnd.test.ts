@@ -35,6 +35,11 @@ describe('a guest learns that the live chat ended', () => {
 			endedBy: null
 		});
 		expect(detectLiveChatEnd(undefined, '3')).toEqual({ endedBy: null });
+		// An ended live chat a counsellor accepted goes straight to the archive.
+		expect(detectLiveChatEnd([text('Hallo')], 4)).toEqual({
+			endedBy: null
+		});
+		expect(detectLiveChatEnd(undefined, '4')).toEqual({ endedBy: null });
 	});
 
 	it('not while the chat runs or waits', () => {

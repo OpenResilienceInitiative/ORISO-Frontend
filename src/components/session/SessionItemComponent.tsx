@@ -206,7 +206,6 @@ import { useMatrixClient } from '../../globalState/context/MatrixClientContext';
 import {
 	STATUS_EMPTY,
 	STATUS_ENQUIRY,
-	STATUS_FINISHED,
 	STATUS_REJECTED
 } from '../../globalState/interfaces/SessionsDataInterface';
 import { useNavigate, useLocation } from 'react-router-dom';
@@ -231,7 +230,10 @@ import { MessageSubmitInterfaceSkeleton } from '../messageSubmitInterface/messag
 import { MessageSubmitErrorBoundary } from '../messageSubmitInterface/MessageSubmitErrorBoundary';
 import { buildReplyQuotePreview } from './replyQuote';
 import { clientRoomActionsFor } from './clientRoomActions';
-import { isReadOnlyLiveChat } from '../sessionsList/finishedLiveChat';
+import {
+	isReadOnlyLiveChat,
+	isReadOnlyLiveChatStatus
+} from '../sessionsList/finishedLiveChat';
 import { EncryptionBanner } from './EncryptionBanner';
 import {
 	apiGetSessionSupervisors,
@@ -735,9 +737,10 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 	const isRejectedSession = sessionStatusNum === STATUS_REJECTED;
 	/* FE#2330: a converted account sees its finished Live Chat without the
 	   guest gates, so the closed state has to be said here: no composer, the
-	   closed notice and the way on to mail counselling. */
+	   closed notice and the way on to mail counselling. An ended live chat
+	   may be in the archive already: that is closed too. */
 	const isFinishedLiveChatOfLastingAccount =
-		isLastingLiveChatAccount && sessionStatusNum === STATUS_FINISHED;
+		isLastingLiveChatAccount && isReadOnlyLiveChatStatus(sessionStatusNum);
 	const privacyAcceptanceRecorded = Boolean(
 		userData?.dataPrivacyConfirmation &&
 			String(userData.dataPrivacyConfirmation).trim() !== ''
