@@ -1413,6 +1413,21 @@ $caseHandoverBodyText: var(--m3-on-surface, #30343a);
 		}
 	}
 
+	// Keep the tabs stationary while the people list scrolls. A short
+	// viewport can still scroll the panel if even one row no longer fits.
+	&__searchModal:has(.sessionsListToolbar__searchResultsScroll) {
+		display: flex;
+		flex-direction: column;
+
+		> :not(.sessionsListToolbar__searchModalBody) {
+			flex-shrink: 0;
+		}
+
+		.sessionsListToolbar__searchModalBody {
+			min-height: 72px;
+		}
+	}
+
 	&__searchModal--closing {
 		pointer-events: none;
 		animation: sessionsListToolbarSearchClose 120ms
@@ -1632,6 +1647,7 @@ $caseHandoverBodyText: var(--m3-on-surface, #30343a);
 	/* #1195 JOB3: the results scroll inside the menu instead of growing it. */
 	&__searchResultsScroll {
 		max-height: 320px;
+		padding-right: 4px;
 		overflow-y: auto;
 		overscroll-behavior: contain;
 	}

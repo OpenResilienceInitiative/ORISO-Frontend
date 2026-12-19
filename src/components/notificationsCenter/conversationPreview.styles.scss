@@ -95,6 +95,10 @@
 	}
 
 	&__messages {
+		// The avatar rings extend 6–9px beyond the message rows. Keep them
+		// inside the scrollport and put the track in the panel's 16px inset.
+		margin-inline: -14px;
+		padding-inline: 14px;
 		display: flex;
 		flex-direction: column;
 		gap: 12px;

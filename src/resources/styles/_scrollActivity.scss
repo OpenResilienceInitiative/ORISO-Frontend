@@ -1,0 +1,64 @@
+// Only native scroll surfaces. Custom drag bars, hidden chip rails and
+// carousels keep their own rules. Use .orisoScrollSurface on unnamed hosts.
+@media not (forced-colors: active) {
+	.orisoScrollSurface,
+	.stageLayout,
+	.m3Dialog__body,
+	.legalTextReader--fullscreen,
+	.invitationsOverview,
+	.navigation__item__top,
+	.conversationPreview__messages,
+	.contentWrapper__list,
+	.contentWrapper__detail,
+	.session__wrapper,
+	.session__content,
+	.avatarPicker,
+	.profile__innerWrapper,
+	.profile__innerWrapper > div:first-child,
+	.scrollableSection__body,
+	.tiptap-composer__content .ProseMirror,
+	.chatMenuDropdown,
+	.sessionsListToolbar__searchModal,
+	.sessionsListToolbar__searchResultsScroll,
+	.tlp__scroll,
+	.twoFactorSetupDialog__paper {
+		// Changing only paint keeps the same space for text while scrolling.
+		--oriso-native-scroll-thumb: transparent;
+
+		&[data-oriso-scrolling] {
+			--oriso-native-scroll-thumb: var(--m3-outline, currentColor);
+		}
+
+		@supports (scrollbar-color: auto) {
+			scrollbar-width: thin;
+			scrollbar-color: var(--oriso-native-scroll-thumb) transparent;
+
+			// Scrollbar colour inherits. Let nested controls use the system
+			// default unless they have their own scrollbar styles.
+			:where(& > *) {
+				scrollbar-color: auto;
+			}
+		}
+
+		// WebKit ignores pseudo-element colours with a non-auto width.
+		@supports not (scrollbar-color: auto) {
+			scrollbar-width: auto;
+
+			&::-webkit-scrollbar {
+				width: 5px;
+				height: 5px;
+				background: transparent;
+			}
+
+			&::-webkit-scrollbar-track,
+			&::-webkit-scrollbar-corner {
+				background: transparent;
+			}
+
+			&::-webkit-scrollbar-thumb {
+				background-color: var(--oriso-native-scroll-thumb);
+				border-radius: 4px;
+			}
+		}
+	}
+}

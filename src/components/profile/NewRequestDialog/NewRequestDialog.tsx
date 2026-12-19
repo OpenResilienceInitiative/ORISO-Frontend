@@ -330,7 +330,7 @@ export const NewRequestDialog = ({
 						<CloseRoundedIcon />
 					</IconButton>
 				</DialogTitle>
-				<DialogContent>
+				<DialogContent className="orisoScrollSurface">
 					<OrisoSelect
 						id="topicSelect"
 						label={translate(
@@ -365,7 +365,7 @@ export const NewRequestDialog = ({
 							<DialogTitle id="new-request-dpa-heading">
 								{overlayItem.headline}
 							</DialogTitle>
-							<DialogContent>
+							<DialogContent className="orisoScrollSurface">
 								<DialogContentText id="new-request-dpa-text">
 									{overlayItem.copy}
 								</DialogContentText>

@@ -758,6 +758,7 @@ export const GroupWaitingRoom = ({
 				    row. */}
 				<Box
 					ref={setColumn}
+					className="orisoScrollSurface"
 					sx={{
 						...barInsetSx,
 						flex: 1,
