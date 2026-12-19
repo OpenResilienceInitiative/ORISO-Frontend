@@ -376,6 +376,22 @@ describe('a browser clock that is not the server clock', () => {
 		expect(shown()).toEqual(CLOSED);
 	});
 
+	// An unsent message carries this browser's stamp, and its send can still
+	// fail: one that looks like the notice locks nothing.
+	it('does not lock for an unsent message that looks like the notice', () => {
+		const history = [text('a', -10 * 60_000)];
+		const view = render(<Conversation messages={history} />);
+		view.rerender(
+			<Conversation
+				messages={[...history, userLeft('~!live:x:m2', 3 * 60_000)]}
+			/>
+		);
+		expect(shown()).toEqual(OPEN);
+		expect(
+			endNoticeArrived([userLeft('~!live:x:m2', HOUR)], Date.now() - HOUR)
+		).toBe(false);
+	});
+
 	it('newestServerStamp skips unsent messages', () => {
 		const sent = text('a', -HOUR);
 		expect(newestServerStamp([sent, text('~!live:x:m1', HOUR)])).toBe(

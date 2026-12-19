@@ -43,7 +43,8 @@ export const newestServerStamp = (
 /**
  * Whether the "chat ended" notice (USER_LEFT_CHAT) is among `messages`,
  * stamped by the server after `after`, and not an edit (the server posts the
- * notice; it never edits a message into it). Only the newer messages are
+ * notice; it never edits a message into it) nor an unsent message (stamped
+ * by this browser, and its send can still fail). Only the newer messages are
  * parsed, so this stays cheap on a long timeline.
  */
 export const endNoticeArrived = (
@@ -52,6 +53,7 @@ export const endNoticeArrived = (
 ): boolean =>
 	(messages ?? []).some(
 		(message) =>
+			!isLocalEcho(message) &&
 			stampOf(message) > after &&
 			!message.isEdited &&
 			detectLiveChatEnd([message], undefined) !== null
