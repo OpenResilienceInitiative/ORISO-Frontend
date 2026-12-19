@@ -489,7 +489,7 @@
 		&:active .m3Dialog__handleBar,
 		&[data-dragging='true'] .m3Dialog__handleBar {
 			background: var(--m3-primary, #a5000a);
-			color: var(--m3-on-primary);
+			color: var(--m3-on-primary, #ffffff);
 		}
 	}
 
