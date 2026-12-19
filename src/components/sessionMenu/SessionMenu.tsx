@@ -335,6 +335,9 @@ export const SessionMenu = (props: SessionMenuProps) => {
 		width: shortcutsOn ? MENU_WIDTH_WITH_KEYS : undefined
 	});
 	const wrapperRef = useRef<HTMLDivElement>(null);
+	// Whether the open live chat has ended, read again once a call's device
+	// permission is granted: the chat can end while the prompt is open.
+	const isEndedLiveChatRef = useRef(false);
 	const featuresSettled = useConversationFeatureSettingsSettled();
 	const notifications = useContext(NotificationsContext);
 	useEffect(() => {
@@ -826,6 +829,7 @@ export const SessionMenu = (props: SessionMenuProps) => {
 	// Frank, 11 Dec 2026: an ended or archived live chat is read-only; no
 	// call goes into it (side rooms have their own controls).
 	const isEndedLiveChat = isReadOnlyLiveChat(activeSession);
+	isEndedLiveChatRef.current = isEndedLiveChat;
 	const hasVideoCallFeatures = () =>
 		!isRejectedCase &&
 		!isEndedLiveChat &&
@@ -884,7 +888,8 @@ export const SessionMenu = (props: SessionMenuProps) => {
 			// not misrouted to Element Call (which always enables video).
 			isGroup: activeSession.isGroup ? true : false,
 			// #2170: the call is called what the direct link was called.
-			roomName: callRoomName(activeSession.item)
+			roomName: callRoomName(activeSession.item),
+			isStillAllowed: () => !isEndedLiveChatRef.current
 		});
 	};
 

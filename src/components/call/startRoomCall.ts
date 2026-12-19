@@ -67,6 +67,12 @@ export interface StartRoomCallOptions {
 	};
 	/** Starts the room-key share early (#2861); injected so tests need no client. */
 	prepareEncryption?: (roomId: string) => void;
+	/**
+	 * Asked once the device permission is granted: whether the room still
+	 * takes the call. The prompt can stay open for a while, and a live chat
+	 * can end meanwhile (Frank, 12 Dec 2026). Leave it out and it does.
+	 */
+	isStillAllowed?: () => boolean;
 }
 
 // Loaded on demand, as in the original handler: the CallManager pulls in
@@ -85,7 +91,8 @@ export const startRoomCall = async ({
 	notify = (message: string) => window.alert(message),
 	confirm = (message: string) => window.confirm(message),
 	getCallManager = lazyCallManager,
-	prepareEncryption = prewarmRoomEncryption
+	prepareEncryption = prewarmRoomEncryption,
+	isStillAllowed = () => true
 }: StartRoomCallOptions): Promise<boolean> => {
 	// Practice has no calls; the buttons are hidden, this is the backstop.
 	if (isPracticeMode()) {
@@ -133,6 +140,11 @@ export const startRoomCall = async ({
 					mediaError instanceof Error ? mediaError : {}
 				)
 			);
+			return false;
+		}
+
+		// The room stopped taking calls while the permission was asked.
+		if (!isStillAllowed()) {
 			return false;
 		}
 

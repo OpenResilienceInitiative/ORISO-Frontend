@@ -668,6 +668,23 @@ describe('the "chat ended" notice arrives in the open live chat', () => {
 		expect(startedCalls()).toHaveLength(0);
 	});
 
+	// The notice can arrive while the microphone prompt of a started call is
+	// still open: the call then does not go into the ended chat.
+	it('stops a call started before the notice from going into the ended chat', () => {
+		const view = openConversation(
+			{ conversationType: 'LIVE_CHAT', roomMessages: [hello] },
+			plainEntry() as never
+		);
+		fireEvent.click(headerAudioButton()!);
+		expect(startedCalls()).toHaveLength(1);
+		const { isStillAllowed } = startedCalls()[0][0];
+		expect(isStillAllowed?.()).toBe(true);
+
+		view.update({ roomMessages: [hello, userLeft] });
+
+		expect(isStillAllowed?.()).toBe(false);
+	});
+
 	it('keeps them in a running live chat without the notice', () => {
 		openConversation(
 			{ conversationType: 'LIVE_CHAT', roomMessages: [hello] },
