@@ -40,7 +40,10 @@ import { filterTopicsForAgencies } from '../conversationCreate/agencyTopics';
 import { DirectLink } from '../conversationCreate/directLink/directLink';
 import { DirectLinkShareDialog } from '../conversationCreate/directLink/DirectLinkShareDialog';
 import { useResponsive } from '../../hooks/useResponsive';
-import { DirectLinkEditDialog } from './DirectLinkEditDialog';
+import {
+	DirectLinkEditDialog,
+	notifyAppointmentSaved
+} from './DirectLinkEditDialog';
 import { MyDirectLinksView } from './MyDirectLinksView';
 import { DirectLinkDeleteDialog } from './DirectLinkDeleteDialog';
 import { useMyDirectLinks } from './useMyDirectLinks';
@@ -247,6 +250,7 @@ export const MyDirectLinksPanel = ({
 		setSaveFailed(false);
 		try {
 			await update(link.id, change);
+			notifyAppointmentSaved(change);
 			closeEdit();
 		} catch {
 			setSaveFailed(true);

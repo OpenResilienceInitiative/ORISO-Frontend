@@ -16,7 +16,6 @@ import {
 } from './directLink';
 import { DirectLinkMediumIcon } from './DirectLinkMediumIcon';
 import { OrisoTextField } from '../../form/OrisoTextField';
-import { toScheduledAt } from './directLinkSchedule';
 import { GuestAccountModeSelect } from '../../guestAccountMode/GuestAccountModeSelect';
 import {
 	defaultGuestAccountMode,
@@ -40,8 +39,6 @@ export interface DirectLinkDraft {
 	guestAccountMode: GuestAccountMode;
 	/** #2142: optional; without it the link is named after its topic. */
 	name?: string;
-	/** #2142: optional, informational date and time (ISO instant). */
-	scheduledAt?: string;
 }
 
 interface DirectLinkCardProps {
@@ -60,8 +57,9 @@ interface DirectLinkCardProps {
 	onRetryTopics?: () => void;
 	/**
 	 * #2252: the shared Direkteinladung dialog asks for the appointment and
-	 * who may come in, so the card leaves out its own date and temporary
-	 * switch. Off: the card of #2142 with both (default).
+	 * who may come in, so the card leaves out its guest account select.
+	 * FE#2926: the card never asks for a date; a date books an appointment
+	 * in that dialog.
 	 */
 	settingsInDialog?: boolean;
 	/**
@@ -113,11 +111,6 @@ export const DirectLinkCard = ({
 		presetMedium ? startingMode(presetMedium) : 'PERMANENT'
 	);
 	const [name, setName] = useState('');
-	const [scheduledLocal, setScheduledLocal] = useState('');
-	/* A half-typed datetime-local reads as '' with `validity.badInput`;
-	   it must not silently create the link without its date. */
-	const scheduledRef = useRef<HTMLInputElement | null>(null);
-	const [scheduledIncomplete, setScheduledIncomplete] = useState(false);
 
 	const chooseMedium = (next: DirectLinkMedium) => {
 		setMedium(next);
@@ -249,30 +242,6 @@ export const DirectLinkCard = ({
 							size="small"
 							fullWidth
 						/>
-						{!settingsInDialog && (
-							<OrisoTextField
-								id={`${id}-scheduled`}
-								type="datetime-local"
-								label={t('directLink.card.scheduledAt')}
-								value={scheduledLocal}
-								inputRef={scheduledRef}
-								onChange={(event) => {
-									setScheduledLocal(event.target.value);
-									setScheduledIncomplete(
-										Boolean(event.target.validity?.badInput)
-									);
-								}}
-								error={scheduledIncomplete}
-								helperText={t(
-									scheduledIncomplete
-										? 'directLink.card.scheduledAtIncomplete'
-										: 'directLink.card.scheduledAtHint'
-								)}
-								InputLabelProps={{ shrink: true }}
-								size="small"
-								fullWidth
-							/>
-						)}
 					</div>
 				)}
 				<button
@@ -284,20 +253,14 @@ export const DirectLinkCard = ({
 					aria-busy={isSubmitting || undefined}
 					onClick={() => {
 						if (!medium) return;
-						if (scheduledRef.current?.validity?.badInput) {
-							setScheduledIncomplete(true);
-							scheduledRef.current.focus();
-							return;
-						}
 						const trimmed = name.trim();
-						const scheduledAt = toScheduledAt(scheduledLocal);
-						onCreate({
+						const draft: DirectLinkDraft = {
 							topic,
 							medium,
-							guestAccountMode,
-							...(trimmed ? { name: trimmed } : {}),
-							...(scheduledAt ? { scheduledAt } : {})
-						});
+							guestAccountMode
+						};
+						if (trimmed) draft.name = trimmed;
+						onCreate(draft);
 					}}
 				>
 					<AddCircleIcon aria-hidden />

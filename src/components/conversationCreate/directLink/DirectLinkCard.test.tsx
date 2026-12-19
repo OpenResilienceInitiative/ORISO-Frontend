@@ -64,8 +64,9 @@ describe('DirectLinkCard', () => {
 		expect(onRetryTopics).toHaveBeenCalledOnce();
 	});
 
-	/* ORISO-Frontend#2142: a name and a date/time at creation, both optional. */
-	it('takes an optional name and date/time once the medium is chosen', () => {
+	/* ORISO-Frontend#2142: an optional name at creation. FE#2926: no date
+	   note any more; a date books an appointment in the shared dialog. */
+	it('takes an optional name, and no date note, once the medium is chosen', () => {
 		const onCreate = vi.fn();
 		render(
 			<DirectLinkCard
@@ -83,20 +84,19 @@ describe('DirectLinkCard', () => {
 		expect(name.placeholder).toBe('Sucht');
 		expect(name.maxLength).toBe(100);
 		fireEvent.change(name, { target: { value: ' Termin Frau M. ' } });
-		fireEvent.change(screen.getByLabelText('directLink.card.scheduledAt'), {
-			target: { value: '2026-11-20T14:30' }
-		});
+		expect(
+			screen.queryByLabelText('directLink.card.scheduledAt')
+		).toBeNull();
 		fireEvent.click(create());
 		expect(onCreate).toHaveBeenCalledWith({
 			topic: '4',
 			medium: 'VIDEO',
 			guestAccountMode: 'GUEST_CHOOSES',
-			name: 'Termin Frau M.',
-			scheduledAt: new Date('2026-11-20T14:30').toISOString()
+			name: 'Termin Frau M.'
 		});
 	});
 
-	it('leaves name and date/time out when they stay empty', () => {
+	it('leaves the name out when it stays empty', () => {
 		const onCreate = vi.fn();
 		render(
 			<DirectLinkCard
@@ -144,31 +144,5 @@ describe('DirectLinkCard', () => {
 			medium: 'CHAT',
 			guestAccountMode: 'TEMPORARY'
 		});
-	});
-
-	/* CodeRabbit on #2234: a half-typed date reads as '' with badInput. */
-	it('does not create the link while the date/time is incomplete', () => {
-		const onCreate = vi.fn();
-		render(
-			<DirectLinkCard
-				topics={[{ value: '4', label: 'Sucht' }]}
-				onCreate={onCreate}
-			/>
-		);
-		fireEvent.click(
-			screen.getByRole('button', { name: 'directLink.medium.video' })
-		);
-		const input = screen.getByLabelText(
-			'directLink.card.scheduledAt'
-		) as HTMLInputElement;
-		Object.defineProperty(input, 'validity', {
-			configurable: true,
-			value: { badInput: true, valid: false }
-		});
-		fireEvent.click(create());
-		expect(onCreate).not.toHaveBeenCalled();
-		expect(
-			screen.getByText('directLink.card.scheduledAtIncomplete')
-		).toBeTruthy();
 	});
 });
