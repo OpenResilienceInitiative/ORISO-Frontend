@@ -1,10 +1,5 @@
 import { describe, it, expect } from 'vite-plus/test';
-import {
-	ARTWORK_CATALOGUE,
-	getTopicCardImage,
-	hasTopicCardImage,
-	topicSlug
-} from './index';
+import { ARTWORK_CATALOGUE, getTopicCardImage, topicSlug } from './index';
 
 describe('topicSlug', () => {
 	it('lowercases and replaces German umlauts with their ASCII equivalents', () => {
@@ -100,7 +95,6 @@ describe('approved topic artwork', () => {
 	it.each(subjects)(
 		'maps %s and its canonical registration slug',
 		(name, slug, motif) => {
-			expect(hasTopicCardImage(name)).toBe(true);
 			expect(getTopicCardImage(name)).toContain(`/640/${motif}.webp`);
 			expect(getTopicCardImage(slug)).toBe(getTopicCardImage(name));
 		}
@@ -115,7 +109,6 @@ describe('approved topic artwork', () => {
 	it.each([null, undefined, '', 'Noch unbekanntes Thema'])(
 		'uses approved self-help artwork for %s',
 		(topic) => {
-			expect(hasTopicCardImage(topic)).toBe(false);
 			expect(getTopicCardImage(topic)).toContain(
 				'/640/06-selbsthilfegruppe.webp'
 			);

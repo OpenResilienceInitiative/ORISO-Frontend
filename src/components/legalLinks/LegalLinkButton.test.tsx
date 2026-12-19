@@ -38,6 +38,9 @@ afterEach(() => {
 
 describe('LegalLinkButton', () => {
 	it('opens the note instead of a new tab', () => {
+		// No carrier text is authored here. The note ships in the catalogue, so
+		// there is no empty-dialog case and no reason to bounce the visitor into
+		// a new tab.
 		const open = vi.spyOn(window, 'open').mockImplementation(() => null);
 
 		renderButton();
@@ -80,18 +83,6 @@ describe('LegalLinkButton', () => {
 		const note = screen.getByTestId('legal-platform');
 		expect(note.querySelector('a')).toBeNull();
 		expect(screen.queryByText('login.legal.platform.fullText')).toBeNull();
-	});
-
-	it('opens the note even when no carrier text is authored', () => {
-		// The note ships in the catalogue, so there is no empty-dialog case and
-		// no reason to bounce the visitor into a new tab.
-		const open = vi.spyOn(window, 'open').mockImplementation(() => null);
-
-		renderButton();
-		fireEvent.click(screen.getByRole('button', { name: 'Impressum' }));
-
-		expect(open).not.toHaveBeenCalled();
-		expect(screen.getByText('login.legal.platform.impressum')).toBeTruthy();
 	});
 
 	it('inline variant is a text hyperlink, not a chip or a new-tab anchor', () => {

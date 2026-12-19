@@ -15,4 +15,12 @@ export const Pending = {
 		/>
 	)
 };
+export const WithoutStandInName = {
+	render: () => (
+		<SupervisorReturns
+			load={async () => [{ id: 1, sessionId: 187, standInName: null }]}
+			answer={async () => {}}
+		/>
+	)
+};
 export default meta;

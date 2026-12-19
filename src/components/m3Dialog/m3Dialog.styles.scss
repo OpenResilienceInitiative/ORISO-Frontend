@@ -287,6 +287,59 @@
 		&--primary {
 			color: var(--oriso-primary-text, var(--m3-primary, #a5000a));
 		}
+
+		/* Call decisions (FE#2926): the handset on the call fills, the same
+		   tokens as `.call-fab-button`, so a dialog and a call card agree. */
+		&--hangup,
+		&--answer {
+			padding: 10px 18px 10px 14px;
+		}
+
+		&--hangup {
+			background: var(--m3-error-container, #de0077);
+			color: var(--m3-on-error-container, #fff7f7);
+		}
+
+		/* The scheme's ink as the fill, like `--call-answer`. */
+		&--answer {
+			--dialog-call-answer: var(--m3-on-surface, #1b1b1c);
+			--dialog-call-on-answer: var(--m3-surface, #fcf9f9);
+
+			background: var(--dialog-call-answer);
+			color: var(--dialog-call-on-answer);
+		}
+
+		/* Keep the fill on hover (the base tint above would replace it) and
+		   ring in the brand ink: the label colour is near white here. */
+		&--hangup:hover:not(:disabled) {
+			background: var(--m3-error-container, #de0077);
+			filter: brightness(0.92);
+		}
+
+		&--answer:hover:not(:disabled) {
+			background: var(--dialog-call-answer);
+			filter: brightness(0.92);
+		}
+
+		&--hangup:focus-visible,
+		&--answer:focus-visible {
+			outline-color: var(--oriso-primary-text, #a5000a);
+		}
+
+		&--hangup &Handset {
+			transform: rotate(135deg);
+		}
+	}
+
+	&__actionHandset {
+		width: 16px;
+		height: 16px;
+		flex: none;
+
+		path {
+			fill: currentColor;
+			fill-opacity: 1;
+		}
 	}
 
 	/* Error message box. The colour comes from the M3 error ROLE, which the

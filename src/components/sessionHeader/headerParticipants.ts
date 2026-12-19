@@ -72,6 +72,7 @@ export const toStackParticipants = (
 	{
 		askerMatrixUserId,
 		askerDisplayName,
+		askerUsername,
 		isSystemUser,
 		isGroup = false,
 		moderatorIds
@@ -79,6 +80,11 @@ export const toStackParticipants = (
 		askerMatrixUserId?: string;
 		/** #1209: the asker is named exactly like the header title. */
 		askerDisplayName?: string | null;
+		/**
+		 * The asker's username from the session: it names their animal, as on
+		 * the list card. The Matrix id is a handle and names none (#2346).
+		 */
+		askerUsername?: string | null;
 		isSystemUser: (userId: string) => boolean;
 		/** Group chat: only moderators are staff, everyone else seeks advice. */
 		isGroup?: boolean;
@@ -91,7 +97,7 @@ export const toStackParticipants = (
 			const isAsker = member.userId === askerMatrixUserId;
 			return {
 				userId: member.userId,
-				username: member.userId,
+				username: (isAsker && askerUsername) || member.userId,
 				displayName:
 					(isAsker ? askerDisplayName : undefined) ||
 					member.name ||

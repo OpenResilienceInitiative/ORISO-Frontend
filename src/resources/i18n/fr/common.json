@@ -199,6 +199,7 @@
 		"info": "Information",
 		"or": "ou",
 		"logo": "Logo",
+		"tenantLogoAlt": "Logo de {{name}}",
 		"scrollPrevious": "Précédent",
 		"scrollNext": "Suivant"
 	},
@@ -276,7 +277,8 @@
 		},
 		"submitInfo": {
 			"headline": "La consultation est archivée.",
-			"message": "Dès que vous ou le demandeur de conseils écrivez un message, l'historique des messages est automatiquement remis dans la liste des demandeurs de conseils."
+			"message": "Dès que vous ou le demandeur de conseils écrivez un message, l'historique des messages est automatiquement remis dans la liste des demandeurs de conseils.",
+			"liveChatMessage": "Un chat en direct terminé reste lisible dans les archives. Il n'est plus possible d'envoyer de nouveaux messages."
 		}
 	},
 	"attachments": {
@@ -1603,6 +1605,7 @@
 		},
 		"waitingAdmission": {
 			"waiting": "Dès que l'animateur·rice vous fait entrer, le chat et l'appel s'ouvrent automatiquement.",
+			"waitingForStart": "Inscrit·e. Dès que le groupe commence, vous serez admis·e automatiquement.",
 			"openSoon": "La séance est en cours. L’animateur sait que vous attendez et vous fera entrer sous peu."
 		}
 	},
@@ -2308,6 +2311,8 @@
 		"supervisionEnabledDescription": "{{name}} a été ajouté·e à ce chat en tant que conseiller·ère superviseur·e.",
 		"supervisionDisabledTitle": "Supervision terminée !",
 		"supervisionDisabledDescription": "{{name}} a été retiré·e de ce chat en tant que conseiller·ère superviseur·e.",
+		"supervisionEnabledDescriptionNoName": "Une personne superviseure a été ajoutée à ce chat.",
+		"supervisionDisabledDescriptionNoName": "Une personne superviseure a été retirée de ce chat.",
 		"today": "Aujourd'hui",
 		"tomorrow": "Demain",
 		"unread": "non lu",
@@ -2393,6 +2398,7 @@
 			"sent": "Envoyé"
 		},
 		"appointmentNotice": {
+			"groupUpdated": "Rendez-vous de groupe modifié · {{modality}}",
 			"title": {
 				"created": "Rendez-vous fixé",
 				"moved": "Rendez-vous déplacé",
@@ -2414,6 +2420,10 @@
 		},
 		"supervisionChangedTitle": "Supervision modifiée",
 		"supervisionChangedDescription": "{{name}} supervise désormais ce chat à la place de {{from}}.",
+		"supervisionActive": {
+			"title": "Un·e superviseur·e lit les échanges",
+			"description": "Dans cette consultation, un·e superviseur·e expérimenté·e de {{agencyName}} lit les échanges. Cela fait partie du fonctionnement du centre de conseil et sert votre sécurité. Cette personne ne vous écrit pas et n'est pas visible dans le chat ; elle soutient votre conseiller·ère sur le plan professionnel. Vous trouverez plus d'informations dans la politique de confidentialité du centre de conseil."
+		},
 		"supervisionChangedReason": "Motif : {{reason}}",
 		"appointmentReminder": {
 			"menu": "Programmer un rappel",
@@ -2902,6 +2912,8 @@
 			"unreadFilter": "Non lues",
 			"mentionsFilter": "Me mentionnant",
 			"openCalendar": "Ouvrir le calendrier",
+			"openAddonApp": "Ouvrir « {{title}} »",
+			"openAddon": "Ouvrir",
 			"next": "Notification suivante",
 			"cardMenu": "Actions de notification",
 			"markRead": "Marquer comme lu",
@@ -5174,6 +5186,10 @@
 			"input": {
 				"note": "Les messages que vous envoyez ici ne sont visibles que par les conseiller·ères."
 			}
+		},
+		"announcement": {
+			"newMessage": "Nouveau message de {{name}} : {{text}}",
+			"newMessageNoText": "Nouveau message de {{name}}"
 		}
 	},
 	"sessionList": {
@@ -5390,7 +5406,59 @@
 					"taken": "Ce créneau n’est plus libre. Refusez la demande ou proposez un autre horaire dans le chat.",
 					"failed": "Cela n’a pas fonctionné. Veuillez réessayer."
 				},
-				"menu": "Menu du rendez-vous"
+				"menu": "Menu du rendez-vous",
+				"menuItems": {
+					"label": "Rendez-vous",
+					"comingSoon": "(bientôt disponible)",
+					"withdraw": {
+						"title": "Retirer la demande",
+						"description": "Retirer cette demande de rendez-vous."
+					},
+					"confirm": {
+						"title": "Confirmer le rendez-vous",
+						"description": "L’horaire demandé devient définitif."
+					},
+					"decline": {
+						"title": "Refuser le rendez-vous",
+						"description": "La demande est refusée."
+					},
+					"askerReminder": {
+						"title": "Rappel",
+						"description": "Recevoir un rappel avant le rendez-vous"
+					},
+					"cancelGroupDate": {
+						"title": "Annuler le rendez-vous de groupe",
+						"description": "Annuler uniquement ce rendez-vous"
+					},
+					"cancelOneToOne": {
+						"title": "Annuler le 1:1",
+						"description": "Annuler ce rendez-vous de conseil."
+					},
+					"reminder": {
+						"title": "Régler le rappel",
+						"description": "Quand et avec quelle insistance"
+					},
+					"editGroupDate": {
+						"title": "Modifier ce rendez-vous",
+						"description": "Uniquement ce rendez-vous, pas la série"
+					},
+					"reschedule": {
+						"title": "Déplacer le rendez-vous",
+						"description": "Choisir un nouvel horaire."
+					},
+					"cancel": {
+						"title": "Annuler le rendez-vous",
+						"description": "Annuler uniquement ce rendez-vous."
+					},
+					"duplicate": {
+						"title": "Dupliquer en rendez-vous individuel",
+						"description": "Reprendre ce rendez-vous séparément."
+					},
+					"configure": {
+						"title": "Configurer le groupe",
+						"description": "Modifier le thème, le planning et la modération."
+					}
+				}
 			}
 		},
 		"deletedAsker": {
@@ -5626,7 +5694,7 @@
 		},
 		"nag": {
 			"button": {
-				"later": "Se souvenir plus tard",
+				"later": "Me le rappeler plus tard",
 				"protect": "Protéger maintenant"
 			},
 			"copy": "Sécurisez votre compte contre un éventuel accès non autorisé. Utilisez un deuxième facteur (app ou e-mail) pour vous connecter à la consultation en ligne.",
@@ -5639,6 +5707,20 @@
 				"title": "Protégez maintenant votre compte"
 			},
 			"title": "Protéger son compte"
+		},
+		"remove": {
+			"copy": {
+				"app": "Veuillez confirmer qu'il s'agit bien de vous : saisissez votre mot de passe et le code actuel de votre application d'authentification.",
+				"email": "Veuillez confirmer qu'il s'agit bien de vous : saisissez votre mot de passe. Nous vous enverrons ensuite un code à votre adresse e-mail.",
+				"emailSent": "Nous vous avons envoyé un code à votre adresse e-mail. Veuillez le saisir avec votre mot de passe."
+			},
+			"error": {
+				"rejected": "Le mot de passe ou le code est incorrect. Veuillez réessayer.",
+				"tooMany": "Trop de tentatives. Veuillez patienter un moment et réessayer plus tard."
+			},
+			"password": "Mot de passe",
+			"sendCode": "Envoyer le code",
+			"title": "Désactiver l'authentification à deux facteurs"
 		},
 		"setupDialog": {
 			"action": {
@@ -5719,6 +5801,7 @@
 				"disable": "L'authentification à deux facteurs n'a pas pu être désactivée.",
 				"emailSend": "Le code par e-mail n'a pas pu être envoyé. Veuillez réessayer.",
 				"emailSetup": "L'authentification par e-mail n'a pas pu être confirmée. Veuillez réessayer.",
+				"factorActive": "Une autre méthode est encore active. Veuillez d'abord la désactiver, puis configurer la nouvelle.",
 				"invalidCode": "Veuillez saisir un code valide à six chiffres.",
 				"invalidEmail": "Veuillez saisir une adresse e-mail valide.",
 				"precondition": "Cette adresse e-mail est déjà utilisée. Veuillez choisir une autre adresse ou utiliser l'application.",
@@ -5939,9 +6022,6 @@
 			"duration": "Durée : {{duration}}"
 		},
 		"button": {
-			"answerCall": "Accepter un appel vidéo",
-			"answerVideoCall": "Accepter un appel vidéo",
-			"rejectCall": "Refuser un appel vidéo",
 			"startCall": "Démarrer un appel audio",
 			"startVideoCall": "Démarrer un appel vidéo"
 		},
@@ -5984,16 +6064,10 @@
 			"nextRequested": "Votre rendez-vous demandé"
 		},
 		"incomingCall": {
-			"description": "appelle...",
 			"ignored": "a essayé de vous contacter.",
 			"rejected": {
 				"prefix": "Ils ont essayé",
 				"suffix": "à atteindre."
-			},
-			"unsupported": {
-				"button": "Ouvrir l'aide",
-				"description": "{{username}} essaie de vous appeler",
-				"hint": "Votre navigateur ne répond pas aux exigences de sécurité nécessaires. Veuillez utiliser un autre navigateur pour pouvoir participer aux appels vidéo."
 			}
 		},
 		"info": "Informations sur l'appel",
@@ -7857,19 +7931,12 @@
 			},
 			"soundOn": "Son activé",
 			"soundOff": "Son coupé",
-			"soundOptions": "Son et voix",
+			"soundOptions": "Son et tonalités",
 			"wind": "Vent du souffle · Réverbération douce",
-			"voice": "Annoncer les phases",
-			"voiceHint": "Avec la voix de votre appareil",
-			"voiceMissing": "Aucune voix n'est disponible sur cet appareil.",
-			"voiceCue": {
-				"0": "Inspirez",
-				"1": "Retenez",
-				"2": "Expirez",
-				"3": "Repos"
-			},
+			"phaseTone": "Un son à chaque phase",
+			"phaseToneHint": "Un son doux à chaque changement",
+			"phaseToneMissing": "Le son n'est pas disponible sur cet appareil.",
 			"audioError": "Le son n'est pas disponible pour le moment. Vous pouvez continuer sans.",
-			"voiceError": "La voix n'est pas disponible. Le vent du souffle vous accompagne.",
 			"words": {
 				"serenity": "sérénité",
 				"courage": "courage",
@@ -7979,17 +8046,15 @@
 		"queue": {
 			"asleep": "Inactif · place gardée {{time}}",
 			"inactiveTitle": "Inactif – les autres passent maintenant avant vous",
-			"inactiveSpeech": "Attention : vous avez été mis en inactif dans la file d'attente, car vous avez quitté la page. Tant que vous êtes inactif, les autres passent avant vous. Revenez dans les 15 minutes pour garder votre place.",
 			"lastMinuteTitle": "Encore 1 minute – sinon vous serez déconnecté",
-			"lastMinuteSpeech": "Encore une minute. Revenez maintenant, s'il vous plaît. Sinon votre accès sera supprimé et vous devrez vous inscrire à nouveau.",
 			"backActive": "Vous êtes de nouveau actif. Votre place dans la file d'attente a été gardée.",
 			"readyTitle": "Conversation prête – veuillez rejoindre",
-			"readySpeech": "Votre conversation est prête. Veuillez rejoindre le chat en direct maintenant.",
 			"expiredNotice": "Vous êtes resté inactif trop longtemps. Votre accès a été supprimé. Veuillez vous inscrire à nouveau.",
 			"expiredNoticeClose": "Fermer",
 			"idlePingTitle": "Êtes-vous toujours là ?",
 			"idlePing": "Êtes-vous toujours là ? Dans 30 secondes, votre place dans la file d'attente sera rendue inactive et d'autres personnes passeront avant vous. Après 15 minutes sans activité, votre accès sera supprimé. Touchez ou cliquez pour rester actif·ve.",
 			"idleInactive": "Attention : vous avez été rendu·e inactif·ve dans la file d'attente, car vous n'avez rien fait sur la page pendant trois minutes. Tant que vous êtes inactif·ve, d'autres personnes passent avant vous. Votre place est encore réservée {{minutes}} minutes, ensuite votre accès sera supprimé. Touchez ou cliquez pour redevenir actif·ve.",
+			"idleLastMinute": "Encore une minute. Revenez maintenant, s'il vous plaît. Sinon votre accès sera supprimé et vous devrez vous inscrire à nouveau.",
 			"soundOff": "Son désactivé",
 			"soundOn": "Son activé"
 		},
@@ -8062,6 +8127,11 @@
 			"endsCurrent": "Si vous répondez, votre appel avec {{name}} prendra fin.",
 			"answerAndEnd": "Terminer et répondre",
 			"backToCall": "Revenir à l’appel en grand",
+			"moveGrip": "Déplacer l’appel",
+			"move": "Déplacer",
+			"moveMenuHint": "Puis les flèches, Entrée le pose.",
+			"moveHint": "Déplacement de l’appel. Les flèches déplacent l’appel, Entrée le pose, Échap le remet en place.",
+			"placed": "Appel posé.",
 			"speaking": "{{name}} parle",
 			"dockLabel": "Appel avec {{name}}",
 			"cameraHint": "Le son continue.",
@@ -8798,6 +8868,44 @@
 		"fromCalendarPopup": "Rendez-vous du calendrier : {{range}}"
 	},
 	"calendar": {
+		"groupAppointment": {
+			"label": "Rendez-vous de groupe",
+			"createTitle": "Nouveau rendez-vous de groupe",
+			"editTitle": "Modifier le rendez-vous de groupe",
+			"description": "Un rendez-vous avec plusieurs personnes en recherche de conseil.",
+			"participants": "Invités ({{count}})",
+			"participantsHeading": "Personnes invitées et leurs réponses",
+			"privacy": "Chaque personne reçoit sa propre invitation et ne voit pas qui d'autre est invité.",
+			"peopleLocked": "Les personnes invitées ne peuvent pas être modifiées. Pour inviter d'autres personnes, annulez ce rendez-vous et créez-en un nouveau.",
+			"titleLabel": "Titre (facultatif)",
+			"onsiteOnly": "Votre organisme n'a pas encore autorisé les rendez-vous de groupe numériques. Seul un rendez-vous sur place est possible.",
+			"answersReset": "Après cette modification, chacun devra répondre à nouveau.",
+			"created": "Rendez-vous de groupe créé",
+			"invitedNote": "Vous êtes invité. Veuillez accepter ou refuser.",
+			"acceptedNote": "Vous avez accepté. Rejoignez le rendez-vous dès qu'il commence.",
+			"unknownPerson": "Personne en recherche de conseil",
+			"addPerson": "Ajouter une personne conseillée",
+			"caseSelection": "Un rendez-vous de groupe n’est possible qu’avec des personnes conseillées ayant chacune une conversation ouverte aux rendez-vous.",
+			"pickError": "Veuillez choisir au moins deux personnes conseillées.",
+			"caseLabel": "Conversation avec {{name}}",
+			"caseHint": "{{name}} a plusieurs conversations. Choisissez celle qui reçoit l’invitation.",
+			"cancelSub": "Chaque personne invitée reçoit un message",
+			"joinSub": "Accepter et ouvrir la salle chiffrée",
+			"noticeFailed": "Le message concernant le rendez-vous n'a pas pu être envoyé à {{count}} personne(s) sur {{total}}.",
+			"join": {
+				"title": "Rejoindre le rendez-vous de groupe",
+				"heading": "Avant de rejoindre",
+				"subtitle": "Le rendez-vous a lieu dans une salle chiffrée accessible uniquement aux personnes invitées.",
+				"consent": "J'accepte que les autres participants à ce rendez-vous voient mon nom d'utilisateur dans la salle.",
+				"missing": "Sans votre consentement, vous ne pouvez pas rejoindre ce rendez-vous.",
+				"button": "Rejoindre",
+				"waiting": "Le conseiller n'a pas encore ouvert la salle. Veuillez patienter : vous la rejoindrez dès qu'elle sera ouverte.",
+				"waitingButton": "En attente du conseiller",
+				"notStarted": "Le rendez-vous n'a pas encore commencé. Veuillez réessayer à l'heure de début.",
+				"ended": "Le rendez-vous est terminé.",
+				"failed": "La salle n'a pas pu être ouverte. Veuillez réessayer."
+			}
+		},
 		"bandLoading": "Chargement : {{names}}",
 		"colleagueLoadingShort": "chargement …",
 		"zoomOut": "Zoom arrière",
@@ -8941,13 +9049,7 @@
 			"menu": "Alarme avant le rendez-vous",
 			"armedLabel": "Alarme activée",
 			"beep": "Alarme sonore",
-			"beepHint": "Bip chaque minute, toutes les 5 secondes la dernière minute",
-			"voice": "Annonce vocale",
-			"voiceHint": "Annonce les minutes : « Encore 3 minutes »",
-			"off": "Désactiver l’alarme",
-			"speak_one": "Encore {{count}} minute",
-			"speak_other": "Encore {{count}} minutes",
-			"speakStart": "Le rendez-vous commence maintenant"
+			"beepHint": "Un son doux 1 minute avant et 15 secondes avant le début"
 		},
 		"blockerMoved": "Plage bloquée déplacée au {{date}}.",
 		"cancelled": "Rendez-vous annulé. La personne en quête de conseils est prévenue.",
@@ -9575,7 +9677,8 @@
 				"asker": "Personnes conseillées",
 				"colleague": "Collègues"
 			},
-			"createCircle": "Créer un cercle de parole"
+			"createCircle": "Créer un cercle de parole",
+			"createGroupAppointment": "Créer un rendez-vous de groupe"
 		},
 		"appointmentChanged": "Rendez-vous modifié",
 		"retention": {

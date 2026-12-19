@@ -527,6 +527,9 @@ export const NavigationBar = ({
 				openEnquiries: openEnquiryCount ?? 0,
 				openProposals: openProposalCount ?? 0,
 				newActivity: visibleUnreadCount,
+				hasActivityTimeline: items.some(
+					(item) => item.to === '/notifications'
+				),
 				pathname: location.pathname
 			});
 	const moreActive = items.some(

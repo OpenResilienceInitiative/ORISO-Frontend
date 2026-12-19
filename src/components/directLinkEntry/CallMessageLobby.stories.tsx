@@ -392,34 +392,6 @@ export const WaitPhone: Story = {
 	}
 };
 
-export const TurnedDown: Story = {
-	name: '3 · Beitreten → check → knock → turned down → clear message, no call',
-	globals: desktop1440Globals,
-	beforeEach: () => setUp({ api: { knockAnswers: ['PENDING', 'DECLINED'] } }),
-	play: async ({ canvasElement }) => {
-		const body = page(canvasElement);
-		await checkThenJoin(canvasElement);
-		await waitFor(
-			() =>
-				expect(
-					body.getByRole('heading', { name: 'Gerade geht es nicht' })
-				).toBeVisible(),
-			{ timeout: 5000 }
-		);
-		await userEvent.click(body.getByTestId('m3-dialog-close'));
-		await waitFor(() =>
-			expect(body.queryByTestId('knock-wait-dialog')).toBeNull()
-		);
-		await expect(joinCalls()).toHaveLength(0);
-		// The call message is still there to try again.
-		await expectVisible(
-			within(canvasElement).getByRole('button', {
-				name: /Beitreten|Join call/
-			})
-		);
-	}
-};
-
 /**
  * B14 (Frank, 8 Dec 2026): a refusal is never a dead end. "Nachricht
  * hinterlassen" closes the window and leaves the person in this

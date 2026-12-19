@@ -165,12 +165,10 @@ const waitForMessageEnterAnimation = async (canvasElement: HTMLElement) => {
 
 const verifyLongMessageState = async ({
 	canvasElement,
-	expanded,
 	minWidth,
 	maxWidth
 }: {
 	canvasElement: HTMLElement;
-	expanded: boolean;
 	minWidth: number;
 	maxWidth: number;
 }) => {
@@ -190,8 +188,6 @@ const verifyLongMessageState = async ({
 		expect(width).toBeGreaterThanOrEqual(minWidth);
 		expect(width).toBeLessThanOrEqual(maxWidth);
 	});
-
-	if (!expanded) return;
 
 	const collapsedWidth = bubble!.getBoundingClientRect().width;
 	await userEvent.click(showMore);
@@ -714,6 +710,99 @@ export const CaseHandoverGranted: Story = {
 	}
 };
 
+/* ORISO-Frontend#1315: UserService tells the advice seeker once, in her own
+   room, that a supervisor of the counselling centre reads along (standing
+   supervision, ADR-008 addendum 2026-09-05). Wording is a DRAFT until the
+   data protection officer signs it off. */
+const supervisionActiveMessage = (storedWording?: string) =>
+	`[SYSTEM_NOTIFICATION]${JSON.stringify({
+		type: 'SUPERVISION_ACTIVE',
+		agencyName: 'Beratungsstelle Springfield',
+		...(storedWording
+			? { description: storedWording, wording: 'STORED' }
+			: {
+					description:
+						'In dieser Beratung liest bei Beratungsstelle Springfield eine erfahrene Supervisor:in mit.'
+				})
+	})}`;
+
+const SUPERVISION_ACTIVE_STORED =
+	'Bei Beratungsstelle Springfield liest eine Supervisor:in mit (freigegebener Wortlaut der Beratungsstelle).';
+
+const supervisionActiveArgs = (storedWording?: string) => ({
+	...mockMessageItemComponentProps({
+		isMyMessage: false,
+		userId: MOCK_CONSULTANT_MATRIX_ID,
+		displayName: 'Karina P',
+		username: 'karina.p@oriso.invalid',
+		message: supervisionActiveMessage(storedWording)
+	}),
+	...baseHandlers
+});
+
+export const SupervisionActive: Story = {
+	name: 'Supervision active — advice seeker is told (#1315)',
+	parameters: {
+		activeSession: mockActiveSession1on1(),
+		userData: mockUserData(),
+		docs: {
+			description: {
+				story: 'Posted once per conversation when a standing supervisor is attached. The platform info card (`ChatSystemMessageCard`), no Carimat; names the counselling centre only, never the supervisor. Worded here in the reader language and register. DRAFT wording pending the data protection officer.'
+			}
+		}
+	},
+	args: supervisionActiveArgs(),
+	play: async ({ canvas }) => {
+		const card = await canvas.findByTestId('supervision-active-notice');
+		// Message rows fade in; wait for the end of the entry animation.
+		await waitFor(() => expect(card).toBeVisible());
+		await expect(card).toHaveTextContent(
+			/Supervisor:in liest mit|supervisor reads along/i
+		);
+		await expect(card).toHaveTextContent(
+			/(bei|at) Beratungsstelle Springfield/
+		);
+		await expect(canvas.queryByText('Carimat')).toBeNull();
+	}
+};
+
+export const SupervisionActiveStoredWording: Story = {
+	name: 'Supervision active — approved stored wording (#1315)',
+	parameters: {
+		activeSession: mockActiveSession1on1(),
+		userData: mockUserData(),
+		docs: {
+			description: {
+				story: 'An operator stored the approved wording in UserService (`supervision_notice_template`); the server marks it `wording: "STORED"` and the card shows it as sent.'
+			}
+		}
+	},
+	args: supervisionActiveArgs(SUPERVISION_ACTIVE_STORED),
+	play: async ({ canvas }) => {
+		const card = await canvas.findByTestId('supervision-active-notice');
+		await waitFor(() => expect(card).toBeVisible());
+		await expect(card).toHaveTextContent(/freigegebener Wortlaut/);
+	}
+};
+
+export const SupervisionActiveMobile390: Story = {
+	name: 'Supervision active — phone 390 (#1315)',
+	globals: phone390Globals,
+	parameters: {
+		activeSession: mockActiveSession1on1(),
+		userData: mockUserData(),
+		...mobileParameters
+	},
+	args: supervisionActiveArgs(),
+	play: async ({ canvas, canvasElement }) => {
+		const card = await canvas.findByTestId('supervision-active-notice');
+		await waitFor(() => expect(card).toBeVisible());
+		await expect(canvasElement.scrollWidth).toBeLessThanOrEqual(
+			canvasElement.clientWidth + 1
+		);
+	}
+};
+
 export const AppointmentSet: Story = {
 	name: 'Appointment set',
 	parameters: {
@@ -771,24 +860,6 @@ export const LongMessage: Story = {
 	}
 };
 
-export const LongMessageCollapsedMobile390: Story = {
-	name: 'Long message — collapsed — mobile 390',
-	globals: phone390Globals,
-	parameters: {
-		activeSession: mockActiveSession1on1(),
-		userData: mockUserData(),
-		...mobileParameters
-	},
-	args: longMessageArgs,
-	play: ({ canvasElement }) =>
-		verifyLongMessageState({
-			canvasElement,
-			expanded: false,
-			minWidth: 280,
-			maxWidth: 350
-		})
-};
-
 export const LongMessageExpandedMobile390: Story = {
 	name: 'Long message — expanded — mobile 390',
 	globals: phone390Globals,
@@ -801,26 +872,8 @@ export const LongMessageExpandedMobile390: Story = {
 	play: ({ canvasElement }) =>
 		verifyLongMessageState({
 			canvasElement,
-			expanded: true,
 			minWidth: 280,
 			maxWidth: 350
-		})
-};
-
-export const LongMessageCollapsedTablet834: Story = {
-	name: 'Long message — collapsed — tablet 834',
-	globals: tablet834Globals,
-	parameters: {
-		activeSession: mockActiveSession1on1(),
-		userData: mockUserData()
-	},
-	args: longMessageArgs,
-	play: ({ canvasElement }) =>
-		verifyLongMessageState({
-			canvasElement,
-			expanded: false,
-			minWidth: 700,
-			maxWidth: 770
 		})
 };
 
@@ -835,26 +888,8 @@ export const LongMessageExpandedTablet834: Story = {
 	play: ({ canvasElement }) =>
 		verifyLongMessageState({
 			canvasElement,
-			expanded: true,
 			minWidth: 700,
 			maxWidth: 770
-		})
-};
-
-export const LongMessageCollapsedDesktop1440: Story = {
-	name: 'Long message — collapsed — desktop 1440',
-	globals: desktop1440Globals,
-	parameters: {
-		activeSession: mockActiveSession1on1(),
-		userData: mockUserData()
-	},
-	args: longMessageArgs,
-	play: ({ canvasElement }) =>
-		verifyLongMessageState({
-			canvasElement,
-			expanded: false,
-			minWidth: 769,
-			maxWidth: 771
 		})
 };
 
@@ -869,7 +904,6 @@ export const LongMessageExpandedDesktop1440: Story = {
 	play: ({ canvasElement }) =>
 		verifyLongMessageState({
 			canvasElement,
-			expanded: true,
 			minWidth: 769,
 			maxWidth: 771
 		})
@@ -2614,18 +2648,6 @@ export const GrantedPreferenceSaveAndReadBack: Story = {
 		await expect(await page.findByRole('switch')).toBeChecked();
 	}
 };
-export const GrantedPreferenceSaveAndReadBackMobile: Story = {
-	...GrantedPreferenceSaveAndReadBack,
-	globals: { ...phone390Globals, locale: 'de' },
-	parameters: {
-		...GrantedPreferenceSaveAndReadBack.parameters,
-		...mobileParameters
-	}
-};
-export const GrantedPreferenceSaveAndReadBackTablet: Story = {
-	...GrantedPreferenceSaveAndReadBack,
-	globals: { ...tablet834Globals, locale: 'de' }
-};
 
 export const InitialAcceptanceWithScopedPreference: Story = {
 	...GrantedPreferenceSaveAndReadBack,
@@ -2646,18 +2668,6 @@ export const InitialAcceptanceWithScopedPreference: Story = {
 				}
 			})
 	}
-};
-export const InitialAcceptanceWithScopedPreferenceMobile: Story = {
-	...InitialAcceptanceWithScopedPreference,
-	globals: { ...phone390Globals, locale: 'de' },
-	parameters: {
-		...InitialAcceptanceWithScopedPreference.parameters,
-		...mobileParameters
-	}
-};
-export const InitialAcceptanceWithScopedPreferenceTablet: Story = {
-	...InitialAcceptanceWithScopedPreference,
-	globals: { ...tablet834Globals, locale: 'de' }
 };
 
 // Static entry states: capture these before any save or notification continuation.

@@ -620,18 +620,6 @@ export const RuntimeConsultantRailShortToTall: Story = {
 	}
 };
 
-export const RuntimeAskerRail: Story = {
-	args: {
-		role: 'asker',
-		layout: 'desktop'
-	},
-	parameters: {
-		router: {
-			initialPath: '/sessions/user/view/session/123'
-		}
-	}
-};
-
 /** An assigned advice seeker sees the calendar directly before Profile. */
 export const RuntimeAskerRailWithAppointments: Story = {
 	args: {

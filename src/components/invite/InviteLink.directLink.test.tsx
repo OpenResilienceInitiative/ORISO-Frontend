@@ -86,8 +86,7 @@ vi.mock('../../api/apiGetConsultingType', () => ({
 }));
 vi.mock('./inviteLinkHelpers', () => ({
 	applyRedeemSessionCredentials: vi.fn(),
-	assignInviteSessionDisplayName: vi.fn(),
-	redirectToInviteSession: vi.fn()
+	assignInviteSessionDisplayName: vi.fn()
 }));
 
 vi.mock('lottie-web', () => ({ default: {} }));

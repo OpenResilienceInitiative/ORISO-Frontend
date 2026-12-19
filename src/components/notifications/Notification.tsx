@@ -1,11 +1,6 @@
 import * as React from 'react';
 import { useCallback, useContext, useEffect, useRef } from 'react';
 import {
-	IncomingVideoCall,
-	IncomingVideoCallProps,
-	NOTIFICATION_TYPE_CALL
-} from '../incomingVideoCall/IncomingVideoCall';
-import {
 	EventNotice,
 	EventNoticeProps,
 	NOTIFICATION_TYPE_EVENT_NOTICE
@@ -45,12 +40,6 @@ type NotificationProps = {
 
 export const Notification = ({ notification }: NotificationProps) => {
 	switch (notification.notificationType) {
-		case NOTIFICATION_TYPE_CALL:
-			return (
-				<IncomingVideoCall
-					{...(notification as IncomingVideoCallProps)}
-				/>
-			);
 		case NOTIFICATION_TYPE_LIVE_CHAT_MESSAGE:
 			return (
 				<LiveChatMessageNotice

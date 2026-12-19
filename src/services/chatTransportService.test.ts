@@ -706,38 +706,43 @@ describe('chatTransportService sendTextMessage (Matrix-only transport)', () => {
 		expect(apiPostMessageEventNotification).not.toHaveBeenCalled();
 	});
 
-	it('refreshes a stale pre-accept session to resolve its Matrix room before sending', async () => {
-		apiGetSessionRoomBySessionId.mockResolvedValueOnce({
-			sessions: [{ session: { id: 42, matrixRoomId: ROOM_ID } }]
-		});
-		const sendMessage = vi.fn(() =>
-			Promise.resolve({ event_id: '$evt:matrix.example.org' })
-		);
-		const override = {
-			getClient: () => createFakeMatrixClient(),
-			sendMessage
-		} as any;
+	it.each([false, true])(
+		'resolves the current case room before sending (encryption required: %s)',
+		async (requireEncryptedRoom) => {
+			apiGetSessionRoomBySessionId.mockResolvedValueOnce({
+				sessions: [{ session: { id: 42, matrixRoomId: ROOM_ID } }]
+			});
+			const sendMessage = vi.fn(() =>
+				Promise.resolve({ event_id: '$evt:matrix.example.org' })
+			);
+			const override = {
+				getClient: () => createFakeMatrixClient(),
+				sendMessage
+			} as any;
 
-		await chatTransportService.sendTextMessage({
-			roomIdOrSessionId: 42,
-			message: 'hello after accept',
-			sendMailNotification: false,
-			isEncrypted: false,
-			sessionId: 42,
-			matrixRoomId: undefined,
-			matrixClientServiceOverride: override
-		});
+			await chatTransportService.sendTextMessage({
+				roomIdOrSessionId: 42,
+				message: 'hello after accept',
+				sendMailNotification: false,
+				isEncrypted: false,
+				sessionId: 42,
+				matrixRoomId: undefined,
+				requireEncryptedRoom,
+				matrixClientServiceOverride: override
+			});
 
-		expect(apiGetSessionRoomBySessionId).toHaveBeenCalledWith(42);
-		expect(sendMessage).toHaveBeenCalledWith(
-			ROOM_ID,
-			'hello after accept',
-			{
-				replyToEventId: null,
-				threadRootId: null
-			}
-		);
-	});
+			expect(apiGetSessionRoomBySessionId).toHaveBeenCalledWith(42);
+			expect(sendMessage).toHaveBeenCalledWith(
+				ROOM_ID,
+				'hello after accept',
+				{
+					replyToEventId: null,
+					threadRootId: null,
+					requireEncryptedRoom
+				}
+			);
+		}
+	);
 
 	it('rejects when refreshing a stale session still returns no Matrix room', async () => {
 		apiGetSessionRoomBySessionId.mockResolvedValueOnce({ sessions: [] });

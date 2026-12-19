@@ -29,6 +29,8 @@ export type MatrixActivityPreviewLabels = {
 	inquiryAccepted?: string;
 	caseHandoverTakenOver?: string;
 	caseHandoverHandedBack?: string;
+	/** #1315: the "a supervisor reads along" notice's title. */
+	supervisionActive?: string;
 	systemNotification: string;
 	unsupported: string;
 	undecryptable: string;
@@ -166,6 +168,8 @@ export const buildMatrixActivityTextPreview = (
 						labels?.caseHandoverTakenOver) ||
 					(systemNotice === 'case_handover_handed_back' &&
 						labels?.caseHandoverHandedBack) ||
+					(systemNotice === 'supervision_active' &&
+						labels?.supervisionActive) ||
 					labels?.systemNotification) || fallbackText
 		);
 	}
