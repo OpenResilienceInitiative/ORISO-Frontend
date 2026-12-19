@@ -29,13 +29,19 @@ const DEVICE_CATEGORIES: ReadonlySet<string> = new Set([
 
 // The widget payload's field, as text when it is an enum name, else null.
 // `String()` turns anything that is not text into something the pattern
-// rejects or into the same enum name, so the result is always plain text.
+// rejects or into the same enum name, so the result is always plain text;
+// a value that cannot become text at all counts as missing.
 const enumName = (
 	data: IWidgetApiRequestData | undefined,
 	field: 'code' | 'category'
 ): string | null => {
-	const text = String(data?.[field] ?? '');
-	return ENUM_NAME.test(text) ? text : null;
+	try {
+		const text = String(data?.[field] ?? '');
+		return ENUM_NAME.test(text) ? text : null;
+	} catch {
+		// e.g. `{ toString: null }`, which survives postMessage.
+		return null;
+	}
 };
 
 /** Reads the widget's payload; null when there is no usable code. */

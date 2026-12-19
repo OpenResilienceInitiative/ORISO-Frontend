@@ -45,7 +45,8 @@ describe('toCallErrorReport', () => {
 		['an id in code', { code: '@helena:oriso.example' }],
 		['an over-long code', { code: 'A'.repeat(65) }],
 		['a number as code', { code: 42 }],
-		['an object as code', { code: { toString: () => 'x' } }]
+		['an object as code', { code: { toString: () => 'x' } }],
+		['a code that cannot become text', { code: { toString: null } }]
 	])('rejects %s', (_label, data) => {
 		expect(toCallErrorReport(data)).toBeNull();
 	});
@@ -55,6 +56,15 @@ describe('toCallErrorReport', () => {
 			code: 'SFU_ERROR',
 			category: 'UNKNOWN'
 		});
+	});
+
+	it('reports a category that cannot become text as UNKNOWN', () => {
+		expect(
+			toCallErrorReport({
+				code: 'SFU_ERROR',
+				category: { toString: null }
+			})
+		).toEqual({ code: 'SFU_ERROR', category: 'UNKNOWN' });
 	});
 
 	it('reports an unusable category as UNKNOWN instead of passing it on', () => {
