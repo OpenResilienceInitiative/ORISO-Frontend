@@ -30,7 +30,12 @@ import { apiGetAnonymousEnquiryDetails } from '../../api/apiGetAnonymousEnquiryD
 import { apiGetInviteLinkContext } from '../../api/apiGetInviteLinkContext';
 import { apiFinishAnonymousConversation } from '../../api/apiFinishAnonymousConversation';
 import { setTokenExpiryInLocalStorage } from '../sessionCookie/accessSessionLocalStorage';
+import { apiPatchUserData } from '../../api/apiPatchUserData';
+import { setActiveAvatarSets } from '../../utils/avatarSets';
 
+vi.mock('../../api/apiPatchUserData', () => ({
+	apiPatchUserData: vi.fn(() => Promise.resolve())
+}));
 vi.mock('../../api/apiRedeemInviteLink', async () => {
 	const actual = await vi.importActual<
 		typeof import('../../api/apiRedeemInviteLink')
@@ -289,6 +294,31 @@ describe('InviteLink legacy identity', () => {
 		);
 		expect(apiPostRegistration).not.toHaveBeenCalled();
 		expect(screen.queryByLabelText('User-ID')).toBeNull();
+	});
+
+	it('stores the picture of the admin-chosen set for a redeemed guest (ORISO-Admin#1527)', async () => {
+		setActiveAvatarSets({ avatarSetAskers: 'persons' });
+		try {
+			vi.mocked(redeemInviteLink).mockResolvedValue({
+				sessionId: 42,
+				userName: 'anon_1',
+				accessToken: 'access-token',
+				refreshToken: 'refresh-token',
+				expiresIn: 300,
+				refreshExpiresIn: 600
+			});
+			vi.mocked(assignInviteSessionDisplayName).mockResolvedValue(null);
+
+			renderInvite();
+
+			await waitFor(() =>
+				expect(apiPatchUserData).toHaveBeenCalledWith({
+					avatarId: expect.stringMatching(/^person-\d+$/)
+				})
+			);
+		} finally {
+			setActiveAvatarSets(undefined);
+		}
 	});
 });
 

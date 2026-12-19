@@ -49,12 +49,16 @@ import { AnimalAvatar } from '../../pseudonym/AnimalAvatar';
 import { IdentitySuggestButton } from './IdentitySuggestButton';
 import {
 	generatePassword,
-	generatePseudonym,
-	recolourAvatar,
-	regeneratePseudonym,
 	type Pseudonym
 } from '../../../utils/pseudonymGenerator';
-import { withAnimalOfName } from '../../../utils/askerName';
+import {
+	askerIdentityInSet,
+	askerPictureToStore,
+	newAskerIdentity,
+	nextAskerIdentity,
+	nextAskerPicture,
+	withTypedAskerName
+} from '../../../utils/askerSetPicture';
 import { PasswordRuleChips } from './PasswordRuleChips';
 import { getAccountDataDraft, setAccountDataDraft } from './accountDataDraft';
 import {
@@ -152,8 +156,10 @@ export const AccountData: FC<{
 	   stepper keeps everything typed — identity, username, passwords and the
 	   privacy checkbox. The draft never touches session/localStorage. */
 	const [restoredDraft] = useState(() => getAccountDataDraft());
-	const [identity, setIdentity] = useState<Pseudonym>(
-		() => restoredDraft?.identity ?? generatePseudonym(locale)
+	const [identity, setIdentity] = useState<Pseudonym>(() =>
+		restoredDraft?.identity
+			? askerIdentityInSet(restoredDraft.identity)
+			: newAskerIdentity(locale)
 	);
 	const [password, setPassword] = useState<string>(
 		restoredDraft?.password ?? ''
@@ -406,13 +412,17 @@ export const AccountData: FC<{
 				password,
 				// Clear an address previously committed by this step, rather than
 				// leaving it in Registration's merged data when permission changes.
-				email: emailVisible && trimmedEmail ? trimmedEmail : undefined
+				email: emailVisible && trimmedEmail ? trimmedEmail : undefined,
+				// ORISO-Admin#1527: a picture the User-ID does not name is
+				// stored on the account once it exists.
+				avatarId: askerPictureToStore(identity.avatar) ?? undefined
 			});
 		} else {
 			setDisabledNextButton(true);
 		}
 	}, [
 		username,
+		identity.avatar,
 		password,
 		repeatPassword,
 		consentSatisfied,
@@ -459,14 +469,16 @@ export const AccountData: FC<{
 	 * User-ID is the advice seeker's only name and the animal is read from
 	 * it. A new User-ID brings the animal it names; "Avatar" changes only the
 	 * colours. It used to roll a second, unrelated animal (FE#1025), which is
-	 * how `wolf_…` ended up as a Yak.
+	 * how `wolf_…` ended up as a Yak. Under another admin-chosen set
+	 * (ORISO-Admin#1527) the name does not decide the picture: "Avatar" shows
+	 * another picture of that set.
 	 */
 	const suggestUsername = () =>
-		applyGeneratedUsername(regeneratePseudonym(identity, locale));
+		applyGeneratedUsername(nextAskerIdentity(identity, locale));
 	const suggestAvatar = () =>
 		setIdentity((currentIdentity) => ({
 			...currentIdentity,
-			avatar: recolourAvatar(currentIdentity.avatar)
+			avatar: nextAskerPicture(currentIdentity.avatar)
 		}));
 	const suggestPassword = () => {
 		const generatedPassword = generatePassword();
@@ -475,7 +487,7 @@ export const AccountData: FC<{
 		// #2783: stays masked; the eye button shows it on purpose.
 	};
 	const suggestAll = () => {
-		applyGeneratedUsername(regeneratePseudonym(identity, locale));
+		applyGeneratedUsername(nextAskerIdentity(identity, locale));
 		suggestPassword();
 	};
 
@@ -719,7 +731,7 @@ export const AccountData: FC<{
 					currentUsername.current = normalizedVal;
 					setUsername(normalizedVal);
 					setIdentity((current) =>
-						withAnimalOfName(current, normalizedVal)
+						withTypedAskerName(current, normalizedVal)
 					);
 				}}
 				onBlur={() => setUsernameWasBlurred(true)}

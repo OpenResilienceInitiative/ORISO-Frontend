@@ -22,6 +22,10 @@ import {
 } from './accountDataDraft';
 import { generatePseudonym } from '../../../utils/pseudonymGenerator';
 import * as pseudonyms from '../../../utils/pseudonymGenerator';
+import {
+	avatarFilesOfSet,
+	setActiveAvatarSets
+} from '../../../utils/avatarSets';
 
 vi.mock('react-i18next', () => ({
 	useTranslation: () => ({
@@ -507,5 +511,63 @@ describe('repeat password matches (W6)', () => {
 			).toContain('orisoFieldFeedback--success')
 		);
 		expect(helper.className).not.toContain('Mui-error');
+	});
+});
+
+describe('the picture comes from the admin-chosen set (ORISO-Admin#1527, slice 5)', () => {
+	afterEach(() => setActiveAvatarSets(undefined));
+
+	it('geometry: shows a shape, keeps the animal User-ID, and hands the shape on to be stored', async () => {
+		setActiveAvatarSets({ avatarSetAskers: 'geometry' });
+		const onChange = vi.fn();
+		renderAccountData(tenantWith({}), {}, false, onChange, 'snackbar');
+		const draft = getAccountDataDraft();
+		expect(avatarFilesOfSet('geometry')).toContain(
+			draft.identity.avatar.file
+		);
+		expect(draft.generatedUsername).toMatch(/^[a-z]+_[a-z0-9_]+_\d{4}$/);
+		fireEvent.click(
+			screen.getByRole('button', {
+				name: /registration.account.suggest.password/
+			})
+		);
+		await waitFor(() =>
+			expect(onChange).toHaveBeenLastCalledWith(
+				expect.objectContaining({
+					avatarId: draft.identity.avatar.file.replace(/\.svg$/, '')
+				})
+			)
+		);
+	});
+
+	it('persons: "Avatar" shows another person and leaves the User-ID alone', () => {
+		setActiveAvatarSets({ avatarSetAskers: 'persons' });
+		renderAccountData(tenantWith({}));
+		const before = getAccountDataDraft();
+		fireEvent.click(
+			screen.getByRole('button', {
+				name: /registration.account.suggest.avatar/
+			})
+		);
+		const draft = getAccountDataDraft();
+		expect(avatarFilesOfSet('persons')).toContain(
+			draft.identity.avatar.file
+		);
+		expect(draft.identity.avatar.file).not.toBe(
+			before.identity.avatar.file
+		);
+		expect(draft.generatedUsername).toBe(before.generatedUsername);
+	});
+
+	it('animals: nothing is handed on to be stored, as before', async () => {
+		const onChange = vi.fn();
+		renderAccountData(tenantWith({}), {}, false, onChange, 'snackbar');
+		fireEvent.click(
+			screen.getByRole('button', {
+				name: /registration.account.suggest.password/
+			})
+		);
+		await waitFor(() => expect(onChange).toHaveBeenCalled());
+		expect(onChange.mock.lastCall?.[0].avatarId).toBeUndefined();
 	});
 });

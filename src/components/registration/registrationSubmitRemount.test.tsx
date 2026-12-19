@@ -60,6 +60,14 @@ const {
 	};
 });
 
+const { patchUserData } = vi.hoisted(() => ({
+	patchUserData: vi.fn(async (..._args: unknown[]) => undefined)
+}));
+
+vi.mock('../../api/apiPatchUserData', () => ({
+	apiPatchUserData: (...args: unknown[]) => patchUserData(...args)
+}));
+
 /** Lottie touches a canvas 2d context at module load; jsdom has none. */
 vi.mock('lottie-react', () => ({ default: () => null }));
 
@@ -205,6 +213,7 @@ const form = () => document.querySelector('[data-cy="registration-form"]');
 beforeEach(() => {
 	clearRegistrationSubmitting();
 	pendingRegistration.mockClear();
+	patchUserData.mockClear();
 	accountExists.mockClear();
 	redirectToApp.mockClear();
 	redirectToLogin.mockClear();
@@ -455,5 +464,33 @@ describe('registration — no display name is sent (#2210)', () => {
 		];
 		expect(sent).not.toHaveProperty('displayName');
 		expect(sent.username).toBe('blaue-wolke');
+	});
+});
+
+describe('registration — the picture of the admin-chosen set (ORISO-Admin#1527)', () => {
+	it('stores a shape on the new account before the app opens, never in the registration request', async () => {
+		renderAccountStep(undefined, {
+			...registrationData,
+			avatarId: 'geometry-circle-2'
+		});
+		fireEvent.click(registerButton());
+		await waitFor(() => expect(pendingRegistration).toHaveBeenCalled());
+		expect(pendingRegistration.mock.calls[0][1]).not.toHaveProperty(
+			'avatarId'
+		);
+		await act(async () => settle.resolve?.());
+		await waitFor(() => expect(redirectToApp).toHaveBeenCalled());
+		expect(patchUserData).toHaveBeenCalledWith({
+			avatarId: 'geometry-circle-2'
+		});
+	});
+
+	it('stores nothing for an animal, which the User-ID already names', async () => {
+		renderAccountStep();
+		fireEvent.click(registerButton());
+		await waitFor(() => expect(pendingRegistration).toHaveBeenCalled());
+		await act(async () => settle.resolve?.());
+		await waitFor(() => expect(redirectToApp).toHaveBeenCalled());
+		expect(patchUserData).not.toHaveBeenCalled();
 	});
 });

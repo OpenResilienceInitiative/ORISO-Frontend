@@ -14,11 +14,13 @@ import { toRegistrationUsername } from '../../registration/accountData/registrat
 import { registrationMd3 } from '../../registration/registrationDesign/registrationDesign';
 import {
 	generatePassword,
-	recolourAvatar,
-	regeneratePseudonym,
 	type Pseudonym
 } from '../../../utils/pseudonymGenerator';
-import { withAnimalOfName } from '../../../utils/askerName';
+import {
+	nextAskerIdentity,
+	nextAskerPicture,
+	withTypedAskerName
+} from '../../../utils/askerSetPicture';
 import genUserIcon from '../../../resources/img/registration-md3/icons/gen-user.svg';
 import genKeyIcon from '../../../resources/img/registration-md3/icons/gen-key.svg';
 import genAvatarIcon from '../../../resources/img/registration-md3/icons/gen-avatar.svg';
@@ -148,17 +150,17 @@ export const CallEntryIdentity = ({
 	 * colours, and a typed User-ID that names an animal draws that animal.
 	 */
 	const suggestUsername = () => {
-		const next = regeneratePseudonym(identity, locale);
+		const next = nextAskerIdentity(identity, locale);
 		onIdentityChange(next);
 		onUsernameChange(toRegistrationUsername(next));
 	};
 	const suggestAvatar = () =>
 		onIdentityChange({
 			...identity,
-			avatar: recolourAvatar(identity.avatar)
+			avatar: nextAskerPicture(identity.avatar)
 		});
 	const typeUsername = (typed: string) => {
-		const next = withAnimalOfName(identity, typed);
+		const next = withTypedAskerName(identity, typed);
 		if (next !== identity) onIdentityChange(next);
 		onUsernameChange(typed);
 	};
@@ -167,7 +169,7 @@ export const CallEntryIdentity = ({
 		onPasswordChange(generatePassword());
 	};
 	const suggestAll = () => {
-		const next = regeneratePseudonym(identity, locale);
+		const next = nextAskerIdentity(identity, locale);
 		onIdentityChange(next);
 		onUsernameChange(toRegistrationUsername(next));
 		suggestPassword();

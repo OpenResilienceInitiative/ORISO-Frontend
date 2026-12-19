@@ -1,9 +1,8 @@
+import { generatePassword, type Pseudonym } from '../../utils/anonName/engine';
 import {
-	generatePassword,
-	generatePseudonym,
-	regeneratePseudonym,
-	type Pseudonym
-} from '../../utils/anonName/engine';
+	newAskerIdentity,
+	nextAskerIdentity
+} from '../../utils/askerSetPicture';
 import { toRegistrationUsername } from '../registration/accountData/registrationUsername';
 
 export type InviteGuestCredentials = {
@@ -16,7 +15,7 @@ export type InviteGuestCredentials = {
 export const mintInviteGuestCredentials = (
 	locale: string
 ): InviteGuestCredentials => {
-	const identity = generatePseudonym(locale);
+	const identity = newAskerIdentity(locale);
 	return {
 		identity,
 		username: toRegistrationUsername(identity),
@@ -29,7 +28,7 @@ export const rerollInviteGuestUsername = (
 	current: Pseudonym,
 	locale: string
 ): Pick<InviteGuestCredentials, 'identity' | 'username'> => {
-	const identity = regeneratePseudonym(current, locale);
+	const identity = nextAskerIdentity(current, locale);
 	return {
 		identity,
 		username: toRegistrationUsername(identity)
