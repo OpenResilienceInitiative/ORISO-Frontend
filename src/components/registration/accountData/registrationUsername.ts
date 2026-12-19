@@ -63,9 +63,63 @@ const animalWordOf = (identity: Pseudonym): string | undefined => {
 	return ARTWORK_STEM_OF_LABEL.get(label) ?? label;
 };
 
+/**
+ * Cyrillic → Latin, for the given name in the User-ID only (Frank, 14 Dec):
+ * "Женя" stays as typed in the optional display name, while the User-ID
+ * carries "zhenya" plus the number, so it stays Latin and unique. Russian
+ * spelling, plus the Ukrainian letters (і, ї, є, ґ).
+ */
+const CYRILLIC_TO_LATIN: Readonly<Record<string, string>> = {
+	а: 'a',
+	б: 'b',
+	в: 'v',
+	г: 'g',
+	ґ: 'g',
+	д: 'd',
+	е: 'e',
+	ё: 'yo',
+	є: 'ye',
+	ж: 'zh',
+	з: 'z',
+	и: 'i',
+	і: 'i',
+	ї: 'yi',
+	й: 'y',
+	к: 'k',
+	л: 'l',
+	м: 'm',
+	н: 'n',
+	о: 'o',
+	п: 'p',
+	р: 'r',
+	с: 's',
+	т: 't',
+	у: 'u',
+	ф: 'f',
+	х: 'kh',
+	ц: 'ts',
+	ч: 'ch',
+	ш: 'sh',
+	щ: 'shch',
+	ъ: '',
+	ы: 'y',
+	ь: '',
+	э: 'e',
+	ю: 'yu',
+	я: 'ya'
+};
+
+const latinGivenName = (name: string): string =>
+	name.replace(/[\u0400-\u04ff]/g, (char) => {
+		const lower = char.toLowerCase();
+		return CYRILLIC_TO_LATIN[lower] ?? lower;
+	});
+
 const usernameBase = (identity: Pseudonym): string => {
 	const fromParts = slugify(
-		[animalWordOf(identity), identity.name].filter(Boolean).join(' ')
+		[animalWordOf(identity), latinGivenName(identity.name ?? '')]
+			.filter(Boolean)
+			.join(' ')
 	);
 	const base = fromParts || slugify(identity.displayName) || 'oriso';
 	// "_" plus the always four-digit suffix.
