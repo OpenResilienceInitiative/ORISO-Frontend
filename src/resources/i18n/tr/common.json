@@ -9502,6 +9502,7 @@
 			"noticeDaysOption": "{{count}} gün",
 			"noticeDaysOption_one": "{{count}} gün",
 			"slotMinutes": "Randevu süresi",
+			"slotMinutesHint": "Bu görüşme saatinin tüm zaman aralıkları için geçerlidir.",
 			"minutes": "{{count}} dk",
 			"invalid": "Bitiş, başlangıçtan sonra olmalıdır.",
 			"loadFailed": "Yüklenemedi. Tekrar dene",

@@ -9541,6 +9541,7 @@
 			"noticeDaysOption": "{{count}} дн.",
 			"noticeDaysOption_one": "{{count}} дн.",
 			"slotMinutes": "Длительность встречи",
+			"slotMinutesHint": "Действует для всех интервалов этих приёмных часов.",
 			"minutes": "{{count}} мин",
 			"invalid": "Конец должен быть позже начала.",
 			"loadFailed": "Не удалось загрузить. Повторить",

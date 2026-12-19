@@ -645,6 +645,11 @@ export const useConsultationHoursForm = ({
 						<OrisoSelect
 							label={t('calendar.consultationHours.slotMinutes')}
 							value={String(slotMinutes)}
+							/* One length for the whole Sprechzeit, every
+							   range of every day (Frank, FE#2926). */
+							helperText={t(
+								'calendar.consultationHours.slotMinutesHint'
+							)}
 							options={SLOT_MINUTES.map((count) => ({
 								value: String(count),
 								label: t('calendar.consultationHours.minutes', {
