@@ -4000,7 +4000,9 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 		[forwardSelection]
 	);
 	// Moderator blur (#2229): only the room's moderators blur a passage or
-	// lift a blur; everyone in the chat sees it.
+	// lift a blur; everyone in the chat sees it. Both write into the client
+	// room, so an ended or archived live chat takes neither (Frank, 11 Dec
+	// 2026).
 	const passageBlur = useSessionPassageBlur({
 		matrixRoomId: resolvedMatrixRoomId,
 		blurSenders: props.passageBlurSenders,
@@ -4008,7 +4010,10 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 		userData,
 		isConsultant: isConsultantUser,
 		isSupervisorView,
-		isReadOnly: isRejectedSession || isReadOnlyViewer
+		isReadOnly:
+			isRejectedSession ||
+			isReadOnlyViewer ||
+			isReadOnlyLiveChat(activeSession)
 	});
 	const handleThreadFromPassage = useCallback(
 		(passage: { eventId: string }) => {

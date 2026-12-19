@@ -2,7 +2,8 @@
 /**
  * Frank, 11 Dec 2026: an ended (status 3) or archived (status 4) live chat is
  * read-only. The thread panel's timeline must not offer reactions there
- * either: a reaction is a send into the client room, like a reply.
+ * either: a reaction is a send into the client room, like a reply. Nor does
+ * it offer a passage blur or its lifting, for the same reason.
  */
 import React from 'react';
 import { render, act, cleanup } from '@testing-library/react';
@@ -33,6 +34,15 @@ vi.mock('./MessageTimeline', () => ({
 	MessageTimeline: (props: any) => {
 		timelines.set(props.keyPrefix ?? '', props);
 		return null;
+	}
+}));
+
+/* The thread's passage layer; it shares the main timeline's blur handlers. */
+const passageLayers = vi.hoisted(() => new Map<string, any>());
+vi.mock('../selectionReply/PanelSelectionReply', () => ({
+	PanelSelectionReply: ({ children, ...props }: any) => {
+		passageLayers.set('thread', props);
+		return <>{children}</>;
 	}
 }));
 
@@ -269,6 +279,7 @@ describe('SessionItemComponent — reactions in a live chat thread', () => {
 	beforeEach(() => {
 		sessionStorage.clear();
 		timelines.clear();
+		passageLayers.clear();
 		// jsdom has no scrolling; the thread timeline scrolls on open.
 		Element.prototype.scrollTo = () => undefined;
 	});
@@ -303,6 +314,48 @@ describe('SessionItemComponent — reactions in a live chat thread', () => {
 			expect(thread.onUnreact).toBeUndefined();
 			// Same rule as the main timeline.
 			expect(timelines.get('')?.onReact).toBeUndefined();
+		}
+	);
+});
+
+// A blur and its lifting are events in the client room, like a reply: an
+// ended or archived live chat takes neither (also when the "chat ended"
+// notice made it read-only while open).
+describe('SessionItemComponent — passage blur in a live chat', () => {
+	beforeEach(() => {
+		sessionStorage.clear();
+		timelines.clear();
+		passageLayers.clear();
+		Element.prototype.scrollTo = () => undefined;
+	});
+
+	afterEach(() => {
+		cleanup();
+		vi.clearAllMocks();
+	});
+
+	it('lets the counsellor blur and lift a blur in a running live chat', async () => {
+		renderThread(2);
+		await act(async () => undefined);
+
+		const thread = passageLayers.get('thread');
+		expect(thread?.onBlurPassage).toBeTypeOf('function');
+		expect(thread?.onRemoveBlur).toBeTypeOf('function');
+	});
+
+	it.each([
+		['ended', 3],
+		['archived', 4]
+	])(
+		'offers no blur and no lifting in an %s live chat (status %i)',
+		async (_label, status) => {
+			renderThread(status);
+			await act(async () => undefined);
+
+			const thread = passageLayers.get('thread');
+			expect(thread).toBeDefined();
+			expect(thread.onBlurPassage).toBeUndefined();
+			expect(thread.onRemoveBlur).toBeUndefined();
 		}
 	);
 });
