@@ -112,7 +112,7 @@ export const LiveChatEndNoticeScope = ({
 	);
 
 	// Per open conversation: the server's stamp of the newest message the
-	// room showed first (null until it shows any), and whether the end
+	// room showed first (null until it shows one the server stamped), and whether the end
 	// arrived since. Reset whenever another conversation opens, and set while
 	// rendering (React's pattern for state that follows props), so no frame
 	// uses another conversation's.
@@ -125,8 +125,14 @@ export const LiveChatEndNoticeScope = ({
 	if (seen.viewedId !== viewedId) {
 		seen = { viewedId, firstSeen: null, ended: false };
 	}
-	if (running && seen.firstSeen === null && ownMessages.length > 0) {
-		seen = { ...seen, firstSeen: newestServerStamp(ownMessages) };
+	// Only a message the server stamped sets the history's end; one this
+	// browser has not sent yet says nothing about it.
+	const newestStamp =
+		running && seen.firstSeen === null
+			? newestServerStamp(ownMessages)
+			: Number.NEGATIVE_INFINITY;
+	if (Number.isFinite(newestStamp)) {
+		seen = { ...seen, firstSeen: newestStamp };
 	} else if (
 		running &&
 		seen.firstSeen !== null &&

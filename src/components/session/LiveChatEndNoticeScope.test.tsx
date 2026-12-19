@@ -392,6 +392,34 @@ describe('a browser clock that is not the server clock', () => {
 		).toBe(false);
 	});
 
+	// Only the server's stamps make the history: a first timeline of unsent
+	// messages alone sets no baseline.
+	it('does not lock for an older notice when the room first showed only unsent messages', () => {
+		const echo = text('~!live:x:m3', 3 * 60_000);
+		const view = render(<Conversation messages={[echo]} />);
+		view.rerender(
+			<Conversation
+				messages={[
+					userLeft('old', -HOUR),
+					text('a', -10 * 60_000),
+					echo
+				]}
+			/>
+		);
+		expect(shown()).toEqual(OPEN);
+		view.rerender(
+			<Conversation
+				messages={[
+					userLeft('old', -HOUR),
+					text('a', -10 * 60_000),
+					echo,
+					userLeft('end', 1000)
+				]}
+			/>
+		);
+		expect(shown()).toEqual(CLOSED);
+	});
+
 	it('newestServerStamp skips unsent messages', () => {
 		const sent = text('a', -HOUR);
 		expect(newestServerStamp([sent, text('~!live:x:m1', HOUR)])).toBe(
