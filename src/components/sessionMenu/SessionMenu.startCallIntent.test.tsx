@@ -685,6 +685,34 @@ describe('the "chat ended" notice arrives in the open live chat', () => {
 		expect(isStillAllowed?.()).toBe(false);
 	});
 
+	// The check belongs to the chat the call was started in: another chat
+	// opened meanwhile neither stops nor allows it.
+	it('judges a started call by its own chat, not by the chat opened meanwhile', () => {
+		const view = openConversation(
+			{ conversationType: 'LIVE_CHAT', roomMessages: [hello] },
+			plainEntry() as never
+		);
+		fireEvent.click(headerAudioButton()!);
+		const { isStillAllowed } = startedCalls()[0][0];
+
+		view.update({ sessionId: SESSION + 1, status: 3 });
+
+		expect(isStillAllowed?.()).toBe(true);
+	});
+
+	it('stops a call into a chat rejected during the permission prompt', () => {
+		const view = openConversation(
+			{ conversationType: 'LIVE_CHAT', roomMessages: [hello] },
+			plainEntry() as never
+		);
+		fireEvent.click(headerAudioButton()!);
+		const { isStillAllowed } = startedCalls()[0][0];
+
+		view.update({ status: 5 });
+
+		expect(isStillAllowed?.()).toBe(false);
+	});
+
 	it('keeps them in a running live chat without the notice', () => {
 		openConversation(
 			{ conversationType: 'LIVE_CHAT', roomMessages: [hello] },
