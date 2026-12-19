@@ -53,6 +53,8 @@ interface MyDirectLinksProps {
 	foldPast?: boolean;
 	/** The moment "over" is measured against; stories and tests fix it. */
 	now?: Date;
+	/** Extra class on the section, e.g. the page's fade-in (#2926). */
+	className?: string;
 }
 
 /** How often the fold re-checks which links are past. */
@@ -76,7 +78,8 @@ export const MyDirectLinks = ({
 	description,
 	variant = 'tiles',
 	foldPast = variant === 'rows',
-	now
+	now,
+	className
 }: MyDirectLinksProps) => {
 	const { t, i18n } = useTranslation();
 	const [copiedId, setCopiedId] = useState<string>();
@@ -237,7 +240,12 @@ export const MyDirectLinks = ({
 	);
 
 	return (
-		<section className="myDirectLinks" aria-labelledby="myDirectLinksTitle">
+		<section
+			className={
+				className ? `myDirectLinks ${className}` : 'myDirectLinks'
+			}
+			aria-labelledby="myDirectLinksTitle"
+		>
 			<header className="myDirectLinks__header">
 				<ClockIcon aria-hidden className="myDirectLinks__headerIcon" />
 				<h2 id="myDirectLinksTitle" className="myDirectLinks__title">
