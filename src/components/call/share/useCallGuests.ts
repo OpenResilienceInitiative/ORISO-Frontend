@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useReducer } from 'react';
 import { useLoadRoomMembers } from '../../../hooks/useLoadRoomMembers';
+import { getMatrixRtcMembershipReaderUserId } from '../../../resources/scripts/runtimeConfig';
 import { chatTransportService } from '../../../services/chatTransportService';
 import {
 	callGuestsOf,
@@ -53,6 +54,8 @@ export const useCallGuests = (
 				membershipChanged
 			)
 		];
+		// A change between the render and this attachment is not replayed.
+		membershipChanged();
 		return () => stops.forEach((stop) => stop?.());
 	}, [conversationRoomId, mediaRoomId, complete, clientGeneration]);
 
@@ -62,7 +65,8 @@ export const useCallGuests = (
 				? callGuestsOf({
 						callMembers: membersOf(mediaRoomId),
 						conversationMembers: membersOf(conversationRoomId),
-						ownUserId: chatTransportService.getMyMatrixUserId()
+						ownUserId: chatTransportService.getMyMatrixUserId(),
+						serviceUserIds: [getMatrixRtcMembershipReaderUserId()]
 					})
 				: NO_GUESTS,
 		// `membership` and `clientGeneration` are the re-read signals: the

@@ -1,3 +1,4 @@
+import { isTechnicalMatrixUser } from '../../../utils/systemMatrixUsers';
 import { callerNameOf } from '../callParty';
 
 /**
@@ -29,25 +30,37 @@ const present = (member: CallRoomMember) =>
  * of the conversation.
  *
  * An invited guest counts: the seat exists from the invitation on.
+ *
+ * Service accounts are no guests (review of #3057): every call room holds
+ * the MatrixRTC membership reader, which the app itself invites
+ * (`CallManager`), and it showed up with "Entfernen" in every call. It is
+ * passed in as `serviceUserIds`; the platform's other technical accounts
+ * are left out by `isTechnicalMatrixUser`.
  */
 export const callGuestsOf = ({
 	callMembers,
 	conversationMembers,
-	ownUserId
+	ownUserId,
+	serviceUserIds = []
 }: {
 	callMembers: readonly CallRoomMember[];
 	conversationMembers: readonly CallRoomMember[];
 	ownUserId: string | null | undefined;
+	/** Accounts the deployment puts into call rooms; empty ids are ignored. */
+	serviceUserIds?: readonly string[];
 }): CallGuest[] => {
 	const inConversation = new Set(
 		conversationMembers.filter(present).map((member) => member.userId)
 	);
+	const services = new Set(serviceUserIds.filter(Boolean));
 	return callMembers
 		.filter(present)
 		.filter(
 			(member): member is CallRoomMember & { userId: string } =>
 				!!member.userId &&
 				member.userId !== ownUserId &&
+				!services.has(member.userId) &&
+				!isTechnicalMatrixUser(member.userId) &&
 				!inConversation.has(member.userId)
 		)
 		.map((member) => ({

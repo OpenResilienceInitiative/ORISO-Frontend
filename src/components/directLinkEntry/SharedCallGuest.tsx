@@ -1,6 +1,6 @@
 import * as React from 'react';
 import { useCallback, useContext, useEffect, useRef, useState } from 'react';
-import { Alert, Box, Button } from '@mui/material';
+import { Alert, Button } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import { generatePath } from 'react-router-dom';
 import {
@@ -29,6 +29,7 @@ import type {
 	CallModality
 } from '../waitingRoom/callEntry/callEntryTypes';
 import { useLiveCallDevices } from '../waitingRoom/callEntry/useLiveCallDevices';
+import { SharedCallClosed } from './SharedCallClosed';
 
 const POLL_MS = 3000;
 const ADMITTED_PAUSE_MS = 1200;
@@ -355,22 +356,14 @@ export const SharedCallGuest = ({
 		);
 	}
 	return (
-		<Box sx={{ maxWidth: 480, mx: 'auto', p: 3 }}>
-			{entry.state === 'removed' && (
-				<Alert severity="info">
-					{t('calls.share.removedFromCall')}
-				</Alert>
-			)}
+		<SharedCallClosed removed={entry.state === 'removed'}>
 			{entry.state === 'error' && (
 				<Alert severity="error">{t(entry.message)}</Alert>
 			)}
 			{entry.state === 'error' && entry.retry && (
 				<Button onClick={retry}>{t('inviteLink.resume.retry')}</Button>
 			)}
-			<Button href="/sessions/user/view">
-				{t('calls.share.openConversations')}
-			</Button>
-		</Box>
+		</SharedCallClosed>
 	);
 };
 

@@ -40,6 +40,14 @@ export const CallShareGuests = ({ guests, onRemove }: CallShareGuestsProps) => {
 	 * to that guest's "Entfernen" after "Abbrechen" or a failure, and to
 	 * the status line after a removal: that guest's row is about to go.
 	 */
+	/*
+	 * The guest left while the question was open (review of #3057): the
+	 * question goes with the row and must not come back if they return.
+	 */
+	const askingGone =
+		asking !== null &&
+		!guests.some((guest) => guest.matrixUserId === asking);
+	if (askingGone && removing !== asking) setAsking(null);
 	const rowButtons = useRef(new Map<string, HTMLButtonElement>());
 	const statusLine = useRef<HTMLOutputElement>(null);
 	const focusNext = useRef<{ row: string } | 'status' | null>(null);

@@ -101,6 +101,69 @@ describe('callGuestsOf', () => {
 	});
 });
 
+/*
+ * Review of #3057 (Dev): every call room holds the MatrixRTC membership
+ * reader, which the app invites itself. It was listed with "Entfernen" in
+ * every call, and removing it failed with 404.
+ */
+describe('service accounts in the call room', () => {
+	const conversation = [member('@counsellor:x', 'join', 'Berater')];
+
+	it('never lists the MatrixRTC membership reader the deployment names', () => {
+		expect(
+			callGuestsOf({
+				callMembers: [
+					member('@counsellor:x', 'join', 'Berater'),
+					member('@matrixrtc-auth:x', 'join', 'matrixrtc-auth'),
+					member('@guest:x', 'join', 'Blauer Otter')
+				],
+				conversationMembers: conversation,
+				ownUserId: '@counsellor:x',
+				serviceUserIds: ['@matrixrtc-auth:x']
+			})
+		).toEqual([{ matrixUserId: '@guest:x', name: 'Blauer Otter' }]);
+	});
+
+	it('lists nobody in a call that only holds the reader', () => {
+		expect(
+			callGuestsOf({
+				callMembers: [
+					member('@counsellor:x', 'join', 'Berater'),
+					member('@matrixrtc-auth:x', 'invite')
+				],
+				conversationMembers: conversation,
+				ownUserId: '@counsellor:x',
+				serviceUserIds: ['@matrixrtc-auth:x']
+			})
+		).toEqual([]);
+	});
+
+	it("leaves out the platform's technical accounts", () => {
+		expect(
+			callGuestsOf({
+				callMembers: [
+					member('@system:x', 'join', 'System'),
+					member('@group-chat-system-7:x', 'join'),
+					member('@agency-12-service:x', 'join')
+				],
+				conversationMembers: conversation,
+				ownUserId: '@counsellor:x'
+			})
+		).toEqual([]);
+	});
+
+	it('ignores an unset reader id instead of matching everybody without one', () => {
+		expect(
+			callGuestsOf({
+				callMembers: [member('@guest:x', 'join', 'Blauer Otter')],
+				conversationMembers: conversation,
+				ownUserId: '@counsellor:x',
+				serviceUserIds: ['']
+			})
+		).toHaveLength(1);
+	});
+});
+
 describe('mediaRoomOf', () => {
 	it('is the call room when the call has one of its own', () => {
 		expect(

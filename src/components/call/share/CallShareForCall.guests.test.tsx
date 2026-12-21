@@ -177,3 +177,31 @@ it('lists nobody while a room is only partly known, then lists the guests', asyn
 		vi.useRealTimers();
 	}
 });
+
+/* Review of #3057: a change between the render and the subscription. */
+it('reads the members again once the membership listeners are attached', async () => {
+	vi.mocked(chatTransportService.onMatrixRoomMembers).mockImplementation(
+		(room, listener) => {
+			// The guest joins just before the listener exists: no event follows.
+			if (room === '!call:x')
+				callRoom = [
+					...conversation,
+					member('@guest:x', 'Blauer Otter'),
+					member('@late:x', 'Später Gast')
+				];
+			watchers.set(room, listener);
+			return () => watchers.delete(room);
+		}
+	);
+	render(
+		<CallShareForCall
+			sourceRoomId="!chat:x"
+			callId="c1"
+			layout="desktop"
+			mediaRoomId="!call:x"
+		/>
+	);
+	await openPanel();
+
+	expect(await screen.findByText('Später Gast')).toBeTruthy();
+});

@@ -177,3 +177,26 @@ it('moves focus to the status line after a removal, and keeps it when the row go
 	rerender(<CallShareGuests guests={[]} onRemove={onRemove} />);
 	expect(document.activeElement).toBe(screen.getByRole('status'));
 });
+
+/* Review of #3057: the guest leaves while the question is open. */
+it('drops the open question with its guest, and does not reopen it when they return', async () => {
+	const onRemove = vi.fn();
+	const { rerender } = render(
+		<CallShareGuests guests={[otter, nameless]} onRemove={onRemove} />
+	);
+	await userEvent.click(
+		screen.getAllByRole('button', {
+			name: 'calls.share.guests.removeNamed'
+		})[0]
+	);
+	expect(screen.getByRole('group')).toBeTruthy();
+
+	rerender(<CallShareGuests guests={[nameless]} onRemove={onRemove} />);
+	expect(screen.queryByRole('group')).toBeNull();
+
+	rerender(
+		<CallShareGuests guests={[otter, nameless]} onRemove={onRemove} />
+	);
+	expect(screen.queryByRole('group')).toBeNull();
+	expect(onRemove).not.toHaveBeenCalled();
+});
