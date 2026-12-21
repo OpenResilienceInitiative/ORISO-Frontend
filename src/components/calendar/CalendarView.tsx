@@ -11,8 +11,6 @@ import { avatarFileOfId } from '../../utils/avatarChoice';
  * "Verschieben".
  */
 import * as React from 'react';
-import AddIcon from '@mui/icons-material/Add';
-import ChatBubbleOutlineIcon from '@mui/icons-material/ChatBubbleOutline';
 import ArrowForwardIcon from '@mui/icons-material/ArrowForward';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -103,6 +101,7 @@ import {
 } from './calendarAddonEvents';
 import { ReactComponent as ToolsIcon } from '../../resources/img/icons/tools_outline.svg';
 import './calendar.styles.scss';
+import { AddIcon, ChatIcon } from './calendarIcons';
 
 export type GridViewName = Exclude<CalendarViewName, 'split'>;
 
@@ -1214,7 +1213,7 @@ export const CalendarView = ({
 								openChat();
 							}}
 						>
-							<ChatBubbleOutlineIcon aria-hidden />
+							<ChatIcon aria-hidden />
 							{/* Phone and tablet: the icon and an arrow only, so
 							    the name keeps its room (FE#2744 *6). */}
 							<span className="calEntry__chatLabel">

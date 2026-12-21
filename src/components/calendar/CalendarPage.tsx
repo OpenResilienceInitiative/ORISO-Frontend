@@ -25,13 +25,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useCalendarController } from '@fullcalendar/react';
 import { CircularProgress, Tooltip } from '@mui/material';
-import AddIcon from '@mui/icons-material/Add';
-import ChevronLeftIcon from '@mui/icons-material/ChevronLeft';
-import ChevronRightIcon from '@mui/icons-material/ChevronRight';
-import ArrowDropDownIcon from '@mui/icons-material/ArrowDropDown';
-import OpenInFullIcon from '@mui/icons-material/OpenInFull';
-import CloseFullscreenIcon from '@mui/icons-material/CloseFullscreen';
-import MoreVertIcon from '@mui/icons-material/MoreVert';
 import SearchIcon from '@mui/icons-material/Search';
 import { M3Snackbar } from '../m3Snackbar/M3Snackbar';
 import {
@@ -244,6 +237,15 @@ import { pageSoonAlarm } from './SoonAlarmBadge';
 import './calendar.styles.scss';
 import { SplitButton } from '../splitButton/SplitButton';
 import { calendarLocale } from './calendarLocale';
+import {
+	AddIcon,
+	ChevronDownIcon,
+	ChevronLeftIcon,
+	ChevronRightIcon,
+	MaximizeIcon,
+	MinimizeIcon,
+	MoreIcon
+} from './calendarIcons';
 
 export type { CalendarViewName } from './calendarViews';
 export type CalendarLoadState = 'loading' | 'ready' | 'error';
@@ -2927,7 +2929,7 @@ export const CalendarPage = ({
 						))}
 					</span>
 					<span className="calendarStage__title">{headerTitle}</span>
-					<ArrowDropDownIcon
+					<ChevronDownIcon
 						className="calendarStage__caret"
 						aria-hidden
 					/>
@@ -2949,7 +2951,7 @@ export const CalendarPage = ({
 				data-cy="calendar-settings"
 				data-tour-target="calendar-settings"
 			>
-				<MoreVertIcon />
+				<MoreIcon />
 			</button>
 		</QuickTip>
 	);
@@ -2998,11 +3000,7 @@ export const CalendarPage = ({
 						onClick={() => setFullscreen((on) => !on)}
 						data-cy="calendar-fullscreen"
 					>
-						{fullscreen ? (
-							<CloseFullscreenIcon />
-						) : (
-							<OpenInFullIcon />
-						)}
+						{fullscreen ? <MinimizeIcon /> : <MaximizeIcon />}
 					</button>
 				</QuickTip>
 				{settingsButton}
