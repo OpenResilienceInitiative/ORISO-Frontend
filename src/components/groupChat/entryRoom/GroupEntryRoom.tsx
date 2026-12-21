@@ -106,8 +106,14 @@ export const GroupEntryRoom = () => {
 
 /* The frame stands while the group loads, so the waiting room after
    "Registrieren" turns into the group's room by its column alone — no
-   full-page spinner in between (#1219). */
-export const EntryRoomLoading = () => {
+   full-page spinner in between (#1219). Arriving from an invitation that
+   already joined, it goes on with the words the room's gate shows while
+   it records that join, instead of a loader and "Join". */
+export const EntryRoomLoading = ({
+	continuingJoin = false
+}: {
+	continuingJoin?: boolean;
+}) => {
 	const { t } = useTranslation();
 	return (
 		<WaitingRoomFrame>
@@ -136,7 +142,7 @@ export const EntryRoomLoading = () => {
 						justifyContent: 'center'
 					}}
 				>
-					<Loading />
+					{!continuingJoin && <Loading />}
 				</Box>
 				{/* The room's bar and gate are there from the first frame, so
 				    the room does not grow a footer once the group has loaded.
@@ -147,11 +153,18 @@ export const EntryRoomLoading = () => {
 						<HandoverGateButton
 							state="preparing"
 							indeterminate
-							label={translateWithFallback(
-								t,
-								'groupChat.entry.join',
-								'Beitreten'
-							)}
+							label={
+								continuingJoin
+									? t(
+											'registration.handover.status.preparing',
+											'Wird vorbereitet …'
+										)
+									: translateWithFallback(
+											t,
+											'groupChat.entry.join',
+											'Beitreten'
+										)
+							}
 							status=""
 							testingAttribute="group-entry-loading-gate"
 						/>
@@ -448,7 +461,7 @@ const ClientGroupEntryRoom = () => {
 	};
 
 	if (!ready) {
-		return <EntryRoomLoading />;
+		return <EntryRoomLoading continuingJoin={invitePending} />;
 	}
 
 	if (!item) {

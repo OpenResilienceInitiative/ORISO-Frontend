@@ -433,6 +433,26 @@ describe('GroupEntryRoom', () => {
 		const submitInvite = (binding = 'current-policy') =>
 			rememberGroupInviteJoin(15, { agencyId: 88, binding });
 
+		/* The registration's waiting room hands over to this room: while the
+		   group loads it keeps the gate's words, no "Please wait" and no
+		   "Join" between the two. */
+		it('keeps the gate words while the group loads, without a loader or "Join"', async () => {
+			submitInvite();
+			vi.mocked(apiGetAskerSessionList).mockImplementation(
+				() => new Promise(() => {})
+			);
+
+			renderRoom(CLIENT);
+			await act(() => new Promise((resolve) => setTimeout(resolve, 300)));
+
+			const gate = document.querySelector(
+				'[data-cy="group-entry-loading-gate"]'
+			);
+			expect(gate?.textContent).toContain('Wird vorbereitet …');
+			expect(gate?.textContent).not.toContain('Beitreten');
+			expect(document.querySelector('.loading')).toBeNull();
+		});
+
 		it('waits automatically after one submit and opens the call only after admission', async () => {
 			submitInvite();
 			let admit: () => void;
@@ -823,6 +843,21 @@ describe('GroupEntryRoom', () => {
 
 		expect(await screen.findByTestId('counsellor-group')).toBeTruthy();
 		expect(apiGetAskerSessionList).not.toHaveBeenCalled();
+	});
+
+	it('shows the loader and "Join" while a group opened without an invitation loads', async () => {
+		vi.mocked(apiGetAskerSessionList).mockImplementation(
+			() => new Promise(() => {})
+		);
+
+		renderRoom(CLIENT);
+		await act(() => new Promise((resolve) => setTimeout(resolve, 300)));
+
+		expect(
+			document.querySelector('[data-cy="group-entry-loading-gate"]')
+				?.textContent
+		).toContain('Beitreten');
+		expect(document.querySelector('.loading')).not.toBeNull();
 	});
 
 	it('sends a counsellor to her list when the group id is not a number', async () => {
