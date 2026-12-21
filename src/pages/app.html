@@ -859,5 +859,52 @@
 		</div>
 
 		<div id="overlay"></div>
+
+		<!-- Registration handover (#3017): the load that follows registering
+		     paints the waiting room `Registration` showed, before any script
+		     or request. Last in <body>, so the app's own elements come first
+		     in the document. `PostRegistrationHandover` takes it down on its
+		     first frame (registrationHandoverStill.ts). -->
+		<script>
+			(function () {
+				try {
+					var key = 'oriso.registrationStill';
+					var raw = sessionStorage.getItem(key);
+					if (!raw) return;
+					sessionStorage.removeItem(key);
+					var still = JSON.parse(raw);
+					var age = Date.now() - (still && still.at);
+					if (
+						!(age >= 0 && age < 30000) ||
+						typeof still.html !== 'string' ||
+						typeof still.css !== 'string'
+					)
+						return;
+					var style = document.createElement('style');
+					style.id = 'registrationHandoverStillStyle';
+					style.textContent = still.css;
+					document.head.appendChild(style);
+					var box = document.createElement('div');
+					var attributes = still.attributes || {};
+					for (var name in attributes) {
+						if (/^(class|data-[\w-]+)$/.test(name))
+							box.setAttribute(name, String(attributes[name]));
+					}
+					box.id = 'registrationHandoverStill';
+					box.setAttribute('aria-hidden', 'true');
+					box.setAttribute('inert', '');
+					box.style.cssText =
+						(typeof still.style === 'string' ? still.style : '') +
+						';position:fixed;inset:0;z-index:10000;overflow:hidden;';
+					box.innerHTML = still.html;
+					document.body.appendChild(box);
+					// Never outlive a failed boot.
+					setTimeout(function () {
+						box.remove();
+						style.remove();
+					}, 30000);
+				} catch (e) {}
+			})();
+		</script>
 	</body>
 </html>

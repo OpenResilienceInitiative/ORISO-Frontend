@@ -19,10 +19,12 @@ import {
 	useParams,
 	Link as RouterLink
 } from 'react-router-dom';
+import { flushSync } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { Helmet } from 'react-helmet';
 import { StageLayout } from '../../components/stageLayout/StageLayout';
 import { RegistrationHandover } from '../app/registrationLoader/RegistrationHandover';
+import { persistRegistrationHandoverStill } from '../app/registrationLoader/registrationHandoverStill';
 import { StepTransition } from '../transition/StepTransition';
 import {
 	HandoverDepartment,
@@ -773,7 +775,9 @@ export const Registration = () => {
 			} catch {
 				sessionId = undefined;
 			}
-			markHandoverMilestone('sessions');
+			/* On screen before the still below captures the page: the app's
+			   waiting room on the next page starts from this fill (#3017). */
+			flushSync(() => markHandoverMilestone('sessions'));
 			/* Keep a document load for both registration handover and
 			   the browser's password-save signal (#1208, #1402).
 			   A client-side transition can leave the submitted form
@@ -782,6 +786,7 @@ export const Registration = () => {
 			/* A link the registration did not accept (another agency)
 			   joins no group afterwards either: no `gcid` for the app,
 			   so assignment and copy agree. */
+			persistRegistrationHandoverStill();
 			redirectToApp(
 				groupJoin
 					? getPostRegistrationGroupChatId(location.search)
