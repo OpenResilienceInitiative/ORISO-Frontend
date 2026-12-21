@@ -5262,11 +5262,25 @@ $cal-control-icon: $grid-base * 2.5;
 		}
 
 		// FE#2926: the phone's row holds ‹ Heute ▾ ›, "1 Tag | 3 Tage" and
-		// the view side by side without overlapping: ‹ › 40 px wide (still
-		// 44 px high), the day segments in label-small.
+		// the view side by side without overlapping. ‹ › stay 44 × 44 px
+		// touch targets (C25); the day segments are in label-small.
 		.calendarStage__navButton {
-			width: $cal-control-height;
-			min-width: $cal-control-height;
+			width: $cal-control-touch-height;
+			min-width: $cal-control-touch-height;
+		}
+
+		// The room comes from the spacing instead: ‹ Heute ▾ › sit flush
+		// (each a full 44 px target) and "Heute" takes a narrower inset.
+		.calendarStage__nav {
+			gap: 0;
+		}
+
+		.calendarStage__nav .splitButton__main {
+			padding: 0 $grid-base * 0.5;
+		}
+
+		.calendarStage__toolbar {
+			gap: 2px;
 		}
 
 		.calendarStage__segmented {
