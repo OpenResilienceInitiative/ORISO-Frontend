@@ -2,7 +2,12 @@
  * The line a 1:1 appointment change leaves in its conversation (FE#1960). It
  * goes through the normal send path, so the room's encryption covers it, and
  * it is refused when the room is not encrypted (#2337). The appointment
- * already changed: a failed notice only tells the person.
+ * already changed: a failed notice only tells the person, in the app's error
+ * pop-up, which stays until closed (FE#2376: the send can take 20 s to fail,
+ * and the old toast left after 3 s).
+ *
+ * A notice sent before chat finished signing in waits for the client instead
+ * of failing at once (FE#2376): the calendar is usable before that (#2868).
  *
  * It carries the slot as data (`appointmentNotice.ts`), so the chat draws it
  * as an appointment card in the reader's language, with the old slot of a
@@ -12,11 +17,13 @@ import type { AppointmentKind } from '../../calendar/calendarModel';
 import { useCallback, useContext } from 'react';
 import { useTranslation } from 'react-i18next';
 import { apiSendMessage } from '../../../api/apiSendMessage';
+import { UserDataContext } from '../../../globalState';
 import {
-	NOTIFICATION_TYPE_ERROR,
-	NotificationsContext,
-	UserDataContext
-} from '../../../globalState';
+	isMatrixClientPublished,
+	waitForMatrixClientService
+} from '../../../services/matrixClientRegistry';
+import { errorSnackbarEntry } from '../../m3Snackbar/errorSnackbarEntry';
+import { appSnackbarStack } from '../../m3Snackbar/snackbarStack';
 import {
 	buildAppointmentNoticePayload,
 	isCardNoticeKind
@@ -60,7 +67,6 @@ export interface AppointmentNotice {
 
 export const useAppointmentNotice = () => {
 	const { t, i18n } = useTranslation();
-	const addNotification = useContext(NotificationsContext)?.addNotification;
 	const { userData } = useContext(UserDataContext);
 	const senderName = userData?.displayName || userData?.userName || null;
 
@@ -103,36 +109,46 @@ export const useAppointmentNotice = () => {
 						}
 					)}`
 				: sentence;
-			return apiSendMessage(
-				message,
-				matrixRoomId ?? sessionId,
-				false,
-				false,
-				sessionId,
-				matrixRoomId,
-				null,
-				false,
-				senderName,
-				null,
-				null,
-				undefined,
-				false,
-				feedbackMailIntent,
-				// #2337: an appointment's time never goes into an unencrypted room.
-				true
+			const send = () =>
+				apiSendMessage(
+					message,
+					matrixRoomId ?? sessionId,
+					false,
+					false,
+					sessionId,
+					matrixRoomId,
+					null,
+					false,
+					senderName,
+					null,
+					null,
+					undefined,
+					false,
+					feedbackMailIntent,
+					// #2337: an appointment's time never goes into an unencrypted room.
+					true
+				);
+			return (
+				isMatrixClientPublished()
+					? send()
+					: waitForMatrixClientService().then(send)
 			).catch((error) => {
 				if (quiet) throw error;
-				addNotification?.({
-					notificationType: NOTIFICATION_TYPE_ERROR,
-					title: t(
-						'sessionList.timeline.appointment.noticeFailed.title'
-					),
-					text: t(
-						'sessionList.timeline.appointment.noticeFailed.text'
-					)
-				});
+				appSnackbarStack.enqueue(
+					errorSnackbarEntry({
+						// One per conversation: a repeat replaces it.
+						id: `appointment-notice-failed-${sessionId}`,
+						title: t(
+							'sessionList.timeline.appointment.noticeFailed.title'
+						),
+						text: t(
+							'sessionList.timeline.appointment.noticeFailed.text'
+						),
+						t
+					})
+				);
 			});
 		},
-		[t, i18n, addNotification, senderName]
+		[t, i18n, senderName]
 	);
 };

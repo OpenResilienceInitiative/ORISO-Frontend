@@ -5,9 +5,18 @@
  * (FE#2287) have no card yet and stay a plain sentence.
  */
 import * as React from 'react';
-import { renderHook } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
-import { UserDataContext } from '../../../globalState';
+import { cleanup, renderHook } from '@testing-library/react';
+import {
+	afterEach,
+	beforeEach,
+	describe,
+	expect,
+	it,
+	vi
+} from 'vite-plus/test';
+import { NotificationsContext, UserDataContext } from '../../../globalState';
+import { appSnackbarStack } from '../../m3Snackbar/snackbarStack';
+import { setMatrixClientServiceRef } from '../../../services/matrixClientRegistry';
 import { SYSTEM_NOTIFICATION_PREFIX } from '../../message/messageConstants';
 import { useAppointmentNotice } from './useAppointmentNotice';
 
@@ -20,7 +29,19 @@ vi.mock('react-i18next', () => ({
 	})
 }));
 
-afterEach(() => send.mockReset());
+const addNotification = vi.fn();
+/** A signed-in Matrix client, as far as the registry is concerned. */
+const readyClient = { getClient: () => ({}) } as never;
+
+beforeEach(() => setMatrixClientServiceRef(readyClient));
+afterEach(() => {
+	cleanup();
+	send.mockReset();
+	addNotification.mockReset();
+	appSnackbarStack.clear();
+	setMatrixClientServiceRef(null);
+	vi.useRealTimers();
+});
 
 const notice = (
 	kind: 'created' | 'moved' | 'declined' | 'expired',
@@ -28,16 +49,19 @@ const notice = (
 		feedbackMailIntent?: boolean;
 		groupAppointment?: boolean;
 		newModality?: 'chat';
+		quiet?: boolean;
 	} = {}
 ) => {
-	send.mockResolvedValue(undefined);
+	if (!send.getMockImplementation()) send.mockResolvedValue(undefined);
 	const { result } = renderHook(() => useAppointmentNotice(), {
 		wrapper: ({ children }: { children: React.ReactNode }) => (
-			<UserDataContext.Provider
-				value={{ userData: { userName: 'c1' } } as never}
-			>
-				{children}
-			</UserDataContext.Provider>
+			<NotificationsContext.Provider value={{ addNotification } as never}>
+				<UserDataContext.Provider
+					value={{ userData: { userName: 'c1' } } as never}
+				>
+					{children}
+				</UserDataContext.Provider>
+			</NotificationsContext.Provider>
 		)
 	});
 	return result.current({
@@ -110,4 +134,60 @@ it('sends the group modality with a readable chat preview', async () => {
 		newModality: 'chat'
 	});
 	expect(payload.appointment).not.toHaveProperty('previousStart');
+});
+
+describe('a notice that cannot be sent (FE#2376)', () => {
+	it('says the appointment is saved in an error pop-up that stays', async () => {
+		send.mockRejectedValue(new Error('offline'));
+		await expect(notice('moved')).resolves.toBeUndefined();
+		const [entry] = appSnackbarStack.getSnapshot();
+		expect(entry.announcement).toBe(
+			'sessionList.timeline.appointment.noticeFailed.title. sessionList.timeline.appointment.noticeFailed.text'
+		);
+		// Sending can take 20 s to fail: the pop-up must not leave on its own.
+		expect(entry.autoHideDuration).toBeNull();
+		// Not the legacy toast, which closed itself after 3 s.
+		expect(addNotification).not.toHaveBeenCalled();
+	});
+
+	it('leaves the report to a quiet caller', async () => {
+		send.mockRejectedValue(new Error('offline'));
+		await expect(notice('moved', { quiet: true })).rejects.toThrow(
+			'offline'
+		);
+		expect(appSnackbarStack.getSnapshot()).toEqual([]);
+	});
+});
+
+describe('a notice before the Matrix client is there (FE#2376)', () => {
+	it('sends at once when the client is signed in', () => {
+		void notice('moved');
+		expect(send).toHaveBeenCalledTimes(1);
+	});
+
+	it('waits for a client that is still starting and then sends once', async () => {
+		vi.useFakeTimers();
+		setMatrixClientServiceRef(null);
+		const sent = notice('moved');
+		await vi.advanceTimersByTimeAsync(3_000);
+		// The app is usable before chat started: nothing is given up yet.
+		expect(send).not.toHaveBeenCalled();
+		expect(appSnackbarStack.getSnapshot()).toEqual([]);
+		setMatrixClientServiceRef(readyClient);
+		await vi.advanceTimersByTimeAsync(1_000);
+		await sent;
+		expect(send).toHaveBeenCalledTimes(1);
+		expect(appSnackbarStack.getSnapshot()).toEqual([]);
+	});
+
+	it('says so when no client arrives in time', async () => {
+		vi.useFakeTimers();
+		setMatrixClientServiceRef(null);
+		send.mockRejectedValue(new Error('Matrix client not initialized'));
+		const sent = notice('moved');
+		await vi.advanceTimersByTimeAsync(60_000);
+		await sent;
+		expect(send).toHaveBeenCalledTimes(1);
+		expect(appSnackbarStack.getSnapshot()).toHaveLength(1);
+	});
 });
