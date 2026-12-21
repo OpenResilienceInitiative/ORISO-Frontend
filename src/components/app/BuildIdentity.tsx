@@ -32,21 +32,40 @@ export const AuthenticatedBuildIdentityBoundary = ({
 	);
 };
 
-export const BuildIdentity = () => {
+/** "<platform version> - <short commit>", the text every build label shows. */
+export const formatBuildIdentity = (
+	release: string,
+	commit: string | undefined
+): string =>
+	[release, commit?.slice(0, 7) ?? 'unknown'].filter(Boolean).join(' - ');
+
+/**
+ * The build label itself, without a frame. The navigation shows it below
+ * "Abmelden" after login, so a screenshot names its build (ORISO-Frontend#3023).
+ * The version comes from env.js, written when the container starts; the commit
+ * is fixed in the bundle at build time.
+ */
+export const BuildIdentityLabel = ({ className }: { className?: string }) => {
 	const release = getPlatformVersion();
 	const commit = getBuildCommit();
 	if (!release && !commit) return null;
 	return (
+		<span
+			className={className}
+			data-testid="build-identity"
+			data-platform-version={release}
+			data-build-commit={commit ?? ''}
+		>
+			{formatBuildIdentity(release, commit)}
+		</span>
+	);
+};
+
+export const BuildIdentity = () => {
+	if (!getPlatformVersion() && !getBuildCommit()) return null;
+	return (
 		<Text className="stageLayout__platformVersion" type="infoSmall">
-			<span
-				data-testid="build-identity"
-				data-platform-version={release}
-				data-build-commit={commit ?? ''}
-			>
-				{[release, commit?.slice(0, 7) ?? 'unknown']
-					.filter(Boolean)
-					.join(' - ')}
-			</span>
+			<BuildIdentityLabel />
 		</Text>
 	);
 };
