@@ -267,13 +267,8 @@ describe('resolvePreviewCapabilities (#1824: one row per room type)', () => {
 					isArchive: Number(status) === 4
 				});
 				expect(
-					resolve(
-						counsellor({ isAnonymousChat: true, session: ended })
-					)
-				).toMatchObject({
-					...NOTHING,
-					readOnlyReason: 'liveChatEnded'
-				});
+					resolve(counsellor({ isAnonymousChat: true, session: ended }))
+				).toMatchObject({ ...NOTHING, readOnlyReason: 'liveChatEnded' });
 				// Not even a supervisor reacts in it.
 				expect(
 					resolve(
@@ -283,10 +278,7 @@ describe('resolvePreviewCapabilities (#1824: one row per room type)', () => {
 							isSupervisorOfSession: true
 						})
 					)
-				).toMatchObject({
-					...NOTHING,
-					readOnlyReason: 'liveChatEnded'
-				});
+				).toMatchObject({ ...NOTHING, readOnlyReason: 'liveChatEnded' });
 				// An ended chat's side rooms stay writable; an archived
 				// session's side rooms are read-only, as before.
 				expect(
@@ -303,9 +295,8 @@ describe('resolvePreviewCapabilities (#1824: one row per room type)', () => {
 
 		it('an ordinary finished case (status 3) stays writable', () => {
 			expect(
-				resolve(
-					counsellor({ session: session({ item: { status: 3 } }) })
-				).composer
+				resolve(counsellor({ session: session({ item: { status: 3 } }) }))
+					.composer
 			).toBe(true);
 		});
 

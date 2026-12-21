@@ -195,11 +195,7 @@ describe('the durable call action in an actual message row', () => {
 	it.each([
 		['a banned user', true, null] as const,
 		['an archived session', false, { status: STATUS_ARCHIVED }] as const,
-		[
-			'an archived session (status as a string)',
-			false,
-			{ status: '4' }
-		] as const,
+		['an archived session (status as a string)', false, { status: '4' }] as const,
 		// Frank, 11 Dec 2026: an ended live chat (also after a restore) is
 		// read-only like an archived one.
 		[
@@ -244,11 +240,7 @@ describe('the durable call action in an actual message row', () => {
 		const baseSession = mockActiveSession1on1();
 		const activeSession = {
 			...baseSession,
-			item: {
-				...baseSession.item,
-				status: 3,
-				conversationType: 'LIVE_CHAT'
-			}
+			item: { ...baseSession.item, status: 3, conversationType: 'LIVE_CHAT' }
 		};
 		render(
 			<MessageContextShell activeSession={activeSession}>

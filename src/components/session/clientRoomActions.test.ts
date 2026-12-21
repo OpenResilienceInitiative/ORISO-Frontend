@@ -53,12 +53,7 @@ describe('what the client room of a conversation still allows', () => {
 	it('a read-only viewer: no reply or reaction, own edits stay (unchanged)', () => {
 		expect(
 			clientRoomActionsFor({ ...base, isReadOnlyViewer: true })
-		).toMatchObject({
-			reply: false,
-			react: false,
-			edit: true,
-			delete: true
-		});
+		).toMatchObject({ reply: false, react: false, edit: true, delete: true });
 	});
 
 	it('follows the thread and passage rights it is given', () => {
