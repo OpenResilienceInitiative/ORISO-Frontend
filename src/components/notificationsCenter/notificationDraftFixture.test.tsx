@@ -11,6 +11,13 @@ import {
 } from 'vite-plus/test';
 import type { IUserDraftItem } from '../../api/apiUserDrafts';
 import {
+	getMatrixClientService as getMatrixService,
+	setMatrixClientServiceRef
+} from '../../services/matrixClientRegistry';
+import stories, {
+	StructuredFirstResponse
+} from './NotificationsCenter.stories';
+import {
 	beginStoryVerification,
 	finishStoryVerification,
 	recordUnexpectedRequest
@@ -37,9 +44,13 @@ type Metadata = {
 	>;
 };
 
-let metadata: Metadata;
-let getMatrixService: typeof import('../../services/matrixClientRegistry').getMatrixClientService;
-let structuredSetup: ((context: Context) => Dispose) | undefined;
+// Load the real story once. Its setup captures fetch and Matrix at scenario
+// start, so each test can own those bindings without reloading the app.
+const metadata = stories as unknown as Metadata;
+const structuredSetup = StructuredFirstResponse.beforeEach as unknown as
+	| ((context: Context) => Dispose)
+	| undefined;
+let originalMatrix: ReturnType<typeof getMatrixService>;
 let originalFetch: typeof fetch;
 let delegate: ReturnType<typeof vi.fn<typeof fetch>>;
 
@@ -70,20 +81,13 @@ const mountScenario = async (drafts: IUserDraftItem[]) => {
 	};
 };
 
-beforeEach(async () => {
+beforeEach(() => {
+	originalMatrix = getMatrixService();
 	originalFetch = globalThis.fetch;
 	delegate = vi.fn(async (input, init) =>
 		recordUnexpectedRequest(new Request(input, init))
 	);
 	globalThis.fetch = delegate;
-	vi.resetModules();
-	const stories = await import('./NotificationsCenter.stories');
-	metadata = stories.default as unknown as Metadata;
-	structuredSetup = stories.StructuredFirstResponse
-		.beforeEach as unknown as typeof structuredSetup;
-	({ getMatrixClientService: getMatrixService } = await import(
-		'../../services/matrixClientRegistry'
-	));
 });
 afterEach(async () => {
 	cleanup();
@@ -91,6 +95,7 @@ afterEach(async () => {
 		await finishStoryVerification();
 	} finally {
 		globalThis.fetch = originalFetch;
+		setMatrixClientServiceRef(originalMatrix);
 	}
 });
 

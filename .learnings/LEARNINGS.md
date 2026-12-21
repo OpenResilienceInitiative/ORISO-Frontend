@@ -11,6 +11,32 @@ Format:
 - Lesson: <what to do differently next time>
 ```
 
+## 2026-12-18 — Confirm only the submitted message
+
+- Check the login at dispatch and on retry. Capture the account revision per attempt so a brief switch in another tab cancels the pending send while allowing a new click.
+- Once Matrix accepts the event, keep its receipt. Confirming a cached event must leave text composed later intact. Exercise both the SDK handoff and the separate backend confirmation with delayed promises.
+- When a page supersedes an access check, keep the access decision on the event path. The ordinary room batch enriches rows and cannot remove a denied room.
+
+## 2026-12-18 — Reopening an archived conversation
+
+- Context: An upload and its return to the list can outlive the current chat.
+- Lesson: Bind pending sends to the account that opened the composer. Bind draft cleanup and navigation to that visit and cancel its timer on exit. Test both a silent login change and a switch away and back before the response.
+
+## 2026-12-18 — Keep ownership through a live refresh
+
+- Context: Conversation lists, delayed notifications and inactive groups
+- Lesson: Capture the account when the list loads and check it before sending delayed room IDs. Commit rows and offsets together. When merging into existing rows, resume interrupted access checks for retained rooms outside the incoming page.
+
+## 2026-12-18 — Recheck room reads when the list arrives
+
+- Context: Conversation lists and Matrix message events
+- Lesson: Test a room lookup that starts after the list request and finishes after its replacement. Retire old reads when replacing the rows. Apply message timestamps in the reducer so a listener cannot write back an old row.
+
+## 2026-12-17 — Check HTTP status during API rollouts
+
+- Context: Enquiry badge rollout and `fetchData`
+- Lesson: Require an actual HTTP 404 or 405 before falling back. Match the status with `UNSUPPORTED_ROUTE_RESPONSE`, since a network error may have the same message and `CATCH_ALL_WITH_RESPONSE` would intercept normal 401 handling.
+
 ## 2026-10-08 — #1213 approved legal hierarchy reconciliation
 
 - Context: #1213 legal hierarchy and profile modal integration.

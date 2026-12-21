@@ -381,6 +381,11 @@ export const createFakeRestBackend = ({
 		// Waiting live chats come from their own queue endpoint.
 		(status !== STATUS_ENQUIRY || isLiveChat() === anonymous);
 
+	const enquiryCount = (anonymous: boolean) => ({
+		available: true,
+		count: caseListed(STATUS_ENQUIRY, anonymous) ? 1 : 0
+	});
+
 	/**
 	 * A created circle sits in the counsellor's own sessions (FE#2545); the
 	 * list shows a not-yet-joined circle only to its owner.
@@ -1436,6 +1441,20 @@ export const createFakeRestBackend = ({
 			path: at(endpoints.upcomingAppointments),
 			viewWide: true,
 			handle: () => ok(appointments().map(asAppointment))
+		},
+		{
+			method: 'GET',
+			path: at(endpoints.consultantEnquiriesBase, 'counts'),
+			viewWide: true,
+			handle: () => {
+				const registered = enquiryCount(false);
+				const anonymous = enquiryCount(true);
+				return ok({
+					registered,
+					anonymous,
+					uniqueCount: registered.count + anonymous.count
+				});
+			}
 		},
 		{
 			method: 'GET',

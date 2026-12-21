@@ -610,6 +610,11 @@
 		}
 	},
 	"message": {
+		"forwarded": {
+			"failedText": "Die Nachrichten konnten nicht weitergeleitet werden. Versuch es noch einmal.",
+			"partialText": "Nicht angekommen in: {{names}}. Drück noch einmal auf „Weiterleiten“; schon Angekommenes wird nicht doppelt gesendet.",
+			"loadFailed": "Die Chats konnten nicht geladen werden. Schließ das Fenster und versuch es noch einmal."
+		},
 		"supervisionActive": {
 			"description": "In dieser Beratung liest bei {{agencyName}} eine erfahrene Supervisor:in mit. Das gehört zur Arbeitsweise der Beratungsstelle und dient deiner Sicherheit. Sie schreibt dir nicht und ist im Chat nicht sichtbar; sie unterstützt deine Berater:in fachlich. Mehr dazu findest du in den Datenschutzhinweisen der Beratungsstelle."
 		},
@@ -2981,7 +2986,7 @@
 					"intro": "Biete Alex eine eigene Beratung zur Übergabe an. Frage dann Zugriff auf einen Fall von Alex an. Bei einer echten Übergabe bleibst du bis zu den nötigen Freigaben zuständig. Personen und Fälle in der Übung sind erfunden."
 				},
 				"practiceOffer": {
-					"intro": "Öffne am Chatkopf „Hinzufügen oder übergeben“ (+) und wähle „Beratung übergeben“. Wähle Alex und einen Grund. Klicke dann auf „Übergabe anbieten“."
+					"intro": "Öffne am Chatkopf „Hinzufügen oder übergeben“ (+) und wähle „Beratung übergeben“. Wähle Alex und einen Grund. Falls eine Begründung nötig ist, gib ein erfundenes Beispiel ein. Klicke auf „Übergabe anbieten“."
 				},
 				"practiceOfferPending": {
 					"intro": "Jetzt entscheidet Alex, bis dahin bleibst du zuständig, und mit „Angebot zurückziehen“ nimmst du es zurück. Schließe das Fenster mit „Schließen“ und gehe weiter."

@@ -15,12 +15,7 @@ const controlDefines = {
 	)
 };
 
-/**
- * The webpack build turns `*.svg` into a module with a `ReactComponent` named
- * export (SVGR) plus a URL default export. Vitest has no such loader, so any
- * component that renders an inline icon blows up with "Element type is
- * invalid". Stub both exports — tests assert behaviour, not path data.
- */
+// Match webpack’s SVG URL and ReactComponent exports in jsdom.
 const svgStub = {
 	name: 'oriso-svg-stub',
 	enforce: 'pre' as const,
@@ -37,22 +32,8 @@ const svgStub = {
 	}
 };
 
-/**
- * Two Vitest projects, run separately (see package.json):
- *
- *   `unit`      — jsdom, `src/**\/*.test.tsx`. What `npm run test:unit` and CI run.
- *   `storybook` — every story executed in a real Chromium via Vitest browser
- *                 mode: renders the story, runs its `play` function, and fails
- *                 on axe violations (WCAG 2.2 AA) because `.storybook/preview.tsx`
- *                 sets `a11y.test: 'error'`. Needs Playwright browsers
- *                 (`npx playwright install chromium`), so it is not part of
- *                 `test:unit` and gets its own CI job.
- *
- * The `storybook` project deliberately does NOT extend this file: the svgStub
- * above would replace every icon with an empty `<svg>`, and a story rendered
- * with stubbed icons is not the story a reviewer sees in the browser. It picks
- * up the real SVGR/SCSS pipeline from `.storybook/main.ts` instead.
- */
+// Story interactions and axe checks run separately in Chromium. Keep the
+// real Storybook SVGR/SCSS pipeline so reviewers see the same icons.
 export default defineConfig({
 	plugins: [svgStub],
 	ssr: {

@@ -278,7 +278,7 @@
 		"submitInfo": {
 			"headline": "La consultation est archivée.",
 			"message": "Dès que vous ou le demandeur de conseils écrivez un message, l'historique des messages est automatiquement remis dans la liste des demandeurs de conseils.",
-			"liveChatMessage": "Un chat en direct terminé reste lisible dans les archives. Il n'est plus possible d'envoyer de nouveaux messages."
+			"liveChatMessage": "Un chat en direct terminé reste lisible. Il n'est plus possible d'envoyer de nouveaux messages."
 		}
 	},
 	"attachments": {
@@ -2261,13 +2261,34 @@
 			"markerTitle": "Le message a été modifié",
 			"previewLabel": "Modifier le message"
 		},
+		"forwarded": {
+			"listTruncated": "Toutes les conversations n’ont pas pu être chargées ; un chat peut manquer ici.",
+			"loading": "Chargement des chats …",
+			"label": "Transféré · {{name}}, {{date}} {{time}}",
+			"selected": "{{count}} sélectionné(s)",
+			"action": "Transférer",
+			"cancelSelection": "Terminer la sélection",
+			"dialogTitle": "Transférer à",
+			"dialogDescription": "Les messages ne vont qu’aux chats internes. Les chats avec des personnes conseillées n’y figurent pas.",
+			"dialogCancel": "Annuler",
+			"noTargets": "Aucun chat interne trouvé.",
+			"successTitle": "Transféré",
+			"successText": "{{count}} messages ont été transférés.",
+			"failedTitle": "Échec du transfert",
+			"failedText": "Les messages n’ont pas pu être transférés. Veuillez réessayer.",
+			"skippedText": "{{count}} messages n’ont pas pu être transférés (supprimés, illisibles, masqués ou avec citation).",
+			"selectMessage": "Sélectionner le message",
+			"partialText": "Non remis à : {{names}}. Appuyez à nouveau sur « Transférer » ; ce qui est déjà arrivé n’est pas renvoyé.",
+			"loadFailed": "Les chats n’ont pas pu être chargés. Fermez la fenêtre et réessayez.",
+			"successText_one": "{{count}} message a été transféré.",
+			"skippedText_one": "{{count}} message n’a pas pu être transféré (supprimé, illisible, masqué ou avec citation)."
+		},
 		"feedbackTag": "Feedback",
 		"menu": {
 			"open": "Plus d'options",
 			"replyDirect": "Répondre directement",
 			"replyThread": "Répondre dans le fil",
 			"edit": "Modifier le message",
-			"markText": "Surligner le texte",
 			"forward": "Transférer le message",
 			"delete": "Supprimer le message"
 		},
@@ -4720,6 +4741,10 @@
 				"OPT_OUT": {
 					"short": "Opt-out",
 					"text": "Opt-out : transfert immédiat. La personne conseillée est informée et peut s’y opposer."
+				},
+				"SILENT": {
+					"short": "Silencieux",
+					"text": "Transfert silencieux. La personne ne reçoit aucun message concernant le transfert. « Toujours demander » reste prioritaire."
 				},
 				"NONE": {
 					"short": "Informée",
@@ -7198,7 +7223,7 @@
 					"intro": "Proposez à Alex de reprendre l’un de vos dossiers. Demandez ensuite l’accès à l’un de ses dossiers. Lors d’un vrai transfert, vous restez responsable jusqu’à l’obtention des accords nécessaires. Les personnes et les dossiers sont fictifs."
 				},
 				"practiceOffer": {
-					"intro": "Dans l’en-tête du chat, ouvrez « Ajouter ou transmettre » (+) et choisissez « Transférer la consultation ». Sélectionnez Alex et un motif, puis cliquez sur « Envoyer la proposition »."
+					"intro": "Dans l’en-tête du chat, ouvrez « Ajouter ou transmettre » (+) et choisissez « Transférer la consultation ». Sélectionnez Alex et un motif. Si une justification est obligatoire, donnez un exemple fictif. Cliquez sur « Envoyer la proposition »."
 				},
 				"practiceOfferPending": {
 					"title": "Proposition envoyée",
@@ -9541,6 +9566,7 @@
 			"noticeDaysOption": "{{count}} jours",
 			"noticeDaysOption_one": "{{count}} jour",
 			"slotMinutes": "Durée d’un rendez-vous",
+			"slotMinutesHint": "S’applique à toutes les plages horaires de cette permanence.",
 			"minutes": "{{count}} minutes",
 			"invalid": "La fin doit être après le début.",
 			"loadFailed": "Chargement impossible. Réessayer",

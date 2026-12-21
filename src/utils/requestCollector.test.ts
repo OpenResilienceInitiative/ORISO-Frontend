@@ -1,8 +1,32 @@
 // @vitest-environment oriso-jsdom
 import { describe, expect, it } from 'vite-plus/test';
-import { RequestLog } from './requestCollector';
+import { requestCollector, RequestLog } from './requestCollector';
 
 const logged = (url: string) => new RequestLog(url, 'PUT').url;
+
+describe('room updates in diagnostic reports', () => {
+	it.each(['roomIds%5B%5D', 'roomIds[]', 'RoomIDs', 'roomId'])(
+		'keeps %s private without rewriting unrelated parameters',
+		(key) => {
+			const base = '/service/users/sessions/room?page=1&' + key;
+			expect(
+				logged(base + '=%21one%3Atest%2C%21two%3Atest&tab=all')
+			).toBe(base + '=[redacted]&tab=all');
+		}
+	);
+
+	it('keeps the latest request first even when several consumers read the log', () => {
+		logged('/first');
+		logged('/second');
+		const latest = () =>
+			requestCollector
+				.get()
+				.slice(0, 2)
+				.map((entry) => entry.url);
+		expect(latest()).toEqual(['/second', '/first']);
+		expect(latest()).toEqual(['/second', '/first']);
+	});
+});
 
 /** The request log is shown in the DevToolbar; invite tokens stay out of it. */
 describe('RequestLog keeps invite tokens out of the logged URL', () => {
