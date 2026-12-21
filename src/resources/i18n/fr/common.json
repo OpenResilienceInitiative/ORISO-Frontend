@@ -8232,7 +8232,20 @@
 			"lifetime": "Le lien ne vaut que pour cet appel. Il ne fonctionne plus dès que vous raccrochez.",
 			"consent": "Avant d’entrer, les invités confirment d’un geste la protection des données et le consentement du centre de conseil.",
 			"qrHint": "Scannez avec l’appareil photo d’un téléphone pour y ouvrir l’appel.",
-			"settingsLive": "Les modifications s’appliquent immédiatement à ce lien, même s’il a déjà été partagé."
+			"settingsLive": "Les modifications s’appliquent immédiatement à ce lien, même s’il a déjà été partagé.",
+			"removedFromCall": "La personne conseillère vous a retiré de cet appel. Vous ne pouvez plus le rejoindre avec ce lien.",
+			"guests": {
+				"label": "Invités dans l'appel",
+				"unnamed": "Invité",
+				"remove": "Retirer",
+				"removeNamed": "Retirer {{name}} de l'appel",
+				"confirm": "Retirer {{name}} de l'appel ?",
+				"confirmHint": "La personne quitte l'appel immédiatement et ne peut plus y revenir avec ce lien.",
+				"cancel": "Annuler",
+				"removing": "Retrait en cours …",
+				"removed": "{{name}} a été retiré de l'appel.",
+				"failed": "{{name}} n'a pas pu être retiré. Veuillez réessayer."
+			}
 		},
 		"knock": {
 			"region": "Personnes en attente",
