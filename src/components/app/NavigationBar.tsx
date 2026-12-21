@@ -1228,7 +1228,10 @@ export const NavigationBar = ({
 					{/* Always in view after login on a wide screen, at the foot
 					    of "Mehr" on a phone: screenshots name the build
 					    (ORISO-Frontend#3023). Plain text, never a nav target. */}
-					<BuildIdentityLabel className="navigation__buildIdentity" />
+					<BuildIdentityLabel
+						className="navigation__buildIdentity"
+						testId="navigation-build-identity"
+					/>
 				</NavGroup>
 				{!fromL &&
 					displayEntryInMobileBar(isConsultant) &&

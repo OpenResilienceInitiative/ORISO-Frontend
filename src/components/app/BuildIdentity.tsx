@@ -45,14 +45,21 @@ export const formatBuildIdentity = (
  * The version comes from env.js, written when the container starts; the commit
  * is fixed in the bundle at build time.
  */
-export const BuildIdentityLabel = ({ className }: { className?: string }) => {
+export const BuildIdentityLabel = ({
+	className,
+	testId = 'build-identity'
+}: {
+	className?: string;
+	/** The navigation copy has its own id, so a screen's label stays unique. */
+	testId?: string;
+}) => {
 	const release = getPlatformVersion();
 	const commit = getBuildCommit();
 	if (!release && !commit) return null;
 	return (
 		<span
 			className={className}
-			data-testid="build-identity"
+			data-testid={testId}
 			data-platform-version={release}
 			data-build-commit={commit ?? ''}
 		>

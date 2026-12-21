@@ -86,7 +86,7 @@ describe('NavigationBar build label', () => {
 			stubBuild('v2.0.21', COMMIT);
 			const { container } = await renderNavigation(role);
 
-			const label = screen.getByTestId('build-identity');
+			const label = screen.getByTestId('navigation-build-identity');
 			expect(label).toHaveTextContent('v2.0.21 - a6b7466');
 			expect(label).toHaveAttribute('data-platform-version', 'v2.0.21');
 			expect(label).toHaveAttribute('data-build-commit', COMMIT);
@@ -105,16 +105,16 @@ describe('NavigationBar build label', () => {
 		stubBuild('v2.0.21', 'not-a-commit');
 		await renderNavigation('consultant');
 
-		expect(screen.getByTestId('build-identity')).toHaveTextContent(
-			/^v2\.0\.21 - unknown$/
-		);
+		expect(
+			screen.getByTestId('navigation-build-identity')
+		).toHaveTextContent(/^v2\.0\.21 - unknown$/);
 	});
 
 	it('shows nothing when the deployment names no version or commit', async () => {
 		stubBuild('', '');
 		await renderNavigation('consultant');
 
-		expect(screen.queryByTestId('build-identity')).toBeNull();
+		expect(screen.queryByTestId('navigation-build-identity')).toBeNull();
 	});
 
 	it('keeps the phone bar free and shows the label at the foot of "Mehr"', async () => {
@@ -125,15 +125,17 @@ describe('NavigationBar build label', () => {
 		const bar = container.querySelector(
 			'.navigation__mobileBar'
 		) as HTMLElement;
-		expect(within(bar).queryByTestId('build-identity')).toBeNull();
+		expect(
+			within(bar).queryByTestId('navigation-build-identity')
+		).toBeNull();
 
 		await userEvent.click(
 			container.querySelector('.navigation__mobileMore') as HTMLElement
 		);
 
 		const sheet = await screen.findByRole('dialog');
-		expect(within(sheet).getByTestId('build-identity')).toHaveTextContent(
-			'v2.0.21 - a6b7466'
-		);
+		expect(
+			within(sheet).getByTestId('navigation-build-identity')
+		).toHaveTextContent('v2.0.21 - a6b7466');
 	});
 });
