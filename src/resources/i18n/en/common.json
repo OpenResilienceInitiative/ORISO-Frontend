@@ -8107,7 +8107,20 @@
 			"lifetime": "The link only works for this call. It stops working as soon as you hang up.",
 			"consent": "Before entering, guests confirm the counselling centre’s privacy policy and consent with one tap.",
 			"qrHint": "Scan with a phone camera to open the call there.",
-			"settingsLive": "Changes apply right away to this link, even if it has already been shared."
+			"settingsLive": "Changes apply right away to this link, even if it has already been shared.",
+			"removedFromCall": "The counsellor removed you from this call. You cannot join it again through this link.",
+			"guests": {
+				"label": "Guests in the call",
+				"unnamed": "Guest",
+				"remove": "Remove",
+				"removeNamed": "Remove {{name}} from the call",
+				"confirm": "Remove {{name}} from the call?",
+				"confirmHint": "The person leaves the call at once and cannot come back through this link.",
+				"cancel": "Cancel",
+				"removing": "Removing …",
+				"removed": "{{name}} was removed from the call.",
+				"failed": "{{name}} could not be removed. Please try again."
+			}
 		},
 		"knock": {
 			"region": "People waiting",

@@ -13,6 +13,7 @@ import {
 } from '../../api/apiJoinSharedCall';
 import { UserDataContext } from '../../globalState/context/UserDataContext';
 import { callManager } from '../../services/CallManager';
+import { chatTransportService } from '../../services/chatTransportService';
 import { ownAskerAvatar } from '../../utils/avatarChoice';
 import {
 	type DeviceChoice,
@@ -33,9 +34,9 @@ const ADMITTED_PAUSE_MS = 1200;
 
 type Knock = { knockId: number; phase: 'waiting' | 'admitted' | 'declined' };
 type Entry =
-	| { state: 'opening' | 'closed' }
+	| { state: 'opening' | 'closed' | 'removed' }
 	| { state: 'knock'; knock: Knock }
-	| { state: 'joined'; callId: string }
+	| { state: 'joined'; callId: string; callRoomId: string }
 	| { state: 'error'; message: string; retry: boolean };
 
 const entryError = (error: unknown): Entry => {
@@ -135,7 +136,11 @@ export const SharedCallGuest = ({
 				if (abort.signal.aborted) return;
 				if (joined !== 'joined')
 					throw new Error('No shared call was opened');
-				setEntry({ state: 'joined', callId });
+				setEntry({
+					state: 'joined',
+					callId,
+					callRoomId: result.seat.callRoomId
+				});
 			} catch (error) {
 				if (abort.signal.aborted) return;
 				/* Dev, 4 Dec 2026: a member of the call's conversation who
@@ -222,17 +227,82 @@ export const SharedCallGuest = ({
 	}, [knock]);
 
 	const joinedCallId = entry.state === 'joined' ? entry.callId : null;
+	const joinedCallRoomId = entry.state === 'joined' ? entry.callRoomId : null;
+	// The answer to "was I removed?" arrives after this view left 'joined'.
+	const mounted = useRef(true);
 	useEffect(() => {
-		if (!joinedCallId) return;
-		return callManager.subscribe((call) => {
+		mounted.current = true;
+		return () => {
+			mounted.current = false;
+		};
+	}, []);
+	useEffect(() => {
+		if (!joinedCallId || !joinedCallRoomId) return;
+		let asked = false;
+		const outOfRoom = () => {
+			const membership =
+				chatTransportService.getMyMatrixRoomMembership(
+					joinedCallRoomId
+				);
+			return membership === 'leave' || membership === 'ban';
+		};
+		/*
+		 * #1052: the call room dropped this guest while they were in the
+		 * call. Either the counsellor removed them, or the call ended for
+		 * everybody; the room says the same in both cases. The server tells
+		 * them apart for the link (403 removed, 410 call over), so it is
+		 * asked once. Never after the guest's own hang-up: that one leaves
+		 * the room only after the call is closed here, and asking then
+		 * could knock again.
+		 */
+		const dropped = () => {
+			if (asked) return;
+			asked = true;
+			setEntry({ state: 'opening' });
+			const current = callManager.getCurrentCall();
+			if (current?.sharedCallGuest && current.callId === joinedCallId)
+				callManager.leaveCall();
+			apiJoinSharedCall(token).then(
+				() => mounted.current && setEntry({ state: 'closed' }),
+				(error) =>
+					mounted.current &&
+					setEntry({
+						state:
+							error instanceof Response && error.status === 403
+								? 'removed'
+								: 'closed'
+					})
+			);
+		};
+		const stopCall = callManager.subscribe((call) => {
+			if (asked) return;
 			if (
 				call?.callId !== joinedCallId ||
 				call.state === 'left' ||
 				call.state === 'ended'
-			)
-				setEntry({ state: 'closed' });
+			) {
+				if (outOfRoom()) dropped();
+				else setEntry({ state: 'closed' });
+			}
 		});
-	}, [joinedCallId]);
+		const stopRoom = chatTransportService.onMatrixRoomLifecycle(
+			joinedCallRoomId,
+			(change) => {
+				if (change.type !== 'myMembership') return;
+				const current = callManager.getCurrentCall();
+				if (
+					current?.callId === joinedCallId &&
+					current.state !== 'left' &&
+					current.state !== 'ended'
+				)
+					dropped();
+			}
+		);
+		return () => {
+			stopCall?.();
+			stopRoom?.();
+		};
+	}, [joinedCallId, joinedCallRoomId, token]);
 
 	if (entry.state === 'opening') return <Loading layout="page" />;
 	if (entry.state === 'knock') {
@@ -255,6 +325,11 @@ export const SharedCallGuest = ({
 	}
 	return (
 		<Box sx={{ maxWidth: 480, mx: 'auto', p: 3 }}>
+			{entry.state === 'removed' && (
+				<Alert severity="info">
+					{t('calls.share.removedFromCall')}
+				</Alert>
+			)}
 			{entry.state === 'error' && (
 				<Alert severity="error">{t(entry.message)}</Alert>
 			)}

@@ -18,6 +18,7 @@ import { ClientEvent, type Room, RoomStateEvent } from 'matrix-js-sdk';
 import { MatrixRTCSessionEvent } from 'matrix-js-sdk/lib/matrixrtc/MatrixRTCSession';
 import { callManager, CallData } from '../../services/CallManager';
 import { CallShareForCall } from './share/CallShareForCall';
+import { mediaRoomOf } from './share/callGuests';
 import { apiCreateCallShareLink } from '../../api/apiCallShareLink';
 import {
 	deliverJoinMedia,
@@ -1729,6 +1730,8 @@ export const GroupCallWidget: React.FC = () => {
 												shareLinkCall.sourceRoomId
 											}
 											callId={shareLinkCall.callId}
+											mediaRoomId={mediaRoomOf(callData)}
+											clientGeneration={clientGeneration}
 											layout={
 												isMobileView
 													? 'phone'

@@ -8182,7 +8182,20 @@
 			"lifetime": "Der Link gilt nur für diesen Anruf. Sobald Sie auflegen, funktioniert er nicht mehr.",
 			"consent": "Vor dem Eintritt bestätigen Gäste mit einem Tipp den Datenschutz und die Einwilligung der Beratungsstelle.",
 			"qrHint": "Mit der Kamera eines Handys scannen, um den Anruf dort zu öffnen.",
-			"settingsLive": "Änderungen gelten sofort für diesen Link, auch wenn er schon geteilt ist."
+			"settingsLive": "Änderungen gelten sofort für diesen Link, auch wenn er schon geteilt ist.",
+			"removedFromCall": "Die Beratungsperson hat Sie aus diesem Anruf entfernt. Über diesen Link können Sie nicht wieder eintreten.",
+			"guests": {
+				"label": "Gäste im Anruf",
+				"unnamed": "Gast",
+				"remove": "Entfernen",
+				"removeNamed": "{{name}} aus dem Anruf entfernen",
+				"confirm": "{{name}} aus dem Anruf entfernen?",
+				"confirmHint": "Die Person verlässt den Anruf sofort und kann über diesen Link nicht wieder eintreten.",
+				"cancel": "Abbrechen",
+				"removing": "Wird entfernt …",
+				"removed": "{{name}} wurde aus dem Anruf entfernt.",
+				"failed": "{{name}} konnte nicht entfernt werden. Bitte versuchen Sie es noch einmal."
+			}
 		},
 		"knock": {
 			"region": "Wartende Personen",

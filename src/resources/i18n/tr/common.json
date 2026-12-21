@@ -8192,7 +8192,20 @@
 			"lifetime": "Bağlantı yalnızca bu arama için geçerlidir. Siz kapatır kapatmaz çalışmaz.",
 			"consent": "Misafirler girmeden önce danışma merkezinin gizlilik politikasını ve onayını tek dokunuşla onaylar.",
 			"qrHint": "Aramayı telefonda açmak için telefon kamerasıyla tarayın.",
-			"settingsLive": "Değişiklikler, paylaşılmış olsa bile bu bağlantı için hemen geçerli olur."
+			"settingsLive": "Değişiklikler, paylaşılmış olsa bile bu bağlantı için hemen geçerli olur.",
+			"removedFromCall": "Danışman sizi bu görüşmeden çıkardı. Bu bağlantıyla görüşmeye tekrar katılamazsınız.",
+			"guests": {
+				"label": "Görüşmedeki misafirler",
+				"unnamed": "Misafir",
+				"remove": "Çıkar",
+				"removeNamed": "{{name}} adlı kişiyi görüşmeden çıkar",
+				"confirm": "{{name}} görüşmeden çıkarılsın mı?",
+				"confirmHint": "Kişi görüşmeden hemen ayrılır ve bu bağlantıyla geri dönemez.",
+				"cancel": "İptal",
+				"removing": "Çıkarılıyor …",
+				"removed": "{{name}} görüşmeden çıkarıldı.",
+				"failed": "{{name}} çıkarılamadı. Lütfen tekrar deneyin."
+			}
 		},
 		"knock": {
 			"region": "Bekleyen kişiler",
