@@ -486,3 +486,20 @@ it('keeps the same dialog and slot on Back from circle settings', () => {
 	fireEvent.click(screen.getByText('Saved'));
 	expect(onClose).toHaveBeenCalledOnce();
 });
+
+it('uses one dismissible sheet from appointment selection through circle setup', () => {
+	const onClose = vi.fn();
+	open({
+		fullScreen: true,
+		onClose,
+		renderCircle: () => <div>settings</div>
+	});
+	const handle = screen.getByTestId('m3-dialog-handle');
+	fireEvent.click(
+		screen.getByRole('radio', { name: 'groupChat.circle.title' })
+	);
+	fireEvent.click(screen.getByText('app.next'));
+	expect(screen.getByTestId('m3-dialog-handle')).toBe(handle);
+	fireEvent.click(screen.getByRole('button', { name: 'app.close' }));
+	expect(onClose).toHaveBeenCalledTimes(1);
+});

@@ -32,7 +32,7 @@ import {
 	generatePseudonym,
 	type Pseudonym
 } from '../../../utils/pseudonymGenerator';
-import { CallNotice } from './CallNotice';
+import { CallNotice, canRetryDeviceCheck } from './CallNotice';
 import { DeviceSwitcher } from './DeviceSwitcher';
 import { SpeakerTest, SpeakerTestState } from './SpeakerTest';
 import { FIRST_SEGMENT_LEVEL } from './MicLevelMeter';
@@ -436,6 +436,8 @@ export const CallEntryRoom = ({
 	}
 	const doneCount = conditions.filter((condition) => condition.done).length;
 	const ready = doneCount === conditions.length;
+	const needsConsent = askConsent && consentOpen && !consent.accepted;
+	const micOnly = micOn && !micHeard && doneCount === conditions.length - 1;
 	const missing = conditions
 		.filter((condition) => !condition.done)
 		.map((condition) => condition.missing)
@@ -462,16 +464,19 @@ export const CallEntryRoom = ({
 	if (blocker) {
 		const text = copy.blocker[blocker];
 		const waiting = blocker === 'notOpenYet';
+		const retry = canRetryDeviceCheck(blocker);
 		return (
-			<EntryRoomShell kicker={kicker} statusLine={text.title}>
+			<EntryRoomShell
+				kicker={kicker}
+				statusLine={retry ? undefined : text.title}
+			>
 				<CallNotice blocker={blocker} />
 				<WaitingRoomBar>
 					<Box sx={{ width: '100%' }}>
 						<HandoverGateButton
-							state={waiting ? 'queued' : 'ready'}
-							indeterminate={waiting}
-							// A retry is not progress: the check has not run.
-							progress={waiting ? undefined : 0}
+							state={
+								waiting ? 'waiting' : retry ? 'retry' : 'ready'
+							}
 							onEnter={onBlockerAction}
 							label={text.action}
 							status=""
@@ -707,14 +712,16 @@ export const CallEntryRoom = ({
 										? 'queued'
 										: joining
 											? 'entering'
-											: ready
-												? 'ready'
-												: 'preparing'
+											: ready && needsConsent
+												? 'incomplete'
+												: ready
+													? 'ready'
+													: 'preparing'
 								}
-								indeterminate={joining}
+								indeterminate={joining && !waiting}
 								glow={waiting}
 								progress={
-									joining
+									joining || waiting || needsConsent
 										? undefined
 										: (doneCount / conditions.length) * 100
 								}
@@ -723,23 +730,37 @@ export const CallEntryRoom = ({
 						   at what is missing (#2842 review). Waiting or
 						   entering, there is nothing to point at: the gate is
 						   simply shut. */
+								promptFor={
+									micOnly
+										? 'microphone'
+										: ready && needsConsent
+											? 'consent'
+											: undefined
+								}
 								onClosedPress={
-									ready || joining || waiting
-										? undefined
-										: () => {
-												setGatePressed(true);
-												// The User-ID field says what is wrong
-												// at once, not only after a blur.
-												setUsernameBlurred(true);
-												if (accountMissing) {
-													setPressTarget(
-														suggestTarget
-													);
-													setSuggestPresses(
-														(presses) => presses + 1
-													);
+									ready &&
+									needsConsent &&
+									!joining &&
+									!waiting
+										? consent.check
+										: ready || joining || waiting
+											? undefined
+											: () => {
+													if (micOnly) return;
+													setGatePressed(true);
+													// The User-ID field says what is wrong
+													// at once, not only after a blur.
+													setUsernameBlurred(true);
+													if (accountMissing) {
+														setPressTarget(
+															suggestTarget
+														);
+														setSuggestPresses(
+															(presses) =>
+																presses + 1
+														);
+													}
 												}
-											}
 								}
 								onEnter={() =>
 									onJoin?.({
@@ -762,11 +783,16 @@ export const CallEntryRoom = ({
 											? copy.joining
 											: !ready
 												? copy.missing(missing)
-												: turnedDown
-													? copy.turnedDown
-													: waitEnded
-														? copy.waitEnded
-														: copy.allSet
+												: needsConsent
+													? t(
+															'registration.handover.confirmConsent',
+															'Bitte oben zustimmen.'
+														)
+													: turnedDown
+														? copy.turnedDown
+														: waitEnded
+															? copy.waitEnded
+															: copy.allSet
 								}
 								testingAttribute="call-entry-gate"
 							/>

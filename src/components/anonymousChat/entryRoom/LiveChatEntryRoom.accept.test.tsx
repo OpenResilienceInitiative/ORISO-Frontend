@@ -117,6 +117,7 @@ describe('LiveChatEntryRoom — starting the chat while the screen closes', () =
 		expect(window.location.href).toBe('https://oriso.example/entry');
 		expect(isOver()).toBe(true);
 		expect(room.props.busy).toBe(false);
+		expect(room.props.startFailed).toBe(true);
 	});
 
 	it('tells the closing animation the person stays when the start failed', async () => {

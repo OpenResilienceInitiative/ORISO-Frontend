@@ -59,6 +59,13 @@ export function useCallTimelineState(
 	initialCall: CallLifecycleMessage,
 	loadState?: LoadCallState
 ): CallLifecycleMessage {
+	return useReconciledCall(initialCall, loadState).call;
+}
+
+export function useReconciledCall(
+	initialCall: CallLifecycleMessage,
+	loadState?: LoadCallState
+) {
 	const [stored, setStored] = React.useState<{
 		original: CallLifecycleMessage;
 		value: CallLifecycleMessage;
@@ -253,5 +260,7 @@ export function useCallTimelineState(
 		};
 	}, [hasAcceptedTerminal, callKey, loadState]);
 
-	return call;
+	// A cached room notice may still say running after a previous call ended.
+	// Only the matching lifecycle response can authorise automatic entry.
+	return { call, confirmed: storedStands && !stored?.provisional };
 }

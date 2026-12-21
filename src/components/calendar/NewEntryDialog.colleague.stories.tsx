@@ -1,3 +1,10 @@
+import { useMediaQuery } from 'react-responsive';
+import { COMPACT_MAX_WIDTH } from './calendarViews';
+import { SessionsDataProvider } from '../../globalState/provider/SessionsDataProvider';
+import { CircleSettingsView } from '../conversationCreate/circle/CircleSettingsView';
+import '../conversationCreate/conversationCreate.styles.scss';
+import '../groupChat/createChat.styles.scss';
+import { consultationHoursFromApi } from './calendarConsultationHours';
 import { EditMeetingDialog } from './ColleagueAppointmentForm';
 import * as React from 'react';
 import { useState } from 'react';
@@ -210,4 +217,96 @@ export const EditTeam: Story = {
 			onClose={fn()}
 		/>
 	)
+};
+
+function EntryPreview({
+	args,
+	circle
+}: {
+	args: React.ComponentProps<typeof NewEntryDialog>;
+	circle: boolean;
+}) {
+	const [open, setOpen] = useState(true);
+	const compact = useMediaQuery({ maxWidth: COMPACT_MAX_WIDTH });
+	return (
+		<SessionsDataProvider>
+			<button type="button" onClick={() => setOpen(true)}>
+				Neuer Eintrag
+			</button>
+			{open && (
+				<NewEntryDialog
+					{...args}
+					fullScreen={compact}
+					open
+					onClose={() => setOpen(false)}
+					consultationHours={consultationHoursFromApi(undefined)}
+					onSaveConsultationHours={fn()}
+					renderCircle={
+						circle
+							? (_slot, back, done) => (
+									<div
+										className="conversationCreate"
+										style={{ height: 'auto' }}
+									>
+										<CircleSettingsView
+											agencyOptions={[
+												{
+													value: '101',
+													label: 'Beratungsstelle'
+												}
+											]}
+											selectedAgency={101}
+											onAgencyChange={fn()}
+											activeLanguages={['de', 'en']}
+											translationAvailable
+											prefill={{
+												topic: 'Sucht',
+												modality: 'VIDEO'
+											}}
+											topicOptions={[
+												{
+													label: 'Sucht',
+													value: 'Sucht'
+												}
+											]}
+											people={[]}
+											compact
+											calendarBack={back}
+											calendarDone={done}
+										/>
+									</div>
+								)
+							: undefined
+					}
+				/>
+			)}
+		</SessionsDataProvider>
+	);
+}
+export const EntryWithoutCircle: Story = {
+	render: (args) => <EntryPreview args={args} circle={false} />
+};
+export const EntryWithCircle: Story = {
+	render: (args) => <EntryPreview args={args} circle />,
+	play: async () => {
+		const choice = await body().findByRole('radio', {
+			name: 'Gesprächskreis'
+		});
+		await userEvent.click(choice);
+		await expect(choice).toHaveAttribute('aria-checked', 'true');
+	}
+};
+export const CircleFromEntry: Story = {
+	render: (args) => <EntryPreview args={args} circle />,
+	play: async () => {
+		await userEvent.click(
+			await body().findByRole('radio', { name: 'Gesprächskreis' })
+		);
+		await userEvent.click(
+			await body().findByRole('button', { name: 'Weiter' })
+		);
+		await expect(
+			await body().findByRole('button', { name: /Erstellen/i })
+		).toBeVisible();
+	}
 };

@@ -8,6 +8,7 @@ import {
 	useContext,
 	useCallback,
 	useMemo,
+	useRef,
 	useSyncExternalStore,
 	FormEvent
 } from 'react';
@@ -105,6 +106,10 @@ import ArrowBackRoundedIcon from '@mui/icons-material/ArrowBackRounded';
 import ArrowForwardRoundedIcon from '@mui/icons-material/ArrowForwardRounded';
 import { RegistrationSelectionChips } from './selectionChips/RegistrationSelectionChips';
 import { buildRegistrationSelectionChips } from './selectionChips/buildRegistrationSelectionChips';
+import {
+	rememberGroupInviteJoin,
+	type GroupInviteConsent
+} from '../groupChat/waitingAdmission/groupInviteJoinIntent';
 import { GroupInviteEntry } from './groupInviteEntry/GroupInviteEntry';
 import { useGroupInviteGuestAccountMode } from './groupInviteEntry/useGroupInviteGuestAccountMode';
 import { useGroupJoinHandoverCopy } from '../groupChat/groupJoinHandoverCopy';
@@ -312,10 +317,13 @@ export const Registration = () => {
 	});
 	/* Someone joining the group through the steps sees the group's words
 	   while the registration runs, not the counselling enquiry's (#1499). */
-	const groupJoinHandoverCopy = useGroupJoinHandoverCopy();
+	const groupJoinHandoverCopy = useGroupJoinHandoverCopy(
+		inviteEntry === 'entry'
+	);
 	/* The entry opens on 0a (temporary join); "Konto anlegen" leads to 0b. */
 	const [inviteWithAccount, setInviteWithAccount] = useState<boolean>(false);
 	const [inviteRefused, setInviteRefused] = useState<boolean>(false);
+	const [inviteRetry, setInviteRetry] = useState(false);
 	/* The minted password is never shown, so nobody can log in again once the
 	   browser is closed; the backend deletes such an account later
 	   (ORISO-UserService#1001). */
@@ -324,10 +332,11 @@ export const Registration = () => {
 		(circleGuestChooses && !inviteWithAccount);
 	const joinsTemporarily =
 		inviteEntry === 'entry' ? entryTemporary : temporaryJoin;
-	const toggleInviteWithAccount = useCallback(
-		() => setInviteWithAccount((withAccount) => !withAccount),
-		[]
-	);
+	const toggleInviteWithAccount = useCallback(() => {
+		if (isRegistrationSubmitting()) return;
+		setInviteRetry(false);
+		setInviteWithAccount((withAccount) => !withAccount);
+	}, []);
 
 	const checkForStepsWithMissingMandatoryFields =
 		useCallback((): number[] => {
@@ -717,9 +726,10 @@ export const Registration = () => {
 		registrationData?.mainTopic?.id
 	]);
 
+	const inviteConsentRef = useRef<GroupInviteConsent | undefined>(undefined);
 	const onRegisterClick = useCallback(() => {
 		// Prevent multiple clicks
-		if (isRegistering) {
+		if (isRegistrationSubmitting()) {
 			return;
 		}
 
@@ -738,7 +748,16 @@ export const Registration = () => {
 		rememberHandoverGroupJoin(Boolean(groupJoin));
 		/* Everything after a login that worked — the first one after the
 		   registration or a repeated one (#1941). */
+		const awaitingLogin = getTemporaryAccountAwaitingLogin();
+		const acceptedPolicy =
+			awaitingLogin?.groupInviteConsent ?? inviteConsentRef.current;
 		const enterApp = async () => {
+			if (
+				groupJoin &&
+				acceptedPolicy &&
+				acceptedPolicy.agencyId === mergedData.agency?.id
+			)
+				rememberGroupInviteJoin(groupJoin.chatId, acceptedPolicy);
 			markHandoverMilestone('signedIn');
 			/* Best-effort, every one of them: Web Storage throws when
 			   it is disabled or full (Safari's private mode is the
@@ -774,13 +793,13 @@ export const Registration = () => {
 		   (#1941): only the login is tried again, with the credentials the
 		   account was created with. Registering again would make a second
 		   account for the same person. */
-		const awaitingLogin = getTemporaryAccountAwaitingLogin();
 		if (awaitingLogin) {
 			resetHandoverProgress();
 			markRegistrationSubmitting();
 			markHandoverMilestone('account');
 			autoLoginWithDeadline({
-				...awaitingLogin,
+				username: awaitingLogin.username,
+				password: awaitingLogin.password,
 				tenantData: tenant
 			}).then(
 				() => {
@@ -896,7 +915,8 @@ export const Registration = () => {
 							   login again instead. */
 							setTemporaryAccountAwaitingLogin({
 								username: data.username || '',
-								password: data.password || ''
+								password: data.password || '',
+								groupInviteConsent: acceptedPolicy
 							});
 							clearRegistrationSubmitting();
 							resetHandoverProgress();
@@ -917,6 +937,7 @@ export const Registration = () => {
 						setInviteRefused(true);
 						return;
 					}
+					if (groupJoin) setInviteRetry(true);
 					addNotification({
 						notificationType: NOTIFICATION_TYPE_ERROR,
 						title: t('registration.errors.ups.title'),
@@ -944,7 +965,6 @@ export const Registration = () => {
 		addNotification,
 		t,
 		locale,
-		isRegistering,
 		availableSteps,
 		registrationConsultingType,
 		location.search,
@@ -953,6 +973,13 @@ export const Registration = () => {
 		joinsTemporarily,
 		inviteLinkIncomplete
 	]);
+
+	const submitGroupInvite = (consent?: GroupInviteConsent) => {
+		if (isRegistrationSubmitting()) return;
+		setInviteRetry(false);
+		inviteConsentRef.current = consent;
+		onRegisterClick();
+	};
 
 	const handleSubmit = useCallback(
 		(e: FormEvent<HTMLFormElement>) => {
@@ -1058,7 +1085,8 @@ export const Registration = () => {
 					circleGuestChooses ? toggleInviteWithAccount : undefined
 				}
 				onChange={setStepData}
-				onJoin={onRegisterClick}
+				onJoin={submitGroupInvite}
+				joinState={inviteRetry ? 'retry' : undefined}
 				joinDisabled={Boolean(disabledNextButton) || isRegistering}
 				busy={isRegistering}
 				agencyName={urlParamsAgency?.name}

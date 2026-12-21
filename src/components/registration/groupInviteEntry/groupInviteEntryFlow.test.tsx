@@ -28,11 +28,21 @@ import { GlobalComponentContext } from '../../../globalState/provider/GlobalComp
 import { UrlParamsContext } from '../../../globalState/provider/UrlParamsProvider';
 import { INVITE_LOGIN_STATE } from './groupInviteEntryState';
 import {
+	readGroupInviteJoin,
+	type GroupInviteConsent
+} from '../../groupChat/waitingAdmission/groupInviteJoinIntent';
+import {
 	clearRegistrationSubmitting,
 	setTemporaryAccountAwaitingLogin
 } from '../registrationSubmission';
 
 vi.mock('lottie-react', () => ({ default: () => null }));
+vi.mock('../../sessionCookie/currentAuthSubject', () => ({
+	getCurrentAuthSubject: () => 'synthetic-guest'
+}));
+
+const invitePolicy = { agencyId: 19, binding: 'current-policy' };
+let showFixtureConsent = false;
 
 /* The layout is captured, not drawn: what matters is what the entry asks of it
    (login link keeps the invite, no stepper, footer actions). */
@@ -51,16 +61,34 @@ vi.mock('../../stageLayout/StageLayout', () => ({
 vi.mock('../accountData/AccountData', () => ({
 	AccountData: ({
 		entry,
-		temporary
+		temporary,
+		onGroupConsent
 	}: {
 		entry?: string;
 		temporary?: boolean;
+		onGroupConsent?: (consent: GroupInviteConsent | null) => void;
 	}) => (
 		<div
 			data-testid="account-data"
 			data-entry={entry}
 			data-temporary={String(temporary)}
-		/>
+		>
+			{showFixtureConsent && (
+				<label>
+					Datenschutz bestätigen
+					<input
+						type="checkbox"
+						onChange={(event) =>
+							onGroupConsent?.(
+								event.currentTarget.checked
+									? invitePolicy
+									: null
+							)
+						}
+					/>
+				</label>
+			)}
+		</div>
 	)
 }));
 
@@ -212,6 +240,7 @@ const secondary = () => screen.getByTestId('registration-footer-secondary');
 const lastStage = () => stageProps[stageProps.length - 1];
 
 beforeEach(() => {
+	showFixtureConsent = false;
 	stepPick = null;
 	circleMode = 'GUEST_CHOOSES';
 	apiGetGroupInviteContext.mockClear();
@@ -242,7 +271,7 @@ describe('newcomer entry for a self-help group link', () => {
 		const account = screen.getByTestId('account-data');
 		expect(account.dataset.entry).toBe('link');
 		expect(account.dataset.temporary).toBe('true');
-		expect(primary().textContent).toBe('Der Gruppe beitreten');
+		expect(primary().textContent).toContain('Der Gruppe beitreten');
 		expect(secondary().textContent).toBe('Konto anlegen');
 		expect(screen.queryByTestId('step-body')).toBeNull();
 		expect(
@@ -316,6 +345,26 @@ describe('newcomer entry for a self-help group link', () => {
 		expect(body.agencyId).toBe('19');
 		expect(body.mainTopicId).toBe('17');
 		expect(redirectToApp).toHaveBeenCalledWith('19', { sessionId: '211' });
+	});
+
+	it('carries the one accepted circle policy across the final submit', async () => {
+		showFixtureConsent = true;
+		renderAt('?gcid=19&aid=19');
+
+		fireEvent.click(
+			screen.getByRole('checkbox', { name: 'Datenschutz bestätigen' })
+		);
+		expect(readGroupInviteJoin(19)).toBeNull();
+
+		fireEvent.click(primary());
+		await waitFor(() =>
+			expect(redirectToApp).toHaveBeenCalledWith('19', {
+				sessionId: '211'
+			})
+		);
+
+		expect(apiPostRegistration).toHaveBeenCalledTimes(1);
+		expect(readGroupInviteJoin(19)).toEqual(invitePolicy);
 	});
 
 	it('joining names the group, so the registration opens no counselling enquiry', async () => {
@@ -769,7 +818,8 @@ describe('a temporary join whose sign-in fails after the account exists (#1941)'
 		expect(
 			screen.queryByTestId('registration-footer-secondary')
 		).toBeNull();
-		expect(primary().textContent).toBe('Der Gruppe beitreten');
+		expect(primary().textContent).toContain('Erneut versuchen');
+		expect(primary().getAttribute('data-cy-state')).toBe('retry');
 	});
 
 	it('the next press only signs in, with the same credentials, and enters the group', async () => {
@@ -864,7 +914,7 @@ describe('UserService#1662: the Gesprächskreis entry follows the circle’s gue
 
 		const account = await screen.findByTestId('account-data');
 		expect(account.dataset.temporary).toBe('true');
-		expect(primary().textContent).toBe('Der Gruppe beitreten');
+		expect(primary().textContent).toContain('Der Gruppe beitreten');
 		expect(
 			screen.queryByTestId('registration-footer-secondary')
 		).toBeNull();
