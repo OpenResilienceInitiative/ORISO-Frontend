@@ -34,8 +34,18 @@ vi.mock('../../services/CallManager', () => ({
 vi.mock('../../services/chatTransportService', () => ({
 	chatTransportService: {
 		getMyMatrixRoomMembership: vi.fn(),
-		onMatrixRoomLifecycle: vi.fn()
+		onMatrixRoomLifecycle: vi.fn(),
+		onMatrixInitialSync: vi.fn()
 	}
+}));
+let onClientChange: (() => void) | undefined;
+vi.mock('../../services/matrixClientRegistry', () => ({
+	getMatrixClientService: () => ({
+		onClientChange: (listener: () => void) => {
+			onClientChange = listener;
+			return () => undefined;
+		}
+	})
 }));
 vi.mock('../knockWaitDialog/KnockWaitDialog', () => ({
 	KnockWaitDialog: () => null
@@ -84,6 +94,10 @@ const join = async () => {
 
 beforeEach(() => {
 	vi.clearAllMocks();
+	onClientChange = undefined;
+	vi.mocked(chatTransportService.onMatrixInitialSync).mockReturnValue(
+		() => undefined
+	);
 	vi.mocked(callManager.joinSharedCall).mockResolvedValue('joined');
 	vi.mocked(callManager.getCurrentCall).mockReturnValue(inCall);
 	vi.mocked(callManager.subscribe).mockImplementation((listener) => {
@@ -158,6 +172,62 @@ it("does not ask the server after the guest's own hang-up", async () => {
 	act(() => onRoom({ type: 'myMembership', membership: 'leave' }));
 
 	await screen.findByText('calls.share.openConversations');
+	expect(apiJoinSharedCall).toHaveBeenCalledTimes(1);
+	expect(screen.queryByText('calls.share.removedFromCall')).toBeNull();
+});
+
+/*
+ * Review of #3057: the room watch reports changes only. A removal that
+ * landed between joining and attaching the watch is read once on attach.
+ */
+it('notices a removal that landed before the room watch attached', async () => {
+	vi.mocked(chatTransportService.getMyMatrixRoomMembership).mockReturnValue(
+		'leave'
+	);
+	vi.mocked(apiJoinSharedCall).mockRejectedValueOnce(
+		new Response(null, { status: 403 })
+	);
+
+	render(<SharedCallGuest token="link" modality="video" />);
+
+	await screen.findByText('calls.share.removedFromCall');
+	expect(callManager.leaveCall).toHaveBeenCalledTimes(1);
+});
+
+/* Review of #3057: a token refresh replaces the client and its listeners. */
+it('attaches the room watch again when the Matrix client is replaced', async () => {
+	await join();
+	expect(chatTransportService.onMatrixRoomLifecycle).toHaveBeenCalledTimes(1);
+
+	act(() => onClientChange?.());
+
+	await waitFor(() =>
+		expect(
+			chatTransportService.onMatrixRoomLifecycle
+		).toHaveBeenCalledTimes(2)
+	);
+	// The new watch works: a removal reaching it is still told apart.
+	vi.mocked(apiJoinSharedCall).mockRejectedValueOnce(
+		new Response(null, { status: 403 })
+	);
+	act(() => onRoom({ type: 'myMembership', membership: 'leave' }));
+	await screen.findByText('calls.share.removedFromCall');
+});
+
+it('waits for the first sync of a refreshed client before judging membership', async () => {
+	await join();
+	// A fresh client does not know the room yet: unknown, not "left".
+	vi.mocked(chatTransportService.getMyMatrixRoomMembership).mockReturnValue(
+		null
+	);
+
+	act(() => onClientChange?.());
+
+	await waitFor(() =>
+		expect(chatTransportService.onMatrixInitialSync).toHaveBeenCalledTimes(
+			1
+		)
+	);
 	expect(apiJoinSharedCall).toHaveBeenCalledTimes(1);
 	expect(screen.queryByText('calls.share.removedFromCall')).toBeNull();
 });

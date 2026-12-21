@@ -35,6 +35,21 @@ export const CallShareGuests = ({ guests, onRemove }: CallShareGuestsProps) => {
 	useEffect(() => {
 		if (asking) confirmButton.current?.focus();
 	}, [asking]);
+	/*
+	 * Closing the question takes the focused buttons away. Focus goes back
+	 * to that guest's "Entfernen" after "Abbrechen" or a failure, and to
+	 * the status line after a removal: that guest's row is about to go.
+	 */
+	const rowButtons = useRef(new Map<string, HTMLButtonElement>());
+	const statusLine = useRef<HTMLOutputElement>(null);
+	const focusNext = useRef<{ row: string } | 'status' | null>(null);
+	useEffect(() => {
+		const next = focusNext.current;
+		if (!next || asking) return;
+		focusNext.current = null;
+		if (next === 'status') statusLine.current?.focus();
+		else (rowButtons.current.get(next.row) ?? statusLine.current)?.focus();
+	});
 
 	if (guests.length === 0 && !status) return null;
 
@@ -48,8 +63,10 @@ export const CallShareGuests = ({ guests, onRemove }: CallShareGuestsProps) => {
 		setStatus(null);
 		try {
 			await onRemove(guest);
+			focusNext.current = 'status';
 			setStatus({ kind: 'removed', name });
 		} catch {
+			focusNext.current = { row: guest.matrixUserId };
 			setStatus({ kind: 'failed', name });
 		} finally {
 			setRemoving(null);
@@ -90,7 +107,12 @@ export const CallShareGuests = ({ guests, onRemove }: CallShareGuestsProps) => {
 											type="button"
 											className="callShare__tonal"
 											disabled={busy}
-											onClick={() => setAsking(null)}
+											onClick={() => {
+												focusNext.current = {
+													row: guest.matrixUserId
+												};
+												setAsking(null);
+											}}
 										>
 											{t('calls.share.guests.cancel')}
 										</button>
@@ -117,6 +139,17 @@ export const CallShareGuests = ({ guests, onRemove }: CallShareGuestsProps) => {
 									<button
 										type="button"
 										className="callShare__guestRemove"
+										ref={(node) => {
+											if (node)
+												rowButtons.current.set(
+													guest.matrixUserId,
+													node
+												);
+											else
+												rowButtons.current.delete(
+													guest.matrixUserId
+												);
+										}}
 										aria-label={t(
 											'calls.share.guests.removeNamed',
 											{ name }
@@ -138,7 +171,11 @@ export const CallShareGuests = ({ guests, onRemove }: CallShareGuestsProps) => {
 					);
 				})}
 			</ul>
-			<output className="callShare__status">
+			<output
+				className="callShare__status"
+				ref={statusLine}
+				tabIndex={-1}
+			>
 				{status
 					? t(
 							status.kind === 'removed'

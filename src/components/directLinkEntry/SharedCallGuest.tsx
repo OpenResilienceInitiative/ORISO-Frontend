@@ -14,6 +14,7 @@ import {
 import { UserDataContext } from '../../globalState/context/UserDataContext';
 import { callManager } from '../../services/CallManager';
 import { chatTransportService } from '../../services/chatTransportService';
+import { getMatrixClientService } from '../../services/matrixClientRegistry';
 import { ownAskerAvatar } from '../../utils/avatarChoice';
 import {
 	type DeviceChoice,
@@ -236,6 +237,17 @@ export const SharedCallGuest = ({
 			mounted.current = false;
 		};
 	}, []);
+	/*
+	 * A token refresh replaces the Matrix client and its listeners go with
+	 * it; the room watch below re-attaches (as `useLeaveCallWhenRemoved`).
+	 */
+	const [clientGeneration, setClientGeneration] = useState(0);
+	useEffect(() => {
+		const unsubscribe = getMatrixClientService()?.onClientChange?.(() =>
+			setClientGeneration((generation) => generation + 1)
+		);
+		return () => unsubscribe?.();
+	}, []);
 	useEffect(() => {
 		if (!joinedCallId || !joinedCallRoomId) return;
 		let asked = false;
@@ -285,24 +297,43 @@ export const SharedCallGuest = ({
 				else setEntry({ state: 'closed' });
 			}
 		});
+		// Still in the call here: only then is a lost room a removal.
+		const inCall = () => {
+			const current = callManager.getCurrentCall();
+			return (
+				current?.callId === joinedCallId &&
+				current.state !== 'left' &&
+				current.state !== 'ended'
+			);
+		};
 		const stopRoom = chatTransportService.onMatrixRoomLifecycle(
 			joinedCallRoomId,
 			(change) => {
-				if (change.type !== 'myMembership') return;
-				const current = callManager.getCurrentCall();
-				if (
-					current?.callId === joinedCallId &&
-					current.state !== 'left' &&
-					current.state !== 'ended'
-				)
-					dropped();
+				if (change.type === 'myMembership' && inCall()) dropped();
 			}
 		);
+		/*
+		 * The watch reports changes only. A removal that landed before it
+		 * attached (right after joining, or on a refreshed client) is read
+		 * here, or once the refreshed client has finished its first sync.
+		 */
+		const checkCurrent = (): boolean => {
+			const known =
+				chatTransportService.getMyMatrixRoomMembership(
+					joinedCallRoomId
+				) !== null;
+			if (known && outOfRoom() && inCall()) dropped();
+			return known;
+		};
+		const stopWaiting = checkCurrent()
+			? undefined
+			: chatTransportService.onMatrixInitialSync(checkCurrent);
 		return () => {
 			stopCall?.();
 			stopRoom?.();
+			stopWaiting?.();
 		};
-	}, [joinedCallId, joinedCallRoomId, token]);
+	}, [joinedCallId, joinedCallRoomId, token, clientGeneration]);
 
 	if (entry.state === 'opening') return <Loading layout="page" />;
 	if (entry.state === 'knock') {

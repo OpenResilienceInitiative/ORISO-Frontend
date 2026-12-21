@@ -121,3 +121,59 @@ it('sends one request however often the button is pressed', async () => {
 	finish();
 	await screen.findByText('calls.share.guests.removed');
 });
+
+/* Review of #3057: closing the question must not drop keyboard focus. */
+it('returns focus to that guest\'s button after "Abbrechen"', async () => {
+	render(<CallShareGuests guests={[otter, nameless]} onRemove={vi.fn()} />);
+	const [, second] = screen.getAllByRole('button', {
+		name: 'calls.share.guests.removeNamed'
+	});
+
+	await userEvent.click(second);
+	await userEvent.click(
+		screen.getByRole('button', { name: 'calls.share.guests.cancel' })
+	);
+
+	expect(document.activeElement).toBe(
+		screen.getAllByRole('button', {
+			name: 'calls.share.guests.removeNamed'
+		})[1]
+	);
+});
+
+it("returns focus to that guest's button when removing failed", async () => {
+	const onRemove = vi.fn().mockRejectedValue(new Error('NO_MATCH'));
+	render(<CallShareGuests guests={[otter]} onRemove={onRemove} />);
+
+	await userEvent.click(
+		screen.getByRole('button', { name: 'calls.share.guests.removeNamed' })
+	);
+	await userEvent.click(
+		screen.getByRole('button', { name: 'calls.share.guests.remove' })
+	);
+	await screen.findByText('calls.share.guests.failed');
+
+	expect(document.activeElement).toBe(
+		screen.getByRole('button', { name: 'calls.share.guests.removeNamed' })
+	);
+});
+
+it('moves focus to the status line after a removal, and keeps it when the row goes', async () => {
+	const onRemove = vi.fn().mockResolvedValue(undefined);
+	const { rerender } = render(
+		<CallShareGuests guests={[otter]} onRemove={onRemove} />
+	);
+
+	await userEvent.click(
+		screen.getByRole('button', { name: 'calls.share.guests.removeNamed' })
+	);
+	await userEvent.click(
+		screen.getByRole('button', { name: 'calls.share.guests.remove' })
+	);
+	const status = await screen.findByRole('status');
+	await screen.findByText('calls.share.guests.removed');
+	expect(document.activeElement).toBe(status);
+
+	rerender(<CallShareGuests guests={[]} onRemove={onRemove} />);
+	expect(document.activeElement).toBe(screen.getByRole('status'));
+});

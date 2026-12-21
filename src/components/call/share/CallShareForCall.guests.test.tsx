@@ -24,6 +24,7 @@ vi.mock('../../../api/apiCallShareLink', () => ({
 vi.mock('../../../services/chatTransportService', () => ({
 	chatTransportService: {
 		loadMatrixRoomMembers: vi.fn(),
+		getMatrixRoom: vi.fn(),
 		onMatrixRoomMembers: vi.fn(),
 		getMyMatrixUserId: vi.fn(() => '@counsellor:x')
 	}
@@ -47,6 +48,8 @@ const conversation = [
 	member('@asker:x', 'Ratsuchende')
 ];
 let callRoom = [...conversation, member('@guest:x', 'Blauer Otter')];
+/** Rooms whose full membership the client has: the others are partial. */
+let complete = new Set(['!call:x', '!chat:x']);
 const watchers = new Map<string, () => void>();
 
 const openPanel = async () => {
@@ -59,10 +62,18 @@ beforeEach(() => {
 	vi.clearAllMocks();
 	watchers.clear();
 	callRoom = [...conversation, member('@guest:x', 'Blauer Otter')];
+	complete = new Set(['!call:x', '!chat:x']);
 	vi.mocked(apiCreateCallShareLink).mockResolvedValue(link);
 	vi.mocked(apiRemoveCallShareGuest).mockResolvedValue(undefined);
-	vi.mocked(chatTransportService.loadMatrixRoomMembers).mockImplementation(
-		async (room) => (room === '!call:x' ? callRoom : conversation)
+	vi.mocked(chatTransportService.loadMatrixRoomMembers).mockResolvedValue([]);
+	vi.mocked(chatTransportService.getMatrixRoom).mockImplementation(
+		(room) =>
+			({
+				membersLoaded: () => complete.has(room),
+				getMembers: () => (room === '!call:x' ? callRoom : conversation)
+			}) as unknown as ReturnType<
+				typeof chatTransportService.getMatrixRoom
+			>
 	);
 	vi.mocked(chatTransportService.onMatrixRoomMembers).mockImplementation(
 		(room, listener) => {
@@ -128,4 +139,41 @@ it('has no guest list for a call that runs in the conversation room', async () =
 	await screen.findByRole('switch', { name: 'calls.share.knock.label' });
 	expect(screen.queryByTestId('call-share-guests')).toBeNull();
 	expect(chatTransportService.loadMatrixRoomMembers).not.toHaveBeenCalled();
+});
+
+/*
+ * Review of #3057: a partly known room lies in both directions. Here the
+ * conversation's members are not loaded, so its advice seeker would look
+ * like a guest; nothing is listed until both rooms are known in full.
+ */
+it('lists nobody while a room is only partly known, then lists the guests', async () => {
+	vi.useFakeTimers({ shouldAdvanceTime: true });
+	try {
+		complete = new Set(['!call:x']);
+		render(
+			<CallShareForCall
+				sourceRoomId="!chat:x"
+				callId="c1"
+				layout="desktop"
+				mediaRoomId="!call:x"
+			/>
+		);
+		await openPanel();
+		await screen.findByRole('switch', { name: 'calls.share.knock.label' });
+		expect(screen.queryByTestId('call-share-guests')).toBeNull();
+
+		// The load is tried again with backoff; this time it completes.
+		complete = new Set(['!call:x', '!chat:x']);
+		await act(() => vi.advanceTimersByTimeAsync(600));
+
+		expect(await screen.findByText('Blauer Otter')).toBeTruthy();
+		expect(screen.queryByText('Ratsuchende')).toBeNull();
+		expect(
+			vi
+				.mocked(chatTransportService.loadMatrixRoomMembers)
+				.mock.calls.filter(([room]) => room === '!chat:x').length
+		).toBeGreaterThan(1);
+	} finally {
+		vi.useRealTimers();
+	}
 });

@@ -1,22 +1,28 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useReducer } from 'react';
+import { useLoadRoomMembers } from '../../../hooks/useLoadRoomMembers';
 import { chatTransportService } from '../../../services/chatTransportService';
-import { callGuestsOf, type CallGuest } from './callGuests';
+import {
+	callGuestsOf,
+	type CallGuest,
+	type CallRoomMember
+} from './callGuests';
 
-const NO_GUESTS: CallGuest[] = [];
+const NO_GUESTS: readonly CallGuest[] = [];
 
-const same = (left: readonly CallGuest[], right: readonly CallGuest[]) =>
-	left.length === right.length &&
-	left.every(
-		(guest, index) =>
-			guest.matrixUserId === right[index].matrixUserId &&
-			guest.name === right[index].name
-	);
+const membersOf = (roomId: string): CallRoomMember[] =>
+	chatTransportService.getMatrixRoom(roomId)?.getMembers?.() ?? [];
 
 /**
  * The guests of a running call, kept current from the counsellor's own
  * Matrix client (#1052): who is in the call's room but not in its
- * conversation. Re-read whenever either room's membership changes; both
- * lists are loaded in full first, since the client syncs members lazily.
+ * conversation. Re-read whenever either room's membership changes.
+ *
+ * The client syncs members lazily, so a partly known room would lie in both
+ * directions: a guest missing from the call room has no "Entfernen", and a
+ * member missing from the conversation looks like a guest. The list is
+ * therefore empty until BOTH rooms are known in full (`useLoadRoomMembers`
+ * loads them, retries with backoff and starts over on a replaced client),
+ * and stays empty when a load gave up: no list rather than a wrong one.
  *
  * Empty without a call room of its own (`mediaRoomId`).
  */
@@ -25,53 +31,49 @@ export const useCallGuests = (
 	mediaRoomId: string | null | undefined,
 	clientGeneration = 0
 ): readonly CallGuest[] => {
-	// Kept with the rooms it was read for: another call starts empty.
-	const [read, setRead] = useState<{
-		rooms: string;
-		guests: readonly CallGuest[];
-	} | null>(null);
-	const rooms =
-		conversationRoomId && mediaRoomId
-			? `${mediaRoomId}\n${conversationRoomId}`
-			: null;
+	const callRoom = useLoadRoomMembers(mediaRoomId);
+	const conversationRoom = useLoadRoomMembers(
+		mediaRoomId ? conversationRoomId : null
+	);
+	const complete = callRoom === 'loaded' && conversationRoom === 'loaded';
+	const [membership, membershipChanged] = useReducer(
+		(count: number) => count + 1,
+		0
+	);
 
 	useEffect(() => {
-		if (!conversationRoomId || !mediaRoomId || !rooms) return undefined;
-		let active = true;
-		// Only the latest read may answer: an older one can finish later.
-		let latest = 0;
-		const load = async () => {
-			const turn = ++latest;
-			const [callMembers, conversationMembers] = await Promise.all([
-				chatTransportService.loadMatrixRoomMembers(mediaRoomId),
-				chatTransportService.loadMatrixRoomMembers(conversationRoomId)
-			]);
-			if (!active || turn !== latest) return;
-			const next = callGuestsOf({
-				callMembers,
-				conversationMembers,
-				ownUserId: chatTransportService.getMyMatrixUserId()
-			});
-			setRead((current) =>
-				current?.rooms === rooms && same(current.guests, next)
-					? current
-					: { rooms, guests: next }
-			);
-		};
-		const refresh = () => void load().catch(() => undefined);
+		if (!conversationRoomId || !mediaRoomId || !complete) return undefined;
 		const stops = [
-			chatTransportService.onMatrixRoomMembers(mediaRoomId, refresh),
+			chatTransportService.onMatrixRoomMembers(
+				mediaRoomId,
+				membershipChanged
+			),
 			chatTransportService.onMatrixRoomMembers(
 				conversationRoomId,
-				refresh
+				membershipChanged
 			)
 		];
-		refresh();
-		return () => {
-			active = false;
-			stops.forEach((stop) => stop?.());
-		};
-	}, [conversationRoomId, mediaRoomId, rooms, clientGeneration]);
+		return () => stops.forEach((stop) => stop?.());
+	}, [conversationRoomId, mediaRoomId, complete, clientGeneration]);
 
-	return read && read.rooms === rooms ? read.guests : NO_GUESTS;
+	return useMemo(
+		() =>
+			conversationRoomId && mediaRoomId && complete
+				? callGuestsOf({
+						callMembers: membersOf(mediaRoomId),
+						conversationMembers: membersOf(conversationRoomId),
+						ownUserId: chatTransportService.getMyMatrixUserId()
+					})
+				: NO_GUESTS,
+		// `membership` and `clientGeneration` are the re-read signals: the
+		// member lists live in the Matrix client, outside React.
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+		[
+			conversationRoomId,
+			mediaRoomId,
+			complete,
+			membership,
+			clientGeneration
+		]
+	);
 };
