@@ -242,6 +242,7 @@ import { useLiveNow } from './useLiveNow';
 import '../sessionsList/sessionsList.styles.scss';
 import { pageSoonAlarm } from './SoonAlarmBadge';
 import './calendar.styles.scss';
+import { SplitButton } from '../splitButton/SplitButton';
 import { calendarLocale } from './calendarLocale';
 
 export type { CalendarViewName } from './calendarViews';
@@ -912,6 +913,8 @@ export const CalendarPage = ({
 	);
 	const stageRef = useRef<HTMLDivElement>(null);
 	const peopleRef = useRef<HTMLDivElement>(null);
+	const viewSplitRef = useRef<HTMLDivElement>(null);
+	const todaySplitRef = useRef<HTMLDivElement>(null);
 	const [stageWidth, setStageWidth] = useState(0);
 
 	useEffect(() => {
@@ -2832,9 +2835,15 @@ export const CalendarPage = ({
 	}
 
 	const openAt =
-		(type: 'settings' | 'view' | 'jump' | 'people') =>
+		(type: 'settings' | 'people') =>
 		(event: React.MouseEvent<HTMLElement>) =>
 			setMenu({ type, anchor: event.currentTarget });
+
+	// The SplitButtons anchor their menu to the whole control.
+	const openView = () =>
+		setMenu({ type: 'view', anchor: viewSplitRef.current });
+	const openJump = () =>
+		setMenu({ type: 'jump', anchor: todaySplitRef.current });
 
 	// --- Header ---
 	const viewSwitch =
@@ -2862,28 +2871,27 @@ export const CalendarPage = ({
 				))}
 			</div>
 		) : (
-			// A white pill: the view's icon, its name and ▾ (prototype v17);
-			// on the phone and the tablet the icon alone.
-			<button
-				type="button"
-				className="calendarStage__viewButton"
-				aria-haspopup="menu"
-				aria-expanded={menu?.type === 'view'}
-				aria-label={t('calendar.viewMenu', {
+			// The canonical SplitButton (FE#2926): the view's icon and name,
+			// then ▾; both segments open the view menu. On the phone and the
+			// tablet the icon alone.
+			<SplitButton
+				ref={viewSplitRef}
+				className="calendarStage__viewSplit"
+				size="compact"
+				icon={VIEW_ICON[view]}
+				label={t(`calendar.views.${view}`)}
+				mainLabel={t('calendar.viewMenu', {
 					view: t(`calendar.views.${view}`)
 				})}
-				onClick={openAt('view')}
-				data-cy="calendar-view-menu"
-				data-tour-target="calendar-view-switch"
-			>
-				<span className="calendarStage__viewIcon" aria-hidden="true">
-					{VIEW_ICON[view]}
-				</span>
-				<span className="calendarStage__viewLabel">
-					{t(`calendar.views.${view}`)}
-				</span>
-				<ArrowDropDownIcon fontSize="small" aria-hidden />
-			</button>
+				onClick={openView}
+				onToggleMenu={openView}
+				open={menu?.type === 'view'}
+				menuLabel={t('calendar.viewSwitch')}
+				menuPopup="menu"
+				mainDataCy="calendar-view-menu"
+				trailingDataCy="calendar-view-chevron"
+				tourTarget="calendar-view-switch"
+			/>
 		);
 
 	// "Meine Termine", or "Termine" once colleagues are shown; with "ich"
@@ -3002,8 +3010,8 @@ export const CalendarPage = ({
 		</header>
 	);
 
-	// The date bar: a filled pill (‹ · Heute ▾ · ›) with "Heute" in light
-	// pink, the range title, then − and + (prototype v17).
+	// The date bar: ‹ · Heute ▾ · ›, the range title, then − and +
+	// (prototype v17; ORISO controls since FE#2926).
 	const toolbar = (
 		<div className="calendarStage__toolbar">
 			<div className="calendarStage__nav" role="group">
@@ -3020,29 +3028,21 @@ export const CalendarPage = ({
 						</button>
 					</QuickTip>
 				)}
-				<span className="calendarStage__todayPair">
-					<button
-						type="button"
-						className="calendarStage__today"
-						onClick={() => goTo(now)}
-						data-cy="calendar-today"
-					>
-						{t('calendar.today')}
-					</button>
-					<QuickTip title={t('calendar.jump.label')}>
-						<button
-							type="button"
-							className="calendarStage__jump"
-							aria-label={t('calendar.jump.label')}
-							aria-haspopup="dialog"
-							aria-expanded={menu?.type === 'jump'}
-							onClick={openAt('jump')}
-							data-cy="calendar-jump"
-						>
-							<ArrowDropDownIcon fontSize="small" />
-						</button>
-					</QuickTip>
-				</span>
+				{/* "Heute" jumps to today, ▾ opens "Zum Datum springen". */}
+				<SplitButton
+					ref={todaySplitRef}
+					className="calendarStage__todaySplit"
+					size="compact"
+					label={t('calendar.today')}
+					onClick={() => goTo(now)}
+					onToggleMenu={openJump}
+					open={menu?.type === 'jump'}
+					mainOpensMenu={false}
+					menuLabel={t('calendar.jump.label')}
+					menuRole="dialog"
+					mainDataCy="calendar-today"
+					trailingDataCy="calendar-jump"
+				/>
 				{!gridPager && (
 					<QuickTip title={t('calendar.next')}>
 						<button
