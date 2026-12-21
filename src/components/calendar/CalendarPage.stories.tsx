@@ -2570,7 +2570,10 @@ export const PhoneTouchTargets: Story = {
 			'calendar-grid-previous',
 			'calendar-grid-next',
 			'calendar-jump',
-			'calendar-today'
+			'calendar-today',
+			// The view switch's two segments are separate targets (#2926).
+			'calendar-view-menu',
+			'calendar-view-chevron'
 		]) {
 			const el = canvasElement.querySelector(`[data-cy="${id}"]`);
 			await expect({ id, h: tall(el) >= 44, w: wide(el) >= 44 }).toEqual({

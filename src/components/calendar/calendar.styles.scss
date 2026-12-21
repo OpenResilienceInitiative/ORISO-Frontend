@@ -2704,14 +2704,16 @@ $cal-control-icon: $grid-base * 2.5;
 		height: $cal-control-touch-height;
 	}
 
-	// The phone's date row is tight: the view's icon alone in a 40 px wide
-	// segment, its ▾ as wide as the control is high.
+	// The phone's date row is tight: the view's icon alone in its segment,
+	// its ▾ as wide as the control is high. Each segment is its own touch
+	// target, so neither goes below 44 px (test finding C25, #2926).
 	.calendarStage__viewSplit .splitButton__main {
-		padding: 0 $grid-base * 1.25;
+		min-width: $cal-control-touch-height;
+		padding: 0 $grid-base;
 	}
 
 	.calendarStage__viewSplit .splitButton__trailing {
-		width: $cal-control-height;
+		width: $cal-control-touch-height;
 	}
 
 	.calendarStage__avatars .calendarStage__avatar {
