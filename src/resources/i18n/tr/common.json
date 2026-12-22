@@ -300,6 +300,7 @@
 				"format": "Bu dosya biçimine izin verilmiyor. jpg, png, pdf, docx, xlsx, webm, ogg ve mp3 kullanılabilir.",
 				"serverTooLarge": "Sunucu bu dosyayı çok büyük olduğu için reddetti. Dosya ve metin burada kalır.",
 				"network": "Bağlantı kesildi. Dosya ve metin burada kalır.",
+				"rateLimited": "Kısa sürede çok fazla dosya gönderildi. Bir dakika sonra yeniden gönderilebilir. Dosya ve metin burada kalır.",
 				"service": "Hizmet şu anda kullanılamıyor. Dosya ve metin burada kalır.",
 				"cancelled": "İptal edildi. Dosya ve metin burada kalır.",
 				"other": "Gönderilemedi. Dosya ve metin burada kalır."

@@ -2,6 +2,7 @@
 
 import * as React from 'react';
 import {
+	act,
 	cleanup,
 	fireEvent,
 	render,
@@ -466,6 +467,30 @@ describe('InviteLink asks who is live before anything is created', () => {
 		/* Not the unusable-invite page: the link is fine, the room rolls again. */
 		expect(screen.getByTestId('live-chat-entry-room')).toBeTruthy();
 		expect(applyRedeemSessionCredentials).not.toHaveBeenCalled();
+	});
+
+	/* ORISO-Helm#99: the link still works, so never the "no longer usable" page. */
+	it('offers another try when the bot check could not be passed', async () => {
+		renderInvite();
+		await waitFor(() => expect(roomProps.current?.invite?.topicId).toBe(3));
+		vi.mocked(redeemInviteLink).mockRejectedValueOnce(
+			new Response('', {
+				status: 400,
+				headers: { 'X-Reason': 'BOT_CHECK_FAILED' }
+			})
+		);
+
+		await act(async () => {
+			await roomProps.current.invite
+				.redeem('katze_sam_4821')
+				.catch(() => undefined);
+		});
+
+		expect(screen.getByText('inviteLink.resume.title')).toBeTruthy();
+		fireEvent.click(
+			screen.getByRole('button', { name: 'Erneut versuchen' })
+		);
+		expect(await screen.findByTestId('live-chat-entry-room')).toBeTruthy();
 	});
 
 	it('shows a neutral loader while checking the invitation', async () => {

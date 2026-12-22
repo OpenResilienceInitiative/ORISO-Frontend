@@ -18,6 +18,7 @@ import {
 } from '@mui/material';
 import {
 	isRedeemInviteLinkSessionResponse,
+	isBotCheckFailure,
 	isPausedInvite,
 	isTakenGuestName,
 	redeemInviteLink,
@@ -593,7 +594,11 @@ export const InviteLink = () => {
 				}
 				const failure = getCounsellingDpaFailure(err);
 				setDpaFailure(failure);
-				setResumeFailed(err instanceof InviteSessionResumeError);
+				/* ORISO-Helm#99: nothing is wrong with the link, so offer to try again. */
+				setResumeFailed(
+					err instanceof InviteSessionResumeError ||
+						isBotCheckFailure(err)
+				);
 				setStatus('error');
 				setErrorMessage(
 					(await accessErrorText(err, t)) ?? inviteErrorText(err, t)
@@ -632,7 +637,7 @@ export const InviteLink = () => {
 				/* The link itself failed — consumed, withdrawn, or unreachable. Retrying
 			   the name cannot fix that, so this is the unusable-invite page the
 			   on-arrival flow showed, not the room's "name not saved". */
-				setResumeFailed(false);
+				setResumeFailed(isBotCheckFailure(err));
 				setErrorMessage(inviteErrorText(err, t));
 				setStatus('error');
 				throw err;
