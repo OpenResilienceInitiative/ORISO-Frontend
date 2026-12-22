@@ -20,6 +20,11 @@ import {
 	resetLoginHandoverForTests
 } from './loginHandover';
 import { TenantThemingLoader } from './TenantThemingLoader';
+import { POST_REGISTRATION_LOADER_KEY } from '../registration/postRegistrationLoad';
+import {
+	clearRegistrationSubmitting,
+	markRegistrationSubmitting
+} from '../registration/registrationSubmission';
 
 /*
  * #2272 review: the app can be ready before the signed-in tenant's theme.
@@ -90,6 +95,42 @@ describe('TenantThemingLoader during a login handover', () => {
 		expect(
 			view.container.querySelector('[data-cy="theme-modal"]')
 		).toBeNull();
+	});
+
+	/* The page load after registering opens on the registration's waiting
+	   room; a spinner modal before it read as a second loading screen. */
+	it('shows no theme loader during the first tenant load after registering', () => {
+		sessionStorage.setItem(POST_REGISTRATION_LOADER_KEY, 'true');
+		const view = render(<TenantThemingLoader />, { wrapper: MemoryRouter });
+		const modal = () =>
+			view.container.querySelector('[data-cy="theme-modal"]');
+		expect(modal()).toBeNull();
+
+		// The app clears the flag on its first frame; the tenant still loads.
+		sessionStorage.removeItem(POST_REGISTRATION_LOADER_KEY);
+		view.rerender(<TenantThemingLoader />);
+		expect(modal()).toBeNull();
+
+		isLoadingTheme = false;
+		view.rerender(<TenantThemingLoader />);
+		isLoadingTheme = true;
+		view.rerender(<TenantThemingLoader />);
+		expect(modal()).not.toBeNull();
+	});
+
+	/* Signing the new account in reloads the tenant while the registration's
+	   waiting room is up; the modal covered it with "Please wait". */
+	it('shows no theme loader over the registration waiting room', () => {
+		const modal = () => document.querySelector('[data-cy="theme-modal"]');
+		render(<TenantThemingLoader />, { wrapper: MemoryRouter });
+		expect(modal()).not.toBeNull();
+
+		act(() => markRegistrationSubmitting());
+		expect(modal()).toBeNull();
+
+		// A failed submit brings the form back, and the loader with it.
+		act(() => clearRegistrationSubmitting());
+		expect(modal()).not.toBeNull();
 	});
 
 	it('ends at once when the theme is already there', async () => {

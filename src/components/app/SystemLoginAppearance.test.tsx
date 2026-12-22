@@ -121,6 +121,8 @@ afterEach(() => {
 	root.style.removeProperty('--oriso-personal-text-scale');
 	document.body.style.removeProperty('--m3-primary');
 	document.documentElement.style.removeProperty('--m3-primary');
+	root.removeAttribute('data-oriso-system-login');
+	sessionStorage.clear();
 });
 
 describe('system appearance on login', () => {
@@ -278,5 +280,18 @@ describe('system appearance on login', () => {
 			document.documentElement.hasAttribute('data-oriso-system-login')
 		).toBe(false);
 		expect(screen.getByText('light')).not.toBeNull();
+	});
+
+	it('keeps the device scheme after a registration until the personal scheme is in force', async () => {
+		simulateSystemDark(true);
+		sessionStorage.setItem('onlineBeratung_postRegistrationLoader', 'true');
+		const root = document.documentElement;
+		root.setAttribute('data-oriso-system-login', '');
+		render(renderRoute('/app'));
+		expect(root.hasAttribute('data-oriso-system-login')).toBe(true);
+
+		root.dataset.orisoPersonalScheme = 'dark';
+		await act(async () => {});
+		expect(root.hasAttribute('data-oriso-system-login')).toBe(false);
 	});
 });

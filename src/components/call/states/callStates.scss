@@ -1,3 +1,6 @@
+@import '../../../resources/styles/settings';
+@import '../../../resources/styles/callGlass';
+
 /*
  * The incoming-call card and the minimized dock (FE#1904), in the call
  * stage's language: plates 1c (control atoms), 2b (Einzelgespräch header)
@@ -208,7 +211,9 @@
 	box-sizing: border-box;
 	padding: 28px 24px 24px;
 	border-radius: 28px;
-	background: var(--m3-surface, #fcf9f9);
+	/* The grey of the house dialogs, one step darker than the page
+	   (Frank, 11 Dec 2026, FE#2926): every call card shares this ground. */
+	background: var(--m3-surface-container-high, #eae7e8);
 	color: var(--m3-on-surface, #1a1c1e);
 	box-shadow:
 		0 4px 8px 3px rgba(0, 0, 0, 0.15),
@@ -419,24 +424,118 @@
 }
 
 .minimized-call-dock {
+	/* Where the resting dock ends above the screen's bottom; a moved dock
+	   goes no lower (#2908). */
+	--call-dock-rest-bottom: calc(var(--call-dock-bottom-offset) + 12px);
+
 	position: fixed;
 	z-index: var(--call-surface-z);
 	right: 24px;
-	bottom: calc(var(--call-dock-bottom-offset) + 12px);
+	bottom: var(--call-dock-rest-bottom);
 	width: 392px;
 	box-sizing: border-box;
 	height: 64px;
-	padding: 0 8px 0 12px;
+	padding: 0 8px 0 0;
 	border-radius: 32px;
-	/* White, like the call's own control bar (plate 5b). */
-	background: var(--m3-surface-container-lowest, #fff);
-	box-shadow:
-		0 4px 8px 3px rgba(0, 0, 0, 0.12),
-		0 1px 3px rgba(0, 0, 0, 0.2);
+
+	/* Call glass with text (#2908): the 86% veil, as Element Call's menus;
+	   opaque in contrast and reduced-transparency modes. */
+	@include call-glass($text: true);
 	display: flex;
 	align-items: center;
 	gap: 4px;
 	animation: call-dock-enter 250ms cubic-bezier(0.2, 0, 0, 1);
+
+	/*
+	 * Moved (#2908): counted from the nearer side edge, so a wider window
+	 * keeps it at that edge. Never lower than the resting dock (above the
+	 * phone's navigation and the home indicator), never into the notch.
+	 */
+	&[data-placed='true'] {
+		bottom: auto;
+		top: clamp(
+			calc(env(safe-area-inset-top, 0px) + 12px),
+			var(--dock-y),
+			calc(100dvh - 64px - var(--call-dock-rest-bottom))
+		);
+	}
+
+	&[data-placed='true'][data-edge='left'] {
+		left: var(--dock-inset);
+		right: auto;
+	}
+
+	&[data-placed='true'][data-edge='right'] {
+		right: var(--dock-inset);
+		left: auto;
+	}
+
+	/* Held (pointer or keyboard move mode): the handle contract's 2px ring
+	   in the active colour, on the thing that moves. */
+	&[data-dragging='true'] {
+		outline: 2px solid $handle-grabbed-color;
+		outline-offset: 0;
+
+		/* No `animation` change here: switching it back on after a drop
+		   would replay the slide-in. */
+	}
+
+	/* The grip (#2908): a full-height 44px target at the start of the pill,
+	   a quiet grey pill at rest, the active colour while held. */
+	&__grip {
+		flex-shrink: 0;
+		align-self: stretch;
+		width: 44px;
+		min-height: 44px;
+		border-radius: 32px 0 0 32px;
+		cursor: grab;
+		touch-action: none;
+		display: grid;
+		place-items: center;
+
+		&:focus-visible {
+			@include control-focus-ring;
+		}
+
+		&[aria-pressed='true'],
+		&:active {
+			cursor: grabbing;
+		}
+
+		/* A phone has no 32px to spare beside the name: a 20px grip whose
+		   touch area reaches 12px either side (into the screen margin and
+		   over the avatar, which takes no clicks) — still 44px to hit. */
+		@media (max-width: 599px) {
+			position: relative;
+			z-index: 1; /* above the avatar it reaches over */
+			width: 20px;
+			overflow: visible;
+
+			&::before {
+				content: '';
+				position: absolute;
+				inset: 0 -12px;
+			}
+		}
+	}
+
+	&__grip-pill {
+		width: 4px;
+		height: 24px;
+		border-radius: 2px;
+		background: var(--oriso-drag-handle, var(--m3-outline, #747878));
+	}
+
+	&__grip:hover &__grip-pill {
+		/* As the list grip: a little longer on hover, same grey. */
+		transform: scaleY(1.08);
+	}
+
+	&__grip[aria-pressed='true'] &__grip-pill,
+	&__grip:active &__grip-pill,
+	&[data-dragging='true'] &__grip-pill {
+		background: $handle-grabbed-color;
+	}
 
 	&__who {
 		flex: 1;
@@ -511,6 +610,9 @@
 		color: var(--m3-on-surface-variant, #444748);
 		font-variant-numeric: tabular-nums;
 
+		/* The time stays in one piece ("12:04", never "12:0 / 4"). */
+		white-space: nowrap;
+
 		> svg {
 			width: 14px;
 			height: 14px;
@@ -566,11 +668,18 @@
 	}
 
 	@media (max-width: 599px) {
+		--call-dock-rest-bottom: var(--call-dock-bottom-offset);
+
 		left: 12px;
 		right: 12px;
-		bottom: var(--call-dock-bottom-offset);
 		width: auto;
-		padding: 0 8px;
+		padding: 0 8px 0 0;
+
+		/* Moved on a phone: still the full width, only higher or lower. */
+		&[data-placed='true'][data-edge] {
+			left: 12px;
+			right: 12px;
+		}
 	}
 
 	@media (max-width: 359px) {

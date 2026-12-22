@@ -69,109 +69,89 @@ $clock-ink: var(--oriso-primary-text, var(--m3-primary, #a5000a));
 		transform-origin: 0% 50%;
 	}
 
-	// Future state: the 2×2 quad at every width.
-	// It used to be a single column below $fromMedium, which stacked all four
-	// groups vertically — on a 375 pt phone that is four screens of scrolling
-	// for one clock (Frank, 2026-09-04: "das war mobil auch schon alles
-	// komplett anders gebaut … der Fehler mit dem nach oben und runter
-	// ziehen"). The quad holds on a phone as long as the mini-clocks shrink
-	// with it, which is what `clockSize` is for.
-	// The gaps are deliberately tight: the four groups should read as one
-	// block, not as four charts side by side. The component overrides them
-	// inline with the geometry's group gap.
-	&__timer {
+	&__dial {
+		position: relative;
 		display: grid;
-		grid-template-columns: repeat(2, auto);
-		gap: 6px 8px;
-		justify-content: center;
+		place-items: center;
+		container-type: inline-size;
+		max-width: 100%;
+		aspect-ratio: 1;
+		margin-inline: auto;
+		border-radius: 50%;
+		background: radial-gradient(
+			circle,
+			transparent 34%,
+			color-mix(in srgb, var(--m3-primary, #a5000a) 8%, transparent) 73%
+		);
 
-		@include breakpoint($fromMedium) {
-			gap: 16px 24px;
+		svg .waitingClock__ring,
+		svg > circle,
+		svg path {
+			fill: none;
+		}
+
+		svg {
+			position: absolute;
+			inset: 0;
+			width: 100%;
+			height: 100%;
 		}
 	}
 
-	// Overdue state: "+", minutes and seconds are one row and stay one row.
-	// They used to be allowed to wrap, and when the fit was a few pixels out
-	// the seconds group dropped onto a second row — inside a flip card with a
-	// fixed one-group height, so it painted over the caption below it (#1499).
-	// The component sizes the mini-clocks so the row fits; if a viewport is
-	// narrower than even the smallest clock, a few pixels of overflow are a
-	// far better failure than digits on top of a sentence.
-	&__timerOverdue {
-		display: flex;
-		flex-wrap: nowrap;
-		gap: 10px;
-		justify-content: center;
-		align-items: center;
-
-		@include breakpoint($fromMedium) {
-			gap: 28px;
-		}
-	}
-
-	// Frank, 2026-09-07: "Das Plus kann auch irgendwie sehr viel kleiner sein."
-	// The box is pinned, not left to the glyph: `overdueSignWidth` in
-	// WaitingAreaCountdown.tsx reserves exactly these widths, and a font whose
-	// "+" is wider or narrower than expected must not move the row (#1499).
-	// Keep both numbers in step with `PLUS_BOX` there.
-	&__plus {
-		align-self: center;
-		box-sizing: border-box;
-		flex-shrink: 0;
-		width: 24px;
+	&__readout {
+		position: relative;
+		display: grid;
+		justify-items: center;
+		width: 72%;
+		font-size: clamp(12px, 5.2cqi, 18px);
+		font-variant-numeric: tabular-nums;
+		line-height: 1.5;
 		text-align: center;
-		font-size: 34px;
-		font-weight: 300;
-		line-height: 1;
-		padding-bottom: 6px;
-		color: $clock-ink;
+		color: var(--m3-on-surface-variant, #444748);
 
-		@include breakpoint($fromMedium) {
-			width: 44px;
-			font-size: 64px;
-			padding-bottom: 24px;
+		strong {
+			color: var(--m3-on-surface, #1a1c1e);
+			font-size: clamp(19px, 12cqi, 55px);
+			line-height: 1.35;
+			font-weight: 650;
+			letter-spacing: -0.035em;
+			overflow-wrap: anywhere;
+
+			&.waitingClock__longUnit {
+				font-size: clamp(16px, 11cqi, 46px);
+			}
+
+			&.waitingClock__timerOverdue {
+				white-space: nowrap;
+				font-size: clamp(16px, 11cqi, 40px);
+			}
 		}
 	}
 
-	// ---------------------------------------------------------------------
-	// One big flip card. The whole clock is the front; the back carries the
-	// greeting and the netiquette, one page at a time.
-	// ---------------------------------------------------------------------
+	&__detail {
+		font-size: clamp(12px, 6.4cqi, 26px);
+	}
+
+	// The spoken timer still names both units when the dial is too small
+	// to fit another line between its minute marks.
+	@container (max-width: 230px) {
+		&__elapsedUnits {
+			display: none;
+		}
+	}
+
+	&__plus {
+		color: $clock-ink;
+	}
+
+	&__ink {
+		color: $clock-ink;
+	}
+
 	&__card {
 		position: relative;
 		width: 100%;
 		min-width: 0;
-		perspective: 1200px;
-	}
-
-	&__cardInner {
-		position: relative;
-		display: flex;
-		flex-direction: column;
-		width: 100%;
-		transform-style: preserve-3d;
-		transition: transform 0.6s cubic-bezier(0.4, 0, 0.2, 1);
-	}
-
-	// The visible face is the one in normal flow and stretches to the card's
-	// footprint; the hidden one is positioned out of flow by the component. So
-	// the card is never shorter than the text it shows — no sentence is ever
-	// cut in half — and never smaller than the clock it replaces.
-	&__cardFace {
-		display: flex;
-		flex: 1 0 auto;
-		width: 100%;
-		backface-visibility: hidden;
-		-webkit-backface-visibility: hidden;
-
-		// stylelint-disable-next-line scss/double-slash-comment-empty-line-before
-		// The face only fades once the card is halfway round, so the two sides
-		// never show through each other.
-		transition: opacity 0s linear 0.3s;
-
-		&--back {
-			transform: rotateY(180deg);
-		}
 	}
 
 	&__cardFront {
@@ -194,7 +174,6 @@ $clock-ink: var(--oriso-primary-text, var(--m3-primary, #a5000a));
 		padding: 14px 16px 12px;
 		border-radius: 20px;
 		text-align: left;
-		transition: background-color 0.3s ease;
 
 		@include breakpoint($fromMedium) {
 			gap: 16px;
@@ -237,103 +216,6 @@ $clock-ink: var(--oriso-primary-text, var(--m3-primary, #a5000a));
 		letter-spacing: 0.08em;
 		font-variant-numeric: tabular-nums;
 	}
-
-	// ---------------------------------------------------------------------
-	// Still view: a 2×2 square of tiles in the same neumorphic language as the
-	// mini-clocks. Deliberately free of any transition or animation — this is
-	// the view someone chose because they did not want movement.
-	// ---------------------------------------------------------------------
-	&__still {
-		display: grid;
-		grid-template-columns: repeat(2, minmax(0, 1fr));
-		gap: 10px;
-		width: 100%;
-		max-width: 360px;
-		margin: 0 auto;
-
-		@include breakpoint($fromMedium) {
-			gap: 14px;
-			max-width: 420px;
-		}
-
-		&--overdue {
-			grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr);
-			align-items: center;
-		}
-	}
-
-	&__stillCell {
-		display: flex;
-		flex-direction: column;
-		align-items: center;
-		justify-content: center;
-		gap: 8px;
-		aspect-ratio: 1 / 1;
-		box-sizing: border-box;
-		padding: 8px;
-		border: 1.5px solid $clock-face-bottom;
-		border-radius: 28px;
-		background: linear-gradient(
-			225deg,
-			$clock-face-top 10%,
-			$clock-face-bottom
-		);
-		box-shadow:
-			-4px 4px 12px $clock-face-top,
-			4px -4px 12px $clock-face-bottom;
-
-		&--tint {
-			background: linear-gradient(
-				225deg,
-				$clock-face-tint-top 10%,
-				$clock-face-bottom
-			);
-			box-shadow:
-				-4px 4px 12px $clock-face-tint-shadow,
-				4px -4px 12px $clock-face-bottom;
-		}
-	}
-
-	&__stillValue {
-		font-size: clamp(40px, 12vw, 64px);
-		font-weight: 700;
-		line-height: 1;
-		letter-spacing: -0.02em;
-		font-variant-numeric: tabular-nums;
-		color: var(--m3-on-surface, #1a1c1e);
-	}
-
-	&__stillLabel {
-		font-size: 10px;
-		font-weight: 600;
-		letter-spacing: 0.16em;
-		text-transform: uppercase;
-		text-align: center;
-		color: var(--m3-on-surface-variant, #444748);
-	}
-
-	&__stillPlus {
-		font-size: clamp(26px, 7vw, 40px);
-		font-weight: 300;
-		line-height: 1;
-		color: $clock-ink;
-	}
-
-	/* The still view shows the same one card as the moving view — it just
-	   never turns. Same footprint, so the row under it and the bar stay put
-	   when someone flips the animation switch. */
-	&__stillBack {
-		display: flex;
-		width: 100%;
-	}
-
-	// The control that opens the card sits under the four tiles and spans
-	// them, so it reads as one block with the numbers.
-	&__stillOpen {
-		grid-column: 1 / -1;
-		justify-self: center;
-		margin-top: 4px;
-	}
 }
 
 // Pop-in for the smileys that take over single mini-clocks in the overdue state.
@@ -349,16 +231,8 @@ $clock-ink: var(--oriso-primary-text, var(--m3-primary, #a5000a));
 	}
 }
 
-// The card still turns, it just stops travelling for anyone who asked the OS
-// for less motion.
 @media (prefers-reduced-motion: reduce) {
 	.waitingClock {
-		&__cardInner,
-		&__cardFace,
-		&__back {
-			transition: none;
-		}
-
 		&__cell--pop {
 			animation: none;
 		}

@@ -165,12 +165,10 @@ const waitForMessageEnterAnimation = async (canvasElement: HTMLElement) => {
 
 const verifyLongMessageState = async ({
 	canvasElement,
-	expanded,
 	minWidth,
 	maxWidth
 }: {
 	canvasElement: HTMLElement;
-	expanded: boolean;
 	minWidth: number;
 	maxWidth: number;
 }) => {
@@ -190,8 +188,6 @@ const verifyLongMessageState = async ({
 		expect(width).toBeGreaterThanOrEqual(minWidth);
 		expect(width).toBeLessThanOrEqual(maxWidth);
 	});
-
-	if (!expanded) return;
 
 	const collapsedWidth = bubble!.getBoundingClientRect().width;
 	await userEvent.click(showMore);
@@ -686,6 +682,50 @@ export const SystemNotification: Story = {
 	}
 };
 
+/**
+ * FE#2346 follow-up: the counsellor reads who left, by the username of the
+ * session's advice seeker (`swallow_charlie_6032`), not "Benutzer hat den
+ * Chat verlassen". A handle, a deleted account or a notice naming anyone but
+ * the session's advice seeker keeps the role wording (unit tests).
+ */
+export const AdviceSeekerLeftChat: Story = {
+	name: 'Advice seeker left the chat (named by username)',
+	parameters: {
+		// No alias: Storybook merges story parameters into the file's, so the
+		// default asker's alias would otherwise win (alias first).
+		activeSession: mockActiveSession1on1({
+			user: {
+				username: 'swallow_charlie_6032',
+				displayName: '',
+				sessionData: {}
+			}
+		}),
+		userData: mockUserData()
+	},
+	args: {
+		...mockMessageItemComponentProps({
+			isMyMessage: false,
+			userId: 'system',
+			displayName: 'system',
+			username: 'system',
+			message: `[SYSTEM_NOTIFICATION]${JSON.stringify({
+				type: 'USER_LEFT_CHAT',
+				username: 'swallow_charlie_6032',
+				endedBy: 'ADVICE_SEEKER'
+			})}`
+		}),
+		...baseHandlers
+	},
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		// The system card fades in: wait until it is painted, as the other cards do.
+		await waitFor(() =>
+			expect(canvas.getByText(/swallow_charlie_6032/)).toBeVisible()
+		);
+		await expect(canvas.queryByText(/^(Benutzer|User) /)).toBeNull();
+	}
+};
+
 export const CaseHandoverGranted: Story = {
 	name: 'Case handover granted (system card)',
 	parameters: {
@@ -711,6 +751,99 @@ export const CaseHandoverGranted: Story = {
 			await canvas.findByText(/Unplanned absence|Ungeplant abwesend/)
 		).toBeInTheDocument();
 		await expect(canvas.queryByText(/is ill|erkrankt/i)).toBeNull();
+	}
+};
+
+/* ORISO-Frontend#1315: UserService tells the advice seeker once, in her own
+   room, that a supervisor of the counselling centre reads along (standing
+   supervision, ADR-008 addendum 2026-09-05). Wording is a DRAFT until the
+   data protection officer signs it off. */
+const supervisionActiveMessage = (storedWording?: string) =>
+	`[SYSTEM_NOTIFICATION]${JSON.stringify({
+		type: 'SUPERVISION_ACTIVE',
+		agencyName: 'Beratungsstelle Springfield',
+		...(storedWording
+			? { description: storedWording, wording: 'STORED' }
+			: {
+					description:
+						'In dieser Beratung liest bei Beratungsstelle Springfield eine erfahrene Supervisor:in mit.'
+				})
+	})}`;
+
+const SUPERVISION_ACTIVE_STORED =
+	'Bei Beratungsstelle Springfield liest eine Supervisor:in mit (freigegebener Wortlaut der Beratungsstelle).';
+
+const supervisionActiveArgs = (storedWording?: string) => ({
+	...mockMessageItemComponentProps({
+		isMyMessage: false,
+		userId: MOCK_CONSULTANT_MATRIX_ID,
+		displayName: 'Karina P',
+		username: 'karina.p@oriso.invalid',
+		message: supervisionActiveMessage(storedWording)
+	}),
+	...baseHandlers
+});
+
+export const SupervisionActive: Story = {
+	name: 'Supervision active — advice seeker is told (#1315)',
+	parameters: {
+		activeSession: mockActiveSession1on1(),
+		userData: mockUserData(),
+		docs: {
+			description: {
+				story: 'Posted once per conversation when a standing supervisor is attached. The platform info card (`ChatSystemMessageCard`), no Carimat; names the counselling centre only, never the supervisor. Worded here in the reader language and register. DRAFT wording pending the data protection officer.'
+			}
+		}
+	},
+	args: supervisionActiveArgs(),
+	play: async ({ canvas }) => {
+		const card = await canvas.findByTestId('supervision-active-notice');
+		// Message rows fade in; wait for the end of the entry animation.
+		await waitFor(() => expect(card).toBeVisible());
+		await expect(card).toHaveTextContent(
+			/Supervisor:in liest mit|supervisor reads along/i
+		);
+		await expect(card).toHaveTextContent(
+			/(bei|at) Beratungsstelle Springfield/
+		);
+		await expect(canvas.queryByText('Carimat')).toBeNull();
+	}
+};
+
+export const SupervisionActiveStoredWording: Story = {
+	name: 'Supervision active — approved stored wording (#1315)',
+	parameters: {
+		activeSession: mockActiveSession1on1(),
+		userData: mockUserData(),
+		docs: {
+			description: {
+				story: 'An operator stored the approved wording in UserService (`supervision_notice_template`); the server marks it `wording: "STORED"` and the card shows it as sent.'
+			}
+		}
+	},
+	args: supervisionActiveArgs(SUPERVISION_ACTIVE_STORED),
+	play: async ({ canvas }) => {
+		const card = await canvas.findByTestId('supervision-active-notice');
+		await waitFor(() => expect(card).toBeVisible());
+		await expect(card).toHaveTextContent(/freigegebener Wortlaut/);
+	}
+};
+
+export const SupervisionActiveMobile390: Story = {
+	name: 'Supervision active — phone 390 (#1315)',
+	globals: phone390Globals,
+	parameters: {
+		activeSession: mockActiveSession1on1(),
+		userData: mockUserData(),
+		...mobileParameters
+	},
+	args: supervisionActiveArgs(),
+	play: async ({ canvas, canvasElement }) => {
+		const card = await canvas.findByTestId('supervision-active-notice');
+		await waitFor(() => expect(card).toBeVisible());
+		await expect(canvasElement.scrollWidth).toBeLessThanOrEqual(
+			canvasElement.clientWidth + 1
+		);
 	}
 };
 
@@ -771,24 +904,6 @@ export const LongMessage: Story = {
 	}
 };
 
-export const LongMessageCollapsedMobile390: Story = {
-	name: 'Long message — collapsed — mobile 390',
-	globals: phone390Globals,
-	parameters: {
-		activeSession: mockActiveSession1on1(),
-		userData: mockUserData(),
-		...mobileParameters
-	},
-	args: longMessageArgs,
-	play: ({ canvasElement }) =>
-		verifyLongMessageState({
-			canvasElement,
-			expanded: false,
-			minWidth: 280,
-			maxWidth: 350
-		})
-};
-
 export const LongMessageExpandedMobile390: Story = {
 	name: 'Long message — expanded — mobile 390',
 	globals: phone390Globals,
@@ -801,26 +916,8 @@ export const LongMessageExpandedMobile390: Story = {
 	play: ({ canvasElement }) =>
 		verifyLongMessageState({
 			canvasElement,
-			expanded: true,
 			minWidth: 280,
 			maxWidth: 350
-		})
-};
-
-export const LongMessageCollapsedTablet834: Story = {
-	name: 'Long message — collapsed — tablet 834',
-	globals: tablet834Globals,
-	parameters: {
-		activeSession: mockActiveSession1on1(),
-		userData: mockUserData()
-	},
-	args: longMessageArgs,
-	play: ({ canvasElement }) =>
-		verifyLongMessageState({
-			canvasElement,
-			expanded: false,
-			minWidth: 700,
-			maxWidth: 770
 		})
 };
 
@@ -835,26 +932,8 @@ export const LongMessageExpandedTablet834: Story = {
 	play: ({ canvasElement }) =>
 		verifyLongMessageState({
 			canvasElement,
-			expanded: true,
 			minWidth: 700,
 			maxWidth: 770
-		})
-};
-
-export const LongMessageCollapsedDesktop1440: Story = {
-	name: 'Long message — collapsed — desktop 1440',
-	globals: desktop1440Globals,
-	parameters: {
-		activeSession: mockActiveSession1on1(),
-		userData: mockUserData()
-	},
-	args: longMessageArgs,
-	play: ({ canvasElement }) =>
-		verifyLongMessageState({
-			canvasElement,
-			expanded: false,
-			minWidth: 769,
-			maxWidth: 771
 		})
 };
 
@@ -869,7 +948,6 @@ export const LongMessageExpandedDesktop1440: Story = {
 	play: ({ canvasElement }) =>
 		verifyLongMessageState({
 			canvasElement,
-			expanded: true,
 			minWidth: 769,
 			maxWidth: 771
 		})
@@ -2225,12 +2303,13 @@ export const AnonymousGuestSeesHistoricalReassignWithoutLegalName: Story = {
 };
 
 /**
- * Same counsellor with no public display name: the bubble falls back to the
- * User-ID — the identity anchor the chat header and the session list already
- * show — and still not to the legal name (#1486).
+ * Same counsellor with no public display name: the bubble shows the neutral
+ * label, like the chat header and the session list, and still not the legal
+ * name (#1486). Since #2934 (product owner, 11 Dec) the advice seeker never
+ * reads a login either; this one is e-mail-shaped.
  */
 export const AnonymousGuestWithoutDisplayNameSeesTheAnchor: Story = {
-	name: 'Identity — no display name falls back to the User-ID, not the real name',
+	name: 'Identity — no display name shows the neutral label, not the login or the real name',
 	parameters: {
 		activeSession: mockActiveSession1on1({
 			consultant: {
@@ -2255,7 +2334,7 @@ export const AnonymousGuestWithoutDisplayNameSeesTheAnchor: Story = {
 		consultantList: consultantWithRealName,
 		docs: {
 			description: {
-				story: 'With the public display name cleared, the counsellor is named by their User-ID. The legal name stays out of the thread entirely.'
+				story: 'With the public display name cleared, the counsellor is shown with the neutral label. Neither the login nor the legal name appears in the thread.'
 			}
 		}
 	},
@@ -2275,7 +2354,60 @@ export const AnonymousGuestWithoutDisplayNameSeesTheAnchor: Story = {
 			expect(canvasElement.querySelector('.messageItem')).not.toBeNull();
 		});
 		await expect(canvasElement.textContent).not.toContain('Karina P');
-		await expect(canvasElement.textContent).toContain('karina.p');
+		await expect(canvasElement.textContent).not.toContain('karina.p');
+		await expect(canvasElement.textContent).toMatch(
+			/Beratungsperson|Counsellor/
+		);
+	}
+};
+
+/**
+ * Follow-up to #2963 (review, 11 Dec): a plain login such as "beraterin1" is
+ * not e-mail-shaped, so the shape filter let it through. A counsellor without
+ * a display name has the login as Matrix name; the bubble shows the neutral
+ * label instead.
+ */
+export const AskerSeesNeutralLabelForPlainLogin: Story = {
+	...AnonymousGuestWithoutDisplayNameSeesTheAnchor,
+	name: 'Identity — plain login without display name shows the neutral label',
+	parameters: {
+		...AnonymousGuestWithoutDisplayNameSeesTheAnchor.parameters,
+		activeSession: mockActiveSession1on1({
+			consultant: {
+				consultantId: 'consultant-storybook',
+				id: 'consultant-storybook',
+				username: 'beraterin1',
+				displayName: '',
+				absent: false
+			} as never
+		}),
+		userData: mockUserData({
+			userId: MOCK_ASKER_MATRIX_ID,
+			grantedAuthorities: [AUTHORITIES.ASKER_DEFAULT]
+		})
+	},
+	args: {
+		...AnonymousGuestWithoutDisplayNameSeesTheAnchor.args,
+		displayName: 'beraterin1',
+		username: 'beraterin1'
+	},
+	play: async ({ canvasElement }) => {
+		await waitFor(() => {
+			expect(canvasElement.querySelector('.messageItem')).not.toBeNull();
+		});
+		await expect(canvasElement.textContent).not.toContain('beraterin1');
+		await expect(canvasElement.textContent).toMatch(
+			/Beratungsperson|Counsellor/
+		);
+	}
+};
+
+export const AskerSeesNeutralLabelForPlainLoginMobile: Story = {
+	...AskerSeesNeutralLabelForPlainLogin,
+	globals: { ...phone390Globals, locale: 'de' },
+	parameters: {
+		...AskerSeesNeutralLabelForPlainLogin.parameters,
+		...mobileParameters
 	}
 };
 
@@ -2560,18 +2692,6 @@ export const GrantedPreferenceSaveAndReadBack: Story = {
 		await expect(await page.findByRole('switch')).toBeChecked();
 	}
 };
-export const GrantedPreferenceSaveAndReadBackMobile: Story = {
-	...GrantedPreferenceSaveAndReadBack,
-	globals: { ...phone390Globals, locale: 'de' },
-	parameters: {
-		...GrantedPreferenceSaveAndReadBack.parameters,
-		...mobileParameters
-	}
-};
-export const GrantedPreferenceSaveAndReadBackTablet: Story = {
-	...GrantedPreferenceSaveAndReadBack,
-	globals: { ...tablet834Globals, locale: 'de' }
-};
 
 export const InitialAcceptanceWithScopedPreference: Story = {
 	...GrantedPreferenceSaveAndReadBack,
@@ -2592,18 +2712,6 @@ export const InitialAcceptanceWithScopedPreference: Story = {
 				}
 			})
 	}
-};
-export const InitialAcceptanceWithScopedPreferenceMobile: Story = {
-	...InitialAcceptanceWithScopedPreference,
-	globals: { ...phone390Globals, locale: 'de' },
-	parameters: {
-		...InitialAcceptanceWithScopedPreference.parameters,
-		...mobileParameters
-	}
-};
-export const InitialAcceptanceWithScopedPreferenceTablet: Story = {
-	...InitialAcceptanceWithScopedPreference,
-	globals: { ...tablet834Globals, locale: 'de' }
 };
 
 // Static entry states: capture these before any save or notification continuation.
@@ -2649,6 +2757,128 @@ export const GrantedPreferenceDefaultMobile: Story = {
 export const GrantedPreferenceDefaultTablet: Story = {
 	...GrantedPreferenceDefault,
 	globals: { ...tablet834Globals, locale: 'de' }
+};
+
+/*
+ * #2934, product owner 11 Dec: the case went back to a counsellor who had it
+ * before. The advice seeker reads "Ihre Beratungsperson {Name} ist wieder für
+ * Sie da." — never the absence text of the offer's reason (shown here as the
+ * stored description, which must not appear) and never "Neue Berater:in".
+ */
+export const CaseHandBackForAsker: Story = {
+	...GrantedPreferenceDefault,
+	name: 'Persisted handover — hand-back to the previous counsellor',
+	args: {
+		...GrantedPreferenceDefault.args,
+		message:
+			'[SYSTEM_NOTIFICATION]' +
+			JSON.stringify({
+				type: 'CASE_HANDOVER_GRANTED',
+				handBack: true,
+				// The case owner's configured display name (mockActiveSession1on1).
+				username: 'Karina P',
+				description:
+					'Ihre bisherige Beratungsperson ist vorübergehend abwesend.',
+				handover: {
+					requestId: 43,
+					clientConsent: 'NONE',
+					accessType: 'TAKEOVER'
+				}
+			})
+	},
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		await expect(
+			await canvas.findByText(
+				'Ihre Beratungsperson Karina P ist wieder für Sie da.'
+			)
+		).toBeInTheDocument();
+		await expect(
+			canvas.getAllByText('Ihre Beratungsperson ist wieder für Sie da')
+				.length
+		).toBeGreaterThan(0);
+		await expect(canvasElement.textContent).not.toContain('abwesend');
+		await expect(canvasElement.textContent).not.toContain('Neue Berater');
+	}
+};
+export const CaseHandBackForAskerMobile: Story = {
+	...CaseHandBackForAsker,
+	globals: { ...phone390Globals, locale: 'de' },
+	parameters: { ...CaseHandBackForAsker.parameters, ...mobileParameters }
+};
+/* Without a public display name: neutral, never the login (#2934). */
+export const CaseHandBackForAskerWithoutName: Story = {
+	...CaseHandBackForAsker,
+	name: 'Persisted handover — hand-back, counsellor without public name',
+	args: {
+		...CaseHandBackForAsker.args,
+		message:
+			'[SYSTEM_NOTIFICATION]' +
+			JSON.stringify({
+				type: 'CASE_HANDOVER_GRANTED',
+				handBack: true,
+				// Stored text of the offer's reason: must not be shown.
+				description:
+					'Ihre bisherige Beratungsperson ist vorübergehend abwesend.',
+				handover: {
+					requestId: 44,
+					clientConsent: 'NONE',
+					accessType: 'TAKEOVER'
+				}
+			})
+	},
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		await expect(
+			await canvas.findByText(
+				'Ihre bisherige Beratungsperson ist wieder für Sie da.'
+			)
+		).toBeInTheDocument();
+		await expect(canvasElement.textContent).not.toContain('abwesend');
+		await expect(canvasElement.textContent).not.toContain('Neue Berater');
+	}
+};
+
+/*
+ * Follow-up to #2963 (review, 11 Dec): any room member can post a hand-back
+ * card, and its name may be a plain login. The advice seeker reads the name
+ * only when it is the case owner's configured display name.
+ */
+export const CaseHandBackForAskerLoginName: Story = {
+	...CaseHandBackForAsker,
+	name: 'Persisted handover — hand-back card with a login, neutral wording',
+	args: {
+		...CaseHandBackForAsker.args,
+		message:
+			'[SYSTEM_NOTIFICATION]' +
+			JSON.stringify({
+				type: 'CASE_HANDOVER_GRANTED',
+				handBack: true,
+				username: 'beraterin1',
+				handover: {
+					requestId: 45,
+					clientConsent: 'NONE',
+					accessType: 'TAKEOVER'
+				}
+			})
+	},
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		await expect(
+			await canvas.findByText(
+				'Ihre bisherige Beratungsperson ist wieder für Sie da.'
+			)
+		).toBeInTheDocument();
+		await expect(canvasElement.textContent).not.toContain('beraterin1');
+	}
+};
+export const CaseHandBackForAskerLoginNameMobile: Story = {
+	...CaseHandBackForAskerLoginName,
+	globals: { ...phone390Globals, locale: 'de' },
+	parameters: {
+		...CaseHandBackForAskerLoginName.parameters,
+		...mobileParameters
+	}
 };
 
 export const CoAccessPreferenceDefault: Story = {

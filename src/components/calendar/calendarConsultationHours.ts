@@ -19,6 +19,7 @@ export interface ConsultationSettings {
 	autoAccept: boolean;
 	/** Inside this many days before the start a booking is a request. */
 	noticeDays: number;
+	/** One length for the whole Sprechzeit, all of its ranges (FE#2926). */
 	slotMinutes: SlotMinutes;
 }
 

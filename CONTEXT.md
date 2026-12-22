@@ -1,6 +1,6 @@
 # Activity Timeline & Notifications
 
-The consultant- and client-facing history of everything that happens around a case: enquiries, accept/deny, messages, drafts, appointments, handovers, calls. It is **two things in one surface**: an **inbox** (events that happened _to_ you) and a **personal action trail** (events _you_ performed, e.g. drafts you saved). One central, paginated, navigable surface (Slack-"Activity"-style) plus the transient pop-ups that announce the same events. Spans **ORISO-Frontend** (the surface) and **ORISO-UserService** (the event model + persistence); chat content lives in **Matrix**.
+The counsellor-facing history of everything that happens around a case: enquiries, accept/deny, messages, drafts, appointments, handovers, calls. It is **two things in one surface**: an **inbox** (events that happened _to_ you) and a **personal action trail** (events _you_ performed, e.g. drafts you saved). One central, paginated, navigable surface (Slack-"Activity"-style) plus the transient pop-ups that announce the same events. Advice seekers and anonymous live-chat guests have no Activity Timeline: no rail item and no `/notifications` route (#2934). Spans **ORISO-Frontend** (the surface) and **ORISO-UserService** (the event model + persistence); chat content lives in **Matrix**.
 
 ## Language
 

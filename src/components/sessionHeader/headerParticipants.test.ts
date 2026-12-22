@@ -5,6 +5,10 @@ import {
 	seedLastActivity,
 	toStackParticipants
 } from './headerParticipants';
+import { filterVisibleParticipants } from '../message/visibleParticipants';
+import { resolvePanelCallActions } from '../chatStage/panelCallActionsState';
+import { isTechnicalMatrixUser } from '../../utils/systemMatrixUsers';
+import { askerAvatarOf } from '../../utils/askerName';
 
 const event = (sender: string, ts: number) => ({
 	getSender: () => sender,
@@ -113,5 +117,93 @@ describe('header participants (T4)', () => {
 			{ isSystemUser: () => false }
 		);
 		expect(member.isCounsellor).toBe(false);
+	});
+
+	/**
+	 * FE#2346 follow-up: in the enquiry stage the header drew another animal
+	 * than the list card. The Matrix id (`@swallow_charlie_6032:server`) is a
+	 * handle, not a name, so no animal was read from it; the session's
+	 * username names the swallow, as on the card.
+	 */
+	it("draws the animal the asker's username names, as the list card does", () => {
+		const [asker] = toStackParticipants(
+			[{ userId: '@swallow_charlie_6032:dev.oriso.org', name: '' }],
+			new Map(),
+			{
+				askerMatrixUserId: '@swallow_charlie_6032:dev.oriso.org',
+				askerUsername: 'swallow_charlie_6032',
+				isSystemUser: () => false
+			}
+		);
+		expect(asker.username).toBe('swallow_charlie_6032');
+		expect(
+			askerAvatarOf({ seed: asker.userId, username: asker.username }).file
+		).toBe('swallow.svg');
+	});
+
+	it('gives only the asker the session username; others and a missing one keep the Matrix id', () => {
+		const members = [
+			{ userId: '@swallow_charlie_6032:dev.oriso.org', name: '' },
+			{ userId: '@beraterin:dev.oriso.org', name: 'Beraterin' }
+		];
+		const options = {
+			askerMatrixUserId: '@swallow_charlie_6032:dev.oriso.org',
+			isSystemUser: () => false
+		};
+		const named = toStackParticipants(members, new Map(), {
+			...options,
+			askerUsername: 'swallow_charlie_6032'
+		});
+		expect(
+			named.find((p) => p.userId === '@beraterin:dev.oriso.org')?.username
+		).toBe('@beraterin:dev.oriso.org');
+		for (const askerUsername of [null, undefined, '']) {
+			const [asker] = toStackParticipants(members, new Map(), {
+				...options,
+				askerUsername
+			});
+			expect(asker.username).toBe(asker.userId);
+		}
+	});
+});
+
+/**
+ * #2830: Staging's Matrix server is still named `caritas.local`. The header
+ * filter dropped every ID on that server as a system user, so a supervision
+ * room counted 0 people and its audio and video buttons stayed disabled.
+ */
+describe('supervision room on a caritas.local server (#2830)', () => {
+	const MONA = '@mona.simpson:caritas.local';
+	const BETTINA = '@bettina.berg:caritas.local';
+
+	it('counts counsellor and supervisor, so the call buttons are enabled', () => {
+		const stack = toStackParticipants(
+			[
+				{ userId: MONA, name: 'Mona S.' },
+				{ userId: BETTINA, name: 'Bettina B.' },
+				{ userId: '@notification:caritas.local', name: 'notification' },
+				{ userId: '@system:caritas.local', name: 'system' },
+				{ userId: '@agency-7-service:caritas.local', name: 'agency' }
+			],
+			new Map(),
+			{ isSystemUser: isTechnicalMatrixUser }
+		);
+		expect(stack.map((p) => p.userId)).toEqual([MONA, BETTINA]);
+
+		const visible = filterVisibleParticipants(stack, {
+			mode: 'supervision',
+			self: { ids: [MONA] },
+			consultant: { ids: [MONA] },
+			supervisors: [{ ids: [BETTINA] }]
+		});
+		expect(visible).toHaveLength(2);
+		expect(
+			resolvePanelCallActions({
+				width: 600,
+				participantCount: visible.length,
+				audioEnabled: true,
+				videoEnabled: true
+			}).disabled
+		).toBe(false);
 	});
 });

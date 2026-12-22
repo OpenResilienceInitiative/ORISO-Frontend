@@ -53,6 +53,25 @@ const backendFor = (
 	});
 
 describe('FakeRestBackend', () => {
+	it.each([
+		['enquiry', 1, 0],
+		['liveChat', 0, 1],
+		['acceptedCase', 0, 0]
+	] as const)(
+		'serves only practice counts for %s',
+		async (start, registered, anonymous) => {
+			const backend = backendFor({ start });
+			const response = await backend.handle(
+				new Request(`${endpoints.consultantEnquiriesBase}counts`)
+			);
+			expect(await json(response)).toEqual({
+				registered: { available: true, count: registered },
+				anonymous: { available: true, count: anonymous },
+				uniqueCount: registered + anonymous
+			});
+		}
+	);
+
 	it('returns the public agency list contract for the reserved practice agency', async () => {
 		const backend = backendFor();
 		const response = await json(
@@ -1630,7 +1649,9 @@ describe('FakeRestBackend: the Supervision topic tour (FE#2545)', () => {
 			supervisorConsultantId: script.cast.secondSupervisor.id,
 			supervisorMatrixUserId: script.cast.secondSupervisor.matrixUserId,
 			matrixRoomId: PRACTICE_SUPERVISION_ROOM_ID,
-			notes: 'Urlaubsvertretung'
+			notes: 'Urlaubsvertretung',
+			// as UserService answers: the free-text note is the justification
+			justification: 'Urlaubsvertretung'
 		});
 		expect(replaced.id).toBeLessThan(0);
 		expect(await supervisorsOf(backend)).toEqual([replaced]);

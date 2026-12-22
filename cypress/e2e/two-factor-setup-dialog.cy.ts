@@ -51,7 +51,8 @@ const prepareInactiveTwoFactorConsultant = (required = false) => {
 	cy.intercept('PUT', endpoints.twoFactorAuthEmail, {
 		statusCode: 204
 	}).as('putTwoFactorEmail');
-	cy.intercept('POST', `${endpoints.twoFactorAuthEmail}/validate/*`, {
+	// The code travels in the body, not in the URL (ORISO-Admin#940).
+	cy.intercept('POST', `${endpoints.twoFactorAuthEmail}/validate`, {
 		statusCode: 204
 	}).as('postTwoFactorEmailCode');
 	cy.intercept('PATCH', endpoints.userData, (req) => {
@@ -115,9 +116,13 @@ describe('two-factor setup dialog', () => {
 		cy.get('#two-factor-setup-otp').type('654321');
 		cy.contains('button', 'Bestätigen').click();
 
-		cy.wait('@postTwoFactorEmailCode')
-			.its('request.url')
-			.should('contain', '/service/users/2fa/email/validate/654321');
+		cy.wait('@postTwoFactorEmailCode').then(({ request }) => {
+			expect(request.url).to.match(
+				/\/service\/users\/2fa\/email\/validate$/
+			);
+			expect(request.url).not.to.contain('654321');
+			expect(parseBody(request.body)).to.deep.equal({ tan: '654321' });
+		});
 		cy.wait('@patchEncourage2fa').then(({ request }) => {
 			expect(parseBody(request.body)).to.deep.equal({
 				encourage2fa: false

@@ -12,6 +12,12 @@ export interface LoadingProps {
 	delayMs?: number;
 	label?: string;
 	isDark?: boolean;
+	/**
+	 * Shows the drawing's first, pre-rendered picture and keeps it still, without
+	 * asking for animation frames, until this turns false; then it goes on from
+	 * that picture. For waits that compete with work on the main thread.
+	 */
+	paused?: boolean;
 	className?: string;
 }
 
@@ -22,6 +28,7 @@ export const Loading = ({
 	delayMs = 200,
 	label,
 	isDark = false,
+	paused = false,
 	className
 }: LoadingProps) => {
 	const { t } = useTranslation();
@@ -55,6 +62,7 @@ export const Loading = ({
 					variant="single"
 					palette={isDark ? 'neutral' : 'brand'}
 					warmupFrames={40}
+					paused={paused}
 				/>
 			</div>
 			<span className="loading__label">{text}</span>

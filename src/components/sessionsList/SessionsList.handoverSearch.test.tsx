@@ -2018,12 +2018,27 @@ describe('case-handover search — snackbar keeps the search (FE#1725)', () => {
 	});
 });
 
+// The roster can appear before the text search. Entering selection mode
+// cancels the earlier search. Wait for the active one before using controls
+// that its access check replaces. Roster and person reads include an offset.
+const waitForTextSearch = (query: string) =>
+	waitFor(() => {
+		const terms = http.getCandidates.mock.calls
+			.filter(
+				([request]) =>
+					request.offset === undefined && !request.signal.aborted
+			)
+			.map(([request]) => request.query);
+		expect(terms).toContain(query);
+	});
+
 /** Picks Patty (Springfield) so her three Springfield cases are listed. */
 const listPattysSpringfieldCases = async (view: ReturnType<typeof render>) => {
 	type('patty');
 	await waitFor(() => expect(personRowsNamed('Patty B.')).toHaveLength(2));
 	fireEvent.click(personRowsNamed('Patty B.')[0]);
 	await waitFor(() => expect(caseCard(view, 'Client thirteen')).toBeTruthy());
+	await waitForTextSearch('patty');
 };
 
 const caseCard = (view: ReturnType<typeof render>, client: string) =>
@@ -2122,6 +2137,7 @@ describe('case-handover selection — reason in the right pane (FE#2040)', () =>
 			expect(personRowsNamed('Marge S.')).toHaveLength(1)
 		);
 		fireEvent.click(personRowsNamed('Marge S.')[0]);
+		await waitForTextSearch('marge');
 		await waitFor(() =>
 			expect(caseCheckbox(view, 'Client twentyone')).toBeTruthy()
 		);

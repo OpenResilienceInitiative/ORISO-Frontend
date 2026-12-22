@@ -78,15 +78,6 @@
  * scheme, as the call inside does — no black frame around a light call, no
  * light island beside a dark one.
  */
-.connecting-popup {
-	background: var(--m3-surface-container-high, #eae7e8);
-	border-radius: 16px;
-	box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
-	overflow: hidden;
-	width: min(420px, calc(100vw - 24px));
-	position: relative;
-}
-
 .livekit-room-container,
 .element-call-container {
 	background: var(--m3-surface, #fcf9f9);
@@ -107,6 +98,34 @@
 	border: none;
 	background: var(--m3-surface, #fcf9f9);
 	border-radius: 16px;
+}
+
+/*
+ * B2: the app's loader with "Verbindet…" fills the call's own box from the
+ * press of the button and stays over the call until it has started, on the
+ * iframe's own surface: the box keeps its size, place and colour from the
+ * first frame to the call's first picture. `.connecting-popup` marks the
+ * phase before the call's address exists.
+ */
+.element-call-pending {
+	position: absolute;
+	inset: 0;
+	z-index: 4;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	border-radius: inherit;
+	background: var(--m3-surface, #fcf9f9);
+	transition: opacity 160ms ease-out;
+
+	&.element-call-pending--done {
+		opacity: 0;
+		pointer-events: none;
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		transition: none;
+	}
 }
 
 .element-call-close {
@@ -392,23 +411,13 @@
 	z-index: 4;
 }
 
-.connecting-content {
-	padding: 40px 20px;
-	text-align: center;
-	background: var(--m3-surface-container-high, #eae7e8);
-
-	h2 {
-		margin: 0 0 8px;
-		font-size: 20px;
-		font-weight: 600;
-		color: var(--m3-on-surface, #1b1b1c);
-	}
-
-	p {
-		margin: 0 0 24px;
-		color: var(--m3-on-surface-variant, #444748);
-		font-size: 14px;
-	}
+/*
+ * #2901 review: while the loader covers the box (z-index 4, later in the
+ * DOM), the drag band stays above it, clear of the loader's × in the corner.
+ */
+.element-call-container--loading > .element-call-drag-handle {
+	z-index: 5;
+	right: calc(10px + var(--call-control-size) + 8px);
 }
 
 /*
@@ -571,10 +580,6 @@
 		height: 100vh;
 		height: 100dvh;
 		border-radius: 0;
-	}
-
-	.connecting-popup {
-		width: 90vw;
 	}
 }
 

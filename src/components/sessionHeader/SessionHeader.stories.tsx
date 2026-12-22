@@ -43,11 +43,14 @@ import {
 	desktop1440Globals,
 	phone375Globals,
 	phone390Globals,
+	tablet820Globals,
 	tablet834Globals
 } from '../message/messageStoryShell';
 import { RoomNextAppointment } from '../sessionsList/timeline/AppointmentSplitButton';
 import type { FutureEntry } from '../sessionsList/timeline/timelineModel';
 import { saveMenuEffects } from '../../features/menu-effects/useMenuEffects';
+import { ADDON_CONTRACT, AvailableAddon } from '../../addons/addonTypes';
+import { useAddonRegistryLoader } from '../../addons/addonRegistry';
 import './sessionHeader.styles.scss';
 
 const APP_ORISO_CHAT_HEADER_FIGMA_URL =
@@ -170,15 +173,15 @@ const makeMatrixClientService = (
  * ------------------------------------------------------------------ */
 
 const buildSingleSession = (
-	status: typeof STATUS_ACTIVE | typeof STATUS_EMPTY | typeof STATUS_ENQUIRY
+	status: typeof STATUS_ACTIVE | typeof STATUS_EMPTY | typeof STATUS_ENQUIRY,
+	user: { username: string; displayName?: string } = {
+		username: 'ruhiges-yak-kim@example.invalid',
+		displayName: 'Ruhiges Yak Kim'
+	}
 ): ExtendedSessionInterface =>
 	buildExtendedSession(
 		{
-			user: {
-				username: 'ruhiges-yak-kim@example.invalid',
-				displayName: 'Ruhiges Yak Kim',
-				sessionData: {}
-			},
+			user: { ...user, sessionData: {} },
 			consultant: {
 				consultantId: CONSULTANT_ID,
 				id: CONSULTANT_ID,
@@ -329,6 +332,9 @@ const storySessionSupervisors = ['bettina.b', 'kim', 'ali', 'jo'].map(
 /* FE#2494: the own calendar; a story with a supervisor appointment fills it. */
 let storyCalendarEntries: unknown[] = [];
 
+/* Add-on apps the registry stub offers; set by the add-on header stories. */
+let storyAddons: AvailableAddon[] = [];
+
 const jsonResponse = (body: unknown) =>
 	new Response(JSON.stringify(body), {
 		status: 200,
@@ -358,6 +364,12 @@ const installHeaderFetchMocks = () => {
 		if (url.split('?')[0].endsWith('/service/users/calendar/entries')) {
 			return jsonResponse(storyCalendarEntries);
 		}
+		if (url.split('?')[0].endsWith('/service/addons/registry')) {
+			return jsonResponse({
+				contract: ADDON_CONTRACT,
+				addons: storyAddons
+			});
+		}
 		return previousFetch(input, init);
 	};
 	return () => {
@@ -370,12 +382,14 @@ const StoryProviders = ({
 	members = [],
 	lastActivity,
 	userData = storyUserData,
+	avatarMembers,
 	children
 }: {
 	session: ExtendedSessionInterface;
 	members?: MockMember[];
 	lastActivity?: Record<string, number>;
 	userData?: typeof storyUserData;
+	avatarMembers?: UserService.Schemas.ChatMemberResponseDTO[];
 	children: React.ReactNode;
 }) => {
 	React.useLayoutEffect(() => installHeaderFetchMocks(), []);
@@ -449,6 +463,7 @@ const StoryProviders = ({
 												<ActiveSessionContext.Provider
 													value={{
 														activeSession: session,
+														avatarMembers,
 														reloadActiveSession:
 															() => {},
 														readActiveSession:
@@ -772,6 +787,66 @@ export const GroupChatHover: Story = {
 };
 
 /**
+ * #1849 §3: the header draws each member the way the session list does.
+ * The advice seeker's Matrix id says nothing about the animal; the username
+ * from the member list does (swallow_charlie_6032 → swallow). The counsellor
+ * without a pick shows initials, never an animal.
+ */
+export const GroupChatFacesFromMemberList: Story = {
+	render: () => (
+		<StoryProviders
+			session={buildGroupSession()}
+			members={[
+				{ userId: '@u-7f3a:matrix.storybook.test', name: 'Charlie' },
+				{ userId: '@c-1:matrix.storybook.test', name: 'Frau Müller' }
+			]}
+			userData={storyUserData}
+			avatarMembers={[
+				{
+					_id: '@u-7f3a:matrix.storybook.test',
+					username: 'swallow_charlie_6032',
+					displayName: 'Charlie',
+					role: 'ADVICE_SEEKER'
+				},
+				{
+					_id: '@c-1:matrix.storybook.test',
+					username: 'beraterin.mueller',
+					displayName: 'Frau Müller',
+					role: 'CONSULTANT'
+				}
+			]}
+		>
+			<LegalLinksProvider legalLinks={config.legalLinks}>
+				<GroupChatHeader
+					hasUserInitiatedStopOrLeaveRequest={noopRef}
+					isJoinGroupChatView={false}
+					bannedUsers={[]}
+				/>
+			</LegalLinksProvider>
+		</StoryProviders>
+	),
+	play: async ({ canvasElement }) => {
+		const faceOf = (userId: string) =>
+			canvasElement.querySelector(
+				`[data-cy="participant-avatar"][data-user-id="${userId}"]`
+			);
+		await waitFor(() =>
+			expect(faceOf('@u-7f3a:matrix.storybook.test')).not.toBeNull()
+		);
+		await expect(
+			faceOf('@u-7f3a:matrix.storybook.test')?.querySelector(
+				'[data-avatar-id]'
+			)
+		).toHaveAttribute('data-avatar-id', 'swallow');
+		await expect(
+			faceOf('@c-1:matrix.storybook.test')?.querySelector(
+				'[data-avatar-id]'
+			)
+		).toBeNull();
+	}
+};
+
+/**
  * Group chat with >3 members (27 here).
  * Expected (Frank, 1 Dec 2026 — the session-list card's stack): three
  * overlapping avatars, then a "+24" badge on the last one that opens the
@@ -970,18 +1045,10 @@ export const ActiveConversation: Story = {
 			).toBeNull();
 			expect(canvasElement.textContent).not.toContain('•••');
 		});
-	}
-};
-
-/**
- * Frank, 2 Dec 2026: name over role, as in the supervision panel header.
- * The counsellor reads the advice seeker's name and "Ratsuchende:r" under
- * it; the row stays one 40 px row. The header also stacks above the
- * timeline so a pennant's bubble ("Übergabe angeboten") is never cut off.
- */
-export const NameOverRole: Story = {
-	render: () => renderSessionHeader(mockActiveConversation()),
-	play: async ({ canvasElement }) => {
+		// Name over role, as in the supervision panel header: the advice
+		// seeker's name and "Ratsuchende:r" under it in one 40 px row. The
+		// header also stacks above the timeline so a pennant's bubble is
+		// never cut off.
 		await waitFor(() => {
 			const subtitle = canvasElement.querySelector(
 				'[data-cy="session-header-subtitle"]'
@@ -1001,6 +1068,94 @@ export const NameOverRole: Story = {
 			const header = canvasElement.querySelector('.sessionInfo')!;
 			expect(getComputedStyle(header).position).toBe('relative');
 			expect(Number(getComputedStyle(header).zIndex)).toBeGreaterThan(0);
+		});
+		await expectLegibleTopicTag(canvasElement);
+	}
+};
+
+/**
+ * Frank, 4 Dec 2026: no "Anon" placeholder anywhere. The counsellor reads
+ * the advice seeker's username — the User-ID handle — and nothing else, even
+ * for a historical guest login (anon_N) that has no display name. Before,
+ * that login fell back to "Anfragephase".
+ */
+const usernameTitleStory = (
+	username: string,
+	expected: string = username
+): Story => ({
+	render: () =>
+		renderSessionHeader({
+			session: buildSingleSession(STATUS_ACTIVE, { username })
+		}),
+	play: async ({ canvasElement }) => {
+		await waitFor(() => {
+			const title = canvasElement.querySelector(
+				'.sessionInfo__username h3'
+			);
+			expect(title?.textContent?.trim()).toBe(expected);
+		});
+	}
+});
+
+export const UsernameIsTheName: Story = usernameTitleStory('robbe_aven_9676');
+
+export const LegacyGuestLoginShowsItself: Story = usernameTitleStory('anon_7');
+
+/** A mail-address login is an account handle: the header names the role. */
+export const MailHandleShowsTheRole: Story = usernameTitleStory(
+	'kim@example.invalid',
+	'Ratsuchende:r'
+);
+
+/**
+ * Dev check 10 Dec 2026 (#2346): the enquiry card showed a swallow for
+ * `swallow_charlie_6032`, the header another animal. The header now draws
+ * the animal the session username names, as the list card does.
+ */
+export const AskerAnimalMatchesListCard: Story = {
+	render: () =>
+		renderSessionHeader({
+			session: buildSingleSession(STATUS_ENQUIRY, {
+				username: 'swallow_charlie_6032'
+			}),
+			members: [{ userId: ASKER_MATRIX_ID, name: 'swallow_charlie_6032' }]
+		}),
+	play: async ({ canvasElement }) => {
+		await waitFor(() => {
+			const asker = canvasElement.querySelector(
+				`[data-cy="participant-avatar"][data-user-id="${ASKER_MATRIX_ID}"] [data-avatar-id]`
+			);
+			expect(asker?.getAttribute('data-avatar-id')).toBe('swallow');
+		});
+	}
+};
+
+/**
+ * #2346, the advice seeker's own view: their session can come without a
+ * `user` block. The header then names their animal from their own
+ * username, as their profile does, not from a hash of the Matrix id.
+ */
+export const AskerOwnAnimalWithoutSessionUser: Story = {
+	render: () =>
+		renderSessionHeader({
+			session: {
+				...buildSingleSession(STATUS_ACTIVE),
+				user: undefined
+			},
+			members: [
+				{ userId: ASKER_MATRIX_ID, name: 'swallow_charlie_6032' }
+			],
+			userData: {
+				...storyAskerUserData,
+				userName: 'swallow_charlie_6032'
+			}
+		}),
+	play: async ({ canvasElement }) => {
+		await waitFor(() => {
+			const asker = canvasElement.querySelector(
+				`[data-cy="participant-avatar"][data-user-id="${ASKER_MATRIX_ID}"] [data-avatar-id]`
+			);
+			expect(asker?.getAttribute('data-avatar-id')).toBe('swallow');
 		});
 	}
 };
@@ -1200,12 +1355,6 @@ const expectLegibleTopicTag = async (canvasElement: HTMLElement) => {
 			wcagContrast(getComputedStyle(tag).color, effectiveBackground(tag))
 		).toBeGreaterThanOrEqual(4.5);
 	}
-};
-
-export const TopicTagLegible: Story = {
-	name: 'Active conversation — topic tag reaches 4.5:1',
-	render: () => renderSessionHeader(mockActiveConversation()),
-	play: async ({ canvasElement }) => expectLegibleTopicTag(canvasElement)
 };
 
 export const TopicTagLegibleLightBrandColour: Story = {
@@ -1939,7 +2088,7 @@ const makeStoryAppointment = () => {
 	};
 };
 
-const installAppointmentFetch = (items: unknown[]) => {
+const installAppointmentFetch = (items: unknown[], summary?: unknown) => {
 	const previous = window.fetch;
 	window.fetch = async (input, init) => {
 		const url =
@@ -1948,7 +2097,10 @@ const installAppointmentFetch = (items: unknown[]) => {
 				: input instanceof URL
 					? input.href
 					: input.url;
-		if (/\/sessions\/4401\/appointments$/.test(url.split('?')[0]))
+		const path = url.split('?')[0];
+		if (summary && path.endsWith('/sessions/4401/appointments/summary'))
+			return jsonResponse(summary);
+		if (path.endsWith('/sessions/4401/appointments'))
 			return jsonResponse(items);
 		return previous(input, init);
 	};
@@ -2325,4 +2477,200 @@ export const LongPersonTitle: Story = {
 		).toBeGreaterThanOrEqual(16);
 		expect(heading.title).toBe(heading.textContent);
 	}
+};
+
+const headerAddons: AvailableAddon[] = [
+	{
+		name: 'digisucht-tools',
+		version: '1.0.0',
+		entry: '/service/addons/digisucht-tools/ui/index.js',
+		apiBase: '/service/addons/digisucht-tools/api',
+		apps: [
+			{
+				id: 'tools',
+				title: { de: 'Tools', en: 'Tools' },
+				slots: ['consultant.session'],
+				badge: 1
+			},
+			{
+				id: 'documentation',
+				title: { de: 'Dokumentation', en: 'Documentation' },
+				slots: ['consultant.session'],
+				badge: 2
+			}
+		]
+	}
+];
+
+const WithHeaderAddons = ({ children }: { children: React.ReactNode }) => {
+	React.useState(() => {
+		storyAddons = headerAddons;
+		return null;
+	});
+	React.useEffect(
+		() => () => {
+			storyAddons = [];
+		},
+		[]
+	);
+	useAddonRegistryLoader(storyUserData.userId);
+	return <>{children}</>;
+};
+
+const renderHeaderWithAddons = () => (
+	<WithHeaderAddons>
+		{renderSessionHeader(mockActiveConversationWithParticipants())}
+	</WithHeaderAddons>
+);
+
+const visibleHeaderParts = (canvasElement: HTMLElement) =>
+	[
+		'[data-cy="session-header-participants"]',
+		'.sessionInfo__username h3',
+		'.sessionInfo__headerWrapper > .sessionMenu__wrapper'
+	]
+		.map((selector) => canvasElement.querySelector<HTMLElement>(selector))
+		.filter((part): part is HTMLElement => part !== null)
+		.map((part) => part.getBoundingClientRect())
+		.filter((rect) => rect.width > 0);
+
+const overlaps = (a: DOMRect, b: DOMRect) =>
+	a.left < b.right - 0.5 &&
+	b.left < a.right - 0.5 &&
+	a.top < b.bottom - 0.5 &&
+	b.top < a.bottom - 0.5;
+
+/** Desktop: the counsellor's add-on apps are buttons in the header row. */
+export const AddonActionsInHeader: Story = {
+	globals: desktop1440Globals,
+	render: renderHeaderWithAddons,
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		await expect(
+			await canvas.findByRole('button', { name: /Dokumentation/ })
+		).toBeVisible();
+		await expect(
+			canvasElement.querySelector('[data-cy="session-menu-badge"]')
+		).toBeNull();
+	}
+};
+
+/**
+ * Phone: the add-on apps leave the header row for ⋮, which sums their badges;
+ * each row names its title and count and opens the app like the button.
+ */
+export const AddonActionsInMenuPhone: Story = {
+	globals: phone390Globals,
+	render: renderHeaderWithAddons,
+	play: async ({ canvasElement }) => {
+		const menuButton = canvasElement.querySelector<HTMLElement>('#iconV')!;
+		await waitFor(() =>
+			expect(menuButton.getAttribute('aria-label')).toMatch(
+				/Dokumentation/
+			)
+		);
+		await expect(canvasElement.querySelector('.addonActions')).toBeNull();
+		await expect(
+			menuButton.querySelector('[data-cy="session-menu-badge"]')
+		).toHaveTextContent('3');
+		const parts = visibleHeaderParts(canvasElement);
+		parts.forEach((part, index) =>
+			parts
+				.slice(index + 1)
+				.forEach((other) => expect(overlaps(part, other)).toBe(false))
+		);
+		await userEvent.click(menuButton);
+		const body = within(document.body);
+		const entry = await body.findByRole('button', {
+			name: /^Dokumentation/
+		});
+		await expect(entry).toHaveAttribute(
+			'data-addon-action',
+			'digisucht-tools/documentation'
+		);
+		await waitFor(() =>
+			expect(within(entry).getByRole('img', { name: /2/ })).toBeVisible()
+		);
+	}
+};
+
+/* ADR-042 §5 (UserService#1880): the conversation's appointment history. */
+const inTwoDays = (hour: number) => {
+	const date = new Date();
+	date.setDate(date.getDate() + 2);
+	date.setHours(hour, 0, 0, 0);
+	return date.toISOString();
+};
+
+/** Answers this conversation's appointment reads; everything else passes. */
+const AppointmentHistoryFetch = ({
+	children
+}: {
+	children: React.ReactNode;
+}) => {
+	const [restore] = React.useState(() =>
+		installAppointmentFetch(
+			[
+				{
+					id: '6f1c1a70-0000-4000-8000-0000000000aa',
+					sessionId: 4401,
+					startTime: inTwoDays(16),
+					endTime: inTwoDays(17),
+					status: 'SCHEDULED',
+					kind: 'VIDEO'
+				}
+			],
+			{ lastAppointmentDate: '2026-11-30', appointmentCount: 3 }
+		)
+	);
+	React.useEffect(() => restore, [restore]);
+	return <>{children}</>;
+};
+
+/**
+ * "Letzter Termin am <Datum> · <n> Termine" beside the topic and the next
+ * appointment. The meta row never pushes past the header: the line wraps
+ * instead of being cut.
+ */
+const expectHistoryInsideHeader = async (canvasElement: HTMLElement) => {
+	const line = await waitFor(() => {
+		const found = canvasElement.querySelector<HTMLElement>(
+			'[data-cy="conversation-appointment-history"]'
+		);
+		expect(found).not.toBeNull();
+		return found!;
+	});
+	await expect(line.textContent).toBe(
+		'Letzter Termin am 30.11.2026 · 3 Termine'
+	);
+	// Shown (on the phone too, beside the pennant), whole and inside the
+	// header: it wraps rather than overflows or cuts the count.
+	const box = line.getBoundingClientRect();
+	await expect(box.width).toBeGreaterThan(0);
+	await expect(line.scrollWidth).toBeLessThanOrEqual(line.clientWidth);
+	const header = canvasElement
+		.querySelector('.sessionInfo')!
+		.getBoundingClientRect();
+	await expect(box.right).toBeLessThanOrEqual(header.right + 0.5);
+	await expect(box.bottom).toBeLessThanOrEqual(header.bottom + 0.5);
+};
+
+const renderWithAppointmentHistory = () => (
+	<AppointmentHistoryFetch>
+		{renderSessionHeader(mockActiveConversation())}
+	</AppointmentHistoryFetch>
+);
+
+export const AppointmentHistoryPhone: Story = {
+	name: '1:1 header with appointment history — phone',
+	globals: phone375Globals,
+	render: renderWithAppointmentHistory,
+	play: async ({ canvasElement }) => expectHistoryInsideHeader(canvasElement)
+};
+
+export const AppointmentHistoryTablet: Story = {
+	name: '1:1 header with appointment history — tablet',
+	globals: tablet820Globals,
+	render: renderWithAppointmentHistory,
+	play: async ({ canvasElement }) => expectHistoryInsideHeader(canvasElement)
 };

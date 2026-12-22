@@ -23,6 +23,7 @@ import {
 	callAppearance,
 	useElementCallWidget
 } from './useElementCallWidget';
+import { reportCallError } from './callErrorReport';
 import { TenantContext } from '../../../globalState/provider/TenantProvider';
 import { setAppConfig } from '../../../utils/appConfig';
 
@@ -89,6 +90,8 @@ vi.mock('matrix-widget-api', async (importOriginal) => {
 		}
 	};
 });
+
+vi.mock('./callErrorReport', () => ({ reportCallError: vi.fn() }));
 
 vi.mock('../../../resources/scripts/runtimeConfig', () => ({
 	getElementCallBaseUrl: () => 'https://call.oriso.example'
@@ -748,6 +751,7 @@ describe('useElementCallWidget', () => {
 			callType?: 'single' | 'circle' | 'group' | null;
 			callTopic?: string | null;
 			hostContextPending?: boolean;
+			startPending?: boolean;
 		};
 
 		const mount = (initialProps: HostProps) =>
@@ -823,6 +827,30 @@ describe('useElementCallWidget', () => {
 			expect(fragmentOf(result.current.url!).get('orisoCallType')).toBe(
 				'circle'
 			);
+		});
+
+		it('starts the call only once the invitation is out (#2864 b)', async () => {
+			const client = createClient();
+			const { result, rerender } = mount({
+				c: client,
+				roomId: CALL_ROOM,
+				callType: 'single',
+				startPending: true
+			});
+			// The room is joined meanwhile; Element Call waits for its address.
+			await waitFor(() => expect(client.getRoom).toHaveBeenCalled());
+			await act(async () => {
+				await new Promise((resolve) => setTimeout(resolve, 20));
+			});
+			expect(result.current.url).toBeNull();
+
+			rerender({
+				c: client,
+				roomId: CALL_ROOM,
+				callType: 'single',
+				startPending: false
+			});
+			await waitFor(() => expect(result.current.url).not.toBeNull());
 		});
 
 		it('does not rebuild the address when the language, kind or topic change mid-call', async () => {
@@ -1163,6 +1191,45 @@ describe('useElementCallWidget', () => {
 		});
 		await waitFor(() => expect(result.current.url).toBe(src));
 		expect(iframe.src).toBe(src);
+	});
+
+	it('answers a call error and hands it to the error report (ORISO-Frontend#2926)', async () => {
+		vi.mocked(reportCallError).mockClear();
+		const onClose = vi.fn();
+		const { result } = renderHook(() =>
+			useElementCallWidget(createClient(), {
+				roomId: CALL_ROOM,
+				isVideo: true,
+				onClose
+			})
+		);
+		await waitFor(() => expect(result.current.url).not.toBeNull());
+		const iframe = document.createElement('iframe');
+		iframe.src = result.current.url!;
+		act(() => result.current.attachIframe(iframe));
+		const api = widgetApiMocks.apiInstances[0];
+
+		const request = {
+			action: 'org.oriso.call.error',
+			requestId: 'error-1',
+			widgetId: 'widget',
+			data: {
+				code: 'FAILED_TO_START_LIVEKIT',
+				category: 'NETWORK_CONNECTIVITY'
+			}
+		};
+		const event = new CustomEvent('org.oriso.call.error', {
+			cancelable: true,
+			detail: request
+		});
+		act(() => api.emit('action:org.oriso.call.error', event));
+
+		expect(event.defaultPrevented).toBe(true);
+		expect(api.transport.reply).toHaveBeenCalledWith(request, {});
+		expect(reportCallError).toHaveBeenCalledWith(request.data);
+		// Reporting is all it does: the error page stays until the person
+		// closes it, so the call surface must not close here.
+		expect(onClose).not.toHaveBeenCalled();
 	});
 
 	it('uses the ContentLoaded lifecycle and handles the first-party widget actions', async () => {

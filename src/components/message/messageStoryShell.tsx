@@ -137,6 +137,8 @@ export type MessageStoryParameters = {
 	activeSession?: ExtendedSessionInterface;
 	userData?: UserDataInterface;
 	compactShell?: boolean;
+	/** The group's userservice member list (names, roles, avatar picks). */
+	avatarMembers?: UserService.Schemas.ChatMemberResponseDTO[];
 };
 
 /** Decorator for components that need no session context — layout only. */
@@ -158,6 +160,7 @@ export const withMessageContexts = (
 		compact={Boolean(parameters.compactShell)}
 		activeSession={parameters.activeSession ?? mockActiveSession1on1()}
 		userData={parameters.userData ?? mockUserData()}
+		avatarMembers={parameters.avatarMembers}
 	>
 		<Story />
 	</MessageContextShell>
@@ -177,6 +180,8 @@ export const withMessageContexts = (
 export const mobileParameters = { compactShell: true };
 export const phone390Globals = { viewport: { value: 'phone390' } };
 export const phone375Globals = { viewport: { value: 'phone375' } };
+/** Phone 390 with Safari's bars: the height a waiting room must fit. */
+export const phone390SafariGlobals = { viewport: { value: 'phone390Safari' } };
 /** Smallest phone width the product supports. */
 export const phone320Globals = { viewport: { value: 'phone320' } };
 /** Short viewport (landscape phone / software keyboard): height <= 420px. */

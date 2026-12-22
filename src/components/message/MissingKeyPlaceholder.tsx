@@ -10,6 +10,11 @@ export interface MissingKeyPlaceholderProps {
 	count: number;
 	/** Date divider of the first message, already translated (if it has one). */
 	dateLabel?: string;
+	/**
+	 * The ids of the messages it stands for, so a timeline can tell a
+	 * message recovered later from a new one (`useTimelineFollow`).
+	 */
+	messageIds?: string[];
 }
 
 /**
@@ -20,13 +25,18 @@ export interface MissingKeyPlaceholderProps {
  */
 export const MissingKeyPlaceholder: React.FC<MissingKeyPlaceholderProps> = ({
 	count,
-	dateLabel
+	dateLabel,
+	messageIds
 }) => {
 	const { t: translate } = useTranslation();
 	return (
 		<>
 			{dateLabel && <MessageDateDivider label={dateLabel} />}
-			<div className="missingKeyPlaceholder" role="status">
+			<div
+				className="missingKeyPlaceholder"
+				role="status"
+				data-message-ids={messageIds?.join(' ')}
+			>
 				<InfoIcon
 					className="missingKeyPlaceholder__icon"
 					aria-hidden="true"

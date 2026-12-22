@@ -6,6 +6,7 @@ import { apiAddSessionSupervisor } from '../../api/apiAddSessionSupervisor';
 import { apiGetSessionSupervisors } from '../../api/apiGetSessionSupervisors';
 import { apiRemoveSessionSupervisor } from '../../api/apiRemoveSessionSupervisor';
 import { apiReplaceSessionSupervisor } from '../../api/apiReplaceSessionSupervisor';
+import { encodeUsername } from '../../utils/encryptionHelpers';
 
 vi.mock('../../api/apiGetAgencyConsultantList');
 vi.mock('../../api/apiAddSessionSupervisor');
@@ -172,6 +173,114 @@ describe('createSupervisionPeopleSource', () => {
 		});
 	});
 
+	// #1486 / #2934 (Frank, 11 Dec): the case-room notice is read by the
+	// advice seeker: the supervisor's public display name or nothing, never
+	// the real name or the login.
+	describe('the name the advice seeker may read', () => {
+		const withDirectory = (displayName: string, username: string) =>
+			vi.mocked(fetchAgencyConsultantList).mockResolvedValue([
+				{
+					...consultant('selma', 'Selma', true),
+					displayName,
+					username
+				}
+			]);
+		const source = (onChanged = vi.fn()) => ({
+			onChanged,
+			source: createSupervisionPeopleSource({
+				sessionId: 363,
+				agencyId: '42',
+				currentConsultantId: 'me',
+				unknownName: 'Supervisor',
+				onChanged
+			})
+		});
+
+		it('reports the public display name when a supervisor is added', async () => {
+			withDirectory('Frau S.', 'selma.bouvier_at_trail.ist');
+			vi.mocked(apiGetSessionSupervisors).mockResolvedValue([]);
+			const { source: people, onChanged } = source();
+			await people.loadCandidates!();
+
+			await people.addPerson!(
+				{ id: 'selma', name: 'Selma Bouvier' },
+				{ reason: 'Second opinion' }
+			);
+
+			expect(onChanged).toHaveBeenCalledWith({
+				kind: 'added',
+				name: 'Selma Bouvier',
+				publicName: 'Frau S.'
+			});
+		});
+
+		it('reports no public name when the display name is the login', async () => {
+			withDirectory(
+				'selma.bouvier_at_trail.ist',
+				'selma.bouvier_at_trail.ist'
+			);
+			vi.mocked(apiGetSessionSupervisors).mockResolvedValue([]);
+			const { source: people, onChanged } = source();
+			await people.loadCandidates!();
+
+			await people.addPerson!(
+				{ id: 'selma', name: 'Selma Bouvier' },
+				{ reason: 'Second opinion' }
+			);
+
+			expect(onChanged.mock.calls[0][0].publicName).toBeUndefined();
+		});
+
+		it('reports no public name when the display name is the encoded login', async () => {
+			const encoded = encodeUsername('selma.bouvier');
+			withDirectory('selma.bouvier', encoded);
+			vi.mocked(apiGetSessionSupervisors).mockResolvedValue([]);
+			const { source: people, onChanged } = source();
+			await people.loadCandidates!();
+
+			await people.addPerson!(
+				{ id: 'selma', name: 'Selma Bouvier' },
+				{ reason: 'Second opinion' }
+			);
+
+			expect(onChanged.mock.calls[0][0].publicName).toBeUndefined();
+		});
+
+		it('reports no public name when the display name is the local part of an encoded login', async () => {
+			withDirectory(
+				'selma.bouvier',
+				encodeUsername('selma.bouvier@trail.ist')
+			);
+			vi.mocked(apiGetSessionSupervisors).mockResolvedValue([]);
+			const { source: people, onChanged } = source();
+			await people.loadCandidates!();
+
+			await people.addPerson!(
+				{ id: 'selma', name: 'Selma Bouvier' },
+				{ reason: 'Second opinion' }
+			);
+
+			expect(onChanged.mock.calls[0][0].publicName).toBeUndefined();
+		});
+
+		it('reports the public display name when a supervisor is removed', async () => {
+			withDirectory('Frau S.', 'enc.selma');
+			vi.mocked(apiGetSessionSupervisors).mockResolvedValue([
+				supervisor(7, 'selma', 'enc.selma')
+			]);
+			const { source: people, onChanged } = source();
+			const [person] = await people.loadMembers();
+
+			await people.removePerson!(person);
+
+			expect(onChanged).toHaveBeenCalledWith({
+				kind: 'removed',
+				name: 'Selma Bouvier',
+				publicName: 'Frau S.'
+			});
+		});
+	});
+
 	describe('replacing the supervisor in one step', () => {
 		const setup = (onChanged = vi.fn()) => {
 			vi.mocked(apiGetSessionSupervisors).mockResolvedValue([
@@ -215,7 +324,8 @@ describe('createSupervisionPeopleSource', () => {
 				1,
 				'selma',
 				'Different focus',
-				true
+				true,
+				false
 			);
 			expect(apiRemoveSessionSupervisor).not.toHaveBeenCalled();
 			expect(apiAddSessionSupervisor).not.toHaveBeenCalled();
@@ -247,6 +357,7 @@ describe('createSupervisionPeopleSource', () => {
 				1,
 				'selma',
 				'x',
+				false,
 				false
 			);
 		});

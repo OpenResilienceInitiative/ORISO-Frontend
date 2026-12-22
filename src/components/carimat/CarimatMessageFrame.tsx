@@ -8,6 +8,12 @@ export interface CarimatMessageFrameProps
 	authorName?: string;
 	subtitle?: React.ReactNode;
 	menu?: React.ReactNode;
+	/**
+	 * A follow-up message from the assistant in the same run: avatar and bubble,
+	 * no repeated name line. Reads as its own message, not as a continuation of
+	 * the bubble above.
+	 */
+	continued?: boolean;
 }
 
 /** Assistant identity is presentation, never a Matrix sender or event author. */
@@ -84,19 +90,39 @@ export const CarimatMessageBubble = ({
 export const CarimatMessageFrame = React.forwardRef<
 	HTMLDivElement,
 	CarimatMessageFrameProps
->(({ authorName, subtitle, menu, children, className = '', ...props }, ref) => (
-	<CarimatMessageContainer
-		{...props}
-		ref={ref}
-		className={`carimatMessageFrame ${className}`}
-	>
-		<div className="carimatMessageFrame__row">
-			<CarimatAvatar menu={menu} />
-			<div className="carimatMessageFrame__content">
-				<CarimatHeader authorName={authorName} subtitle={subtitle} />
-				{children}
+>(
+	(
+		{
+			authorName,
+			subtitle,
+			menu,
+			continued = false,
+			children,
+			className = '',
+			...props
+		},
+		ref
+	) => (
+		<CarimatMessageContainer
+			{...props}
+			ref={ref}
+			className={`carimatMessageFrame${
+				continued ? ' carimatMessageFrame--continued' : ''
+			} ${className}`}
+		>
+			<div className="carimatMessageFrame__row">
+				<CarimatAvatar menu={menu} />
+				<div className="carimatMessageFrame__content">
+					{!continued && (
+						<CarimatHeader
+							authorName={authorName}
+							subtitle={subtitle}
+						/>
+					)}
+					{children}
+				</div>
 			</div>
-		</div>
-	</CarimatMessageContainer>
-));
+		</CarimatMessageContainer>
+	)
+);
 CarimatMessageFrame.displayName = 'CarimatMessageFrame';

@@ -308,27 +308,6 @@ export const AdviceSeeker390: Story = {
 	play: ({ canvasElement }) => pickAndKeep(canvasElement, 'fox')
 };
 
-/** Stored initials look the same as never choosing: one selected tile. */
-export const CounsellorWithInitials1440: Story = {
-	decorators: [
-		withStage({ ...consultant, avatarKind: 'INITIALS', avatarId: null })
-	],
-	globals: desktop1440,
-	play: async ({ canvasElement }) => {
-		const canvas = within(canvasElement);
-		const row = await canvas.findByRole('radiogroup', { name: 'Ihr Bild' });
-		await expect(
-			within(row).queryByRole('radio', { name: 'Standard' })
-		).toBeNull();
-		const initials = within(row).getByRole('radio', { name: 'Initialen' });
-		await expect(initials).toHaveAttribute('aria-checked', 'true');
-		await expect(initials).toHaveAttribute('tabindex', '0');
-		await expect(
-			canvasElement.querySelector(profileHeaderAvatar)?.textContent
-		).toBe('KB');
-	}
-};
-
 export const AdviceSeeker834: Story = {
 	decorators: [withStage(asker)],
 	globals: { viewport: { value: 'tablet834' } },

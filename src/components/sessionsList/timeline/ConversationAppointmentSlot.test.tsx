@@ -51,7 +51,9 @@ const { getAppointments, onAction, claimNotice, sendNotice } = vi.hoisted(
 );
 vi.mock('../../../api/apiSessionAppointments', () => ({
 	apiGetSessionAppointments: getAppointments,
-	apiClaimSessionAppointmentExpiryNotice: claimNotice
+	apiClaimSessionAppointmentExpiryNotice: claimNotice,
+	// ADR-042 §5: the history line has its own tests.
+	apiGetSessionAppointmentSummary: () => Promise.reject(new Error('NO_MATCH'))
 }));
 vi.mock('./useAppointmentNotice', () => ({
 	useAppointmentNotice: () => sendNotice
@@ -549,8 +551,8 @@ describe('ConversationAppointmentSlot', () => {
 			fireEvent.click(await splitButtonLabel(container));
 			const items = screen.getAllByRole('menuitem');
 			expect(items.map((item) => item.textContent)).toEqual([
-				expect.stringContaining('Termin bestätigen'),
-				expect.stringContaining('Termin ablehnen')
+				expect.stringContaining('sessionList.timeline.appointment.menuItems.confirm.title'),
+				expect.stringContaining('sessionList.timeline.appointment.menuItems.decline.title')
 			]);
 			fireEvent.click(items[0]);
 			expect(onAction).toHaveBeenCalledWith(
@@ -575,7 +577,7 @@ describe('ConversationAppointmentSlot', () => {
 			fireEvent.click(main);
 			const items = screen.getAllByRole('menuitem');
 			expect(items.map((item) => item.textContent)).toEqual([
-				expect.stringContaining('Anfrage zurückziehen')
+				expect.stringContaining('sessionList.timeline.appointment.menuItems.withdraw.title')
 			]);
 			fireEvent.click(items[0]);
 			expect(onAction).toHaveBeenCalledWith(

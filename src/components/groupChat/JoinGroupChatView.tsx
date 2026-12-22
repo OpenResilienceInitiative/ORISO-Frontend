@@ -1,5 +1,12 @@
 import * as React from 'react';
-import { useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import {
+	useCallback,
+	useContext,
+	useEffect,
+	useMemo,
+	useRef,
+	useState
+} from 'react';
 import {
 	AUTHORITIES,
 	hasUserAuthority,
@@ -38,10 +45,7 @@ import { useTranslation } from 'react-i18next';
 import { useTimeoutOverlay } from '../../hooks/useTimeoutOverlay';
 import { OVERLAY_REQUEST } from '../../globalState/interfaces/AppConfig/OverlaysConfigInterface';
 import { WaitingAreaRules } from './WaitingAreaRules';
-import {
-	WaitingAreaCountdown,
-	WaitingAreaMotionToggle
-} from './waitingClock/WaitingAreaCountdown';
+import { WaitingAreaCountdown } from './waitingClock/WaitingAreaCountdown';
 import { usePrefersReducedMotion } from '../../hooks/usePrefersReducedMotion';
 import { GroupChatCalendarMenu } from './GroupChatCalendarMenu';
 import { useGroupChatAuthorContent } from './useGroupChatAuthorContent';
@@ -122,12 +126,19 @@ export const JoinGroupChatView = ({
 	   moderator in the group's running call sees them and lets them in; that
 	   click is the only one: the group is joined here and its running call
 	   joins by itself once the chat is open (`callAutoJoin`). Text groups
-	   keep "agree and join". */
+	   keep "agree and join" once they run; before the start everybody
+	   waits for it (FE#2812). */
 	const callGroup =
 		isAsker &&
 		(activeSession.item.modality === 'VIDEO' ||
 			activeSession.item.modality === 'AUDIO');
 	const [waitingForAdmission, setWaitingForAdmission] = useState(false);
+	/* Live circle, 4 Dec 2026: an advice seeker who pressed before the
+	   circle runs waits for its start and then enters by themselves; nobody
+	   joins a circle the moderation has not started. The wait holds the
+	   circle it was pressed in: another circle shown in this view is not
+	   joined for it (CodeRabbit on FE#2812). */
+	const [waitingForStart, setWaitingForStart] = useState<number | null>(null);
 	/* Dev, 4 Dec 2026: a refusal that is no error says what is true. Without
 	   access the way in stays shut; an admission that ran out puts the
 	   person back into the waiting room (`admissionAttempt`). */
@@ -337,6 +348,14 @@ export const JoinGroupChatView = ({
 		if (isRequestInProgress) {
 			return false;
 		}
+		const startsIt =
+			hasUserAuthority(AUTHORITIES.CREATE_NEW_CHAT, userData) &&
+			!activeSession.item.active;
+		if (isAsker && !startsIt && !activeSession.item.active) {
+			setWaitingForStart(activeSession.item.id);
+			return false;
+		}
+		setWaitingForStart(null);
 		setIsRequestInProgress(true);
 		const groupChatApiCall =
 			hasUserAuthority(AUTHORITIES.CREATE_NEW_CHAT, userData) &&
@@ -434,8 +453,13 @@ export const JoinGroupChatView = ({
 	const noAccess = joinRefusal === 'noAccess';
 	useGroupWaitingAdmission({
 		chatId: activeSession.item.id,
+		// Let in before the start: parked until it starts (no knocking).
 		enabled:
-			callGroup && waitingForAdmission && !joinBlockedByBan && !noAccess,
+			callGroup &&
+			waitingForAdmission &&
+			waitingForStart === null &&
+			!joinBlockedByBan &&
+			!noAccess,
 		attempt: admissionAttempt,
 		onAdmitted: () => {
 			markCallAutoJoin(activeSession.item.id);
@@ -451,6 +475,36 @@ export const JoinGroupChatView = ({
 		callGroup && waitingForAdmission && Boolean(activeSession.item.active),
 		60_000
 	);
+	/* The circle started while the person waited for it: in they go. The
+	   start also opens the caller-ban check; entry waits for its answer
+	   and goes ahead once it allows it (Codex and CodeRabbit on FE#2812).
+	   In a call circle an admission from before the start may have run out
+	   (10 min): the person knocks again and enters on that answer, which
+	   also marks the call to open by itself. */
+	const enterOnStart = useRef(handleButtonClick);
+	useEffect(() => {
+		enterOnStart.current = handleButtonClick;
+	});
+	const enterNow =
+		waitingForStart !== null &&
+		waitingForStart === activeSession.item.id &&
+		Boolean(activeSession.item.active) &&
+		!joinBlockedByBan;
+	useEffect(() => {
+		if (!enterNow) return;
+		let cancelled = false;
+		// After this render: the join sets state of its own.
+		void Promise.resolve().then(() => {
+			if (cancelled) return;
+			if (callGroup) {
+				setWaitingForStart(null);
+				setAdmissionAttempt((attempt) => attempt + 1);
+			} else void enterOnStart.current();
+		});
+		return () => {
+			cancelled = true;
+		};
+	}, [enterNow, callGroup]);
 	const handleRoomJoin = (): Promise<unknown> | false => {
 		if (noAccess) return false;
 		if (!callGroup) return handleButtonClick();
@@ -494,7 +548,6 @@ export const JoinGroupChatView = ({
 		useGroupWaitingRoomSchedule(activeSession.item);
 	const { showCountdown, showRules, showRulesHeadline } =
 		getGroupChatWaitingAreaVisibility(activeSession, plannedStart);
-	const [animationOff, setAnimationOff] = useState(false);
 	const prefersReducedMotion = usePrefersReducedMotion();
 	const [content, setContent] = useState<HTMLDivElement | null>(null);
 	const clockHeight = useModeratorClockHeight(content);
@@ -502,10 +555,7 @@ export const JoinGroupChatView = ({
 	const canStartChat =
 		hasUserAuthority(AUTHORITIES.CREATE_NEW_CHAT, userData) &&
 		!activeSession.item.active;
-	// Calendar action and motion switch sit in the footer next to the main
-	// button, not above and below the clock: every row stacked around the
-	// clock is height the LED clock cannot have (#1499, Frank: the effect only
-	// works when the clock is big — make room before shrinking it).
+	// Keep the calendar alongside the gate to leave room for the dial.
 	const showCalendar =
 		showCountdown && !!plannedStart && plannedStart.getTime() > Date.now();
 
@@ -604,11 +654,17 @@ export const JoinGroupChatView = ({
 					}
 					onJoin={handleRoomJoin}
 					joinBusy={isRequestInProgress}
-					openBeforeStart={callGroup}
+					openBeforeStart={isAsker}
 					admissionWaiting={
-						callGroup && waitingForAdmission
-							? translate('groupChat.waitingAdmission.waiting')
-							: undefined
+						waitingForStart === item.id && !item.active
+							? translate(
+									'groupChat.waitingAdmission.waitingForStart'
+								)
+							: callGroup && waitingForAdmission
+								? translate(
+										'groupChat.waitingAdmission.waiting'
+									)
+								: undefined
 					}
 					admissionSoon={
 						waitedAMinute
@@ -658,17 +714,11 @@ export const JoinGroupChatView = ({
 							plannedStart={plannedStart}
 							welcomeText={authorContent.hintMessage || undefined}
 							rules={groupChatRules}
-							animationOff={animationOff}
-							onAnimationOffChange={setAnimationOff}
 							audience={
 								canStartChat ? 'moderator' : 'participant'
 							}
 							callKind={moderatorCallKind}
-							hideMotionToggle
-							clockSize="fit"
 							fitHeight={clockHeight}
-							spacing="tight"
-							labelsOutside
 							gap={8}
 						/>
 					</div>
@@ -676,7 +726,7 @@ export const JoinGroupChatView = ({
 				{showRules && (
 					<WaitingAreaRules
 						rules={groupChatRules}
-						animationOff={animationOff}
+						animationOff={prefersReducedMotion}
 						ariaLabel={translate(
 							'groupChat.join.waitingArea.rulesLabel'
 						)}
@@ -733,18 +783,6 @@ export const JoinGroupChatView = ({
 							testingAttribute="group-join-button"
 						/>
 					</div>
-					{showCountdown && plannedStart && (
-						<div className="joinChat__actionsEnd">
-							<WaitingAreaMotionToggle
-								label={translate(
-									'groupChat.join.waitingArea.countdown.toggleLabel'
-								)}
-								checked={animationOff || prefersReducedMotion}
-								disabled={prefersReducedMotion}
-								onChange={setAnimationOff}
-							/>
-						</div>
-					)}
 				</div>
 			</div>
 

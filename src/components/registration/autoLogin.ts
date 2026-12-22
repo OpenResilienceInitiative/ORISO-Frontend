@@ -16,6 +16,7 @@ import {
 } from '../../globalState/interfaces';
 import { appConfig } from '../../utils/appConfig';
 import { parseJwt } from '../../utils/parseJWT';
+import { startTwoFactorRecommendationSignIn } from '../../services/twoFactorRecommendationState';
 import {
 	clearAuthSession,
 	CONSULTANT_LOGIN_BLOCKED_ERROR,
@@ -131,6 +132,8 @@ export const autoLogin = async ({
 	}
 
 	onCredentialsAccepted?.();
+	// ADR-047: a new sign-in is the "later visit" for the 2FA recommendation.
+	startTwoFactorRecommendationSignIn();
 
 	// Matrix is the only chat backend: fetch and persist the Matrix login
 	// data. The Matrix client itself is created once by AuthenticatedApp.
@@ -169,11 +172,7 @@ export const autoLogin = async ({
 	}
 };
 
-// Set in sessionStorage right before the post-registration redirect. The app
-// bootstrap (AuthenticatedApp) reads it once to play the welcome loading animation
-// that bridges the user-data/Matrix load, instead of the bare spinner, then clears it.
-export const POST_REGISTRATION_LOADER_KEY =
-	'onlineBeratung_postRegistrationLoader';
+export { POST_REGISTRATION_LOADER_KEY } from './postRegistrationLoad';
 
 export const getPostRegistrationGroupChatId = (search: string) => {
 	const value = new URLSearchParams(search).get('gcid')?.trim();

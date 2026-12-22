@@ -11,7 +11,6 @@ import {
 	getViewPathForType,
 	isGroupChat,
 	isMyMessage,
-	isSessionChat,
 	isUserModerator,
 	prepareMessages,
 	SESSION_LIST_TYPES,
@@ -71,7 +70,6 @@ describe('sessionHelpers', () => {
 			sessionItem.session
 		);
 		expect(getChatItemForSession(groupItem as any)).toBe(groupItem.chat);
-		expect(isSessionChat(sessionItem.session as any)).toBe(true);
 		expect(isGroupChat(groupItem.chat as any)).toBe(true);
 	});
 

@@ -157,10 +157,13 @@ const ENTRY_BOX_CHROME_PX = 6;
  * avatar would be cut off in.
  */
 export const entryAvatarSize = (
-	view: 'list' | 'timeGrid' | 'dayGrid',
+	view: 'list' | 'compactList' | 'timeGrid' | 'dayGrid',
 	minutes: number,
 	slotPx: number
 ): number => {
+	// Phone and tablet: the person-first row's 40 px column (FE#2744 *6),
+	// as large as the kind's plate without a person (FE#2755).
+	if (view === 'compactList') return AVATAR_SIZES.session;
 	if (view === 'list') return AVATAR_SIZES.default;
 	if (view === 'dayGrid') return ENTRY_DOT_AVATAR_PX;
 	const boxPx = (minutes / 30) * slotPx;

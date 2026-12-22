@@ -22,6 +22,7 @@ import {
 	desktop1440Globals,
 	phone375Globals,
 	phone390Globals,
+	phone390SafariGlobals,
 	tablet834Globals
 } from '../message/messageStoryShell';
 import { revealHoverArrow } from '../hoverScrollArrows/hoverScrollArrowsStoryPlay';
@@ -108,11 +109,19 @@ const rollFour = (): GuestName[] => {
 	return picked;
 };
 
-const Access = ({ slideIn = false }: { slideIn?: boolean }) => {
+const Access = ({
+	slideIn = false,
+	...state
+}: {
+	slideIn?: boolean;
+	failed?: boolean;
+	busy?: boolean;
+}) => {
 	const [names, setNames] = React.useState(rollFour);
 	const [selected, setSelected] = React.useState(0);
 	const access = (
 		<LiveChatAccess
+			{...state}
 			names={names}
 			selectedIndex={selected}
 			onSelect={setSelected}
@@ -130,12 +139,14 @@ const Access = ({ slideIn = false }: { slideIn?: boolean }) => {
 	);
 };
 const Waiting = ({
+	startFailed = false,
 	accepted = false,
 	companionStart = false,
 	ahead = 3,
 	nobodyLive = false,
 	consentHtml: consentHtmlOverride
 }: {
+	startFailed?: boolean;
 	accepted?: boolean;
 	companionStart?: boolean;
 	ahead?: number;
@@ -155,6 +166,7 @@ const Waiting = ({
 			}
 		>
 			<LiveChatWaitingRoom
+				startFailed={startFailed}
 				ahead={ahead}
 				accepted={accepted}
 				nobodyLive={nobodyLive}
@@ -316,6 +328,18 @@ export const StepAccessSlidInMobile: StoryObj = {
 	play: async ({ canvasElement }) => expectWaitingRoomLayout(canvasElement),
 	parameters: { layout: 'fullscreen' }
 };
+export const AccessRetry: StoryObj = {
+	parameters: { layout: 'fullscreen' },
+	name: 'Zugang · Name nicht gespeichert',
+	render: () => <Access failed />,
+	play: async ({ canvasElement }) => {
+		const gate = within(canvasElement).getByTestId(
+			'registration-footer-primary'
+		);
+		await expect(gate).toHaveAttribute('data-cy-state', 'retry');
+		await expect(gate).toBeEnabled();
+	}
+};
 export const StepWaiting: StoryObj = {
 	globals: desktop1440Globals,
 	name: 'B — Warteraum: wartet',
@@ -323,11 +347,12 @@ export const StepWaiting: StoryObj = {
 	play: async ({ canvasElement }) =>
 		expectWaitingRoomLayout(canvasElement, { cards: true }),
 	parameters: full(
-		'Eine Seite, drei Stellen ändern sich. Die Punkte sind die Schlange, der Knopf der Ladebalken (drehende Uhr statt Pfeil), die drei Karten das Karussell der Registrierung mit Franks Bildern. In der App: Poll auf `/service/conversations/anonymous/{id}` alle 4 s.'
+		'Die tatsächliche Anzahl der Wartenden steht unter der Überschrift. Die Uhr im gesperrten Button zeigt eine offene Wartezeit. In der App: Poll auf `/service/conversations/anonymous/{id}` alle 4 s.'
 	)
 };
 export const StepWaitingMobile: StoryObj = {
-	play: async ({ canvasElement }) => expectWaitingRoomLayout(canvasElement),
+	play: async ({ canvasElement }) =>
+		expectWaitingRoomLayout(canvasElement, { fitsViewport: true }),
 	name: 'B — Warteraum, mobil',
 	globals: phone375Globals,
 	render: () => <Waiting />,
@@ -379,6 +404,55 @@ export const StepCompanionMobile: StoryObj = {
 	render: () => <Waiting companionStart />,
 	parameters: { layout: 'fullscreen' }
 };
+/* Frank, 2026-12-04: on a phone the cards pushed the breathing game's entry
+   behind the bar, and the game was "saumäßig klein". The entry now stands
+   under the queue line, where the cards cannot reach it, and the open game
+   gets the height a smaller headline leaves — in Safari's 664 px too. */
+export const StepWaitingPhoneSafari: StoryObj = {
+	name: 'B — Warteraum, Handy in Safari (390 × 664)',
+	globals: phone390SafariGlobals,
+	render: () => <Waiting />,
+	parameters: { layout: 'fullscreen' },
+	play: async ({ canvasElement }) => {
+		// The contract fails when the entry is behind the bar.
+		await expectWaitingRoomLayout(canvasElement);
+		const entry = canvasElement.ownerDocument.querySelector<HTMLElement>(
+			'[data-cy="live-chat-companion-entry"]'
+		);
+		await expect(entry).not.toBeNull();
+		// Full width on a phone: the room's most visible offer.
+		await expect(entry!.getBoundingClientRect().width).toBeGreaterThan(
+			canvasElement.ownerDocument.defaultView!.innerWidth - 60
+		);
+	}
+};
+export const StepCompanionRunningPhoneSafari: StoryObj = {
+	name: 'B — Ruhige Begleitung läuft, Handy in Safari (390 × 664)',
+	globals: phone390SafariGlobals,
+	render: () => <Waiting />,
+	parameters: { layout: 'fullscreen' },
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		await userEvent.click(
+			canvasElement.ownerDocument.querySelector<HTMLElement>(
+				'[data-cy="live-chat-companion-entry"]'
+			)!
+		);
+		await userEvent.click(
+			await canvas.findByRole('button', { name: /Beginnen/ })
+		);
+		await expectWaitingRoomLayout(canvasElement, { fitsViewport: true });
+		const game = canvasElement.ownerDocument.querySelector<HTMLElement>(
+			'[data-cy="breathing-companion"]'
+		)!;
+		// The game takes at least half the window's height.
+		await waitFor(() =>
+			expect(game.getBoundingClientRect().height).toBeGreaterThan(
+				canvasElement.ownerDocument.defaultView!.innerHeight * 0.5
+			)
+		);
+	}
+};
 const verifyAcceptedLayout: NonNullable<StoryObj['play']> = async ({
 	canvasElement
 }) => {
@@ -401,6 +475,7 @@ const verifyAcceptedLayout: NonNullable<StoryObj['play']> = async ({
 			1
 		);
 		expect(checkbox).not.toBeChecked();
+		expect(action).toHaveAttribute('data-cy-state', 'incomplete');
 		expect(Math.abs(labelRect.left - panelRect.left)).toBeLessThan(1);
 		expect(Math.abs(labelRect.width - panelRect.width)).toBeLessThan(1);
 		expect(Math.abs(actionRect.width - panelRect.width)).toBeLessThan(1);
@@ -421,6 +496,38 @@ export const StepAccepted: StoryObj = {
 	parameters: full(
 		'Status `IN_PROGRESS`: die Zeile wird rot, die Datenschutz-Karte des Tenants slidet von unten herein. Der Datenschutz ist eine echte Checkbox: „Gespräch beginnen" ohne Haken startet nichts, sondern zeigt den Fehler (#1341). Das runde X führt in den Verlassen-Dialog, der jetzt „Sind Sie sicher, dass Sie abbrechen wollen und schließen?" fragt. In der App: `apiPatchUserData({dataPrivacyConfirmation, termsAndConditionsConfirmation})`, die drei sessionStorage-Marken, Übergabe in die Session.'
 	)
+};
+export const StartRetry: StoryObj = {
+	parameters: { layout: 'fullscreen' },
+	name: 'Warteraum · Gespräch erneut starten',
+	render: () => <Waiting accepted startFailed />,
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		await userEvent.click(await canvas.findByRole('checkbox'));
+		const retry = canvas.getByRole('button', { name: 'Erneut versuchen' });
+		await expect(retry).toHaveAttribute('data-cy-state', 'retry');
+		await expect(retry).toBeEnabled();
+	}
+};
+export const ConsentReady: StoryObj = {
+	parameters: { layout: 'fullscreen' },
+	name: 'Warteraum · Gespräch bereit',
+	render: () => <Waiting accepted />,
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		const action = await canvas.findByRole('button', {
+			name: /Gespräch beginnen/i
+		});
+		await userEvent.click(action);
+		await expect(action).toHaveAccessibleName('Fast geschafft!');
+		const checkbox = canvas.getByRole('checkbox');
+		await expect(checkbox).toHaveFocus();
+		await userEvent.click(checkbox);
+		await expect(action).toHaveAttribute('data-cy-state', 'ready');
+		await expect(action).toHaveAccessibleName('Gespräch beginnen');
+		await expect(canvas.queryByRole('alert')).toBeNull();
+		await expectWaitingRoomLayout(canvasElement);
+	}
 };
 export const StepAcceptedMissingAgencyPolicy: StoryObj = {
 	name: 'B — Warteraum: Datenschutzerklärung fehlt',

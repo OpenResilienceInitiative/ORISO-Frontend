@@ -58,7 +58,10 @@ import {
 	SESSION_LIST_TYPES
 } from '../session/sessionHelpers';
 import { getModality, Modality } from '../session/getModality';
-import { isFinishedLiveChat } from '../sessionsList/finishedLiveChat';
+import {
+	isFinishedLiveChat,
+	isReadOnlyLiveChat
+} from '../sessionsList/finishedLiveChat';
 import { Overlay, OVERLAY_FUNCTIONS } from '../overlay/Overlay';
 import {
 	archiveSessionSuccessOverlayItem,
@@ -163,6 +166,7 @@ import { CaseHandoverOffer } from '../caseHandover/CaseHandoverOffer';
 import { useRecommendAllowedInModality } from '../furtherCounselling/useRecommendAllowedInModality';
 import { getGroupChatInfoLink } from '../groupChat/groupChatInfoLink';
 import { AddonSessionMenuItems } from '../../addons/AddonSessionMenuItems';
+import { useAddonSessionActionsBadge } from '../../addons/AddonSessionActions';
 import { useOwnTemporaryAccount } from '../temporaryAccount/temporaryAccountStore';
 import { isAnonymousAsker } from '../termsandconditions/isAnonymousAsker';
 import { emitTourEvent } from '../productTour/tourEvents';
@@ -186,6 +190,11 @@ export interface SessionMenuProps {
 	 * Off by default — B2 sets it from the viewport (`untilL`).
 	 */
 	callsInMenu?: boolean;
+	/**
+	 * The counsellor's add-on header actions become rows of this menu where
+	 * the header is compact (phone, narrow pane); their badges add up on ⋮.
+	 */
+	addonActionsInMenu?: boolean;
 	/**
 	 * FE#1960: opens the 1:1 appointment dialog. Set only while the
 	 * counsellor may create one here and the backend can store it.
@@ -253,9 +262,17 @@ export const SessionMenu = (props: SessionMenuProps) => {
 		teamUnreadCount > 0
 			? `${translate('enquiry.teamDiscussion.open')}: ${translate('supervision.panel.unread', { count: teamUnreadCount })}`
 			: '';
-	const menuLabel = [translate('app.menu'), teamUnreadLabel]
+	const addonBadge = useAddonSessionActionsBadge(
+		Boolean(props.addonActionsInMenu)
+	);
+	const menuLabel = [
+		translate('app.menu'),
+		teamUnreadLabel,
+		...addonBadge.labels
+	]
 		.filter(Boolean)
 		.join(', ');
+	const menuBadgeCount = teamUnreadCount + addonBadge.count;
 
 	const legalLinks = useContext(LegalLinksContext);
 
@@ -600,6 +617,7 @@ export const SessionMenu = (props: SessionMenuProps) => {
 					if (removedIds) {
 						sessionsDispatch({
 							type: REMOVE_SESSIONS,
+							isGroup: true,
 							ids: removedIds
 						});
 					}
@@ -637,6 +655,7 @@ export const SessionMenu = (props: SessionMenuProps) => {
 			if (overlayItem === leaveGroupChatSuccessOverlayItem) {
 				sessionsDispatch({
 					type: REMOVE_SESSIONS,
+					isGroup: true,
 					ids: activeSession.item.matrixRoomId
 						? [activeSession.item.matrixRoomId]
 						: [activeSession.item.id]
@@ -804,8 +823,12 @@ export const SessionMenu = (props: SessionMenuProps) => {
 	const isAudioCallsEnabled = callGates.audio && !isPracticing;
 	const isVideoCallsEnabled = callGates.video && !isPracticing;
 
+	// Frank, 11 Dec 2026: an ended or archived live chat is read-only; no
+	// call goes into it (side rooms have their own controls).
+	const isEndedLiveChat = isReadOnlyLiveChat(activeSession);
 	const hasVideoCallFeatures = () =>
 		!isRejectedCase &&
+		!isEndedLiveChat &&
 		hasUserAuthority(AUTHORITIES.CONSULTANT_DEFAULT, userData) &&
 		(activeSession.isSession || activeSession.isGroup) && // 🎯 Enable for both 1-on-1 AND group chats
 		type !== SESSION_LIST_TYPES.ENQUIRY &&
@@ -848,7 +871,7 @@ export const SessionMenu = (props: SessionMenuProps) => {
 
 	const handleStartVideoCall = async (isVideoActivated: boolean = false) => {
 		setOfferedCall(null);
-		if (isRejectedCase) return;
+		if (isRejectedCase || isEndedLiveChat) return;
 		// The trigger lives in `call/startRoomCall.ts` because the side room needs
 		// the same steps against a different Matrix room. One implementation
 		// serves both callers.
@@ -1108,12 +1131,13 @@ export const SessionMenu = (props: SessionMenuProps) => {
 							title={translate('app.menu')}
 							aria-hidden="true"
 						/>
-						{teamUnreadCount > 0 && (
+						{menuBadgeCount > 0 && (
 							<span
 								className="sessionMenu__teamUnread"
 								aria-hidden="true"
+								data-cy="session-menu-badge"
 							>
-								{teamUnreadCount > 99 ? '99+' : teamUnreadCount}
+								{menuBadgeCount > 99 ? '99+' : menuBadgeCount}
 							</span>
 						)}
 					</button>
@@ -1133,12 +1157,13 @@ export const SessionMenu = (props: SessionMenuProps) => {
 							title={translate('app.menu')}
 							aria-hidden="true"
 						/>
-						{teamUnreadCount > 0 && (
+						{menuBadgeCount > 0 && (
 							<span
 								className="sessionMenu__teamUnread"
 								aria-hidden="true"
+								data-cy="session-menu-badge"
 							>
-								{teamUnreadCount > 99 ? '99+' : teamUnreadCount}
+								{menuBadgeCount > 99 ? '99+' : menuBadgeCount}
 							</span>
 						)}
 					</button>
@@ -1442,6 +1467,13 @@ export const SessionMenu = (props: SessionMenuProps) => {
 											keys={keysOf('askerProfile')}
 										/>
 									</Link>
+								)}
+
+								{props.addonActionsInMenu && (
+									<AddonSessionMenuItems
+										slot="consultant.session"
+										onSelect={closeMenu}
+									/>
 								)}
 
 								{!activeSession.isGroup && (

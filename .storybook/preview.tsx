@@ -510,8 +510,16 @@ const storybookApiResponse = (url: URL, method: string): Response | null => {
 		return storybookJsonResponse({ languages: ['en', 'ar', 'uk'] });
 	}
 
-	// The "Anfragen" nav badge (FE#1435) asks both enquiry feeds for a total;
-	// by default there is nothing open (204), so no badge appears.
+	// No open enquiries by default. Only list requests use 204 for empty feeds.
+	if (
+		url.pathname === '/service/conversations/consultants/enquiries/counts'
+	) {
+		return storybookJsonResponse({
+			registered: { available: true, count: 0 },
+			anonymous: { available: true, count: 0 },
+			uniqueCount: 0
+		});
+	}
 	if (
 		url.pathname.includes('/service/conversations/consultants/enquiries/')
 	) {
@@ -939,6 +947,9 @@ const preview: Preview = {
 		i18n,
 		a11y: {
 			options: {
+				// axe is never injected into a story's iframes, so it cannot check
+				// them. It only waits 500 ms per frame for an answer (#3016).
+				iframes: false,
 				runOnly: {
 					type: 'tag',
 					values: [
@@ -999,6 +1010,13 @@ const preview: Preview = {
 					styles: { width: '390px', height: '844px' },
 					type: 'mobile'
 				},
+				// The same phone in Safari: the address and tab bars leave
+				// about 664 px of the 844 (waiting rooms must fit it).
+				phone390Safari: {
+					name: 'Phone 390 in Safari (664 px visible)',
+					styles: { width: '390px', height: '664px' },
+					type: 'mobile'
+				},
 				phone412: {
 					name: 'Phone 412 (Pixel / Galaxy)',
 					styles: { width: '412px', height: '915px' },
@@ -1037,6 +1055,21 @@ const preview: Preview = {
 				desktop1280x720: {
 					name: 'Desktop 1920 at 150 % zoom (1280×720 CSS px)',
 					styles: { width: '1280px', height: '720px' },
+					type: 'desktop'
+				},
+				desktop1280x633: {
+					name: 'Desktop 1280×633 (laptop window with browser bars, #2781)',
+					styles: { width: '1280px', height: '633px' },
+					type: 'desktop'
+				},
+				desktop1024x506: {
+					name: 'Desktop 1280×633 at 125 % zoom (1024×506 CSS px)',
+					styles: { width: '1024px', height: '506px' },
+					type: 'desktop'
+				},
+				desktop1600x400: {
+					name: 'Desktop 1600×400 (wide and very low window, #2781)',
+					styles: { width: '1600px', height: '400px' },
 					type: 'desktop'
 				},
 				desktop1440: {

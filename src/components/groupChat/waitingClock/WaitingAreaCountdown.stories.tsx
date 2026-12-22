@@ -4,7 +4,7 @@ import { expect, fireEvent, userEvent, waitFor } from 'storybook/test';
 import { WaitingAreaCountdown } from './WaitingAreaCountdown';
 import {
 	expectCaptionClear,
-	expectHandsVisible,
+	expectRingVisible,
 	expectOverdueClockOnOneRow
 } from './waitingClockStoryChecks';
 import { computeOrisoPalette } from '../../../utils/theme/orisoScheme';
@@ -29,7 +29,7 @@ const meta = {
 		docs: {
 			description: {
 				component:
-					'The self-help group-chat waiting area (ORISO Design variants 4a/4b) — only the content of the white box. The whole "clock made of clocks" is one large flip card: a click, a tap or Enter/Space turns it over, and the back carries the counsellor greeting and the netiquette one page at a time, paged with arrow buttons. Mini-clocks near the cursor magnetically point at it — switched off below the mobile breakpoint, where the clock is drawn tighter and larger instead. Once the planned start passes, the box counts up with an error tint, a leading "+", and smileys popping into single mini-clocks. The toggle (and OS `prefers-reduced-motion`) switches to a calm 2×2 square of static tiles.'
+					'Waiting dial with a seven-day arc. Days, hours and minutes give way to seconds in the last minute. Open the dial to read the greeting and rules. After the start the elapsed minutes and seconds are shown with a plus sign.'
 			}
 		}
 	},
@@ -42,20 +42,21 @@ const meta = {
 					context.parameters.phoneFrame
 						? {
 								width: 375,
-								maxWidth: '100vw',
+								maxWidth: 'calc(100vw - 32px)',
 								boxSizing: 'border-box',
-								background: '#fff',
+								background: 'var(--m3-surface)',
 								padding: '16px 16px 12px',
 								borderRadius: 20,
-								border: '1px solid #FFB3BA'
+								border: '1px solid var(--m3-outline-variant)'
 							}
 						: {
 								width: 720,
-								maxWidth: '92vw',
-								background: '#fff',
+								boxSizing: 'border-box',
+								maxWidth: 'calc(100vw - 32px)',
+								background: 'var(--m3-surface)',
 								padding: '30px 36px 18px',
 								borderRadius: 20,
-								border: '1px solid #FFB3BA'
+								border: '1px solid var(--m3-outline-variant)'
 							}
 				}
 			>
@@ -162,33 +163,23 @@ export const Overdue4b: Story = {
 	}
 };
 
-/**
- * #1499. Past 99 minutes the minutes group grows a third digit — it used to
- * draw "99" while the timer label said the truth. The extra digit is paid for
- * with a smaller mini-clock, never with a second row: the row sits in a flip
- * card that is exactly one group tall, so anything that wraps lands on the
- * caption below it.
- */
+/** Long delays must stay legible on a single line (#1499). */
 export const Overdue3Digits: Story = {
 	args: {
 		plannedStart: new Date(Date.now() - (140 * 60 + 7) * 1000),
 		welcomeText: WELCOME,
-		rules: RULES,
-		clockSize: 'fit',
-		spacing: 'tight'
+		rules: RULES
 	},
 	play: async ({ canvasElement }) => {
 		await expectOverdueClockOnOneRow(canvasElement, 3);
 		await expectCaptionClear(canvasElement);
-		await expectHandsVisible(canvasElement);
+		await expectRingVisible(canvasElement);
 	}
 };
 
 export const Overdue3DigitsMobile: Story = {
 	args: {
 		...Overdue3Digits.args,
-		labelsOutside: true,
-		hideMotionToggle: true,
 		gap: 12
 	},
 	globals: phone375Globals,
@@ -200,7 +191,7 @@ export const Overdue3DigitsMobile: Story = {
 };
 
 /**
- * The clock under other Träger brands (#1499). Hands and "+" are the brand
+ * The clock under other Träger brands (#1499). Ring and "+" are the brand
  * colour: `--oriso-primary-text`, falling back to `--m3-primary`.
  *
  * Before #1528, #b4ddee had no `--oriso-primary-text` and its hands read at
@@ -229,15 +220,13 @@ export const LightBrandOverdue: Story = {
 	args: {
 		plannedStart: new Date(Date.now() - (140 * 60 + 7) * 1000),
 		welcomeText: WELCOME,
-		rules: RULES,
-		clockSize: 'fit',
-		spacing: 'tight'
+		rules: RULES
 	},
 	decorators: [lightBrand],
 	play: async ({ canvasElement }) => {
 		await expectOverdueClockOnOneRow(canvasElement, 3);
 		await expectCaptionClear(canvasElement);
-		await expectHandsVisible(canvasElement);
+		await expectRingVisible(canvasElement);
 	}
 };
 
@@ -251,7 +240,7 @@ export const LightBrandFuture: Story = {
 	},
 	decorators: [lightBrand],
 	play: async ({ canvasElement }) => {
-		await expectHandsVisible(canvasElement);
+		await expectRingVisible(canvasElement);
 	}
 };
 
@@ -266,26 +255,27 @@ export const GreenBrandOverdue: Story = {
 		)
 	],
 	play: async ({ canvasElement }) => {
-		await expectHandsVisible(canvasElement);
+		await expectRingVisible(canvasElement);
 	}
 };
 
-export const ReducedMotion: Story = {
+export const MinutesRemaining: Story = {
 	args: {
-		plannedStart: new Date(
-			Date.now() + (2 * 86400 + 3 * 3600 + 21 * 60 + 50) * 1000
-		),
+		plannedStart: new Date(12 * 60_000),
+		nowMs: 0,
+		fitHeight: 480,
 		welcomeText: WELCOME,
-		rules: RULES,
-		reducedMotion: true
+		rules: RULES
 	},
-	play: expectFlipFocus
+	play: async ({ canvasElement }) => {
+		const dial = canvasElement.querySelector('.waitingClock__dial')!;
+		await expect(
+			dial.querySelector('.waitingClock__secondHand')
+		).toBeNull();
+		await expect(dial.getAnimations({ subtree: true })).toHaveLength(0);
+	}
 };
 
-/**
- * The phone case Frank reviewed: no gravity effect, a tight lattice, a small
- * "+", and the clock sized to the column it gets.
- */
 export const MobileFit: Story = {
 	args: {
 		plannedStart: new Date(
@@ -293,14 +283,43 @@ export const MobileFit: Story = {
 		),
 		welcomeText: WELCOME,
 		rules: RULES,
-		clockSize: 'fit',
-		spacing: 'tight',
-		labelsOutside: true,
-		hideMotionToggle: true,
 		gap: 12
 	},
 	globals: phone375Globals,
 	parameters: {
 		phoneFrame: true
+	}
+};
+
+export const FinalMinute: Story = {
+	args: {
+		plannedStart: new Date(45000),
+		nowMs: 0,
+		rules: RULES,
+		welcomeText: WELCOME
+	},
+	play: async ({ canvas }) => {
+		await expect(canvas.getByText('45 Sekunden')).toBeVisible();
+	}
+};
+
+export const DarkDial: Story = {
+	args: Future4a.args,
+	globals: { scheme: 'dark' },
+	play: async ({ canvasElement }) => expectRingVisible(canvasElement)
+};
+
+export const CompactLongDelay: Story = {
+	args: {
+		plannedStart: new Date(0),
+		nowMs: 1000 * 60 * 1000,
+		fitHeight: 160,
+		rules: RULES
+	},
+	globals: phone375Globals,
+	parameters: { phoneFrame: true },
+	play: async ({ canvasElement }) => {
+		await expectOverdueClockOnOneRow(canvasElement, 4);
+		await expectCaptionClear(canvasElement);
 	}
 };

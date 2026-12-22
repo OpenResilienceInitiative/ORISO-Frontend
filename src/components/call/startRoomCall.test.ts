@@ -62,6 +62,47 @@ describe('startRoomCall', () => {
 		vi.unstubAllGlobals();
 	});
 
+	// #2861: the room key is shared while the device permission is asked, not
+	// after the call room exists.
+	it('starts sharing the room key before it asks for the camera', async () => {
+		const order: string[] = [];
+		vi.stubGlobal('navigator', {
+			mediaDevices: {
+				getUserMedia: vi.fn(async () => {
+					order.push('getUserMedia');
+					return { getTracks: () => [] };
+				})
+			}
+		});
+
+		await startRoomCall({
+			roomId: CLIENT_ROOM,
+			isVideo: true,
+			isGroup: false,
+			notify,
+			getCallManager,
+			prepareEncryption: (roomId) => order.push(`prepare:${roomId}`)
+		});
+
+		expect(order).toEqual([`prepare:${CLIENT_ROOM}`, 'getUserMedia']);
+		expect(started).toEqual([[CLIENT_ROOM, true, false]]);
+	});
+
+	it('prepares nothing while practising', async () => {
+		enterPracticeMode({ tourId: 'consultant-walkthrough' });
+		const prepareEncryption = vi.fn();
+
+		await startRoomCall({
+			roomId: CLIENT_ROOM,
+			isVideo: true,
+			notify,
+			getCallManager,
+			prepareEncryption
+		});
+
+		expect(prepareEncryption).not.toHaveBeenCalled();
+	});
+
 	it('starts nothing, asks for no device and says nothing while practising', async () => {
 		enterPracticeMode({ tourId: 'consultant-walkthrough' });
 

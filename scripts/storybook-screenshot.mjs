@@ -17,6 +17,8 @@
 //     --retry N                                  reload up to N times on failure (HMR), default 2
 //     --full-page                                capture the whole page
 //     --scale 2                                  deviceScaleFactor, default 2
+//     --touch                                    emulate a touch phone, so
+//                                                `(pointer: coarse)` styles apply
 //
 // Story ids are the `?path=/story/<id>` part of a Storybook URL.
 import fs from 'node:fs';
@@ -45,6 +47,7 @@ export function classifyStoryState({
 	bodyClasses = [],
 	phase,
 	rootChildCount = 0,
+	portalDialogCount = 0,
 	errorMessage = '',
 	errorStack = '',
 	pageErrors = []
@@ -80,7 +83,9 @@ export function classifyStoryState({
 			ok: false,
 			reason: 'Storybook did not show the story canvas.'
 		};
-	if (rootChildCount === 0)
+	// A dialog story (MUI `Dialog`) portals into <body> and leaves the root
+	// empty: an open dialog is content too.
+	if (rootChildCount === 0 && portalDialogCount === 0)
 		return {
 			ok: false,
 			reason: '#storybook-root is empty — the story rendered nothing.'
@@ -95,6 +100,7 @@ export function parseArgs(argv) {
 		globals: '',
 		retry: 2,
 		fullPage: false,
+		touch: false,
 		scale: 2,
 		timeout: 30000
 	};
@@ -112,6 +118,7 @@ export function parseArgs(argv) {
 		else if (a === '--scale') opts.scale = Number(next());
 		else if (a === '--timeout') opts.timeout = Number(next());
 		else if (a === '--full-page') opts.fullPage = true;
+		else if (a === '--touch') opts.touch = true;
 		else if (a.startsWith('--')) throw new Error(`Unknown option ${a}`);
 		else positional.push(a);
 	}
@@ -165,6 +172,9 @@ const snapshot = (page, pageErrors) =>
 			rootChildCount:
 				document.getElementById('storybook-root')?.childElementCount ??
 				0,
+			portalDialogCount: document.querySelectorAll(
+				'body > .MuiDialog-root [role="dialog"]'
+			).length,
 			errorMessage: text('error-message'),
 			errorStack: text('error-stack'),
 			pageErrors: errors
@@ -227,7 +237,8 @@ export async function main(argv = process.argv.slice(2)) {
 	try {
 		const page = await browser.newPage({
 			viewport: opts.size,
-			deviceScaleFactor: opts.scale
+			deviceScaleFactor: opts.scale,
+			...(opts.touch ? { hasTouch: true, isMobile: true } : {})
 		});
 		let result;
 		for (let i = 0; i <= opts.retry; i++) {

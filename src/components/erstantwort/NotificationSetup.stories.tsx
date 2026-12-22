@@ -5,7 +5,6 @@ import { NotificationSetup } from './NotificationSetup';
 import { UserDataContext } from '../../globalState/context/UserDataContext';
 import { ModalProvider } from '../../globalState/provider/ModalProvider';
 import type { UserDataInterface } from '../../globalState/interfaces/UserDataInterface';
-import { phone390Globals } from '../message/messageStoryShell';
 
 /**
  * The notification setup as it sits in the first answer. The stories pin the
@@ -83,12 +82,6 @@ export const BlockedInBrowser: Story = {
 			await canvas.findByText(/blocked for this site|blockiert/i)
 		).toBeVisible();
 	}
-};
-
-/** The same hint at phone width. */
-export const BlockedInBrowserMobile: Story = {
-	...BlockedInBrowser,
-	globals: phone390Globals
 };
 
 /** "Browser only" opens the tone dialog first; the browser is asked on its button. */

@@ -23,11 +23,17 @@ export type MatrixActivityPreviewLabels = {
 	video: string;
 	notice: string;
 	userLeftChat: string;
-	/** USER_LEFT_CHAT worded by who ended it (#1838); else `userLeftChat`. */
-	chatEndedText?: (endedBy: ChatEndedBy | null) => string;
+	/**
+	 * USER_LEFT_CHAT worded by who ended it (#1838) and naming the advice
+	 * seeker the notice carries (#2346); else `userLeftChat`.
+	 */
+	chatEndedText?: (endedBy: ChatEndedBy | null, username?: string) => string;
 	/** Notices whose stored text is frozen in the session's language (#1844). */
 	inquiryAccepted?: string;
 	caseHandoverTakenOver?: string;
+	caseHandoverHandedBack?: string;
+	/** #1315: the "a supervisor reads along" notice's title. */
+	supervisionActive?: string;
 	systemNotification: string;
 	unsupported: string;
 	undecryptable: string;
@@ -153,17 +159,28 @@ export const buildMatrixActivityTextPreview = (
 		return withSender(senderName, preview);
 	}
 	const systemNotice = getSystemNotificationPreview(rawBody);
+	if (systemNotice === 'user_left_chat') {
+		const notice = parseMessagePrefixes(rawBody);
+		return (
+			labels?.chatEndedText?.(
+				notice.systemNotificationEndedBy,
+				notice.systemNotificationUsername
+			) ||
+			labels?.userLeftChat ||
+			fallbackText
+		);
+	}
 	if (systemNotice) {
 		return (
-			(systemNotice === 'user_left_chat'
-				? labels?.chatEndedText?.(
-						parseMessagePrefixes(rawBody).systemNotificationEndedBy
-					) || labels?.userLeftChat
-				: (systemNotice === 'inquiry_accepted' &&
-						labels?.inquiryAccepted) ||
-					(systemNotice === 'case_handover_taken_over' &&
-						labels?.caseHandoverTakenOver) ||
-					labels?.systemNotification) || fallbackText
+			(systemNotice === 'inquiry_accepted' && labels?.inquiryAccepted) ||
+			(systemNotice === 'case_handover_taken_over' &&
+				labels?.caseHandoverTakenOver) ||
+			(systemNotice === 'case_handover_handed_back' &&
+				labels?.caseHandoverHandedBack) ||
+			(systemNotice === 'supervision_active' &&
+				labels?.supervisionActive) ||
+			labels?.systemNotification ||
+			fallbackText
 		);
 	}
 	const body = toMessagePreviewText(rawBody);

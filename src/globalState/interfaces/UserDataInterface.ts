@@ -54,6 +54,11 @@ export interface UserDataInterface {
 	 * missing field (UserService before this field) count as pinned.
 	 */
 	displayViaSidebar?: boolean | null;
+	/**
+	 * "Sprache in der Menüleiste": pins the language switch into the
+	 * navigation rail. On by default, like `displayViaSidebar`.
+	 */
+	languageViaSidebar?: boolean | null;
 	/** Counsellors (#1046): ICON shows the motif in `avatarId`; otherwise the default avatar. */
 	avatarKind?: 'ICON' | 'INITIALS' | 'PICTURE' | null;
 	/**

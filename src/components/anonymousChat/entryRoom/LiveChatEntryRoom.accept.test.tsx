@@ -117,6 +117,7 @@ describe('LiveChatEntryRoom — starting the chat while the screen closes', () =
 		expect(window.location.href).toBe('https://oriso.example/entry');
 		expect(isOver()).toBe(true);
 		expect(room.props.busy).toBe(false);
+		expect(room.props.startFailed).toBe(true);
 	});
 
 	it('tells the closing animation the person stays when the start failed', async () => {
@@ -126,6 +127,28 @@ describe('LiveChatEntryRoom — starting the chat while the screen closes', () =
 
 		await expect(room.props.onAccept() as Promise<unknown>).resolves.toBe(
 			false
+		);
+	});
+});
+
+/**
+ * #2988: a guest whose session already exists skips the door, so the
+ * language is saved with the consent as well (retried there), not only by
+ * the best-effort write when the room opens.
+ */
+describe('LiveChatEntryRoom — the guest keeps their language', () => {
+	it('stores the reading language together with the consent', async () => {
+		render(<LiveChatEntryRoom sessionId={197} topicSlug="Migration" />);
+		await flush();
+		vi.mocked(apiPatchUserData).mockClear();
+		void room.props.onAccept();
+		await flush(50);
+
+		expect(apiPatchUserData).toHaveBeenCalledWith(
+			expect.objectContaining({
+				dataPrivacyConfirmation: true,
+				preferredLanguage: expect.any(String)
+			})
 		);
 	});
 });

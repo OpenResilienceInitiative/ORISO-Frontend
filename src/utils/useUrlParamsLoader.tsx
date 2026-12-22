@@ -1,6 +1,7 @@
 import { useState, useEffect, useContext, useCallback } from 'react';
 import { useParams } from 'react-router-dom';
 import { getUrlParameter } from './getUrlParameter';
+import { normalizeLinkAgencyId } from './linkAgencyId';
 import { LocaleContext } from '../globalState';
 import {
 	AgencyDataInterface,
@@ -23,7 +24,7 @@ export default function useUrlParamsLoader(handleBadRequest?: () => void) {
 		topicSlug: string;
 	}>();
 	const settings = useAppConfig();
-	const agencyId = getUrlParameter('aid');
+	const agencyId = normalizeLinkAgencyId(getUrlParameter('aid'));
 	const consultantId = getUrlParameter('cid');
 	const topicIdOrName = getUrlParameter('tid');
 	const language = getUrlParameter('lang');

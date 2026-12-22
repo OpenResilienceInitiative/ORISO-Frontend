@@ -533,7 +533,7 @@ const expectSingleBoxComposers = async (canvasElement: HTMLElement) => {
  * recorded supervision topic separate from the configurable assistant sender.
  * The notice remains first in the timeline and has no generic system chrome. */
 const CARIMAT_ORGANISM_PARTS = [
-	'.carimatMessageFrame.erstantwort',
+	'.carimatMessageFrame.erstantwort__message',
 	'.carimatMessageFrame__row',
 	'.carimatMessageFrame__avatarColumn > .carimatMessageFrame__avatar > .carimatMessageFrame__avatarIcon > svg',
 	'.carimatMessageFrame__content',
@@ -1057,7 +1057,7 @@ export const SupervisionInsideTheCard1440: Story = {
  * the card wears the ring and the list none.
  */
 export const PanelGripRingsThePanel: Story = {
-	name: '(a-grip) Held grips ring what they resize',
+	name: '(a-grip) Held grips ring what they resize; (a4) a focused composer takes the active colour',
 	globals: desktop1440Globals,
 	args: SupervisionInsideTheCard.args,
 	play: async ({ canvasElement }) => {
@@ -1139,24 +1139,10 @@ export const PanelGripRingsThePanel: Story = {
 			canvasElement.querySelector<HTMLElement>('[data-cy="stage-list"]')!
 		);
 		await listRelease();
-	}
-};
 
-/**
- * (a4) Frank, 02.12.2026 (replaces *4 of 01.12.): a focused ("selected")
- * composer puts the focus ring on its inner field and its drag pill takes
- * the same active colour; at rest the pill is neutral. Checked on the
- * panel's composer and on the main chat's.
- */
-export const FocusedComposerPillTakesActiveColour: Story = {
-	name: '(a4) Desktop 1440 — focused composer: field ring and drag pill in the active colour',
-	globals: desktop1440Globals,
-	args: SupervisionInsideTheCard.args,
-	play: async ({ canvasElement }) => {
-		await expectStageParts(canvasElement, {
-			composers: 2,
-			bubblesAtLeast: 10
-		});
+		// (a4) A focused ("selected") composer puts the focus ring on its
+		// inner field and its drag pill takes the same active colour; at rest
+		// the pill is neutral. Same render as this story, so it is checked here.
 		const activeBorder = (() => {
 			const hex = getComputedStyle(document.documentElement)
 				.getPropertyValue('--m3-primary')
@@ -1819,57 +1805,7 @@ export const PanelChannelCardOrganismHover: Story = {
  * (d4) Review v6: on the desktop the FAB disappears the moment a pick
  * opens the panel — focus must not fall to <body>: the panel header's
  * channel button takes it.
- */
-export const FabPickHandsFocusToThePanelHeader: Story = {
-	name: '(d4) Desktop — a pick from the FAB opens the panel and hands focus to its channel button (review v6)',
-	globals: desktop1280Globals,
-	args: {
-		panel: null,
-		panelVariant: 'inside',
-		openThreads: 2,
-		supervisionUnread: 1
-	},
-	play: async ({ canvasElement }) => {
-		const canvas = within(canvasElement);
-		await expectStageParts(canvasElement, {
-			composers: 1,
-			bubblesAtLeast: 6
-		});
-		const fab = canvasElement.querySelector<HTMLButtonElement>(
-			'[data-cy="channel-switcher-fab"]'
-		)!;
-		await expect(fab).not.toBeNull();
-		await userEvent.click(fab);
-		const items = within(await canvas.findByRole('menu')).getAllByRole(
-			'menuitem'
-		);
-		await userEvent.click(
-			items.find(
-				(item) => item.getAttribute('data-channel-id') === 'supervision'
-			)!
-		);
-		await waitFor(() =>
-			expect(panelTitle(canvasElement).kind).toBe('Supervision')
-		);
-		// The FAB is gone (the header is the switcher now) …
-		await expect(
-			canvasElement.querySelector('[data-cy="channel-switcher-fab"]')
-		).toBeNull();
-		// … and focus sits on the header's channel button, not on <body>.
-		await waitFor(() =>
-			expect(document.activeElement).toBe(
-				canvasElement.querySelector(
-					'[data-cy="panel-header-channel-options"]'
-				)
-			)
-		);
-		// From there the keyboard carries on: the card opens on Enter.
-		await userEvent.keyboard('{Enter}');
-		await canvas.findByRole('menu');
-	}
-};
-
-/**
+ *
  * (d4b) Review B2 N-1: the panel opens AFTER mount (FAB pick) — the main
  * composer re-frames from framed (196) to flush (106) over a 240 ms
  * transition. The auto-height effect must not lock the mid-transition
@@ -1905,6 +1841,22 @@ export const PanelOpensAfterMountComposersSettleEqual: Story = {
 		);
 		await waitFor(() =>
 			expect(panelTitle(canvasElement).kind).toBe('Supervision')
+		);
+		// (d4) The FAB is gone (the header is the switcher now) …
+		await expect(
+			canvasElement.querySelector('[data-cy="channel-switcher-fab"]')
+		).toBeNull();
+		// … and focus sits on the header's channel button, not on <body>.
+		const channelButton = canvasElement.querySelector<HTMLElement>(
+			'[data-cy="panel-header-channel-options"]'
+		);
+		await waitFor(() => expect(document.activeElement).toBe(channelButton));
+		// From there the keyboard carries on: the card opens on Enter.
+		await userEvent.keyboard('{Enter}');
+		await canvas.findByRole('menu');
+		await userEvent.keyboard('{Escape}');
+		await waitFor(() =>
+			expect(canvasElement.querySelector('[role="menu"]')).toBeNull()
 		);
 		await expectStageParts(canvasElement, {
 			composers: 2,

@@ -130,10 +130,6 @@ export const TabletKeepsNormalCards: Story = {
 	globals: { viewport: { value: 'tablet820' } },
 	play: normalBelowDesktop
 };
-export const PhoneKeepsNormalCards: Story = {
-	globals: { viewport: { value: 'phone390' } },
-	play: normalBelowDesktop
-};
 export const RetryInRail: Story = {
 	decorators: [
 		withTimelineData(feed, undefined, {

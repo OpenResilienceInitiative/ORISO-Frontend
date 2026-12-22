@@ -37,6 +37,15 @@ export interface LiveCallDevices {
 
 type LiveState = Omit<LiveCallDevices, 'retry'>;
 
+/**
+ * A camera that was just released (the previous stream of this hook, the
+ * profile's check, another tab) can still be held for a moment; asked again
+ * right away, it answers "busy" (Dev, Frank 2026-12-05: dark until switched
+ * off and on). One more try after this pause before the camera counts as
+ * busy.
+ */
+export const CAMERA_BUSY_RETRY_MS = 600;
+
 /** The meter's resolution; smaller changes do not re-render. */
 const LEVEL_STEP = 0.02;
 
@@ -128,7 +137,8 @@ export const useLiveCallDevices = (
 
 		const acquire = async (
 			micId?: string,
-			camId?: string
+			camId?: string,
+			busyRetried = false
 		): Promise<{
 			stream: MediaStream;
 			cameraMissing: boolean;
@@ -154,7 +164,20 @@ export const useLiveCallDevices = (
 				};
 			} catch (error) {
 				// The chosen camera may be unplugged: any camera first.
-				if (camId && isMissing(error)) return acquire(micId, undefined);
+				if (camId && isMissing(error)) {
+					return acquire(micId, undefined, busyRetried);
+				}
+				// Still held from a moment ago: once more after a pause.
+				if (isBusy(error) && !busyRetried && !cancelled) {
+					await new Promise((resolve) =>
+						setTimeout(resolve, CAMERA_BUSY_RETRY_MS)
+					);
+					// Closed during the pause: ask for nothing more, not even
+					// the microphone alone (#2842 review). start() ignores
+					// errors once cancelled.
+					if (cancelled) throw error;
+					return acquire(micId, camId, true);
+				}
 				// The camera is optional: no webcam, a denied or busy camera
 				// must not stop a person who can be heard. The microphone's
 				// own answer decides the blocker.

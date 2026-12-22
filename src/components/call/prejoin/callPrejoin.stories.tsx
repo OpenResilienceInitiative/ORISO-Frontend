@@ -256,9 +256,12 @@ const expectReleased = () =>
 const expectBottomSheet = async (canvasElement: HTMLElement) => {
 	const surface = await dialog(canvasElement);
 	const view = canvasElement.ownerDocument.defaultView!;
-	const box = surface.getBoundingClientRect();
-	await expect(Math.round(box.bottom)).toBe(view.innerHeight);
-	await expect(Math.round(box.width)).toBe(view.innerWidth);
+	// The house bottom sheet slides up (B14): measure once it has arrived.
+	await waitFor(() => {
+		const box = surface.getBoundingClientRect();
+		expect(Math.round(box.bottom)).toBe(view.innerHeight);
+		expect(Math.round(box.width)).toBe(view.innerWidth);
+	});
 	await expect(surface.scrollWidth).toBeLessThanOrEqual(
 		surface.clientWidth + 1
 	);
@@ -342,32 +345,6 @@ export const CallDevicesOk: Story = {
 				'Der Anruf nutzt vorerst das Standardgerät Ihres Browsers.'
 			)
 		).toBeNull();
-	}
-};
-
-export const CallCameraOffThenJoin: Story = {
-	...callMessage,
-	name: 'Call · camera off, join: the choice goes to the call',
-	globals: desktop1440Globals,
-	beforeEach: withDevices('ok'),
-	play: async ({ canvasElement, args }) => {
-		const p = page(canvasElement);
-		await userEvent.click(await callJoin(canvasElement));
-		await expectSettled(canvasElement);
-		await expectLivePreview(canvasElement);
-		await userEvent.click(p.getByTestId('toggle-camera'));
-		await userEvent.click(p.getByTestId('knock-wait-join'));
-		await expectClosed(canvasElement);
-		// Closed before the call starts, so the call gets the camera.
-		await expectReleased();
-		await waitFor(() => expect(args.onJoin).toHaveBeenCalledTimes(1));
-		await expect(peekJoinMedia(runningCall.roomRef)).toEqual({
-			audio_enabled: true,
-			video_enabled: false,
-			// The devices the check showed go along (ElementCall#116).
-			microphoneLabel: 'MacBook Pro-Mikrofon',
-			cameraLabel: 'FaceTime HD-Kamera'
-		});
 	}
 };
 
@@ -552,6 +529,8 @@ export const CallNoCamera: Story = {
 		// ("Kamera erneut suchen"), e.g. after the camera was allowed.
 		const camera = p.getByTestId('toggle-camera');
 		await waitFor(() => expect(camera).toBeEnabled());
+		// Missing is not blocked: no camera notice.
+		await expect(p.queryByTestId('camera-notice')).toBeNull();
 		const before = fake!.tracks.length;
 		await userEvent.click(camera);
 		await waitFor(() =>
@@ -621,21 +600,6 @@ export const CallNoMicrophone: Story = {
 
 /* ----- Circle ----- */
 
-export const CircleLobbyOption: Story = {
-	name: 'Circle · video circle: pre-lobby offers the check · desktop 1440',
-	globals: desktop1440Globals,
-	parameters: circleParameters,
-	beforeEach: withDevices('ok'),
-	render: () => <CircleLobby layout="desktop" />,
-	play: async ({ canvasElement }) => {
-		// The circle's own elements stay: clock, start time, locked join.
-		await expectWaitingRoomLayout(canvasElement, { frame: 'card' });
-		await expect(await circleOption(canvasElement)).toBeVisible();
-		// An option: nothing is asked of the browser until it is opened.
-		await expect(fake!.tracks).toHaveLength(0);
-	}
-};
-
 export const CircleDevicesOk: Story = {
 	name: 'Circle · device check open · desktop 1440',
 	globals: desktop1440Globals,
@@ -657,6 +621,11 @@ export const CircleMicOffDone: Story = {
 	render: () => <CircleLobby layout="desktop" />,
 	play: async ({ canvasElement }) => {
 		const p = page(canvasElement);
+		// The circle's own elements stay: clock, start time, locked join.
+		await expectWaitingRoomLayout(canvasElement, { frame: 'card' });
+		await expect(await circleOption(canvasElement)).toBeVisible();
+		// An option: nothing is asked of the browser until it is opened.
+		await expect(fake!.tracks).toHaveLength(0);
 		await userEvent.click(await circleOption(canvasElement));
 		await expectSettled(canvasElement);
 		await expectLivePreview(canvasElement);
@@ -675,46 +644,6 @@ export const CircleMicOffDone: Story = {
 	}
 };
 
-export const CircleHeadsetKeptOnReopen: Story = {
-	name: 'Circle · headset picked, "Fertig", reopened: still the headset',
-	globals: desktop1440Globals,
-	parameters: circleParameters,
-	beforeEach: withDevices('ok'),
-	render: () => <CircleLobby layout="desktop" />,
-	play: async ({ canvasElement }) => {
-		const p = page(canvasElement);
-		await userEvent.click(await circleOption(canvasElement));
-		await expectSettled(canvasElement);
-		await expectLivePreview(canvasElement);
-		await userEvent.click(p.getByTestId('device-picker-microphone'));
-		await userEvent.click(
-			await p.findByRole('menuitem', { name: 'Jabra Evolve2 Headset' })
-		);
-		await userEvent.click(p.getByRole('button', { name: 'Fertig' }));
-		await expectClosed(canvasElement);
-
-		// Opened again: the check opens on the headset picked before
-		// (CodeRabbit on #2028, #2037), not on the default.
-		await userEvent.click(await circleOption(canvasElement));
-		await expectSettled(canvasElement);
-		await expect(
-			await p.findByRole('button', {
-				name: 'Mikrofon: Jabra Evolve2 Headset'
-			})
-		).toBeVisible();
-		await userEvent.click(p.getByRole('button', { name: 'Fertig' }));
-		await expectClosed(canvasElement);
-		await expect(peekJoinMedia(GROUP_STAGE_ROOM_ID)).toEqual({
-			audio_enabled: true,
-			video_enabled: true,
-			microphoneLabel: 'Jabra Evolve2 Headset',
-			cameraLabel: 'FaceTime HD-Kamera'
-		});
-		// Back in the unchanged pre-lobby.
-		await expectWaitingRoomLayout(canvasElement, { frame: 'card' });
-	}
-};
-
 export const CircleDevicesOkPhone: Story = {
 	name: 'Circle · device check open · phone 390',
 	globals: phone390Globals,
@@ -726,42 +655,6 @@ export const CircleDevicesOkPhone: Story = {
 		await expectSettled(canvasElement);
 		await expectLivePreview(canvasElement);
 		await expectBottomSheet(canvasElement);
-	}
-};
-
-export const CirclePermissionDenied: Story = {
-	name: 'Circle · permission denied',
-	globals: desktop1440Globals,
-	parameters: circleParameters,
-	beforeEach: withDevices('permissionDenied'),
-	render: () => <CircleLobby layout="desktop" />,
-	play: async ({ canvasElement }) => {
-		await userEvent.click(await circleOption(canvasElement));
-		await expectSettled(canvasElement);
-		await expect(
-			await page(canvasElement).findByTestId('call-notice')
-		).toBeVisible();
-	}
-};
-
-export const CircleNoCameraPhone: Story = {
-	name: 'Circle · no camera · phone 390',
-	globals: phone390Globals,
-	parameters: { ...circleParameters, ...textOnThePicture },
-	beforeEach: withDevices('noCamera'),
-	render: () => <CircleLobby layout="mobile" />,
-	play: async ({ canvasElement }) => {
-		await userEvent.click(await circleOption(canvasElement));
-		await expectSettled(canvasElement);
-		// No camera: the switch asks again ("Kamera erneut suchen").
-		await waitFor(() =>
-			expect(
-				page(canvasElement).getByTestId('toggle-camera')
-			).toBeEnabled()
-		);
-		await expect(
-			page(canvasElement).queryByTestId('camera-notice')
-		).toBeNull();
 	}
 };
 

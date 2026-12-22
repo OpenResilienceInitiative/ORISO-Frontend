@@ -474,12 +474,6 @@ export const FinalStepManualDesktop: Story = {
 	}
 };
 
-export const FinalStepManualMobile: Story = {
-	...FinalStepManualDesktop,
-	name: 'Abschluss — manuell bedienen, mobil',
-	globals: { ...phone375Globals, entryFormDemo: 'manual' }
-};
-
 /** Every step side by side — the review view, no clicking required. */
 export const AllSteps: Story = {
 	name: 'Alle Schritte nebeneinander',

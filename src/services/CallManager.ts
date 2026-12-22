@@ -79,8 +79,19 @@ export interface CallData {
 	 * For 1:1 calls this is identical to `roomId`.
 	 */
 	signalRoomId?: string;
+	/**
+	 * An outgoing call whose call card and invitation are still being written
+	 * (#2882). The call is published as soon as its room exists, so the call
+	 * box can show "Verbindet…" at once, and the box starts Element Call only
+	 * once this is false: booting it while the invitation is encrypted made
+	 * the other side ring up to 12 s later on a slow computer. Incoming calls,
+	 * answers, guests and joins never set it.
+	 */
+	invitationPending?: boolean;
 	/** A guest has membership only in the dedicated media room. */
 	sharedCallGuest?: string;
+	/** Read only the seated call state. Never join or signal in the source room. */
+	guestStateSourceRoomId?: string;
 }
 
 type CallStateChangeListener = (callData: CallData | null) => void;
@@ -89,7 +100,26 @@ const CALL_INVITE_EVENT = 'org.oriso.call.invite';
 const CALL_INVITE_LIFETIME_MS = 60_000;
 const CALL_INVITE_RETRY_WINDOW_MS = 10_000;
 const CALL_INVITE_FALLBACK_DELAYS_MS = [2_000, 4_000];
-/** How long a start waits for a client that can write the call card. */
+/**
+ * How long the card and the invitation of an outgoing call may take before
+ * its start counts as failed (#2882). On dev.oriso.org they took up to 13 s
+ * at 4x CPU, and the invitation's own retries end after
+ * CALL_INVITE_RETRY_WINDOW_MS, so this leaves room for a slow device without
+ * outliving the invitation (CALL_INVITE_LIFETIME_MS).
+ *
+ * It counts from a client that can write the card, not from the box opening
+ * with "Verbindet…": right after a page load the wait for that client alone
+ * took 35 s on Dev (10 Dec 2026), and it has its own cap,
+ * TIMELINE_CLIENT_WAIT_MS. Counting the wait as well ended such a start
+ * before its card was written, so nobody rang. The worst case is therefore
+ * the warm-up cap plus this limit: "Verbindet…" for up to about 75 s.
+ */
+const UNANNOUNCED_START_LIMIT_MS = 30_000;
+/**
+ * How long a start waits for a client that can write the call card. Together
+ * with UNANNOUNCED_START_LIMIT_MS, "Verbindet…" stays up for at most this
+ * plus that, about 75 s, when the warm-up only ends at its cap.
+ */
 const TIMELINE_CLIENT_WAIT_MS = 45_000;
 const TIMELINE_CLIENT_POLL_MS = 250;
 /** How long a fresh call-room join waits for sync to bring its state. */
@@ -125,6 +155,13 @@ class CallManager {
 		startedBy?: string;
 		/** Whether this start got the call going; a repeated press shares it. */
 		done?: Promise<boolean>;
+		/**
+		 * The start was given up while its card and invitation were still
+		 * being written (#2882): the person closed the call box, or it took
+		 * longer than UNANNOUNCED_START_LIMIT_MS. An invitation that lands
+		 * afterwards is ended, and the start is not reported (again).
+		 */
+		abandoned?: boolean;
 	} | null = null;
 	private listeners: Set<CallStateChangeListener> = new Set();
 
@@ -138,9 +175,6 @@ class CallManager {
 					return args;
 				})
 		);
-		// console.log("═══════════════════════════════════════════════");
-		// console.log("📞 CallManager initialized (singleton)");
-		// console.log("═══════════════════════════════════════════════");
 	}
 
 	public static getInstance(): CallManager {
@@ -155,12 +189,10 @@ class CallManager {
 	 */
 	public subscribe(listener: CallStateChangeListener): () => void {
 		this.listeners.add(listener);
-		// console.log(`📡 CallManager: Added listener (total: ${this.listeners.size})`);
 
 		// Return unsubscribe function
 		return () => {
 			this.listeners.delete(listener);
-			// console.log(`📡 CallManager: Removed listener (total: ${this.listeners.size})`);
 		};
 	}
 
@@ -168,9 +200,6 @@ class CallManager {
 	 * Notify all listeners of state change
 	 */
 	private notifyListeners(): void {
-		// console.log(`🔔 CallManager: Notifying ${this.listeners.size} listener(s)`);
-		// console.log(`   Current call state:`, this.currentCall);
-
 		this.listeners.forEach((listener) => {
 			try {
 				listener(this.currentCall);
@@ -224,6 +253,7 @@ class CallManager {
 						roomId: callRoomId,
 						elementCallRoomId: callRoomId,
 						sharedCallGuest: guestMatrixUserId,
+						guestStateSourceRoomId: sourceRoomId,
 						isVideo: medium === 'VIDEO',
 						isIncoming: false,
 						isGroup: true,
@@ -545,13 +575,7 @@ class CallManager {
 		) {
 			return this.pendingStart.done ?? Promise.resolve(false);
 		}
-		// console.log("═══════════════════════════════════════════════");
-		// console.log("🚀 CallManager.startCall()");
 		this.pendingJoin = null;
-		// console.log("═══════════════════════════════════════════════");
-		// console.log("   Room ID:", roomId);
-		// console.log("   Is Video:", isVideo);
-		// console.log("   Force Group:", forceIsGroup);
 
 		if (
 			this.currentCall?.usesElementCall &&
@@ -609,8 +633,9 @@ class CallManager {
 		}
 
 		if (this.currentCall) {
-			// console.warn("⚠️  Already have an active call, cleaning up first...");
-			this.endCall();
+			// A start whose invitation is not out yet sends no hangup here: its
+			// own path ends the invitation once it lands (#2882).
+			this.endCall(!this.isUnannouncedStart());
 		}
 
 		// Detect if this is a group call.
@@ -627,11 +652,9 @@ class CallManager {
 			try {
 				const matrixClientService = getMatrixClientService();
 				const client = matrixClientService?.getClient?.();
-				// console.log(`   Matrix client available: ${!!client}`);
 
 				if (client) {
 					const room = client.getRoom(roomId);
-					// console.log(`   Room found: ${!!room}`);
 
 					if (room) {
 						const allMembers = room.getJoinedMembers();
@@ -658,10 +681,6 @@ class CallManager {
 
 						// 1-on-1 = 2 members (consultant + asker), group = more than 2
 						isGroup = activeMemberCount > 2;
-
-						// console.log(`   ✅ Room member count: ${memberCount} (active: ${activeMemberCount})`);
-						// console.log(`   ✅ Joined members:`, allMembers.map(m => m.userId));
-						// console.log(`   ✅ Is group call (auto-detected): ${isGroup}`);
 					} else {
 						// console.warn(`   ⚠️  Room not found in Matrix client! RoomId: ${roomId}`);
 					}
@@ -685,6 +704,7 @@ class CallManager {
 		this.pendingStart = start;
 		// Set when the user was already told why the start failed.
 		let told = false;
+		let unannouncedLimit: ReturnType<typeof setTimeout> | undefined;
 
 		// Run the heavy work asynchronously so callers don't have to `await`
 		// but we can still create a dedicated Element Call room before
@@ -754,11 +774,9 @@ class CallManager {
 				usesElementCall: true,
 				state: 'connecting',
 				elementCallRoomId: elementCallRoomId || roomId,
-				signalRoomId: isGroup ? roomId : roomId
+				signalRoomId: isGroup ? roomId : roomId,
+				invitationPending: true
 			};
-
-			// console.log("✅ Outgoing call created:", this.currentCall);
-			// console.log("═══════════════════════════════════════════════");
 
 			// Make sure the Element Call room allows membership events from
 			// regular users (matches Element Call's own room creation).
@@ -768,12 +786,38 @@ class CallManager {
 				}
 			);
 
+			// The call box opens now with "Verbindet…" (#2882); it starts
+			// Element Call once `invitationPending` clears below.
+			this.notifyListeners();
 			// Send Matrix call invite event to the original session room so
 			// the other participant sees the incoming call notification.
 			const outgoingCall = this.currentCall;
 			// Again: a token refresh during `createRoom` brings a new client.
-			if (await this.clientCanWriteCard(roomId, start))
+			if (await this.clientCanWriteCard(roomId, start)) {
+				// A card or an invitation that never settles must not keep the
+				// box on "Verbindet…" for good. Armed only now: the wait for a
+				// client that can write the card has its own cap (#2882).
+				unannouncedLimit = setTimeout(() => {
+					if (
+						this.pendingStart !== start ||
+						!this.isUnannouncedStart()
+					)
+						return;
+					const sameAccount =
+						this.currentAccount() === start.startedBy;
+					start.abandoned = true;
+					this.endCall(false);
+					if (sameAccount) {
+						(options?.notify ?? alert)(
+							i18n.t('calls.error.startFailed', {
+								message: i18n.t('calls.error.unknown')
+							})
+						);
+						told = true;
+					}
+				}, UNANNOUNCED_START_LIMIT_MS);
 				await callLifecycleTracker.begin(outgoingCall);
+			}
 			if (!this.stillOwnsStart(start)) {
 				callLifecycleTracker.finish(outgoingCall.callId);
 				/*
@@ -793,6 +837,10 @@ class CallManager {
 						created.roomId,
 						created.createdBy
 					);
+				// The box is still ours when the account changed while it
+				// waited (#2882): close it. A newer start or × already did.
+				if (this.currentCall?.callId === start.callId)
+					this.endCall(false);
 				return false;
 			}
 			const invitingClient = await this.sendGroupCallInvite(
@@ -840,6 +888,25 @@ class CallManager {
 					const finalised = callLifecycleTracker.finishIfUnattended(
 						outgoingCall.callId
 					);
+					// Nobody joined: the invited members would ring until the
+					// invitation's lifetime ran out (#2882). A call nobody is
+					// in is ours to end. An abandoned start's card was already
+					// ended by `endCall`, so ask whether anybody is in it.
+					if (
+						finalised ||
+						(start.abandoned &&
+							!callLifecycleTracker.isAttendedAndRunning(
+								outgoingCall.callId
+							))
+					) {
+						this.sendElementCallHangup(
+							outgoingCall,
+							'user_hangup',
+							this.currentAccount() === start.startedBy
+								? undefined
+								: invitingClient
+						);
+					}
 					// An attended call carries on without us. Keep it observable
 					// only when it is provably still running, the same account
 					// is signed in, no sign-out happened, and no newer call
@@ -874,6 +941,14 @@ class CallManager {
 				return false;
 			}
 
+			// The invitation is out, so the call box may start Element Call.
+			// A new object: a listener that kept the old one sees the change.
+			if (this.currentCall?.callId === callId) {
+				this.currentCall = {
+					...this.currentCall,
+					invitationPending: false
+				};
+			}
 			this.notifyListeners();
 			return true;
 		})()
@@ -915,10 +990,14 @@ class CallManager {
 				if (this.pendingStart !== start) return false;
 				const sameAccount = this.currentAccount() === start.startedBy;
 				if (sameAccount) {
-					// console.error("❌ Error while starting call:", err);
+					// A client that never got ready has no words of its own for
+					// the person; its message is English for the log.
 					(options?.notify ?? alert)(
 						i18n.t('calls.error.startFailed', {
-							message: (err as Error).message
+							message:
+								err instanceof TimelineClientUnavailableError
+									? i18n.t('calls.error.unknown')
+									: (err as Error).message
 						})
 					);
 					told = true;
@@ -927,6 +1006,7 @@ class CallManager {
 				return false;
 			})
 			.finally(() => {
+				clearTimeout(unannouncedLimit);
 				if (this.pendingStart === start) this.pendingStart = null;
 			})
 			.then((started) => {
@@ -941,6 +1021,7 @@ class CallManager {
 					options?.notify &&
 					!started &&
 					!told &&
+					!start.abandoned &&
 					!this.pendingStart &&
 					!this.currentCall &&
 					this.currentAccount() === start.startedBy
@@ -1003,6 +1084,19 @@ class CallManager {
 	 * token refresh and keeps going, which matches how `callLifecycleTracker`
 	 * follows the account rather than the client object.
 	 */
+	/**
+	 * Whether the current call is the pending start's own, published while
+	 * its card and invitation are still being written (#2882): nobody has
+	 * been invited to it yet, or the invitation is on its way.
+	 */
+	private isUnannouncedStart(): boolean {
+		return Boolean(
+			this.pendingStart &&
+				this.currentCall?.invitationPending &&
+				this.currentCall.callId === this.pendingStart.callId
+		);
+	}
+
 	private stillOwnsStart(
 		start: NonNullable<CallManager['pendingStart']>
 	): boolean {
@@ -1075,8 +1169,6 @@ class CallManager {
 		// #2170: the room name is the call's title, and it used to be
 		// `Group call for <session room id>`, a cryptic code on both screens.
 		const name = callRoomName({ directLinkName: roomName });
-
-		// console.log("🔧 Creating dedicated Element Call room for group call, source room:", sourceRoomId);
 
 		// The call room used to be created with `preset: 'public_chat'`, which
 		// sets `join_rule: public` — anyone who learned the room id could join a
@@ -1308,14 +1400,12 @@ class CallManager {
 			const client = matrixClientService?.getClient?.();
 
 			if (!client) {
-				// console.warn("⚠️  Matrix client not available, cannot adjust power levels for group call");
 				return;
 			}
 			assertMatrixRoomEncrypted(client, roomId);
 
 			const room = client.getRoom(roomId);
 			if (!room) {
-				// console.warn("⚠️  Room not found when trying to adjust power levels for group call:", roomId);
 				return;
 			}
 
@@ -1334,7 +1424,6 @@ class CallManager {
 
 			// If it's already open enough, nothing to do.
 			if (currentLevelForCallMember === 0) {
-				// console.log("✅ Group call permissions already allow org.matrix.msc3401.call.member at level 0");
 				return;
 			}
 
@@ -1362,7 +1451,6 @@ class CallManager {
 				updatedContent,
 				''
 			);
-			// console.log("✅ Updated power levels for group call room:", roomId);
 		} catch (error) {
 			// console.error("❌ Error while updating group call room power levels:", error);
 		}
@@ -1590,16 +1678,9 @@ class CallManager {
 		signallingRoomId?: string,
 		usesElementCall: boolean = false
 	): void {
-		// console.log("═══════════════════════════════════════════════");
-		// console.log("📞 CallManager.receiveCall()");
-		// console.log("═══════════════════════════════════════════════");
-		// console.log("   Call ID:", callId);
-		// console.log("   Call Room ID:", callRoomId);
 		if (signallingRoomId && signallingRoomId !== callRoomId) {
 			// console.log("   Signalling Room ID:", signallingRoomId);
 		}
-		// console.log("   Is Video:", isVideo);
-		// console.log("   Caller:", callerUserId);
 
 		// A left group call is retained only so the same room can be reopened from
 		// its own conversation. It must not make the client busy for a different
@@ -1648,9 +1729,6 @@ class CallManager {
 			signalRoomId: signallingRoomId || callRoomId
 		};
 
-		// console.log("✅ Incoming call created:", this.currentCall);
-		// console.log("═══════════════════════════════════════════════");
-
 		this.notifyListeners();
 	}
 
@@ -1691,25 +1769,16 @@ class CallManager {
 	 * Answer the current incoming call
 	 */
 	public answerCall(): void {
-		// console.log("═══════════════════════════════════════════════");
-		// console.log("✅ CallManager.answerCall()");
-		// console.log("═══════════════════════════════════════════════");
-
 		if (!this.currentCall) {
-			// console.error("❌ No call to answer!");
 			return;
 		}
 
 		if (!this.currentCall.isIncoming) {
-			// console.error("❌ Cannot answer outgoing call!");
 			return;
 		}
 
 		this.currentCall.state = 'connecting';
 		this.settle(this.currentCall);
-
-		// console.log("✅ Call state changed to connecting");
-		// console.log("═══════════════════════════════════════════════");
 
 		this.notifyListeners();
 	}
@@ -1762,12 +1831,7 @@ class CallManager {
 	 * Reject the current incoming call
 	 */
 	public rejectCall(): void {
-		// console.log("═══════════════════════════════════════════════");
-		// console.log("❌ CallManager.rejectCall()");
-		// console.log("═══════════════════════════════════════════════");
-
 		if (!this.currentCall) {
-			// console.error("❌ No call to reject!");
 			return;
 		}
 
@@ -1781,7 +1845,6 @@ class CallManager {
 		}
 
 		if (rejectedCall.matrixCall) {
-			// console.log("📞 Rejecting Matrix call object...");
 			try {
 				(rejectedCall.matrixCall as any).reject();
 			} catch (err) {
@@ -1792,9 +1855,6 @@ class CallManager {
 		// Warm-up / orphaned capture from the session click handler
 		releaseAllCallWarmupStreams();
 		this.promoteWaitingCall();
-
-		// console.log("✅ Call rejected and cleared");
-		// console.log("═══════════════════════════════════════════════");
 
 		this.notifyListeners();
 	}
@@ -1888,6 +1948,20 @@ class CallManager {
 	}
 
 	public leaveCall(): void {
+		/*
+		 * #2882: the call box is open while the card and the invitation are
+		 * written, with its own ×. Closing it then cancels the start, for a
+		 * group too: nobody has been invited to this call yet, so the group
+		 * branch below, which keeps a call running for the room, does not
+		 * apply. The start's own checks discard the room, or end the card
+		 * and the invitation if they already went out.
+		 */
+		const start = this.pendingStart;
+		if (start && this.isUnannouncedStart()) {
+			start.abandoned = true;
+			this.endCall(false);
+			return;
+		}
 		if (this.currentCall?.sharedCallGuest) {
 			this.endCall(false);
 			return;
@@ -1905,8 +1979,9 @@ class CallManager {
 			 * in is untouched, because it belongs to the room rather than to
 			 * whoever invited everybody.
 			 */
-			const leftCallId = this.currentCall.callId;
-			this.settle(this.currentCall);
+			const leftCall = this.currentCall;
+			const leftCallId = leftCall.callId;
+			this.settle(leftCall);
 			const finalised =
 				callLifecycleTracker.finishIfUnattended(leftCallId);
 			this.currentCall = {
@@ -1918,8 +1993,12 @@ class CallManager {
 			};
 			// Only the creator may renew (UserService), so an attended call
 			// stays observed after the creator leaves, until the tracker sees
-			// the last participant go. Nobody joined: end it now.
-			if (finalised) this.stopObservation(true, leftCallId);
+			// the last participant go. Nobody joined: end it now, and stop the
+			// invited members ringing for the invitation's lifetime (#2882).
+			if (finalised) {
+				this.stopObservation(true, leftCallId);
+				this.sendElementCallHangup(leftCall, 'user_hangup');
+			}
 			releaseAllCallWarmupStreams();
 			this.promoteWaitingCall();
 			this.notifyListeners();
@@ -1997,31 +2076,19 @@ class CallManager {
 	 * Attach Matrix call object to current call
 	 */
 	public setMatrixCall(matrixCall: MatrixCall): void {
-		// console.log("═══════════════════════════════════════════════");
-		// console.log("🔗 CallManager.setMatrixCall()");
-		// console.log("═══════════════════════════════════════════════");
-
 		if (!this.currentCall) {
-			// console.error("❌ No current call to attach Matrix call to!");
 			return;
 		}
 
 		this.currentCall.matrixCall = matrixCall;
 		this.currentCall.state = 'connected';
 
-		// console.log("✅ Matrix call object attached");
-		// console.log("✅ Call state changed to connected");
-		// console.log("═══════════════════════════════════════════════");
-
 		// Set up state change listener on Matrix call
 		(matrixCall as any).on('state', (newState: string) => {
-			// console.log(`📞 Matrix call state changed: ${newState}`);
-
 			if (
 				newState === 'ended' &&
 				this.currentCall?.matrixCall === matrixCall
 			) {
-				// console.log("📴 Matrix call ended, cleaning up...");
 				this.endCall();
 			}
 		});

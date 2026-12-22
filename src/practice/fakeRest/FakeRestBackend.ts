@@ -381,6 +381,11 @@ export const createFakeRestBackend = ({
 		// Waiting live chats come from their own queue endpoint.
 		(status !== STATUS_ENQUIRY || isLiveChat() === anonymous);
 
+	const enquiryCount = (anonymous: boolean) => ({
+		available: true,
+		count: caseListed(STATUS_ENQUIRY, anonymous) ? 1 : 0
+	});
+
 	/**
 	 * A created circle sits in the counsellor's own sessions (FE#2545); the
 	 * list shows a not-yet-joined circle only to its owner.
@@ -744,7 +749,10 @@ export const createFakeRestBackend = ({
 		addedDate: new Date(now()).toISOString(),
 		// ADR-008: one side room per case, whoever supervises it.
 		matrixRoomId: PRACTICE_SUPERVISION_ROOM_ID,
-		notes
+		notes,
+		// UserService decodes a free-text note into `justification` too
+		// (SessionSupervisorController: notes = justification = decoded text).
+		justification: notes
 	});
 
 	/**
@@ -1261,6 +1269,14 @@ export const createFakeRestBackend = ({
 			viewWide: true,
 			handle: () => ok(workingHours)
 		},
+		// UserService#1845: the practice world has no group booking (no
+		// create route), so it names no capability and none is offered.
+		{
+			method: 'GET',
+			path: calendarPath('/group-appointments/availability'),
+			viewWide: true,
+			handle: () => ok({})
+		},
 		{
 			method: 'PUT',
 			path: calendarPath('/working-hours'),
@@ -1425,6 +1441,20 @@ export const createFakeRestBackend = ({
 			path: at(endpoints.upcomingAppointments),
 			viewWide: true,
 			handle: () => ok(appointments().map(asAppointment))
+		},
+		{
+			method: 'GET',
+			path: at(endpoints.consultantEnquiriesBase, 'counts'),
+			viewWide: true,
+			handle: () => {
+				const registered = enquiryCount(false);
+				const anonymous = enquiryCount(true);
+				return ok({
+					registered,
+					anonymous,
+					uniqueCount: registered.count + anonymous.count
+				});
+			}
 		},
 		{
 			method: 'GET',

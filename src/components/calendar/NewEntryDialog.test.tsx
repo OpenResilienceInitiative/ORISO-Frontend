@@ -391,6 +391,50 @@ describe('NewEntryDialog — planned absence tab (ORISO-Frontend#2303)', () => {
 	});
 });
 
+describe('NewEntryDialog — group appointment (UserService#1845)', () => {
+	const group = () =>
+		screen.queryByRole('radio', {
+			name: 'calendar.groupAppointment.label'
+		});
+
+	it('offers "Gruppentermin" only when it can be handed over', () => {
+		open();
+		expect(group()).toBeNull();
+	});
+
+	it('hands over two advice seekers with every conversation that takes one', () => {
+		const onGroupAppointment = vi.fn();
+		open({
+			conversations: [
+				{ sessionId: 7, username: 'mutige_eule' },
+				{ sessionId: 8, username: 'ruhiges_yak' },
+				// A second conversation of the same person is not a second row.
+				{ sessionId: 9, username: 'ruhiges_yak' }
+			],
+			onGroupAppointment
+		});
+		fireEvent.click(group()!);
+		expect(screen.getByTestId('calendar-group-pick-dialog')).toBeTruthy();
+		choosePerson('calendar.dialog.withConversation', 'ruhiges_yak');
+		choosePerson('calendar.groupAppointment.addPerson', 'mutige_eule');
+		// Both people are chosen: no row for a third.
+		expect(
+			screen.queryByRole('combobox', {
+				name: 'calendar.groupAppointment.addPerson'
+			})
+		).toBeNull();
+		fireEvent.click(screen.getByText('app.next'));
+		// Two cases: the group dialog asks which one, none is picked here.
+		expect(onGroupAppointment).toHaveBeenCalledWith([
+			{
+				name: 'ruhiges_yak',
+				cases: [{ sessionId: 8 }, { sessionId: 9 }]
+			},
+			{ name: 'mutige_eule', cases: [{ sessionId: 7 }] }
+		]);
+	});
+});
+
 it('keeps the same dialog and slot on Back from circle settings', () => {
 	const onClose = vi.fn();
 	const renderCircle = vi.fn((_slot, back, done, onSubmittingChange) => (
@@ -441,4 +485,21 @@ it('keeps the same dialog and slot on Back from circle settings', () => {
 	expect(onClose).not.toHaveBeenCalled();
 	fireEvent.click(screen.getByText('Saved'));
 	expect(onClose).toHaveBeenCalledOnce();
+});
+
+it('uses one dismissible sheet from appointment selection through circle setup', () => {
+	const onClose = vi.fn();
+	open({
+		fullScreen: true,
+		onClose,
+		renderCircle: () => <div>settings</div>
+	});
+	const handle = screen.getByTestId('m3-dialog-handle');
+	fireEvent.click(
+		screen.getByRole('radio', { name: 'groupChat.circle.title' })
+	);
+	fireEvent.click(screen.getByText('app.next'));
+	expect(screen.getByTestId('m3-dialog-handle')).toBe(handle);
+	fireEvent.click(screen.getByRole('button', { name: 'app.close' }));
+	expect(onClose).toHaveBeenCalledTimes(1);
 });

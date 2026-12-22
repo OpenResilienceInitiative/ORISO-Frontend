@@ -24,6 +24,8 @@ export interface LiveChatAccessProps {
 	editable?: boolean;
 	/** The name could not be saved; the door stays open, with a reason. */
 	failed?: boolean;
+	/** #2988: the account exists under this login; no other name to roll. */
+	rerollDisabled?: boolean;
 }
 
 const LABEL_ID = 'live-chat-access-choice-label';
@@ -46,6 +48,7 @@ export const LiveChatAccess = ({
 	selectedIndex,
 	onSelect,
 	onReroll,
+	rerollDisabled,
 	onContinue,
 	busy = false,
 	failed = false,
@@ -56,6 +59,8 @@ export const LiveChatAccess = ({
 	const { t } = useTranslation();
 	const tr = (key: string, fallback: string) =>
 		translateWithFallback(t, `liveChat.entry.access.${key}`, fallback);
+	const missingName = displayName !== undefined && !displayName.trim();
+	const nameField = React.useRef<HTMLDivElement>(null);
 	const optionRefs = React.useRef<(HTMLElement | null)[]>([]);
 
 	/* A radio group is one tab stop: the arrows walk it, and the walk moves
@@ -228,7 +233,10 @@ export const LiveChatAccess = ({
 					})}
 				</Box>
 				{onDisplayNameChange && (
-					<Box sx={{ mt: 2, maxWidth: 560, mx: 'auto' }}>
+					<Box
+						ref={nameField}
+						sx={{ mt: 2, maxWidth: 560, mx: 'auto' }}
+					>
 						<AskerDisplayNameField
 							value={displayName ?? ''}
 							onChange={onDisplayNameChange}
@@ -284,14 +292,38 @@ export const LiveChatAccess = ({
 				secondary={{
 					label: tr('reroll', 'Neu würfeln'),
 					onClick: onReroll,
-					disabled: busy
+					disabled: busy || rerollDisabled
 				}}
 				primary={{
-					label: tr('continue', 'Zum Warteraum'),
+					label:
+						failed && !busy && !missingName
+							? t(
+									'registration.account.temporary.retry',
+									'Erneut versuchen'
+								)
+							: tr('continue', 'Zum Warteraum'),
 					onClick: onContinue,
-					disabled:
-						busy ||
-						(displayName !== undefined && !displayName.trim())
+					busy,
+					gateState: missingName
+						? 'incomplete'
+						: failed
+							? 'retry'
+							: 'ready',
+					promptFor: missingName ? 'username' : undefined,
+					onClosedPress: missingName
+						? () =>
+								nameField.current
+									?.querySelector('input')
+									?.focus()
+						: undefined,
+					status: busy
+						? t('registration.account.temporary.signingIn')
+						: missingName
+							? tr(
+									'nameRequired',
+									'Bitte geben Sie einen Namen ein.'
+								)
+							: ''
 				}}
 			/>
 		</>

@@ -55,6 +55,25 @@ describe('invite link on the login page', () => {
 		expect(where()).toBe('/registration/account-data?gcid=19&aid=19');
 	});
 
+	/* A link pasted into a sentence arrives as `aid=2de`, `aid=2.` or
+	   `aid=2)`. The server answers such an agency id with 400, which showed
+	   the server-error page instead of the circle (Dev, 4 Dec 2026). */
+	it.each(['2de', '2.', '2)', '%202%20'])(
+		'hands on the agency number alone when the link carries "aid=%s"',
+		(aid) => {
+			renderAt(`/login?gcid=19.Zx9_made-up&aid=${aid}`);
+			expect(where()).toBe(
+				'/registration/account-data?gcid=19.Zx9_made-up&aid=2'
+			);
+		}
+	);
+
+	it('treats an agency without a number like a link without one', () => {
+		renderAt('/login?gcid=19&aid=abc');
+		expect(where()).toBe('/login?gcid=19&aid=abc');
+		expect(screen.getByTestId('login-form')).toBeTruthy();
+	});
+
 	it('"Einloggen" from the entry shows the login form with the link intact', () => {
 		renderAt({
 			pathname: '/login',

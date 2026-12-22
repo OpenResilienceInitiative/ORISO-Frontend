@@ -108,6 +108,7 @@ export interface TenantDataSettingsInterface extends GuestAccountSettings {
 	featureMediaAiScanSupervisionChatsEnabled?: boolean;
 	featureAnonymousChatEnabled?: boolean;
 	featureCallsEnabled?: boolean;
+	featureMultipleSupervisorsEnabled?: boolean;
 	featureSupervisionEnabled?: boolean;
 	featureSupervisionAnonymousChatsEnabled?: boolean;
 	featureSupervisionOneOnOneChatsEnabled?: boolean;
@@ -144,6 +145,8 @@ export interface TenantDataSettingsInterface extends GuestAccountSettings {
 	featureVoiceMessagesSupervisionChatsEnabled?: boolean;
 	/** FE#1870: label on Erstanfragen from the agency link; absent means on. */
 	featureAgencyLinkLabelEnabled?: boolean;
+	/** Existing tenants without this switch use the default system mail route. */
+	featureSystemNotificationEmailsEnabled?: boolean;
 	/** ORISO-Admin#602: explicit false disables asker email invitation; absent keeps legacy behavior. */
 	featureAskerEmailEnabled?: boolean;
 	/** Collection permission, separate from notification delivery. Absent preserves compatibility. */

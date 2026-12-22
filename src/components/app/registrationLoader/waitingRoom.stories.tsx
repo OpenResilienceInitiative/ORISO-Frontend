@@ -10,7 +10,8 @@ import { storyLegalLinks } from '../../waitingRoom/storyLegalLinks';
 import { useGroupJoinHandoverCopy } from '../../groupChat/groupJoinHandoverCopy';
 import {
 	desktop1440Globals,
-	phone390Globals
+	phone390Globals,
+	phone390SafariGlobals
 } from '../../message/messageStoryShell';
 import { PostRegistrationHandover } from './PostRegistrationHandover';
 import {
@@ -20,6 +21,10 @@ import {
 	useHandoverProgress
 } from './handoverProgress';
 import { expectWaitingRoomLayout } from './waitingRoomLayoutContract';
+import {
+	processArtwork,
+	visibleArtworkRows
+} from '../../../resources/img/registration-md3/registrationArtwork';
 import {
 	expectArrowStepsOneCard,
 	revealHoverArrow
@@ -259,7 +264,69 @@ export const ReadyPhone: StoryObj = {
 	globals: phone390Globals,
 	render: () => <Waiting finished={HANDOVER_MILESTONES.length} />,
 	play: async ({ canvasElement }) => {
-		await expectWaitingRoomLayout(canvasElement);
+		await expectWaitingRoomLayout(canvasElement, { fitsViewport: true });
+	}
+};
+
+/* Frank, 2026-12-04: an empty scroll area between the encryption note and
+   the button held only "v2.0.20 - fd2904d" ("Dieser Scrollbereich kann
+   einfach weg"). The label is now a quiet line in the bar's bottom edge. */
+const withBuildLabel = () => {
+	const holder = window as unknown as {
+		__ORISO_RUNTIME_CONFIG__?: Record<string, string>;
+	};
+	const before = holder.__ORISO_RUNTIME_CONFIG__;
+	holder.__ORISO_RUNTIME_CONFIG__ = {
+		...before,
+		REACT_APP_PLATFORM_VERSION: 'v2.0.20'
+	};
+	return () => {
+		holder.__ORISO_RUNTIME_CONFIG__ = before;
+	};
+};
+
+const expectQuietBuildLabel = async (canvasElement: HTMLElement) => {
+	await expectWaitingRoomLayout(canvasElement, { fitsViewport: true });
+	const doc = canvasElement.ownerDocument;
+	const label = doc.querySelector<HTMLElement>(
+		'[data-testid="build-identity"]'
+	);
+	await expect(label?.textContent).toContain('v2.0.20');
+	// Inside the window, in the bar's bottom edge.
+	const bar = doc
+		.querySelector<HTMLElement>('[data-cy="registration-footer"]')!
+		.getBoundingClientRect();
+	const rect = label!.getBoundingClientRect();
+	await expect(rect.bottom).toBeLessThanOrEqual(
+		doc.defaultView!.innerHeight + 1
+	);
+	await expect(rect.top).toBeGreaterThan(bar.bottom - 16);
+};
+
+export const ReadyPhoneBuildLabel: StoryObj = {
+	name: '4 — Alles geladen, mit Versionszeile (Handy 390)',
+	globals: phone390Globals,
+	beforeEach: withBuildLabel,
+	render: () => <Waiting finished={HANDOVER_MILESTONES.length} />,
+	play: async ({ canvasElement }) => expectQuietBuildLabel(canvasElement)
+};
+
+export const ReadyDesktopBuildLabel: StoryObj = {
+	name: '4 — Alles geladen, mit Versionszeile (Desktop 1440)',
+	globals: desktop1440Globals,
+	beforeEach: withBuildLabel,
+	render: () => <Waiting finished={HANDOVER_MILESTONES.length} />,
+	play: async ({ canvasElement }) => expectQuietBuildLabel(canvasElement)
+};
+
+/* The phone in Safari: the cards take the free height, so the encryption
+   note stays above the bar. */
+export const ReadyPhoneSafari: StoryObj = {
+	name: '4 — Alles geladen (Handy 390 in Safari, 664 px)',
+	globals: phone390SafariGlobals,
+	render: () => <Waiting finished={HANDOVER_MILESTONES.length} />,
+	play: async ({ canvasElement }) => {
+		await expectWaitingRoomLayout(canvasElement, { fitsViewport: true });
 	}
 };
 
@@ -467,6 +534,113 @@ export const ReadyZoom150: StoryObj = {
 	render: () => <Waiting finished={HANDOVER_MILESTONES.length} />,
 	play: async ({ canvasElement }) => {
 		await expectCarouselAtThisSize(canvasElement, { scrolls: false });
+	}
+};
+
+/**
+ * The first card's picture has words in it ("Was? Wo? Seit wann?"). In a
+ * short window the picture is a low, wide strip; cropped around its centre
+ * it lost "Was? Wo?" at 1280×633 and every word at 1024×506 (#2781). The
+ * crop is anchored on the words instead: read from the rendered picture,
+ * the rows it shows include all of them.
+ */
+const expectArtworkWordsWhole = async (canvasElement: HTMLElement) => {
+	const img = canvasElement.ownerDocument.querySelector<HTMLImageElement>(
+		'[data-cy="handover-card-write"] img'
+	)!;
+	await waitFor(() => expect(img.naturalHeight).toBeGreaterThan(0));
+	const keep = processArtwork.writeGerman.keep!;
+	await waitFor(() => {
+		const box = img.getBoundingClientRect();
+		const rows = visibleArtworkRows({
+			boxWidth: box.width,
+			boxHeight: box.height,
+			naturalWidth: img.naturalWidth,
+			naturalHeight: img.naturalHeight,
+			positionY: parseFloat(
+				getComputedStyle(img).objectPosition.split(' ')[1]
+			)
+		});
+		// The picture really is cropped top and bottom here.
+		expect(rows.bottom - rows.top).toBeLessThan(1);
+		expect(rows.top).toBeLessThanOrEqual(keep.top + 0.005);
+		expect(rows.bottom).toBeGreaterThanOrEqual(keep.bottom - 0.005);
+	});
+};
+
+/**
+ * A window too short for the smallest whole card keeps that card and scrolls
+ * the page, as on a phone. The card used to shrink below its words there and
+ * was cut off by its own row, the title half hidden (#2781).
+ */
+const expectWholeCardsInShortWindow = async (canvasElement: HTMLElement) => {
+	const doc = canvasElement.ownerDocument;
+	const view = doc.defaultView!;
+	await waitFor(() => {
+		const track = doc
+			.querySelector<HTMLElement>('[data-cy="handover-carousel"]')!
+			.getBoundingClientRect();
+		const bar = doc
+			.querySelector<HTMLElement>('[data-cy="registration-footer"]')!
+			.getBoundingClientRect();
+		const card = doc
+			.querySelector<HTMLElement>('[data-cy="handover-card-write"]')!
+			.getBoundingClientRect();
+		// Its own row does not cut the card off.
+		expect(card.bottom).toBeLessThanOrEqual(track.bottom + 1);
+		// Title and text are whole: nothing left to scroll inside a card.
+		doc.querySelectorAll<HTMLElement>(
+			'[data-testid="handover-card-text"]'
+		).forEach((text) =>
+			expect(text.scrollHeight).toBeLessThanOrEqual(text.clientHeight + 1)
+		);
+		// The window is too short for it, so the page scrolls: far enough
+		// to bring the whole card above the bar.
+		const scrollable =
+			doc.scrollingElement!.scrollHeight - view.innerHeight;
+		expect(scrollable).toBeGreaterThan(0);
+		expect(card.bottom + view.scrollY - scrollable).toBeLessThanOrEqual(
+			bar.top + 1
+		);
+	});
+};
+
+/** 1280×633, the window the defect was reported in. */
+export const ReadyShortWindow1280x633: StoryObj = {
+	name: '4 — Alles geladen (kurzes Fenster 1280×633): Bildtext bleibt ganz',
+	globals: { viewport: { value: 'desktop1280x633' } },
+	render: () => <Waiting finished={HANDOVER_MILESTONES.length} />,
+	play: async ({ canvasElement }) => {
+		await expectWaitingRoomLayout(canvasElement, { cards: true });
+		await expectArtworkWordsWhole(canvasElement);
+	}
+};
+
+/** The same window at 125 % zoom: the picture is down to its strip. */
+export const ReadyShortWindowZoom125: StoryObj = {
+	name: '4 — Alles geladen (1280×633 bei 125 % Zoom): Bildtext bleibt ganz',
+	globals: { viewport: { value: 'desktop1024x506' } },
+	render: () => <Waiting finished={HANDOVER_MILESTONES.length} />,
+	play: async ({ canvasElement }) => {
+		await expectWaitingRoomLayout(canvasElement, { cards: true });
+		await expectArtworkWordsWhole(canvasElement);
+		await expectWholeCardsInShortWindow(canvasElement);
+	}
+};
+
+/**
+ * A wide and very low window: the cards are wide, so a 3rem strip of the
+ * picture was too low for the three questions at any crop. The strip is at
+ * least as high as the words need at this card width.
+ */
+export const ReadyWideLowWindow: StoryObj = {
+	name: '4 — Alles geladen (breites, sehr niedriges Fenster 1600×400): Bildtext bleibt ganz',
+	globals: { viewport: { value: 'desktop1600x400' } },
+	render: () => <Waiting finished={HANDOVER_MILESTONES.length} />,
+	play: async ({ canvasElement }) => {
+		await expectWaitingRoomLayout(canvasElement, { cards: true });
+		await expectArtworkWordsWhole(canvasElement);
+		await expectWholeCardsInShortWindow(canvasElement);
 	}
 };
 

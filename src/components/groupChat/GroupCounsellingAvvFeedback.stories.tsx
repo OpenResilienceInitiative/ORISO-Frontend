@@ -360,9 +360,11 @@ const showFailure: Story['play'] = async ({ args }) => {
 			);
 			await expect(requests).toHaveLength(2);
 			await expect(requests[1].url).toBe(requests[0].url);
-			await expect(
-				new URL(requests[1].url).searchParams.get('inviteToken')
-			).toBe('Ab3_x-Yz');
+			/* #1684: the token travels in a header, never in the URL. */
+			await expect(requests[1].url).not.toContain('Ab3_x-Yz');
+			await expect(requests[1].headers.get('X-Invite-Token')).toBe(
+				'Ab3_x-Yz'
+			);
 			await waitFor(() => expect(view.queryByRole('alert')).toBeNull());
 		}
 	}

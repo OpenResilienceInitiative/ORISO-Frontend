@@ -22,7 +22,7 @@ const meta = {
 		docs: {
 			description: {
 				component:
-					'#2356: a signed-in counsellor opens a Direkteinladung for an audio or video appointment. They join the call only, with their own account, also from another Träger; no sign-out, no guest account, and the conversation stays closed to them. With "Anklopfen" on they wait until the conversation\'s counsellor lets them in; with it off they are in at once. A counsellor already in the conversation is taken there instead. One room of the shared waiting-room frame (EntryRoomShell, shared bar).'
+					'#2356: a signed-in counsellor opens a Direkteinladung for an audio or video call, with or without an appointment. They join the call only, with their own account, also from another Träger; no sign-out, no guest account, and the conversation stays closed to them. With "Anklopfen" on they wait until the conversation\'s counsellor lets them in; with it off they are in at once. A counsellor already in the conversation is taken there instead. One room of the shared waiting-room frame (EntryRoomShell, shared bar).'
 			}
 		}
 	},
@@ -76,6 +76,24 @@ export const Offer: Story = {
 				})
 			).toBeVisible()
 		);
+		await userEvent.click(body().getByTestId('staff-join-button'));
+		await expect(args.onJoin).toHaveBeenCalledTimes(1);
+	}
+};
+
+/* Product owner, 1 Dec 2026: the same offer for a Direkteinladung without an
+   appointment, so its text must not speak of a Termin. */
+export const OfferWithoutAppointment: Story = {
+	name: 'Offer · link without appointment',
+	globals: desktop1440Globals,
+	play: async ({ canvasElement, args }) => {
+		await expectWaitingRoomLayout(canvasElement);
+		await waitFor(() =>
+			expect(
+				body().getByText(/Den Chat der Beratung sehen Sie dabei nicht/)
+			).toBeVisible()
+		);
+		await expect(body().queryByText(/Termin/)).toBeNull();
 		await userEvent.click(body().getByTestId('staff-join-button'));
 		await expect(args.onJoin).toHaveBeenCalledTimes(1);
 	}
@@ -156,5 +174,21 @@ export const Ended: Story = {
 
 export const Failed: Story = {
 	...phaseStory('error', 'staff-join-button', phone390Globals),
-	name: 'Joining failed · retry · 390'
+	name: 'Joining failed · retry · 390',
+	play: async ({ canvasElement, args }) => {
+		await expectWaitingRoomLayout(canvasElement);
+		const alert = await body().findByRole('alert');
+		const title = within(alert).getByRole('heading', { level: 1 });
+		await expect(body().getAllByText(title.textContent!)).toHaveLength(1);
+		const retry = body().getByTestId('staff-join-button');
+		await expect(retry).toHaveAttribute('data-cy-state', 'retry');
+		await userEvent.click(retry);
+		await expect(args.onJoin).toHaveBeenCalledTimes(1);
+	}
+};
+
+export const FailedLightBrand: Story = {
+	...Failed,
+	name: 'Joining failed · light brand',
+	parameters: { orisoSeed: '#b4ddee' }
 };

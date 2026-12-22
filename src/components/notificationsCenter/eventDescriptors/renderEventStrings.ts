@@ -15,7 +15,7 @@
  */
 
 import { ADDON_NOTIFICATION_EVENT_TYPE } from './registry';
-import { EventDescriptor } from './types';
+import { EventActionParams, EventDescriptor } from './types';
 
 /** Minimal translate signature, satisfied by i18next's `t`. */
 export type TranslateFn = (
@@ -104,6 +104,22 @@ const renderAddonStrings = (
 	};
 };
 
+/**
+ * The i18n key of a lock-screen / OS notification title. Those surfaces get a
+ * generic title only, never a name or server text. #2934: a hand-back has its
+ * own generic title ("Ihre Beratungsperson ist wieder für Sie da"), not the
+ * takeover title.
+ */
+export const osNotificationTitleTemplate = (
+	descriptor: EventDescriptor,
+	params?: EventActionParams
+): string =>
+	descriptor.eventType === 'case.handover.granted' &&
+	params?.handBack === true &&
+	params?.accessType !== 'CO_ACCESS'
+		? descriptor.titleTemplate.replace(/\.title$/, '.handBack.title')
+		: descriptor.titleTemplate;
+
 export const renderEventStrings = (
 	descriptor: EventDescriptor,
 	translate: TranslateFn,
@@ -127,8 +143,14 @@ export const renderEventStrings = (
 		// The persisted event owns the access semantics. A reason label can
 		// not reconstruct policy, so an absent accessType falls back to the
 		// wording that is true for every access type this event can carry.
-		const variant =
-			interpolation.accessType === 'CO_ACCESS'
+		// #2934: the case went back to a counsellor who had it before.
+		const handBack =
+			descriptor.eventType === 'case.handover.granted' &&
+			interpolation.handBack === 'true' &&
+			interpolation.accessType !== 'CO_ACCESS';
+		const variant = handBack
+			? 'handBack'
+			: interpolation.accessType === 'CO_ACCESS'
 				? 'coAccess'
 				: interpolation.accessType === 'TAKEOVER'
 					? null
@@ -138,7 +160,12 @@ export const renderEventStrings = (
 				/\.title$/,
 				`.${variant}.title`
 			);
-			textTemplate = textTemplate.replace(/\.text$/, `.${variant}.text`);
+			textTemplate = textTemplate.replace(
+				/\.text$/,
+				handBack && !nonEmpty(interpolation.requesterName)
+					? `.${variant}.textNoName`
+					: `.${variant}.text`
+			);
 		}
 	}
 	const consentVariant =

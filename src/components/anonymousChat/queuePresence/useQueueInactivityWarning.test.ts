@@ -14,9 +14,7 @@ import {
 } from '../../../practice/practiceMode';
 
 const sound = vi.hoisted(() => ({
-	playQueueAlert: vi.fn(),
-	speakQueueAlert: vi.fn(),
-	stopQueueAlert: vi.fn(),
+	playQueueTone: vi.fn(),
 	unlockQueueAudio: vi.fn(),
 	setQueueSoundMuted: vi.fn(),
 	isQueueSoundMuted: vi.fn(() => false)
@@ -25,15 +23,7 @@ vi.mock('./queueAlertSound', async (importOriginal) => ({
 	...(await importOriginal<typeof import('./queueAlertSound')>()),
 	...sound
 }));
-/* English is loaded on demand; only a loaded sentence is a fallback. */
-const english = vi.hoisted(() => ({ loaded: true }));
-const i18nMock = vi.hoisted(() => ({
-	language: 'de@informal',
-	options: { defaultNS: 'common' },
-	loadLanguages: vi.fn(() => Promise.resolve()),
-	getResource: vi.fn(() => (english.loaded ? 'sentence' : undefined)),
-	getFixedT: () => (key: string) => `en:${key}`
-}));
+const i18nMock = vi.hoisted(() => ({ language: 'de@informal' }));
 vi.mock('react-i18next', () => ({
 	useTranslation: () => ({
 		t: (key: string) => key,
@@ -74,7 +64,6 @@ beforeEach(() => {
 	});
 	document.title = 'Beratung';
 	localStorage.clear();
-	english.loaded = true;
 });
 afterEach(() => {
 	cleanup();
@@ -89,30 +78,24 @@ describe('a guest waiting in the live-chat queue', () => {
 		setHidden(true);
 
 		vi.advanceTimersByTime(ASLEEP_AFTER_MS - 1);
-		expect(sound.playQueueAlert).not.toHaveBeenCalled();
+		expect(sound.playQueueTone).not.toHaveBeenCalled();
 
 		vi.advanceTimersByTime(1);
-		expect(sound.playQueueAlert).toHaveBeenCalledTimes(1);
-		expect(sound.speakQueueAlert).toHaveBeenCalledWith(
-			'liveChat.queue.inactiveSpeech',
-			'de-DE',
-			'en:liveChat.queue.inactiveSpeech'
-		);
+		expect(sound.playQueueTone).toHaveBeenCalledTimes(1);
+		expect(sound.playQueueTone).toHaveBeenCalledWith('notice');
 		expect(document.title).toBe('liveChat.queue.inactiveTitle');
 	});
 
 	it('is warned again one minute before the place is released', () => {
-		renderHook(() => useQueueInactivityWarning(true));
+		const view = renderHook(() => useQueueInactivityWarning(true));
 		setHidden(true);
-		vi.advanceTimersByTime(LAST_MINUTE_AFTER_MS);
+		advance(LAST_MINUTE_AFTER_MS);
 		expect(LAST_MINUTE_AFTER_MS).toBe(14 * 60 * 1000);
-		expect(sound.playQueueAlert).toHaveBeenCalledTimes(2);
-		expect(sound.speakQueueAlert).toHaveBeenLastCalledWith(
-			'liveChat.queue.lastMinuteSpeech',
-			'de-DE',
-			'en:liveChat.queue.lastMinuteSpeech'
-		);
+		expect(sound.playQueueTone).toHaveBeenCalledTimes(2);
+		expect(sound.playQueueTone).toHaveBeenLastCalledWith('urgent');
 		expect(document.title).toBe('liveChat.queue.lastMinuteTitle');
+		// A hidden tab is not read out; coming back says "back" instead.
+		expect(view.result.current.notice).toBeNull();
 	});
 
 	it('hears nothing more once back, and the tab title returns', () => {
@@ -121,11 +104,10 @@ describe('a guest waiting in the live-chat queue', () => {
 		vi.advanceTimersByTime(ASLEEP_AFTER_MS);
 		setHidden(false);
 		expect(document.title).toBe('Beratung');
-		expect(sound.stopQueueAlert).toHaveBeenCalled();
 
 		// Back on the page, the visible-page clock starts afresh.
 		vi.advanceTimersByTime(IDLE_PING_AFTER_MS - 1000);
-		expect(sound.playQueueAlert).toHaveBeenCalledTimes(1);
+		expect(sound.playQueueTone).toHaveBeenCalledTimes(1);
 	});
 
 	it('a short look elsewhere warns nobody', () => {
@@ -134,7 +116,7 @@ describe('a guest waiting in the live-chat queue', () => {
 		vi.advanceTimersByTime(5000);
 		setHidden(false);
 		vi.advanceTimersByTime(IDLE_PING_AFTER_MS - 1000);
-		expect(sound.playQueueAlert).not.toHaveBeenCalled();
+		expect(sound.playQueueTone).not.toHaveBeenCalled();
 	});
 
 	it('nothing happens once the guest is no longer waiting', () => {
@@ -147,21 +129,7 @@ describe('a guest waiting in the live-chat queue', () => {
 		view.rerender({ waiting: false });
 		setHidden(true);
 		vi.advanceTimersByTime(LAST_MINUTE_AFTER_MS);
-		expect(sound.playQueueAlert).not.toHaveBeenCalled();
-	});
-
-	it('stops speaking at once when accepted while away', () => {
-		const view = renderHook(
-			({ waiting }) => useQueueInactivityWarning(waiting),
-			{ initialProps: { waiting: true } }
-		);
-		setHidden(true);
-		vi.advanceTimersByTime(ASLEEP_AFTER_MS);
-		sound.stopQueueAlert.mockClear();
-
-		view.rerender({ waiting: false });
-
-		expect(sound.stopQueueAlert).toHaveBeenCalled();
+		expect(sound.playQueueTone).not.toHaveBeenCalled();
 	});
 
 	it('prepares sound as soon as waiting starts, right after the click that started it', () => {
@@ -224,12 +192,8 @@ describe('a guest idle on the visible waiting page', () => {
 
 		advance(1);
 		expect(view.result.current.notice).toBe('ping');
-		expect(sound.playQueueAlert).toHaveBeenCalledTimes(1);
-		expect(sound.speakQueueAlert).toHaveBeenCalledWith(
-			'liveChat.queue.idlePing',
-			'de-DE',
-			'en:liveChat.queue.idlePing'
-		);
+		expect(sound.playQueueTone).toHaveBeenCalledTimes(1);
+		expect(sound.playQueueTone).toHaveBeenCalledWith('question');
 		expect(document.title).toBe('liveChat.queue.idlePingTitle');
 	});
 
@@ -240,22 +204,16 @@ describe('a guest idle on the visible waiting page', () => {
 		advance(IDLE_INACTIVE_AFTER_MS);
 		expect(view.result.current.notice).toBe('inactive');
 		expect(view.result.current.minutesLeft).toBe(12);
-		expect(sound.speakQueueAlert).toHaveBeenLastCalledWith(
-			'liveChat.queue.idleInactive',
-			'de-DE',
-			'en:liveChat.queue.idleInactive'
-		);
+		expect(sound.playQueueTone).toHaveBeenLastCalledWith('notice');
 		expect(document.title).toBe('liveChat.queue.inactiveTitle');
 	});
 
 	it('hears the last-minute warning 14 minutes after the last activity', () => {
-		renderHook(() => useQueueInactivityWarning(true));
+		const view = renderHook(() => useQueueInactivityWarning(true));
 		advance(LAST_MINUTE_AFTER_MS);
-		expect(sound.speakQueueAlert).toHaveBeenLastCalledWith(
-			'liveChat.queue.lastMinuteSpeech',
-			'de-DE',
-			'en:liveChat.queue.lastMinuteSpeech'
-		);
+		expect(sound.playQueueTone).toHaveBeenLastCalledWith('urgent');
+		// Review on #2956: also in words on the page, not by tone alone.
+		expect(view.result.current.notice).toBe('lastMinute');
 	});
 
 	it.each(['pointerdown', 'pointermove', 'keydown', 'wheel', 'touchstart'])(
@@ -266,7 +224,7 @@ describe('a guest idle on the visible waiting page', () => {
 			touch(type);
 			advance(IDLE_PING_AFTER_MS - 1000);
 			expect(view.result.current.notice).toBeNull();
-			expect(sound.playQueueAlert).not.toHaveBeenCalled();
+			expect(sound.playQueueTone).not.toHaveBeenCalled();
 		}
 	);
 
@@ -307,7 +265,6 @@ describe('a guest idle on the visible waiting page', () => {
 		advance(IDLE_PING_AFTER_MS);
 		touch();
 		expect(view.result.current.notice).toBeNull();
-		expect(sound.stopQueueAlert).toHaveBeenCalled();
 		expect(document.title).toBe('Beratung');
 
 		advance(IDLE_INACTIVE_AFTER_MS - IDLE_PING_AFTER_MS);
@@ -358,21 +315,25 @@ describe('a guest idle on the visible waiting page', () => {
 	});
 });
 
-describe('the English stand-in voice (product owner, 3 Dec 2026)', () => {
-	it('loads English as soon as the guest waits', () => {
+describe('tones only (Frank, 9 Dec 2026)', () => {
+	// Speech itself is ruled out where the tones are made (queueAlertSound,
+	// orisoTones); here the waiting page asks for a tone at every event.
+	it('every reminder and the ready call are tones', () => {
 		renderHook(() => useQueueInactivityWarning(true));
-		expect(i18nMock.loadLanguages).toHaveBeenCalledWith('en');
-	});
-
-	it('offers no English sentence that is not loaded, rather than German read in English', () => {
-		english.loaded = false;
-		renderHook(() => useQueueInactivityWarning(true));
-		advance(IDLE_PING_AFTER_MS);
-		expect(sound.speakQueueAlert).toHaveBeenCalledWith(
-			'liveChat.queue.idlePing',
-			'de-DE',
-			undefined
+		const ready = renderHook(
+			({ accepted }) => useQueueReadyAnnouncement(accepted),
+			{ initialProps: { accepted: false } }
 		);
+
+		advance(LAST_MINUTE_AFTER_MS);
+		ready.rerender({ accepted: true });
+
+		expect(sound.playQueueTone.mock.calls.map(([tone]) => tone)).toEqual([
+			'question',
+			'notice',
+			'urgent',
+			'ready'
+		]);
 	});
 });
 
@@ -380,9 +341,7 @@ describe('hiding the page while asked whether they are still there', () => {
 	it('stops the question and gives the tab its title back', () => {
 		renderHook(() => useQueueInactivityWarning(true));
 		advance(IDLE_PING_AFTER_MS);
-		sound.stopQueueAlert.mockClear();
 		setHidden(true);
-		expect(sound.stopQueueAlert).toHaveBeenCalled();
 		expect(document.title).toBe('Beratung');
 	});
 });
@@ -467,7 +426,7 @@ describe('back after closing the tab', () => {
 
 		expect(localStorage.getItem(QUEUE_LEFT_AT_KEY)).toBe(leftAt);
 		expect(document.title).toBe('Beratung');
-		expect(sound.playQueueAlert).not.toHaveBeenCalled();
+		expect(sound.playQueueTone).not.toHaveBeenCalled();
 		expect(sound.setQueueSoundMuted).not.toHaveBeenCalled();
 	});
 
@@ -487,20 +446,17 @@ describe('the counsellor takes the guest', () => {
 			({ accepted }) => useQueueReadyAnnouncement(accepted),
 			{ initialProps: { accepted: false } }
 		);
-		expect(sound.playQueueAlert).not.toHaveBeenCalled();
+		expect(sound.playQueueTone).not.toHaveBeenCalled();
 
 		view.rerender({ accepted: true });
-		expect(sound.playQueueAlert).toHaveBeenCalledTimes(1);
-		expect(sound.speakQueueAlert).toHaveBeenCalledWith(
-			'liveChat.queue.readySpeech',
-			'de-DE',
-			'en:liveChat.queue.readySpeech',
-			{ evenWhenMuted: true }
-		);
+		expect(sound.playQueueTone).toHaveBeenCalledTimes(1);
+		expect(sound.playQueueTone).toHaveBeenCalledWith('ready', {
+			evenWhenMuted: true
+		});
 		expect(document.title).toBe('liveChat.queue.readyTitle');
 
 		view.rerender({ accepted: true });
-		expect(sound.playQueueAlert).toHaveBeenCalledTimes(1);
+		expect(sound.playQueueTone).toHaveBeenCalledTimes(1);
 	});
 
 	it('gives the tab its title back once the guest looks', () => {
@@ -520,16 +476,13 @@ describe('the counsellor takes the guest', () => {
 			{ initialProps: { accepted: false } }
 		);
 		view.rerender({ accepted: true });
-		expect(sound.playQueueAlert).toHaveBeenCalledWith({
-			evenWhenMuted: true
-		});
-		expect(sound.speakQueueAlert.mock.calls[0][3]).toEqual({
+		expect(sound.playQueueTone).toHaveBeenCalledWith('ready', {
 			evenWhenMuted: true
 		});
 	});
 
 	it('says nothing for a chat that was already running on load', () => {
 		renderHook(() => useQueueReadyAnnouncement(true));
-		expect(sound.playQueueAlert).not.toHaveBeenCalled();
+		expect(sound.playQueueTone).not.toHaveBeenCalled();
 	});
 });

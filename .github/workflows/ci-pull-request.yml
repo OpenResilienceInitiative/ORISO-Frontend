@@ -16,7 +16,9 @@ concurrency:
 
 jobs:
     validate:
-        name: lint, type-check, test, build and Docker validation
+        # The unit tests run in `unit-tests-part`; `validate-all` below keeps the
+        # check name the ruleset requires (#3012).
+        name: lint, type-check, build and Docker validation
         runs-on: ubuntu-latest
         # Leave room for frontend validation plus the Docker scan and cleanup.
         timeout-minutes: 40
@@ -35,11 +37,13 @@ jobs:
             - name: Test the OCI archive publishing contract
               run: bash scripts/ci/test-image-archive.sh
 
-            # Runs lint, type-check, unit tests and the app build.
+            # Runs lint, type-check and the app build. The unit tests run in
+            # parallel parts in `unit-tests-part`.
             - name: Run frontend validation and build
               uses: ./.github/actions/node-build
               with:
                   node_version: '22.23.3'
+                  run_unit_tests: 'false'
 
             # Validate the same archive path on the native runner. Publishers scan
             # both architectures before uploading their archives.
@@ -50,19 +54,104 @@ jobs:
                   image_name: oriso-frontend
                   platforms: linux/amd64
 
+    # The unit tests run in 4 parallel parts on separate runners (#3012). On one
+    # runner they took ~22 min of the job's 29-38 min, close to its 40-min limit.
+    # Each part runs a quarter of the test files (vitest --shard) with the same
+    # 2 workers, so no runner needs more memory than before.
+    unit-tests-part:
+        name: Unit tests (part ${{ matrix.part }}/4)
+        runs-on: ubuntu-latest
+        timeout-minutes: 25
+        permissions:
+            contents: read
+        strategy:
+            # Every part reports its own failing tests; one red part must not
+            # cancel the others.
+            fail-fast: false
+            matrix:
+                part: [1, 2, 3, 4]
+
+        steps:
+            - name: Checkout repository
+              uses: actions/checkout@v6
+              with:
+                  persist-credentials: false
+
+            - name: Set up Node.js
+              uses: actions/setup-node@v4
+              with:
+                  node-version: '22.23.3'
+                  cache: npm
+
+            - name: Install dependencies
+              # Same flags as .github/actions/node-build.
+              run: npm ci --ignore-scripts --legacy-peer-deps
+
+            - name: Run unit tests
+              run: npm run test:unit -- --shard=${{ matrix.part }}/4
+
+            # Without TZ both appointment suites skip. Reuse two existing runners.
+            - name: Verify appointment times in Europe/Berlin
+              if: matrix.part == 2
+              env:
+                  TZ: Europe/Berlin
+              run: npm run test:unit -- src/components/message/Appointment.timezone.test.tsx
+
+            - name: Verify appointment times in UTC
+              if: matrix.part == 4
+              env:
+                  TZ: UTC
+              run: npm run test:unit -- src/components/message/Appointment.timezone.test.tsx
+
+            - name: Preserve unit verification evidence
+              if: always()
+              uses: actions/upload-artifact@v4
+              with:
+                  name: frontend-unit-verification-part-${{ matrix.part }}
+                  path: verification-artifacts/
+                  if-no-files-found: warn
+
+    # The ruleset and the merge queue require this check name. It is green only
+    # when the lint/build/Docker job and all four unit test parts are green.
+    validate-all:
+        name: lint, type-check, test, build and Docker validation
+        runs-on: ubuntu-latest
+        needs: [validate, unit-tests-part]
+        if: always()
+        timeout-minutes: 5
+        steps:
+            - name: Validation and all unit test parts passed
+              env:
+                  VALIDATE_RESULT: ${{ needs.validate.result }}
+                  UNIT_RESULT: ${{ needs.unit-tests-part.result }}
+              run: |
+                  echo "lint/build/Docker: $VALIDATE_RESULT, unit tests: $UNIT_RESULT"
+                  test "$VALIDATE_RESULT" = success
+                  test "$UNIT_RESULT" = success
+
     # Runs every story in a real Chromium: renders it, executes its `play`
     # function, and fails on any axe (WCAG 2.2 AA) violation, because
     # .storybook/preview.tsx sets `a11y.test: 'error'`. Kept separate from
     # `validate` so it runs in parallel and a red story is attributable at a
     # glance instead of hiding inside the build job.
-    storybook-tests:
-        name: Storybook component tests (interactions + a11y)
+    #
+    # The 8 vitest shards run in 4 parallel parts on separate runners (#3012):
+    # one runner needed 26-40 min for all of them and was cancelled at its
+    # 40-min limit (FE#2975 dequeued, FE#2885, 14 Dec). `storybook-tests` below
+    # keeps the name the ruleset requires.
+    storybook-tests-part:
+        name: Storybook component tests (part ${{ matrix.part }}/4)
         runs-on: ubuntu-latest
-        # A healthy run needs 15-19 min (four shards of ~2.5 min each, plus install).
-        # On a slow runner the Chrome install alone took 8 min and the browser-
-        # disconnect retries (up to 4 per shard) add ~2.7 min each, which pushed
-        # a green suite past 25 min and cancelled it (FE#1864, job 122284030554).
-        timeout-minutes: 40
+        # One part runs 2 of the 8 shards (~5 min) plus install. The limit leaves
+        # room for a slow Chrome install (8 min seen, FE#1864) and the browser-
+        # disconnect retries (up to 4 per shard, ~2.7 min each).
+        timeout-minutes: 30
+        strategy:
+            # Every part reports its own red stories; one failing part must not
+            # cancel the others.
+            fail-fast: false
+            matrix:
+                part: [1, 2, 3, 4]
 
         steps:
             - name: Checkout repository
@@ -109,12 +198,18 @@ jobs:
             # (#1307, CI run 33968368364). Sub-second, and it runs before the suite so
             # a broken wrapper is reported as itself rather than as a flaky story.
             - name: Test the Storybook test runner
+              # Checks the tooling, not stories: once is enough.
+              if: matrix.part == 1
               run: npm run test:scripts
 
             - name: Verify native unit teardown errors and healthy controls
+              # Checks the tooling, not stories: once is enough.
+              if: matrix.part == 1
               run: node scripts/verify-native-unit-errors.mjs
 
             - name: Verify Storybook gate controls
+              # Checks the tooling, not stories: once is enough.
+              if: matrix.part == 1
               run: npm run test:verification-controls
 
             - name: Run Storybook component tests
@@ -125,14 +220,33 @@ jobs:
                   # space than this threshold (default 4 GB, never reached on a
                   # runner). 1000 GB forces it on every file (#1988).
                   VITEST_CHROMIUM_GC_DISK_THRESHOLD_GB: '1000'
+                  # This part runs shards part and part+4 of the 8
+                  # (scripts/run-storybook-tests.mjs, resolveShardIndexes).
+                  STORYBOOK_TEST_PART: ${{ matrix.part }}/4
 
             - name: Preserve Storybook verification evidence
               if: always()
               uses: actions/upload-artifact@v4
               with:
-                  name: frontend-storybook-verification
+                  name: frontend-storybook-verification-part-${{ matrix.part }}
                   path: verification-artifacts/
                   if-no-files-found: warn
+
+    # The ruleset and the merge queue require this check name. It is green only
+    # when all four parts are green; a failed or cancelled part makes it red.
+    storybook-tests:
+        name: Storybook component tests (interactions + a11y)
+        runs-on: ubuntu-latest
+        needs: storybook-tests-part
+        if: always()
+        timeout-minutes: 5
+        steps:
+            - name: All Storybook parts passed
+              env:
+                  PARTS_RESULT: ${{ needs.storybook-tests-part.result }}
+              run: |
+                  echo "Storybook parts: $PARTS_RESULT"
+                  test "$PARTS_RESULT" = success
 
     enquiry-team-browser:
         name: Enquiry team panel browser regression
@@ -157,8 +271,10 @@ jobs:
 
             - name: Install browser test runtimes
               run: |
-                  npx cypress install
+                  node_modules/.bin/cypress install &
+                  cypress_pid=$!
                   node node_modules/playwright/cli.js install --with-deps chrome
+                  wait "$cypress_pid"
 
             - name: Verify complete Matrix chat history through the actual chat
               env:
@@ -210,8 +326,10 @@ jobs:
               # valid URL"), so a full run cannot use Chrome. The login fold runs
               # in the Chromium that belongs to @playwright/test.
               run: |
-                  npx cypress install
+                  node_modules/.bin/cypress install &
+                  cypress_pid=$!
                   node node_modules/@playwright/test/cli.js install --with-deps chromium
+                  wait "$cypress_pid"
 
             - name: Phone login keeps registration above the fold
               run: npm run test:e2e:login-fold

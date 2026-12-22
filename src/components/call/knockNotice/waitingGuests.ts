@@ -1,4 +1,5 @@
 import type { NotificationFeedItem } from '../../../globalState/provider/NotificationsProvider';
+import { knockBlockedUntil } from '../knockFallback/knockFallback';
 
 /** UserService `EventNotificationService.CALL_KNOCK_REQUESTED_EVENT`. */
 export const CALL_KNOCK_REQUESTED = 'call.knock.requested';
@@ -20,9 +21,13 @@ export interface WaitingConversation {
 	path: string | null;
 }
 
-const sessionIdOf = (item: NotificationFeedItem): number | null => {
+const sessionIdOf = (
+	item: Pick<NotificationFeedItem, 'params' | 'sourceSessionId'>
+): number | null => {
 	const params = item.params as Record<string, unknown> | undefined;
-	const raw = params?.sessionId ?? item.sourceSessionId;
+	// The feed normalises `sessionId` to `params.sourceSessionId` (#846).
+	const raw =
+		params?.sessionId ?? params?.sourceSessionId ?? item.sourceSessionId;
 	const id = typeof raw === 'number' ? raw : Number(raw);
 	return Number.isInteger(id) && id > 0 ? id : null;
 };
@@ -61,3 +66,19 @@ export const waitingConversations = (
 		.sort((left, right) => left.at - right.at)
 		.map(({ at: _at, ...conversation }) => conversation);
 };
+
+/**
+ * B14: a knock entry for a conversation this account blocked with
+ * "Störungen verhindern". The knock notice still shows the person; the feed
+ * neither rings nor raises an OS banner for it.
+ */
+export const isQuietRepeatKnock = (
+	item: Pick<
+		NotificationFeedItem,
+		'eventType' | 'params' | 'sourceSessionId'
+	>,
+	account: string | null | undefined,
+	nowMs = Date.now()
+): boolean =>
+	item.eventType === CALL_KNOCK_REQUESTED &&
+	knockBlockedUntil(account, sessionIdOf(item), nowMs) !== null;
