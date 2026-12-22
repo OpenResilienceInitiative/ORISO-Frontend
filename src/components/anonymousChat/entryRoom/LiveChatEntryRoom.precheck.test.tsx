@@ -134,6 +134,37 @@ describe('LiveChatEntryRoom — who is live, before anything is created', () => 
 		});
 	});
 
+	it('keeps the name read-only when only the landing tenant allows typing', async () => {
+		vi.mocked(apiGetConsultantAvailability).mockResolvedValue(live(1));
+		vi.mocked(apiGetPublicTenantById).mockResolvedValue({
+			...accountPolicyTenant(),
+			id: 7
+		});
+		render(
+			<TenantContext.Provider
+				value={{
+					tenant: accountPolicyTenant({
+						featureDisplayNameEditableLiveChatEnabled: true
+					}),
+					setTenant: vi.fn(),
+					updateTenantSettings: vi.fn()
+				}}
+			>
+				<LiveChatEntryRoom
+					invite={{ tenantId: 7, topicId: 3, redeem }}
+				/>
+			</TenantContext.Provider>
+		);
+		await flush();
+		expect(apiGetPublicTenantById).toHaveBeenCalledWith(7);
+		expect(
+			screen.getByRole<HTMLInputElement>('textbox', {
+				name: 'profile.data.displayName'
+			}).readOnly
+		).toBe(true);
+		expect(redeem).not.toHaveBeenCalled();
+	});
+
 	it('uses the link tenant for the name rule when the landing tenant differs', async () => {
 		vi.mocked(apiGetConsultantAvailability).mockResolvedValue(live(1));
 		vi.mocked(apiGetPublicTenantById).mockResolvedValue({
@@ -159,38 +190,12 @@ describe('LiveChatEntryRoom — who is live, before anything is created', () => 
 		);
 		await flush();
 		expect(apiGetPublicTenantById).toHaveBeenCalledWith(7);
-		expect(screen.getByRole<HTMLInputElement>('textbox').readOnly).toBe(
-			false
-		);
-	});
-
-	it('keeps the name read-only when only the landing tenant allows typing', async () => {
-		vi.mocked(apiGetConsultantAvailability).mockResolvedValue(live(1));
-		vi.mocked(apiGetPublicTenantById).mockResolvedValue({
-			...accountPolicyTenant(),
-			id: 7
-		});
-		render(
-			<TenantContext.Provider
-				value={{
-					tenant: accountPolicyTenant({
-						featureDisplayNameEditableLiveChatEnabled: true
-					}),
-					setTenant: vi.fn(),
-					updateTenantSettings: vi.fn()
-				}}
-			>
-				<LiveChatEntryRoom
-					invite={{ tenantId: 7, topicId: 3, redeem }}
-				/>
-			</TenantContext.Provider>
-		);
-		await flush();
-		expect(apiGetPublicTenantById).toHaveBeenCalledWith(7);
-		expect(screen.getByRole<HTMLInputElement>('textbox').readOnly).toBe(
-			true
-		);
-		expect(redeem).not.toHaveBeenCalled();
+		/* By name: the door also shows the login (#2988), read-only. */
+		expect(
+			screen.getByRole<HTMLInputElement>('textbox', {
+				name: 'profile.data.displayName'
+			}).readOnly
+		).toBe(false);
 	});
 
 	it('asks who is live first, with the loader, and creates nothing', async () => {
