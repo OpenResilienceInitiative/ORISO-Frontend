@@ -42,13 +42,10 @@ type Story = StoryObj<typeof meta>;
 
 const openDialog = async (canvasElement: HTMLElement) => {
 	await userEvent.click(within(canvasElement).getByRole('button'));
-	return waitFor(() => {
-		const overlay = document.querySelector<HTMLElement>(
-			'.deleteAccount__overlay'
-		);
-		if (!overlay) throw new Error('Confirmation did not open');
-		return overlay;
-	});
+	await waitFor(() =>
+		expect(document.querySelector('.deleteAccount__overlay')).not.toBeNull()
+	);
+	return document.querySelector<HTMLElement>('.deleteAccount__overlay')!;
 };
 
 /** First button confirms, the second one cancels. */
