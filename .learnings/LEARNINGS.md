@@ -11,6 +11,11 @@ Format:
 - Lesson: <what to do differently next time>
 ```
 
+## 2026-12-22 — Keep the call room mounted during consent
+
+- The call entry knows which screen owns its consent prompt. Pass that context to the callback because a passive effect can still see the previous screen when the room first mounts.
+- Test the first render and a failed save followed by retry. Check the original room survives and the call only continues after the save succeeds.
+
 ## 2026-12-18 — Confirm only the submitted message
 
 - Check the login at dispatch and on retry. Capture the account revision per attempt so a brief switch in another tab cancels the pending send while allowing a new click.
