@@ -1753,6 +1753,29 @@ describe('what the host adds around the call', () => {
 		});
 	}, 40000);
 
+	it('calls a counsellor without a public name by their role in the app language', async () => {
+		forgetPublishedIdentity();
+		const service = makeFakeMatrixClientService('active');
+		const client = service.getClient() as unknown as {
+			sendEvent: ReturnType<typeof vi.fn>;
+		};
+		activeCall();
+		withUser(
+			{
+				userId: '@berater:matrix.storybook.test',
+				grantedAuthorities: ['AUTHORIZATION_CONSULTANT_DEFAULT']
+			},
+			service
+		);
+		await waitFor(() =>
+			expect(client.sendEvent).toHaveBeenCalledWith(
+				FAKE_ELEMENT_CALL_ROOM_ID,
+				CALL_IDENTITY_EVENT_TYPE,
+				expect.objectContaining({ name: 'Counselling' })
+			)
+		);
+	});
+
 	it('announces the own identity to the call room, in the timeline', async () => {
 		/*
 		 * Not into room state, which is the point.

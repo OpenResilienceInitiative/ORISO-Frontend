@@ -684,6 +684,45 @@ it('names both parties by the names the session list uses, not the login in thei
 	expect(avatarNames.join(' ')).not.toMatch(/bart_getme/i);
 });
 
+it('calls a counsellor without a public name by the neutral label in the call notice, never the login', () => {
+	const call: CallLifecycleMessage = {
+		callId: 'ended-call-unnamed',
+		roomRef: '!source:example',
+		callRoomId: '!media:example',
+		callType: 'video',
+		state: 'ended',
+		actorUserId: '@bart_getme_2fa:example',
+		participants: [
+			{
+				userId: '@bart_getme_2fa:example',
+				displayName: 'bart_getme_2fa'
+			}
+		]
+	};
+	const activeSession = {
+		item: {
+			askerMatrixUserId: '@dragonfly_kendall_4108:example',
+			consultantMatrixUserId: '@bart_getme_2fa:example'
+		},
+		consultant: { username: 'bart_getme_2fa' },
+		user: { username: 'dragonfly_kendall_4108', sessionData: {} }
+	} as unknown as ExtendedSessionInterface;
+	render(
+		<ActiveSessionContext.Provider value={{ activeSession }}>
+			<CallTimelineMessage call={call} />
+		</ActiveSessionContext.Provider>
+	);
+
+	expect(screen.getByText(/startedBy: consultant\.label/)).toBeTruthy();
+	expect(screen.queryByText(/bart_getme/)).toBeNull();
+	expect(
+		screen
+			.getAllByRole('img')
+			.map((avatar) => avatar.getAttribute('aria-label'))
+			.join(' ')
+	).not.toMatch(/bart_getme/i);
+});
+
 it('names the caller in an internal group chat by the member display name, not the login (OBP 2.1 #32)', () => {
 	const call: CallLifecycleMessage = {
 		callId: 'missed-group-call',

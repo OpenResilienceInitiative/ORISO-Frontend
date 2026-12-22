@@ -5,7 +5,8 @@ import * as React from 'react';
 import { groupMemberAvatarOf } from '../../utils/groupMemberAvatar';
 import { personAvatarChoiceOf } from '../../utils/avatarChoice';
 import { useTranslation } from 'react-i18next';
-import { ActiveSessionContext } from '../../globalState';
+import { ActiveSessionContext, UserDataContext } from '../../globalState';
+import { isAdviceSeekerViewer } from '../../utils/maskCounsellorLogins';
 import { TopicsContext } from '../../globalState/provider/TopicsProvider';
 import { getRegistrationTopicDisplay } from '../registration/registrationDesign/registrationDesign';
 import type {
@@ -161,6 +162,12 @@ export const CallTimelineMessage = ({
 	 */
 	const sessionContext = React.useContext(ActiveSessionContext);
 	const activeSession = sessionContext?.activeSession;
+	const userData = React.useContext(UserDataContext)?.userData;
+	const counsellorLabel = t(
+		isAdviceSeekerViewer(userData)
+			? 'consultant.assignedLabel'
+			: 'consultant.label'
+	);
 	const topics = React.useContext(TopicsContext)?.topics;
 	const partyOf = (userId: string | undefined) =>
 		callPartyOf(
@@ -169,7 +176,8 @@ export const CallTimelineMessage = ({
 				consultant: activeSession.consultant,
 				user: activeSession.user
 			},
-			userId
+			userId,
+			counsellorLabel
 		);
 	const named = call.actorUserId
 		? [...call.participants, ...(call.present ?? [])].find(
