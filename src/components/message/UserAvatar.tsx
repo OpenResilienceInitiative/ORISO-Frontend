@@ -62,10 +62,12 @@ export const UserAvatar: React.FC<UserAvatarProps> = ({
 		lastName
 	);
 	const avatarKey = userId || username || 'unknown';
-	// Only staff choices are initials or motifs; advice seekers have no picture.
-	const isStaff = Boolean(choice && choice.kind !== 'animal');
+	// Advice seekers have no picture: they pick animals. A named counsellor
+	// account needs no saved choice; a bare id only counts with a staff one.
+	const mayHavePicture =
+		choice?.kind !== 'animal' && Boolean(pictureOwnerId || choice);
 	const pictureUrl = useConsultantPicture(
-		isStaff ? (pictureOwnerId ?? userId) : null
+		mayHavePicture ? (pictureOwnerId ?? userId) : null
 	);
 	const chosenFile = choice?.kind === 'animal' ? choice.file : undefined;
 	// The animal of the pick, else the one the username names (one name,

@@ -95,4 +95,16 @@ describe('counsellor picture (ORISO-UserService#1049)', () => {
 
 		expect(get).not.toHaveBeenCalled();
 	});
+
+	it('asks for a named counsellor who never saved an avatar choice', async () => {
+		get.mockResolvedValue(new Blob(['x']));
+
+		renderAs(
+			AUTHORITIES.CONSULTANT_DEFAULT,
+			<UserAvatar username="kim" pictureOwnerId={COUNSELLOR} />
+		);
+
+		await screen.findByTestId('counsellor-picture');
+		expect(get).toHaveBeenCalledWith(COUNSELLOR, true);
+	});
 });

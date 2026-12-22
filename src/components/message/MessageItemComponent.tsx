@@ -2119,7 +2119,8 @@ export const MessageItemComponent = ({
 	const senderPictureOwnerId =
 		assignedConsultantMatrixUserId &&
 		userId === assignedConsultantMatrixUserId
-			? activeSession?.consultant?.id
+			? activeSession?.consultant?.id ||
+				activeSession?.consultant?.consultantId
 			: undefined;
 	const askerIncomingConsultantName =
 		!isMyMessage && isAskerViewer && !isUserMessage()
@@ -3405,7 +3406,11 @@ export const MessageItemComponent = ({
 				firstName={ownAuthor?.firstName}
 				lastName={ownAuthor?.lastName}
 				pictureOwnerId={
-					ownAuthor ? userData?.userId : senderPictureOwnerId
+					!ownAuthor
+						? senderPictureOwnerId
+						: isAskerViewer
+							? undefined
+							: userData?.userId
 				}
 				choice={
 					ownAuthor
@@ -3814,6 +3819,7 @@ export const MessageItemComponent = ({
 										// (#1049): not the asker or a supervisor.
 										pictureOwnerId={
 											ownConsultantName &&
+											!isAskerViewer &&
 											!supervisionPerson &&
 											!sessionAskerName
 												? userData?.userId

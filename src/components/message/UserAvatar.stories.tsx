@@ -312,12 +312,20 @@ export const CounsellorPicture: Story = {
 	}
 };
 
+let unavailableAnswers = 0;
+
 /** No picture the viewer may see: the generated avatar stays. */
 export const CounsellorPictureUnavailable: Story = {
 	args: counsellor,
 	decorators: signedInViewer,
-	beforeEach: answerPictureWith(() => new Response(null, { status: 404 })),
+	beforeEach: answerPictureWith(() => {
+		unavailableAnswers += 1;
+		return new Response(null, { status: 404 });
+	}),
 	play: async ({ canvasElement }) => {
+		// Absence only counts once the answer is in and the avatar has settled.
+		await waitFor(() => expect(unavailableAnswers).toBeGreaterThan(0));
+		await new Promise((resolve) => setTimeout(resolve, 200));
 		await expect(
 			within(canvasElement).queryByTestId('counsellor-picture')
 		).not.toBeInTheDocument();
