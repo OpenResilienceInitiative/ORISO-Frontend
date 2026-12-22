@@ -23,6 +23,27 @@ const conversation = {
 
 // #780: the incoming-call popup said "G" and "Someone is calling…".
 describe('callPartyOf', () => {
+	it('keeps the caller and dock label when all counsellor name fields are withheld', () => {
+		const withheld = {
+			...conversation,
+			consultant: {
+				...conversation.consultant,
+				displayName: null,
+				username: null,
+				firstName: null,
+				lastName: null
+			}
+		} as unknown as ListItemInterface;
+		const label = 'Ihre Beratungsperson';
+		const caller = callPartyOf(withheld, '@bart_getme_2fa:example', label);
+		expect(caller?.name).toBe(label);
+		expect(caller?.avatar.displayName).toBe(label);
+		expect(
+			counterpartOf(withheld, '@dragonfly_kendall_4108:example', label)
+				?.name
+		).toBe(label);
+	});
+
 	it('names a calling counsellor by the public display name, never the login or the legal name', () => {
 		const caller = callPartyOf(conversation, '@bart_getme_2fa:example');
 
