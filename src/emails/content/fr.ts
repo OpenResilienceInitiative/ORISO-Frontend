@@ -313,6 +313,16 @@ export const fr: Record<EmailId, EmailContent> = {
 	},
 
 	'mitteilung': {
+		subject: 'Vous avez un nouveau message',
+		preheader: 'Veuillez vous connecter.',
+		headline: '{{messageHeadline}}',
+		paragraphs: ['{{messageBody}}'],
+		cta: { label: 'Aller sur {{platformName}}', href: '{{loginUrl}}' },
+		assurance,
+		footer
+	},
+
+	'mitteilung-beratung': {
 		subject: 'Nouveau message chez {{platformName}}',
 		preheader: 'Veuillez vous connecter.',
 		headline: '{{messageHeadline}}',

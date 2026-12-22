@@ -320,6 +320,16 @@ export const deSie: Record<EmailId, EmailContent> = {
 	},
 
 	'mitteilung': {
+		subject: 'Sie haben eine neue Nachricht',
+		preheader: 'Bitte melden Sie sich an.',
+		headline: '{{messageHeadline}}',
+		paragraphs: ['{{messageBody}}'],
+		cta: { label: 'Zu {{platformName}}', href: '{{loginUrl}}' },
+		assurance,
+		footer
+	},
+
+	'mitteilung-beratung': {
 		subject: 'Neue Nachricht bei {{platformName}}',
 		preheader: 'Bitte melden Sie sich an.',
 		headline: '{{messageHeadline}}',

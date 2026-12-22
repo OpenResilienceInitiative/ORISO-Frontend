@@ -301,6 +301,16 @@ export const ti: Record<EmailId, EmailContent> = {
 	},
 
 	'mitteilung': {
+		subject: 'ሓድሽ መልእኽቲ በጺሑኩም ኣሎ',
+		preheader: 'በጃኹም እተዉ።',
+		headline: '{{messageHeadline}}',
+		paragraphs: ['{{messageBody}}'],
+		cta: { label: 'ናብ {{platformName}}', href: '{{loginUrl}}' },
+		assurance,
+		footer
+	},
+
+	'mitteilung-beratung': {
 		subject: 'ሓድሽ መልእኽቲ ኣብ {{platformName}}',
 		preheader: 'በጃኹም እተዉ።',
 		headline: '{{messageHeadline}}',

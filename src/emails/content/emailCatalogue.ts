@@ -39,6 +39,8 @@ export const EMAIL_IDS = [
 
 	// The generic mail an administrator can send (#865).
 	'mitteilung',
+	// Counsellor copy of the same notice: the subject names the Träger.
+	'mitteilung-beratung',
 
 	// Account and access (#866).
 	// Existing-account password setup (#1058/#1302), without provisioning.
@@ -269,6 +271,7 @@ export const EMAIL_LABELS: Record<EmailId, string> = {
 	'uebergabe-bestaetigt': 'Übergabe bestätigt',
 	'rueckmeldung': 'Rückmeldung im Fachaustausch',
 	'mitteilung': 'Mitteilung',
+	'mitteilung-beratung': 'Mitteilung für die Beratung',
 	'konto-einrichten': 'Passwort für bestehendes Konto festlegen',
 	'anmeldelink': 'Anmeldelink',
 	'einmalcode': 'Einmalcode',
@@ -324,6 +327,7 @@ export const EMAIL_AUDIENCE: Record<EmailId, 'asker' | 'consultant' | 'admin'> =
 		'uebergabe-bestaetigt': 'consultant',
 		'rueckmeldung': 'consultant',
 		'mitteilung': 'asker',
+		'mitteilung-beratung': 'consultant',
 		'konto-einrichten': 'admin',
 		'anmeldelink': 'asker',
 		'einmalcode': 'asker',
@@ -382,6 +386,7 @@ export const EMAIL_CLASS: Record<
 	'uebergabe-bestaetigt': 'operational',
 	'rueckmeldung': 'operational',
 	'mitteilung': 'service',
+	'mitteilung-beratung': 'service',
 	'konto-einrichten': 'security',
 	'anmeldelink': 'security',
 	'einmalcode': 'security',
