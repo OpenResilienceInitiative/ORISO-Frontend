@@ -28,10 +28,8 @@ import {
 	isRegistrationUsernameOf,
 	toRegistrationUsername
 } from '../../registration/accountData/registrationUsername';
-import {
-	generatePseudonym,
-	type Pseudonym
-} from '../../../utils/pseudonymGenerator';
+import { type Pseudonym } from '../../../utils/pseudonymGenerator';
+import { newAskerIdentity } from '../../../utils/askerSetPicture';
 import { CallNotice, canRetryDeviceCheck } from './CallNotice';
 import { DeviceSwitcher } from './DeviceSwitcher';
 import { SpeakerTest, SpeakerTestState } from './SpeakerTest';
@@ -227,8 +225,7 @@ export const CallEntryRoom = ({
 	const { t, i18n } = useTranslation();
 	const copy = useCallEntryCopy();
 	const [identity, setIdentity] = useState<Pseudonym>(
-		() =>
-			initialIdentity ?? generatePseudonym(i18n.resolvedLanguage ?? 'de')
+		() => initialIdentity ?? newAskerIdentity(i18n.resolvedLanguage ?? 'de')
 	);
 	const [username, setUsername] = useState(
 		() => initialUsername ?? toRegistrationUsername(identity)

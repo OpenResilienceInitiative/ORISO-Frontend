@@ -52,6 +52,10 @@ import { apiPatchUserData } from '../../api/apiPatchUserData';
 import { apiGetUserData } from '../../api/apiGetUserData';
 import { FETCH_ERRORS } from '../../api/fetchData';
 import { avatarIdOfFile, ownAskerAvatar } from '../../utils/avatarChoice';
+import {
+	keepAskerPicture,
+	type SaveAskerPicture
+} from '../../utils/askerSetPicture';
 import type { Pseudonym } from '../../utils/anonName/engine';
 import {
 	chosenDeviceLabel,
@@ -64,9 +68,6 @@ import {
 } from '../guestAccountMode/guestAccountMode';
 
 const AuthenticatedApp = lazyWithReload(loadAuthenticatedApp);
-
-/** How long entry waits for the chosen animal to be stored (FE#2209). */
-const AVATAR_SAVE_WAIT_MS = 5_000;
 
 /** FE#2542: what the link page adds so the wait happens on it. */
 export type EntryWait = Pick<
@@ -84,7 +85,7 @@ export interface DirectLinkCallEntryDeps {
 	cancelKnock: typeof apiCancelOwnCallKnock;
 	knockPollMs?: number;
 	/** Stores the animal picked on this page on the new account (FE#2209). */
-	saveAvatar: (avatarId: string) => Promise<unknown>;
+	saveAvatar: SaveAskerPicture;
 	mediaDevices?: MediaDevices;
 }
 
@@ -343,22 +344,9 @@ const DirectLinkCallEntryForm = ({
 	 * but a stalled one must not hold the guest here until the 30 s request
 	 * timeout. A save that lands later still updates the account.
 	 */
-	const keepChosenAvatar = async (account: CallEntryAccount) => {
+	const keepChosenAvatar = (account: CallEntryAccount) => {
 		const file = account.identity?.avatar?.file;
-		if (!file) return;
-		let timer: ReturnType<typeof setTimeout> | undefined;
-		try {
-			await Promise.race([
-				saveAvatar(avatarIdOfFile(file)),
-				new Promise<void>((resolve) => {
-					timer = setTimeout(resolve, AVATAR_SAVE_WAIT_MS);
-				})
-			]);
-		} catch {
-			// The derived animal stays; the person still gets in.
-		} finally {
-			clearTimeout(timer);
-		}
+		return keepAskerPicture(saveAvatar, file ? avatarIdOfFile(file) : null);
 	};
 
 	// Not memoised: `register` reads the current locale and tenant.
