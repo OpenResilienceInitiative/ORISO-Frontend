@@ -796,6 +796,7 @@ export const WithheldCounsellor: Story = {
 			name: /Alle Fälle einer Person.*Beratungsperson/
 		});
 		await waitFor(() => expect(action).toBeVisible());
+		await expectOrdinarySessionCards(canvasElement);
 	}
 };
 
