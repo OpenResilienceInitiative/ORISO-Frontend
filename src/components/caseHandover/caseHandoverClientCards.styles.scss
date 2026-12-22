@@ -392,3 +392,18 @@
 		padding-top: 0;
 	}
 }
+
+.caseHandoverAccess__counsellor {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	margin: 8px 0;
+	font-weight: 600;
+}
+
+.caseHandoverAccess__fallback {
+	width: 40px;
+	height: 40px;
+	flex-shrink: 0;
+	color: var(--m3-secondary, #4c555f);
+}

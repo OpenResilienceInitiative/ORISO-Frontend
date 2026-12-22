@@ -2792,6 +2792,15 @@
 		},
 		"bulkBar": {
 			"emptyHint": "Wähle mindestens einen Fall aus."
+		},
+		"acceptedAccess": {
+			"subtitle": "Wer deine Beratung lesen kann",
+			"askBeforeAccess": "Bevor eine weitere Fachkraft mitlesen darf, fragen wir dich um deine Zustimmung.",
+			"exceptions": "In bestimmten Fällen ist Einsicht auch ohne vorherige Nachfrage möglich.",
+			"inform": "Weitere Fachkräfte deiner Beratungsstelle können Einsicht erhalten, ohne dich vorher zu fragen.",
+			"alwaysAsk": "Du wirst jetzt immer vorher gefragt",
+			"team": "Du wirst im Team beraten: Die Fachkräfte im Team deiner Beratungsstelle können deine Beratung lesen.",
+			"withoutAsking": "Einsicht ohne vorherige Nachfrage"
 		}
 	},
 	"supervisorDialog": {

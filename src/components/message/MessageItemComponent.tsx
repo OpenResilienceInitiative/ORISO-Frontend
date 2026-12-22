@@ -1,5 +1,6 @@
 import { useConversationFeatureSettings } from '../../hooks/useConversationFeatureSettings';
 import { CarimatMessageContainer } from '../carimat/CarimatMessageContainer';
+import { AcceptanceAccessNotice } from '../caseHandover/AcceptanceAccessNotice';
 import { TemporaryMessageMarker } from '../temporaryAccount/TemporaryMessageMarker';
 import {
 	isDeletedGuest,
@@ -2639,17 +2640,21 @@ export const MessageItemComponent = ({
 										{...visibleCaseHandoverInternalDetails}
 									>
 										{isAcceptedNoticeForAsker ? (
-											<CaseHandoverInformationalBody
-												mode="OPT_IN"
-												conversationType={
-													erstantwortModality
-												}
+											<AcceptanceAccessNotice
 												key={`${activeSession.item.id}:${tenant?.id}:${userData?.userId}`}
-												description={
-													acceptedDescription
-												}
 												sessionId={
 													activeSession.item.id
+												}
+												counsellor={
+													activeSession.consultant
+												}
+												agency={activeSession.agency}
+												topic={
+													activeSession.item
+														.topic as {
+														id?: number;
+														name?: string;
+													}
 												}
 												readOnly={blocksLeavingActions}
 												onSetupNotifications={
