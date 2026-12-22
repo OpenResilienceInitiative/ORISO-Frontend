@@ -254,6 +254,42 @@ describe('internal chats as UserService returns them (FE#3071)', () => {
 		expect(forwardTargetsFrom([item], '!source:x')).toEqual([]);
 	});
 
+	it.each<[string, (item: ReturnType<typeof listedInternalChat>) => void]>([
+		[
+			'I supervise',
+			(item) => {
+				item.session!.supervision!.supervisedByMe = true;
+			}
+		],
+		[
+			'someone supervises',
+			(item) => {
+				item.session!.supervision!.supervisorConsultantIds = ['sup-1'];
+			}
+		],
+		[
+			'that belongs to another room',
+			(item) => {
+				item.session!.matrixRoomId = '!case:x';
+			}
+		],
+		[
+			'that is a counselling case',
+			(item) => {
+				item.session!.conversationType = 'AGENCY_COUNSELLING';
+			}
+		]
+	])(
+		'offers no forwarding out of a chat with a linked session %s',
+		(_label, change) => {
+			const item = listedInternalChat(1, '!a:x', 'Team Nord');
+			change(item);
+			expect(canForwardFromConversation(openChat(item), counsellor)).toBe(
+				false
+			);
+		}
+	);
+
 	it('lists the other internal chats as targets, without the open one', () => {
 		expect(
 			forwardTargetsFrom(

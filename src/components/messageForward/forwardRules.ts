@@ -32,6 +32,7 @@ import { isGroupChatSystemUser } from '../../utils/systemMatrixUsers';
 const INTERNAL_GROUP = 'INTERNAL_GROUP';
 
 interface ConversationChat {
+	matrixRoomId?: string;
 	conversationType?: string | null;
 	askerMatrixUserId?: string | null;
 	askerUserName?: string | null;
@@ -42,6 +43,8 @@ export interface ForwardConversation {
 	isGroup?: boolean;
 	item?: ConversationChat | null;
 	user?: { username?: string | null } | null;
+	/** The session the open group chat is linked to, if any. */
+	linkedSession?: ListItemInterface['session'];
 }
 
 export interface ForwardViewer {
@@ -61,14 +64,6 @@ const isInternalChat = (
 	!namesAPerson(chat.askerUserName) &&
 	!namesAPerson(user?.username);
 
-export const canForwardFromConversation = (
-	conversation: ForwardConversation | undefined | null,
-	viewer: ForwardViewer
-): boolean =>
-	viewer.isConsultant &&
-	Boolean(conversation?.isGroup) &&
-	isInternalChat(conversation?.item, conversation?.user);
-
 export interface ForwardTarget {
 	roomId: string;
 	name: string;
@@ -84,16 +79,39 @@ const isJoinedActiveChat = (chat: GroupChatItemInterface): boolean =>
  * only a filled one counts.
  */
 const isTechnicalSessionOf = (
-	chat: GroupChatItemInterface,
-	{ session, user }: ListItemInterface
+	chat: ConversationChat | null | undefined,
+	{
+		session,
+		user
+	}: {
+		session?: ListItemInterface['session'];
+		user?: { username?: string | null } | null;
+	}
 ): boolean =>
 	session?.conversationType === INTERNAL_GROUP &&
-	session.matrixRoomId === chat.matrixRoomId &&
+	session.matrixRoomId === chat?.matrixRoomId &&
 	isGroupChatSystemUser(user?.username) &&
 	!namesAPerson(session.askerMatrixUserId) &&
 	!session.supervision?.supervisedByMe &&
 	!session.supervision?.supervisorConsultantIds?.length &&
 	!session.supervision?.sideRoomId;
+
+/*
+ * A linked session must be the chat's own technical one: a supervised or
+ * foreign session makes the chat part of a case, as a source too.
+ */
+export const canForwardFromConversation = (
+	conversation: ForwardConversation | undefined | null,
+	viewer: ForwardViewer
+): boolean =>
+	viewer.isConsultant &&
+	Boolean(conversation?.isGroup) &&
+	isInternalChat(conversation?.item, conversation?.user) &&
+	(!conversation?.linkedSession ||
+		isTechnicalSessionOf(conversation.item, {
+			session: conversation.linkedSession,
+			user: conversation.user
+		}));
 
 /*
  * Frank, 12 Dec 2026: supervision rooms are never a target, because a
