@@ -32,6 +32,8 @@ const meta = {
 						<Story />
 					</ProfileCard>
 				</div>
+				{/* The confirmation overlay portals here, as in the app shell. */}
+				<div id="overlay" />
 			</ModalProvider>
 		)
 	]

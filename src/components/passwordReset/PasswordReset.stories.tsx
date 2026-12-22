@@ -53,7 +53,9 @@ const field = (canvasElement: HTMLElement, name: string) =>
 	canvasElement.querySelector<HTMLInputElement>(`#passwordReset${name}`)!;
 
 const submit = (canvasElement: HTMLElement) =>
-	canvasElement.querySelector<HTMLElement>('.passwordReset__submit')!;
+	canvasElement.querySelector<HTMLButtonElement>(
+		'.passwordReset__submit button'
+	)!;
 
 const openForm = async (canvasElement: HTMLElement) => {
 	await userEvent.click(
