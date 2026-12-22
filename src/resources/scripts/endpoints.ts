@@ -22,6 +22,13 @@ export const endpoints = {
 		userServiceOrigin +
 		`/service/users/account-invites/${encodeURIComponent(token)}`,
 	agencyConsultants: userServiceOrigin + '/service/users/consultants',
+	/**
+	 * ORISO-UserService#1049. Staff read every picture of their tenant;
+	 * everyone else only a published one.
+	 */
+	consultantPicture: (consultantId: string, asStaff: boolean) =>
+		userServiceOrigin +
+		`/service/${asStaff ? 'useradmin' : 'users'}/consultants/${encodeURIComponent(consultantId)}/picture`,
 	/** #2712: proposed, not in UserService yet (behind enableAppointmentDelegation). */
 	appointmentDelegation:
 		userServiceOrigin + '/service/users/consultants/appointment-delegation',

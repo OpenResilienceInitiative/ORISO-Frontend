@@ -2114,6 +2114,14 @@ export const MessageItemComponent = ({
 	const senderIsAssignedConsultant = assignedConsultantMatrixUserId
 		? userId === assignedConsultantMatrixUserId
 		: !activeSession?.isGroup;
+	// ORISO-UserService#1049: message senders are Matrix ids; the picture is
+	// stored per account, which the session only names for its counsellor.
+	const senderPictureOwnerId =
+		assignedConsultantMatrixUserId &&
+		userId === assignedConsultantMatrixUserId
+			? activeSession?.consultant?.id ||
+				activeSession?.consultant?.consultantId
+			: undefined;
 	const askerIncomingConsultantName =
 		!isMyMessage && isAskerViewer && !isUserMessage()
 			? resolveIncomingConsultantNameForAsker({
@@ -3397,6 +3405,13 @@ export const MessageItemComponent = ({
 				}
 				firstName={ownAuthor?.firstName}
 				lastName={ownAuthor?.lastName}
+				pictureOwnerId={
+					!ownAuthor
+						? senderPictureOwnerId
+						: isAskerViewer
+							? undefined
+							: userData?.userId
+				}
 				choice={
 					ownAuthor
 						? counsellorChoiceOf(chosenAvatarOf(userData))
@@ -3638,6 +3653,9 @@ export const MessageItemComponent = ({
 											userId={userId}
 											username={username}
 											choice={incomingAvatarChoice}
+											pictureOwnerId={
+												senderPictureOwnerId
+											}
 											displayName={
 												resolvedIncomingDisplayName
 											}
@@ -3796,6 +3814,16 @@ export const MessageItemComponent = ({
 												: ownConsultantName
 													? ownConsultantName.lastName
 													: userData?.lastName
+										}
+										// Only when the avatar shows the viewer as a counsellor
+										// (#1049): not the asker or a supervisor.
+										pictureOwnerId={
+											ownConsultantName &&
+											!isAskerViewer &&
+											!supervisionPerson &&
+											!sessionAskerName
+												? userData?.userId
+												: undefined
 										}
 										size={AVATAR_SIZES.message}
 										choice={
