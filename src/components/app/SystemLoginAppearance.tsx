@@ -1,6 +1,6 @@
 import { useLayoutEffect, useState } from 'react';
 import { useLocation } from 'react-router-dom';
-import { isPostRegistrationLoad } from '../registration/postRegistrationLoad';
+import { opensInDeviceScheme } from '../registration/postRegistrationLoad';
 import { useTenant } from '../../globalState/provider/TenantProvider';
 import {
 	resolveTenantSeeds,
@@ -16,7 +16,7 @@ export function SystemLoginAppearance() {
 	const { pathname } = useLocation();
 	const onLogin = isPreSignInPath(pathname);
 	const theming = useTenant()?.theming;
-	const [registered] = useState(isPostRegistrationLoad);
+	const [registered] = useState(opensInDeviceScheme);
 
 	useLayoutEffect(() => {
 		const root = document.documentElement;

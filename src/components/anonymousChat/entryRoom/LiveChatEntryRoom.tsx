@@ -46,7 +46,7 @@ import { performLeaveQueueDelete } from '../../pseudonym/leaveQueueDelete';
 import { toRegistrationUsername } from '../../registration/accountData/registrationUsername';
 import { generatePseudonym } from '../../../utils/pseudonymGenerator';
 import type { Pseudonym } from '../../../utils/anonName/engine';
-import { buildInviteSessionAppUrl } from '../../invite/inviteLinkHelpers';
+import { redirectToInviteSession } from '../../invite/inviteLinkHelpers';
 import { translateWithFallback } from '../../../utils/translationFallback';
 import { normalizePreferredLanguage } from '../../../utils/normalizePreferredLanguage';
 import { EntryRoomShell } from './EntryRoomShell';
@@ -733,7 +733,7 @@ const LiveChatEntryRoomContent = ({
 			}
 			mark('inquiry-consent');
 			mark('waiting-dismissed');
-			window.location.href = buildInviteSessionAppUrl(sessionId);
+			redirectToInviteSession(sessionId);
 			/* The page is being replaced: the closing animation keeps its
 			   cover on until it is, instead of opening onto this room again,
 			   and hands it to the next document as the page goes
