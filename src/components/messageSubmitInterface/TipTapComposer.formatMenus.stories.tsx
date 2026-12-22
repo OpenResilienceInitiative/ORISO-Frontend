@@ -185,8 +185,31 @@ export const SelectionFollowsEditorScroll: Story = {
 		const originalMenuTop = menu.getBoundingClientRect().top;
 		const originalWindowScroll = window.scrollY;
 		const originalWidth = field.clientWidth;
+		const supportsScrollbarColor =
+			CSS.supports('scrollbar-color', 'auto') &&
+			!window.matchMedia('(forced-colors: active)').matches;
+		const idleColor = 'rgba(0, 0, 0, 0) rgba(0, 0, 0, 0)';
+		const colors = () => getComputedStyle(field).scrollbarColor;
 
+		if (supportsScrollbarColor) {
+			// The initial focus can scroll the long draft before this test does.
+			await waitFor(
+				() => {
+					expect(field).not.toHaveAttribute('data-oriso-scrolling');
+					expect(colors()).toBe(idleColor);
+				},
+				{ timeout: 2000 }
+			);
+		}
 		field.scrollTop += 48;
+		if (supportsScrollbarColor) {
+			await waitFor(() =>
+				expect(field).toHaveAttribute('data-oriso-scrolling')
+			);
+			expect(colors()).not.toBe(idleColor);
+			expect(colors()).not.toBe('auto');
+			expect(field.clientWidth).toBe(originalWidth);
+		}
 		await waitFor(() =>
 			expect(
 				originalTextTop - anchor.getBoundingClientRect().top
@@ -198,15 +221,12 @@ export const SelectionFollowsEditorScroll: Story = {
 			).toBeCloseTo(48, 0)
 		);
 		expect(window.scrollY).toBe(originalWindowScroll);
-		if (
-			CSS.supports('scrollbar-color', 'auto') &&
-			!window.matchMedia('(forced-colors: active)').matches
-		) {
+		if (supportsScrollbarColor) {
 			await waitFor(
-				() =>
-					expect(getComputedStyle(field).scrollbarColor).toBe(
-						'rgba(0, 0, 0, 0) rgba(0, 0, 0, 0)'
-					),
+				() => {
+					expect(field).not.toHaveAttribute('data-oriso-scrolling');
+					expect(colors()).toBe(idleColor);
+				},
 				{ timeout: 2000 }
 			);
 			expect(field.clientWidth).toBe(originalWidth);
