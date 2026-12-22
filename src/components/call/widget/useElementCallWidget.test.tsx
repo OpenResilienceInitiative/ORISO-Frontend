@@ -1196,7 +1196,9 @@ describe('useElementCallWidget', () => {
 	it('answers a call error and hands it to the error report (ORISO-Frontend#2926)', async () => {
 		vi.mocked(reportCallError).mockClear();
 		const onClose = vi.fn();
-		// One client for all renders: a new one restarts the hook and blanks the URL.
+		// One client for the whole test: the hook rebuilds its URL whenever the
+		// client changes, so a new client per render kept clearing the URL and
+		// the iframe was often attached while it was null (no widget channel).
 		const client = createClient();
 		const { result } = renderHook(() =>
 			useElementCallWidget(client, {
