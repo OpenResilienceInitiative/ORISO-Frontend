@@ -377,22 +377,37 @@ $sender-name-drop: 3px;
 	}
 
 	&__sideColumnGroup {
+		--visibility-chip-height: 74px;
+		--visibility-chip-gap: 2px;
+		--visibility-chip-offset: 0px;
+
 		display: flex;
 		flex-direction: column;
 		align-items: center;
 
+		// The avatar overlap is based on the avatar and menu button alone.
+		&:has(> .messageItem__visibilityChip) {
+			--visibility-chip-offset: calc(
+				(var(--visibility-chip-height) + var(--visibility-chip-gap)) / 4
+			);
+		}
+
 		&--left {
-			translate: 0% -25%;
+			translate: 0 calc(-25% + var(--visibility-chip-offset));
 
 			// The taller sender header still has to cut into the bubble.
 			.messageItem__messageWrap:has(.messageItem__usernameSubtitle) & {
-				translate: 0 calc(-25% + var(--message-name-line-height, 16px));
+				translate: 0
+					calc(
+						-25% + var(--visibility-chip-offset) +
+							var(--message-name-line-height, 16px)
+					);
 			}
 		}
 
 		&--right {
 			margin-top: auto;
-			translate: 0% 25%;
+			translate: 0 calc(25% - var(--visibility-chip-offset));
 
 			// Frank, 2 Dec 2026: the centre line under an own message makes
 			// the sender block taller; the bottom-aligned avatar slid below
@@ -400,7 +415,10 @@ $sender-name-drop: 3px;
 			// by that line, so the notch stays where a one-line sender has it.
 			.messageItem--right:has(.messageItem__senderInfoSubtitle) & {
 				translate: 0
-					calc(25% - #{$sender-centre-line} - #{$sender-name-drop});
+					calc(
+						25% - var(--visibility-chip-offset) -
+							#{$sender-centre-line} - #{$sender-name-drop}
+					);
 			}
 		}
 	}
@@ -487,87 +505,86 @@ $sender-name-drop: 3px;
 	// had no effect on these statically positioned flex items.
 
 	&__visibilityChip {
-		border: 10px solid #fff;
+		// The two background layers paint the pill and the avatar-style cutout.
+		--visibility-chip-fill: var(--m3-surface-container-highest, #e4e2e2);
+
+		border: $chat-avatar-frame-border-width solid transparent;
 		border-radius: 40px;
-		background: #e1e6ee;
-		min-width: 48px;
-		height: 72px;
+		background:
+			linear-gradient(
+					var(--visibility-chip-fill),
+					var(--visibility-chip-fill)
+				)
+				padding-box,
+			var(--m3-surface-container-lowest, #ffffff) border-box;
+		color: var(--m3-on-surface-variant, #444748);
+		min-inline-size: 50px;
+		block-size: var(--visibility-chip-height);
 		display: inline-flex;
 		flex-direction: column;
 		align-items: center;
 		justify-content: center;
 		gap: 2px;
-		padding: 0 6px;
+		padding: 2px 8px;
 		cursor: pointer;
 		box-sizing: border-box;
-		position: relative;
-		z-index: 9500;
+		flex-shrink: 0;
 
-		html[data-oriso-personal-scheme='dark'] & {
-			background: var(--m3-surface-container-low, #1b1b1c);
+		&:hover:not([aria-expanded='true']) {
+			--visibility-chip-fill: color-mix(
+				in srgb,
+				currentcolor 8%,
+				var(--m3-surface-container-highest, #e4e2e2)
+			);
 		}
-	}
 
-	&__visibilityChip--active {
-		background: var(--m3-primary-container, #cc1e1c);
-		border-color: var(--m3-primary-container, #cc1e1c);
+		&:focus-visible {
+			@include control-focus-ring(1px);
+		}
+
+		&--active {
+			--visibility-chip-fill: var(--m3-primary-container, #cc1e1c);
+
+			color: var(--m3-on-primary-container, #ffe2de);
+		}
+
+		&--incoming {
+			margin-block-start: var(--visibility-chip-gap);
+		}
+
+		&--outgoing {
+			margin-block-end: var(--visibility-chip-gap);
+		}
 	}
 
 	&__visibilityChipIcon {
 		display: inline-flex;
-		width: 14px;
-		height: 14px;
-		align-items: center;
-		justify-content: center;
-		flex-shrink: 0;
-		margin-top: 6px;
-		margin-left: -2px;
+		margin-block-start: 6px;
 
 		svg {
 			width: 14px;
 			height: 12px;
 		}
 
-		// `persons-two-google.svg` ships a 0.6 fill-opacity; the token decides.
 		path {
-			fill: var(--m3-secondary, #4b515a);
+			fill: currentcolor;
 			fill-opacity: 1;
 		}
 	}
 
 	&__visibilityChipCount {
-		color: var(--m3-secondary, #4b515a);
 		font-size: 16px;
 		font-weight: 500;
 		line-height: 1;
 	}
 
-	&__visibilityChip--active .messageItem__visibilityChipCount,
-	&__visibilityChip--active .messageItem__visibilityChipIcon {
-		color: var(--m3-on-primary-container, #ffe2de);
-	}
-
-	&__visibilityChip--active .messageItem__visibilityChipIcon path {
-		fill: var(--m3-on-primary-container, #ffe2de);
-	}
-
-	&__visibilityChip--incoming {
-		bottom: -16px;
-		margin-top: -2px;
-		translate: 0% 50%;
-	}
-
-	&__visibilityChip--outgoing {
-		top: -16px;
-		margin-bottom: -2px;
-		translate: 0% -50%;
-	}
-
 	&__visibilityMenu {
-		min-width: 260px;
-		max-width: 260px;
+		margin: 0;
+		color: var(--m3-on-surface, #1a1c1e);
+		inline-size: min(260px, calc(100vw - 24px));
+		box-sizing: border-box;
 		padding: 8px;
-		border: 2px solid var(--m3-primary-container, #cc1e1c);
+		border: 1px solid var(--m3-outline-variant, #c4c7c8);
 		border-radius: 12px;
 		background: var(--m3-surface-container-lowest, #ffffff);
 		box-shadow:
@@ -582,7 +599,7 @@ $sender-name-drop: 3px;
 	}
 
 	&__visibilityMenuSection {
-		border: 1px solid #e1e6ee;
+		border: 1px solid var(--m3-outline-variant, #c4c7c8);
 		border-radius: 12px;
 		padding: 4px;
 		background: var(--m3-surface-container-lowest, #ffffff);
@@ -597,7 +614,16 @@ $sender-name-drop: 3px;
 		justify-content: space-between;
 		gap: 8px;
 		padding: 6px;
+		border-radius: 8px;
 		cursor: pointer;
+
+		&:hover {
+			background: var(--m3-surface-container-low, #f6f3f3);
+		}
+
+		&:focus-visible {
+			@include control-focus-ring(1px);
+		}
 	}
 
 	&__visibilityMenuSectionTitleWrap {
@@ -619,14 +645,14 @@ $sender-name-drop: 3px;
 		}
 
 		path {
-			fill: var(--m3-secondary, #4c555f);
+			fill: var(--m3-on-surface-variant, #444748);
 		}
 	}
 
 	&__visibilityMenuSectionTitle {
 		font-size: 12px;
 		line-height: 14px;
-		color: var(--m3-secondary, #4c555f);
+		color: var(--m3-on-surface-variant, #444748);
 		font-weight: 400;
 	}
 
@@ -642,10 +668,6 @@ $sender-name-drop: 3px;
 		@include recipient-radio-selected;
 	}
 
-	&__visibilityMenuSectionRadio--partial {
-		@include recipient-radio-partial;
-	}
-
 	// `keyboard_arrow_up.svg` (24 box): at 20px the glyph is the old 10×6;
 	// the negative margins keep the old 10×6 layout footprint.
 	&__visibilityMenuSectionChevronIcon {
@@ -653,7 +675,7 @@ $sender-name-drop: 3px;
 		height: 20px;
 		margin: -7px -5px;
 		flex-shrink: 0;
-		color: var(--m3-secondary, #4c555f);
+		color: var(--m3-on-surface-variant, #444748);
 		fill: currentcolor;
 		transition: transform 180ms ease;
 		transform: rotate(180deg);
@@ -680,7 +702,7 @@ $sender-name-drop: 3px;
 	&__visibilityMenuSubheading {
 		font-size: 12px;
 		line-height: 1.4;
-		color: var(--m3-secondary, #4b515a);
+		color: var(--m3-on-surface-variant, #444748);
 		text-align: right;
 		padding: 8px 12px 2px;
 	}
@@ -689,14 +711,14 @@ $sender-name-drop: 3px;
 		font-size: 16px;
 		line-height: 1.4;
 		font-weight: 500;
-		color: var(--oriso-text-high, rgba(0, 0, 0, 0.9));
+		color: var(--m3-on-surface, #1a1c1e);
 		text-align: right;
 		padding: 0 12px 8px;
 	}
 
 	&__visibilityMenuDivider {
 		height: 1px;
-		background: #bec7d4;
+		background: var(--m3-outline-variant, #c4c7c8);
 		margin: 0 8px 10px;
 	}
 
@@ -712,32 +734,19 @@ $sender-name-drop: 3px;
 		align-items: center;
 		gap: 4px;
 		border-radius: 999px;
-		border: 1px solid #e1e6ee;
+		border: 1px solid var(--m3-outline-variant, #c4c7c8);
 		background: var(--m3-surface-container-lowest, #ffffff);
 		padding: 6px 10px;
 		font-size: 12px;
 		font-weight: 700;
 		line-height: 14px;
-		color: var(--m3-secondary, #4c555f);
+		color: var(--m3-on-surface-variant, #444748);
 	}
 
 	&__visibilityMenuPill--active {
-		background: #3b4044;
-		color: #fff;
-		border-color: #3b4044;
-	}
-
-	&__visibilityMenuPill--active
-		.messageItem__visibilityMenuPillIcon--counsellor {
-		filter: brightness(0) invert(1);
-	}
-
-	&__visibilityMenuEmpty {
-		font-size: 10px;
-		line-height: 14px;
-		font-weight: 400;
-		color: var(--m3-secondary, #4c555f);
-		padding: 2px 2px 2px 18px;
+		background: var(--m3-secondary-container, #646d78);
+		color: var(--m3-on-secondary-container, #e7effc);
+		border-color: var(--m3-outline, #747878);
 	}
 
 	&__visibilityMenuPillIcon {
@@ -1174,13 +1183,13 @@ $sender-name-drop: 3px;
 		gap: 4px;
 		height: 26px;
 		padding: 0 10px;
-		border: 1px solid #e1e6ee;
+		border: 1px solid var(--m3-outline-variant, #c4c7c8);
 		border-radius: 999px;
 		background: var(--m3-surface-container-lowest, #ffffff);
 		font-size: 12px;
 		font-weight: 700;
 		line-height: 14px;
-		color: var(--m3-secondary, #4b515a);
+		color: var(--m3-on-surface-variant, #444748);
 		white-space: nowrap;
 	}
 

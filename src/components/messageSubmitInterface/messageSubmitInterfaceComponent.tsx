@@ -3250,9 +3250,17 @@ export const MessageSubmitInterfaceComponent = ({
 		const matrixClient = matrixClientService?.getClient?.();
 		const room =
 			roomId && matrixClient ? matrixClient.getRoom(roomId) : null;
-		const roomMembers =
-			room?.getMembers?.() || room?.getJoinedMembers?.() || [];
-		const restrictToSupervisionAudience = sessionSupervisors.length > 0;
+		const allMembers = room?.getMembers?.();
+		const joinedMembers =
+			room?.getJoinedMembers?.() ??
+			allMembers?.filter((member) => member.membership === 'join') ??
+			[];
+		const currentMembers = retainsGroupAudience
+			? joinedMembers
+			: (allMembers ?? joinedMembers);
+		const joinedIds = new Set(joinedMembers.map((member) => member.userId));
+		const restrictToSupervisionAudience =
+			!retainsGroupAudience && sessionSupervisors.length > 0;
 		// Also strict: under the fuzzy matcher a single supervisor in the room
 		// lent their label — and with it the moderator icon — to everybody who
 		// merely shared their homeserver.
@@ -3275,7 +3283,7 @@ export const MessageSubmitInterfaceComponent = ({
 			);
 		});
 
-		roomMembers.forEach((member: any) => {
+		currentMembers.forEach((member) => {
 			if (restrictToSupervisionAudience) {
 				return;
 			}
@@ -3308,7 +3316,10 @@ export const MessageSubmitInterfaceComponent = ({
 			fallbackLabel?: string
 		) => {
 			const compactId = `${rawId || ''}`.trim();
-			if (!compactId) {
+			if (
+				!compactId ||
+				(retainsGroupAudience && !joinedIds.has(compactId))
+			) {
 				return;
 			}
 			audience.add(
