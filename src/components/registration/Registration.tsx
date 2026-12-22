@@ -1,6 +1,6 @@
 import { isContextEmailCollectionAllowed } from '../../utils/askerAccountPolicy';
 import { getCounsellingDpaNotification } from '../../utils/counsellingDpaNotification';
-import { getCentreLegalBlockNotification } from '../../utils/centreLegalBlock';
+import { CentreLegalBlockPopUp } from './CentreLegalBlockPopUp';
 import { Box, Button, Link } from '@mui/material';
 import * as React from 'react';
 import {
@@ -209,15 +209,6 @@ export const Registration = () => {
 		agency: urlParamsAgency,
 		legallyBlockedAgency
 	} = useContext(UrlParamsContext);
-	// #3068: say why the centre the link names cannot be chosen.
-	const blockedAgencyId = legallyBlockedAgency?.id;
-	useEffect(() => {
-		if (blockedAgencyId != null) {
-			addNotification(getCentreLegalBlockNotification(t));
-		}
-		// Once per blocked link, not on every new `t` or context value.
-		// eslint-disable-next-line react-hooks/exhaustive-deps
-	}, [blockedAgencyId]);
 	const { tenant } = useContext(TenantContext);
 	const { locale } = useContext(LocaleContext);
 
@@ -1122,6 +1113,8 @@ export const Registration = () => {
 
 	return (
 		<>
+			{/* #3068: says why the centre the link names cannot be chosen. */}
+			<CentreLegalBlockPopUp blocked={legallyBlockedAgency != null} />
 			<StageLayout
 				className="stageLayout--registration"
 				showLegalLinks={true}

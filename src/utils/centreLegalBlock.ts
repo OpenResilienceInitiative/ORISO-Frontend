@@ -1,5 +1,4 @@
 import type { AgencyDataInterface } from '../globalState/interfaces';
-import type { NotificationDefaultType } from '../globalState/provider/NotificationsProvider';
 
 export const CENTRE_LEGAL_BLOCK_KEY = 'counselling.legalTexts.blocked';
 
@@ -18,15 +17,3 @@ export const isCentreLegallyBlocked = (
 	agency?.legalTextsMissing === true ||
 	(topicId != null &&
 		agency?.legallyBlockedTopicIds?.includes(topicId) === true);
-
-/** The notice for advice seekers, on the surface the AVV refusal uses. */
-export const getCentreLegalBlockNotification = (
-	translate: (key: string) => string
-): NotificationDefaultType => ({
-	id: CENTRE_LEGAL_BLOCK_KEY,
-	notificationType: 'error',
-	title: translate(`${CENTRE_LEGAL_BLOCK_KEY}.title`),
-	text: translate(`${CENTRE_LEGAL_BLOCK_KEY}.text`),
-	closeable: true,
-	announce: 'alert'
-});
