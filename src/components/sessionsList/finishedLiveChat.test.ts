@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vite-plus/test';
-import { isFinishedLiveChat, isReadOnlyLiveChat } from './finishedLiveChat';
+import {
+	isFinishedLiveChat,
+	isReadOnlyLiveChat,
+	isRunningLiveChat
+} from './finishedLiveChat';
 import type { ListItemInterface } from '../../globalState/interfaces/SessionsDataInterface';
 
 const row = (session: Record<string, unknown>, extra = {}) =>
@@ -92,12 +96,53 @@ describe('a read-only live chat (open session)', () => {
 
 	it('is not an ordinary finished or archived case, nor a group', () => {
 		expect(
-			isReadOnlyLiveChat(open(3, { conversationType: 'AGENCY_COUNSELLING' }))
+			isReadOnlyLiveChat(
+				open(3, { conversationType: 'AGENCY_COUNSELLING' })
+			)
 		).toBe(false);
 		expect(
-			isReadOnlyLiveChat(open(4, { conversationType: 'AGENCY_COUNSELLING' }))
+			isReadOnlyLiveChat(
+				open(4, { conversationType: 'AGENCY_COUNSELLING' })
+			)
 		).toBe(false);
 		expect(isReadOnlyLiveChat(open(3, {}, { isGroup: true }))).toBe(false);
 		expect(isReadOnlyLiveChat(null)).toBe(false);
+	});
+});
+
+// The "chat ended" notice can only still end a running live chat (Frank,
+// 12 Dec 2026); a waiting, ended, archived or rejected one keeps its status.
+describe('a running live chat (open session)', () => {
+	const open = (status: number | string, item = {}, extra = {}) =>
+		({
+			isGroup: false,
+			item: { id: 1, status, conversationType: 'LIVE_CHAT', ...item },
+			...extra
+		}) as never;
+
+	it('is a live chat with status 2', () => {
+		expect(isRunningLiveChat(open(2))).toBe(true);
+		expect(isRunningLiveChat(open('2'))).toBe(true);
+	});
+
+	it('is not a waiting, ended, archived or rejected live chat', () => {
+		for (const status of [0, 1, 3, 4, 5]) {
+			expect(isRunningLiveChat(open(status))).toBe(false);
+		}
+	});
+
+	it('is not an ordinary case, a group or a list row', () => {
+		expect(
+			isRunningLiveChat(
+				open(2, { conversationType: 'AGENCY_COUNSELLING' })
+			)
+		).toBe(false);
+		expect(isRunningLiveChat(open(2, {}, { isGroup: true }))).toBe(false);
+		expect(
+			isRunningLiveChat({
+				session: { id: 1, status: 2, conversationType: 'LIVE_CHAT' }
+			} as never)
+		).toBe(false);
+		expect(isRunningLiveChat(null)).toBe(false);
 	});
 });
