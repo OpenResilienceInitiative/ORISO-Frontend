@@ -833,7 +833,9 @@ export const SessionMenu = (props: SessionMenuProps) => {
 		busy: boolean;
 	} | null>(null);
 	const activeSessionId = activeSession.item?.id;
+	const openChatIdRef = useRef(activeSessionId);
 	useEffect(() => {
+		openChatIdRef.current = activeSessionId;
 		setDeleteCircle((current) =>
 			current?.chatId === activeSessionId ? current : null
 		);
@@ -1014,7 +1016,9 @@ export const SessionMenu = (props: SessionMenuProps) => {
 					type: REMOVE_SESSIONS,
 					ids: roomId ? [roomId] : [chatId]
 				});
-				setRedirectToSessionsList(true);
+				// Another chat may be open by now; that one stays.
+				if (openChatIdRef.current === chatId)
+					setRedirectToSessionsList(true);
 			})
 			.catch(() => {
 				close();
@@ -1775,10 +1779,8 @@ export const SessionMenu = (props: SessionMenuProps) => {
 										className="sessionMenu__item chatMenuDropdown__item"
 										onClick={() => {
 											closeMenu();
-											setDeleteChat({
-												sessionId:
-													activeSession.item.id,
-												kind: 'circle',
+											setDeleteCircle({
+												chatId: activeSession.item.id,
 												busy: false
 											});
 										}}
@@ -2122,6 +2124,17 @@ export const SessionMenu = (props: SessionMenuProps) => {
 				busy={chatDeletion !== null}
 				onConfirm={handleDeleteChat}
 				onCancel={() => setDeleteChatId(null)}
+			/>
+			<DeleteChatDialog
+				kind="circle"
+				open={
+					deleteCircle !== null &&
+					deleteCircle.chatId === activeSessionId
+				}
+				windowMs={deletionWindows.groupChat}
+				busy={deleteCircle?.busy}
+				onConfirm={handleDeleteCircle}
+				onCancel={() => setDeleteCircle(null)}
 			/>
 			<NotificationConfigDialog
 				open={notifConfigOpen}
