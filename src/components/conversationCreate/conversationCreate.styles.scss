@@ -1480,3 +1480,136 @@ $cc-ease-in: cubic-bezier(0.05, 0.7, 0.1, 1);
 		width: 44px;
 	}
 }
+
+/* The calendar dialog can be narrow even on a desktop. Size by the
+   available width. In a stack the shared zero flex basis hid the schedule. */
+.circleSettings--calendar {
+	container-type: inline-size;
+	gap: 0;
+
+	.circleSettings__columns {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+
+		> * {
+			max-width: none;
+			min-width: 0;
+		}
+	}
+}
+
+@container (min-width: 580px) {
+	.circleSettings--calendar .circleSettings__columns {
+		gap: 12px;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+
+		> * {
+			border: 1px solid $cc-outline-variant;
+			border-radius: 24px;
+		}
+
+		.formatCard__media {
+			display: none;
+		}
+	}
+}
+
+.conversationCreate__cardActions--circle {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+}
+
+.circleSettings {
+	flex: 1 1 auto;
+	min-height: 0;
+	gap: 0;
+	.circleSettings__scroll {
+		overflow-y: auto;
+		overscroll-behavior: contain;
+		scrollbar-width: thin;
+		padding: 4px 4px 12px;
+	}
+	.circleSettings__scroll > :not(.circleSettings__columns) {
+		margin-bottom: 20px;
+	}
+	.circleSettings__calendarActions {
+		background: $cc-surface-container-lowest;
+		border-top: 1px solid $cc-outline-variant;
+
+		display: flex;
+		gap: 12px;
+		padding: 12px 0 max(12px, env(safe-area-inset-bottom));
+		z-index: 2;
+	}
+	.circleSettings__createButton {
+		min-height: 48px;
+		padding: 12px 16px;
+		small {
+			display: block;
+			font-size: 13px;
+			font-weight: 400;
+			line-height: 18px;
+			white-space: normal;
+		}
+		&:not(.circleSettings__createButton--primary):enabled {
+			opacity: 1;
+			background: var(--m3-surface-container-high, #eae7e8);
+			color: $cc-on-surface;
+			cursor: pointer;
+			&:hover {
+				background: var(--m3-surface-container-highest, #e4e2e2);
+			}
+		}
+	}
+}
+.circleSettings--calendar {
+	flex: 1 1 auto;
+	min-height: 0;
+	.circleSettings__calendarActions {
+		background: var(--m3-surface-container-high, #eae7e8);
+		padding-inline: 0;
+		> button {
+			flex: 1 1 0;
+			width: auto;
+		}
+		> button:first-child:not(:only-child):enabled {
+			border: 1px solid $cc-outline-variant;
+			background: transparent;
+		}
+	}
+	.circleSettings__sectionTitle {
+		font-size: 16px;
+		line-height: 24px;
+		color: $cc-on-surface;
+		margin: 6px 0;
+		font-weight: 500;
+	}
+	.splitButton--tonal .splitButton__segment:not(:disabled) {
+		background: $cc-surface-container-lowest;
+		border-color: $cc-outline-variant;
+		color: $cc-on-surface;
+		&:hover {
+			background: var(--m3-surface-container-high, #eae7e8);
+		}
+	}
+	.splitButton__segment {
+		height: 48px;
+	}
+	.formatCard__content,
+	.scheduleRows {
+		gap: 8px;
+	}
+}
+.m3Dialog__body:has(> .conversationCreate > .circleSettings--calendar) {
+	display: flex;
+	flex-direction: column;
+}
+.conversationCreate:has(> .circleSettings--calendar) {
+	min-height: 0;
+	overflow: visible;
+	border: 0;
+	background: transparent;
+	border-radius: 0;
+	padding: 0;
+}

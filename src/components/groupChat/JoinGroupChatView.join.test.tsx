@@ -132,8 +132,7 @@ vi.mock('./useGroupChatAuthorContent', () => ({
 }));
 vi.mock('./WaitingAreaRules', () => ({ WaitingAreaRules: () => null }));
 vi.mock('./waitingClock/WaitingAreaCountdown', () => ({
-	WaitingAreaCountdown: () => null,
-	WaitingAreaMotionToggle: () => null
+	WaitingAreaCountdown: () => null
 }));
 vi.mock('./GroupChatCalendarMenu', () => ({
 	GroupChatCalendarMenu: () => null

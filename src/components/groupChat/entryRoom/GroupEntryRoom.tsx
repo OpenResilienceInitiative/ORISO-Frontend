@@ -1,5 +1,12 @@
 import * as React from 'react';
-import { useCallback, useContext, useEffect, useState } from 'react';
+import {
+	useCallback,
+	useContext,
+	useEffect,
+	useLayoutEffect,
+	useRef,
+	useState
+} from 'react';
 import { Navigate, useNavigate, useParams } from 'react-router-dom';
 import { Box, Typography } from '@mui/material';
 import { Loading } from '../../app/Loading';
@@ -28,7 +35,15 @@ import { getCounsellingDpaNotification } from '../../../utils/counsellingDpaNoti
 import { useGroupChatAuthorContent } from '../useGroupChatAuthorContent';
 import { getSessionNavigationPath } from '../../sessionsListItem/sessionsListItemHelpers';
 import { GroupWaitingRoom } from './GroupWaitingRoom';
-import { getGroupWaitingRoomTopic } from './groupWaitingRoomData';
+import {
+	getGroupWaitingRoomTopic,
+	isGroupCircleOver
+} from './groupWaitingRoomData';
+import { useGroupConsent } from '../consent/useGroupConsent';
+import {
+	forgetGroupInviteJoin,
+	readGroupInviteJoin
+} from '../waitingAdmission/groupInviteJoinIntent';
 import { useGroupWaitingRoomSchedule } from './useGroupWaitingRoomSchedule';
 import { useGroupWaitingAdmission } from '../waitingAdmission/useGroupWaitingAdmission';
 import {
@@ -91,8 +106,14 @@ export const GroupEntryRoom = () => {
 
 /* The frame stands while the group loads, so the waiting room after
    "Registrieren" turns into the group's room by its column alone — no
-   full-page spinner in between (#1219). */
-export const EntryRoomLoading = () => {
+   full-page spinner in between (#1219). Arriving from an invitation that
+   already joined, it goes on with the words the room's gate shows while
+   it records that join, instead of a loader and "Join". */
+export const EntryRoomLoading = ({
+	continuingJoin = false
+}: {
+	continuingJoin?: boolean;
+}) => {
 	const { t } = useTranslation();
 	return (
 		<WaitingRoomFrame>
@@ -121,7 +142,7 @@ export const EntryRoomLoading = () => {
 						justifyContent: 'center'
 					}}
 				>
-					<Loading />
+					{!continuingJoin && <Loading />}
 				</Box>
 				{/* The room's bar and gate are there from the first frame, so
 				    the room does not grow a footer once the group has loaded.
@@ -132,11 +153,18 @@ export const EntryRoomLoading = () => {
 						<HandoverGateButton
 							state="preparing"
 							indeterminate
-							label={translateWithFallback(
-								t,
-								'groupChat.entry.join',
-								'Beitreten'
-							)}
+							label={
+								continuingJoin
+									? t(
+											'registration.handover.status.preparing',
+											'Wird vorbereitet …'
+										)
+									: translateWithFallback(
+											t,
+											'groupChat.entry.join',
+											'Beitreten'
+										)
+							}
 							status=""
 							testingAttribute="group-entry-loading-gate"
 						/>
@@ -174,6 +202,15 @@ const ClientGroupEntryRoom = () => {
 	const [removed, setRemoved] = useState(false);
 
 	const item = session?.item;
+	const agencyId = item?.assignedAgencies?.[0]?.id;
+	const [invite] = useState(() => readGroupInviteJoin(chatId));
+	const [invitePending, setInvitePending] = useState(Boolean(invite));
+	const [recordedPolicy, setRecordedPolicy] = useState<string>();
+	const [inviteConsentSaveFailed, setInviteConsentSaveFailed] =
+		useState(false);
+	const { readable, invitePolicy, record } = useGroupConsent(
+		invite ? agencyId : undefined
+	);
 	const active = Boolean(item?.active);
 	const callGroup = item?.modality === 'VIDEO' || item?.modality === 'AUDIO';
 	const callerBan = useGroupCallerBan({
@@ -334,6 +371,7 @@ const ClientGroupEntryRoom = () => {
 		60_000
 	);
 	const handleJoin = useCallback(() => {
+		setInviteConsentSaveFailed(false);
 		if (!callGroup) return join();
 		if (!item?.id || joinBlocked) return false;
 		/* The agreement click is the gesture: camera and microphone are asked
@@ -343,8 +381,87 @@ const ClientGroupEntryRoom = () => {
 		return false;
 	}, [callGroup, item, joinBlocked, join]);
 
+	/* The submit happened in registration. Record the same policy for this
+	   circle, then use the normal waiting/admission path. A changed policy or invalid session falls back to the explicit room gate. */
+	const canUseInvite = Boolean(
+		invite &&
+			invitePolicy?.binding === invite.binding &&
+			invite.agencyId === agencyId
+	);
+	const over = isGroupCircleOver({ active, endsAt });
+	const continueInvite = useRef(handleJoin);
+	useLayoutEffect(() => {
+		continueInvite.current = () => {
+			if (!invite || !canUseInvite || over || joinBlocked) return false;
+			setRecordedPolicy(invite.binding);
+			return handleJoin();
+		};
+	}, [invite, canUseInvite, over, joinBlocked, handleJoin]);
+	const inviteSaveStarted = useRef(false);
+	const mounted = useRef(false);
+	useEffect(() => {
+		mounted.current = true;
+		return () => {
+			mounted.current = false;
+		};
+	}, []);
+
+	useEffect(() => {
+		if (!invite || !invitePending || !item || inviteSaveStarted.current)
+			return;
+		if (callerBan === 'PENDING') return;
+		const canEnter = !over && !joinBlocked && invite.agencyId === agencyId;
+		if (canEnter && !readable) return;
+
+		inviteSaveStarted.current = true;
+		const confirmation =
+			canEnter && canUseInvite && readGroupInviteJoin(chatId)
+				? record().then(() => true)
+				: Promise.resolve(false);
+		void confirmation
+			.then((confirmed) => {
+				if (
+					confirmed &&
+					mounted.current &&
+					readGroupInviteJoin(chatId)
+				) {
+					void continueInvite.current();
+				}
+				forgetGroupInviteJoin(chatId);
+			})
+			.catch(() => {
+				// The same agreement may still be recorded on an explicit retry.
+				if (mounted.current) setInviteConsentSaveFailed(true);
+			})
+			.finally(() => {
+				if (mounted.current) setInvitePending(false);
+			});
+	}, [
+		invite,
+		invitePending,
+		item,
+		agencyId,
+		chatId,
+		callerBan,
+		over,
+		joinBlocked,
+		readable,
+		canUseInvite,
+		record
+	]);
+
+	const retryInviteConsent = inviteConsentSaveFailed && canUseInvite;
+	const handleEntryAction = () => {
+		if (!retryInviteConsent) return handleJoin();
+		if (invitePending) return false;
+		inviteSaveStarted.current = false;
+		setInviteConsentSaveFailed(false);
+		setInvitePending(true);
+		return false;
+	};
+
 	if (!ready) {
-		return <EntryRoomLoading />;
+		return <EntryRoomLoading continuingJoin={invitePending} />;
 	}
 
 	if (!item) {
@@ -381,7 +498,7 @@ const ClientGroupEntryRoom = () => {
 			<GroupWaitingRoom
 				topicName={topicName}
 				agencyName={agencyName}
-				agencyId={item.assignedAgencies?.[0]?.id}
+				agencyId={agencyId}
 				plannedStart={plannedStart}
 				endsAt={endsAt}
 				upcomingDates={upcomingDates}
@@ -391,8 +508,21 @@ const ClientGroupEntryRoom = () => {
 				welcomeText={authorContent.hintMessage || undefined}
 				rules={authorContent.rules}
 				active={active}
-				onJoin={handleJoin}
-				joinBusy={joinBusy}
+				onJoin={handleEntryAction}
+				joinRetry={retryInviteConsent}
+				joinBusy={joinBusy || invitePending}
+				primaryLabel={
+					invitePending
+						? t(
+								'registration.handover.status.preparing',
+								'Wird vorbereitet …'
+							)
+						: undefined
+				}
+				consentRecorded={
+					canUseInvite &&
+					(retryInviteConsent || recordedPolicy === invite?.binding)
+				}
 				joinBlocked={joinBlocked}
 				openBeforeStart
 				admissionWaiting={
@@ -415,12 +545,17 @@ const ClientGroupEntryRoom = () => {
 						? t('groupChat.removed.overlay.headline')
 						: joinRefusal
 							? t(JOIN_REFUSAL_TEXT[joinRefusal])
-							: joinFailed
+							: inviteConsentSaveFailed
 								? t(
-										'groupChat.joinError.overlay.headline',
-										'Der Beitritt hat nicht geklappt.'
+										'groupChat.consent.saveFailed',
+										'Ihre Zustimmung konnte nicht gespeichert werden. Bitte versuchen Sie es erneut.'
 									)
-								: undefined
+								: joinFailed
+									? t(
+											'groupChat.joinError.overlay.headline',
+											'Der Beitritt hat nicht geklappt.'
+										)
+									: undefined
 				}
 			/>
 		</>

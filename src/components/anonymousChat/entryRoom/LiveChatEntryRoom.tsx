@@ -308,6 +308,7 @@ const LiveChatEntryRoomContent = ({
 		topicId: number;
 	} | null>(null);
 	const [closedDismissed, setClosedDismissed] = useState(false);
+	const [startFailed, setStartFailed] = useState(false);
 	const [leaveFailed, setLeaveFailed] = useState(false);
 	const [continueFailed, setContinueFailed] = useState(false);
 	/* #2988: the User-ID this room redeemed the link under — the login. A
@@ -700,6 +701,7 @@ const LiveChatEntryRoomContent = ({
 	const handleAccept = useCallback(async () => {
 		if (sessionId === null) return false;
 		if (busy) return false;
+		setStartFailed(false);
 		setBusy(true);
 		try {
 			/* #2988: the language rides along with the consent, so a guest
@@ -738,7 +740,10 @@ const LiveChatEntryRoomContent = ({
 			   (closingHandover), which reveals onto the message field. */
 			return new Promise<void>(() => undefined);
 		} catch {
-			if (!cancelled.current) setBusy(false);
+			if (!cancelled.current) {
+				setBusy(false);
+				setStartFailed(true);
+			}
 			// The person stays: the closing animation need not wait for a chat.
 			return false;
 		}
@@ -881,6 +886,7 @@ const LiveChatEntryRoomContent = ({
 						consentHtml={consent.html}
 						department={department}
 						busy={busy}
+						startFailed={startFailed}
 						leaveFailed={leaveFailed}
 						onAccept={() => handleAccept()}
 						onLeave={handleLeave}

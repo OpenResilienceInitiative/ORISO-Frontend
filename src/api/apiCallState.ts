@@ -176,8 +176,17 @@ export async function apiCallStateRead(
 			})
 		);
 	}
+	const deadline =
+		state === 'running' &&
+		data.callType === 'video' &&
+		timestamp(data.moderatorReconnectDeadline)
+			? data.moderatorReconnectDeadline
+			: undefined;
 	return {
 		...call,
+		moderatorReconnectDeadline: deadline,
+		canResumeAsModerator:
+			deadline !== undefined && data.canResumeAsModerator === true,
 		participants,
 		state,
 		invitedAt: new Date(data.invitedAt).toISOString(),
@@ -197,4 +206,18 @@ export async function apiCallState(
 ): Promise<CallLifecycleMessage | null> {
 	const read = await apiCallStateRead(call);
 	return read === CALL_STATE_NOT_FOUND ? null : read;
+}
+
+export function apiEndCircle(call: CallLifecycleMessage) {
+	return fetchData({
+		url: endpoints.matrixCircleEnd,
+		method: FETCH_METHODS.POST,
+		bodyData: JSON.stringify({
+			sourceRoomId: call.roomRef,
+			callId: call.callId,
+			callRoomId: call.callRoomId,
+			deadline: call.moderatorReconnectDeadline
+		}),
+		responseHandling: [FETCH_ERRORS.CATCH_ALL]
+	});
 }

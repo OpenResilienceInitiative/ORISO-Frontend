@@ -101,6 +101,14 @@ RUN npm install -g npm@11.18.0 \
 	&& rm -rf /usr/local/lib/node_modules/npm/node_modules/undici \
 	&& mv /tmp/undici-patch/package /usr/local/lib/node_modules/npm/node_modules/undici \
 	&& rm -rf /tmp/undici-patch /tmp/undici-6.29.1.tgz \
+	# CVE-2026-93750: http-cache-semantics information disclosure via improper
+	# Vary wildcard validation. npm bundles 4.2.0; 4.3.0 is the fix.
+	&& npm pack http-cache-semantics@4.3.0 \
+	&& mkdir -p /tmp/http-cache-semantics-patch \
+	&& tar -xzf http-cache-semantics-4.3.0.tgz -C /tmp/http-cache-semantics-patch \
+	&& rm -rf /usr/local/lib/node_modules/npm/node_modules/http-cache-semantics \
+	&& mv /tmp/http-cache-semantics-patch/package /usr/local/lib/node_modules/npm/node_modules/http-cache-semantics \
+	&& rm -rf /tmp/http-cache-semantics-patch /tmp/http-cache-semantics-4.3.0.tgz \
 	# CVE-2026-140234 to -140240: node-tar PAX/ustar header parsing, fixed only
 	# in tar 8 (8.0.0/8.0.2). No npm release bundles tar 8 yet (npm@12.2.3 still
 	# pins ^7.5.22), and npm 11 cannot unpack packages with it. Stage 8.0.5 here

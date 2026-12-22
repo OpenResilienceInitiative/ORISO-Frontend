@@ -1,4 +1,5 @@
 import { Meta, StoryObj } from '@storybook/react-vite';
+import { expect, waitFor } from 'storybook/test';
 import { TopicSelection } from './TopicSelection';
 import { ORISO_M3_FIGMA_URL } from '../../storybookDesignLinks';
 // Uploaded category pictures; shipped paths would need the topic service running.
@@ -99,36 +100,63 @@ const catalogueGroups = [
 	}
 ];
 
+/** Replaces the topic service and the available-topics answer of AgencyService. */
+const installCatalogue = (availableTopicIds?: number[]) => {
+	const previous = globalThis.fetch;
+	globalThis.fetch = async (input, init) => {
+		const url = new URL(
+			typeof input === 'string'
+				? input
+				: input instanceof URL
+					? input.href
+					: input.url,
+			window.location.origin
+		);
+		const json = (body: unknown) =>
+			new Response(JSON.stringify(body), {
+				status: 200,
+				headers: { 'Content-Type': 'application/json' }
+			});
+		if (url.pathname.includes('/service/topic/public'))
+			return json(catalogueTopics);
+		if (url.pathname === '/service/topic-groups')
+			return json({ data: { items: catalogueGroups } });
+		if (url.pathname === '/service/agencies/topics/available')
+			return json(
+				availableTopicIds ?? catalogueTopics.map(({ id }) => id)
+			);
+		return previous(input, init);
+	};
+	return () => {
+		globalThis.fetch = previous;
+	};
+};
+
 /**
  * Topics, categories, order and pictures come from the topic service (the
  * Caritas defaults as a platform admin edited them), not from the built-in clusters.
  */
 export const CatalogueFromTopicService: Story = {
 	args: Default.args,
-	beforeEach: () => {
-		const previous = globalThis.fetch;
-		globalThis.fetch = async (input, init) => {
-			const url = new URL(
-				typeof input === 'string'
-					? input
-					: input instanceof URL
-						? input.href
-						: input.url,
-				window.location.origin
-			);
-			const json = (body: unknown) =>
-				new Response(JSON.stringify(body), {
-					status: 200,
-					headers: { 'Content-Type': 'application/json' }
-				});
-			if (url.pathname.includes('/service/topic/public'))
-				return json(catalogueTopics);
-			if (url.pathname === '/service/topic-groups')
-				return json({ data: { items: catalogueGroups } });
-			return previous(input, init);
-		};
-		return () => {
-			globalThis.fetch = previous;
-		};
+	beforeEach: () => installCatalogue()
+};
+
+/**
+ * Frank, 11 Dec 2026 (FE#2926): only topics with at least one active centre
+ * are offered. No centre offers "Eltern & Familie" or "Leben im Alter", so
+ * the category "Familie & Alter" is gone; "Geld & Krisen" stays.
+ */
+export const OnlyTopicsWithActiveCentre: Story = {
+	args: Default.args,
+	beforeEach: () => installCatalogue([3, 5]),
+	play: async ({ canvas, userEvent }) => {
+		await userEvent.click(
+			await canvas.findByText('Geld & Krisen (vom Admin benannt)')
+		);
+		const debt = await canvas.findByText('Schulden und Geld');
+		// The category opens with a short animation.
+		await waitFor(() => expect(debt).toBeVisible());
+		await expect(canvas.queryByText('Familie & Alter')).toBeNull();
+		await expect(canvas.queryByText('Leben im Alter')).toBeNull();
 	}
 };

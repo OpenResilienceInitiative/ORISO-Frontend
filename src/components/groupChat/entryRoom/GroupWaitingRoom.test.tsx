@@ -178,13 +178,18 @@ describe('GroupWaitingRoom', () => {
 			document.querySelector('[data-cy="consent-completion"]')
 		).not.toBeNull();
 
-		// Without the tick: no way in, the reason is shown.
+		// Only the real checkbox can grant consent.
+		expect(screen.getAllByRole('checkbox')).toHaveLength(1);
+		expect(join().getAttribute('data-cy-state')).toBe('incomplete');
+		expect(join().querySelector('[data-cy="consent-lock"]')).not.toBeNull();
 		fireEvent.click(join());
 		expect(onJoin).not.toHaveBeenCalled();
 		expect(apiPatchUserData).not.toHaveBeenCalled();
 		expect(screen.getByRole('alert')).toBeTruthy();
-
+		expect(document.activeElement).toBe(screen.getByRole('checkbox'));
 		fireEvent.click(screen.getByRole('checkbox'));
+		expect(join().getAttribute('data-cy-state')).toBe('ready');
+		expect(join().querySelector('[data-cy="consent-lock"]')).toBeNull();
 		fireEvent.click(join());
 		await waitFor(() => expect(onJoin).toHaveBeenCalledTimes(1));
 		expect(apiPatchUserData).toHaveBeenCalledWith({
@@ -797,19 +802,10 @@ describe('GroupWaitingRoom – running group and rules', () => {
 		).toBeNull();
 	});
 
-	it('shows the still tiles once the animation is switched off', () => {
+	it('leaves motion preferences to the system', () => {
 		renderRunning();
-		fireEvent.click(
-			screen.getByRole('switch', { name: 'Animation abschalten' })
-		);
-		expect(screen.getByRole('timer').textContent).toBe(
-			'Läuft seit00Stunden12Minuten47Sekunden'
-		);
-		expect(
-			document.querySelector('[data-cy="group-running-clock"]')
-		).toBeNull();
+		expect(screen.queryByRole('switch')).toBeNull();
 	});
-
 	/* An audio or video circle's moderator starts the call from here; the
 	   chat-start button is gone, so her line must not offer the chat. */
 	it.each([

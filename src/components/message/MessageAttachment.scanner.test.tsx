@@ -37,6 +37,8 @@ vi.mock('../../services/mediaContentScanner', () => ({
 	downloadScannedEncryptedMedia: (file: unknown) =>
 		downloadScannedEncryptedMedia(file)
 }));
+// lottie-web needs a canvas jsdom does not have; the wrapper is what counts.
+vi.mock('lottie-react', () => ({ default: () => null }));
 vi.mock('../../globalState', () => {
 	// eslint-disable-next-line @typescript-eslint/no-var-requires
 	const react = require('react');
@@ -142,6 +144,34 @@ describe('MessageAttachment with a content scanner deployed', () => {
 		// One answer comes back for the whole file, so nothing may look finished.
 		expect(virus.className).toContain('attachmentGate__check--running');
 		expect(image.className).toContain('attachmentGate__check--running');
+	});
+
+	it('scans over the whole picture while the image check runs, no glyph in the middle', async () => {
+		// Product owner, 11 Dec 2026: the check must show the scan animation over
+		// the frame, not a big static shield in the centre.
+		isMediaImageCheckEnabled.mockReturnValue(true);
+		downloadScannedEncryptedMedia.mockReturnValue(new Promise(() => {}));
+
+		const { container } = renderAttachment({ mediaCheckState: 'safe' });
+
+		await screen.findByText('attachments.gate.checkImage');
+		expect(
+			container.querySelector('.attachmentGate__overlay .aiImageScan')
+		).not.toBeNull();
+		expect(
+			container.querySelector('.attachmentGate__stage .attachmentGate__glyph')
+		).toBeNull();
+	});
+
+	it('keeps the plain virus-scan gate when no image check is deployed', async () => {
+		downloadScannedEncryptedMedia.mockReturnValue(new Promise(() => {}));
+
+		const { container } = renderAttachment({ mediaCheckState: 'safe' });
+
+		await screen.findByRole('progressbar', {
+			name: 'attachments.gate.checking'
+		});
+		expect(container.querySelector('.aiImageScan')).toBeNull();
 	});
 
 	it('forwards the file keys to the scanner without waiting for a click', async () => {

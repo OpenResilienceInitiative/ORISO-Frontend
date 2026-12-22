@@ -83,6 +83,7 @@ import { MessageHtml } from './MessageHtml';
 import type { MediaCheckState } from './MessageAttachment';
 import { passageReplyAudioAttachment } from '../../utils/matrixTimelineEventFormatter';
 import type { ChatAttachment, ChatFile } from './chatAttachmentTypes';
+import { AiImageCheckBadge, type AiImageCheckState } from './AiImageCheckBadge';
 import { getModality, Modality } from '../session/getModality';
 import {
 	isPublishableCounsellorName,
@@ -134,7 +135,7 @@ import { ReactComponent as PersonCircleIcon } from '../../resources/img/icons/pe
 import { ReactComponent as ShieldPersonIcon } from '../../resources/img/icons/timeline-shield-person.svg';
 import { ReactComponent as KeyboardArrowUpIcon } from '../../resources/img/icons/keyboard_arrow_up.svg';
 import {
-	chatEndedTextKey,
+	chatEndedText,
 	isClientWordedHandBack,
 	isClientWordedTakeover,
 	parseMessagePrefixes,
@@ -300,6 +301,11 @@ export interface MessageItem {
 		messageType: ALIAS_MESSAGE_TYPES;
 	};
 	attachments?: ChatAttachment[];
+	/**
+	 * Set only in rooms where the AI image check applies (ADR-019, Träger ×
+	 * chat type): shows the safety mark next to the delivery checks.
+	 */
+	aiImageCheck?: AiImageCheckState;
 	file?: ChatFile;
 	t:
 		| null
@@ -458,6 +464,7 @@ export const MessageItemComponent = ({
 	username,
 	askerMatrixUserId,
 	attachments,
+	aiImageCheck,
 	file,
 	isNotRead,
 	t,
@@ -1389,12 +1396,17 @@ export const MessageItemComponent = ({
 	const isSupervisionNoticeEvent =
 		parsedMessage.systemNotificationType ===
 		SYSTEM_NOTIFICATION_SUPERVISION_NOTICE;
-	const userLeftChatEventText = translate(
-		chatEndedTextKey(
-			parsedMessage.systemNotificationEndedBy,
-			hasUserAuthority(AUTHORITIES.CONSULTANT_DEFAULT, userData)
-		)
-	);
+	/* #2346: names only this session's own advice seeker, as the header
+	   does; never in a group, never once the account is deleted. */
+	const userLeftChatEventText = isUserLeftChatEvent
+		? chatEndedText(
+				translate,
+				parsedMessage.systemNotificationEndedBy,
+				hasUserAuthority(AUTHORITIES.CONSULTANT_DEFAULT, userData),
+				parsedMessage.systemNotificationUsername,
+				activeSession?.isGroup ? null : activeSession?.user
+			)
+		: '';
 	/* OBP 2.1 #119: the rename notice carries names only; it is worded here,
 	   in the reader's language, and then drawn by the generic chrome. */
 	const consultantRenamedText =
@@ -2251,6 +2263,9 @@ export const MessageItemComponent = ({
 		>
 			{formatToHHMM(messageTime)}
 			{deliveryStatusInBubble}
+			{aiImageCheck && t !== 'rm' && (
+				<AiImageCheckBadge state={aiImageCheck} />
+			)}
 			{/* Editing (m.replace, #435): marker next to the bubble timestamp. */}
 			{isEdited && (
 				<span

@@ -108,6 +108,45 @@ export const getConsultantDirectLinkTopicIds = (
 	return [];
 };
 
+type DirectLinkAgencyTopics = {
+	id?: number;
+	topicIds?: number[] | null;
+};
+
+/**
+ * The one topic of the agency an `aid` link names, or `null` when it has none
+ * or several. Reads `topicIds` only, as `agencyExcludesTopic` does.
+ */
+export const getDirectLinkAgencySingleTopicId = (
+	agency?: DirectLinkAgencyTopics | null
+): number | null => {
+	const ids = Array.from(new Set(agency?.topicIds ?? []));
+	return ids.length === 1 ? ids[0] : null;
+};
+
+/**
+ * The topic an `aid` link forces (FE#2926): its agency has exactly one. Not
+ * on a counsellor (`cid`) or topic (`tid`) link, which decide themselves,
+ * except on a group invite (`gcid`), whose agency's one topic is the group's.
+ * The person cannot pick another, so the topic chip offers no ✕.
+ */
+export const getLinkForcedTopicId = ({
+	agency,
+	consultant,
+	topic,
+	isGroupInvite
+}: {
+	agency?: DirectLinkAgencyTopics | null;
+	consultant?: unknown;
+	topic?: unknown;
+	isGroupInvite?: boolean;
+}): number | null => {
+	if (!agency || (!isGroupInvite && (consultant || topic))) {
+		return null;
+	}
+	return getDirectLinkAgencySingleTopicId(agency);
+};
+
 /**
  * The postcode UserService reads as an anonymous Live Chat guest
  * (`AnonymousSessionRegistration`): it clears the privacy confirmation and
@@ -147,8 +186,10 @@ export type RegistrationStepFilterParams = {
 	preselectedConsultantId?: string | null;
 	preselectedConsultant?: ConsultantDirectLink | null;
 	preselectedTopic?: unknown;
-	directLinkAgency?: unknown;
+	directLinkAgency?: DirectLinkAgencyTopics | null;
 	directLinkZipcode?: string;
+	/** The topic chosen so far (registrationData.mainTopic). */
+	selectedTopicId?: number;
 };
 
 export const filterRegistrationStepsForDirectLink = (
@@ -170,12 +211,32 @@ export const filterRegistrationStepsForDirectLink = (
 
 			const consultantTopicIds = getConsultantDirectLinkTopicIds(
 				params.preselectedConsultant,
-				params.directLinkAgency as { topicIds?: number[] } | undefined
+				params.directLinkAgency
 			);
 
 			if (
 				step.name === 'topic-selection' &&
 				(params.preselectedTopic || consultantTopicIds.length === 1)
+			) {
+				return false;
+			}
+		}
+
+		/* Frank, 11 Dec 2026 (FE#2926): an agency link with exactly one topic
+		   skips "Thema wählen" — but only once that topic is the chosen one,
+		   so the request still carries its mainTopicId. Until then (or if it
+		   cannot be loaded) the step stays and shows that one topic. */
+		if (
+			!isConsultantDirectLink &&
+			step.name === 'topic-selection' &&
+			params.selectedTopicId != null
+		) {
+			const agencyTopicId = getDirectLinkAgencySingleTopicId(
+				params.directLinkAgency
+			);
+			if (
+				agencyTopicId != null &&
+				agencyTopicId === params.selectedTopicId
 			) {
 				return false;
 			}
