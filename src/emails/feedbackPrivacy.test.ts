@@ -26,10 +26,12 @@ describe('protected feedback notification', () => {
 		(locale) => {
 			const copy = EMAIL_CONTENT[locale].rueckmeldung;
 			const mail = buildEmail('rueckmeldung', locale);
-			expect(mail.subject).toBe(EMAIL_CONTENT[locale].mitteilung.subject);
+			expect(mail.subject).toBe(
+				EMAIL_CONTENT[locale]['mitteilung-beratung'].subject
+			);
 			expect(mail.subject).toContain('{{platformName}}');
 			expect(mail.preheader).toBe(
-				EMAIL_CONTENT[locale].mitteilung.preheader
+				EMAIL_CONTENT[locale]['mitteilung-beratung'].preheader
 			);
 			expect(copy.panel).toBeUndefined();
 			expect(mail.html + mail.text).not.toMatch(

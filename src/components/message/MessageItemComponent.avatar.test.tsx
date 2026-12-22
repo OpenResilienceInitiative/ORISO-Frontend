@@ -10,8 +10,10 @@ import type { SupervisionPeople } from '../supervisionPanel/supervisionPeople';
 import {
 	mockActiveSessionGroup,
 	mockActiveSession1on1,
-	mockMessageItemComponentProps
+	mockMessageItemComponentProps,
+	mockUserData
 } from './MessageItemComponent.mocks';
+import { apiGetConsultantPicture } from '../../api/apiGetConsultantPicture';
 
 vi.mock('lottie-react', () => ({ default: () => null }));
 vi.mock('lottie-web', () => ({ default: { loadAnimation: () => ({}) } }));
@@ -26,6 +28,9 @@ vi.mock('../../utils/pseudonymGenerator', async (importOriginal) => ({
 		typeof import('../../utils/pseudonymGenerator')
 	>()),
 	renderAvatarSvg: vi.fn(() => Promise.resolve('<svg></svg>'))
+}));
+vi.mock('../../api/apiGetConsultantPicture', () => ({
+	apiGetConsultantPicture: vi.fn(() => Promise.reject(new Error('none')))
 }));
 afterEach(cleanup);
 
@@ -124,6 +129,28 @@ it('renders an own counsellor message on primary even without a saved choice', (
 	expect(
 		screen.getByTestId('counsellor-avatar').getAttribute('data-avatar-kind')
 	).toBe('INITIALS');
+});
+
+it('looks up the own picture in a group without a saved avatar choice (#1049)', async () => {
+	const own = '11111111-2222-3333-4444-555555555555';
+	render(
+		<MessageContextShell
+			activeSession={mockActiveSessionGroup()}
+			userData={{ ...mockUserData(), userId: own }}
+		>
+			<MessageItemComponent
+				{...mockMessageItemComponentProps({
+					userId: '@assigned:example.org',
+					username: 'assigned',
+					message: 'An own group message',
+					isMyMessage: true
+				})}
+			/>
+		</MessageContextShell>
+	);
+	await waitFor(() =>
+		expect(apiGetConsultantPicture).toHaveBeenCalledWith(own, true)
+	);
 });
 
 describe('supervision side room (FE#2344)', () => {

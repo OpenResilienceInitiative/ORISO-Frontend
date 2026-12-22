@@ -1,3 +1,4 @@
+import { isBotCheckFailure, withBotCheck } from './withBotCheck';
 import { apiUrl } from '../resources/scripts/endpoints';
 import { FETCH_METHODS } from './fetchData';
 import { getCounsellingDpaFailure } from './counsellingDpaFailure';
@@ -48,6 +49,9 @@ export const isTakenGuestName = (error: unknown): boolean =>
 	error instanceof Response && error.status === 409;
 
 /**
+ * The server asks for a proof of work only on live-chat links and only while
+ * the check is switched on, so it is solved when the server asks for it.
+ *
  * @param userId the User-ID the guest rolled (`katze_sam_4821`). It becomes
  *   the login of the new account; without it the server rolls one. The server
  *   refuses a name the generator cannot produce (400) and a taken one (409).
@@ -57,12 +61,23 @@ export const redeemInviteLink = async (
 	userId?: string
 ): Promise<RedeemInviteLinkResponse> => {
 	const url = `${apiUrl}/service/users/invitelinks/${encodeURIComponent(token)}/redeem`;
-	const response = await fetch(url, {
-		method: FETCH_METHODS.POST,
-		headers: { 'Content-Type': 'application/json', ...traceHeaders(url) },
-		credentials: 'include',
-		...(userId ? { body: JSON.stringify({ username: userId }) } : {})
-	});
+	const redeem = async (altcha?: string) => {
+		const response = await fetch(url, {
+			method: FETCH_METHODS.POST,
+			headers: {
+				'Content-Type': 'application/json',
+				...traceHeaders(url)
+			},
+			credentials: 'include',
+			...(userId || altcha
+				? { body: JSON.stringify({ username: userId, altcha }) }
+				: {})
+		});
+		if (isBotCheckFailure(response)) throw response;
+		return response;
+	};
+
+	const response = await withBotCheck(redeem);
 
 	if (!response.ok) {
 		if (

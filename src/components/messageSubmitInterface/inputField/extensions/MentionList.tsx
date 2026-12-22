@@ -13,6 +13,7 @@ export type MentionDirectoryState =
 	| 'loading'
 	| 'ready'
 	| 'error'
+	| 'forbidden'
 	| 'unavailable';
 
 export interface MentionPick {
@@ -32,6 +33,7 @@ export interface MentionListProps {
 	directoryState?: MentionDirectoryState;
 	emptyLabel?: string;
 	unavailableLabel?: string;
+	forbiddenLabel?: string;
 	loadingLabel?: string;
 	listLabel?: string;
 	/** Accessible name of a person's tick box. */
@@ -78,6 +80,7 @@ export const MentionList = forwardRef<MentionListRef, MentionListProps>(
 			directoryState = 'ready',
 			emptyLabel,
 			unavailableLabel,
+			forbiddenLabel,
 			loadingLabel,
 			listLabel,
 			getCheckLabel,
@@ -180,9 +183,11 @@ export const MentionList = forwardRef<MentionListRef, MentionListProps>(
 			const message =
 				directoryState === 'error'
 					? unavailableLabel
-					: directoryState === 'loading'
-						? loadingLabel
-						: emptyLabel;
+					: directoryState === 'forbidden'
+						? forbiddenLabel
+						: directoryState === 'loading'
+							? loadingLabel
+							: emptyLabel;
 			if (!message) {
 				return null;
 			}

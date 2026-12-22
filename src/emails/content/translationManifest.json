@@ -98,6 +98,10 @@
 					"target": "9bdba791820368b5"
 				},
 				"mitteilung": {
+					"source": "2f3495745019b290",
+					"target": "bfe4cf30961aedd4"
+				},
+				"mitteilung-beratung": {
 					"source": "586d89586dd890f4",
 					"target": "c96025f23b75acfe"
 				},
@@ -260,6 +264,10 @@
 					"target": "69b09725d84d9b19"
 				},
 				"mitteilung": {
+					"source": "2f3495745019b290",
+					"target": "7ab53ea2f124dde6"
+				},
+				"mitteilung-beratung": {
 					"source": "586d89586dd890f4",
 					"target": "2991c1e7162a703b"
 				},
@@ -422,6 +430,10 @@
 					"target": "5d7940e6a8ae3592"
 				},
 				"mitteilung": {
+					"source": "2f3495745019b290",
+					"target": "ce28d58bfbe2ee2f"
+				},
+				"mitteilung-beratung": {
 					"source": "586d89586dd890f4",
 					"target": "f4aae5ad65a395f1"
 				},
@@ -584,6 +596,10 @@
 					"target": "13ccc7cb6551a08f"
 				},
 				"mitteilung": {
+					"source": "2f3495745019b290",
+					"target": "625e900f404c18d3"
+				},
+				"mitteilung-beratung": {
 					"source": "586d89586dd890f4",
 					"target": "dd3c6cd418311eb8"
 				},
@@ -746,6 +762,10 @@
 					"target": "1f65d4996ea3d995"
 				},
 				"mitteilung": {
+					"source": "2f3495745019b290",
+					"target": "6bdc49c2c34b4bbe"
+				},
+				"mitteilung-beratung": {
 					"source": "586d89586dd890f4",
 					"target": "4fe03c7ed9945a4a"
 				},
@@ -908,6 +928,10 @@
 					"target": "dd7a0525e6d06d59"
 				},
 				"mitteilung": {
+					"source": "2f3495745019b290",
+					"target": "b27fe41583bc1ba9"
+				},
+				"mitteilung-beratung": {
 					"source": "586d89586dd890f4",
 					"target": "02e1bc244b346b08"
 				},

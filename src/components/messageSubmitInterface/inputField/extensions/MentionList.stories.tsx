@@ -76,7 +76,8 @@ const emptyLabels = {
 	notInChatLabel: 'nicht im Chat',
 	emptyLabel: 'Niemand gefunden',
 	unavailableLabel: 'Liste konnte nicht geladen werden',
-	loadingLabel: 'Wird geladen …'
+	loadingLabel: 'Wird geladen …',
+	forbiddenLabel: 'Für diesen Chat stehen keine Erwähnungen zur Verfügung'
 };
 
 export const NobodyMatches: StoryObj = {
@@ -113,6 +114,19 @@ export const DirectoryLoading: StoryObj = {
 			items={[]}
 			command={() => {}}
 			directoryState="loading"
+			{...emptyLabels}
+		/>
+	)
+};
+
+export const DirectoryForbidden: StoryObj = {
+	name: 'Empty — the role may not read the consultant list',
+	render: () => (
+		<MentionList
+			ref={createRef<MentionListRef>()}
+			items={[]}
+			command={() => {}}
+			directoryState="forbidden"
 			{...emptyLabels}
 		/>
 	)

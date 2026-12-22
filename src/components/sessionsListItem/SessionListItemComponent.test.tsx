@@ -212,7 +212,9 @@ vi.mock('../../resources/img/illustrations/Team.svg', () => ({
 
 // Heavy sub-components that import assets or start Matrix subscriptions
 vi.mock('../message/UserAvatar', () => ({
-	UserAvatar: () => <span data-testid="user-avatar" />
+	UserAvatar: ({ pictureOwnerId }: { pictureOwnerId?: string }) => (
+		<span data-testid="user-avatar" data-picture-owner={pictureOwnerId} />
+	)
 }));
 vi.mock('../message/MessageAvatar', () => ({
 	MessageAvatar: () => <span data-testid="message-avatar" />
@@ -1711,5 +1713,30 @@ describe('SessionListItemComponent — counsellor logins in old notices (#2934)'
 		expect(container.textContent).toContain(
 			'herb.powell_at_trail.ist kann'
 		);
+	});
+});
+
+describe('SessionListItemComponent: counsellor picture (ORISO-UserService#1049)', () => {
+	it('names the picture owner when the session only has consultantId', () => {
+		const counsellor = '11111111-2222-3333-4444-555555555555';
+		renderItem(
+			{
+				...makeSession(),
+				consultant: {
+					consultantId: counsellor,
+					username: 'owner',
+					displayName: 'Owner'
+				}
+			},
+			{
+				...makeUserData(),
+				userId: 'asker-account',
+				grantedAuthorities: [AUTHORITIES.ASKER_DEFAULT]
+			} as any
+		);
+
+		expect(
+			screen.getByTestId('user-avatar').getAttribute('data-picture-owner')
+		).toBe(counsellor);
 	});
 });

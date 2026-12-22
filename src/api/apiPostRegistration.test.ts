@@ -10,6 +10,7 @@ import {
 import { autoLogin } from '../components/registration/autoLogin';
 import { accountPolicyTenant } from '../test/fixtures/askerAccountPolicyFixtures';
 import { fetchData } from './fetchData';
+import { apiGetAltchaChallenge } from './apiGetAltchaChallenge';
 import { apiGetIsUsernameAvailable } from './apiGetIsUsernameAvailable';
 import { hasSentEnquirySinceSignIn } from '../services/twoFactorRecommendationState';
 
@@ -24,6 +25,14 @@ vi.mock('./fetchData', () => ({
 
 vi.mock('./apiGetIsUsernameAvailable', () => ({
 	apiGetIsUsernameAvailable: vi.fn()
+}));
+
+vi.mock('./apiGetAltchaChallenge', () => ({
+	apiGetAltchaChallenge: vi.fn(() => Promise.resolve({ challenge: 'c' }))
+}));
+
+vi.mock('../utils/altcha/solveAltchaChallenge', () => ({
+	solveAltchaChallenge: vi.fn(() => Promise.resolve('solved'))
 }));
 
 vi.mock('../components/registration/autoLogin', () => ({
@@ -322,4 +331,77 @@ it('omits an unsupported signup alias for the no-session direct-link registratio
 		directLinkToken: 'direct-token'
 	});
 	expect(JSON.parse(bodyData)).not.toHaveProperty('displayName');
+});
+
+/* ORISO-Helm#99: invisible proof of work before an account is created. */
+describe('apiPostRegistration with the bot check on', () => {
+	const refused = () =>
+		new Response('', {
+			status: 400,
+			headers: { 'X-Reason': 'BOT_CHECK_FAILED' }
+		});
+	const register = (onAccountCreated?: () => void) => {
+		vi.mocked(fetchData).mockClear();
+		vi.mocked(apiGetAltchaChallenge).mockClear();
+		vi.mocked(autoLogin).mockClear();
+		return apiPostRegistration(
+			'/service/users/askers/new',
+			{ username: 'tender_frog_784', password: 'TestPass123!' },
+			false,
+			accountPolicyTenant,
+			onAccountCreated
+		);
+	};
+	const sentBodies = () =>
+		vi
+			.mocked(fetchData)
+			.mock.calls.map(([request]) =>
+				JSON.parse(request.bodyData as string)
+			);
+
+	afterEach(() => {
+		vi.mocked(fetchData).mockReset();
+		vi.mocked(fetchData).mockResolvedValue(undefined);
+	});
+
+	it('registers again with the solution when the server asks for it', async () => {
+		vi.mocked(fetchData).mockRejectedValueOnce(refused());
+		const onAccountCreated = vi.fn();
+
+		await register(onAccountCreated);
+
+		const [first, second] = sentBodies();
+		expect(first).not.toHaveProperty('altcha');
+		expect(second).toEqual({ ...first, altcha: 'solved' });
+		expect(onAccountCreated).toHaveBeenCalledTimes(1);
+		expect(autoLogin).toHaveBeenCalledTimes(1);
+	});
+
+	it('fetches no challenge while the server asks for none', async () => {
+		await register();
+
+		expect(sentBodies()).toHaveLength(1);
+		expect(apiGetAltchaChallenge).not.toHaveBeenCalled();
+	});
+
+	it('never repeats a registration that failed for another reason', async () => {
+		const taken = new Response('', { status: 409 });
+		vi.mocked(fetchData).mockRejectedValueOnce(taken);
+
+		await expect(register()).rejects.toBe(taken);
+
+		expect(sentBodies()).toHaveLength(1);
+	});
+
+	it('reports a failure, not an account, when the check cannot be passed', async () => {
+		const refusal = refused();
+		vi.mocked(fetchData).mockRejectedValue(refusal);
+		const onAccountCreated = vi.fn();
+
+		await expect(register(onAccountCreated)).rejects.toBe(refusal);
+
+		expect(sentBodies()).toHaveLength(3);
+		expect(onAccountCreated).not.toHaveBeenCalled();
+		expect(autoLogin).not.toHaveBeenCalled();
+	});
 });

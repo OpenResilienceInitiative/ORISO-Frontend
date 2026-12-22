@@ -133,6 +133,8 @@ const useTenantTheming = ({
 		: getLinkAgencyId(window.location.search);
 	const tenantScope = `${authenticatedTenantId ?? ''}|${linkAgencyId ?? ''}`;
 	const personal = scheme !== undefined && previewSearch === null;
+	const [entryPath] = useState(location.pathname);
+	const keepEntryCanvas = !personal && location.pathname === entryPath;
 	const appliedContrast = personal ? contrast : 'standard';
 	const [paletteSource, setPaletteSource] = useState<{
 		scope: string;
@@ -142,6 +144,8 @@ const useTenantTheming = ({
 	useLayoutEffect(() => {
 		if (!ownsPalette) return;
 		const root = document.documentElement;
+		// A failed guest sign-in can return to login before a palette arrives.
+		if (!keepEntryCanvas) delete root.dataset.orisoCallEntry;
 		if (personal) {
 			root.dataset.orisoPersonalScheme = scheme;
 			root.dataset.orisoContrastLevel = appliedContrast;
@@ -161,7 +165,14 @@ const useTenantTheming = ({
 				'--oriso-personal-text-scale',
 				String(textSize / 100)
 			);
-	}, [scheme, textSize, personal, appliedContrast, ownsPalette]);
+	}, [
+		scheme,
+		textSize,
+		personal,
+		appliedContrast,
+		ownsPalette,
+		keepEntryCanvas
+	]);
 
 	useLayoutEffect(() => {
 		if (!ownsPalette) return;

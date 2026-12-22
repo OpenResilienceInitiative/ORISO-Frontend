@@ -300,6 +300,7 @@
 				"format": "Bu dosya biçimine izin verilmiyor. jpg, png, pdf, docx, xlsx, webm, ogg ve mp3 kullanılabilir.",
 				"serverTooLarge": "Sunucu bu dosyayı çok büyük olduğu için reddetti. Dosya ve metin burada kalır.",
 				"network": "Bağlantı kesildi. Dosya ve metin burada kalır.",
+				"rateLimited": "Kısa sürede çok fazla dosya gönderildi. Bir dakika sonra yeniden gönderilebilir. Dosya ve metin burada kalır.",
 				"service": "Hizmet şu anda kullanılamıyor. Dosya ve metin burada kalır.",
 				"cancelled": "İptal edildi. Dosya ve metin burada kalır.",
 				"other": "Gönderilemedi. Dosya ve metin burada kalır."
@@ -1632,55 +1633,9 @@
 		"openInNewTab": "Yeni sekmede aç",
 		"safari": "Safari",
 		"videoCall": {
-			"asker": {
-				"headline": "Görüntülü arama",
-				"intro": "Görüntülü aramalara katılmak için desteklenen tarayıcılardan birini kullanarak oturum açmalısınız. Sohbet danışmanlığı hala Firefox ile çalışmaktadır.",
-				"steps": {
-					"1": {
-						"1": "Şu bağlantıyı izleyin: ",
-						"2": " veya ",
-						"3": " (yalnızca macOS ve iOS için kullanılabilir)"
-					},
-					"2": "Desteklenen tarayıcılardan birini indirin.",
-					"3": "Bunu PC/dizüstü/tablet/akıllı telefonunuza yükleyin.",
-					"4": {
-						"1": "Şimdi bu tarayıcı ile çevrimiçi danışmanlık hizmetini açın.",
-						"2": "Çevrimiçi danışmanlığı bu tarayıcılardan biriyle açın."
-					},
-					"5": "Çevrimiçi danışmanlık için kaydolun.",
-					"6": "Danışmanınızdan sizi tekrar aramasını isteyin.",
-					"headline": {
-						"1": "Adım adım talimatlar",
-						"2": "Zaten Google Chrome, Microsoft Edge veya Safari kullanıyor musunuz?"
-					}
-				}
-			},
 			"banner": {
 				"content": "Görüntülü aramaları etkinleştirmek için lütfen farklı bir tarayıcı kullanın.",
 				"more": "Daha fazla bilgi edinin"
-			},
-			"consultant": {
-				"headline": "Görüntülü arama",
-				"intro": "Görüntülü arama yapabilmek için desteklenen tarayıcılardan birini kullanarak giriş yapmalısınız. Sohbet danışmanlığı hala Firefox ile çalışmaktadır.",
-				"steps": {
-					"1": {
-						"1": "Şu bağlantıyı takip edin ",
-						"2": " veya ",
-						"3": " (yalnızca macOS ve iOS için kullanılabilir)"
-					},
-					"2": "Desteklenen tarayıcılardan birini indirin. Bunun için BT sisteminizin desteğine ihtiyacınız olabilir.",
-					"3": "Bunu PC/dizüstü/tablet/akıllı telefonunuza yükleyin.",
-					"4": {
-						"1": "Şimdi bu tarayıcı ile çevrimiçi danışmanlık hizmetini açın.",
-						"2": "Çevrimiçi danışmanlığı bu tarayıcılardan biriyle açın."
-					},
-					"5": "Çevrimiçi danışmanlık için kaydolun.",
-					"6": "Video görüşmesini başlatın.",
-					"headline": {
-						"1": "Adım adım talimatlar",
-						"2": "Zaten Google Chrome, Microsoft Edge veya Safari kullanıyor musunuz?"
-					}
-				}
 			},
 			"elementCall": {
 				"stackLabel": "Tarayıcıda şifreli görüntülü arama",
@@ -2229,6 +2184,7 @@
 			"check": "{{name}} kişisini de seç",
 			"checked": "Seçilen: {{value}}. Eklemek için yanına tıklayın.",
 			"notInChat": "sohbette değil",
+			"forbidden": "Bu sohbette bahsetme kullanılamıyor",
 			"empty": "Kimse bulunamadı",
 			"unavailable": "Liste yüklenemedi",
 			"loading": "Yükleniyor …"

@@ -30,6 +30,7 @@ export const CaseHandoverWhoIsWho = ({
 					line.matched && 'sessionsListItem__whoIsWhoLine--matched'
 				)}
 				data-role={line.kind}
+				data-role-only={line.roleOnly || undefined}
 				data-matched={line.matched || undefined}
 			>
 				{line.text}
