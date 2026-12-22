@@ -111,4 +111,24 @@ describe('counsellor picture (ORISO-UserService#1049)', () => {
 		await screen.findByTestId('counsellor-picture');
 		expect(get).toHaveBeenCalledWith(COUNSELLOR, true);
 	});
+
+	it('marks the avatar until the lookup has been answered', async () => {
+		let refuse: (error: Error) => void = () => {};
+		get.mockReturnValue(
+			new Promise<Blob>((_resolve, reject) => {
+				refuse = reject;
+			})
+		);
+		renderAs(AUTHORITIES.ASKER_DEFAULT, avatar);
+		const wrapper = screen.getByTestId('user-avatar');
+		expect(wrapper.hasAttribute('data-picture-pending')).toBe(true);
+
+		await vi.waitFor(() => expect(get).toHaveBeenCalled());
+		refuse(new Error('CATCH_ALL'));
+
+		await vi.waitFor(() =>
+			expect(wrapper.hasAttribute('data-picture-pending')).toBe(false)
+		);
+		expect(screen.getByTestId('counsellor-avatar')).toBeTruthy();
+	});
 });

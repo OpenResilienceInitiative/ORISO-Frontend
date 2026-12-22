@@ -100,6 +100,7 @@ export const UserAvatar: React.FC<UserAvatarProps> = ({
 			aria-label={resolvedName || undefined}
 			aria-hidden={resolvedName ? undefined : true}
 			data-testid="user-avatar"
+			data-picture-pending={pictureUrl === undefined || undefined}
 			style={{
 				display: 'inline-flex',
 				alignItems: 'center',

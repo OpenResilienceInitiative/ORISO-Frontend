@@ -13,13 +13,14 @@ const CONSULTANT_ID =
 const pictures = new Map<string, Promise<string | null>>();
 
 export const resetConsultantPictures = () => pictures.clear();
-/** Resolves once every started lookup has its answer. */
-export const settledConsultantPictures = () => Promise.all(pictures.values());
 
-/** Object URL of the counsellor's picture, or null to keep the avatar. */
+/**
+ * Object URL of the counsellor's picture, null to keep the avatar, or
+ * undefined while that is still being looked up.
+ */
 export const useConsultantPicture = (
 	consultantId: string | null | undefined
-): string | null => {
+): string | null | undefined => {
 	const userData = useContext(UserDataContext)?.userData;
 	const viewer = userData?.userId;
 	const asStaff = userData
@@ -58,5 +59,6 @@ export const useConsultantPicture = (
 	}, [asStaff, consultantId, key]);
 
 	// Never show the previous person's picture while the next one loads.
-	return picture && picture.key === key ? picture.url : null;
+	if (!key) return null;
+	return picture && picture.key === key ? picture.url : undefined;
 };

@@ -2,10 +2,7 @@ import * as React from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, waitFor, within } from 'storybook/test';
 import { UserDataContext } from '../../globalState/context/UserDataContext';
-import {
-	resetConsultantPictures,
-	settledConsultantPictures
-} from './useConsultantPicture';
+import { resetConsultantPictures } from './useConsultantPicture';
 import { AVATAR_SIZE_OPTIONS } from '../pseudonym/avatarSizes';
 import { UserAvatar } from './UserAvatar';
 
@@ -333,8 +330,12 @@ export const CounsellorPictureUnavailable: Story = {
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
 		await waitFor(() => expect(unavailableAnswers).toBe(1));
-		// The hook has handled the 404 once its cached lookup is settled.
-		await settledConsultantPictures();
+		// The mark leaves the DOM with the commit that handles the answer.
+		await waitFor(() =>
+			expect(canvas.getByTestId('user-avatar')).not.toHaveAttribute(
+				'data-picture-pending'
+			)
+		);
 		await expect(
 			canvas.getByTestId('counsellor-avatar')
 		).toBeInTheDocument();
