@@ -1,7 +1,7 @@
 import { reportComposerExpanded } from '../../utils/embeddedComposerFullscreen';
 import { useConversationFeatureSettings } from '../../hooks/useConversationFeatureSettings';
 import { getCounsellingDpaFailure } from '../../api/counsellingDpaFailure';
-import { CENTRE_LEGAL_BLOCK_KEY } from '../../utils/centreLegalBlock';
+import { reportCentreLegalBlock } from '../../utils/centreLegalBlockPopUp';
 import { resolveFeedbackMailIntent } from './feedbackMailIntent';
 import { markEnquiryFinalized } from '../../services/recoveryReminderState';
 import { markEnquirySentSinceSignIn } from '../../services/twoFactorRecommendationState';
@@ -266,19 +266,19 @@ const INFO_TYPES = {
 	AUDIENCE_ATTACHMENT_BLOCKED: 'AUDIENCE_ATTACHMENT_BLOCKED',
 	ENQUIRY_ROOM_UNAVAILABLE: 'ENQUIRY_ROOM_UNAVAILABLE',
 	DPA_RESTRICTED: 'DPA_RESTRICTED',
-	CENTRE_LEGALLY_BLOCKED: 'CENTRE_LEGALLY_BLOCKED',
 	DPA_UNAVAILABLE: 'DPA_UNAVAILABLE',
 	VOICE_RECORDING_ERROR: 'VOICE_RECORDING_ERROR'
 };
 
-const infoTypeOfDpaFailure = ({
-	key,
-	retryable
-}: NonNullable<ReturnType<typeof getCounsellingDpaFailure>>) => {
-	if (key === CENTRE_LEGAL_BLOCK_KEY) {
-		return INFO_TYPES.CENTRE_LEGALLY_BLOCKED;
-	}
-	return retryable ? INFO_TYPES.DPA_UNAVAILABLE : INFO_TYPES.DPA_RESTRICTED;
+/** #3068 goes to the app's error pop-up and leaves the composer without a note. */
+const infoTypeOfDpaFailure = (
+	failure: NonNullable<ReturnType<typeof getCounsellingDpaFailure>>,
+	translate: (key: string) => string
+) => {
+	if (reportCentreLegalBlock(failure, translate)) return '';
+	return failure.retryable
+		? INFO_TYPES.DPA_UNAVAILABLE
+		: INFO_TYPES.DPA_RESTRICTED;
 };
 
 export interface MessageSubmitInterfaceComponentProps {
@@ -1701,7 +1701,7 @@ export const MessageSubmitInterfaceComponent = ({
 					const failure = getCounsellingDpaFailure(error);
 					setActiveInfo(
 						failure
-							? infoTypeOfDpaFailure(failure)
+							? infoTypeOfDpaFailure(failure, translate)
 							: INFO_TYPES.MESSAGE_SEND_ERROR
 					);
 					apiPostError({
@@ -1731,7 +1731,8 @@ export const MessageSubmitInterfaceComponent = ({
 			userData?.userName,
 			reloadActiveSession,
 			resolvedChatSession.matrixRoomId,
-			setE2EEState
+			setE2EEState,
+			translate
 		]
 	);
 
@@ -2092,12 +2093,13 @@ export const MessageSubmitInterfaceComponent = ({
 						setIsRequestInProgress(false);
 						const dpaFailure = getCounsellingDpaFailure(error);
 						if (dpaFailure) {
-							setActiveInfo(infoTypeOfDpaFailure(dpaFailure));
+							setActiveInfo(
+								infoTypeOfDpaFailure(dpaFailure, translate)
+							);
 							return;
 						}
 						setActiveInfo((info) =>
 							info === INFO_TYPES.DPA_RESTRICTED ||
-							info === INFO_TYPES.CENTRE_LEGALLY_BLOCKED ||
 							info === INFO_TYPES.DPA_UNAVAILABLE
 								? ''
 								: info
@@ -2867,15 +2869,12 @@ export const MessageSubmitInterfaceComponent = ({
 			};
 		} else if (
 			activeInfo === INFO_TYPES.DPA_RESTRICTED ||
-			activeInfo === INFO_TYPES.CENTRE_LEGALLY_BLOCKED ||
 			activeInfo === INFO_TYPES.DPA_UNAVAILABLE
 		) {
 			const key =
 				activeInfo === INFO_TYPES.DPA_RESTRICTED
 					? 'counselling.dpa.restricted'
-					: activeInfo === INFO_TYPES.CENTRE_LEGALLY_BLOCKED
-						? CENTRE_LEGAL_BLOCK_KEY
-						: 'counselling.dpa.unavailable';
+					: 'counselling.dpa.unavailable';
 			infoData = {
 				isInfo: false,
 				infoHeadline: translate(`${key}.title`),

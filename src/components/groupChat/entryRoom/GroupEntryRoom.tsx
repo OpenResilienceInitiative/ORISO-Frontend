@@ -291,8 +291,12 @@ const ClientGroupEntryRoom = () => {
 				);
 			})
 			.catch((error) => {
-				if (reportCentreLegalBlock(getCounsellingDpaFailure(error), t))
-					return;
+				if (
+					reportCentreLegalBlock(getCounsellingDpaFailure(error), t)
+				) {
+					setJoinBusy(false);
+					return false;
+				}
 				const notice = getCounsellingDpaNotification(error, t, {
 					groupJoin: true
 				});

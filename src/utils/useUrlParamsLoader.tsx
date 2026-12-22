@@ -116,9 +116,22 @@ export default function useUrlParamsLoader(handleBadRequest?: () => void) {
 			}
 
 			// #3068: before anything is derived from the consultant's agencies.
+			const centresOfTopic: AgencyDataInterface[] = topic
+				? consultant.agencies.filter((a) =>
+						a.topicIds.includes(topic.id)
+					)
+				: [];
+			const isTopicBlocked =
+				centresOfTopic.length > 0 &&
+				centresOfTopic.every((a) =>
+					isCentreLegallyBlocked(a, topic.id)
+				);
 			const open = consultant.agencies.filter(
 				(a: AgencyDataInterface) =>
-					!isCentreLegallyBlocked(a, topic?.id)
+					!isCentreLegallyBlocked(
+						a,
+						isTopicBlocked ? null : topic?.id
+					)
 			);
 			if (open.length === 0 && consultant.agencies.length > 0) {
 				return [
@@ -126,9 +139,11 @@ export default function useUrlParamsLoader(handleBadRequest?: () => void) {
 					consultingType,
 					topic,
 					null,
-					consultant.agencies[0]
+					centresOfTopic[0] ?? consultant.agencies[0]
 				];
 			}
+			// No open centre of the consultant offers it: the person picks anew.
+			if (isTopicBlocked) topic = null;
 			consultant = {
 				...consultant,
 				agencies: open.map(withReleasedTopics)
@@ -169,7 +184,13 @@ export default function useUrlParamsLoader(handleBadRequest?: () => void) {
 				consultingType = null;
 			}
 
-			return [agency, consultingType, topic, consultant, null];
+			return [
+				agency,
+				consultingType,
+				topic,
+				consultant,
+				isTopicBlocked ? centresOfTopic[0] : null
+			];
 		},
 		[consultantId, settings?.registration?.useConsultingTypeSlug]
 	);
