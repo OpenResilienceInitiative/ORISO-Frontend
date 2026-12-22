@@ -1,3 +1,4 @@
+import type { MentionDirectoryState } from './inputField/extensions/MentionList';
 /**
  * Pure helpers behind the composer's "Send to" (audience) selector.
  *
@@ -519,7 +520,7 @@ export const buildAudienceRoster = ({
  */
 export const unmatchedMemberKind = (
 	isSelfHelpGroup: boolean,
-	directoryState: 'loading' | 'ready' | 'error' | 'unavailable'
+	directoryState: MentionDirectoryState
 ): AudienceKind =>
 	isSelfHelpGroup &&
 	(directoryState === 'ready' || directoryState === 'unavailable')
