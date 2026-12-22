@@ -334,6 +334,16 @@ export const deDu: Record<EmailId, EmailContent> = {
 	},
 
 	'mitteilung': {
+		subject: 'Du hast eine neue Nachricht',
+		preheader: 'Bitte melde dich an.',
+		headline: '{{messageHeadline}}',
+		paragraphs: ['{{messageBody}}'],
+		cta: { label: 'Zu {{platformName}}', href: '{{loginUrl}}' },
+		assurance,
+		footer
+	},
+
+	'mitteilung-beratung': {
 		subject: 'Neue Nachricht bei {{platformName}}',
 		preheader: 'Bitte melde dich an.',
 		headline: '{{messageHeadline}}',

@@ -328,6 +328,16 @@ export const en: Record<EmailId, EmailContent> = {
 	},
 
 	'mitteilung': {
+		subject: 'You have a new message',
+		preheader: 'Please sign in.',
+		headline: '{{messageHeadline}}',
+		paragraphs: ['{{messageBody}}'],
+		cta: { label: 'Go to {{platformName}}', href: '{{loginUrl}}' },
+		assurance,
+		footer
+	},
+
+	'mitteilung-beratung': {
 		subject: 'New message at {{platformName}}',
 		preheader: 'Please sign in.',
 		headline: '{{messageHeadline}}',
