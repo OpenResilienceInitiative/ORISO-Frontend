@@ -13,6 +13,8 @@ const CONSULTANT_ID =
 const pictures = new Map<string, Promise<string | null>>();
 
 export const resetConsultantPictures = () => pictures.clear();
+/** Resolves once every started lookup has its answer. */
+export const settledConsultantPictures = () => Promise.all(pictures.values());
 
 /** Object URL of the counsellor's picture, or null to keep the avatar. */
 export const useConsultantPicture = (

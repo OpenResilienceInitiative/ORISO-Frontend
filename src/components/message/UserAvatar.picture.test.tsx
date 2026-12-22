@@ -101,7 +101,11 @@ describe('counsellor picture (ORISO-UserService#1049)', () => {
 
 		renderAs(
 			AUTHORITIES.CONSULTANT_DEFAULT,
-			<UserAvatar username="kim" pictureOwnerId={COUNSELLOR} />
+			<UserAvatar
+				username="kim"
+				userId="@kim:matrix.example.org"
+				pictureOwnerId={COUNSELLOR}
+			/>
 		);
 
 		await screen.findByTestId('counsellor-picture');

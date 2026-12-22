@@ -2,7 +2,10 @@ import * as React from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, waitFor, within } from 'storybook/test';
 import { UserDataContext } from '../../globalState/context/UserDataContext';
-import { resetConsultantPictures } from './useConsultantPicture';
+import {
+	resetConsultantPictures,
+	settledConsultantPictures
+} from './useConsultantPicture';
 import { AVATAR_SIZE_OPTIONS } from '../pseudonym/avatarSizes';
 import { UserAvatar } from './UserAvatar';
 
@@ -312,22 +315,31 @@ export const CounsellorPicture: Story = {
 	}
 };
 
-let unavailableAnswers = 0;
-
 /** No picture the viewer may see: the generated avatar stays. */
+// Set up anew for every run of the story.
+let unavailableAnswers = 0;
+const answerUnavailable = answerPictureWith(() => {
+	unavailableAnswers += 1;
+	return new Response(null, { status: 404 });
+});
+
 export const CounsellorPictureUnavailable: Story = {
 	args: counsellor,
 	decorators: signedInViewer,
-	beforeEach: answerPictureWith(() => {
-		unavailableAnswers += 1;
-		return new Response(null, { status: 404 });
-	}),
+	beforeEach: () => {
+		unavailableAnswers = 0;
+		return answerUnavailable();
+	},
 	play: async ({ canvasElement }) => {
-		// Absence only counts once the answer is in and the avatar has settled.
-		await waitFor(() => expect(unavailableAnswers).toBeGreaterThan(0));
-		await new Promise((resolve) => setTimeout(resolve, 200));
+		const canvas = within(canvasElement);
+		await waitFor(() => expect(unavailableAnswers).toBe(1));
+		// The hook has handled the 404 once its cached lookup is settled.
+		await settledConsultantPictures();
 		await expect(
-			within(canvasElement).queryByTestId('counsellor-picture')
+			canvas.getByTestId('counsellor-avatar')
+		).toBeInTheDocument();
+		await expect(
+			canvas.queryByTestId('counsellor-picture')
 		).not.toBeInTheDocument();
 	}
 };
