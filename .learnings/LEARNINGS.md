@@ -11,6 +11,10 @@ Format:
 - Lesson: <what to do differently next time>
 ```
 
+## 2026-12-22 — Focus a menu once it is visible
+
+- A menu in a portal can mount hidden while its position is measured. Wait for visibility, then focus its first action. In a story let the menu move focus itself before sending Enter.
+
 ## 2026-12-22 — Keep the call room mounted during consent
 
 - The call entry knows which screen owns its consent prompt. Pass that context to the callback because a passive effect can still see the previous screen when the room first mounts.
