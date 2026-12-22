@@ -20,7 +20,7 @@ describe('new message to the consultant', () => {
 		'%s keeps the mailbox subject and preview neutral with a configured product name',
 		(locale) => {
 			const mail = buildEmail(occasion, locale);
-			const neutral = EMAIL_CONTENT[locale].mitteilung;
+			const neutral = EMAIL_CONTENT[locale]['mitteilung-beratung'];
 			expect(mail.subject).toBe(neutral.subject);
 			expect(mail.subject).toContain('{{platformName}}');
 			expect(mail.preheader).toBe(neutral.preheader);
@@ -46,7 +46,7 @@ describe('new message to the consultant', () => {
 		(locale, subject) => {
 			for (const id of [
 				occasion,
-				'mitteilung',
+				'mitteilung-beratung',
 				'rueckmeldung'
 			] as const) {
 				expect(buildEmail(id, locale).subject).toBe(subject);
