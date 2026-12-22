@@ -2650,11 +2650,11 @@ export const MessageItemComponent = ({
 												}
 												agency={activeSession.agency}
 												topic={
-													activeSession.item
-														.topic as {
-														id?: number;
-														name?: string;
-													}
+													typeof activeSession.item
+														.topic === 'string'
+														? undefined
+														: activeSession.item
+																.topic
 												}
 												readOnly={blocksLeavingActions}
 												onSetupNotifications={

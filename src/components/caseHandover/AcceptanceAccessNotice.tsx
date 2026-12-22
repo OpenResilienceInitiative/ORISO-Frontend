@@ -1,12 +1,15 @@
 import * as React from 'react';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
 	apiGetCaseHandoverConsentRule,
 	type CaseHandoverConsentRule
 } from '../../api/apiCaseHandover';
 import { apiGetAgencyById } from '../../api/apiGetAgencyId';
-import type { AgencyDataInterface } from '../../globalState/interfaces';
+import type {
+	AgencyDataInterface,
+	TopicsDataInterface
+} from '../../globalState/interfaces';
 import { ReactComponent as PersonIcon } from '../../resources/img/icons/person.svg';
 import { chosenAvatarOf, counsellorChoiceOf } from '../../utils/avatarChoice';
 import { Button, BUTTON_TYPES } from '../button/Button';
@@ -42,31 +45,29 @@ const AVATAR_SIZE = 40;
 /** Unknown, unavailable and "no additional access" all answer null. */
 const useConsentRule = (sessionId: number) => {
 	const [rule, setRule] = useState<CaseHandoverConsentRule | null>(null);
-	const latest = useRef(0);
-	// A failed re-read after a confirmed save keeps what was already shown.
-	const load = useCallback(async () => {
-		const request = ++latest.current;
-		try {
-			const answer = await apiGetCaseHandoverConsentRule(sessionId);
-			if (request === latest.current)
+	const [version, setVersion] = useState(0);
+	useEffect(() => {
+		let abandoned = false;
+		apiGetCaseHandoverConsentRule(sessionId).then(
+			(answer) => {
+				if (abandoned) return;
 				setRule(
 					answer?.sessionId === sessionId &&
 						RULES.includes(answer.rule)
 						? answer
 						: null
 				);
-		} catch {
-			// Nothing is guessed: before the first answer the rule stays empty.
-		}
-	}, [sessionId]);
-	useEffect(() => {
-		setRule(null);
-		void load();
+			},
+			// Nothing is guessed: before the first answer the rule stays
+			// empty, and a failed re-read keeps what was already shown.
+			() => {}
+		);
 		return () => {
-			latest.current += 1;
+			abandoned = true;
 		};
-	}, [load]);
-	return { rule, reload: load };
+	}, [sessionId, version]);
+	const reload = useCallback(() => setVersion((v) => v + 1), []);
+	return { rule, reload };
 };
 
 /** The centre's website and the privacy text of the department concerned. */
@@ -77,7 +78,6 @@ const TeamCentreLinks = ({
 	const [centre, setCentre] = useState<AgencyDataInterface | null>(null);
 	const agencyId = agency?.id;
 	useEffect(() => {
-		setCentre(null);
 		if (agencyId === undefined) return;
 		let abandoned = false;
 		void apiGetAgencyById(agencyId).then((loaded) => {
@@ -105,7 +105,13 @@ const TeamCentreLinks = ({
 			{centre && topic?.id !== undefined && (
 				<DepartmentLegalSection
 					agency={centre}
-					topic={{ id: topic.id, name: topic.name ?? '' } as any}
+					// SAFETY: DepartmentLegalSection reads only the id and name.
+					topic={
+						{
+							id: topic.id,
+							name: topic.name ?? ''
+						} as TopicsDataInterface
+					}
 					variant="modal"
 				/>
 			)}
@@ -149,7 +155,7 @@ export const AcceptanceAccessNotice = ({
 		} catch {
 			return; // The hook reports it; the shown rule stays as it was.
 		}
-		await reload();
+		reload();
 	};
 
 	const alwaysAsk = preference
@@ -191,12 +197,9 @@ export const AcceptanceAccessNotice = ({
 				</span>
 			</div>
 			{ruleKey && (
-				<p
-					className="messageItem__systemNotificationDescription"
-					role="status"
-				>
+				<output className="messageItem__systemNotificationDescription caseHandoverAccess__rule">
 					{t(`caseHandover.acceptedAccess.${ruleKey}`)}
-				</p>
+				</output>
 			)}
 			{ruleKey === 'askBeforeAccess' && rule.someAccessWithoutAsking && (
 				<p className="messageItem__systemNotificationDescription">
