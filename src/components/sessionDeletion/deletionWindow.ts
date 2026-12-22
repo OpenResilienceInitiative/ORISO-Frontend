@@ -1,7 +1,7 @@
 /**
  * ORISO-Frontend#2974, ADR-049 D1: how long a deleted chat or account stays
  * readable, and how ORISO says so. The window is configured on the server
- * (1 minute to 30 days); the text names it the way it is set: under an hour
+ * (immediately to 30 days); the text names it the way it is set: under an hour
  * or with part of an hour "in 1 Minute" / "in 90 Minuten", otherwise
  * "nach 48 Stunden" or "nach 14 Tagen" (text sheet, rule 2). It never
  * promises more time than the server gives.
@@ -24,8 +24,9 @@ const ISO_DURATION =
 
 /**
  * An ISO-8601 duration as the server stores it (`P14D`, `PT48H`, `PT1M`,
- * `P1DT12H`) in milliseconds. Null for anything else, an empty value or zero,
- * so a missing setting never turns into a made-up window.
+ * `P1DT12H`) in milliseconds; `PT0S` is 0, "immediately" (UserService#1991).
+ * Null for anything else or an empty value, so a missing setting never turns
+ * into a made-up window.
  */
 export const parseIsoDuration = (
 	value: string | null | undefined
@@ -40,14 +41,18 @@ export const parseIsoDuration = (
 		Number(hours ?? 0) * HOUR_MS +
 		Number(minutes ?? 0) * MINUTE_MS +
 		Number(seconds ?? 0) * 1000;
-	return ms > 0 ? ms : null;
+	return ms;
 };
 
-/** "in 5 Minuten", "nach 48 Stunden", "nach 14 Tagen". */
+/** "in 30 Sekunden", "in 5 Minuten", "nach 48 Stunden", "nach 14 Tagen". */
 export const deletionWindowPhrase = (
 	windowMs: number,
 	translate: Translate
 ): string => {
+	if (windowMs < HOUR_MS && windowMs % MINUTE_MS !== 0) {
+		const count = Math.max(1, Math.floor(windowMs / 1000));
+		return translate('sessionDeletion.window.seconds', { count });
+	}
 	if (windowMs % HOUR_MS !== 0) {
 		const count = Math.max(1, Math.ceil(windowMs / MINUTE_MS));
 		return translate('sessionDeletion.window.minutes', { count });

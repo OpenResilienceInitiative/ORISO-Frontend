@@ -9988,6 +9988,8 @@
 	},
 	"sessionDeletion": {
 		"window": {
+			"seconds_one": "{{count}} saniye içinde",
+			"seconds_other": "{{count}} saniye içinde",
 			"minutes_one": "{{count}} dakika içinde",
 			"minutes_other": "{{count}} dakika içinde",
 			"hours_one": "{{count}} saat sonra",
@@ -10020,6 +10022,7 @@
 			"menu": "Sohbeti sil",
 			"title": "Bu sohbet silinsin mi?",
 			"text": "Sohbet {{window}} kalıcı olarak silinir; o zamana kadar bunu geri alabilirsiniz.",
+			"textNow": "Sohbet hemen kalıcı olarak silinir. Bu işlem geri alınamaz.",
 			"cancel": "İptal",
 			"confirm": "Sohbeti sil",
 			"failedTitle": "Sohbet silinemedi.",
@@ -10033,6 +10036,7 @@
 			"menu": "Sohbet çemberini sil",
 			"title": "Bu sohbet çemberi silinsin mi?",
 			"text": "Gelecek tüm randevular hemen iptal edilir ve çemberdeki herkese e-posta gönderilir. Sohbet arşivde okunabilir kalır ve {{window}} kalıcı olarak silinir. Bu işlem geri alınamaz.",
+			"textNow": "Gelecek tüm randevular hemen iptal edilir ve çemberdeki herkese e-posta gönderilir. Sohbet hemen kalıcı olarak silinir. Bu işlem geri alınamaz.",
 			"confirm": "Çemberi sil",
 			"failedTitle": "Sohbet çemberi silinemedi."
 		},

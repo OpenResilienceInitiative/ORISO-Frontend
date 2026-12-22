@@ -9,7 +9,7 @@ export interface DeleteChatDialogProps {
 	open: boolean;
 	/** `circle`: the owner deletes a Gesprächskreis (#2730); no undo. */
 	kind?: 'chat' | 'circle';
-	/** The configured read window; null names no number. */
+	/** The configured read window; 0 is immediately, null names no number. */
 	windowMs: number | null;
 	busy?: boolean;
 	onConfirm: () => void;
@@ -53,9 +53,11 @@ export const DeleteChatDialog = ({
 			bottomSheet={phone}
 			icon={<TrashIcon aria-hidden="true" focusable="false" />}
 			title={translate(`${texts}.title`)}
-			description={translate(`${texts}.text`, {
-				window: period
-			})}
+			description={
+				windowMs === 0
+					? translate(`${texts}.textNow`)
+					: translate(`${texts}.text`, { window: period })
+			}
 			actions={[
 				{
 					label: translate('sessionDeletion.deleteChat.cancel'),

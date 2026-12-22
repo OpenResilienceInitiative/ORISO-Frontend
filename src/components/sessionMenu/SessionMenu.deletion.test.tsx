@@ -530,10 +530,33 @@ describe('SessionMenu: the owner deletes a Gesprächskreis (#2730)', () => {
 		await waitFor(() =>
 			expect(dispatchSessions).toHaveBeenCalledWith({
 				type: 'REMOVE_SESSIONS',
-				ids: ['!room-7:example.test']
+				ids: ['!room-7:example.test'],
+				isGroup: true
 			})
 		);
 		expect(apiDeleteSessionAndUser).not.toHaveBeenCalled();
+	});
+
+	it('takes a circle without a room off the list as a group, not a session with the same id', async () => {
+		vi.mocked(apiDeleteGroupChat).mockResolvedValue(undefined);
+		render(
+			<Menu
+				session={{
+					...circle,
+					item: { ...circle.item, matrixRoomId: undefined }
+				}}
+			/>
+		);
+		fireEvent.click(entry('sessionDeletion.deleteCircle.menu'));
+		await screen.findByTestId('delete-chat-dialog');
+		fireEvent.click(screen.getByTestId('delete-chat-confirm'));
+		await waitFor(() =>
+			expect(dispatchSessions).toHaveBeenCalledWith({
+				type: 'REMOVE_SESSIONS',
+				ids: [42],
+				isGroup: true
+			})
+		);
 	});
 
 	it('keeps the circle and reports a failed deletion', async () => {

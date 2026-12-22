@@ -1014,7 +1014,9 @@ export const SessionMenu = (props: SessionMenuProps) => {
 				// It moved to the archive: out of this list, out of the view.
 				sessionsDispatch({
 					type: REMOVE_SESSIONS,
-					ids: roomId ? [roomId] : [chatId]
+					ids: roomId ? [roomId] : [chatId],
+					// Without it a number means a session, not a group.
+					isGroup: true
 				});
 				// Another chat may be open by now; that one stays.
 				if (openChatIdRef.current === chatId)

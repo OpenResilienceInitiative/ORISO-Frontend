@@ -10,6 +10,7 @@ import {
 } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 import { apiPutDearchive } from '../../api/apiPutDearchive';
+import { DeleteChatDialog } from './DeleteChatDialog';
 import { PendingDeletionNotice } from './PendingDeletionNotice';
 import {
 	DeletionLockedComposerNotice,
@@ -279,5 +280,26 @@ describe('a deleted Gesprächskreis (#2730)', () => {
 			screen.getByText('sessionDeletion.counsellor.readOnly')
 		).toBeTruthy();
 		expect(screen.queryByTestId('deletion-undo')).toBeNull();
+	});
+});
+
+describe('DeleteChatDialog with a very short window (UserService#1991)', () => {
+	const dialog = (kind: 'chat' | 'circle', windowMs: number) =>
+		render(
+			<DeleteChatDialog
+				open
+				kind={kind}
+				windowMs={windowMs}
+				onConfirm={vi.fn()}
+				onCancel={vi.fn()}
+			/>
+		);
+
+	it.each([
+		['chat', 'sessionDeletion.deleteChat.textNow'],
+		['circle', 'sessionDeletion.deleteCircle.textNow']
+	] as const)('promises no time to read for a %s at zero', (kind, text) => {
+		dialog(kind, 0);
+		expect(screen.getByText(text)).toBeTruthy();
 	});
 });
