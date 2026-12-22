@@ -7,6 +7,10 @@ import { EmailContent } from '../kit/emailTemplate';
 import { EmailId } from './emailCatalogue';
 import { selfHelpAppointmentContent } from './selfHelpAppointments';
 
+/** Lead-in for a URL spelled out under a button, for mail clients that break the button. */
+const copyLinkHint =
+	'If the button does not work, copy this link into your browser:';
+
 const footer = {
 	offeredBy: '{{platformName}} is a service provided by {{orgName}}.',
 	links: [
@@ -347,6 +351,29 @@ export const en: Record<EmailId, EmailContent> = {
 		footer
 	},
 
+	'addon-nachricht': {
+		// Subject, body and the button label are an add-on's, checked and
+		// filled in by UserService (contract oriso-addon/v1, notifications);
+		// only the frame around them is this kit's. The URL is spelled out
+		// under the button too: survey invitations must show the whole link
+		// (delphi, DigiSucht Nachbefragung). Unlike the free-text invite it reaches
+		// advice seekers and counsellors as an ordinary service mail: it shares
+		// the new-message switch and carries the unsubscribe link.
+		subject: '{{subject}}',
+		preheader: '{{preheader}}',
+		headline: '{{subject}}',
+		paragraphs: [],
+		authoredBody: { html: '{{bodyHtml}}', text: '{{bodyText}}' },
+		cta: {
+			label: '{{actionLabel}}',
+			href: '{{actionUrl}}',
+			fallbackHint: copyLinkHint
+		},
+		// The promise covers chat messages, not what an add-on such as a survey collects.
+		withoutAssurance: true,
+		footer
+	},
+
 	'konto-einrichten': {
 		subject: 'Set up access to {{platformName}}',
 		preheader: 'Choose your own password.',
@@ -452,8 +479,7 @@ export const en: Record<EmailId, EmailContent> = {
 		cta: {
 			label: 'Open contract',
 			href: '{{dpaUrl}}',
-			fallbackHint:
-				'If the button does not work, copy this link into your browser:'
+			fallbackHint: copyLinkHint
 		},
 		footnote:
 			'Without confirmation of the contract documents, counselling stays blocked for this organisation.',

@@ -13,6 +13,7 @@ import {
 	EmailDataNotice,
 	EmailFooterContent,
 	emailAssurance,
+	emailCardEnd,
 	emailAuthoredProse,
 	emailCallToAction,
 	emailCodePanel,
@@ -118,6 +119,7 @@ type EmailAssuranceContent =
 			/** Closing fine print inside the card. */
 			assurance: string;
 			assuranceSlot?: never;
+			withoutAssurance?: never;
 	  }
 	| {
 			assurance?: never;
@@ -127,6 +129,13 @@ type EmailAssuranceContent =
 			 * Pairs with `actionSlot`.
 			 */
 			assuranceSlot: string;
+			withoutAssurance?: never;
+	  }
+	| {
+			assurance?: never;
+			assuranceSlot?: never;
+			/** No fine print: the encryption promise is not true of its subject. */
+			withoutAssurance: true;
 	  };
 
 export type EmailContent = EmailContentBase & EmailAssuranceContent;
@@ -168,9 +177,11 @@ export const renderEmailHtml = (
 			: content.dataNotice
 				? emailDataNotice(content.dataNotice)
 				: '') +
-		(content.assuranceSlot !== undefined
-			? content.assuranceSlot
-			: emailAssurance(content.assurance));
+		(content.withoutAssurance
+			? emailCardEnd()
+			: content.assuranceSlot !== undefined
+				? content.assuranceSlot
+				: emailAssurance(content.assurance));
 
 	const body = emailShell(
 		emailHeaderBar(brand) +
@@ -260,10 +271,11 @@ export const renderEmailText = (
 	lines.push(
 		// A slot carries its own rule, like the HTML row it stands for, so a
 		// mail without the fine print keeps no orphan divider either.
-		...(content.assuranceSlot !== undefined
-			? [content.assuranceSlot]
-			: ['-'.repeat(RULE_WIDTH), content.assurance]),
-		'',
+		...(content.withoutAssurance
+			? ['-'.repeat(RULE_WIDTH)]
+			: content.assuranceSlot !== undefined
+				? [content.assuranceSlot, '']
+				: ['-'.repeat(RULE_WIDTH), content.assurance, '']),
 		brand.orgName,
 		brand.orgAddress,
 		brand.contactLine,

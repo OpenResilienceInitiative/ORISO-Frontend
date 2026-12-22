@@ -105,6 +105,10 @@
           "source": "586d89586dd890f4",
           "target": "c96025f23b75acfe"
         },
+        "addon-nachricht": {
+          "source": "37e54bee34fd2312",
+          "target": "88c2fec31edbc157"
+        },
         "konto-einrichten": {
           "source": "abf64760a194d644",
           "target": "3438f8b31a1baa7f"
@@ -270,6 +274,10 @@
         "mitteilung-beratung": {
           "source": "586d89586dd890f4",
           "target": "2991c1e7162a703b"
+        },
+        "addon-nachricht": {
+          "source": "37e54bee34fd2312",
+          "target": "c29d12c5602a36f1"
         },
         "konto-einrichten": {
           "source": "abf64760a194d644",
@@ -437,6 +445,10 @@
           "source": "586d89586dd890f4",
           "target": "f4aae5ad65a395f1"
         },
+        "addon-nachricht": {
+          "source": "37e54bee34fd2312",
+          "target": "8cc11c04666a4720"
+        },
         "konto-einrichten": {
           "source": "abf64760a194d644",
           "target": "6325f2dfa69e208b"
@@ -602,6 +614,10 @@
         "mitteilung-beratung": {
           "source": "586d89586dd890f4",
           "target": "dd3c6cd418311eb8"
+        },
+        "addon-nachricht": {
+          "source": "37e54bee34fd2312",
+          "target": "0d2ea2e5e39f2f69"
         },
         "konto-einrichten": {
           "source": "abf64760a194d644",
@@ -769,6 +785,10 @@
           "source": "586d89586dd890f4",
           "target": "4fe03c7ed9945a4a"
         },
+        "addon-nachricht": {
+          "source": "37e54bee34fd2312",
+          "target": "791b8c0a423b3f6e"
+        },
         "konto-einrichten": {
           "source": "abf64760a194d644",
           "target": "569c9dbc5c5ceb40"
@@ -934,6 +954,10 @@
         "mitteilung-beratung": {
           "source": "586d89586dd890f4",
           "target": "02e1bc244b346b08"
+        },
+        "addon-nachricht": {
+          "source": "37e54bee34fd2312",
+          "target": "794907258ea113d1"
         },
         "konto-einrichten": {
           "source": "abf64760a194d644",

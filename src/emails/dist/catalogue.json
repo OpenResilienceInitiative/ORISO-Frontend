@@ -1351,6 +1351,61 @@
         }
       }
     },
+    "addon-nachricht": {
+      "audience": "asker",
+      "class": "service",
+      "unsubscribable": true,
+      "placeholders": [
+        "{{subject}}",
+        "{{preheader}}",
+        "{{logoHeaderClass}}",
+        "{{logoWordmarkClass}}",
+        "{{bodyHtml}}",
+        "{{actionUrl}}",
+        "{{actionLabel}}",
+        "{{settingsUrl}}",
+        "{{privacyUrl}}",
+        "{{imprintUrl}}",
+        "{{unsubscribeUrl}}"
+      ],
+      "tones": {
+        "de-sie": {
+          "lang": "de",
+          "subject": "{{subject}}",
+          "preheader": "{{preheader}}"
+        },
+        "de-du": {
+          "lang": "de",
+          "subject": "{{subject}}",
+          "preheader": "{{preheader}}"
+        },
+        "en": {
+          "lang": "en",
+          "subject": "{{subject}}",
+          "preheader": "{{preheader}}"
+        },
+        "fr": {
+          "lang": "fr",
+          "subject": "{{subject}}",
+          "preheader": "{{preheader}}"
+        },
+        "ru": {
+          "lang": "ru",
+          "subject": "{{subject}}",
+          "preheader": "{{preheader}}"
+        },
+        "ti": {
+          "lang": "ti",
+          "subject": "{{subject}}",
+          "preheader": "{{preheader}}"
+        },
+        "tr": {
+          "lang": "tr",
+          "subject": "{{subject}}",
+          "preheader": "{{preheader}}"
+        }
+      }
+    },
     "konto-einrichten": {
       "audience": "admin",
       "class": "security",

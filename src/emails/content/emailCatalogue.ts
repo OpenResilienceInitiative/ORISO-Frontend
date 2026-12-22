@@ -42,6 +42,10 @@ export const EMAIL_IDS = [
 	// Counsellor copy of the same notice: the subject names the Träger.
 	'mitteilung-beratung',
 
+	// A notification of an add-on (ADR-034) with the add-on's own subject, text
+	// and button, in the ORISO frame. Rendered by UserService.
+	'addon-nachricht',
+
 	// Account and access (#866).
 	// Existing-account password setup (#1058/#1302), without provisioning.
 	'konto-einrichten',
@@ -272,6 +276,7 @@ export const EMAIL_LABELS: Record<EmailId, string> = {
 	'rueckmeldung': 'Rückmeldung im Fachaustausch',
 	'mitteilung': 'Mitteilung',
 	'mitteilung-beratung': 'Mitteilung für die Beratung',
+	'addon-nachricht': 'Nachricht eines Add-ons',
 	'konto-einrichten': 'Passwort für bestehendes Konto festlegen',
 	'anmeldelink': 'Anmeldelink',
 	'einmalcode': 'Einmalcode',
@@ -328,6 +333,8 @@ export const EMAIL_AUDIENCE: Record<EmailId, 'asker' | 'consultant' | 'admin'> =
 		'rueckmeldung': 'consultant',
 		'mitteilung': 'asker',
 		'mitteilung-beratung': 'consultant',
+		// Like `mitteilung` it also reaches counsellors; the copy names nobody.
+		'addon-nachricht': 'asker',
 		'konto-einrichten': 'admin',
 		'anmeldelink': 'asker',
 		'einmalcode': 'asker',
@@ -387,6 +394,7 @@ export const EMAIL_CLASS: Record<
 	'rueckmeldung': 'operational',
 	'mitteilung': 'service',
 	'mitteilung-beratung': 'service',
+	'addon-nachricht': 'service',
 	'konto-einrichten': 'security',
 	'anmeldelink': 'security',
 	'einmalcode': 'security',
@@ -421,6 +429,8 @@ export const emailIsUnsubscribable = (id: EmailId): boolean =>
  */
 const PLAIN_ONLY: ReadonlySet<EmailId> = new Set([
 	'einladung-freitext',
+	// Same reason: the add-on's text arrives as sanitised markup (ADR-034).
+	'addon-nachricht',
 	// UserService inserts the list rows as markup (#2500).
 	'absence-yearly-check'
 ]);
