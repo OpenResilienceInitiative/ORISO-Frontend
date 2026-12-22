@@ -33,7 +33,8 @@ export interface AcceptanceAccessNoticeProps {
 		avatarId?: string | null;
 	} | null;
 	agency?: { id?: number; name?: string; url?: string } | null;
-	topic?: { id?: number; name?: string } | null;
+	/** Older sessions carry a bare topic name, which has no legal texts. */
+	topic?: { id?: number; name?: string } | string | null;
 	/** #420 preview: the text stays, every control is omitted. */
 	readOnly?: boolean;
 	onSetupNotifications?: () => void;
@@ -102,7 +103,7 @@ const TeamCentreLinks = ({
 					)}
 				</p>
 			)}
-			{centre && topic?.id !== undefined && (
+			{centre && topic instanceof Object && topic.id !== undefined && (
 				<DepartmentLegalSection
 					agency={centre}
 					// SAFETY: DepartmentLegalSection reads only the id and name.
