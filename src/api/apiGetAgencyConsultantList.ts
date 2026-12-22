@@ -29,7 +29,8 @@ export const fetchAgencyConsultantList = async (
 	return await fetchData({
 		url: url,
 		method: FETCH_METHODS.GET,
-		responseHandling: [FETCH_ERRORS.CATCH_ALL]
+		// A 403 rejects as FORBIDDEN, so the picker can say so.
+		responseHandling: [FETCH_ERRORS.FORBIDDEN, FETCH_ERRORS.CATCH_ALL]
 	});
 };
 

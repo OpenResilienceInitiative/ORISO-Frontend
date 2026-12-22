@@ -2257,6 +2257,7 @@
 			"check": "{{name}} zusätzlich auswählen",
 			"checked": "Ausgewählt: {{value}}. Daneben klicken fügt ein.",
 			"notInChat": "nicht im Chat",
+			"forbidden": "Für diesen Chat stehen keine Erwähnungen zur Verfügung",
 			"empty": "Niemand gefunden",
 			"unavailable": "Liste konnte nicht geladen werden",
 			"loading": "Wird geladen …"

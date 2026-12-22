@@ -2229,6 +2229,7 @@
 			"check": "{{name}} kişisini de seç",
 			"checked": "Seçilen: {{value}}. Eklemek için yanına tıklayın.",
 			"notInChat": "sohbette değil",
+			"forbidden": "Bu sohbette bahsetme kullanılamıyor",
 			"empty": "Kimse bulunamadı",
 			"unavailable": "Liste yüklenemedi",
 			"loading": "Yükleniyor …"
