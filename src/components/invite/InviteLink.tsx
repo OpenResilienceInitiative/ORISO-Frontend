@@ -23,6 +23,7 @@ import {
 	redeemInviteLink,
 	RedeemInviteLinkLegacyResponse
 } from '../../api/apiRedeemInviteLink';
+import { isBotCheckFailure } from '../../api/withBotCheck';
 import { apiGetInviteLinkContext } from '../../api/apiGetInviteLinkContext';
 import { apiFinishAnonymousConversation } from '../../api/apiFinishAnonymousConversation';
 import { isConsultantAccessToken } from '../auth/consultantLoginBlock';
@@ -95,6 +96,11 @@ import {
 } from '../guestAccountMode/guestAccountMode';
 import { DirectLinkJoinConsent } from '../directLinkEntry/DirectLinkJoinConsent';
 import { directLinkRegistration } from '../directLinkEntry/directLinkRegistration';
+import { apiPatchUserData } from '../../api/apiPatchUserData';
+import {
+	askerPictureToStore,
+	keepAskerPicture
+} from '../../utils/askerSetPicture';
 import {
 	asksDirectLinkPostcode,
 	isDirectLinkPostcodeMissing
@@ -566,6 +572,13 @@ export const InviteLink = () => {
 					   counsellor has accepted and consent is given. */
 					applyRedeemSessionCredentials(data);
 					rememberInviteSession(token, data.sessionId);
+					/* ORISO-Admin#1527: a picture of the admin-chosen set is
+					   not in the User-ID; store it now that the guest is
+					   signed in. Not awaited, like the name below. */
+					void keepAskerPicture(
+						(id) => apiPatchUserData({ avatarId: id }),
+						askerPictureToStore(rolled.identity.avatar)
+					);
 					/* #2988: the alias is the login itself, exactly as
 					   redeemed — one identity, never a second display name.
 					   Not awaited: the room must not wait up to five seconds
@@ -593,7 +606,11 @@ export const InviteLink = () => {
 				}
 				const failure = getCounsellingDpaFailure(err);
 				setDpaFailure(failure);
-				setResumeFailed(err instanceof InviteSessionResumeError);
+				/* ORISO-Helm#99: nothing is wrong with the link, so offer to try again. */
+				setResumeFailed(
+					err instanceof InviteSessionResumeError ||
+						(err instanceof Response && isBotCheckFailure(err))
+				);
 				setStatus('error');
 				setErrorMessage(
 					(await accessErrorText(err, t)) ?? inviteErrorText(err, t)
@@ -632,7 +649,9 @@ export const InviteLink = () => {
 				/* The link itself failed — consumed, withdrawn, or unreachable. Retrying
 			   the name cannot fix that, so this is the unusable-invite page the
 			   on-arrival flow showed, not the room's "name not saved". */
-				setResumeFailed(false);
+				setResumeFailed(
+					err instanceof Response && isBotCheckFailure(err)
+				);
 				setErrorMessage(inviteErrorText(err, t));
 				setStatus('error');
 				throw err;
@@ -705,6 +724,12 @@ export const InviteLink = () => {
 				false,
 				tenant as any
 			);
+			/* ORISO-Admin#1527: a picture of the admin-chosen set is not in
+			   the User-ID; store it before any view reads the account. */
+			await keepAskerPicture(
+				(id) => apiPatchUserData({ avatarId: id }),
+				askerPictureToStore(identity?.avatar)
+			);
 			if (directLink && token) {
 				/* The account exists and is signed in: the own conversation
 				   with the counsellor, not a new enquiry. "Zum Chat" stays the
@@ -749,6 +774,7 @@ export const InviteLink = () => {
 		}
 	}, [
 		legacyRedeem,
+		identity,
 		username,
 		password,
 		locale,

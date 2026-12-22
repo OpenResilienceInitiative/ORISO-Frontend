@@ -1,4 +1,7 @@
 // @vitest-environment oriso-jsdom
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { runInNewContext } from 'node:vm';
 import { beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 import {
 	directLinkCallsAllowed,
@@ -385,6 +388,54 @@ describe('openDirectLinkConversation waiting on the link page (FE#2542)', () => 
 		media: { audio_enabled: true, video_enabled: false },
 		cameraSwitch: false,
 		selection: { microphone: 'mic-2' }
+	});
+
+	it('keeps the system canvas during the admitted guest reload only', async () => {
+		const html = readFileSync(resolve('src/pages/app.html'), 'utf8');
+		const head = new DOMParser().parseFromString(html, 'text/html').head;
+		const script = Array.from(head.querySelectorAll('script')).find(
+			(node) => node.textContent?.includes('data-oriso-call-entry')
+		);
+		expect(script).toBeDefined();
+		const paint = (pathname: string) => {
+			const root = document.documentElement;
+			root.removeAttribute('data-oriso-call-entry');
+			runInNewContext(script!.textContent!, {
+				document,
+				location: { pathname },
+				sessionStorage
+			});
+			return getComputedStyle(document.body).backgroundColor;
+		};
+		const style = Array.from(head.querySelectorAll('style')).find((node) =>
+			node.textContent?.includes('data-oriso-call-entry')
+		)!;
+		document.head.appendChild(style);
+		try {
+			const path = '/sessions/user/view/session/9';
+			const initial = paint(path);
+			await openDirectLinkConversation('tok', {
+				start: knocking('PENDING'),
+				waitForAdmission: async () => {
+					expect(paint(path)).toBe(initial);
+					return 'admitted';
+				},
+				redirect: vi.fn()
+			});
+			expect(paint('/sessions/user/view/session/90')).toBe(initial);
+			expect(paint(path).toLowerCase()).toBe('canvas');
+			// The tenant loader covers the body and paints the surface token.
+			expect(
+				getComputedStyle(document.body)
+					.getPropertyValue('--m3-surface')
+					.trim()
+					.toLowerCase()
+			).toBe('canvas');
+			expect(readPendingKnock()).toMatchObject({ admittedOnEntry: true });
+		} finally {
+			style.remove();
+			document.documentElement.removeAttribute('data-oriso-call-entry');
+		}
 	});
 
 	it('enters the app only once the counsellor let the person in', async () => {

@@ -1,4 +1,5 @@
 import * as React from 'react';
+import { expect, userEvent, waitFor, within } from 'storybook/test';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { LegalLinkButton } from './LegalLinkButton';
 import '../stageLayout/StageLayout.styles.scss';
@@ -54,5 +55,30 @@ export const Privacy: Story = {
 		rawLabel: 'login.legal.infoText.dataprotection',
 		url: '/datenschutz',
 		textClassName: 'stageLayout__legalLinksItem'
+	}
+};
+
+export const PrivacyOpen: Story = {
+	...Privacy,
+	play: async ({ canvas, canvasElement }) => {
+		await userEvent.click(canvas.getByRole('button'));
+		const body = within(canvasElement.ownerDocument.body);
+		const paper = await body.findByTestId('legal-modal-privacy');
+		const container = paper.parentElement!;
+		// Model the reduced space available between the mobile browser bars.
+		const previousHeight = container.style.height;
+		try {
+			container.style.height = 'min(100%, 540px)';
+			await waitFor(() => {
+				const frame = container.getBoundingClientRect();
+				const sheet = paper.getBoundingClientRect();
+				expect(sheet.top).toBeGreaterThanOrEqual(frame.top + 15);
+				expect(sheet.bottom).toBeLessThanOrEqual(frame.bottom - 15);
+				expect(body.getByTestId('m3-dialog-close')).toBeVisible();
+				expect(body.getByTestId('legal-modal-confirm')).toBeVisible();
+			});
+		} finally {
+			container.style.height = previousHeight;
+		}
 	}
 };

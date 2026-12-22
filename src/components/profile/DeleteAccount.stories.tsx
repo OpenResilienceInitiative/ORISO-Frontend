@@ -1,56 +1,103 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { expect, screen, waitFor } from 'storybook/test';
+import * as React from 'react';
+import { expect, screen, userEvent, waitFor, within } from 'storybook/test';
+import {
+	badRequest,
+	neverAnswered,
+	withAnsweredRequests
+} from '../../../.storybook/withAnsweredRequests';
+import { ModalProvider } from '../../globalState/provider/ModalProvider';
+import { ReactComponent as ProfileIcon } from '../../resources/img/icons/profil_outline.svg';
 import { DeleteAccount } from './DeleteAccount';
+import { ProfileCard } from './ProfileCard';
+import './profile.styles';
 
-/**
- * ORISO-Frontend#2974 (Frank): "Konto löschen" in "Mein Profil". The only
- * deletion that asks for the password. The dialog names the window the
- * counsellor keeps reading for, and a result dialog follows.
- */
 const meta = {
-	component: DeleteAccount
+	title: 'Organisms/Settings/Delete account',
+	component: DeleteAccount,
+	tags: ['autodocs'],
+	parameters: {
+		docs: {
+			description: {
+				component:
+					'Advice seekers only; counsellor accounts never show this card. Deletion needs the account password. The dialog names the window the counsellor can keep reading for, and a result dialog follows.'
+			}
+		}
+	},
+	decorators: [
+		(Story) => (
+			<ModalProvider>
+				<div className="profile" style={{ maxWidth: 560, padding: 16 }}>
+					<ProfileCard icon={ProfileIcon}>
+						<Story />
+					</ProfileCard>
+				</div>
+			</ModalProvider>
+		)
+	]
 } satisfies Meta<typeof DeleteAccount>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** Answers `DELETE /service/users/account` with `status`. */
-const stubAccountDeletion = (status: number) => () => {
-	const previous = globalThis.fetch;
-	globalThis.fetch = async (input: RequestInfo | URL, init?: RequestInit) =>
-		String(input instanceof Request ? input.url : input).endsWith(
-			'/service/users/account'
-		) &&
-		(
-			init?.method ?? (input instanceof Request ? input.method : 'GET')
-		).toUpperCase() === 'DELETE'
-			? new Response(null, { status })
-			: previous(input, init);
-	return () => {
-		globalThis.fetch = previous;
-	};
+const openDialog = async (canvasElement: HTMLElement) => {
+	await userEvent.click(within(canvasElement).getByRole('button'));
+	const dialog = await screen.findByRole('dialog');
+	await waitFor(() => expect(dialog).toBeVisible());
+	return within(dialog);
 };
 
-export const Confirm: Story = {
-	play: async ({ canvas, userEvent }) => {
-		await userEvent.click(canvas.getByRole('button'));
-		const dialog = await screen.findByRole('dialog');
-		await waitFor(() => expect(dialog).toBeVisible());
+type Dialog = Awaited<ReturnType<typeof openDialog>>;
+
+const confirmWithPassword = async (dialog: Dialog) => {
+	// Obvious placeholder: no real password in a story.
+	await userEvent.type(
+		dialog.getByLabelText(/passw/i),
+		'placeholder-password'
+	);
+	await userEvent.click(dialog.getByTestId('delete-account-confirm'));
+};
+
+const accepted = () => Promise.resolve(new Response(null, { status: 200 }));
+
+export const Card: Story = {
+	play: async ({ canvas }) => {
+		await expect(canvas.getByRole('button')).toBeVisible();
+	}
+};
+
+export const Confirmation: Story = {
+	play: async ({ canvasElement }) => {
+		const dialog = await openDialog(canvasElement);
 		await expect(
-			screen.getByTestId('delete-account-confirm')
+			dialog.getByTestId('delete-account-confirm')
 		).toBeDisabled();
 	}
 };
 
-export const WrongPassword: Story = {
-	beforeEach: stubAccountDeletion(400),
-	play: async ({ canvas, userEvent }) => {
-		await userEvent.click(screen.getByRole('button'));
-		const password = await screen.findByLabelText(/passw/i);
-		await userEvent.type(password, 'not-my-password');
-		await userEvent.click(screen.getByTestId('delete-account-confirm'));
+export const ConfirmationPhoneDark: Story = {
+	...Confirmation,
+	globals: { viewport: { value: 'phone390' }, scheme: 'dark' }
+};
+
+export const Busy: Story = {
+	decorators: [withAnsweredRequests('DELETE', neverAnswered)],
+	play: async ({ canvasElement }) => {
+		const dialog = await openDialog(canvasElement);
+		await confirmWithPassword(dialog);
 		await waitFor(() =>
-			expect(screen.getByLabelText(/passw/i)).toHaveAttribute(
+			expect(dialog.getByTestId('delete-account-confirm')).toBeDisabled()
+		);
+	}
+};
+
+export const WrongPassword: Story = {
+	decorators: [withAnsweredRequests('DELETE', badRequest)],
+	play: async ({ canvasElement }) => {
+		const dialog = await openDialog(canvasElement);
+		await confirmWithPassword(dialog);
+		await waitFor(() =>
+			expect(dialog.getByLabelText(/passw/i)).toHaveAttribute(
 				'aria-invalid',
 				'true'
 			)
@@ -58,22 +105,24 @@ export const WrongPassword: Story = {
 	}
 };
 
-export const Deleted: Story = {
-	beforeEach: stubAccountDeletion(200),
-	play: async ({ canvas, userEvent }) => {
-		await userEvent.click(screen.getByRole('button'));
-		await userEvent.type(await screen.findByLabelText(/passw/i), 'secret');
-		await userEvent.click(screen.getByTestId('delete-account-confirm'));
-		const done = await screen.findByTestId('delete-account-done-dialog');
-		await waitFor(() => expect(done).toBeVisible());
+export const Cancelled: Story = {
+	play: async ({ canvasElement }) => {
+		const dialog = await openDialog(canvasElement);
+		await userEvent.click(
+			dialog.getByRole('button', { name: /^(cancel|abbrechen)$/i })
+		);
+		await waitFor(() =>
+			expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+		);
 	}
 };
 
-export const ConfirmPhoneDark: Story = {
-	globals: { viewport: { value: 'phone390' }, scheme: 'dark' },
-	play: async ({ canvas, userEvent }) => {
-		await userEvent.click(screen.getByRole('button'));
-		const dialog = await screen.findByRole('dialog');
-		await waitFor(() => expect(dialog).toBeVisible());
+export const Deleted: Story = {
+	decorators: [withAnsweredRequests('DELETE', accepted)],
+	play: async ({ canvasElement }) => {
+		const dialog = await openDialog(canvasElement);
+		await confirmWithPassword(dialog);
+		const done = await screen.findByTestId('delete-account-done-dialog');
+		await waitFor(() => expect(done).toBeVisible());
 	}
 };

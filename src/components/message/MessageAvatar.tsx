@@ -17,6 +17,8 @@ export interface MessageAvatarProps {
 	outline?: boolean;
 	/** The sender's own pick, for the user's own messages (#1240). */
 	choice?: AvatarChoice | null;
+	/** See `UserAvatar`. */
+	pictureOwnerId?: string | null;
 }
 
 /**
@@ -33,7 +35,8 @@ export const MessageAvatar: React.FC<MessageAvatarProps> = ({
 	lastName,
 	size = AVATAR_SIZES.message,
 	outline = false,
-	choice
+	choice,
+	pictureOwnerId
 }) => {
 	if (isSystemNotification) {
 		return null;
@@ -51,6 +54,7 @@ export const MessageAvatar: React.FC<MessageAvatarProps> = ({
 			chatOutline
 			outline={outline}
 			choice={choice}
+			pictureOwnerId={pictureOwnerId}
 		/>
 	);
 };

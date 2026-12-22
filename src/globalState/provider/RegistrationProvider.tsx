@@ -53,6 +53,12 @@ interface SessionStorageData {
 	state?: string;
 	/** Set by a registration add-on (`registration.agency-finder`), sent with the registration. */
 	registrationRef?: string;
+	/**
+	 * A picture of the admin-chosen set the User-ID does not name
+	 * (ORISO-Admin#1527). Not part of the registration request: it is
+	 * stored on the account once it exists.
+	 */
+	avatarId?: string;
 }
 
 export interface RegistrationData extends SessionStorageData {

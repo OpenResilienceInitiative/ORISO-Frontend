@@ -54,7 +54,7 @@ export const deletionWindowPhrase = (
 		return translate('sessionDeletion.window.seconds', { count });
 	}
 	if (windowMs % HOUR_MS !== 0) {
-		const count = Math.max(1, Math.ceil(windowMs / MINUTE_MS));
+		const count = Math.max(1, Math.floor(windowMs / MINUTE_MS));
 		return translate('sessionDeletion.window.minutes', { count });
 	}
 	if (windowMs % DAY_MS === 0 && windowMs / DAY_MS >= DAYS_FROM) {
