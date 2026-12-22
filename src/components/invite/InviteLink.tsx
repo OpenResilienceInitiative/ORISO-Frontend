@@ -3,6 +3,7 @@ import React, {
 	useCallback,
 	useContext,
 	useEffect,
+	useLayoutEffect,
 	useMemo,
 	useRef,
 	useState
@@ -349,7 +350,8 @@ export const InviteLink = () => {
 		overCallEntry: boolean;
 	} | null>(null);
 	const statusRef = useRef(status);
-	useEffect(() => {
+	/* Layout effect: current as soon as the entry room can be clicked. */
+	useLayoutEffect(() => {
 		statusRef.current = status;
 	}, [status]);
 	const askJoinConsent = useCallback(
