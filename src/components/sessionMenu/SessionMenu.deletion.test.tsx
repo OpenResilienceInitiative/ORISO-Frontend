@@ -383,7 +383,48 @@ describe('SessionMenu: a registered advice seeker deletes a chat (FE#2974)', () 
 		await screen.findByTestId('delete-chat-dialog');
 		await act(async () => finish());
 		expect(screen.getByTestId('delete-chat-dialog')).toBeTruthy();
+		// The reload belongs to the first chat and would show it over this one.
+		expect(reload).not.toHaveBeenCalled();
 	});
+
+	it.each([
+		['the menu stays mounted', false],
+		['the view mounts anew for each chat', true]
+	])(
+		'sends no second request after leaving the chat and coming back: %s',
+		async (_case, remount) => {
+			let finish!: () => void;
+			vi.mocked(apiDeleteSessionAndUser).mockReturnValueOnce(
+				new Promise<void>((resolve) => {
+					finish = resolve;
+				}) as any
+			);
+			const other = {
+				...baseSession,
+				item: { ...baseSession.item, id: 8 }
+			};
+			const key = (visit: string) => (remount ? visit : 'menu');
+			const view = render(<Menu key={key('first')} userData={seeker} />);
+			fireEvent.click(entry('sessionDeletion.deleteChat.menu'));
+			fireEvent.click(await screen.findByTestId('delete-chat-confirm'));
+
+			view.rerender(
+				<Menu key={key('other')} userData={seeker} session={other} />
+			);
+			view.rerender(<Menu key={key('back')} userData={seeker} />);
+			fireEvent.click(entry('sessionDeletion.deleteChat.menu'));
+			const confirm = await screen.findByTestId('delete-chat-confirm');
+			expect((confirm as HTMLButtonElement).disabled).toBe(true);
+			fireEvent.click(confirm);
+			expect(apiDeleteSessionAndUser).toHaveBeenCalledOnce();
+
+			await act(async () => finish());
+			await waitFor(() =>
+				expect(screen.queryByTestId('delete-chat-dialog')).toBeNull()
+			);
+			expect(reload).toHaveBeenCalledOnce();
+		}
+	);
 
 	it('stays open and sends one request while the deletion runs', async () => {
 		let finish!: () => void;
