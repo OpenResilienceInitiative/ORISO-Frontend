@@ -8433,6 +8433,17 @@
 		}
 	},
 	"counselling": {
+		"legalTexts": {
+			"blocked": {
+				"title": "Counselling centre currently blocked",
+				"text": "This counselling centre is temporarily blocked because of a legal and data protection reset. It will accept new enquiries again once it has published its own legal texts. Please choose another counselling centre or try again later. Counselling that has already begun continues."
+			},
+			"counsellor": {
+				"title": "Your counselling centre is blocked for new enquiries",
+				"text": "Blocked because of a legal and data protection reset: {{centres}}. Advice seekers will see the counselling centre again once its own privacy policy, imprint and consent text are published. Please contact your administrator. Counselling that has already begun continues.",
+				"partlyText": "Blocked for some topics: {{centres}}. Published legal texts are still missing there."
+			}
+		},
 		"dpa": {
 			"restricted": {
 				"title": "New counselling is currently restricted",

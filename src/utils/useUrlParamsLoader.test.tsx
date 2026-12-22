@@ -12,12 +12,21 @@ vi.mock('lottie-react', () => ({ default: () => null }));
 
 const mocks = vi.hoisted(() => ({
 	apiGetAgencyById: vi.fn(),
-	apiGetConsultingType: vi.fn()
+	apiGetConsultingType: vi.fn(),
+	apiGetConsultant: vi.fn(),
+	apiGetTopicById: vi.fn()
 }));
 
 vi.mock('../api', () => ({
 	apiGetAgencyById: mocks.apiGetAgencyById,
 	apiGetConsultingType: mocks.apiGetConsultingType
+}));
+
+vi.mock('../api/apiGetConsultant', () => ({
+	apiGetConsultant: mocks.apiGetConsultant
+}));
+vi.mock('../api/apiGetTopicId', () => ({
+	apiGetTopicById: mocks.apiGetTopicById
 }));
 
 vi.mock('../hooks/useAppConfig', () => ({
@@ -70,5 +79,56 @@ describe('agency from the link', () => {
 		await waitFor(() => expect(result.current.loaded).toBe(true));
 		expect(mocks.apiGetAgencyById).not.toHaveBeenCalled();
 		expect(result.current.agency).toBeNull();
+	});
+});
+
+describe('a centre without its own published legal texts (#3068)', () => {
+	it('is not opened by its link, and is named for the notice', async () => {
+		const blocked = { ...AGENCY, legalTextsMissing: true };
+		mocks.apiGetAgencyById.mockResolvedValue(blocked);
+		const { result } = loadAt('?aid=2');
+
+		await waitFor(() => expect(result.current.loaded).toBe(true));
+		expect(result.current.agency).toBeNull();
+		expect(result.current.legallyBlockedAgency).toEqual(blocked);
+	});
+
+	it.each([
+		[17, true],
+		[18, false]
+	])('blocks the link by topic (%s: %s)', async (topicId, isBlocked) => {
+		mocks.apiGetTopicById.mockResolvedValue({ id: topicId });
+		mocks.apiGetAgencyById.mockResolvedValue({
+			...AGENCY,
+			topicIds: [17, 18],
+			legallyBlockedTopicIds: [17]
+		});
+		const { result } = loadAt(`?aid=2&tid=${topicId}`);
+
+		await waitFor(() => expect(result.current.loaded).toBe(true));
+		expect(result.current.agency === null).toBe(isBlocked);
+		expect(result.current.legallyBlockedAgency === null).toBe(!isBlocked);
+	});
+
+	it("leaves a counsellor's link only the released centres", async () => {
+		const open = { ...AGENCY, id: 3 };
+		mocks.apiGetConsultant.mockResolvedValue({
+			agencies: [{ ...AGENCY, legalTextsMissing: true }, open]
+		});
+		const { result } = loadAt('?cid=abc');
+
+		await waitFor(() => expect(result.current.loaded).toBe(true));
+		expect(result.current.consultant?.agencies).toEqual([open]);
+		expect(result.current.legallyBlockedAgency).toBeNull();
+	});
+
+	it("drops a counsellor's link when every centre is blocked", async () => {
+		const blocked = { ...AGENCY, legalTextsMissing: true };
+		mocks.apiGetConsultant.mockResolvedValue({ agencies: [blocked] });
+		const { result } = loadAt('?cid=abc');
+
+		await waitFor(() => expect(result.current.loaded).toBe(true));
+		expect(result.current.consultant).toBeNull();
+		expect(result.current.legallyBlockedAgency).toEqual(blocked);
 	});
 });

@@ -12,6 +12,7 @@ import {
 import { apiGetAgencyById, apiGetConsultingType } from '../api';
 import { apiGetConsultant } from '../api/apiGetConsultant';
 import { isNumber } from './isNumber';
+import { isCentreLegallyBlocked } from './centreLegalBlock';
 import { apiGetTopicById } from '../api/apiGetTopicId';
 import { useAppConfig } from '../hooks/useAppConfig';
 import { isString } from 'lodash';
@@ -34,6 +35,8 @@ export default function useUrlParamsLoader(handleBadRequest?: () => void) {
 	const [consultingType, setConsultingType] =
 		useState<ConsultingTypeInterface | null>(null);
 	const [agency, setAgency] = useState<AgencyDataInterface | null>(null);
+	const [legallyBlockedAgency, setLegallyBlockedAgency] =
+		useState<AgencyDataInterface | null>(null);
 	const [consultant, setConsultant] =
 		useState<ConsultantDataInterface | null>(null);
 	const [loaded, setLoaded] = useState<boolean>(false);
@@ -158,7 +161,8 @@ export default function useUrlParamsLoader(handleBadRequest?: () => void) {
 				let agency: AgencyDataInterface = null,
 					consultingType: ConsultingTypeInterface = null,
 					consultant: ConsultantDataInterface = null,
-					topic: TopicsDataInterface = null;
+					topic: TopicsDataInterface = null,
+					blockedAgency: AgencyDataInterface = null;
 
 				if (agencyId !== null && isNumber(agencyId)) {
 					agency = await apiGetAgencyById(
@@ -191,15 +195,34 @@ export default function useUrlParamsLoader(handleBadRequest?: () => void) {
 					[agency, topic] = await loadTopic(agency);
 				}
 
+				// #3068: a link opens no centre that may not take new cases.
+				if (isCentreLegallyBlocked(agency, topic?.id)) {
+					blockedAgency = agency;
+					agency = null;
+				}
+
 				if (consultantId !== null) {
 					[agency, consultingType, topic, consultant] =
 						await handleConsultant(agency, consultingType, topic);
+					const open = consultant?.agencies.filter(
+						(a) => !isCentreLegallyBlocked(a, topic?.id)
+					);
+					if (open && open.length < consultant.agencies.length) {
+						if (open.length === 0) {
+							blockedAgency ??= consultant.agencies[0];
+							consultant = null;
+						} else {
+							consultant = { ...consultant, agencies: open };
+						}
+					}
 				}
 
-				const isConsultantOk = consultantId === null || !!consultant;
+				const isConsultantOk =
+					consultantId === null || !!consultant || !!blockedAgency;
 				const isConsultingTypeOk =
 					!consultingTypeSlug || !!consultingType;
-				const isAgencyOk = agencyId === null || !!agency;
+				const isAgencyOk =
+					agencyId === null || !!agency || !!blockedAgency;
 				const isTopicOk = topicIdOrName === null || !!topic;
 				if (
 					!isConsultantOk &&
@@ -221,6 +244,7 @@ export default function useUrlParamsLoader(handleBadRequest?: () => void) {
 				setConsultant(consultant);
 				setConsultingType(consultingType);
 				setAgency(agency);
+				setLegallyBlockedAgency(blockedAgency);
 				setLoaded(true);
 			} catch (error) {
 				// console.log(error);
@@ -250,6 +274,7 @@ export default function useUrlParamsLoader(handleBadRequest?: () => void) {
 
 	return {
 		agency,
+		legallyBlockedAgency,
 		consultant,
 		consultingType,
 		loaded,

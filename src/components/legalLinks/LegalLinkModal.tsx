@@ -80,15 +80,14 @@ export const LegalLinkModal = ({
 		isAgency ? topicId : null,
 		{ enabled: isAgency }
 	);
-	/* Agency-scope: the department's published document by kind, falling back
-	   to the tenant text — same rationale as `DepartmentLegalSection`'s consent
-	   variant, so a Beratungsstelle without its own text still gets the
-	   platform operator's. */
+	/* Agency-scope: only the document the centre published itself. A missing
+	   one is named as missing; the carrier's or platform's text must never
+	   stand in for it (ORISO-Frontend#3068). */
 	const agencyContent =
 		kind === 'privacy'
 			? departmentLegal?.dpp?.content
 			: departmentLegal?.imprint?.content;
-	const content = isAgency ? (agencyContent ?? tenantContent) : tenantContent;
+	const content = isAgency ? agencyContent : tenantContent;
 	const documentTitle = translate(`legal.modal.${kind}.title`);
 
 	const platformNoteFallback =

@@ -1,6 +1,7 @@
 import { reportComposerExpanded } from '../../utils/embeddedComposerFullscreen';
 import { useConversationFeatureSettings } from '../../hooks/useConversationFeatureSettings';
 import { getCounsellingDpaFailure } from '../../api/counsellingDpaFailure';
+import { CENTRE_LEGAL_BLOCK_KEY } from '../../utils/centreLegalBlock';
 import { resolveFeedbackMailIntent } from './feedbackMailIntent';
 import { markEnquiryFinalized } from '../../services/recoveryReminderState';
 import { markEnquirySentSinceSignIn } from '../../services/twoFactorRecommendationState';
@@ -265,8 +266,19 @@ const INFO_TYPES = {
 	AUDIENCE_ATTACHMENT_BLOCKED: 'AUDIENCE_ATTACHMENT_BLOCKED',
 	ENQUIRY_ROOM_UNAVAILABLE: 'ENQUIRY_ROOM_UNAVAILABLE',
 	DPA_RESTRICTED: 'DPA_RESTRICTED',
+	CENTRE_LEGALLY_BLOCKED: 'CENTRE_LEGALLY_BLOCKED',
 	DPA_UNAVAILABLE: 'DPA_UNAVAILABLE',
 	VOICE_RECORDING_ERROR: 'VOICE_RECORDING_ERROR'
+};
+
+const infoTypeOfDpaFailure = ({
+	key,
+	retryable
+}: NonNullable<ReturnType<typeof getCounsellingDpaFailure>>) => {
+	if (key === CENTRE_LEGAL_BLOCK_KEY) {
+		return INFO_TYPES.CENTRE_LEGALLY_BLOCKED;
+	}
+	return retryable ? INFO_TYPES.DPA_UNAVAILABLE : INFO_TYPES.DPA_RESTRICTED;
 };
 
 export interface MessageSubmitInterfaceComponentProps {
@@ -1689,9 +1701,7 @@ export const MessageSubmitInterfaceComponent = ({
 					const failure = getCounsellingDpaFailure(error);
 					setActiveInfo(
 						failure
-							? failure.retryable
-								? INFO_TYPES.DPA_UNAVAILABLE
-								: INFO_TYPES.DPA_RESTRICTED
+							? infoTypeOfDpaFailure(failure)
 							: INFO_TYPES.MESSAGE_SEND_ERROR
 					);
 					apiPostError({
@@ -2082,15 +2092,12 @@ export const MessageSubmitInterfaceComponent = ({
 						setIsRequestInProgress(false);
 						const dpaFailure = getCounsellingDpaFailure(error);
 						if (dpaFailure) {
-							setActiveInfo(
-								dpaFailure.retryable
-									? INFO_TYPES.DPA_UNAVAILABLE
-									: INFO_TYPES.DPA_RESTRICTED
-							);
+							setActiveInfo(infoTypeOfDpaFailure(dpaFailure));
 							return;
 						}
 						setActiveInfo((info) =>
 							info === INFO_TYPES.DPA_RESTRICTED ||
+							info === INFO_TYPES.CENTRE_LEGALLY_BLOCKED ||
 							info === INFO_TYPES.DPA_UNAVAILABLE
 								? ''
 								: info
@@ -2860,12 +2867,15 @@ export const MessageSubmitInterfaceComponent = ({
 			};
 		} else if (
 			activeInfo === INFO_TYPES.DPA_RESTRICTED ||
+			activeInfo === INFO_TYPES.CENTRE_LEGALLY_BLOCKED ||
 			activeInfo === INFO_TYPES.DPA_UNAVAILABLE
 		) {
 			const key =
 				activeInfo === INFO_TYPES.DPA_RESTRICTED
 					? 'counselling.dpa.restricted'
-					: 'counselling.dpa.unavailable';
+					: activeInfo === INFO_TYPES.CENTRE_LEGALLY_BLOCKED
+						? CENTRE_LEGAL_BLOCK_KEY
+						: 'counselling.dpa.unavailable';
 			infoData = {
 				isInfo: false,
 				infoHeadline: translate(`${key}.title`),
