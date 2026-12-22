@@ -18,12 +18,12 @@ import {
 } from '@mui/material';
 import {
 	isRedeemInviteLinkSessionResponse,
-	isBotCheckFailure,
 	isPausedInvite,
 	isTakenGuestName,
 	redeemInviteLink,
 	RedeemInviteLinkLegacyResponse
 } from '../../api/apiRedeemInviteLink';
+import { isBotCheckFailure } from '../../api/withBotCheck';
 import { apiGetInviteLinkContext } from '../../api/apiGetInviteLinkContext';
 import { apiFinishAnonymousConversation } from '../../api/apiFinishAnonymousConversation';
 import { isConsultantAccessToken } from '../auth/consultantLoginBlock';

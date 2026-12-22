@@ -1,11 +1,8 @@
 // @vitest-environment oriso-jsdom
 import { createHash } from 'node:crypto';
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
-import {
-	isBotCheckFailure,
-	isTakenGuestName,
-	redeemInviteLink
-} from './apiRedeemInviteLink';
+import { isTakenGuestName, redeemInviteLink } from './apiRedeemInviteLink';
+import { isBotCheckFailure } from './withBotCheck';
 
 afterEach(() => {
 	vi.unstubAllGlobals();
