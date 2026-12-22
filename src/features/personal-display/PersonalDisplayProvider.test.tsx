@@ -205,6 +205,37 @@ describe('personal display in the authenticated app', () => {
 		expect(screen.getByText('none')).toBeTruthy();
 	});
 
+	it('follows the device when a live chat guest enters the chat, until the saved choice is read', () => {
+		query.matches = true;
+		const SchemeProbe = () => (
+			<output>{usePersonalDisplay().scheme ?? 'none'}</output>
+		);
+		const startApp = () =>
+			render(
+				<UserDataContext.Provider
+					value={
+						{ userData: null } as unknown as React.ContextType<
+							typeof UserDataContext
+						>
+					}
+				>
+					<PersonalDisplayProvider>
+						<SchemeProbe />
+					</PersonalDisplayProvider>
+				</UserDataContext.Provider>
+			);
+		// app.html marks that load on its first frame.
+		const root = document.documentElement;
+		root.setAttribute('data-oriso-device-scheme-load', '');
+		startApp();
+		expect(screen.getByText('dark')).toBeTruthy();
+		cleanup();
+
+		root.removeAttribute('data-oriso-device-scheme-load');
+		startApp();
+		expect(screen.getByText('none')).toBeTruthy();
+	});
+
 	it('keeps a running setting when local storage is blocked and drops it on account change', async () => {
 		vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
 			throw new Error('blocked');

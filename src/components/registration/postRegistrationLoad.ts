@@ -13,3 +13,23 @@ export const isPostRegistrationLoad = () => {
 		return false;
 	}
 };
+
+// A full page load into the app that opens, like a registration's, before the
+// account's saved scheme is read: a live chat guest entering the chat. Holds
+// the path of that load. app.html reads and drops it on the next page load
+// and, on that path only, marks the document with DEVICE_SCHEME_LOAD_MARKER.
+export const DEVICE_SCHEME_LOAD_KEY = 'oriso.deviceSchemeLoad';
+export const DEVICE_SCHEME_LOAD_MARKER = 'data-oriso-device-scheme-load';
+
+export const markDeviceSchemeLoad = (path: string) => {
+	try {
+		sessionStorage.setItem(DEVICE_SCHEME_LOAD_KEY, path);
+	} catch {
+		// Storage blocked: the page follows the app's scheme as before.
+	}
+};
+
+/** True when this page load keeps the device scheme until the saved one is read. */
+export const opensInDeviceScheme = () =>
+	isPostRegistrationLoad() ||
+	document.documentElement.hasAttribute(DEVICE_SCHEME_LOAD_MARKER);
