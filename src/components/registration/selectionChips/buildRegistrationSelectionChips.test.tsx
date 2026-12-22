@@ -35,6 +35,24 @@ describe('buildRegistrationSelectionChips', () => {
 		]);
 	});
 
+	it('offers no ✕ for a topic the link forces (FE#2926)', () => {
+		expect(
+			summary(
+				buildRegistrationSelectionChips({
+					...handlers(),
+					onClearTopic: undefined,
+					topicLabel: 'Trauerberatung'
+				})
+			)
+		).toEqual([
+			{
+				key: 'topic',
+				label: 'Trauerberatung',
+				deleteAriaLabel: undefined
+			}
+		]);
+	});
+
 	it('postcode step: topic and a complete postcode only', () => {
 		const partial = buildRegistrationSelectionChips({
 			...handlers(),

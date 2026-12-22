@@ -70,8 +70,13 @@ const installHttpBoundary = (
 			if (url.pathname === '/service/topic/public') {
 				return Response.json([
 					{ id: 7, name: 'Social counselling' },
-					{ id: 9, name: 'Family counselling' }
+					{ id: 9, name: 'Family counselling' },
+					{ id: 11, name: 'Migration' }
 				]);
+			}
+			// FE#2926: no active centre offers "Migration".
+			if (url.pathname === '/service/agencies/topics/available') {
+				return Response.json([7, 9]);
 			}
 			if (url.pathname === '/service/agencies/by-tenant') {
 				return Response.json([
@@ -238,6 +243,34 @@ const openFailure: Story['play'] = async ({ args }) => {
 };
 
 export const Ready: Story = {};
+
+/**
+ * Frank, 11 Dec 2026 (FE#2926): only topics with an active centre are on
+ * offer. "Migration" is in the catalogue, but no active centre offers it.
+ */
+export const OnlyTopicsWithActiveCentre: Story = {
+	play: async ({ args, userEvent }) => {
+		const view = within(document.body);
+		const catalogue = catalogues[args.locale];
+		await view.findByRole('radio', { name: 'Existing centre' });
+		await userEvent.click(
+			view.getByRole('combobox', {
+				name: catalogue.profile.data.register.consultingTypeSelect.label
+			})
+		);
+		const family = await view.findByRole('option', {
+			name: 'Family counselling'
+		});
+		// The list opens with a short animation.
+		await waitFor(() => expect(family).toBeVisible());
+		await expect(
+			view.getByRole('option', { name: 'Social counselling' })
+		).toBeVisible();
+		await expect(
+			view.queryByRole('option', { name: 'Migration' })
+		).toBeNull();
+	}
+};
 
 /** "Beratung anfragen" slid the centre's consent up; the request waits for it. */
 export const ConsentStep: Story = {

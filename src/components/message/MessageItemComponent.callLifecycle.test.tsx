@@ -2,6 +2,7 @@
 import * as React from 'react';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
+import { apiEndCircle } from '../../api/apiCallState';
 import { MessageItemComponent } from './MessageItemComponent';
 import { MessageContextShell } from './messageStoryShell';
 import {
@@ -22,7 +23,8 @@ vi.mock('../../services/CallManager', () => ({
 }));
 vi.mock('../../api/apiCallState', () => ({
 	apiCallState: vi.fn(() => new Promise(() => {})),
-	apiCallStateRead: vi.fn(() => new Promise(() => {}))
+	apiCallStateRead: vi.fn(() => new Promise(() => {})),
+	apiEndCircle: vi.fn()
 }));
 vi.mock('lottie-react', () => ({ default: () => null }));
 vi.mock('lottie-web', () => ({ default: { loadAnimation: () => ({}) } }));
@@ -107,6 +109,7 @@ describe('the durable call action in an actual message row', () => {
 			);
 			expect(callManagerSpies.joinExistingCall).toHaveBeenCalledTimes(1);
 			expect(callManagerSpies.startCall).not.toHaveBeenCalled();
+			expect(apiEndCircle).not.toHaveBeenCalled();
 		}
 	);
 

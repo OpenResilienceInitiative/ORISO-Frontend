@@ -1171,6 +1171,7 @@
 					"cardOpenAria": "ሰላምታን ሕግታት ዝርርብን ንምንባብ ነታ ሰዓት ግልብጣ",
 					"cardPage": "{{current}} ካብ {{total}}",
 					"cardPrev": "ዝሓለፈ ገጽ",
+					"dialRemaining": "ዝተረፈ ግዜ",
 					"etaDay": "ኣብ ሓደ መዓልቲ",
 					"etaDays": "ኣብ {{count}} መዓልታት",
 					"etaHour": "ኣብ ሓደ ሰዓት",
@@ -1190,14 +1191,17 @@
 					"netiquetteLabel": "ሕጊ ዝርርብ · ሕጊ {{no}}",
 					"netiquetteTitle": "ሕግታት ዝርርብ",
 					"overdueCaption": "እቲ ምጽባይ ቁሩብ ዘሕፍር ይኸውን ኣሎ …",
-					"overdueHeadline": "እቲ ጉጅለ ቀረባ ግዜ ክጅምር እዩ።",
-					"overdueSubtitle": "ኣወሃሃዲ ነቲ ጉጅለ ቀረባ ግዜ ክኸፍቶ እዩ — በጃኻ ቁሩብ ተጸበ።",
+					"overdueHeadline": "ንኣወሃሃዲ ንጽበ ኣለና።",
+					"overdueSubtitle": "ኣወሃሃዲ ነታ ጉጅለ ይኸፍታ።",
+					"delayHeadline": "እቲ ምጅማር ይድንጒ ኣሎ።",
+					"extendedDelayHeadline": "እታ ጉጅለ ገና ተዓጽያ ኣላ።",
+					"extendedDelaySubtitle": "መዓስ ከም ዝጅምር ገና ኣይተፈልጠን።",
+					"sinceScheduledStart": "ካብቲ ዝተመደበ ግዜ",
 					"subtitle": "ኣብ ሓደ ቁጽሪ ጠውቕ — ብድሕሪኡ ሰላምታን ሕግታት ዝርርብን ኣለዉ።",
 					"subtitleCard": "ነታ ሰዓት ጠውቓ፣ ብድሕሪኣ ሰላምታን ሕግታት ዝርርብን።",
 					"subtitleStill": "ሰላምታን ሕግታት ዝርርብን ኣብ ትሕቲ እቶም ቁጽርታት ኣለዉ።",
 					"timerAriaFuture": "ክሳብ መጀመርታ — መዓልታት: {{days}}፣ ሰዓታት: {{hours}}፣ ደቓይቕ: {{minutes}}፣ ካልኢታት: {{seconds}}",
 					"timerAriaOverdue": "ካብቲ እተመደበ መጀመርታ — ደቓይቕ: {{minutes}}፣ ካልኢታት: {{seconds}}",
-					"toggleLabel": "ምንቅስቓስ ኣጥፍእ",
 					"unitDays": "መዓልታት",
 					"unitHours": "ሰዓታት",
 					"unitMinutes": "ደቓይቕ",
@@ -1381,6 +1385,9 @@
 			"removeModerator": "{{name}} ኣወግድ",
 			"saveLabel": "ምቑጣብ",
 			"settingsSubtitle": "ሕጂ ናይ እንቋዕ ደሓን መጻእኩም ጽሑፍ፡ ቅርጺ፡ ሕግታት፡ ግዜያዊ ክፍተትን እቲ ክቢ ብቐንዱ ዝካየደሉ ቋንቋን ኣስተኻኽሉ።",
+			"stillNeeded": "ዝተረፈ",
+			"scheduleHeading": "መደብን ተሳትፎን",
+			"rulesHeading": "እንቋዕ ብደሓን መጻእኩምን ሕግታትን",
 			"settingsTitle": "ቅጥዕታት ናይቲ ክቢ ዝርርብ",
 			"subtitle": "ብኣማኸርቲ ዝምራሕ",
 			"selectModerator": "{{name}} ምረጽ",
@@ -1417,7 +1424,6 @@
 			"join": "ተጸንበር",
 			"more": "ተወሳኺ ፍለጥ",
 			"moreTitle": "እቲ ጉጅለ ከመይ ይኸይድ",
-			"motionOff": "ምንቅስቓስ ኣጥፍእ",
 			"openHeadline": "እቲ ጉጅለ ጀሚሩ።",
 			"noTimeHeadline": "እቲ ጉጅለ ኣወሃሃዲ ምስ ከፈቶ ይጅምር።",
 			"moreOpen": "ኣወሃሃዲ ነቲ ጉጅለ ከፊቱዎ። ብ„ተጸንበር“ ኣብቲ ዝርርብ ትኣትዉ።",
@@ -2297,6 +2303,7 @@
 		"systemNotification": "መፍለጢ ሲስተም",
 		"systemNotificationTitle": "መፍለጢ ሲስተም",
 		"userLeftChat": "እቲ ተጠቃሚ ካብቲ ቻት ወጺኡ",
+		"personLeftChat": "{{name}} ካብቲ ቻት ወጺኡ",
 		"consultantLeftChat": "እቲ ኣማኻሪ ካብቲ ቻት ወጺኡ",
 		"youEndedChat": "ነቲ ቻት ኣብቂዕኩሞ",
 		"chatEnded": "እቲ ቻት ተዛዚሙ",
@@ -4265,6 +4272,16 @@
 			},
 			"temporary": {
 				"join": "ተጸምበር",
+				"consent": "በጃኹም ፖሊሲ ምስጢራውነት ከም ዘንበብኩም ኣረጋግጹ።",
+				"missing": "በጃኹም መለለዪ ተጠቃሚኹም መርምሩ።",
+				"ready": "ከም ጋሻ ንምጽንባር ድሉዋት ኢኹም",
+				"signingIn": "ኣብ መስርሕ ምእታው…",
+				"sending": "ሕቶኹም ይለኣኽ ኣሎ።",
+				"waiting": "ንፍቓድ ምእታው ተጸበዩ",
+				"admission": "ኣካየድቲ ጉጅለ ከእትዉኹም እዮም።",
+				"retry": "ደጊምኩም ፈትኑ",
+				"failed": "ምእታው ኣይተኻእለን።",
+				"returnLater": "ደሓር ክትምለሱ ትደልዩ?",
 				"joinGroup": "ናብ ጉጅለ ተጸምበር",
 				"incompleteLink": "እዚ መእተዊ መላግቦ ዘይተዛዘመ ስለዝኾነ፡ ብዘይ ኣካውንት ምጽንባር ኣይከኣልን እዩ። በጃኹም ብኣካውንት ተመዝገቡ ወይ ሓድሽ መላግቦ ሕተቱ።",
 				"toggleOff": "ኣካውንት ፍጠር",
@@ -4342,6 +4359,9 @@
 		},
 		"registering": "ምዝገባ ይካየድ ኣሎ…",
 		"handover": {
+			"confirmConsent": "በጃኹም ኣብ ላዕሊ ፍቓድኩም ሃቡ።",
+			"almost": "ዳርጋ ተወዲኡ!",
+			"speak": "በጃኹም ሓደ ሓጺር ቃል ተዛረቡ።",
 			"badge": "ተመዝጊብኩም",
 			"headline": "ተዛዚሙ።",
 			"subline": "ቀጺሉ እዚ ይኸውን፤",
@@ -4363,6 +4383,9 @@
 				}
 			},
 			"status": {
+				"incomplete": "ሓበሬታ ይጎድል",
+				"waiting": "ንፍቓድ ምእታው ተጸበዩ",
+				"retry": "በጃኹም ደጊምኩም ፈትኑ",
 				"preparing": "ናይ ምኽሪ ክፍሊ ኢንክሪፕት ይግበር ኣሎ …",
 				"verifying": "ምጽራይ፤ ሰብ ድዩ ቦት …",
 				"queued": "ኣብ ቀረባ ተራኹም እዩ …",
@@ -7960,7 +7983,8 @@
 				"label": "መለለዪ ተጠቃሚኻ",
 				"temporary": "እዚ መእተዊ ነዚ ዝርርብ ጥራይ እዩ። ድሕሪኡ ምስ ኩሎም መልእኽትታት፣ እንተበዝሐ ድሕሪ 48 ሰዓታት ንድምስሶ። ተራኹም ክሳብ ዝበጽሕ ኣብዚ መስኮት ጽንሑ።",
 				"reroll": "ደጊምካ ፈትን",
-				"continue": "ናብ መጸበዪ ክፍሊ"
+				"continue": "ናብ መጸበዪ ክፍሊ",
+				"nameRequired": "በጃኹም ስም ኣእትዉ።"
 			},
 			"waiting": {
 				"headline": "ቀሪቡ እዩ።",
@@ -7982,7 +8006,12 @@
 				"decline": "ዘይምስምማዕን ካብ ቻት ምውጻእን",
 				"declineConfirm": "ብሓቂ ደው ኣቢልኩም ክትዓጽውዎ ትደልዩ ዲኹም?",
 				"start": "ዝርርብ ጀምር",
-				"startStatus": "ኣማኻሪኹም ይጽበየኩም ኣሎ"
+				"startStatus": "ኣማኻሪኹም ይጽበየኩም ኣሎ",
+				"matchedTitle": "ኣማኻሪኹም ድሉው እዩ",
+				"matchedText": "ፍቓድኩም ምስ ሃብኩም ነቲ ዝርርብ ክትጅምሩ ትኽእሉ።",
+				"privacyTitle": "ፍቓድኩም",
+				"privacyText": "ሓበሬታ ብዛዕባ ውሕስነት ውልቃዊ ሓበሬታ ኣብ ጎድኒ እቲ ምልክት እትገብሩሉ ሳጹን ይርከብ።",
+				"startFailed": "እቲ ዝርርብ ክጅመር ኣይከኣለን።"
 			},
 			"closed": {
 				"headline": "ቀጥታ ቻት ሕጂ ዕጹው እዩ።",
@@ -8086,6 +8115,17 @@
 			"answerFailed": "Anruf konnte nicht angenommen werden: {{message}}"
 		},
 		"group": {
+			"moderatorAbsent": "መራሒ ካብቲ ዝርርብ ወጺኡ።",
+			"endsInSeconds": "እንተ ዘይተመሊሱ እቲ ዝርርብ ድሕሪ {{seconds}} ካልኢት ክውዳእ እዩ።",
+			"returnHint": "እንተ ዘይተመሊሱ ጻውዒት ይዛዘም። ዕላል ክፉት ይተርፍ።",
+			"returnVideo": "ምስ ቪድዮ",
+			"returnAudio": "ድምጺ ጥራይ",
+			"endCircle": "ጻውዒትን ዕላልን ንኹሉ ዛዝም",
+			"endCircleWarning": "ኩሉ ካብ ጻውዒት ክወጽእ እዩ። እቲ ዕላል ክዕጾ እዩ።",
+			"endCircleConfirm": "ሕጂ ንኹሉ ዛዝም",
+			"circleFailed": "ኣይተዓወተን። ደጊምካ ፈትን።",
+			"resumeCircle": "እንደገና ተጸንበር",
+			"dismissNotice": "ዕጾ",
 			"incomingTitle": "Eingehender Anruf",
 			"incomingDescription": "Jemand ruft an…",
 			"incomingFrom": "{{name}} ruft an…",
@@ -8166,7 +8206,20 @@
 			"lifetime": "እዚ ሊንክ ንዚ ጻውዒት ጥራይ ይሰርሕ። ስልኪ ምስ ዓጸኹም ኣይሰርሕን።",
 			"consent": "ቅድሚ ምእታው ጋሻ ብሓደ ምጥዋቕ ናይ ማእከል ምኽሪ ሓለዋ ሓበሬታን ፍቓድን የረጋግጹ።",
 			"qrHint": "ብካሜራ ሞባይል ስካን ግበሩ፡ ጻውዒት ኣብኡ ንምኽፋት።",
-			"settingsLive": "ለውጢ ብቕጽበት ኣብዚ ሊንክ ይሰርሕ፡ እኳ ተኻፊሉ እንተሎ።"
+			"settingsLive": "ለውጢ ብቕጽበት ኣብዚ ሊንክ ይሰርሕ፡ እኳ ተኻፊሉ እንተሎ።",
+			"removedFromCall": "እቲ ኣማኻሪ ካብዚ ጻውዒት ኣውጺኡኩም። ብዚ መላግቦ ደጊምኩም ክትኣትዉ ኣይትኽእሉን።",
+			"guests": {
+				"label": "ኣብቲ ጻውዒት ዘለዉ ኣጋይሽ",
+				"unnamed": "ጋሻ",
+				"remove": "ኣውጽእ",
+				"removeNamed": "{{name}} ካብቲ ጻውዒት ኣውጽእ",
+				"confirm": "{{name}} ካብቲ ጻውዒት ይውጻእ?",
+				"confirmHint": "እቲ ሰብ ብኡንብኡ ካብቲ ጻውዒት ይወጽእ፣ ብዚ መላግቦ ድማ ክምለስ ኣይክእልን።",
+				"cancel": "ሰርዝ",
+				"removing": "ይወጽእ ኣሎ …",
+				"removed": "{{name}} ካብቲ ጻውዒት ወጺኡ።",
+				"failed": "{{name}} ከነውጽኦ ኣይከኣልናን። በጃኹም ደጊምኩም ፈትኑ።"
+			}
 		},
 		"knock": {
 			"region": "ዝጽበዩ ዘለዉ ሰባት",
@@ -8680,8 +8733,8 @@
 			},
 			"error": {
 				"status": "ምጽንባር ኣይሰለጠን",
-				"title": "ምጽንባር ኣይሰለጠን",
-				"text": "በጃኹም እንደገና ፈትኑ።"
+				"title": "ምርኻብ ኣይተኻእለን",
+				"text": "በጃኹም ኣብቲ ዝርርብ ንምጽንባር እንደገና ፈትኑ።"
 			},
 			"cancel": "ሰርዝ",
 			"retry": "እንደገና ፈትን",

@@ -1197,6 +1197,7 @@
 					"cardOpenAria": "Retourner l’horloge pour lire le mot de bienvenue et la nétiquette",
 					"cardPage": "{{current}} sur {{total}}",
 					"cardPrev": "Page précédente",
+					"dialRemaining": "Début dans",
 					"etaDay": "dans 1 jour",
 					"etaDays": "dans {{count}} jours",
 					"etaHour": "dans 1 heure",
@@ -1216,14 +1217,17 @@
 					"netiquetteLabel": "Nétiquette · règle {{no}}",
 					"netiquetteTitle": "Nétiquette",
 					"overdueCaption": "L'attente devient un peu gênante …",
-					"overdueHeadline": "Le groupe commence dans un instant.",
-					"overdueSubtitle": "La modération va ouvrir le groupe — merci de patienter encore un peu.",
+					"overdueHeadline": "En attente de la modération.",
+					"overdueSubtitle": "La modération ouvre le groupe.",
+					"delayHeadline": "Le début est retardé.",
+					"extendedDelayHeadline": "Le groupe est encore fermé.",
+					"extendedDelaySubtitle": "La nouvelle heure de début reste à préciser.",
+					"sinceScheduledStart": "Depuis le début prévu",
 					"subtitle": "Cliquez sur un chiffre — le mot de bienvenue et la nétiquette vous attendent derrière.",
 					"subtitleCard": "Touchez l’horloge, bienvenue et nétiquette au dos.",
 					"subtitleStill": "Le mot de bienvenue et la nétiquette figurent sous les chiffres.",
 					"timerAriaFuture": "Avant le début — jours : {{days}}, heures : {{hours}}, minutes : {{minutes}}, secondes : {{seconds}}",
 					"timerAriaOverdue": "Depuis le début prévu — minutes : {{minutes}}, secondes : {{seconds}}",
-					"toggleLabel": "Désactiver l'animation",
 					"unitDays": "Jours",
 					"unitHours": "Heures",
 					"unitMinutes": "minutes",
@@ -1407,6 +1411,9 @@
 			"removeModerator": "Retirer {{name}}",
 			"saveLabel": "Enregistrer",
 			"settingsSubtitle": "Adaptez maintenant le message d'accueil, le format, les règles, les intervalles et la langue dans laquelle le cercle se déroulera principalement.",
+			"stillNeeded": "À compléter",
+			"scheduleHeading": "Horaire et participation",
+			"rulesHeading": "Accueil et règles",
 			"settingsTitle": "Paramètres du cercle de parole",
 			"subtitle": "animé par des conseiller·ères",
 			"selectModerator": "Sélectionner {{name}}",
@@ -1443,7 +1450,6 @@
 			"join": "Rejoindre",
 			"more": "En savoir plus",
 			"moreTitle": "Comment se déroule le groupe",
-			"motionOff": "Désactiver l'animation",
 			"openHeadline": "Le groupe a commencé.",
 			"noTimeHeadline": "Le groupe commence dès que la modération l'ouvre.",
 			"moreOpen": "La modération a ouvert le groupe. « Rejoindre » vous amène dans la conversation.",
@@ -2323,6 +2329,7 @@
 		"systemNotification": "Notification du système",
 		"systemNotificationTitle": "Notification du système",
 		"userLeftChat": "L'utilisateur a quitté le chat",
+		"personLeftChat": "{{name}} a quitté le chat",
 		"consultantLeftChat": "La personne consultante a quitté le chat",
 		"youEndedChat": "Vous avez mis fin au chat",
 		"chatEnded": "Le chat est terminé",
@@ -4291,6 +4298,16 @@
 			},
 			"temporary": {
 				"join": "Rejoindre",
+				"consent": "Veuillez confirmer avoir pris connaissance de la politique de confidentialité.",
+				"missing": "Vérifiez votre identifiant.",
+				"ready": "Vous pouvez rejoindre le groupe en tant qu’invité.",
+				"signingIn": "Connexion en cours…",
+				"sending": "Votre demande est en cours d’envoi.",
+				"waiting": "En attente d’admission",
+				"admission": "L’équipe d’animation vous fera entrer.",
+				"retry": "Réessayer",
+				"failed": "La connexion a échoué.",
+				"returnLater": "Revenir plus tard ?",
 				"joinGroup": "Rejoindre le groupe",
 				"incompleteLink": "Ce lien d’invitation est incomplet : il n’est donc pas possible de rejoindre sans compte. Veuillez créer un compte ou demander un nouveau lien.",
 				"toggleOff": "Créer un compte",
@@ -4368,6 +4385,9 @@
 		},
 		"registering": "Inscription en cours…",
 		"handover": {
+			"confirmConsent": "Veuillez accepter ci-dessus.",
+			"almost": "Vous y êtes presque !",
+			"speak": "Dites quelques mots, s’il vous plaît.",
 			"badge": "Inscrit(e)",
 			"headline": "C'est fait.",
 			"subline": "Voici la suite :",
@@ -4389,6 +4409,9 @@
 				}
 			},
 			"status": {
+				"incomplete": "Saisie requise",
+				"waiting": "En attente d’admission",
+				"retry": "Veuillez réessayer",
 				"preparing": "Chiffrement de votre espace de consultation …",
 				"verifying": "Vérification : humain ou robot …",
 				"queued": "C'est bientôt votre tour …",
@@ -7986,7 +8009,8 @@
 				"label": "Votre identifiant",
 				"temporary": "Cet accès ne vaut que pour cette conversation. Ensuite nous le supprimons — avec tous les messages, au plus tard après 48 heures. Restez dans cette fenêtre jusqu'à votre tour.",
 				"reroll": "Relancer",
-				"continue": "Vers la salle d'attente"
+				"continue": "Vers la salle d'attente",
+				"nameRequired": "Veuillez saisir un nom."
 			},
 			"waiting": {
 				"headline": "C'est bientôt à vous.",
@@ -8008,7 +8032,12 @@
 				"decline": "Refuser et quitter le chat",
 				"declineConfirm": "Êtes-vous sûre de vouloir annuler et fermer ?",
 				"start": "Commencer la conversation",
-				"startStatus": "Votre conseillère vous attend"
+				"startStatus": "Votre conseillère vous attend",
+				"matchedTitle": "Votre conseillère est prête",
+				"matchedText": "Vous pouvez commencer la conversation après avoir donné votre accord.",
+				"privacyTitle": "Votre consentement",
+				"privacyText": "Les informations sur la confidentialité figurent à côté de la case à cocher.",
+				"startFailed": "La conversation n’a pas pu démarrer."
 			},
 			"closed": {
 				"headline": "Le chat en direct est fermé pour le moment.",
@@ -8112,6 +8141,17 @@
 			"answerFailed": "Impossible de répondre : {{message}}"
 		},
 		"group": {
+			"moderatorAbsent": "La modération a quitté l’appel.",
+			"endsInSeconds": "Sans son retour, l’appel prendra fin dans {{seconds}} s.",
+			"returnHint": "Sans retour, l’appel se termine. Le chat reste ouvert.",
+			"returnVideo": "Avec vidéo",
+			"returnAudio": "Audio seul",
+			"endCircle": "Terminer l’appel et le chat pour tous",
+			"endCircleWarning": "Tout le monde quittera l’appel. La session de chat en cours sera fermée.",
+			"endCircleConfirm": "Terminer pour tous",
+			"circleFailed": "Échec. Veuillez réessayer.",
+			"resumeCircle": "Rejoindre",
+			"dismissNotice": "Fermer",
 			"incomingTitle": "Appel entrant",
 			"incomingDescription": "Quelqu'un vous appelle…",
 			"incomingFrom": "{{name}} vous appelle…",
@@ -8192,7 +8232,20 @@
 			"lifetime": "Le lien ne vaut que pour cet appel. Il ne fonctionne plus dès que vous raccrochez.",
 			"consent": "Avant d’entrer, les invités confirment d’un geste la protection des données et le consentement du centre de conseil.",
 			"qrHint": "Scannez avec l’appareil photo d’un téléphone pour y ouvrir l’appel.",
-			"settingsLive": "Les modifications s’appliquent immédiatement à ce lien, même s’il a déjà été partagé."
+			"settingsLive": "Les modifications s’appliquent immédiatement à ce lien, même s’il a déjà été partagé.",
+			"removedFromCall": "La personne conseillère vous a retiré de cet appel. Vous ne pouvez plus le rejoindre avec ce lien.",
+			"guests": {
+				"label": "Invités dans l'appel",
+				"unnamed": "Invité",
+				"remove": "Retirer",
+				"removeNamed": "Retirer {{name}} de l'appel",
+				"confirm": "Retirer {{name}} de l'appel ?",
+				"confirmHint": "La personne quitte l'appel immédiatement et ne peut plus y revenir avec ce lien.",
+				"cancel": "Annuler",
+				"removing": "Retrait en cours …",
+				"removed": "{{name}} a été retiré de l'appel.",
+				"failed": "{{name}} n'a pas pu être retiré. Veuillez réessayer."
+			}
 		},
 		"knock": {
 			"region": "Personnes en attente",
@@ -8713,8 +8766,8 @@
 			},
 			"error": {
 				"status": "La connexion n'a pas fonctionné",
-				"title": "La connexion n'a pas fonctionné",
-				"text": "Veuillez réessayer."
+				"title": "La connexion a échoué",
+				"text": "Veuillez réessayer de rejoindre la conversation."
 			},
 			"cancel": "Annuler",
 			"retry": "Réessayer",

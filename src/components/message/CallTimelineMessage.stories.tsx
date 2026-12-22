@@ -1,3 +1,4 @@
+import { useCallback, useMemo, useState } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
 import { CallTimelineMessage } from './CallTimelineMessage';
@@ -336,5 +337,61 @@ export const EndedTopicFromTopicList: Story = {
 	play: async ({ canvas }) => {
 		await waitFor(() => expect(canvas.getByText(/· Debt$/)).toBeVisible());
 		expect(canvas.queryByText(/· Schulden$/)).toBeNull();
+	}
+};
+
+/** The actual running call message renders the moderator controls after reconciliation. */
+const circle = mockActiveSessionGroup();
+export const ModeratorReturn: Story = {
+	parameters: {
+		activeSession: {
+			...circle,
+			item: {
+				...circle.item,
+				topic: 'Allgemeine Sozialberatung',
+				modality: 'SELF_HELP'
+			}
+		}
+	},
+	render: function ReturnInChat() {
+		const [deadline] = useState(() => Date.now() + 60000);
+		const [ended, setEnded] = useState(false);
+		const call = useMemo(
+			() => ({
+				...meta.args.call,
+				state: ended ? ('ended' as const) : ('running' as const),
+				startedAt: startedMinutesAgo(),
+				present: meta.args.call.participants
+			}),
+			[ended]
+		);
+		const loadState = useCallback(
+			async () => ({
+				...call,
+				canResumeAsModerator: !ended,
+				moderatorReconnectDeadline: deadline
+			}),
+			[call, deadline, ended]
+		);
+		return (
+			<CallTimelineMessage
+				call={call}
+				loadState={loadState}
+				onJoin={async () => 'joined'}
+				endCircle={async () => {
+					setEnded(true);
+				}}
+			/>
+		);
+	},
+	play: async ({ canvasElement }) => {
+		const page = within(canvasElement.ownerDocument.body);
+		const region = await page.findByRole('region', {
+			name: /Wieder beitreten|Rejoin/i
+		});
+		await expect(within(region).getByRole('timer')).toBeVisible();
+		await expect(
+			page.getByRole('button', { name: /Nur Audio|Audio only/i })
+		).toBeVisible();
 	}
 };

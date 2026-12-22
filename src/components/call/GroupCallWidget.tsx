@@ -1,3 +1,4 @@
+import { CircleCallNotice } from './CircleCallNotice';
 /**
  * GroupCallWidget - Multi-participant group video calls using Element Call
  * Element Call is a production-ready group calling solution built on Matrix and LiveKit
@@ -18,6 +19,7 @@ import { ClientEvent, type Room, RoomStateEvent } from 'matrix-js-sdk';
 import { MatrixRTCSessionEvent } from 'matrix-js-sdk/lib/matrixrtc/MatrixRTCSession';
 import { callManager, CallData } from '../../services/CallManager';
 import { CallShareForCall } from './share/CallShareForCall';
+import { mediaRoomOf } from './share/callGuests';
 import { apiCreateCallShareLink } from '../../api/apiCallShareLink';
 import {
 	deliverJoinMedia,
@@ -426,6 +428,11 @@ export const GroupCallWidget: React.FC = () => {
 				t('calls.share.guestCallTitle')
 			)
 		: null;
+	const noticeSource =
+		callData?.guestStateSourceRoomId ??
+		(conversationParams?.callType === 'circle'
+			? callData?.signalRoomId
+			: undefined);
 	const hostContextPending =
 		!!conversationRoomId && conversationSettledFor !== conversationRoomId;
 	/*
@@ -1543,7 +1550,9 @@ export const GroupCallWidget: React.FC = () => {
 
 	return (
 		<>
-			{!isFullscreen && !isMobileView && !isDocked && (
+			{/* Once the frame is mounted, the desktop call is a movable
+			    window. Keep the exposed conversation interactive. */}
+			{!isFullscreen && !isMobileView && !elementCallUrl && (
 				<div className="call-modal-backdrop" aria-hidden="true" />
 			)}
 			{/* A second call rings above everything and says what it ends. */}
@@ -1563,6 +1572,7 @@ export const GroupCallWidget: React.FC = () => {
 			{isDocked && callStartedAt !== null && (
 				<DockedCall
 					party={dockParty}
+					isCircle={conversationParams?.callType === 'circle'}
 					isGroup={!!callData.isGroup}
 					startedAt={callStartedAt}
 					isMuted={!shownDevices.audio_enabled}
@@ -1627,6 +1637,18 @@ export const GroupCallWidget: React.FC = () => {
 					{elementCallUrl && (
 						<>
 							<div className="element-call-drag-handle" />
+							{callStarted &&
+								callData?.isVideo &&
+								noticeSource &&
+								callData.callId &&
+								callRoomId && (
+									<CircleCallNotice
+										key={callData.callId}
+										callId={callData.callId}
+										sourceRoomId={noticeSource}
+										callRoomId={callRoomId}
+									/>
+								)}
 							{/*
 							 * Call design S2: with host chrome the call shows
 							 * these in its own header; drawn here they covered it
@@ -1729,6 +1751,8 @@ export const GroupCallWidget: React.FC = () => {
 												shareLinkCall.sourceRoomId
 											}
 											callId={shareLinkCall.callId}
+											mediaRoomId={mediaRoomOf(callData)}
+											clientGeneration={clientGeneration}
 											layout={
 												isMobileView
 													? 'phone'

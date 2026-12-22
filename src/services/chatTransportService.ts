@@ -769,6 +769,11 @@ class ChatTransportService {
 		return client.isInitialSyncComplete?.() ? 'leave' : null;
 	}
 
+	/** This user's Matrix id on the current client; `null` without one. */
+	public getMyMatrixUserId(): string | null {
+		return getMatrixClientService()?.getClient?.()?.getUserId?.() ?? null;
+	}
+
 	/**
 	 * True only while the first sync is still running and has not stored this
 	 * room yet (FE#2694): a list card then says "loading" instead of calling

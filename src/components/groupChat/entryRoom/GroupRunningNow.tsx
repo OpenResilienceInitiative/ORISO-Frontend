@@ -93,8 +93,7 @@ export const GroupRunningNow = ({
 			UNIT[key]
 		);
 	const sinceLabel = t('groupChat.entry.running.since', 'Läuft seit');
-	/* The tiles are the clock's still form: "Animation abschalten" and the
-	   OS setting both get them (Frank, 2026-10-28). */
+	/* Show static tiles when the system requests reduced motion. */
 	const prefersReducedMotion = useMediaQuery(
 		'(prefers-reduced-motion: reduce)'
 	);
