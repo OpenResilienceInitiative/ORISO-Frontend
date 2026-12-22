@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { expect, within } from 'storybook/test';
+import { expect, waitFor, within } from 'storybook/test';
 import { CentreLegalBlockPopUp } from './CentreLegalBlockPopUp';
 
 const meta = {
@@ -25,6 +25,7 @@ export const Blocked: Story = {
 		const popUp = await within(canvasElement.ownerDocument.body).findByRole(
 			'alert'
 		);
-		await expect(popUp).toBeVisible();
+		// It fades in.
+		await waitFor(() => expect(popUp).toBeVisible());
 	}
 };
