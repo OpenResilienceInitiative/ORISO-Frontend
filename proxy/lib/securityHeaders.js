@@ -44,7 +44,8 @@ const securityHeaders = (previewOriginsSetting) => {
 			res.setHeader('X-Frame-Options', 'SAMEORIGIN');
 		}
 		res.setHeader('X-Content-Type-Options', 'nosniff');
-		res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+		// Match the app.html fallback from the first response, including invite links.
+		res.setHeader('Referrer-Policy', 'same-origin');
 		next();
 	};
 };

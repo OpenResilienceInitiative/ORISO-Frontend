@@ -70,11 +70,7 @@ const startServer = async (t, setting) => {
 
 const assertCommon = ({ headers }, label) => {
 	assert.equal(headers['x-content-type-options'], 'nosniff', label);
-	assert.equal(
-		headers['referrer-policy'],
-		'strict-origin-when-cross-origin',
-		label
-	);
+	assert.equal(headers['referrer-policy'], 'same-origin', label);
 };
 
 const assertSameOriginOnly = (response, label) => {
@@ -93,6 +89,7 @@ test('pages, assets and API replies are same-origin only', async (t) => {
 		['/', 200],
 		['/login', 200],
 		['/login', 200, 'HEAD'],
+		['/?gcid=42', 200, 'HEAD'],
 		['/theme-demo', 200],
 		['/config.js', 200],
 		['/static/a.js', 200],
