@@ -2114,6 +2114,13 @@ export const MessageItemComponent = ({
 	const senderIsAssignedConsultant = assignedConsultantMatrixUserId
 		? userId === assignedConsultantMatrixUserId
 		: !activeSession?.isGroup;
+	// ORISO-UserService#1049: message senders are Matrix ids; the picture is
+	// stored per account, which the session only names for its counsellor.
+	const senderPictureOwnerId =
+		assignedConsultantMatrixUserId &&
+		userId === assignedConsultantMatrixUserId
+			? activeSession?.consultant?.id
+			: undefined;
 	const askerIncomingConsultantName =
 		!isMyMessage && isAskerViewer && !isUserMessage()
 			? resolveIncomingConsultantNameForAsker({
@@ -3397,6 +3404,9 @@ export const MessageItemComponent = ({
 				}
 				firstName={ownAuthor?.firstName}
 				lastName={ownAuthor?.lastName}
+				pictureOwnerId={
+					ownAuthor ? userData?.userId : senderPictureOwnerId
+				}
 				choice={
 					ownAuthor
 						? counsellorChoiceOf(chosenAvatarOf(userData))
@@ -3638,6 +3648,9 @@ export const MessageItemComponent = ({
 											userId={userId}
 											username={username}
 											choice={incomingAvatarChoice}
+											pictureOwnerId={
+												senderPictureOwnerId
+											}
 											displayName={
 												resolvedIncomingDisplayName
 											}

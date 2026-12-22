@@ -1561,6 +1561,7 @@ export const SessionListItemComponent = ({
 					chosenAvatarOf(activeSession.consultant)
 				)}
 				avatarDisplayName={activeSession.consultant?.displayName}
+				pictureOwnerId={activeSession.consultant?.id}
 				size={AVATAR_SIZES.session}
 				ring={false}
 			/>
@@ -2394,6 +2395,9 @@ export const SessionListItemComponent = ({
 									)}
 									avatarDisplayName={
 										activeSession.consultant?.displayName
+									}
+									pictureOwnerId={
+										activeSession.consultant?.id
 									}
 									size="48px"
 									ring={false}
