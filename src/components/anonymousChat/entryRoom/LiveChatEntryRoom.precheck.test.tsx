@@ -164,6 +164,35 @@ describe('LiveChatEntryRoom — who is live, before anything is created', () => 
 		);
 	});
 
+	it('keeps the name read-only when only the landing tenant allows typing', async () => {
+		vi.mocked(apiGetConsultantAvailability).mockResolvedValue(live(1));
+		vi.mocked(apiGetPublicTenantById).mockResolvedValue({
+			...accountPolicyTenant(),
+			id: 7
+		});
+		render(
+			<TenantContext.Provider
+				value={{
+					tenant: accountPolicyTenant({
+						featureDisplayNameEditableLiveChatEnabled: true
+					}),
+					setTenant: vi.fn(),
+					updateTenantSettings: vi.fn()
+				}}
+			>
+				<LiveChatEntryRoom
+					invite={{ tenantId: 7, topicId: 3, redeem }}
+				/>
+			</TenantContext.Provider>
+		);
+		await flush();
+		expect(apiGetPublicTenantById).toHaveBeenCalledWith(7);
+		expect(screen.getByRole<HTMLInputElement>('textbox').readOnly).toBe(
+			true
+		);
+		expect(redeem).not.toHaveBeenCalled();
+	});
+
 	it('asks who is live first, with the loader, and creates nothing', async () => {
 		vi.mocked(apiGetConsultantAvailability).mockReturnValue(
 			new Promise(() => undefined)
