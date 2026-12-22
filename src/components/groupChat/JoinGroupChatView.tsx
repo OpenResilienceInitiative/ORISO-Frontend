@@ -643,14 +643,17 @@ export const JoinGroupChatView = ({
 					joinBlocked={
 						joinBlockedByBan ||
 						noAccess ||
+						Boolean(item.deletionDueAt) ||
 						bannedUsers.includes(userData.userName)
 					}
 					joinNotice={
 						callerBan === 'BANNED'
 							? translate('groupChat.removed.overlay.headline')
-							: joinRefusal
-								? translate(JOIN_REFUSAL_TEXT[joinRefusal])
-								: undefined
+							: item.deletionDueAt
+								? translate('sessionDeletion.circle.title')
+								: joinRefusal
+									? translate(JOIN_REFUSAL_TEXT[joinRefusal])
+									: undefined
 					}
 					onJoin={handleRoomJoin}
 					joinBusy={isRequestInProgress}

@@ -36,17 +36,11 @@ describe('pendingDeletionOf', () => {
 		).toEqual({ kind: 'account', dueAt: '2026-12-13T09:00:00Z' });
 	});
 
-	it('is nothing for an ordinary chat, a group or no session', () => {
+	it('is nothing for an ordinary chat or no session', () => {
 		expect(
 			pendingDeletionOf({
 				item: { deletionDueAt: null },
 				user: { deleted: false }
-			})
-		).toBeNull();
-		expect(
-			pendingDeletionOf({
-				isGroup: true,
-				item: { deletionDueAt: '2026-12-25T09:00:00Z' }
 			})
 		).toBeNull();
 		expect(pendingDeletionOf(undefined)).toBeNull();
@@ -93,5 +87,25 @@ describe('restoreRefusalOf', () => {
 		expect(restoreRefusalOf(response(500, 'ACCOUNT_DELETED'))).toBeNull();
 		expect(restoreRefusalOf(new Error('CATCH_ALL'))).toBeNull();
 		expect(restoreRefusalOf(null)).toBeNull();
+	});
+});
+
+describe('pendingDeletionOf a Gesprächskreis (#2730)', () => {
+	it('is pending once its owner deleted it, and nobody undoes that', () => {
+		const pending = pendingDeletionOf({
+			isGroup: true,
+			item: { deletionDueAt: '2099-12-25T09:00:00Z' }
+		});
+		expect(pending).toEqual({
+			kind: 'circle',
+			dueAt: '2099-12-25T09:00:00Z'
+		});
+		expect(canUndoDeletion(pending)).toBe(false);
+	});
+
+	it('is not pending for any other group chat', () => {
+		expect(
+			pendingDeletionOf({ isGroup: true, item: { deletionDueAt: null } })
+		).toBeNull();
 	});
 });

@@ -4392,14 +4392,16 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 							<EncryptionBanner />
 						</div>
 					)}
-					{pendingDeletion && isConsultantUser && (
-						<PendingDeletionNotice
-							pending={pendingDeletion}
-							name={resolveAssignedAskerDisplayName(
-								activeSession.user
-							)}
-						/>
-					)}
+					{pendingDeletion &&
+						(isConsultantUser ||
+							pendingDeletion.kind === 'circle') && (
+							<PendingDeletionNotice
+								pending={pendingDeletion}
+								name={resolveAssignedAskerDisplayName(
+									activeSession.user
+								)}
+							/>
+						)}
 					{!blocksConversation && (untilXS || enlargedText) && (
 						<KeyBackupRecoveryNoticeSlot />
 					)}

@@ -7,6 +7,8 @@ import { deletionWindowPhrase } from './deletionWindow';
 
 export interface DeleteChatDialogProps {
 	open: boolean;
+	/** `circle`: the owner deletes a Gesprächskreis (#2730); no undo. */
+	kind?: 'chat' | 'circle';
 	/** The configured read window; null names no number. */
 	windowMs: number | null;
 	busy?: boolean;
@@ -19,10 +21,12 @@ export interface DeleteChatDialogProps {
  * chat from the chat menu. No password: the chat waits in the archive for
  * the window and the advice seeker can undo it until then. A failure closes
  * the dialog and is reported with the app's error pop-up (#2322). While the
- * request runs the dialog stays, so nobody sends it twice.
+ * request runs the dialog stays, so nobody sends it twice. The owner of a
+ * Gesprächskreis is asked in the same dialog (#2730).
  */
 export const DeleteChatDialog = ({
 	open,
+	kind = 'chat',
 	windowMs,
 	busy = false,
 	onConfirm,
@@ -31,6 +35,10 @@ export const DeleteChatDialog = ({
 	const { t: translate } = useTranslation();
 	const phone = useMediaQuery('(max-width: 599.95px)');
 	if (!open) return null;
+	const texts =
+		kind === 'circle'
+			? 'sessionDeletion.deleteCircle'
+			: 'sessionDeletion.deleteChat';
 	const period =
 		windowMs === null
 			? translate('sessionDeletion.unknownWindow')
@@ -44,8 +52,8 @@ export const DeleteChatDialog = ({
 			closeLabel={translate('app.close')}
 			bottomSheet={phone}
 			icon={<TrashIcon aria-hidden="true" focusable="false" />}
-			title={translate('sessionDeletion.deleteChat.title')}
-			description={translate('sessionDeletion.deleteChat.text', {
+			title={translate(`${texts}.title`)}
+			description={translate(`${texts}.text`, {
 				window: period
 			})}
 			actions={[
@@ -56,7 +64,7 @@ export const DeleteChatDialog = ({
 					testId: 'delete-chat-cancel'
 				},
 				{
-					label: translate('sessionDeletion.deleteChat.confirm'),
+					label: translate(`${texts}.confirm`),
 					onClick: onConfirm,
 					primary: true,
 					busy,

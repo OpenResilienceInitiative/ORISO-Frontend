@@ -10026,6 +10026,17 @@
 			"failedTitle": "Le chat n'a pas pu être supprimé.",
 			"failedText": "Veuillez réessayer."
 		},
+		"circle": {
+			"title": "Ce cercle de parole a été supprimé",
+			"readableUntil": "Tous les rendez-vous sont annulés. L'historique reste lisible jusqu'au {{dueAt}}, puis il sera définitivement supprimé."
+		},
+		"deleteCircle": {
+			"menu": "Supprimer le cercle de parole",
+			"title": "Supprimer ce cercle de parole ?",
+			"text": "Tous les rendez-vous à venir seront annulés immédiatement et tous les membres du cercle recevront un e-mail. Le chat reste lisible dans les archives et sera définitivement supprimé {{window}}. Cette action est irréversible.",
+			"confirm": "Supprimer le cercle",
+			"failedTitle": "Le cercle de parole n'a pas pu être supprimé."
+		},
 		"deleteAccount": {
 			"title": "Supprimer le compte ?",
 			"text": "Votre compte et vos chats seront définitivement supprimés {{window}} ; d'ici là, votre conseiller ou conseillère peut encore lire les chats, mais ne peut plus répondre.",

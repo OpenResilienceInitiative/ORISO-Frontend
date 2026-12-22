@@ -252,3 +252,32 @@ describe('PendingDeletionListNote', () => {
 		).toBeTruthy();
 	});
 });
+
+describe('a deleted Gesprächskreis (#2730)', () => {
+	it('says that it was deleted and until when it can be read', () => {
+		render(
+			<PendingDeletionNotice pending={{ kind: 'circle', dueAt: due }} />
+		);
+		expect(screen.getByText('sessionDeletion.circle.title')).toBeTruthy();
+		expect(
+			screen.getByText(
+				/^sessionDeletion\.circle\.readableUntil:.*25\.12\.2099/
+			)
+		).toBeTruthy();
+	});
+
+	it('is read-only for a member too, without an undo', () => {
+		render(
+			<DeletionLockedComposerNotice
+				pending={{ kind: 'circle', dueAt: due }}
+				viewer="seeker"
+				sessionId={42}
+				onUndone={vi.fn()}
+			/>
+		);
+		expect(
+			screen.getByText('sessionDeletion.counsellor.readOnly')
+		).toBeTruthy();
+		expect(screen.queryByTestId('deletion-undo')).toBeNull();
+	});
+});

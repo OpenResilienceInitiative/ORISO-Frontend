@@ -35,6 +35,7 @@ import {
 import { SESSION_LIST_TYPES } from '../session/sessionHelpers';
 import { apiPutDearchive } from '../../api';
 import { apiDeleteSessionAndUser } from '../../api/apiDeleteSessionAndUser';
+import { apiDeleteGroupChat } from '../../api/apiDeleteGroupChat';
 import { SessionMenu } from './SessionMenu';
 import { appSnackbarStack } from '../m3Snackbar/snackbarStack';
 
@@ -72,6 +73,9 @@ vi.mock('../../api', async (importOriginal) => ({
 }));
 vi.mock('../../api/apiDeleteSessionAndUser', () => ({
 	apiDeleteSessionAndUser: vi.fn()
+}));
+vi.mock('../../api/apiDeleteGroupChat', () => ({
+	apiDeleteGroupChat: vi.fn()
 }));
 vi.mock('../../api/apiGetDeletionWindows', () => ({
 	apiGetDeletionWindows: vi.fn(() =>
@@ -111,6 +115,7 @@ const seeker = {
 };
 
 const reload = vi.fn();
+const dispatchSessions = vi.fn();
 
 const Menu = ({
 	userData = counsellor,
@@ -143,7 +148,7 @@ const Menu = ({
 						value={{ consultingTypes: [{ id: 0 }] } as any}
 					>
 						<SessionsDataContext.Provider
-							value={{ dispatch: vi.fn() } as any}
+							value={{ dispatch: dispatchSessions } as any}
 						>
 							<ModalProvider>
 								<SessionMenu
@@ -168,6 +173,8 @@ beforeEach(() => {
 		() => [{ width: 100, height: 40 }] as unknown as DOMRectList
 	);
 	reload.mockReset();
+	dispatchSessions.mockReset();
+	vi.mocked(apiDeleteGroupChat).mockReset();
 	vi.mocked(apiPutDearchive).mockReset();
 	vi.mocked(apiDeleteSessionAndUser).mockReset();
 	window.matchMedia = ((query: string) => ({
@@ -414,5 +421,93 @@ describe('SessionMenu: a registered advice seeker deletes a chat (FE#2974)', () 
 		expect(
 			entries().some((t) => t.includes('sessionDeletion.deleteChat.menu'))
 		).toBe(false);
+	});
+});
+
+describe('SessionMenu: the owner deletes a Gesprächskreis (#2730)', () => {
+	const circle = {
+		...baseSession,
+		isSession: false,
+		isGroup: true,
+		item: {
+			...baseSession.item,
+			id: 42,
+			active: false,
+			conversationType: 'SELF_HELP',
+			moderators: ['co-moderator']
+		}
+	};
+	const offered = () =>
+		entries().some((t) => t.includes('sessionDeletion.deleteCircle.menu'));
+
+	it('is offered to the owner only', () => {
+		render(<Menu session={circle} />);
+		expect(offered()).toBe(true);
+		cleanup();
+		render(
+			<Menu
+				session={circle}
+				userData={{ ...counsellor, userId: 'co-moderator' }}
+			/>
+		);
+		expect(offered()).toBe(false);
+		cleanup();
+		render(<Menu session={circle} userData={seeker} />);
+		expect(offered()).toBe(false);
+	});
+
+	it('is gone once the circle is deleted', () => {
+		render(
+			<Menu
+				session={{
+					...circle,
+					item: {
+						...circle.item,
+						deletionDueAt: '2099-12-25T09:00:00Z'
+					}
+				}}
+			/>
+		);
+		expect(offered()).toBe(false);
+	});
+
+	it('asks first, names the window, then takes the circle off the list', async () => {
+		vi.mocked(apiDeleteGroupChat).mockResolvedValue(undefined);
+		render(<Menu session={circle} />);
+
+		fireEvent.click(entry('sessionDeletion.deleteCircle.menu'));
+		const dialog = await screen.findByTestId('delete-chat-dialog');
+		await waitFor(() =>
+			expect(dialog.textContent).toContain(
+				'sessionDeletion.deleteCircle.text:sessionDeletion.window.hours:2'
+			)
+		);
+		expect(apiDeleteGroupChat).not.toHaveBeenCalled();
+
+		fireEvent.click(screen.getByTestId('delete-chat-confirm'));
+		expect(apiDeleteGroupChat).toHaveBeenCalledWith(42);
+		await waitFor(() =>
+			expect(dispatchSessions).toHaveBeenCalledWith({
+				type: 'REMOVE_SESSIONS',
+				ids: ['!room-7:example.test']
+			})
+		);
+		expect(apiDeleteSessionAndUser).not.toHaveBeenCalled();
+	});
+
+	it('keeps the circle and reports a failed deletion', async () => {
+		appSnackbarStack.clear();
+		vi.mocked(apiDeleteGroupChat).mockRejectedValue(new Error('CATCH_ALL'));
+		render(<Menu session={circle} />);
+		fireEvent.click(entry('sessionDeletion.deleteCircle.menu'));
+		fireEvent.click(await screen.findByTestId('delete-chat-confirm'));
+
+		await waitFor(() =>
+			expect(appSnackbarStack.getSnapshot()[0]?.announcement).toBe(
+				'sessionDeletion.deleteCircle.failedTitle. sessionDeletion.deleteChat.failedText'
+			)
+		);
+		expect(dispatchSessions).not.toHaveBeenCalled();
+		appSnackbarStack.clear();
 	});
 });

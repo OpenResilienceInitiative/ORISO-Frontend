@@ -83,6 +83,7 @@ import {
 import { logout } from '../logout/logout';
 import { mobileListView } from '../app/navigationHandler';
 import {
+	canDeleteCircle,
 	canEditGroupChatSettings,
 	canModerateGroupChat
 } from '../groupChat/groupChatHelpers';
@@ -162,6 +163,7 @@ import {
 	restoreRefusalOf
 } from '../sessionDeletion/restoreRefusal';
 import { RestoreRefusedDialog } from '../sessionDeletion/RestoreRefusedDialog';
+import { apiDeleteGroupChat } from '../../api/apiDeleteGroupChat';
 import { DeleteChatDialog } from '../sessionDeletion/DeleteChatDialog';
 import { useSeekerDeletionWindows } from '../sessionDeletion/useDeletionWindows';
 import { ReactComponent as DeleteChatIcon } from '../../resources/img/icons/trash.svg';
@@ -807,14 +809,19 @@ export const SessionMenu = (props: SessionMenuProps) => {
 	);
 
 	// FE#2974: before the early return, so the hook order never changes.
+	// FE#2730: the owner of a Gesprächskreis deletes it, whether it runs or not.
+	const showDeleteCircleRow =
+		!isPracticing && canDeleteCircle(activeSession, userData);
 	const deletionWindows = useSeekerDeletionWindows(
-		!!hasUserAuthority(AUTHORITIES.ASKER_DEFAULT, userData) &&
-			!hasUserAuthority(AUTHORITIES.CONSULTANT_DEFAULT, userData)
+		showDeleteCircleRow ||
+			(!!hasUserAuthority(AUTHORITIES.ASKER_DEFAULT, userData) &&
+				!hasUserAuthority(AUTHORITIES.CONSULTANT_DEFAULT, userData))
 	);
 	// The chat the delete dialog was opened for. The menu stays mounted when the
 	// open chat changes; the question then goes, so it never hits another chat.
 	const [deleteChat, setDeleteChat] = useState<{
 		sessionId: number;
+		kind: 'chat' | 'circle';
 		busy: boolean;
 	} | null>(null);
 	const activeSessionId = activeSession.item?.id;
@@ -920,8 +927,8 @@ export const SessionMenu = (props: SessionMenuProps) => {
 		!ownTemporaryAccount && !isAnonymousAsker(userData);
 	// FE#2974, ADR-049 D1/D3: a registered advice seeker deletes one chat.
 	// No password: it waits in the archive and can be undone until then.
-	// Live-chat guests keep "Konto löschen" (ADR-044); group chats are
-	// stopped, not deleted.
+	// Live-chat guests keep "Konto löschen" (ADR-044); a group chat is
+	// deleted by its owner only (FE#2730).
 	const showDeleteChatRow =
 		askerCanWriteLater &&
 		!!hasUserAuthority(AUTHORITIES.ASKER_DEFAULT, userData) &&
@@ -935,18 +942,32 @@ export const SessionMenu = (props: SessionMenuProps) => {
 		activeSession.item?.id !== undefined;
 	const handleDeleteChat = () => {
 		if (!deleteChat || deleteChat.busy) return;
-		const { sessionId } = deleteChat;
+		const { sessionId, kind } = deleteChat;
 		if (sessionId !== activeSessionId) return;
+		const roomId = activeSession.item.matrixRoomId;
 		// Only this chat's dialog; another may be open by the time it is done.
 		const close = () =>
 			setDeleteChat((current) =>
 				current?.sessionId === sessionId ? null : current
 			);
-		setDeleteChat({ sessionId, busy: true });
+		setDeleteChat({ sessionId, kind, busy: true });
 		appSnackbarStack.dismiss(DELETE_CHAT_FAILED_ID);
-		apiDeleteSessionAndUser(sessionId)
+		const request =
+			kind === 'circle'
+				? apiDeleteGroupChat(sessionId)
+				: apiDeleteSessionAndUser(sessionId);
+		request
 			.then(() => {
 				close();
+				if (kind === 'circle') {
+					// It moved to the archive: out of this list, out of the view.
+					sessionsDispatch({
+						type: REMOVE_SESSIONS,
+						ids: roomId ? [roomId] : [sessionId]
+					});
+					setRedirectToSessionsList(true);
+					return;
+				}
 				// The chat comes back read-only, with its deletion date and the undo.
 				reloadActiveSession?.();
 			})
@@ -957,7 +978,9 @@ export const SessionMenu = (props: SessionMenuProps) => {
 					errorSnackbarEntry({
 						id: DELETE_CHAT_FAILED_ID,
 						title: translate(
-							'sessionDeletion.deleteChat.failedTitle'
+							kind === 'circle'
+								? 'sessionDeletion.deleteCircle.failedTitle'
+								: 'sessionDeletion.deleteChat.failedTitle'
 						),
 						text: translate(
 							'sessionDeletion.deleteChat.failedText'
@@ -1673,6 +1696,7 @@ export const SessionMenu = (props: SessionMenuProps) => {
 												return;
 											setDeleteChat({
 												sessionId: activeSessionId,
+												kind: 'chat',
 												busy: false
 											});
 										}}
@@ -1705,6 +1729,30 @@ export const SessionMenu = (props: SessionMenuProps) => {
 											props.isJoinGroupChatView
 										}
 									/>
+								)}
+
+								{showDeleteCircleRow && (
+									<button
+										type="button"
+										className="sessionMenu__item chatMenuDropdown__item"
+										onClick={() => {
+											closeMenu();
+											setDeleteChat({
+												sessionId:
+													activeSession.item.id,
+												kind: 'circle',
+												busy: false
+											});
+										}}
+										data-cy="session-menu-delete-circle"
+									>
+										<SessionMenuItemContent
+											icon={<DeleteChatIcon />}
+											title={translate(
+												'sessionDeletion.deleteCircle.menu'
+											)}
+										/>
+									</button>
 								)}
 							</ChatMenuDropdownLabelledSection>
 
@@ -2027,6 +2075,7 @@ export const SessionMenu = (props: SessionMenuProps) => {
 				onClose={() => setRestoreRefusal(null)}
 			/>
 			<DeleteChatDialog
+				kind={deleteChat?.kind}
 				open={
 					deleteChat !== null &&
 					deleteChat.sessionId === activeSessionId

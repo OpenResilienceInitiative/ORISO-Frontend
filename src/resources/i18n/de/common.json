@@ -10015,6 +10015,17 @@
 			"failedTitle": "Der Chat konnte nicht gelöscht werden.",
 			"failedText": "Bitte versuchen Sie es erneut."
 		},
+		"circle": {
+			"title": "Dieser Gesprächskreis wurde gelöscht",
+			"readableUntil": "Alle Termine sind abgesagt. Der Verlauf ist noch bis {{dueAt}} lesbar und wird danach endgültig gelöscht."
+		},
+		"deleteCircle": {
+			"menu": "Gesprächskreis löschen",
+			"title": "Diesen Gesprächskreis löschen?",
+			"text": "Alle kommenden Termine werden sofort abgesagt, und alle im Kreis bekommen eine E-Mail. Der Chat bleibt im Archiv lesbar und wird {{window}} endgültig gelöscht. Das lässt sich nicht rückgängig machen.",
+			"confirm": "Gesprächskreis löschen",
+			"failedTitle": "Der Gesprächskreis konnte nicht gelöscht werden."
+		},
 		"deleteAccount": {
 			"title": "Konto löschen?",
 			"text": "Ihr Konto und Ihre Chats werden {{window}} endgültig gelöscht; bis dahin kann Ihre Beratung die Chats noch lesen, aber nicht mehr antworten.",

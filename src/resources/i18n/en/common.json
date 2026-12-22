@@ -9940,6 +9940,17 @@
 			"failedTitle": "The chat could not be deleted.",
 			"failedText": "Please try again."
 		},
+		"circle": {
+			"title": "This conversation circle was deleted",
+			"readableUntil": "All dates are cancelled. The history can be read until {{dueAt}} and is then deleted for good."
+		},
+		"deleteCircle": {
+			"menu": "Delete conversation circle",
+			"title": "Delete this conversation circle?",
+			"text": "All upcoming dates will be cancelled at once, and everyone in the circle will get an email. The chat stays readable in the archive and will be deleted for good {{window}}. This cannot be undone.",
+			"confirm": "Delete conversation circle",
+			"failedTitle": "The conversation circle could not be deleted."
+		},
 		"deleteAccount": {
 			"title": "Delete account?",
 			"text": "Your account and your chats will be deleted for good {{window}}; until then your counsellor can still read the chats but can no longer reply.",

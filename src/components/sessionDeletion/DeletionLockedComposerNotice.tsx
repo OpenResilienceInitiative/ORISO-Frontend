@@ -96,7 +96,7 @@ export const DeletionLockedComposerNotice = ({
 		<ReadOnlyComposerNotice
 			testId="deletion-locked-notice"
 			message={
-				viewer === 'counsellor'
+				viewer === 'counsellor' || pending.kind === 'circle'
 					? translate('sessionDeletion.counsellor.readOnly')
 					: day
 						? translate('sessionDeletion.seeker.lockedNotice', {

@@ -10025,6 +10025,17 @@
 			"failedTitle": "Sohbet silinemedi.",
 			"failedText": "Lütfen tekrar deneyin."
 		},
+		"circle": {
+			"title": "Bu sohbet çemberi silindi",
+			"readableUntil": "Tüm randevular iptal edildi. Geçmiş {{dueAt}} tarihine kadar okunabilir, sonrasında kalıcı olarak silinir."
+		},
+		"deleteCircle": {
+			"menu": "Sohbet çemberini sil",
+			"title": "Bu sohbet çemberi silinsin mi?",
+			"text": "Gelecek tüm randevular hemen iptal edilir ve çemberdeki herkese e-posta gönderilir. Sohbet arşivde okunabilir kalır ve {{window}} kalıcı olarak silinir. Bu işlem geri alınamaz.",
+			"confirm": "Çemberi sil",
+			"failedTitle": "Sohbet çemberi silinemedi."
+		},
 		"deleteAccount": {
 			"title": "Hesap silinsin mi?",
 			"text": "Hesabınız ve sohbetleriniz {{window}} kalıcı olarak silinir; o zamana kadar danışmanınız sohbetleri okuyabilir ama artık yanıt veremez.",
