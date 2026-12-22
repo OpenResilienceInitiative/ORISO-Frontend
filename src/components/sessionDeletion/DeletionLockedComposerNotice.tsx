@@ -35,7 +35,7 @@ export interface DeletionLockedComposerNoticeProps {
 	viewer: 'counsellor' | 'seeker';
 	sessionId?: number;
 	/** The deletion was undone; the caller reloads the session. */
-	onUndone?: () => void;
+	onUndone?: () => void | Promise<void>;
 }
 
 /**
@@ -52,7 +52,9 @@ export const DeletionLockedComposerNotice = ({
 	onUndone
 }: DeletionLockedComposerNoticeProps) => {
 	const { t: translate, i18n } = useTranslation();
-	const [busy, setBusy] = useState(false);
+	// The chat whose undo is on its way; it stays so after the restore.
+	const [undoingId, setUndoingId] = useState<number>();
+	const busy = undoingId !== undefined && undoingId === sessionId;
 	const [now, checkTime] = useNowUntil(pending.dueAt);
 	// The chat this notice is shown for; none once it is closed. `onUndone`
 	// loads the chat it was made for, so it must not run after leaving it.
@@ -77,15 +79,19 @@ export const DeletionLockedComposerNotice = ({
 			checkTime();
 			return;
 		}
-		setBusy(true);
+		setUndoingId(sessionId);
 		appSnackbarStack.dismiss(UNDO_DELETION_FAILED_ID);
-		apiPutDearchive(sessionId, [FETCH_ERRORS.CATCH_ALL_EXCEPT_UNAUTHORIZED])
-			.then(() => {
-				setBusy(false);
-				if (openSessionId.current === sessionId) onUndone();
-			})
-			.catch(() => {
-				setBusy(false);
+		apiPutDearchive(sessionId, [
+			FETCH_ERRORS.CATCH_ALL_EXCEPT_UNAUTHORIZED
+		]).then(
+			// Restored: the undo stays busy until the reload takes this notice
+			// away. A failed reload is not a failed undo; never restore twice.
+			() => {
+				if (openSessionId.current !== sessionId) return undefined;
+				return Promise.resolve(onUndone()).catch(() => undefined);
+			},
+			() => {
+				setUndoingId(undefined);
 				appSnackbarStack.enqueue(
 					errorSnackbarEntry({
 						id: UNDO_DELETION_FAILED_ID,
@@ -98,7 +104,8 @@ export const DeletionLockedComposerNotice = ({
 						t: translate
 					})
 				);
-			});
+			}
+		);
 	};
 
 	return (

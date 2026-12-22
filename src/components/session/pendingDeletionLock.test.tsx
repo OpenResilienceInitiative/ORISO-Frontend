@@ -7,7 +7,15 @@
 import React from 'react';
 import { render, screen, cleanup, configure } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
+import {
+	afterAll,
+	afterEach,
+	beforeAll,
+	describe,
+	expect,
+	it,
+	vi
+} from 'vite-plus/test';
 import { SessionItemComponent } from './SessionItemComponent';
 import {
 	ActiveSessionContext,
@@ -191,6 +199,17 @@ const renderSession = (
 			</NotificationsContext.Provider>
 		</MemoryRouter>
 	);
+
+// The notice uses the reader's zone; the expected day must not depend on the
+// zone of the runner.
+const runnerZone = process.env.TZ;
+beforeAll(() => {
+	process.env.TZ = 'Europe/Berlin';
+});
+afterAll(() => {
+	if (runnerZone === undefined) delete process.env.TZ;
+	else process.env.TZ = runnerZone;
+});
 
 describe('SessionItemComponent — pending deletion (FE#2974)', () => {
 	afterEach(() => {

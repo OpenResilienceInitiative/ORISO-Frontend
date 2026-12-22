@@ -9936,7 +9936,7 @@
 			"toHome": "Go to the home page"
 		},
 		"liveChat": {
-			"window": "Your counsellor can still read the chat until {{dueAt}}; after that it is deleted for good."
+			"window": "Your counsellor can still read the chat after you end it; it is deleted for good {{window}}."
 		},
 		"restoreRefused": {
 			"title": "Restore not possible",

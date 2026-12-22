@@ -18,7 +18,8 @@ describe('parseIsoDuration', () => {
 		['PT1M', 60 * 1000],
 		['P1DT12H', 36 * 60 * 60 * 1000],
 		['PT90S', 90 * 1000],
-		['PT0S', 0]
+		['PT0S', 0],
+		['PT0.5S', 0]
 	])('reads %s', (value, ms) => {
 		expect(parseIsoDuration(value)).toBe(ms);
 	});

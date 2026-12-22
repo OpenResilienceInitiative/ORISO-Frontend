@@ -822,7 +822,7 @@ export const SessionMenu = (props: SessionMenuProps) => {
 	);
 	// The chat the delete dialog was opened for. The menu stays mounted when the
 	// open chat changes; the question then goes, so it never hits another chat.
-	const [deleteChatId, setDeleteChatId] = useState<number | null>(null);
+	const [deleteChatKey, setDeleteChatKey] = useState<string | null>(null);
 	// The open chat's running deletion, also one started before leaving the chat.
 	const [chatDeletion, setChatDeletion] = useState<Promise<void> | null>(
 		null
@@ -833,24 +833,33 @@ export const SessionMenu = (props: SessionMenuProps) => {
 		busy: boolean;
 	} | null>(null);
 	const activeSessionId = activeSession.item?.id;
-	const openChatIdRef = useRef(activeSessionId);
+	// Sessions and circles count their ids separately; the kind tells them apart.
+	const chatKey = (isGroup: boolean, id: number | undefined) =>
+		`${isGroup ? 'circle' : 'session'}:${id}`;
+	const openIsGroup = Boolean(activeSession.isGroup);
+	const openChatKey = chatKey(openIsGroup, activeSessionId);
+	const openChatKeyRef = useRef(openChatKey);
 	useEffect(() => {
-		openChatIdRef.current = activeSessionId;
+		openChatKeyRef.current = openChatKey;
 		setDeleteCircle((current) =>
-			current?.chatId === activeSessionId ? current : null
+			current && chatKey(true, current.chatId) === openChatKey
+				? current
+				: null
 		);
-		setDeleteChatId((current) =>
-			current === activeSessionId ? current : null
+		setDeleteChatKey((current) =>
+			current === openChatKey ? current : null
 		);
-		setChatDeletion(runningChatDeletion(activeSessionId) ?? null);
-	}, [activeSessionId]);
+		setChatDeletion(
+			(openIsGroup ? null : runningChatDeletion(activeSessionId)) ?? null
+		);
+	}, [openChatKey, openIsGroup, activeSessionId]);
 	useEffect(() => {
 		if (!chatDeletion) return;
 		// `reloadActiveSession` loads the chat it was made for, so it must not
 		// run any more once another chat is open.
 		let chatIsOpen = true;
 		const finish = () => {
-			setDeleteChatId(null);
+			setDeleteChatKey(null);
 			setChatDeletion(null);
 		};
 		chatDeletion.then(
@@ -979,10 +988,11 @@ export const SessionMenu = (props: SessionMenuProps) => {
 		!pendingDeletion &&
 		activeSession.item?.id !== undefined;
 	const handleDeleteChat = () => {
-		if (deleteChatId === null || deleteChatId !== activeSessionId) return;
-		if (chatDeletion || runningChatDeletion(deleteChatId)) return;
+		if (deleteChatKey !== openChatKey || activeSessionId === undefined)
+			return;
+		if (chatDeletion || runningChatDeletion(activeSessionId)) return;
 		appSnackbarStack.dismiss(DELETE_CHAT_FAILED_ID);
-		const request = startChatDeletion(deleteChatId);
+		const request = startChatDeletion(activeSessionId);
 		setChatDeletion(request);
 		request.catch(() => {
 			// #2322: the app's error pop-up, not a line in the dialog.
@@ -999,7 +1009,7 @@ export const SessionMenu = (props: SessionMenuProps) => {
 	const handleDeleteCircle = () => {
 		if (!deleteCircle || deleteCircle.busy) return;
 		const { chatId } = deleteCircle;
-		if (chatId !== activeSessionId) return;
+		if (chatKey(true, chatId) !== openChatKey) return;
 		const roomId = activeSession.item.matrixRoomId;
 		// Only this circle's dialog; another may be open by the time it is done.
 		const close = () =>
@@ -1019,7 +1029,7 @@ export const SessionMenu = (props: SessionMenuProps) => {
 					isGroup: true
 				});
 				// Another chat may be open by now; that one stays.
-				if (openChatIdRef.current === chatId)
+				if (openChatKeyRef.current === chatKey(true, chatId))
 					setRedirectToSessionsList(true);
 			})
 			.catch(() => {
@@ -1740,9 +1750,7 @@ export const SessionMenu = (props: SessionMenuProps) => {
 										className="sessionMenu__item chatMenuDropdown__item"
 										onClick={() => {
 											closeMenu();
-											setDeleteChatId(
-												activeSessionId ?? null
-											);
+											setDeleteChatKey(openChatKey);
 										}}
 										data-cy="session-menu-delete-chat"
 									>
@@ -2117,7 +2125,7 @@ export const SessionMenu = (props: SessionMenuProps) => {
 				onClose={() => setRestoreRefusal(null)}
 			/>
 			<DeleteChatDialog
-				open={deleteChatId !== null && deleteChatId === activeSessionId}
+				open={deleteChatKey === openChatKey}
 				windowMs={
 					activeSession.item?.conversationType === 'SELF_HELP'
 						? deletionWindows.groupChat
@@ -2125,13 +2133,13 @@ export const SessionMenu = (props: SessionMenuProps) => {
 				}
 				busy={chatDeletion !== null}
 				onConfirm={handleDeleteChat}
-				onCancel={() => setDeleteChatId(null)}
+				onCancel={() => setDeleteChatKey(null)}
 			/>
 			<DeleteChatDialog
 				kind="circle"
 				open={
 					deleteCircle !== null &&
-					deleteCircle.chatId === activeSessionId
+					chatKey(true, deleteCircle.chatId) === openChatKey
 				}
 				windowMs={deletionWindows.groupChat}
 				busy={deleteCircle?.busy}

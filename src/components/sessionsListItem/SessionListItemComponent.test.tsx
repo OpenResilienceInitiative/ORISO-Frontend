@@ -136,6 +136,7 @@ vi.mock('react-i18next', async () => {
 		.default;
 	return {
 		useTranslation: () => ({
+			i18n: { language: 'en' },
 			t: (k: string, opts?: any) => {
 				if (localeState.realEnglish) {
 					const value = k
@@ -1496,6 +1497,15 @@ describe('SessionListItemComponent: a circle that is over', () => {
 			cardProps: { upcomingAppointment: 'Fr 11. Dez 18:00' }
 		});
 		expect(mark()).toBeNull();
+	});
+
+	it('says when a deleted circle goes (#2730)', () => {
+		renderItem(
+			circle(-2 * HOUR, { deletionDueAt: '2099-12-25T09:00:00Z' })
+		);
+		expect(
+			document.querySelector('[data-cy="pending-deletion-list-note"]')
+		).not.toBeNull();
 	});
 
 	it('never marks an Interna group', () => {

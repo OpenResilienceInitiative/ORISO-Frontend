@@ -559,6 +559,24 @@ describe('SessionMenu: the owner deletes a Gesprächskreis (#2730)', () => {
 		);
 	});
 
+	it('drops the question when a session with the same id is opened', async () => {
+		const view = render(<Menu session={circle} />);
+		fireEvent.click(entry('sessionDeletion.deleteCircle.menu'));
+		await screen.findByTestId('delete-chat-dialog');
+		view.rerender(
+			<Menu
+				session={{
+					...baseSession,
+					item: { ...baseSession.item, id: circle.item.id }
+				}}
+			/>
+		);
+		await waitFor(() =>
+			expect(screen.queryByTestId('delete-chat-dialog')).toBeNull()
+		);
+		expect(apiDeleteGroupChat).not.toHaveBeenCalled();
+	});
+
 	it('keeps the circle and reports a failed deletion', async () => {
 		appSnackbarStack.clear();
 		vi.mocked(apiDeleteGroupChat).mockRejectedValue(new Error('CATCH_ALL'));

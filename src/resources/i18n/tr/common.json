@@ -10011,7 +10011,7 @@
 			"toHome": "Ana sayfaya"
 		},
 		"liveChat": {
-			"window": "Danışmanınız sohbeti {{dueAt}} tarihine kadar okuyabilir; sonrasında kalıcı olarak silinir."
+			"window": "Danışmanınız sohbeti siz bitirdikten sonra da okuyabilir; sohbet {{window}} kalıcı olarak silinir."
 		},
 		"restoreRefused": {
 			"title": "Geri yükleme mümkün değil",

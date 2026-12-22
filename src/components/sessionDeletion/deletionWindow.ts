@@ -41,7 +41,8 @@ export const parseIsoDuration = (
 		Number(hours ?? 0) * HOUR_MS +
 		Number(minutes ?? 0) * MINUTE_MS +
 		Number(seconds ?? 0) * 1000;
-	return ms;
+	// Below one second is "immediately": never round up to a second.
+	return Math.floor(ms / 1000) * 1000;
 };
 
 /** "in 30 Sekunden", "in 5 Minuten", "nach 48 Stunden", "nach 14 Tagen". */

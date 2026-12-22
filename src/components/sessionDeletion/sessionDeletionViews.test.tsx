@@ -129,6 +129,36 @@ describe('DeletionLockedComposerNotice', () => {
 		await waitFor(() => expect(onUndone).toHaveBeenCalledOnce());
 	});
 
+	it('keeps the undo busy until the chat is reloaded, and restores only once', async () => {
+		vi.mocked(apiPutDearchive).mockResolvedValue(undefined);
+		let fail: (reason: Error) => void = () => undefined;
+		const onUndone = vi.fn(
+			() =>
+				new Promise<void>((_resolve, reject) => {
+					fail = reject;
+				})
+		);
+		appSnackbarStack.clear();
+		render(
+			<DeletionLockedComposerNotice
+				pending={{ kind: 'chat', dueAt: due }}
+				viewer="seeker"
+				sessionId={7}
+				onUndone={onUndone}
+			/>
+		);
+		const button = screen.getByRole('button') as HTMLButtonElement;
+		fireEvent.click(button);
+		await waitFor(() => expect(onUndone).toHaveBeenCalledOnce());
+		expect(button.disabled).toBe(true);
+		// A failed reload is not a failed undo.
+		await act(async () => fail(new Error('reload')));
+		expect(button.disabled).toBe(true);
+		expect(appSnackbarStack.getSnapshot()).toEqual([]);
+		fireEvent.click(button);
+		expect(apiPutDearchive).toHaveBeenCalledOnce();
+	});
+
 	it.each(['closed', 'another chat'])(
 		'reloads nothing when the undo is answered after the chat was left (%s)',
 		async (left) => {

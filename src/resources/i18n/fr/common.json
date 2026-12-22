@@ -10012,7 +10012,7 @@
 			"toHome": "Vers la page d'accueil"
 		},
 		"liveChat": {
-			"window": "Votre conseiller ou conseillère peut encore lire le chat jusqu'au {{dueAt}} ; ensuite, il sera définitivement supprimé."
+			"window": "Votre conseiller ou conseillère peut encore lire le chat après que vous l'avez terminé ; il sera définitivement supprimé {{window}}."
 		},
 		"restoreRefused": {
 			"title": "Restauration impossible",
