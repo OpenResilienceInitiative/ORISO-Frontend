@@ -3,7 +3,8 @@ import { AltchaChallenge, findAltchaNumber } from './altchaSolver';
 const findInWorker = (challenge: AltchaChallenge): Promise<number | null> =>
 	new Promise((resolve, reject) => {
 		const worker = new Worker(
-			new URL('./altchaSolver.worker.ts', import.meta.url)
+			new URL('./altchaSolver.worker.ts', import.meta.url),
+			{ type: 'module' }
 		);
 		worker.onmessage = (event: MessageEvent<number | null>) => {
 			worker.terminate();
