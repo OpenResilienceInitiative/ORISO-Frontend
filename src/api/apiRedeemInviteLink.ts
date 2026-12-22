@@ -1,8 +1,7 @@
+import { isBotCheckFailure, withBotCheck } from './withBotCheck';
 import { apiUrl } from '../resources/scripts/endpoints';
 import { FETCH_METHODS } from './fetchData';
-import { apiGetAltchaChallenge } from './apiGetAltchaChallenge';
 import { getCounsellingDpaFailure } from './counsellingDpaFailure';
-import { solveAltchaChallenge } from '../utils/altcha/solveAltchaChallenge';
 import { traceHeaders } from '../utils/observability/traceparent';
 
 /** Response from POST /service/users/invitelinks/{token}/redeem (topic-based links). */
@@ -49,14 +48,6 @@ export const isPausedInvite = async (error: unknown): Promise<boolean> => {
 export const isTakenGuestName = (error: unknown): boolean =>
 	error instanceof Response && error.status === 409;
 
-/** ORISO-Helm#99: a live chat opens only with a solved, unused challenge. */
-export const isBotCheckFailure = (response: Response): boolean =>
-	response.status === 400 &&
-	response.headers.get('X-Reason') === 'BOT_CHECK_FAILED';
-
-/** A second challenge covers one that expired on a slow phone or in the background. */
-const BOT_CHECK_ATTEMPTS = 2;
-
 /**
  * The server asks for a proof of work only on live-chat links and only while
  * the check is switched on, so it is solved when the server asks for it.
@@ -70,8 +61,8 @@ export const redeemInviteLink = async (
 	userId?: string
 ): Promise<RedeemInviteLinkResponse> => {
 	const url = `${apiUrl}/service/users/invitelinks/${encodeURIComponent(token)}/redeem`;
-	const redeem = (altcha?: string) =>
-		fetch(url, {
+	const redeem = async (altcha?: string) => {
+		const response = await fetch(url, {
 			method: FETCH_METHODS.POST,
 			headers: {
 				'Content-Type': 'application/json',
@@ -82,24 +73,15 @@ export const redeemInviteLink = async (
 				? { body: JSON.stringify({ username: userId, altcha }) }
 				: {})
 		});
+		if (isBotCheckFailure(response)) throw response;
+		return response;
+	};
 
-	let response = await redeem();
-	for (
-		let attempt = 1;
-		isBotCheckFailure(response) && attempt <= BOT_CHECK_ATTEMPTS;
-		attempt++
-	) {
-		const altcha = await apiGetAltchaChallenge()
-			.then(solveAltchaChallenge)
-			.catch((): null => null);
-		if (!altcha) break;
-		response = await redeem(altcha);
-	}
+	const response = await withBotCheck(redeem);
 
 	if (!response.ok) {
 		if (
 			response.status === 409 ||
-			isBotCheckFailure(response) ||
 			getCounsellingDpaFailure(response) ||
 			(await isPausedInvite(response))
 		)
