@@ -188,7 +188,14 @@ export const SharedCallRegistrationFailure: Story = {
 		await expect(body.queryByRole('alert')).toBeNull();
 		await expect(consent).toBeChecked();
 		await userEvent.click(gate());
-		await expect(await body.findByRole('alert')).toBeVisible();
+		const secondFailure = await body.findByRole('alert');
+		// The snackbar fades in from opacity 0; judge it once it has arrived.
+		await waitFor(() =>
+			expect(
+				secondFailure.closest('[data-testid="m3-snackbar-host-item"]')
+			).toHaveStyle({ opacity: '1' })
+		);
+		await expect(secondFailure).toBeVisible();
 		await expect(consent).toBeChecked();
 	}
 };

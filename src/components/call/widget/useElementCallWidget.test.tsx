@@ -1196,8 +1196,10 @@ describe('useElementCallWidget', () => {
 	it('answers a call error and hands it to the error report (ORISO-Frontend#2926)', async () => {
 		vi.mocked(reportCallError).mockClear();
 		const onClose = vi.fn();
+		// One client for all renders: a new one restarts the hook and blanks the URL.
+		const client = createClient();
 		const { result } = renderHook(() =>
-			useElementCallWidget(createClient(), {
+			useElementCallWidget(client, {
 				roomId: CALL_ROOM,
 				isVideo: true,
 				onClose
