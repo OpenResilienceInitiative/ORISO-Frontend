@@ -32,6 +32,8 @@ import {
 	UserDataContext
 } from '../../../globalState';
 import { getCounsellingDpaNotification } from '../../../utils/counsellingDpaNotification';
+import { getCounsellingDpaFailure } from '../../../api/counsellingDpaFailure';
+import { reportCentreLegalBlock } from '../../../utils/centreLegalBlockPopUp';
 import { useGroupChatAuthorContent } from '../useGroupChatAuthorContent';
 import { getSessionNavigationPath } from '../../sessionsListItem/sessionsListItemHelpers';
 import { GroupWaitingRoom } from './GroupWaitingRoom';
@@ -289,6 +291,8 @@ const ClientGroupEntryRoom = () => {
 				);
 			})
 			.catch((error) => {
+				if (reportCentreLegalBlock(getCounsellingDpaFailure(error), t))
+					return;
 				const notice = getCounsellingDpaNotification(error, t, {
 					groupJoin: true
 				});

@@ -10,10 +10,30 @@ export const CENTRE_LEGAL_BLOCK_KEY = 'counselling.legalTexts.blocked';
 export const isCentreLegallyBlocked = (
 	agency?: Pick<
 		AgencyDataInterface,
-		'legalTextsMissing' | 'legallyBlockedTopicIds'
+		'legalTextsMissing' | 'legallyBlockedTopicIds' | 'topicIds'
 	> | null,
+	/** Not known yet: blocked when none of the centre's topics is released. */
 	topicId?: number | null
-): boolean =>
-	agency?.legalTextsMissing === true ||
-	(topicId != null &&
-		agency?.legallyBlockedTopicIds?.includes(topicId) === true);
+): boolean => {
+	if (!agency) return false;
+	if (agency.legalTextsMissing === true) return true;
+	const blocked = agency.legallyBlockedTopicIds ?? [];
+	if (topicId != null) return blocked.includes(topicId);
+	return (
+		agency.topicIds?.length > 0 &&
+		agency.topicIds.every((id) => blocked.includes(id))
+	);
+};
+
+/** The centre as a registration may offer it: with its released topics only. */
+export const withReleasedTopics = (
+	agency: AgencyDataInterface
+): AgencyDataInterface =>
+	agency.legallyBlockedTopicIds?.length > 0
+		? {
+				...agency,
+				topicIds: agency.topicIds?.filter(
+					(id) => !agency.legallyBlockedTopicIds.includes(id)
+				)
+			}
+		: agency;

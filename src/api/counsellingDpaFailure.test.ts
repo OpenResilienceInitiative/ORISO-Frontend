@@ -125,14 +125,10 @@ describe('authoritative counselling failure explanations', () => {
 			key: 'counselling.legalTexts.blocked',
 			retryable: false
 		});
+		// Reported by reportCentreLegalBlock, never by the legacy toast.
 		expect(
-			getCounsellingDpaNotification(response, (key) => key, {
-				groupJoin: true
-			})
-		).toMatchObject({
-			title: 'counselling.legalTexts.blocked.title',
-			text: 'counselling.legalTexts.blocked.text'
-		});
+			getCounsellingDpaNotification(response, (key) => key)
+		).toBeNull();
 	});
 
 	it('does not convert ordinary errors into legal failures', () => {

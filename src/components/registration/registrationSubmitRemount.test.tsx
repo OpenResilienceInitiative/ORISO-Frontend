@@ -28,6 +28,7 @@ import { GlobalComponentContext } from '../../globalState/provider/GlobalCompone
 import { UrlParamsContext } from '../../globalState/provider/UrlParamsProvider';
 import { clearRegistrationSubmitting } from './registrationSubmission';
 import { readAccountCreatedLogin } from './accountCreatedLogin';
+import { appSnackbarStack } from '../m3Snackbar/snackbarStack';
 
 /**
  * The registration request, controlled by each test. It stays in flight until a
@@ -43,7 +44,7 @@ const {
 } = vi.hoisted(() => {
 	const settle: {
 		resolve?: () => void;
-		reject?: (error: Error) => void;
+		reject?: (error: unknown) => void;
 	} = {};
 	return {
 		settle,
@@ -142,7 +143,8 @@ const registrationData = {
 
 const renderAccountStep = (
 	urlParams?: Record<string, unknown>,
-	data: Record<string, unknown> = registrationData
+	data: Record<string, unknown> = registrationData,
+	addNotification: (notification: unknown) => void = () => undefined
 ) => {
 	const screen = (
 		<AppConfigContext.Provider value={{} as any}>
@@ -150,7 +152,7 @@ const renderAccountStep = (
 				value={{ Stage: () => <div /> } as any}
 			>
 				<NotificationsContext.Provider
-					value={{ addNotification: () => undefined } as any}
+					value={{ addNotification } as any}
 				>
 					<TenantContext.Provider value={{ tenant: null } as any}>
 						<LocaleContext.Provider value={{ locale: 'de' } as any}>
@@ -388,6 +390,60 @@ describe('registration — a submit that is already in flight', () => {
 
 		await waitFor(() => expect(form()).toBeTruthy());
 		expect(handover()).toBeNull();
+	});
+});
+
+describe('registration — the centre is refused for its legal texts (#3068)', () => {
+	const refusal = () =>
+		new Response('', {
+			status: 403,
+			headers: { 'X-Reason': 'CENTRE_LEGAL_TEXTS_MISSING' }
+		});
+	const popUp = () => document.querySelector('[role="alert"]');
+	const submitAndRefuse = async () => {
+		fireEvent.click(registerButton());
+		await waitFor(() => expect(handover()).toBeTruthy());
+		await act(async () => {
+			settle.reject?.(refusal());
+			await Promise.resolve();
+		});
+		await waitFor(() => expect(form()).toBeTruthy());
+	};
+
+	afterEach(() => appSnackbarStack.clear());
+
+	it('says so in the error pop-up, each time, and never in the old toast', async () => {
+		const addNotification = vi.fn();
+		renderAccountStep(undefined, registrationData, addNotification);
+
+		await submitAndRefuse();
+		await waitFor(() =>
+			expect(popUp()?.textContent).toContain(
+				'counselling.legalTexts.blocked.title'
+			)
+		);
+
+		fireEvent.click(popUp()?.querySelector('button') as HTMLElement);
+		await waitFor(() => expect(popUp()).toBeNull());
+
+		await submitAndRefuse();
+		await waitFor(() => expect(popUp()).toBeTruthy());
+		expect(addNotification).not.toHaveBeenCalled();
+	});
+
+	it('says so on the screen that was mounted again mid-submit', async () => {
+		const first = renderAccountStep();
+		fireEvent.click(registerButton());
+		await waitFor(() => expect(handover()).toBeTruthy());
+		first.unmount();
+		renderAccountStep();
+
+		await act(async () => {
+			settle.reject?.(refusal());
+			await Promise.resolve();
+		});
+
+		await waitFor(() => expect(popUp()).toBeTruthy());
 	});
 });
 

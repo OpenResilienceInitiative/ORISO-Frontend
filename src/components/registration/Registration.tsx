@@ -1,5 +1,7 @@
 import { isContextEmailCollectionAllowed } from '../../utils/askerAccountPolicy';
 import { getCounsellingDpaNotification } from '../../utils/counsellingDpaNotification';
+import { getCounsellingDpaFailure } from '../../api/counsellingDpaFailure';
+import { reportCentreLegalBlock } from '../../utils/centreLegalBlockPopUp';
 import { CentreLegalBlockPopUp } from './CentreLegalBlockPopUp';
 import { Box, Button, Link } from '@mui/material';
 import * as React from 'react';
@@ -803,7 +805,9 @@ export const Registration = () => {
 				groupJoin
 					? getPostRegistrationGroupChatId(location.search)
 					: undefined,
-				{ sessionId }
+				{
+					sessionId
+				}
 			);
 		};
 		/* A temporary join whose account exists and whose login failed
@@ -945,6 +949,13 @@ export const Registration = () => {
 					}
 					clearRegistrationSubmitting();
 					resetHandoverProgress();
+					if (
+						reportCentreLegalBlock(
+							getCounsellingDpaFailure(error),
+							t
+						)
+					)
+						return;
 					const dpaNotice = getCounsellingDpaNotification(error, t);
 					if (dpaNotice) {
 						addNotification(dpaNotice);
@@ -1093,21 +1104,24 @@ export const Registration = () => {
 
 	if (inviteEntry === 'entry') {
 		return (
-			<GroupInviteEntry
-				stage={<Stage hasAnimation={isFirstVisit} />}
-				gcid={groupChatId}
-				aid={inviteAgencyId}
-				temporary={entryTemporary}
-				onToggleTemporary={
-					circleGuestChooses ? toggleInviteWithAccount : undefined
-				}
-				onChange={setStepData}
-				onJoin={submitGroupInvite}
-				joinState={inviteRetry ? 'retry' : undefined}
-				joinDisabled={Boolean(disabledNextButton) || isRegistering}
-				busy={isRegistering}
-				agencyName={urlParamsAgency?.name}
-			/>
+			<>
+				<CentreLegalBlockPopUp blocked={legallyBlockedAgency != null} />
+				<GroupInviteEntry
+					stage={<Stage hasAnimation={isFirstVisit} />}
+					gcid={groupChatId}
+					aid={inviteAgencyId}
+					temporary={entryTemporary}
+					onToggleTemporary={
+						circleGuestChooses ? toggleInviteWithAccount : undefined
+					}
+					onChange={setStepData}
+					onJoin={submitGroupInvite}
+					joinState={inviteRetry ? 'retry' : undefined}
+					joinDisabled={Boolean(disabledNextButton) || isRegistering}
+					busy={isRegistering}
+					agencyName={urlParamsAgency?.name}
+				/>
+			</>
 		);
 	}
 

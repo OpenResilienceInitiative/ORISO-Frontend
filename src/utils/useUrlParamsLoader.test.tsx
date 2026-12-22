@@ -14,7 +14,8 @@ const mocks = vi.hoisted(() => ({
 	apiGetAgencyById: vi.fn(),
 	apiGetConsultingType: vi.fn(),
 	apiGetConsultant: vi.fn(),
-	apiGetTopicById: vi.fn()
+	apiGetTopicById: vi.fn(),
+	useConsultingTypeSlug: false
 }));
 
 vi.mock('../api', () => ({
@@ -30,7 +31,10 @@ vi.mock('../api/apiGetTopicId', () => ({
 }));
 
 vi.mock('../hooks/useAppConfig', () => ({
-	useAppConfig: () => ({ urls: {}, registration: {} })
+	useAppConfig: () => ({
+		urls: {},
+		registration: { useConsultingTypeSlug: mocks.useConsultingTypeSlug }
+	})
 }));
 
 const AGENCY = { id: 2, consultingType: 1, topicIds: [17] };
@@ -51,6 +55,7 @@ const loadAt = (search: string) => {
 };
 
 beforeEach(() => {
+	mocks.useConsultingTypeSlug = false;
 	mocks.apiGetAgencyById.mockReset().mockResolvedValue(AGENCY);
 	mocks.apiGetConsultingType.mockReset().mockResolvedValue({ id: 1 });
 });
@@ -130,5 +135,65 @@ describe('a centre without its own published legal texts (#3068)', () => {
 		await waitFor(() => expect(result.current.loaded).toBe(true));
 		expect(result.current.consultant).toBeNull();
 		expect(result.current.legallyBlockedAgency).toEqual(blocked);
+	});
+
+	it('is not opened by a link that leaves its one, blocked topic unsaid', async () => {
+		const blocked = { ...AGENCY, legallyBlockedTopicIds: [17] };
+		mocks.apiGetAgencyById.mockResolvedValue(blocked);
+		const { result } = loadAt('?aid=2');
+
+		await waitFor(() => expect(result.current.loaded).toBe(true));
+		expect(result.current.agency).toBeNull();
+		expect(result.current.legallyBlockedAgency).toEqual(blocked);
+	});
+
+	it('is opened with its released topics only', async () => {
+		mocks.apiGetAgencyById.mockResolvedValue({
+			...AGENCY,
+			topicIds: [17, 18],
+			legallyBlockedTopicIds: [17]
+		});
+		const { result } = loadAt('?aid=2');
+
+		await waitFor(() => expect(result.current.loaded).toBe(true));
+		expect(result.current.agency?.topicIds).toEqual([18]);
+		expect(result.current.legallyBlockedAgency).toBeNull();
+	});
+
+	describe('when the consulting type comes from the centre', () => {
+		const typeA = { id: 1, slug: 'a' };
+		const typeB = { id: 5, slug: 'b' };
+		const blocked = {
+			...AGENCY,
+			consultingTypeRel: typeA,
+			legalTextsMissing: true
+		};
+		const open = {
+			...AGENCY,
+			id: 3,
+			consultingType: 5,
+			consultingTypeRel: typeB
+		};
+
+		it.each(['?cid=abc', '?cid=abc&aid=2'])(
+			'takes it from an open centre for %s',
+			async (search) => {
+				mocks.useConsultingTypeSlug = true;
+				mocks.apiGetAgencyById.mockResolvedValue(blocked);
+				mocks.apiGetConsultingType.mockImplementation(
+					async ({ consultingTypeId }) =>
+						consultingTypeId === 1 ? typeA : null
+				);
+				mocks.apiGetConsultant.mockResolvedValue({
+					agencies: [blocked, open]
+				});
+				const { result } = loadAt(search);
+
+				await waitFor(() => expect(result.current.loaded).toBe(true));
+				expect(result.current.consultant?.agencies).toEqual([open]);
+				expect(result.current.consultingType).toEqual(typeB);
+				expect(result.current.slugFallback).toBe('b');
+			}
+		);
 	});
 });
