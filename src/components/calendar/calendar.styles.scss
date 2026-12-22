@@ -2931,6 +2931,24 @@ $cal-control-icon: $grid-base * 2.5;
 	flex: none;
 }
 
+// "Heute ▾" is highlighted on the desktop (Frank, 22 Dec 2026): light pink,
+// deep red in dark mode; hover adds the M3 8 % state layer of its ink. The phone's and tablet's row stays outlined, as before.
+.calendarPage:not(.calendarPage--compact) {
+	.calendarStage__todaySplit .splitButton__segment {
+		border-color: transparent;
+		background: var(--m3-primary-fixed-dim, #ffb4aa);
+		color: var(--m3-on-primary-fixed, #410001);
+
+		&:not(:disabled):hover {
+			background: color-mix(
+				in srgb,
+				currentcolor 8%,
+				var(--m3-primary-fixed-dim, #ffb4aa)
+			);
+		}
+	}
+}
+
 // Phone and tablet are touched: every control of the date bar is at least
 // 44 px (test finding C25).
 .calendarPage--compact {

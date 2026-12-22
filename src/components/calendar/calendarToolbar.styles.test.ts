@@ -128,6 +128,20 @@ describe('calendar toolbar: one ORISO control (FE#2926)', () => {
 		expect(scss).not.toMatch(/rgba\(\s*65,\s*0,\s*1/);
 	});
 
+	it('highlights "Heute ▾" with ORISO tokens (Frank, 22 Dec 2026)', () => {
+		const today = declarations(scss).filter(
+			({ path }) =>
+				path.includes('.calendarPage:not(.calendarPage--compact)') &&
+				path.some((part) => part.includes('calendarStage__todaySplit'))
+		);
+		const value = (property: string) =>
+			today.find((entry) => entry.property === property)?.value;
+		expect(value('background')).toBe(
+			'var(--m3-primary-fixed-dim, #ffb4aa)'
+		);
+		expect(value('color')).toBe('var(--m3-on-primary-fixed, #410001)');
+	});
+
 	it('takes "Heute ▾" and the view switch from the canonical SplitButton', () => {
 		expect(page).toMatch(
 			/import \{ SplitButton \} from '\.\.\/splitButton\/SplitButton';/
