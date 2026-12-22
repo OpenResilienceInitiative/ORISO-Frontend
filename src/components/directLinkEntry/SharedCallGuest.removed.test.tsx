@@ -134,6 +134,9 @@ it('tells a guest the counsellor removed that they were removed', async () => {
 	expect(apiJoinSharedCall).toHaveBeenCalledTimes(2);
 	// The way out stays, as on every closed call.
 	expect(screen.getByText('calls.share.openConversations')).toBeTruthy();
+	expect(
+		screen.queryByText('notifications.events.callEnded.title')
+	).toBeNull();
 });
 
 it('says nothing about removal when the call ended for everybody', async () => {
@@ -144,7 +147,7 @@ it('says nothing about removal when the call ended for everybody', async () => {
 
 	act(() => onRoom({ type: 'myMembership', membership: 'leave' }));
 
-	await screen.findByText('calls.share.openConversations');
+	await screen.findByText('notifications.events.callEnded.title');
 	expect(screen.queryByText('calls.share.removedFromCall')).toBeNull();
 });
 
@@ -171,7 +174,7 @@ it("does not ask the server after the guest's own hang-up", async () => {
 	act(() => onCall(null));
 	act(() => onRoom({ type: 'myMembership', membership: 'leave' }));
 
-	await screen.findByText('calls.share.openConversations');
+	await screen.findByText('notifications.events.callEnded.title');
 	expect(apiJoinSharedCall).toHaveBeenCalledTimes(1);
 	expect(screen.queryByText('calls.share.removedFromCall')).toBeNull();
 });

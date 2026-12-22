@@ -55,9 +55,21 @@
 		<script>
 			if (
 				// A registration ends with a load of the app page; the new
-				// account has no saved scheme yet, so keep the device's.
+				// account has no saved scheme yet, so keep the device's. So
+				// does a live chat guest's load into the chat (once, there).
 				(function () {
 					try {
+						var chat = sessionStorage.getItem(
+							'oriso.deviceSchemeLoad'
+						);
+						sessionStorage.removeItem('oriso.deviceSchemeLoad');
+						if (chat === location.pathname) {
+							document.documentElement.setAttribute(
+								'data-oriso-device-scheme-load',
+								''
+							);
+							return true;
+						}
 						return (
 							sessionStorage.getItem(
 								'onlineBeratung_postRegistrationLoader'

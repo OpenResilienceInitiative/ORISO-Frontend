@@ -44,6 +44,25 @@ describe('callPartyOf', () => {
 		expect(caller?.avatar.userId).toBe('@dragonfly_kendall_4108:example');
 	});
 
+	it('calls a counsellor without a public name by the neutral label, never the login', () => {
+		for (const displayName of ['', 'bart_getme_2fa']) {
+			const unnamed = {
+				...conversation,
+				consultant: { ...conversation.consultant, displayName }
+			} as ListItemInterface;
+			const caller = callPartyOf(
+				unnamed,
+				'@bart_getme_2fa:example',
+				'Your counsellor'
+			);
+
+			expect(caller?.name).toBe('Your counsellor');
+			expect(caller?.avatar.displayName).toBe('Your counsellor');
+			expect(caller?.avatar.avatarDisplayName).toBeUndefined();
+			expect(callPartyOf(unnamed, '@bart_getme_2fa:example')).toBeNull();
+		}
+	});
+
 	it('names nobody who is not a party of the conversation', () => {
 		expect(callPartyOf(conversation, '@colleague:example')).toBeNull();
 		expect(callPartyOf(conversation, undefined)).toBeNull();
@@ -91,6 +110,15 @@ describe('callerNameOf', () => {
 				undefined
 			)
 		).toBe('');
+	});
+
+	it('never shows a login the profile holds instead of a name', () => {
+		for (const rawDisplayName of [
+			'herb.powell_at_trail.ist',
+			'herb@example.org'
+		]) {
+			expect(callerNameOf({ userId: id, rawDisplayName }, id)).toBe('');
+		}
 	});
 
 	it('never shows a login that stays encoded', () => {

@@ -110,6 +110,17 @@ describe('LiveChatEntryRoom — starting the chat while the screen closes', () =
 		expect(isOver(), 'the page is on its way, the cover stays').toBe(false);
 	});
 
+	it('lets the chat page open in the device scheme, without the registration waiting room', async () => {
+		await start();
+
+		expect(sessionStorage.getItem('oriso.deviceSchemeLoad')).toBe(
+			'/sessions/user/view/session/197'
+		);
+		expect(
+			sessionStorage.getItem('onlineBeratung_postRegistrationLoader')
+		).toBeNull();
+	});
+
 	it('gives the screen back when the start failed, so the person can try again', async () => {
 		vi.mocked(apiPatchUserData).mockRejectedValueOnce(new Error('offline'));
 		const isOver = await start();

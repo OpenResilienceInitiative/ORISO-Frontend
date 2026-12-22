@@ -3,7 +3,6 @@ import React, {
 	useCallback,
 	useContext,
 	useEffect,
-	useLayoutEffect,
 	useMemo,
 	useRef,
 	useState
@@ -349,16 +348,12 @@ export const InviteLink = () => {
 		   consent, so its waiting and "not let in" state survive it. */
 		overCallEntry: boolean;
 	} | null>(null);
-	const statusRef = useRef(status);
-	/* Layout effect: current as soon as the entry room can be clicked. */
-	useLayoutEffect(() => {
-		statusRef.current = status;
-	}, [status]);
+	// The call entry can request consent before the first passive effect.
+	// Its caller knows whether the waiting room must stay mounted.
 	const askJoinConsent = useCallback(
-		(conversation: DirectLinkConversation) =>
+		(conversation: DirectLinkConversation, overCallEntry = false) =>
 			new Promise<void>((agreed) => {
 				if (!mountedRef.current) return;
-				const overCallEntry = statusRef.current === 'directCall';
 				setJoinConsent({
 					sessionId: conversation.sessionId,
 					overCallEntry,
@@ -856,7 +851,8 @@ export const InviteLink = () => {
 							open: (value, entryWait) =>
 								openDirectLinkConversation(value, {
 									...entryWait,
-									consent: askJoinConsent
+									consent: (conversation) =>
+										askJoinConsent(conversation, true)
 								})
 						}}
 					/>

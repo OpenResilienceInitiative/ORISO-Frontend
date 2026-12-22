@@ -2,9 +2,13 @@ import { setTokens } from '../auth/auth';
 import { generateCsrfToken } from '../../utils/generateCsrfToken';
 import { RedeemInviteLinkSessionResponse } from '../../api/apiRedeemInviteLink';
 import { apiPutSessionData } from '../../api/apiPutSessionData';
+import { markDeviceSchemeLoad } from '../registration/postRegistrationLoad';
+
+const inviteSessionPath = (sessionId: number | string) =>
+	`/sessions/user/view/session/${sessionId}`;
 
 export const buildInviteSessionAppUrl = (sessionId: number | string): string =>
-	`${window.location.origin}/sessions/user/view/session/${sessionId}`;
+	`${window.location.origin}${inviteSessionPath(sessionId)}`;
 
 /** Apply the identity credentials returned by the invite redeem endpoint. */
 export const applyRedeemSessionCredentials = (
@@ -19,10 +23,11 @@ export const applyRedeemSessionCredentials = (
 	generateCsrfToken(true);
 };
 
-export const redirectToInviteSession = (
-	data: RedeemInviteLinkSessionResponse
-): void => {
-	window.location.href = buildInviteSessionAppUrl(data.sessionId);
+/** Full page load into the session. The guest's account has no display
+ *  choice read yet, so that page keeps the device scheme meanwhile. */
+export const redirectToInviteSession = (sessionId: number | string): void => {
+	markDeviceSchemeLoad(inviteSessionPath(sessionId));
+	window.location.href = buildInviteSessionAppUrl(sessionId);
 };
 
 /**

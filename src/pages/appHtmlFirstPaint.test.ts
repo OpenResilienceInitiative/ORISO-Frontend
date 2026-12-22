@@ -14,6 +14,7 @@ const firstPaint = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)]
 const paint = (path: string) => {
 	window.history.replaceState(null, '', path);
 	document.documentElement.removeAttribute('data-oriso-system-login');
+	document.documentElement.removeAttribute('data-oriso-device-scheme-load');
 	const script = document.createElement('script');
 	script.textContent = firstPaint ?? '';
 	document.head.append(script);
@@ -42,4 +43,25 @@ it('still marks the sign-in pages when storage is blocked', () => {
 	});
 	expect(paint('/login')).toBe(true);
 	expect(paint('/app')).toBe(false);
+});
+
+const chatLoad = '/sessions/user/view/session/7';
+const marksChatLoad = () =>
+	document.documentElement.hasAttribute('data-oriso-device-scheme-load');
+
+it('follows the device on the first frame of a live chat guest entering the chat', () => {
+	sessionStorage.setItem('oriso.deviceSchemeLoad', chatLoad);
+	expect(paint(chatLoad)).toBe(true);
+	expect(marksChatLoad()).toBe(true);
+	// Once: a later load of the same page is a normal one.
+	expect(sessionStorage.getItem('oriso.deviceSchemeLoad')).toBeNull();
+	expect(paint(chatLoad)).toBe(false);
+	expect(marksChatLoad()).toBe(false);
+});
+
+it('drops a leftover live chat hint on any other page load', () => {
+	sessionStorage.setItem('oriso.deviceSchemeLoad', chatLoad);
+	expect(paint('/sessions/user/view')).toBe(false);
+	expect(marksChatLoad()).toBe(false);
+	expect(sessionStorage.getItem('oriso.deviceSchemeLoad')).toBeNull();
 });
