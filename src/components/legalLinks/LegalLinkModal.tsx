@@ -10,6 +10,7 @@ import { LegalTextReader } from '../legalContent/LegalTextReader';
 import { useDepartmentLegal } from '../../api/useDepartmentLegal';
 import { useLegalLinkContent } from './useLegalLinkContent';
 import { platformLegalNoteKey } from './platformLegalNote';
+import { usePlatformLegalNote } from './usePlatformLegalNote';
 import './legalLinkModal.styles';
 
 type LegalLinkModalProps = {
@@ -95,9 +96,11 @@ export const LegalLinkModal = ({
 		kind === 'privacy'
 			? 'Sie sind hier noch bei keiner Beratungsstelle angemeldet — dieser Hinweis gilt für die Plattform selbst.'
 			: 'Sie sind hier noch bei keiner Beratungsstelle angemeldet — wer die Plattform betreibt, steht im vollständigen Impressum.';
+	const maintainedNote = usePlatformLegalNote(kind, scope === 'platform');
 	const platformNote =
 		scope === 'platform'
-			? translate(platformLegalNoteKey(kind), platformNoteFallback)
+			? (maintainedNote.text ??
+				translate(platformLegalNoteKey(kind), platformNoteFallback))
 			: null;
 
 	return (
@@ -125,15 +128,27 @@ export const LegalLinkModal = ({
 				}
 			]}
 		>
-			{scope === 'platform' ? (
+			{scope === 'platform' && maintainedNote.loading ? (
+				<CircularProgress
+					size={20}
+					aria-label={translate(
+						'legal.modal.loading',
+						'Der Rechtstext wird geladen …'
+					)}
+					data-testid="legal-loading"
+				/>
+			) : scope === 'platform' ? (
 				<div
 					className="legalLinkModal__platformNote"
 					data-testid="legal-platform"
 				>
 					{/* The note is the whole answer on a public page: no "open full
 					   text" link under it (Frank, 2026-12-01). */}
-					{platformNote?.split('\n\n').map((paragraph) => (
-						<p key={paragraph}>{paragraph}</p>
+					{platformNote?.split('\n\n').map((paragraph, index) => (
+						// eslint-disable-next-line react/no-array-index-key
+						<p key={index} style={{ whiteSpace: 'pre-line' }}>
+							{paragraph}
+						</p>
 					))}
 				</div>
 			) : isAgency && agencyLoading ? (
