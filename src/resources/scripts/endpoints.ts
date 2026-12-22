@@ -32,6 +32,9 @@ export const endpoints = {
 		agencyServiceOrigin +
 		`/service/agencies/${agencyId}/topics/${topicId}/legal`,
 	agencyTopics: agencyServiceOrigin + '/service/agencies/topics',
+	// Topic ids with at least one active agency, read without a login (FE#2926).
+	agencyTopicsAvailable:
+		agencyServiceOrigin + '/service/agencies/topics/available',
 	agenciesByTenant: agencyServiceOrigin + '/service/agencies/by-tenant',
 	additionalEnquiry: userServiceOrigin + '/service/users/askers/session/new',
 	addonRegistry: apiUrl + '/service/addons/registry',
@@ -137,6 +140,7 @@ export const endpoints = {
 	passwordResetConfirm:
 		userServiceOrigin + '/service/users/password-reset/confirm',
 	matrixAccessToken: userServiceOrigin + '/service/matrix/me/token',
+	matrixCircleEnd: userServiceOrigin + '/service/matrix/calls/circle/end',
 	matrixCallState: userServiceOrigin + '/service/matrix/calls/state',
 	matrixCallObservations:
 		userServiceOrigin + '/service/matrix/calls/observations',

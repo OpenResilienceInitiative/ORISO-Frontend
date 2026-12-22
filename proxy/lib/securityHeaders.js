@@ -1,5 +1,6 @@
 /**
- * Baseline browser headers, the same set as ORISO-Admin (#1607).
+ * Browser headers for the app. Keep the inline bootstrap scripts in app.html
+ * working while restricting event attributes, embedded objects and base URLs.
  *
  * Only /theme-demo may be framed from another origin: the admin's Theme Builder
  * previews it there (ORISO-Admin#907). Its origins are opt-in, so a missing or
@@ -31,14 +32,20 @@ const securityHeaders = (previewOriginsSetting) => {
 
 		res.setHeader(
 			'Content-Security-Policy',
-			['frame-ancestors', "'self'", ...origins].join(' ')
+			[
+				"base-uri 'self'",
+				"object-src 'none'",
+				"script-src-attr 'none'",
+				['frame-ancestors', "'self'", ...origins].join(' ')
+			].join('; ')
 		);
 		// X-Frame-Options cannot name other origins.
 		if (origins.length === 0) {
 			res.setHeader('X-Frame-Options', 'SAMEORIGIN');
 		}
 		res.setHeader('X-Content-Type-Options', 'nosniff');
-		res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+		// Match the app.html fallback from the first response, including invite links.
+		res.setHeader('Referrer-Policy', 'same-origin');
 		next();
 	};
 };

@@ -14,8 +14,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { UserDataContext } from '../../globalState/context/UserDataContext';
 import {
 	PersonalDisplayProvider,
+	usePersonalDisplay,
 	usePersonalDisplayHost
 } from './PersonalDisplayProvider';
+import { DEFAULT_DISPLAY, displayStorageKey } from './preferences';
 
 const account = vi.hoisted(() => ({ identity: 'A' }));
 vi.mock('../../utils/authenticatedTenant', () => ({
@@ -97,6 +99,7 @@ beforeEach(() => {
 	vi.stubGlobal('crypto', webcrypto);
 	vi.stubGlobal('matchMedia', () => query);
 	window.localStorage.clear();
+	window.sessionStorage.clear();
 });
 afterEach(() => {
 	cleanup();
@@ -157,6 +160,80 @@ describe('personal display in the authenticated app', () => {
 		await screen.findByText('light 100');
 		changeAccount('A');
 		await screen.findByText('dark 150');
+	});
+
+	it('follows the device right after a registration until the saved choice is read', async () => {
+		query.matches = true;
+		window.sessionStorage.setItem(
+			'onlineBeratung_postRegistrationLoader',
+			'true'
+		);
+		window.localStorage.setItem(
+			await displayStorageKey('A'),
+			JSON.stringify({ ...DEFAULT_DISPLAY, scheme: 'light' })
+		);
+		const SchemeProbe = () => (
+			<output>{usePersonalDisplay().scheme ?? 'none'}</output>
+		);
+		// The app has just started: no user data yet.
+		const startApp = () =>
+			render(
+				<UserDataContext.Provider
+					value={
+						{ userData: null } as unknown as React.ContextType<
+							typeof UserDataContext
+						>
+					}
+				>
+					<PersonalDisplayProvider>
+						<SchemeProbe />
+					</PersonalDisplayProvider>
+				</UserDataContext.Provider>
+			);
+		startApp();
+		expect(screen.getByText('dark')).toBeTruthy();
+		cleanup();
+
+		// A saved light choice still wins on a dark device.
+		open();
+		await screen.findByText('light 100');
+		cleanup();
+
+		// Without a registration nothing is decided before the saved choice.
+		window.sessionStorage.clear();
+		startApp();
+		expect(screen.getByText('none')).toBeTruthy();
+	});
+
+	it('follows the device when a live chat guest enters the chat, until the saved choice is read', () => {
+		query.matches = true;
+		const SchemeProbe = () => (
+			<output>{usePersonalDisplay().scheme ?? 'none'}</output>
+		);
+		const startApp = () =>
+			render(
+				<UserDataContext.Provider
+					value={
+						{ userData: null } as unknown as React.ContextType<
+							typeof UserDataContext
+						>
+					}
+				>
+					<PersonalDisplayProvider>
+						<SchemeProbe />
+					</PersonalDisplayProvider>
+				</UserDataContext.Provider>
+			);
+		// app.html marks that load on its first frame.
+		const root = document.documentElement;
+		root.setAttribute('data-oriso-device-scheme-load', '');
+		startApp();
+		expect(screen.getByText('dark')).toBeTruthy();
+		cleanup();
+
+		root.removeAttribute('data-oriso-device-scheme-load');
+		startApp();
+		expect(screen.getByText('none')).toBeTruthy();
 	});
 
 	it('keeps a running setting when local storage is blocked and drops it on account change', async () => {

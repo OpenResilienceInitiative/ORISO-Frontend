@@ -46,7 +46,7 @@ import { performLeaveQueueDelete } from '../../pseudonym/leaveQueueDelete';
 import { toRegistrationUsername } from '../../registration/accountData/registrationUsername';
 import { generatePseudonym } from '../../../utils/pseudonymGenerator';
 import type { Pseudonym } from '../../../utils/anonName/engine';
-import { buildInviteSessionAppUrl } from '../../invite/inviteLinkHelpers';
+import { redirectToInviteSession } from '../../invite/inviteLinkHelpers';
 import { translateWithFallback } from '../../../utils/translationFallback';
 import { normalizePreferredLanguage } from '../../../utils/normalizePreferredLanguage';
 import { EntryRoomShell } from './EntryRoomShell';
@@ -308,6 +308,7 @@ const LiveChatEntryRoomContent = ({
 		topicId: number;
 	} | null>(null);
 	const [closedDismissed, setClosedDismissed] = useState(false);
+	const [startFailed, setStartFailed] = useState(false);
 	const [leaveFailed, setLeaveFailed] = useState(false);
 	const [continueFailed, setContinueFailed] = useState(false);
 	/* #2988: the User-ID this room redeemed the link under — the login. A
@@ -700,6 +701,7 @@ const LiveChatEntryRoomContent = ({
 	const handleAccept = useCallback(async () => {
 		if (sessionId === null) return false;
 		if (busy) return false;
+		setStartFailed(false);
 		setBusy(true);
 		try {
 			/* #2988: the language rides along with the consent, so a guest
@@ -731,14 +733,17 @@ const LiveChatEntryRoomContent = ({
 			}
 			mark('inquiry-consent');
 			mark('waiting-dismissed');
-			window.location.href = buildInviteSessionAppUrl(sessionId);
+			redirectToInviteSession(sessionId);
 			/* The page is being replaced: the closing animation keeps its
 			   cover on until it is, instead of opening onto this room again,
 			   and hands it to the next document as the page goes
 			   (closingHandover), which reveals onto the message field. */
 			return new Promise<void>(() => undefined);
 		} catch {
-			if (!cancelled.current) setBusy(false);
+			if (!cancelled.current) {
+				setBusy(false);
+				setStartFailed(true);
+			}
 			// The person stays: the closing animation need not wait for a chat.
 			return false;
 		}
@@ -881,6 +886,7 @@ const LiveChatEntryRoomContent = ({
 						consentHtml={consent.html}
 						department={department}
 						busy={busy}
+						startFailed={startFailed}
 						leaveFailed={leaveFailed}
 						onAccept={() => handleAccept()}
 						onLeave={handleLeave}

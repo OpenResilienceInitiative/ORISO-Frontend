@@ -28,6 +28,7 @@ import { apiPostError, ERROR_LEVEL_WARN } from '../../api/apiPostError';
 import { getIconForAttachmentType } from './messageHelpers';
 import { AttachmentCard } from './AttachmentCard';
 import { AttachmentGate, AttachmentGateStatus } from './AttachmentGate';
+import { AiImageScanAnimation } from './AiImageScanAnimation';
 import { VoicePlayer } from '../voicePlayer/VoicePlayer';
 import {
 	galleryItem,
@@ -475,6 +476,9 @@ const MessageAttachmentContent = ({
 		return {
 			kind: 'working',
 			label: translate('attachments.gate.checkingImage'),
+			// The scan runs over the whole frame instead of a glyph in the middle
+			// (product owner, 11 Dec 2026). Reduced motion gets a still frame.
+			overlay: <AiImageScanAnimation />,
 			checks: [
 				{
 					label: translate('attachments.gate.checkVirus'),
@@ -618,6 +622,11 @@ const MessageAttachmentContent = ({
 					actionLabel={translate('attachments.download.aria', {
 						name: props.attachment.title
 					})}
+					actionHint={translate(
+						props.attachment.type === 'image'
+							? 'attachments.download.hintImage'
+							: 'attachments.download.hintFile'
+					)}
 					preview={
 						showImagePreview && imageUrl
 							? renderImagePreview(imageUrl)
@@ -645,6 +654,11 @@ const MessageAttachmentContent = ({
 					actionLabel={translate('attachments.download.aria', {
 						name: props.attachment.title
 					})}
+					actionHint={translate(
+						props.attachment.type === 'image'
+							? 'attachments.download.hintImage'
+							: 'attachments.download.hintFile'
+					)}
 					preview={
 						showImagePreview
 							? renderImagePreview(encryptedFile)

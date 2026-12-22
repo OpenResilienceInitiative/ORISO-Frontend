@@ -355,8 +355,24 @@ export const InvitationConsent = ({
 					/>
 				}
 				primary={{
-					label: t('groupChat.consent.accept'),
+					label:
+						saveFailed && consent.accepted && !busy
+							? t('registration.account.temporary.retry')
+							: t('groupChat.consent.accept'),
 					onClick: agree,
+					busy,
+					gateState: !consent.accepted
+						? 'incomplete'
+						: saveFailed
+							? 'retry'
+							: 'ready',
+					promptFor: !consent.accepted ? 'consent' : undefined,
+					onClosedPress: consent.check,
+					status: busy
+						? t('registration.account.temporary.sending')
+						: !consent.accepted
+							? t('registration.handover.confirmConsent')
+							: '',
 					disabled: busy,
 					testId: 'invitation-consent-accept'
 				}}

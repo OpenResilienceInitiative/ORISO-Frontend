@@ -278,7 +278,7 @@
 		"submitInfo": {
 			"headline": "Die Beratung ist archiviert.",
 			"message": "Sobald Sie oder der Ratsuchende eine Nachricht schreibt, wird der Nachrichtenverlauf automatisch wieder in die Liste der Ratsuchenden eingeordnet.",
-			"liveChatMessage": "Ein beendeter Live-Chat bleibt im Archiv lesbar. Neue Nachrichten sind nicht möglich."
+			"liveChatMessage": "Ein beendeter Live-Chat bleibt lesbar. Neue Nachrichten sind nicht möglich."
 		}
 	},
 	"attachments": {
@@ -307,7 +307,9 @@
 		},
 		"download": {
 			"label": "Herunterladen",
-			"aria": "{{name}} herunterladen"
+			"aria": "{{name}} herunterladen",
+			"hintImage": "Bild herunterladen",
+			"hintFile": "Datei herunterladen"
 		},
 		"error": {
 			"format": {
@@ -370,6 +372,15 @@
 			"zoomIn": "Vergrößern",
 			"zoomOut": "Verkleinern",
 			"unavailable": "Dieses Bild ist nicht mehr verfügbar."
+		},
+		"aiImageCheck": {
+			"checking": "Die KI prüft das Bild …",
+			"notSafe": "Zurückgehalten: Die KI-Bildprüfung hat das Bild als nicht sicher eingestuft.",
+			"uncertain": "Nicht eindeutig. Die KI konnte das Bild nicht sicher einordnen.",
+			"unavailable": "KI-Bildprüfung gerade nicht erreichbar (Netzwerk oder Dienst).",
+			"retry": "Erneut prüfen",
+			"riskyDownload": "Auf eigenes Risiko herunterladen",
+			"safe": "Bild sicher"
 		}
 	},
 	"banUser": {
@@ -1175,6 +1186,9 @@
 			"removeModerator": "{{name}} entfernen",
 			"saveLabel": "Speichern",
 			"settingsSubtitle": "Passen Sie nun Begrüßungstext, Format, Regeln, Intervalle und die Sprache an, in welcher der Kreis primär stattfinden soll.",
+			"stillNeeded": "Fehlt noch",
+			"scheduleHeading": "Termin und Teilnahme",
+			"rulesHeading": "Begrüßung und Regeln",
 			"settingsTitle": "Einstellungen für den Gesprächskreis",
 			"subtitle": "moderiert durch Berater:innen",
 			"selectModerator": "{{name}} auswählen",
@@ -1299,6 +1313,7 @@
 					"cardOpenAria": "Uhr umdrehen, Begrüßung und Netiquette lesen",
 					"cardPage": "{{current}} von {{total}}",
 					"cardPrev": "Vorherige Seite",
+					"dialRemaining": "Noch",
 					"etaDay": "in einem Tag",
 					"etaDays": "in {{count}} Tagen",
 					"etaHour": "in einer Stunde",
@@ -1318,14 +1333,17 @@
 					"netiquetteLabel": "Netiquette · Regel {{no}}",
 					"netiquetteTitle": "Netiquette",
 					"overdueCaption": "Das Warten wird langsam etwas unangenehm …",
-					"overdueHeadline": "Die Gruppe beginnt gleich.",
-					"overdueSubtitle": "Die Moderation öffnet die Gruppe gleich — bitte haben Sie noch einen Moment Geduld.",
+					"overdueHeadline": "Wir warten auf die Moderation.",
+					"overdueSubtitle": "Die Moderation öffnet die Gruppe.",
+					"delayHeadline": "Der Start verzögert sich.",
+					"extendedDelayHeadline": "Die Gruppe ist noch geschlossen.",
+					"extendedDelaySubtitle": "Wann es losgeht, steht noch nicht fest.",
+					"sinceScheduledStart": "Seit geplantem Beginn",
 					"subtitle": "Klicken Sie auf eine Zahl — dahinter warten Begrüßung und Netiquette.",
 					"subtitleCard": "Uhr antippen, dahinter Begrüßung und Netiquette.",
 					"subtitleStill": "Begrüßung und Netiquette stehen unter den Zahlen.",
 					"timerAriaFuture": "Bis zum Beginn — Tage: {{days}}, Stunden: {{hours}}, Minuten: {{minutes}}, Sekunden: {{seconds}}",
 					"timerAriaOverdue": "Seit dem geplanten Beginn — Minuten: {{minutes}}, Sekunden: {{seconds}}",
-					"toggleLabel": "Animation abschalten",
 					"unitDays": "Tage",
 					"unitHours": "Stunden",
 					"unitMinutes": "Minuten",
@@ -1438,7 +1456,6 @@
 			"join": "Beitreten",
 			"more": "Mehr erfahren",
 			"moreTitle": "So läuft die Gruppe",
-			"motionOff": "Animation abschalten",
 			"openHeadline": "Die Gruppe hat begonnen.",
 			"noTimeHeadline": "Die Gruppe beginnt, sobald die Moderation sie öffnet.",
 			"moreOpen": "Die Moderation hat die Gruppe geöffnet. Mit „Beitreten“ sind Sie im Gespräch.",
@@ -2283,13 +2300,34 @@
 			"markerTitle": "Nachricht wurde bearbeitet",
 			"previewLabel": "Nachricht bearbeiten"
 		},
+		"forwarded": {
+			"listTruncated": "Nicht alle Gespräche konnten geladen werden; ein Chat kann hier fehlen.",
+			"loading": "Chats werden geladen …",
+			"label": "Weitergeleitet · {{name}}, {{date}} {{time}}",
+			"selected": "{{count}} ausgewählt",
+			"action": "Weiterleiten",
+			"cancelSelection": "Auswahl beenden",
+			"dialogTitle": "Weiterleiten an",
+			"dialogDescription": "Nachrichten gehen nur an interne Chats. Ein Chat mit Ratsuchenden ist nicht dabei.",
+			"dialogCancel": "Abbrechen",
+			"noTargets": "Keine internen Chats gefunden.",
+			"successTitle": "Weitergeleitet",
+			"successText": "{{count}} Nachrichten wurden weitergeleitet.",
+			"failedTitle": "Weiterleiten fehlgeschlagen",
+			"failedText": "Die Nachrichten konnten nicht weitergeleitet werden. Versuchen Sie es noch einmal.",
+			"skippedText": "{{count}} Nachrichten konnten nicht weitergeleitet werden (gelöscht, nicht lesbar, mit Schwärzung oder Zitat).",
+			"selectMessage": "Nachricht auswählen",
+			"partialText": "Nicht angekommen in: {{names}}. Drücken Sie noch einmal auf „Weiterleiten“; schon Angekommenes wird nicht doppelt gesendet.",
+			"loadFailed": "Die Chats konnten nicht geladen werden. Schließen Sie das Fenster und versuchen Sie es noch einmal.",
+			"successText_one": "{{count}} Nachricht wurde weitergeleitet.",
+			"skippedText_one": "{{count}} Nachricht konnte nicht weitergeleitet werden (gelöscht, nicht lesbar, mit Schwärzung oder Zitat)."
+		},
 		"feedbackTag": "Feedback",
 		"menu": {
 			"open": "Weitere Optionen",
 			"replyDirect": "Direkt antworten",
 			"replyThread": "Im Thread antworten",
 			"edit": "Nachricht bearbeiten",
-			"markText": "Text markieren",
 			"forward": "Nachricht weiterleiten",
 			"delete": "Nachricht löschen"
 		},
@@ -2330,6 +2368,7 @@
 		"systemNotification": "Systembenachrichtigung",
 		"systemNotificationTitle": "Systembenachrichtigung",
 		"userLeftChat": "Benutzer hat den Chat verlassen",
+		"personLeftChat": "{{name}} hat den Chat verlassen",
 		"consultantLeftChat": "Berater:in hat den Chat verlassen",
 		"youEndedChat": "Sie haben den Chat beendet",
 		"chatEnded": "Der Chat wurde beendet",
@@ -2480,6 +2519,10 @@
 			"cancel": "Abbrechen",
 			"remove": "Erinnerung löschen",
 			"notSentYet": "Vorschau: Ihre Wahl wird auf diesem Gerät gespeichert. Verschickt werden Erinnerungen, sobald der Server sie unterstützt."
+		},
+		"aiImageCheck": {
+			"approved": "Von der KI-Bildprüfung freigegeben",
+			"checking": "KI-Bildprüfung läuft"
 		}
 	},
 	"navigation": {
@@ -4231,6 +4274,16 @@
 			},
 			"temporary": {
 				"join": "Beitreten",
+				"consent": "Bitte bestätigen Sie den Datenschutz.",
+				"missing": "Bitte prüfen Sie Ihre User-ID.",
+				"ready": "Bereit zum Beitritt als Gast",
+				"signingIn": "Anmeldung läuft …",
+				"sending": "Ihre Anfrage wird gesendet.",
+				"waiting": "Warten auf Einlass",
+				"admission": "Die Gruppenleitung lässt Sie ein.",
+				"retry": "Erneut versuchen",
+				"failed": "Anmeldung fehlgeschlagen.",
+				"returnLater": "Später wiederkommen?",
 				"joinGroup": "Der Gruppe beitreten",
 				"incompleteLink": "Dieser Einladungslink ist unvollständig, daher ist das Beitreten ohne Konto nicht möglich. Bitte registrieren Sie sich mit einem Konto oder fragen Sie nach einem neuen Link.",
 				"toggleOff": "Konto anlegen",
@@ -4400,6 +4453,9 @@
 			"progressShort": "Schritt {{current}}/{{total}}"
 		},
 		"handover": {
+			"confirmConsent": "Bitte oben zustimmen.",
+			"almost": "Fast geschafft!",
+			"speak": "Bitte sagen Sie kurz etwas.",
 			"badge": "Registriert",
 			"headline": "Geschafft.",
 			"subline": "So geht es weiter:",
@@ -4421,6 +4477,9 @@
 				}
 			},
 			"status": {
+				"incomplete": "Eingabe fehlt",
+				"waiting": "Warten auf Einlass",
+				"retry": "Bitte erneut versuchen",
 				"preparing": "Beratungsraum wird verschlüsselt …",
 				"verifying": "Prüfung: Mensch oder Bot …",
 				"queued": "Gleich sind Sie an der Reihe …",
@@ -4725,6 +4784,10 @@
 				"OPT_OUT": {
 					"short": "Opt-out",
 					"text": "Opt-out: Übergabe sofort. Die ratsuchende Person wird informiert und kann widersprechen."
+				},
+				"SILENT": {
+					"short": "Still",
+					"text": "Stille Übergabe. Die ratsuchende Person erhält keine Nachricht zur Übergabe. „Immer fragen“ hat Vorrang."
 				},
 				"NONE": {
 					"short": "Informiert",
@@ -7166,7 +7229,7 @@
 					"intro": "Bieten Sie Alex eine eigene Beratung zur Übergabe an. Fragen Sie dann Zugriff auf einen Fall von Alex an. Bei einer echten Übergabe bleiben Sie bis zu den nötigen Freigaben zuständig. Personen und Fälle in der Übung sind erfunden."
 				},
 				"practiceOffer": {
-					"intro": "Öffnen Sie am Chatkopf „Hinzufügen oder übergeben“ (+) und wählen Sie „Beratung übergeben“. Wählen Sie Alex und einen Grund. Klicken Sie dann auf „Übergabe anbieten“."
+					"intro": "Öffnen Sie am Chatkopf „Hinzufügen oder übergeben“ (+) und wählen Sie „Beratung übergeben“. Wählen Sie Alex und einen Grund. Falls eine Begründung nötig ist, geben Sie ein erfundenes Beispiel ein. Klicken Sie auf „Übergabe anbieten“."
 				},
 				"practiceOfferPending": {
 					"title": "Angebot gesendet",
@@ -7950,6 +8013,7 @@
 				"subline": "Anonym, ohne Konto.",
 				"label": "Ihre User-ID",
 				"temporary": "Dieser Zugang gilt nur für dieses Gespräch. Danach löschen wir ihn — samt aller Nachrichten, spätestens nach 48 Stunden. Bleiben Sie in diesem Fenster, bis Sie dran sind.",
+				"nameRequired": "Bitte geben Sie einen Namen ein.",
 				"reroll": "Neu würfeln",
 				"continue": "Zum Warteraum"
 			},
@@ -7973,6 +8037,11 @@
 				"decline": "Nicht zustimmen und Chat verlassen",
 				"declineConfirm": "Sind Sie sicher, dass Sie abbrechen wollen und schließen?",
 				"start": "Gespräch beginnen",
+				"matchedTitle": "Ihre Beratung ist bereit",
+				"matchedText": "Sie können das Gespräch beginnen, sobald Sie zugestimmt haben.",
+				"privacyTitle": "Ihre Einwilligung",
+				"privacyText": "Die Hinweise zum Datenschutz finden Sie direkt beim Kästchen.",
+				"startFailed": "Das Gespräch konnte nicht gestartet werden.",
 				"startStatus": "Ihre Beraterin wartet auf Sie"
 			},
 			"closed": {
@@ -8077,6 +8146,17 @@
 			"answerFailed": "Anruf konnte nicht angenommen werden: {{message}}"
 		},
 		"group": {
+			"moderatorAbsent": "Die Moderation ist nicht mehr im Anruf.",
+			"endsInSeconds": "Ohne sie endet er in {{seconds}} Sek.",
+			"returnHint": "Ohne Rückkehr endet der Anruf. Der Chat bleibt offen.",
+			"returnVideo": "Mit Video",
+			"returnAudio": "Nur Audio",
+			"endCircle": "Anruf und Chat für alle beenden",
+			"endCircleWarning": "Alle verlassen den Anruf. Die aktuelle Chatsitzung wird geschlossen.",
+			"endCircleConfirm": "Jetzt für alle beenden",
+			"circleFailed": "Aktion fehlgeschlagen. Bitte erneut versuchen.",
+			"resumeCircle": "Wieder beitreten",
+			"dismissNotice": "Hinweis schließen",
 			"incomingTitle": "Eingehender Anruf",
 			"incomingDescription": "Jemand ruft an…",
 			"incomingFrom": "{{name}} ruft an…",
@@ -8157,7 +8237,20 @@
 			"lifetime": "Der Link gilt nur für diesen Anruf. Sobald Sie auflegen, funktioniert er nicht mehr.",
 			"consent": "Vor dem Eintritt bestätigen Gäste mit einem Tipp den Datenschutz und die Einwilligung der Beratungsstelle.",
 			"qrHint": "Mit der Kamera eines Handys scannen, um den Anruf dort zu öffnen.",
-			"settingsLive": "Änderungen gelten sofort für diesen Link, auch wenn er schon geteilt ist."
+			"settingsLive": "Änderungen gelten sofort für diesen Link, auch wenn er schon geteilt ist.",
+			"removedFromCall": "Die Beratungsperson hat Sie aus diesem Anruf entfernt. Über diesen Link können Sie nicht wieder eintreten.",
+			"guests": {
+				"label": "Gäste im Anruf",
+				"unnamed": "Gast",
+				"remove": "Entfernen",
+				"removeNamed": "{{name}} aus dem Anruf entfernen",
+				"confirm": "{{name}} aus dem Anruf entfernen?",
+				"confirmHint": "Die Person verlässt den Anruf sofort und kann über diesen Link nicht wieder eintreten.",
+				"cancel": "Abbrechen",
+				"removing": "Wird entfernt …",
+				"removed": "{{name}} wurde aus dem Anruf entfernt.",
+				"failed": "{{name}} konnte nicht entfernt werden. Bitte versuchen Sie es noch einmal."
+			}
 		},
 		"knock": {
 			"region": "Wartende Personen",
@@ -8678,8 +8771,8 @@
 			},
 			"error": {
 				"status": "Beitreten hat nicht geklappt",
-				"title": "Beitreten hat nicht geklappt",
-				"text": "Bitte versuchen Sie es noch einmal."
+				"title": "Das hat nicht geklappt",
+				"text": "Bitte versuchen Sie erneut, dem Gespräch beizutreten."
 			},
 			"cancel": "Abbrechen",
 			"retry": "Erneut versuchen",
@@ -9492,6 +9585,7 @@
 			"noticeDaysOption": "{{count}} Tage",
 			"noticeDaysOption_one": "{{count}} Tag",
 			"slotMinutes": "Dauer eines Termins",
+			"slotMinutesHint": "Gilt für alle Zeiträume dieser Sprechzeit.",
 			"minutes": "{{count}} Min.",
 			"invalid": "Das Ende muss nach dem Beginn liegen.",
 			"loadFailed": "Konnten nicht geladen werden. Erneut versuchen",
@@ -9519,10 +9613,10 @@
 			"onceTooLate": "Diese Zeit kann niemand mehr buchen: Die Buchungsfrist ist vorbei. Wählen Sie einen späteren Beginn oder „Buchbar bis“ kürzer.",
 			"onceTooShort": "Die Zeit ist kürzer als ein Termin ({{count}} Min.). Wählen Sie mindestens so viel Zeit.",
 			"onceSave": "Sprechzeit freigeben",
-			"addWindow": "Weiteres Zeitfenster am {{day}}",
-			"addWindowShort": "Zeitfenster",
-			"removeWindow": "Zeitfenster {{start}}–{{end}} am {{day}} entfernen",
-			"removeWindowShort": "Zeitfenster entfernen",
+			"addWindow": "Weiterer Zeitraum am {{day}}",
+			"addWindowShort": "Zeitraum",
+			"removeWindow": "Zeitraum {{start}}–{{end}} am {{day}} entfernen",
+			"removeWindowShort": "Zeitraum entfernen",
 			"menuItem": "Sprechzeit",
 			"menuHint": "Einmalig für Ratsuchende freigeben",
 			"bandOnce": "Sprechzeit einmalig",

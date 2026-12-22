@@ -9,11 +9,14 @@
 export type HandoverGateState =
 	/** App bootstrap in flight: user data, consulting types, Matrix session. */
 	| 'preparing'
+	| 'incomplete'
+	| 'waiting'
+	| 'retry'
 	/** Reserved: Altcha or an equivalent human check is running. */
 	| 'verifying'
 	/** Reserved: the backend is at capacity and holding the user in a queue. */
 	| 'queued'
-	/** Everything behind the button is loaded. The only clickable state. */
+	/** Everything behind the button is loaded. */
 	| 'ready'
 	/** Taking longer than expected — the button opens as an escape hatch. */
 	| 'slow'
@@ -21,6 +24,9 @@ export type HandoverGateState =
 	| 'entering';
 
 export const GATE_IS_OPEN: Record<HandoverGateState, boolean> = {
+	incomplete: false,
+	waiting: false,
+	retry: true,
 	preparing: false,
 	verifying: false,
 	queued: false,
@@ -31,27 +37,13 @@ export const GATE_IS_OPEN: Record<HandoverGateState, boolean> = {
 
 /** i18n key for the status line inside the button, per state. */
 export const GATE_STATUS_KEY: Record<HandoverGateState, string> = {
+	incomplete: 'registration.handover.status.incomplete',
+	waiting: 'registration.handover.status.waiting',
+	retry: 'registration.handover.status.retry',
 	preparing: 'registration.handover.status.preparing',
 	verifying: 'registration.handover.status.verifying',
 	queued: 'registration.handover.status.queued',
 	ready: 'registration.handover.status.ready',
 	slow: 'registration.handover.status.slow',
 	entering: 'registration.handover.status.entering'
-};
-
-/**
- * How far the fill inside the button has advanced, 0–100.
- * `preparing` deliberately parks below the end: a bar that reaches 100 % and
- * then waits is worse than one that visibly still has something left to do.
- */
-export const GATE_PROGRESS: Record<HandoverGateState, number> = {
-	preparing: 70,
-	verifying: 85,
-	queued: 85,
-	ready: 100,
-	// Still waiting, so the fill must not read as finished — a bar that sits
-	// at 100 while the work continues is exactly what this file argues
-	// against. The button is already clickable here, which is the way out.
-	slow: 90,
-	entering: 100
 };

@@ -9,7 +9,7 @@ import {
 } from './CaseHandoverReasonList';
 import { M3Dialog } from '../m3Dialog/M3Dialog';
 
-// All three consent modes; ASSIGNMENT_ENDED and ADVICE_REQUESTED carry only
+// The three original consent modes; ASSIGNMENT_ENDED and ADVICE_REQUESTED carry only
 // the legacy flag (false reads as NONE, true as OPT_IN).
 const reasons: CaseHandoverReason[] = [
 	{
@@ -85,7 +85,7 @@ const meta = {
 		docs: {
 			description: {
 				component:
-					"MUI RadioGroup, Radio, ListItemButton and ListItemText composed for the existing reason-selection contract. Selection and read-only description share the same reason labels, consent marks and keyboard number shortcuts. Each reason shows how the advice seeker is asked with the Admin panel's sign (switch on = Opt-in, switch off = Opt-out, silent = Informiert: told, cannot object), a short word on wide panes, and the full sentence as a dark tip on hover, keyboard focus or tap."
+					"MUI RadioGroup, Radio, ListItemButton and ListItemText composed for the existing reason-selection contract. Selection and read-only description share the same reason labels, consent marks and keyboard number shortcuts. Each reason shows how the advice seeker is asked with the Admin panel's sign (switch on = Opt-in, switch off = Opt-out, bell = informed, silent = no client notification), a short word on wide panes, and the full sentence as a dark tip on hover, keyboard focus or tap."
 			}
 		}
 	}
@@ -379,5 +379,21 @@ export const TipEscapeInsideDialog: Story = {
 				within(canvasElement).getByTestId('dialog-state').textContent
 			).toBe('closed')
 		);
+	}
+};
+
+/** What the recipient sees when a handover has no client notice. */
+export const SilentHandover: Story = {
+	args: { reasons: [{ ...reasons[0], clientConsent: 'SILENT' }, reasons[1]] },
+	play: async ({ canvas, userEvent }) => {
+		const silent = canvas.getByRole('radio', { name: PLANNED });
+		await expect(silent).toHaveAccessibleDescription(
+			/keine Nachricht|no message/i
+		);
+		await userEvent.click(silent);
+		await expect(silent).toBeChecked();
+		await expect(
+			canvas.getAllByRole('radio')[1]
+		).toHaveAccessibleDescription(NONE_TEXT);
 	}
 };

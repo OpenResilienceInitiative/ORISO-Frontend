@@ -3,6 +3,7 @@ import { M3Dialog } from '../m3Dialog/M3Dialog';
 import { OrisoPersonSelect } from '../form/OrisoPersonSelect';
 import { FilterChip } from '../displayFilter/FilterChip';
 import type { AvatarChoice } from '../../utils/avatarChoice';
+import { OrisoTextarea } from '../form/OrisoTextarea';
 import { OrisoTextField } from '../form/OrisoTextField';
 import { ReactComponent as SupervisionIcon } from '../../resources/img/icons/supervision_nocirc_400_24px.svg';
 import { ReactComponent as HandoverIcon } from '../../resources/img/icons/case_handover_200_24px.svg';
@@ -65,6 +66,12 @@ export interface SupervisorDialogProps {
 	'selectedId'?: string;
 	'reason'?: string;
 	'reasonRequired'?: boolean;
+	'explanationField'?: {
+		label: string;
+		value: string;
+		required: boolean;
+		onChange: (value: string) => void;
+	};
 	'busy'?: boolean;
 	/** Shown inside the dialog: a page-level alert would sit behind the modal. */
 	'error'?: string;
@@ -86,6 +93,7 @@ export const SupervisorDialog = ({
 	selectedId = '',
 	reason = '',
 	reasonRequired = true,
+	explanationField,
 	busy = false,
 	error,
 	onSelect,
@@ -96,7 +104,10 @@ export const SupervisorDialog = ({
 	'data-testid': testId = 'supervisor-dialog'
 }: SupervisorDialogProps) => {
 	const missingReason = reasonRequired && !reason.trim();
-	const canConfirm = Boolean(selectedId) && !missingReason && !busy;
+	const field = mode === 'handover' && reason ? explanationField : undefined;
+	const missingExplanation = field?.required && !field.value.trim();
+	const canConfirm =
+		Boolean(selectedId) && !missingReason && !missingExplanation && !busy;
 	const [showReasonError, setShowReasonError] = React.useState(false);
 	const selectedReason = reasons.find((entry) => entry.code === reason);
 
@@ -273,6 +284,20 @@ export const SupervisorDialog = ({
 					/>
 				)}
 			</section>
+
+			{field && (
+				<div className="supervisorDialog__section">
+					<OrisoTextarea
+						label={field.label}
+						value={field.value}
+						required={field.required}
+						disabled={busy}
+						onChange={(event) => field.onChange(event.target.value)}
+						minRows={3}
+						fullWidth
+					/>
+				</div>
+			)}
 
 			{mode === 'handover' && (
 				<p className="supervisorDialog__pending">

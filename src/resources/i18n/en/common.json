@@ -275,7 +275,7 @@
 		"submitInfo": {
 			"headline": "The consultation is archived.",
 			"message": "As soon as you or the advice seeker writes a message, the message history is automatically put back into the advice seeker list.",
-			"liveChatMessage": "An ended live chat stays readable in the archive. New messages are not possible."
+			"liveChatMessage": "An ended live chat stays readable. New messages are not possible."
 		}
 	},
 	"attachments": {
@@ -304,7 +304,9 @@
 		},
 		"download": {
 			"label": "Download",
-			"aria": "Download {{name}}"
+			"aria": "Download {{name}}",
+			"hintImage": "Download image",
+			"hintFile": "Download file"
 		},
 		"error": {
 			"format": {
@@ -367,6 +369,15 @@
 			"zoomIn": "Zoom in",
 			"zoomOut": "Zoom out",
 			"unavailable": "This image is no longer available."
+		},
+		"aiImageCheck": {
+			"checking": "The AI is checking the image …",
+			"notSafe": "Withheld: the AI image check rated this image as not safe.",
+			"uncertain": "Unclear. The AI could not classify the image with confidence.",
+			"unavailable": "AI image check not reachable right now (network or service).",
+			"retry": "Check again",
+			"riskyDownload": "Download at your own risk",
+			"safe": "Image safe"
 		}
 	},
 	"banner": {
@@ -1163,6 +1174,9 @@
 			"removeModerator": "Remove {{name}}",
 			"saveLabel": "Save",
 			"settingsSubtitle": "Now adjust the welcome text, format, rules, intervals and the language in which the circle will primarily take place.",
+			"stillNeeded": "Still needed",
+			"scheduleHeading": "Schedule and participation",
+			"rulesHeading": "Welcome and rules",
 			"settingsTitle": "Circle settings",
 			"subtitle": "moderated by counsellors",
 			"selectModerator": "Select {{name}}",
@@ -1285,6 +1299,7 @@
 					"cardOpenAria": "Flip the clock to read the greeting and netiquette",
 					"cardPage": "{{current}} of {{total}}",
 					"cardPrev": "Previous page",
+					"dialRemaining": "Starts in",
 					"etaDay": "in 1 day",
 					"etaDays": "in {{count}} days",
 					"etaHour": "in 1 hour",
@@ -1304,14 +1319,17 @@
 					"netiquetteLabel": "Netiquette · rule {{no}}",
 					"netiquetteTitle": "Netiquette",
 					"overdueCaption": "The wait is getting a little awkward …",
-					"overdueHeadline": "The group starts in a moment.",
-					"overdueSubtitle": "The moderator is about to open the group — please hang on a little longer.",
+					"overdueHeadline": "Waiting for the moderator.",
+					"overdueSubtitle": "The moderator opens the group.",
+					"delayHeadline": "The start is delayed.",
+					"extendedDelayHeadline": "The group is still closed.",
+					"extendedDelaySubtitle": "The new start time is not yet known.",
+					"sinceScheduledStart": "Since scheduled start",
 					"subtitle": "Click a number — the greeting and netiquette are waiting behind it.",
 					"subtitleCard": "Tap the clock, greeting and netiquette behind it.",
 					"subtitleStill": "The greeting and the netiquette are below the numbers.",
 					"timerAriaFuture": "Until the start — days: {{days}}, hours: {{hours}}, minutes: {{minutes}}, seconds: {{seconds}}",
 					"timerAriaOverdue": "Since the planned start — minutes: {{minutes}}, seconds: {{seconds}}",
-					"toggleLabel": "Turn off animation",
 					"unitDays": "Days",
 					"unitHours": "Hours",
 					"unitMinutes": "Minutes",
@@ -1420,7 +1438,6 @@
 			"join": "Join",
 			"more": "Learn more",
 			"moreTitle": "How the group works",
-			"motionOff": "Turn off animation",
 			"openHeadline": "The group has started.",
 			"noTimeHeadline": "The group starts as soon as the moderator opens it.",
 			"moreOpen": "The moderator has opened the group. “Join” takes you into the conversation.",
@@ -2268,13 +2285,34 @@
 			"markerTitle": "Message was edited",
 			"previewLabel": "Edit message"
 		},
+		"forwarded": {
+			"listTruncated": "Not all conversations could be loaded; a chat may be missing here.",
+			"loading": "Loading chats …",
+			"label": "Forwarded · {{name}}, {{date}} {{time}}",
+			"selected": "{{count}} selected",
+			"action": "Forward",
+			"cancelSelection": "End selection",
+			"dialogTitle": "Forward to",
+			"dialogDescription": "Messages only go to internal chats. Chats with advice seekers are not listed.",
+			"dialogCancel": "Cancel",
+			"noTargets": "No internal chats found.",
+			"successTitle": "Forwarded",
+			"successText": "{{count}} messages were forwarded.",
+			"failedTitle": "Forwarding failed",
+			"failedText": "The messages could not be forwarded. Please try again.",
+			"skippedText": "{{count}} messages could not be forwarded (deleted, unreadable, blurred or quoting).",
+			"selectMessage": "Select message",
+			"partialText": "Not delivered to: {{names}}. Press “Forward” again; what already arrived is not sent twice.",
+			"loadFailed": "The chats could not be loaded. Close the window and try again.",
+			"successText_one": "{{count}} message was forwarded.",
+			"skippedText_one": "{{count}} message could not be forwarded (deleted, unreadable, blurred or quoting)."
+		},
 		"feedbackTag": "Feedback",
 		"menu": {
 			"open": "More options",
 			"replyDirect": "Reply directly",
 			"replyThread": "Reply in thread",
 			"edit": "Edit message",
-			"markText": "Mark text",
 			"forward": "Forward message",
 			"delete": "Delete message"
 		},
@@ -2315,6 +2353,7 @@
 		"systemNotification": "System Notification",
 		"systemNotificationTitle": "System notification",
 		"userLeftChat": "User has left the chat",
+		"personLeftChat": "{{name}} has left the chat",
 		"consultantLeftChat": "Consultant has left the chat",
 		"youEndedChat": "You ended the chat",
 		"chatEnded": "The chat has ended",
@@ -2458,6 +2497,10 @@
 			"cancel": "Cancel",
 			"remove": "Delete reminder",
 			"notSentYet": "Preview: your choice is saved on this device. Reminders are sent once the server supports them."
+		},
+		"aiImageCheck": {
+			"approved": "Cleared by the AI image check",
+			"checking": "AI image check in progress"
 		}
 	},
 	"navigation": {
@@ -4259,6 +4302,16 @@
 			},
 			"temporary": {
 				"join": "Join",
+				"consent": "Please confirm the privacy notice.",
+				"missing": "Please check your user ID.",
+				"ready": "Ready to join as a guest",
+				"signingIn": "Signing in …",
+				"sending": "Sending your request.",
+				"waiting": "Waiting for admission",
+				"admission": "A group leader will let you in.",
+				"retry": "Try again",
+				"failed": "Sign-in failed.",
+				"returnLater": "Coming back later?",
 				"joinGroup": "Join the group",
 				"incompleteLink": "This invite link is incomplete, so joining without an account is not available. Please register with an account or ask for a new link.",
 				"toggleOff": "Create an account",
@@ -4340,6 +4393,9 @@
 			"progressShort": "Step {{current}}/{{total}}"
 		},
 		"handover": {
+			"confirmConsent": "Please agree above.",
+			"almost": "Almost there!",
+			"speak": "Please say a few words.",
 			"badge": "Registered",
 			"headline": "All done.",
 			"subline": "Here is what happens next:",
@@ -4361,6 +4417,9 @@
 				}
 			},
 			"status": {
+				"incomplete": "Input required",
+				"waiting": "Waiting for admission",
+				"retry": "Please try again",
 				"preparing": "Encrypting your counselling room …",
 				"verifying": "Checking: human or bot …",
 				"queued": "You are next in line …",
@@ -4671,6 +4730,10 @@
 				"OPT_OUT": {
 					"short": "Opt-out",
 					"text": "Opt-out: Handover right away. The client is informed and can object."
+				},
+				"SILENT": {
+					"short": "Silent",
+					"text": "Silent handover. The advice seeker receives no message about the handover. “Always ask” takes precedence."
 				},
 				"NONE": {
 					"short": "Informed",
@@ -7091,7 +7154,7 @@
 					"intro": "Offer to hand one of your cases over to Alex. Then request access to one of Alex’s cases. In a real handover, you remain responsible until the required approvals are in. The cases and people here are fictional."
 				},
 				"practiceOffer": {
-					"intro": "Open “Add or hand over” (+) in the chat header and choose “Hand over consultation”. Pick Alex and a reason, then click “Send handover offer”."
+					"intro": "Open “Add or hand over” (+) in the chat header and choose “Hand over consultation”. Pick Alex and a reason. If an explanation is required, use a made-up example. Click “Send handover offer”."
 				},
 				"practiceOfferPending": {
 					"title": "Offer sent",
@@ -7875,6 +7938,7 @@
 				"subline": "Anonymous, no account.",
 				"label": "Your user ID",
 				"temporary": "This access is for this conversation only. Afterwards we delete it — with all messages, at the latest after 48 hours. Stay in this window until it is your turn.",
+				"nameRequired": "Please enter a name.",
 				"reroll": "Roll again",
 				"continue": "To the waiting room"
 			},
@@ -7898,6 +7962,11 @@
 				"decline": "Do not agree and leave the chat",
 				"declineConfirm": "Are you sure you want to cancel and close?",
 				"start": "Start the conversation",
+				"matchedTitle": "Your counsellor is ready",
+				"matchedText": "You can start the chat once you have given your consent.",
+				"privacyTitle": "Your consent",
+				"privacyText": "You can find the privacy information next to the checkbox.",
+				"startFailed": "The chat could not be started.",
 				"startStatus": "Your counsellor is waiting for you"
 			},
 			"closed": {
@@ -8002,6 +8071,17 @@
 			"answerFailed": "Failed to answer: {{message}}"
 		},
 		"group": {
+			"moderatorAbsent": "The moderator has left.",
+			"endsInSeconds": "Unless a moderator returns, the call ends in {{seconds}} s.",
+			"returnHint": "If no moderator returns, the call ends. The chat stays open.",
+			"returnVideo": "With video",
+			"returnAudio": "Audio only",
+			"endCircle": "End call and chat for everyone",
+			"endCircleWarning": "Everyone will leave the call. The current chat session will close.",
+			"endCircleConfirm": "End for everyone now",
+			"circleFailed": "Action failed. Please try again.",
+			"resumeCircle": "Rejoin",
+			"dismissNotice": "Dismiss notice",
 			"incomingTitle": "Incoming call",
 			"incomingDescription": "Someone is calling…",
 			"incomingFrom": "{{name}} is calling…",
@@ -8082,7 +8162,20 @@
 			"lifetime": "The link only works for this call. It stops working as soon as you hang up.",
 			"consent": "Before entering, guests confirm the counselling centre’s privacy policy and consent with one tap.",
 			"qrHint": "Scan with a phone camera to open the call there.",
-			"settingsLive": "Changes apply right away to this link, even if it has already been shared."
+			"settingsLive": "Changes apply right away to this link, even if it has already been shared.",
+			"removedFromCall": "The counsellor removed you from this call. You cannot join it again through this link.",
+			"guests": {
+				"label": "Guests in the call",
+				"unnamed": "Guest",
+				"remove": "Remove",
+				"removeNamed": "Remove {{name}} from the call",
+				"confirm": "Remove {{name}} from the call?",
+				"confirmHint": "The person leaves the call at once and cannot come back through this link.",
+				"cancel": "Cancel",
+				"removing": "Removing …",
+				"removed": "{{name}} was removed from the call.",
+				"failed": "{{name}} could not be removed. Please try again."
+			}
 		},
 		"knock": {
 			"region": "People waiting",
@@ -8603,8 +8696,8 @@
 			},
 			"error": {
 				"status": "Joining did not work",
-				"title": "Joining did not work",
-				"text": "Please try again."
+				"title": "We couldn’t connect you",
+				"text": "Please try joining the conversation again."
 			},
 			"cancel": "Cancel",
 			"retry": "Try again",
@@ -9417,6 +9510,7 @@
 			"noticeDaysOption": "{{count}} days",
 			"noticeDaysOption_one": "{{count}} day",
 			"slotMinutes": "Length of an appointment",
+			"slotMinutesHint": "Applies to every time range of these office hours.",
 			"minutes": "{{count}} min",
 			"invalid": "The end must be after the start.",
 			"loadFailed": "Could not be loaded. Try again",
@@ -9444,10 +9538,10 @@
 			"onceTooLate": "Nobody can book this time any more: the booking deadline has passed. Choose a later start or a shorter \"Bookable until\".",
 			"onceTooShort": "The time is shorter than one appointment ({{count}} min). Choose at least that much time.",
 			"onceSave": "Release office hours",
-			"addWindow": "Another time window on {{day}}",
-			"addWindowShort": "Time window",
-			"removeWindow": "Remove time window {{start}}–{{end}} on {{day}}",
-			"removeWindowShort": "Remove time window",
+			"addWindow": "Another time range on {{day}}",
+			"addWindowShort": "Time range",
+			"removeWindow": "Remove time range {{start}}–{{end}} on {{day}}",
+			"removeWindowShort": "Remove time range",
 			"menuItem": "Office hours",
 			"menuHint": "Release once for advice seekers",
 			"bandOnce": "Office hours, once",

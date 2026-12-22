@@ -200,7 +200,7 @@ const StoryProviders = ({
 	children,
 	columnWidth,
 	userData = storyUserData,
-	fullHeight = false
+	fullHeight = true
 }: {
 	session: ExtendedSessionInterface;
 	children: React.ReactNode;
@@ -224,7 +224,7 @@ const StoryProviders = ({
 							flexDirection: 'column'
 						}
 					: {}),
-				background: '#fcf9f9'
+				background: 'var(--m3-surface)'
 			}}
 		>
 			{fullHeight && (
@@ -335,7 +335,7 @@ const meta = {
 		docs: {
 			description: {
 				component:
-					'The whole group-chat waiting area as askers see it: session header, waiting box (WaitingAreaCountdown, ORISO Design 4a/4b), netiquette rules and the join button. The waiting box is one building block inside this existing view — not a standalone screen.'
+					'The whole group-chat waiting area as askers see it: session header, waiting box (WaitingAreaCountdown), netiquette rules and the join button. The waiting box is one building block inside this existing view — not a standalone screen.'
 			}
 		}
 	}
@@ -344,7 +344,7 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** Planned start ~2 days away — the 4a countdown with flip cards. */
+/** Planned start ~2 days away — the shared dial with its greeting and rules. */
 export const WaitingFuture: Story = {
 	render: () => (
 		<StoryProviders
@@ -358,7 +358,7 @@ export const WaitingFuture: Story = {
 	}
 };
 
-/** Planned start 4 minutes ago — the 4b overdue state counting up. */
+/** Planned start 4 minutes ago — the overdue dial counting up. */
 export const WaitingOverdue: Story = {
 	render: () => (
 		<StoryProviders session={buildWaitingSession(-252)}>

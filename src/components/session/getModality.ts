@@ -1,6 +1,7 @@
 import {
 	GroupChatItemInterface,
 	ListItemInterface,
+	REGISTRATION_TYPE_REGISTERED,
 	SessionItemInterface
 } from '../../globalState/interfaces/SessionsDataInterface';
 
@@ -101,15 +102,22 @@ export const getModalityIfKnown = (
 		if (session.teamSession === true) {
 			return Modality.INTERNAL_GROUP;
 		}
-		if (
-			(session.registrationType as string) ===
-				REGISTRATION_TYPE_ANONYMOUS ||
-			isAnonymousPostcode(session.postcode)
-		) {
+		const registrationType = session.registrationType as string | undefined;
+		if (registrationType === REGISTRATION_TYPE_ANONYMOUS) {
 			/* Never from the username (ORISO-Frontend#2347): guests and
 			   registered users both carry rolled animal User-IDs, and a
 			   registered name may start with "anon". Legacy anon_N guests
 			   keep registrationType ANONYMOUS on their session. */
+			return Modality.LIVE_CHAT;
+		}
+		/* An explicit REGISTERED beats the placeholder postcode: direct-link
+		   and invite-link accounts register with 00000 too, and the backend
+		   stamps such sessions AGENCY_COUNSELLING (SessionService.saveSession).
+		   The postcode only decides when the registration type is missing. */
+		if (
+			registrationType !== REGISTRATION_TYPE_REGISTERED &&
+			isAnonymousPostcode(session.postcode)
+		) {
 			return Modality.LIVE_CHAT;
 		}
 		return Modality.AGENCY_COUNSELLING;

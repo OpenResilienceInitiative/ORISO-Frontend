@@ -18,6 +18,7 @@ import {
 	WebShare
 } from './callShareSettings';
 import type { GuestAccountMode } from '../../guestAccountMode/guestAccountMode';
+import type { CallGuest } from './callGuests';
 import './callShare.scss';
 
 /** Above `.group-call-widget` (10000): the surfaces are portalled to the body. */
@@ -44,6 +45,10 @@ export interface CallShareProps {
 	defaultQrOpen?: boolean;
 	/** UserService#1662: the modes platform and Träger allow; absent: all. */
 	allowedGuestAccountModes?: readonly GuestAccountMode[];
+	/** #1052: the guests in the call now, listed with "Entfernen". */
+	guests?: readonly CallGuest[];
+	/** #1052: absent hides the guest list (stories, calls without guests). */
+	onRemoveGuest?: (guest: CallGuest) => Promise<void>;
 }
 
 /**
@@ -66,7 +71,9 @@ export const CallShare = ({
 	onCopy,
 	webShare,
 	defaultQrOpen,
-	allowedGuestAccountModes
+	allowedGuestAccountModes,
+	guests,
+	onRemoveGuest
 }: CallShareProps) => {
 	const { t } = useTranslation();
 	const [anchor, setAnchor] = useState<HTMLButtonElement | null>(null);
@@ -157,6 +164,8 @@ export const CallShare = ({
 			defaultQrOpen={defaultQrOpen}
 			allowedGuestAccountModes={allowedGuestAccountModes}
 			onContentResize={layout === 'desktop' ? reanchor : undefined}
+			guests={guests}
+			onRemoveGuest={onRemoveGuest}
 		/>
 	);
 

@@ -18,12 +18,18 @@ import {
 	apiGetTenantAgenciesTopics,
 	TenantAgenciesTopicsInterface
 } from '../../api/apiGetTenantAgenciesTopics';
-import { DirectLinkUpdate } from '../../api/apiDirectLinks';
+import {
+	DirectLinkUpdate,
+	notifyDirectLinksChanged
+} from '../../api/apiDirectLinks';
 import {
 	apiGetUpcomingAppointments,
 	type SessionAppointment
 } from '../../api/apiSessionAppointments';
-import { onAppointmentsChanged } from '../sessionsList/timeline/conversationAppointments';
+import {
+	notifyAppointmentsChanged,
+	onAppointmentsChanged
+} from '../sessionsList/timeline/conversationAppointments';
 import { InvitationsOverview } from '../directInvitation/InvitationsOverview';
 import { InvitationDialog } from '../directInvitation/InvitationDialog';
 import type { InvitationDialogValue } from '../directInvitation/invitationModel';
@@ -32,7 +38,11 @@ import {
 	READ_RETRY_MS
 } from '../directInvitation/invitationModel';
 import { directInvitationSettings } from '../directInvitation/directInvitationSettings';
-import { overviewSections } from './invitationsOverviewData';
+import {
+	isDirectInvitation,
+	linksWithoutAppointment,
+	overviewSections
+} from './invitationsOverviewData';
 import { useSendNewLink } from '../directInvitation/useSendNewLink';
 import { invitationErrorEntry } from '../directInvitation/invitationErrorSnackbar';
 import { appSnackbarStack } from '../m3Snackbar/snackbarStack';
@@ -88,6 +98,28 @@ const useUpcomingAppointments = (enabled: boolean) => {
 		};
 	}, [enabled, reload]);
 	return { appointments, failed, loading: enabled && !answered, retry };
+};
+
+/**
+ * FE#2926: the shared dialog edits a Direkteinladung's name and topic too
+ * (the legacy editor did before). Only what changed is sent; an emptied
+ * name keeps the old one.
+ */
+const linkDetailsChange = (
+	link: DirectLink,
+	value: InvitationDialogValue
+): Pick<DirectLinkUpdate, 'name' | 'topicId'> => {
+	const change: Pick<DirectLinkUpdate, 'name' | 'topicId'> = {};
+	const details = value.linkDetails;
+	if (!details) return change;
+	if (details.name && details.name !== link.name) {
+		change.name = details.name;
+	}
+	const topicId = details.topic ? Number(details.topic) : Number.NaN;
+	if (!Number.isNaN(topicId) && topicId !== link.topicId) {
+		change.topicId = topicId;
+	}
+	return change;
 };
 
 /**
@@ -214,25 +246,25 @@ export const MyDirectLinksPanel = ({
 
 	// Topics only matter once someone edits; a failed load keeps the topic fixed.
 	useEffect(() => {
-		if (!editing || topics.length) return;
+		if ((!editing && !editingInvitation) || topics.length) return;
 		apiGetTenantAgenciesTopics()
 			.then((result) => setTopics(result || []))
 			.catch(() => setTopics([]));
-	}, [editing, topics.length]);
+	}, [editing, editingInvitation, topics.length]);
 
 	const topicOptions = useMemo(
 		() =>
 			filterTopicsForAgencies(
 				topics,
 				userData?.agencies ?? [],
-				editing?.agencyId ?? null
+				(editing ?? editingInvitation)?.agencyId ?? null
 			)
 				.filter((topic) => topic.id != null)
 				.map((topic) => ({
 					value: String(topic.id),
 					label: topic.name
 				})),
-		[editing?.agencyId, topics, userData?.agencies]
+		[editing, editingInvitation, topics, userData?.agencies]
 	);
 
 	const closeEdit = () => {
@@ -261,7 +293,16 @@ export const MyDirectLinksPanel = ({
 		setSaving(true);
 		setInvitationError(undefined);
 		try {
-			await update(editingInvitation.id, directInvitationSettings(value));
+			const saved = await update(editingInvitation.id, {
+				...directInvitationSettings(value),
+				...linkDetailsChange(editingInvitation, value)
+			});
+			/* FE#2926: a new or moved date belongs in the calendar's list,
+			   and its invitation lookup must see the link's appointment. */
+			if (saved.appointment || editingInvitation.appointment) {
+				notifyAppointmentsChanged();
+				notifyDirectLinksChanged();
+			}
 			if (editor === invitationEditor.current) openInvitationEditor(null);
 		} catch {
 			if (editor === invitationEditor.current)
@@ -269,6 +310,13 @@ export const MyDirectLinksPanel = ({
 		} finally {
 			if (editor === invitationEditor.current) setSaving(false);
 		}
+	};
+
+	/* Legacy direct links still use the legacy editor; a Direkteinladung
+	   uses the shared dialog, which can book a real appointment (FE#2926). */
+	const editLink = (link: DirectLink) => {
+		if (isDirectInvitation(link)) openInvitationEditor(link);
+		else setEditing(link);
 	};
 
 	const sections = overview
@@ -312,29 +360,20 @@ export const MyDirectLinksPanel = ({
 						onToggle={toggle}
 						pendingIds={pendingIds}
 						onShowQr={setQrLink}
-						onEdit={(link) => {
-							/* Legacy direct links still use the legacy editor. A
-							   Direkteinladung is identifiable by its invitation-only
-							   access / knock settings even without an appointment. */
-							if (
-								link.access !== undefined ||
-								link.knock !== undefined
-							)
-								openInvitationEditor(link);
-							else setEditing(link);
-						}}
+						onEdit={editLink}
 					/>
 					{newLink.dialog}
 				</>
 			) : (
 				<MyDirectLinksView
 					state={state}
-					links={links}
+					/* FE#2926: once a link has a date it is an appointment. */
+					links={compact ? linksWithoutAppointment(links) : links}
 					toggleFailed={toggleFailed}
 					onToggle={toggle}
 					pendingIds={pendingIds}
 					onShowQr={setQrLink}
-					onEdit={setEditing}
+					onEdit={editLink}
 					onDelete={askDelete}
 					onCreate={
 						compact ? undefined : () => navigate(CREATE_CHAT_PATH)
@@ -351,7 +390,13 @@ export const MyDirectLinksPanel = ({
 					mode="edit"
 					linkMedium={editingInvitation.medium}
 					guestAccountModesFor={guestAccountModesFor}
+					linkDetails={{ topics: topicOptions }}
 					initial={{
+						topic:
+							editingInvitation.topicId != null
+								? String(editingInvitation.topicId)
+								: undefined,
+						name: editingInvitation.name,
 						...(editingInvitation.appointment
 							? {
 									start: new Date(

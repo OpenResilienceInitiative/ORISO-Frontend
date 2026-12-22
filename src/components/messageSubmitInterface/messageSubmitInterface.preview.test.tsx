@@ -240,6 +240,22 @@ describe('composer outside its conversation (#1824: Activity Timeline preview)',
 		);
 	});
 
+	// Follow-up to the #3002 review: a direct-link or invite-link account
+	// registers with postcode 00000. Without a conversationType its normal
+	// case is not a live chat, so it is re-opened like any other case.
+	it('re-opens an archived registered case with the 00000 postcode', async () => {
+		render(
+			<Composer
+				status={STATUS_ARCHIVED}
+				item={{ conversationType: undefined, postcode: '00000' }}
+			/>
+		);
+		await submit('<p>Hallo</p>');
+		await waitFor(() =>
+			expect(api.apiPutDearchive).toHaveBeenCalledWith(13)
+		);
+	});
+
 	// Frank, 11 Dec 2026: an archived live chat stays ended and read-only. A
 	// tab that already knows it is archived must not re-open it.
 	describe('an archived live chat', () => {
@@ -253,9 +269,15 @@ describe('composer outside its conversation (#1824: Activity Timeline preview)',
 			],
 			[
 				// The same rule as isArchivedOnServer: a postcode-0 case
-				// counts as a live chat there, so it is not re-opened here.
+				// without a registration type counts as a live chat there, so
+				// it is not re-opened here. An explicit REGISTERED beats the
+				// postcode (direct-link and invite-link accounts use 00000).
 				'the postcode of a guest',
-				{ conversationType: undefined, postcode: 0 }
+				{
+					conversationType: undefined,
+					registrationType: undefined,
+					postcode: 0
+				}
 			]
 		])(
 			'is neither re-opened nor written to (known from %s)',
@@ -331,6 +353,128 @@ describe('composer outside its conversation (#1824: Activity Timeline preview)',
 				JSON.stringify(vi.mocked(api.apiSendMessage).mock.calls[0])
 			).toContain('!team:x');
 			expect(api.apiPutDearchive).not.toHaveBeenCalled();
+			expect(screen.queryByText('liveChat.ended.title')).toBeNull();
+		});
+
+		// Frank, 11 Dec 2026: an ended live chat (status 3, "Chat beenden")
+		// is read-only like an archived one. A restored live chat comes back
+		// from the server as ended (status 3), so it stays read-only too.
+		it.each([
+			['ended with "Chat beenden"', 3],
+			['ended, as a string', '3']
+		])(
+			'an ended live chat (%s) is read-only with the same notice',
+			async (_label, status) => {
+				render(<Composer status={status} item={liveChat} />);
+				expect(
+					await screen.findByText('liveChat.ended.title')
+				).toBeTruthy();
+				await submit('<p>Hallo</p>');
+				expect(api.apiSendMessage).not.toHaveBeenCalled();
+				expect(api.apiPutDearchive).not.toHaveBeenCalled();
+				expect(mocks.clearDraft).not.toHaveBeenCalled();
+			}
+		);
+
+		it('a retry of a failed message is not sent into an ended live chat', async () => {
+			const onRetrySettled = vi.fn();
+			render(
+				<Composer
+					status={3}
+					item={liveChat}
+					onRetrySettled={onRetrySettled}
+					retryRequest={{
+						requestId: 'retry-ended',
+						failedSendId: 'failed-1',
+						message: 'Hallo',
+						transportMessage: 'Hallo',
+						isAside: false,
+						mentionedUserIds: [],
+						targetRoomId: '!room:x',
+						feedbackMailIntent: false
+					}}
+				/>
+			);
+			await waitFor(() =>
+				expect(onRetrySettled).toHaveBeenCalledWith('retry-ended')
+			);
+			expect(api.apiSendMessage).not.toHaveBeenCalled();
+			expect(screen.getByText('liveChat.ended.title')).toBeTruthy();
+		});
+
+		it('an ended live chat still lets a note go to its side room', async () => {
+			render(
+				<Composer
+					status={3}
+					item={liveChat}
+					targetRoomId="!team:x"
+					teamDiscussion
+				/>
+			);
+			await submit('<p>Notiz</p>');
+			await waitFor(() => expect(api.apiSendMessage).toHaveBeenCalled());
+			expect(
+				JSON.stringify(vi.mocked(api.apiSendMessage).mock.calls[0])
+			).toContain('!team:x');
+			expect(api.apiPutDearchive).not.toHaveBeenCalled();
+			expect(screen.queryByText('liveChat.ended.title')).toBeNull();
+		});
+
+		it('an ordinary finished case (status 3) stays writable', async () => {
+			render(
+				<Composer
+					status={3}
+					item={{ registrationType: 'REGISTERED', postcode: '12345' }}
+				/>
+			);
+			await submit('<p>Hallo</p>');
+			await waitFor(() => expect(api.apiSendMessage).toHaveBeenCalled());
+			expect(screen.queryByText('liveChat.ended.title')).toBeNull();
+		});
+
+		it('a restored live chat (archived, then back as ended) stays read-only', async () => {
+			const view = render(
+				<Composer status={STATUS_ARCHIVED} item={liveChat} />
+			);
+			expect(
+				await screen.findByText('liveChat.ended.title')
+			).toBeTruthy();
+			view.rerender(<Composer status={3} item={liveChat} />);
+			expect(
+				await screen.findByText('liveChat.ended.title')
+			).toBeTruthy();
+			await submit('<p>Hallo</p>');
+			expect(api.apiSendMessage).not.toHaveBeenCalled();
+			expect(api.apiPutDearchive).not.toHaveBeenCalled();
+		});
+
+		// Typing in the client room is a signal to the guest ("… schreibt"):
+		// an ended live chat takes none, as nothing will follow it.
+		it('typing in an ended live chat sends no typing signal', async () => {
+			const isTyping = vi.fn();
+			render(<Composer status={3} item={liveChat} isTyping={isTyping} />);
+			expect(
+				await screen.findByText('liveChat.ended.title')
+			).toBeTruthy();
+			fireEvent.change(screen.getByLabelText('Test composer'), {
+				target: { value: '<p>Hallo</p>' }
+			});
+			expect(isTyping).not.toHaveBeenCalled();
+		});
+
+		it('typing in a running live chat still signals it', () => {
+			const isTyping = vi.fn();
+			render(<Composer status={2} item={liveChat} isTyping={isTyping} />);
+			fireEvent.change(screen.getByLabelText('Test composer'), {
+				target: { value: '<p>Hallo</p>' }
+			});
+			expect(isTyping).toHaveBeenCalledWith(false);
+		});
+
+		it('a running live chat (status 2) stays writable', async () => {
+			render(<Composer status={2} item={liveChat} />);
+			await submit('<p>Hallo</p>');
+			await waitFor(() => expect(api.apiSendMessage).toHaveBeenCalled());
 			expect(screen.queryByText('liveChat.ended.title')).toBeNull();
 		});
 

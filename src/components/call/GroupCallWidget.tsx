@@ -1,3 +1,4 @@
+import { CircleCallNotice } from './CircleCallNotice';
 /**
  * GroupCallWidget - Multi-participant group video calls using Element Call
  * Element Call is a production-ready group calling solution built on Matrix and LiveKit
@@ -18,6 +19,7 @@ import { ClientEvent, type Room, RoomStateEvent } from 'matrix-js-sdk';
 import { MatrixRTCSessionEvent } from 'matrix-js-sdk/lib/matrixrtc/MatrixRTCSession';
 import { callManager, CallData } from '../../services/CallManager';
 import { CallShareForCall } from './share/CallShareForCall';
+import { mediaRoomOf } from './share/callGuests';
 import { apiCreateCallShareLink } from '../../api/apiCallShareLink';
 import {
 	deliverJoinMedia,
@@ -77,6 +79,7 @@ import {
 	callPartyOf,
 	counterpartOf
 } from './callParty';
+import { isAdviceSeekerViewer } from '../../utils/maskCounsellorLogins';
 import { callWidgetEntryOf } from './callHostContext';
 import { TopicsContext } from '../../globalState/provider/TopicsProvider';
 import { IncomingCallCard } from './states/IncomingCallCard';
@@ -426,6 +429,11 @@ export const GroupCallWidget: React.FC = () => {
 				t('calls.share.guestCallTitle')
 			)
 		: null;
+	const noticeSource =
+		callData?.guestStateSourceRoomId ??
+		(conversationParams?.callType === 'circle'
+			? callData?.signalRoomId
+			: undefined);
 	const hostContextPending =
 		!!conversationRoomId && conversationSettledFor !== conversationRoomId;
 	/*
@@ -621,6 +629,9 @@ export const GroupCallWidget: React.FC = () => {
 		};
 	}, [widgetReady, joinMedia, joinMediaIsVideo, setWidgetDevices]);
 
+	// What a counsellor without a public name is called in the call.
+	const counsellorRoleName = t('supervision.panel.role.consultant');
+
 	useEffect(() => {
 		// Recorded before the guard, so that closing the surface — which sets
 		// the URL to null without this effect having anything to do — is seen.
@@ -640,7 +651,8 @@ export const GroupCallWidget: React.FC = () => {
 			isConsultant: hasUserAuthority(
 				AUTHORITIES.CONSULTANT_DEFAULT,
 				userData
-			)
+			),
+			counsellorRoleName
 		};
 
 		/*
@@ -814,7 +826,8 @@ export const GroupCallWidget: React.FC = () => {
 		widget.url,
 		widget.ready,
 		ownAvatarUserId,
-		userData
+		userData,
+		counsellorRoleName
 	]);
 
 	/*
@@ -1032,10 +1045,20 @@ export const GroupCallWidget: React.FC = () => {
 		if (!waitingRoomId) return;
 		return conversationOf(waitingRoomId, setWaitingConversation);
 	}, [waitingRoomId]);
-	const incomingCaller = callPartyOf(conversation, callData?.callerUserId);
+	const counsellorLabel = t(
+		isAdviceSeekerViewer(userData)
+			? 'consultant.assignedLabel'
+			: 'consultant.label'
+	);
+	const incomingCaller = callPartyOf(
+		conversation,
+		callData?.callerUserId,
+		counsellorLabel
+	);
 	const waitingCaller = callPartyOf(
 		waitingConversation,
-		waitingCall?.callerUserId
+		waitingCall?.callerUserId,
+		counsellorLabel
 	);
 	/* A caller who is not a party of the conversation (group member,
 	   supervisor) is still named on the ringing card, from the room the
@@ -1060,7 +1083,8 @@ export const GroupCallWidget: React.FC = () => {
 			? incomingCaller
 			: counterpartOf(
 					conversation,
-					matrixClientService?.getClient()?.getUserId() ?? undefined
+					matrixClientService?.getClient()?.getUserId() ?? undefined,
+					counsellorLabel
 				);
 	const unnamedCall = callData?.isGroup
 		? t('calls.states.groupCall')
@@ -1543,7 +1567,9 @@ export const GroupCallWidget: React.FC = () => {
 
 	return (
 		<>
-			{!isFullscreen && !isMobileView && !isDocked && (
+			{/* Once the frame is mounted, the desktop call is a movable
+			    window. Keep the exposed conversation interactive. */}
+			{!isFullscreen && !isMobileView && !elementCallUrl && (
 				<div className="call-modal-backdrop" aria-hidden="true" />
 			)}
 			{/* A second call rings above everything and says what it ends. */}
@@ -1563,6 +1589,7 @@ export const GroupCallWidget: React.FC = () => {
 			{isDocked && callStartedAt !== null && (
 				<DockedCall
 					party={dockParty}
+					isCircle={conversationParams?.callType === 'circle'}
 					isGroup={!!callData.isGroup}
 					startedAt={callStartedAt}
 					isMuted={!shownDevices.audio_enabled}
@@ -1627,6 +1654,18 @@ export const GroupCallWidget: React.FC = () => {
 					{elementCallUrl && (
 						<>
 							<div className="element-call-drag-handle" />
+							{callStarted &&
+								callData?.isVideo &&
+								noticeSource &&
+								callData.callId &&
+								callRoomId && (
+									<CircleCallNotice
+										key={callData.callId}
+										callId={callData.callId}
+										sourceRoomId={noticeSource}
+										callRoomId={callRoomId}
+									/>
+								)}
 							{/*
 							 * Call design S2: with host chrome the call shows
 							 * these in its own header; drawn here they covered it
@@ -1729,6 +1768,8 @@ export const GroupCallWidget: React.FC = () => {
 												shareLinkCall.sourceRoomId
 											}
 											callId={shareLinkCall.callId}
+											mediaRoomId={mediaRoomOf(callData)}
+											clientGeneration={clientGeneration}
 											layout={
 												isMobileView
 													? 'phone'

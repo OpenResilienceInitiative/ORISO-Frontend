@@ -10,8 +10,9 @@ import {
 	counsellorChoiceOf
 } from '../../utils/avatarChoice';
 import { resolvePersonName } from '../../utils/anonymousChatDisplayName';
-import { formatMessagePersonName } from '../message/messageNameUtils';
 import { decodeUsernameSafely } from '../../utils/encryptionHelpers';
+import { isLoginOf } from '../../utils/isLoginOf';
+import { cleanCallDisplayName } from './callIdentity';
 
 export interface CallParty {
 	name: string;
@@ -70,21 +71,28 @@ export type CallConversation = Pick<
  * is matched to the conversation by Matrix id, so somebody who is neither
  * party (a group member, a supervisor) stays unnamed rather than borrowing
  * somebody else's name and animal.
+ *
+ * `counsellorLabel` is what a counsellor without a public name is called;
+ * without it such a counsellor stays unnamed.
  */
 export const callPartyOf = (
 	conversation: CallConversation | null | undefined,
-	userId: string | undefined
+	userId: string | undefined,
+	counsellorLabel = ''
 ): CallParty | null => {
 	const item = conversation?.session;
 	if (!item || !userId) return null;
 
 	const consultant = conversation.consultant;
 	if (consultant && userId === item.consultantMatrixUserId) {
-		// The counsellor's public display name, never the legal name (ADR-002).
-		const name = formatMessagePersonName(
-			consultant.displayName,
-			consultant.username
-		);
+		// The counsellor's public display name, never the legal name
+		// (ADR-002) and never the login (#2934).
+		const shown = cleanCallDisplayName(consultant.displayName);
+		const publicName =
+			shown && !isLoginOf(shown, { username: consultant.username })
+				? shown
+				: undefined;
+		const name = publicName ?? counsellorLabel;
 		return name
 			? {
 					name,
@@ -92,7 +100,7 @@ export const callPartyOf = (
 						userId,
 						username: consultant.username,
 						displayName: name,
-						avatarDisplayName: consultant.displayName,
+						avatarDisplayName: publicName,
 						choice: counsellorChoiceOf(chosenAvatarOf(consultant))
 					}
 				}
@@ -125,7 +133,8 @@ export const callPartyOf = (
  */
 export const counterpartOf = (
 	conversation: CallConversation | null | undefined,
-	ownUserId: string | undefined
+	ownUserId: string | undefined,
+	counsellorLabel?: string
 ): CallParty | null => {
 	const item = conversation?.session;
 	if (!item || !ownUserId) return null;
@@ -133,7 +142,8 @@ export const counterpartOf = (
 		conversation,
 		ownUserId === item.consultantMatrixUserId
 			? item.askerMatrixUserId
-			: item.consultantMatrixUserId
+			: item.consultantMatrixUserId,
+		counsellorLabel
 	);
 };
 
@@ -150,8 +160,8 @@ export interface CallerRoomMember {
  * "Jemand ruft an…" for them although the room knows who rings.
  *
  * Only a name the person set counts: Matrix falls back to the user id when
- * there is none, and a login is not a name to show (ADR-002). An encoded
- * login is decoded as the chat does; one that stays encoded is dropped.
+ * there is none, the profile often holds the login, and a login is not a
+ * name to show (ADR-002). An encoded name is decoded as the chat does.
  * Empty when there is no name, so the card keeps its generic line.
  */
 export const callerNameOf = (
@@ -159,9 +169,7 @@ export const callerNameOf = (
 	userId: string | undefined
 ): string => {
 	if (!member || !userId) return '';
-	const raw = (member.rawDisplayName || '').trim();
-	if (!raw || raw === userId || raw === member.userId) return '';
-	const name = decodeUsernameSafely(raw).trim();
-	if (!name || name.startsWith('enc.')) return '';
-	return name;
+	return cleanCallDisplayName(
+		decodeUsernameSafely((member.rawDisplayName || '').trim())
+	);
 };

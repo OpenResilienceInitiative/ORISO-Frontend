@@ -430,13 +430,34 @@ export const CalendarSchedule: Story = {
 	args: {
 		calendar: true,
 		prefill: {
+			modality: 'VIDEO',
 			startDate: '2099-12-03',
 			startTime: '11:15',
 			duration: 45,
 			repeatCount: 1
 		}
 	},
-	globals: desktop1440Globals
+	globals: desktop1440Globals,
+	play: async ({ canvasElement }) => {
+		const dialog = await page(canvasElement).findByRole('dialog');
+		const video = within(dialog).getByRole('button', { name: /^Video/ });
+		await waitFor(() => expect(video).toBeVisible());
+		const bounds = dialog.getBoundingClientRect();
+		const create = within(dialog).getByRole('button', {
+			name: /Erstellen/i
+		});
+		await expect(create.getBoundingClientRect().bottom).toBeLessThanOrEqual(
+			bounds.bottom + 1
+		);
+		await userEvent.click(video);
+		const menu = await page(canvasElement).findByRole('listbox');
+		await expect(
+			within(menu).getByRole('option', { name: 'Text' })
+		).toBeVisible();
+		await userEvent.click(
+			within(menu).getByRole('option', { name: 'Video' })
+		);
+	}
 };
 /**
  * Dev, 2026-12-03: the calendar's circle is the create form itself, both
@@ -500,4 +521,32 @@ export const CalendarContentPhone: Story = {
 export const CalendarContentDark: Story = {
 	...CalendarContent,
 	globals: { ...desktop1440Globals, scheme: 'dark' }
+};
+
+export const Incomplete: Story = { args: { prefill: { topic: '' } } };
+export const IncompletePhone: Story = {
+	args: { layout: 'mobile', prefill: { topic: '' } }
+};
+export const MissingTopic: Story = {
+	globals: phone390Globals,
+	args: { layout: 'mobile', prefill: { topic: '' } },
+	play: async ({ canvasElement }) => {
+		const root = page(canvasElement);
+		const submit = await root.findByRole('button', { name: /Fehlt noch/ });
+		await expect(submit.getBoundingClientRect().bottom).toBeLessThanOrEqual(
+			canvasElement.ownerDocument.documentElement.clientHeight
+		);
+		await userEvent.click(submit);
+		const topic = root.getByRole('button', { name: 'Thema / Fachbereich' });
+		await expect(topic).toHaveFocus();
+		await userEvent.click(topic);
+		await userEvent.click(
+			await root.findByRole('option', { name: 'Schulden' })
+		);
+		await expect(submit).toHaveAccessibleName('Erstellen');
+	}
+};
+
+export const MultipleAgenciesPhone: Story = {
+	args: { layout: 'mobile', multipleAgencies: true, prefill: { topic: '' } }
 };

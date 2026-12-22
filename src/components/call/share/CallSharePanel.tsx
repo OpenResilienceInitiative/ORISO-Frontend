@@ -18,6 +18,8 @@ import {
 } from './callShareSettings';
 import { GuestAccountModeSelect } from '../../guestAccountMode/GuestAccountModeSelect';
 import type { GuestAccountMode } from '../../guestAccountMode/guestAccountMode';
+import { CallShareGuests } from './CallShareGuests';
+import type { CallGuest } from './callGuests';
 import './callShare.scss';
 
 export interface CallSharePanelProps {
@@ -38,6 +40,10 @@ export interface CallSharePanelProps {
 	 * shown disabled. Absent: all three.
 	 */
 	allowedGuestAccountModes?: readonly GuestAccountMode[];
+	/** #1052: the guests in the call now. Shown only with `onRemoveGuest`. */
+	guests?: readonly CallGuest[];
+	/** #1052: takes a guest out of the call; rejects when nobody was removed. */
+	onRemoveGuest?: (guest: CallGuest) => Promise<void>;
 }
 
 /**
@@ -59,7 +65,9 @@ export const CallSharePanel = ({
 	onCopy = (value) => copyLinkToClipboard(value),
 	defaultQrOpen = false,
 	onContentResize,
-	allowedGuestAccountModes
+	allowedGuestAccountModes,
+	guests,
+	onRemoveGuest
 }: CallSharePanelProps) => {
 	const { t } = useTranslation();
 	const id = useId();
@@ -220,6 +228,13 @@ export const CallSharePanel = ({
 					{t('calls.share.settingsLive')}
 				</p>
 			</section>
+
+			{onRemoveGuest && (
+				<CallShareGuests
+					guests={guests ?? []}
+					onRemove={onRemoveGuest}
+				/>
+			)}
 
 			<section className="callShare__section">
 				<label

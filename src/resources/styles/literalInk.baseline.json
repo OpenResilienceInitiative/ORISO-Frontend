@@ -1,7 +1,7 @@
 {
 	"src/components/app/navigation.styles.scss": 19,
 	"src/components/box/box.module.scss": 1,
-	"src/components/calendar/calendar.styles.scss": 7,
+	"src/components/calendar/calendar.styles.scss": 1,
 	"src/components/call/FloatingCallWidget.scss": 10,
 	"src/components/call/GroupCallWidget.scss": 5,
 	"src/components/call/states/callStates.scss": 1,

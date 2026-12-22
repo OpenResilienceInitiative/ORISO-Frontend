@@ -93,6 +93,7 @@ describe('call manager durable timeline', () => {
 		expect(joinRoom.mock.calls).toEqual([['!media:example']]);
 		expect(callManager.getCurrentCall()).toMatchObject({
 			callId: 'shared-call',
+			guestStateSourceRoomId: sharedCallSeat.sourceRoomId,
 			roomId: '!media:example',
 			isGroup: true
 		});
