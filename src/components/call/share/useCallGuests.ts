@@ -9,6 +9,7 @@ import {
 } from './callGuests';
 
 const NO_GUESTS: readonly CallGuest[] = [];
+const NO_ACCOUNTS: readonly string[] = [];
 
 const membersOf = (roomId: string): CallRoomMember[] =>
 	chatTransportService.getMatrixRoom(roomId)?.getMembers?.() ?? [];
@@ -26,11 +27,16 @@ const membersOf = (roomId: string): CallRoomMember[] =>
  * and stays empty when a load gave up: no list rather than a wrong one.
  *
  * Empty without a call room of its own (`mediaRoomId`).
+ *
+ * `serverAccountIds` are the accounts the call's link names as the server's
+ * own (#3072): one observes every call room, and in a circle call it is not
+ * in the conversation, so only the server can tell it from a guest.
  */
 export const useCallGuests = (
 	conversationRoomId: string | null | undefined,
 	mediaRoomId: string | null | undefined,
-	clientGeneration = 0
+	clientGeneration = 0,
+	serverAccountIds: readonly string[] = NO_ACCOUNTS
 ): readonly CallGuest[] => {
 	const callRoom = useLoadRoomMembers(mediaRoomId);
 	const conversationRoom = useLoadRoomMembers(
@@ -66,7 +72,10 @@ export const useCallGuests = (
 						callMembers: membersOf(mediaRoomId),
 						conversationMembers: membersOf(conversationRoomId),
 						ownUserId: chatTransportService.getMyMatrixUserId(),
-						serviceUserIds: [getMatrixRtcMembershipReaderUserId()]
+						serviceUserIds: [
+							getMatrixRtcMembershipReaderUserId(),
+							...serverAccountIds
+						]
 					})
 				: NO_GUESTS,
 		// `membership` and `clientGeneration` are the re-read signals: the
@@ -77,7 +86,8 @@ export const useCallGuests = (
 			mediaRoomId,
 			complete,
 			membership,
-			clientGeneration
+			clientGeneration,
+			serverAccountIds
 		]
 	);
 };

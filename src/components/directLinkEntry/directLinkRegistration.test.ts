@@ -35,6 +35,18 @@ describe('directLinkRegistration (ORISO-UserService#1486)', () => {
 		});
 	});
 
+	/* #3072: a circle call's link names no topic; the server matches that. */
+	it('sends no topic for a link that names none', () => {
+		expect(
+			directLinkRegistration(
+				{ ...context(true), linkKind: 'CALL', topicId: null } as any,
+				{ username: 'gast-1', password: 'Secret-123!' },
+				'de',
+				'token-9'
+			)
+		).not.toHaveProperty('mainTopicId');
+	});
+
 	it('marks a normal link as not temporary', () => {
 		expect(
 			directLinkRegistration(

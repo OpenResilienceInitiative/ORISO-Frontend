@@ -44,7 +44,9 @@ it('creates the link of this one call (or gets the existing one)', async () => {
 		url: link.url,
 		settings: { knock: true, guestAccountMode: 'PERMANENT' },
 		temporaryAccountAllowed: false,
-		allowedGuestAccountModes: ['PERMANENT']
+		allowedGuestAccountModes: ['PERMANENT'],
+		// A server from before #3072 names none.
+		serviceMatrixUserIds: []
 	});
 	const call = vi.mocked(fetchData).mock.calls[0][0];
 	expect(call.url).toMatch(/\/service\/matrix\/calls\/share-links$/);
@@ -75,6 +77,18 @@ it('answers null for a body that is not a usable link', async () => {
 	await expect(
 		apiCreateCallShareLink({ sourceRoomId: '!room:x', callId: 'c1' })
 	).resolves.toBeNull();
+});
+
+/* #3072: the server names its own accounts in the call room; they are no guests. */
+it('reads the service accounts the server names, ignoring anything else', async () => {
+	vi.mocked(fetchData).mockResolvedValue({
+		...link,
+		serviceMatrixUserIds: ['@admin:x', '', 7, null]
+	});
+
+	await expect(
+		apiCreateCallShareLink({ sourceRoomId: '!room:x', callId: 'c1' })
+	).resolves.toMatchObject({ serviceMatrixUserIds: ['@admin:x'] });
 });
 
 /* UserService#1662: a server from before the modes sends only the switch. */
