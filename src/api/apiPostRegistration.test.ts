@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 import {
 	accountExistsAfterTimeout,
 	apiPostRegistration,
+	autoLoginWithDeadline,
 	AUTO_LOGIN_TIMEOUT_ERROR,
 	AUTO_LOGIN_TIMEOUT_MS,
 	REGISTRATION_TIMEOUT_MS
@@ -154,6 +155,25 @@ describe('apiPostRegistration', () => {
 describe('apiPostRegistration auto-login deadline', () => {
 	afterEach(() => {
 		vi.useRealTimers();
+	});
+
+	it('invalidates an unfinished sign-in before it can store a late credential', async () => {
+		vi.useFakeTimers();
+		vi.mocked(autoLogin).mockReturnValueOnce(new Promise(() => undefined));
+		const result = autoLoginWithDeadline({
+			username: 'fixture',
+			password: 'synthetic'
+		});
+		const isCurrent = vi
+			.mocked(autoLogin)
+			.mock.calls.at(-1)?.[0].isCurrentAttempt;
+		expect(isCurrent?.()).toBe(true);
+		const rejected = expect(result).rejects.toThrow(
+			AUTO_LOGIN_TIMEOUT_ERROR
+		);
+		await vi.advanceTimersByTimeAsync(AUTO_LOGIN_TIMEOUT_MS);
+		await rejected;
+		expect(isCurrent?.()).toBe(false);
 	});
 
 	it('rejects after the deadline when the automatic login never settles, with the account already reported', async () => {

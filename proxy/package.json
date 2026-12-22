@@ -7,7 +7,7 @@
 		"start": "node ./server",
 		"dev:server": "nodemon -e ts --watch server.js --exec \\\"npm run start\\\"",
 		"debug": "node --inspect-brk ./server",
-		"test": "node --test server.test.js lib/staticServing.test.js lib/securityHeaders.test.js"
+		"test": "node --test server.test.js lib/staticServing.test.js lib/securityHeaders.test.js lib/appSession.test.js"
 	},
 	"repository": {
 		"type": "git",
@@ -25,6 +25,7 @@
 	},
 	"homepage": "https://github.com/onlineberatung/onlineberatung-frontend#readme",
 	"dependencies": {
+		"@redis/client": "6.4.0",
 		"compression": "^1.8.1",
 		"dotenv": "^16.3.1",
 		"dotenv-expand": "^10.0.0",

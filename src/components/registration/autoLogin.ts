@@ -8,6 +8,12 @@ import { emailPreferencesReturnPath } from '../../utils/emailPreferencesReturn';
 import { directLinkReturnPath } from '../../utils/directLinkReturn';
 import { encodeUsername } from '../../utils/encryptionHelpers';
 import { setTokens } from '../auth/auth';
+import { protectedLoginEnabled } from '../../resources/scripts/runtimeConfig';
+import { loginRevision } from '../sessionCookie/protectedSession';
+import {
+	acceptProtectedGrant,
+	getAccountRevision
+} from '../sessionCookie/accessSessionCookie';
 import { FETCH_ERRORS } from '../../api';
 import { getBudibaseAccessToken } from '../sessionCookie/getBudibaseAccessToken';
 import {
@@ -65,6 +71,13 @@ export const autoLogin = async ({
 	...autoLoginProps
 }: AutoLoginProps): Promise<any> => {
 	clearLoginRecoveryPassword();
+	const protect = protectedLoginEnabled();
+	const before = protect ? getAccountRevision() : '';
+	const revision = loginRevision();
+	const activeAttempt = () =>
+		isCurrentAttempt() &&
+		(!protect ||
+			(loginRevision() === revision && before === getAccountRevision()));
 	// console.log("🔐 DEBUG: autoLogin called with:", { username: autoLoginProps.username, password: password ? "***" : "undefined" });
 
 	const tenantSettings = (autoLoginProps?.tenantData?.settings ||
@@ -104,13 +117,7 @@ export const autoLogin = async ({
 		}
 	}
 
-	if (!isCurrentAttempt()) return;
-	setTokens(
-		keycloakRes.access_token,
-		keycloakRes.expires_in,
-		keycloakRes.refresh_token,
-		keycloakRes.refresh_expires_in
-	);
+	if (!activeAttempt()) return;
 	const tokenPayload = parseJwt(keycloakRes.access_token);
 
 	if (
@@ -129,6 +136,22 @@ export const autoLogin = async ({
 		if (tenantId !== autoLoginProps.tenantData.id) {
 			throw new Error(FETCH_ERRORS.UNAUTHORIZED);
 		}
+	}
+
+	if (protect) {
+		const accepted = await acceptProtectedGrant(
+			keycloakRes.access_token,
+			keycloakRes.refresh_token,
+			activeAttempt
+		);
+		if (!accepted || !isCurrentAttempt()) return;
+	} else {
+		setTokens(
+			keycloakRes.access_token,
+			keycloakRes.expires_in,
+			keycloakRes.refresh_token,
+			keycloakRes.refresh_expires_in
+		);
 	}
 
 	onCredentialsAccepted?.();

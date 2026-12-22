@@ -1,9 +1,16 @@
 import { endpoints } from '../resources/scripts/endpoints';
 import { getValueFromCookie } from '../components/sessionCookie/accessSessionCookie';
 
+import {
+	endSession,
+	protectedId
+} from '../components/sessionCookie/protectedSession';
+
 export const apiKeycloakLogout = async (
 	signal?: AbortSignal
 ): Promise<Response | null> => {
+	const id = protectedId();
+	if (id) return endSession(id, signal);
 	const refreshToken = getValueFromCookie('refreshToken');
 	if (!refreshToken) {
 		return null;

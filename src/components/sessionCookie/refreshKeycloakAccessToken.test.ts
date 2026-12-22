@@ -42,6 +42,8 @@ describe('refreshKeycloakAccessToken', () => {
 			'https://api.oriso-dev.site/auth/realms/online-beratung/protocol/openid-connect/token'
 		);
 		expect(request.method).toBe('POST');
+		expect(request.credentials).toBe('omit');
+		expect(request.redirect).toBe('error');
 		// the header contract: form content type present, no cache-control
 		expect(request.headers.get('content-type')).toBe(
 			'application/x-www-form-urlencoded'

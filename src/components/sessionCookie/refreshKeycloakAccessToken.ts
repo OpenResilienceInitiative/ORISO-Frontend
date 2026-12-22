@@ -16,6 +16,8 @@ export const refreshKeycloakAccessToken = (): Promise<LoginData> =>
 			headers: {
 				'Content-Type': 'application/x-www-form-urlencoded'
 			},
+			credentials: 'omit',
+			redirect: 'error',
 			body: data
 		});
 

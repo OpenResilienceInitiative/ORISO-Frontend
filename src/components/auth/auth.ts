@@ -8,6 +8,12 @@ import {
 	setTokenExpiryInLocalStorage
 } from '../sessionCookie/accessSessionLocalStorage';
 import { refreshKeycloakAccessToken } from '../sessionCookie/refreshKeycloakAccessToken';
+import {
+	currentSession,
+	forgetSession,
+	protectedId,
+	renewSession
+} from '../sessionCookie/protectedSession';
 import { appConfig } from '../../utils/appConfig';
 import { parseJwt } from '../../utils/parseJWT';
 
@@ -57,6 +63,8 @@ export const setTokens = (
 	refresh_token: string,
 	refresh_expires_in: number
 ) => {
+	// An explicit legacy sign-in replaces the server session. Its refresh uses a separate path.
+	if (access_token && protectedId()) forgetSession();
 	if (access_token) {
 		setValueInCookie('keycloak', access_token);
 		setTokenExpiryInLocalStorage(
@@ -92,6 +100,11 @@ const refreshTokens = async (isCurrent: () => boolean): Promise<boolean> => {
 		return false;
 	}
 
+	if (currentSession()) {
+		const renewed = await renewSession(isCurrent);
+		if (!renewed && isCurrent() && !protectedId()) expireScheduledSession();
+		return renewed;
+	}
 	const accessToken = getValueFromCookie('keycloak');
 	const refreshToken = getValueFromCookie('refreshToken');
 	const response = await refreshKeycloakAccessToken();

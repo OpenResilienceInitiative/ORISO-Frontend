@@ -1,3 +1,5 @@
+import { currentSession, protectedId } from './protectedSession';
+
 export const ACCESS_TOKEN_VALID_UNTIL_KEY = 'auth.access_token_valid_until';
 export const REFRESH_TOKEN_VALID_UNTIL_KEY = 'auth.refresh_token_valid_until';
 
@@ -22,6 +24,13 @@ export const setTokenExpiryInLocalStorage = (
 };
 
 export const getTokenExpiryFromLocalStorage = () => {
+	if (protectedId()) {
+		const session = currentSession();
+		return {
+			accessTokenValidUntilTime: session?.accessUntil ?? 0,
+			refreshTokenValidUntilTime: session?.refreshUntil ?? 0
+		};
+	}
 	return {
 		accessTokenValidUntilTime: parseInt(
 			getLocalStorageItem(ACCESS_TOKEN_VALID_UNTIL_KEY) ?? '0'
