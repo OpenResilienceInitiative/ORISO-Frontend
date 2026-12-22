@@ -13,6 +13,8 @@ export const listedInternalChat = (
 	roomId: string,
 	topic: string
 ): ListItemInterface =>
+	// SAFETY: a subset of the real response; every field present has its
+	// declared type (checked by the compiler), the absent ones are not read.
 	({
 		chat: {
 			id,
@@ -39,4 +41,4 @@ export const listedInternalChat = (
 		},
 		user: { username: 'group-chat-system-2', sessionData: {} },
 		consultant: { id: 'counsellor-1', username: 'counsellor1' }
-	}) as unknown as ListItemInterface;
+	}) as ListItemInterface;
