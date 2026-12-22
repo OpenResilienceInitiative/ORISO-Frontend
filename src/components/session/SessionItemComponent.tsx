@@ -4897,7 +4897,9 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 						pending={pendingDeletion}
 						viewer={isConsultantUser ? 'counsellor' : 'seeker'}
 						sessionId={activeSession.item?.id}
-						onUndone={() => reloadActiveSession?.()}
+						onUndone={async () => {
+							await reloadActiveSession?.();
+						}}
 					/>
 				)}
 				{isCoAccessViewer && !pendingDeletion && (
