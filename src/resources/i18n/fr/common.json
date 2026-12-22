@@ -49,8 +49,8 @@
 		}
 	},
 	"liveChatConversion": {
-		"title": "Conserver votre conversation",
-		"intro": "Créez un mot de passe pour ce compte. Votre conversation en direct sera conservée.",
+		"title": "Conserver votre compte",
+		"intro": "Créez un mot de passe pour ce compte. Le compte est conservé. La conversation en direct est supprimée au plus tard 48 heures après sa fin.",
 		"keyHelp": "Conservez cette clé de récupération en lieu sûr. Vous en aurez besoin, ainsi que de votre mot de passe, pour lire cette conversation sur un nouvel appareil.",
 		"keySaved": "J'ai enregistré ma clé de récupération",
 		"password": "Mot de passe",
@@ -60,7 +60,7 @@
 		"submit": "Créer mon compte",
 		"readyTitle": "Votre compte est prêt",
 		"loginName": "Votre nom d'utilisateur :",
-		"readyHelp": "Votre conversation en direct reste dans ce compte. Vous pouvez maintenant envoyer une demande écrite.",
+		"readyHelp": "Le compte est conservé. La conversation en direct est supprimée au plus tard 48 heures après sa fin. Vous pouvez maintenant envoyer une demande écrite.",
 		"startRequest": "Commencer une demande écrite",
 		"saveError": "Le compte n'a pas pu être enregistré. Réessayez avec le même mot de passe.",
 		"statusError": "Le statut du compte est indisponible. Rechargez la page pour réessayer.",
@@ -8649,7 +8649,7 @@
 			"findAgency": "Trouver un centre de conseil",
 			"requested": "Demande envoyée",
 			"topicUnknown": "un autre thème",
-			"convertFirstHint": "Pour garder votre conversation, créez d’abord un compte. Vous choisirez ensuite le centre de conseil."
+			"convertFirstHint": "Pour poursuivre avec un autre conseil, créez d’abord un compte. Vous choisirez ensuite le centre de conseil."
 		},
 		"duplicate": {
 			"startedTitle": "Autre accompagnement sur le même thème",
