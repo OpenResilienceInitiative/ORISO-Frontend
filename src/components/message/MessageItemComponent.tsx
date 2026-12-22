@@ -3810,6 +3810,15 @@ export const MessageItemComponent = ({
 													? ownConsultantName.lastName
 													: userData?.lastName
 										}
+										// Only when the avatar shows the viewer as a counsellor
+										// (#1049): not the asker or a supervisor.
+										pictureOwnerId={
+											ownConsultantName &&
+											!supervisionPerson &&
+											!sessionAskerName
+												? userData?.userId
+												: undefined
+										}
 										size={AVATAR_SIZES.message}
 										choice={
 											supervisionPerson

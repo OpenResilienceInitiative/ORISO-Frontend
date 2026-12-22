@@ -1,5 +1,4 @@
 import { useContext, useEffect, useState } from 'react';
-import { apiGetConsultantPicture } from '../../api/apiGetConsultantPicture';
 import { UserDataContext } from '../../globalState/context/UserDataContext';
 import {
 	AUTHORITIES,
@@ -38,7 +37,12 @@ export const useConsultantPicture = (
 		let canceled = false;
 		let request = pictures.get(key);
 		if (!request) {
-			request = apiGetConsultantPicture(consultantId, asStaff)
+			// Loaded on demand: the avatar is imported by node-only tests, where
+			// the endpoint table (which reads `window`) must not be evaluated.
+			request = import('../../api/apiGetConsultantPicture')
+				.then((api) =>
+					api.apiGetConsultantPicture(consultantId, asStaff)
+				)
 				.then((blob) => URL.createObjectURL(blob))
 				.catch(() => null);
 			pictures.set(key, request);

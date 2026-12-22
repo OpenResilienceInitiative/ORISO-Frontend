@@ -1,6 +1,8 @@
 import * as React from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { expect, waitFor } from 'storybook/test';
+import { expect, waitFor, within } from 'storybook/test';
+import { UserDataContext } from '../../globalState/context/UserDataContext';
+import { resetConsultantPictures } from './useConsultantPicture';
 import { AVATAR_SIZE_OPTIONS } from '../pseudonym/avatarSizes';
 import { UserAvatar } from './UserAvatar';
 
@@ -248,5 +250,76 @@ export const RingComparison: Story = {
 				glyph(withRing[i])
 			);
 		}
+	}
+};
+
+const PICTURE_OWNER = '11111111-2222-3333-4444-555555555555';
+
+/** Answers the counsellor picture request of one story (ORISO-UserService#1049). */
+const answerPictureWith = (answer: () => Response) => () => {
+	resetConsultantPictures();
+	const delegate = globalThis.fetch;
+	globalThis.fetch = (input, init) => {
+		const url = input instanceof Request ? input.url : String(input);
+		return url.includes(`/consultants/${PICTURE_OWNER}/picture`)
+			? Promise.resolve(answer())
+			: delegate(input, init);
+	};
+	return () => {
+		globalThis.fetch = delegate;
+		resetConsultantPictures();
+	};
+};
+
+const signedInViewer: Story['decorators'] = [
+	(Story) => (
+		<UserDataContext.Provider
+			value={
+				{
+					userData: { userId: 'viewer', grantedAuthorities: [] }
+				} as unknown as React.ContextType<typeof UserDataContext>
+			}
+		>
+			<Story />
+		</UserDataContext.Provider>
+	)
+];
+
+const counsellor = {
+	username: 'kim',
+	displayName: 'Kim Berater',
+	userId: 'kim',
+	size: '32px',
+	pictureOwnerId: PICTURE_OWNER,
+	// Only staff choices have a picture to look up.
+	choice: { kind: 'initials' as const }
+};
+
+export const CounsellorPicture: Story = {
+	args: counsellor,
+	decorators: signedInViewer,
+	beforeEach: answerPictureWith(
+		() =>
+			new Response(
+				'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1"><rect width="1" height="1" fill="gray"/></svg>',
+				{ headers: { 'content-type': 'image/svg+xml' } }
+			)
+	),
+	play: async ({ canvasElement }) => {
+		await expect(
+			await within(canvasElement).findByTestId('counsellor-picture')
+		).toBeInTheDocument();
+	}
+};
+
+/** No picture the viewer may see: the generated avatar stays. */
+export const CounsellorPictureUnavailable: Story = {
+	args: counsellor,
+	decorators: signedInViewer,
+	beforeEach: answerPictureWith(() => new Response(null, { status: 404 })),
+	play: async ({ canvasElement }) => {
+		await expect(
+			within(canvasElement).queryByTestId('counsellor-picture')
+		).not.toBeInTheDocument();
 	}
 };
