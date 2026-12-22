@@ -51,6 +51,34 @@ export const WithoutAppointment: Story = {
 	}
 };
 
+/** FE#2926: an invitation created without a time gets its first one here. */
+export const EditAddsFirstAppointment: Story = {
+	name: 'Direkteinladung · edit without date, add one · 1440',
+	globals: desktop1440Globals,
+	args: { mode: 'edit', initial: { access: 'guests', knock: true } },
+	play: async ({ args }) => {
+		await userEvent.click(
+			body().getByRole('switch', { name: 'Mit Termin' })
+		);
+		// The dialog may still be fading in.
+		await waitFor(() =>
+			expect(body().getByTestId('invitation-schedule-rows')).toBeVisible()
+		);
+		await userEvent.click(
+			body().getByRole('button', { name: 'Speichern' })
+		);
+		await waitFor(() => expect(args.onSubmit).toHaveBeenCalledTimes(1));
+		const [value] = (args.onSubmit as ReturnType<typeof fn>).mock.calls[0];
+		await expect(value.appointment.end.getTime()).toBeGreaterThan(
+			value.appointment.start.getTime()
+		);
+		await expect(value.changed).toMatchObject({
+			appointment: true,
+			validityMinutes: true
+		});
+	}
+};
+
 /** With a date: one shared appointment conversation, validity stepper shown. */
 export const WithAppointment: Story = {
 	name: 'Direkteinladung · with date · 1440',

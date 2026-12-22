@@ -294,6 +294,41 @@ describe('InvitationDialog (#2252)', () => {
 			);
 		});
 
+		/* FE#2926: found on Dev. The switch was hidden for every edit, so an
+		   invitation created without a time could never get one. */
+		it('gives an invitation without an appointment its first one', async () => {
+			open({ mode: 'edit', initial: { access: 'guests', knock: false } });
+			expect(screen.queryByTestId('invitation-schedule-rows')).toBeNull();
+
+			toggle(`${KEYS}.withAppointment`);
+			expect(screen.getByTestId('invitation-schedule-rows')).toBeTruthy();
+			await click(`${KEYS}.saveAction`);
+
+			const value = onSubmit.mock.calls[0][0];
+			expect(value.appointment.start).toBeInstanceOf(Date);
+			expect(value.link.validityMinutes).toBe(1440);
+			expect(value.changed).toEqual({
+				appointment: true,
+				validityMinutes: true,
+				access: false,
+				knock: false
+			});
+		});
+
+		it('leaves an invitation without an appointment as it is unless asked', async () => {
+			open({ mode: 'edit', initial: { access: 'guests', knock: false } });
+			await click(`${KEYS}.saveAction`);
+			expect(onSubmit).toHaveBeenCalledWith(
+				expect.objectContaining({
+					appointment: null,
+					changed: expect.objectContaining({
+						appointment: false,
+						validityMinutes: false
+					})
+				})
+			);
+		});
+
 		it('still saves an invitation whose appointment has started', async () => {
 			/* NOW is 12:00 on the 3rd: the appointment runs 11–13. */
 			open({
