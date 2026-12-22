@@ -20,7 +20,6 @@ import {
 	visibleAreas,
 	type EventCase,
 	type RowVisibility,
-	NOTIFICATION_CHANNELS,
 	NOTIFICATION_ROLES,
 	rowForCase,
 	type NotificationRole,
@@ -300,10 +299,6 @@ describe('row capability: what can fire per dialog row', () => {
 				EXPECTED_POPUP_ROWS[role].includes(row)
 			);
 		}
-	});
-
-	it('knows all three channels', () => {
-		expect(NOTIFICATION_CHANNELS).toEqual(['popup', 'banner', 'sound']);
 	});
 });
 

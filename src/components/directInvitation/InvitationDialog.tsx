@@ -158,6 +158,10 @@ export interface InvitationDialogInitial {
 	kind?: AppointmentKind;
 	/** FE#2597 *1, with `media`: the medium chosen on the card. */
 	medium?: DirectLinkMedium;
+	/** FE#2926, with `linkDetails` when editing: the link's topic id. */
+	topic?: string;
+	/** FE#2926, with `linkDetails` when editing: the link's name. */
+	name?: string;
 }
 
 /** Door C (calendar): the conversation is not known yet. */
@@ -475,8 +479,8 @@ export const useInvitationForm = ({
 		text: string;
 		field?: 'conversation' | 'topic' | 'agency';
 	}>();
-	const [pickedTopic, setPickedTopic] = useState('');
-	const [linkName, setLinkName] = useState('');
+	const [pickedTopic, setPickedTopic] = useState(initial.topic ?? '');
+	const [linkName, setLinkName] = useState(initial.name ?? '');
 	const detailTopics = linkDetails?.topics ?? [];
 	const topic =
 		detailTopics.length === 1 ? detailTopics[0].value : pickedTopic;

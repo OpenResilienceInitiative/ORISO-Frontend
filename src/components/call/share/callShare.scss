@@ -380,6 +380,100 @@ html[data-oriso-contrast-level='high'] {
 		line-height: 18px;
 	}
 
+	/* #1052: the guests in the call, each with "Entfernen". */
+	&__guests {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+	}
+
+	&__guest {
+		align-items: center;
+		display: flex;
+		gap: 12px;
+		justify-content: space-between;
+		min-height: 52px;
+	}
+
+	&__guestName {
+		font-size: 17px;
+		letter-spacing: -0.2px;
+		line-height: 22px;
+		min-width: 0;
+		overflow-wrap: anywhere;
+	}
+
+	&__guestRemove {
+		align-items: center;
+		background: transparent;
+		border: 1px solid var(--m3-outline, #747878);
+		border-radius: 100px;
+		color: var(--m3-on-surface-variant, #444748);
+		cursor: pointer;
+		display: inline-flex;
+		flex: 0 0 auto;
+		font-family: inherit;
+		font-size: 14px;
+		font-weight: 500;
+		gap: 8px;
+		letter-spacing: 0.1px;
+		line-height: 20px;
+		min-height: 40px;
+		padding: 0 16px;
+		white-space: nowrap;
+
+		svg {
+			height: 18px;
+			width: 18px;
+		}
+
+		&:hover:not(:disabled) {
+			background: var(--m3-surface-container, #f0edee);
+		}
+
+		&:disabled {
+			cursor: default;
+			opacity: 0.38;
+		}
+
+		&:focus-visible {
+			@include control-focus-ring(2px);
+		}
+	}
+
+	&__guestConfirm {
+		border: 0;
+		margin: 0;
+		min-width: 0;
+		padding: 8px 0;
+		width: 100%;
+	}
+
+	&__guestQuestion {
+		font-size: 17px;
+		letter-spacing: -0.2px;
+		line-height: 22px;
+		margin: 0 0 2px;
+		overflow-wrap: anywhere;
+		padding: 0;
+	}
+
+	&__guestActions {
+		display: flex;
+		gap: 8px;
+		margin-top: 12px;
+	}
+
+	&__tonal--danger {
+		border-color: var(--m3-error, #ba1a1a);
+		color: var(--m3-error, #ba1a1a);
+
+		&:disabled {
+			cursor: default;
+			opacity: 0.38;
+		}
+	}
+
 	&__notes {
 		display: flex;
 		flex-direction: column;

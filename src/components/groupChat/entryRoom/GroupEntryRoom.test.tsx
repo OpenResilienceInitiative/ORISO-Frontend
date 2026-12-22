@@ -9,7 +9,7 @@ import {
 	screen,
 	waitFor
 } from '@testing-library/react';
-import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { Link, MemoryRouter, Route, Routes } from 'react-router-dom';
 import {
 	afterEach,
 	beforeEach,
@@ -58,6 +58,21 @@ vi.mock('../../../api', () => ({
 	GROUP_CHAT_API: { JOIN: '/join', ASSIGN: '/assign' },
 	FETCH_ERRORS: { USER_BANNED_FROM_CHAT: 'USER_BANNED_FROM_CHAT' }
 }));
+const invite = vi.hoisted(() => ({
+	subject: 'guest-1',
+	binding: 'current-policy',
+	record: vi.fn<() => Promise<void>>()
+}));
+vi.mock('../../sessionCookie/currentAuthSubject', () => ({
+	getCurrentAuthSubject: () => invite.subject
+}));
+vi.mock('../consent/useGroupConsent', () => ({
+	useGroupConsent: (agencyId?: number) => ({
+		readable: true,
+		invitePolicy: agencyId ? { agencyId, binding: invite.binding } : null,
+		record: invite.record
+	})
+}));
 const waiting = vi.hoisted(() => ({ status: 'WAITING' as string }));
 vi.mock('../../../api/apiGroupWaitingRoom', () => ({
 	apiWaitInGroupChat: vi.fn(() =>
@@ -93,6 +108,8 @@ vi.mock('./GroupWaitingRoom', () => ({
 		agencyName?: string;
 		active: boolean;
 		joinBlocked?: boolean;
+		joinRetry?: boolean;
+		consentRecorded?: boolean;
 		joinNotice?: string;
 		plannedStart: Date | null;
 		onJoin: () => unknown;
@@ -102,6 +119,7 @@ vi.mock('./GroupWaitingRoom', () => ({
 		<div
 			data-testid="waiting-room"
 			data-planned={props.plannedStart?.toISOString()}
+			data-consent-recorded={String(Boolean(props.consentRecorded))}
 		>
 			{props.joinNotice && <p role="alert">{props.joinNotice}</p>}
 			{props.admissionWaiting && (
@@ -113,9 +131,12 @@ vi.mock('./GroupWaitingRoom', () => ({
 				onClick={() => {
 					joinResult.value = props.onJoin();
 				}}
-				disabled={!props.active || props.joinBlocked}
+				disabled={
+					(!props.active && !props.openBeforeStart) ||
+					props.joinBlocked
+				}
 			>
-				join
+				{props.joinRetry ? 'retry join' : 'join'}
 			</button>
 		</div>
 	)
@@ -127,13 +148,16 @@ vi.mock('react-i18next', () => ({
 }));
 
 const { GroupEntryRoom } = await import('./GroupEntryRoom');
+const { rememberGroupInviteJoin, readGroupInviteJoin } = await import(
+	'../waitingAdmission/groupInviteJoinIntent'
+);
+const { shouldAutoJoinCall } = await import('../waitingAdmission/callAutoJoin');
 const { apiGetChatOccurrences } = await import(
 	'../../../api/apiGetChatOccurrences'
 );
 const { apiWaitInGroupChat } = await import('../../../api/apiGroupWaitingRoom');
-const { apiPutGroupChat, apiGetAskerSessionList } = await import(
-	'../../../api'
-);
+const { apiPutGroupChat, apiGetAskerSessionList, apiGetGroupChatInfo } =
+	await import('../../../api');
 const { UserDataContext } = await import(
 	'../../../globalState/context/UserDataContext'
 );
@@ -202,6 +226,23 @@ describe('GroupEntryRoom', () => {
 	afterEach(cleanup);
 	beforeEach(() => {
 		vi.clearAllMocks();
+		sessionStorage.clear();
+		invite.subject = 'guest-1';
+		invite.binding = 'current-policy';
+		invite.record.mockReset().mockResolvedValue(undefined);
+		// Cases below change these answers; every case starts from the defaults.
+		vi.mocked(apiGetAskerSessionList).mockImplementation(() =>
+			Promise.resolve({
+				sessions: sessionState.item ? [{ chat: sessionState.item }] : []
+			} as never)
+		);
+		vi.mocked(apiGetGroupChatInfo).mockImplementation(() =>
+			Promise.resolve({
+				active: false,
+				id: 15,
+				matrixRoomId: '!room:oriso'
+			} as never)
+		);
 		sessionState.ready = true;
 		sessionState.item = { ...sessionState.item, active: false };
 		delete (sessionState.item as Record<string, unknown>).modality;
@@ -244,6 +285,260 @@ describe('GroupEntryRoom', () => {
 				{ replace: true }
 			)
 		);
+	});
+
+	/* Live circle, 4 Dec 2026: a guest pressed before the start and was in
+	   the chat at once. Nobody enters before the moderation starts it; the
+	   person waits and goes in by themselves once it runs. */
+	it('does not join a video circle before it starts, even when let in early', async () => {
+		sessionState.item = {
+			...sessionState.item,
+			active: false,
+			modality: 'VIDEO'
+		};
+		waiting.status = 'ADMITTED';
+		renderRoom();
+		fireEvent.click(await screen.findByText('join'));
+		await waitFor(() =>
+			expect(
+				screen.getByTestId('admission-waiting').textContent
+			).toContain('Angemeldet')
+		);
+		expect(apiPutGroupChat).not.toHaveBeenCalled();
+	});
+
+	/* Code review on FE#2812: an admission used before the start would have
+	   run out by then. At the start the person knocks again and only that
+	   answer lets them in. */
+	it('knocks again at the start of a video circle after an early admission', async () => {
+		sessionState.item = {
+			...sessionState.item,
+			active: false,
+			modality: 'VIDEO'
+		};
+		waiting.status = 'ADMITTED';
+		renderRoom();
+		fireEvent.click(await screen.findByText('join'));
+		await waitFor(() =>
+			expect(
+				screen.getByTestId('admission-waiting').textContent
+			).toContain('Angemeldet')
+		);
+		expect(apiWaitInGroupChat).toHaveBeenCalledTimes(1);
+
+		// The moderation starts the circle; the room notices on its next poll.
+		waiting.status = 'WAITING';
+		sessionState.item = { ...sessionState.item, active: true };
+		vi.mocked(apiGetGroupChatInfo).mockResolvedValue({
+			active: true,
+			id: 15,
+			matrixRoomId: '!room:oriso'
+		} as never);
+		await waitFor(
+			() => expect(apiWaitInGroupChat).toHaveBeenCalledTimes(2),
+			{ timeout: 7000 }
+		);
+		expect(apiPutGroupChat).not.toHaveBeenCalled();
+	}, 10_000);
+
+	it('waits for the start of a text circle and then joins by itself', async () => {
+		sessionState.item = {
+			...sessionState.item,
+			active: false,
+			modality: 'TEXT'
+		};
+		renderRoom();
+		fireEvent.click(await screen.findByText('join'));
+		expect(
+			(await screen.findByTestId('admission-waiting')).textContent
+		).toContain('Angemeldet');
+		expect(apiPutGroupChat).not.toHaveBeenCalled();
+
+		// The moderation starts the circle; the room notices on its next poll.
+		sessionState.item = { ...sessionState.item, active: true };
+		vi.mocked(apiGetGroupChatInfo).mockResolvedValue({
+			active: true,
+			id: 15,
+			matrixRoomId: '!room:oriso'
+		} as never);
+		await waitFor(
+			() => expect(apiPutGroupChat).toHaveBeenCalledWith(15, '/join'),
+			{ timeout: 7000 }
+		);
+	}, 10_000);
+
+	/* CodeRabbit on FE#2812: the wait belongs to the circle it was pressed
+	   in. Another circle opened in the same room is not joined for it (the
+	   client room is keyed by the circle's id, so its wait starts afresh). */
+	it('does not join another circle opened while the person waits', async () => {
+		const first = { ...sessionState.item, active: false, modality: 'TEXT' };
+		const second = {
+			...first,
+			id: 16,
+			active: true,
+			matrixRoomId: '!other:oriso',
+			topic: 'Zweiter Kreis'
+		};
+		vi.mocked(apiGetAskerSessionList).mockResolvedValue({
+			sessions: [{ chat: first }, { chat: second }]
+		} as never);
+		vi.mocked(apiGetGroupChatInfo).mockImplementation(
+			(id: number) =>
+				Promise.resolve({
+					active: id === 16,
+					id,
+					matrixRoomId: id === 16 ? '!other:oriso' : '!room:oriso',
+					callerBanState: 'NOT_BANNED'
+				}) as never
+		);
+		render(
+			<UserDataContext.Provider
+				value={{ userData: { ...CLIENT_AGREED, userId: 'u1' } } as any}
+			>
+				<MemoryRouter initialEntries={['/groups/15/entry']}>
+					<Link to="/groups/16/entry">other</Link>
+					<Routes>
+						<Route
+							path="/groups/:chatId/entry"
+							element={<GroupEntryRoom />}
+						/>
+					</Routes>
+				</MemoryRouter>
+			</UserDataContext.Provider>
+		);
+		fireEvent.click(await screen.findByText('join'));
+		expect(
+			(await screen.findByTestId('admission-waiting')).textContent
+		).toContain('Angemeldet');
+
+		fireEvent.click(screen.getByText('other'));
+		await screen.findByText('Zweiter Kreis');
+		await act(async () => {
+			await new Promise((resolve) => setTimeout(resolve, 50));
+		});
+		expect(apiPutGroupChat).not.toHaveBeenCalled();
+		expect(screen.queryByTestId('admission-waiting')).toBeNull();
+	});
+
+	describe('final submit from a registered circle invite', () => {
+		beforeEach(() => {
+			sessionState.item = {
+				...sessionState.item,
+				active: true,
+				modality: 'VIDEO',
+				assignedAgencies: [{ id: 88, name: 'Caritas Berlin' }]
+			};
+		});
+
+		const submitInvite = (binding = 'current-policy') =>
+			rememberGroupInviteJoin(15, { agencyId: 88, binding });
+
+		/* The registration's waiting room hands over to this room: while the
+		   group loads it keeps the gate's words, no "Please wait" and no
+		   "Join" between the two. */
+		it('keeps the gate words while the group loads, without a loader or "Join"', async () => {
+			submitInvite();
+			vi.mocked(apiGetAskerSessionList).mockImplementation(
+				() => new Promise(() => {})
+			);
+
+			renderRoom(CLIENT);
+			await act(() => new Promise((resolve) => setTimeout(resolve, 300)));
+
+			const gate = document.querySelector(
+				'[data-cy="group-entry-loading-gate"]'
+			);
+			expect(gate?.textContent).toContain('Wird vorbereitet …');
+			expect(gate?.textContent).not.toContain('Beitreten');
+			expect(document.querySelector('.loading')).toBeNull();
+		});
+
+		it('waits automatically after one submit and opens the call only after admission', async () => {
+			submitInvite();
+			let admit: () => void;
+			vi.mocked(apiWaitInGroupChat).mockImplementationOnce(
+				() =>
+					new Promise((resolve) => {
+						admit = () =>
+							resolve({ id: 77, status: 'ADMITTED' } as never);
+					})
+			);
+
+			renderRoom(CLIENT);
+
+			await screen.findByTestId('admission-waiting');
+			expect(invite.record).toHaveBeenCalledTimes(1);
+			expect(apiWaitInGroupChat).toHaveBeenCalledWith(15);
+			expect(apiPutGroupChat).not.toHaveBeenCalled();
+			expect(shouldAutoJoinCall(15)).toBe(false);
+
+			await act(async () => admit());
+			await waitFor(() =>
+				expect(apiPutGroupChat).toHaveBeenCalledWith(15, '/join')
+			);
+			expect(shouldAutoJoinCall(15)).toBe(true);
+			expect(readGroupInviteJoin(15)).toBeNull();
+		});
+
+		it('retries saving the same agreement without asking for it again', async () => {
+			invite.record.mockRejectedValueOnce(
+				new Error('Temporary save failure')
+			);
+			submitInvite();
+			renderRoom(CLIENT);
+
+			const retry = await screen.findByRole('button', {
+				name: 'retry join'
+			});
+			expect(
+				screen
+					.getByTestId('waiting-room')
+					.getAttribute('data-consent-recorded')
+			).toBe('true');
+			expect(readGroupInviteJoin(15)).not.toBeNull();
+			expect(apiWaitInGroupChat).not.toHaveBeenCalled();
+
+			fireEvent.click(retry);
+			await screen.findByTestId('admission-waiting');
+			expect(invite.record).toHaveBeenCalledTimes(2);
+			expect(apiWaitInGroupChat).toHaveBeenCalledTimes(1);
+			expect(readGroupInviteJoin(15)).toBeNull();
+		});
+
+		it('does not enter an ended circle or record a new consent', async () => {
+			sessionState.item = {
+				...sessionState.item,
+				active: false,
+				startDate: '2000-09-07'
+			};
+			submitInvite();
+			renderRoom(CLIENT);
+
+			await screen.findByTestId('waiting-room');
+			expect(invite.record).not.toHaveBeenCalled();
+			expect(apiWaitInGroupChat).not.toHaveBeenCalled();
+			expect(apiPutGroupChat).not.toHaveBeenCalled();
+		});
+
+		it('keeps the normal join available when the policy changes before continuing', async () => {
+			submitInvite('older policy');
+			renderRoom(CLIENT);
+
+			await screen.findByTestId('waiting-room');
+			expect(invite.record).not.toHaveBeenCalled();
+			expect(apiWaitInGroupChat).not.toHaveBeenCalled();
+			expect(readGroupInviteJoin(15)).toBeNull();
+		});
+
+		it('does not reuse another account’s consent', async () => {
+			submitInvite();
+			invite.subject = 'guest-2';
+			renderRoom(CLIENT);
+
+			await screen.findByTestId('waiting-room');
+			expect(invite.record).not.toHaveBeenCalled();
+			expect(apiWaitInGroupChat).not.toHaveBeenCalled();
+		});
 	});
 
 	it('keeps "agree and join" for a text circle', async () => {
@@ -548,6 +843,21 @@ describe('GroupEntryRoom', () => {
 
 		expect(await screen.findByTestId('counsellor-group')).toBeTruthy();
 		expect(apiGetAskerSessionList).not.toHaveBeenCalled();
+	});
+
+	it('shows the loader and "Join" while a group opened without an invitation loads', async () => {
+		vi.mocked(apiGetAskerSessionList).mockImplementation(
+			() => new Promise(() => {})
+		);
+
+		renderRoom(CLIENT);
+		await act(() => new Promise((resolve) => setTimeout(resolve, 300)));
+
+		expect(
+			document.querySelector('[data-cy="group-entry-loading-gate"]')
+				?.textContent
+		).toContain('Beitreten');
+		expect(document.querySelector('.loading')).not.toBeNull();
 	});
 
 	it('sends a counsellor to her list when the group id is not a number', async () => {

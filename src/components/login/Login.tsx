@@ -82,6 +82,7 @@ import {
 import { apiPatchUserData } from '../../api/apiPatchUserData';
 import { apiRequestMagicLinkLogin } from '../../api/apiRequestMagicLinkLogin';
 import { apiConsumeMagicLinkLogin } from '../../api/apiConsumeMagicLinkLogin';
+import { startTwoFactorRecommendationSignIn } from '../../services/twoFactorRecommendationState';
 import { useSearchParam } from '../../hooks/useSearchParams';
 import { normalizeLinkAgencyId } from '../../utils/linkAgencyId';
 import {
@@ -256,25 +257,33 @@ export const Login = () => {
 	const wasSecurityExplainerOpen = useRef(false);
 	const { featureToolsEnabled } = getTenantSettings();
 
-	// The two panes make each other `inert`, so whichever pane the focus is
-	// sitting in loses it the moment the other one takes over — opening drops
-	// focus off the teaser, going back drops it off the back button, and in
-	// both cases it lands on <body>. Hand it over explicitly instead.
+	// Recover focus if the slide drops it, without overriding a user's next Tab.
 	useEffect(() => {
 		if (isSecurityExplainerOpen === wasSecurityExplainerOpen.current) {
 			return;
 		}
 		wasSecurityExplainerOpen.current = isSecurityExplainerOpen;
 
-		if (isSecurityExplainerOpen) {
-			securityPaneRef.current
-				?.querySelector<HTMLElement>(
-					'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
+		const target = isSecurityExplainerOpen
+			? securityPaneRef.current?.querySelector<HTMLAnchorElement>(
+					'a[href]'
 				)
-				?.focus();
-		} else {
-			securityTeaserRef.current?.focus();
-		}
+			: securityTeaserRef.current;
+		if (!target) return;
+		target.focus({ preventScroll: true });
+		const pane = target.closest('.loginForm__pane');
+		const pending = pane?.getAnimations?.() ?? [];
+		let cancelled = false;
+		void Promise.allSettled(
+			pending.map((animation) => animation.finished)
+		).then(() => {
+			if (!cancelled && document.activeElement === document.body) {
+				target.focus({ preventScroll: true });
+			}
+		});
+		return () => {
+			cancelled = true;
+		};
 	}, [isSecurityExplainerOpen]);
 
 	useEffect(() => {
@@ -540,6 +549,8 @@ export const Login = () => {
 					tokenResponse.refresh_token,
 					tokenResponse.refresh_expires_in
 				);
+				// ADR-047: like autoLogin, a new sign-in is the "later visit".
+				startTwoFactorRecommendationSignIn();
 				// Magic-token login is complete once tokens are set.
 				// Continue directly into authenticated app bootstrap.
 				return postLogin();

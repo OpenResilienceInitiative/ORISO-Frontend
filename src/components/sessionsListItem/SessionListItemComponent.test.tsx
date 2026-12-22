@@ -66,18 +66,14 @@ afterEach(() => {
 	sessionsDispatch.mockClear();
 });
 
-// ---------------------------------------------------------------------------
 // Global state: keep real context, only stub the hooks that need values
-// ---------------------------------------------------------------------------
 vi.mock('../../globalState', async (importOriginal) => ({
 	...(await importOriginal<any>()),
 	useConsultingType: () => ({ registration: { autoSelectPostcode: false } }),
 	useTopic: () => null
 }));
 
-// ---------------------------------------------------------------------------
 // Leaf hooks — return minimal stable values
-// ---------------------------------------------------------------------------
 vi.mock('../../hooks/useE2EE', () => ({
 	useE2EE: () => ({
 		key: null,
@@ -117,9 +113,7 @@ vi.mock('../../hooks/useActiveListItem', () => ({
 	useActiveListItem: () => ({ isActive: () => false })
 }));
 
-// ---------------------------------------------------------------------------
 // API stubs
-// ---------------------------------------------------------------------------
 vi.mock('../../api', async (importOriginal) => ({
 	...(await importOriginal<any>()),
 	apiGetCaseHandoverStatus: (sessionId: number) =>
@@ -129,16 +123,12 @@ vi.mock('../../api', async (importOriginal) => ({
 	apiPutDearchive: () => Promise.resolve()
 }));
 
-// ---------------------------------------------------------------------------
 // Tenant settings
-// ---------------------------------------------------------------------------
 vi.mock('../../utils/tenantSettingsHelper', () => ({
 	getTenantSettings: () => ({})
 }));
 
-// ---------------------------------------------------------------------------
 // i18n
-// ---------------------------------------------------------------------------
 vi.mock('react-i18next', async () => {
 	const catalogue = (await import('../../resources/i18n/en/common.json'))
 		.default;
@@ -162,9 +152,7 @@ vi.mock('react-i18next', async () => {
 	};
 });
 
-// ---------------------------------------------------------------------------
 // Lottie — imported transitively through AnimatedIllustration; crashes in jsdom
-// ---------------------------------------------------------------------------
 vi.mock('../../api/apiCallState', () => ({
 	// Never answers: the card's own word stands (see `useRunningCall`).
 	apiCallState: () => new Promise(() => undefined),
@@ -174,9 +162,7 @@ vi.mock('../../api/apiCallState', () => ({
 vi.mock('lottie-react', () => ({ default: () => null }));
 vi.mock('lottie-web', () => ({ default: {} }));
 
-// ---------------------------------------------------------------------------
 // SVG / image assets
-// ---------------------------------------------------------------------------
 vi.mock('../../resources/img/icons', () => ({
 	MenuVerticalIcon: () => <span data-testid="menu-vertical-icon" />,
 	ShowPasswordIcon: () => <span data-testid="silent-member-eye" />
@@ -221,9 +207,7 @@ vi.mock('../../resources/img/illustrations/Team.svg', () => ({
 	default: ''
 }));
 
-// ---------------------------------------------------------------------------
 // Heavy sub-components that import assets or start Matrix subscriptions
-// ---------------------------------------------------------------------------
 vi.mock('../message/UserAvatar', () => ({
 	UserAvatar: () => <span data-testid="user-avatar" />
 }));
@@ -244,8 +228,16 @@ vi.mock('../teamDiscussion/TeamDiscussionBadge', () => ({
 	getCachedTeamDiscussion: () => Promise.resolve(null)
 }));
 vi.mock('./SessionListItemLastMessage', () => ({
-	SessionListItemLastMessage: ({ lastMessage }: { lastMessage: string }) => (
-		<span>{lastMessage}</span>
+	SessionListItemLastMessage: ({
+		lastMessage,
+		maskLoginsFor
+	}: {
+		lastMessage: string;
+		maskLoginsFor?: unknown;
+	}) => (
+		<span data-masks-logins={maskLoginsFor ? 'yes' : undefined}>
+			{lastMessage}
+		</span>
 	)
 }));
 vi.mock('./SessionListItemAttachment', () => ({
@@ -301,18 +293,14 @@ vi.mock('../app/navigationHandler', () => ({
 	mobileListView: vi.fn()
 }));
 
-// ---------------------------------------------------------------------------
 // Capture navigate calls
-// ---------------------------------------------------------------------------
 const mockNavigate = vi.fn();
 vi.mock('react-router-dom', async (importOriginal) => ({
 	...(await importOriginal<any>()),
 	useNavigate: () => mockNavigate
 }));
 
-// ---------------------------------------------------------------------------
 // Fixtures
-// ---------------------------------------------------------------------------
 
 /** Consultant user who owns the group chat. */
 const OWNER_USER_ID = 'consultant-owner-42';
@@ -483,9 +471,7 @@ const renderItem = (
 	);
 };
 
-// ---------------------------------------------------------------------------
 // Tests
-// ---------------------------------------------------------------------------
 
 describe('SessionListItemComponent — group-chat Chat settings reachability (#1189)', () => {
 	afterEach(() => {
@@ -1616,5 +1602,66 @@ describe('SessionListItemComponent — a running call on the list (call design S
 		);
 		renderItem(makeSession());
 		expect(screen.queryByTestId('session-list-running-call')).toBeNull();
+	});
+});
+
+/*
+ * ORISO-Frontend#2934 (Dev, 11 Dec): the advice seeker's case list previewed
+ * an old consent card as "… zugestimmt. herb.powell_at_trail.ist kann diese
+ * Sitzung …". Frank: the login is replaced on display; stored data stays.
+ */
+describe('SessionListItemComponent — counsellor logins in old notices (#2934)', () => {
+	const ROOM = '!session:matrix.example.org';
+	const event = (body: string) => ({
+		getType: () => 'm.room.message',
+		getClearContent: () => ({ msgtype: 'm.text', body }),
+		getContent: () => ({ msgtype: 'm.text', body }),
+		getSender: () => '@system:matrix.example.org',
+		getTs: () => 1700000000000,
+		getId: () => '$notice',
+		isRedacted: () => false
+	});
+	const notice = `[SYSTEM_NOTIFICATION]${JSON.stringify({
+		type: 'CASE_HANDOVER_GRANTED',
+		description:
+			'Du hast einem zeitlich begrenzten Einblick zugestimmt. herb.powell_at_trail.ist kann diese Sitzung für 3 Stunden lesen.'
+	})}`;
+	const seeker = {
+		userId: 'asker-1',
+		userName: 'asker',
+		grantedAuthorities: [AUTHORITIES.ASKER_DEFAULT],
+		agencies: []
+	};
+
+	it('the advice seeker reads the neutral label in a Matrix room preview', () => {
+		matrixPreviewMock.mockImplementation((roomId: string) =>
+			roomId === ROOM ? [event(notice)] : []
+		);
+		const { container } = renderItem(makeSession(), seeker as any);
+		// The last-message line masks (SessionListItemLastMessage tests).
+		expect(
+			container.querySelector('[data-masks-logins="yes"]')?.textContent
+		).toContain('herb.powell_at_trail.ist kann');
+	});
+
+	it("keeps an address in the seeker's own message", () => {
+		matrixPreviewMock.mockImplementation((roomId: string) =>
+			roomId === ROOM
+				? [event('Meine Adresse: sideshow.bob_at_trail.ist')]
+				: []
+		);
+		const { container } = renderItem(makeSession(), seeker as any);
+		expect(container.textContent).toContain('sideshow.bob_at_trail.ist');
+		expect(container.querySelector('[data-masks-logins]')).toBeNull();
+	});
+
+	it('a counsellor still sees the stored text', () => {
+		matrixPreviewMock.mockImplementation((roomId: string) =>
+			roomId === ROOM ? [event(notice)] : []
+		);
+		const { container } = renderItem(makeSession());
+		expect(container.textContent).toContain(
+			'herb.powell_at_trail.ist kann'
+		);
 	});
 });

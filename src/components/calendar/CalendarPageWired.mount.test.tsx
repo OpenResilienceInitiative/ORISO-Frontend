@@ -12,7 +12,8 @@ import {
 	fireEvent,
 	render,
 	screen,
-	waitFor
+	waitFor,
+	within
 } from '@testing-library/react';
 import {
 	afterEach,
@@ -54,6 +55,8 @@ vi.mock('../../globalState', async () => {
 	const React = await import('react');
 	return {
 		AUTHORITIES: { CONSULTANT_DEFAULT: 'CONSULTANT_DEFAULT' },
+		NOTIFICATION_TYPE_ERROR: 'error',
+		NotificationsContext: React.createContext(null),
 		hasUserAuthority: () => user.consultant,
 		UserDataContext: React.createContext({ userData: { userId: 'me' } }),
 		// ORISO-Admin#1560: the guest account type comes from the tenant settings.
@@ -76,6 +79,9 @@ vi.mock('../../api/apiCalendar', () => ({
 	apiAcceptColleagueAppointment: vi.fn(() => Promise.resolve({})),
 	apiDeclineColleagueAppointment: vi.fn(() => Promise.resolve()),
 	apiCancelColleagueAppointment: vi.fn(() => Promise.resolve()),
+	apiGetGroupAppointmentAvailability: vi.fn(() =>
+		Promise.resolve({ digital: false })
+	),
 	apiGetCalendarAutoAccept: vi.fn(() =>
 		Promise.resolve({ colleagueIds: [] })
 	),
@@ -413,11 +419,19 @@ it('edits a team appointment in place and keeps the changed roster on a refused 
 		);
 	await clickCalendar('calendar-upcoming-team-7');
 	await clickCalendar('calendar-entry-editMeeting');
-	const remove = () =>
-		screen.getAllByRole('button', { name: 'calendar.dialog.removePerson' });
-	expect(remove()).toHaveLength(2);
+	const editMeeting = () =>
+		within(
+			screen.getByRole('dialog', { name: 'calendar.dialog.editMeeting' })
+		);
+	const saveButton = () =>
+		editMeeting().getByTestId('calendar-appointment-save');
+	const removeButtons = () =>
+		editMeeting().getAllByRole('button', {
+			name: 'calendar.dialog.removePerson'
+		});
+	expect(removeButtons()).toHaveLength(2);
 	choosePerson('calendar.dialog.addColleague', 'Patty');
-	fireEvent.click(remove()[1]);
+	fireEvent.click(removeButtons()[1]);
 	const body = {
 		colleagueIds: ['ada', 'patty'],
 		start: entry.start,
@@ -425,16 +439,16 @@ it('edits a team appointment in place and keeps the changed roster on a refused 
 		kind: 'VIDEO'
 	};
 	await act(async () => {
-		fireEvent.click(screen.getByTestId('calendar-appointment-save'));
+		fireEvent.click(saveButton());
 	});
 	expect(api.apiUpdateColleagueAppointment).toHaveBeenNthCalledWith(
 		1,
 		entry.id,
 		body
 	);
-	expect(remove()).toHaveLength(2);
+	expect(removeButtons()).toHaveLength(2);
 	await act(async () => {
-		fireEvent.click(screen.getByTestId('calendar-appointment-save'));
+		fireEvent.click(saveButton());
 	});
 	expect(api.apiUpdateColleagueAppointment).toHaveBeenNthCalledWith(
 		2,
@@ -454,11 +468,11 @@ it('edits a team appointment in place and keeps the changed roster on a refused 
 	);
 	await clickCalendar('calendar-upcoming-team-7');
 	await clickCalendar('calendar-entry-editMeeting');
-	fireEvent.click(screen.getByTestId('calendar-appointment-save'));
-	fireEvent.click(screen.getByRole('button', { name: 'app.cancel' }));
+	fireEvent.click(saveButton());
+	fireEvent.click(editMeeting().getByRole('button', { name: 'app.cancel' }));
 	await clickCalendar('calendar-upcoming-team-8');
 	await clickCalendar('calendar-entry-editMeeting');
 	choosePerson('calendar.dialog.addColleague', 'Patty');
 	await act(async () => finish(entry));
-	expect(remove()).toHaveLength(3);
+	expect(removeButtons()).toHaveLength(3);
 });

@@ -115,7 +115,7 @@ const meta = {
 		docs: {
 			description: {
 				component:
-					'#1219 — the self-help group before it starts, as an advice seeker sees it in the app: the same `GroupWaitingRoom` as behind the group link, embedded in the white chat card. "Beitreten" stays visible and locked until the moderator opens the room.'
+					'#1219 — the self-help group before it starts, as an advice seeker sees it in the app: the same `GroupWaitingRoom` as behind the group link, embedded in the white chat card. Since #2812 "Beitreten" is open before the start: pressing it signs the person up, and they enter by themselves once the moderator starts the group.'
 			}
 		}
 	}
@@ -132,7 +132,7 @@ export const Future1440: Story = {
 		await expectCardRoom(canvasElement);
 		await waitFor(() => expect(joinButton(canvasElement)).not.toBeNull());
 		await expect(joinButton(canvasElement)).toHaveTextContent('Beitreten');
-		await expect(joinButton(canvasElement)).toBeDisabled();
+		await expect(joinButton(canvasElement)).toBeEnabled();
 		await expect(
 			canvasElement.querySelector('[data-testid="group-entry-calendar"]')
 		).not.toBeNull();
@@ -145,7 +145,7 @@ export const Future390: Story = {
 	render: () => <Stage layout="mobile" variant="future" />,
 	play: async ({ canvasElement }) => {
 		await expectCardRoom(canvasElement);
-		await expect(joinButton(canvasElement)).toBeDisabled();
+		await expect(joinButton(canvasElement)).toBeEnabled();
 	}
 };
 
@@ -155,7 +155,7 @@ export const NoTime1440: Story = {
 	render: () => <Stage layout="desktop" variant="noTime" />,
 	play: async ({ canvasElement }) => {
 		await expectCardRoom(canvasElement);
-		await expect(joinButton(canvasElement)).toBeDisabled();
+		await expect(joinButton(canvasElement)).toBeEnabled();
 	}
 };
 

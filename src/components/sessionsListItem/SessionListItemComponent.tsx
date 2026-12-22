@@ -1,4 +1,10 @@
 import { isFinishedLiveChat } from '../sessionsList/finishedLiveChat';
+import {
+	counsellorLoginMaskFor,
+	isAdviceSeekerViewer,
+	maskCounsellorLogins
+} from '../../utils/maskCounsellorLogins';
+import { toMessagePreviewText } from '../../utils/messagePreviewText';
 import type { CaseHandoverPersonKind } from '../sessionsList/caseHandoverSelectAll';
 import { useCaseHandoverCard } from './useCaseHandoverCard';
 import { AVATAR_SIZES } from '../pseudonym/avatarSizes';
@@ -178,6 +184,7 @@ import {
 	getLatestTimedMatrixRoomPreview,
 	getPreviewLastMessageType,
 	getRoomPreviewsByChannel,
+	type PreviewTranslate,
 	TimedRoomPreview,
 	toListPreviewLine,
 	toPreviewKindText
@@ -470,6 +477,9 @@ export const SessionListItemComponent = ({
 	const [plainTextLastMessage, setPlainTextLastMessage] = useState<
 		string | null
 	>(null);
+	// #2934: whether the Matrix preview text above is a system notice.
+	const [plainTextIsSystemNotice, setPlainTextIsSystemNotice] =
+		useState(false);
 	const matrixRoomId = isMatrixRoomIdHeuristic(sessionItem?.matrixRoomId)
 		? sessionItem?.matrixRoomId
 		: null;
@@ -555,19 +565,23 @@ export const SessionListItemComponent = ({
 		AUTHORITIES.CONSULTANT_DEFAULT,
 		userData
 	);
+	/* #2346: a left-chat line names only this card's own advice seeker,
+	   as the card title names them (never a group, never a deleted guest). */
+	const leftChatAsker = activeSession?.isGroup ? null : activeSession?.user;
 	const matrixPreviewLine = useMemo(
 		() =>
 			isMatrixBackedSession
 				? toListPreviewLine(
 						matrixSessionPreview,
-						translate as (key: string, fallback?: string) => string,
+						translate as PreviewTranslate,
 						isConsultantViewer,
 						{
 							roomLoaded:
 								matrixPreviewEvents.length > 0 ||
 								!chatTransportService.isMatrixRoomPending(
 									matrixRoomId
-								)
+								),
+							asker: leftChatAsker
 						}
 					)
 				: null,
@@ -577,7 +591,8 @@ export const SessionListItemComponent = ({
 			translate,
 			isConsultantViewer,
 			matrixPreviewEvents,
-			matrixRoomId
+			matrixRoomId,
+			leftChatAsker
 		]
 	);
 	// The guest ended or left their live chat: the list drops it at once.
@@ -614,11 +629,16 @@ export const SessionListItemComponent = ({
 			setPlainTextLastMessage(
 				translate('caseHandover.list.hiddenPreview')
 			);
+			setPlainTextIsSystemNotice(false);
 			return;
 		}
 
 		if (matrixPreviewLine) {
 			setPlainTextLastMessage(matrixPreviewLine.text);
+			// Set with its text, so mask and text change in the same render.
+			setPlainTextIsSystemNotice(
+				Boolean(matrixPreviewLine.isSystemNotice)
+			);
 		}
 	}, [caseHandoverContentLocked, matrixPreviewLine, translate]);
 
@@ -877,6 +897,21 @@ export const SessionListItemComponent = ({
 		}
 		return parsed.cleanedMessage;
 	}, [plainTextLastMessage, userData?.userName]);
+
+	// #2934: old handover notices may carry a counsellor login (Frank, 11 Dec:
+	// replaced on display for the advice seeker; the stored data stays). Only
+	// system notices: a seeker's own message may hold any address they typed.
+	const viewerIsAdviceSeeker = isAdviceSeekerViewer(userData);
+	const lastMessageIsSystemNotice = isMatrixBackedSession
+		? plainTextIsSystemNotice
+		: parseMessagePrefixes(plainTextLastMessage).isSystemNotification;
+	const maskLoginsFor = useMemo(
+		() =>
+			viewerIsAdviceSeeker && lastMessageIsSystemNotice
+				? counsellorLoginMaskFor(activeSession)
+				: undefined,
+		[viewerIsAdviceSeeker, lastMessageIsSystemNotice, activeSession]
+	);
 
 	// Close dropdown when clicking outside
 	useEffect(() => {
@@ -1314,6 +1349,7 @@ export const SessionListItemComponent = ({
 			if (removalIds) {
 				sessionsDispatch({
 					type: REMOVE_SESSIONS,
+					isGroup: activeSession.isGroup,
 					ids: removalIds
 				});
 			}
@@ -1429,12 +1465,21 @@ export const SessionListItemComponent = ({
 				return undefined;
 			}
 			return preview.kind === 'text'
-				? preview.text || undefined
+				? (preview.isSystemNotice &&
+					viewerIsAdviceSeeker &&
+					preview.text
+						? maskCounsellorLogins(
+								preview.text,
+								counsellorLoginMaskFor(activeSession)
+							)
+						: preview.text) || undefined
 				: toPreviewKindText(
 						preview.kind,
-						translate as (key: string, fallback?: string) => string,
+						translate as PreviewTranslate,
 						isConsultantViewer,
-						preview.endedBy
+						preview.endedBy,
+						preview.username,
+						leftChatAsker
 					);
 		};
 		const previewWhen = (preview: TimedRoomPreview | null) =>
@@ -1460,7 +1505,12 @@ export const SessionListItemComponent = ({
 				title: railName,
 				body: isMatrixBackedSession
 					? previewBody(railChannelPreviews?.main ?? null)
-					: displayLastMessage || undefined,
+					: (maskLoginsFor && displayLastMessage
+							? maskCounsellorLogins(
+									toMessagePreviewText(displayLastMessage),
+									maskLoginsFor
+								)
+							: displayLastMessage) || undefined,
 				meta: prettyPrintDate(
 					activeSession.item.messageDate,
 					activeSession.item.createDate
@@ -1946,6 +1996,7 @@ export const SessionListItemComponent = ({
 										/>
 									) : (
 										<SessionListItemLastMessage
+											maskLoginsFor={maskLoginsFor}
 											lastMessage={
 												displayLastMessage
 													? displayLastMessage
@@ -2449,6 +2500,7 @@ export const SessionListItemComponent = ({
 										// message keeps its first line.
 										<div className="sessionsListItem__previewOneLine">
 											<SessionListItemLastMessage
+												maskLoginsFor={maskLoginsFor}
 												lastMessage={displayLastMessage}
 												lastMessageType={null}
 												language={language}
@@ -2462,6 +2514,7 @@ export const SessionListItemComponent = ({
 										caseHandoverInRow && appointmentAction
 									) && (
 										<SessionListItemLastMessage
+											maskLoginsFor={maskLoginsFor}
 											lastMessage={
 												caseHandoverContentLocked
 													? translate(

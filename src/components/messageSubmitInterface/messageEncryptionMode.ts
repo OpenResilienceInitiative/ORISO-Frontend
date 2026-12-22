@@ -24,6 +24,11 @@ interface AskerMessageTransportDispatch {
 }
 
 export interface EnquirySubmissionGuard {
+	matchesSubmittedDraft: (
+		eventId: string,
+		html: string,
+		sentNow: boolean
+	) => boolean;
 	markFailed: () => void;
 	markSucceeded: () => void;
 	tryStart: () => boolean;
@@ -165,7 +170,15 @@ export const dispatchAskerMessageTransport = async ({
 
 export const createEnquirySubmissionGuard = (): EnquirySubmissionGuard => {
 	let state: 'idle' | 'inFlight' | 'submitted' = 'idle';
+	// Only the event ID is durable. A retry after a failed finalization
+	// must not clear a different draft or one from a previous page visit.
+	let accepted: { eventId: string; html: string } | null = null;
 	return {
+		matchesSubmittedDraft: (eventId, html, sentNow) => {
+			if (sentNow && eventId !== accepted?.eventId)
+				accepted = { eventId, html };
+			return accepted?.eventId === eventId && accepted.html === html;
+		},
 		tryStart: () => {
 			if (state !== 'idle') {
 				return false;
@@ -174,6 +187,7 @@ export const createEnquirySubmissionGuard = (): EnquirySubmissionGuard => {
 			return true;
 		},
 		markSucceeded: () => {
+			accepted = null;
 			state = 'submitted';
 		},
 		markFailed: () => {

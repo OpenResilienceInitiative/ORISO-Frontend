@@ -1,3 +1,4 @@
+import { useCallback, useMemo, useState } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
 import { CallTimelineMessage } from './CallTimelineMessage';
@@ -219,6 +220,56 @@ export const RunningGroupCall: Story = {
 	}
 };
 
+/**
+ * #1849 §3: a group call card draws each person as the session list does.
+ * The advice seeker's animal comes from the username (swallow_charlie_6032 →
+ * swallow), the counsellor without a pick shows initials.
+ */
+export const RunningGroupCallMemberFaces: Story = {
+	parameters: {
+		activeSession: mockActiveSessionGroup(),
+		avatarMembers: [
+			{
+				_id: '@u-7f3a:example',
+				username: 'swallow_charlie_6032',
+				displayName: 'Charlie',
+				role: 'ADVICE_SEEKER'
+			},
+			{
+				_id: '@c-1:example',
+				username: 'beraterin.mueller',
+				displayName: 'Frau Müller',
+				role: 'CONSULTANT'
+			}
+		]
+	},
+	args: {
+		onJoin: fn(async () => 'joined' as const),
+		call: {
+			...meta.args.call,
+			state: 'running',
+			startedAt: startedMinutesAgo(),
+			durationSeconds: undefined,
+			present: [
+				{ userId: '@u-7f3a:example', displayName: 'Charlie' },
+				{ userId: '@c-1:example', displayName: 'Frau Müller' }
+			]
+		}
+	},
+	play: async ({ canvas, canvasElement }) => {
+		await waitFor(() =>
+			expect(canvas.getByRole('img', { name: /Charlie/ })).toBeVisible()
+		);
+		const animals = [
+			...canvasElement.querySelectorAll('[data-avatar-id]')
+		].map((node) => node.getAttribute('data-avatar-id'));
+		await expect(animals).toEqual(['swallow']);
+		await expect(
+			canvas.getByRole('img', { name: /Frau Müller/ })
+		).toBeVisible();
+	}
+};
+
 export const ReloadedEndedCall: Story = {
 	args: {
 		call: {
@@ -286,5 +337,61 @@ export const EndedTopicFromTopicList: Story = {
 	play: async ({ canvas }) => {
 		await waitFor(() => expect(canvas.getByText(/· Debt$/)).toBeVisible());
 		expect(canvas.queryByText(/· Schulden$/)).toBeNull();
+	}
+};
+
+/** The actual running call message renders the moderator controls after reconciliation. */
+const circle = mockActiveSessionGroup();
+export const ModeratorReturn: Story = {
+	parameters: {
+		activeSession: {
+			...circle,
+			item: {
+				...circle.item,
+				topic: 'Allgemeine Sozialberatung',
+				modality: 'SELF_HELP'
+			}
+		}
+	},
+	render: function ReturnInChat() {
+		const [deadline] = useState(() => Date.now() + 60000);
+		const [ended, setEnded] = useState(false);
+		const call = useMemo(
+			() => ({
+				...meta.args.call,
+				state: ended ? ('ended' as const) : ('running' as const),
+				startedAt: startedMinutesAgo(),
+				present: meta.args.call.participants
+			}),
+			[ended]
+		);
+		const loadState = useCallback(
+			async () => ({
+				...call,
+				canResumeAsModerator: !ended,
+				moderatorReconnectDeadline: deadline
+			}),
+			[call, deadline, ended]
+		);
+		return (
+			<CallTimelineMessage
+				call={call}
+				loadState={loadState}
+				onJoin={async () => 'joined'}
+				endCircle={async () => {
+					setEnded(true);
+				}}
+			/>
+		);
+	},
+	play: async ({ canvasElement }) => {
+		const page = within(canvasElement.ownerDocument.body);
+		const region = await page.findByRole('region', {
+			name: /Wieder beitreten|Rejoin/i
+		});
+		await expect(within(region).getByRole('timer')).toBeVisible();
+		await expect(
+			page.getByRole('button', { name: /Nur Audio|Audio only/i })
+		).toBeVisible();
 	}
 };

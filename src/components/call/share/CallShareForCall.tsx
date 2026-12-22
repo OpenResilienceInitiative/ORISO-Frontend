@@ -2,11 +2,13 @@ import * as React from 'react';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
 	apiCreateCallShareLink,
+	apiRemoveCallShareGuest,
 	apiUpdateCallShareLink,
 	type CallShareLink
 } from '../../../api/apiCallShareLink';
 import { CallShare, type CallShareProps } from './CallShare';
 import type { CallShareSettings } from './callShareSettings';
+import { useCallGuests } from './useCallGuests';
 
 /**
  * Right after joining, the server may not see the counsellor in the call yet
@@ -27,6 +29,13 @@ export interface CallShareForCallProps {
 	sourceRoomId: string;
 	callId: string;
 	layout: CallShareProps['layout'];
+	/**
+	 * #1052: the call's own room (`mediaRoomOf`), where its guests sit.
+	 * Absent: the call runs in the conversation room and has no guest list.
+	 */
+	mediaRoomId?: string | null;
+	/** Changes when the Matrix client is replaced; the guest watch re-attaches. */
+	clientGeneration?: number;
 	/**
 	 * Whether the button is on screen, on every change: false until the link
 	 * is there, and while there is nothing to offer. The call keeps a place
@@ -50,9 +59,12 @@ export const CallShareForCall = ({
 	sourceRoomId,
 	callId,
 	layout,
+	mediaRoomId,
+	clientGeneration,
 	onShownChange,
 	onLinkMissing
 }: CallShareForCallProps) => {
+	const guests = useCallGuests(sourceRoomId, mediaRoomId, clientGeneration);
 	const [link, setLink] = useState<CallShareLink | null>(null);
 	const [settings, setSettings] = useState<CallShareSettings | null>(null);
 	// Only the latest change may set the switches; older answers are stale.
@@ -164,6 +176,13 @@ export const CallShareForCall = ({
 			settings={settings}
 			onSettingsChange={change}
 			allowedGuestAccountModes={link.allowedGuestAccountModes}
+			guests={guests}
+			onRemoveGuest={
+				mediaRoomId
+					? (guest) =>
+							apiRemoveCallShareGuest(link.id, guest.matrixUserId)
+					: undefined
+			}
 		/>
 	);
 };

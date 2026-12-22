@@ -1,3 +1,5 @@
+import { isConsultantAccessDenied } from '../../api/consultantListAccess';
+
 type EnquiryListPage<T> = {
 	sessions: T[];
 	total: number;
@@ -17,6 +19,7 @@ type RefetchEnquiryListStateOptions<T> = {
  * Replaces the visible enquiry queue with the latest backend state.
  * A 204 response is surfaced by the API layer as `Error('EMPTY')`; that is a
  * successful empty snapshot and must clear stale sessions from the UI.
+ * An access denial also removes the old queue. Transient errors keep it.
  */
 export const refetchEnquiryListState = async <T>({
 	fetchPage,
@@ -38,7 +41,10 @@ export const refetchEnquiryListState = async <T>({
 		);
 	} catch (error) {
 		if (signal?.aborted) return;
-		if (!(error instanceof Error) || error.message !== 'EMPTY') {
+		if (
+			!(error instanceof Error) ||
+			(error.message !== 'EMPTY' && !isConsultantAccessDenied(error))
+		) {
 			return;
 		}
 

@@ -271,7 +271,7 @@ it.each([
 		expect(
 			Boolean(
 				screen.queryByRole('menuitem', {
-					name: 'message.appointmentReminder.menu'
+					name: 'message.appointmentReminder.title'
 				})
 			)
 		).toBe(available);

@@ -46,6 +46,8 @@ export const FETCH_ERRORS = {
 	NO_MATCH: 'NO_MATCH',
 	TIMEOUT: 'TIMEOUT',
 	UNAUTHORIZED: 'UNAUTHORIZED',
+	/** Expose a 404 or 405 response for older APIs without intercepting a 401. */
+	UNSUPPORTED_ROUTE_RESPONSE: 'UNSUPPORTED_ROUTE_RESPONSE',
 	PRECONDITION_FAILED: 'PRECONDITION FAILED',
 	TOO_MANY_REQUESTS: 'TOO_MANY_REQUESTS',
 	/** 403 with X-Reason USER_BANNED_FROM_CHAT: a moderator removed the caller. */
@@ -61,11 +63,18 @@ export const FETCH_ERRORS = {
 	 * server's permission check, told apart from refusals that name a reason.
 	 */
 	FORBIDDEN_WITHOUT_REASON: 'FORBIDDEN_WITHOUT_REASON',
+	/**
+	 * 409 with X-Reason SECOND_FACTOR_ALREADY_ACTIVE: a two-factor method is
+	 * still active and has to be removed before another is set up.
+	 */
+	SECOND_FACTOR_ALREADY_ACTIVE: 'SECOND_FACTOR_ALREADY_ACTIVE',
 	X_REASON: 'X-Reason'
 };
 
 export const X_REASON = {
 	EMAIL_NOT_AVAILABLE: 'EMAIL_NOT_AVAILABLE',
+	/** 409 on an e-mail change while the e-mail second factor is active (ORISO-Admin#940). */
+	EMAIL_SECOND_FACTOR_ACTIVE: 'EMAIL_SECOND_FACTOR_ACTIVE',
 	USERNAME_NOT_AVAILABLE: 'USERNAME_NOT_AVAILABLE',
 	USER_ALREADY_REGISTERED_WITH_AGENCY_AND_TOPIC:
 		'USER_ALREADY_REGISTERED_WITH_AGENCY_AND_TOPIC',
@@ -76,7 +85,9 @@ export const X_REASON = {
 };
 
 export const FETCH_SUCCESS = {
-	CONTENT: 'CONTENT'
+	CONTENT: 'CONTENT',
+	/** 202 resolves with the response, for endpoints where it is an answer. */
+	ACCEPTED: 'ACCEPTED'
 };
 
 const invalidateStaleAuthSession = () => {
@@ -128,6 +139,8 @@ interface FetchDataProps {
 	responseHandling?: string[];
 	timeout?: number;
 	signal?: AbortSignal;
+	/** Ignore a late 401 if the request no longer belongs to the active account or view. */
+	isCurrentRequest?: () => boolean;
 	recoverOnPublicAuthRoute?: boolean;
 	referrerPolicy?: ReferrerPolicy;
 	/**
@@ -148,11 +161,26 @@ export const fetchData = ({
 	responseHandling,
 	timeout,
 	signal,
+	isCurrentRequest,
 	recoverOnPublicAuthRoute = true,
 	referrerPolicy,
 	isStaleAuthRetry = false
-}: FetchDataProps): Promise<any> =>
-	new Promise((resolve, reject) => {
+}: FetchDataProps): Promise<any> => {
+	if (signal?.aborted) return Promise.reject(new Error(FETCH_ERRORS.ABORT));
+
+	const controller = new AbortController();
+	const release = () => {
+		clearTimeout(timer);
+		signal?.removeEventListener('abort', abort);
+	};
+	const abort = () => {
+		release();
+		controller.abort();
+	};
+	const timer = setTimeout(abort, timeout ?? 30_000);
+	signal?.addEventListener('abort', abort);
+
+	const request = new Promise((resolve, reject) => {
 		const reqLog = new RequestLog(url, method, timeout);
 
 		const accessToken = getValueFromCookie('keycloak');
@@ -175,6 +203,7 @@ export const fetchData = ({
 				responseHandling,
 				timeout,
 				signal,
+				isCurrentRequest,
 				recoverOnPublicAuthRoute: false,
 				referrerPolicy,
 				isStaleAuthRetry: true
@@ -196,13 +225,6 @@ export const fetchData = ({
 						: {})
 				}
 			: null;
-
-		const controller = new AbortController();
-		const timeoutMs = timeout ?? 30_000;
-		setTimeout(() => controller.abort(), timeoutMs);
-		if (signal) {
-			signal.addEventListener('abort', () => controller.abort());
-		}
 
 		// Filter out undefined values from headers
 		const allHeaders = {
@@ -243,7 +265,20 @@ export const fetchData = ({
 		fetch(req)
 			.then((response) => {
 				reqLog.finish(response.status);
-				if (response.status === 200 || response.status === 201) {
+				if (
+					response.status === 401 &&
+					isCurrentRequest &&
+					!isCurrentRequest()
+				) {
+					reject(new Error(FETCH_ERRORS.ABORT));
+					return;
+				}
+				if (
+					response.status === 200 ||
+					response.status === 201 ||
+					(response.status === 202 &&
+						responseHandling?.includes(FETCH_SUCCESS.ACCEPTED))
+				) {
 					const data =
 						(method === FETCH_METHODS.GET &&
 							(!headersData ||
@@ -277,6 +312,17 @@ export const fetchData = ({
 						FETCH_ERRORS.USER_BANNED_FROM_CHAT
 				) {
 					reject(new Error(FETCH_ERRORS.USER_BANNED_FROM_CHAT));
+				} else if (
+					response.status === 409 &&
+					responseHandling?.includes(
+						FETCH_ERRORS.SECOND_FACTOR_ALREADY_ACTIVE
+					) &&
+					response.headers?.get(FETCH_ERRORS.X_REASON) ===
+						FETCH_ERRORS.SECOND_FACTOR_ALREADY_ACTIVE
+				) {
+					reject(
+						new Error(FETCH_ERRORS.SECOND_FACTOR_ALREADY_ACTIVE)
+					);
 				} else if (
 					response.status === 403 &&
 					responseHandling?.includes(
@@ -327,6 +373,13 @@ export const fetchData = ({
 						responseHandling.includes(FETCH_ERRORS.NO_MATCH)
 					) {
 						reject(new Error(FETCH_ERRORS.NO_MATCH));
+					} else if (
+						(response.status === 404 || response.status === 405) &&
+						responseHandling.includes(
+							FETCH_ERRORS.UNSUPPORTED_ROUTE_RESPONSE
+						)
+					) {
+						reject(response);
 					} else if (
 						response.status === 409 &&
 						(responseHandling.includes(FETCH_ERRORS.CONFLICT) ||
@@ -441,3 +494,16 @@ export const fetchData = ({
 				}
 			});
 	});
+
+	// The outer promise also waits for JSON decoding. Callers receiving a raw
+	// response can still be reading its body and need cancellation until timeout.
+	const releaseIfDone = <T>(value: T): T => {
+		if (!(value instanceof Response && value.body && !value.bodyUsed)) {
+			release();
+		}
+		return value;
+	};
+	return request.then(releaseIfDone, (error) => {
+		throw releaseIfDone(error);
+	});
+};

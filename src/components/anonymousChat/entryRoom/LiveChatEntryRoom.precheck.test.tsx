@@ -247,7 +247,9 @@ describe('LiveChatEntryRoom — who is live, before anything is created', () => 
 		expect(secondOffer).not.toEqual(firstOffer);
 		expect(secondOffer.join(' ')).not.toContain(taken);
 
-		fireEvent.click(screen.getByRole('button', { name: 'Zum Warteraum' }));
+		const retry = screen.getByTestId('registration-footer-primary');
+		expect(retry.getAttribute('data-cy-state')).toBe('retry');
+		fireEvent.click(retry);
 		await flush();
 
 		expect(redeem).toHaveBeenCalledTimes(2);
@@ -504,6 +506,14 @@ describe('LiveChatEntryRoom — who is live, before anything is created', () => 
 		await flush();
 
 		expect(apiGetConsultantAvailability).not.toHaveBeenCalled();
-		expect(nameCards().length).toBeGreaterThan(0);
+		/* #2988: the session already has its login, which is the guest's one
+		   name — no other User-IDs are offered (before: the name cards). */
+		expect(nameCards()).toHaveLength(0);
+		expect(apiPutSessionData).not.toHaveBeenCalled();
+		expect(apiGetAnonymousEnquiryDetails).toHaveBeenCalledWith(
+			41,
+			expect.any(AbortSignal),
+			expect.any(Number)
+		);
 	});
 });

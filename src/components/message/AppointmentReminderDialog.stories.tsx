@@ -103,3 +103,28 @@ export const ServiceUnavailable: Story = {
 		).toBeDisabled();
 	}
 };
+
+export const SavedEmailUnavailable: Story = {
+	args: {
+		emailAvailable: false,
+		initial: {
+			appointmentKey: 'story',
+			start: '2026-12-02T18:00:00Z',
+			leadMinutes: 60,
+			channels: ['email']
+		},
+		onRemove: fn()
+	},
+	play: async ({ canvasElement }) => {
+		const page = body(canvasElement);
+		await expect(
+			await page.findByTestId('appointment-reminder-remove')
+		).toBeEnabled();
+		await expect(
+			page.getByTestId('appointment-reminder-save')
+		).toBeDisabled();
+		await expect(
+			page.queryByRole('checkbox', { name: /E-Mail|Email/ })
+		).not.toBeInTheDocument();
+	}
+};

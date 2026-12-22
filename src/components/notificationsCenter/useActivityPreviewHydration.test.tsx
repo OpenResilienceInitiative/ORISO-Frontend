@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 import { SessionsDataContext, UserDataContext } from '../../globalState';
 import { resetCaseHandoverPreviewGateCache } from './caseHandoverPreviewGate';
 import { MatrixClientContext } from '../../globalState/context/MatrixClientContext';
+import { encodeUsername } from '../../utils/encryptionHelpers';
 import { useActivityPreviewHydration } from './useActivityPreviewHydration';
 
 const api = vi.hoisted(() => ({
@@ -281,24 +282,55 @@ describe('useActivityPreviewHydration (#924 / #1888)', () => {
 		expect(result.current.visiblePreview('a1')).toBeUndefined();
 	});
 
-	it('blocks a group denied by its API', async () => {
-		api.apiGetGroupChatInfo.mockRejectedValueOnce(new Error('forbidden'));
-		const group = {
-			chat: {
-				id: 77,
-				matrixRoomId: '!g:x',
-				active: true,
-				subscribed: true
-			}
-		};
+	/*
+	 * Matrix membership alone is not enough: a group whose API call fails,
+	 * bans me, has ended or answers for another room stays without a preview.
+	 * Group 77 is the control; once its card shows, group 78's answer has
+	 * arrived too.
+	 */
+	it.each([
+		['fails', new Error('forbidden')],
+		['bans me (by my encoded name)', { bannedUsers: [encodeUsername(ME)] }],
+		['has ended', { active: false }],
+		['points to another Matrix room', { matrixRoomId: '!other:x' }],
+		['answers for another group', { id: 79 }]
+	])('blocks a joined group whose API answer %s', async (_case, answer) => {
+		const groupInfo = (id: number, matrixRoomId: string) => ({
+			id,
+			active: true,
+			matrixRoomId,
+			bannedUsers: []
+		});
+		api.apiGetGroupChatInfo.mockResolvedValueOnce(groupInfo(77, '!g:x'));
+		if (answer instanceof Error)
+			api.apiGetGroupChatInfo.mockRejectedValueOnce(answer);
+		else
+			api.apiGetGroupChatInfo.mockResolvedValueOnce({
+				...groupInfo(78, '!g2:x'),
+				...answer
+			});
+		const group = (id: number, matrixRoomId: string) => ({
+			chat: { id, matrixRoomId, active: true, subscribed: true }
+		});
 		const { result } = hydrate(
-			[card({ params: { roomRef: '!g:x', matrixEventId: '$e1' } })],
-			[group]
+			[
+				card({ params: { roomRef: '!g:x', matrixEventId: '$e1' } }),
+				card({
+					id: 'a2',
+					params: { roomRef: '!g2:x', matrixEventId: '$e2' }
+				})
+			],
+			[group(77, '!g:x'), group(78, '!g2:x')]
 		);
-		await waitFor(() =>
-			expect(api.apiGetGroupChatInfo).toHaveBeenCalledWith(77)
+		await waitFor(() => expect(result.current.sources).toHaveLength(1));
+		expect(api.apiGetGroupChatInfo).toHaveBeenCalledWith(78);
+		expect(result.current.sources.map((source) => source.roomRef)).toEqual([
+			'!g:x'
+		]);
+		act(() =>
+			result.current.onPreviewChange('a2', 'private group text', 'text')
 		);
-		expect(result.current.sources).toEqual([]);
+		expect(result.current.visiblePreview('a2')).toBeUndefined();
 	});
 
 	it('checks each group once even when multiple cards reference it', async () => {

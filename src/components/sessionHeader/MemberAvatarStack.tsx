@@ -1,3 +1,4 @@
+import type { GroupMemberAvatar } from '../../utils/groupMemberAvatar';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ParticipantAvatarStack } from '../message/ParticipantAvatarStack';
@@ -7,7 +8,7 @@ import {
 	computeVisibleAvatarCount
 } from './GroupChatHeader/memberActivity';
 
-export interface StackMember {
+export interface StackMember extends GroupMemberAvatar {
 	userId: string;
 	username: string;
 	displayName: string;
@@ -74,6 +75,9 @@ export const MemberAvatarStack: React.FC<MemberAvatarStackProps> = ({
 	const stack = (
 		<ParticipantAvatarStack
 			participants={[...members]}
+			// Members arrive latest-active first (#1193); the default order
+			// would move advice seekers to the front once roles are known.
+			order="given"
 			maxVisible={visibleCount}
 			size={metrics.avatarSize}
 			overlap={metrics.overlap}

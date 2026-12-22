@@ -11,9 +11,11 @@ import {
 import { isErstantwortMessage } from '../erstantwort/erstantwortPayload';
 import {
 	type ChatEndedBy,
-	chatEndedTextKey,
+	chatEndedText,
+	type LeftChatSessionAsker,
 	parseMessagePrefixes
 } from '../message/messageConstants';
+import { askerNameOf } from '../../utils/askerHandle';
 import {
 	isVoiceMessageFileName,
 	voiceDurationMsFromFileName
@@ -32,6 +34,7 @@ export type MatrixRoomPreviewKind =
 	| 'inquiry_accepted'
 	| 'case_handover_taken_over'
 	| 'case_handover_handed_back'
+	| 'supervision_active'
 	| 'system_notification'
 	| 'blurred';
 
@@ -56,7 +59,20 @@ export interface MatrixRoomPreview {
 	durationMs?: number;
 	/** USER_LEFT_CHAT only: who ended the chat, when the event says so. */
 	endedBy?: ChatEndedBy | null;
+	/** USER_LEFT_CHAT only: the advice seeker's username, when it is a name (#2346). */
+	username?: string;
+	/**
+	 * The text is a system notice's stored description: for the advice
+	 * seeker it may need its counsellor logins replaced (#2934).
+	 */
+	isSystemNotice?: boolean;
 }
+
+/** The list's translate: a fallback text, or the values of a named line. */
+export type PreviewTranslate = (
+	key: string,
+	option?: string | { name: string }
+) => string;
 
 /** A glyph that stands in for a word on the list card's preview line. */
 export type ListPreviewGlyph = 'thread' | 'voice';
@@ -65,6 +81,8 @@ export interface ListPreviewLine {
 	/** Rendered before the text, in this order. */
 	glyphs: ListPreviewGlyph[];
 	text: string;
+	/** See `MatrixRoomPreview.isSystemNotice`. */
+	isSystemNotice?: boolean;
 }
 
 const pad2 = (value: number) => String(value).padStart(2, '0');
@@ -86,12 +104,14 @@ export const formatVoiceDuration = (durationMs: number): string => {
  */
 export const toPreviewKindText = (
 	kind: MatrixRoomPreviewKind,
-	translate: (key: string, fallback?: string) => string,
+	translate: PreviewTranslate,
 	isConsultant: boolean,
-	endedBy: ChatEndedBy | null = null
+	endedBy: ChatEndedBy | null = null,
+	username?: string,
+	asker?: LeftChatSessionAsker | null
 ): string => {
 	if (kind === 'user_left_chat') {
-		return translate(chatEndedTextKey(endedBy, isConsultant));
+		return chatEndedText(translate, endedBy, isConsultant, username, asker);
 	}
 	if (kind === 'system_notification') {
 		return translate('message.systemNotificationTitle');
@@ -105,6 +125,9 @@ export const toPreviewKindText = (
 	if (kind === 'case_handover_handed_back') {
 		return translate('caseHandover.systemMessage.handBackTitle');
 	}
+	if (kind === 'supervision_active') {
+		return translate('message.supervisionActive.title');
+	}
 	return translate(`sessionList.preview.${kind}`, kind);
 };
 
@@ -114,9 +137,16 @@ export const toPreviewKindText = (
  */
 export const toListPreviewLine = (
 	preview: MatrixRoomPreview | null,
-	translate: (key: string, fallback?: string) => string,
+	translate: PreviewTranslate,
 	isConsultant = false,
-	{ roomLoaded = true }: { roomLoaded?: boolean } = {}
+	{
+		roomLoaded = true,
+		asker = null
+	}: {
+		roomLoaded?: boolean;
+		/** The card's own advice seeker: the only person a left-chat line names. */
+		asker?: LeftChatSessionAsker | null;
+	} = {}
 ): ListPreviewLine => {
 	// Nothing read yet is not the same as unreadable: before the first sync
 	// fills the room the card says so instead of calling the message encrypted.
@@ -147,13 +177,17 @@ export const toListPreviewLine = (
 			preview.kind,
 			translate,
 			isConsultant,
-			preview.endedBy
+			preview.endedBy,
+			preview.username,
+			asker
 		);
 	}
 	if (preview.channel === 'supervision') {
 		text = `${translate('sessionList.preview.channel.supervision')} ${text}`;
 	}
-	return { glyphs, text };
+	return preview.isSystemNotice
+		? { glyphs, text, isSystemNotice: true }
+		: { glyphs, text };
 };
 
 export const getPreviewLastMessageType = (
@@ -319,11 +353,16 @@ const toKindPreview = (
 			}
 			const systemNotice = getSystemNotificationPreview(body);
 			if (systemNotice === 'user_left_chat') {
-				const endedBy =
-					parseMessagePrefixes(body).systemNotificationEndedBy;
-				return endedBy
-					? { kind: systemNotice, text: null, endedBy }
-					: { kind: systemNotice, text: null };
+				const parsed = parseMessagePrefixes(body);
+				const endedBy = parsed.systemNotificationEndedBy;
+				const username = askerNameOf(parsed.systemNotificationUsername);
+				const notice: MatrixRoomPreview = {
+					kind: systemNotice,
+					text: null
+				};
+				if (endedBy) notice.endedBy = endedBy;
+				if (username) notice.username = username;
+				return notice;
 			}
 			if (systemNotice) {
 				return { kind: systemNotice, text: null };
@@ -333,7 +372,10 @@ const toKindPreview = (
 				return toPassageRepliesPreview(content, passageReplies);
 			}
 			const text = toMessagePreviewText(stripReplyFallback(body));
-			return text ? { kind: 'text', text } : null;
+			if (!text) return null;
+			return parseMessagePrefixes(body).isSystemNotification
+				? { kind: 'text', text, isSystemNotice: true }
+				: { kind: 'text', text };
 		}
 		case 'm.audio': {
 			const duration = content.info?.duration;

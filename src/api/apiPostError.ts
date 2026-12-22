@@ -49,8 +49,56 @@ const WARN_LEVELS: ReadonlyArray<TError['level']> = [
 const severityFor = (level?: TError['level']): 'error' | 'warn' =>
 	level && WARN_LEVELS.includes(level) ? 'warn' : 'error';
 
+// A path segment is treated as an identifier (and replaced with `:id`) when
+// it contains a digit, a character that ids/e-mails/tokens use but route
+// names never do, or is long enough to be a token. No static ORISO route
+// segment matches any of these.
+const ID_SEGMENT = /^(?:.*\d.*|.*[@:%=!$+~.,].*|[^/]{24,})$/;
+
+// Routes whose following segment is a secret (invite and DPA tokens).
+const TOKEN_ROUTES: ReadonlySet<string> = new Set([
+	'invite',
+	'account-invite',
+	'dpa-sign'
+]);
+
+/**
+ * The page the error happened on, without anything that identifies a person
+ * or grants access: no query string, no fragment, no `;` path parameters,
+ * the segment after an invite/DPA route replaced with `:token`, and every
+ * id-shaped path segment (numeric, UUID, Matrix room/user id, e-mail,
+ * percent-encoded or token-length value) replaced with `:id`.
+ * Anything that is not an absolute http(s) URL is reported as ''.
+ */
+export const reportableUrl = (raw: string): string => {
+	let parsed: URL;
+	try {
+		parsed = new URL(raw);
+	} catch {
+		return '';
+	}
+	if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
+		return '';
+	}
+	const segments = parsed.pathname.split('/');
+	const path = segments
+		.map((full, index) => {
+			const segment = full.split(';')[0];
+			if (index > 0 && TOKEN_ROUTES.has(segments[index - 1]) && segment) {
+				return ':token';
+			}
+			return ID_SEGMENT.test(segment) ? ':id' : segment;
+		})
+		.join('/');
+	return `${parsed.origin}${path}`;
+};
+
 const currentUrl = (fallback?: string): string =>
-	fallback || (typeof window !== 'undefined' && window.location?.href) || '';
+	reportableUrl(
+		fallback ||
+			(typeof window !== 'undefined' && window.location?.href) ||
+			''
+	);
 
 const currentUserAgent = (headers?: TErrorHeaders): string | undefined =>
 	headers?.['User-Agent'] ||

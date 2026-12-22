@@ -199,6 +199,7 @@
 		"info": "ሓበሬታ",
 		"or": "ወይ",
 		"logo": "Logo",
+		"tenantLogoAlt": "ምልክት {{name}}",
 		"scrollPrevious": "ዝሓለፈ",
 		"scrollNext": "ዝቕጽል"
 	},
@@ -276,7 +277,8 @@
 		},
 		"submitInfo": {
 			"headline": "እቲ ምምኽኻር ኣብ ማህደር ተቐሚጡ ኣሎ።",
-			"message": "ንስኻ ወይ እቲ ምኽሪ ዝደሊ ሰብ መልእኽቲ ምስ ጽሓፍ፡ እቲ ታሪኽ መልእኽቲ ብኣውቶማቲክ ኣብ ዝርዝር ናይቶም ምኽሪ ዝደልዩ ሰባት ይውሰኽ።"
+			"message": "ንስኻ ወይ እቲ ምኽሪ ዝደሊ ሰብ መልእኽቲ ምስ ጽሓፍ፡ እቲ ታሪኽ መልእኽቲ ብኣውቶማቲክ ኣብ ዝርዝር ናይቶም ምኽሪ ዝደልዩ ሰባት ይውሰኽ።",
+			"liveChatMessage": "ዝተዛዘመ ቀጥታዊ ዕላል ተነባቢ ኮይኑ ይጸንሕ። ሓደሽቲ መልእኽትታት ክለኣኹ ኣይክእሉን።"
 		}
 	},
 	"attachments": {
@@ -1169,6 +1171,7 @@
 					"cardOpenAria": "ሰላምታን ሕግታት ዝርርብን ንምንባብ ነታ ሰዓት ግልብጣ",
 					"cardPage": "{{current}} ካብ {{total}}",
 					"cardPrev": "ዝሓለፈ ገጽ",
+					"dialRemaining": "ዝተረፈ ግዜ",
 					"etaDay": "ኣብ ሓደ መዓልቲ",
 					"etaDays": "ኣብ {{count}} መዓልታት",
 					"etaHour": "ኣብ ሓደ ሰዓት",
@@ -1188,14 +1191,17 @@
 					"netiquetteLabel": "ሕጊ ዝርርብ · ሕጊ {{no}}",
 					"netiquetteTitle": "ሕግታት ዝርርብ",
 					"overdueCaption": "እቲ ምጽባይ ቁሩብ ዘሕፍር ይኸውን ኣሎ …",
-					"overdueHeadline": "እቲ ጉጅለ ቀረባ ግዜ ክጅምር እዩ።",
-					"overdueSubtitle": "ኣወሃሃዲ ነቲ ጉጅለ ቀረባ ግዜ ክኸፍቶ እዩ — በጃኻ ቁሩብ ተጸበ።",
+					"overdueHeadline": "ንኣወሃሃዲ ንጽበ ኣለና።",
+					"overdueSubtitle": "ኣወሃሃዲ ነታ ጉጅለ ይኸፍታ።",
+					"delayHeadline": "እቲ ምጅማር ይድንጒ ኣሎ።",
+					"extendedDelayHeadline": "እታ ጉጅለ ገና ተዓጽያ ኣላ።",
+					"extendedDelaySubtitle": "መዓስ ከም ዝጅምር ገና ኣይተፈልጠን።",
+					"sinceScheduledStart": "ካብቲ ዝተመደበ ግዜ",
 					"subtitle": "ኣብ ሓደ ቁጽሪ ጠውቕ — ብድሕሪኡ ሰላምታን ሕግታት ዝርርብን ኣለዉ።",
 					"subtitleCard": "ነታ ሰዓት ጠውቓ፣ ብድሕሪኣ ሰላምታን ሕግታት ዝርርብን።",
 					"subtitleStill": "ሰላምታን ሕግታት ዝርርብን ኣብ ትሕቲ እቶም ቁጽርታት ኣለዉ።",
 					"timerAriaFuture": "ክሳብ መጀመርታ — መዓልታት: {{days}}፣ ሰዓታት: {{hours}}፣ ደቓይቕ: {{minutes}}፣ ካልኢታት: {{seconds}}",
 					"timerAriaOverdue": "ካብቲ እተመደበ መጀመርታ — ደቓይቕ: {{minutes}}፣ ካልኢታት: {{seconds}}",
-					"toggleLabel": "ምንቅስቓስ ኣጥፍእ",
 					"unitDays": "መዓልታት",
 					"unitHours": "ሰዓታት",
 					"unitMinutes": "ደቓይቕ",
@@ -1379,6 +1385,9 @@
 			"removeModerator": "{{name}} ኣወግድ",
 			"saveLabel": "ምቑጣብ",
 			"settingsSubtitle": "ሕጂ ናይ እንቋዕ ደሓን መጻእኩም ጽሑፍ፡ ቅርጺ፡ ሕግታት፡ ግዜያዊ ክፍተትን እቲ ክቢ ብቐንዱ ዝካየደሉ ቋንቋን ኣስተኻኽሉ።",
+			"stillNeeded": "ዝተረፈ",
+			"scheduleHeading": "መደብን ተሳትፎን",
+			"rulesHeading": "እንቋዕ ብደሓን መጻእኩምን ሕግታትን",
 			"settingsTitle": "ቅጥዕታት ናይቲ ክቢ ዝርርብ",
 			"subtitle": "ብኣማኸርቲ ዝምራሕ",
 			"selectModerator": "{{name}} ምረጽ",
@@ -1415,7 +1424,6 @@
 			"join": "ተጸንበር",
 			"more": "ተወሳኺ ፍለጥ",
 			"moreTitle": "እቲ ጉጅለ ከመይ ይኸይድ",
-			"motionOff": "ምንቅስቓስ ኣጥፍእ",
 			"openHeadline": "እቲ ጉጅለ ጀሚሩ።",
 			"noTimeHeadline": "እቲ ጉጅለ ኣወሃሃዲ ምስ ከፈቶ ይጅምር።",
 			"moreOpen": "ኣወሃሃዲ ነቲ ጉጅለ ከፊቱዎ። ብ„ተጸንበር“ ኣብቲ ዝርርብ ትኣትዉ።",
@@ -1577,6 +1585,7 @@
 		},
 		"waitingAdmission": {
 			"waiting": "መራሒ ጉጅለ ምስ ኣእተወኩም፡ ቻትን ጻውዒትን ባዕሎም ይኽፈቱ።",
+			"waitingForStart": "ተመዝጊብኩም። ጉጅለ ምስ ጀመረ፡ ብቐጥታ ክትኣትዉ ኢኹም።",
 			"openSoon": "እቲ ርክብ ይቕጽል ኣሎ። መራሒ ጉጅለ ከም እትጽበ ይፈልጥ እዩ፣ ቀልጢፉ ከእትወካ እዩ።"
 		}
 	},
@@ -2226,13 +2235,34 @@
 			"markerTitle": "እቲ መልእኽቲ ተስተኻኺሉ",
 			"previewLabel": "መልእኽቲ ኣስተኻኽል"
 		},
+		"forwarded": {
+			"listTruncated": "ኩሉ ዕላላት ክጽዓኑ ኣይከኣሉን፤ ሓደ ቻት ኣብዚ ክጎድል ይኽእል።",
+			"loading": "ቻታት ይጽዓኑ ኣለዉ …",
+			"label": "ዝተሰደደ · {{name}}, {{date}} {{time}}",
+			"selected": "{{count}} ተመሪጹ",
+			"action": "ስደድ",
+			"cancelSelection": "ምርጫ ደምድም",
+			"dialogTitle": "ስደድ ናብ",
+			"dialogDescription": "መልእኽትታት ናብ ውሽጣዊ ቻታት ጥራይ ይኸዱ። ምስ ምኽሪ ደለይቲ ዘሎ ቻት ኣይርከብን።",
+			"dialogCancel": "ሰርዝ",
+			"noTargets": "ውሽጣዊ ቻት ኣይተረኽበን።",
+			"successTitle": "ተሰዲዱ",
+			"successText": "{{count}} መልእኽትታት ተሰዲዶም።",
+			"failedTitle": "ምስዳድ ኣይተዓወተን",
+			"failedText": "መልእኽትታት ክስደዱ ኣይከኣሉን። በጃኹም እንደገና ፈትኑ።",
+			"skippedText": "{{count}} መልእኽትታት ክስደዱ ኣይከኣሉን (ዝተሰረዘ፡ ዘይንበብ፡ ዝተሸፈነ ወይ ጥቕሲ ዘለዎ)።",
+			"selectMessage": "መልእኽቲ ምረጽ",
+			"partialText": "ኣይበጽሐን ናብ: {{names}}። እንደገና «ስደድ» ጠውቑ፤ ዝበጽሐ ደጊሙ ኣይስደድን።",
+			"loadFailed": "ቻታት ክጽዓኑ ኣይከኣሉን። መስኮት ዕጸዉ እሞ እንደገና ፈትኑ።",
+			"successText_one": "{{count}} መልእኽቲ ተሰዲዱ።",
+			"skippedText_one": "{{count}} መልእኽቲ ክስደድ ኣይከኣለን (ዝተሰረዘ፡ ዘይንበብ፡ ዝተሸፈነ ወይ ጥቕሲ ዘለዎ)።"
+		},
 		"feedbackTag": "ርእይቶ",
 		"menu": {
 			"open": "ተወሰኽቲ ኣማራጽታት",
 			"replyDirect": "ብቐጥታ መልስ",
 			"replyThread": "ኣብ ትሬድ መልስ",
 			"edit": "መልእኽቲ ኣስተኻኽል",
-			"markText": "ጽሑፍ ኣድምቕ",
 			"forward": "መልእኽቲ ኣመሓላልፍ",
 			"delete": "መልእኽቲ ደምስስ"
 		},
@@ -2273,6 +2303,7 @@
 		"systemNotification": "መፍለጢ ሲስተም",
 		"systemNotificationTitle": "መፍለጢ ሲስተም",
 		"userLeftChat": "እቲ ተጠቃሚ ካብቲ ቻት ወጺኡ",
+		"personLeftChat": "{{name}} ካብቲ ቻት ወጺኡ",
 		"consultantLeftChat": "እቲ ኣማኻሪ ካብቲ ቻት ወጺኡ",
 		"youEndedChat": "ነቲ ቻት ኣብቂዕኩሞ",
 		"chatEnded": "እቲ ቻት ተዛዚሙ",
@@ -2282,6 +2313,8 @@
 		"supervisionEnabledDescription": "{{name}} ከም ተቖጻጻሪ ኣማኻሪ ናብዚ ቻት ተወሲኹ።",
 		"supervisionDisabledTitle": "ምክትታል ተወዲኡ!",
 		"supervisionDisabledDescription": "{{name}} ከም ተቖጻጻሪ ኣማኻሪ ካብዚ ቻት ተወጊዱ።",
+		"supervisionEnabledDescriptionNoName": "ተቖጻጻሪ ናብዚ ቻት ተወሲኹ።",
+		"supervisionDisabledDescriptionNoName": "ተቖጻጻሪ ካብዚ ቻት ተወጊዱ።",
 		"today": "ሎምዓንቲ",
 		"tomorrow": "ጉሓት",
 		"unread": "ዘይተነበበ",
@@ -2367,6 +2400,7 @@
 			"sent": "ተላኢኹ"
 		},
 		"appointmentNotice": {
+			"groupUpdated": "ናይ ጉጅለ ቆጸራ ተቐይሩ · {{modality}}",
 			"title": {
 				"created": "ቆጸራ ተሓዚ",
 				"moved": "ቆጸራ ተቐይሩ",
@@ -2388,6 +2422,10 @@
 		},
 		"supervisionChangedTitle": "ምክትታል ተቐይሩ",
 		"supervisionChangedDescription": "{{name}} ሕጂ ነዚ ዕላል ከም ምትካል {{from}} ይከታተሎ።",
+		"supervisionActive": {
+			"title": "ሱፐርቫይዘር የንብብ ኣሎ",
+			"description": "ኣብዚ ምኽሪ ካብ {{agencyName}} ተመኩሮ ዘለዎ ሱፐርቫይዘር ነቲ ዕላል የንብብ። እዚ ኣካል ናይ ኣሰራርሓ ማእከል ምኽሪ ኮይኑ ንድሕንነትኩም እዩ። ሱፐርቫይዘር ኣይጽሕፈልኩምን፡ ኣብ ቻት ድማ ኣይርአን፤ ንኣማኻሪኹም ብሞያ ይድግፍ። ተወሳኺ ሓበሬታ ኣብ መምርሒ ብሕትና ናይ ማእከል ምኽሪ ክትረኽቡ ትኽእሉ ኢኹም።"
+		},
 		"supervisionChangedReason": "ምኽንያት: {{reason}}",
 		"appointmentReminder": {
 			"menu": "መዘኻኸሪ ኣቐምጥ",
@@ -2876,6 +2914,8 @@
 			"unreadFilter": "ዘይተነበበ",
 			"mentionsFilter": "ዝተጠቕሱ",
 			"openCalendar": "ናብ ካላንደር",
+			"openAddonApp": "{{title}} ክፈት",
+			"openAddon": "ክፈት",
 			"next": "ቀጻሊ ሓበሬታ",
 			"cardMenu": "ናይ ሓበሬታ ተግባራት",
 			"markRead": "ከም ተነብበ ምልክት ግበር",
@@ -4232,6 +4272,16 @@
 			},
 			"temporary": {
 				"join": "ተጸምበር",
+				"consent": "በጃኹም ፖሊሲ ምስጢራውነት ከም ዘንበብኩም ኣረጋግጹ።",
+				"missing": "በጃኹም መለለዪ ተጠቃሚኹም መርምሩ።",
+				"ready": "ከም ጋሻ ንምጽንባር ድሉዋት ኢኹም",
+				"signingIn": "ኣብ መስርሕ ምእታው…",
+				"sending": "ሕቶኹም ይለኣኽ ኣሎ።",
+				"waiting": "ንፍቓድ ምእታው ተጸበዩ",
+				"admission": "ኣካየድቲ ጉጅለ ከእትዉኹም እዮም።",
+				"retry": "ደጊምኩም ፈትኑ",
+				"failed": "ምእታው ኣይተኻእለን።",
+				"returnLater": "ደሓር ክትምለሱ ትደልዩ?",
 				"joinGroup": "ናብ ጉጅለ ተጸምበር",
 				"incompleteLink": "እዚ መእተዊ መላግቦ ዘይተዛዘመ ስለዝኾነ፡ ብዘይ ኣካውንት ምጽንባር ኣይከኣልን እዩ። በጃኹም ብኣካውንት ተመዝገቡ ወይ ሓድሽ መላግቦ ሕተቱ።",
 				"toggleOff": "ኣካውንት ፍጠር",
@@ -4309,6 +4359,9 @@
 		},
 		"registering": "ምዝገባ ይካየድ ኣሎ…",
 		"handover": {
+			"confirmConsent": "በጃኹም ኣብ ላዕሊ ፍቓድኩም ሃቡ።",
+			"almost": "ዳርጋ ተወዲኡ!",
+			"speak": "በጃኹም ሓደ ሓጺር ቃል ተዛረቡ።",
 			"badge": "ተመዝጊብኩም",
 			"headline": "ተዛዚሙ።",
 			"subline": "ቀጺሉ እዚ ይኸውን፤",
@@ -4330,6 +4383,9 @@
 				}
 			},
 			"status": {
+				"incomplete": "ሓበሬታ ይጎድል",
+				"waiting": "ንፍቓድ ምእታው ተጸበዩ",
+				"retry": "በጃኹም ደጊምኩም ፈትኑ",
 				"preparing": "ናይ ምኽሪ ክፍሊ ኢንክሪፕት ይግበር ኣሎ …",
 				"verifying": "ምጽራይ፤ ሰብ ድዩ ቦት …",
 				"queued": "ኣብ ቀረባ ተራኹም እዩ …",
@@ -4660,6 +4716,10 @@
 				"OPT_OUT": {
 					"short": "Opt-out",
 					"text": "Opt-out: ምትሕልላፍ ብቕጽበት። ዓሚል ይሕበር ክቃወም ድማ ይኽእል።"
+				},
+				"SILENT": {
+					"short": "ብዘይ ምልክታ",
+					"text": "ምኽሪ ዝደሊ ሰብ ብዛዕባ እቲ ምስግጋር መልእኽቲ ኣይቕበልን። «ኩሉ ግዜ ሕተት» ቀዳምነት ኣለዎ።"
 				},
 				"NONE": {
 					"short": "ይሕበር",
@@ -5148,6 +5208,10 @@
 			"input": {
 				"note": "ኣብዚ እትሰድዎም መልእኽትታት ንኣማኸርቲ ጥራይ እዮም ዝረኣዩ።"
 			}
+		},
+		"announcement": {
+			"newMessage": "ሓድሽ መልእኽቲ ካብ {{name}}: {{text}}",
+			"newMessageNoText": "ሓድሽ መልእኽቲ ካብ {{name}}"
 		}
 	},
 	"sessionList": {
@@ -5364,7 +5428,59 @@
 					"taken": "እዚ ግዜ ተታሒዙ ኣሎ። ነቲ ሕቶ ንጸጎ ወይ ኣብ ቻት ካልእ ግዜ ኣቕርብ።",
 					"failed": "ኣይሰለጠን። በጃኻ ደጊምካ ፈትን።"
 				},
-				"menu": "ናይ ቆጸራ መዘርዝር"
+				"menu": "ናይ ቆጸራ መዘርዝር",
+				"menuItems": {
+					"label": "ቆጸራ",
+					"comingSoon": "(ቀልጢፉ ክመጽእ እዩ)",
+					"withdraw": {
+						"title": "ሕቶ ስሓብ",
+						"description": "ነዚ ሕቶ ቆጸራ ስሓብ።"
+					},
+					"confirm": {
+						"title": "ቆጸራ ኣረጋግጽ",
+						"description": "እቲ ዝተሓተ ግዜ ዝተረጋገጸ ይኸውን።"
+					},
+					"decline": {
+						"title": "ቆጸራ ንጸግ",
+						"description": "እቲ ሕቶ ይንጸግ።"
+					},
+					"askerReminder": {
+						"title": "መዘኻኸሪ",
+						"description": "ቅድሚ ቆጸራ መዘኻኸሪ ተቐበል"
+					},
+					"cancelGroupDate": {
+						"title": "ናይ ጉጅለ ቆጸራ ሰርዝ",
+						"description": "ነዚ ቆጸራ ጥራይ ሰርዝ"
+					},
+					"cancelOneToOne": {
+						"title": "1:1 ሰርዝ",
+						"description": "ነዚ ናይ ምኽሪ ቆጸራ ሰርዝ።"
+					},
+					"reminder": {
+						"title": "መዘኻኸሪ ኣዳሉ",
+						"description": "ክንደይ ኣቐዲሙን ክንደይ ብትግሃትን"
+					},
+					"editGroupDate": {
+						"title": "ነዚ ቆጸራ ኣርም",
+						"description": "እዚ ቆጸራ ጥራይ፡ ኩሉ ተኸታታሊ ኣይኮነን"
+					},
+					"reschedule": {
+						"title": "ቆጸራ ኣግዕዝ",
+						"description": "ሓድሽ ግዜ ምረጽ።"
+					},
+					"cancel": {
+						"title": "ቆጸራ ሰርዝ",
+						"description": "ነዚ ቆጸራ ጥራይ ሰርዝ።"
+					},
+					"duplicate": {
+						"title": "ከም ውልቀ ቆጸራ ቅዳሕ",
+						"description": "ነዚ ቆጸራ በይኑ ውሰድ።"
+					},
+					"configure": {
+						"title": "ጉጅለ ኣዋቅር",
+						"description": "ኣርእስቲ፡ መደብ ግዜን ምምሕዳርን ቀይር።"
+					}
+				}
 			}
 		},
 		"deletedAsker": {
@@ -5600,7 +5716,7 @@
 		},
 		"nag": {
 			"button": {
-				"later": "ድሒርካ ዘክር",
+				"later": "ደሓር ኣዘኻኽር",
 				"protect": "ሕጂ ተኸላኸሉ።"
 			},
 			"copy": "ኣካውንትካ ካብ ክህሉ ዝኽእል ዘይፍቓድ ምእታው ውሑስ ግበር። ንናይ ኦንላይን ምኽሪ ንምምዝጋብ ካልኣይ ረቛሒ (ኣፕ ወይ ኢመይል) ተጠቐም።",
@@ -5613,6 +5729,20 @@
 				"title": "ሕጂ ኣካውንትካ ሓልው"
 			},
 			"title": "ኣካውንትካ ሓልው"
+		},
+		"remove": {
+			"copy": {
+				"app": "ንስኹም ምዃንኩም ኣረጋግጹ፦ መሕለፊ ቓልኩምን ካብ Authenticator ኣፕኩም ዘሎ ህሉው ኮድን ኣእትዉ።",
+				"email": "ንስኹም ምዃንኩም ኣረጋግጹ፦ መሕለፊ ቓልኩም ኣእትዉ። ድሕሪኡ ናብ ኢመይል ኣድራሻኹም ኮድ ክንሰደልኩም ኢና።",
+				"emailSent": "ናብ ኢመይል ኣድራሻኹም ኮድ ሰዲድናልኩም ኣለና። በጃኹም ምስ መሕለፊ ቓልኩም ኣእትውዎ።"
+			},
+			"error": {
+				"rejected": "መሕለፊ ቓል ወይ ኮድ ጌጋ እዩ። በጃኹም ደጊምኩም ፈትኑ።",
+				"tooMany": "ብዙሕ ፈተነታት። በጃኹም ቅሩብ ተጸበዩ እሞ ደሓር ደጊምኩም ፈትኑ።"
+			},
+			"password": "መሕለፊ ቓል",
+			"sendCode": "ኮድ ስደድ",
+			"title": "ናይ ክልተ ረቛሒ ምርግጋጽ ኣጥፍእ"
 		},
 		"setupDialog": {
 			"action": {
@@ -5693,6 +5823,7 @@
 				"disable": "እቲ ናይ ክልተ ረቛሒ ምርግጋጽ ክጠፍእ ኣይከኣለን።",
 				"emailSend": "እቲ ናይ ኢመይል ኮድ ክለኣኽ ኣይከኣለን። በጃኹም ደጊምኩም ፈትኑ።",
 				"emailSetup": "ናይ ኢመይል ምርግጋጽ ክረጋገጽ ኣይከኣለን። በጃኹም ደጊምኩም ፈትኑ።",
+				"factorActive": "ካልእ ኣገባብ ገና ንጡፍ እዩ። በጃኹም መጀመርታ ኣጥፍእዎ፣ ድሕሪኡ ነቲ ሓድሽ ኣዳልዉ።",
 				"invalidCode": "በጃኹም ቅኑዕ ሽዱሽተ ኣሃዝ ዘለዎ ኮድ ኣእትዉ።",
 				"invalidEmail": "በጃኹም ቅኑዕ ኢመይል ኣድራሻ ኣእትዉ።",
 				"precondition": "እዚ ኢመይል ኣድራሻ ድሮ ኣብ ጥቕሚ ኣሎ። በጃኹም ካልእ ኣድራሻ ምረጹ ወይ ነታ ኣፕ ተጠቐሙ።",
@@ -5913,9 +6044,6 @@
 			"duration": "ንውሓት ግዜ፦ {{duration}}"
 		},
 		"button": {
-			"answerCall": "ቪድዮ ጻውዒት ተቐበል",
-			"answerVideoCall": "ቪድዮ ጻውዒት ተቐበል",
-			"rejectCall": "ቪድዮ ጻውዒት ምቕባል",
 			"startCall": "ናይ ድምጺ ጻውዒት ጀምር",
 			"startVideoCall": "ቪድዮ ጻውዒት ጀምር"
 		},
@@ -5958,16 +6086,10 @@
 			"nextRequested": "ዝሓተትካዮ ቈጸራ"
 		},
 		"incomingCall": {
-			"description": "ጻውዒታት...",
 			"ignored": "ክበጽሓካ ፈቲኑ።",
 			"rejected": {
 				"prefix": "ፈቲኖም",
 				"suffix": "ንምብጻሕ።"
-			},
-			"unsupported": {
-				"button": "ክፉት ሓገዝ",
-				"description": "{{username}} ክድውለልካ ይፍትን ኣሎ።",
-				"hint": "መርበብ ሓበሬታኻ ኣድላዪ ናይ ድሕነት ረቛሒታት ኣየማልእን እዩ። ኣብ ቪድዮ ጻውዒት ምእንቲ ክትሳተፉ በጃኹም ዝተፈላለየ መርበብ ሓበሬታ ተጠቐሙ።"
 			}
 		},
 		"info": "ሓበሬታ ጻውዒት።",
@@ -7076,7 +7198,7 @@
 					"intro": "ጉዳይኩም ንAlex ከተሕልፉ ኣቕርቡ። ድሕሪኡ ናብ ሓደ ጉዳይ Alex ተበጻሕነት ሕተቱ። ኣብ ናይ ሓቂ ምሕላፍ፣ ኣድላዪ ፍቓዳት ክሳብ ዝወሃብ ናይቲ ጉዳይ ሓላፍነት ትሕዙ። እቶም ሰባትን ጉዳያትን ናይ ልምምድ እዮም።"
 				},
 				"practiceOffer": {
-					"intro": "ኣብ ርእሲ ቻት «ወስኹ ወይ ኣሕልፉ» (+) ክፈቱ። «ምኽሪ ኣሕልፍ» ምረጹ። Alexን ምኽንያትን ምረጹ፣ ድሕሪኡ «ሓሳብ ለኣኽ» ጠውቑ።"
+					"intro": "ኣብ ርእሲ ቻት «ወስኹ ወይ ኣሕልፉ» (+) ክፈቱ። «ምኽሪ ኣሕልፍ» ምረጹ። Alexን ምኽንያትን ምረጹ። መግለጺ ግዴታ እንተኾይኑ፣ ዝፈጠርኩምዎ ኣብነት ጽሓፉ። ድሕሪኡ «ሓሳብ ለኣኽ» ጠውቑ።"
 				},
 				"practiceOfferPending": {
 					"title": "ሓሳብ ተላኢኹ",
@@ -7831,19 +7953,12 @@
 			},
 			"soundOn": "ድምጺ ንቑሕ",
 			"soundOff": "ድምጺ ዕጹው",
-			"soundOptions": "ድምጽን መግለጺን",
+			"soundOptions": "ድምጽን ቃናታትን",
 			"wind": "ንፋስ ትንፋስ · ልስሉስ ድምጺ",
-			"voice": "ደረጃታት ኣብጽሕ",
-			"voiceHint": "ብድምጺ መሳርሒኹም",
-			"voiceMissing": "ኣብዚ መሳርሒ ድምጺ መግለጺ የለን።",
-			"voiceCue": {
-				"0": "ኣተንፍስ",
-				"1": "ሓዝ",
-				"2": "ኣውጽእ",
-				"3": "ዕረፍቲ"
-			},
+			"phaseTone": "ድምጺ ኣብ ነፍሲ-ወከፍ ደረጃ",
+			"phaseToneHint": "ኣብ ነፍሲ-ወከፍ ለውጢ ህዱእ ድምጺ",
+			"phaseToneMissing": "ኣብዚ መሳርሒ ድምጺ የለን።",
 			"audioError": "ድምጺ ሕጂ ኣይርከብን። ብዘይ ድምጺ ክትቅጽሉ ትኽእሉ።",
-			"voiceError": "መግለጺ ኣይርከብን። ንፋስ ትንፋስ ምሳኹም ይቕጽል።",
 			"words": {
 				"serenity": "ህድኣት",
 				"courage": "ትብዓት",
@@ -7868,7 +7983,8 @@
 				"label": "መለለዪ ተጠቃሚኻ",
 				"temporary": "እዚ መእተዊ ነዚ ዝርርብ ጥራይ እዩ። ድሕሪኡ ምስ ኩሎም መልእኽትታት፣ እንተበዝሐ ድሕሪ 48 ሰዓታት ንድምስሶ። ተራኹም ክሳብ ዝበጽሕ ኣብዚ መስኮት ጽንሑ።",
 				"reroll": "ደጊምካ ፈትን",
-				"continue": "ናብ መጸበዪ ክፍሊ"
+				"continue": "ናብ መጸበዪ ክፍሊ",
+				"nameRequired": "በጃኹም ስም ኣእትዉ።"
 			},
 			"waiting": {
 				"headline": "ቀሪቡ እዩ።",
@@ -7890,7 +8006,12 @@
 				"decline": "ዘይምስምማዕን ካብ ቻት ምውጻእን",
 				"declineConfirm": "ብሓቂ ደው ኣቢልኩም ክትዓጽውዎ ትደልዩ ዲኹም?",
 				"start": "ዝርርብ ጀምር",
-				"startStatus": "ኣማኻሪኹም ይጽበየኩም ኣሎ"
+				"startStatus": "ኣማኻሪኹም ይጽበየኩም ኣሎ",
+				"matchedTitle": "ኣማኻሪኹም ድሉው እዩ",
+				"matchedText": "ፍቓድኩም ምስ ሃብኩም ነቲ ዝርርብ ክትጅምሩ ትኽእሉ።",
+				"privacyTitle": "ፍቓድኩም",
+				"privacyText": "ሓበሬታ ብዛዕባ ውሕስነት ውልቃዊ ሓበሬታ ኣብ ጎድኒ እቲ ምልክት እትገብሩሉ ሳጹን ይርከብ።",
+				"startFailed": "እቲ ዝርርብ ክጅመር ኣይከኣለን።"
 			},
 			"closed": {
 				"headline": "ቀጥታ ቻት ሕጂ ዕጹው እዩ።",
@@ -7953,17 +8074,15 @@
 		"queue": {
 			"asleep": "ደቂሱ · ቦታ ገና {{time}}",
 			"inactiveTitle": "ንጡፍ ኣይኮንካን – ሕጂ ካልኦት ቅድሜኻ ይሰሃሉ",
-			"inactiveSpeech": "ኣስተውዕል፦ ነቲ ገጽ ስለ ዝገደፍካዮ ኣብ መስርዕ ከም ዘይንጡፍ ተቐሚጥካ ኣለኻ። ንጡፍ ክሳዕ ዘይኮንካ ካልኦት ቅድሜኻ ይሰሃሉ። ቦታኻ ንምሕላው ኣብ ውሽጢ 15 ደቒቕ ተመለስ።",
 			"lastMinuteTitle": "1 ደቒቕ ተሪፉ – እንተዘይኮይኑ ክትወጽእ ኢኻ",
-			"lastMinuteSpeech": "ሓንቲ ደቒቕ ተሪፋ። በጃኻ ሕጂ ተመለስ። እንተዘይኮይኑ መእተዊኻ ክድምሰስ እዩ፡ ከም ብሓድሽ ክትምዝገብ ድማ ክግደድ ኢኻ።",
 			"backActive": "ደጊምካ ንጡፍ ኢኻ። ኣብ መስርዕ ዘሎ ቦታኻ ተሓልዩ ኣሎ።",
 			"readyTitle": "ዘተ ድሉው እዩ – በጃኻ ተጸንበር",
-			"readySpeech": "ዘተኻ ድሉው እዩ። በጃኻ ሕጂ ናብቲ ቀጥታዊ ዕላል ተጸንበር።",
 			"expiredNotice": "ንነዊሕ እዋን ንጡፍ ኣይነበርካን። መእተዊኻ ተደምሲሱ። በጃኻ ከም ብሓድሽ ተመዝገብ።",
 			"expiredNoticeClose": "ዕጸው",
 			"idlePingTitle": "ገና ኣለኹም ዲኹም?",
 			"idlePing": "ገና ኣለኹም ዲኹም? ኣብ ውሽጢ 30 ካልኢት ቦታኹም ኣብ መስርዕ ዘይንጡፍ ክኸውን እዩ፡ ካልኦት ድማ ቅድሜኹም ክቐርቡ እዮም። ድሕሪ 15 ደቒቕ ብዘይ ንጥፈት መእተዊኹም ክድምሰስ እዩ። ንጡፋት ንምጽናሕ ተንክፉ ወይ ጠውቑ።",
 			"idleInactive": "ኣስተውዕሉ፡ ንሰለስተ ደቒቕ ኣብቲ ገጽ ገለ ስለ ዘይገበርኩም ኣብ መስርዕ ዘይንጡፋት ተገይርኩም ኣለኹም። ዘይንጡፋት ክሳዕ ዘለኹም ካልኦት ቅድሜኹም ይቐርቡ። ቦታኹም ን{{minutes}} ደቒቕ ተዓቂቡ ይጸንሕ፡ ድሕሪኡ መእተዊኹም ክድምሰስ እዩ። ደጊምኩም ንጡፋት ንምዃን ተንክፉ ወይ ጠውቑ።",
+			"idleLastMinute": "ሓንቲ ደቒቕ ተሪፋ። በጃኹም ሕጂ ተመለሱ። እንተዘይኮይኑ መእተዊኹም ክድምሰስ እዩ፡ ከም ብሓድሽ ክትምዝገቡ ድማ ክግደዱ ኢኹም።",
 			"soundOff": "ድምጺ ኣጥፍእ",
 			"soundOn": "ድምጺ ኣብርህ"
 		},
@@ -7996,6 +8115,17 @@
 			"answerFailed": "Anruf konnte nicht angenommen werden: {{message}}"
 		},
 		"group": {
+			"moderatorAbsent": "መራሒ ካብቲ ዝርርብ ወጺኡ።",
+			"endsInSeconds": "እንተ ዘይተመሊሱ እቲ ዝርርብ ድሕሪ {{seconds}} ካልኢት ክውዳእ እዩ።",
+			"returnHint": "እንተ ዘይተመሊሱ ጻውዒት ይዛዘም። ዕላል ክፉት ይተርፍ።",
+			"returnVideo": "ምስ ቪድዮ",
+			"returnAudio": "ድምጺ ጥራይ",
+			"endCircle": "ጻውዒትን ዕላልን ንኹሉ ዛዝም",
+			"endCircleWarning": "ኩሉ ካብ ጻውዒት ክወጽእ እዩ። እቲ ዕላል ክዕጾ እዩ።",
+			"endCircleConfirm": "ሕጂ ንኹሉ ዛዝም",
+			"circleFailed": "ኣይተዓወተን። ደጊምካ ፈትን።",
+			"resumeCircle": "እንደገና ተጸንበር",
+			"dismissNotice": "ዕጾ",
 			"incomingTitle": "Eingehender Anruf",
 			"incomingDescription": "Jemand ruft an…",
 			"incomingFrom": "{{name}} ruft an…",
@@ -8036,6 +8166,11 @@
 			"endsCurrent": "እንተ መሊስኩም፡ ምስ {{name}} ዘሎኩም ዝርርብ ይውዳእ።",
 			"answerAndEnd": "ኣቋሪጽኩም ተቐበሉ",
 			"backToCall": "ናብ ምሉእ ርእይቶ ጻውዒት ተመለሱ",
+			"moveGrip": "ጻውዒት ኣግዕዝ",
+			"move": "ኣግዕዝ",
+			"moveMenuHint": "ድሕሪኡ ብመምልከቲ መፍትሕታት፡ Enter የቐምጦ።",
+			"moveHint": "ጻውዒት ይግዕዝ ኣሎ። መምልከቲ መፍትሕታት ጻውዒት የንቀሳቕሱ፡ Enter የቐምጦ፡ Escape ናብ ቦታኡ ይመልሶ።",
+			"placed": "ጻውዒት ተቐሚጡ።",
 			"speaking": "{{name}} ይዛረብ ኣሎ",
 			"dockLabel": "ምስ {{name}} ዝርርብ",
 			"cameraHint": "ድምጺ ይቕጽል።",
@@ -8071,7 +8206,20 @@
 			"lifetime": "እዚ ሊንክ ንዚ ጻውዒት ጥራይ ይሰርሕ። ስልኪ ምስ ዓጸኹም ኣይሰርሕን።",
 			"consent": "ቅድሚ ምእታው ጋሻ ብሓደ ምጥዋቕ ናይ ማእከል ምኽሪ ሓለዋ ሓበሬታን ፍቓድን የረጋግጹ።",
 			"qrHint": "ብካሜራ ሞባይል ስካን ግበሩ፡ ጻውዒት ኣብኡ ንምኽፋት።",
-			"settingsLive": "ለውጢ ብቕጽበት ኣብዚ ሊንክ ይሰርሕ፡ እኳ ተኻፊሉ እንተሎ።"
+			"settingsLive": "ለውጢ ብቕጽበት ኣብዚ ሊንክ ይሰርሕ፡ እኳ ተኻፊሉ እንተሎ።",
+			"removedFromCall": "እቲ ኣማኻሪ ካብዚ ጻውዒት ኣውጺኡኩም። ብዚ መላግቦ ደጊምኩም ክትኣትዉ ኣይትኽእሉን።",
+			"guests": {
+				"label": "ኣብቲ ጻውዒት ዘለዉ ኣጋይሽ",
+				"unnamed": "ጋሻ",
+				"remove": "ኣውጽእ",
+				"removeNamed": "{{name}} ካብቲ ጻውዒት ኣውጽእ",
+				"confirm": "{{name}} ካብቲ ጻውዒት ይውጻእ?",
+				"confirmHint": "እቲ ሰብ ብኡንብኡ ካብቲ ጻውዒት ይወጽእ፣ ብዚ መላግቦ ድማ ክምለስ ኣይክእልን።",
+				"cancel": "ሰርዝ",
+				"removing": "ይወጽእ ኣሎ …",
+				"removed": "{{name}} ካብቲ ጻውዒት ወጺኡ።",
+				"failed": "{{name}} ከነውጽኦ ኣይከኣልናን። በጃኹም ደጊምኩም ፈትኑ።"
+			}
 		},
 		"knock": {
 			"region": "ዝጽበዩ ዘለዉ ሰባት",
@@ -8585,8 +8733,8 @@
 			},
 			"error": {
 				"status": "ምጽንባር ኣይሰለጠን",
-				"title": "ምጽንባር ኣይሰለጠን",
-				"text": "በጃኹም እንደገና ፈትኑ።"
+				"title": "ምርኻብ ኣይተኻእለን",
+				"text": "በጃኹም ኣብቲ ዝርርብ ንምጽንባር እንደገና ፈትኑ።"
 			},
 			"cancel": "ሰርዝ",
 			"retry": "እንደገና ፈትን",
@@ -8765,6 +8913,44 @@
 		"fromCalendarPopup": "ካብ ካላንደር ዝመጸ ቆጸራ፦ {{range}}"
 	},
 	"calendar": {
+		"groupAppointment": {
+			"label": "ናይ ጉጅለ ቆጸራ",
+			"createTitle": "ሓድሽ ናይ ጉጅለ ቆጸራ",
+			"editTitle": "ናይ ጉጅለ ቆጸራ ኣመዓራሪ",
+			"description": "ምስ ብዙሓት ምኽሪ ዝደልዩ ሰባት ሓደ ቆጸራ።",
+			"participants": "ዝተዓደሙ ({{count}})",
+			"participantsHeading": "ዝተዓደሙ ሰባትን መልሶምን",
+			"privacy": "ነፍሲ ወከፍ ሰብ ናይ ባዕሉ ዕድመ ይረክብ፣ ካልእ መን ከም ዝተዓደመ ድማ ኣይርእን።",
+			"peopleLocked": "ዝተዓደሙ ሰባት ክቕየሩ ኣይክእሉን። ካልኦት ንምዕዳም፣ ነዚ ቆጸራ ሰሪዝኩም ሓድሽ ፍጠሩ።",
+			"titleLabel": "ኣርእስቲ (ኣማራጺ)",
+			"onsiteOnly": "ትካልኩም ዲጂታላዊ ናይ ጉጅለ ቆጸራታት ገና ኣይፈቐደን። ኣብ ቦታ ጥራይ እዩ ዝከኣል።",
+			"answersReset": "ድሕሪ እዚ ለውጢ፣ ኩሉ ሰብ እንደገና ክምልስ ይሕተት።",
+			"created": "ናይ ጉጅለ ቆጸራ ተፈጢሩ",
+			"invitedNote": "ተዓዲምኩም ኣለኹም። በጃኹም ተቐበሉ ወይ ንጸጉ።",
+			"acceptedNote": "ተቐቢልኩም። ቆጸራ ምስ ጀመረ ተጸንበሩ።",
+			"unknownPerson": "ምኽሪ ዝደሊ ሰብ",
+			"addPerson": "ምኽሪ ዝደሊ ሰብ ወስኽ",
+			"caseSelection": "ናይ ጉጅለ ቆጸራ ነፍሲ ወከፍ ቆጸራ ዝቕበል ዝርርብ ዘለዎም ምኽሪ ዝደልዩ ሰባት ጥራይ እዩ።",
+			"pickError": "በጃኹም እንተወሓደ ክልተ ምኽሪ ዝደልዩ ሰባት ምረጹ።",
+			"caseLabel": "ምስ {{name}} ዝግበር ዝርርብ",
+			"caseHint": "{{name}} ብዙሓት ዝርርባት ኣለዉ። እቲ ዕድመ ዝበጽሖ ምረጹ።",
+			"cancelSub": "ነፍሲ ወከፍ ዝተዓደመ ሰብ መልእኽቲ ይረክብ",
+			"joinSub": "ተሰማምዑን ዝተመስጠረ ክፍሊ ክፈቱን",
+			"noticeFailed": "ብዛዕባ እቲ ቆጸራ ዘሎ መልእኽቲ ናብ {{count}} ካብ {{total}} ሰባት ክለኣኽ ኣይተኻእለን።",
+			"join": {
+				"title": "ናብ ናይ ጉጅለ ቆጸራ ተጸንበሩ",
+				"heading": "ቅድሚ ምጽንባርኩም",
+				"subtitle": "እቲ ቆጸራ ዝተዓደሙ ሰባት ጥራይ ክኣትውዎ ኣብ ዝኽእሉ ዝተመስጠረ ክፍሊ እዩ ዝካየድ።",
+				"consent": "ካልኦት ተሳተፍቲ እዚ ቆጸራ ኣብቲ ክፍሊ ናይ ተጠቃሚ ስመይ ክርእዩ እሰማማዕ።",
+				"missing": "ብዘይ ፍቓድኩም ናብዚ ቆጸራ ክትጽንበሩ ኣይትኽእሉን።",
+				"button": "ተጸንበሩ",
+				"waiting": "ኣማኻሪ ነቲ ክፍሊ ገና ኣይከፈቶን። በጃኹም ተጸበዩ፡ ምስ ተኸፍተ ክትጽንበሩ ኢኹም።",
+				"waitingButton": "ንኣማኻሪ ምጽባይ",
+				"notStarted": "እቲ ቆጸራ ገና ኣይጀመረን። በጃኹም ኣብ ግዜ ምጅማሩ እንደገና ፈትኑ።",
+				"ended": "እቲ ቆጸራ ተዛዚሙ።",
+				"failed": "እቲ ክፍሊ ክኽፈት ኣይተኻእለን። በጃኹም እንደገና ፈትኑ።"
+			}
+		},
 		"bandLoading": "ይጽዓን ኣሎ፦ {{names}}",
 		"colleagueLoadingShort": "ይጽዓን ኣሎ …",
 		"zoomOut": "ኣንእስ",
@@ -8908,13 +9094,7 @@
 			"menu": "ቅድሚ ቆጸራ መጠንቀቕታ",
 			"armedLabel": "መጠንቀቕታ ተወሊዑ ኣሎ",
 			"beep": "ድምጺ መጠንቀቕታ",
-			"beepHint": "ኩሉ ደቒቕ፡ ኣብ መወዳእታ ደቒቕ ኩሉ 5 ካልኢት ይጭርሕ",
-			"voice": "ብድምጺ ቆጸራ",
-			"voiceHint": "ደቓይቕ ይነግር፡ «3 ደቓይቕ ተሪፉ»",
-			"off": "መጠንቀቕታ ኣጥፍእ",
-			"speak_one": "{{count}} ደቒቕ ተሪፉ",
-			"speak_other": "{{count}} ደቓይቕ ተሪፉ",
-			"speakStart": "ቆጸራ ሕጂ ይጅምር"
+			"beepHint": "ቅድሚ ምጅማሩ 1 ደቒቕን 15 ካልኢትን ህዱእ ድምጺ"
 		},
 		"blockerMoved": "ዝተዓጽወ ግዜ ናብ {{date}} ተቐይሩ።",
 		"cancelled": "ቆጸራ ተሰሪዙ። እቲ ምኽሪ ዝደሊ ሰብ ክሕበር እዩ።",
@@ -9367,6 +9547,7 @@
 			"noticeDaysOption": "{{count}} መዓልታት",
 			"noticeDaysOption_one": "{{count}} መዓልቲ",
 			"slotMinutes": "ንውሓት ቈጸራ",
+			"slotMinutesHint": "ን ኩሉ እዋናት ናይዚ ግዜ ምኽሪ ይምልከት።",
 			"minutes": "{{count}} ደቒቕ",
 			"invalid": "መወዳእታ ድሕሪ መጀመርታ ክኸውን ኣለዎ።",
 			"loadFailed": "ክጽዕን ኣይተኻእለን። ደጊምካ ፈትን",
@@ -9542,7 +9723,8 @@
 				"asker": "ምኽሪ ዝደልዩ",
 				"colleague": "መሳርሕቲ"
 			},
-			"createCircle": "ክቢ ዝርርብ ፍጠር"
+			"createCircle": "ክቢ ዝርርብ ፍጠር",
+			"createGroupAppointment": "ናይ ጉጅለ ቆጸራ ፍጠር"
 		},
 		"appointmentChanged": "ቆጸራ ተቐይሩ",
 		"retention": {

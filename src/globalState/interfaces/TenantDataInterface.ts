@@ -85,8 +85,6 @@ export interface TenantDataSettingsInterface extends GuestAccountSettings {
 	featureStatisticsEnabled: boolean;
 	featureToolsEnabled: boolean;
 	featureToolsOICDToken: string;
-	featureTopicsEnabled: boolean;
-	topicsInRegistrationEnabled: boolean;
 	featureMediaUploadEnabled?: boolean;
 	/** "Direkteinladung erlauben" per medium (TenantService#332); unset = allowed. */
 	featureDirectInviteChatEnabled?: boolean;
@@ -145,6 +143,8 @@ export interface TenantDataSettingsInterface extends GuestAccountSettings {
 	featureVoiceMessagesSupervisionChatsEnabled?: boolean;
 	/** FE#1870: label on Erstanfragen from the agency link; absent means on. */
 	featureAgencyLinkLabelEnabled?: boolean;
+	/** Existing tenants without this switch use the default system mail route. */
+	featureSystemNotificationEmailsEnabled?: boolean;
 	/** ORISO-Admin#602: explicit false disables asker email invitation; absent keeps legacy behavior. */
 	featureAskerEmailEnabled?: boolean;
 	/** Collection permission, separate from notification delivery. Absent preserves compatibility. */

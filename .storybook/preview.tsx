@@ -462,6 +462,13 @@ const storybookApiResponse = (url: URL, method: string): Response | null => {
 		return storybookJsonResponse(storybookTopics);
 	}
 
+	// FE#2926: every fixture topic has an active centre, so the topic step and
+	// the new-request dialog offer all of them. A story about a topic without
+	// a centre answers with its own list.
+	if (url.pathname === '/service/agencies/topics/available') {
+		return storybookJsonResponse(storybookTopics.map(({ id }) => id));
+	}
+
 	// No shipped catalogue in stories: the topic step keeps its built-in clusters.
 	if (url.pathname === '/service/topic-groups') {
 		return storybookJsonResponse({ data: { items: [] } });
@@ -510,8 +517,16 @@ const storybookApiResponse = (url: URL, method: string): Response | null => {
 		return storybookJsonResponse({ languages: ['en', 'ar', 'uk'] });
 	}
 
-	// The "Anfragen" nav badge (FE#1435) asks both enquiry feeds for a total;
-	// by default there is nothing open (204), so no badge appears.
+	// No open enquiries by default. Only list requests use 204 for empty feeds.
+	if (
+		url.pathname === '/service/conversations/consultants/enquiries/counts'
+	) {
+		return storybookJsonResponse({
+			registered: { available: true, count: 0 },
+			anonymous: { available: true, count: 0 },
+			uniqueCount: 0
+		});
+	}
 	if (
 		url.pathname.includes('/service/conversations/consultants/enquiries/')
 	) {
@@ -951,6 +966,9 @@ const preview: Preview = {
 		i18n,
 		a11y: {
 			options: {
+				// axe is never injected into a story's iframes, so it cannot check
+				// them. It only waits 500 ms per frame for an answer (#3016).
+				iframes: false,
 				runOnly: {
 					type: 'tag',
 					values: [
@@ -1056,6 +1074,21 @@ const preview: Preview = {
 				desktop1280x720: {
 					name: 'Desktop 1920 at 150 % zoom (1280×720 CSS px)',
 					styles: { width: '1280px', height: '720px' },
+					type: 'desktop'
+				},
+				desktop1280x633: {
+					name: 'Desktop 1280×633 (laptop window with browser bars, #2781)',
+					styles: { width: '1280px', height: '633px' },
+					type: 'desktop'
+				},
+				desktop1024x506: {
+					name: 'Desktop 1280×633 at 125 % zoom (1024×506 CSS px)',
+					styles: { width: '1024px', height: '506px' },
+					type: 'desktop'
+				},
+				desktop1600x400: {
+					name: 'Desktop 1600×400 (wide and very low window, #2781)',
+					styles: { width: '1600px', height: '400px' },
 					type: 'desktop'
 				},
 				desktop1440: {

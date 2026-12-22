@@ -81,6 +81,7 @@ import { ReactComponent as ConfirmFilledIcon } from '../../resources/img/icons/t
 // other one in the product. Falls back to a static illustration under
 // prefers-reduced-motion, both in the tenant's brand colour.
 import { CheckAnimation } from '../animatedIllustration/AnimatedIllustration';
+import { TwoFactorRemoveDialog } from './TwoFactorRemoveDialog';
 import './twoFactorSetupDialog.styles.scss';
 
 type IconComponent = React.FunctionComponent<
@@ -177,7 +178,13 @@ interface TwoFactorSetupDialogProps {
 	qrCode?: string;
 	secret?: string;
 	onClose: () => void;
+	/** The active factor was removed after its password and code check. */
 	onDisable: () => Promise<void> | void;
+	/**
+	 * The active factor was removed to switch to the other method: refresh the
+	 * account data. The dialog stays open and sets up the new method.
+	 */
+	onFactorRemoved?: () => Promise<void> | void;
 	onSetupAborted?: () => void;
 	onSetupComplete: () => Promise<void> | void;
 	/** Account setup only: this dialog is step 2 of 2, and says so at the top. */
@@ -252,6 +259,7 @@ export const TwoFactorSetupDialog: React.FC<TwoFactorSetupDialogProps> = ({
 	secret,
 	onClose,
 	onDisable,
+	onFactorRemoved,
 	onSetupAborted,
 	onSetupComplete,
 	showAccountProgress = false
@@ -348,6 +356,8 @@ export const TwoFactorSetupDialog: React.FC<TwoFactorSetupDialogProps> = ({
 	const [helperKey, setHelperKey] = useState('');
 	const [isRequestInProgress, setIsRequestInProgress] = useState(false);
 	const [isSecretCopied, setIsSecretCopied] = useState(false);
+	/** Removal waiting for its password and code: to disable, or to switch to this method. */
+	const [removal, setRemoval] = useState<TwoFactorSetupMethod | 'disable'>();
 
 	const isTopOverlay =
 		overlays.findIndex((overlay) => overlay.id === modalId.current) === 0;
@@ -409,6 +419,7 @@ export const TwoFactorSetupDialog: React.FC<TwoFactorSetupDialogProps> = ({
 		setHelperKey('');
 		setIsRequestInProgress(false);
 		setIsSecretCopied(false);
+		setRemoval(undefined);
 	}, [currentType, initialEmail, open]);
 
 	const setFetchError = useCallback((error: Error, fallbackKey: string) => {
@@ -416,6 +427,10 @@ export const TwoFactorSetupDialog: React.FC<TwoFactorSetupDialogProps> = ({
 			setErrorKey('twoFactorAuth.setupDialog.error.invalidCode');
 		} else if (error.message === FETCH_ERRORS.PRECONDITION_FAILED) {
 			setErrorKey('twoFactorAuth.setupDialog.error.precondition');
+		} else if (
+			error.message === FETCH_ERRORS.SECOND_FACTOR_ALREADY_ACTIVE
+		) {
+			setErrorKey('twoFactorAuth.setupDialog.error.factorActive');
 		} else if (error.message === FETCH_ERRORS.CONFLICT) {
 			setErrorKey('twoFactorAuth.setupDialog.error.roleDisabled');
 		} else if (error.message === FETCH_ERRORS.TOO_MANY_REQUESTS) {
@@ -433,12 +448,20 @@ export const TwoFactorSetupDialog: React.FC<TwoFactorSetupDialogProps> = ({
 		onClose();
 	}, [canClose, isRequestInProgress, onClose]);
 
-	const chooseMethod = useCallback((method: TwoFactorSetupMethod) => {
-		setSelectedMethod(method);
-		setErrorKey('');
-		setHelperKey('');
-		setStep(getNextSetupStep('decision', method));
-	}, []);
+	const chooseMethod = useCallback(
+		(method: TwoFactorSetupMethod) => {
+			setErrorKey('');
+			setHelperKey('');
+			// The server sets up a new method only once the active one is gone.
+			if (canDisable) {
+				setRemoval(method);
+				return;
+			}
+			setSelectedMethod(method);
+			setStep(getNextSetupStep('decision', method));
+		},
+		[canDisable]
+	);
 
 	const goBack = useCallback(() => {
 		if (isRequestInProgress) {
@@ -614,18 +637,18 @@ export const TwoFactorSetupDialog: React.FC<TwoFactorSetupDialogProps> = ({
 		step
 	]);
 
-	const handleDisable = useCallback(async () => {
-		setIsRequestInProgress(true);
-		setErrorKey('');
-
-		try {
-			await onDisable();
-		} catch (error) {
-			setErrorKey('twoFactorAuth.setupDialog.error.disable');
-		} finally {
-			setIsRequestInProgress(false);
+	const handleFactorRemoved = useCallback(async () => {
+		setRemoval(undefined);
+		if (!removal) return;
+		if (removal === 'disable') {
+			await Promise.resolve(onDisable()).catch(() => undefined);
+			return;
 		}
-	}, [onDisable]);
+		// The factor is gone either way; a failed refresh only leaves stale data.
+		await Promise.resolve(onFactorRemoved?.()).catch(() => undefined);
+		setSelectedMethod(removal);
+		setStep(getNextSetupStep('decision', removal));
+	}, [onDisable, onFactorRemoved, removal]);
 
 	const handleOtpChange = (event: React.ChangeEvent<HTMLInputElement>) => {
 		setOtp(normalizeOtp(event.target.value));
@@ -730,7 +753,10 @@ export const TwoFactorSetupDialog: React.FC<TwoFactorSetupDialogProps> = ({
 				<Button
 					className="twoFactorSetupDialog__choiceButton twoFactorSetupDialog__choiceButton--outline"
 					disabled={isRequestInProgress}
-					onClick={() => void handleDisable()}
+					onClick={() => {
+						setErrorKey('');
+						setRemoval('disable');
+					}}
 					variant="outlined"
 				>
 					{translate('twoFactorAuth.setupDialog.action.disable')}
@@ -963,6 +989,16 @@ export const TwoFactorSetupDialog: React.FC<TwoFactorSetupDialogProps> = ({
 
 	if (!open || !isTopOverlay) {
 		return null;
+	}
+
+	if (removal) {
+		return (
+			<TwoFactorRemoveDialog
+				type={currentType}
+				onCancel={() => setRemoval(undefined)}
+				onRemoved={() => void handleFactorRemoved()}
+			/>
+		);
 	}
 
 	return (

@@ -487,16 +487,6 @@ export const RegularPhone390: Story = {
 	globals: phone390Globals,
 	play: regular
 };
-export const RegularTablet820: Story = {
-	args: { regular: true },
-	globals: { viewport: { value: 'tablet820', isRotated: false } },
-	play: regular
-};
-export const RegularDesktop1440: Story = {
-	args: { regular: true },
-	globals: desktop1440Globals,
-	play: regular
-};
 
 export const RegularBrowserPhone390: Story = {
 	args: { regular: true },

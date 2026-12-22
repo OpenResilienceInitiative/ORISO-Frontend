@@ -5,7 +5,6 @@ import ArrowForwardRoundedIcon from '@mui/icons-material/ArrowForwardRounded';
 import CalendarMonthRoundedIcon from '@mui/icons-material/CalendarMonthRounded';
 import VideocamRoundedIcon from '@mui/icons-material/VideocamRounded';
 import { useTranslation } from 'react-i18next';
-import { Switch } from '../../Switch';
 import { WaitingRoomBar } from '../../waitingRoom/WaitingRoomBar';
 import { WaitingAreaCountdown } from '../waitingClock/WaitingAreaCountdown';
 import { WaitingAreaRules } from '../WaitingAreaRules';
@@ -75,6 +74,7 @@ export interface GroupWaitingRoomProps {
 	 */
 	onJoin: () => ClosingSwapResult;
 	joinBusy?: boolean;
+	joinRetry?: boolean;
 	/** The group's next dates, soonest first — shown behind "Alle Termine". */
 	upcomingDates?: (Date | GroupUpcomingDate)[];
 	/**
@@ -115,6 +115,8 @@ export interface GroupWaitingRoomProps {
 	 * the documents with their contract, not here.
 	 */
 	askConsent?: boolean;
+	/** The invite form already confirmed the current privacy policy for this circle. */
+	consentRecorded?: boolean;
 	/**
 	 * Offers the camera and microphone check (#2016) in the quiet row, as an
 	 * option beside "Mehr erfahren". The caller shows the check; without it
@@ -123,7 +125,9 @@ export interface GroupWaitingRoomProps {
 	onDeviceCheck?: () => void;
 	/**
 	 * #2237: an audio or video group lets the person agree and wait before
-	 * it starts; a moderator in the group's call lets them in.
+	 * it starts; a moderator in the group's call lets them in. Since
+	 * FE#2812 every advice seeker may sign up before the start and waits;
+	 * nobody joins before the moderation starts the circle.
 	 */
 	openBeforeStart?: boolean;
 	/**
@@ -141,7 +145,7 @@ export interface GroupWaitingRoomProps {
 /**
  * The self-help group's waiting room on the stage: the clock as large as the
  * white column allows, topic and agency in the stage header, the animation
- * switch and "Mehr erfahren" above the bar but not on it, calendar and
+ * "Mehr erfahren" above the bar but not on it, calendar and
  * "Beitreten" in the bar. Frank, 2026-09-04/05: the Figma with the clock as
  * one grid; "maximal groß im weißen Bereich"; "unten, aber nicht Teil des
  * Footers".
@@ -162,6 +166,7 @@ export const GroupWaitingRoom = ({
 	active,
 	onJoin,
 	joinBusy = false,
+	joinRetry = false,
 	upcomingDates,
 	series,
 	nowMs,
@@ -174,6 +179,7 @@ export const GroupWaitingRoom = ({
 	primaryLabel,
 	primaryTourTarget,
 	askConsent = true,
+	consentRecorded = false,
 	onDeviceCheck,
 	openBeforeStart = false,
 	admissionWaiting,
@@ -185,7 +191,7 @@ export const GroupWaitingRoom = ({
 			translateWithFallback(t, `groupChat.entry.${key}`, fallback),
 		[t]
 	);
-	const [motionOff, setMotionOff] = useState(false);
+	const motionOff = useMediaQuery('(prefers-reduced-motion: reduce)');
 	const [view, setView] = useState<'room' | 'more' | 'dates'>('room');
 	const now = useNow(plannedStart, endsAt, nowMs);
 	const over = isGroupCircleOver({ active, endsAt }, now);
@@ -281,24 +287,21 @@ export const GroupWaitingRoom = ({
 	const locale = useIntlLocale();
 	const menuId = `${useId().replace(/:/g, '')}-entry-calendar`;
 
-	// Same heading as the invitation's account step (#1689).
+	/* The clock is for waiting. Once the group runs it would count up a
+	   start that already happened, so the room says it has begun (#1787).
+	   A circle that is over has nothing to wait for either: the clock would
+	   count up from a start nobody can join any more. */
+	const showClock = Boolean(plannedStart) && !active && !over;
+	// In the chat card, the session header already names the circle.
 	const groupHeading = (
 		<GroupHeading
-			topicName={topicName}
+			topicName={embedded && showClock ? undefined : topicName}
 			agencyName={agencyName}
 			textAlign={embedded ? 'center' : { xs: 'center', lg: 'left' }}
 		/>
 	);
 
 	const moderator = audience === 'moderator';
-	/* The clock is for waiting. Once the group runs it would count up a
-	   start that already happened, so the room says it has begun (#1787).
-	   A circle that is over has nothing to wait for either: the clock would
-	   count up from a start nobody can join any more. */
-	const showClock = Boolean(plannedStart) && !active && !over;
-	// The switch stops whatever moves: the clock, the running clock wall, or
-	// the rules without either. An ended circle shows none of them.
-	const showMotionSwitch = !over && (showClock || active || rules.length > 0);
 	// The room's one sentence when there is no clock and nothing runs.
 	const quietHeadline = over
 		? translateWithFallback(
@@ -361,8 +364,18 @@ export const GroupWaitingRoom = ({
 	const joinAction = {
 		label: admissionWaiting
 			? tr('waitingForAdmission', 'Angemeldet')
-			: joinLabel,
-		onClick: askConsent ? () => setAsking(true) : onJoin,
+			: joinRetry
+				? t('registration.account.temporary.retry', 'Erneut versuchen')
+				: joinLabel,
+		busy: joinBusy && !admissionWaiting,
+		gateState:
+			admissionWaiting || (!open && !moderator && !joinBlocked)
+				? ('waiting' as const)
+				: joinRetry && !joinBlocked && open
+					? ('retry' as const)
+					: undefined,
+		onClick:
+			askConsent && !consentRecorded ? () => setAsking(true) : onJoin,
 		disabled:
 			(!open && !moderator) ||
 			joinBusy ||
@@ -446,11 +459,6 @@ export const GroupWaitingRoom = ({
 						{groupHeading}
 					</Box>
 					{showClock ? (
-						/* The clock is a picture, not a text line: on a
-			   phone it may use half of the column's inset,
-			   which is one mini-clock step of extra diameter
-			   (the width, not the height, is what limits it
-			   there). */
 						<Box
 							sx={{
 								mx: { xs: -1, sm: 0 },
@@ -462,14 +470,9 @@ export const GroupWaitingRoom = ({
 								welcomeText={welcomeText}
 								rules={rules}
 								nowMs={nowMs}
-								clockSize="fit"
 								fitHeight={clockHeight}
-								spacing="tight"
-								labelsOutside
 								audience={audience}
 								callKind={callKind}
-								reducedMotion={motionOff}
-								hideMotionToggle
 								calendarSlot={rhythm}
 								gap={8}
 							/>
@@ -526,109 +529,42 @@ export const GroupWaitingRoom = ({
 						</Box>
 					)}
 				</Box>
-				{/* One block with the bar, not a stranded row: same inset
-	    as the buttons (from the column above), 12 px of air to
-	    the hairline (from the column's bottom padding) and
-	    exactly the height of the larger of its two controls. */}
 				<Box
 					sx={{
 						mt: 'auto',
 						minHeight: 44,
 						display: 'flex',
-						/* Three controls do not fit one 343 px line,
-					   and a switch without its sentence is a
-					   riddle. So the row wraps on a phone: the
-					   switch keeps its label, the two buttons
-					   drop underneath and stay flush with the
-					   bar's right edge. */
-						flexWrap: { xs: 'wrap', sm: 'nowrap' },
-						rowGap: 1,
-						justifyContent: 'space-between',
 						alignItems: 'center',
-						gap: 1.5
+						justifyContent:
+							onDeviceCheck && !inlineCalendar
+								? 'space-between'
+								: 'flex-end',
+						gap: 1,
+						flexWrap: 'wrap'
 					}}
 				>
-					{showMotionSwitch ? (
-						<Box
-							component="label"
-							sx={{
-								display: 'flex',
-								alignItems: 'center',
-								minWidth: 0,
-								gap: 1,
-								cursor: 'pointer'
-							}}
-						>
-							<Switch
-								checked={motionOff}
-								onChange={(next) => setMotionOff(next)}
-								aria-label={tr(
-									'motionOff',
-									'Animation abschalten'
-								)}
-							/>
-							{/* The label is what gives when a translation
-				    is longer than the German one — the button
-				    beside it must never be pushed past the
-				    edge the bar's buttons stop at. On a phone the
-				    row wraps instead of dropping this sentence —
-				    a naked switch says nothing (Frank drew the
-				    row with its label, 2026-09-05). */}
-							<Typography
-								sx={{
-									fontSize: 13,
-									minWidth: 0,
-									overflow: 'hidden',
-									textOverflow: 'ellipsis',
-									whiteSpace: 'nowrap',
-									color: registrationMd3.onSurfaceVariant
-								}}
-							>
-								{tr('motionOff', 'Animation abschalten')}
-							</Typography>
-						</Box>
-					) : (
-						<span />
-					)}
-					<Box
-						sx={{
-							display: 'flex',
-							alignItems: 'center',
-							gap: 1,
-							minWidth: 0,
-							/* On the wrapped phone line the pair
-						   takes the whole width, so its outer
-						   edges sit on the bar's edges again. */
-							width: { xs: '100%', sm: 'auto' },
-							justifyContent: {
-								xs: 'space-between',
-								sm: 'flex-end'
-							}
-						}}
-					>
-						{onDeviceCheck && (
-							<Button
-								variant="outlined"
-								size="small"
-								startIcon={<VideocamRoundedIcon />}
-								sx={moreButtonSx}
-								onClick={onDeviceCheck}
-								data-testid="group-entry-devices"
-							>
-								{tr('devices', 'Kamera & Mikrofon')}
-							</Button>
-						)}
+					{onDeviceCheck && (
 						<Button
 							variant="outlined"
 							size="small"
-							endIcon={<ArrowForwardRoundedIcon />}
+							startIcon={<VideocamRoundedIcon />}
 							sx={moreButtonSx}
-							onClick={() => openView('more', 'group-entry-more')}
-							data-testid="group-entry-more"
+							onClick={onDeviceCheck}
+							data-testid="group-entry-devices"
 						>
-							{tr('more', 'Mehr erfahren')}
+							{tr('devices', 'Kamera & Mikrofon')}
 						</Button>
-					</Box>
+					)}
+					<Button
+						variant="outlined"
+						size="small"
+						endIcon={<ArrowForwardRoundedIcon />}
+						sx={moreButtonSx}
+						onClick={() => openView('more', 'group-entry-more')}
+						data-testid="group-entry-more"
+					>
+						{tr('more', 'Mehr erfahren')}
+					</Button>
 				</Box>
 			</>
 		);
@@ -643,46 +579,85 @@ export const GroupWaitingRoom = ({
 			<WaitingRoomBar
 				contained={embedded}
 				consent={
-					<WaitingRoomConsentPanel
-						consent={consent}
-						heading={t(
-							'groupChat.consent.headline',
-							'Bevor Sie schreiben'
-						)}
-						/* Says whom the person joins (Frank, 2026-10-17). */
-						subtitle={
-							agencyName
-								? t('groupChat.consent.descriptionNamed', {
-										agency: agencyName,
-										defaultValue:
-											'Diese Gruppe wird von {{agency}} geleitet. Bitte stimmen Sie der Datenschutzerklärung dieser Beratungsstelle zu, bevor Sie in der Gruppe schreiben.'
-									})
-								: t(
-										'groupChat.consent.description',
-										'Diese Gruppe wird von einer Beratungsstelle geleitet. Bitte stimmen Sie ihrer Datenschutzerklärung zu, bevor Sie in der Gruppe schreiben.'
-									)
+					/* Reserve space for the rules on short phones. */
+					<Box
+						sx={
+							embedded
+								? {}
+								: {
+										maxHeight: {
+											xs: 'max(35dvh, 100dvh - 350px)',
+											sm: 'none'
+										},
+										overflowY: { xs: 'auto', sm: 'visible' }
+									}
 						}
-						declineLabel={t('groupChat.consent.reject', 'Ablehnen')}
-						onDecline={() => setAsking(false)}
-						missingText={t(
-							'groupChat.consent.rejected',
-							'Ohne Ihre Zustimmung können Sie in dieser Gruppe nicht schreiben. Sie können jederzeit später zustimmen.'
-						)}
-						error={
-							saveFailed
-								? t(
-										'groupChat.consent.saveFailed',
-										'Ihre Zustimmung konnte nicht gespeichert werden. Bitte versuchen Sie es erneut.'
-									)
-								: joinNotice
-						}
-						errorId="groupWaitingConsentError"
-						disabled={saving || joinBusy}
-					/>
+					>
+						<WaitingRoomConsentPanel
+							consent={consent}
+							heading={t(
+								'groupChat.consent.headline',
+								'Bevor Sie schreiben'
+							)}
+							/* Says whom the person joins (Frank, 2026-10-17). */
+							subtitle={
+								agencyName
+									? t('groupChat.consent.descriptionNamed', {
+											agency: agencyName,
+											defaultValue:
+												'Diese Gruppe wird von {{agency}} geleitet. Bitte stimmen Sie der Datenschutzerklärung dieser Beratungsstelle zu, bevor Sie in der Gruppe schreiben.'
+										})
+									: t(
+											'groupChat.consent.description',
+											'Diese Gruppe wird von einer Beratungsstelle geleitet. Bitte stimmen Sie ihrer Datenschutzerklärung zu, bevor Sie in der Gruppe schreiben.'
+										)
+							}
+							declineLabel={t(
+								'groupChat.consent.reject',
+								'Ablehnen'
+							)}
+							onDecline={() => setAsking(false)}
+							missingText={t(
+								'groupChat.consent.rejected',
+								'Ohne Ihre Zustimmung können Sie in dieser Gruppe nicht schreiben. Sie können jederzeit später zustimmen.'
+							)}
+							error={
+								saveFailed
+									? t(
+											'groupChat.consent.saveFailed',
+											'Ihre Zustimmung konnte nicht gespeichert werden. Bitte versuchen Sie es erneut.'
+										)
+									: joinNotice
+							}
+							errorId="groupWaitingConsentError"
+							disabled={saving || joinBusy}
+						/>
+					</Box>
 				}
 				primary={{
 					...joinAction,
 					onClick: joinAfterConsent,
+					busy: saving || joinBusy,
+					gateState: !groupConsent.readable
+						? 'preparing'
+						: !consent.accepted
+							? 'incomplete'
+							: saveFailed || joinRetry
+								? 'retry'
+								: 'ready',
+					promptFor:
+						groupConsent.readable && !consent.accepted
+							? 'consent'
+							: undefined,
+					onClosedPress: groupConsent.readable
+						? consent.check
+						: undefined,
+					status:
+						saving || joinBusy
+							? t('registration.account.temporary.sending')
+							: groupConsent.readable && !consent.accepted
+								? t('registration.handover.confirmConsent')
+								: joinAction.status,
 					/* Consent is asked before the closing animation starts, so
 					   the screen never closes on a "no"; joining ends in the
 					   group chat's message field. */
@@ -781,7 +756,7 @@ export const GroupWaitingRoom = ({
 	 * parent *height* — and this one only had a minimum, so the layout was as
 	 * tall as its content and stopped ~30 px above the fold. Stretching it as a
 	 * flex item gives the column below a bottom edge that really is the bottom
-	 * of the window, which is what the switch row's distance to the bar is
+	 * of the window, which is what the action row's distance to the bar is
 	 * measured from.
 	 */
 	return (
@@ -827,7 +802,7 @@ export const GroupWaitingRoom = ({
 						'display': 'flex',
 						'flexDirection': 'column',
 						'justifyContent': 'center',
-						/* The bar's own inset, so the switch below lines up
+						/* The bar's own inset, so the controls below line up
 						   with the left edge of "Beitreten" and "Mehr erfahren"
 						   with its right edge. */
 						...barInsetSx,
@@ -867,7 +842,7 @@ export const GroupWaitingRoom = ({
 
 /**
  * The horizontal inset of `RegistrationFooter`. The column repeats it so the
- * switch row above the bar starts where "Beitreten" starts and "Mehr erfahren"
+ * action row above the bar starts where "Beitreten" starts and "Mehr erfahren"
  * ends where it ends — the row has to read as part of the bar, not as a line
  * that happened to stop somewhere else.
  */
@@ -1021,8 +996,8 @@ const moreButtonSx = {
  * | topic + agency (+ gap)  | 36+6  | —      |
  * | headline + subline      | 108   | 78     |
  * | headline → clock        | 8     | 8      |
- * | clock → switch row      | 8     | 8      |
- * | switch row              | 44    | 44     |
+ * | clock → action row      | 8     | 8      |
+ * | action row              | 44    | 44     |
  * | bar + its 12 px of air  | 93    | 108    |
  * | **reserved**            | 377   | 350    |
  *
@@ -1086,7 +1061,7 @@ const useNow = (
 const useClockHeight = (extra: number) => {
 	/* The visual viewport is the part the person can actually see: a mobile
 	   URL bar sliding in or a keyboard opening shrinks it without a `window`
-	   resize, and the clock would keep a size that pushes the switch row and
+	   resize, and the clock would keep a size that pushes the action row and
 	   "Mehr erfahren" below the fold. */
 	const measure = () =>
 		entryRoomClockHeight(
@@ -1111,7 +1086,7 @@ const useClockHeight = (extra: number) => {
 
 /**
  * The clock in the chat card: the column's own height minus the rows around
- * the clock (topic and agency, headline, switch row and the column's padding),
+ * the clock (topic and agency, headline, action row and the column's padding),
  * the same bands `entryRoomClockHeight` subtracts from the window.
  */
 export const cardClockHeight = (

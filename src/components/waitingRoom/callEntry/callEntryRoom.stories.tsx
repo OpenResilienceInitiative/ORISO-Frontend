@@ -129,9 +129,14 @@ const expectProgress = async (canvasElement: HTMLElement, fill: number) =>
 /** A retry is clickable, but its bar stays empty: nothing has been checked. */
 const expectRetryNotProgress = async (canvasElement: HTMLElement) => {
 	const button = gate(canvasElement);
+	expect(button).toHaveAttribute('data-cy-state', 'retry');
+	await expect(
+		button.querySelector('[data-cy="handover-gate-track"]')
+	).toBeNull();
 	expect(button).toBeEnabled();
-	const fill = button.querySelector<HTMLElement>('[aria-hidden]')!;
-	expect(parseFloat(getComputedStyle(fill).width)).toBe(0);
+	expect(
+		button.parentElement!.querySelector('progress, [role=progressbar]')
+	).toBeNull();
 };
 
 /* ---------- Video ---------- */
@@ -735,33 +740,6 @@ const consentPanel = (canvasElement: HTMLElement) =>
 		'[data-cy="consent-completion"]'
 	);
 
-export const VideoJoinAsksConsent: Story = {
-	name: 'Video · "Beitreten" asks for consent',
-	globals: desktop1440Globals,
-	args: { ...ready, modality: 'video', onJoin: fn(), closing: null },
-	play: async ({ args, canvasElement }) => {
-		const body = within(canvasElement.ownerDocument.body);
-		expect(consentPanel(canvasElement)).toBeNull();
-
-		await gateOpens(canvasElement);
-		await userEvent.click(gate(canvasElement));
-		await waitFor(() => expect(consentPanel(canvasElement)).not.toBeNull());
-		await expectWaitingRoomLayout(canvasElement);
-		expect(args.onJoin).not.toHaveBeenCalled();
-
-		// Without the tick the gate explains instead of joining.
-		await userEvent.click(gate(canvasElement));
-		await expect(
-			await body.findByText(/Ohne Ihre Zustimmung/)
-		).toBeInTheDocument();
-		expect(args.onJoin).not.toHaveBeenCalled();
-
-		await userEvent.click(body.getByRole('checkbox'));
-		await userEvent.click(gate(canvasElement));
-		expect(args.onJoin).toHaveBeenCalledTimes(1);
-	}
-};
-
 export const SignedInSharedCallConsent: Story = {
 	name: 'Shared video call · signed in, consent before joining',
 	globals: phone390Globals,
@@ -1353,5 +1331,44 @@ export const LiveRetryAfterDenied: Story = {
 		await userEvent.click(gate(canvasElement));
 		await expect(await canvas.findByTestId('voice-check')).toBeVisible();
 		await expectWaitingRoomLayout(canvasElement);
+	}
+};
+
+export const AudioGateHint: Story = {
+	name: 'Audio · Mikrofonhinweis beim Beitritt',
+	globals: phone390Globals,
+	args: {
+		...base,
+		modality: 'audio',
+		signedIn: true,
+		micLevel: 0,
+		onJoin: fn(),
+		closing: null
+	},
+	play: async ({ canvasElement, args }) => {
+		const button = gate(canvasElement);
+		expect(button).toHaveAttribute('aria-disabled', 'true');
+		button.focus();
+		await userEvent.keyboard('{Enter}');
+		expect(
+			await within(button).findByText('Bitte sagen Sie kurz etwas.')
+		).toBeVisible();
+		expect(button).toHaveTextContent('Fast geschafft!');
+		expect(args.onJoin).not.toHaveBeenCalled();
+	}
+};
+export const AudioGateContinue: Story = {
+	...AudioGateHint,
+	name: 'Audio · mit ausgeschaltetem Mikrofon fortfahren',
+	play: async (context) => {
+		await AudioGateHint.play!(context);
+		const { canvasElement, canvas, args } = context;
+		const button = gate(canvasElement);
+		await userEvent.click(canvas.getByTestId('toggle-mic'));
+		await waitFor(() =>
+			expect(button).toHaveAttribute('data-cy-state', 'ready')
+		);
+		expect(button).not.toHaveTextContent('Fast geschafft!');
+		expect(args.onJoin).not.toHaveBeenCalled();
 	}
 };

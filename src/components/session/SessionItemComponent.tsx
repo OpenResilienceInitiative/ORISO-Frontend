@@ -49,6 +49,9 @@ import {
 	SESSION_LIST_TYPES
 } from './sessionHelpers';
 import { getModality, getModalityIfKnown, Modality } from './getModality';
+import { canForwardFromConversation } from '../messageForward/forwardRules';
+import { useForwardSelection } from '../messageForward/useForwardSelection';
+import { MessageForwarding } from '../messageForward/MessageForwarding';
 import { composerPlaceholderKey } from './composerPlaceholder';
 import {
 	isComposerBusy,
@@ -65,6 +68,9 @@ import {
 import { getCurrentMatrixUserId } from '../../utils/matrixSession';
 import { MessageItem } from '../message/MessageItemComponent';
 import { MessageTimeline } from './MessageTimeline';
+import { newMessageAnnouncement } from './newMessageAnnouncement';
+import { newMessageSenderName } from './newMessageSenderName';
+import { viewerRecipientIds } from '../message/messageRecipients';
 import { useThreadFocusReturn } from './useThreadFocusReturn';
 import { useMatrixDecryptionFailures } from '../../hooks/useMatrixDecryptionFailures';
 import { useMatrixRoomUsers } from '../../hooks/useMatrixRoomUsers';
@@ -224,6 +230,8 @@ import { useE2EE } from '../../hooks/useE2EE';
 import { MessageSubmitInterfaceSkeleton } from '../messageSubmitInterface/messageSubmitInterfaceSkeleton';
 import { MessageSubmitErrorBoundary } from '../messageSubmitInterface/MessageSubmitErrorBoundary';
 import { buildReplyQuotePreview } from './replyQuote';
+import { clientRoomActionsFor } from './clientRoomActions';
+import { isReadOnlyLiveChat } from '../sessionsList/finishedLiveChat';
 import { EncryptionBanner } from './EncryptionBanner';
 import {
 	apiGetSessionSupervisors,
@@ -233,6 +241,7 @@ import {
 	roomIdForActiveSession,
 	type SupervisionRoomLookup
 } from './supervisionRoomLookup';
+import { supervisionSessionIdOf } from './supervisionSessionId';
 import { apiPatchNotificationActiveView } from '../../api/apiPatchNotificationActiveView';
 import {
 	isNotificationActiveViewRoute,
@@ -488,9 +497,12 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 	// entries). Aside sends are routed here so the client never receives them.
 	const [supervisionRoomLookup, setSupervisionRoomLookup] =
 		useState<SupervisionRoomLookup | null>(null);
+	// ADR-008: supervision is per 1:1 case. A group chat's id is a chat id
+	// from another sequence and may name an unrelated case.
+	const supervisionLookupSessionId = supervisionSessionIdOf(activeSession);
 	const supervisionRoomId = roomIdForActiveSession(
 		supervisionRoomLookup,
-		activeSession.item.id
+		supervisionLookupSessionId
 	);
 	// Hydrate and observe the side room independently of message arrivals.
 	const { users: supervisionRoomUsers } = useMatrixRoomUsers(
@@ -1088,10 +1100,65 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 		props.onLoadEarlierMessages,
 		historyWindowMayEndShort
 	);
+	// WCAG 4.1.3: one hidden status line tells screen readers about each
+	// message that arrives. Fed only by the arrival effect below, so the
+	// history a chat opens on, older pages, toolbars and cards inside the
+	// timeline are never read out as news.
+	const [arrivalAnnouncement, setArrivalAnnouncement] = useState<{
+		id: string;
+		text: string;
+		/** The message as announced, to notice an edit. */
+		message: string;
+	} | null>(null);
+	// The reader's identities, for messages addressed only to some people,
+	// and whether they read as an advice seeker (the bubble's isAskerViewer).
+	const announcementViewerIds = useMemo(
+		() =>
+			viewerRecipientIds([
+				getCurrentMatrixUserId(),
+				userData?.userName,
+				userData?.displayName
+			]),
+		[userData?.displayName, userData?.userName]
+	);
+	const isAnnouncementViewerAsker =
+		hasUserAuthority(AUTHORITIES.ASKER_DEFAULT, userData) ||
+		hasUserAuthority(AUTHORITIES.ANONYMOUS_DEFAULT, userData) ||
+		(userData?.userRoles || []).includes('USER') ||
+		(userData?.userRoles || []).includes('ANONYMOUS');
+	// Cleared once spoken, so a reader browsing the page later does not meet
+	// an old "new message" line.
+	useEffect(() => {
+		if (!arrivalAnnouncement) return undefined;
+		const timer = window.setTimeout(
+			() => setArrivalAnnouncement(null),
+			8000
+		);
+		return () => window.clearTimeout(timer);
+	}, [arrivalAnnouncement]);
+	// A moderator may blur part of the message right after it was read
+	// out, or the sender may delete or edit it: the words must not stay in
+	// the page (review, 11 Dec).
+	useEffect(() => {
+		if (!arrivalAnnouncement) return;
+		const announcedRow = messages?.find(
+			(message) => message._id === arrivalAnnouncement.id
+		);
+		if (
+			!announcedRow ||
+			announcedRow.t ||
+			announcedRow.passageBlurs?.length ||
+			announcedRow.message !== arrivalAnnouncement.message
+		) {
+			setArrivalAnnouncement(null);
+		}
+	}, [messages, arrivalAnnouncement]);
 	const previousTimelineTail = useRef<{
 		sessionId: number;
 		id?: string;
 		count: number;
+		/** Every row the reader has had, to tell arrivals from history. */
+		ids: Set<string>;
 	} | null>(null);
 
 	const [isScrolledToBottom, setIsScrolledToBottom] = useState(true);
@@ -1248,7 +1315,7 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 	// case's side room to the new session.
 	useEffect(() => {
 		let cancelled = false;
-		const lookupSessionId = activeSession.item.id;
+		const lookupSessionId = supervisionLookupSessionId;
 		if (!isSupervisionEnabledForCurrentChat) {
 			setIsSupervisor(false);
 			setSupervisionRoomLookup(null);
@@ -1299,7 +1366,7 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 			cancelled = true;
 		};
 	}, [
-		activeSession.item.id,
+		supervisionLookupSessionId,
 		isConsultantUser,
 		isSupervisionEnabledForCurrentChat,
 		userData.userId,
@@ -2032,7 +2099,8 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 		previousTimelineTail.current = {
 			sessionId: activeSession.item.id,
 			id: lastId,
-			count: messages.length
+			count: messages.length,
+			ids: new Set(messages.map((message) => message._id))
 		};
 		if (
 			previous?.sessionId === activeSession.item.id &&
@@ -2045,6 +2113,71 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 		const isOwnMessage = isMyMessageMatrix(
 			messages[messages.length - 1]?.userId
 		);
+		// Announce the newest message from someone else among the rows that
+		// just arrived; several can land in one update (review, 11 Dec). An
+		// empty chat counts as opened, so its first message is announced too.
+		// Nothing is read out while a consent or pseudonym gate hides the
+		// chat; the tail above still moves, so passing the gate stays silent.
+		const sameSession = previous?.sessionId === activeSession.item.id;
+		// Another chat's line must not stay in this one.
+		if (!sameSession) setArrivalAnnouncement(null);
+		const chatWasOpen =
+			!blocksConversation &&
+			(initialScrollCompleted || (sameSession && previous?.count === 0));
+		// Rows after the last row the reader already had are new, even when
+		// older history was loaded in the same update or the reader's own
+		// message swapped its local ID for the server's (review, 11 Dec).
+		let lastKnownIndex = -1;
+		if (sameSession && previous) {
+			for (let index = messages.length - 1; index >= 0; index--) {
+				if (previous.ids.has(messages[index]._id)) {
+					lastKnownIndex = index;
+					break;
+				}
+			}
+		}
+		const firstNewIndex = !sameSession
+			? messages.length
+			: lastKnownIndex >= 0
+				? lastKnownIndex + 1
+				: previous?.count === 0
+					? 0
+					: // Nothing the reader had is left: not news, a new window.
+						messages.length;
+		const newRows = chatWasOpen ? messages.slice(firstNewIndex) : [];
+		// The newest row that has something to read out wins; a redacted
+		// or system row after a reply must not silence the reply.
+		for (let index = newRows.length - 1; index >= 0; index--) {
+			const arrived = newRows[index];
+			if (isMyMessageMatrix(arrived.userId)) continue;
+			// The main chat hides thread replies; the thread toast tells.
+			if (isThreadsEnabled && arrived.threadRootEventId) continue;
+			// The same name as on the message (ADR-002: never a login).
+			const senderName = newMessageSenderName({
+				sender: arrived,
+				session: activeSession,
+				viewerIsAsker: isAnnouncementViewerAsker,
+				askerDeleted:
+					activeSession.user?.deleted === true ||
+					// Like the bubble's isDeletedGuest.
+					Boolean(activeSession.user?.temporaryAccount?.deleted),
+				translate
+			});
+			const text = newMessageAnnouncement(
+				arrived,
+				senderName,
+				translate,
+				announcementViewerIds
+			);
+			if (text) {
+				setArrivalAnnouncement({
+					id: arrived._id,
+					text,
+					message: arrived.message
+				});
+				break;
+			}
+		}
 		// Frank (14.09.): a reader who is not writing gets carried to the
 		// newest message; a reader who IS writing keeps their place and the
 		// composer's arrow lights up instead.
@@ -3181,6 +3314,10 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 				{
 					askerMatrixUserId: activeSession.item?.askerMatrixUserId,
 					askerDisplayName: clientDisplayName,
+					// The username names the animal, as in the header (#2346).
+					askerUsername:
+						activeSession.user?.username ||
+						(isAskerUser ? userData?.userName : undefined),
 					isSystemUser: isTechnicalMatrixUser,
 					isGroup: Boolean(activeSession.isGroup),
 					moderatorIds: activeSession.item?.moderators
@@ -3224,6 +3361,7 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 			supervisionMarker,
 			sessionSupervisors,
 			isSupervisor,
+			isAskerUser,
 			userData,
 			clientDisplayName
 		]
@@ -3696,13 +3834,23 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 		isReadOnlyViewer,
 		isRejectedSession
 	});
-	const canReplyToPassages =
-		canWriteThreads &&
-		canRenderClientComposer({
-			canWriteMessage,
-			isSupervisor: isSupervisorView,
-			shouldBlockAnonymousInquiryChat: blocksConversation
-		});
+	// Frank, 11 Dec 2026: an ended or archived live chat is read-only; its
+	// client room takes nothing more (side rooms decide their own).
+	const clientRoomActions = clientRoomActionsFor({
+		isRejectedSession,
+		isReadOnlyViewer,
+		isReadOnlyLiveChat: isReadOnlyLiveChat(activeSession),
+		isDeletionLocked,
+		canWriteThreads,
+		canReplyToPassages:
+			canWriteThreads &&
+			canRenderClientComposer({
+				canWriteMessage,
+				isSupervisor: isSupervisorView,
+				shouldBlockAnonymousInquiryChat: blocksConversation
+			})
+	});
+	const canReplyToPassages = clientRoomActions.passageReply;
 	const senderDisplayName =
 		userData?.displayName || userData?.userName || null;
 	// #2345: answers to passages reach the client room without the composer's
@@ -3843,6 +3991,26 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 			);
 		}
 	}, []);
+	// P1 v2.0.21 (FE#2926, Frank 11 Dec 2026): forwarding exists only from
+	// one internal group chat to another; a seeker's message never leaves
+	// its case, so every other conversation offers no forward at all.
+	const forwardSelection = useForwardSelection();
+	const canForward =
+		Boolean(resolvedMatrixRoomId) &&
+		!isRejectedSession &&
+		!isReadOnlyViewer &&
+		!isSupervisorView &&
+		canForwardFromConversation(activeSession, {
+			isConsultant: isConsultantUser
+		});
+	const { clear: clearForwardSelection } = forwardSelection;
+	useEffect(() => {
+		clearForwardSelection();
+	}, [resolvedMatrixRoomId, clearForwardSelection]);
+	const handleForwardMessage = useCallback(
+		(message: MessageItem) => forwardSelection.start(message._id),
+		[forwardSelection]
+	);
 	// Moderator blur (#2229): only the room's moderators blur a passage or
 	// lift a blur; everyone in the chat sees it.
 	const passageBlur = useSessionPassageBlur({
@@ -4130,6 +4298,18 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 					)}
 				</div>
 
+				<output
+					className="sr-only"
+					aria-live="polite"
+					aria-atomic="true"
+					data-testid="new-message-announcement"
+				>
+					{!blocksConversation && arrivalAnnouncement && (
+						<span key={arrivalAnnouncement.id}>
+							{arrivalAnnouncement.text}
+						</span>
+					)}
+				</output>
 				<div
 					id="session-scroll-container"
 					className={clsx(
@@ -4143,9 +4323,18 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 						shouldShowGroupConsentGate &&
 							'session__content--groupConsentGate',
 						shouldShowPseudonymGate &&
-							'session__content--pseudonymGate'
+							'session__content--pseudonymGate',
+						canForward &&
+							forwardSelection.active &&
+							'session__content--forwarding'
 					)}
 					ref={scrollContainerRef}
+					/* Keyboard users scroll the history even when no row has a
+					   control (a read-only or rejected case has no menus). The
+					   lint rule cannot see that this region scrolls, as in
+					   M3Dialog's body. */
+					// eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
+					tabIndex={0}
 					onScroll={(e) => handleScroll(e)}
 					onWheel={loadEarlierMessages}
 					onDragEnter={onDragEnter}
@@ -4429,42 +4618,49 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 												? handleOpenThread
 												: undefined
 										}
-										canReplyInThread={canWriteThreads}
+										canReplyInThread={
+											clientRoomActions.threadReply
+										}
 										resolveReplyQuote={resolveReplyQuote}
 										onReplyDirect={
-											isRejectedSession ||
-											isReadOnlyViewer
-												? undefined
-												: handleReplyDirect
+											clientRoomActions.reply
+												? handleReplyDirect
+												: undefined
 										}
 										onEditDirect={
-											isRejectedSession ||
-											isDeletionLocked
-												? undefined
-												: handleEditDirect
+											clientRoomActions.edit
+												? handleEditDirect
+												: undefined
 										}
 										onDeleteDirect={
-											isRejectedSession ||
-											isDeletionLocked
-												? undefined
-												: handleDeleteDirect
+											clientRoomActions.delete
+												? handleDeleteDirect
+												: undefined
 										}
 										reactionsFor={getReactionsFor}
 										onReact={
-											isRejectedSession ||
-											isReadOnlyViewer
-												? undefined
-												: handleReact
+											clientRoomActions.react
+												? handleReact
+												: undefined
 										}
 										onUnreact={
-											isRejectedSession ||
-											isReadOnlyViewer
-												? undefined
-												: handleUnreact
+											clientRoomActions.react
+												? handleUnreact
+												: undefined
 										}
 										onJumpToPassage={handleJumpToPassage}
 										canRemovePassageBlur={
 											passageBlur.canBlur
+										}
+										onForward={
+											canForward
+												? handleForwardMessage
+												: undefined
+										}
+										forwardSelection={
+											canForward
+												? forwardSelection
+												: undefined
 										}
 									/>
 								</SelectionReplyLayer>
@@ -4520,7 +4716,7 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 											failed.id
 										}
 										retryDisabled={
-											isRejectedSession ||
+											!clientRoomActions.retry ||
 											Boolean(
 												retryRequest &&
 													retryRequest.failedSendId !==
@@ -4720,6 +4916,16 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 						takeoverFailed={teamTakeover?.failed}
 					/>
 				)}
+				{canForward &&
+					forwardSelection.active &&
+					resolvedMatrixRoomId && (
+						<div className="session__forwardBar">
+							<MessageForwarding
+								selection={forwardSelection}
+								sourceRoomId={resolvedMatrixRoomId}
+							/>
+						</div>
+					)}
 				{!isRejectedSession &&
 					!isDeletionLocked &&
 					!isFinishedLiveChatOfLastingAccount &&
@@ -5229,15 +5435,18 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 								e2eeParams={e2eeParams}
 								decryptionFailures={decryptionFailures}
 								reactionsFor={getReactionsFor}
+								// A thread lives in the client room: an
+								// ended or archived live chat takes no
+								// reaction here either.
 								onReact={
-									isRejectedSession || isReadOnlyViewer
-										? undefined
-										: handleReact
+									clientRoomActions.react
+										? handleReact
+										: undefined
 								}
 								onUnreact={
-									isRejectedSession || isReadOnlyViewer
-										? undefined
-										: handleUnreact
+									clientRoomActions.react
+										? handleUnreact
+										: undefined
 								}
 								onJumpToPassage={handleJumpFromSideRoom}
 								canRemovePassageBlur={passageBlur.canBlur}
@@ -5283,7 +5492,7 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 										retryRequest?.failedSendId === failed.id
 									}
 									retryDisabled={
-										isRejectedSession ||
+										!clientRoomActions.retry ||
 										Boolean(
 											retryRequest &&
 												retryRequest.failedSendId !==
@@ -5295,7 +5504,7 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 					</>
 				}
 				composer={
-					canWriteThreads &&
+					clientRoomActions.threadReply &&
 					!guestLiveChatEnd && (
 						<MessageSubmitInterfaceComponent
 							isTyping={props.isTyping}
@@ -5353,7 +5562,7 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 	const supervisionChrome = supervisionPanelChrome({
 		supervisors: sessionSupervisors,
 		supervisorsSessionId: supervisionRoomLookup?.sessionId,
-		activeSessionId: activeSession.item.id,
+		activeSessionId: supervisionLookupSessionId,
 		viewerUserId: userData?.userId,
 		isSupervisor,
 		messageCount: supervisionMessages?.length ?? 0

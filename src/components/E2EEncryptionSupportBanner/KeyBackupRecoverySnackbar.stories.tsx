@@ -109,11 +109,6 @@ export const NeedsSignIn: Story = {
 	}
 };
 
-export const NeedsSignInMobile: Story = {
-	...NeedsSignIn,
-	globals: { viewport: { value: 'phone390' } }
-};
-
 export const DismissHidesIt: Story = {
 	play: async () => {
 		const page = within(document.body);

@@ -70,6 +70,14 @@ import {
 	apiSaveCalendarImport,
 	apiSetCalendarWorkingHours,
 	apiWithdrawCalendarProposal,
+	apiAcceptGroupAppointment,
+	apiCancelGroupAppointment,
+	apiCreateGroupAppointment,
+	apiDeclineGroupAppointment,
+	apiGetGroupAppointmentAvailability,
+	apiJoinGroupAppointment,
+	apiUpdateGroupAppointment,
+	type CalendarRoomDTO,
 	type CalendarSyncDTO
 } from '../../api/apiCalendar';
 import {
@@ -126,20 +134,31 @@ import {
 	InvitationAfterAppointmentError,
 	saveAppointmentInvitation
 } from '../directInvitation/saveAppointmentInvitation';
+import { errorSnackbarEntry } from '../m3Snackbar/errorSnackbarEntry';
 import { appSnackbarStack } from '../m3Snackbar/snackbarStack';
 import { AskerConversationFreeTimes } from './AskerConversationFreeTimes';
 import type { CallChatType } from '../call/callFeatureGates';
 import { getModality, Modality } from '../session/getModality';
 import { resolveConversationAgencyId } from '../../utils/conversationFeatureSettings';
+import { apiGetSessionRoomBySessionId } from '../../api/apiGetSessionRooms';
+import { resolveSessionRoomRouteId } from '../../utils/matrixRoomUtils';
 import { STATUS_ACTIVE } from '../../globalState/interfaces/SessionsDataInterface';
 import { parseCalendarDayParam } from '../message/appointmentNotice';
 import { CalendarPage, type CalendarLoadState } from './CalendarPage';
+import { useAddonCalendarRange } from '../../addons/addonCalendar';
+import type { CalendarAddonItem } from './calendarAddonEvents';
+import {
+	ASKER_SESSIONS_BASE_PATH,
+	CONSULTANT_SESSIONS_BASE_PATH,
+	useCalendarAddonItems
+} from './useCalendarAddonItems';
 import type { FreeHoursState } from './CalendarSidebar';
 import {
 	blockerToApi,
 	colleagueFromApi,
 	entryFromApi,
 	feedFromApi,
+	groupAppointmentToApi,
 	importFromApi,
 	kindToApi,
 	loadWindow,
@@ -167,8 +186,11 @@ import {
 	type CalendarConversation,
 	type CalendarEntry,
 	type CalendarVisibility,
-	type Colleague
+	type Colleague,
+	type GroupAppointmentDraft
 } from './calendarModel';
+import { sendToEach } from './groupAppointment';
+import { GroupAppointmentJoinDialog } from './GroupAppointmentJoinDialog';
 import {
 	dayExceptionsFromApi,
 	exceptionWindowsToApi,
@@ -347,8 +369,33 @@ const ScopedCalendar = ({
 	);
 	// "Meine Direktlinks" lives under the list now (Frank, 2026-11-17).
 	const ownerId = userData?.userId ?? '';
+	const senderIdentity = getAuthenticatedPreferenceIdentity();
 	const sendNotice = useAppointmentNotice();
 	const { t } = useTranslation();
+	/* UserService#1845: whether this Träger allows digital group
+	   appointments. Only an explicit answer enables booking: while it is
+	   unknown or failed, no group appointment is offered; `false` still
+	   allows one on site. */
+	const [groupDigital, setGroupDigital] = useState<boolean>();
+	useEffect(() => {
+		if (!consultant) return undefined;
+		let current = true;
+		apiGetGroupAppointmentAvailability().then(
+			(dto) => {
+				if (
+					current &&
+					(dto?.digital === true || dto?.digital === false)
+				)
+					setGroupDigital(dto.digital);
+			},
+			() => undefined
+		);
+		return () => {
+			current = false;
+		};
+	}, [consultant]);
+	/** The group appointment whose room is being joined. */
+	const [joining, setJoining] = useState<CalendarEntry>();
 	/* One invitation flow with "Chat erstellen" and the 1:1: the same
 	   "Direkteinladung erlauben" gate, the same share dialog. */
 	const inviteMedia = useDirectLinkMedia(consultant);
@@ -466,6 +513,16 @@ const ScopedCalendar = ({
 	const dateChains = useRef<Record<string, Promise<unknown>>>({});
 
 	const range = useRef<{ from: Date; to: Date } | undefined>(undefined);
+	/** The loaded window again, as state: the add-on entries follow it. */
+	const [addonWindow, setAddonWindow] = useState<{ from: Date; to: Date }>();
+	const addonItems = useCalendarAddonItems(
+		useAddonCalendarRange(addonWindow),
+		consultant ? CONSULTANT_SESSIONS_BASE_PATH : ASKER_SESSIONS_BASE_PATH
+	);
+	const openAddon = useCallback(
+		(item: CalendarAddonItem) => item.path && navigate(item.path),
+		[navigate]
+	);
 	const shown = useRef<string[]>([]);
 	const request = useRef(0);
 	// Per colleague: only the latest request may write their entries.
@@ -646,6 +703,7 @@ const ScopedCalendar = ({
 				return;
 			}
 			range.current = next;
+			setAddonWindow(next);
 			load();
 		},
 		[load, loadNearby]
@@ -814,6 +872,112 @@ const ScopedCalendar = ({
 		notifyAppointmentsChanged();
 	};
 
+	/**
+	 * UserService#1845: the notice goes to each invited conversation on its
+	 * own, as for a 1:1, so nobody learns who else is invited. Failures are
+	 * told once, with how many did not get it.
+	 */
+	const groupNotice = async (
+		kind: 'created' | 'moved' | 'cancelled',
+		sessionIds: number[],
+		start: Date,
+		end: Date,
+		change?: {
+			previous?: CalendarEntry;
+			newModality?: GroupAppointmentDraft['kind'];
+		}
+	) => {
+		const previous = change?.previous;
+		const failed = await sendToEach(sessionIds, async (sessionId) => {
+			const { sessions } = await apiGetSessionRoomBySessionId(sessionId);
+			const current = sessions?.length === 1 ? sessions[0] : undefined;
+			const assigned =
+				current?.consultant?.consultantId ?? current?.consultant?.id;
+			const matrixRoomId = resolveSessionRoomRouteId(current?.session);
+			// A readable team case may already be closed or assigned to another counsellor.
+			if (
+				!consultant ||
+				!ownerId ||
+				ownerId !== assigned ||
+				current?.chat ||
+				current?.session?.id !== sessionId ||
+				current.session.status !== STATUS_ACTIVE ||
+				!matrixRoomId ||
+				senderIdentity !== getAuthenticatedPreferenceIdentity()
+			)
+				return;
+			return sendNotice({
+				kind,
+				start,
+				end,
+				sessionId,
+				matrixRoomId,
+				quiet: true,
+				newModality: change?.newModality,
+				groupAppointment: true,
+				...(previous && {
+					previousStart: new Date(previous.start),
+					previousEnd: new Date(previous.end)
+				})
+			});
+		});
+		if (failed)
+			// The app's error pop-up: it stays until closed (no legacy toast).
+			appSnackbarStack.enqueue(
+				errorSnackbarEntry({
+					id: 'group-appointment-notice-failed',
+					title: t(
+						'sessionList.timeline.appointment.noticeFailed.title'
+					),
+					text: t('calendar.groupAppointment.noticeFailed', {
+						count: failed,
+						total: sessionIds.length
+					}),
+					t
+				})
+			);
+	};
+
+	const createGroupAppointment = async (draft: GroupAppointmentDraft) => {
+		const created = await apiCreateGroupAppointment(
+			groupAppointmentToApi(draft)
+		);
+		afterChange();
+		await groupNotice(
+			'created',
+			created?.noticeSessionIds ?? [],
+			draft.start,
+			draft.end
+		);
+	};
+
+	/** A new time or Art resets every answer; the people stay. */
+	const editGroupAppointment = async (
+		entry: CalendarEntry,
+		draft: GroupAppointmentDraft
+	) => {
+		const updated = await apiUpdateGroupAppointment(
+			entry.id,
+			groupAppointmentToApi(draft)
+		);
+		afterChange();
+		const kindChanged = entry.kind !== draft.kind;
+		const timeChanged =
+			new Date(entry.start).getTime() !== draft.start.getTime() ||
+			new Date(entry.end).getTime() !== draft.end.getTime();
+		if (timeChanged || kindChanged)
+			await groupNotice(
+				'moved',
+				updated?.noticeSessionIds ?? [],
+				draft.start,
+				draft.end,
+				{
+					previous: timeChanged ? entry : undefined,
+					newModality: kindChanged ? draft.kind : undefined
+				}
+			);
+	};
+
 	const create = async (drafts: AppointmentDraft[]) => {
 		const first = drafts[0];
 		if (first.type === 'blocker') {
@@ -836,8 +1000,9 @@ const ScopedCalendar = ({
 				kind: kindToApi(first.kind ?? 'video')
 			});
 			afterChange();
+			// Not awaited, like the 1:1 notice below.
 			if (created?.matrixRoomId && typeof created.chatId === 'number')
-				await sendNotice({
+				void sendNotice({
 					kind: 'created',
 					start: first.start,
 					end: first.end,
@@ -881,7 +1046,11 @@ const ScopedCalendar = ({
 			notifyDirectLinksChanged();
 			setSharedInvitation(invitation);
 		}
-		await notice(
+		// The appointment is stored: the dialog closes now. The encrypted chat
+		// notice takes seconds and reports its own failure; awaiting it kept
+		// the dialog open, where the reloaded entries made it offer "Create
+		// anyway" for the appointment it had just saved.
+		void notice(
 			'created',
 			first.sessionId,
 			first.start,
@@ -1001,7 +1170,18 @@ const ScopedCalendar = ({
 	};
 
 	const cancel = async (entry: CalendarEntry) => {
-		const { meeting } = entry;
+		const { meeting, group } = entry;
+		if (group) {
+			const cancelled = await apiCancelGroupAppointment(entry.id);
+			afterChange();
+			await groupNotice(
+				'cancelled',
+				cancelled?.noticeSessionIds ?? [],
+				new Date(entry.start),
+				new Date(entry.end)
+			);
+			return;
+		}
 		if (meeting) {
 			await apiCancelColleagueAppointment(entry.id);
 			afterChange();
@@ -1198,12 +1378,44 @@ const ScopedCalendar = ({
 		answer: 'accept' | 'decline'
 	) => {
 		try {
-			if (answer === 'accept')
+			// UserService#1845: an advice seeker answers a group appointment.
+			if (entry.group)
+				await (
+					answer === 'accept'
+						? apiAcceptGroupAppointment
+						: apiDeclineGroupAppointment
+				)(entry.id);
+			else if (answer === 'accept')
 				await apiAcceptColleagueAppointment(entry.id);
 			else await apiDeclineColleagueAppointment(entry.id);
 		} finally {
 			afterChange();
 		}
+	};
+
+	/**
+	 * The room a group appointment's join returned, in either role's chat
+	 * route. Only a counsellor starts the call, as from any appointment.
+	 */
+	const openGroupRoom = (entry: CalendarEntry, room: CalendarRoomDTO) => {
+		setJoining(undefined);
+		if (!room.matrixRoomId || room.chatId == null) return;
+		const path = getSessionNavigationPath({
+			listPath: consultant
+				? '/sessions/consultant/sessionView'
+				: '/sessions/user/view',
+			sessionId: room.chatId,
+			groupId: room.matrixRoomId,
+			isGroup: true,
+			isAsker: !consultant,
+			isEmptyEnquiry: false,
+			tabSuffix: ''
+		});
+		const call = consultant
+			? CALL_OF_APPOINTMENT[entry.kind ?? 'onsite']
+			: undefined;
+		if (call) navigate(path, { state: startCallState(room.chatId, call) });
+		else navigate(path);
 	};
 
 	const saveAutoAccept = async (ids: string[]) => {
@@ -1601,6 +1813,8 @@ const ScopedCalendar = ({
 					consultant ? (plan?.holidayRegion ?? null) : null
 				}
 				onRangeChange={changeRange}
+				addonItems={addonItems}
+				onAddonOpen={openAddon}
 				onShownColleaguesChange={showColleagues}
 				conversationsFailed={conversationsFailed}
 				onRetryConversations={loadConversations}
@@ -1699,7 +1913,20 @@ const ScopedCalendar = ({
 							}
 						: undefined
 				}
-				onAnswerMeeting={consultant ? answerMeeting : undefined}
+				// Advice seekers answer group appointments (UserService#1845).
+				onAnswerMeeting={answerMeeting}
+				onCreateGroupAppointment={
+					consultant && groupDigital !== undefined
+						? createGroupAppointment
+						: undefined
+				}
+				onEditGroupAppointment={
+					consultant && groupDigital !== undefined
+						? editGroupAppointment
+						: undefined
+				}
+				groupAppointmentsDigital={groupDigital === true}
+				onJoinGroupAppointment={setJoining}
 				autoAcceptIds={autoAcceptIds}
 				onSaveAutoAccept={
 					consultant && autoAcceptIds ? saveAutoAccept : undefined
@@ -1764,6 +1991,18 @@ const ScopedCalendar = ({
 					})
 				}
 			/>
+			{joining && (
+				<GroupAppointmentJoinDialog
+					entry={joining}
+					onJoin={() =>
+						apiJoinGroupAppointment(joining.id, {
+							shareMatrixIdentity: true
+						})
+					}
+					onOpen={(room) => openGroupRoom(joining, room)}
+					onClose={() => setJoining(undefined)}
+				/>
+			)}
 			{calendarInvitation.dialog}
 			{sharedInvitation && (
 				<DirectLinkShareDialog

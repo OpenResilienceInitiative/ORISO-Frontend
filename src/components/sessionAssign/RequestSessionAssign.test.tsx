@@ -16,7 +16,7 @@ import {
 	vi
 } from 'vite-plus/test';
 import { RequestSessionAssign } from './RequestSessionAssign';
-import { apiSessionAssign } from '../../api';
+import { apiSessionAssign, FETCH_ERRORS } from '../../api';
 import { apiSendAliasMessage } from '../../api/apiSendAliasMessage';
 import { AskerInfoActionContext } from '../askerInfo/askerInfoActionContext';
 import {
@@ -243,6 +243,33 @@ describe('RequestSessionAssign — confirm assigns through the supported endpoin
 		});
 		expect(apiSendAliasMessage).not.toHaveBeenCalled();
 		expect(await screen.findByText('Zugewiesen.')).toBeTruthy();
+	});
+
+	it('restores the original selection after a conflict and allows a fresh assignment', async () => {
+		vi.mocked(apiSessionAssign).mockRejectedValueOnce(
+			new Error(FETCH_ERRORS.CONFLICT)
+		);
+		renderAssign();
+
+		await pick(OTHER.label);
+		fireEvent.click(await screen.findByText('Zuweisen'));
+
+		await waitFor(() => {
+			expect(screen.queryByText('Zuweisen?')).toBeNull();
+		});
+		expect(screen.queryByText('Zugewiesen.')).toBeNull();
+		expect(screen.getByRole('combobox').textContent).toContain(
+			CURRENT.label
+		);
+		expect(navigate).not.toHaveBeenCalled();
+		expect(apiSessionAssign).toHaveBeenCalledTimes(1);
+
+		await pick(OTHER.label);
+		fireEvent.click(await screen.findByText('Zuweisen'));
+
+		expect(await screen.findByText('Zugewiesen.')).toBeTruthy();
+		expect(apiSessionAssign).toHaveBeenCalledTimes(2);
+		expect(apiSessionAssign).toHaveBeenLastCalledWith(42, OTHER.value);
 	});
 
 	it('sends only one assignment request when confirm is clicked twice while pending', async () => {
