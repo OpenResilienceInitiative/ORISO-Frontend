@@ -12,7 +12,7 @@
 const DATABASE = 'oriso-login-handoff';
 const STORE = 'key';
 
-type Entry = { key: CryptoKey; expiresAt: number };
+type Entry = { key: CryptoKey; expiresAt: number; owner?: string };
 
 const open = (): Promise<IDBDatabase> =>
 	new Promise((resolve, reject) => {
@@ -80,7 +80,8 @@ export const putHandoffKey = async (
 export const addHandoffKey = async (
 	id: string,
 	key: CryptoKey,
-	expiresAt: number
+	expiresAt: number,
+	owner?: string
 ): Promise<boolean> => {
 	let added = false;
 	await run('readwrite', (store) => {
@@ -91,7 +92,7 @@ export const addHandoffKey = async (
 			const current = read.result as Entry | undefined;
 			if (current && current.expiresAt > Date.now()) return;
 			added = true;
-			const entry: Entry = { key, expiresAt };
+			const entry: Entry = { key, expiresAt, owner };
 			store.put(entry, id);
 		};
 		return read;
@@ -121,9 +122,24 @@ export const readHandoffKey = async (id: string): Promise<CryptoKey | null> => {
 	return entry && entry.expiresAt > Date.now() ? entry.key : null;
 };
 
-export const deleteHandoffKey = async (id: string): Promise<void> => {
+/** A cancelled writer may only release its own reservation. Check and delete atomically. */
+export const deleteHandoffKey = async (
+	id: string,
+	owner?: string
+): Promise<void> => {
 	if (typeof indexedDB === 'undefined') return;
-	await run('readwrite', (store) => store.delete(id));
+	if (owner === undefined) {
+		await run('readwrite', (store) => store.delete(id));
+		return;
+	}
+	await run('readwrite', (store) => {
+		const read = store.get(id);
+		read.onsuccess = () => {
+			const entry = read.result as Entry | undefined;
+			if (entry?.owner === owner) store.delete(id);
+		};
+		return read;
+	});
 };
 
 export const dropHandoffKey = (id: string): void => {
