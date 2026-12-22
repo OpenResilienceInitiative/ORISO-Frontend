@@ -490,53 +490,9 @@
 	},
 	"help": {
 		"videoCall": {
-			"asker": {
-				"headline": "Video-Call",
-				"intro": "Damit Du an Video-Calls teilnehmen kannst, musst Du Dich über einen der unterstützten Browser anmelden. Die Chat-Beratung funktioniert weiterhin mit Firefox.",
-				"steps": {
-					"1": {
-						"1": "Folge dem Link zu ",
-						"2": " oder ",
-						"3": " (nur für macOS und iOS verfügbar)"
-					},
-					"2": "Lade einen der unterstützten Browser herunter.",
-					"3": "Installiere diesen auf Deinem PC/Laptop/Tablet/Smartphone.",
-					"4": {
-						"1": "Öffne nun mit diesem Browser die Online-Beratung.",
-						"2": "Öffne die Online-Beratung mit einem dieser Browser."
-					},
-					"5": "Melde Dich bei der Online-Beratung an.",
-					"6": "Bitte Deine_n Berater_in Dich nochmals anzurufen.",
-					"headline": {
-						"2": "Du hast bereits Google Chrome, Microsoft Edge oder Safari?"
-					}
-				}
-			},
 			"banner": {
 				"content": "Bitte verwende einen anderen Browser, um Video-Calls zu ermöglichen.",
 				"more": "Mehr erfahren"
-			},
-			"consultant": {
-				"headline": "Video-Call",
-				"intro": "Um einen Video-Call durchführen zu können, musst Du Dich über einen der unterstützten Browser anmelden. Die Chat-Beratung funktioniert weiterhin mit Firefox.",
-				"steps": {
-					"1": {
-						"1": "Folge dem Link zu ",
-						"2": " oder ",
-						"3": " (nur für macOS und iOS verfügbar)"
-					},
-					"2": "Lade einen der unterstützten Browser herunter. Dafür brauchst Du möglicherweise die Unterstützung Deiner EDV.",
-					"3": "Installiere diesen auf Deinem PC/Laptop/Tablet/Smartphone.",
-					"4": {
-						"1": "Öffne nun mit diesem Browser die Online-Beratung.",
-						"2": "Öffne die Online-Beratung mit einem dieser Browser."
-					},
-					"5": "Melde Dich bei der Online-Beratung an.",
-					"6": "Starte den Video-Call.",
-					"headline": {
-						"2": "Du hast bereits Google Chrome, Microsoft Edge oder Safari?"
-					}
-				}
 			},
 			"elementCall": {
 				"stackLabel": "Verschlüsselter Videoanruf im Browser",
