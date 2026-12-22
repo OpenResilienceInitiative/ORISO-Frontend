@@ -52,7 +52,9 @@ describe('LegalLinkButton', () => {
 		fireEvent.click(screen.getByRole('button', { name: 'Impressum' }));
 
 		expect(open).not.toHaveBeenCalled();
-		expect(await screen.findByText('login.legal.platform.impressum')).toBeTruthy();
+		expect(
+			await screen.findByText('login.legal.platform.impressum')
+		).toBeTruthy();
 	});
 
 	it('shows the platform note, not the carrier text', async () => {
@@ -63,7 +65,9 @@ describe('LegalLinkButton', () => {
 		renderButton();
 		fireEvent.click(screen.getByRole('button', { name: 'Impressum' }));
 
-		expect(await screen.findByText('login.legal.platform.impressum')).toBeTruthy();
+		expect(
+			await screen.findByText('login.legal.platform.impressum')
+		).toBeTruthy();
 		expect(screen.queryByText(/Angaben gemäß/)).toBeNull();
 	});
 

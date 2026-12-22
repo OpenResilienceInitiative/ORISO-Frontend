@@ -12,10 +12,7 @@ import type { LegalLinkKind } from './useLegalLinkContent';
  * then shows the shipped default from the translation catalogue. Asked anew on
  * every opening, so an edit shows without a reload of the app.
  */
-export const usePlatformLegalNote = (
-	kind: LegalLinkKind,
-	enabled: boolean
-) => {
+export const usePlatformLegalNote = (kind: LegalLinkKind, enabled: boolean) => {
 	const { i18n } = useTranslation();
 	const [note, setNote] = useState<PlatformLegalNote | null>();
 
