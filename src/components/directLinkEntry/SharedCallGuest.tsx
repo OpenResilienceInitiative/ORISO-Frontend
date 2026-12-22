@@ -36,7 +36,7 @@ const ADMITTED_PAUSE_MS = 1200;
 
 type Knock = { knockId: number; phase: 'waiting' | 'admitted' | 'declined' };
 type Entry =
-	| { state: 'opening' | 'closed' | 'removed' }
+	| { state: 'opening' | 'closed' | 'removed' | 'ended' }
 	| { state: 'knock'; knock: Knock }
 	| { state: 'joined'; callId: string; callRoomId: string }
 	| { state: 'error'; message: string; retry: boolean };
@@ -283,7 +283,7 @@ export const SharedCallGuest = ({
 						state:
 							error instanceof Response && error.status === 403
 								? 'removed'
-								: 'closed'
+								: 'ended'
 					})
 			);
 		};
@@ -295,7 +295,7 @@ export const SharedCallGuest = ({
 				call.state === 'ended'
 			) {
 				if (outOfRoom()) dropped();
-				else setEntry({ state: 'closed' });
+				else setEntry({ state: 'ended' });
 			}
 		});
 		// Still in the call here: only then is a lost room a removal.
@@ -356,7 +356,10 @@ export const SharedCallGuest = ({
 		);
 	}
 	return (
-		<SharedCallClosed removed={entry.state === 'removed'}>
+		<SharedCallClosed
+			removed={entry.state === 'removed'}
+			ended={entry.state === 'ended'}
+		>
 			{entry.state === 'error' && (
 				<Alert severity="error">{t(entry.message)}</Alert>
 			)}

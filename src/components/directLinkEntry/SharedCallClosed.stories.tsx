@@ -22,12 +22,15 @@ type Story = StoryObj<typeof meta>;
 
 export const CallEnded: Story = {
 	name: 'Call ended',
+	args: { ended: true },
 	play: async ({ canvasElement }) => {
 		const page = within(canvasElement);
+		await expect(page.getByRole('alert')).toHaveTextContent(
+			'Anruf beendet'
+		);
 		await expect(
 			page.getByRole('link', { name: 'Meine Gespräche öffnen' })
 		).toBeVisible();
-		await expect(page.queryByRole('alert')).toBeNull();
 	}
 };
 
