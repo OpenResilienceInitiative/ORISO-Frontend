@@ -2,6 +2,7 @@ import type {
 	GroupChatItemInterface,
 	ListItemInterface
 } from '../../globalState/interfaces/SessionsDataInterface';
+import { isGroupChatSystemUser } from '../../utils/systemMatrixUsers';
 
 /**
  * Who may forward what, and where to (P1 v2.0.21, decided by Frank on
@@ -19,9 +20,13 @@ import type {
  *
  * Fail-closed: only a group chat the backend stamped `INTERNAL_GROUP`
  * (ADR-006) counts. A missing or unknown type, a legacy team session, a
- * list item that also carries a session, or anything that names an advice
- * seeker is treated as a case — the modality fallback heuristic is not
- * trusted here.
+ * list item that also carries a case's session, or anything that names an
+ * advice seeker is treated as a case — the modality fallback heuristic is
+ * not trusted here.
+ *
+ * Every internal chat has a technical session behind it, owned by
+ * `group-chat-system-<tenant>` (UserService `CreateChatFacade`). That owner
+ * is no advice seeker and that session is no case (FE#3071).
  */
 
 const INTERNAL_GROUP = 'INTERNAL_GROUP';
@@ -43,14 +48,18 @@ export interface ForwardViewer {
 	isConsultant: boolean;
 }
 
+/** Somebody is named, and it is not the technical owner of group chats. */
+const namesAPerson = (userId: string | null | undefined): boolean =>
+	Boolean(userId) && !isGroupChatSystemUser(userId);
+
 const isInternalChat = (
 	chat: ConversationChat | null | undefined,
 	user: { username?: string | null } | null | undefined
 ): boolean =>
 	chat?.conversationType === INTERNAL_GROUP &&
-	!chat.askerMatrixUserId &&
-	!chat.askerUserName &&
-	!user?.username;
+	!namesAPerson(chat.askerMatrixUserId) &&
+	!namesAPerson(chat.askerUserName) &&
+	!namesAPerson(user?.username);
 
 export const canForwardFromConversation = (
 	conversation: ForwardConversation | undefined | null,
@@ -68,15 +77,37 @@ export interface ForwardTarget {
 const isJoinedActiveChat = (chat: GroupChatItemInterface): boolean =>
 	chat.subscribed === true && chat.active !== false;
 
+/**
+ * The technical session behind an internal chat: same room, stamped
+ * internal, owned by the group-chat account, and supervised by nobody. The
+ * backend adds an empty supervision marker to every registered session, so
+ * only a filled one counts.
+ */
+const isTechnicalSessionOf = (
+	chat: GroupChatItemInterface,
+	{ session, user }: ListItemInterface
+): boolean =>
+	session?.conversationType === INTERNAL_GROUP &&
+	session.matrixRoomId === chat.matrixRoomId &&
+	isGroupChatSystemUser(user?.username) &&
+	!namesAPerson(session.askerMatrixUserId) &&
+	!session.supervision?.supervisedByMe &&
+	!session.supervision?.supervisorConsultantIds?.length &&
+	!session.supervision?.sideRoomId;
+
 /*
  * Frank, 12 Dec 2026: supervision rooms are never a target, because a
  * supervision room always belongs to exactly one case (ADR-008). Targets are
  * the colleague chat and team rooms only. A list entry tied to a case — it
- * carries a session, or a supervision marker — is therefore never offered,
- * whatever its type says.
+ * carries a session other than the chat's own technical one, or a
+ * supervision marker — is therefore never offered, whatever its type says.
  */
-const isTiedToACase = (item: ListItemInterface): boolean =>
-	Boolean(item.session) || Boolean(item.chat && 'supervision' in item.chat);
+const isTiedToACase = (
+	chat: GroupChatItemInterface,
+	item: ListItemInterface
+): boolean =>
+	'supervision' in chat ||
+	(Boolean(item.session) && !isTechnicalSessionOf(chat, item));
 
 /**
  * The internal group chats a forward may go to, sorted by name: stamped
@@ -94,7 +125,7 @@ export const forwardTargetsFrom = (
 		if (
 			!chat ||
 			!roomId ||
-			isTiedToACase(item) ||
+			isTiedToACase(chat, item) ||
 			roomId === sourceRoomId ||
 			seen.has(roomId) ||
 			!isJoinedActiveChat(chat) ||
