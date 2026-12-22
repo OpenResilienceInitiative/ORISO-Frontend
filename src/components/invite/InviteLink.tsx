@@ -597,7 +597,7 @@ export const InviteLink = () => {
 				/* ORISO-Helm#99: nothing is wrong with the link, so offer to try again. */
 				setResumeFailed(
 					err instanceof InviteSessionResumeError ||
-						isBotCheckFailure(err)
+						(err instanceof Response && isBotCheckFailure(err))
 				);
 				setStatus('error');
 				setErrorMessage(
@@ -637,7 +637,9 @@ export const InviteLink = () => {
 				/* The link itself failed — consumed, withdrawn, or unreachable. Retrying
 			   the name cannot fix that, so this is the unusable-invite page the
 			   on-arrival flow showed, not the room's "name not saved". */
-				setResumeFailed(isBotCheckFailure(err));
+				setResumeFailed(
+					err instanceof Response && isBotCheckFailure(err)
+				);
 				setErrorMessage(inviteErrorText(err, t));
 				setStatus('error');
 				throw err;

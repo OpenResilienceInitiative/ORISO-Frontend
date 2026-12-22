@@ -50,10 +50,9 @@ export const isTakenGuestName = (error: unknown): boolean =>
 	error instanceof Response && error.status === 409;
 
 /** ORISO-Helm#99: a live chat opens only with a solved, unused challenge. */
-export const isBotCheckFailure = (error: unknown): boolean =>
-	error instanceof Response &&
-	error.status === 400 &&
-	error.headers.get('X-Reason') === 'BOT_CHECK_FAILED';
+export const isBotCheckFailure = (response: Response): boolean =>
+	response.status === 400 &&
+	response.headers.get('X-Reason') === 'BOT_CHECK_FAILED';
 
 /** A second challenge covers one that expired on a slow phone or in the background. */
 const BOT_CHECK_ATTEMPTS = 2;

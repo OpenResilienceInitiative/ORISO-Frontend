@@ -155,6 +155,5 @@ describe('redeemInviteLink with the bot check on', () => {
 		expect(isBotCheckFailure(new Response('', { status: 400 }))).toBe(
 			false
 		);
-		expect(isBotCheckFailure(new Error('x'))).toBe(false);
 	});
 });
