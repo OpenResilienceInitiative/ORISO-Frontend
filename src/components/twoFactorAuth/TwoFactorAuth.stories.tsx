@@ -115,9 +115,10 @@ export const SetupDialog: Story = {
 	decorators: [withFactor({ isActive: false })],
 	play: async ({ canvasElement }) => {
 		await userEvent.click(within(row(canvasElement)).getByRole('button'));
-		await expect(
-			await within(document.body).findByRole('dialog')
-		).toBeVisible();
+		// The dialog fades in, so it is not visible the moment it mounts.
+		await waitFor(() =>
+			expect(within(document.body).getByRole('dialog')).toBeVisible()
+		);
 	}
 };
 

@@ -52,18 +52,18 @@ const openDialog = async (canvasElement: HTMLElement) => {
 };
 
 /** First button confirms, the second one cancels. */
-const actions = (dialog: HTMLElement) =>
+const actions = (overlay: HTMLElement) =>
 	Array.from(
-		dialog.querySelectorAll<HTMLButtonElement>('button.button__item')
+		overlay.querySelectorAll<HTMLButtonElement>('button.button__item')
 	);
 
-const confirmWithPassword = async (dialog: HTMLElement) => {
+const confirmWithPassword = async (overlay: HTMLElement) => {
 	// Obvious placeholder: no real password in a story.
 	await userEvent.type(
-		dialog.querySelector<HTMLInputElement>('#passwordInput')!,
+		overlay.querySelector<HTMLInputElement>('#passwordInput')!,
 		'placeholder-password'
 	);
-	await userEvent.click(actions(dialog)[0]);
+	await userEvent.click(actions(overlay)[0]);
 };
 
 export const Card: Story = {
@@ -74,28 +74,28 @@ export const Card: Story = {
 
 export const Confirmation: Story = {
 	play: async ({ canvasElement }) => {
-		const dialog = await openDialog(canvasElement);
-		await expect(actions(dialog)[0]).toBeDisabled();
+		const overlay = await openDialog(canvasElement);
+		await expect(actions(overlay)[0]).toBeDisabled();
 	}
 };
 
 export const Busy: Story = {
 	decorators: [withAnsweredRequests('DELETE', neverAnswered)],
 	play: async ({ canvasElement }) => {
-		const dialog = await openDialog(canvasElement);
-		await confirmWithPassword(dialog);
-		await waitFor(() => expect(actions(dialog)[0]).toBeDisabled());
+		const overlay = await openDialog(canvasElement);
+		await confirmWithPassword(overlay);
+		await waitFor(() => expect(actions(overlay)[0]).toBeDisabled());
 	}
 };
 
 export const WrongPassword: Story = {
 	decorators: [withAnsweredRequests('DELETE', badRequest)],
 	play: async ({ canvasElement }) => {
-		const dialog = await openDialog(canvasElement);
-		await confirmWithPassword(dialog);
+		const overlay = await openDialog(canvasElement);
+		await confirmWithPassword(overlay);
 		await waitFor(() =>
 			expect(
-				dialog.querySelector('.deleteAccount__warning')
+				overlay.querySelector('.deleteAccount__warning')
 			).toBeVisible()
 		);
 	}
@@ -103,8 +103,8 @@ export const WrongPassword: Story = {
 
 export const Cancelled: Story = {
 	play: async ({ canvasElement }) => {
-		const dialog = await openDialog(canvasElement);
-		await userEvent.click(actions(dialog)[1]);
+		const overlay = await openDialog(canvasElement);
+		await userEvent.click(actions(overlay)[1]);
 		await waitFor(() =>
 			expect(document.querySelector('.deleteAccount__overlay')).toBeNull()
 		);
