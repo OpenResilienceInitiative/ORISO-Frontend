@@ -55,6 +55,16 @@ describe('deletionWindowPhrase', () => {
 		);
 	});
 
+	it.each([
+		['PT90S', 1],
+		['PT2M59S', 2],
+		['PT1H30S', 60]
+	])('never rounds %s up to a longer window', (stored, count) => {
+		expect(
+			deletionWindowPhrase(parseIsoDuration(stored) as number, translate)
+		).toBe(`sessionDeletion.window.minutes {"count":${count}}`);
+	});
+
 	it('names a window that is not whole days in hours', () => {
 		expect(deletionWindowPhrase(100 * 60 * 60 * 1000, translate)).toBe(
 			'sessionDeletion.window.hours {"count":100}'

@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { apiPutDearchive } from '../../api/apiPutDearchive';
 import { FETCH_ERRORS } from '../../api/fetchData';
@@ -54,6 +54,15 @@ export const DeletionLockedComposerNotice = ({
 	const { t: translate, i18n } = useTranslation();
 	const [busy, setBusy] = useState(false);
 	const [now, checkTime] = useNowUntil(pending.dueAt);
+	// The chat this notice is shown for; none once it is closed. `onUndone`
+	// loads the chat it was made for, so it must not run after leaving it.
+	const openSessionId = useRef<number | undefined>(undefined);
+	useEffect(() => {
+		openSessionId.current = sessionId;
+		return () => {
+			openSessionId.current = undefined;
+		};
+	}, [sessionId]);
 	const day = formatDeletionDay(pending.dueAt, i18n.language);
 	const canUndo =
 		viewer === 'seeker' &&
@@ -73,7 +82,7 @@ export const DeletionLockedComposerNotice = ({
 		apiPutDearchive(sessionId, [FETCH_ERRORS.CATCH_ALL_EXCEPT_UNAUTHORIZED])
 			.then(() => {
 				setBusy(false);
-				onUndone();
+				if (openSessionId.current === sessionId) onUndone();
 			})
 			.catch(() => {
 				setBusy(false);

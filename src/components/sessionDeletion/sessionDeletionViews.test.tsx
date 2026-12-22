@@ -8,7 +8,15 @@ import {
 	screen,
 	waitFor
 } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
+import {
+	afterAll,
+	afterEach,
+	beforeAll,
+	describe,
+	expect,
+	it,
+	vi
+} from 'vite-plus/test';
 import { apiPutDearchive } from '../../api/apiPutDearchive';
 import { PendingDeletionNotice } from './PendingDeletionNotice';
 import {
@@ -30,6 +38,17 @@ vi.mock('../../api/apiPutDearchive', () => ({ apiPutDearchive: vi.fn() }));
 afterEach(() => {
 	cleanup();
 	vi.mocked(apiPutDearchive).mockReset();
+});
+
+// The views use the reader's zone; the expected day must not depend on the
+// zone of the runner.
+const runnerZone = process.env.TZ;
+beforeAll(() => {
+	process.env.TZ = 'Europe/Berlin';
+});
+afterAll(() => {
+	if (runnerZone === undefined) delete process.env.TZ;
+	else process.env.TZ = runnerZone;
 });
 
 const due = '2099-12-25T09:00:00Z';
@@ -108,6 +127,34 @@ describe('DeletionLockedComposerNotice', () => {
 		]);
 		await waitFor(() => expect(onUndone).toHaveBeenCalledOnce());
 	});
+
+	it.each(['closed', 'another chat'])(
+		'reloads nothing when the undo is answered after the chat was left (%s)',
+		async (left) => {
+			let answer: () => void = () => undefined;
+			vi.mocked(apiPutDearchive).mockReturnValue(
+				new Promise<void>((resolve) => {
+					answer = resolve;
+				})
+			);
+			const onUndone = vi.fn();
+			const notice = (sessionId: number) => (
+				<DeletionLockedComposerNotice
+					pending={{ kind: 'chat', dueAt: due }}
+					viewer="seeker"
+					sessionId={sessionId}
+					onUndone={onUndone}
+				/>
+			);
+			const { rerender, unmount } = render(notice(7));
+			fireEvent.click(screen.getByRole('button'));
+			if (left === 'closed') unmount();
+			else rerender(notice(8));
+			await act(async () => answer());
+			expect(apiPutDearchive).toHaveBeenCalledOnce();
+			expect(onUndone).not.toHaveBeenCalled();
+		}
+	);
 
 	it('reports a failed undo with the error pop-up and keeps the button (#2322)', async () => {
 		appSnackbarStack.clear();
