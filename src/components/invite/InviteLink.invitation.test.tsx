@@ -542,6 +542,43 @@ describe('InviteLink with a Direkteinladung (#2252)', () => {
 		}
 	});
 
+	it('keeps the call entry room when "join" is pressed the moment it appears', async () => {
+		callEntry.mounts = 0;
+		vi.mocked(apiGetInviteLinkContext).mockResolvedValue(
+			appointmentContext('VIDEO', 10)
+		);
+		vi.mocked(apiStartDirectLinkConversation).mockResolvedValueOnce({
+			sessionId: 71,
+			matrixRoomId: '!guest:oriso',
+			medium: 'VIDEO',
+			admission: 'KNOCK',
+			created: true,
+			appointmentConversation: true,
+			consentRequired: true
+		} as any);
+		/* Right after the commit that shows the button, before React runs
+		   its passive effects. */
+		const observer = new MutationObserver(() => {
+			const join = screen.queryByRole('button', { name: 'join' });
+			if (!join) return;
+			observer.disconnect();
+			fireEvent.click(join);
+		});
+		observer.observe(document.body, { childList: true, subtree: true });
+		try {
+			renderInvite();
+			expect(
+				await screen.findByTestId('invitation-consent')
+			).toBeTruthy();
+		} finally {
+			observer.disconnect();
+		}
+		expect(
+			screen.getByTestId('direct-call-entry-holder').style.display
+		).toBe('none');
+		expect(callEntry.mounts).toBe(1);
+	});
+
 	it.each([false, true])(
 		'keeps the call entry room under the consent and back after agreeing (retry: %s)',
 		async (retry) => {

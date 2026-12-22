@@ -1,13 +1,11 @@
 import * as React from 'react';
 import { useContext, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { M3SnackbarHost } from '../m3Snackbar/M3SnackbarHost';
+import { createSnackbarStack } from '../m3Snackbar/snackbarStack';
+import { errorSnackbarEntry } from '../m3Snackbar/errorSnackbarEntry';
 import { Button } from '@mui/material';
-import {
-	LocaleContext,
-	NOTIFICATION_TYPE_ERROR,
-	NotificationsContext,
-	TenantContext
-} from '../../globalState';
+import { LocaleContext, TenantContext } from '../../globalState';
 import type { InviteLinkContext } from '../../api/apiGetInviteLinkContext';
 import {
 	CallEntryAccount,
@@ -166,9 +164,9 @@ const DirectLinkCallEntryForm = ({
 	const { t } = useTranslation();
 	const { tenant } = useContext(TenantContext) ?? ({} as never);
 	const { locale } = useContext(LocaleContext) ?? { locale: 'de' };
-	const { addNotification } = useContext(NotificationsContext) ?? {
-		addNotification: () => undefined
-	};
+	// This public form precedes AuthenticatedApp and its snackbar host.
+	const [errors] = useState(createSnackbarStack);
+	const [loginRetry, setLoginRetry] = useState<CallEntryAccount | null>(null);
 	const registerThenLogin = useRegisterThenLogin();
 	const [controls, setControls] = useState<CallDeviceControls>({
 		micOn: true,
@@ -183,6 +181,7 @@ const DirectLinkCallEntryForm = ({
 	const latestDevices = useRef({ controls, live });
 	latestDevices.current = { controls, live };
 	const [joining, setJoining] = useState(false);
+	const submitting = useRef(false);
 	/* A signed-in person joins as themselves: the check shows the name and
 	   animal their knock and the call show, not a guest's suggestion. */
 	const [own, setOwn] = useState<{
@@ -363,7 +362,12 @@ const DirectLinkCallEntryForm = ({
 	};
 
 	// Not memoised: `register` reads the current locale and tenant.
-	const handleJoin = async (account: CallEntryAccount) => {
+	const handleJoin = async (input: CallEntryAccount) => {
+		// Two presses before the gate renders its busy state are one attempt.
+		if (submitting.current) return false;
+		submitting.current = true;
+		const account = loginRetry ?? input;
+		errors.dismiss('call-entry-failed');
 		setJoining(true);
 		setNotLetIn(null);
 		try {
@@ -389,6 +393,7 @@ const DirectLinkCallEntryForm = ({
 			} else await open(token, { waitForAdmission, entryMedia });
 			return true;
 		} catch (error) {
+			submitting.current = false;
 			setJoining(false);
 			setWaiting(false);
 			const knockId = wait.current?.knockId;
@@ -411,20 +416,36 @@ const DirectLinkCallEntryForm = ({
 			const status = isSharedCall
 				? (error as Response | undefined)?.status
 				: undefined;
-			addNotification({
-				notificationType: NOTIFICATION_TYPE_ERROR,
-				/* A switched-off link (410) cannot work on a retry. */
-				title: t(
-					isInactiveDirectLinkError(error)
-						? 'directLink.entry.inactive'
-						: status === 403
-							? 'calls.share.joinForbidden'
-							: 'directLink.entry.joinFailed'
-				),
-				text: '',
-				closeable: true,
-				timeout: 5000
-			});
+			// A 403 after account creation comes from sign-in, not link policy.
+			const retryLogin =
+				isSharedCall && registerThenLogin.accountCreated();
+			if (retryLogin) setLoginRetry(account);
+			let title = isSharedCall
+				? 'registration.title.start'
+				: 'inviteLink.error.generic';
+			let text = 'directLink.entry.joinFailed';
+			if (retryLogin) {
+				title = 'registration.login.label';
+				text = 'registration.accountCreated.retry';
+			} else if (
+				isInactiveDirectLinkError(error) ||
+				status === 404 ||
+				status === 403
+			) {
+				title =
+					status === 403
+						? 'calls.share.joinForbidden'
+						: 'directLink.entry.inactive';
+				text = 'registration.callEntry.blocker.linkInvalid.body';
+			}
+			errors.enqueue(
+				errorSnackbarEntry({
+					id: 'call-entry-failed',
+					t,
+					title: t(title),
+					text: t(text)
+				})
+			);
 			return false;
 		}
 	};
@@ -433,54 +454,61 @@ const DirectLinkCallEntryForm = ({
 	if (signedIn && !own) return <Loading />;
 
 	return (
-		<CallEntryRoom
-			modality={modality}
-			initialIdentity={own?.identity}
-			initialUsername={own?.username}
-			devices={live.devices}
-			stream={live.stream}
-			micLevel={live.micLevel}
-			blocker={live.blocker}
-			cameraAvailable={!live.cameraMissing}
-			onCameraRetry={live.retry}
-			onBlockerAction={live.retry}
-			onDeviceStateChange={setControls}
-			joining={joining}
-			/* No curtain over a wait: the person watches this page until let in. */
-			closing={isSharedCall || knocks ? null : 'call'}
-			waiting={waiting}
-			onStopWaiting={stopWaiting}
-			turnedDown={notLetIn === 'declined'}
-			waitEnded={notLetIn === 'ended'}
-			consent={{ html: isSharedCall ? consent.html : '', department }}
-			signedIn={hasAccount}
-			loginLink={
-				isSharedCall && !signedIn ? (
-					<a href={loginPathForDirectLink(token)}>
-						{t('directLink.entry.haveAccount')}
-					</a>
-				) : undefined
-			}
-			onJoin={handleJoin}
-			hidePassword={Boolean(
-				accountContext.temporaryAccount &&
-					accountContext.hidePasswordField
-			)}
-			prefillPassword={Boolean(accountContext.temporaryAccount)}
-			askPostcode={!signedIn && asksDirectLinkPostcode(accountContext)}
-			accountChoice={
-				guestChooses
-					? {
-							temporary: temporaryChosen,
-							onToggle: () =>
-								setTemporaryChosen((value) => !value)
-						}
-					: undefined
-			}
-			usernameEditable={isAskerDisplayNameTypingAllowed(
-				tenant?.settings,
-				'AGENCY_COUNSELLING'
-			)}
-		/>
+		<>
+			<M3SnackbarHost stack={errors} />
+			<CallEntryRoom
+				modality={modality}
+				initialIdentity={own?.identity}
+				initialUsername={own?.username}
+				devices={live.devices}
+				stream={live.stream}
+				micLevel={live.micLevel}
+				blocker={live.blocker}
+				cameraAvailable={!live.cameraMissing}
+				onCameraRetry={live.retry}
+				onBlockerAction={live.retry}
+				onDeviceStateChange={setControls}
+				joining={joining}
+				/* No curtain over a wait: the person watches this page until let in. */
+				closing={isSharedCall || knocks ? null : 'call'}
+				waiting={waiting}
+				onStopWaiting={stopWaiting}
+				turnedDown={notLetIn === 'declined'}
+				waitEnded={notLetIn === 'ended'}
+				consent={{ html: isSharedCall ? consent.html : '', department }}
+				/* The identity is fixed once created. Only the form skips setup,
+			   handleJoin still requires a successful login before admission. */
+				signedIn={hasAccount || !!loginRetry}
+				loginLink={
+					isSharedCall && !signedIn ? (
+						<a href={loginPathForDirectLink(token)}>
+							{t('directLink.entry.haveAccount')}
+						</a>
+					) : undefined
+				}
+				onJoin={handleJoin}
+				hidePassword={Boolean(
+					accountContext.temporaryAccount &&
+						accountContext.hidePasswordField
+				)}
+				prefillPassword={Boolean(accountContext.temporaryAccount)}
+				askPostcode={
+					!signedIn && asksDirectLinkPostcode(accountContext)
+				}
+				accountChoice={
+					guestChooses && !loginRetry
+						? {
+								temporary: temporaryChosen,
+								onToggle: () =>
+									setTemporaryChosen((value) => !value)
+							}
+						: undefined
+				}
+				usernameEditable={isAskerDisplayNameTypingAllowed(
+					tenant?.settings,
+					'AGENCY_COUNSELLING'
+				)}
+			/>
+		</>
 	);
 };
