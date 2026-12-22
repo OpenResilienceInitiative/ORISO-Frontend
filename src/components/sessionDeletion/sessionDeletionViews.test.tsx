@@ -1,6 +1,7 @@
 // @vitest-environment oriso-jsdom
 import * as React from 'react';
 import {
+	act,
 	cleanup,
 	fireEvent,
 	render,
@@ -143,6 +144,70 @@ describe('DeletionLockedComposerNotice', () => {
 			).disabled
 		).toBe(false);
 		appSnackbarStack.clear();
+	});
+
+	it('takes the undo away when the window ends while the chat is open', () => {
+		vi.useFakeTimers();
+		try {
+			vi.setSystemTime(new Date('2026-12-25T08:59:00Z'));
+			render(
+				<DeletionLockedComposerNotice
+					pending={{ kind: 'chat', dueAt: '2026-12-25T09:00:00Z' }}
+					viewer="seeker"
+					sessionId={7}
+					onUndone={vi.fn()}
+				/>
+			);
+			act(() => void vi.advanceTimersByTime(59_000));
+			expect(screen.queryByRole('button')).not.toBeNull();
+			act(() => void vi.advanceTimersByTime(1_000));
+			expect(screen.queryByRole('button')).toBeNull();
+		} finally {
+			vi.useRealTimers();
+		}
+	});
+
+	it('sends no undo after the window ended, even before the button is gone', () => {
+		vi.useFakeTimers();
+		try {
+			vi.setSystemTime(new Date('2026-12-25T08:59:00Z'));
+			render(
+				<DeletionLockedComposerNotice
+					pending={{ kind: 'chat', dueAt: '2026-12-25T09:00:00Z' }}
+					viewer="seeker"
+					sessionId={7}
+					onUndone={vi.fn()}
+				/>
+			);
+			// A sleeping device: the clock moved on, the timer has not run yet.
+			vi.setSystemTime(new Date('2026-12-25T10:00:00Z'));
+			fireEvent.click(screen.getByRole('button'));
+			expect(apiPutDearchive).not.toHaveBeenCalled();
+			expect(screen.queryByRole('button')).toBeNull();
+		} finally {
+			vi.useRealTimers();
+		}
+	});
+
+	it('keeps the undo for a window longer than one browser timer can wait', () => {
+		vi.useFakeTimers();
+		try {
+			vi.setSystemTime(new Date('2026-12-01T09:00:00Z'));
+			render(
+				<DeletionLockedComposerNotice
+					pending={{ kind: 'chat', dueAt: '2026-12-31T09:00:00Z' }}
+					viewer="seeker"
+					sessionId={7}
+					onUndone={vi.fn()}
+				/>
+			);
+			act(() => void vi.advanceTimersByTime(29 * 24 * 3600_000));
+			expect(screen.queryByRole('button')).not.toBeNull();
+			act(() => void vi.advanceTimersByTime(24 * 3600_000));
+			expect(screen.queryByRole('button')).toBeNull();
+		} finally {
+			vi.useRealTimers();
+		}
 	});
 
 	it('offers no undo for an account deletion', () => {

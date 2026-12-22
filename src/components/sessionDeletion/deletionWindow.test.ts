@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vite-plus/test';
+import { afterAll, beforeAll, describe, expect, it } from 'vite-plus/test';
 import {
 	deletionWindowPhrase,
 	dueAtFrom,
@@ -49,15 +49,31 @@ describe('deletionWindowPhrase', () => {
 		);
 	});
 
-	it('never shortens a window that is not whole days', () => {
+	it('names a window with part of an hour in minutes, never longer than it is', () => {
 		expect(deletionWindowPhrase(90 * 60 * 1000, translate)).toBe(
-			'sessionDeletion.window.hours {"count":2}'
+			'sessionDeletion.window.minutes {"count":90}'
+		);
+	});
+
+	it('names a window that is not whole days in hours', () => {
+		expect(deletionWindowPhrase(100 * 60 * 60 * 1000, translate)).toBe(
+			'sessionDeletion.window.hours {"count":100}'
 		);
 	});
 });
 
 describe('date formats', () => {
 	const iso = '2026-12-25T09:00:00Z';
+	// The formatters use the reader's zone; the expected day must not depend
+	// on the zone of the runner.
+	const runnerZone = process.env.TZ;
+	beforeAll(() => {
+		process.env.TZ = 'Europe/Berlin';
+	});
+	afterAll(() => {
+		if (runnerZone === undefined) delete process.env.TZ;
+		else process.env.TZ = runnerZone;
+	});
 
 	it('formats the end of the window with date and time', () => {
 		const text = formatDeletionDueAt(iso, 'de@informal', translate);

@@ -230,7 +230,10 @@ export const DeleteAccount = () => {
 			)}
 			{isOpen && deletion && (
 				<M3Dialog
-					onClose={toHome}
+					// Escape, backdrop or swipe must not lose the retry.
+					onClose={() => {
+						if (!cleanupIncomplete) toHome();
+					}}
 					closable={false}
 					bottomSheet={phone}
 					icon={

@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { apiPutDearchive } from '../../api/apiPutDearchive';
 import { FETCH_ERRORS } from '../../api/fetchData';
@@ -10,6 +10,25 @@ import { formatDeletionDay } from './deletionWindow';
 import { canUndoDeletion, PendingDeletion } from './pendingDeletion';
 
 export const UNDO_DELETION_FAILED_ID = 'session-deletion-undo-failed';
+
+/** The longest delay a browser timer takes; above it fires at once. */
+const MAX_TIMER_MS = 2 ** 31 - 1;
+
+/** The current time, renewed when `iso` is reached, so the end shows itself. */
+const useNowUntil = (iso: string | null) => {
+	const [now, setNow] = useState(() => Date.now());
+	useEffect(() => {
+		const end = iso ? Date.parse(iso) : NaN;
+		if (!(end > now)) return undefined;
+		const left = Math.max(0, end - Date.now());
+		const timer = window.setTimeout(
+			() => setNow(Date.now()),
+			Math.min(left, MAX_TIMER_MS)
+		);
+		return () => window.clearTimeout(timer);
+	}, [iso, now]);
+	return [now, () => setNow(Date.now())] as const;
+};
 
 export interface DeletionLockedComposerNoticeProps {
 	pending: PendingDeletion;
@@ -34,15 +53,21 @@ export const DeletionLockedComposerNotice = ({
 }: DeletionLockedComposerNoticeProps) => {
 	const { t: translate, i18n } = useTranslation();
 	const [busy, setBusy] = useState(false);
+	const [now, checkTime] = useNowUntil(pending.dueAt);
 	const day = formatDeletionDay(pending.dueAt, i18n.language);
 	const canUndo =
 		viewer === 'seeker' &&
-		canUndoDeletion(pending) &&
+		canUndoDeletion(pending, now) &&
 		Boolean(sessionId) &&
 		Boolean(onUndone);
 
 	const undo = () => {
 		if (!sessionId || !onUndone || busy) return;
+		// The timer sleeps with the device; the server would refuse by now.
+		if (!canUndoDeletion(pending)) {
+			checkTime();
+			return;
+		}
 		setBusy(true);
 		appSnackbarStack.dismiss(UNDO_DELETION_FAILED_ID);
 		apiPutDearchive(sessionId, [FETCH_ERRORS.CATCH_ALL_EXCEPT_UNAUTHORIZED])

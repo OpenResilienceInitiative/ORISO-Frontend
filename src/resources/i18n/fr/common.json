@@ -10009,7 +10009,7 @@
 			"listNoteUnknown": "Supprimé, encore lisible"
 		},
 		"seeker": {
-			"listNote": "Supprimé le {{day}}",
+			"listNote": "Sera supprimé le {{day}}",
 			"listNoteUnknown": "Suppression en cours",
 			"lockedNotice": "Vous avez supprimé ce chat. Il sera définitivement effacé le {{day}}.",
 			"lockedNoticeUnknown": "Vous avez supprimé ce chat. Il sera définitivement effacé à la fin du délai de suppression.",

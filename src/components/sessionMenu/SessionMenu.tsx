@@ -811,9 +811,18 @@ export const SessionMenu = (props: SessionMenuProps) => {
 		!!hasUserAuthority(AUTHORITIES.ASKER_DEFAULT, userData) &&
 			!hasUserAuthority(AUTHORITIES.CONSULTANT_DEFAULT, userData)
 	);
-	const [deleteChatState, setDeleteChatState] = useState<
-		'closed' | 'open' | 'busy'
-	>('closed');
+	// The chat the delete dialog was opened for. The menu stays mounted when the
+	// open chat changes; the question then goes, so it never hits another chat.
+	const [deleteChat, setDeleteChat] = useState<{
+		sessionId: number;
+		busy: boolean;
+	} | null>(null);
+	const activeSessionId = activeSession.item?.id;
+	useEffect(() => {
+		setDeleteChat((current) =>
+			current?.sessionId === activeSessionId ? current : null
+		);
+	}, [activeSessionId]);
 
 	if (redirectToSessionsList) {
 		mobileListView();
@@ -867,9 +876,11 @@ export const SessionMenu = (props: SessionMenuProps) => {
 	// Frank, 11 Dec 2026: an ended or archived live chat is read-only; no
 	// call goes into it (side rooms have their own controls).
 	const isEndedLiveChat = isReadOnlyLiveChat(activeSession);
+	// FE#2974: neither into a chat that waits for its deletion.
 	const hasVideoCallFeatures = () =>
 		!isRejectedCase &&
 		!isEndedLiveChat &&
+		!pendingDeletion &&
 		hasUserAuthority(AUTHORITIES.CONSULTANT_DEFAULT, userData) &&
 		(activeSession.isSession || activeSession.isGroup) && // 🎯 Enable for both 1-on-1 AND group chats
 		type !== SESSION_LIST_TYPES.ENQUIRY &&
@@ -891,6 +902,7 @@ export const SessionMenu = (props: SessionMenuProps) => {
 	const askerCallInfoShown =
 		sessionMenuOwnsCallControls(activeSession.isGroup) &&
 		!isLoadingTenantSettings &&
+		!pendingDeletion &&
 		canAskerSeeCallInfo({
 			isAsker: !!hasUserAuthority(AUTHORITIES.ASKER_DEFAULT, userData),
 			isConsultant: !!hasUserAuthority(
@@ -922,19 +934,25 @@ export const SessionMenu = (props: SessionMenuProps) => {
 		!pendingDeletion &&
 		activeSession.item?.id !== undefined;
 	const handleDeleteChat = () => {
-		const sessionId = activeSession.item?.id;
-		if (sessionId === undefined || deleteChatState === 'busy') return;
-		setDeleteChatState('busy');
+		if (!deleteChat || deleteChat.busy) return;
+		const { sessionId } = deleteChat;
+		if (sessionId !== activeSessionId) return;
+		// Only this chat's dialog; another may be open by the time it is done.
+		const close = () =>
+			setDeleteChat((current) =>
+				current?.sessionId === sessionId ? null : current
+			);
+		setDeleteChat({ sessionId, busy: true });
 		appSnackbarStack.dismiss(DELETE_CHAT_FAILED_ID);
 		apiDeleteSessionAndUser(sessionId)
 			.then(() => {
-				setDeleteChatState('closed');
+				close();
 				// The chat comes back read-only, with its deletion date and the undo.
 				reloadActiveSession?.();
 			})
 			.catch(() => {
 				// #2322: the app's error pop-up, not a line in the dialog.
-				setDeleteChatState('closed');
+				close();
 				appSnackbarStack.enqueue(
 					errorSnackbarEntry({
 						id: DELETE_CHAT_FAILED_ID,
@@ -955,7 +973,7 @@ export const SessionMenu = (props: SessionMenuProps) => {
 
 	const handleStartVideoCall = async (isVideoActivated: boolean = false) => {
 		setOfferedCall(null);
-		if (isRejectedCase || isEndedLiveChat) return;
+		if (isRejectedCase || isEndedLiveChat || pendingDeletion) return;
 		// The trigger lives in `call/startRoomCall.ts` because the side room needs
 		// the same steps against a different Matrix room. One implementation
 		// serves both callers.
@@ -1651,7 +1669,12 @@ export const SessionMenu = (props: SessionMenuProps) => {
 										className="sessionMenu__item chatMenuDropdown__item"
 										onClick={() => {
 											closeMenu();
-											setDeleteChatState('open');
+											if (activeSessionId === undefined)
+												return;
+											setDeleteChat({
+												sessionId: activeSessionId,
+												busy: false
+											});
 										}}
 										data-cy="session-menu-delete-chat"
 									>
@@ -2004,15 +2027,18 @@ export const SessionMenu = (props: SessionMenuProps) => {
 				onClose={() => setRestoreRefusal(null)}
 			/>
 			<DeleteChatDialog
-				open={deleteChatState !== 'closed'}
+				open={
+					deleteChat !== null &&
+					deleteChat.sessionId === activeSessionId
+				}
 				windowMs={
 					activeSession.item?.conversationType === 'SELF_HELP'
 						? deletionWindows.groupChat
 						: deletionWindows.session
 				}
-				busy={deleteChatState === 'busy'}
+				busy={deleteChat?.busy}
 				onConfirm={handleDeleteChat}
-				onCancel={() => setDeleteChatState('closed')}
+				onCancel={() => setDeleteChat(null)}
 			/>
 			<NotificationConfigDialog
 				open={notifConfigOpen}

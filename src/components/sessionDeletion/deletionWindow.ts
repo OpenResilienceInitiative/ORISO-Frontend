@@ -2,8 +2,9 @@
  * ORISO-Frontend#2974, ADR-049 D1: how long a deleted chat or account stays
  * readable, and how ORISO says so. The window is configured on the server
  * (1 minute to 30 days); the text names it the way it is set: under an hour
- * "in 1 Minute" / "in 5 Minuten", otherwise "nach 48 Stunden" or
- * "nach 14 Tagen" (text sheet, rule 2).
+ * or with part of an hour "in 1 Minute" / "in 90 Minuten", otherwise
+ * "nach 48 Stunden" or "nach 14 Tagen" (text sheet, rule 2). It never
+ * promises more time than the server gives.
  */
 
 type Translate = (
@@ -47,7 +48,7 @@ export const deletionWindowPhrase = (
 	windowMs: number,
 	translate: Translate
 ): string => {
-	if (windowMs < HOUR_MS) {
+	if (windowMs % HOUR_MS !== 0) {
 		const count = Math.max(1, Math.ceil(windowMs / MINUTE_MS));
 		return translate('sessionDeletion.window.minutes', { count });
 	}
@@ -57,7 +58,7 @@ export const deletionWindowPhrase = (
 		});
 	}
 	return translate('sessionDeletion.window.hours', {
-		count: Math.ceil(windowMs / HOUR_MS)
+		count: windowMs / HOUR_MS
 	});
 };
 

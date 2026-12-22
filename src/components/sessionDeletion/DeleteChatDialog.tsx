@@ -18,7 +18,8 @@ export interface DeleteChatDialogProps {
  * ORISO-Frontend#2974, ADR-049 D1/D3: a registered advice seeker deletes one
  * chat from the chat menu. No password: the chat waits in the archive for
  * the window and the advice seeker can undo it until then. A failure closes
- * the dialog and is reported with the app's error pop-up (#2322).
+ * the dialog and is reported with the app's error pop-up (#2322). While the
+ * request runs the dialog stays, so nobody sends it twice.
  */
 export const DeleteChatDialog = ({
 	open,
@@ -34,9 +35,12 @@ export const DeleteChatDialog = ({
 		windowMs === null
 			? translate('sessionDeletion.unknownWindow')
 			: deletionWindowPhrase(windowMs, translate);
+	const cancel = () => {
+		if (!busy) onCancel();
+	};
 	return (
 		<M3Dialog
-			onClose={onCancel}
+			onClose={cancel}
 			closeLabel={translate('app.close')}
 			bottomSheet={phone}
 			icon={<TrashIcon aria-hidden="true" focusable="false" />}
@@ -47,7 +51,8 @@ export const DeleteChatDialog = ({
 			actions={[
 				{
 					label: translate('sessionDeletion.deleteChat.cancel'),
-					onClick: onCancel,
+					onClick: cancel,
+					disabled: busy,
 					testId: 'delete-chat-cancel'
 				},
 				{

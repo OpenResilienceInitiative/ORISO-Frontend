@@ -123,11 +123,13 @@ const Menu = ({
 	callsInMenu = false,
 	userData = counsellor,
 	status = 2,
+	deletionDueAt,
 	onCreateAppointment
 }: {
 	callsInMenu?: boolean;
 	userData?: object;
 	status?: number;
+	deletionDueAt?: string;
 	onCreateAppointment?: () => void;
 }) => (
 	<MemoryRouter>
@@ -145,7 +147,11 @@ const Menu = ({
 						{
 							activeSession: {
 								...activeSession,
-								item: { ...activeSession.item, status }
+								item: {
+									...activeSession.item,
+									status,
+									deletionDueAt
+								}
 							},
 							reloadActiveSession: vi.fn()
 						} as any
@@ -214,6 +220,22 @@ const HEADER = {
 } as const;
 const headerButton = (kind: 'video' | 'audio') =>
 	document.querySelector<HTMLElement>(`[data-cy="${HEADER[kind]}"]`);
+
+describe('SessionMenu call buttons while a deletion is pending (FE#2974)', () => {
+	it.each([
+		['counsellor', counsellor],
+		['advice seeker', asker]
+	] as const)('offers the %s no call in the read-only chat', (_who, user) => {
+		const view = render(<Menu userData={user} />);
+		expect(headerButton('video')).not.toBeNull();
+		expect(headerButton('audio')).not.toBeNull();
+		view.rerender(
+			<Menu userData={user} deletionDueAt="2026-12-25T09:00:00Z" />
+		);
+		expect(headerButton('video')).toBeNull();
+		expect(headerButton('audio')).toBeNull();
+	});
+});
 
 describe('SessionMenu call buttons for an advice seeker', () => {
 	it.each(['video', 'audio'] as const)(

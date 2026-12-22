@@ -221,6 +221,30 @@ describe('DeleteAccount', () => {
 		).toBe(false);
 	});
 
+	it('stays on the result while the local cleanup is incomplete, so the retry is not lost', async () => {
+		calls.cleanup.mockReset();
+		calls.cleanup.mockResolvedValueOnce(false).mockResolvedValueOnce(true);
+		confirmDeletion();
+		const retry = await screen.findByRole('button', {
+			name: 'deleteAccount.successOverlay.retryCleanup'
+		});
+		const dialog = screen.getByTestId('delete-account-done-dialog');
+
+		fireEvent.keyDown(dialog, { key: 'Escape' });
+		expect(calls.removeCookies).not.toHaveBeenCalled();
+
+		fireEvent.click(retry);
+		await waitFor(() =>
+			expect(
+				screen.queryByText(
+					'deleteAccount.successOverlay.cleanupIncomplete'
+				)
+			).toBeNull()
+		);
+		fireEvent.keyDown(dialog, { key: 'Escape' });
+		expect(calls.removeCookies).toHaveBeenCalledOnce();
+	});
+
 	it('retains password validation and waits for the server before cleanup', async () => {
 		calls.deleteAccount.mockRejectedValueOnce(new Error('BAD_REQUEST'));
 		confirmDeletion();

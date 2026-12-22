@@ -2,7 +2,7 @@ import { endpoints } from '../resources/scripts/endpoints';
 import { fetchData, FETCH_ERRORS, FETCH_METHODS } from './fetchData';
 
 /**
- * ADR-049 D1 (UserService): the read windows `DELETE /users/sessions/{id}`
+ * ADR-049 D1 (UserService#1941): the read windows `DELETE /users/sessions/{id}`
  * applies, as ISO-8601 durations: `sessionReadWindow` for 1:1 counselling,
  * `groupChatReadWindow` for SELF_HELP.
  */

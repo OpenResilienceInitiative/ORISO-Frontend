@@ -210,15 +210,15 @@ import { ListCard, listCardClassName } from '../sessionsList/ListCard';
 
 /**
  * A control inside the card keeps its clicks and keys: the card itself opens
- * the room, the control (an appointment button) must not do that twice.
+ * the room, the control (an appointment button, a dialog) must not do that twice.
  */
 const CardOwnControls = ({
 	className,
 	dataCy,
 	children
 }: {
-	className: string;
-	dataCy: string;
+	className?: string;
+	dataCy?: string;
 	children: React.ReactNode;
 }) => (
 	<div
@@ -2791,10 +2791,16 @@ export const SessionListItemComponent = ({
 					handleOverlay={handleOverlayAction}
 				/>
 			)}
-			<RestoreRefusedDialog
-				reason={restoreRefusal}
-				onClose={() => setRestoreRefusal(null)}
-			/>
+			{/* React passes a dialog's events to the card although it is drawn
+			    outside of it; closing it must not open the chat. */}
+			{restoreRefusal && (
+				<CardOwnControls>
+					<RestoreRefusedDialog
+						reason={restoreRefusal}
+						onClose={() => setRestoreRefusal(null)}
+					/>
+				</CardOwnControls>
+			)}
 			{legalModal && (
 				<LegalLinkModal
 					title={legalModal.title}

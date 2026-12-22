@@ -7,6 +7,7 @@
  */
 import * as React from 'react';
 import {
+	act,
 	cleanup,
 	fireEvent,
 	render,
@@ -332,6 +333,75 @@ describe('SessionMenu: a registered advice seeker deletes a chat (FE#2974)', () 
 		expect(screen.queryByTestId('delete-chat-dialog')).toBeNull();
 		expect(reload).not.toHaveBeenCalled();
 		appSnackbarStack.clear();
+	});
+
+	it('never deletes another chat than the one the dialog was opened for', async () => {
+		vi.mocked(apiDeleteSessionAndUser).mockResolvedValue(undefined);
+		const view = render(<Menu userData={seeker} />);
+		fireEvent.click(entry('sessionDeletion.deleteChat.menu'));
+		await screen.findByTestId('delete-chat-dialog');
+
+		const other = {
+			...baseSession,
+			item: { ...baseSession.item, id: 8 }
+		};
+		view.rerender(<Menu userData={seeker} session={other} />);
+		await waitFor(() =>
+			expect(screen.queryByTestId('delete-chat-dialog')).toBeNull()
+		);
+
+		// Back in the first chat, the old question does not come up again.
+		view.rerender(<Menu userData={seeker} />);
+		expect(screen.queryByTestId('delete-chat-dialog')).toBeNull();
+		expect(apiDeleteSessionAndUser).not.toHaveBeenCalled();
+	});
+
+	it('a finished deletion leaves the dialog of another chat open', async () => {
+		let finish!: () => void;
+		vi.mocked(apiDeleteSessionAndUser).mockReturnValueOnce(
+			new Promise<void>((resolve) => {
+				finish = resolve;
+			}) as any
+		);
+		const view = render(<Menu userData={seeker} />);
+		fireEvent.click(entry('sessionDeletion.deleteChat.menu'));
+		fireEvent.click(await screen.findByTestId('delete-chat-confirm'));
+
+		const other = {
+			...baseSession,
+			item: { ...baseSession.item, id: 8 }
+		};
+		view.rerender(<Menu userData={seeker} session={other} />);
+		fireEvent.click(entry('sessionDeletion.deleteChat.menu'));
+		await screen.findByTestId('delete-chat-dialog');
+		await act(async () => finish());
+		expect(screen.getByTestId('delete-chat-dialog')).toBeTruthy();
+	});
+
+	it('stays open and sends one request while the deletion runs', async () => {
+		let finish!: () => void;
+		vi.mocked(apiDeleteSessionAndUser).mockReturnValueOnce(
+			new Promise<void>((resolve) => {
+				finish = resolve;
+			}) as any
+		);
+		render(<Menu userData={seeker} />);
+		fireEvent.click(entry('sessionDeletion.deleteChat.menu'));
+		fireEvent.click(await screen.findByTestId('delete-chat-confirm'));
+
+		fireEvent.click(screen.getByTestId('delete-chat-cancel'));
+		fireEvent.click(screen.getByTestId('m3-dialog-close'));
+		fireEvent.keyDown(screen.getByTestId('delete-chat-dialog'), {
+			key: 'Escape'
+		});
+		fireEvent.click(screen.getByTestId('delete-chat-confirm'));
+		expect(screen.getByTestId('delete-chat-dialog')).toBeTruthy();
+		expect(apiDeleteSessionAndUser).toHaveBeenCalledOnce();
+
+		await act(async () => finish());
+		await waitFor(() =>
+			expect(screen.queryByTestId('delete-chat-dialog')).toBeNull()
+		);
 	});
 
 	it('offers no chat deletion to the counsellor, for a deleted chat or a group', () => {
