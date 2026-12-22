@@ -155,7 +155,6 @@ import { ReactComponent as RecommendIcon } from '../../resources/img/icons/arrow
 import { ReactComponent as EndDuplicateIcon } from '../../resources/img/icons/close-circle.svg';
 import { apiPutEndTopicDuplicate } from '../../api/apiFurtherCounselling';
 import { FETCH_ERRORS } from '../../api/fetchData';
-import { apiDeleteSessionAndUser } from '../../api/apiDeleteSessionAndUser';
 import { pendingDeletionOf } from '../sessionDeletion/pendingDeletion';
 import {
 	RestoreRefusal,
@@ -163,6 +162,10 @@ import {
 } from '../sessionDeletion/restoreRefusal';
 import { RestoreRefusedDialog } from '../sessionDeletion/RestoreRefusedDialog';
 import { DeleteChatDialog } from '../sessionDeletion/DeleteChatDialog';
+import {
+	runningChatDeletion,
+	startChatDeletion
+} from '../sessionDeletion/runningChatDeletions';
 import { useSeekerDeletionWindows } from '../sessionDeletion/useDeletionWindows';
 import { ReactComponent as DeleteChatIcon } from '../../resources/img/icons/trash.svg';
 import { errorSnackbarEntry } from '../m3Snackbar/errorSnackbarEntry';
@@ -813,16 +816,42 @@ export const SessionMenu = (props: SessionMenuProps) => {
 	);
 	// The chat the delete dialog was opened for. The menu stays mounted when the
 	// open chat changes; the question then goes, so it never hits another chat.
-	const [deleteChat, setDeleteChat] = useState<{
-		sessionId: number;
-		busy: boolean;
-	} | null>(null);
+	const [deleteChatId, setDeleteChatId] = useState<number | null>(null);
+	// The open chat's running deletion, also one started before leaving the chat.
+	const [chatDeletion, setChatDeletion] = useState<Promise<void> | null>(
+		null
+	);
 	const activeSessionId = activeSession.item?.id;
 	useEffect(() => {
-		setDeleteChat((current) =>
-			current?.sessionId === activeSessionId ? current : null
+		setDeleteChatId((current) =>
+			current === activeSessionId ? current : null
 		);
+		setChatDeletion(runningChatDeletion(activeSessionId) ?? null);
 	}, [activeSessionId]);
+	useEffect(() => {
+		if (!chatDeletion) return;
+		// `reloadActiveSession` loads the chat it was made for, so it must not
+		// run any more once another chat is open.
+		let chatIsOpen = true;
+		const finish = () => {
+			setDeleteChatId(null);
+			setChatDeletion(null);
+		};
+		chatDeletion.then(
+			() => {
+				if (!chatIsOpen) return;
+				finish();
+				// The chat comes back read-only, with its deletion date and the undo.
+				reloadActiveSession?.();
+			},
+			() => {
+				if (chatIsOpen) finish();
+			}
+		);
+		return () => {
+			chatIsOpen = false;
+		};
+	}, [chatDeletion, reloadActiveSession]);
 
 	if (redirectToSessionsList) {
 		mobileListView();
@@ -934,38 +963,22 @@ export const SessionMenu = (props: SessionMenuProps) => {
 		!pendingDeletion &&
 		activeSession.item?.id !== undefined;
 	const handleDeleteChat = () => {
-		if (!deleteChat || deleteChat.busy) return;
-		const { sessionId } = deleteChat;
-		if (sessionId !== activeSessionId) return;
-		// Only this chat's dialog; another may be open by the time it is done.
-		const close = () =>
-			setDeleteChat((current) =>
-				current?.sessionId === sessionId ? null : current
-			);
-		setDeleteChat({ sessionId, busy: true });
+		if (deleteChatId === null || deleteChatId !== activeSessionId) return;
+		if (chatDeletion || runningChatDeletion(deleteChatId)) return;
 		appSnackbarStack.dismiss(DELETE_CHAT_FAILED_ID);
-		apiDeleteSessionAndUser(sessionId)
-			.then(() => {
-				close();
-				// The chat comes back read-only, with its deletion date and the undo.
-				reloadActiveSession?.();
-			})
-			.catch(() => {
-				// #2322: the app's error pop-up, not a line in the dialog.
-				close();
-				appSnackbarStack.enqueue(
-					errorSnackbarEntry({
-						id: DELETE_CHAT_FAILED_ID,
-						title: translate(
-							'sessionDeletion.deleteChat.failedTitle'
-						),
-						text: translate(
-							'sessionDeletion.deleteChat.failedText'
-						),
-						t: translate
-					})
-				);
-			});
+		const request = startChatDeletion(deleteChatId);
+		setChatDeletion(request);
+		request.catch(() => {
+			// #2322: the app's error pop-up, not a line in the dialog.
+			appSnackbarStack.enqueue(
+				errorSnackbarEntry({
+					id: DELETE_CHAT_FAILED_ID,
+					title: translate('sessionDeletion.deleteChat.failedTitle'),
+					text: translate('sessionDeletion.deleteChat.failedText'),
+					t: translate
+				})
+			);
+		});
 	};
 	const callButtonsShown = callControlsShown || askerCallInfoShown;
 	const videoButtonShown = callButtonsShown && isVideoCallsEnabled;
@@ -1669,12 +1682,9 @@ export const SessionMenu = (props: SessionMenuProps) => {
 										className="sessionMenu__item chatMenuDropdown__item"
 										onClick={() => {
 											closeMenu();
-											if (activeSessionId === undefined)
-												return;
-											setDeleteChat({
-												sessionId: activeSessionId,
-												busy: false
-											});
+											setDeleteChatId(
+												activeSessionId ?? null
+											);
 										}}
 										data-cy="session-menu-delete-chat"
 									>
@@ -2027,18 +2037,15 @@ export const SessionMenu = (props: SessionMenuProps) => {
 				onClose={() => setRestoreRefusal(null)}
 			/>
 			<DeleteChatDialog
-				open={
-					deleteChat !== null &&
-					deleteChat.sessionId === activeSessionId
-				}
+				open={deleteChatId !== null && deleteChatId === activeSessionId}
 				windowMs={
 					activeSession.item?.conversationType === 'SELF_HELP'
 						? deletionWindows.groupChat
 						: deletionWindows.session
 				}
-				busy={deleteChat?.busy}
+				busy={chatDeletion !== null}
 				onConfirm={handleDeleteChat}
-				onCancel={() => setDeleteChat(null)}
+				onCancel={() => setDeleteChatId(null)}
 			/>
 			<NotificationConfigDialog
 				open={notifConfigOpen}
