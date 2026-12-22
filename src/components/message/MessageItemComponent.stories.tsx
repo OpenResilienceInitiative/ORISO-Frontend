@@ -2723,9 +2723,12 @@ export const InitialAcceptanceWithScopedPreference: Story = {
 				name: 'Ja, jedes Mal fragen'
 			})
 		);
-		await expect(
-			await canvas.findByText('Sie werden jetzt immer vorher gefragt')
-		).toBeVisible();
+		// The confirm dialog is still leaving when the saved text arrives.
+		await waitFor(() =>
+			expect(
+				canvas.getByText('Sie werden jetzt immer vorher gefragt')
+			).toBeVisible()
+		);
 		await expect(canvas.getByRole('switch')).not.toBeChecked();
 		await expect(
 			canvasElement.querySelectorAll(
