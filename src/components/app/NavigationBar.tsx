@@ -33,6 +33,7 @@ import { mobileListView } from './navigationHandler';
 import MoreHorizIcon from '@mui/icons-material/MoreHoriz';
 import { M3Dialog } from '../m3Dialog/M3Dialog';
 import './mobileNavigation.scss';
+import { BuildIdentityLabel } from './BuildIdentity';
 import {
 	displayEntryInMobileBar,
 	mobileBarItems,
@@ -1224,6 +1225,13 @@ export const NavigationBar = ({
 							</>
 						)}
 					</div>
+					{/* Always in view after login on a wide screen, at the foot
+					    of "Mehr" on a phone: screenshots name the build
+					    (ORISO-Frontend#3023). Plain text, never a nav target. */}
+					<BuildIdentityLabel
+						className="navigation__buildIdentity"
+						testId="navigation-build-identity"
+					/>
 				</NavGroup>
 				{!fromL &&
 					displayEntryInMobileBar(isConsultant) &&
