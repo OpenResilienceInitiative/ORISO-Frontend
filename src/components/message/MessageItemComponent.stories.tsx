@@ -2711,6 +2711,27 @@ export const InitialAcceptanceWithScopedPreference: Story = {
 					acceptedAt: '2026-10-09T10:20:00Z'
 				}
 			})
+	},
+	// FE#2400: the switch sits in the notice itself and confirms in place.
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		const control = await canvas.findByRole('switch');
+		await expect(control).toBeChecked();
+		await userEvent.click(control);
+		await userEvent.click(
+			await within(document.body).findByRole('button', {
+				name: 'Ja, jedes Mal fragen'
+			})
+		);
+		await expect(
+			await canvas.findByText('Sie werden jetzt immer vorher gefragt')
+		).toBeVisible();
+		await expect(canvas.getByRole('switch')).not.toBeChecked();
+		await expect(
+			canvasElement.querySelectorAll(
+				'.messageItem__message--systemNotification'
+			)
+		).toHaveLength(1);
 	}
 };
 
