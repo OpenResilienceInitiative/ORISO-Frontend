@@ -200,7 +200,8 @@ export const Registration = () => {
 		availableSteps,
 		registrationConsultingType,
 		hasRegistrationDataError,
-		retryRegistrationData
+		retryRegistrationData,
+		linkForcedTopicId
 	} = useContext(RegistrationContext);
 	const { consultant: preselectedConsultant, agency: urlParamsAgency } =
 		useContext(UrlParamsContext);
@@ -603,7 +604,12 @@ export const Registration = () => {
 				zipcode: mergedRegistrationData.zipcode,
 				isValidZipcode: (zipcode) =>
 					REGISTRATION_DATA_VALIDATION.zipcode.validation(zipcode),
-				onClearTopic: onClearSelection,
+				// The topic an `aid` link forces cannot be removed (FE#2926).
+				onClearTopic:
+					linkForcedTopicId != null &&
+					selectedTopic?.id === linkForcedTopicId
+						? undefined
+						: onClearSelection,
 				onClearZipcode: onClearPostcodeSelection,
 				deleteAriaLabel: (label) =>
 					t('registration.selection.remove', { label })
@@ -612,6 +618,8 @@ export const Registration = () => {
 			mergedRegistrationData.zipcode,
 			onClearPostcodeSelection,
 			onClearSelection,
+			linkForcedTopicId,
+			selectedTopic?.id,
 			selectedAgency?.name,
 			selectedTopicIcon,
 			selectedTopicLabel,

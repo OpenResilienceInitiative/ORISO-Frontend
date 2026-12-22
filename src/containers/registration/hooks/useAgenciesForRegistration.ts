@@ -1,7 +1,6 @@
 import unionBy from 'lodash/unionBy';
 import { useContext, useEffect, useMemo, useState } from 'react';
 import { apiAgencySelection } from '../../../api';
-import { useTenant } from '../../../globalState';
 import {
 	AgencyDataInterface,
 	ConsultingTypeInterface,
@@ -26,7 +25,6 @@ export const useAgenciesForRegistration = ({
 	agencies: AgencyDataInterface[];
 	consultingTypes: ConsultingTypeInterface[];
 } => {
-	const tenantData = useTenant();
 	const settings = useAppConfig();
 
 	const {
@@ -51,13 +49,8 @@ export const useAgenciesForRegistration = ({
 		consultingType?.registration ||
 		settings.registration.consultingTypeDefaults;
 
-	const topicsEnabledAndUnSelected = useMemo(
-		() =>
-			tenantData?.settings?.featureTopicsEnabled &&
-			tenantData?.settings?.topicsInRegistrationEnabled &&
-			topic?.id === undefined,
-		[tenantData?.settings, topic?.id]
-	);
+	// Topics are always on (Frank, 11 Dec 2026, FE#2926): no tenant switch.
+	const topicsEnabledAndUnSelected = topic?.id === undefined;
 
 	const allAgencies = useMemo(() => {
 		// As long as no consulting type or topic is selected we can't show any agencies
