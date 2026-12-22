@@ -80,7 +80,7 @@ const assertCommon = ({ headers }, label) => {
 const assertSameOriginOnly = (response, label) => {
 	assert.equal(
 		response.headers['content-security-policy'],
-		"frame-ancestors 'self'",
+		"base-uri 'self'; object-src 'none'; script-src-attr 'none'; frame-ancestors 'self'",
 		label
 	);
 	assert.equal(response.headers['x-frame-options'], 'SAMEORIGIN', label);
@@ -126,7 +126,7 @@ test('only the theme preview accepts the configured origins', async (t) => {
 		const response = await server.send(url);
 		assert.equal(
 			response.headers['content-security-policy'],
-			`frame-ancestors 'self' ${ADMIN} http://localhost:9000`,
+			`base-uri 'self'; object-src 'none'; script-src-attr 'none'; frame-ancestors 'self' ${ADMIN} http://localhost:9000`,
 			url
 		);
 		assert.equal(response.headers['x-frame-options'], undefined, url);
@@ -147,7 +147,7 @@ test('only the theme preview accepts the configured origins', async (t) => {
 		// Express may answer an odd path with its own, stricter error page.
 		assert.match(
 			headers['content-security-policy'],
-			/^(frame-ancestors 'self'|default-src 'none')$/,
+			/^(base-uri 'self'; object-src 'none'; script-src-attr 'none'; frame-ancestors 'self'|default-src 'none')$/,
 			url
 		);
 		assert.equal(headers['x-frame-options'], 'SAMEORIGIN', url);
@@ -181,6 +181,6 @@ test('one bad value does not remove the good ones', async (t) => {
 	const { headers } = await server.send('/theme-demo');
 	assert.equal(
 		headers['content-security-policy'],
-		`frame-ancestors 'self' ${ADMIN}`
+		`base-uri 'self'; object-src 'none'; script-src-attr 'none'; frame-ancestors 'self' ${ADMIN}`
 	);
 });
