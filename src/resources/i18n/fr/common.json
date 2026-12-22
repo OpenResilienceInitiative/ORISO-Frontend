@@ -1633,55 +1633,9 @@
 		"openInNewTab": "Ouvrir dans un nouvel onglet",
 		"safari": "Safari",
 		"videoCall": {
-			"asker": {
-				"headline": "Appel vidéo",
-				"intro": "Pour pouvoir participer à des appels vidéo, vous devez vous connecter via l'un des navigateurs pris en charge. Les conseils par chat continuent de fonctionner avec Firefox.",
-				"steps": {
-					"1": {
-						"1": "Suivez le lien vers ",
-						"2": " ou ",
-						"3": " (disponible uniquement pour macOS et iOS)"
-					},
-					"2": "Téléchargez l'un des navigateurs pris en charge.",
-					"3": "Installez-le sur votre PC/ordinateur portable/tablette/smartphone.",
-					"4": {
-						"1": "Ouvrez maintenant la consultation en ligne avec ce navigateur.",
-						"2": "Ouvrez la consultation en ligne avec l'un de ces navigateurs."
-					},
-					"5": "Inscrivez-vous à la consultation en ligne.",
-					"6": "Demandez à votre conseiller(ère) de vous rappeler.",
-					"headline": {
-						"1": "Instructions pas à pas",
-						"2": "Vous avez déjà Google Chrome, Microsoft Edge ou Safari ?"
-					}
-				}
-			},
 			"banner": {
 				"content": "Veuillez utiliser un autre navigateur pour permettre les appels vidéo.",
 				"more": "En savoir plus"
-			},
-			"consultant": {
-				"headline": "Appel vidéo",
-				"intro": "Pour pouvoir effectuer un appel vidéo, vous devez vous connecter via l'un des navigateurs pris en charge. Le chat-consultation continue de fonctionner avec Firefox.",
-				"steps": {
-					"1": {
-						"1": "Suivez le lien vers ",
-						"2": " ou ",
-						"3": " (disponible uniquement pour macOS et iOS)"
-					},
-					"2": "Téléchargez l'un des navigateurs pris en charge. Pour cela, vous aurez peut-être besoin de l'aide de votre service informatique.",
-					"3": "Installez-le sur votre PC/ordinateur portable/tablette/smartphone.",
-					"4": {
-						"1": "Ouvrez maintenant la consultation en ligne avec ce navigateur.",
-						"2": "Ouvrez la consultation en ligne avec l'un de ces navigateurs."
-					},
-					"5": "Inscrivez-vous à la consultation en ligne.",
-					"6": "Lancez l'appel vidéo.",
-					"headline": {
-						"1": "Instructions pas à pas",
-						"2": "Vous avez déjà Google Chrome, Microsoft Edge ou Safari ?"
-					}
-				}
 			},
 			"elementCall": {
 				"stackLabel": "Appel vidéo chiffré dans le navigateur",
