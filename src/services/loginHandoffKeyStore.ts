@@ -135,6 +135,8 @@ export const deleteHandoffKey = async (
 	await run('readwrite', (store) => {
 		const read = store.get(id);
 		read.onsuccess = () => {
+			// SAFETY: this store contains only Entry records written above. Missing
+			// records and older records without an owner must never match.
 			const entry = read.result as Entry | undefined;
 			if (entry?.owner === owner) store.delete(id);
 		};
