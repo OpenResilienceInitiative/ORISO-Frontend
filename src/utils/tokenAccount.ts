@@ -29,12 +29,7 @@ export const sameTokenAccount = (previous: string, next: string) => {
 // A refresh rotates the JWT, while a fresh login gets a different session ID.
 export const tokenSessionScope = (token: string): string | null => {
 	const { iss, sid } = parseJwt(token) ?? {};
-	if (
-		typeof iss !== 'string' ||
-		!iss.trim() ||
-		typeof sid !== 'string' ||
-		!sid.trim()
-	) {
+	if (!isString(iss) || !iss.trim() || !isString(sid) || !sid.trim()) {
 		return null;
 	}
 	return JSON.stringify([iss, sid]);
