@@ -8483,6 +8483,17 @@
 		}
 	},
 	"counselling": {
+		"legalTexts": {
+			"blocked": {
+				"title": "Centre de conseil actuellement bloqué",
+				"text": "Ce centre de conseil est temporairement bloqué en raison d’une remise à plat juridique et de la protection des données. Il acceptera de nouvelles demandes dès qu’il aura publié ses propres textes juridiques. Choisissez un autre centre de conseil ou réessayez plus tard. Les consultations déjà commencées peuvent continuer."
+			},
+			"counsellor": {
+				"title": "Votre centre de conseil est bloqué pour les nouvelles demandes",
+				"text": "Bloqué en raison d’une remise à plat juridique et de la protection des données : {{centres}}. Les personnes en recherche de conseil reverront le centre dès que sa propre politique de confidentialité, ses mentions légales et son texte de consentement seront publiés. Contactez votre administration. Les consultations déjà commencées peuvent continuer.",
+				"partlyText": "Bloqué pour certains thèmes : {{centres}}. Des textes juridiques publiés y manquent encore."
+			}
+		},
 		"dpa": {
 			"restricted": {
 				"title": "Les nouvelles consultations sont actuellement suspendues",

@@ -109,6 +109,10 @@ export interface AgencyDataInterface {
 	id: number;
 	name: string;
 	offline: boolean;
+	/** ORISO-Frontend#3068: blocked for new counselling, own legal texts missing. */
+	legalTextsMissing?: boolean;
+	/** Topics of the centre blocked for the same reason. */
+	legallyBlockedTopicIds?: number[];
 	postcode: string;
 	street?: string;
 	houseNumber?: string;

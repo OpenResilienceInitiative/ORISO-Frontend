@@ -8483,6 +8483,17 @@
 		}
 	},
 	"counselling": {
+		"legalTexts": {
+			"blocked": {
+				"title": "Danışmanlık merkezi şu anda kapalı",
+				"text": "Bu danışmanlık merkezi, hukuk ve veri koruma alanındaki bir yenileme nedeniyle geçici olarak kapatıldı. Kendi hukuki metinlerini yayımladığında yeniden yeni başvuru kabul edecek. Lütfen başka bir danışmanlık merkezi seçin veya daha sonra tekrar deneyin. Başlamış danışmanlıklar devam eder."
+			},
+			"counsellor": {
+				"title": "Danışmanlık merkeziniz yeni başvurulara kapalı",
+				"text": "Hukuk ve veri koruma alanındaki bir yenileme nedeniyle kapalı: {{centres}}. Danışanlar merkezi ancak merkezin kendi gizlilik politikası, künyesi ve onay metni yayımlandığında yeniden görür. Lütfen yöneticinize başvurun. Başlamış danışmanlıklar devam eder.",
+				"partlyText": "Bazı konular için kapalı: {{centres}}. Orada yayımlanmış hukuki metinler hâlâ eksik."
+			}
+		},
 		"dpa": {
 			"restricted": {
 				"title": "Yeni danışmanlık şu anda başlatılamıyor",

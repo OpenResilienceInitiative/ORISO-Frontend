@@ -8477,6 +8477,17 @@
 		}
 	},
 	"counselling": {
+		"legalTexts": {
+			"blocked": {
+				"title": "Beratungsstelle derzeit gesperrt",
+				"text": "Diese Beratungsstelle ist wegen einer Umstellung bei Recht und Datenschutz vorübergehend gesperrt. Sie nimmt erst wieder neue Anfragen an, wenn sie ihre eigenen Rechtstexte veröffentlicht hat. Bitte wählen Sie eine andere Beratungsstelle oder versuchen Sie es später erneut. Bereits begonnene Beratungen laufen weiter."
+			},
+			"counsellor": {
+				"title": "Ihre Beratungsstelle ist für neue Anfragen gesperrt",
+				"text": "Wegen einer Umstellung bei Recht und Datenschutz gesperrt: {{centres}}. Ratsuchende sehen die Beratungsstelle erst wieder, wenn Datenschutzerklärung, Impressum und Einwilligungstext der Beratungsstelle veröffentlicht sind. Bitte wenden Sie sich an Ihre Administration. Bereits begonnene Beratungen laufen weiter.",
+				"partlyText": "Für einzelne Themen gesperrt: {{centres}}. Dort fehlen noch veröffentlichte Rechtstexte."
+			}
+		},
 		"dpa": {
 			"restricted": {
 				"title": "Neue Beratung derzeit gesperrt",

@@ -13,6 +13,8 @@ import {
 } from '../../globalState';
 import { useTranslation } from 'react-i18next';
 import { getCounsellingDpaNotification } from '../../utils/counsellingDpaNotification';
+import { getCounsellingDpaFailure } from '../../api/counsellingDpaFailure';
+import { reportCentreLegalBlock } from '../../utils/centreLegalBlockPopUp';
 import {
 	apiCreateGroupChat,
 	apiUpdateGroupChat,
@@ -125,6 +127,13 @@ export const useCreateChatSubmit = () => {
 				})
 				.catch((error) => {
 					if (signal.aborted) return;
+					if (
+						reportCentreLegalBlock(
+							getCounsellingDpaFailure(error),
+							translate
+						)
+					)
+						return;
 					const notice = getCounsellingDpaNotification(
 						error,
 						translate
