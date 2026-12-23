@@ -28,18 +28,32 @@ import {
 
 // vi.mock is hoisted above the imports.
 // Stands in for IndexedDB, which jsdom lacks; outlives a simulated reload.
-const { sealKeys, beforeDelete, beforeRead } = vi.hoisted(() => ({
-	sealKeys: new Map<string, { key: CryptoKey; expiresAt: number }>(),
-	beforeDelete: vi.fn<() => Promise<void>>(),
-	beforeRead: vi.fn<() => Promise<void>>()
-}));
+const { sealKeys, beforeDelete, beforeRead, beforeAdd, afterAdd } = vi.hoisted(
+	() => ({
+		sealKeys: new Map<
+			string,
+			{ key: CryptoKey; expiresAt: number; owner?: string }
+		>(),
+		beforeAdd: vi.fn<() => Promise<void>>(),
+		afterAdd: vi.fn<() => Promise<void>>(),
+		beforeDelete: vi.fn<() => Promise<void>>(),
+		beforeRead: vi.fn<() => Promise<void>>()
+	})
+);
 vi.mock('./loginHandoffKeyStore', () => ({
 	putHandoffKey: async (id: string, key: CryptoKey, expiresAt: number) =>
 		void sealKeys.set(id, { key, expiresAt }),
-	addHandoffKey: async (id: string, key: CryptoKey, expiresAt: number) => {
+	addHandoffKey: async (
+		id: string,
+		key: CryptoKey,
+		expiresAt: number,
+		owner?: string
+	) => {
+		await beforeAdd();
 		const current = sealKeys.get(id);
 		if (current && current.expiresAt > Date.now()) return false;
-		sealKeys.set(id, { key, expiresAt });
+		sealKeys.set(id, { key, expiresAt, owner });
+		await afterAdd();
 		return true;
 	},
 	readHandoffKey: async (id: string) => {
@@ -48,8 +62,9 @@ vi.mock('./loginHandoffKeyStore', () => ({
 		return entry && entry.expiresAt > Date.now() ? entry.key : null;
 	},
 	dropHandoffKey: (id: string) => void sealKeys.delete(id),
-	deleteHandoffKey: async (id: string) => {
+	deleteHandoffKey: async (id: string, owner?: string) => {
 		await beforeDelete();
+		if (owner !== undefined && owner !== sealKeys.get(id)?.owner) return;
 		sealKeys.delete(id);
 	}
 }));
@@ -63,6 +78,8 @@ describe('pendingRecoveryKeyStore (silent key-backup setup)', () => {
 		localStorage.clear();
 		resetPendingRecoveryKeyCacheForTests();
 		sealKeys.clear();
+		beforeAdd.mockReset();
+		afterAdd.mockReset();
 		beforeDelete.mockReset();
 		beforeDelete.mockResolvedValue(undefined);
 		beforeRead.mockReset();
@@ -144,6 +161,231 @@ describe('pendingRecoveryKeyStore (silent key-backup setup)', () => {
 		expect(getPendingRecoveryKey(USER)).toBe(KEY);
 	});
 
+	describe('publishing a replacement', () => {
+		const storageKey = `oriso.pendingRecoveryKey.${USER}`;
+		const slot = `pendingRecoveryKey:${USER}`;
+		const failNextWrite = () =>
+			vi
+				.spyOn(Storage.prototype, 'setItem')
+				.mockImplementationOnce(() => {
+					throw new DOMException(
+						'Storage full',
+						'QuotaExceededError'
+					);
+				});
+
+		afterEach(() => vi.restoreAllMocks());
+
+		it('keeps the existing only copy readable if the same key cannot be re-saved', async () => {
+			savePendingRecoveryKey(USER, KEY);
+			await pendingRecoveryKeyPersisted();
+			const original = stored();
+			const seal = sealKeys.get(slot);
+
+			failNextWrite();
+			savePendingRecoveryKey(USER, KEY);
+			await pendingRecoveryKeyPersisted();
+
+			expect(stored()).toEqual(original);
+			expect(sealKeys.size).toBe(1);
+			expect(sealKeys.get(slot)).toBe(seal);
+			reload();
+			expect(await loadPendingRecoveryKey(USER)).toBe(KEY);
+		});
+
+		it('keeps a named seal on a failed rewrite after a reload', async () => {
+			savePendingRecoveryKey(USER, 'EsTc previous key');
+			await pendingRecoveryKeyPersisted();
+			savePendingRecoveryKey(USER, KEY);
+			await pendingRecoveryKeyPersisted();
+			const { kid } = JSON.parse(stored()[0]);
+			expect(kid).toBeTruthy();
+			expect(sealKeys.size).toBe(1);
+			reload();
+
+			failNextWrite();
+			savePendingRecoveryKey(USER, KEY);
+			await pendingRecoveryKeyPersisted();
+
+			expect([...sealKeys.keys()]).toEqual([`${slot}:${kid}`]);
+			reload();
+			expect(await loadPendingRecoveryKey(USER)).toBe(KEY);
+		});
+
+		it('never offers an obsolete key after a different key could only be kept in memory', async () => {
+			savePendingRecoveryKey(USER, KEY);
+			await pendingRecoveryKeyPersisted();
+			failNextWrite();
+			savePendingRecoveryKey(USER, 'EsTc replacement');
+			await pendingRecoveryKeyPersisted();
+
+			expect(getPendingRecoveryKey(USER)).toBe('EsTc replacement');
+			expect(stored()).toHaveLength(0);
+			expect(sealKeys.size).toBe(0);
+			reload();
+			expect(await loadPendingRecoveryKey(USER)).toBeNull();
+		});
+
+		it('does not leave an indefinite copy on disk if setting its expiry fails', async () => {
+			savePendingRecoveryKey(USER, KEY);
+			await pendingRecoveryKeyPersisted();
+			failNextWrite();
+			markPendingRecoveryKeyPasswordProtected(USER);
+			await pendingRecoveryKeyPersisted();
+
+			expect(stored()).toHaveLength(0);
+			expect(sealKeys.size).toBe(0);
+			expect(getPendingRecoveryKey(USER)).toBe(KEY);
+			purgeParkedRecoveryKeys('passwordProtected');
+			expect(getPendingRecoveryKey(USER)).toBeNull();
+		});
+
+		it('discards the candidate if even the first write fails', async () => {
+			failNextWrite();
+			savePendingRecoveryKey(USER, KEY);
+			await pendingRecoveryKeyPersisted();
+
+			expect(getPendingRecoveryKey(USER)).toBe(KEY);
+			expect(stored()).toHaveLength(0);
+			expect(sealKeys.size).toBe(0);
+		});
+
+		it('never restores a removal observed before the other tab’s storage event', async () => {
+			savePendingRecoveryKey(USER, KEY);
+			await pendingRecoveryKeyPersisted();
+			savePendingRecoveryKey(USER, 'EsTc replacement');
+			localStorage.removeItem(storageKey);
+			sealKeys.delete(slot);
+			await pendingRecoveryKeyPersisted();
+
+			expect(stored()).toHaveLength(0);
+			expect(sealKeys.size).toBe(0);
+			expect(getPendingRecoveryKey(USER)).toBeNull();
+		});
+
+		it('retires only the replaced seal and cleans up the named seal on account deletion', async () => {
+			savePendingRecoveryKey(USER, KEY);
+			await pendingRecoveryKeyPersisted();
+			savePendingRecoveryKey(USER, 'EsTc changed key');
+			await pendingRecoveryKeyPersisted();
+			expect(sealKeys.size).toBe(1);
+			expect(sealKeys.has(slot)).toBe(false);
+			reload();
+
+			expect(await loadPendingRecoveryKey(USER)).toBe('EsTc changed key');
+			await clearDeletedAccountRecoveryKey(USER);
+			expect(stored()).toHaveLength(0);
+			expect(sealKeys.size).toBe(0);
+		});
+
+		it.each([false, true])(
+			'does not present a stale copy when IndexedDB fails (named %s)',
+			async (named) => {
+				if (named) {
+					savePendingRecoveryKey(USER, 'EsTc initial');
+					await pendingRecoveryKeyPersisted();
+				}
+				savePendingRecoveryKey(USER, KEY);
+				await pendingRecoveryKeyPersisted();
+				beforeAdd.mockRejectedValueOnce(
+					new DOMException('Full', 'QuotaExceededError')
+				);
+				savePendingRecoveryKey(USER, 'EsTc replacement');
+				await pendingRecoveryKeyPersisted();
+
+				expect(getPendingRecoveryKey(USER)).toBe('EsTc replacement');
+				reload();
+				expect(await loadPendingRecoveryKey(USER)).toBeNull();
+				expect(sealKeys.size).toBe(0);
+			}
+		);
+
+		it('keeps the only copy in memory if a previous expiry cannot be removed', async () => {
+			savePendingRecoveryKey(USER, KEY, { protectedByPassword: true });
+			await pendingRecoveryKeyPersisted();
+			failNextWrite();
+			savePendingRecoveryKey(USER, KEY);
+			await pendingRecoveryKeyPersisted();
+
+			purgeParkedRecoveryKeys('passwordProtected');
+			expect(getPendingRecoveryKey(USER)).toBe(KEY);
+		});
+
+		it.each([false, true])(
+			'releases a reservation cancelled by another tab (existing %s)',
+			async (existing) => {
+				if (existing) {
+					savePendingRecoveryKey(USER, KEY);
+					await pendingRecoveryKeyPersisted();
+				}
+				afterAdd.mockImplementationOnce(async () => {
+					localStorage.removeItem(storageKey);
+					if (existing) sealKeys.delete(slot);
+					window.dispatchEvent(
+						new StorageEvent('storage', {
+							key: storageKey,
+							newValue: null
+						})
+					);
+				});
+				savePendingRecoveryKey(USER, 'EsTc unsaved');
+				await pendingRecoveryKeyPersisted();
+
+				expect(getPendingRecoveryKey(USER)).toBeNull();
+				expect(stored()).toHaveLength(0);
+				expect(sealKeys.size).toBe(0);
+			}
+		);
+
+		it('does not release another tab’s new reservation of the default slot', async () => {
+			savePendingRecoveryKey(USER, KEY);
+			await pendingRecoveryKeyPersisted();
+			const earlier = stored()[0];
+			const earlierSeal = sealKeys.get(slot)!;
+			clearPendingRecoveryKey(USER);
+			afterAdd.mockImplementationOnce(async () => {
+				window.dispatchEvent(
+					new StorageEvent('storage', {
+						key: storageKey,
+						newValue: null
+					})
+				);
+				sealKeys.set(slot, earlierSeal);
+				localStorage.setItem(storageKey, earlier);
+			});
+
+			savePendingRecoveryKey(USER, 'EsTc cancelled');
+			await pendingRecoveryKeyPersisted();
+			reload();
+			expect(await loadPendingRecoveryKey(USER)).toBe(KEY);
+		});
+
+		it('leaves a concurrent replacement alone when this tab cannot publish', async () => {
+			savePendingRecoveryKey(USER, KEY);
+			await pendingRecoveryKeyPersisted();
+			const first = stored()[0];
+			const firstSeal = sealKeys.get(slot)!;
+			savePendingRecoveryKey(USER, 'EsTc other tab');
+			await pendingRecoveryKeyPersisted();
+			const other = stored()[0];
+			const otherSeals = new Map(sealKeys);
+			localStorage.setItem(storageKey, first);
+			sealKeys.set(slot, firstSeal);
+			afterAdd.mockImplementationOnce(async () => {
+				localStorage.setItem(storageKey, other);
+				sealKeys.delete(slot);
+				otherSeals.forEach((value, id) => sealKeys.set(id, value));
+				failNextWrite();
+			});
+
+			savePendingRecoveryKey(USER, 'EsTc failed');
+			await pendingRecoveryKeyPersisted();
+			reload();
+			expect(await loadPendingRecoveryKey(USER)).toBe('EsTc other tab');
+			expect(sealKeys.size).toBe(1);
+		});
+	});
+
 	it('binds the ciphertext to its user, so a copied entry opens nothing', async () => {
 		savePendingRecoveryKey(USER, KEY);
 		await pendingRecoveryKeyPersisted();
@@ -175,6 +417,8 @@ describe('pendingRecoveryKeyStore (silent key-backup setup)', () => {
 		expect(await loadPendingRecoveryKey(USER)).toBe(KEY);
 		await pendingRecoveryKeyPersisted();
 		expect(stored()[0]).not.toContain(KEY);
+		expect(JSON.parse(stored()[0]).kid).toBeUndefined();
+		expect(sealKeys.has(`pendingRecoveryKey:${USER}`)).toBe(true);
 	});
 
 	describe('sealLegacyParkedRecoveryKeys (plaintext left by older builds)', () => {

@@ -38,6 +38,18 @@ export const createTenantPublicStoryFetch = (
 				{ status: 200, headers: { 'content-type': 'application/json' } }
 			);
 		}
+		// ORISO-Admin#698: the login-screen legal dialogs ask for the operator's
+		// note; stories start with nothing maintained.
+		if (
+			url.origin === 'https://api.storybook.test' &&
+			url.pathname === '/service/tenant/public/platform/legal-note' &&
+			method === 'GET'
+		) {
+			return new Response('{}', {
+				status: 200,
+				headers: { 'content-type': 'application/json' }
+			});
+		}
 		// Existing strict service routing and local story interceptors retain
 		// ownership of every other method, path, query and service origin.
 		return delegate(input, init);

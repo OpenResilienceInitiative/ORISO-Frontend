@@ -1,6 +1,7 @@
 import { reportComposerExpanded } from '../../utils/embeddedComposerFullscreen';
 import { useConversationFeatureSettings } from '../../hooks/useConversationFeatureSettings';
 import { getCounsellingDpaFailure } from '../../api/counsellingDpaFailure';
+import { reportCentreLegalBlock } from '../../utils/centreLegalBlockPopUp';
 import { resolveFeedbackMailIntent } from './feedbackMailIntent';
 import { markEnquiryFinalized } from '../../services/recoveryReminderState';
 import { markEnquirySentSinceSignIn } from '../../services/twoFactorRecommendationState';
@@ -124,11 +125,13 @@ import {
 	UserDataContext,
 	ActiveSessionContext
 } from '../../globalState';
+import type { MentionDirectoryState } from './inputField/extensions/MentionList';
 import { useMatrixClient } from '../../globalState/context/MatrixClientContext';
 import { STATUS_ARCHIVED } from '../../globalState/interfaces';
 import { isReadOnlyLiveChat } from '../sessionsList/finishedLiveChat';
 import {
 	fetchAgencyConsultantList,
+	FETCH_ERRORS,
 	apiPutDearchive,
 	apiGetSessionSupervisors,
 	apiSendEnquiry,
@@ -267,6 +270,17 @@ const INFO_TYPES = {
 	DPA_RESTRICTED: 'DPA_RESTRICTED',
 	DPA_UNAVAILABLE: 'DPA_UNAVAILABLE',
 	VOICE_RECORDING_ERROR: 'VOICE_RECORDING_ERROR'
+};
+
+/** #3068 goes to the app's error pop-up and leaves the composer without a note. */
+const infoTypeOfDpaFailure = (
+	failure: NonNullable<ReturnType<typeof getCounsellingDpaFailure>>,
+	translate: (key: string) => string
+) => {
+	if (reportCentreLegalBlock(failure, translate)) return '';
+	return failure.retryable
+		? INFO_TYPES.DPA_UNAVAILABLE
+		: INFO_TYPES.DPA_RESTRICTED;
 };
 
 export interface MessageSubmitInterfaceComponentProps {
@@ -873,9 +887,8 @@ export const MessageSubmitInterfaceComponent = ({
 	 * without an agency and an agency with no other consultants all produced
 	 * the same blank popup — indistinguishable to the user and to us.
 	 */
-	const [mentionDirectoryState, setMentionDirectoryState] = useState<
-		'loading' | 'ready' | 'error' | 'unavailable'
-	>('loading');
+	const [mentionDirectoryState, setMentionDirectoryState] =
+		useState<MentionDirectoryState>('loading');
 	const [expandedAudienceSections, setExpandedAudienceSections] = useState({
 		clients: true,
 		counsellors: true,
@@ -1689,9 +1702,7 @@ export const MessageSubmitInterfaceComponent = ({
 					const failure = getCounsellingDpaFailure(error);
 					setActiveInfo(
 						failure
-							? failure.retryable
-								? INFO_TYPES.DPA_UNAVAILABLE
-								: INFO_TYPES.DPA_RESTRICTED
+							? infoTypeOfDpaFailure(failure, translate)
 							: INFO_TYPES.MESSAGE_SEND_ERROR
 					);
 					apiPostError({
@@ -1721,7 +1732,8 @@ export const MessageSubmitInterfaceComponent = ({
 			userData?.userName,
 			reloadActiveSession,
 			resolvedChatSession.matrixRoomId,
-			setE2EEState
+			setE2EEState,
+			translate
 		]
 	);
 
@@ -2083,9 +2095,7 @@ export const MessageSubmitInterfaceComponent = ({
 						const dpaFailure = getCounsellingDpaFailure(error);
 						if (dpaFailure) {
 							setActiveInfo(
-								dpaFailure.retryable
-									? INFO_TYPES.DPA_UNAVAILABLE
-									: INFO_TYPES.DPA_RESTRICTED
+								infoTypeOfDpaFailure(dpaFailure, translate)
 							);
 							return;
 						}
@@ -3197,7 +3207,12 @@ export const MessageSubmitInterfaceComponent = ({
 					return;
 				}
 				setAgencyConsultantDirectory(new Map());
-				setMentionDirectoryState('error');
+				// A missing permission is not a broken request.
+				setMentionDirectoryState(
+					error?.message === FETCH_ERRORS.FORBIDDEN
+						? 'forbidden'
+						: 'error'
+				);
 				// The consultant list used to be swallowed twice — once in the
 				// api helper, once here — so a 403 looked exactly like an
 				// agency with no other consultants (#993).
@@ -4481,6 +4496,7 @@ export const MessageSubmitInterfaceComponent = ({
 			getDirectoryState: () => mentionDataRef.current.directoryState,
 			emptyLabel: translate('message.mention.empty'),
 			unavailableLabel: translate('message.mention.unavailable'),
+			forbiddenLabel: translate('message.mention.forbidden'),
 			loadingLabel: translate('message.mention.loading'),
 			listLabel: translate('message.submit.toolbar.mention'),
 			getCheckLabel: (name: string) =>

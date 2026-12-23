@@ -1,5 +1,8 @@
 import { isContextEmailCollectionAllowed } from '../../utils/askerAccountPolicy';
 import { getCounsellingDpaNotification } from '../../utils/counsellingDpaNotification';
+import { getCounsellingDpaFailure } from '../../api/counsellingDpaFailure';
+import { reportCentreLegalBlock } from '../../utils/centreLegalBlockPopUp';
+import { CentreLegalBlockPopUp } from './CentreLegalBlockPopUp';
 import { Box, Button, Link } from '@mui/material';
 import * as React from 'react';
 import {
@@ -95,6 +98,8 @@ import {
 	registrationMd3
 } from './registrationDesign/registrationDesign';
 import { clearAccountDataDraft } from './accountData/accountDataDraft';
+import { keepAskerPicture } from '../../utils/askerSetPicture';
+import { apiPatchUserData } from '../../api/apiPatchUserData';
 import { stageAccountCreatedLogin } from './accountCreatedLogin';
 import {
 	clearRegistrationSubmitting,
@@ -200,10 +205,14 @@ export const Registration = () => {
 		availableSteps,
 		registrationConsultingType,
 		hasRegistrationDataError,
-		retryRegistrationData
+		retryRegistrationData,
+		linkForcedTopicId
 	} = useContext(RegistrationContext);
-	const { consultant: preselectedConsultant, agency: urlParamsAgency } =
-		useContext(UrlParamsContext);
+	const {
+		consultant: preselectedConsultant,
+		agency: urlParamsAgency,
+		legallyBlockedAgency
+	} = useContext(UrlParamsContext);
 	const { tenant } = useContext(TenantContext);
 	const { locale } = useContext(LocaleContext);
 
@@ -603,7 +612,12 @@ export const Registration = () => {
 				zipcode: mergedRegistrationData.zipcode,
 				isValidZipcode: (zipcode) =>
 					REGISTRATION_DATA_VALIDATION.zipcode.validation(zipcode),
-				onClearTopic: onClearSelection,
+				// The topic an `aid` link forces cannot be removed (FE#2926).
+				onClearTopic:
+					linkForcedTopicId != null &&
+					selectedTopic?.id === linkForcedTopicId
+						? undefined
+						: onClearSelection,
 				onClearZipcode: onClearPostcodeSelection,
 				deleteAriaLabel: (label) =>
 					t('registration.selection.remove', { label })
@@ -612,6 +626,8 @@ export const Registration = () => {
 			mergedRegistrationData.zipcode,
 			onClearPostcodeSelection,
 			onClearSelection,
+			linkForcedTopicId,
+			selectedTopic?.id,
 			selectedAgency?.name,
 			selectedTopicIcon,
 			selectedTopicLabel,
@@ -761,6 +777,14 @@ export const Registration = () => {
 			)
 				rememberGroupInviteJoin(groupJoin.chatId, acceptedPolicy);
 			markHandoverMilestone('signedIn');
+			/* ORISO-Admin#1527: a picture of the admin-chosen set is not in
+			   the User-ID, so it is stored on the account now, before any
+			   view reads it. Bounded and best-effort: without it the account
+			   shows the animal its name names. */
+			await keepAskerPicture(
+				(id) => apiPatchUserData({ avatarId: id }),
+				mergedData.avatarId
+			);
 			/* Best-effort, every one of them: Web Storage throws when
 			   it is disabled or full (Safari's private mode is the
 			   classic), and none of this is worth not arriving in the
@@ -791,7 +815,9 @@ export const Registration = () => {
 				groupJoin
 					? getPostRegistrationGroupChatId(location.search)
 					: undefined,
-				{ sessionId }
+				{
+					sessionId
+				}
 			);
 		};
 		/* A temporary join whose account exists and whose login failed
@@ -822,8 +848,11 @@ export const Registration = () => {
 		   in the chat). A draft restored from an older version can still carry
 		   one, possibly a password typed into the wrong field (#2073), so it is
 		   dropped here rather than sent unseen. */
-		const { displayName: _restoredDisplayName, ...submittable } =
-			mergedData;
+		const {
+			displayName: _restoredDisplayName,
+			avatarId: _pictureStoredAfterwards,
+			...submittable
+		} = mergedData;
 		const data = {
 			...submittable,
 			email: isContextEmailCollectionAllowed(
@@ -933,6 +962,13 @@ export const Registration = () => {
 					}
 					clearRegistrationSubmitting();
 					resetHandoverProgress();
+					if (
+						reportCentreLegalBlock(
+							getCounsellingDpaFailure(error),
+							t
+						)
+					)
+						return;
 					const dpaNotice = getCounsellingDpaNotification(error, t);
 					if (dpaNotice) {
 						addNotification(dpaNotice);
@@ -1081,26 +1117,31 @@ export const Registration = () => {
 
 	if (inviteEntry === 'entry') {
 		return (
-			<GroupInviteEntry
-				stage={<Stage hasAnimation={isFirstVisit} />}
-				gcid={groupChatId}
-				aid={inviteAgencyId}
-				temporary={entryTemporary}
-				onToggleTemporary={
-					circleGuestChooses ? toggleInviteWithAccount : undefined
-				}
-				onChange={setStepData}
-				onJoin={submitGroupInvite}
-				joinState={inviteRetry ? 'retry' : undefined}
-				joinDisabled={Boolean(disabledNextButton) || isRegistering}
-				busy={isRegistering}
-				agencyName={urlParamsAgency?.name}
-			/>
+			<>
+				<CentreLegalBlockPopUp blocked={legallyBlockedAgency != null} />
+				<GroupInviteEntry
+					stage={<Stage hasAnimation={isFirstVisit} />}
+					gcid={groupChatId}
+					aid={inviteAgencyId}
+					temporary={entryTemporary}
+					onToggleTemporary={
+						circleGuestChooses ? toggleInviteWithAccount : undefined
+					}
+					onChange={setStepData}
+					onJoin={submitGroupInvite}
+					joinState={inviteRetry ? 'retry' : undefined}
+					joinDisabled={Boolean(disabledNextButton) || isRegistering}
+					busy={isRegistering}
+					agencyName={urlParamsAgency?.name}
+				/>
+			</>
 		);
 	}
 
 	return (
 		<>
+			{/* #3068: says why the centre the link names cannot be chosen. */}
+			<CentreLegalBlockPopUp blocked={legallyBlockedAgency != null} />
 			<StageLayout
 				className="stageLayout--registration"
 				showLegalLinks={true}

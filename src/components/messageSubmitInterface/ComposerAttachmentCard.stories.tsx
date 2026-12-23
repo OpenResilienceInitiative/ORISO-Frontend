@@ -248,6 +248,18 @@ export const NetworkLost: Story = {
 		)
 };
 
+export const TooManyFiles: Story = {
+	name: 'Fehler: zu viele Dateien in kurzer Zeit (429)',
+	args: { ...handlers(), status: { kind: 'failed', reason: 'rateLimited' } },
+	play: ({ canvasElement, args }) =>
+		expectFailure(
+			canvasElement,
+			args,
+			'Zu viele Dateien in kurzer Zeit. In einer Minute klappt es wieder. Datei und Text bleiben hier.',
+			'retry'
+		)
+};
+
 export const ServiceUnavailable: Story = {
 	name: 'Fehler: Token oder Dienst nicht erreichbar (503)',
 	args: { ...handlers(), status: { kind: 'failed', reason: 'service' } },

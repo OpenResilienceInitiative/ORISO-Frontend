@@ -22,6 +22,7 @@ import {
 	vi
 } from 'vite-plus/test';
 import { apiSendEnquiry } from '../../api';
+import { appSnackbarStack } from '../m3Snackbar/snackbarStack';
 import { MessageSubmitInterfaceComponent } from './messageSubmitInterfaceComponent';
 import {
 	ActiveSessionContext,
@@ -333,6 +334,31 @@ describe('the first enquiry message', () => {
 		expect(mocks.draftChange).toHaveBeenLastCalledWith(
 			'<p>Und noch eine Frage zur Rate.</p>'
 		);
+	});
+
+	it('reports a centre blocked for its legal texts in the error pop-up only (#3068)', async () => {
+		mocks.sendEnquiry.mockRejectedValue(
+			new Response('', {
+				status: 403,
+				headers: { 'X-Reason': 'CENTRE_LEGAL_TEXTS_MISSING' }
+			})
+		);
+		render(<EnquiryComposer />);
+		act(() => mocks.typeDraft(SENT));
+		await act(async () => {
+			fireEvent.click(screen.getByRole('button', SEND));
+		});
+
+		await waitFor(() =>
+			expect(appSnackbarStack.getSnapshot().map(({ id }) => id)).toEqual([
+				'counselling.legalTexts.blocked'
+			])
+		);
+		expect(
+			screen.queryByText('counselling.legalTexts.blocked.title')
+		).toBeNull();
+		expect(screen.getByTestId('composer-draft').textContent).toBe(SENT);
+		appSnackbarStack.clear();
 	});
 
 	it('empties the composer when nothing was typed meanwhile', async () => {

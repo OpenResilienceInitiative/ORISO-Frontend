@@ -49,8 +49,8 @@
 		}
 	},
 	"liveChatConversion": {
-		"title": "Gespräch behalten",
-		"intro": "Erstellen Sie ein Passwort für dieses Konto. Ihr Live-Chat bleibt erhalten.",
+		"title": "Konto behalten",
+		"intro": "Erstellen Sie ein Passwort für dieses Konto. Das Konto bleibt bestehen. Der Live-Chat wird spätestens 48 Stunden nach seinem Ende gelöscht.",
 		"keyHelp": "Bewahren Sie diesen Wiederherstellungsschlüssel sicher auf. Sie benötigen ihn und Ihr Passwort, um das Gespräch auf einem neuen Gerät zu lesen.",
 		"keySaved": "Ich habe meinen Wiederherstellungsschlüssel gespeichert",
 		"password": "Passwort",
@@ -60,7 +60,7 @@
 		"submit": "Mein Konto erstellen",
 		"readyTitle": "Ihr Konto ist bereit",
 		"loginName": "Ihr Anmeldename:",
-		"readyHelp": "Ihr Live-Chat bleibt in diesem Konto. Sie können jetzt eine schriftliche Anfrage starten.",
+		"readyHelp": "Das Konto bleibt bestehen. Der Live-Chat wird spätestens 48 Stunden nach seinem Ende gelöscht. Sie können jetzt eine schriftliche Anfrage starten.",
 		"startRequest": "Schriftliche Anfrage starten",
 		"saveError": "Das Konto konnte nicht gespeichert werden. Versuchen Sie es mit demselben Passwort erneut.",
 		"statusError": "Der Kontostatus ist nicht verfügbar. Laden Sie die Seite erneut.",
@@ -300,6 +300,7 @@
 				"format": "Dieses Dateiformat ist nicht erlaubt. Möglich sind jpg, png, pdf, docx, xlsx, webm, ogg und mp3.",
 				"serverTooLarge": "Der Server lehnt diese Datei als zu groß ab. Datei und Text bleiben hier.",
 				"network": "Die Verbindung ist abgebrochen. Datei und Text bleiben hier.",
+				"rateLimited": "Zu viele Dateien in kurzer Zeit. In einer Minute klappt es wieder. Datei und Text bleiben hier.",
 				"service": "Der Dienst ist gerade nicht erreichbar. Datei und Text bleiben hier.",
 				"cancelled": "Abgebrochen. Datei und Text bleiben hier.",
 				"other": "Das Senden hat nicht geklappt. Datei und Text bleiben hier."
@@ -307,7 +308,9 @@
 		},
 		"download": {
 			"label": "Herunterladen",
-			"aria": "{{name}} herunterladen"
+			"aria": "{{name}} herunterladen",
+			"hintImage": "Bild herunterladen",
+			"hintFile": "Datei herunterladen"
 		},
 		"error": {
 			"format": {
@@ -370,6 +373,15 @@
 			"zoomIn": "Vergrößern",
 			"zoomOut": "Verkleinern",
 			"unavailable": "Dieses Bild ist nicht mehr verfügbar."
+		},
+		"aiImageCheck": {
+			"checking": "Die KI prüft das Bild …",
+			"notSafe": "Zurückgehalten: Die KI-Bildprüfung hat das Bild als nicht sicher eingestuft.",
+			"uncertain": "Nicht eindeutig. Die KI konnte das Bild nicht sicher einordnen.",
+			"unavailable": "KI-Bildprüfung gerade nicht erreichbar (Netzwerk oder Dienst).",
+			"retry": "Erneut prüfen",
+			"riskyDownload": "Auf eigenes Risiko herunterladen",
+			"safe": "Bild sicher"
 		}
 	},
 	"banUser": {
@@ -1616,51 +1628,9 @@
 		"openInNewTab": "In neuem Tab öffnen",
 		"safari": "Safari",
 		"videoCall": {
-			"asker": {
-				"headline": "Video-Call",
-				"intro": "Damit Sie an Video-Calls teilnehmen können, müssen Sie sich über einen der unterstützten Browser anmelden. Die Chat-Beratung funktioniert weiterhin mit Firefox.",
-				"steps": {
-					"2": "Laden Sie einen der unterstützten Browser herunter.",
-					"3": "Installieren Sie diesen auf Ihrem PC/Laptop/Tablet/Smartphone.",
-					"4": {
-						"1": "Öffnen Sie nun mit diesem Browser die Online-Beratung.",
-						"2": "Öffnen Sie die Online-Beratung mit einem dieser Browser."
-					},
-					"5": "Melden Sie sich bei der Online-Beratung an.",
-					"6": "Bitten Sie Ihre_n Berater_in Sie nochmals anzurufen.",
-					"1.1": "Folgen Sie dem Link zu ",
-					"1.2": " oder ",
-					"1.3": " (nur für macOS und iOS verfügbar)",
-					"headline": {
-						"1": "Schritt-für-Schritt-Anleitung",
-						"2": "Sie haben bereits Google Chrome, Microsoft Edge oder Safari?"
-					}
-				}
-			},
 			"banner": {
 				"content": "Bitte verwenden Sie einen anderen Browser, um Video-Calls zu ermöglichen.",
 				"more": "Mehr erfahren"
-			},
-			"consultant": {
-				"headline": "Video-Call",
-				"intro": "Um einen Video-Call durchführen zu können, müssen Sie sich über einen der unterstützten Browser anmelden. Die Chat-Beratung funktioniert weiterhin mit Firefox.",
-				"steps": {
-					"2": "Laden Sie einen der unterstützten Browser herunter. Dafür brauchen Sie möglicherweise die Unterstützung Ihrer EDV.",
-					"3": "Installieren Sie diesen auf Ihrem PC/Laptop/Tablet/Smartphone.",
-					"4": {
-						"1": "Öffnen Sie nun mit diesem Browser die Online-Beratung.",
-						"2": "Öffnen Sie die Online-Beratung mit einem dieser Browser."
-					},
-					"5": "Melden Sie sich bei der Online-Beratung an.",
-					"6": "Starten Sie den Video-Call.",
-					"1.1": "Folgen Sie dem Link zu ",
-					"1.2": " oder ",
-					"1.3": " (nur für macOS und iOS verfügbar)",
-					"headline": {
-						"1": "Schritt-für-Schritt-Anleitung",
-						"2": "Sie haben bereits Google Chrome, Microsoft Edge oder Safari?"
-					}
-				}
 			},
 			"elementCall": {
 				"stackLabel": "Verschlüsselter Videoanruf im Browser",
@@ -2246,6 +2216,7 @@
 			"check": "{{name}} zusätzlich auswählen",
 			"checked": "Ausgewählt: {{value}}. Daneben klicken fügt ein.",
 			"notInChat": "nicht im Chat",
+			"forbidden": "Für diesen Chat stehen keine Erwähnungen zur Verfügung",
 			"empty": "Niemand gefunden",
 			"unavailable": "Liste konnte nicht geladen werden",
 			"loading": "Wird geladen …"
@@ -2508,6 +2479,10 @@
 			"cancel": "Abbrechen",
 			"remove": "Erinnerung löschen",
 			"notSentYet": "Vorschau: Ihre Wahl wird auf diesem Gerät gespeichert. Verschickt werden Erinnerungen, sobald der Server sie unterstützt."
+		},
+		"aiImageCheck": {
+			"approved": "Von der KI-Bildprüfung freigegeben",
+			"checking": "KI-Bildprüfung läuft"
 		}
 	},
 	"navigation": {
@@ -4913,6 +4888,15 @@
 					"text": "Der Kreis im Suchfeld zeigt, wie viele Fälle du gewählt hast."
 				}
 			}
+		},
+		"acceptedAccess": {
+			"subtitle": "Wer Ihre Beratung lesen kann",
+			"askBeforeAccess": "Bevor eine weitere Fachkraft mitlesen darf, fragen wir Sie um Ihre Zustimmung.",
+			"exceptions": "In bestimmten Fällen ist Einsicht auch ohne vorherige Nachfrage möglich.",
+			"inform": "Weitere Fachkräfte Ihrer Beratungsstelle können Einsicht erhalten, ohne Sie vorher zu fragen.",
+			"alwaysAsk": "Sie werden jetzt immer vorher gefragt",
+			"team": "Sie werden im Team beraten: Die Fachkräfte im Team Ihrer Beratungsstelle können Ihre Beratung lesen.",
+			"withoutAsking": "Einsicht ohne vorherige Nachfrage"
 		}
 	},
 	"supervisorDialog": {
@@ -8493,6 +8477,17 @@
 		}
 	},
 	"counselling": {
+		"legalTexts": {
+			"blocked": {
+				"title": "Beratungsstelle derzeit gesperrt",
+				"text": "Diese Beratungsstelle ist wegen einer Umstellung bei Recht und Datenschutz vorübergehend gesperrt. Sie nimmt erst wieder neue Anfragen an, wenn sie ihre eigenen Rechtstexte veröffentlicht hat. Bitte wählen Sie eine andere Beratungsstelle oder versuchen Sie es später erneut. Bereits begonnene Beratungen laufen weiter."
+			},
+			"counsellor": {
+				"title": "Ihre Beratungsstelle ist für neue Anfragen gesperrt",
+				"text": "Wegen einer Umstellung bei Recht und Datenschutz gesperrt: {{centres}}. Ratsuchende sehen die Beratungsstelle erst wieder, wenn Datenschutzerklärung, Impressum und Einwilligungstext der Beratungsstelle veröffentlicht sind. Bitte wenden Sie sich an Ihre Administration. Bereits begonnene Beratungen laufen weiter.",
+				"partlyText": "Für einzelne Themen gesperrt: {{centres}}. Dort fehlen noch veröffentlichte Rechtstexte."
+			}
+		},
 		"dpa": {
 			"restricted": {
 				"title": "Neue Beratung derzeit gesperrt",
@@ -8624,7 +8619,7 @@
 			"findAgency": "Beratungsstelle finden",
 			"requested": "Anfrage gestellt",
 			"topicUnknown": "ein weiteres Thema",
-			"convertFirstHint": "Damit Sie Ihr Gespräch behalten, legen Sie zuerst ein Konto an. Danach wählen Sie die Beratungsstelle."
+			"convertFirstHint": "Für die weitere Beratung legen Sie zuerst ein Konto an. Danach wählen Sie die Beratungsstelle."
 		},
 		"duplicate": {
 			"startedTitle": "Weitere Beratung zum gleichen Thema",

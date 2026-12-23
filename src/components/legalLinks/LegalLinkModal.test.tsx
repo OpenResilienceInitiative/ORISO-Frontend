@@ -6,6 +6,11 @@ import { MemoryRouter } from 'react-router-dom';
 import { LegalLinkModal, getInternalPath } from './LegalLinkModal';
 import { useLegalLinkContent } from './useLegalLinkContent';
 import { useDepartmentLegal } from '../../api/useDepartmentLegal';
+import { apiGetPlatformLegalNote } from '../../api/apiGetPlatformLegalNote';
+
+vi.mock('../../api/apiGetPlatformLegalNote', () => ({
+	apiGetPlatformLegalNote: vi.fn(() => Promise.resolve({}))
+}));
 
 vi.mock('./useLegalLinkContent', async () => ({
 	...(await vi.importActual<typeof import('./useLegalLinkContent')>(
@@ -118,7 +123,7 @@ describe('LegalLinkModal', () => {
 	 * translated platform note instead — and nothing under it: no "open full
 	 * text" link (Frank, 2026-12-01).
 	 */
-	it('renders only the platform note when scope is platform', () => {
+	it('renders only the platform note when scope is platform', async () => {
 		mockedContent.mockReturnValue({
 			kind: 'privacy',
 			content: '<p>Vom Träger gepflegter Datenschutztext.</p>'
@@ -134,7 +139,7 @@ describe('LegalLinkModal', () => {
 			/>
 		);
 
-		expect(screen.getByTestId('legal-platform')).toBeTruthy();
+		expect(await screen.findByTestId('legal-platform')).toBeTruthy();
 		expect(screen.queryByTestId('legal-missing')).toBeNull();
 		expect(
 			screen.queryByText('Vom Träger gepflegter Datenschutztext.')
@@ -145,6 +150,59 @@ describe('LegalLinkModal', () => {
 		).toBeTruthy();
 
 		expect(screen.queryByRole('link')).toBeNull();
+	});
+
+	const renderPlatform = () =>
+		render(
+			<LegalLinkModal
+				title="Datenschutz"
+				rawLabel="privacy"
+				url="https://platform.example/datenschutz"
+				scope="platform"
+				onClose={() => undefined}
+			/>
+		);
+
+	it('shows the note the operator maintains instead of the shipped default', async () => {
+		mockedContent.mockReturnValue({ kind: 'privacy', content: null });
+		vi.mocked(apiGetPlatformLegalNote).mockResolvedValueOnce({
+			imprint: { de: 'Nur Impressum' },
+			dataProtection: { de: 'Erster Absatz\n\nZweiter Absatz' }
+		});
+
+		renderPlatform();
+
+		expect(await screen.findByText('Erster Absatz')).toBeTruthy();
+		expect(screen.getByText('Zweiter Absatz')).toBeTruthy();
+		expect(screen.queryByText('Nur Impressum')).toBeNull();
+		expect(
+			screen.queryByText('login.legal.platform.dataprotection')
+		).toBeNull();
+	});
+
+	it.each([
+		['nothing in this language', { dataProtection: { fr: 'Texte' } }],
+		['a blank text', { dataProtection: { de: '  ' } }]
+	])('keeps the shipped default for %s', async (_name, note) => {
+		mockedContent.mockReturnValue({ kind: 'privacy', content: null });
+		vi.mocked(apiGetPlatformLegalNote).mockResolvedValueOnce(note);
+
+		renderPlatform();
+
+		expect(
+			await screen.findByText('login.legal.platform.dataprotection')
+		).toBeTruthy();
+	});
+
+	it('keeps the shipped default when the note cannot be loaded', async () => {
+		mockedContent.mockReturnValue({ kind: 'privacy', content: null });
+		vi.mocked(apiGetPlatformLegalNote).mockRejectedValueOnce(new Error());
+
+		renderPlatform();
+
+		expect(
+			await screen.findByText('login.legal.platform.dataprotection')
+		).toBeTruthy();
 	});
 
 	/**
@@ -337,7 +395,7 @@ describe('LegalLinkModal agency hierarchy (#1213)', () => {
 	});
 
 	it.each(['privacy', 'imprint'] as const)(
-		'uses the carrier %s when the agency has none',
+		'never shows the carrier %s in place of a missing one of the agency (#3068)',
 		(kind) => {
 			mockedContent.mockReturnValue({
 				kind,
@@ -349,8 +407,8 @@ describe('LegalLinkModal agency hierarchy (#1213)', () => {
 				error: null
 			});
 			renderAgency();
-			expect(screen.getByText('Trägertext')).toBeTruthy();
-			expect(screen.queryByTestId('legal-missing')).toBeNull();
+			expect(screen.queryByText('Trägertext')).toBeNull();
+			expect(screen.getByTestId('legal-missing')).toBeTruthy();
 		}
 	);
 

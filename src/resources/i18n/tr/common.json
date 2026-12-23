@@ -49,8 +49,8 @@
 		}
 	},
 	"liveChatConversion": {
-		"title": "Görüşmenizi koruyun",
-		"intro": "Bu hesap için bir parola oluşturun. Canlı sohbetiniz korunur.",
+		"title": "Hesabınızı koruyun",
+		"intro": "Bu hesap için bir parola oluşturun. Hesap korunur. Canlı sohbet, sona erdikten en geç 48 saat sonra silinir.",
 		"keyHelp": "Bu kurtarma anahtarını güvenli bir yerde saklayın. Bu görüşmeyi yeni bir cihazda okumak için anahtara ve parolanıza ihtiyacınız olacak.",
 		"keySaved": "Kurtarma anahtarımı kaydettim",
 		"password": "Parola",
@@ -60,7 +60,7 @@
 		"submit": "Hesabımı oluştur",
 		"readyTitle": "Hesabınız hazır",
 		"loginName": "Giriş adınız:",
-		"readyHelp": "Canlı sohbetiniz bu hesapta kalır. Artık yazılı bir başvuru başlatabilirsiniz.",
+		"readyHelp": "Hesap korunur. Canlı sohbet, sona erdikten en geç 48 saat sonra silinir. Artık yazılı bir başvuru başlatabilirsiniz.",
 		"startRequest": "Yazılı başvuru başlat",
 		"saveError": "Hesap kaydedilemedi. Lütfen aynı parolayla tekrar deneyin.",
 		"statusError": "Hesap durumu kullanılamıyor. Tekrar denemek için sayfayı yenileyin.",
@@ -300,6 +300,7 @@
 				"format": "Bu dosya biçimine izin verilmiyor. jpg, png, pdf, docx, xlsx, webm, ogg ve mp3 kullanılabilir.",
 				"serverTooLarge": "Sunucu bu dosyayı çok büyük olduğu için reddetti. Dosya ve metin burada kalır.",
 				"network": "Bağlantı kesildi. Dosya ve metin burada kalır.",
+				"rateLimited": "Kısa sürede çok fazla dosya gönderildi. Bir dakika sonra yeniden gönderilebilir. Dosya ve metin burada kalır.",
 				"service": "Hizmet şu anda kullanılamıyor. Dosya ve metin burada kalır.",
 				"cancelled": "İptal edildi. Dosya ve metin burada kalır.",
 				"other": "Gönderilemedi. Dosya ve metin burada kalır."
@@ -307,7 +308,9 @@
 		},
 		"download": {
 			"label": "İndir",
-			"aria": "{{name}} dosyasını indir"
+			"aria": "{{name}} dosyasını indir",
+			"hintImage": "Görseli indir",
+			"hintFile": "Dosyayı indir"
 		},
 		"error": {
 			"format": {
@@ -370,6 +373,15 @@
 			"zoomIn": "Yakınlaştır",
 			"zoomOut": "Uzaklaştır",
 			"unavailable": "Bu resim artık mevcut değil."
+		},
+		"aiImageCheck": {
+			"checking": "Yapay zekâ görseli denetliyor …",
+			"notSafe": "Bekletildi: Yapay zekâ görsel denetimi bu görseli güvenli bulmadı.",
+			"uncertain": "Belirsiz. Yapay zekâ görseli kesin olarak sınıflandıramadı.",
+			"unavailable": "Yapay zekâ görsel denetimine şu anda ulaşılamıyor (ağ veya hizmet).",
+			"retry": "Yeniden denetle",
+			"riskyDownload": "Riski size ait olmak üzere indir",
+			"safe": "Görsel güvenli"
 		}
 	},
 	"banner": {
@@ -1621,55 +1633,9 @@
 		"openInNewTab": "Yeni sekmede aç",
 		"safari": "Safari",
 		"videoCall": {
-			"asker": {
-				"headline": "Görüntülü arama",
-				"intro": "Görüntülü aramalara katılmak için desteklenen tarayıcılardan birini kullanarak oturum açmalısınız. Sohbet danışmanlığı hala Firefox ile çalışmaktadır.",
-				"steps": {
-					"1": {
-						"1": "Şu bağlantıyı izleyin: ",
-						"2": " veya ",
-						"3": " (yalnızca macOS ve iOS için kullanılabilir)"
-					},
-					"2": "Desteklenen tarayıcılardan birini indirin.",
-					"3": "Bunu PC/dizüstü/tablet/akıllı telefonunuza yükleyin.",
-					"4": {
-						"1": "Şimdi bu tarayıcı ile çevrimiçi danışmanlık hizmetini açın.",
-						"2": "Çevrimiçi danışmanlığı bu tarayıcılardan biriyle açın."
-					},
-					"5": "Çevrimiçi danışmanlık için kaydolun.",
-					"6": "Danışmanınızdan sizi tekrar aramasını isteyin.",
-					"headline": {
-						"1": "Adım adım talimatlar",
-						"2": "Zaten Google Chrome, Microsoft Edge veya Safari kullanıyor musunuz?"
-					}
-				}
-			},
 			"banner": {
 				"content": "Görüntülü aramaları etkinleştirmek için lütfen farklı bir tarayıcı kullanın.",
 				"more": "Daha fazla bilgi edinin"
-			},
-			"consultant": {
-				"headline": "Görüntülü arama",
-				"intro": "Görüntülü arama yapabilmek için desteklenen tarayıcılardan birini kullanarak giriş yapmalısınız. Sohbet danışmanlığı hala Firefox ile çalışmaktadır.",
-				"steps": {
-					"1": {
-						"1": "Şu bağlantıyı takip edin ",
-						"2": " veya ",
-						"3": " (yalnızca macOS ve iOS için kullanılabilir)"
-					},
-					"2": "Desteklenen tarayıcılardan birini indirin. Bunun için BT sisteminizin desteğine ihtiyacınız olabilir.",
-					"3": "Bunu PC/dizüstü/tablet/akıllı telefonunuza yükleyin.",
-					"4": {
-						"1": "Şimdi bu tarayıcı ile çevrimiçi danışmanlık hizmetini açın.",
-						"2": "Çevrimiçi danışmanlığı bu tarayıcılardan biriyle açın."
-					},
-					"5": "Çevrimiçi danışmanlık için kaydolun.",
-					"6": "Video görüşmesini başlatın.",
-					"headline": {
-						"1": "Adım adım talimatlar",
-						"2": "Zaten Google Chrome, Microsoft Edge veya Safari kullanıyor musunuz?"
-					}
-				}
 			},
 			"elementCall": {
 				"stackLabel": "Tarayıcıda şifreli görüntülü arama",
@@ -2218,6 +2184,7 @@
 			"check": "{{name}} kişisini de seç",
 			"checked": "Seçilen: {{value}}. Eklemek için yanına tıklayın.",
 			"notInChat": "sohbette değil",
+			"forbidden": "Bu sohbette bahsetme kullanılamıyor",
 			"empty": "Kimse bulunamadı",
 			"unavailable": "Liste yüklenemedi",
 			"loading": "Yükleniyor …"
@@ -2480,6 +2447,10 @@
 			"cancel": "İptal",
 			"remove": "Hatırlatıcıyı sil",
 			"notSentYet": "Önizleme: seçiminiz bu cihazda kaydedildi. Hatırlatıcılar, sunucu desteklediğinde gönderilecek."
+		},
+		"aiImageCheck": {
+			"approved": "Yapay zekâ görsel denetiminden geçti",
+			"checking": "Yapay zekâ görsel denetimi sürüyor"
 		}
 	},
 	"navigation": {
@@ -4886,6 +4857,15 @@
 					"text": "Arama alanındaki daire, kaç vaka seçtiğinizi gösterir."
 				}
 			}
+		},
+		"acceptedAccess": {
+			"subtitle": "Danışmanlığınızı kimler okuyabilir",
+			"askBeforeAccess": "Başka bir uzman yazışmayı okumadan önce onayınızı isteriz.",
+			"exceptions": "Bazı durumlarda önceden sorulmadan da erişim mümkündür.",
+			"inform": "Danışma merkezinizin diğer uzmanları size önceden sormadan erişim alabilir.",
+			"alwaysAsk": "Artık her zaman önceden size sorulacak",
+			"team": "Bir ekip tarafından danışmanlık alıyorsunuz: danışma merkezinizin ekibindeki uzmanlar danışmanlığınızı okuyabilir.",
+			"withoutAsking": "Önceden sormadan erişim"
 		}
 	},
 	"supervisorDialog": {
@@ -8503,6 +8483,17 @@
 		}
 	},
 	"counselling": {
+		"legalTexts": {
+			"blocked": {
+				"title": "Danışmanlık merkezi şu anda kapalı",
+				"text": "Bu danışmanlık merkezi, hukuk ve veri koruma alanındaki bir yenileme nedeniyle geçici olarak kapatıldı. Kendi hukuki metinlerini yayımladığında yeniden yeni başvuru kabul edecek. Lütfen başka bir danışmanlık merkezi seçin veya daha sonra tekrar deneyin. Başlamış danışmanlıklar devam eder."
+			},
+			"counsellor": {
+				"title": "Danışmanlık merkeziniz yeni başvurulara kapalı",
+				"text": "Hukuk ve veri koruma alanındaki bir yenileme nedeniyle kapalı: {{centres}}. Danışanlar merkezi ancak merkezin kendi gizlilik politikası, künyesi ve onay metni yayımlandığında yeniden görür. Lütfen yöneticinize başvurun. Başlamış danışmanlıklar devam eder.",
+				"partlyText": "Bazı konular için kapalı: {{centres}}. Orada yayımlanmış hukuki metinler hâlâ eksik."
+			}
+		},
 		"dpa": {
 			"restricted": {
 				"title": "Yeni danışmanlık şu anda başlatılamıyor",
@@ -8634,7 +8625,7 @@
 			"findAgency": "Danışma merkezi bul",
 			"requested": "Talep gönderildi",
 			"topicUnknown": "başka bir konu",
-			"convertFirstHint": "Görüşmenizi korumak için önce bir hesap oluşturun. Ardından danışma merkezini seçin."
+			"convertFirstHint": "Danışmanlığa devam etmek için önce bir hesap oluşturun. Ardından danışma merkezini seçin."
 		},
 		"duplicate": {
 			"startedTitle": "Aynı konuda başka bir danışmanlık",

@@ -18,6 +18,8 @@ import {
 	useTenant
 } from '../../globalState';
 import { getCounsellingDpaNotification } from '../../utils/counsellingDpaNotification';
+import { getCounsellingDpaFailure } from '../../api/counsellingDpaFailure';
+import { reportCentreLegalBlock } from '../../utils/centreLegalBlockPopUp';
 import { useGroupCallerBan } from './useGroupCallerBan';
 import { mobileListView } from '../app/navigationHandler';
 import { SessionHeaderComponent } from '../sessionHeader/SessionHeaderComponent';
@@ -418,6 +420,13 @@ export const JoinGroupChatView = ({
 					setOverlayActive(true);
 					return false;
 				}
+				if (
+					reportCentreLegalBlock(
+						getCounsellingDpaFailure(error),
+						translate
+					)
+				)
+					return false;
 				const notice = getCounsellingDpaNotification(error, translate, {
 					groupJoin: groupChatApiCall === GROUP_CHAT_API.JOIN
 				});

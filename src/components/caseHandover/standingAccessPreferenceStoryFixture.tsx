@@ -15,6 +15,7 @@ export const StandingAccessPreferenceStoryFixture = ({
 	React.useEffect(() => {
 		const previous = globalThis.fetch;
 		const path = `${endpoints.sessionBase}/${sessionId}/case-handover/consent-preference`;
+		const rulePath = `${endpoints.sessionBase}/${sessionId}/case-handover/consent-rule`;
 		globalThis.fetch = async (input, init) => {
 			const url =
 				typeof input === 'string'
@@ -22,6 +23,18 @@ export const StandingAccessPreferenceStoryFixture = ({
 					: input instanceof URL
 						? input.href
 						: input.url;
+			if (url.endsWith(rulePath))
+				return new Response(
+					JSON.stringify({
+						sessionId,
+						rule: saved.current ? 'ALWAYS_ASK' : 'INFORM',
+						someAccessWithoutAsking: !saved.current
+					}),
+					{
+						status: 200,
+						headers: { 'Content-Type': 'application/json' }
+					}
+				);
 			if (url.endsWith(path)) {
 				const method =
 					init?.method ??

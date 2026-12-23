@@ -12,6 +12,7 @@ import {
 import { apiGetAgencyById, apiGetConsultingType } from '../api';
 import { apiGetConsultant } from '../api/apiGetConsultant';
 import { isNumber } from './isNumber';
+import { isCentreLegallyBlocked, withReleasedTopics } from './centreLegalBlock';
 import { apiGetTopicById } from '../api/apiGetTopicId';
 import { useAppConfig } from '../hooks/useAppConfig';
 import { isString } from 'lodash';
@@ -34,6 +35,8 @@ export default function useUrlParamsLoader(handleBadRequest?: () => void) {
 	const [consultingType, setConsultingType] =
 		useState<ConsultingTypeInterface | null>(null);
 	const [agency, setAgency] = useState<AgencyDataInterface | null>(null);
+	const [legallyBlockedAgency, setLegallyBlockedAgency] =
+		useState<AgencyDataInterface | null>(null);
 	const [consultant, setConsultant] =
 		useState<ConsultantDataInterface | null>(null);
 	const [loaded, setLoaded] = useState<boolean>(false);
@@ -88,12 +91,12 @@ export default function useUrlParamsLoader(handleBadRequest?: () => void) {
 
 	const handleConsultant = useCallback(
 		async (agency, consultingType, topic) => {
-			const consultant = await apiGetConsultant(consultantId, true).catch(
+			let consultant = await apiGetConsultant(consultantId, true).catch(
 				() => null
 			);
 
 			if (!consultant) {
-				return [agency, consultingType, topic, null];
+				return [agency, consultingType, topic, null, null];
 			}
 
 			// If the agency does not match the consultant's agency, set the agency to null
@@ -111,6 +114,40 @@ export default function useUrlParamsLoader(handleBadRequest?: () => void) {
 			) {
 				topic = null;
 			}
+
+			// #3068: before anything is derived from the consultant's agencies.
+			const centresOfTopic: AgencyDataInterface[] = topic
+				? consultant.agencies.filter((a) =>
+						a.topicIds.includes(topic.id)
+					)
+				: [];
+			const isTopicBlocked =
+				centresOfTopic.length > 0 &&
+				centresOfTopic.every((a) =>
+					isCentreLegallyBlocked(a, topic.id)
+				);
+			const open = consultant.agencies.filter(
+				(a: AgencyDataInterface) =>
+					!isCentreLegallyBlocked(
+						a,
+						isTopicBlocked ? null : topic?.id
+					)
+			);
+			if (open.length === 0 && consultant.agencies.length > 0) {
+				return [
+					agency,
+					consultingType,
+					topic,
+					null,
+					centresOfTopic[0] ?? consultant.agencies[0]
+				];
+			}
+			// No open centre of the consultant offers it: the person picks anew.
+			if (isTopicBlocked) topic = null;
+			consultant = {
+				...consultant,
+				agencies: open.map(withReleasedTopics)
+			};
 
 			// If the consultant agency consulting types does not match the consulting type, we'll set the consulting type to null
 			// If the agency is invalid and set to null already the consulting type was loaded by the agency. If the consultant
@@ -147,7 +184,13 @@ export default function useUrlParamsLoader(handleBadRequest?: () => void) {
 				consultingType = null;
 			}
 
-			return [agency, consultingType, topic, consultant];
+			return [
+				agency,
+				consultingType,
+				topic,
+				consultant,
+				isTopicBlocked ? centresOfTopic[0] : null
+			];
 		},
 		[consultantId, settings?.registration?.useConsultingTypeSlug]
 	);
@@ -158,7 +201,8 @@ export default function useUrlParamsLoader(handleBadRequest?: () => void) {
 				let agency: AgencyDataInterface = null,
 					consultingType: ConsultingTypeInterface = null,
 					consultant: ConsultantDataInterface = null,
-					topic: TopicsDataInterface = null;
+					topic: TopicsDataInterface = null,
+					blockedAgency: AgencyDataInterface = null;
 
 				if (agencyId !== null && isNumber(agencyId)) {
 					agency = await apiGetAgencyById(
@@ -191,15 +235,32 @@ export default function useUrlParamsLoader(handleBadRequest?: () => void) {
 					[agency, topic] = await loadTopic(agency);
 				}
 
-				if (consultantId !== null) {
-					[agency, consultingType, topic, consultant] =
-						await handleConsultant(agency, consultingType, topic);
+				// #3068: a link opens no centre that may not take new cases.
+				if (isCentreLegallyBlocked(agency, topic?.id)) {
+					blockedAgency = agency;
+					agency = null;
+					// Its consulting type must not narrow the other centres.
+					if (!consultingTypeSlug) {
+						consultingType = null;
+						setSlugFallback(undefined);
+					}
+				} else if (agency) {
+					agency = withReleasedTopics(agency);
 				}
 
-				const isConsultantOk = consultantId === null || !!consultant;
+				if (consultantId !== null) {
+					let blockedCentre: AgencyDataInterface;
+					[agency, consultingType, topic, consultant, blockedCentre] =
+						await handleConsultant(agency, consultingType, topic);
+					blockedAgency ??= blockedCentre;
+				}
+
+				const isConsultantOk =
+					consultantId === null || !!consultant || !!blockedAgency;
 				const isConsultingTypeOk =
 					!consultingTypeSlug || !!consultingType;
-				const isAgencyOk = agencyId === null || !!agency;
+				const isAgencyOk =
+					agencyId === null || !!agency || !!blockedAgency;
 				const isTopicOk = topicIdOrName === null || !!topic;
 				if (
 					!isConsultantOk &&
@@ -221,6 +282,7 @@ export default function useUrlParamsLoader(handleBadRequest?: () => void) {
 				setConsultant(consultant);
 				setConsultingType(consultingType);
 				setAgency(agency);
+				setLegallyBlockedAgency(blockedAgency);
 				setLoaded(true);
 			} catch (error) {
 				// console.log(error);
@@ -250,6 +312,7 @@ export default function useUrlParamsLoader(handleBadRequest?: () => void) {
 
 	return {
 		agency,
+		legallyBlockedAgency,
 		consultant,
 		consultingType,
 		loaded,

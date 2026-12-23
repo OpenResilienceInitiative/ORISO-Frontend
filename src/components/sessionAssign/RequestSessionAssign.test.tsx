@@ -13,6 +13,7 @@ import {
 	describe,
 	expect,
 	it,
+	onTestFinished,
 	vi
 } from 'vite-plus/test';
 import { RequestSessionAssign } from './RequestSessionAssign';
@@ -49,12 +50,12 @@ vi.mock('react-router-dom', () => ({
 
 vi.mock('react-i18next', () => ({
 	useTranslation: () => ({
-		t: (key: string, options?: Record<string, unknown>) => {
-			const value = TRANSLATIONS[key] ?? key;
-			return typeof options?.newConsultant === 'string'
-				? value.replace('{{newConsultant}}', options.newConsultant)
-				: value;
-		},
+		// Like the app's i18n, this leaves interpolated values unescaped.
+		t: (key: string, options?: Record<string, unknown>) =>
+			(TRANSLATIONS[key] ?? key).replace(
+				/{{(\w+)}}/g,
+				(placeholder, name) => String(options?.[name] ?? placeholder)
+			),
 		i18n: { language: 'de' }
 	})
 }));
@@ -91,10 +92,12 @@ vi.mock('focus-trap-react', () => ({
 
 const CURRENT = { value: 'consultant-1', label: 'Erika Beispiel' };
 const OTHER = { value: 'consultant-2', label: 'Max Mustermann' };
+const WITH_MARKUP = { value: 'consultant-3', label: "Ada <i>O'Lane</i>" };
 
 const consultantList = [
 	{ ...CURRENT, consultantDisplayName: CURRENT.label },
-	{ ...OTHER, consultantDisplayName: OTHER.label }
+	{ ...OTHER, consultantDisplayName: OTHER.label },
+	{ ...WITH_MARKUP, consultantDisplayName: WITH_MARKUP.label }
 ];
 
 const activeSession = {
@@ -109,7 +112,7 @@ const activeSession = {
  * footer's context is handed so the assertions can look at the whole history
  * rather than only the last render.
  */
-const renderAssign = () => {
+const renderAssign = (username = activeSession.user.username) => {
 	const reported: boolean[] = [];
 	const setHasPendingChange = (value: boolean) => {
 		reported.push(value);
@@ -123,7 +126,13 @@ const renderAssign = () => {
 	}
 
 	render(
-		<ActiveSessionContext.Provider value={{ activeSession } as any}>
+		<ActiveSessionContext.Provider
+			value={
+				{
+					activeSession: { ...activeSession, user: { username } }
+				} as any
+			}
+		>
 			<SessionTypeContext.Provider value={{ path: '/sessions' } as any}>
 				<UserDataContext.Provider
 					value={
@@ -312,5 +321,32 @@ describe('RequestSessionAssign — confirm assigns through the supported endpoin
 		await waitFor(() => {
 			expect(navigate).toHaveBeenCalledWith('/sessions');
 		});
+	});
+});
+
+/*
+ * The overlay prints its headline as HTML and i18n leaves interpolated values
+ * unescaped, so both names have to be escaped before they go in.
+ */
+describe('RequestSessionAssign — names in the confirmation', () => {
+	afterEach(cleanup);
+
+	it('shows markup in a name as plain text', async () => {
+		const headlineKey = 'session.assignOther.overlay.headline.1';
+		const originalHeadline = TRANSLATIONS[headlineKey];
+		onTestFinished(() => {
+			TRANSLATIONS[headlineKey] = originalHeadline;
+		});
+		TRANSLATIONS[headlineKey] = 'Assign {{client}} to {{newConsultant}}?';
+		renderAssign('<b>pwn</b>');
+
+		await pick(WITH_MARKUP.label);
+
+		expect(
+			await screen.findByText(
+				`Assign <b>pwn</b> to ${WITH_MARKUP.label}?`
+			)
+		).toBeTruthy();
+		expect(document.querySelector('b, i')).toBeNull();
 	});
 });

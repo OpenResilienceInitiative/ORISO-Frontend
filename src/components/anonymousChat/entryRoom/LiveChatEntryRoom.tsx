@@ -44,9 +44,15 @@ import {
 } from './entryRoomConsent';
 import { performLeaveQueueDelete } from '../../pseudonym/leaveQueueDelete';
 import { toRegistrationUsername } from '../../registration/accountData/registrationUsername';
-import { generatePseudonym } from '../../../utils/pseudonymGenerator';
+import {
+	askerIdentityInSet,
+	askerPictureToStore,
+	keepAskerPicture,
+	newAskerIdentity
+} from '../../../utils/askerSetPicture';
+import { activeAskerAvatarSet } from '../../../utils/avatarSets';
 import type { Pseudonym } from '../../../utils/anonName/engine';
-import { buildInviteSessionAppUrl } from '../../invite/inviteLinkHelpers';
+import { redirectToInviteSession } from '../../invite/inviteLinkHelpers';
 import { translateWithFallback } from '../../../utils/translationFallback';
 import { normalizePreferredLanguage } from '../../../utils/normalizePreferredLanguage';
 import { EntryRoomShell } from './EntryRoomShell';
@@ -139,7 +145,9 @@ const askWhoIsLive = (
 const NAME_CHOICES = 4;
 
 /**
- * One offer: the animal picture and the User-ID that goes with it.
+ * One offer: a picture and the User-ID that goes with it. The User-ID is an
+ * animal one under every avatar set; the picture is the admin-chosen set's
+ * (ORISO-Admin#1527).
  *
  * The door shows the **User-ID**, not the three-word display name (Frank,
  * 2026-09-10: „wichtig ist, dass wir die User IDs nutzen"). Two reasons. It is
@@ -173,7 +181,7 @@ const rollGuestNames = (
 		attempt < NAME_CHOICES * 10 && picked.length < NAME_CHOICES;
 		attempt++
 	) {
-		const identity = generatePseudonym(locale);
+		const identity = newAskerIdentity(locale);
 		const userId = toRegistrationUsername(identity);
 		if (seen.has(userId)) continue;
 		seen.add(userId);
@@ -285,8 +293,19 @@ const LiveChatEntryRoomContent = ({
 	/* 3 Dec 2026: a guest who closes the browser while waiting keeps their
 	   place for 15 minutes (`guestResumeWindow`). */
 	useGuestResumeWindow(stage === 'waiting' && sessionId !== null);
-	const [names, setNames] = useState<GuestName[]>(() =>
+	const [rolledNames, setNames] = useState<GuestName[]>(() =>
 		rollGuestNames(locale)
+	);
+	/* The tenant may resolve after the names were rolled: the User-IDs stay,
+	   the pictures follow its set. */
+	const avatarSet = activeAskerAvatarSet();
+	const names = useMemo(
+		() =>
+			rolledNames.map((name) => ({
+				...name,
+				identity: askerIdentityInSet(name.identity, avatarSet)
+			})),
+		[rolledNames, avatarSet]
 	);
 	const [selectedIndex, setSelectedIndex] = useState(0);
 	const [customDisplayName, setCustomDisplayName] = useState<string | null>(
@@ -496,6 +515,13 @@ const LiveChatEntryRoomContent = ({
 				   only the session's own enquiry details may call it closed. */
 				setAvailable(null);
 				setConsecutiveUnavailablePolls(0);
+				/* ORISO-Admin#1527: a picture of the admin-chosen set is not
+				   in the User-ID; store it now that the guest is signed in. */
+				await keepAskerPicture(
+					(avatarId) => apiPatchUserData({ avatarId }),
+					askerPictureToStore(chosen.identity.avatar)
+				);
+				if (cancelled.current) return;
 			}
 			/* One name, everywhere: the counsellor's queue shows the same
 			   string the guest just picked. */
@@ -733,7 +759,7 @@ const LiveChatEntryRoomContent = ({
 			}
 			mark('inquiry-consent');
 			mark('waiting-dismissed');
-			window.location.href = buildInviteSessionAppUrl(sessionId);
+			redirectToInviteSession(sessionId);
 			/* The page is being replaced: the closing animation keeps its
 			   cover on until it is, instead of opening onto this room again,
 			   and hands it to the next document as the page goes

@@ -1,4 +1,13 @@
 import { describe, expect, it, vi } from 'vite-plus/test';
+import NotificationsOutlinedIcon from '@mui/icons-material/NotificationsOutlined';
+import LanguageOutlinedIcon from '@mui/icons-material/LanguageOutlined';
+import EventOutlinedIcon from '@mui/icons-material/EventOutlined';
+import VideocamOutlinedIcon from '@mui/icons-material/VideocamOutlined';
+import NotificationsActiveOutlinedIcon from '@mui/icons-material/NotificationsActiveOutlined';
+import TuneOutlinedIcon from '@mui/icons-material/TuneOutlined';
+import PushPinOutlinedIcon from '@mui/icons-material/PushPinOutlined';
+import AnimationOutlinedIcon from '@mui/icons-material/AnimationOutlined';
+import KeyboardOutlinedIcon from '@mui/icons-material/KeyboardOutlined';
 import { SecurityPrivacySettings } from './SecurityPrivacySettings';
 import { profileRoutesSettings } from './profileSettings.routes';
 import { NotificationSettingsPanel } from './NotificationSettings';
@@ -209,5 +218,33 @@ describe('Settings → Anzeige (FE#1134)', () => {
 		const hidden = await shown(false);
 		expect(hidden).not.toContain(PersonalDisplayProfile);
 		expect(hidden).not.toContain(DisplayViaSidebarSetting);
+	});
+});
+
+describe('profile settings card icons (FE#1808)', () => {
+	it('uses no MUI glyph where the catalog has a matching outline asset', () => {
+		const icons = profileRoutesSettings(
+			['de', 'en'],
+			{} as never,
+			null,
+			true
+		)
+			.flatMap((entry) => (isTabGroup(entry) ? entry.elements : [entry]))
+			.map((element) => element.icon);
+
+		[
+			NotificationsOutlinedIcon,
+			LanguageOutlinedIcon,
+			EventOutlinedIcon,
+			VideocamOutlinedIcon
+		].forEach((muiGlyph) => expect(icons).not.toContain(muiGlyph));
+		// Design gaps: the catalog has no asset for these yet.
+		[
+			NotificationsActiveOutlinedIcon,
+			TuneOutlinedIcon,
+			PushPinOutlinedIcon,
+			AnimationOutlinedIcon,
+			KeyboardOutlinedIcon
+		].forEach((muiGlyph) => expect(icons).toContain(muiGlyph));
 	});
 });

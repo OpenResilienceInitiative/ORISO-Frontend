@@ -1,6 +1,6 @@
 import { getCounsellingDpaFailure } from '../../../api/counsellingDpaFailure';
 import * as React from 'react';
-import { useContext, useState, useEffect, useRef } from 'react';
+import { useContext, useState, useEffect, useMemo, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
 	Alert,
@@ -25,6 +25,8 @@ import { ReactComponent as XIcon } from '../../../resources/img/illustrations/x.
 import { AdditionalAgencySelection } from '../AdditionalEnquiry/AdditionalAgencySelection';
 import { apiPostAdditionalEnquiry, FETCH_ERRORS, X_REASON } from '../../../api';
 import { apiGetTopicsData } from '../../../api/apiGetTopicsData';
+import { apiGetAgencyTopicsAvailable } from '../../../api/apiGetAgencyTopicsAvailable';
+import { filterTopicsWithActiveAgency } from '../../../utils/filterTopicsWithActiveAgency';
 import { TopicsDataInterface } from '../../../globalState/interfaces';
 import { getRegistrationTopicDisplay } from '../../registration/registrationDesign/registrationDesign';
 import { apiPutSessionConsent } from '../../../api/apiPutSessionConsent';
@@ -114,7 +116,6 @@ export const NewRequestDialog = ({
 	const [dpaFailure, setDpaFailure] =
 		useState<ReturnType<typeof getCounsellingDpaFailure>>(null);
 	const [isRequestInProgress, setIsRequestInProgress] = useState(false);
-	const [topics, setTopics] = useState<TopicsDataInterface[]>([]);
 	const [currentSelectOption, setCurrentSelectOption] = useState(
 		preselectedTopicId != null ? preselectedTopicId.toString() : ''
 	);
@@ -144,30 +145,66 @@ export const NewRequestDialog = ({
 		]
 	};
 
+	/* Frank, 11 Dec 2026 (FE#2926), replacing #1655: only topics with at
+	   least one active centre, from the same answer the registration reads
+	   (/service/agencies/topics/available). The catalogue keeps names and
+	   pictures. The answer is optional: the full list shows at once and is
+	   narrowed when it arrives; an error or an empty answer keeps every topic.
+	   A topic a counsellor suggested stays on offer (FE#1876): hiding it would
+	   leave the suggestion blank; the centre search then answers. */
+	const [catalogueTopics, setCatalogueTopics] = useState<
+		TopicsDataInterface[]
+	>([]);
+	const [availableTopicIds, setAvailableTopicIds] = useState<number[] | null>(
+		null
+	);
 	useEffect(() => {
 		if (!open) {
 			return;
 		}
-		// The same topic list the registration offers (ORISO-Frontend#1655). The
-		// agency-topics endpoint lists only topics of centres that are online,
-		// so a Träger with one online centre offered one topic; whether a centre
-		// serves the topic at the postcode is answered in the next step.
+		let cancelled = false;
 		apiGetTopicsData()
-			.then((response) => {
-				setTopics(response);
-				// keep the pre-dev behaviour: a single available topic is
-				// selected right away (unless a preselection was passed in)
-				if (preselectedTopicId == null && response.length === 1) {
-					const onlyTopicId = response[0].id;
-					setSelectedTopicId(onlyTopicId);
-					setCurrentSelectOption(onlyTopicId.toString());
-				}
+			.then((catalogue) => {
+				if (!cancelled) setCatalogueTopics(catalogue);
 			})
 			.catch(() => {
-				setTopics([]);
+				if (!cancelled) setCatalogueTopics([]);
 			});
-		// eslint-disable-next-line react-hooks/exhaustive-deps
+		apiGetAgencyTopicsAvailable()
+			.then((ids) => {
+				if (!cancelled) setAvailableTopicIds(ids);
+			})
+			.catch(() => undefined);
+		return () => {
+			cancelled = true;
+		};
 	}, [open]);
+	const topics = useMemo(
+		() =>
+			filterTopicsWithActiveAgency(catalogueTopics, availableTopicIds, [
+				preselectedTopicId
+			]),
+		[availableTopicIds, catalogueTopics, preselectedTopicId]
+	);
+	useEffect(() => {
+		// keep the pre-dev behaviour: a single available topic is selected
+		// right away (unless a preselection was passed in)
+		if (preselectedTopicId == null && topics.length === 1) {
+			const onlyTopicId = topics[0].id;
+			setSelectedTopicId(onlyTopicId);
+			setCurrentSelectOption(onlyTopicId.toString());
+			return;
+		}
+		// A pick made before the answer arrived that no centre offers goes.
+		if (
+			selectedTopicId != null &&
+			topics.length > 0 &&
+			!topics.some((topic) => topic.id === selectedTopicId)
+		) {
+			setSelectedTopicId(null);
+			setCurrentSelectOption('');
+		}
+	}, [preselectedTopicId, selectedTopicId, topics]);
 
 	const isAllRequiredDataSet = () =>
 		selectedTopicId != null && selectedAgency && selectedPostcode;

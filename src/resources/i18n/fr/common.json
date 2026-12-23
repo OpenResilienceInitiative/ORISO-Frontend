@@ -49,8 +49,8 @@
 		}
 	},
 	"liveChatConversion": {
-		"title": "Conserver votre conversation",
-		"intro": "Créez un mot de passe pour ce compte. Votre conversation en direct sera conservée.",
+		"title": "Conserver votre compte",
+		"intro": "Créez un mot de passe pour ce compte. Le compte est conservé. La conversation en direct est supprimée au plus tard 48 heures après sa fin.",
 		"keyHelp": "Conservez cette clé de récupération en lieu sûr. Vous en aurez besoin, ainsi que de votre mot de passe, pour lire cette conversation sur un nouvel appareil.",
 		"keySaved": "J'ai enregistré ma clé de récupération",
 		"password": "Mot de passe",
@@ -60,7 +60,7 @@
 		"submit": "Créer mon compte",
 		"readyTitle": "Votre compte est prêt",
 		"loginName": "Votre nom d'utilisateur :",
-		"readyHelp": "Votre conversation en direct reste dans ce compte. Vous pouvez maintenant envoyer une demande écrite.",
+		"readyHelp": "Le compte est conservé. La conversation en direct est supprimée au plus tard 48 heures après sa fin. Vous pouvez maintenant envoyer une demande écrite.",
 		"startRequest": "Commencer une demande écrite",
 		"saveError": "Le compte n'a pas pu être enregistré. Réessayez avec le même mot de passe.",
 		"statusError": "Le statut du compte est indisponible. Rechargez la page pour réessayer.",
@@ -300,6 +300,7 @@
 				"format": "Ce format de fichier n'est pas autorisé. Formats possibles : jpg, png, pdf, docx, xlsx, webm, ogg et mp3.",
 				"serverTooLarge": "Le serveur refuse ce fichier car il est trop volumineux. Le fichier et le texte restent ici.",
 				"network": "La connexion a été interrompue. Le fichier et le texte restent ici.",
+				"rateLimited": "Trop de fichiers en peu de temps. Cela fonctionnera de nouveau dans une minute. Le fichier et le texte restent ici.",
 				"service": "Le service est momentanément indisponible. Le fichier et le texte restent ici.",
 				"cancelled": "Annulé. Le fichier et le texte restent ici.",
 				"other": "L'envoi n'a pas abouti. Le fichier et le texte restent ici."
@@ -307,7 +308,9 @@
 		},
 		"download": {
 			"label": "Télécharger",
-			"aria": "Télécharger {{name}}"
+			"aria": "Télécharger {{name}}",
+			"hintImage": "Télécharger l’image",
+			"hintFile": "Télécharger le fichier"
 		},
 		"error": {
 			"format": {
@@ -370,6 +373,15 @@
 			"zoomIn": "Agrandir",
 			"zoomOut": "Réduire",
 			"unavailable": "Cette image n’est plus disponible."
+		},
+		"aiImageCheck": {
+			"checking": "L’IA vérifie l’image …",
+			"notSafe": "Retenue : le contrôle d’image par IA a jugé cette image non sûre.",
+			"uncertain": "Pas clair. L’IA n’a pas pu classer l’image avec certitude.",
+			"unavailable": "Contrôle d’image par IA momentanément injoignable (réseau ou service).",
+			"retry": "Vérifier à nouveau",
+			"riskyDownload": "Télécharger à vos risques",
+			"safe": "Image sûre"
 		}
 	},
 	"banner": {
@@ -1621,55 +1633,9 @@
 		"openInNewTab": "Ouvrir dans un nouvel onglet",
 		"safari": "Safari",
 		"videoCall": {
-			"asker": {
-				"headline": "Appel vidéo",
-				"intro": "Pour pouvoir participer à des appels vidéo, vous devez vous connecter via l'un des navigateurs pris en charge. Les conseils par chat continuent de fonctionner avec Firefox.",
-				"steps": {
-					"1": {
-						"1": "Suivez le lien vers ",
-						"2": " ou ",
-						"3": " (disponible uniquement pour macOS et iOS)"
-					},
-					"2": "Téléchargez l'un des navigateurs pris en charge.",
-					"3": "Installez-le sur votre PC/ordinateur portable/tablette/smartphone.",
-					"4": {
-						"1": "Ouvrez maintenant la consultation en ligne avec ce navigateur.",
-						"2": "Ouvrez la consultation en ligne avec l'un de ces navigateurs."
-					},
-					"5": "Inscrivez-vous à la consultation en ligne.",
-					"6": "Demandez à votre conseiller(ère) de vous rappeler.",
-					"headline": {
-						"1": "Instructions pas à pas",
-						"2": "Vous avez déjà Google Chrome, Microsoft Edge ou Safari ?"
-					}
-				}
-			},
 			"banner": {
 				"content": "Veuillez utiliser un autre navigateur pour permettre les appels vidéo.",
 				"more": "En savoir plus"
-			},
-			"consultant": {
-				"headline": "Appel vidéo",
-				"intro": "Pour pouvoir effectuer un appel vidéo, vous devez vous connecter via l'un des navigateurs pris en charge. Le chat-consultation continue de fonctionner avec Firefox.",
-				"steps": {
-					"1": {
-						"1": "Suivez le lien vers ",
-						"2": " ou ",
-						"3": " (disponible uniquement pour macOS et iOS)"
-					},
-					"2": "Téléchargez l'un des navigateurs pris en charge. Pour cela, vous aurez peut-être besoin de l'aide de votre service informatique.",
-					"3": "Installez-le sur votre PC/ordinateur portable/tablette/smartphone.",
-					"4": {
-						"1": "Ouvrez maintenant la consultation en ligne avec ce navigateur.",
-						"2": "Ouvrez la consultation en ligne avec l'un de ces navigateurs."
-					},
-					"5": "Inscrivez-vous à la consultation en ligne.",
-					"6": "Lancez l'appel vidéo.",
-					"headline": {
-						"1": "Instructions pas à pas",
-						"2": "Vous avez déjà Google Chrome, Microsoft Edge ou Safari ?"
-					}
-				}
 			},
 			"elementCall": {
 				"stackLabel": "Appel vidéo chiffré dans le navigateur",
@@ -2218,6 +2184,7 @@
 			"check": "Sélectionner aussi {{name}}",
 			"checked": "Sélection : {{value}}. Cliquez à côté pour insérer.",
 			"notInChat": "pas dans le chat",
+			"forbidden": "Les mentions ne sont pas disponibles pour ce chat",
 			"empty": "Aucune personne trouvée",
 			"unavailable": "La liste n'a pas pu être chargée",
 			"loading": "Chargement …"
@@ -2480,6 +2447,10 @@
 			"cancel": "Annuler",
 			"remove": "Supprimer le rappel",
 			"notSentYet": "Aperçu : votre choix est enregistré sur cet appareil. Les rappels seront envoyés dès que le serveur les prendra en charge."
+		},
+		"aiImageCheck": {
+			"approved": "Validée par le contrôle d’image par IA",
+			"checking": "Contrôle d’image par IA en cours"
 		}
 	},
 	"navigation": {
@@ -4886,6 +4857,15 @@
 					"text": "Le cercle dans le champ de recherche indique combien de dossiers vous avez choisis."
 				}
 			}
+		},
+		"acceptedAccess": {
+			"subtitle": "Qui peut lire votre accompagnement",
+			"askBeforeAccess": "Avant qu’un autre professionnel puisse lire vos échanges, nous vous demandons votre consentement.",
+			"exceptions": "Dans certains cas, un accès est aussi possible sans vous le demander au préalable.",
+			"inform": "D’autres professionnels de votre centre de conseil peuvent obtenir un accès sans vous le demander au préalable.",
+			"alwaysAsk": "Nous vous demanderons désormais toujours votre accord au préalable",
+			"team": "Vous êtes accompagné(e) en équipe : les professionnels de l’équipe de votre centre de conseil peuvent lire votre accompagnement.",
+			"withoutAsking": "Accès sans demande préalable"
 		}
 	},
 	"supervisorDialog": {
@@ -8503,6 +8483,17 @@
 		}
 	},
 	"counselling": {
+		"legalTexts": {
+			"blocked": {
+				"title": "Centre de conseil actuellement bloqué",
+				"text": "Ce centre de conseil est temporairement bloqué en raison d’une remise à plat juridique et de la protection des données. Il acceptera de nouvelles demandes dès qu’il aura publié ses propres textes juridiques. Choisissez un autre centre de conseil ou réessayez plus tard. Les consultations déjà commencées peuvent continuer."
+			},
+			"counsellor": {
+				"title": "Votre centre de conseil est bloqué pour les nouvelles demandes",
+				"text": "Bloqué en raison d’une remise à plat juridique et de la protection des données : {{centres}}. Les personnes en recherche de conseil reverront le centre dès que sa propre politique de confidentialité, ses mentions légales et son texte de consentement seront publiés. Contactez votre administration. Les consultations déjà commencées peuvent continuer.",
+				"partlyText": "Bloqué pour certains thèmes : {{centres}}. Des textes juridiques publiés y manquent encore."
+			}
+		},
 		"dpa": {
 			"restricted": {
 				"title": "Les nouvelles consultations sont actuellement suspendues",
@@ -8634,7 +8625,7 @@
 			"findAgency": "Trouver un centre de conseil",
 			"requested": "Demande envoyée",
 			"topicUnknown": "un autre thème",
-			"convertFirstHint": "Pour garder votre conversation, créez d’abord un compte. Vous choisirez ensuite le centre de conseil."
+			"convertFirstHint": "Pour poursuivre avec un autre conseil, créez d’abord un compte. Vous choisirez ensuite le centre de conseil."
 		},
 		"duplicate": {
 			"startedTitle": "Autre accompagnement sur le même thème",

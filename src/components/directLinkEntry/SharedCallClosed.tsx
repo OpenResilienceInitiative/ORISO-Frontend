@@ -5,6 +5,8 @@ import { useTranslation } from 'react-i18next';
 export interface SharedCallClosedProps {
 	/** #1052: the counsellor removed this guest from the call. */
 	removed?: boolean;
+	/** The call this guest was in is over for them. */
+	ended?: boolean;
 	/** Shown above the way on: why entering failed, and "try again". */
 	children?: React.ReactNode;
 }
@@ -17,6 +19,7 @@ export interface SharedCallClosedProps {
  */
 export const SharedCallClosed = ({
 	removed = false,
+	ended = false,
 	children
 }: SharedCallClosedProps) => {
 	const { t } = useTranslation();
@@ -25,6 +28,11 @@ export const SharedCallClosed = ({
 			{removed && (
 				<Alert severity="info">
 					{t('calls.share.removedFromCall')}
+				</Alert>
+			)}
+			{ended && (
+				<Alert severity="info">
+					{t('notifications.events.callEnded.title')}
 				</Alert>
 			)}
 			{children}

@@ -71,6 +71,12 @@ notification. It keeps the neutral configured-name subject and preview, uses
 new-message preference. It does not add a preference toggle or an operator composer.
 The advice-seeker `neue-nachricht` copy remains unchanged.
 
+## Automatic notice
+
+`mitteilung` goes to advice seekers and carries the neutral `neue-nachricht`
+subject: others may see the preview on a phone. `mitteilung-beratung` is the
+counsellor copy; its subject names the Träger.
+
 ## Rules the copy has to keep
 
 - **Anonymity.** A mail to an asker names no message content, no person and no

@@ -33,6 +33,7 @@ import {
 	NOTIFICATION_TYPE_WARNING
 } from '../../globalState';
 import { STATUS_REJECTED } from '../../globalState/interfaces/SessionsDataInterface';
+import type { TopicSessionInterface } from '../../globalState/interfaces';
 import { startRoomCall } from '../call/startRoomCall';
 import { StartCallRequest, type CallKind } from '../call/startCallIntent';
 import { callRoomName } from '../call/callRoomName';
@@ -1882,6 +1883,14 @@ export const SessionMenu = (props: SessionMenuProps) => {
 				<RecommendFurtherCounsellingDialog
 					open
 					sessionId={activeSession.item.id}
+					currentTopicId={
+						// SAFETY: only group chats carry a plain string, whose `id` is undefined.
+						(
+							activeSession.item.topic as
+								| TopicSessionInterface
+								| undefined
+						)?.id ?? activeSession.item.mainTopicId
+					}
 					onClose={() => setRecommendDialogOpen(false)}
 					onSent={() => {
 						setRecommendationStatus('sent');
