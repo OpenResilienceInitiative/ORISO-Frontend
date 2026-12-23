@@ -283,15 +283,27 @@ describe('LiveChatEntryRoom — the admin-chosen avatar set', () => {
 		);
 		await flush();
 		await show('geometry');
+		const offers = () =>
+			screen
+				.getAllByRole('radio')
+				.map((radio) => radio.textContent ?? '');
 		const renamed = pictures();
+		const renamedIds = offers();
+		expect(
+			renamedIds.every((text) => /[a-z]+_[a-z_]+_\d{4}/.test(text))
+		).toBe(true);
 		await show('animals');
 		expect(pictures()).toStrictEqual(renamed);
+		expect(offers()).toStrictEqual(renamedIds);
 		await show('geometry');
 		expect(pictures()).toStrictEqual(renamed);
+		expect(offers()).toStrictEqual(renamedIds);
+
+		fireEvent.click(screen.getAllByRole('radio')[1]);
 		await join();
-		expect(
-			geometryOfAskerName(redeem.mock.calls[0][0] as string)?.figure.stem
-		).toBe(renamed[0].replace(/^geometry-(.+)-\d+\.svg$/, '$1'));
+		const login = redeem.mock.calls[0][0] as string;
+		expect(geometryOfAskerName(login)).toBeDefined();
+		expect(renamedIds[1]).toContain(login);
 	});
 
 	it('lets the guest into the queue when the picture cannot be saved', async () => {
