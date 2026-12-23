@@ -11,6 +11,7 @@ import {
 } from 'vite-plus/test';
 import { apiGetAnonymousEnquiryDetails } from '../../../api/apiGetAnonymousEnquiryDetails';
 import { apiPatchUserData } from '../../../api/apiPatchUserData';
+import { apiPutSessionConsent } from '../../../api/apiPutSessionConsent';
 import { rememberConfirmedEntryName } from './entryRoomIdentity';
 import { LiveChatEntryRoom } from './LiveChatEntryRoom';
 
@@ -206,6 +207,35 @@ describe('LiveChatEntryRoom — the chat ends before the guest started it (#3108
 		await flush();
 		expect(screen.getByRole('alertdialog')).toBeTruthy();
 	});
+
+	it.each([
+		['the consent', apiPatchUserData],
+		['the pinned wording', apiPutSessionConsent]
+	])(
+		'stays on the ended dialog when the chat ends while %s is being saved',
+		async (_what, api) => {
+			render(<LiveChatEntryRoom sessionId={197} topicSlug="Migration" />);
+			await flush();
+			let saved: () => void = () => undefined;
+			vi.mocked(api).mockReturnValueOnce(
+				new Promise<any>((resolve) => {
+					saved = () => resolve(undefined);
+				})
+			);
+			const start = room.props.onAccept() as Promise<unknown>;
+			await flush();
+
+			answer('DONE');
+			await flush(4000);
+			expect(screen.getByRole('alertdialog')).toBeTruthy();
+
+			saved();
+			await flush();
+			await expect(start).resolves.toBe(false);
+			expect(window.location.href).toBe('https://oriso.example/entry');
+			expect(screen.getByRole('alertdialog')).toBeTruthy();
+		}
+	);
 
 	it('ignores a failed poll', async () => {
 		render(<LiveChatEntryRoom sessionId={197} topicSlug="Migration" />);

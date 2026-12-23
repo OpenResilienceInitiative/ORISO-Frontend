@@ -327,6 +327,12 @@ const LiveChatEntryRoomContent = ({
 		useState(0);
 	const [accepted, setAccepted] = useState(false);
 	const [ended, setEnded] = useState(false);
+	/* The same for a start that is on its way when the chat ends (#3108). */
+	const hasEnded = useRef(false);
+	const showEnded = useCallback(() => {
+		hasEnded.current = true;
+		setEnded(true);
+	}, []);
 	/* A guest who leaves by themselves is signed out; no ended dialog. */
 	const leaving = useRef(false);
 	const [department, setDepartment] = useState<{
@@ -678,7 +684,7 @@ const LiveChatEntryRoomContent = ({
 					}
 					if (d?.status === 'IN_PROGRESS') setAccepted(true);
 					if (isEndedStatus(d?.status) && !leaving.current)
-						setEnded(true);
+						showEnded();
 				})
 				.catch((error: Error) => {
 					// The access is deleted: the place ran out meanwhile.
@@ -700,7 +706,7 @@ const LiveChatEntryRoomContent = ({
 			stop = true;
 			stopPolling();
 		};
-	}, [stage, accepted, ended, sessionId]);
+	}, [stage, accepted, ended, sessionId, showEnded]);
 
 	/* #3108: accepted, but not started yet. The counsellor may end the chat
 	   meanwhile; the room must not go on saying that they are waiting. Also
@@ -720,7 +726,7 @@ const LiveChatEntryRoomContent = ({
 								!leaving.current &&
 								isEndedStatus(d?.status)
 							)
-								setEnded(true);
+								showEnded();
 						})
 						.catch(() => undefined)
 				),
@@ -730,7 +736,7 @@ const LiveChatEntryRoomContent = ({
 			stop = true;
 			window.clearInterval(timer);
 		};
-	}, [accepted, ended, sessionId]);
+	}, [accepted, ended, sessionId, showEnded]);
 
 	/* Fetch as soon as the coordinate is known. A transient failure shows the
 	   non-blocking warning immediately and keeps retrying, so published wording
@@ -777,6 +783,9 @@ const LiveChatEntryRoomContent = ({
 				termsAndConditionsConfirmation: true,
 				preferredLanguage: normalizePreferredLanguage(locale)
 			});
+			/* Ended meanwhile: the ended dialog is up, and going on to the
+			   chat would take it away again. */
+			if (hasEnded.current) return false;
 			/* Pin the agreement to the exact wording that was on screen
 			   (ADR-022 decision 2). The account-level flag above records only
 			   *that* somebody agreed; without this pointer a Träger publishing
@@ -796,6 +805,7 @@ const LiveChatEntryRoomContent = ({
 					/* keep going — the account-level confirmation carries it */
 				}
 			}
+			if (hasEnded.current) return false;
 			mark('inquiry-consent');
 			mark('waiting-dismissed');
 			redirectToInviteSession(sessionId);
