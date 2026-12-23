@@ -281,6 +281,28 @@ it('keeps a chat whose advice seeker deleted the account in the list while it wa
 	).toBeNull();
 });
 
+it('takes a chat of a deleted account off the active list once the counsellor archived it (FE#2974)', async () => {
+	// Archiving keeps a placeholder; the server still sends the chat until it
+	// is purged.
+	getDeletedAskers.mockImplementation(async (_signal, options) =>
+		options?.archived
+			? [{ formerSessionId: 53, deletedAt: '2026-12-10T12:00:00Z' }]
+			: []
+	);
+	const archived = makeCase(53, 'Mia K.', Date.parse('2026-12-10T12:00:00Z'));
+	archived.user = { ...archived.user, deleted: true };
+	const waiting = makeCase(54, 'Ben T.', Date.parse('2026-12-10T11:00:00Z'));
+	waiting.user = { ...waiting.user, deleted: true };
+	const sessions = [archived, waiting];
+	getList.mockResolvedValue({ sessions, total: sessions.length });
+	const view = renderList(sessions, '/sessions/consultant/sessionView');
+	await waitFor(() =>
+		expect(view.container.querySelector('.skeleton')).toBeNull()
+	);
+	expect(await screen.findByText('Ben T.')).toBeTruthy();
+	await waitFor(() => expect(screen.queryByText('Mia K.')).toBeNull());
+});
+
 it('keeps an unanswered enquiry of a deleted account out of "Anfragen" (FE#2974)', async () => {
 	getDeletedAskers.mockImplementation(async () => []);
 	const open = makeCase(54, 'Ben A.', Date.parse('2026-12-10T12:00:00Z'));

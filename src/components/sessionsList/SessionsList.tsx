@@ -1660,6 +1660,12 @@ export const SessionsList = ({
 		[getLastInteractionTimestamp, type]
 	);
 
+	// Former sessions already in the archive: a chat whose advice seeker is
+	// only marked for deletion stays out of the active list once archived.
+	const [archivedDeletedAskerIds, setArchivedDeletedAskerIds] = useState<
+		ReadonlySet<number>
+	>(() => new Set());
+
 	const filterSessions = useCallback(
 		(session) => {
 			// Filter group chats: show if consultant is owner OR participant (subscribed)
@@ -1701,7 +1707,13 @@ export const SessionsList = ({
 					// It is in the archive tab, by itself, until its clean-up.
 					return (
 						sessionListTab === SESSION_LIST_TAB_ARCHIVE ||
-						!isFinishedLiveChat(session)
+						(!isFinishedLiveChat(session) &&
+							!(
+								session?.user?.deleted &&
+								archivedDeletedAskerIds.has(
+									session?.session?.id
+								)
+							))
 					);
 				// only show sessions without an assigned consultant in sessionPreview
 				case SESSION_LIST_TYPES.ENQUIRY:
@@ -1710,7 +1722,7 @@ export const SessionsList = ({
 					return true;
 			}
 		},
-		[type, userData, sessionListTab]
+		[type, userData, sessionListTab, archivedDeletedAskerIds]
 	);
 
 	const ref_list_array = useRef<any>([]);
@@ -2346,11 +2358,6 @@ export const SessionsList = ({
 	const [deletedAskerPlaceholders, setDeletedAskerPlaceholders] = useState<
 		DeletedAskerSession[]
 	>([]);
-	// Former sessions already in the archive: a chat whose advice seeker is
-	// only marked for deletion stays out of the active list once archived.
-	const [archivedDeletedAskerIds, setArchivedDeletedAskerIds] = useState<
-		ReadonlySet<number>
-	>(() => new Set());
 	const [deletedAskerReload, setDeletedAskerReload] = useState(0);
 	useEffect(() => {
 		const reload = () => setDeletedAskerReload((count) => count + 1);
@@ -2359,7 +2366,8 @@ export const SessionsList = ({
 			window.removeEventListener(DELETED_ASKER_ARCHIVED_EVENT, reload);
 	}, []);
 	useEffect(() => {
-		if (!showDeletedAskerRows) {
+		// The rail shows no placeholder, but it drops archived chats too.
+		if (!showConsultantToolbarActions) {
 			setDeletedAskerPlaceholders([]);
 			setArchivedDeletedAskerIds(new Set());
 			return undefined;
@@ -2380,7 +2388,11 @@ export const SessionsList = ({
 			);
 		});
 		return () => controller.abort();
-	}, [showDeletedAskerRows, showArchivedDeletedAskers, deletedAskerReload]);
+	}, [
+		showConsultantToolbarActions,
+		showArchivedDeletedAskers,
+		deletedAskerReload
+	]);
 	const openDeletedAsker = useCallback(
 		(row: DeletedAskerRow) =>
 			navigate(deletedAskerPath(row.formerSessionId)),
