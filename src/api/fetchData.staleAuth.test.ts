@@ -183,26 +183,43 @@ describe('protected App on wake', () => {
 });
 
 describe('a 401 belongs to the login that submitted the request', () => {
-	it.each(['different-session', 'different-revision', 'same-session'])(
+	const jwt = (iat: number, overrides: object) =>
+		'h.' +
+		btoa(
+			JSON.stringify({
+				iss: 'example',
+				sid: 'first',
+				sub: 'one',
+				tenantId: 1,
+				iat,
+				...overrides
+			})
+		) +
+		'.s';
+	it.each([
+		['different-session', { sid: 'second' }],
+		['different-revision', {}],
+		['different-tenant', { tenantId: 2 }],
+		['different-account', { sub: 'two' }],
+		['different-issuer', { iss: 'other' }],
+		['missing-session', { sid: undefined }],
+		['unscoped', { sid: undefined }],
+		['same-session', { tenantId: '1' }]
+	] as const)(
 		'handles a late response for %s in the existing browser mode',
-		async (change) => {
-			const jwt = (sid: string, i: number) =>
-				'h.' +
-				btoa(JSON.stringify({ iss: 'example', sid, sub: 'one', i })) +
-				'.s';
+		async (change, next) => {
 			setPathname('/sessions');
 			setAppConfig({
 				urls: { toLogin: 'https://app.test.local/login' }
 			} as never);
 			const key = 'oriso.accountRevision';
-			document.cookie = 'keycloak=' + jwt('one', 1);
+			document.cookie =
+				'keycloak=' + jwt(1, change === 'unscoped' ? next : {});
 			localStorage.setItem(key, 'first');
 			vi.stubGlobal(
 				'fetch',
 				vi.fn(async () => {
-					document.cookie =
-						'keycloak=' +
-						jwt(change === 'different-session' ? 'two' : 'one', 2);
+					document.cookie = 'keycloak=' + jwt(2, next);
 					if (change === 'different-revision')
 						localStorage.setItem(key, 'second');
 					return new Response(null, { status: 401 });

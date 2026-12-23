@@ -38,5 +38,9 @@ export const tokenSessionScope = (token: string): string | null => {
 export const sameSessionToken = (before: string, current: string) => {
 	if (before === current) return true;
 	const scope = tokenSessionScope(before);
-	return Boolean(scope && scope === tokenSessionScope(current));
+	return Boolean(
+		scope &&
+			scope === tokenSessionScope(current) &&
+			sameTokenAccount(before, current)
+	);
 };
