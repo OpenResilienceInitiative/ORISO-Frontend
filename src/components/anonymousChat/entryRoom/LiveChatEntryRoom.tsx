@@ -3,6 +3,7 @@ import { apiGetPublicTenantById } from '../../../api/apiGetTenantTheming';
 import type { TenantDataInterface } from '../../../globalState/interfaces';
 import { useTenant } from '../../../globalState/provider/TenantProvider';
 import { isAskerDisplayNameTypingAllowed } from '../../../utils/askerAccountPolicy';
+import { LiveChatEndedDialog } from '../../session/LiveChatEndedDialog';
 import * as React from 'react';
 import {
 	useCallback,
@@ -107,6 +108,9 @@ const CLOSED_CONFIRMATION_MS = 1000;
    contract). An outage that persists this many samples opens the door as it
    was before the pre-check; the waiting room's poll takes over from there. */
 const UNKNOWN_FALLBACK_FAILURES = 3;
+
+const isEndedStatus = (status: string | undefined): boolean =>
+	status === 'DONE' || status === 'IN_ARCHIVE';
 /* Per sample. A server that accepts and never answers would otherwise hold
    each one for fetchData's 30 s default, and the fallback above by minutes. */
 const AVAILABILITY_SAMPLE_TIMEOUT_MS = 5000;
@@ -322,6 +326,9 @@ const LiveChatEntryRoomContent = ({
 	const [consecutiveUnavailablePolls, setConsecutiveUnavailablePolls] =
 		useState(0);
 	const [accepted, setAccepted] = useState(false);
+	const [ended, setEnded] = useState(false);
+	/* A guest who leaves by themselves is signed out; no ended dialog. */
+	const leaving = useRef(false);
 	const [department, setDepartment] = useState<{
 		agencyId: number;
 		topicId: number;
@@ -623,13 +630,13 @@ const LiveChatEntryRoomContent = ({
 	}, [stage, available, availabilityUnknown]);
 
 	const queueInactivity = useQueueInactivityWarning(
-		stage === 'waiting' && !accepted && sessionId !== null
+		stage === 'waiting' && !accepted && !ended && sessionId !== null
 	);
-	useQueueReadyAnnouncement(accepted);
+	useQueueReadyAnnouncement(accepted && !ended);
 
 	/* B: the queue, every 4 s — same endpoint and cadence the session used. */
 	useEffect(() => {
-		if (stage !== 'waiting' || accepted || sessionId === null)
+		if (stage !== 'waiting' || accepted || ended || sessionId === null)
 			return undefined;
 		let stop = false;
 		/* One poll in flight: overlapping answers could land out of order and
@@ -670,6 +677,8 @@ const LiveChatEntryRoomContent = ({
 						setDepartment((prev) => prev ?? { agencyId, topicId });
 					}
 					if (d?.status === 'IN_PROGRESS') setAccepted(true);
+					if (isEndedStatus(d?.status) && !leaving.current)
+						setEnded(true);
 				})
 				.catch((error: Error) => {
 					// The access is deleted: the place ran out meanwhile.
@@ -691,7 +700,37 @@ const LiveChatEntryRoomContent = ({
 			stop = true;
 			stopPolling();
 		};
-	}, [stage, accepted, sessionId]);
+	}, [stage, accepted, ended, sessionId]);
+
+	/* #3108: accepted, but not started yet. The counsellor may end the chat
+	   meanwhile; the room must not go on saying that they are waiting. Also
+	   while the page is hidden: the guest's sign-in ends with the chat. A
+	   failed poll says nothing and is ignored. */
+	useEffect(() => {
+		if (!accepted || ended || sessionId === null) return undefined;
+		let stop = false;
+		const pollOnce = createSingleFlightPoll();
+		const timer = window.setInterval(
+			() =>
+				pollOnce((signal) =>
+					apiGetAnonymousEnquiryDetails(sessionId, signal)
+						.then((d) => {
+							if (
+								!stop &&
+								!leaving.current &&
+								isEndedStatus(d?.status)
+							)
+								setEnded(true);
+						})
+						.catch(() => undefined)
+				),
+			POLL_MS
+		);
+		return () => {
+			stop = true;
+			window.clearInterval(timer);
+		};
+	}, [accepted, ended, sessionId]);
 
 	/* Fetch as soon as the coordinate is known. A transient failure shows the
 	   non-blocking warning immediately and keeps retrying, so published wording
@@ -779,8 +818,10 @@ const LiveChatEntryRoomContent = ({
 		if (sessionId === null) return;
 		setBusy(true);
 		setLeaveFailed(false);
+		leaving.current = true;
 		await performLeaveQueueDelete(sessionId, {
 			onFailure: () => {
+				leaving.current = false;
 				if (!cancelled.current) {
 					setLeaveFailed(true);
 					setBusy(false);
@@ -922,6 +963,7 @@ const LiveChatEntryRoomContent = ({
 			</EntryRoomView>
 			{/* Back here after being too long inactive in the queue. */}
 			<QueueExpiredNotice />
+			{ended && <LiveChatEndedDialog endedBy={null} />}
 			<QueueIdleNotice
 				notice={queueInactivity.notice}
 				minutesLeft={queueInactivity.minutesLeft}

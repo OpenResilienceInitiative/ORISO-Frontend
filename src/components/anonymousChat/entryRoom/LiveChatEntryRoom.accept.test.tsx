@@ -1,6 +1,6 @@
 // @vitest-environment oriso-jsdom
 import * as React from 'react';
-import { act, cleanup, render } from '@testing-library/react';
+import { act, cleanup, render, screen } from '@testing-library/react';
 import {
 	afterEach,
 	beforeEach,
@@ -28,6 +28,14 @@ vi.mock('./LiveChatWaitingRoom', () => ({
 		return <div data-testid="waiting-room" />;
 	}
 }));
+vi.mock('../../session/LiveChatEndedDialog', () => ({
+	LiveChatEndedDialog: () => <div role="alertdialog" />
+}));
+const finish = vi.hoisted(() => vi.fn());
+vi.mock('../../../api/apiFinishAnonymousConversation', () => ({
+	apiFinishAnonymousConversation: finish
+}));
+vi.mock('../../logout/logout', () => ({ logout: vi.fn() }));
 vi.mock('../../legalLinks/LegalLinks', () => ({
 	__esModule: true,
 	default: () => <span />
@@ -161,5 +169,61 @@ describe('LiveChatEntryRoom — the guest keeps their language', () => {
 				preferredLanguage: expect.any(String)
 			})
 		);
+	});
+});
+
+describe('LiveChatEntryRoom — the chat ends before the guest started it (#3108)', () => {
+	const answer = (status: string) =>
+		vi.mocked(apiGetAnonymousEnquiryDetails).mockResolvedValue({
+			status,
+			agencyId: 7,
+			mainTopicId: 20,
+			numAvailableConsultants: 1,
+			peopleAhead: 0
+		} as any);
+
+	it('says so on the next poll, without a click, and stops asking', async () => {
+		render(<LiveChatEntryRoom sessionId={197} topicSlug="Migration" />);
+		await flush();
+		await flush(4000);
+		expect(screen.queryByRole('alertdialog')).toBeNull();
+
+		answer('DONE');
+		await flush(4000);
+		expect(screen.getByRole('alertdialog')).toBeTruthy();
+
+		const calls = vi.mocked(apiGetAnonymousEnquiryDetails).mock.calls
+			.length;
+		await flush(12000);
+		expect(apiGetAnonymousEnquiryDetails).toHaveBeenCalledTimes(calls);
+	});
+
+	it('says so when the chat was already over on the first poll', async () => {
+		answer('DONE');
+		render(<LiveChatEntryRoom sessionId={197} topicSlug="Migration" />);
+		await flush();
+		expect(screen.getByRole('alertdialog')).toBeTruthy();
+	});
+
+	it('ignores a failed poll', async () => {
+		render(<LiveChatEntryRoom sessionId={197} topicSlug="Migration" />);
+		await flush();
+		vi.mocked(apiGetAnonymousEnquiryDetails).mockRejectedValue(
+			new Error('CATCH_ALL')
+		);
+		await flush(4000);
+		expect(screen.queryByRole('alertdialog')).toBeNull();
+	});
+
+	it('stays quiet when the guest leaves by themselves', async () => {
+		finish.mockReturnValue(new Promise(() => undefined));
+		render(<LiveChatEntryRoom sessionId={197} topicSlug="Migration" />);
+		await flush();
+		await act(async () => {
+			void room.props.onLeave();
+		});
+		answer('DONE');
+		await flush(4000);
+		expect(screen.queryByRole('alertdialog')).toBeNull();
 	});
 });
