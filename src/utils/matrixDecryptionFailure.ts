@@ -5,6 +5,10 @@
  * diagnostics and must never become user-visible chat text.
  */
 export const isUndecryptedRoomEvent = (event: any): boolean => {
+	// A deleted message has nothing left to unlock. The SDK drops its clear
+	// content and falls back to the encrypted type, like a missing key (#3041).
+	if (event?.isRedacted?.()) return false;
+
 	const clearContent = event?.getClearContent?.();
 
 	// Encrypted transport metadata survives successful decryption. Only the
