@@ -4840,6 +4840,15 @@
 					"text": "The circle in the search field shows how many cases you have chosen."
 				}
 			}
+		},
+		"acceptedAccess": {
+			"subtitle": "Who can read your counselling",
+			"askBeforeAccess": "Before another professional may read along, we ask for your consent.",
+			"exceptions": "In certain cases, access is also possible without asking you first.",
+			"inform": "Other professionals at your counselling centre can get access without asking you first.",
+			"alwaysAsk": "You will now always be asked first",
+			"team": "You are counselled by a team: the professionals in your counselling centre's team can read your counselling.",
+			"withoutAsking": "Access without asking first"
 		}
 	},
 	"supervisorDialog": {

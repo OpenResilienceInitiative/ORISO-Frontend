@@ -4888,6 +4888,15 @@
 					"text": "Der Kreis im Suchfeld zeigt, wie viele Fälle du gewählt hast."
 				}
 			}
+		},
+		"acceptedAccess": {
+			"subtitle": "Wer Ihre Beratung lesen kann",
+			"askBeforeAccess": "Bevor eine weitere Fachkraft mitlesen darf, fragen wir Sie um Ihre Zustimmung.",
+			"exceptions": "In bestimmten Fällen ist Einsicht auch ohne vorherige Nachfrage möglich.",
+			"inform": "Weitere Fachkräfte Ihrer Beratungsstelle können Einsicht erhalten, ohne Sie vorher zu fragen.",
+			"alwaysAsk": "Sie werden jetzt immer vorher gefragt",
+			"team": "Sie werden im Team beraten: Die Fachkräfte im Team Ihrer Beratungsstelle können Ihre Beratung lesen.",
+			"withoutAsking": "Einsicht ohne vorherige Nachfrage"
 		}
 	},
 	"supervisorDialog": {

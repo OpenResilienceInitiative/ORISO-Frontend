@@ -4857,6 +4857,15 @@
 					"text": "Arama alanındaki daire, kaç vaka seçtiğinizi gösterir."
 				}
 			}
+		},
+		"acceptedAccess": {
+			"subtitle": "Danışmanlığınızı kimler okuyabilir",
+			"askBeforeAccess": "Başka bir uzman yazışmayı okumadan önce onayınızı isteriz.",
+			"exceptions": "Bazı durumlarda önceden sorulmadan da erişim mümkündür.",
+			"inform": "Danışma merkezinizin diğer uzmanları size önceden sormadan erişim alabilir.",
+			"alwaysAsk": "Artık her zaman önceden size sorulacak",
+			"team": "Bir ekip tarafından danışmanlık alıyorsunuz: danışma merkezinizin ekibindeki uzmanlar danışmanlığınızı okuyabilir.",
+			"withoutAsking": "Önceden sormadan erişim"
 		}
 	},
 	"supervisorDialog": {
