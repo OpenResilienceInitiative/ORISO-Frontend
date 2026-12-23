@@ -378,7 +378,13 @@
 			"unavailable": "AI image check not reachable right now (network or service).",
 			"retry": "Check again",
 			"riskyDownload": "Download at your own risk",
-			"safe": "Image safe"
+			"safe": "Image safe",
+			"ownRisk": {
+				"title": "Download an unchecked picture?",
+				"text": "The AI image check did not clear “{{name}}”. The file was only scanned for viruses and may show distressing content. You download it at your own risk.",
+				"confirm": "Download at your own risk",
+				"ready": "Virus-scanned only – at your own risk"
+			}
 		}
 	},
 	"banner": {

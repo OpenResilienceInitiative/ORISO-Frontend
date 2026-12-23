@@ -15,6 +15,7 @@ import {
 import { sessionKindRegistry } from '../../utils/displayFilter/sessionKindRegistry';
 import { forgetKnownAppointments } from '../sessionsList/timeline/conversationAppointments';
 import { forgetReleasedAttachments } from '../message/releasedAttachments';
+import { forgetOwnUploadPreviews } from '../../utils/ownUploadPreviews';
 import { forgetKnockBlocks } from '../call/knockFallback/knockFallback';
 import { removeTokenExpiryFromLocalStorage } from '../sessionCookie/accessSessionLocalStorage';
 import { revokePersistedMatrixDevice } from '../sessionCookie/revokeMatrixToken';
@@ -191,6 +192,7 @@ const clearTabSessionRuntime = () => {
 	sessionKindRegistry.reset();
 	forgetKnownAppointments();
 	forgetReleasedAttachments();
+	forgetOwnUploadPreviews();
 	// B14: knock blocks, also the in-memory copy (the storage sweep below
 	// takes the last decline text).
 	forgetKnockBlocks();

@@ -381,7 +381,13 @@
 			"unavailable": "KI-Bildprüfung gerade nicht erreichbar (Netzwerk oder Dienst).",
 			"retry": "Erneut prüfen",
 			"riskyDownload": "Auf eigenes Risiko herunterladen",
-			"safe": "Bild sicher"
+			"safe": "Bild sicher",
+			"ownRisk": {
+				"title": "Ungeprüftes Bild herunterladen?",
+				"text": "Die KI-Bildprüfung hat „{{name}}“ nicht freigegeben. Die Datei wurde nur auf Viren geprüft und kann verstörende Inhalte zeigen. Sie laden sie auf eigenes Risiko herunter.",
+				"confirm": "Auf eigenes Risiko herunterladen",
+				"ready": "Nur auf Viren geprüft – auf eigenes Risiko"
+			}
 		}
 	},
 	"banUser": {

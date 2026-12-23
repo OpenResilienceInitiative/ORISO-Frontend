@@ -90,6 +90,7 @@ import {
 	publicCounsellorName
 } from '../session/assignedConsultantLabel';
 import {
+	hasMediaAiScanFeature,
 	hasMediaInlineDisplayFeature,
 	type MediaChatType
 } from '../../utils/mediaUploadHelpers';
@@ -448,6 +449,11 @@ interface MessageItemComponentProps extends MessageItem {
 	onForward?: () => void;
 	/** While messages are picked for forwarding the row has no menu. */
 	selectionMode?: boolean;
+	/**
+	 * #2976: the row sits in a side room (supervision or the team chat), so
+	 * the AI image check follows that chat type's switch, as uploads do.
+	 */
+	sideRoom?: 'supervision' | 'team';
 }
 
 export const MessageItemComponent = ({
@@ -506,7 +512,8 @@ export const MessageItemComponent = ({
 	previewMode,
 	onForward,
 	selectionMode = false,
-	forwarded
+	forwarded,
+	sideRoom
 }: MessageItemComponentProps) => {
 	const { t: translate, i18n } = useTranslation();
 	const inPreview = previewMode !== undefined;
@@ -1653,6 +1660,16 @@ export const MessageItemComponent = ({
 		effectiveFeatures,
 		mediaChatType
 	);
+	// #2976: the recipient's client picks the check path per room, from the
+	// Träger × chat type switch — mapped like media upload, side rooms
+	// included. The attachment reports the real outcome for the mark.
+	const aiImageCheckActive = hasMediaAiScanFeature(
+		effectiveFeatures,
+		sideRoom ?? mediaChatType
+	);
+	const [aiImageCheckOutcome, setAiImageCheckOutcome] =
+		useState<AiImageCheckState | null>(null);
+	const aiImageCheckMark = aiImageCheck ?? aiImageCheckOutcome ?? undefined;
 
 	const videoCallMessage: VideoCallMessageDTO = alias?.videoCallMessageDTO;
 	/* ADR-018 retires the FURTHER_STEPS renderer together with the alias path
@@ -2271,8 +2288,8 @@ export const MessageItemComponent = ({
 		>
 			{formatToHHMM(messageTime)}
 			{deliveryStatusInBubble}
-			{aiImageCheck && t !== 'rm' && (
-				<AiImageCheckBadge state={aiImageCheck} />
+			{aiImageCheckMark && t !== 'rm' && (
+				<AiImageCheckBadge state={aiImageCheckMark} />
 			)}
 			{/* Editing (m.replace, #435): marker next to the bubble timestamp. */}
 			{isEdited && (
@@ -3064,6 +3081,10 @@ export const MessageItemComponent = ({
 											attachmentInlineDisplayEnabled
 										}
 										isOwnMessage={isMyMessage}
+										aiImageCheckActive={aiImageCheckActive}
+										onAiImageCheckChange={
+											setAiImageCheckOutcome
+										}
 									/>
 								))}
 							{/* MSC2530: the text sent with the file, under it. */}

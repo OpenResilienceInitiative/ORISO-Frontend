@@ -31,6 +31,12 @@ export const CONVERSATION_FEATURE_KEYS = [
 	'featureMediaInlineDisplayOneOnOneChatsEnabled',
 	'featureMediaInlineDisplayGroupChatsEnabled',
 	'featureMediaInlineDisplaySupervisionChatsEnabled',
+	// #2976: AI image check per Träger × chat type (ADR-019). Off by default.
+	'featureMediaAiScanEnabled',
+	'featureMediaAiScanAnonymousChatsEnabled',
+	'featureMediaAiScanOneOnOneChatsEnabled',
+	'featureMediaAiScanGroupChatsEnabled',
+	'featureMediaAiScanSupervisionChatsEnabled',
 	'featureGroupChatV2Enabled',
 	'featureInternalGroupChatEnabled',
 	'featureSelfHelpGroupsEnabled',
