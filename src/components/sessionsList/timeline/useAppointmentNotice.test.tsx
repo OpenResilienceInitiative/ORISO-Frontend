@@ -20,8 +20,14 @@ import { setMatrixClientServiceRef } from '../../../services/matrixClientRegistr
 import { SYSTEM_NOTIFICATION_PREFIX } from '../../message/messageConstants';
 import { useAppointmentNotice } from './useAppointmentNotice';
 
-const { send } = vi.hoisted(() => ({ send: vi.fn() }));
+const { send, account } = vi.hoisted(() => ({
+	send: vi.fn(),
+	account: { identity: 'counsellor-1' as string | null }
+}));
 vi.mock('../../../api/apiSendMessage', () => ({ apiSendMessage: send }));
+vi.mock('../../../utils/authenticatedTenant', () => ({
+	getAuthenticatedAccountIdentity: () => account.identity
+}));
 vi.mock('react-i18next', () => ({
 	useTranslation: () => ({
 		t: (key: string) => key,
@@ -40,6 +46,7 @@ afterEach(() => {
 	addNotification.mockReset();
 	appSnackbarStack.clear();
 	setMatrixClientServiceRef(null);
+	account.identity = 'counsellor-1';
 	vi.useRealTimers();
 });
 
@@ -189,5 +196,62 @@ describe('a notice before the Matrix client is there (FE#2376)', () => {
 		await sent;
 		expect(send).toHaveBeenCalledTimes(1);
 		expect(appSnackbarStack.getSnapshot()).toHaveLength(1);
+	});
+});
+
+describe('several notices of one conversation', () => {
+	it('sends a later notice behind the one still waiting for chat', async () => {
+		vi.useFakeTimers();
+		setMatrixClientServiceRef(null);
+		const first = notice('declined');
+		// Chat signs in: the second notice could send at once, the first
+		// one only notices at its next look.
+		setMatrixClientServiceRef(readyClient);
+		const second = notice('expired');
+		await vi.advanceTimersByTimeAsync(1_000);
+		await Promise.all([first, second]);
+		expect(send.mock.calls.map(([message]) => message)).toEqual([
+			'sessionList.timeline.appointment.notice.declined',
+			'sessionList.timeline.appointment.notice.expired'
+		]);
+	});
+
+	it('still sends the next notice when the one before failed', async () => {
+		send.mockRejectedValueOnce(new Error('offline'));
+		const first = notice('declined');
+		const second = notice('expired');
+		await Promise.all([first, second]);
+		expect(send).toHaveBeenCalledTimes(2);
+		expect(send.mock.calls[1][0]).toBe(
+			'sessionList.timeline.appointment.notice.expired'
+		);
+	});
+});
+
+describe('a notice whose sender signed out meanwhile', () => {
+	it('is not sent once another sign-in publishes a client', async () => {
+		vi.useFakeTimers();
+		setMatrixClientServiceRef(null);
+		const sent = notice('moved');
+		account.identity = 'counsellor-2';
+		setMatrixClientServiceRef(readyClient);
+		await vi.advanceTimersByTimeAsync(1_000);
+		await sent;
+		expect(send).not.toHaveBeenCalled();
+		expect(appSnackbarStack.getSnapshot()).toEqual([]);
+	});
+
+	it('leaves no error pop-up in the signed-out app', async () => {
+		// The send is under way (it can take 20 s to fail) when they sign out.
+		let fail: (error: Error) => void = () => {};
+		send.mockImplementation(
+			() => new Promise((_, reject) => (fail = reject))
+		);
+		const sent = notice('moved');
+		account.identity = null;
+		fail(new Error('offline'));
+		await sent;
+		expect(send).toHaveBeenCalledTimes(1);
+		expect(appSnackbarStack.getSnapshot()).toEqual([]);
 	});
 });

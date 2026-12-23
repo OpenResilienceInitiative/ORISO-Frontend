@@ -26,7 +26,10 @@ import { CalendarPageWired } from './CalendarPageWired';
 import { TooManyDayExceptions } from './calendarWorkingHours';
 import { ProposalNoLongerValid } from './calendarActions';
 import { onReceivedProposalCount } from './calendarProposalCount';
-import { notifyAppointmentsChanged } from '../sessionsList/timeline/conversationAppointments';
+import {
+	notifyAppointmentsChanged,
+	onAppointmentsChanged
+} from '../sessionsList/timeline/conversationAppointments';
 import { startCallState } from '../call/startCallIntent';
 import { appSnackbarStack } from '../m3Snackbar/snackbarStack';
 
@@ -1772,6 +1775,31 @@ describe('CalendarPageWired', () => {
 			start: start.toISOString(),
 			end: end.toISOString()
 		});
+	});
+
+	it('reloads the stored entries after a move without waiting for the chat notice', async () => {
+		render(<CalendarPageWired />);
+		await showWeek();
+		await waitFor(() => expect(props.conversations).toHaveLength(1));
+		// Chat may still be signing in (FE#2376): here the notice never ends.
+		sendNotice.mockImplementationOnce(() => new Promise<void>(() => {}));
+		const changed = vi.fn();
+		const stop = onAppointmentsChanged(changed);
+		try {
+			void props.onMove?.(
+				props.entries[0],
+				new Date('2026-11-19T10:00:00Z'),
+				new Date('2026-11-19T11:00:00Z')
+			);
+			await waitFor(() =>
+				expect(sendNotice).toHaveBeenCalledWith(
+					expect.objectContaining({ kind: 'moved' })
+				)
+			);
+			expect(changed).toHaveBeenCalledTimes(1);
+		} finally {
+			stop();
+		}
 	});
 
 	it('rejects a failed save so the page shows the failure notice', async () => {

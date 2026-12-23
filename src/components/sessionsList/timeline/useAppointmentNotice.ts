@@ -8,6 +8,8 @@
  *
  * A notice sent before chat finished signing in waits for the client instead
  * of failing at once (FE#2376): the calendar is usable before that (#2868).
+ * Notices of one conversation leave in the order they were asked for, and a
+ * notice whose sender signed out meanwhile is dropped without a pop-up.
  *
  * It carries the slot as data (`appointmentNotice.ts`), so the chat draws it
  * as an appointment card in the reader's language, with the old slot of a
@@ -22,6 +24,7 @@ import {
 	isMatrixClientPublished,
 	waitForMatrixClientService
 } from '../../../services/matrixClientRegistry';
+import { getAuthenticatedAccountIdentity } from '../../../utils/authenticatedTenant';
 import { errorSnackbarEntry } from '../../m3Snackbar/errorSnackbarEntry';
 import { appSnackbarStack } from '../../m3Snackbar/snackbarStack';
 import {
@@ -64,6 +67,9 @@ export interface AppointmentNotice {
 	groupAppointment?: boolean;
 	newModality?: AppointmentKind;
 }
+
+/** The notice still on its way, per conversation; never rejects. */
+const pendingNotices = new Map<number, Promise<unknown>>();
 
 export const useAppointmentNotice = () => {
 	const { t, i18n } = useTranslation();
@@ -128,11 +134,25 @@ export const useAppointmentNotice = () => {
 					// #2337: an appointment's time never goes into an unencrypted room.
 					true
 				);
-			return (
-				isMatrixClientPublished()
-					? send()
-					: waitForMatrixClientService().then(send)
+			// Whoever asked for the notice: a sign-out while it waits ends it.
+			const account = getAuthenticatedAccountIdentity();
+			const signedOut = () =>
+				getAuthenticatedAccountIdentity() !== account;
+			// Behind an earlier notice of this conversation that is still
+			// on its way, so the chat reads them in the order they happened.
+			const earlier = pendingNotices.get(sessionId);
+			const gate =
+				earlier ??
+				(isMatrixClientPublished()
+					? undefined
+					: waitForMatrixClientService());
+			const delivery = (
+				gate
+					? gate.then(() => (signedOut() ? undefined : send()))
+					: send()
 			).catch((error) => {
+				// Nobody is left to tell, and the pop-up stack was cleared.
+				if (signedOut()) return;
 				if (quiet) throw error;
 				appSnackbarStack.enqueue(
 					errorSnackbarEntry({
@@ -148,6 +168,17 @@ export const useAppointmentNotice = () => {
 					})
 				);
 			});
+			// A failed notice does not hold the next one back.
+			const settled = delivery.then(
+				() => undefined,
+				() => undefined
+			);
+			pendingNotices.set(sessionId, settled);
+			void settled.then(() => {
+				if (pendingNotices.get(sessionId) === settled)
+					pendingNotices.delete(sessionId);
+			});
+			return delivery;
 		},
 		[t, i18n, senderName]
 	);
