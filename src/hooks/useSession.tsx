@@ -127,10 +127,8 @@ export const useSession = (
 				inFlight.current.pending = true;
 				return;
 			}
-			// console.log('🔍 useSession.loadSession CALLED:', { rid, sessionId, chatId });
 
 			if (abortController.current) {
-				// console.log('🔍 useSession: Aborting previous request');
 				abortController.current.abort();
 			}
 
@@ -150,12 +148,10 @@ export const useSession = (
 				(sessionId === undefined || sessionId === null) &&
 				(chatId === undefined || chatId === null)
 			) {
-				// console.log('⚠️ useSession: No rid, sessionId, or chatId provided - returning early');
 				return;
 			}
 
 			if (isExactChat) {
-				// console.log('🔍 useSession: Loading by chatId:', chatId);
 				promise = apiGetChatRoomById(chatId, controller.signal);
 			} else if (rid) {
 				const signal = controller.signal;
@@ -175,7 +171,6 @@ export const useSession = (
 					}
 				);
 			} else if (sessionId !== undefined && sessionId !== null) {
-				// console.log('🔍 useSession: Loading by sessionId:', sessionId);
 				const response = apiGetSessionRoomBySessionId(
 					sessionId,
 					controller.signal
@@ -296,7 +291,6 @@ export const useSession = (
 						return;
 					}
 					if (!isCurrent()) return;
-					// console.log('❌ useSession: Setting session to null');
 					setSession(null);
 					setAnswered(answeredFor(requestKey));
 				})

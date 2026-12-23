@@ -178,7 +178,6 @@ export const SessionStream = ({
 
 	// MATRIX MIGRATION: Track component mount/unmount
 	useEffect(() => {
-		// console.log('🔥 SessionStream MOUNTED');
 		return () => {
 			// console.log('🔥 SessionStream UNMOUNTED - Component is being destroyed!');
 		};
@@ -1612,7 +1611,7 @@ export const SessionStream = ({
 				})
 				.catch((e) => {
 					if (e.message !== FETCH_ERRORS.ABORT) {
-						// console.error('error fetchSessionMessages', e);
+						// Not logged: the view opens without messages.
 					}
 					// Still show UI even if messages fail to load
 					setLoading(false);
@@ -1658,7 +1657,7 @@ export const SessionStream = ({
 				setConsultantList(consultants);
 			})
 			.catch((error) => {
-				// console.log(error);
+				// Not reported: the failure is ignored here.
 			});
 	}, [
 		activeSession.item?.agencyId,
@@ -1666,13 +1665,6 @@ export const SessionStream = ({
 		setConsultantList,
 		userData
 	]);
-
-	// console.log('🔥 SessionStream RENDER:', {
-	// loading,
-	// hasMessages: !!messagesItem,
-	// messageCount: messagesItem?.messages?.length,
-	// activeSessionId: activeSession?.item?.id
-	// });
 
 	const caseHandoverTopicId =
 		(activeSession?.item?.topic as { id?: number })?.id ?? null;
@@ -1800,8 +1792,6 @@ export const SessionStream = ({
 		// console.log('🔥 SessionStream: Showing loading spinner');
 		return <Loading />;
 	}
-
-	// console.log('🔥 SessionStream: Rendering session content');
 
 	const handleOverlayAction = (buttonFunction: string) => {
 		if (buttonFunction === OVERLAY_FUNCTIONS.REDIRECT) {

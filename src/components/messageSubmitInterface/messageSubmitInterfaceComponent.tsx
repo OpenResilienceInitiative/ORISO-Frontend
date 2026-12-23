@@ -601,7 +601,6 @@ export const MessageSubmitInterfaceComponent = ({
 
 	// Debug logging
 	useEffect(() => {
-		// console.log('🔥 MessageSubmitInterface MOUNTED');
 		return () => {
 			// console.log('🔥 MessageSubmitInterface UNMOUNTED');
 		};

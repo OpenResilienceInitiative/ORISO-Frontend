@@ -94,7 +94,6 @@ class LiveKitService {
 
 			await this.room.connect(wsUrl, token);
 
-			// Enable camera and microphone
 			await this.room.localParticipant.setCameraEnabled(true);
 			await this.room.localParticipant.setMicrophoneEnabled(true);
 
@@ -193,7 +192,6 @@ class LiveKitService {
 			}
 		);
 
-		// Track unsubscribed
 		this.room.on(
 			RoomEvent.TrackUnsubscribed,
 			(
@@ -205,17 +203,14 @@ class LiveKitService {
 			}
 		);
 
-		// Local track published
 		this.room.on(RoomEvent.LocalTrackPublished, (publication: any) => {
 			this.scheduleUpdate();
 		});
 
-		// Connection state changed
 		this.room.on(RoomEvent.ConnectionStateChanged, (state: any) => {
 			// console.log('🔄 Connection state:', state);
 		});
 
-		// Disconnected
 		this.room.on(RoomEvent.Disconnected, () => {
 			// console.log('📴 Disconnected from room');
 		});
@@ -281,7 +276,6 @@ class LiveKitService {
 			}
 		);
 
-		// Notify subscribers
 		this.notifySubscribers(participants);
 
 		// Preserve the direct callback API for consumers not using subscriptions.

@@ -204,7 +204,7 @@ class CallManager {
 			try {
 				listener(this.currentCall);
 			} catch (error) {
-				// console.error('❌ Error in call state listener:', error);
+				// Not reported: the failure is ignored here.
 			}
 		});
 	}
@@ -715,7 +715,7 @@ class CallManager {
 							);
 							activeMemberCount = activeMembers.length;
 						} catch (err) {
-							// console.warn('Could not filter supervisors from member count:', err);
+							// Not reported: the failure is ignored here.
 						}
 
 						// 1-on-1 = 2 members (consultant + asker), group = more than 2
@@ -727,7 +727,7 @@ class CallManager {
 					// console.warn(`   ⚠️  Matrix client not available!`);
 				}
 			} catch (err) {
-				// console.error('❌ Error detecting group call:', err);
+				// Not reported: the failure is ignored here.
 			}
 		}
 
@@ -821,7 +821,7 @@ class CallManager {
 			// regular users (matches Element Call's own room creation).
 			this.ensureGroupCallPermissions(this.currentCall.roomId).catch(
 				(err) => {
-					// console.error("❌ Failed to ensure group call room permissions:", err);
+					// Not reported: the failure is ignored here.
 				}
 			);
 
@@ -1476,11 +1476,6 @@ class CallManager {
 				}
 			};
 
-			// console.log(
-			// "🔧 Updating m.room.power_levels to allow org.matrix.msc3401.call.member at level 0 for room:",
-			// roomId,
-			// );
-
 			// matrix-js-sdk signature: sendStateEvent(roomId, eventType, content, stateKey?)
 			// We must NOT pass the content as the stateKey (it becomes "[object Object]" in the URL).
 			// Custom ORISO event type — not in matrix-js-sdk typings
@@ -1491,7 +1486,7 @@ class CallManager {
 				''
 			);
 		} catch (error) {
-			// console.error("❌ Error while updating group call room power levels:", error);
+			// Not reported: the failure is ignored here.
 		}
 	}
 
@@ -1887,7 +1882,7 @@ class CallManager {
 			try {
 				(rejectedCall.matrixCall as any).reject();
 			} catch (err) {
-				// console.error("❌ Error rejecting Matrix call:", err);
+				// Not reported: the failure is ignored here.
 			}
 		}
 
@@ -2104,10 +2099,10 @@ class CallManager {
 					}
 				)
 				.catch((err: Error) => {
-					// console.error('❌ Failed to send Element Call hangup:', err);
+					// Not reported: the failure is ignored here.
 				});
 		} catch (error) {
-			// console.error('❌ Error sending Element Call hangup:', error);
+			// Not reported: the failure is ignored here.
 		}
 	}
 

@@ -697,7 +697,6 @@ export const Registration = () => {
 		if (inviteEntry === 'entry' || inviteEntry === 'pending') {
 			return;
 		}
-		// Check if mandatory fields from previous steps are missing
 		const missingPreviousSteps = checkForStepsWithMissingMandatoryFields()
 			.sort()
 			.filter((missingStep) => missingStep < currStepIndex);
@@ -928,7 +927,6 @@ export const Registration = () => {
 			)
 				.then(enterApp)
 				.catch(async (error) => {
-					// console.error('Registration failed:', error);
 					if (
 						accountCreated ||
 						(await accountExistsAfterTimeout(error, data.username))

@@ -784,7 +784,7 @@ export class MatrixLiveEventBridge {
 				try {
 					callback(eventData);
 				} catch (error) {
-					// console.error(`❌ Error in event callback for ${eventType}:`, error);
+					// Not reported: the failure is ignored here.
 				}
 			});
 		} else {
