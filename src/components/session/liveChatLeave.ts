@@ -11,6 +11,11 @@
  * The conversation header reports entering and leaving. A leave is settled
  * one tick later, so a re-render that leaves and enters the same chat, or a
  * chat ended while leaving, does not ask.
+ *
+ * The header also goes away while the conversation reloads (right after
+ * accepting, for example) and comes back later than one tick (#3106). As long
+ * as the address still shows that chat, nobody left: the leave is held until
+ * the header returns or the address changes (`settleHeldLiveChatLeaves`).
  */
 export interface LeftLiveChat {
 	sessionId: number;
@@ -23,6 +28,15 @@ const listeners = new Set<Listener>();
 const entered = new Map<number, LeftLiveChat>();
 const ended = new Set<number>();
 const pending = new Map<number, ReturnType<typeof setTimeout>>();
+const held = new Set<number>();
+
+/** `/sessions/consultant/sessionView/<room>/<id>` and the preview route. */
+const addressShowsChat = (sessionId: number): boolean => {
+	const segments = window.location.pathname.split('/');
+	return (
+		segments.includes('sessions') && segments.includes(String(sessionId))
+	);
+};
 
 export const enterRunningLiveChat = (chat: LeftLiveChat): void => {
 	const timer = pending.get(chat.sessionId);
@@ -30,8 +44,32 @@ export const enterRunningLiveChat = (chat: LeftLiveChat): void => {
 		clearTimeout(timer);
 		pending.delete(chat.sessionId);
 	}
+	held.delete(chat.sessionId);
 	ended.delete(chat.sessionId);
 	entered.set(chat.sessionId, chat);
+};
+
+const settleLeave = (chat: LeftLiveChat): void => {
+	if (ended.has(chat.sessionId)) {
+		held.delete(chat.sessionId);
+		entered.delete(chat.sessionId);
+		return;
+	}
+	if (addressShowsChat(chat.sessionId)) {
+		held.add(chat.sessionId);
+		return;
+	}
+	held.delete(chat.sessionId);
+	entered.delete(chat.sessionId);
+	listeners.forEach((listener) => listener(chat));
+};
+
+/** The address changed: ask about a held chat that is no longer on screen. */
+export const settleHeldLiveChatLeaves = (): void => {
+	[...held].forEach((sessionId) => {
+		const chat = entered.get(sessionId);
+		if (chat) settleLeave(chat);
+	});
 };
 
 export const leaveRunningLiveChat = (sessionId: number): void => {
@@ -41,9 +79,7 @@ export const leaveRunningLiveChat = (sessionId: number): void => {
 		sessionId,
 		setTimeout(() => {
 			pending.delete(sessionId);
-			entered.delete(sessionId);
-			if (ended.has(sessionId)) return;
-			listeners.forEach((listener) => listener(chat));
+			settleLeave(chat);
 		}, 0)
 	);
 };
@@ -51,6 +87,7 @@ export const leaveRunningLiveChat = (sessionId: number): void => {
 /** The chat is over (ended here, by the guest, or replaced by the next one). */
 export const markLiveChatEnded = (sessionId: number): void => {
 	ended.add(sessionId);
+	held.delete(sessionId);
 	if (!pending.has(sessionId)) entered.delete(sessionId);
 };
 
@@ -64,6 +101,7 @@ export const onRunningLiveChatLeft = (listener: Listener): (() => void) => {
 export const resetLiveChatLeaveForTests = (): void => {
 	pending.forEach((timer) => clearTimeout(timer));
 	pending.clear();
+	held.clear();
 	entered.clear();
 	ended.clear();
 };

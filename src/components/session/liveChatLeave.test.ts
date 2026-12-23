@@ -1,3 +1,4 @@
+// @vitest-environment oriso-jsdom
 import {
 	afterEach,
 	beforeEach,
@@ -11,7 +12,8 @@ import {
 	leaveRunningLiveChat,
 	markLiveChatEnded,
 	onRunningLiveChatLeft,
-	resetLiveChatLeaveForTests
+	resetLiveChatLeaveForTests,
+	settleHeldLiveChatLeaves
 } from './liveChatLeave';
 
 describe('leaving a running live chat', () => {
@@ -70,6 +72,42 @@ describe('leaving a running live chat', () => {
 		leaveRunningLiveChat(7);
 		vi.runAllTimers();
 		expect(left).toHaveBeenCalledTimes(2);
+	});
+
+	describe('while the address still shows the chat (#3106)', () => {
+		const goTo = (path: string) =>
+			window.history.replaceState(null, '', path);
+		beforeEach(() => {
+			goTo('/sessions/consultant/sessionView/!room:oriso.test/7');
+			enterRunningLiveChat({ sessionId: 7, name: 'Fuchs' });
+			leaveRunningLiveChat(7);
+			vi.runAllTimers();
+		});
+		afterEach(() => goTo('/'));
+
+		it('stays quiet, however long the conversation takes to reload', () => {
+			settleHeldLiveChatLeaves();
+			expect(left).not.toHaveBeenCalled();
+			enterRunningLiveChat({ sessionId: 7, name: 'Fuchs' });
+			goTo('/sessions/consultant/sessionPreview');
+			settleHeldLiveChatLeaves();
+			expect(left, 'the header is back').not.toHaveBeenCalled();
+		});
+
+		it('asks once when the counsellor goes elsewhere before it is back', () => {
+			goTo('/sessions/consultant/sessionView/!other:oriso.test/77');
+			settleHeldLiveChatLeaves();
+			settleHeldLiveChatLeaves();
+			expect(left).toHaveBeenCalledTimes(1);
+			expect(left).toHaveBeenCalledWith({ sessionId: 7, name: 'Fuchs' });
+		});
+
+		it('stays quiet when the chat ended meanwhile', () => {
+			markLiveChatEnded(7);
+			goTo('/sessions/consultant/sessionPreview');
+			settleHeldLiveChatLeaves();
+			expect(left).not.toHaveBeenCalled();
+		});
 	});
 
 	it('ignores a leave for a chat that was never entered', () => {
