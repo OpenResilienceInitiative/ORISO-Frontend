@@ -187,6 +187,40 @@ describe('DeletionLockedComposerNotice', () => {
 		}
 	);
 
+	it('keeps the undo of this chat busy when the undo of another chat fails', async () => {
+		appSnackbarStack.clear();
+		let failFirst: (reason: Error) => void = () => undefined;
+		vi.mocked(apiPutDearchive)
+			.mockReturnValueOnce(
+				new Promise<void>((_resolve, reject) => {
+					failFirst = reject;
+				})
+			)
+			.mockReturnValue(new Promise<void>(() => undefined));
+		const notice = (sessionId: number) => (
+			<DeletionLockedComposerNotice
+				pending={{ kind: 'chat', dueAt: due }}
+				viewer="seeker"
+				sessionId={sessionId}
+				onUndone={vi.fn()}
+			/>
+		);
+		const button = () => screen.getByRole('button') as HTMLButtonElement;
+		const { rerender } = render(notice(7));
+		fireEvent.click(button());
+		rerender(notice(8));
+		fireEvent.click(button());
+		// Back on the first chat while both restores are still on their way.
+		rerender(notice(7));
+		expect(button().disabled).toBe(true);
+		rerender(notice(8));
+		await act(async () => failFirst(new Error('CATCH_ALL')));
+		expect(button().disabled).toBe(true);
+		fireEvent.click(button());
+		expect(apiPutDearchive).toHaveBeenCalledTimes(2);
+		appSnackbarStack.clear();
+	});
+
 	it('reports a failed undo with the error pop-up and keeps the button (#2322)', async () => {
 		appSnackbarStack.clear();
 		vi.mocked(apiPutDearchive).mockRejectedValue(new Error('CATCH_ALL'));

@@ -52,9 +52,12 @@ export const DeletionLockedComposerNotice = ({
 	onUndone
 }: DeletionLockedComposerNoticeProps) => {
 	const { t: translate, i18n } = useTranslation();
-	// The chat whose undo is on its way; it stays so after the restore.
-	const [undoingId, setUndoingId] = useState<number>();
-	const busy = undoingId !== undefined && undoingId === sessionId;
+	// The chats whose undo is on its way; they stay so after the restore. One
+	// per chat: the notice can serve another chat while a request runs.
+	const [undoingIds, setUndoingIds] = useState<ReadonlySet<number>>(
+		() => new Set()
+	);
+	const busy = sessionId !== undefined && undoingIds.has(sessionId);
 	const [now, checkTime] = useNowUntil(pending.dueAt);
 	// The chat this notice is shown for; none once it is closed. `onUndone`
 	// loads the chat it was made for, so it must not run after leaving it.
@@ -79,7 +82,7 @@ export const DeletionLockedComposerNotice = ({
 			checkTime();
 			return;
 		}
-		setUndoingId(sessionId);
+		setUndoingIds((ids) => new Set(ids).add(sessionId));
 		appSnackbarStack.dismiss(UNDO_DELETION_FAILED_ID);
 		apiPutDearchive(sessionId, [
 			FETCH_ERRORS.CATCH_ALL_EXCEPT_UNAUTHORIZED
@@ -91,7 +94,11 @@ export const DeletionLockedComposerNotice = ({
 				return Promise.resolve(onUndone()).catch(() => undefined);
 			},
 			() => {
-				setUndoingId(undefined);
+				setUndoingIds((ids) => {
+					const rest = new Set(ids);
+					rest.delete(sessionId);
+					return rest;
+				});
 				appSnackbarStack.enqueue(
 					errorSnackbarEntry({
 						id: UNDO_DELETION_FAILED_ID,
