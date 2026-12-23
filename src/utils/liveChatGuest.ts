@@ -20,6 +20,5 @@ export const isLiveChatGuest = (
 	Boolean(userData?.sessions?.length) &&
 	userData.sessions.every(
 		(session) =>
-			getModalityIfKnown({ item: session as never }) ===
-			Modality.LIVE_CHAT
+			getModalityIfKnown({ item: session }) === Modality.LIVE_CHAT
 	);

@@ -1,3 +1,4 @@
+import type { SessionItemInterface } from './SessionsDataInterface';
 import type {
 	AgencyFeaturePolicies,
 	ConversationFeatureKey
@@ -93,7 +94,7 @@ export interface UserDataInterface {
 	 * kind they are (see `isLiveChatGuest`). Counsellors do not get this field.
 	 */
 	sessions?: {
-		conversationType?: string | null;
+		conversationType?: SessionItemInterface['conversationType'];
 		registrationType?: string | null;
 	}[];
 	userId: string;
