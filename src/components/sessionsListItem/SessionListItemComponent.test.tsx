@@ -1514,6 +1514,39 @@ describe('SessionListItemComponent: a circle that is over', () => {
 	});
 });
 
+describe('SessionListItemComponent — deleted advice seeker (FE#2974)', () => {
+	const openMenu = () =>
+		fireEvent.click(
+			screen.getByRole('button', {
+				name: 'groupChat.info.settings.headline'
+			})
+		);
+	const archiveRow = () =>
+		document.querySelector('[data-cy="session-list-menu-archive"]');
+	const withUser = (user: object) => {
+		const session = makeSession() as any;
+		return { ...session, user: { ...session.user, ...user } };
+	};
+
+	it('marks the chat of a deleted account', () => {
+		renderItem(withUser({ deleted: true }));
+		expect(
+			document.querySelector('[data-cy="pending-deletion-list-note"]')
+		).toBeTruthy();
+	});
+
+	it('leaves the chat of an expired direct-link guest as it is, with "Archivieren" (ADR-029 §5)', () => {
+		renderItem(
+			withUser({ deleted: true, temporaryAccount: { deleted: true } })
+		);
+		expect(
+			document.querySelector('[data-cy="pending-deletion-list-note"]')
+		).toBeNull();
+		openMenu();
+		expect(archiveRow()).toBeTruthy();
+	});
+});
+
 describe('SessionListItemComponent — refused restore (FE#2974)', () => {
 	it.each([
 		['the button', () => screen.getByTestId('restore-refused-ok')],
