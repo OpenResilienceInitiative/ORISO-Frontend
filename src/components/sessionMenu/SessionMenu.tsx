@@ -156,7 +156,10 @@ import { ReactComponent as RecommendIcon } from '../../resources/img/icons/arrow
 import { ReactComponent as EndDuplicateIcon } from '../../resources/img/icons/close-circle.svg';
 import { apiPutEndTopicDuplicate } from '../../api/apiFurtherCounselling';
 import { FETCH_ERRORS } from '../../api/fetchData';
-import { pendingDeletionOf } from '../sessionDeletion/pendingDeletion';
+import {
+	isGuestAccessExpired,
+	pendingDeletionOf
+} from '../sessionDeletion/pendingDeletion';
 import {
 	RestoreRefusal,
 	restoreRefusalOf
@@ -930,10 +933,13 @@ export const SessionMenu = (props: SessionMenuProps) => {
 	// Frank, 11 Dec 2026: an ended or archived live chat is read-only; no
 	// call goes into it (side rooms have their own controls).
 	const isEndedLiveChat = isReadOnlyLiveChat(activeSession);
+	// Frank, 23 Dec 2026: nobody is left to answer once the guest access expired.
+	const isGuestExpired = isGuestAccessExpired(activeSession);
 	// FE#2974: neither into a chat that waits for its deletion.
 	const hasVideoCallFeatures = () =>
 		!isRejectedCase &&
 		!isEndedLiveChat &&
+		!isGuestExpired &&
 		!pendingDeletion &&
 		hasUserAuthority(AUTHORITIES.CONSULTANT_DEFAULT, userData) &&
 		(activeSession.isSession || activeSession.isGroup) && // 🎯 Enable for both 1-on-1 AND group chats
@@ -1054,7 +1060,13 @@ export const SessionMenu = (props: SessionMenuProps) => {
 
 	const handleStartVideoCall = async (isVideoActivated: boolean = false) => {
 		setOfferedCall(null);
-		if (isRejectedCase || isEndedLiveChat || pendingDeletion) return;
+		if (
+			isRejectedCase ||
+			isEndedLiveChat ||
+			isGuestExpired ||
+			pendingDeletion
+		)
+			return;
 		// The trigger lives in `call/startRoomCall.ts` because the side room needs
 		// the same steps against a different Matrix room. One implementation
 		// serves both callers.

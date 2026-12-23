@@ -155,50 +155,59 @@ const withDeletion = (item: object, user: object = {}) => ({
 	item: { ...activeSession.item, ...item }
 });
 
-const renderSession = (
+/** The direct-link guest's temporary account ran out and was deleted. */
+const expiredGuestSession = withDeletion(
+	{},
+	{ deleted: true, temporaryAccount: { deleted: true } }
+);
+
+const sessionView = (
 	session: any = activeSession,
-	userData: any = counsellorUserData
-) =>
-	render(
-		<MemoryRouter>
-			<NotificationsContext.Provider
-				value={{ addEventNotification: vi.fn() } as any}
+	userData: any = counsellorUserData,
+	caseHandoverStatus: any = null
+) => (
+	<MemoryRouter>
+		<NotificationsContext.Provider
+			value={{ addEventNotification: vi.fn() } as any}
+		>
+			<UserDataContext.Provider
+				value={
+					{
+						userData,
+						setUserData: vi.fn()
+					} as any
+				}
 			>
-				<UserDataContext.Provider
-					value={
-						{
-							userData,
-							setUserData: vi.fn()
-						} as any
-					}
+				<SessionTypeContext.Provider
+					value={{ type: SESSION_LIST_TYPES.MY_SESSION } as any}
 				>
-					<SessionTypeContext.Provider
-						value={{ type: SESSION_LIST_TYPES.MY_SESSION } as any}
+					<ActiveSessionContext.Provider
+						value={
+							{
+								activeSession: session,
+								reloadActiveSession: vi.fn()
+							} as any
+						}
 					>
-						<ActiveSessionContext.Provider
-							value={
-								{
-									activeSession: session,
-									reloadActiveSession: vi.fn()
-								} as any
-							}
-						>
-							<SessionItemComponent
-								typingUsers={[]}
-								bannedUsers={[]}
-								messages={[]}
-								hasUserInitiatedStopOrLeaveRequest={{
-									current: false
-								}}
-								caseHandoverStatus={null}
-								onCaseHandoverStatusChange={vi.fn()}
-							/>
-						</ActiveSessionContext.Provider>
-					</SessionTypeContext.Provider>
-				</UserDataContext.Provider>
-			</NotificationsContext.Provider>
-		</MemoryRouter>
-	);
+						<SessionItemComponent
+							typingUsers={[]}
+							bannedUsers={[]}
+							messages={[]}
+							hasUserInitiatedStopOrLeaveRequest={{
+								current: false
+							}}
+							caseHandoverStatus={caseHandoverStatus}
+							onCaseHandoverStatusChange={vi.fn()}
+						/>
+					</ActiveSessionContext.Provider>
+				</SessionTypeContext.Provider>
+			</UserDataContext.Provider>
+		</NotificationsContext.Provider>
+	</MemoryRouter>
+);
+
+const renderSession = (...args: Parameters<typeof sessionView>) =>
+	render(sessionView(...args));
 
 // The notice uses the reader's zone; the expected day must not depend on the
 // zone of the runner.
@@ -263,17 +272,61 @@ describe('SessionItemComponent — pending deletion (FE#2974)', () => {
 		expect(notice.textContent).not.toContain('25.12.2026');
 	});
 
-	it('announces no deletion for an expired direct-link guest, whose chat stays (ADR-029 §5)', async () => {
+	// Frank, 23 Dec 2026: the guest never reads an answer any more.
+	it('locks the chat of an expired direct-link guest and says why, without announcing a deletion (ADR-029 §5)', async () => {
+		renderSession(expiredGuestSession);
+
+		const notice = await screen.findByTestId('guest-access-expired-notice');
+		expect(notice.textContent).toBe('temporaryAccount.expiredNotice');
+		expect(screen.queryByTestId('composer')).toBeNull();
+		expect(screen.queryByTestId('pending-deletion-notice')).toBeNull();
+		expect(screen.queryByTestId('deletion-locked-notice')).toBeNull();
+	});
+
+	it('shows only the pending deletion when the expired guest had deleted the chat', async () => {
 		renderSession(
 			withDeletion(
-				{},
-				{ deleted: true, temporaryAccount: { deleted: true } }
+				{ status: 4, deletionDueAt: '2026-12-25T09:00:00Z' },
+				expiredGuestSession.user
 			)
 		);
 
+		expect(
+			await screen.findByTestId('deletion-locked-notice')
+		).toBeTruthy();
+		expect(screen.queryByTestId('guest-access-expired-notice')).toBeNull();
+		expect(screen.queryByTestId('composer')).toBeNull();
+	});
+
+	it('takes the composer away when the guest access expires while the chat is open', async () => {
+		const view = renderSession();
 		expect(await screen.findByTestId('composer')).toBeTruthy();
-		expect(screen.queryByTestId('pending-deletion-notice')).toBeNull();
-		expect(screen.queryByTestId('deletion-locked-notice')).toBeNull();
+
+		view.rerender(sessionView(expiredGuestSession));
+
+		expect(screen.queryByTestId('composer')).toBeNull();
+		expect(screen.getByTestId('guest-access-expired-notice')).toBeTruthy();
+	});
+
+	it('keeps the composer while the guest still has access', async () => {
+		renderSession(
+			withDeletion({}, { temporaryAccount: { deleted: false } })
+		);
+
+		expect(await screen.findByTestId('composer')).toBeTruthy();
+		expect(screen.queryByTestId('guest-access-expired-notice')).toBeNull();
+	});
+
+	it('leaves a co-access reader their own notice', async () => {
+		renderSession(expiredGuestSession, counsellorUserData, {
+			canViewContent: true,
+			accessType: 'CO_ACCESS',
+			status: 'GRANTED'
+		});
+		expect(
+			await screen.findByTestId('case-handover-read-only-notice')
+		).toBeTruthy();
+		expect(screen.queryByTestId('guest-access-expired-notice')).toBeNull();
 	});
 
 	it('keeps the composer when nothing is being deleted', async () => {

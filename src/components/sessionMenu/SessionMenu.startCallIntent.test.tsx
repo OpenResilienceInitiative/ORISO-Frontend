@@ -101,6 +101,7 @@ interface Setup {
 	sessionId?: number;
 	isGroup?: boolean;
 	conversationType?: string;
+	user?: object;
 }
 
 const Conversation = ({
@@ -112,7 +113,8 @@ const Conversation = ({
 	agencyFeaturePolicy = ready(),
 	sessionId = SESSION,
 	isGroup = false,
-	conversationType = 'AGENCY_COUNSELLING'
+	conversationType = 'AGENCY_COUNSELLING',
+	user
 }: Setup) => (
 	<SessionTypeContext.Provider
 		value={
@@ -133,6 +135,7 @@ const Conversation = ({
 								isEnquiry: false,
 								rid: ROOM,
 								consultant: { id: 'counsellor' },
+								user,
 								item: {
 									id: sessionId,
 									consultingType: 0,
@@ -354,6 +357,14 @@ describe('SessionMenu takes up a start request (FE#1050)', () => {
 			[
 				'the live chat has ended',
 				{ status: 3, conversationType: 'LIVE_CHAT' },
+				false
+			],
+			// Frank, 23 Dec 2026: nobody is left to answer the call.
+			[
+				'the guest access expired',
+				{
+					user: { deleted: true, temporaryAccount: { deleted: true } }
+				},
 				false
 			],
 			[

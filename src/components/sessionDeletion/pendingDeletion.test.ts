@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vite-plus/test';
-import { canUndoDeletion, pendingDeletionOf } from './pendingDeletion';
+import {
+	canUndoDeletion,
+	isGuestAccessExpired,
+	pendingDeletionOf
+} from './pendingDeletion';
 import { restoreRefusalOf } from './restoreRefusal';
 
 describe('pendingDeletionOf', () => {
@@ -104,6 +108,38 @@ describe('pendingDeletionOf', () => {
 		expect(
 			canUndoDeletion(pending, Date.parse('2026-12-25T09:00:00Z'))
 		).toBe(false);
+	});
+});
+
+describe('isGuestAccessExpired', () => {
+	it('is true once the account of a direct-link guest is gone', () => {
+		expect(
+			isGuestAccessExpired({
+				user: { deleted: true, temporaryAccount: { deleted: true } }
+			})
+		).toBe(true);
+	});
+
+	it.each([
+		['a guest who still has access', { temporaryAccount: {} }],
+		[
+			'a guest whose account still runs',
+			{ deleted: true, temporaryAccount: { deleted: false } }
+		],
+		['a deleted registered account', { deleted: true }],
+		['no temporary account', { temporaryAccount: null }]
+	])('is false for %s', (_who, user) => {
+		expect(isGuestAccessExpired({ user })).toBe(false);
+	});
+
+	it('is false for a group chat or no session', () => {
+		expect(
+			isGuestAccessExpired({
+				isGroup: true,
+				user: { temporaryAccount: { deleted: true } }
+			})
+		).toBe(false);
+		expect(isGuestAccessExpired(null)).toBe(false);
 	});
 });
 

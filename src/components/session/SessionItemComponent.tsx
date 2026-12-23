@@ -343,9 +343,13 @@ import {
 	isTeamCounsellingReader
 } from './caseHandoverHelpers';
 import { CaseHandoverReadOnlyNotice } from './CaseHandoverReadOnlyNotice';
-import { pendingDeletionOf } from '../sessionDeletion/pendingDeletion';
+import {
+	isGuestAccessExpired,
+	pendingDeletionOf
+} from '../sessionDeletion/pendingDeletion';
 import { PendingDeletionNotice } from '../sessionDeletion/PendingDeletionNotice';
 import { DeletionLockedComposerNotice } from '../sessionDeletion/DeletionLockedComposerNotice';
+import { GuestAccessExpiredNotice } from './GuestAccessExpiredNotice';
 import {
 	conversationActionsResetKey,
 	useConversationActions
@@ -482,8 +486,10 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 		[activeSession]
 	);
 	const isDeletionLocked = pendingDeletion !== null;
+	// Frank, 23 Dec 2026: the direct-link guest is gone and reads no answer.
+	const isGuestExpired = isGuestAccessExpired(activeSession);
 	const isReadOnlyViewer =
-		isCoAccessViewer || isTeamReader || isDeletionLocked;
+		isCoAccessViewer || isTeamReader || isDeletionLocked || isGuestExpired;
 	// FE#2494 *4 (Frank, 30.11.2026): the reading colleague takes the case
 	// over from the header "+"; the advice seeker has to agree first.
 	const teamTakeover = useTeamTakeover({
@@ -3841,6 +3847,7 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 		isReadOnlyViewer,
 		isReadOnlyLiveChat: isReadOnlyLiveChat(activeSession),
 		isDeletionLocked,
+		isGuestExpired,
 		canWriteThreads,
 		canReplyToPassages:
 			canWriteThreads &&
@@ -4060,6 +4067,7 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 	const mainComposerShown =
 		!shouldShowGroupConsentGate &&
 		!isRejectedSession &&
+		!isGuestExpired &&
 		!isFinishedLiveChatOfLastingAccount &&
 		!guestLiveChatEnd &&
 		areRobotMessagesComplete &&
@@ -4902,6 +4910,11 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 						}}
 					/>
 				)}
+				{/* A co-access or Teamberatung reader keeps their own notice. */}
+				{isGuestExpired &&
+					!pendingDeletion &&
+					!isCoAccessViewer &&
+					!isTeamReader && <GuestAccessExpiredNotice />}
 				{isCoAccessViewer && !pendingDeletion && (
 					<CaseHandoverReadOnlyNotice
 						expiresAt={props.caseHandoverStatus?.expiresAt}
@@ -4932,6 +4945,7 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 					)}
 				{!isRejectedSession &&
 					!isDeletionLocked &&
+					!isGuestExpired &&
 					!isFinishedLiveChatOfLastingAccount &&
 					!guestLiveChatEnd &&
 					canRenderClientComposer({
