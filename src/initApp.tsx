@@ -6,6 +6,10 @@ import {
 	reportRuntimeConfigProblems
 } from './components/configurationError/ConfigurationError';
 import { loadChunk } from './utils/chunkLoadRecovery';
+import {
+	protectedId,
+	restoreSession
+} from './components/sessionCookie/protectedSession';
 import { resumeClosingAnimation } from './components/transition/closing/playClosingAnimation';
 import {
 	captureGroupChatInvite,
@@ -40,5 +44,14 @@ if (problems.length > 0) {
 		);
 	}
 } else {
-	void loadChunk(() => import('./startApp'));
+	const start = () => loadChunk(() => import('./startApp'));
+	if (protectedId()) {
+		// An invite must not be redeemed as a second guest when an existing
+		// login is temporarily unavailable. Leave the selector intact for retry.
+		void restoreSession().then(start, () => {
+			window.location.replace('/error.500.html');
+		});
+	} else {
+		void start();
+	}
 }

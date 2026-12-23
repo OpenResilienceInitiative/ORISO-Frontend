@@ -26,6 +26,7 @@ export const getKeycloakAccessToken = (
 			// The password grant is authenticated by the form body. Do not send
 			// stale browser auth cookies to Keycloak's token endpoint.
 			credentials: 'omit',
+			redirect: 'error',
 			body: data
 		});
 

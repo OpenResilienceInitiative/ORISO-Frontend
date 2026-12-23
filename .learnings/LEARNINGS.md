@@ -11,6 +11,10 @@ Format:
 - Lesson: <what to do differently next time>
 ```
 
+## 2026-12-23 — Recheck session ownership after each asynchronous login step
+
+- A tab may change accounts during Matrix setup or a profile read. Confirm ownership again before writing or redirecting, and clear the loading screen only for the attempt that opened it. Test guest expiry with browsers that restore session cookies.
+
 ## 2026-12-22 — Focus a menu once it is visible
 
 - A menu in a portal can mount hidden while its position is measured. Wait for visibility, then focus its first action. In a story let the menu move focus itself before sending Enter.
