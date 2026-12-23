@@ -148,6 +148,7 @@ vi.mock('react-i18next', () => ({
 }));
 
 const { GroupEntryRoom } = await import('./GroupEntryRoom');
+const { appSnackbarStack } = await import('../../m3Snackbar/snackbarStack');
 const { rememberGroupInviteJoin, readGroupInviteJoin } = await import(
 	'../waitingAdmission/groupInviteJoinIntent'
 );
@@ -247,6 +248,36 @@ describe('GroupEntryRoom', () => {
 		sessionState.item = { ...sessionState.item, active: false };
 		delete (sessionState.item as Record<string, unknown>).modality;
 		waiting.status = 'WAITING';
+	});
+
+	it('stays usable after the centre was refused for its legal texts (#3068)', async () => {
+		sessionState.item = { ...sessionState.item, active: true };
+		vi.mocked(apiPutGroupChat).mockImplementation(() =>
+			Promise.reject(
+				new Response('', {
+					status: 403,
+					headers: { 'X-Reason': 'CENTRE_LEGAL_TEXTS_MISSING' }
+				})
+			)
+		);
+		renderRoom();
+		fireEvent.click(await screen.findByText('join'));
+		await act(async () => {
+			expect(await joinResult.value).toBe(false);
+		});
+		expect(appSnackbarStack.getSnapshot().map(({ id }) => id)).toEqual([
+			'counselling.legalTexts.blocked'
+		]);
+
+		fireEvent.click(screen.getByText('join'));
+		await waitFor(() => expect(apiPutGroupChat).toHaveBeenCalledTimes(2));
+		await act(async () => {
+			await joinResult.value;
+		});
+		appSnackbarStack.clear();
+		vi.mocked(apiPutGroupChat).mockImplementation(
+			() => Promise.resolve() as never
+		);
 	});
 
 	/* ORISO-UserService#1747 flow 2: someone who came through a video or

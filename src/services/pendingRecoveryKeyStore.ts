@@ -38,11 +38,9 @@ const sealKeyId = (userId: string, kid?: string) =>
 const NO_EXPIRY = Number.MAX_SAFE_INTEGER;
 
 /**
- * `kid` names a seal key of its own. Only the legacy-plaintext migration sets
- * it, and only when the account's usual seal key slot is taken, so that
- * sealing another account's entry never replaces the seal key a concurrent
- * save for that account is using. Builds before `kid` cannot open such an
- * entry and delete it, so the migration prefers the usual slot.
+ * Each replacement and legacy migration may reserve a named seal slot
+ * (`kid`) while the default slot is occupied. Prefer the default for a
+ * first write so readers from before the v2 kid migration can open it.
  */
 type Envelope = { v: 2; iv: string; ct: string; exp?: number; kid?: string };
 type Entry = { key: string; exp?: number };
@@ -71,11 +69,12 @@ const readItem = (key: string): string | null => {
 	}
 };
 
-const writeItem = (key: string, value: string): void => {
+const writeItem = (key: string, value: string): boolean => {
 	try {
 		localStorage.setItem(key, value);
+		return true;
 	} catch {
-		// Best effort: without storage the user can still set up manually.
+		return false;
 	}
 };
 
@@ -109,7 +108,7 @@ const parseEnvelope = (raw: string): Envelope | null => {
 	}
 };
 
-/** Seal-key id of the migration envelope currently stored for the user. */
+/** Seal-key id of the envelope currently stored for the user. */
 const storedKid = (userId: string): string | undefined =>
 	parseEnvelope(readItem(`${PENDING_KEY_PREFIX}${userId}`) ?? '')?.kid;
 
@@ -124,10 +123,62 @@ const bump = (userId: string): number => {
 const isExpired = (exp?: number): boolean =>
 	exp !== undefined && exp <= Date.now();
 
+const openEnvelope = async (
+	userId: string,
+	envelope: Envelope,
+	key: CryptoKey
+): Promise<string> => {
+	const plain = await crypto.subtle.decrypt(
+		{
+			name: 'AES-GCM',
+			iv: fromBase64(envelope.iv),
+			additionalData: aad(userId)
+		},
+		key,
+		fromBase64(envelope.ct)
+	);
+	return new TextDecoder().decode(plain);
+};
+
+/**
+ * A failed rewrite must not destroy the only copy of the same key. A
+ * superseded key, however, must never be shown as the current backup key on
+ * reload. Also do not leave a password-protected copy without its expiry.
+ * An unavailable key store is not evidence that an old copy is obsolete.
+ */
+const discardObsoleteCopy = async (
+	userId: string,
+	entry: Entry,
+	generation: number,
+	raw: string
+): Promise<void> => {
+	const old = parseEnvelope(raw);
+	const id = sealKeyId(userId, old?.kid);
+	let previous = raw;
+	if (old) {
+		const key = await readHandoffKey(id);
+		if (!key) return;
+		previous = await openEnvelope(userId, old, key);
+	}
+	if (
+		previous === entry.key &&
+		(entry.exp === undefined
+			? old?.exp === undefined
+			: old?.exp !== undefined && old.exp <= entry.exp)
+	)
+		return;
+	const storageKey = PENDING_KEY_PREFIX + userId;
+	if (generations.get(userId) !== generation || readItem(storageKey) !== raw)
+		return;
+	removeItem(storageKey);
+	if (old) dropHandoffKey(id);
+};
+
 const persist = async (
 	userId: string,
 	entry: Entry,
-	generation: number
+	generation: number,
+	initialRaw: string | null
 ): Promise<void> => {
 	if (!canSeal()) return;
 	const key = await crypto.subtle.generateKey(
@@ -141,15 +192,65 @@ const persist = async (
 		key,
 		new TextEncoder().encode(entry.key)
 	);
-	// A clear or newer save while encrypting wins over this stale write.
-	if (generations.get(userId) !== generation) return;
-	await putHandoffKey(sealId(userId), key, entry.exp ?? NO_EXPIRY);
+	// First writes, including legacy plaintext, prefer the default slot.
+	// Replacements reserve a separate slot until publication succeeds.
 	if (generations.get(userId) !== generation) return;
 	const envelope: Envelope = { v: 2, iv: toBase64(iv), ct: toBase64(ct) };
 	if (entry.exp !== undefined) envelope.exp = entry.exp;
-	const replacedKid = storedKid(userId);
-	writeItem(`${PENDING_KEY_PREFIX}${userId}`, JSON.stringify(envelope));
-	if (replacedKid) dropHandoffKey(sealKeyId(userId, replacedKid));
+	const expiry = entry.exp ?? NO_EXPIRY;
+	const owner = newOwnerToken();
+	let candidate: string | undefined;
+	let published = false;
+	try {
+		if (
+			!parseEnvelope(initialRaw ?? '') &&
+			(await addHandoffKey(sealId(userId), key, expiry, owner))
+		) {
+			candidate = sealId(userId);
+		} else {
+			if (generations.get(userId) !== generation) return;
+			envelope.kid = owner;
+			const id = sealKeyId(userId, owner);
+			if (!(await addHandoffKey(id, key, expiry, owner))) return;
+			candidate = id;
+		}
+		if (generations.get(userId) !== generation) return;
+		const storageKey = PENDING_KEY_PREFIX + userId;
+		// Read directly here: unavailable storage is different from deletion.
+		const raw = localStorage.getItem(storageKey);
+		if (initialRaw !== null && raw === null) {
+			// A clear from a different tab can precede its storage event.
+			cache.delete(userId);
+			bump(userId);
+			notifyRecoveryState();
+			return;
+		}
+		published = writeItem(storageKey, JSON.stringify(envelope));
+		if (published && raw) {
+			const old = parseEnvelope(raw);
+			if (old) {
+				const replaced = sealKeyId(userId, old.kid);
+				if (candidate !== replaced) dropHandoffKey(replaced);
+			}
+		}
+	} finally {
+		// Includes failed IndexedDB reservations. Never invalidate a different
+		// envelope published while we were waiting for IndexedDB.
+		if (!published) {
+			if (candidate) await deleteHandoffKey(candidate, owner);
+			if (
+				initialRaw &&
+				generations.get(userId) === generation &&
+				readItem(PENDING_KEY_PREFIX + userId) === initialRaw
+			)
+				await discardObsoleteCopy(
+					userId,
+					entry,
+					generation,
+					initialRaw
+				);
+		}
+	}
 };
 
 let persisting: Promise<void> = Promise.resolve();
@@ -159,13 +260,14 @@ let persisting: Promise<void> = Promise.resolve();
  */
 const unsaved = new Map<string, number>();
 const store = (userId: string, entry: Entry): void => {
+	const initialRaw = readItem(PENDING_KEY_PREFIX + userId);
 	cache.set(userId, entry);
 	const generation = bump(userId);
 	unsaved.set(userId, generation);
 	notifyRecoveryState();
 	// Sealing is async; readers use the cache, so callers need not wait.
 	persisting = persisting
-		.then(() => persist(userId, entry, generation))
+		.then(() => persist(userId, entry, generation, initialRaw))
 		.catch(() => {})
 		.finally(() => {
 			if (unsaved.get(userId) === generation) unsaved.delete(userId);
@@ -252,19 +354,11 @@ const hydrate = async (
 	}
 	try {
 		if (!key) throw new Error('seal key gone');
-		const plain = await crypto.subtle.decrypt(
-			{
-				name: 'AES-GCM',
-				iv: fromBase64(envelope.iv),
-				additionalData: aad(userId)
-			},
-			key,
-			fromBase64(envelope.ct)
-		);
+		const plain = await openEnvelope(userId, envelope, key);
 		if (generations.get(userId) !== generation)
 			return getPendingRecoveryKey(userId);
 		cache.set(userId, {
-			key: new TextDecoder().decode(plain),
+			key: plain,
 			exp: envelope.exp
 		});
 		notifyRecoveryState();

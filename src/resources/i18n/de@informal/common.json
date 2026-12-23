@@ -3593,6 +3593,15 @@
 		}
 	},
 	"counselling": {
+		"legalTexts": {
+			"blocked": {
+				"text": "Diese Beratungsstelle ist wegen einer Umstellung bei Recht und Datenschutz vorübergehend gesperrt. Sie nimmt erst wieder neue Anfragen an, wenn sie ihre eigenen Rechtstexte veröffentlicht hat. Bitte wähle eine andere Beratungsstelle oder versuche es später erneut. Bereits begonnene Beratungen laufen weiter."
+			},
+			"counsellor": {
+				"title": "Deine Beratungsstelle ist für neue Anfragen gesperrt",
+				"text": "Wegen einer Umstellung bei Recht und Datenschutz gesperrt: {{centres}}. Ratsuchende sehen die Beratungsstelle erst wieder, wenn Datenschutzerklärung, Impressum und Einwilligungstext der Beratungsstelle veröffentlicht sind. Bitte wende dich an deine Administration. Bereits begonnene Beratungen laufen weiter."
+			}
+		},
 		"dpa": {
 			"restricted": {
 				"text": "Die Beratungsorganisation muss die aktuelle Auftragsverarbeitungsvereinbarung bestätigen. Bitte wende Dich an Deine Beratungsstelle. Bereits begonnene Beratungen laufen weiter."
@@ -3654,7 +3663,7 @@
 			"sameTopicInfo": "Zum gleichen Thema ist immer nur eine Beratung gleichzeitig vorgesehen. Startest du eine Beratung zu einem Thema, das du schon besprichst, wird deine bisherige Berater:in informiert, sobald die neue Beratung angenommen ist. Eine der beiden Beratungen wird dann beendet."
 		},
 		"card": {
-			"convertFirstHint": "Damit du dein Gespräch behältst, legst du zuerst ein Konto an. Danach wählst du die Beratungsstelle."
+			"convertFirstHint": "Für die weitere Beratung legst du zuerst ein Konto an. Danach wählst du die Beratungsstelle."
 		}
 	},
 	"calls": {

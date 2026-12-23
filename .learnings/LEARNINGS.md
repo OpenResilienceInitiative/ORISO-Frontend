@@ -77,6 +77,10 @@ Format:
 
 ## 2026-08-30 — Storybook retry must drain pipes before `close`
 
+## 2026-12-22 — Check a missing live-chat name choice at each boundary
+
+- Exercise an invite where the landing tenant allows typing and the invite tenant has no setting. Check the original generated name still works. Keep test fixtures explicit about which tenant enabled a feature.
+
 ## 2026-08-02 — PR screenshots need a non-ignored docs path
 
 - Context: #834 Threads list plain preview (`docs/agent-tasks/` is covered by `docs/*` ignore)
