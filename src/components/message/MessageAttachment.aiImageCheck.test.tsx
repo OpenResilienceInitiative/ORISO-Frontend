@@ -243,7 +243,9 @@ describe('MessageAttachment with the AI image check on (#2976)', () => {
 		expect(screen.queryByRole('img')).toBeNull();
 		expect(container.querySelector('a')).toBeNull();
 		expect(screen.queryByRole('button')).toBeNull();
-		expect(onAiImageCheckChange).toHaveBeenLastCalledWith(null);
+		await waitFor(() =>
+			expect(onAiImageCheckChange).toHaveBeenLastCalledWith(null)
+		);
 	});
 
 	it('keeps an unexplained refusal withheld but lets it be checked again', async () => {
