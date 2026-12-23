@@ -52,6 +52,27 @@ describe('apiGetDeletedAskerSessions', () => {
 		);
 	});
 
+	it('passes a failure on when the caller has to tell it from "none"', async () => {
+		fetchDataMock.mockRejectedValue(new Error('503'));
+		const { apiGetDeletedAskerSessions } = await importModule();
+
+		await expect(
+			apiGetDeletedAskerSessions(undefined, {
+				archived: true,
+				throwOnError: true
+			})
+		).rejects.toThrow('503');
+	});
+
+	it('reads an empty answer as "none", also for such a caller', async () => {
+		fetchDataMock.mockRejectedValue(new Error('EMPTY'));
+		const { apiGetDeletedAskerSessions } = await importModule();
+
+		await expect(
+			apiGetDeletedAskerSessions(undefined, { throwOnError: true })
+		).resolves.toEqual([]);
+	});
+
 	it('reads any failure as "no placeholders" so the list keeps working', async () => {
 		fetchDataMock.mockRejectedValue(new Error('403'));
 		const { apiGetDeletedAskerSessions } = await importModule();

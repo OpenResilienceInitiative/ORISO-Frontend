@@ -2377,12 +2377,17 @@ export const SessionsList = ({
 			showArchivedDeletedAskers
 				? Promise.resolve([])
 				: apiGetDeletedAskerSessions(controller.signal),
-			apiGetDeletedAskerSessions(controller.signal, { archived: true })
+			// A failed load is not an empty archive: keep the ids we know.
+			apiGetDeletedAskerSessions(controller.signal, {
+				archived: true,
+				throwOnError: true
+			}).catch(() => null)
 		]).then(([active, archived]) => {
 			if (controller.signal.aborted) return;
 			setDeletedAskerPlaceholders(
-				showArchivedDeletedAskers ? archived : active
+				showArchivedDeletedAskers ? (archived ?? []) : active
 			);
+			if (!archived) return;
 			setArchivedDeletedAskerIds(
 				new Set(archived.map((entry) => entry.formerSessionId))
 			);
