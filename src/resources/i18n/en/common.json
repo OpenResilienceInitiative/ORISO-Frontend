@@ -9924,6 +9924,7 @@
 		"deleteAccount": {
 			"title": "Delete account?",
 			"text": "Your account and your chats will be deleted for good {{window}}; until then your counsellor can still read the chats but can no longer reply.",
+			"textNow": "Your account and your chats will be deleted for good at once; your counsellor can then no longer read the chats. This cannot be undone.",
 			"password": "Password to confirm",
 			"passwordWrong": "The password is not correct.",
 			"cancel": "Cancel",
@@ -9933,6 +9934,7 @@
 			"doneTitle": "Deletion is under way",
 			"doneText": "Your account will be fully deleted by {{date}} at the latest.",
 			"doneTextUnknownWindow": "Your account will be fully deleted when the deletion period ends.",
+			"doneTextNow": "Your account is now being fully deleted.",
 			"toHome": "Go to the home page"
 		},
 		"liveChat": {

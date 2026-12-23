@@ -10000,6 +10000,7 @@
 		"deleteAccount": {
 			"title": "Supprimer le compte ?",
 			"text": "Votre compte et vos chats seront définitivement supprimés {{window}} ; d'ici là, votre conseiller ou conseillère peut encore lire les chats, mais ne peut plus répondre.",
+			"textNow": "Votre compte et vos chats seront immédiatement et définitivement supprimés ; votre conseiller ou conseillère ne pourra alors plus lire les chats. Cette action est irréversible.",
 			"password": "Mot de passe pour confirmer",
 			"passwordWrong": "Le mot de passe n'est pas correct.",
 			"cancel": "Annuler",
@@ -10009,6 +10010,7 @@
 			"doneTitle": "La suppression est en cours",
 			"doneText": "Votre compte sera entièrement supprimé au plus tard le {{date}}.",
 			"doneTextUnknownWindow": "Votre compte sera entièrement supprimé à la fin du délai de suppression.",
+			"doneTextNow": "Votre compte est en cours de suppression complète.",
 			"toHome": "Vers la page d'accueil"
 		},
 		"liveChat": {

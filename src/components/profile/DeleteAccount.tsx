@@ -17,7 +17,7 @@ import {
 	isDeletedAccountSessionCurrent,
 	type DeletedMatrixAccount
 } from '../../services/matrixAccountStorage';
-import { useDeletionWindows } from '../sessionDeletion/useDeletionWindows';
+import { useAccountDeletionWindow } from '../sessionDeletion/useDeletionWindows';
 import { errorSnackbarEntry } from '../m3Snackbar/errorSnackbarEntry';
 import { appSnackbarStack } from '../m3Snackbar/snackbarStack';
 import {
@@ -42,15 +42,17 @@ export const DeleteAccount = () => {
 	const settings = useAppConfig();
 	const { t: translate, i18n } = useTranslation();
 	const phone = useMediaQuery('(max-width: 599.95px)');
-	const accountWindowMs = useDeletionWindows().account;
 
 	const [isOpen, setIsOpen] = useState<boolean>(false);
+	const accountWindowMs = useAccountDeletionWindow(isOpen);
 	const [password, setPassword] = useState<string>('');
 	const [deletion, setDeletion] = useState<{
 		account: DeletedMatrixAccount;
 		cleanupComplete: boolean;
 		/** End of the read window, counted from the confirmation. */
 		dueAt: string | null;
+		/** The window is "immediately": no day to wait for. */
+		immediate: boolean;
 	} | null>(null);
 	const [passwordWrong, setPasswordWrong] = useState(false);
 	const [isRequestInProgress, setIsRequestInProgress] =
@@ -63,14 +65,20 @@ export const DeleteAccount = () => {
 
 	const finishLocalCleanup = async (
 		account: DeletedMatrixAccount,
-		dueAt: string | null
+		dueAt: string | null,
+		immediate: boolean
 	) => {
 		try {
 			const cleanupComplete =
 				await clearDeletedMatrixAccountStorage(account);
-			setDeletion({ account, cleanupComplete, dueAt });
+			setDeletion({ account, cleanupComplete, dueAt, immediate });
 		} catch {
-			setDeletion({ account, cleanupComplete: false, dueAt });
+			setDeletion({
+				account,
+				cleanupComplete: false,
+				dueAt,
+				immediate
+			});
 		} finally {
 			setIsRequestInProgress(false);
 		}
@@ -118,14 +126,19 @@ export const DeleteAccount = () => {
 			account,
 			accountWindowMs === null
 				? null
-				: dueAtFrom(Date.now(), accountWindowMs)
+				: dueAtFrom(Date.now(), accountWindowMs),
+			accountWindowMs === 0
 		);
 	};
 
 	const retryCleanup = async () => {
 		if (!deletion || isRequestInProgress) return;
 		setIsRequestInProgress(true);
-		await finishLocalCleanup(deletion.account, deletion.dueAt);
+		await finishLocalCleanup(
+			deletion.account,
+			deletion.dueAt,
+			deletion.immediate
+		);
 	};
 
 	const toHome = () => {
@@ -135,13 +148,28 @@ export const DeleteAccount = () => {
 		window.location.href = settings.urls.home;
 	};
 
-	const period =
-		accountWindowMs === null
-			? translate('sessionDeletion.unknownWindow')
-			: deletionWindowPhrase(accountWindowMs, translate);
+	const confirmationText =
+		accountWindowMs === 0
+			? translate('sessionDeletion.deleteAccount.textNow')
+			: translate('sessionDeletion.deleteAccount.text', {
+					window:
+						accountWindowMs === null
+							? translate('sessionDeletion.unknownWindow')
+							: deletionWindowPhrase(accountWindowMs, translate)
+				});
 
 	const cleanupIncomplete = deletion?.cleanupComplete === false;
 	const doneDay = formatDeletionLongDay(deletion?.dueAt, i18n?.language);
+	let doneText = translate(
+		'sessionDeletion.deleteAccount.doneTextUnknownWindow'
+	);
+	if (deletion?.immediate) {
+		doneText = translate('sessionDeletion.deleteAccount.doneTextNow');
+	} else if (doneDay) {
+		doneText = translate('sessionDeletion.deleteAccount.doneText', {
+			date: doneDay
+		});
+	}
 
 	return (
 		<>
@@ -161,10 +189,7 @@ export const DeleteAccount = () => {
 					bottomSheet={phone}
 					icon={<TrashIcon aria-hidden="true" focusable="false" />}
 					title={translate('sessionDeletion.deleteAccount.title')}
-					description={translate(
-						'sessionDeletion.deleteAccount.text',
-						{ window: period }
-					)}
+					description={confirmationText}
 					data-testid="delete-account-dialog"
 					actions={[
 						{
@@ -240,18 +265,7 @@ export const DeleteAccount = () => {
 						<HourglassIcon aria-hidden="true" focusable="false" />
 					}
 					title={translate('sessionDeletion.deleteAccount.doneTitle')}
-					description={
-						doneDay
-							? translate(
-									'sessionDeletion.deleteAccount.doneText',
-									{
-										date: doneDay
-									}
-								)
-							: translate(
-									'sessionDeletion.deleteAccount.doneTextUnknownWindow'
-								)
-					}
+					description={doneText}
 					data-testid="delete-account-done-dialog"
 					actions={[
 						...(cleanupIncomplete && deletion.account.userId

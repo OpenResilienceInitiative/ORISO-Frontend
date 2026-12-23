@@ -67,8 +67,8 @@ describe('useSeekerDeletionWindows (ADR-049 D1)', () => {
 });
 
 describe('useDeletionWindows', () => {
-	it('names no account window yet and keeps the 48 hours of a live chat', () => {
+	it('keeps the 48 hours of a live chat', () => {
 		const { result } = renderHook(() => useDeletionWindows());
-		expect(result.current).toEqual({ account: null, liveChat: 48 * HOUR });
+		expect(result.current).toEqual({ liveChat: 48 * HOUR });
 	});
 });

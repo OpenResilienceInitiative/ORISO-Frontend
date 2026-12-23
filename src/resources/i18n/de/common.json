@@ -9993,6 +9993,7 @@
 		"deleteAccount": {
 			"title": "Konto löschen?",
 			"text": "Ihr Konto und Ihre Chats werden {{window}} endgültig gelöscht; bis dahin kann Ihre Beratung die Chats noch lesen, aber nicht mehr antworten.",
+			"textNow": "Ihr Konto und Ihre Chats werden sofort endgültig gelöscht; Ihre Beratung kann die Chats dann nicht mehr lesen. Das lässt sich nicht rückgängig machen.",
 			"password": "Passwort zur Bestätigung",
 			"passwordWrong": "Das Passwort ist nicht korrekt.",
 			"cancel": "Abbrechen",
@@ -10002,6 +10003,7 @@
 			"doneTitle": "Die Löschung läuft",
 			"doneText": "Ihr Konto ist spätestens am {{date}} vollständig gelöscht.",
 			"doneTextUnknownWindow": "Ihr Konto wird nach Ablauf der Löschfrist vollständig gelöscht.",
+			"doneTextNow": "Ihr Konto wird jetzt vollständig gelöscht.",
 			"toHome": "Zur Startseite"
 		},
 		"liveChat": {

@@ -60,15 +60,33 @@ const confirmWithPassword = async (dialog: Dialog) => {
 
 const accepted = () => Promise.resolve(new Response(null, { status: 200 }));
 
+/** What `GET /users/deletion-windows` answers for this story. */
+const windows = (body: Record<string, string>) => () =>
+	Promise.resolve(
+		new Response(JSON.stringify(body), {
+			status: 200,
+			headers: { 'Content-Type': 'application/json' }
+		})
+	);
+
+const immediately = withAnsweredRequests(
+	'GET',
+	windows({ accountReadWindow: 'PT0S' })
+);
+
 export const Card: Story = {
 	play: async ({ canvas }) => {
 		await expect(canvas.getByRole('button')).toBeVisible();
 	}
 };
 
+/** The platform default, 48 hours. */
 export const Confirmation: Story = {
 	play: async ({ canvasElement }) => {
 		const dialog = await openDialog(canvasElement);
+		await expect(
+			await dialog.findByText(/48 (Stunden|hours)/)
+		).toBeVisible();
 		await expect(
 			dialog.getByTestId('delete-account-confirm')
 		).toBeDisabled();
@@ -78,6 +96,44 @@ export const Confirmation: Story = {
 export const ConfirmationPhoneDark: Story = {
 	...Confirmation,
 	globals: { viewport: { value: 'phone390' }, scheme: 'dark' }
+};
+
+export const ConfiguredInDays: Story = {
+	decorators: [
+		withAnsweredRequests('GET', windows({ accountReadWindow: 'P14D' }))
+	],
+	play: async ({ canvasElement }) => {
+		const dialog = await openDialog(canvasElement);
+		await expect(await dialog.findByText(/14 (Tagen|days)/)).toBeVisible();
+	}
+};
+
+export const Immediately: Story = {
+	decorators: [immediately],
+	play: async ({ canvasElement }) => {
+		const dialog = await openDialog(canvasElement);
+		await expect(
+			await dialog.findByText(/sofort endgültig|for good at once/)
+		).toBeVisible();
+	}
+};
+
+export const ImmediatelyPhoneDark: Story = {
+	...Immediately,
+	globals: { viewport: { value: 'phone390' }, scheme: 'dark' }
+};
+
+/** A server without `accountReadWindow`: no period is named. */
+export const PeriodUnknown: Story = {
+	decorators: [withAnsweredRequests('GET', windows({}))],
+	play: async ({ canvasElement }) => {
+		const dialog = await openDialog(canvasElement);
+		await expect(
+			await dialog.findByText(
+				/Ablauf der Löschfrist|deletion period ends/
+			)
+		).toBeVisible();
+	}
 };
 
 export const Busy: Story = {
@@ -124,5 +180,19 @@ export const Deleted: Story = {
 		await confirmWithPassword(dialog);
 		const done = await screen.findByTestId('delete-account-done-dialog');
 		await waitFor(() => expect(done).toBeVisible());
+	}
+};
+
+export const DeletedImmediately: Story = {
+	decorators: [immediately, withAnsweredRequests('DELETE', accepted)],
+	play: async ({ canvasElement }) => {
+		const dialog = await openDialog(canvasElement);
+		await dialog.findByText(/sofort endgültig|for good at once/);
+		await confirmWithPassword(dialog);
+		const done = await screen.findByTestId('delete-account-done-dialog');
+		await waitFor(() => expect(done).toBeVisible());
+		await expect(
+			within(done).getByText(/jetzt vollständig|now being fully/)
+		).toBeVisible();
 	}
 };

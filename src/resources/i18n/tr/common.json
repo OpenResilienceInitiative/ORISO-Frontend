@@ -9999,6 +9999,7 @@
 		"deleteAccount": {
 			"title": "Hesap silinsin mi?",
 			"text": "Hesabınız ve sohbetleriniz {{window}} kalıcı olarak silinir; o zamana kadar danışmanınız sohbetleri okuyabilir ama artık yanıt veremez.",
+			"textNow": "Hesabınız ve sohbetleriniz hemen kalıcı olarak silinir; danışmanınız artık sohbetleri okuyamaz. Bu işlem geri alınamaz.",
 			"password": "Onay için şifre",
 			"passwordWrong": "Şifre doğru değil.",
 			"cancel": "İptal",
@@ -10008,6 +10009,7 @@
 			"doneTitle": "Silme işlemi sürüyor",
 			"doneText": "Hesabınız en geç {{date}} tarihinde tamamen silinmiş olur.",
 			"doneTextUnknownWindow": "Hesabınız silme süresi dolduğunda tamamen silinir.",
+			"doneTextNow": "Hesabınız şimdi tamamen siliniyor.",
 			"toHome": "Ana sayfaya"
 		},
 		"liveChat": {
