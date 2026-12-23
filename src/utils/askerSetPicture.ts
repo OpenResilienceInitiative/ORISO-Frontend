@@ -131,18 +131,24 @@ export const nextAskerPicture = (
 	avatar: Avatar,
 	set: AskerAvatarSetId = activeAskerAvatarSet()
 ): Avatar => {
-	if (set === 'geometry') {
-		// Colour and shape are in the name; only the variant may change.
-		const stem = figureStemOfFile(avatar.file);
-		const others = stem
-			? geometryFilesOfFigure(stem).filter((file) => file !== avatar.file)
-			: [];
-		return others.length ? { ...avatar, file: randomOf(others) } : avatar;
+	const others = (files: readonly string[]) =>
+		files.filter((file) => file !== avatar.file);
+	// A shape: colour and shape are in the name, under any set; only the
+	// variant may change.
+	const stem = figureStemOfFile(avatar.file);
+	if (stem) {
+		const variants = others(geometryFilesOfFigure(stem));
+		return variants.length
+			? { ...avatar, file: randomOf(variants) }
+			: avatar;
 	}
-	if (set === 'animals') return recolourAvatar(avatar);
-	// Persons: the colour is in the name; only the person changes.
-	const others = avatarFilesOfSet(set).filter((file) => file !== avatar.file);
-	return others.length ? { ...avatar, file: randomOf(others) } : avatar;
+	// A person, or any picture under persons or geometry: the colour stays
+	// (it is in the name), the drawing comes from that set.
+	const pictureSet =
+		avatarSetOfFile(avatar.file) === 'persons' ? 'persons' : set;
+	if (pictureSet === 'animals') return recolourAvatar(avatar);
+	const pick = others(avatarFilesOfSet(pictureSet));
+	return pick.length ? { ...avatar, file: randomOf(pick) } : avatar;
 };
 
 /**
@@ -150,11 +156,7 @@ export const nextAskerPicture = (
  * the variant, and some shapes (arch, heart, polygon, rectangle) have one
  * drawing; there the button is not offered.
  */
-export const askerPictureCanChange = (
-	avatar: Avatar,
-	set: AskerAvatarSetId = activeAskerAvatarSet()
-): boolean => {
-	if (set !== 'geometry') return true;
+export const askerPictureCanChange = (avatar: Avatar): boolean => {
 	const stem = figureStemOfFile(avatar.file);
 	return stem ? geometryFilesOfFigure(stem).length > 1 : true;
 };
@@ -183,8 +185,8 @@ export const withTypedAskerName = <T extends { avatar: Avatar }>(
 			: { ...identity, avatar: { ...identity.avatar, ...colours } };
 	}
 	const colours = geometryAvatarColours(named.colour);
+	// Every view draws the shape the name says, so the preview does too.
 	const keepsFile =
-		set === 'persons' ||
 		figureStemOfFile(identity.avatar.file) === named.figure.stem;
 	const file = keepsFile
 		? identity.avatar.file

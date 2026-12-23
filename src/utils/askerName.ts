@@ -169,7 +169,7 @@ export const storedFileFor = (
  * under the persons set only: the same person for the same id everywhere.
  * Under any other set a typed ID that merely looks like one keeps its animal.
  */
-const personsFileOfAskerName = (
+export const personsFileOfAskerName = (
 	raw: string | null | undefined,
 	seed: string
 ): string | undefined => {

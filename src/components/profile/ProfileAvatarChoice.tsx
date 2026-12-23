@@ -1,6 +1,7 @@
 import {
 	geometryFilesOfFigure,
-	geometryOfAskerName
+	geometryOfAskerName,
+	personsOfAskerName
 } from '../../utils/anonName/setNames';
 import * as React from 'react';
 import { useCallback, useContext, useEffect, useMemo, useState } from 'react';
@@ -15,7 +16,11 @@ import {
 } from '../../globalState';
 import { useUserMutate } from '../../hooks/useUserMutate';
 import { useOwnAvatarUserId } from '../../hooks/useOwnAvatarUserId';
-import { askerAvatarOf, askerNameOf } from '../../utils/askerName';
+import {
+	askerAvatarOf,
+	askerNameOf,
+	storedFileFor
+} from '../../utils/askerName';
 import {
 	avatarIdOfFile,
 	chosenAvatarOf,
@@ -78,8 +83,18 @@ export const ProfileAvatarChoice = ({
 	// another set than the animals, the "Standard" tile (the animal the
 	// User-ID names) stays only for someone who never picked, so the picture
 	// they have now is still offered.
-	const askerSet = activeAskerAvatarSet();
-	const offersAskerDefault = askerSet === 'animals' || choice === null;
+	// A colour + given name stays with the persons set, also while the tenant
+	// briefly reads as animals: an animal saved for it would lose the colour.
+	const askerSet = personsOfAskerName(askerNameOf(ownUsername))
+		? 'persons'
+		: activeAskerAvatarSet();
+	// The stored pick as the views use it: for a colour + shape name only a
+	// drawing of that shape (askerAvatarOf), else the named shape shows.
+	const askerPick = isConsultant
+		? undefined
+		: storedFileFor(ownUsername, choice);
+	const offersAskerDefault =
+		askerSet === 'animals' || askerPick === undefined;
 	// A colour + shape name decides the shape: only its drawings are offered,
 	// since a stored drawing of another shape would not show (askerAvatarOf).
 	const namedFigure = geometryOfAskerName(askerNameOf(ownUsername))?.figure;
@@ -93,8 +108,8 @@ export const ProfileAvatarChoice = ({
 			counsellorChoice.kind === 'motif'
 				? counsellorChoice.file
 				: INITIALS_TILE;
-	} else if (choice && choice.kind !== 'initials') {
-		saved = choice.file;
+	} else if (askerPick !== undefined) {
+		saved = askerPick;
 	}
 	// Shows the pick at once; the reloaded user data takes over afterwards.
 	const [pending, setPending] = useState<string | null | undefined>();
@@ -153,7 +168,7 @@ export const ProfileAvatarChoice = ({
 								selected:
 									pending !== undefined
 										? pending === null
-										: choice === null
+										: askerPick === undefined
 							}
 				}
 				initialsTile={

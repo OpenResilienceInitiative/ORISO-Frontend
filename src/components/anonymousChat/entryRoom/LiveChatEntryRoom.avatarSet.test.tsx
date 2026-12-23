@@ -312,6 +312,48 @@ describe('LiveChatEntryRoom — the admin-chosen avatar set', () => {
 		expect(login).toBe(renamedIds[1]);
 	});
 
+	it('redeems and names the guest with the card chosen, also when the tenant resolves during the join', async () => {
+		const tenant = (set: 'animals' | 'geometry') => ({
+			tenant: { id: 1, theming: { avatarSetAskers: set } } as never,
+			setTenant: vi.fn(),
+			updateTenantSettings: vi.fn()
+		});
+		const view = render(
+			<TenantContext.Provider value={tenant('animals')}>
+				{room()}
+			</TenantContext.Provider>
+		);
+		await flush();
+		let answer: (value: unknown) => void = () => undefined;
+		vi.mocked(apiGetConsultantAvailability).mockImplementationOnce(
+			() => new Promise((resolve) => (answer = resolve)) as never
+		);
+		const cardId = () => {
+			const radio = screen.getAllByRole('radio')[0];
+			const picture =
+				within(radio).getByTestId('guest-picture').textContent ?? '';
+			return (radio.textContent ?? '').replace(picture, '').trim();
+		};
+		const chosen = cardId();
+		fireEvent.click(screen.getByRole('button', { name: 'Zum Warteraum' }));
+		await flush();
+		setActiveAvatarSets({ avatarSetAskers: 'geometry' });
+		view.rerender(
+			<TenantContext.Provider value={tenant('geometry')}>
+				{room()}
+			</TenantContext.Provider>
+		);
+		await flush();
+		expect(cardId()).toBe(chosen);
+		answer({ available: true, numAvailableConsultants: 1 });
+		await flush(ASKER_PICTURE_SAVE_WAIT_MS);
+
+		expect(redeem).toHaveBeenCalledWith(chosen);
+		expect(apiPutSessionData).toHaveBeenCalledWith(42, {
+			displayName: chosen
+		});
+	});
+
 	it('lets the guest into the queue when the picture cannot be saved', async () => {
 		setActiveAvatarSets({ avatarSetAskers: 'persons' });
 		vi.mocked(apiPatchUserData).mockImplementation((data) =>

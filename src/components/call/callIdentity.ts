@@ -49,6 +49,7 @@ import {
 	geometryColoursOfAskerName,
 	geometryFileOfAskerName,
 	namedColoursOfAskerName,
+	personsFileOfAskerName,
 	storedFileFor
 } from '../../utils/askerName';
 
@@ -260,6 +261,7 @@ export function ownCallIdentity({
 		storedFileFor(userData.userName, choice) ??
 		animalFileOfAskerName(userData.userName) ??
 		geometryFileOfAskerName(userData.userName) ??
+		personsFileOfAskerName(userData.userName, userId) ??
 		derived.file;
 	// A persons name ("blau_mika_4821") colours its person (ORISO-Admin#1527).
 	const named = isConsultant

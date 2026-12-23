@@ -241,16 +241,11 @@ describe('geometry: the name is colour + shape + number (Frank, 23 Dec: "wie Adm
 			bg: '#C9171E',
 			iconColor: '#fff'
 		};
-		expect(askerPictureCanChange(one, 'geometry')).toBe(false);
+		expect(askerPictureCanChange(one)).toBe(false);
 		expect(
-			askerPictureCanChange(
-				{ ...one, file: 'geometry-circle-1.svg' },
-				'geometry'
-			)
+			askerPictureCanChange({ ...one, file: 'geometry-circle-1.svg' })
 		).toBe(true);
-		expect(
-			askerPictureCanChange({ ...one, file: 'owl.svg' }, 'animals')
-		).toBe(true);
+		expect(askerPictureCanChange({ ...one, file: 'owl.svg' })).toBe(true);
 	});
 
 	it('a geometry draft restored under geometry stays as it was', () => {
@@ -348,10 +343,10 @@ describe('a typed colour + shape User-ID looks the same before and after registr
 		expect(typed.avatar).toMatchObject({ file: shown.file, bg: shown.bg });
 	});
 
-	it('under persons the person stays, on the colour the name says', () => {
+	it('under persons a typed colour + shape draws that shape, as every view will', () => {
 		const people = newAskerIdentity('de', 'persons');
 		const typed = withTypedAskerName(people, 'rot_kreuz_1234', 'persons');
-		expect(typed.avatar.file).toBe(people.avatar.file);
+		expect(typed.avatar.file).toBe('geometry-cross-1.svg');
 		expect(typed.avatar.bg).toBe('#C9171E');
 	});
 });
@@ -424,5 +419,68 @@ describe('a persons name whose picture was never saved', () => {
 			username: 'rosa_maria_1985'
 		});
 		expect(avatar.file).not.toMatch(/^person-/);
+	});
+});
+
+describe('"Avatar" keeps what the name says', () => {
+	const circle = {
+		file: 'geometry-circle-1.svg',
+		bg: '#1E50A2',
+		iconColor: '#FFFFFF'
+	};
+	const person = {
+		file: 'person-1089458.svg',
+		bg: '#1E50A2',
+		iconColor: '#FFFFFF'
+	};
+
+	it('under animals a shape keeps its colour and shape', () => {
+		for (let i = 0; i < 20; i++) {
+			const next = nextAskerPicture(circle, 'animals');
+			expect(next.bg).toBe(circle.bg);
+			expect(next.file).toMatch(/^geometry-circle-/);
+		}
+	});
+
+	it('under animals a person keeps its colour', () => {
+		for (let i = 0; i < 20; i++) {
+			const next = nextAskerPicture(person, 'animals');
+			expect(next.bg).toBe(person.bg);
+			expect(next.file).toMatch(/^person-/);
+		}
+	});
+
+	it('under geometry an animal picture becomes a shape, so the button does something', () => {
+		const animal = newAskerIdentity('de', 'animals').avatar;
+		expect(askerPictureCanChange(animal)).toBe(true);
+		expect(nextAskerPicture(animal, 'geometry').file).toMatch(/^geometry-/);
+	});
+
+	it('a one-drawing shape offers no "Avatar" under any set', () => {
+		const heart = { ...circle, file: 'geometry-heart-1.svg' };
+		expect(askerPictureCanChange(heart)).toBe(false);
+	});
+});
+
+describe('the call for a persons name whose picture was never saved', () => {
+	it('draws a person on the named colour, as the profile does', async () => {
+		const { ownCallIdentity } = await import(
+			'../components/call/callIdentity'
+		);
+		setActiveAvatarSets({ avatarSetAskers: 'persons' });
+		try {
+			expect(
+				ownCallIdentity({
+					userId: '@blau_mika_4821:oriso',
+					userData: { userName: 'blau_mika_4821' },
+					isConsultant: false
+				})
+			).toMatchObject({
+				file: expect.stringMatching(/^person-/),
+				bg: '#1E50A2'
+			});
+		} finally {
+			setActiveAvatarSets(undefined);
+		}
 	});
 });

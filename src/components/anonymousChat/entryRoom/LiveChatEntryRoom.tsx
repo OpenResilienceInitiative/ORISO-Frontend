@@ -304,7 +304,11 @@ const LiveChatEntryRoomContent = ({
 	   drops the tenant for a moment, and the card must keep showing the
 	   name the guest chose. */
 	const avatarSet = activeAskerAvatarSet();
-	const names = useMemo(
+	/* The cards as they were when the guest pressed join: the tenant may
+	   resolve while the join waits, and the login, the saved name and the
+	   card must stay the one the guest chose. */
+	const [joiningNames, setJoiningNames] = useState<GuestName[] | null>(null);
+	const mappedNames = useMemo(
 		() =>
 			rolledNames.map((name) => {
 				const identity = askerIdentityInSet(
@@ -319,6 +323,7 @@ const LiveChatEntryRoomContent = ({
 			}),
 		[rolledNames, avatarSet, locale]
 	);
+	const names = joiningNames ?? mappedNames;
 	const [selectedIndex, setSelectedIndex] = useState(0);
 	const [customDisplayName, setCustomDisplayName] = useState<string | null>(
 		null
@@ -354,6 +359,7 @@ const LiveChatEntryRoomContent = ({
 	if (
 		avatarSet !== 'animals' &&
 		!redeemedLoginKnown &&
+		joiningNames === null &&
 		rolledNames.some((name) => namingSetOf(name.identity) !== avatarSet)
 	)
 		setNames(names);
@@ -481,6 +487,7 @@ const LiveChatEntryRoomContent = ({
 				: (chosen?.userId ?? '')
 		).trim();
 		if (!chosen || !alias || alias.length > 255) return;
+		setJoiningNames(names);
 		setBusy(true);
 		setContinueFailed(false);
 		try {
@@ -531,6 +538,7 @@ const LiveChatEntryRoomContent = ({
 				redeemedLogin.current = chosen;
 				setRedeemedLoginKnown(true);
 				setNames([chosen]);
+				setJoiningNames([chosen]);
 				setSelectedIndex(0);
 				setSessionId(id);
 				/* Door samples describe the door, not this session: from here
@@ -566,6 +574,7 @@ const LiveChatEntryRoomContent = ({
 			   was created, so offer fresh names and let the guest pick again. */
 			if (isTakenGuestName(error)) {
 				if (!cancelled.current) {
+					setJoiningNames(null);
 					setNames(rollGuestNames(locale, [chosen.userId]));
 					setSelectedIndex(0);
 					setContinueFailed(true);
@@ -577,7 +586,11 @@ const LiveChatEntryRoomContent = ({
 			console.error('live chat entry: could not store the name', error);
 			if (!cancelled.current) setContinueFailed(true);
 		} finally {
-			if (!cancelled.current) setBusy(false);
+			if (!cancelled.current) {
+				setBusy(false);
+				/* After the redeem only the login is offered, as it is. */
+				if (redeemedLogin.current === null) setJoiningNames(null);
+			}
 		}
 	}, [
 		busy,
