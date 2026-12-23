@@ -20,7 +20,7 @@ import {
 	renewSession
 } from '../sessionCookie/protectedSession';
 import { appConfig } from '../../utils/appConfig';
-import { parseJwt } from '../../utils/parseJWT';
+import { tokenSessionScope } from '../../utils/tokenAccount';
 
 export const RENEW_BEFORE_EXPIRY_IN_MS = 10 * 1000; // seconds
 const PEER_EXPIRY_READBACK_DELAY_MS = 100;
@@ -89,6 +89,10 @@ export const setTokens = (
 
 // The active schedule owns its callbacks, including a refresh already in flight.
 let stopTokenTimers: (() => void) | undefined;
+let refreshOnWake: (() => Promise<void> | undefined) | undefined;
+
+// Share the scheduler's renewal. Requests never start an independent grant.
+export const refreshForRequest = () => refreshOnWake?.();
 
 const expireScheduledSession = () => {
 	stopTokenTimers?.();
@@ -140,20 +144,6 @@ const refreshTokens = async (isCurrent: () => boolean): Promise<boolean> => {
 	return true;
 };
 
-// A refresh rotates the JWT, while a fresh login gets a different session ID.
-const tokenSessionScope = (token: string): string | null => {
-	const { iss, sid } = parseJwt(token) ?? {};
-	if (
-		typeof iss !== 'string' ||
-		!iss.trim() ||
-		typeof sid !== 'string' ||
-		!sid.trim()
-	) {
-		return null;
-	}
-	return JSON.stringify([iss, sid]);
-};
-
 const startTimers = () => {
 	stopTokenTimers?.();
 	const now = Date.now();
@@ -172,13 +162,20 @@ const startTimers = () => {
 	);
 	let refreshInterval: number | undefined;
 	let expirationTimeout: number | undefined;
-	let refreshing = false;
+	const scheduledLogin = currentSession()?.id;
+	let refreshing: Promise<void> | undefined;
 	let retryTimer: number | undefined;
 	let retryDelay = 1000;
 	const stop = () => {
 		window.clearTimeout(retryTimer);
 		window.clearInterval(refreshInterval);
 		window.clearTimeout(expirationTimeout);
+		if (scheduledLogin) {
+			document.removeEventListener('visibilitychange', wake);
+			window.removeEventListener('pageshow', wake);
+			window.removeEventListener('online', wake);
+			refreshOnWake = undefined;
+		}
 		stopTokenTimers = undefined;
 	};
 	const isCurrent = () => stopTokenTimers === stop;
@@ -247,9 +244,9 @@ const startTimers = () => {
 	stopTokenTimers = stop;
 
 	const refresh = () => {
-		if (refreshing || !matchesSnapshot()) return;
-		refreshing = true;
-		void refreshTokens(isCurrent)
+		if (refreshing) return refreshing;
+		if (!matchesSnapshot()) return;
+		refreshing = refreshTokens(isCurrent)
 			.then((renewed) => {
 				if (renewed && isCurrent()) startTimers();
 				else matchesSnapshot();
@@ -260,13 +257,36 @@ const startTimers = () => {
 				if (!isCurrent() || !currentSession() || !matchesSnapshot())
 					return;
 				window.clearInterval(refreshInterval);
-				retryTimer = window.setTimeout(refresh, retryDelay);
+				retryTimer = window.setTimeout(() => {
+					retryTimer = undefined;
+					void refresh();
+				}, retryDelay);
 				retryDelay = Math.min(retryDelay * 2, 15000);
 			})
 			.finally(() => {
-				refreshing = false;
+				refreshing = undefined;
 			});
+		return refreshing;
 	};
+	const onWake = () => {
+		if (!isCurrent() || retryTimer !== undefined) return;
+		const session = currentSession();
+		if (!session || session.id !== scheduledLogin) return;
+		if (
+			session.accessUntil <= Date.now() + RENEW_BEFORE_EXPIRY_IN_MS &&
+			session.refreshUntil > Date.now()
+		)
+			return refresh();
+	};
+	function wake() {
+		if (document.visibilityState !== 'hidden') void onWake();
+	}
+	if (scheduledLogin) {
+		refreshOnWake = onWake;
+		document.addEventListener('visibilitychange', wake);
+		window.addEventListener('pageshow', wake);
+		window.addEventListener('online', wake);
+	}
 	if (
 		renewalDelay > 0 ||
 		canRenewShortAccess ||
@@ -285,7 +305,7 @@ const startTimers = () => {
 		}, hardExpiryDelay);
 	}
 
-	return { isCurrent, matchesSnapshot };
+	return { isCurrent, matchesSnapshot, refresh };
 };
 
 export const handleTokenRefresh = async (redirect = true): Promise<void> => {
@@ -305,8 +325,18 @@ export const handleTokenRefresh = async (redirect = true): Promise<void> => {
 		return Promise.reject();
 	}
 
-	const { isCurrent, matchesSnapshot } = startTimers();
+	const { isCurrent, matchesSnapshot, refresh } = startTimers();
 	if (accessValid) return;
+
+	const login = currentSession();
+	if (login) {
+		// App startup and the first API call may observe the same expiry.
+		await refresh();
+		const latest = currentSession();
+		if (latest?.id !== login.id || latest.accessUntil <= Date.now())
+			throw new TokenRefreshUnavailableError();
+		return;
+	}
 
 	let renewed: boolean;
 	try {

@@ -10,7 +10,9 @@ Password and OTP login, registration login, magic links and redeemed guests
 still use their established grant endpoints. In active mode the App hands an
 accepted grant to the same-origin proxy and confirms the browser accepted
 its private cookie. The initial grant passes through JavaScript once.
-The App still needs a short-lived access token in memory for bearer APIs.
+The App still needs an access token in memory for bearer APIs. The issuer
+controls its lifetime. Verify that lifetime before enabling the mode. An
+earlier scheduled renewal does not change the expiry of a signed token.
 Code executing in the page can still act as the current user. This does not
 replace script restrictions, independent API authorization or a future
 authorization code flow. Recovery re-authentication, Admin, Matrix devices,
@@ -63,6 +65,10 @@ path. Keep the compatible off handler available for dormant tabs.
   does not extend the window. An open tab has two minutes to finish signing
   out after inactivity. An expired window cannot refresh. Verify a converted
   account and a different guest on the same device.
+- Suspend a tab until its access expires with a valid provider session.
+  On return, confirm that pending App requests wait for the same renewal.
+  Switch accounts during the wait. Verify cancellation before submission.
+  Recheck legacy integrations before changing any realm lifetime.
 - Test OTP, registration, magic link, invitation, permission refusal, provider
   failure and revocation without real cases. Retain only outcomes and build
   references.

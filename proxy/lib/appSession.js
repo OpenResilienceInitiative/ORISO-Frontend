@@ -117,7 +117,16 @@ function visible({ id, access, accessUntil, refreshUntil }) {
 
 function session(grant, id, origin, limit) {
 	const refreshUntil = Math.min(grant.refreshUntil, limit);
-	const accessUntil = Math.min(grant.accessUntil, refreshUntil);
+	// Some realms issue an access token that outlives the idle window.
+	// Keep room for background timer throttling and one transient outage.
+	// This only schedules a provider check. The signed expiry is unchanged.
+	const renewBy =
+		grant.accessUntil >= grant.refreshUntil &&
+		grant.refreshUntil < limit &&
+		grant.refreshUntil - Date.now() > 180000
+			? grant.refreshUntil - 90000
+			: grant.refreshUntil;
+	const accessUntil = Math.min(grant.accessUntil, renewBy, refreshUntil);
 	if (!(accessUntil > Date.now())) throw new InvalidSession();
 	return { ...grant, id, origin, limit, accessUntil, refreshUntil };
 }

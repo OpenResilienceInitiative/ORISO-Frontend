@@ -14,7 +14,7 @@ const origin = 'https://app.example.test';
 const issuer = origin + '/auth/realms/test';
 const pair = generateKeyPair('RS256');
 
-async function grant(claims = {}) {
+async function grant(claims = {}, lifespan = '5m') {
 	const { privateKey } = await pair;
 	return new SignJWT({
 		azp: 'app',
@@ -27,7 +27,7 @@ async function grant(claims = {}) {
 		.setProtectedHeader({ alg: 'RS256' })
 		.setIssuer(issuer)
 		.setIssuedAt()
-		.setExpirationTime('5m')
+		.setExpirationTime(lifespan)
 		.sign(privateKey);
 }
 
@@ -133,6 +133,27 @@ test('same origin, host, explicit header and strict body are required before any
 	await post(app, 'begin?data=x').send(payload).expect(400);
 	await post(app, 'start').send({}).expect(404);
 	assert.equal(calls.length, 0);
+});
+
+test('long access grants leave time to renew before the shorter provider idle limit', async () => {
+	const access = await grant({}, '5h');
+	const { app } = await setup(fixtureStore(), {
+		respond: () =>
+			Response.json({
+				access_token: access,
+				refresh_token: randomBytes(32).toString('base64url'),
+				expires_in: 18000,
+				refresh_expires_in: 1800
+			})
+	});
+	const start = Date.now();
+	const { body: accepted } = await post(app, 'begin')
+		.send(await body())
+		.expect(200);
+	assert.equal(accepted.access, access);
+	assert.ok(accepted.refreshUntil >= start + 1800000);
+	assert.ok(accepted.accessUntil >= start + 1500000);
+	assert.ok(accepted.accessUntil <= accepted.refreshUntil - 90000);
 });
 
 test('only the access token reaches the SPA, and only the HttpOnly cookie opens the record', async () => {

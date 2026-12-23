@@ -1,12 +1,24 @@
-import { getValueFromCookie } from '../components/sessionCookie/accessSessionCookie';
+import {
+	getValueFromCookie,
+	getAccountRevision,
+	removeAllCookies
+} from '../components/sessionCookie/accessSessionCookie';
+import { sameSessionToken } from '../utils/tokenAccount';
 import { generateCsrfToken } from '../utils/generateCsrfToken';
 import {
 	getErrorCaseForStatus,
 	redirectToErrorPage
 } from '../components/error/errorHandling';
-import { isPublicAuthRoute } from '../components/auth/auth';
+import {
+	isPublicAuthRoute,
+	refreshForRequest,
+	TokenRefreshUnavailableError
+} from '../components/auth/auth';
+import {
+	currentSession,
+	protectedId
+} from '../components/sessionCookie/protectedSession';
 import { logout } from '../components/logout/logout';
-import { removeAllCookies } from '../components/sessionCookie/accessSessionCookie';
 import { removeTokenExpiryFromLocalStorage } from '../components/sessionCookie/accessSessionLocalStorage';
 import { appConfig } from '../utils/appConfig';
 import {
@@ -96,19 +108,18 @@ const invalidateStaleAuthSession = () => {
 };
 
 // A 401 on a public auth route (login / registration / error pages) means any
-// token we presented is stale or expired. Clear it and, if we actually sent an
-// Authorization header, retry the very same request once as an anonymous
-// request -- the public endpoints then answer 200 instead of 401. Never reload
-// the page: that would throw away form state the user has already typed.
+// token we presented is stale or expired. Clear it and only retry an eligible
+// request once as anonymous. A protected write must never run a second time.
+// Reloading the page would throw away the user's form state.
 const recoverFromStaleAuthOnPublicRoute = (
-	hadAuthorization: boolean,
+	allowAnonymousRetry: boolean,
 	retryWithoutAuth: () => Promise<any>,
 	resolve: (value?: any) => void,
 	reject: (reason?: Error) => void
 ) => {
 	invalidateStaleAuthSession();
 
-	if (!hadAuthorization) {
+	if (!allowAnonymousRetry) {
 		reject(new Error(FETCH_ERRORS.UNAUTHORIZED));
 		return;
 	}
@@ -152,6 +163,36 @@ interface FetchDataProps {
 	isStaleAuthRetry?: boolean;
 }
 
+// A suspended document can wake with an expired access token. Wait before
+// sending a write. Never replay a submitted request or switch its owner.
+async function sendAfterWake(
+	req: Request,
+	login: string,
+	signal: AbortSignal,
+	isCurrent?: () => boolean
+): Promise<Response> {
+	const cancelled = () => new DOMException('Aborted', 'AbortError');
+	if (signal.aborted) throw cancelled();
+	let stop: () => void;
+	const aborted = new Promise<never>((_, reject) => {
+		stop = () => reject(cancelled());
+		signal.addEventListener('abort', stop, { once: true });
+	});
+	try {
+		await Promise.race([refreshForRequest(), aborted]);
+	} finally {
+		signal.removeEventListener('abort', stop!);
+	}
+	const session = currentSession();
+	if (signal.aborted) throw cancelled();
+	if (session?.id !== login || (isCurrent && !isCurrent()))
+		throw new Error(FETCH_ERRORS.ABORT);
+	if (session.accessUntil <= Date.now())
+		throw new TokenRefreshUnavailableError();
+	req.headers.set('Authorization', 'Bearer ' + session.access);
+	return fetch(req);
+}
+
 export const fetchData = ({
 	url,
 	method,
@@ -167,6 +208,11 @@ export const fetchData = ({
 	isStaleAuthRetry = false
 }: FetchDataProps): Promise<any> => {
 	if (signal?.aborted) return Promise.reject(new Error(FETCH_ERRORS.ABORT));
+
+	const owner = protectedId();
+	const session = owner && !skipAuth ? currentSession() : null;
+	if (owner && !skipAuth && !session)
+		return Promise.reject(new Error(FETCH_ERRORS.ABORT));
 
 	const controller = new AbortController();
 	const release = () => {
@@ -184,6 +230,15 @@ export const fetchData = ({
 		const reqLog = new RequestLog(url, method, timeout);
 
 		const accessToken = getValueFromCookie('keycloak');
+		const revision = owner ? undefined : getAccountRevision();
+		const changedLogin = () =>
+			owner !== protectedId() ||
+			(!owner &&
+				(revision !== getAccountRevision() ||
+					!sameSessionToken(
+						accessToken,
+						getValueFromCookie('keycloak')
+					)));
 		const authorization =
 			!skipAuth && accessToken
 				? {
@@ -191,8 +246,10 @@ export const fetchData = ({
 					}
 				: null;
 
-		// Retried exactly once, anonymously, and with recovery disabled so a
-		// second 401 cannot loop.
+		const allowRetry =
+			Boolean(authorization) &&
+			(!owner || ['GET', 'HEAD'].includes(method.toUpperCase()));
+		// Recovery is disabled on retry so a second 401 cannot loop.
 		const retryWithoutAuth = () =>
 			fetchData({
 				url,
@@ -262,13 +319,24 @@ export const fetchData = ({
 			signal: controller.signal
 		});
 
-		fetch(req)
+		const sending =
+			session &&
+			session.accessUntil <= Date.now() + 5000 &&
+			req.headers.get('Authorization') === authorization?.Authorization
+				? sendAfterWake(
+						req,
+						session.id,
+						controller.signal,
+						isCurrentRequest
+					)
+				: fetch(req);
+		sending
 			.then((response) => {
 				reqLog.finish(response.status);
 				if (
 					response.status === 401 &&
-					isCurrentRequest &&
-					!isCurrentRequest()
+					(changedLogin() ||
+						(isCurrentRequest && !isCurrentRequest()))
 				) {
 					reject(new Error(FETCH_ERRORS.ABORT));
 					return;
@@ -445,7 +513,7 @@ export const fetchData = ({
 					} else if (response.status === 401) {
 						if (isPublicAuthRoute() && recoverOnPublicAuthRoute) {
 							recoverFromStaleAuthOnPublicRoute(
-								Boolean(authorization),
+								allowRetry,
 								retryWithoutAuth,
 								resolve,
 								reject
@@ -465,7 +533,7 @@ export const fetchData = ({
 					recoverOnPublicAuthRoute
 				) {
 					recoverFromStaleAuthOnPublicRoute(
-						Boolean(authorization),
+						allowRetry,
 						retryWithoutAuth,
 						resolve,
 						reject

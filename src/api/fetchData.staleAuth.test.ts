@@ -8,6 +8,9 @@ import {
 	vi
 } from 'vite-plus/test';
 
+import * as protectedSession from '../components/sessionCookie/protectedSession';
+import * as auth from '../components/auth/auth';
+import { setAppConfig } from '../utils/appConfig';
 import { fetchData, FETCH_ERRORS, FETCH_METHODS } from './fetchData';
 
 const logout = vi.fn();
@@ -57,6 +60,173 @@ afterEach(() => {
 	document.cookie = 'keycloak=; expires=Thu, 01 Jan 1970 00:00:00 GMT';
 	vi.unstubAllGlobals();
 	vi.clearAllMocks();
+});
+
+describe('protected App on wake', () => {
+	const old = {
+		id: 'p'.repeat(32),
+		access: 'short',
+		accessUntil: Date.now() - 15,
+		refreshUntil: Date.now() + 300000
+	};
+	const write = (signal?: AbortSignal, timeout?: number) =>
+		fetchData({
+			url: 'https://api.test.local/service/users/sessions/room',
+			method: FETCH_METHODS.POST,
+			signal,
+			timeout,
+			bodyData: '{}'
+		});
+	const ready = { ...old, access: 'fresh', accessUntil: Date.now() + 300000 };
+	let active = old;
+	const transport = vi.fn();
+	const pending = vi.fn();
+
+	beforeEach(() => {
+		active = old;
+		transport
+			.mockReset()
+			.mockResolvedValue(new Response(null, { status: 204 }));
+		pending.mockReset();
+		vi.stubGlobal('fetch', transport);
+		vi.spyOn(protectedSession, 'currentSession').mockImplementation(
+			() => active
+		);
+		vi.spyOn(protectedSession, 'protectedId').mockImplementation(
+			() => active.id
+		);
+		vi.spyOn(auth, 'refreshForRequest').mockImplementation(pending);
+		document.cookie = 'keycloak=short';
+	});
+	afterEach(() => {
+		vi.restoreAllMocks();
+		vi.useRealTimers();
+	});
+
+	it('submits the write once after the scheduled wake-up renewal finished', async () => {
+		const gate = Promise.withResolvers<void>();
+		pending.mockReturnValue(gate.promise);
+		const result = write();
+		expect(transport).not.toHaveBeenCalled();
+		active = ready;
+		gate.resolve();
+		await result;
+		expect(transport).toHaveBeenCalledOnce();
+		expect(headerOf(transport.mock.calls[0], 'Authorization')).toBe(
+			'Bearer fresh'
+		);
+	});
+	it('does not send an anonymous write from a tab that lost its login', async () => {
+		vi.mocked(protectedSession.currentSession).mockReturnValue(null);
+		await expect(write()).rejects.toThrow(FETCH_ERRORS.ABORT);
+		expect(transport).not.toHaveBeenCalled();
+	});
+
+	it('never submits the delayed write on a different login', async () => {
+		pending.mockImplementation(async () => {
+			active = { ...ready, id: 's'.repeat(32) };
+		});
+		await expect(write()).rejects.toThrow(FETCH_ERRORS.ABORT);
+		expect(transport).not.toHaveBeenCalled();
+		expect(logout).not.toHaveBeenCalled();
+	});
+	it('does not send an expired bearer during a temporary outage', async () => {
+		pending.mockResolvedValue(undefined);
+		await expect(write()).rejects.toThrow(
+			'Token refresh temporarily unavailable'
+		);
+		expect(transport).not.toHaveBeenCalled();
+		expect(logout).not.toHaveBeenCalled();
+	});
+	it.each(['cancel', 'timeout'])(
+		'keeps %s while waiting for renewal',
+		async (reason) => {
+			vi.useFakeTimers();
+			const gate = Promise.withResolvers<void>();
+			pending.mockReturnValue(gate.promise);
+			const controller = new AbortController();
+			const failure = expect(
+				write(controller.signal, 50)
+			).rejects.toThrow(
+				reason === 'cancel' ? FETCH_ERRORS.ABORT : FETCH_ERRORS.TIMEOUT
+			);
+			if (reason === 'cancel') controller.abort();
+			else await vi.advanceTimersByTimeAsync(60);
+			await failure;
+			active = ready;
+			gate.resolve();
+			await vi.advanceTimersByTimeAsync(0);
+			expect(transport).not.toHaveBeenCalled();
+			expect(vi.getTimerCount()).toBe(0);
+		}
+	);
+	it('does not retry a protected write anonymously on the registration page', async () => {
+		active = ready;
+		document.cookie = 'keycloak=fresh';
+		transport.mockResolvedValue(new Response(null, { status: 401 }));
+		await expect(write()).rejects.toThrow(FETCH_ERRORS.UNAUTHORIZED);
+		expect(transport).toHaveBeenCalledOnce();
+		expect(logout).not.toHaveBeenCalled();
+	});
+
+	it('discards a late 401 after another account took over', async () => {
+		active = ready;
+		document.cookie = 'keycloak=fresh';
+		setPathname('/sessions');
+		transport.mockImplementationOnce(async () => {
+			active = { ...ready, id: 'x'.repeat(32) };
+			return new Response(null, { status: 401 });
+		});
+		await expect(write()).rejects.toThrow(FETCH_ERRORS.ABORT);
+		expect(logout).not.toHaveBeenCalled();
+	});
+});
+
+describe('a 401 belongs to the login that submitted the request', () => {
+	it.each(['different-session', 'different-revision', 'same-session'])(
+		'handles a late response for %s in the existing browser mode',
+		async (change) => {
+			const jwt = (sid: string, i: number) =>
+				'h.' +
+				btoa(JSON.stringify({ iss: 'example', sid, sub: 'one', i })) +
+				'.s';
+			setPathname('/sessions');
+			setAppConfig({
+				urls: { toLogin: 'https://app.test.local/login' }
+			} as never);
+			const key = 'oriso.accountRevision';
+			document.cookie = 'keycloak=' + jwt('one', 1);
+			localStorage.setItem(key, 'first');
+			vi.stubGlobal(
+				'fetch',
+				vi.fn(async () => {
+					document.cookie =
+						'keycloak=' +
+						jwt(change === 'different-session' ? 'two' : 'one', 2);
+					if (change === 'different-revision')
+						localStorage.setItem(key, 'second');
+					return new Response(null, { status: 401 });
+				})
+			);
+			try {
+				const result = fetchData({
+					url: 'https://api.test.local/service/sessions',
+					method: FETCH_METHODS.GET,
+					responseHandling: [FETCH_ERRORS.EMPTY]
+				});
+				await expect(result).rejects.toThrow(
+					change === 'same-session'
+						? FETCH_ERRORS.UNAUTHORIZED
+						: FETCH_ERRORS.ABORT
+				);
+				expect(logout).toHaveBeenCalledTimes(
+					change === 'same-session' ? 1 : 0
+				);
+			} finally {
+				localStorage.removeItem(key);
+			}
+		}
+	);
 });
 
 describe('fetchData with a long-lived list controller', () => {
