@@ -49,8 +49,8 @@
 		}
 	},
 	"liveChatConversion": {
-		"title": "Keep your conversation",
-		"intro": "Create a password for this account. Your Live Chat stays with you.",
+		"title": "Keep your account",
+		"intro": "Create a password for this account. The account stays. The Live Chat is deleted at the latest 48 hours after it has ended.",
 		"keyHelp": "Save this recovery key somewhere safe. You need it and your password to read this conversation on a new device.",
 		"keySaved": "I have saved my recovery key",
 		"password": "Password",
@@ -60,7 +60,7 @@
 		"submit": "Create my account",
 		"readyTitle": "Your account is ready",
 		"loginName": "Your login name:",
-		"readyHelp": "Your Live Chat stays in this account. You can now start a written request.",
+		"readyHelp": "The account stays. The Live Chat is deleted at the latest 48 hours after it has ended. You can now start a written request.",
 		"startRequest": "Start a written request",
 		"saveError": "The account could not be saved. Please retry with the same password.",
 		"statusError": "Account status is unavailable. Reload to try again.",
@@ -8550,7 +8550,7 @@
 			"findAgency": "Find a counselling centre",
 			"requested": "Request sent",
 			"topicUnknown": "another topic",
-			"convertFirstHint": "To keep your conversation, you first create an account. Then you choose the counselling centre."
+			"convertFirstHint": "For further counselling, you first create an account. Then you choose the counselling centre."
 		},
 		"duplicate": {
 			"startedTitle": "Further counselling on the same topic",

@@ -49,8 +49,8 @@
 		}
 	},
 	"liveChatConversion": {
-		"title": "Görüşmenizi koruyun",
-		"intro": "Bu hesap için bir parola oluşturun. Canlı sohbetiniz korunur.",
+		"title": "Hesabınızı koruyun",
+		"intro": "Bu hesap için bir parola oluşturun. Hesap korunur. Canlı sohbet, sona erdikten en geç 48 saat sonra silinir.",
 		"keyHelp": "Bu kurtarma anahtarını güvenli bir yerde saklayın. Bu görüşmeyi yeni bir cihazda okumak için anahtara ve parolanıza ihtiyacınız olacak.",
 		"keySaved": "Kurtarma anahtarımı kaydettim",
 		"password": "Parola",
@@ -60,7 +60,7 @@
 		"submit": "Hesabımı oluştur",
 		"readyTitle": "Hesabınız hazır",
 		"loginName": "Giriş adınız:",
-		"readyHelp": "Canlı sohbetiniz bu hesapta kalır. Artık yazılı bir başvuru başlatabilirsiniz.",
+		"readyHelp": "Hesap korunur. Canlı sohbet, sona erdikten en geç 48 saat sonra silinir. Artık yazılı bir başvuru başlatabilirsiniz.",
 		"startRequest": "Yazılı başvuru başlat",
 		"saveError": "Hesap kaydedilemedi. Lütfen aynı parolayla tekrar deneyin.",
 		"statusError": "Hesap durumu kullanılamıyor. Tekrar denemek için sayfayı yenileyin.",
@@ -8625,7 +8625,7 @@
 			"findAgency": "Danışma merkezi bul",
 			"requested": "Talep gönderildi",
 			"topicUnknown": "başka bir konu",
-			"convertFirstHint": "Görüşmenizi korumak için önce bir hesap oluşturun. Ardından danışma merkezini seçin."
+			"convertFirstHint": "Danışmanlığa devam etmek için önce bir hesap oluşturun. Ardından danışma merkezini seçin."
 		},
 		"duplicate": {
 			"startedTitle": "Aynı konuda başka bir danışmanlık",
