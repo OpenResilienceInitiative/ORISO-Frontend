@@ -20,13 +20,23 @@ import { setMatrixClientServiceRef } from '../../../services/matrixClientRegistr
 import { SYSTEM_NOTIFICATION_PREFIX } from '../../message/messageConstants';
 import { useAppointmentNotice } from './useAppointmentNotice';
 
-const { send, account } = vi.hoisted(() => ({
+const { send, roomOf, account } = vi.hoisted(() => ({
 	send: vi.fn(),
-	account: { identity: 'counsellor-1' as string | null }
+	roomOf: vi.fn(),
+	account: { identity: 'counsellor-1' as string | null, revision: '1' }
 }));
 vi.mock('../../../api/apiSendMessage', () => ({ apiSendMessage: send }));
+vi.mock('../../../api/apiGetSessionRooms', () => ({
+	apiGetSessionRoomBySessionId: roomOf
+}));
 vi.mock('../../../utils/authenticatedTenant', () => ({
 	getAuthenticatedAccountIdentity: () => account.identity
+}));
+vi.mock('../../sessionCookie/accessSessionCookie', async (original) => ({
+	...(await original<
+		typeof import('../../sessionCookie/accessSessionCookie')
+	>()),
+	getAccountRevision: () => account.revision
 }));
 vi.mock('react-i18next', () => ({
 	useTranslation: () => ({
@@ -47,6 +57,8 @@ afterEach(() => {
 	appSnackbarStack.clear();
 	setMatrixClientServiceRef(null);
 	account.identity = 'counsellor-1';
+	account.revision = '1';
+	roomOf.mockReset();
 	vi.useRealTimers();
 });
 
@@ -57,6 +69,8 @@ const notice = (
 		groupAppointment?: boolean;
 		newModality?: 'chat';
 		quiet?: boolean;
+		/** The calendar may not know the room: `undefined` has it looked up. */
+		matrixRoomId?: string;
 	} = {}
 ) => {
 	if (!send.getMockImplementation()) send.mockResolvedValue(undefined);
@@ -226,6 +240,25 @@ describe('several notices of one conversation', () => {
 			'sessionList.timeline.appointment.notice.expired'
 		);
 	});
+
+	it('lets a later notice wait for chat on its own after the one before gave up', async () => {
+		vi.useFakeTimers();
+		setMatrixClientServiceRef(null);
+		send.mockRejectedValueOnce(new Error('Matrix client not initialized'));
+		const first = notice('declined');
+		await vi.advanceTimersByTimeAsync(19_000);
+		const second = notice('expired');
+		// The first gives up at 20 s; chat arrives a second later.
+		await vi.advanceTimersByTimeAsync(2_000);
+		setMatrixClientServiceRef(readyClient);
+		send.mockResolvedValue(undefined);
+		await vi.advanceTimersByTimeAsync(1_000);
+		await Promise.all([first, second]);
+		expect(send.mock.calls.map(([message]) => message)).toEqual([
+			'sessionList.timeline.appointment.notice.declined',
+			'sessionList.timeline.appointment.notice.expired'
+		]);
+	});
 });
 
 describe('a notice whose sender signed out meanwhile', () => {
@@ -253,5 +286,50 @@ describe('a notice whose sender signed out meanwhile', () => {
 		await sent;
 		expect(send).toHaveBeenCalledTimes(1);
 		expect(appSnackbarStack.getSnapshot()).toEqual([]);
+	});
+
+	it('is not sent when the same account signed out and in again', async () => {
+		vi.useFakeTimers();
+		setMatrixClientServiceRef(null);
+		const sent = notice('moved');
+		account.revision = '2';
+		setMatrixClientServiceRef(readyClient);
+		await vi.advanceTimersByTimeAsync(1_000);
+		await sent;
+		expect(send).not.toHaveBeenCalled();
+		expect(appSnackbarStack.getSnapshot()).toEqual([]);
+	});
+
+	it('is not sent when they sign out while the room is looked up', async () => {
+		let found: (rooms: unknown) => void = () => {};
+		roomOf.mockImplementation(
+			() => new Promise((resolve) => (found = resolve))
+		);
+		const sent = notice('moved', { matrixRoomId: undefined });
+		// Another account signs in before the lookup answers.
+		account.identity = 'counsellor-2';
+		found({ sessions: [{ session: { matrixRoomId: '!r:x' } }] });
+		await sent;
+		expect(roomOf).toHaveBeenCalledWith(4401);
+		expect(send).not.toHaveBeenCalled();
+		expect(appSnackbarStack.getSnapshot()).toEqual([]);
+	});
+});
+
+describe('a notice for a conversation whose room the caller does not know', () => {
+	it('looks the room up and sends into it', async () => {
+		roomOf.mockResolvedValue({
+			sessions: [{ session: { matrixRoomId: '!found:x' } }]
+		});
+		await notice('moved', { matrixRoomId: undefined });
+		expect(send).toHaveBeenCalledTimes(1);
+		expect(send.mock.calls[0][1]).toBe('!found:x');
+	});
+
+	it('reports a conversation without a room as a failed notice', async () => {
+		roomOf.mockResolvedValue({ sessions: [] });
+		await notice('moved', { matrixRoomId: undefined });
+		expect(send).not.toHaveBeenCalled();
+		expect(appSnackbarStack.getSnapshot()).toHaveLength(1);
 	});
 });

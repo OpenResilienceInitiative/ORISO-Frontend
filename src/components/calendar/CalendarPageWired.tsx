@@ -1112,8 +1112,10 @@ const ScopedCalendar = ({
 			// (FE#2376) and must not hold the stored state back.
 			afterChange();
 		}
+		// Not awaited: the move is done once it is stored, and the notice
+		// reports its own failure.
 		if (entry.type !== 'blocker' && entry.sessionId !== undefined)
-			await notice('moved', entry.sessionId, start, end, entry, entry.id);
+			void notice('moved', entry.sessionId, start, end, entry, entry.id);
 	};
 
 	/**
@@ -1155,7 +1157,7 @@ const ScopedCalendar = ({
 			afterChange();
 		}
 		if (timeChanged)
-			await notice('moved', entry.sessionId, start, end, entry, entry.id);
+			void notice('moved', entry.sessionId, start, end, entry, entry.id);
 	};
 
 	const cancel = async (entry: CalendarEntry) => {

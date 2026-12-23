@@ -1777,7 +1777,7 @@ describe('CalendarPageWired', () => {
 		});
 	});
 
-	it('reloads the stored entries after a move without waiting for the chat notice', async () => {
+	it('finishes a move once it is stored and reloaded, without waiting for the chat notice', async () => {
 		render(<CalendarPageWired />);
 		await showWeek();
 		await waitFor(() => expect(props.conversations).toHaveLength(1));
@@ -1786,15 +1786,17 @@ describe('CalendarPageWired', () => {
 		const changed = vi.fn();
 		const stop = onAppointmentsChanged(changed);
 		try {
-			void props.onMove?.(
-				props.entries[0],
-				new Date('2026-11-19T10:00:00Z'),
-				new Date('2026-11-19T11:00:00Z')
-			);
-			await waitFor(() =>
-				expect(sendNotice).toHaveBeenCalledWith(
-					expect.objectContaining({ kind: 'moved' })
+			// Resolves although the notice is pending: the page's drag
+			// success and undo wait for this promise.
+			await act(() =>
+				props.onMove?.(
+					props.entries[0],
+					new Date('2026-11-19T10:00:00Z'),
+					new Date('2026-11-19T11:00:00Z')
 				)
+			);
+			expect(sendNotice).toHaveBeenCalledWith(
+				expect.objectContaining({ kind: 'moved' })
 			);
 			expect(changed).toHaveBeenCalledTimes(1);
 		} finally {

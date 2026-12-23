@@ -9,7 +9,8 @@
  * A notice sent before chat finished signing in waits for the client instead
  * of failing at once (FE#2376): the calendar is usable before that (#2868).
  * Notices of one conversation leave in the order they were asked for, and a
- * notice whose sender signed out meanwhile is dropped without a pop-up.
+ * notice whose sender signed out meanwhile is dropped without a pop-up: the
+ * room is looked up here so that check is the last thing before the send.
  *
  * It carries the slot as data (`appointmentNotice.ts`), so the chat draws it
  * as an appointment card in the reader's language, with the old slot of a
@@ -18,6 +19,7 @@
 import type { AppointmentKind } from '../../calendar/calendarModel';
 import { useCallback, useContext } from 'react';
 import { useTranslation } from 'react-i18next';
+import { apiGetSessionRoomBySessionId } from '../../../api/apiGetSessionRooms';
 import { apiSendMessage } from '../../../api/apiSendMessage';
 import { UserDataContext } from '../../../globalState';
 import {
@@ -25,6 +27,8 @@ import {
 	waitForMatrixClientService
 } from '../../../services/matrixClientRegistry';
 import { getAuthenticatedAccountIdentity } from '../../../utils/authenticatedTenant';
+import { resolveSessionRoomRouteId } from '../../../utils/matrixRoomUtils';
+import { getAccountRevision } from '../../sessionCookie/accessSessionCookie';
 import { errorSnackbarEntry } from '../../m3Snackbar/errorSnackbarEntry';
 import { appSnackbarStack } from '../../m3Snackbar/snackbarStack';
 import {
@@ -115,14 +119,14 @@ export const useAppointmentNotice = () => {
 						}
 					)}`
 				: sentence;
-			const send = () =>
+			const send = (room: string) =>
 				apiSendMessage(
 					message,
-					matrixRoomId ?? sessionId,
+					room,
 					false,
 					false,
 					sessionId,
-					matrixRoomId,
+					room,
 					null,
 					false,
 					senderName,
@@ -134,22 +138,42 @@ export const useAppointmentNotice = () => {
 					// #2337: an appointment's time never goes into an unencrypted room.
 					true
 				);
-			// Whoever asked for the notice: a sign-out while it waits ends it.
+			// Whoever asked for the notice: a sign-out while it is on its way
+			// ends it, also when the same account signs in again.
 			const account = getAuthenticatedAccountIdentity();
+			const revision = getAccountRevision();
 			const signedOut = () =>
-				getAuthenticatedAccountIdentity() !== account;
+				getAuthenticatedAccountIdentity() !== account ||
+				getAccountRevision() !== revision;
+			const deliver = async () => {
+				if (signedOut()) return;
+				let room = matrixRoomId;
+				if (!room) {
+					// Looked up here, not by the send: whoever is signed in
+					// when the answer arrives must still be the sender.
+					const { sessions } =
+						await apiGetSessionRoomBySessionId(sessionId);
+					if (signedOut()) return;
+					room = resolveSessionRoomRouteId(sessions?.[0]?.session);
+					if (!room)
+						throw new Error(
+							'Cannot send message: session has no Matrix room'
+						);
+				}
+				return send(room);
+			};
 			// Behind an earlier notice of this conversation that is still
-			// on its way, so the chat reads them in the order they happened.
+			// on its way, so the chat reads them in the order they happened;
+			// each notice waits for chat on its own.
 			const earlier = pendingNotices.get(sessionId);
-			const gate =
-				earlier ??
-				(isMatrixClientPublished()
-					? undefined
-					: waitForMatrixClientService());
+			const queued = async () => {
+				await earlier;
+				if (!isMatrixClientPublished())
+					await waitForMatrixClientService();
+				return deliver();
+			};
 			const delivery = (
-				gate
-					? gate.then(() => (signedOut() ? undefined : send()))
-					: send()
+				earlier || !isMatrixClientPublished() ? queued() : deliver()
 			).catch((error) => {
 				// Nobody is left to tell, and the pop-up stack was cleared.
 				if (signedOut()) return;
