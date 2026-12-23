@@ -533,6 +533,50 @@ describe('SessionStream history request card', () => {
 		}
 	});
 
+	it.each([
+		['stays away when a message was deleted', false],
+		['still shows for an unreadable message next to a deleted one', true]
+	])('%s (#3041)', async (_label, withUnreadable) => {
+		mocks.recoveryStatus = 'ok';
+		mocks.requestHistoryKeys.mockClear();
+		// What the SDK leaves of a deleted encrypted message.
+		const deletedMessage = {
+			getType: () => 'm.room.encrypted',
+			getId: () => '$deleted',
+			getContent: () => ({}),
+			getClearContent: () => null,
+			isDecryptionFailure: () => false,
+			isRedacted: () => true
+		};
+		mocks.getMatrixRoomMessages.mockImplementation((roomId: string) =>
+			roomId !== ROOM_ID
+				? []
+				: withUnreadable
+					? [deletedMessage, unreadableEvent('late-join')]
+					: [deletedMessage]
+		);
+		try {
+			renderSessionStream({ isGroup: false });
+			await waitFor(() =>
+				expect(mocks.sessionItemProps.messages).toContainEqual(
+					expect.objectContaining({ _id: '$deleted', t: 'rm' })
+				)
+			);
+			expect(screen.queryAllByTestId('history-ask-card')).toHaveLength(
+				withUnreadable ? 1 : 0
+			);
+			expect(mocks.requestHistoryKeys.mock.calls).toEqual(
+				withUnreadable
+					? expect.arrayContaining([
+							[ROOM_ID, { failedSessions: ['session:late-join'] }]
+						])
+					: []
+			);
+		} finally {
+			mocks.getMatrixRoomMessages.mockImplementation(() => []);
+		}
+	});
+
 	it('hides it in a group chat, where the reason would reach every member', () => {
 		renderSessionStream({ isGroup: true });
 		expect(screen.queryByTestId('history-ask-card')).toBeNull();
