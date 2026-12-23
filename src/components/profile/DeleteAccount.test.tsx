@@ -1,6 +1,7 @@
 // @vitest-environment oriso-jsdom
 
 import {
+	act,
 	cleanup,
 	fireEvent,
 	render,
@@ -86,6 +87,10 @@ const DIALOG_TEXT = 'sessionDeletion.deleteAccount.text';
 const confirmDeletion = async (shownText?: string) => {
 	openDialog();
 	if (shownText) await screen.findByText(shownText);
+	submitPassword();
+};
+
+const submitPassword = () => {
 	fireEvent.change(
 		screen.getByLabelText('sessionDeletion.deleteAccount.password'),
 		{ target: { value: 'synthetic-password' } }
@@ -160,7 +165,15 @@ describe('DeleteAccount', () => {
 		['the request fails', () => Promise.reject(new Error('CATCH_ALL'))]
 	])('names no number when %s', async (_, answer) => {
 		windows.get.mockImplementation(answer);
-		await confirmDeletion();
+		openDialog();
+		// Confirm only after the answer has arrived, or the fallback is untested.
+		await act(async () => {
+			await Promise.allSettled([windows.get.mock.results[0].value]);
+		});
+		expect(
+			screen.getByText(`${DIALOG_TEXT}:sessionDeletion.unknownWindow`)
+		).toBeTruthy();
+		submitPassword();
 
 		expect(windows.get).toHaveBeenCalled();
 		expect(
