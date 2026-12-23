@@ -51,6 +51,7 @@ dialect cannot disagree with what Storybook shows.
 | `rueckmeldung` | consultant | `{{logoHeaderClass}}` `{{logoWordmarkClass}}` `{{messageUrl}}` `{{settingsUrl}}` `{{privacyUrl}}` `{{imprintUrl}}` `{{unsubscribeUrl}}` |
 | `mitteilung` | asker | `{{logoHeaderClass}}` `{{logoWordmarkClass}}` `{{messageHeadline}}` `{{messageBody}}` `{{loginUrl}}` `{{settingsUrl}}` `{{privacyUrl}}` `{{imprintUrl}}` `{{unsubscribeUrl}}` |
 | `mitteilung-beratung` | consultant | `{{logoHeaderClass}}` `{{logoWordmarkClass}}` `{{messageHeadline}}` `{{messageBody}}` `{{loginUrl}}` `{{settingsUrl}}` `{{privacyUrl}}` `{{imprintUrl}}` `{{unsubscribeUrl}}` |
+| `addon-nachricht` | asker | `{{subject}}` `{{preheader}}` `{{logoHeaderClass}}` `{{logoWordmarkClass}}` `{{bodyHtml}}` `{{actionUrl}}` `{{actionLabel}}` `{{settingsUrl}}` `{{privacyUrl}}` `{{imprintUrl}}` `{{unsubscribeUrl}}` |
 | `konto-einrichten` | admin | `{{logoHeaderClass}}` `{{logoWordmarkClass}}` `{{inviteExpiresAt}}` `{{setupUrl}}` `{{dataControllerName}}` `{{offeringName}}` `{{privacyUrl}}` `{{operatorName}}` `{{imprintUrl}}` |
 | `anmeldelink` | asker | `{{expiryMinutes}}` `{{logoHeaderClass}}` `{{logoWordmarkClass}}` `{{loginUrl}}` `{{privacyUrl}}` `{{imprintUrl}}` |
 | `einmalcode` | asker | `{{expiryMinutes}}` `{{logoHeaderClass}}` `{{logoWordmarkClass}}` `{{otpCode}}` `{{loginUrl}}` `{{privacyUrl}}` `{{imprintUrl}}` |

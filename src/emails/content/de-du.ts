@@ -10,6 +10,10 @@ import { EmailContent } from '../kit/emailTemplate';
 import { EmailId } from './emailCatalogue';
 import { selfHelpAppointmentContent } from './selfHelpAppointments';
 
+/** Lead-in for a URL spelled out under a button, for mail clients that break the button. */
+const copyLinkHint =
+	'Falls der Button nicht funktioniert, kopiere diesen Link in deinen Browser:';
+
 const footer = {
 	offeredBy: '{{platformName}} ist ein Angebot von {{orgName}}.',
 	links: [
@@ -353,6 +357,29 @@ export const deDu: Record<EmailId, EmailContent> = {
 		footer
 	},
 
+	'addon-nachricht': {
+		// Subject, body and the button label are an add-on's, checked and
+		// filled in by UserService (contract oriso-addon/v1, notifications);
+		// only the frame around them is this kit's. The URL is spelled out
+		// under the button too: survey invitations must show the whole link
+		// (delphi, DigiSucht Nachbefragung). Unlike the free-text invite it reaches
+		// advice seekers and counsellors as an ordinary service mail: it shares
+		// the new-message switch and carries the unsubscribe link.
+		subject: '{{subject}}',
+		preheader: '{{preheader}}',
+		headline: '{{subject}}',
+		paragraphs: [],
+		authoredBody: { html: '{{bodyHtml}}', text: '{{bodyText}}' },
+		cta: {
+			label: '{{actionLabel}}',
+			href: '{{actionUrl}}',
+			fallbackHint: copyLinkHint
+		},
+		// The promise covers chat messages, not what an add-on such as a survey collects.
+		withoutAssurance: true,
+		footer
+	},
+
 	'konto-einrichten': {
 		subject: 'Zugang zu {{platformName}} einrichten',
 		preheader: 'Lege dein eigenes Passwort fest.',
@@ -456,8 +483,7 @@ export const deDu: Record<EmailId, EmailContent> = {
 		cta: {
 			label: 'Vertrag öffnen',
 			href: '{{dpaUrl}}',
-			fallbackHint:
-				'Falls der Button nicht funktioniert, kopiere diesen Link in deinen Browser:'
+			fallbackHint: copyLinkHint
 		},
 		footnote:
 			'Ohne die Bestätigung der Vertragsunterlagen bleibt die Beratung für diesen Träger gesperrt.',

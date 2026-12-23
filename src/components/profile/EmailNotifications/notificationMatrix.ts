@@ -63,7 +63,8 @@ export const ADVICE_SEEKER_SWITCHES: NotificationSwitch[] = [
 			kind: 'settings',
 			field: 'newChatMessageNotificationEnabled'
 		},
-		occasions: ['neue-nachricht']
+		// UserService sends an add-on's notification mail under this switch.
+		occasions: ['neue-nachricht', 'addon-nachricht']
 	},
 	{
 		id: 'appointment',
@@ -127,7 +128,11 @@ export const CONSULTANT_SWITCHES: NotificationSwitch[] = [
 			kind: 'emailToggle',
 			type: 'NEW_CHAT_MESSAGE_FROM_ADVICE_SEEKER'
 		},
-		occasions: ['neue-nachricht', 'neue-nachricht-beratung']
+		occasions: [
+			'neue-nachricht',
+			'neue-nachricht-beratung',
+			'addon-nachricht'
+		]
 	},
 	{
 		id: 'internalChat',

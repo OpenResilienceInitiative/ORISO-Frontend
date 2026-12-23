@@ -224,6 +224,10 @@ export const emailDataNoticeText = (notice: EmailDataNotice): string =>
 		`${notice.link.label}: ${notice.link.href}`
 	].join('\n');
 
+/** The card's bottom margin for a mail that ends without the fine print. */
+export const emailCardEnd = (): string =>
+	emailBlock('', { padding: [0, G, 32, G] });
+
 export interface EmailFooterContent {
 	/** e.g. "{{platformName}} ist ein Angebot von {{orgName}}." */
 	offeredBy: string;

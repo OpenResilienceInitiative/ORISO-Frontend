@@ -76,6 +76,9 @@ const BROWSER_ASSOCIATIONS: Record<
 	'rueckmeldung': { kind: 'unmapped' },
 	'mitteilung': { kind: 'unmapped' },
 	'mitteilung-beratung': { kind: 'unmapped' },
+	// An important ADDON_NOTIFICATION mails either this or `mitteilung`, so
+	// neither names the event as its only producer.
+	'addon-nachricht': { kind: 'unmapped' },
 	'konto-einrichten': { kind: 'unmapped' },
 	'anmeldelink': { kind: 'unmapped' },
 	'einmalcode': { kind: 'unmapped' },
