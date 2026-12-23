@@ -117,8 +117,9 @@ const latinGivenName = (name: string): string =>
 
 const usernameBase = (identity: Pseudonym): string => {
 	// The geometry set names colour + shape (ORISO-Admin#1527): "blau_kreis".
+	// Geometry: colour + shape ("blau_kreis"); persons: colour + given name.
 	const words = identity.usernameWords?.length
-		? identity.usernameWords
+		? identity.usernameWords.map(latinGivenName)
 		: [animalWordOf(identity), latinGivenName(identity.name ?? '')];
 	const fromParts = slugify(words.filter(Boolean).join(' '));
 	const base = fromParts || slugify(identity.displayName) || 'oriso';

@@ -15,13 +15,15 @@
  */
 import { askerNameOf } from './askerHandle';
 import { LANGUAGE_DATA } from './anonName/data';
+import { activeAskerAvatarSet, avatarFilesOfSet } from './avatarSets';
 import { type Avatar, generateAvatarForUser } from './pseudonymGenerator';
 import type { AvatarChoice } from './avatarChoice';
 import {
 	geometryAvatarColours,
 	figureStemOfFile,
 	geometryFilesOfFigure,
-	geometryOfAskerName
+	geometryOfAskerName,
+	personsOfAskerName
 } from './anonName/setNames';
 
 /* German spells its umlauts out when it cannot draw the dots: Löwe becomes
@@ -121,14 +123,15 @@ export const askerAvatarOf = ({
 	username,
 	choice
 }: AskerAvatarSource): Avatar => {
-	const derived = {
-		...generateAvatarForUser(seed),
-		...geometryColoursOfAskerName(username)
-	};
 	const file =
 		storedFileFor(username, choice) ??
 		animalFileOfAskerName(username) ??
-		geometryFileOfAskerName(username);
+		geometryFileOfAskerName(username) ??
+		personsFileOfAskerName(username, seed);
+	const derived = {
+		...generateAvatarForUser(seed),
+		...namedColoursOfAskerName(username, file)
+	};
 	return file ? { ...derived, file } : derived;
 };
 
@@ -159,6 +162,38 @@ export const storedFileFor = (
 	return figureStemOfFile(choice.file) === named.figure.stem
 		? choice.file
 		: undefined;
+};
+
+/**
+ * A person for a persons name ("blau_mika_4821") whose pick was never saved,
+ * under the persons set only: the same person for the same id everywhere.
+ * Under any other set a typed ID that merely looks like one keeps its animal.
+ */
+const personsFileOfAskerName = (
+	raw: string | null | undefined,
+	seed: string
+): string | undefined => {
+	if (activeAskerAvatarSet() !== 'persons') return undefined;
+	if (!personsOfAskerName(askerNameOf(raw))) return undefined;
+	const people = avatarFilesOfSet('persons');
+	let hash = 0;
+	for (const char of seed) hash = (hash * 31 + char.charCodeAt(0)) >>> 0;
+	return people[hash % people.length];
+};
+
+/**
+ * The colours a set name says: colour + shape for any picture, colour +
+ * given name ("blau_mika_4821") only on a person, so an animal or a typed
+ * name that happens to start with a colour word keeps its own colours.
+ */
+export const namedColoursOfAskerName = (
+	raw: string | null | undefined,
+	file: string | undefined
+): Pick<Avatar, 'bg' | 'iconColor'> | undefined => {
+	const geometry = geometryColoursOfAskerName(raw);
+	if (geometry || !file?.startsWith('person-')) return geometry;
+	const person = personsOfAskerName(askerNameOf(raw));
+	return person ? geometryAvatarColours(person.colour) : undefined;
 };
 
 /** The first drawing of the shape a geometry User-ID names; a stored pick refines it. */

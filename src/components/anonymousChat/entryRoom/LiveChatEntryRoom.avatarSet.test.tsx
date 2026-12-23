@@ -1,5 +1,8 @@
 // @vitest-environment oriso-jsdom
-import { geometryOfAskerName } from '../../../utils/anonName/setNames';
+import {
+	geometryOfAskerName,
+	personsOfAskerName
+} from '../../../utils/anonName/setNames';
 import * as React from 'react';
 import {
 	act,
@@ -137,14 +140,13 @@ describe('LiveChatEntryRoom — the admin-chosen avatar set', () => {
 		}
 	);
 
-	it('keeps the User-ID an animal one under the persons set', async () => {
+	it('names a guest under persons after colour and given name', async () => {
 		setActiveAvatarSets({ avatarSetAskers: 'persons' });
 		await renderRoom();
 		await join();
 
-		expect(redeem.mock.calls[0][0]).toMatch(
-			/^[a-z0-9_]{1,25}_[1-9][0-9]{3}$/
-		);
+		const userId = redeem.mock.calls[0][0] as string;
+		expect(personsOfAskerName(userId), userId).toBeDefined();
 	});
 
 	it('stores nothing under the animals set', async () => {

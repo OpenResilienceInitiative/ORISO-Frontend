@@ -26,7 +26,9 @@ import {
 import { animalFileOfAskerName, withAnimalOfName } from './askerName';
 import {
 	generateGeometryPseudonym,
+	generatePersonsPseudonym,
 	geometryAvatarColours,
+	personsOfAskerName,
 	geometryFilesOfFigure,
 	geometryOfAskerName,
 	figureStemOfFile
@@ -58,17 +60,26 @@ const inSet = <T extends { avatar: Avatar }>(
 };
 
 /** Whether an identity is named colour + shape (the geometry set). */
-const isGeometryNamed = (identity: Pseudonym): boolean =>
-	Boolean(identity.usernameWords?.length);
+/**
+ * The set a name belongs to: colour + shape (geometry), colour + given name
+ * (persons) or animal + given name (animals).
+ */
+export const namingSetOf = (identity: Pseudonym): AskerAvatarSetId => {
+	if (!identity.usernameWords?.length) return 'animals';
+	return identity.name ? 'persons' : 'geometry';
+};
+
+const generateInSet = (set: 'geometry' | 'persons', lang: string): Pseudonym =>
+	set === 'geometry'
+		? generateGeometryPseudonym(lang)
+		: generatePersonsPseudonym(lang);
 
 /** A fresh identity for registration or a guest, named and drawn for the set. */
 export const newAskerIdentity = (
 	lang: string,
 	set: AskerAvatarSetId = activeAskerAvatarSet()
 ): Pseudonym =>
-	set === 'geometry'
-		? generateGeometryPseudonym(lang)
-		: inSet(generatePseudonym(lang), set);
+	set === 'animals' ? generatePseudonym(lang) : generateInSet(set, lang);
 
 /** "New User-ID": a new name, and a new picture of the set with it. */
 export const nextAskerIdentity = (
@@ -76,11 +87,11 @@ export const nextAskerIdentity = (
 	lang: string,
 	set: AskerAvatarSetId = activeAskerAvatarSet()
 ): Pseudonym => {
-	if (set !== 'geometry')
+	if (set === 'animals')
 		return inSet(regeneratePseudonym(current, lang), set);
-	let next = generateGeometryPseudonym(lang);
+	let next = generateInSet(set, lang);
 	for (let i = 0; i < 8 && next.displayName === current?.displayName; i++)
-		next = generateGeometryPseudonym(lang);
+		next = generateInSet(set, lang);
 	return next;
 };
 
@@ -93,16 +104,15 @@ export const askerIdentityInSet = (
 	set: AskerAvatarSetId = activeAskerAvatarSet(),
 	lang = 'de'
 ): Pseudonym => {
-	// A colour + shape name is never taken back: every view draws it under
-	// any set, and sign-in or a remount drops the tenant for a moment, which
-	// reads as animals. Under geometry an animal name becomes colour + shape.
-	if (isGeometryNamed(identity)) return identity;
-	if (set === 'geometry') return generateGeometryPseudonym(lang);
-	if (
-		set !== 'animals' ||
-		avatarSetOfFile(identity.avatar.file) === 'animals'
-	)
-		return inSet(identity, set);
+	// A colour + shape or colour + given name is never taken back to an
+	// animal: every view draws it under any set, and sign-in or a remount
+	// drops the tenant for a moment, which reads as animals. Under geometry
+	// or persons any other name becomes one of that set.
+	const named = namingSetOf(identity);
+	if (set !== 'animals')
+		return named === set ? inSet(identity, set) : generateInSet(set, lang);
+	if (named !== 'animals') return identity;
+	if (avatarSetOfFile(identity.avatar.file) === 'animals') return identity;
 	// Back to animals: the picture is the animal the User-ID names again
 	// (ADR "One name for the advice seeker"), never a shape or a person.
 	const file =
@@ -129,12 +139,10 @@ export const nextAskerPicture = (
 			: [];
 		return others.length ? { ...avatar, file: randomOf(others) } : avatar;
 	}
-	const recoloured = recolourAvatar(avatar);
-	if (set === 'animals') return recoloured;
+	if (set === 'animals') return recolourAvatar(avatar);
+	// Persons: the colour is in the name; only the person changes.
 	const others = avatarFilesOfSet(set).filter((file) => file !== avatar.file);
-	return others.length
-		? { ...recoloured, file: randomOf(others) }
-		: recoloured;
+	return others.length ? { ...avatar, file: randomOf(others) } : avatar;
 };
 
 /**
@@ -164,8 +172,16 @@ export const withTypedAskerName = <T extends { avatar: Avatar }>(
 	set: AskerAvatarSetId = activeAskerAvatarSet()
 ): T => {
 	const named = geometryOfAskerName(typed);
-	if (!named)
-		return set === 'animals' ? withAnimalOfName(identity, typed) : identity;
+	if (!named) {
+		if (set === 'animals') return withAnimalOfName(identity, typed);
+		const person =
+			set === 'persons' ? personsOfAskerName(typed) : undefined;
+		if (!person) return identity;
+		const colours = geometryAvatarColours(person.colour);
+		return colours.bg === identity.avatar.bg
+			? identity
+			: { ...identity, avatar: { ...identity.avatar, ...colours } };
+	}
 	const colours = geometryAvatarColours(named.colour);
 	const keepsFile =
 		set === 'persons' ||

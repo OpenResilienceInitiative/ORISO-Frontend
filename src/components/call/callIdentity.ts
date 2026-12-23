@@ -48,6 +48,7 @@ import {
 	askerNameOf,
 	geometryColoursOfAskerName,
 	geometryFileOfAskerName,
+	namedColoursOfAskerName,
 	storedFileFor
 } from '../../utils/askerName';
 
@@ -260,11 +261,15 @@ export function ownCallIdentity({
 		animalFileOfAskerName(userData.userName) ??
 		geometryFileOfAskerName(userData.userName) ??
 		derived.file;
+	// A persons name ("blau_mika_4821") colours its person (ORISO-Admin#1527).
+	const named = isConsultant
+		? undefined
+		: namedColoursOfAskerName(userData.userName, file);
 	return {
 		kind: 'animal',
 		file,
-		bg: derived.bg,
-		ink: derived.iconColor,
+		bg: named?.bg ?? derived.bg,
+		ink: named?.iconColor ?? derived.iconColor,
 		...nameFor(file)
 	};
 }

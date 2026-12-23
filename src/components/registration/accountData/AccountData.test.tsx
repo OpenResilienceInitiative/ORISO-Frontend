@@ -1,5 +1,8 @@
 // @vitest-environment oriso-jsdom
-import { geometryOfAskerName } from '../../../utils/anonName/setNames';
+import {
+	geometryOfAskerName,
+	personsOfAskerName
+} from '../../../utils/anonName/setNames';
 import * as React from 'react';
 import {
 	cleanup,
@@ -635,6 +638,9 @@ describe('the picture comes from the admin-chosen set (ORISO-Admin#1527, slice 5
 			before.identity.avatar.file
 		);
 		expect(draft.generatedUsername).toBe(before.generatedUsername);
+		expect(personsOfAskerName(draft.generatedUsername)?.colour.hex).toBe(
+			draft.identity.avatar.bg
+		);
 	});
 
 	it('animals: nothing is handed on to be stored, as before', async () => {

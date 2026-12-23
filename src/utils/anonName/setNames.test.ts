@@ -4,7 +4,10 @@ import {
 	GEOMETRY_FIGURES,
 	generateGeometryPseudonym,
 	geometryPseudonym,
-	geometryOfAskerName
+	geometryOfAskerName,
+	personsOfAskerName,
+	personsPseudonym,
+	generatePersonsPseudonym
 } from './setNames';
 import { AVATAR_COLORS, SUPPORTED } from './engine';
 import { slugifyNameFragment } from '../askerName';
@@ -155,6 +158,67 @@ describe('geometry names (ORISO-Admin#1527: "Blue Circle 482")', () => {
 						animalFileOfAskerName(`${slug}_kreis_1234`),
 						word
 					).toBeUndefined();
+			}
+	});
+});
+
+describe('persons names: colour + given name + number (Frank, 23 Dec: "Blau unverändert")', () => {
+	const blue = GEOMETRY_COLOURS.find((c) => c.key === 'blue');
+	if (!blue) throw new Error('fixture blue');
+	const shown = (lang: string, name: string) =>
+		personsPseudonym(lang, blue, name).displayName.replace(/ \d{4}$/, '');
+
+	it('writes the colour unchanged before the given name', () => {
+		expect(shown('de', 'Mika')).toBe('Blau Mika');
+		expect(shown('de', 'Kim')).toBe('Blau Kim');
+		expect(shown('en', 'Mika')).toBe('Blue Mika');
+		expect(shown('fr', 'Mika')).toBe('Bleu Mika');
+		expect(shown('es', 'Mika')).toBe('Azul Mika');
+		expect(shown('ru', 'Женя')).toBe('Синий Женя');
+	});
+
+	it('names the User-ID with the colour word and the given name', () => {
+		expect(personsPseudonym('de', blue, 'Mika').usernameWords).toEqual([
+			'blau',
+			'Mika'
+		]);
+		expect(personsPseudonym('ru', blue, 'Женя').usernameWords).toEqual([
+			'blue',
+			'Женя'
+		]);
+	});
+
+	it('draws a person on the colour the name says', () => {
+		for (let i = 0; i < 20; i++) {
+			const identity = generatePersonsPseudonym('de');
+			expect(identity.avatar.file).toMatch(/^person-/);
+			expect(identity.avatar.bg).toBe(
+				personsOfAskerName(
+					`${identity.usernameWords?.[0]}_${identity.name}_${identity.suffix}`
+				)?.colour.hex
+			);
+		}
+	});
+
+	it('reads the colour from a persons User-ID, and nothing from others', () => {
+		expect(personsOfAskerName('blau_mika_4821')?.colour.key).toBe('blue');
+		expect(personsOfAskerName('turquoise_zhenya_4821')?.colour.key).toBe(
+			'turquoise'
+		);
+		expect(personsOfAskerName('blau_kreis_4821')).toBeUndefined();
+		expect(personsOfAskerName('maus_pat_9080')).toBeUndefined();
+		expect(personsOfAskerName('blau')).toBeUndefined();
+	});
+});
+
+describe('persons names never read as a shape', () => {
+	it('no generated persons User-ID names a shape (es "Cruz" is a cross)', () => {
+		for (const lang of ['de', 'en', 'fr', 'es', 'ru', 'uk'])
+			for (let i = 0; i < 400; i++) {
+				const identity = generatePersonsPseudonym(lang);
+				const id = `${identity.usernameWords?.[0]}_${slugifyNameFragment(identity.name)}_${identity.suffix}`;
+				if (lang === 'ru' || lang === 'uk') continue;
+				expect(geometryOfAskerName(id), id).toBeUndefined();
 			}
 	});
 });

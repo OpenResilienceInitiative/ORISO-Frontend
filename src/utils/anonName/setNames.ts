@@ -19,6 +19,7 @@
  * (as the animals use their artwork stem), the display name keeps Cyrillic.
  */
 import { pickIconColor, type Avatar, type Pseudonym } from './engine';
+import { LANGUAGE_DATA } from './data';
 import { slugifyNameFragment } from '../askerName';
 
 import { avatarFilesOfSet } from '../avatarSets';
@@ -441,6 +442,53 @@ export const geometryPseudonym = (
 export const generateGeometryPseudonym = (lang = 'de'): Pseudonym =>
 	geometryPseudonym(lang, pick(GEOMETRY_COLOURS), pick(GEOMETRY_FIGURES));
 
+/**
+ * Persons names (ORISO-Admin#1527 preview "Blue Mika 482"; Frank, 23 Dec:
+ * "Blau unverändert"): colour + given name + number, the colour word not
+ * inflected by the name, e.g. "Blau Mika 4821", User-ID `blau_mika_4821`.
+ * The person is drawn on that colour; which of the 153 people is stored on
+ * the account (`avatarId`), since a person has no word of its own.
+ */
+const personsColourWord = (colour: GeometryColour, lang: string): string =>
+	lang === 'de' || lang === 'fr' || lang === 'es'
+		? colour.idWords[lang]
+		: colour.labels[lang].m;
+
+/** A persons identity: `name` on `colour`, keeping a person already drawn. */
+export const personsPseudonym = (
+	lang: string,
+	colour: GeometryColour,
+	name: string,
+	file?: string
+): Pseudonym => {
+	const language = langOf(lang);
+	const suffix = 1000 + randomInt(9000);
+	const people = avatarFilesOfSet('persons');
+	const drawing = file && people.includes(file) ? file : pick(people);
+	const idColour =
+		language === 'de' || language === 'fr' || language === 'es'
+			? colour.idWords[language]
+			: colour.key;
+	return {
+		displayName: `${capitalise(personsColourWord(colour, language))} ${name} ${suffix}`,
+		avatar: { file: drawing, ...geometryAvatarColours(colour) },
+		animalLabel: '',
+		name,
+		usernameWords: [idColour, name],
+		suffix
+	};
+};
+
+/** A fresh persons identity in the given language. */
+export const generatePersonsPseudonym = (lang = 'de'): Pseudonym => {
+	const language = langOf(lang);
+	const data = LANGUAGE_DATA[language] ?? LANGUAGE_DATA.en;
+	// A given name that is also a shape word (es "Cruz", a cross) would make
+	// "azul_cruz_4821" read as colour + shape, so every view drew a cross.
+	const names = data.names.filter((name) => !isFigureWord(name));
+	return personsPseudonym(language, pick(GEOMETRY_COLOURS), pick(names));
+};
+
 interface Prefixes {
 	colours: ReadonlyArray<readonly [string, GeometryColour]>;
 	figures: ReadonlyArray<readonly [string, GeometryFigure]>;
@@ -499,5 +547,43 @@ export const geometryOfAskerName = (
 			if (rest === figureWord || rest.startsWith(`${figureWord}_`))
 				return { colour, figure: figureOf };
 	}
+	return undefined;
+};
+
+/** Whether `word` names a shape in any language ("Cruz", "Kreis"). */
+const isFigureWord = (word: string): boolean => {
+	const slug = idSlugOf(word);
+	return prefixTables().figures.some(([figureWord]) => figureWord === slug);
+};
+
+/* The colour words a persons User-ID starts with: the uninflected ones. */
+let personsColourWords: ReadonlyArray<readonly [string, GeometryColour]>;
+const personsColourTable = () => {
+	if (personsColourWords) return personsColourWords;
+	const words = new Map<string, GeometryColour>();
+	for (const colour of GEOMETRY_COLOURS)
+		for (const word of [colour.key, ...Object.values(colour.idWords)]) {
+			const slug = idSlugOf(word);
+			if (slug && !words.has(slug)) words.set(slug, colour);
+		}
+	personsColourWords = [...words.entries()].sort(
+		(a, b) => b[0].length - a[0].length
+	);
+	return personsColourWords;
+};
+
+/**
+ * The colour a persons User-ID names, e.g. `blau_mika_4821` → blue. Only
+ * colour + given name + four digits; undefined for colour + shape names,
+ * animal names and anything else.
+ */
+export const personsOfAskerName = (
+	raw?: string | null
+): { colour: GeometryColour } | undefined => {
+	const slug = slugifyNameFragment(raw ?? '');
+	if (!slug || geometryOfAskerName(slug)) return undefined;
+	for (const [word, colour] of personsColourTable())
+		if (new RegExp(`^${word}(?:_[a-z]+)+_[1-9]\\d{3}$`).test(slug))
+			return { colour };
 	return undefined;
 };

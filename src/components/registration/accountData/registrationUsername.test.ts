@@ -230,3 +230,17 @@ describe('geometry names (ORISO-Admin#1527)', () => {
 		}
 	});
 });
+
+describe('persons names (ORISO-Admin#1527)', () => {
+	it('is colour + Latin given name + number', async () => {
+		const { personsPseudonym, GEOMETRY_COLOURS } = await import(
+			'../../../utils/anonName/setNames'
+		);
+		const blue = GEOMETRY_COLOURS.find((c) => c.key === 'blue');
+		if (!blue) throw new Error('fixture blue');
+		const de = personsPseudonym('de', blue, 'Mika');
+		expect(toRegistrationUsername(de)).toBe(`blau_mika_${de.suffix}`);
+		const ru = personsPseudonym('ru', blue, 'Женя');
+		expect(toRegistrationUsername(ru)).toBe(`blue_zhenya_${ru.suffix}`);
+	});
+});

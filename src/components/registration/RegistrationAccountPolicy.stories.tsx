@@ -1,6 +1,7 @@
 import {
 	geometryFilesOfFigure,
-	geometryOfAskerName
+	geometryOfAskerName,
+	personsOfAskerName
 } from '../../utils/anonName/setNames';
 import * as React from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
@@ -392,6 +393,29 @@ export const AskerGeometrySet834: Story = {
 	play: geometrySetPlay
 };
 
+/**
+ * ORISO-Admin#1527 (Frank, 23 Dec 2026: "Blau unverändert"): under Personen
+ * the User-ID is colour + given name + number ("blau_mika_4821") and the
+ * person is drawn on that colour. "Avatar" picks another person and keeps
+ * the name and the colour.
+ */
+const personsSetPlay: Story['play'] = async ({ canvasElement }) => {
+	const canvas = within(canvasElement);
+	await expectPictureOfSet(canvasElement, 'persons');
+	const userId = canvas.getByLabelText(
+		i18n.t('registration.account.username.label')
+	) as HTMLInputElement;
+	const before = userId.value;
+	await expect(personsOfAskerName(before)).toBeDefined();
+	await userEvent.click(
+		canvas.getByRole('button', {
+			name: new RegExp(i18n.t('registration.account.suggest.avatar'))
+		})
+	);
+	await expectPictureOfSet(canvasElement, 'persons');
+	await expect(userId.value).toBe(before);
+};
+
 export const AskerPersonsSet390: Story = {
 	decorators: [
 		(Story) => (
@@ -401,5 +425,17 @@ export const AskerPersonsSet390: Story = {
 		)
 	],
 	globals: { viewport: { value: 'phone390' } },
-	play: ({ canvasElement }) => expectPictureOfSet(canvasElement, 'persons')
+	play: personsSetPlay
+};
+
+export const AskerPersonsSet834: Story = {
+	decorators: [
+		(Story) => (
+			<WithAskerSet set="persons">
+				<Story />
+			</WithAskerSet>
+		)
+	],
+	globals: { viewport: { value: 'tablet834' } },
+	play: personsSetPlay
 };

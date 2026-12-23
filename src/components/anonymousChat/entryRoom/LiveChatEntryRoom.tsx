@@ -46,6 +46,7 @@ import { performLeaveQueueDelete } from '../../pseudonym/leaveQueueDelete';
 import { toRegistrationUsername } from '../../registration/accountData/registrationUsername';
 import {
 	askerIdentityInSet,
+	namingSetOf,
 	askerPictureToStore,
 	keepAskerPicture,
 	newAskerIdentity
@@ -297,23 +298,24 @@ const LiveChatEntryRoomContent = ({
 		rollGuestNames(locale)
 	);
 	/* The tenant may resolve after the names were rolled: the pictures follow
-	   its set, and under geometry so does the User-ID (colour + shape,
-	   ORISO-Admin#1527). A colour + shape name is never taken back: sign-in
+	   its set, and under geometry or persons so does the User-ID (colour +
+	   shape or colour + given name, ORISO-Admin#1527). Such a name is never
+	   taken back: sign-in
 	   drops the tenant for a moment, and the card must keep showing the
 	   name the guest chose. */
 	const avatarSet = activeAskerAvatarSet();
 	const names = useMemo(
 		() =>
 			rolledNames.map((name) => {
-				if (name.identity.usernameWords?.length) return name;
 				const identity = askerIdentityInSet(
 					name.identity,
 					avatarSet,
 					locale
 				);
-				return identity.usernameWords?.length
-					? { identity, userId: toRegistrationUsername(identity) }
-					: { ...name, identity };
+				if (identity === name.identity) return name;
+				return namingSetOf(identity) === namingSetOf(name.identity)
+					? { ...name, identity }
+					: { identity, userId: toRegistrationUsername(identity) };
 			}),
 		[rolledNames, avatarSet, locale]
 	);
@@ -345,14 +347,14 @@ const LiveChatEntryRoomContent = ({
 	   second name. */
 	const redeemedLogin = useRef<GuestName | null>(null);
 	const [redeemedLoginKnown, setRedeemedLoginKnown] = useState(false);
-	/* Names rolled before the tenant resolved to geometry were renamed to
-	   colour + shape above; keep those, so a later fallback cannot bring the
+	/* Names rolled before the tenant resolved to geometry or persons were
+	   renamed to colour + shape or colour + given name above; keep those, so a later fallback cannot bring the
 	   animal names back. Adjusted while rendering, not in an effect, and
 	   never once a login was redeemed. */
 	if (
-		avatarSet === 'geometry' &&
+		avatarSet !== 'animals' &&
 		!redeemedLoginKnown &&
-		rolledNames.some((name) => !name.identity.usernameWords?.length)
+		rolledNames.some((name) => namingSetOf(name.identity) !== avatarSet)
 	)
 		setNames(names);
 	const cancelled = useRef(false);

@@ -53,6 +53,7 @@ import {
 } from '../../../utils/pseudonymGenerator';
 import {
 	askerIdentityInSet,
+	namingSetOf,
 	askerPictureToStore,
 	newAskerIdentity,
 	nextAskerIdentity,
@@ -196,14 +197,15 @@ export const AccountData: FC<{
 	>(restoredDraft?.acceptedConsentBinding ?? null);
 	const [isRepeatPasswordVisible, setIsRepeatPasswordVisible] =
 		useState<boolean>(false);
-	/* A draft rolled under animals is renamed above once the set is
-	   geometry (colour + shape, ORISO-Admin#1527): its generated User-ID
-	   belongs to the old name. A typed User-ID stays. */
+	/* A draft rolled under another set is renamed above once the set is
+	   geometry (colour + shape) or persons (colour + given name,
+	   ORISO-Admin#1527): its generated User-ID belongs to the old name. A
+	   typed User-ID stays. */
 	const [draftNameKept] = useState(
 		() =>
 			Boolean(restoredDraft) &&
-			Boolean(identity.usernameWords?.length) ===
-				Boolean(restoredDraft?.identity?.usernameWords?.length)
+			restoredDraft?.identity !== undefined &&
+			namingSetOf(identity) === namingSetOf(restoredDraft.identity)
 	);
 	const [generatedUsername, setGeneratedUsername] = useState(
 		() =>
