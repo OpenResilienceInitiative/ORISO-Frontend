@@ -1,5 +1,8 @@
 import { ExtendedSessionInterface } from '../../globalState/helpers/stateHelpers';
-import { isGuestAccessExpired } from '../sessionDeletion/pendingDeletion';
+import {
+	isGuestAccessExpired,
+	pendingDeletionOf
+} from '../sessionDeletion/pendingDeletion';
 import { isReadOnlyLiveChatStatus } from '../sessionsList/finishedLiveChat';
 
 /**
@@ -30,6 +33,7 @@ export type PreviewReadOnlyReason =
 	| 'teamClosed'
 	| 'liveChatEnded'
 	| 'guestExpired'
+	| 'pendingDeletion'
 	| 'threadsDisabled';
 
 export interface PreviewCapabilities {
@@ -197,6 +201,13 @@ export const resolvePreviewCapabilities = ({
 			return readOnly('archived');
 		}
 		return writable({});
+	}
+
+	// FE#2974, ADR-049 D1: a chat or circle waiting for its deletion stays
+	// readable and nobody writes in it. Before the archive and the expired
+	// guest, as in the chat.
+	if (pendingDeletionOf(session)) {
+		return readOnly('pendingDeletion');
 	}
 
 	// The direct-link guest is gone and reads no answer (Frank, 23 Dec 2026).

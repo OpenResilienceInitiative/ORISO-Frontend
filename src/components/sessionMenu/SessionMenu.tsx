@@ -438,8 +438,14 @@ export const SessionMenu = (props: SessionMenuProps) => {
 	const isGuestExpired = isGuestAccessExpired(activeSession);
 	// FE#2251: in a live chat only when the counselling centre switched it on.
 	const recommendAllowedInModality = useRecommendAllowedInModality();
+	// FE#2974, ADR-049 D1/D3: a chat the advice seeker deleted, or whose
+	// account they deleted, waits in the archive until it is purged.
+	const pendingDeletion = pendingDeletionOf(activeSession);
 	const showRecommendFurtherCounselling =
-		showRequestAdvice && recommendAllowedInModality && !isGuestExpired;
+		showRequestAdvice &&
+		recommendAllowedInModality &&
+		!isGuestExpired &&
+		!pendingDeletion;
 	const [recommendDialogOpen, setRecommendDialogOpen] = useState(false);
 	const [recommendationStatus, setRecommendationStatus] = useState<
 		'idle' | 'sent' | 'announced'
@@ -469,10 +475,8 @@ export const SessionMenu = (props: SessionMenuProps) => {
 			>[0]['current'],
 			sessions: Array.isArray(sessionList) ? sessionList : []
 		});
-	// FE#2974, ADR-049 D1/D3: a chat the advice seeker deleted waits in the
-	// archive. Nobody but the advice seeker brings it back, so the counsellor
-	// gets neither "Archivieren" nor "Wiederherstellen" for it.
-	const pendingDeletion = pendingDeletionOf(activeSession);
+	// FE#2974: nobody but the advice seeker brings a deleted chat back, so the
+	// counsellor gets neither "Archivieren" nor "Wiederherstellen" for it.
 	const showArchiveRow =
 		!pendingDeletion &&
 		!hasUserAuthority(AUTHORITIES.ASKER_DEFAULT, userData) &&

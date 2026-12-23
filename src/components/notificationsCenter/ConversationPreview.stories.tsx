@@ -984,6 +984,28 @@ export const GuestAccessExpired: Story = {
 	}
 };
 
+/** FE#2974: a deleted chat waits read-only until it is purged. */
+export const PendingDeletion: Story = {
+	decorators: [writablePreview()],
+	args: {
+		roomId: '!preview:oriso',
+		access: access(readOnly('pendingDeletion')),
+		onOpenConversation: () => undefined
+	},
+	play: async ({ canvasElement }) => {
+		await expectOpenedWithoutWriting(canvasElement);
+		await expect(
+			within(canvasElement).getByText(/Nur lesen|Read only/i)
+		).toBeVisible();
+		await expect(
+			canvasElement.querySelector('.conversationPreview__composer')
+		).toBeNull();
+		await expect(
+			canvasElement.querySelector('.messageItem__kebabButton')
+		).toBeNull();
+	}
+};
+
 export const CoAccessReadOnly: Story = {
 	decorators: [writablePreview()],
 	args: {

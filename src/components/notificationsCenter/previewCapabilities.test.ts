@@ -104,6 +104,67 @@ describe('resolvePreviewCapabilities (#1824: one row per room type)', () => {
 		).toMatchObject({ ...NOTHING, contentHidden: true });
 	});
 
+	describe('chat waiting for its deletion (FE#2974, ADR-049 D1)', () => {
+		const due = '2099-12-25T09:00:00Z';
+		const deleted = (overrides: Record<string, any> = {}) =>
+			session({ item: { deletionDueAt: due }, ...overrides });
+
+		it.each([
+			['the conversation', {}],
+			['a thread of it', { channelKind: 'thread' as const }],
+			['the archive', { session: deleted({ isArchive: true }) }],
+			['a supervisor', { isSupervisorOfSession: true }],
+			[
+				'a deleted account',
+				{ session: session({ user: { deleted: true } }) }
+			],
+			[
+				'a deleted circle',
+				{ session: deleted({ isGroup: true, isSession: false }) }
+			],
+			[
+				'an expired guest who had deleted the chat',
+				{
+					session: deleted({
+						user: {
+							deleted: true,
+							temporaryAccount: { deleted: true }
+						}
+					})
+				}
+			]
+		])('%s: read only, no reaction', (_label, overrides) => {
+			expect(
+				resolve(counsellor({ session: deleted(), ...overrides }))
+			).toMatchObject({
+				...NOTHING,
+				readOnlyReason: 'pendingDeletion',
+				contentHidden: false
+			});
+		});
+
+		it('is read only for the advice seeker who deleted it, too', () => {
+			expect(resolve(asker({ session: deleted() })).readOnlyReason).toBe(
+				'pendingDeletion'
+			);
+		});
+
+		it.each(['team', 'supervision'] as const)(
+			'leaves the %s room to its own rules, as the chat does',
+			(roomKind) => {
+				expect(
+					resolve(
+						counsellor({
+							session: deleted(),
+							roomKind,
+							teamDiscussionOpen: true
+						})
+					)
+				).toMatchObject({ composer: true, readOnlyReason: null });
+			}
+		);
+	});
+
 	describe('expired direct-link guest (Frank, 23 Dec 2026)', () => {
 		const expired = (overrides: Record<string, any> = {}) =>
 			session({
