@@ -3,7 +3,6 @@ import { renderHook, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 import { apiGetDeletionWindows } from '../../api/apiGetDeletionWindows';
 import {
-	resetSeekerDeletionWindows,
 	useDeletionWindows,
 	useSeekerDeletionWindows
 } from './useDeletionWindows';
@@ -15,28 +14,40 @@ vi.mock('../../api/apiGetDeletionWindows', () => ({
 const HOUR = 60 * 60 * 1000;
 
 afterEach(() => {
-	resetSeekerDeletionWindows();
 	vi.mocked(apiGetDeletionWindows).mockReset();
 });
 
 describe('useSeekerDeletionWindows (ADR-049 D1)', () => {
-	it('reads the windows the server applies, and asks only once', async () => {
+	it('reads the windows the server applies, afresh each time a dialog opens', async () => {
 		vi.mocked(apiGetDeletionWindows).mockResolvedValue({
 			sessionReadWindow: 'P14D',
 			groupChatReadWindow: 'PT36H'
 		});
-		const first = renderHook(() => useSeekerDeletionWindows(true));
+		const { result, rerender } = renderHook(
+			(open: boolean) => useSeekerDeletionWindows(open),
+			{ initialProps: true }
+		);
 		await waitFor(() =>
-			expect(first.result.current).toEqual({
+			expect(result.current).toEqual({
 				session: 14 * 24 * HOUR,
 				groupChat: 36 * HOUR
 			})
 		);
-		const second = renderHook(() => useSeekerDeletionWindows(true));
+
+		// The platform changes the setting while the page stays open.
+		vi.mocked(apiGetDeletionWindows).mockResolvedValue({
+			sessionReadWindow: 'PT0S',
+			groupChatReadWindow: 'PT0S'
+		});
+		rerender(false);
+		expect(result.current).toEqual({ session: null, groupChat: null });
+		rerender(true);
+		// Never the old number while the new answer is on its way.
+		expect(result.current).toEqual({ session: null, groupChat: null });
 		await waitFor(() =>
-			expect(second.result.current.session).toBe(14 * 24 * HOUR)
+			expect(result.current).toEqual({ session: 0, groupChat: 0 })
 		);
-		expect(apiGetDeletionWindows).toHaveBeenCalledOnce();
+		expect(apiGetDeletionWindows).toHaveBeenCalledTimes(2);
 	});
 
 	it('stays unknown on an error and asks again next time', async () => {
@@ -59,7 +70,7 @@ describe('useSeekerDeletionWindows (ADR-049 D1)', () => {
 		);
 	});
 
-	it('does not ask for someone who cannot delete a chat', () => {
+	it('does not ask while no delete dialog is open', () => {
 		const { result } = renderHook(() => useSeekerDeletionWindows(false));
 		expect(apiGetDeletionWindows).not.toHaveBeenCalled();
 		expect(result.current.session).toBeNull();

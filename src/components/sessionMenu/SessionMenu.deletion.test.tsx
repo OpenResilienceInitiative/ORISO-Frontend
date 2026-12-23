@@ -36,6 +36,7 @@ import { SESSION_LIST_TYPES } from '../session/sessionHelpers';
 import { apiPutDearchive } from '../../api';
 import { apiDeleteSessionAndUser } from '../../api/apiDeleteSessionAndUser';
 import { apiDeleteGroupChat } from '../../api/apiDeleteGroupChat';
+import { apiGetDeletionWindows } from '../../api/apiGetDeletionWindows';
 import { SessionMenu } from './SessionMenu';
 import { appSnackbarStack } from '../m3Snackbar/snackbarStack';
 
@@ -175,6 +176,7 @@ beforeEach(() => {
 	reload.mockReset();
 	dispatchSessions.mockReset();
 	vi.mocked(apiDeleteGroupChat).mockReset();
+	vi.mocked(apiGetDeletionWindows).mockClear();
 	vi.mocked(apiPutDearchive).mockReset();
 	vi.mocked(apiDeleteSessionAndUser).mockReset();
 	window.matchMedia = ((query: string) => ({
@@ -531,6 +533,34 @@ describe('SessionMenu: the owner deletes a Gesprächskreis (#2730)', () => {
 			/>
 		);
 		expect(offered()).toBe(false);
+	});
+
+	it('asks for the window when the dialog opens, not once per page', async () => {
+		render(<Menu session={circle} />);
+		expect(apiGetDeletionWindows).not.toHaveBeenCalled();
+		const openDialog = async () => {
+			fireEvent.click(entry('sessionDeletion.deleteCircle.menu'));
+			return screen.findByTestId('delete-chat-dialog');
+		};
+
+		const first = await openDialog();
+		await waitFor(() =>
+			expect(first.textContent).toContain(
+				'sessionDeletion.window.hours:2'
+			)
+		);
+		fireEvent.click(screen.getByTestId('delete-chat-cancel'));
+
+		// An admin set the window to "immediately" in the meantime.
+		vi.mocked(apiGetDeletionWindows).mockResolvedValueOnce({
+			groupChatReadWindow: 'PT0S'
+		});
+		const second = await openDialog();
+		await waitFor(() =>
+			expect(second.textContent).toContain(
+				'sessionDeletion.deleteCircle.textNow'
+			)
+		);
 	});
 
 	it('asks first, names the window, then takes the circle off the list', async () => {

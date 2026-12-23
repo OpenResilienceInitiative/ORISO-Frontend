@@ -815,11 +815,6 @@ export const SessionMenu = (props: SessionMenuProps) => {
 	// FE#2730: the owner of a Gesprächskreis deletes it, whether it runs or not.
 	const showDeleteCircleRow =
 		!isPracticing && canDeleteCircle(activeSession, userData);
-	const deletionWindows = useSeekerDeletionWindows(
-		showDeleteCircleRow ||
-			(!!hasUserAuthority(AUTHORITIES.ASKER_DEFAULT, userData) &&
-				!hasUserAuthority(AUTHORITIES.CONSULTANT_DEFAULT, userData))
-	);
 	// The chat the delete dialog was opened for. The menu stays mounted when the
 	// open chat changes; the question then goes, so it never hits another chat.
 	const [deleteChatKey, setDeleteChatKey] = useState<string | null>(null);
@@ -838,6 +833,12 @@ export const SessionMenu = (props: SessionMenuProps) => {
 		`${isGroup ? 'circle' : 'session'}:${id}`;
 	const openIsGroup = Boolean(activeSession.isGroup);
 	const openChatKey = chatKey(openIsGroup, activeSessionId);
+	// FE#2974: asked when a delete dialog opens, so it names today's window.
+	const deletionWindows = useSeekerDeletionWindows(
+		deleteChatKey === openChatKey ||
+			(deleteCircle !== null &&
+				chatKey(true, deleteCircle.chatId) === openChatKey)
+	);
 	const openChatKeyRef = useRef(openChatKey);
 	useEffect(() => {
 		openChatKeyRef.current = openChatKey;
