@@ -67,15 +67,23 @@ const Wired = ({
 /** The args are fixed by the fixture; every story renders its own scenario. */
 const noArgs = {} as Story['args'];
 
+/**
+ * The fixture draws and encrypts the demo picture before the attachment
+ * renders; on a busy CI runner that alone can exceed the 1 s default wait.
+ */
+const fixtureReady = { timeout: 10_000 };
+
 export const CheckingRecipient: Story = {
 	name: 'Prüfung läuft — Empfänger',
 	args: noArgs,
 	render: () => <Wired scenario="checking" />,
 	play: async ({ canvas, canvasElement }) => {
 		await expect(
-			await canvas.findByRole('progressbar', {
-				name: 'Die KI prüft das Bild …'
-			})
+			await canvas.findByRole(
+				'progressbar',
+				{ name: 'Die KI prüft das Bild …' },
+				fixtureReady
+			)
 		).toBeVisible();
 		await expect(
 			canvasElement.querySelector('.attachmentGate__overlay .aiImageScan')
@@ -92,9 +100,11 @@ export const CheckingSender: Story = {
 	args: noArgs,
 	render: () => <Wired scenario="checking" asSender />,
 	play: async ({ canvas, canvasElement }) => {
-		await canvas.findByRole('progressbar', {
-			name: 'Die KI prüft das Bild …'
-		});
+		await canvas.findByRole(
+			'progressbar',
+			{ name: 'Die KI prüft das Bild …' },
+			fixtureReady
+		);
 		const backdrop = canvasElement.querySelector(
 			'.attachmentGate__backdrop'
 		);
@@ -109,14 +119,20 @@ export const Safe: Story = {
 	render: () => <Wired scenario="safe" />,
 	play: async ({ canvas, canvasElement, userEvent }) => {
 		await expect(
-			await canvas.findByRole('img', { name: 'ausblick.png' })
+			await canvas.findByRole(
+				'img',
+				{ name: 'ausblick.png' },
+				fixtureReady
+			)
 		).toBeVisible();
 		await expect(canvas.getByText('Bild sicher')).toBeVisible();
 		await expect(
 			canvasElement.querySelector('.attachmentCard__action')
 		).toBeNull();
 		await userEvent.click(
-			canvas.getByRole('button', { name: 'ausblick.png im Vollbild öffnen' })
+			canvas.getByRole('button', {
+				name: 'ausblick.png im Vollbild öffnen'
+			})
 		);
 		await expect(await screen.findByRole('dialog')).toBeVisible();
 	}
@@ -129,7 +145,9 @@ export const NotSafe: Story = {
 	play: async ({ canvas, canvasElement }) => {
 		await expect(
 			await canvas.findByText(
-				'Zurückgehalten: Die KI-Bildprüfung hat das Bild als nicht sicher eingestuft.'
+				'Zurückgehalten: Die KI-Bildprüfung hat das Bild als nicht sicher eingestuft.',
+				undefined,
+				fixtureReady
 			)
 		).toBeVisible();
 		await expect(canvasElement.querySelector('img')).toBeNull();
@@ -144,7 +162,11 @@ export const NotSafeUnexplained: Story = {
 	render: () => <Wired scenario="verdictUnknown" />,
 	play: async ({ canvas }) => {
 		await expect(
-			await canvas.findByRole('button', { name: 'Erneut prüfen' })
+			await canvas.findByRole(
+				'button',
+				{ name: 'Erneut prüfen' },
+				fixtureReady
+			)
 		).toBeVisible();
 		await expect(
 			canvas.queryByRole('button', {
@@ -160,9 +182,11 @@ export const Uncertain: Story = {
 	render: () => <Wired scenario="uncertain" />,
 	play: async ({ canvas, canvasElement }) => {
 		await expect(
-			await canvas.findByRole('button', {
-				name: 'Auf eigenes Risiko herunterladen'
-			})
+			await canvas.findByRole(
+				'button',
+				{ name: 'Auf eigenes Risiko herunterladen' },
+				fixtureReady
+			)
 		).toBeEnabled();
 		await expect(canvasElement.querySelector('img')).toBeNull();
 	}
@@ -174,7 +198,11 @@ export const Unreachable: Story = {
 	render: () => <Wired scenario="down" />,
 	play: async ({ canvas }) => {
 		await expect(
-			await canvas.findByRole('button', { name: 'Erneut prüfen' })
+			await canvas.findByRole(
+				'button',
+				{ name: 'Erneut prüfen' },
+				fixtureReady
+			)
 		).toBeVisible();
 		await expect(
 			canvas.getByRole('button', {
@@ -191,7 +219,9 @@ export const NotDeployed: Story = {
 	play: async ({ canvas, canvasElement }) => {
 		await expect(
 			await canvas.findByText(
-				'KI-Bildprüfung gerade nicht erreichbar (Netzwerk oder Dienst).'
+				'KI-Bildprüfung gerade nicht erreichbar (Netzwerk oder Dienst).',
+				undefined,
+				fixtureReady
 			)
 		).toBeVisible();
 		// Fail-closed: never shown through the virus-only path on its own.
@@ -205,9 +235,11 @@ export const OwnRiskConfirmation: Story = {
 	render: () => <Wired scenario="unavailable" />,
 	play: async ({ canvas, userEvent }) => {
 		await userEvent.click(
-			await canvas.findByRole('button', {
-				name: 'Auf eigenes Risiko herunterladen'
-			})
+			await canvas.findByRole(
+				'button',
+				{ name: 'Auf eigenes Risiko herunterladen' },
+				fixtureReady
+			)
 		);
 		await expect(await screen.findByRole('dialog')).toHaveTextContent(
 			'Ungeprüftes Bild herunterladen?'
@@ -259,7 +291,9 @@ const InTheChat = ({
 								? MOCK_CONSULTANT_MATRIX_ID
 								: MOCK_ASKER_MATRIX_ID,
 							askerMatrixUserId: MOCK_ASKER_MATRIX_ID,
-							displayName: own ? 'Karina P' : 'Sanftes Alpaka Kala',
+							displayName: own
+								? 'Karina P'
+								: 'Sanftes Alpaka Kala',
 							message: '',
 							attachments: [attachment],
 							file
@@ -276,7 +310,7 @@ export const InChatSafeWithMark: Story = {
 	args: noArgs,
 	render: () => <InTheChat scenario="safe" own />,
 	play: async ({ canvas }) => {
-		await canvas.findByRole('img', { name: 'ausblick.png' });
+		await canvas.findByRole('img', { name: 'ausblick.png' }, fixtureReady);
 		const mark = (
 			await canvas.findByText('Von der KI-Bildprüfung freigegeben')
 		).parentElement as HTMLElement;
@@ -290,8 +324,13 @@ export const InChatChecking: Story = {
 	args: noArgs,
 	render: () => <InTheChat scenario="checking" own={false} />,
 	play: async ({ canvas }) => {
-		const mark = (await canvas.findByText('KI-Bildprüfung läuft'))
-			.parentElement as HTMLElement;
+		const mark = (
+			await canvas.findByText(
+				'KI-Bildprüfung läuft',
+				undefined,
+				fixtureReady
+			)
+		).parentElement as HTMLElement;
 		await expect(mark).toHaveClass('messageItem__aiImageCheck--checking');
 	}
 };
