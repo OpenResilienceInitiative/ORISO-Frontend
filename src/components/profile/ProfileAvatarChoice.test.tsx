@@ -290,6 +290,23 @@ describe('counsellor picker follows the avatar set the admin chose (ORISO-Admin#
 		expect(screen.queryByRole('radio', { name: 'fox' })).toBeNull();
 	});
 
+	it('offers a colour + shape name only the drawings of its shape', () => {
+		setActiveAvatarSets({ avatarSetAskers: 'geometry' });
+		renderChoice({
+			grantedAuthorities: [],
+			userName: 'blau_kreis_4821',
+			avatarId: 'geometry-circle-2'
+		});
+
+		expect(tile('geometry-circle-2').getAttribute('aria-checked')).toBe(
+			'true'
+		);
+		expect(tile('geometry-circle-1')).toBeTruthy();
+		expect(
+			screen.queryByRole('radio', { name: 'geometry-square-1' })
+		).toBeNull();
+	});
+
 	it('switches to the chosen set once the tenant resolves after the first render', () => {
 		const userData = {
 			grantedAuthorities: COUNSELLOR,

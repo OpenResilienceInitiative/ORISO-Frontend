@@ -3,6 +3,7 @@ import { generatePseudonym } from './anonName/engine';
 import { avatarFilesOfSet } from './avatarSets';
 import {
 	askerIdentityInSet,
+	askerPictureCanChange,
 	askerPictureToStore,
 	keepAskerPicture,
 	newAskerIdentity,
@@ -225,16 +226,28 @@ describe('geometry: the name is colour + shape + number (Frank, 23 Dec: "wie Adm
 		).toBeDefined();
 	});
 
-	it('a geometry draft, restored under animals, gets an animal name again', () => {
-		const restored = askerIdentityInSet(
-			newAskerIdentity('de', 'geometry'),
-			'animals',
-			'de'
-		);
+	it('a colour + shape name is never taken back, also when the set falls back to animals', () => {
+		const draft = newAskerIdentity('de', 'geometry');
+		expect(askerIdentityInSet(draft, 'animals', 'de')).toBe(draft);
+		expect(askerIdentityInSet(draft, 'persons', 'de')).toBe(draft);
+	});
+
+	it('"Avatar" is offered only where it can change the picture', () => {
+		const one = {
+			file: 'geometry-heart-1.svg',
+			bg: '#C9171E',
+			iconColor: '#fff'
+		};
+		expect(askerPictureCanChange(one, 'geometry')).toBe(false);
 		expect(
-			geometryOfAskerName(toRegistrationUsername(restored))
-		).toBeUndefined();
-		expect(avatarFilesOfSet('animals')).toContain(restored.avatar.file);
+			askerPictureCanChange(
+				{ ...one, file: 'geometry-circle-1.svg' },
+				'geometry'
+			)
+		).toBe(true);
+		expect(
+			askerPictureCanChange({ ...one, file: 'owl.svg' }, 'animals')
+		).toBe(true);
 	});
 
 	it('a geometry draft restored under geometry stays as it was', () => {
@@ -261,6 +274,31 @@ describe('every view draws the colour and shape the User-ID names', () => {
 				choice: chosenAvatarOf({ avatarId: 'geometry-circle-3' })
 			})
 		).toMatchObject({ file: 'geometry-circle-3.svg', bg: '#1E50A2' });
+	});
+
+	it('a stored drawing of another shape never overrides the shape the name says', async () => {
+		const { askerAvatarOf } = await import('./askerName');
+		const { chosenAvatarOf } = await import('./avatarChoice');
+		const { ownCallIdentity } = await import(
+			'../components/call/callIdentity'
+		);
+		expect(
+			askerAvatarOf({
+				seed: '@blau_kreis_4821:oriso',
+				username: 'blau_kreis_4821',
+				choice: chosenAvatarOf({ avatarId: 'geometry-square-1' })
+			}).file
+		).toBe('geometry-circle-1.svg');
+		expect(
+			ownCallIdentity({
+				userId: '@blau_kreis_4821:oriso',
+				userData: {
+					userName: 'blau_kreis_4821',
+					avatarId: 'geometry-square-1'
+				},
+				isConsultant: false
+			})
+		).toMatchObject({ file: 'geometry-circle-1.svg' });
 	});
 
 	it('ownCallIdentity: the call shows the same colour', async () => {

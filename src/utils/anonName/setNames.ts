@@ -20,7 +20,12 @@
  */
 import { pickIconColor, type Avatar, type Pseudonym } from './engine';
 import { slugifyNameFragment } from '../askerName';
+
 import { avatarFilesOfSet } from '../avatarSets';
+
+/** A word as the User-ID writes it; "cœur" → "coeur" (NFD keeps œ whole). */
+const idSlugOf = (word: string): string =>
+	slugifyNameFragment(word.replace(/œ/g, 'oe').replace(/Œ/g, 'Oe'));
 
 type Gender = 'm' | 'f' | 'n';
 /** A colour adjective by the gender of the noun it describes. */
@@ -387,11 +392,8 @@ const idWordsOf = (
 	lang: string
 ): string[] =>
 	lang === 'de' || lang === 'fr' || lang === 'es'
-		? [
-				colour.idWords[lang],
-				slugifyNameFragment(figureOf.labels[lang].label)
-			]
-		: [colour.key, slugifyNameFragment(figureOf.labels.en.label)];
+		? [colour.idWords[lang], idSlugOf(figureOf.labels[lang].label)]
+		: [colour.key, idSlugOf(figureOf.labels.en.label)];
 
 /** Display name, e.g. "Blauer Kreis 4821", "Cercle bleu 4821". */
 const displayNameOf = (
@@ -458,7 +460,7 @@ const prefixTables = (): Prefixes => {
 			...Object.values(colour.labels).flatMap((l) => Object.values(l))
 		];
 		for (const word of words) {
-			const slug = slugifyNameFragment(word);
+			const slug = idSlugOf(word);
 			if (slug && !colours.has(slug)) colours.set(slug, colour);
 		}
 	}
@@ -469,7 +471,7 @@ const prefixTables = (): Prefixes => {
 			...Object.values(figureOf.labels).map((l) => l.label)
 		];
 		for (const word of words) {
-			const slug = slugifyNameFragment(word);
+			const slug = idSlugOf(word);
 			if (slug && !figures.has(slug)) figures.set(slug, figureOf);
 		}
 	}

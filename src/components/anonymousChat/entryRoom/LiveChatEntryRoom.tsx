@@ -345,6 +345,16 @@ const LiveChatEntryRoomContent = ({
 	   second name. */
 	const redeemedLogin = useRef<GuestName | null>(null);
 	const [redeemedLoginKnown, setRedeemedLoginKnown] = useState(false);
+	/* Names rolled before the tenant resolved to geometry were renamed to
+	   colour + shape above; keep those, so a later fallback cannot bring the
+	   animal names back. Adjusted while rendering, not in an effect, and
+	   never once a login was redeemed. */
+	if (
+		avatarSet === 'geometry' &&
+		!redeemedLoginKnown &&
+		rolledNames.some((name) => !name.identity.usernameWords?.length)
+	)
+		setNames(names);
 	const cancelled = useRef(false);
 	useEffect(
 		() => () => {

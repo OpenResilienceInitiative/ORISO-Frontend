@@ -18,6 +18,7 @@ import {
 } from '../../../utils/pseudonymGenerator';
 import {
 	nextAskerIdentity,
+	askerPictureCanChange,
 	nextAskerPicture,
 	withTypedAskerName
 } from '../../../utils/askerSetPicture';
@@ -235,11 +236,13 @@ export const CallEntryIdentity = ({
 						pulseRound={suggestAttention}
 					/>
 				)}
-				<IdentitySuggestButton
-					icon={genAvatarIcon}
-					label={t('registration.account.suggest.avatar')}
-					onClick={suggestAvatar}
-				/>
+				{askerPictureCanChange(identity.avatar) && (
+					<IdentitySuggestButton
+						icon={genAvatarIcon}
+						label={t('registration.account.suggest.avatar')}
+						onClick={suggestAvatar}
+					/>
+				)}
 				<IdentitySuggestButton
 					pulse={pulseOn('all')}
 					pulseRound={suggestAttention}

@@ -47,7 +47,8 @@ import {
 	animalFileOfAskerName,
 	askerNameOf,
 	geometryColoursOfAskerName,
-	geometryFileOfAskerName
+	geometryFileOfAskerName,
+	storedFileFor
 } from '../../utils/askerName';
 
 /** The timeline event that carries it. Mirrored in the fork. */
@@ -255,11 +256,10 @@ export function ownCallIdentity({
 	// The animal the username names; the hash-derived one only for a legacy
 	// name that names none (ADR "One name for the advice seeker").
 	const file =
-		choice?.kind === 'animal'
-			? choice.file
-			: (animalFileOfAskerName(userData.userName) ??
-				geometryFileOfAskerName(userData.userName) ??
-				derived.file);
+		storedFileFor(userData.userName, choice) ??
+		animalFileOfAskerName(userData.userName) ??
+		geometryFileOfAskerName(userData.userName) ??
+		derived.file;
 	return {
 		kind: 'animal',
 		file,

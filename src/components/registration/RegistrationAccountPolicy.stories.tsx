@@ -1,4 +1,7 @@
-import { geometryOfAskerName } from '../../utils/anonName/setNames';
+import {
+	geometryFilesOfFigure,
+	geometryOfAskerName
+} from '../../utils/anonName/setNames';
 import * as React from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { Box } from '@mui/material';
@@ -352,11 +355,14 @@ const geometrySetPlay: Story['play'] = async ({ canvasElement }) => {
 	await expect(named).toBeDefined();
 	const stem = `geometry-${named?.figure.stem}-`;
 	await expect(shownPicture(canvasElement)).toContain(stem);
-	await userEvent.click(
-		canvas.getByRole('button', {
-			name: new RegExp(i18n.t('registration.account.suggest.avatar'))
-		})
+	// "Avatar" is offered only for shapes with more than one drawing.
+	const avatarButton = canvas.queryByRole('button', {
+		name: new RegExp(i18n.t('registration.account.suggest.avatar'))
+	});
+	await expect(avatarButton === null).toBe(
+		geometryFilesOfFigure(named?.figure.stem ?? '').length < 2
 	);
+	if (avatarButton) await userEvent.click(avatarButton);
 	await expectPictureOfSet(canvasElement, 'geometry');
 	await expect(shownPicture(canvasElement)).toContain(stem);
 	await expect(geometryOfAskerName(userId.value)).toEqual(named);

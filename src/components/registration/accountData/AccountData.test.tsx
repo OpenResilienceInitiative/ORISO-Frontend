@@ -563,6 +563,61 @@ describe('the picture comes from the admin-chosen set (ORISO-Admin#1527, slice 5
 		expect(geometryOfAskerName(draft.username)).toBeDefined();
 	});
 
+	it('a typed User-ID survives the restore, and the picture follows it', () => {
+		setAccountDataDraft({
+			identity: generatePseudonym('de'),
+			generatedUsername: 'maus_pat_9080',
+			username: 'rot_kreuz_1234',
+			password: '',
+			repeatPassword: '',
+			acceptedConsentBinding: null,
+			email: '',
+			twoFactorAuthEnabled: false
+		} as Parameters<typeof setAccountDataDraft>[0]);
+		renderAccountData(tenantWith({ featureDisplayNameEditable: true }));
+		const draft = getAccountDataDraft();
+		expect(draft.username).toBe('rot_kreuz_1234');
+		expect(draft.identity.avatar.file).toBe('geometry-cross-1.svg');
+	});
+
+	it('geometry: a typed User-ID is kept when the generated one is renamed', () => {
+		setAccountDataDraft({
+			identity: generatePseudonym('de'),
+			generatedUsername: 'maus_pat_9080',
+			username: 'mein_name_77',
+			password: '',
+			repeatPassword: '',
+			acceptedConsentBinding: null,
+			email: '',
+			twoFactorAuthEnabled: false
+		} as Parameters<typeof setAccountDataDraft>[0]);
+		setActiveAvatarSets({ avatarSetAskers: 'geometry' });
+		renderAccountData(tenantWith({ featureDisplayNameEditable: true }));
+		const draft = getAccountDataDraft();
+		expect(geometryOfAskerName(draft.generatedUsername)).toBeDefined();
+		expect(draft.username).toBe('mein_name_77');
+	});
+
+	it('geometry: no "Avatar" button for a shape with one drawing', () => {
+		setActiveAvatarSets({ avatarSetAskers: 'geometry' });
+		renderAccountData(tenantWith({ featureDisplayNameEditable: true }));
+		const field = screen.getByLabelText(
+			/registration.account.username.label/
+		);
+		fireEvent.change(field, { target: { value: 'rot_herz_1234' } });
+		expect(
+			screen.queryByRole('button', {
+				name: /registration.account.suggest.avatar/
+			})
+		).toBeNull();
+		fireEvent.change(field, { target: { value: 'rot_kreis_1234' } });
+		expect(
+			screen.getByRole('button', {
+				name: /registration.account.suggest.avatar/
+			})
+		).toBeTruthy();
+	});
+
 	it('persons: "Avatar" shows another person and leaves the User-ID alone', () => {
 		setActiveAvatarSets({ avatarSetAskers: 'persons' });
 		renderAccountData(tenantWith({}));

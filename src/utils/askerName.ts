@@ -19,6 +19,7 @@ import { type Avatar, generateAvatarForUser } from './pseudonymGenerator';
 import type { AvatarChoice } from './avatarChoice';
 import {
 	geometryAvatarColours,
+	figureStemOfFile,
 	geometryFilesOfFigure,
 	geometryOfAskerName
 } from './anonName/setNames';
@@ -125,7 +126,7 @@ export const askerAvatarOf = ({
 		...geometryColoursOfAskerName(username)
 	};
 	const file =
-		(choice?.kind === 'animal' ? choice.file : undefined) ??
+		storedFileFor(username, choice) ??
 		animalFileOfAskerName(username) ??
 		geometryFileOfAskerName(username);
 	return file ? { ...derived, file } : derived;
@@ -141,6 +142,23 @@ export const geometryColoursOfAskerName = (
 ): Pick<Avatar, 'bg' | 'iconColor'> | undefined => {
 	const named = geometryOfAskerName(askerNameOf(raw));
 	return named ? geometryAvatarColours(named.colour) : undefined;
+};
+
+/**
+ * The stored pick, where it may decide the picture: for a colour + shape
+ * name only a drawing of that shape (the name decides the shape, the pick
+ * only the variant), so no view shows a square for "blau_kreis_4821".
+ */
+export const storedFileFor = (
+	username: string | null | undefined,
+	choice: AvatarChoice | null | undefined
+): string | undefined => {
+	if (choice?.kind !== 'animal') return undefined;
+	const named = geometryOfAskerName(askerNameOf(username));
+	if (!named) return choice.file;
+	return figureStemOfFile(choice.file) === named.figure.stem
+		? choice.file
+		: undefined;
 };
 
 /** The first drawing of the shape a geometry User-ID names; a stored pick refines it. */

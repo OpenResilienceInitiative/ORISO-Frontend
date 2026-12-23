@@ -74,27 +74,36 @@ describe('geometry names (ORISO-Admin#1527: "Blue Circle 482")', () => {
 		}
 	});
 
+	const fixture = (stem: string, colourKey = 'blue') => {
+		const figureOf = GEOMETRY_FIGURES.find((f) => f.stem === stem);
+		const colour = GEOMETRY_COLOURS.find((c) => c.key === colourKey);
+		if (!figureOf || !colour) throw new Error(`fixture ${stem}`);
+		return [colour, figureOf] as const;
+	};
+	const named = (lang: string, stem: string, colourKey?: string) =>
+		geometryPseudonym(
+			lang,
+			...fixture(stem, colourKey)
+		).displayName.replace(/ \d{4}$/, '');
+
 	it('inflects the colour for the shape in German', () => {
-		const names = new Set<string>();
-		for (let i = 0; i < 400; i++)
-			names.add(
-				generateGeometryPseudonym('de').displayName.replace(/ \d+$/, '')
-			);
-		// Kreis is masculine, Raute feminine, Herz neuter.
-		const blue = [...names].filter((name) => name.startsWith('Blau'));
-		for (const name of blue) {
-			if (name.endsWith(' Kreis')) expect(name).toBe('Blauer Kreis');
-			if (name.endsWith(' Raute')) expect(name).toBe('Blaue Raute');
-			if (name.endsWith(' Herz')) expect(name).toBe('Blaues Herz');
-		}
+		expect(named('de', 'circle')).toBe('Blauer Kreis');
+		expect(named('de', 'rhombus')).toBe('Blaue Raute');
+		expect(named('de', 'heart')).toBe('Blaues Herz');
 	});
 
 	it('puts the colour after the shape in French and Spanish', () => {
-		const fr = generateGeometryPseudonym('fr').displayName.split(' ');
-		const frColours = GEOMETRY_COLOURS.flatMap((c) =>
-			Object.values(c.labels.fr ?? {})
-		).map((w) => w.toLowerCase());
-		expect(frColours).toContain(fr[fr.length - 2].toLowerCase());
+		expect(named('fr', 'circle')).toBe('Cercle bleu');
+		expect(named('es', 'circle')).toBe('Círculo azul');
+		expect(named('es', 'drop', 'yellow')).toBe('Gota amarilla');
+	});
+
+	it('spells the French heart "coeur" in the User-ID, and reads it back', () => {
+		const heart = geometryPseudonym('fr', ...fixture('heart', 'red'));
+		expect(heart.usernameWords).toEqual(['rouge', 'coeur']);
+		expect(geometryOfAskerName('rouge_coeur_1234')?.figure.stem).toBe(
+			'heart'
+		);
 	});
 
 	it('writes the English word, never a file stem, in English and Cyrillic User-IDs', () => {

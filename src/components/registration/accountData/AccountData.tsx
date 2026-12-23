@@ -56,6 +56,7 @@ import {
 	askerPictureToStore,
 	newAskerIdentity,
 	nextAskerIdentity,
+	askerPictureCanChange,
 	nextAskerPicture,
 	withTypedAskerName
 } from '../../../utils/askerSetPicture';
@@ -165,11 +166,24 @@ export const AccountData: FC<{
 	   stepper keeps everything typed — identity, username, passwords and the
 	   privacy checkbox. The draft never touches session/localStorage. */
 	const [restoredDraft] = useState(() => getAccountDataDraft());
-	const [identity, setIdentity] = useState<Pseudonym>(() =>
-		restoredDraft?.identity
-			? askerIdentityInSet(restoredDraft.identity, undefined, locale)
-			: newAskerIdentity(locale)
-	);
+	/* A typed User-ID (one that differs from the generated one) is kept, and
+	   the picture follows it again, as it did while typing. */
+	const restoredTyped =
+		restoredDraft?.username &&
+		restoredDraft.username !== restoredDraft.generatedUsername
+			? restoredDraft.username
+			: undefined;
+	const [identity, setIdentity] = useState<Pseudonym>(() => {
+		if (!restoredDraft?.identity) return newAskerIdentity(locale);
+		const restored = askerIdentityInSet(
+			restoredDraft.identity,
+			undefined,
+			locale
+		);
+		return restoredTyped
+			? withTypedAskerName(restored, restoredTyped)
+			: restored;
+	});
 	const [password, setPassword] = useState<string>(
 		restoredDraft?.password ?? ''
 	);
@@ -182,8 +196,9 @@ export const AccountData: FC<{
 	>(restoredDraft?.acceptedConsentBinding ?? null);
 	const [isRepeatPasswordVisible, setIsRepeatPasswordVisible] =
 		useState<boolean>(false);
-	/* A draft from another set may have been renamed above (geometry names
-	   colour + shape, ORISO-Admin#1527): its User-IDs belong to the old name. */
+	/* A draft rolled under animals is renamed above once the set is
+	   geometry (colour + shape, ORISO-Admin#1527): its generated User-ID
+	   belongs to the old name. A typed User-ID stays. */
 	const [draftNameKept] = useState(
 		() =>
 			Boolean(restoredDraft) &&
@@ -196,7 +211,8 @@ export const AccountData: FC<{
 			toRegistrationUsername(identity)
 	);
 	const [typedUsername, setUsername] = useState<string>(
-		(draftNameKept ? restoredDraft?.username : undefined) ??
+		restoredTyped ??
+			(draftNameKept ? restoredDraft?.username : undefined) ??
 			generatedUsername
 	);
 	const currentUsername = useRef(typedUsername);
@@ -737,11 +753,13 @@ export const AccountData: FC<{
 						onClick={suggestPassword}
 					/>
 				)}
-				<IdentitySuggestButton
-					icon={genAvatarIcon}
-					label={t('registration.account.suggest.avatar')}
-					onClick={suggestAvatar}
-				/>
+				{askerPictureCanChange(identity.avatar) && (
+					<IdentitySuggestButton
+						icon={genAvatarIcon}
+						label={t('registration.account.suggest.avatar')}
+						onClick={suggestAvatar}
+					/>
+				)}
 				{showPasswordFields && (
 					<IdentitySuggestButton
 						icon={genDiceIcon}

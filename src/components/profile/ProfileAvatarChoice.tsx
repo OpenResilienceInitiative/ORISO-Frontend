@@ -1,3 +1,7 @@
+import {
+	geometryFilesOfFigure,
+	geometryOfAskerName
+} from '../../utils/anonName/setNames';
 import * as React from 'react';
 import { useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -11,7 +15,7 @@ import {
 } from '../../globalState';
 import { useUserMutate } from '../../hooks/useUserMutate';
 import { useOwnAvatarUserId } from '../../hooks/useOwnAvatarUserId';
-import { askerAvatarOf } from '../../utils/askerName';
+import { askerAvatarOf, askerNameOf } from '../../utils/askerName';
 import {
 	avatarIdOfFile,
 	chosenAvatarOf,
@@ -76,6 +80,12 @@ export const ProfileAvatarChoice = ({
 	// they have now is still offered.
 	const askerSet = activeAskerAvatarSet();
 	const offersAskerDefault = askerSet === 'animals' || choice === null;
+	// A colour + shape name decides the shape: only its drawings are offered,
+	// since a stored drawing of another shape would not show (askerAvatarOf).
+	const namedFigure = geometryOfAskerName(askerNameOf(ownUsername))?.figure;
+	const askerFilesToPick = namedFigure
+		? geometryFilesOfFigure(namedFigure.stem)
+		: avatarFilesOfSet(askerSet);
 	let saved: string | null = null;
 	if (isConsultant) {
 		const counsellorChoice = counsellorChoiceOf(choice, counsellorSet);
@@ -129,7 +139,7 @@ export const ProfileAvatarChoice = ({
 				files={
 					isConsultant
 						? counsellorMotifFilesOf(counsellorSet)
-						: avatarFilesOfSet(askerSet)
+						: askerFilesToPick
 				}
 				value={pending !== undefined ? pending : saved}
 				onChange={choose}

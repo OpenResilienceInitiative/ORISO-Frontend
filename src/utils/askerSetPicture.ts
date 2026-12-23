@@ -93,12 +93,11 @@ export const askerIdentityInSet = (
 	set: AskerAvatarSetId = activeAskerAvatarSet(),
 	lang = 'de'
 ): Pseudonym => {
-	// The name belongs to the set: a colour + shape name only under geometry.
-	if (set === 'geometry')
-		return isGeometryNamed(identity)
-			? identity
-			: generateGeometryPseudonym(lang);
-	if (isGeometryNamed(identity)) return newAskerIdentity(lang, set);
+	// A colour + shape name is never taken back: every view draws it under
+	// any set, and sign-in or a remount drops the tenant for a moment, which
+	// reads as animals. Under geometry an animal name becomes colour + shape.
+	if (isGeometryNamed(identity)) return identity;
+	if (set === 'geometry') return generateGeometryPseudonym(lang);
 	if (
 		set !== 'animals' ||
 		avatarSetOfFile(identity.avatar.file) === 'animals'
@@ -136,6 +135,20 @@ export const nextAskerPicture = (
 	return others.length
 		? { ...recoloured, file: randomOf(others) }
 		: recoloured;
+};
+
+/**
+ * Whether "Avatar" can show another picture. Under geometry it changes only
+ * the variant, and some shapes (arch, heart, polygon, rectangle) have one
+ * drawing; there the button is not offered.
+ */
+export const askerPictureCanChange = (
+	avatar: Avatar,
+	set: AskerAvatarSetId = activeAskerAvatarSet()
+): boolean => {
+	if (set !== 'geometry') return true;
+	const stem = figureStemOfFile(avatar.file);
+	return stem ? geometryFilesOfFigure(stem).length > 1 : true;
 };
 
 /**

@@ -259,6 +259,41 @@ describe('LiveChatEntryRoom — the admin-chosen avatar set', () => {
 		expect(pictures()).toStrictEqual(before);
 	});
 
+	it('keeps names renamed to geometry after the tenant resolved, through a fallback', async () => {
+		const tenant = (set: 'animals' | 'geometry') => ({
+			tenant: { id: 1, theming: { avatarSetAskers: set } } as never,
+			setTenant: vi.fn(),
+			updateTenantSettings: vi.fn()
+		});
+		const show = async (set: 'animals' | 'geometry') => {
+			setActiveAvatarSets(
+				set === 'geometry' ? { avatarSetAskers: 'geometry' } : undefined
+			);
+			view.rerender(
+				<TenantContext.Provider value={tenant(set)}>
+					{room()}
+				</TenantContext.Provider>
+			);
+			await flush();
+		};
+		const view = render(
+			<TenantContext.Provider value={tenant('animals')}>
+				{room()}
+			</TenantContext.Provider>
+		);
+		await flush();
+		await show('geometry');
+		const renamed = pictures();
+		await show('animals');
+		expect(pictures()).toStrictEqual(renamed);
+		await show('geometry');
+		expect(pictures()).toStrictEqual(renamed);
+		await join();
+		expect(
+			geometryOfAskerName(redeem.mock.calls[0][0] as string)?.figure.stem
+		).toBe(renamed[0].replace(/^geometry-(.+)-\d+\.svg$/, '$1'));
+	});
+
 	it('lets the guest into the queue when the picture cannot be saved', async () => {
 		setActiveAvatarSets({ avatarSetAskers: 'persons' });
 		vi.mocked(apiPatchUserData).mockImplementation((data) =>
