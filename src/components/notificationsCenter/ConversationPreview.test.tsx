@@ -2010,6 +2010,24 @@ describe('ConversationPreview (#1824): writable through the chat rows and compos
 			).toBeNull();
 		});
 
+		// Frank, 23 Dec 2026: nobody reads an answer to an expired guest.
+		it('guestExpired: says the guest access has expired, offers no composer and no "open to reply"', () => {
+			conversation();
+			const { container } = open({
+				access: { capabilities: readOnly('guestExpired') }
+			});
+			expect(
+				screen.getByText('temporaryAccount.expiredNotice')
+			).toBeTruthy();
+			expect(screen.queryByTestId('chat-composer')).toBeNull();
+			expect(
+				container.querySelector('.messageItem__kebabButton')
+			).toBeNull();
+			expect(
+				screen.queryByRole('button', { name: t('openToReply') })
+			).toBeNull();
+		});
+
 		it.each(['supervisor', 'teamClosed', 'notJoined', 'coAccess'] as const)(
 			'%s: no "open to reply" promise',
 			(reason) => {

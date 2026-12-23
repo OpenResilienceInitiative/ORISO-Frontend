@@ -1,4 +1,5 @@
 import { ExtendedSessionInterface } from '../../globalState/helpers/stateHelpers';
+import { isGuestAccessExpired } from '../sessionDeletion/pendingDeletion';
 import { isReadOnlyLiveChatStatus } from '../sessionsList/finishedLiveChat';
 
 /**
@@ -28,6 +29,7 @@ export type PreviewReadOnlyReason =
 	| 'consentGate'
 	| 'teamClosed'
 	| 'liveChatEnded'
+	| 'guestExpired'
 	| 'threadsDisabled';
 
 export interface PreviewCapabilities {
@@ -195,6 +197,12 @@ export const resolvePreviewCapabilities = ({
 			return readOnly('archived');
 		}
 		return writable({});
+	}
+
+	// The direct-link guest is gone and reads no answer (Frank, 23 Dec 2026).
+	// Before the archive, which would offer to re-open and reply.
+	if (isGuestAccessExpired(session)) {
+		return readOnly('guestExpired');
 	}
 
 	// An ended or archived live chat (status 3 or 4, also after a restore)

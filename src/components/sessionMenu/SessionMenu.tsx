@@ -434,10 +434,12 @@ export const SessionMenu = (props: SessionMenuProps) => {
 		isGroup: Boolean(activeSession.isGroup),
 		isSupervisor: Boolean(props.isSupervisor)
 	});
+	// Frank, 23 Dec 2026: nobody is left to answer once the guest access expired.
+	const isGuestExpired = isGuestAccessExpired(activeSession);
 	// FE#2251: in a live chat only when the counselling centre switched it on.
 	const recommendAllowedInModality = useRecommendAllowedInModality();
 	const showRecommendFurtherCounselling =
-		showRequestAdvice && recommendAllowedInModality;
+		showRequestAdvice && recommendAllowedInModality && !isGuestExpired;
 	const [recommendDialogOpen, setRecommendDialogOpen] = useState(false);
 	const [recommendationStatus, setRecommendationStatus] = useState<
 		'idle' | 'sent' | 'announced'
@@ -933,8 +935,6 @@ export const SessionMenu = (props: SessionMenuProps) => {
 	// Frank, 11 Dec 2026: an ended or archived live chat is read-only; no
 	// call goes into it (side rooms have their own controls).
 	const isEndedLiveChat = isReadOnlyLiveChat(activeSession);
-	// Frank, 23 Dec 2026: nobody is left to answer once the guest access expired.
-	const isGuestExpired = isGuestAccessExpired(activeSession);
 	// FE#2974: neither into a chat that waits for its deletion.
 	const hasVideoCallFeatures = () =>
 		!isRejectedCase &&
@@ -2114,7 +2114,7 @@ export const SessionMenu = (props: SessionMenuProps) => {
 						)}
 				</output>
 			)}
-			{recommendDialogOpen && (
+			{recommendDialogOpen && !isGuestExpired && (
 				<RecommendFurtherCounsellingDialog
 					open
 					sessionId={activeSession.item.id}

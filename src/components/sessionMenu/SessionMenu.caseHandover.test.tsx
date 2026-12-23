@@ -216,6 +216,21 @@ describe('SessionMenu — Beratung übergeben (#2250)', () => {
 		expect(items[recommendAt + 1]).toContain(HANDOVER);
 	});
 
+	// Frank, 23 Dec 2026: the recommendation is a card nobody would read; the
+	// colleagues stay reachable.
+	it('stays for an expired direct-link guest, without "Weitere Beratung empfehlen"', () => {
+		renderMenu({
+			user: counsellor,
+			activeSession: {
+				...oneOnOne(sessionItem(1)),
+				user: { deleted: true, temporaryAccount: { deleted: true } }
+			}
+		});
+		const items = menuItems();
+		expect(items.some((text) => text.includes(HANDOVER))).toBe(true);
+		expect(items.some((text) => text.includes(RECOMMEND))).toBe(false);
+	});
+
 	it('sits in the "Kolleg:innen einbeziehen" section, visible without a fold (Variant A)', () => {
 		renderMenu({
 			user: counsellor,
