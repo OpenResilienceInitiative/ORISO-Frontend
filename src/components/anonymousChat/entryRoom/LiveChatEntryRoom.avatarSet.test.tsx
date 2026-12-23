@@ -6,7 +6,8 @@ import {
 	cleanup,
 	fireEvent,
 	render,
-	screen
+	screen,
+	within
 } from '@testing-library/react';
 import {
 	afterEach,
@@ -283,15 +284,18 @@ describe('LiveChatEntryRoom — the admin-chosen avatar set', () => {
 		);
 		await flush();
 		await show('geometry');
+		// The User-ID each card shows, e.g. "blau_kreis_4821": the card's
+		// text without its (mocked) picture.
 		const offers = () =>
-			screen
-				.getAllByRole('radio')
-				.map((radio) => radio.textContent ?? '');
+			screen.getAllByRole('radio').map((radio) => {
+				const picture =
+					within(radio).getByTestId('guest-picture').textContent ??
+					'';
+				return (radio.textContent ?? '').replace(picture, '').trim();
+			});
 		const renamed = pictures();
 		const renamedIds = offers();
-		expect(
-			renamedIds.every((text) => /[a-z]+_[a-z_]+_\d{4}/.test(text))
-		).toBe(true);
+		expect(renamedIds.every((id) => geometryOfAskerName(id))).toBe(true);
 		await show('animals');
 		expect(pictures()).toStrictEqual(renamed);
 		expect(offers()).toStrictEqual(renamedIds);
@@ -303,7 +307,7 @@ describe('LiveChatEntryRoom — the admin-chosen avatar set', () => {
 		await join();
 		const login = redeem.mock.calls[0][0] as string;
 		expect(geometryOfAskerName(login)).toBeDefined();
-		expect(renamedIds[1]).toContain(login);
+		expect(login).toBe(renamedIds[1]);
 	});
 
 	it('lets the guest into the queue when the picture cannot be saved', async () => {
