@@ -9872,5 +9872,29 @@
 		"nextDay": "{{end}} (the next day)",
 		"confirm": "The appointment ends the next day. Is that right?",
 		"confirmYes": "Yes, that is right"
+	},
+	"aiImageConsent": {
+		"menu": "Consents",
+		"dialog": {
+			"title": "AI image check in this conversation",
+			"notice": "Before they are shown, pictures are checked automatically by an AI (Mistral, EU, nothing stored).",
+			"details": "This way nobody sees disturbing pictures by surprise. You agree once for this conversation and can withdraw your consent at any time in the menu under \"Consents\".",
+			"confirm": "Agree and send"
+		},
+		"consents": {
+			"title": "Consents",
+			"description": "Your consents for this conversation.",
+			"aiImageCheck": "AI image check",
+			"loading": "Loading …",
+			"loadFailed": "Could not be loaded. Please open your consents again later.",
+			"given": "Given",
+			"givenOn": "Given on {{date}}",
+			"revokedOn": "Withdrawn on {{date}}",
+			"notGiven": "Not given"
+		},
+		"error": {
+			"title": "Consent not saved",
+			"text": "Please try again."
+		}
 	}
 }

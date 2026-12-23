@@ -112,6 +112,9 @@ import { useSearchParam } from '../../hooks/useSearchParams';
 import { useTranslation } from 'react-i18next';
 import { ReactComponent as CreateAppointmentIcon } from '../../resources/img/icons/calendar-plus.svg';
 import { ReactComponent as KeepAccountIcon } from '../../resources/img/icons/add-shield.svg';
+import { ReactComponent as AiImageConsentIcon } from '../../resources/img/icons/ai-image-check.svg';
+import { hasMediaAiScanFeature } from '../../utils/mediaUploadHelpers';
+import { useAiImageConsentsMenuEntry } from '../aiImageConsent/useAiImageConsentsMenuEntry';
 import { useKeepAccountDialog } from '../temporaryAccount/KeepAccountEntry';
 import { ReactComponent as SendNewLinkIcon } from '../../resources/img/icons/url.svg';
 import { LegalLinksContext } from '../../globalState/provider/LegalLinksProvider';
@@ -369,6 +372,21 @@ export const SessionMenu = (props: SessionMenuProps) => {
 	const [notifConfigOpen, setNotifConfigOpen] = useState(false);
 	/* UserService#1662: a guest without an account can keep it from here. */
 	const keepAccount = useKeepAccountDialog();
+	/* #2976: "Einwilligungen" holds the AI image check consent of this
+	   room; offered only where the check is on for its chat type. */
+	const aiImageConsents = useAiImageConsentsMenuEntry(
+		activeSession.item?.matrixRoomId ?? undefined,
+		hasMediaAiScanFeature(
+			effectiveFeatures,
+			props.isSupervisor
+				? 'supervision'
+				: activeSession.isGroup
+					? 'group'
+					: getModality(activeSession) === Modality.LIVE_CHAT
+						? 'anonymous'
+						: 'oneOnOne'
+		)
+	);
 	const { settings: notifSettings, updateSettings: updateNotifSettings } =
 		useNotificationSettings();
 	const appConfig = useAppConfig();
@@ -1503,6 +1521,27 @@ export const SessionMenu = (props: SessionMenuProps) => {
 									</button>
 								)}
 
+								{aiImageConsents.available && (
+									<button
+										type="button"
+										className="sessionMenu__item chatMenuDropdown__item"
+										onClick={() => {
+											closeMenu();
+											aiImageConsents.openDialog();
+										}}
+										data-cy="session-menu-consents"
+									>
+										<SessionMenuItemContent
+											icon={
+												<AiImageConsentIcon data-icon-id="ui-icon:ai-image-check:base" />
+											}
+											title={translate(
+												'aiImageConsent.menu'
+											)}
+										/>
+									</button>
+								)}
+
 								{props.onSendNewLink && (
 									<button
 										type="button"
@@ -1896,6 +1935,7 @@ export const SessionMenu = (props: SessionMenuProps) => {
 				/>
 			)}
 			{keepAccount.dialog}
+			{aiImageConsents.dialog}
 			<NotificationConfigDialog
 				open={notifConfigOpen}
 				config={notifSettings.notificationConfig}

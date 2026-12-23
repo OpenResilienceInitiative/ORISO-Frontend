@@ -9948,5 +9948,29 @@
 		"nextDay": "{{end}} (le lendemain)",
 		"confirm": "Le rendez-vous se termine le lendemain. Est-ce correct ?",
 		"confirmYes": "Oui, c’est correct"
+	},
+	"aiImageConsent": {
+		"menu": "Consentements",
+		"dialog": {
+			"title": "Vérification des images par IA dans cette conversation",
+			"notice": "Avant d’être affichées, les images sont vérifiées automatiquement par une IA (Mistral, UE, sans conservation).",
+			"details": "Ainsi, personne ne voit d’images choquantes sans s’y attendre. Vous donnez votre accord une fois pour cette conversation et pouvez le retirer à tout moment dans le menu, sous « Consentements ».",
+			"confirm": "Accepter et envoyer"
+		},
+		"consents": {
+			"title": "Consentements",
+			"description": "Vos consentements pour cette conversation.",
+			"aiImageCheck": "Vérification des images par IA",
+			"loading": "Chargement …",
+			"loadFailed": "Chargement impossible. Veuillez rouvrir vos consentements plus tard.",
+			"given": "Donné",
+			"givenOn": "Donné le {{date}}",
+			"revokedOn": "Retiré le {{date}}",
+			"notGiven": "Non donné"
+		},
+		"error": {
+			"title": "Consentement non enregistré",
+			"text": "Veuillez réessayer."
+		}
 	}
 }

@@ -9941,5 +9941,29 @@
 		"nextDay": "{{end}} (am nächsten Tag)",
 		"confirm": "Der Termin endet am nächsten Tag. Stimmt das?",
 		"confirmYes": "Ja, stimmt"
+	},
+	"aiImageConsent": {
+		"menu": "Einwilligungen",
+		"dialog": {
+			"title": "KI-Bildprüfung in diesem Gespräch",
+			"notice": "Bilder werden vor dem Anzeigen automatisch von einer KI (Mistral, EU, ohne Speicherung) geprüft.",
+			"details": "So bekommt niemand ungewollt verstörende Bilder zu sehen. Sie stimmen einmal für dieses Gespräch zu und können die Einwilligung jederzeit im Menü unter „Einwilligungen“ widerrufen.",
+			"confirm": "Zustimmen und senden"
+		},
+		"consents": {
+			"title": "Einwilligungen",
+			"description": "Ihre Einwilligungen für dieses Gespräch.",
+			"aiImageCheck": "KI-Bildprüfung",
+			"loading": "Wird geladen …",
+			"loadFailed": "Konnte nicht geladen werden. Bitte öffnen Sie die Einwilligungen später noch einmal.",
+			"given": "Erteilt",
+			"givenOn": "Erteilt am {{date}}",
+			"revokedOn": "Widerrufen am {{date}}",
+			"notGiven": "Nicht erteilt"
+		},
+		"error": {
+			"title": "Einwilligung nicht gespeichert",
+			"text": "Bitte versuchen Sie es noch einmal."
+		}
 	}
 }
