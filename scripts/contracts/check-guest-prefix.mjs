@@ -26,7 +26,9 @@ export const PREFIX_PATTERNS = [
 	new RegExp(String.raw`(['"\`])${PREFIX}\1`, 'i'),
 	// #3081: guests hold the normal role `user`; the retired role is never granted.
 	/\bANONYMOUS_DEFAULT\b/,
-	/userRoles.*includes\(\s*['"`]ANONYMOUS['"`]/i
+	/userRoles.*includes\(\s*['"`]ANONYMOUS['"`]/i,
+	// The same call chain over several lines, but not a neighbouring expression.
+	/userRoles\s*(?:(?:\|\||\?\?)\s*\[\s*\])?[\s)]*\??\.\s*includes\(\s*['"`]ANONYMOUS['"`]/i
 ];
 
 const SOURCE_FILE = /\.(?:[cm]?[jt]sx?)$/;
@@ -40,15 +42,25 @@ const EXCLUDED_DIR = new Set([
 
 const isCommentLine = (line) => /^\s*(?:\/\/|\/\*|\*)/.test(line);
 
-export const findPrefixChecks = (source) =>
-	source
-		.split('\n')
-		.map((text, index) => ({ line: index + 1, text }))
-		.filter(
-			({ text }) =>
-				!isCommentLine(text) &&
-				PREFIX_PATTERNS.some((pattern) => pattern.test(text))
-		);
+/** Matches over the whole source, because Prettier breaks long calls into
+ *  several lines. Reports each line on which a match starts once. */
+export const findPrefixChecks = (source) => {
+	const lines = source.split('\n');
+	const code = lines
+		.map((text) => (isCommentLine(text) ? '' : text))
+		.join('\n');
+	const hits = new Set();
+	for (const pattern of PREFIX_PATTERNS) {
+		for (const match of code.matchAll(
+			new RegExp(pattern.source, `${pattern.flags}g`)
+		)) {
+			hits.add(code.slice(0, match.index).split('\n').length);
+		}
+	}
+	return [...hits]
+		.sort((a, b) => a - b)
+		.map((line) => ({ line, text: lines[line - 1] }));
+};
 
 export const readAllowlist = (file) => {
 	const entries = new Map();

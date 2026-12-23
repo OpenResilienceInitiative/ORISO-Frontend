@@ -16,9 +16,29 @@ test('flags every way the old code detected guests by name or role', () => {
 		'const re = new RegExp("^anon_");',
 		'if (user.username.includes(`anon_`)) {}',
 		'hasUserAuthority(AUTHORITIES.ANONYMOUS_DEFAULT, userData)',
-		"(userData?.userRoles || []).includes('ANONYMOUS')"
+		"(userData?.userRoles || []).includes('ANONYMOUS')",
+		"userRoles.map((r) => { return r.trim(); }).includes('ANONYMOUS')"
 	]) {
 		assert.equal(findPrefixChecks(line).length, 1, line);
+	}
+});
+
+test('flags checks that Prettier broke into several lines', () => {
+	for (const source of [
+		"const guest = userData.userRoles.includes(\n\t'ANONYMOUS'\n);",
+		"const guest = (userData?.userRoles || [])\n\t// legacy\n\t.includes('ANONYMOUS');"
+	]) {
+		assert.deepEqual(
+			findPrefixChecks(`const a = 1;\n${source}`).map(({ line }) => line),
+			[2],
+			source
+		);
+	}
+	for (const source of [
+		"const roles = user.userRoles;\nconst guest = types.includes('ANONYMOUS');",
+		"<X\n\tuserRoles={roles}\n\tlive={types.includes('ANONYMOUS')}\n/>"
+	]) {
+		assert.deepEqual(findPrefixChecks(source), [], source);
 	}
 });
 
