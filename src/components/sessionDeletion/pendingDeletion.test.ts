@@ -19,12 +19,53 @@ describe('pendingDeletionOf', () => {
 		expect(
 			pendingDeletionOf({ item: {}, user: { deleted: true } })
 		).toEqual({ kind: 'account', dueAt: null });
+	});
+
+	// The account deletion takes every chat after its own window, a
+	// chat already waiting for its own deletion included.
+	it('never promises the later date of a chat deletion once the account is deleted', () => {
 		expect(
 			pendingDeletionOf({
 				item: { deletionDueAt: '2026-12-25T09:00:00Z' },
 				user: { deleted: true }
 			})
-		).toEqual({ kind: 'account', dueAt: '2026-12-25T09:00:00Z' });
+		).toEqual({ kind: 'account', dueAt: null });
+		expect(
+			pendingDeletionOf({
+				item: {
+					deletionDueAt: '2026-12-25T09:00:00Z',
+					liveChatDeletionDate: '2026-12-13T09:00:00Z'
+				},
+				user: { deleted: true, temporaryAccount: null }
+			})
+		).toEqual({ kind: 'account', dueAt: '2026-12-13T09:00:00Z' });
+	});
+
+	it('is nothing for an expired direct-link guest, whose chat stays (ADR-029 §5)', () => {
+		expect(
+			pendingDeletionOf({
+				item: { deletionDueAt: null },
+				user: { deleted: true, temporaryAccount: { deleted: true } }
+			})
+		).toBeNull();
+	});
+
+	it('is still the chat deletion when an expired guest had deleted the chat', () => {
+		expect(
+			pendingDeletionOf({
+				item: { deletionDueAt: '2026-12-25T09:00:00Z' },
+				user: { deleted: true, temporaryAccount: { deleted: true } }
+			})
+		).toEqual({ kind: 'chat', dueAt: '2026-12-25T09:00:00Z' });
+	});
+
+	it('is the account deletion of a guest whose temporary account still ran', () => {
+		expect(
+			pendingDeletionOf({
+				item: {},
+				user: { deleted: true, temporaryAccount: { deleted: false } }
+			})
+		).toEqual({ kind: 'account', dueAt: null });
 	});
 
 	it('uses the live-chat clean-up date for a deleted live-chat guest', () => {

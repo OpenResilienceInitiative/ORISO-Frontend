@@ -4,6 +4,10 @@
  * their whole account (`SessionUserDTO.isDeleted`). During that window the
  * counsellor keeps reading it, nobody writes, and only the advice seeker can
  * undo a chat deletion.
+ *
+ * An expired direct-link guest also arrives as deleted
+ * (`TemporaryAccountDTO.deleted`), but only the guest's account is gone: the
+ * chat stays with the counsellor (ADR-029 §5), so nothing is pending there.
  */
 export type PendingDeletionKind = 'chat' | 'account';
 
@@ -20,7 +24,10 @@ interface SessionLike {
 		deletionRequestedBy?: string | null;
 		liveChatDeletionDate?: string | null;
 	} | null;
-	user?: { deleted?: boolean } | null;
+	user?: {
+		deleted?: boolean;
+		temporaryAccount?: { deleted?: boolean } | null;
+	} | null;
 }
 
 /** The pending deletion of a 1:1 chat, or null when nothing is pending. */
@@ -29,11 +36,14 @@ export const pendingDeletionOf = (
 ): PendingDeletion | null => {
 	if (!session || session.isGroup) return null;
 	const dueAt = session.item?.deletionDueAt || null;
-	if (session.user?.deleted === true) {
+	const isExpiredGuest = session.user?.temporaryAccount?.deleted === true;
+	if (session.user?.deleted === true && !isExpiredGuest) {
+		// The account deletion takes all chats after its own window, whatever
+		// date a chat deletion had set, and the server does not send that end.
 		// A deleted live-chat guest: the live-chat clean-up date is the end.
 		return {
 			kind: 'account',
-			dueAt: dueAt || session.item?.liveChatDeletionDate || null
+			dueAt: session.item?.liveChatDeletionDate || null
 		};
 	}
 	if (dueAt) return { kind: 'chat', dueAt };

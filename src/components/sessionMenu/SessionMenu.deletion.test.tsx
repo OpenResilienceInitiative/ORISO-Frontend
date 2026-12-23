@@ -237,6 +237,27 @@ describe('SessionMenu while a deletion is pending (FE#2974)', () => {
 		);
 	});
 
+	it('keeps archive and restore for an expired direct-link guest, whose chat stays (ADR-029 §5)', () => {
+		const expiredGuest = {
+			...baseSession,
+			user: {
+				...baseSession.user,
+				deleted: true,
+				temporaryAccount: { deleted: true }
+			}
+		};
+		render(<Menu session={expiredGuest} />);
+		expect(entry('chatFlyout.archive')).toBeTruthy();
+		cleanup();
+		render(
+			<Menu
+				session={expiredGuest}
+				route="/sessions/consultant/sessionView?sessionListTab=archive"
+			/>
+		);
+		expect(entry('chatFlyout.dearchive')).toBeTruthy();
+	});
+
 	it.each([
 		[
 			'SESSION_DELETION_PENDING',

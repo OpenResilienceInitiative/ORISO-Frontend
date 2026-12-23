@@ -229,6 +229,34 @@ describe('SessionItemComponent — pending deletion (FE#2974)', () => {
 		expect(screen.queryByTestId('composer')).toBeNull();
 	});
 
+	it('names no date of the chat deletion once the account is deleted too', async () => {
+		renderSession(
+			withDeletion(
+				{ status: 4, deletionDueAt: '2026-12-25T09:00:00Z' },
+				{ deleted: true }
+			)
+		);
+
+		const notice = await screen.findByTestId('pending-deletion-notice');
+		expect(notice.textContent).toContain(
+			'sessionDeletion.counsellor.readableForNow'
+		);
+		expect(notice.textContent).not.toContain('25.12.2026');
+	});
+
+	it('announces no deletion for an expired direct-link guest, whose chat stays (ADR-029 §5)', async () => {
+		renderSession(
+			withDeletion(
+				{},
+				{ deleted: true, temporaryAccount: { deleted: true } }
+			)
+		);
+
+		expect(await screen.findByTestId('composer')).toBeTruthy();
+		expect(screen.queryByTestId('pending-deletion-notice')).toBeNull();
+		expect(screen.queryByTestId('deletion-locked-notice')).toBeNull();
+	});
+
 	it('keeps the composer when nothing is being deleted', async () => {
 		renderSession();
 
