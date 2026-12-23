@@ -195,6 +195,22 @@ describe('animation playback policy', () => {
 		]);
 	});
 
+	it('themes every player through useThemedLottie', () => {
+		// Both lottie-react importers above once carried their own palette
+		// subscription and recolouring (#2976). The hook is the one place that
+		// rewrites Lottie colours; the players only decide playback.
+		const hits = scriptFilesUnder('src').filter(
+			(file) =>
+				!/\.test\.tsx?$/.test(file) &&
+				!file.endsWith('lottieColorUtils.ts') &&
+				readFileSync(file, 'utf8').includes('recolorLottieAccent')
+		);
+
+		expect(hits).toEqual([
+			'src/components/animatedIllustration/useThemedLottie.ts'
+		]);
+	});
+
 	it('pins one speed and no looping for the whole product', () => {
 		expect(ANIMATION_SPEED).toBe(0.5);
 		expect(ANIMATION_LOOPS).toBe(false);

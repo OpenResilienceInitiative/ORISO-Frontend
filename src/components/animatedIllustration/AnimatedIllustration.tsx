@@ -1,23 +1,12 @@
 import * as React from 'react';
-import {
-	useEffect,
-	useMemo,
-	useRef,
-	useState,
-	useSyncExternalStore
-} from 'react';
-import useMediaQuery from '@mui/material/useMediaQuery';
+import { useEffect, useRef, useState } from 'react';
 import clsx from 'clsx';
 import Lottie, { LottieRefCurrentProps } from 'lottie-react';
-import {
-	readCssColor,
-	recolorLottieAccent
-} from '../emptyState/lottieColorUtils';
 import { ReactComponent as CheckFallback } from '../../resources/img/illustrations/check.svg';
 import { ReactComponent as EmailSentFallback } from '../../resources/img/illustrations/envelope-check.svg';
 import checkAnimation from '../../resources/animations/success/check.json';
 import emailSentAnimation from '../../resources/animations/success/email-sent.json';
-import { THEME_APPLIED_EVENT } from '../../utils/theme/themeEvents';
+import { useThemedLottie } from './useThemedLottie';
 import './animatedIllustration.styles.scss';
 
 /**
@@ -33,11 +22,6 @@ const SUCCESS_ACCENT_VAR = '--oriso-lottie-success-accent-color';
 const SUCCESS_BASE_VAR = '--oriso-lottie-success-base-color';
 const DEFAULT_ACCENT_COLOR = '#a5000a';
 const DEFAULT_BASE_COLOR = '#444748';
-
-const subscribeToPalette = (refresh: () => void) => {
-	window.addEventListener(THEME_APPLIED_EVENT, refresh);
-	return () => window.removeEventListener(THEME_APPLIED_EVENT, refresh);
-};
 
 /**
  * The Overlay renders its illustration through an SVG component signature, so
@@ -72,19 +56,20 @@ export const AnimatedIllustration = ({
 }: AnimatedIllustrationProps) => {
 	// Matches the reduced-motion treatment the registration flow already uses:
 	// the illustration still reads, it just does not move.
-	const reduceMotion = useMediaQuery('(prefers-reduced-motion: reduce)');
+	const {
+		accentColor,
+		animationData: themedAnimationData,
+		baseColor,
+		reduceMotion
+	} = useThemedLottie({
+		accentColorVar,
+		animationData,
+		baseColorVar,
+		fallbackAccentColor: DEFAULT_ACCENT_COLOR,
+		fallbackBaseColor: DEFAULT_BASE_COLOR
+	});
 	const lottieRef = useRef<LottieRefCurrentProps | null>(null);
 	const [isComplete, setIsComplete] = useState(false);
-	const [accentColor, baseColor] = useSyncExternalStore(
-		subscribeToPalette,
-		() =>
-			`${readCssColor(accentColorVar, DEFAULT_ACCENT_COLOR)} ${readCssColor(baseColorVar, DEFAULT_BASE_COLOR)}`,
-		() => `${DEFAULT_ACCENT_COLOR} ${DEFAULT_BASE_COLOR}`
-	).split(' ');
-	const themedAnimationData = useMemo(
-		() => recolorLottieAccent(animationData, accentColor, baseColor),
-		[accentColor, animationData, baseColor]
-	);
 
 	useEffect(() => {
 		setIsComplete(false);
