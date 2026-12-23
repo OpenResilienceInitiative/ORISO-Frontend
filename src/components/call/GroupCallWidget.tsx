@@ -913,7 +913,6 @@ export const GroupCallWidget: React.FC = () => {
 		});
 	};
 
-	// Subscribe to CallManager
 	useEffect(() => {
 		const unsubscribe = callManager.subscribe((newCallData) => {
 			setCallData(newCallData);

@@ -1338,7 +1338,6 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 					if (cancelled) {
 						return;
 					}
-					// console.error('Failed to check supervisor status:', error);
 					setIsSupervisor(false);
 					setSupervisionRoomLookup({
 						sessionId: lookupSessionId,

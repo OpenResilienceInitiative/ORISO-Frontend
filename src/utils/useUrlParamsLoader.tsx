@@ -285,7 +285,7 @@ export default function useUrlParamsLoader(handleBadRequest?: () => void) {
 				setLegallyBlockedAgency(blockedAgency);
 				setLoaded(true);
 			} catch (error) {
-				// console.log(error);
+				// Not reported: the failure is ignored here.
 			}
 		})();
 	}, [

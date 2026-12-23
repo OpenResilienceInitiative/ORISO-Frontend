@@ -342,7 +342,6 @@ export class MatrixClientService {
 				if (!isCurrent()) return;
 
 				if (state === 'PREPARED') {
-					// console.log('✅ Matrix client SYNCED and READY for real-time events!');
 					this.initializeDependentServices(client);
 				}
 
@@ -750,7 +749,6 @@ export class MatrixClientService {
 		await waitForJoinedRoom(client, roomId, this.sendRoomWaitOptions);
 	}
 
-	// Send message to a room
 	public async sendMessage(
 		roomId: string,
 		message: string,
@@ -1166,7 +1164,6 @@ export class MatrixClientService {
 		return this.client.getRooms();
 	}
 
-	// Get room by ID
 	public getRoom(roomId: string): Room | null {
 		if (!this.client) {
 			return null;
@@ -1217,7 +1214,6 @@ export class MatrixClientService {
 		}
 	}
 
-	// Get room messages
 	public getRoomMessages(roomId: string, limit: number = 50): MatrixEvent[] {
 		if (!this.client) {
 			return [];
@@ -1231,7 +1227,6 @@ export class MatrixClientService {
 		return room.timeline.slice(-limit);
 	}
 
-	// Logout
 	public async logout(): Promise<void> {
 		const client = this.client;
 		this.stopAndCleanup();

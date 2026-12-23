@@ -39,8 +39,6 @@ export const MatrixCallView: React.FC<MatrixCallViewProps> = ({
 		const urlParams = new URLSearchParams(window.location.search);
 		const isAnswering = urlParams.get('answer') === 'true';
 
-		// console.log('🔥 MatrixCallView INIT - Room:', roomId, '| Answer mode:', isAnswering);
-
 		if (!matrixClientService) {
 			setError('Matrix client not available');
 			return;
@@ -66,12 +64,8 @@ export const MatrixCallView: React.FC<MatrixCallViewProps> = ({
 				call.state === 'ringing'
 		) as MatrixCall | undefined;
 
-		// console.log('🔥 Incoming call exists?', !!incomingCall);
-		// console.log('🔥 Is answering mode?', isAnswering);
-
 		if (isAnswering && incomingCall) {
 			// ANSWER MODE: Answer the existing call
-			// console.log('✅ ANSWERING incoming call');
 			setActiveCall(incomingCall);
 
 			matrixCallService
@@ -82,7 +76,6 @@ export const MatrixCallView: React.FC<MatrixCallViewProps> = ({
 					remoteVideoRef.current || undefined
 				)
 				.catch((err) => {
-					// console.error('❌ Failed to answer:', err);
 					setError(err.message);
 				});
 		} else {
@@ -94,7 +87,6 @@ export const MatrixCallView: React.FC<MatrixCallViewProps> = ({
 
 		// Cleanup on unmount
 		return () => {
-			// console.log('🧹 Cleaning up call...');
 			if (activeCall) {
 				(activeCall as any).hangup();
 			}
@@ -110,7 +102,6 @@ export const MatrixCallView: React.FC<MatrixCallViewProps> = ({
 		if (!activeCall) return;
 
 		const handleStateChange = (state: CallState) => {
-			// console.log('📞 Call state changed:', state);
 			setCallState(state);
 			if (state === CallState.Ended) {
 				onCallEnd();
@@ -297,15 +288,6 @@ export const MatrixCallView: React.FC<MatrixCallViewProps> = ({
 				)}
 
 				{/* Screen share - Hidden for now */}
-				{/* <button 
-                    className="matrix-call__control-btn matrix-call__control-btn--dark"
-                    title="Share screen"
-                >
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
-                        <path d="M5 13h14v-2H5v2zm3-6l5-5v4h5v2h-5v4l-5-5z"/>
-                        <rect x="3" y="15" width="18" height="2" fill="currentColor"/>
-                    </svg>
-                </button> */}
 
 				{/* More options */}
 				<button

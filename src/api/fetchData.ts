@@ -329,12 +329,6 @@ export const fetchData = ({
 			)
 		);
 
-		// MATRIX MIGRATION: Removed debug logs to prevent infinite loop
-		// console.log('Headers being sent:', cleanHeaders);
-		// console.log('isLocalDevelopment:', isLocalDevelopment);
-		// console.log('REACT_APP_CSRF_WHITELIST_HEADER_PROPERTY:', process.env.REACT_APP_CSRF_WHITELIST_HEADER_PROPERTY);
-		// console.log('localDevelopmentHeader:', localDevelopmentHeader);
-
 		const req = new Request(url, {
 			method: method,
 			headers: cleanHeaders,

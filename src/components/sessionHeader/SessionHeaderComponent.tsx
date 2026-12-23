@@ -472,7 +472,6 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 			});
 			return data;
 		} catch (error) {
-			// console.error('Failed to load supervisors:', error);
 			if (
 				requestId === supervisorRequestIdRef.current &&
 				activeSupervisorSessionIdRef.current === sessionId

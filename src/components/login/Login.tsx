@@ -457,11 +457,11 @@ export const Login = () => {
 
 				if (Object.keys(patchedUserData).length > 0) {
 					await apiPatchUserData(patchedUserData).catch((error) => {
-						/* console.log(error); */
+						// Not reported: the failure is ignored here.
 					});
 					if (!isCurrent()) return;
 					await reloadUserData().catch((error) => {
-						/* console.log(error); */
+						// Not reported: the failure is ignored here.
 					});
 				}
 
@@ -923,36 +923,6 @@ export const Login = () => {
 								/>
 							</div>
 						)}
-						{/* <div className="loginForm__tabs">
-							<button
-								type="button"
-								className={clsx('loginForm__tab', {
-									'loginForm__tab--active':
-										activeLoginMethod === 'password'
-								})}
-								onClick={() => {
-									setActiveLoginMethod('password');
-									setShowMagicLinkError('');
-									setMagicLinkSentToUsername('');
-								}}
-							>
-								{translate('login.tabs.password')}
-							</button>
-							<button
-								type="button"
-								className={clsx('loginForm__tab', {
-									'loginForm__tab--active':
-										activeLoginMethod === 'magicLink'
-								})}
-								onClick={() => {
-									setActiveLoginMethod('magicLink');
-									setShowLoginError('');
-									setMagicLinkSentToUsername('');
-								}}
-							>
-								{translate('login.tabs.magicLink')}
-							</button>
-						</div> */}
 
 						<div className="loginForm__fields">
 							{activeLoginMethod === 'magicLink' &&

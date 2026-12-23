@@ -257,7 +257,6 @@ export const AuthenticatedApp = ({
 
 	useEffect(() => {
 		// CRITICAL: Clear ALL old notifications on app mount (prevents phantom call notifications!)
-		// console.log('🧹 Clearing all old notifications on app mount...');
 		setNotifications([]);
 	}, [setNotifications]);
 

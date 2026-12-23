@@ -52,15 +52,12 @@ class MatrixGroupCallService {
 		this.onError = onError;
 
 		try {
-			// Wait for room to be ready
 			await this.client.waitUntilRoomReadyForGroupCalls(roomId);
 
 			// Check if group call already exists
 			let groupCall = this.client.getGroupCallForRoom(roomId);
 
 			if (!groupCall) {
-				// Create new group call
-
 				groupCall = await this.client.createGroupCall(
 					roomId,
 					isVideo ? GroupCallType.Video : GroupCallType.Voice,
@@ -78,8 +75,6 @@ class MatrixGroupCallService {
 			// Set up event listeners BEFORE entering
 			this.setupGroupCallListeners();
 
-			// Enter the call
-
 			await this.activeGroupCall.enter();
 
 			// Set initial mute state
@@ -88,11 +83,6 @@ class MatrixGroupCallService {
 			}
 			await this.activeGroupCall.setMicrophoneMuted(false);
 		} catch (error) {
-			// console.error('❌ Error details:', {
-			// name: (error as Error).name,
-			// message: (error as Error).message,
-			// stack: (error as Error).stack
-			// });
 			if (this.onError) {
 				this.onError(error as Error);
 			}
@@ -168,12 +158,6 @@ class MatrixGroupCallService {
 			});
 		});
 
-		// console.log('✅ Updated participants:', participants.map(p => ({
-		// name: p.displayName,
-		// isLocal: p.isLocal,
-		// hasStream: !!p.feed?.stream
-		// })));
-
 		this.onParticipantsChanged(participants);
 	}
 
@@ -205,7 +189,7 @@ class MatrixGroupCallService {
 				this.activeGroupCall.removeAllListeners();
 				this.activeGroupCall = null;
 			} catch (error) {
-				// console.error('❌ Error ending group call:', error);
+				// Not reported: the failure is ignored here.
 			}
 		}
 	}
