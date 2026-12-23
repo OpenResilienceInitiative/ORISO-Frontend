@@ -484,3 +484,13 @@ describe('the call for a persons name whose picture was never saved', () => {
 		}
 	});
 });
+
+describe('a typed colour + given name on an animal picture', () => {
+	it('under persons becomes a person on that colour, so a fallback cannot recolour it', () => {
+		const animal = newAskerIdentity('de', 'animals');
+		const typed = withTypedAskerName(animal, 'rot_mika_1234', 'persons');
+		expect(typed.avatar.file).toMatch(/^person-/);
+		expect(typed.avatar.bg).toBe('#C9171E');
+		expect(nextAskerPicture(typed.avatar, 'animals').bg).toBe('#C9171E');
+	});
+});

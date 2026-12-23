@@ -180,9 +180,16 @@ export const withTypedAskerName = <T extends { avatar: Avatar }>(
 			set === 'persons' ? personsOfAskerName(typed) : undefined;
 		if (!person) return identity;
 		const colours = geometryAvatarColours(person.colour);
-		return colours.bg === identity.avatar.bg
+		// The colour belongs to a person: an animal picture becomes one, so no
+		// later "Avatar" under a fallback can recolour it as an animal.
+		const file =
+			avatarSetOfFile(identity.avatar.file) === 'persons'
+				? identity.avatar.file
+				: randomOf(avatarFilesOfSet('persons'));
+		return colours.bg === identity.avatar.bg &&
+			file === identity.avatar.file
 			? identity
-			: { ...identity, avatar: { ...identity.avatar, ...colours } };
+			: { ...identity, avatar: { ...identity.avatar, file, ...colours } };
 	}
 	const colours = geometryAvatarColours(named.colour);
 	// Every view draws the shape the name says, so the preview does too.
