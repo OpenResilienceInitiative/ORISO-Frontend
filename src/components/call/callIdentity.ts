@@ -43,7 +43,12 @@ import {
 } from '../../utils/avatarColours';
 import { LANGUAGE_DATA } from '../../utils/anonName/data';
 import { isLegacyGuestLoginLabel } from '../../utils/anonymousChatDisplayName';
-import { animalFileOfAskerName, askerNameOf } from '../../utils/askerName';
+import {
+	animalFileOfAskerName,
+	askerNameOf,
+	geometryColoursOfAskerName,
+	geometryFileOfAskerName
+} from '../../utils/askerName';
 
 /** The timeline event that carries it. Mirrored in the fork. */
 export const CALL_IDENTITY_EVENT_TYPE = 'org.oriso.call.identity';
@@ -217,7 +222,12 @@ export function ownCallIdentity({
 	const nameFor = (file: string | undefined) =>
 		isConsultant ? counsellorName() : askerName(file);
 
-	const derived = generateAvatarForUser(userId);
+	const derived = isConsultant
+		? generateAvatarForUser(userId)
+		: {
+				...generateAvatarForUser(userId),
+				...geometryColoursOfAskerName(userData.userName)
+			};
 
 	if (choice?.kind === 'motif')
 		return {
@@ -247,7 +257,9 @@ export function ownCallIdentity({
 	const file =
 		choice?.kind === 'animal'
 			? choice.file
-			: (animalFileOfAskerName(userData.userName) ?? derived.file);
+			: (animalFileOfAskerName(userData.userName) ??
+				geometryFileOfAskerName(userData.userName) ??
+				derived.file);
 	return {
 		kind: 'animal',
 		file,

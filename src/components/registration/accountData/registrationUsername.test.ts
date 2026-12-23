@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vite-plus/test';
 import fs from 'node:fs';
-import { toRegistrationUsername } from './registrationUsername';
+import {
+	isRegistrationUsernameOf,
+	toRegistrationUsername
+} from './registrationUsername';
 import { LANGUAGE_DATA } from '../../../utils/anonName/data';
 import { animalFileOfAskerName } from '../../../utils/askerName';
 import {
@@ -205,5 +208,25 @@ describe('every name type has its icon (#1849)', () => {
 			.map(({ animal }) => animal.svg)
 			.filter((file) => !shipped.has(file));
 		expect(missing).toEqual([]);
+	});
+});
+
+describe('geometry names (ORISO-Admin#1527)', () => {
+	it('builds the User-ID from colour + shape and the number of the display name', async () => {
+		const { generateGeometryPseudonym } = await import(
+			'../../../utils/anonName/setNames'
+		);
+		for (const lang of ['de', 'en', 'fr', 'es', 'ru', 'uk']) {
+			const identity = generateGeometryPseudonym(lang);
+			const username = toRegistrationUsername(identity);
+			expect(username).toBe(
+				`${identity.usernameWords?.join('_')}_${identity.suffix}`
+			);
+			expect(identity.displayName.endsWith(` ${identity.suffix}`)).toBe(
+				true
+			);
+			expect(isRegistrationUsernameOf(identity, username)).toBe(true);
+			expect(username).toMatch(/^[a-z_]+_[1-9]\d{3}$/);
+		}
 	});
 });

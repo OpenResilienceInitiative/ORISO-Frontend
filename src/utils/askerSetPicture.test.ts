@@ -11,6 +11,7 @@ import {
 	withTypedAskerName
 } from './askerSetPicture';
 import { toRegistrationUsername } from '../components/registration/accountData/registrationUsername';
+import { geometryOfAskerName } from './anonName/setNames';
 
 const geometry = avatarFilesOfSet('geometry');
 const persons = avatarFilesOfSet('persons');
@@ -22,29 +23,14 @@ describe('asker picture from the admin-chosen set (ORISO-Admin#1527, slice 5)', 
 		expect(askerPictureToStore(identity.avatar)).toBeNull();
 	});
 
-	it.each([
-		['geometry', geometry],
-		['persons', persons]
-	] as const)(
-		'%s: a new identity draws from that set and keeps the animal User-ID',
-		(set, files) => {
-			for (let i = 0; i < 20; i++) {
-				const identity = newAskerIdentity('de', set);
-				expect(files).toContain(identity.avatar.file);
-				expect(toRegistrationUsername(identity)).toMatch(
-					/^[a-z]+(?:_[a-z0-9]+)*_\d{4}$/
-				);
-			}
+	it('persons: a new identity draws a person and keeps the animal User-ID', () => {
+		for (let i = 0; i < 20; i++) {
+			const identity = newAskerIdentity('de', 'persons');
+			expect(persons).toContain(identity.avatar.file);
+			expect(toRegistrationUsername(identity)).toMatch(
+				/^[a-z]+(?:_[a-z0-9]+)*_\d{4}$/
+			);
 		}
-	);
-
-	it('a new User-ID under geometry brings a picture of that set', () => {
-		const next = nextAskerIdentity(
-			generatePseudonym('de'),
-			'de',
-			'geometry'
-		);
-		expect(geometry).toContain(next.avatar.file);
 	});
 
 	it('"Avatar" under persons shows another person, never an animal', () => {
@@ -68,9 +54,13 @@ describe('asker picture from the admin-chosen set (ORISO-Admin#1527, slice 5)', 
 		expect(
 			withTypedAskerName(animals, 'owl_mika_1234', 'animals').avatar.file
 		).toBe('owl.svg');
-		const shapes = newAskerIdentity('de', 'geometry');
-		expect(withTypedAskerName(shapes, 'owl_mika_1234', 'geometry')).toBe(
-			shapes
+		const figures = newAskerIdentity('de', 'geometry');
+		expect(withTypedAskerName(figures, 'owl_mika_1234', 'geometry')).toBe(
+			figures
+		);
+		const people = newAskerIdentity('de', 'persons');
+		expect(withTypedAskerName(people, 'owl_mika_1234', 'persons')).toBe(
+			people
 		);
 	});
 
@@ -180,5 +170,147 @@ describe('a draft from another set, restored under animals (CodeRabbit on #3052)
 
 	it('is never stored under animals', () => {
 		expect(askerPictureToStore(shapeDraft().avatar, 'animals')).toBeNull();
+	});
+});
+
+describe('geometry: the name is colour + shape + number (Frank, 23 Dec: "wie Admin Vorschau")', () => {
+	it('a new identity is named after its colour and shape, and drawn so', () => {
+		for (let i = 0; i < 30; i++) {
+			const identity = newAskerIdentity('de', 'geometry');
+			const username = toRegistrationUsername(identity);
+			const read = geometryOfAskerName(username);
+			expect(read, username).toBeDefined();
+			expect(identity.avatar.bg).toBe(read?.colour.hex);
+			expect(geometry).toContain(identity.avatar.file);
+			expect(identity.avatar.file).toContain(`-${read?.figure.stem}-`);
+			expect(username).not.toMatch(/^(maus|katze|eule)_/);
+		}
+	});
+
+	it('"New User-ID" brings a new colour + shape name, never an animal', () => {
+		const next = nextAskerIdentity(
+			newAskerIdentity('de', 'animals'),
+			'de',
+			'geometry'
+		);
+		expect(geometryOfAskerName(toRegistrationUsername(next))).toBeDefined();
+	});
+
+	it('"Avatar" keeps colour and shape, the name decides them; only the variant may change', () => {
+		const first = newAskerIdentity('de', 'geometry');
+		const stem = geometryOfAskerName(toRegistrationUsername(first))?.figure
+			.stem;
+		for (let i = 0; i < 10; i++) {
+			const next = nextAskerPicture(first.avatar, 'geometry');
+			expect(next.bg).toBe(first.avatar.bg);
+			expect(next.file).toContain(`-${stem}-`);
+		}
+	});
+
+	it('a typed colour + shape User-ID draws that shape in that colour', () => {
+		const identity = newAskerIdentity('de', 'geometry');
+		const typed = withTypedAskerName(identity, 'rot_herz_1234', 'geometry');
+		expect(typed.avatar.file).toBe('geometry-heart-1.svg');
+		expect(typed.avatar.bg).toBe('#C9171E');
+	});
+
+	it('a draft from the animal set, restored under geometry, gets a geometry name', () => {
+		const restored = askerIdentityInSet(
+			generatePseudonym('de'),
+			'geometry',
+			'de'
+		);
+		expect(
+			geometryOfAskerName(toRegistrationUsername(restored))
+		).toBeDefined();
+	});
+
+	it('a geometry draft, restored under animals, gets an animal name again', () => {
+		const restored = askerIdentityInSet(
+			newAskerIdentity('de', 'geometry'),
+			'animals',
+			'de'
+		);
+		expect(
+			geometryOfAskerName(toRegistrationUsername(restored))
+		).toBeUndefined();
+		expect(avatarFilesOfSet('animals')).toContain(restored.avatar.file);
+	});
+
+	it('a geometry draft restored under geometry stays as it was', () => {
+		const draft = newAskerIdentity('de', 'geometry');
+		expect(askerIdentityInSet(draft, 'geometry', 'de')).toBe(draft);
+	});
+});
+
+describe('every view draws the colour and shape the User-ID names', () => {
+	it('askerAvatarOf: colour from the name, stored variant wins over the first drawing', async () => {
+		const { askerAvatarOf } = await import('./askerName');
+		const { chosenAvatarOf } = await import('./avatarChoice');
+		const seed = '@blau_kreis_4821:oriso';
+		expect(
+			askerAvatarOf({ seed, username: 'blau_kreis_4821' })
+		).toMatchObject({
+			file: 'geometry-circle-1.svg',
+			bg: '#1E50A2'
+		});
+		expect(
+			askerAvatarOf({
+				seed,
+				username: 'blau_kreis_4821',
+				choice: chosenAvatarOf({ avatarId: 'geometry-circle-3' })
+			})
+		).toMatchObject({ file: 'geometry-circle-3.svg', bg: '#1E50A2' });
+	});
+
+	it('ownCallIdentity: the call shows the same colour', async () => {
+		const { ownCallIdentity } = await import(
+			'../components/call/callIdentity'
+		);
+		expect(
+			ownCallIdentity({
+				userId: '@blau_kreis_4821:oriso',
+				userData: {
+					userName: 'blau_kreis_4821',
+					avatarId: 'geometry-circle-2'
+				},
+				isConsultant: false
+			})
+		).toMatchObject({ file: 'geometry-circle-2.svg', bg: '#1E50A2' });
+	});
+
+	it('animal names keep their colours from the id, as before', async () => {
+		const { askerAvatarOf } = await import('./askerName');
+		const { generateAvatarForUser } = await import('./pseudonymGenerator');
+		expect(
+			askerAvatarOf({
+				seed: '@maus_pat_9080:oriso',
+				username: 'maus_pat_9080'
+			}).bg
+		).toBe(generateAvatarForUser('@maus_pat_9080:oriso').bg);
+	});
+});
+
+describe('a typed colour + shape User-ID looks the same before and after registration (review on the geometry names)', () => {
+	it('under animals the preview draws what every view will draw', async () => {
+		const { askerAvatarOf } = await import('./askerName');
+		const typed = withTypedAskerName(
+			newAskerIdentity('de', 'animals'),
+			'rot_kreuz_1234',
+			'animals'
+		);
+		const shown = askerAvatarOf({
+			seed: '@rot_kreuz_1234:oriso',
+			username: 'rot_kreuz_1234',
+			choice: undefined
+		});
+		expect(typed.avatar).toMatchObject({ file: shown.file, bg: shown.bg });
+	});
+
+	it('under persons the person stays, on the colour the name says', () => {
+		const people = newAskerIdentity('de', 'persons');
+		const typed = withTypedAskerName(people, 'rot_kreuz_1234', 'persons');
+		expect(typed.avatar.file).toBe(people.avatar.file);
+		expect(typed.avatar.bg).toBe('#C9171E');
 	});
 });

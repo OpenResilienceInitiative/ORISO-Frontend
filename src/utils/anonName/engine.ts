@@ -212,6 +212,13 @@ export interface Pseudonym {
 	animalLabel: string;
 	/** Given name of the display name, e.g. "Mika". */
 	name: string;
+	/**
+	 * The User-ID's words when they are not animal + name: the geometry set's
+	 * colour + shape, e.g. ["blau", "kreis"] (ORISO-Admin#1527).
+	 */
+	usernameWords?: string[];
+	/** The number already in the display name ("Blauer Kreis 4821"), reused by the User-ID. */
+	suffix?: number;
 }
 
 /** Languages the engine ships (others should fall back to one of these). */

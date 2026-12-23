@@ -167,7 +167,7 @@ export const AccountData: FC<{
 	const [restoredDraft] = useState(() => getAccountDataDraft());
 	const [identity, setIdentity] = useState<Pseudonym>(() =>
 		restoredDraft?.identity
-			? askerIdentityInSet(restoredDraft.identity)
+			? askerIdentityInSet(restoredDraft.identity, undefined, locale)
 			: newAskerIdentity(locale)
 	);
 	const [password, setPassword] = useState<string>(
@@ -182,12 +182,22 @@ export const AccountData: FC<{
 	>(restoredDraft?.acceptedConsentBinding ?? null);
 	const [isRepeatPasswordVisible, setIsRepeatPasswordVisible] =
 		useState<boolean>(false);
+	/* A draft from another set may have been renamed above (geometry names
+	   colour + shape, ORISO-Admin#1527): its User-IDs belong to the old name. */
+	const [draftNameKept] = useState(
+		() =>
+			Boolean(restoredDraft) &&
+			Boolean(identity.usernameWords?.length) ===
+				Boolean(restoredDraft?.identity?.usernameWords?.length)
+	);
 	const [generatedUsername, setGeneratedUsername] = useState(
 		() =>
-			restoredDraft?.generatedUsername ?? toRegistrationUsername(identity)
+			(draftNameKept ? restoredDraft?.generatedUsername : undefined) ??
+			toRegistrationUsername(identity)
 	);
 	const [typedUsername, setUsername] = useState<string>(
-		restoredDraft?.username ?? generatedUsername
+		(draftNameKept ? restoredDraft?.username : undefined) ??
+			generatedUsername
 	);
 	const currentUsername = useRef(typedUsername);
 	const { tenant } = useContext(TenantContext);

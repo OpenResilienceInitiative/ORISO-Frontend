@@ -1,3 +1,4 @@
+import { geometryOfAskerName } from '../../utils/anonName/setNames';
 import * as React from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { Box } from '@mui/material';
@@ -336,25 +337,29 @@ const expectPictureOfSet = async (
 };
 
 /**
- * ORISO-Admin#1527, slice 5 (Frank, 19 Dec 2026): the admin chose Geometrie
- * for advice seekers. The User-ID stays animal + name + number; the picture
- * is a shape, and "Avatar" shows another shape.
+ * ORISO-Admin#1527 (Frank, 23 Dec 2026: "wie Admin Vorschau"): the admin
+ * chose Geometrie for advice seekers. The User-ID is colour + shape + number
+ * and the picture is that shape; "Avatar" may change only the shape's
+ * variant, never the shape the name says.
  */
 const geometrySetPlay: Story['play'] = async ({ canvasElement }) => {
 	const canvas = within(canvasElement);
 	await expectPictureOfSet(canvasElement, 'geometry');
-	const before = shownPicture(canvasElement);
 	const userId = canvas.getByLabelText(
 		i18n.t('registration.account.username.label')
 	) as HTMLInputElement;
-	await expect(userId.value).toMatch(/^[a-z]+_[a-z0-9_]+_\d{4}$/);
+	const named = geometryOfAskerName(userId.value);
+	await expect(named).toBeDefined();
+	const stem = `geometry-${named?.figure.stem}-`;
+	await expect(shownPicture(canvasElement)).toContain(stem);
 	await userEvent.click(
 		canvas.getByRole('button', {
 			name: new RegExp(i18n.t('registration.account.suggest.avatar'))
 		})
 	);
 	await expectPictureOfSet(canvasElement, 'geometry');
-	await waitFor(() => expect(shownPicture(canvasElement)).not.toBe(before));
+	await expect(shownPicture(canvasElement)).toContain(stem);
+	await expect(geometryOfAskerName(userId.value)).toEqual(named);
 };
 
 export const AskerGeometrySet390: Story = {

@@ -17,6 +17,11 @@ import { askerNameOf } from './askerHandle';
 import { LANGUAGE_DATA } from './anonName/data';
 import { type Avatar, generateAvatarForUser } from './pseudonymGenerator';
 import type { AvatarChoice } from './avatarChoice';
+import {
+	geometryAvatarColours,
+	geometryFilesOfFigure,
+	geometryOfAskerName
+} from './anonName/setNames';
 
 /* German spells its umlauts out when it cannot draw the dots: Löwe becomes
    loewe, not lowe (Frank, 2026-09-10). This map runs BEFORE the diacritic
@@ -105,18 +110,43 @@ export interface AskerAvatarSource {
 }
 
 /**
- * An advice seeker's avatar: the colours derived from `seed`, and the animal
- * of a profile pick, else the animal the username names, else (legacy names
- * without an animal) the one derived from `seed`.
+ * An advice seeker's avatar: the colours derived from `seed` (or, for a
+ * geometry name, the colour it names), and the picture of a profile pick,
+ * else the animal or shape the username names, else (legacy names without
+ * either) the one derived from `seed`.
  */
 export const askerAvatarOf = ({
 	seed,
 	username,
 	choice
 }: AskerAvatarSource): Avatar => {
-	const derived = generateAvatarForUser(seed);
+	const derived = {
+		...generateAvatarForUser(seed),
+		...geometryColoursOfAskerName(username)
+	};
 	const file =
 		(choice?.kind === 'animal' ? choice.file : undefined) ??
-		animalFileOfAskerName(username);
+		animalFileOfAskerName(username) ??
+		geometryFileOfAskerName(username);
 	return file ? { ...derived, file } : derived;
+};
+
+/**
+ * The colours a geometry User-ID names ("blau_kreis_4821" → blue), so every
+ * view draws the circle on the colour the name says (ORISO-Admin#1527).
+ * Nothing for any other name: those keep the colours derived from the id.
+ */
+export const geometryColoursOfAskerName = (
+	raw?: string | null
+): Pick<Avatar, 'bg' | 'iconColor'> | undefined => {
+	const named = geometryOfAskerName(askerNameOf(raw));
+	return named ? geometryAvatarColours(named.colour) : undefined;
+};
+
+/** The first drawing of the shape a geometry User-ID names; a stored pick refines it. */
+export const geometryFileOfAskerName = (
+	raw?: string | null
+): string | undefined => {
+	const named = geometryOfAskerName(askerNameOf(raw));
+	return named ? geometryFilesOfFigure(named.figure.stem)[0] : undefined;
 };

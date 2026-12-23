@@ -296,16 +296,26 @@ const LiveChatEntryRoomContent = ({
 	const [rolledNames, setNames] = useState<GuestName[]>(() =>
 		rollGuestNames(locale)
 	);
-	/* The tenant may resolve after the names were rolled: the User-IDs stay,
-	   the pictures follow its set. */
+	/* The tenant may resolve after the names were rolled: the pictures follow
+	   its set, and under geometry so does the User-ID (colour + shape,
+	   ORISO-Admin#1527). A colour + shape name is never taken back: sign-in
+	   drops the tenant for a moment, and the card must keep showing the
+	   name the guest chose. */
 	const avatarSet = activeAskerAvatarSet();
 	const names = useMemo(
 		() =>
-			rolledNames.map((name) => ({
-				...name,
-				identity: askerIdentityInSet(name.identity, avatarSet)
-			})),
-		[rolledNames, avatarSet]
+			rolledNames.map((name) => {
+				if (name.identity.usernameWords?.length) return name;
+				const identity = askerIdentityInSet(
+					name.identity,
+					avatarSet,
+					locale
+				);
+				return identity.usernameWords?.length
+					? { identity, userId: toRegistrationUsername(identity) }
+					: { ...name, identity };
+			}),
+		[rolledNames, avatarSet, locale]
 	);
 	const [selectedIndex, setSelectedIndex] = useState(0);
 	const [customDisplayName, setCustomDisplayName] = useState<string | null>(

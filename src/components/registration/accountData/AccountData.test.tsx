@@ -1,4 +1,5 @@
 // @vitest-environment oriso-jsdom
+import { geometryOfAskerName } from '../../../utils/anonName/setNames';
 import * as React from 'react';
 import {
 	cleanup,
@@ -517,7 +518,7 @@ describe('repeat password matches (W6)', () => {
 describe('the picture comes from the admin-chosen set (ORISO-Admin#1527, slice 5)', () => {
 	afterEach(() => setActiveAvatarSets(undefined));
 
-	it('geometry: shows a shape, keeps the animal User-ID, and hands the shape on to be stored', async () => {
+	it('geometry: shows a shape, names it colour + shape, and hands the shape on to be stored', async () => {
 		setActiveAvatarSets({ avatarSetAskers: 'geometry' });
 		const onChange = vi.fn();
 		renderAccountData(tenantWith({}), {}, false, onChange, 'snackbar');
@@ -526,6 +527,9 @@ describe('the picture comes from the admin-chosen set (ORISO-Admin#1527, slice 5
 			draft.identity.avatar.file
 		);
 		expect(draft.generatedUsername).toMatch(/^[a-z]+_[a-z0-9_]+_\d{4}$/);
+		expect(geometryOfAskerName(draft.generatedUsername)?.colour.hex).toBe(
+			draft.identity.avatar.bg
+		);
 		fireEvent.click(
 			screen.getByRole('button', {
 				name: /registration.account.suggest.password/
@@ -538,6 +542,25 @@ describe('the picture comes from the admin-chosen set (ORISO-Admin#1527, slice 5
 				})
 			)
 		);
+	});
+
+	it('geometry: a draft rolled under animals is renamed, not kept as an animal name', () => {
+		const identity = generatePseudonym('de');
+		setAccountDataDraft({
+			identity,
+			generatedUsername: 'maus_pat_9080',
+			username: 'maus_pat_9080',
+			password: '',
+			repeatPassword: '',
+			acceptedConsentBinding: null,
+			email: '',
+			twoFactorAuthEnabled: false
+		} as Parameters<typeof setAccountDataDraft>[0]);
+		setActiveAvatarSets({ avatarSetAskers: 'geometry' });
+		renderAccountData(tenantWith({}));
+		const draft = getAccountDataDraft();
+		expect(geometryOfAskerName(draft.generatedUsername)).toBeDefined();
+		expect(geometryOfAskerName(draft.username)).toBeDefined();
 	});
 
 	it('persons: "Avatar" shows another person and leaves the User-ID alone', () => {
