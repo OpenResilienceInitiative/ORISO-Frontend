@@ -1,9 +1,13 @@
 import { sameTokenAccount } from '../../utils/tokenAccount';
-import { guestSignInMaxAgeSeconds } from './guestResumeStorage';
+import {
+	guestSignInMaxAgeSeconds,
+	removeGuestResumeWindow
+} from './guestResumeStorage';
 import {
 	beginSession,
 	currentSession,
 	forgetSession,
+	hasPeerSession,
 	protectedId
 } from './protectedSession';
 
@@ -107,10 +111,11 @@ export const getAccountRevision = () => {
 	}
 };
 
-const notifyAuthSessionChange = (previous?: string) => {
+const notifyAuthSessionChange = (previous?: string, newSession = false) => {
 	if (
 		previous !== undefined &&
-		!sameTokenAccount(previous, getValueFromCookie('keycloak'))
+		(newSession ||
+			!sameTokenAccount(previous, getValueFromCookie('keycloak')))
 	) {
 		const revision = crypto.getRandomValues(new Uint32Array(3)).join('-');
 		try {
@@ -199,6 +204,9 @@ export const acceptProtectedGrant = async (
 ) => {
 	const previous = getValueFromCookie('keycloak');
 	if (!(await beginSession(access, refresh, isCurrent))) return false;
+	// This is a new login. A prior guest's expired window or invite link
+	// must not be inherited on a shared browser.
+	removeGuestResumeWindow();
 	for (const name of Object.keys(AUTH_STORAGE_KEYS)) {
 		document.cookie =
 			name + '=; Path=/; Max-Age=0; Secure; SameSite=Strict';
@@ -210,7 +218,7 @@ export const acceptProtectedGrant = async (
 	} catch {
 		// Expiry for this login is kept in memory.
 	}
-	notifyAuthSessionChange(previous);
+	notifyAuthSessionChange(previous, true);
 	return true;
 };
 
@@ -228,6 +236,7 @@ export const hasAuthCookie = (name: string): boolean => {
 };
 
 export const removeAllCookies = (allowlist: string[] = []) => {
+	if (hasPeerSession()) return;
 	const previous = getValueFromCookie('keycloak');
 	forgetSession();
 	const retainedCookies = [

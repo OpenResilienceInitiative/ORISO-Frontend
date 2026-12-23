@@ -26,15 +26,47 @@ function sharedStore(client) {
 	};
 }
 
-function connectStore(url) {
-	if (new URL(url).protocol !== 'rediss:') {
-		throw new Error('Session storage requires a TLS connection');
+function storeOptions(url) {
+	// Parse before handing anything to the driver. Its URL errors may contain
+	// credentials. A dedicated ACL user is mandatory, including on rollback.
+	try {
+		const parsed = new URL(url);
+		const username = decodeURIComponent(parsed.username);
+		const password = decodeURIComponent(parsed.password);
+		const port = parsed.port ? Number(parsed.port) : 6379;
+		if (
+			parsed.protocol === 'rediss:' &&
+			parsed.hostname &&
+			port > 0 &&
+			username.trim() &&
+			username !== 'default' &&
+			password &&
+			!parsed.search &&
+			!parsed.hash &&
+			['', '/', '/0'].includes(parsed.pathname)
+		) {
+			return {
+				username,
+				password,
+				socket: {
+					host: parsed.hostname.replace(/^\[(.*)\]$/, '$1'),
+					port,
+					tls: true,
+					connectTimeout: 2500
+				}
+			};
+		}
+	} catch {
+		/* Report only the setting name. */
 	}
+	throw new Error('Invalid session store settings');
+}
+
+function connectStore(url) {
 	const client = createClient({
-		url,
+		...storeOptions(url),
 		disableOfflineQueue: true,
-		commandsQueueMaxLength: 128,
-		socket: { connectTimeout: 2500 }
+		commandsQueueMaxLength: 128
 	});
 	// Never log the connection URL or driver error. A disconnected store
 	// fails closed at the session route while unrelated app pages stay up.
@@ -43,4 +75,4 @@ function connectStore(url) {
 	return sharedStore(client);
 }
 
-module.exports = { connectStore, sharedStore };
+module.exports = { connectStore, sharedStore, storeOptions };

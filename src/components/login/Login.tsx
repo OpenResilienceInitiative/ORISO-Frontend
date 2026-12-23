@@ -94,7 +94,7 @@ import { translateWithFallback } from '../../utils/translationFallback';
 import { budibaseLogout } from '../budibase/budibaseLogout';
 import { GlobalComponentContext } from '../../globalState/provider/GlobalComponentContext';
 import { UrlParamsContext } from '../../globalState/provider/UrlParamsProvider';
-import { setTokens } from '../auth/auth';
+import { signInGrant } from '../auth/signInGrant';
 import {
 	Box,
 	Button as MuiButton,
@@ -422,7 +422,7 @@ export const Login = () => {
 	}, []);
 
 	const postLogin = useCallback(
-		(attempt = loginAttemptRef.current) =>
+		(isCurrent: () => boolean) =>
 			(
 				(() => {
 					const early = earlyUserDataRef.current;
@@ -430,7 +430,7 @@ export const Login = () => {
 					return early ?? reloadUserData();
 				})() as Promise<UserDataInterface>
 			).then(async (userData: UserDataInterface) => {
-				if (attempt !== loginAttemptRef.current) return;
+				if (!isCurrent()) return;
 				// A language the person chose on the login screen wins over the
 				// stored profile language, which the app applies after the
 				// redirect. A choice that equals the browser default counts too
@@ -459,13 +459,13 @@ export const Login = () => {
 					await apiPatchUserData(patchedUserData).catch((error) => {
 						/* console.log(error); */
 					});
-					if (attempt !== loginAttemptRef.current) return;
+					if (!isCurrent()) return;
 					await reloadUserData().catch((error) => {
 						/* console.log(error); */
 					});
 				}
 
-				if (attempt !== loginAttemptRef.current) return;
+				if (!isCurrent()) return;
 				const appointment = groupAppointmentRedirect(
 					appointmentSeriesId,
 					userData
@@ -533,8 +533,11 @@ export const Login = () => {
 			currentUrl.pathname + currentUrl.search + currentUrl.hash
 		);
 
+		const attempt = ++loginAttemptRef.current;
+		const grant = signInGrant(() => attempt === loginAttemptRef.current);
 		apiConsumeMagicLinkLogin(magicToken)
-			.then((tokenResponse) => {
+			.then(async (tokenResponse) => {
+				if (!grant.isCurrent()) return;
 				if (
 					appConfig.blockConsultantAppLogin &&
 					isConsultantAccessToken(tokenResponse.access_token)
@@ -543,17 +546,12 @@ export const Login = () => {
 					throw new Error(CONSULTANT_LOGIN_BLOCKED_ERROR);
 				}
 
-				setTokens(
-					tokenResponse.access_token,
-					tokenResponse.expires_in,
-					tokenResponse.refresh_token,
-					tokenResponse.refresh_expires_in
-				);
+				if (!(await grant.accept(tokenResponse))) return;
 				// ADR-047: like autoLogin, a new sign-in is the "later visit".
 				startTwoFactorRecommendationSignIn();
 				// Magic-token login is complete once tokens are set.
 				// Continue directly into authenticated app bootstrap.
-				return postLogin();
+				return postLogin(grant.isCurrent);
 			})
 			.catch((error) => {
 				setShowLoginError(
@@ -591,6 +589,7 @@ export const Login = () => {
 			restoreInputFocus.current = true;
 		}
 		const isLatestAttempt = () => attempt === loginAttemptRef.current;
+		let ownsSignIn = isLatestAttempt;
 		const handleAutoLoginFailure = (
 			error: unknown
 		): LoginErrorResolution | null => {
@@ -688,6 +687,8 @@ export const Login = () => {
 				...(otp ? { otp } : {}),
 				onCredentialsAccepted: () => {
 					if (!isLatestAttempt()) return;
+					// Profile and locale requests may outlive the Matrix login.
+					ownsSignIn = signInGrant(isLatestAttempt).isCurrent;
 					setStepReached(2);
 					/* One calm screen from here until the app is ready,
 					   instead of the login page flickering underneath the
@@ -724,10 +725,15 @@ export const Login = () => {
 				// consultant-blocked message) before it throws, and those must
 				// neither be overwritten nor counted.
 				.then(
-					() => {
+					(result) => {
 						if (!isLatestAttempt()) return null;
+						if (result === false || !ownsSignIn()) {
+							earlyUserDataRef.current = null;
+							endLoginHandover();
+							return null;
+						}
 						setStepReached(4);
-						return postLogin(attempt)
+						return postLogin(ownsSignIn)
 							.catch((error: unknown) => {
 								// The consultant block shows its own message before it
 								// throws; anything else (e.g. the user-data reload

@@ -1,4 +1,4 @@
-import { setTokens } from '../auth/auth';
+import { signInGrant } from '../auth/signInGrant';
 import { generateCsrfToken } from '../../utils/generateCsrfToken';
 import { RedeemInviteLinkSessionResponse } from '../../api/apiRedeemInviteLink';
 import { apiPutSessionData } from '../../api/apiPutSessionData';
@@ -11,15 +11,17 @@ export const buildInviteSessionAppUrl = (sessionId: number | string): string =>
 	`${window.location.origin}${inviteSessionPath(sessionId)}`;
 
 /** Apply the identity credentials returned by the invite redeem endpoint. */
-export const applyRedeemSessionCredentials = (
-	data: RedeemInviteLinkSessionResponse
-): void => {
-	setTokens(
-		data.accessToken,
-		data.expiresIn,
-		data.refreshToken,
-		data.refreshExpiresIn
-	);
+export const applyRedeemSessionCredentials = async (
+	data: RedeemInviteLinkSessionResponse,
+	grant = signInGrant(() => true)
+): Promise<void> => {
+	const installed = await grant.accept({
+		access_token: data.accessToken,
+		expires_in: data.expiresIn,
+		refresh_token: data.refreshToken,
+		refresh_expires_in: data.refreshExpiresIn
+	});
+	if (!installed || !grant.isCurrent()) throw new Error('Sign-in replaced');
 	generateCsrfToken(true);
 };
 

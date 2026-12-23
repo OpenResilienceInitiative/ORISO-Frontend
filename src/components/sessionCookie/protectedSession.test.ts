@@ -9,6 +9,7 @@ import {
 } from 'vite-plus/test';
 import {
 	getValueFromCookie,
+	getAccountRevision,
 	hasAuthCookie,
 	removeAllCookies,
 	setValueInCookie,
@@ -21,6 +22,8 @@ import {
 	restoreSession,
 	renewSession,
 	SESSION_SELECTOR,
+	syncGuestReturn,
+	dropSessionMemory,
 	endSession
 } from './protectedSession';
 import { apiKeycloakLogout } from '../../api/apiLogoutKeycloak';
@@ -98,6 +101,86 @@ afterEach(() => {
 });
 
 describe('protected grants', () => {
+	it('publishes the return selector only for a confirmed window, never extending on a reload', async () => {
+		await login();
+		const until = Date.now() + 120000;
+		request.mockResolvedValueOnce({
+			ok: true,
+			status: 200,
+			json: async () => ({ remainingMs: until - Date.now() + 30 })
+		});
+		await syncGuestReturn(until);
+		const sent = JSON.parse(request.mock.calls.at(-1)[1].body);
+		expect(sent.remainingMs).toBeGreaterThan(110000);
+		expect(sent.remainingMs).toBeLessThanOrEqual(120000);
+		expect(sent.until).toBeUndefined();
+		const selectorName = '__Host-oriso-return';
+		expect(cookies.get(selectorName)).toBe(selector);
+		expect(
+			writes.find((v) => v.startsWith(selectorName + '=' + selector))
+		).toContain('Expires=' + new Date(until).toUTCString());
+		dropSessionMemory();
+		cookies.delete(SESSION_SELECTOR);
+		await restoreSession();
+		expect(request).toHaveBeenLastCalledWith(
+			'/app-session/return',
+			expect.objectContaining({ body: '{}' })
+		);
+		expect(protectedId()).toBe(selector);
+		expect(cookies.get(SESSION_SELECTOR)).toBe(selector);
+		expect(
+			writes.filter((v) => v.startsWith(selectorName + '=' + selector))
+		).toHaveLength(1);
+		await syncGuestReturn(0);
+		expect(cookies.has(selectorName)).toBe(false);
+		expect(currentSession()?.id).toBe(selector);
+	});
+	it('cannot reinstall a return selector after sign-out or session replacement', async () => {
+		await login();
+		const until = Date.now() + 10000;
+		let finish!: () => void;
+		request.mockReturnValueOnce(
+			new Promise((resolve) => {
+				finish = () =>
+					resolve({
+						ok: true,
+						status: 200,
+						json: async () => ({
+							remainingMs: until - Date.now() + 30
+						})
+					});
+			})
+		);
+		const pending = syncGuestReturn(until);
+		removeAllCookies();
+		finish();
+		await pending;
+		expect(protectedId()).toBeNull();
+		expect(cookies.has('__Host-oriso-return')).toBe(false);
+	});
+	it('keeps a denied or unavailable guest return out of persistent storage', async () => {
+		await login();
+		request.mockResolvedValueOnce({ ok: false, status: 403 });
+		await syncGuestReturn(Date.now() + 10000);
+		request.mockRejectedValueOnce(new Error('offline'));
+		await syncGuestReturn(Date.now() + 10000);
+		expect(cookies.has('__Host-oriso-return')).toBe(false);
+		expect(currentSession()?.id).toBe(selector);
+	});
+
+	it('does not inherit a previous guest expiry or their return link on a fresh protected login', async () => {
+		saved.set(
+			'oriso.liveChat.resumeUntil',
+			JSON.stringify({
+				sub: 'retired',
+				until: Date.now() - 1,
+				origin: '/invite/previous'
+			})
+		);
+		await login();
+		expect(saved.has('oriso.liveChat.resumeUntil')).toBe(false);
+	});
+
 	it('keeps large tokens out of cookies and web storage and hands drafts the live identity', async () => {
 		cookies.set('keycloak', 'previous');
 		cookies.set('refreshToken', 'old');
@@ -135,7 +218,7 @@ describe('protected grants', () => {
 			credentials: 'same-origin',
 			cache: 'no-store',
 			redirect: 'error',
-			referrerPolicy: 'no-referrer'
+			referrerPolicy: 'origin'
 		});
 		expect(request.mock.calls[1][0]).toBe('/app-session/resume');
 	});
@@ -210,6 +293,78 @@ describe('protected grants', () => {
 		expect(cookies.has('keycloak')).toBe(false);
 		expect(saved.has('auth.keycloak')).toBe(false);
 	});
+	it('never falls back to storage when a tab cannot use localStorage', async () => {
+		const denied = () => {
+			throw new Error('Storage unavailable');
+		};
+		vi.stubGlobal('localStorage', {
+			removeItem: denied,
+			setItem: denied,
+			getItem: denied
+		});
+		expect(await login()).toBe(true);
+		expect(currentSession()?.id).toBe(selector);
+		expect(getValueFromCookie('refreshToken')).toBe('');
+		expect(
+			getTokenExpiryFromLocalStorage().accessTokenValidUntilTime
+		).toBeGreaterThan(Date.now());
+		expect(getDraftAuthSessionIdentity()).toBeTruthy();
+		removeAllCookies();
+		expect(getValueFromCookie('keycloak')).toBe('');
+	});
+
+	it('keeps account changes visible even when the new login is for the same person', async () => {
+		await login();
+		const previous = currentSession();
+		const previousRevision = getAccountRevision();
+		request.mockResolvedValue(good(response(other, token('new'))));
+		await login();
+		expect(currentSession()).not.toBe(previous);
+		expect(getAccountRevision()).not.toBe(previousRevision);
+		expect(currentSession()?.id).toBe(other);
+		expect(getDraftAuthSessionIdentity()).toBe(
+			JSON.stringify(['issuer', 'user', 'new'])
+		);
+		const [, options] = request.mock.calls.find(
+			([url]) => url === '/app-session/end'
+		);
+		expect(options.headers['X-Oriso-Session']).toBe(selector);
+	});
+
+	it('stops startup before a replaced selector could be mistaken for an anonymous session', async () => {
+		cookies.set(SESSION_SELECTOR, selector);
+		request.mockImplementationOnce(async () => {
+			cookies.set(SESSION_SELECTOR, other);
+			return good();
+		});
+		await expect(restoreSession()).rejects.toThrow();
+		expect(currentSession()).toBeNull();
+		expect(protectedId()).toBe(other);
+	});
+	it('an old tab never clears or revokes the replacing login', async () => {
+		await login();
+		cookies.set(SESSION_SELECTOR, other);
+		removeAllCookies();
+		expect(protectedId()).toBe(other);
+		expect(getValueFromCookie('keycloak')).toBe('');
+		expect(
+			request.mock.calls.some(([path]) => path === '/app-session/end')
+		).toBe(false);
+	});
+	it('drops a retired selector only on an explicit response from the session service', async () => {
+		cookies.set(SESSION_SELECTOR, selector);
+		request.mockResolvedValueOnce({ ok: false, status: 404 });
+		await expect(restoreSession()).rejects.toThrow();
+		expect(protectedId()).toBe(selector);
+		request.mockResolvedValueOnce({
+			ok: false,
+			status: 410,
+			headers: new Headers({ 'X-Oriso-Session-Mode': 'off' })
+		});
+		await restoreSession();
+		expect(protectedId()).toBeNull();
+	});
+
 	it('leaves legacy sign-out available after the protected session is gone', async () => {
 		await login();
 		await endSession(selector);

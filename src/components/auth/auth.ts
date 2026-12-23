@@ -1,4 +1,8 @@
-import { logout, teardownLocalSession } from '../logout/logout';
+import {
+	logout,
+	teardownLocalSession,
+	teardownPeerLocalSession
+} from '../logout/logout';
 import {
 	getValueFromCookie,
 	setValueInCookie
@@ -11,6 +15,7 @@ import { refreshKeycloakAccessToken } from '../sessionCookie/refreshKeycloakAcce
 import {
 	currentSession,
 	forgetSession,
+	hasPeerSession,
 	protectedId,
 	renewSession
 } from '../sessionCookie/protectedSession';
@@ -64,6 +69,7 @@ export const setTokens = (
 	refresh_expires_in: number
 ) => {
 	// An explicit legacy sign-in replaces the server session. Its refresh uses a separate path.
+	if (access_token && hasPeerSession()) throw new Error('Sign-in replaced');
 	if (access_token && protectedId()) forgetSession();
 	if (access_token) {
 		setValueInCookie('keycloak', access_token);
@@ -167,7 +173,10 @@ const startTimers = () => {
 	let refreshInterval: number | undefined;
 	let expirationTimeout: number | undefined;
 	let refreshing = false;
+	let retryTimer: number | undefined;
+	let retryDelay = 1000;
 	const stop = () => {
+		window.clearTimeout(retryTimer);
 		window.clearInterval(refreshInterval);
 		window.clearTimeout(expirationTimeout);
 		stopTokenTimers = undefined;
@@ -237,21 +246,34 @@ const startTimers = () => {
 	};
 	stopTokenTimers = stop;
 
-	if (renewalDelay > 0 || canRenewShortAccess) {
+	const refresh = () => {
+		if (refreshing || !matchesSnapshot()) return;
+		refreshing = true;
+		void refreshTokens(isCurrent)
+			.then((renewed) => {
+				if (renewed && isCurrent()) startTimers();
+				else matchesSnapshot();
+			})
+			.catch(() => {
+				// A temporary outage must not postpone the next attempt by
+				// a full access lifetime. The independent hard expiry stays armed.
+				if (!isCurrent() || !currentSession() || !matchesSnapshot())
+					return;
+				window.clearInterval(refreshInterval);
+				retryTimer = window.setTimeout(refresh, retryDelay);
+				retryDelay = Math.min(retryDelay * 2, 15000);
+			})
+			.finally(() => {
+				refreshing = false;
+			});
+	};
+	if (
+		renewalDelay > 0 ||
+		canRenewShortAccess ||
+		(currentSession() && refreshValidInMs > 0)
+	) {
 		refreshInterval = window.setInterval(
-			() => {
-				if (refreshing || !matchesSnapshot()) return;
-				refreshing = true;
-				void refreshTokens(isCurrent)
-					.then((renewed) => {
-						if (renewed && isCurrent()) startTimers();
-						else matchesSnapshot();
-					})
-					.catch(() => undefined)
-					.finally(() => {
-						refreshing = false;
-					});
-			},
+			refresh,
 			renewalDelay > 0 ? renewalDelay : shortRenewalDelay
 		);
 	}
@@ -268,6 +290,10 @@ const startTimers = () => {
 
 export const handleTokenRefresh = async (redirect = true): Promise<void> => {
 	stopTokenTimers?.();
+	if (hasPeerSession()) {
+		teardownPeerLocalSession();
+		return Promise.reject();
+	}
 	const now = Date.now();
 	const expiry = getTokenExpiryFromLocalStorage();
 	const accessValid = expiry.accessTokenValidUntilTime > now;

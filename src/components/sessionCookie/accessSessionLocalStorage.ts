@@ -8,11 +8,19 @@ export type LocalStorageKey =
 	| typeof REFRESH_TOKEN_VALID_UNTIL_KEY;
 
 export const getLocalStorageItem = (key: LocalStorageKey): string => {
-	return localStorage.getItem(key);
+	try {
+		return localStorage.getItem(key);
+	} catch {
+		return null;
+	}
 };
 
 export const removeLocalStorageItem = (key: LocalStorageKey): void => {
-	localStorage.removeItem(key);
+	try {
+		localStorage.removeItem(key);
+	} catch {
+		// Browser policy can deny storage while cookie cleanup is available.
+	}
 };
 
 export const setTokenExpiryInLocalStorage = (

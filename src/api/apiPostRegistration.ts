@@ -44,6 +44,11 @@ export const autoLoginWithDeadline = (
 		}).then(
 			(value) => {
 				clearTimeout(timer);
+				if (timedOut) return;
+				if (value === false || !(props.isCurrentAttempt?.() ?? true)) {
+					reject(new Error('Sign-in cancelled'));
+					return;
+				}
 				// ADR-047: no 2FA recommendation in the sign-in of a new account.
 				markRegistrationSignIn();
 				resolve(value);

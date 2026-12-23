@@ -7,13 +7,7 @@ import { isRestorableSessionPath } from '../../utils/lastOpenSession';
 import { emailPreferencesReturnPath } from '../../utils/emailPreferencesReturn';
 import { directLinkReturnPath } from '../../utils/directLinkReturn';
 import { encodeUsername } from '../../utils/encryptionHelpers';
-import { setTokens } from '../auth/auth';
-import { protectedLoginEnabled } from '../../resources/scripts/runtimeConfig';
-import { loginRevision } from '../sessionCookie/protectedSession';
-import {
-	acceptProtectedGrant,
-	getAccountRevision
-} from '../sessionCookie/accessSessionCookie';
+import { signInGrant } from '../auth/signInGrant';
 import { FETCH_ERRORS } from '../../api';
 import { getBudibaseAccessToken } from '../sessionCookie/getBudibaseAccessToken';
 import {
@@ -71,14 +65,7 @@ export const autoLogin = async ({
 	...autoLoginProps
 }: AutoLoginProps): Promise<any> => {
 	clearLoginRecoveryPassword();
-	const protect = protectedLoginEnabled();
-	const before = protect ? getAccountRevision() : '';
-	const revision = loginRevision();
-	const activeAttempt = () =>
-		isCurrentAttempt() &&
-		(!protect ||
-			(loginRevision() === revision && before === getAccountRevision()));
-	// console.log("🔐 DEBUG: autoLogin called with:", { username: autoLoginProps.username, password: password ? "***" : "undefined" });
+	const { isCurrent, accept } = signInGrant(isCurrentAttempt);
 
 	const tenantSettings = (autoLoginProps?.tenantData?.settings ||
 		{}) as TenantDataSettingsInterface;
@@ -92,32 +79,27 @@ export const autoLogin = async ({
 	// Prefer the entered username for current Keycloak users. Older accounts may
 	// still require the legacy encoded username, so keep that as the fallback.
 	try {
-		// console.log("🔐 DEBUG: autoLogin - attempting Keycloak login with entered username");
 		keycloakRes = await loginKeycloak(
 			username,
 			password,
 			autoLoginProps.otp
 		);
-		// console.log("🔐 DEBUG: autoLogin - Keycloak login successful with entered username");
 	} catch (e: any) {
-		// console.log("🔐 DEBUG: autoLogin - Keycloak login failed with entered username:", e.message);
-		if (!isCurrentAttempt()) return;
+		if (!isCurrent()) return false;
 		if (e.message === FETCH_ERRORS.UNAUTHORIZED) {
 			userHash = legacyEncodedUsername;
 			username = legacyEncodedUsername;
-			// console.log("🔐 DEBUG: autoLogin - retrying with legacy encoded username:", username);
 			keycloakRes = await loginKeycloak(
 				username,
 				password,
 				autoLoginProps.otp
 			);
-			// console.log("🔐 DEBUG: autoLogin - Keycloak login successful with legacy encoded username");
 		} else {
 			throw e;
 		}
 	}
 
-	if (!activeAttempt()) return;
+	if (!isCurrent()) return false;
 	const tokenPayload = parseJwt(keycloakRes.access_token);
 
 	if (
@@ -138,21 +120,7 @@ export const autoLogin = async ({
 		}
 	}
 
-	if (protect) {
-		const accepted = await acceptProtectedGrant(
-			keycloakRes.access_token,
-			keycloakRes.refresh_token,
-			activeAttempt
-		);
-		if (!accepted || !isCurrentAttempt()) return;
-	} else {
-		setTokens(
-			keycloakRes.access_token,
-			keycloakRes.expires_in,
-			keycloakRes.refresh_token,
-			keycloakRes.refresh_expires_in
-		);
-	}
+	if (!(await accept(keycloakRes))) return false;
 
 	onCredentialsAccepted?.();
 	// ADR-047: a new sign-in is the "later visit" for the 2FA recommendation.
@@ -165,10 +133,9 @@ export const autoLogin = async ({
 			'../sessionCookie/getMatrixAccessToken'
 		);
 
-		// console.log('🔷 Calling getMatrixAccessToken...');
-		if (!isCurrentAttempt()) return;
+		if (!isCurrent()) return false;
 		const matrixLoginData = await getMatrixAccessToken();
-		if (!isCurrentAttempt()) return;
+		if (!isCurrent()) return false;
 
 		// Only persist the Matrix login data here. The actual Matrix client is
 		// created and registered exactly once by AuthenticatedApp on the
@@ -184,15 +151,16 @@ export const autoLogin = async ({
 		// session list; chat features recover on the next successful login.
 	}
 
-	if (isCurrentAttempt() && tenantSettings?.featureToolsEnabled) {
+	if (isCurrent() && tenantSettings?.featureToolsEnabled) {
 		try {
 			await getBudibaseAccessToken(username, password, tenantSettings);
 		} catch (error) {
-			if (!isCurrentAttempt()) return;
+			if (!isCurrent()) return false;
 			clearLoginRecoveryPassword();
 			throw error;
 		}
 	}
+	if (!isCurrent()) return false;
 };
 
 export { POST_REGISTRATION_LOADER_KEY } from './postRegistrationLoad';

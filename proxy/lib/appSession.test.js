@@ -7,7 +7,7 @@ const { randomBytes } = require('node:crypto');
 const { registerAppSession } = require('./appSession');
 const { createProvider } = require('./sessionProvider');
 const { sessionSettings } = require('./appSession');
-const { connectStore } = require('./sessionStore');
+const { connectStore, storeOptions } = require('./sessionStore');
 const { testSharedStore } = require('../test/sessionRedis');
 
 const origin = 'https://app.example.test';
@@ -76,6 +76,7 @@ async function setup(store = fixtureStore(), options = {}) {
 		calls.push({ url: String(url), init });
 		if (String(url).endsWith('/logout'))
 			return new Response(null, { status: 204 });
+		if (String(url).endsWith('/conversion')) return options.guest();
 		if (options.respond) return options.respond(calls.length);
 		return Response.json({
 			access_token: fresh,
@@ -206,6 +207,49 @@ test('only the access token reaches the SPA, and only the HttpOnly cookie opens 
 	await resume().set('Cookie', cookie).send({}).expect(401);
 });
 
+test('a retired route expires only the matching cookie on a same-origin resume', async () => {
+	const { config } = await setup();
+	const { id, call } = await loggedIn(config);
+	const retired = application({ mode: 'off' });
+	const response = await call('resume', retired).expect(410);
+	assert.equal(response.headers['x-oriso-session-mode'], 'off');
+	assert.ok(
+		response.headers['set-cookie'][0].startsWith(
+			'__Host-oriso-' + id + '=;'
+		)
+	);
+	await post(retired, 'resume', id)
+		.set('Origin', 'https://other.example.test')
+		.send({})
+		.expect(404);
+});
+
+test('a same-origin browser without fetch metadata can retire after drain', async () => {
+	const { config } = await setup();
+	const { id, call } = await loggedIn(config);
+	const draining = application({ ...config, mode: 'drain' });
+	const retired = application({ mode: 'off' });
+	for (const server of [application(config), draining]) {
+		await call('resume', server).unset('Sec-Fetch-Site').expect(200);
+	}
+	for (const route of ['resume', 'return']) {
+		await post(retired, route, id)
+			.unset('Sec-Fetch-Site')
+			.send({})
+			.expect('X-Oriso-Session-Mode', 'off')
+			.expect(410);
+		await post(retired, route, id)
+			.unset('Origin')
+			.unset('Sec-Fetch-Site')
+			.send({})
+			.expect(404);
+		await post(retired, route, id)
+			.set('Sec-Fetch-Site', 'same-site')
+			.send({})
+			.expect(404);
+	}
+});
+
 test('an invalid access token never triggers a provider request', async () => {
 	const { app, calls } = await setup();
 	for (const access of [
@@ -226,7 +270,9 @@ test('a provider response must retain the verified subject, session and tenant',
 		{ sub: 'other' },
 		{ tenantId: 3 },
 		{ sid: 'changed' },
-		{ azp: 'other' }
+		{ azp: 'other' },
+		{ realm_access: { roles: ['consultant'] } },
+		{ realm_access: { roles: 'consultant' } }
 	]) {
 		const { app, store } = await setup(undefined, {
 			respond: async () =>
@@ -288,6 +334,39 @@ test('enabling or draining requires explicit HTTPS settings and dedicated TLS st
 	assert.throws(() => connectStore('redis://example.test'));
 });
 
+test('the store requires a dedicated TLS identity and never reflects configuration', () => {
+	const name = 'session-server';
+	const value = randomBytes(27).toString('base64url');
+	const endpoint =
+		'rediss://' + name + ':' + value + '@cache.example.test:6380';
+	const options = storeOptions(endpoint);
+	assert.equal(options.socket.tls, true);
+	assert.equal(options.socket.host, 'cache.example.test');
+	assert.equal(options.socket.port, 6380);
+	assert.equal(options.username, name);
+	assert.equal(options.password, value);
+	for (const invalid of [
+		null,
+		'rediss://cache.example.test',
+		'rediss://' + name + '@cache.example.test',
+		endpoint.replace(name, 'default'),
+		endpoint.replace(name, ''),
+		endpoint.replace('rediss:', 'redis:'),
+		endpoint + '?option=test',
+		endpoint + '#fragment',
+		endpoint.replace('6380', 'invalid'),
+		endpoint + '/invalid',
+		endpoint.replace(value, '%zz')
+	]) {
+		assert.throws(
+			() => storeOptions(invalid),
+			(error) =>
+				error.message === 'Invalid session store settings' &&
+				!JSON.stringify(error).includes(value)
+		);
+	}
+});
+
 async function loggedIn(config) {
 	const app = application(config);
 	const opened = await post(app, 'begin')
@@ -296,6 +375,7 @@ async function loggedIn(config) {
 	const cookie = opened.headers['set-cookie'][0].split(';')[0];
 	const { id } = opened.body;
 	return {
+		app,
 		id,
 		opened,
 		cookie,
@@ -303,6 +383,161 @@ async function loggedIn(config) {
 			post(other, path, id).set('Cookie', cookie).send({})
 	};
 }
+
+// The normal cookie always ends with the browser. Only the server can
+// confirm that this session may additionally resume as a live chat guest.
+async function guestFixture(state = 'ELIGIBLE') {
+	const { config, store, calls } = await setup(undefined, {
+		guest: () =>
+			Response.json({
+				userId: 'synthetic',
+				state,
+				finishedOrigin: false
+			})
+	});
+	const login = await loggedIn(config);
+	const start = (remainingMs) =>
+		post(login.app, 'window', login.id)
+			.set('Cookie', login.cookie)
+			.send({ remainingMs });
+	const reopen = (ticket) =>
+		post(application(config), 'return', login.id)
+			.set('Cookie', ticket)
+			.send({});
+	const setState = (value) => {
+		state = value;
+	};
+	return { ...login, store, calls, start, reopen, setState };
+}
+
+test('returning as a guest requires a live, same-user, time-limited ticket', async (t) => {
+	t.mock.timers.enable({ apis: ['Date'], now: Date.now() });
+	const { id, store, calls, cookie, start, reopen, setState } =
+		await guestFixture();
+	const until = Date.now() + 45_000;
+	const issued = await start(45_000).expect(200);
+	assert.deepEqual(issued.body, { remainingMs: 45000 });
+	assert.equal(
+		calls[1].url,
+		origin + '/service/users/live-chat-account/conversion'
+	);
+	assert.equal(calls[1].init.redirect, 'error');
+	assert.equal(calls[1].init.credentials, 'omit');
+	const [set] = issued.headers['set-cookie'];
+	assert.ok(set.startsWith('__Host-oriso-return-' + id + '='));
+	for (const flag of [
+		'Path=/',
+		'HttpOnly',
+		'Secure',
+		'SameSite=Strict',
+		'Expires=' + new Date(until).toUTCString()
+	])
+		assert.ok(set.split('; ').includes(flag));
+	const ticket = set.split(';')[0];
+	assert.notEqual(ticket.split('=')[1], cookie.split('=')[1]);
+	for (const val of store.data.values()) {
+		assert.ok(
+			!val.includes(cookie.split('=')[1]) &&
+				!val.includes(ticket.split('=')[1])
+		);
+	}
+	await reopen(cookie).expect(401);
+	const resumed = await reopen(ticket).expect(200);
+	assert.equal(resumed.body.id, id);
+	assert.equal(resumed.body.refresh, undefined);
+	assert.doesNotMatch(resumed.headers['set-cookie'][0], /Max-Age|Expires/);
+	setState('PROMOTED');
+	await reopen(ticket).expect(401);
+	setState('ELIGIBLE');
+	await reopen(ticket).expect(401);
+});
+
+test('a guest return expires on the original deadline, also on reload', async (t) => {
+	t.mock.timers.enable({ apis: ['Date'], now: Date.now() });
+	const { start, reopen, call } = await guestFixture();
+	const until = Date.now() + 5000;
+	const first = await start(5000).expect(200);
+	const ticket = first.headers['set-cookie'][0].split(';')[0];
+	t.mock.timers.tick(1000);
+	const again = await start(until - Date.now()).expect(200);
+	assert.equal(again.body.remainingMs, 4000);
+	t.mock.timers.tick(4001);
+	await reopen(ticket).expect(401);
+	await reopen(again.headers['set-cookie'][0].split(';')[0]).expect(401);
+	// Even a browser that restores session cookies cannot outlive this deadline.
+	await call('resume').expect(401);
+	await start(30000).expect(401);
+	// The open tab still owns the original session for the sign-out handlers.
+	await call('end').expect(204);
+});
+
+test('guest windows never extend a lasting account, a staff account or a different user', async () => {
+	for (const state of [
+		'PROMOTED',
+		'ALREADY_REGISTERED',
+		'NOT_ELIGIBLE',
+		'ANONYMOUS_FINISHED',
+		'unknown'
+	]) {
+		const { start, call } = await guestFixture(state);
+		await start(45000).expect(403);
+		await call('resume').expect(200);
+	}
+	const { config } = await setup(undefined, {
+		guest: () =>
+			Response.json({
+				userId: 'other',
+				state: 'ELIGIBLE',
+				finishedOrigin: false
+			})
+	});
+	const { app, id, cookie } = await loggedIn(config);
+	await post(app, 'window', id)
+		.set('Cookie', cookie)
+		.send({ remainingMs: 10_000 })
+		.expect(403);
+});
+
+test('return is unavailable after logout, explicit closure or a bad deadline', async () => {
+	for (const close of [true, false]) {
+		const { start, reopen, call, store } = await guestFixture();
+		for (const value of [-1, 0.1, 901000, 'later'])
+			await start(value).expect(400);
+		const first = await start(40_000).expect(200);
+		const cookie = first.headers['set-cookie'][0].split(';')[0];
+		if (close) await start(0).expect(204);
+		else await call('end').expect(204);
+		await reopen(cookie).expect(401);
+		assert.equal(store.data.size, close ? 1 : 0);
+	}
+});
+
+test('closing a window fences an earlier approval still in flight', async () => {
+	const checked = Promise.withResolvers();
+	const response = Promise.withResolvers();
+	const { config } = await setup(undefined, {
+		guest: () => {
+			checked.resolve();
+			return response.promise;
+		}
+	});
+	const { app, id, cookie } = await loggedIn(config);
+	const window = (remainingMs) =>
+		post(app, 'window', id).set('Cookie', cookie).send({ remainingMs });
+	const opening = window(45000).then((r) => r);
+	await checked.promise;
+	await window(0).expect(204);
+	response.resolve(
+		Response.json({
+			userId: 'synthetic',
+			state: 'ELIGIBLE',
+			finishedOrigin: false
+		})
+	);
+	const late = await opening;
+	assert.equal(late.status, 503);
+	assert.equal(late.headers['set-cookie'], undefined);
+});
 
 test('draining stops admission without interrupting existing sessions', async () => {
 	const { config } = await setup();
@@ -401,7 +636,10 @@ rotationTest(
 		await call('end', peer).expect(204);
 		pending.resolve(reply());
 		const result = await finishing;
-		assert.equal(result.headers['set-cookie'], undefined);
+		const cleared = result.headers['set-cookie'];
+		assert.equal(cleared?.length, 1);
+		assert.ok(cleared[0].startsWith('__Host-oriso-' + id + '=;'));
+		assert.match(cleared[0], /Max-Age=0|Expires=Thu, 01 Jan 1970/);
 		assert.equal(await store.read(id), null);
 		await call('resume').expect(401);
 	}

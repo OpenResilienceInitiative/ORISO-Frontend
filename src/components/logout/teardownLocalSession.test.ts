@@ -116,6 +116,22 @@ describe('teardownLocalSession', () => {
 		setMatrixClientServiceRef(null);
 	});
 
+	it('always clears session cookies when the browser denies storage removal', () => {
+		setMatrixClientServiceRef(fakeMatrixService());
+		const denied = vi
+			.spyOn(Storage.prototype, 'removeItem')
+			.mockImplementation(() => {
+				throw new Error('Storage unavailable');
+			});
+		try {
+			expect(() => teardownLocalSession()).not.toThrow();
+			expect(document.cookie).not.toContain('keycloak=');
+			expect(document.cookie).not.toContain('refreshToken=');
+		} finally {
+			denied.mockRestore();
+		}
+	});
+
 	const setMatrixStorageClean = () => {
 		localStorage.clear();
 		['keycloak', 'refreshToken'].forEach((name) => {

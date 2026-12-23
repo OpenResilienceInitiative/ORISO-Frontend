@@ -42,6 +42,12 @@ function createProvider({ issuer, fetchImpl = fetch, jwks }) {
 			throw new Error('Identity check unavailable');
 		}
 		const { sub, sid, azp, typ, tenantId, exp } = claims;
+		const roles = claims.realm_access?.roles ?? [];
+		if (
+			!Array.isArray(roles) ||
+			roles.some((role) => typeof role !== 'string')
+		)
+			throw new InvalidSession();
 		if (
 			azp !== 'app' ||
 			typ !== 'Bearer' ||
@@ -54,7 +60,14 @@ function createProvider({ issuer, fetchImpl = fetch, jwks }) {
 			throw new InvalidSession();
 		}
 		return {
-			identity: JSON.stringify([issuer, sub, sid, tenantId ?? null]),
+			identity: JSON.stringify([
+				issuer,
+				sub,
+				sid,
+				tenantId ?? null,
+				roles.includes('consultant')
+			]),
+			subject: sub,
 			expires: exp * 1000
 		};
 	}
@@ -102,6 +115,7 @@ function createProvider({ issuer, fetchImpl = fetch, jwks }) {
 		if (verified.identity !== identity) throw new InvalidSession();
 		return {
 			identity,
+			subject: verified.subject,
 			access: data.access_token,
 			refresh: data.refresh_token,
 			accessUntil: Math.min(
@@ -117,6 +131,30 @@ function createProvider({ issuer, fetchImpl = fetch, jwks }) {
 			return renew((await verify(access)).identity, refresh);
 		},
 		renew,
+		async guest(origin, { subject, access }) {
+			// The realm uses "user" for both permanent and guest accounts.
+			// Ask the signed-in user's status without touching queue presence.
+			const reply = await fetchImpl(
+				origin + '/service/users/live-chat-account/conversion',
+				{
+					method: 'GET',
+					credentials: 'omit',
+					cache: 'no-store',
+					redirect: 'error',
+					headers: { Authorization: 'Bearer ' + access },
+					signal: AbortSignal.timeout(3000)
+				}
+			);
+			if (reply.status === 401 || reply.status === 403) return false;
+			if (reply.status !== 200)
+				throw new Error('Guest status unavailable');
+			const data = await reply.json();
+			return (
+				data.userId === subject &&
+				data.finishedOrigin === false &&
+				['ELIGIBLE', 'PROMOTION_PENDING'].includes(data.state)
+			);
+		},
 		async end(refresh) {
 			const response = await submit('logout', refresh);
 			if (!response.ok) throw new Error('Sign-out unavailable');

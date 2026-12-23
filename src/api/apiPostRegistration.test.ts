@@ -153,6 +153,16 @@ describe('apiPostRegistration', () => {
 });
 
 describe('apiPostRegistration auto-login deadline', () => {
+	it('does not continue into the app after the owner changed', async () => {
+		vi.mocked(autoLogin).mockResolvedValueOnce(false);
+		await expect(
+			autoLoginWithDeadline({
+				username: 'fixture',
+				password: 'synthetic'
+			})
+		).rejects.toThrow('Sign-in cancelled');
+	});
+
 	afterEach(() => {
 		vi.useRealTimers();
 	});
