@@ -18,6 +18,7 @@ import {
 	useEnquirySentSinceSignIn,
 	useTwoFactorRecommendationDismissed
 } from '../../services/twoFactorRecommendationState';
+import { isLiveChatGuest } from '../../utils/liveChatGuest';
 import { useAskerHasEnquiry } from '../../hooks/useAskerHasEnquiry';
 
 /**
@@ -68,7 +69,7 @@ export const TwoFactorNag: React.FC<TwoFactorNagProps> = () => {
 	// does not bring the recommendation straight back.
 	const isRecommendableAsker =
 		hasUserAuthority(AUTHORITIES.ASKER_DEFAULT, userData) &&
-		!hasUserAuthority(AUTHORITIES.ANONYMOUS_DEFAULT, userData) &&
+		!isLiveChatGuest(userData) &&
 		!userData?.temporaryAccount;
 	useEffect(() => {
 		if (isRecommendableAsker && isSecondFactorActive && askerId)

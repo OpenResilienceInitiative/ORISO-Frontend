@@ -63,7 +63,6 @@ vi.mock('../../globalState', async () => {
 	return {
 		AUTHORITIES: {
 			ASKER_DEFAULT: 'AUTHORIZATION_USER_DEFAULT',
-			ANONYMOUS_DEFAULT: 'AUTHORIZATION_ANONYMOUS_DEFAULT',
 			CONSULTANT_DEFAULT: 'AUTHORIZATION_CONSULTANT_DEFAULT'
 		},
 		hasUserAuthority: (authority: string, userData: any) =>
@@ -672,7 +671,7 @@ describe('a guest ends their own live chat', () => {
 		const base = mockActiveSession1on1();
 		const userData = mockUserData({
 			userId: 'guest-1',
-			grantedAuthorities: ['AUTHORIZATION_ANONYMOUS_DEFAULT']
+			grantedAuthorities: ['AUTHORIZATION_USER_DEFAULT']
 		});
 		render(
 			<MemoryRouter>

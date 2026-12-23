@@ -2,8 +2,8 @@
 // ORISO-Frontend#2347: nobody is an anonymous guest because of their name.
 // Guests and registered users both get rolled animal User-IDs, and a
 // registered name may start with "anon". Whether a person is a guest comes
-// from the session's registrationType / conversationType or the ANONYMOUS
-// authority. This check fails when non-test source under src/ looks for the
+// from the session's registrationType / conversationType (getModality) or
+// isLiveChatGuest. This check fails when non-test source under src/ looks for the
 // historical `anon_` / `Anonymous-` login prefix outside the allowlist in
 // scripts/contracts/guest-prefix-allowlist.txt.
 //
@@ -23,7 +23,10 @@ export const PREFIX_PATTERNS = [
 		String.raw`\.(?:startsWith|endsWith|includes|indexOf|lastIndexOf|match|matchAll|search|replace|replaceAll|split)\(\s*['"\`]${PREFIX}`,
 		'i'
 	),
-	new RegExp(String.raw`(['"\`])${PREFIX}\1`, 'i')
+	new RegExp(String.raw`(['"\`])${PREFIX}\1`, 'i'),
+	// #3081: guests hold the normal role `user`; the retired role is never granted.
+	/\bANONYMOUS_DEFAULT\b/,
+	/userRoles.*includes\(\s*['"`]ANONYMOUS['"`]/i
 ];
 
 const SOURCE_FILE = /\.(?:[cm]?[jt]sx?)$/;
@@ -111,8 +114,8 @@ const main = () => {
 	if (violations.length || stale.length) {
 		console.error(
 			'\nGuest detection by the anon_ / Anonymous- name prefix (ORISO-Frontend#2347).\n' +
-				'Decide by the session registrationType / conversationType (getModality) or the\n' +
-				'ANONYMOUS authority (isAnonymousAsker). To hide a raw legacy login label, use\n' +
+				'Decide by the session registrationType / conversationType (getModality) or\n' +
+				'isLiveChatGuest. To hide a raw legacy login label, use\n' +
 				'isLegacyGuestLoginLabel from src/utils/anonymousChatDisplayName.ts.'
 		);
 		process.exit(1);

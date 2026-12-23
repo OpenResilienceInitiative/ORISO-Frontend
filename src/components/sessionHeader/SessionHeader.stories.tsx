@@ -2134,8 +2134,8 @@ const storyAnonymousUserData = {
 	...storyAskerUserData,
 	userName: 'gast-4401',
 	displayName: 'Gast 4401',
-	grantedAuthorities: [AUTHORITIES.ANONYMOUS_DEFAULT],
-	userRoles: ['ANONYMOUS']
+	grantedAuthorities: [AUTHORITIES.ASKER_DEFAULT],
+	userRoles: ['user']
 } as any;
 
 const openMenuAndFindCreate = async (canvasElement: HTMLElement) => {

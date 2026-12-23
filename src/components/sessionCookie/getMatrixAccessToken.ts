@@ -37,7 +37,7 @@ export interface MatrixLoginData {
 	// their client must share Megolm keys to all devices; invisible crypto
 	// (verified-only) would silently make their messages undecryptable for the
 	// consultant. See matrixClientService.initializeClient.
-	isAnonymous?: boolean;
+	isLiveChatGuest?: boolean;
 }
 
 const MATRIX_DEVICE_ID_PREFIX = 'ORISO_WEB_';
@@ -396,10 +396,7 @@ export const createMatrixClient = (
 	// first sync). Every client must wait for the synced room or refuse.
 	installSendRoomGuard(client);
 
-	if (
-		!loginData.isAnonymous &&
-		(loginData.uiaPassword || loginData.authenticatedSubject)
-	) {
+	if (loginData.uiaPassword || loginData.authenticatedSubject) {
 		// Every token fetch rotates the password, so the one in loginData goes stale; ask anew.
 		registerDeviceSigningPassword(client, loginData.userId, () =>
 			fetchCurrentUiaPassword(client, loginData)

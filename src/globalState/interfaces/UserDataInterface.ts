@@ -88,6 +88,14 @@ export interface UserDataInterface {
 	 * offered then.
 	 */
 	temporaryAccountKeepAllowed?: boolean;
+	/**
+	 * The advice seeker's own conversations, as far as needed to tell which
+	 * kind they are (see `isLiveChatGuest`). Counsellors do not get this field.
+	 */
+	sessions?: {
+		conversationType?: string | null;
+		registrationType?: string | null;
+	}[];
 	userId: string;
 	userName: string;
 	userRoles: string[];

@@ -168,7 +168,7 @@ import { getGroupChatInfoLink } from '../groupChat/groupChatInfoLink';
 import { AddonSessionMenuItems } from '../../addons/AddonSessionMenuItems';
 import { useAddonSessionActionsBadge } from '../../addons/AddonSessionActions';
 import { useOwnTemporaryAccount } from '../temporaryAccount/temporaryAccountStore';
-import { isAnonymousAsker } from '../termsandconditions/isAnonymousAsker';
+import { isLiveChatGuest } from '../../utils/liveChatGuest';
 import { emitTourEvent } from '../productTour/tourEvents';
 import { GROUP_CIRCLE_STOP_DIALOG_LEFT } from '../productTour/tours/groupCircleTour';
 import { anonymousEndChatLabelKey } from './anonymousEndChatLabel';
@@ -864,7 +864,7 @@ export const SessionMenu = (props: SessionMenuProps) => {
 			videoCallAllowed: Boolean(consultingType?.isVideoCallAllowed)
 		});
 	const askerCanWriteLater =
-		!ownTemporaryAccount && !isAnonymousAsker(userData);
+		!ownTemporaryAccount && !isLiveChatGuest(userData);
 	const callButtonsShown = callControlsShown || askerCallInfoShown;
 	const videoButtonShown = callButtonsShown && isVideoCallsEnabled;
 	const audioButtonShown = callButtonsShown && isAudioCallsEnabled;
