@@ -247,6 +247,7 @@ describe('SessionHeaderComponent add-on actions', () => {
 });
 
 describe('live-chat guest header (#3107)', () => {
+	const COUNSELLOR_MATRIX_ID = '@berater1:qa.invalid';
 	const renderGuest = (consultant: {
 		displayName?: string;
 		username: string;
@@ -273,7 +274,8 @@ describe('live-chat guest header (#3107)', () => {
 								item: {
 									...session.item,
 									id: 3363,
-									conversationType: 'LIVE_CHAT'
+									conversationType: 'LIVE_CHAT',
+									consultantMatrixUserId: COUNSELLOR_MATRIX_ID
 								},
 								user: {
 									...session.user,
@@ -310,6 +312,28 @@ describe('live-chat guest header (#3107)', () => {
 			screen.getByRole('heading', { name: 'Ihre Beratungsperson' })
 		).toBeTruthy();
 		expect(screen.queryByText('berater1')).toBeNull();
+	});
+
+	it('names both avatars safely: no login, and the guest by their own name', () => {
+		matrixClient.mockReturnValue({
+			getClient: () => ({
+				getRoom: () => ({
+					getJoinedMembers: () => [
+						{ userId: COUNSELLOR_MATRIX_ID, name: 'berater1' },
+						{ userId: MOCK_ASKER_MATRIX_ID, name: 'matrix alias' }
+					]
+				})
+			})
+		});
+		renderGuest({ displayName: 'berater1', username: 'berater1' });
+		const nameOf = (userId: string) =>
+			screen
+				.getAllByRole('img')
+				.find((element) => element.dataset.userId === userId)
+				?.getAttribute('aria-label');
+		expect(nameOf(COUNSELLOR_MATRIX_ID)).toBe('Ihre Beratungsperson');
+		expect(nameOf(MOCK_ASKER_MATRIX_ID)).toBe('fuchs_shin_4211');
+		expect(screen.queryByRole('img', { name: 'berater1' })).toBeNull();
 	});
 });
 
@@ -637,17 +661,21 @@ describe('counsellor ends one live chat after another', () => {
 		);
 
 		const view = render(renderLiveChat(6101));
-		expect(liveChatLeave.enter).toHaveBeenLastCalledWith({
-			sessionId: 6101,
-			name: 'guest6101'
-		});
+		expect(liveChatLeave.enter).toHaveBeenLastCalledWith(
+			expect.objectContaining({
+				sessionId: 6101,
+				name: 'guest6101'
+			})
+		);
 
 		view.rerender(renderLiveChat(6102));
 		expect(liveChatLeave.leave).toHaveBeenCalledWith(6101);
-		expect(liveChatLeave.enter).toHaveBeenLastCalledWith({
-			sessionId: 6102,
-			name: 'guest6102'
-		});
+		expect(liveChatLeave.enter).toHaveBeenLastCalledWith(
+			expect.objectContaining({
+				sessionId: 6102,
+				name: 'guest6102'
+			})
+		);
 
 		act(() => {
 			sessionMenuProps.current?.onMobileEndAnonymousChatAction();

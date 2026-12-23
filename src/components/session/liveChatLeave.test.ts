@@ -79,11 +79,24 @@ describe('leaving a running live chat', () => {
 			window.history.replaceState(null, '', path);
 		beforeEach(() => {
 			goTo('/sessions/consultant/sessionView/!room:oriso.test/7');
-			enterRunningLiveChat({ sessionId: 7, name: 'Fuchs' });
+			enterRunningLiveChat({
+				sessionId: 7,
+				name: 'Fuchs',
+				roomId: '!room:oriso.test'
+			});
 			leaveRunningLiveChat(7);
 			vi.runAllTimers();
 		});
 		afterEach(() => goTo('/'));
+
+		it.each([
+			'/sessions/consultant/sessionView/chat/7',
+			'/sessions/consultant/sessionView/!group:oriso.test/7'
+		])('asks when a group chat with the same id opens: %s', (path) => {
+			goTo(path);
+			settleHeldLiveChatLeaves();
+			expect(left).toHaveBeenCalledTimes(1);
+		});
 
 		it('stays quiet, however long the conversation takes to reload', () => {
 			settleHeldLiveChatLeaves();
@@ -99,7 +112,9 @@ describe('leaving a running live chat', () => {
 			settleHeldLiveChatLeaves();
 			settleHeldLiveChatLeaves();
 			expect(left).toHaveBeenCalledTimes(1);
-			expect(left).toHaveBeenCalledWith({ sessionId: 7, name: 'Fuchs' });
+			expect(left).toHaveBeenCalledWith(
+				expect.objectContaining({ sessionId: 7, name: 'Fuchs' })
+			);
 		});
 
 		it('stays quiet when the chat ended meanwhile', () => {

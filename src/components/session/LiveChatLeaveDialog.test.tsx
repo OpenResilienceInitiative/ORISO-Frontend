@@ -22,7 +22,8 @@ vi.mock('react-i18next', () => ({
 	})
 }));
 const location = vi.hoisted(() => ({ pathname: '/' }));
-vi.mock('react-router-dom', () => ({
+vi.mock('react-router-dom', async (importOriginal) => ({
+	...(await importOriginal<typeof import('react-router-dom')>()),
 	useNavigate: () => navigate,
 	useLocation: () => ({ ...location })
 }));

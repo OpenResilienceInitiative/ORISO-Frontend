@@ -749,14 +749,16 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 			? (activeSession.item?.id ?? null)
 			: null;
 	const runningLiveChatName = liveChatGuestName(activeSession.user);
+	const runningLiveChatRoomId = activeSession.item?.matrixRoomId;
 	useEffect(() => {
 		if (runningLiveChatId === null) return undefined;
 		enterRunningLiveChat({
 			sessionId: runningLiveChatId,
-			name: runningLiveChatName
+			name: runningLiveChatName,
+			roomId: runningLiveChatRoomId
 		});
 		return () => leaveRunningLiveChat(runningLiveChatId);
-	}, [runningLiveChatId, runningLiveChatName]);
+	}, [runningLiveChatId, runningLiveChatName, runningLiveChatRoomId]);
 	// Ended by the guest while open: leaving it afterwards asks nothing.
 	const openSessionId = activeSession.item?.id;
 	const openSessionFinished =
@@ -970,7 +972,10 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 						: contact?.username
 				],
 				consultant: activeSession.consultant,
-				consultantDisplayName: assignedConsultantLabel ?? undefined,
+				consultantDisplayName:
+					(isAnonymousAsker
+						? headerContactName
+						: assignedConsultantLabel) ?? undefined,
 				consultantMatrixUserId:
 					activeSession.item?.consultantMatrixUserId,
 				self: {
@@ -987,6 +992,8 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 			activeSession.isGroup,
 			activeSession.consultant,
 			assignedConsultantLabel,
+			headerContactName,
+			isAnonymousAsker,
 			activeSession.item?.consultantMatrixUserId,
 			supervisionMarker,
 			supervisors,

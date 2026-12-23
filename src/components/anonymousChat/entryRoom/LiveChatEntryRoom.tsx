@@ -847,32 +847,37 @@ const LiveChatEntryRoomContent = ({
 		!closedDismissed &&
 		(sessionId === null
 			? stage !== 'waiting' && !busy
-			: stage === 'waiting' && !accepted);
+			: stage === 'waiting' && !accepted && !ended);
 	/* "Ich warte" with a session dismisses the closed page, but the room that is
 	   left must not pretend a counsellor is about to answer (#1270). Driven by
 	   the same confirmed signal as `closed`, so it clears itself the moment the
 	   poll sees somebody live again. */
 	const waitingNobodyLive =
 		nobodyLive && stage === 'waiting' && sessionId !== null && !accepted;
-	const statusLine = closed
-		? tr('status.closed', 'Gerade geschlossen')
-		: stage === 'checking'
-			? closedDismissed
-				? tr('status.waitingForLive', 'Wir warten, bis jemand live ist')
-				: tr('status.checking', 'Wer ist gerade live?')
-			: stage === 'access'
-				? tr('status.access', 'Ihr Zugang für dieses Gespräch')
-				: accepted
+	const statusLine = ended
+		? t('liveChat.ended.title')
+		: closed
+			? tr('status.closed', 'Gerade geschlossen')
+			: stage === 'checking'
+				? closedDismissed
 					? tr(
-							'status.accepted',
-							'Eine Beraterin hat Ihr Gespräch angenommen'
+							'status.waitingForLive',
+							'Wir warten, bis jemand live ist'
 						)
-					: waitingNobodyLive
-						? tr('status.nobodyLive', 'Gerade ist niemand live')
-						: tr(
-								'status.waiting',
-								'Warteraum — freie Beraterin wird gesucht'
-							);
+					: tr('status.checking', 'Wer ist gerade live?')
+				: stage === 'access'
+					? tr('status.access', 'Ihr Zugang für dieses Gespräch')
+					: accepted
+						? tr(
+								'status.accepted',
+								'Eine Beraterin hat Ihr Gespräch angenommen'
+							)
+						: waitingNobodyLive
+							? tr('status.nobodyLive', 'Gerade ist niemand live')
+							: tr(
+									'status.waiting',
+									'Warteraum — freie Beraterin wird gesucht'
+								);
 
 	return (
 		<EntryRoomShell
@@ -939,7 +944,8 @@ const LiveChatEntryRoomContent = ({
 						}}
 					/>
 				)}
-				{stage === 'waiting' && !closed && (
+				{/* Ended: nothing left to agree to or to leave (#3108). */}
+				{stage === 'waiting' && !closed && !ended && (
 					<LiveChatWaitingRoom
 						ahead={ahead}
 						nobodyLive={waitingNobodyLive}

@@ -191,6 +191,8 @@ describe('LiveChatEntryRoom — the chat ends before the guest started it (#3108
 		answer('DONE');
 		await flush(4000);
 		expect(screen.getByRole('alertdialog')).toBeTruthy();
+		// Gone with it: the consent and an open "Chat verlassen?".
+		expect(screen.queryByTestId('waiting-room')).toBeNull();
 
 		const calls = vi.mocked(apiGetAnonymousEnquiryDetails).mock.calls
 			.length;

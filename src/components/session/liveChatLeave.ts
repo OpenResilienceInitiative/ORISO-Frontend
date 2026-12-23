@@ -1,3 +1,5 @@
+import { matchPath } from 'react-router-dom';
+
 /**
  * Which running live chat the counsellor just walked away from.
  *
@@ -20,6 +22,8 @@
 export interface LeftLiveChat {
 	sessionId: number;
 	name: string;
+	/** Tells the chat from a group chat that happens to have the same id. */
+	roomId?: string | null;
 }
 
 type Listener = (chat: LeftLiveChat) => void;
@@ -30,12 +34,20 @@ const ended = new Set<number>();
 const pending = new Map<number, ReturnType<typeof setTimeout>>();
 const held = new Set<number>();
 
-/** `/sessions/consultant/sessionView/<room>/<id>` and the preview route. */
-const addressShowsChat = (sessionId: number): boolean => {
-	const segments = window.location.pathname.split('/');
-	return (
-		segments.includes('sessions') && segments.includes(String(sessionId))
+/**
+ * `/sessions/consultant/sessionView/<room>/<id>`, `…/session/<id>` and the
+ * same below `sessionPreview`. Group chats have ids of their own, under
+ * `…/chat/<id>` or their room.
+ */
+const addressShowsChat = ({ sessionId, roomId }: LeftLiveChat): boolean => {
+	const match = matchPath(
+		'/sessions/consultant/:view/:room/:id/*',
+		window.location.pathname
 	);
+	if (match?.params.id !== String(sessionId)) return false;
+	const { room } = match.params;
+	if (room === 'session') return true;
+	return room !== 'chat' && (!roomId || room === roomId);
 };
 
 export const enterRunningLiveChat = (chat: LeftLiveChat): void => {
@@ -55,7 +67,7 @@ const settleLeave = (chat: LeftLiveChat): void => {
 		entered.delete(chat.sessionId);
 		return;
 	}
-	if (addressShowsChat(chat.sessionId)) {
+	if (addressShowsChat(chat)) {
 		held.add(chat.sessionId);
 		return;
 	}
