@@ -20,7 +20,11 @@ import { createPortal } from 'react-dom';
 import { useNavigate, useLocation } from 'react-router-dom';
 
 import { SendButton } from './inputField/SendButton';
-import { hasMediaUploadFeature } from '../../utils/mediaUploadHelpers';
+import {
+	hasMediaAiScanFeature,
+	hasMediaUploadFeature
+} from '../../utils/mediaUploadHelpers';
+import { useAiImageConsentGate } from '../aiImageConsent/useAiImageConsentGate';
 import { simulatePracticeCallStart, usePracticeActive } from '../../practice';
 import { isPracticeDraftScope } from '../../practice/practiceDraftScopes';
 import { isOpaqueDraftScope } from '../../services/draftCryptography';
@@ -2426,6 +2430,11 @@ export const MessageSubmitInterfaceComponent = ({
 		userData?.temporaryAccount
 	);
 	const handleButtonClickRef = useRef<() => unknown>(() => undefined);
+	// #2976: the AI image check consent gate. It is set up further down,
+	// where the room's chat type is known; the send reads it from here.
+	const aiImageConsentGateRef = useRef<
+		(file: File | null, proceed: () => void) => boolean
+	>(() => false);
 
 	const handleButtonClick = useCallback(() => {
 		if (uploadProgress || isRequestInProgress || dearchivingRef.current) {
@@ -2469,6 +2478,16 @@ export const MessageSubmitInterfaceComponent = ({
 		if (isSessionArchived && !allowDearchive) {
 			// #1824: never re-open a conversation from outside it. Collected
 			// quotes wait behind the same gate as every other send.
+			return null;
+		}
+		// #2976: the first picture in a room with the AI image check on
+		// waits for the notice to be confirmed; cancel sends nothing.
+		if (
+			!recordedVoiceRef.current &&
+			aiImageConsentGateRef.current(attachmentSelected, () =>
+				handleButtonClickRef.current()
+			)
+		) {
 			return null;
 		}
 		// Check before handing off either quotes or a file. A login change
@@ -2961,6 +2980,14 @@ export const MessageSubmitInterfaceComponent = ({
 		!isPracticing &&
 		askerMessageTransport !== 'enquiry' &&
 		mediaUploadAllowed;
+	const aiImageConsentGate = useAiImageConsentGate(
+		targetRoomId ?? resolvedChatSession.matrixRoomId,
+		hasUploadFunctionality &&
+			hasMediaAiScanFeature(effectiveFeatures, featureChatType)
+	);
+	useEffect(() => {
+		aiImageConsentGateRef.current = aiImageConsentGate.gate;
+	}, [aiImageConsentGate.gate]);
 	const {
 		featureVoiceMessagesEnabled = true,
 		featureVoiceMessagesAnonymousChatsEnabled = true,
@@ -5800,6 +5827,7 @@ export const MessageSubmitInterfaceComponent = ({
 				<Overlay item={e2eeOverlay} name={OVERLAY_E2EE} />
 			)}
 			{retentionGate.dialog}
+			{aiImageConsentGate.dialog}
 		</div>
 	);
 };

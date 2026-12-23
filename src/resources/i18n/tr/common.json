@@ -381,7 +381,13 @@
 			"unavailable": "Yapay zekâ görsel denetimine şu anda ulaşılamıyor (ağ veya hizmet).",
 			"retry": "Yeniden denetle",
 			"riskyDownload": "Riski size ait olmak üzere indir",
-			"safe": "Görsel güvenli"
+			"safe": "Görsel güvenli",
+			"ownRisk": {
+				"title": "Kontrol edilmemiş görsel indirilsin mi?",
+				"text": "Yapay zekâ görsel kontrolü “{{name}}” dosyasını onaylamadı. Dosya yalnızca virüslere karşı tarandı ve rahatsız edici içerik gösterebilir. Riski size ait olmak üzere indiriyorsunuz.",
+				"confirm": "Riski size ait olmak üzere indir",
+				"ready": "Yalnızca virüs taraması yapıldı – risk size ait"
+			}
 		}
 	},
 	"banner": {
@@ -9961,5 +9967,29 @@
 		"nextDay": "{{end}} (ertesi gün)",
 		"confirm": "Randevu ertesi gün bitiyor. Doğru mu?",
 		"confirmYes": "Evet, doğru"
+	},
+	"aiImageConsent": {
+		"menu": "Onaylar",
+		"dialog": {
+			"title": "Bu görüşmede yapay zekâ ile görsel kontrolü",
+			"notice": "Görseller gösterilmeden önce bir yapay zekâ (Mistral, AB, kayıt tutulmadan) tarafından otomatik olarak kontrol edilir.",
+			"details": "Böylece kimse beklemediği rahatsız edici görseller görmez. Bu görüşme için bir kez onay verirsiniz ve onayınızı istediğiniz zaman menüdeki “Onaylar” bölümünden geri alabilirsiniz.",
+			"confirm": "Onayla ve gönder"
+		},
+		"consents": {
+			"title": "Onaylar",
+			"description": "Bu görüşme için verdiğiniz onaylar.",
+			"aiImageCheck": "Yapay zekâ ile görsel kontrolü",
+			"loading": "Yükleniyor …",
+			"loadFailed": "Yüklenemedi. Lütfen onaylarınızı daha sonra yeniden açın.",
+			"given": "Verildi",
+			"givenOn": "{{date}} tarihinde verildi",
+			"revokedOn": "{{date}} tarihinde geri alındı",
+			"notGiven": "Verilmedi"
+		},
+		"error": {
+			"title": "Onay kaydedilmedi",
+			"text": "Lütfen tekrar deneyin."
+		}
 	}
 }

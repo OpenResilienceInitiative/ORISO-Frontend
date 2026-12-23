@@ -1,0 +1,36 @@
+/* #2976: the AI image check consent (dialog and "Einwilligungen"). */
+.aiImageConsent__icon {
+	width: 32px;
+	height: 32px;
+	color: var(--m3-primary, #a5000a);
+}
+
+.aiImageConsent__text {
+	margin: 0;
+	color: var(--m3-on-surface-variant, #444748);
+}
+
+.aiImageConsent__row {
+	display: flex;
+	align-items: flex-start;
+	justify-content: space-between;
+	gap: 16px;
+}
+
+.aiImageConsent__rowText {
+	display: grid;
+	gap: 4px;
+	min-width: 0;
+}
+
+.aiImageConsent__rowTitle {
+	margin: 0;
+	color: var(--m3-on-surface, #1a1c1e);
+	font-weight: 500;
+}
+
+.aiImageConsent__rowState {
+	display: block;
+	margin: 0;
+	color: var(--m3-on-surface-variant, #444748);
+}

@@ -4538,6 +4538,13 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 									blurredByFor={passageBlur.blurredByFor}
 								>
 									<MessageTimeline
+										// #2976: a supervisor's main room is
+										// the supervision chat (see chatType).
+										sideRoom={
+											isSupervisor
+												? 'supervision'
+												: undefined
+										}
 										messages={messages}
 										renderMode="main"
 										supplement={
@@ -5379,6 +5386,9 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 							blurredByFor={passageBlur.blurredByFor}
 						>
 							<MessageTimeline
+								sideRoom={
+									isSupervisor ? 'supervision' : undefined
+								}
 								keyPrefix="thread-"
 								messages={[
 									activeThreadRootMessage,
@@ -5681,6 +5691,7 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 							authorFor={authorForSupervisionPassage}
 						>
 							<MessageTimeline
+								sideRoom="supervision"
 								keyPrefix="supervision-"
 								onJumpToPassage={handleJumpFromSideRoom}
 								messages={supervisionTimelineMessages}
@@ -5888,6 +5899,7 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 							authorFor={authorForTeamPassage}
 						>
 							<MessageTimeline
+								sideRoom="team"
 								keyPrefix="team-"
 								onJumpToPassage={handleJumpFromSideRoom}
 								messages={teamTimelineMessages}

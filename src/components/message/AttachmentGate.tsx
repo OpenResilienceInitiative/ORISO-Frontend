@@ -53,8 +53,17 @@ export type AttachmentGateStatus =
 			 */
 			overlay?: React.ReactNode;
 	  }
-	/** The check rejected the file. It is neither rendered nor linked. */
-	| { kind: 'blocked'; label: string }
+	/**
+	 * The check rejected the file. It is neither rendered nor linked. A retry
+	 * only where the refusal could not be explained (#2976): asking again may
+	 * explain it, but it never opens the file.
+	 */
+	| {
+			kind: 'blocked';
+			label: string;
+			retryLabel?: string;
+			onRetry?: () => void;
+	  }
 	/**
 	 * Nothing judged the file. May be tried again; where the operator allows
 	 * it, the person may also fetch it unchecked at their own risk.
@@ -74,7 +83,8 @@ export type AttachmentGateStatus =
 	| {
 			kind: 'uncertain';
 			label: string;
-			riskyActionLabel: string;
+			/** Left out where no virus-checked path exists to fetch it. */
+			riskyActionLabel?: string;
 			onRiskyAction?: () => void;
 	  };
 
@@ -173,7 +183,9 @@ export const AttachmentGate = ({
 				<ShieldOutlinedIcon aria-hidden="true" />
 				{status.actionLabel}
 			</button>
-		) : status.kind === 'error' && status.onRetry && status.retryLabel ? (
+		) : (status.kind === 'error' || status.kind === 'blocked') &&
+		  status.onRetry &&
+		  status.retryLabel ? (
 			<>
 				<button
 					type="button"

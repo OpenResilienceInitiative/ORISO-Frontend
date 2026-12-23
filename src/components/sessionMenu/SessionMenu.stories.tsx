@@ -27,6 +27,7 @@ import {
 	LegalLinksContext,
 	type TProvidedLegalLink
 } from '../../globalState/provider/LegalLinksProvider';
+import { ConsentFetchFixture } from '../aiImageConsent/__storybook__/consentFetchFixture';
 import './sessionMenu.styles.scss';
 
 const hasUserInitiatedStopOrLeaveRequest = {
@@ -965,5 +966,104 @@ export const TeamCounsellingActive: Story = {
 		await userEvent.click(row);
 		await expect(supervisionSpies.collapse).toHaveBeenCalledTimes(1);
 		await expect(args.onOpenTeamChat).not.toHaveBeenCalled();
+	}
+};
+
+/* #2976: where the Träger switched the AI image check on for this chat
+   type, the menu offers "Einwilligungen": the consent of this room, with a
+   switch to revoke or give it. Absent everywhere else. */
+const AI_CHECK_ON = {
+	featureMediaAiScanEnabled: true,
+	featureMediaAiScanOneOnOneChatsEnabled: true
+};
+const givenConsent = {
+	roomId: stageSession().item.matrixRoomId,
+	consented: true,
+	consentedAt: '2026-12-20T10:00:00Z',
+	revokedAt: null
+};
+const withConsentStage = (Story: React.ComponentType) => (
+	<ConsentFetchFixture initial={givenConsent}>
+		<ChatStageProviders>
+			{withLegalLinks(stageFrame(Story))}
+		</ChatStageProviders>
+	</ConsentFetchFixture>
+);
+
+export const ConsentsInMoreMenu: Story = {
+	name: 'Einwilligungen — KI-Bildprüfung widerrufen',
+	tags: ['autodocs', '!needs-data'],
+	parameters: {
+		router: { initialPath: stageRoute },
+		tenantSettings: AI_CHECK_ON
+	},
+	decorators: [withConsentStage],
+	args: {
+		hasUserInitiatedStopOrLeaveRequest,
+		isAskerInfoAvailable: true
+	},
+	play: async ({ canvasElement }) => {
+		const flyout = await openTheKebab(canvasElement);
+		const item = await waitFor(() => {
+			const row = flyout.querySelector<HTMLButtonElement>(
+				'[data-cy="session-menu-consents"]'
+			);
+			expect(row).not.toBeNull();
+			return row!;
+		});
+		await expect(item).toHaveTextContent('Einwilligungen');
+		await userEvent.click(item);
+		const toggle = await waitFor(() => {
+			const control = document.querySelector<HTMLInputElement>(
+				'[role="dialog"] input[role="switch"]'
+			);
+			expect(control).not.toBeNull();
+			expect(control!.checked).toBe(true);
+			return control!;
+		});
+		await userEvent.click(toggle);
+		await waitFor(() => expect(toggle.checked).toBe(false));
+		await expect(
+			document.querySelector('[role="dialog"] output')
+		).toHaveTextContent('Widerrufen am');
+	}
+};
+
+/* The row itself, in the open menu. */
+export const ConsentsRowInMoreMenu: Story = {
+	tags: ['autodocs', '!needs-data'],
+	parameters: {
+		router: { initialPath: stageRoute },
+		tenantSettings: AI_CHECK_ON
+	},
+	decorators: [withConsentStage],
+	args: {
+		hasUserInitiatedStopOrLeaveRequest,
+		isAskerInfoAvailable: true
+	},
+	play: async ({ canvasElement }) => {
+		const flyout = await openTheKebab(canvasElement);
+		await waitFor(() =>
+			expect(
+				flyout.querySelector('[data-cy="session-menu-consents"]')
+			).toHaveTextContent('Einwilligungen')
+		);
+	}
+};
+
+/* The same row stays hidden while the switch is off (the default). */
+export const ConsentsHiddenWhileCheckOff: Story = {
+	tags: ['autodocs', '!needs-data'],
+	parameters: { router: { initialPath: stageRoute } },
+	decorators: [withStage],
+	args: {
+		hasUserInitiatedStopOrLeaveRequest,
+		isAskerInfoAvailable: true
+	},
+	play: async ({ canvasElement }) => {
+		const flyout = await openTheKebab(canvasElement);
+		await expect(
+			flyout.querySelector('[data-cy="session-menu-consents"]')
+		).toBeNull();
 	}
 };

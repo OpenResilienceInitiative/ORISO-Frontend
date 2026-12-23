@@ -91,6 +91,11 @@
 			"unchecked": "Bild aus anonymem Chat – noch nicht geprüft",
 			"reveal": "Bild anzeigen",
 			"blocked": "Von der Sicherheitsprüfung blockiert"
+		},
+		"aiImageCheck": {
+			"ownRisk": {
+				"text": "Die KI-Bildprüfung hat „{{name}}“ nicht freigegeben. Die Datei wurde nur auf Viren geprüft und kann verstörende Inhalte zeigen. Du lädst sie auf eigenes Risiko herunter."
+			}
 		}
 	},
 	"banUser": {
@@ -3979,5 +3984,17 @@
 			"mostHint": "Termine füllen fast die ganze Liste. Deine Gespräche erreichst du weiter unten."
 		},
 		"writeFailed": "Die Einstellung konnte nicht gespeichert werden. Bitte versuche es noch einmal."
+	},
+	"aiImageConsent": {
+		"dialog": {
+			"details": "So bekommt niemand ungewollt verstörende Bilder zu sehen. Du stimmst einmal für dieses Gespräch zu und kannst die Einwilligung jederzeit im Menü unter „Einwilligungen“ widerrufen."
+		},
+		"consents": {
+			"description": "Deine Einwilligungen für dieses Gespräch.",
+			"loadFailed": "Konnte nicht geladen werden. Bitte öffne die Einwilligungen später noch einmal."
+		},
+		"error": {
+			"text": "Bitte versuch es noch einmal."
+		}
 	}
 }

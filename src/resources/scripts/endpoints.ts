@@ -212,6 +212,8 @@ export const endpoints = {
 		userServiceOrigin + '/service/users/event-notifications',
 	doNotDisturb:
 		userServiceOrigin + '/service/users/notifications/do-not-disturb',
+	// #2976: consent to the AI image check, per person and room.
+	mediaAiConsent: userServiceOrigin + '/service/users/media-ai-consent',
 	userDataBySessionId: (sessionId: number) =>
 		userServiceOrigin + `/service/users/consultants/sessions/${sessionId}`,
 	userSessionsListView: '/sessions/user/view',
