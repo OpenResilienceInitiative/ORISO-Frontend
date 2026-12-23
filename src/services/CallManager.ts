@@ -231,20 +231,40 @@ class CallManager {
 		let joinedHere = false;
 		let installed = false;
 		try {
-			if (
-				initialClient.getRoom(callRoomId)?.getMyMembership() !== 'join'
-			) {
-				await initialClient.joinRoom(callRoomId);
-				joinedHere = true;
-			}
-			// joinRoom can return before sync has hydrated the encryption and RTC state.
+			/*
+			 * joinRoom can return before sync has hydrated the encryption and
+			 * RTC state. A page opened soon after the last one also gets the
+			 * time before first (Dev, 23 Dec 2026): the guest's old join and
+			 * their hang-up, which put them out of the call they had just
+			 * joined again. So the server says since when they are in the
+			 * room, and the call opens once this client has caught up with it.
+			 */
+			let joinedAt: number | null = null;
 			const deadline = Date.now() + 12_000;
 			while (this.pendingJoin === join && !signal?.aborted) {
 				const client = getOwnClient();
 				if (!client) break;
+				if (joinedAt === null) {
+					if (
+						client.getRoom(callRoomId)?.getMyMembership() !== 'join'
+					) {
+						await client.joinRoom(callRoomId);
+						joinedHere = true;
+					}
+					joinedAt = await this.joinedOnServerSince(
+						client,
+						callRoomId,
+						guestMatrixUserId
+					);
+					if (this.pendingJoin !== join || signal?.aborted) break;
+				}
 				const room = client.getRoom(callRoomId);
 				if (
+					joinedAt !== null &&
 					room?.getMyMembership() === 'join' &&
+					(room.currentState
+						.getStateEvents('m.room.member', guestMatrixUserId)
+						?.getTs() ?? 0) >= joinedAt &&
 					isMatrixRoomEncrypted(client, callRoomId) &&
 					client.matrixRTC?.getRoomSession(room).memberships.length
 				) {
@@ -278,6 +298,25 @@ class CallManager {
 					getOwnClient() ?? initialClient,
 					callRoomId
 				);
+		}
+	}
+
+	/** When this user joined, by the server's clock; `null` while they are not in the room. */
+	private async joinedOnServerSince(
+		client: MatrixClient,
+		roomId: string,
+		userId: string
+	): Promise<number | null> {
+		try {
+			const own = (await client.roomState(roomId)).find(
+				(event) =>
+					event.type === 'm.room.member' && event.state_key === userId
+			);
+			return own?.content.membership === 'join'
+				? own.origin_server_ts
+				: null;
+		} catch {
+			return null;
 		}
 	}
 
