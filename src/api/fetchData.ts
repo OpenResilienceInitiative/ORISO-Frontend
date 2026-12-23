@@ -16,6 +16,7 @@ import {
 } from '../components/auth/auth';
 import {
 	currentSession,
+	loginRevision,
 	protectedId
 } from '../components/sessionCookie/protectedSession';
 import { logout } from '../components/logout/logout';
@@ -102,31 +103,29 @@ export const FETCH_SUCCESS = {
 	ACCEPTED: 'ACCEPTED'
 };
 
+// A public page can start several reads before the first 401 clears its
+// login. Mark only the reads that still belong to that login at the clear.
+// An explicit logout, another tab signing in or a new login ends the retry.
+interface PublicRead {
+	sameLogin: () => boolean;
+	clearedAt?: string;
+}
+const publicReads = new Set<PublicRead>();
+const anonymousRevision = () =>
+	!protectedId() &&
+	!getValueFromCookie('keycloak') &&
+	!getValueFromCookie('refreshToken')
+		? JSON.stringify([loginRevision(), getAccountRevision()])
+		: undefined;
+
 const invalidateStaleAuthSession = () => {
+	const siblings = Array.from(publicReads).filter((read) => read.sameLogin());
 	removeAllCookies();
 	removeTokenExpiryFromLocalStorage();
-};
-
-// A 401 on a public auth route (login / registration / error pages) means any
-// token we presented is stale or expired. Clear it and only retry an eligible
-// request once as anonymous. A protected write must never run a second time.
-// Reloading the page would throw away the user's form state.
-const recoverFromStaleAuthOnPublicRoute = (
-	allowAnonymousRetry: boolean,
-	retryWithoutAuth: () => Promise<any>,
-	resolve: (value?: any) => void,
-	reject: (reason?: Error) => void
-) => {
-	invalidateStaleAuthSession();
-
-	if (!allowAnonymousRetry) {
-		reject(new Error(FETCH_ERRORS.UNAUTHORIZED));
-		return;
+	if (siblings.length) {
+		const revision = anonymousRevision();
+		for (const read of siblings) read.clearedAt = revision;
 	}
-
-	retryWithoutAuth().then(resolve, () =>
-		reject(new Error(FETCH_ERRORS.UNAUTHORIZED))
-	);
 };
 
 export class FetchErrorWithOptions extends Error {
@@ -215,7 +214,9 @@ export const fetchData = ({
 		return Promise.reject(new Error(FETCH_ERRORS.ABORT));
 
 	const controller = new AbortController();
+	let publicRead: PublicRead | undefined;
 	const release = () => {
+		if (publicRead) publicReads.delete(publicRead);
 		clearTimeout(timer);
 		signal?.removeEventListener('abort', abort);
 	};
@@ -239,16 +240,18 @@ export const fetchData = ({
 						accessToken,
 						getValueFromCookie('keycloak')
 					)));
+		const customAuthorization = Object.keys(headersData ?? {}).some(
+			(name) => name.toLowerCase() === 'authorization'
+		);
 		const authorization =
-			!skipAuth && accessToken
+			!skipAuth && !customAuthorization && accessToken
 				? {
 						Authorization: `Bearer ${accessToken}`
 					}
 				: null;
 
-		const allowRetry =
-			Boolean(authorization) &&
-			(!owner || ['GET', 'HEAD'].includes(method.toUpperCase()));
+		const readOnly = ['GET', 'HEAD'].includes(method.toUpperCase());
+		const allowRetry = Boolean(authorization) && readOnly;
 		// Recovery is disabled on retry so a second 401 cannot loop.
 		const retryWithoutAuth = () =>
 			fetchData({
@@ -265,6 +268,28 @@ export const fetchData = ({
 				referrerPolicy,
 				isStaleAuthRetry: true
 			});
+
+		// A caller-supplied credential does not own the App login. A stale
+		// App credential may clear it once, but only reads can be repeated.
+		const recoverPublicRead = (alreadyCleared: boolean) => {
+			if (authorization && !alreadyCleared) invalidateStaleAuthSession();
+			if (!allowRetry) {
+				reject(new Error(FETCH_ERRORS.UNAUTHORIZED));
+				return;
+			}
+			retryWithoutAuth().then(resolve, (error) => {
+				if (
+					error instanceof Error &&
+					[FETCH_ERRORS.ABORT, FETCH_ERRORS.TIMEOUT].includes(
+						error.message
+					)
+				) {
+					reject(error);
+					return;
+				}
+				reject(new Error(FETCH_ERRORS.UNAUTHORIZED));
+			});
+		};
 
 		const csrfToken = generateCsrfToken();
 
@@ -330,12 +355,23 @@ export const fetchData = ({
 						isCurrentRequest
 					)
 				: fetch(req);
+		if (allowRetry && recoverOnPublicAuthRoute && isPublicAuthRoute()) {
+			publicRead = { sameLogin: () => !changedLogin() };
+			publicReads.add(publicRead);
+		}
 		sending
 			.then((response) => {
+				if (publicRead) publicReads.delete(publicRead);
 				reqLog.finish(response.status);
+				const alreadyCleared =
+					response.status === 401 &&
+					publicRead?.clearedAt !== undefined &&
+					isPublicAuthRoute() &&
+					publicRead.clearedAt === anonymousRevision();
 				if (
 					response.status === 401 &&
-					(changedLogin() ||
+					((!alreadyCleared && changedLogin()) ||
+						controller.signal.aborted ||
 						(isCurrentRequest && !isCurrentRequest()))
 				) {
 					reject(new Error(FETCH_ERRORS.ABORT));
@@ -512,12 +548,7 @@ export const fetchData = ({
 						reject(new Error(FETCH_ERRORS.GATEWAY_TIMEOUT));
 					} else if (response.status === 401) {
 						if (isPublicAuthRoute() && recoverOnPublicAuthRoute) {
-							recoverFromStaleAuthOnPublicRoute(
-								allowRetry,
-								retryWithoutAuth,
-								resolve,
-								reject
-							);
+							recoverPublicRead(alreadyCleared);
 						} else if (isStaleAuthRetry) {
 							reject(new Error(FETCH_ERRORS.UNAUTHORIZED));
 						} else {
@@ -532,12 +563,7 @@ export const fetchData = ({
 					isPublicAuthRoute() &&
 					recoverOnPublicAuthRoute
 				) {
-					recoverFromStaleAuthOnPublicRoute(
-						allowRetry,
-						retryWithoutAuth,
-						resolve,
-						reject
-					);
+					recoverPublicRead(alreadyCleared);
 				} else if (isStaleAuthRetry) {
 					reject(new Error(FETCH_ERRORS.CATCH_ALL));
 				} else {

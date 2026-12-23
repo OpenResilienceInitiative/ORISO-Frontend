@@ -350,6 +350,266 @@ describe('fetchData with a long-lived list controller', () => {
 	});
 });
 
+describe('parallel reads on a public auth page', () => {
+	const start = (
+		options: Partial<Parameters<typeof fetchData>[0]> = {},
+		handledFirst = false
+	) => {
+		const early = Promise.withResolvers<Response>();
+		const late = Promise.withResolvers<Response>();
+		const transport = vi
+			.fn()
+			.mockReturnValueOnce(early.promise)
+			.mockReturnValueOnce(late.promise)
+			.mockImplementation(async ({ url }: TestRequest) =>
+				Response.json({ url })
+			);
+		vi.stubGlobal('fetch', transport);
+		const first = fetchData({
+			url: 'https://api.test.local/service/topics',
+			method: FETCH_METHODS.GET,
+			responseHandling: handledFirst
+				? [FETCH_ERRORS.BAD_REQUEST]
+				: undefined
+		});
+		const second = fetchData({
+			url: 'https://api.test.local/service/registration',
+			method: FETCH_METHODS.GET,
+			responseHandling: handledFirst
+				? undefined
+				: [FETCH_ERRORS.BAD_REQUEST],
+			...options
+		});
+		expect(transport).toHaveBeenCalledTimes(2);
+		early.resolve(new Response(null, { status: 401 }));
+		return { first, second, late, transport };
+	};
+
+	it.each(['/registration', '/login', '/invite/abc'])(
+		'retries both GETs once without a token after one stale login was cleared on %s',
+		async (path) => {
+			setPathname(path);
+			const { first, second, late, transport } = start(
+				{},
+				path === '/login'
+			);
+			await expect(first).resolves.toEqual({
+				url: 'https://api.test.local/service/topics'
+			});
+			// A second clearing would erase state set by the first anonymous reply.
+			document.cookie = 'publicPreference=kept;path=/';
+			late.resolve(new Response(null, { status: 401 }));
+			await expect(second).resolves.toEqual({
+				url: 'https://api.test.local/service/registration'
+			});
+			expect(
+				transport.mock.calls.map((call) =>
+					headerOf(call, 'Authorization')
+				)
+			).toEqual(['Bearer stale', 'Bearer stale', null, null]);
+			expect(document.cookie).toContain('publicPreference=kept');
+			expect(logout).not.toHaveBeenCalled();
+			expect(reload).not.toHaveBeenCalled();
+			document.cookie = 'publicPreference=;path=/;max-age=0';
+		}
+	);
+
+	it.each([
+		'new-login',
+		'revision',
+		'left-page',
+		'cancelled',
+		'post',
+		'opt-out',
+		'custom-auth',
+		'explicit-logout'
+	])('does not replay the late request after %s', async (change) => {
+		const { first, second, late, transport } = start({
+			...(change === 'post' && { method: FETCH_METHODS.POST }),
+			...(change === 'opt-out' && { recoverOnPublicAuthRoute: false }),
+			...(change === 'custom-auth' && {
+				headersData: { Authorization: 'Bearer separate' }
+			}),
+			isCurrentRequest: () => change !== 'cancelled'
+		});
+		await first;
+		if (change === 'new-login') document.cookie = 'keycloak=next;path=/';
+		if (change === 'revision')
+			localStorage.setItem('oriso.accountRevision', 'another');
+		if (change === 'left-page') setPathname('/sessions');
+		if (change === 'explicit-logout') protectedSession.forgetSession();
+		late.resolve(new Response(null, { status: 401 }));
+		await expect(second).rejects.toThrow(FETCH_ERRORS.ABORT);
+		expect(transport).toHaveBeenCalledTimes(3);
+		expect(logout).not.toHaveBeenCalled();
+		if (change === 'new-login')
+			expect(document.cookie).toContain('keycloak=next');
+		localStorage.removeItem('oriso.accountRevision');
+	});
+
+	it.each(['POST', 'PATCH', 'PUT', 'DELETE', 'explicit bearer'])(
+		'does not repeat %s even when its 401 arrives first',
+		async (kind) => {
+			const transport = vi
+				.fn()
+				.mockResolvedValue(new Response(null, { status: 401 }));
+			vi.stubGlobal('fetch', transport);
+			const custom = kind === 'explicit bearer';
+			const result = fetchData({
+				method: custom ? FETCH_METHODS.GET : kind,
+				headersData: custom
+					? { aUThorization: 'Bearer custom' }
+					: undefined,
+				url: 'https://api.test.local/service/registration'
+			});
+			await expect(result).rejects.toThrow(FETCH_ERRORS.UNAUTHORIZED);
+			expect(transport).toHaveBeenCalledOnce();
+			if (custom) expect(document.cookie).toContain('keycloak=stale');
+		}
+	);
+
+	it.each(['abort', 'timeout'])(
+		'keeps %s while an anonymous retry is in flight',
+		async (kind) => {
+			vi.useFakeTimers();
+			const owner = new AbortController();
+			try {
+				const transport = vi
+					.fn()
+					.mockResolvedValueOnce(new Response(null, { status: 401 }))
+					.mockImplementationOnce(
+						({ signal }: TestRequest) =>
+							new Promise((_, reject) => {
+								signal.addEventListener(
+									'abort',
+									() =>
+										reject(
+											new DOMException(
+												'cancelled',
+												'AbortError'
+											)
+										),
+									{ once: true }
+								);
+							})
+					);
+				vi.stubGlobal('fetch', transport);
+				const result = fetchData({
+					method: FETCH_METHODS.GET,
+					url: 'https://api.test.local/service/topics',
+					timeout: 100,
+					signal: owner.signal
+				});
+				const promised = expect(result).rejects.toThrow(
+					kind === 'abort' ? FETCH_ERRORS.ABORT : FETCH_ERRORS.TIMEOUT
+				);
+				await vi.advanceTimersByTimeAsync(0);
+				expect(transport).toHaveBeenCalledTimes(2);
+				if (kind === 'abort') owner.abort();
+				else await vi.advanceTimersByTimeAsync(100);
+				await promised;
+				expect(vi.getTimerCount()).toBe(0);
+			} finally {
+				vi.useRealTimers();
+			}
+		}
+	);
+
+	it('retries a protected pair of reads once after the public-page recovery', async () => {
+		const session = {
+			id: 'p'.repeat(32),
+			access: 'stale',
+			accessUntil: Date.now() + 60000,
+			refreshUntil: Date.now() + 60100
+		};
+		let active = true;
+		vi.spyOn(protectedSession, 'protectedId').mockImplementation(() =>
+			active ? session.id : null
+		);
+		vi.spyOn(protectedSession, 'currentSession').mockImplementation(() =>
+			active ? session : null
+		);
+		const clear = vi
+			.spyOn(protectedSession, 'forgetSession')
+			.mockImplementation(() => {
+				active = false;
+			});
+		try {
+			const { first, second, late, transport } = start();
+			await first;
+			late.resolve(new Response(null, { status: 401 }));
+			await expect(second).resolves.toEqual({
+				url: 'https://api.test.local/service/registration'
+			});
+			expect(clear).toHaveBeenCalledOnce();
+			expect(
+				transport.mock.calls.map((call) =>
+					headerOf(call, 'Authorization')
+				)
+			).toEqual(['Bearer stale', 'Bearer stale', null, null]);
+		} finally {
+			vi.restoreAllMocks();
+		}
+	});
+
+	it.each(['custom bearer', 'anonymous'])(
+		'keeps the active login when a %s request fails first',
+		async (kind) => {
+			const transport = vi
+				.fn()
+				.mockResolvedValueOnce(new Response(null, { status: 401 }))
+				.mockResolvedValueOnce(Response.json({ ok: true }));
+			vi.stubGlobal('fetch', transport);
+			const read = {
+				url: 'https://api.test.local/service/topics',
+				method: FETCH_METHODS.GET
+			};
+			const custom = kind === 'custom bearer';
+			const first = fetchData({
+				...read,
+				...(custom
+					? {
+							headersData: {
+								Authorization: 'Bearer independent'
+							},
+							responseHandling: [FETCH_ERRORS.BAD_REQUEST]
+						}
+					: { skipAuth: true })
+			});
+			const second = fetchData(read);
+			await expect(first).rejects.toThrow(FETCH_ERRORS.UNAUTHORIZED);
+			await expect(second).resolves.toEqual({ ok: true });
+			expect(document.cookie).toContain('keycloak=stale');
+			expect(
+				transport.mock.calls.map((call) =>
+					headerOf(call, 'Authorization')
+				)
+			).toEqual([custom ? 'Bearer independent' : null, 'Bearer stale']);
+		}
+	);
+
+	it('does not associate a late 401 with another login cleared on the same page', async () => {
+		const late = Promise.withResolvers<Response>();
+		const transport = vi
+			.fn()
+			.mockReturnValueOnce(late.promise)
+			.mockResolvedValueOnce(new Response(null, { status: 401 }))
+			.mockResolvedValueOnce(Response.json({ ok: true }));
+		vi.stubGlobal('fetch', transport);
+		const read = () =>
+			fetchData({
+				url: 'https://api.test.local/service/topics',
+				method: FETCH_METHODS.GET
+			});
+		const old = read();
+		document.cookie = 'keycloak=unrelated;path=/';
+		await expect(read()).resolves.toEqual({ ok: true });
+		late.resolve(new Response(null, { status: 401 }));
+		await expect(old).rejects.toThrow(FETCH_ERRORS.ABORT);
+		expect(transport).toHaveBeenCalledTimes(3);
+	});
+});
+
 describe('fetchData on a 401 with a stale token on a public auth route', () => {
 	it('retries once anonymously instead of reloading the page', async () => {
 		const fetchMock = vi
