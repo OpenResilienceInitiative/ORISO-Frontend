@@ -4857,6 +4857,15 @@
 					"text": "Le cercle dans le champ de recherche indique combien de dossiers vous avez choisis."
 				}
 			}
+		},
+		"acceptedAccess": {
+			"subtitle": "Qui peut lire votre accompagnement",
+			"askBeforeAccess": "Avant qu’un autre professionnel puisse lire vos échanges, nous vous demandons votre consentement.",
+			"exceptions": "Dans certains cas, un accès est aussi possible sans vous le demander au préalable.",
+			"inform": "D’autres professionnels de votre centre de conseil peuvent obtenir un accès sans vous le demander au préalable.",
+			"alwaysAsk": "Nous vous demanderons désormais toujours votre accord au préalable",
+			"team": "Vous êtes accompagné(e) en équipe : les professionnels de l’équipe de votre centre de conseil peuvent lire votre accompagnement.",
+			"withoutAsking": "Accès sans demande préalable"
 		}
 	},
 	"supervisorDialog": {
