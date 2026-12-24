@@ -58,6 +58,7 @@ import {
 	isTimelineAtBottom,
 	shouldClearAtBottomAfterSuppressedFollow,
 	shouldFollowNewMessage,
+	shouldFollowUnlockedRows,
 	unreadCountAfterArrival
 } from '../messageSubmitInterface/timelineFollow';
 import { hasMediaUploadFeature } from '../../utils/mediaUploadHelpers';
@@ -2245,6 +2246,41 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 			);
 		}
 	}, [messages?.length]); // eslint-disable-line
+
+	const lockedRowCount =
+		messages?.filter((message) => message.undecryptableReason).length ?? 0;
+	const previousLockedRows = React.useRef({
+		sessionId: activeSession.item.id,
+		count: lockedRowCount
+	});
+	useEffect(() => {
+		const previous = previousLockedRows.current;
+		previousLockedRows.current = {
+			sessionId: activeSession.item.id,
+			count: lockedRowCount
+		};
+		if (previous.sessionId !== activeSession.item.id) {
+			return;
+		}
+		const composing = isComposerBusy(
+			scrollContainerRef.current
+				?.closest('.session')
+				?.querySelector('.textarea__wrapper-send-message') ?? null,
+			document.activeElement
+		);
+		if (
+			shouldFollowUnlockedRows({
+				previousLocked: previous.count,
+				locked: lockedRowCount,
+				initialScrollCompleted,
+				atBottom: isScrolledToBottom,
+				isComposing: composing
+			})
+		) {
+			resetUnreadCount();
+			scrollToEnd(0, false);
+		}
+	}, [lockedRowCount, activeSession.item.id]); // eslint-disable-line
 
 	useEffect(() => {
 		if (!isScrolledToBottom) {
