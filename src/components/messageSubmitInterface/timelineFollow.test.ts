@@ -2,6 +2,7 @@
 import { describe, expect, it, vi } from 'vite-plus/test';
 import {
 	AUTO_FOCUS_ATTRIBUTE,
+	shouldFollowUnlockedRows,
 	BOTTOM_TOLERANCE_PX,
 	focusComposerAutomatically,
 	isComposerBusy,
@@ -206,5 +207,38 @@ describe('focusComposerAutomatically', () => {
 		const focus = vi.fn();
 		focusComposerAutomatically(null, focus);
 		expect(focus).toHaveBeenCalledTimes(1);
+	});
+});
+
+describe('shouldFollowUnlockedRows', () => {
+	const resting = {
+		previousLocked: 3,
+		locked: 0,
+		initialScrollCompleted: true,
+		atBottom: true,
+		isComposing: false
+	};
+
+	it('follows a reader at the end when late keys open rows', () => {
+		expect(shouldFollowUnlockedRows(resting)).toBe(true);
+	});
+
+	it('leaves a reader alone who scrolled up or is writing', () => {
+		expect(shouldFollowUnlockedRows({ ...resting, atBottom: false })).toBe(
+			false
+		);
+		expect(
+			shouldFollowUnlockedRows({ ...resting, isComposing: true })
+		).toBe(false);
+	});
+
+	it('ignores new locked rows and the first paint', () => {
+		expect(shouldFollowUnlockedRows({ ...resting, locked: 4 })).toBe(false);
+		expect(
+			shouldFollowUnlockedRows({
+				...resting,
+				initialScrollCompleted: false
+			})
+		).toBe(false);
 	});
 });
