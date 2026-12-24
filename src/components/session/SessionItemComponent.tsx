@@ -79,7 +79,10 @@ import {
 	FailedSendTimelineEntry
 } from '../message/FailedSendTimelineEntry';
 import { failedSendBelongsTo } from '../message/failedSendTarget';
-import { useReportChatStagePanel } from '../chatStage/ChatStagePanelContext';
+import {
+	type ChatStageOpenPanel,
+	useReportChatStagePanel
+} from '../chatStage/ChatStagePanelContext';
 import {
 	ReactionEvent,
 	AggregatedReaction,
@@ -167,6 +170,8 @@ import {
 import { enrichSupervisionParticipants } from '../supervisionPanel/supervisionPeople';
 import { SupervisionPeopleContext } from '../supervisionPanel/SupervisionPeopleContext';
 import { useSupervisionPeople } from '../supervisionPanel/useSupervisionPeople';
+import { SupervisionHistoryPanel } from '../supervisionPanel/SupervisionHistoryPanel';
+import { useSupervisionHistory } from '../supervisionPanel/useSupervisionHistory';
 import { apiGetConsultant } from '../../api/apiGetConsultant';
 import {
 	computeThreadSummaries,
@@ -2729,6 +2734,17 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 		!isEmbeddedNotificationsView;
 	const hasSupervisionSideRoom =
 		isSupervisionPanelViewer && !!supervisionRoomId;
+	// FE#2974: the ended supervisions of the case stay readable for the
+	// counsellor, beside a running one or without any.
+	const supervisionHistory = useSupervisionHistory({
+		sessionId: isSupervisionPanelViewer
+			? supervisionLookupSessionId
+			: undefined,
+		open: routeChannel?.kind === 'supervision-history',
+		revision: `${supervisionRoomId ?? ''}:${sessionSupervisorsRevision}`
+	});
+	const hasSupervisionHistory =
+		isSupervisionPanelViewer && supervisionHistory.available;
 	// Teamberatung: the SAME viewer rule as supervision — consultants, never
 	// an asker, never a group, never the embedded notifications view — plus a
 	// resolved room id. `SessionStream` only resolves that id for consultants
@@ -2795,20 +2811,24 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 		},
 		isConsultantUser ? 'consultant' : 'asker'
 	);
-	const openPanel: 'supervision' | 'team' | 'thread' | 'addon' | null =
+	const openPanel: ChatStageOpenPanel =
 		routeChannel?.kind === 'supervision'
 			? hasSupervisionSideRoom
 				? 'supervision'
 				: null
-			: routeChannel?.kind === 'team'
-				? hasTeamSideRoom
-					? 'team'
+			: routeChannel?.kind === 'supervision-history'
+				? hasSupervisionHistory
+					? 'supervision-history'
 					: null
-				: activeThreadRootId && activeThreadRootMessage
-					? 'thread'
-					: openAddonPanel
-						? 'addon'
-						: null;
+				: routeChannel?.kind === 'team'
+					? hasTeamSideRoom
+						? 'team'
+						: null
+					: activeThreadRootId && activeThreadRootMessage
+						? 'thread'
+						: openAddonPanel
+							? 'addon'
+							: null;
 	const sideTypingRoomId =
 		openPanel === 'supervision'
 			? supervisionRoomId
@@ -2819,8 +2839,8 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 	const shownChannelId =
 		openPanel === 'supervision'
 			? channelId({ kind: 'supervision' })
-			: openPanel === 'team'
-				? channelId({ kind: 'team' })
+			: openPanel === 'team' || openPanel === 'supervision-history'
+				? channelId({ kind: openPanel })
 				: openPanel === 'thread' && activeThreadRootId
 					? activeThreadRootId
 					: undefined;
@@ -2832,7 +2852,7 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 		reportShownChannel(
 			openPanel === 'thread' && activeThreadRootId
 				? { kind: 'thread', rootId: activeThreadRootId }
-				: openPanel === 'supervision' || openPanel === 'team'
+				: openPanel && openPanel !== 'addon' && openPanel !== 'thread'
 					? { kind: openPanel }
 					: null
 		);
@@ -2914,6 +2934,7 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 				? messages.map((message) => message._id)
 				: null,
 			hasSupervisionSideRoom,
+			hasSupervisionHistory,
 			hasTeamSideRoom,
 			teamDiscussionResolved: props.teamDiscussionResolved,
 			// A switched-off (CLOSED) team chat never opens by itself.
@@ -2944,6 +2965,7 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 		routeChannel,
 		isSupervisionPanelViewer,
 		hasSupervisionSideRoom,
+		hasSupervisionHistory,
 		hasTeamSideRoom,
 		props.teamDiscussionResolved,
 		props.teamDiscussionStatus,
@@ -3237,6 +3259,14 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 				lastMessage: lastMessageOf(teamMessages)
 			});
 		}
+		if (hasSupervisionHistory) {
+			sideRooms.push({
+				id: channelId({ kind: 'supervision-history' }),
+				kind: 'supervision-history' as const,
+				label: translate('supervision.history.title'),
+				lastMessage: lastMessageOf(supervisionHistory.messages)
+			});
+		}
 		return [...threads, ...sideRooms];
 	}, [
 		isThreadsEnabled,
@@ -3251,6 +3281,8 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 		teamChannelTitle,
 		teamUnreadCount,
 		teamMessages,
+		hasSupervisionHistory,
+		supervisionHistory.messages,
 		lastMessageOf,
 		translate
 	]);
@@ -3733,16 +3765,29 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 	const supervisionPanelContextValue = useMemo<SupervisionPanelContextValue>(
 		() => ({
 			visible: isSupervisionPanelViewer,
-			available: hasSupervisionSideRoom,
-			isExpanded: openPanel === 'supervision',
+			available: hasSupervisionSideRoom || hasSupervisionHistory,
+			isExpanded:
+				openPanel === 'supervision' ||
+				(!hasSupervisionSideRoom &&
+					openPanel === 'supervision-history'),
 			unreadCount: supervisionUnreadCount,
-			expand: () => openChannel({ kind: 'supervision' }, 'header'),
+			expand: () =>
+				openChannel(
+					{
+						kind:
+							hasSupervisionSideRoom || !hasSupervisionHistory
+								? 'supervision'
+								: 'supervision-history'
+					},
+					'header'
+				),
 			collapse: closeChannel,
 			teamExpanded: openPanel === 'team'
 		}),
 		[
 			isSupervisionPanelViewer,
 			hasSupervisionSideRoom,
+			hasSupervisionHistory,
 			openPanel,
 			supervisionUnreadCount,
 			openChannel,
@@ -5824,6 +5869,27 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 			/>
 		) : null;
 
+	const supervisionHistoryPanel =
+		openPanel === 'supervision-history' ? (
+			<SupervisionHistoryPanel
+				variant={panelVariant}
+				className={`chatStage__panel--${panelVariant}`}
+				incomplete={supervisionHistory.incomplete}
+				headerNav={panelHeaderNav}
+				switcher={phoneBackFab}
+				timeline={{
+					messages: supervisionHistory.messages,
+					clientName: clientDisplayName,
+					askerMatrixUserIdFor,
+					isMyMessage: isMyMessageMatrix,
+					handleDecryptionErrors,
+					handleDecryptionSuccess,
+					e2eeParams,
+					decryptionFailures
+				}}
+			/>
+		) : null;
+
 	// Teamberatung (Frank, 09.09.): "eins zu eins diese Gruppen genau wie bei
 	// der Supervision … nur steht dann einfach Teamberatung". Same organism,
 	// same header nav, same composer — its own room, words and members.
@@ -6073,7 +6139,11 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 		) : null;
 
 	const sidePanel =
-		threadPanel ?? supervisionPanel ?? teamPanel ?? addonPanel;
+		threadPanel ??
+		supervisionPanel ??
+		supervisionHistoryPanel ??
+		teamPanel ??
+		addonPanel;
 
 	// Desktop: the panel joins the card (`.chatStage__card--split`) behind
 	// the real `ResizableHandle` (T2). Phone: the panel fills the screen

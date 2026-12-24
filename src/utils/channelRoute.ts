@@ -5,6 +5,7 @@
  *   /sessions/…/<roomId>/<sessionId>?channel=thread:<rootEventId>[&at=<eventId>]
  *   /sessions/…/<roomId>/<sessionId>?channel=supervision[&at=<eventId>]
  *   /sessions/…/<roomId>/<sessionId>?channel=team[&at=<eventId>]
+ *   /sessions/…/<roomId>/<sessionId>?channel=supervision-history
  *
  * The panel state is DERIVED from the URL (never a `useState` beside it);
  * opening pushes a history entry (Back closes the panel), switching replaces
@@ -28,6 +29,8 @@ import { isPracticeId } from '../practice/practiceIds';
 
 export type SessionChannel =
 	| { kind: 'supervision' }
+	/** FE#2974: the ended supervisions of the case, read-only. */
+	| { kind: 'supervision-history' }
 	| { kind: 'team' }
 	| { kind: 'thread'; rootId: string };
 
@@ -60,12 +63,16 @@ export const LEGACY_THREAD_MESSAGE_PARAM = 'threadMessageId';
 export const SUPERVISION_CHANNEL_ID = 'supervision';
 /** The stage's id for the team-counselling channel (Teamberatung). */
 export const TEAM_CHANNEL_ID = 'team';
+/** The stage's id for the read-only ended supervisions (FE#2974). */
+export const SUPERVISION_HISTORY_CHANNEL_ID = 'supervision-history';
 const THREAD_PREFIX = 'thread:';
 
 export const channelId = (channel: SessionChannel): string => {
 	switch (channel.kind) {
 		case 'supervision':
 			return SUPERVISION_CHANNEL_ID;
+		case 'supervision-history':
+			return SUPERVISION_HISTORY_CHANNEL_ID;
 		case 'team':
 			return TEAM_CHANNEL_ID;
 		default:
@@ -77,6 +84,8 @@ export const channelFromId = (id: string): SessionChannel => {
 	switch (id) {
 		case SUPERVISION_CHANNEL_ID:
 			return { kind: 'supervision' };
+		case SUPERVISION_HISTORY_CHANNEL_ID:
+			return { kind: 'supervision-history' };
 		case TEAM_CHANNEL_ID:
 			return { kind: 'team' };
 		default:
@@ -115,6 +124,9 @@ export const parseChannelValue = (
 	}
 	if (raw === SUPERVISION_CHANNEL_ID) {
 		return { kind: 'supervision' };
+	}
+	if (raw === SUPERVISION_HISTORY_CHANNEL_ID) {
+		return { kind: 'supervision-history' };
 	}
 	if (raw === TEAM_CHANNEL_ID) {
 		return { kind: 'team' };
@@ -282,6 +294,8 @@ export interface AutoOpenInput {
 	/** Root ids of the loaded history; `null` while the timeline is not there yet. */
 	loadedRootIds: string[] | null;
 	hasSupervisionSideRoom: boolean;
+	/** An ended supervision can be read. Reopens when remembered, never by itself. */
+	hasSupervisionHistory?: boolean;
 	/**
 	 * The Teamberatung room of this session exists AND the viewer may see it
 	 * (`apiGetTeamDiscussion` answered with a `matrixRoomId`). Optional so
@@ -326,6 +340,7 @@ export const decideAutoOpen = ({
 	remembered,
 	loadedRootIds,
 	hasSupervisionSideRoom,
+	hasSupervisionHistory = false,
 	hasTeamSideRoom = false,
 	teamDiscussionResolved = false,
 	canStartTeamDiscussion = false,
@@ -356,7 +371,9 @@ export const decideAutoOpen = ({
 	const exists =
 		wanted.kind === 'team'
 			? hasTeamSideRoom || canStartTeamDiscussion
-			: hasSupervisionSideRoom;
+			: wanted.kind === 'supervision-history'
+				? hasSupervisionHistory
+				: hasSupervisionSideRoom;
 	if (!exists) {
 		if (wanted.kind === 'team' && teamDiscussionResolved) {
 			return { settle: true, open: null };

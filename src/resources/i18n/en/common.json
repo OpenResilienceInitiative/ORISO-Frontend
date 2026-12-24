@@ -6629,6 +6629,13 @@
 		}
 	},
 	"supervision": {
+		"history": {
+			"title": "Ended supervision",
+			"notice": {
+				"title": "Read only",
+				"text": "The advice seeker cannot see this chat. It is deleted together with the case."
+			}
+		},
 		"panel": {
 			"title": "Supervision",
 			"systemNotice": "Supervision by {{name}} is active. You can request a different supervisor via the plus next to the mail icon.",

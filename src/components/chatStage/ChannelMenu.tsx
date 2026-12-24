@@ -210,6 +210,8 @@ export const ChannelMenu = ({
 		switch (row.kind) {
 			case 'supervision':
 				return translate('chatStage.menu.supervisionChat');
+			case 'supervision-history':
+				return translate('supervision.history.title');
 			case 'team':
 				return copy('chatStage.menu.teamChat');
 			default:

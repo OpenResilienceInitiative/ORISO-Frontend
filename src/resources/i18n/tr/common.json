@@ -6665,6 +6665,13 @@
 		}
 	},
 	"supervision": {
+		"history": {
+			"title": "Sona eren süpervizyon",
+			"notice": {
+				"title": "Yalnızca okunabilir",
+				"text": "Danışan bu sohbeti göremez. Sohbet, vakayla birlikte silinir."
+			}
+		},
 		"panel": {
 			"title": "Süpervizyon",
 			"systemNotice": "{{name}} tarafından süpervizyon. Başka bir süpervizörü posta simgesinin yanındaki artı işaretiyle talep edebilirsiniz.",
