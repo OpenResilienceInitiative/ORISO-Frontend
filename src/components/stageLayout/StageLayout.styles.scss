@@ -547,7 +547,9 @@
 	}
 
 	&__header {
-		display: flex;
+		// No `display` here: StageLayout's `sx` hides this row below `lg`.
+		// Route chunks load this sheet again after Emotion's styles, so a
+		// `display` here showed the header twice on phones (#3073).
 		justify-content: flex-end;
 		align-items: center;
 
