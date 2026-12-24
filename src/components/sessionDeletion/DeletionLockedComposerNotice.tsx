@@ -12,7 +12,7 @@ import { canUndoDeletion, PendingDeletion } from './pendingDeletion';
 export const UNDO_DELETION_FAILED_ID = 'session-deletion-undo-failed';
 
 /** The server refuses an undo that is no longer allowed with 409 (ADR-049 D3). */
-const isRefused = (error: unknown) =>
+const isRefused = (error: Response | Error) =>
 	error instanceof Response && error.status === 409;
 
 /** The longest delay a browser timer takes; above it fires at once. */
@@ -107,7 +107,7 @@ export const DeletionLockedComposerNotice = ({
 				if (openSessionId.current !== sessionId) return undefined;
 				return Promise.resolve(onUndone()).catch(() => undefined);
 			},
-			(error: unknown) => {
+			(error: Response | Error) => {
 				setUndoingIds((ids) => {
 					const rest = new Set(ids);
 					rest.delete(sessionId);
