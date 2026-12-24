@@ -10,23 +10,23 @@ GET /service/conversations/consultants/enquiries/counts
 
 ```json
 {
-  "registered": { "available": true, "count": 3 },
-  "anonymous": { "available": true, "count": 1 },
-  "uniqueCount": 3
+	"registered": { "available": true, "count": 3 },
+	"anonymous": { "available": true, "count": 1 },
+	"uniqueCount": 3
 }
 ```
 
 UserService owns eligibility. A registered guest with postcode `00000` can appear in both feeds. The example contains one such guest. The client accepts only explicitly available, non-negative safe integers. An unavailable feed may omit its count or return null.
 
-| Result | Badge behavior |
-|---|---|
-| Both available, with `uniqueCount` | Show the number of distinct IDs. It must be an integer between the larger feed total and the sum. An invalid value leaves the prior badge in place. |
-| Both available, without `uniqueCount` | Add the feed totals for compatibility. This can double-count an overlapping guest when an older server answers or deduplication is unavailable. |
-| Registered unavailable or malformed | Keep the prior value, initially unknown. |
-| Anonymous unavailable or malformed | Show a positive registered subtotal. If registered is zero, keep the prior value. |
-| Counts route returns HTTP 404 or 405 | Request one row from each legacy feed and apply the same rules to their totals. A legacy 204 confirms an empty feed. |
-| HTTP 401 or 403 from a count or legacy feed | Clear the badge to unknown. Standard session handling still applies. |
-| Neither feed can be evaluated (503), other HTTP failures, timeout, cancellation or invalid payload | Keep the prior value. Skip the lists when the count request fails this way. |
+| Result                                                                                             | Badge behavior                                                                                                                                      |
+| -------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Both available, with `uniqueCount`                                                                 | Show the number of distinct IDs. It must be an integer between the larger feed total and the sum. An invalid value leaves the prior badge in place. |
+| Both available, without `uniqueCount`                                                              | Add the feed totals for compatibility. This can double-count an overlapping guest when an older server answers or deduplication is unavailable.     |
+| Registered unavailable or malformed                                                                | Keep the prior value, initially unknown.                                                                                                            |
+| Anonymous unavailable or malformed                                                                 | Show a positive registered subtotal. If registered is zero, keep the prior value.                                                                   |
+| Counts route returns HTTP 404 or 405                                                               | Request one row from each legacy feed and apply the same rules to their totals. A legacy 204 confirms an empty feed.                                |
+| HTTP 401 or 403 from a count or legacy feed                                                        | Clear the badge to unknown. Standard session handling still applies.                                                                                |
+| Neither feed can be evaluated (503), other HTTP failures, timeout, cancellation or invalid payload | Keep the prior value. Skip the lists when the count request fails this way.                                                                         |
 
 ## Deployment and rollback
 
@@ -98,10 +98,10 @@ The first enquiry has a separate confirmation step. If it fails after Matrix acc
 
 The `Anfragen` link still opens the enquiry list. Each Storybook scenario has one registered guest in the live queue. That guest previously appeared twice in the number on the link.
 
-| Navigation | Previous number | Distinct enquiries |
-|---|---|---|
+| Navigation   | Previous number                                                   | Distinct enquiries                                               |
+| ------------ | ----------------------------------------------------------------- | ---------------------------------------------------------------- |
 | Desktop rail | [4](../storybook/issue-1959-enquiry-counts/01-before-desktop.png) | [3](../storybook/issue-1959-enquiry-counts/01-after-desktop.png) |
-| Mobile bar | [13](../storybook/issue-1959-enquiry-counts/02-before-mobile.png) | [12](../storybook/issue-1959-enquiry-counts/02-after-mobile.png) |
+| Mobile bar   | [13](../storybook/issue-1959-enquiry-counts/02-before-mobile.png) | [12](../storybook/issue-1959-enquiry-counts/02-after-mobile.png) |
 
 The earlier captures use production code from `963b440d6` with the story's mocked lists and expected number adjusted for the shared guest. The current stories mock the count response for the same overlap. Screenshots show the visible result. Automated tests cover the requests and failure paths.
 
@@ -111,35 +111,35 @@ The first command covers 476 tests in 19 files on Node 22.23.3 with synthetic ac
 
 A local UserService with MariaDB and Redis received the same 1,001 synthetic room IDs from both clients. The old 30,937-character query failed with HTTP 400 before it reached the database. The new client sent eight queries of 3,810 to 3,889 characters. All returned HTTP 200. The client received all 1,000 permitted rooms once and no restricted room. Proxy and header limits may differ in production.
 
-| Failing checks before the change | Passing checks after the change |
-|---|---|
-| 42 new cases reproduced extra requests, false zeroes, stale responses, repeated rows and a missing practice route. | All 133 cases passed. Two later tests also confirmed that transport error text cannot trigger the HTTP fallback. |
-| Five cases exceeded 1,000 rows per request. A quick disable and re-enable could start another request within one second. | All 53 API and 15 hook cases passed after batching and preserving the previous start time. |
-| A shared guest counted twice or lost queue presence. A later 204 discarded confirmed rows or repeated offset 15. | All 243 tests in 13 files passed after the list and pagination fixes. |
-| Denials and account changes left stale data visible. An obsolete 401 could sign out a new account. Malformed pages could look empty. | All 323 tests in 16 files passed after checking access, request ownership and page shape. |
-| A delayed missing-room result removed its replacement. Enquiries without valid session IDs reached the merge or the legacy badge. | All 335 tests in the same 16 files passed, including a group chat without a session on the active list. |
-| Positive ID validation rejected the fictional practice enquiry. A late fallback could reach a live list during unmount. | All 150 API and sandbox tests passed, including both enquiry feeds in the standalone and guarded sandbox and the legacy fallback. |
-| An anonymous queue outage exposed synthetic private data in both an error and an HTTP response. | All 25 list API tests passed. The partial result still contained the registered rows and logged only the fixed diagnostic. |
-| A moving window returned 2,002 rows for 2,000 conversations. A chat could replace or remove a session with the same ID. | Active and archived windows return 2,000 distinct rows at offsets 0, 1,000 and 2,000. The reducer updates and removes the intended conversation. |
-| A page request cancelled an earlier room removal in both lists. | The removal now reaches both the enquiry and active lists. A full refresh still invalidates the old room signal. |
-| An old response overwrote new room fields or restored a removed conversation. A watcher could miss a change while waiting. | Deferred responses cover both arrival orders across pages, messages, removals and recurring groups. An obsolete group response cannot sign out the current account. |
-| A room read started during a list refresh could undo its result, even for a recurring group. | Once the list is replaced, both the room read and its follow-up by chat ID are obsolete. A timeout preserves valid work. |
-| An older message lookup replaced a fresh first-page row. Cancelling it could lose a check for a different retained room. | Deferred responses verify that the fresh fields survive and that the retained room disappears after HTTP 403. |
-| A superseded page still appended a row when a live refresh failed. | The previous list survives the failure. The next scroll repeats offset 15 and appends the row exactly once. |
-| A slow room read could overwrite a new enquiry. Cancelling a message in flight could lose its update. | Deferred reads cover work that finishes before and after the replacement. Only retained rooms receive another lookup. |
-| A silent account change could expose previous room IDs to a later poll. A live refresh could cancel the retry for a missing next page. | Controlled clocks verify the account check at 300 ms and five seconds, and the retry with a growing or shrinking queue. |
-| HTTP 204 left old conversations visible. After an empty response the next refresh still fetched two pages. | HTTP 200 with zero rows and HTTP 204 both reset the first request to 15 rows. |
-| An event before React rendered the replacement could restore an old row. Dropping the entire buffer lost messages for retained rooms. | A message updates the current timestamp only. The next batch contains only retained rooms. |
-| Matching 100 reversed results read 5,050 room IDs. With two rooms, a failed refresh made two additional requests. | A linear lookup stays within 200 reads. Timeouts and HTTP 429 or 503 cause no extra requests. Tests retain the fallback for HTTP 400 and 414. |
-| A missing batch could start 25 simultaneous lookups. A later denied batch could affect earlier or unread rooms. | The fallback allows at most four at a time. Tests cover cancellation, empty parts, partial failures and account changes. |
-| Completed requests left listeners or timers behind. Diagnostics retained room IDs. | Tests cover success, errors, cancellation, slow JSON decoding, raw bodies and diagnostic URLs. |
-| Pagination could stop group polling or start an immediate duplicate read. | A controlled clock verifies one restart after the delay and no second timer from the old poll. |
-| The navigation test could time out at the same one-second boundary as the refresh. | A controlled clock verifies both the visible count just before the boundary and the disappearance of the badge and notice on the next response. |
-| A pending access check could disappear when the first page already contained that room. | The event lookup checks the interrupted ID once, also on retry. A 403 removes the room. A 503 retains it. The ordinary batch handles the remaining rooms. |
-| Reopening could fail silently. A login change could let quotes go out before the file check. | Tests exercise failed reopening, explicit retries, account changes between renders and a new thread under a stale login. |
-| A pending upload could continue after a brief account switch. Confirming an earlier enquiry could delete later text. | Tests check the sender during device sync, encryption, upload, SDK retry and notification. A failed confirmation can be retried without resending the event or clearing a different draft. |
-| A delayed redirect ran after the screen had closed. Changing account, room or thread could update the wrong draft or screen. | Controlled promises and timers cover desktop and mobile redirects, unmount, silent login changes, the practice environment, and switching conversations before and during an upload. |
-| The Matrix contract check looked for a query string literal in the API file after that code moved to a helper. | The test now inspects the outgoing GET parameters for a direct lookup, including a plus sign in a room ID. The list tests also check encoding and order across multiple requests. |
+| Failing checks before the change                                                                                                       | Passing checks after the change                                                                                                                                                            |
+| -------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 42 new cases reproduced extra requests, false zeroes, stale responses, repeated rows and a missing practice route.                     | All 133 cases passed. Two later tests also confirmed that transport error text cannot trigger the HTTP fallback.                                                                           |
+| Five cases exceeded 1,000 rows per request. A quick disable and re-enable could start another request within one second.               | All 53 API and 15 hook cases passed after batching and preserving the previous start time.                                                                                                 |
+| A shared guest counted twice or lost queue presence. A later 204 discarded confirmed rows or repeated offset 15.                       | All 243 tests in 13 files passed after the list and pagination fixes.                                                                                                                      |
+| Denials and account changes left stale data visible. An obsolete 401 could sign out a new account. Malformed pages could look empty.   | All 323 tests in 16 files passed after checking access, request ownership and page shape.                                                                                                  |
+| A delayed missing-room result removed its replacement. Enquiries without valid session IDs reached the merge or the legacy badge.      | All 335 tests in the same 16 files passed, including a group chat without a session on the active list.                                                                                    |
+| Positive ID validation rejected the fictional practice enquiry. A late fallback could reach a live list during unmount.                | All 150 API and sandbox tests passed, including both enquiry feeds in the standalone and guarded sandbox and the legacy fallback.                                                          |
+| An anonymous queue outage exposed synthetic private data in both an error and an HTTP response.                                        | All 25 list API tests passed. The partial result still contained the registered rows and logged only the fixed diagnostic.                                                                 |
+| A moving window returned 2,002 rows for 2,000 conversations. A chat could replace or remove a session with the same ID.                | Active and archived windows return 2,000 distinct rows at offsets 0, 1,000 and 2,000. The reducer updates and removes the intended conversation.                                           |
+| A page request cancelled an earlier room removal in both lists.                                                                        | The removal now reaches both the enquiry and active lists. A full refresh still invalidates the old room signal.                                                                           |
+| An old response overwrote new room fields or restored a removed conversation. A watcher could miss a change while waiting.             | Deferred responses cover both arrival orders across pages, messages, removals and recurring groups. An obsolete group response cannot sign out the current account.                        |
+| A room read started during a list refresh could undo its result, even for a recurring group.                                           | Once the list is replaced, both the room read and its follow-up by chat ID are obsolete. A timeout preserves valid work.                                                                   |
+| An older message lookup replaced a fresh first-page row. Cancelling it could lose a check for a different retained room.               | Deferred responses verify that the fresh fields survive and that the retained room disappears after HTTP 403.                                                                              |
+| A superseded page still appended a row when a live refresh failed.                                                                     | The previous list survives the failure. The next scroll repeats offset 15 and appends the row exactly once.                                                                                |
+| A slow room read could overwrite a new enquiry. Cancelling a message in flight could lose its update.                                  | Deferred reads cover work that finishes before and after the replacement. Only retained rooms receive another lookup.                                                                      |
+| A silent account change could expose previous room IDs to a later poll. A live refresh could cancel the retry for a missing next page. | Controlled clocks verify the account check at 300 ms and five seconds, and the retry with a growing or shrinking queue.                                                                    |
+| HTTP 204 left old conversations visible. After an empty response the next refresh still fetched two pages.                             | HTTP 200 with zero rows and HTTP 204 both reset the first request to 15 rows.                                                                                                              |
+| An event before React rendered the replacement could restore an old row. Dropping the entire buffer lost messages for retained rooms.  | A message updates the current timestamp only. The next batch contains only retained rooms.                                                                                                 |
+| Matching 100 reversed results read 5,050 room IDs. With two rooms, a failed refresh made two additional requests.                      | A linear lookup stays within 200 reads. Timeouts and HTTP 429 or 503 cause no extra requests. Tests retain the fallback for HTTP 400 and 414.                                              |
+| A missing batch could start 25 simultaneous lookups. A later denied batch could affect earlier or unread rooms.                        | The fallback allows at most four at a time. Tests cover cancellation, empty parts, partial failures and account changes.                                                                   |
+| Completed requests left listeners or timers behind. Diagnostics retained room IDs.                                                     | Tests cover success, errors, cancellation, slow JSON decoding, raw bodies and diagnostic URLs.                                                                                             |
+| Pagination could stop group polling or start an immediate duplicate read.                                                              | A controlled clock verifies one restart after the delay and no second timer from the old poll.                                                                                             |
+| The navigation test could time out at the same one-second boundary as the refresh.                                                     | A controlled clock verifies both the visible count just before the boundary and the disappearance of the badge and notice on the next response.                                            |
+| A pending access check could disappear when the first page already contained that room.                                                | The event lookup checks the interrupted ID once, also on retry. A 403 removes the room. A 503 retains it. The ordinary batch handles the remaining rooms.                                  |
+| Reopening could fail silently. A login change could let quotes go out before the file check.                                           | Tests exercise failed reopening, explicit retries, account changes between renders and a new thread under a stale login.                                                                   |
+| A pending upload could continue after a brief account switch. Confirming an earlier enquiry could delete later text.                   | Tests check the sender during device sync, encryption, upload, SDK retry and notification. A failed confirmation can be retried without resending the event or clearing a different draft. |
+| A delayed redirect ran after the screen had closed. Changing account, room or thread could update the wrong draft or screen.           | Controlled promises and timers cover desktop and mobile redirects, unmount, silent login changes, the practice environment, and switching conversations before and during an upload.       |
+| The Matrix contract check looked for a query string literal in the API file after that code moved to a helper.                         | The test now inspects the outgoing GET parameters for a direct lookup, including a plus sign in a room ID. The list tests also check encoding and order across multiple requests.          |
 
 Use the repository unit project to repeat the checks.
 

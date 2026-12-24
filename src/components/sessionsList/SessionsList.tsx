@@ -1636,6 +1636,11 @@ export const SessionsList = ({
 		[getLastInteractionTimestamp, type]
 	);
 
+	// Former sessions already in the archive: a chat whose advice seeker is
+	// only marked for deletion stays out of the active list once archived.
+	const [archivedDeletedAskerIds, setArchivedDeletedAskerIds] = useState<
+		ReadonlySet<number>
+	>(() => new Set());
 	const filterSessions = useCallback(
 		(session) => {
 			// Filter group chats: show if consultant is owner OR participant (subscribed)
@@ -1657,10 +1662,12 @@ export const SessionsList = ({
 				}
 				// For other types or askers, show all chats
 				return true;
-				// If the user is marked for deletion we should hide the message from the list
-			} else if (session?.user?.deleted) {
-				return false;
 			}
+			// FE#2974, ADR-049 D1: a chat whose advice seeker deleted it or
+			// their account stays in the counsellor's own list, read-only,
+			// until the server purges it. It no longer vanishes at once. An
+			// unanswered enquiry of a deleted account is no new enquiry: it
+			// stays out of "Anfragen".
 
 			switch (type) {
 				case SESSION_LIST_TYPES.MY_SESSION:
@@ -1674,16 +1681,22 @@ export const SessionsList = ({
 					// It is in the archive tab, by itself, until its clean-up.
 					return (
 						sessionListTab === SESSION_LIST_TAB_ARCHIVE ||
-						!isFinishedLiveChat(session)
+						(!isFinishedLiveChat(session) &&
+							!(
+								session?.user?.deleted &&
+								archivedDeletedAskerIds.has(
+									session?.session?.id
+								)
+							))
 					);
 				// only show sessions without an assigned consultant in sessionPreview
 				case SESSION_LIST_TYPES.ENQUIRY:
-					return !session?.consultant?.id;
+					return !session?.consultant?.id && !session?.user?.deleted;
 				default:
 					return true;
 			}
 		},
-		[type, userData, sessionListTab]
+		[archivedDeletedAskerIds, type, userData, sessionListTab]
 	);
 
 	const ref_list_array = useRef<any>([]);
@@ -2319,11 +2332,6 @@ export const SessionsList = ({
 	const [deletedAskerPlaceholders, setDeletedAskerPlaceholders] = useState<
 		DeletedAskerSession[]
 	>([]);
-	// Former sessions already in the archive: a chat whose advice seeker is
-	// only marked for deletion stays out of the active list once archived.
-	const [archivedDeletedAskerIds, setArchivedDeletedAskerIds] = useState<
-		ReadonlySet<number>
-	>(() => new Set());
 	const [deletedAskerReload, setDeletedAskerReload] = useState(0);
 	useEffect(() => {
 		const reload = () => setDeletedAskerReload((count) => count + 1);

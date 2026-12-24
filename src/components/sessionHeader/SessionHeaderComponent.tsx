@@ -68,6 +68,8 @@ import {
 import { getModality, Modality } from '../session/getModality';
 import { PersonalDisplayEntry } from '../../features/personal-display/PersonalDisplayEntry';
 import { SessionMenu } from '../sessionMenu/SessionMenu';
+import { useDeletionWindows } from '../sessionDeletion/useDeletionWindows';
+import { LiveChatDeletionWindowNote } from '../sessionDeletion/LiveChatDeletionWindowNote';
 import {
 	finishAnonymousChatErrorOverlayItem,
 	finishAnonymousChatSecurityOverlayItem,
@@ -317,6 +319,18 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 	const [isEndChatOverlayActive, setIsEndChatOverlayActive] = useState(false);
 	const [endChatOverlayItem, setEndChatOverlayItem] =
 		useState<OverlayItem | null>(null);
+	// FE#2974, ADR-044/049: the guest's "Konto löschen" says until when the
+	// counsellor can still read the chat. No password: a guest may have none.
+	const liveChatWindowMs = useDeletionWindows().liveChat;
+	const guestEndChatOverlayItem = useMemo<OverlayItem>(
+		() => ({
+			...finishAnonymousChatSecurityOverlayItem,
+			nestedComponent: (
+				<LiveChatDeletionWindowNote windowMs={liveChatWindowMs} />
+			)
+		}),
+		[liveChatWindowMs]
+	);
 	const [finishingChatSessionId, setFinishingChatSessionId] = useState<
 		number | null
 	>(null);
@@ -1621,7 +1635,12 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 
 			{isEndChatOverlayActive && endChatOverlayItem && (
 				<Overlay
-					item={endChatOverlayItem}
+					item={
+						endChatOverlayItem ===
+						finishAnonymousChatSecurityOverlayItem
+							? guestEndChatOverlayItem
+							: endChatOverlayItem
+					}
 					handleOverlay={handleEndChatOverlayAction}
 					onPracticeStepSkip={
 						!isFinishingChat &&

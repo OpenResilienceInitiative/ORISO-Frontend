@@ -1,1001 +1,1001 @@
 {
-  "source": "de-sie",
-  "locales": {
-    "de-du": {
-      "provenance": "human",
-      "release": "released",
-      "occasions": {
-        "neue-nachricht": {
-          "source": "de3b23b4d5938a00",
-          "target": "b667796122a9b185"
-        },
-        "neue-nachricht-beratung": {
-          "source": "ebd753bb69a9e567",
-          "target": "2c6858aff667e9b3"
-        },
-        "willkommen": {
-          "source": "d4dc0984eae45490",
-          "target": "04b9d0cfa476445b"
-        },
-        "passwort-zuruecksetzen": {
-          "source": "057ac1c780614003",
-          "target": "8b58ca872d64774b"
-        },
-        "termin": {
-          "source": "d90c4c7679a187da",
-          "target": "f062eb8a58be9a46"
-        },
-        "selbsthilfe-termin-bestaetigt-teilnahme": {
-          "source": "149aa20745ea2273",
-          "target": "4f863cb5e5d9c459"
-        },
-        "selbsthilfe-termin-verschoben-teilnahme": {
-          "source": "14568ba6aaeb168a",
-          "target": "54eaaa5d81881931"
-        },
-        "selbsthilfe-termin-abgesagt-teilnahme": {
-          "source": "9ab532af84cddb5b",
-          "target": "d361d80827e54a64"
-        },
-        "selbsthilfe-termin-erinnerung-teilnahme": {
-          "source": "5dd38aaebe6d981a",
-          "target": "c69b514420e3ae30"
-        },
-        "selbsthilfe-termin-bestaetigt-beratung": {
-          "source": "f859c61c3718e3c0",
-          "target": "affd942a252a2266"
-        },
-        "selbsthilfe-termin-verschoben-beratung": {
-          "source": "b7a3419bd0251bdf",
-          "target": "01fb3b8a525c2e86"
-        },
-        "selbsthilfe-termin-abgesagt-beratung": {
-          "source": "0a8a558e27fb406a",
-          "target": "0b69f5bdc5bcd119"
-        },
-        "selbsthilfe-termin-erinnerung-beratung": {
-          "source": "053ae99f20fb5d7b",
-          "target": "34ab4c4fa6647a13"
-        },
-        "beraterin-kontakt": {
-          "source": "1a1bf287aa66e5e3",
-          "target": "07cca766be21dbc2"
-        },
-        "anfrage-zugewiesen": {
-          "source": "8523cb53bd40904f",
-          "target": "26967094f3b61250"
-        },
-        "systemhinweis": {
-          "source": "d662a1e810c53c74",
-          "target": "d5da6ab18f5b010d"
-        },
-        "neue-anfrage": {
-          "source": "6245074d2b400679",
-          "target": "6d04e81dd3a45e39"
-        },
-        "direkte-anfrage": {
-          "source": "1e1a46a6c0b7e58a",
-          "target": "ddc1ce181e30c8fc"
-        },
-        "tagesuebersicht": {
-          "source": "9376afc54dd80011",
-          "target": "00e1b2067386b3ba"
-        },
-        "einsicht-angefragt": {
-          "source": "1d622d96d2835a6a",
-          "target": "2c5f28925c4c8b16"
-        },
-        "uebergabe-angefragt": {
-          "source": "579ed87abb1dc22e",
-          "target": "65595fc3ddaff4d7"
-        },
-        "uebergabe-bestaetigt": {
-          "source": "93de9b1a97b5b3fe",
-          "target": "6760aff5b2e71509"
-        },
-        "rueckmeldung": {
-          "source": "66629dd9175c221d",
-          "target": "9bdba791820368b5"
-        },
-        "mitteilung": {
-          "source": "2f3495745019b290",
-          "target": "bfe4cf30961aedd4"
-        },
-        "mitteilung-beratung": {
-          "source": "586d89586dd890f4",
-          "target": "c96025f23b75acfe"
-        },
-        "konto-einrichten": {
-          "source": "abf64760a194d644",
-          "target": "3438f8b31a1baa7f"
-        },
-        "anmeldelink": {
-          "source": "b3f91ec3c8592e97",
-          "target": "6816fdce5b3e295a"
-        },
-        "einmalcode": {
-          "source": "4cdfb0d72260dbb3",
-          "target": "3fbcb7fd8d43b801"
-        },
-        "email-geaendert": {
-          "source": "adf9a9916a9c72c5",
-          "target": "a585877f7578a5a3"
-        },
-        "einladung-traeger": {
-          "source": "1e50982aa4fe13be",
-          "target": "d242b421a5da181d"
-        },
-        "einladung-fachkraft": {
-          "source": "e88509e69a133512",
-          "target": "1cc9b281ce577ecd"
-        },
-        "avv-unterschrift": {
-          "source": "980efffb2fea035f",
-          "target": "4fe18a630636a687"
-        },
-        "einladung-freitext": {
-          "source": "8a1e0c66b3c3001a",
-          "target": "4c8002cb575494ef"
-        },
-        "team-aenderung": {
-          "source": "46e518413d7cad1d",
-          "target": "88d44d8177e1c7b5"
-        },
-        "smtp-test": {
-          "source": "0f6d55f49482b6c8",
-          "target": "8e8579a88b97e9e4"
-        },
-        "anruf-erinnerung": {
-          "source": "36bdff7624e21132",
-          "target": "8ad7abd8698c9e5c"
-        },
-        "anruf-einladung": {
-          "source": "df3e918ad5d9c54e",
-          "target": "e5ad8e962e83c9b2"
-        },
-        "anruf-verpasst": {
-          "source": "9efbc04eea9c9e02",
-          "target": "08b7256425ed5ac0"
-        },
-        "calendar-move-proposal": {
-          "source": "5581285f75cb0c13",
-          "target": "6d1ac2e3da3a655f"
-        },
-        "absence-yearly-check": {
-          "source": "7303ee05108e53a1",
-          "target": "55ebf0b6668058d2"
-        }
-      }
-    },
-    "en": {
-      "provenance": "human",
-      "release": "released",
-      "occasions": {
-        "neue-nachricht": {
-          "source": "de3b23b4d5938a00",
-          "target": "51b4e867bd8e5a23"
-        },
-        "neue-nachricht-beratung": {
-          "source": "ebd753bb69a9e567",
-          "target": "1ace35fb00ded557"
-        },
-        "willkommen": {
-          "source": "d4dc0984eae45490",
-          "target": "7d9bf4190b683c0d"
-        },
-        "passwort-zuruecksetzen": {
-          "source": "057ac1c780614003",
-          "target": "8437d157f50bb83b"
-        },
-        "termin": {
-          "source": "d90c4c7679a187da",
-          "target": "2a04717d08904889"
-        },
-        "selbsthilfe-termin-bestaetigt-teilnahme": {
-          "source": "149aa20745ea2273",
-          "target": "3ed78cc43a5db628"
-        },
-        "selbsthilfe-termin-verschoben-teilnahme": {
-          "source": "14568ba6aaeb168a",
-          "target": "aa11761b28ad0a27"
-        },
-        "selbsthilfe-termin-abgesagt-teilnahme": {
-          "source": "9ab532af84cddb5b",
-          "target": "6e5aca6ef034a2da"
-        },
-        "selbsthilfe-termin-erinnerung-teilnahme": {
-          "source": "5dd38aaebe6d981a",
-          "target": "1fb8d7b02f02911c"
-        },
-        "selbsthilfe-termin-bestaetigt-beratung": {
-          "source": "f859c61c3718e3c0",
-          "target": "bd7f13bc6501dc40"
-        },
-        "selbsthilfe-termin-verschoben-beratung": {
-          "source": "b7a3419bd0251bdf",
-          "target": "4864ac5b83449a27"
-        },
-        "selbsthilfe-termin-abgesagt-beratung": {
-          "source": "0a8a558e27fb406a",
-          "target": "fd049cc25f3ee66e"
-        },
-        "selbsthilfe-termin-erinnerung-beratung": {
-          "source": "053ae99f20fb5d7b",
-          "target": "bed770141224bab0"
-        },
-        "beraterin-kontakt": {
-          "source": "1a1bf287aa66e5e3",
-          "target": "ec1fe09a4e61d3f6"
-        },
-        "anfrage-zugewiesen": {
-          "source": "8523cb53bd40904f",
-          "target": "1052ec7ec96bc9d2"
-        },
-        "systemhinweis": {
-          "source": "d662a1e810c53c74",
-          "target": "339584e97e4cebad"
-        },
-        "neue-anfrage": {
-          "source": "6245074d2b400679",
-          "target": "aea7c3e024540ea4"
-        },
-        "direkte-anfrage": {
-          "source": "1e1a46a6c0b7e58a",
-          "target": "eb9a99ad83c8cf99"
-        },
-        "tagesuebersicht": {
-          "source": "9376afc54dd80011",
-          "target": "7175de640ba30df0"
-        },
-        "einsicht-angefragt": {
-          "source": "1d622d96d2835a6a",
-          "target": "8bf63e82ff72558e"
-        },
-        "uebergabe-angefragt": {
-          "source": "579ed87abb1dc22e",
-          "target": "0f1f82ec0acab2d8"
-        },
-        "uebergabe-bestaetigt": {
-          "source": "93de9b1a97b5b3fe",
-          "target": "3603f2d2919c8f36"
-        },
-        "rueckmeldung": {
-          "source": "66629dd9175c221d",
-          "target": "69b09725d84d9b19"
-        },
-        "mitteilung": {
-          "source": "2f3495745019b290",
-          "target": "7ab53ea2f124dde6"
-        },
-        "mitteilung-beratung": {
-          "source": "586d89586dd890f4",
-          "target": "2991c1e7162a703b"
-        },
-        "konto-einrichten": {
-          "source": "abf64760a194d644",
-          "target": "2615de6a95c8fad6"
-        },
-        "anmeldelink": {
-          "source": "b3f91ec3c8592e97",
-          "target": "ee7de234677a8bb0"
-        },
-        "einmalcode": {
-          "source": "4cdfb0d72260dbb3",
-          "target": "cd63273b2dacbb2f"
-        },
-        "email-geaendert": {
-          "source": "adf9a9916a9c72c5",
-          "target": "a18eb92c7959eb80"
-        },
-        "einladung-traeger": {
-          "source": "1e50982aa4fe13be",
-          "target": "52feda3c59d3b008"
-        },
-        "einladung-fachkraft": {
-          "source": "e88509e69a133512",
-          "target": "1d2c3070b0ef90f4"
-        },
-        "avv-unterschrift": {
-          "source": "980efffb2fea035f",
-          "target": "8b692f917fc54375"
-        },
-        "einladung-freitext": {
-          "source": "8a1e0c66b3c3001a",
-          "target": "258fef534989cbd7"
-        },
-        "team-aenderung": {
-          "source": "46e518413d7cad1d",
-          "target": "3f323774aba94738"
-        },
-        "smtp-test": {
-          "source": "0f6d55f49482b6c8",
-          "target": "f162b6309e6630f4"
-        },
-        "anruf-erinnerung": {
-          "source": "36bdff7624e21132",
-          "target": "83df14a05715f23c"
-        },
-        "anruf-einladung": {
-          "source": "df3e918ad5d9c54e",
-          "target": "28ff1da3b09548f7"
-        },
-        "anruf-verpasst": {
-          "source": "9efbc04eea9c9e02",
-          "target": "d167411b58661fff"
-        },
-        "calendar-move-proposal": {
-          "source": "5581285f75cb0c13",
-          "target": "6d439d10bcfb6c5c"
-        },
-        "absence-yearly-check": {
-          "source": "7303ee05108e53a1",
-          "target": "2a32b72bf4428b17"
-        }
-      }
-    },
-    "fr": {
-      "provenance": "machine",
-      "release": "pending-human-review",
-      "occasions": {
-        "neue-nachricht": {
-          "source": "de3b23b4d5938a00",
-          "target": "eaf67300b3d14544"
-        },
-        "neue-nachricht-beratung": {
-          "source": "ebd753bb69a9e567",
-          "target": "e78516b18b2b2ddd"
-        },
-        "willkommen": {
-          "source": "d4dc0984eae45490",
-          "target": "7962728560a857f9"
-        },
-        "passwort-zuruecksetzen": {
-          "source": "057ac1c780614003",
-          "target": "20c4a1c1014f54f5"
-        },
-        "termin": {
-          "source": "d90c4c7679a187da",
-          "target": "907b8f687dde9d84"
-        },
-        "selbsthilfe-termin-bestaetigt-teilnahme": {
-          "source": "149aa20745ea2273",
-          "target": "cc79878b733edc0f"
-        },
-        "selbsthilfe-termin-verschoben-teilnahme": {
-          "source": "14568ba6aaeb168a",
-          "target": "b036a27a0db617de"
-        },
-        "selbsthilfe-termin-abgesagt-teilnahme": {
-          "source": "9ab532af84cddb5b",
-          "target": "457b693e5aa36cb2"
-        },
-        "selbsthilfe-termin-erinnerung-teilnahme": {
-          "source": "5dd38aaebe6d981a",
-          "target": "671b27157c06d679"
-        },
-        "selbsthilfe-termin-bestaetigt-beratung": {
-          "source": "f859c61c3718e3c0",
-          "target": "66b75b4f124f7473"
-        },
-        "selbsthilfe-termin-verschoben-beratung": {
-          "source": "b7a3419bd0251bdf",
-          "target": "d132bc886f901704"
-        },
-        "selbsthilfe-termin-abgesagt-beratung": {
-          "source": "0a8a558e27fb406a",
-          "target": "5af83636bf622c2a"
-        },
-        "selbsthilfe-termin-erinnerung-beratung": {
-          "source": "053ae99f20fb5d7b",
-          "target": "799c46299c47556d"
-        },
-        "beraterin-kontakt": {
-          "source": "1a1bf287aa66e5e3",
-          "target": "9fe7d691c2346445"
-        },
-        "anfrage-zugewiesen": {
-          "source": "8523cb53bd40904f",
-          "target": "5789ab78d49b4874"
-        },
-        "systemhinweis": {
-          "source": "d662a1e810c53c74",
-          "target": "8588b9517db593bd"
-        },
-        "neue-anfrage": {
-          "source": "6245074d2b400679",
-          "target": "7cb1d75356de3ef7"
-        },
-        "direkte-anfrage": {
-          "source": "1e1a46a6c0b7e58a",
-          "target": "5d60bbd94e987fcd"
-        },
-        "tagesuebersicht": {
-          "source": "9376afc54dd80011",
-          "target": "32b665729b2d9596"
-        },
-        "einsicht-angefragt": {
-          "source": "1d622d96d2835a6a",
-          "target": "96b8894c4f26e188"
-        },
-        "uebergabe-angefragt": {
-          "source": "579ed87abb1dc22e",
-          "target": "26c861dcb2ed4d00"
-        },
-        "uebergabe-bestaetigt": {
-          "source": "93de9b1a97b5b3fe",
-          "target": "a4754e93de951097"
-        },
-        "rueckmeldung": {
-          "source": "66629dd9175c221d",
-          "target": "5d7940e6a8ae3592"
-        },
-        "mitteilung": {
-          "source": "2f3495745019b290",
-          "target": "ce28d58bfbe2ee2f"
-        },
-        "mitteilung-beratung": {
-          "source": "586d89586dd890f4",
-          "target": "f4aae5ad65a395f1"
-        },
-        "konto-einrichten": {
-          "source": "abf64760a194d644",
-          "target": "6325f2dfa69e208b"
-        },
-        "anmeldelink": {
-          "source": "b3f91ec3c8592e97",
-          "target": "f4696b9493e18d80"
-        },
-        "einmalcode": {
-          "source": "4cdfb0d72260dbb3",
-          "target": "57b19db7ef8b84f3"
-        },
-        "email-geaendert": {
-          "source": "adf9a9916a9c72c5",
-          "target": "addcb3ef77274ad3"
-        },
-        "einladung-traeger": {
-          "source": "1e50982aa4fe13be",
-          "target": "4398a3c72f201ae3"
-        },
-        "einladung-fachkraft": {
-          "source": "e88509e69a133512",
-          "target": "70b5a01d5a3adf41"
-        },
-        "avv-unterschrift": {
-          "source": "980efffb2fea035f",
-          "target": "52630fe584b37239"
-        },
-        "einladung-freitext": {
-          "source": "8a1e0c66b3c3001a",
-          "target": "2d6d420fe750f8f3"
-        },
-        "team-aenderung": {
-          "source": "46e518413d7cad1d",
-          "target": "eae22d78a3737dfc"
-        },
-        "smtp-test": {
-          "source": "0f6d55f49482b6c8",
-          "target": "125c73e9012f1f2d"
-        },
-        "anruf-erinnerung": {
-          "source": "36bdff7624e21132",
-          "target": "9eba77dd71eaf4a1"
-        },
-        "anruf-einladung": {
-          "source": "df3e918ad5d9c54e",
-          "target": "0863640cb2b07480"
-        },
-        "anruf-verpasst": {
-          "source": "9efbc04eea9c9e02",
-          "target": "328712f3941cb7f7"
-        },
-        "calendar-move-proposal": {
-          "source": "5581285f75cb0c13",
-          "target": "8c17fdfc5524fcf8"
-        },
-        "absence-yearly-check": {
-          "source": "7303ee05108e53a1",
-          "target": "d39c09962f2073b2"
-        }
-      }
-    },
-    "ru": {
-      "provenance": "machine",
-      "release": "pending-human-review",
-      "occasions": {
-        "neue-nachricht": {
-          "source": "de3b23b4d5938a00",
-          "target": "ff31b3c018b665ac"
-        },
-        "neue-nachricht-beratung": {
-          "source": "ebd753bb69a9e567",
-          "target": "39830ecfe9ffae7b"
-        },
-        "willkommen": {
-          "source": "d4dc0984eae45490",
-          "target": "698424049887dd78"
-        },
-        "passwort-zuruecksetzen": {
-          "source": "057ac1c780614003",
-          "target": "358cc5e771684feb"
-        },
-        "termin": {
-          "source": "d90c4c7679a187da",
-          "target": "069bbd1201cea5de"
-        },
-        "selbsthilfe-termin-bestaetigt-teilnahme": {
-          "source": "149aa20745ea2273",
-          "target": "215d95acbfbe1320"
-        },
-        "selbsthilfe-termin-verschoben-teilnahme": {
-          "source": "14568ba6aaeb168a",
-          "target": "a44890b198088d9d"
-        },
-        "selbsthilfe-termin-abgesagt-teilnahme": {
-          "source": "9ab532af84cddb5b",
-          "target": "b4b8ea507faf9f64"
-        },
-        "selbsthilfe-termin-erinnerung-teilnahme": {
-          "source": "5dd38aaebe6d981a",
-          "target": "e1a6c376e9935f72"
-        },
-        "selbsthilfe-termin-bestaetigt-beratung": {
-          "source": "f859c61c3718e3c0",
-          "target": "394cc49e81dabdb2"
-        },
-        "selbsthilfe-termin-verschoben-beratung": {
-          "source": "b7a3419bd0251bdf",
-          "target": "b446b3c761d51d23"
-        },
-        "selbsthilfe-termin-abgesagt-beratung": {
-          "source": "0a8a558e27fb406a",
-          "target": "c9da7388ee717404"
-        },
-        "selbsthilfe-termin-erinnerung-beratung": {
-          "source": "053ae99f20fb5d7b",
-          "target": "830fc17a069da3ee"
-        },
-        "beraterin-kontakt": {
-          "source": "1a1bf287aa66e5e3",
-          "target": "1a8a9e603b015de4"
-        },
-        "anfrage-zugewiesen": {
-          "source": "8523cb53bd40904f",
-          "target": "ae7186ba2472ca66"
-        },
-        "systemhinweis": {
-          "source": "d662a1e810c53c74",
-          "target": "40ec593902312e2d"
-        },
-        "neue-anfrage": {
-          "source": "6245074d2b400679",
-          "target": "4350e9771d0979a3"
-        },
-        "direkte-anfrage": {
-          "source": "1e1a46a6c0b7e58a",
-          "target": "ceef298d5ec2b201"
-        },
-        "tagesuebersicht": {
-          "source": "9376afc54dd80011",
-          "target": "48ea56792737ff1d"
-        },
-        "einsicht-angefragt": {
-          "source": "1d622d96d2835a6a",
-          "target": "ff805f9baf05669f"
-        },
-        "uebergabe-angefragt": {
-          "source": "579ed87abb1dc22e",
-          "target": "470d4706e7e7aa22"
-        },
-        "uebergabe-bestaetigt": {
-          "source": "93de9b1a97b5b3fe",
-          "target": "29694f9cc9a15618"
-        },
-        "rueckmeldung": {
-          "source": "66629dd9175c221d",
-          "target": "13ccc7cb6551a08f"
-        },
-        "mitteilung": {
-          "source": "2f3495745019b290",
-          "target": "625e900f404c18d3"
-        },
-        "mitteilung-beratung": {
-          "source": "586d89586dd890f4",
-          "target": "dd3c6cd418311eb8"
-        },
-        "konto-einrichten": {
-          "source": "abf64760a194d644",
-          "target": "619c798151076995"
-        },
-        "anmeldelink": {
-          "source": "b3f91ec3c8592e97",
-          "target": "1c36ddc750c661f3"
-        },
-        "einmalcode": {
-          "source": "4cdfb0d72260dbb3",
-          "target": "ccd1365f05190923"
-        },
-        "email-geaendert": {
-          "source": "adf9a9916a9c72c5",
-          "target": "59a4916e52c7e8fa"
-        },
-        "einladung-traeger": {
-          "source": "1e50982aa4fe13be",
-          "target": "7c0756d80d83fbb4"
-        },
-        "einladung-fachkraft": {
-          "source": "e88509e69a133512",
-          "target": "384660f5b902ea19"
-        },
-        "avv-unterschrift": {
-          "source": "980efffb2fea035f",
-          "target": "cd281b7341cda65f"
-        },
-        "einladung-freitext": {
-          "source": "8a1e0c66b3c3001a",
-          "target": "3799db8b4223068f"
-        },
-        "team-aenderung": {
-          "source": "46e518413d7cad1d",
-          "target": "4433931c49cdcd38"
-        },
-        "smtp-test": {
-          "source": "0f6d55f49482b6c8",
-          "target": "c55a0da2bc5c85ce"
-        },
-        "anruf-erinnerung": {
-          "source": "36bdff7624e21132",
-          "target": "3c850ef32e02041f"
-        },
-        "anruf-einladung": {
-          "source": "df3e918ad5d9c54e",
-          "target": "8b6b61aadc63c816"
-        },
-        "anruf-verpasst": {
-          "source": "9efbc04eea9c9e02",
-          "target": "bf0ad27a27664846"
-        },
-        "calendar-move-proposal": {
-          "source": "5581285f75cb0c13",
-          "target": "a86d5bef082b43eb"
-        },
-        "absence-yearly-check": {
-          "source": "7303ee05108e53a1",
-          "target": "70bcb674c762c0b8"
-        }
-      }
-    },
-    "ti": {
-      "provenance": "machine",
-      "release": "pending-human-review",
-      "occasions": {
-        "neue-nachricht": {
-          "source": "de3b23b4d5938a00",
-          "target": "38753ca93dbe9e25"
-        },
-        "neue-nachricht-beratung": {
-          "source": "ebd753bb69a9e567",
-          "target": "06ef6bbf11ce3bab"
-        },
-        "willkommen": {
-          "source": "d4dc0984eae45490",
-          "target": "d643d59d520ec629"
-        },
-        "passwort-zuruecksetzen": {
-          "source": "057ac1c780614003",
-          "target": "e5442cbb680392ff"
-        },
-        "termin": {
-          "source": "d90c4c7679a187da",
-          "target": "6f49eb636f0f272f"
-        },
-        "selbsthilfe-termin-bestaetigt-teilnahme": {
-          "source": "149aa20745ea2273",
-          "target": "e4a767acb4ebe690"
-        },
-        "selbsthilfe-termin-verschoben-teilnahme": {
-          "source": "14568ba6aaeb168a",
-          "target": "50bf7d9a6436520e"
-        },
-        "selbsthilfe-termin-abgesagt-teilnahme": {
-          "source": "9ab532af84cddb5b",
-          "target": "d133a046fe7994c2"
-        },
-        "selbsthilfe-termin-erinnerung-teilnahme": {
-          "source": "5dd38aaebe6d981a",
-          "target": "28b5059afca8a45e"
-        },
-        "selbsthilfe-termin-bestaetigt-beratung": {
-          "source": "f859c61c3718e3c0",
-          "target": "7a50aeb4d2e447a0"
-        },
-        "selbsthilfe-termin-verschoben-beratung": {
-          "source": "b7a3419bd0251bdf",
-          "target": "817ce94aafa19c86"
-        },
-        "selbsthilfe-termin-abgesagt-beratung": {
-          "source": "0a8a558e27fb406a",
-          "target": "a76a194601b06caa"
-        },
-        "selbsthilfe-termin-erinnerung-beratung": {
-          "source": "053ae99f20fb5d7b",
-          "target": "de5a9bf841a70c0c"
-        },
-        "beraterin-kontakt": {
-          "source": "1a1bf287aa66e5e3",
-          "target": "520b05560f881912"
-        },
-        "anfrage-zugewiesen": {
-          "source": "8523cb53bd40904f",
-          "target": "6f1c49eba66f3d47"
-        },
-        "systemhinweis": {
-          "source": "d662a1e810c53c74",
-          "target": "cd2dacead21fea96"
-        },
-        "neue-anfrage": {
-          "source": "6245074d2b400679",
-          "target": "387e5670786d9f0c"
-        },
-        "direkte-anfrage": {
-          "source": "1e1a46a6c0b7e58a",
-          "target": "0825c7a048ad514c"
-        },
-        "tagesuebersicht": {
-          "source": "9376afc54dd80011",
-          "target": "69da48b6f78e6a2a"
-        },
-        "einsicht-angefragt": {
-          "source": "1d622d96d2835a6a",
-          "target": "58fd658b0a35df27"
-        },
-        "uebergabe-angefragt": {
-          "source": "579ed87abb1dc22e",
-          "target": "608f853bcff8494f"
-        },
-        "uebergabe-bestaetigt": {
-          "source": "93de9b1a97b5b3fe",
-          "target": "48c2d18a20f8aa26"
-        },
-        "rueckmeldung": {
-          "source": "66629dd9175c221d",
-          "target": "1f65d4996ea3d995"
-        },
-        "mitteilung": {
-          "source": "2f3495745019b290",
-          "target": "6bdc49c2c34b4bbe"
-        },
-        "mitteilung-beratung": {
-          "source": "586d89586dd890f4",
-          "target": "4fe03c7ed9945a4a"
-        },
-        "konto-einrichten": {
-          "source": "abf64760a194d644",
-          "target": "569c9dbc5c5ceb40"
-        },
-        "anmeldelink": {
-          "source": "b3f91ec3c8592e97",
-          "target": "4ee3a4ae526cad02"
-        },
-        "einmalcode": {
-          "source": "4cdfb0d72260dbb3",
-          "target": "3b22ccd345126cbf"
-        },
-        "email-geaendert": {
-          "source": "adf9a9916a9c72c5",
-          "target": "93c0946aadad7c26"
-        },
-        "einladung-traeger": {
-          "source": "1e50982aa4fe13be",
-          "target": "0742450d75faf211"
-        },
-        "einladung-fachkraft": {
-          "source": "e88509e69a133512",
-          "target": "108d25c38ad2631f"
-        },
-        "avv-unterschrift": {
-          "source": "980efffb2fea035f",
-          "target": "d81733224758851e"
-        },
-        "einladung-freitext": {
-          "source": "8a1e0c66b3c3001a",
-          "target": "9679aaf53ce86101"
-        },
-        "team-aenderung": {
-          "source": "46e518413d7cad1d",
-          "target": "0fae71c6c01d0542"
-        },
-        "smtp-test": {
-          "source": "0f6d55f49482b6c8",
-          "target": "8848c7079302e893"
-        },
-        "anruf-erinnerung": {
-          "source": "36bdff7624e21132",
-          "target": "342395eb642479b7"
-        },
-        "anruf-einladung": {
-          "source": "df3e918ad5d9c54e",
-          "target": "68844c2260008506"
-        },
-        "anruf-verpasst": {
-          "source": "9efbc04eea9c9e02",
-          "target": "7ef76205d4035ca1"
-        },
-        "calendar-move-proposal": {
-          "source": "5581285f75cb0c13",
-          "target": "081cf3013230290d"
-        },
-        "absence-yearly-check": {
-          "source": "7303ee05108e53a1",
-          "target": "2f0d8f0fb6881ff3"
-        }
-      }
-    },
-    "tr": {
-      "provenance": "machine",
-      "release": "pending-human-review",
-      "occasions": {
-        "neue-nachricht": {
-          "source": "de3b23b4d5938a00",
-          "target": "d55ea9bd63608769"
-        },
-        "neue-nachricht-beratung": {
-          "source": "ebd753bb69a9e567",
-          "target": "c6c96848f72b060c"
-        },
-        "willkommen": {
-          "source": "d4dc0984eae45490",
-          "target": "01ff1f8ad381c43e"
-        },
-        "passwort-zuruecksetzen": {
-          "source": "057ac1c780614003",
-          "target": "0c1391e9e2d8f9bd"
-        },
-        "termin": {
-          "source": "d90c4c7679a187da",
-          "target": "9222e7ec0cd4ed80"
-        },
-        "selbsthilfe-termin-bestaetigt-teilnahme": {
-          "source": "149aa20745ea2273",
-          "target": "063165f1ff7a691d"
-        },
-        "selbsthilfe-termin-verschoben-teilnahme": {
-          "source": "14568ba6aaeb168a",
-          "target": "44d9a297087a7b43"
-        },
-        "selbsthilfe-termin-abgesagt-teilnahme": {
-          "source": "9ab532af84cddb5b",
-          "target": "0ce3c84017103ea4"
-        },
-        "selbsthilfe-termin-erinnerung-teilnahme": {
-          "source": "5dd38aaebe6d981a",
-          "target": "1092156b33abb0b7"
-        },
-        "selbsthilfe-termin-bestaetigt-beratung": {
-          "source": "f859c61c3718e3c0",
-          "target": "3aba17bb834c7ff7"
-        },
-        "selbsthilfe-termin-verschoben-beratung": {
-          "source": "b7a3419bd0251bdf",
-          "target": "819593e1cc5df57d"
-        },
-        "selbsthilfe-termin-abgesagt-beratung": {
-          "source": "0a8a558e27fb406a",
-          "target": "1622b9ae8c580e12"
-        },
-        "selbsthilfe-termin-erinnerung-beratung": {
-          "source": "053ae99f20fb5d7b",
-          "target": "d5b222c9f0842285"
-        },
-        "beraterin-kontakt": {
-          "source": "1a1bf287aa66e5e3",
-          "target": "1426ce0ba357ed8f"
-        },
-        "anfrage-zugewiesen": {
-          "source": "8523cb53bd40904f",
-          "target": "5b1922be86f0c2c2"
-        },
-        "systemhinweis": {
-          "source": "d662a1e810c53c74",
-          "target": "8a7f2aae635d9caa"
-        },
-        "neue-anfrage": {
-          "source": "6245074d2b400679",
-          "target": "13814a3ea5e62482"
-        },
-        "direkte-anfrage": {
-          "source": "1e1a46a6c0b7e58a",
-          "target": "1dfa690f09b8bb93"
-        },
-        "tagesuebersicht": {
-          "source": "9376afc54dd80011",
-          "target": "1a2de758b0669d9c"
-        },
-        "einsicht-angefragt": {
-          "source": "1d622d96d2835a6a",
-          "target": "130b555df4b2f799"
-        },
-        "uebergabe-angefragt": {
-          "source": "579ed87abb1dc22e",
-          "target": "eb009a3592558651"
-        },
-        "uebergabe-bestaetigt": {
-          "source": "93de9b1a97b5b3fe",
-          "target": "75e671535797ab67"
-        },
-        "rueckmeldung": {
-          "source": "66629dd9175c221d",
-          "target": "dd7a0525e6d06d59"
-        },
-        "mitteilung": {
-          "source": "2f3495745019b290",
-          "target": "b27fe41583bc1ba9"
-        },
-        "mitteilung-beratung": {
-          "source": "586d89586dd890f4",
-          "target": "02e1bc244b346b08"
-        },
-        "konto-einrichten": {
-          "source": "abf64760a194d644",
-          "target": "f90ce42b564bbab7"
-        },
-        "anmeldelink": {
-          "source": "b3f91ec3c8592e97",
-          "target": "ff56cd47818c3fd3"
-        },
-        "einmalcode": {
-          "source": "4cdfb0d72260dbb3",
-          "target": "dc771a86ef9709c2"
-        },
-        "email-geaendert": {
-          "source": "adf9a9916a9c72c5",
-          "target": "776694e6e2e8d1da"
-        },
-        "einladung-traeger": {
-          "source": "1e50982aa4fe13be",
-          "target": "2d267215ce468341"
-        },
-        "einladung-fachkraft": {
-          "source": "e88509e69a133512",
-          "target": "f8ba83c1d0108505"
-        },
-        "avv-unterschrift": {
-          "source": "980efffb2fea035f",
-          "target": "b6d21eeb3c64dd17"
-        },
-        "einladung-freitext": {
-          "source": "8a1e0c66b3c3001a",
-          "target": "282b31d71df9679b"
-        },
-        "team-aenderung": {
-          "source": "46e518413d7cad1d",
-          "target": "d7563f267ccbbc32"
-        },
-        "smtp-test": {
-          "source": "0f6d55f49482b6c8",
-          "target": "8ca2dfa3a353eb77"
-        },
-        "anruf-erinnerung": {
-          "source": "36bdff7624e21132",
-          "target": "41476c1a86bbf8a6"
-        },
-        "anruf-einladung": {
-          "source": "df3e918ad5d9c54e",
-          "target": "84c2fbf97049ee5d"
-        },
-        "anruf-verpasst": {
-          "source": "9efbc04eea9c9e02",
-          "target": "1c3dfd251a956641"
-        },
-        "calendar-move-proposal": {
-          "source": "5581285f75cb0c13",
-          "target": "7757561579fc8ed9"
-        },
-        "absence-yearly-check": {
-          "source": "7303ee05108e53a1",
-          "target": "c5429959bafc39e5"
-        }
-      }
-    }
-  }
+	"source": "de-sie",
+	"locales": {
+		"de-du": {
+			"provenance": "human",
+			"release": "released",
+			"occasions": {
+				"neue-nachricht": {
+					"source": "de3b23b4d5938a00",
+					"target": "b667796122a9b185"
+				},
+				"neue-nachricht-beratung": {
+					"source": "ebd753bb69a9e567",
+					"target": "2c6858aff667e9b3"
+				},
+				"willkommen": {
+					"source": "d4dc0984eae45490",
+					"target": "04b9d0cfa476445b"
+				},
+				"passwort-zuruecksetzen": {
+					"source": "057ac1c780614003",
+					"target": "8b58ca872d64774b"
+				},
+				"termin": {
+					"source": "d90c4c7679a187da",
+					"target": "f062eb8a58be9a46"
+				},
+				"selbsthilfe-termin-bestaetigt-teilnahme": {
+					"source": "149aa20745ea2273",
+					"target": "4f863cb5e5d9c459"
+				},
+				"selbsthilfe-termin-verschoben-teilnahme": {
+					"source": "14568ba6aaeb168a",
+					"target": "54eaaa5d81881931"
+				},
+				"selbsthilfe-termin-abgesagt-teilnahme": {
+					"source": "9ab532af84cddb5b",
+					"target": "d361d80827e54a64"
+				},
+				"selbsthilfe-termin-erinnerung-teilnahme": {
+					"source": "5dd38aaebe6d981a",
+					"target": "c69b514420e3ae30"
+				},
+				"selbsthilfe-termin-bestaetigt-beratung": {
+					"source": "f859c61c3718e3c0",
+					"target": "affd942a252a2266"
+				},
+				"selbsthilfe-termin-verschoben-beratung": {
+					"source": "b7a3419bd0251bdf",
+					"target": "01fb3b8a525c2e86"
+				},
+				"selbsthilfe-termin-abgesagt-beratung": {
+					"source": "0a8a558e27fb406a",
+					"target": "0b69f5bdc5bcd119"
+				},
+				"selbsthilfe-termin-erinnerung-beratung": {
+					"source": "053ae99f20fb5d7b",
+					"target": "34ab4c4fa6647a13"
+				},
+				"beraterin-kontakt": {
+					"source": "1a1bf287aa66e5e3",
+					"target": "07cca766be21dbc2"
+				},
+				"anfrage-zugewiesen": {
+					"source": "8523cb53bd40904f",
+					"target": "26967094f3b61250"
+				},
+				"systemhinweis": {
+					"source": "d662a1e810c53c74",
+					"target": "d5da6ab18f5b010d"
+				},
+				"neue-anfrage": {
+					"source": "6245074d2b400679",
+					"target": "6d04e81dd3a45e39"
+				},
+				"direkte-anfrage": {
+					"source": "1e1a46a6c0b7e58a",
+					"target": "ddc1ce181e30c8fc"
+				},
+				"tagesuebersicht": {
+					"source": "9376afc54dd80011",
+					"target": "00e1b2067386b3ba"
+				},
+				"einsicht-angefragt": {
+					"source": "1d622d96d2835a6a",
+					"target": "2c5f28925c4c8b16"
+				},
+				"uebergabe-angefragt": {
+					"source": "579ed87abb1dc22e",
+					"target": "65595fc3ddaff4d7"
+				},
+				"uebergabe-bestaetigt": {
+					"source": "93de9b1a97b5b3fe",
+					"target": "6760aff5b2e71509"
+				},
+				"rueckmeldung": {
+					"source": "66629dd9175c221d",
+					"target": "9bdba791820368b5"
+				},
+				"mitteilung": {
+					"source": "2f3495745019b290",
+					"target": "bfe4cf30961aedd4"
+				},
+				"mitteilung-beratung": {
+					"source": "586d89586dd890f4",
+					"target": "c96025f23b75acfe"
+				},
+				"konto-einrichten": {
+					"source": "abf64760a194d644",
+					"target": "3438f8b31a1baa7f"
+				},
+				"anmeldelink": {
+					"source": "b3f91ec3c8592e97",
+					"target": "6816fdce5b3e295a"
+				},
+				"einmalcode": {
+					"source": "4cdfb0d72260dbb3",
+					"target": "3fbcb7fd8d43b801"
+				},
+				"email-geaendert": {
+					"source": "adf9a9916a9c72c5",
+					"target": "a585877f7578a5a3"
+				},
+				"einladung-traeger": {
+					"source": "1e50982aa4fe13be",
+					"target": "d242b421a5da181d"
+				},
+				"einladung-fachkraft": {
+					"source": "e88509e69a133512",
+					"target": "1cc9b281ce577ecd"
+				},
+				"avv-unterschrift": {
+					"source": "980efffb2fea035f",
+					"target": "4fe18a630636a687"
+				},
+				"einladung-freitext": {
+					"source": "8a1e0c66b3c3001a",
+					"target": "4c8002cb575494ef"
+				},
+				"team-aenderung": {
+					"source": "46e518413d7cad1d",
+					"target": "88d44d8177e1c7b5"
+				},
+				"smtp-test": {
+					"source": "0f6d55f49482b6c8",
+					"target": "8e8579a88b97e9e4"
+				},
+				"anruf-erinnerung": {
+					"source": "36bdff7624e21132",
+					"target": "8ad7abd8698c9e5c"
+				},
+				"anruf-einladung": {
+					"source": "df3e918ad5d9c54e",
+					"target": "e5ad8e962e83c9b2"
+				},
+				"anruf-verpasst": {
+					"source": "9efbc04eea9c9e02",
+					"target": "08b7256425ed5ac0"
+				},
+				"calendar-move-proposal": {
+					"source": "5581285f75cb0c13",
+					"target": "6d1ac2e3da3a655f"
+				},
+				"absence-yearly-check": {
+					"source": "7303ee05108e53a1",
+					"target": "55ebf0b6668058d2"
+				}
+			}
+		},
+		"en": {
+			"provenance": "human",
+			"release": "released",
+			"occasions": {
+				"neue-nachricht": {
+					"source": "de3b23b4d5938a00",
+					"target": "51b4e867bd8e5a23"
+				},
+				"neue-nachricht-beratung": {
+					"source": "ebd753bb69a9e567",
+					"target": "1ace35fb00ded557"
+				},
+				"willkommen": {
+					"source": "d4dc0984eae45490",
+					"target": "7d9bf4190b683c0d"
+				},
+				"passwort-zuruecksetzen": {
+					"source": "057ac1c780614003",
+					"target": "8437d157f50bb83b"
+				},
+				"termin": {
+					"source": "d90c4c7679a187da",
+					"target": "2a04717d08904889"
+				},
+				"selbsthilfe-termin-bestaetigt-teilnahme": {
+					"source": "149aa20745ea2273",
+					"target": "3ed78cc43a5db628"
+				},
+				"selbsthilfe-termin-verschoben-teilnahme": {
+					"source": "14568ba6aaeb168a",
+					"target": "aa11761b28ad0a27"
+				},
+				"selbsthilfe-termin-abgesagt-teilnahme": {
+					"source": "9ab532af84cddb5b",
+					"target": "6e5aca6ef034a2da"
+				},
+				"selbsthilfe-termin-erinnerung-teilnahme": {
+					"source": "5dd38aaebe6d981a",
+					"target": "1fb8d7b02f02911c"
+				},
+				"selbsthilfe-termin-bestaetigt-beratung": {
+					"source": "f859c61c3718e3c0",
+					"target": "bd7f13bc6501dc40"
+				},
+				"selbsthilfe-termin-verschoben-beratung": {
+					"source": "b7a3419bd0251bdf",
+					"target": "4864ac5b83449a27"
+				},
+				"selbsthilfe-termin-abgesagt-beratung": {
+					"source": "0a8a558e27fb406a",
+					"target": "fd049cc25f3ee66e"
+				},
+				"selbsthilfe-termin-erinnerung-beratung": {
+					"source": "053ae99f20fb5d7b",
+					"target": "bed770141224bab0"
+				},
+				"beraterin-kontakt": {
+					"source": "1a1bf287aa66e5e3",
+					"target": "ec1fe09a4e61d3f6"
+				},
+				"anfrage-zugewiesen": {
+					"source": "8523cb53bd40904f",
+					"target": "1052ec7ec96bc9d2"
+				},
+				"systemhinweis": {
+					"source": "d662a1e810c53c74",
+					"target": "339584e97e4cebad"
+				},
+				"neue-anfrage": {
+					"source": "6245074d2b400679",
+					"target": "aea7c3e024540ea4"
+				},
+				"direkte-anfrage": {
+					"source": "1e1a46a6c0b7e58a",
+					"target": "eb9a99ad83c8cf99"
+				},
+				"tagesuebersicht": {
+					"source": "9376afc54dd80011",
+					"target": "7175de640ba30df0"
+				},
+				"einsicht-angefragt": {
+					"source": "1d622d96d2835a6a",
+					"target": "8bf63e82ff72558e"
+				},
+				"uebergabe-angefragt": {
+					"source": "579ed87abb1dc22e",
+					"target": "0f1f82ec0acab2d8"
+				},
+				"uebergabe-bestaetigt": {
+					"source": "93de9b1a97b5b3fe",
+					"target": "3603f2d2919c8f36"
+				},
+				"rueckmeldung": {
+					"source": "66629dd9175c221d",
+					"target": "69b09725d84d9b19"
+				},
+				"mitteilung": {
+					"source": "2f3495745019b290",
+					"target": "7ab53ea2f124dde6"
+				},
+				"mitteilung-beratung": {
+					"source": "586d89586dd890f4",
+					"target": "2991c1e7162a703b"
+				},
+				"konto-einrichten": {
+					"source": "abf64760a194d644",
+					"target": "2615de6a95c8fad6"
+				},
+				"anmeldelink": {
+					"source": "b3f91ec3c8592e97",
+					"target": "ee7de234677a8bb0"
+				},
+				"einmalcode": {
+					"source": "4cdfb0d72260dbb3",
+					"target": "cd63273b2dacbb2f"
+				},
+				"email-geaendert": {
+					"source": "adf9a9916a9c72c5",
+					"target": "a18eb92c7959eb80"
+				},
+				"einladung-traeger": {
+					"source": "1e50982aa4fe13be",
+					"target": "52feda3c59d3b008"
+				},
+				"einladung-fachkraft": {
+					"source": "e88509e69a133512",
+					"target": "1d2c3070b0ef90f4"
+				},
+				"avv-unterschrift": {
+					"source": "980efffb2fea035f",
+					"target": "8b692f917fc54375"
+				},
+				"einladung-freitext": {
+					"source": "8a1e0c66b3c3001a",
+					"target": "258fef534989cbd7"
+				},
+				"team-aenderung": {
+					"source": "46e518413d7cad1d",
+					"target": "3f323774aba94738"
+				},
+				"smtp-test": {
+					"source": "0f6d55f49482b6c8",
+					"target": "f162b6309e6630f4"
+				},
+				"anruf-erinnerung": {
+					"source": "36bdff7624e21132",
+					"target": "83df14a05715f23c"
+				},
+				"anruf-einladung": {
+					"source": "df3e918ad5d9c54e",
+					"target": "28ff1da3b09548f7"
+				},
+				"anruf-verpasst": {
+					"source": "9efbc04eea9c9e02",
+					"target": "d167411b58661fff"
+				},
+				"calendar-move-proposal": {
+					"source": "5581285f75cb0c13",
+					"target": "6d439d10bcfb6c5c"
+				},
+				"absence-yearly-check": {
+					"source": "7303ee05108e53a1",
+					"target": "2a32b72bf4428b17"
+				}
+			}
+		},
+		"fr": {
+			"provenance": "machine",
+			"release": "pending-human-review",
+			"occasions": {
+				"neue-nachricht": {
+					"source": "de3b23b4d5938a00",
+					"target": "eaf67300b3d14544"
+				},
+				"neue-nachricht-beratung": {
+					"source": "ebd753bb69a9e567",
+					"target": "e78516b18b2b2ddd"
+				},
+				"willkommen": {
+					"source": "d4dc0984eae45490",
+					"target": "7962728560a857f9"
+				},
+				"passwort-zuruecksetzen": {
+					"source": "057ac1c780614003",
+					"target": "20c4a1c1014f54f5"
+				},
+				"termin": {
+					"source": "d90c4c7679a187da",
+					"target": "907b8f687dde9d84"
+				},
+				"selbsthilfe-termin-bestaetigt-teilnahme": {
+					"source": "149aa20745ea2273",
+					"target": "cc79878b733edc0f"
+				},
+				"selbsthilfe-termin-verschoben-teilnahme": {
+					"source": "14568ba6aaeb168a",
+					"target": "b036a27a0db617de"
+				},
+				"selbsthilfe-termin-abgesagt-teilnahme": {
+					"source": "9ab532af84cddb5b",
+					"target": "457b693e5aa36cb2"
+				},
+				"selbsthilfe-termin-erinnerung-teilnahme": {
+					"source": "5dd38aaebe6d981a",
+					"target": "671b27157c06d679"
+				},
+				"selbsthilfe-termin-bestaetigt-beratung": {
+					"source": "f859c61c3718e3c0",
+					"target": "66b75b4f124f7473"
+				},
+				"selbsthilfe-termin-verschoben-beratung": {
+					"source": "b7a3419bd0251bdf",
+					"target": "d132bc886f901704"
+				},
+				"selbsthilfe-termin-abgesagt-beratung": {
+					"source": "0a8a558e27fb406a",
+					"target": "5af83636bf622c2a"
+				},
+				"selbsthilfe-termin-erinnerung-beratung": {
+					"source": "053ae99f20fb5d7b",
+					"target": "799c46299c47556d"
+				},
+				"beraterin-kontakt": {
+					"source": "1a1bf287aa66e5e3",
+					"target": "9fe7d691c2346445"
+				},
+				"anfrage-zugewiesen": {
+					"source": "8523cb53bd40904f",
+					"target": "5789ab78d49b4874"
+				},
+				"systemhinweis": {
+					"source": "d662a1e810c53c74",
+					"target": "8588b9517db593bd"
+				},
+				"neue-anfrage": {
+					"source": "6245074d2b400679",
+					"target": "7cb1d75356de3ef7"
+				},
+				"direkte-anfrage": {
+					"source": "1e1a46a6c0b7e58a",
+					"target": "5d60bbd94e987fcd"
+				},
+				"tagesuebersicht": {
+					"source": "9376afc54dd80011",
+					"target": "32b665729b2d9596"
+				},
+				"einsicht-angefragt": {
+					"source": "1d622d96d2835a6a",
+					"target": "96b8894c4f26e188"
+				},
+				"uebergabe-angefragt": {
+					"source": "579ed87abb1dc22e",
+					"target": "26c861dcb2ed4d00"
+				},
+				"uebergabe-bestaetigt": {
+					"source": "93de9b1a97b5b3fe",
+					"target": "a4754e93de951097"
+				},
+				"rueckmeldung": {
+					"source": "66629dd9175c221d",
+					"target": "5d7940e6a8ae3592"
+				},
+				"mitteilung": {
+					"source": "2f3495745019b290",
+					"target": "ce28d58bfbe2ee2f"
+				},
+				"mitteilung-beratung": {
+					"source": "586d89586dd890f4",
+					"target": "f4aae5ad65a395f1"
+				},
+				"konto-einrichten": {
+					"source": "abf64760a194d644",
+					"target": "6325f2dfa69e208b"
+				},
+				"anmeldelink": {
+					"source": "b3f91ec3c8592e97",
+					"target": "f4696b9493e18d80"
+				},
+				"einmalcode": {
+					"source": "4cdfb0d72260dbb3",
+					"target": "57b19db7ef8b84f3"
+				},
+				"email-geaendert": {
+					"source": "adf9a9916a9c72c5",
+					"target": "addcb3ef77274ad3"
+				},
+				"einladung-traeger": {
+					"source": "1e50982aa4fe13be",
+					"target": "4398a3c72f201ae3"
+				},
+				"einladung-fachkraft": {
+					"source": "e88509e69a133512",
+					"target": "70b5a01d5a3adf41"
+				},
+				"avv-unterschrift": {
+					"source": "980efffb2fea035f",
+					"target": "52630fe584b37239"
+				},
+				"einladung-freitext": {
+					"source": "8a1e0c66b3c3001a",
+					"target": "2d6d420fe750f8f3"
+				},
+				"team-aenderung": {
+					"source": "46e518413d7cad1d",
+					"target": "eae22d78a3737dfc"
+				},
+				"smtp-test": {
+					"source": "0f6d55f49482b6c8",
+					"target": "125c73e9012f1f2d"
+				},
+				"anruf-erinnerung": {
+					"source": "36bdff7624e21132",
+					"target": "9eba77dd71eaf4a1"
+				},
+				"anruf-einladung": {
+					"source": "df3e918ad5d9c54e",
+					"target": "0863640cb2b07480"
+				},
+				"anruf-verpasst": {
+					"source": "9efbc04eea9c9e02",
+					"target": "328712f3941cb7f7"
+				},
+				"calendar-move-proposal": {
+					"source": "5581285f75cb0c13",
+					"target": "8c17fdfc5524fcf8"
+				},
+				"absence-yearly-check": {
+					"source": "7303ee05108e53a1",
+					"target": "d39c09962f2073b2"
+				}
+			}
+		},
+		"ru": {
+			"provenance": "machine",
+			"release": "pending-human-review",
+			"occasions": {
+				"neue-nachricht": {
+					"source": "de3b23b4d5938a00",
+					"target": "ff31b3c018b665ac"
+				},
+				"neue-nachricht-beratung": {
+					"source": "ebd753bb69a9e567",
+					"target": "39830ecfe9ffae7b"
+				},
+				"willkommen": {
+					"source": "d4dc0984eae45490",
+					"target": "698424049887dd78"
+				},
+				"passwort-zuruecksetzen": {
+					"source": "057ac1c780614003",
+					"target": "358cc5e771684feb"
+				},
+				"termin": {
+					"source": "d90c4c7679a187da",
+					"target": "069bbd1201cea5de"
+				},
+				"selbsthilfe-termin-bestaetigt-teilnahme": {
+					"source": "149aa20745ea2273",
+					"target": "215d95acbfbe1320"
+				},
+				"selbsthilfe-termin-verschoben-teilnahme": {
+					"source": "14568ba6aaeb168a",
+					"target": "a44890b198088d9d"
+				},
+				"selbsthilfe-termin-abgesagt-teilnahme": {
+					"source": "9ab532af84cddb5b",
+					"target": "b4b8ea507faf9f64"
+				},
+				"selbsthilfe-termin-erinnerung-teilnahme": {
+					"source": "5dd38aaebe6d981a",
+					"target": "e1a6c376e9935f72"
+				},
+				"selbsthilfe-termin-bestaetigt-beratung": {
+					"source": "f859c61c3718e3c0",
+					"target": "394cc49e81dabdb2"
+				},
+				"selbsthilfe-termin-verschoben-beratung": {
+					"source": "b7a3419bd0251bdf",
+					"target": "b446b3c761d51d23"
+				},
+				"selbsthilfe-termin-abgesagt-beratung": {
+					"source": "0a8a558e27fb406a",
+					"target": "c9da7388ee717404"
+				},
+				"selbsthilfe-termin-erinnerung-beratung": {
+					"source": "053ae99f20fb5d7b",
+					"target": "830fc17a069da3ee"
+				},
+				"beraterin-kontakt": {
+					"source": "1a1bf287aa66e5e3",
+					"target": "1a8a9e603b015de4"
+				},
+				"anfrage-zugewiesen": {
+					"source": "8523cb53bd40904f",
+					"target": "ae7186ba2472ca66"
+				},
+				"systemhinweis": {
+					"source": "d662a1e810c53c74",
+					"target": "40ec593902312e2d"
+				},
+				"neue-anfrage": {
+					"source": "6245074d2b400679",
+					"target": "4350e9771d0979a3"
+				},
+				"direkte-anfrage": {
+					"source": "1e1a46a6c0b7e58a",
+					"target": "ceef298d5ec2b201"
+				},
+				"tagesuebersicht": {
+					"source": "9376afc54dd80011",
+					"target": "48ea56792737ff1d"
+				},
+				"einsicht-angefragt": {
+					"source": "1d622d96d2835a6a",
+					"target": "ff805f9baf05669f"
+				},
+				"uebergabe-angefragt": {
+					"source": "579ed87abb1dc22e",
+					"target": "470d4706e7e7aa22"
+				},
+				"uebergabe-bestaetigt": {
+					"source": "93de9b1a97b5b3fe",
+					"target": "29694f9cc9a15618"
+				},
+				"rueckmeldung": {
+					"source": "66629dd9175c221d",
+					"target": "13ccc7cb6551a08f"
+				},
+				"mitteilung": {
+					"source": "2f3495745019b290",
+					"target": "625e900f404c18d3"
+				},
+				"mitteilung-beratung": {
+					"source": "586d89586dd890f4",
+					"target": "dd3c6cd418311eb8"
+				},
+				"konto-einrichten": {
+					"source": "abf64760a194d644",
+					"target": "619c798151076995"
+				},
+				"anmeldelink": {
+					"source": "b3f91ec3c8592e97",
+					"target": "1c36ddc750c661f3"
+				},
+				"einmalcode": {
+					"source": "4cdfb0d72260dbb3",
+					"target": "ccd1365f05190923"
+				},
+				"email-geaendert": {
+					"source": "adf9a9916a9c72c5",
+					"target": "59a4916e52c7e8fa"
+				},
+				"einladung-traeger": {
+					"source": "1e50982aa4fe13be",
+					"target": "7c0756d80d83fbb4"
+				},
+				"einladung-fachkraft": {
+					"source": "e88509e69a133512",
+					"target": "384660f5b902ea19"
+				},
+				"avv-unterschrift": {
+					"source": "980efffb2fea035f",
+					"target": "cd281b7341cda65f"
+				},
+				"einladung-freitext": {
+					"source": "8a1e0c66b3c3001a",
+					"target": "3799db8b4223068f"
+				},
+				"team-aenderung": {
+					"source": "46e518413d7cad1d",
+					"target": "4433931c49cdcd38"
+				},
+				"smtp-test": {
+					"source": "0f6d55f49482b6c8",
+					"target": "c55a0da2bc5c85ce"
+				},
+				"anruf-erinnerung": {
+					"source": "36bdff7624e21132",
+					"target": "3c850ef32e02041f"
+				},
+				"anruf-einladung": {
+					"source": "df3e918ad5d9c54e",
+					"target": "8b6b61aadc63c816"
+				},
+				"anruf-verpasst": {
+					"source": "9efbc04eea9c9e02",
+					"target": "bf0ad27a27664846"
+				},
+				"calendar-move-proposal": {
+					"source": "5581285f75cb0c13",
+					"target": "a86d5bef082b43eb"
+				},
+				"absence-yearly-check": {
+					"source": "7303ee05108e53a1",
+					"target": "70bcb674c762c0b8"
+				}
+			}
+		},
+		"ti": {
+			"provenance": "machine",
+			"release": "pending-human-review",
+			"occasions": {
+				"neue-nachricht": {
+					"source": "de3b23b4d5938a00",
+					"target": "38753ca93dbe9e25"
+				},
+				"neue-nachricht-beratung": {
+					"source": "ebd753bb69a9e567",
+					"target": "06ef6bbf11ce3bab"
+				},
+				"willkommen": {
+					"source": "d4dc0984eae45490",
+					"target": "d643d59d520ec629"
+				},
+				"passwort-zuruecksetzen": {
+					"source": "057ac1c780614003",
+					"target": "e5442cbb680392ff"
+				},
+				"termin": {
+					"source": "d90c4c7679a187da",
+					"target": "6f49eb636f0f272f"
+				},
+				"selbsthilfe-termin-bestaetigt-teilnahme": {
+					"source": "149aa20745ea2273",
+					"target": "e4a767acb4ebe690"
+				},
+				"selbsthilfe-termin-verschoben-teilnahme": {
+					"source": "14568ba6aaeb168a",
+					"target": "50bf7d9a6436520e"
+				},
+				"selbsthilfe-termin-abgesagt-teilnahme": {
+					"source": "9ab532af84cddb5b",
+					"target": "d133a046fe7994c2"
+				},
+				"selbsthilfe-termin-erinnerung-teilnahme": {
+					"source": "5dd38aaebe6d981a",
+					"target": "28b5059afca8a45e"
+				},
+				"selbsthilfe-termin-bestaetigt-beratung": {
+					"source": "f859c61c3718e3c0",
+					"target": "7a50aeb4d2e447a0"
+				},
+				"selbsthilfe-termin-verschoben-beratung": {
+					"source": "b7a3419bd0251bdf",
+					"target": "817ce94aafa19c86"
+				},
+				"selbsthilfe-termin-abgesagt-beratung": {
+					"source": "0a8a558e27fb406a",
+					"target": "a76a194601b06caa"
+				},
+				"selbsthilfe-termin-erinnerung-beratung": {
+					"source": "053ae99f20fb5d7b",
+					"target": "de5a9bf841a70c0c"
+				},
+				"beraterin-kontakt": {
+					"source": "1a1bf287aa66e5e3",
+					"target": "520b05560f881912"
+				},
+				"anfrage-zugewiesen": {
+					"source": "8523cb53bd40904f",
+					"target": "6f1c49eba66f3d47"
+				},
+				"systemhinweis": {
+					"source": "d662a1e810c53c74",
+					"target": "cd2dacead21fea96"
+				},
+				"neue-anfrage": {
+					"source": "6245074d2b400679",
+					"target": "387e5670786d9f0c"
+				},
+				"direkte-anfrage": {
+					"source": "1e1a46a6c0b7e58a",
+					"target": "0825c7a048ad514c"
+				},
+				"tagesuebersicht": {
+					"source": "9376afc54dd80011",
+					"target": "69da48b6f78e6a2a"
+				},
+				"einsicht-angefragt": {
+					"source": "1d622d96d2835a6a",
+					"target": "58fd658b0a35df27"
+				},
+				"uebergabe-angefragt": {
+					"source": "579ed87abb1dc22e",
+					"target": "608f853bcff8494f"
+				},
+				"uebergabe-bestaetigt": {
+					"source": "93de9b1a97b5b3fe",
+					"target": "48c2d18a20f8aa26"
+				},
+				"rueckmeldung": {
+					"source": "66629dd9175c221d",
+					"target": "1f65d4996ea3d995"
+				},
+				"mitteilung": {
+					"source": "2f3495745019b290",
+					"target": "6bdc49c2c34b4bbe"
+				},
+				"mitteilung-beratung": {
+					"source": "586d89586dd890f4",
+					"target": "4fe03c7ed9945a4a"
+				},
+				"konto-einrichten": {
+					"source": "abf64760a194d644",
+					"target": "569c9dbc5c5ceb40"
+				},
+				"anmeldelink": {
+					"source": "b3f91ec3c8592e97",
+					"target": "4ee3a4ae526cad02"
+				},
+				"einmalcode": {
+					"source": "4cdfb0d72260dbb3",
+					"target": "3b22ccd345126cbf"
+				},
+				"email-geaendert": {
+					"source": "adf9a9916a9c72c5",
+					"target": "93c0946aadad7c26"
+				},
+				"einladung-traeger": {
+					"source": "1e50982aa4fe13be",
+					"target": "0742450d75faf211"
+				},
+				"einladung-fachkraft": {
+					"source": "e88509e69a133512",
+					"target": "108d25c38ad2631f"
+				},
+				"avv-unterschrift": {
+					"source": "980efffb2fea035f",
+					"target": "d81733224758851e"
+				},
+				"einladung-freitext": {
+					"source": "8a1e0c66b3c3001a",
+					"target": "9679aaf53ce86101"
+				},
+				"team-aenderung": {
+					"source": "46e518413d7cad1d",
+					"target": "0fae71c6c01d0542"
+				},
+				"smtp-test": {
+					"source": "0f6d55f49482b6c8",
+					"target": "8848c7079302e893"
+				},
+				"anruf-erinnerung": {
+					"source": "36bdff7624e21132",
+					"target": "342395eb642479b7"
+				},
+				"anruf-einladung": {
+					"source": "df3e918ad5d9c54e",
+					"target": "68844c2260008506"
+				},
+				"anruf-verpasst": {
+					"source": "9efbc04eea9c9e02",
+					"target": "7ef76205d4035ca1"
+				},
+				"calendar-move-proposal": {
+					"source": "5581285f75cb0c13",
+					"target": "081cf3013230290d"
+				},
+				"absence-yearly-check": {
+					"source": "7303ee05108e53a1",
+					"target": "2f0d8f0fb6881ff3"
+				}
+			}
+		},
+		"tr": {
+			"provenance": "machine",
+			"release": "pending-human-review",
+			"occasions": {
+				"neue-nachricht": {
+					"source": "de3b23b4d5938a00",
+					"target": "d55ea9bd63608769"
+				},
+				"neue-nachricht-beratung": {
+					"source": "ebd753bb69a9e567",
+					"target": "c6c96848f72b060c"
+				},
+				"willkommen": {
+					"source": "d4dc0984eae45490",
+					"target": "01ff1f8ad381c43e"
+				},
+				"passwort-zuruecksetzen": {
+					"source": "057ac1c780614003",
+					"target": "0c1391e9e2d8f9bd"
+				},
+				"termin": {
+					"source": "d90c4c7679a187da",
+					"target": "9222e7ec0cd4ed80"
+				},
+				"selbsthilfe-termin-bestaetigt-teilnahme": {
+					"source": "149aa20745ea2273",
+					"target": "063165f1ff7a691d"
+				},
+				"selbsthilfe-termin-verschoben-teilnahme": {
+					"source": "14568ba6aaeb168a",
+					"target": "44d9a297087a7b43"
+				},
+				"selbsthilfe-termin-abgesagt-teilnahme": {
+					"source": "9ab532af84cddb5b",
+					"target": "0ce3c84017103ea4"
+				},
+				"selbsthilfe-termin-erinnerung-teilnahme": {
+					"source": "5dd38aaebe6d981a",
+					"target": "1092156b33abb0b7"
+				},
+				"selbsthilfe-termin-bestaetigt-beratung": {
+					"source": "f859c61c3718e3c0",
+					"target": "3aba17bb834c7ff7"
+				},
+				"selbsthilfe-termin-verschoben-beratung": {
+					"source": "b7a3419bd0251bdf",
+					"target": "819593e1cc5df57d"
+				},
+				"selbsthilfe-termin-abgesagt-beratung": {
+					"source": "0a8a558e27fb406a",
+					"target": "1622b9ae8c580e12"
+				},
+				"selbsthilfe-termin-erinnerung-beratung": {
+					"source": "053ae99f20fb5d7b",
+					"target": "d5b222c9f0842285"
+				},
+				"beraterin-kontakt": {
+					"source": "1a1bf287aa66e5e3",
+					"target": "1426ce0ba357ed8f"
+				},
+				"anfrage-zugewiesen": {
+					"source": "8523cb53bd40904f",
+					"target": "5b1922be86f0c2c2"
+				},
+				"systemhinweis": {
+					"source": "d662a1e810c53c74",
+					"target": "8a7f2aae635d9caa"
+				},
+				"neue-anfrage": {
+					"source": "6245074d2b400679",
+					"target": "13814a3ea5e62482"
+				},
+				"direkte-anfrage": {
+					"source": "1e1a46a6c0b7e58a",
+					"target": "1dfa690f09b8bb93"
+				},
+				"tagesuebersicht": {
+					"source": "9376afc54dd80011",
+					"target": "1a2de758b0669d9c"
+				},
+				"einsicht-angefragt": {
+					"source": "1d622d96d2835a6a",
+					"target": "130b555df4b2f799"
+				},
+				"uebergabe-angefragt": {
+					"source": "579ed87abb1dc22e",
+					"target": "eb009a3592558651"
+				},
+				"uebergabe-bestaetigt": {
+					"source": "93de9b1a97b5b3fe",
+					"target": "75e671535797ab67"
+				},
+				"rueckmeldung": {
+					"source": "66629dd9175c221d",
+					"target": "dd7a0525e6d06d59"
+				},
+				"mitteilung": {
+					"source": "2f3495745019b290",
+					"target": "b27fe41583bc1ba9"
+				},
+				"mitteilung-beratung": {
+					"source": "586d89586dd890f4",
+					"target": "02e1bc244b346b08"
+				},
+				"konto-einrichten": {
+					"source": "abf64760a194d644",
+					"target": "f90ce42b564bbab7"
+				},
+				"anmeldelink": {
+					"source": "b3f91ec3c8592e97",
+					"target": "ff56cd47818c3fd3"
+				},
+				"einmalcode": {
+					"source": "4cdfb0d72260dbb3",
+					"target": "dc771a86ef9709c2"
+				},
+				"email-geaendert": {
+					"source": "adf9a9916a9c72c5",
+					"target": "776694e6e2e8d1da"
+				},
+				"einladung-traeger": {
+					"source": "1e50982aa4fe13be",
+					"target": "2d267215ce468341"
+				},
+				"einladung-fachkraft": {
+					"source": "e88509e69a133512",
+					"target": "f8ba83c1d0108505"
+				},
+				"avv-unterschrift": {
+					"source": "980efffb2fea035f",
+					"target": "b6d21eeb3c64dd17"
+				},
+				"einladung-freitext": {
+					"source": "8a1e0c66b3c3001a",
+					"target": "282b31d71df9679b"
+				},
+				"team-aenderung": {
+					"source": "46e518413d7cad1d",
+					"target": "d7563f267ccbbc32"
+				},
+				"smtp-test": {
+					"source": "0f6d55f49482b6c8",
+					"target": "8ca2dfa3a353eb77"
+				},
+				"anruf-erinnerung": {
+					"source": "36bdff7624e21132",
+					"target": "41476c1a86bbf8a6"
+				},
+				"anruf-einladung": {
+					"source": "df3e918ad5d9c54e",
+					"target": "84c2fbf97049ee5d"
+				},
+				"anruf-verpasst": {
+					"source": "9efbc04eea9c9e02",
+					"target": "1c3dfd251a956641"
+				},
+				"calendar-move-proposal": {
+					"source": "5581285f75cb0c13",
+					"target": "7757561579fc8ed9"
+				},
+				"absence-yearly-check": {
+					"source": "7303ee05108e53a1",
+					"target": "c5429959bafc39e5"
+				}
+			}
+		}
+	}
 }

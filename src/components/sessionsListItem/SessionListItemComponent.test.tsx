@@ -36,6 +36,7 @@ const {
 	groupMembersMock,
 	localeState,
 	apiPutArchiveMock,
+	apiPutDearchiveMock,
 	apiPutGroupChatMock,
 	caseHandoverStatusMock
 } = vi.hoisted(() => ({
@@ -43,6 +44,7 @@ const {
 		Promise.resolve(null)
 	),
 	apiPutArchiveMock: vi.fn(),
+	apiPutDearchiveMock: vi.fn(),
 	apiPutGroupChatMock: vi.fn(),
 	groupMembersMock: vi.fn(() => ({
 		status: 'ready',
@@ -120,7 +122,7 @@ vi.mock('../../api', async (importOriginal) => ({
 		caseHandoverStatusMock(sessionId),
 	apiPutArchive: (...args: unknown[]) => apiPutArchiveMock(...args),
 	apiPutGroupChat: (...args: unknown[]) => apiPutGroupChatMock(...args),
-	apiPutDearchive: () => Promise.resolve()
+	apiPutDearchive: (...args: unknown[]) => apiPutDearchiveMock(...args)
 }));
 
 // Tenant settings
@@ -134,6 +136,7 @@ vi.mock('react-i18next', async () => {
 		.default;
 	return {
 		useTranslation: () => ({
+			i18n: { language: 'en' },
 			t: (k: string, opts?: any) => {
 				if (localeState.realEnglish) {
 					const value = k
@@ -164,6 +167,7 @@ vi.mock('lottie-web', () => ({ default: {} }));
 
 // SVG / image assets
 vi.mock('../../resources/img/icons', () => ({
+	CrossMarkIcon: () => <span />,
 	MenuVerticalIcon: () => <span data-testid="menu-vertical-icon" />,
 	ShowPasswordIcon: () => <span data-testid="silent-member-eye" />
 }));
@@ -415,12 +419,14 @@ const renderItem = (
 		rail = false,
 		index = 0,
 		datePlacement,
-		cardProps = {}
+		cardProps = {},
+		route = '/sessions/consultant/sessionView'
 	}: {
 		rail?: boolean;
 		index?: number;
 		datePlacement?: 'corner' | 'line' | 'off';
 		cardProps?: Record<string, unknown>;
+		route?: string;
 	} = {}
 ) => {
 	const sessionTypeValue = {
@@ -440,7 +446,7 @@ const renderItem = (
 	};
 
 	return render(
-		<MemoryRouter initialEntries={['/sessions/consultant/sessionView']}>
+		<MemoryRouter initialEntries={[route]}>
 			<UserDataContext.Provider
 				value={{
 					userData,
@@ -1497,6 +1503,82 @@ describe('SessionListItemComponent: a circle that is over', () => {
 		renderItem(circle(-2 * HOUR, { conversationType: 'INTERNAL_GROUP' }));
 		expect(mark()).toBeNull();
 	});
+});
+
+describe('SessionListItemComponent — deleted advice seeker (FE#2974)', () => {
+	const openMenu = () =>
+		fireEvent.click(
+			screen.getByRole('button', {
+				name: 'groupChat.info.settings.headline'
+			})
+		);
+	const archiveRow = () =>
+		document.querySelector('[data-cy="session-list-menu-archive"]');
+	const withUser = (user: object) => {
+		const session = makeSession() as any;
+		return { ...session, user: { ...session.user, ...user } };
+	};
+
+	it('marks the chat of a deleted account', () => {
+		renderItem(withUser({ deleted: true }));
+		expect(
+			document.querySelector('[data-cy="pending-deletion-list-note"]')
+		).toBeTruthy();
+	});
+
+	it('leaves the chat of an expired direct-link guest as it is, with "Archivieren" (ADR-029 §5)', () => {
+		renderItem(
+			withUser({ deleted: true, temporaryAccount: { deleted: true } })
+		);
+		expect(
+			document.querySelector('[data-cy="pending-deletion-list-note"]')
+		).toBeNull();
+		openMenu();
+		expect(archiveRow()).toBeTruthy();
+	});
+});
+
+describe('SessionListItemComponent — refused restore (FE#2974)', () => {
+	it.each([
+		['the button', () => screen.getByTestId('restore-refused-ok')],
+		['the ✕', () => screen.getByTestId('m3-dialog-close')]
+	])(
+		'closing the explanation with %s does not open the chat',
+		async (_how, control) => {
+			apiPutDearchiveMock.mockRejectedValue(
+				new Response(null, {
+					status: 409,
+					headers: { 'X-Reason': 'SESSION_DELETION_PENDING' }
+				})
+			);
+			renderItem(makeSession(), undefined, {
+				route: '/sessions/consultant/sessionView?sessionListTab=archive'
+			});
+			fireEvent.click(
+				screen.getByRole('button', {
+					name: 'groupChat.info.settings.headline'
+				})
+			);
+			fireEvent.click(
+				document.querySelector(
+					'[data-cy="session-list-menu-dearchive"]'
+				) as HTMLElement
+			);
+			await screen.findByTestId('restore-refused-dialog');
+			mockNavigate.mockClear();
+
+			// The keyboard way sends a keydown first; the card listens to both.
+			fireEvent.keyDown(control(), { key: 'Enter' });
+			fireEvent.click(control());
+
+			await waitFor(() =>
+				expect(
+					screen.queryByTestId('restore-refused-dialog')
+				).toBeNull()
+			);
+			expect(mockNavigate).not.toHaveBeenCalled();
+		}
+	);
 });
 
 describe('SessionListItemComponent — list-card archive', () => {

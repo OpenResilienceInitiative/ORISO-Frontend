@@ -156,6 +156,22 @@ import { ReactComponent as RecommendIcon } from '../../resources/img/icons/arrow
 import { ReactComponent as EndDuplicateIcon } from '../../resources/img/icons/close-circle.svg';
 import { apiPutEndTopicDuplicate } from '../../api/apiFurtherCounselling';
 import { FETCH_ERRORS } from '../../api/fetchData';
+import { pendingDeletionOf } from '../sessionDeletion/pendingDeletion';
+import {
+	RestoreRefusal,
+	restoreRefusalOf
+} from '../sessionDeletion/restoreRefusal';
+import { RestoreRefusedDialog } from '../sessionDeletion/RestoreRefusedDialog';
+import { DeleteChatDialog } from '../sessionDeletion/DeleteChatDialog';
+import {
+	runningChatDeletion,
+	startChatDeletion
+} from '../sessionDeletion/runningChatDeletions';
+import { useSeekerDeletionWindows } from '../sessionDeletion/useDeletionWindows';
+import { ReactComponent as DeleteChatIcon } from '../../resources/img/icons/trash.svg';
+import { errorSnackbarEntry } from '../m3Snackbar/errorSnackbarEntry';
+import { appSnackbarStack } from '../m3Snackbar/snackbarStack';
+
 import {
 	canEndTopicDuplicate,
 	canRecommendFurtherCounselling
@@ -173,6 +189,9 @@ import { isLiveChatGuest } from '../../utils/liveChatGuest';
 import { emitTourEvent } from '../productTour/tourEvents';
 import { GROUP_CIRCLE_STOP_DIALOG_LEFT } from '../productTour/tours/groupCircleTour';
 import { anonymousEndChatLabelKey } from './anonymousEndChatLabel';
+
+// FE#2974: the same failure twice replaces the first pop-up.
+const DELETE_CHAT_FAILED_ID = 'session-delete-chat-failed';
 
 export interface SessionMenuProps {
 	hasUserInitiatedStopOrLeaveRequest: React.MutableRefObject<boolean>;
@@ -444,7 +463,12 @@ export const SessionMenu = (props: SessionMenuProps) => {
 			>[0]['current'],
 			sessions: Array.isArray(sessionList) ? sessionList : []
 		});
+	// FE#2974, ADR-049 D1/D3: a chat the advice seeker deleted waits in the
+	// archive. Nobody but the advice seeker brings it back, so the counsellor
+	// gets neither "Archivieren" nor "Wiederherstellen" for it.
+	const pendingDeletion = pendingDeletionOf(activeSession);
 	const showArchiveRow =
+		!pendingDeletion &&
 		!hasUserAuthority(AUTHORITIES.ASKER_DEFAULT, userData) &&
 		type !== SESSION_LIST_TYPES.ENQUIRY &&
 		!isRejectedCase &&
@@ -572,8 +596,12 @@ export const SessionMenu = (props: SessionMenuProps) => {
 			});
 	};
 
+	const [restoreRefusal, setRestoreRefusal] = useState<RestoreRefusal | null>(
+		null
+	);
 	const handleDearchiveSession = () => {
 		apiPutDearchive(activeSession.item.id, [
+			FETCH_ERRORS.CONFLICT_WITH_RESPONSE,
 			FETCH_ERRORS.CATCH_ALL_EXCEPT_UNAUTHORIZED
 		])
 			.then(() => {
@@ -591,7 +619,14 @@ export const SessionMenu = (props: SessionMenuProps) => {
 					closeMenu();
 				}, 1000);
 			})
-			.catch(() => {
+			.catch((error) => {
+				closeMenu();
+				// ADR-049 D3: the advice seeker deleted the chat or the account.
+				const refusal = restoreRefusalOf(error);
+				if (refusal) {
+					setRestoreRefusal(refusal);
+					return;
+				}
 				setOverlayItem(groupChatErrorOverlayItem);
 				setOverlayActive(true);
 			});
@@ -771,9 +806,54 @@ export const SessionMenu = (props: SessionMenuProps) => {
 	/* FE#2287: without free time only a registered asker is pointed to the
 	   chat; a temporary (direct-link) or anonymous asker is not. Read before
 	   the redirect below so the hook order never changes. */
-	const { account: ownTemporaryAccount } = useOwnTemporaryAccount(
-		!!hasUserAuthority(AUTHORITIES.ASKER_DEFAULT, userData)
+	const { account: ownTemporaryAccount, status: temporaryAccountStatus } =
+		useOwnTemporaryAccount(
+			!!hasUserAuthority(AUTHORITIES.ASKER_DEFAULT, userData)
+		);
+
+	// FE#2974: before the early return, so the hook order never changes.
+	const deletionWindows = useSeekerDeletionWindows(
+		!!hasUserAuthority(AUTHORITIES.ASKER_DEFAULT, userData) &&
+			!hasUserAuthority(AUTHORITIES.CONSULTANT_DEFAULT, userData)
 	);
+	// The chat the delete dialog was opened for. The menu stays mounted when the
+	// open chat changes; the question then goes, so it never hits another chat.
+	const [deleteChatId, setDeleteChatId] = useState<number | null>(null);
+	// The open chat's running deletion, also one started before leaving the chat.
+	const [chatDeletion, setChatDeletion] = useState<Promise<void> | null>(
+		null
+	);
+	const activeSessionId = activeSession.item?.id;
+	useEffect(() => {
+		setDeleteChatId((current) =>
+			current === activeSessionId ? current : null
+		);
+		setChatDeletion(runningChatDeletion(activeSessionId) ?? null);
+	}, [activeSessionId]);
+	useEffect(() => {
+		if (!chatDeletion) return;
+		// `reloadActiveSession` loads the chat it was made for, so it must not
+		// run any more once another chat is open.
+		let chatIsOpen = true;
+		const finish = () => {
+			setDeleteChatId(null);
+			setChatDeletion(null);
+		};
+		chatDeletion.then(
+			() => {
+				if (!chatIsOpen) return;
+				finish();
+				// The chat comes back read-only, with its deletion date and the undo.
+				reloadActiveSession?.();
+			},
+			() => {
+				if (chatIsOpen) finish();
+			}
+		);
+		return () => {
+			chatIsOpen = false;
+		};
+	}, [chatDeletion, reloadActiveSession]);
 
 	if (redirectToSessionsList) {
 		mobileListView();
@@ -827,9 +907,11 @@ export const SessionMenu = (props: SessionMenuProps) => {
 	// Frank, 11 Dec 2026: an ended or archived live chat is read-only; no
 	// call goes into it (side rooms have their own controls).
 	const isEndedLiveChat = isReadOnlyLiveChat(activeSession);
+	// FE#2974: neither into a chat that waits for its deletion.
 	const hasVideoCallFeatures = () =>
 		!isRejectedCase &&
 		!isEndedLiveChat &&
+		!pendingDeletion &&
 		hasUserAuthority(AUTHORITIES.CONSULTANT_DEFAULT, userData) &&
 		(activeSession.isSession || activeSession.isGroup) && // 🎯 Enable for both 1-on-1 AND group chats
 		type !== SESSION_LIST_TYPES.ENQUIRY &&
@@ -851,6 +933,7 @@ export const SessionMenu = (props: SessionMenuProps) => {
 	const askerCallInfoShown =
 		sessionMenuOwnsCallControls(activeSession.isGroup) &&
 		!isLoadingTenantSettings &&
+		!pendingDeletion &&
 		canAskerSeeCallInfo({
 			isAsker: !!hasUserAuthority(AUTHORITIES.ASKER_DEFAULT, userData),
 			isConsultant: !!hasUserAuthority(
@@ -866,13 +949,48 @@ export const SessionMenu = (props: SessionMenuProps) => {
 		});
 	const askerCanWriteLater =
 		!ownTemporaryAccount && !isLiveChatGuest(userData);
+	// FE#2974, ADR-049 D1/D3: a registered advice seeker deletes one chat.
+	// No password: it waits in the archive and can be undone until then.
+	// Live-chat guests keep "Konto löschen" (ADR-044); group chats are
+	// stopped, not deleted. Until the lookup answers, nobody knows whether
+	// this is a temporary account, so the row waits for it.
+	const showDeleteChatRow =
+		temporaryAccountStatus === 'ready' &&
+		askerCanWriteLater &&
+		!!hasUserAuthority(AUTHORITIES.ASKER_DEFAULT, userData) &&
+		!hasUserAuthority(AUTHORITIES.CONSULTANT_DEFAULT, userData) &&
+		Boolean(activeSession.isSession) &&
+		!activeSession.isGroup &&
+		!activeSession.isEnquiry &&
+		!isAnonymousChat &&
+		!isRejectedCase &&
+		!pendingDeletion &&
+		activeSession.item?.id !== undefined;
+	const handleDeleteChat = () => {
+		if (deleteChatId === null || deleteChatId !== activeSessionId) return;
+		if (chatDeletion || runningChatDeletion(deleteChatId)) return;
+		appSnackbarStack.dismiss(DELETE_CHAT_FAILED_ID);
+		const request = startChatDeletion(deleteChatId);
+		setChatDeletion(request);
+		request.catch(() => {
+			// #2322: the app's error pop-up, not a line in the dialog.
+			appSnackbarStack.enqueue(
+				errorSnackbarEntry({
+					id: DELETE_CHAT_FAILED_ID,
+					title: translate('sessionDeletion.deleteChat.failedTitle'),
+					text: translate('sessionDeletion.deleteChat.failedText'),
+					t: translate
+				})
+			);
+		});
+	};
 	const callButtonsShown = callControlsShown || askerCallInfoShown;
 	const videoButtonShown = callButtonsShown && isVideoCallsEnabled;
 	const audioButtonShown = callButtonsShown && isAudioCallsEnabled;
 
 	const handleStartVideoCall = async (isVideoActivated: boolean = false) => {
 		setOfferedCall(null);
-		if (isRejectedCase || isEndedLiveChat) return;
+		if (isRejectedCase || isEndedLiveChat || pendingDeletion) return;
 		// The trigger lives in `call/startRoomCall.ts` because the side room needs
 		// the same steps against a different Matrix room. One implementation
 		// serves both callers.
@@ -1562,6 +1680,27 @@ export const SessionMenu = (props: SessionMenuProps) => {
 									</button>
 								)}
 
+								{showDeleteChatRow && (
+									<button
+										type="button"
+										className="sessionMenu__item chatMenuDropdown__item"
+										onClick={() => {
+											closeMenu();
+											setDeleteChatId(
+												activeSessionId ?? null
+											);
+										}}
+										data-cy="session-menu-delete-chat"
+									>
+										<SessionMenuItemContent
+											icon={<DeleteChatIcon />}
+											title={translate(
+												'sessionDeletion.deleteChat.menu'
+											)}
+										/>
+									</button>
+								)}
+
 								{activeSession.isGroup && (
 									<SessionMenuFlyoutGroup
 										editGroupChatSettingsLink={
@@ -1905,6 +2044,21 @@ export const SessionMenu = (props: SessionMenuProps) => {
 				/>
 			)}
 			{keepAccount.dialog}
+			<RestoreRefusedDialog
+				reason={restoreRefusal}
+				onClose={() => setRestoreRefusal(null)}
+			/>
+			<DeleteChatDialog
+				open={deleteChatId !== null && deleteChatId === activeSessionId}
+				windowMs={
+					activeSession.item?.conversationType === 'SELF_HELP'
+						? deletionWindows.groupChat
+						: deletionWindows.session
+				}
+				busy={chatDeletion !== null}
+				onConfirm={handleDeleteChat}
+				onCancel={() => setDeleteChatId(null)}
+			/>
 			<NotificationConfigDialog
 				open={notifConfigOpen}
 				config={notifSettings.notificationConfig}

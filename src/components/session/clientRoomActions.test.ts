@@ -5,6 +5,7 @@ const base = {
 	isRejectedSession: false,
 	isReadOnlyViewer: false,
 	isReadOnlyLiveChat: false,
+	isDeletionLocked: false,
 	canWriteThreads: true,
 	canReplyToPassages: true
 };
@@ -38,6 +39,22 @@ describe('what the client room of a conversation still allows', () => {
 		});
 	});
 
+	// FE#2974, ADR-049 D1: the chat stays readable until it is purged, and
+	// nobody writes in it.
+	it('a chat waiting for its deletion: nothing', () => {
+		expect(
+			clientRoomActionsFor({ ...base, isDeletionLocked: true })
+		).toEqual({
+			reply: false,
+			edit: false,
+			delete: false,
+			react: false,
+			threadReply: false,
+			passageReply: false,
+			retry: false
+		});
+	});
+
 	it('a rejected session: no reply, edit, delete, react or retry (unchanged)', () => {
 		expect(
 			clientRoomActionsFor({ ...base, isRejectedSession: true })
@@ -53,7 +70,12 @@ describe('what the client room of a conversation still allows', () => {
 	it('a read-only viewer: no reply or reaction, own edits stay (unchanged)', () => {
 		expect(
 			clientRoomActionsFor({ ...base, isReadOnlyViewer: true })
-		).toMatchObject({ reply: false, react: false, edit: true, delete: true });
+		).toMatchObject({
+			reply: false,
+			react: false,
+			edit: true,
+			delete: true
+		});
 	});
 
 	it('follows the thread and passage rights it is given', () => {

@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import * as React from 'react';
-import { expect, userEvent, waitFor, within } from 'storybook/test';
+import { expect, screen, userEvent, waitFor, within } from 'storybook/test';
 import {
 	badRequest,
 	neverAnswered,
@@ -20,7 +20,7 @@ const meta = {
 		docs: {
 			description: {
 				component:
-					'Advice seekers only; counsellor accounts never show this card. Deletion needs the account password.'
+					'Advice seekers only; counsellor accounts never show this card. Deletion needs the account password. The dialog names the window the counsellor can keep reading for, and a result dialog follows.'
 			}
 		}
 	},
@@ -32,8 +32,6 @@ const meta = {
 						<Story />
 					</ProfileCard>
 				</div>
-				{/* The confirmation overlay portals here, as in the app shell. */}
-				<div id="overlay" />
 			</ModalProvider>
 		)
 	]
@@ -44,26 +42,23 @@ type Story = StoryObj<typeof meta>;
 
 const openDialog = async (canvasElement: HTMLElement) => {
 	await userEvent.click(within(canvasElement).getByRole('button'));
-	await waitFor(() =>
-		expect(document.querySelector('.deleteAccount__overlay')).not.toBeNull()
-	);
-	return document.querySelector<HTMLElement>('.deleteAccount__overlay')!;
+	const dialog = await screen.findByRole('dialog');
+	await waitFor(() => expect(dialog).toBeVisible());
+	return within(dialog);
 };
 
-/** First button confirms, the second one cancels. */
-const actions = (overlay: HTMLElement) =>
-	Array.from(
-		overlay.querySelectorAll<HTMLButtonElement>('button.button__item')
-	);
+type Dialog = Awaited<ReturnType<typeof openDialog>>;
 
-const confirmWithPassword = async (overlay: HTMLElement) => {
+const confirmWithPassword = async (dialog: Dialog) => {
 	// Obvious placeholder: no real password in a story.
 	await userEvent.type(
-		overlay.querySelector<HTMLInputElement>('#passwordInput')!,
+		dialog.getByLabelText(/passw/i),
 		'placeholder-password'
 	);
-	await userEvent.click(actions(overlay)[0]);
+	await userEvent.click(dialog.getByTestId('delete-account-confirm'));
 };
+
+const accepted = () => Promise.resolve(new Response(null, { status: 200 }));
 
 export const Card: Story = {
 	play: async ({ canvas }) => {
@@ -73,39 +68,61 @@ export const Card: Story = {
 
 export const Confirmation: Story = {
 	play: async ({ canvasElement }) => {
-		const overlay = await openDialog(canvasElement);
-		await expect(actions(overlay)[0]).toBeDisabled();
+		const dialog = await openDialog(canvasElement);
+		await expect(
+			dialog.getByTestId('delete-account-confirm')
+		).toBeDisabled();
 	}
+};
+
+export const ConfirmationPhoneDark: Story = {
+	...Confirmation,
+	globals: { viewport: { value: 'phone390' }, scheme: 'dark' }
 };
 
 export const Busy: Story = {
 	decorators: [withAnsweredRequests('DELETE', neverAnswered)],
 	play: async ({ canvasElement }) => {
-		const overlay = await openDialog(canvasElement);
-		await confirmWithPassword(overlay);
-		await waitFor(() => expect(actions(overlay)[0]).toBeDisabled());
+		const dialog = await openDialog(canvasElement);
+		await confirmWithPassword(dialog);
+		await waitFor(() =>
+			expect(dialog.getByTestId('delete-account-confirm')).toBeDisabled()
+		);
 	}
 };
 
 export const WrongPassword: Story = {
 	decorators: [withAnsweredRequests('DELETE', badRequest)],
 	play: async ({ canvasElement }) => {
-		const overlay = await openDialog(canvasElement);
-		await confirmWithPassword(overlay);
+		const dialog = await openDialog(canvasElement);
+		await confirmWithPassword(dialog);
 		await waitFor(() =>
-			expect(
-				overlay.querySelector('.deleteAccount__warning')
-			).toBeVisible()
+			expect(dialog.getByLabelText(/passw/i)).toHaveAttribute(
+				'aria-invalid',
+				'true'
+			)
 		);
 	}
 };
 
 export const Cancelled: Story = {
 	play: async ({ canvasElement }) => {
-		const overlay = await openDialog(canvasElement);
-		await userEvent.click(actions(overlay)[1]);
-		await waitFor(() =>
-			expect(document.querySelector('.deleteAccount__overlay')).toBeNull()
+		const dialog = await openDialog(canvasElement);
+		await userEvent.click(
+			dialog.getByRole('button', { name: /^(cancel|abbrechen)$/i })
 		);
+		await waitFor(() =>
+			expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+		);
+	}
+};
+
+export const Deleted: Story = {
+	decorators: [withAnsweredRequests('DELETE', accepted)],
+	play: async ({ canvasElement }) => {
+		const dialog = await openDialog(canvasElement);
+		await confirmWithPassword(dialog);
+		const done = await screen.findByTestId('delete-account-done-dialog');
+		await waitFor(() => expect(done).toBeVisible());
 	}
 };
