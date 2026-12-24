@@ -3955,6 +3955,8 @@
 			}
 		},
 		"agencySelection": {
+			"loadError": "Les centres de consultation n’ont pas pu être chargés. Veuillez réessayer.",
+			"loadErrorRetry": "Réessayer",
 			"headline": "Choisir un centre de consultation",
 			"intro": {
 				"overline": "Pourquoi un centre de conseil près de chez vous vous aide-t-il aussi en ligne ?",

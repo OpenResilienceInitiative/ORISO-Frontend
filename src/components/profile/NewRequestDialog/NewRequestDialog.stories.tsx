@@ -16,6 +16,8 @@ type ReviewArgs = NewRequestDialogProps & {
 	failureStatus: 400 | 403 | 500 | 502;
 	/** Answer without a DPA X-Reason: the generic refusal path (#1646). */
 	plainFailure?: boolean;
+	/** The first centre search answers HTTP 500, the next one succeeds. */
+	searchFailsOnce?: boolean;
 };
 
 const catalogues = { de: deCommon, en: enCommon, fr: frCommon };
@@ -26,6 +28,7 @@ const RequestReview = ({
 	locale,
 	failureStatus,
 	plainFailure,
+	searchFailsOnce: _searchFailsOnce,
 	...args
 }: ReviewArgs) => {
 	const translations = React.useMemo(() => {
@@ -59,9 +62,11 @@ const RequestReview = ({
 
 const installHttpBoundary = (
 	status: ReviewArgs['failureStatus'],
-	plainFailure = false
+	plainFailure = false,
+	searchFailsOnce = false
 ) => {
 	const originalFetch = globalThis.fetch;
+	let searchFailuresLeft = searchFailsOnce ? 1 : 0;
 	submittedRequests.length = 0;
 	const fixtureFetch: typeof fetch = async (input, init) => {
 		const request = new Request(input, init);
@@ -79,6 +84,10 @@ const installHttpBoundary = (
 				return Response.json([7, 9]);
 			}
 			if (url.pathname === '/service/agencies/by-tenant') {
+				if (searchFailuresLeft > 0) {
+					searchFailuresLeft -= 1;
+					return new Response('', { status: 500 });
+				}
 				return Response.json([
 					{ id: 42, name: 'Existing centre', consultingType: 1 },
 					{ id: 43, name: 'Another centre', consultingType: 1 }
@@ -172,10 +181,15 @@ const meta = {
 	argTypes: {
 		locale: { control: 'select', options: ['de', 'en', 'fr'] },
 		failureStatus: { control: false },
-		plainFailure: { control: false }
+		plainFailure: { control: false },
+		searchFailsOnce: { control: false }
 	},
 	beforeEach: ({ args }) =>
-		installHttpBoundary(args.failureStatus, args.plainFailure)
+		installHttpBoundary(
+			args.failureStatus,
+			args.plainFailure,
+			args.searchFailsOnce
+		)
 } satisfies Meta<ReviewArgs>;
 
 export default meta;
@@ -269,6 +283,42 @@ export const OnlyTopicsWithActiveCentre: Story = {
 		await expect(
 			view.queryByRole('option', { name: 'Migration' })
 		).toBeNull();
+	}
+};
+
+/**
+ * #3066: a search that failed says so and can be repeated. "No counselling
+ * centre" is kept for a search that answered.
+ */
+export const CentreSearchFailed: Story = {
+	args: { searchFailsOnce: true },
+	play: async ({ args }) => {
+		const view = within(document.body);
+		const copy = catalogues[args.locale].registration.agencySelection;
+		const notice = await view.findByText(copy.loadError);
+		await waitFor(() => expect(notice).toBeVisible());
+		const retry = view.getByRole('button', { name: copy.loadErrorRetry });
+		// The dialog scrolls inside; bring the whole notice into the picture.
+		retry.scrollIntoView({ block: 'end' });
+		await expect(retry).toBeVisible();
+		await expect(view.queryByText(copy.noAgencies)).toBeNull();
+	}
+};
+
+/** #3066: "Try again" repeats the search and lists the centres. */
+export const CentreSearchRetried: Story = {
+	args: { searchFailsOnce: true },
+	play: async ({ args }) => {
+		const view = within(document.body);
+		const copy = catalogues[args.locale].registration.agencySelection;
+		await userEvent.click(
+			await view.findByRole('button', { name: copy.loadErrorRetry })
+		);
+		const centre = await view.findByRole('radio', {
+			name: 'Existing centre'
+		});
+		centre.scrollIntoView({ block: 'center' });
+		await expect(view.queryByText(copy.loadError)).toBeNull();
 	}
 };
 

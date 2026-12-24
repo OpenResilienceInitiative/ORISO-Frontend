@@ -1319,6 +1319,7 @@
 			}
 		},
 		"agencySelection": {
+			"loadError": "Die Beratungsstellen konnten nicht geladen werden. Bitte versuche es erneut.",
 			"intro": {
 				"overline": "Warum hilft Dir auch online eine Beratungsstelle in Deiner Nähe?",
 				"point3": "Dich gegebenenfalls auch vor Ort beraten kann."
