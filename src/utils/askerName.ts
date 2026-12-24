@@ -159,6 +159,9 @@ export const storedFileFor = (
 	if (choice?.kind !== 'animal') return undefined;
 	const named = geometryOfAskerName(askerNameOf(username));
 	if (!named) return choice.file;
+	// A picked animal stays: only a shape of another figure gives way to the
+	// one the name says (an older typed ID like `blue_star_1234`, #3104).
+	if (figureStemOfFile(choice.file) === undefined) return choice.file;
 	return figureStemOfFile(choice.file) === named.figure.stem
 		? choice.file
 		: undefined;

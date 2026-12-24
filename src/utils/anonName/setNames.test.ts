@@ -222,3 +222,40 @@ describe('persons names never read as a shape', () => {
 			}
 	});
 });
+
+describe('colour + shape pairs that read as symbols (review on #3104)', () => {
+	const denied = [
+		['yellow', 'star'],
+		['red', 'star'],
+		['pink', 'triangle'],
+		['purple', 'triangle'],
+		['red', 'cross'],
+		['blue', 'cross']
+	];
+	it('are never rolled for an advice seeker', () => {
+		const rolled = new Set<string>();
+		for (let i = 0; i < 6000; i++) {
+			const named = geometryOfAskerName(
+				generateGeometryPseudonym('de').usernameWords.join('_') +
+					'_1234'
+			);
+			if (named) rolled.add(`${named.colour.key}+${named.figure.stem}`);
+		}
+		for (const [colour, figure] of denied)
+			expect(rolled.has(`${colour}+${figure}`)).toBe(false);
+		// The rest of the table is still in use.
+		expect(rolled.has('yellow+circle')).toBe(true);
+		expect(rolled.has('green+cross')).toBe(true);
+	});
+});
+
+describe('only a generated geometry ID names a shape (review on #3104)', () => {
+	it('needs the four-digit number', () => {
+		expect(geometryOfAskerName('blau_kreis_4821')?.figure.stem).toBe(
+			'circle'
+		);
+		expect(geometryOfAskerName('blue_star_99')).toBeUndefined();
+		expect(geometryOfAskerName('rosa_stern')).toBeUndefined();
+		expect(geometryOfAskerName('blue_star_0123')).toBeUndefined();
+	});
+});

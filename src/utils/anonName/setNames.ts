@@ -359,8 +359,11 @@ const langOf = (lang: string): string => {
 };
 
 const randomInt = (maxExclusive: number): number => {
+	// Rejection sampling, so no value is slightly more likely than another.
+	const limit = 2 ** 32 - (2 ** 32 % maxExclusive);
 	const values = new Uint32Array(1);
-	crypto.getRandomValues(values);
+	do crypto.getRandomValues(values);
+	while (values[0] >= limit);
 	return values[0] % maxExclusive;
 };
 const pick = <T>(items: readonly T[]): T => items[randomInt(items.length)];
@@ -439,8 +442,30 @@ export const geometryPseudonym = (
 };
 
 /** A fresh geometry identity in the given language. */
-export const generateGeometryPseudonym = (lang = 'de'): Pseudonym =>
-	geometryPseudonym(lang, pick(GEOMETRY_COLOURS), pick(GEOMETRY_FIGURES));
+/**
+ * Colour + shape pairs never rolled for an advice seeker, because they read
+ * as a symbol: the yellow star and the pink and purple triangles of the
+ * Nazi camps, the red and blue cross (protected emblem, Blue Cross charity)
+ * and the red star (review on ORISO-Frontend#3104). A person may still type
+ * one; the generator never suggests it.
+ */
+const DENIED_GEOMETRY_PAIRS: ReadonlySet<string> = new Set([
+	'yellow+star',
+	'red+star',
+	'pink+triangle',
+	'purple+triangle',
+	'red+cross',
+	'blue+cross'
+]);
+
+export const generateGeometryPseudonym = (lang = 'de'): Pseudonym => {
+	for (;;) {
+		const colour = pick(GEOMETRY_COLOURS);
+		const drawn = pick(GEOMETRY_FIGURES);
+		if (!DENIED_GEOMETRY_PAIRS.has(`${colour.key}+${drawn.stem}`))
+			return geometryPseudonym(lang, colour, drawn);
+	}
+};
 
 /**
  * Persons names (ORISO-Admin#1527 preview "Blue Mika 482"; Frank, 23 Dec:
@@ -543,8 +568,10 @@ export const geometryOfAskerName = (
 	for (const [colourWord, colour] of colours) {
 		if (!slug.startsWith(`${colourWord}_`)) continue;
 		const rest = slug.slice(colourWord.length + 1);
+		// Only the generated form, colour + shape + four digits: an older typed
+		// ID such as `blue_star_99` keeps its animal (review on #3104).
 		for (const [figureWord, figureOf] of figures)
-			if (rest === figureWord || rest.startsWith(`${figureWord}_`))
+			if (new RegExp(`^${figureWord}_[1-9]\\d{3}$`).test(rest))
 				return { colour, figure: figureOf };
 	}
 	return undefined;
