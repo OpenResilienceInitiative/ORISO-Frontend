@@ -854,35 +854,54 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 			playLabel?: string;
 		}>
 	>(
-		() => [
-			{
-				_id: 'robot-system-1',
-				title: translate('session.waitingMiniGame.robotCard1Title'),
-				description: translate('session.waitingMiniGame.robotCard1Body')
-			},
-			{
-				_id: 'robot-system-2',
-				title: `${translate('session.waitingMiniGame.robotCard2TitlePrefix')} ${robotIncomingUsername}`,
-				description: translate('session.waitingMiniGame.robotCard2Body')
-			},
-			{
-				_id: 'robot-system-3',
-				title: translate('session.waitingMiniGame.robotCard3Title'),
-				description: translate(
-					'session.waitingMiniGame.robotCard3Body'
-				),
-				cta: translate('session.waitingMiniGame.robotCard3Cta')
-			},
-			{
-				_id: 'robot-system-4',
-				title: translate('session.waitingMiniGame.robotCard4Title'),
-				description: translate(
-					'session.waitingMiniGame.robotCard4Body'
-				),
-				playLabel: translate('session.waitingMiniGame.robotCard4Play')
-			}
-		],
-		[robotIncomingUsername, translate]
+		() =>
+			[
+				{
+					_id: 'robot-system-1',
+					title: translate('session.waitingMiniGame.robotCard1Title'),
+					description: translate(
+						'session.waitingMiniGame.robotCard1Body'
+					)
+				},
+				{
+					_id: 'robot-system-2',
+					title: `${translate('session.waitingMiniGame.robotCard2TitlePrefix')} ${robotIncomingUsername}`,
+					description: translate(
+						'session.waitingMiniGame.robotCard2Body'
+					)
+				},
+				{
+					_id: 'robot-system-3',
+					title: translate('session.waitingMiniGame.robotCard3Title'),
+					description: translate(
+						'session.waitingMiniGame.robotCard3Body'
+					),
+					cta: translate('session.waitingMiniGame.robotCard3Cta')
+				},
+				{
+					_id: 'robot-system-4',
+					title: translate('session.waitingMiniGame.robotCard4Title'),
+					description: translate(
+						'session.waitingMiniGame.robotCard4Body'
+					),
+					playLabel: translate(
+						'session.waitingMiniGame.robotCard4Play'
+					)
+				}
+			].filter(
+				/* FE#2798: card 3 asks to register and write; a guest who may
+				   not keep the account has no way to do that. */
+				(card) =>
+					card._id !== 'robot-system-3' ||
+					!isAnonymousAskerExperience ||
+					conversionPageUseful
+			),
+		[
+			robotIncomingUsername,
+			translate,
+			isAnonymousAskerExperience,
+			conversionPageUseful
+		]
 	);
 	/* The retired waiting mini-game took the whole session column over for its
 	   practice and game rounds; that takeover is what dimmed the session chrome

@@ -50,7 +50,7 @@ export const LiveChatEndedDialog = ({
 				: 'liveChat.ended.description';
 
 	// A hard dialog must not change its words while someone reads them.
-	if (!byGuest && userId && !account.answered) return null;
+	if (!byGuest && !account.answered) return null;
 
 	return (
 		<M3Dialog
