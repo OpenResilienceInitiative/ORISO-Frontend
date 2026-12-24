@@ -54,6 +54,14 @@ export interface OrisoTimePickerProps {
 	size?: 'small' | 'medium';
 	/** No visible label; `label` still names the field and its button. */
 	hideLabel?: boolean;
+	/**
+	 * For times that are saved by a button: a complete "HH:mm" counts as it is
+	 * typed, "9", "17" or "13.30" are understood, and anything else empties
+	 * the field instead of silently bringing the old time back.
+	 */
+	strictInput?: boolean;
+	/** `false` keeps the mouse wheel for scrolling (`stepMinutes` only). */
+	wheel?: boolean;
 }
 
 /* The 40 px field of a dense row: no room above it for a floating label. */
@@ -354,7 +362,9 @@ export const OrisoTimePicker = ({
 	renderTrigger,
 	stepMinutes,
 	size,
-	hideLabel
+	hideLabel,
+	strictInput,
+	wheel = true
 }: OrisoTimePickerProps) => {
 	const { t } = useTranslation();
 	const resolvedTitle = dialogTitle ?? t('form.timePicker.dialogTitle');
@@ -385,7 +395,9 @@ export const OrisoTimePicker = ({
 	};
 	const [inputEl, setInputEl] = React.useState<HTMLInputElement | null>(null);
 	React.useEffect(() => {
-		if (!inputEl || !stepMinutes || disabled || !value) return undefined;
+		if (!inputEl || !wheel || !stepMinutes || disabled || !value) {
+			return undefined;
+		}
 		/* Not passive: the wheel steps the time instead of scrolling the page. */
 		const onWheel = (event: WheelEvent) => {
 			if (event.deltaY === 0) return;
@@ -398,7 +410,7 @@ export const OrisoTimePicker = ({
 		};
 		inputEl.addEventListener('wheel', onWheel, { passive: false });
 		return () => inputEl.removeEventListener('wheel', onWheel);
-	}, [inputEl, stepMinutes, disabled, value, onChange]);
+	}, [inputEl, wheel, stepMinutes, disabled, value, onChange]);
 
 	const openDialog = () => {
 		const base = value ?? dayjs().hour(12).minute(0);
@@ -422,15 +434,23 @@ export const OrisoTimePicker = ({
 			return;
 		}
 		// "1030" or "930": a time typed without its colon.
-		const withColon = /^\d{3,4}$/.test(trimmed)
+		let withColon = /^\d{3,4}$/.test(trimmed)
 			? `${trimmed.slice(0, -2)}:${trimmed.slice(-2)}`
 			: trimmed;
+		if (strictInput) {
+			withColon = /^\d{1,2}$/.test(withColon)
+				? `${withColon}:00`
+				: withColon.replace('.', ':');
+		}
 		const parsed = dayjs(withColon, parseFormats, true);
 		if (parsed.isValid()) {
 			const base = value ?? dayjs();
 			onChange?.(
 				base.hour(parsed.hour()).minute(parsed.minute()).second(0)
 			);
+		} else if (strictInput) {
+			setInputText('');
+			onChange?.(null);
 		} else {
 			setInputText(value ? value.format(displayFormat) : '');
 		}
@@ -506,7 +526,14 @@ export const OrisoTimePicker = ({
 					error={error}
 					disabled={disabled}
 					fullWidth={fullWidth}
-					onChange={(event) => setInputText(event.target.value)}
+					onChange={(event) => {
+						const text = event.target.value;
+						setInputText(text);
+						if (strictInput && /^\d{1,2}:\d{2}$/.test(text)) {
+							const typed = dayjs(text, parseFormats, true);
+							if (typed.isValid()) commitInput(text);
+						}
+					}}
 					onBlur={(event) => commitInput(event.target.value)}
 					inputRef={setInputEl}
 					onKeyDown={(event) => {

@@ -72,3 +72,25 @@ export const Disabled: Story = {
 		).toBeDisabled();
 	}
 };
+
+/** A button must never save the old time over text it could not read. */
+export const Unreadable: Story = {
+	play: async ({ args, canvas, userEvent }) => {
+		const field = canvas.getByRole('textbox', { name: 'Montag: Von' });
+		await userEvent.clear(field);
+		await userEvent.type(field, 'nachmittags');
+		await userEvent.tab();
+		await expect(field).toHaveValue('');
+		await expect(args.onChange).toHaveBeenLastCalledWith('');
+	}
+};
+
+export const WholeHour: Story = {
+	play: async ({ args, canvas, userEvent }) => {
+		const field = canvas.getByRole('textbox', { name: 'Montag: Von' });
+		await userEvent.clear(field);
+		await userEvent.type(field, '17{Enter}');
+		await expect(field).toHaveValue('17:00');
+		await expect(args.onChange).toHaveBeenLastCalledWith('17:00');
+	}
+};

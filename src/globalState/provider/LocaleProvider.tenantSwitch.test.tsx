@@ -115,9 +115,31 @@ describe('LocaleProvider – tenant switch', () => {
 		await waitFor(() =>
 			expect(screen.getByTestId('locales').textContent).toBe('en,ru')
 		);
+		// German stays available to i18next for missing keys.
+		expect(mocks.init.mock.lastCall![0].supportedLngs).toContain('de');
 		// Without German the screen shows the tenant's first language.
 		await waitFor(() =>
 			expect(mocks.changeLanguage).toHaveBeenLastCalledWith('en')
+		);
+	});
+
+	it('applies an empty list that follows no list at all', async () => {
+		mocks.configured = ['de', 'en'];
+		mocks.tenant = null;
+		const view = renderProvider();
+		await waitFor(() =>
+			expect(screen.getByTestId('locales').textContent).toBe('de,en')
+		);
+
+		mocks.tenant = { settings: { activeLanguages: [] } };
+		view.rerender(
+			<LocaleProvider>
+				<Probe />
+			</LocaleProvider>
+		);
+
+		await waitFor(() =>
+			expect(screen.getByTestId('locales').textContent).toBe('de')
 		);
 	});
 

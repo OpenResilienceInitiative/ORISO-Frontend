@@ -103,6 +103,14 @@ const pickLocale = (
 	if (remembered && supported.includes(remembered)) {
 		return remembered;
 	}
+	return detectedLocale(supported, detected);
+};
+
+/** What the app shows when nobody has picked a language. */
+const detectedLocale = (
+	supported: string[],
+	detected: string | undefined
+): string => {
 	const browser = detectBrowserLocale(supported);
 	if (browser) {
 		return browser;
@@ -149,8 +157,9 @@ export function LocaleProvider(props) {
 	const localeRef = React.useRef<string | null>(null);
 	localeRef.current = locale;
 
-	const activeLanguagesKey = (tenant?.settings?.activeLanguages ?? []).join(
-		','
+	// "No list" and an empty list are different answers (#1257).
+	const activeLanguagesKey = JSON.stringify(
+		tenant?.settings?.activeLanguages ?? null
 	);
 
 	useEffect(() => {
@@ -175,7 +184,11 @@ export function LocaleProvider(props) {
 		queueI18nInit(
 			{
 				...settings.i18n,
-				...(offered && { supportedLngs: offered })
+				// German stays loaded as i18next's fallback for missing
+				// keys, also where the Träger does not offer it.
+				...(offered && {
+					supportedLngs: [...new Set([...offered, FALLBACK_LNG])]
+				})
 			},
 			settings.translation
 		)
@@ -193,8 +206,7 @@ export function LocaleProvider(props) {
 				// What the browser alone would show; Login compares against it
 				// to tell a picked language from a detected one (#1844).
 				setInitLocale(
-					detectBrowserLocale(supportedLanguages) ??
-						i18n.language?.split('@')[0]
+					detectedLocale(supportedLanguages, i18n.language)
 				);
 				dropLegacyLocale();
 				const locale = pickLocale(

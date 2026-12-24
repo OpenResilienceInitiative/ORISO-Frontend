@@ -198,6 +198,18 @@ describe('CalendarPage — "Verschieben" in the entry menu (review 4577641945)',
 		expect(onMove).toHaveBeenCalledWith(MOVED, at(14), at(15));
 	});
 
+	it('submits nothing while a time is cleared', async () => {
+		const onMove = page();
+		const form = moveWithForm('2026-11-17', '', '15:00');
+		await act(async () => {
+			fireEvent.submit(form);
+		});
+		expect(byCy('calendar-move-form').textContent).toContain(
+			'calendar.entryMenu.invalid'
+		);
+		expect(onMove).not.toHaveBeenCalled();
+	});
+
 	it('still refuses the past', async () => {
 		const onMove = page();
 		moveWithForm('2026-11-15', '10:00', '11:00');

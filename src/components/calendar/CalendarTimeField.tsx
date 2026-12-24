@@ -40,6 +40,9 @@ export const CalendarTimeField = ({
 			size="small"
 			ampm={false}
 			stepMinutes={15}
+			// These rows fill scrolling dialogs: the wheel scrolls them.
+			wheel={false}
+			strictInput
 			value={time}
 			onChange={(next) => onChange(next ? next.format('HH:mm') : '')}
 			disabled={disabled}

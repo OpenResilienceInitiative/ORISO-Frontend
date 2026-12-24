@@ -364,7 +364,8 @@ const timeValue = (d: Date) => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
 const combine = (date: string, time: string, days = 0) => {
 	const [y, m, d] = date.split('-').map(Number);
 	const [h, min] = time.split(':').map(Number);
-	if ([y, m, d, h, min].some((n) => Number.isNaN(n))) return null;
+	// A cleared field gives no minutes at all, not NaN.
+	if (![y, m, d, h, min].every((n) => Number.isFinite(n))) return null;
 	return new Date(y, m - 1, d + days, h, min);
 };
 /** Calendar days from the day of `start` to the day of `end`. */
