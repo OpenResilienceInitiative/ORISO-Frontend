@@ -7894,7 +7894,14 @@
 		"thursday": "четверг",
 		"friday": "пятница",
 		"saturday": "суббота",
-		"sunday": "воскресенье"
+		"sunday": "воскресенье",
+		"mondayShort": "пн",
+		"tuesdayShort": "вт",
+		"wednesdayShort": "ср",
+		"thursdayShort": "чт",
+		"fridayShort": "пт",
+		"saturdayShort": "сб",
+		"sundayShort": "вс"
 	},
 	"editor": {
 		"anchor": {

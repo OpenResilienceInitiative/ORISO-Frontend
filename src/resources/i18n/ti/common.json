@@ -7847,7 +7847,14 @@
 		"thursday": "ሓሙስ",
 		"friday": "ዓርቢ",
 		"saturday": "ቀዳም",
-		"sunday": "ሰንበት"
+		"sunday": "ሰንበት",
+		"mondayShort": "ሰኑ",
+		"tuesdayShort": "ሰሉ",
+		"wednesdayShort": "ረቡ",
+		"thursdayShort": "ሓሙ",
+		"fridayShort": "ዓር",
+		"saturdayShort": "ቀዳ",
+		"sundayShort": "ሰን"
 	},
 	"editor": {
 		"anchor": {
