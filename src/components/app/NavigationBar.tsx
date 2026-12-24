@@ -553,7 +553,7 @@ export const NavigationBar = ({
 			)}
 		>
 			{/* Asks what happens to a running live chat when the counsellor
-			    goes from it to a page outside the conversations. */}
+			    leaves the conversations. */}
 			{isConsultant && <LiveChatLeaveDialog />}
 			{/* One tab stop, arrow keys move between the items: the toolbar role
 			    tells assistive technology so (#1338). */}

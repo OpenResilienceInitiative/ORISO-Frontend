@@ -12,6 +12,7 @@ import {
 	fetchRunningLiveChats,
 	type RunningLiveChat
 } from '../session/runningLiveChat';
+import { forgetEndedLiveChatLeaves } from '../session/liveChatLeave';
 import { getSessionNavigationPath } from '../sessionsListItem/sessionsListItemHelpers';
 import { LiveChatFilterIcon } from './SessionToolbarFilterIcons';
 import {
@@ -46,6 +47,9 @@ const useRunningLiveChats = (consultantId: string): RunningLiveChat[] => {
 				(running) => {
 					if (request !== latest) return;
 					setChats(running);
+					forgetEndedLiveChatLeaves(
+						running.map(({ sessionId }) => sessionId)
+					);
 					setFailed(false);
 				},
 				() => {

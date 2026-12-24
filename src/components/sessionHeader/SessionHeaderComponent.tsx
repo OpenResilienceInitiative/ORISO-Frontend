@@ -751,8 +751,8 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 		!isChatFinished;
 
 	/* Tell the leave dialog which running live chat the counsellor is in.
-	   Going from it straight to e.g. the calendar asks what should happen to
-	   it; switching between live chats does not (#3039). */
+	   Leaving the conversations, e.g. for the calendar, asks what should happen
+	   to it; switching between live chats does not (#3039). */
 	const runningLiveChatId =
 		!isPracticeSession &&
 		showConsultantEndAnonymousChatButton &&
@@ -760,16 +760,14 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 			? (activeSession.item?.id ?? null)
 			: null;
 	const runningLiveChatName = liveChatGuestName(activeSession.user);
-	const runningLiveChatRoomId = activeSession.item?.matrixRoomId;
 	useEffect(() => {
 		if (runningLiveChatId === null) return undefined;
 		enterRunningLiveChat({
 			sessionId: runningLiveChatId,
-			name: runningLiveChatName,
-			roomId: runningLiveChatRoomId
+			name: runningLiveChatName
 		});
 		return () => leaveRunningLiveChat(runningLiveChatId);
-	}, [runningLiveChatId, runningLiveChatName, runningLiveChatRoomId]);
+	}, [runningLiveChatId, runningLiveChatName]);
 	// Ended by the guest while open: leaving it afterwards asks nothing.
 	const openSessionId = activeSession.item?.id;
 	const openSessionFinished =

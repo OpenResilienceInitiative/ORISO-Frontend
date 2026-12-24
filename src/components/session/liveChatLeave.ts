@@ -3,29 +3,26 @@ import { matchPath } from 'react-router-dom';
 /**
  * Which running live chat the counsellor just walked away from.
  *
- * Going straight from a running live chat to a page outside the conversations
- * (the calendar, the profile, …) asks what should happen to it: end it and take the next person,
- * end it, or keep it running. Moving on to another conversation or to a list
- * asks nothing: counsellors run several live chats side by side (#3039), and
- * `RunningLiveChatsBar` above the lists keeps showing them. The app uses a
- * `BrowserRouter`, which cannot hold a navigation back, so the question
- * comes right after the counsellor left; the chat keeps running until they
- * answer, nothing is lost.
+ * Leaving the conversations (for the calendar, the profile, …) asks what
+ * should happen to the running live chat they had open last: end it and take
+ * the next person, end it, or keep it running. Moving on to another
+ * conversation or to a list asks nothing yet: counsellors run several live
+ * chats side by side (#3039), and `RunningLiveChatsBar` above the lists keeps
+ * showing them. Such a leave is held until the address changes to a page
+ * outside the conversations (`settleHeldLiveChatLeaves`). That also covers a
+ * conversation that reloads, e.g. right after accepting (#3106).
+ *
+ * The app uses a `BrowserRouter`, which cannot hold a navigation back, so the
+ * question comes right after the counsellor left; the chat keeps running until
+ * they answer, nothing is lost.
  *
  * The conversation header reports entering and leaving. A leave is settled
  * one tick later, so a re-render that leaves and enters the same chat, or a
  * chat ended while leaving, does not ask.
- *
- * The header also goes away while the conversation reloads (right after
- * accepting, for example) and comes back later than one tick (#3106). As long
- * as the address still shows that chat, nobody left: the leave is held until
- * the header returns or the address changes (`settleHeldLiveChatLeaves`).
  */
 export interface LeftLiveChat {
 	sessionId: number;
 	name: string;
-	/** Tells the chat from a group chat that happens to have the same id. */
-	roomId?: string | null;
 }
 
 type Listener = (chat: LeftLiveChat) => void;
@@ -34,23 +31,8 @@ const listeners = new Set<Listener>();
 const entered = new Map<number, LeftLiveChat>();
 const ended = new Set<number>();
 const pending = new Map<number, ReturnType<typeof setTimeout>>();
+/** Left, but still inside the conversations; the last one left comes last. */
 const held = new Set<number>();
-
-/**
- * `/sessions/consultant/sessionView/<room>/<id>`, `…/session/<id>` and the
- * same below `sessionPreview`. Group chats have ids of their own, under
- * `…/chat/<id>` or their room.
- */
-const addressShowsChat = ({ sessionId, roomId }: LeftLiveChat): boolean => {
-	const match = matchPath(
-		'/sessions/consultant/:view/:room/:id/*',
-		window.location.pathname
-	);
-	if (match?.params.id !== String(sessionId)) return false;
-	const { room } = match.params;
-	if (room === 'session') return true;
-	return room !== 'chat' && (!roomId || room === roomId);
-};
 
 /** The conversation lists and everything opened from them. */
 const addressShowsConversations = (): boolean =>
@@ -70,26 +52,39 @@ export const enterRunningLiveChat = (chat: LeftLiveChat): void => {
 };
 
 const settleLeave = (chat: LeftLiveChat): void => {
+	held.delete(chat.sessionId);
 	if (ended.has(chat.sessionId)) {
-		held.delete(chat.sessionId);
 		entered.delete(chat.sessionId);
 		return;
 	}
-	if (addressShowsChat(chat)) {
+	if (addressShowsConversations()) {
 		held.add(chat.sessionId);
 		return;
 	}
-	held.delete(chat.sessionId);
 	entered.delete(chat.sessionId);
-	if (addressShowsConversations()) return;
+	// One question, not one per running chat.
+	held.forEach((sessionId) => entered.delete(sessionId));
+	held.clear();
 	listeners.forEach((listener) => listener(chat));
 };
 
-/** The address changed: ask about a held chat that is no longer on screen. */
+/** The address changed: outside the conversations, ask about the last chat. */
 export const settleHeldLiveChatLeaves = (): void => {
-	[...held].forEach((sessionId) => {
-		const chat = entered.get(sessionId);
-		if (chat) settleLeave(chat);
+	// A chat being left right now is the last one; its own timer asks.
+	if (pending.size > 0) return;
+	const chat = entered.get([...held].at(-1) ?? -1);
+	if (chat) settleLeave(chat);
+};
+
+/** The server's running chats: a chat that ended meanwhile is not asked about. */
+export const forgetEndedLiveChatLeaves = (
+	runningSessionIds: readonly number[]
+): void => {
+	held.forEach((sessionId) => {
+		if (!runningSessionIds.includes(sessionId)) {
+			held.delete(sessionId);
+			entered.delete(sessionId);
+		}
 	});
 };
 

@@ -9,6 +9,7 @@ import {
 } from 'vite-plus/test';
 import {
 	enterRunningLiveChat,
+	forgetEndedLiveChatLeaves,
 	leaveRunningLiveChat,
 	markLiveChatEnded,
 	onRunningLiveChatLeft,
@@ -81,8 +82,7 @@ describe('leaving a running live chat', () => {
 			goTo('/sessions/consultant/sessionView/!room:oriso.test/7');
 			enterRunningLiveChat({
 				sessionId: 7,
-				name: 'Fuchs',
-				roomId: '!room:oriso.test'
+				name: 'Fuchs'
 			});
 			leaveRunningLiveChat(7);
 			vi.runAllTimers();
@@ -98,7 +98,37 @@ describe('leaving a running live chat', () => {
 			goTo(path);
 			settleHeldLiveChatLeaves();
 			expect(left).not.toHaveBeenCalled();
-			// Not held either: leaving for the calendar later asks nothing.
+			// Leaving the conversations from there still asks, once.
+			goTo('/termine');
+			settleHeldLiveChatLeaves();
+			settleHeldLiveChatLeaves();
+			expect(left).toHaveBeenCalledTimes(1);
+		});
+
+		it.each([false, true])(
+			'asks only about the last of several chats (from it: %s)',
+			(straightFromIt) => {
+				goTo('/sessions/consultant/sessionView/!r8:oriso.test/8');
+				enterRunningLiveChat({ sessionId: 8, name: 'Igel' });
+				if (!straightFromIt) {
+					leaveRunningLiveChat(8);
+					goTo('/sessions/consultant/sessionView');
+					vi.runAllTimers();
+				}
+				goTo('/termine');
+				if (straightFromIt) leaveRunningLiveChat(8);
+				settleHeldLiveChatLeaves();
+				vi.runAllTimers();
+				settleHeldLiveChatLeaves();
+				expect(left.mock.calls).toEqual([
+					[{ sessionId: 8, name: 'Igel' }]
+				]);
+			}
+		);
+
+		it('stays quiet for a chat the server no longer lists as running', () => {
+			forgetEndedLiveChatLeaves([7]);
+			forgetEndedLiveChatLeaves([]);
 			goTo('/termine');
 			settleHeldLiveChatLeaves();
 			expect(left).not.toHaveBeenCalled();
