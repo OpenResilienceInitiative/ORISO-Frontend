@@ -3,9 +3,11 @@ import { matchPath } from 'react-router-dom';
 /**
  * Which running live chat the counsellor just walked away from.
  *
- * One live chat per counsellor (product owner, 3 Dec 2026, after the Staging
- * demo): leaving a running live chat asks what should happen to it — end it
- * and take the next person, end it, or keep it running. The app uses a
+ * Leaving the conversations with a running live chat (for the calendar, the
+ * profile, …) asks what should happen to it: end it and take the next person,
+ * end it, or keep it running. Moving on to another conversation or to a list
+ * asks nothing: counsellors run several live chats side by side (#3039), and
+ * `RunningLiveChatsBar` above the lists keeps showing them. The app uses a
  * `BrowserRouter`, which cannot hold a navigation back, so the question
  * comes right after the counsellor left; the chat keeps running until they
  * answer, nothing is lost.
@@ -50,6 +52,12 @@ const addressShowsChat = ({ sessionId, roomId }: LeftLiveChat): boolean => {
 	return room !== 'chat' && (!roomId || room === roomId);
 };
 
+/** The conversation lists and everything opened from them. */
+const addressShowsConversations = (): boolean =>
+	Boolean(
+		matchPath('/sessions/consultant/:view/*', window.location.pathname)
+	);
+
 export const enterRunningLiveChat = (chat: LeftLiveChat): void => {
 	const timer = pending.get(chat.sessionId);
 	if (timer) {
@@ -73,6 +81,7 @@ const settleLeave = (chat: LeftLiveChat): void => {
 	}
 	held.delete(chat.sessionId);
 	entered.delete(chat.sessionId);
+	if (addressShowsConversations()) return;
 	listeners.forEach((listener) => listener(chat));
 };
 
@@ -96,7 +105,7 @@ export const leaveRunningLiveChat = (sessionId: number): void => {
 	);
 };
 
-/** The chat is over (ended here, by the guest, or replaced by the next one). */
+/** The chat is over (ended here or by the guest). */
 export const markLiveChatEnded = (sessionId: number): void => {
 	ended.add(sessionId);
 	held.delete(sessionId);
@@ -116,13 +125,4 @@ export const resetLiveChatLeaveForTests = (): void => {
 	held.clear();
 	entered.clear();
 	ended.clear();
-};
-
-/**
- * Ask again about a live chat that is still running although it should have
- * ended (replacing it by the next guest failed to end it): the same dialog as
- * after leaving it.
- */
-export const askAboutRunningLiveChat = (chat: LeftLiveChat): void => {
-	listeners.forEach((listener) => listener(chat));
 };

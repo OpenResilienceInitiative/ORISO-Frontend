@@ -7,9 +7,9 @@ import { apiGetConsultantSessionList } from '../../api/apiGetConsultantSessionLi
 import { SESSION_LIST_TYPES } from './sessionHelpers';
 
 /**
- * One live chat per counsellor at a time (product owner, 3 Dec 2026, after
- * the Staging demo): accepting the next guest ends the running chat, and
- * leaving a running chat asks what should happen to it.
+ * A counsellor may run several live chats at once (Frank, 24 Dec 2026, #3039;
+ * the limit of one from 3 Dec 2026 is gone). `RunningLiveChatsBar` keeps all
+ * of them in sight, so none is forgotten.
  */
 export interface RunningLiveChat {
 	sessionId: number;
@@ -17,30 +17,27 @@ export interface RunningLiveChat {
 	roomId?: string;
 }
 
-export const findRunningLiveChat = (
+/** The counsellor's own accepted live chats, the newest first. */
+export const findRunningLiveChats = (
 	sessions: ReadonlyArray<ListItemInterface | null> | undefined,
-	consultantId: string | undefined,
-	excludeSessionId?: number
-): RunningLiveChat | null => {
-	if (!sessions?.length || !consultantId) return null;
-	const running = sessions
+	consultantId: string | undefined
+): RunningLiveChat[] => {
+	if (!sessions?.length || !consultantId) return [];
+	return sessions
 		.filter(
 			(raw): raw is ListItemInterface =>
 				Boolean(raw?.session) &&
 				!raw.chat &&
 				Number(raw.session.status) === STATUS_ACTIVE &&
 				String(raw.consultant?.id ?? '') === String(consultantId) &&
-				raw.session.id !== excludeSessionId &&
 				getModality(raw) === Modality.LIVE_CHAT
 		)
-		.sort((a, b) => b.session.id - a.session.id);
-	const latest = running[0];
-	if (!latest) return null;
-	return {
-		sessionId: latest.session.id,
-		name: liveChatGuestName(latest.user),
-		roomId: latest.session.matrixRoomId
-	};
+		.sort((a, b) => b.session.id - a.session.id)
+		.map((raw) => ({
+			sessionId: raw.session.id,
+			name: liveChatGuestName(raw.user),
+			roomId: raw.session.matrixRoomId
+		}));
 };
 
 /** The name a counsellor knows the guest by: chosen name, else user name. */
@@ -53,27 +50,29 @@ export const liveChatGuestName = (
 	user: LiveChatGuestNames | null | undefined
 ): string => user?.displayName?.trim() || user?.username || '';
 
-/** Enough rows for every running conversation of one counsellor. */
-const RUNNING_LOOKUP_COUNT = 100;
+/**
+ * Far more rows than one counsellor has: a forgotten chat has no new messages
+ * and therefore sits at the end of the list, which must not cut it off.
+ */
+const RUNNING_LOOKUP_COUNT = 10_000;
 
 /**
- * Looks the running live chat up on the server, not in the list on screen:
- * the counsellor may be on the enquiry list, where their own chats are not
- * loaded. An empty list (204) means none is running.
+ * Looks the running live chats up on the server, not in the list on screen:
+ * that one is paged and filtered, and the enquiry list holds none of them. An
+ * empty list (204) means none is running.
  */
-export const fetchRunningLiveChat = async (
-	consultantId: string | undefined,
-	excludeSessionId?: number
-): Promise<RunningLiveChat | null> => {
+export const fetchRunningLiveChats = async (
+	consultantId: string | undefined
+): Promise<RunningLiveChat[]> => {
 	try {
 		const { sessions } = await apiGetConsultantSessionList({
 			type: SESSION_LIST_TYPES.MY_SESSION,
 			offset: 0,
 			count: RUNNING_LOOKUP_COUNT
 		});
-		return findRunningLiveChat(sessions, consultantId, excludeSessionId);
+		return findRunningLiveChats(sessions, consultantId);
 	} catch (error) {
-		if (error instanceof Error && error.message === 'EMPTY') return null;
+		if (error instanceof Error && error.message === 'EMPTY') return [];
 		throw error;
 	}
 };

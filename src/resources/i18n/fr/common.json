@@ -8072,17 +8072,15 @@
 		},
 		"leave": {
 			"title": "Votre chat en direct avec {{name}} est toujours en cours",
-			"description": "Vous avez quitté le chat en direct. Que doit-il se passer ? Vous ne pouvez mener qu'un seul chat en direct à la fois.",
+			"description": "Vous avez quitté le chat en direct. Que doit-il se passer ?",
 			"endAndNext": "Terminer le chat et accepter la personne suivante",
 			"end": "Terminer le chat",
 			"keep": "Laisser le chat en cours",
 			"finishFailed": "Le chat en direct n'a pas pu être terminé. Veuillez réessayer."
 		},
-		"oneAtATime": {
-			"title": "Terminer le chat en direct en cours ?",
-			"description": "Vous ne pouvez mener qu'un seul chat en direct à la fois. Si vous acceptez cette personne, votre chat en direct avec {{name}} sera terminé.",
-			"confirm": "Terminer le chat et accepter",
-			"cancel": "Annuler"
+		"running": {
+			"title": "Chats en direct en cours : {{number}}",
+			"hint": "Pensez à terminer les chats en direct dont la conversation est finie."
 		},
 		"queue": {
 			"asleep": "Inactif · place gardée {{time}}",

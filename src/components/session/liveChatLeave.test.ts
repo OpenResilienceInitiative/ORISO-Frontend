@@ -90,12 +90,18 @@ describe('leaving a running live chat', () => {
 		afterEach(() => goTo('/'));
 
 		it.each([
-			'/sessions/consultant/sessionView/chat/7',
-			'/sessions/consultant/sessionView/!group:oriso.test/7'
-		])('asks when a group chat with the same id opens: %s', (path) => {
+			'/sessions/consultant/sessionView/!other:oriso.test/77',
+			'/sessions/consultant/sessionView/session/8',
+			'/sessions/consultant/sessionPreview',
+			'/sessions/consultant/sessionView'
+		])('stays quiet when moving on to %s (#3039)', (path) => {
 			goTo(path);
 			settleHeldLiveChatLeaves();
-			expect(left).toHaveBeenCalledTimes(1);
+			expect(left).not.toHaveBeenCalled();
+			// Not held either: leaving for the calendar later asks nothing.
+			goTo('/termine');
+			settleHeldLiveChatLeaves();
+			expect(left).not.toHaveBeenCalled();
 		});
 
 		it('stays quiet, however long the conversation takes to reload', () => {
@@ -108,7 +114,7 @@ describe('leaving a running live chat', () => {
 		});
 
 		it('asks once when the counsellor goes elsewhere before it is back', () => {
-			goTo('/sessions/consultant/sessionView/!other:oriso.test/77');
+			goTo('/termine');
 			settleHeldLiveChatLeaves();
 			settleHeldLiveChatLeaves();
 			expect(left).toHaveBeenCalledTimes(1);
@@ -119,7 +125,7 @@ describe('leaving a running live chat', () => {
 
 		it('stays quiet when the chat ended meanwhile', () => {
 			markLiveChatEnded(7);
-			goTo('/sessions/consultant/sessionPreview');
+			goTo('/termine');
 			settleHeldLiveChatLeaves();
 			expect(left).not.toHaveBeenCalled();
 		});
