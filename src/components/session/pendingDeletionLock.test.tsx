@@ -212,6 +212,15 @@ afterAll(() => {
 });
 
 describe('SessionItemComponent — pending deletion (FE#2974)', () => {
+	// The notice names the day in the reader's zone, not the runner's.
+	const runnerZone = process.env.TZ;
+	beforeAll(() => {
+		process.env.TZ = 'Europe/Berlin';
+	});
+	afterAll(() => {
+		if (runnerZone === undefined) delete process.env.TZ;
+		else process.env.TZ = runnerZone;
+	});
 	afterEach(() => {
 		cleanup();
 		vi.clearAllMocks();
