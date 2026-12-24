@@ -232,7 +232,7 @@ export const directInvitationAccessError = async (
 
 /**
  * That 410 with its reason: the invite page calls such a link paused, and a
- * knock says the same (`isPausedInvite` also matches `INVITE_LINK_PAUSED`).
+ * knock says the same (`pausedInviteReason` also matches `INVITE_LINK_PAUSED`).
  */
 export const isPausedDirectLinkError = async (
 	error: unknown

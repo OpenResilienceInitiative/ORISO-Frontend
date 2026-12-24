@@ -18,7 +18,8 @@ import {
 } from '@mui/material';
 import {
 	isRedeemInviteLinkSessionResponse,
-	isPausedInvite,
+	pausedInviteReason,
+	type PausedInviteReason,
 	isTakenGuestName,
 	redeemInviteLink,
 	RedeemInviteLinkLegacyResponse
@@ -268,6 +269,12 @@ export const InviteLink = () => {
 		| 'beforeStart'
 		| 'expired'
 	>('loading');
+	/* ORISO-UserService#2035: a cancelled appointment is not a pause. */
+	const [appointmentCancelled, setAppointmentCancelled] = useState(false);
+	const showRefused = useCallback((reason: PausedInviteReason) => {
+		setAppointmentCancelled(reason === 'DIRECT_LINK_APPOINTMENT_CANCELLED');
+		setStatus('paused');
+	}, []);
 	/* #2252: "Neuen Link anfragen" on the expired page. */
 	const [newLinkRequest, setNewLinkRequest] =
 		useState<NewLinkRequestState>('idle');
@@ -397,7 +404,7 @@ export const InviteLink = () => {
 				let expired = false;
 				const read = await apiGetInviteLinkContext(token).catch(
 					async (error) => {
-						if (await isPausedInvite(error)) throw error;
+						if (await pausedInviteReason(error)) throw error;
 						/* #2252: an expired or replaced invitation has its own page. */
 						expired = await isExpiredDirectLinkError(error);
 						return null;
@@ -611,8 +618,9 @@ export const InviteLink = () => {
 					if (mountedRef.current) setStatus('expired');
 					return;
 				}
-				if (await isPausedInvite(err)) {
-					if (mountedRef.current) setStatus('paused');
+				const paused = await pausedInviteReason(err);
+				if (paused) {
+					if (mountedRef.current) showRefused(paused);
 					return;
 				}
 				const failure = getCounsellingDpaFailure(err);
@@ -628,7 +636,7 @@ export const InviteLink = () => {
 				);
 			}
 		})();
-	}, [token, locale, resumeAttempt, t, askJoinConsent]);
+	}, [token, locale, resumeAttempt, t, askJoinConsent, showRefused]);
 
 	const redeemForRoom = useCallback(
 		async (userId: string): Promise<number> => {
@@ -654,8 +662,9 @@ export const InviteLink = () => {
 				/* Somebody took the rolled name meanwhile: the link is fine, the room
 			   offers fresh names. */
 				if (isTakenGuestName(err)) throw err;
-				if (await isPausedInvite(err)) {
-					if (mountedRef.current) setStatus('paused');
+				const paused = await pausedInviteReason(err);
+				if (paused) {
+					if (mountedRef.current) showRefused(paused);
 					throw err;
 				}
 				const failure = getCounsellingDpaFailure(err);
@@ -696,7 +705,7 @@ export const InviteLink = () => {
 			rememberInviteSession(token, data.sessionId);
 			return data.sessionId;
 		},
-		[token, t]
+		[token, t, showRefused]
 	);
 
 	const handleReroll = useCallback(() => {
@@ -765,8 +774,9 @@ export const InviteLink = () => {
 				if (mountedRef.current) setStatus('expired');
 				return;
 			}
-			if (await isPausedInvite(err)) {
-				if (mountedRef.current) setStatus('paused');
+			const paused = await pausedInviteReason(err);
+			if (paused) {
+				if (mountedRef.current) showRefused(paused);
 				return;
 			}
 			const accessText = await accessErrorText(err, t);
@@ -792,6 +802,7 @@ export const InviteLink = () => {
 			setErrorMessage(inviteErrorText(err, t));
 		}
 	}, [
+		showRefused,
 		legacyRedeem,
 		identity,
 		username,
@@ -970,7 +981,11 @@ export const InviteLink = () => {
 						role="alert"
 						sx={registrationScreenTitleSx}
 					>
-						{t('inviteLink.paused')}
+						{t(
+							appointmentCancelled
+								? 'inviteLink.appointmentCancelled'
+								: 'inviteLink.paused'
+						)}
 					</Typography>
 				)}
 				{status === 'staff' && (

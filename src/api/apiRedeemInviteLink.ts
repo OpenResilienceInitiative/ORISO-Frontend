@@ -32,16 +32,28 @@ export const isRedeemInviteLinkSessionResponse = (
 	typeof (data as RedeemInviteLinkSessionResponse).accessToken === 'string' &&
 	typeof (data as RedeemInviteLinkSessionResponse).sessionId === 'number';
 
-export const isPausedInvite = async (error: unknown): Promise<boolean> => {
-	if (!(error instanceof Response) || error.status !== 410) return false;
+/** Why a link cannot be used now: switched off, or its appointment cancelled. */
+export type PausedInviteReason =
+	| 'INVITE_LINK_PAUSED'
+	| 'DIRECT_LINK_INACTIVE'
+	/* ORISO-UserService#2035 */
+	| 'DIRECT_LINK_APPOINTMENT_CANCELLED';
+
+const PAUSED_REASONS: readonly PausedInviteReason[] = [
+	'INVITE_LINK_PAUSED',
+	'DIRECT_LINK_INACTIVE',
+	'DIRECT_LINK_APPOINTMENT_CANCELLED'
+];
+
+export const pausedInviteReason = async (
+	error: unknown
+): Promise<PausedInviteReason | null> => {
+	if (!(error instanceof Response) || error.status !== 410) return null;
 	const body = await error
 		.clone()
 		.json()
 		.catch(() => null);
-	return (
-		body?.reason === 'INVITE_LINK_PAUSED' ||
-		body?.reason === 'DIRECT_LINK_INACTIVE'
-	);
+	return PAUSED_REASONS.find((reason) => reason === body?.reason) ?? null;
 };
 
 /** The rolled User-ID was taken between offer and Join: roll again. */
@@ -83,7 +95,7 @@ export const redeemInviteLink = async (
 		if (
 			response.status === 409 ||
 			getCounsellingDpaFailure(response) ||
-			(await isPausedInvite(response))
+			(await pausedInviteReason(response))
 		)
 			throw response;
 		const body = await response.text().catch(() => '');
