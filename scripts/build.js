@@ -26,6 +26,7 @@ const formatWebpackMessages = require('react-dev-utils/formatWebpackMessages');
 const printHostingInstructions = require('react-dev-utils/printHostingInstructions');
 const FileSizeReporter = require('react-dev-utils/FileSizeReporter');
 const printBuildError = require('react-dev-utils/printBuildError');
+const { reportBundle } = require('./bundleReport');
 
 const measureFileSizesBeforeBuild =
 	FileSizeReporter.measureFileSizesBeforeBuild;
@@ -95,6 +96,13 @@ checkBrowsers(paths.appPath, isInteractive)
 				WARN_AFTER_CHUNK_GZIP_SIZE
 			);
 			console.log();
+
+			// #2779: a size report must never break a finished build.
+			try {
+				reportBundle(stats.compilation, paths.appPath);
+			} catch (error) {
+				console.log(`Bundle report failed: ${error.stack}`);
+			}
 
 			const appPackage = require(paths.appPackageJson);
 			const publicUrl = paths.publicUrlOrPath;
