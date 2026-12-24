@@ -282,13 +282,11 @@ describe('SessionMenu call buttons for an advice seeker', () => {
 	it.each([
 		['a temporary asker', asker, { messageRetention: 'ALWAYS_TEMPORARY' }],
 		[
-			'an anonymous asker',
+			'a live-chat guest',
 			{
-				userId: 'anon',
-				grantedAuthorities: [
-					AUTHORITIES.ASKER_DEFAULT,
-					AUTHORITIES.ANONYMOUS_DEFAULT
-				]
+				userId: 'guest',
+				grantedAuthorities: [AUTHORITIES.ASKER_DEFAULT],
+				sessions: [{ conversationType: 'LIVE_CHAT' }]
 			},
 			null
 		]

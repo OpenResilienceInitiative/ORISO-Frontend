@@ -1,3 +1,4 @@
+import type { SessionItemInterface } from './SessionsDataInterface';
 import type {
 	AgencyFeaturePolicies,
 	ConversationFeatureKey
@@ -88,6 +89,14 @@ export interface UserDataInterface {
 	 * offered then.
 	 */
 	temporaryAccountKeepAllowed?: boolean;
+	/**
+	 * The advice seeker's own conversations, as far as needed to tell which
+	 * kind they are (see `isLiveChatGuest`). Counsellors do not get this field.
+	 */
+	sessions?: {
+		conversationType?: SessionItemInterface['conversationType'];
+		registrationType?: string | null;
+	}[];
 	userId: string;
 	userName: string;
 	userRoles: string[];

@@ -2076,18 +2076,13 @@ export const MessageItemComponent = ({
 	/**
 	 * Who counts as an advice seeker reading this thread (#1486).
 	 *
-	 * `ASKER_DEFAULT` alone missed the anonymous Live Chat guest, who is
-	 * granted `ANONYMOUS_DEFAULT` instead — so the asker-facing name
-	 * resolution never ran for them and the bubble fell through to the
-	 * counsellor's legal name from the consultant list. This is the same test
-	 * `SessionHeaderComponent` already applies, so the bubble and the chat
-	 * header now agree on who is reading.
+	 * A Live Chat guest holds the same `user` role as every advice seeker
+	 * (#3081). Missing them here once showed the counsellor's legal name in
+	 * the bubble. `SessionHeaderComponent` applies the same test.
 	 */
 	const isAskerViewer =
 		hasUserAuthority(AUTHORITIES.ASKER_DEFAULT, userData) ||
-		hasUserAuthority(AUTHORITIES.ANONYMOUS_DEFAULT, userData) ||
-		(userData?.userRoles || []).includes('USER') ||
-		(userData?.userRoles || []).includes('ANONYMOUS');
+		(userData?.userRoles || []).includes('USER');
 	const resolvedIncomingAvatarChoice = activeSession?.isGroup
 		? memberAvatarChoice(userId, avatarMembers)
 		: activeSession
@@ -2719,20 +2714,15 @@ export const MessageItemComponent = ({
 											// Timeline: never offered in a preview (#1824).
 											!readOnly &&
 											!blocksLeavingActions &&
-											(hasUserAuthority(
+											hasUserAuthority(
 												AUTHORITIES.ASKER_DEFAULT,
 												userData
-											) ||
-												hasUserAuthority(
-													AUTHORITIES.ANONYMOUS_DEFAULT,
-													userData
-												))
+											)
 										}
 										// FE#2251: a live-chat person converts the account first.
 										// Decided by the conversation, as SessionItemComponent does:
 										// a guest from a live chat link is a plain user
-										// (ASKER_DEFAULT), never ANONYMOUS_DEFAULT. An account that
-										// is already converted skips the form on the convert page.
+										// (ASKER_DEFAULT). An account that is already converted skips the form on the convert page.
 										viewerIsAnonymous={isLiveChatModality}
 										messageId={_id}
 									/>

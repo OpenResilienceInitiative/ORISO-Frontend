@@ -322,7 +322,7 @@ export class MatrixClientService {
 		applyDeviceIsolationMode(
 			client,
 			appConfig?.releaseToggles?.enableInvisibleCrypto === true &&
-				loginData.isAnonymous !== true
+				loginData.isLiveChatGuest !== true
 		);
 		// Before startClient: the first device-list query of the initial sync
 		// must already re-decrypt what the SDK refused for an unknown sender.
@@ -514,8 +514,9 @@ export class MatrixClientService {
 				// messages undecryptable for the consultant again (#774).
 				const refreshedLoginData: MatrixLoginData = {
 					...loginData,
-					isAnonymous:
-						loginData.isAnonymous ?? this.loginData?.isAnonymous
+					isLiveChatGuest:
+						loginData.isLiveChatGuest ??
+						this.loginData?.isLiveChatGuest
 				};
 				persistMatrixLoginData(refreshedLoginData);
 				await this.initializeSessionClient(refreshedLoginData);
@@ -562,8 +563,9 @@ export class MatrixClientService {
 					return;
 				const recoveredLoginData: MatrixLoginData = {
 					...loginData,
-					isAnonymous:
-						loginData.isAnonymous ?? staleLoginData.isAnonymous
+					isLiveChatGuest:
+						loginData.isLiveChatGuest ??
+						staleLoginData.isLiveChatGuest
 				};
 				persistMatrixLoginData(recoveredLoginData);
 				await this.initializeSessionClient(recoveredLoginData);

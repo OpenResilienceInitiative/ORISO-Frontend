@@ -684,9 +684,7 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 			: undefined;
 	const isAskerUser =
 		hasUserAuthority(AUTHORITIES.ASKER_DEFAULT, userData) ||
-		hasUserAuthority(AUTHORITIES.ANONYMOUS_DEFAULT, userData) ||
-		(userData?.userRoles || []).includes('USER') ||
-		(userData?.userRoles || []).includes('ANONYMOUS');
+		(userData?.userRoles || []).includes('USER');
 	const isAnonymousAsker =
 		isAnonymousChat && isAskerUser && !isConsultantUser;
 	// The agency line, topic and team chat are for registered users only.

@@ -6,10 +6,6 @@ import {
 	getRecoveryRuntimeStatus,
 	setRecoveryRuntimeStatus
 } from '../services/recoveryReminderState';
-import {
-	AUTHORITIES,
-	hasUserAuthority
-} from '../globalState/helpers/stateHelpers';
 import type { UserDataInterface } from '../globalState/interfaces/UserDataInterface';
 import {
 	ACCOUNT_SETUP_STEPS,
@@ -19,9 +15,9 @@ import {
 /**
  * Set the signed-in account's chat recovery up once its client has synced.
  *
- * Two accounts are held back, because nothing may be derived from a credential that is not the
- * account holder's alone: an anonymous session has no durable identity, and an account that still
- * owes its own password signed in with the administrator's one-time password. In LOGIN_PASSWORD
+ * One account is held back, because nothing may be derived from a credential that is not the
+ * account holder's alone: an account that still owes its own password signed in with the
+ * administrator's one-time password. In LOGIN_PASSWORD
  * mode the recovery key would be sealed under that password and is never rotated afterwards, so it
  * is dropped instead and the next sign-in sets recovery up properly (#1481).
  *
@@ -39,12 +35,6 @@ export const useAuthenticatedChatRecovery = (
 	const recoveryClients = useRef(new WeakSet<object>());
 	const recoveryMode = userData?.chatRecoveryMode;
 	const recoveryRevision = userData?.chatRecoveryPolicyRevision;
-	const recoveryAnonymous =
-		!!userData &&
-		hasUserAuthority(
-			AUTHORITIES.ANONYMOUS_DEFAULT,
-			userData as UserDataInterface
-		);
 	const recoveryUserLoaded = !!userData;
 	/* Only the password step means the sign-in password is the administrator's. */
 	const adminPasswordPending =
@@ -59,7 +49,7 @@ export const useAuthenticatedChatRecovery = (
 			const userId = client?.getUserId();
 			if (!client || !userId || recoveryClients.current.has(client))
 				return;
-			if (recoveryAnonymous || adminPasswordPending) {
+			if (adminPasswordPending) {
 				clearLoginRecoveryPassword();
 				return;
 			}
@@ -102,7 +92,6 @@ export const useAuthenticatedChatRecovery = (
 	}, [
 		matrixClientService,
 		recoveryUserLoaded,
-		recoveryAnonymous,
 		adminPasswordPending,
 		recoveryMode,
 		recoveryRevision

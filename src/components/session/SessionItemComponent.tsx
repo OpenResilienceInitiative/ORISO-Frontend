@@ -1112,9 +1112,7 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 	);
 	const isAnnouncementViewerAsker =
 		hasUserAuthority(AUTHORITIES.ASKER_DEFAULT, userData) ||
-		hasUserAuthority(AUTHORITIES.ANONYMOUS_DEFAULT, userData) ||
-		(userData?.userRoles || []).includes('USER') ||
-		(userData?.userRoles || []).includes('ANONYMOUS');
+		(userData?.userRoles || []).includes('USER');
 	// Cleared once spoken, so a reader browsing the page later does not meet
 	// an old "new message" line.
 	useEffect(() => {
