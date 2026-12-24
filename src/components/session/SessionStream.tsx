@@ -105,6 +105,7 @@ import {
 	isUndecryptedRoomEvent,
 	matrixRoomHistoryKeyTransfer
 } from '../../services/matrixRoomHistoryKeyTransfer';
+import { DECRYPTION_GRACE_PERIOD_MS } from '../../utils/matrixDecryptionFailure';
 import {
 	NotificationsContext,
 	NotificationFeedItem
@@ -178,7 +179,6 @@ export const SessionStream = ({
 
 	// MATRIX MIGRATION: Track component mount/unmount
 	useEffect(() => {
-		// console.log('🔥 SessionStream MOUNTED');
 		return () => {
 			// console.log('🔥 SessionStream UNMOUNTED - Component is being destroyed!');
 		};
@@ -449,6 +449,25 @@ export const SessionStream = ({
 	const recoveryStatus = useRecoveryRuntimeStatus(
 		matrixClientService?.getClient()?.getUserId() ?? ''
 	);
+	// The room whose messages stayed unreadable. While a page loads, a message
+	// arrives or a new device gets its keys, they are locked for a moment and
+	// open by themselves; asking the counsellor would be wrong then (#2893).
+	const [lockedRoomId, setLockedRoomId] = useState<string | null>(null);
+	const isRecovering = recoveryStatus === 'pending';
+	useEffect(() => {
+		if (!unreadableRoomId) {
+			setLockedRoomId(null);
+			return;
+		}
+		// Only delays the card. One that already shows stays: a token refresh
+		// runs the recovery again and must not close a request being written.
+		if (isRecovering) return;
+		const timer = window.setTimeout(
+			() => setLockedRoomId(unreadableRoomId),
+			DECRYPTION_GRACE_PERIOD_MS
+		);
+		return () => window.clearTimeout(timer);
+	}, [unreadableRoomId, isRecovering]);
 	// The chat's typing rule, shared with the Activity Timeline preview (#1824).
 	const handleSessionTyping = useMatrixTyping(
 		isMatrixSession ? matrixRoomId : null
@@ -1612,7 +1631,7 @@ export const SessionStream = ({
 				})
 				.catch((e) => {
 					if (e.message !== FETCH_ERRORS.ABORT) {
-						// console.error('error fetchSessionMessages', e);
+						// Not logged: the view opens without messages.
 					}
 					// Still show UI even if messages fail to load
 					setLoading(false);
@@ -1658,7 +1677,7 @@ export const SessionStream = ({
 				setConsultantList(consultants);
 			})
 			.catch((error) => {
-				// console.log(error);
+				// Not reported: the failure is ignored here.
 			});
 	}, [
 		activeSession.item?.agencyId,
@@ -1666,13 +1685,6 @@ export const SessionStream = ({
 		setConsultantList,
 		userData
 	]);
-
-	// console.log('🔥 SessionStream RENDER:', {
-	// loading,
-	// hasMessages: !!messagesItem,
-	// messageCount: messagesItem?.messages?.length,
-	// activeSessionId: activeSession?.item?.id
-	// });
 
 	const caseHandoverTopicId =
 		(activeSession?.item?.topic as { id?: number })?.id ?? null;
@@ -1800,8 +1812,6 @@ export const SessionStream = ({
 		// console.log('🔥 SessionStream: Showing loading spinner');
 		return <Loading />;
 	}
-
-	// console.log('🔥 SessionStream: Rendering session content');
 
 	const handleOverlayAction = (buttonFunction: string) => {
 		if (buttonFunction === OVERLAY_FUNCTIONS.REDIRECT) {
@@ -2023,7 +2033,7 @@ export const SessionStream = ({
 								/>
 							)}
 						{(recoveryStatus === 'needs-recovery-key' ||
-							unreadableRoomId ===
+							lockedRoomId ===
 								resolvedChatSession.matrixRoomId) &&
 							hasUserAuthority(
 								AUTHORITIES.ASKER_DEFAULT,
@@ -2036,7 +2046,7 @@ export const SessionStream = ({
 									key={resolvedChatSession.matrixRoomId}
 									roomId={resolvedChatSession.matrixRoomId}
 									unreadable={
-										unreadableRoomId ===
+										lockedRoomId ===
 										resolvedChatSession.matrixRoomId
 									}
 								/>

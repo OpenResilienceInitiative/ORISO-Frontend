@@ -59,8 +59,16 @@ vi.mock('../overlay/Overlay', () => ({
 }));
 
 const preferenceApi = vi.hoisted(() => ({ get: vi.fn(), put: vi.fn() }));
+const ruleApi = vi.hoisted(() =>
+	vi.fn(async () => ({
+		sessionId: 73,
+		rule: 'ALWAYS_ASK',
+		someAccessWithoutAsking: false
+	}))
+);
 vi.mock('../../api/apiCaseHandover', async (original) => ({
 	...(await original<typeof import('../../api/apiCaseHandover')>()),
+	apiGetCaseHandoverConsentRule: ruleApi,
 	apiGetCaseHandoverConsentPreference: preferenceApi.get,
 	apiSaveCaseHandoverConsentPreference: preferenceApi.put
 }));
@@ -534,7 +542,7 @@ describe('initial acceptance is its own persisted chat event', () => {
 			acceptance: metadata
 		});
 	it.each([undefined, '', '   '])(
-		'uses neutral acceptance copy when description is absent or blank: %j',
+		'states the acceptance once, in the headline, whatever the description: %j',
 		(description) => {
 			renderErstantwortMessage(tenantWith(true), {
 				raw:
@@ -553,12 +561,15 @@ describe('initial acceptance is its own persisted chat event', () => {
 				account: { grantedAuthorities: [AUTHORITIES.ASKER_DEFAULT] }
 			});
 			expect(
-				screen.getByText('notifications.events.inquiryAccepted.text')
+				screen.getByText('caseHandover.accepted.title')
 			).toBeTruthy();
+			expect(
+				screen.queryByText('notifications.events.inquiryAccepted.text')
+			).toBeNull();
 			expect(screen.queryByText('caseHandover.accepted.copy')).toBeNull();
 		}
 	);
-	it('offers scoped settings inside the accepted message rather than the earlier enquiry greeting', async () => {
+	it('shows who can read the counselling inside the accepted message', async () => {
 		preferenceApi.get.mockReset().mockResolvedValue({
 			sessionId: 73,
 			alwaysAskBeforeAdditionalAccess: true
@@ -568,16 +579,14 @@ describe('initial acceptance is its own persisted chat event', () => {
 			session: { id: 73, status: 2 },
 			account: { grantedAuthorities: [AUTHORITIES.ASKER_DEFAULT] }
 		});
-		const action = screen.getByRole('button', {
-			name: 'caseHandover.consent.info.more'
-		});
+		const direct = await screen.findByRole('switch');
+		expect(direct.matches(':checked')).toBe(false);
 		expect(
-			action.closest('.messageItem__message--systemNotification')
+			direct.closest('.messageItem__message--systemNotification')
 		).toBeTruthy();
-		fireEvent.click(action);
-		expect((await screen.findByRole('switch')).matches(':checked')).toBe(
-			true
-		);
+		expect(
+			screen.getByText('caseHandover.acceptedAccess.alwaysAsk')
+		).toBeTruthy();
 		expect(preferenceApi.get).toHaveBeenCalledWith(73);
 		expect(
 			result.container.querySelectorAll(
@@ -600,12 +609,10 @@ describe('initial acceptance is its own persisted chat event', () => {
 			session: { id: 73, status: 2 },
 			account: { grantedAuthorities: [AUTHORITIES.ASKER_DEFAULT] }
 		});
-		expect(
-			screen.getByText('notifications.events.inquiryAccepted.text')
-		).toBeTruthy();
+		expect(screen.getByText('caseHandover.accepted.title')).toBeTruthy();
 		expect(screen.queryByText('Die Anfrage wurde angenommen.')).toBeNull();
 	});
-	it('opens the full three-column explanation, not the reduced dialog', async () => {
+	it('explains advice, cover and access behind "learn more"', async () => {
 		preferenceApi.get.mockReset().mockResolvedValue({
 			sessionId: 73,
 			alwaysAskBeforeAdditionalAccess: true
@@ -616,18 +623,16 @@ describe('initial acceptance is its own persisted chat event', () => {
 			account: { grantedAuthorities: [AUTHORITIES.ASKER_DEFAULT] }
 		});
 		fireEvent.click(
-			screen.getByRole('button', {
+			await screen.findByRole('button', {
 				name: 'caseHandover.consent.info.more'
 			})
 		);
-		await screen.findByRole('switch');
 		const dialog = screen.getByRole('dialog');
 		expect(
 			dialog.querySelectorAll(
 				'.caseHandoverConsentInfo__sections section'
 			)
-		).toHaveLength(3);
-		expect(dialog.querySelector('.caseHandoverConsentInfo')).toBeTruthy();
+		).toHaveLength(2);
 	});
 	it.each([
 		undefined,
@@ -686,7 +691,7 @@ describe('initial acceptance is its own persisted chat event', () => {
 	});
 });
 
-it('keeps initial acceptance in the real chronological message rail on remount, with one notice and no invented first-response action', () => {
+it('keeps initial acceptance in the real chronological message rail on remount, with one notice and no invented first-response action', async () => {
 	const diagnostics = vi.spyOn(console, 'error');
 	try {
 		const message = (id: string, time: number, body: string) =>
@@ -722,13 +727,14 @@ it('keeps initial acceptance in the real chronological message rail on remount, 
 				account: { grantedAuthorities: [AUTHORITIES.ASKER_DEFAULT] }
 			});
 		let result = setup();
-		const check = () => {
+		const check = async () => {
+			await screen.findByRole('button', {
+				name: 'caseHandover.consent.info.more'
+			});
 			const rows = [...result.container.querySelectorAll('.messageItem')];
 			expect(rows.map((row) => row.textContent)).toEqual([
 				expect.stringContaining('Original enquiry'),
-				expect.stringContaining(
-					'notifications.events.inquiryAccepted.text'
-				),
+				expect.stringContaining('caseHandover.accepted.title'),
 				expect.stringContaining('The later answer')
 			]);
 			expect(
@@ -742,10 +748,10 @@ it('keeps initial acceptance in the real chronological message rail on remount, 
 				)
 			).toHaveLength(1);
 		};
-		check();
+		await check();
 		result.unmount();
 		result = setup();
-		check();
+		await check();
 		expect(
 			result.container.querySelector('[topicicon], [topic], [variant]')
 		).toBeNull();
@@ -996,7 +1002,7 @@ describe('read-only preview keeps the cards readable, without their controls', (
 		expect(result.container.querySelector('[inert]')).toBeNull();
 	});
 
-	it('shows the acceptance notice text, but no settings button', () => {
+	it('shows who can read the counselling, but no settings controls', async () => {
 		const result = renderErstantwortMessage(tenantWith(true), {
 			previewMode: 'read',
 			account: { grantedAuthorities: [AUTHORITIES.ASKER_DEFAULT] },
@@ -1013,7 +1019,9 @@ describe('read-only preview keeps the cards readable, without their controls', (
 					}
 				})
 		});
-		expectReadable('notifications.events.inquiryAccepted.text');
+		await screen.findByText('caseHandover.acceptedAccess.alwaysAsk');
+		expectReadable('caseHandover.acceptedAccess.alwaysAsk');
+		expect(screen.queryByRole('switch')).toBeNull();
 		expect(
 			screen.queryByRole('button', {
 				name: 'caseHandover.consent.info.more'

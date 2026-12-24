@@ -14,11 +14,14 @@ import {
 import { createInstance } from 'i18next';
 import { I18nextProvider, initReactI18next } from 'react-i18next';
 import englishCatalogue from '../../../resources/i18n/en/common.json';
+import { UserDataContext } from '../../../globalState';
 import { MatrixClientContext } from '../../../globalState/context/MatrixClientContext';
 import { callManager } from '../../../services/CallManager';
 import { GroupCallWidget } from '../GroupCallWidget';
 import {
+	FAKE_CALL_ID,
 	FAKE_CALLER_USER_ID,
+	FAKE_ELEMENT_CALL_ROOM_ID,
 	FAKE_SIGNAL_ROOM_ID,
 	makeFakeMatrixClientService,
 	resetCallManager,
@@ -68,6 +71,44 @@ const renderIncoming = () =>
 			</MatrixClientContext.Provider>
 		</I18nextProvider>
 	);
+
+/** The caller's room profile holds their login, as Matrix registers it. */
+const renderRingingWithLogin = (authority: string, isGroup: boolean) => {
+	resetCallManager();
+	callManager.receiveCall(
+		FAKE_ELEMENT_CALL_ROOM_ID,
+		true,
+		FAKE_CALL_ID,
+		FAKE_CALLER_USER_ID,
+		isGroup,
+		FAKE_SIGNAL_ROOM_ID,
+		true
+	);
+	const service = makeFakeMatrixClientService('incoming');
+	const room = service.getClient()!.getRoom(FAKE_ELEMENT_CALL_ROOM_ID)!;
+	room.getMember = () =>
+		({ userId: FAKE_CALLER_USER_ID, rawDisplayName: 'Caller' }) as never;
+	return render(
+		<I18nextProvider i18n={testI18n}>
+			<UserDataContext.Provider
+				value={
+					{
+						userData: { grantedAuthorities: [authority] }
+					} as unknown as React.ContextType<typeof UserDataContext>
+				}
+			>
+				<MatrixClientContext.Provider
+					value={{
+						matrixClientService: service,
+						setMatrixClientService: () => {}
+					}}
+				>
+					<GroupCallWidget />
+				</MatrixClientContext.Provider>
+			</UserDataContext.Provider>
+		</I18nextProvider>
+	);
+};
 
 // #780: the incoming-call popup showed "G" and "Someone is calling…".
 describe('GroupCallWidget incoming call', () => {
@@ -122,5 +163,31 @@ describe('GroupCallWidget incoming call', () => {
 		expect(screen.getByText('Someone is calling…')).toBeTruthy();
 		expect(screen.queryByText('G')).toBeNull();
 		expect(screen.queryByText(/Bart Simpson/)).toBeNull();
+	});
+
+	// Dev, 23 Dec 2026: the login stood on the card for two seconds, until
+	// the conversation was loaded.
+	it.each([
+		['an advice seeker', 'AUTHORIZATION_USER_DEFAULT', false],
+		['a counsellor in a group', 'AUTHORIZATION_CONSULTANT_DEFAULT', true]
+	])(
+		'never shows %s the login of the calling counsellor',
+		(_viewer, authority, isGroup) => {
+			sessionRooms.byRoomIds.mockReturnValue(new Promise(() => {}));
+
+			renderRingingWithLogin(authority, isGroup);
+
+			expect(screen.getByText('Someone is calling…')).toBeTruthy();
+			expect(screen.queryByText(/caller/i)).toBeNull();
+		}
+	);
+
+	it('names a calling advice seeker by their User-ID before the conversation is loaded', () => {
+		sessionRooms.byRoomIds.mockReturnValue(new Promise(() => {}));
+
+		renderRingingWithLogin('AUTHORIZATION_CONSULTANT_DEFAULT', false);
+
+		expect(screen.getByText(/Caller/)).toBeTruthy();
+		expect(screen.queryByText('Someone is calling…')).toBeNull();
 	});
 });

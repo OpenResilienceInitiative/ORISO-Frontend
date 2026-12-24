@@ -484,6 +484,25 @@ describe('InviteLink asks who is live before anything is created', () => {
 		expect(assignInviteSessionDisplayName).not.toHaveBeenCalled();
 	});
 
+	it('withdraws a guest when their sign-in cannot be confirmed after redeem', async () => {
+		renderInvite();
+		await waitFor(() => expect(roomProps.current?.invite?.topicId).toBe(3));
+		vi.mocked(applyRedeemSessionCredentials).mockRejectedValueOnce(
+			new Error('unavailable')
+		);
+		await expect(
+			roomProps.current.invite.redeem('katze_sam_4821')
+		).rejects.toThrow();
+		expect(apiFinishAnonymousConversation).toHaveBeenCalledWith(
+			42,
+			expect.any(String)
+		);
+		expect(
+			localStorage.getItem('oriso.invite.session.token-123')
+		).toBeNull();
+		expect(redeemInviteLink).toHaveBeenCalledTimes(1);
+	});
+
 	it('keeps the room open when the rolled User-ID was taken meanwhile', async () => {
 		renderInvite();
 		await waitFor(() => expect(roomProps.current?.invite?.topicId).toBe(3));

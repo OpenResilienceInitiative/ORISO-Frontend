@@ -1,6 +1,7 @@
 import { reportComposerExpanded } from '../../utils/embeddedComposerFullscreen';
 import { useConversationFeatureSettings } from '../../hooks/useConversationFeatureSettings';
 import { getCounsellingDpaFailure } from '../../api/counsellingDpaFailure';
+import { reportCentreLegalBlock } from '../../utils/centreLegalBlockPopUp';
 import { resolveFeedbackMailIntent } from './feedbackMailIntent';
 import { markEnquiryFinalized } from '../../services/recoveryReminderState';
 import { markEnquirySentSinceSignIn } from '../../services/twoFactorRecommendationState';
@@ -269,6 +270,17 @@ const INFO_TYPES = {
 	DPA_RESTRICTED: 'DPA_RESTRICTED',
 	DPA_UNAVAILABLE: 'DPA_UNAVAILABLE',
 	VOICE_RECORDING_ERROR: 'VOICE_RECORDING_ERROR'
+};
+
+/** #3068 goes to the app's error pop-up and leaves the composer without a note. */
+const infoTypeOfDpaFailure = (
+	failure: NonNullable<ReturnType<typeof getCounsellingDpaFailure>>,
+	translate: (key: string) => string
+) => {
+	if (reportCentreLegalBlock(failure, translate)) return '';
+	return failure.retryable
+		? INFO_TYPES.DPA_UNAVAILABLE
+		: INFO_TYPES.DPA_RESTRICTED;
 };
 
 export interface MessageSubmitInterfaceComponentProps {
@@ -589,7 +601,6 @@ export const MessageSubmitInterfaceComponent = ({
 
 	// Debug logging
 	useEffect(() => {
-		// console.log('🔥 MessageSubmitInterface MOUNTED');
 		return () => {
 			// console.log('🔥 MessageSubmitInterface UNMOUNTED');
 		};
@@ -1690,9 +1701,7 @@ export const MessageSubmitInterfaceComponent = ({
 					const failure = getCounsellingDpaFailure(error);
 					setActiveInfo(
 						failure
-							? failure.retryable
-								? INFO_TYPES.DPA_UNAVAILABLE
-								: INFO_TYPES.DPA_RESTRICTED
+							? infoTypeOfDpaFailure(failure, translate)
 							: INFO_TYPES.MESSAGE_SEND_ERROR
 					);
 					apiPostError({
@@ -1722,7 +1731,8 @@ export const MessageSubmitInterfaceComponent = ({
 			userData?.userName,
 			reloadActiveSession,
 			resolvedChatSession.matrixRoomId,
-			setE2EEState
+			setE2EEState,
+			translate
 		]
 	);
 
@@ -2084,9 +2094,7 @@ export const MessageSubmitInterfaceComponent = ({
 						const dpaFailure = getCounsellingDpaFailure(error);
 						if (dpaFailure) {
 							setActiveInfo(
-								dpaFailure.retryable
-									? INFO_TYPES.DPA_UNAVAILABLE
-									: INFO_TYPES.DPA_RESTRICTED
+								infoTypeOfDpaFailure(dpaFailure, translate)
 							);
 							return;
 						}

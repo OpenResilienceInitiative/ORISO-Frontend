@@ -2792,6 +2792,13 @@
 		},
 		"bulkBar": {
 			"emptyHint": "Wähle mindestens einen Fall aus."
+		},
+		"acceptedAccess": {
+			"subtitle": "Wer deine Beratung lesen kann",
+			"askBeforeAccess": "Bevor eine weitere Fachkraft mitlesen darf, fragen wir dich um deine Zustimmung.",
+			"inform": "Weitere Fachkräfte deiner Beratungsstelle können Einsicht erhalten, ohne dich vorher zu fragen.",
+			"alwaysAsk": "Du wirst jetzt immer vorher gefragt",
+			"team": "Du wirst im Team beraten: Die Fachkräfte im Team deiner Beratungsstelle können deine Beratung lesen."
 		}
 	},
 	"supervisorDialog": {
@@ -3488,7 +3495,7 @@
 			},
 			"access": {
 				"headline": "Dein Name für heute.",
-				"subline": "Anonym, ohne Konto. Wähle eine User-ID — oder würfle neue.",
+				"subline": "Anonym, mit einem zufälligen Namen. Wähle eine User-ID — oder würfle neue.",
 				"temporary": "Dieser Zugang gilt nur für dieses Gespräch. Danach löschen wir ihn — samt aller Nachrichten, spätestens nach 48 Stunden. Bleib in diesem Fenster, bis du dran bist.",
 				"nameRequired": "Bitte gib einen Namen ein."
 			},
@@ -3586,6 +3593,15 @@
 		}
 	},
 	"counselling": {
+		"legalTexts": {
+			"blocked": {
+				"text": "Diese Beratungsstelle ist wegen einer Umstellung bei Recht und Datenschutz vorübergehend gesperrt. Sie nimmt erst wieder neue Anfragen an, wenn sie ihre eigenen Rechtstexte veröffentlicht hat. Bitte wähle eine andere Beratungsstelle oder versuche es später erneut. Bereits begonnene Beratungen laufen weiter."
+			},
+			"counsellor": {
+				"title": "Deine Beratungsstelle ist für neue Anfragen gesperrt",
+				"text": "Wegen einer Umstellung bei Recht und Datenschutz gesperrt: {{centres}}. Ratsuchende sehen die Beratungsstelle erst wieder, wenn Datenschutzerklärung, Impressum und Einwilligungstext der Beratungsstelle veröffentlicht sind. Bitte wende dich an deine Administration. Bereits begonnene Beratungen laufen weiter."
+			}
+		},
 		"dpa": {
 			"restricted": {
 				"text": "Die Beratungsorganisation muss die aktuelle Auftragsverarbeitungsvereinbarung bestätigen. Bitte wende Dich an Deine Beratungsstelle. Bereits begonnene Beratungen laufen weiter."
@@ -3647,7 +3663,7 @@
 			"sameTopicInfo": "Zum gleichen Thema ist immer nur eine Beratung gleichzeitig vorgesehen. Startest du eine Beratung zu einem Thema, das du schon besprichst, wird deine bisherige Berater:in informiert, sobald die neue Beratung angenommen ist. Eine der beiden Beratungen wird dann beendet."
 		},
 		"card": {
-			"convertFirstHint": "Damit du dein Gespräch behältst, legst du zuerst ein Konto an. Danach wählst du die Beratungsstelle."
+			"convertFirstHint": "Für die weitere Beratung legst du zuerst ein Konto an. Danach wählst du die Beratungsstelle."
 		}
 	},
 	"calls": {

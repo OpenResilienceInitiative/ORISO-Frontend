@@ -16,6 +16,7 @@ import {
 	describe,
 	expect,
 	it,
+	onTestFinished,
 	vi
 } from 'vite-plus/test';
 
@@ -127,8 +128,12 @@ vi.mock('../app/registrationLoader/HandoverGateButton', () => ({
 vi.mock('../sessionHeader/SessionHeaderComponent', () => ({
 	SessionHeaderComponent: () => null
 }));
+const authorContent = vi.hoisted(() => ({ hintMessage: '' }));
 vi.mock('./useGroupChatAuthorContent', () => ({
-	useGroupChatAuthorContent: () => ({ hintMessage: '', rules: [] })
+	useGroupChatAuthorContent: () => ({
+		hintMessage: authorContent.hintMessage,
+		rules: []
+	})
 }));
 vi.mock('./WaitingAreaRules', () => ({ WaitingAreaRules: () => null }));
 vi.mock('./waitingClock/WaitingAreaCountdown', () => ({
@@ -1013,6 +1018,46 @@ describe('JoinGroupChatView — the embedded room hands its join request back', 
 		expect((await screen.findByRole('dialog')).textContent).toBe(
 			'groupChat.joinError.noAccess'
 		);
+	});
+
+	it('shows markup in the welcome text of a team chat as plain text', () => {
+		onTestFinished(() => {
+			authorContent.hintMessage = '';
+		});
+		authorContent.hintMessage = 'Welcome <b>team</b>';
+		render(
+			<UserDataContext.Provider
+				value={
+					{
+						userData: {
+							userName: 'counsellor',
+							grantedAuthorities: [
+								'AUTHORIZATION_CREATE_NEW_CHAT'
+							]
+						}
+					} as never
+				}
+			>
+				<ActiveSessionContext.Provider
+					value={
+						{
+							activeSession: {
+								item: {
+									id: 15,
+									active: true,
+									consultingType: 1
+								}
+							},
+							reloadActiveSession
+						} as never
+					}
+				>
+					<JoinGroupChatView />
+				</ActiveSessionContext.Provider>
+			</UserDataContext.Provider>
+		);
+		expect(screen.getByText('Welcome <b>team</b>')).toBeTruthy();
+		expect(document.querySelector('b')).toBeNull();
 	});
 
 	it('tells it the person stays when a banned person presses join', () => {

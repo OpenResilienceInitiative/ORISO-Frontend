@@ -12,7 +12,6 @@ import {
 	SingleComponentType,
 	TabGroups
 } from '../../utils/tabsHelper';
-// import { MagicLinksLoginFeature } from './MagicLinksLoginFeature';
 import { NotificationsCard } from './NotificationsCard';
 import { EmailNotification } from './EmailNotifications';
 import { NotificationSettingsPanel } from './NotificationSettings';

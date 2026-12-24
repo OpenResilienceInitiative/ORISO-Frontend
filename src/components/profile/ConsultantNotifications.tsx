@@ -36,7 +36,7 @@ export const ConsultantNotifications = ({
 		})
 			.then(reloadUserData)
 			.catch((error) => {
-				/* console.log(error); */
+				// Not reported: the failure is ignored here.
 			});
 	};
 

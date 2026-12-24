@@ -151,7 +151,10 @@ import {
 } from '../threadPennants/ThreadPennants';
 import { useCaseHandoverOfferIndicator } from '../caseHandover/useCaseHandoverOfferIndicator';
 import { isPracticeId, isPracticeRoomId } from '../../practice/practiceIds';
-import { resolveAssignedConsultantLabel } from '../session/assignedConsultantLabel';
+import {
+	publishableCounsellorTitle,
+	resolveAssignedConsultantLabel
+} from '../session/assignedConsultantLabel';
 import { AddonSessionActions } from '../../addons/AddonSessionActions';
 export interface SessionHeaderProps {
 	consultantAbsent?: SessionConsultantInterface;
@@ -486,7 +489,6 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 			});
 			return data;
 		} catch (error) {
-			// console.error('Failed to load supervisors:', error);
 			if (
 				requestId === supervisorRequestIdRef.current &&
 				activeSupervisorSessionIdRef.current === sessionId
@@ -699,9 +701,7 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 			: undefined;
 	const isAskerUser =
 		hasUserAuthority(AUTHORITIES.ASKER_DEFAULT, userData) ||
-		hasUserAuthority(AUTHORITIES.ANONYMOUS_DEFAULT, userData) ||
-		(userData?.userRoles || []).includes('USER') ||
-		(userData?.userRoles || []).includes('ANONYMOUS');
+		(userData?.userRoles || []).includes('USER');
 	const isAnonymousAsker =
 		isAnonymousChat && isAskerUser && !isConsultantUser;
 	// The agency line, topic and team chat are for registered users only.
@@ -760,14 +760,16 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 			? (activeSession.item?.id ?? null)
 			: null;
 	const runningLiveChatName = liveChatGuestName(activeSession.user);
+	const runningLiveChatRoomId = activeSession.item?.matrixRoomId;
 	useEffect(() => {
 		if (runningLiveChatId === null) return undefined;
 		enterRunningLiveChat({
 			sessionId: runningLiveChatId,
-			name: runningLiveChatName
+			name: runningLiveChatName,
+			roomId: runningLiveChatRoomId
 		});
 		return () => leaveRunningLiveChat(runningLiveChatId);
-	}, [runningLiveChatId, runningLiveChatName]);
+	}, [runningLiveChatId, runningLiveChatName, runningLiveChatRoomId]);
 	// Ended by the guest while open: leaving it afterwards asks nothing.
 	const openSessionId = activeSession.item?.id;
 	const openSessionFinished =
@@ -778,6 +780,32 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 		}
 	}, [openSessionFinished, openSessionId]);
 
+	/* The guest's own name, for their place among the room's participants. */
+	const ownGuestName = (() => {
+		if (!isAnonymousAsker) return null;
+		const sessionAlias = resolveAssignedAskerDisplayName(
+			activeSession.user
+		);
+		if (sessionAlias) return sessionAlias;
+		let storedPseudonym: string | null = null;
+		try {
+			storedPseudonym =
+				sessionStorage.getItem(
+					`anonymous-pseudonym-name-${activeSession.item.id}`
+				) || null;
+		} catch {
+			storedPseudonym = null;
+		}
+		return (
+			resolveAssignedAskerDisplayName({
+				displayName: storedPseudonym || undefined
+			}) ||
+			resolvePersonName({
+				username: activeSession.user?.username || userData?.userName
+			})
+		);
+	})();
+
 	const headerContactName = (() => {
 		/* ORISO-UserService#1486: the guest's temporary account is gone. */
 		if (
@@ -787,35 +815,14 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 		) {
 			return translate('temporaryAccount.deletedGuest');
 		}
+		// #3107: like every advice seeker, the guest reads who they talk to.
 		if (isAnonymousAsker) {
-			const sessionAlias = resolveAssignedAskerDisplayName(
-				activeSession.user
-			);
-			if (sessionAlias) return sessionAlias;
-			let storedPseudonym: string | null = null;
-			try {
-				storedPseudonym =
-					sessionStorage.getItem(
-						`anonymous-pseudonym-name-${activeSession.item.id}`
-					) || null;
-			} catch {
-				storedPseudonym = null;
-			}
-			const cachedAlias = resolveAssignedAskerDisplayName({
-				displayName: storedPseudonym || undefined
-			});
-			if (cachedAlias) return cachedAlias;
-			const ownPseudonym = resolvePersonName({
-				username: activeSession.user?.username || userData?.userName
-			});
-			if (ownPseudonym) {
-				return ownPseudonym;
-			}
-			const consultantName = resolvePersonName(activeSession.consultant);
-			if (consultantName) {
-				return consultantName;
-			}
-			return null;
+			return activeSession.consultant
+				? publishableCounsellorTitle(
+						activeSession.consultant,
+						translate
+					)
+				: null;
 		}
 
 		if (isConsultantUser && isAnonymousChat) {
@@ -891,7 +898,9 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 					askerMatrixUserId,
 					askerDisplayName: isRegisteredAskerSession
 						? undefined
-						: headerContactName,
+						: isAnonymousAsker
+							? ownGuestName
+							: headerContactName,
 					// The advice seeker's own session can lack `user`; their
 					// own username names their animal then (#2346).
 					askerUsername:
@@ -943,6 +952,8 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 		activeSession.rid,
 		askerMatrixUserId,
 		headerContactName,
+		isAnonymousAsker,
+		ownGuestName,
 		activeSession.user?.username,
 		isAskerUser,
 		userData?.userName,
@@ -972,7 +983,10 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 						: contact?.username
 				],
 				consultant: activeSession.consultant,
-				consultantDisplayName: assignedConsultantLabel ?? undefined,
+				consultantDisplayName:
+					(isAnonymousAsker
+						? headerContactName
+						: assignedConsultantLabel) ?? undefined,
 				consultantMatrixUserId:
 					activeSession.item?.consultantMatrixUserId,
 				self: {
@@ -989,6 +1003,8 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 			activeSession.isGroup,
 			activeSession.consultant,
 			assignedConsultantLabel,
+			headerContactName,
+			isAnonymousAsker,
 			activeSession.item?.consultantMatrixUserId,
 			supervisionMarker,
 			supervisors,
@@ -1041,9 +1057,10 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 	// Without Matrix members (enquiry, offline) the header still shows the
 	// contact: the asker as animal, a counsellor as their chosen avatar when
 	// they picked one (#1047), otherwise the same animal as before.
-	const avatarContact = isRegisteredAskerSession
-		? activeSession.consultant
-		: contact;
+	const avatarContact =
+		isRegisteredAskerSession || isAnonymousAsker
+			? activeSession.consultant
+			: contact;
 	const headerParticipants: StackParticipant[] =
 		visibleRoomParticipants.length > 0
 			? visibleRoomParticipants

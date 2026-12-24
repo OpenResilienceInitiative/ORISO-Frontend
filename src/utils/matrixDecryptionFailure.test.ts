@@ -1,9 +1,12 @@
+import { MatrixEvent, type Room } from 'matrix-js-sdk';
 import { describe, expect, it } from 'vite-plus/test';
 import {
+	failedSessionKeys,
 	getUndecryptedReason,
 	isDecryptionPending,
 	isMissingKeyDecryptionFailure,
-	isSettledDecryptionFailure
+	isSettledDecryptionFailure,
+	isUndecryptedRoomEvent
 } from './matrixDecryptionFailure';
 
 const failedEvent = (reason: string | null) => ({
@@ -112,5 +115,73 @@ describe('settled decryption failures (#2858)', () => {
 				getContent: () => ({ msgtype: 'm.bad.encrypted' })
 			})
 		).toBe(true);
+	});
+});
+
+describe('deleted messages (#3041)', () => {
+	const encryptedMessage = (id: string) =>
+		new MatrixEvent({
+			event_id: id,
+			room_id: '!room:example.org',
+			sender: '@anna:example.org',
+			type: 'm.room.encrypted',
+			origin_server_ts: 1,
+			content: {
+				algorithm: 'm.megolm.v1.aes-sha2',
+				ciphertext: 'sealed',
+				session_id: `session-of-${id}`
+			}
+		});
+	const decrypt = (event: MatrixEvent, readable: boolean) =>
+		event.attemptDecryption({
+			decryptEvent: async () => {
+				if (!readable) throw new Error('missing room key');
+				return {
+					clearEvent: {
+						type: 'm.room.message',
+						content: { msgtype: 'm.text', body: 'Hello' }
+					}
+				};
+			}
+		} as unknown as Parameters<MatrixEvent['attemptDecryption']>[0]);
+	const remove = (event: MatrixEvent) =>
+		event.makeRedacted(
+			new MatrixEvent({
+				event_id: '$redaction',
+				sender: '@anna:example.org',
+				type: 'm.room.redaction',
+				content: {}
+			}),
+			{} as Room
+		);
+
+	it.each([
+		['a readable message', true],
+		['a message this device could not read', false]
+	])('has nothing to unlock once %s is deleted', async (_label, readable) => {
+		const event = encryptedMessage('$deleted');
+		await decrypt(event, readable);
+		expect(isUndecryptedRoomEvent(event)).toBe(!readable);
+
+		remove(event);
+
+		// The SDK drops the clear content and falls back to the sealed type.
+		expect(event.getType()).toBe('m.room.encrypted');
+		expect(event.getClearContent()).toBeNull();
+		expect(isUndecryptedRoomEvent(event)).toBe(false);
+		expect(getUndecryptedReason(event)).toBeNull();
+		expect(isSettledDecryptionFailure(event)).toBe(false);
+	});
+
+	it('asks for the key of the unreadable message only, not of the deleted one', async () => {
+		const deleted = encryptedMessage('$deleted');
+		await decrypt(deleted, true);
+		remove(deleted);
+		const unreadable = encryptedMessage('$unreadable');
+		await decrypt(unreadable, false);
+
+		expect(failedSessionKeys([deleted, unreadable])).toEqual([
+			'session:session-of-$unreadable'
+		]);
 	});
 });
