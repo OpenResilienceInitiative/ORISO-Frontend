@@ -568,7 +568,7 @@ $cal-off-hatch: repeating-linear-gradient(
 		// The red "soon" fill below sets its own ink, so it is left out; so
 		// is a list row, a card on the dark surface with its own ink.
 		html[data-oriso-personal-scheme='dark']
-			&:not(.calEntry--soon):not(.calEntry--listRow) {
+			&:not(.calEntry--soon, .calEntry--listRow) {
 			--cal-kind: var(--m3-on-primary-fixed-variant, #930008);
 
 			color: var(--m3-on-primary-fixed, #410001) !important;
@@ -1614,13 +1614,19 @@ $cal-page-gap: 12px;
 			background: var(--m3-primary-hover, #820006);
 		}
 
+		// The time a step quieter than the name, in the fill's own ink, so
+		// it stays readable when dark mode turns the fill light (FE#2926).
 		.calendarSide__rowTime {
-			color: #ffe2de;
+			color: color-mix(
+				in srgb,
+				var(--m3-on-primary, #ffffff) 88%,
+				var(--m3-primary, #a5000a)
+			);
 		}
 
 		.calendarSide__kdot {
 			background: rgba(255, 255, 255, 0.18);
-			color: #ffffff;
+			color: var(--m3-on-primary, #ffffff);
 		}
 
 		.calendarSide__leadKind {
@@ -1677,7 +1683,7 @@ $cal-page-gap: 12px;
 	height: 17px;
 	border-radius: 50%;
 	background: var(--m3-surface-container-lowest, #ffffff);
-	box-shadow: 0 0 0 1.5px #f4f2f2;
+	box-shadow: 0 0 0 1.5px var(--oriso-row-surface, #f4f2f2);
 	color: var(--cal-kind);
 
 	svg {
@@ -2203,6 +2209,7 @@ $cal-page-gap: 12px;
 	margin-right: 6px;
 	padding: 2px 2px 2px 2px;
 	border-radius: 999px;
+
 	// The accent of one's own appointments, not light blue (Frank,
 	// 2026-11-30): `primary-fixed` with its own ink, in every scheme.
 	background: var(--m3-primary-fixed, #ffdad5);
@@ -2293,20 +2300,6 @@ $cal-page-gap: 12px;
 	}
 }
 
-// The top row: "Termin | Sperrzeit" and, for a Termin, "Ratsuchende
-// Person | Kolleg:in" on one line (FE#2305, Frank: "alles in eine Linie").
-.calendarNewEntry__head {
-	display: flex;
-	flex-wrap: wrap;
-	align-items: center;
-	justify-content: space-between;
-	gap: 12px 32px;
-}
-
-.calendarDialog__with .calendarNewEntry__tab {
-	white-space: nowrap;
-}
-
 .calendarQuick__freeHead {
 	display: flex;
 	align-items: center;
@@ -2328,6 +2321,7 @@ $cal-page-gap: 12px;
 	align-items: center;
 	gap: 6px;
 	padding: 4px 11px;
+
 	// #2597 (Frank, 2026-11-30): the accent of one's own appointments
 	// instead of light blue. The `-fixed` pair keeps its contrast in every
 	// scheme, so dark needs no override. No line: quiet, as Frank asked.
@@ -2444,13 +2438,19 @@ $cal-page-gap: 12px;
 
 // --- Stage: header, toolbar, people bar, grid ---
 
-// The stage card's light pink edge (prototype v17 `--stage-border`); no
-// M3 token has this tone.
-$cal-stage-border: #f3d9d5;
+// The stage card's light pink edge (prototype v17 `--stage-border`): the
+// soft outline role the other cards use, neutral in dark mode (FE#2926).
+$cal-stage-border: var(--oriso-outline-soft, var(--m3-primary-fixed, #ffdad5));
 
-// The dark grey of "+ Neu" (prototype v17 `.addpill`).
-$cal-new-pill: #5f6365;
-$cal-new-pill-hover: #4b4f51;
+// The dark grey of "+ Neu" (prototype v17 `.addpill`): the secondary
+// container with its ink; hover adds the M3 8 % state layer (FE#2926).
+$cal-new-pill: var(--m3-secondary-container, #646d78);
+$cal-new-pill-ink: var(--m3-on-secondary-container, #e7effc);
+$cal-new-pill-hover: color-mix(
+	in srgb,
+	#{$cal-new-pill-ink} 8%,
+	#{$cal-new-pill}
+);
 
 .calendarStage {
 	// Anchors the grip's ring overlay (`resize-ring`).
@@ -2523,7 +2523,7 @@ $cal-new-pill-hover: #4b4f51;
 	border: none;
 	border-radius: 999px;
 	background: $cal-new-pill;
-	color: #ffffff;
+	color: $cal-new-pill-ink;
 	font: inherit;
 	font-weight: 600;
 	cursor: pointer;
@@ -3992,27 +3992,54 @@ $cal-new-pill-hover: #4b4f51;
 	gap: 16px;
 }
 
-.calendarNewEntry__tabs {
-	display: inline-flex;
-	align-self: flex-start;
-	gap: 2px;
-	max-width: 100%;
-	box-sizing: border-box;
+.calendarNewEntry__head {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: 6px;
+	.calendarDialog__label:not(:first-child) {
+		margin-top: 8px;
+	}
+}
+.calendarNewEntry__circle {
+	text-align: center;
+	color: var(--m3-on-surface-variant, #444748);
+}
+.calendarNewEntry :is(.invitationDialog__month, .calendarDialog__month) {
+	--calendar-embedded-width: 100%;
+	min-width: 0;
 
-	// Four tabs on a 390 px phone (FE#2494 *2b): words stay whole, the
-	// row scrolls sideways if it must.
-	overflow-x: auto;
-	scrollbar-width: none;
+	@include breakpoint($fromMedium) {
+		width: 304px;
+	}
+}
+
+.calendarNewEntry__tabs {
+	display: flex;
+	width: 100%;
+	gap: 2px;
+	box-sizing: border-box;
 	padding: 4px;
-	border-radius: 999px;
+	border-radius: 24px;
 	background: var(--m3-surface-container, #f0edee);
+
+	&:has(> :nth-child(4)) {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+
+		@include breakpoint($fromMedium) {
+			display: flex;
+		}
+	}
 }
 
 .calendarNewEntry__tab {
-	flex: none;
-	height: 36px;
-	padding: 0 12px;
-	white-space: nowrap;
+	flex: 1 1 auto;
+	min-width: 0;
+	min-height: 40px;
+	padding: 6px 8px;
+	white-space: normal;
+	hyphens: auto;
+	overflow-wrap: anywhere;
 	border: 0;
 	border-radius: 999px;
 	background: transparent;
@@ -4528,6 +4555,7 @@ $cal-new-pill-hover: #4b4f51;
 		.calendarPage__beside:not(:empty)
 	) {
 	overflow: auto;
+
 	// FE#2927: here the page itself scrolls (the asker's booking panel
 	// below the card), so its foot keeps the floating bar's clearance.
 	padding-block-end: var(--oriso-mobile-nav-clearance, 0px);
@@ -5170,6 +5198,7 @@ $cal-new-pill-hover: #4b4f51;
 	flex-wrap: wrap;
 	align-items: center;
 	gap: 2px 8px;
+
 	@include calendar-list-card(var(--m3-outline-variant, #d8c2bf));
 
 	width: calc(100% - 16px);

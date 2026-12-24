@@ -45,7 +45,6 @@ class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState> {
 				parseInt(process.env.REACT_APP_DISABLE_ERROR_BOUNDARY) === 1) ||
 			(localStorage.getItem(STORAGE_KEY_ERROR_BOUNDARY) ?? '1') === '0'
 		) {
-			// console.error('ErrorBoundary disabled!');
 			return;
 		}
 

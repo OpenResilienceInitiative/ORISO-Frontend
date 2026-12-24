@@ -27,6 +27,7 @@ import {
 
 import { OrisoWidgetDriver } from './OrisoWidgetDriver';
 import { callBrandParams } from './callBrand';
+import { reportCallError } from './callErrorReport';
 import { callLockName, holdCallLock } from './callTabLock';
 import {
 	ALLOWED_RECEIVE_ROOM_EVENT_TYPES,
@@ -965,6 +966,19 @@ export const useElementCallWidget = (
 			};
 			api.on('action:im.vector.hangup', handleClose);
 			api.on('action:io.element.close', handleClose);
+
+			// The call ended on its error page. Report code and category so
+			// a call that could not connect reaches SigNoz
+			// (ORISO-Frontend#2926); the page stays until the person
+			// closes it, which arrives as `io.element.close`.
+			api.on(
+				'action:org.oriso.call.error',
+				(event: CustomEvent<IWidgetApiRequest>) => {
+					event.preventDefault();
+					api.transport.reply(event.detail, {});
+					reportCallError(event.detail.data);
+				}
+			);
 
 			api.on(
 				'action:io.element.device_mute',

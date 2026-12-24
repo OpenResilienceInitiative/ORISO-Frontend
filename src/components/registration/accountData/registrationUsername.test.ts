@@ -118,6 +118,53 @@ describe('toRegistrationUsername', () => {
 	});
 });
 
+describe('Cyrillic given names (#1849, Frank 14 Dec)', () => {
+	it('spells a Cyrillic given name in Latin letters in the User-ID', () => {
+		const zhenya = identity({
+			displayName: 'Нежная Ласточка Женя',
+			avatar: {
+				file: 'swallow.svg',
+				bg: '#FFB3BA',
+				iconColor: '#1a1a1a'
+			},
+			animalLabel: 'Ласточка',
+			name: 'Женя'
+		});
+		expect(toRegistrationUsername(zhenya)).toMatch(
+			/^swallow_zhenya_\d{4}$/
+		);
+		expect(toRegistrationUsername({ ...zhenya, name: 'Валя' })).toMatch(
+			/^swallow_valya_\d{4}$/
+		);
+	});
+
+	it('keeps the Cyrillic display name for the optional name field', () => {
+		const zhenya = identity({
+			displayName: 'Нежная Ласточка Женя',
+			animalLabel: 'Ласточка',
+			name: 'Женя'
+		});
+		toRegistrationUsername(zhenya);
+		expect(zhenya.displayName).toBe('Нежная Ласточка Женя');
+	});
+
+	it('puts every given name of every language into the User-ID', () => {
+		const missing = Object.entries(LANGUAGE_DATA).flatMap(([lang, data]) =>
+			data.names
+				.filter(
+					(name) =>
+						!/^katze_[a-z0-9_]+_\d{4}$/.test(
+							toRegistrationUsername(
+								identity({ animalLabel: 'Katze', name })
+							)
+						)
+				)
+				.map((name) => `${lang}:${name}`)
+		);
+		expect(missing).toEqual([]);
+	});
+});
+
 describe('every name type has its icon (#1849)', () => {
 	// The username is the one name of an advice seeker, and every surface
 	// reads the animal back from it (ADR "One name for the advice seeker").

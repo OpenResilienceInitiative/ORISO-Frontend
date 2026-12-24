@@ -32,6 +32,7 @@ import {
 	Capability,
 	type IOpenIDCredentials,
 	type IOpenIDUpdate,
+	type IWidgetApiErrorResponseDataDetails,
 	IRoomEvent,
 	ISendDelayedEventDetails,
 	ISendEventDetails,
@@ -40,7 +41,12 @@ import {
 	SimpleObservable,
 	WidgetDriver
 } from 'matrix-widget-api';
-import { EventTimeline, MatrixClient, MatrixEvent } from 'matrix-js-sdk';
+import {
+	EventTimeline,
+	MatrixClient,
+	MatrixError,
+	MatrixEvent
+} from 'matrix-js-sdk';
 import type { SendToDeviceContentMap } from 'matrix-js-sdk/lib/client';
 import type { ToDeviceBatch } from 'matrix-js-sdk/lib/models/ToDeviceMessage';
 
@@ -112,6 +118,21 @@ export class OrisoWidgetDriver extends WidgetDriver {
 		}
 		this.client = client;
 		return true;
+	}
+
+	/**
+	 * Hands a Matrix error on with its type. Without it the widget reads only
+	 * "Error updating delayed event" and takes a 404 (the server already sent
+	 * our leave) or a 429 for a network error: it retries ten times in about a
+	 * second, then ends the call with "Connection lost". With the type it
+	 * schedules a new delayed event, or waits as long as the server asks.
+	 */
+	public processError(
+		error: Error
+	): IWidgetApiErrorResponseDataDetails | undefined {
+		return error instanceof MatrixError
+			? { matrix_api_error: error.asWidgetApiErrorData() }
+			: undefined;
 	}
 
 	private assertRoom(roomId?: string | null): string {

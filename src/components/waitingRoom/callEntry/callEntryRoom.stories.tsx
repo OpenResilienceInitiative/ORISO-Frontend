@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { Box } from '@mui/material';
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
+import { parse, renderedContrast } from '../../call/__storybook__/legibleText';
 import { Stage } from '../../stage/stage';
 import { GlobalComponentContext } from '../../../globalState/provider/GlobalComponentContext';
 import { AgencySpecificContext } from '../../../globalState';
@@ -129,9 +130,14 @@ const expectProgress = async (canvasElement: HTMLElement, fill: number) =>
 /** A retry is clickable, but its bar stays empty: nothing has been checked. */
 const expectRetryNotProgress = async (canvasElement: HTMLElement) => {
 	const button = gate(canvasElement);
+	expect(button).toHaveAttribute('data-cy-state', 'retry');
+	await expect(
+		button.querySelector('[data-cy="handover-gate-track"]')
+	).toBeNull();
 	expect(button).toBeEnabled();
-	const fill = button.querySelector<HTMLElement>('[aria-hidden]')!;
-	expect(parseFloat(getComputedStyle(fill).width)).toBe(0);
+	expect(
+		button.parentElement!.querySelector('progress, [role=progressbar]')
+	).toBeNull();
 };
 
 /* ---------- Video ---------- */
@@ -526,6 +532,32 @@ export const VideoGuestPhoneEnglish: Story = {
 		await expect(preview.bottom).toBeLessThanOrEqual(
 			gate(canvasElement).getBoundingClientRect().top
 		);
+	}
+};
+
+export const SuggestAllContrast: Story = {
+	name: 'Video · Alle 3 · contrast during attention',
+	args: {
+		...base,
+		initialUsername: '',
+		modality: 'video',
+		initialMicHeard: true,
+		micLevel: 0.3
+	},
+	play: async ({ canvasElement, canvas }) => {
+		const all = await canvas.findByRole('button', { name: 'Alle 3' });
+		await userEvent.click(gate(canvasElement));
+		await expect(all).toHaveAttribute('data-attention', 'true');
+		await waitFor(() => {
+			const style = getComputedStyle(
+				all.querySelector('.registration-suggest-icon')!
+			);
+			expect(style.maskImage).not.toBe('none');
+			expect(style.backgroundColor).toBe(getComputedStyle(all).color);
+			expect(
+				renderedContrast(all, parse(style.backgroundColor)!)
+			).toBeGreaterThanOrEqual(3);
+		});
 	}
 };
 
@@ -1326,5 +1358,44 @@ export const LiveRetryAfterDenied: Story = {
 		await userEvent.click(gate(canvasElement));
 		await expect(await canvas.findByTestId('voice-check')).toBeVisible();
 		await expectWaitingRoomLayout(canvasElement);
+	}
+};
+
+export const AudioGateHint: Story = {
+	name: 'Audio · Mikrofonhinweis beim Beitritt',
+	globals: phone390Globals,
+	args: {
+		...base,
+		modality: 'audio',
+		signedIn: true,
+		micLevel: 0,
+		onJoin: fn(),
+		closing: null
+	},
+	play: async ({ canvasElement, args }) => {
+		const button = gate(canvasElement);
+		expect(button).toHaveAttribute('aria-disabled', 'true');
+		button.focus();
+		await userEvent.keyboard('{Enter}');
+		expect(
+			await within(button).findByText('Bitte sagen Sie kurz etwas.')
+		).toBeVisible();
+		expect(button).toHaveTextContent('Fast geschafft!');
+		expect(args.onJoin).not.toHaveBeenCalled();
+	}
+};
+export const AudioGateContinue: Story = {
+	...AudioGateHint,
+	name: 'Audio · mit ausgeschaltetem Mikrofon fortfahren',
+	play: async (context) => {
+		await AudioGateHint.play!(context);
+		const { canvasElement, canvas, args } = context;
+		const button = gate(canvasElement);
+		await userEvent.click(canvas.getByTestId('toggle-mic'));
+		await waitFor(() =>
+			expect(button).toHaveAttribute('data-cy-state', 'ready')
+		);
+		expect(button).not.toHaveTextContent('Fast geschafft!');
+		expect(args.onJoin).not.toHaveBeenCalled();
 	}
 };

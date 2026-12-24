@@ -1,28 +1,35 @@
-import { setTokens } from '../auth/auth';
+import { signInGrant } from '../auth/signInGrant';
 import { generateCsrfToken } from '../../utils/generateCsrfToken';
 import { RedeemInviteLinkSessionResponse } from '../../api/apiRedeemInviteLink';
 import { apiPutSessionData } from '../../api/apiPutSessionData';
+import { markDeviceSchemeLoad } from '../registration/postRegistrationLoad';
+
+const inviteSessionPath = (sessionId: number | string) =>
+	`/sessions/user/view/session/${sessionId}`;
 
 export const buildInviteSessionAppUrl = (sessionId: number | string): string =>
-	`${window.location.origin}/sessions/user/view/session/${sessionId}`;
+	`${window.location.origin}${inviteSessionPath(sessionId)}`;
 
 /** Apply the identity credentials returned by the invite redeem endpoint. */
-export const applyRedeemSessionCredentials = (
-	data: RedeemInviteLinkSessionResponse
-): void => {
-	setTokens(
-		data.accessToken,
-		data.expiresIn,
-		data.refreshToken,
-		data.refreshExpiresIn
-	);
+export const applyRedeemSessionCredentials = async (
+	data: RedeemInviteLinkSessionResponse,
+	grant = signInGrant(() => true)
+): Promise<void> => {
+	const installed = await grant.accept({
+		access_token: data.accessToken,
+		expires_in: data.expiresIn,
+		refresh_token: data.refreshToken,
+		refresh_expires_in: data.refreshExpiresIn
+	});
+	if (!installed || !grant.isCurrent()) throw new Error('Sign-in replaced');
 	generateCsrfToken(true);
 };
 
-export const redirectToInviteSession = (
-	data: RedeemInviteLinkSessionResponse
-): void => {
-	window.location.href = buildInviteSessionAppUrl(data.sessionId);
+/** Full page load into the session. The guest's account has no display
+ *  choice read yet, so that page keeps the device scheme meanwhile. */
+export const redirectToInviteSession = (sessionId: number | string): void => {
+	markDeviceSchemeLoad(inviteSessionPath(sessionId));
+	window.location.href = buildInviteSessionAppUrl(sessionId);
 };
 
 /**

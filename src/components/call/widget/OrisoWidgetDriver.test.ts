@@ -11,7 +11,7 @@ import {
 	it,
 	vi
 } from 'vite-plus/test';
-import type { MatrixClient } from 'matrix-js-sdk';
+import { MatrixError, type MatrixClient } from 'matrix-js-sdk';
 
 import { OrisoWidgetDriver } from './OrisoWidgetDriver';
 
@@ -477,6 +477,37 @@ describe('OrisoWidgetDriver', () => {
 			await d[method]('delay-1');
 
 			expect(client2[clientMethod]).toHaveBeenCalledWith('delay-1');
+		});
+
+		// Element Call rebuilds the server's error from this. As a bare message
+		// a late keep-alive (404) or a rate limit (429) ended the call.
+		it.each([
+			[404, 'M_NOT_FOUND', undefined, null],
+			[429, 'M_LIMIT_EXCEEDED', { 'Retry-After': '2' }, 2000]
+		])(
+			'hands a %i from the server on so the call can recover',
+			(status, errcode, headers, retryAfterMs) => {
+				const details = driver.processError(
+					new MatrixError(
+						{ errcode, error: 'refused' },
+						status,
+						undefined,
+						undefined,
+						new Headers(headers)
+					)
+				);
+
+				const rebuilt = MatrixError.fromWidgetApiErrorData(
+					details!.matrix_api_error!
+				);
+				expect(rebuilt.httpStatus).toBe(status);
+				expect(rebuilt.errcode).toBe(errcode);
+				expect(rebuilt.getRetryAfterMs()).toBe(retryAfterMs);
+			}
+		);
+
+		it('adds no Matrix error where there was none', () => {
+			expect(driver.processError(new Error('offline'))).toBeUndefined();
 		});
 	});
 

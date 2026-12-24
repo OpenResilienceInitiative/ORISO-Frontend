@@ -23,6 +23,7 @@ import {
 	callAppearance,
 	useElementCallWidget
 } from './useElementCallWidget';
+import { reportCallError } from './callErrorReport';
 import { TenantContext } from '../../../globalState/provider/TenantProvider';
 import { setAppConfig } from '../../../utils/appConfig';
 
@@ -89,6 +90,8 @@ vi.mock('matrix-widget-api', async (importOriginal) => {
 		}
 	};
 });
+
+vi.mock('./callErrorReport', () => ({ reportCallError: vi.fn() }));
 
 vi.mock('../../../resources/scripts/runtimeConfig', () => ({
 	getElementCallBaseUrl: () => 'https://call.oriso.example'
@@ -1188,6 +1191,49 @@ describe('useElementCallWidget', () => {
 		});
 		await waitFor(() => expect(result.current.url).toBe(src));
 		expect(iframe.src).toBe(src);
+	});
+
+	it('answers a call error and hands it to the error report (ORISO-Frontend#2926)', async () => {
+		vi.mocked(reportCallError).mockClear();
+		const onClose = vi.fn();
+		// One client for the whole test: the hook rebuilds its URL whenever the
+		// client changes, so a new client per render kept clearing the URL and
+		// the iframe was often attached while it was null (no widget channel).
+		const client = createClient();
+		const { result } = renderHook(() =>
+			useElementCallWidget(client, {
+				roomId: CALL_ROOM,
+				isVideo: true,
+				onClose
+			})
+		);
+		await waitFor(() => expect(result.current.url).not.toBeNull());
+		const iframe = document.createElement('iframe');
+		iframe.src = result.current.url!;
+		act(() => result.current.attachIframe(iframe));
+		const api = widgetApiMocks.apiInstances[0];
+
+		const request = {
+			action: 'org.oriso.call.error',
+			requestId: 'error-1',
+			widgetId: 'widget',
+			data: {
+				code: 'FAILED_TO_START_LIVEKIT',
+				category: 'NETWORK_CONNECTIVITY'
+			}
+		};
+		const event = new CustomEvent('org.oriso.call.error', {
+			cancelable: true,
+			detail: request
+		});
+		act(() => api.emit('action:org.oriso.call.error', event));
+
+		expect(event.defaultPrevented).toBe(true);
+		expect(api.transport.reply).toHaveBeenCalledWith(request, {});
+		expect(reportCallError).toHaveBeenCalledWith(request.data);
+		// Reporting is all it does: the error page stays until the person
+		// closes it, so the call surface must not close here.
+		expect(onClose).not.toHaveBeenCalled();
 	});
 
 	it('uses the ContentLoaded lifecycle and handles the first-party widget actions', async () => {

@@ -36,6 +36,7 @@ const {
 	groupMembersMock,
 	localeState,
 	apiPutArchiveMock,
+	apiPutDearchiveMock,
 	apiPutGroupChatMock,
 	caseHandoverStatusMock
 } = vi.hoisted(() => ({
@@ -43,6 +44,7 @@ const {
 		Promise.resolve(null)
 	),
 	apiPutArchiveMock: vi.fn(),
+	apiPutDearchiveMock: vi.fn(),
 	apiPutGroupChatMock: vi.fn(),
 	groupMembersMock: vi.fn(() => ({
 		status: 'ready',
@@ -66,18 +68,14 @@ afterEach(() => {
 	sessionsDispatch.mockClear();
 });
 
-// ---------------------------------------------------------------------------
 // Global state: keep real context, only stub the hooks that need values
-// ---------------------------------------------------------------------------
 vi.mock('../../globalState', async (importOriginal) => ({
 	...(await importOriginal<any>()),
 	useConsultingType: () => ({ registration: { autoSelectPostcode: false } }),
 	useTopic: () => null
 }));
 
-// ---------------------------------------------------------------------------
 // Leaf hooks — return minimal stable values
-// ---------------------------------------------------------------------------
 vi.mock('../../hooks/useE2EE', () => ({
 	useE2EE: () => ({
 		key: null,
@@ -117,33 +115,28 @@ vi.mock('../../hooks/useActiveListItem', () => ({
 	useActiveListItem: () => ({ isActive: () => false })
 }));
 
-// ---------------------------------------------------------------------------
 // API stubs
-// ---------------------------------------------------------------------------
 vi.mock('../../api', async (importOriginal) => ({
 	...(await importOriginal<any>()),
 	apiGetCaseHandoverStatus: (sessionId: number) =>
 		caseHandoverStatusMock(sessionId),
 	apiPutArchive: (...args: unknown[]) => apiPutArchiveMock(...args),
 	apiPutGroupChat: (...args: unknown[]) => apiPutGroupChatMock(...args),
-	apiPutDearchive: () => Promise.resolve()
+	apiPutDearchive: (...args: unknown[]) => apiPutDearchiveMock(...args)
 }));
 
-// ---------------------------------------------------------------------------
 // Tenant settings
-// ---------------------------------------------------------------------------
 vi.mock('../../utils/tenantSettingsHelper', () => ({
 	getTenantSettings: () => ({})
 }));
 
-// ---------------------------------------------------------------------------
 // i18n
-// ---------------------------------------------------------------------------
 vi.mock('react-i18next', async () => {
 	const catalogue = (await import('../../resources/i18n/en/common.json'))
 		.default;
 	return {
 		useTranslation: () => ({
+			i18n: { language: 'en' },
 			t: (k: string, opts?: any) => {
 				if (localeState.realEnglish) {
 					const value = k
@@ -162,9 +155,7 @@ vi.mock('react-i18next', async () => {
 	};
 });
 
-// ---------------------------------------------------------------------------
 // Lottie — imported transitively through AnimatedIllustration; crashes in jsdom
-// ---------------------------------------------------------------------------
 vi.mock('../../api/apiCallState', () => ({
 	// Never answers: the card's own word stands (see `useRunningCall`).
 	apiCallState: () => new Promise(() => undefined),
@@ -174,10 +165,9 @@ vi.mock('../../api/apiCallState', () => ({
 vi.mock('lottie-react', () => ({ default: () => null }));
 vi.mock('lottie-web', () => ({ default: {} }));
 
-// ---------------------------------------------------------------------------
 // SVG / image assets
-// ---------------------------------------------------------------------------
 vi.mock('../../resources/img/icons', () => ({
+	CrossMarkIcon: () => <span />,
 	MenuVerticalIcon: () => <span data-testid="menu-vertical-icon" />,
 	ShowPasswordIcon: () => <span data-testid="silent-member-eye" />
 }));
@@ -221,11 +211,11 @@ vi.mock('../../resources/img/illustrations/Team.svg', () => ({
 	default: ''
 }));
 
-// ---------------------------------------------------------------------------
 // Heavy sub-components that import assets or start Matrix subscriptions
-// ---------------------------------------------------------------------------
 vi.mock('../message/UserAvatar', () => ({
-	UserAvatar: () => <span data-testid="user-avatar" />
+	UserAvatar: ({ pictureOwnerId }: { pictureOwnerId?: string }) => (
+		<span data-testid="user-avatar" data-picture-owner={pictureOwnerId} />
+	)
 }));
 vi.mock('../message/MessageAvatar', () => ({
 	MessageAvatar: () => <span data-testid="message-avatar" />
@@ -309,18 +299,14 @@ vi.mock('../app/navigationHandler', () => ({
 	mobileListView: vi.fn()
 }));
 
-// ---------------------------------------------------------------------------
 // Capture navigate calls
-// ---------------------------------------------------------------------------
 const mockNavigate = vi.fn();
 vi.mock('react-router-dom', async (importOriginal) => ({
 	...(await importOriginal<any>()),
 	useNavigate: () => mockNavigate
 }));
 
-// ---------------------------------------------------------------------------
 // Fixtures
-// ---------------------------------------------------------------------------
 
 /** Consultant user who owns the group chat. */
 const OWNER_USER_ID = 'consultant-owner-42';
@@ -433,12 +419,14 @@ const renderItem = (
 		rail = false,
 		index = 0,
 		datePlacement,
-		cardProps = {}
+		cardProps = {},
+		route = '/sessions/consultant/sessionView'
 	}: {
 		rail?: boolean;
 		index?: number;
 		datePlacement?: 'corner' | 'line' | 'off';
 		cardProps?: Record<string, unknown>;
+		route?: string;
 	} = {}
 ) => {
 	const sessionTypeValue = {
@@ -458,7 +446,7 @@ const renderItem = (
 	};
 
 	return render(
-		<MemoryRouter initialEntries={['/sessions/consultant/sessionView']}>
+		<MemoryRouter initialEntries={[route]}>
 			<UserDataContext.Provider
 				value={{
 					userData,
@@ -491,9 +479,7 @@ const renderItem = (
 	);
 };
 
-// ---------------------------------------------------------------------------
 // Tests
-// ---------------------------------------------------------------------------
 
 describe('SessionListItemComponent — group-chat Chat settings reachability (#1189)', () => {
 	afterEach(() => {
@@ -1519,6 +1505,82 @@ describe('SessionListItemComponent: a circle that is over', () => {
 	});
 });
 
+describe('SessionListItemComponent — deleted advice seeker (FE#2974)', () => {
+	const openMenu = () =>
+		fireEvent.click(
+			screen.getByRole('button', {
+				name: 'groupChat.info.settings.headline'
+			})
+		);
+	const archiveRow = () =>
+		document.querySelector('[data-cy="session-list-menu-archive"]');
+	const withUser = (user: object) => {
+		const session = makeSession() as any;
+		return { ...session, user: { ...session.user, ...user } };
+	};
+
+	it('marks the chat of a deleted account', () => {
+		renderItem(withUser({ deleted: true }));
+		expect(
+			document.querySelector('[data-cy="pending-deletion-list-note"]')
+		).toBeTruthy();
+	});
+
+	it('leaves the chat of an expired direct-link guest as it is, with "Archivieren" (ADR-029 §5)', () => {
+		renderItem(
+			withUser({ deleted: true, temporaryAccount: { deleted: true } })
+		);
+		expect(
+			document.querySelector('[data-cy="pending-deletion-list-note"]')
+		).toBeNull();
+		openMenu();
+		expect(archiveRow()).toBeTruthy();
+	});
+});
+
+describe('SessionListItemComponent — refused restore (FE#2974)', () => {
+	it.each([
+		['the button', () => screen.getByTestId('restore-refused-ok')],
+		['the ✕', () => screen.getByTestId('m3-dialog-close')]
+	])(
+		'closing the explanation with %s does not open the chat',
+		async (_how, control) => {
+			apiPutDearchiveMock.mockRejectedValue(
+				new Response(null, {
+					status: 409,
+					headers: { 'X-Reason': 'SESSION_DELETION_PENDING' }
+				})
+			);
+			renderItem(makeSession(), undefined, {
+				route: '/sessions/consultant/sessionView?sessionListTab=archive'
+			});
+			fireEvent.click(
+				screen.getByRole('button', {
+					name: 'groupChat.info.settings.headline'
+				})
+			);
+			fireEvent.click(
+				document.querySelector(
+					'[data-cy="session-list-menu-dearchive"]'
+				) as HTMLElement
+			);
+			await screen.findByTestId('restore-refused-dialog');
+			mockNavigate.mockClear();
+
+			// The keyboard way sends a keydown first; the card listens to both.
+			fireEvent.keyDown(control(), { key: 'Enter' });
+			fireEvent.click(control());
+
+			await waitFor(() =>
+				expect(
+					screen.queryByTestId('restore-refused-dialog')
+				).toBeNull()
+			);
+			expect(mockNavigate).not.toHaveBeenCalled();
+		}
+	);
+});
+
 describe('SessionListItemComponent — list-card archive', () => {
 	const archivedIds = {
 		type: 'REMOVE_SESSIONS',
@@ -1685,5 +1747,30 @@ describe('SessionListItemComponent — counsellor logins in old notices (#2934)'
 		expect(container.textContent).toContain(
 			'herb.powell_at_trail.ist kann'
 		);
+	});
+});
+
+describe('SessionListItemComponent: counsellor picture (ORISO-UserService#1049)', () => {
+	it('names the picture owner when the session only has consultantId', () => {
+		const counsellor = '11111111-2222-3333-4444-555555555555';
+		renderItem(
+			{
+				...makeSession(),
+				consultant: {
+					consultantId: counsellor,
+					username: 'owner',
+					displayName: 'Owner'
+				}
+			},
+			{
+				...makeUserData(),
+				userId: 'asker-account',
+				grantedAuthorities: [AUTHORITIES.ASKER_DEFAULT]
+			} as any
+		);
+
+		expect(
+			screen.getByTestId('user-avatar').getAttribute('data-picture-owner')
+		).toBe(counsellor);
 	});
 });

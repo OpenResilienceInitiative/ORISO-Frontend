@@ -94,7 +94,7 @@ import { translateWithFallback } from '../../utils/translationFallback';
 import { budibaseLogout } from '../budibase/budibaseLogout';
 import { GlobalComponentContext } from '../../globalState/provider/GlobalComponentContext';
 import { UrlParamsContext } from '../../globalState/provider/UrlParamsProvider';
-import { setTokens } from '../auth/auth';
+import { signInGrant } from '../auth/signInGrant';
 import {
 	Box,
 	Button as MuiButton,
@@ -257,25 +257,33 @@ export const Login = () => {
 	const wasSecurityExplainerOpen = useRef(false);
 	const { featureToolsEnabled } = getTenantSettings();
 
-	// The two panes make each other `inert`, so whichever pane the focus is
-	// sitting in loses it the moment the other one takes over — opening drops
-	// focus off the teaser, going back drops it off the back button, and in
-	// both cases it lands on <body>. Hand it over explicitly instead.
+	// Recover focus if the slide drops it, without overriding a user's next Tab.
 	useEffect(() => {
 		if (isSecurityExplainerOpen === wasSecurityExplainerOpen.current) {
 			return;
 		}
 		wasSecurityExplainerOpen.current = isSecurityExplainerOpen;
 
-		if (isSecurityExplainerOpen) {
-			securityPaneRef.current
-				?.querySelector<HTMLElement>(
-					'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
+		const target = isSecurityExplainerOpen
+			? securityPaneRef.current?.querySelector<HTMLAnchorElement>(
+					'a[href]'
 				)
-				?.focus();
-		} else {
-			securityTeaserRef.current?.focus();
-		}
+			: securityTeaserRef.current;
+		if (!target) return;
+		target.focus({ preventScroll: true });
+		const pane = target.closest('.loginForm__pane');
+		const pending = pane?.getAnimations?.() ?? [];
+		let cancelled = false;
+		void Promise.allSettled(
+			pending.map((animation) => animation.finished)
+		).then(() => {
+			if (!cancelled && document.activeElement === document.body) {
+				target.focus({ preventScroll: true });
+			}
+		});
+		return () => {
+			cancelled = true;
+		};
 	}, [isSecurityExplainerOpen]);
 
 	useEffect(() => {
@@ -414,7 +422,7 @@ export const Login = () => {
 	}, []);
 
 	const postLogin = useCallback(
-		(attempt = loginAttemptRef.current) =>
+		(isCurrent: () => boolean) =>
 			(
 				(() => {
 					const early = earlyUserDataRef.current;
@@ -422,7 +430,7 @@ export const Login = () => {
 					return early ?? reloadUserData();
 				})() as Promise<UserDataInterface>
 			).then(async (userData: UserDataInterface) => {
-				if (attempt !== loginAttemptRef.current) return;
+				if (!isCurrent()) return;
 				// A language the person chose on the login screen wins over the
 				// stored profile language, which the app applies after the
 				// redirect. A choice that equals the browser default counts too
@@ -449,15 +457,15 @@ export const Login = () => {
 
 				if (Object.keys(patchedUserData).length > 0) {
 					await apiPatchUserData(patchedUserData).catch((error) => {
-						/* console.log(error); */
+						// Not reported: the failure is ignored here.
 					});
-					if (attempt !== loginAttemptRef.current) return;
+					if (!isCurrent()) return;
 					await reloadUserData().catch((error) => {
-						/* console.log(error); */
+						// Not reported: the failure is ignored here.
 					});
 				}
 
-				if (attempt !== loginAttemptRef.current) return;
+				if (!isCurrent()) return;
 				const appointment = groupAppointmentRedirect(
 					appointmentSeriesId,
 					userData
@@ -525,8 +533,11 @@ export const Login = () => {
 			currentUrl.pathname + currentUrl.search + currentUrl.hash
 		);
 
+		const attempt = ++loginAttemptRef.current;
+		const grant = signInGrant(() => attempt === loginAttemptRef.current);
 		apiConsumeMagicLinkLogin(magicToken)
-			.then((tokenResponse) => {
+			.then(async (tokenResponse) => {
+				if (!grant.isCurrent()) return;
 				if (
 					appConfig.blockConsultantAppLogin &&
 					isConsultantAccessToken(tokenResponse.access_token)
@@ -535,17 +546,12 @@ export const Login = () => {
 					throw new Error(CONSULTANT_LOGIN_BLOCKED_ERROR);
 				}
 
-				setTokens(
-					tokenResponse.access_token,
-					tokenResponse.expires_in,
-					tokenResponse.refresh_token,
-					tokenResponse.refresh_expires_in
-				);
+				if (!(await grant.accept(tokenResponse))) return;
 				// ADR-047: like autoLogin, a new sign-in is the "later visit".
 				startTwoFactorRecommendationSignIn();
 				// Magic-token login is complete once tokens are set.
 				// Continue directly into authenticated app bootstrap.
-				return postLogin();
+				return postLogin(grant.isCurrent);
 			})
 			.catch((error) => {
 				setShowLoginError(
@@ -583,6 +589,7 @@ export const Login = () => {
 			restoreInputFocus.current = true;
 		}
 		const isLatestAttempt = () => attempt === loginAttemptRef.current;
+		let ownsSignIn = isLatestAttempt;
 		const handleAutoLoginFailure = (
 			error: unknown
 		): LoginErrorResolution | null => {
@@ -680,6 +687,8 @@ export const Login = () => {
 				...(otp ? { otp } : {}),
 				onCredentialsAccepted: () => {
 					if (!isLatestAttempt()) return;
+					// Profile and locale requests may outlive the Matrix login.
+					ownsSignIn = signInGrant(isLatestAttempt).isCurrent;
 					setStepReached(2);
 					/* One calm screen from here until the app is ready,
 					   instead of the login page flickering underneath the
@@ -716,10 +725,15 @@ export const Login = () => {
 				// consultant-blocked message) before it throws, and those must
 				// neither be overwritten nor counted.
 				.then(
-					() => {
+					(result) => {
 						if (!isLatestAttempt()) return null;
+						if (result === false || !ownsSignIn()) {
+							earlyUserDataRef.current = null;
+							endLoginHandover();
+							return null;
+						}
 						setStepReached(4);
-						return postLogin(attempt)
+						return postLogin(ownsSignIn)
 							.catch((error: unknown) => {
 								// The consultant block shows its own message before it
 								// throws; anything else (e.g. the user-data reload
@@ -909,36 +923,6 @@ export const Login = () => {
 								/>
 							</div>
 						)}
-						{/* <div className="loginForm__tabs">
-							<button
-								type="button"
-								className={clsx('loginForm__tab', {
-									'loginForm__tab--active':
-										activeLoginMethod === 'password'
-								})}
-								onClick={() => {
-									setActiveLoginMethod('password');
-									setShowMagicLinkError('');
-									setMagicLinkSentToUsername('');
-								}}
-							>
-								{translate('login.tabs.password')}
-							</button>
-							<button
-								type="button"
-								className={clsx('loginForm__tab', {
-									'loginForm__tab--active':
-										activeLoginMethod === 'magicLink'
-								})}
-								onClick={() => {
-									setActiveLoginMethod('magicLink');
-									setShowLoginError('');
-									setMagicLinkSentToUsername('');
-								}}
-							>
-								{translate('login.tabs.magicLink')}
-							</button>
-						</div> */}
 
 						<div className="loginForm__fields">
 							{activeLoginMethod === 'magicLink' &&

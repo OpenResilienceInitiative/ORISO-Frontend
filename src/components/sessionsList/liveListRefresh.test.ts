@@ -20,7 +20,7 @@ describe('isRoomInSessions (#1206: a message from an unloaded room)', () => {
 	});
 
 	it('reports a brand-new room as unknown — this is the hard-refresh bug', () => {
-		// touchSessionsByRids drops unknown rooms, so nothing on screen changes
+		// A timestamp update skips unknown rooms, so nothing on screen changes
 		// unless the caller refetches the list.
 		expect(isRoomInSessions(sessions, '!brand-new:oriso')).toBe(false);
 	});
@@ -74,6 +74,88 @@ describe('createRoomRefreshQueue (#2480: one lookup per burst, not per message)'
 		}
 	});
 
+	it('returns unsent rooms but omits completed reads on cancellation', () => {
+		vi.useFakeTimers();
+		try {
+			const flush = vi.fn();
+			const queue = createRoomRefreshQueue(flush, 300);
+			queue.add('!sent:test');
+			vi.advanceTimersByTime(300);
+			queue.add('!gone:test');
+			queue.add('!keep:test');
+			queue.add('!keep:test');
+			vi.advanceTimersByTime(200);
+			const pending = queue.cancel();
+			queue.add('!new:test');
+			vi.advanceTimersByTime(100);
+			expect(flush.mock.calls).toEqual([[['!sent:test']]]);
+			expect(pending).toEqual(new Set(['!gone:test', '!keep:test']));
+			vi.advanceTimersByTime(200);
+			expect(flush.mock.calls).toEqual([
+				[['!sent:test']],
+				[['!new:test']]
+			]);
+			expect(queue.cancel()).toEqual(new Set());
+		} finally {
+			vi.useRealTimers();
+		}
+	});
+	it('tracks a batch even when its flush synchronously cancels the queue', async () => {
+		vi.useFakeTimers();
+		try {
+			const read = Promise.withResolvers<void>();
+			let captured: ReadonlySet<string>;
+			const queue = createRoomRefreshQueue(() => {
+				captured = queue.cancel();
+				return read.promise;
+			});
+			queue.add('started');
+			await vi.advanceTimersByTimeAsync(300);
+			expect(captured).toEqual(new Set(['started']));
+			expect(queue.cancel()).toEqual(new Set());
+			read.resolve();
+			await read.promise;
+		} finally {
+			vi.useRealTimers();
+		}
+	});
+	it('keeps overlapping reads separate from settled batches and later cancellations', async () => {
+		vi.useFakeTimers();
+		try {
+			const first = Promise.withResolvers<void>();
+			const second = Promise.withResolvers<void>();
+			const third = Promise.withResolvers<void>();
+			const flush = vi
+				.fn()
+				.mockReturnValueOnce(first.promise)
+				.mockReturnValueOnce(second.promise)
+				.mockReturnValueOnce(third.promise);
+			const queue = createRoomRefreshQueue(flush);
+			queue.add('settled');
+			queue.add('both');
+			await vi.advanceTimersByTimeAsync(300);
+			queue.add('both');
+			queue.add('running');
+			await vi.advanceTimersByTimeAsync(300);
+			first.resolve();
+			await first.promise;
+			queue.add('both');
+			queue.add('queued');
+			expect(queue.cancel()).toEqual(
+				new Set(['both', 'running', 'queued'])
+			);
+			queue.add('running');
+			await vi.advanceTimersByTimeAsync(300);
+			second.resolve();
+			await second.promise;
+			expect(queue.cancel()).toEqual(new Set(['running']));
+			third.resolve();
+			await third.promise;
+			expect(queue.cancel()).toEqual(new Set());
+		} finally {
+			vi.useRealTimers();
+		}
+	});
 	it('starts a new window for a message after the flush, and cancel drops the queue', () => {
 		vi.useFakeTimers();
 		try {
@@ -116,6 +198,25 @@ describe('lookUpSessionRooms (#2480: batched room lookup)', () => {
 		expect(found.get('!s2:oriso')).toEqual(session('!s2:oriso'));
 	});
 
+	it('indexes each returned room once even for a long, reversed batch', async () => {
+		let reads = 0;
+		const ids = Array.from({ length: 100 }, (_, i) => '!' + i + ':oriso');
+		const rows = ids.toReversed().map((id) => ({
+			session: {
+				get matrixRoomId() {
+					reads++;
+					return id;
+				}
+			}
+		}));
+		const found = await lookUpSessionRooms(ids, async () => ({
+			sessions: rows
+		}));
+		expect(found.size).toBe(ids.length);
+		expect(found.get(ids[0])).toBe(rows[rows.length - 1]);
+		expect(reads).toBeLessThanOrEqual(2 * ids.length);
+	});
+
 	it('asks a room the batch did not answer on its own, and reports a closed room as null', async () => {
 		const fetchRooms = vi.fn(async (ids: string[]) =>
 			ids.length > 1
@@ -136,7 +237,7 @@ describe('lookUpSessionRooms (#2480: batched room lookup)', () => {
 		expect(found.get('!closed:oriso')).toBeNull();
 	});
 
-	it('falls back to one request per room when the batch fails', async () => {
+	it('falls back after a failed batch and distinguishes failure from a closed room', async () => {
 		const fetchRooms = vi.fn(async (ids: string[]) => {
 			if (ids.length > 1) throw new Error('batch failed');
 			if (ids[0] === '!broken:oriso') throw new Error('room failed');
@@ -150,7 +251,26 @@ describe('lookUpSessionRooms (#2480: batched room lookup)', () => {
 
 		expect(fetchRooms).toHaveBeenCalledTimes(3);
 		expect(found.get('!a:oriso')).toEqual(session('!a:oriso'));
-		expect(found.get('!broken:oriso')).toBeNull();
+		expect(found.has('!broken:oriso')).toBe(false);
+	});
+
+	it('limits concurrent single reads when a batch misses many rooms', async () => {
+		const ids = Array.from({ length: 25 }, (_, i) => '!' + i + ':oriso');
+		let active = 0;
+		let peak = 0;
+		const found = await lookUpSessionRooms(ids, async (part) => {
+			if (part.length > 1) return { sessions: [] };
+			peak = Math.max(peak, ++active);
+			await Promise.resolve();
+			active--;
+			if (part[0] === ids[0]) throw new Error('unavailable');
+			return { sessions: [session(part[0])] };
+		});
+		expect(peak).toBeLessThanOrEqual(4);
+		expect(peak).toBeGreaterThan(1);
+		expect(found.has(ids[0])).toBe(false);
+		expect(found.size).toBe(ids.length - 1);
+		expect(found.get(ids.at(-1))).toEqual(session(ids.at(-1)));
 	});
 
 	it('keeps the single-room request unchanged for one room', async () => {

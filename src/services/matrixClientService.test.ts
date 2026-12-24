@@ -172,7 +172,7 @@ describe('MatrixClientService', () => {
 			accessToken: 'access-token',
 			deviceId: 'DEVICE_ANON',
 			homeserverUrl: 'http://matrix.localhost:18008',
-			isAnonymous: true
+			isLiveChatGuest: true
 		});
 
 		expect(mockedCrypto.setDeviceIsolationMode).toHaveBeenCalledTimes(1);
@@ -194,13 +194,13 @@ describe('MatrixClientService', () => {
 			accessToken: 'access-token',
 			deviceId: 'DEVICE_ANON',
 			homeserverUrl: 'http://matrix.localhost:18008',
-			isAnonymous: true
+			isLiveChatGuest: true
 		});
 		expect(mockedCrypto.setDeviceIsolationMode.mock.calls[0][0].kind).toBe(
 			DeviceIsolationModeKind.AllDevicesIsolationMode
 		);
 
-		// A token refresh returns only transport fields (no isAnonymous).
+		// A token refresh returns only transport fields (no isLiveChatGuest).
 		vi.mocked(getMatrixAccessToken).mockResolvedValueOnce({
 			userId: '@anon_abc:matrix.localhost',
 			accessToken: 'refreshed-token',
@@ -1426,6 +1426,103 @@ describe('MatrixClientService', () => {
 		expect(uploadContent).not.toHaveBeenCalled();
 	});
 
+	it('stops text handed off to Matrix if the account changes during device sync', async () => {
+		let current = true;
+		const sendMessage = vi.fn();
+		const { client, makeOutgoingRequest } = createRefreshableClient({
+			sendMessage
+		});
+		makeOutgoingRequest.mockImplementationOnce(async () => {
+			current = false;
+		});
+		const service = new MatrixClientService();
+		setClient(service, client);
+		await expect(
+			service.sendMessage('!room:matrix.localhost', 'hello', {
+				canSend: () => current
+			})
+		).rejects.toMatchObject({ name: 'AbortError' });
+		expect(makeOutgoingRequest).toHaveBeenCalledOnce();
+		expect(sendMessage).not.toHaveBeenCalled();
+	});
+
+	it('does not retry text under another account after a token refresh', async () => {
+		let current = true;
+		const sendMessage = vi.fn().mockRejectedValueOnce({
+			errcode: 'M_UNKNOWN',
+			httpStatus: 401,
+			message: 'Access token has expired'
+		});
+		const { client } = createRefreshableClient({ sendMessage });
+		const service = new MatrixClientService();
+		setClient(service, client);
+		vi.spyOn(service, 'refreshMatrixToken').mockImplementationOnce(
+			async () => {
+				current = false;
+			}
+		);
+		await expect(
+			service.sendMessage('!room:matrix.localhost', 'hello', {
+				canSend: () => current
+			})
+		).rejects.toMatchObject({ name: 'AbortError' });
+		expect(sendMessage).toHaveBeenCalledOnce();
+	});
+
+	it('checks the account again between encryption and media upload', async () => {
+		let current = true;
+		const { encryptMatrixAttachment } = await import(
+			'../utils/matrixEncryptedAttachment'
+		);
+		const encrypt = vi
+			.mocked(encryptMatrixAttachment)
+			.getMockImplementation()!;
+		vi.mocked(encryptMatrixAttachment).mockImplementationOnce(
+			async (...args) => {
+				const result = await encrypt(...args);
+				current = false;
+				return result;
+			}
+		);
+		const uploadContent = vi
+			.fn()
+			.mockResolvedValue({ content_uri: 'mxc://server/file' });
+		const sendMessage = vi.fn();
+		const { client } = createRefreshableClient({
+			uploadContent,
+			sendMessage
+		});
+		const service = new MatrixClientService();
+		setClient(service, client);
+		await expect(
+			service.sendFileMessage('!room:matrix.localhost', stubTextFile(), {
+				canSend: () => current
+			})
+		).rejects.toMatchObject({ name: 'AbortError' });
+		expect(uploadContent).not.toHaveBeenCalled();
+		expect(sendMessage).not.toHaveBeenCalled();
+	});
+
+	it('stops a delayed attachment before SDK dispatch after the account changed', async () => {
+		let current = true;
+		const sendMessage = vi.fn();
+		const { client } = createRefreshableClient({
+			uploadContent: vi.fn(async () => {
+				current = false;
+				return { content_uri: 'mxc://server/file' };
+			}),
+			sendMessage
+		});
+		const service = new MatrixClientService();
+		setClient(service, client);
+		await expect(
+			service.sendFileMessage('!room:matrix.localhost', stubTextFile(), {
+				canSend: () => current
+			})
+		).rejects.toMatchObject({ name: 'AbortError' });
+		expect(sendMessage).not.toHaveBeenCalled();
+	});
+
 	it('sends no message when the cancel comes after the upload finished', async () => {
 		const abortController = new AbortController();
 		const sendMessage = vi.fn();
@@ -1926,6 +2023,193 @@ describe('MatrixClientService', () => {
 			true,
 			6000
 		);
+	});
+});
+
+describe('MatrixClientService.forwardMessages', () => {
+	const SOURCE = '!source:matrix.localhost';
+	const TARGET = '!team:matrix.localhost';
+
+	const fakeMessage = (state: { redacted: boolean }) => {
+		const content = { msgtype: 'm.text', body: 'Hallo Team' };
+		return {
+			getId: () => '$1',
+			getType: () => 'm.room.message',
+			getSender: () => '@marge:matrix.localhost',
+			getTs: () => 1765400000000,
+			isRedacted: () => state.redacted,
+			isDecryptionFailure: () => false,
+			getClearContent: () => content,
+			getContent: () => content,
+			getWireContent: () => content
+		};
+	};
+
+	/** A client holding the joined source room and, if given, the target. */
+	const forwardClient = (
+		{
+			targetJoined = true,
+			targetEncrypted = true,
+			state = { redacted: false }
+		}: {
+			targetJoined?: boolean;
+			targetEncrypted?: boolean;
+			state?: { redacted: boolean };
+		},
+		overrides: Record<string, unknown> = {}
+	) => {
+		const message = fakeMessage(state);
+		const makeOutgoingRequest = vi.fn().mockResolvedValue(undefined);
+		const sourceRoom = {
+			getMyMembership: () => 'join',
+			hasEncryptionStateEvent: () => true,
+			findEventById: (id: string) => (id === '$1' ? message : undefined),
+			getMember: () => ({ name: 'Marge Simpson' }),
+			getLiveTimeline: () => ({ getEvents: () => [message] }),
+			getEncryptionTargetMembers: vi.fn().mockResolvedValue([])
+		};
+		const targetRoom = {
+			getMyMembership: () => (targetJoined ? 'join' : 'invite'),
+			hasEncryptionStateEvent: () => targetEncrypted,
+			getEncryptionTargetMembers: vi
+				.fn()
+				.mockResolvedValue([{ userId: '@apu:matrix.localhost' }])
+		};
+		const rooms: Record<string, unknown> = {
+			[SOURCE]: sourceRoom,
+			[TARGET]: targetRoom
+		};
+		const trackedUser = {
+			toString: () => '@apu:matrix.localhost',
+			clone: vi.fn(() => ({ id: '@apu:matrix.localhost' }))
+		};
+		const client = {
+			getUserId: () => '@marge:matrix.localhost',
+			getRoom: vi.fn((roomId: string) => rooms[roomId] ?? null),
+			getCrypto: () => ({
+				olmMachine: {
+					trackedUsers: vi
+						.fn()
+						.mockResolvedValue(new Set([trackedUser])),
+					queryKeysForUsers: vi.fn(() => ({ type: 'keys-query' }))
+				},
+				outgoingRequestProcessor: { makeOutgoingRequest }
+			}),
+			joinRoom: vi.fn().mockResolvedValue(undefined),
+			sendMessage: vi.fn().mockResolvedValue({ event_id: '$copy' }),
+			...overrides
+		};
+		return { client, makeOutgoingRequest };
+	};
+
+	const serviceWith = (client: Record<string, unknown>) => {
+		const service = new MatrixClientService();
+		setClient(service, client);
+		// Keep the wait for an unsynced room short in tests.
+		Object.assign(
+			(service as unknown as { sendRoomWaitOptions: object })
+				.sendRoomWaitOptions,
+			{ waitMs: 20, pollIntervalMs: 5 }
+		);
+		return service;
+	};
+
+	it('sends the copy into a joined, encrypted target room', async () => {
+		const { client } = forwardClient({});
+		const service = serviceWith(client);
+
+		const result = await service.forwardMessages(SOURCE, ['$1'], [TARGET]);
+
+		expect(result.failedRoomIds).toEqual([]);
+		expect(client.sendMessage).toHaveBeenCalledOnce();
+		expect(client.sendMessage.mock.calls[0][0]).toBe(TARGET);
+	});
+
+	it('never joins a target it is not a member of, and sends nothing there', async () => {
+		const { client } = forwardClient({ targetJoined: false });
+		const service = serviceWith(client);
+
+		const result = await service.forwardMessages(SOURCE, ['$1'], [TARGET]);
+
+		expect(result.failedRoomIds).toEqual([TARGET]);
+		expect(client.joinRoom).not.toHaveBeenCalled();
+		expect(client.sendMessage).not.toHaveBeenCalled();
+	});
+
+	it('sends nothing into a target room without encryption', async () => {
+		const { client } = forwardClient({ targetEncrypted: false });
+		const service = serviceWith(client);
+
+		const result = await service.forwardMessages(SOURCE, ['$1'], [TARGET]);
+
+		expect(result.failedRoomIds).toEqual([TARGET]);
+		expect(client.sendMessage).not.toHaveBeenCalled();
+	});
+
+	it('builds the copy after the device refresh, so a deletion meanwhile counts', async () => {
+		const state = { redacted: false };
+		const { client, makeOutgoingRequest } = forwardClient({ state });
+		makeOutgoingRequest.mockImplementation(async () => {
+			state.redacted = true;
+		});
+		const service = serviceWith(client);
+
+		const result = await service.forwardMessages(SOURCE, ['$1'], [TARGET]);
+
+		expect(makeOutgoingRequest).toHaveBeenCalledOnce();
+		expect(client.sendMessage).not.toHaveBeenCalled();
+		expect(result.skipped).toEqual(['$1']);
+	});
+
+	it('retries once on the replacement client after an expired token', async () => {
+		const stale = forwardClient(
+			{},
+			{
+				sendMessage: vi.fn().mockRejectedValue({
+					errcode: 'M_UNKNOWN_TOKEN',
+					data: { errcode: 'M_UNKNOWN_TOKEN' }
+				})
+			}
+		);
+		const fresh = forwardClient({});
+		const service = serviceWith(stale.client);
+		const refreshMatrixToken = vi.fn(async () => {
+			setClient(service, fresh.client);
+		});
+		(
+			service as unknown as { refreshMatrixToken: () => Promise<void> }
+		).refreshMatrixToken = refreshMatrixToken;
+
+		const result = await service.forwardMessages(SOURCE, ['$1'], [TARGET]);
+
+		expect(refreshMatrixToken).toHaveBeenCalledOnce();
+		expect(stale.client.sendMessage).toHaveBeenCalledOnce();
+		expect(fresh.client.sendMessage).toHaveBeenCalledOnce();
+		expect(result.failedRoomIds).toEqual([]);
+	});
+
+	it('drops the failed local echo when a send fails', async () => {
+		const failedEcho = { getTxnId: () => '$txn' };
+		const cancelPendingEvent = vi.fn();
+		const { client } = forwardClient(
+			{},
+			{
+				makeTxnId: () => '$txn',
+				sendMessage: vi.fn().mockRejectedValue(
+					Object.assign(new Error('gone'), {
+						httpStatus: 503,
+						event: failedEcho
+					})
+				),
+				cancelPendingEvent
+			}
+		);
+		const service = serviceWith(client);
+
+		const result = await service.forwardMessages(SOURCE, ['$1'], [TARGET]);
+
+		expect(result.failedRoomIds).toEqual([TARGET]);
+		expect(cancelPendingEvent).toHaveBeenCalledWith(failedEcho);
 	});
 });
 

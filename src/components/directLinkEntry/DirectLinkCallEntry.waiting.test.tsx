@@ -4,9 +4,8 @@
  * counsellor lets them in; the app (and its knock dialog) opens only then.
  */
 import * as React from 'react';
-import { act, cleanup, render, waitFor } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
-import { NotificationsContext } from '../../globalState';
 import type { InviteLinkContext } from '../../api/apiGetInviteLinkContext';
 import {
 	DirectLinkNotAdmittedError,
@@ -75,25 +74,19 @@ const openThatKnocks =
 	};
 
 const mount = (deps: object, linkContext = context()) => {
-	const addNotification = vi.fn();
 	render(
-		<NotificationsContext.Provider
-			value={{ addNotification } as unknown as never}
-		>
-			<DirectLinkCallEntry
-				token="tok"
-				context={linkContext}
-				modality="video"
-				deps={{
-					register: () => Promise.resolve(),
-					saveAvatar: () => Promise.resolve(),
-					knockPollMs: 1,
-					...deps
-				}}
-			/>
-		</NotificationsContext.Provider>
+		<DirectLinkCallEntry
+			token="tok"
+			context={linkContext}
+			modality="video"
+			deps={{
+				register: () => Promise.resolve(),
+				saveAvatar: () => Promise.resolve(),
+				knockPollMs: 1,
+				...deps
+			}}
+		/>
 	);
-	return addNotification;
 };
 
 describe('DirectLinkCallEntry waiting to be let in', () => {
@@ -146,7 +139,7 @@ describe('DirectLinkCallEntry waiting to be let in', () => {
 
 	it('says so when the counsellor turned the person down, without an error', async () => {
 		const getKnock = vi.fn().mockResolvedValue({ status: 'DECLINED' });
-		const addNotification = mount({ open: openThatKnocks(), getKnock });
+		mount({ open: openThatKnocks(), getKnock });
 		let joined: Promise<boolean>;
 		await act(async () => {
 			joined = roomProps.current.onJoin(account);
@@ -155,13 +148,13 @@ describe('DirectLinkCallEntry waiting to be let in', () => {
 		await waitFor(() => expect(roomProps.current.turnedDown).toBe(true));
 		expect(roomProps.current.waiting).toBe(false);
 		expect(roomProps.current.joining).toBe(false);
-		expect(addNotification).not.toHaveBeenCalled();
+		expect(screen.queryByRole('alert')).toBeNull();
 	});
 
 	it('ends the wait when the session is over (401), withdraws the knock and says so', async () => {
 		const getKnock = vi.fn().mockRejectedValue({ status: 401 });
 		const cancelKnock = vi.fn().mockResolvedValue(undefined);
-		const addNotification = mount({
+		mount({
 			open: openThatKnocks(),
 			getKnock,
 			cancelKnock
@@ -175,12 +168,12 @@ describe('DirectLinkCallEntry waiting to be let in', () => {
 		expect(roomProps.current.waiting).toBe(false);
 		expect(roomProps.current.turnedDown).toBe(false);
 		expect(cancelKnock).toHaveBeenCalledWith(21);
-		expect(addNotification).not.toHaveBeenCalled();
+		expect(screen.queryByRole('alert')).toBeNull();
 	});
 
 	it('gives the page back when the knock is gone (404), without an error', async () => {
 		const getKnock = vi.fn().mockRejectedValue({ status: 404 });
-		const addNotification = mount({ open: openThatKnocks(), getKnock });
+		mount({ open: openThatKnocks(), getKnock });
 		let joined: Promise<boolean>;
 		await act(async () => {
 			joined = roomProps.current.onJoin(account);
@@ -189,7 +182,7 @@ describe('DirectLinkCallEntry waiting to be let in', () => {
 		await waitFor(() => expect(roomProps.current.waiting).toBe(false));
 		expect(roomProps.current.turnedDown).toBe(false);
 		expect(roomProps.current.waitEnded).toBe(false);
-		expect(addNotification).not.toHaveBeenCalled();
+		expect(screen.queryByRole('alert')).toBeNull();
 	});
 
 	it('registers once: knocking again after a refusal keeps the account', async () => {
@@ -215,7 +208,7 @@ describe('DirectLinkCallEntry waiting to be let in', () => {
 	it('"Nicht mehr warten" withdraws the knock and gives the page back', async () => {
 		const getKnock = vi.fn().mockResolvedValue({ status: 'PENDING' });
 		const cancelKnock = vi.fn().mockResolvedValue(undefined);
-		const addNotification = mount({
+		mount({
 			open: openThatKnocks(),
 			getKnock,
 			cancelKnock
@@ -230,6 +223,6 @@ describe('DirectLinkCallEntry waiting to be let in', () => {
 		expect(cancelKnock).toHaveBeenCalledWith(21);
 		await waitFor(() => expect(roomProps.current.waiting).toBe(false));
 		expect(roomProps.current.turnedDown).toBe(false);
-		expect(addNotification).not.toHaveBeenCalled();
+		expect(screen.queryByRole('alert')).toBeNull();
 	});
 });

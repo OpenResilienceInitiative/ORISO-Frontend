@@ -499,3 +499,101 @@ describe('HandoverGateButton warms the destination', () => {
 		expect(calls).toEqual(['warm:messageField', 'play']);
 	});
 });
+
+describe('HandoverGateButton progress and submission', () => {
+	afterEach(cleanup);
+	it('only reports measured progress and never implies an admission time', () => {
+		const { rerender, queryByRole } = render(
+			<HandoverGateButton state="preparing" />
+		);
+		expect(queryByRole('progressbar')).toBeNull();
+		rerender(<HandoverGateButton state="preparing" progress={42} />);
+		expect(queryByRole('progressbar')?.getAttribute('aria-valuenow')).toBe(
+			'42'
+		);
+		rerender(<HandoverGateButton state="waiting" progress={100} />);
+		expect(queryByRole('progressbar')).toBeNull();
+		expect(gate().disabled).toBe(true);
+	});
+
+	it('blocks repeat presses until an asynchronous entry settles', async () => {
+		let finish!: () => void;
+		const enter = vi.fn(
+			() =>
+				new Promise<void>((resolve) => {
+					finish = resolve;
+				})
+		);
+		const { getByRole } = render(
+			<HandoverGateButton state="ready" onEnter={enter} />
+		);
+		const button = getByRole('button') as HTMLButtonElement;
+		button.focus();
+		fireEvent.click(button);
+		button.blur();
+		fireEvent.click(button);
+		expect(enter).toHaveBeenCalledTimes(1);
+		expect(button.disabled).toBe(true);
+		await act(async () => finish());
+		expect(document.activeElement).toBe(button);
+		expect(button.disabled).toBe(false);
+	});
+});
+
+describe('HandoverGateButton checks', () => {
+	afterEach(cleanup);
+	it('counts completed checks, then drops the measurement while waiting for a person', () => {
+		const checks = [
+			{ label: 'Bot-Prüfung', complete: true },
+			{ label: 'Anmeldung', complete: false }
+		];
+		const hint = vi.fn();
+		const { rerender, getByRole, queryByRole } = render(
+			<HandoverGateButton state="verifying" checks={checks} />
+		);
+		expect(getByRole('status').textContent).toContain('Anmeldung');
+		expect(getByRole('progressbar').getAttribute('aria-valuenow')).toBe(
+			'50'
+		);
+		rerender(
+			<HandoverGateButton
+				state="waiting"
+				checks={checks}
+				onClosedPress={hint}
+			/>
+		);
+		expect(queryByRole('progressbar')).toBeNull();
+		fireEvent.click(gate());
+		expect(hint).not.toHaveBeenCalled();
+	});
+});
+
+describe('HandoverGateButton inline guidance', () => {
+	afterEach(cleanup);
+	it('guides in place, clears on completion, and never submits a hint', () => {
+		const enter = vi.fn(),
+			point = vi.fn();
+		const props = {
+			label: 'Join',
+			status: 'Microphone',
+			onEnter: enter,
+			onClosedPress: point,
+			promptFor: 'microphone' as const
+		};
+		const { rerender } = render(
+			<HandoverGateButton {...props} state="incomplete" />
+		);
+		const button = gate();
+		fireEvent.click(button);
+		expect(gate()).toBe(button);
+		expect(button.getAttribute('aria-label')).toBe(
+			'registration.handover.almost'
+		);
+		expect(point).toHaveBeenCalledOnce();
+		expect(enter).not.toHaveBeenCalled();
+		rerender(<HandoverGateButton {...props} state="ready" />);
+		expect(button.getAttribute('aria-label')).toBe('Join');
+		rerender(<HandoverGateButton {...props} state="incomplete" />);
+		expect(button.getAttribute('aria-label')).toBe('Join');
+	});
+});

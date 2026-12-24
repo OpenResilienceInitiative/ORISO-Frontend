@@ -12,6 +12,7 @@ import {
 	hasUserAuthority
 } from '../../globalState/helpers/stateHelpers';
 import { UserDataContext } from '../../globalState/context/UserDataContext';
+import { opensInDeviceScheme } from '../../components/registration/postRegistrationLoad';
 import {
 	getAuthenticatedPreferenceIdentity,
 	subscribeToAuthenticatedTenant
@@ -124,14 +125,18 @@ export const PersonalDisplayProvider = ({
 			? temporary.value
 			: parseDisplayPreferences(stored);
 	const dark = useSyncExternalStore(subscribeToScheme, systemDark);
+	// Read before AuthenticatedApp clears the flag. A new account has no
+	// saved scheme, so its first screens follow the device.
+	const [registered] = useState(opensInDeviceScheme);
 	const available = Boolean(current) && hostActive;
+	const device = dark ? 'dark' : 'light';
 	const scheme = available
 		? preferences.scheme === 'system'
-			? dark
-				? 'dark'
-				: 'light'
+			? device
 			: preferences.scheme
-		: undefined;
+		: registered
+			? device
+			: undefined;
 
 	const update = (value: DisplayPreferences) => {
 		if (

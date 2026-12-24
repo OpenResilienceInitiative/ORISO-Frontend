@@ -1,0 +1,199 @@
+// @vitest-environment oriso-jsdom
+import * as React from 'react';
+import {
+	act,
+	cleanup,
+	fireEvent,
+	render,
+	screen
+} from '@testing-library/react';
+import {
+	afterEach,
+	beforeEach,
+	describe,
+	expect,
+	it,
+	vi
+} from 'vite-plus/test';
+import { apiGetConsultantAvailability } from '../../../api/apiGetConsultantAvailability';
+import { apiPatchUserData } from '../../../api/apiPatchUserData';
+import { apiPutSessionData } from '../../../api/apiPutSessionData';
+import { TenantContext } from '../../../globalState/provider/TenantProvider';
+import { ASKER_PICTURE_SAVE_WAIT_MS } from '../../../utils/askerSetPicture';
+import { avatarIdOfFile } from '../../../utils/avatarChoice';
+import {
+	avatarSetOfFile,
+	setActiveAvatarSets
+} from '../../../utils/avatarSets';
+import { LiveChatEntryRoom } from './LiveChatEntryRoom';
+
+vi.mock('react-i18next', () => ({
+	useTranslation: () => ({ t: (key: string) => key })
+}));
+vi.mock('react-router-dom', () => ({ useNavigate: () => vi.fn() }));
+vi.mock('./EntryRoomShell', () => ({
+	EntryRoomShell: ({ children }: { children: React.ReactNode }) => (
+		<div>{children}</div>
+	)
+}));
+vi.mock('../../pseudonym/AnimalAvatar', () => ({
+	AnimalAvatar: ({ avatar }: { avatar: { file: string } }) => (
+		<span data-testid="guest-picture">{avatar.file}</span>
+	)
+}));
+vi.mock('../../legalLinks/LegalLinks', () => ({
+	__esModule: true,
+	default: () => <span />
+}));
+vi.mock('lottie-react', () => ({ default: () => null }));
+vi.mock('../../orbitalTrails/OrbitalTrails', () => ({
+	OrbitalTrails: () => null
+}));
+vi.mock('../../../api/apiGetConsultantAvailability', () => ({
+	apiGetConsultantAvailability: vi.fn()
+}));
+vi.mock('../../../api/apiPutSessionData', () => ({
+	apiPutSessionData: vi.fn(() => Promise.resolve())
+}));
+vi.mock('../../../api/apiPatchUserData', () => ({
+	apiPatchUserData: vi.fn(() => Promise.resolve())
+}));
+vi.mock('../../../api/apiGetAnonymousEnquiryDetails', () => ({
+	apiGetAnonymousEnquiryDetails: vi.fn(() => Promise.resolve({}))
+}));
+
+const flush = (ms = 0) =>
+	act(async () => {
+		await vi.advanceTimersByTimeAsync(ms);
+	});
+const pictures = () =>
+	screen.getAllByTestId('guest-picture').map((el) => el.textContent ?? '');
+const join = async () => {
+	fireEvent.click(screen.getByRole('button', { name: 'Zum Warteraum' }));
+	await flush();
+};
+const storedAvatarIds = () =>
+	vi
+		.mocked(apiPatchUserData)
+		.mock.calls.map(([data]) => data.avatarId)
+		.filter(Boolean);
+
+let redeem: ReturnType<typeof vi.fn<(userId: string) => Promise<number>>>;
+const room = () => (
+	<LiveChatEntryRoom invite={{ topicId: 3, redeem }} topicSlug="U25" />
+);
+const renderRoom = async () => {
+	const view = render(room());
+	await flush();
+	return view;
+};
+
+beforeEach(() => {
+	vi.useFakeTimers();
+	vi.clearAllMocks();
+	sessionStorage.clear();
+	localStorage.clear();
+	redeem = vi.fn((_userId: string) => Promise.resolve(42));
+	vi.mocked(apiGetConsultantAvailability).mockResolvedValue({
+		available: true,
+		numAvailableConsultants: 1
+	} as never);
+});
+afterEach(() => {
+	cleanup();
+	setActiveAvatarSets(undefined);
+	vi.useRealTimers();
+});
+
+/* ORISO-Admin#1527: a live-chat guest gets a picture of the set the admin
+   chose, and it is stored, because the User-ID cannot name it. */
+describe('LiveChatEntryRoom — the admin-chosen avatar set', () => {
+	it.each([
+		['persons', /^person-/],
+		['geometry', /^(?!person-).+/]
+	] as const)(
+		'offers %s pictures and stores the chosen one after the redeem',
+		async (set, idPattern) => {
+			setActiveAvatarSets({ avatarSetAskers: set });
+			await renderRoom();
+
+			const offered = pictures();
+			expect(offered.map((file) => avatarSetOfFile(file))).toStrictEqual(
+				offered.map(() => set)
+			);
+
+			fireEvent.click(screen.getAllByRole('radio')[1]);
+			await join();
+
+			expect(storedAvatarIds()).toStrictEqual([
+				avatarIdOfFile(offered[1])
+			]);
+			expect(storedAvatarIds()[0]).toMatch(idPattern);
+			expect(
+				vi.mocked(apiPatchUserData).mock.invocationCallOrder[0]
+			).toBeGreaterThan(redeem.mock.invocationCallOrder[0]);
+		}
+	);
+
+	it('keeps the User-ID an animal one under another set', async () => {
+		setActiveAvatarSets({ avatarSetAskers: 'persons' });
+		await renderRoom();
+		await join();
+
+		expect(redeem.mock.calls[0][0]).toMatch(
+			/^[a-z0-9_]{1,25}_[1-9][0-9]{3}$/
+		);
+	});
+
+	it('stores nothing under the animals set', async () => {
+		await renderRoom();
+		expect(pictures().map((file) => avatarSetOfFile(file))).toStrictEqual(
+			pictures().map(() => 'animals')
+		);
+		await join();
+
+		expect(redeem).toHaveBeenCalledTimes(1);
+		expect(storedAvatarIds()).toStrictEqual([]);
+	});
+
+	it('follows a set that is resolved after the names were rolled', async () => {
+		const tenant = (set: 'animals' | 'persons') => ({
+			tenant: { id: 1, theming: { avatarSetAskers: set } } as never,
+			setTenant: vi.fn(),
+			updateTenantSettings: vi.fn()
+		});
+		const view = render(
+			<TenantContext.Provider value={tenant('animals')}>
+				{room()}
+			</TenantContext.Provider>
+		);
+		await flush();
+
+		setActiveAvatarSets({ avatarSetAskers: 'persons' });
+		view.rerender(
+			<TenantContext.Provider value={tenant('persons')}>
+				{room()}
+			</TenantContext.Provider>
+		);
+		await flush();
+		const offered = pictures();
+		await join();
+
+		expect(avatarSetOfFile(offered[0])).toBe('persons');
+		expect(storedAvatarIds()).toStrictEqual([avatarIdOfFile(offered[0])]);
+	});
+
+	it('lets the guest into the queue when the picture cannot be saved', async () => {
+		setActiveAvatarSets({ avatarSetAskers: 'persons' });
+		vi.mocked(apiPatchUserData).mockImplementation((data) =>
+			data.avatarId ? new Promise(() => undefined) : Promise.resolve()
+		);
+		await renderRoom();
+		await join();
+		await flush(ASKER_PICTURE_SAVE_WAIT_MS);
+
+		expect(apiPutSessionData).toHaveBeenCalledWith(42, {
+			displayName: expect.any(String)
+		});
+	});
+});

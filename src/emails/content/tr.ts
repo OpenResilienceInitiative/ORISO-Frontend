@@ -338,6 +338,19 @@ export const tr: Record<EmailId, EmailContent> = {
 	},
 
 	'mitteilung': {
+		subject: 'Yeni bir mesajınız var',
+		preheader: 'Lütfen giriş yapın.',
+		headline: '{{messageHeadline}}',
+		paragraphs: ['{{messageBody}}'],
+		cta: {
+			label: '{{platformName}} platformuna git',
+			href: '{{loginUrl}}'
+		},
+		assurance,
+		footer
+	},
+
+	'mitteilung-beratung': {
 		subject: '{{platformName}} bünyesinde yeni mesaj',
 		preheader: 'Lütfen giriş yapın.',
 		headline: '{{messageHeadline}}',

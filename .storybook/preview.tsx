@@ -462,6 +462,13 @@ const storybookApiResponse = (url: URL, method: string): Response | null => {
 		return storybookJsonResponse(storybookTopics);
 	}
 
+	// FE#2926: every fixture topic has an active centre, so the topic step and
+	// the new-request dialog offer all of them. A story about a topic without
+	// a centre answers with its own list.
+	if (url.pathname === '/service/agencies/topics/available') {
+		return storybookJsonResponse(storybookTopics.map(({ id }) => id));
+	}
+
 	// No shipped catalogue in stories: the topic step keeps its built-in clusters.
 	if (url.pathname === '/service/topic-groups') {
 		return storybookJsonResponse({ data: { items: [] } });
@@ -510,8 +517,16 @@ const storybookApiResponse = (url: URL, method: string): Response | null => {
 		return storybookJsonResponse({ languages: ['en', 'ar', 'uk'] });
 	}
 
-	// The "Anfragen" nav badge (FE#1435) asks both enquiry feeds for a total;
-	// by default there is nothing open (204), so no badge appears.
+	// No open enquiries by default. Only list requests use 204 for empty feeds.
+	if (
+		url.pathname === '/service/conversations/consultants/enquiries/counts'
+	) {
+		return storybookJsonResponse({
+			registered: { available: true, count: 0 },
+			anonymous: { available: true, count: 0 },
+			uniqueCount: 0
+		});
+	}
 	if (
 		url.pathname.includes('/service/conversations/consultants/enquiries/')
 	) {
@@ -544,6 +559,18 @@ const storybookApiResponse = (url: URL, method: string): Response | null => {
 	// that show links install their own mock on top.
 	if (url.pathname === '/service/users/directlinks' && method === 'GET') {
 		return storybookJsonResponse([]);
+	}
+
+	// FE#2974, ADR-049 D1: the read windows of an advice seeker's deletion
+	// (UserService GET /users/deletion-windows); the default 14 days.
+	if (
+		url.pathname === '/service/users/deletion-windows' &&
+		method === 'GET'
+	) {
+		return storybookJsonResponse({
+			sessionReadWindow: 'P14D',
+			groupChatReadWindow: 'P14D'
+		});
 	}
 
 	if (url.pathname === '/service/users/data') {

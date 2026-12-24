@@ -23,6 +23,27 @@ const conversation = {
 
 // #780: the incoming-call popup said "G" and "Someone is calling…".
 describe('callPartyOf', () => {
+	it('keeps the caller and dock label when all counsellor name fields are withheld', () => {
+		const withheld = {
+			...conversation,
+			consultant: {
+				...conversation.consultant,
+				displayName: null,
+				username: null,
+				firstName: null,
+				lastName: null
+			}
+		} as unknown as ListItemInterface;
+		const label = 'Ihre Beratungsperson';
+		const caller = callPartyOf(withheld, '@bart_getme_2fa:example', label);
+		expect(caller?.name).toBe(label);
+		expect(caller?.avatar.displayName).toBe(label);
+		expect(
+			counterpartOf(withheld, '@dragonfly_kendall_4108:example', label)
+				?.name
+		).toBe(label);
+	});
+
 	it('names a calling counsellor by the public display name, never the login or the legal name', () => {
 		const caller = callPartyOf(conversation, '@bart_getme_2fa:example');
 
@@ -42,6 +63,25 @@ describe('callPartyOf', () => {
 
 		expect(caller?.name).toBe('dragonfly_kendall_4108');
 		expect(caller?.avatar.userId).toBe('@dragonfly_kendall_4108:example');
+	});
+
+	it('calls a counsellor without a public name by the neutral label, never the login', () => {
+		for (const displayName of ['', 'bart_getme_2fa']) {
+			const unnamed = {
+				...conversation,
+				consultant: { ...conversation.consultant, displayName }
+			} as ListItemInterface;
+			const caller = callPartyOf(
+				unnamed,
+				'@bart_getme_2fa:example',
+				'Your counsellor'
+			);
+
+			expect(caller?.name).toBe('Your counsellor');
+			expect(caller?.avatar.displayName).toBe('Your counsellor');
+			expect(caller?.avatar.avatarDisplayName).toBeUndefined();
+			expect(callPartyOf(unnamed, '@bart_getme_2fa:example')).toBeNull();
+		}
 	});
 
 	it('names nobody who is not a party of the conversation', () => {
@@ -91,6 +131,15 @@ describe('callerNameOf', () => {
 				undefined
 			)
 		).toBe('');
+	});
+
+	it('never shows a login the profile holds instead of a name', () => {
+		for (const rawDisplayName of [
+			'herb.powell_at_trail.ist',
+			'herb@example.org'
+		]) {
+			expect(callerNameOf({ userId: id, rawDisplayName }, id)).toBe('');
+		}
 	});
 
 	it('never shows a login that stays encoded', () => {

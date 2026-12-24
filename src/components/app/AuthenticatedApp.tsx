@@ -58,6 +58,8 @@ import { requestPermissions } from '../../utils/notificationHelpers';
 import { pruneEndedAppointmentReminders } from '../../api/appointmentReminder';
 import { useNotificationPermission } from '../../hooks/useNotificationPermission';
 import { useAuthenticatedChatRecovery } from '../../hooks/useAuthenticatedChatRecovery';
+import { readGroupInviteJoin } from '../groupChat/waitingAdmission/groupInviteJoinIntent';
+import { parseGroupChatInviteId } from '../groupChat/groupChatInviteLink';
 import { usePendingGroupChatJoin } from '../../hooks/usePendingGroupChatJoin';
 import { useCall } from '../../globalState/provider/CallProvider';
 import { useAppConfig } from '../../hooks/useAppConfig';
@@ -73,6 +75,7 @@ import {
 	persistMatrixLoginData
 } from '../sessionCookie/getMatrixAccessToken';
 import { AUTH_SESSION_CHANGE_EVENT } from '../sessionCookie/accessSessionCookie';
+import { isLiveChatGuest } from '../../utils/liveChatGuest';
 import { withAuthenticatedSessionContext } from './authenticatedMatrixLoginData';
 import { AuthenticatedBuildIdentityBoundary } from './BuildIdentity';
 import { useMatrixClient } from '../../globalState/context/MatrixClientContext';
@@ -242,11 +245,19 @@ export const AuthenticatedApp = ({
 			readHandoverGroupJoin() ??
 			Boolean(new URLSearchParams(window.location.search).get('gcid'))
 	);
-	const groupJoinHandoverCopy = useGroupJoinHandoverCopy();
+	/* The invite's final form already submitted the join. Keep the shared
+	   handover in its preparing state until routing can show the waiting room. */
+	const [autoContinueGroupJoin] = useState(() => {
+		const invite = new URLSearchParams(window.location.search).get('gcid');
+		const chatId = Number(parseGroupChatInviteId(invite)?.seriesId);
+		return postRegForGroup && Boolean(readGroupInviteJoin(chatId));
+	});
+	const groupJoinHandoverCopy = useGroupJoinHandoverCopy(
+		autoContinueGroupJoin
+	);
 
 	useEffect(() => {
 		// CRITICAL: Clear ALL old notifications on app mount (prevents phantom call notifications!)
-		// console.log('🧹 Clearing all old notifications on app mount...');
 		setNotifications([]);
 	}, [setNotifications]);
 
@@ -338,10 +349,7 @@ export const AuthenticatedApp = ({
 									await clientService.initializeClient(
 										withAuthenticatedSessionContext(
 											loginData,
-											hasUserAuthority(
-												AUTHORITIES.ANONYMOUS_DEFAULT,
-												userProfileData
-											)
+											isLiveChatGuest(userProfileData)
 										),
 										isActive
 									);
@@ -484,7 +492,7 @@ export const AuthenticatedApp = ({
 	useEffect(() => {
 		if (
 			canCloseHandover({
-				entered: handoverEntered,
+				entered: autoContinueGroupJoin || handoverEntered,
 				appReady,
 				groupJoinSettled
 			})
@@ -493,7 +501,7 @@ export const AuthenticatedApp = ({
 			resetHandoverProgress();
 			forgetHandoverDepartment();
 		}
-	}, [handoverEntered, appReady, groupJoinSettled]);
+	}, [autoContinueGroupJoin, handoverEntered, appReady, groupJoinSettled]);
 
 	if (peerExitPath) return null;
 
@@ -508,6 +516,7 @@ export const AuthenticatedApp = ({
 				/* After a group link the gate also waits for the assignment,
 				   so the click lands in the group's entry room. */
 				ready={appReady && groupJoinSettled}
+				forcedState={autoContinueGroupJoin ? 'preparing' : undefined}
 				onEnter={handlePostRegLoaderFinish}
 				copy={postRegForGroup ? groupJoinHandoverCopy : undefined}
 				/* The group's entry room is another waiting room: no message

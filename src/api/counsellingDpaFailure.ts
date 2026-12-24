@@ -22,6 +22,13 @@ export const getCounsellingDpaFailure = (error: unknown) => {
 	if (status === 403 && reason === 'DPA_NEW_COUNSELLING_NOT_ALLOWED') {
 		return { key: 'counselling.dpa.restricted', retryable: false } as const;
 	}
+	/* ORISO-Frontend#3068: the centre has not published its own legal texts. */
+	if (status === 403 && reason === 'CENTRE_LEGAL_TEXTS_MISSING') {
+		return {
+			key: 'counselling.legalTexts.blocked',
+			retryable: false
+		} as const;
+	}
 	if (status === 502 && reason === 'DPA_POLICY_UNAVAILABLE') {
 		return { key: 'counselling.dpa.unavailable', retryable: true } as const;
 	}

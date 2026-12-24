@@ -16,7 +16,7 @@ describe('withAuthenticatedSessionContext', () => {
 
 		expect(result).toMatchObject({
 			uiaPassword: 'transient-password',
-			isAnonymous: true
+			isLiveChatGuest: true
 		});
 	});
 });

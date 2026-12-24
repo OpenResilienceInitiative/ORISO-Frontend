@@ -62,7 +62,9 @@ describe('the waiting page tones', () => {
 		);
 	});
 
-	it('never speak: every event is a tone (Frank, 9 Dec 2026)', () => {
+	// With the tone engine mocked this only shows every event is handed to
+	// it; queueAlertSound.noSpeech.test.ts checks the real engine stays silent.
+	it('hand every event to the tone engine, never to speech', () => {
 		const speak = vi.fn();
 		vi.stubGlobal('speechSynthesis', { speak, cancel: vi.fn() });
 		try {

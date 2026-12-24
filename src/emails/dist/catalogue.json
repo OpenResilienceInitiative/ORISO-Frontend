@@ -1251,6 +1251,59 @@
 			"tones": {
 				"de-sie": {
 					"lang": "de",
+					"subject": "Sie haben eine neue Nachricht",
+					"preheader": "Bitte melden Sie sich an."
+				},
+				"de-du": {
+					"lang": "de",
+					"subject": "Du hast eine neue Nachricht",
+					"preheader": "Bitte melde dich an."
+				},
+				"en": {
+					"lang": "en",
+					"subject": "You have a new message",
+					"preheader": "Please sign in."
+				},
+				"fr": {
+					"lang": "fr",
+					"subject": "Vous avez un nouveau message",
+					"preheader": "Veuillez vous connecter."
+				},
+				"ru": {
+					"lang": "ru",
+					"subject": "Для Вас есть новое сообщение",
+					"preheader": "Пожалуйста, войдите в систему."
+				},
+				"ti": {
+					"lang": "ti",
+					"subject": "ሓድሽ መልእኽቲ በጺሑኩም ኣሎ",
+					"preheader": "በጃኹም እተዉ።"
+				},
+				"tr": {
+					"lang": "tr",
+					"subject": "Yeni bir mesajınız var",
+					"preheader": "Lütfen giriş yapın."
+				}
+			}
+		},
+		"mitteilung-beratung": {
+			"audience": "consultant",
+			"class": "service",
+			"unsubscribable": true,
+			"placeholders": [
+				"{{logoHeaderClass}}",
+				"{{logoWordmarkClass}}",
+				"{{messageHeadline}}",
+				"{{messageBody}}",
+				"{{loginUrl}}",
+				"{{settingsUrl}}",
+				"{{privacyUrl}}",
+				"{{imprintUrl}}",
+				"{{unsubscribeUrl}}"
+			],
+			"tones": {
+				"de-sie": {
+					"lang": "de",
 					"subject": "Neue Nachricht bei {{platformName}}",
 					"preheader": "Bitte melden Sie sich an."
 				},

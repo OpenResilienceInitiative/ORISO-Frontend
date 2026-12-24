@@ -11,12 +11,9 @@ export interface GroupRulesIntroProps {
 	nowMs?: number;
 }
 
-/**
- * The group's rules once, calmly, while the bar asks for consent on
- * "Beitreten" (Frank, 2026-10-19: "kurz die Liste der Verhaltensregeln …
- * ohne dass die eben rot sind"). Numbered grey cards, all at once: nothing
- * moves, nothing warns.
- */
+/* Keep short phone cards. A single list gives free-form rules the full
+ * line width on larger screens, without gaps beside a longer neighbour. */
+const shortDesktop = '@media (min-width: 1200px) and (max-height: 780px)';
 export const GroupRulesIntro = ({
 	rules,
 	since,
@@ -32,8 +29,9 @@ export const GroupRulesIntro = ({
 				display: 'flex',
 				flexDirection: 'column',
 				gap: { xs: 1.75, sm: 2.5 },
+				[shortDesktop]: { gap: 1.25 },
 				width: '100%',
-				maxWidth: 720,
+				maxWidth: 600,
 				mx: 'auto'
 			}}
 		>
@@ -88,14 +86,23 @@ export const GroupRulesIntro = ({
 					'Chat rules'
 				)}
 				sx={{
-					listStyle: 'none',
-					m: 0,
-					p: 0,
-					display: 'grid',
-					/* Two columns where a card still holds a sentence, one in
-					   a phone or a narrow chat column. */
-					gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))',
-					gap: { xs: 1, sm: 1.5 }
+					'listStyle': 'none',
+					'm': 0,
+					'py': 0,
+					'display': 'flex',
+					'flexDirection': 'column',
+					'gap': { xs: 1, sm: 0 },
+					'borderRadius': { sm: '22px' },
+					'border': {
+						sm: `1px solid ${registrationMd3.surfaceContainerHigh}`
+					},
+					'bgcolor': { sm: registrationMd3.surfaceContainerLowest },
+					'px': { xs: 0, sm: 3 },
+					'& > li + li': {
+						borderTop: {
+							sm: `1px solid ${registrationMd3.surfaceContainerHigh}`
+						}
+					}
 				}}
 			>
 				{rules.map((rule, index) => (
@@ -106,23 +113,33 @@ export const GroupRulesIntro = ({
 							display: 'flex',
 							alignItems: 'center',
 							gap: 1.5,
-							minHeight: { xs: 52, sm: 64 },
-							px: 2,
-							py: 1,
-							borderRadius: '16px',
+							minHeight: { xs: 52, sm: 62 },
+							px: { xs: 2, sm: 0 },
+							py: { xs: 1, sm: 1.75 },
+							[shortDesktop]: { minHeight: 44, py: 0.625 },
+							borderRadius: { xs: '16px', sm: 0 },
 							bgcolor: registrationMd3.surfaceContainerLowest,
-							border: `1px solid ${registrationMd3.surfaceContainerHigh}`
+							border: {
+								xs: `1px solid ${registrationMd3.surfaceContainerHigh}`,
+								sm: 0
+							}
 						}}
 					>
 						<Box
 							aria-hidden
 							sx={{
-								width: 28,
-								height: 28,
+								width: { xs: 28, sm: 32 },
+								height: { xs: 28, sm: 32 },
 								flexShrink: 0,
 								borderRadius: '50%',
-								bgcolor: registrationMd3.surfaceContainerHigh,
-								color: registrationMd3.onSurfaceVariant,
+								bgcolor: {
+									xs: registrationMd3.surfaceContainerHigh,
+									sm: 'var(--m3-secondary-container)'
+								},
+								color: {
+									xs: registrationMd3.onSurfaceVariant,
+									sm: 'var(--m3-on-secondary-container)'
+								},
 								display: 'flex',
 								alignItems: 'center',
 								justifyContent: 'center',

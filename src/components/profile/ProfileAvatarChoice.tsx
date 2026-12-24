@@ -11,7 +11,6 @@ import {
 } from '../../globalState';
 import { useUserMutate } from '../../hooks/useUserMutate';
 import { useOwnAvatarUserId } from '../../hooks/useOwnAvatarUserId';
-import { ALL_ANIMAL_FILES } from '../../utils/pseudonymGenerator';
 import { askerAvatarOf } from '../../utils/askerName';
 import {
 	avatarIdOfFile,
@@ -19,7 +18,11 @@ import {
 	counsellorChoiceOf,
 	counsellorMotifFilesOf
 } from '../../utils/avatarChoice';
-import { activeCounsellorAvatarSet } from '../../utils/avatarSets';
+import {
+	activeAskerAvatarSet,
+	activeCounsellorAvatarSet,
+	avatarFilesOfSet
+} from '../../utils/avatarSets';
 import { AvatarPicker, INITIALS_TILE } from './AvatarPicker/AvatarPicker';
 import { CounsellorAvatar } from '../message/CounsellorAvatar';
 import { Text } from '../text/Text';
@@ -67,6 +70,12 @@ export const ProfileAvatarChoice = ({
 	// re-renders the picker once the tenant resolves and the mirror holds its set.
 	useTenant();
 	const counsellorSet = activeCounsellorAvatarSet();
+	// An advice seeker picks from the set the admin chose for them. Under
+	// another set than the animals, the "Standard" tile (the animal the
+	// User-ID names) stays only for someone who never picked, so the picture
+	// they have now is still offered.
+	const askerSet = activeAskerAvatarSet();
+	const offersAskerDefault = askerSet === 'animals' || choice === null;
 	let saved: string | null = null;
 	if (isConsultant) {
 		const counsellorChoice = counsellorChoiceOf(choice, counsellorSet);
@@ -120,13 +129,13 @@ export const ProfileAvatarChoice = ({
 				files={
 					isConsultant
 						? counsellorMotifFilesOf(counsellorSet)
-						: ALL_ANIMAL_FILES
+						: avatarFilesOfSet(askerSet)
 				}
 				value={pending !== undefined ? pending : saved}
 				onChange={choose}
 				label={translate('profile.avatar.label')}
 				defaultTile={
-					isConsultant
+					isConsultant || !offersAskerDefault
 						? undefined
 						: {
 								avatar: derived,

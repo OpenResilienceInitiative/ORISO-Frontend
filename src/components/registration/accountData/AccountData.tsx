@@ -49,12 +49,16 @@ import { AnimalAvatar } from '../../pseudonym/AnimalAvatar';
 import { IdentitySuggestButton } from './IdentitySuggestButton';
 import {
 	generatePassword,
-	generatePseudonym,
-	recolourAvatar,
-	regeneratePseudonym,
 	type Pseudonym
 } from '../../../utils/pseudonymGenerator';
-import { withAnimalOfName } from '../../../utils/askerName';
+import {
+	askerIdentityInSet,
+	askerPictureToStore,
+	newAskerIdentity,
+	nextAskerIdentity,
+	nextAskerPicture,
+	withTypedAskerName
+} from '../../../utils/askerSetPicture';
 import { PasswordRuleChips } from './PasswordRuleChips';
 import { getAccountDataDraft, setAccountDataDraft } from './accountDataDraft';
 import {
@@ -65,6 +69,10 @@ import {
 	effectiveConsentResolution,
 	mayAcceptConsent
 } from './consentAcceptance';
+import {
+	groupInviteConsent,
+	type GroupInviteConsent
+} from '../../groupChat/waitingAdmission/groupInviteJoinIntent';
 import { useTraegerSentenceHtml } from './useTraegerSentenceHtml';
 import { allPasswordCriteriaPass } from './passwordRules';
 import { getUsernameFeedback } from './usernameFeedback';
@@ -108,6 +116,7 @@ export const AccountData: FC<{
 	 * that is exactly the defect this variant must not repeat.
 	 */
 	temporary?: boolean;
+	onConsentVisibleChange?: (visible: boolean) => void;
 	/**
 	 * Tighten the screen for a container that already has its own chrome.
 	 *
@@ -138,22 +147,28 @@ export const AccountData: FC<{
 	 * — that stays with the composition (ADR-006).
 	 */
 	dataProtection?: 'checkbox' | 'snackbar';
+	/** The exact department policy accepted for continuing through a circle invite. */
+	onGroupConsent?: (consent: GroupInviteConsent | null) => void;
 }> = ({
 	onChange,
 	entry = 'registration',
 	conversationType = 'AGENCY_COUNSELLING',
 	temporary = false,
+	onConsentVisibleChange,
 	compact = false,
-	dataProtection = 'checkbox'
+	dataProtection = 'checkbox',
+	onGroupConsent
 }) => {
 	const { locale } = useContext(LocaleContext);
-	const { t } = useTranslation();
+	const { t, i18n } = useTranslation();
 	/* Restore the in-memory draft (if any) so navigating away and back in the
 	   stepper keeps everything typed — identity, username, passwords and the
 	   privacy checkbox. The draft never touches session/localStorage. */
 	const [restoredDraft] = useState(() => getAccountDataDraft());
-	const [identity, setIdentity] = useState<Pseudonym>(
-		() => restoredDraft?.identity ?? generatePseudonym(locale)
+	const [identity, setIdentity] = useState<Pseudonym>(() =>
+		restoredDraft?.identity
+			? askerIdentityInSet(restoredDraft.identity)
+			: newAskerIdentity(locale)
 	);
 	const [password, setPassword] = useState<string>(
 		restoredDraft?.password ?? ''
@@ -319,6 +334,38 @@ export const AccountData: FC<{
 		dataProtection === 'snackbar' ||
 		(isConsentSentenceResolved && dataProtectionChecked);
 
+	const resolvedConsentText =
+		effectiveConsent.status === 'resolved'
+			? effectiveConsent.consentText
+			: null;
+	/* Both the account and the circle use this department's privacy policy.
+	   Keep the account's existing consent UI, including its missing-policy
+	   warning, and carry the acceptance to the circle's separate recording step. */
+	useEffect(() => {
+		if (!onGroupConsent) return;
+		onGroupConsent(
+			dataProtectionChecked &&
+				agency?.id &&
+				mainTopic?.id &&
+				effectiveConsent.status === 'resolved'
+				? groupInviteConsent(
+						agency.id,
+						mainTopic.id,
+						i18n?.language || 'de',
+						resolvedConsentText
+					)
+				: null
+		);
+	}, [
+		onGroupConsent,
+		dataProtectionChecked,
+		agency?.id,
+		mainTopic?.id,
+		i18n?.language,
+		effectiveConsent.status,
+		resolvedConsentText
+	]);
+
 	const resetUsernameAvailability = useCallback(() => {
 		setUsernameWasBlurred(false);
 	}, []);
@@ -406,13 +453,17 @@ export const AccountData: FC<{
 				password,
 				// Clear an address previously committed by this step, rather than
 				// leaving it in Registration's merged data when permission changes.
-				email: emailVisible && trimmedEmail ? trimmedEmail : undefined
+				email: emailVisible && trimmedEmail ? trimmedEmail : undefined,
+				// ORISO-Admin#1527: a picture the User-ID does not name is
+				// stored on the account once it exists.
+				avatarId: askerPictureToStore(identity.avatar) ?? undefined
 			});
 		} else {
 			setDisabledNextButton(true);
 		}
 	}, [
 		username,
+		identity.avatar,
 		password,
 		repeatPassword,
 		consentSatisfied,
@@ -459,14 +510,16 @@ export const AccountData: FC<{
 	 * User-ID is the advice seeker's only name and the animal is read from
 	 * it. A new User-ID brings the animal it names; "Avatar" changes only the
 	 * colours. It used to roll a second, unrelated animal (FE#1025), which is
-	 * how `wolf_…` ended up as a Yak.
+	 * how `wolf_…` ended up as a Yak. Under another admin-chosen set
+	 * (ORISO-Admin#1527) the name does not decide the picture: "Avatar" shows
+	 * another picture of that set.
 	 */
 	const suggestUsername = () =>
-		applyGeneratedUsername(regeneratePseudonym(identity, locale));
+		applyGeneratedUsername(nextAskerIdentity(identity, locale));
 	const suggestAvatar = () =>
 		setIdentity((currentIdentity) => ({
 			...currentIdentity,
-			avatar: recolourAvatar(currentIdentity.avatar)
+			avatar: nextAskerPicture(currentIdentity.avatar)
 		}));
 	const suggestPassword = () => {
 		const generatedPassword = generatePassword();
@@ -475,7 +528,7 @@ export const AccountData: FC<{
 		// #2783: stays masked; the eye button shows it on purpose.
 	};
 	const suggestAll = () => {
-		applyGeneratedUsername(regeneratePseudonym(identity, locale));
+		applyGeneratedUsername(nextAskerIdentity(identity, locale));
 		suggestPassword();
 	};
 
@@ -526,12 +579,16 @@ export const AccountData: FC<{
 	};
 	const gap = (full: string) =>
 		compact ? `${parseInt(full, 10) / 2}px` : full;
+	const consentVisible = otherAnswersReady && isConsentSentenceResolved;
+	useEffect(() => {
+		onConsentVisibleChange?.(consentVisible);
+	}, [consentVisible, onConsentVisibleChange]);
 	const completionContent = useMemo(
 		() =>
 			dataProtection === 'checkbox' ? (
 				<>
 					<ConsentCompletionPanel
-						visible={otherAnswersReady && isConsentSentenceResolved}
+						visible={consentVisible}
 						ariaLabel={t('chatFlyout.dataProtection')}
 						checked={dataProtectionChecked}
 						disabled={!isConsentSentenceResolved}
@@ -576,6 +633,7 @@ export const AccountData: FC<{
 			otherAnswersReady,
 			t,
 			dataProtectionChecked,
+			consentVisible,
 			isConsentSentenceResolved,
 			currentConsentBinding,
 			guardPrivacyNoticeToggle,
@@ -719,7 +777,7 @@ export const AccountData: FC<{
 					currentUsername.current = normalizedVal;
 					setUsername(normalizedVal);
 					setIdentity((current) =>
-						withAnimalOfName(current, normalizedVal)
+						withTypedAskerName(current, normalizedVal)
 					);
 				}}
 				onBlur={() => setUsernameWasBlurred(true)}

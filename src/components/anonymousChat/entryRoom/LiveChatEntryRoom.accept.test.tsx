@@ -1,6 +1,6 @@
 // @vitest-environment oriso-jsdom
 import * as React from 'react';
-import { act, cleanup, render } from '@testing-library/react';
+import { act, cleanup, render, screen } from '@testing-library/react';
 import {
 	afterEach,
 	beforeEach,
@@ -11,6 +11,7 @@ import {
 } from 'vite-plus/test';
 import { apiGetAnonymousEnquiryDetails } from '../../../api/apiGetAnonymousEnquiryDetails';
 import { apiPatchUserData } from '../../../api/apiPatchUserData';
+import { apiPutSessionConsent } from '../../../api/apiPutSessionConsent';
 import { rememberConfirmedEntryName } from './entryRoomIdentity';
 import { LiveChatEntryRoom } from './LiveChatEntryRoom';
 
@@ -28,6 +29,14 @@ vi.mock('./LiveChatWaitingRoom', () => ({
 		return <div data-testid="waiting-room" />;
 	}
 }));
+vi.mock('../../session/LiveChatEndedDialog', () => ({
+	LiveChatEndedDialog: () => <div role="alertdialog" />
+}));
+const finish = vi.hoisted(() => vi.fn());
+vi.mock('../../../api/apiFinishAnonymousConversation', () => ({
+	apiFinishAnonymousConversation: finish
+}));
+vi.mock('../../logout/logout', () => ({ logout: vi.fn() }));
 vi.mock('../../legalLinks/LegalLinks', () => ({
 	__esModule: true,
 	default: () => <span />
@@ -110,6 +119,17 @@ describe('LiveChatEntryRoom — starting the chat while the screen closes', () =
 		expect(isOver(), 'the page is on its way, the cover stays').toBe(false);
 	});
 
+	it('lets the chat page open in the device scheme, without the registration waiting room', async () => {
+		await start();
+
+		expect(sessionStorage.getItem('oriso.deviceSchemeLoad')).toBe(
+			'/sessions/user/view/session/197'
+		);
+		expect(
+			sessionStorage.getItem('onlineBeratung_postRegistrationLoader')
+		).toBeNull();
+	});
+
 	it('gives the screen back when the start failed, so the person can try again', async () => {
 		vi.mocked(apiPatchUserData).mockRejectedValueOnce(new Error('offline'));
 		const isOver = await start();
@@ -117,6 +137,7 @@ describe('LiveChatEntryRoom — starting the chat while the screen closes', () =
 		expect(window.location.href).toBe('https://oriso.example/entry');
 		expect(isOver()).toBe(true);
 		expect(room.props.busy).toBe(false);
+		expect(room.props.startFailed).toBe(true);
 	});
 
 	it('tells the closing animation the person stays when the start failed', async () => {
@@ -149,5 +170,92 @@ describe('LiveChatEntryRoom — the guest keeps their language', () => {
 				preferredLanguage: expect.any(String)
 			})
 		);
+	});
+});
+
+describe('LiveChatEntryRoom — the chat ends before the guest started it (#3108)', () => {
+	const answer = (status: string) =>
+		vi.mocked(apiGetAnonymousEnquiryDetails).mockResolvedValue({
+			status,
+			agencyId: 7,
+			mainTopicId: 20,
+			numAvailableConsultants: 1,
+			peopleAhead: 0
+		} as any);
+
+	it('says so on the next poll, without a click, and stops asking', async () => {
+		render(<LiveChatEntryRoom sessionId={197} topicSlug="Migration" />);
+		await flush();
+		await flush(4000);
+		expect(screen.queryByRole('alertdialog')).toBeNull();
+
+		answer('DONE');
+		await flush(4000);
+		expect(screen.getByRole('alertdialog')).toBeTruthy();
+		// Gone with it: the consent and an open "Chat verlassen?".
+		expect(screen.queryByTestId('waiting-room')).toBeNull();
+
+		const calls = vi.mocked(apiGetAnonymousEnquiryDetails).mock.calls
+			.length;
+		await flush(12000);
+		expect(apiGetAnonymousEnquiryDetails).toHaveBeenCalledTimes(calls);
+	});
+
+	it('says so when the chat was already over on the first poll', async () => {
+		answer('DONE');
+		render(<LiveChatEntryRoom sessionId={197} topicSlug="Migration" />);
+		await flush();
+		expect(screen.getByRole('alertdialog')).toBeTruthy();
+	});
+
+	it.each([
+		['the consent', apiPatchUserData],
+		['the pinned wording', apiPutSessionConsent]
+	])(
+		'stays on the ended dialog when the chat ends while %s is being saved',
+		async (_what, api) => {
+			render(<LiveChatEntryRoom sessionId={197} topicSlug="Migration" />);
+			await flush();
+			let saved: () => void = () => undefined;
+			vi.mocked(api).mockReturnValueOnce(
+				new Promise<any>((resolve) => {
+					saved = () => resolve(undefined);
+				})
+			);
+			const start = room.props.onAccept() as Promise<unknown>;
+			await flush();
+
+			answer('DONE');
+			await flush(4000);
+			expect(screen.getByRole('alertdialog')).toBeTruthy();
+
+			saved();
+			await flush();
+			await expect(start).resolves.toBe(false);
+			expect(window.location.href).toBe('https://oriso.example/entry');
+			expect(screen.getByRole('alertdialog')).toBeTruthy();
+		}
+	);
+
+	it('ignores a failed poll', async () => {
+		render(<LiveChatEntryRoom sessionId={197} topicSlug="Migration" />);
+		await flush();
+		vi.mocked(apiGetAnonymousEnquiryDetails).mockRejectedValue(
+			new Error('CATCH_ALL')
+		);
+		await flush(4000);
+		expect(screen.queryByRole('alertdialog')).toBeNull();
+	});
+
+	it('stays quiet when the guest leaves by themselves', async () => {
+		finish.mockReturnValue(new Promise(() => undefined));
+		render(<LiveChatEntryRoom sessionId={197} topicSlug="Migration" />);
+		await flush();
+		await act(async () => {
+			void room.props.onLeave();
+		});
+		answer('DONE');
+		await flush(4000);
+		expect(screen.queryByRole('alertdialog')).toBeNull();
 	});
 });
