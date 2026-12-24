@@ -1,8 +1,10 @@
 import * as React from 'react';
-import { useState } from 'react';
+import { useContext, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import CheckCircleOutlineRoundedIcon from '@mui/icons-material/CheckCircleOutlineRounded';
+import { UserDataContext } from '../../globalState';
+import { useLiveChatAccount } from '../liveChatConversion/lastingLiveChatAccount';
 import { Button, BUTTON_TYPES, ButtonItem } from '../button/Button';
 import { NewRequestDialog } from '../profile/NewRequestDialog/NewRequestDialog';
 import {
@@ -198,6 +200,9 @@ const ConvertFirstAction = ({
 }) => {
 	const { t: translate } = useTranslation();
 	const navigate = useNavigate();
+	const userId = useContext(UserDataContext)?.userData?.userId;
+	const { conversionPageUseful } = useLiveChatAccount(true, userId);
+	if (!conversionPageUseful) return null;
 	return (
 		<>
 			<p className="messageItem__systemNotificationDescription">

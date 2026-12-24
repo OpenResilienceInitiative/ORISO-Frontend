@@ -256,7 +256,7 @@ import {
 	ensureAnonymousChatPreLogoutCleanup,
 	registerAnonymousChatSessionForCleanup
 } from '../../utils/anonymousChatSessionCleanup';
-import { useLastingLiveChatAccount } from '../liveChatConversion/lastingLiveChatAccount';
+import { useLiveChatAccount } from '../liveChatConversion/lastingLiveChatAccount';
 import { liveChatGuestGates } from './liveChatGuestGates';
 import { parseMessagePrefixes } from '../message/messageConstants';
 import { getTenantSettings } from '../../utils/tenantSettingsHelper';
@@ -732,10 +732,12 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 	   again with an empty sessionStorage. The guest gates below must not come
 	   back for them: they hid the history (with no way out once the chat was
 	   finished) and stored a new random display name. */
-	const lastingLiveChatAnswer = useLastingLiveChatAccount(
+	const liveChatAccount = useLiveChatAccount(
 		isAnonymousAskerExperience,
 		userData?.userId
 	);
+	const lastingLiveChatAnswer = liveChatAccount.lasting;
+	const { conversionPageUseful } = liveChatAccount;
 	const isLastingLiveChatAccount = lastingLiveChatAnswer === true;
 	const guestGates = liveChatGuestGates({
 		inLiveChatAsAsker: isAnonymousAskerExperience,
@@ -852,35 +854,54 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 			playLabel?: string;
 		}>
 	>(
-		() => [
-			{
-				_id: 'robot-system-1',
-				title: translate('session.waitingMiniGame.robotCard1Title'),
-				description: translate('session.waitingMiniGame.robotCard1Body')
-			},
-			{
-				_id: 'robot-system-2',
-				title: `${translate('session.waitingMiniGame.robotCard2TitlePrefix')} ${robotIncomingUsername}`,
-				description: translate('session.waitingMiniGame.robotCard2Body')
-			},
-			{
-				_id: 'robot-system-3',
-				title: translate('session.waitingMiniGame.robotCard3Title'),
-				description: translate(
-					'session.waitingMiniGame.robotCard3Body'
-				),
-				cta: translate('session.waitingMiniGame.robotCard3Cta')
-			},
-			{
-				_id: 'robot-system-4',
-				title: translate('session.waitingMiniGame.robotCard4Title'),
-				description: translate(
-					'session.waitingMiniGame.robotCard4Body'
-				),
-				playLabel: translate('session.waitingMiniGame.robotCard4Play')
-			}
-		],
-		[robotIncomingUsername, translate]
+		() =>
+			[
+				{
+					_id: 'robot-system-1',
+					title: translate('session.waitingMiniGame.robotCard1Title'),
+					description: translate(
+						'session.waitingMiniGame.robotCard1Body'
+					)
+				},
+				{
+					_id: 'robot-system-2',
+					title: `${translate('session.waitingMiniGame.robotCard2TitlePrefix')} ${robotIncomingUsername}`,
+					description: translate(
+						'session.waitingMiniGame.robotCard2Body'
+					)
+				},
+				{
+					_id: 'robot-system-3',
+					title: translate('session.waitingMiniGame.robotCard3Title'),
+					description: translate(
+						'session.waitingMiniGame.robotCard3Body'
+					),
+					cta: translate('session.waitingMiniGame.robotCard3Cta')
+				},
+				{
+					_id: 'robot-system-4',
+					title: translate('session.waitingMiniGame.robotCard4Title'),
+					description: translate(
+						'session.waitingMiniGame.robotCard4Body'
+					),
+					playLabel: translate(
+						'session.waitingMiniGame.robotCard4Play'
+					)
+				}
+			].filter(
+				/* FE#2798: card 3 asks to register and write; a guest who may
+				   not keep the account has no way to do that. */
+				(card) =>
+					card._id !== 'robot-system-3' ||
+					!isAnonymousAskerExperience ||
+					conversionPageUseful
+			),
+		[
+			robotIncomingUsername,
+			translate,
+			isAnonymousAskerExperience,
+			conversionPageUseful
+		]
 	);
 	/* The retired waiting mini-game took the whole session column over for its
 	   practice and game rounds; that takeover is what dimmed the session chrome
@@ -4469,31 +4490,35 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 														{card.description}
 													</div>
 												)}
-												{card.cta && (
-													<button
-														type="button"
-														className="session__robotSystemRegistrationLink"
-														onClick={(event) => {
-															event.preventDefault();
-															event.stopPropagation();
-															navigate(
-																isAnonymousAskerExperience
-																	? '/live-chat/convert'
-																	: '/registration',
-																{
-																	state: {
-																		topicId:
-																			activeSession
-																				.item
-																				.mainTopicId
+												{card.cta &&
+													(!isAnonymousAskerExperience ||
+														conversionPageUseful) && (
+														<button
+															type="button"
+															className="session__robotSystemRegistrationLink"
+															onClick={(
+																event
+															) => {
+																event.preventDefault();
+																event.stopPropagation();
+																navigate(
+																	isAnonymousAskerExperience
+																		? '/live-chat/convert'
+																		: '/registration',
+																	{
+																		state: {
+																			topicId:
+																				activeSession
+																					.item
+																					.mainTopicId
+																		}
 																	}
-																}
-															);
-														}}
-													>
-														{card.cta}
-													</button>
-												)}
+																);
+															}}
+														>
+															{card.cta}
+														</button>
+													)}
 											</CarimatMessageBubble>
 										))}
 									</CarimatMessageFrame>
@@ -4765,7 +4790,8 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 				{/* A converted, lasting account: the guest dialog does not apply. */}
 				{isAnonymousAskerExperience &&
 					sessionStatusNum === 3 &&
-					!guestLiveChatEnd && (
+					!guestLiveChatEnd &&
+					conversionPageUseful && (
 						<div className="session__pseudonymActionBarSlot">
 							<MuiButton
 								variant="contained"
@@ -4786,7 +4812,10 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 					)}
 
 				{guestLiveChatEnd && (
-					<LiveChatEndedDialog endedBy={guestLiveChatEnd.endedBy} />
+					<LiveChatEndedDialog
+						endedBy={guestLiveChatEnd.endedBy}
+						topicId={activeSession.item?.mainTopicId}
+					/>
 				)}
 				{isFinishedLiveChatOfLastingAccount && (
 					<div className="session__pseudonymActionBarSlot">
@@ -5228,51 +5257,60 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 							))}
 					</MuiBox>
 
-					<MuiTypography variant="body1" sx={{ mb: '8px' }}>
-						{translate('anonymousChat.noAvailability.mailHint')}
-					</MuiTypography>
+					{conversionPageUseful && (
+						<>
+							<MuiTypography variant="body1" sx={{ mb: '8px' }}>
+								{translate(
+									'anonymousChat.noAvailability.mailHint'
+								)}
+							</MuiTypography>
 
-					<MuiTypography
-						variant="body2"
-						sx={{ fontWeight: 700, mb: '16px' }}
-					>
-						{translate('anonymousChat.noAvailability.tip')}
-					</MuiTypography>
+							<MuiTypography
+								variant="body2"
+								sx={{ fontWeight: 700, mb: '16px' }}
+							>
+								{translate('anonymousChat.noAvailability.tip')}
+							</MuiTypography>
 
-					<MuiButton
-						fullWidth
-						variant="contained"
-						onClick={() =>
-							navigate('/live-chat/convert', {
-								state: {
-									topicId: activeSession.item.mainTopicId
+							<MuiButton
+								fullWidth
+								variant="contained"
+								onClick={() =>
+									navigate('/live-chat/convert', {
+										state: {
+											topicId:
+												activeSession.item.mainTopicId
+										}
+									})
 								}
-							})
-						}
-						sx={{
-							mb: '8px',
-							borderRadius: '999px',
-							py: '14px',
-							backgroundColor: '#A5000A'
-						}}
-						startIcon={<NorthEastIcon />}
-					>
-						{translate(
-							'anonymousChat.noAvailability.startMailCounseling'
-						)}
-					</MuiButton>
+								sx={{
+									mb: '8px',
+									borderRadius: '999px',
+									py: '14px',
+									backgroundColor: '#A5000A'
+								}}
+								startIcon={<NorthEastIcon />}
+							>
+								{translate(
+									'anonymousChat.noAvailability.startMailCounseling'
+								)}
+							</MuiButton>
 
-					<MuiTypography
-						variant="body2"
-						sx={{
-							textAlign: 'center',
-							color: '#4C555F',
-							fontWeight: 600,
-							mb: '16px'
-						}}
-					>
-						{translate('anonymousChat.noAvailability.responseTime')}
-					</MuiTypography>
+							<MuiTypography
+								variant="body2"
+								sx={{
+									textAlign: 'center',
+									color: '#4C555F',
+									fontWeight: 600,
+									mb: '16px'
+								}}
+							>
+								{translate(
+									'anonymousChat.noAvailability.responseTime'
+								)}
+							</MuiTypography>
+						</>
+					)}
 
 					<MuiBox sx={{ display: 'flex', gap: '10px' }}>
 						<MuiButton

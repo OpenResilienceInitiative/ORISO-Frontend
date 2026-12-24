@@ -8027,6 +8027,7 @@
 				"startFailed": "La conversation n’a pas pu démarrer."
 			},
 			"closed": {
+				"textNoMail": "Il n'y a personne dans le chat en direct pour le moment. Veuillez revenir pendant les heures d'ouverture.",
 				"headline": "Le chat en direct est fermé pour le moment.",
 				"hoursLabel": "Horaires d'ouverture",
 				"text": "Personne n'est dans le chat en direct pour le moment. Écrivez-nous — nous répondons sous deux jours ouvrés.",
@@ -8062,6 +8063,10 @@
 			}
 		},
 		"ended": {
+			"continue": "Continuer avec mon nom d'utilisateur",
+			"keepByCounsellor": "La personne conseillère a mis fin au chat. Vous ne pouvez plus écrire ici.",
+			"keepDescription": "Le chat est terminé. Vous ne pouvez plus écrire ici.",
+			"keepNotice": "Le chat sera supprimé automatiquement au plus tard après 48 heures. Si vous souhaitez continuer à être conseillé·e, vous pouvez créer un compte avec votre nom d'utilisateur, par exemple pour un autre centre de conseil.",
 			"title": "Ce chat est terminé",
 			"byCounsellor": "La personne conseillère a mis fin au chat. Votre compte est donc supprimé.",
 			"description": "Le chat est terminé. Votre compte est donc supprimé.",

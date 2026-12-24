@@ -340,6 +340,30 @@ describe('SessionItemComponent — a converted Live Chat account (FE#2330)', () 
 		).toBeTruthy();
 	});
 
+	/* FE#2798: a guest account is kept only where the tenant allows it; the
+	   server then answers NOT_ELIGIBLE. */
+	it.each([
+		['offers', 'ELIGIBLE', true],
+		['does not offer', 'NOT_ELIGIBLE', false]
+	])(
+		'%s the guest of a finished chat to keep the account',
+		async (_label, state, offered) => {
+			conversion.state = state;
+			renderSession(3);
+			await settle();
+			await settle();
+
+			expect(
+				screen.queryByRole('button', { name: 'liveChat.ended.logout' })
+			).not.toBeNull();
+			expect(
+				screen.queryByRole('button', {
+					name: 'liveChat.ended.continue'
+				}) !== null
+			).toBe(offered);
+		}
+	);
+
 	it('keeps the composer of an active chat', async () => {
 		conversion.state = 'PROMOTED';
 		renderSession(2);

@@ -8021,6 +8021,7 @@
 				"startStatus": "Ihre Beraterin wartet auf Sie"
 			},
 			"closed": {
+				"textNoMail": "Gerade ist niemand im Live-Chat. Bitte kommen Sie während der Öffnungszeiten wieder.",
 				"headline": "Der Live-Chat ist gerade geschlossen.",
 				"hoursLabel": "Öffnungszeiten",
 				"text": "Gerade ist niemand im Live-Chat. Schreiben Sie uns — wir antworten innerhalb von zwei Arbeitstagen.",
@@ -8070,6 +8071,10 @@
 			"finishFailed": "Der Live-Chat konnte nicht beendet werden. Bitte versuchen Sie es erneut."
 		},
 		"ended": {
+			"continue": "Mit meinem Benutzernamen weitermachen",
+			"keepByCounsellor": "Die Beratungsperson hat den Chat beendet. Sie können hier nichts mehr schreiben.",
+			"keepDescription": "Der Chat ist beendet. Sie können hier nichts mehr schreiben.",
+			"keepNotice": "Der Chat wird spätestens nach 48 Stunden automatisch gelöscht. Wenn Sie weiter beraten werden möchten, können Sie mit Ihrem Benutzernamen ein Konto anlegen, zum Beispiel für eine andere Beratungsstelle.",
 			"title": "Dieser Chat wurde beendet",
 			"byCounsellor": "Die beratende Person hat den Chat beendet. Ihr Konto ist damit gelöscht.",
 			"description": "Der Chat ist beendet. Ihr Konto ist damit gelöscht.",

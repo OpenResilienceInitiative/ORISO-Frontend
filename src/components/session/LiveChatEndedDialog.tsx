@@ -1,8 +1,11 @@
 import * as React from 'react';
-import { useState } from 'react';
+import { useContext, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { M3Dialog } from '../m3Dialog/M3Dialog';
 import { logout } from '../logout/logout';
+import { UserDataContext } from '../../globalState';
+import { useLiveChatAccount } from '../liveChatConversion/lastingLiveChatAccount';
 import type { ChatEndedBy } from '../message/messageConstants';
 
 /**
@@ -14,23 +17,40 @@ import type { ChatEndedBy } from '../message/messageConstants';
  * server, whether the guest deleted it ("Konto löschen") or the counsellor
  * ended the chat. The dialog says so: the account is deleted, removed for
  * good after 48 hours, and the counselling is archived with the counsellor.
- * The one way on is to sign out.
+ * Then the one way on is to sign out.
+ *
+ * FE#2798: where the tenant lets guests keep their account, the server offers
+ * the conversion and the dialog adds "keep my user name" next to signing out.
  */
 export const LiveChatEndedDialog = ({
-	endedBy
+	endedBy,
+	topicId
 }: {
 	endedBy: ChatEndedBy | null;
+	/** The chat's topic, so a kept account starts on it. */
+	topicId?: number;
 }) => {
 	const { t: translate } = useTranslation();
+	const navigate = useNavigate();
+	const userId = useContext(UserDataContext)?.userData?.userId;
 	const [signingOut, setSigningOut] = useState(false);
 
 	const byGuest = endedBy === 'ADVICE_SEEKER';
-	const reason =
-		endedBy === 'CONSULTANT'
+	// Whoever deleted the account themselves is not asked to keep it.
+	const account = useLiveChatAccount(!byGuest, userId);
+	const offered = account.conversionOffered;
+	const reason = offered
+		? endedBy === 'CONSULTANT'
+			? 'liveChat.ended.keepByCounsellor'
+			: 'liveChat.ended.keepDescription'
+		: endedBy === 'CONSULTANT'
 			? 'liveChat.ended.byCounsellor'
 			: byGuest
 				? 'liveChat.ended.deletedByGuest'
 				: 'liveChat.ended.description';
+
+	// A hard dialog must not change its words while someone reads them.
+	if (!byGuest && !account.answered) return null;
 
 	return (
 		<M3Dialog
@@ -52,12 +72,31 @@ export const LiveChatEndedDialog = ({
 							setSigningOut(false)
 						);
 					},
-					primary: true,
+					primary: !offered,
 					disabled: signingOut
-				}
+				},
+				...(offered
+					? [
+							{
+								label: translate('liveChat.ended.continue'),
+								onClick: () =>
+									navigate('/live-chat/convert', {
+										state: { topicId }
+									}),
+								primary: true,
+								disabled: signingOut
+							}
+						]
+					: [])
 			]}
 		>
-			<p>{translate('liveChat.ended.deletionNotice')}</p>
+			<p>
+				{translate(
+					offered
+						? 'liveChat.ended.keepNotice'
+						: 'liveChat.ended.deletionNotice'
+				)}
+			</p>
 		</M3Dialog>
 	);
 };

@@ -31,6 +31,9 @@ vi.mock('react-i18next', () => ({
 }));
 vi.mock('lottie-react', () => ({ default: () => null }));
 vi.mock('lottie-web', () => ({ default: {} }));
+vi.mock('../liveChatConversion/lastingLiveChatAccount', () => ({
+	useLiveChatAccount: () => ({ conversionPageUseful: true })
+}));
 vi.mock('../profile/NewRequestDialog/NewRequestDialog', () => ({
 	NewRequestDialog: () => null
 }));
