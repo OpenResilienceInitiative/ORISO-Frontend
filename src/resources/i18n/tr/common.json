@@ -7873,7 +7873,14 @@
 		"thursday": "Perşembe",
 		"friday": "Cuma",
 		"saturday": "Cumartesi",
-		"sunday": "Pazar"
+		"sunday": "Pazar",
+		"mondayShort": "Pzt",
+		"tuesdayShort": "Sal",
+		"wednesdayShort": "Çar",
+		"thursdayShort": "Per",
+		"fridayShort": "Cum",
+		"saturdayShort": "Cmt",
+		"sundayShort": "Paz"
 	},
 	"editor": {
 		"anchor": {

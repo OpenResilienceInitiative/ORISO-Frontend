@@ -7873,7 +7873,14 @@
 		"thursday": "jeudi",
 		"friday": "vendredi",
 		"saturday": "samedi",
-		"sunday": "dimanche"
+		"sunday": "dimanche",
+		"mondayShort": "lun",
+		"tuesdayShort": "mar",
+		"wednesdayShort": "mer",
+		"thursdayShort": "jeu",
+		"fridayShort": "ven",
+		"saturdayShort": "sam",
+		"sundayShort": "dim"
 	},
 	"editor": {
 		"anchor": {
