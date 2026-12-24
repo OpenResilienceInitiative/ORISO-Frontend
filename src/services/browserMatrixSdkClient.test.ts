@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vite-plus/test';
+import { ConnectionError } from 'matrix-js-sdk';
 import { createBrowserMatrixSdkClient } from './browserMatrixSdkClient';
 
 const makeClient = () => {
@@ -49,5 +50,21 @@ describe('BrowserMatrixSdkClient.invite', () => {
 			{ user_id: '@a:example.org', reason: 'handover' },
 			{ user_id: '@b:example.org', reason: 'second opinion' }
 		]);
+	});
+});
+
+describe('BrowserMatrixSdkClient sending without a connection', () => {
+	// From matrix-js-sdk 45 the default scheduler retries connection errors for
+	// 30 s: the composer stays blocked and a discarded recording still goes out.
+	it('gives up at once, so the person sees the failure and decides', () => {
+		const { client } = makeClient();
+
+		const wait = client.scheduler!.retryAlgorithm(
+			null,
+			1,
+			new ConnectionError('offline')
+		);
+
+		expect(wait).toBe(-1);
 	});
 });

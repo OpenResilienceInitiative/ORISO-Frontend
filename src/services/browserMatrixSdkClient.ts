@@ -99,7 +99,11 @@ export const createBrowserMatrixSdkClient = (
 			store:
 				options.store ??
 				new MemoryStore({ localStorage: globalThis.localStorage }),
-			scheduler: options.scheduler ?? new MatrixScheduler(),
+			// A send without a connection fails at once, as in matrix-js-sdk 38.
+			// The SDK 45 default retries it for 30 s behind the composer's back.
+			scheduler:
+				options.scheduler ??
+				new MatrixScheduler(MatrixScheduler.RETRY_BACKOFF_RATELIMIT),
 			cryptoStore: options.cryptoStore ?? new MemoryCryptoStore()
 		},
 		isStartupActive
