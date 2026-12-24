@@ -9997,7 +9997,9 @@
 			"lockedNoticeUnknown": "Bu sohbeti sildiniz. Silme süresi dolduğunda kalıcı olarak kaldırılacak.",
 			"undo": "Geri al",
 			"undoFailedTitle": "Geri alma işe yaramadı.",
-			"undoFailedText": "Lütfen tekrar deneyin."
+			"undoFailedText": "Lütfen tekrar deneyin.",
+			"undoTooLateTitle": "Geri alma artık mümkün değil.",
+			"undoTooLateText": "Silme süresi doldu."
 		},
 		"deleteChat": {
 			"menu": "Sohbeti sil",

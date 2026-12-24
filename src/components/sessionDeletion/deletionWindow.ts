@@ -117,6 +117,30 @@ export const formatDeletionDay = (
 	language: string | undefined
 ): string | null => format(iso, language, { day: '2-digit', month: '2-digit' });
 
+/**
+ * What the advice seeker reads after deleting a chat. Far away it is the day
+ * ("25.12."). Fewer than {@link DAYS_FROM} days ahead it also names the time
+ * ("25.12., 10:00 Uhr"), so a window of minutes or hours says when
+ * (ORISO-Frontend#3120).
+ */
+export const formatDeletionMoment = (
+	iso: string | null | undefined,
+	language: string | undefined,
+	translate: Translate,
+	now: number = Date.now()
+): string | null => {
+	const day = formatDeletionDay(iso, language);
+	if (!day || !iso) return day;
+	if (Date.parse(iso) - now >= DAYS_FROM * DAY_MS) return day;
+	const time = format(
+		iso,
+		language,
+		{ hour: '2-digit', minute: '2-digit' },
+		true
+	);
+	return time ? translate('sessionDeletion.dueAt', { date: day, time }) : day;
+};
+
 /** The long day of the account result: "25. Dezember 2026". */
 export const formatDeletionLongDay = (
 	iso: string | null | undefined,

@@ -9964,7 +9964,9 @@
 			"lockedNoticeUnknown": "ነዚ ቻት ደምሲስኩሞ። ግዜ ምድምሳስ ምስ ተወድአ ንሓዋሩ ክእለ እዩ።",
 			"undo": "ምምላስ",
 			"undoFailedTitle": "ምምላስ ኣይሰለጠን።",
-			"undoFailedText": "በጃኹም ደጊምኩም ፈትኑ።"
+			"undoFailedText": "በጃኹም ደጊምኩም ፈትኑ።",
+			"undoTooLateTitle": "ምምላስ ደጊም ኣይከኣልን እዩ።",
+			"undoTooLateText": "ግዜ ምድምሳስ ተወዲኡ ኣሎ።"
 		},
 		"deleteChat": {
 			"menu": "ቻት ደምስስ",
