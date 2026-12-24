@@ -604,6 +604,13 @@ export const useElementCallWidget = (
 		context: typeof hostContext;
 	} | null>(null);
 
+	// FE#3128: fixed per call room for the same reason. A change by the admin
+	// is meant for the next call, never for the one that is running.
+	const frozenKeyRotationRef = useRef<{
+		roomId: string;
+		params: ReturnType<typeof callKeyRotationParams>;
+	} | null>(null);
+
 	// A widget client cannot join rooms. Gate iframe creation on the host's
 	// membership so Element Call never starts against an invited/unknown room.
 	useEffect(() => {
@@ -614,7 +621,10 @@ export const useElementCallWidget = (
 		// call keeps its channel through the client refresh that lands here.
 		setError(null);
 
-		if (!roomId) frozenHostContextRef.current = null;
+		if (!roomId) {
+			frozenHostContextRef.current = null;
+			frozenKeyRotationRef.current = null;
+		}
 		if (!client || !roomId) return undefined;
 		const lockUser = client.getUserId();
 		const lockDevice = client.getDeviceId();
@@ -631,6 +641,16 @@ export const useElementCallWidget = (
 				};
 			}
 			return frozenHostContextRef.current.context;
+		};
+
+		const keyRotationFor = (room: string) => {
+			if (frozenKeyRotationRef.current?.roomId !== room) {
+				frozenKeyRotationRef.current = {
+					roomId: room,
+					params: callKeyRotationParams()
+				};
+			}
+			return frozenKeyRotationRef.current.params;
 		};
 
 		const brandFor = (room: string) => {
@@ -696,7 +716,7 @@ export const useElementCallWidget = (
 				// on their way, or the caller's invitation is not out yet
 				// (#2864 b): this effect runs again when they are.
 				if (hostContextPending || startPending) return;
-				const keyRotationParams = await callKeyRotationParams();
+				const keyRotationParams = await keyRotationFor(roomId);
 				if (signal.aborted) return;
 				const host = hostContextFor(roomId);
 				elementCallUrl.hash = `?${new URLSearchParams({
