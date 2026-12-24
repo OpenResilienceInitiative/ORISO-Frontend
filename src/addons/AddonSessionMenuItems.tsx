@@ -13,6 +13,7 @@ import { appTitle, useCaseAddonApps } from './addonRegistry';
 import { localizedText } from './addonLink';
 import { AddonBadge } from './AddonBadge';
 import { AddonIcon } from './AddonIcon';
+import { AddonSlot } from './addonTypes';
 import { addonActionId, AddonPanelSlot, withAddonPanel } from './addonPanel';
 import './addons.styles';
 
@@ -21,6 +22,8 @@ interface AddonSessionMenuItemsProps {
 	onSelect: () => void;
 	/** Defaults to the session menu slot of the viewer's role. */
 	slot?: AddonPanelSlot;
+	/** A slot the same menu lists already: its apps are left out, so none shows twice. */
+	listedSlot?: AddonSlot;
 }
 
 /**
@@ -29,7 +32,8 @@ interface AddonSessionMenuItemsProps {
  */
 export const AddonSessionMenuItems = ({
 	onSelect,
-	slot: requestedSlot
+	slot: requestedSlot,
+	listedSlot
 }: AddonSessionMenuItemsProps) => {
 	const activeSession = useContext(ActiveSessionContext)?.activeSession;
 	const userData = useContext(UserDataContext)?.userData;
@@ -44,7 +48,7 @@ export const AddonSessionMenuItems = ({
 	const apps = useCaseAddonApps(slot, {
 		agencyId: activeSession?.item?.agencyId,
 		sessionId: activeSession?.item?.id
-	});
+	}).filter(({ app }) => !listedSlot || !app.slots.includes(listedSlot));
 
 	return (
 		<>
