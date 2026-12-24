@@ -21,6 +21,7 @@ import { MessageSendFailed } from '../message/MessageSendFailed';
 import { MissingKeyPlaceholder } from '../message/MissingKeyPlaceholder';
 import { groupMissingKeyMessages } from './missingKeyGroups';
 import { useTranslation } from 'react-i18next';
+import { announcesSupervision } from './announcesSupervision';
 import type { AggregatedReaction } from '../../utils/messageRelations';
 import { M3Checkbox } from '../M3Checkbox';
 import { isForwardableMessage } from '../messageForward/forwardableMessage';
@@ -83,6 +84,11 @@ export interface MessageTimelineProps {
 	 * forward selection with the message the menu was opened on.
 	 */
 	onForward?: (message: MessageItem) => void;
+	/**
+	 * #1315: set where `messages` is only a slice of the room (a thread), so
+	 * the acceptance card still knows about the supervision notice.
+	 */
+	supervisionAnnounced?: boolean;
 	/** While messages are picked for forwarding: ticked ids and the toggle. */
 	forwardSelection?: {
 		active: boolean;
@@ -129,7 +135,8 @@ export const MessageTimeline = ({
 	onUnreact,
 	previewMode,
 	onForward,
-	forwardSelection
+	forwardSelection,
+	supervisionAnnounced: supervisionAnnouncedElsewhere
 }: MessageTimelineProps) => {
 	const { t: translate } = useTranslation();
 	const supplementIndex =
@@ -138,6 +145,9 @@ export const MessageTimeline = ({
 			: messages.findIndex(
 					(message) => Number(message.messageTime) > supplementTime
 				);
+	const supervisionAnnounced =
+		supervisionAnnouncedElsewhere ||
+		announcesSupervision(messages, isMyMessage);
 	// #1827: a run of messages without a key on this device becomes ONE notice.
 	const entries = groupMissingKeyMessages(messages, supplementIndex);
 	return (
@@ -183,6 +193,7 @@ export const MessageTimeline = ({
 					<MessageItemComponent
 						{...message}
 						clientName={clientName}
+						supervisionAnnounced={supervisionAnnounced}
 						askerMatrixUserId={
 							askerMatrixUserIdFor
 								? askerMatrixUserIdFor(message)

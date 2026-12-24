@@ -4865,7 +4865,8 @@
 			"inform": "D’autres professionnels de votre centre de conseil peuvent obtenir un accès sans vous le demander au préalable.",
 			"alwaysAsk": "Nous vous demanderons désormais toujours votre accord au préalable",
 			"team": "Vous êtes accompagné(e) en équipe : les professionnels de l’équipe de votre centre de conseil peuvent lire votre accompagnement.",
-			"withoutAsking": "Accès sans demande préalable"
+			"withoutAsking": "Accès sans demande préalable",
+			"supervision": "Une personne chargée de la supervision dans votre centre de conseil lit également les échanges. Votre accord n’est pas demandé et le réglage d’accès ne s’applique pas à la supervision."
 		}
 	},
 	"supervisorDialog": {

@@ -2798,7 +2798,8 @@
 			"askBeforeAccess": "Bevor eine weitere Fachkraft mitlesen darf, fragen wir dich um deine Zustimmung.",
 			"inform": "Weitere Fachkräfte deiner Beratungsstelle können Einsicht erhalten, ohne dich vorher zu fragen.",
 			"alwaysAsk": "Du wirst jetzt immer vorher gefragt",
-			"team": "Du wirst im Team beraten: Die Fachkräfte im Team deiner Beratungsstelle können deine Beratung lesen."
+			"team": "Du wirst im Team beraten: Die Fachkräfte im Team deiner Beratungsstelle können deine Beratung lesen.",
+			"supervision": "Außerdem liest eine Supervisor:in deiner Beratungsstelle mit. Dafür wird nicht nachgefragt, und die Einstellung zur Einsicht gilt dafür nicht."
 		}
 	},
 	"supervisorDialog": {

@@ -4896,7 +4896,8 @@
 			"inform": "Weitere Fachkräfte Ihrer Beratungsstelle können Einsicht erhalten, ohne Sie vorher zu fragen.",
 			"alwaysAsk": "Sie werden jetzt immer vorher gefragt",
 			"team": "Sie werden im Team beraten: Die Fachkräfte im Team Ihrer Beratungsstelle können Ihre Beratung lesen.",
-			"withoutAsking": "Einsicht ohne vorherige Nachfrage"
+			"withoutAsking": "Einsicht ohne vorherige Nachfrage",
+			"supervision": "Außerdem liest eine Supervisor:in Ihrer Beratungsstelle mit. Dafür wird nicht nachgefragt, und die Einstellung zur Einsicht gilt dafür nicht."
 		}
 	},
 	"supervisorDialog": {

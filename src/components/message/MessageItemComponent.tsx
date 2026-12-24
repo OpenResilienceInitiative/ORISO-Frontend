@@ -441,6 +441,8 @@ interface MessageItemComponentProps extends MessageItem {
 	 *   handler here.
 	 */
 	previewMode?: 'read' | 'interactive';
+	/** #1315: this room carries the "a supervisor reads along" notice. */
+	supervisionAnnounced?: boolean;
 	/**
 	 * P1 v2.0.21 (FE#2926): "Nachricht weiterleiten" starts the selection
 	 * with this message. Only wired in internal group chats
@@ -505,6 +507,7 @@ export const MessageItemComponent = ({
 	sendFailed,
 	encryptionBroke,
 	previewMode,
+	supervisionAnnounced,
 	onForward,
 	selectionMode = false,
 	forwarded
@@ -2646,6 +2649,9 @@ export const MessageItemComponent = ({
 												agency={activeSession.agency}
 												topic={activeSession.item.topic}
 												readOnly={blocksLeavingActions}
+												supervisionActive={
+													supervisionAnnounced
+												}
 												onSetupNotifications={
 													!blocksLeavingActions &&
 													(grantNotificationPolicy.emailAllowed ||
