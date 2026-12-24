@@ -565,6 +565,10 @@ export const AdviceSeekerDeletesChat: Story = {
 					groupChatReadWindow: 'P14D'
 				});
 			}
+			// A registered person has no temporary account.
+			if (url.pathname === '/service/users/temporary-account') {
+				return new Response(null, { status: 404 });
+			}
 			return originalFetch(input, init);
 		};
 		globalThis.fetch = fixture;
