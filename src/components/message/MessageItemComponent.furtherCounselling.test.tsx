@@ -165,7 +165,7 @@ describe('MessageItemComponent — further counselling notices (FE#1876)', () =>
 
 	it('sends a live chat person to the account conversion first, though the account carries the advice seeker authority (FE#2251)', () => {
 		// Dev, 17 Nov: a live chat guest from an invite link is a plain user
-		// (AUTHORIZATION_USER_DEFAULT), never ANONYMOUS_DEFAULT.
+		// (AUTHORIZATION_USER_DEFAULT).
 		renderNotice({
 			raw: recommendation,
 			senderId: MOCK_CONSULTANT_MATRIX_ID,

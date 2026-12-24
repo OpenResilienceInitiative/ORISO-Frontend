@@ -22,6 +22,8 @@ import { FURTHER_COUNSELLING_NOTE_MAX_LENGTH } from './furtherCounsellingNotices
 export interface RecommendFurtherCounsellingDialogProps {
 	open: boolean;
 	sessionId: number;
+	/** Topic of the conversation: preselected, still changeable. */
+	currentTopicId?: number;
 	onClose: () => void;
 	/** The backend accepted the recommendation and posted the card. */
 	onSent: () => void;
@@ -43,6 +45,7 @@ const errorKey = (error: unknown): string => {
 export const RecommendFurtherCounsellingDialog = ({
 	open,
 	sessionId,
+	currentTopicId,
 	onClose,
 	onSent
 }: RecommendFurtherCounsellingDialogProps) => {
@@ -61,14 +64,19 @@ export const RecommendFurtherCounsellingDialog = ({
 		apiGetTopicsData()
 			.then((response) => {
 				if (!active) return;
-				setTopics(response ?? []);
+				const catalogue = response ?? [];
+				setTopics(catalogue);
+				// A topic outside the catalogue could not be shown or sent.
+				if (catalogue.some(({ id }) => id === currentTopicId)) {
+					setTopicId((picked) => picked ?? currentTopicId ?? null);
+				}
 				setTopicsFailed(false);
 			})
 			.catch(() => active && setTopicsFailed(true));
 		return () => {
 			active = false;
 		};
-	}, [open]);
+	}, [open, currentTopicId]);
 
 	// Same catalogue, icons and multilingual search terms as registration.
 	const search = useMemo(

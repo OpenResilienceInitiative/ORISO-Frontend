@@ -31,6 +31,7 @@ import {
 } from '../../globalState';
 import { SESSION_LIST_TYPES } from '../session/sessionHelpers';
 import { SessionMenu } from './SessionMenu';
+import { setMatrixClientServiceRef } from '../../services/matrixClientRegistry';
 
 const startRoomCall = vi.hoisted(() => vi.fn());
 vi.mock('../call/startRoomCall', () => ({ startRoomCall }));
@@ -188,6 +189,8 @@ const Menu = ({
 );
 
 beforeEach(() => {
+	// An appointment notice sends at once only with a signed-in client (FE#2376).
+	setMatrixClientServiceRef({ getClient: () => ({}) } as never);
 	const host = document.createElement('div');
 	host.id = 'overlay';
 	document.body.appendChild(host);
@@ -206,6 +209,7 @@ beforeEach(() => {
 	})) as any;
 });
 afterEach(() => {
+	setMatrixClientServiceRef(null);
 	cleanup();
 	vi.restoreAllMocks();
 	document.getElementById('overlay')?.remove();
@@ -300,13 +304,11 @@ describe('SessionMenu call buttons for an advice seeker', () => {
 	it.each([
 		['a temporary asker', asker, { messageRetention: 'ALWAYS_TEMPORARY' }],
 		[
-			'an anonymous asker',
+			'a live-chat guest',
 			{
-				userId: 'anon',
-				grantedAuthorities: [
-					AUTHORITIES.ASKER_DEFAULT,
-					AUTHORITIES.ANONYMOUS_DEFAULT
-				]
+				userId: 'guest',
+				grantedAuthorities: [AUTHORITIES.ASKER_DEFAULT],
+				sessions: [{ conversationType: 'LIVE_CHAT' }]
 			},
 			null
 		]

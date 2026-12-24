@@ -21,7 +21,12 @@ vi.mock('react-i18next', () => ({
 			options?.name ? `${key}:${options.name}` : key
 	})
 }));
-vi.mock('react-router-dom', () => ({ useNavigate: () => navigate }));
+const location = vi.hoisted(() => ({ pathname: '/' }));
+vi.mock('react-router-dom', async (importOriginal) => ({
+	...(await importOriginal<typeof import('react-router-dom')>()),
+	useNavigate: () => navigate,
+	useLocation: () => ({ ...location })
+}));
 vi.mock('../../api/apiFinishAnonymousConversation', () => ({
 	apiFinishAnonymousConversation: finish
 }));
@@ -166,6 +171,30 @@ describe('the counsellor left a running live chat', () => {
 		).toBeTruthy();
 		expect(screen.getByRole('alertdialog')).toBeTruthy();
 		expect(navigate).not.toHaveBeenCalled();
+	});
+});
+
+describe('the conversation reloads after accepting (#3106)', () => {
+	const goTo = (path: string) => {
+		window.history.replaceState(null, '', path);
+		location.pathname = path;
+	};
+	afterEach(() => goTo('/'));
+
+	it('asks only once the counsellor opens another page', async () => {
+		goTo('/sessions/consultant/sessionPreview/session/7');
+		const view = render(<LiveChatLeaveDialog />);
+		await walkAway();
+		expect(screen.queryByRole('alertdialog')).toBeNull();
+
+		// Accepted: the same chat under its room address.
+		goTo('/sessions/consultant/sessionView/!room:oriso.test/7');
+		view.rerender(<LiveChatLeaveDialog />);
+		expect(screen.queryByRole('alertdialog')).toBeNull();
+
+		goTo('/sessions/consultant/sessionPreview');
+		view.rerender(<LiveChatLeaveDialog />);
+		expect(screen.getByRole('alertdialog')).toBeTruthy();
 	});
 });
 

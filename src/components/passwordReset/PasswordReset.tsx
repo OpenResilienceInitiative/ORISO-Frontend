@@ -44,11 +44,7 @@ import { Headline } from '../headline/Headline';
 import { Text } from '../text/Text';
 import MuiButton from '@mui/material/Button';
 import { ProfileValueRow } from '../profile/ProfileValueRow';
-import {
-	AUTHORITIES,
-	hasUserAuthority,
-	UserDataContext
-} from '../../globalState';
+import { UserDataContext } from '../../globalState';
 import { useTranslation } from 'react-i18next';
 import { useAppConfig } from '../../hooks/useAppConfig';
 import {
@@ -288,10 +284,7 @@ export const PasswordReset = ({
 			setOldPasswordErrorMessage('');
 
 			(async (): Promise<EnvelopeEnrollment | null> => {
-				const policy = getChatRecoveryPolicy(
-					userData,
-					hasUserAuthority(AUTHORITIES.ANONYMOUS_DEFAULT, userData)
-				);
+				const policy = getChatRecoveryPolicy(userData);
 				const changeOnly = () =>
 					apiUpdatePassword(oldPassword, newPassword).then(
 						() => null

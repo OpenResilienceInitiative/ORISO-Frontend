@@ -2,6 +2,6 @@
 # login prefixes (`anon_`, `Anonymous-`). One entry per line:
 #   <path relative to the repo root> | <why it may>
 # Keep this list minimal. Code that decides whether someone is a guest must
-# use the session's registrationType / conversationType or the ANONYMOUS
-# authority instead, and never belongs here.
+# use the session's registrationType / conversationType (getModality) or
+# isLiveChatGuest instead, and never belongs here.
 src/utils/anonymousChatDisplayName.ts | isLegacyGuestLoginLabel: label only, hides a raw legacy anon_N / Anonymous-<ts> login when a better name exists; never decides anonymity

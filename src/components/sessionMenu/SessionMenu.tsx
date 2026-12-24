@@ -33,6 +33,7 @@ import {
 	NOTIFICATION_TYPE_WARNING
 } from '../../globalState';
 import { STATUS_REJECTED } from '../../globalState/interfaces/SessionsDataInterface';
+import type { TopicSessionInterface } from '../../globalState/interfaces';
 import { startRoomCall } from '../call/startRoomCall';
 import { StartCallRequest, type CallKind } from '../call/startCallIntent';
 import { callRoomName } from '../call/callRoomName';
@@ -189,7 +190,7 @@ import { getGroupChatInfoLink } from '../groupChat/groupChatInfoLink';
 import { AddonSessionMenuItems } from '../../addons/AddonSessionMenuItems';
 import { useAddonSessionActionsBadge } from '../../addons/AddonSessionActions';
 import { useOwnTemporaryAccount } from '../temporaryAccount/temporaryAccountStore';
-import { isAnonymousAsker } from '../termsandconditions/isAnonymousAsker';
+import { isLiveChatGuest } from '../../utils/liveChatGuest';
 import { emitTourEvent } from '../productTour/tourEvents';
 import { GROUP_CIRCLE_STOP_DIALOG_LEFT } from '../productTour/tours/groupCircleTour';
 import { anonymousEndChatLabelKey } from './anonymousEndChatLabel';
@@ -977,7 +978,7 @@ export const SessionMenu = (props: SessionMenuProps) => {
 			videoCallAllowed: Boolean(consultingType?.isVideoCallAllowed)
 		});
 	const askerCanWriteLater =
-		!ownTemporaryAccount && !isAnonymousAsker(userData);
+		!ownTemporaryAccount && !isLiveChatGuest(userData);
 	// FE#2974, ADR-049 D1/D3: a registered advice seeker deletes one chat.
 	// No password: it waits in the archive and can be undone until then.
 	// Live-chat guests keep "Konto löschen" (ADR-044); a group chat is
@@ -2118,6 +2119,14 @@ export const SessionMenu = (props: SessionMenuProps) => {
 				<RecommendFurtherCounsellingDialog
 					open
 					sessionId={activeSession.item.id}
+					currentTopicId={
+						// SAFETY: only group chats carry a plain string, whose `id` is undefined.
+						(
+							activeSession.item.topic as
+								| TopicSessionInterface
+								| undefined
+						)?.id ?? activeSession.item.mainTopicId
+					}
 					onClose={() => setRecommendDialogOpen(false)}
 					onSent={() => {
 						setRecommendationStatus('sent');

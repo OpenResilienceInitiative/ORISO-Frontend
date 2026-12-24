@@ -18,6 +18,8 @@ import {
 	useTenant
 } from '../../globalState';
 import { getCounsellingDpaNotification } from '../../utils/counsellingDpaNotification';
+import { getCounsellingDpaFailure } from '../../api/counsellingDpaFailure';
+import { reportCentreLegalBlock } from '../../utils/centreLegalBlockPopUp';
 import { useGroupCallerBan } from './useGroupCallerBan';
 import { mobileListView } from '../app/navigationHandler';
 import { SessionHeaderComponent } from '../sessionHeader/SessionHeaderComponent';
@@ -420,6 +422,13 @@ export const JoinGroupChatView = ({
 					setOverlayActive(true);
 					return false;
 				}
+				if (
+					reportCentreLegalBlock(
+						getCounsellingDpaFailure(error),
+						translate
+					)
+				)
+					return false;
 				const notice = getCounsellingDpaNotification(error, translate, {
 					groupJoin: groupChatApiCall === GROUP_CHAT_API.JOIN
 				});
@@ -714,7 +723,7 @@ export const JoinGroupChatView = ({
 				{/* An author-written greeting is real content, not waiting-room
 				    chrome — it stays visible for internal team chats too. */}
 				{!!authorContent.hintMessage && !showCountdown && (
-					<Text text={authorContent.hintMessage} type="standard" />
+					<Text type="standard">{authorContent.hintMessage}</Text>
 				)}
 				{showCountdown && plannedStart && (
 					<div className="joinChat__waitingBox">

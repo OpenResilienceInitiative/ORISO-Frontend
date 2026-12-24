@@ -346,14 +346,18 @@ export const useQueueReadyAnnouncement = (accepted: boolean): void => {
 		wasAccepted.current = accepted;
 		if (!justAccepted || isPracticing) return undefined;
 		const originalTitle = document.title;
-		document.title = translate('liveChat.queue.readyTitle');
+		const readyTitle = translate('liveChat.queue.readyTitle');
+		document.title = readyTitle;
 		// The one alert that must be heard, muted reminders or not.
 		playQueueTone('ready', { evenWhenMuted: true });
 		const onVisibility = () => {
 			if (!document.hidden) document.title = originalTitle;
 		};
 		document.addEventListener('visibilitychange', onVisibility);
-		return () =>
+		return () => {
 			document.removeEventListener('visibilitychange', onVisibility);
+			// Over before the guest came back: nothing to join any more (#3108).
+			if (document.title === readyTitle) document.title = originalTitle;
+		};
 	}, [accepted, translate, isPracticing]);
 };
