@@ -3,8 +3,8 @@ import { matchPath } from 'react-router-dom';
 /**
  * Which running live chat the counsellor just walked away from.
  *
- * Leaving the conversations with a running live chat (for the calendar, the
- * profile, …) asks what should happen to it: end it and take the next person,
+ * Going straight from a running live chat to a page outside the conversations
+ * (the calendar, the profile, …) asks what should happen to it: end it and take the next person,
  * end it, or keep it running. Moving on to another conversation or to a list
  * asks nothing: counsellors run several live chats side by side (#3039), and
  * `RunningLiveChatsBar` above the lists keeps showing them. The app uses a

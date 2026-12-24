@@ -12,8 +12,8 @@ import {
 import { phone375Globals } from '../message/messageStoryShell';
 
 /**
- * A counsellor who leaves the conversations with a running live chat — for the
- * calendar or the profile — is asked what should happen to it. Switching to
+ * A counsellor who goes straight from a running live chat to the calendar, the
+ * profile or another page outside the conversations is asked what should happen to it. Switching to
  * another conversation asks nothing: several live chats may run at once
  * (#3039, `RunningLiveChatsBar`).
  *

@@ -59,8 +59,7 @@
 		}
 
 		&:focus-visible {
-			outline: 2px solid var(--m3-on-surface, #1a1c1e);
-			outline-offset: 2px;
+			@include list-item-focus-treatment;
 		}
 
 		&[aria-current] {
@@ -113,7 +112,6 @@ button.runningLiveChatsRail {
 	}
 
 	&:focus-visible {
-		outline: 2px solid var(--m3-on-surface, #1a1c1e);
-		outline-offset: 2px;
+		@include list-item-focus-treatment;
 	}
 }

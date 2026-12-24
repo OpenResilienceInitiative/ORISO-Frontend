@@ -751,8 +751,8 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 		!isChatFinished;
 
 	/* Tell the leave dialog which running live chat the counsellor is in.
-	   Leaving the conversations, e.g. for the calendar, asks what should happen
-	   to it; switching between live chats does not (#3039). */
+	   Going from it straight to e.g. the calendar asks what should happen to
+	   it; switching between live chats does not (#3039). */
 	const runningLiveChatId =
 		!isPracticeSession &&
 		showConsultantEndAnonymousChatButton &&

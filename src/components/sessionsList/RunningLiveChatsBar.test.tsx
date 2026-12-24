@@ -156,6 +156,14 @@ describe('the running live chats above the conversation lists (#3039)', () => {
 		expect(screen.getAllByRole('link')).toHaveLength(1);
 	});
 
+	it('looks again when the first lookup failed', async () => {
+		getList.mockRejectedValue(new Error('CATCH_ALL'));
+		await renderBar();
+		answer(liveChat(7, 'Fuchs'));
+		await tick(RUNNING_LIVE_CHATS_REFRESH_MS);
+		expect(screen.getAllByRole('link')).toHaveLength(1);
+	});
+
 	it('shows the number in the narrow rail and opens the column', async () => {
 		answer(liveChat(7, 'Fuchs'), liveChat(8, 'Igel'));
 		const widen = vi.fn();

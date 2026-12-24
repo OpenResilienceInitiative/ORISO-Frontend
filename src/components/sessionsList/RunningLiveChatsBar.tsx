@@ -28,12 +28,13 @@ export const RUNNING_LIVE_CHATS_REFRESH_MS = 60 * 1000;
 /**
  * The counsellor's running live chats, looked up again whenever the lists
  * refresh and, while some are running, every minute in a visible tab. A failed
- * lookup keeps the last known chats.
+ * lookup keeps the last known chats and is repeated after a minute.
  */
 const useRunningLiveChats = (consultantId: string): RunningLiveChat[] => {
 	const [chats, setChats] = useState<RunningLiveChat[]>([]);
 	const refresh = useRef<() => void>(() => undefined);
-	const anyRunning = chats.length > 0;
+	const [failed, setFailed] = useState(false);
+	const keepsLooking = failed || chats.length > 0;
 
 	useEffect(() => {
 		let latest = 0;
@@ -43,9 +44,13 @@ const useRunningLiveChats = (consultantId: string): RunningLiveChat[] => {
 			const request = latest;
 			fetchRunningLiveChats(consultantId).then(
 				(running) => {
-					if (request === latest) setChats(running);
+					if (request !== latest) return;
+					setChats(running);
+					setFailed(false);
 				},
-				() => undefined
+				() => {
+					if (request === latest) setFailed(true);
+				}
 			);
 		};
 		const onEvent = ({
@@ -71,12 +76,12 @@ const useRunningLiveChats = (consultantId: string): RunningLiveChat[] => {
 	}, [consultantId]);
 
 	useEffect(() => {
-		if (!anyRunning) return undefined;
+		if (!keepsLooking) return undefined;
 		const timer = window.setInterval(() => {
 			if (!document.hidden) refresh.current();
 		}, RUNNING_LIVE_CHATS_REFRESH_MS);
 		return () => window.clearInterval(timer);
-	}, [anyRunning]);
+	}, [keepsLooking]);
 
 	return chats;
 };
