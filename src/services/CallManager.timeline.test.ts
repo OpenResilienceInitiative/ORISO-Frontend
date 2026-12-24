@@ -143,11 +143,12 @@ describe('call manager durable timeline', () => {
 		getSender: () => sender,
 		getTs: () => ts
 	});
-	const mediaRoom = (
+	const callStateRoom = (
 		state: ReturnType<typeof memberEvent>[] | 'unreadable'
 	) => ({
 		getMyMembership: () => 'join',
 		hasEncryptionStateEvent: () => true,
+		currentState: { getStateEvents: () => ({ getTs: () => 1000 }) },
 		getLiveTimeline: () => ({
 			getState: () =>
 				state === 'unreadable'
@@ -186,7 +187,7 @@ describe('call manager durable timeline', () => {
 		'joins an existing call the person is already in by its real room state while the session list is empty (%s)',
 		async (_label, state, expected) => {
 			const source = { getMyMembership: () => 'join' };
-			const media = mediaRoom(state as never);
+			const media = callStateRoom(state as never);
 			getRoom.mockImplementation((id: string) =>
 				id === '!conversation:example' ? source : media
 			);
@@ -216,9 +217,10 @@ describe('call manager durable timeline', () => {
 	);
 
 	it('lets a call-link guest join while the session list is still empty but the real room state shows a member', async () => {
-		const media = mediaRoom([
+		const media = callStateRoom([
 			memberEvent('@counsellor:example', liveContent)
 		]);
+		roomState.mockResolvedValue(ownMembership('join', 1000));
 		joinRoom.mockImplementation(async (id) => {
 			getRoom.mockImplementation((wanted) =>
 				wanted === id ? media : null
@@ -239,8 +241,9 @@ describe('call manager durable timeline', () => {
 		let state: ReturnType<typeof memberEvent>[] | 'unreadable' =
 			'unreadable';
 		const room = {
-			...mediaRoom([]),
-			getLiveTimeline: () => mediaRoom(state as never).getLiveTimeline()
+			...callStateRoom([]),
+			getLiveTimeline: () =>
+				callStateRoom(state as never).getLiveTimeline()
 		};
 		return {
 			room,
@@ -254,6 +257,7 @@ describe('call manager durable timeline', () => {
 		vi.useFakeTimers();
 		try {
 			const { room } = switchableMediaRoom();
+			roomState.mockResolvedValue(ownMembership('join', 1000));
 			joinRoom.mockImplementation(async (id) => {
 				getRoom.mockImplementation((wanted) =>
 					wanted === id ? room : null
