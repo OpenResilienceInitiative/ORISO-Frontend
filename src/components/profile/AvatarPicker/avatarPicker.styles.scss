@@ -20,8 +20,6 @@
 	overflow-y: auto;
 	overscroll-behavior: contain;
 	scrollbar-gutter: stable;
-	scrollbar-width: thin;
-	scrollbar-color: var(--m3-outline-variant, #c4c7c8) transparent;
 	padding: var(--avatar-picker-pad) 8px;
 	margin-top: 8px;
 	border: 1px solid var(--m3-outline-variant, #c4c7c8);
@@ -47,8 +45,6 @@
 		overflow-y: hidden;
 		overscroll-behavior-x: contain;
 		scroll-snap-type: x proximity;
-		scrollbar-width: thin;
-		scrollbar-color: var(--m3-outline-variant, #c4c7c8) transparent;
 		padding: 8px 6px;
 
 		.avatarPicker__tile {

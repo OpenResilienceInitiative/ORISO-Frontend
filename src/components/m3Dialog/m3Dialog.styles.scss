@@ -202,24 +202,20 @@
 		   legal reader's chapter row — can then cover the whole edge instead of
 		   letting text scroll through a strip of padding above it. */
 		padding: 0;
-		margin-right: -8px;
+
+		// Extend only the scrollport into the surface inset. Matching padding
+		// keeps the fields aligned with the title and actions.
+		margin-right: calc(-1 * var(--dialog-scroll-extension, 22px));
 		color: var(--m3-on-surface-variant, #444748);
 		font-size: 14px;
 		letter-spacing: 0.25px;
 		line-height: 20px;
 		overflow-y: auto;
 
-		padding-right: 8px;
-		scrollbar-color: var(--m3-outline-variant, #c4c7c8) transparent;
-		scrollbar-width: thin;
+		padding-right: var(--dialog-scroll-extension, 22px);
 
 		&::-webkit-scrollbar {
 			width: 4px;
-		}
-
-		&::-webkit-scrollbar-thumb {
-			border-radius: 4px;
-			background-color: var(--m3-outline-variant, #c4c7c8);
 		}
 
 		&:focus-visible {
@@ -390,6 +386,9 @@
 			   document needs the height back. */
 			max-height: calc(100vh - 32px);
 			margin: 16px;
+
+			--dialog-scroll-extension: 14px;
+
 			padding: 24px 16px 20px;
 		}
 
@@ -438,6 +437,8 @@
 	}
 
 	&--bottomSheet .m3Dialog__surface {
+		--dialog-scroll-extension: 14px;
+
 		width: 100%;
 
 		/* M3: a sheet wider than 640px reads as a slab; on a tablet it stays
@@ -485,9 +486,10 @@
 
 		/* Handle contract (FE#1134): a held handle turns the active colour,
 		   so the thumb knows what it moves. */
-		&:active,
-		&[data-dragging='true'] {
-			color: var(--m3-primary, #a5000a);
+		&:active .m3Dialog__handleBar,
+		&[data-dragging='true'] .m3Dialog__handleBar {
+			background: var(--m3-primary, #a5000a);
+			color: var(--m3-on-primary, #ffffff);
 		}
 	}
 

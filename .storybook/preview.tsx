@@ -58,6 +58,11 @@ import type {
 	ConsultingTypeInterface,
 	TopicsDataInterface
 } from '../src/globalState/interfaces';
+import { installScrollActivity } from '../src/utils/scrollActivity';
+
+// Tall stories can scroll the preview viewport independently of their panels.
+document.documentElement.classList.add('orisoScrollSurface');
+installScrollActivity(document);
 
 // Some component deps (html parsing in the legal/stage tree) expect Node's Buffer,
 // which the app's webpack provided but Vite does not. Polyfill it globally.

@@ -52,6 +52,31 @@ function LongScrollableBody() {
 }
 
 export const BodyOnly: Story = {
+	play: async ({ canvasElement, userEvent }) => {
+		const body = canvasElement.querySelector<HTMLElement>(
+			'.scrollableSection__body'
+		);
+		if (!body) throw new Error('Scrollable body is missing');
+		if (
+			!CSS.supports('scrollbar-color', 'transparent transparent') ||
+			matchMedia('(forced-colors: active)').matches
+		)
+			return;
+
+		const width = body.clientWidth;
+		const colors = () => getComputedStyle(body).scrollbarColor;
+		const idle = 'rgba(0, 0, 0, 0) rgba(0, 0, 0, 0)';
+		await userEvent.hover(body);
+		await expect(colors()).toBe(idle);
+		body.scrollTop = 42;
+		await waitFor(() => expect(colors()).not.toBe(idle));
+		await expect(body.clientWidth).toBe(width);
+		await waitFor(() => expect(colors()).toBe(idle), { timeout: 2000 });
+		await expect(body.clientWidth).toBe(width);
+		body.scrollTop = 0;
+		await waitFor(() => expect(colors()).not.toBe(idle));
+		await waitFor(() => expect(colors()).toBe(idle), { timeout: 2000 });
+	},
 	args: {
 		children: [<LongScrollableBody key="body" />]
 	},
