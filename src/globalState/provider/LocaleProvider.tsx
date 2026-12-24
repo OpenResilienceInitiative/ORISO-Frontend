@@ -7,6 +7,7 @@ import { setValueInCookie } from '../../components/sessionCookie/accessSessionCo
 import { useTenant } from './TenantProvider';
 import useTenantTheming from '../../utils/useTenantTheming';
 import { LocaleContext, TLocaleContext } from '../context/LocaleContext';
+import { tenantLanguages } from '../../utils/tenantLanguages';
 
 /**
  * Legacy key (#2654). It was written on every load, so it holds whatever
@@ -102,11 +103,16 @@ const pickLocale = (
 	if (remembered && supported.includes(remembered)) {
 		return remembered;
 	}
+	const browser = detectBrowserLocale(supported);
+	if (browser) {
+		return browser;
+	}
 	// i18n.language carries the informal suffix once a variant was applied.
-	return (
-		detectBrowserLocale(supported) ??
-		(detected?.split('@')[0] || FALLBACK_LNG)
+	const settled = [detected?.split('@')[0], FALLBACK_LNG].find(
+		(lng) => lng && supported.includes(lng)
 	);
+	// A Träger without German: its first language (#1257).
+	return settled ?? supported[0] ?? FALLBACK_LNG;
 };
 
 /**
@@ -161,28 +167,27 @@ export function LocaleProvider(props) {
 		// describes the previous Träger's languages and must not be committed.
 		let isCurrent = true;
 
+		const offered = tenantLanguages(
+			tenant?.settings?.activeLanguages,
+			FALLBACK_LNG
+		);
+
 		queueI18nInit(
 			{
 				...settings.i18n,
-				...(tenant?.settings?.activeLanguages && {
-					supportedLngs: [
-						'de@informal',
-						...(tenant?.settings?.activeLanguages || []),
-						// If tenant service has 'de' active add default supported languages 'de' and 'de@informal'
-						// If 'de' is deactivated 'de@informal' should not be available too
-						...(settings.i18n.supportedLngs &&
-						(tenant?.settings?.activeLanguages ?? []).includes('de')
-							? settings.i18n.supportedLngs
-							: [])
-					]
-				})
+				...(offered && { supportedLngs: offered })
 			},
 			settings.translation
 		)
-			.then((supportedLanguages) => {
+			.then((resolved) => {
 				if (!isCurrent) {
 					return;
 				}
+				// Weblate may report further languages; the Träger's list
+				// still decides what is offered (#1257).
+				const supportedLanguages = offered
+					? resolved.filter((lng) => offered.includes(lng))
+					: resolved;
 				setLocales(supportedLanguages);
 				setAppliedLanguages(activeLanguagesKey);
 				// What the browser alone would show; Login compares against it
