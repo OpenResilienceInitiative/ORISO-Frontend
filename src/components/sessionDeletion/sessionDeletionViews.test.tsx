@@ -461,7 +461,7 @@ describe('a deleted Gesprächskreis (#2730)', () => {
 	});
 
 	it('is read-only for a member too, without an undo', () => {
-		render(
+		const { container } = render(
 			<DeletionLockedComposerNotice
 				pending={{ kind: 'circle', dueAt: due }}
 				viewer="seeker"
@@ -472,7 +472,8 @@ describe('a deleted Gesprächskreis (#2730)', () => {
 		expect(
 			screen.getByText('sessionDeletion.counsellor.readOnly')
 		).toBeTruthy();
-		expect(screen.queryByTestId('deletion-undo')).toBeNull();
+		expect(container.querySelector('[data-cy="deletion-undo"]')).toBeNull();
+		expect(screen.queryByRole('button')).toBeNull();
 	});
 });
 

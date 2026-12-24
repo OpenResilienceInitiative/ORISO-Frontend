@@ -686,6 +686,50 @@ describe('SessionMenu: the owner deletes a Gesprächskreis (#2730)', () => {
 		expect(apiDeleteGroupChat).not.toHaveBeenCalled();
 	});
 
+	it.each([
+		['the menu stays mounted', false],
+		['the view mounts anew for each chat', true]
+	])(
+		'sends no second request after leaving the circle and coming back: %s',
+		async (_case, remount) => {
+			let finish!: () => void;
+			vi.mocked(apiDeleteGroupChat).mockReturnValueOnce(
+				new Promise<void>((resolve) => {
+					finish = resolve;
+				}) as any
+			);
+			const key = (visit: string) => (remount ? visit : 'menu');
+			const view = render(<Menu key={key('first')} session={circle} />);
+			fireEvent.click(entry('sessionDeletion.deleteCircle.menu'));
+			fireEvent.click(await readyConfirm());
+
+			view.rerender(
+				<Menu
+					key={key('other')}
+					session={{ ...circle, item: { ...circle.item, id: 43 } }}
+				/>
+			);
+			view.rerender(<Menu key={key('back')} session={circle} />);
+			fireEvent.click(entry('sessionDeletion.deleteCircle.menu'));
+			// The window is known, so only the running deletion locks it.
+			await screen.findByText(
+				'sessionDeletion.deleteCircle.text:sessionDeletion.window.hours:2'
+			);
+			const confirm = screen.getByTestId(
+				'delete-chat-confirm'
+			) as HTMLButtonElement;
+			expect(confirm.disabled).toBe(true);
+			fireEvent.click(confirm);
+			expect(apiDeleteGroupChat).toHaveBeenCalledOnce();
+
+			await act(async () => finish());
+			await waitFor(() =>
+				expect(screen.queryByTestId('delete-chat-dialog')).toBeNull()
+			);
+			expect(dispatchSessions).toHaveBeenCalledOnce();
+		}
+	);
+
 	it('keeps the circle and reports a failed deletion', async () => {
 		appSnackbarStack.clear();
 		vi.mocked(apiDeleteGroupChat).mockRejectedValue(new Error('CATCH_ALL'));
