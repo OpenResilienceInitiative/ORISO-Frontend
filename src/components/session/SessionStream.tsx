@@ -105,6 +105,7 @@ import {
 	isUndecryptedRoomEvent,
 	matrixRoomHistoryKeyTransfer
 } from '../../services/matrixRoomHistoryKeyTransfer';
+import { DECRYPTION_GRACE_PERIOD_MS } from '../../utils/matrixDecryptionFailure';
 import {
 	NotificationsContext,
 	NotificationFeedItem
@@ -448,6 +449,25 @@ export const SessionStream = ({
 	const recoveryStatus = useRecoveryRuntimeStatus(
 		matrixClientService?.getClient()?.getUserId() ?? ''
 	);
+	// The room whose messages stayed unreadable. While a page loads, a message
+	// arrives or a new device gets its keys, they are locked for a moment and
+	// open by themselves; asking the counsellor would be wrong then (#2893).
+	const [lockedRoomId, setLockedRoomId] = useState<string | null>(null);
+	const isRecovering = recoveryStatus === 'pending';
+	useEffect(() => {
+		if (!unreadableRoomId) {
+			setLockedRoomId(null);
+			return;
+		}
+		// Only delays the card. One that already shows stays: a token refresh
+		// runs the recovery again and must not close a request being written.
+		if (isRecovering) return;
+		const timer = window.setTimeout(
+			() => setLockedRoomId(unreadableRoomId),
+			DECRYPTION_GRACE_PERIOD_MS
+		);
+		return () => window.clearTimeout(timer);
+	}, [unreadableRoomId, isRecovering]);
 	// The chat's typing rule, shared with the Activity Timeline preview (#1824).
 	const handleSessionTyping = useMatrixTyping(
 		isMatrixSession ? matrixRoomId : null
@@ -2013,7 +2033,7 @@ export const SessionStream = ({
 								/>
 							)}
 						{(recoveryStatus === 'needs-recovery-key' ||
-							unreadableRoomId ===
+							lockedRoomId ===
 								resolvedChatSession.matrixRoomId) &&
 							hasUserAuthority(
 								AUTHORITIES.ASKER_DEFAULT,
@@ -2026,7 +2046,7 @@ export const SessionStream = ({
 									key={resolvedChatSession.matrixRoomId}
 									roomId={resolvedChatSession.matrixRoomId}
 									unreadable={
-										unreadableRoomId ===
+										lockedRoomId ===
 										resolvedChatSession.matrixRoomId
 									}
 								/>

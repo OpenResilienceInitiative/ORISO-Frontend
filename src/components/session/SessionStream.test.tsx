@@ -473,10 +473,81 @@ const emitLifecycle = (change: any) => {
 };
 
 describe('SessionStream history request card', () => {
+	/** Longer than the time a message may need to be unlocked. */
+	const afterGracePeriod = async () => {
+		await act(async () => {
+			await vi.advanceTimersByTimeAsync(12_000);
+		});
+	};
+	const useFakeTimeouts = () => {
+		vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+		onTestFinished(() => {
+			cleanup();
+			vi.useRealTimers();
+			mocks.getMatrixRoomMessages.mockImplementation(() => []);
+		});
+	};
+
 	beforeEach(() => {
 		mocks.recoveryStatus = 'needs-recovery-key';
 	});
 	afterEach(cleanup);
+
+	it('says nothing while messages are still being unlocked (#2893)', async () => {
+		useFakeTimeouts();
+		mocks.recoveryStatus = 'ok';
+		let events: unknown[] = [unreadableEvent('late-key')];
+		mocks.getMatrixRoomMessages.mockImplementation((roomId: string) =>
+			roomId === ROOM_ID ? events : []
+		);
+		renderSessionStream({ isGroup: false });
+		await act(async () => {
+			await vi.advanceTimersByTimeAsync(11_000);
+		});
+		expect(screen.queryByTestId('history-ask-card')).toBeNull();
+
+		// The key arrives and the transport reports the readable message.
+		const readable = {
+			getType: () => 'm.room.message',
+			getId: () => '$unlocked',
+			getSender: () => '@counsellor:example.org',
+			getContent: () => ({ msgtype: 'm.text', body: 'Readable' })
+		};
+		events = [readable];
+		act(() => {
+			mocks.timelineListeners.forEach((listener) =>
+				listener(readable, { roomId: ROOM_ID }, false)
+			);
+		});
+		await afterGracePeriod();
+		expect(screen.queryByTestId('history-ask-card')).toBeNull();
+	});
+
+	it('starts to count when the recovery on a new device has finished (#2893)', async () => {
+		useFakeTimeouts();
+		mocks.recoveryStatus = 'pending';
+		mocks.getMatrixRoomMessages.mockImplementation((roomId: string) =>
+			roomId === ROOM_ID ? [unreadableEvent('locked')] : []
+		);
+		const view = renderSessionStream({ isGroup: false });
+		await afterGracePeriod();
+		expect(screen.queryByTestId('history-ask-card')).toBeNull();
+
+		mocks.recoveryStatus = 'ok';
+		view.rerender(sessionStreamElement({ isGroup: false }));
+		expect(screen.queryByTestId('history-ask-card')).toBeNull();
+		await afterGracePeriod();
+		const lockedCard = () =>
+			screen
+				.getByTestId('history-ask-card')
+				.getAttribute('data-unreadable');
+		expect(lockedCard()).toBe('true');
+
+		// A token refresh runs the recovery again: a card in use stays open.
+		mocks.recoveryStatus = 'pending';
+		view.rerender(sessionStreamElement({ isGroup: false }));
+		expect(lockedCard()).toBe('true');
+	});
 
 	it('shows the ask card to an advice seeker in a one-to-one chat', () => {
 		renderSessionStream({ isGroup: false });
@@ -516,27 +587,24 @@ describe('SessionStream history request card', () => {
 	});
 
 	it('marks the card unreadable when a loaded event could not be decrypted', async () => {
+		useFakeTimeouts();
 		mocks.getMatrixRoomMessages.mockImplementation((roomId: string) =>
 			roomId === ROOM_ID ? [{ isDecryptionFailure: () => true }] : []
 		);
-		try {
-			renderSessionStream({ isGroup: false });
-			await waitFor(() =>
-				expect(
-					screen
-						.getByTestId('history-ask-card')
-						.getAttribute('data-unreadable')
-				).toBe('true')
-			);
-		} finally {
-			mocks.getMatrixRoomMessages.mockImplementation(() => []);
-		}
+		renderSessionStream({ isGroup: false });
+		await afterGracePeriod();
+		expect(
+			screen
+				.getByTestId('history-ask-card')
+				.getAttribute('data-unreadable')
+		).toBe('true');
 	});
 
 	it.each([
 		['stays away when a message was deleted', false],
 		['still shows for an unreadable message next to a deleted one', true]
 	])('%s (#3041)', async (_label, withUnreadable) => {
+		useFakeTimeouts();
 		mocks.recoveryStatus = 'ok';
 		mocks.requestHistoryKeys.mockClear();
 		// What the SDK leaves of a deleted encrypted message.
@@ -555,26 +623,21 @@ describe('SessionStream history request card', () => {
 					? [deletedMessage, unreadableEvent('late-join')]
 					: [deletedMessage]
 		);
-		try {
-			renderSessionStream({ isGroup: false });
-			await waitFor(() =>
-				expect(mocks.sessionItemProps.messages).toContainEqual(
-					expect.objectContaining({ _id: '$deleted', t: 'rm' })
-				)
-			);
-			expect(screen.queryAllByTestId('history-ask-card')).toHaveLength(
-				withUnreadable ? 1 : 0
-			);
-			expect(mocks.requestHistoryKeys.mock.calls).toEqual(
-				withUnreadable
-					? expect.arrayContaining([
-							[ROOM_ID, { failedSessions: ['session:late-join'] }]
-						])
-					: []
-			);
-		} finally {
-			mocks.getMatrixRoomMessages.mockImplementation(() => []);
-		}
+		renderSessionStream({ isGroup: false });
+		await afterGracePeriod();
+		expect(mocks.sessionItemProps.messages).toContainEqual(
+			expect.objectContaining({ _id: '$deleted', t: 'rm' })
+		);
+		expect(screen.queryAllByTestId('history-ask-card')).toHaveLength(
+			withUnreadable ? 1 : 0
+		);
+		expect(mocks.requestHistoryKeys.mock.calls).toEqual(
+			withUnreadable
+				? expect.arrayContaining([
+						[ROOM_ID, { failedSessions: ['session:late-join'] }]
+					])
+				: []
+		);
 	});
 
 	it('hides it in a group chat, where the reason would reach every member', () => {

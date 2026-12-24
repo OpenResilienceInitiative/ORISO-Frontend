@@ -33,6 +33,15 @@ export const isDecryptionPending = (event: any): boolean =>
 	event?.isBeingDecrypted?.() === true ||
 	event?.shouldAttemptDecryption?.() === true;
 
+/**
+ * How long a message may stay unreadable before the UI says so. A late Megolm
+ * key is normal and the SDK heals itself: after a page load, a new message or a
+ * sign-in on a new device the text often opens within seconds. Shorter than
+ * utdTracker's 5-min "permanent" classification: this is a live UI hint, not a
+ * telemetry verdict.
+ */
+export const DECRYPTION_GRACE_PERIOD_MS = 12 * 1000;
+
 /** Unreadable, and the SDK has finished trying: a failure that stays. */
 export const isSettledDecryptionFailure = (event: any): boolean =>
 	isUndecryptedRoomEvent(event) && !isDecryptionPending(event);
