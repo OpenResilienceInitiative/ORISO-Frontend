@@ -35,7 +35,7 @@ import {
 	stopGroupChatSecurityOverlayItem,
 	stopGroupChatSuccessOverlayItem
 } from '../sessionMenu/sessionMenuHelpers';
-import { logout } from '../logout/logout';
+import { logoutAndForgetDevice } from '../logout/logout';
 import {
 	mobileListView,
 	mobileDetailView,
@@ -230,7 +230,7 @@ export const GroupChatInfo = ({ dialog = false }: { dialog?: boolean }) => {
 			}
 			setRedirectToSessionsList(true);
 		} else if (buttonFunction === OVERLAY_FUNCTIONS.LOGOUT) {
-			logout();
+			logoutAndForgetDevice();
 		}
 	};
 

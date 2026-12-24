@@ -163,7 +163,7 @@ import {
 import { getGroupChatInfoLink } from '../groupChat/groupChatInfoLink';
 import { internalGroupTag } from './internalGroupTag';
 import { directInvitationTooltip } from './directInvitationMark';
-import { logout } from '../logout/logout';
+import { logoutAndForgetDevice } from '../logout/logout';
 import { clearSelfLeave, markSelfLeave } from '../groupChat/selfLeaveGuard';
 import { mobileListView } from '../app/navigationHandler';
 import { LegalLinksContext } from '../../globalState/provider/LegalLinksProvider';
@@ -1356,7 +1356,7 @@ export const SessionListItemComponent = ({
 			mobileListView();
 			navigate(listPath + getSessionListTab());
 		} else if (buttonFunction === OVERLAY_FUNCTIONS.LOGOUT) {
-			logout();
+			logoutAndForgetDevice();
 		} else if (buttonFunction === OVERLAY_FUNCTIONS.ARCHIVE) {
 			// The request already succeeded; this only leaves the archived chat.
 			// Removing the card unmounts this overlay, so it is the last step.
