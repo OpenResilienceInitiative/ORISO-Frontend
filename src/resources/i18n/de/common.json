@@ -9974,7 +9974,6 @@
 			"days_one": "nach {{count}} Tag",
 			"days_other": "nach {{count}} Tagen"
 		},
-		"unknownWindow": "nach Ablauf der Löschfrist",
 		"dueAt": "{{date}}, {{time}} Uhr",
 		"counsellor": {
 			"someone": "Die ratsuchende Person",
@@ -10002,6 +10001,7 @@
 			"title": "Diesen Chat löschen?",
 			"text": "Der Chat wird {{window}} endgültig gelöscht; bis dahin können Sie das rückgängig machen.",
 			"textNow": "Der Chat wird sofort endgültig gelöscht. Das lässt sich nicht rückgängig machen.",
+			"textUnknown": "Der Chat wird endgültig gelöscht. Das lässt sich möglicherweise nicht rückgängig machen.",
 			"cancel": "Abbrechen",
 			"confirm": "Chat löschen",
 			"failedTitle": "Der Chat konnte nicht gelöscht werden.",
@@ -10016,6 +10016,7 @@
 			"title": "Diesen Gesprächskreis löschen?",
 			"text": "Alle kommenden Termine werden sofort abgesagt, und alle im Kreis bekommen eine E-Mail. Der Chat bleibt im Archiv lesbar und wird {{window}} endgültig gelöscht. Das lässt sich nicht rückgängig machen.",
 			"textNow": "Alle kommenden Termine werden sofort abgesagt, und alle im Kreis bekommen eine E-Mail. Der Chat wird sofort endgültig gelöscht. Das lässt sich nicht rückgängig machen.",
+			"textUnknown": "Alle kommenden Termine werden sofort abgesagt, und alle im Kreis bekommen eine E-Mail. Der Chat wird endgültig gelöscht. Das lässt sich nicht rückgängig machen.",
 			"confirm": "Gesprächskreis löschen",
 			"failedTitle": "Der Gesprächskreis konnte nicht gelöscht werden."
 		},
@@ -10023,6 +10024,7 @@
 			"title": "Konto löschen?",
 			"text": "Ihr Konto und Ihre Chats werden {{window}} endgültig gelöscht; bis dahin kann Ihre Beratung die Chats noch lesen, aber nicht mehr antworten.",
 			"textNow": "Ihr Konto und Ihre Chats werden sofort endgültig gelöscht; Ihre Beratung kann die Chats dann nicht mehr lesen. Das lässt sich nicht rückgängig machen.",
+			"textUnknown": "Ihr Konto und Ihre Chats werden endgültig gelöscht. Das lässt sich nicht rückgängig machen.",
 			"password": "Passwort zur Bestätigung",
 			"passwordWrong": "Das Passwort ist nicht korrekt.",
 			"cancel": "Abbrechen",
@@ -10031,7 +10033,7 @@
 			"failedText": "Bitte versuchen Sie es erneut.",
 			"doneTitle": "Die Löschung läuft",
 			"doneText": "Ihr Konto ist spätestens am {{date}} vollständig gelöscht.",
-			"doneTextUnknownWindow": "Ihr Konto wird nach Ablauf der Löschfrist vollständig gelöscht.",
+			"doneTextUnknownWindow": "Ihr Konto wird vollständig gelöscht.",
 			"doneTextNow": "Ihr Konto wird jetzt vollständig gelöscht.",
 			"toHome": "Zur Startseite"
 		},

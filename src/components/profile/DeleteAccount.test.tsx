@@ -84,9 +84,18 @@ const openDialog = () => {
 
 const DIALOG_TEXT = 'sessionDeletion.deleteAccount.text';
 
+const confirmButton = () =>
+	screen.getByRole('button', {
+		name: 'sessionDeletion.deleteAccount.confirm'
+	}) as HTMLButtonElement;
+
+const windowAnswered = () =>
+	waitFor(() => expect(confirmButton().getAttribute('aria-busy')).toBeNull());
+
 const confirmDeletion = async (shownText?: string) => {
 	openDialog();
 	if (shownText) await screen.findByText(shownText);
+	await windowAnswered();
 	submitPassword();
 };
 
@@ -163,7 +172,7 @@ describe('DeleteAccount', () => {
 			() => Promise.resolve({ accountReadWindow: 'OFF' })
 		],
 		['the request fails', () => Promise.reject(new Error('CATCH_ALL'))]
-	])('names no number when %s', async (_, answer) => {
+	])('promises no reading time when %s', async (_, answer) => {
 		windows.get.mockImplementation(answer);
 		openDialog();
 		// Confirm only after the answer has arrived, or the fallback is untested.
@@ -171,7 +180,7 @@ describe('DeleteAccount', () => {
 			await Promise.allSettled([windows.get.mock.results[0].value]);
 		});
 		expect(
-			screen.getByText(`${DIALOG_TEXT}:sessionDeletion.unknownWindow`)
+			screen.getByText('sessionDeletion.deleteAccount.textUnknown')
 		).toBeTruthy();
 		submitPassword();
 
@@ -181,6 +190,38 @@ describe('DeleteAccount', () => {
 				'sessionDeletion.deleteAccount.doneTextUnknownWindow'
 			)
 		).toBeTruthy();
+	});
+
+	it('cannot be confirmed before the window is known', async () => {
+		let answer!: (dto: object) => void;
+		windows.get.mockReturnValueOnce(
+			new Promise((resolve) => {
+				answer = resolve;
+			})
+		);
+		openDialog();
+		submitPassword();
+		// Enter in the password field takes the same way.
+		fireEvent.submit(
+			screen
+				.getByLabelText('sessionDeletion.deleteAccount.password')
+				.closest('form')!
+		);
+
+		expect(confirmButton().disabled).toBe(true);
+		expect(
+			screen.getByText('sessionDeletion.deleteAccount.textUnknown')
+		).toBeTruthy();
+		expect(calls.deleteAccount).not.toHaveBeenCalled();
+
+		await act(async () => answer({ accountReadWindow: 'PT0S' }));
+		expect(
+			screen.getByText('sessionDeletion.deleteAccount.textNow')
+		).toBeTruthy();
+		expect(confirmButton().disabled).toBe(false);
+		fireEvent.click(confirmButton());
+		expect(calls.deleteAccount).toHaveBeenCalledOnce();
+		await screen.findByText('sessionDeletion.deleteAccount.doneTextNow');
 	});
 
 	it('asks again each time the dialog opens, so a changed setting shows', async () => {

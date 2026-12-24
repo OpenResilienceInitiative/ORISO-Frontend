@@ -9980,7 +9980,6 @@
 			"days_one": "{{count}} gün sonra",
 			"days_other": "{{count}} gün sonra"
 		},
-		"unknownWindow": "silme süresi dolduğunda",
 		"dueAt": "{{date}}, saat {{time}}",
 		"counsellor": {
 			"someone": "Danışan kişi",
@@ -10008,6 +10007,7 @@
 			"title": "Bu sohbet silinsin mi?",
 			"text": "Sohbet {{window}} kalıcı olarak silinir; o zamana kadar bunu geri alabilirsiniz.",
 			"textNow": "Sohbet hemen kalıcı olarak silinir. Bu işlem geri alınamaz.",
+			"textUnknown": "Sohbet kalıcı olarak silinir. Bu işlem geri alınamayabilir.",
 			"cancel": "İptal",
 			"confirm": "Sohbeti sil",
 			"failedTitle": "Sohbet silinemedi.",
@@ -10022,6 +10022,7 @@
 			"title": "Bu sohbet çemberi silinsin mi?",
 			"text": "Gelecek tüm randevular hemen iptal edilir ve çemberdeki herkese e-posta gönderilir. Sohbet arşivde okunabilir kalır ve {{window}} kalıcı olarak silinir. Bu işlem geri alınamaz.",
 			"textNow": "Gelecek tüm randevular hemen iptal edilir ve çemberdeki herkese e-posta gönderilir. Sohbet hemen kalıcı olarak silinir. Bu işlem geri alınamaz.",
+			"textUnknown": "Gelecek tüm randevular hemen iptal edilir ve çemberdeki herkese e-posta gönderilir. Sohbet kalıcı olarak silinir. Bu işlem geri alınamaz.",
 			"confirm": "Çemberi sil",
 			"failedTitle": "Sohbet çemberi silinemedi."
 		},
@@ -10029,6 +10030,7 @@
 			"title": "Hesap silinsin mi?",
 			"text": "Hesabınız ve sohbetleriniz {{window}} kalıcı olarak silinir; o zamana kadar danışmanınız sohbetleri okuyabilir ama artık yanıt veremez.",
 			"textNow": "Hesabınız ve sohbetleriniz hemen kalıcı olarak silinir; danışmanınız artık sohbetleri okuyamaz. Bu işlem geri alınamaz.",
+			"textUnknown": "Hesabınız ve sohbetleriniz kalıcı olarak silinir. Bu işlem geri alınamaz.",
 			"password": "Onay için şifre",
 			"passwordWrong": "Şifre doğru değil.",
 			"cancel": "İptal",
@@ -10037,7 +10039,7 @@
 			"failedText": "Lütfen tekrar deneyin.",
 			"doneTitle": "Silme işlemi sürüyor",
 			"doneText": "Hesabınız en geç {{date}} tarihinde tamamen silinmiş olur.",
-			"doneTextUnknownWindow": "Hesabınız silme süresi dolduğunda tamamen silinir.",
+			"doneTextUnknownWindow": "Hesabınız tamamen silinir.",
 			"doneTextNow": "Hesabınız şimdi tamamen siliniyor.",
 			"toHome": "Ana sayfaya"
 		},

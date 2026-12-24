@@ -45,6 +45,8 @@ export const DeleteAccount = () => {
 
 	const [isOpen, setIsOpen] = useState<boolean>(false);
 	const accountWindowMs = useAccountDeletionWindow(isOpen);
+	// Nobody confirms before the dialog can say what the deletion does.
+	const windowLoading = accountWindowMs === undefined;
 	const [password, setPassword] = useState<string>('');
 	const [deletion, setDeletion] = useState<{
 		account: DeletedMatrixAccount;
@@ -91,7 +93,13 @@ export const DeleteAccount = () => {
 	};
 
 	const confirm = async () => {
-		if (isRequestInProgress || deletion || password.length === 0) return;
+		if (
+			isRequestInProgress ||
+			deletion ||
+			password.length === 0 ||
+			accountWindowMs === undefined
+		)
+			return;
 		const account = captureMatrixAccountForDeletion();
 		setIsRequestInProgress(true);
 		setPasswordWrong(false);
@@ -148,15 +156,18 @@ export const DeleteAccount = () => {
 		window.location.href = settings.urls.home;
 	};
 
-	const confirmationText =
-		accountWindowMs === 0
-			? translate('sessionDeletion.deleteAccount.textNow')
-			: translate('sessionDeletion.deleteAccount.text', {
-					window:
-						accountWindowMs === null
-							? translate('sessionDeletion.unknownWindow')
-							: deletionWindowPhrase(accountWindowMs, translate)
-				});
+	let confirmationText: string;
+	if (accountWindowMs === undefined || accountWindowMs === null) {
+		confirmationText = translate(
+			'sessionDeletion.deleteAccount.textUnknown'
+		);
+	} else if (accountWindowMs === 0) {
+		confirmationText = translate('sessionDeletion.deleteAccount.textNow');
+	} else {
+		confirmationText = translate('sessionDeletion.deleteAccount.text', {
+			window: deletionWindowPhrase(accountWindowMs, translate)
+		});
+	}
 
 	const cleanupIncomplete = deletion?.cleanupComplete === false;
 	const doneDay = formatDeletionLongDay(deletion?.dueAt, i18n?.language);
@@ -206,8 +217,10 @@ export const DeleteAccount = () => {
 							onClick: () => void confirm(),
 							primary: true,
 							disabled:
-								password.length === 0 || isRequestInProgress,
-							busy: isRequestInProgress,
+								password.length === 0 ||
+								isRequestInProgress ||
+								windowLoading,
+							busy: isRequestInProgress || windowLoading,
 							testId: 'delete-account-confirm'
 						}
 					]}

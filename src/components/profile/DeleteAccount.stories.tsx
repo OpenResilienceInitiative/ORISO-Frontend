@@ -55,7 +55,10 @@ const confirmWithPassword = async (dialog: Dialog) => {
 		dialog.getByLabelText(/passw/i),
 		'placeholder-password'
 	);
-	await userEvent.click(dialog.getByTestId('delete-account-confirm'));
+	const confirm = dialog.getByTestId('delete-account-confirm');
+	// Only once the server has named the window.
+	await waitFor(() => expect(confirm).toBeEnabled());
+	await userEvent.click(confirm);
 };
 
 const accepted = () => Promise.resolve(new Response(null, { status: 200 }));
@@ -123,14 +126,29 @@ export const ImmediatelyPhoneDark: Story = {
 	globals: { viewport: { value: 'phone390' }, scheme: 'dark' }
 };
 
-/** A server without `accountReadWindow`: no period is named. */
+/** The window is still on its way: nothing can be confirmed yet. */
+export const PeriodLoading: Story = {
+	decorators: [withAnsweredRequests('GET', neverAnswered)],
+	play: async ({ canvasElement }) => {
+		const dialog = await openDialog(canvasElement);
+		await userEvent.type(
+			dialog.getByLabelText(/passw/i),
+			'placeholder-password'
+		);
+		await expect(
+			dialog.getByTestId('delete-account-confirm')
+		).toBeDisabled();
+	}
+};
+
+/** A server without `accountReadWindow`: no period and no reading time. */
 export const PeriodUnknown: Story = {
 	decorators: [withAnsweredRequests('GET', windows({}))],
 	play: async ({ canvasElement }) => {
 		const dialog = await openDialog(canvasElement);
 		await expect(
 			await dialog.findByText(
-				/Ablauf der Löschfrist|deletion period ends/
+				/Chats werden endgültig gelöscht\.|chats will be deleted for good\./
 			)
 		).toBeVisible();
 	}

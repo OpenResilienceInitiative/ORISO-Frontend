@@ -9905,7 +9905,6 @@
 			"days_one": "after {{count}} day",
 			"days_other": "after {{count}} days"
 		},
-		"unknownWindow": "when the deletion period ends",
 		"dueAt": "{{date}}, {{time}}",
 		"counsellor": {
 			"someone": "The advice seeker",
@@ -9933,6 +9932,7 @@
 			"title": "Delete this chat?",
 			"text": "The chat will be deleted for good {{window}}; until then you can undo this.",
 			"textNow": "The chat will be deleted for good at once. This cannot be undone.",
+			"textUnknown": "The chat will be deleted for good. You may not be able to undo this.",
 			"cancel": "Cancel",
 			"confirm": "Delete chat",
 			"failedTitle": "The chat could not be deleted.",
@@ -9947,6 +9947,7 @@
 			"title": "Delete this conversation circle?",
 			"text": "All upcoming dates will be cancelled at once, and everyone in the circle will get an email. The chat stays readable in the archive and will be deleted for good {{window}}. This cannot be undone.",
 			"textNow": "All upcoming dates will be cancelled at once, and everyone in the circle will get an email. The chat will be deleted for good at once. This cannot be undone.",
+			"textUnknown": "All upcoming dates will be cancelled at once, and everyone in the circle will get an email. The chat will be deleted for good. This cannot be undone.",
 			"confirm": "Delete conversation circle",
 			"failedTitle": "The conversation circle could not be deleted."
 		},
@@ -9954,6 +9955,7 @@
 			"title": "Delete account?",
 			"text": "Your account and your chats will be deleted for good {{window}}; until then your counsellor can still read the chats but can no longer reply.",
 			"textNow": "Your account and your chats will be deleted for good at once; your counsellor can then no longer read the chats. This cannot be undone.",
+			"textUnknown": "Your account and your chats will be deleted for good. This cannot be undone.",
 			"password": "Password to confirm",
 			"passwordWrong": "The password is not correct.",
 			"cancel": "Cancel",
@@ -9962,7 +9964,7 @@
 			"failedText": "Please try again.",
 			"doneTitle": "Deletion is under way",
 			"doneText": "Your account will be fully deleted by {{date}} at the latest.",
-			"doneTextUnknownWindow": "Your account will be fully deleted when the deletion period ends.",
+			"doneTextUnknownWindow": "Your account will be fully deleted.",
 			"doneTextNow": "Your account is now being fully deleted.",
 			"toHome": "Go to the home page"
 		},

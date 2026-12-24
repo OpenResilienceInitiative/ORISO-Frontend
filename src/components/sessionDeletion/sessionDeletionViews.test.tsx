@@ -477,13 +477,17 @@ describe('a deleted Gesprächskreis (#2730)', () => {
 });
 
 describe('DeleteChatDialog with a very short window (UserService#1991)', () => {
-	const dialog = (kind: 'chat' | 'circle', windowMs: number) =>
+	const dialog = (
+		kind: 'chat' | 'circle',
+		windowMs: number | null | undefined,
+		onConfirm = vi.fn()
+	) =>
 		render(
 			<DeleteChatDialog
 				open
 				kind={kind}
 				windowMs={windowMs}
-				onConfirm={vi.fn()}
+				onConfirm={onConfirm}
 				onCancel={vi.fn()}
 			/>
 		);
@@ -495,4 +499,27 @@ describe('DeleteChatDialog with a very short window (UserService#1991)', () => {
 		dialog(kind, 0);
 		expect(screen.getByText(text)).toBeTruthy();
 	});
+
+	it.each([
+		['chat', 'sessionDeletion.deleteChat.textUnknown'],
+		['circle', 'sessionDeletion.deleteCircle.textUnknown']
+	] as const)(
+		'cannot delete a %s before the window is known, and promises nothing when it stays unknown',
+		(kind, text) => {
+			const onConfirm = vi.fn();
+			const view = dialog(kind, undefined, onConfirm);
+			const confirm = () =>
+				screen.getByTestId('delete-chat-confirm') as HTMLButtonElement;
+			expect(screen.getByText(text)).toBeTruthy();
+			expect(confirm().disabled).toBe(true);
+			fireEvent.click(confirm());
+			expect(onConfirm).not.toHaveBeenCalled();
+			view.unmount();
+
+			dialog(kind, null, onConfirm);
+			expect(screen.getByText(text)).toBeTruthy();
+			fireEvent.click(confirm());
+			expect(onConfirm).toHaveBeenCalledOnce();
+		}
+	);
 });

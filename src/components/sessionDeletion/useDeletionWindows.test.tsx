@@ -12,6 +12,7 @@ vi.mock('../../api/apiGetDeletionWindows', () => ({
 }));
 
 const HOUR = 60 * 60 * 1000;
+const LOADING = { session: undefined, groupChat: undefined };
 
 afterEach(() => {
 	vi.mocked(apiGetDeletionWindows).mockReset();
@@ -40,26 +41,28 @@ describe('useSeekerDeletionWindows (ADR-049 D1)', () => {
 			groupChatReadWindow: 'PT0S'
 		});
 		rerender(false);
-		expect(result.current).toEqual({ session: null, groupChat: null });
+		expect(result.current).toEqual(LOADING);
 		rerender(true);
 		// Never the old number while the new answer is on its way.
-		expect(result.current).toEqual({ session: null, groupChat: null });
+		expect(result.current).toEqual(LOADING);
 		await waitFor(() =>
 			expect(result.current).toEqual({ session: 0, groupChat: 0 })
 		);
 		expect(apiGetDeletionWindows).toHaveBeenCalledTimes(2);
 	});
 
-	it('stays unknown on an error and asks again next time', async () => {
+	it('is loading until the answer, unknown after an error, and asks again next time', async () => {
 		vi.mocked(apiGetDeletionWindows).mockRejectedValueOnce(
 			new Error('CATCH_ALL')
 		);
 		const failed = renderHook(() => useSeekerDeletionWindows(true));
-		await waitFor(() => expect(apiGetDeletionWindows).toHaveBeenCalled());
-		expect(failed.result.current).toEqual({
-			session: null,
-			groupChat: null
-		});
+		expect(failed.result.current.session).toBeUndefined();
+		await waitFor(() =>
+			expect(failed.result.current).toEqual({
+				session: null,
+				groupChat: null
+			})
+		);
 
 		vi.mocked(apiGetDeletionWindows).mockResolvedValue({
 			sessionReadWindow: 'PT90M'
@@ -73,7 +76,7 @@ describe('useSeekerDeletionWindows (ADR-049 D1)', () => {
 	it('does not ask while no delete dialog is open', () => {
 		const { result } = renderHook(() => useSeekerDeletionWindows(false));
 		expect(apiGetDeletionWindows).not.toHaveBeenCalled();
-		expect(result.current.session).toBeNull();
+		expect(result.current.session).toBeUndefined();
 	});
 });
 

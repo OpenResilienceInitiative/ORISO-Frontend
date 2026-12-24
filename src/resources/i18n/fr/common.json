@@ -9981,7 +9981,6 @@
 			"days_one": "après {{count}} jour",
 			"days_other": "après {{count}} jours"
 		},
-		"unknownWindow": "à la fin du délai de suppression",
 		"dueAt": "{{date}} à {{time}}",
 		"counsellor": {
 			"someone": "La personne qui demande conseil",
@@ -10009,6 +10008,7 @@
 			"title": "Supprimer ce chat ?",
 			"text": "Le chat sera définitivement supprimé {{window}} ; d'ici là, vous pouvez annuler.",
 			"textNow": "Le chat sera immédiatement et définitivement supprimé. Cette action est irréversible.",
+			"textUnknown": "Le chat sera définitivement supprimé. Cette action est peut-être irréversible.",
 			"cancel": "Annuler",
 			"confirm": "Supprimer le chat",
 			"failedTitle": "Le chat n'a pas pu être supprimé.",
@@ -10023,6 +10023,7 @@
 			"title": "Supprimer ce cercle de parole ?",
 			"text": "Tous les rendez-vous à venir seront annulés immédiatement et tous les membres du cercle recevront un e-mail. Le chat reste lisible dans les archives et sera définitivement supprimé {{window}}. Cette action est irréversible.",
 			"textNow": "Tous les rendez-vous à venir seront annulés immédiatement et tous les membres du cercle recevront un e-mail. Le chat sera immédiatement et définitivement supprimé. Cette action est irréversible.",
+			"textUnknown": "Tous les rendez-vous à venir seront annulés immédiatement et tous les membres du cercle recevront un e-mail. Le chat sera définitivement supprimé. Cette action est irréversible.",
 			"confirm": "Supprimer le cercle",
 			"failedTitle": "Le cercle de parole n'a pas pu être supprimé."
 		},
@@ -10030,6 +10031,7 @@
 			"title": "Supprimer le compte ?",
 			"text": "Votre compte et vos chats seront définitivement supprimés {{window}} ; d'ici là, votre conseiller ou conseillère peut encore lire les chats, mais ne peut plus répondre.",
 			"textNow": "Votre compte et vos chats seront immédiatement et définitivement supprimés ; votre conseiller ou conseillère ne pourra alors plus lire les chats. Cette action est irréversible.",
+			"textUnknown": "Votre compte et vos chats seront définitivement supprimés. Cette action est irréversible.",
 			"password": "Mot de passe pour confirmer",
 			"passwordWrong": "Le mot de passe n'est pas correct.",
 			"cancel": "Annuler",
@@ -10038,7 +10040,7 @@
 			"failedText": "Veuillez réessayer.",
 			"doneTitle": "La suppression est en cours",
 			"doneText": "Votre compte sera entièrement supprimé au plus tard le {{date}}.",
-			"doneTextUnknownWindow": "Votre compte sera entièrement supprimé à la fin du délai de suppression.",
+			"doneTextUnknownWindow": "Votre compte sera entièrement supprimé.",
 			"doneTextNow": "Votre compte est en cours de suppression complète.",
 			"toHome": "Vers la page d'accueil"
 		},

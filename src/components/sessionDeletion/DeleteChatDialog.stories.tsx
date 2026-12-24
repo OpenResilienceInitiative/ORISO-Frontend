@@ -40,9 +40,24 @@ export const Cancel: Story = {
 	}
 };
 
-/** The platform does not publish its window yet. */
+/** The window could not be read: neither a time nor an undo is promised. */
 export const UnknownWindow: Story = {
-	args: { windowMs: null }
+	args: { windowMs: null },
+	play: async () => {
+		await expect(
+			await screen.findByTestId('delete-chat-confirm')
+		).toBeEnabled();
+	}
+};
+
+/** The window is still on its way: nothing can be confirmed yet. */
+export const LoadingWindow: Story = {
+	args: { windowMs: undefined },
+	play: async () => {
+		await expect(
+			await screen.findByTestId('delete-chat-confirm')
+		).toBeDisabled();
+	}
 };
 
 export const Busy: Story = {
