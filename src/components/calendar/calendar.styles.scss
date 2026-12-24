@@ -1223,7 +1223,7 @@ $cal-avatar-tones: (#2f5d5a, #7a0e2a, #4b4f7a, #6d3d63, #7a5a1e, #36576e);
 	color: var(--m3-on-surface-variant, #444748);
 	font-size: 12px;
 
-	input {
+	> input {
 		box-sizing: border-box;
 		width: 100%;
 		height: 36px;
@@ -3686,12 +3686,9 @@ $cal-new-pill-hover: color-mix(
 		}
 	}
 
-	.calendarHours__time {
+	.calendarHours .calendarHours__time {
+		width: auto;
 		min-width: 0;
-
-		input {
-			width: 100%;
-		}
 	}
 
 	// Two classes: the base rule further down would win a tie.
@@ -3776,29 +3773,9 @@ $cal-new-pill-hover: color-mix(
 	font-size: 12px;
 }
 
-.calendarHours__time input,
-.calendarHours__time select {
-	box-sizing: border-box;
-	height: 40px;
-	padding: 0 10px;
-	border: 1px solid var(--m3-outline, #747878);
-	border-radius: 8px;
-	background: var(--m3-surface-container-lowest, #ffffff);
-	color: var(--m3-on-surface, #1b1b1c);
-	font: inherit;
-	font-size: 14px;
-
-	&:disabled {
-		opacity: 0.38;
-	}
-
-	&[aria-invalid='true'] {
-		border-color: var(--m3-error, #ba1a1a);
-	}
-
-	&:focus-visible {
-		@include control-focus-ring(0);
-	}
+// The 24-hour field: wide enough for "00:00" and its clock button.
+.calendarHours__time {
+	width: 116px;
 }
 
 .calendarPage__status {

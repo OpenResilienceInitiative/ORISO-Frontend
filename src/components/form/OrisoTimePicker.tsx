@@ -50,7 +50,23 @@ export interface OrisoTimePickerProps {
 	 * move the time by this many minutes. Off when not set.
 	 */
 	stepMinutes?: number;
+	/** `small` for dense rows, such as the weekly calendar hours. */
+	size?: 'small' | 'medium';
+	/** No visible label; `label` still names the field and its button. */
+	hideLabel?: boolean;
 }
+
+/* The 40 px field of a dense row: no room above it for a floating label. */
+const compactFieldSx = {
+	'&': { marginTop: 0 },
+	'& .MuiOutlinedInput-root': {
+		minHeight: '40px',
+		paddingRight: '8px',
+		fontSize: '14px'
+	},
+	'& .MuiInputBase-input': { padding: '8px 0 8px 10px' },
+	'& .MuiInputAdornment-positionEnd': { marginLeft: 0, marginRight: 0 }
+} as const;
 
 const DIAL_SIZE = 256;
 const NUMBER_SIZE = 48;
@@ -336,7 +352,9 @@ export const OrisoTimePicker = ({
 	placeholder,
 	id,
 	renderTrigger,
-	stepMinutes
+	stepMinutes,
+	size,
+	hideLabel
 }: OrisoTimePickerProps) => {
 	const { t } = useTranslation();
 	const resolvedTitle = dialogTitle ?? t('form.timePicker.dialogTitle');
@@ -474,7 +492,14 @@ export const OrisoTimePicker = ({
 			) : (
 				<OrisoTextField
 					id={id}
-					label={label}
+					label={hideLabel ? '' : label}
+					size={size}
+					sx={
+						size === 'small' && hideLabel
+							? compactFieldSx
+							: undefined
+					}
+					inputProps={hideLabel ? { 'aria-label': label } : undefined}
 					value={inputText}
 					placeholder={placeholder ?? displayFormat}
 					helperText={helperText}
@@ -501,7 +526,11 @@ export const OrisoTimePicker = ({
 						endAdornment: (
 							<InputAdornment position="end">
 								<IconButton
-									aria-label={t('form.timePicker.open')}
+									aria-label={
+										hideLabel
+											? `${t('form.timePicker.open')}: ${label}`
+											: t('form.timePicker.open')
+									}
 									edge="end"
 									disabled={disabled}
 									onClick={openDialog}

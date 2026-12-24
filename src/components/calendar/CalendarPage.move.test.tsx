@@ -179,6 +179,9 @@ describe('CalendarPage — "Verschieben" in the entry menu (review 4577641945)',
 		fireEvent.change(day, { target: { value: date } });
 		fireEvent.change(start, { target: { value: from } });
 		fireEvent.change(end, { target: { value: to } });
+		// A time field takes the typed value when it loses focus.
+		fireEvent.blur(start);
+		fireEvent.blur(end);
 		return form;
 	};
 
