@@ -715,7 +715,7 @@ export const JoinGroupChatView = ({
 				{/* An author-written greeting is real content, not waiting-room
 				    chrome — it stays visible for internal team chats too. */}
 				{!!authorContent.hintMessage && !showCountdown && (
-					<Text text={authorContent.hintMessage} type="standard" />
+					<Text type="standard">{authorContent.hintMessage}</Text>
 				)}
 				{showCountdown && plannedStart && (
 					<div className="joinChat__waitingBox">
