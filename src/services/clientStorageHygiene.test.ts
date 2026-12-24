@@ -157,7 +157,8 @@ describe('clientStorageHygiene (#1071)', () => {
 				'oriso.recoverySetupInFlight.',
 				'oriso.lastOpenSession.',
 				'oriso.feedbackMailHint.',
-				'oriso.sideChatIntro.'
+				'oriso.sideChatIntro.',
+				'oriso.personal-display.v1:'
 			]);
 		});
 
