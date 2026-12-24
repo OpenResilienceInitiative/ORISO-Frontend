@@ -79,6 +79,7 @@ import {
 	callPartyOf,
 	counterpartOf
 } from './callParty';
+import { isLoginOf } from '../../utils/isLoginOf';
 import { isAdviceSeekerViewer } from '../../utils/maskCounsellorLogins';
 import { callWidgetEntryOf } from './callHostContext';
 import { TopicsContext } from '../../globalState/provider/TopicsProvider';
@@ -1068,10 +1069,18 @@ export const GroupCallWidget: React.FC = () => {
 		const room =
 			client?.getRoom(call.signalRoomId ?? call.roomId) ??
 			client?.getRoom(call.roomId);
-		return callerNameOf(
+		const name = callerNameOf(
 			room?.getMember(call.callerUserId),
 			call.callerUserId
 		);
+		/* The room often knows a counsellor only by their login (ADR-002). An
+		   advice seeker's User-ID is their name, and only a counsellor's
+		   one-to-one chat can be rung by one. */
+		const mayBeAdviceSeeker = isConsultantUser && !call.isGroup;
+		return !mayBeAdviceSeeker &&
+			isLoginOf(name, { matrixUserId: call.callerUserId })
+			? ''
+			: name;
 	};
 	const incomingCallerName = incomingCaller ? '' : roomCallerName(callData);
 	const waitingCallerName = waitingCaller ? '' : roomCallerName(waitingCall);
