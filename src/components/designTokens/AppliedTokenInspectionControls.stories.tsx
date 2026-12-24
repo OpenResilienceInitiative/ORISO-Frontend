@@ -54,6 +54,9 @@ const target = (root: HTMLElement): SVGPathElement => {
 };
 
 const expectRealProvider = async (canvasElement: HTMLElement) => {
+	// Load the inspector first: on a busy runner the first import alone can use
+	// up the waitFor budget, leaving no retry while the palette still settles.
+	await import('./appliedTokenInspector');
 	await waitFor(async () => {
 		const [row] = await inspect(canvasElement);
 		expect(row).toMatchObject({
