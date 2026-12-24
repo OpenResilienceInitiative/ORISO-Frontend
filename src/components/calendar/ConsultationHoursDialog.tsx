@@ -23,6 +23,7 @@ import { Switch } from '../Switch';
 import { OrisoSelect } from '../form/OrisoSelect';
 import { OrisoDatePicker } from '../form/OrisoDatePicker';
 import { OrisoTimePicker } from '../form/OrisoTimePicker';
+import { CalendarTimeField } from './CalendarTimeField';
 import { useWeekdayNames } from './WorkingHoursDialog';
 import {
 	consultationDays,
@@ -477,45 +478,43 @@ export const useConsultationHoursForm = ({
 									className="calendarConsultation__times"
 									data-testid={`consultation-window-${day.weekday}-${index}`}
 								>
-									<label className="calendarHours__time">
-										<span className="sr-only">
-											{t('calendar.workingHours.from', {
-												day: name
-											})}
-										</span>
-										<input
-											type="time"
-											step={900}
+									<div className="calendarHours__time">
+										<CalendarTimeField
+											label={t(
+												'calendar.workingHours.from',
+												{
+													day: name
+												}
+											)}
 											value={w.start}
 											disabled={saving || !day.enabled}
-											aria-invalid={wrong || undefined}
-											onChange={(e) =>
+											error={wrong}
+											onChange={(time) =>
 												updateWindow(day, index, {
-													start: e.target.value
+													start: time
 												})
 											}
 										/>
-									</label>
+									</div>
 									<span aria-hidden="true">–</span>
-									<label className="calendarHours__time">
-										<span className="sr-only">
-											{t('calendar.workingHours.to', {
-												day: name
-											})}
-										</span>
-										<input
-											type="time"
-											step={900}
+									<div className="calendarHours__time">
+										<CalendarTimeField
+											label={t(
+												'calendar.workingHours.to',
+												{
+													day: name
+												}
+											)}
 											value={w.end}
 											disabled={saving || !day.enabled}
-											aria-invalid={wrong || undefined}
-											onChange={(e) =>
+											error={wrong}
+											onChange={(time) =>
 												updateWindow(day, index, {
-													end: e.target.value
+													end: time
 												})
 											}
 										/>
-									</label>
+									</div>
 									{day.enabled && day.windows.length > 1 ? (
 										<button
 											type="button"

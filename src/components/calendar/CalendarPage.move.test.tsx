@@ -179,6 +179,9 @@ describe('CalendarPage — "Verschieben" in the entry menu (review 4577641945)',
 		fireEvent.change(day, { target: { value: date } });
 		fireEvent.change(start, { target: { value: from } });
 		fireEvent.change(end, { target: { value: to } });
+		// A time field takes the typed value when it loses focus.
+		fireEvent.blur(start);
+		fireEvent.blur(end);
 		return form;
 	};
 
@@ -193,6 +196,18 @@ describe('CalendarPage — "Verschieben" in the entry menu (review 4577641945)',
 		});
 		expect(screen.queryByTestId('calendar-move-conflict')).toBeNull();
 		expect(onMove).toHaveBeenCalledWith(MOVED, at(14), at(15));
+	});
+
+	it('submits nothing while a time is cleared', async () => {
+		const onMove = page();
+		const form = moveWithForm('2026-11-17', '', '15:00');
+		await act(async () => {
+			fireEvent.submit(form);
+		});
+		expect(byCy('calendar-move-form').textContent).toContain(
+			'calendar.entryMenu.invalid'
+		);
+		expect(onMove).not.toHaveBeenCalled();
 	});
 
 	it('still refuses the past', async () => {

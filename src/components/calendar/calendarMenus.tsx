@@ -63,6 +63,7 @@ import { useEntryLabel, useRangeFormat } from './useEntryLabel';
 import type { EdgeChoice } from './calendarPreferences';
 import { calendarLocale } from './calendarLocale';
 import { OrisoTextarea } from '../form/OrisoTextarea';
+import { CalendarTimeField } from './CalendarTimeField';
 import {
 	edgeLabelKey,
 	type TimeWindow,
@@ -363,7 +364,8 @@ const timeValue = (d: Date) => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
 const combine = (date: string, time: string, days = 0) => {
 	const [y, m, d] = date.split('-').map(Number);
 	const [h, min] = time.split(':').map(Number);
-	if ([y, m, d, h, min].some((n) => Number.isNaN(n))) return null;
+	// A cleared field gives no minutes at all, not NaN.
+	if (![y, m, d, h, min].every((n) => Number.isFinite(n))) return null;
 	return new Date(y, m - 1, d + days, h, min);
 };
 /** Calendar days from the day of `start` to the day of `end`. */
@@ -451,26 +453,24 @@ export const MoveForm = ({
 				/>
 			</label>
 			<div className="calendarMenuForm__row">
-				<label className="calendarMenuForm__field">
-					<span>{t('calendar.entryMenu.from')}</span>
-					<input
-						type="time"
+				<div className="calendarMenuForm__field">
+					<span aria-hidden="true">
+						{t('calendar.entryMenu.from')}
+					</span>
+					<CalendarTimeField
+						label={t('calendar.entryMenu.from')}
 						value={from}
-						step={900}
-						onChange={(e) => setFrom(e.target.value)}
-						required
+						onChange={setFrom}
 					/>
-				</label>
-				<label className="calendarMenuForm__field">
-					<span>{t('calendar.entryMenu.to')}</span>
-					<input
-						type="time"
+				</div>
+				<div className="calendarMenuForm__field">
+					<span aria-hidden="true">{t('calendar.entryMenu.to')}</span>
+					<CalendarTimeField
+						label={t('calendar.entryMenu.to')}
 						value={to}
-						step={900}
-						onChange={(e) => setTo(e.target.value)}
-						required
+						onChange={setTo}
 					/>
-				</label>
+				</div>
 			</div>
 			{invalid && (
 				<ChatMenuDropdownNote tone="warning">

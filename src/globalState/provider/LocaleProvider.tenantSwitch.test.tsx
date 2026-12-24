@@ -15,7 +15,8 @@ const mocks = vi.hoisted(() => ({
 	tenant: {
 		settings: { activeLanguages: ['de'] }
 	} as { settings: { activeLanguages: string[] } } | null,
-	isLoadingTenant: false
+	isLoadingTenant: false,
+	configured: ['de']
 }));
 
 vi.mock('../../i18n', () => ({
@@ -34,7 +35,7 @@ vi.mock('../../utils/useTenantTheming', () => ({
 vi.mock('../../hooks/useAppConfig', () => ({
 	useAppConfig: () => ({
 		useTenantService: true,
-		i18n: { supportedLngs: ['de'] },
+		i18n: { supportedLngs: mocks.configured },
 		translation: {}
 	})
 }));
@@ -60,6 +61,7 @@ describe('LocaleProvider – tenant switch', () => {
 		localStorage.clear();
 		mocks.tenant = { settings: { activeLanguages: ['de'] } };
 		mocks.isLoadingTenant = false;
+		mocks.configured = ['de'];
 		// i18next reports the supported languages it settled on, deduplicated
 		// and without the informal variants the picker never offers.
 		mocks.init.mockImplementation(async (options: any) => [
@@ -90,6 +92,54 @@ describe('LocaleProvider – tenant switch', () => {
 
 		await waitFor(() =>
 			expect(screen.getByTestId('locales').textContent).toBe('de,ru')
+		);
+	});
+
+	// #1257: the app's own six languages were appended whenever German was
+	// active, so a Träger's restriction had no effect.
+	it('offers only the languages of the tenant', async () => {
+		mocks.configured = ['en', 'de', 'fr', 'ru', 'ti', 'tr'];
+		mocks.tenant = { settings: { activeLanguages: ['de', 'en', 'ru'] } };
+		renderProvider();
+
+		await waitFor(() =>
+			expect(screen.getByTestId('locales').textContent).toBe('de,en,ru')
+		);
+	});
+
+	it('keeps a language Weblate adds away from a tenant without it', async () => {
+		mocks.init.mockResolvedValue(['fr', 'en', 'ru']);
+		mocks.tenant = { settings: { activeLanguages: ['en', 'ru'] } };
+		renderProvider();
+
+		await waitFor(() =>
+			expect(screen.getByTestId('locales').textContent).toBe('en,ru')
+		);
+		// German stays available to i18next for missing keys.
+		expect(mocks.init.mock.lastCall![0].supportedLngs).toContain('de');
+		// Without German the screen shows the tenant's first language.
+		await waitFor(() =>
+			expect(mocks.changeLanguage).toHaveBeenLastCalledWith('en')
+		);
+	});
+
+	it('applies an empty list that follows no list at all', async () => {
+		mocks.configured = ['de', 'en'];
+		mocks.tenant = null;
+		const view = renderProvider();
+		await waitFor(() =>
+			expect(screen.getByTestId('locales').textContent).toBe('de,en')
+		);
+
+		mocks.tenant = { settings: { activeLanguages: [] } };
+		view.rerender(
+			<LocaleProvider>
+				<Probe />
+			</LocaleProvider>
+		);
+
+		await waitFor(() =>
+			expect(screen.getByTestId('locales').textContent).toBe('de')
 		);
 	});
 

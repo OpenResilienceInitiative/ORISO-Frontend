@@ -101,9 +101,9 @@ describe('ConsultationHoursDialog (FE#2287)', () => {
 			windows: [{ weekday: 1, start: '09:00', end: '10:00' }]
 		});
 		const monday = screen.getByTestId('consultation-hours-1');
-		fireEvent.change(monday.querySelectorAll('input[type="time"]')[1], {
-			target: { value: '08:00' }
-		});
+		const until = monday.querySelectorAll('input[type="text"]')[1];
+		fireEvent.change(until, { target: { value: '08:00' } });
+		fireEvent.blur(until);
 		expect(screen.getByRole('alert').textContent).toBe(
 			'calendar.consultationHours.invalid'
 		);
@@ -171,8 +171,9 @@ describe('ConsultationHoursDialog (FE#2287)', () => {
 		});
 		const end = screen
 			.getByTestId('consultation-hours-1')
-			.querySelectorAll('input[type="time"]')[1] as HTMLInputElement;
+			.querySelectorAll('input[type="text"]')[1] as HTMLInputElement;
 		fireEvent.change(end, { target: { value: '15:00' } });
+		fireEvent.blur(end);
 
 		expect(
 			(screen.getByTestId('consultation-hours-save') as HTMLButtonElement)
