@@ -2892,10 +2892,17 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 			},
 			{ replace: true }
 		);
-		// messages / supervisionMessages / openPanel are the retry triggers:
+		// The message lists and openPanel are the retry triggers:
 		// they change when the bubble may have appeared.
 		// eslint-disable-next-line react-hooks/exhaustive-deps
-	}, [routeAt, messages, supervisionMessages, openPanel, navigate]);
+	}, [
+		routeAt,
+		messages,
+		supervisionMessages,
+		supervisionHistory.messages,
+		openPanel,
+		navigate
+	]);
 
 	// No param on entry: reopen the last channel of this session; a
 	// remembered close stays closed; nothing remembered → the side room
@@ -5874,7 +5881,9 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 			<SupervisionHistoryPanel
 				variant={panelVariant}
 				className={`chatStage__panel--${panelVariant}`}
+				failed={supervisionHistory.failed}
 				incomplete={supervisionHistory.incomplete}
+				onRetry={supervisionHistory.retry}
 				headerNav={panelHeaderNav}
 				switcher={phoneBackFab}
 				timeline={{

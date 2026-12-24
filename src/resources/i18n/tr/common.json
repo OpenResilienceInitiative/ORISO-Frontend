@@ -6666,6 +6666,7 @@
 	},
 	"supervision": {
 		"history": {
+			"loadFailed": "Sona eren süpervizyon yüklenemedi.",
 			"title": "Sona eren süpervizyon",
 			"notice": {
 				"title": "Yalnızca okunabilir",

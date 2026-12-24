@@ -698,7 +698,10 @@ describe('the read-only ended supervisions (FE#2974)', () => {
 	};
 
 	it('is its own channel, never the supervision room', () => {
-		expect(parseChannel('?channel=supervision-history')).toEqual(history);
+		expect(parseChannel('?channel=supervision-history')).toEqual({
+			channel: history,
+			at: null
+		});
 		expect(serializeChannel(history)).toBe('supervision-history');
 		expect(channelFromId(channelId(history))).toEqual(history);
 		expect(channelsEqual(history, { kind: 'supervision' })).toBe(false);

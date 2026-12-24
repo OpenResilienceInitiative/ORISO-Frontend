@@ -6640,6 +6640,7 @@
 	},
 	"supervision": {
 		"history": {
+			"loadFailed": "ዝተወድአ ሱፐርቪዥን ክጽዓን ኣይተኻእለን።",
 			"title": "ዝተወድአ ሱፐርቪዥን",
 			"notice": {
 				"title": "ንንባብ ጥራይ",

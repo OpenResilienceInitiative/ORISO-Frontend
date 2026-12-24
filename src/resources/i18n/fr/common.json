@@ -6666,6 +6666,7 @@
 	},
 	"supervision": {
 		"history": {
+			"loadFailed": "La supervision terminée n’a pas pu être chargée.",
 			"title": "Supervision terminée",
 			"notice": {
 				"title": "Lecture seule",

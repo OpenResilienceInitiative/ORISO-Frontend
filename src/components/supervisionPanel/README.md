@@ -20,7 +20,7 @@ What is left in this directory:
 | ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `supervisionPanelState.ts`    | Pure message bookkeeping: unread count (`countUnreadSideRoomMessages`), the client-timeline safety net (`excludeSideRoomMessages`), `findUnseenMessages`. Unit-tested. |
 | `supervisionCounterpart.ts`   | Who is on the other side of the side room (supervisor ↔ responsible consultant), never a real name (#996). Unit-tested.                                               |
-| `useSupervisionHistory.ts`    | FE#2974: reads the rooms of ended supervisions, only those the viewer is joined to. Unit-tested.                                                                       |
+| `useSupervisionHistory.ts`    | FE#2974: reads the rooms of ended supervisions, only those the viewer is joined to. A failed load offers a retry. Unit-tested.                                         |
 | `SupervisionHistoryPanel.tsx` | FE#2974: shows them in the side panel (`?channel=supervision-history`), read-only: no composer, calls, answers or delete. Never for askers, never opens by itself.     |
 | `SupervisionPanelContext.tsx` | `{ visible, available, isExpanded, unreadCount, expand }` provided by `SessionItemComponent`, consumed by `SessionMenu` (the "Supervision" entry).                     |
 

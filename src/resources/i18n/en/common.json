@@ -6630,6 +6630,7 @@
 	},
 	"supervision": {
 		"history": {
+			"loadFailed": "The ended supervision could not be loaded.",
 			"title": "Ended supervision",
 			"notice": {
 				"title": "Read only",

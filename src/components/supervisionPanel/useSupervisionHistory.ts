@@ -5,9 +5,12 @@
  * The timeline is its own list, like every side room: it is never merged into
  * the chat with the advice seeker.
  */
-import { useEffect, useMemo, useReducer, useState } from 'react';
+import { useCallback, useEffect, useMemo, useReducer, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { apiGetSupervisionHistory } from '../../api/apiGetSupervisionHistory';
+import {
+	apiGetSupervisionHistory,
+	isNoSupervisionHistory
+} from '../../api/apiGetSupervisionHistory';
 import { useMatrixRoomVersion } from '../../hooks/useMatrixRoomVersion';
 import { isPracticeId } from '../../practice/practiceIds';
 import { chatTransportService } from '../../services/chatTransportService';
@@ -29,11 +32,15 @@ export interface SupervisionHistoryInput {
 }
 
 export interface SupervisionHistory {
-	/** The viewer can read an ended supervision here. */
+	/** The viewer can read an ended supervision here, or try again to find it. */
 	available: boolean;
+	/** The server could not say whether there is one. */
+	failed: boolean;
 	messages: MessageItem[];
 	/** Older messages could not be fetched; what is shown is incomplete. */
 	incomplete: boolean;
+	/** Asks again after `failed` or `incomplete`. */
+	retry: () => void;
 }
 
 export const useSupervisionHistory = ({
@@ -47,6 +54,9 @@ export const useSupervisionHistory = ({
 		sessionId: number;
 		roomIds: string[];
 	} | null>(null);
+	const [failedFor, setFailedFor] = useState<number | null>(null);
+	const [attempt, setAttempt] = useState(0);
+	const retry = useCallback(() => setAttempt((count) => count + 1), []);
 	const [change, refresh] = useReducer((count: number) => count + 1, 0);
 	const [incomplete, setIncomplete] = useState(false);
 
@@ -58,19 +68,27 @@ export const useSupervisionHistory = ({
 		apiGetSupervisionHistory(sessionId)
 			.then((rooms) => {
 				if (!cancelled) {
+					setFailedFor(null);
 					setLookup({
 						sessionId,
 						roomIds: rooms.map((room) => room.matrixRoomId)
 					});
 				}
 			})
-			.catch(() => {
-				if (!cancelled) setLookup(null);
+			.catch((error) => {
+				if (cancelled) return;
+				if (isNoSupervisionHistory(error)) {
+					setFailedFor(null);
+					setLookup(null);
+				} else {
+					// What was found before stays readable.
+					setFailedFor(sessionId);
+				}
 			});
 		return () => {
 			cancelled = true;
 		};
-	}, [sessionId, revision]);
+	}, [sessionId, revision, attempt]);
 
 	// A late answer never shows one case's rooms in another.
 	const roomIds =
@@ -85,7 +103,10 @@ export const useSupervisionHistory = ({
 			chatTransportService.onMatrixRoomLifecycle(roomId, refresh)
 		]);
 		const onKeys = (event: Event) => {
-			if (roomIds.includes((event as CustomEvent).detail?.roomId)) {
+			if (
+				event instanceof CustomEvent &&
+				roomIds.includes(event.detail?.roomId)
+			) {
 				refresh();
 			}
 		};
@@ -177,11 +198,19 @@ export const useSupervisionHistory = ({
 		return () => {
 			cancelled = true;
 		};
-	}, [open, readableRoomIds, clientVersion]);
+	}, [open, readableRoomIds, clientVersion, attempt]);
 
 	const messages = useMemo(
 		() => rooms.flatMap((room) => room.messages),
 		[rooms]
 	);
-	return { available: rooms.length > 0, messages, incomplete };
+	const failed =
+		failedFor !== null && failedFor === sessionId && rooms.length === 0;
+	return {
+		available: rooms.length > 0 || failed,
+		failed,
+		messages,
+		incomplete,
+		retry
+	};
 };

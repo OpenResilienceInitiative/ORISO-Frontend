@@ -18,6 +18,15 @@ export const apiGetSupervisionHistory = async (
 		url: `${endpoints.sessionBase}/${sessionId}/supervisors/history`,
 		method: FETCH_METHODS.GET,
 		// Extra content of the case: no failure may replace the open chat by
-		// an error page. A UserService without this route answers 404.
-		responseHandling: [FETCH_ERRORS.CATCH_ALL_EXCEPT_UNAUTHORIZED]
+		// an error page. A UserService without this route answers 404, or 405
+		// because it knows the path for other methods.
+		responseHandling: [
+			FETCH_ERRORS.FORBIDDEN,
+			FETCH_ERRORS.UNSUPPORTED_ROUTE_RESPONSE,
+			FETCH_ERRORS.CATCH_ALL_EXCEPT_UNAUTHORIZED
+		]
 	});
+
+/** The server has answered: there is nothing here for this viewer. */
+export const isNoSupervisionHistory = (error: Error | Response): boolean =>
+	error instanceof Response || error.message === FETCH_ERRORS.FORBIDDEN;

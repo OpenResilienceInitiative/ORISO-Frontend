@@ -4,6 +4,7 @@
  * calls, no answers, no delete.
  */
 import * as React from 'react';
+import { Button } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import { PanelHeader, type PanelHeaderProps } from '../chatStage/PanelHeader';
 import {
@@ -17,7 +18,11 @@ import {
 } from '../session/MessageTimeline';
 
 export interface SupervisionHistoryPanelProps {
+	/** The history could not be looked up at all. */
+	failed: boolean;
+	/** Older messages are missing. */
 	incomplete: boolean;
+	onRetry: () => void;
 	timeline: Pick<
 		MessageTimelineProps,
 		| 'messages'
@@ -45,13 +50,20 @@ export interface SupervisionHistoryPanelProps {
 }
 
 export const SupervisionHistoryPanel = ({
+	failed,
 	incomplete,
+	onRetry,
 	timeline,
 	headerNav,
 	...panel
 }: SupervisionHistoryPanelProps) => {
 	const { t: translate } = useTranslation();
 	const title = translate('supervision.history.title');
+	const problem = failed
+		? translate('supervision.history.loadFailed')
+		: incomplete
+			? translate('notifications.center.preview.loadOlderFailed')
+			: null;
 	return (
 		<SidePanel
 			{...panel}
@@ -67,19 +79,25 @@ export const SupervisionHistoryPanel = ({
 				/>
 			}
 			banner={
-				<InfoBanner
-					data-cy="supervision-history-banner"
-					title={translate('supervision.history.notice.title')}
-					text={[
-						translate('supervision.history.notice.text'),
-						incomplete &&
-							translate(
-								'notifications.center.preview.loadOlderFailed'
-							)
-					]
-						.filter(Boolean)
-						.join(' ')}
-				/>
+				<>
+					<InfoBanner
+						data-cy="supervision-history-banner"
+						title={translate('supervision.history.notice.title')}
+						text={translate('supervision.history.notice.text')}
+					/>
+					{problem && (
+						<div className="infoBanner" role="alert">
+							<span className="infoBanner__text">{problem}</span>
+							<Button
+								variant="text"
+								onClick={onRetry}
+								sx={{ alignSelf: 'flex-start' }}
+							>
+								{translate('groupChat.loadError.retry')}
+							</Button>
+						</div>
+					)}
+				</>
 			}
 			timeline={
 				<MessageTimeline

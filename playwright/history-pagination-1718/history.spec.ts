@@ -315,6 +315,7 @@ const prepareHistory = async (
 		const path = new URL(route.request().url()).pathname;
 		if (
 			path.endsWith('/supervisors') ||
+			path.endsWith('/supervisors/history') ||
 			path.endsWith('/consultants') ||
 			/\/sessions\/\d+\/appointments$/.test(path) ||
 			// #2252: the header looks for an expired invitation of this chat.

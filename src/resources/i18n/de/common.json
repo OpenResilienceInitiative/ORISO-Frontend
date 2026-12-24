@@ -6699,6 +6699,7 @@
 	},
 	"supervision": {
 		"history": {
+			"loadFailed": "Die beendete Supervision konnte nicht geladen werden.",
 			"title": "Beendete Supervision",
 			"notice": {
 				"title": "Nur zum Lesen",

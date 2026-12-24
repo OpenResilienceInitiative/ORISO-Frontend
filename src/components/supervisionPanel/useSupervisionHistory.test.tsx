@@ -8,6 +8,7 @@ import {
 	it,
 	vi
 } from 'vite-plus/test';
+import { FETCH_ERRORS } from '../../api/fetchData';
 import { useSupervisionHistory } from './useSupervisionHistory';
 
 const OLD = '!old:matrix.example.org';
@@ -26,7 +27,8 @@ vi.mock('react-i18next', () => {
 	const t = (key: string) => key;
 	return { useTranslation: () => ({ t }) };
 });
-vi.mock('../../api/apiGetSupervisionHistory', () => ({
+vi.mock('../../api/apiGetSupervisionHistory', async (original) => ({
+	...(await original<object>()),
 	apiGetSupervisionHistory
 }));
 vi.mock('../../hooks/useMatrixRoomVersion', () => ({
@@ -157,8 +159,43 @@ describe('useSupervisionHistory (FE#2974)', () => {
 		});
 	});
 
-	it('stays silent when the server refuses or does not know the route', async () => {
-		apiGetSupervisionHistory.mockRejectedValue(new Error('CATCH_ALL'));
+	it('offers a retry when the server does not answer, and finds the history then', async () => {
+		apiGetSupervisionHistory.mockRejectedValueOnce(new Error('CATCH_ALL'));
+		const { result } = renderHook(() =>
+			useSupervisionHistory({ sessionId: 7, open: true })
+		);
+		await waitFor(() => expect(result.current.failed).toBe(true));
+		expect(result.current.available).toBe(true);
+
+		act(() => result.current.retry());
+
+		await waitFor(() => expect(result.current.failed).toBe(false));
+		expect(ids(result.current)).toEqual(['o1', 'n1', 'n2']);
+	});
+
+	it('loads the missing older messages on a retry', async () => {
+		matrix.older = { [OLD]: [['o0']] };
+		matrix.fail = true;
+		const { result } = renderHook(() =>
+			useSupervisionHistory({ sessionId: 7, open: true })
+		);
+		await waitFor(() => expect(result.current.incomplete).toBe(true));
+
+		matrix.fail = false;
+		act(() => result.current.retry());
+
+		await waitFor(() =>
+			expect(ids(result.current)).toEqual(['o0', 'o1', 'n1', 'n2'])
+		);
+		expect(result.current.incomplete).toBe(false);
+	});
+
+	it.each([
+		['refuses', new Error(FETCH_ERRORS.FORBIDDEN)],
+		['does not know the route', new Response(null, { status: 404 })],
+		['knows the path only for others', new Response(null, { status: 405 })]
+	])('stays silent when the server %s', async (_case, reason) => {
+		apiGetSupervisionHistory.mockRejectedValue(reason);
 		const { result } = renderHook(() =>
 			useSupervisionHistory({ sessionId: 7, open: true })
 		);

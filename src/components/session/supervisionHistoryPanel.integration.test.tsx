@@ -88,7 +88,11 @@ vi.mock('./EncryptionBanner', () => ({ EncryptionBanner: () => null }));
 vi.mock('./ThreadListPanel', () => ({ ThreadListPanel: () => null }));
 vi.mock('./AcceptAssign', () => ({ AcceptAssign: () => null }));
 vi.mock('../message/MessageItemComponent', () => ({
-	MessageItemComponent: ({ _id }: any) => <p data-cy="message">{_id}</p>
+	MessageItemComponent: ({ _id }: any) => (
+		<p data-cy="message" data-message-id={_id}>
+			{_id}
+		</p>
+	)
 }));
 vi.mock('../dragAndDropArea/DragAndDropArea', () => ({
 	DragAndDropArea: () => null
@@ -124,7 +128,8 @@ vi.mock('../../api/apiGetSessionSupervisors', () => ({
 	apiGetSessionSupervisors: vi.fn(() => Promise.resolve([]))
 }));
 const apiGetSupervisionHistory = vi.hoisted(() => vi.fn());
-vi.mock('../../api/apiGetSupervisionHistory', () => ({
+vi.mock('../../api/apiGetSupervisionHistory', async (original) => ({
+	...(await original<object>()),
 	apiGetSupervisionHistory
 }));
 vi.mock('./roomTimeline', () => ({
@@ -167,9 +172,13 @@ const activeSession = {
 	}
 } as any;
 
-const renderSession = (userData: any, session: any = activeSession) =>
+const renderSession = (
+	userData: any,
+	session: any = activeSession,
+	entry = '/?channel=supervision-history'
+) =>
 	render(
-		<MemoryRouter initialEntries={['/?channel=supervision-history']}>
+		<MemoryRouter initialEntries={[entry]}>
 			<NotificationsContext.Provider
 				value={{ addEventNotification: vi.fn() } as any}
 			>
@@ -236,6 +245,31 @@ describe('SessionItemComponent — ended supervision (FE#2974)', () => {
 			'old-advice'
 		);
 		expect(within(panel).queryByTestId('composer')).toBeNull();
+	});
+
+	it('jumps to the linked message once the history has loaded', async () => {
+		const scrollIntoView = vi.fn();
+		Element.prototype.scrollIntoView = scrollIntoView;
+		let answer: (rooms: object[]) => void = () => {};
+		apiGetSupervisionHistory.mockReturnValue(
+			new Promise((resolve) => {
+				answer = resolve;
+			})
+		);
+		renderSession(
+			counsellorUserData,
+			activeSession,
+			'/?channel=supervision-history&at=old-advice'
+		);
+		await act(async () => {});
+		expect(scrollIntoView).not.toHaveBeenCalled();
+
+		await act(async () =>
+			answer([{ matrixRoomId: '!ended:matrix.example.org' }])
+		);
+
+		await screen.findByTestId('stage-panel');
+		expect(scrollIntoView).toHaveBeenCalledWith({ block: 'center' });
 	});
 
 	it('never asks for or shows it to the advice seeker', async () => {
