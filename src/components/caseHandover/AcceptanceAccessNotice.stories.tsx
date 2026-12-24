@@ -194,7 +194,7 @@ export const WithStandingSupervision: Story = {
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
 		await expect(
-			await canvas.findByText(/liest eine Supervision/)
+			await canvas.findByText(/liest eine Supervisor:in/)
 		).toBeVisible();
 	}
 };

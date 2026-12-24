@@ -2,7 +2,7 @@
 import * as React from 'react';
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
-import { MessageTimeline } from './MessageTimeline';
+import { announcesSupervision, MessageTimeline } from './MessageTimeline';
 
 vi.mock('../message/MessageItemComponent', () => ({
 	MessageItemComponent: ({
@@ -188,5 +188,23 @@ describe('MessageTimeline forwarded copies (FE#2926)', () => {
 				row.getAttribute('data-can-edit') === 'true';
 		});
 		expect(seen).toEqual({ $plain: true, $copy: false });
+	});
+});
+
+describe('announcesSupervision (#1315)', () => {
+	const notice = {
+		message:
+			'[SYSTEM_NOTIFICATION]{"type":"SUPERVISION_ACTIVE","agencyName":"Nord"}',
+		userId: '@counsellor'
+	};
+	it('finds the notice, but never in an own message', () => {
+		expect(announcesSupervision([notice], () => false)).toBe(true);
+		expect(announcesSupervision([notice], () => true)).toBe(false);
+		expect(
+			announcesSupervision(
+				[{ message: 'hello', userId: '@counsellor' }],
+				() => false
+			)
+		).toBe(false);
 	});
 });

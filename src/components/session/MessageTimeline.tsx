@@ -84,6 +84,11 @@ export interface MessageTimelineProps {
 	 * forward selection with the message the menu was opened on.
 	 */
 	onForward?: (message: MessageItem) => void;
+	/**
+	 * #1315: set where `messages` is only a slice of the room (a thread), so
+	 * the acceptance card still knows about the supervision notice.
+	 */
+	supervisionAnnounced?: boolean;
 	/** While messages are picked for forwarding: ticked ids and the toggle. */
 	forwardSelection?: {
 		active: boolean;
@@ -93,6 +98,23 @@ export interface MessageTimelineProps {
 }
 
 const never = () => false;
+
+/**
+ * #1315: whether a room's messages carry the "a supervisor reads along"
+ * notice. An own message is never the platform's.
+ */
+export const announcesSupervision = (
+	messages: ReadonlyArray<{ message?: string | null; userId: string }>,
+	isMyMessage: (userId: string) => boolean
+) =>
+	messages.some(
+		(message) =>
+			!isMyMessage(message.userId) &&
+			Boolean(
+				parseMessagePrefixes(message.message)
+					.systemNotificationSupervisionActive
+			)
+	);
 
 export const MessageTimeline = ({
 	messages,
@@ -130,7 +152,8 @@ export const MessageTimeline = ({
 	onUnreact,
 	previewMode,
 	onForward,
-	forwardSelection
+	forwardSelection,
+	supervisionAnnounced: supervisionAnnouncedElsewhere
 }: MessageTimelineProps) => {
 	const { t: translate } = useTranslation();
 	const supplementIndex =
@@ -139,16 +162,9 @@ export const MessageTimeline = ({
 			: messages.findIndex(
 					(message) => Number(message.messageTime) > supplementTime
 				);
-	// #1315: the acceptance card must not promise consent where the room says
-	// that a supervisor reads along. An own message is never the platform's.
-	const supervisionAnnounced = messages.some(
-		(message) =>
-			!isMyMessage(message.userId) &&
-			Boolean(
-				parseMessagePrefixes(message.message)
-					.systemNotificationSupervisionActive
-			)
-	);
+	const supervisionAnnounced =
+		supervisionAnnouncedElsewhere ||
+		announcesSupervision(messages, isMyMessage);
 	// #1827: a run of messages without a key on this device becomes ONE notice.
 	const entries = groupMissingKeyMessages(messages, supplementIndex);
 	return (
