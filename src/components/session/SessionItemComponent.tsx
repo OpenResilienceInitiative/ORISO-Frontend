@@ -332,6 +332,7 @@ import {
 	findMessageBubble,
 	jumpToPassage
 } from '../selectionReply/passageRange';
+import { useStayAtBottomOnResize } from './useStayAtBottomOnResize';
 import { PanelSelectionReply } from '../selectionReply/PanelSelectionReply';
 import { shareRecorder } from '../selectionReply/sharedRecorder';
 import { useThreadPassageReplies } from '../selectionReply/useThreadPassageReplies';
@@ -2297,49 +2298,16 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 	 * timeline reserves its measured height at the bottom. When it grows —
 	 * auto-grow while typing, the drag handle, an info bar — that reservation
 	 * grows with it, which pushes the last message up and out of sight for a
-	 * reader who was resting at the end. Follow the composer instead.
+	 * reader who was resting at the end. Follow the composer instead — also
+	 * when a bar above the timeline shrinks it (useStayAtBottomOnResize).
 	 */
 	const isScrolledToBottomRef = useRef(isScrolledToBottom);
 	isScrolledToBottomRef.current = isScrolledToBottom;
-	useEffect(() => {
-		const container = scrollContainerRef.current;
-		const dock = container
-			?.closest('.session')
-			?.querySelector<HTMLElement>('.messageSubmit__wrapper');
-		if (!container || !dock || typeof ResizeObserver === 'undefined') {
-			return undefined;
-		}
-		let previousHeight = dock.getBoundingClientRect().height;
-		const observer = new ResizeObserver(() => {
-			const height = dock.getBoundingClientRect().height;
-			const grew = height > previousHeight;
-			previousHeight = height;
-			if (grew && isScrolledToBottomRef.current) {
-				container.scrollTop = container.scrollHeight;
-			}
-		});
-		observer.observe(dock);
-		return () => observer.disconnect();
-	}, [activeSession?.rid]); // eslint-disable-line
-	// A bar appearing above the timeline (the header's appointment) shrinks it
-	// without any scroll event: a reader at the newest message stays there.
-	useEffect(() => {
-		const container = scrollContainerRef.current;
-		if (!container || typeof ResizeObserver === 'undefined') {
-			return undefined;
-		}
-		let previousHeight = container.clientHeight;
-		const observer = new ResizeObserver(() => {
-			const height = container.clientHeight;
-			const shrank = height < previousHeight;
-			previousHeight = height;
-			if (shrank && isScrolledToBottomRef.current) {
-				container.scrollTop = container.scrollHeight;
-			}
-		});
-		observer.observe(container);
-		return () => observer.disconnect();
-	}, [activeSession?.rid]); // eslint-disable-line
+	useStayAtBottomOnResize(
+		scrollContainerRef,
+		isScrolledToBottomRef,
+		activeSession?.rid
+	);
 
 	const handleScrollToBottomButtonClick = () => {
 		const scrollContainer = scrollContainerRef.current;

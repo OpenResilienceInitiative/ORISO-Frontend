@@ -24,14 +24,8 @@ const statusFor = (roomId: string | null, limit: number) => {
  * its own when the list is underfilled and swallows errors, so it cannot back
  * an explicit control with loading, error and end states. Neither path
  * registers an active view, sends a receipt or sets a read marker.
- *
- * `onBeforeGrow` runs right before the window grows, so the caller can
- * capture its scroll position for anchoring.
  */
-export const usePreviewHistoryPaging = (
-	roomId: string | null,
-	onBeforeGrow: () => void
-) => {
+export const usePreviewHistoryPaging = (roomId: string | null) => {
 	const [limit, setLimit] = useState(PREVIEW_PAGE_SIZE);
 	const [status, setStatus] = useState<PreviewHistoryStatus>(() =>
 		statusFor(roomId, PREVIEW_PAGE_SIZE)
@@ -40,8 +34,6 @@ export const usePreviewHistoryPaging = (
 	const scope = useRef(0);
 	const limitRef = useRef(limit);
 	limitRef.current = limit;
-	const onBeforeGrowRef = useRef(onBeforeGrow);
-	onBeforeGrowRef.current = onBeforeGrow;
 
 	useEffect(() => {
 		scope.current += 1;
@@ -66,7 +58,6 @@ export const usePreviewHistoryPaging = (
 		const requestScope = scope.current;
 		const nextLimit = limitRef.current + PREVIEW_PAGE_SIZE;
 		const grow = () => {
-			onBeforeGrowRef.current();
 			limitRef.current = nextLimit;
 			setLimit(nextLimit);
 			setStatus(statusFor(roomId, nextLimit));
