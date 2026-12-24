@@ -55,6 +55,7 @@ export const EVENT_PARAM_KEYS = [
 	'accessType',
 	// #2934: the case went back to a counsellor who had it before.
 	'handBack',
+	'teamChat',
 	'threadRootId',
 	'mentioned',
 	'seriesId',
@@ -222,6 +223,9 @@ export const parseEventActionParams = (raw: unknown): EventActionParams => {
 	if (source.handBack === true) {
 		params.handBack = true;
 	}
+	if (source.teamChat === true) {
+		params.teamChat = true;
+	}
 	const clientConsent = asNullableString(source.clientConsent);
 	if (
 		clientConsent === 'OPT_IN' ||
@@ -342,9 +346,12 @@ export const toInterpolationValues = (
 			values[key] = value;
 		}
 	});
-	// #2934: the only boolean the wording reads; strings are what templates take.
+	// #2934, #2974: the booleans the wording reads; strings are what templates take.
 	if (params?.handBack === true) {
 		values.handBack = 'true';
+	}
+	if (params?.teamChat === true) {
+		values.teamChat = 'true';
 	}
 	// The team-discussion template renders {{senderDisplayName}} — fall back
 	// to the plain sender label, and always define the key so a missing

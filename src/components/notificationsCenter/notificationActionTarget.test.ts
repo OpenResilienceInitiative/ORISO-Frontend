@@ -10,7 +10,8 @@ describe('notification action targets', () => {
 	it.each([
 		'group_chat.reminder',
 		'group_chat.opened',
-		'group_chat.cancelled'
+		'group_chat.cancelled',
+		'group_chat.taken_over'
 	])('opens %s at the typed group destination for each role', (eventType) => {
 		const params = parseEventActionParams(
 			'{"seriesId":42,"occurrenceIndex":3,"roomRef":"!room:matrix.example"}'

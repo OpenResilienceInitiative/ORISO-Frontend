@@ -187,6 +187,13 @@ export const renderEventStrings = (
 			nonEmpty(interpolation.requesterName) ??
 			translate(textTemplate.replace(/\.text$/, '.someone'));
 	}
+	// #2974: the new lead reads what they took over.
+	if (
+		descriptor.eventType === 'group_chat.taken_over' &&
+		interpolation.teamChat === 'true'
+	) {
+		textTemplate = textTemplate.replace(/\.text$/, '.teamChat.text');
+	}
 	const mediumVariant =
 		MEDIUM_WORDING[descriptor.eventType]?.[
 			String(interpolation.medium ?? '')

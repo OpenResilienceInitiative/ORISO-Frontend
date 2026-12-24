@@ -129,6 +129,7 @@ const EXPECTED_ROW: Record<
 		consultant: 'timeCritical/appointment',
 		asker: 'timeCritical/appointment'
 	},
+	'group_chat.taken_over': { consultant: 'timeCritical/appointment' },
 	// System family: banner and tone follow the single system switch; the
 	// row below is only where the contract files them.
 	'supervisor.added': { consultant: 'conversations/standard' },
