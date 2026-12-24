@@ -48,6 +48,7 @@ const transport = vi.hoisted(() => ({
 		hasMoreOnServer: false
 	})),
 	loadEarlierMatrixRoomMessages: vi.fn(async () => false),
+	matrixRoomWindowHoldsStateBeforeMoreHistory: vi.fn(() => false),
 	onMatrixTimeline: vi.fn(() => () => undefined),
 	// Read paths the message rows use to resolve member names (as in the chat).
 	resolveSession: (session: any) => ({ matrixRoomId: session?.rid }),
@@ -711,7 +712,7 @@ describe('ConversationPreview (#929): loading older messages on request', () => 
 		}
 	});
 
-	it('offers older history for a thread whose rows are not cached yet', async () => {
+	it('loads older history for a thread whose rows are not cached yet (#2365)', async () => {
 		const timeline = textEvents('new', 50);
 		const server = arrange(timeline, true, true);
 		transport.loadEarlierMatrixRoomMessages.mockImplementation(async () => {
@@ -727,11 +728,6 @@ describe('ConversationPreview (#929): loading older messages on request', () => 
 		});
 
 		renderPreview({ roomId: ROOM, threadRootId: '$root' });
-		expect(
-			screen.getByText('notifications.center.preview.empty')
-		).toBeTruthy();
-
-		fireEvent.click(screen.getByRole('button', { name: LOAD }));
 
 		await screen.findByText('Thread-Anfang');
 	});
@@ -2126,4 +2122,104 @@ it('keeps inline media closed when an unknown preview room has no resolved agenc
 	expect(screen.queryByRole('img', { name: 'unknown-photo.png' })).toBeNull();
 	expect(screen.getByText('unknown-photo.png')).toBeTruthy();
 	expect(fetchData).not.toHaveBeenCalled();
+});
+
+describe('ConversationPreview (#2365): loads history on its own when it shows too little', () => {
+	const ROOM = '!room:matrix.example';
+
+	/** jsdom has no layout: say how tall the message list and its rows are. */
+	const sizeList = (clientHeight: number, scrollHeight: number) => {
+		vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(
+			clientHeight
+		);
+		vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockReturnValue(
+			scrollHeight
+		);
+	};
+	afterEach(() => vi.restoreAllMocks());
+
+	const olderPageFor = (timeline: any[], server: { hasMore: boolean }) =>
+		transport.loadEarlierMatrixRoomMessages.mockImplementation(async () => {
+			timeline.unshift(...textEvents('old', 3));
+			server.hasMore = false;
+			return false;
+		});
+
+	it('fills a pane that a few cached rows do not fill', async () => {
+		sizeList(600, 200);
+		const timeline = textEvents('new', 4);
+		const server = arrange(timeline, true, true);
+		olderPageFor(timeline, server);
+
+		renderPreview({ roomId: ROOM });
+
+		await screen.findByText('old message 0');
+		expect(transport.loadEarlierMatrixRoomMessages).toHaveBeenCalledTimes(
+			1
+		);
+	});
+
+	it('loads when the client holds no message at all', async () => {
+		const timeline: any[] = [];
+		const server = arrange(timeline, true, true);
+		olderPageFor(timeline, server);
+
+		renderPreview({ roomId: ROOM });
+
+		await screen.findByText('old message 0');
+	});
+
+	it('loads when room state cut the sync window short', async () => {
+		sizeList(600, 900);
+		transport.matrixRoomWindowHoldsStateBeforeMoreHistory.mockReturnValueOnce(
+			true
+		);
+		const timeline = textEvents('new', 4);
+		const server = arrange(timeline, true, true);
+		olderPageFor(timeline, server);
+
+		renderPreview({ roomId: ROOM });
+
+		await screen.findByText('old message 0');
+	});
+
+	it('leaves a filled pane alone', async () => {
+		sizeList(600, 900);
+		arrange(textEvents('new', 30), true, true);
+
+		renderPreview({ roomId: ROOM });
+		await act(async () => undefined);
+
+		expect(transport.loadEarlierMatrixRoomMessages).not.toHaveBeenCalled();
+	});
+
+	it('stops after a few pages that add nothing to show', async () => {
+		arrange([], true, true);
+
+		renderPreview({ roomId: ROOM });
+
+		await waitFor(() =>
+			expect(
+				transport.loadEarlierMatrixRoomMessages
+			).toHaveBeenCalledTimes(3)
+		);
+		await act(async () => undefined);
+		expect(transport.loadEarlierMatrixRoomMessages).toHaveBeenCalledTimes(
+			3
+		);
+	});
+
+	it('says that loading failed and does not retry on its own', async () => {
+		arrange([], true, true);
+		transport.loadEarlierMatrixRoomMessages.mockRejectedValue(
+			new Error('503')
+		);
+
+		renderPreview({ roomId: ROOM });
+
+		await screen.findByRole('alert');
+		expect(transport.loadEarlierMatrixRoomMessages).toHaveBeenCalledTimes(
+			1
+		);
+	});
 });

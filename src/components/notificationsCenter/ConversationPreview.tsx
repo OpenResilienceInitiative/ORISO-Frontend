@@ -149,6 +149,9 @@ interface PreviewTimeline {
 	messages: MessageItem[];
 	reactionEvents: ReactionEvent[];
 	activityByEvent: Map<string, number>;
+	/** The room and window size these rows were read with. */
+	roomId?: string;
+	limit?: number;
 }
 
 /** A room the session list has not loaded yet still renders its rows. */
@@ -158,6 +161,13 @@ const fallbackSession = (roomId: string): ExtendedSessionInterface =>
 		type: CHAT_TYPE_SINGLE_CHAT,
 		item: { matrixRoomId: roomId, topic: '' }
 	}) as ExtendedSessionInterface;
+
+/**
+ * #2365: older pages the preview loads on its own while it shows too little
+ * of the conversation, as the chat does. Bounded, so a room that is mostly
+ * state events cannot page to its beginning; the control stays for the rest.
+ */
+export const MAX_AUTO_HISTORY_PAGES = 3;
 
 /**
  * #2924: how long a room the Matrix client's first sync has not stored yet
@@ -385,6 +395,8 @@ export const ConversationPreview = ({
 			chatTransportService.getMatrixRoomMessages(readableRoomId, limit)
 		);
 		setTimeline({
+			roomId: readableRoomId,
+			limit,
 			// A moderator's blur (#2229) hides the passage here as well.
 			messages: withPassageBlurs(
 				buildRoomTimeline(
@@ -626,6 +638,59 @@ export const ConversationPreview = ({
 		}
 	}, [visibleMessages, scrollToNewest]);
 
+	// #2365: an Activity card opens on the client's sync window only, which
+	// can hold a few rows or none although the chat shows many. Ask for older
+	// pages as the chat does when it opens (useChatHistoryPagination).
+	const autoHistory = useRef({ roomId, pages: 0, windowAsked: false });
+	const threadRootShown = Boolean(
+		shownThreadRootId &&
+			visibleMessages.some((message) => message._id === shownThreadRootId)
+	);
+	useLayoutEffect(() => {
+		if (autoHistory.current.roomId !== roomId) {
+			autoHistory.current = { roomId, pages: 0, windowAsked: false };
+		}
+		const auto = autoHistory.current;
+		if (
+			!readableRoomId ||
+			status !== 'more' ||
+			auto.pages >= MAX_AUTO_HISTORY_PAGES ||
+			// Judge only rows read with the current window.
+			timeline.roomId !== readableRoomId ||
+			timeline.limit !== limit ||
+			// A thread is complete once its root is there.
+			threadRootShown
+		) {
+			return;
+		}
+		const list = listRef.current;
+		const underfilled =
+			Boolean(list?.clientHeight) &&
+			list!.scrollHeight <= list!.clientHeight;
+		let endsShort = false;
+		if (!auto.windowAsked) {
+			auto.windowAsked = true;
+			endsShort =
+				chatTransportService.matrixRoomWindowHoldsStateBeforeMoreHistory(
+					readableRoomId
+				);
+		}
+		if (visibleMessages.length === 0 || underfilled || endsShort) {
+			auto.pages += 1;
+			void loadOlder();
+		}
+	}, [
+		roomId,
+		readableRoomId,
+		status,
+		limit,
+		timeline,
+		visibleMessages,
+		threadRootShown,
+		previewBounds.height,
+		loadOlder
+	]);
+
 	// The preview knows visible messages, not the session's privacy allow-list.
 	// Derive authors from that exact slice; joined room members can include
 	// silent agency counsellors and must never be exposed here (ADR-002).
@@ -736,7 +801,11 @@ export const ConversationPreview = ({
 		return (
 			<div className="conversationPreview conversationPreview--empty">
 				<p className="conversationPreview__notice">
-					{translate('notifications.center.preview.empty')}
+					{translate(
+						status === 'loading'
+							? 'notifications.center.preview.loading'
+							: 'notifications.center.preview.empty'
+					)}
 				</p>
 				{/* A thread root can sit further back than the cached window. */}
 				{status !== 'end' && historyControl}
