@@ -30,17 +30,12 @@ export const RUNNING_LIVE_CHATS_REFRESH_MS = 60 * 1000;
  * refresh and, while some are running, every minute in a visible tab. A failed
  * lookup keeps the last known chats.
  */
-const useRunningLiveChats = (
-	consultantId: string | undefined,
-	enabled: boolean
-): RunningLiveChat[] => {
+const useRunningLiveChats = (consultantId: string): RunningLiveChat[] => {
 	const [chats, setChats] = useState<RunningLiveChat[]>([]);
 	const refresh = useRef<() => void>(() => undefined);
 	const anyRunning = chats.length > 0;
 
 	useEffect(() => {
-		setChats([]);
-		if (!enabled || !consultantId) return undefined;
 		let latest = 0;
 		let timer: number | undefined;
 		const load = () => {
@@ -73,7 +68,7 @@ const useRunningLiveChats = (
 			window.clearTimeout(timer);
 			messageEventEmitter.off(onEvent);
 		};
-	}, [consultantId, enabled]);
+	}, [consultantId]);
 
 	useEffect(() => {
 		if (!anyRunning) return undefined;
@@ -138,13 +133,12 @@ export const RunningLiveChatsBarView = ({
 			</button>
 		) : (
 			<span
-				role="img"
 				className="runningLiveChatsRail"
-				aria-label={title}
 				title={title}
 				data-cy="running-live-chats-rail"
 			>
 				{content}
+				<span className="sr-only">{title}</span>
 			</span>
 		);
 	}
@@ -181,6 +175,19 @@ export const RunningLiveChatsBarView = ({
 	);
 };
 
+const LoadedRunningLiveChatsBar = ({
+	consultantId
+}: {
+	consultantId: string;
+}) => {
+	const rail = useSessionListRail();
+	const onWiden = useSessionListRailWiden();
+	const chats = useRunningLiveChats(consultantId);
+	return (
+		<RunningLiveChatsBarView chats={chats} rail={rail} onWiden={onWiden} />
+	);
+};
+
 /**
  * Every live chat the counsellor is running, above both conversation lists
  * (#3039): counsellors may hold several at once, and one without new messages
@@ -189,10 +196,12 @@ export const RunningLiveChatsBarView = ({
 export const RunningLiveChatsBar = () => {
 	const { userData } = useContext(UserDataContext);
 	const isPractice = usePracticeActive();
-	const rail = useSessionListRail();
-	const onWiden = useSessionListRailWiden();
-	const chats = useRunningLiveChats(userData?.userId, !isPractice);
+	const consultantId = userData?.userId;
+	if (isPractice || !consultantId) return null;
 	return (
-		<RunningLiveChatsBarView chats={chats} rail={rail} onWiden={onWiden} />
+		<LoadedRunningLiveChatsBar
+			key={consultantId}
+			consultantId={consultantId}
+		/>
 	);
 };
