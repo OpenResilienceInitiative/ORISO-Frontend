@@ -4,17 +4,20 @@
  * The keys are unlocked with the login password, which only exists during
  * sign-in. Without this store a reload locked drafts until the next sign-in.
  * IndexedDB keeps a non-extractable CryptoKey: page code can use it but never
- * read it. One slot, bound to the App login that unlocked it, and deleted
- * when that login ends.
+ * read it. One slot, bound to the App login that unlocked it, deleted when
+ * that login ends and never used past `expiresAt`.
  */
 const DATABASE = 'oriso-draft-key';
 const STORE = 'key';
 const SLOT = 'current';
+/** A browser closed without sign-out leaves the slot; this bounds its life. */
+export const DRAFT_KEY_LIFETIME_MS = 24 * 60 * 60 * 1000;
 
 export type StoredDraftKeys = {
 	userId: string;
 	appIdentity: string;
 	rootId: string;
+	expiresAt: number;
 	keys: { scope: CryptoKey; envelope: CryptoKey };
 };
 
@@ -67,6 +70,21 @@ export const putStoredDraftKeys = async (
 export const getStoredDraftKeys = (): Promise<StoredDraftKeys | undefined> =>
 	run<StoredDraftKeys | undefined>('readonly', (store) => store.get(SLOT));
 
-export const clearStoredDraftKeys = async (): Promise<void> => {
-	await run('readwrite', (store) => store.delete(SLOT));
+/**
+ * Deletes the slot, or only the entry `matches` picks. The check and the delete
+ * share one transaction, so a tab cannot delete a key another tab just wrote.
+ */
+export const clearStoredDraftKeys = async (
+	matches: (entry: StoredDraftKeys) => boolean = () => true
+): Promise<void> => {
+	await run('readwrite', (store) => {
+		const request = store.openCursor();
+		request.onsuccess = () => {
+			const cursor = request.result;
+			// SAFETY: only putStoredDraftKeys writes this store.
+			if (cursor && matches(cursor.value as StoredDraftKeys))
+				cursor.delete();
+		};
+		return request;
+	});
 };

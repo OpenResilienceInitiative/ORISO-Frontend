@@ -1,3 +1,4 @@
+import { clearStoredDraftKeys } from '../../services/draftKeyStore';
 import { sameTokenAccount } from '../../utils/tokenAccount';
 import {
 	guestSignInMaxAgeSeconds,
@@ -239,6 +240,8 @@ export const removeAllCookies = (allowlist: string[] = []) => {
 	if (hasPeerSession()) return;
 	const previous = getValueFromCookie('keycloak');
 	forgetSession();
+	// #3140: the kept draft key must not outlive the login.
+	void clearStoredDraftKeys();
 	const retainedCookies = [
 		...allowlist,
 		...(process.env.REACT_APP_COOKIES_ALLOWEDLIST ?? '').split(',')

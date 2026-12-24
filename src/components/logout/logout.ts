@@ -1,5 +1,4 @@
 import { clearLoginRecoveryPassword } from '../../services/loginRecoveryHandoff';
-import { clearStoredDraftKeys } from '../../services/draftKeyStore';
 import { clearDraftAuthSessionCache } from '../../services/draftAuthSession';
 import { clearSecretStorageKeys } from '../../services/matrixKeyBackupService';
 import { clearRecoveryRuntimeState } from '../../services/recoveryReminderState';
@@ -240,8 +239,6 @@ export const teardownLocalSession = (): void => {
 	exitPracticeMode();
 	const matrixService = getMatrixClientService();
 	void matrixService?.logout().catch(() => {});
-	// #3140: the kept draft key must not outlive the login.
-	void clearStoredDraftKeys();
 	clearTabSessionRuntime();
 	// #1485: the live-chat preference, the shared lease acknowledgement and
 	// the loss record are session-bound; an auth or bootstrap failure that
