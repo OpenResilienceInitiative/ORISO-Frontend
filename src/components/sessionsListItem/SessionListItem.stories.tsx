@@ -3258,6 +3258,15 @@ export const SupervisionRowLabelTruncates: Story = {
 				);
 			}
 		});
+		// #2852: the role says who is who, so it stays whole; the name gives way.
+		const roles = canvasElement.querySelectorAll<HTMLElement>(
+			'.sessionsListItem__personRole'
+		);
+		expect(roles).toHaveLength(2);
+		for (const role of roles) {
+			expect(role.scrollWidth).toBeLessThanOrEqual(role.clientWidth);
+			expect(role.clientWidth).toBeGreaterThan(0);
+		}
 		await expectOrdinarySessionCards(canvasElement);
 	}
 };

@@ -1020,7 +1020,9 @@ $card-border-grow: $list-item-selected-border-width - 1px;
 
 	// Frank, 7 Dec 2026: a supervision row names two people, each with a
 	// role.
-	// The name is what the supervisor looks for: the role gives way first.
+	// The role says who is who (#2852), so it stays whole and a long name or
+	// login ends in an ellipsis. The cap only bites on an unusually long
+	// translation in a narrow column.
 	&__personName {
 		flex: 0 1 auto;
 		min-width: 0;
@@ -1030,8 +1032,8 @@ $card-border-grow: $list-item-selected-border-width - 1px;
 	}
 
 	&__personRole {
-		flex: 0 1000 auto;
-		min-width: 0;
+		flex: 0 0 auto;
+		max-width: 50%;
 		overflow: hidden;
 		text-overflow: ellipsis;
 		margin-left: 6px;
