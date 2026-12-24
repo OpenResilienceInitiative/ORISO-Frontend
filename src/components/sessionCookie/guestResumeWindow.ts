@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { currentSession, syncGuestReturn } from './protectedSession';
 import { getValueFromCookie, setValueInCookie } from './accessSessionCookie';
 import {
 	guestResumeOrigin,
@@ -40,7 +41,11 @@ export const GUEST_RESUME_WINDOW_MS = 15 * 60 * 1000;
 
 const SIGN_IN_COOKIES = ['keycloak', 'refreshToken'] as const;
 
-const rewriteSignInCookies = () => {
+const rewriteSignInCookies = (until: number) => {
+	if (currentSession()) {
+		void syncGuestReturn(until);
+		return;
+	}
 	for (const name of SIGN_IN_COOKIES) {
 		const value = getValueFromCookie(name);
 		if (value) setValueInCookie(name, value);
@@ -60,7 +65,7 @@ export const keepGuestResumeWindowOpen = (now: number = Date.now()): void => {
 	} catch {
 		return;
 	}
-	rewriteSignInCookies();
+	rewriteSignInCookies(now + GUEST_RESUME_WINDOW_MS);
 };
 
 /**
@@ -70,7 +75,7 @@ export const keepGuestResumeWindowOpen = (now: number = Date.now()): void => {
  */
 export const closeGuestResumeWindow = (): void => {
 	if (guestResumeWindowExpired()) return;
-	if (removeGuestResumeWindow()) rewriteSignInCookies();
+	if (removeGuestResumeWindow()) rewriteSignInCookies(0);
 };
 
 /** Same prefix `inviteSessionReuse` records the invite link's session under. */

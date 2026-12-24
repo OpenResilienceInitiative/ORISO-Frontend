@@ -32,13 +32,23 @@ export const autoLoginWithDeadline = (
 	props: Parameters<typeof autoLogin>[0]
 ): Promise<any> =>
 	new Promise((resolve, reject) => {
-		const timer = setTimeout(
-			() => reject(new Error(AUTO_LOGIN_TIMEOUT_ERROR)),
-			AUTO_LOGIN_TIMEOUT_MS
-		);
-		autoLogin(props).then(
+		let timedOut = false;
+		const timer = setTimeout(() => {
+			timedOut = true;
+			reject(new Error(AUTO_LOGIN_TIMEOUT_ERROR));
+		}, AUTO_LOGIN_TIMEOUT_MS);
+		autoLogin({
+			...props,
+			isCurrentAttempt: () =>
+				!timedOut && (props.isCurrentAttempt?.() ?? true)
+		}).then(
 			(value) => {
 				clearTimeout(timer);
+				if (timedOut) return;
+				if (value === false || !(props.isCurrentAttempt?.() ?? true)) {
+					reject(new Error('Sign-in cancelled'));
+					return;
+				}
 				// ADR-047: no 2FA recommendation in the sign-in of a new account.
 				markRegistrationSignIn();
 				resolve(value);

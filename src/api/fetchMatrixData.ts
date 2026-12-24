@@ -29,19 +29,19 @@ export const fetchMatrixData = (
 				return response.json();
 			} else if (response.status === 401) {
 				if (!ignoreErrors) {
-					// console.warn("Matrix authentication failed");
+					// Not logged: the caller gets the error.
 				}
 				return { error: 'Authentication failed' };
 			} else {
 				if (!ignoreErrors) {
-					// console.warn(`Matrix API call failed: ${response.status}`);
+					// Not logged: the caller gets the error.
 				}
 				return { error: `API call failed: ${response.status}` };
 			}
 		})
 		.catch((error) => {
 			if (!ignoreErrors) {
-				// console.error("Matrix API call error:", error);
+				// Not logged: the caller gets the error.
 			}
 			return { error: error.message };
 		});

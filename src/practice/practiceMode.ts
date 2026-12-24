@@ -1,4 +1,5 @@
 import { endpoints } from '../resources/scripts/endpoints';
+import { protectedId } from '../components/sessionCookie/protectedSession';
 import {
 	BlockedRequest,
 	createNetworkGuard,
@@ -130,6 +131,7 @@ export const enterPracticeMode = ({
 			allowedTourIds: [tourId],
 			tutorialProgressUrl: endpoints.tutorialProgress,
 			tokenRefreshUrl: endpoints.keycloakAccessToken,
+			sessionResumeEnabled: Boolean(protectedId()),
 			liveChatHeartbeatUrl:
 				endpoints.consultantLiveChatAvailabilityHeartbeat,
 			onBlocked: (request) =>

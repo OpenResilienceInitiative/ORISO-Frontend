@@ -49,8 +49,8 @@
 		}
 	},
 	"liveChatConversion": {
-		"title": "Görüşmenizi koruyun",
-		"intro": "Bu hesap için bir parola oluşturun. Canlı sohbetiniz korunur.",
+		"title": "Hesabınızı koruyun",
+		"intro": "Bu hesap için bir parola oluşturun. Hesap korunur. Canlı sohbet, sona erdikten en geç 48 saat sonra silinir.",
 		"keyHelp": "Bu kurtarma anahtarını güvenli bir yerde saklayın. Bu görüşmeyi yeni bir cihazda okumak için anahtara ve parolanıza ihtiyacınız olacak.",
 		"keySaved": "Kurtarma anahtarımı kaydettim",
 		"password": "Parola",
@@ -60,7 +60,7 @@
 		"submit": "Hesabımı oluştur",
 		"readyTitle": "Hesabınız hazır",
 		"loginName": "Giriş adınız:",
-		"readyHelp": "Canlı sohbetiniz bu hesapta kalır. Artık yazılı bir başvuru başlatabilirsiniz.",
+		"readyHelp": "Hesap korunur. Canlı sohbet, sona erdikten en geç 48 saat sonra silinir. Artık yazılı bir başvuru başlatabilirsiniz.",
 		"startRequest": "Yazılı başvuru başlat",
 		"saveError": "Hesap kaydedilemedi. Lütfen aynı parolayla tekrar deneyin.",
 		"statusError": "Hesap durumu kullanılamıyor. Tekrar denemek için sayfayı yenileyin.",
@@ -4857,6 +4857,15 @@
 					"text": "Arama alanındaki daire, kaç vaka seçtiğinizi gösterir."
 				}
 			}
+		},
+		"acceptedAccess": {
+			"subtitle": "Danışmanlığınızı kimler okuyabilir",
+			"askBeforeAccess": "Başka bir uzman yazışmayı okumadan önce onayınızı isteriz.",
+			"exceptions": "Bazı durumlarda önceden sorulmadan da erişim mümkündür.",
+			"inform": "Danışma merkezinizin diğer uzmanları size önceden sormadan erişim alabilir.",
+			"alwaysAsk": "Artık her zaman önceden size sorulacak",
+			"team": "Bir ekip tarafından danışmanlık alıyorsunuz: danışma merkezinizin ekibindeki uzmanlar danışmanlığınızı okuyabilir.",
+			"withoutAsking": "Önceden sormadan erişim"
 		}
 	},
 	"supervisorDialog": {
@@ -7864,7 +7873,14 @@
 		"thursday": "Perşembe",
 		"friday": "Cuma",
 		"saturday": "Cumartesi",
-		"sunday": "Pazar"
+		"sunday": "Pazar",
+		"mondayShort": "Pzt",
+		"tuesdayShort": "Sal",
+		"wednesdayShort": "Çar",
+		"thursdayShort": "Per",
+		"fridayShort": "Cum",
+		"saturdayShort": "Cmt",
+		"sundayShort": "Paz"
 	},
 	"editor": {
 		"anchor": {
@@ -7976,7 +7992,7 @@
 			},
 			"access": {
 				"headline": "Bugünkü adınız.",
-				"subline": "Anonim, hesapsız.",
+				"subline": "Anonim, rastgele bir adla.",
 				"label": "Kullanıcı kimliğiniz",
 				"temporary": "Bu erişim yalnızca bu görüşme için geçerlidir. Sonrasında tüm mesajlarla birlikte en geç 48 saat içinde sileriz. Sıranız gelene kadar bu pencerede kalın.",
 				"reroll": "Yeniden at",
@@ -8474,6 +8490,17 @@
 		}
 	},
 	"counselling": {
+		"legalTexts": {
+			"blocked": {
+				"title": "Danışmanlık merkezi şu anda kapalı",
+				"text": "Bu danışmanlık merkezi, hukuk ve veri koruma alanındaki bir yenileme nedeniyle geçici olarak kapatıldı. Kendi hukuki metinlerini yayımladığında yeniden yeni başvuru kabul edecek. Lütfen başka bir danışmanlık merkezi seçin veya daha sonra tekrar deneyin. Başlamış danışmanlıklar devam eder."
+			},
+			"counsellor": {
+				"title": "Danışmanlık merkeziniz yeni başvurulara kapalı",
+				"text": "Hukuk ve veri koruma alanındaki bir yenileme nedeniyle kapalı: {{centres}}. Danışanlar merkezi ancak merkezin kendi gizlilik politikası, künyesi ve onay metni yayımlandığında yeniden görür. Lütfen yöneticinize başvurun. Başlamış danışmanlıklar devam eder.",
+				"partlyText": "Bazı konular için kapalı: {{centres}}. Orada yayımlanmış hukuki metinler hâlâ eksik."
+			}
+		},
 		"dpa": {
 			"restricted": {
 				"title": "Yeni danışmanlık şu anda başlatılamıyor",
@@ -8605,7 +8632,7 @@
 			"findAgency": "Danışma merkezi bul",
 			"requested": "Talep gönderildi",
 			"topicUnknown": "başka bir konu",
-			"convertFirstHint": "Görüşmenizi korumak için önce bir hesap oluşturun. Ardından danışma merkezini seçin."
+			"convertFirstHint": "Danışmanlığa devam etmek için önce bir hesap oluşturun. Ardından danışma merkezini seçin."
 		},
 		"duplicate": {
 			"startedTitle": "Aynı konuda başka bir danışmanlık",
@@ -9972,7 +9999,9 @@
 			"lockedNoticeUnknown": "Bu sohbeti sildiniz. Silme süresi dolduğunda kalıcı olarak kaldırılacak.",
 			"undo": "Geri al",
 			"undoFailedTitle": "Geri alma işe yaramadı.",
-			"undoFailedText": "Lütfen tekrar deneyin."
+			"undoFailedText": "Lütfen tekrar deneyin.",
+			"undoTooLateTitle": "Geri alma artık mümkün değil.",
+			"undoTooLateText": "Silme süresi doldu."
 		},
 		"deleteChat": {
 			"menu": "Sohbeti sil",

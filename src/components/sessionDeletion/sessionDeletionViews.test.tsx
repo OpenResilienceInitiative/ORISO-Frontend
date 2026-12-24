@@ -124,6 +124,7 @@ describe('DeletionLockedComposerNotice', () => {
 			screen.getByRole('button', { name: 'sessionDeletion.seeker.undo' })
 		);
 		expect(apiPutDearchive).toHaveBeenCalledWith(7, [
+			'CONFLICT_WITH_RESPONSE',
 			'CATCH_ALL_EXCEPT_UNAUTHORIZED'
 		]);
 		await waitFor(() => expect(onUndone).toHaveBeenCalledOnce());
@@ -222,6 +223,87 @@ describe('DeletionLockedComposerNotice', () => {
 			).disabled
 		).toBe(false);
 		appSnackbarStack.clear();
+	});
+
+	it('says the undo is no longer possible when the server refuses it, and takes the button away (#3120)', async () => {
+		appSnackbarStack.clear();
+		vi.mocked(apiPutDearchive).mockRejectedValue(
+			new Response(null, { status: 409 })
+		);
+		render(
+			<DeletionLockedComposerNotice
+				pending={{ kind: 'chat', dueAt: due }}
+				viewer="seeker"
+				sessionId={7}
+				onUndone={vi.fn()}
+			/>
+		);
+		fireEvent.click(
+			screen.getByRole('button', { name: 'sessionDeletion.seeker.undo' })
+		);
+		await waitFor(() =>
+			expect(
+				appSnackbarStack
+					.getSnapshot()
+					.map((entry) => [entry.id, entry.announcement])
+			).toEqual([
+				[
+					UNDO_DELETION_FAILED_ID,
+					'sessionDeletion.seeker.undoTooLateTitle. sessionDeletion.seeker.undoTooLateText'
+				]
+			])
+		);
+		expect(screen.queryByRole('button')).toBeNull();
+		appSnackbarStack.clear();
+	});
+
+	it('names the time too when the chat is deleted soon (#3120)', () => {
+		vi.useFakeTimers();
+		try {
+			vi.setSystemTime(new Date('2026-12-25T08:45:00Z'));
+			render(
+				<>
+					<DeletionLockedComposerNotice
+						pending={{
+							kind: 'chat',
+							dueAt: '2026-12-25T09:00:00Z'
+						}}
+						viewer="seeker"
+						sessionId={7}
+						onUndone={vi.fn()}
+					/>
+					<PendingDeletionListNote
+						pending={{
+							kind: 'chat',
+							dueAt: '2026-12-25T09:00:00Z'
+						}}
+						viewer="seeker"
+					/>
+					<PendingDeletionListNote
+						pending={{
+							kind: 'chat',
+							dueAt: '2026-12-25T09:00:00Z'
+						}}
+						viewer="counsellor"
+					/>
+				</>
+			);
+			expect(
+				screen.getByText(
+					'sessionDeletion.seeker.lockedNotice:sessionDeletion.dueAt:25.12.|10:00'
+				)
+			).toBeTruthy();
+			expect(
+				screen.getByText(
+					'sessionDeletion.seeker.listNote:sessionDeletion.dueAt:25.12.|10:00'
+				)
+			).toBeTruthy();
+			expect(
+				screen.getByText('sessionDeletion.counsellor.listNote:25.12.')
+			).toBeTruthy();
+		} finally {
+			vi.useRealTimers();
+		}
 	});
 
 	it('takes the undo away when the window ends while the chat is open', () => {

@@ -172,7 +172,7 @@ describe('MatrixClientService', () => {
 			accessToken: 'access-token',
 			deviceId: 'DEVICE_ANON',
 			homeserverUrl: 'http://matrix.localhost:18008',
-			isAnonymous: true
+			isLiveChatGuest: true
 		});
 
 		expect(mockedCrypto.setDeviceIsolationMode).toHaveBeenCalledTimes(1);
@@ -194,13 +194,13 @@ describe('MatrixClientService', () => {
 			accessToken: 'access-token',
 			deviceId: 'DEVICE_ANON',
 			homeserverUrl: 'http://matrix.localhost:18008',
-			isAnonymous: true
+			isLiveChatGuest: true
 		});
 		expect(mockedCrypto.setDeviceIsolationMode.mock.calls[0][0].kind).toBe(
 			DeviceIsolationModeKind.AllDevicesIsolationMode
 		);
 
-		// A token refresh returns only transport fields (no isAnonymous).
+		// A token refresh returns only transport fields (no isLiveChatGuest).
 		vi.mocked(getMatrixAccessToken).mockResolvedValueOnce({
 			userId: '@anon_abc:matrix.localhost',
 			accessToken: 'refreshed-token',

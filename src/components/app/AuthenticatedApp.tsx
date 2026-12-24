@@ -75,6 +75,7 @@ import {
 	persistMatrixLoginData
 } from '../sessionCookie/getMatrixAccessToken';
 import { AUTH_SESSION_CHANGE_EVENT } from '../sessionCookie/accessSessionCookie';
+import { isLiveChatGuest } from '../../utils/liveChatGuest';
 import { withAuthenticatedSessionContext } from './authenticatedMatrixLoginData';
 import { AuthenticatedBuildIdentityBoundary } from './BuildIdentity';
 import { useMatrixClient } from '../../globalState/context/MatrixClientContext';
@@ -257,7 +258,6 @@ export const AuthenticatedApp = ({
 
 	useEffect(() => {
 		// CRITICAL: Clear ALL old notifications on app mount (prevents phantom call notifications!)
-		// console.log('🧹 Clearing all old notifications on app mount...');
 		setNotifications([]);
 	}, [setNotifications]);
 
@@ -349,10 +349,7 @@ export const AuthenticatedApp = ({
 									await clientService.initializeClient(
 										withAuthenticatedSessionContext(
 											loginData,
-											hasUserAuthority(
-												AUTHORITIES.ANONYMOUS_DEFAULT,
-												userProfileData
-											)
+											isLiveChatGuest(userProfileData)
 										),
 										isActive
 									);

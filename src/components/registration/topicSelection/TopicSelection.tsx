@@ -535,11 +535,9 @@ export const TopicSelection: FC<{
 
 		const getFilteredTopics = (topics: TopicsDataInterface[]) =>
 			topics
-				// Filter topic by preselected topic
 				.filter(
 					(t) => !preselectedTopic || t.id === preselectedTopic?.id
 				)
-				// Filter topics by consultant topics
 				.filter(filterConsultantTopics)
 				// Filter topics by preselected agency
 				.filter(filterAgencyTopics);

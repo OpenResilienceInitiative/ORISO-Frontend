@@ -113,7 +113,7 @@ export const AbsenceHandler = () => {
 					setOverlayItem(absenceChangedOverlayItem);
 				})
 				.catch((error) => {
-					/* console.log(error); */
+					// Not reported: the failure is ignored here.
 				});
 		}
 	};

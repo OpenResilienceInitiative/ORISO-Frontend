@@ -460,7 +460,8 @@ const policyRoom = (editable: boolean) => (
 	<TenantContext.Provider
 		value={{
 			tenant: accountPolicyTenant({
-				featureDisplayNameEditable: editable
+				featureDisplayNameEditable: editable,
+				featureDisplayNameEditableLiveChatEnabled: true
 			}),
 			setTenant: vi.fn(),
 			updateTenantSettings: vi.fn()
@@ -553,7 +554,8 @@ describe('an existing session keeps its login as its one name (#2988)', () => {
 		<TenantContext.Provider
 			value={{
 				tenant: accountPolicyTenant({
-					featureDisplayNameEditable: editable
+					featureDisplayNameEditable: editable,
+					featureDisplayNameEditableLiveChatEnabled: true
 				}),
 				setTenant: vi.fn(),
 				updateTenantSettings: vi.fn()

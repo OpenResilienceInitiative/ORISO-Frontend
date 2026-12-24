@@ -204,7 +204,7 @@ class CallManager {
 			try {
 				listener(this.currentCall);
 			} catch (error) {
-				// console.error('❌ Error in call state listener:', error);
+				// Not reported: the failure is ignored here.
 			}
 		});
 	}
@@ -231,20 +231,40 @@ class CallManager {
 		let joinedHere = false;
 		let installed = false;
 		try {
-			if (
-				initialClient.getRoom(callRoomId)?.getMyMembership() !== 'join'
-			) {
-				await initialClient.joinRoom(callRoomId);
-				joinedHere = true;
-			}
-			// joinRoom can return before sync has hydrated the encryption and RTC state.
+			/*
+			 * joinRoom can return before sync has hydrated the encryption and
+			 * RTC state. A page opened soon after the last one also gets the
+			 * time before first (Dev, 23 Dec 2026): the guest's old join and
+			 * their hang-up, which put them out of the call they had just
+			 * joined again. So the server says since when they are in the
+			 * room, and the call opens once this client has caught up with it.
+			 */
+			let joinedAt: number | null = null;
 			const deadline = Date.now() + 12_000;
 			while (this.pendingJoin === join && !signal?.aborted) {
 				const client = getOwnClient();
 				if (!client) break;
+				if (joinedAt === null) {
+					if (
+						client.getRoom(callRoomId)?.getMyMembership() !== 'join'
+					) {
+						await client.joinRoom(callRoomId);
+						joinedHere = true;
+					}
+					joinedAt = await this.joinedOnServerSince(
+						client,
+						callRoomId,
+						guestMatrixUserId
+					);
+					if (this.pendingJoin !== join || signal?.aborted) break;
+				}
 				const room = client.getRoom(callRoomId);
 				if (
+					joinedAt !== null &&
 					room?.getMyMembership() === 'join' &&
+					(room.currentState
+						.getStateEvents('m.room.member', guestMatrixUserId)
+						?.getTs() ?? 0) >= joinedAt &&
 					isMatrixRoomEncrypted(client, callRoomId) &&
 					client.matrixRTC?.getRoomSession(room).memberships.length
 				) {
@@ -278,6 +298,25 @@ class CallManager {
 					getOwnClient() ?? initialClient,
 					callRoomId
 				);
+		}
+	}
+
+	/** When this user joined, by the server's clock; `null` while they are not in the room. */
+	private async joinedOnServerSince(
+		client: MatrixClient,
+		roomId: string,
+		userId: string
+	): Promise<number | null> {
+		try {
+			const own = (await client.roomState(roomId)).find(
+				(event) =>
+					event.type === 'm.room.member' && event.state_key === userId
+			);
+			return own?.content.membership === 'join'
+				? own.origin_server_ts
+				: null;
+		} catch {
+			return null;
 		}
 	}
 
@@ -676,7 +715,7 @@ class CallManager {
 							);
 							activeMemberCount = activeMembers.length;
 						} catch (err) {
-							// console.warn('Could not filter supervisors from member count:', err);
+							// Not reported: the failure is ignored here.
 						}
 
 						// 1-on-1 = 2 members (consultant + asker), group = more than 2
@@ -688,7 +727,7 @@ class CallManager {
 					// console.warn(`   ⚠️  Matrix client not available!`);
 				}
 			} catch (err) {
-				// console.error('❌ Error detecting group call:', err);
+				// Not reported: the failure is ignored here.
 			}
 		}
 
@@ -782,7 +821,7 @@ class CallManager {
 			// regular users (matches Element Call's own room creation).
 			this.ensureGroupCallPermissions(this.currentCall.roomId).catch(
 				(err) => {
-					// console.error("❌ Failed to ensure group call room permissions:", err);
+					// Not reported: the failure is ignored here.
 				}
 			);
 
@@ -1437,11 +1476,6 @@ class CallManager {
 				}
 			};
 
-			// console.log(
-			// "🔧 Updating m.room.power_levels to allow org.matrix.msc3401.call.member at level 0 for room:",
-			// roomId,
-			// );
-
 			// matrix-js-sdk signature: sendStateEvent(roomId, eventType, content, stateKey?)
 			// We must NOT pass the content as the stateKey (it becomes "[object Object]" in the URL).
 			// Custom ORISO event type — not in matrix-js-sdk typings
@@ -1452,7 +1486,7 @@ class CallManager {
 				''
 			);
 		} catch (error) {
-			// console.error("❌ Error while updating group call room power levels:", error);
+			// Not reported: the failure is ignored here.
 		}
 	}
 
@@ -1848,7 +1882,7 @@ class CallManager {
 			try {
 				(rejectedCall.matrixCall as any).reject();
 			} catch (err) {
-				// console.error("❌ Error rejecting Matrix call:", err);
+				// Not reported: the failure is ignored here.
 			}
 		}
 
@@ -2065,10 +2099,10 @@ class CallManager {
 					}
 				)
 				.catch((err: Error) => {
-					// console.error('❌ Failed to send Element Call hangup:', err);
+					// Not reported: the failure is ignored here.
 				});
 		} catch (error) {
-			// console.error('❌ Error sending Element Call hangup:', error);
+			// Not reported: the failure is ignored here.
 		}
 	}
 

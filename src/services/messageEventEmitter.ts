@@ -42,7 +42,6 @@ class MessageEventEmitter {
 	 */
 	public on(callback: MessageEventCallback): void {
 		this.listeners.add(callback);
-		// console.log('📡 Message event listener registered (total:', this.listeners.size, ')');
 	}
 
 	/**
@@ -50,19 +49,17 @@ class MessageEventEmitter {
 	 */
 	public off(callback: MessageEventCallback): void {
 		this.listeners.delete(callback);
-		// console.log('🧹 Message event listener removed (remaining:', this.listeners.size, ')');
 	}
 
 	/**
 	 * Emit a new message event to all registered listeners
 	 */
 	public emit(data: MessageEventData): void {
-		// console.log('🔔 Emitting new message event to', this.listeners.size, 'listener(s)');
 		this.listeners.forEach((callback) => {
 			try {
 				callback(data);
 			} catch (error) {
-				// console.error('❌ Error in message event callback:', error);
+				// Not reported: the failure is ignored here.
 			}
 		});
 	}
