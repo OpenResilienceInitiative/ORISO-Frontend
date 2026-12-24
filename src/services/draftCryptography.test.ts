@@ -7,6 +7,20 @@ const { readRecoveryRoot, appSession } = vi.hoisted(() => ({
 	appSession: { identity: 'authenticated-session-a' }
 }));
 vi.mock('./matrixRecoveryAccountData', () => ({ readRecoveryRoot }));
+const { keyStore } = vi.hoisted(() => ({
+	keyStore: { entry: undefined as unknown }
+}));
+vi.mock('./draftKeyStore', () => ({
+	putStoredDraftKeys: async (entry: unknown) => {
+		keyStore.entry = entry;
+	},
+	getStoredDraftKeys: async () => keyStore.entry,
+	DRAFT_KEY_LIFETIME_MS: 60_000,
+	clearStoredDraftKeys: async (matches?: (entry: unknown) => boolean) => {
+		if (keyStore.entry && (!matches || matches(keyStore.entry)))
+			keyStore.entry = undefined;
+	}
+}));
 vi.mock('./draftAuthSession', () => ({
 	getDraftAuthSessionIdentity: () => appSession.identity
 }));
@@ -61,7 +75,82 @@ const createStorage = (initial?: string) => {
 afterEach(() => {
 	draft.unbindDraftCryptographyClient(owner);
 	appSession.identity = 'authenticated-session-a';
+	keyStore.entry = undefined;
 	vi.clearAllMocks();
+});
+
+/** A page load: memory is gone, the device store and the App login remain. */
+const reload = () => {
+	draft.unbindDraftCryptographyClient(owner);
+	binding();
+};
+
+describe('draft keys across a page load (#3140)', () => {
+	it('opens a draft sealed before the load without the password', async () => {
+		const before = (await unlock(binding()))!;
+		const scope = await before.opaqueScope('scope:room|thread:main');
+		const envelope = await before.seal(scope, 'half an answer');
+
+		reload();
+
+		await vi.waitFor(() =>
+			expect(draft.getDraftCryptography()).not.toBeNull()
+		);
+		await expect(
+			draft.getDraftCryptography()!.open(scope, envelope)
+		).resolves.toBe('half an answer');
+	});
+
+	it.each([
+		[
+			'another App login',
+			() => (appSession.identity = 'authenticated-session-b'),
+			rootId
+		],
+		['a replaced recovery root', () => undefined, 'new-root']
+	])('stays locked and forgets the key for %s', async (_, change, root) => {
+		await unlock(binding());
+		change();
+		readRecoveryRoot.mockResolvedValue([root, {}]);
+
+		reload();
+
+		await vi.waitFor(() => expect(keyStore.entry).toBeUndefined());
+		expect(draft.getDraftCryptography()).toBeNull();
+	});
+
+	it('tries again when the root cannot be read at page load', async () => {
+		await unlock(binding());
+		readRecoveryRoot.mockRejectedValueOnce(new Error('offline'));
+
+		reload();
+		await vi.waitFor(() => expect(readRecoveryRoot).toHaveBeenCalled());
+		// A renewed Matrix token rebinds the same login.
+		binding();
+
+		await vi.waitFor(() =>
+			expect(draft.getDraftCryptography()).not.toBeNull()
+		);
+	});
+
+	it('does not use a key past its lifetime', async () => {
+		await unlock(binding());
+		(keyStore.entry as { expiresAt: number }).expiresAt = Date.now() - 1;
+
+		reload();
+
+		await vi.waitFor(() => expect(keyStore.entry).toBeUndefined());
+		expect(draft.getDraftCryptography()).toBeNull();
+	});
+
+	it('forgets the key when recovery is reset', async () => {
+		const client = binding();
+		await unlock(client);
+
+		draft.clearDraftCryptography(client);
+
+		await vi.waitFor(() => expect(keyStore.entry).toBeUndefined());
+	});
 });
 
 describe('draft cryptography', () => {
