@@ -68,6 +68,18 @@ describe('context email collection, independent of delivery', () => {
 });
 
 describe('per-conversation name typing', () => {
+	it('requires the live-chat choice even when the account allows typing', () => {
+		expect(
+			isAskerDisplayNameTypingAllowed(
+				{
+					featureDisplayNameEditable: true,
+					featureDisplayNameEditableAgencyCounsellingEnabled: true
+				},
+				'LIVE_CHAT'
+			)
+		).toBe(false);
+	});
+
 	it.each([
 		[
 			'AGENCY_COUNSELLING',
@@ -77,7 +89,12 @@ describe('per-conversation name typing', () => {
 		['SELF_HELP', 'featureDisplayNameEditableSelfHelpEnabled']
 	] as const)('applies the %s rule under the account cap', (type, key) => {
 		expect(isAskerDisplayNameTypingAllowed(undefined, type)).toBe(false);
-		expect(isAskerDisplayNameTypingAllowed({}, type)).toBe(true);
+		expect(isAskerDisplayNameTypingAllowed({}, type)).toBe(
+			type !== 'LIVE_CHAT'
+		);
+		expect(isAskerDisplayNameTypingAllowed({ [key]: true }, type)).toBe(
+			true
+		);
 		expect(isAskerDisplayNameTypingAllowed({ [key]: false }, type)).toBe(
 			false
 		);

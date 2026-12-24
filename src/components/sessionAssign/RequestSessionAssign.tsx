@@ -99,7 +99,7 @@ export const RequestSessionAssign = (props: { value?: string }) => {
 					setConsultantList(consultants);
 				})
 				.catch((error) => {
-					// console.log(error);
+					// Not reported: the failure is ignored here.
 				});
 		}
 	}, []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -158,7 +158,7 @@ export const RequestSessionAssign = (props: { value?: string }) => {
 				await addNewUsersToEncryptedRoom();
 				await apiDeleteUserFromRoom(sessionId, userId);
 			} catch (e) {
-				// console.log('error encrypting new user key');
+				// Not reported: the failure is ignored here.
 			}
 		}
 	};

@@ -3,6 +3,7 @@ import {
 	deletionWindowPhrase,
 	dueAtFrom,
 	formatDeletionDay,
+	formatDeletionMoment,
 	formatDeletionDueAt,
 	formatDeletionLongDay,
 	parseIsoDuration
@@ -114,5 +115,20 @@ describe('date formats', () => {
 		expect(dueAtFrom(Date.parse('2026-12-11T10:00:00Z'), 60 * 1000)).toBe(
 			'2026-12-11T10:01:00.000Z'
 		);
+	});
+
+	it('names the day far ahead and day and time under three days (#3120)', () => {
+		const translate = (key: string, options?: Record<string, unknown>) =>
+			`${key}:${Object.values(options ?? {}).join('|')}`;
+		const iso = '2026-12-25T09:00:00Z';
+		const threeDays = 3 * 24 * 60 * 60 * 1000;
+		const end = Date.parse(iso);
+		expect(
+			formatDeletionMoment(iso, 'de', translate, end - threeDays)
+		).toBe('25.12.');
+		expect(
+			formatDeletionMoment(iso, 'de', translate, end - threeDays + 1)
+		).toBe('sessionDeletion.dueAt:25.12.|10:00');
+		expect(formatDeletionMoment(null, 'de', translate, end)).toBeNull();
 	});
 });

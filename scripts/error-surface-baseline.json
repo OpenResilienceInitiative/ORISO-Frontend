@@ -104,9 +104,6 @@
 	"src/components/sessionsList/timeline/useAppointmentActions.ts": {
 		"legacy-error-toast": 3
 	},
-	"src/components/sessionsList/timeline/useAppointmentNotice.ts": {
-		"legacy-error-toast": 2
-	},
 	"src/components/sessionsList/timeline/useSupervisorPennant.ts": {
 		"legacy-error-toast": 2
 	},

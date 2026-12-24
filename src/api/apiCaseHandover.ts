@@ -398,3 +398,24 @@ export const apiSaveCaseHandoverConsentPreference = (
 			FETCH_SUCCESS.CONTENT
 		]
 	});
+
+/** FE#2400: what applies to the advice seeker's conversation now (UserService). */
+export interface CaseHandoverConsentRule {
+	sessionId: number;
+	rule:
+		| 'ASK_BEFORE_ACCESS'
+		| 'INFORM'
+		| 'ALWAYS_ASK'
+		| 'TEAM_COUNSELLING'
+		| 'NO_ADDITIONAL_ACCESS';
+	someAccessWithoutAsking: boolean;
+}
+
+export const apiGetCaseHandoverConsentRule = (
+	sessionId: number
+): Promise<CaseHandoverConsentRule> =>
+	fetchData({
+		url: `${endpoints.sessionBase}/${sessionId}/case-handover/consent-rule`,
+		method: FETCH_METHODS.GET,
+		responseHandling: [FETCH_ERRORS.CATCH_ALL]
+	});

@@ -28,6 +28,8 @@ import { apiGetInviteLinkContext } from '../../api/apiGetInviteLinkContext';
 import { apiFinishAnonymousConversation } from '../../api/apiFinishAnonymousConversation';
 import { isConsultantAccessToken } from '../auth/consultantLoginBlock';
 import { hasActiveAuthSession } from '../auth/auth';
+import { signInGrant } from '../auth/signInGrant';
+import { hasPeerSession } from '../sessionCookie/protectedSession';
 import { getValueFromCookie } from '../sessionCookie/accessSessionCookie';
 import { LocaleContext, TenantContext } from '../../globalState';
 import { GlobalComponentContext } from '../../globalState/provider/GlobalComponentContext';
@@ -549,6 +551,9 @@ export const InviteLink = () => {
 				   names. Whatever this link turns out to be, an account-creating
 				   redeem must carry a User-ID from the shared generator — the
 				   server refuses one without it and never rolls `anon_…`. */
+				if (hasPeerSession())
+					throw new Error(t('inviteLink.error.generic'));
+				const grant = signInGrant(() => mountedRef.current);
 				const { data, rolled } = await redeemWithRolledName(
 					token,
 					locale
@@ -570,7 +575,13 @@ export const InviteLink = () => {
 					   no hard redirect into the session's gates any more.
 					   The room hands over to the session itself once a
 					   counsellor has accepted and consent is given. */
-					applyRedeemSessionCredentials(data);
+					try {
+						await applyRedeemSessionCredentials(data, grant);
+					} catch {
+						withdrawDiscardedGuest(data);
+						if (!mountedRef.current) return;
+						throw new Error(t('inviteLink.error.generic'));
+					}
 					rememberInviteSession(token, data.sessionId);
 					/* ORISO-Admin#1527: a picture of the admin-chosen set is
 					   not in the User-ID; store it now that the guest is
@@ -628,6 +639,9 @@ export const InviteLink = () => {
 				setStatus('staff');
 				throw new Error('A counsellor is signed in in this browser');
 			}
+			if (hasPeerSession())
+				throw new Error(t('inviteLink.error.generic'));
+			const grant = signInGrant(() => mountedRef.current);
 			let data;
 			try {
 				data = await redeemInviteLink(token, userId);
@@ -673,7 +687,12 @@ export const InviteLink = () => {
 					'A counsellor signed in while the invite was redeemed'
 				);
 			}
-			applyRedeemSessionCredentials(data);
+			try {
+				await applyRedeemSessionCredentials(data, grant);
+			} catch {
+				withdrawDiscardedGuest(data);
+				throw new Error(t('inviteLink.error.generic'));
+			}
 			rememberInviteSession(token, data.sessionId);
 			return data.sessionId;
 		},

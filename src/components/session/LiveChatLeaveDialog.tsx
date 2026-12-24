@@ -1,6 +1,6 @@
 import * as React from 'react';
 import { useEffect, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { M3Dialog } from '../m3Dialog/M3Dialog';
 import { messageEventEmitter } from '../../services/messageEventEmitter';
@@ -9,7 +9,8 @@ import { openNextAwakeLiveChat } from './nextLiveChat';
 import {
 	LeftLiveChat,
 	markLiveChatEnded,
-	onRunningLiveChatLeft
+	onRunningLiveChatLeft,
+	settleHeldLiveChatLeaves
 } from './liveChatLeave';
 
 type Choice = 'endAndNext' | 'end';
@@ -23,6 +24,7 @@ type Choice = 'endAndNext' | 'end';
 export const LiveChatLeaveDialog = () => {
 	const { t: translate } = useTranslation();
 	const navigate = useNavigate();
+	const { pathname } = useLocation();
 	const [leftChat, setLeftChat] = useState<LeftLiveChat | null>(null);
 	const [busy, setBusy] = useState<Choice | null>(null);
 	const [error, setError] = useState('');
@@ -43,6 +45,11 @@ export const LiveChatLeaveDialog = () => {
 			unsubscribe();
 		};
 	}, []);
+
+	// After the subscription above: a held leave must find its listener.
+	useEffect(() => {
+		settleHeldLiveChatLeaves();
+	}, [pathname]);
 
 	if (!leftChat) return null;
 

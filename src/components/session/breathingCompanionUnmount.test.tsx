@@ -42,7 +42,10 @@ import { apiPatchNotificationActiveView } from '../../api/apiPatchNotificationAc
 import { apiPutSessionData } from '../../api/apiPutSessionData';
 import { apiPatchUserData } from '../../api/apiPatchUserData';
 const reloadLegacySession = vi.fn();
-const aliasPolicy = vi.hoisted(() => ({ featureDisplayNameEditable: true }));
+const aliasPolicy = vi.hoisted(() => ({
+	featureDisplayNameEditable: true,
+	featureDisplayNameEditableLiveChatEnabled: true
+}));
 const runtimeTenant = vi.hoisted(() => {
 	const settings: Partial<TenantDataSettingsInterface> = {};
 	return { settings };

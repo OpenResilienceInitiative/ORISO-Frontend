@@ -71,6 +71,23 @@ export const Empty: Story = {
 	}
 };
 
+/** The topic of the conversation is preselected; the counsellor can change it. */
+export const CurrentTopicPreselected: Story = {
+	args: { currentTopicId: 9 },
+	play: async () => {
+		const view = within(document.body);
+		const field = await view.findByRole('combobox', {
+			name: /Thema|Topic/
+		});
+		await waitFor(() => expect(field).toHaveValue('Familie'));
+		await expect(
+			view.getByRole('button', {
+				name: /Empfehlung senden|Send recommendation/
+			})
+		).toBeEnabled();
+	}
+};
+
 /** Typing searches the catalogue like registration does; a pick shows its icon. */
 export const SearchTopic: Story = {
 	play: async () => {

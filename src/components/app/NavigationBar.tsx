@@ -85,6 +85,7 @@ import {
 	useLiveChatAvailabilityLossNotice
 } from './useLiveChatAvailabilityLossNotice';
 import { useLiveChatDpaRestrictionNotice } from './useLiveChatDpaRestrictionNotice';
+import { useCentreLegalBlockNotice } from './useCentreLegalBlockNotice';
 import { LiveChatLeaveDialog } from '../session/LiveChatLeaveDialog';
 import { useOpenEnquiryCount } from './useOpenEnquiryCount';
 import { useOpenProposalCount } from './useOpenProposalCount';
@@ -210,6 +211,8 @@ export const NavigationBar = ({
 	useLiveChatAvailabilityLossNotice(realLiveChatLostReason);
 	// #1704: live, but the provider's agreement turns advice seekers away.
 	useLiveChatDpaRestrictionNotice(isConsultant && realLiveChatAvailable);
+	// #3068: centres hidden until they publish their own legal texts.
+	useCentreLegalBlockNotice(isConsultant, userData?.agencies);
 	const { tenant } = useContext(TenantContext);
 
 	const ref_menu = useRef<any[]>([]);
