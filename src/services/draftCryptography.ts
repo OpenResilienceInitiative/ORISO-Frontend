@@ -9,6 +9,11 @@ import {
 	type ServerSideSecretStorage
 } from 'matrix-js-sdk/lib/secret-storage';
 import { getDraftAuthSessionIdentity } from './draftAuthSession';
+import {
+	clearStoredDraftKeys,
+	getStoredDraftKeys,
+	putStoredDraftKeys
+} from './draftKeyStore';
 import { readRecoveryRoot } from './matrixRecoveryAccountData';
 
 export const DRAFT_KEY_SECRET = 'org.oriso.draft_key.v1';
@@ -97,6 +102,39 @@ export const bindDraftCryptographyClient = (
 		rootId: null
 	};
 	if (wasReady) publish();
+	void restoreStoredDraftKeys(active);
+};
+
+/** After a page load the password is gone; reuse this login's kept keys. */
+const restoreStoredDraftKeys = async (session: DraftSession): Promise<void> => {
+	try {
+		const stored = await getStoredDraftKeys();
+		if (!stored) return;
+		if (
+			stored.userId !== session.userId ||
+			stored.appIdentity !== session.appIdentity
+		) {
+			await clearStoredDraftKeys();
+			return;
+		}
+		const root = await readRecoveryRoot(session.client);
+		if (
+			active !== session ||
+			session.keys ||
+			!hasCurrentAppIdentity(session)
+		)
+			return;
+		if (root?.[0] !== stored.rootId) {
+			await clearStoredDraftKeys();
+			return;
+		}
+		session.rootId = stored.rootId;
+		session.keys = stored.keys;
+		session.cryptography = makeCryptography(session);
+		publish();
+	} catch {
+		// Drafts stay locked until the next sign-in, as without a kept key.
+	}
 };
 
 export const unbindDraftCryptographyClient = (owner: object): void => {
@@ -109,6 +147,7 @@ export const unbindDraftCryptographyClient = (owner: object): void => {
 export const clearDraftCryptography = (client: MatrixClient): void => {
 	if (active?.client !== client) return;
 	const wasReady = dropDraftKeys(active);
+	void clearStoredDraftKeys();
 	// A different binding also invalidates an unlock already awaiting 4S.
 	active = { ...active, rootId: null };
 	if (wasReady) publish();
@@ -331,5 +370,11 @@ export const unlockDraftCryptography = async (
 	session.rootId = root[0];
 	session.keys = keys;
 	session.cryptography = makeCryptography(session);
+	void putStoredDraftKeys({
+		userId: session.userId,
+		appIdentity: session.appIdentity,
+		rootId: root[0],
+		keys
+	});
 	publish();
 };
