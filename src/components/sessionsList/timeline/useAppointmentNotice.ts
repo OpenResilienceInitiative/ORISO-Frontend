@@ -6,8 +6,10 @@
  * pop-up, which stays until closed (FE#2376: the send can take 20 s to fail,
  * and the old toast left after 3 s).
  *
- * A notice sent before chat finished signing in waits for the client instead
- * of failing at once (FE#2376): the calendar is usable before that (#2868).
+ * A notice sent before chat finished signing in stays queued until chat can
+ * send (FE#2376, FE#3131): the calendar is usable before that (#2868). The
+ * caller is not held up meanwhile, unless it is `quiet`, and closing or
+ * reloading the page asks first, as the queue lives only in this page.
  * Notices of one conversation leave in the order they were asked for, and a
  * notice whose sender signed out meanwhile is dropped without a pop-up: the
  * room is looked up here so that check is the last thing before the send.
@@ -23,12 +25,11 @@ import { apiGetSessionRoomBySessionId } from '../../../api/apiGetSessionRooms';
 import { apiSendMessage } from '../../../api/apiSendMessage';
 import { UserDataContext } from '../../../globalState';
 import {
-	isMatrixClientPublished,
-	waitForMatrixClientService
+	isMatrixChatReady,
+	isPracticeStandIn,
+	waitForMatrixChat
 } from '../../../services/matrixClientRegistry';
-import { getAuthenticatedAccountIdentity } from '../../../utils/authenticatedTenant';
 import { resolveSessionRoomRouteId } from '../../../utils/matrixRoomUtils';
-import { getAccountRevision } from '../../sessionCookie/accessSessionCookie';
 import { errorSnackbarEntry } from '../../m3Snackbar/errorSnackbarEntry';
 import { appSnackbarStack } from '../../m3Snackbar/snackbarStack';
 import {
@@ -41,6 +42,7 @@ import {
 	appointmentNoticeKey,
 	type AppointmentNoticeKind
 } from './conversationAppointments';
+import { holdPageForNotice } from './holdPageForNotice';
 import { formatEntrySlot } from './timelineModel';
 
 export interface AppointmentNotice {
@@ -140,11 +142,7 @@ export const useAppointmentNotice = () => {
 				);
 			// Whoever asked for the notice: a sign-out while it is on its way
 			// ends it, also when the same account signs in again.
-			const account = getAuthenticatedAccountIdentity();
-			const revision = getAccountRevision();
-			const signedOut = () =>
-				getAuthenticatedAccountIdentity() !== account ||
-				getAccountRevision() !== revision;
+			const { signedOut, release } = holdPageForNotice();
 			const deliver = async () => {
 				if (signedOut()) return;
 				let room = matrixRoomId;
@@ -168,12 +166,15 @@ export const useAppointmentNotice = () => {
 			const earlier = pendingNotices.get(sessionId);
 			const queued = async () => {
 				await earlier;
-				if (!isMatrixClientPublished())
-					await waitForMatrixClientService();
+				// A practice notice goes to the tour's stand-in; a real one
+				// waits for the real chat, also while a tour is open.
+				if (!inPractice) await waitForMatrixChat(signedOut);
 				return deliver();
 			};
+			const inPractice = isPracticeStandIn();
+			const chatStarting = !isMatrixChatReady();
 			const delivery = (
-				earlier || !isMatrixClientPublished() ? queued() : deliver()
+				earlier || chatStarting ? queued() : deliver()
 			).catch((error) => {
 				// Nobody is left to tell, and the pop-up stack was cleared.
 				if (signedOut()) return;
@@ -199,10 +200,12 @@ export const useAppointmentNotice = () => {
 			);
 			pendingNotices.set(sessionId, settled);
 			void settled.then(() => {
+				release();
 				if (pendingNotices.get(sessionId) === settled)
 					pendingNotices.delete(sessionId);
 			});
-			return delivery;
+			// A dialog must not stay busy for as long as chat takes to start.
+			return chatStarting && !quiet ? Promise.resolve() : delivery;
 		},
 		[t, i18n, senderName]
 	);
