@@ -7,7 +7,11 @@ import {
 } from 'matrix-js-sdk/lib/secret-storage';
 import { RustCrypto } from 'matrix-js-sdk/lib/rust-crypto/rust-crypto';
 import { ClientEvent } from 'matrix-js-sdk';
-import { encodeRecoveryKey } from 'matrix-js-sdk/lib/crypto-api';
+import {
+	type CrossSigningKey,
+	encodeRecoveryKey
+} from 'matrix-js-sdk/lib/crypto-api';
+import { CROSS_SIGNING_NAME } from '../test-utils/crossSigningKeyNames';
 import {
 	enrollPasswordRecovery,
 	enrollPasswordRecoveryAfterKeyRecovery,
@@ -85,7 +89,12 @@ function device(server: Server, userId = '@synthetic:test') {
 			}
 		})),
 		crossSignDevice: vi.fn(async () => undefined),
-		getCrossSigningKeyId: vi.fn(async (type) => `public-${type}`),
+		// CrossSigningKey values changed in matrix-js-sdk 45 ("master" ->
+		// "master_key"); map by enum so the ids match publicKeys() either way.
+		getCrossSigningKeyId: vi.fn(
+			async (type: CrossSigningKey) =>
+				`public-${CROSS_SIGNING_NAME[type]}`
+		),
 		resetEncryption: vi.fn()
 	};
 	const client: any = {
