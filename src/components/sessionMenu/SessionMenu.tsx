@@ -1598,6 +1598,11 @@ export const SessionMenu = (props: SessionMenuProps) => {
 								{!activeSession.isGroup && (
 									<AddonSessionMenuItems
 										onSelect={closeMenu}
+										listedSlot={
+											props.addonActionsInMenu
+												? 'consultant.session'
+												: undefined
+										}
 									/>
 								)}
 

@@ -44,10 +44,13 @@ const Search = () => (
 	<output data-testid="search">{useLocation().search}</output>
 );
 
-const renderMenu = (roles: string[], onSelect = vi.fn()) => {
-	vi.mocked(useCaseAddonApps).mockReturnValue([
-		{ addon, app: addon.apps[0] }
-	]);
+const renderMenu = (
+	roles: string[],
+	onSelect = vi.fn(),
+	props: Partial<React.ComponentProps<typeof AddonSessionMenuItems>> = {},
+	app = addon.apps[0]
+) => {
+	vi.mocked(useCaseAddonApps).mockReturnValue([{ addon, app }]);
 	render(
 		<MemoryRouter
 			initialEntries={['/sessions/user/view/session/42?channel=team']}
@@ -73,7 +76,7 @@ const renderMenu = (roles: string[], onSelect = vi.fn()) => {
 							} as never
 						}
 					>
-						<AddonSessionMenuItems onSelect={onSelect} />
+						<AddonSessionMenuItems onSelect={onSelect} {...props} />
 						<Search />
 					</ActiveSessionContext.Provider>
 				</LocaleContext.Provider>
@@ -118,5 +121,27 @@ describe('AddonSessionMenuItems', () => {
 		expect(screen.getByTestId('search').textContent).toBe(
 			'?addon=digisucht-tools%2Fgoals%2Fasker.session-menu'
 		);
+	});
+
+	it('leaves out an app that the menu already lists for another slot', () => {
+		renderMenu(
+			['consultant'],
+			vi.fn(),
+			{ listedSlot: 'consultant.session' },
+			{
+				...addon.apps[0],
+				slots: ['consultant.session', 'consultant.session-menu']
+			}
+		);
+
+		expect(screen.queryByRole('button', { name: /Ziele/ })).toBeNull();
+	});
+
+	it('keeps an app that only declares the session menu', () => {
+		renderMenu(['consultant'], vi.fn(), {
+			listedSlot: 'consultant.session'
+		});
+
+		expect(screen.getByRole('button', { name: /Ziele/ })).toBeTruthy();
 	});
 });
