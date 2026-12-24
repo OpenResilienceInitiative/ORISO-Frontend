@@ -1,14 +1,13 @@
-import { RefObject, useCallback, useEffect, useRef } from 'react';
-import { JUMP_HOLD_MS } from '../selectionReply/passageRange';
+import { RefObject, useEffect } from 'react';
+import { passageJumpRemainingMs } from '../selectionReply/passageRange';
 
 /**
  * Keeps a reader who rests at the newest message there when the timeline
  * changes size without a scroll event: the composer dock growing over it
  * (T41), or a bar above it shrinking it.
  *
- * `holdForJump` suspends this while a quoted passage is brought into view:
- * the smooth scroll has hardly left the bottom when the focus ring shrinks
- * the timeline, and pinning then cancelled the jump (#2380).
+ * While a quoted passage is brought into view the pin waits (#2380), and
+ * still happens if the jump left the reader at the bottom.
  */
 export const useStayAtBottomOnResize = (
 	containerRef: RefObject<HTMLElement>,
@@ -16,19 +15,18 @@ export const useStayAtBottomOnResize = (
 	/** Re-attaches for another conversation. */
 	roomKey: string | null | undefined
 ) => {
-	const holdUntil = useRef(0);
-	const holdForJump = useCallback(() => {
-		holdUntil.current = Date.now() + JUMP_HOLD_MS;
-	}, []);
-
 	useEffect(() => {
-		holdUntil.current = 0;
 		const container = containerRef.current;
 		if (!container || typeof ResizeObserver === 'undefined') {
 			return undefined;
 		}
+		let later: number | undefined;
 		const pin = () => {
-			if (isAtBottomRef.current && Date.now() >= holdUntil.current) {
+			window.clearTimeout(later);
+			const wait = passageJumpRemainingMs();
+			if (wait > 0) {
+				later = window.setTimeout(pin, wait);
+			} else if (isAtBottomRef.current) {
 				container.scrollTop = container.scrollHeight;
 			}
 		};
@@ -48,8 +46,9 @@ export const useStayAtBottomOnResize = (
 		});
 		observer.observe(container);
 		if (dock) observer.observe(dock);
-		return () => observer.disconnect();
+		return () => {
+			window.clearTimeout(later);
+			observer.disconnect();
+		};
 	}, [containerRef, isAtBottomRef, roomKey]);
-
-	return { holdForJump };
 };

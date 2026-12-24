@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { JUMP_HOLD_MS } from '../selectionReply/passageRange';
+import { JUMP_HOLD_MS, jumpToPassage } from '../selectionReply/passageRange';
 import { useStayAtBottomOnResize } from './useStayAtBottomOnResize';
 
 let resized: () => void = () => {};
@@ -46,7 +46,17 @@ beforeEach(() => {
 		}
 	);
 });
+/** A real quote jump to a message that is there. */
+const jump = () => {
+	const scope = document.createElement('div');
+	scope.innerHTML =
+		'<div data-message-id="$a"><div class="messageItem__message">quoted</div></div>';
+	Element.prototype.scrollIntoView = () => {};
+	jumpToPassage(scope, '$a', 'quoted');
+};
+
 afterEach(() => {
+	vi.advanceTimersByTime(JUMP_HOLD_MS);
 	vi.useRealTimers();
 	vi.unstubAllGlobals();
 });
@@ -63,21 +73,22 @@ describe('useStayAtBottomOnResize', () => {
 
 	it('does not cancel a jump to a quoted passage (#2380)', () => {
 		const { container, shrinkMidScroll } = timeline();
-		const { result } = attach(container);
+		attach(container);
 
-		result.current.holdForJump();
+		jump();
 		shrinkMidScroll();
 
 		expect(container.scrollTop).toBe(1398);
 	});
 
-	it('follows again once the jump is over', () => {
+	it('catches up once the jump is over', () => {
 		const { container, shrinkMidScroll } = timeline();
-		const { result } = attach(container);
+		attach(container);
 
-		result.current.holdForJump();
-		vi.advanceTimersByTime(JUMP_HOLD_MS);
+		jump();
 		shrinkMidScroll();
+		// The jump went nowhere: the reader still rests at the bottom.
+		vi.advanceTimersByTime(JUMP_HOLD_MS);
 
 		expect(container.scrollTop).toBe(2000);
 	});

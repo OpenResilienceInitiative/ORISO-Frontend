@@ -290,24 +290,22 @@ export const ConversationPreview = ({
 	translateRef.current = translate;
 	const ownUserId =
 		getMatrixClientService()?.getClient?.()?.getUserId?.() || '';
-	// #929: scroll geometry captured right before an older page is shown.
-	const prependAnchor = useRef<{ top: number; height: number } | null>(null);
+	// #929: the oldest row shown and the reading position, as the distance
+	// from the bottom, which older rows above do not change.
+	const oldestMessageId = useRef<string | undefined>(undefined);
 	const lastMessageId = useRef<string | undefined>(undefined);
-	const captureScroll = useCallback(() => {
+	const fromBottom = useRef(0);
+	const rememberPosition = useCallback(() => {
 		const list = listRef.current;
-		prependAnchor.current = list
-			? { top: list.scrollTop, height: list.scrollHeight }
-			: null;
+		if (list) fromBottom.current = list.scrollHeight - list.scrollTop;
 	}, []);
 	const capabilities = access?.capabilities;
 	const readableRoomId = capabilities?.contentHidden ? null : roomId;
 	// A replaced Matrix client has the room only after its first sync:
 	// reload and re-subscribe then instead of staying on the old client.
 	const matrixRoomVersion = useMatrixRoomVersion(readableRoomId);
-	const { limit, status, loadOlder, refreshStatus } = usePreviewHistoryPaging(
-		readableRoomId,
-		captureScroll
-	);
+	const { limit, status, loadOlder, refreshStatus } =
+		usePreviewHistoryPaging(readableRoomId);
 
 	// #1824: a thread opened from a main-room message stays inside the preview.
 	const shownThreadRootId = threadRootId || openedThreadRootId;
@@ -622,37 +620,40 @@ export const ConversationPreview = ({
 	// prepended, keep the rows the reader is looking at in place (#929).
 	useLayoutEffect(() => {
 		const list = listRef.current;
-		const anchor = prependAnchor.current;
+		const oldestId = visibleMessages[0]?._id;
 		const newestId = visibleMessages[visibleMessages.length - 1]?._id;
 		const appended = newestId !== lastMessageId.current;
+		// Older rows can arrive in several commits (the client announces
+		// each event before the page is complete).
+		const prepended = oldestId !== oldestMessageId.current;
 		lastMessageId.current = newestId;
+		oldestMessageId.current = oldestId;
 		if (!list) return;
-		if (anchor && !appended) {
-			prependAnchor.current = null;
-			list.scrollTop = anchor.top + (list.scrollHeight - anchor.height);
-			return;
-		}
 		if (appended) {
-			prependAnchor.current = null;
 			scrollToNewest();
+		} else if (prepended) {
+			list.scrollTop = list.scrollHeight - fromBottom.current;
 		}
-	}, [visibleMessages, scrollToNewest]);
+		rememberPosition();
+	}, [visibleMessages, scrollToNewest, rememberPosition]);
 
 	// #2365: an Activity card opens on the client's sync window only, which
 	// can hold a few rows or none although the chat shows many. Ask for older
 	// pages as the chat does when it opens (useChatHistoryPagination).
-	const autoHistory = useRef({ roomId, pages: 0, windowAsked: false });
+	const autoHistory = useRef({ scope, pages: 0, windowAsked: false });
 	const threadRootShown = Boolean(
 		shownThreadRootId &&
 			visibleMessages.some((message) => message._id === shownThreadRootId)
 	);
 	useLayoutEffect(() => {
-		if (autoHistory.current.roomId !== roomId) {
-			autoHistory.current = { roomId, pages: 0, windowAsked: false };
+		// A page budget per room and thread.
+		if (autoHistory.current.scope !== scope) {
+			autoHistory.current = { scope, pages: 0, windowAsked: false };
 		}
 		const auto = autoHistory.current;
 		if (
 			!readableRoomId ||
+			access?.settled === false ||
 			status !== 'more' ||
 			auto.pages >= MAX_AUTO_HISTORY_PAGES ||
 			// Judge only rows read with the current window.
@@ -680,7 +681,8 @@ export const ConversationPreview = ({
 			void loadOlder();
 		}
 	}, [
-		roomId,
+		scope,
+		access?.settled,
 		readableRoomId,
 		status,
 		limit,
@@ -906,6 +908,7 @@ export const ConversationPreview = ({
 					className="conversationPreview__messages"
 					ref={listRef}
 					data-testid="conversation-preview"
+					onScroll={rememberPosition}
 				>
 					{historyControl}
 					<MessageTimeline

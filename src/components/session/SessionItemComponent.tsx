@@ -2303,7 +2303,7 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 	 */
 	const isScrolledToBottomRef = useRef(isScrolledToBottom);
 	isScrolledToBottomRef.current = isScrolledToBottom;
-	const { holdForJump } = useStayAtBottomOnResize(
+	useStayAtBottomOnResize(
 		scrollContainerRef,
 		isScrolledToBottomRef,
 		activeSession?.rid
@@ -3946,20 +3946,16 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 		() => passageAuthorLookup(teamTimelineMessages),
 		[teamTimelineMessages]
 	);
-	const handleJumpToPassage = useCallback(
-		(reply: PassageReply) => {
-			if (scrollContainerRef.current) {
-				holdForJump();
-				jumpToPassage(
-					scrollContainerRef.current,
-					reply.eventId,
-					reply.excerpt,
-					reply.start
-				);
-			}
-		},
-		[holdForJump]
-	);
+	const handleJumpToPassage = useCallback((reply: PassageReply) => {
+		if (scrollContainerRef.current) {
+			jumpToPassage(
+				scrollContainerRef.current,
+				reply.eventId,
+				reply.excerpt,
+				reply.start
+			);
+		}
+	}, []);
 	// P1 v2.0.21 (FE#2926, Frank 11 Dec 2026): forwarding exists only from
 	// one internal group chat to another; a seeker's message never leaves
 	// its case, so every other conversation offers no forward at all.

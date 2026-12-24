@@ -695,6 +695,7 @@ describe('ConversationPreview (#929): loading older messages on request', () => 
 			// Opened at the newest message; the reader then scrolls up a bit.
 			expect(list.scrollTop).toBe(5000);
 			list.scrollTop = 1200;
+			fireEvent.scroll(list);
 
 			fireEvent.click(screen.getByRole('button', { name: LOAD }));
 			await screen.findByText('old message 0');
@@ -708,7 +709,54 @@ describe('ConversationPreview (#929): loading older messages on request', () => 
 					'scrollHeight',
 					height
 				);
+			} else {
+				delete (HTMLElement.prototype as any).scrollHeight;
 			}
+		}
+	});
+
+	it('keeps the position when the client announces rows before the page is complete', async () => {
+		Object.defineProperty(HTMLElement.prototype, 'scrollHeight', {
+			configurable: true,
+			get(this: HTMLElement) {
+				return this.querySelectorAll('[data-message-id]').length * 100;
+			}
+		});
+		let announce = () => {};
+		transport.onMatrixTimeline.mockImplementation(((
+			_room: string,
+			listener: () => void
+		) => {
+			announce = listener;
+			return () => undefined;
+		}) as any);
+		try {
+			const timeline = textEvents('new', 4);
+			const server = arrange(timeline, true, true);
+			transport.loadEarlierMatrixRoomMessages.mockImplementation(
+				async () => {
+					timeline.unshift(...textEvents('old', 20));
+					// Rows up to the old window size show first.
+					announce();
+					await new Promise((done) => setTimeout(done, 20));
+					timeline.unshift(...textEvents('older', 40));
+					server.hasMore = false;
+					return false;
+				}
+			);
+
+			renderPreview({ roomId: ROOM });
+			const list = screen.getByTestId('conversation-preview');
+			fireEvent.click(screen.getByRole('button', { name: LOAD }));
+			await screen.findByText('older message 0');
+
+			// Still at the newest message: 64 rows of 100px.
+			expect(list.scrollTop).toBe(6400);
+		} finally {
+			delete (HTMLElement.prototype as any).scrollHeight;
+			transport.onMatrixTimeline.mockImplementation(
+				() => () => undefined
+			);
 		}
 	});
 
@@ -2181,6 +2229,22 @@ describe('ConversationPreview (#2365): loads history on its own when it shows to
 		renderPreview({ roomId: ROOM });
 
 		await screen.findByText('old message 0');
+	});
+
+	it('asks for nothing while the access lookups are pending', async () => {
+		arrange([], true, true);
+
+		renderPreview({
+			roomId: ROOM,
+			access: {
+				settled: false,
+				capabilities: { contentHidden: false } as any
+			},
+			pendingFallbackMs: null
+		});
+		await act(async () => undefined);
+
+		expect(transport.loadEarlierMatrixRoomMessages).not.toHaveBeenCalled();
 	});
 
 	it('leaves a filled pane alone', async () => {
