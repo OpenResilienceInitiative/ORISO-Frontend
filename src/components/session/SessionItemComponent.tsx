@@ -3446,6 +3446,23 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 		marker: supervisionMarker,
 		self: supervisionPeopleSelf
 	});
+	// FE#2974: the ended supervisions name their people the same way.
+	const supervisionHistoryAuthors = useMemo(
+		() =>
+			Array.from(
+				new Set(supervisionHistory.messages.map(({ userId }) => userId))
+			).filter((userId) => userId && !isMyMessageMatrix(userId)),
+		[supervisionHistory.messages, isMyMessageMatrix]
+	);
+	const supervisionHistoryPeople = useSupervisionPeople({
+		enabled: hasSupervisionHistory && openPanel === 'supervision-history',
+		agencyId: activeSession.item?.agencyId,
+		consultant: supervisionPeopleConsultant,
+		supervisors: sessionSupervisors,
+		marker: supervisionMarker,
+		self: supervisionPeopleSelf,
+		formerAuthors: supervisionHistoryAuthors
+	});
 	const supervisionParticipants = useMemo(
 		() =>
 			enrichSupervisionParticipants(
@@ -5884,6 +5901,7 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 				failed={supervisionHistory.failed}
 				incomplete={supervisionHistory.incomplete}
 				onRetry={supervisionHistory.retry}
+				people={supervisionHistoryPeople}
 				headerNav={panelHeaderNav}
 				switcher={phoneBackFab}
 				timeline={{

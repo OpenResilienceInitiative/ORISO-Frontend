@@ -16,6 +16,8 @@ import {
 	MessageTimeline,
 	type MessageTimelineProps
 } from '../session/MessageTimeline';
+import { SupervisionPeopleContext } from './SupervisionPeopleContext';
+import type { SupervisionPeople } from './supervisionPeople';
 
 export interface SupervisionHistoryPanelProps {
 	/** The history could not be looked up at all. */
@@ -23,6 +25,8 @@ export interface SupervisionHistoryPanelProps {
 	/** Older messages are missing. */
 	incomplete: boolean;
 	onRetry: () => void;
+	/** Names and avatars of whoever wrote here, as in the live panel. */
+	people: SupervisionPeople;
 	timeline: Pick<
 		MessageTimelineProps,
 		| 'messages'
@@ -53,6 +57,7 @@ export const SupervisionHistoryPanel = ({
 	failed,
 	incomplete,
 	onRetry,
+	people,
 	timeline,
 	headerNav,
 	...panel
@@ -100,12 +105,15 @@ export const SupervisionHistoryPanel = ({
 				</>
 			}
 			timeline={
-				<MessageTimeline
-					{...timeline}
-					keyPrefix="supervision-history-"
-					renderMode="main"
-					threadsEnabled={false}
-				/>
+				<SupervisionPeopleContext.Provider value={people}>
+					<MessageTimeline
+						{...timeline}
+						keyPrefix="supervision-history-"
+						renderMode="main"
+						threadsEnabled={false}
+						previewMode="read"
+					/>
+				</SupervisionPeopleContext.Provider>
 			}
 		/>
 	);

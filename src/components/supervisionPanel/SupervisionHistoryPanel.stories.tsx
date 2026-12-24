@@ -23,6 +23,7 @@ const meta = {
 		failed: false,
 		incomplete: false,
 		onRetry: fn(),
+		people: new Map(),
 		headerNav: {
 			channels: [],
 			activeChannelId: 'supervision-history',
