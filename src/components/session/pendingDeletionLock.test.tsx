@@ -7,7 +7,15 @@
 import React from 'react';
 import { render, screen, cleanup, configure } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
+import {
+	afterAll,
+	afterEach,
+	beforeAll,
+	describe,
+	expect,
+	it,
+	vi
+} from 'vite-plus/test';
 import { SessionItemComponent } from './SessionItemComponent';
 import {
 	ActiveSessionContext,
@@ -193,6 +201,15 @@ const renderSession = (
 	);
 
 describe('SessionItemComponent — pending deletion (FE#2974)', () => {
+	// The notice names the day in the reader's zone, not the runner's.
+	const runnerZone = process.env.TZ;
+	beforeAll(() => {
+		process.env.TZ = 'Europe/Berlin';
+	});
+	afterAll(() => {
+		if (runnerZone === undefined) delete process.env.TZ;
+		else process.env.TZ = runnerZone;
+	});
 	afterEach(() => {
 		cleanup();
 		vi.clearAllMocks();

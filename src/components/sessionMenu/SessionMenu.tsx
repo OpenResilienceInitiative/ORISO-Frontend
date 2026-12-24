@@ -806,9 +806,10 @@ export const SessionMenu = (props: SessionMenuProps) => {
 	/* FE#2287: without free time only a registered asker is pointed to the
 	   chat; a temporary (direct-link) or anonymous asker is not. Read before
 	   the redirect below so the hook order never changes. */
-	const { account: ownTemporaryAccount } = useOwnTemporaryAccount(
-		!!hasUserAuthority(AUTHORITIES.ASKER_DEFAULT, userData)
-	);
+	const { account: ownTemporaryAccount, status: temporaryAccountStatus } =
+		useOwnTemporaryAccount(
+			!!hasUserAuthority(AUTHORITIES.ASKER_DEFAULT, userData)
+		);
 
 	// FE#2974: before the early return, so the hook order never changes.
 	const deletionWindows = useSeekerDeletionWindows(
@@ -951,8 +952,10 @@ export const SessionMenu = (props: SessionMenuProps) => {
 	// FE#2974, ADR-049 D1/D3: a registered advice seeker deletes one chat.
 	// No password: it waits in the archive and can be undone until then.
 	// Live-chat guests keep "Konto löschen" (ADR-044); group chats are
-	// stopped, not deleted.
+	// stopped, not deleted. Until the lookup answers, nobody knows whether
+	// this is a temporary account, so the row waits for it.
 	const showDeleteChatRow =
+		temporaryAccountStatus === 'ready' &&
 		askerCanWriteLater &&
 		!!hasUserAuthority(AUTHORITIES.ASKER_DEFAULT, userData) &&
 		!hasUserAuthority(AUTHORITIES.CONSULTANT_DEFAULT, userData) &&

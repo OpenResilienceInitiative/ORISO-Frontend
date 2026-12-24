@@ -34,6 +34,7 @@ import {
 } from '../../globalState';
 import { SESSION_LIST_TYPES } from '../session/sessionHelpers';
 import { apiPutDearchive } from '../../api';
+import { resetTemporaryAccount } from '../temporaryAccount/temporaryAccountStore';
 import { apiDeleteSessionAndUser } from '../../api/apiDeleteSessionAndUser';
 import { SessionMenu } from './SessionMenu';
 import { appSnackbarStack } from '../m3Snackbar/snackbarStack';
@@ -72,6 +73,11 @@ vi.mock('../../api', async (importOriginal) => ({
 }));
 vi.mock('../../api/apiDeleteSessionAndUser', () => ({
 	apiDeleteSessionAndUser: vi.fn()
+}));
+// A lookup that never answers; a test sets the answer in the store itself.
+vi.mock('../../api/apiTemporaryAccount', async (importOriginal) => ({
+	...(await importOriginal<object>()),
+	apiGetTemporaryAccount: () => new Promise(() => {})
 }));
 vi.mock('../../api/apiGetDeletionWindows', () => ({
 	apiGetDeletionWindows: vi.fn(() =>
@@ -168,6 +174,8 @@ beforeEach(() => {
 		() => [{ width: 100, height: 40 }] as unknown as DOMRectList
 	);
 	reload.mockReset();
+	// A registered person: looked up, and there is no temporary account.
+	resetTemporaryAccount(null, 'ready');
 	vi.mocked(apiPutDearchive).mockReset();
 	vi.mocked(apiDeleteSessionAndUser).mockReset();
 	window.matchMedia = ((query: string) => ({
@@ -464,6 +472,20 @@ describe('SessionMenu: a registered advice seeker deletes a chat (FE#2974)', () 
 		await waitFor(() =>
 			expect(screen.queryByTestId('delete-chat-dialog')).toBeNull()
 		);
+	});
+
+	it('offers the chat deletion only once it is known that the account is not temporary', () => {
+		const offered = () =>
+			entries().some((t) =>
+				t.includes('sessionDeletion.deleteChat.menu')
+			);
+		resetTemporaryAccount();
+		render(<Menu userData={seeker} />);
+		expect(offered()).toBe(false);
+		act(() => resetTemporaryAccount(null, 'failed'));
+		expect(offered()).toBe(false);
+		act(() => resetTemporaryAccount(null, 'ready'));
+		expect(offered()).toBe(true);
 	});
 
 	it('offers no chat deletion to the counsellor, for a deleted chat or a group', () => {

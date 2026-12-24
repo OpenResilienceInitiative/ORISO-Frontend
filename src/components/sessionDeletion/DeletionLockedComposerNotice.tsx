@@ -12,7 +12,7 @@ import { canUndoDeletion, PendingDeletion } from './pendingDeletion';
 export const UNDO_DELETION_FAILED_ID = 'session-deletion-undo-failed';
 
 /** The server refuses an undo that is no longer allowed with 409 (ADR-049 D3). */
-const isRefused = (error: unknown) =>
+const isRefused = (error: Response | Error) =>
 	error instanceof Response && error.status === 409;
 
 /** The longest delay a browser timer takes; above it fires at once. */
@@ -56,7 +56,10 @@ export const DeletionLockedComposerNotice = ({
 	onUndone
 }: DeletionLockedComposerNoticeProps) => {
 	const { t: translate, i18n } = useTranslation();
-	const [busy, setBusy] = useState(false);
+	// The chats whose undo runs. The notice stays mounted when the reader opens
+	// another chat, whose undo must not wait for this one.
+	const [undoing, setUndoing] = useState<readonly number[]>([]);
+	const busy = sessionId !== undefined && undoing.includes(sessionId);
 	const [now, checkTime] = useNowUntil(pending.dueAt);
 	// The chat this notice is shown for; none once it is closed. `onUndone`
 	// loads the chat it was made for, so it must not run after leaving it.
@@ -90,18 +93,20 @@ export const DeletionLockedComposerNotice = ({
 			checkTime();
 			return;
 		}
-		setBusy(true);
+		const settled = () =>
+			setUndoing((ids) => ids.filter((id) => id !== sessionId));
+		setUndoing((ids) => [...ids, sessionId]);
 		appSnackbarStack.dismiss(UNDO_DELETION_FAILED_ID);
 		apiPutDearchive(sessionId, [
 			FETCH_ERRORS.CONFLICT_WITH_RESPONSE,
 			FETCH_ERRORS.CATCH_ALL_EXCEPT_UNAUTHORIZED
 		])
 			.then(() => {
-				setBusy(false);
+				settled();
 				if (openSessionId.current === sessionId) onUndone();
 			})
-			.catch((error: unknown) => {
-				setBusy(false);
+			.catch((error: Response | Error) => {
+				settled();
 				const refused = isRefused(error);
 				if (refused) setRefusedFor(sessionId);
 				const text = refused ? 'undoTooLate' : 'undoFailed';

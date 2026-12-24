@@ -281,6 +281,25 @@ it('keeps a chat whose advice seeker deleted the account in the list while it wa
 	).toBeNull();
 });
 
+it('keeps an archived chat of a deleted account out of the active list (FE#2974)', async () => {
+	getDeletedAskers.mockImplementation(async (_signal, options) =>
+		options?.archived
+			? [{ formerSessionId: 56, deletedAt: '2026-12-10T12:00:00Z' }]
+			: []
+	);
+	const open = makeCase(57, 'Ben A.', Date.parse('2026-12-10T12:00:00Z'));
+	const archived = makeCase(56, 'Mia K.', Date.parse('2026-12-10T13:00:00Z'));
+	archived.user = { ...archived.user, deleted: true };
+	const sessions = [archived, open];
+	getList.mockResolvedValue({ sessions, total: sessions.length });
+	const view = renderList(sessions, '/sessions/consultant/sessionView');
+	await waitFor(() =>
+		expect(view.container.querySelector('.skeleton')).toBeNull()
+	);
+	expect(await screen.findByText('Ben A.')).toBeTruthy();
+	await waitFor(() => expect(screen.queryByText('Mia K.')).toBeNull());
+});
+
 it('keeps an unanswered enquiry of a deleted account out of "Anfragen" (FE#2974)', async () => {
 	getDeletedAskers.mockImplementation(async () => []);
 	const open = makeCase(54, 'Ben A.', Date.parse('2026-12-10T12:00:00Z'));

@@ -157,6 +157,28 @@ describe('DeletionLockedComposerNotice', () => {
 		}
 	);
 
+	it('undoes a second chat while the undo of the first one still runs', () => {
+		vi.mocked(apiPutDearchive).mockReturnValue(new Promise(() => {}));
+		const notice = (sessionId: number) => (
+			<DeletionLockedComposerNotice
+				pending={{ kind: 'chat', dueAt: due }}
+				viewer="seeker"
+				sessionId={sessionId}
+				onUndone={vi.fn()}
+			/>
+		);
+		const { rerender } = render(notice(7));
+		fireEvent.click(screen.getByRole('button'));
+		rerender(notice(8));
+		fireEvent.click(screen.getByRole('button'));
+		// Back in the first chat: its undo still runs, so no second request.
+		rerender(notice(7));
+		fireEvent.click(screen.getByRole('button'));
+		expect(vi.mocked(apiPutDearchive).mock.calls.map(([id]) => id)).toEqual(
+			[7, 8]
+		);
+	});
+
 	it('reports a failed undo with the error pop-up and keeps the button (#2322)', async () => {
 		appSnackbarStack.clear();
 		vi.mocked(apiPutDearchive).mockRejectedValue(new Error('CATCH_ALL'));
