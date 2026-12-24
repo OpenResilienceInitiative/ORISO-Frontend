@@ -816,6 +816,13 @@
 		}
 	},
 	"enquiry": {
+		"acceptBlocked": {
+			"title": "You cannot accept this right now.",
+			"legalTexts": "Your counselling centre has not published its legal texts for this topic yet. Please contact your administrator.",
+			"inactive": "Your counselling centre is switched to inactive. Please contact your administrator.",
+			"agreement": "Your organisation still has to confirm the current data processing agreement. Please contact your administrator.",
+			"other": "Your counselling centre is currently blocked for new counselling. Please contact your administrator."
+		},
 		"teamDiscussion": {
 			"open": "Open team chat"
 		},
@@ -8413,6 +8420,10 @@
 		}
 	},
 	"counselling": {
+		"inactive": {
+			"title": "Counselling centre is inactive",
+			"text": "This counselling centre is switched to inactive and does not take on new counselling. Counselling that has already begun continues."
+		},
 		"legalTexts": {
 			"blocked": {
 				"title": "Counselling centre currently blocked",

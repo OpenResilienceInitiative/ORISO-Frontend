@@ -833,6 +833,13 @@
 		}
 	},
 	"enquiry": {
+		"acceptBlocked": {
+			"title": "Vous ne pouvez pas accepter cette demande pour le moment.",
+			"legalTexts": "Votre centre de conseil n’a pas encore publié ses textes juridiques pour ce thème. Veuillez contacter votre administration.",
+			"inactive": "Votre centre de conseil est désactivé. Veuillez contacter votre administration.",
+			"agreement": "Votre organisme doit encore confirmer l’accord actuel de traitement des données. Veuillez contacter votre administration.",
+			"other": "Votre centre de conseil est actuellement bloqué pour les nouvelles consultations. Veuillez contacter votre administration."
+		},
 		"teamDiscussion": {
 			"open": "Ouvrir le chat d’équipe"
 		},
@@ -8488,6 +8495,10 @@
 		}
 	},
 	"counselling": {
+		"inactive": {
+			"title": "Centre de conseil inactif",
+			"text": "Ce centre de conseil est désactivé et n’accepte pas de nouvelles consultations. Les consultations déjà commencées peuvent continuer."
+		},
 		"legalTexts": {
 			"blocked": {
 				"title": "Centre de conseil actuellement bloqué",

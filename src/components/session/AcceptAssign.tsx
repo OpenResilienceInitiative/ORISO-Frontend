@@ -28,6 +28,7 @@ import {
 	apiRejectEnquiry,
 	FETCH_ERRORS
 } from '../../api';
+import { AcceptBlockedNotice } from './AcceptBlockedNotice';
 import { M3Dialog } from '../m3Dialog/M3Dialog';
 import {
 	AUTH_SESSION_CHANGE_EVENT,
@@ -302,6 +303,16 @@ export const AcceptAssign = ({
 		[getSessionListTab, navigate]
 	);
 
+	// #3138: a block can start or end while the counsellor looks at the enquiry.
+	const [watchedBlock, setWatchedBlock] = useState<{
+		sessionId: number;
+		reason?: string;
+	}>(null);
+	const acceptBlockedReason =
+		watchedBlock?.sessionId === activeSession.item.id
+			? watchedBlock.reason
+			: activeSession.acceptBlockedReason;
+
 	const updateActiveSession = useCallback(() => {
 		if (abortController.current) {
 			abortController.current.abort();
@@ -315,6 +326,12 @@ export const AcceptAssign = ({
 				const refreshed = sessions.find(
 					(entry) => entry.session?.id === activeSession.item.id
 				);
+				if (!signal.aborted && refreshed) {
+					setWatchedBlock({
+						sessionId: activeSession.item.id,
+						reason: refreshed.acceptBlockedReason
+					});
+				}
 				if (
 					!signal.aborted &&
 					activeSession.isEnquiry &&
@@ -498,21 +515,29 @@ export const AcceptAssign = ({
 				>
 					{(activeSession.isEnquiry || canReject) && (
 						<div className="session__decisionActions">
-							{activeSession.isEnquiry && (
-								<Button
-									item={buttonItem}
-									disabled={
-										isRequestInProgress ||
-										showRejectionConfirmation
-									}
-									buttonHandle={() =>
-										handleButtonClick(activeSession.item.id)
-									}
-									// The button itself, not the wrapper: the team action beside
-									// it must not count as a click on "accept" for a tour.
-									tourTarget="enquiry-accept-button"
+							{activeSession.isEnquiry && acceptBlockedReason && (
+								<AcceptBlockedNotice
+									reason={acceptBlockedReason}
 								/>
 							)}
+							{activeSession.isEnquiry &&
+								!acceptBlockedReason && (
+									<Button
+										item={buttonItem}
+										disabled={
+											isRequestInProgress ||
+											showRejectionConfirmation
+										}
+										buttonHandle={() =>
+											handleButtonClick(
+												activeSession.item.id
+											)
+										}
+										// The button itself, not the wrapper: the team action beside
+										// it must not count as a click on "accept" for a tour.
+										tourTarget="enquiry-accept-button"
+									/>
+								)}
 							{canReject && (
 								<Button
 									className="session__declineAction"

@@ -203,6 +203,12 @@
 		}
 	},
 	"enquiry": {
+		"acceptBlocked": {
+			"legalTexts": "Deine Beratungsstelle hat für dieses Thema noch keine Rechtstexte veröffentlicht. Bitte wende dich an deine Administration.",
+			"inactive": "Deine Beratungsstelle ist inaktiv geschaltet. Bitte wende dich an deine Administration.",
+			"agreement": "Dein Träger muss die aktuelle Auftragsverarbeitungsvereinbarung (AVV) noch bestätigen. Bitte wende dich an deine Administration.",
+			"other": "Deine Beratungsstelle ist derzeit für neue Beratungen gesperrt. Bitte wende dich an deine Administration."
+		},
 		"anonymous": {
 			"infoLabel": {
 				"start": "Starte nun den Chat mit "

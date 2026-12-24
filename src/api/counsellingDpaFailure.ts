@@ -29,6 +29,10 @@ export const getCounsellingDpaFailure = (error: unknown) => {
 			retryable: false
 		} as const;
 	}
+	/* #3138: every centre of the counsellor for this topic is switched off. */
+	if (status === 403 && reason === 'CENTRE_INACTIVE') {
+		return { key: 'counselling.inactive', retryable: false } as const;
+	}
 	if (status === 502 && reason === 'DPA_POLICY_UNAVAILABLE') {
 		return { key: 'counselling.dpa.unavailable', retryable: true } as const;
 	}

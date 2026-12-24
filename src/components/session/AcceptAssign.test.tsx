@@ -1,6 +1,7 @@
 // @vitest-environment oriso-jsdom
 import * as React from 'react';
 import {
+	act,
 	cleanup,
 	fireEvent,
 	render,
@@ -108,9 +109,16 @@ vi.mock('../../hooks/useE2EEViewElements', () => ({
 vi.mock('../../hooks/useTimeoutOverlay', () => ({
 	useTimeoutOverlay: () => ({ visible: false, overlay: null })
 }));
-const watcher = vi.hoisted(() => ({ start: vi.fn(), running: true }));
+const watcher = vi.hoisted(() => ({
+	start: vi.fn(),
+	running: true,
+	poll: (): unknown => undefined
+}));
 vi.mock('../../hooks/useWatcher', () => ({
-	useWatcher: () => [watcher.start, vi.fn(), watcher.running]
+	useWatcher: (poll: () => unknown) => {
+		watcher.poll = poll;
+		return [watcher.start, vi.fn(), watcher.running];
+	}
 }));
 vi.mock('../../utils/matrixRoomUtils', () => ({
 	resolveSessionRoomRouteId: vi.fn()
@@ -135,7 +143,12 @@ const { apiEnquiryAcceptance } = await import('../../api');
 const { apiAcceptAnonymousEnquiry } = await import(
 	'../../api/apiAcceptAnonymousEnquiry'
 );
-const { ActiveSessionContext } = await import('../../globalState');
+const { apiGetSessionRoomBySessionId } = await import(
+	'../../api/apiGetSessionRooms'
+);
+const { ActiveSessionContext, buildExtendedSession } = await import(
+	'../../globalState'
+);
 const { AcceptAssign } = await import('./AcceptAssign');
 const { useSessionSupervisorsRevision } = await import(
 	'./sessionSupervisorsRefresh'
@@ -308,5 +321,57 @@ describe('accepting a live chat while another one runs', () => {
 		await new Promise((resolve) => setTimeout(resolve, 5));
 		expect(screen.queryByRole('alertdialog')).toBeNull();
 		expect(finishAnonymous).not.toHaveBeenCalled();
+	});
+});
+
+/*
+ * #3138: a waiting live chat the counsellor cannot accept stays visible with
+ * the reason in the place of "Accept".
+ */
+describe('a live chat this counsellor cannot accept', () => {
+	const waiting = {
+		item: { id: 91, conversationType: 'LIVE_CHAT' },
+		isEnquiry: true
+	};
+	const poll = async (acceptBlockedReason?: string) => {
+		vi.mocked(buildExtendedSession).mockReturnValue({
+			isEnquiry: true
+		} as any);
+		vi.mocked(apiGetSessionRoomBySessionId).mockResolvedValueOnce({
+			sessions: [{ session: { id: 91 }, acceptBlockedReason }]
+		} as any);
+		await act(async () => {
+			await watcher.poll();
+		});
+	};
+
+	it.each([
+		['CENTRE_LEGAL_TEXTS_MISSING', 'enquiry.acceptBlocked.legalTexts'],
+		['CENTRE_INACTIVE', 'enquiry.acceptBlocked.inactive'],
+		['DPA_NEW_COUNSELLING_NOT_ALLOWED', 'enquiry.acceptBlocked.agreement'],
+		['A_REASON_OF_A_NEWER_SERVER', 'enquiry.acceptBlocked.other']
+	])('shows why instead of "Accept": %s', (acceptBlockedReason, text) => {
+		renderAccept({ ...waiting, acceptBlockedReason });
+
+		expect(screen.getByRole('status').textContent).toBe(
+			`enquiry.acceptBlocked.title ${text}`
+		);
+		expect(screen.queryByText('enquiry.acceptButton.known')).toBeNull();
+	});
+
+	it('offers "Accept" as soon as the block is lifted', async () => {
+		renderAccept({ ...waiting, acceptBlockedReason: 'CENTRE_INACTIVE' });
+		await poll(undefined);
+
+		expect(screen.queryByRole('status')).toBeNull();
+		expect(screen.getByText('enquiry.acceptButton.known')).toBeTruthy();
+	});
+
+	it('takes "Accept" away when a block starts meanwhile', async () => {
+		renderAccept(waiting);
+		await poll('CENTRE_INACTIVE');
+
+		expect(screen.getByRole('status')).toBeTruthy();
+		expect(screen.queryByText('enquiry.acceptButton.known')).toBeNull();
 	});
 });

@@ -833,6 +833,13 @@
 		}
 	},
 	"enquiry": {
+		"acceptBlocked": {
+			"title": "Şu anda kabul edemezsiniz.",
+			"legalTexts": "Danışmanlık merkeziniz bu konu için hukuki metinlerini henüz yayımlamadı. Lütfen yöneticinize başvurun.",
+			"inactive": "Danışmanlık merkeziniz devre dışı bırakıldı. Lütfen yöneticinize başvurun.",
+			"agreement": "Kuruluşunuzun güncel veri işleme sözleşmesini henüz onaylaması gerekiyor. Lütfen yöneticinize başvurun.",
+			"other": "Danışmanlık merkeziniz şu anda yeni danışmanlıklara kapalı. Lütfen yöneticinize başvurun."
+		},
 		"teamDiscussion": {
 			"open": "Ekip sohbetini aç"
 		},
@@ -8488,6 +8495,10 @@
 		}
 	},
 	"counselling": {
+		"inactive": {
+			"title": "Danışmanlık merkezi devre dışı",
+			"text": "Bu danışmanlık merkezi devre dışı bırakıldı ve yeni danışmanlık kabul etmiyor. Başlamış danışmanlıklar devam eder."
+		},
 		"legalTexts": {
 			"blocked": {
 				"title": "Danışmanlık merkezi şu anda kapalı",

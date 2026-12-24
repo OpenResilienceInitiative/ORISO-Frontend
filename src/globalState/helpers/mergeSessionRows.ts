@@ -25,6 +25,17 @@ const withQueuePresence = (
 	return target;
 };
 
+/** What only the live queue knows about a row: presence and accept block. */
+const withQueueFacts = (
+	source: ListItemInterface,
+	target: ListItemInterface
+): ListItemInterface => {
+	const row = withQueuePresence(source, target);
+	return row !== target && source.acceptBlockedReason
+		? { ...row, acceptBlockedReason: source.acceptBlockedReason }
+		: row;
+};
+
 /** Room lookups omit the queue's presence. A fresh presence always wins. */
 export const preserveQueuePresence = (
 	previous: ListItemInterface,
@@ -71,9 +82,9 @@ export const mergeEnquiryRows = (
 		const existing = byId.get(id);
 		if (!existing) byId.set(id, row);
 		else if (row.queuePresence) {
-			byId.set(id, withQueuePresence(row, existing));
+			byId.set(id, withQueueFacts(row, existing));
 		} else if (existing.queuePresence) {
-			byId.set(id, withQueuePresence(existing, row));
+			byId.set(id, withQueueFacts(existing, row));
 		}
 	}
 	return Array.from(byId.values());
