@@ -52,6 +52,12 @@
 		padding: 16px 16px calc(var(--composer-dock-height, 240px) + 24px);
 		overscroll-behavior: contain;
 
+		// Inside the box: the panel clips what sticks out.
+		&:focus-visible {
+			outline: 2px solid var(--m3-primary, #a5000a);
+			outline-offset: -2px;
+		}
+
 		@media screen and (width <= 1366px) {
 			padding-bottom: calc(
 				var(--composer-dock-height, 320px) + 24px +

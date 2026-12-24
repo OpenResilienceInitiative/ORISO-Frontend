@@ -73,6 +73,7 @@ export const SupervisionHistoryPanel = ({
 		<SidePanel
 			{...panel}
 			timelineKey="supervision-history"
+			timelineFocusable
 			label={translate('chatStage.panel.region', { title })}
 			data-cy="stage-panel"
 			header={

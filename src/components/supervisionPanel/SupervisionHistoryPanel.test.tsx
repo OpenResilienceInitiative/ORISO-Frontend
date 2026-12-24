@@ -87,6 +87,13 @@ it('offers no message menu, so no answer in a thread', () => {
 	).toBeNull();
 });
 
+it('can be scrolled with the keyboard, as no message takes focus', () => {
+	renderPanel([message({ _id: '$1', message: 'Keep it short.' })]);
+
+	expect(screen.getByRole('log').tabIndex).toBe(0);
+	expect(screen.getByRole('log').getAttribute('aria-label')).toBeTruthy();
+});
+
 it('offers nothing to join on a call that never got its end', () => {
 	const { container } = renderPanel([
 		message({
