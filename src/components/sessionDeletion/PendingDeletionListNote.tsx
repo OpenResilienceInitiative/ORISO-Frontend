@@ -1,6 +1,6 @@
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
-import { formatDeletionDay } from './deletionWindow';
+import { formatDeletionDay, formatDeletionMoment } from './deletionWindow';
 import { PendingDeletion } from './pendingDeletion';
 import { DeletionDeadlineChip } from '../sessionsListItem/LiveChatDeletionNote';
 
@@ -17,7 +17,11 @@ export const PendingDeletionListNote = ({
 	viewer: 'counsellor' | 'seeker';
 }) => {
 	const { t: translate, i18n } = useTranslation();
-	const day = formatDeletionDay(pending.dueAt, i18n.language);
+	// #3120: the advice seeker also reads the time when the end is near.
+	const day =
+		viewer === 'seeker'
+			? formatDeletionMoment(pending.dueAt, i18n.language, translate)
+			: formatDeletionDay(pending.dueAt, i18n.language);
 	const base = `sessionDeletion.${viewer}`;
 	return (
 		<DeletionDeadlineChip testId="pending-deletion-list-note">

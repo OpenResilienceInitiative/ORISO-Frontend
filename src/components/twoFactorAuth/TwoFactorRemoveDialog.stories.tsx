@@ -65,6 +65,10 @@ const fillAppFactor = async (host: HTMLElement) => {
 	await userEvent.type(code(host), '123456');
 };
 
+/** The dialog may still be fading in when the answer arrives. */
+const seesError = (host: HTMLElement) =>
+	waitFor(() => expect(within(host).getByRole('alert')).toBeVisible());
+
 const meta = {
 	title: 'Components/Dialog/Two-factor removal',
 	component: TwoFactorRemoveDialog,
@@ -114,7 +118,7 @@ export const WrongCode: Story = {
 		const host = await dialog();
 		await fillAppFactor(host);
 		await userEvent.click(primary(host));
-		await expect(await within(host).findByRole('alert')).toBeVisible();
+		await seesError(host);
 		await expect(args.onRemoved).not.toHaveBeenCalled();
 	}
 };
@@ -126,7 +130,7 @@ export const TooManyAttempts: Story = {
 		const host = await dialog();
 		await fillAppFactor(host);
 		await userEvent.click(primary(host));
-		await expect(await within(host).findByRole('alert')).toBeVisible();
+		await seesError(host);
 		await expect(args.onRemoved).not.toHaveBeenCalled();
 	}
 };

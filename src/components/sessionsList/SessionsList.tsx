@@ -472,7 +472,6 @@ export const SessionsList = ({
 
 	useGroupWatcher(isLoading, sessionsRef, ownsVisibleRooms, startRoomLookup);
 
-	// If create new group chat
 	const isCreateChatActive = groupIdFromParam === 'createGroupChat';
 
 	/**
@@ -1065,19 +1064,6 @@ export const SessionsList = ({
 					const hasAutoOpened =
 						sessionStorage.getItem(autoOpenKey) === 'true';
 
-					// console.log('🔍 Auto-open check:', {
-					// sessionsCount: sessions?.length,
-					// currentPath,
-					// listPath,
-					// baseListPath,
-					// isOnBaseListPage,
-					// hasAutoOpened,
-					// hasAutoOpenedRef: hasAutoOpenedRef.current,
-					// firstSession,
-					// sessionId,
-					// sessionStructure: firstSession ? Object.keys(firstSession) : null
-					// });
-
 					if (
 						sessions?.length === 1 &&
 						!hasAutoOpened &&
@@ -1089,14 +1075,6 @@ export const SessionsList = ({
 						const isEmptyEnquiry =
 							session?.session?.status === STATUS_EMPTY;
 
-						// console.log('✅ Auto-opening session:', {
-						// sessionId,
-						// groupId,
-						// isEmptyEnquiry,
-						// sessionStatus: session?.session?.status,
-						// fullSession: session
-						// });
-
 						if (sessionId !== undefined) {
 							// Mark as auto-opened IMMEDIATELY in both ref and sessionStorage
 							hasAutoOpenedRef.current = true;
@@ -1105,7 +1083,6 @@ export const SessionsList = ({
 							if (isEmptyEnquiry) {
 								// Empty enquiry: go to write view
 								const targetPath = `${baseListPath}/write/${sessionId}`;
-								// console.log('🚀 Navigating to write view:', targetPath);
 								navigate(targetPath);
 							} else {
 								const targetPath = `${baseListPath}/session/${sessionId}`;
@@ -1119,7 +1096,6 @@ export const SessionsList = ({
 				});
 		} else {
 			// Fetch consulting sessionsData
-			// console.log('🔍 CONSULTANT: Fetching sessions, type:', type);
 			const { controller, request, ownsList } = loadConsultantPage({
 				initialID: initialId.current,
 				mergeExisting: true
@@ -1695,7 +1671,6 @@ export const SessionsList = ({
 			// stays out of "Anfragen".
 
 			switch (type) {
-				// filter my sessions
 				case SESSION_LIST_TYPES.MY_SESSION:
 					// For askers, show all their sessions (API already filtered by user)
 					// For consultants, API already filters to assigned/supervised sessions
@@ -3308,20 +3283,6 @@ export const SessionsList = ({
 						: 'consultant-sessions-list'
 			}
 		>
-			{/* {showEnquiryFilterChips && (
-				<EnquiryFilterChips
-					translate={translate}
-					activeChip={sessionToolbarChip}
-					onChipToggle={handleToolbarChipToggle}
-					showLiveChatChip={showLiveChatChip}
-					showArchiveChip={
-						resolveKindSetting(listDisplayFilter, 'archive').pill
-					}
-					showCreateChip={
-						resolveKindSetting(listDisplayFilter, 'create').pill
-					}
-				/>
-			)} */}
 			{showMySessionToolbar && (
 				<SessionsListToolbar
 					translate={translate}

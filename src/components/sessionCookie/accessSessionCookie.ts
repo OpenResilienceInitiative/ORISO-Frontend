@@ -1,5 +1,15 @@
 import { sameTokenAccount } from '../../utils/tokenAccount';
-import { guestSignInMaxAgeSeconds } from './guestResumeStorage';
+import {
+	guestSignInMaxAgeSeconds,
+	removeGuestResumeWindow
+} from './guestResumeStorage';
+import {
+	beginSession,
+	currentSession,
+	forgetSession,
+	hasPeerSession,
+	protectedId
+} from './protectedSession';
 
 const AUTH_STORAGE_KEYS: Record<string, string> = {
 	keycloak: 'auth.keycloak',
@@ -101,10 +111,11 @@ export const getAccountRevision = () => {
 	}
 };
 
-const notifyAuthSessionChange = (previous?: string) => {
+const notifyAuthSessionChange = (previous?: string, newSession = false) => {
 	if (
 		previous !== undefined &&
-		!sameTokenAccount(previous, getValueFromCookie('keycloak'))
+		(newSession ||
+			!sameTokenAccount(previous, getValueFromCookie('keycloak')))
 	) {
 		const revision = crypto.getRandomValues(new Uint32Array(3)).join('-');
 		try {
@@ -142,6 +153,8 @@ export const setValueInCookie = (
 	path: string = '/'
 ) => {
 	const previous = name === 'keycloak' ? getValueFromCookie(name) : undefined;
+	// A cookie rewrite must never persist the in-memory bearer.
+	if (getAuthStorageKey(name) && protectedId()) return;
 	// A live-chat guest's sign-in may outlive the browser for a short window
 	// (`guestResumeWindow`); every other cookie ends with the browser.
 	const maxAge = getAuthStorageKey(name)
@@ -175,8 +188,39 @@ export const deleteCookieByName = (name: string, path: string = '/') => {
 	}
 };
 
-export const getValueFromCookie = (targetValue: string) =>
-	readCookieValue(targetValue) ?? getAuthStorageValue(targetValue);
+export const getValueFromCookie = (targetValue: string) => {
+	if (getAuthStorageKey(targetValue) && protectedId()) {
+		return targetValue === 'keycloak'
+			? (currentSession()?.access ?? '')
+			: '';
+	}
+	return readCookieValue(targetValue) ?? getAuthStorageValue(targetValue);
+};
+
+export const acceptProtectedGrant = async (
+	access: string,
+	refresh: string,
+	isCurrent: () => boolean
+) => {
+	const previous = getValueFromCookie('keycloak');
+	if (!(await beginSession(access, refresh, isCurrent))) return false;
+	// This is a new login. A prior guest's expired window or invite link
+	// must not be inherited on a shared browser.
+	removeGuestResumeWindow();
+	for (const name of Object.keys(AUTH_STORAGE_KEYS)) {
+		document.cookie =
+			name + '=; Path=/; Max-Age=0; Secure; SameSite=Strict';
+		removeAuthStorageValue(name);
+	}
+	try {
+		window.localStorage.removeItem('auth.access_token_valid_until');
+		window.localStorage.removeItem('auth.refresh_token_valid_until');
+	} catch {
+		// Expiry for this login is kept in memory.
+	}
+	notifyAuthSessionChange(previous, true);
+	return true;
+};
 
 /**
  * Cookie-only variant: no localStorage mirror fallback. Use it where the
@@ -184,11 +228,17 @@ export const getValueFromCookie = (targetValue: string) =>
  * cookie is removed first and the mirror may lag, so `getValueFromCookie`
  * would still answer with the stale token.
  */
-export const hasAuthCookie = (name: string): boolean =>
-	Boolean(readCookieValue(name));
+export const hasAuthCookie = (name: string): boolean => {
+	if (getAuthStorageKey(name) && protectedId()) {
+		return name === 'keycloak' && Boolean(currentSession());
+	}
+	return Boolean(readCookieValue(name));
+};
 
 export const removeAllCookies = (allowlist: string[] = []) => {
+	if (hasPeerSession()) return;
 	const previous = getValueFromCookie('keycloak');
+	forgetSession();
 	const retainedCookies = [
 		...allowlist,
 		...(process.env.REACT_APP_COOKIES_ALLOWEDLIST ?? '').split(',')

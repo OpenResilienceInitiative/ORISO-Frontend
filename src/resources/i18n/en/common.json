@@ -49,8 +49,8 @@
 		}
 	},
 	"liveChatConversion": {
-		"title": "Keep your conversation",
-		"intro": "Create a password for this account. Your Live Chat stays with you.",
+		"title": "Keep your account",
+		"intro": "Create a password for this account. The account stays. The Live Chat is deleted at the latest 48 hours after it has ended.",
 		"keyHelp": "Save this recovery key somewhere safe. You need it and your password to read this conversation on a new device.",
 		"keySaved": "I have saved my recovery key",
 		"password": "Password",
@@ -60,7 +60,7 @@
 		"submit": "Create my account",
 		"readyTitle": "Your account is ready",
 		"loginName": "Your login name:",
-		"readyHelp": "Your Live Chat stays in this account. You can now start a written request.",
+		"readyHelp": "The account stays. The Live Chat is deleted at the latest 48 hours after it has ended. You can now start a written request.",
 		"startRequest": "Start a written request",
 		"saveError": "The account could not be saved. Please retry with the same password.",
 		"statusError": "Account status is unavailable. Reload to try again.",
@@ -4840,6 +4840,15 @@
 					"text": "The circle in the search field shows how many cases you have chosen."
 				}
 			}
+		},
+		"acceptedAccess": {
+			"subtitle": "Who can read your counselling",
+			"askBeforeAccess": "Before another professional may read along, we ask for your consent.",
+			"exceptions": "In certain cases, access is also possible without asking you first.",
+			"inform": "Other professionals at your counselling centre can get access without asking you first.",
+			"alwaysAsk": "You will now always be asked first",
+			"team": "You are counselled by a team: the professionals in your counselling centre's team can read your counselling.",
+			"withoutAsking": "Access without asking first"
 		}
 	},
 	"supervisorDialog": {
@@ -7789,7 +7798,14 @@
 		"thursday": "Thursday",
 		"friday": "Friday",
 		"saturday": "Saturday",
-		"sunday": "Sunday"
+		"sunday": "Sunday",
+		"mondayShort": "Mon",
+		"tuesdayShort": "Tue",
+		"wednesdayShort": "Wed",
+		"thursdayShort": "Thu",
+		"fridayShort": "Fri",
+		"saturdayShort": "Sat",
+		"sundayShort": "Sun"
 	},
 	"editor": {
 		"anchor": {
@@ -7901,7 +7917,7 @@
 			},
 			"access": {
 				"headline": "Your name for today.",
-				"subline": "Anonymous, no account.",
+				"subline": "Anonymous, with a random name.",
 				"label": "Your user ID",
 				"temporary": "This access is for this conversation only. Afterwards we delete it — with all messages, at the latest after 48 hours. Stay in this window until it is your turn.",
 				"nameRequired": "Please enter a name.",
@@ -8399,6 +8415,17 @@
 		}
 	},
 	"counselling": {
+		"legalTexts": {
+			"blocked": {
+				"title": "Counselling centre currently blocked",
+				"text": "This counselling centre is temporarily blocked because of a legal and data protection reset. It will accept new enquiries again once it has published its own legal texts. Please choose another counselling centre or try again later. Counselling that has already begun continues."
+			},
+			"counsellor": {
+				"title": "Your counselling centre is blocked for new enquiries",
+				"text": "Blocked because of a legal and data protection reset: {{centres}}. Advice seekers will see the counselling centre again once its own privacy policy, imprint and consent text are published. Please contact your administrator. Counselling that has already begun continues.",
+				"partlyText": "Blocked for some topics: {{centres}}. Published legal texts are still missing there."
+			}
+		},
 		"dpa": {
 			"restricted": {
 				"title": "New counselling is currently restricted",
@@ -8530,7 +8557,7 @@
 			"findAgency": "Find a counselling centre",
 			"requested": "Request sent",
 			"topicUnknown": "another topic",
-			"convertFirstHint": "To keep your conversation, you first create an account. Then you choose the counselling centre."
+			"convertFirstHint": "For further counselling, you first create an account. Then you choose the counselling centre."
 		},
 		"duplicate": {
 			"startedTitle": "Further counselling on the same topic",
@@ -9897,7 +9924,9 @@
 			"lockedNoticeUnknown": "You deleted this chat. It will be removed for good when the deletion period ends.",
 			"undo": "Undo",
 			"undoFailedTitle": "Undo did not work.",
-			"undoFailedText": "Please try again."
+			"undoFailedText": "Please try again.",
+			"undoTooLateTitle": "Undo is no longer possible.",
+			"undoTooLateText": "The deletion period has ended."
 		},
 		"deleteChat": {
 			"menu": "Delete chat",

@@ -49,8 +49,8 @@
 		}
 	},
 	"liveChatConversion": {
-		"title": "Gespräch behalten",
-		"intro": "Erstellen Sie ein Passwort für dieses Konto. Ihr Live-Chat bleibt erhalten.",
+		"title": "Konto behalten",
+		"intro": "Erstellen Sie ein Passwort für dieses Konto. Das Konto bleibt bestehen. Der Live-Chat wird spätestens 48 Stunden nach seinem Ende gelöscht.",
 		"keyHelp": "Bewahren Sie diesen Wiederherstellungsschlüssel sicher auf. Sie benötigen ihn und Ihr Passwort, um das Gespräch auf einem neuen Gerät zu lesen.",
 		"keySaved": "Ich habe meinen Wiederherstellungsschlüssel gespeichert",
 		"password": "Passwort",
@@ -60,7 +60,7 @@
 		"submit": "Mein Konto erstellen",
 		"readyTitle": "Ihr Konto ist bereit",
 		"loginName": "Ihr Anmeldename:",
-		"readyHelp": "Ihr Live-Chat bleibt in diesem Konto. Sie können jetzt eine schriftliche Anfrage starten.",
+		"readyHelp": "Das Konto bleibt bestehen. Der Live-Chat wird spätestens 48 Stunden nach seinem Ende gelöscht. Sie können jetzt eine schriftliche Anfrage starten.",
 		"startRequest": "Schriftliche Anfrage starten",
 		"saveError": "Das Konto konnte nicht gespeichert werden. Versuchen Sie es mit demselben Passwort erneut.",
 		"statusError": "Der Kontostatus ist nicht verfügbar. Laden Sie die Seite erneut.",
@@ -4888,6 +4888,15 @@
 					"text": "Der Kreis im Suchfeld zeigt, wie viele Fälle du gewählt hast."
 				}
 			}
+		},
+		"acceptedAccess": {
+			"subtitle": "Wer Ihre Beratung lesen kann",
+			"askBeforeAccess": "Bevor eine weitere Fachkraft mitlesen darf, fragen wir Sie um Ihre Zustimmung.",
+			"exceptions": "In bestimmten Fällen ist Einsicht auch ohne vorherige Nachfrage möglich.",
+			"inform": "Weitere Fachkräfte Ihrer Beratungsstelle können Einsicht erhalten, ohne Sie vorher zu fragen.",
+			"alwaysAsk": "Sie werden jetzt immer vorher gefragt",
+			"team": "Sie werden im Team beraten: Die Fachkräfte im Team Ihrer Beratungsstelle können Ihre Beratung lesen.",
+			"withoutAsking": "Einsicht ohne vorherige Nachfrage"
 		}
 	},
 	"supervisorDialog": {
@@ -7858,7 +7867,14 @@
 		"thursday": "Donnerstag",
 		"friday": "Freitag",
 		"saturday": "Samstag",
-		"sunday": "Sonntag"
+		"sunday": "Sonntag",
+		"mondayShort": "Mo",
+		"tuesdayShort": "Di",
+		"wednesdayShort": "Mi",
+		"thursdayShort": "Do",
+		"fridayShort": "Fr",
+		"saturdayShort": "Sa",
+		"sundayShort": "So"
 	},
 	"editor": {
 		"anchor": {
@@ -7970,7 +7986,7 @@
 			},
 			"access": {
 				"headline": "Ihr Name für heute.",
-				"subline": "Anonym, ohne Konto.",
+				"subline": "Anonym, mit einem zufälligen Namen.",
 				"label": "Ihre User-ID",
 				"temporary": "Dieser Zugang gilt nur für dieses Gespräch. Danach löschen wir ihn — samt aller Nachrichten, spätestens nach 48 Stunden. Bleiben Sie in diesem Fenster, bis Sie dran sind.",
 				"nameRequired": "Bitte geben Sie einen Namen ein.",
@@ -8468,6 +8484,17 @@
 		}
 	},
 	"counselling": {
+		"legalTexts": {
+			"blocked": {
+				"title": "Beratungsstelle derzeit gesperrt",
+				"text": "Diese Beratungsstelle ist wegen einer Umstellung bei Recht und Datenschutz vorübergehend gesperrt. Sie nimmt erst wieder neue Anfragen an, wenn sie ihre eigenen Rechtstexte veröffentlicht hat. Bitte wählen Sie eine andere Beratungsstelle oder versuchen Sie es später erneut. Bereits begonnene Beratungen laufen weiter."
+			},
+			"counsellor": {
+				"title": "Ihre Beratungsstelle ist für neue Anfragen gesperrt",
+				"text": "Wegen einer Umstellung bei Recht und Datenschutz gesperrt: {{centres}}. Ratsuchende sehen die Beratungsstelle erst wieder, wenn Datenschutzerklärung, Impressum und Einwilligungstext der Beratungsstelle veröffentlicht sind. Bitte wenden Sie sich an Ihre Administration. Bereits begonnene Beratungen laufen weiter.",
+				"partlyText": "Für einzelne Themen gesperrt: {{centres}}. Dort fehlen noch veröffentlichte Rechtstexte."
+			}
+		},
 		"dpa": {
 			"restricted": {
 				"title": "Neue Beratung derzeit gesperrt",
@@ -8599,7 +8626,7 @@
 			"findAgency": "Beratungsstelle finden",
 			"requested": "Anfrage gestellt",
 			"topicUnknown": "ein weiteres Thema",
-			"convertFirstHint": "Damit Sie Ihr Gespräch behalten, legen Sie zuerst ein Konto an. Danach wählen Sie die Beratungsstelle."
+			"convertFirstHint": "Für die weitere Beratung legen Sie zuerst ein Konto an. Danach wählen Sie die Beratungsstelle."
 		},
 		"duplicate": {
 			"startedTitle": "Weitere Beratung zum gleichen Thema",
@@ -9966,7 +9993,9 @@
 			"lockedNoticeUnknown": "Sie haben diesen Chat gelöscht. Er wird nach Ablauf der Löschfrist endgültig entfernt.",
 			"undo": "Rückgängig machen",
 			"undoFailedTitle": "Rückgängig machen hat nicht geklappt.",
-			"undoFailedText": "Bitte versuchen Sie es erneut."
+			"undoFailedText": "Bitte versuchen Sie es erneut.",
+			"undoTooLateTitle": "Rückgängig machen ist nicht mehr möglich.",
+			"undoTooLateText": "Die Löschfrist ist abgelaufen."
 		},
 		"deleteChat": {
 			"menu": "Chat löschen",

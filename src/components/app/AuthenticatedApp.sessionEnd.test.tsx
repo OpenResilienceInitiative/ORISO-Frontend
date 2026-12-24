@@ -71,8 +71,7 @@ vi.mock('../../globalState', async () => {
 		NotificationsContext: createContext({ setNotifications: setter }),
 		hasUserAuthority: () => false,
 		AUTHORITIES: {
-			CONSULTANT_DEFAULT: 'consultant',
-			ANONYMOUS_DEFAULT: 'anonymous'
+			CONSULTANT_DEFAULT: 'consultant'
 		}
 	};
 });

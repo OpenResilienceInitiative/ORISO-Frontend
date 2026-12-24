@@ -3,7 +3,10 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 import { setTokens } from '../auth/auth';
-import { setValueInCookie } from '../sessionCookie/accessSessionCookie';
+import {
+	acceptProtectedGrant,
+	setValueInCookie
+} from '../sessionCookie/accessSessionCookie';
 import { generateCsrfToken } from '../../utils/generateCsrfToken';
 import { apiPutSessionData } from '../../api/apiPutSessionData';
 import {
@@ -17,7 +20,9 @@ vi.mock('../auth/auth', () => ({
 }));
 
 vi.mock('../sessionCookie/accessSessionCookie', () => ({
-	setValueInCookie: vi.fn()
+	setValueInCookie: vi.fn(),
+	acceptProtectedGrant: vi.fn(),
+	getAccountRevision: () => 'first'
 }));
 
 vi.mock('../../utils/generateCsrfToken', () => ({
@@ -42,8 +47,27 @@ describe('invite-link Matrix session handoff', () => {
 		vi.clearAllMocks();
 	});
 
-	it('stores only identity tokens and routes by session id', () => {
-		applyRedeemSessionCredentials(sessionResponse);
+	it('admits a redeemed guest without installing browser-readable tokens', async () => {
+		vi.stubGlobal('__ORISO_RUNTIME_CONFIG__', {
+			REACT_APP_SESSION_MODE: 'active'
+		});
+		try {
+			vi.mocked(acceptProtectedGrant).mockResolvedValueOnce(true);
+			await applyRedeemSessionCredentials(sessionResponse);
+			expect(acceptProtectedGrant).toHaveBeenCalledWith(
+				'access-token',
+				'refresh-token',
+				expect.any(Function)
+			);
+			expect(setTokens).not.toHaveBeenCalled();
+			expect(generateCsrfToken).toHaveBeenCalledWith(true);
+		} finally {
+			vi.unstubAllGlobals();
+		}
+	});
+
+	it('stores only identity tokens and routes by session id', async () => {
+		await applyRedeemSessionCredentials(sessionResponse);
 
 		expect(setTokens).toHaveBeenCalledWith(
 			'access-token',

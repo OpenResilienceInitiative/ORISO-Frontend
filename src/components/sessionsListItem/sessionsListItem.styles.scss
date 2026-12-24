@@ -1057,7 +1057,6 @@ $card-border-grow: $list-item-selected-border-width - 1px;
 	}
 
 	&__subject {
-		// padding: 8px 16px;
 		// T37/D1: one switch with the message body (`mui-variables-mapping.scss`).
 		font-size: var(--session-preview-font-size, 12px);
 		line-height: var(--session-preview-line-height, 16px);

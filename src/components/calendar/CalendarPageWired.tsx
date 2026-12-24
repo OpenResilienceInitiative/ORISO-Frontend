@@ -1101,24 +1101,21 @@ const ScopedCalendar = ({
 					start: slot.startTime,
 					end: slot.endTime
 				});
-			else if (entry.sessionId !== undefined) {
+			else if (entry.sessionId !== undefined)
 				await apiMoveSessionAppointment(
 					entry.sessionId,
 					entry.id,
 					slot
 				);
-				await notice(
-					'moved',
-					entry.sessionId,
-					start,
-					end,
-					entry,
-					entry.id
-				);
-			}
 		} finally {
+			// Once, saved or not: the notice below can wait 20 s for chat
+			// (FE#2376) and must not hold the stored state back.
 			afterChange();
 		}
+		// Not awaited: the move is done once it is stored, and the notice
+		// reports its own failure.
+		if (entry.type !== 'blocker' && entry.sessionId !== undefined)
+			void notice('moved', entry.sessionId, start, end, entry, entry.id);
 	};
 
 	/**
@@ -1155,18 +1152,12 @@ const ScopedCalendar = ({
 		setNearby(edited);
 		try {
 			await apiMoveSessionAppointment(entry.sessionId, entry.id, slot);
-			if (timeChanged)
-				await notice(
-					'moved',
-					entry.sessionId,
-					start,
-					end,
-					entry,
-					entry.id
-				);
 		} finally {
+			// As for a drag: reload before the notice, which may wait for chat.
 			afterChange();
 		}
+		if (timeChanged)
+			void notice('moved', entry.sessionId, start, end, entry, entry.id);
 	};
 
 	const cancel = async (entry: CalendarEntry) => {
