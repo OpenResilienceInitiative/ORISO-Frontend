@@ -288,8 +288,11 @@ describe('AdditionalAgencySelection', () => {
 			rerender(selection(SOCIAL_COUNSELLING_TOPIC, onAgencyChange));
 			await findByTestId('agency-2');
 
-			expect(onAgencyChange).toHaveBeenLastCalledWith(
-				expect.objectContaining({ id: 1 })
+			// The list is on screen one effect before the choice is reported.
+			await waitFor(() =>
+				expect(onAgencyChange).toHaveBeenLastCalledWith(
+					expect.objectContaining({ id: 1 })
+				)
 			);
 		});
 
