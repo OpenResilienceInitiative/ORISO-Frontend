@@ -8595,8 +8595,6 @@
 			"createFailed": "The link could not be created. Please try again.",
 			"name": "Name (optional)",
 			"nameHint": "E.g. \"Appointment Ms M.\" – helps you find the link in your overview.",
-			"scheduledAt": "Date and time (optional)",
-			"scheduledAtHint": "For orientation only – the link also works before and after.",
 			"scheduledAtIncomplete": "Please enter the full date and time, or clear the field."
 		},
 		"medium": {
@@ -8651,8 +8649,11 @@
 			"topic": "Topic",
 			"mediumFixed": "The type of contact cannot be changed",
 			"failed": "The change could not be saved. Please try again.",
-			"scheduledAt": "Date and time",
-			"clearScheduledAt": "Remove"
+			"scheduledAt": "Appointment: date and time",
+			"clearScheduledAt": "Remove",
+			"scheduledNote": "Noted date: {{date}}",
+			"validUntil": "The link stays valid until {{validity}} after the appointment.",
+			"validUntilEnd": "The link stays valid until the appointment ends."
 		},
 		"staffJoin": {
 			"kicker": "Direct invitation",

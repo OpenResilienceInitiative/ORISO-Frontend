@@ -8670,8 +8670,6 @@
 			"createFailed": "Le lien n'a pas pu être créé. Veuillez réessayer.",
 			"name": "Nom (facultatif)",
 			"nameHint": "Par ex. « Rendez-vous Mme M. » – pour retrouver le lien dans votre aperçu.",
-			"scheduledAt": "Date et heure (facultatif)",
-			"scheduledAtHint": "À titre indicatif – le lien fonctionne aussi avant et après.",
 			"scheduledAtIncomplete": "Veuillez saisir la date et l’heure complètes, ou vider le champ."
 		},
 		"medium": {
@@ -8726,8 +8724,11 @@
 			"topic": "Thème",
 			"mediumFixed": "Le type de contact ne peut pas être modifié",
 			"failed": "La modification n’a pas pu être enregistrée. Veuillez réessayer.",
-			"scheduledAt": "Date et heure",
-			"clearScheduledAt": "Supprimer"
+			"scheduledAt": "Rendez-vous : date et heure",
+			"clearScheduledAt": "Supprimer",
+			"scheduledNote": "Date notée : {{date}}",
+			"validUntil": "Le lien reste valable jusqu’à {{validity}} après le rendez-vous.",
+			"validUntilEnd": "Le lien reste valable jusqu’à la fin du rendez-vous."
 		},
 		"staffJoin": {
 			"kicker": "Invitation directe",

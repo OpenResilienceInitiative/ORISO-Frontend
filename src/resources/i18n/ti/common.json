@@ -8637,8 +8637,6 @@
 			"createFailed": "እቲ ሊንክ ክፍጠር ኣይከኣለን። በጃኻ እንደገና ፈትን።",
 			"name": "ስም (ኣማራጺ)",
 			"nameHint": "ንኣብነት «ቆጸራ ወ/ሮ ም.» – ነቲ ሊንክ ኣብ ሓፈሻዊ ትርኢትኩም ንኽትረኽብዎ።",
-			"scheduledAt": "ዕለትን ሰዓትን (ኣማራጺ)",
-			"scheduledAtHint": "ንምምልካት ጥራይ – እቲ ሊንክ ቅድሚኡን ድሕሪኡን ይሰርሕ።",
 			"scheduledAtIncomplete": "በጃኹም ዕለትን ሰዓትን ምሉእ ኣእትዉ ወይ ነቲ ቦታ ኣጽርይዎ።"
 		},
 		"medium": {
@@ -8693,8 +8691,11 @@
 			"topic": "ኣርእስቲ",
 			"mediumFixed": "ዓይነት ርክብ ክቕየር ኣይክእልን",
 			"failed": "እቲ ለውጢ ክዕቀብ ኣይከኣለን። በጃኹም እንደገና ፈትኑ።",
-			"scheduledAt": "ዕለትን ሰዓትን",
-			"clearScheduledAt": "ኣልግስ"
+			"scheduledAt": "ቆጸራ: ዕለትን ሰዓትን",
+			"clearScheduledAt": "ኣልግስ",
+			"scheduledNote": "ዝተመዝገበ ዕለት: {{date}}",
+			"validUntil": "እቲ ሊንክ ድሕሪ ቆጸራ ክሳብ {{validity}} ይሰርሕ።",
+			"validUntilEnd": "እቲ ሊንክ ክሳብ መወዳእታ ቆጸራ ይሰርሕ።"
 		},
 		"staffJoin": {
 			"kicker": "ቀጥታ ዕድመ",

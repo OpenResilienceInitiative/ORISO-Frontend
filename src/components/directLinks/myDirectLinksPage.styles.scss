@@ -146,9 +146,20 @@
 	}
 
 	&__scheduledRow {
-		align-items: flex-start;
+		align-items: center;
 		display: flex;
 		gap: 8px;
+	}
+
+	&__validity,
+	&__note {
+		color: var(--m3-on-surface-variant, #444748);
+		font-size: 14px;
+		margin: 0;
+	}
+
+	&__note {
+		flex: 1;
 	}
 
 	&__clear {
@@ -162,7 +173,6 @@
 		font-size: 14px;
 		font-weight: 500;
 		min-height: 40px;
-		margin-top: 8px;
 		padding: 0 12px;
 
 		&:hover,
