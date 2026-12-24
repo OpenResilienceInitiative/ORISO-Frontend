@@ -228,6 +228,7 @@ export class MatrixClientService {
 	private staleDeviceRecovery: Promise<void> | null = null;
 	private staleDeviceRecoveryVersion = 0;
 	private syncState: string | null = null;
+	private firstSyncDone = false;
 	private initializedServicesClient: MatrixClient | null = null;
 	private readonly deviceListRefreshes = new WeakMap<
 		MatrixClient,
@@ -342,6 +343,7 @@ export class MatrixClientService {
 				if (!isCurrent()) return;
 
 				if (state === 'PREPARED') {
+					this.firstSyncDone = true;
 					this.initializeDependentServices(client);
 				}
 
@@ -379,6 +381,11 @@ export class MatrixClientService {
 
 	public isReady(): boolean {
 		return isPreparedSyncState(this.syncState);
+	}
+
+	/** True from this client's first sync on, also while it later reconnects. */
+	public hasSynced(): boolean {
+		return this.firstSyncDone;
 	}
 
 	/** Monotonic signal incremented only after stale-device recovery completes. */
@@ -1328,6 +1335,7 @@ export class MatrixClientService {
 	private teardownClient(): void {
 		const client = this.client;
 		this.client = null;
+		this.firstSyncDone = false;
 		this.loginData = null;
 		this.syncState = null;
 		this.initializedServicesClient = null;

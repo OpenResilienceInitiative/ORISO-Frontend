@@ -1,4 +1,5 @@
 import { superviseMatrixBootstrap } from '../../services/matrixBootstrapSupervisor';
+import { setMatrixStartFailed } from '../../services/matrixClientRegistry';
 import { clearLoginRecoveryPassword } from '../../services/loginRecoveryHandoff';
 import { RecoveryKeySaveReminder } from '../E2EEncryptionSupportBanner/RecoveryKeySaveReminder';
 import * as React from 'react';
@@ -318,6 +319,7 @@ export const AuthenticatedApp = ({
 							const controller = new AbortController();
 							const subject = getCurrentAuthSubject();
 							matrixBootstrap.current = { controller, subject };
+							setMatrixStartFailed(false);
 							const isCurrent = () =>
 								mounted.current &&
 								!controller.signal.aborted &&
@@ -331,7 +333,10 @@ export const AuthenticatedApp = ({
 								const loginData = await getMatrixAccessToken();
 								if (!isActive()) return;
 								persistMatrixLoginData(loginData);
-								if (!loginData.homeserverUrl) return;
+								if (!loginData.homeserverUrl) {
+									setMatrixStartFailed(true);
+									return;
+								}
 								const { MatrixClientService } = await import(
 									'../../services/matrixClientService'
 								);
@@ -393,6 +398,7 @@ export const AuthenticatedApp = ({
 							const reportMatrixFailure = (error: unknown) => {
 								if (isCurrent()) {
 									clearLoginRecoveryPassword();
+									setMatrixStartFailed(true);
 									console.error(
 										'Matrix bootstrap failed; continuing with non-chat features',
 										error
