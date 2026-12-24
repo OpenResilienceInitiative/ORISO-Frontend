@@ -7798,7 +7798,14 @@
 		"thursday": "Thursday",
 		"friday": "Friday",
 		"saturday": "Saturday",
-		"sunday": "Sunday"
+		"sunday": "Sunday",
+		"mondayShort": "Mon",
+		"tuesdayShort": "Tue",
+		"wednesdayShort": "Wed",
+		"thursdayShort": "Thu",
+		"fridayShort": "Fri",
+		"saturdayShort": "Sat",
+		"sundayShort": "Sun"
 	},
 	"editor": {
 		"anchor": {
