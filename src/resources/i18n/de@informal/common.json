@@ -3550,6 +3550,9 @@
 			"finishFailed": "Der Live-Chat konnte nicht beendet werden. Bitte versuche es erneut."
 		},
 		"ended": {
+			"keepByCounsellor": "Die Beratungsperson hat den Chat beendet. Du kannst hier nichts mehr schreiben.",
+			"keepDescription": "Der Chat ist beendet. Du kannst hier nichts mehr schreiben.",
+			"keepNotice": "Der Chat wird spätestens nach 48 Stunden automatisch gelöscht. Wenn du weiter beraten werden möchtest, kannst du mit deinem Benutzernamen ein Konto anlegen, zum Beispiel für eine andere Beratungsstelle.",
 			"byCounsellor": "Die beratende Person hat den Chat beendet. Dein Konto ist damit gelöscht.",
 			"description": "Der Chat ist beendet. Dein Konto ist damit gelöscht.",
 			"deletionNotice": "Es wird nach 48 Stunden endgültig entfernt. Das Gespräch ist bei der beratenden Person archiviert. Du kannst dich jetzt nur noch abmelden.",

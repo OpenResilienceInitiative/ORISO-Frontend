@@ -55,7 +55,8 @@ export interface LiveChatWaitingRoomProps {
 	/** The way out: finish the enquiry and delete the access. */
 	onLeave: () => Promise<void> | void;
 	/** Written alternative — the registration. */
-	onMailCounselling: () => void;
+	/** Absent where writing instead is not offered (FE#2798). */
+	onMailCounselling?: () => void;
 	busy?: boolean;
 	startFailed?: boolean;
 	leaveFailed?: boolean;
@@ -294,7 +295,7 @@ export const LiveChatWaitingRoom = ({
 					) : undefined
 				}
 				aside={
-					!accepted && !companionOpen ? (
+					onMailCounselling && !accepted && !companionOpen ? (
 						<ButtonBase
 							onClick={onMailCounselling}
 							sx={{

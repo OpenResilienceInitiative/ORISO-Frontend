@@ -8027,6 +8027,7 @@
 				"startFailed": "Görüşme başlatılamadı."
 			},
 			"closed": {
+				"textNoMail": "Şu anda canlı sohbette kimse yok. Lütfen çalışma saatlerinde tekrar gelin.",
 				"headline": "Canlı sohbet şu anda kapalı.",
 				"hoursLabel": "Çalışma saatleri",
 				"text": "Şu anda canlı sohbette kimse yok. Bize yazın — iki iş günü içinde yanıtlıyoruz.",
@@ -8062,6 +8063,10 @@
 			}
 		},
 		"ended": {
+			"continue": "Kullanıcı adımla devam et",
+			"keepByCounsellor": "Danışman sohbeti sonlandırdı. Buraya artık yazamazsınız.",
+			"keepDescription": "Sohbet sona erdi. Buraya artık yazamazsınız.",
+			"keepNotice": "Sohbet en geç 48 saat sonra otomatik olarak silinecek. Danışmanlık almaya devam etmek isterseniz kullanıcı adınızla bir hesap oluşturabilirsiniz, örneğin başka bir danışma merkezi için.",
 			"title": "Bu sohbet sona erdi",
 			"byCounsellor": "Danışman sohbeti sonlandırdı. Hesabınız da bununla silindi.",
 			"description": "Sohbet sona erdi. Hesabınız da bununla silindi.",

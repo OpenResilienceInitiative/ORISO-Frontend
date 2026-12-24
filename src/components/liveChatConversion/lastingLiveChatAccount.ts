@@ -28,34 +28,78 @@ export const isLastingConversionState = (state: ConversionState): boolean =>
  */
 export const fetchIsLastingLiveChatAccount = async (
 	expectedUserId?: string
-): Promise<boolean | null> => {
+): Promise<boolean | null> =>
+	(await fetchLiveChatAccount(expectedUserId)).lasting;
+
+export interface LiveChatAccount {
+	/** `null` while unknown: loading, the request failed, or another user. */
+	lasting: boolean | null;
+	/**
+	 * FE#2798: the server offers "keep my account" for this guest. It says no
+	 * when the tenant switched the conversion off, so this is the one gate for
+	 * every way into `/live-chat/convert`.
+	 */
+	conversionOffered: boolean;
+	/**
+	 * Whether `/live-chat/convert` has something to do: keep the account where
+	 * offered, or write a request with an account that was already kept.
+	 */
+	conversionPageUseful: boolean;
+	/** The request is over, with or without an answer. */
+	answered: boolean;
+}
+
+const OFFERED_STATES: ReadonlySet<ConversionState> = new Set<ConversionState>([
+	'ELIGIBLE',
+	'ANONYMOUS_FINISHED',
+	'PROMOTION_PENDING'
+]);
+
+const UNKNOWN: LiveChatAccount = {
+	lasting: null,
+	conversionOffered: false,
+	conversionPageUseful: false,
+	answered: false
+};
+
+const fetchLiveChatAccount = async (
+	expectedUserId?: string
+): Promise<LiveChatAccount> => {
 	try {
 		const status = await getConversionStatus();
-		if (expectedUserId && status.userId !== expectedUserId) return null;
-		return isLastingConversionState(status.state);
+		if (expectedUserId && status.userId !== expectedUserId)
+			return { ...UNKNOWN, answered: true };
+		const lasting = isLastingConversionState(status.state);
+		const conversionOffered = OFFERED_STATES.has(status.state);
+		return {
+			lasting,
+			conversionOffered,
+			conversionPageUseful: conversionOffered || lasting,
+			answered: true
+		};
 	} catch {
-		return null;
+		return { ...UNKNOWN, answered: true };
 	}
 };
 
 /**
- * The server's answer for the signed-in user while `enabled`; `null` while it
- * is unknown. An answer for a previous user is never returned.
+ * The server's answer for the signed-in user while `enabled`. An answer for a
+ * previous user is never returned.
  */
-export const useLastingLiveChatAccount = (
+export const useLiveChatAccount = (
 	enabled: boolean,
 	userId: string | undefined
-): boolean | null => {
+): LiveChatAccount => {
 	const [answer, setAnswer] = useState<{
 		userId: string;
-		lasting: boolean | null;
+		account: LiveChatAccount;
 	} | null>(null);
 
 	useEffect(() => {
 		if (!enabled || !userId) return;
 		let active = true;
-		void fetchIsLastingLiveChatAccount(userId).then((lasting) => {
-			if (active) setAnswer({ userId, lasting });
+		void fetchLiveChatAccount(userId).then((account) => {
+			if (active) setAnswer({ userId, account });
 		});
 		return () => {
 			active = false;
@@ -63,6 +107,6 @@ export const useLastingLiveChatAccount = (
 	}, [enabled, userId]);
 
 	return enabled && userId && answer?.userId === userId
-		? answer.lasting
-		: null;
+		? answer.account
+		: UNKNOWN;
 };

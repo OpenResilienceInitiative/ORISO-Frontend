@@ -42,6 +42,7 @@ const SESSION_ID = 4711;
 const ROOM_ID = '!live-chat:matrix.example.org';
 const conversionFlow = vi.hoisted(() => ({
 	enabled: false,
+	state: 'PROMOTION_PENDING',
 	submit: vi.fn(),
 	client: { getUserId: () => '@anon_7:matrix.example.org' }
 }));
@@ -49,7 +50,7 @@ vi.mock('../liveChatConversion/liveChatConversionApi', () => ({
 	getConversionStatus: async () => ({
 		userId: 'asker-1',
 		username: 'anon_7',
-		state: 'PROMOTION_PENDING',
+		state: conversionFlow.state,
 		intentId: 'original-intent',
 		finishedOrigin: true
 	}),
@@ -350,6 +351,7 @@ describe('SessionItemComponent — the "live chat is closed" dialog (#1270)', ()
 	beforeEach(() => {
 		vi.useFakeTimers();
 		conversionFlow.enabled = false;
+		conversionFlow.state = 'PROMOTION_PENDING';
 		localStorage.setItem('matrix_session_subject', 'asker-1');
 		sessionStorage.clear();
 		sessionStorage.setItem(`anonymous-inquiry-consent-${SESSION_ID}`, '1');
@@ -363,17 +365,51 @@ describe('SessionItemComponent — the "live chat is closed" dialog (#1270)', ()
 	});
 
 	/* The endpoint reports its own failed availability lookup as zero. */
-	it('leaves the guest of a finished Live Chat only signing out', async () => {
+	/* FE#2798: the server answers NOT_ELIGIBLE where keeping the account is
+	   switched off. */
+	it('leaves the guest only signing out where keeping is not offered', async () => {
+		conversionFlow.state = 'NOT_ELIGIBLE';
 		renderSession(3);
 		await tick(0);
-		// 3 Dec 2026: the guest's account went with the chat; the hard
-		// dialog says so and offers nothing but signing out.
 		expect(
 			screen.getByRole('button', { name: 'liveChat.ended.logout' })
 		).toBeTruthy();
 		expect(
 			screen.queryByRole('button', { name: 'liveChat.ended.continue' })
 		).toBeNull();
+	});
+
+	it('retries the same pending intent from the signed-in finished conversation', async () => {
+		conversionFlow.enabled = true;
+		conversionFlow.submit.mockResolvedValue('anon_7');
+		renderSession(3);
+		await tick(0);
+		fireEvent.click(
+			screen.getByRole('button', { name: 'liveChat.ended.continue' })
+		);
+		await tick(0);
+		fireEvent.click(
+			screen.getByRole('button', { name: 'Prepare recovery key' })
+		);
+		await tick(0);
+		fireEvent.click(
+			screen.getByRole('button', { name: 'Confirm saved key' })
+		);
+		fireEvent.change(screen.getByLabelText('Password'), {
+			target: { value: 'chosen-password-123' }
+		});
+		fireEvent.change(screen.getByLabelText('Repeat password'), {
+			target: { value: 'chosen-password-123' }
+		});
+		fireEvent.click(
+			screen.getByRole('button', { name: 'Create my account' })
+		);
+		await tick(0);
+		expect(conversionFlow.submit).toHaveBeenCalledWith(
+			'asker-1',
+			'original-intent',
+			'chosen-password-123'
+		);
 	});
 
 	it('does not open on a single zero poll', async () => {

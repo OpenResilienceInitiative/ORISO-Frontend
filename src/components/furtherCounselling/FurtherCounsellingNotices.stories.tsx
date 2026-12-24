@@ -17,6 +17,8 @@ import {
 } from './furtherCounsellingNotices';
 import { markRequestedFromCard } from './furtherCounsellingCardState';
 import '../message/message.styles.scss';
+import { UserDataContext } from '../../globalState';
+import { withAnsweredRequests } from '../../../.storybook/withAnsweredRequests';
 
 const topics = [
 	{ id: 7, name: 'Schulden', slug: 'debt' },
@@ -89,6 +91,34 @@ const clearRequested = (messageId: string) => {
 	}
 };
 
+/** The server offers this guest to keep the account (FE#2798). */
+const keepingOffered = (Story: React.ComponentType) => (
+	<UserDataContext.Provider
+		value={
+			{
+				userData: { userId: 'story-guest' },
+				setUserData: () => undefined
+			} as any
+		}
+	>
+		{withAnsweredRequests('GET', () =>
+			Promise.resolve(
+				new Response(
+					JSON.stringify({
+						userId: 'story-guest',
+						username: 'anon_7',
+						state: 'ELIGIBLE'
+					}),
+					{
+						status: 200,
+						headers: { 'Content-Type': 'application/json' }
+					}
+				)
+			)
+		)(Story)}
+	</UserDataContext.Provider>
+);
+
 const meta = {
 	title: 'Chat/System messages/Further counselling',
 	component: NoticeInStream,
@@ -155,6 +185,7 @@ export const AskerPhone390: Story = {
 };
 
 export const AnonymousLiveChatPerson: Story = {
+	decorators: [keepingOffered],
 	name: 'Live chat — anonymous person (account first)',
 	args: {
 		viewerIsAnonymous: true,
@@ -164,13 +195,16 @@ export const AnonymousLiveChatPerson: Story = {
 		const canvas = within(canvasElement);
 		await expect(canvas.getByText(NOTE)).toBeVisible();
 		await expect(
-			canvas.getByText(/zuerst ein Konto an|first create an account/)
+			await canvas.findByText(
+				/zuerst ein Konto an|first create an account/
+			)
 		).toBeVisible();
 		await expect(findButton(canvasElement)).toBeEnabled();
 	}
 };
 
 export const AnonymousLiveChatPersonPhone390: Story = {
+	decorators: [keepingOffered],
 	tags: ['device-regression'],
 	name: 'Live chat — anonymous person, phone 390',
 	globals: phone390Globals,
