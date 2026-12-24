@@ -2941,7 +2941,6 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 				? messages.map((message) => message._id)
 				: null,
 			hasSupervisionSideRoom,
-			hasSupervisionHistory,
 			hasTeamSideRoom,
 			teamDiscussionResolved: props.teamDiscussionResolved,
 			// A switched-off (CLOSED) team chat never opens by itself.
@@ -2972,7 +2971,6 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 		routeChannel,
 		isSupervisionPanelViewer,
 		hasSupervisionSideRoom,
-		hasSupervisionHistory,
 		hasTeamSideRoom,
 		props.teamDiscussionResolved,
 		props.teamDiscussionStatus,
@@ -3450,8 +3448,21 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 	const supervisionHistoryAuthors = useMemo(
 		() =>
 			Array.from(
-				new Set(supervisionHistory.messages.map(({ userId }) => userId))
-			).filter((userId) => userId && !isMyMessageMatrix(userId)),
+				new Set(
+					supervisionHistory.messages.flatMap(
+						({ userId, callLifecycle: call }) => [
+							userId,
+							call?.actorUserId,
+							...(call?.participants ?? []).map(
+								(participant) => participant.userId
+							)
+						]
+					)
+				)
+			).filter(
+				(userId): userId is string =>
+					Boolean(userId) && !isMyMessageMatrix(userId)
+			),
 		[supervisionHistory.messages, isMyMessageMatrix]
 	);
 	const supervisionHistoryPeople = useSupervisionPeople({

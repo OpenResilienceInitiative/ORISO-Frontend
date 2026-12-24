@@ -173,6 +173,21 @@ describe('useSupervisionHistory (FE#2974)', () => {
 		expect(ids(result.current)).toEqual(['o1', 'n1', 'n2']);
 	});
 
+	it('says so when a later lookup fails, and keeps what was found', async () => {
+		const { result, rerender } = renderHook(
+			({ revision }) =>
+				useSupervisionHistory({ sessionId: 7, open: true, revision }),
+			{ initialProps: { revision: 1 } }
+		);
+		await waitFor(() => expect(result.current.available).toBe(true));
+		apiGetSupervisionHistory.mockRejectedValueOnce(new Error('CATCH_ALL'));
+
+		rerender({ revision: 2 });
+
+		await waitFor(() => expect(result.current.failed).toBe(true));
+		expect(ids(result.current)).toEqual(['o1', 'n1', 'n2']);
+	});
+
 	it('loads the missing older messages on a retry', async () => {
 		matrix.older = { [OLD]: [['o0']] };
 		matrix.fail = true;

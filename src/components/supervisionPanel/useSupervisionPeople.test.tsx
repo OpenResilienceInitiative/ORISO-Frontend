@@ -5,6 +5,8 @@ import { useSupervisionPeople } from './useSupervisionPeople';
 
 const MONA = '@mona.simpson_at_trail.ist:example.org';
 const GONE = '@gone_at_trail.ist:example.org';
+const BLANK = '@blank_at_trail.ist:example.org';
+const LOGIN = '@login_at_trail.ist:example.org';
 const BART = '@bart_at_trail.ist:example.org';
 
 vi.mock('react-i18next', () => {
@@ -20,13 +22,29 @@ vi.mock('../../api/apiGetAgencyConsultantList', () => ({
 			lastName: 'Simpson',
 			displayName: '',
 			username: 'mona.simpson@trail.ist'
+		},
+		{
+			consultantId: 'blank',
+			matrixUserId: '@blank_at_trail.ist:example.org',
+			firstName: '',
+			lastName: ' ',
+			displayName: '',
+			username: 'blank'
+		},
+		{
+			consultantId: 'login',
+			matrixUserId: '@login_at_trail.ist:example.org',
+			firstName: '',
+			lastName: '',
+			displayName: 'login-name',
+			username: 'login-name'
 		}
 	])
 }));
 
 afterEach(cleanup);
 
-const formerAuthors = [MONA, GONE, BART];
+const formerAuthors = [MONA, GONE, BLANK, LOGIN, BART];
 const supervisors: [] = [];
 const consultant = {
 	id: 'bart',
@@ -34,7 +52,7 @@ const consultant = {
 	internalName: 'Bart Simpson'
 };
 
-it('names former supervisors from the roster and a deleted one by role only', async () => {
+it('names former supervisors from the roster, and by role without a name there', async () => {
 	const { result } = renderHook(() =>
 		useSupervisionPeople({
 			enabled: true,
@@ -48,8 +66,10 @@ it('names former supervisors from the roster and a deleted one by role only', as
 	await waitFor(() =>
 		expect(result.current.get(MONA)?.name).toBe('Mona Simpson')
 	);
-	expect(result.current.get(GONE)?.name).toBe(
-		'groupChat.info.subscribers.role.supervisor'
+	[GONE, BLANK, LOGIN].forEach((userId) =>
+		expect(result.current.get(userId)?.name).toBe(
+			'groupChat.info.subscribers.role.supervisor'
+		)
 	);
 	expect(result.current.get(BART)).toMatchObject({
 		name: 'Bart Simpson',

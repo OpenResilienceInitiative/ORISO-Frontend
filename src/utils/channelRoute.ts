@@ -294,8 +294,6 @@ export interface AutoOpenInput {
 	/** Root ids of the loaded history; `null` while the timeline is not there yet. */
 	loadedRootIds: string[] | null;
 	hasSupervisionSideRoom: boolean;
-	/** An ended supervision can be read. Reopens when remembered, never by itself. */
-	hasSupervisionHistory?: boolean;
 	/**
 	 * The Teamberatung room of this session exists AND the viewer may see it
 	 * (`apiGetTeamDiscussion` answered with a `matrixRoomId`). Optional so
@@ -340,7 +338,6 @@ export const decideAutoOpen = ({
 	remembered,
 	loadedRootIds,
 	hasSupervisionSideRoom,
-	hasSupervisionHistory = false,
 	hasTeamSideRoom = false,
 	teamDiscussionResolved = false,
 	canStartTeamDiscussion = false,
@@ -352,7 +349,8 @@ export const decideAutoOpen = ({
 	if (alreadySettled) {
 		return KEEP_WAITING;
 	}
-	if (remembered === null) {
+	// An ended supervision (FE#2974) never opens by itself, also not again.
+	if (remembered === null || remembered?.kind === 'supervision-history') {
 		return { settle: true, open: null };
 	}
 	if (remembered?.kind === 'thread') {
@@ -371,9 +369,7 @@ export const decideAutoOpen = ({
 	const exists =
 		wanted.kind === 'team'
 			? hasTeamSideRoom || canStartTeamDiscussion
-			: wanted.kind === 'supervision-history'
-				? hasSupervisionHistory
-				: hasSupervisionSideRoom;
+			: hasSupervisionSideRoom;
 	if (!exists) {
 		if (wanted.kind === 'team' && teamDiscussionResolved) {
 			return { settle: true, open: null };

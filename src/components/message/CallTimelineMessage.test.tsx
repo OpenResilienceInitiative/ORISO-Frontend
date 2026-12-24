@@ -30,6 +30,7 @@ import {
 	ActiveSessionContext,
 	type ExtendedSessionInterface
 } from '../../globalState';
+import { SupervisionPeopleContext } from '../supervisionPanel/SupervisionPeopleContext';
 import { TopicsContext } from '../../globalState/provider/TopicsProvider';
 
 /** The running call a knock from the card records for a reload. */
@@ -96,6 +97,43 @@ it('renders the actual running call through the shared card with named participa
 	expect(screen.getByRole('img', { name: 'Alex Test' })).toBeTruthy();
 	expect(screen.getByRole('img', { name: 'Sam Test' })).toBeTruthy();
 	expect(screen.getByText(/participants\.attended.*2/)).toBeTruthy();
+});
+
+it('names the people of a supervision side room as its messages do', () => {
+	const mona = '@mona_at_trail.ist:example';
+	const call: CallLifecycleMessage = {
+		callId: 'side-room-call',
+		roomRef: '!side:example',
+		callRoomId: '!media:example',
+		callType: 'video',
+		state: 'running',
+		startedAt: '2026-12-01T09:00:00Z',
+		actorUserId: mona,
+		participants: [{ userId: mona, displayName: 'mona_at_trail.ist' }]
+	};
+	const view = render(
+		<SupervisionPeopleContext.Provider
+			value={
+				new Map([
+					[
+						mona,
+						{
+							matrixUserId: mona,
+							role: 'supervisor',
+							name: 'Mona Simpson',
+							choice: { kind: 'initials' }
+						}
+					]
+				])
+			}
+		>
+			<CallTimelineMessage call={call} />
+		</SupervisionPeopleContext.Provider>
+	);
+
+	expect(screen.getByText(/startedBy.*Mona Simpson/)).toBeTruthy();
+	expect(screen.getByRole('img', { name: 'Mona Simpson' })).toBeTruthy();
+	expect(view.container.innerHTML).not.toContain('mona_at');
 });
 
 it('labels the full attendance history after one participant leaves a running call', async () => {

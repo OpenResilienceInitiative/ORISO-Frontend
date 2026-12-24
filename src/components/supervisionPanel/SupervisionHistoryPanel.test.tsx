@@ -114,6 +114,35 @@ it('offers nothing to join on a call that never got its end', () => {
 	expect(card?.querySelector('button')).toBeNull();
 });
 
+it('names who called and who took part like the messages, never by login', () => {
+	const login = 'mona.simpson_at_trail.ist';
+	const { container } = renderPanel([
+		message({
+			_id: '$call',
+			callLifecycle: {
+				callId: 'ended',
+				roomRef: ROOM,
+				callRoomId: '!media:example.org',
+				callType: 'video',
+				state: 'ended',
+				startedAt: '2026-12-01T09:00:00Z',
+				actorUserId: MONA,
+				participants: [
+					{ userId: MONA, displayName: login },
+					{
+						userId: '@gone_at_trail.ist:example.org',
+						displayName: 'gone_at_trail.ist'
+					}
+				]
+			}
+		})
+	]);
+
+	expect(screen.getByRole('img', { name: 'Mona Simpson' })).toBeTruthy();
+	expect(container.innerHTML).not.toContain('mona.simpson');
+	expect(container.innerHTML).not.toContain('gone_at');
+});
+
 it('shows a former supervisor by name, not by login', () => {
 	renderPanel([message({ _id: '$1', message: 'Keep it short.' })]);
 

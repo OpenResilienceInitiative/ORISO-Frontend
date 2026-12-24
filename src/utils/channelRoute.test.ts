@@ -711,23 +711,19 @@ describe('the read-only ended supervisions (FE#2974)', () => {
 		expect(
 			decideAutoOpen({
 				...entry,
-				remembered: undefined,
-				hasSupervisionHistory: true
+				remembered: undefined
 			}).open
 		).toBeNull();
 	});
 
-	it('reopens when it was open last, once it is there', () => {
-		expect(
-			decideAutoOpen({ ...entry, remembered: history }).open
-		).toBeNull();
+	it('does not reopen on a later visit, even when it was open last', () => {
 		expect(
 			decideAutoOpen({
 				...entry,
 				remembered: history,
-				hasSupervisionHistory: true
+				hasSupervisionSideRoom: true
 			})
-		).toEqual({ settle: true, open: history });
+		).toEqual({ settle: true, open: null });
 	});
 });
 

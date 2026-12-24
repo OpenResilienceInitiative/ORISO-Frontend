@@ -40,9 +40,9 @@ export interface UseSupervisionPeopleInput {
 	} | null;
 	self?: { userId?: string | null; identity?: AvatarIdentity | null };
 	/**
-	 * Matrix ids of everyone who wrote in the ended supervisions (FE#2974).
-	 * Whoever is neither on the case nor on the roster any more, e.g. a deleted
-	 * colleague, is shown by role: never by their login name.
+	 * Matrix ids of everyone who wrote or called in the ended supervisions
+	 * (FE#2974). Whoever is not on the case any more shows by the roster's
+	 * name; without one, e.g. a deleted colleague, by role: never by login.
 	 */
 	formerAuthors?: readonly string[];
 }
@@ -128,7 +128,7 @@ export const useSupervisionPeople = ({
 				matrixUserId,
 				role: 'supervisor',
 				consultantId: entry?.consultantId,
-				internalName: entry ? entry.displayName : formerSupervisor,
+				fallbackName: formerSupervisor,
 				identity: identityOf(entry?.consultantId)
 			});
 		});

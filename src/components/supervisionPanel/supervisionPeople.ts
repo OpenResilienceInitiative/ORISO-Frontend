@@ -14,7 +14,8 @@
  *      from the agency roster — the one the "Manage people" dialog already
  *      shows the same counsellors and supervisors — marked with the login's
  *      domain when two roster entries carry that name,
- *   3. otherwise the decoded login; never an `enc.` user name.
+ *   3. otherwise the decoded login; never an `enc.` user name. Somebody who
+ *      is no longer on the case shows by role instead (`fallbackName`).
  *
  * Avatar rule: the counsellor rule of the chat (`counsellorChoiceOf`) — the
  * chosen motif, otherwise initials. Pure: no React, no DOM.
@@ -40,10 +41,13 @@ export interface SupervisionPersonSource {
 	internalName?: string | null;
 	/** Chosen avatar, when known (session DTO, own user data). */
 	identity?: AvatarIdentity | null;
+	/** Shown instead of the login when there is no readable name. */
+	fallbackName?: string;
 }
 
 export interface SupervisionRosterEntry {
 	consultantId: string;
+	username?: string | null;
 	firstName?: string | null;
 	lastName?: string | null;
 	displayName?: string | null;
@@ -79,7 +83,7 @@ const domainOf = (matrixUserId: string) => {
 };
 
 /** A name that is only the account's login, encoded or not. */
-const isLoginName = (name: string, matrixUserId: string) => {
+export const isLoginName = (name: string, matrixUserId: string) => {
 	const lower = name.toLowerCase();
 	return (
 		lower.startsWith('enc.') ||
@@ -108,7 +112,11 @@ export const readableSupervisionName = ({
 			)
 		: undefined;
 	const rosterDisplay = clean(entry?.displayName);
-	if (rosterDisplay && !isLoginName(rosterDisplay, source.matrixUserId)) {
+	if (
+		rosterDisplay &&
+		rosterDisplay !== clean(entry?.username) &&
+		!isLoginName(rosterDisplay, source.matrixUserId)
+	) {
 		return rosterDisplay;
 	}
 	const fullName = fullNameOf(entry);
@@ -119,6 +127,7 @@ export const readableSupervisionName = ({
 		const domain = domainOf(source.matrixUserId);
 		return namesakes > 1 && domain ? `${fullName} (${domain})` : fullName;
 	}
+	if (source.fallbackName) return source.fallbackName;
 	const login = internal.startsWith('enc.')
 		? clean(decodeUsernameSafely(internal)).replace(/_at_/, '@')
 		: '';

@@ -34,7 +34,7 @@ export interface SupervisionHistoryInput {
 export interface SupervisionHistory {
 	/** The viewer can read an ended supervision here, or try again to find it. */
 	available: boolean;
-	/** The server could not say whether there is one. */
+	/** The last lookup failed; what was found before stays in `messages`. */
 	failed: boolean;
 	messages: MessageItem[];
 	/** Older messages could not be fetched; what is shown is incomplete. */
@@ -204,8 +204,7 @@ export const useSupervisionHistory = ({
 		() => rooms.flatMap((room) => room.messages),
 		[rooms]
 	);
-	const failed =
-		failedFor !== null && failedFor === sessionId && rooms.length === 0;
+	const failed = failedFor !== null && failedFor === sessionId;
 	return {
 		available: rooms.length > 0 || failed,
 		failed,
