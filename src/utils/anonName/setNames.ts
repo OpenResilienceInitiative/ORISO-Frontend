@@ -441,7 +441,6 @@ export const geometryPseudonym = (
 	};
 };
 
-/** A fresh geometry identity in the given language. */
 /**
  * Colour + shape pairs never rolled for an advice seeker, because they read
  * as a symbol: the yellow star and the pink and purple triangles of the
@@ -458,6 +457,7 @@ const DENIED_GEOMETRY_PAIRS: ReadonlySet<string> = new Set([
 	'blue+cross'
 ]);
 
+/** A fresh geometry identity in the given language, never a symbol pair. */
 export const generateGeometryPseudonym = (lang = 'de'): Pseudonym => {
 	for (;;) {
 		const colour = pick(GEOMETRY_COLOURS);
