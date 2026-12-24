@@ -21,7 +21,7 @@ import { MessageSendFailed } from '../message/MessageSendFailed';
 import { MissingKeyPlaceholder } from '../message/MissingKeyPlaceholder';
 import { groupMissingKeyMessages } from './missingKeyGroups';
 import { useTranslation } from 'react-i18next';
-import { parseMessagePrefixes } from '../message/messageConstants';
+import { announcesSupervision } from './announcesSupervision';
 import type { AggregatedReaction } from '../../utils/messageRelations';
 import { M3Checkbox } from '../M3Checkbox';
 import { isForwardableMessage } from '../messageForward/forwardableMessage';
@@ -98,23 +98,6 @@ export interface MessageTimelineProps {
 }
 
 const never = () => false;
-
-/**
- * #1315: whether a room's messages carry the "a supervisor reads along"
- * notice. An own message is never the platform's.
- */
-export const announcesSupervision = (
-	messages: ReadonlyArray<{ message?: string | null; userId: string }>,
-	isMyMessage: (userId: string) => boolean
-) =>
-	messages.some(
-		(message) =>
-			!isMyMessage(message.userId) &&
-			Boolean(
-				parseMessagePrefixes(message.message)
-					.systemNotificationSupervisionActive
-			)
-	);
 
 export const MessageTimeline = ({
 	messages,

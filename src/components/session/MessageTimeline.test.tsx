@@ -2,7 +2,8 @@
 import * as React from 'react';
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
-import { announcesSupervision, MessageTimeline } from './MessageTimeline';
+import { MessageTimeline } from './MessageTimeline';
+import { announcesSupervision } from './announcesSupervision';
 
 vi.mock('../message/MessageItemComponent', () => ({
 	MessageItemComponent: ({

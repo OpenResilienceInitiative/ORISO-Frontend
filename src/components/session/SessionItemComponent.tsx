@@ -67,7 +67,8 @@ import {
 } from '../../utils/matrixRoomUtils';
 import { getCurrentMatrixUserId } from '../../utils/matrixSession';
 import { MessageItem } from '../message/MessageItemComponent';
-import { MessageTimeline, announcesSupervision } from './MessageTimeline';
+import { MessageTimeline } from './MessageTimeline';
+import { announcesSupervision } from './announcesSupervision';
 import { newMessageAnnouncement } from './newMessageAnnouncement';
 import { newMessageSenderName } from './newMessageSenderName';
 import { viewerRecipientIds } from '../message/messageRecipients';
