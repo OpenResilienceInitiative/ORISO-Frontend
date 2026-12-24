@@ -2,8 +2,11 @@
  * The advice seeker's picture under the admin-chosen set (ORISO-Admin#1527,
  * slice 5, Frank 19 Dec 2026, "Variante 1").
  *
- * The User-ID stays animal + given name + number everywhere: only animals
- * have a word that leads to their drawing. Under the geometry or persons set
+ * Under the animal and persons sets the User-ID is animal + given name +
+ * number. Under the geometry set it is colour + shape + number (Frank,
+ * 23 Dec 2026: "wie Admin Vorschau", `anonName/setNames`): the name decides
+ * the colour and the shape, and only the drawing's variant is stored.
+ * Under the geometry or persons set
  * the picture is drawn from that set instead, and stored on the account
  * (`avatarId`) right after registration, because nothing in the name could
  * bring it back. Every surface already shows a stored pick before the animal
@@ -21,6 +24,15 @@ import {
 	type Pseudonym
 } from './pseudonymGenerator';
 import { animalFileOfAskerName, withAnimalOfName } from './askerName';
+import {
+	generateGeometryPseudonym,
+	generatePersonsPseudonym,
+	geometryAvatarColours,
+	personsOfAskerName,
+	geometryFilesOfFigure,
+	geometryOfAskerName,
+	figureStemOfFile
+} from './anonName/setNames';
 import { toRegistrationUsername } from '../components/registration/accountData/registrationUsername';
 import { avatarIdOfFile } from './avatarChoice';
 import {
@@ -47,18 +59,41 @@ const inSet = <T extends { avatar: Avatar }>(
 	};
 };
 
-/** A fresh identity for registration or a guest: animal User-ID, picture of the set. */
+/** Whether an identity is named colour + shape (the geometry set). */
+/**
+ * The set a name belongs to: colour + shape (geometry), colour + given name
+ * (persons) or animal + given name (animals).
+ */
+export const namingSetOf = (identity: Pseudonym): AskerAvatarSetId => {
+	if (!identity.usernameWords?.length) return 'animals';
+	return identity.name ? 'persons' : 'geometry';
+};
+
+const generateInSet = (set: 'geometry' | 'persons', lang: string): Pseudonym =>
+	set === 'geometry'
+		? generateGeometryPseudonym(lang)
+		: generatePersonsPseudonym(lang);
+
+/** A fresh identity for registration or a guest, named and drawn for the set. */
 export const newAskerIdentity = (
 	lang: string,
 	set: AskerAvatarSetId = activeAskerAvatarSet()
-): Pseudonym => inSet(generatePseudonym(lang), set);
+): Pseudonym =>
+	set === 'animals' ? generatePseudonym(lang) : generateInSet(set, lang);
 
 /** "New User-ID": a new name, and a new picture of the set with it. */
 export const nextAskerIdentity = (
 	current: Pseudonym | undefined,
 	lang: string,
 	set: AskerAvatarSetId = activeAskerAvatarSet()
-): Pseudonym => inSet(regeneratePseudonym(current, lang), set);
+): Pseudonym => {
+	if (set === 'animals')
+		return inSet(regeneratePseudonym(current, lang), set);
+	let next = generateInSet(set, lang);
+	for (let i = 0; i < 8 && next.displayName === current?.displayName; i++)
+		next = generateInSet(set, lang);
+	return next;
+};
 
 /**
  * A draft restored from before the admin switched the set: the same name,
@@ -66,13 +101,18 @@ export const nextAskerIdentity = (
  */
 export const askerIdentityInSet = (
 	identity: Pseudonym,
-	set: AskerAvatarSetId = activeAskerAvatarSet()
+	set: AskerAvatarSetId = activeAskerAvatarSet(),
+	lang = 'de'
 ): Pseudonym => {
-	if (
-		set !== 'animals' ||
-		avatarSetOfFile(identity.avatar.file) === 'animals'
-	)
-		return inSet(identity, set);
+	// A colour + shape or colour + given name is never taken back to an
+	// animal: every view draws it under any set, and sign-in or a remount
+	// drops the tenant for a moment, which reads as animals. Under geometry
+	// or persons any other name becomes one of that set.
+	const named = namingSetOf(identity);
+	if (set !== 'animals')
+		return named === set ? inSet(identity, set) : generateInSet(set, lang);
+	if (named !== 'animals') return identity;
+	if (avatarSetOfFile(identity.avatar.file) === 'animals') return identity;
 	// Back to animals: the picture is the animal the User-ID names again
 	// (ADR "One name for the advice seeker"), never a shape or a person.
 	const file =
@@ -83,27 +123,85 @@ export const askerIdentityInSet = (
 
 /**
  * "Avatar": under animals new colours for the animal the User-ID names (ADR
- * "One name for the advice seeker"); under any other set another picture of
- * that set, since the name does not decide it.
+ * "One name for the advice seeker"); under geometry another drawing of the
+ * same shape in the same colour, since the name decides both; under persons
+ * another person, since the name does not decide it.
  */
 export const nextAskerPicture = (
 	avatar: Avatar,
 	set: AskerAvatarSetId = activeAskerAvatarSet()
 ): Avatar => {
-	const recoloured = recolourAvatar(avatar);
-	if (set === 'animals') return recoloured;
-	const others = avatarFilesOfSet(set).filter((file) => file !== avatar.file);
-	return others.length
-		? { ...recoloured, file: randomOf(others) }
-		: recoloured;
+	const others = (files: readonly string[]) =>
+		files.filter((file) => file !== avatar.file);
+	// A shape: colour and shape are in the name, under any set; only the
+	// variant may change.
+	const stem = figureStemOfFile(avatar.file);
+	if (stem) {
+		const variants = others(geometryFilesOfFigure(stem));
+		return variants.length
+			? { ...avatar, file: randomOf(variants) }
+			: avatar;
+	}
+	// A person, or any picture under persons or geometry: the colour stays
+	// (it is in the name), the drawing comes from that set.
+	const pictureSet =
+		avatarSetOfFile(avatar.file) === 'persons' ? 'persons' : set;
+	if (pictureSet === 'animals') return recolourAvatar(avatar);
+	const pick = others(avatarFilesOfSet(pictureSet));
+	return pick.length ? { ...avatar, file: randomOf(pick) } : avatar;
 };
 
-/** A typed User-ID draws the animal it names, but only where the picture is the animal. */
+/**
+ * Whether "Avatar" can show another picture. Under geometry it changes only
+ * the variant, and some shapes (arch, heart, polygon, rectangle) have one
+ * drawing; there the button is not offered.
+ */
+export const askerPictureCanChange = (avatar: Avatar): boolean => {
+	const stem = figureStemOfFile(avatar.file);
+	return stem ? geometryFilesOfFigure(stem).length > 1 : true;
+};
+
+/**
+ * A typed User-ID draws what it names, so the preview matches every view
+ * after registration (`askerAvatarOf`): the animal under animals, and a
+ * colour + shape name its colour under every set and its shape wherever the
+ * name decides the picture (geometry, or animals when it names no animal).
+ * Under persons the stored person stays.
+ */
 export const withTypedAskerName = <T extends { avatar: Avatar }>(
 	identity: T,
 	typed: string,
 	set: AskerAvatarSetId = activeAskerAvatarSet()
-): T => (set === 'animals' ? withAnimalOfName(identity, typed) : identity);
+): T => {
+	const named = geometryOfAskerName(typed);
+	if (!named) {
+		if (set === 'animals') return withAnimalOfName(identity, typed);
+		const person =
+			set === 'persons' ? personsOfAskerName(typed) : undefined;
+		if (!person) return identity;
+		const colours = geometryAvatarColours(person.colour);
+		// The colour belongs to a person: an animal picture becomes one, so no
+		// later "Avatar" under a fallback can recolour it as an animal.
+		const file =
+			avatarSetOfFile(identity.avatar.file) === 'persons'
+				? identity.avatar.file
+				: randomOf(avatarFilesOfSet('persons'));
+		return colours.bg === identity.avatar.bg &&
+			file === identity.avatar.file
+			? identity
+			: { ...identity, avatar: { ...identity.avatar, file, ...colours } };
+	}
+	const colours = geometryAvatarColours(named.colour);
+	// Every view draws the shape the name says, so the preview does too.
+	const keepsFile =
+		figureStemOfFile(identity.avatar.file) === named.figure.stem;
+	const file = keepsFile
+		? identity.avatar.file
+		: geometryFilesOfFigure(named.figure.stem)[0];
+	if (file === identity.avatar.file && colours.bg === identity.avatar.bg)
+		return identity;
+	return { ...identity, avatar: { ...identity.avatar, file, ...colours } };
+};
 
 /**
  * The avatar id to store: a picture of the geometry or persons set, which

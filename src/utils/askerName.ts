@@ -15,8 +15,16 @@
  */
 import { askerNameOf } from './askerHandle';
 import { LANGUAGE_DATA } from './anonName/data';
+import { activeAskerAvatarSet, avatarFilesOfSet } from './avatarSets';
 import { type Avatar, generateAvatarForUser } from './pseudonymGenerator';
 import type { AvatarChoice } from './avatarChoice';
+import {
+	geometryAvatarColours,
+	figureStemOfFile,
+	geometryFilesOfFigure,
+	geometryOfAskerName,
+	personsOfAskerName
+} from './anonName/setNames';
 
 /* German spells its umlauts out when it cannot draw the dots: Löwe becomes
    loewe, not lowe (Frank, 2026-09-10). This map runs BEFORE the diacritic
@@ -105,18 +113,96 @@ export interface AskerAvatarSource {
 }
 
 /**
- * An advice seeker's avatar: the colours derived from `seed`, and the animal
- * of a profile pick, else the animal the username names, else (legacy names
- * without an animal) the one derived from `seed`.
+ * An advice seeker's avatar: the colours derived from `seed` (or, for a
+ * geometry name, the colour it names), and the picture of a profile pick,
+ * else the animal or shape the username names, else (legacy names without
+ * either) the one derived from `seed`.
  */
 export const askerAvatarOf = ({
 	seed,
 	username,
 	choice
 }: AskerAvatarSource): Avatar => {
-	const derived = generateAvatarForUser(seed);
 	const file =
-		(choice?.kind === 'animal' ? choice.file : undefined) ??
-		animalFileOfAskerName(username);
+		storedFileFor(username, choice) ??
+		animalFileOfAskerName(username) ??
+		geometryFileOfAskerName(username) ??
+		personsFileOfAskerName(username, seed);
+	const derived = {
+		...generateAvatarForUser(seed),
+		...namedColoursOfAskerName(username, file)
+	};
 	return file ? { ...derived, file } : derived;
+};
+
+/**
+ * The colours a geometry User-ID names ("blau_kreis_4821" → blue), so every
+ * view draws the circle on the colour the name says (ORISO-Admin#1527).
+ * Nothing for any other name: those keep the colours derived from the id.
+ */
+export const geometryColoursOfAskerName = (
+	raw?: string | null
+): Pick<Avatar, 'bg' | 'iconColor'> | undefined => {
+	const named = geometryOfAskerName(askerNameOf(raw));
+	return named ? geometryAvatarColours(named.colour) : undefined;
+};
+
+/**
+ * The stored pick, where it may decide the picture: for a colour + shape
+ * name only a drawing of that shape (the name decides the shape, the pick
+ * only the variant), so no view shows a square for "blau_kreis_4821".
+ */
+export const storedFileFor = (
+	username: string | null | undefined,
+	choice: AvatarChoice | null | undefined
+): string | undefined => {
+	if (choice?.kind !== 'animal') return undefined;
+	const named = geometryOfAskerName(askerNameOf(username));
+	if (!named) return choice.file;
+	// A picked animal stays: only a shape of another figure gives way to the
+	// one the name says (an older typed ID like `blue_star_1234`, #3104).
+	if (figureStemOfFile(choice.file) === undefined) return choice.file;
+	return figureStemOfFile(choice.file) === named.figure.stem
+		? choice.file
+		: undefined;
+};
+
+/**
+ * A person for a persons name ("blau_mika_4821") whose pick was never saved,
+ * under the persons set only: the same person for the same id everywhere.
+ * Under any other set a typed ID that merely looks like one keeps its animal.
+ */
+export const personsFileOfAskerName = (
+	raw: string | null | undefined,
+	seed: string
+): string | undefined => {
+	if (activeAskerAvatarSet() !== 'persons') return undefined;
+	if (!personsOfAskerName(askerNameOf(raw))) return undefined;
+	const people = avatarFilesOfSet('persons');
+	let hash = 0;
+	for (const char of seed) hash = (hash * 31 + char.charCodeAt(0)) >>> 0;
+	return people[hash % people.length];
+};
+
+/**
+ * The colours a set name says: colour + shape for any picture, colour +
+ * given name ("blau_mika_4821") only on a person, so an animal or a typed
+ * name that happens to start with a colour word keeps its own colours.
+ */
+export const namedColoursOfAskerName = (
+	raw: string | null | undefined,
+	file: string | undefined
+): Pick<Avatar, 'bg' | 'iconColor'> | undefined => {
+	const geometry = geometryColoursOfAskerName(raw);
+	if (geometry || !file?.startsWith('person-')) return geometry;
+	const person = personsOfAskerName(askerNameOf(raw));
+	return person ? geometryAvatarColours(person.colour) : undefined;
+};
+
+/** The first drawing of the shape a geometry User-ID names; a stored pick refines it. */
+export const geometryFileOfAskerName = (
+	raw?: string | null
+): string | undefined => {
+	const named = geometryOfAskerName(askerNameOf(raw));
+	return named ? geometryFilesOfFigure(named.figure.stem)[0] : undefined;
 };

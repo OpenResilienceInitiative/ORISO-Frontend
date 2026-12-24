@@ -120,3 +120,14 @@ describe('askerName', () => {
 		);
 	});
 });
+
+describe('an existing typed ID that looks like colour + shape (review on #3104)', () => {
+	it('keeps the animal the person picked', () => {
+		const avatar = askerAvatarOf({
+			seed: 'u-1',
+			username: 'blue_star_1234',
+			choice: { kind: 'animal', file: 'fox.svg' }
+		});
+		expect(avatar.file).toBe('fox.svg');
+	});
+});

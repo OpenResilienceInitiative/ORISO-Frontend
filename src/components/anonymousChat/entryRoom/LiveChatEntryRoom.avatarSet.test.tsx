@@ -1,11 +1,16 @@
 // @vitest-environment oriso-jsdom
+import {
+	geometryOfAskerName,
+	personsOfAskerName
+} from '../../../utils/anonName/setNames';
 import * as React from 'react';
 import {
 	act,
 	cleanup,
 	fireEvent,
 	render,
-	screen
+	screen,
+	within
 } from '@testing-library/react';
 import {
 	afterEach,
@@ -135,14 +140,13 @@ describe('LiveChatEntryRoom — the admin-chosen avatar set', () => {
 		}
 	);
 
-	it('keeps the User-ID an animal one under another set', async () => {
+	it('names a guest under persons after colour and given name', async () => {
 		setActiveAvatarSets({ avatarSetAskers: 'persons' });
 		await renderRoom();
 		await join();
 
-		expect(redeem.mock.calls[0][0]).toMatch(
-			/^[a-z0-9_]{1,25}_[1-9][0-9]{3}$/
-		);
+		const userId = redeem.mock.calls[0][0] as string;
+		expect(personsOfAskerName(userId), userId).toBeDefined();
 	});
 
 	it('stores nothing under the animals set', async () => {
@@ -181,6 +185,173 @@ describe('LiveChatEntryRoom — the admin-chosen avatar set', () => {
 
 		expect(avatarSetOfFile(offered[0])).toBe('persons');
 		expect(storedAvatarIds()).toStrictEqual([avatarIdOfFile(offered[0])]);
+	});
+
+	it('names a guest under geometry after colour and shape (Frank, 23 Dec)', async () => {
+		setActiveAvatarSets({ avatarSetAskers: 'geometry' });
+		await renderRoom();
+		await join();
+
+		const userId = redeem.mock.calls[0][0] as string;
+		const named = geometryOfAskerName(userId);
+		expect(named, userId).toBeDefined();
+		expect(storedAvatarIds()[0]).toContain(
+			`geometry-${named?.figure.stem}-`
+		);
+	});
+
+	it('renames the offers when geometry is resolved after they were rolled', async () => {
+		const tenant = (set: 'animals' | 'geometry') => ({
+			tenant: { id: 1, theming: { avatarSetAskers: set } } as never,
+			setTenant: vi.fn(),
+			updateTenantSettings: vi.fn()
+		});
+		const view = render(
+			<TenantContext.Provider value={tenant('animals')}>
+				{room()}
+			</TenantContext.Provider>
+		);
+		await flush();
+
+		setActiveAvatarSets({ avatarSetAskers: 'geometry' });
+		view.rerender(
+			<TenantContext.Provider value={tenant('geometry')}>
+				{room()}
+			</TenantContext.Provider>
+		);
+		await flush();
+		await join();
+
+		expect(
+			geometryOfAskerName(redeem.mock.calls[0][0] as string)
+		).toBeDefined();
+	});
+
+	it('keeps the offered geometry names while the set briefly falls back to animals', async () => {
+		const tenant = (set: 'animals' | 'geometry') => ({
+			tenant: { id: 1, theming: { avatarSetAskers: set } } as never,
+			setTenant: vi.fn(),
+			updateTenantSettings: vi.fn()
+		});
+		setActiveAvatarSets({ avatarSetAskers: 'geometry' });
+		const view = render(
+			<TenantContext.Provider value={tenant('geometry')}>
+				{room()}
+			</TenantContext.Provider>
+		);
+		await flush();
+		const before = pictures();
+
+		// Sign-in drops the tenant for a moment (useTenantTheming).
+		setActiveAvatarSets(undefined);
+		view.rerender(
+			<TenantContext.Provider value={tenant('animals')}>
+				{room()}
+			</TenantContext.Provider>
+		);
+		await flush();
+		expect(pictures()).toStrictEqual(before);
+
+		setActiveAvatarSets({ avatarSetAskers: 'geometry' });
+		view.rerender(
+			<TenantContext.Provider value={tenant('geometry')}>
+				{room()}
+			</TenantContext.Provider>
+		);
+		await flush();
+		expect(pictures()).toStrictEqual(before);
+	});
+
+	it('keeps names renamed to geometry after the tenant resolved, through a fallback', async () => {
+		const tenant = (set: 'animals' | 'geometry') => ({
+			tenant: { id: 1, theming: { avatarSetAskers: set } } as never,
+			setTenant: vi.fn(),
+			updateTenantSettings: vi.fn()
+		});
+		const show = async (set: 'animals' | 'geometry') => {
+			setActiveAvatarSets(
+				set === 'geometry' ? { avatarSetAskers: 'geometry' } : undefined
+			);
+			view.rerender(
+				<TenantContext.Provider value={tenant(set)}>
+					{room()}
+				</TenantContext.Provider>
+			);
+			await flush();
+		};
+		const view = render(
+			<TenantContext.Provider value={tenant('animals')}>
+				{room()}
+			</TenantContext.Provider>
+		);
+		await flush();
+		await show('geometry');
+		// The User-ID each card shows, e.g. "blau_kreis_4821": the card's
+		// text without its (mocked) picture.
+		const offers = () =>
+			screen.getAllByRole('radio').map((radio) => {
+				const picture =
+					within(radio).getByTestId('guest-picture').textContent ??
+					'';
+				return (radio.textContent ?? '').replace(picture, '').trim();
+			});
+		const renamed = pictures();
+		const renamedIds = offers();
+		expect(renamedIds.every((id) => geometryOfAskerName(id))).toBe(true);
+		await show('animals');
+		expect(pictures()).toStrictEqual(renamed);
+		expect(offers()).toStrictEqual(renamedIds);
+		await show('geometry');
+		expect(pictures()).toStrictEqual(renamed);
+		expect(offers()).toStrictEqual(renamedIds);
+
+		fireEvent.click(screen.getAllByRole('radio')[1]);
+		await join();
+		const login = redeem.mock.calls[0][0] as string;
+		expect(geometryOfAskerName(login)).toBeDefined();
+		expect(login).toBe(renamedIds[1]);
+	});
+
+	it('redeems and names the guest with the card chosen, also when the tenant resolves during the join', async () => {
+		const tenant = (set: 'animals' | 'geometry') => ({
+			tenant: { id: 1, theming: { avatarSetAskers: set } } as never,
+			setTenant: vi.fn(),
+			updateTenantSettings: vi.fn()
+		});
+		const view = render(
+			<TenantContext.Provider value={tenant('animals')}>
+				{room()}
+			</TenantContext.Provider>
+		);
+		await flush();
+		let answer: (value: unknown) => void = () => undefined;
+		vi.mocked(apiGetConsultantAvailability).mockImplementationOnce(
+			() => new Promise((resolve) => (answer = resolve)) as never
+		);
+		const cardId = () => {
+			const radio = screen.getAllByRole('radio')[0];
+			const picture =
+				within(radio).getByTestId('guest-picture').textContent ?? '';
+			return (radio.textContent ?? '').replace(picture, '').trim();
+		};
+		const chosen = cardId();
+		fireEvent.click(screen.getByRole('button', { name: 'Zum Warteraum' }));
+		await flush();
+		setActiveAvatarSets({ avatarSetAskers: 'geometry' });
+		view.rerender(
+			<TenantContext.Provider value={tenant('geometry')}>
+				{room()}
+			</TenantContext.Provider>
+		);
+		await flush();
+		expect(cardId()).toBe(chosen);
+		answer({ available: true, numAvailableConsultants: 1 });
+		await flush(ASKER_PICTURE_SAVE_WAIT_MS);
+
+		expect(redeem).toHaveBeenCalledWith(chosen);
+		expect(apiPutSessionData).toHaveBeenCalledWith(42, {
+			displayName: chosen
+		});
 	});
 
 	it('lets the guest into the queue when the picture cannot be saved', async () => {

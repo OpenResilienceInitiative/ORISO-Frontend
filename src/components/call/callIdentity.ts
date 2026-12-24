@@ -43,7 +43,15 @@ import {
 } from '../../utils/avatarColours';
 import { LANGUAGE_DATA } from '../../utils/anonName/data';
 import { isLegacyGuestLoginLabel } from '../../utils/anonymousChatDisplayName';
-import { animalFileOfAskerName, askerNameOf } from '../../utils/askerName';
+import {
+	animalFileOfAskerName,
+	askerNameOf,
+	geometryColoursOfAskerName,
+	geometryFileOfAskerName,
+	namedColoursOfAskerName,
+	personsFileOfAskerName,
+	storedFileFor
+} from '../../utils/askerName';
 
 /** The timeline event that carries it. Mirrored in the fork. */
 export const CALL_IDENTITY_EVENT_TYPE = 'org.oriso.call.identity';
@@ -217,7 +225,12 @@ export function ownCallIdentity({
 	const nameFor = (file: string | undefined) =>
 		isConsultant ? counsellorName() : askerName(file);
 
-	const derived = generateAvatarForUser(userId);
+	const derived = isConsultant
+		? generateAvatarForUser(userId)
+		: {
+				...generateAvatarForUser(userId),
+				...geometryColoursOfAskerName(userData.userName)
+			};
 
 	if (choice?.kind === 'motif')
 		return {
@@ -245,14 +258,20 @@ export function ownCallIdentity({
 	// The animal the username names; the hash-derived one only for a legacy
 	// name that names none (ADR "One name for the advice seeker").
 	const file =
-		choice?.kind === 'animal'
-			? choice.file
-			: (animalFileOfAskerName(userData.userName) ?? derived.file);
+		storedFileFor(userData.userName, choice) ??
+		animalFileOfAskerName(userData.userName) ??
+		geometryFileOfAskerName(userData.userName) ??
+		personsFileOfAskerName(userData.userName, userId) ??
+		derived.file;
+	// A persons name ("blau_mika_4821") colours its person (ORISO-Admin#1527).
+	const named = isConsultant
+		? undefined
+		: namedColoursOfAskerName(userData.userName, file);
 	return {
 		kind: 'animal',
 		file,
-		bg: derived.bg,
-		ink: derived.iconColor,
+		bg: named?.bg ?? derived.bg,
+		ink: named?.iconColor ?? derived.iconColor,
 		...nameFor(file)
 	};
 }

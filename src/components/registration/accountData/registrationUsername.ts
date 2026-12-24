@@ -23,7 +23,7 @@ const SUFFIX_SPAN = 9000;
  * the result is still valid (just possibly truncated).
  */
 export const toRegistrationUsername = (identity: Pseudonym): string =>
-	`${usernameBase(identity)}_${Math.floor(SUFFIX_MIN + Math.random() * SUFFIX_SPAN)}`;
+	`${usernameBase(identity)}_${identity.suffix ?? Math.floor(SUFFIX_MIN + Math.random() * SUFFIX_SPAN)}`;
 
 /** Whether `username` is a suggestion {@link toRegistrationUsername} makes for `identity`. */
 export const isRegistrationUsernameOf = (
@@ -116,11 +116,12 @@ const latinGivenName = (name: string): string =>
 	});
 
 const usernameBase = (identity: Pseudonym): string => {
-	const fromParts = slugify(
-		[animalWordOf(identity), latinGivenName(identity.name ?? '')]
-			.filter(Boolean)
-			.join(' ')
-	);
+	// The geometry set names colour + shape (ORISO-Admin#1527): "blau_kreis".
+	// Geometry: colour + shape ("blau_kreis"); persons: colour + given name.
+	const words = identity.usernameWords?.length
+		? identity.usernameWords.map(latinGivenName)
+		: [animalWordOf(identity), latinGivenName(identity.name ?? '')];
+	const fromParts = slugify(words.filter(Boolean).join(' '));
 	const base = fromParts || slugify(identity.displayName) || 'oriso';
 	// "_" plus the always four-digit suffix.
 	const maxBaseLength = USERNAME_MAX_LENGTH - 5;
