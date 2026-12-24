@@ -21,6 +21,7 @@ import { MessageSendFailed } from '../message/MessageSendFailed';
 import { MissingKeyPlaceholder } from '../message/MissingKeyPlaceholder';
 import { groupMissingKeyMessages } from './missingKeyGroups';
 import { useTranslation } from 'react-i18next';
+import { parseMessagePrefixes } from '../message/messageConstants';
 import type { AggregatedReaction } from '../../utils/messageRelations';
 import { M3Checkbox } from '../M3Checkbox';
 import { isForwardableMessage } from '../messageForward/forwardableMessage';
@@ -138,6 +139,16 @@ export const MessageTimeline = ({
 			: messages.findIndex(
 					(message) => Number(message.messageTime) > supplementTime
 				);
+	// #1315: the acceptance card must not promise consent where the room says
+	// that a supervisor reads along. An own message is never the platform's.
+	const supervisionAnnounced = messages.some(
+		(message) =>
+			!isMyMessage(message.userId) &&
+			Boolean(
+				parseMessagePrefixes(message.message)
+					.systemNotificationSupervisionActive
+			)
+	);
 	// #1827: a run of messages without a key on this device becomes ONE notice.
 	const entries = groupMissingKeyMessages(messages, supplementIndex);
 	return (
@@ -183,6 +194,7 @@ export const MessageTimeline = ({
 					<MessageItemComponent
 						{...message}
 						clientName={clientName}
+						supervisionAnnounced={supervisionAnnounced}
 						askerMatrixUserId={
 							askerMatrixUserIdFor
 								? askerMatrixUserIdFor(message)

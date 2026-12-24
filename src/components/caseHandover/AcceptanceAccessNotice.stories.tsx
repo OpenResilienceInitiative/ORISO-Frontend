@@ -81,7 +81,7 @@ const Transport = ({
 	return ready ? <>{children}</> : null;
 };
 
-const Card = () => {
+const Card = ({ supervisionActive }: { supervisionActive?: boolean }) => {
 	const { t } = useTranslation();
 	return (
 		<CaseHandoverSystemMessageCard title={t('caseHandover.accepted.title')}>
@@ -89,12 +89,19 @@ const Card = () => {
 				sessionId={1}
 				counsellor={{ displayName: 'Maggie M.' }}
 				agency={{ id: 5, name: 'Beratungsstelle Nord' }}
+				supervisionActive={supervisionActive}
 			/>
 		</CaseHandoverSystemMessageCard>
 	);
 };
 
-const Fixture = ({ rule }: { rule: Rule }) => {
+const Fixture = ({
+	rule,
+	supervisionActive
+}: {
+	rule: Rule;
+	supervisionActive?: boolean;
+}) => {
 	const userData = React.useMemo(
 		() =>
 			mockUserData({
@@ -113,7 +120,7 @@ const Fixture = ({ rule }: { rule: Rule }) => {
 				}}
 			>
 				<Transport rule={rule}>
-					<Card />
+					<Card supervisionActive={supervisionActive} />
 				</Transport>
 			</UserDataContext.Provider>
 		</MessageContextShell>
@@ -178,4 +185,16 @@ export const Phone390: Story = {
 export const Tablet834: Story = {
 	...variant('INFORM'),
 	globals: tablet834Globals
+};
+
+/** #1315: the rule covers case access only, so supervision is named too. */
+export const WithStandingSupervision: Story = {
+	render: () => <Fixture rule="ASK_BEFORE_ACCESS" supervisionActive />,
+	globals: { locale: 'de' },
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		await expect(
+			await canvas.findByText(/liest eine Supervision/)
+		).toBeVisible();
+	}
 };

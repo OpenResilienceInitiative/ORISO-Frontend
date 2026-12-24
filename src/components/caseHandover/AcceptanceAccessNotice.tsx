@@ -37,6 +37,12 @@ export interface AcceptanceAccessNoticeProps {
 	topic?: { id?: number; name?: string } | string | null;
 	/** #420 preview: the text stays, every control is omitted. */
 	readOnly?: boolean;
+	/**
+	 * ORISO-Frontend#1315: the room carries the supervision notice. The
+	 * consent rule covers case access only, so the card must say that it
+	 * does not cover the supervisor.
+	 */
+	supervisionActive?: boolean;
 	onSetupNotifications?: () => void;
 }
 
@@ -130,6 +136,7 @@ export const AcceptanceAccessNotice = ({
 	agency,
 	topic,
 	readOnly = false,
+	supervisionActive = false,
 	onSetupNotifications
 }: AcceptanceAccessNoticeProps) => {
 	const { t } = useTranslation();
@@ -205,6 +212,11 @@ export const AcceptanceAccessNotice = ({
 			{ruleKey === 'askBeforeAccess' && rule.someAccessWithoutAsking && (
 				<p className="messageItem__systemNotificationDescription">
 					{t('caseHandover.acceptedAccess.exceptions')}
+				</p>
+			)}
+			{supervisionActive && (
+				<p className="messageItem__systemNotificationDescription">
+					{t('caseHandover.acceptedAccess.supervision')}
 				</p>
 			)}
 			{ruleKey === 'team' && (

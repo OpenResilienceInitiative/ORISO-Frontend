@@ -4865,7 +4865,8 @@
 			"inform": "Danışma merkezinizin diğer uzmanları size önceden sormadan erişim alabilir.",
 			"alwaysAsk": "Artık her zaman önceden size sorulacak",
 			"team": "Bir ekip tarafından danışmanlık alıyorsunuz: danışma merkezinizin ekibindeki uzmanlar danışmanlığınızı okuyabilir.",
-			"withoutAsking": "Önceden sormadan erişim"
+			"withoutAsking": "Önceden sormadan erişim",
+			"supervision": "Ayrıca danışma merkezinizden bir süpervizör de yazışmaları okur. Bunun için size önceden sorulmaz ve erişim ayarı süpervizyon için geçerli değildir."
 		}
 	},
 	"supervisorDialog": {
