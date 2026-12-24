@@ -407,6 +407,9 @@ export const AcceptAssign = ({
 
 		acceptRequest
 			.then(() => {
+				// The strip of running live chats stays mounted across the
+				// accept, so it has to be told (#3039).
+				messageEventEmitter.emit({ refreshSessionList: true });
 				// The server attached the standing supervisor (if any) inside
 				// the accept request. The conversation may stay mounted on
 				// the same route, so tell its supervisor lookups (#2386).

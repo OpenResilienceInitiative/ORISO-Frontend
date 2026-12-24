@@ -137,12 +137,24 @@ describe('the running live chats above the conversation lists (#3039)', () => {
 		getList.mockClear();
 		act(() => {
 			messageEventEmitter.emit({ refreshSessionList: true });
-			messageEventEmitter.emit({ refreshEnquiryList: true });
+			messageEventEmitter.emit({ refreshSessionList: true });
 			messageEventEmitter.emit({ roomId: '!r7:oriso.test' });
 		});
 		await tick(RUNNING_LIVE_CHATS_EVENT_DELAY_MS);
 		expect(getList).toHaveBeenCalledTimes(1);
 		expect(screen.getAllByRole('link')).toHaveLength(2);
+	});
+
+	it('does not look again for enquiry refreshes and single messages', async () => {
+		answer(liveChat(7, 'Fuchs'));
+		await renderBar();
+		getList.mockClear();
+		act(() => {
+			messageEventEmitter.emit({ refreshEnquiryList: true });
+			messageEventEmitter.emit({ roomId: '!r7:oriso.test' });
+		});
+		await tick(RUNNING_LIVE_CHATS_EVENT_DELAY_MS);
+		expect(getList).not.toHaveBeenCalled();
 	});
 
 	it('drops a chat the guest ended, and keeps the chats when a lookup fails', async () => {

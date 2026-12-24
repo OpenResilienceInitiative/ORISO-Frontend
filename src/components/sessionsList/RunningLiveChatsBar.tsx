@@ -1,6 +1,6 @@
 import * as React from 'react';
 import { useContext, useEffect, useId, useRef, useState } from 'react';
-import { NavLink } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { UserDataContext } from '../../globalState';
 import { usePracticeActive } from '../../practice';
@@ -59,12 +59,10 @@ const useRunningLiveChats = (consultantId: string): RunningLiveChat[] => {
 		};
 		const onEvent = ({
 			refreshSessionList,
-			refreshEnquiryList,
 			sessionId
 		}: MessageEventData) => {
-			if (!refreshSessionList && !refreshEnquiryList && !sessionId) {
-				return;
-			}
+			// Enquiry refreshes alone never change the counsellor's own chats.
+			if (!refreshSessionList && !sessionId) return;
 			window.clearTimeout(timer);
 			timer = window.setTimeout(load, RUNNING_LIVE_CHATS_EVENT_DELAY_MS);
 		};
@@ -89,6 +87,13 @@ const useRunningLiveChats = (consultantId: string): RunningLiveChat[] => {
 
 	return chats;
 };
+
+/**
+ * By session id, not by address: after an accept the room id in the address is
+ * not encoded the way the links here are.
+ */
+const isOpenChat = (pathname: string, sessionId: number) =>
+	new RegExp(`/sessionView/[^/]+/${sessionId}(/|$)`).test(pathname);
 
 const chatPath = ({ sessionId, roomId }: RunningLiveChat) =>
 	getSessionNavigationPath({
@@ -117,6 +122,7 @@ export const RunningLiveChatsBarView = ({
 }: RunningLiveChatsBarViewProps) => {
 	const { t: translate } = useTranslation();
 	const titleId = useId();
+	const { pathname } = useLocation();
 	if (!chats.length) return null;
 	const title = translate('liveChat.running.title', {
 		number: chats.length
@@ -165,13 +171,17 @@ export const RunningLiveChatsBarView = ({
 			<ul className="runningLiveChatsBar__chats">
 				{chats.map((chat) => (
 					<li key={chat.sessionId}>
-						{/* NavLink marks the open chat with aria-current. */}
-						<NavLink
+						<Link
 							to={chatPath(chat)}
+							aria-current={
+								isOpenChat(pathname, chat.sessionId)
+									? 'page'
+									: undefined
+							}
 							className="runningLiveChatsBar__chat"
 						>
 							{chat.name || `#${chat.sessionId}`}
-						</NavLink>
+						</Link>
 					</li>
 				))}
 			</ul>

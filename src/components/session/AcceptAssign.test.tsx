@@ -53,12 +53,6 @@ vi.mock('../../api', () => ({
 vi.mock('../../api/apiAcceptAnonymousEnquiry', () => ({
 	apiAcceptAnonymousEnquiry: vi.fn()
 }));
-const runningLiveChat = vi.hoisted(() => ({
-	fetch: vi.fn(() => Promise.resolve(null))
-}));
-vi.mock('./runningLiveChat', () => ({
-	fetchRunningLiveChat: runningLiveChat.fetch
-}));
 const finishAnonymous = vi.hoisted(() => vi.fn());
 vi.mock('../../api/apiFinishAnonymousConversation', () => ({
 	apiFinishAnonymousConversation: finishAnonymous
@@ -161,8 +155,6 @@ afterEach(() => {
 	cleanup();
 	vi.mocked(apiEnquiryAcceptance).mockReset();
 	vi.mocked(apiAcceptAnonymousEnquiry).mockReset();
-	runningLiveChat.fetch.mockReset();
-	runningLiveChat.fetch.mockResolvedValue(null);
 	finishAnonymous.mockReset();
 	watcher.start.mockReset();
 	watcher.running = true;
@@ -292,10 +284,6 @@ describe('accepting a live chat while another one runs', () => {
 		vi.mocked(apiAcceptAnonymousEnquiry).mockResolvedValue(
 			undefined as any
 		);
-		runningLiveChat.fetch.mockResolvedValue({
-			sessionId: 40,
-			name: 'Fuchs'
-		});
 		renderAccept({
 			item: { id: 91, conversationType: 'LIVE_CHAT' },
 			isEnquiry: true
