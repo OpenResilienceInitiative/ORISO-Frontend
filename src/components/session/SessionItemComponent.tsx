@@ -2279,6 +2279,17 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 		) {
 			resetUnreadCount();
 			scrollToEnd(0, false);
+		} else if (
+			composing &&
+			shouldClearAtBottomAfterSuppressedFollow({
+				initialScrollCompleted,
+				followed: false,
+				atBottom: isScrolledToBottom
+			}) &&
+			lockedRowCount < previous.count
+		) {
+			// As for a new row: a growing composer must not scroll a writer.
+			setIsScrolledToBottom(false);
 		}
 	}, [lockedRowCount, activeSession.item.id]); // eslint-disable-line
 
