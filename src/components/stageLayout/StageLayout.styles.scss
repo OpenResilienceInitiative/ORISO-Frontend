@@ -547,7 +547,9 @@
 	}
 
 	&__header {
-		display: flex;
+		// No `display` here: StageLayout's `sx` hides this row below `lg`.
+		// After registration the handover still's Emotion styles land before
+		// this sheet, so a `display` here showed the heading twice (#3073).
 		justify-content: flex-end;
 		align-items: center;
 
