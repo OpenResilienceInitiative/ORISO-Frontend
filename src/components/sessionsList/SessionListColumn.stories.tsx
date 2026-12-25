@@ -7,12 +7,17 @@ import { SessionsListToolbar } from './SessionsListToolbar';
 import { ResizableHandle } from './ResizableHandle';
 import { SESSIONS_LIST_RESIZE } from './sessionsListResize.constants';
 import {
+	adjustListWidthUpward,
+	scaledExpandedSnap,
+	textScaledListBounds
+} from './textScaledListBounds';
+import { usePersonalTextScale } from '../../hooks/usePersonalTextScale';
+import {
 	maxListWidthBesidePanel,
 	resolveStageLayout,
 	STAGE_LAYOUT
 } from '../chatStage/stageLayout';
 import type { SessionToolbarChipFilter } from './sessionToolbarFilters';
-import { SessionListCreateChat } from './SessionListCreateChat';
 import { EmptyState } from '../emptyState/EmptyState';
 import { MenuVerticalIcon } from '../../resources/img/icons';
 import { MessageAvatar } from '../message/MessageAvatar';
@@ -47,7 +52,9 @@ function DemoCard({
 	postcode,
 	user,
 	subject,
-	team = false
+	team = false,
+	groupStart = true,
+	groupEnd = true
 }: {
 	active?: boolean;
 	beforeActive?: boolean;
@@ -57,6 +64,10 @@ function DemoCard({
 	user: string;
 	subject: string;
 	team?: boolean;
+	/** Grouping flags `SessionsList` sets outside the rail: inactive rows
+	 *  join into one block, the active row stands out as its own card. */
+	groupStart?: boolean;
+	groupEnd?: boolean;
 }) {
 	const displayName = formatMessagePersonName(undefined, user);
 
@@ -66,7 +77,10 @@ function DemoCard({
 				'sessionsListItem',
 				active && 'sessionsListItem--active',
 				beforeActive && 'sessionsListItem--beforeActive',
-				afterActive && 'sessionsListItem--afterActive'
+				afterActive && 'sessionsListItem--afterActive',
+				'sessionsListItem--grouped',
+				groupStart && 'sessionsListItem--groupStart',
+				groupEnd && 'sessionsListItem--groupEnd'
 			]
 				.filter(Boolean)
 				.join(' ')}
@@ -130,10 +144,14 @@ function DemoCard({
 						</div>
 					) : (
 						<div className="sessionsListItem__consultingTypeIcon sessionsListItem__consultingTypeIcon--nearby">
-							<img
-								src={nearbyConversationIcon}
-								alt="Mail"
-								className="sessionsListItem__consultingTypeIcon--nearbyIcon"
+							<span
+								className="sessionsListItem__consultingTypeIcon--kindIcon"
+								aria-hidden="true"
+								style={
+									{
+										'--kind-icon-url': `url("${nearbyConversationIcon}")`
+									} as React.CSSProperties
+								}
 							/>
 							<span className="sessionsListItem__consultingTypeIcon--nearbyLabel">
 								Mail
@@ -195,6 +213,8 @@ function FullColumnPlayground() {
 				/>
 				<DemoCard
 					active
+					groupStart={false}
+					groupEnd={false}
 					topic="Familienberatung"
 					postcode="12345"
 					user="testuser@example.invalid"
@@ -217,7 +237,6 @@ const meta: Meta = {
 	tags: ['autodocs'],
 	parameters: {
 		layout: 'fullscreen',
-		backgrounds: { default: 'gray' },
 		design: [
 			{
 				type: 'figma',
@@ -244,7 +263,10 @@ const meta: Meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
+const grayGalleryBackground = { backgrounds: { value: 'gray' } };
+
 export const ToolbarAndCards: Story = {
+	globals: grayGalleryBackground,
 	render: () => <FullColumnPlayground />
 };
 
@@ -268,9 +290,7 @@ function ToolbarCreateChatColumn() {
 				createGroupChatActive
 			/>
 			<CardScroll>
-				<SessionListCreateChat />
 				<DemoCard
-					afterActive
 					topic="Familienberatung"
 					postcode="10115"
 					user="other.user"
@@ -282,7 +302,32 @@ function ToolbarCreateChatColumn() {
 }
 
 export const ToolbarCreateChatAndCards: Story = {
-	render: () => <ToolbarCreateChatColumn />
+	globals: grayGalleryBackground,
+	render: () => <ToolbarCreateChatColumn />,
+	play: async ({ canvasElement }) => {
+		const createActions = canvasElement.querySelectorAll(
+			'a[href="/sessions/consultant/sessionView/createGroupChat"]'
+		);
+		await expect(createActions).toHaveLength(1);
+		await expect(createActions[0]).toBeVisible();
+		await expect(
+			canvasElement
+				.querySelector('.sessionsList__scrollContainer')!
+				.getBoundingClientRect().height
+		).toBeGreaterThan(0);
+		await expect(canvasElement.querySelector('.createChatItem')).toBeNull();
+		const card = canvasElement.querySelector('.sessionsListItem')!;
+		await waitFor(() => expect(getComputedStyle(card).opacity).toBe('1'));
+		await expect(card).toBeVisible();
+	}
+};
+
+export const ToolbarCreateChatOnPhone: Story = {
+	...ToolbarCreateChatAndCards,
+	globals: {
+		...grayGalleryBackground,
+		viewport: { value: 'phone390', isRotated: false }
+	}
 };
 
 /**
@@ -319,6 +364,7 @@ function EmptyColumn() {
 }
 
 export const EmptyWithSideHairlines: Story = {
+	globals: grayGalleryBackground,
 	render: () => <EmptyColumn />
 };
 
@@ -350,6 +396,10 @@ const RAIL_DEMO_COPY = {
 	thread: 'Thread',
 	supervision: 'Supervision',
 	mail: 'Mail',
+	videoCall: 'Videoanruf',
+	audioCall: 'Audioanruf',
+	directLink: 'Direktlink',
+	appointment: 'Nächster Termin: Fr 30. Okt 18:00',
 	unread: 'Ungelesen'
 };
 
@@ -371,11 +421,18 @@ const RAIL_DEMO_ROWS = [
 function SnapDemo({ panelOpen }: { panelOpen: boolean }) {
 	const { t } = useTranslation();
 	const [dragged, setDragged] = useState<number | null>(null);
-	// The three lines of `SessionsListWrapper`: ask the rule, take its width,
-	// cap the handle with it.
+	// Profil → Anzeige → Textgröße, read the way `SessionsListWrapper` reads
+	// it; the story's `textSize` global sets it on the root.
+	const textScale = usePersonalTextScale();
+	// The lines of `SessionsListWrapper`: scale the bounds with the text, ask
+	// the rule, take its width, cap the handle with it.
+	const bounds = textScaledListBounds(textScale, RAIL_VIEWPORT);
 	const layout = resolveStageLayout({
 		viewportWidth: RAIL_VIEWPORT,
-		listWidth: PERSISTED_LIST_WIDTH,
+		listWidth: Math.min(
+			adjustListWidthUpward(PERSISTED_LIST_WIDTH, bounds),
+			bounds.expandedMax
+		),
 		panelWidth: STAGE_LAYOUT.MIN_PANE_WIDTH,
 		panelOpen
 	});
@@ -383,11 +440,8 @@ function SnapDemo({ panelOpen }: { panelOpen: boolean }) {
 	// reaches as far as two panes at their drag floor allow, and a drag past
 	// the rail takes the column out of it.
 	const maxWidth = panelOpen
-		? Math.min(
-				SESSIONS_LIST_RESIZE.EXPANDED_MAX_WIDTH,
-				maxListWidthBesidePanel(RAIL_VIEWPORT)
-			)
-		: SESSIONS_LIST_RESIZE.EXPANDED_MAX_WIDTH;
+		? Math.min(bounds.expandedMax, maxListWidthBesidePanel(RAIL_VIEWPORT))
+		: bounds.expandedMax;
 	const width = dragged ?? layout.listWidth;
 	const rail = width <= STAGE_LAYOUT.RAIL_WIDTH && layout.listMode === 'rail';
 	return (
@@ -403,8 +457,7 @@ function SnapDemo({ panelOpen }: { panelOpen: boolean }) {
 				style={{
 					flex: '0 0 auto',
 					width,
-					position: 'relative',
-					background: '#fff'
+					position: 'relative'
 				}}
 				data-cy="snap-column"
 				data-list-mode={rail ? 'rail' : 'expanded'}
@@ -452,12 +505,14 @@ function SnapDemo({ panelOpen }: { panelOpen: boolean }) {
 					) : (
 						<>
 							<DemoCard
+								groupEnd={false}
 								topic="Schuldnerberatung"
 								postcode="55116"
 								user="sonnenblume_47"
 								subject="Mein Vertrag läuft im Oktober aus."
 							/>
 							<DemoCard
+								groupStart={false}
 								topic="Suchtberatung"
 								postcode="80331"
 								user="stiller_fuchs_ali"
@@ -470,13 +525,16 @@ function SnapDemo({ panelOpen }: { panelOpen: boolean }) {
 					currentWidth={width}
 					onResize={setDragged}
 					maxWidth={maxWidth}
+					expandedSnap={scaledExpandedSnap(bounds, maxWidth)}
 				/>
 			</div>
 			<div
 				style={{
 					flex: 1,
 					margin: `0 ${STAGE_LAYOUT.CARD_MARGIN}px`,
-					background: '#fff',
+					// Test instrument showing the measured width, outside the product column.
+					background: 'var(--m3-surface)',
+					color: 'var(--m3-on-surface)',
 					borderRadius: 16,
 					display: 'grid',
 					placeItems: 'center',
@@ -572,6 +630,60 @@ export const ExpandedWithPanelClosed: Story = {
 				canvasElement.querySelector('[data-testid="column-width"]')
 					?.textContent
 			).toBe(`${SESSIONS_LIST_RESIZE.EXPANDED_MAX_WIDTH}px`)
+		);
+	}
+};
+
+/*
+ * Frank (9 Dec 2026, option A): at 150 % and 200 % text the list column was
+ * still 420 px, so names and subjects were cut hard. Its bounds now grow with
+ * the text size, capped at 45 % of the screen, and the person's own width is
+ * raised to that floor; showing it wider does not save it.
+ */
+export const TextSize200: Story = {
+	name: 'Text size 200 % — column grows with the text (capped)',
+	globals: { textSize: '200' },
+	render: () => <SnapDemo panelOpen={false} />,
+	play: async ({ canvasElement }) => {
+		const column = canvasElement.querySelector<HTMLElement>(
+			'[data-cy="snap-column"]'
+		)!;
+		const bounds = textScaledListBounds(2, RAIL_VIEWPORT);
+		// 420 px set by the person → raised to the scaled floor, 45 % of 1280.
+		await expect(bounds.expandedMin).toBe(576);
+		await waitFor(() =>
+			expect(Math.round(column.getBoundingClientRect().width)).toBe(
+				bounds.expandedMin
+			)
+		);
+		await expect(column.classList).not.toContain(
+			'sessionsList__wrapper--iconOnly'
+		);
+		// Dragging narrower than the scaled floor snaps back to it, not to 397.
+		const handle = canvasElement.querySelector<HTMLElement>(
+			'.sessionsList__resizeHandle'
+		)!;
+		const rect = handle.getBoundingClientRect();
+		const at = {
+			pointerId: 1,
+			button: 0,
+			clientX: rect.left + 12,
+			clientY: rect.top + 40
+		};
+		await fireEvent.pointerDown(handle, at);
+		await fireEvent.pointerMove(document, {
+			...at,
+			clientX: at.clientX - 120
+		});
+		await fireEvent.pointerUp(document, {
+			...at,
+			clientX: at.clientX - 120
+		});
+		await waitFor(() =>
+			expect(
+				canvasElement.querySelector('[data-testid="column-width"]')
+					?.textContent
+			).toBe(`${bounds.expandedMin}px`)
 		);
 	}
 };

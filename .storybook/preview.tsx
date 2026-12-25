@@ -1,4 +1,6 @@
+import { a11yExcept } from './a11yExceptions';
 import { a11yVerification } from './a11yVerification';
+import { createTenantPublicStoryFetch } from './tenantPublicFixture';
 // Force MUI styled-engine init before any @mui/* prebundles run.
 // Without this, Vite can crash the preview with "styled_default is not a function".
 import '@mui/material/styles/styled';
@@ -7,11 +9,14 @@ import '../src/resources/styles/styles.scss';
 import '../src/resources/styles/mui-variables-mapping.scss';
 import i18n from 'i18next';
 import { ThemeProvider } from '@mui/material';
+import { CacheProvider } from '@emotion/react';
+import { textSizeGlobalType, withTextSize } from './withTextSize';
+import { getTextScaleCache } from '../src/utils/theme/fontPxToRem';
 import type { Preview } from '@storybook/react-vite';
 import * as React from 'react';
 import { useEffect, useState } from 'react';
 import { useGlobals } from 'storybook/preview-api';
-import { I18nextProvider } from 'react-i18next';
+import { I18nextProvider, useTranslation } from 'react-i18next';
 import { themes } from 'storybook/theming';
 import theme, { createAppTheme } from '../src/resources/scripts/theme';
 import { THEME_APPLIED_EVENT } from '../src/utils/theme/applyTenantTheme';
@@ -457,6 +462,49 @@ const storybookApiResponse = (url: URL, method: string): Response | null => {
 		return storybookJsonResponse(storybookTopics);
 	}
 
+	// FE#2926: every fixture topic has an active centre, so the topic step and
+	// the new-request dialog offer all of them. A story about a topic without
+	// a centre answers with its own list.
+	if (url.pathname === '/service/agencies/topics/available') {
+		return storybookJsonResponse(storybookTopics.map(({ id }) => id));
+	}
+
+	// No shipped catalogue in stories: the topic step keeps its built-in clusters.
+	if (url.pathname === '/service/topic-groups') {
+		return storybookJsonResponse({ data: { items: [] } });
+	}
+
+	// A centre with a stored privacy text but no consent sentence of its own: the
+	// client shows its catalogue consent sentence. Ticking the consent box then
+	// raises no "no privacy notice stored" warning (ORISO-AgencyService#366). A
+	// story about authored or missing text sets its own.
+	if (/^\/service\/agencies\/\d+\/topics\/\d+\/legal$/.test(url.pathname)) {
+		return storybookJsonResponse({
+			dpp: {
+				content:
+					'{"de":"<p>Datenschutzerklärung der Beratungsstelle</p>"}',
+				consentText: null
+			},
+			imprint: null
+		});
+	}
+
+	// Every username a story types is free; a taken name is the story's own fixture.
+	if (url.pathname.startsWith('/service/users/availability/')) {
+		return storybookJsonResponse({});
+	}
+
+	// `/service/agencies/101` or `/service/agencies/101,102`: the fixture centres by id.
+	const agencyIds = url.pathname.match(
+		/^\/service\/agencies\/(\d+(?:,\d+)*)$/
+	);
+	if (agencyIds) {
+		const ids = agencyIds[1].split(',').map(Number);
+		return storybookJsonResponse(
+			storybookAgencies.filter((agency) => ids.includes(agency.id))
+		);
+	}
+
 	if (url.pathname.match(/\/service\/agencies(?:\?|$)/)) {
 		return storybookJsonResponse(storybookAgencies);
 	}
@@ -469,10 +517,60 @@ const storybookApiResponse = (url: URL, method: string): Response | null => {
 		return storybookJsonResponse({ languages: ['en', 'ar', 'uk'] });
 	}
 
+	// No open enquiries by default. Only list requests use 204 for empty feeds.
+	if (
+		url.pathname === '/service/conversations/consultants/enquiries/counts'
+	) {
+		return storybookJsonResponse({
+			registered: { available: true, count: 0 },
+			anonymous: { available: true, count: 0 },
+			uniqueCount: 0
+		});
+	}
+	if (
+		url.pathname.includes('/service/conversations/consultants/enquiries/')
+	) {
+		return storybookEmptyResponse();
+	}
+
+	// The "Meine Termine" nav badge (FE#1050) counts the move proposals
+	// waiting for the counsellor; by default none. Calendar stories answer
+	// with their own requests.
+	if (
+		url.pathname === '/service/users/calendar/proposals' &&
+		method === 'GET'
+	) {
+		return storybookJsonResponse({ sent: [], received: [] });
+	}
+
 	if (
 		url.pathname.includes('/service/conversations/consultants/availability')
 	) {
 		return storybookJsonResponse({ available: true });
+	}
+
+	// ORISO-UserService#1486: story people are normal accounts (404), so asker
+	// messages carry no guest label and the composer asks nothing.
+	if (url.pathname === '/service/users/temporary-account') {
+		return new Response(null, { status: 404 });
+	}
+
+	// #1894: the counsellor's own direct links (settings "Meine Links"); stories
+	// that show links install their own mock on top.
+	if (url.pathname === '/service/users/directlinks' && method === 'GET') {
+		return storybookJsonResponse([]);
+	}
+
+	// FE#2974, ADR-049 D1: the read windows of an advice seeker's deletion
+	// (UserService GET /users/deletion-windows); the default 14 days.
+	if (
+		url.pathname === '/service/users/deletion-windows' &&
+		method === 'GET'
+	) {
+		return storybookJsonResponse({
+			sessionReadWindow: 'P14D',
+			groupChatReadWindow: 'P14D'
+		});
 	}
 
 	if (url.pathname === '/service/users/data') {
@@ -645,6 +743,20 @@ function MuiStoryShell({
 }) {
 	// Like the app's AppThemeProvider: MUI reads the --m3-* values when the
 	// theme is created, so a story palette (orisoSeed) needs a fresh theme.
+	// Follow the translation provider's actual language, including direct
+	// language changes in ordinary story controls, rather than a fixed label.
+	const { i18n: storyI18n } = useTranslation();
+	const locale =
+		storyI18n.resolvedLanguage || storyI18n.language || FALLBACK_LNG;
+	useEffect(() => {
+		const previous = document.documentElement.getAttribute('lang');
+		document.documentElement.lang = locale;
+		return () => {
+			if (previous === null)
+				document.documentElement.removeAttribute('lang');
+			else document.documentElement.lang = previous;
+		};
+	}, [locale]);
 	const [muiTheme, setMuiTheme] = useState(() => theme);
 	useEffect(() => {
 		const refresh = () => setMuiTheme(createAppTheme());
@@ -655,11 +767,13 @@ function MuiStoryShell({
 		<AppConfigContext.Provider value={config}>
 			<LocaleContext.Provider
 				value={{
-					locale: 'de',
+					locale,
 					locales: ['de', 'en'],
 					selectableLocales: ['de', 'en'],
-					setLocale: () => {},
-					initLocale: 'de'
+					setLocale: (language) => {
+						void storyI18n.changeLanguage(language);
+					},
+					initLocale: FALLBACK_LNG
 				}}
 			>
 				<TenantContext.Provider
@@ -752,26 +866,30 @@ function MuiStoryShell({
 												}
 											}}
 										>
-											<ThemeProvider theme={muiTheme}>
-												<LegalLinksProvider
-													legalLinks={[]}
-												>
-													<SessionTypeContext.Provider
-														value={{
-															type: 'MY_SESSION' as any,
-															path: '/sessions/consultant/sessionView'
-														}}
+											<CacheProvider
+												value={getTextScaleCache()}
+											>
+												<ThemeProvider theme={muiTheme}>
+													<LegalLinksProvider
+														legalLinks={[]}
 													>
-														<StoryErrorBoundary>
-															{needsLiveData ? (
-																<NeedsLiveDataPanel />
-															) : (
-																<Story />
-															)}
-														</StoryErrorBoundary>
-													</SessionTypeContext.Provider>
-												</LegalLinksProvider>
-											</ThemeProvider>
+														<SessionTypeContext.Provider
+															value={{
+																type: 'MY_SESSION' as any,
+																path: '/sessions/consultant/sessionView'
+															}}
+														>
+															<StoryErrorBoundary>
+																{needsLiveData ? (
+																	<NeedsLiveDataPanel />
+																) : (
+																	<Story />
+																)}
+															</StoryErrorBoundary>
+														</SessionTypeContext.Provider>
+													</LegalLinksProvider>
+												</ThemeProvider>
+											</CacheProvider>
 										</RegistrationContext.Provider>
 									</NotificationsContext.Provider>
 								</E2EEContext.Provider>
@@ -818,6 +936,13 @@ init(config.i18n, null);
 
 const preview: Preview = {
 	async beforeEach(context) {
+		// Snapshot this story's declared permissions; the verification owner below
+		// restores the previous fetch after async cleanup, including failed stories.
+		const tenantFetch = createTenantPublicStoryFetch(
+			globalThis.fetch,
+			window.location.origin,
+			context.parameters.tenantSettings
+		);
 		if (import.meta.env.MODE === 'test') a11yVerification.begin(context);
 		const language = i18n.language;
 		const finish = beginStoryVerification(
@@ -834,28 +959,16 @@ const preview: Preview = {
 					})
 			}
 		);
+		globalThis.fetch = tenantFetch;
 		return () => finish.complete();
 	},
 	parameters: {
-		options: {
-			storySort: {
-				order: [
-					'Entry flows',
-					[
-						'Overview',
-						'Postcode counselling',
-						'Live chat',
-						'Self-help groups',
-						'Temporary guests',
-						'Existing account'
-					],
-					'*'
-				]
-			}
-		},
 		i18n,
 		a11y: {
 			options: {
+				// axe is never injected into a story's iframes, so it cannot check
+				// them. It only waits 500 ms per frame for an answer (#3016).
+				iframes: false,
 				runOnly: {
 					type: 'tag',
 					values: [
@@ -865,8 +978,19 @@ const preview: Preview = {
 						'wcag21aa',
 						'wcag22aa'
 					]
+				},
+				rules: {
+					// A plain repeated id (one SVG icon rendered twice) fails only
+					// WCAG 4.1.1, which 2.2 removed. Ids that a label or ARIA
+					// points at stay checked by duplicate-id-aria (#1338).
+					'duplicate-id': { enabled: false },
+					// The palette is a product decision: colours stay as designed
+					// and contrast is handled by the optional high-contrast
+					// appearance (#1134), not by this gate (#1338).
+					'color-contrast': { enabled: false }
 				}
 			},
+			...a11yExcept(),
 			test: 'error'
 		},
 		controls: {
@@ -889,10 +1013,12 @@ const preview: Preview = {
 		 * fire at the wrong breakpoint. See ORISO-Frontend#849.
 		 */
 		viewport: {
-			// addon-vitest sizes the rendered iframe from Storybook parameters,
-			// overriding browser.viewport. Keep native story-specific overrides.
-			defaultViewport: 'desktop1280',
 			options: {
+				phone320: {
+					name: 'Phone 320 (smallest supported)',
+					styles: { width: '320px', height: '640px' },
+					type: 'mobile'
+				},
 				phone375: {
 					name: 'Phone 375 (iPhone SE / 8)',
 					styles: { width: '375px', height: '812px' },
@@ -903,15 +1029,37 @@ const preview: Preview = {
 					styles: { width: '390px', height: '844px' },
 					type: 'mobile'
 				},
+				// The same phone in Safari: the address and tab bars leave
+				// about 664 px of the 844 (waiting rooms must fit it).
+				phone390Safari: {
+					name: 'Phone 390 in Safari (664 px visible)',
+					styles: { width: '390px', height: '664px' },
+					type: 'mobile'
+				},
+				phone412: {
+					name: 'Phone 412 (Pixel / Galaxy)',
+					styles: { width: '412px', height: '915px' },
+					type: 'mobile'
+				},
 				phone390Landscape: {
 					name: 'Phone 390 landscape (844×390)',
 					styles: { width: '844px', height: '390px' },
 					type: 'mobile'
 				},
+				tablet820: {
+					name: 'Tablet 820 (iPad Air portrait, 820x1180)',
+					styles: { width: '820px', height: '1180px' },
+					type: 'tablet'
+				},
 				tablet834: {
 					name: 'Tablet 834 (iPad Air portrait)',
 					styles: { width: '834px', height: '1194px' },
 					type: 'tablet'
+				},
+				desktop1024: {
+					name: 'Desktop 1024 (small laptop, split window)',
+					styles: { width: '1024px', height: '768px' },
+					type: 'desktop'
 				},
 				desktop1280: {
 					name: 'Desktop 1280',
@@ -923,6 +1071,26 @@ const preview: Preview = {
 					styles: { width: '1366px', height: '768px' },
 					type: 'desktop'
 				},
+				desktop1280x720: {
+					name: 'Desktop 1920 at 150 % zoom (1280×720 CSS px)',
+					styles: { width: '1280px', height: '720px' },
+					type: 'desktop'
+				},
+				desktop1280x633: {
+					name: 'Desktop 1280×633 (laptop window with browser bars, #2781)',
+					styles: { width: '1280px', height: '633px' },
+					type: 'desktop'
+				},
+				desktop1024x506: {
+					name: 'Desktop 1280×633 at 125 % zoom (1024×506 CSS px)',
+					styles: { width: '1024px', height: '506px' },
+					type: 'desktop'
+				},
+				desktop1600x400: {
+					name: 'Desktop 1600×400 (wide and very low window, #2781)',
+					styles: { width: '1600px', height: '400px' },
+					type: 'desktop'
+				},
 				desktop1440: {
 					name: 'Desktop 1440',
 					styles: { width: '1440px', height: '900px' },
@@ -932,41 +1100,52 @@ const preview: Preview = {
 					name: 'Desktop 1920 (full HD)',
 					styles: { width: '1920px', height: '1080px' },
 					type: 'desktop'
+				},
+				desktop2560: {
+					name: 'Desktop 2560 (QHD, 1440p)',
+					styles: { width: '2560px', height: '1440px' },
+					type: 'desktop'
+				},
+				desktop3840: {
+					name: 'Desktop 3840 (4K UHD)',
+					styles: { width: '3840px', height: '2160px' },
+					type: 'desktop'
 				}
 			}
 		},
+		// Storybook 9+ format: named options here, the active one in `globals.backgrounds`.
 		backgrounds: {
-			default: 'light',
-			values: [
-				{
-					name: 'light',
-					value: '#ffffff'
-				},
-				{
-					name: 'dark',
-					value: '#1a1a1a'
-				},
-				{
-					name: 'gray',
-					value: '#f5f5f5'
-				}
-			]
+			options: {
+				light: { name: 'light', value: '#ffffff' },
+				dark: { name: 'dark', value: '#1a1a1a' },
+				gray: { name: 'gray', value: '#f5f5f5' }
+			}
 		}
 	},
-	globalTypes: { ...orisoSchemeGlobalType, ...entryFormDemoGlobalTypes },
+	globalTypes: {
+		...orisoSchemeGlobalType,
+		...textSizeGlobalType,
+		...entryFormDemoGlobalTypes
+	},
 	initialGlobals: {
+		// addon-vitest sizes the rendered iframe from globals.viewport (Storybook 11
+		// no longer reads parameters.viewport.defaultViewport). Stories that set
+		// their own globals.viewport keep their override.
+		viewport: { value: 'desktop1280', isRotated: false },
 		locale: FALLBACK_LNG,
 		locales: {
 			de: { icon: '🇩🇪', title: 'Deutsch', right: 'DE' },
 			en: { icon: '🇺🇸', title: 'Englisch', right: 'EN' }
 		},
 		scheme: 'light',
+		contrast: 'standard',
+		textSize: '100',
 		entryFormDemo: 'manual'
 	},
 	tags: ['autodocs'],
 	// The scheme decorator installs custom properties before the story
 	// components read them.
-	decorators: [withMuiTheme, withOrisoScheme, WithEntryFormDemo]
+	decorators: [withMuiTheme, withOrisoScheme, withTextSize, WithEntryFormDemo]
 };
 
 export default preview;

@@ -3,7 +3,7 @@
  *
  * It carries nine of the approved decisions of 04.–06.09.: T1 (the room's
  * own avatar stack), T3 (same paddings as the session header, so both
- * hairlines end on the same y), T4/T14 (40 px avatars, 28 px step), T19
+ * hairlines end on the same y), current Avatar Group (48 px avatars, 24 px step), T19
  * (chevron marks the channel word as a menu button), T26 (the word sits
  * under the hairline where the main chat shows its topic tag), T41 (the
  * supervision header is tinted, a thread header is not), T43 (no 4 px void
@@ -19,8 +19,8 @@ import { expect, userEvent, waitFor, within } from 'storybook/test';
 import { PanelHeader } from './PanelHeader';
 import type { SecondaryChannel } from './channelSwitcherState';
 import type { StackParticipant } from '../message/participantStack';
-import { STACK_MAX_VISIBLE } from '../message/participantStack';
-import { phone390Globals } from '../message/messageStoryShell';
+import { HEADER_STACK_MAX_VISIBLE } from '../message/participantStack';
+import { phone320Globals, phone390Globals } from '../message/messageStoryShell';
 import {
 	CLIENT_MATRIX_ID,
 	CLIENT_NAME,
@@ -120,10 +120,12 @@ const THREAD_CHANNEL: SecondaryChannel = {
  */
 function Host({
 	children,
-	width = 480
+	width = 480,
+	height = 260
 }: {
 	children: React.ReactNode;
 	width?: number;
+	height?: number;
 }) {
 	return (
 		<div
@@ -138,7 +140,7 @@ function Host({
 			<div
 				className="sidePanel"
 				style={{
-					height: 260,
+					height,
 					borderRadius: 16,
 					overflow: 'hidden',
 					background: 'var(--m3-surface-container-lowest, #fff)'
@@ -195,12 +197,17 @@ const dividerOf = (canvasElement: HTMLElement) =>
 /** The tint must reach the hairline and stop there — never past it (T48). */
 const expectTintEndsAtTheHairline = async (canvasElement: HTMLElement) => {
 	const header = headerOf(canvasElement);
-	const style = getComputedStyle(header);
-	await expect(style.backgroundImage).toContain('gradient');
-	// Painted height …
-	const painted = Number.parseFloat(style.backgroundSize.split(' ')[1]);
-	await expect(painted).toBe(TINT_HEIGHT);
-	// … equals the distance from the header's top to the hairline.
+	// Frank, 2 Dec 2026: the tint is painted on the name row itself, so it
+	// follows the row when a larger text size makes it grow.
+	const row = header.querySelector<HTMLElement>('.panelHeader__row')!;
+	await expect(getComputedStyle(row).backgroundColor).not.toBe(
+		'rgba(0, 0, 0, 0)'
+	);
+	// The painted row ends exactly on the hairline …
+	await expect(
+		Math.round(dividerOf(canvasElement).getBoundingClientRect().top)
+	).toBe(Math.round(row.getBoundingClientRect().bottom));
+	// … which still sits where it did (T3).
 	const hairline =
 		dividerOf(canvasElement).getBoundingClientRect().top -
 		header.getBoundingClientRect().top;
@@ -329,7 +336,9 @@ export const LongName: Story = {
 		await expect(name.scrollWidth).toBeGreaterThan(name.clientWidth);
 		const row =
 			canvasElement.querySelector<HTMLElement>('.panelHeader__row')!;
-		await expect(Math.round(row.getBoundingClientRect().height)).toBe(48);
+		// 12 + 2 above, 40 row, 10 below: the row now carries the header's
+		// top inset (its tint reaches the card edge), so it is 64 tall.
+		await expect(Math.round(row.getBoundingClientRect().height)).toBe(64);
 		// The close button stays fully inside the header.
 		const close = canvasElement.querySelector<HTMLElement>(
 			'[data-cy="panel-header-close"]'
@@ -343,12 +352,10 @@ export const LongName: Story = {
 /**
  * Phone 390, a team supervision with six people in the room.
  *
- * FINDING (07.09.): the panel header folds after **four** avatars, because
- * it never passes `maxVisible`. The session header switches to ONE avatar
- * plus "+N" on the phone (`STACK_MAX_VISIBLE_PHONE`,
- * `SessionHeaderComponent.tsx:1219`). This story pins today's behaviour so
- * the difference is visible; changing it is a product decision, not a story
- * fix.
+ * The panel header folds like every room header (Frank, 1 Dec 2026): three
+ * faces, then a "+N" badge (`HEADER_STACK_PROPS`). The session header
+ * additionally switches to ONE avatar plus "+N" on the phone
+ * (`STACK_MAX_VISIBLE_PHONE`); the panel keeps three.
  */
 export const Phone390: Story = {
 	name: 'Phone 390 — avatar stack folds into "+N"',
@@ -374,11 +381,11 @@ export const Phone390: Story = {
 		const avatars = canvasElement.querySelectorAll(
 			'[data-cy="panel-header-participants"] [data-cy="participant-avatar"]'
 		);
-		await expect(avatars).toHaveLength(STACK_MAX_VISIBLE);
+		await expect(avatars).toHaveLength(HEADER_STACK_MAX_VISIBLE);
 		const overflow = canvasElement.querySelector<HTMLElement>(
 			'[data-cy="panel-header-participants"] [data-cy="participant-overflow"]'
 		)!;
-		await expect(overflow.textContent).toBe('+1');
+		await expect(overflow.textContent).toBe('+2');
 		// The stack, the name and the pill all stay inside the 390 px panel.
 		const header = headerOf(canvasElement).getBoundingClientRect();
 		for (const cy of [
@@ -512,5 +519,250 @@ export const MenuTriggerDisabled: Story = {
 		).toBeLessThan(1);
 		await userEvent.click(trigger, { pointerEventsCheck: 0 });
 		await expect(canvasElement.querySelector('[role="menu"]')).toBeNull();
+	}
+};
+
+const STANDING_REASON = {
+	title: 'Grund',
+	text: 'Standard-Supervision (von der Beratungsstelle eingerichtet)'
+};
+
+/**
+ * FE#2843 — the supervision reason (ADR-008) is a record, not chat: no
+ * banner over the timeline. The pennant opens a quiet card with it, even
+ * when there is no other channel to switch to.
+ */
+export const SupervisionReasonOnly: Story = {
+	name: 'Supervision reason — pennant details, no other channel (FE#2843)',
+	args: {
+		channels: [SUPERVISION_CHANNEL],
+		kindDetails: STANDING_REASON
+	},
+	play: async ({ canvasElement }) => {
+		const trigger = canvasElement.querySelector<HTMLButtonElement>(
+			'[data-cy="panel-header-channel-options"]'
+		)!;
+		await expect(trigger).toBeEnabled();
+		await userEvent.click(trigger);
+		const details = await waitFor(() =>
+			canvasElement.querySelector<HTMLElement>(
+				'[data-cy="panel-header-kind-details"]'
+			)
+		);
+		await expect(details).toBeVisible();
+		await expect(details!.textContent).toBe(
+			'Grund: Standard-Supervision (von der Beratungsstelle eingerichtet)'
+		);
+		await expect(canvasElement.querySelector('[role="menu"]')).toBeNull();
+		await userEvent.keyboard('{Escape}');
+		await waitFor(() =>
+			expect(
+				canvasElement.querySelector(
+					'[data-cy="panel-header-kind-details"]'
+				)
+			).toBeNull()
+		);
+	}
+};
+
+/**
+ * With other channels the reason sits above the channel list — in a side
+ * room of ordinary height (the default host is a short 260 px room).
+ */
+export const SupervisionReasonWithChannels: Story = {
+	name: 'Supervision reason — above the channel menu (FE#2843)',
+	args: { kindDetails: STANDING_REASON },
+	decorators: [
+		(Story) => (
+			<Host height={560}>
+				<Story />
+			</Host>
+		)
+	],
+	play: async ({ canvasElement }) => {
+		await userEvent.click(
+			canvasElement.querySelector<HTMLButtonElement>(
+				'[data-cy="panel-header-channel-options"]'
+			)!
+		);
+		const details = await waitFor(() =>
+			canvasElement.querySelector<HTMLElement>(
+				'[data-cy="panel-header-kind-details"]'
+			)
+		);
+		const menu = canvasElement.querySelector<HTMLElement>('.channelMenu')!;
+		await expect(details).toBeVisible();
+		await expect(menu).toBeVisible();
+		await expect(
+			details!.getBoundingClientRect().bottom
+		).toBeLessThanOrEqual(menu.getBoundingClientRect().top);
+	}
+};
+
+/**
+ * A very short room (phone, keyboard open): one line of the reason no
+ * longer fits beside the channel list's reserved rows. The reason steps
+ * aside instead of running behind the composer with its text cut away
+ * (code review, PR #2847); the list stays whole and inside the room.
+ */
+export const SupervisionReasonShortRoom: Story = {
+	name: 'Supervision reason — short room: steps aside for the channel menu (FE#2843)',
+	args: { kindDetails: STANDING_REASON },
+	play: async ({ canvasElement }) => {
+		await userEvent.click(
+			canvasElement.querySelector<HTMLButtonElement>(
+				'[data-cy="panel-header-channel-options"]'
+			)!
+		);
+		const menu = await waitFor(() => {
+			const element =
+				canvasElement.querySelector<HTMLElement>('.channelMenu');
+			expect(element).not.toBeNull();
+			return element!;
+		});
+		await expect(menu).toBeVisible();
+		await expect(
+			canvasElement.querySelector('[data-cy="panel-header-kind-details"]')
+		).toBeNull();
+		// No dangling description on the menu either.
+		await expect(
+			canvasElement.querySelector('[aria-describedby]')
+		).toBeNull();
+		const room = canvasElement
+			.querySelector<HTMLElement>('.sidePanel')!
+			.getBoundingClientRect();
+		await expect(menu.getBoundingClientRect().bottom).toBeLessThanOrEqual(
+			room.bottom + 1
+		);
+	}
+};
+
+/*
+ * FE#2344 — the people of the supervision chat, named and drawn exactly as
+ * beside their messages: the counsellor's chosen motif, the supervisor's
+ * initials when she picked nothing, each avatar announced with name AND role,
+ * and the counterpart's role as a second line under the name. The live case:
+ * Bart counsels, Mona supervises, the roster holds a namesake of each, so the
+ * login domain tells them apart.
+ */
+const BART_NAME = 'Bart Simpson (openresilience.cc)';
+const MONA_NAME = 'Mona Simpson (trail.ist)';
+const bartWithRole: StackParticipant = {
+	userId: '@bart.simpson_at_openresilience.cc:oriso.invalid',
+	displayName: BART_NAME,
+	firstName: 'Bart',
+	lastName: 'Simpson',
+	roleLabel: 'Berater:in',
+	avatarKind: 'ICON',
+	avatarId: 'dog'
+};
+const monaWithRole: StackParticipant = {
+	userId: '@mona.simpson_at_trail.ist:oriso.invalid',
+	displayName: MONA_NAME,
+	firstName: 'Mona',
+	lastName: 'Simpson',
+	roleLabel: 'Supervisor:in',
+	avatarKind: 'INITIALS',
+	avatarId: null
+};
+
+const expectPeopleWithRoles = async (canvasElement: HTMLElement) => {
+	const canvas = within(canvasElement);
+	await expect(
+		canvas.getByRole('img', { name: `${BART_NAME}, Berater:in` })
+	).toBeVisible();
+	await expect(
+		canvas.getByRole('img', { name: `${MONA_NAME}, Supervisor:in` })
+	).toBeVisible();
+	// Mona picked no avatar: her initials, as beside her messages.
+	await expect(
+		canvasElement.querySelector(`[data-user-id="${monaWithRole.userId}"]`)!
+			.textContent
+	).toContain('MS');
+	// The channel word stays.
+	await expect(
+		canvasElement.querySelector('[data-cy="panel-header-kind-label"]')!
+			.textContent
+	).toBe('Supervision');
+};
+
+/** Bart's view: Mona is the counterpart, "Supervisor:in" under her name. */
+export const SupervisionPeopleCounsellorView: Story = {
+	name: 'Supervision people — counsellor view (FE#2344)',
+	args: {
+		name: MONA_NAME,
+		subtitle: 'Supervisor:in',
+		participants: [bartWithRole, monaWithRole]
+	},
+	play: async ({ canvasElement }) => {
+		await expectPeopleWithRoles(canvasElement);
+		await expect(
+			canvasElement.querySelector('[data-cy="panel-header-name"]')!
+				.textContent
+		).toBe(MONA_NAME);
+		await expect(
+			canvasElement.querySelector('[data-cy="panel-header-subtitle"]')!
+				.textContent
+		).toBe('Supervisor:in');
+	}
+};
+
+/** Mona's view: Bart is the counterpart, "Berater:in" under his name. */
+export const SupervisionPeopleSupervisorView: Story = {
+	name: 'Supervision people — supervisor view (FE#2344)',
+	args: {
+		name: BART_NAME,
+		subtitle: 'Berater:in',
+		participants: [monaWithRole, bartWithRole]
+	},
+	play: async ({ canvasElement }) => {
+		await expectPeopleWithRoles(canvasElement);
+		await expect(
+			canvasElement.querySelector('[data-cy="panel-header-subtitle"]')!
+				.textContent
+		).toBe('Berater:in');
+	}
+};
+
+/** 320 px: long name and role line truncate, the actions stay usable. */
+export const SupervisionPeoplePhone320: Story = {
+	name: 'Supervision people — phone 320, long name (FE#2344)',
+	globals: phone320Globals,
+	args: {
+		name: 'Maximiliane Rosenthal-Oberhuber (beratung.example.org)',
+		subtitle: 'Supervisor:in',
+		participants: [bartWithRole, monaWithRole],
+		onBack: noop,
+		onClose: undefined,
+		actions: (
+			<button type="button" aria-label="Anrufen">
+				☎
+			</button>
+		)
+	},
+	decorators: [
+		(Story) => (
+			<Host width={320}>
+				<Story />
+			</Host>
+		)
+	],
+	play: async ({ canvasElement }) => {
+		const header = headerOf(canvasElement).getBoundingClientRect();
+		for (const cy of ['panel-header-name', 'panel-header-subtitle']) {
+			const element = canvasElement.querySelector<HTMLElement>(
+				`[data-cy="${cy}"]`
+			)!;
+			await expect(
+				element.getBoundingClientRect().right
+			).toBeLessThanOrEqual(header.right + 1);
+		}
+		const call = within(canvasElement).getByRole('button', {
+			name: 'Anrufen'
+		});
+		await expect(call.getBoundingClientRect().right).toBeLessThanOrEqual(
+			header.right + 1
+		);
+		await expect(call.getBoundingClientRect().width).toBeGreaterThan(0);
 	}
 };

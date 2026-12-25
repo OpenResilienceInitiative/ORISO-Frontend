@@ -1,4 +1,4 @@
-// @vitest-environment jsdom
+// @vitest-environment oriso-jsdom
 import {
 	afterEach,
 	beforeEach,
@@ -18,12 +18,14 @@ const USER_SERVICE = 'https://api.test.local';
 const TUTORIAL_PROGRESS_URL = `${USER_SERVICE}/service/users/tutorials/progress`;
 const TOKEN_URL =
 	'https://auth.test.local/auth/realms/online-beratung/protocol/openid-connect/token';
-const TOUR_ID = 'consultant-practice-accept';
+const TOUR_ID = 'consultant-walkthrough';
+const HEARTBEAT_URL = `${USER_SERVICE}/service/conversations/consultants/availability/heartbeat`;
 
 const baseOptions = () => ({
 	allowedTourIds: [TOUR_ID],
 	tutorialProgressUrl: TUTORIAL_PROGRESS_URL,
-	tokenRefreshUrl: TOKEN_URL
+	tokenRefreshUrl: TOKEN_URL,
+	liveChatHeartbeatUrl: HEARTBEAT_URL
 });
 
 const progressBody = (overrides: Record<string, unknown> = {}) =>
@@ -57,6 +59,31 @@ describe('NetworkGuard (default-deny for every non-GET request)', () => {
 	});
 
 	describe('fetch', () => {
+		it('only permits a same-origin protected renewal with an empty body on the configured path', async () => {
+			const root = window.location.origin + '/app-session/';
+			guard = createNetworkGuard({
+				...baseOptions(),
+				sessionResumeEnabled: true
+			});
+			guard.install();
+			await globalThis.fetch(root + 'resume', {
+				method: 'POST',
+				body: '{}'
+			});
+			for (const [url, body] of [
+				[root + 'begin', '{}'],
+				[root + 'end', '{}'],
+				[root + 'resume?new=1', '{}'],
+				[root + 'resume', '{"other":1}'],
+				['https://other.example.test/app-session/resume', '{}']
+			]) {
+				await expect(
+					globalThis.fetch(url, { method: 'POST', body })
+				).rejects.toBeInstanceOf(PracticeBlockedRequestError);
+			}
+			expect(realFetch).toHaveBeenCalledTimes(1);
+		});
+
 		it.each(['POST', 'PUT', 'PATCH', 'DELETE'])(
 			'blocks a %s, never reaches the network and counts it',
 			async (method) => {
@@ -199,7 +226,7 @@ describe('NetworkGuard (default-deny for every non-GET request)', () => {
 		it.each([
 			[
 				'another tour id',
-				progressBody({ tourId: 'consultant-walkthrough' })
+				progressBody({ tourId: 'consultant-mail-counselling' })
 			],
 			[
 				'a tour id that only starts like it',
@@ -209,7 +236,7 @@ describe('NetworkGuard (default-deny for every non-GET request)', () => {
 			['a non-string tour id', progressBody({ tourId: [TOUR_ID] })],
 			['the admin surface', progressBody({ surface: 'admin' })],
 			['no surface', progressBody({ surface: undefined })],
-			['a body that is not JSON', 'tourId=consultant-practice-accept'],
+			['a body that is not JSON', 'tourId=consultant-walkthrough'],
 			['a JSON array', JSON.stringify([{ tourId: TOUR_ID }])],
 			['JSON null', 'null'],
 			['an empty body', ''],
@@ -284,7 +311,7 @@ describe('NetworkGuard (default-deny for every non-GET request)', () => {
 			guard.install();
 			const wrongTour = new Request(TUTORIAL_PROGRESS_URL, {
 				method: 'PUT',
-				body: progressBody({ tourId: 'consultant-walkthrough' })
+				body: progressBody({ tourId: 'consultant-mail-counselling' })
 			});
 			const consumed = new Request(TUTORIAL_PROGRESS_URL, {
 				method: 'PUT',
@@ -336,12 +363,12 @@ describe('NetworkGuard (default-deny for every non-GET request)', () => {
 				});
 			await put(TOUR_ID);
 
-			guard.setAllowedTourIds(['consultant-practice-supervision']);
+			guard.setAllowedTourIds(['consultant-case-handover']);
 
 			await expect(put(TOUR_ID)).rejects.toBeInstanceOf(
 				PracticeBlockedRequestError
 			);
-			await put('consultant-practice-supervision');
+			await put('consultant-case-handover');
 			expect(globalThis.fetch).toBe(wrapped);
 		});
 	});
@@ -428,6 +455,66 @@ describe('NetworkGuard (default-deny for every non-GET request)', () => {
 					body: refreshBody
 				})
 			).rejects.toBeInstanceOf(PracticeBlockedRequestError);
+		});
+	});
+
+	describe('allowlist (c): the real live-chat availability heartbeat (FE#2545)', () => {
+		// As the app sends it: fetchData wraps every call in a Request.
+		const beat = (url = HEARTBEAT_URL, init: RequestInit = {}) =>
+			globalThis.fetch(new Request(url, { method: 'POST', ...init }));
+
+		it('lets the bodyless heartbeat POST through, so real availability keeps its lease', async () => {
+			guard.install();
+
+			await beat();
+
+			expect(realFetch).toHaveBeenCalledTimes(1);
+			expect(guard.counter()).toEqual({ blocked: 0, allowed: 1 });
+		});
+
+		it.each([
+			[
+				'a body',
+				() => beat(HEARTBEAT_URL, { body: '{"available":true}' })
+			],
+			['a query string', () => beat(`${HEARTBEAT_URL}?x=1`)],
+			[
+				'a PUT on the availability itself (switching on or off)',
+				() =>
+					globalThis.fetch(
+						new Request(HEARTBEAT_URL.replace('/heartbeat', ''), {
+							method: 'PUT',
+							body: '{"available":true}'
+						})
+					)
+			],
+			[
+				'a PUT on the heartbeat URL',
+				() =>
+					globalThis.fetch(
+						new Request(HEARTBEAT_URL, { method: 'PUT' })
+					)
+			]
+		])('blocks the heartbeat URL with %s', async (_label, send) => {
+			guard.install();
+			await expect(send()).rejects.toBeInstanceOf(
+				PracticeBlockedRequestError
+			);
+			expect(realFetch).not.toHaveBeenCalled();
+		});
+
+		it('blocks the heartbeat when no heartbeat URL is configured', async () => {
+			const { liveChatHeartbeatUrl: _omit, ...withoutHeartbeat } =
+				baseOptions();
+			const strict = createNetworkGuard(withoutHeartbeat);
+			strict.install();
+			try {
+				await expect(beat()).rejects.toBeInstanceOf(
+					PracticeBlockedRequestError
+				);
+			} finally {
+				strict.uninstall();
+			}
 		});
 	});
 

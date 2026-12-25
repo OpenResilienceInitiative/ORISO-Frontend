@@ -15,12 +15,7 @@ const controlDefines = {
 	)
 };
 
-/**
- * The webpack build turns `*.svg` into a module with a `ReactComponent` named
- * export (SVGR) plus a URL default export. Vitest has no such loader, so any
- * component that renders an inline icon blows up with "Element type is
- * invalid". Stub both exports — tests assert behaviour, not path data.
- */
+// Match webpack’s SVG URL and ReactComponent exports in jsdom.
 const svgStub = {
 	name: 'oriso-svg-stub',
 	enforce: 'pre' as const,
@@ -37,22 +32,8 @@ const svgStub = {
 	}
 };
 
-/**
- * Two Vitest projects, run separately (see package.json):
- *
- *   `unit`      — jsdom, `src/**\/*.test.tsx`. What `npm run test:unit` and CI run.
- *   `storybook` — every story executed in a real Chromium via Vitest browser
- *                 mode: renders the story, runs its `play` function, and fails
- *                 on axe violations (WCAG 2.2 AA) because `.storybook/preview.tsx`
- *                 sets `a11y.test: 'error'`. Needs Playwright browsers
- *                 (`npx playwright install chromium`), so it is not part of
- *                 `test:unit` and gets its own CI job.
- *
- * The `storybook` project deliberately does NOT extend this file: the svgStub
- * above would replace every icon with an empty `<svg>`, and a story rendered
- * with stubbed icons is not the story a reviewer sees in the browser. It picks
- * up the real SVGR/SCSS pipeline from `.storybook/main.ts` instead.
- */
+// Story interactions and axe checks run separately in Chromium. Keep the
+// real Storybook SVGR/SCSS pipeline so reviewers see the same icons.
 export default defineConfig({
 	plugins: [svgStub],
 	ssr: {
@@ -127,7 +108,16 @@ export default defineConfig({
 					// Element.scrollIntoView) so TipTap's focus/scroll path doesn't throw
 					// an async unhandled error that flakes the composer emoji test in CI.
 					// Guarded internally, so it is a no-op under the node environment.
-					setupFiles: ['./src/test/jsdomPolyfills.ts'],
+					setupFiles: [
+						'./src/test/jsdomPolyfills.ts',
+						'./src/test/noChunkWarming.ts',
+						// lottie-web's readiness timer outlives short files' jsdom (#1977).
+						'./src/test/noLottie.ts',
+						// Unmocked requests fail at once instead of settling after teardown.
+						'./src/test/noNetwork.ts',
+						// W15: the per-session attachment release must not leak between tests.
+						'./src/test/forgetReleasedAttachments.ts'
+					],
 					// The app's runtimeConfig reads REACT_APP_* vars at module load and
 					// throws if the Keycloak realm is missing. Vite only auto-loads VITE_*
 					// vars, so provide the minimum here to let component/router tests that
@@ -168,7 +158,12 @@ export default defineConfig({
 						'@mui/icons-material/AnimationOutlined',
 						// Waiting-room stories otherwise discover this mid-shard and
 						// reload React modules while other stories are rendering.
-						'@mui/icons-material/WavingHandOutlined'
+						'@mui/icons-material/WavingHandOutlined',
+						// Moderator return actions otherwise reload the browser mid-test.
+						'@mui/icons-material/Call',
+						'@mui/icons-material/Videocam',
+						// Further-counselling notices otherwise trigger optimization mid-story.
+						'@mui/icons-material/CheckCircleOutlineRounded'
 					]
 				},
 				test: {
@@ -178,6 +173,9 @@ export default defineConfig({
 					// https://vitest.dev/guide/migration/#clearmocks-is-enabled-by-default
 					clearMocks: false,
 					name: 'storybook',
+					// Full walkthroughs include browser actions and Axe. The 18-step Calendar
+					// exercise has hit the 15 s browser default on CI.
+					testTimeout: 25_000,
 					browser: {
 						locators: {
 							// Vitest v4 compatibility: keep partial, case-insensitive locator matching.
@@ -188,6 +186,11 @@ export default defineConfig({
 						},
 						enabled: true,
 						headless: true,
+						// Storybook 11's addon-vitest turns browser API writes off unless
+						// the project allows them. Stories save visual evidence with
+						// page.screenshot() into test-results/. The API server stays on
+						// localhost; code execution (allowExec) stays off.
+						api: { allowWrite: true },
 						provider: playwright({
 							launchOptions: { channel: 'chrome' },
 							contextOptions: {

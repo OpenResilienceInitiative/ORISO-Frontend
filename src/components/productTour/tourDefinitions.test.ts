@@ -9,7 +9,8 @@ import trTranslations from '../../resources/i18n/tr/common.json';
 import {
 	consultantMailCounsellingTour,
 	consultantWalkthroughTour,
-	frontendTours
+	frontendTours,
+	INTRO_PRACTICE_POINTER_CONTENT_KEY
 } from './tourDefinitions';
 
 const resolveKey = (bundle: object, key: string): unknown =>
@@ -33,21 +34,62 @@ const resolvesWithFallback = (bundle: object, key: string): boolean =>
 	typeof resolveKey(deTranslations, key) === 'string';
 
 describe('consultantWalkthroughTour', () => {
-	it('migrates the five legacy walkthrough steps in order', () => {
-		expect(consultantWalkthroughTour.id).toBe('consultant-walkthrough');
-		expect(consultantWalkthroughTour.version).toBe(1);
-		expect(consultantWalkthroughTour.surface).toBe('frontend');
-		expect(consultantWalkthroughTour.audiences).toEqual(['consultant']);
-		expect(consultantWalkthroughTour.steps).toHaveLength(5);
+	it.each(bundledLocales)(
+		'resolves the practice pointer of the last step in %s (FE#2545)',
+		(_locale, bundle) => {
+			expect(
+				resolvesWithFallback(bundle, INTRO_PRACTICE_POINTER_CONTENT_KEY)
+			).toBe(true);
+		}
+	);
+
+	it('keeps the plain text in the pointer and adds one sentence (de)', () => {
+		const plain = resolveKey(deTranslations, 'walkthrough.step.6.intro');
+		expect(
+			resolveKey(deTranslations, INTRO_PRACTICE_POINTER_CONTENT_KEY)
+		).toBe(
+			`${plain} <br /><br /> Am Computer können Sie das unter Hilfe → Rundgänge auch üben.`
+		);
 	});
 
-	it('keeps the legacy route behavior for every step', () => {
+	it('is the Einführung, version 3 with the high-level points (Frank, 2026-12-01)', () => {
+		expect(consultantWalkthroughTour.id).toBe('consultant-walkthrough');
+		// Version 3 shows as new to who finished version 2.
+		expect(consultantWalkthroughTour.version).toBe(3);
+		expect(consultantWalkthroughTour.surface).toBe('frontend');
+		expect(consultantWalkthroughTour.audiences).toEqual(['consultant']);
+		expect(consultantWalkthroughTour.steps.map((s) => s.id)).toEqual([
+			'intro',
+			'enquiries',
+			'my-sessions',
+			'search',
+			'view',
+			'create',
+			'archive',
+			'calendar',
+			'profile'
+		]);
+	});
+
+	it("lights each area's own icon in the navigation", () => {
+		const target = (id: string) =>
+			consultantWalkthroughTour.steps.find((s) => s.id === id)?.target;
+		expect(target('enquiries')).toBe('nav-enquiries');
+		expect(target('my-sessions')).toBe('nav-sessions');
+		expect(target('calendar')).toBe('nav-calendar');
+	});
+
+	it('opens every step on its own page', () => {
 		const routes = consultantWalkthroughTour.steps.map((s) => s.route);
 		expect(routes).toEqual([
 			undefined,
 			'/sessions/consultant/sessionPreview',
 			'/sessions/consultant/sessionView',
+			'/sessions/consultant/sessionView',
+			'/sessions/consultant/sessionView',
+			'/sessions/consultant/sessionView',
 			'/sessions/consultant/sessionView?sessionListTab=archive',
+			'/booking/events',
 			'/profile/allgemeines'
 		]);
 	});
@@ -56,15 +98,27 @@ describe('consultantWalkthroughTour', () => {
 		const placements = consultantWalkthroughTour.steps.map(
 			(s) => s.placement
 		);
-		// Full-height list columns need a side placement, the archive chip
-		// sits at the top, and the profile step is overlay-centered.
+		// Navigation icons sit on the left edge, the toolbar at the top; the
+		// profile step is overlay-centered.
 		expect(placements).toEqual([
 			'center',
 			'right',
 			'right',
 			'bottom',
+			'bottom',
+			'bottom',
+			'bottom',
+			'right',
 			'center'
 		]);
+	});
+
+	it('skips only the steps whose control a counsellor may not have', () => {
+		expect(
+			consultantWalkthroughTour.steps
+				.filter((s) => s.optional)
+				.map((s) => s.id)
+		).toEqual(['view', 'create', 'calendar']);
 	});
 
 	it('opens with a centered step and anchors the rest on semantic targets', () => {
@@ -124,11 +178,12 @@ describe('consultantMailCounsellingTour', () => {
 		]);
 	});
 
-	it('marks only the composer step optional so a fresh account can finish', () => {
-		const optionalIds = consultantMailCounsellingTour.steps
-			.filter((s) => s.optional)
-			.map((s) => s.id);
-		expect(optionalIds).toEqual(['composer']);
+	it('explains writing without highlighting an active composer', () => {
+		expect(
+			consultantMailCounsellingTour.steps.find(
+				({ id }) => id === 'composer'
+			)
+		).toMatchObject({ target: '', placement: 'center' });
 	});
 
 	it('routes through the real consultant session views', () => {
@@ -143,21 +198,35 @@ describe('consultantMailCounsellingTour', () => {
 		]);
 	});
 
-	it('anchors every non-intro step on a semantic target', () => {
-		const [intro, ...anchored] = consultantMailCounsellingTour.steps;
-		expect(intro.target).toBe('');
-		anchored.forEach((step) => {
-			expect(step.target).toMatch(/^[a-z0-9-]+$/);
-		});
+	it('uses semantic targets for the list and archive explanations', () => {
+		expect(
+			consultantMailCounsellingTour.steps
+				.filter(({ target }) => target)
+				.map(({ target }) => target)
+		).toEqual([
+			'consultant-enquiries-list',
+			'consultant-enquiries-list',
+			'consultant-sessions-list',
+			'sessions-archive-tab'
+		]);
 	});
 });
 
 describe('frontendTours registry', () => {
-	it('lists both consultant tours with unique ids', () => {
+	it('lists the introduction first, then the topic tours, with unique ids', () => {
 		const ids = frontendTours.map((t) => t.id);
 		expect(ids).toEqual([
 			'consultant-walkthrough',
-			'consultant-mail-counselling'
+			'consultant-case-handover',
+			'consultant-calendar',
+			'consultant-group-circle',
+			'consultant-profile',
+			'consultant-live-chat',
+			'consultant-timeline',
+			'consultant-video-call',
+			'consultant-mail-counselling',
+			'asker-first-steps',
+			'asker-settings'
 		]);
 		expect(new Set(ids).size).toBe(ids.length);
 	});

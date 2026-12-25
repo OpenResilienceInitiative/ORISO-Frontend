@@ -44,15 +44,21 @@ import {
 	registrationScreenTitleSx
 } from '../registrationDesign/registrationDesign';
 import { OrisoTextField } from '../../form/OrisoTextField';
+import { orisoSuccessFieldSx } from '../../form/orisoInputDesign';
 import { AnimalAvatar } from '../../pseudonym/AnimalAvatar';
 import { IdentitySuggestButton } from './IdentitySuggestButton';
 import {
-	generateAvatar,
 	generatePassword,
-	generatePseudonym,
-	regeneratePseudonym,
 	type Pseudonym
 } from '../../../utils/pseudonymGenerator';
+import {
+	askerIdentityInSet,
+	askerPictureToStore,
+	newAskerIdentity,
+	nextAskerIdentity,
+	nextAskerPicture,
+	withTypedAskerName
+} from '../../../utils/askerSetPicture';
 import { PasswordRuleChips } from './PasswordRuleChips';
 import { getAccountDataDraft, setAccountDataDraft } from './accountDataDraft';
 import {
@@ -63,6 +69,10 @@ import {
 	effectiveConsentResolution,
 	mayAcceptConsent
 } from './consentAcceptance';
+import {
+	groupInviteConsent,
+	type GroupInviteConsent
+} from '../../groupChat/waitingAdmission/groupInviteJoinIntent';
 import { useTraegerSentenceHtml } from './useTraegerSentenceHtml';
 import { allPasswordCriteriaPass } from './passwordRules';
 import { getUsernameFeedback } from './usernameFeedback';
@@ -73,7 +83,12 @@ import genDiceIcon from '../../../resources/img/registration-md3/icons/gen-dice.
 import { DataProtectionConsentLabel } from './DataProtectionConsentLabel';
 import { DataProtectionSnackbar } from './DataProtectionSnackbar';
 import { toRegistrationUsername } from './registrationUsername';
+import {
+	isAskerDisplayNameTypingAllowed,
+	isContextEmailCollectionAllowed
+} from '../../../utils/askerAccountPolicy';
 import { ConsentCompletionPanel } from '../consentCompletion/ConsentCompletionPanel';
+import { usePrivacyNoticeGuard } from '../privacyNotice/usePrivacyNoticeGuard';
 import { useRegistrationCompletion } from '../consentCompletion/RegistrationCompletionContext';
 
 export const AccountData: FC<{
@@ -89,6 +104,7 @@ export const AccountData: FC<{
 	 * them", so the shape can be judged in Storybook before it is wired.
 	 */
 	entry?: 'registration' | 'link';
+	conversationType?: 'AGENCY_COUNSELLING' | 'SELF_HELP';
 	/**
 	 * Link entry only: join without ever choosing — or seeing — a password.
 	 *
@@ -100,6 +116,7 @@ export const AccountData: FC<{
 	 * that is exactly the defect this variant must not repeat.
 	 */
 	temporary?: boolean;
+	onConsentVisibleChange?: (visible: boolean) => void;
 	/**
 	 * Tighten the screen for a container that already has its own chrome.
 	 *
@@ -130,21 +147,28 @@ export const AccountData: FC<{
 	 * — that stays with the composition (ADR-006).
 	 */
 	dataProtection?: 'checkbox' | 'snackbar';
+	/** The exact department policy accepted for continuing through a circle invite. */
+	onGroupConsent?: (consent: GroupInviteConsent | null) => void;
 }> = ({
 	onChange,
 	entry = 'registration',
+	conversationType = 'AGENCY_COUNSELLING',
 	temporary = false,
+	onConsentVisibleChange,
 	compact = false,
-	dataProtection = 'checkbox'
+	dataProtection = 'checkbox',
+	onGroupConsent
 }) => {
 	const { locale } = useContext(LocaleContext);
-	const { t } = useTranslation();
+	const { t, i18n } = useTranslation();
 	/* Restore the in-memory draft (if any) so navigating away and back in the
 	   stepper keeps everything typed — identity, username, passwords and the
 	   privacy checkbox. The draft never touches session/localStorage. */
 	const [restoredDraft] = useState(() => getAccountDataDraft());
-	const [identity, setIdentity] = useState<Pseudonym>(
-		() => restoredDraft?.identity ?? generatePseudonym(locale)
+	const [identity, setIdentity] = useState<Pseudonym>(() =>
+		restoredDraft?.identity
+			? askerIdentityInSet(restoredDraft.identity)
+			: newAskerIdentity(locale)
 	);
 	const [password, setPassword] = useState<string>(
 		restoredDraft?.password ?? ''
@@ -158,14 +182,27 @@ export const AccountData: FC<{
 	>(restoredDraft?.acceptedConsentBinding ?? null);
 	const [isRepeatPasswordVisible, setIsRepeatPasswordVisible] =
 		useState<boolean>(false);
-	const [username, setUsername] = useState<string>(
-		restoredDraft?.username ?? ''
+	const [generatedUsername, setGeneratedUsername] = useState(
+		() =>
+			restoredDraft?.generatedUsername ?? toRegistrationUsername(identity)
 	);
-	const currentUsername = useRef(username);
+	const [typedUsername, setUsername] = useState<string>(
+		restoredDraft?.username ?? generatedUsername
+	);
+	const currentUsername = useRef(typedUsername);
 	const { tenant } = useContext(TenantContext);
 	const legalLinks = useContext(LegalLinksContext);
-	const emailVisible = tenant?.settings?.emailVisible ?? false;
-	const emailRequired = tenant?.settings?.emailRequired ?? false;
+	const aliasEditable = isAskerDisplayNameTypingAllowed(
+		tenant?.settings,
+		conversationType
+	);
+	const username = aliasEditable ? typedUsername : generatedUsername;
+
+	const emailVisible =
+		isContextEmailCollectionAllowed(tenant?.settings, conversationType) &&
+		(tenant?.settings?.emailVisible ?? false);
+	const emailRequired =
+		emailVisible && (tenant?.settings?.emailRequired ?? false);
 	const [email, setEmail] = useState<string>(restoredDraft?.email ?? '');
 	const [emailWasBlurred, setEmailWasBlurred] = useState<boolean>(false);
 	/* The password was minted for a temporary join and never shown. The flag
@@ -180,7 +217,8 @@ export const AccountData: FC<{
 	// A confirmable email is 2FA's second channel — requiring it here is a
 	// frontend-only guard until the backend module (email confirmation,
 	// persisted preference) lands; see #260.
-	const effectiveEmailRequired = emailRequired || twoFactorAuthEnabled;
+	const effectiveEmailRequired =
+		emailVisible && (emailRequired || twoFactorAuthEnabled);
 	const [usernameWasBlurred, setUsernameWasBlurred] =
 		useState<boolean>(false);
 	const { setDisabledNextButton, registrationData } =
@@ -194,6 +232,13 @@ export const AccountData: FC<{
 	   there is something to consent to. Seeded from the same predicate the
 	   label uses, so the far more common unconfigured case — which issues no
 	   request at all — is never disabled, not even for one frame. */
+	/* A centre with no stored privacy notice gets a warning dialog before the
+	   box is ticked (ORISO-AgencyService#366). */
+	const {
+		guardToggle: guardPrivacyNoticeToggle,
+		dialog: privacyNoticeDialog
+	} = usePrivacyNoticeGuard(agency?.id, mainTopic?.id);
+
 	/* The complete input state the label's answer must match — derived during
 	   render, in the same one place the label derives it, so the two cannot
 	   drift and no input can be forgotten from the comparison. */
@@ -289,6 +334,38 @@ export const AccountData: FC<{
 		dataProtection === 'snackbar' ||
 		(isConsentSentenceResolved && dataProtectionChecked);
 
+	const resolvedConsentText =
+		effectiveConsent.status === 'resolved'
+			? effectiveConsent.consentText
+			: null;
+	/* Both the account and the circle use this department's privacy policy.
+	   Keep the account's existing consent UI, including its missing-policy
+	   warning, and carry the acceptance to the circle's separate recording step. */
+	useEffect(() => {
+		if (!onGroupConsent) return;
+		onGroupConsent(
+			dataProtectionChecked &&
+				agency?.id &&
+				mainTopic?.id &&
+				effectiveConsent.status === 'resolved'
+				? groupInviteConsent(
+						agency.id,
+						mainTopic.id,
+						i18n?.language || 'de',
+						resolvedConsentText
+					)
+				: null
+		);
+	}, [
+		onGroupConsent,
+		dataProtectionChecked,
+		agency?.id,
+		mainTopic?.id,
+		i18n?.language,
+		effectiveConsent.status,
+		resolvedConsentText
+	]);
+
 	const resetUsernameAvailability = useCallback(() => {
 		setUsernameWasBlurred(false);
 	}, []);
@@ -297,6 +374,7 @@ export const AccountData: FC<{
 		(nextIdentity: Pseudonym) => {
 			setIdentity(nextIdentity);
 			const nextUsername = toRegistrationUsername(nextIdentity);
+			setGeneratedUsername(nextUsername);
 			if (nextUsername !== currentUsername.current) {
 				currentUsername.current = nextUsername;
 				setUsername(nextUsername);
@@ -306,22 +384,12 @@ export const AccountData: FC<{
 		[resetUsernameAvailability]
 	);
 
-	useEffect(() => {
-		// Run once so first entry shows the same generated identity until the
-		// user intentionally changes it. When a draft was restored the user's
-		// previous identity/username must NOT be overwritten by a fresh one —
-		// the debounced availability effect below re-checks it anyway.
-		if (!restoredDraft) {
-			applyGeneratedUsername(identity);
-		}
-		// eslint-disable-next-line react-hooks/exhaustive-deps
-	}, []);
-
 	/* Keep the draft current on every change so stepper navigation is lossless. */
 	useEffect(() => {
 		setAccountDataDraft({
+			generatedUsername,
 			identity,
-			username,
+			username: typedUsername,
 			password,
 			repeatPassword,
 			acceptedConsentBinding,
@@ -330,8 +398,9 @@ export const AccountData: FC<{
 			passwordMinted
 		});
 	}, [
+		generatedUsername,
 		identity,
-		username,
+		typedUsername,
 		password,
 		repeatPassword,
 		acceptedConsentBinding,
@@ -382,13 +451,19 @@ export const AccountData: FC<{
 			onChange({
 				username,
 				password,
-				...(emailVisible && trimmedEmail ? { email: trimmedEmail } : {})
+				// Clear an address previously committed by this step, rather than
+				// leaving it in Registration's merged data when permission changes.
+				email: emailVisible && trimmedEmail ? trimmedEmail : undefined,
+				// ORISO-Admin#1527: a picture the User-ID does not name is
+				// stored on the account once it exists.
+				avatarId: askerPictureToStore(identity.avatar) ?? undefined
 			});
 		} else {
 			setDisabledNextButton(true);
 		}
 	}, [
 		username,
+		identity.avatar,
 		password,
 		repeatPassword,
 		consentSatisfied,
@@ -430,22 +505,30 @@ export const AccountData: FC<{
 		}
 	} as const;
 
+	/*
+	 * One name (ADR "One name for the advice seeker", Frank 1 Dec 2026): the
+	 * User-ID is the advice seeker's only name and the animal is read from
+	 * it. A new User-ID brings the animal it names; "Avatar" changes only the
+	 * colours. It used to roll a second, unrelated animal (FE#1025), which is
+	 * how `wolf_…` ended up as a Yak. Under another admin-chosen set
+	 * (ORISO-Admin#1527) the name does not decide the picture: "Avatar" shows
+	 * another picture of that set.
+	 */
 	const suggestUsername = () =>
-		applyGeneratedUsername(regeneratePseudonym(identity, locale));
+		applyGeneratedUsername(nextAskerIdentity(identity, locale));
 	const suggestAvatar = () =>
 		setIdentity((currentIdentity) => ({
 			...currentIdentity,
-			avatar: generateAvatar(locale)
+			avatar: nextAskerPicture(currentIdentity.avatar)
 		}));
 	const suggestPassword = () => {
 		const generatedPassword = generatePassword();
 		setPassword(generatedPassword);
 		setRepeatPassword(generatedPassword);
-		setIsPasswordVisible(true);
-		setIsRepeatPasswordVisible(true);
+		// #2783: stays masked; the eye button shows it on purpose.
 	};
 	const suggestAll = () => {
-		applyGeneratedUsername(regeneratePseudonym(identity, locale));
+		applyGeneratedUsername(nextAskerIdentity(identity, locale));
 		suggestPassword();
 	};
 
@@ -496,20 +579,28 @@ export const AccountData: FC<{
 	};
 	const gap = (full: string) =>
 		compact ? `${parseInt(full, 10) / 2}px` : full;
+	const consentVisible = otherAnswersReady && isConsentSentenceResolved;
+	useEffect(() => {
+		onConsentVisibleChange?.(consentVisible);
+	}, [consentVisible, onConsentVisibleChange]);
 	const completionContent = useMemo(
 		() =>
 			dataProtection === 'checkbox' ? (
 				<>
 					<ConsentCompletionPanel
-						visible={otherAnswersReady && isConsentSentenceResolved}
+						visible={consentVisible}
 						ariaLabel={t('chatFlyout.dataProtection')}
 						checked={dataProtectionChecked}
 						disabled={!isConsentSentenceResolved}
 						onChange={() =>
-							setAcceptedConsentBinding(
+							guardPrivacyNoticeToggle(
+								() =>
+									setAcceptedConsentBinding(
+										dataProtectionChecked
+											? null
+											: currentConsentBinding
+									),
 								dataProtectionChecked
-									? null
-									: currentConsentBinding
 							)
 						}
 						label={
@@ -542,8 +633,10 @@ export const AccountData: FC<{
 			otherAnswersReady,
 			t,
 			dataProtectionChecked,
+			consentVisible,
 			isConsentSentenceResolved,
 			currentConsentBinding,
+			guardPrivacyNoticeToggle,
 			agency,
 			mainTopic
 		]
@@ -552,6 +645,7 @@ export const AccountData: FC<{
 
 	return (
 		<Box sx={{ maxWidth: 540, width: '100%', mx: 'auto', ...surfaceSx }}>
+			{privacyNoticeDialog}
 			<Box
 				sx={{
 					display: 'flex',
@@ -675,12 +769,16 @@ export const AccountData: FC<{
 			<OrisoTextField
 				value={username}
 				onChange={(event) => {
+					if (!aliasEditable) return;
 					const normalizedVal = event.target.value
 						.toLowerCase()
 						.replace(/[^a-z0-9_-]/g, '');
 					if (normalizedVal === currentUsername.current) return;
 					currentUsername.current = normalizedVal;
 					setUsername(normalizedVal);
+					setIdentity((current) =>
+						withTypedAskerName(current, normalizedVal)
+					);
 				}}
 				onBlur={() => setUsernameWasBlurred(true)}
 				placeholder={t('registration.account.username.label')}
@@ -689,7 +787,8 @@ export const AccountData: FC<{
 				fullWidth
 				autoComplete="username"
 				inputProps={{
-					'aria-label': t('registration.account.username.label')
+					'aria-label': t('registration.account.username.label'),
+					'readOnly': !aliasEditable
 				}}
 				InputProps={{
 					startAdornment: (
@@ -834,13 +933,11 @@ export const AccountData: FC<{
 										)
 									: undefined
 						}
-						FormHelperTextProps={{
-							sx: repeatPasswordMatches
-								? {
-										color: `${registrationMd3.primary} !important`
-									}
+						FormHelperTextProps={
+							repeatPasswordMatches
+								? { className: 'orisoFieldFeedback--success' }
 								: undefined
-						}}
+						}
 						fullWidth
 						autoComplete="new-password"
 						inputProps={{
@@ -888,7 +985,10 @@ export const AccountData: FC<{
 								</InputAdornment>
 							)
 						}}
-						sx={{ mt: gap('20px') }}
+						sx={[
+							{ mt: gap('20px') },
+							repeatPasswordMatches ? orisoSuccessFieldSx : {}
+						]}
 					/>
 				</>
 			) : (

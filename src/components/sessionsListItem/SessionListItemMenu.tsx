@@ -7,12 +7,12 @@ import { useChatMenuPosition } from '../chatMenuDropdown/useChatMenuPosition';
 import * as React from 'react';
 import clsx from 'clsx';
 import { createPortal } from 'react-dom';
-import type { TFunction } from 'i18next';
 import { MenuVerticalIcon } from '../../resources/img/icons';
 import { ReactComponent as ArchiveIcon } from '../../resources/img/icons/inbox.svg';
-import { ReactComponent as TrashIcon } from '../../resources/img/icons/trash.svg';
 import { ReactComponent as HelpIcon } from '../../resources/img/icons/i.svg';
 import { ReactComponent as EditGroupChatIcon } from '../../resources/img/icons/gear.svg';
+import { ReactComponent as LeaveChatIcon } from '../../resources/img/icons/out.svg';
+import { ReactComponent as StopGroupChatIcon } from '../../resources/img/icons/x.svg';
 import { LegalLinkMenuIcon } from '../legalLinks/LegalLinkMenuIcon';
 import LegalLinks from '../legalLinks/LegalLinks';
 import { ChatroomSettingsMenuVisibility } from './chatroomSettingsMenu';
@@ -26,7 +26,7 @@ export interface SessionListItemMenuProps {
 	dropdownRef: React.RefObject<HTMLDivElement>;
 	dropdownId: string;
 	dropdownLabel: string;
-	translate: TFunction<['common'], undefined>;
+	translate: (key: string) => string;
 	onClose: () => void;
 	onMenuClick: (e: React.MouseEvent) => void;
 	onMenuKeyDown: (e: React.KeyboardEvent<HTMLButtonElement>) => void;
@@ -35,9 +35,15 @@ export interface SessionListItemMenuProps {
 	visibility: ChatroomSettingsMenuVisibility;
 	onChatSettings: () => void;
 	onArchive: () => void;
+	/** The line under "Archivieren"; a deleted chat's card says its own. */
+	archiveDescriptionKey?: string;
 	onDearchive: () => void;
-	onDelete: () => void;
 	onRequestHelp: () => void;
+	onLeaveGroup?: () => void;
+	/** Counsellor group cards: open "Informationen & Einstellungen". */
+	onGroupInfo?: () => void;
+	/** Counsellor group cards: confirm and end the group ("Chat beenden"). */
+	onStopGroup?: () => void;
 	legalLinks: TProvidedLegalLink[];
 	agencyId: number | undefined;
 	onLegalLinkClick: (title: string, url: string) => void;
@@ -64,13 +70,43 @@ export const SessionListItemMenu = ({
 	visibility,
 	onChatSettings,
 	onArchive,
+	archiveDescriptionKey = 'chatFlyout.archiveDescription',
 	onDearchive,
-	onDelete,
 	onRequestHelp,
+	onLeaveGroup,
+	onGroupInfo,
+	onStopGroup,
 	legalLinks,
 	agencyId,
 	onLegalLinkClick
 }: SessionListItemMenuProps) => {
+	// The menu is portalled, but React still bubbles to the card, whose click
+	// would open the group behind the confirmation.
+	const groupOption = (
+		dataCy: string,
+		icon: React.ReactNode,
+		titleKey: string,
+		onSelect: () => void
+	) => (
+		<button
+			onClick={(event) => {
+				event.stopPropagation();
+				onSelect();
+			}}
+			className="sessionsListItem__dropdownOption"
+			type="button"
+			data-cy={dataCy}
+		>
+			{icon}
+			<div className="sessionsListItem__dropdownOptionCenter">
+				<div className="sessionsListItem__dropdownOptionTitleRow">
+					<span className="sessionsListItem__dropdownOptionTitle">
+						{translate(titleKey)}
+					</span>
+				</div>
+			</div>
+		</button>
+	);
 	const menuPosition = useChatMenuPosition({
 		open: flyoutOpen,
 		anchorRef: menuIconRef,
@@ -130,6 +166,30 @@ export const SessionListItemMenu = ({
 						{isAsker ? (
 							<>
 								<div className="sessionsListItem__dropdownContent">
+									{visibility.showLeaveGroup &&
+										onLeaveGroup && (
+											<button
+												onClick={(event) => {
+													// The menu is portalled, but React still bubbles to the card.
+													event.stopPropagation();
+													onLeaveGroup();
+												}}
+												className="sessionsListItem__dropdownOption"
+												type="button"
+												data-cy="session-list-menu-leave-group"
+											>
+												<LeaveChatIcon className="sessionsListItem__dropdownOptionIcon" />
+												<div className="sessionsListItem__dropdownOptionCenter">
+													<div className="sessionsListItem__dropdownOptionTitleRow">
+														<span className="sessionsListItem__dropdownOptionTitle">
+															{translate(
+																'chatFlyout.leaveGroupChat'
+															)}
+														</span>
+													</div>
+												</div>
+											</button>
+										)}
 									<LegalLinks
 										legalLinks={legalLinks}
 										params={{ aid: agencyId }}
@@ -218,6 +278,31 @@ export const SessionListItemMenu = ({
 						) : (
 							<>
 								<div className="sessionsListItem__dropdownContent">
+									{/* Same order as the room header (SessionMenuFlyoutGroup). */}
+									{visibility.showLeaveGroup &&
+										onLeaveGroup &&
+										groupOption(
+											'session-list-menu-leave-group',
+											<LeaveChatIcon className="sessionsListItem__dropdownOptionIcon" />,
+											'chatFlyout.leaveGroupChat',
+											onLeaveGroup
+										)}
+									{visibility.showGroupInfo &&
+										onGroupInfo &&
+										groupOption(
+											'session-list-menu-group-info',
+											<HelpIcon className="sessionsListItem__dropdownOptionIcon" />,
+											'chatFlyout.groupChatInfo',
+											onGroupInfo
+										)}
+									{visibility.showStopGroup &&
+										onStopGroup &&
+										groupOption(
+											'session-list-menu-stop-group',
+											<StopGroupChatIcon className="sessionsListItem__dropdownOptionIcon" />,
+											'chatFlyout.stopGroupChat',
+											onStopGroup
+										)}
 									{visibility.showChatSettings && (
 										<button
 											onClick={onChatSettings}
@@ -260,7 +345,7 @@ export const SessionListItemMenu = ({
 												</div>
 												<p className="sessionsListItem__dropdownOptionDescription">
 													{translate(
-														'chatFlyout.archiveDescription'
+														archiveDescriptionKey
 													)}
 												</p>
 											</div>
@@ -285,30 +370,6 @@ export const SessionListItemMenu = ({
 												<p className="sessionsListItem__dropdownOptionDescription">
 													{translate(
 														'chatFlyout.dearchiveDescription'
-													)}
-												</p>
-											</div>
-										</button>
-									)}
-									{visibility.showDelete && (
-										<button
-											onClick={onDelete}
-											className="sessionsListItem__dropdownOption"
-											type="button"
-											data-cy="session-list-menu-delete"
-										>
-											<TrashIcon className="sessionsListItem__dropdownOptionIcon" />
-											<div className="sessionsListItem__dropdownOptionCenter">
-												<div className="sessionsListItem__dropdownOptionTitleRow">
-													<span className="sessionsListItem__dropdownOptionTitle">
-														{translate(
-															'chatFlyout.remove'
-														)}
-													</span>
-												</div>
-												<p className="sessionsListItem__dropdownOptionDescription">
-													{translate(
-														'chatFlyout.removeDescription'
 													)}
 												</p>
 											</div>

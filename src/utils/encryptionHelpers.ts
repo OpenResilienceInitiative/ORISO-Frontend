@@ -28,6 +28,18 @@ export const decodeUsername = (username: string = '') => {
 		: username;
 };
 
+/**
+ * For names that come straight from a list or a room: a value that only looks
+ * encoded must not take the whole list down with it, so it stays as it is.
+ */
+export const decodeUsernameSafely = (username: string = '') => {
+	try {
+		return decodeUsername(username) || username;
+	} catch {
+		return username;
+	}
+};
+
 export function typedArrayToBuffer(array: Uint8Array): ArrayBuffer {
 	const output = new Uint8Array(array.byteLength);
 	output.set(array, 0);
@@ -150,7 +162,6 @@ export const decryptAttachment = async (
 		throw new MissingKeyError('e2ee.message.encryption.text');
 	}
 
-	// keyId
 	const keyID = encryptedAttachment.slice(0, KEY_ID_LENGTH);
 	if (keyID !== roomKeyID) {
 		throw new WrongKeyError('e2ee.message.encryption.error');
@@ -178,7 +189,6 @@ export const decryptAttachment = async (
 		const result = await decryptAES(vector, groupKey, cipherText);
 		return new File([result], name);
 	} catch (error) {
-		// console.error('Error decrypting message: ', error, encAttachment);
 		throw error;
 	}
 };
@@ -213,7 +223,6 @@ export const encryptAttachment = async (
 	const encoder = new TextEncoder();
 	const buffer = await attachment.arrayBuffer();
 
-	// Encrypt the attachment
 	const encryptedAttachment = await encryptBuffer(buffer, key, keyID);
 
 	// Create buffer from encrypted attachment
@@ -334,7 +343,6 @@ export const decryptText = async (
 		const result = await decryptAES(vector, groupKey, cipherText);
 		return new TextDecoder('UTF-8').decode(result);
 	} catch (error) {
-		// console.error('Error decrypting message: ', error, encMessage);
 		throw error;
 	}
 };

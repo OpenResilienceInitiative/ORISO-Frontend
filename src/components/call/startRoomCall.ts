@@ -18,18 +18,34 @@
  * Safari keeps the user gesture alive, and the stream is released again right
  * away because Element Call acquires its own.
  */
+import { callMediaErrorMessage } from '../../utils/callMediaErrorMessage';
 import { stopMediaStreamTracks } from '../../utils/callMediaStreamCleanup';
 import { isPracticeMode } from '../../practice';
+import { prewarmRoomEncryption } from '../../services/prewarmRoomEncryption';
 
 export interface StartRoomCallOptions {
 	/** Matrix room the call belongs to (client room, group room or side room). */
 	roomId: string | null | undefined;
+	/** The call's modality: what the CallManager is asked to start. */
 	isVideo: boolean;
+	/**
+	 * Whether the permission request before the call includes the camera.
+	 * Defaults to `isVideo`. A device check that left the camera off (or
+	 * found none) passes `false`, so a video call opens no camera the person
+	 * switched off and does not fail for want of one (#2016).
+	 */
+	requestCamera?: boolean;
 	/**
 	 * `true` forces the MatrixRTC group path, `false` forces 1:1,
 	 * `undefined` lets the CallManager count the room's members.
 	 */
 	isGroup?: boolean;
+	/**
+	 * #2170: what the call room is called, which is the call's title. Leave it
+	 * out and the CallManager calls it "Anruf". Resolve it with
+	 * `callRoomName(session)`.
+	 */
+	roomName?: string;
 	/** Injected so tests and stories never touch `window.alert`. */
 	notify?: (message: string) => void;
 	confirm?: (message: string) => boolean;
@@ -42,9 +58,15 @@ export interface StartRoomCallOptions {
 		startCall: (
 			roomId: string,
 			isVideo: boolean,
-			isGroup?: boolean
-		) => void;
+			isGroup?: boolean,
+			options?: {
+				roomName?: string;
+				notify?: (message: string) => void;
+			}
+		) => Promise<boolean>;
 	};
+	/** Starts the room-key share early (#2861); injected so tests need no client. */
+	prepareEncryption?: (roomId: string) => void;
 }
 
 // Loaded on demand, as in the original handler: the CallManager pulls in
@@ -54,37 +76,25 @@ const lazyCallManager = () =>
 	// eslint-disable-next-line @typescript-eslint/no-var-requires
 	require('../../services/CallManager').callManager;
 
-const mediaErrorMessage = (error: any): string => {
-	let message = 'Cannot access camera/microphone. ';
-	if (error?.name === 'NotAllowedError') {
-		message += 'Please grant permissions in your browser settings.';
-	} else if (error?.name === 'NotFoundError') {
-		message += 'No camera/microphone found on this device.';
-	} else if (error?.name === 'NotSupportedError') {
-		message +=
-			'Your browser does not support this feature. Please use HTTPS.';
-	} else {
-		message += error?.message || 'Unknown error.';
-	}
-	return message;
-};
-
 export const startRoomCall = async ({
 	roomId,
 	isVideo,
+	requestCamera = isVideo,
 	isGroup,
+	roomName,
 	notify = (message: string) => window.alert(message),
 	confirm = (message: string) => window.confirm(message),
-	getCallManager = lazyCallManager
-}: StartRoomCallOptions): Promise<void> => {
+	getCallManager = lazyCallManager,
+	prepareEncryption = prewarmRoomEncryption
+}: StartRoomCallOptions): Promise<boolean> => {
 	// Practice has no calls; the buttons are hidden, this is the backstop.
 	if (isPracticeMode()) {
-		return;
+		return false;
 	}
 	try {
 		if (!roomId) {
 			notify('Cannot start call: No Matrix room found for this session');
-			return;
+			return false;
 		}
 
 		// 🍎 Safari iOS needs HTTPS for getUserMedia.
@@ -100,27 +110,49 @@ export const startRoomCall = async ({
 			) {
 				window.location.href = httpsUrl;
 			}
-			return;
+			return false;
 		}
+
+		// #2861: the call's first encrypted event waits for the room key to
+		// reach every device in the room. Start that now, while the device
+		// permission is asked and the call room is created.
+		prepareEncryption(roomId);
 
 		// Request the permissions synchronously with the click so mobile
 		// browsers keep the user gesture, then release the device again:
 		// the outgoing call runs through Element Call, which opens its own.
 		try {
 			const stream = await navigator.mediaDevices.getUserMedia({
-				video: isVideo,
+				video: isVideo && requestCamera,
 				audio: true
 			});
 			stopMediaStreamTracks(stream);
-		} catch (mediaError: any) {
-			notify(mediaErrorMessage(mediaError));
-			return;
+		} catch (mediaError) {
+			notify(
+				callMediaErrorMessage(
+					mediaError instanceof Error ? mediaError : {}
+				)
+			);
+			return false;
 		}
 
-		getCallManager().startCall(roomId, isVideo, isGroup);
+		// `true` only once the call is really started: a knock is let in on
+		// that answer. The CallManager says why it did not start through
+		// `notify`; only it knows whether a newer start replaced this one.
+		const started = await getCallManager().startCall(
+			roomId,
+			isVideo,
+			isGroup,
+			{
+				roomName,
+				notify
+			}
+		);
+		return started;
 	} catch (error) {
 		notify(
 			`Call failed: ${error instanceof Error ? error.message : 'Unknown error'}`
 		);
+		return false;
 	}
 };

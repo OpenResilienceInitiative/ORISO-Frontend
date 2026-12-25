@@ -1,4 +1,4 @@
-// @vitest-environment jsdom
+// @vitest-environment oriso-jsdom
 import { act, renderHook, waitFor } from '@testing-library/react';
 import {
 	afterEach,
@@ -116,6 +116,40 @@ describe('useLiveCallDevices', () => {
 		});
 	});
 
+	it('says whether a camera is there only once the browser has answered', async () => {
+		let answer: (stream: MediaStream) => void = () => undefined;
+		const audioOnly = fakeStream(['audio']);
+		const media = devicesFor((constraints) =>
+			constraints.video
+				? Promise.reject(domError('NotFoundError'))
+				: new Promise<MediaStream>((resolve) => {
+						answer = resolve;
+					})
+		);
+		const { result } = renderHook(() =>
+			useLiveCallDevices('video', on, media)
+		);
+		// Asked for the camera, then for the microphone alone: no answer yet.
+		await waitFor(() =>
+			expect(media.getUserMedia).toHaveBeenCalledTimes(2)
+		);
+		expect(result.current.settled).toBe(false);
+		act(() => answer(audioOnly));
+		await waitFor(() => expect(result.current.settled).toBe(true));
+		expect(result.current.cameraMissing).toBe(true);
+	});
+
+	it('is settled when the check cannot run at all', async () => {
+		const media = devicesFor(() =>
+			Promise.reject(domError('NotAllowedError'))
+		);
+		const { result } = renderHook(() =>
+			useLiveCallDevices('video', on, media)
+		);
+		await waitFor(() => expect(result.current.blocker).toBeDefined());
+		expect(result.current.settled).toBe(true);
+	});
+
 	it('goes on with the microphone when only the camera is denied', async () => {
 		const audioOnly = fakeStream(['audio']);
 		const media = devicesFor((constraints) =>
@@ -129,6 +163,85 @@ describe('useLiveCallDevices', () => {
 		await waitFor(() => expect(result.current.stream).toBe(audioOnly));
 		expect(result.current.blocker).toBeUndefined();
 		expect(result.current.cameraMissing).toBe(true);
+		// Not a silent mic-only check: the dialog can say the camera is blocked.
+		expect(result.current.cameraBlocker).toBe('permissionDenied');
+	});
+
+	it('says the camera is busy or missing, and nothing once it works', async () => {
+		const audioOnly = fakeStream(['audio']);
+		const withCamera = fakeStream(['audio', 'video']);
+		let cameraError: string | null = 'NotReadableError';
+		const media = devicesFor((constraints) =>
+			constraints.video && cameraError
+				? Promise.reject(domError(cameraError))
+				: Promise.resolve(constraints.video ? withCamera : audioOnly)
+		);
+		const { result } = renderHook(() =>
+			useLiveCallDevices('video', on, media)
+		);
+		await waitFor(() =>
+			expect(result.current.cameraBlocker).toBe('deviceBusy')
+		);
+		cameraError = 'NotFoundError';
+		act(() => result.current.retry());
+		await waitFor(() =>
+			expect(result.current.cameraBlocker).toBe('noDevice')
+		);
+		cameraError = null;
+		act(() => result.current.retry());
+		await waitFor(() => expect(result.current.stream).toBe(withCamera));
+		expect(result.current.cameraBlocker).toBeUndefined();
+		expect(result.current.cameraMissing).toBe(false);
+	});
+
+	it('asks once more when the camera was still held a moment ago', async () => {
+		// Dev, Frank 2026-12-05: the preview stayed dark until the camera was
+		// switched off and on. A camera just released answers "busy" first.
+		const full = fakeStream(['audio', 'video']);
+		let cameraAsks = 0;
+		const media = devicesFor((constraints) => {
+			if (!constraints.video)
+				return Promise.resolve(fakeStream(['audio']));
+			cameraAsks += 1;
+			return cameraAsks === 1
+				? Promise.reject(domError('NotReadableError'))
+				: Promise.resolve(full);
+		});
+		const { result } = renderHook(() =>
+			useLiveCallDevices('video', on, media)
+		);
+		await waitFor(() => expect(result.current.stream).toBe(full), {
+			timeout: 2000
+		});
+		expect(cameraAsks).toBe(2);
+		expect(result.current.cameraMissing).toBe(false);
+		expect(result.current.cameraBlocker).toBeUndefined();
+	});
+
+	it('asks for nothing more when the page closes during the busy-camera pause (#2842 review)', async () => {
+		vi.useFakeTimers();
+		try {
+			const media = devicesFor((constraints) =>
+				constraints.video
+					? Promise.reject(domError('NotReadableError'))
+					: Promise.resolve(fakeStream(['audio']))
+			);
+			const { unmount } = renderHook(() =>
+				useLiveCallDevices('video', on, media)
+			);
+			await act(async () => {
+				await Promise.resolve();
+			});
+			expect(media.getUserMedia).toHaveBeenCalledTimes(1);
+			unmount();
+			await act(async () => {
+				await vi.advanceTimersByTimeAsync(2000);
+			});
+			// Neither the camera retry nor the microphone-only fallback.
+			expect(media.getUserMedia).toHaveBeenCalledTimes(1);
+		} finally {
+			vi.useRealTimers();
+		}
 	});
 
 	it('blocks as denied when the microphone is denied too', async () => {
@@ -204,6 +317,69 @@ describe('useLiveCallDevices', () => {
 		// The microphone keeps running: no new request, same stream.
 		expect(result.current.stream).toBe(stream);
 		expect(media.getUserMedia).toHaveBeenCalledTimes(1);
+	});
+
+	it('takes the camera once the person allows it in the browser, without a reload', async () => {
+		/*
+		 * Dev, 21 Nov (Frank): the camera was blocked for the site, so the
+		 * check ran with the microphone only: the preview stayed on the
+		 * animal while the meter moved. Allowing the camera in Chrome did
+		 * nothing: no event a webcam replug would send, and no switch left to
+		 * press. The permission's own change event has to ask again.
+		 */
+		const audioOnly = fakeStream(['audio']);
+		const withCamera = fakeStream(['audio', 'video']);
+		let cameraAllowed = false;
+		const media = devicesFor((constraints) =>
+			constraints.video && !cameraAllowed
+				? Promise.reject(domError('NotAllowedError'))
+				: Promise.resolve(constraints.video ? withCamera : audioOnly)
+		);
+		const changeListeners: (() => void)[] = [];
+		const cameraPermission = {
+			state: 'denied' as PermissionState,
+			addEventListener: (_: string, listener: () => void) =>
+				changeListeners.push(listener),
+			removeEventListener: vi.fn()
+		};
+		const permissions = {
+			query: vi.fn(() => Promise.resolve(cameraPermission))
+		} as unknown as Permissions;
+		const { result } = renderHook(() =>
+			useLiveCallDevices('video', on, media, permissions)
+		);
+		await waitFor(() => expect(result.current.cameraMissing).toBe(true));
+		expect(result.current.stream).toBe(audioOnly);
+		await waitFor(() =>
+			expect(permissions.query).toHaveBeenCalledWith({ name: 'camera' })
+		);
+
+		cameraAllowed = true;
+		cameraPermission.state = 'granted';
+		await act(async () =>
+			changeListeners.forEach((listener) => listener())
+		);
+
+		await waitFor(() => expect(result.current.stream).toBe(withCamera));
+		expect(result.current.cameraMissing).toBe(false);
+	});
+
+	it('keeps working where the browser cannot report the camera permission', async () => {
+		const audioOnly = fakeStream(['audio']);
+		const media = devicesFor((constraints) =>
+			constraints.video
+				? Promise.reject(domError('NotAllowedError'))
+				: Promise.resolve(audioOnly)
+		);
+		const permissions = {
+			query: vi.fn(() => Promise.reject(new TypeError('camera')))
+		} as unknown as Permissions;
+		const { result } = renderHook(() =>
+			useLiveCallDevices('video', on, media, permissions)
+		);
+		await waitFor(() => expect(result.current.cameraMissing).toBe(true));
+		expect(result.current.stream).toBe(audioOnly);
+		expect(result.current.blocker).toBeUndefined();
 	});
 
 	it('takes the camera back when a webcam is plugged in again', async () => {

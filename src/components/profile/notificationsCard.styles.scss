@@ -1,0 +1,63 @@
+// ORISO-Frontend#2558: one notifications card, its parts separated calmly.
+.notificationsCard {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+	min-width: 0;
+
+	&__part {
+		display: flex;
+		flex-direction: column;
+		gap: 6px;
+		padding: 16px 0 4px;
+		border-top: 1px solid var(--m3-outline-variant, #c4c7c8);
+
+		.notifications__content {
+			display: flex;
+			flex-direction: column;
+			gap: 8px;
+		}
+
+		.notifications__content > hr {
+			display: none;
+		}
+	}
+
+	&__partTitle {
+		margin: 0;
+		font-size: 15px;
+		font-weight: 600;
+		line-height: 22px;
+		color: var(--m3-on-surface, #1b1b1c);
+	}
+
+	&__partText {
+		margin: 0 0 4px;
+		font-size: 14px;
+		line-height: 20px;
+		color: var(--m3-on-surface-variant, #444748);
+	}
+
+	&__links {
+		display: flex;
+		flex-direction: column;
+		gap: 8px;
+	}
+
+	&__link.MuiButton-root {
+		justify-content: space-between;
+		min-height: 48px;
+		padding: 10px 16px 10px 20px;
+		border-radius: 16px;
+		background: var(--m3-surface-container-lowest, #ffffff);
+		color: var(--m3-on-surface, #1b1b1c);
+		font-size: 15px;
+		font-weight: 500;
+		text-align: left;
+		text-transform: none;
+
+		.MuiButton-endIcon {
+			color: var(--oriso-primary-text, #a5000a);
+		}
+	}
+}

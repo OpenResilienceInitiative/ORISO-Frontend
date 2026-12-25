@@ -1,4 +1,4 @@
-// @vitest-environment jsdom
+// @vitest-environment oriso-jsdom
 import * as React from 'react';
 import {
 	act,
@@ -25,12 +25,17 @@ import {
 	UserDataContext
 } from '../../globalState';
 import { enterPracticeMode, exitPracticeMode } from '../../practice';
+import {
+	closePracticeCallStart,
+	PracticeCallStartDialog
+} from '../../practice/practiceCallStart';
 
 const mocks = vi.hoisted(() => ({
 	clearDraft: vi.fn().mockResolvedValue(undefined),
 	draftChange: vi.fn(),
 	draftEnabled: vi.fn(),
 	encryptRoom: vi.fn().mockResolvedValue(undefined),
+	tenantSettings: vi.fn<() => Record<string, boolean>>(),
 	translate: (key: string) => key,
 	matrixService: { getClient: () => null }
 }));
@@ -49,7 +54,7 @@ vi.mock('../../globalState', async () => {
 			user: { grantedAuthorities?: string[] }
 		) => user?.grantedAuthorities?.includes(authority) || false,
 		getContact: () => ({ username: 'Counsellor' }),
-		useTenant: () => ({ settings: {} }),
+		useTenant: () => ({ settings: mocks.tenantSettings() }),
 		UserDataContext: react.createContext(null),
 		ActiveSessionContext: react.createContext(null),
 		SessionTypeContext: react.createContext(null),
@@ -133,7 +138,7 @@ const session = {
 	user: { username: 'client', sessionData: {} }
 };
 
-const Composer = () => (
+const Composer = ({ accent }: { accent?: 'supervision' } = {}) => (
 	<MemoryRouter>
 		<ActiveSessionContext.Provider
 			value={
@@ -163,6 +168,7 @@ const Composer = () => (
 						<MessageSubmitInterfaceComponent
 							placeholder="Message"
 							autoFocusEditor={false}
+							accent={accent}
 						/>
 					</E2EEContext.Provider>
 				</SessionTypeContext.Provider>
@@ -173,18 +179,30 @@ const Composer = () => (
 
 const VOICE = { name: 'message.submit.toolbar.voiceRecording.label' };
 const ATTACHMENT = { name: 'message.submit.toolbar.attachment' };
+// The voice test replaces navigator.mediaDevices; afterEach puts it back.
+const originalMediaDevices = Object.getOwnPropertyDescriptor(
+	navigator,
+	'mediaDevices'
+);
 
 beforeEach(() => {
 	vi.clearAllMocks();
 	mocks.clearDraft.mockResolvedValue(undefined);
+	mocks.tenantSettings.mockReturnValue({});
 });
 afterEach(() => {
 	cleanup();
+	closePracticeCallStart();
 	exitPracticeMode();
+	if (originalMediaDevices) {
+		Object.defineProperty(navigator, 'mediaDevices', originalMediaDevices);
+	} else {
+		Reflect.deleteProperty(navigator, 'mediaDevices');
+	}
 	vi.useRealTimers();
 });
 
-describe('composer media controls and practice mode (no voice, no attachments)', () => {
+describe('composer media controls and practice mode (simulated voice, no attachments)', () => {
 	it('offers voice recording, attachments and the file input outside practice', () => {
 		const { container } = render(<Composer />);
 
@@ -193,24 +211,77 @@ describe('composer media controls and practice mode (no voice, no attachments)',
 		expect(container.querySelector('input[type="file"]')).not.toBeNull();
 	});
 
-	it('offers none of them while practising', () => {
-		enterPracticeMode({ tourId: 'consultant-practice-accept' });
+	it('while practising shows the microphone (P0 Übungen) but no attachments; the microphone records nothing', () => {
+		enterPracticeMode({ tourId: 'consultant-walkthrough' });
+		const getUserMedia = vi.fn();
+		Object.defineProperty(navigator, 'mediaDevices', {
+			configurable: true,
+			value: { getUserMedia }
+		});
 
+		const { container } = render(
+			<>
+				<Composer />
+				<PracticeCallStartDialog />
+			</>
+		);
+
+		expect(screen.queryByRole('button', ATTACHMENT)).toBeNull();
+		expect(container.querySelector('input[type="file"]')).toBeNull();
+		expect(screen.queryByRole('dialog')).toBeNull();
+		fireEvent.click(screen.getByRole('button', VOICE));
+		// The click ran the practice handler: its dialog opens, nothing records.
+		expect(screen.getByRole('dialog')).toBeTruthy();
+		expect(getUserMedia).not.toHaveBeenCalled();
+	});
+
+	it('drops the attachments when practice starts under an already mounted composer', () => {
 		const { container } = render(<Composer />);
+		expect(screen.getByRole('button', VOICE)).toBeTruthy();
 
-		expect(screen.queryByRole('button', VOICE)).toBeNull();
+		act(() => enterPracticeMode({ tourId: 'consultant-walkthrough' }));
+
+		expect(screen.getByRole('button', VOICE)).toBeTruthy();
 		expect(screen.queryByRole('button', ATTACHMENT)).toBeNull();
 		expect(container.querySelector('input[type="file"]')).toBeNull();
 	});
 
-	it('drops them when practice starts under an already mounted composer', () => {
-		const { container } = render(<Composer />);
-		expect(screen.getByRole('button', VOICE)).toBeTruthy();
+	it.each([
+		'featureMediaUploadEnabled',
+		'featureMediaUploadSupervisionChatsEnabled',
+		'featureVoiceMessagesEnabled',
+		'featureVoiceMessagesSupervisionChatsEnabled'
+	])('hides the Supervision practice microphone when %s is off', (flag) => {
+		mocks.tenantSettings.mockReturnValue({ [flag]: false });
+		enterPracticeMode({ tourId: 'consultant-practice-supervision' });
 
-		act(() => enterPracticeMode({ tourId: 'consultant-practice-accept' }));
+		render(<Composer accent="supervision" />);
 
 		expect(screen.queryByRole('button', VOICE)).toBeNull();
-		expect(container.querySelector('input[type="file"]')).toBeNull();
+	});
+
+	it('simulates a permitted Supervision voice message without opening the microphone', () => {
+		mocks.tenantSettings.mockReturnValue({
+			featureVoiceMessagesOneOnOneChatsEnabled: false,
+			featureMediaUploadOneOnOneChatsEnabled: false
+		});
+		enterPracticeMode({ tourId: 'consultant-practice-supervision' });
+		const getUserMedia = vi.fn();
+		Object.defineProperty(navigator, 'mediaDevices', {
+			configurable: true,
+			value: { getUserMedia }
+		});
+
+		render(
+			<>
+				<Composer accent="supervision" />
+				<PracticeCallStartDialog />
+			</>
+		);
+		fireEvent.click(screen.getByRole('button', VOICE));
+
+		expect(screen.getByRole('dialog')).toBeTruthy();
+		expect(getUserMedia).not.toHaveBeenCalled();
 	});
 });
 

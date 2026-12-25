@@ -1,4 +1,4 @@
-// @vitest-environment jsdom
+// @vitest-environment oriso-jsdom
 import * as React from 'react';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
@@ -54,6 +54,9 @@ describe('LiveChatWaitingRoom — the consent gate (#1341)', () => {
 			<LiveChatWaitingRoom {...props} accepted={false} />
 		);
 		expect(screen.queryByRole('checkbox')).toBeNull();
+		const waiting = screen.getByRole('button', { name: 'Warteraum' });
+		expect(waiting.hasAttribute('disabled')).toBe(true);
+		expect(screen.queryByRole('progressbar')).toBeNull();
 		view.rerender(<LiveChatWaitingRoom {...props} accepted />);
 		const consent = screen.getByRole('region', { name: 'Sie sind dran.' });
 		expect(
@@ -61,9 +64,14 @@ describe('LiveChatWaitingRoom — the consent gate (#1341)', () => {
 		).not.toBeNull();
 		expect(consent.contains(screen.getByRole('checkbox'))).toBe(true);
 		expect(consentBox().checked).toBe(false);
-		fireEvent.click(startButton());
+		const button = startButton();
+		expect(button.getAttribute('data-cy-state')).toBe('incomplete');
+		fireEvent.click(button);
+		expect(document.activeElement).toBe(consentBox());
+		expect(button.getAttribute('data-guidance')).toBe('consent');
 		expect(onAccept).not.toHaveBeenCalled();
 		fireEvent.click(consentBox());
+		expect(button.getAttribute('data-cy-state')).toBe('ready');
 		fireEvent.click(startButton());
 		expect(onAccept).toHaveBeenCalledTimes(1);
 	});
@@ -91,6 +99,13 @@ describe('LiveChatWaitingRoom — the consent gate (#1341)', () => {
 		fireEvent.click(consentBox());
 
 		expect(screen.queryByRole('alert')).toBeNull();
+	});
+
+	it('has the person arrive on the message field of the chat', () => {
+		renderAccepted();
+		expect(startButton().getAttribute('data-cy-closing')).toBe(
+			'messageField'
+		);
 	});
 
 	it('starts the chat once the box is ticked', () => {

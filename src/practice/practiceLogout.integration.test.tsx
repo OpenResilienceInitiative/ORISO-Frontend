@@ -1,4 +1,4 @@
-// @vitest-environment jsdom
+// @vitest-environment oriso-jsdom
 import * as React from 'react';
 import { act, cleanup, render } from '@testing-library/react';
 import {
@@ -44,7 +44,7 @@ describe('session expiry during practice', () => {
 		const service = new MatrixClientService();
 		const logout = vi.spyOn(service, 'logout');
 		setMatrixClientServiceRef(service);
-		enterPracticeMode({ tourId: 'consultant-practice-accept' });
+		enterPracticeMode({ tourId: 'consultant-walkthrough' });
 		const view = render(
 			<PracticeSandbox
 				counsellor={practiceCounsellorFixture()}

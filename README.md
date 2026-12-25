@@ -5,7 +5,7 @@ Frontend application for the Online-Beratung platform, including registration, m
 ## Current Stack
 
 - React + TypeScript
-- custom webpack build and dev pipeline
+- Vite build and dev pipeline (`npm run build`, `npm run dev`; the previous webpack one stays available as `build:webpack` and `dev:webpack`)
 - `react-router-dom` v5 routing
 - SCSS, CSS modules, and MUI theming
 - Storybook and Cypress

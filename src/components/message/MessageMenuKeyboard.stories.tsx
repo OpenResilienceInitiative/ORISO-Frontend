@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from '@storybook/react';
+import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, userEvent, waitFor, within } from 'storybook/test';
 import messageMeta, { GroupIncoming } from './MessageItemComponent.stories';
 import { mockUserData } from './MessageItemComponent.mocks';
@@ -11,6 +11,13 @@ const meta = {
 export default meta;
 export const WithoutEffects: StoryObj<typeof meta> = {
 	...GroupIncoming,
+	// P1 v2.0.21: the menu lists only entries with a handler, so the story
+	// wires two (direct reply, forward) to walk with the arrow keys.
+	args: {
+		...GroupIncoming.args,
+		onReplyDirect: () => undefined,
+		onForward: () => undefined
+	},
 	play: async ({ canvasElement }) => {
 		saveMenuEffects(false, mockUserData().userId);
 		try {

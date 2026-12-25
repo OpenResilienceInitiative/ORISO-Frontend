@@ -1,9 +1,8 @@
-// @vitest-environment jsdom
+// @vitest-environment oriso-jsdom
 import { beforeAll, describe, expect, it, vi } from 'vite-plus/test';
 import { createLinesEffect } from './variants/lines';
 import { createConnectedDotsEffect } from './variants/connectedDots';
 import { loadStageEffect } from './loadStageEffect';
-import { isStageEffectName, STAGE_EFFECT_NAMES } from './types';
 import { CARRIER_COVERAGE } from './variants/coverage';
 import { isInsideBorder, projectGermanBorder } from './variants/germanBorder';
 
@@ -91,16 +90,6 @@ const connectedDots = (reducedMotion = false) => {
 	});
 	return { effect, ctx, host };
 };
-
-describe('stage effect names', () => {
-	it('accepts only the four known effects', () => {
-		STAGE_EFFECT_NAMES.forEach((name) => {
-			expect(isStageEffectName(name)).toBe(true);
-		});
-		expect(isStageEffectName('sparkles')).toBe(false);
-		expect(isStageEffectName(undefined)).toBe(false);
-	});
-});
 
 describe('loadStageEffect', () => {
 	it('fetches nothing for "none"', async () => {

@@ -1,0 +1,13 @@
+// ORISO-Frontend#2558 E1: "Meine Standards".
+.favouriteDefaults {
+	&__fields {
+		display: flex;
+		flex-direction: column;
+		gap: 20px;
+		margin-top: 8px;
+	}
+
+	&__note {
+		margin-top: 16px;
+	}
+}

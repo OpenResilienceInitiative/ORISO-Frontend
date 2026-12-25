@@ -1,11 +1,18 @@
+import {
+	expectedCardWidthRange,
+	expectedSmCardWidthPx,
+	rootFontPx
+} from './handoverCardSize';
+
 /** The stage splits the page from this width on (MUI `lg`). */
 const STAGE_SPLIT_PX = 1200;
 /**
- * One card size in every room, the live chat's (#1735; Frank, 2026-10-16:
- * "proportions must come from live chat"). From the theme's `sm` (520 px) up
- * 372 px, below it 300 px.
+ * One card size in every room (#1735). Below the theme's `sm` (520 px)
+ * 18.75rem; from `sm` up a share of the window (same look at any zoom), at
+ * most one and a half across; the height fills the free room and crops the
+ * motif, so no card is cut off behind the bar and the cards stay a carousel
+ * with arrows and dots (Frank, 2026-11-20), see `handoverCardSize`.
  */
-const CARD_WIDTH = { xs: 300, sm: 372 };
 const CARD_SM_PX = 520;
 
 export interface WaitingRoomLayoutOptions {
@@ -24,6 +31,13 @@ export interface WaitingRoomLayoutOptions {
 	 * red-dominant (the dots used to be drawn in a fixed red, #1735).
 	 */
 	stageNotRed?: boolean;
+	/**
+	 * The room fits the window: the page does not scroll (Frank, 2026-12-04:
+	 * "dass man nicht wirklich scrollen soll, wenn man es nicht braucht").
+	 * Off for rooms whose content really needs the height (a guest's sign-up
+	 * form under the call check).
+	 */
+	fitsViewport?: boolean;
 	timeoutMs?: number;
 }
 
@@ -71,14 +85,35 @@ const checkCards = (
 	if (!cards.length) {
 		return options.cards ? 'the card carousel is missing' : null;
 	}
-	const viewport = canvasElement.ownerDocument.defaultView!.innerWidth;
-	const expected = viewport >= CARD_SM_PX ? CARD_WIDTH.sm : CARD_WIDTH.xs;
-	const wrong = cards.find(
-		(card) => Math.round(card.getBoundingClientRect().width) !== expected
-	);
-	return wrong
-		? `card is ${Math.round(wrong.getBoundingClientRect().width)}px wide, expected ${expected}px`
-		: null;
+	const doc = canvasElement.ownerDocument;
+	const viewport = doc.defaultView!.innerWidth;
+	const { min, max } = expectedCardWidthRange(doc, viewport, CARD_SM_PX);
+	const widths = cards.map((card) => card.getBoundingClientRect().width);
+	if (widths.some((w) => Math.abs(w - widths[0]) > 1)) {
+		return `cards differ in width: ${widths.map(Math.round).join(', ')}px`;
+	}
+	const width = widths[0];
+	if (width < min - 1 || width > max + 1) {
+		return `card is ${Math.round(width)}px wide, expected ${Math.round(min)}–${Math.round(max)}px`;
+	}
+	if (viewport >= CARD_SM_PX) {
+		// The fluid formula, recomputed: a share of the window, at most one
+		// and a half across the carousel block.
+		const block = cards[0].closest('[data-cy="handover-carousel"]')
+			?.parentElement?.parentElement;
+		if (block) {
+			const expected = expectedSmCardWidthPx(
+				block.clientWidth,
+				doc.defaultView!.innerWidth,
+				rootFontPx(doc),
+				doc.defaultView!.innerHeight
+			);
+			if (Math.abs(width - expected) > 2) {
+				return `card is ${Math.round(width)}px wide, the fluid size here is ${Math.round(expected)}px`;
+			}
+		}
+	}
+	return null;
 };
 
 const checkStageColour = (canvasElement: HTMLElement): string | null => {
@@ -102,7 +137,16 @@ const checkGate = (doc: Document, footer: HTMLElement): string | null => {
 	if (!gate) return 'no gate button inside the bar';
 	// Paddings and at most one round exit (56px) beside it.
 	const button = gate.getBoundingClientRect();
-	if (button.width < bar.width - 140) {
+	/* A room may stand one quiet control beside the gate in the same row —
+	   the self-help group's calendar pill (Frank, 2026-10-19). It marks
+	   itself; the gate keeps everything else. */
+	const side = footer.querySelector<HTMLElement>('[data-bar-side]');
+	const sideRect = side?.getBoundingClientRect();
+	const beside =
+		sideRect && Math.abs(sideRect.top - button.top) < button.height
+			? sideRect.width + 16
+			: 0;
+	if (button.width < bar.width - 140 - beside) {
 		return `gate button is ${button.width}px in a ${bar.width}px bar`;
 	}
 	if (!gate.hasAttribute('disabled') && !reachable(doc, gate)) {
@@ -177,6 +221,21 @@ const checkFrame = (canvasElement: HTMLElement): string | null => {
 	}
 	const gateProblem = checkGate(doc, footer);
 	if (gateProblem) return gateProblem;
+	const columnLegalRows = [
+		...doc.querySelectorAll<HTMLElement>('.stageLayout__legalLinks')
+	].filter((row) => row.getClientRects().length > 0);
+	if (columnLegalRows.length > 0) {
+		// It stood behind the fixed bar between 900 and 1199 px (#1895).
+		return 'legal links are printed under the column, behind the bar';
+	}
+	if (viewport < STAGE_SPLIT_PX) {
+		const menu = doc.querySelector<HTMLElement>(
+			'[data-cy="group-entry-legal-menu"]'
+		);
+		if (!menu || !reachable(doc, menu)) {
+			return 'no reachable "Rechtliches" menu in the header';
+		}
+	}
 	if (viewport >= STAGE_SPLIT_PX) {
 		const stage = doc.querySelector<HTMLElement>('.stage');
 		if (!stage) return 'the red stage is missing beside the column';
@@ -197,6 +256,50 @@ const checkFrame = (canvasElement: HTMLElement): string | null => {
 	return null;
 };
 
+/**
+ * Always: the build label never takes a row of its own (it stood under the
+ * column with the bar's clearance below it: a 136 px empty scroll area), and
+ * the live chat's breathing-companion entry is never behind the bar.
+ * With `fitsViewport`: the page itself does not scroll.
+ */
+const checkFit = (
+	canvasElement: HTMLElement,
+	options: WaitingRoomLayoutOptions
+): string | null => {
+	const doc = canvasElement.ownerDocument;
+	const view = doc.defaultView!;
+	const identity = doc.querySelector<HTMLElement>(
+		'.stageLayout--waitingRoom .stageLayout__footer--withIdentity'
+	);
+	if (identity && identity.getClientRects().length > 0) {
+		if (getComputedStyle(identity).position !== 'fixed') {
+			return 'the build label takes a row of its own under the column';
+		}
+		if (identity.getBoundingClientRect().height > 16) {
+			return `the build label is ${identity.getBoundingClientRect().height}px high`;
+		}
+	}
+	const footer = doc.querySelector<HTMLElement>(
+		'[data-cy="registration-footer"]'
+	);
+	const barTop = footer?.getBoundingClientRect().top ?? view.innerHeight;
+	const companion = doc.querySelector<HTMLElement>(
+		'[data-cy="live-chat-companion-entry"]'
+	);
+	if (companion) {
+		const rect = companion.getBoundingClientRect();
+		if (rect.bottom > barTop + 1 || !reachable(doc, companion)) {
+			return 'the breathing-companion entry is behind the bar';
+		}
+	}
+	if (options.fitsViewport) {
+		const scroll = doc.scrollingElement!;
+		const over = scroll.scrollHeight - view.innerHeight;
+		if (over > 1) return `the page scrolls by ${over}px`;
+	}
+	return null;
+};
+
 const check = (
 	canvasElement: HTMLElement,
 	options: WaitingRoomLayoutOptions
@@ -207,6 +310,7 @@ const check = (
 			? checkCardFrame(canvasElement)
 			: checkFrame(canvasElement)) ??
 	checkCards(canvasElement, options) ??
+	(options.frame === false ? null : checkFit(canvasElement, options)) ??
 	(options.stageNotRed ? checkStageColour(canvasElement) : null);
 
 /**
@@ -220,8 +324,12 @@ const check = (
  * - The bar is fixed to the bottom edge: the full width on a phone, the
  *   white column (60vw) on a desktop, ending at the right edge.
  * - The gate button spans the bar's row and nothing covers it.
- * - On a desktop the legal links stand once, on the stage.
+ * - On a desktop the legal links stand once, on the stage; below 1200 px in
+ * the header's "Rechtliches" menu, never behind the bar (#1895).
  * - Cards, wherever shown, have the live chat's size.
+ * - The build label is a quiet line in the bar's edge, never a row; the
+ *   breathing-companion entry is never behind the bar; with `fitsViewport`
+ *   the page does not scroll (Frank, 2026-12-04).
  *
  * Plain DOM and plain errors, like `waitingClockStoryChecks.ts`, so this file
  * type-checks with the app and needs no `storybook/test`.

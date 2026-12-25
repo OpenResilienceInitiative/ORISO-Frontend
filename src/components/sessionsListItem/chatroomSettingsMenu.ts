@@ -1,3 +1,7 @@
+import {
+	CHANNEL_PARAM,
+	SUPERVISION_CHANNEL_ID
+} from '../../utils/channelRoute';
 /**
  * FE#781 — visibility rules for the session-list "Chatroom Settings" menu.
  *
@@ -23,23 +27,40 @@ export interface ChatroomSettingsMenuInput {
 	isGroup: boolean;
 	listType: SESSION_LIST_TYPES;
 	isArchiveTab: boolean;
+	/** In the archive by itself, read-only: neither archive nor dearchive. */
+	isFinishedLiveChat: boolean;
+	/**
+	 * FE#2974, ADR-049 D3: the advice seeker deleted the chat or the account;
+	 * it waits in the archive and only the advice seeker brings it back.
+	 */
+	isPendingDeletion?: boolean;
 	isAgencyCounselling: boolean;
 	teamDiscussionFeatureEnabled: boolean;
 	hasExistingTeamDiscussion: boolean;
-	/** Group-chat owner per `groupChatHelpers.isGroupChatOwner`. */
-	isGroupChatOwner: boolean;
+	/** Eligibility for the same editor the header menu opens. */
+	canEditGroupChatSettings: boolean;
 	/** The group chat is currently running (`session.item.active`). */
 	isGroupChatActive: boolean;
 	/** A materialized Matrix room exists, so the settings route is reachable. */
 	hasMatrixRoom: boolean;
+	/** The caller has joined the group (`session.item.subscribed`). */
+	isGroupChatSubscribed: boolean;
+	/** Owner or moderator of the group (`canModerateGroupChat`). */
+	canModerateGroupChat: boolean;
+	/** `session.item.moderators.length`; a sole moderator must not leave. */
+	groupModeratorCount: number;
 }
 
 export interface ChatroomSettingsMenuVisibility {
 	showArchive: boolean;
 	showDearchive: boolean;
-	showDelete: boolean;
 	showRequestHelp: boolean;
 	showChatSettings: boolean;
+	showLeaveGroup: boolean;
+	/** Counsellor group cards: "Informationen & Einstellungen" (members). */
+	showGroupInfo: boolean;
+	/** Counsellor group cards: "Chat beenden", moderators only. */
+	showStopGroup: boolean;
 }
 
 export const getChatroomSettingsMenuVisibility = ({
@@ -51,24 +72,28 @@ export const getChatroomSettingsMenuVisibility = ({
 	isGroup,
 	listType,
 	isArchiveTab,
+	isFinishedLiveChat,
+	isPendingDeletion = false,
 	isAgencyCounselling,
 	teamDiscussionFeatureEnabled,
 	hasExistingTeamDiscussion,
-	isGroupChatOwner,
+	canEditGroupChatSettings,
 	isGroupChatActive,
-	hasMatrixRoom
+	hasMatrixRoom,
+	isGroupChatSubscribed,
+	canModerateGroupChat,
+	groupModeratorCount
 }: ChatroomSettingsMenuInput): ChatroomSettingsMenuVisibility => {
 	// Mirrors the header menu's gates in SessionMenu.tsx so both entry points
 	// stay in lockstep. A supervisor only observes a colleague's session, so it
-	// is neither theirs to archive (SessionMenu gates archive on
-	// `!props.isSupervisor` too) nor to delete.
+	// is not theirs to archive (SessionMenu gates archive on
+	// `!props.isSupervisor` too). There is no delete: it removed the chat for
+	// the advice seeker too (ORISO-Admin#1518); counsellors archive instead.
 	const isOwnEditableSession =
 		!isAsker &&
 		listType !== SESSION_LIST_TYPES.ENQUIRY &&
 		isSession &&
 		!isSupervisorView;
-
-	const showDelete = isOwnEditableSession && isConsultant;
 
 	// ADR-016: the Team-Besprechung is an agency-counselling, consultant-only
 	// side room. Creating one is only possible while the enquiry is open; after
@@ -86,25 +111,43 @@ export const getChatroomSettingsMenuVisibility = ({
 			hasExistingDiscussion: hasExistingTeamDiscussion
 		});
 
-	// #1189 — the header menu's conditions for its edit entry
-	// (SessionMenu.tsx:1007-1008, inside the `isGroup` block at :822): the owner
-	// may change topic, schedule and moderators only while the room is not
-	// running. `hasMatrixRoom` is stricter on purpose — the header still renders
-	// its entry with an empty `to` when no room exists (SessionMenu.tsx:316-322),
-	// which navigates nowhere; there is no route to reach without a room id.
+	// #1189: both the row and header open the same room-scoped editor.
 	const showChatSettings =
-		!isAsker &&
-		isGroup &&
-		isGroupChatOwner &&
-		!isGroupChatActive &&
-		hasMatrixRoom;
+		!isAsker && isGroup && canEditGroupChatSettings && hasMatrixRoom;
+
+	// The group entries below mirror the room header (SessionMenuFlyoutGroup
+	// in SessionMenu.tsx), so a counsellor's group card — Interna above all —
+	// never stands without a menu (P0, 1 Dec 2026).
+	const isCounsellorGroup = !isAsker && isConsultant && isGroup;
+	const isJoinedRunningGroup =
+		isGroup && isGroupChatActive && isGroupChatSubscribed;
+
+	// #1923: askers may always leave; a sole moderator must not orphan the
+	// group, so a counsellor leaves only while another moderator stays.
+	const showLeaveGroup =
+		isJoinedRunningGroup && (isAsker || groupModeratorCount > 1);
+
+	// The info route is keyed by the Matrix room id.
+	const showGroupInfo = isCounsellorGroup && hasMatrixRoom;
+	const showStopGroup =
+		isCounsellorGroup && isJoinedRunningGroup && canModerateGroupChat;
 
 	return {
-		showArchive: isOwnEditableSession && !isArchiveTab,
-		showDearchive: isOwnEditableSession && isArchiveTab,
-		showDelete,
+		showArchive:
+			isOwnEditableSession &&
+			!isArchiveTab &&
+			!isFinishedLiveChat &&
+			!isPendingDeletion,
+		showDearchive:
+			isOwnEditableSession &&
+			isArchiveTab &&
+			!isFinishedLiveChat &&
+			!isPendingDeletion,
 		showRequestHelp,
-		showChatSettings
+		showChatSettings,
+		showLeaveGroup,
+		showGroupInfo,
+		showStopGroup
 	};
 };
 
@@ -113,7 +156,18 @@ export const getChatroomSettingsMenuVisibility = ({
  * carries `teamDiscussion=1`; the list menu reuses that contract instead of
  * introducing a second way to open the panel.
  */
-export const withTeamDiscussionParam = (path: string): string => {
+export const withTeamDiscussionParam = (path: string): string =>
+	withQueryParam(path, 'teamDiscussion', '1');
+
+/**
+ * #2494 *5: the list row's Supervision icon opens the side panel through the
+ * channel route (`?channel=supervision`, utils/channelRoute) — the same
+ * contract notifications use, so there is one way to open the panel.
+ */
+export const withSupervisionChannelParam = (path: string): string =>
+	withQueryParam(path, CHANNEL_PARAM, SUPERVISION_CHANNEL_ID);
+
+const withQueryParam = (path: string, key: string, value: string): string => {
 	// Split the fragment off first: it always trails the query, so parsing the
 	// other way round would either encode `#x` into a param value or emit a
 	// query *after* the fragment, where it stops being a query at all.
@@ -130,6 +184,6 @@ export const withTeamDiscussionParam = (path: string): string => {
 	const query = queryAt === -1 ? '' : withoutFragment.substring(queryAt + 1);
 
 	const params = new URLSearchParams(query);
-	params.set('teamDiscussion', '1');
+	params.set(key, value);
 	return `${pathname}?${params.toString()}${fragment}`;
 };

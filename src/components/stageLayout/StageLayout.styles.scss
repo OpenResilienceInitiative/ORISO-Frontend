@@ -100,16 +100,15 @@
 		}
 	}
 
-	// Waiting rooms: from the stage breakpoint up the stage carries the legal
-	// links (scoped to the room's department), so the footer would print them
-	// a second time — over the stage on a short room, below the fold and
-	// adding a scrollbar on a tall one (#1219). Only the links go: the build
-	// identity is portalled into this footer and has no other place.
+	// Waiting rooms never print the legal links in this footer: from the stage
+	// breakpoint up the stage carries them (scoped to the room's department,
+	// #1219), below it the header's "Rechtliches" menu does. Between 900 and
+	// 1199 px this row stood behind the fixed bar and could not be clicked
+	// (#1895). Only the links go: the build identity is portalled into this
+	// footer and has no other place.
 	&--waitingRoom .stageLayout__footer:not(.stageLayout__footer--withIdentity),
 	&--waitingRoom .stageLayout__legalLinks {
-		@include breakpoint($fromXLarge) {
-			display: none;
-		}
+		display: none;
 	}
 
 	&--registration {
@@ -254,12 +253,11 @@
 		}
 		background: radial-gradient(
 			120% 90% at 78% 8%,
-			#e0313b 0%,
-			var(--m3-primary, #a5000a) 42%,
-			#8c0e17 78%,
-			#6f0a11 100%
+			var(--oriso-stage-brand-container, #e0313b) 0%,
+			var(--oriso-stage-brand, #a5000a) 42%,
+			var(--oriso-stage-brand-edge, #6f0a11) 100%
 		);
-		color: var(--m3-on-primary, $white);
+		color: var(--oriso-stage-brand-on, $white);
 
 		@include breakpoint($fromXLarge) {
 			display: none;
@@ -316,6 +314,7 @@
 		}
 
 		&__actions {
+			margin-inline-start: auto;
 			display: flex;
 			align-items: center;
 			gap: $grid-base;
@@ -340,7 +339,61 @@
 		&__claim {
 			margin: $grid-base 0 0;
 			font-size: 14px;
-			color: rgba(255, 255, 255, 0.9);
+			color: inherit;
+		}
+	}
+
+	// A single brand surface keeps the overlapping login sheet clean in both
+	// schemes. The language switch sits on the same container as the claim.
+	.stageMobileHero--branding {
+		background: var(
+			--oriso-stage-hero,
+			var(--m3-primary-container, #ffdad6)
+		);
+		color: var(
+			--oriso-stage-hero-on,
+			var(--m3-on-primary-container, #410002)
+		);
+
+		.stageMobileHero__actions {
+			margin-inline-start: auto;
+		}
+
+		.stageMobileHero__claim {
+			color: inherit;
+		}
+
+		&::after {
+			content: none;
+		}
+
+		@media (width < 720px) {
+			--curtain-corner: 1.5rem;
+
+			// A slim brand band, half the former height (#2774): small phones
+			// keep room for the form, and the "New here?" registration entry
+			// stays above the fold at 390x664 (login-fold.smoke.spec.ts).
+			// About 110 px stay visible; the sheet covers the bottom 52 px.
+			height: 10rem;
+
+			// Tuck the rounded edge behind the sheet until the curtains part.
+			margin-block-end: calc(-1 * var(--curtain-corner));
+			border-radius: 0 0 var(--curtain-corner) var(--curtain-corner);
+
+			// Title and claim share the top row with the language switch.
+			.stageMobileHero__copy {
+				top: 16px;
+				right: 64px;
+				bottom: auto;
+			}
+
+			.stageMobileHero__headline {
+				font-size: 24px;
+			}
+
+			.stageMobileHero__claim {
+				margin-top: 4px;
+			}
 		}
 	}
 
@@ -375,7 +428,14 @@
 		@include breakpoint($fromXLarge) {
 			// Share the content column's surface. A content-driven footer on
 			// the fixed stage can meet its heading at any content height.
-			padding-left: calc(40vw + #{$grid-base-three});
+			// Start the box at the column, never pad it there: a full-width
+			// footer with `pointer-events: auto` lies invisibly over the stage
+			// and swallows the clicks on its privacy and imprint links on every
+			// short step (#2138; the content wrapper did the same before).
+			// Guarded by the routed-registration story
+			// `LegalLinksStayClickableOnEveryStep`.
+			margin-left: 40vw;
+			padding-left: $grid-base-three;
 		}
 
 		@media screen and (width < #{$fromXLarge}) {
@@ -395,6 +455,42 @@
 	&--registration &__footer--withIdentity {
 		// The identity now shares the fixed bar's column on desktop too.
 		padding-bottom: $registration-footer-clearance;
+	}
+
+	// Waiting rooms fit the window and do not scroll (Frank, 2026-12-04:
+	// "Dieser Scrollbereich kann einfach weg"). The identity row used to
+	// stand under the column with the bar's clearance below it — a 136 px
+	// empty scroll area for one line, on every waiting room and size. Here
+	// the identity is a quiet line in the fixed bar's bottom padding instead:
+	// out of the flow, over nothing but the bar's own 12 px edge, never
+	// clickable. Guarded by `expectWaitingRoomLayout` (`fitsViewport`).
+	// Only where the bar is: a room without it (the live chat's precheck)
+	// keeps the label in the flow.
+	&.stageLayout--waitingRoom:has([data-cy='registration-footer'])
+		&__footer--withIdentity {
+		position: fixed;
+		right: 0;
+		bottom: env(safe-area-inset-bottom, 0px);
+		z-index: 66; // the bar is 65
+		display: flex;
+		flex-direction: row;
+		justify-content: flex-end;
+		align-items: flex-end;
+		height: 12px;
+		margin: 0;
+		padding: 0 $grid-base-two;
+		pointer-events: none;
+
+		@include breakpoint($fromXLarge) {
+			margin: 0;
+			padding: 0 $grid-base-four;
+		}
+
+		.stageLayout__platformVersion.text {
+			margin: 0;
+			font-size: 10px;
+			line-height: 12px;
+		}
 	}
 
 	.stageLayout__header > * {

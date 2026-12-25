@@ -18,7 +18,13 @@ import {
 	MessageItemComponent
 } from '../message/MessageItemComponent';
 import { MessageSendFailed } from '../message/MessageSendFailed';
+import { MissingKeyPlaceholder } from '../message/MissingKeyPlaceholder';
+import { groupMissingKeyMessages } from './missingKeyGroups';
+import { useTranslation } from 'react-i18next';
 import type { AggregatedReaction } from '../../utils/messageRelations';
+import { M3Checkbox } from '../M3Checkbox';
+import { isForwardableMessage } from '../messageForward/forwardableMessage';
+import '../messageForward/messageForward.styles.scss';
 
 type MessageItemProps = React.ComponentProps<typeof MessageItemComponent>;
 
@@ -51,10 +57,18 @@ export interface MessageTimelineProps {
 		messageId: string
 	) => MessageItemProps['threadSummary'] | undefined;
 	onOpenThread?: (message: MessageItem, opener?: HTMLElement) => void;
+	/** FE#2321: false = threads can be read, not answered. */
+	canReplyInThread?: boolean;
 	resolveReplyQuote?: (
 		replyToEventId?: string | null
 	) => MessageItemProps['replyQuote'];
 	onReplyDirect?: (message: MessageItem) => void;
+	/** Selection reply: jump from a reply's quote back to the quoted passage. */
+	onJumpToReplyQuote?: (message: MessageItem) => void;
+	/** Selection reply: jump from one answered passage back to it. */
+	onJumpToPassage?: MessageItemProps['onJumpToPassage'];
+	/** Moderators: blurred passages offer "Remove blur". */
+	canRemovePassageBlur?: boolean;
 	/** Own messages only — the timeline applies the ownership gate. */
 	onEditDirect?: (message: MessageItem) => void;
 	/** Own messages only — the timeline applies the ownership gate. */
@@ -62,6 +76,19 @@ export interface MessageTimelineProps {
 	reactionsFor?: (messageId: string) => AggregatedReaction[];
 	onReact?: (messageId: string, key: string) => void;
 	onUnreact?: (reactionEventId: string) => void;
+	/** #420 / #1824: rows in the Activity Timeline preview (see MessageItemComponent). */
+	previewMode?: MessageItemProps['previewMode'];
+	/**
+	 * P1 v2.0.21 (FE#2926): only internal group chats pass this. Starts the
+	 * forward selection with the message the menu was opened on.
+	 */
+	onForward?: (message: MessageItem) => void;
+	/** While messages are picked for forwarding: ticked ids and the toggle. */
+	forwardSelection?: {
+		active: boolean;
+		selected: ReadonlySet<string>;
+		toggle: (messageId: string) => void;
+	};
 }
 
 const never = () => false;
@@ -89,81 +116,177 @@ export const MessageTimeline = ({
 	forceShow,
 	threadSummaryFor,
 	onOpenThread,
+	canReplyInThread,
 	resolveReplyQuote,
 	onReplyDirect,
+	onJumpToReplyQuote,
+	onJumpToPassage,
+	canRemovePassageBlur,
 	onEditDirect,
 	onDeleteDirect,
 	reactionsFor,
 	onReact,
-	onUnreact
+	onUnreact,
+	previewMode,
+	onForward,
+	forwardSelection
 }: MessageTimelineProps) => {
+	const { t: translate } = useTranslation();
 	const supplementIndex =
 		supplementTime === undefined
 			? -1
 			: messages.findIndex(
 					(message) => Number(message.messageTime) > supplementTime
 				);
+	// #1827: a run of messages without a key on this device becomes ONE notice.
+	const entries = groupMissingKeyMessages(messages, supplementIndex);
 	return (
 		<>
-			{messages.map((message: MessageItem, index) => {
+			{entries.map((entry) => {
+				if (entry.kind === 'missing-key') {
+					const first = entry.messages[0];
+					const dateKey =
+						first.messageDate?.str || first.messageDate?.date;
+					return (
+						<React.Fragment key={`${keyPrefix}${first._id}`}>
+							{entry.index === supplementIndex && supplement}
+							<MissingKeyPlaceholder
+								count={entry.messages.length}
+								messageIds={entry.messages.map(
+									(message) => message._id
+								)}
+								dateLabel={
+									dateKey ? translate(dateKey) : undefined
+								}
+							/>
+						</React.Fragment>
+					);
+				}
+				const { message, index } = entry;
 				const own = isMyMessage(message.userId);
 				const broke = decryptionFailures?.has(message._id) ?? false;
+				// A thread reply is not shown in the main timeline
+				// (MessageItemComponent returns null there): no checkbox,
+				// nothing unseen can be picked.
+				const hiddenThreadReply =
+					renderMode === 'main' &&
+					threadsEnabled &&
+					!forceShow &&
+					Boolean(message.threadRootEventId);
+				const forwardable =
+					Boolean(onForward || forwardSelection) &&
+					!broke &&
+					!hiddenThreadReply &&
+					isForwardableMessage(message);
+				const picking = Boolean(forwardSelection?.active);
+				const row = (
+					<MessageItemComponent
+						{...message}
+						clientName={clientName}
+						askerMatrixUserId={
+							askerMatrixUserIdFor
+								? askerMatrixUserIdFor(message)
+								: message.askerMatrixUserId
+						}
+						isOnlyEnquiry={isOnlyEnquiry}
+						showFullContent={showFullContent}
+						hideSystemMessages={hideSystemMessages}
+						isMyMessage={own}
+						isUserBanned={isUserBanned(message.username)}
+						handleDecryptionErrors={handleDecryptionErrors}
+						handleDecryptionSuccess={handleDecryptionSuccess}
+						e2eeParams={e2eeParams}
+						renderMode={renderMode}
+						threadsEnabled={threadsEnabled}
+						threadRootId={threadRootId}
+						forceShow={forceShow}
+						threadSummary={threadSummaryFor?.(message._id)}
+						onOpenThread={
+							onOpenThread
+								? (opener) => onOpenThread(message, opener)
+								: undefined
+						}
+						canReplyInThread={canReplyInThread}
+						replyQuote={resolveReplyQuote?.(message.replyToEventId)}
+						onReplyDirect={
+							onReplyDirect
+								? () => onReplyDirect(message)
+								: undefined
+						}
+						onJumpToReplyQuote={
+							onJumpToReplyQuote && message.replyToEventId
+								? () => onJumpToReplyQuote(message)
+								: undefined
+						}
+						onJumpToPassage={
+							message.passageReplies?.length
+								? onJumpToPassage
+								: undefined
+						}
+						canRemovePassageBlur={canRemovePassageBlur}
+						onEditDirect={
+							// A forwarded copy stays as forwarded (FE#2926):
+							// its "Weitergeleitet · <author>" label must never
+							// stand above words its author did not write.
+							own && onEditDirect && !message.forwarded
+								? () => onEditDirect(message)
+								: undefined
+						}
+						onDeleteDirect={
+							own && onDeleteDirect
+								? () => onDeleteDirect(message)
+								: undefined
+						}
+						reactions={reactionsFor?.(message._id)}
+						onReact={
+							onReact
+								? (key: string) => onReact(message._id, key)
+								: undefined
+						}
+						onUnreact={onUnreact}
+						encryptionBroke={broke}
+						previewMode={previewMode}
+						onForward={
+							onForward && forwardable
+								? () => onForward(message)
+								: undefined
+						}
+						selectionMode={picking}
+					/>
+				);
 				return (
 					<React.Fragment key={`${keyPrefix}${message._id}`}>
 						{index === supplementIndex && supplement}
-						<MessageItemComponent
-							{...message}
-							clientName={clientName}
-							askerMatrixUserId={
-								askerMatrixUserIdFor
-									? askerMatrixUserIdFor(message)
-									: message.askerMatrixUserId
-							}
-							isOnlyEnquiry={isOnlyEnquiry}
-							showFullContent={showFullContent}
-							hideSystemMessages={hideSystemMessages}
-							isMyMessage={own}
-							isUserBanned={isUserBanned(message.username)}
-							handleDecryptionErrors={handleDecryptionErrors}
-							handleDecryptionSuccess={handleDecryptionSuccess}
-							e2eeParams={e2eeParams}
-							renderMode={renderMode}
-							threadsEnabled={threadsEnabled}
-							threadRootId={threadRootId}
-							forceShow={forceShow}
-							threadSummary={threadSummaryFor?.(message._id)}
-							onOpenThread={
-								onOpenThread
-									? (opener) => onOpenThread(message, opener)
-									: undefined
-							}
-							replyQuote={resolveReplyQuote?.(
-								message.replyToEventId
-							)}
-							onReplyDirect={
-								onReplyDirect
-									? () => onReplyDirect(message)
-									: undefined
-							}
-							onEditDirect={
-								own && onEditDirect
-									? () => onEditDirect(message)
-									: undefined
-							}
-							onDeleteDirect={
-								own && onDeleteDirect
-									? () => onDeleteDirect(message)
-									: undefined
-							}
-							reactions={reactionsFor?.(message._id)}
-							onReact={
-								onReact
-									? (key: string) => onReact(message._id, key)
-									: undefined
-							}
-							onUnreact={onUnreact}
-							encryptionBroke={broke}
-						/>
+						{picking && forwardable ? (
+							<div
+								className="messageForwardRow"
+								data-testid="forward-row"
+							>
+								<span className="messageForwardRow__check">
+									<M3Checkbox
+										hideLabel
+										label={translate(
+											'message.forwarded.selectMessage'
+										)}
+										checked={
+											forwardSelection?.selected.has(
+												message._id
+											) ?? false
+										}
+										onChange={() =>
+											forwardSelection?.toggle(
+												message._id
+											)
+										}
+									/>
+								</span>
+								<div className="messageForwardRow__message">
+									{row}
+								</div>
+							</div>
+						) : (
+							row
+						)}
 						{broke &&
 							(showDecryptionCardFor
 								? showDecryptionCardFor(message)

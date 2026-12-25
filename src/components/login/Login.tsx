@@ -5,6 +5,22 @@ import { useNavigate } from 'react-router-dom';
 import { endpoints } from '../../resources/scripts/endpoints';
 import { Button, BUTTON_TYPES, ButtonItem } from '../button/Button';
 import { autoLogin, redirectToApp } from '../registration/autoLogin';
+import {
+	beginLoginHandover,
+	captureLoginCurtain,
+	settleLoginStage,
+	endLoginHandover,
+	persistLoginHandover,
+	rememberLoginHandoverScheme
+} from '../app/loginHandover';
+import {
+	useLoginMatrixFeedback,
+	warmLoginMatrix
+} from '../app/useLoginMatrixFeedback';
+import { LOGIN_STEPS, loginStepKey, useLoginSteps } from './loginSteps';
+import { LoginStepWord } from './LoginStepWord';
+import { holdScroll } from './holdScroll';
+import { prefetchAppChunks, warmCryptoEngine } from '../app/appChunks';
 import { readLastOpenSession } from '../../utils/lastOpenSession';
 import {
 	clearAuthSession,
@@ -14,7 +30,8 @@ import {
 } from '../auth/consultantLoginBlock';
 import { appConfig } from '../../utils/appConfig';
 import { Text } from '../text/Text';
-import { ReactComponent as PersonIcon } from '../../resources/img/icons/person.svg';
+import PersonOutlineIcon from '@mui/icons-material/PersonOutline';
+import VpnKeyOutlinedIcon from '@mui/icons-material/VpnKeyOutlined';
 import { ReactComponent as LockIcon } from '../../resources/img/icons/lock.svg';
 import { ReactComponent as VerifiedIcon } from '../../resources/img/icons/verified.svg';
 import { ReactComponent as ShowPasswordIcon } from '../../resources/img/icons/eye.svg';
@@ -36,6 +53,7 @@ import {
 	LocaleContext
 } from '../../globalState';
 import { UserDataInterface } from '../../globalState/interfaces';
+import { getChosenLocale } from '../../globalState/provider/LocaleProvider';
 import '../../resources/styles/styles';
 import './login.styles';
 import useIsFirstVisit from '../../utils/useIsFirstVisit';
@@ -64,13 +82,19 @@ import {
 import { apiPatchUserData } from '../../api/apiPatchUserData';
 import { apiRequestMagicLinkLogin } from '../../api/apiRequestMagicLinkLogin';
 import { apiConsumeMagicLinkLogin } from '../../api/apiConsumeMagicLinkLogin';
+import { startTwoFactorRecommendationSignIn } from '../../services/twoFactorRecommendationState';
 import { useSearchParam } from '../../hooks/useSearchParams';
+import { normalizeLinkAgencyId } from '../../utils/linkAgencyId';
+import {
+	LOGIN_NOTICE_PARAM,
+	isTemporaryAccountDeletedNotice
+} from './temporaryAccountDeletedNotice';
 import { getTenantSettings } from '../../utils/tenantSettingsHelper';
 import { translateWithFallback } from '../../utils/translationFallback';
 import { budibaseLogout } from '../budibase/budibaseLogout';
 import { GlobalComponentContext } from '../../globalState/provider/GlobalComponentContext';
 import { UrlParamsContext } from '../../globalState/provider/UrlParamsProvider';
-import { setTokens } from '../auth/auth';
+import { signInGrant } from '../auth/signInGrant';
 import {
 	Box,
 	Button as MuiButton,
@@ -83,6 +107,10 @@ import {
 	readAccountCreatedLogin
 } from '../registration/accountCreatedLogin';
 import { orisoInputColors } from '../form/orisoInputDesign';
+
+// The same run four times: wider than the button, and the strip loops at
+// half its width without a seam.
+const BUTTON_SIGNS = '7K#a=Q2x/Ld8+Ns0e%'.repeat(4);
 
 /**
  * "Zu den Beratungsthemen" inside the sheet (2e): the secondary next to the
@@ -114,11 +142,20 @@ export const Login = () => {
 	const { locale, initLocale } = useContext(LocaleContext);
 	const { tenant } = useContext(TenantContext);
 	const { reloadUserData } = useContext(UserDataContext);
+	/* Started the moment the credentials are accepted, in parallel with the
+	   Matrix token; postLogin picks it up instead of asking a second time. */
+	const earlyUserDataRef = useRef<Promise<UserDataInterface> | null>(null);
+	/* Set once postLogin hands over to the app with a document load: from
+	   then on the handover screen must stay until the page is gone. */
+	const leavingForAppRef = useRef(false);
 	const { Stage } = useContext(GlobalComponentContext);
 	const gcid = useSearchParam<string>('gcid');
 	const appointmentSeriesId = useSearchParam<string>('seriesId');
 	const returnTo = useSearchParam<string>('returnTo');
-	const inviteAgencyId = useSearchParam<string>('aid');
+	const guestAccountWasDeleted = isTemporaryAccountDeletedNotice(
+		useSearchParam<string>(LOGIN_NOTICE_PARAM)
+	);
+	const inviteAgencyId = normalizeLinkAgencyId(useSearchParam<string>('aid'));
 	const openingGroupInviteEntry = useGroupInviteEntryRedirect();
 	const registrationUrl = buildRegistrationLink(
 		settings.urls.toRegistration,
@@ -160,10 +197,56 @@ export const Login = () => {
 		useState<string>('');
 	const [isRequestInProgress, setIsRequestInProgress] =
 		useState<boolean>(false);
-	// Identity of the latest sign-in attempt: a late answer of an earlier
-	// attempt (fields stay editable, the resend-mail path retries) must not
-	// write its message or field marks over newer input.
+	// A late response must never take ownership from a restored or retried form.
 	const loginAttemptRef = useRef(0);
+	const loginFormRef = useRef<HTMLDivElement>(null);
+	const [showFeedback, setShowFeedback] = useState(false);
+	const restoreInputFocus = useRef(false);
+	const matrixRunning = useLoginMatrixFeedback(loginFormRef, showFeedback);
+	// How far the sign-in has really got (see `LOGIN_STEPS`).
+	const [stepReached, setStepReached] = useState(0);
+	const step = useLoginSteps(showFeedback, stepReached);
+	const stepWord =
+		step >= 0 ? String(translate(loginStepKey(LOGIN_STEPS[step]))) : '';
+	const gathering = step >= 0;
+
+	// The 2FA step: while the code is entered, the app's code downloads
+	// (#2774). Only the download: running anything here would make typing
+	// the code stutter on slow phones.
+	useEffect(() => {
+		if (isOtpRequired) prefetchAppChunks();
+	}, [isOtpRequired]);
+
+	const releaseScrollRef = useRef<(() => void) | null>(null);
+	useEffect(() => {
+		if (showFeedback) return;
+		releaseScrollRef.current?.();
+		releaseScrollRef.current = null;
+	}, [showFeedback]);
+	useEffect(() => () => releaseScrollRef.current?.(), []);
+
+	useEffect(() => {
+		if (showFeedback || !restoreInputFocus.current) return;
+		restoreInputFocus.current = false;
+		const input = loginFormRef.current?.querySelector<HTMLInputElement>(
+			isOtpRequired ? '#otp' : '#passwordInput'
+		);
+		input?.focus({ preventScroll: true });
+	}, [showFeedback, isOtpRequired]);
+
+	useEffect(() => {
+		const restoreLogin = (event: PageTransitionEvent) => {
+			if (!event.persisted) return;
+			loginAttemptRef.current += 1;
+			earlyUserDataRef.current = null;
+			leavingForAppRef.current = false;
+			setShowFeedback(false);
+			setIsRequestInProgress(false);
+		};
+		window.addEventListener('pageshow', restoreLogin);
+		return () => window.removeEventListener('pageshow', restoreLogin);
+	}, []);
+
 	const existingSessionLookupRef = useRef(0);
 	const [isMagicTokenLoginAttempted, setIsMagicTokenLoginAttempted] =
 		useState<boolean>(false);
@@ -174,25 +257,33 @@ export const Login = () => {
 	const wasSecurityExplainerOpen = useRef(false);
 	const { featureToolsEnabled } = getTenantSettings();
 
-	// The two panes make each other `inert`, so whichever pane the focus is
-	// sitting in loses it the moment the other one takes over — opening drops
-	// focus off the teaser, going back drops it off the back button, and in
-	// both cases it lands on <body>. Hand it over explicitly instead.
+	// Recover focus if the slide drops it, without overriding a user's next Tab.
 	useEffect(() => {
 		if (isSecurityExplainerOpen === wasSecurityExplainerOpen.current) {
 			return;
 		}
 		wasSecurityExplainerOpen.current = isSecurityExplainerOpen;
 
-		if (isSecurityExplainerOpen) {
-			securityPaneRef.current
-				?.querySelector<HTMLElement>(
-					'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
+		const target = isSecurityExplainerOpen
+			? securityPaneRef.current?.querySelector<HTMLAnchorElement>(
+					'a[href]'
 				)
-				?.focus();
-		} else {
-			securityTeaserRef.current?.focus();
-		}
+			: securityTeaserRef.current;
+		if (!target) return;
+		target.focus({ preventScroll: true });
+		const pane = target.closest('.loginForm__pane');
+		const pending = pane?.getAnimations?.() ?? [];
+		let cancelled = false;
+		void Promise.allSettled(
+			pending.map((animation) => animation.finished)
+		).then(() => {
+			if (!cancelled && document.activeElement === document.body) {
+				target.focus({ preventScroll: true });
+			}
+		});
+		return () => {
+			cancelled = true;
+		};
 	}, [isSecurityExplainerOpen]);
 
 	useEffect(() => {
@@ -241,6 +332,9 @@ export const Login = () => {
 	}>({ id: 0 });
 
 	const handleUsernameChange = (event) => {
+		// Typing the name is the earliest sign of a sign-in: fetch the app's
+		// code now, at the lowest priority, without running it (#2774).
+		prefetchAppChunks();
 		setUsername(event.target.value);
 		setShowMagicLinkError('');
 		setMagicLinkSentToUsername('');
@@ -328,13 +422,26 @@ export const Login = () => {
 	}, []);
 
 	const postLogin = useCallback(
-		() =>
-			reloadUserData().then(async (userData: UserDataInterface) => {
-				// If user has changed language from default but the profile has different language in profile override it
+		(isCurrent: () => boolean) =>
+			(
+				(() => {
+					const early = earlyUserDataRef.current;
+					earlyUserDataRef.current = null;
+					return early ?? reloadUserData();
+				})() as Promise<UserDataInterface>
+			).then(async (userData: UserDataInterface) => {
+				if (!isCurrent()) return;
+				// A language the person chose on the login screen wins over the
+				// stored profile language, which the app applies after the
+				// redirect. A choice that equals the browser default counts too
+				// (#1844); a merely detected language never overwrites the profile.
+				const chosenOnScreen =
+					locale !== initLocale || getChosenLocale() === locale;
 				let patchedUserData = {};
 				if (
-					userData.preferredLanguage !== locale &&
-					locale !== initLocale
+					locale &&
+					chosenOnScreen &&
+					userData.preferredLanguage !== locale
 				) {
 					patchedUserData['preferredLanguage'] = locale;
 				}
@@ -350,18 +457,22 @@ export const Login = () => {
 
 				if (Object.keys(patchedUserData).length > 0) {
 					await apiPatchUserData(patchedUserData).catch((error) => {
-						/* console.log(error); */
+						// Not reported: the failure is ignored here.
 					});
+					if (!isCurrent()) return;
 					await reloadUserData().catch((error) => {
-						/* console.log(error); */
+						// Not reported: the failure is ignored here.
 					});
 				}
 
+				if (!isCurrent()) return;
 				const appointment = groupAppointmentRedirect(
 					appointmentSeriesId,
 					userData
 				);
 				if (appointment) {
+					leavingForAppRef.current = true;
+					persistLoginHandover();
 					return redirectToApp(undefined, appointment);
 				}
 
@@ -386,6 +497,8 @@ export const Login = () => {
 					   users work around by reloading. Registration keeps its
 					   client-side nav; it has a handover animation to cover
 					   the gap, and login does not. */
+					leavingForAppRef.current = true;
+					persistLoginHandover();
 					return redirectToApp(gcid, { restorePath, returnTo });
 				}
 			}),
@@ -420,8 +533,11 @@ export const Login = () => {
 			currentUrl.pathname + currentUrl.search + currentUrl.hash
 		);
 
+		const attempt = ++loginAttemptRef.current;
+		const grant = signInGrant(() => attempt === loginAttemptRef.current);
 		apiConsumeMagicLinkLogin(magicToken)
-			.then((tokenResponse) => {
+			.then(async (tokenResponse) => {
+				if (!grant.isCurrent()) return;
 				if (
 					appConfig.blockConsultantAppLogin &&
 					isConsultantAccessToken(tokenResponse.access_token)
@@ -430,15 +546,12 @@ export const Login = () => {
 					throw new Error(CONSULTANT_LOGIN_BLOCKED_ERROR);
 				}
 
-				setTokens(
-					tokenResponse.access_token,
-					tokenResponse.expires_in,
-					tokenResponse.refresh_token,
-					tokenResponse.refresh_expires_in
-				);
+				if (!(await grant.accept(tokenResponse))) return;
+				// ADR-047: like autoLogin, a new sign-in is the "later visit".
+				startTwoFactorRecommendationSignIn();
 				// Magic-token login is complete once tokens are set.
 				// Continue directly into authenticated app bootstrap.
-				return postLogin();
+				return postLogin(grant.isCurrent);
 			})
 			.catch((error) => {
 				setShowLoginError(
@@ -462,7 +575,21 @@ export const Login = () => {
 		setIsRequestInProgress(true);
 		loginAttemptRef.current += 1;
 		const attempt = loginAttemptRef.current;
+		if (purpose === 'submit') {
+			// Before the form turns inert: React's focus restore on the
+			// disabled button must not scroll the page away (#2774).
+			if (!releaseScrollRef.current && loginFormRef.current)
+				releaseScrollRef.current = holdScroll(loginFormRef.current);
+			// The first visit's stage slide ends now, so the form stands in
+			// its final place while the signs run (#2774).
+			settleLoginStage(loginFormRef.current?.closest('.stageLayout'));
+			setShowFeedback(true);
+			// Sent over the encrypted connection; Keycloak checks it next.
+			setStepReached(1);
+			restoreInputFocus.current = true;
+		}
 		const isLatestAttempt = () => attempt === loginAttemptRef.current;
+		let ownsSignIn = isLatestAttempt;
 		const handleAutoLoginFailure = (
 			error: unknown
 		): LoginErrorResolution | null => {
@@ -556,21 +683,66 @@ export const Login = () => {
 				username: username,
 				password: password,
 				tenantData: tenant,
-				...(otp ? { otp } : {})
+				isCurrentAttempt: isLatestAttempt,
+				...(otp ? { otp } : {}),
+				onCredentialsAccepted: () => {
+					if (!isLatestAttempt()) return;
+					// Profile and locale requests may outlive the Matrix login.
+					ownsSignIn = signInGrant(isLatestAttempt).isCurrent;
+					setStepReached(2);
+					/* One calm screen from here until the app is ready,
+					   instead of the login page flickering underneath the
+					   tenant switch, the Matrix token and the user data. */
+					leavingForAppRef.current = false;
+					const stage =
+						loginFormRef.current?.closest<HTMLElement>(
+							'.stageLayout'
+						);
+					if (stage) {
+						setShowFeedback(true);
+						beginLoginHandover({
+							curtain: captureLoginCurtain(stage)
+						});
+					} else {
+						beginLoginHandover();
+					}
+					// The app's code and crypto engine download meanwhile,
+					// unless typing the name already started that (#2774).
+					prefetchAppChunks();
+					warmCryptoEngine();
+					// The app opens in the person's own colour scheme.
+					rememberLoginHandoverScheme();
+					const early = reloadUserData();
+					early.catch(() => undefined);
+					earlyUserDataRef.current = early;
+				},
+				onChatKeysReady: () => {
+					if (isLatestAttempt()) setStepReached(3);
+				}
 			})
 				// Two rejection paths on purpose: only `autoLogin` failures are
 				// login failures. `postLogin` reports its own problems (e.g. the
 				// consultant-blocked message) before it throws, and those must
 				// neither be overwritten nor counted.
 				.then(
-					() =>
-						postLogin()
+					(result) => {
+						if (!isLatestAttempt()) return null;
+						if (result === false || !ownsSignIn()) {
+							earlyUserDataRef.current = null;
+							endLoginHandover();
+							return null;
+						}
+						setStepReached(4);
+						return postLogin(ownsSignIn)
 							.catch((error: unknown) => {
 								// The consultant block shows its own message before it
 								// throws; anything else (e.g. the user-data reload
 								// failing after a successful token) would otherwise
 								// leave the form silent. Not a login failure, so it is
 								// not counted.
+								if (isLatestAttempt()) {
+									leavingForAppRef.current = false;
+								}
 								if (
 									isLatestAttempt() &&
 									(error as Error | null)?.message !==
@@ -581,11 +753,29 @@ export const Login = () => {
 									);
 								}
 							})
-							.then(() => null),
-					handleAutoLoginFailure
+							.then(() => {
+								// Still here: the form has something to say.
+								if (
+									isLatestAttempt() &&
+									!leavingForAppRef.current
+								) {
+									earlyUserDataRef.current = null;
+									endLoginHandover();
+								}
+								return null;
+							});
+					},
+					(error: unknown) => {
+						// A newer attempt owns the screen and its user data.
+						if (!isLatestAttempt()) return null;
+						earlyUserDataRef.current = null;
+						endLoginHandover();
+						return handleAutoLoginFailure(error);
+					}
 				)
 				.finally(() => {
 					if (isLatestAttempt()) {
+						if (!leavingForAppRef.current) setShowFeedback(false);
 						setIsRequestInProgress(false);
 					}
 				})
@@ -667,13 +857,37 @@ export const Login = () => {
 
 	return (
 		<>
+			{showFeedback && (
+				<span
+					role="status"
+					className={
+						matrixRunning || stepWord
+							? 'sr-only'
+							: 'loginForm__wait'
+					}
+				>
+					{stepWord || translate('app.wait')}
+				</span>
+			)}
 			<StageLayout
-				stage={<Stage hasAnimation={isFirstVisit} isReady={isReady} />}
+				className="stageLayout--brandedArtwork"
+				inert={showFeedback}
+				stage={
+					<Stage
+						hasAnimation={isFirstVisit}
+						isReady={isReady}
+						claim={tenant?.content?.claim}
+					/>
+				}
+				mobileClaim={tenant?.content?.claim}
+				mobileHero="branding"
 				showLegalLinks
 				showRegistrationLink={hasTenant}
 				registrationUrl={registrationUrl}
 			>
 				<div
+					ref={loginFormRef}
+					onFocusCapture={warmLoginMatrix}
 					className={clsx('loginForm', {
 						'loginForm--securityOpen': isSecurityExplainerOpen
 					})}
@@ -681,10 +895,19 @@ export const Login = () => {
 					<div
 						className="loginForm__inner loginForm__pane loginForm__pane--login"
 						aria-hidden={isSecurityExplainerOpen}
-						inert={isSecurityExplainerOpen}
+						inert={isSecurityExplainerOpen || showFeedback}
 					>
 						<div className="loginForm__headline">
-							<h2>{translate('login.headline')}</h2>
+							<h2>
+								<span>{translate('login.headline')}</span>
+								{stepWord && (
+									<LoginStepWord
+										key={stepWord}
+										text={stepWord}
+										lead={step === 0}
+									/>
+								)}
+							</h2>
 						</div>
 						{accountCreatedLogin && (
 							<div
@@ -700,36 +923,6 @@ export const Login = () => {
 								/>
 							</div>
 						)}
-						{/* <div className="loginForm__tabs">
-							<button
-								type="button"
-								className={clsx('loginForm__tab', {
-									'loginForm__tab--active':
-										activeLoginMethod === 'password'
-								})}
-								onClick={() => {
-									setActiveLoginMethod('password');
-									setShowMagicLinkError('');
-									setMagicLinkSentToUsername('');
-								}}
-							>
-								{translate('login.tabs.password')}
-							</button>
-							<button
-								type="button"
-								className={clsx('loginForm__tab', {
-									'loginForm__tab--active':
-										activeLoginMethod === 'magicLink'
-								})}
-								onClick={() => {
-									setActiveLoginMethod('magicLink');
-									setShowLoginError('');
-									setMagicLinkSentToUsername('');
-								}}
-							>
-								{translate('login.tabs.magicLink')}
-							</button>
-						</div> */}
 
 						<div className="loginForm__fields">
 							{activeLoginMethod === 'magicLink' &&
@@ -768,12 +961,14 @@ export const Login = () => {
 											: handleMagicLinkUsernameChange
 									}
 									onKeyUp={handleKeyUp}
-									placeholder={
-										activeLoginMethod === 'password'
-											? translate('login.user.label')
-											: translate(
-													'login.magicLink.usernameLabel'
-												)
+									label={
+										<span>
+											{activeLoginMethod === 'password'
+												? translate('login.user.label')
+												: translate(
+														'login.magicLink.usernameLabel'
+													)}
+										</span>
 									}
 									error={
 										activeLoginMethod === 'password' &&
@@ -792,10 +987,11 @@ export const Login = () => {
 									InputProps={{
 										startAdornment: (
 											<InputAdornment position="start">
-												<PersonIcon
-													color={
-														orisoInputColors.onSurfaceVariant
-													}
+												<PersonOutlineIcon
+													aria-hidden
+													sx={{
+														color: orisoInputColors.onSurfaceVariant
+													}}
 												/>
 											</InputAdornment>
 										)
@@ -816,9 +1012,13 @@ export const Login = () => {
 										value={password}
 										onChange={handlePasswordChange}
 										onKeyUp={handleKeyUp}
-										placeholder={translate(
-											'login.password.label'
-										)}
+										label={
+											<span>
+												{translate(
+													'login.password.label'
+												)}
+											</span>
+										}
 										error={labelState === VALIDITY_INVALID}
 										fullWidth
 										autoComplete="current-password"
@@ -831,10 +1031,11 @@ export const Login = () => {
 										InputProps={{
 											startAdornment: (
 												<InputAdornment position="start">
-													<LockIcon
-														color={
-															orisoInputColors.onSurfaceVariant
-														}
+													<VpnKeyOutlinedIcon
+														aria-hidden
+														sx={{
+															color: orisoInputColors.onSurfaceVariant
+														}}
 													/>
 												</InputAdornment>
 											),
@@ -891,77 +1092,104 @@ export const Login = () => {
 											'loginForm__otp--active':
 												isOtpRequired
 										})}
+										inert={!isOtpRequired}
 									>
-										{twoFactorType ===
-											TWO_FACTOR_TYPES.EMAIL && (
-											<Text
-												className="loginForm__emailHint"
-												text={translate(
-													'twoFactorAuth.activate.email.resend.hint'
-												)}
-												type="infoLargeAlternative"
-											/>
-										)}
-										<OrisoTextField
-											id="otp"
-											name="otp"
-											type="text"
-											value={otp}
-											onChange={handleOtpChange}
-											onKeyUp={handleKeyUp}
-											placeholder={translate(
-												'twoFactorAuth.activate.otp.input.label.text'
+										<div className="loginForm__otpContent">
+											{twoFactorType ===
+												TWO_FACTOR_TYPES.EMAIL && (
+												<Text
+													className="loginForm__emailHint"
+													type="infoLargeAlternative"
+												>
+													<span>
+														{translate(
+															'twoFactorAuth.activate.email.resend.hint'
+														)}
+													</span>
+												</Text>
 											)}
-											helperText={
-												twoFactorType ===
-												TWO_FACTOR_TYPES.APP
-													? translate(
-															`login.warning.failed.app.otp.missing`
-														)
-													: ''
-											}
-											fullWidth
-											inputProps={{
-												'aria-label': translate(
-													'twoFactorAuth.activate.otp.input.label.text'
-												),
-												'maxLength': OTP_LENGTH,
-												'tabIndex': isOtpRequired
-													? 0
-													: -1
-											}}
-											InputProps={{
-												startAdornment: (
-													<InputAdornment position="start">
-														<VerifiedIcon
-															color={
-																orisoInputColors.onSurfaceVariant
-															}
-														/>
-													</InputAdornment>
-												)
-											}}
-										/>
-										{twoFactorType ===
-											TWO_FACTOR_TYPES.EMAIL && (
-											<TwoFactorAuthResendMail
-												key={emailCodeChallenge.id}
-												initialCooldownSeconds={
-													emailCodeChallenge.resendAvailableInSeconds
+											<OrisoTextField
+												id="otp"
+												name="otp"
+												type="text"
+												autoComplete="one-time-code"
+												value={otp}
+												onChange={handleOtpChange}
+												onKeyUp={handleKeyUp}
+												label={
+													<span>
+														{translate(
+															'twoFactorAuth.activate.otp.input.label.text'
+														)}
+													</span>
 												}
-												initialNotice={
-													emailCodeChallenge.limitReached
-														? 'tooMany'
-														: undefined
+												helperText={
+													twoFactorType ===
+													TWO_FACTOR_TYPES.APP
+														? translate(
+																`login.warning.failed.app.otp.missing`
+															)
+														: ''
 												}
-												onResend={requestNewEmailCode}
+												fullWidth
+												inputProps={{
+													'aria-label': translate(
+														'twoFactorAuth.activate.otp.input.label.text'
+													),
+													'maxLength': OTP_LENGTH,
+													'tabIndex': isOtpRequired
+														? 0
+														: -1
+												}}
+												InputProps={{
+													startAdornment: (
+														<InputAdornment position="start">
+															<VerifiedIcon
+																color={
+																	orisoInputColors.onSurfaceVariant
+																}
+															/>
+														</InputAdornment>
+													)
+												}}
 											/>
-										)}
+											{twoFactorType ===
+												TWO_FACTOR_TYPES.EMAIL && (
+												<TwoFactorAuthResendMail
+													key={emailCodeChallenge.id}
+													initialCooldownSeconds={
+														emailCodeChallenge.resendAvailableInSeconds
+													}
+													initialNotice={
+														emailCodeChallenge.limitReached
+															? 'tooMany'
+															: undefined
+													}
+													onResend={
+														requestNewEmailCode
+													}
+												/>
+											)}
+										</div>
 									</div>
 								</>
 							)}
 						</div>
 
+						{guestAccountWasDeleted && !showLoginError && (
+							<div
+								role="status"
+								data-cy="login-temporary-account-deleted"
+							>
+								<Text
+									text={translate(
+										'temporaryAccount.signedOutNotice'
+									)}
+									type="infoSmall"
+									className="loginForm__error"
+								/>
+							</div>
+						)}
 						{showLoginError && (
 							<Text
 								text={showLoginError}
@@ -979,15 +1207,8 @@ export const Login = () => {
 
 						<div className="loginForm__actions">
 							<Button
-								item={{
-									...loginButton,
-									label:
-										activeLoginMethod === 'password'
-											? translate('login.button.label')
-											: translate(
-													'login.magicLink.submitLabel'
-												)
-								}}
+								type="button"
+								item={loginButton}
 								buttonHandle={
 									activeLoginMethod === 'password'
 										? handleLogin
@@ -1000,7 +1221,27 @@ export const Login = () => {
 										: !magicLinkUsername?.trim() ||
 											isRequestInProgress
 								}
-							/>
+							>
+								<span>
+									{activeLoginMethod === 'password'
+										? loginButton.label
+										: translate(
+												'login.magicLink.submitLabel'
+											)}
+								</span>
+								{gathering && (
+									// No step counter in the button (#2774):
+									// it gathers into a small pill with
+									// running signs, the curtain carries it on.
+									<span
+										className="loginButtonGather"
+										aria-hidden="true"
+										data-cy="login-button-gather"
+									>
+										<span>{BUTTON_SIGNS}</span>
+									</span>
+								)}
+							</Button>
 						</div>
 
 						{/* The registration path (2e): inside the sheet on mobile,

@@ -1,3 +1,7 @@
+// Phone composer field corners (product owner, 03.12.2026).
+$composer-phone-corner-top: 6px;
+$composer-phone-corner-bottom: 12px;
+
 $attachmentIconSize: 20px;
 $message-submit-interface-textarea-shadow-color: rgb(255, 255, 255) !default;
 $message-submit-interface-textarea-box-shadow: inset 0 2px 0 0
@@ -5,7 +9,8 @@ $message-submit-interface-textarea-box-shadow: inset 0 2px 0 0
 $navWidth: $grid-base-twelve;
 $contentWidthSmall: 100vw;
 $contentWidth: calc((100vw - #{$navWidth}) / 12 * 8);
-$inputBorder: 1px solid #ffb4aa; // Figma M3 outline
+$inputBorder: 1px solid
+	var(--oriso-outline-rest, var(--m3-primary-fixed-dim, #ffb4aa)); // Figma M3 outline
 $inputBorderActive: 1px solid #cc1e1c; // Figma active outline
 $inputBoxShadow: inset 0 2px 0 0 #ffffff;
 
@@ -20,7 +25,7 @@ $inputBoxShadow: inset 0 2px 0 0 #ffffff;
 		left: 0;
 		width: 100%;
 		height: 100%;
-		z-index: 4000;
+		z-index: $z-index-composer-expanded-backdrop;
 		pointer-events: none;
 	}
 
@@ -35,8 +40,29 @@ $inputBoxShadow: inset 0 2px 0 0 #ffffff;
 		display: flex;
 		align-items: center;
 		justify-content: center;
-		background: rgba(255, 255, 255, 0.65);
+		background: color-mix(
+			in srgb,
+			var(--m3-surface-container-lowest, #ffffff) 65%,
+			transparent
+		);
+
 		pointer-events: none;
+	}
+
+	.textarea__expandedBackdrop {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		padding: 0;
+		border: 0;
+		background: transparent;
+		pointer-events: auto;
+		cursor: default;
+
+		&:focus-visible {
+			outline-offset: -2px;
+		}
 	}
 
 	.messageSubmit__wrapper--expanded
@@ -62,6 +88,8 @@ $inputBoxShadow: inset 0 2px 0 0 #ffffff;
 		// width 863 inside the 895 dock. 17px = the 16px inset of
 		// `.textarea__inputWrapper` plus the card's 1px border.
 		--composer-edge-inset: 17px;
+		--composer-phone-rest-height: 100px;
+		--composer-audience-control-height: 32px;
 
 		// The editor's box, derived once so the docked bars never restate it.
 		--composer-inner-width: calc(
@@ -91,17 +119,6 @@ $inputBoxShadow: inset 0 2px 0 0 #ffffff;
 
 		@include breakpoint($fromMedium) {
 			padding: 16px;
-		}
-
-		// Desktop composer card rests on the chat card's inner bottom edge.
-		// Tablet and mobile keep their existing 16px / safe-area inset.
-		// T44/T46 (review v11 B-1): a FLUSH composer (dual mode, no outer
-		// frame) keeps the 16 px dock at every width — the field carries the
-		// card's corner (28 − 16 = 12 px) and must not sit on the card edge.
-		@include breakpoint($fromDesktopWide) {
-			&:not(:has(.textarea__wrapper-send-message--flush)) {
-				padding-bottom: 0;
-			}
 		}
 
 		// On mobile, ensure no extra spacing and proper positioning
@@ -157,25 +174,48 @@ $inputBoxShadow: inset 0 2px 0 0 #ffffff;
 			}
 
 			&-send-message {
+				--composer-corner: 4px;
+				--composer-expanded-height: min(
+					calc(var(--composer-visible-height, 100dvh) * 0.78),
+					760px
+				);
+
 				display: block;
 				width: 100%;
 
-				// The white card owns the composer's width. Everything docked
+				// The composer card owns the composer's width. Everything docked
 				// above it (reply quote, edit banner) reads the same variable
 				// instead of carrying a width of its own, so their edges line
 				// up with the card at every breakpoint.
 				max-width: var(--composer-max-width, 895px);
 				position: relative;
 				margin: 0 auto;
-				background-color: #ffffff !important;
+				background-color: var(
+					--m3-surface-container-lowest,
+					#ffffff
+				) !important;
 				padding: 0 !important;
 				border-radius: 24px 4px 24px 24px !important;
 				box-shadow: none !important;
-				border: 1px solid var(--m3-primary-fixed, #ffdad5) !important;
+				border: 1px solid
+					var(--oriso-outline-soft, var(--m3-primary-fixed, #ffdad5)) !important;
 				overflow: visible;
 				min-height: var(--composer-height, 196px);
 				height: var(--composer-height, 196px);
-				transition: all 240ms ease;
+				transition:
+					height 240ms ease,
+					min-height 240ms ease,
+					border-color 160ms ease;
+
+				@media (prefers-reduced-motion: reduce) {
+					transition: none;
+				}
+
+				// Frank, 01.12.2026 *4: the outer frame is the RESIZE surface,
+				// not the focus indicator. Typing puts the ring on the inner
+				// field (`.textarea__input`, below); the frame only lights up
+				// while the handle is held (`--resizing`), so the two never
+				// fight for the one focus ring.
 
 				// Handle touched (Figma 1168:38130): the outer frame darkens
 				// while the composer is being resized.
@@ -269,6 +309,36 @@ $inputBoxShadow: inset 0 2px 0 0 #ffffff;
 							top: 0;
 							right: 0;
 						}
+
+						// Reply/edit bar: 16 inset + 32 bar + 4 gap above the
+						// field. The field runs to the card's bottom here, so
+						// the card grows by all 52px to keep the field's height
+						// (the framed card has a 16px bottom inset to spend).
+						&.textarea__wrapper-send-message--withContextBar {
+							min-height: calc(
+								var(--composer-height, 106px) + 52px +
+									var(--context-stack-extra, 0px)
+							);
+							height: calc(
+								var(--composer-height, 106px) + 52px +
+									var(--context-stack-extra, 0px)
+							);
+
+							.textarea__inputWrapper,
+							.textarea__buttons {
+								top: calc(
+									52px + var(--context-stack-extra, 0px)
+								);
+							}
+
+							// The field fills the shell, and the bar lines up
+							// with the field (Figma 18:1990).
+							.messageSubmit__contextBar,
+							.messageSubmit__contextStack {
+								left: 0;
+								right: 0;
+							}
+						}
 					}
 				}
 
@@ -276,7 +346,10 @@ $inputBoxShadow: inset 0 2px 0 0 #ffffff;
 				// field border (the resting/selected states keep theirs).
 				&--supervision:not(.textarea__wrapper-send-message--selected)
 					.textarea__input {
-					border-color: var(--m3-primary-fixed-dim, #ffb4aa);
+					border-color: var(
+						--oriso-outline-accent,
+						var(--m3-primary-fixed-dim, #ffb4aa)
+					);
 				}
 
 				// The Teamberatung room's composer, same rule with the
@@ -284,7 +357,10 @@ $inputBoxShadow: inset 0 2px 0 0 #ffffff;
 				// (`sidePanel.styles.scss`, `panelHeader--team`).
 				&--team:not(.textarea__wrapper-send-message--selected)
 					.textarea__input {
-					border-color: var(--m3-secondary-fixed-dim, #bec7d4);
+					border-color: var(
+						--oriso-accent-outline-rest,
+						var(--m3-secondary-fixed-dim, #bec7d4)
+					);
 				}
 
 				&--expanded {
@@ -306,14 +382,11 @@ $inputBoxShadow: inset 0 2px 0 0 #ffffff;
 					) !important;
 					margin-top: 0;
 					max-width: none;
-					height: min(
-						calc(var(--composer-visible-height, 100dvh) * 0.78),
-						760px
-					);
+					height: var(--composer-expanded-height);
 					max-height: calc(
 						var(--composer-visible-height, 100dvh) - 96px
 					);
-					z-index: 4500;
+					z-index: $z-index-composer-expanded;
 					box-shadow: 0 20px 70px rgba(0, 0, 0, 0.25) !important;
 					overflow: hidden;
 					pointer-events: auto;
@@ -332,8 +405,14 @@ $inputBoxShadow: inset 0 2px 0 0 #ffffff;
 
 						// T10: one line by default (`composerResize.ts`
 						// MIN_HEIGHT_MOBILE = 100); `--composer-height` grows it.
-						min-height: var(--composer-height, 100px);
-						height: var(--composer-height, 100px);
+						min-height: var(
+							--composer-height,
+							var(--composer-phone-rest-height)
+						);
+						height: var(
+							--composer-height,
+							var(--composer-phone-rest-height)
+						);
 					}
 
 					&::before {
@@ -344,9 +423,15 @@ $inputBoxShadow: inset 0 2px 0 0 #ffffff;
 						display: none;
 					}
 
-					&--ready {
-						min-height: var(--composer-height, 100px);
-						height: var(--composer-height, 100px);
+					&--ready:not(.textarea__wrapper-send-message--expanded) {
+						min-height: var(
+							--composer-height,
+							var(--composer-phone-rest-height)
+						);
+						height: var(
+							--composer-height,
+							var(--composer-phone-rest-height)
+						);
 					}
 				}
 			}
@@ -419,7 +504,19 @@ $inputBoxShadow: inset 0 2px 0 0 #ffffff;
 			display: block;
 			max-height: none;
 			min-height: 0;
-			transition: all 220ms ease;
+
+			// Only the inset moves (expand / dock). An `all` transition also faded
+			// the inherited text colour after a theme switch, so the draft showed
+			// light-theme text on the dark field for 220 ms.
+			transition:
+				top 220ms ease,
+				right 220ms ease,
+				bottom 220ms ease,
+				left 220ms ease;
+
+			@media (prefers-reduced-motion: reduce) {
+				transition: none;
+			}
 
 			@media screen and (width <= 899px) {
 				left: 0;
@@ -461,20 +558,25 @@ $inputBoxShadow: inset 0 2px 0 0 #ffffff;
 			line-height: 20px;
 			width: 100%;
 			height: 100%;
-			border-radius: 16px 4px 16px 16px;
-			border: 1px solid var(--m3-primary-fixed, #ffdad5);
+			border-radius: 16px var(--composer-corner, 4px) 16px 16px;
+			border: 1px solid
+				var(--oriso-outline-soft, var(--m3-primary-fixed, #ffdad5));
 			box-sizing: border-box;
 			position: relative;
 
-			// T31: 4 px bottom corners on the phone (Frank's red boxes).
+			// Phone (product owner, 03.12.2026; was T31's 0 / 4 px): 6 px
+			// top corners — the send button follows the top-right one
+			// (`--composer-field-corner`) — and 12 px bottom corners.
 			@media screen and (width <= 899px) {
-				border-radius: 0 0 4px 4px;
+				border-radius: $composer-phone-corner-top
+					$composer-phone-corner-top $composer-phone-corner-bottom
+					$composer-phone-corner-bottom;
 			}
 
 			// Expanded state on mobile restores the desktop rounded top-left
 			.textarea__wrapper-send-message--expanded & {
 				@media screen and (width <= 899px) {
-					border-radius: 16px 0 4px 4px;
+					border-top-left-radius: 16px;
 				}
 			}
 
@@ -492,33 +594,67 @@ $inputBoxShadow: inset 0 2px 0 0 #ffffff;
 				color: $form-disabled;
 				opacity: 1;
 			}
+		}
 
-			&--attachmentMode::after {
-				content: '';
-				position: absolute;
-				left: 0;
-				right: 0;
-				bottom: 0;
-				height: 2px;
-				background: var(--m3-primary-container, #cc1e1c);
-				border-bottom-right-radius: 30px;
-				pointer-events: none;
-				z-index: 7;
+		&__input--voiceRecording .tiptap-composer .ProseMirror {
+			bottom: 60px;
+		}
+
+		// #597: selected composer — text area gets the primary active border,
+		// in every layout (flush, framed, phone). While the handle is held the
+		// frame (or, flush, the field's darker resize line) is the one ring
+		// (Frank, 01.12.2026 *4).
+		&__wrapper-send-message--selected:not(
+				.textarea__wrapper-send-message--resizing
+			)
+			.textarea__input {
+			border: 2px solid var(--m3-primary, #a5000a);
+		}
+
+		// FE#1134 (Frank, 2026-11-30): the send button sits INSIDE the field's
+		// line instead of covering it, so the outline runs unbroken around
+		// it in every state and colour (rest, selected, supervision, team,
+		// resizing). `--composer-field-line` is the field's border width; the
+		// button's top-right corner follows the field's corner minus that
+		// line, so no stray pixel shows at the joint.
+		&__wrapper-send-message {
+			--composer-field-line: 1px;
+			--composer-field-corner: var(--composer-corner, 4px);
+
+			@media screen and (width <= 899px) {
+				--composer-field-corner: #{$composer-phone-corner-top};
 			}
 		}
 
-		// #597: selected composer — text area gets the primary active border
-		&__wrapper-send-message--selected .textarea__input {
-			border: 2px solid var(--m3-primary-container, #cc1e1c);
+		// The selected flush field draws its 2 px border at every width
+		// (fractional widths between the breakpoints included).
+		&__wrapper-send-message--selected.textarea__wrapper-send-message--flush {
+			--composer-field-line: 2px;
+
+			@media screen and (width >= 900px) {
+				--composer-field-corner: 4px;
+			}
 		}
 
-		// Figma 7851:34817 — in the selected state the pale send button gets a
-		// red top+right edge so the container's frame stays continuous at the
-		// top-right notch (the ready state is already fully red).
-		&__wrapper-send-message--selected .sendButton--empty,
-		&__wrapper-send-message--selected .sendButton--disabled {
-			border-top: 2px solid var(--m3-primary-container, #cc1e1c);
-			border-right: 2px solid var(--m3-primary-container, #cc1e1c);
+		&__wrapper-send-message--resizing.textarea__wrapper-send-message--flush {
+			@media screen and (width >= 900px) {
+				--composer-field-line: 2px;
+				--composer-field-corner: 4px;
+			}
+		}
+
+		&__wrapper-send-message--selected:not(
+				.textarea__wrapper-send-message--resizing
+			) {
+			--composer-field-line: 2px;
+		}
+
+		&__buttons .sendButton {
+			margin: var(--composer-field-line) var(--composer-field-line) 0 0;
+			border-top-right-radius: max(
+				0px,
+				calc(var(--composer-field-corner) - var(--composer-field-line))
+			);
 		}
 
 		&__characterCounter {
@@ -528,8 +664,12 @@ $inputBoxShadow: inset 0 2px 0 0 #ffffff;
 			z-index: 9;
 			padding: 2px 7px;
 			border-radius: 10px;
-			background: rgba(255, 255, 255, 0.92);
-			color: var(--m3-secondary-container, #646d78);
+			background: color-mix(
+				in srgb,
+				var(--m3-surface-container-lowest, #ffffff) 92%,
+				transparent
+			);
+			color: var(--oriso-quiet-text, #646d78);
 			font-size: 11px;
 			font-weight: 500;
 			line-height: 16px;
@@ -572,6 +712,12 @@ $inputBoxShadow: inset 0 2px 0 0 #ffffff;
 			z-index: 20;
 			display: block;
 			overflow: visible;
+
+			// 320 px phones: a narrower clearance, so the last tool is not
+			// pushed under the send button.
+			@media screen and (width <= 359px) {
+				right: 52px;
+			}
 		}
 
 		&__editingBanner {
@@ -621,8 +767,13 @@ $inputBoxShadow: inset 0 2px 0 0 #ffffff;
 			font-size: 0.75rem;
 			font-weight: 600;
 			cursor: pointer;
-			background: #fff;
-			color: var(--m3-primary-container, #cc1e1c);
+			background: var(--m3-surface-container-lowest, #fff);
+			color: var(--oriso-primary-container-text, #cc1e1c);
+
+			// Dark: `primary-container` is a deep red on a near-black surface.
+			html[data-oriso-personal-scheme='dark'] & {
+				color: var(--oriso-primary-text, var(--m3-primary, #ffb4aa));
+			}
 			box-shadow: 0 0 0 1px
 				color-mix(
 					in srgb,
@@ -635,9 +786,19 @@ $inputBoxShadow: inset 0 2px 0 0 #ffffff;
 				background: color-mix(
 					in srgb,
 					var(--m3-primary-fixed, #ffdad5) 40%,
-					#fff
+					var(--m3-surface-container-lowest, #fff)
 				);
 				outline: none;
+
+				// Dark: the pastel mix turns mid-tone under the light primary
+				// text; a faint primary tint keeps the surface dark.
+				html[data-oriso-personal-scheme='dark'] & {
+					background: color-mix(
+						in srgb,
+						var(--m3-primary, #ffb4aa) 16%,
+						var(--m3-surface-container-lowest, #0e0e0f)
+					);
+				}
 			}
 		}
 
@@ -652,7 +813,7 @@ $inputBoxShadow: inset 0 2px 0 0 #ffffff;
 		}
 
 		&__toolbarButton--selected svg path[stroke] {
-			stroke: var(--m3-primary-container, #cc1e1c) !important;
+			stroke: var(--oriso-primary-container-text, #cc1e1c) !important;
 		}
 
 		&__emojiButton {
@@ -1039,17 +1200,13 @@ $inputBoxShadow: inset 0 2px 0 0 #ffffff;
 			right: 30px;
 			bottom: 30px;
 			top: auto;
-			height: 32px;
+			height: var(--composer-audience-control-height);
 			max-width: 230px;
 			z-index: 999990;
 			display: inline-flex;
 			align-items: center;
 			gap: 2px;
 			touch-action: manipulation;
-
-			@media screen and (width <= 899px) {
-				bottom: 45px;
-			}
 		}
 
 		&__wrapper-send-message--expanded .textarea__audienceSelector {
@@ -1057,14 +1214,102 @@ $inputBoxShadow: inset 0 2px 0 0 #ffffff;
 			right: 62px;
 		}
 
-		/*
-		 * The chip's own geometry and colour live with the component that
-		 * renders it, `recipientSplitButton.styles.scss`. Rules for
-		 * `__audienceSelectorMain`, `__audienceSelectorChevron` and the
-		 * `--all` / `--target` colour pair used to sit here, but no component
-		 * has rendered those class names since the split button replaced the
-		 * hand-rolled chip — which is why "Alle" never turned grey (#894).
-		 */
+		// Narrow composers reserve an intrinsic footer for recipients. It is a
+		// separate grid row from the toolbar, attachments and editable field;
+		// increasing a bottom offset alone only moves the collision elsewhere.
+		@media screen and (width <= 899px) {
+			&__wrapper-send-message:has(.textarea__audienceSelector) {
+				--composer-audience-row-height: calc(
+					var(--composer-audience-control-height) + 2 * #{$grid-base}
+				);
+				--composer-phone-input-min-height: var(
+					--composer-phone-rest-height
+				);
+
+				display: grid;
+				grid-template-columns: minmax(0, 1fr);
+				grid-template-rows:
+					minmax(var(--composer-phone-input-min-height), 1fr)
+					auto;
+
+				min-height: calc(
+					var(--composer-phone-input-min-height) +
+						var(--composer-audience-row-height)
+				);
+
+				&:not(.textarea__wrapper-send-message--expanded) {
+					// On a short visual viewport, reserve the audience row and
+					// use the remaining height for the field.
+					--composer-phone-input-min-height: min(
+						var(--composer-phone-rest-height),
+						max(
+							0px,
+							var(--composer-max-height) - var(
+									--composer-audience-row-height
+								)
+						)
+					);
+
+					height: min(
+						var(--composer-max-height),
+						max(
+							var(--composer-height, 0px),
+							var(--composer-phone-rest-height) +
+								var(--composer-audience-row-height)
+						)
+					);
+
+					> .textarea__inputWrapper {
+						container: group-composer-input / size;
+					}
+
+					// The keyboard can leave only one line below the tools.
+					// Reclaim the gaps without shrinking their tap targets.
+					@container group-composer-input (height < 96px) {
+						.textarea__input:not(
+							.textarea__input--editing,
+							.textarea__input--voiceRecording,
+							.textarea__input--attachmentMode
+						) {
+							.textarea__figmaToolbar {
+								top: 0;
+							}
+
+							.tiptap-composer__content .ProseMirror {
+								top: 46px;
+								bottom: 1px;
+							}
+						}
+					}
+				}
+
+				> .textarea__inputWrapper {
+					grid-row: 1;
+					position: relative;
+					inset: auto;
+					height: auto;
+				}
+
+				> .textarea__audienceSelector {
+					grid-row: 2;
+					justify-self: end;
+					position: relative;
+					inset: auto;
+					margin: $grid-base $grid-base-two;
+					max-width: min(230px, calc(100% - 2 * #{$grid-base-two}));
+				}
+
+				&.textarea__wrapper-send-message--expanded {
+					// Keep the existing overlay height even when the ready-state
+					// narrow rule would otherwise restore the one-line height.
+					height: var(--composer-expanded-height);
+
+					> .textarea__inputWrapper {
+						margin: $grid-base-two $grid-base-two 0;
+					}
+				}
+			}
+		}
 
 		&__audienceSelectorMenu {
 			position: absolute;
@@ -1074,10 +1319,20 @@ $inputBoxShadow: inset 0 2px 0 0 #ffffff;
 			min-width: 260px;
 			max-width: 260px;
 			max-height: min(72vh, 520px);
-			overflow-y: auto;
-			border: 2px solid var(--m3-primary-container, #cc1e1c);
+
+			// Only the roster scrolls (…MenuSections); the heading with the ✕
+			// and the "Alle auswählen" footer stay put, so nothing scrolls
+			// underneath the ✕ and covers a section's chevron.
+			display: flex;
+			flex-direction: column;
+			overflow: hidden;
+
+			// A menu is an elevated surface with the quiet outline role, not
+			// the brand red (product owner, 11 Dec 2026): the red frame read
+			// as an error/selection state.
+			border: 1px solid var(--m3-outline-variant, #c4c7c8);
 			border-radius: 12px;
-			background: #fff !important;
+			background: var(--m3-surface-container-lowest, #ffffff) !important;
 			opacity: 1;
 			padding: 8px;
 
@@ -1086,39 +1341,65 @@ $inputBoxShadow: inset 0 2px 0 0 #ffffff;
 				0 4px 8px 3px rgba(0, 0, 0, 0.08),
 				0 1px 3px rgba(0, 0, 0, 0.2);
 			z-index: 999999;
-			overflow: visible;
+
+			// No `overflow: visible` any more: it only let the old ✕ hang
+			// over the corner and made a long roster spill past the line.
 		}
 
 		&__audienceSelectorMenuOverlay {
 			position: fixed;
 			inset: 0;
-			background: rgba(255, 255, 255, 0.8);
+			background: color-mix(
+				in srgb,
+				var(--m3-surface-container-lowest, #ffffff) 80%,
+				transparent
+			);
 			backdrop-filter: blur(4px);
 			-webkit-backdrop-filter: blur(4px);
 			z-index: 999998;
 			pointer-events: auto;
 		}
 
+		// The ✕ follows M3Dialog's close button: inside the menu's line
+		// (AGENTS.md outline contract, `expectInsideOutline`), the menu's own
+		// surface (no own colour), the on-surface-variant role with an 8 %
+		// state layer. It never scrolls: only the roster below the heading
+		// does, and the text beside it leaves room via padding-right.
 		&__audienceSelectorMenuClose {
 			position: absolute;
-			right: -16px;
-			top: -16px;
-			width: 32px;
-			height: 32px;
+			top: 8px;
+			right: 8px;
+			width: 40px;
+			height: 40px;
 			border: 0;
-			background: transparent;
+			border-radius: 50%;
+			background: var(--m3-surface-container-lowest, #ffffff);
+			color: var(--m3-on-surface-variant, #444748);
 			padding: 0;
-			display: inline-flex;
+			display: flex;
 			align-items: center;
 			justify-content: center;
 			cursor: pointer;
-			overflow: visible;
 			z-index: 2;
+			transition: background-color 150ms ease;
 
 			svg {
 				display: block;
-				width: 32px;
-				height: 32px;
+				width: 16px;
+				height: 16px;
+				fill: currentColor;
+			}
+
+			&:hover {
+				background: color-mix(
+					in srgb,
+					currentColor 8%,
+					var(--m3-surface-container-lowest, #ffffff)
+				);
+			}
+
+			&:focus-visible {
+				@include control-focus-ring(-2px);
 			}
 		}
 
@@ -1129,17 +1410,18 @@ $inputBoxShadow: inset 0 2px 0 0 #ffffff;
 			font-weight: 400;
 			line-height: 1.4;
 			color: var(--m3-secondary, #4b515a);
-			text-align: right;
+
+			// Leaves room for the ✕ so the text never slides under it.
+			padding-right: 48px;
 		}
 
 		&__audienceSelectorMenuHeading {
 			margin: 0;
-			padding: 0 12px 8px;
+			padding: 0 48px 8px 12px;
 			font-size: 16px;
 			font-weight: 500;
 			line-height: 1.4;
-			color: rgba(0, 0, 0, 0.9);
-			text-align: right;
+			color: var(--oriso-text-high, rgba(0, 0, 0, 0.9));
 		}
 
 		&__audienceSelectorMenuDivider {
@@ -1152,12 +1434,15 @@ $inputBoxShadow: inset 0 2px 0 0 #ffffff;
 			display: flex;
 			flex-direction: column;
 			gap: 9px;
+			flex: 1 1 auto;
+			min-height: 0;
+			overflow-y: auto;
 		}
 
 		&__audienceSelectorSection {
 			border: 1px solid #e1e6ee;
 			border-radius: 12px;
-			background: #fff;
+			background: var(--m3-surface-container-lowest, #ffffff);
 			padding: 4px;
 		}
 
@@ -1190,30 +1475,15 @@ $inputBoxShadow: inset 0 2px 0 0 #ffffff;
 		}
 
 		&__audienceSelectorSectionRadio {
-			width: 14px;
-			height: 14px;
-			border-radius: 999px;
-			border: 2px solid var(--m3-secondary-container, #5f6873);
-			background: #fff;
-			flex: 0 0 14px;
+			@include recipient-radio;
 		}
 
 		&__audienceSelectorSectionRadio--selected {
-			border-color: #3f4753;
-			background: radial-gradient(
-				circle at 50% 50%,
-				#3f4753 45%,
-				transparent 47%
-			);
+			@include recipient-radio-selected;
 		}
 
 		&__audienceSelectorSectionRadio--partial {
-			border-color: transparent;
-			background: transparent;
-			background-image: url("data:image/svg+xml,%3Csvg width='14' height='14' viewBox='0 0 14 14' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M6.66667 10V3.33333C5.74444 3.33333 4.95833 3.65833 4.30833 4.30833C3.65833 4.95833 3.33333 5.74444 3.33333 6.66667C3.33333 7.58889 3.65833 8.375 4.30833 9.025C4.95833 9.675 5.74444 10 6.66667 10ZM6.66667 13.3333C5.74444 13.3333 4.87778 13.1583 4.06667 12.8083C3.25556 12.4583 2.55 11.9833 1.95 11.3833C1.35 10.7833 0.875 10.0778 0.525 9.26667C0.175 8.45555 0 7.58889 0 6.66667C0 5.74444 0.175 4.87778 0.525 4.06667C0.875 3.25556 1.35 2.55 1.95 1.95C2.55 1.35 3.25556 0.875 4.06667 0.525C4.87778 0.175 5.74444 0 6.66667 0C7.58889 0 8.45555 0.175 9.26667 0.525C10.0778 0.875 10.7833 1.35 11.3833 1.95C11.9833 2.55 12.4583 3.25556 12.8083 4.06667C13.1583 4.87778 13.3333 5.74444 13.3333 6.66667C13.3333 7.58889 13.1583 8.45555 12.8083 9.26667C12.4583 10.0778 11.9833 10.7833 11.3833 11.3833C10.7833 11.9833 10.0778 12.4583 9.26667 12.8083C8.45555 13.1583 7.58889 13.3333 6.66667 13.3333ZM6.66667 12C8.15555 12 9.41667 11.4833 10.45 10.45C11.4833 9.41667 12 8.15555 12 6.66667C12 5.17778 11.4833 3.91667 10.45 2.88333C9.41667 1.85 8.15555 1.33333 6.66667 1.33333C5.17778 1.33333 3.91667 1.85 2.88333 2.88333C1.85 3.91667 1.33333 5.17778 1.33333 6.66667C1.33333 8.15555 1.85 9.41667 2.88333 10.45C3.91667 11.4833 5.17778 12 6.66667 12Z' fill='%234C555F'/%3E%3C/svg%3E");
-			background-repeat: no-repeat;
-			background-size: 14px 14px;
-			background-position: center;
+			@include recipient-radio-partial;
 		}
 
 		&__audienceSelectorSectionChevron {
@@ -1223,12 +1493,24 @@ $inputBoxShadow: inset 0 2px 0 0 #ffffff;
 			border: 0;
 			background: transparent;
 			color: var(--m3-secondary, #4c555f);
-			padding: 4px;
+
+			// WCAG 2.5.8 target size: at least 24 x 24 px. The negative margin
+			// keeps the old 18 x 14 px layout footprint, so the section title
+			// does not wrap.
+			min-width: 24px;
+			min-height: 24px;
+			margin: -5px -3px;
+			padding: 0;
+			border-radius: 50%;
 			cursor: pointer;
 		}
 
 		&__audienceSelectorSectionChevron:hover {
 			color: #2f3743;
+
+			html[data-oriso-personal-scheme='dark'] & {
+				color: var(--m3-on-surface-variant, #c4c7c8);
+			}
 		}
 
 		&__audienceSelectorSectionChevronIcon {
@@ -1244,6 +1526,10 @@ $inputBoxShadow: inset 0 2px 0 0 #ffffff;
 
 		&__audienceSelectorSectionSelectAll:hover {
 			color: #2f3743;
+
+			html[data-oriso-personal-scheme='dark'] & {
+				color: var(--m3-on-surface-variant, #c4c7c8);
+			}
 		}
 
 		&__audienceSelectorSectionBody {
@@ -1282,7 +1568,7 @@ $inputBoxShadow: inset 0 2px 0 0 #ffffff;
 			padding: 6px 10px;
 			border: 1px solid #e1e6ee;
 			border-radius: 999px;
-			background: #fff;
+			background: var(--m3-surface-container-lowest, #ffffff);
 			color: var(--m3-secondary, #4c555f);
 			font-size: 12px;
 			font-weight: 700;
@@ -1292,6 +1578,12 @@ $inputBoxShadow: inset 0 2px 0 0 #ffffff;
 
 		&__audienceSelectorPill:hover {
 			background: #f5f7fb;
+
+			// A selected pill keeps its own hover fill.
+			html[data-oriso-personal-scheme='dark']
+				&:not(.textarea__audienceSelectorPill--selected) {
+				background: var(--m3-surface-container-low, #1b1b1c);
+			}
 		}
 
 		&__audienceSelectorPill--selected {
@@ -1447,7 +1739,7 @@ $inputBoxShadow: inset 0 2px 0 0 #ffffff;
 
 		&__toolbar {
 			width: calc(100% - 1px);
-			background-color: white;
+			background-color: var(--m3-surface-container-lowest, #ffffff);
 			display: none;
 			position: absolute;
 			top: 0;
@@ -1526,64 +1818,6 @@ $inputBoxShadow: inset 0 2px 0 0 #ffffff;
 			}
 		}
 
-		&__attachmentSelect--recording {
-			right: 64px;
-			top: auto;
-			bottom: 10px;
-			flex-direction: row;
-			gap: 10px;
-			max-width: calc(100% - 16px);
-		}
-
-		&__voiceRecordButton {
-			display: inline-flex;
-			align-items: center;
-			gap: 6px;
-			border: none;
-			background: transparent;
-			cursor: pointer;
-			padding: 0;
-			margin-bottom: 0;
-
-			svg {
-				width: $attachmentIconSize;
-				height: $attachmentIconSize;
-
-				* {
-					fill: var(--m3-on-surface-variant, $tertiary);
-				}
-			}
-
-			&:hover {
-				svg {
-					* {
-						fill: var(
-							--oriso-primary-text,
-							var(--m3-primary, $primary)
-						);
-					}
-				}
-			}
-
-			&--recording {
-				svg {
-					* {
-						fill: #d32f2f;
-					}
-				}
-			}
-
-			&__timer {
-				font-size: 11px;
-				font-weight: 700;
-				color: #d32f2f;
-				background: rgba(211, 47, 47, 0.12);
-				padding: 2px 6px;
-				border-radius: 999px;
-				line-height: 1.3;
-			}
-		}
-
 		&__clipButton {
 			width: $attachmentIconSize;
 			height: $attachmentIconSize;
@@ -1603,53 +1837,6 @@ $inputBoxShadow: inset 0 2px 0 0 #ffffff;
 			}
 		}
 
-		&__voiceRecordingBar {
-			display: inline-flex;
-			align-items: center;
-			gap: 8px;
-			padding: 6px 8px;
-			border-radius: 999px;
-			background: #fff5f5;
-			border: 1px solid rgba(211, 47, 47, 0.2);
-			margin-bottom: $grid-base;
-		}
-
-		&__voiceRecordingDot {
-			width: 8px;
-			height: 8px;
-			border-radius: 50%;
-			background: #d32f2f;
-			animation: voice-dot-pulse 1.2s infinite;
-		}
-
-		&__voiceRecordingLabel {
-			font-size: 11px;
-			font-weight: 600;
-			color: #d32f2f;
-			white-space: nowrap;
-		}
-
-		&__voiceActionButton {
-			border: none;
-			cursor: pointer;
-			font-size: 11px;
-			font-weight: 600;
-			padding: 4px 8px;
-			border-radius: 999px;
-			white-space: nowrap;
-
-			&--cancel {
-				background: #fff;
-				color: $text-low-emphasis;
-				border: 1px solid #e6e6e6;
-			}
-
-			&--stop {
-				background: #d32f2f;
-				color: #fff;
-			}
-		}
-
 		&__attachmentInput {
 			display: none;
 		}
@@ -1663,162 +1850,32 @@ $inputBoxShadow: inset 0 2px 0 0 #ffffff;
 			bottom: 0;
 			height: 48px;
 			width: calc(100% - #{1px});
-			background-color: white;
+			background-color: var(--m3-surface-container-lowest, #ffffff);
 			z-index: 2;
 		}
 
-		&__attachmentMode {
+		// The file waiting to go out. It sits on the lower edge and the text
+		// keeps to the space above it; the component measures the height.
+		&__attachmentCard {
 			position: absolute;
-			inset: 0;
-			display: flex;
-			align-items: center;
-			justify-content: center;
-			padding: 16px 72px 52px 16px;
-			background: transparent;
-			z-index: 5;
+			left: 8px;
+			right: 8px;
+			bottom: 8px;
+			z-index: 6;
 		}
 
-		&__attachmentModeCard {
-			width: 100%;
-			max-width: 620px;
-			display: flex;
-			align-items: center;
-			gap: 12px;
-			padding: 12px 14px;
-			border: 1px solid #f3c8c8;
-			border-radius: 14px;
-			background: #fff7f7;
-			box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+		&__input--attachmentMode .tiptap-composer .ProseMirror {
+			bottom: calc(var(--composer-attachment-card-height, 58px) + 14px);
 		}
 
-		&__attachmentModeThumb {
-			width: 48px;
-			height: 48px;
-			object-fit: cover;
-			border-radius: 8px;
-			flex-shrink: 0;
-
-			// Clip the alt text if an image ever fails to load, so it can
-			// never spill out of the thumbnail box.
-			overflow: hidden;
-		}
-
-		&__attachmentModeIcon {
-			display: inline-flex;
-			align-items: center;
-			justify-content: center;
-			width: 32px;
-			height: 32px;
-			border-radius: 8px;
-			background: #fff;
-			border: 1px solid #f1d5d5;
-			flex: 0 0 auto;
-		}
-
-		&__attachmentModeInfo {
-			display: flex;
-			flex-direction: column;
-			min-width: 0;
-			flex: 1 1 auto;
-		}
-
-		&__attachmentModeName {
-			margin: 0;
-			font-size: 14px;
-			font-weight: 600;
-			color: #222;
-			overflow: hidden;
-			text-overflow: ellipsis;
-			white-space: nowrap;
-		}
-
-		&__attachmentModeMeta {
-			font-size: 12px;
-			color: #6b7280;
-		}
-
-		&__attachmentModeRemove {
-			border: none;
-			background: #fff;
-			border-radius: 8px;
-			width: 30px;
-			height: 30px;
-			display: inline-flex;
-			align-items: center;
-			justify-content: center;
-			cursor: pointer;
-			flex: 0 0 auto;
-
-			svg {
-				width: 12px;
-				height: 12px;
-			}
-
-			&:hover {
-				background: #ffe9e9;
-			}
-		}
-
-		&__voicePreview {
+		// A voice note in the composer, recording or in review. Both states
+		// share this spot, so Stop turns into Play without the row moving.
+		&__voiceNoteRow {
 			position: absolute;
-			top: 4px;
-			left: $grid-base;
-			right: $grid-base;
-			display: grid;
-			grid-template-columns: 1fr auto;
-			grid-template-rows: auto auto;
-			gap: 4px 10px;
-			background: #f8fafc;
-			border: 1px solid #e2e8f0;
-			border-radius: 10px;
-			padding: 6px 10px;
-
-			&__meta {
-				grid-column: 1 / 2;
-				display: inline-flex;
-				align-items: center;
-				gap: 8px;
-				font-size: 12px;
-				color: $text-low-emphasis;
-
-				svg {
-					width: 16px;
-					height: 16px;
-
-					* {
-						fill: var(--m3-on-surface-variant, $tertiary);
-					}
-				}
-			}
-
-			&__duration {
-				font-weight: 700;
-			}
-
-			&__audio {
-				grid-column: 1 / 2;
-				width: 100%;
-				height: 28px;
-			}
-
-			.messageItem__attachmentSelected__remove,
-			.textarea__attachmentSelected__remove {
-				grid-column: 2 / 3;
-				grid-row: 1 / 3;
-				align-self: center;
-			}
-		}
-
-		@keyframes voice-dot-pulse {
-			0% {
-				opacity: 1;
-			}
-			50% {
-				opacity: 0.45;
-			}
-			100% {
-				opacity: 1;
-			}
+			left: 12px;
+			bottom: 8px;
+			z-index: 6;
+			max-width: calc(100% - 24px);
 		}
 
 		@keyframes toolbar-scroll-hint-pulse {
@@ -1892,7 +1949,7 @@ $inputBoxShadow: inset 0 2px 0 0 #ffffff;
 			border: 1px solid var(--m3-primary, $primary);
 			margin: 0 0 4px 14px;
 			align-self: flex-end;
-			background-color: $white;
+			background-color: var(--m3-surface-container-lowest, #ffffff);
 			transition: background-color 0.6s ease;
 			overflow: hidden;
 			&:hover {
@@ -1930,18 +1987,20 @@ $inputBoxShadow: inset 0 2px 0 0 #ffffff;
 			}
 
 			.textarea__wrapper-send-message--expanded & {
-				@media screen and (width <= 899px) {
-					right: 0;
-					top: 0;
-				}
+				top: 16px;
+				right: 16px;
 			}
 		}
 
 		&__toolbarScrollHintButton {
 			display: none;
 			border: none;
-			background: rgba(255, 255, 255, 0.95);
-			color: var(--m3-secondary-container, #646d78);
+			background: color-mix(
+				in srgb,
+				var(--m3-surface-container-lowest, #ffffff) 95%,
+				transparent
+			);
+			color: var(--oriso-quiet-text, #646d78);
 			width: 24px;
 			height: 24px;
 			border-radius: 999px;
@@ -1957,7 +2016,7 @@ $inputBoxShadow: inset 0 2px 0 0 #ffffff;
 
 			&:hover {
 				color: var(--m3-secondary, #4b515a);
-				background: #ffffff;
+				background: var(--m3-surface-container-lowest, #ffffff);
 			}
 
 			@media screen and (width <= 899px) {
@@ -2029,7 +2088,7 @@ $inputBoxShadow: inset 0 2px 0 0 #ffffff;
 
 /*
  * Expanding the composer turns the card into a `position: fixed` overlay at
- * z-index 4500, while these bars stay behind in the docked form (z-index 100).
+ * `$z-index-composer-expanded`, while these bars stay behind in the docked form (z-index 100).
  * They are unreachable there, and at some widths wide enough to peek out past
  * the overlay's edges — 8px on either side at a 940px viewport. Hide them
  * rather than aligning something nobody can see or click.
@@ -2043,8 +2102,7 @@ $inputBoxShadow: inset 0 2px 0 0 #ffffff;
 		display: none;
 	}
 
-	.messageSubmit__replyPreview,
-	.messageSubmit__editPreview {
+	.messageSubmit__contextBar {
 		display: none;
 	}
 }
@@ -2083,97 +2141,44 @@ $inputBoxShadow: inset 0 2px 0 0 #ffffff;
 	}
 }
 
-// Relations foundation (#435): cancelable reply-quote preview above the input.
-.messageSubmit__replyPreview {
-	display: flex;
-	align-items: flex-start;
-	gap: 8px;
-
-	// Hugs the quoted message instead of spanning the whole composer: the bar
-	// should read like the chat bubble it quotes. It never sets a width of its
-	// own though — it starts on the editor's left edge and grows to at most the
-	// editor's width, so the two never drift apart.
-	width: fit-content;
-	max-width: var(--composer-inner-width);
-	margin: 0 auto 6px var(--composer-inner-offset);
-	padding: 8px 12px;
-	border-left: 3px solid var(--m3-primary, #a5000a);
-	border-radius: 6px;
-	background: var(--m3-surface-container, rgba(0, 0, 0, 0.05));
-	font-size: 13px;
-	line-height: 1.4;
-
-	.messageSubmit__replyPreviewContent {
-		display: flex;
-		flex-direction: column;
-		gap: 2px;
-		min-width: 0;
-		flex: 0 1 auto;
-	}
-
-	.messageSubmit__replyPreviewLabel {
-		color: var(--m3-on-surface-variant, #4c555f);
-	}
-
-	.messageSubmit__replyPreviewText {
-		display: -webkit-box;
-		-webkit-line-clamp: 1;
-		-webkit-box-orient: vertical;
-		overflow: hidden;
-		opacity: 0.85;
-	}
-
-	.messageSubmit__replyPreviewCancel {
-		flex-shrink: 0;
-		border: none;
-		background: none;
-		font-size: 18px;
-		line-height: 1;
-		padding: 2px 6px;
-		cursor: pointer;
-		border-radius: 50%;
-		color: var(--m3-on-surface-variant, #4c555f);
-
-		&:hover,
-		&:focus-visible {
-			background: rgba(0, 0, 0, 0.08);
-		}
-
-		&:focus-visible {
-			outline: 2px solid var(--m3-primary, #a5000a);
-			outline-offset: 1px;
-		}
-	}
-}
-
-// Editing (m.replace, #435): edit-in-progress banner above the input.
-// Figma "Reply Bar_v2" (9354:206458 desktop, 18:6713 mobile): a full-width
-// 32px bar above the composer — cancel glyph at 12px, 8px gap, then one
-// ellipsized line of M3 body-small. Same geometry on both breakpoints; only
-// the available width differs, which the ellipsis absorbs.
-.messageSubmit__editPreview {
+// Figma "Reply Bar_v2" (9354:206458 desktop, 18:6713 mobile), the bar for both
+// a reply (m.in_reply_to) and an edit (m.replace): cancel glyph, 8px gap, then
+// one ellipsized line of M3 body-small. On desktop it sits inside the card,
+// between drag handle and editor. On the phone there is no room inside the
+// card, so it rests just above it and `.textarea` reserves the space.
+.messageSubmit__contextBar {
+	position: absolute;
+	top: 16px;
+	left: 16px;
+	right: 16px;
+	z-index: 8;
 	display: flex;
 	align-items: center;
 	gap: 8px;
-	min-height: 32px;
-
-	// Same box as the editor below it — no width of its own.
-	width: var(--composer-inner-width);
-	margin: 0 auto 6px;
+	box-sizing: border-box;
+	height: 32px;
 	padding: 8px 12px;
-	border-radius: 8px;
+	border-radius: 16px 4px 4px;
 
 	// Figma calls this fill "M3/sys/light/background" (#EAE7E8), but in the
 	// app's seeded scheme --m3-background is #FCF9F9; #EAE7E8 is
 	// surface-container-high. Match the hex, not the Figma variable name.
 	background: var(--m3-surface-container-high, #eae7e8);
 
-	// M3/body/small — Inter 12/16, tracking 0.4.
+	// M3/body/small: Inter 12/16, tracking 0.4.
 	font-size: 12px;
 	line-height: 16px;
 	letter-spacing: 0.4px;
 
-	.messageSubmit__editPreviewText {
+	@media screen and (width <= 899px) {
+		top: auto;
+		left: 0;
+		right: 0;
+		bottom: calc(100% + 6px);
+		box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+	}
+
+	.messageSubmit__contextBarText {
 		flex: 1;
 		min-width: 0;
 		white-space: nowrap;
@@ -2182,16 +2187,17 @@ $inputBoxShadow: inset 0 2px 0 0 #ffffff;
 	}
 
 	// "Weight-emphasized: Medium" on the lead, regular on the message.
-	.messageSubmit__editPreviewLabel {
+	.messageSubmit__contextBarLead {
 		font-weight: 500;
-		color: var(--m3-secondary, #4c555f);
+		color: var(--m3-on-surface, #141c25);
 	}
 
-	.messageSubmit__editPreviewQuote {
-		color: var(--oriso-primary-text, var(--m3-primary, #a5000a));
+	.messageSubmit__contextBarQuote {
+		color: var(--m3-on-primary-fixed, #410001);
 	}
 
-	.messageSubmit__editPreviewCancel {
+	.messageSubmit__contextBarCancel {
+		position: relative;
 		display: inline-flex;
 		align-items: center;
 		justify-content: center;
@@ -2212,12 +2218,166 @@ $inputBoxShadow: inset 0 2px 0 0 #ffffff;
 			height: 16px;
 		}
 
+		// The glyph is 16px in Figma, the finger needs 44px.
+		&::before {
+			content: '';
+			position: absolute;
+			inset: -14px;
+		}
+
 		&:focus-visible {
 			outline: 2px solid var(--m3-primary, #a5000a);
 			outline-offset: 2px;
 		}
 	}
+}
 
-	// T16: the phone navigator row above the composer is gone, so the bar
-	// sits directly above the composer on every width.
+// Selection reply: several reply bars in one column, where the single bar
+// sits. The bars keep their own look and only give up their own position.
+.messageSubmit__contextStack {
+	position: absolute;
+	top: 16px;
+	left: 16px;
+	right: 16px;
+	z-index: 8;
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+
+	.messageSubmit__contextBar {
+		position: static;
+		width: 100%;
+		box-shadow: none;
+	}
+
+	@media screen and (width <= 899px) {
+		top: auto;
+		left: 0;
+		right: 0;
+		bottom: calc(100% + 6px);
+
+		.messageSubmit__contextBar {
+			box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+		}
+	}
+}
+
+.messageSubmit__pendingQuoteAnswer {
+	color: var(--m3-on-surface, #141c25);
+}
+
+.messageSubmit__pendingQuoteVoice {
+	display: inline-flex;
+	align-items: center;
+	gap: 2px;
+	margin-left: 6px;
+	color: var(--m3-on-surface, #141c25);
+	font-variant-numeric: tabular-nums;
+
+	svg {
+		width: 14px;
+		height: 14px;
+	}
+}
+
+// Room for the bar: 16 inset + 32 bar + 4 gap above the editor, and the card
+// grows by the same 36px so the editor keeps its height.
+@media screen and (width >= 900px) {
+	.textarea__wrapper-send-message--withContextBar:not(
+		.textarea__wrapper-send-message--expanded
+	) {
+		height: calc(
+			var(--composer-height, 196px) + 36px +
+				var(--context-stack-extra, 0px)
+		);
+		min-height: calc(
+			var(--composer-height, 196px) + 36px +
+				var(--context-stack-extra, 0px)
+		);
+
+		.textarea__inputWrapper,
+		.textarea__buttons {
+			top: calc(52px + var(--context-stack-extra, 0px));
+		}
+	}
+}
+
+// `--context-stack-extra` (set on the form) adds every stacked bar beyond
+// the first, so queued quotes plus a reply/edit bar stay inside the reserve.
+@media screen and (width <= 899px) {
+	.textarea:has(.messageSubmit__contextBar) {
+		padding-top: calc(54px + var(--context-stack-extra, 0px));
+	}
+
+	.textarea:has(.messageSubmit__formatTray) {
+		padding-top: 70px;
+	}
+
+	.textarea:has(.messageSubmit__contextBar):has(.messageSubmit__formatTray) {
+		padding-top: calc(108px + var(--context-stack-extra, 0px));
+	}
+}
+
+// Frank (03.11.): the phone's format tools, in the reply bar's shape and
+// colour, resting just above the card. With a reply open, they stack above it.
+.messageSubmit__formatTray {
+	position: absolute;
+	left: 0;
+	right: 0;
+	bottom: calc(100% + 6px);
+	z-index: 8;
+	display: flex;
+	align-items: center;
+	box-sizing: border-box;
+	border-radius: 16px 4px 4px;
+	background: var(--m3-surface-container-high, #eae7e8);
+	box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+}
+
+.messageSubmit__contextBar ~ .messageSubmit__formatTray,
+.messageSubmit__contextStack ~ .messageSubmit__formatTray {
+	bottom: calc(100% + 44px + var(--context-stack-extra, 0px));
+}
+
+// Maximised, there is no room above the card and the card clips its children,
+// so the tray moves inside it and the editor starts below it.
+.textarea__wrapper-send-message--expanded .messageSubmit__formatTray {
+	top: 8px;
+	right: 8px;
+	bottom: auto;
+	left: 8px;
+	box-shadow: none;
+}
+
+.textarea
+	.textarea__wrapper-send-message--expanded:has(.messageSubmit__formatTray)
+	.textarea__inputWrapper {
+	top: 76px;
+}
+
+.textarea
+	.textarea__wrapper-send-message--expanded:has(.messageSubmit__formatTray)
+	.textarea__buttons {
+	top: 76px;
+	right: 8px;
+}
+
+// The narrower inset leaves the five phone buttons room beside the send button.
+@media screen and (width <= 899px) {
+	.textarea
+		.textarea__wrapper-send-message--expanded
+		.textarea__inputWrapper {
+		right: 8px;
+		left: 8px;
+	}
+}
+
+// The dock around the composer card is the card's own surface: the timeline
+// scrolls under the absolutely docked composer and must not show through
+// the band around the field (product owner, 02.12.2026).
+.session,
+.enquiry__wrapper {
+	.messageSubmit__wrapper:not(.messageSubmit__wrapper--expanded) {
+		background-color: var(--m3-surface-container-lowest, #ffffff);
+	}
 }

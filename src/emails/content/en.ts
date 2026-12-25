@@ -52,6 +52,32 @@ const staffAssurance =
 const securityAssurance =
 	'We will never ask for your password by email. Do not pass this link on to anyone.';
 
+/**
+ * Data-protection notice for invitees (US#1029), Art. 14 GDPR / § 16 KDG.
+ * PROVISIONAL, pending legal review (Daniel): Frank chose to ship this draft
+ * on 10 Dec 2026. This constant is the one place to swap the wording for
+ * this language; translated from the German source; pending human language review.
+ */
+const inviteDataNotice = {
+	heading: 'Data protection notice (Art. 14 GDPR / § 16 KDG)',
+	text: '{{dataControllerName}} gave us your name and work email address so that you can get an account on {{offeringName}}. {{dataControllerName}} is responsible for this processing. We use this data only to send you this invitation and to set up your account. If you do not accept the invitation, the invitation data is deleted 90 days after it expires. You have the right of access, rectification, erasure, restriction of processing and objection, and the right to lodge a complaint with the competent data protection supervisory authority.',
+	link: {
+		href: '{{privacyUrl}}',
+		label: 'More in the privacy policy'
+	}
+};
+
+/**
+ * The same notice for `konto-einrichten`, the setup link for an account an
+ * administrator already created: the account stays, so this variant promises
+ * no deletion date and points to the privacy policy instead. Also PROVISIONAL,
+ * pending legal review (Daniel).
+ */
+const accountSetupDataNotice = {
+	...inviteDataNotice,
+	text: '{{dataControllerName}} gave us your name and work email address so that you can get an account on {{offeringName}}. {{dataControllerName}} is responsible for this processing. We use this data to send you this email and to provide your account. How long it is stored is set out in the privacy policy. You have the right of access, rectification, erasure, restriction of processing and objection, and the right to lodge a complaint with the competent data protection supervisory authority.'
+};
+
 const codeAssurance =
 	'We will never ask for your password by email. Do not pass this code on to anyone.';
 
@@ -79,7 +105,7 @@ export const en: Record<EmailId, EmailContent> = {
 	},
 
 	'neue-nachricht-beratung': {
-		subject: 'New message on {{platformName}}',
+		subject: 'New message at {{platformName}}',
 		preheader: 'Please sign in.',
 		headline: 'A new message for you',
 		paragraphs: [
@@ -127,24 +153,13 @@ export const en: Record<EmailId, EmailContent> = {
 	},
 
 	'termin': {
-		subject: 'Your appointment on {{appointmentDate}}',
-		preheader:
-			'{{appointmentDate}}, {{appointmentTime}} – {{appointmentType}}.',
+		subject: 'Your appointment is confirmed',
+		preheader: 'Sign in to see the date, time and place.',
 		headline: 'Your appointment is confirmed',
 		paragraphs: [
-			'We have noted your appointment. There is nothing you need to prepare – just come as you are.'
-		],
-		panel: [
-			{ label: 'Date', value: '{{appointmentDate}}' },
-			{ label: 'Time', value: '{{appointmentTime}}' },
-			{ label: 'Type', value: '{{appointmentType}}' },
-			{ label: 'Place', value: '{{locationName}}<br>{{locationAddress}}' }
+			'We have noted your appointment. Sign in to see the date, time and place.'
 		],
 		cta: { label: 'View appointment', href: '{{appointmentUrl}}' },
-		secondaryAction: {
-			label: 'Open the address on a map',
-			href: '{{mapUrl}}'
-		},
 		footnote:
 			'You will get a reminder 24 hours beforehand. You can cancel at any time.',
 		assurance,
@@ -298,7 +313,7 @@ export const en: Record<EmailId, EmailContent> = {
 	},
 
 	'rueckmeldung': {
-		subject: 'New message on {{platformName}}',
+		subject: 'New message at {{platformName}}',
 		preheader: 'Please sign in.',
 		headline: 'New reply in the professional exchange',
 		paragraphs: [
@@ -313,7 +328,17 @@ export const en: Record<EmailId, EmailContent> = {
 	},
 
 	'mitteilung': {
-		subject: 'New message on {{platformName}}',
+		subject: 'You have a new message',
+		preheader: 'Please sign in.',
+		headline: '{{messageHeadline}}',
+		paragraphs: ['{{messageBody}}'],
+		cta: { label: 'Go to {{platformName}}', href: '{{loginUrl}}' },
+		assurance,
+		footer
+	},
+
+	'mitteilung-beratung': {
+		subject: 'New message at {{platformName}}',
 		preheader: 'Please sign in.',
 		headline: '{{messageHeadline}}',
 		paragraphs: ['{{messageBody}}'],
@@ -334,6 +359,7 @@ export const en: Record<EmailId, EmailContent> = {
 		cta: { label: 'Choose password', href: '{{setupUrl}}' },
 		footnote:
 			'If you were not expecting this setup, do not use the link and contact your administrator.',
+		dataNotice: accountSetupDataNotice,
 		assurance: securityAssurance,
 		footer: { ...securityFooter, offeredBy: platformOfferedBy }
 	},
@@ -448,6 +474,10 @@ export const en: Record<EmailId, EmailContent> = {
 		// knows: with one, UserService fills the "never pass this link on"
 		// line and the invitation note; without one (a plain notice such as
 		// "contract signed") the line is dropped and the note is neutral.
+		// US#1029: UserService fills this with the notice below for an
+		// invitation only; a plain notice in this frame gets nothing.
+		dataNotice: inviteDataNotice,
+		dataNoticeSlot: '{{dataNoticeBlock}}',
 		assuranceSlot: '{{assuranceBlock}}',
 		footer: {
 			...securityFooter,
@@ -550,6 +580,46 @@ export const en: Record<EmailId, EmailContent> = {
 		footnote:
 			'This email intentionally contains no topic, names or participant details.',
 		assurance,
+		footer
+	},
+
+	'calendar-move-proposal': {
+		subject: 'Proposal: move an appointment',
+		preheader:
+			'{{proposerName}} suggests a new time for one of your appointments.',
+		headline: 'Proposal: move an appointment',
+		paragraphs: [
+			'{{proposerName}} suggests moving one of your appointments. Sign in to see the current and the proposed time in your calendar.',
+			'You can accept or decline the proposal in your calendar. Until then the appointment stays where it is.'
+		],
+		cta: { label: 'View in calendar', href: '{{calendarUrl}}' },
+		assurance: staffAssurance,
+		footer
+	},
+
+	// Once a year, the counselling-centre admin's list of counsellors whose
+	// absence has no end date (#2500). Names counsellors only, never an
+	// advice seeker; UserService builds the rows from the absence-row fragment.
+	'absence-yearly-check': {
+		subject: 'Counsellors with an absence without an end date',
+		preheader:
+			'Absences without an end date at your counselling centre: {{absentCount}}.',
+		headline: 'Absences without an end date',
+		paragraphs: [
+			'Once a year we list the counsellors of your counselling centre whose absence has no end date. Please check whether their account should be deactivated or deleted.'
+		],
+		listSlot: {
+			header: ['Counsellor', 'Absent since'],
+			html: '{{absentCounsellorRowsHtml}}',
+			text: '{{absentCounsellorRowsText}}'
+		},
+		cta: {
+			label: 'Open the counsellors in the Admin',
+			href: '{{adminUrl}}'
+		},
+		footnote:
+			'An absence without dates extends itself by one week every Monday until it is ended.',
+		assurance: staffAssurance,
 		footer
 	}
 };

@@ -11,6 +11,7 @@ import DoorFrontOutlinedIcon from '@mui/icons-material/DoorFrontOutlined';
 import { useTranslation } from 'react-i18next';
 import { M3Dialog } from '../../m3Dialog/M3Dialog';
 import { UserAvatar } from '../../message/UserAvatar';
+import { personAvatarChoiceOf } from '../../../utils/avatarChoice';
 import {
 	coModerationBlockedReason,
 	GroupChatJoinAdmitRole,
@@ -174,6 +175,8 @@ export const JoinRequestDialog = ({
 			<Box sx={{ display: 'flex', gap: 2, alignItems: 'center', mb: 2 }}>
 				<UserAvatar
 					userId={requester.consultantId}
+					// A join request always comes from a colleague (Frank, 2026-12-01).
+					choice={personAvatarChoiceOf(null, true)}
 					username={requester.consultantId}
 					displayName={requester.displayName}
 					size="48px"

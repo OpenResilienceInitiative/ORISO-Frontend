@@ -5,8 +5,9 @@ import {
 import { getKeycloakAccessToken } from '../sessionCookie/getKeycloakAccessToken';
 import { isRestorableSessionPath } from '../../utils/lastOpenSession';
 import { emailPreferencesReturnPath } from '../../utils/emailPreferencesReturn';
+import { directLinkReturnPath } from '../../utils/directLinkReturn';
 import { encodeUsername } from '../../utils/encryptionHelpers';
-import { setTokens } from '../auth/auth';
+import { signInGrant } from '../auth/signInGrant';
 import { FETCH_ERRORS } from '../../api';
 import { getBudibaseAccessToken } from '../sessionCookie/getBudibaseAccessToken';
 import {
@@ -15,6 +16,7 @@ import {
 } from '../../globalState/interfaces';
 import { appConfig } from '../../utils/appConfig';
 import { parseJwt } from '../../utils/parseJWT';
+import { startTwoFactorRecommendationSignIn } from '../../services/twoFactorRecommendationState';
 import {
 	clearAuthSession,
 	CONSULTANT_LOGIN_BLOCKED_ERROR,
@@ -38,40 +40,32 @@ interface AutoLoginProps {
 	otp?: string;
 	useOldUser?: boolean;
 	tenantData?: TenantDataInterface;
+	/**
+	 * Called once Keycloak accepted the credentials and the token passed the
+	 * checks below, before the Matrix token and staging run. The login page
+	 * uses it to show its handover screen and start loading in parallel.
+	 */
+	onCredentialsAccepted?: () => void;
+	/**
+	 * The Matrix chat login is there; next the password is sealed for this
+	 * tab, so the app can unlock the message keys (the login's "decrypt" step).
+	 */
+	onChatKeysReady?: () => void;
+	isCurrentAttempt?: () => boolean;
 }
 
-const loginKeycloak = async (
-	username: string,
-	password: string,
-	otp?: string
-) => {
-	// console.log("🔐 DEBUG: loginKeycloak called with:", { username, password: password ? "***" : "undefined", otp });
-
-	const keycloakRes = await getKeycloakAccessToken(
-		username,
-		encodeURIComponent(password),
-		otp || null
-	);
-
-	// console.log("🔐 DEBUG: loginKeycloak received response:", keycloakRes);
-
-	setTokens(
-		keycloakRes.access_token,
-		keycloakRes.expires_in,
-		keycloakRes.refresh_token,
-		keycloakRes.refresh_expires_in
-	);
-
-	// console.log("🔐 DEBUG: loginKeycloak tokens set successfully");
-	return keycloakRes;
-};
+const loginKeycloak = (username: string, password: string, otp?: string) =>
+	getKeycloakAccessToken(username, encodeURIComponent(password), otp || null);
 
 export const autoLogin = async ({
 	password,
+	isCurrentAttempt = () => true,
+	onCredentialsAccepted,
+	onChatKeysReady,
 	...autoLoginProps
 }: AutoLoginProps): Promise<any> => {
 	clearLoginRecoveryPassword();
-	// console.log("🔐 DEBUG: autoLogin called with:", { username: autoLoginProps.username, password: password ? "***" : "undefined" });
+	const { isCurrent, accept } = signInGrant(isCurrentAttempt);
 
 	const tenantSettings = (autoLoginProps?.tenantData?.settings ||
 		{}) as TenantDataSettingsInterface;
@@ -85,30 +79,27 @@ export const autoLogin = async ({
 	// Prefer the entered username for current Keycloak users. Older accounts may
 	// still require the legacy encoded username, so keep that as the fallback.
 	try {
-		// console.log("🔐 DEBUG: autoLogin - attempting Keycloak login with entered username");
 		keycloakRes = await loginKeycloak(
 			username,
 			password,
 			autoLoginProps.otp
 		);
-		// console.log("🔐 DEBUG: autoLogin - Keycloak login successful with entered username");
 	} catch (e: any) {
-		// console.log("🔐 DEBUG: autoLogin - Keycloak login failed with entered username:", e.message);
+		if (!isCurrent()) return false;
 		if (e.message === FETCH_ERRORS.UNAUTHORIZED) {
 			userHash = legacyEncodedUsername;
 			username = legacyEncodedUsername;
-			// console.log("🔐 DEBUG: autoLogin - retrying with legacy encoded username:", username);
 			keycloakRes = await loginKeycloak(
 				username,
 				password,
 				autoLoginProps.otp
 			);
-			// console.log("🔐 DEBUG: autoLogin - Keycloak login successful with legacy encoded username");
 		} else {
 			throw e;
 		}
 	}
 
+	if (!isCurrent()) return false;
 	const tokenPayload = parseJwt(keycloakRes.access_token);
 
 	if (
@@ -129,6 +120,12 @@ export const autoLogin = async ({
 		}
 	}
 
+	if (!(await accept(keycloakRes))) return false;
+
+	onCredentialsAccepted?.();
+	// ADR-047: a new sign-in is the "later visit" for the 2FA recommendation.
+	startTwoFactorRecommendationSignIn();
+
 	// Matrix is the only chat backend: fetch and persist the Matrix login
 	// data. The Matrix client itself is created once by AuthenticatedApp.
 	try {
@@ -136,8 +133,9 @@ export const autoLogin = async ({
 			'../sessionCookie/getMatrixAccessToken'
 		);
 
-		// console.log('🔷 Calling getMatrixAccessToken...');
+		if (!isCurrent()) return false;
 		const matrixLoginData = await getMatrixAccessToken();
+		if (!isCurrent()) return false;
 
 		// Only persist the Matrix login data here. The actual Matrix client is
 		// created and registered exactly once by AuthenticatedApp on the
@@ -145,6 +143,7 @@ export const autoLogin = async ({
 		// client (that produced a second orphan sync loop that was never torn
 		// down on logout).
 		persistMatrixLoginData(matrixLoginData);
+		onChatKeysReady?.();
 		// Awaited: the caller leaves this document right after autoLogin resolves.
 		await stageLoginRecoveryPassword(matrixLoginData.userId, password);
 	} catch (error) {
@@ -152,21 +151,19 @@ export const autoLogin = async ({
 		// session list; chat features recover on the next successful login.
 	}
 
-	if (tenantSettings?.featureToolsEnabled) {
+	if (isCurrent() && tenantSettings?.featureToolsEnabled) {
 		try {
 			await getBudibaseAccessToken(username, password, tenantSettings);
 		} catch (error) {
+			if (!isCurrent()) return false;
 			clearLoginRecoveryPassword();
 			throw error;
 		}
 	}
+	if (!isCurrent()) return false;
 };
 
-// Set in sessionStorage right before the post-registration redirect. The app
-// bootstrap (AuthenticatedApp) reads it once to play the welcome loading animation
-// that bridges the user-data/Matrix load, instead of the bare spinner, then clears it.
-export const POST_REGISTRATION_LOADER_KEY =
-	'onlineBeratung_postRegistrationLoader';
+export { POST_REGISTRATION_LOADER_KEY } from './postRegistrationLoad';
 
 export const getPostRegistrationGroupChatId = (search: string) => {
 	const value = new URLSearchParams(search).get('gcid')?.trim();
@@ -224,6 +221,9 @@ export const buildAppRedirectPath = (
 	if (!value) {
 		const emailSettings = emailPreferencesReturnPath(returnTo);
 		if (emailSettings) return emailSettings;
+		/* #1795: signed in from a direct link, back to that link. */
+		const directLink = directLinkReturnPath(returnTo);
+		if (directLink) return directLink;
 	}
 
 	if (isRestorableSessionPath(restorePath)) {

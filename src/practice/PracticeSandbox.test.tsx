@@ -1,4 +1,4 @@
-// @vitest-environment jsdom
+// @vitest-environment oriso-jsdom
 import * as React from 'react';
 import { StrictMode, useContext } from 'react';
 import { act, cleanup, render } from '@testing-library/react';
@@ -11,6 +11,7 @@ import {
 	vi
 } from 'vite-plus/test';
 import { PracticeSandbox, usePracticeSandbox } from './PracticeSandbox';
+import { PracticeBlockedRequestError } from './networkGuard';
 import { practiceCounsellorFixture } from './fixtures/practiceCounsellorFixture';
 import { endpoints } from '../resources/scripts/endpoints';
 import { MatrixClientContext } from '../globalState/context/MatrixClientContext';
@@ -25,6 +26,7 @@ import {
 import {
 	PRACTICE_ENQUIRY_SESSION_ID,
 	PRACTICE_MAIN_ROOM_ID,
+	PRACTICE_TEAM_ROOM_ID,
 	PRACTICE_TOPIC_ID
 } from './practiceIds';
 import { TopicsContext } from '../globalState/provider/TopicsProvider';
@@ -45,7 +47,12 @@ import {
 	SessionsDataContext,
 	SET_SESSIONS
 } from '../globalState/provider/SessionsDataProvider';
-import { fetchData, FETCH_METHODS } from '../api/fetchData';
+import { fetchData, FETCH_ERRORS, FETCH_METHODS } from '../api/fetchData';
+import {
+	apiGetConsultantEnquiryCount,
+	apiGetConsultantSessionList
+} from '../api/apiGetConsultantSessionList';
+import { SESSION_LIST_TYPES } from '../components/session/sessionHelpers';
 import { redirectToErrorPage } from '../components/error/errorHandling';
 
 vi.mock('../components/error/errorHandling', async (importOriginal) => ({
@@ -91,6 +98,153 @@ const sandbox = (children: React.ReactNode = null) => (
 );
 
 describe('PracticeSandbox', () => {
+	describe('consultant enquiry reads', () => {
+		const list = () =>
+			apiGetConsultantSessionList({ type: SESSION_LIST_TYPES.ENQUIRY });
+		const page = (
+			id = PRACTICE_ENQUIRY_SESSION_ID,
+			matrixRoomId = PRACTICE_MAIN_ROOM_ID
+		) =>
+			Response.json({
+				sessions: [{ session: { id, matrixRoomId } }],
+				total: 1,
+				count: 1,
+				offset: 0
+			});
+		const empty = () => new Response(null, { status: 204 });
+		const mount = (start: 'enquiry' | 'liveChat' = 'enquiry') => {
+			let rest: ReturnType<typeof usePracticeSandbox>['world']['rest'];
+			const Probe = () => {
+				rest = usePracticeSandbox().world.rest;
+				return null;
+			};
+			const view = render(
+				<PracticeSandbox
+					counsellor={counsellor}
+					start={start}
+					script={createTestScript()}
+					baseFetch={baseFetch}
+				>
+					<Probe />
+				</PracticeSandbox>
+			);
+			return { view, rest };
+		};
+
+		afterEach(async () => {
+			cleanup();
+			await settle();
+			exitPracticeMode();
+		});
+
+		const cases = [
+			{ start: 'enquiry', guarded: false },
+			{ start: 'liveChat', guarded: false },
+			{ start: 'enquiry', guarded: true },
+			{ start: 'liveChat', guarded: true }
+		] as const;
+		it.each(cases)(
+			'loads the $start case and count from memory (guarded $guarded)',
+			async ({ start, guarded }) => {
+				if (guarded)
+					enterPracticeMode({ tourId: 'consultant-walkthrough' });
+				mount(start);
+				await expect(apiGetConsultantEnquiryCount()).resolves.toBe(1);
+				await expect(list()).resolves.toMatchObject({
+					count: 1,
+					total: 1,
+					sessions: [
+						{
+							session: {
+								id: PRACTICE_ENQUIRY_SESSION_ID,
+								matrixRoomId: PRACTICE_MAIN_ROOM_ID
+							}
+						}
+					]
+				});
+				expect(baseFetch).not.toHaveBeenCalled();
+				expect(pageFetch).not.toHaveBeenCalled();
+			}
+		);
+
+		it.each(cases)(
+			'uses the legacy $start feeds from memory (guarded $guarded)',
+			async ({ start, guarded }) => {
+				if (guarded)
+					enterPracticeMode({ tourId: 'consultant-walkthrough' });
+				const { rest } = mount(start);
+				vi.spyOn(rest, 'handle').mockResolvedValueOnce(
+					new Response(null, { status: 404 })
+				);
+				await expect(apiGetConsultantEnquiryCount()).resolves.toBe(1);
+				expect(baseFetch).not.toHaveBeenCalled();
+				expect(pageFetch).not.toHaveBeenCalled();
+			}
+		);
+
+		it.each([
+			[0, PRACTICE_MAIN_ROOM_ID],
+			[-7, PRACTICE_MAIN_ROOM_ID],
+			[PRACTICE_ENQUIRY_SESSION_ID, '!real:test'],
+			[PRACTICE_ENQUIRY_SESSION_ID, PRACTICE_TEAM_ROOM_ID]
+		] as const)(
+			'rejects invalid practice session %i in room %s',
+			async (id, room) => {
+				const { rest } = mount();
+				vi.spyOn(rest, 'handle')
+					.mockResolvedValueOnce(page(id, room))
+					.mockResolvedValueOnce(empty());
+				await expect(list()).rejects.toThrow(
+					'Invalid consultant list response'
+				);
+			}
+		);
+
+		it('rejects the exact reserved pair from a live response', async () => {
+			vi.mocked(pageFetch)
+				.mockResolvedValueOnce(page())
+				.mockResolvedValueOnce(empty());
+			await expect(list()).rejects.toThrow(
+				'Invalid consultant list response'
+			);
+		});
+
+		it('rejects the reserved pair when the unmounted sandbox is draining', async () => {
+			const { view } = mount();
+			baseFetch
+				.mockResolvedValueOnce(page())
+				.mockResolvedValueOnce(empty());
+			view.unmount();
+			await expect(list()).rejects.toThrow(
+				'Invalid consultant list response'
+			);
+			expect(baseFetch).toHaveBeenCalledTimes(2);
+		});
+
+		it('rejects a live request overtaken by practice', async () => {
+			const pending = Promise.withResolvers<Response>();
+			vi.mocked(pageFetch)
+				.mockReturnValueOnce(pending.promise)
+				.mockResolvedValueOnce(empty());
+			const read = list();
+			mount();
+			pending.resolve(page());
+			await expect(read).rejects.toThrow(FETCH_ERRORS.ABORT);
+		});
+
+		it('never sends an obsolete practice fallback to the live list', async () => {
+			const { rest, view } = mount();
+			const pending = Promise.withResolvers<Response>();
+			vi.spyOn(rest, 'handle').mockReturnValueOnce(pending.promise);
+			const read = apiGetConsultantEnquiryCount();
+			view.unmount();
+			pending.resolve(new Response(null, { status: 405 }));
+			await expect(read).rejects.toThrow(FETCH_ERRORS.ABORT);
+			expect(baseFetch).not.toHaveBeenCalled();
+			expect(pageFetch).not.toHaveBeenCalled();
+		});
+	});
+
 	it('answers practice endpoints from memory and passes everything else to the base fetch', async () => {
 		render(sandbox());
 
@@ -118,9 +272,9 @@ describe('PracticeSandbox', () => {
 			`${endpoints.sessionBase}/${encodeURIComponent('!practice-9:practice.invalid')}/x`
 		);
 
-		expect([unknownCase.status, search.status, room.status]).toEqual([
-			204, 204, 204
-		]);
+		expect([unknownCase.status, room.status]).toEqual([204, 204]);
+		// The case search is the fake's anyway (FE#2545): it finds nothing.
+		expect(await search.json()).toMatchObject({ sessions: [], total: 0 });
 		expect(baseFetch).not.toHaveBeenCalled();
 	});
 
@@ -348,7 +502,7 @@ describe('PracticeSandbox', () => {
 		afterEach(() => exitPracticeMode());
 
 		it('holds the exit until it has drained and uninstalled, so the guard unwinds cleanly', async () => {
-			enterPracticeMode({ tourId: 'consultant-practice-accept' });
+			enterPracticeMode({ tourId: 'consultant-walkthrough' });
 			const view = render(
 				<PracticeSandbox
 					counsellor={counsellor}
@@ -369,7 +523,7 @@ describe('PracticeSandbox', () => {
 		});
 
 		it('keeps the guard on until a practice request still in flight at the end is answered by the fake', async () => {
-			enterPracticeMode({ tourId: 'consultant-practice-accept' });
+			enterPracticeMode({ tourId: 'consultant-walkthrough' });
 			const view = render(
 				<PracticeSandbox
 					counsellor={counsellor}
@@ -416,6 +570,66 @@ describe('PracticeSandbox', () => {
 			expect(isPracticeMode()).toBe(false);
 			expect(window.fetch).toBe(pageFetch);
 			expect(pageFetch).not.toHaveBeenCalled();
+		});
+
+		it('never passes a Gesprächskreis create on to the real backend while practice drains', async () => {
+			enterPracticeMode({ tourId: 'consultant-group-circle' });
+			const view = render(
+				<PracticeSandbox
+					counsellor={counsellor}
+					script={createTestScript()}
+					start="groupCircle"
+					baseFetch={baseFetch as any}
+				>
+					{null}
+				</PracticeSandbox>
+			);
+			await settle();
+			// A practice request still in flight keeps the sandbox draining.
+			let finishBody = () => undefined as void;
+			const body = new ReadableStream<Uint8Array>({
+				start(controller) {
+					finishBody = () => {
+						controller.enqueue(
+							new TextEncoder().encode(
+								JSON.stringify({
+									roomId: PRACTICE_MAIN_ROOM_ID,
+									active: false
+								})
+							)
+						);
+						controller.close();
+					};
+				}
+			});
+			const inFlight = window.fetch(
+				new Request(`${endpoints.eventNotifications}/active-view`, {
+					method: 'PATCH',
+					body,
+					duplex: 'half'
+				} as RequestInit)
+			);
+			const ended = endPractice();
+			view.unmount();
+			await settle();
+
+			// The create URL carries no practice id: unanswered, it would
+			// fall through to the base fetch.
+			await expect(
+				window.fetch(
+					new Request(`${endpoints.groupChatBase}v2/new`, {
+						method: 'POST',
+						headers: { 'Content-Type': 'application/json' },
+						body: JSON.stringify({ topic: 'Übung' })
+					})
+				)
+			).rejects.toBeInstanceOf(PracticeBlockedRequestError);
+			expect(baseFetch).not.toHaveBeenCalled();
+
+			finishBody();
+			await inFlight;
+			await act(() => ended);
+			expect(baseFetch).not.toHaveBeenCalled();
 		});
 	});
 

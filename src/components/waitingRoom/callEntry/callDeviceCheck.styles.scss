@@ -1,0 +1,87 @@
+/* The device check in a dialog: preview, switches, pickers. Moved from the
+   knock wait dialog (#1834) so the pre-join check (#2016) shares it. */
+.callDeviceCheck {
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+}
+
+/*
+ * #2793: the mic switch stands in the middle of the sheet. Its level meter
+ * takes the right-hand column, so it never pushes the switch aside, and the
+ * switch stays put when the meter goes (muted).
+ */
+.callDeviceCheck__voice {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+	align-items: center;
+	column-gap: 16px;
+
+	> :first-child {
+		grid-column: 2;
+	}
+
+	> :nth-child(2) {
+		grid-column: 3;
+		justify-self: start;
+	}
+}
+
+.callDeviceCheck__pickers {
+	display: flex;
+	gap: 8px;
+	flex-wrap: wrap;
+
+	> .MuiButtonBase-root {
+		flex-basis: min(100%, 9rem);
+	}
+}
+
+/* The call's existing portal owns the scroll pane and keeps its actions visible. */
+.m3Dialog.knockWaitDialog:has(.callDeviceCheck) {
+	.m3Dialog__title,
+	.m3Dialog__description,
+	.m3Dialog__action {
+		overflow-wrap: anywhere;
+	}
+
+	.m3Dialog__title {
+		font-size: 1.5rem;
+		line-height: 1.333;
+	}
+
+	.m3Dialog__description,
+	.m3Dialog__action,
+	.knockWaitDialog__status {
+		font-size: 0.875rem;
+		line-height: 1.429;
+	}
+
+	.m3Dialog__action {
+		min-block-size: 40px;
+		block-size: auto;
+	}
+
+	.knockWaitDialog__quiet {
+		font-size: 0.75rem;
+		line-height: 1.333;
+	}
+}
+
+/* A blocked or busy camera is said out loud, with a retry (Dev, 2026-11-21). */
+.callDeviceCheck__cameraNotice {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 8px;
+	padding: 12px 16px;
+	border-radius: 12px;
+	background-color: var(--m3-surface-container-high, #f0eded);
+	color: var(--m3-on-surface, #1c1b1b);
+}
+
+.callDeviceCheck__cameraNoticeText {
+	margin: 0;
+	font-size: 14px;
+	line-height: 20px;
+}

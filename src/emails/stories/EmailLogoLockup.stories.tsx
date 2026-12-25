@@ -3,7 +3,7 @@ import {
 	verifyLongEmailWordmark
 } from '../../../.storybook/emailLogoAssertions';
 import * as React from 'react';
-import { Meta, StoryObj } from '@storybook/react';
+import { Meta, StoryObj } from '@storybook/react-vite';
 import { EmailFragment, emailFragmentArgTypes } from '../preview/EmailFragment';
 import { emailHeaderBar } from '../kit/emailMolecules';
 import { emailSampleBrand } from '../kit/emailTokens';
@@ -115,22 +115,6 @@ export const PhoneVariants: Story = {
 export const NarrowPhoneVariants: Story = {
 	render: () => variants(320),
 	play: verifyEmailLogoVariants
-};
-
-export const VeryWideOnPhone: Story = {
-	args: {
-		fragment: emailHeaderBar(emailLogoFixtureBrand(emailLogoFixtures[3])),
-		onCard: false,
-		width: 320
-	}
-};
-
-export const WideBoundaryOnPhone: Story = {
-	args: {
-		fragment: emailHeaderBar(emailLogoFixtureBrand(emailLogoFixtures[2])),
-		onCard: false,
-		width: 320
-	}
 };
 
 export const VeryWideImagesBlocked: Story = {

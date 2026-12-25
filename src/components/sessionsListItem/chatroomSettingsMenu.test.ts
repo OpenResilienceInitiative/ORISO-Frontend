@@ -7,6 +7,7 @@ import { describe, expect, it } from 'vite-plus/test';
 import { SESSION_LIST_TYPES } from '../session/sessionHelpers';
 import {
 	getChatroomSettingsMenuVisibility,
+	withSupervisionChannelParam,
 	withTeamDiscussionParam,
 	ChatroomSettingsMenuInput
 } from './chatroomSettingsMenu';
@@ -25,9 +26,13 @@ const consultantSession = (
 	isAgencyCounselling: true,
 	teamDiscussionFeatureEnabled: true,
 	hasExistingTeamDiscussion: false,
-	isGroupChatOwner: false,
+	canEditGroupChatSettings: false,
 	isGroupChatActive: false,
 	hasMatrixRoom: true,
+	isGroupChatSubscribed: false,
+	canModerateGroupChat: false,
+	groupModeratorCount: 0,
+	isFinishedLiveChat: false,
 	...overrides
 });
 
@@ -40,7 +45,7 @@ const ownedGroupChat = (
 	consultantSession({
 		isSession: false,
 		isGroup: true,
-		isGroupChatOwner: true,
+		canEditGroupChatSettings: true,
 		isAgencyCounselling: false,
 		...overrides
 	});
@@ -73,6 +78,34 @@ describe('getChatroomSettingsMenuVisibility', () => {
 				);
 			expect(showArchive).toBe(false);
 			expect(showDearchive).toBe(true);
+		});
+
+		it('offers neither on a finished live chat: it is in the archive by itself, read-only', () => {
+			for (const isArchiveTab of [true, false]) {
+				const { showArchive, showDearchive } =
+					getChatroomSettingsMenuVisibility(
+						consultantSession({
+							isArchiveTab,
+							isFinishedLiveChat: true
+						})
+					);
+				expect(showArchive).toBe(false);
+				expect(showDearchive).toBe(false);
+			}
+		});
+
+		it("offers neither while the advice seeker's deletion is pending (FE#2974)", () => {
+			for (const isArchiveTab of [true, false]) {
+				const { showArchive, showDearchive } =
+					getChatroomSettingsMenuVisibility(
+						consultantSession({
+							isArchiveTab,
+							isPendingDeletion: true
+						})
+					);
+				expect(showArchive).toBe(false);
+				expect(showDearchive).toBe(false);
+			}
 		});
 
 		it('offers neither on an enquiry', () => {
@@ -111,43 +144,32 @@ describe('getChatroomSettingsMenuVisibility', () => {
 		});
 	});
 
-	describe('delete — must mirror the session header menu (SessionMenu.tsx)', () => {
-		it('is offered to the assigned consultant on an active session', () => {
+	describe('delete — never offered (ORISO-Admin#1518)', () => {
+		// Deleting hard-deleted the chat for the advice seeker too and could
+		// deactivate their account. Counsellors archive instead; the advice
+		// seeker keeps the whole history until they delete it themselves.
+		const everyRole: ChatroomSettingsMenuInput[] = [
+			consultantSession(),
+			consultantSession({ isArchiveTab: true }),
+			consultantSession({ isSupervisorView: true }),
+			consultantEnquiry(),
+			consultantSession({ isAsker: true, isConsultant: false }),
+			ownedGroupChat()
+		];
+
+		it('exposes no delete flag for any role or list', () => {
+			everyRole.forEach((input) => {
+				expect(
+					getChatroomSettingsMenuVisibility(input)
+				).not.toHaveProperty('showDelete');
+			});
+		});
+
+		it('keeps archive as the counsellor’s way to tidy the list', () => {
 			expect(
 				getChatroomSettingsMenuVisibility(consultantSession())
-					.showDelete
+					.showArchive
 			).toBe(true);
-		});
-
-		it('is withheld on an enquiry', () => {
-			expect(
-				getChatroomSettingsMenuVisibility(consultantEnquiry())
-					.showDelete
-			).toBe(false);
-		});
-
-		it('is withheld from a supervisor observing someone else’s session', () => {
-			expect(
-				getChatroomSettingsMenuVisibility(
-					consultantSession({ isSupervisorView: true })
-				).showDelete
-			).toBe(false);
-		});
-
-		it('is withheld from the asker', () => {
-			expect(
-				getChatroomSettingsMenuVisibility(
-					consultantSession({ isAsker: true, isConsultant: false })
-				).showDelete
-			).toBe(false);
-		});
-
-		it('is withheld when the item is not a session', () => {
-			expect(
-				getChatroomSettingsMenuVisibility(
-					consultantSession({ isSession: false })
-				).showDelete
-			).toBe(false);
 		});
 	});
 
@@ -220,7 +242,10 @@ describe('getChatroomSettingsMenuVisibility', () => {
 		it('is withheld while the group chat is running', () => {
 			expect(
 				getChatroomSettingsMenuVisibility(
-					ownedGroupChat({ isGroupChatActive: true })
+					ownedGroupChat({
+						isGroupChatActive: true,
+						canEditGroupChatSettings: false
+					})
 				).showChatSettings
 			).toBe(false);
 		});
@@ -228,7 +253,7 @@ describe('getChatroomSettingsMenuVisibility', () => {
 		it('is withheld from a consultant who does not own the group chat', () => {
 			expect(
 				getChatroomSettingsMenuVisibility(
-					ownedGroupChat({ isGroupChatOwner: false })
+					ownedGroupChat({ canEditGroupChatSettings: false })
 				).showChatSettings
 			).toBe(false);
 		});
@@ -254,7 +279,7 @@ describe('getChatroomSettingsMenuVisibility', () => {
 		it('is withheld on a one-to-one session, which has no group settings', () => {
 			expect(
 				getChatroomSettingsMenuVisibility(
-					consultantSession({ isGroupChatOwner: true })
+					consultantSession({ canEditGroupChatSettings: true })
 				).showChatSettings
 			).toBe(false);
 		});
@@ -272,7 +297,6 @@ describe('getChatroomSettingsMenuVisibility', () => {
 				getChatroomSettingsMenuVisibility(ownedGroupChat());
 			expect(visibility.showArchive).toBe(false);
 			expect(visibility.showDearchive).toBe(false);
-			expect(visibility.showDelete).toBe(false);
 			expect(visibility.showRequestHelp).toBe(false);
 		});
 	});
@@ -296,8 +320,10 @@ describe('getChatroomSettingsMenuVisibility', () => {
 					'showArchive',
 					'showChatSettings',
 					'showDearchive',
-					'showDelete',
-					'showRequestHelp'
+					'showGroupInfo',
+					'showLeaveGroup',
+					'showRequestHelp',
+					'showStopGroup'
 				]);
 			});
 		});
@@ -356,5 +382,183 @@ describe('withTeamDiscussionParam', () => {
 		const params = new URLSearchParams(result.split('?')[1]);
 		expect(params.get('sessionListTab')).toBe('archive');
 		expect(params.getAll('teamDiscussion')).toEqual(['1']);
+	});
+});
+
+// #1923 — the asker had no way to leave a group from the list.
+describe('getChatroomSettingsMenuVisibility leave group', () => {
+	const askerGroup = (overrides: Partial<ChatroomSettingsMenuInput> = {}) =>
+		consultantSession({
+			isAsker: true,
+			isConsultant: false,
+			isSession: false,
+			isGroup: true,
+			isAgencyCounselling: false,
+			isGroupChatActive: true,
+			isGroupChatSubscribed: true,
+			...overrides
+		});
+
+	it('is offered to an asker who joined a running group', () => {
+		expect(
+			getChatroomSettingsMenuVisibility(askerGroup()).showLeaveGroup
+		).toBe(true);
+	});
+
+	it('is withheld while the group is not running', () => {
+		expect(
+			getChatroomSettingsMenuVisibility(
+				askerGroup({ isGroupChatActive: false })
+			).showLeaveGroup
+		).toBe(false);
+	});
+
+	it('is withheld from an asker who has not joined', () => {
+		expect(
+			getChatroomSettingsMenuVisibility(
+				askerGroup({ isGroupChatSubscribed: false })
+			).showLeaveGroup
+		).toBe(false);
+	});
+
+	it('is withheld from a counsellor who is the sole moderator (#1923)', () => {
+		expect(
+			getChatroomSettingsMenuVisibility(
+				ownedGroupChat({
+					isGroupChatActive: true,
+					isGroupChatSubscribed: true,
+					groupModeratorCount: 1
+				})
+			).showLeaveGroup
+		).toBe(false);
+	});
+
+	it('is offered to a counsellor when another moderator stays behind', () => {
+		expect(
+			getChatroomSettingsMenuVisibility(
+				ownedGroupChat({
+					isGroupChatActive: true,
+					isGroupChatSubscribed: true,
+					groupModeratorCount: 4
+				})
+			).showLeaveGroup
+		).toBe(true);
+	});
+
+	it('is withheld on a one-to-one session', () => {
+		expect(
+			getChatroomSettingsMenuVisibility(
+				askerGroup({ isGroup: false, isSession: true })
+			).showLeaveGroup
+		).toBe(false);
+	});
+});
+
+// Interna (P0, 1 Dec 2026): the card menu mirrors the room header's group
+// entries (SessionMenuFlyoutGroup), so an internal group card is never menu-less.
+describe('getChatroomSettingsMenuVisibility group entries for counsellors', () => {
+	const internalGroup = (
+		overrides: Partial<ChatroomSettingsMenuInput> = {}
+	) =>
+		consultantSession({
+			isSession: false,
+			isGroup: true,
+			isAgencyCounselling: false,
+			isGroupChatActive: true,
+			isGroupChatSubscribed: true,
+			groupModeratorCount: 4,
+			...overrides
+		});
+
+	it('always offers group info to a counsellor', () => {
+		expect(
+			getChatroomSettingsMenuVisibility(internalGroup()).showGroupInfo
+		).toBe(true);
+	});
+
+	it('offers group info on a group that is not running', () => {
+		expect(
+			getChatroomSettingsMenuVisibility(
+				internalGroup({ isGroupChatActive: false })
+			).showGroupInfo
+		).toBe(true);
+	});
+
+	// Review (CodeRabbit, PR #2644): the info route needs the room id.
+	it('withholds group info while the group has no Matrix room', () => {
+		expect(
+			getChatroomSettingsMenuVisibility(
+				internalGroup({ hasMatrixRoom: false })
+			).showGroupInfo
+		).toBe(false);
+	});
+
+	it('withholds group info on a one-to-one session', () => {
+		expect(
+			getChatroomSettingsMenuVisibility(consultantSession()).showGroupInfo
+		).toBe(false);
+	});
+
+	it('withholds group info from the asker, whose menu has its own entries', () => {
+		expect(
+			getChatroomSettingsMenuVisibility(
+				internalGroup({ isAsker: true, isConsultant: false })
+			).showGroupInfo
+		).toBe(false);
+	});
+
+	it('offers ending the group to a moderator of a running, joined group', () => {
+		expect(
+			getChatroomSettingsMenuVisibility(
+				internalGroup({ canModerateGroupChat: true })
+			).showStopGroup
+		).toBe(true);
+	});
+
+	it('withholds ending the group from a member who does not moderate', () => {
+		expect(
+			getChatroomSettingsMenuVisibility(internalGroup()).showStopGroup
+		).toBe(false);
+	});
+
+	it('withholds ending a group that is not running', () => {
+		expect(
+			getChatroomSettingsMenuVisibility(
+				internalGroup({
+					canModerateGroupChat: true,
+					isGroupChatActive: false
+				})
+			).showStopGroup
+		).toBe(false);
+	});
+
+	it('withholds ending the group from the asker', () => {
+		expect(
+			getChatroomSettingsMenuVisibility(
+				internalGroup({
+					isAsker: true,
+					isConsultant: false,
+					canModerateGroupChat: true
+				})
+			).showStopGroup
+		).toBe(false);
+	});
+});
+
+describe('withSupervisionChannelParam (#2494 *5)', () => {
+	it('opens the supervision channel on the session route', () => {
+		expect(
+			withSupervisionChannelParam('/sessions/consultant/sessionView/42')
+		).toBe('/sessions/consultant/sessionView/42?channel=supervision');
+	});
+
+	it('keeps the existing query and fragment', () => {
+		expect(
+			withSupervisionChannelParam(
+				'/sessions/consultant/sessionView/42?sessionListTab=archive#m1'
+			)
+		).toBe(
+			'/sessions/consultant/sessionView/42?sessionListTab=archive&channel=supervision#m1'
+		);
 	});
 });

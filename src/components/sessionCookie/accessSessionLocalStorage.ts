@@ -1,13 +1,26 @@
+import { currentSession, protectedId } from './protectedSession';
+
+export const ACCESS_TOKEN_VALID_UNTIL_KEY = 'auth.access_token_valid_until';
+export const REFRESH_TOKEN_VALID_UNTIL_KEY = 'auth.refresh_token_valid_until';
+
 export type LocalStorageKey =
-	| 'auth.access_token_valid_until'
-	| 'auth.refresh_token_valid_until';
+	| typeof ACCESS_TOKEN_VALID_UNTIL_KEY
+	| typeof REFRESH_TOKEN_VALID_UNTIL_KEY;
 
 export const getLocalStorageItem = (key: LocalStorageKey): string => {
-	return localStorage.getItem(key);
+	try {
+		return localStorage.getItem(key);
+	} catch {
+		return null;
+	}
 };
 
 export const removeLocalStorageItem = (key: LocalStorageKey): void => {
-	localStorage.removeItem(key);
+	try {
+		localStorage.removeItem(key);
+	} catch {
+		// Browser policy can deny storage while cookie cleanup is available.
+	}
 };
 
 export const setTokenExpiryInLocalStorage = (
@@ -19,17 +32,24 @@ export const setTokenExpiryInLocalStorage = (
 };
 
 export const getTokenExpiryFromLocalStorage = () => {
+	if (protectedId()) {
+		const session = currentSession();
+		return {
+			accessTokenValidUntilTime: session?.accessUntil ?? 0,
+			refreshTokenValidUntilTime: session?.refreshUntil ?? 0
+		};
+	}
 	return {
 		accessTokenValidUntilTime: parseInt(
-			getLocalStorageItem('auth.access_token_valid_until') ?? '0'
+			getLocalStorageItem(ACCESS_TOKEN_VALID_UNTIL_KEY) ?? '0'
 		),
 		refreshTokenValidUntilTime: parseInt(
-			getLocalStorageItem('auth.refresh_token_valid_until') ?? '0'
+			getLocalStorageItem(REFRESH_TOKEN_VALID_UNTIL_KEY) ?? '0'
 		)
 	};
 };
 
 export const removeTokenExpiryFromLocalStorage = () => {
-	removeLocalStorageItem('auth.access_token_valid_until');
-	removeLocalStorageItem('auth.refresh_token_valid_until');
+	removeLocalStorageItem(ACCESS_TOKEN_VALID_UNTIL_KEY);
+	removeLocalStorageItem(REFRESH_TOKEN_VALID_UNTIL_KEY);
 };

@@ -1,4 +1,10 @@
-import { useCallback, useContext, useRef, useState } from 'react';
+import {
+	useCallback,
+	useContext,
+	useLayoutEffect,
+	useRef,
+	useState
+} from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
 	NotificationsContext,
@@ -7,6 +13,8 @@ import {
 } from '../../globalState';
 import { useTranslation } from 'react-i18next';
 import { getCounsellingDpaNotification } from '../../utils/counsellingDpaNotification';
+import { getCounsellingDpaFailure } from '../../api/counsellingDpaFailure';
+import { reportCentreLegalBlock } from '../../utils/centreLegalBlockPopUp';
 import {
 	apiCreateGroupChat,
 	apiUpdateGroupChat,
@@ -55,7 +63,14 @@ export const useCreateChatSubmit = () => {
 	// async, so a rapid second click can slip through the `isSubmitting` check
 	// before the re-render. The ref flips immediately and is the source of
 	// truth for the in-flight lock.
-	const inFlightRef = useRef(false);
+	const inFlightRef = useRef<AbortController | null>(null);
+	useLayoutEffect(
+		() => () => {
+			inFlightRef.current?.abort();
+			inFlightRef.current = null;
+		},
+		[]
+	);
 
 	const submit = useCallback(
 		(
@@ -65,7 +80,9 @@ export const useCreateChatSubmit = () => {
 			if (inFlightRef.current) {
 				return;
 			}
-			inFlightRef.current = true;
+			const controller = new AbortController();
+			inFlightRef.current = controller;
+			const { signal } = controller;
 			setIsSubmitting(true);
 			setHasError(false);
 			const request =
@@ -74,11 +91,16 @@ export const useCreateChatSubmit = () => {
 					: apiCreateGroupChat(payload);
 			request
 				.then((response) => {
+					if (signal.aborted) return;
 					onSuccess?.();
 					let seriesId: number | null = null;
 					let inviteToken: string | null = null;
-					return apiGetSessionRoomsByRoomIds([response.matrixRoomId])
+					return apiGetSessionRoomsByRoomIds(
+						[response.matrixRoomId],
+						signal
+					)
 						.then(({ sessions }) => {
+							if (signal.aborted) return;
 							dispatch({
 								type: UPDATE_SESSIONS,
 								sessions: sessions
@@ -96,6 +118,7 @@ export const useCreateChatSubmit = () => {
 							// not strand the user on the create screen.
 						})
 						.finally(() => {
+							if (signal.aborted) return;
 							if (holdAfterSuccess?.({ seriesId, inviteToken })) {
 								return;
 							}
@@ -103,6 +126,14 @@ export const useCreateChatSubmit = () => {
 						});
 				})
 				.catch((error) => {
+					if (signal.aborted) return;
+					if (
+						reportCentreLegalBlock(
+							getCounsellingDpaFailure(error),
+							translate
+						)
+					)
+						return;
 					const notice = getCounsellingDpaNotification(
 						error,
 						translate
@@ -114,7 +145,8 @@ export const useCreateChatSubmit = () => {
 					setHasError(true);
 				})
 				.finally(() => {
-					inFlightRef.current = false;
+					if (signal.aborted) return;
+					inFlightRef.current = null;
 					setIsSubmitting(false);
 				});
 		},

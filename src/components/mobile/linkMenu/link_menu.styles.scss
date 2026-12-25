@@ -43,7 +43,7 @@
 		&__badge {
 			margin-left: 4px;
 			background-color: var(--m3-primary, $primary);
-			color: $white;
+			color: var(--m3-on-primary, $white);
 			border-radius: 50%;
 			width: 8px;
 			height: 8px;

@@ -15,6 +15,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, fn, userEvent } from 'storybook/test';
 import { ChatroomMainInteractionIcon } from './ChatroomMainInteractionIcon';
+import { wcagContrast } from '../../utils/theme/wcagContrast';
 import './sessionHeader.styles.scss';
 
 const FIGMA_FILE =
@@ -38,6 +39,31 @@ const pillOf = (canvasElement: HTMLElement): HTMLElement => {
 		throw new Error('ChatroomMainInteractionIcon did not render');
 	}
 	return pill;
+};
+
+/**
+ * FE#1134 (Frank, 2026-11-30): the enabled "+" must read as active in every
+ * scheme. In dark the white plus on the light `secondary` circle looked
+ * disabled; the glyph now takes the fill's `on-` ink. Glyph on fill ≥ 4.5:1,
+ * fill on the pill ≥ 3:1.
+ */
+const expectAddReadsActive = async (canvasElement: HTMLElement) => {
+	const pill = pillOf(canvasElement);
+	const fill = pill.querySelector<HTMLElement>(
+		'.chatroomMainInteractionIcon__addContent'
+	)!;
+	const glyph = pill.querySelector<HTMLElement>(
+		'.chatroomMainInteractionIcon__addImage'
+	)!;
+	const fillColour = getComputedStyle(fill).backgroundColor;
+	await expect(
+		wcagContrast(getComputedStyle(glyph).backgroundColor, fillColour),
+		'plus on its circle'
+	).toBeGreaterThanOrEqual(4.5);
+	await expect(
+		wcagContrast(fillColour, getComputedStyle(pill).backgroundColor),
+		'circle on the pill'
+	).toBeGreaterThanOrEqual(3);
 };
 
 const meta: Meta<typeof ChatroomMainInteractionIcon> = {
@@ -94,12 +120,23 @@ export const AktiveBeratung: Story = {
 		).not.toBeNull();
 		const add = canvas.getByRole('button', { name: ADD_LABEL });
 		await expect(add).toBeEnabled();
+		await expectAddReadsActive(canvasElement);
 		await userEvent.click(add);
 		await expect(args.onAddClick).toHaveBeenCalledTimes(1);
 		// Leave the story at rest: the programmatic click leaves a focus ring
 		// that the Figma variant does not have.
 		add.blur();
 	}
+};
+
+/**
+ * The same enabled "+" in dark (FE#1134): a dark plus on the light circle,
+ * not the white plus that read as disabled.
+ */
+export const AktiveBeratungDunkel: Story = {
+	...AktiveBeratung,
+	name: 'Aktive Beratung — dunkel',
+	globals: { scheme: 'dark', backgrounds: { value: 'dark' } }
 };
 
 /**

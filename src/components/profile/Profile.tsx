@@ -1,3 +1,5 @@
+import { MY_LINKS_SETTINGS_PATH } from '../directLinks/useDirectLinksAllowed';
+
 import { AVATAR_SIZES } from '../pseudonym/avatarSizes';
 import * as React from 'react';
 import { useState, useRef, useContext, useEffect } from 'react';
@@ -14,7 +16,7 @@ import { ReactComponent as LogoutIcon } from '../../resources/img/icons/out.svg'
 import { ReactComponent as BackIcon } from '../../resources/img/icons/arrow-left.svg';
 import { Text } from '../text/Text';
 import { UserAvatar } from '../message/UserAvatar';
-import { chosenAvatarOf } from '../../utils/avatarChoice';
+import { personAvatarChoiceOf } from '../../utils/avatarChoice';
 import { useOwnAvatarUserId } from '../../hooks/useOwnAvatarUserId';
 import './profile.styles';
 import profileRoutes from './profile.routes';
@@ -25,10 +27,12 @@ import {
 	Route,
 	Routes,
 	useLocation,
+	useNavigate,
 	generatePath
 } from 'react-router-dom';
 import { Box } from '../box/Box';
 import { ProfileCardList } from './ProfileCardList';
+import { usePersonalDisplay } from '../../features/personal-display/PersonalDisplayProvider';
 import { useResponsive } from '../../hooks/useResponsive';
 import {
 	isLinkMenuComponent,
@@ -54,6 +58,14 @@ import { LegalLinksContext } from '../../globalState/provider/LegalLinksProvider
 import { useAppConfig } from '../../hooks/useAppConfig';
 import useIsFirstVisit from '../../utils/useIsFirstVisit';
 import LegalLinks from '../legalLinks/LegalLinks';
+import { useBuildIdentityOwner } from '../app/BuildIdentity';
+import {
+	getBuildCommit,
+	getPlatformVersion
+} from '../../resources/scripts/runtimeConfig';
+
+/** "Meine Termine", where the direct links are listed. */
+const MY_DATES_PATH = '/booking/events';
 
 export const Profile = () => {
 	const settings = useAppConfig();
@@ -62,13 +74,23 @@ export const Profile = () => {
 	const location = useLocation();
 	const { fromL } = useResponsive();
 	const isFirstVisit = useIsFirstVisit();
+	const identityOwner = useBuildIdentityOwner();
+	const showBuildIdentity = Boolean(getPlatformVersion() || getBuildCommit());
 
 	const legalLinks = useContext(LegalLinksContext);
 	const { userData } = useContext(UserDataContext);
+	const { available: personalDisplayAvailable } = usePersonalDisplay();
 	// #1193 Job 4: the profile shows the same animal other participants see in
 	// the chat, which is derived from the Matrix user id when the client is up.
 	const ownAvatarUserId = useOwnAvatarUserId();
 	const { consultingTypes } = useContext(ConsultingTypesContext);
+	// #2597 *4 (Frank, 2026-11-30): "Meine Direkteinladungen" left the
+	// profile; a bookmark of the old tab lands in "Meine Termine".
+	const navigate = useNavigate();
+	const oldLinksTab = location.pathname.startsWith(MY_LINKS_SETTINGS_PATH);
+	useEffect(() => {
+		if (oldLinksTab) navigate(MY_DATES_PATH, { replace: true });
+	}, [oldLinksTab, navigate]);
 
 	const visibleElements = (
 		elements: (TabGroups | SingleComponentType | null)[] = []
@@ -109,12 +131,21 @@ export const Profile = () => {
 	}, []);
 
 	useEffect(() => {
-		scrollContainer.current.scrollTo(0, 0);
+		const container = scrollContainer.current;
+		container?.scrollTo(0, 0);
+		// On desktop the first child is the scrolling region.
+		container?.firstElementChild?.scrollTo(0, 0);
 	}, [location]);
 
 	useEffect(() => {
 		setMobileMenu(
-			profileRoutes(settings, tenant, selectableLocales, isFirstVisit)
+			profileRoutes(
+				settings,
+				tenant,
+				selectableLocales,
+				isFirstVisit,
+				personalDisplayAvailable
+			)
 				.filter((tab) =>
 					solveTabConditions(tab, userData, consultingTypes ?? [])
 				)
@@ -149,7 +180,10 @@ export const Profile = () => {
 											externalLink: element.externalLink
 										}
 									: {
-											component: <element.component />
+											component: <element.component />,
+											// Position in the unfiltered tab keeps the key stable
+											// when conditions hide other entries (#2518).
+											key: `${tab.url}-${tab.elements.indexOf(element)}`
 										}
 							)
 					})
@@ -162,7 +196,8 @@ export const Profile = () => {
 		userData,
 		selectableLocales,
 		tenant,
-		isFirstVisit
+		isFirstVisit,
+		personalDisplayAvailable
 	]);
 
 	const [subpage, setSubpage] = useState(undefined);
@@ -246,16 +281,18 @@ export const Profile = () => {
 	};
 
 	return (
-		<div
-			className="profile__wrapper"
-			data-tour-target="profile-overview"
-			ref={scrollContainer}
-		>
+		<div className="profile__wrapper" data-tour-target="profile-overview">
 			<div className="profile__header">
 				<div className="profile__header__wrapper flex flex--jc-sb flex-l--fd-column flex-xl--fd-row">
 					<div
 						className={`profile__header__name flex flex--ai-c ${
-							(fromL || subpage) && 'flex__col--25p'
+							// #2668: on a phone the sides only hold the back
+							// arrow, so the page title gets the rest of the row.
+							fromL
+								? 'flex__col--25p'
+								: subpage
+									? 'profile__header__side'
+									: ''
 						}`}
 					>
 						{fromL || !subpage ? (
@@ -272,19 +309,17 @@ export const Profile = () => {
 										avatarDisplayName={
 											userData.displayName ||
 											(isConsultant
-												? [
-														userData.firstName,
-														userData.lastName
-													]
-														.filter(Boolean)
-														.join(' ')
+												? ''
 												: userData.userName)
 										}
 										userId={ownAvatarUserId}
 										// Saved choices and the stable default share
 										// the same renderer as recipient views.
 										size={AVATAR_SIZES.profile}
-										choice={chosenAvatarOf(userData)}
+										choice={personAvatarChoiceOf(
+											userData,
+											isConsultant
+										)}
 									/>
 								</div>
 								<h3 className="text--nowrap text--ellipsis">
@@ -302,14 +337,16 @@ export const Profile = () => {
 					</div>
 					<div
 						className="profile__nav flex flex__col--grow flex__col--shrink flex--jc-c flex--ai-s flex-l__col--50p"
-						role="tablist"
+						// On phones this row only holds the page title (#1338).
+						role={fromL ? 'tablist' : undefined}
 					>
 						{fromL
 							? profileRoutes(
 									settings,
 									tenant,
 									selectableLocales,
-									isFirstVisit
+									isFirstVisit,
+									personalDisplayAvailable
 								)
 									.filter((tab) =>
 										solveTabConditions(
@@ -348,14 +385,18 @@ export const Profile = () => {
 										</div>
 									))
 							: subpage && (
-									<div className="title text--nowrap text--bold text--center flex__col--50p">
+									<div className="title profile__subpageTitle text--bold text--center">
 										{subpage?.title}
 									</div>
 								)}
 					</div>
 					<div
 						className={`profile__header__actions flex flex--ai-c flex--jc-fe ${
-							subpage && 'flex__col--25p'
+							subpage
+								? fromL
+									? 'flex__col--25p'
+									: 'profile__header__side'
+								: ''
 						}`}
 					>
 						{!fromL && !subpage && (
@@ -372,7 +413,7 @@ export const Profile = () => {
 					</div>
 				</div>
 			</div>
-			<div className="profile__innerWrapper">
+			<div className="profile__innerWrapper" ref={scrollContainer}>
 				<div>
 					<Routes>
 						{fromL
@@ -381,7 +422,8 @@ export const Profile = () => {
 									settings,
 									tenant,
 									selectableLocales,
-									isFirstVisit
+									isFirstVisit,
+									personalDisplayAvailable
 								)
 									.filter((tab) =>
 										solveTabConditions(
@@ -439,7 +481,8 @@ export const Profile = () => {
 									settings,
 									tenant,
 									selectableLocales,
-									isFirstVisit
+									isFirstVisit,
+									personalDisplayAvailable
 								)
 									.filter((tab) =>
 										solveTabConditions(
@@ -468,7 +511,8 @@ export const Profile = () => {
 								settings,
 								tenant,
 								selectableLocales,
-								isFirstVisit
+								isFirstVisit,
+								personalDisplayAvailable
 							)
 								.filter((tab) =>
 									solveTabConditions(
@@ -538,7 +582,8 @@ export const Profile = () => {
 											settings,
 											tenant,
 											selectableLocales,
-											isFirstVisit
+											isFirstVisit,
+											personalDisplayAvailable
 										)[0].url
 									}`}
 									replace
@@ -578,6 +623,12 @@ export const Profile = () => {
 							</a>
 						)}
 					</LegalLinks>
+					{identityOwner && showBuildIdentity && (
+						<div
+							className="profile__footer__identity"
+							ref={identityOwner.setStageTarget}
+						/>
+					)}
 				</div>
 			</div>
 		</div>

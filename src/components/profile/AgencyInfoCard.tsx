@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { useEffect, useState } from 'react';
+import { useContext, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Box } from '../box/Box';
 import { Headline } from '../headline/Headline';
@@ -11,6 +11,9 @@ import {
 } from '../../globalState/interfaces';
 import { DepartmentLegalSection } from '../departmentLegal/DepartmentLegalSection';
 import { buildOsmSearchUrl } from '../../utils/osmLink';
+import { formatOpeningHours } from '../../utils/openingHours';
+import { TopicsContext } from '../../globalState/provider/TopicsProvider';
+import { getRegistrationTopicDisplay } from '../registration/registrationDesign/registrationDesign';
 
 export interface AgencyInfoCardProps {
 	item: ListItemInterface;
@@ -24,7 +27,7 @@ export interface AgencyInfoCardProps {
  * to the embedded minimal data.
  */
 export const AgencyInfoCard = ({ item }: AgencyInfoCardProps) => {
-	const { t: translate } = useTranslation([
+	const { t: translate, i18n } = useTranslation([
 		'common',
 		'consultingTypes',
 		'agencies'
@@ -45,10 +48,22 @@ export const AgencyInfoCard = ({ item }: AgencyInfoCardProps) => {
 
 	const agency = fullAgency ?? item?.agency;
 	const sessionTopic = item?.session?.topic;
+	// W10: the session embeds only the raw (German) topic name; the loaded
+	// topic list knows its slug, so the card names it like the registration.
+	const topics = useContext(TopicsContext)?.topics;
+	const knownTopic = topics?.find((topic) => topic.id === sessionTopic?.id);
+	const topicName =
+		(knownTopic &&
+			getRegistrationTopicDisplay(knownTopic, i18n?.language)?.title) ||
+		sessionTopic?.name;
 	const streetLine = [agency?.street, agency?.houseNumber]
 		.filter(Boolean)
 		.join(' ');
 	const cityLine = [agency?.postcode, agency?.city].filter(Boolean).join(' ');
+	// Structured slots (Admin "Option A" JSON) become readable text; free text stays as entered.
+	const openingHours = formatOpeningHours(agency?.openingHours, (key) =>
+		translate(key)
+	);
 	const mapUrl = buildOsmSearchUrl({
 		street: agency?.street,
 		houseNumber: agency?.houseNumber,
@@ -62,9 +77,7 @@ export const AgencyInfoCard = ({ item }: AgencyInfoCardProps) => {
 				<div className="profile__content__title">
 					<Headline
 						className="pr--3"
-						text={
-							sessionTopic?.name || translate('profile.noContent')
-						}
+						text={topicName || translate('profile.noContent')}
 						semanticLevel="5"
 					/>
 				</div>
@@ -104,11 +117,11 @@ export const AgencyInfoCard = ({ item }: AgencyInfoCardProps) => {
 									name: sessionTopic.name
 								} as TopicsDataInterface
 							}
-							variant="details"
+							variant="modal"
 						/>
 					</div>
 				)}
-				{agency?.openingHours && (
+				{openingHours && (
 					<div className="profile__data__item">
 						<p className="profile__data__label">
 							{translate(
@@ -119,7 +132,7 @@ export const AgencyInfoCard = ({ item }: AgencyInfoCardProps) => {
 							className="profile__data__content"
 							style={{ whiteSpace: 'pre-line' }}
 						>
-							{agency.openingHours}
+							{openingHours}
 						</p>
 					</div>
 				)}

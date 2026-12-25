@@ -33,14 +33,23 @@ import { ReactComponent as CloseIcon } from '../../resources/img/icons/close.svg
 import { ReactComponent as ChevronIcon } from '../../resources/img/icons/keyboard_arrow_down.svg';
 import { ReactComponent as ThreadGlyph } from '../../resources/img/icons/fab-menu-thread.svg';
 import { ReactComponent as SupervisionGlyph } from '../../resources/img/icons/supervision_circ_400_24px.svg';
-import { ReactComponent as TeamGlyph } from '../../resources/img/icons/speech-bubble-team.svg';
-import { ParticipantAvatarStack } from '../message/ParticipantAvatarStack';
+import { ReactComponent as TeamGlyph } from '../../resources/img/icons/team-chat-3p.svg';
+import { ChatMenuDropdown } from '../chatMenuDropdown/ChatMenuDropdown';
+import {
+	HEADER_STACK_PROPS,
+	ParticipantAvatarStack
+} from '../message/ParticipantAvatarStack';
 import type { StackParticipant } from '../message/participantStack';
 import { ChannelMenu } from './ChannelMenu';
 import {
 	boundsAboveComposer,
 	useChannelMenuPlacement
 } from './useChannelMenuPlacement';
+import {
+	channelListMaxHeight,
+	kindDetailsMaxHeight,
+	showsKindDetails
+} from './channelMenuPlacement';
 import type {
 	SecondaryChannel,
 	SecondaryChannelKind
@@ -63,10 +72,23 @@ export interface PanelHeaderProps {
 	'title': string;
 	/** Counterpart shown as the main line: "Bettina B.". */
 	'name'?: string;
+	/**
+	 * FE#2344: the counterpart's role, a second line under the name
+	 * ("Supervisor:in" / "Berater:in"). The host passes the word.
+	 */
+	'subtitle'?: string;
 	/** People in the side room, rendered as the avatar stack. */
 	'participants'?: StackParticipant[];
+	/** Product-tour anchor on the avatar stack (the Teamberatung tour). */
+	'participantsTourTarget'?: string;
 	/** Role chip text ("Supervision" / "Beratung"). */
 	'chip'?: string;
+	/**
+	 * Room state chip beside the role chip — "Archiviert" for a read-only
+	 * Teamberatung (ADR-016). Neutral, never red: it is a state, not an
+	 * alert. The host passes the word.
+	 */
+	'statusChip'?: string;
 	'unreadCount'?: number;
 	/**
 	 * All secondary channels of the conversation (T15/T20). The channel
@@ -85,6 +107,18 @@ export interface PanelHeaderProps {
 	 * the shown channel changes while this is on.
 	 */
 	'autoFocusChannelButton'?: boolean;
+	/**
+	 * FE#2494: the room's appointment pennants, hanging from the hairline
+	 * beside the channel tag as in the main chat. The host renders them.
+	 */
+	'appointments'?: React.ReactNode;
+	/**
+	 * Details about this room, shown at the top of the pennant's card — the
+	 * supervision reason (ADR-008). A record, not chat content, so it is
+	 * never a banner over the timeline. Makes the pennant open even when
+	 * there is no other channel to switch to.
+	 */
+	'kindDetails'?: { title: string; text: string };
 	/** Phone: back to the main chat. Rendered before the title. */
 	'onBack'?: () => void;
 	/**
@@ -115,8 +149,11 @@ export const PanelHeader = ({
 	kind,
 	title,
 	name,
+	subtitle,
 	participants = [],
+	participantsTourTarget,
 	chip,
+	statusChip,
 	unreadCount = 0,
 	channels = [],
 	activeChannelId,
@@ -126,6 +163,8 @@ export const PanelHeader = ({
 	hideBackButton = false,
 	onClose,
 	actions,
+	appointments,
+	kindDetails,
 	'data-cy': dataCy = 'panel-header'
 }: PanelHeaderProps) => {
 	const { t: translate } = useTranslation();
@@ -138,6 +177,12 @@ export const PanelHeader = ({
 	const Glyph = kindGlyph(kind);
 	const menu = derivePanelChannelMenu(channels, activeChannelId);
 	const hasOptions = menu.switchable;
+	// The pennant opens a card when there is something in it: other
+	// channels, this room's details (supervision reason), or both.
+	const hasCard = hasOptions || !!kindDetails;
+	const detailsId = useId();
+	const detailsRef = useRef<HTMLDivElement | null>(null);
+	const [detailsHeight, setDetailsHeight] = useState(0);
 
 	// T26: the channel word names the shown thread with its card number.
 	const threadNumber =
@@ -186,7 +231,7 @@ export const PanelHeader = ({
 		[]
 	);
 	const placement = useChannelMenuPlacement({
-		open: optionsOpen && hasOptions,
+		open: optionsOpen && hasCard,
 		// The card hangs from the whole header (hairline included) …
 		anchorRef: headerRef,
 		menuRef,
@@ -196,17 +241,58 @@ export const PanelHeader = ({
 		prefer: 'down',
 		flip: false
 	});
+	// On a very short pane the reason steps aside for the channel list.
+	const showDetails =
+		!!kindDetails && showsKindDetails(placement?.maxHeight, hasOptions);
+	// The reason card sits above the channel list inside the same room:
+	// measure it so the list leaves space for it (no stack behind the
+	// composer).
+	useLayoutEffect(() => {
+		const element = detailsRef.current;
+		if (!optionsOpen || !element) {
+			setDetailsHeight(0);
+			return undefined;
+		}
+		const measure = () => setDetailsHeight(element.offsetHeight);
+		measure();
+		if (typeof ResizeObserver === 'undefined') {
+			return undefined;
+		}
+		const observer = new ResizeObserver(measure);
+		observer.observe(element);
+		return () => observer.disconnect();
+	}, [optionsOpen, showDetails, kindDetails?.title, kindDetails?.text]);
 
+	// The channel the header last took focus for: a later run for the same
+	// channel only reacts to the pennant appearing.
+	const autoFocusedFor = useRef<string | null | undefined>(undefined);
 	useEffect(() => {
 		if (!autoFocusChannelButton) {
+			autoFocusedFor.current = undefined;
 			return;
 		}
-		if (hasOptions) {
+		// A reason that arrives after the panel opened turns the header into
+		// a pennant: move focus along only if it still rests on the header,
+		// never out of the composer someone is already typing in.
+		const focusKey = activeChannelId ?? null;
+		const cardOnlyFlipped = autoFocusedFor.current === focusKey;
+		autoFocusedFor.current = focusKey;
+		if (cardOnlyFlipped) {
+			const active = document.activeElement;
+			const focusIsFree =
+				!active ||
+				active === document.body ||
+				!!headerRef.current?.contains(active);
+			if (!focusIsFree) {
+				return;
+			}
+		}
+		if (hasCard) {
 			optionsButtonRef.current?.focus();
 			return;
 		}
 		headerRef.current?.focus();
-	}, [autoFocusChannelButton, activeChannelId, hasOptions]);
+	}, [autoFocusChannelButton, activeChannelId, hasCard]);
 
 	const closeOptions = useCallback(() => setOptionsOpen(false), []);
 	const closeAndRefocus = useCallback(() => {
@@ -244,11 +330,11 @@ export const PanelHeader = ({
 		unreadCount > 0
 			? translate('supervision.panel.unread', { count: unreadCount })
 			: '';
-	const optionsLabel = translate(
-		hasOptions
-			? 'chatStage.panel.channelOptions'
-			: 'chatStage.panel.channelOptionsEmpty'
-	);
+	const optionsLabel = hasOptions
+		? translate('chatStage.panel.channelOptions')
+		: kindDetails
+			? kindDetails.title
+			: translate('chatStage.panel.channelOptionsEmpty');
 
 	return (
 		// `data-keeps-focus`: the composer's autofocus must not pull focus
@@ -278,9 +364,11 @@ export const PanelHeader = ({
 				)}
 				{participants.length > 0 && (
 					<ParticipantAvatarStack
+						{...HEADER_STACK_PROPS}
 						participants={participants}
 						className="panelHeader__participants"
 						data-cy="panel-header-participants"
+						tourTarget={participantsTourTarget}
 					/>
 				)}
 				<div
@@ -295,6 +383,14 @@ export const PanelHeader = ({
 							{name || title}
 						</span>
 					</h2>
+					{subtitle && name && (
+						<p
+							className="panelHeader__subtitle"
+							data-cy="panel-header-subtitle"
+						>
+							{subtitle}
+						</p>
+					)}
 				</div>
 				{chip && (
 					<span
@@ -302,6 +398,14 @@ export const PanelHeader = ({
 						data-cy="panel-header-chip"
 					>
 						{chip}
+					</span>
+				)}
+				{statusChip && (
+					<span
+						className="panelHeader__chip panelHeader__chip--status"
+						data-cy="panel-header-status"
+					>
+						{statusChip}
 					</span>
 				)}
 				{unreadCount > 0 && (
@@ -366,10 +470,18 @@ export const PanelHeader = ({
 								? `${channelWord} · ${participantCountLabel}`
 								: optionsLabel
 						}
-						aria-haspopup="menu"
+						// Details only: a plain disclosure (expanded + controls),
+						// no popup role that would announce a dialog.
+						aria-haspopup={hasOptions ? 'menu' : undefined}
 						aria-expanded={optionsOpen}
-						aria-controls={optionsOpen ? menuId : undefined}
-						disabled={!hasOptions}
+						aria-controls={
+							optionsOpen
+								? hasOptions
+									? menuId
+									: detailsId
+								: undefined
+						}
+						disabled={!hasCard}
 						onClick={() => setOptionsOpen((value) => !value)}
 					>
 						<Glyph
@@ -392,8 +504,16 @@ export const PanelHeader = ({
 						/>
 					</button>
 				</div>
+				{appointments && (
+					<div
+						className="panelHeader__appointments"
+						data-cy="panel-header-appointments"
+					>
+						{appointments}
+					</div>
+				)}
 			</div>
-			{optionsOpen && hasOptions && (
+			{optionsOpen && hasCard && (
 				// T20: the channel card hangs below the whole header (hairline
 				// and channel line included), never over the title.
 				<div
@@ -406,22 +526,58 @@ export const PanelHeader = ({
 							: undefined
 					}
 				>
-					<ChannelMenu
-						id={menuId}
-						channels={channels}
-						activeChannelId={activeChannelId}
-						maxHeight={placement?.maxHeight}
-						onSelect={(channelId) => {
-							if (channelId !== activeChannelId) {
-								onSelectChannel?.(channelId);
-							}
-						}}
-						onClose={closeAndRefocus}
-					/>
+					{showDetails && (
+						<ChatMenuDropdown
+							ref={detailsRef}
+							id={detailsId}
+							className="panelHeader__kindDetails"
+							role="note"
+							// A capped reason scrolls: keyboard users reach it.
+							tabIndex={0}
+							data-cy="panel-header-kind-details"
+							style={detailsStyle(
+								kindDetailsMaxHeight(
+									placement?.maxHeight,
+									hasOptions
+								)
+							)}
+						>
+							<p className="panelHeader__kindDetailsText">
+								<strong>{kindDetails.title}:</strong>{' '}
+								{kindDetails.text}
+							</p>
+						</ChatMenuDropdown>
+					)}
+					{hasOptions && (
+						<ChannelMenu
+							id={menuId}
+							describedBy={showDetails ? detailsId : undefined}
+							channels={channels}
+							activeChannelId={activeChannelId}
+							maxHeight={channelListMaxHeight(
+								placement?.maxHeight,
+								showDetails ? detailsHeight : 0
+							)}
+							onSelect={(channelId) => {
+								if (channelId !== activeChannelId) {
+									onSelectChannel?.(channelId);
+								}
+							}}
+							onClose={closeAndRefocus}
+						/>
+					)}
 				</div>
 			)}
 		</header>
 	);
 };
+
+/** A capped reason card scrolls inside instead of pushing the list away. */
+const detailsStyle = (
+	maxHeight: number | undefined
+): React.CSSProperties | undefined =>
+	maxHeight === undefined
+		? undefined
+		: { maxHeight: `${Math.round(maxHeight)}px`, overflowY: 'auto' };
 
 export default PanelHeader;

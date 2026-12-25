@@ -6,6 +6,7 @@
  */
 
 import { deDu } from './content/de-du';
+import { emailListRowMarkup } from './kit/emailAtoms';
 import { deSie } from './content/de-sie';
 import {
 	EMAIL_LOCALE_LANG,
@@ -25,6 +26,7 @@ import {
 import {
 	emailAssurance,
 	emailCallToAction,
+	emailDataNotice,
 	emailFootnote
 } from './kit/emailMolecules';
 import {
@@ -97,6 +99,41 @@ export const buildEmail = (
 		html: toEmailDialectHtml(renderEmailHtml(content, options), dialect),
 		text: toEmailDialectText(renderEmailText(content, options), dialect)
 	};
+};
+
+/**
+ * Sample controller for the invitation's data-protection notice (US#1029):
+ * UserService names the mail's sender organisation, so the preview does too.
+ */
+const SAMPLE_DATA_CONTROLLER = emailSampleBrand.orgName;
+
+/**
+ * The notice UserService puts into `{{dataNoticeBlock}}` for an invitation,
+ * already filled: preview substitution is one pass, so the placeholders inside
+ * an inserted block would otherwise stay visible.
+ */
+export const emailSampleDataNoticeBlock = (
+	locale: EmailLocale = 'de-sie'
+): string => {
+	const notice = EMAIL_CONTENT[locale]['einladung-freitext'].dataNotice!;
+	const fill = (value: string): string =>
+		value
+			// Like UserService: a value ending in an abbreviation's dot ("e. V.")
+			// is also the full stop, so the template's own one is dropped.
+			.replace(/\{\{dataControllerName\}\}(\.?)/g, (_, dot: string) =>
+				SAMPLE_DATA_CONTROLLER.endsWith('.')
+					? SAMPLE_DATA_CONTROLLER
+					: SAMPLE_DATA_CONTROLLER + dot
+			)
+			.replace(/\{\{offeringName\}\}/g, 'Online-Beratung');
+	return emailDataNotice({
+		heading: notice.heading,
+		text: fill(notice.text),
+		link: {
+			label: notice.link.label,
+			href: 'https://beratung.example.org/datenschutz'
+		}
+	});
 };
 
 /**
@@ -207,6 +244,11 @@ export const EMAIL_SAMPLE_VALUES: Record<string, string> = {
 	),
 	footerNote:
 		'Diese E-Mail gehört zu Ihrer Einladung und lässt sich nicht abbestellen. Bitte antworten Sie nicht darauf.',
+	// US#1029: who the invitee's data came from, named in the notice. For an
+	// invitation UserService also fills {{dataNoticeBlock}} with the notice;
+	// for a plain notice in this frame it stays empty.
+	dataControllerName: SAMPLE_DATA_CONTROLLER,
+	dataNoticeBlock: emailSampleDataNoticeBlock(),
 
 	// Team and platform operations.
 	teamChangeStatement:
@@ -215,7 +257,36 @@ export const EMAIL_SAMPLE_VALUES: Record<string, string> = {
 	appUrl: 'https://beratung.example.org',
 	smtpHost: 'smtp.example.org:587',
 	smtpFrom: 'no-reply@beratung.example.org',
-	sentAt: '3. August 2026, 09:14'
+	sentAt: '3. August 2026, 09:14',
+
+	// A colleague's proposal to move an appointment (calendar, ADR-032).
+	proposerName: 'K. Reuter',
+	currentDate: '18.11.2026',
+	currentTime: '10:00',
+	proposedDate: '19.11.2026',
+	proposedTime: '14:30',
+	calendarUrl: 'https://beratung.example.org/booking/events',
+
+	// The yearly list of absences without an end date (#2500). UserService
+	// builds the rows from the exported absence-row fragment, one per
+	// counsellor, each linking to that counsellor in the Admin.
+	absentCount: '3',
+	adminUrl: 'https://beratung.example.org/admin/consultants',
+	absentCounsellorRowsHtml: [
+		['M. Sandmann', '12.02.2026', '101'],
+		['K. Reuter', '03.09.2026', '102'],
+		['A. Okafor', '–', '103']
+	]
+		.map(([name, since, id]) =>
+			emailListRowMarkup([name, since], {
+				href: `https://beratung.example.org/admin/consultants/${id}/edit`
+			})
+		)
+		.join(''),
+	absentCounsellorRowsText:
+		'- M. Sandmann, 12.02.2026: https://beratung.example.org/admin/consultants/101/edit\n' +
+		'- K. Reuter, 03.09.2026: https://beratung.example.org/admin/consultants/102/edit\n' +
+		'- A. Okafor, –: https://beratung.example.org/admin/consultants/103/edit'
 };
 
 /**

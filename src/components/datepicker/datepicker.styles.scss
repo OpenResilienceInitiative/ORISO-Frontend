@@ -195,10 +195,10 @@ $arrow-icon-size: 14px;
 		&__quarter-text--keyboard-selected {
 			background-color: var(--m3-primary, $primary);
 			border-radius: 4px;
-			color: $white;
+			color: var(--m3-on-primary, $white);
 
 			&:hover {
-				color: $white !important;
+				color: var(--m3-on-primary, $white) !important;
 				background-color: var(--m3-primary-hover, $hover-primary);
 				border-radius: 4px;
 			}

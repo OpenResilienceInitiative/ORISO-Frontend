@@ -1,5 +1,10 @@
 import { GroupChatSeriesFieldsValue } from '../../groupChat/GroupChatSeriesFields';
 import { GroupChatAuthorContentDraft } from '../../groupChat/groupChatAuthorContent';
+import { isPracticeMode } from '../../../practice/practiceMode';
+import {
+	getValidDateFormatForSelectedDate,
+	getValidTimeFormatForSelectedTime
+} from '../../groupChat/createChatHelpers';
 
 /**
  * Persistence for the Gesprächskreis settings (Figma flow 8482-30552):
@@ -42,9 +47,36 @@ const GENERAL_RULES: Record<string, [string, string]> = {
 	ti: ['ብዛዕባ ርእስኻ ተዛረብ፡ ብዛዕባ ካልኦት ኣይትዛረብ።', 'እቲ ኣብዚ ዝካፈል ኣብዚ ይተርፍ።']
 };
 
+/**
+ * A first welcome in every offered language, so a new circle never opens
+ * with an empty greeting (Dev, 2026-12-03). The author edits it freely.
+ * The Tigrinya text wants a native review (Weblate).
+ */
+const DEFAULT_GREETINGS = {
+	de: 'Willkommen im Gesprächskreis! Schön, dass du da bist. Du kannst einfach zuhören oder erzählen, was dich beschäftigt.',
+	en: 'Welcome to the circle! Good to have you here. You can just listen or share what is on your mind.',
+	fr: 'Bienvenue dans le groupe de parole ! Vous pouvez simplement écouter ou partager ce qui vous préoccupe.',
+	ru: 'Добро пожаловать в группу! Хорошо, что вы здесь. Можно просто слушать или рассказать о том, что вас волнует.',
+	tr: 'Sohbet grubuna hoş geldiniz! Burada olmanıza sevindik. Sadece dinleyebilir ya da aklınızdakileri paylaşabilirsiniz.',
+	ti: 'እንቋዕ ናብ ጉጅለ ዝርርብ ብደሓን መጻእኩም። ክትሰምዑ ወይ ዘሕስበኩም ከተካፍሉ ትኽእሉ ኢኹም።'
+} satisfies Record<string, string>;
+type GreetingLanguage = keyof typeof DEFAULT_GREETINGS;
+const isGreetingLanguage = (language: string): language is GreetingLanguage =>
+	Object.hasOwn(DEFAULT_GREETINGS, language);
+
+/** "de@informal" reads the German texts. */
+const baseLanguage = (language: string) => language.split('@')[0];
+
 export const getGeneralRules = (language: string): string[] => {
-	const rules = GENERAL_RULES[language] || GENERAL_RULES.en;
+	const rules = GENERAL_RULES[baseLanguage(language)] || GENERAL_RULES.en;
 	return [...rules];
+};
+
+export const getDefaultGreeting = (language: string): string => {
+	const base = baseLanguage(language);
+	return isGreetingLanguage(base)
+		? DEFAULT_GREETINGS[base]
+		: DEFAULT_GREETINGS.en;
 };
 
 export const buildInitialAuthorContent = (
@@ -54,7 +86,10 @@ export const buildInitialAuthorContent = (
 	return {
 		sourceLanguage: languages[0],
 		hintMessageTranslations: Object.fromEntries(
-			languages.map((language) => [language, ''])
+			languages.map((language) => [
+				language,
+				getDefaultGreeting(language)
+			])
 		),
 		groupChatRulesTranslations: Object.fromEntries(
 			languages.map((language) => [language, getGeneralRules(language)])
@@ -101,7 +136,9 @@ export const saveCircleDefaults = (
 	agencyId: number | null,
 	defaults: CircleDefaults
 ): void => {
-	if (agencyId === null) {
+	// A practice circle (FE#2545) must not become the real next default:
+	// practice state lives in memory only.
+	if (agencyId === null || isPracticeMode()) {
 		return;
 	}
 	const storage = getStorage();
@@ -114,3 +151,28 @@ export const saveCircleDefaults = (
 		// Quota or privacy mode: defaults are a convenience, never a blocker.
 	}
 };
+
+/**
+ * The first series fields of a circle form. Order per field: the prefill
+ * (duplicate or edit keeps its own values), then for the format the
+ * counsellor's favourite (#2558 E3, beats "as last time"), then this
+ * agency's last entries, then the built-in default.
+ */
+export const buildSeriesDefaults = (
+	prefill?: Partial<GroupChatSeriesFieldsValue>,
+	stored?: CircleDefaults | null,
+	favouriteFormat?: GroupChatSeriesFieldsValue['modality'] | null
+): GroupChatSeriesFieldsValue => ({
+	startDate:
+		prefill?.startDate || getValidDateFormatForSelectedDate(new Date()),
+	startTime:
+		prefill?.startTime || getValidTimeFormatForSelectedTime(new Date()),
+	duration: prefill?.duration ?? stored?.series.duration ?? 60,
+	repeatCount: prefill?.repeatCount ?? stored?.series.repeatCount ?? 1,
+	interval: prefill?.interval ?? stored?.series.interval ?? 'WEEKLY',
+	modality:
+		prefill?.modality ??
+		favouriteFormat ??
+		stored?.series.modality ??
+		'TEXT'
+});

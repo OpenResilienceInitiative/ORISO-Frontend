@@ -1,19 +1,15 @@
 // Channel menu card = the chat menu organism (`chatMenuDropdown.styles.scss`)
 // with a channel list inside. Only what the organism does not know lives
-// here: the very light `primary-fixed` accent on the card (T27), the
-// scrolling row list under a host-measured ceiling (review v6), the
+// here: the scrolling row list under a host-measured ceiling (review v6), the
 // unread pill and the two-line preview (T28). Row typography, hover and
 // selection are the organism's. (T36: the supervision on/off switch is
 // gone — every row is a plain `menuitem`, nothing else sits in the menu.)
 
 .channelMenu {
-	// T27: a hint of the brand tint on the card — the organism's white
-	// mixed with a quarter of `primary-fixed`.
-	background: color-mix(
-		in srgb,
-		var(--m3-primary-fixed, #ffdad5) 25%,
-		var(--m3-surface-container-lowest, #fff)
-	);
+	// Frank (01.12.): "weniger experimentieren, besser einfach ein dunkles
+	// Menü Standard". The T27 brand tint is gone — the card wears the chat
+	// menu organism's own surface (`chatMenuDropdown.styles.scss`), so in
+	// the dark scheme it is the standard dark menu, not a dark red one.
 	overflow: hidden;
 	max-height: min(520px, var(--channel-menu-max-height, 100vh));
 	text-align: left;

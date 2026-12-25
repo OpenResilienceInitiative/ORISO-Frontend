@@ -1,0 +1,40 @@
+// The counselling centre line (#895, Frank 2 Dec 2026): postcode in its own
+// quiet container, the centre name on one line with an ellipsis. Long names
+// ("Katholische Beratungsstelle für Ehe-, Familien- und Lebensfragen …")
+// are shortened instead of wrapping over two or three lines.
+.agencyLine {
+	display: flex;
+	align-items: center;
+	gap: 4px;
+	min-width: 0;
+	max-width: 100%;
+	overflow-wrap: normal;
+
+	&--own {
+		justify-content: flex-end;
+	}
+
+	&__icon {
+		flex: 0 0 auto;
+	}
+
+	&__postcode {
+		flex: 0 0 auto;
+		padding: 1px 4px;
+		border-radius: 4px;
+		background: var(--m3-surface-container-high, #eae7e8);
+		color: var(--m3-on-surface-variant, #444748);
+		font-variant-numeric: tabular-nums;
+		line-height: 14px;
+		white-space: nowrap;
+	}
+
+	&__name {
+		flex: 0 1 auto;
+		min-width: 0;
+		max-width: 24ch;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+}

@@ -1,6 +1,7 @@
 import * as React from 'react';
-import { useState } from 'react';
+import { useLayoutEffect, useState } from 'react';
 import { readHandoverDepartment } from './handoverDepartment';
+import { removeRegistrationHandoverStill } from './registrationHandoverStill';
 import {
 	RegistrationHandover,
 	RegistrationHandoverProps
@@ -16,5 +17,7 @@ export const PostRegistrationHandover = (props: RegistrationHandoverProps) => {
 	/* The department `Registration` remembered before the load, so the legal
 	   links open the same documents on both sides. */
 	const [department] = useState(readHandoverDepartment);
+	/* `app.html` painted a still of this screen through the load (#3017). */
+	useLayoutEffect(removeRegistrationHandoverStill, []);
 	return <RegistrationHandover department={department} {...props} />;
 };

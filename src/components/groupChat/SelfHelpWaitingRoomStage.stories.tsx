@@ -18,6 +18,9 @@ import {
 	expectOverdueClockOnOneRow
 } from './waitingClock/waitingClockStoryChecks';
 import './joinChat.styles';
+import { expectWaitingRoomLayout } from '../app/registrationLoader/waitingRoomLayoutContract';
+import { useGroupChatInfoFixture } from './groupChatInfoStoryFixture';
+import type { GroupChatItemInterface } from '../../globalState/interfaces';
 import {
 	effectiveBackground,
 	wcagContrast
@@ -29,13 +32,9 @@ import {
  * group's row, and the white chat card with the waiting room and "Chat
  * starten".
  *
- * Frank (21.09.2026): "bringe das design einer selbsthilfe gruppe ins zentrum
- * sonst ist es wie gerade abgeschnitten". Cause: the waiting room's content
- * carries the chat timeline's class `session__content`, which reserves
- * 240–344 px at the bottom for a composer the waiting room does not have. The
- * clock was pushed out of the centre and the panel scrolled. The fix lives in
- * `joinChat.styles.scss`; `Before fix` re-applies the old reserve so the two
- * can be compared side by side.
+ * Since #1689 it is the same `GroupWaitingRoom` the advice seeker sees in the
+ * card and behind the group link — her own words on the clock, "Chat starten"
+ * in the bar, no consent — so the shared waiting-room contract holds here too.
  */
 
 const OVERDUE_SECONDS = -252;
@@ -43,79 +42,56 @@ const OVERDUE_SECONDS = -252;
    On Dev every freshly created group is there within minutes, because
    UserService stores the start two hours early. */
 const OVERDUE_3_DIGIT_SECONDS = -(140 * 60 + 7);
+/* Long enough that 140 minutes late is still inside the circle's time. */
+const LONG_CIRCLE_MINUTES = 180;
 const FUTURE_SECONDS = 2 * 86400 + 3 * 3600 + 21 * 60 + 50;
 
 const desktop1280Globals = { viewport: { value: 'desktop1280' } };
 
-/** Re-creates the pre-#1499 layout: composer reserve, top-aligned on phones. */
-const BEFORE_FIX_CSS = `
-	.groupStage--beforeFix .joinChat__content.session__content {
-		justify-content: flex-start;
-		padding: 16px 16px calc(var(--composer-dock-height, 240px) + 24px);
-	}
-	@media screen and (width <= 1366px) {
-		.groupStage--beforeFix .joinChat__content.session__content {
-			padding-bottom: calc(var(--composer-dock-height, 320px) + 24px);
-		}
-	}
-	@media screen and (min-width: 900px) {
-		.groupStage--beforeFix .joinChat__content.session__content {
-			justify-content: center;
-		}
-	}
-`;
-
 const Stage = ({
 	layout,
 	deltaSeconds,
-	beforeFix = false
+	modality,
+	durationMinutes
 }: {
 	layout: 'desktop' | 'mobile';
 	deltaSeconds: number;
-	beforeFix?: boolean;
+	modality?: 'TEXT' | 'AUDIO' | 'VIDEO';
+	/** How long the circle lasts; after that it is over. Default 60. */
+	durationMinutes?: number;
 }) => {
 	const listItem = React.useMemo(
-		() => buildGroupStageListItem(deltaSeconds),
-		[deltaSeconds]
+		() => buildGroupStageListItem(deltaSeconds, modality, durationMinutes),
+		[deltaSeconds, modality, durationMinutes]
 	);
+	useGroupChatInfoFixture(listItem.chat as GroupChatItemInterface);
 	return (
-		<div className={beforeFix ? 'groupStage--beforeFix' : undefined}>
-			{beforeFix && <style>{BEFORE_FIX_CSS}</style>}
-			<GroupChatStage listItem={listItem} layout={layout}>
-				<JoinGroupChatView />
-			</GroupChatStage>
-		</div>
+		<GroupChatStage listItem={listItem} layout={layout}>
+			<JoinGroupChatView />
+		</GroupChatStage>
 	);
 };
 
 /**
- * The waiting-room block (heading, clock, caption, toggle, rules) must sit in
- * the middle of the free panel height and must not make the panel scroll.
+ * The shared waiting-room contract in its chat-card form, and the
+ * moderator's own bar: "Chat starten" live before the group opens, no
+ * "Beitreten" and no consent sheet (#1689).
  */
 const assertCentred = async (canvasElement: HTMLElement) => {
-	const panel =
-		canvasElement.querySelector<HTMLElement>('.joinChat__content');
-	await expect(panel).not.toBeNull();
 	await waitFor(() =>
-		expect(panel!.querySelector('.joinChat__waitingBox')).not.toBeNull()
+		expect(
+			canvasElement.querySelector('[data-cy="group-entry-room"]')
+		).not.toBeNull()
 	);
-	const children = Array.from(panel!.children) as HTMLElement[];
-	const panelRect = panel!.getBoundingClientRect();
-	const top = Math.min(
-		...children.map((child) => child.getBoundingClientRect().top)
-	);
-	const bottom = Math.max(
-		...children.map((child) => child.getBoundingClientRect().bottom)
-	);
-	// Never above the panel's top edge — that part could not be scrolled to.
-	await expect(top).toBeGreaterThanOrEqual(panelRect.top - 1);
-
-	if (panel!.scrollHeight <= panel!.clientHeight + 1) {
-		// Room to spare: the gap above equals the gap below (±16 px rounding).
-		const gapAbove = top - panelRect.top;
-		const gapBelow = panelRect.bottom - bottom;
-		await expect(Math.abs(gapAbove - gapBelow)).toBeLessThanOrEqual(16);
-	}
+	await expectWaitingRoomLayout(canvasElement, { frame: 'card' });
+	const start = within(canvasElement).getByRole('button', {
+		name: 'Chat starten'
+	});
+	await expect(start).toBeEnabled();
+	await expect(
+		within(canvasElement).queryByRole('button', { name: 'Beitreten' })
+	).toBeNull();
+	await expect(within(canvasElement).queryByRole('checkbox')).toBeNull();
 };
 
 const meta = {
@@ -129,7 +105,7 @@ const meta = {
 		docs: {
 			description: {
 				component:
-					'#1499 item 1 — the self-help group before its start, as the counsellor sees it in the app: the waiting room (clock, caption, animation switch, rules) centred in the white chat card, "Chat starten" at the bottom. Compare with `Before fix`.'
+					'#1499 item 1 — the self-help group before its start, as the counsellor sees it in the app. Since #1689 the same `GroupWaitingRoom` as the advice seeker: clock with the moderator\'s words in the white chat card, "Chat starten" in the bar.'
 			}
 		}
 	}
@@ -171,6 +147,53 @@ export const Overdue1440: Story = {
 	}
 };
 
+/**
+ * Frank, 21 Nov 2026 ("Call direkt starten"): in a video circle the moderator
+ * starts the call from the waiting room. The bar says "Video-Call starten";
+ * the chat starts on the way and the conversation starts the call.
+ */
+export const VideoCircleModerator1440: Story = {
+	name: 'Video circle · moderator starts the call · 1440',
+	globals: desktop1440Globals,
+	render: () => (
+		<Stage
+			layout="desktop"
+			deltaSeconds={OVERDUE_SECONDS}
+			modality="VIDEO"
+		/>
+	),
+	play: async ({ canvas }) => {
+		await waitFor(() =>
+			expect(
+				canvas.getByRole('button', { name: 'Video-Call starten' })
+			).toBeEnabled()
+		);
+		await expect(
+			canvas.queryByRole('button', { name: 'Chat starten' })
+		).toBeNull();
+	}
+};
+
+/** The same for an audio circle, on a phone. */
+export const AudioCircleModerator390: Story = {
+	name: 'Audio circle · moderator starts the call · 390 mobile',
+	globals: phone390Globals,
+	render: () => (
+		<Stage
+			layout="mobile"
+			deltaSeconds={OVERDUE_SECONDS}
+			modality="AUDIO"
+		/>
+	),
+	play: async ({ canvas }) => {
+		await waitFor(() =>
+			expect(
+				canvas.getByRole('button', { name: 'Audio-Call starten' })
+			).toBeEnabled()
+		);
+	}
+};
+
 export const Overdue1280: Story = {
 	name: 'Overdue · 1280',
 	globals: desktop1280Globals,
@@ -180,7 +203,7 @@ export const Overdue1280: Story = {
 	}
 };
 
-/** Days ahead: the 2×2 countdown with the calendar action. */
+/** Upcoming circle with the waiting dial and calendar action. */
 export const Future1440: Story = {
 	name: 'Future · 1440',
 	globals: desktop1440Globals,
@@ -188,6 +211,13 @@ export const Future1440: Story = {
 	play: async ({ canvasElement }) => {
 		await assertCentred(canvasElement);
 	}
+};
+
+export const Future390: Story = {
+	...Future1440,
+	name: 'Future · 390 mobile',
+	globals: phone390Globals,
+	render: () => <Stage layout="mobile" deltaSeconds={FUTURE_SECONDS} />
 };
 
 /** Phone detail view with the M3 bottom navigation bar. */
@@ -208,13 +238,18 @@ export const Overdue390: Story = {
 /**
  * #1499 bug A on the counsellor's side: the same group 140 minutes late. The
  * minutes group draws three digits, minutes and seconds stay on one row, and
- * the caption below stays clear.
+ * the caption below stays clear. A three-hour circle: a shorter one is over
+ * by now and shows no clock (see "Ended").
  */
 export const Overdue3Digits1440: Story = {
 	name: 'Overdue 140 min · 1440',
 	globals: desktop1440Globals,
 	render: () => (
-		<Stage layout="desktop" deltaSeconds={OVERDUE_3_DIGIT_SECONDS} />
+		<Stage
+			layout="desktop"
+			deltaSeconds={OVERDUE_3_DIGIT_SECONDS}
+			durationMinutes={LONG_CIRCLE_MINUTES}
+		/>
 	),
 	play: async ({ canvasElement }) => {
 		await assertCentred(canvasElement);
@@ -227,13 +262,59 @@ export const Overdue3Digits390: Story = {
 	name: 'Overdue 140 min · 390 mobile',
 	globals: phone390Globals,
 	render: () => (
-		<Stage layout="mobile" deltaSeconds={OVERDUE_3_DIGIT_SECONDS} />
+		<Stage
+			layout="mobile"
+			deltaSeconds={OVERDUE_3_DIGIT_SECONDS}
+			durationMinutes={LONG_CIRCLE_MINUTES}
+		/>
 	),
 	play: async ({ canvasElement }) => {
 		await assertCentred(canvasElement);
 		await expectOverdueClockOnOneRow(canvasElement, 3);
 		await expectCaptionClear(canvasElement);
 	}
+};
+
+/* Frank, 4 Dec 2026: a circle whose time is up is over. The room says so and
+   offers no start: no "Die Gruppe wartet", no clock counting up. The bar has
+   no gate here, so the shared layout contract's gate check cannot hold; the
+   frame and the bar are asserted by hand. */
+const assertEnded = async (canvasElement: HTMLElement) => {
+	const canvas = within(canvasElement);
+	await expect(
+		await canvas.findByRole('heading', {
+			name: 'Dieser Gesprächskreis ist beendet.'
+		})
+	).toBeVisible();
+	await expect(
+		canvas.queryByRole('button', { name: 'Chat starten' })
+	).toBeNull();
+	await expect(
+		canvas.queryByRole('button', { name: 'Beitreten' })
+	).toBeNull();
+	await expect(canvas.queryByText(/Die Gruppe wartet/)).toBeNull();
+	await expect(
+		canvasElement.querySelector('[data-cy="registration-footer"]')
+	).not.toBeNull();
+};
+
+/** The moderator of a one-hour circle, 140 minutes after its start. */
+export const Ended1440: Story = {
+	name: 'Ended · 1440',
+	globals: desktop1440Globals,
+	render: () => (
+		<Stage layout="desktop" deltaSeconds={OVERDUE_3_DIGIT_SECONDS} />
+	),
+	play: async ({ canvasElement }) => assertEnded(canvasElement)
+};
+
+export const Ended390: Story = {
+	name: 'Ended · 390 mobile',
+	globals: phone390Globals,
+	render: () => (
+		<Stage layout="mobile" deltaSeconds={OVERDUE_3_DIGIT_SECONDS} />
+	),
+	play: async ({ canvasElement }) => assertEnded(canvasElement)
 };
 
 /**
@@ -256,6 +337,80 @@ export const ChatInfoMenu390: Story = {
 			expect(menu.getByRole('link', { name: CHAT_INFO })).toBeVisible()
 		);
 		await expect(menu.queryByText('Chat beenden')).toBeNull();
+	}
+};
+
+/**
+ * Review of #1782: a counsellor who comes into a group that already runs is
+ * staff, not a client. "Beitreten" takes her in without the clients'
+ * consent sheet — she agreed to the documents with her contract.
+ */
+const OpenGroupStage = () => {
+	const listItem = React.useMemo(() => {
+		const item = buildGroupStageListItem(-15 * 60);
+		return {
+			...item,
+			chat: { ...item.chat, active: true, subscribed: false }
+		} as typeof item;
+	}, []);
+	useGroupChatInfoFixture(listItem.chat as GroupChatItemInterface);
+	return (
+		<GroupChatStage listItem={listItem} layout="desktop">
+			<JoinGroupChatView />
+		</GroupChatStage>
+	);
+};
+
+export const StaffJoinsOpenGroup1440: Story = {
+	name: 'Staff joins a running group · no consent · 1440',
+	globals: desktop1440Globals,
+	render: () => <OpenGroupStage />,
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		await waitFor(() =>
+			expect(
+				canvasElement.querySelector('[data-cy="group-entry-room"]')
+			).not.toBeNull()
+		);
+		// #1787: the group runs, so no "starts soon"; the calm clock says
+		// how long it has run, and staff are the moderation themselves.
+		await expect(
+			canvas.getByText(/^Die Gruppe hat .*begonnen\.$/)
+		).toBeVisible();
+		await expect(canvas.getByText('Läuft gerade')).toBeVisible();
+		await expect(canvas.queryByText('Die Gruppe wartet.')).toBeNull();
+		const join = canvas.getByTestId('group-entry-join');
+		await expect(join).toBeEnabled();
+		// The join goes out directly: a PUT on the group's /join, no
+		// consent written to the account on the way.
+		const requests: string[] = [];
+		const originalFetch = globalThis.fetch;
+		globalThis.fetch = async (input, init) => {
+			const url = String(input instanceof Request ? input.url : input);
+			// `fetchData` passes a Request, which carries the method.
+			const method = (
+				init?.method ??
+				(input instanceof Request ? input.method : 'GET')
+			).toUpperCase();
+			if (method !== 'GET') requests.push(`${method} ${url}`);
+			if (method === 'PUT' && /\/join$/.test(url)) {
+				return new Response(null, { status: 200 });
+			}
+			return originalFetch(input, init);
+		};
+		try {
+			await userEvent.click(join);
+			await waitFor(() =>
+				expect(requests.some((r) => /^PUT .*\/join$/.test(r))).toBe(
+					true
+				)
+			);
+		} finally {
+			globalThis.fetch = originalFetch;
+		}
+		await expect(requests.some((r) => /users\/data/.test(r))).toBe(false);
+		await expect(canvas.queryByRole('checkbox')).toBeNull();
+		await expect(canvas.queryByText('Bevor Sie schreiben')).toBeNull();
 	}
 };
 
@@ -311,24 +466,15 @@ export const LightBrandColour390: Story = {
 	play: async ({ canvas }) => {
 		const start = canvas.getByRole('button', { name: 'Chat starten' });
 		await waitFor(() =>
-			expect(
-				wcagContrast(
-					getComputedStyle(start).color,
-					effectiveBackground(start)
-				)
-			).toBeGreaterThanOrEqual(4.5)
+			expect(getComputedStyle(start).backgroundColor).toBe(
+				'rgb(180, 221, 238)'
+			)
 		);
-		await expect(getComputedStyle(start).backgroundColor).toBe(
-			'rgb(180, 221, 238)'
-		);
+		await expect(
+			wcagContrast(
+				getComputedStyle(start).color,
+				effectiveBackground(start)
+			)
+		).toBeGreaterThanOrEqual(4.5);
 	}
-};
-
-/** The shipped layout before #1499, for comparison only. */
-export const BeforeFix1440: Story = {
-	name: 'Before fix · 1440',
-	globals: desktop1440Globals,
-	render: () => (
-		<Stage layout="desktop" deltaSeconds={OVERDUE_SECONDS} beforeFix />
-	)
 };

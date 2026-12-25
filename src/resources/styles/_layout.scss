@@ -14,6 +14,11 @@ body,
 }
 
 html {
+	// Profil → Anzeige → Textgröße. The one place the personal scale is
+	// applied: every text size is rem (px text is rewritten to rem at build,
+	// config/fontPxToRem.js), so it all follows this root. Do not multiply by
+	// --oriso-personal-text-scale anywhere else — that scales twice.
+	font-size: calc(100% * var(--oriso-personal-text-scale, 1));
 	box-sizing: border-box;
 	-ms-text-size-adjust: 100%;
 	-webkit-text-size-adjust: 100%;

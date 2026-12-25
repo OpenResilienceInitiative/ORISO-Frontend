@@ -83,6 +83,21 @@ describe('filterVisibleMatrixPreviewEvents', () => {
 });
 
 describe('getLatestMatrixRoomPreview', () => {
+	it('names a captioned file by its file name, not by its caption', () => {
+		expect(
+			getLatestTimedMatrixRoomPreview([
+				event(
+					'm.room.message',
+					{
+						msgtype: 'm.file',
+						body: 'Bitte Seite 2 lesen',
+						filename: 'befund.pdf'
+					},
+					42
+				)
+			])
+		).toEqual({ kind: 'file', text: 'befund.pdf', ts: 42 });
+	});
 	it('keeps the timestamp for a separately contracted side-room preview', () => {
 		expect(
 			getLatestTimedMatrixRoomPreview([
@@ -99,6 +114,24 @@ describe('getLatestMatrixRoomPreview', () => {
 		expect(getPreviewLastMessageType(false, 'FURTHER_STEPS')).toBe(
 			'FURTHER_STEPS'
 		);
+	});
+	it('skips a deleted message instead of calling it encrypted (#3041)', () => {
+		// What the SDK leaves of a deleted encrypted message.
+		const deleted = {
+			...event('m.room.encrypted', {}, 2),
+			getClearContent: () => null,
+			isRedacted: () => true
+		};
+		expect(
+			getLatestMatrixRoomPreview([
+				event(
+					'm.room.message',
+					{ msgtype: 'm.text', body: 'Earlier answer' },
+					1
+				),
+				deleted
+			])
+		).toEqual({ kind: 'text', text: 'Earlier answer' });
 	});
 	it('shows the newest actual text message instead of a legacy alias', () => {
 		expect(
@@ -169,6 +202,83 @@ describe('getLatestMatrixRoomPreview', () => {
 				event('m.room.message', { msgtype: 'm.text', body }, 5)
 			])
 		).toEqual({ kind: 'first_response', text: null });
+	});
+
+	it.each([
+		[{ type: 'USER_LEFT_CHAT', username: 'enc.abc' }, 'user_left_chat'],
+		[
+			{
+				type: 'CASE_HANDOVER_GRANTED',
+				username: 'Counsellor',
+				handover: {
+					requestId: 7,
+					clientConsent: 'OPT_IN',
+					accessType: 'CO_ACCESS'
+				}
+			},
+			'system_notification'
+		],
+		// #1844: the stored text is frozen in the session's language, so the
+		// list words these two itself.
+		[
+			{
+				type: 'INQUIRY_ACCEPTED',
+				description:
+					'Die Anfrage wurde angenommen. Sie können das Gespräch beginnen.'
+			},
+			'inquiry_accepted'
+		],
+		[
+			{
+				type: 'CASE_HANDOVER_GRANTED',
+				username: 'Counsellor',
+				description:
+					'Während der Abwesenheit übernimmt Counsellor deine Beratung.'
+			},
+			'case_handover_taken_over'
+		],
+		// #2934: a hand-back is worded as the counsellor being back.
+		[
+			{
+				type: 'CASE_HANDOVER_GRANTED',
+				handBack: true,
+				username: 'Jacqueline',
+				description:
+					'Ihre bisherige Beratungsperson ist vorübergehend abwesend.'
+			},
+			'case_handover_handed_back'
+		],
+		[
+			{ type: 'CASE_HANDOVER_GRANTED', handBack: true },
+			'case_handover_handed_back'
+		]
+	])(
+		'shows a system notice kind instead of its raw JSON: %j',
+		(payload, kind) => {
+			const body = `${SYSTEM_NOTIFICATION_PREFIX}${JSON.stringify(payload)}`;
+			expect(
+				getLatestMatrixRoomPreview([
+					event('m.room.message', { msgtype: 'm.text', body }, 5)
+				])
+			).toEqual({ kind, text: null });
+		}
+	);
+
+	it('keeps the text of a system notice that has one', () => {
+		const body = `${SYSTEM_NOTIFICATION_PREFIX}${JSON.stringify({
+			type: 'CASE_HANDOVER_GRANTED',
+			description: 'A new counsellor took over.'
+		})}`;
+		expect(
+			getLatestMatrixRoomPreview([
+				event('m.room.message', { msgtype: 'm.text', body }, 5)
+			])
+		).toEqual({
+			kind: 'text',
+			text: 'A new counsellor took over.',
+			// #2934: the list masks counsellor logins in system notices.
+			isSystemNotice: true
+		});
 	});
 
 	it('uses an Element-style semantic preview for voice messages', () => {
@@ -335,10 +445,118 @@ describe('preview line of the list card: glyphs, not words', () => {
 	const translate = (key: string) =>
 		({
 			'e2ee.message.encryption.text': 'Verschlüsselte Nachricht',
+			'sessionList.preview.loading': 'Letzte Nachricht wird geladen …',
 			'sessionList.preview.image': 'Bild',
 			'sessionList.preview.audio': 'Audionachricht',
-			'sessionList.preview.channel.supervision': 'Supervision:'
+			'sessionList.preview.channel.supervision': 'Supervision:',
+			'message.userLeftChat': 'User has left the chat',
+			'message.consultantLeftChat': 'Consultant has left the chat',
+			'message.youEndedChat': 'You ended the chat',
+			'message.chatEnded': 'The chat has ended',
+			'message.systemNotificationTitle': 'System notification',
+			'notifications.events.inquiryAccepted.text':
+				'The request was accepted. You can start the conversation.',
+			'caseHandover.systemMessage.tookOverTitle':
+				'New counsellor took over your case'
 		})[key] ?? `?${key}`;
+
+	it.each([
+		// [endedBy, viewer is counsellor, line] — #1838
+		['ADVICE_SEEKER', true, 'User has left the chat'],
+		['ADVICE_SEEKER', false, 'You ended the chat'],
+		['CONSULTANT', true, 'You ended the chat'],
+		['CONSULTANT', false, 'Consultant has left the chat'],
+		[null, true, 'User has left the chat'],
+		[null, false, 'The chat has ended']
+	] as const)(
+		'words the end of a chat by who ended it: %s, counsellor viewer %s',
+		(endedBy, isConsultant, text) => {
+			const left = {
+				kind: 'user_left_chat',
+				text: null,
+				endedBy
+			} as const;
+			expect(toListPreviewLine(left, translate, isConsultant)).toEqual({
+				glyphs: [],
+				text
+			});
+		}
+	);
+
+	it('reads who ended the chat from the USER_LEFT_CHAT event', () => {
+		const body = `${SYSTEM_NOTIFICATION_PREFIX}${JSON.stringify({
+			type: 'USER_LEFT_CHAT',
+			username: 'enc.abc',
+			endedBy: 'ADVICE_SEEKER'
+		})}`;
+		expect(
+			getLatestMatrixRoomPreview([
+				event('m.room.message', { msgtype: 'm.text', body }, 5)
+			])
+		).toEqual({
+			kind: 'user_left_chat',
+			text: null,
+			endedBy: 'ADVICE_SEEKER'
+		});
+	});
+
+	it('names the advice seeker who left by their username (#2346)', () => {
+		const body = `${SYSTEM_NOTIFICATION_PREFIX}${JSON.stringify({
+			type: 'USER_LEFT_CHAT',
+			username: 'swallow_charlie_6032',
+			endedBy: 'ADVICE_SEEKER'
+		})}`;
+		const preview = getLatestMatrixRoomPreview([
+			event('m.room.message', { msgtype: 'm.text', body }, 5)
+		]);
+		const named = (key: string, values?: { name?: string }) =>
+			key === 'message.personLeftChat'
+				? `${values?.name} has left the chat`
+				: translate(key);
+		expect(
+			toListPreviewLine(preview!, named, true, {
+				asker: { username: 'swallow_charlie_6032' }
+			})
+		).toEqual({
+			glyphs: [],
+			text: 'swallow_charlie_6032 has left the chat'
+		});
+		// Only the card's own advice seeker is named; without it, the role.
+		expect(toListPreviewLine(preview!, named, true)).toEqual({
+			glyphs: [],
+			text: translate('message.userLeftChat')
+		});
+		expect(
+			toListPreviewLine(preview!, named, true, {
+				asker: { username: 'swallow_charlie_6032', deleted: true }
+			})
+		).toEqual({ glyphs: [], text: translate('message.userLeftChat') });
+	});
+
+	it('words a system notice without text as the chat does', () => {
+		expect(
+			toListPreviewLine(
+				{ kind: 'system_notification', text: null },
+				translate
+			)
+		).toEqual({ glyphs: [], text: 'System notification' });
+	});
+
+	it.each([
+		[
+			'inquiry_accepted',
+			'The request was accepted. You can start the conversation.'
+		],
+		['case_handover_taken_over', 'New counsellor took over your case']
+	] as const)(
+		'words a %s notice in the viewer language (#1844)',
+		(kind, text) => {
+			expect(toListPreviewLine({ kind, text: null }, translate)).toEqual({
+				glyphs: [],
+				text
+			});
+		}
+	);
 
 	it('shows a thread reply as the thread glyph and the bare text', () => {
 		expect(
@@ -419,5 +637,162 @@ describe('preview line of the list card: glyphs, not words', () => {
 		expect(
 			toListPreviewLine({ kind: 'encrypted', text: null }, translate)
 		).toEqual({ glyphs: [], text: 'Verschlüsselte Nachricht' });
+	});
+
+	// Frank, 1 Dec 2026: before the first Matrix sync fills the room, nothing
+	// was read yet. Calling that "encrypted" made every card look broken.
+	it('says it is loading while the room has no events yet', () => {
+		expect(
+			toListPreviewLine(null, translate, false, { roomLoaded: false })
+		).toEqual({ glyphs: [], text: 'Letzte Nachricht wird geladen …' });
+		expect(
+			toListPreviewLine(null, translate, false, { roomLoaded: true })
+		).toEqual({ glyphs: [], text: 'Verschlüsselte Nachricht' });
+	});
+});
+
+describe('answers to marked passages in the list preview (#2202)', () => {
+	const answers = (extra: Record<string, unknown> = {}) =>
+		event(
+			'm.room.message',
+			{
+				'msgtype': 'm.text',
+				'body': '> drei Mahnungen\nDie sortieren wir.',
+				'org.oriso.passage_replies': [
+					{
+						event_id: '$m1',
+						excerpt: 'drei Mahnungen',
+						text: 'Die sortieren wir.'
+					}
+				],
+				...extra
+			},
+			10
+		);
+
+	it('shows the first written answer, not the quote fallback', () => {
+		expect(getLatestMatrixRoomPreview([answers()])).toEqual({
+			kind: 'text',
+			text: 'Die sortieren wir.'
+		});
+	});
+
+	it('prefers the text typed beside the answers', () => {
+		expect(
+			getLatestMatrixRoomPreview([
+				answers({ 'org.oriso.passage_replies_text': 'Bis morgen.' })
+			])
+		).toEqual({ kind: 'text', text: 'Bis morgen.' });
+	});
+
+	it('shows the composer text for an added bare quote', () => {
+		expect(
+			getLatestMatrixRoomPreview([
+				answers({
+					'body': '> drei Mahnungen\n\nBis morgen.',
+					'org.oriso.passage_replies': [
+						{ event_id: '$m1', excerpt: 'drei Mahnungen' }
+					],
+					'org.oriso.passage_replies_text': 'Bis morgen.'
+				})
+			])
+		).toEqual({ kind: 'text', text: 'Bis morgen.' });
+	});
+
+	it('does not show an older message when a bare quote is sent on its own', () => {
+		expect(
+			getLatestMatrixRoomPreview([
+				answers({
+					'body': '> drei Mahnungen',
+					'org.oriso.passage_replies': [
+						{ event_id: '$m1', excerpt: 'drei Mahnungen' }
+					]
+				})
+			])
+		).toEqual({ kind: 'text', text: 'drei Mahnungen' });
+	});
+
+	it('treats a collected excerpt as literal text, including markup', () => {
+		const excerpt = '<img src="https://attacker.invalid/tracker"> <x>';
+		expect(
+			getLatestMatrixRoomPreview([
+				answers({
+					'body': `> ${excerpt}`,
+					'org.oriso.passage_replies': [{ event_id: '$m1', excerpt }]
+				})
+			])
+		).toEqual({ kind: 'text', text: excerpt });
+	});
+
+	it('reads a voice-only answer as a voice message with its length', () => {
+		expect(
+			getLatestMatrixRoomPreview([
+				answers({
+					'org.oriso.passage_replies': [
+						{
+							event_id: '$m1',
+							excerpt: 'drei Mahnungen',
+							audio: {
+								file: {
+									url: 'mxc://hs/clip',
+									key: { k: 'k' },
+									iv: 'iv',
+									hashes: { sha256: 'h' }
+								},
+								mimetype: 'audio/webm',
+								duration_ms: 48000
+							}
+						}
+					]
+				})
+			])
+		).toEqual({ kind: 'voice', text: null, durationMs: 48000 });
+	});
+});
+
+describe('moderator blur in the list preview (#2229)', () => {
+	const message = {
+		...event(
+			'm.room.message',
+			{ msgtype: 'm.text', body: 'Ich wohne in der Hauptstraße 5' },
+			10
+		),
+		getId: () => '$msg'
+	};
+	const blur = (redacted = false) => ({
+		...event(
+			'org.oriso.passage_blur',
+			{
+				'm.relates_to': {
+					rel_type: 'org.oriso.passage_blur',
+					event_id: '$msg'
+				},
+				'start': 13,
+				'length': 17
+			},
+			20,
+			'@mod:example.org'
+		),
+		getId: () => '$blur',
+		isRedacted: () => redacted
+	});
+
+	it('never shows the text of a message that has a blur', () => {
+		const preview = getLatestMatrixRoomPreview([message, blur()]);
+		expect(preview).toEqual({ kind: 'blurred', text: null });
+		expect(
+			toListPreviewLine(preview, (key) =>
+				key === 'sessionList.preview.blurred'
+					? 'Nachricht mit geschwärzter Stelle'
+					: key
+			).text
+		).toBe('Nachricht mit geschwärzter Stelle');
+	});
+
+	it('shows the text again once the blur was lifted', () => {
+		expect(getLatestMatrixRoomPreview([message, blur(true)])).toEqual({
+			kind: 'text',
+			text: 'Ich wohne in der Hauptstraße 5'
+		});
 	});
 });

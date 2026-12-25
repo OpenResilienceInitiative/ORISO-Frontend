@@ -41,16 +41,13 @@ export const BREATHING_COPY = {
 	],
 	soundOn: 'Klang an',
 	soundOff: 'Klang aus',
-	soundOptions: 'Klang und Ansage',
+	soundOptions: 'Klang und Töne',
 	wind: 'Atemwind · Weicher Hall',
-	voice: 'Atemphasen ansagen',
-	voiceHint: 'Mit der Stimme deines Geräts',
-	voiceMissing: 'Auf diesem Gerät ist keine Ansage verfügbar.',
-	voiceCue: ['Einatmen', 'Halten', 'Ausatmen', 'Pause'],
+	phaseTone: 'Atemphasen mit Ton',
+	phaseToneHint: 'Ein leiser Ton bei jedem Wechsel',
+	phaseToneMissing: 'Auf diesem Gerät gibt es keinen Ton.',
 	audioError:
 		'Klang ist gerade nicht verfügbar. Du kannst ohne Klang weiteratmen.',
-	voiceError:
-		'Die Ansage ist nicht verfügbar. Der Atemwind begleitet dich weiter.',
 	words: { serenity: 'Gelassenheit', courage: 'Mut', wisdom: 'Weisheit' },
 	quote: 'Gott, gib mir die {serenity}, Dinge hinzunehmen, die ich nicht ändern kann, den {courage}, Dinge zu ändern, die ich ändern kann, und die {wisdom}, das eine vom anderen zu unterscheiden.'
 } as const;
@@ -62,9 +59,10 @@ export const BREATHING_COPY = {
  * React 18+; React is the only dependency. No imports of CSS, fonts, icons or audio.
  * Start is explicit. Sound starts OFF and is enabled by a user gesture.
  * Native browser APIs: request/cancelAnimationFrame, ResizeObserver, matchMedia,
- * document visibility, Web Audio; optional SpeechSynthesis. No network/storage.
+ * document visibility, Web Audio (wind). No network/storage.
  * These are intentionally allowed: banning all browser APIs would remove sound,
- * container measurement, lifecycle cleanup and the optional spoken guidance.
+ * container measurement and lifecycle cleanup. Phase tones come from the host
+ * (`phaseTones`), so this file still imports nothing but React.
  * Browser objects are only accessed in effects, events or lazily created helpers.
  *
  * HOST CONTRACT FOR CLAUDE / THE INTEGRATING DEVELOPER:
@@ -90,7 +88,7 @@ export const BREATHING_COPY = {
  *   Long translations / zoom may scroll in the middle; controls remain reachable.
  * - Host owns dialog/focus trap/Escape/return-focus and chat availability.
  *   When counselling starts, UNMOUNT the component. Unmount/close releases audio,
- *   speech, animation and observers; no chat or routing logic is embedded here.
+ *   tones, animation and observers; no chat or routing logic is embedded here.
  * - Validate host themes, longest supported languages, physical iOS audio policy,
  *   modal focus and the real incoming-chat handover after integration.
  *
@@ -108,6 +106,67 @@ export interface BreathingCompanionProps {
 	 * the component and hands in the i18n resolution (`BreathingCompanionHost`).
 	 */
 	copy?: BreathingCopy;
+	/**
+	 * The on/off control of the options panel. Defaults to a self-drawn
+	 * switch-box so this file keeps React as its only dependency; a host app
+	 * passes its own design-system checkbox (ORISO: `M3Checkbox`).
+	 */
+	toggle?: React.ComponentType<BreathingToggleProps>;
+	/**
+	 * Optional phase tones (tones only, Frank, 9 Dec 2026): one soft tone per
+	 * phase change, played by the host. Without it the option is shown but
+	 * disabled. ORISO hands in its shared tones (`BreathingCompanionHost`).
+	 */
+	phaseTones?: BreathingPhaseTones;
+}
+
+/** The host's player for the four phase tones: in, hold, out, rest. */
+export interface BreathingPhaseTones {
+	/** Whether this browser can play them at all. */
+	available: () => boolean;
+	/** Called inside the click that may lead to a tone: browsers need it. */
+	unlock: () => void;
+	play: (phase: 0 | 1 | 2 | 3) => void;
+	/** Ends a tone that is still sounding. */
+	stop: () => void;
+}
+
+export interface BreathingToggleProps {
+	checked: boolean;
+	disabled?: boolean;
+	label: string;
+	onChange: (checked: boolean) => void;
+}
+
+/** Self-contained default toggle: a button with checkbox semantics. */
+function BuiltInToggle({
+	checked,
+	disabled,
+	label,
+	onChange
+}: BreathingToggleProps) {
+	return (
+		<button
+			type="button"
+			role="checkbox"
+			aria-checked={checked}
+			disabled={disabled}
+			className="bc-toggle"
+			onClick={() => onChange(!checked)}
+		>
+			<span className="bc-toggle-box" aria-hidden="true">
+				{checked && (
+					<svg viewBox="0 0 18 18">
+						<path
+							d="M7 13.2 3.5 9.7l1.4-1.4L7 10.4l6.1-6.1 1.4 1.4z"
+							fill="currentColor"
+						/>
+					</svg>
+				)}
+			</span>
+			{label}
+		</button>
+	);
 }
 
 const PHASE_SECONDS = 5;
@@ -160,8 +219,14 @@ function segmentLevel(segment: Segment, time: number) {
 			ease((time - segment.start) / PHASE_SECONDS)
 	);
 }
+/**
+ * The wave looks at most a few phases ahead (the scene spans about 24 s), so
+ * the look-ahead loop below never needs more steps than this. It is a
+ * fail-safe: a bad time must not freeze the tab.
+ */
+const MAX_LOOKAHEAD_PHASES = 64;
 function journeyLevel(journey: Journey, time: number) {
-	if (time < 0) return 0;
+	if (!Number.isFinite(time) || time < 0) return 0;
 	if (time < journey.segment.start) {
 		const segment = journey.history.find(
 			(s) => time >= s.start && time < s.end
@@ -171,7 +236,11 @@ function journeyLevel(journey: Journey, time: number) {
 	if (journey.manual || time <= journey.segment.start + PHASE_SECONDS)
 		return segmentLevel(journey.segment, time);
 	let future = journey.segment;
-	while (time > future.start + PHASE_SECONDS) {
+	for (
+		let step = 0;
+		step < MAX_LOOKAHEAD_PHASES && time > future.start + PHASE_SECONDS;
+		step++
+	) {
 		const phase = ((future.phase + 1) % 4) as Phase,
 			from = future.to;
 		future = {
@@ -336,9 +405,13 @@ function BreathingScene({
 	const markerX = w * 0.32,
 		markerY = yAt(t),
 		scale = w / 24;
+	// Before the first layout, or in a hidden container, the scene measures
+	// 0: draw nothing and wait for the ResizeObserver to report a real size.
+	const measured = w > 0 && h > 0;
 	const points: [number, number][] = [];
-	for (let x = -4; x <= w + 4; x += 3)
-		points.push([x, yAt(t + (x - markerX) / scale)]);
+	if (measured)
+		for (let x = -4; x <= w + 4; x += 3)
+			points.push([x, yAt(t + (x - markerX) / scale)]);
 	const path = (items: [number, number][]) =>
 		items
 			.map(
@@ -369,7 +442,7 @@ function BreathingScene({
 	const parts = copy.quote.split(/(\{serenity\}|\{courage\}|\{wisdom\})/g);
 	return (
 		<div className="bc-scene" ref={sceneRef} data-ending={ending}>
-			{!reduced && (
+			{!reduced && measured && (
 				<svg
 					className="bc-line"
 					ref={svgRef}
@@ -680,7 +753,9 @@ function BreathingScene({
 export default function BreathingCompanion({
 	onClose,
 	reducedMotion,
-	copy = BREATHING_COPY
+	copy = BREATHING_COPY,
+	toggle: Toggle = BuiltInToggle,
+	phaseTones
 }: BreathingCompanionProps) {
 	const rootRef = React.useRef<HTMLElement>(null),
 		sceneRef = React.useRef<HTMLDivElement>(null);
@@ -693,85 +768,46 @@ export default function BreathingCompanion({
 	reducedRef.current = reduced;
 	const [sound, setSound] = React.useState(false),
 		soundRef = React.useRef(false);
-	const [voice, setVoice] = React.useState(false),
-		voiceRef = React.useRef(false);
+	const [phaseTone, setPhaseTone] = React.useState(false),
+		phaseToneRef = React.useRef(false);
 	const [options, setOptions] = React.useState(false),
 		[audioError, setAudioError] = React.useState('');
-	const [voiceAvailable, setVoiceAvailable] = React.useState(false);
+	const [toneAvailable, setToneAvailable] = React.useState(false);
 	const [compact, setCompact] = React.useState(true);
 	const audioRef = React.useRef<WindPlayer | null>(null),
 		mounted = React.useRef(false);
-	const spokenRef = React.useRef<SpeechSynthesisUtterance | null>(null),
-		spokenKey = React.useRef('');
+	const spokenKey = React.useRef('');
 	const optionsId = React.useId();
-	/* The engine effect runs once, so `speak` inside it would keep the copy of
-	   the first render: switching the language mid-session changed every
-	   visible word and none of the spoken ones. */
+	/* The engine effect runs once, so a callback inside it would keep the
+	   copy of the first render: read the current copy through a ref. */
 	const copyRef = React.useRef(copy);
 	copyRef.current = copy;
 	const j = journey.current,
 		active = j.stage === 'breathing' || j.stage === 'ending';
 
-	function clearSpeech() {
-		if (spokenRef.current && typeof speechSynthesis !== 'undefined')
-			speechSynthesis.cancel();
-		spokenRef.current = null;
-		audioRef.current?.duck(false);
+	/* Tones only (Frank, 9 Dec 2026): one soft tone as each phase begins,
+	   no spoken cue. The words stay on screen. The key keeps it to one tone
+	   per phase, whoever asks first. */
+	const tonesRef = React.useRef(phaseTones);
+	tonesRef.current = phaseTones;
+	// The same phase keeps its key in both modes, so switching between the
+	// autopilot and the guest's own rhythm mid-phase rings no second tone.
+	function phaseKey(state: Journey) {
+		return `${state.segment.start}-${state.phase}`;
 	}
-	function speak(phase: Phase, key: string) {
+	function chime(phase: Phase, key: string) {
 		if (
-			!voiceRef.current ||
+			!phaseToneRef.current ||
 			!soundRef.current ||
-			key === spokenKey.current ||
-			typeof speechSynthesis === 'undefined'
+			key === spokenKey.current
 		)
 			return;
-		clearSpeech();
 		spokenKey.current = key;
-		const utterance = new SpeechSynthesisUtterance(
-			copyRef.current.voiceCue[phase]
-		);
-		utterance.lang =
-			rootRef.current?.closest('[lang]')?.getAttribute('lang') || 'de-DE';
-		utterance.rate = 0.92;
-		utterance.pitch = 0.9;
-		utterance.volume = 0.8;
-		const voices = speechSynthesis
-			.getVoices()
-			.filter((v) =>
-				v.lang
-					.toLowerCase()
-					.startsWith(utterance.lang.slice(0, 2).toLowerCase())
-			);
-		utterance.voice =
-			voices.find((v) => v.localService) || voices[0] || null;
-		spokenRef.current = utterance;
-		audioRef.current?.duck(true);
-		utterance.onend = () => {
-			if (spokenRef.current === utterance) {
-				spokenRef.current = null;
-				audioRef.current?.duck(false);
-			}
-		};
-		utterance.onerror = (event) => {
-			if (
-				!mounted.current ||
-				spokenRef.current !== utterance ||
-				event.error === 'canceled' ||
-				event.error === 'interrupted'
-			)
-				return;
-			spokenRef.current = null;
-			audioRef.current?.duck(false);
-			voiceRef.current = false;
-			setVoice(false);
-			setAudioError(copyRef.current.voiceError);
-		};
-		speechSynthesis.speak(utterance);
+		tonesRef.current?.play(phase);
 	}
 	function stop() {
 		audioRef.current?.stop();
-		clearSpeech();
+		tonesRef.current?.stop();
 	}
 	function syncSound() {
 		const state = journey.current;
@@ -783,7 +819,6 @@ export default function BreathingCompanion({
 			return;
 		if (state.stage === 'ending' && state.endingTime >= 19.5) {
 			audioRef.current?.stop(1.5);
-			clearSpeech();
 			return;
 		}
 		const offset = state.time - state.segment.start;
@@ -795,18 +830,10 @@ export default function BreathingCompanion({
 					: 'lower'
 				: null
 		);
-		if (voiceRef.current) {
-			if (state.manual)
-				speak(
-					state.phase,
-					`manual-${state.segment.start}-${state.phase}`
-				);
-			else if (offset >= 3.8)
-				speak(
-					((state.phase + 1) % 4) as Phase,
-					`auto-${state.segment.start}`
-				);
-		}
+		// The tone marks the start of a phase. (The spoken cue came 1.2 s
+		// early so its word ended on the change; a tone needs no lead.)
+		if (phaseToneRef.current && (state.manual || offset < 1))
+			chime(state.phase, phaseKey(state));
 	}
 	async function prepareSound() {
 		if (!audioRef.current) audioRef.current = new WindPlayer();
@@ -819,9 +846,9 @@ export default function BreathingCompanion({
 		} catch {
 			if (mounted.current) {
 				soundRef.current = false;
-				voiceRef.current = false;
+				phaseToneRef.current = false;
 				setSound(false);
-				setVoice(false);
+				setPhaseTone(false);
 				setAudioError(copyRef.current.audioError);
 				stop();
 			}
@@ -836,8 +863,9 @@ export default function BreathingCompanion({
 		};
 		spokenKey.current = '';
 		redraw();
+		tonesRef.current?.unlock();
 		if (soundRef.current) void prepareSound();
-		if (voiceRef.current) speak(0, 'begin');
+		if (phaseToneRef.current) chime(0, phaseKey(journey.current));
 	}
 	function finish() {
 		const state = journey.current;
@@ -854,6 +882,7 @@ export default function BreathingCompanion({
 	function togglePause() {
 		const state = journey.current;
 		state.paused = !state.paused;
+		tonesRef.current?.unlock();
 		if (state.paused) stop();
 		else if (soundRef.current) void prepareSound();
 		redraw();
@@ -869,7 +898,6 @@ export default function BreathingCompanion({
 		if (state.cycles >= CYCLES) finish();
 		else {
 			audioRef.current?.resync();
-			clearSpeech();
 			syncSound();
 		}
 		redraw();
@@ -883,7 +911,6 @@ export default function BreathingCompanion({
 			advancePhase(state, state.time);
 		if (state.cycles >= CYCLES) finish();
 		audioRef.current?.resync();
-		clearSpeech();
 		redraw();
 	}
 	function close() {
@@ -894,22 +921,20 @@ export default function BreathingCompanion({
 		redraw();
 	}
 	function toggleSound() {
+		tonesRef.current?.unlock();
 		soundRef.current = !soundRef.current;
 		setSound(soundRef.current);
 		if (soundRef.current) void prepareSound();
 		else {
-			voiceRef.current = false;
-			setVoice(false);
+			phaseToneRef.current = false;
+			setPhaseTone(false);
 			stop();
 		}
 	}
 
 	React.useEffect(() => {
 		mounted.current = true;
-		setVoiceAvailable(
-			typeof speechSynthesis !== 'undefined' &&
-				typeof SpeechSynthesisUtterance !== 'undefined'
-		);
+		setToneAvailable(tonesRef.current?.available() ?? false);
 		const media =
 			typeof matchMedia === 'undefined'
 				? null
@@ -1115,37 +1140,33 @@ export default function BreathingCompanion({
 			</header>
 			{options && (
 				<div className="bc-options" id={optionsId}>
-					<label>
-						<input
-							type="checkbox"
-							checked={sound}
-							onChange={toggleSound}
-						/>
-						{copy.wind}
-					</label>
-					<label>
-						<input
-							type="checkbox"
-							checked={voice}
-							disabled={!voiceAvailable}
-							onChange={() => {
-								voiceRef.current = !voiceRef.current;
-								setVoice(voiceRef.current);
-								clearSpeech();
-								spokenKey.current = '';
-								if (voiceRef.current) {
-									soundRef.current = true;
-									setSound(true);
-									void prepareSound();
-									if (active && !j.paused)
-										speak(j.phase, `enabled-${j.time}`);
-								}
-							}}
-						/>
-						{copy.voice}
-					</label>
+					<Toggle
+						checked={sound}
+						onChange={toggleSound}
+						label={copy.wind}
+					/>
+					<Toggle
+						checked={phaseTone}
+						disabled={!toneAvailable}
+						label={copy.phaseTone}
+						onChange={() => {
+							tonesRef.current?.unlock();
+							phaseToneRef.current = !phaseToneRef.current;
+							setPhaseTone(phaseToneRef.current);
+							spokenKey.current = '';
+							if (phaseToneRef.current) {
+								soundRef.current = true;
+								setSound(true);
+								void prepareSound();
+								if (active && !j.paused)
+									chime(j.phase, phaseKey(j));
+							}
+						}}
+					/>
 					<small>
-						{voiceAvailable ? copy.voiceHint : copy.voiceMissing}
+						{toneAvailable
+							? copy.phaseToneHint
+							: copy.phaseToneMissing}
 					</small>
 				</div>
 			)}
@@ -1246,7 +1267,7 @@ export default function BreathingCompanion({
 
 const STYLES = `
 .bc-root{--bc-accent:var(--breathing-accent,#a5000a);--bc-text:var(--breathing-text,#191c20);--bc-muted:var(--breathing-muted,#43474e);width:100%;height:100%;min-width:0;min-height:0;box-sizing:border-box;position:relative;isolation:isolate;display:flex;flex-direction:column;background:transparent;color:var(--bc-text);font-family:inherit;padding:clamp(8px,3%,28px);gap:6px;overflow:hidden}
-.bc-root *{box-sizing:border-box}.bc-root button{font:inherit;font-size:14px;color:inherit;background:transparent;border:0;cursor:pointer;min-height:44px;min-width:44px;padding:8px 10px;border-radius:24px;display:inline-flex;align-items:center;justify-content:center;gap:8px;line-height:1.3}.bc-root button:focus-visible,.bc-root input:focus-visible{outline:2px solid var(--bc-accent);outline-offset:2px}.bc-root button:hover{background:color-mix(in srgb,var(--bc-accent) 7%,transparent)}.bc-root button svg{width:18px;height:18px;flex-shrink:0}.bc-root .bc-primary{color:var(--bc-accent);background:color-mix(in srgb,var(--bc-accent) 8%,transparent);padding-inline:18px}.bc-root .bc-header{display:flex;align-items:center;justify-content:space-between;flex:none;gap:0}.bc-root .bc-header-actions{display:flex;align-items:center;gap:0}.bc-root .bc-eyebrow{font-size:12px;color:var(--bc-muted);letter-spacing:.5px;min-width:0}.bc-root .bc-mode{font-size:13px;color:var(--bc-accent);padding-inline:8px;min-width:0}.bc-root .bc-body{position:relative;flex:1;min-height:0;overflow:auto;overscroll-behavior:contain}.bc-root .bc-scene{position:absolute;inset:0;min-height:160px}.bc-root .bc-line{width:100%;height:100%;display:block;color:var(--bc-accent);overflow:visible}.bc-root .bc-orb{position:absolute;width:46px;height:46px;transform:translate(-50%,-50%);border:1px solid color-mix(in srgb,var(--bc-accent) 25%,transparent);border-radius:50%;color:var(--bc-accent);display:grid;place-items:center;pointer-events:none;background:transparent}.bc-root .bc-orb[data-hold=true]{background:color-mix(in srgb,var(--bc-accent) 7%,transparent)}.bc-root .bc-orb>svg{width:24px;height:26px}.bc-root .bc-orb>svg[data-hold=true]{width:17px;height:22px}.bc-root .bc-guidance{position:absolute;bottom:0;left:0;right:0;text-align:center;padding:4px 10px 2px;pointer-events:none}.bc-root .bc-guidance h2{font-size:clamp(21px,3vw,30px);font-weight:400;line-height:1.2;letter-spacing:-.45px;margin:0 0 8px}.bc-root .bc-guidance p{font-size:14px;line-height:1.65;color:var(--bc-muted);margin:0}.bc-root .bc-guidance p:empty{display:none}.bc-root .bc-guidance p span{display:block;text-wrap:balance}.bc-root .bc-footer{display:flex;align-items:center;justify-content:center;flex:none;gap:6px;font-size:13px}.bc-root .bc-footer button{min-width:0;font-size:13px}.bc-root .bc-quote{position:absolute;left:50%;top:43%;transform:translate(-50%,-50%);width:calc(100% - 24px);max-width:410px;line-height:1.7;font-size:19px;font-weight:400;letter-spacing:-.15px;text-align:center;margin:0;overflow-wrap:anywhere}.bc-root .bc-quote strong{font-weight:500;display:inline-block;color:var(--bc-accent)}.bc-root .bc-arrival{position:absolute;transform:translate(-50%,-50%);font-size:19px;line-height:1.7;font-weight:500;color:var(--bc-accent);white-space:nowrap;pointer-events:none}.bc-root .bc-options{flex:none;display:grid;gap:6px;border-block:1px solid color-mix(in srgb,var(--bc-muted) 18%,transparent);padding:8px 4px;color:var(--bc-text);font-size:13px;overflow:auto;max-height:45%}.bc-root .bc-options label{display:flex;align-items:center;min-height:36px;gap:8px;cursor:pointer}.bc-root input{width:18px;height:18px;accent-color:var(--bc-accent)}.bc-root .bc-options small{color:var(--bc-muted);padding-inline-start:26px;font-size:12px}.bc-root .bc-error{font-size:12px;color:var(--bc-muted);flex:none;max-height:50px;overflow:auto}.bc-root .bc-sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
+.bc-root *{box-sizing:border-box}.bc-root button{font:inherit;font-size:14px;color:inherit;background:transparent;border:0;cursor:pointer;min-height:44px;min-width:44px;padding:8px 10px;border-radius:24px;display:inline-flex;align-items:center;justify-content:center;gap:8px;line-height:1.3}.bc-root button:focus-visible{outline:2px solid var(--bc-accent);outline-offset:2px}.bc-root button:hover{background:color-mix(in srgb,var(--bc-accent) 7%,transparent)}.bc-root button svg{width:18px;height:18px;flex-shrink:0}.bc-root .bc-primary{color:var(--bc-accent);background:color-mix(in srgb,var(--bc-accent) 8%,transparent);padding-inline:18px}.bc-root .bc-header{display:flex;align-items:center;justify-content:space-between;flex:none;gap:0}.bc-root .bc-header-actions{display:flex;align-items:center;gap:0}.bc-root .bc-eyebrow{font-size:12px;color:var(--bc-muted);letter-spacing:.5px;min-width:0}.bc-root .bc-mode{font-size:13px;color:var(--bc-accent);padding-inline:8px;min-width:0}.bc-root .bc-body{position:relative;flex:1;min-height:0;overflow:auto;overscroll-behavior:contain}.bc-root .bc-scene{position:absolute;inset:0;min-height:160px}.bc-root .bc-line{width:100%;height:100%;display:block;color:var(--bc-accent);overflow:visible}.bc-root .bc-orb{position:absolute;width:46px;height:46px;transform:translate(-50%,-50%);border:1px solid color-mix(in srgb,var(--bc-accent) 25%,transparent);border-radius:50%;color:var(--bc-accent);display:grid;place-items:center;pointer-events:none;background:transparent}.bc-root .bc-orb[data-hold=true]{background:color-mix(in srgb,var(--bc-accent) 7%,transparent)}.bc-root .bc-orb>svg{width:24px;height:26px}.bc-root .bc-orb>svg[data-hold=true]{width:17px;height:22px}.bc-root .bc-guidance{position:absolute;bottom:0;left:0;right:0;text-align:center;padding:4px 10px 2px;pointer-events:none}.bc-root .bc-guidance h2{font-size:clamp(21px,3vw,30px);font-weight:400;line-height:1.2;letter-spacing:-.45px;margin:0 0 8px}.bc-root .bc-guidance p{font-size:14px;line-height:1.65;color:var(--bc-muted);margin:0}.bc-root .bc-guidance p:empty{display:none}.bc-root .bc-guidance p span{display:block;text-wrap:balance}.bc-root .bc-footer{display:flex;align-items:center;justify-content:center;flex:none;gap:6px;font-size:13px}.bc-root .bc-footer button{min-width:0;font-size:13px}.bc-root .bc-quote{position:absolute;left:50%;top:43%;transform:translate(-50%,-50%);width:calc(100% - 24px);max-width:410px;line-height:1.7;font-size:19px;font-weight:400;letter-spacing:-.15px;text-align:center;margin:0;overflow-wrap:anywhere}.bc-root .bc-quote strong{font-weight:500;display:inline-block;color:var(--bc-accent)}.bc-root .bc-arrival{position:absolute;transform:translate(-50%,-50%);font-size:19px;line-height:1.7;font-weight:500;color:var(--bc-accent);white-space:nowrap;pointer-events:none}.bc-root .bc-options{flex:none;display:grid;gap:6px;border-block:1px solid color-mix(in srgb,var(--bc-muted) 18%,transparent);padding:8px 4px;color:var(--bc-text);font-size:13px;overflow:auto;max-height:45%}.bc-root .bc-options{--m3-primary:var(--bc-accent)}.bc-root .bc-options .bc-toggle{justify-content:flex-start;min-height:36px;padding:4px 8px 4px 4px;border-radius:8px;gap:12px}.bc-root .bc-toggle:disabled{opacity:.38;cursor:default}.bc-root .bc-toggle-box{display:inline-grid;place-items:center;width:18px;height:18px;border:2px solid currentColor;border-radius:2px;flex:none}.bc-root .bc-toggle[aria-checked=true] .bc-toggle-box{background:var(--bc-accent);border-color:var(--bc-accent);color:#fff}.bc-root .bc-toggle-box svg{width:14px;height:14px}.bc-root .bc-options small{color:var(--bc-muted);padding-inline-start:44px;font-size:12px}.bc-root .bc-error{font-size:12px;color:var(--bc-muted);flex:none;max-height:50px;overflow:auto}.bc-root .bc-sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
 .bc-root[data-stage=intro] .bc-guidance{top:50%;bottom:auto;transform:translateY(-50%)}.bc-root[data-reduced=true] .bc-guidance{top:50%;bottom:auto;transform:translateY(-50%)}.bc-root[data-stage=complete] .bc-guidance{top:auto;bottom:0;transform:none}.bc-root[data-reduced=true] .bc-line,.bc-root[data-reduced=true] .bc-orb,.bc-root[data-reduced=true] .bc-arrival{display:none}
 .bc-root[data-compact=true]{padding:8px;gap:2px}.bc-root[data-compact=true] .bc-wide-label{display:none}.bc-root[data-compact=true] .bc-eyebrow{font-size:11px;max-width:105px}.bc-root[data-compact=true] .bc-header-actions button{padding:8px;min-width:40px;width:40px}.bc-root[data-compact=true] .bc-mode{font-size:12px;padding-inline:5px}.bc-root[data-compact=true] .bc-guidance{padding-inline:4px}.bc-root[data-compact=true] .bc-guidance h2{font-size:21px;margin-bottom:5px}.bc-root[data-compact=true] .bc-guidance p{font-size:13px;line-height:1.5}.bc-root[data-compact=true] .bc-quote{font-size:14px;line-height:1.5;width:calc(100% - 12px);top:43%}.bc-root[data-compact=true] .bc-arrival{font-size:14px;line-height:1.5}.bc-root[data-compact=true] .bc-footer button{font-size:12px;gap:5px;padding-inline:8px}.bc-root[data-compact=true][data-stage=complete] .bc-guidance h2{font-size:17px;margin-bottom:0}
 .bc-root button.bc-orb{padding:0;pointer-events:auto}.bc-root button.bc-orb:disabled{pointer-events:none}.bc-root[data-compact=true] .bc-header-actions button{min-width:44px;width:44px}
@@ -1289,14 +1310,6 @@ class WindPlayer {
 				if (!this.disposed) this.buffer = buffer;
 			});
 		await this.preparing;
-	}
-	duck(quiet: boolean) {
-		if (this.context && this.master && !this.disposed)
-			this.master.gain.setTargetAtTime(
-				quiet ? 0.3 : 1,
-				this.context.currentTime,
-				quiet ? 0.1 : 0.3
-			);
 	}
 	stop(seconds = 0.35) {
 		const active = this.active;

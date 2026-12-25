@@ -1,4 +1,12 @@
-import { getSessionMenuAgency } from './sessionMenuAgency';
+import { offersCaseHandoverIn } from '../session/caseHandoverHelpers';
+import {
+	useConversationFeatureSettings,
+	useConversationFeatureSettingsSettled
+} from '../../hooks/useConversationFeatureSettings';
+import {
+	getSessionMenuAgency,
+	getSessionMenuLegalDepartment
+} from './sessionMenuAgency';
 import { createPortal } from 'react-dom';
 import { MenuBackdrop } from '../chatMenuDropdown/MenuBackdrop';
 import { useChatMenuPosition } from '../chatMenuDropdown/useChatMenuPosition';
@@ -20,9 +28,25 @@ import {
 	UserDataContext,
 	ActiveSessionContext,
 	SessionsDataContext,
-	REMOVE_SESSIONS
+	REMOVE_SESSIONS,
+	NotificationsContext,
+	NOTIFICATION_TYPE_WARNING
 } from '../../globalState';
+import { STATUS_REJECTED } from '../../globalState/interfaces/SessionsDataInterface';
+import type { TopicSessionInterface } from '../../globalState/interfaces';
 import { startRoomCall } from '../call/startRoomCall';
+import { StartCallRequest, type CallKind } from '../call/startCallIntent';
+import { callRoomName } from '../call/callRoomName';
+import {
+	canAskerSeeCallInfo,
+	hasAssignedCounsellor
+} from '../call/askerCallInfo/askerCallInfo';
+import { AskerCallInfo } from '../call/askerCallInfo/AskerCallInfoDialog';
+import { focusChatComposer } from '../call/askerCallInfo/focusChatComposer';
+import { mediumOfCall } from '../call/askerCallInfo/askerSelfBooking';
+import type { SelfBookingMedium } from '../../api/apiSessionAppointments';
+import { useAppointmentNotice } from '../sessionsList/timeline/useAppointmentNotice';
+import { notifyAppointmentsChanged } from '../sessionsList/timeline/conversationAppointments';
 import { useAppConfig } from '../../hooks/useAppConfig';
 import { resolveCallFeatureGates } from '../call/callFeatureGates';
 import {
@@ -35,14 +59,21 @@ import {
 	SESSION_LIST_TYPES
 } from '../session/sessionHelpers';
 import { getModality, Modality } from '../session/getModality';
+import {
+	isFinishedLiveChat,
+	isReadOnlyLiveChat
+} from '../sessionsList/finishedLiveChat';
 import { Overlay, OVERLAY_FUNCTIONS } from '../overlay/Overlay';
 import {
 	archiveSessionSuccessOverlayItem,
+	endTopicDuplicateConfirmOverlayItem,
+	endTopicDuplicateErrorOverlayItem,
 	groupChatErrorOverlayItem,
 	leaveGroupChatSecurityOverlayItem,
 	leaveGroupChatSuccessOverlayItem,
-	stopGroupChatSecurityOverlayItem,
-	stopGroupChatSuccessOverlayItem
+	stopGroupChatSuccessOverlayItem,
+	SWITCH_OFF_TEAM_CHAT,
+	teamChatSwitchOffConfirmOverlayItem
 } from './sessionMenuHelpers';
 import {
 	apiPutArchive,
@@ -53,33 +84,37 @@ import {
 import { logout } from '../logout/logout';
 import { mobileListView } from '../app/navigationHandler';
 import {
-	canModerateGroupChat,
-	isGroupChatOwner
+	canEditGroupChatSettings,
+	canModerateGroupChat
 } from '../groupChat/groupChatHelpers';
+import {
+	stopGroupChat,
+	stopGroupChatConfirmation
+} from '../groupChat/groupChatStop';
 import { ReactComponent as LeaveChatIcon } from '../../resources/img/icons/out.svg';
 import { ReactComponent as GroupChatInfoIcon } from '../../resources/img/icons/i.svg';
 import { ReactComponent as StopGroupChatIcon } from '../../resources/img/icons/x.svg';
 import { ReactComponent as EditGroupChatIcon } from '../../resources/img/icons/gear.svg';
 import { ReactComponent as MenuVerticalIcon } from '../../resources/img/icons/stack-vertical.svg';
-import { ReactComponent as ArchiveIcon } from '../../resources/img/icons/inbox_outline.svg';
+import { ReactComponent as ArchiveIcon } from '../../resources/img/icons/inbox_outline_400_24px.svg';
 import { ReactComponent as AdviceRequestIcon } from '../../resources/img/icons/persons-two.svg';
-import { ReactComponent as TrashIcon } from '../../resources/img/icons/trash.svg';
 import { ReactComponent as NotificationSettingsIcon } from '../../resources/img/icons/notification_settings.svg';
-import { ReactComponent as ProfileIcon } from '../../resources/img/icons/profil_outline.svg';
+import { ReactComponent as ProfileIcon } from '../../resources/img/icons/profil_outline_400_24px.svg';
 import { ReactComponent as MenuVideoCallIcon } from '../../resources/img/icons/modality-video.svg';
 import { ReactComponent as MenuAudioCallIcon } from '../../resources/img/icons/timeline-add-call.svg';
 import { NotificationConfigDialog } from '../profile/NotificationSettings/NotificationConfigDialog';
+import { notificationRoleFor } from '../profile/NotificationSettings/notificationRole';
 import { useNotificationSettings } from '../../hooks/useNotificationSettings';
-import { LegalLinkMenuIcon } from '../legalLinks/LegalLinkMenuIcon';
 import { getLegalLinkKind } from '../legalLinks/useLegalLinkContent';
 import '../sessionHeader/sessionHeader.styles';
 import './sessionMenu.styles';
 import { Button, BUTTON_TYPES, ButtonItem } from '../button/Button';
-import { ReactComponent as CalendarMonthPlusIcon } from '../../resources/img/icons/calendar-plus.svg';
-import DeleteSession from '../session/DeleteSession';
-import { Text } from '../text/Text';
 import { useSearchParam } from '../../hooks/useSearchParams';
 import { useTranslation } from 'react-i18next';
+import { ReactComponent as CreateAppointmentIcon } from '../../resources/img/icons/calendar-plus.svg';
+import { ReactComponent as KeepAccountIcon } from '../../resources/img/icons/add-shield.svg';
+import { useKeepAccountDialog } from '../temporaryAccount/KeepAccountEntry';
+import { ReactComponent as SendNewLinkIcon } from '../../resources/img/icons/url.svg';
 import { LegalLinksContext } from '../../globalState/provider/LegalLinksProvider';
 import { useMatrixRoomUsers } from '../../hooks/useMatrixRoomUsers';
 import LegalLinks from '../legalLinks/LegalLinks';
@@ -87,14 +122,76 @@ import { LegalLinkModal } from '../legalLinks/LegalLinkModal';
 import {
 	ChatMenuDropdown,
 	ChatMenuDropdownDivider,
+	ChatMenuDropdownFooter,
+	ChatMenuDropdownFooterLink,
+	ChatMenuDropdownFooterSeparator,
 	ChatMenuDropdownHeader,
+	ChatMenuDropdownLabelledSection,
 	ChatMenuDropdownItemContent as SessionMenuItemContent
 } from '../chatMenuDropdown/ChatMenuDropdown';
+import {
+	ContactSheetRequest,
+	useContactSheetRequest
+} from '../sessionHeader/ContactSheetRequest';
 import { sessionMenuOwnsCallControls } from './callControlOwnership';
 import { usePracticeActive } from '../../practice';
 import { useSessionTenantSettings } from '../../hooks/useSessionTenantSettings';
+import { hasEmailSettingsPanel } from '../profile/EmailNotifications/emailNotificationAccess';
+import { useTenant } from '../../globalState/provider/TenantProvider';
 import { useSupervisionPanel } from '../supervisionPanel/SupervisionPanelContext';
+import {
+	type ChatMenuShortcutId,
+	ariaChatMenuShortcut,
+	formatChatMenuShortcut
+} from '../../features/keyboard-shortcuts/chatMenu/chatMenuShortcuts';
+import {
+	ChatMenuShortcutBinder,
+	type ChatMenuShortcutHandlers,
+	useChatMenuPlatform,
+	useChatMenuShortcutsAvailable
+} from '../../features/keyboard-shortcuts/chatMenu/useChatMenuShortcuts';
 import { ReactComponent as SupervisionIcon } from '../../resources/img/icons/supervision_nocirc_400_24px.svg';
+import { ReactComponent as TeamChatIcon } from '../../resources/img/icons/team-chat-3p.svg';
+import { ReactComponent as RecommendIcon } from '../../resources/img/icons/arrow-forward.svg';
+import { ReactComponent as EndDuplicateIcon } from '../../resources/img/icons/close-circle.svg';
+import { apiPutEndTopicDuplicate } from '../../api/apiFurtherCounselling';
+import { FETCH_ERRORS } from '../../api/fetchData';
+import { pendingDeletionOf } from '../sessionDeletion/pendingDeletion';
+import {
+	RestoreRefusal,
+	restoreRefusalOf
+} from '../sessionDeletion/restoreRefusal';
+import { RestoreRefusedDialog } from '../sessionDeletion/RestoreRefusedDialog';
+import { DeleteChatDialog } from '../sessionDeletion/DeleteChatDialog';
+import {
+	runningChatDeletion,
+	startChatDeletion
+} from '../sessionDeletion/runningChatDeletions';
+import { useSeekerDeletionWindows } from '../sessionDeletion/useDeletionWindows';
+import { ReactComponent as DeleteChatIcon } from '../../resources/img/icons/trash.svg';
+import { errorSnackbarEntry } from '../m3Snackbar/errorSnackbarEntry';
+import { appSnackbarStack } from '../m3Snackbar/snackbarStack';
+
+import {
+	canEndTopicDuplicate,
+	canRecommendFurtherCounselling
+} from '../furtherCounselling/furtherCounsellingRules';
+import { RecommendFurtherCounsellingDialog } from '../furtherCounselling/RecommendFurtherCounsellingDialog';
+import { ReactComponent as HandoverIcon } from '../../resources/img/icons/case_handover_400_24px.svg';
+import { useCaseHandoverOffer } from '../caseHandover/useCaseHandoverOffer';
+import { CaseHandoverOffer } from '../caseHandover/CaseHandoverOffer';
+import { useRecommendAllowedInModality } from '../furtherCounselling/useRecommendAllowedInModality';
+import { getGroupChatInfoLink } from '../groupChat/groupChatInfoLink';
+import { AddonSessionMenuItems } from '../../addons/AddonSessionMenuItems';
+import { useAddonSessionActionsBadge } from '../../addons/AddonSessionActions';
+import { useOwnTemporaryAccount } from '../temporaryAccount/temporaryAccountStore';
+import { isLiveChatGuest } from '../../utils/liveChatGuest';
+import { emitTourEvent } from '../productTour/tourEvents';
+import { GROUP_CIRCLE_STOP_DIALOG_LEFT } from '../productTour/tours/groupCircleTour';
+import { anonymousEndChatLabelKey } from './anonymousEndChatLabel';
+
+// FE#2974: the same failure twice replaces the first pop-up.
+const DELETE_CHAT_FAILED_ID = 'session-delete-chat-failed';
 
 export interface SessionMenuProps {
 	hasUserInitiatedStopOrLeaveRequest: React.MutableRefObject<boolean>;
@@ -102,12 +199,9 @@ export interface SessionMenuProps {
 	isJoinGroupChatView?: boolean;
 	bannedUsers?: string[];
 	isSupervisor?: boolean;
-	showMobileSupervisionAction?: boolean;
-	onMobileSupervisionAction?: () => void;
-	showMobileDeleteAnonymousAccountAction?: boolean;
-	onMobileDeleteAnonymousAccountAction?: () => void;
-	mobileDeleteAnonymousAccountDisabled?: boolean;
 	showMobileEndAnonymousChatAction?: boolean;
+	/** Counsellor: "Chat beenden"; guest: "Konto löschen" (3 Dec 2026). */
+	endAnonymousChatAsCounsellor?: boolean;
 	onMobileEndAnonymousChatAction?: () => void;
 	mobileEndAnonymousChatDisabled?: boolean;
 	/**
@@ -116,14 +210,89 @@ export interface SessionMenuProps {
 	 * Off by default — B2 sets it from the viewport (`untilL`).
 	 */
 	callsInMenu?: boolean;
+	/**
+	 * The counsellor's add-on header actions become rows of this menu where
+	 * the header is compact (phone, narrow pane); their badges add up on ⋮.
+	 */
+	addonActionsInMenu?: boolean;
+	/**
+	 * FE#1960: opens the 1:1 appointment dialog. Set only while the
+	 * counsellor may create one here and the backend can store it.
+	 */
+	onCreateAppointment?: () => void;
+	/** Opens the existing team conversation when available to this viewer. */
+	onOpenTeamChat?: () => void;
+	teamChatUnreadCount?: number;
+	/**
+	 * FE#2491: switches the team chat of an open enquiry on (none or
+	 * switched off). Set only while it is not on — like supervision, the
+	 * switch lives here in "Weitere Funktionen".
+	 */
+	onSwitchTeamChatOn?: () => void;
+	/** FE#2491: switches it off (after a confirmation). Set only while on. */
+	onSwitchTeamChatOff?: () => Promise<void> | void;
+	/** The team-chat switch in flight; its row is disabled meanwhile. */
+	teamChatToggling?: 'on' | 'off' | null;
+	/**
+	 * #2252: "Neuen Link senden" for an expired Direkteinladung of this
+	 * conversation. Set only while there is one.
+	 */
+	onSendNewLink?: () => void;
+	contactSheet?: React.ComponentProps<typeof ContactSheetRequest>;
+	/**
+	 * Desktop keyboard shortcuts with their hints in the rows. Detected from
+	 * the viewport (wide, fine pointer) unless set — stories and tests pin it.
+	 */
+	keyboardShortcuts?: boolean;
 }
 
-// #1262 — backend advice-request APIs are not ready (US#1034). Keep the owner-only item visible but inert.
+// #1262 — backend advice-request APIs are not ready (US#1034). Until they
+// are, the owner-only "Rat einholen" row is hidden in this menu, not greyed
+// out (Frank, 2 Dec 2026, Variant A).
 const ADVICE_REQUEST_ENABLED = false;
+
+/** Card width while rows show keyboard shortcuts (default card: 301). */
+const MENU_WIDTH_WITH_KEYS = 384;
+
+/** The call controls by kind: header buttons and their menu rows. */
+const CALL_HEADER_BUTTON: Record<CallKind, string> = {
+	video: 'session-header-start-video-call',
+	audio: 'session-header-start-call'
+};
+const CALL_MENU_ROW: Record<CallKind, string> = {
+	video: 'session-menu-start-video-call',
+	audio: 'session-menu-start-call'
+};
+
+/** Arrow-key targets: focusable rows, minus those inside a hidden section. */
+const focusableMenuRows = (menu: HTMLElement) =>
+	Array.from(
+		menu.querySelectorAll<HTMLElement>(
+			'a[href], button:not(:disabled), [tabindex="0"]'
+		)
+	).filter((row) => !row.closest('[hidden]'));
 
 export const SessionMenu = (props: SessionMenuProps) => {
 	const { t: translate } = useTranslation();
 	const navigate = useNavigate();
+	const teamUnreadCount = props.onOpenTeamChat
+		? Math.max(0, props.teamChatUnreadCount ?? 0)
+		: 0;
+	const teamUnreadLabel =
+		teamUnreadCount > 0
+			? `${translate('enquiry.teamDiscussion.open')}: ${translate('supervision.panel.unread', { count: teamUnreadCount })}`
+			: '';
+	const addonBadge = useAddonSessionActionsBadge(
+		Boolean(props.addonActionsInMenu)
+	);
+	const menuLabel = [
+		translate('app.menu'),
+		teamUnreadLabel,
+		...addonBadge.labels
+	]
+		.filter(Boolean)
+		.join(', ');
+	const menuBadgeCount = teamUnreadCount + addonBadge.count;
 
 	const legalLinks = useContext(LegalLinksContext);
 
@@ -137,25 +306,65 @@ export const SessionMenu = (props: SessionMenuProps) => {
 		settings: currentTenantSettings,
 		isLoading: isLoadingTenantSettings
 	} = useSessionTenantSettings(activeSession.item?.id);
-	const { dispatch: sessionsDispatch } = useContext(SessionsDataContext);
+	const effectiveFeatures = useConversationFeatureSettings(
+		currentTenantSettings
+	);
+	const { dispatch: sessionsDispatch, sessions: sessionList } =
+		useContext(SessionsDataContext);
 	// WP-B2: the supervision parallel panel; null outside a session view.
 	const supervisionPanel = useSupervisionPanel();
 	// Practice: no calls, no booking (they would start real network traffic).
 	const isPracticing = usePracticeActive();
+	const isRejectedCase =
+		Number(activeSession.item?.status) === STATUS_REJECTED;
 
 	const [overlayItem, setOverlayItem] = useState(null);
 	const [flyoutOpen, setFlyoutOpen] = useState(null);
+	// Held here, above the menu rows, so reopening the menu keeps a
+	// contact-sheet request in flight and its result.
+	const contactSheetState = useContactSheetRequest(
+		props.contactSheet?.sessionId,
+		props.contactSheet?.email
+	);
 	const menuTriggerRef = useRef<HTMLButtonElement | null>(null);
 	const menuRef = useRef<HTMLDivElement>(null);
+	/*
+	 * FE#1050: the calendar or the overview asked for this conversation's
+	 * video or audio call, but the click's gesture ran out on the way: the
+	 * own button of that kind is focused and marked instead, one click
+	 * starts.
+	 */
+	const [offeredCall, setOfferedCall] = useState<CallKind | null>(null);
+	const [askerCallInfoOpen, setAskerCallInfoOpen] = useState(false);
+	/* FE#1050: what the asker clicked — "Termin anfragen" books that medium. */
+	const [askerCallMedium, setAskerCallMedium] =
+		useState<SelfBookingMedium>('VIDEO');
+	const sendAppointmentNotice = useAppointmentNotice();
 	const closeMenu = useCallback(() => {
 		setFlyoutOpen(false);
+		setOfferedCall(null);
 		menuTriggerRef.current?.focus();
 	}, []);
+	// Desktop shortcut hints (Frank, 2 Dec 2026) need a wider card, or the
+	// titles break mid-word beside "Alt+Shift+V".
+	const shortcutsOn = useChatMenuShortcutsAvailable(props.keyboardShortcuts);
 	const menuPosition = useChatMenuPosition({
 		open: Boolean(flyoutOpen),
 		anchorRef: menuTriggerRef,
-		menuRef
+		menuRef,
+		width: shortcutsOn ? MENU_WIDTH_WITH_KEYS : undefined
 	});
+	const wrapperRef = useRef<HTMLDivElement>(null);
+	const featuresSettled = useConversationFeatureSettingsSettled();
+	const notifications = useContext(NotificationsContext);
+	useEffect(() => {
+		if (!offeredCall || props.callsInMenu) return;
+		wrapperRef.current
+			?.querySelector<HTMLElement>(
+				`[data-cy="${CALL_HEADER_BUTTON[offeredCall]}"]`
+			)
+			?.focus();
+	}, [offeredCall, props.callsInMenu]);
 	useEffect(() => {
 		if (!flyoutOpen) return;
 		const closeIfTriggerHidden = () => {
@@ -178,13 +387,21 @@ export const SessionMenu = (props: SessionMenuProps) => {
 	// conversation menu — same component as in the profile settings, wrapped
 	// in the dialog so the user is NOT thrown out of the current room.
 	const [notifConfigOpen, setNotifConfigOpen] = useState(false);
+	/* UserService#1662: a guest without an account can keep it from here. */
+	const keepAccount = useKeepAccountDialog();
 	const { settings: notifSettings, updateSettings: updateNotifSettings } =
 		useNotificationSettings();
 	const appConfig = useAppConfig();
-	// Settings > Notifications has an email panel only with the toggle, or for counsellors.
-	const hasEmailSettings =
-		!!appConfig?.releaseToggles?.enableNewNotifications ||
-		!!hasUserAuthority(AUTHORITIES.CONSULTANT_DEFAULT, userData);
+	const notificationRole = notificationRoleFor(userData);
+	// Never link to an e-mail panel the Admin permissions hide (#1979). Read
+	// the merged tenant context, like the Settings panel itself: the
+	// per-session refresh is a raw partial answer and could disagree.
+	const tenant = useTenant();
+	const hasEmailSettings = hasEmailSettingsPanel(
+		appConfig,
+		tenant?.settings,
+		notificationRole === 'consultant'
+	);
 	const [overlayActive, setOverlayActive] = useState(false);
 	const [legalModal, setLegalModal] = useState<{
 		title: string;
@@ -200,19 +417,75 @@ export const SessionMenu = (props: SessionMenuProps) => {
 	const isSessionOwner =
 		Boolean(activeSession.consultant?.id) &&
 		String(activeSession.consultant.id) === String(userData.userId);
-	const showRequestAdvice =
-		isSessionOwner &&
-		hasUserAuthority(AUTHORITIES.CONSULTANT_DEFAULT, userData) &&
-		type !== SESSION_LIST_TYPES.ENQUIRY &&
-		Boolean(activeSession.isSession) &&
+	// FE#1876: the recommend item shares this audience (furtherCounsellingRules).
+	const showRequestAdvice = canRecommendFurtherCounselling({
+		isRejectedCase,
+		isSessionOwner,
+		isConsultant: !!hasUserAuthority(
+			AUTHORITIES.CONSULTANT_DEFAULT,
+			userData
+		),
+		isEnquiryList: type === SESSION_LIST_TYPES.ENQUIRY,
+		isSession: Boolean(activeSession.isSession),
+		isGroup: Boolean(activeSession.isGroup),
+		isSupervisor: Boolean(props.isSupervisor)
+	});
+	// FE#2251: in a live chat only when the counselling centre switched it on.
+	const recommendAllowedInModality = useRecommendAllowedInModality();
+	const showRecommendFurtherCounselling =
+		showRequestAdvice && recommendAllowedInModality;
+	const [recommendDialogOpen, setRecommendDialogOpen] = useState(false);
+	const [recommendationStatus, setRecommendationStatus] = useState<
+		'idle' | 'sent' | 'announced'
+	>('idle');
+	useEffect(() => {
+		// The modal hides its surroundings from assistive technology while open.
+		if (recommendDialogOpen || recommendationStatus !== 'sent') return;
+		const frame = requestAnimationFrame(() => {
+			setRecommendationStatus('announced');
+		});
+		return () => cancelAnimationFrame(frame);
+	}, [recommendDialogOpen, recommendationStatus]);
+	// FE#2250: "Beratung übergeben" — same audience as the recommend item,
+	// same offer flow (and pending state) as the profile button.
+	// FE#2494 *4: not in a Teamberatung case, where there is no handover.
+	const showCaseHandover =
+		showRequestAdvice &&
+		offersCaseHandoverIn(activeSession, userData?.agencies);
+	const caseHandover = useCaseHandoverOffer();
+	const showEndTopicDuplicate =
 		!activeSession.isGroup &&
-		!props.isSupervisor;
+		Boolean(activeSession.isSession) &&
+		canEndTopicDuplicate({
+			isAsker: !!hasUserAuthority(AUTHORITIES.ASKER_DEFAULT, userData),
+			current: activeSession.item as Parameters<
+				typeof canEndTopicDuplicate
+			>[0]['current'],
+			sessions: Array.isArray(sessionList) ? sessionList : []
+		});
+	// FE#2974, ADR-049 D1/D3: a chat the advice seeker deleted waits in the
+	// archive. Nobody but the advice seeker brings it back, so the counsellor
+	// gets neither "Archivieren" nor "Wiederherstellen" for it.
+	const pendingDeletion = pendingDeletionOf(activeSession);
+	const showArchiveRow =
+		!pendingDeletion &&
+		!hasUserAuthority(AUTHORITIES.ASKER_DEFAULT, userData) &&
+		type !== SESSION_LIST_TYPES.ENQUIRY &&
+		!isRejectedCase &&
+		Boolean(activeSession.isSession) &&
+		!props.isSupervisor &&
+		// In the archive by itself, read-only (Staging demo, Dec 2026).
+		!isFinishedLiveChat(activeSession);
 
 	useEffect(() => {
 		if (!flyoutOpen || menuPosition.visibility !== 'visible') return;
 		const menu = menuRef.current;
-		menu?.querySelector<HTMLElement>(
-			'a[href], button:not(:disabled), [tabindex="0"]'
+		(
+			(offeredCall &&
+				menu?.querySelector<HTMLElement>(
+					`[data-cy="${CALL_MENU_ROW[offeredCall]}"]`
+				)) ||
+			(menu ? focusableMenuRows(menu)[0] : undefined)
 		)?.focus();
 		const outside = (event: MouseEvent) => {
 			if (
@@ -228,11 +501,7 @@ export const SessionMenu = (props: SessionMenuProps) => {
 				menu?.contains(event.target as Node) &&
 				['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)
 			) {
-				const items = Array.from(
-					menu.querySelectorAll<HTMLElement>(
-						'a[href], button:not(:disabled), [tabindex="0"]'
-					)
-				);
+				const items = focusableMenuRows(menu);
 				const index = items.indexOf(
 					document.activeElement as HTMLElement
 				);
@@ -260,34 +529,12 @@ export const SessionMenu = (props: SessionMenuProps) => {
 			document.removeEventListener('mousedown', outside);
 			document.removeEventListener('keydown', keydown);
 		};
-	}, [flyoutOpen, menuPosition.visibility, closeMenu]);
-
-	const [appointmentFeatureEnabled, setAppointmentFeatureEnabled] =
-		useState(false);
-
-	useEffect(() => {
-		if (!hasUserAuthority(AUTHORITIES.CONSULTANT_DEFAULT, userData)) {
-			const { appointmentFeatureEnabled } = userData;
-			setAppointmentFeatureEnabled(appointmentFeatureEnabled);
-		}
-		if (!activeSession.item?.active || !activeSession.item?.subscribed) {
-			// do not get group members for a chat that has not been started and user is not subscribed
-			return;
-		}
-	}, [activeSession, userData]);
-
-	const handleBookingButton = () => {
-		navigate('/booking/');
-	};
+	}, [flyoutOpen, menuPosition.visibility, closeMenu, offeredCall]);
 
 	const handleStopGroupChat = () => {
 		closeMenu();
 		menuTriggerRef.current?.focus();
-		stopGroupChatSecurityOverlayItem.copy =
-			getModality(activeSession) === Modality.SELF_HELP
-				? translate('groupChat.stopChat.securityOverlay.copyRepeat')
-				: translate('groupChat.stopChat.securityOverlay.copySingle');
-		setOverlayItem(stopGroupChatSecurityOverlayItem);
+		setOverlayItem(stopGroupChatConfirmation(activeSession, translate));
 		setOverlayActive(true);
 	};
 
@@ -298,15 +545,65 @@ export const SessionMenu = (props: SessionMenuProps) => {
 		setOverlayActive(true);
 	};
 
-	const handleArchiveSession = () => {
+	const handleRecommendFurtherCounselling = () => {
+		closeMenu();
+		setRecommendationStatus('idle');
+		setRecommendDialogOpen(true);
+	};
+
+	const handleCaseHandover = () => {
+		closeMenu();
+		caseHandover.handleOpen();
+	};
+
+	// FE#2491: the confirmation belongs to the case that opened it.
+	const switchOffSessionIdRef = useRef<number | undefined>(undefined);
+	const handleSwitchOffTeamChat = () => {
 		closeMenu();
 		menuTriggerRef.current?.focus();
-		setOverlayItem(archiveSessionSuccessOverlayItem);
+		switchOffSessionIdRef.current = activeSession?.item?.id;
+		setOverlayItem(teamChatSwitchOffConfirmOverlayItem);
 		setOverlayActive(true);
 	};
 
+	const handleEndTopicDuplicate = () => {
+		closeMenu();
+		setOverlayItem(endTopicDuplicateConfirmOverlayItem);
+		setOverlayActive(true);
+	};
+
+	// The "archived" confirmation is shown only once the server accepted; a
+	// refusal shows the error and leaves the chat where it is.
+	const handleArchiveSession = () => {
+		closeMenu();
+		menuTriggerRef.current?.focus();
+		if (isRequestInProgress) return;
+		setIsRequestInProgress(true);
+		const sessionId = activeSession.item.id;
+		const sessionGroupId = activeSession.item.matrixRoomId;
+		apiPutArchive(sessionId)
+			.then(() => {
+				sessionsDispatch({
+					type: REMOVE_SESSIONS,
+					ids: sessionGroupId ? [sessionGroupId] : [sessionId]
+				});
+				setOverlayItem(archiveSessionSuccessOverlayItem);
+			})
+			.catch(() => setOverlayItem(groupChatErrorOverlayItem))
+			.finally(() => {
+				setOverlayActive(true);
+				setIsRequestInProgress(false);
+			});
+	};
+
+	const [restoreRefusal, setRestoreRefusal] = useState<RestoreRefusal | null>(
+		null
+	);
 	const handleDearchiveSession = () => {
-		apiPutDearchive(activeSession.item.id)
+		apiPutDearchive(activeSession.item.id, [
+			FETCH_ERRORS.CONFLICT_WITH_RESPONSE,
+			FETCH_ERRORS.CATCH_ALL_EXCEPT_UNAUTHORIZED
+		])
 			.then(() => {
 				reloadActiveSession();
 				// Short timeout to wait for RC events finished
@@ -323,7 +620,15 @@ export const SessionMenu = (props: SessionMenuProps) => {
 				}, 1000);
 			})
 			.catch((error) => {
-				// console.error(error);
+				closeMenu();
+				// ADR-049 D3: the advice seeker deleted the chat or the account.
+				const refusal = restoreRefusalOf(error);
+				if (refusal) {
+					setRestoreRefusal(refusal);
+					return;
+				}
+				setOverlayItem(groupChatErrorOverlayItem);
+				setOverlayActive(true);
 			});
 	};
 
@@ -343,8 +648,15 @@ export const SessionMenu = (props: SessionMenuProps) => {
 			// events.
 			props.hasUserInitiatedStopOrLeaveRequest.current = true;
 
-			apiPutGroupChat(activeSession.item.id, GROUP_CHAT_API.STOP)
-				.then(() => {
+			stopGroupChat(activeSession.item)
+				.then((removedIds) => {
+					if (removedIds) {
+						sessionsDispatch({
+							type: REMOVE_SESSIONS,
+							isGroup: true,
+							ids: removedIds
+						});
+					}
 					setOverlayItem(stopGroupChatSuccessOverlayItem);
 				})
 				.catch(() => {
@@ -370,41 +682,70 @@ export const SessionMenu = (props: SessionMenuProps) => {
 					setIsRequestInProgress(false);
 				});
 		} else if (buttonFunction === OVERLAY_FUNCTIONS.REDIRECT) {
+			// The practice circle tour's last step waits until this dialog
+			// is left, so it never opens behind it (FE#2545).
+			if (overlayItem === stopGroupChatSuccessOverlayItem) {
+				emitTourEvent(GROUP_CIRCLE_STOP_DIALOG_LEFT);
+			}
+			// A left group must not linger in the list until the next reload (#1923).
+			if (overlayItem === leaveGroupChatSuccessOverlayItem) {
+				sessionsDispatch({
+					type: REMOVE_SESSIONS,
+					isGroup: true,
+					ids: activeSession.item.matrixRoomId
+						? [activeSession.item.matrixRoomId]
+						: [activeSession.item.id]
+				});
+			}
 			setRedirectToSessionsList(true);
 		} else if (buttonFunction === OVERLAY_FUNCTIONS.LOGOUT) {
 			logout();
 		} else if (buttonFunction === OVERLAY_FUNCTIONS.ARCHIVE) {
+			// The request already succeeded; this only leaves the archived chat.
+			setOverlayActive(false);
+			setOverlayItem(null);
+			setIsRequestInProgress(false);
+			closeMenu();
+			mobileListView();
+			navigate(listPath);
+		} else if (buttonFunction === SWITCH_OFF_TEAM_CHAT) {
+			// The case changed while the confirmation was open: never switch
+			// off the team chat of a case nobody confirmed it for.
+			const confirmedForThisCase =
+				switchOffSessionIdRef.current === activeSession?.item?.id;
+			switchOffSessionIdRef.current = undefined;
+			Promise.resolve(
+				confirmedForThisCase ? props.onSwitchTeamChatOff?.() : undefined
+			).finally(() => {
+				setOverlayActive(false);
+				setOverlayItem(null);
+				setIsRequestInProgress(false);
+			});
+		} else if (buttonFunction === 'END_TOPIC_DUPLICATE') {
 			const sessionId = activeSession.item.id;
 			const sessionGroupId = activeSession.item.matrixRoomId;
-
-			apiPutArchive(sessionId)
+			apiPutEndTopicDuplicate(sessionId)
 				.then(() => {
-					// Remove from current sessions list immediately
+					setOverlayActive(false);
+					setOverlayItem(null);
 					sessionsDispatch({
 						type: REMOVE_SESSIONS,
 						ids: sessionGroupId ? [sessionGroupId] : [sessionId]
 					});
-
 					mobileListView();
+					// The archive tab exists only for counsellors.
 					navigate(listPath);
 				})
-				.catch((error) => {
-					// console.error(error);
+				.catch(() => {
+					setOverlayItem(endTopicDuplicateErrorOverlayItem);
 				})
 				.finally(() => {
-					setOverlayActive(false);
-					setOverlayItem(null);
 					setIsRequestInProgress(false);
-					closeMenu();
 				});
 		} else if (buttonFunction === 'GOTO_MANUAL') {
 			navigate('/profile/hilfe/videoCall');
 		}
 	};
-
-	const onSuccessDeleteSession = useCallback(() => {
-		setRedirectToSessionsList(true);
-	}, []);
 
 	//TODO:
 	//enquiries: only RS profil
@@ -417,17 +758,17 @@ export const SessionMenu = (props: SessionMenuProps) => {
 
 	const hasMatrixRoom = !!activeSession.item.matrixRoomId;
 	const menuAgency = getSessionMenuAgency(activeSession);
+	const legalDepartment = getSessionMenuLegalDepartment(activeSession);
 	const baseUrl = hasMatrixRoom
 		? `${listPath}/:groupId/:id/:subRoute?/:extraPath?${getSessionListTab()}`
 		: `${listPath}/session/:id/:subRoute?/:extraPath?${getSessionListTab()}`;
 
-	const groupChatInfoLink = hasMatrixRoom
-		? generatePath(baseUrl, {
-				groupId: activeSession.item.matrixRoomId,
-				id: String(activeSession.item.id),
-				subRoute: 'groupChatInfo'
-			})
-		: '';
+	const groupChatInfoLink = getGroupChatInfoLink(
+		listPath,
+		activeSession.item.matrixRoomId,
+		activeSession.item.id,
+		getSessionListTab()
+	);
 	const editGroupChatSettingsLink = hasMatrixRoom
 		? generatePath(baseUrl, {
 				groupId: activeSession.item.matrixRoomId,
@@ -445,6 +786,74 @@ export const SessionMenu = (props: SessionMenuProps) => {
 				id: String(activeSession.item.id),
 				subRoute: 'userProfile'
 			});
+
+	// Frank, 2 Dec 2026: desktop shortcuts for the menu's daily actions, typed
+	// without opening the menu. `ChatMenuShortcutBinder` below binds exactly
+	// the rows the menu shows; the platform is read before the redirect so the
+	// hook order never changes.
+	const shortcutPlatform = useChatMenuPlatform();
+	/** Props for a row with a shortcut: its hint and `aria-keyshortcuts`. */
+	const keysOf = (id: ChatMenuShortcutId) =>
+		shortcutsOn
+			? formatChatMenuShortcut(id, shortcutPlatform, {
+					alt: translate('sessionMenu.shortcutKeys.alt'),
+					shift: translate('sessionMenu.shortcutKeys.shift')
+				})
+			: undefined;
+	const ariaKeysOf = (id: ChatMenuShortcutId) =>
+		shortcutsOn ? ariaChatMenuShortcut(id, shortcutPlatform) : undefined;
+
+	/* FE#2287: without free time only a registered asker is pointed to the
+	   chat; a temporary (direct-link) or anonymous asker is not. Read before
+	   the redirect below so the hook order never changes. */
+	const { account: ownTemporaryAccount, status: temporaryAccountStatus } =
+		useOwnTemporaryAccount(
+			!!hasUserAuthority(AUTHORITIES.ASKER_DEFAULT, userData)
+		);
+
+	// FE#2974: before the early return, so the hook order never changes.
+	const deletionWindows = useSeekerDeletionWindows(
+		!!hasUserAuthority(AUTHORITIES.ASKER_DEFAULT, userData) &&
+			!hasUserAuthority(AUTHORITIES.CONSULTANT_DEFAULT, userData)
+	);
+	// The chat the delete dialog was opened for. The menu stays mounted when the
+	// open chat changes; the question then goes, so it never hits another chat.
+	const [deleteChatId, setDeleteChatId] = useState<number | null>(null);
+	// The open chat's running deletion, also one started before leaving the chat.
+	const [chatDeletion, setChatDeletion] = useState<Promise<void> | null>(
+		null
+	);
+	const activeSessionId = activeSession.item?.id;
+	useEffect(() => {
+		setDeleteChatId((current) =>
+			current === activeSessionId ? current : null
+		);
+		setChatDeletion(runningChatDeletion(activeSessionId) ?? null);
+	}, [activeSessionId]);
+	useEffect(() => {
+		if (!chatDeletion) return;
+		// `reloadActiveSession` loads the chat it was made for, so it must not
+		// run any more once another chat is open.
+		let chatIsOpen = true;
+		const finish = () => {
+			setDeleteChatId(null);
+			setChatDeletion(null);
+		};
+		chatDeletion.then(
+			() => {
+				if (!chatIsOpen) return;
+				finish();
+				// The chat comes back read-only, with its deletion date and the undo.
+				reloadActiveSession?.();
+			},
+			() => {
+				if (chatIsOpen) finish();
+			}
+		);
+		return () => {
+			chatIsOpen = false;
+		};
+	}, [chatDeletion, reloadActiveSession]);
 
 	if (redirectToSessionsList) {
 		mobileListView();
@@ -466,11 +875,20 @@ export const SessionMenu = (props: SessionMenuProps) => {
 	};
 
 	const isAnonymousChat = getModality(activeSession) === Modality.LIVE_CHAT;
-	const showAnonymousMobileMenu =
-		Boolean(props.showMobileEndAnonymousChatAction) ||
-		Boolean(props.showMobileDeleteAnonymousAccountAction) ||
-		Boolean(props.showMobileSupervisionAction);
-	const showSessionMenu = !activeSession.isEnquiry || showAnonymousMobileMenu;
+	const showAnonymousMobileMenu = Boolean(
+		props.showMobileEndAnonymousChatAction
+	);
+	// FE#2491: an open enquiry gets "Weitere Funktionen" for its team chat
+	// switch, as supervision has it in a case.
+	const showTeamChatSwitch =
+		Boolean(props.onSwitchTeamChatOn) ||
+		Boolean(props.onSwitchTeamChatOff) ||
+		Boolean(props.onOpenTeamChat);
+	const showSessionMenu =
+		!activeSession.isEnquiry ||
+		showAnonymousMobileMenu ||
+		showTeamChatSwitch ||
+		Boolean(props.contactSheet);
 	const chatType: 'anonymous' | 'oneOnOne' | 'group' | 'supervision' =
 		props.isSupervisor
 			? 'supervision'
@@ -482,17 +900,97 @@ export const SessionMenu = (props: SessionMenuProps) => {
 
 	// One gate for every caller: the side room's controls ask the same
 	// question with `chatType: 'supervision'` (`call/callFeatureGates.ts`).
-	const callGates = resolveCallFeatureGates(currentTenantSettings, chatType);
+	const callGates = resolveCallFeatureGates(effectiveFeatures, chatType);
 	const isAudioCallsEnabled = callGates.audio && !isPracticing;
 	const isVideoCallsEnabled = callGates.video && !isPracticing;
 
+	// Frank, 11 Dec 2026: an ended or archived live chat is read-only; no
+	// call goes into it (side rooms have their own controls).
+	const isEndedLiveChat = isReadOnlyLiveChat(activeSession);
+	// FE#2974: neither into a chat that waits for its deletion.
 	const hasVideoCallFeatures = () =>
+		!isRejectedCase &&
+		!isEndedLiveChat &&
+		!pendingDeletion &&
 		hasUserAuthority(AUTHORITIES.CONSULTANT_DEFAULT, userData) &&
 		(activeSession.isSession || activeSession.isGroup) && // 🎯 Enable for both 1-on-1 AND group chats
 		type !== SESSION_LIST_TYPES.ENQUIRY &&
 		consultingType.isVideoCallAllowed;
 
+	// The checks that put the call controls on screen: one place for the
+	// buttons, the menu rows and a start request (FE#1050).
+	const callControlsShown =
+		sessionMenuOwnsCallControls(activeSession.isGroup) &&
+		!isLoadingTenantSettings &&
+		hasVideoCallFeatures() &&
+		!props.isSupervisor;
+	const videoCallShown = callControlsShown && isVideoCallsEnabled;
+	const audioCallShown = callControlsShown && isAudioCallsEnabled;
+
+	// Only counsellors start calls (Frank, 17 Nov 2026). An advice seeker gets
+	// the same buttons, behind the same gates, but they open the next
+	// appointment (or the way to ask for one) instead of a call.
+	const askerCallInfoShown =
+		sessionMenuOwnsCallControls(activeSession.isGroup) &&
+		!isLoadingTenantSettings &&
+		!pendingDeletion &&
+		canAskerSeeCallInfo({
+			isAsker: !!hasUserAuthority(AUTHORITIES.ASKER_DEFAULT, userData),
+			isConsultant: !!hasUserAuthority(
+				AUTHORITIES.CONSULTANT_DEFAULT,
+				userData
+			),
+			isSession: Boolean(activeSession.isSession),
+			isGroup: Boolean(activeSession.isGroup),
+			isEnquiryList: type === SESSION_LIST_TYPES.ENQUIRY,
+			isRejectedCase,
+			isSupervisor: Boolean(props.isSupervisor),
+			videoCallAllowed: Boolean(consultingType?.isVideoCallAllowed)
+		});
+	const askerCanWriteLater =
+		!ownTemporaryAccount && !isLiveChatGuest(userData);
+	// FE#2974, ADR-049 D1/D3: a registered advice seeker deletes one chat.
+	// No password: it waits in the archive and can be undone until then.
+	// Live-chat guests keep "Konto löschen" (ADR-044); group chats are
+	// stopped, not deleted. Until the lookup answers, nobody knows whether
+	// this is a temporary account, so the row waits for it.
+	const showDeleteChatRow =
+		temporaryAccountStatus === 'ready' &&
+		askerCanWriteLater &&
+		!!hasUserAuthority(AUTHORITIES.ASKER_DEFAULT, userData) &&
+		!hasUserAuthority(AUTHORITIES.CONSULTANT_DEFAULT, userData) &&
+		Boolean(activeSession.isSession) &&
+		!activeSession.isGroup &&
+		!activeSession.isEnquiry &&
+		!isAnonymousChat &&
+		!isRejectedCase &&
+		!pendingDeletion &&
+		activeSession.item?.id !== undefined;
+	const handleDeleteChat = () => {
+		if (deleteChatId === null || deleteChatId !== activeSessionId) return;
+		if (chatDeletion || runningChatDeletion(deleteChatId)) return;
+		appSnackbarStack.dismiss(DELETE_CHAT_FAILED_ID);
+		const request = startChatDeletion(deleteChatId);
+		setChatDeletion(request);
+		request.catch(() => {
+			// #2322: the app's error pop-up, not a line in the dialog.
+			appSnackbarStack.enqueue(
+				errorSnackbarEntry({
+					id: DELETE_CHAT_FAILED_ID,
+					title: translate('sessionDeletion.deleteChat.failedTitle'),
+					text: translate('sessionDeletion.deleteChat.failedText'),
+					t: translate
+				})
+			);
+		});
+	};
+	const callButtonsShown = callControlsShown || askerCallInfoShown;
+	const videoButtonShown = callButtonsShown && isVideoCallsEnabled;
+	const audioButtonShown = callButtonsShown && isAudioCallsEnabled;
+
 	const handleStartVideoCall = async (isVideoActivated: boolean = false) => {
+		setOfferedCall(null);
+		if (isRejectedCase || isEndedLiveChat || pendingDeletion) return;
 		// The trigger lives in `call/startRoomCall.ts` because the side room needs
 		// the same steps against a different Matrix room. One implementation
 		// serves both callers.
@@ -503,12 +1001,190 @@ export const SessionMenu = (props: SessionMenuProps) => {
 			isVideo: isVideoActivated,
 			// Force 1:1 Matrix WebRTC for non-group sessions so audio calls are
 			// not misrouted to Element Call (which always enables video).
-			isGroup: activeSession.isGroup ? true : false
+			isGroup: activeSession.isGroup ? true : false,
+			// #2170: the call is called what the direct link was called.
+			roomName: callRoomName(activeSession.item)
 		});
 	};
 
+	/** A call button: the counsellor's call, or the advice seeker's information. */
+	const handleCallButton = (isVideoActivated: boolean) => {
+		if (askerCallInfoShown) {
+			setOfferedCall(null);
+			setAskerCallMedium(mediumOfCall(isVideoActivated));
+			setAskerCallInfoOpen(true);
+			return;
+		}
+		handleStartVideoCall(isVideoActivated);
+	};
+
+	/** Without a live gesture: the own start control, focused and marked. */
+	const offerCall = (kind: CallKind) => {
+		setOfferedCall(kind);
+		if (!props.callsInMenu) return;
+		const triggers = Array.from(
+			wrapperRef.current?.querySelectorAll<HTMLButtonElement>(
+				'.sessionMenu__icon'
+			) ?? []
+		);
+		menuTriggerRef.current =
+			triggers.find((trigger) => trigger.getClientRects().length > 0) ??
+			triggers[0] ??
+			null;
+		setFlyoutOpen(true);
+	};
+
+	/** A check refuses the call: say so; the conversation stays open. */
+	// Frank, 2 Dec 2026: jump in and out — the same row and shortcut open the
+	// side panel and, while it is open, close it again.
+	const supervisionShown = Boolean(
+		supervisionPanel?.visible && supervisionPanel.available
+	);
+	const supervisionOpen = Boolean(
+		supervisionPanel?.isExpanded && supervisionPanel.collapse
+	);
+	const toggleSupervision = () => {
+		if (supervisionOpen) supervisionPanel?.collapse?.();
+		else supervisionPanel?.expand();
+	};
+	const teamChatOpen = Boolean(
+		props.onOpenTeamChat &&
+			supervisionPanel?.teamExpanded &&
+			supervisionPanel.collapse
+	);
+	const toggleTeamChat = () => {
+		if (teamChatOpen) supervisionPanel?.collapse?.();
+		else props.onOpenTeamChat?.();
+	};
+	const archiveShown = showArchiveRow;
+	const inArchiveTab = sessionListTab === SESSION_LIST_TAB_ARCHIVE;
+	/** A shortcut closes the menu first, as a click on its row does. */
+	const closeMenuForShortcut = () => {
+		if (flyoutOpen) {
+			setFlyoutOpen(false);
+			setOfferedCall(null);
+		}
+	};
+	const viaShortcut = (action: () => void) => () => {
+		closeMenuForShortcut();
+		action();
+	};
+	const shortcutHandlers: ChatMenuShortcutHandlers = {
+		...(videoButtonShown && {
+			videoCall: viaShortcut(() => handleCallButton(true))
+		}),
+		...(audioButtonShown && {
+			audioCall: viaShortcut(() => handleCallButton(false))
+		}),
+		...(supervisionShown && {
+			supervision: viaShortcut(toggleSupervision)
+		}),
+		...(props.onOpenTeamChat && { teamChat: viaShortcut(toggleTeamChat) }),
+		...(props.onCreateAppointment && {
+			appointment: viaShortcut(() => props.onCreateAppointment?.())
+		}),
+		...(props.isAskerInfoAvailable && {
+			askerProfile: viaShortcut(() => navigate(userProfileLink))
+		}),
+		...(archiveShown && {
+			// A plain handler, not `viaShortcut(...)`: the archive handlers
+			// read refs, which the render-time call would flag.
+			archive: () => {
+				closeMenuForShortcut();
+				if (inArchiveTab) handleDearchiveSession();
+				else handleArchiveSession();
+			}
+		})
+	};
+
+	const refuseCall = (title: string, text = '') =>
+		notifications?.addNotification({
+			notificationType: NOTIFICATION_TYPE_WARNING,
+			title,
+			text,
+			closeable: true,
+			announce: 'status'
+		});
+
 	return (
-		<div className="sessionMenu__wrapper">
+		<div className="sessionMenu__wrapper" ref={wrapperRef}>
+			<ChatMenuShortcutBinder
+				handlers={shortcutHandlers}
+				enabled={shortcutsOn}
+			/>
+			{/* Group chats: the group header owns the call buttons and takes the
+			    request (GroupCallStartRequest, FE#2482). */}
+			{sessionMenuOwnsCallControls(activeSession.isGroup) && (
+				<StartCallRequest
+					sessionId={activeSession.item?.id}
+					settled={!isLoadingTenantSettings && featuresSettled}
+					calls={{
+						video: {
+							allowed: videoCallShown,
+							start: () => handleStartVideoCall(true),
+							offer: () => offerCall('video'),
+							refuse: () =>
+								refuseCall(
+									translate(
+										'videoCall.overlay.unsupported.headline'
+									),
+									!callGates.video ||
+										!consultingType?.isVideoCallAllowed
+										? translate(
+												'directLink.entry.callsDisabled'
+											)
+										: ''
+								)
+						},
+						audio: {
+							allowed: audioCallShown,
+							start: () => handleStartVideoCall(false),
+							offer: () => offerCall('audio'),
+							refuse: () =>
+								refuseCall(
+									translate('directLink.entry.callsDisabled')
+								)
+						}
+					}}
+				/>
+			)}
+			{askerCallInfoShown && (
+				<AskerCallInfo
+					sessionId={activeSession.item.id}
+					open={askerCallInfoOpen}
+					medium={askerCallMedium}
+					/* B1: no free times before a counsellor took the enquiry. */
+					counsellorAssigned={hasAssignedCounsellor(
+						activeSession.consultant
+					)}
+					onClose={() => setAskerCallInfoOpen(false)}
+					onBooked={(appointment) => {
+						notifyAppointmentsChanged();
+						/* The counsellor learns of it as the asker learns of
+						   a counsellor's appointment: a line in the chat. */
+						void sendAppointmentNotice({
+							/* FE#2287: a request waits for the counsellor. */
+							kind:
+								appointment.status === 'REQUESTED'
+									? 'requested'
+									: 'created',
+							start: new Date(appointment.startTime),
+							end: new Date(appointment.endTime),
+							sessionId: activeSession.item.id,
+							matrixRoomId: activeSession.item.matrixRoomId
+						});
+					}}
+					onRequestTime={
+						askerCanWriteLater
+							? () => {
+									setAskerCallInfoOpen(false);
+									// After the dialog has handed focus back to its trigger.
+									window.setTimeout(focusChatComposer, 0);
+								}
+							: undefined
+					}
+				/>
+			)}
 			<MenuBackdrop
 				open={Boolean(flyoutOpen) && !legalModal}
 				onClose={() => {
@@ -516,51 +1192,51 @@ export const SessionMenu = (props: SessionMenuProps) => {
 					menuTriggerRef.current?.focus();
 				}}
 			/>
-			{sessionMenuOwnsCallControls(activeSession.isGroup) &&
-				!isLoadingTenantSettings &&
-				hasVideoCallFeatures() &&
-				!props.isSupervisor &&
+			{callButtonsShown &&
 				!props.callsInMenu &&
 				(isAudioCallsEnabled || isVideoCallsEnabled) && (
 					<div
 						className="sessionMenu__videoCallButtons"
 						data-cy="session-header-video-call-buttons"
+						onBlur={() => setOfferedCall(null)}
 					>
-						{isVideoCallsEnabled && (
+						{videoButtonShown && (
 							<Button
-								buttonHandle={() => handleStartVideoCall(true)}
+								buttonHandle={() => handleCallButton(true)}
 								item={buttonStartVideoCall}
+								testingAttribute={CALL_HEADER_BUTTON.video}
+								tourTarget="session-video-call-button"
+								className={
+									offeredCall === 'video'
+										? 'sessionMenu__callOffer'
+										: undefined
+								}
 							/>
 						)}
-						{isAudioCallsEnabled && (
+						{audioButtonShown && (
 							<Button
-								buttonHandle={() => handleStartVideoCall(false)}
+								buttonHandle={() => handleCallButton(false)}
 								item={buttonStartCall}
+								testingAttribute={CALL_HEADER_BUTTON.audio}
+								className={
+									offeredCall === 'audio'
+										? 'sessionMenu__callOffer'
+										: undefined
+								}
 							/>
 						)}
 					</div>
 				)}
 
-			{!activeSession.isEnquiry &&
-				appointmentFeatureEnabled &&
-				!isPracticing &&
-				!activeSession.isGroup && (
-					<div
-						className="sessionMenu__icon sessionMenu__icon--booking"
-						onClick={handleBookingButton}
-					>
-						<CalendarMonthPlusIcon />
-						<Text
-							type="standard"
-							text={translate('booking.mobile.calendar.label')}
-						/>
-					</div>
-				)}
 			{showSessionMenu && (
 				<>
 					<button
 						type="button"
+						// The practice tours point at ⋮ (its flyout cannot be
+						// pointed at). Desktop trigger only: practice runs from
+						// the large layout, where the mobile one is hidden.
 						id="iconH"
+						data-tour-target="session-menu-button"
 						onClick={(event) => {
 							menuTriggerRef.current = event.currentTarget;
 							setFlyoutOpen(!flyoutOpen);
@@ -568,12 +1244,21 @@ export const SessionMenu = (props: SessionMenuProps) => {
 						className="sessionMenu__icon sessionMenu__icon--desktop"
 						aria-expanded={Boolean(flyoutOpen)}
 						aria-controls="flyout"
-						aria-label={translate('app.menu')}
+						aria-label={menuLabel}
 					>
 						<MenuVerticalIcon
 							title={translate('app.menu')}
-							aria-label={translate('app.menu')}
+							aria-hidden="true"
 						/>
+						{menuBadgeCount > 0 && (
+							<span
+								className="sessionMenu__teamUnread"
+								aria-hidden="true"
+								data-cy="session-menu-badge"
+							>
+								{menuBadgeCount > 99 ? '99+' : menuBadgeCount}
+							</span>
+						)}
 					</button>
 					<button
 						type="button"
@@ -585,12 +1270,21 @@ export const SessionMenu = (props: SessionMenuProps) => {
 						className="sessionMenu__icon sessionMenu__icon--mobile"
 						aria-expanded={Boolean(flyoutOpen)}
 						aria-controls="flyout"
-						aria-label={translate('app.menu')}
+						aria-label={menuLabel}
 					>
 						<MenuVerticalIcon
 							title={translate('app.menu')}
-							aria-label={translate('app.menu')}
+							aria-hidden="true"
 						/>
+						{menuBadgeCount > 0 && (
+							<span
+								className="sessionMenu__teamUnread"
+								aria-hidden="true"
+								data-cy="session-menu-badge"
+							>
+								{menuBadgeCount > 99 ? '99+' : menuBadgeCount}
+							</span>
+						)}
 					</button>
 
 					{/* Escape the header stacking context so the menu remains above its backdrop. */}
@@ -631,17 +1325,157 @@ export const SessionMenu = (props: SessionMenuProps) => {
 								)}
 							/>
 							<ChatMenuDropdownDivider />
-							{/* D8 (05.09.2026): with `callsInMenu` the call buttons
+							{/* Frank, 2 Dec 2026 (Variant A): one flat list in three named
+							    sections, no foldable groups. A section and its label show
+							    only while at least one of its rows renders; Datenschutz and
+							    Impressum are a quiet footer line below the card's rows. */}
+							{/* Frank, 2 Dec 2026: Supervision and the Teamberatung come first —
+							    a counsellor jumps in and out of them all day, above all on
+							    the phone. One section; on the phone the header's "+" opens the
+							    supervisor dialog (Frank, 2 Dec 2026: no second row here). */}
+							<ChatMenuDropdownLabelledSection
+								label={translate('sessionMenu.section.support')}
+								data-cy="session-menu-section-support"
+							>
+								{/* Frank, 2 Dec 2026 (Variant A): omit unavailable Supervision
+							    in this menu. See ADR-023 for action and info marks and FE#781
+							    for how unavailable actions are handled in the list menu. */}
+								{supervisionShown && (
+									<button
+										type="button"
+										className="sessionMenu__item chatMenuDropdown__item"
+										onClick={() => {
+											closeMenu();
+											toggleSupervision();
+										}}
+										aria-keyshortcuts={ariaKeysOf(
+											'supervision'
+										)}
+										data-cy="session-menu-supervision-panel"
+										// #2228: the hover hint names the channel
+										// as the feedback chat with the supervisor.
+										title={translate(
+											'supervision.panel.menuHint'
+										)}
+									>
+										<SessionMenuItemContent
+											icon={
+												<SupervisionIcon data-icon-id="ui-icon:supervision-nocirc:400" />
+											}
+											title={translate(
+												supervisionOpen
+													? 'supervision.panel.close'
+													: 'supervision.panel.title'
+											)}
+											shortcut={
+												supervisionPanel &&
+												supervisionPanel.unreadCount > 0
+													? supervisionPanel.unreadCount
+													: undefined
+											}
+											keys={keysOf('supervision')}
+										/>
+									</button>
+								)}
+
+								{props.onOpenTeamChat && (
+									<button
+										type="button"
+										className="sessionMenu__item chatMenuDropdown__item"
+										onClick={() => {
+											closeMenu();
+											toggleTeamChat();
+										}}
+										aria-label={
+											teamUnreadLabel || undefined
+										}
+										aria-keyshortcuts={ariaKeysOf(
+											'teamChat'
+										)}
+										data-cy="session-menu-team-chat"
+									>
+										<SessionMenuItemContent
+											icon={<TeamChatIcon />}
+											title={translate(
+												teamChatOpen
+													? 'sessionMenu.closeTeamChat'
+													: 'enquiry.teamDiscussion.open'
+											)}
+											shortcut={
+												teamUnreadCount > 0
+													? teamUnreadCount
+													: undefined
+											}
+											keys={keysOf('teamChat')}
+										/>
+									</button>
+								)}
+
+								{props.onSwitchTeamChatOn && (
+									<button
+										type="button"
+										className="sessionMenu__item chatMenuDropdown__item"
+										disabled={
+											props.teamChatToggling === 'on'
+										}
+										onClick={() => {
+											closeMenu();
+											props.onSwitchTeamChatOn?.();
+										}}
+										data-cy="session-menu-team-chat-on"
+										title={translate(
+											'teamDiscussion.switchOn.menuHint'
+										)}
+									>
+										<SessionMenuItemContent
+											icon={<TeamChatIcon />}
+											title={translate(
+												'teamDiscussion.switchOn.menu'
+											)}
+											disabled={
+												props.teamChatToggling === 'on'
+											}
+										/>
+									</button>
+								)}
+
+								{props.onSwitchTeamChatOff && (
+									<button
+										type="button"
+										className="sessionMenu__item chatMenuDropdown__item"
+										disabled={
+											props.teamChatToggling === 'off'
+										}
+										onClick={handleSwitchOffTeamChat}
+										data-cy="session-menu-team-chat-off"
+										title={translate(
+											'teamDiscussion.switchOff.menuHint'
+										)}
+									>
+										<SessionMenuItemContent
+											icon={<TeamChatIcon />}
+											title={translate(
+												'teamDiscussion.switchOff.menu'
+											)}
+											disabled={
+												props.teamChatToggling === 'off'
+											}
+										/>
+									</button>
+								)}
+							</ChatMenuDropdownLabelledSection>
+
+							<ChatMenuDropdownLabelledSection
+								label={translate(
+									'sessionMenu.section.withPerson'
+								)}
+								data-cy="session-menu-section-person"
+							>
+								{/* D8 (05.09.2026): with `callsInMenu` the call buttons
 							    are rows of this menu instead of header buttons —
 							    the organism's rows (icon · title), same handlers
 							    as the buttons, same feature gates. */}
-							{props.callsInMenu &&
-								sessionMenuOwnsCallControls(
-									activeSession.isGroup
-								) &&
-								!isLoadingTenantSettings &&
-								hasVideoCallFeatures() &&
-								!props.isSupervisor && (
+								{props.callsInMenu && callButtonsShown && (
 									<>
 										{/* Review v10: real controls — native buttons
 										    (role button, keyboard by default) inside the
@@ -650,15 +1484,22 @@ export const SessionMenu = (props: SessionMenuProps) => {
 										    role needs the organism's container to be a
 										    `role="menu"` — that is the organism-wide
 										    keyboard ticket, not this row. */}
-										{isVideoCallsEnabled && (
+										{videoButtonShown && (
 											<button
 												type="button"
-												className="sessionMenu__item chatMenuDropdown__item"
+												className={`sessionMenu__item chatMenuDropdown__item${
+													offeredCall === 'video'
+														? ' sessionMenu__callOffer'
+														: ''
+												}`}
 												onClick={() => {
 													closeMenu();
-													handleStartVideoCall(true);
+													handleCallButton(true);
 												}}
-												data-cy="session-menu-start-video-call"
+												aria-keyshortcuts={ariaKeysOf(
+													'videoCall'
+												)}
+												data-cy={CALL_MENU_ROW.video}
 											>
 												<SessionMenuItemContent
 													icon={
@@ -667,18 +1508,26 @@ export const SessionMenu = (props: SessionMenuProps) => {
 													title={translate(
 														'videoCall.button.startVideoCall'
 													)}
+													keys={keysOf('videoCall')}
 												/>
 											</button>
 										)}
-										{isAudioCallsEnabled && (
+										{audioButtonShown && (
 											<button
 												type="button"
-												className="sessionMenu__item chatMenuDropdown__item"
+												className={`sessionMenu__item chatMenuDropdown__item${
+													offeredCall === 'audio'
+														? ' sessionMenu__callOffer'
+														: ''
+												}`}
 												onClick={() => {
 													closeMenu();
-													handleStartVideoCall(false);
+													handleCallButton(false);
 												}}
-												data-cy="session-menu-start-call"
+												aria-keyshortcuts={ariaKeysOf(
+													'audioCall'
+												)}
+												data-cy={CALL_MENU_ROW.audio}
 											>
 												<SessionMenuItemContent
 													icon={
@@ -687,94 +1536,314 @@ export const SessionMenu = (props: SessionMenuProps) => {
 													title={translate(
 														'videoCall.button.startCall'
 													)}
+													keys={keysOf('audioCall')}
 												/>
 											</button>
 										)}
 									</>
 								)}
 
-							{props.isAskerInfoAvailable && (
-								<Link
-									className="sessionMenu__item chatMenuDropdown__item"
-									to={userProfileLink}
-								>
-									<SessionMenuItemContent
-										icon={
-											<ProfileIcon data-icon-id="sidebar-icon:profil:outline" />
-										}
-										title={translate(
-											'chatFlyout.askerProfil'
+								{props.onCreateAppointment && (
+									<button
+										type="button"
+										className="sessionMenu__item chatMenuDropdown__item"
+										onClick={() => {
+											closeMenu();
+											props.onCreateAppointment?.();
+										}}
+										aria-keyshortcuts={ariaKeysOf(
+											'appointment'
 										)}
-										shortcut="⇧P"
-									/>
-								</Link>
-							)}
+										data-cy="session-menu-create-appointment"
+									>
+										<SessionMenuItemContent
+											icon={
+												<CreateAppointmentIcon data-icon-id="ui-icon:calendar-plus:base" />
+											}
+											title={translate(
+												'sessionList.timeline.appointment.create'
+											)}
+											keys={keysOf('appointment')}
+										/>
+									</button>
+								)}
 
-							<div
-								role="button"
-								tabIndex={0}
-								onKeyDown={(event) => {
-									if (
-										event.key === 'Enter' ||
-										event.key === ' '
-									) {
-										event.preventDefault();
-										event.currentTarget.click();
-									}
-								}}
-								className="sessionMenu__item chatMenuDropdown__item"
-								onClick={() => {
-									closeMenu();
-									setNotifConfigOpen(true);
-								}}
-								data-cy="session-menu-notification-config"
+								{props.isAskerInfoAvailable && (
+									<Link
+										className="sessionMenu__item chatMenuDropdown__item"
+										to={userProfileLink}
+										aria-keyshortcuts={ariaKeysOf(
+											'askerProfile'
+										)}
+									>
+										<SessionMenuItemContent
+											icon={
+												<ProfileIcon data-icon-id="sidebar-icon:profil:outline" />
+											}
+											title={translate(
+												'chatFlyout.askerProfil'
+											)}
+											keys={keysOf('askerProfile')}
+										/>
+									</Link>
+								)}
+
+								{props.addonActionsInMenu && (
+									<AddonSessionMenuItems
+										slot="consultant.session"
+										onSelect={closeMenu}
+									/>
+								)}
+
+								{!activeSession.isGroup && (
+									<AddonSessionMenuItems
+										onSelect={closeMenu}
+									/>
+								)}
+
+								{keepAccount.available && (
+									<button
+										type="button"
+										className="sessionMenu__item chatMenuDropdown__item"
+										onClick={() => {
+											closeMenu();
+											keepAccount.openDialog();
+										}}
+										data-cy="session-menu-keep-account"
+									>
+										<SessionMenuItemContent
+											icon={
+												<KeepAccountIcon data-icon-id="ui-icon:add-shield:base" />
+											}
+											title={translate(
+												'guestAccountMode.keep.action'
+											)}
+										/>
+									</button>
+								)}
+
+								{props.onSendNewLink && (
+									<button
+										type="button"
+										className="sessionMenu__item chatMenuDropdown__item"
+										onClick={() => {
+											closeMenu();
+											props.onSendNewLink?.();
+										}}
+										data-cy="session-menu-send-new-link"
+									>
+										<SessionMenuItemContent
+											icon={
+												<SendNewLinkIcon data-icon-id="ui-icon:url:base" />
+											}
+											title={translate(
+												'directInvitation.conversation.sendNewLink'
+											)}
+										/>
+									</button>
+								)}
+
+								{props.showMobileEndAnonymousChatAction && (
+									<button
+										type="button"
+										className={`sessionMenu__item chatMenuDropdown__item ${
+											props.mobileEndAnonymousChatDisabled
+												? 'sessionMenu__item--disabled chatMenuDropdown__item--disabled'
+												: ''
+										}`}
+										disabled={
+											props.mobileEndAnonymousChatDisabled
+										}
+										onClick={() => {
+											if (
+												props.mobileEndAnonymousChatDisabled
+											) {
+												return;
+											}
+											closeMenu();
+											props.onMobileEndAnonymousChatAction?.();
+										}}
+										data-cy="session-menu-end-anonymous-chat"
+									>
+										<SessionMenuItemContent
+											icon={<StopGroupChatIcon />}
+											title={translate(
+												anonymousEndChatLabelKey({
+													asCounsellor:
+														!!props.endAnonymousChatAsCounsellor
+												})
+											)}
+											disabled={
+												props.mobileEndAnonymousChatDisabled
+											}
+										/>
+									</button>
+								)}
+
+								{showDeleteChatRow && (
+									<button
+										type="button"
+										className="sessionMenu__item chatMenuDropdown__item"
+										onClick={() => {
+											closeMenu();
+											setDeleteChatId(
+												activeSessionId ?? null
+											);
+										}}
+										data-cy="session-menu-delete-chat"
+									>
+										<SessionMenuItemContent
+											icon={<DeleteChatIcon />}
+											title={translate(
+												'sessionDeletion.deleteChat.menu'
+											)}
+										/>
+									</button>
+								)}
+
+								{activeSession.isGroup && (
+									<SessionMenuFlyoutGroup
+										editGroupChatSettingsLink={
+											editGroupChatSettingsLink
+										}
+										groupChatInfoLink={groupChatInfoLink}
+										onOpenInfo={handleOpenGroupChatInfo}
+										handleLeaveGroupChat={
+											handleLeaveGroupChat
+										}
+										handleStopGroupChat={
+											handleStopGroupChat
+										}
+										bannedUsers={props.bannedUsers}
+										isJoinGroupChatView={
+											props.isJoinGroupChatView
+										}
+									/>
+								)}
+							</ChatMenuDropdownLabelledSection>
+
+							<ChatMenuDropdownLabelledSection
+								label={translate(
+									'sessionMenu.section.colleagues'
+								)}
+								data-cy="session-menu-section-colleagues"
 							>
-								<SessionMenuItemContent
-									icon={
-										<NotificationSettingsIcon data-icon-id="ui-icon:notification-settings:base" />
-									}
-									title={translate(
-										'profile.notifications.config.title'
+								{/* Frank, 2 Dec 2026 (Variant A): "Rat einholen" is hidden, not
+							    greyed out, until the advice-request backend exists. */}
+								{showRequestAdvice &&
+									ADVICE_REQUEST_ENABLED && (
+										<button
+											type="button"
+											className="sessionMenu__item chatMenuDropdown__item"
+											onClick={closeMenu}
+											data-cy="session-menu-request-advice"
+										>
+											<SessionMenuItemContent
+												icon={
+													<AdviceRequestIcon data-icon-id="ui-icon:persons-two:base" />
+												}
+												title={translate(
+													'sessionMenu.requestAdvice'
+												)}
+											/>
+										</button>
 									)}
-								/>
-							</div>
 
-							{supervisionPanel?.visible && (
-								<button
-									type="button"
-									className={`sessionMenu__item chatMenuDropdown__item ${
-										!supervisionPanel.available
-											? 'sessionMenu__item--disabled chatMenuDropdown__item--disabled'
-											: ''
-									}`}
-									onClick={() => {
-										if (!supervisionPanel.available) {
-											return;
+								{showRecommendFurtherCounselling && (
+									<div
+										className="sessionMenu__item chatMenuDropdown__item"
+										onClick={
+											handleRecommendFurtherCounselling
 										}
-										closeMenu();
-										supervisionPanel.expand();
-									}}
-									disabled={!supervisionPanel.available}
-									data-cy="session-menu-supervision-panel"
-								>
-									<SessionMenuItemContent
-										icon={
-											<SupervisionIcon data-icon-id="ui-icon:supervision-nocirc:400" />
-										}
-										title={translate(
-											'supervision.panel.title'
-										)}
-										disabled={!supervisionPanel.available}
-										shortcut={
-											supervisionPanel.unreadCount > 0
-												? supervisionPanel.unreadCount
-												: undefined
-										}
-									/>
-								</button>
-							)}
+										role="button"
+										tabIndex={0}
+										onKeyDown={(event) => {
+											if (
+												event.key === 'Enter' ||
+												event.key === ' '
+											) {
+												event.preventDefault();
+												event.currentTarget.click();
+											}
+										}}
+										data-cy="session-menu-recommend-further-counselling"
+									>
+										<SessionMenuItemContent
+											icon={<RecommendIcon />}
+											title={translate(
+												'furtherCounselling.menu.recommend'
+											)}
+										/>
+									</div>
+								)}
 
-							{props.showMobileSupervisionAction && (
+								{showCaseHandover && (
+									<div
+										className="sessionMenu__item chatMenuDropdown__item"
+										onClick={handleCaseHandover}
+										role="button"
+										tabIndex={0}
+										onKeyDown={(event) => {
+											if (
+												event.key === 'Enter' ||
+												event.key === ' '
+											) {
+												event.preventDefault();
+												event.currentTarget.click();
+											}
+										}}
+										data-cy="session-menu-case-handover"
+									>
+										<SessionMenuItemContent
+											icon={
+												<HandoverIcon
+													aria-hidden="true"
+													focusable="false"
+												/>
+											}
+											title={translate(
+												'caseHandover.offer.open'
+											)}
+										/>
+									</div>
+								)}
+
+								{showEndTopicDuplicate && (
+									<div
+										className="sessionMenu__item chatMenuDropdown__item"
+										onClick={handleEndTopicDuplicate}
+										role="button"
+										tabIndex={0}
+										onKeyDown={(event) => {
+											if (
+												event.key === 'Enter' ||
+												event.key === ' '
+											) {
+												event.preventDefault();
+												event.currentTarget.click();
+											}
+										}}
+										data-cy="session-menu-end-topic-duplicate"
+									>
+										<SessionMenuItemContent
+											icon={<EndDuplicateIcon />}
+											title={translate(
+												'furtherCounselling.menu.endDuplicate'
+											)}
+											description={translate(
+												'furtherCounselling.menu.endDuplicateDescription'
+											)}
+										/>
+									</div>
+								)}
+							</ChatMenuDropdownLabelledSection>
+
+							<ChatMenuDropdownLabelledSection
+								label={translate(
+									'sessionMenu.section.thisChat'
+								)}
+								data-cy="session-menu-section-chat"
+							>
 								<div
 									role="button"
 									tabIndex={0}
@@ -787,130 +1856,40 @@ export const SessionMenu = (props: SessionMenuProps) => {
 											event.currentTarget.click();
 										}
 									}}
-									className="sessionMenu__item chatMenuDropdown__item sessionMenu__item--mobile"
+									className="sessionMenu__item chatMenuDropdown__item"
 									onClick={() => {
 										closeMenu();
-										props.onMobileSupervisionAction?.();
+										setNotifConfigOpen(true);
 									}}
-								>
-									<SessionMenuItemContent
-										icon={<GroupChatInfoIcon />}
-										title={translate(
-											'sessionHeader.supervisor.modal.title'
-										)}
-										shortcut="⇧S"
-									/>
-								</div>
-							)}
-
-							{props.showMobileEndAnonymousChatAction && (
-								<button
-									type="button"
-									className={`sessionMenu__item chatMenuDropdown__item ${
-										props.mobileEndAnonymousChatDisabled
-											? 'sessionMenu__item--disabled chatMenuDropdown__item--disabled'
-											: ''
-									}`}
-									disabled={
-										props.mobileEndAnonymousChatDisabled
-									}
-									onClick={() => {
-										if (
-											props.mobileEndAnonymousChatDisabled
-										) {
-											return;
-										}
-										closeMenu();
-										props.onMobileEndAnonymousChatAction?.();
-									}}
-									data-cy="session-menu-end-anonymous-chat"
-								>
-									<SessionMenuItemContent
-										icon={<StopGroupChatIcon />}
-										title={translate(
-											'sessionHeader.anonymous.endChat.label'
-										)}
-										disabled={
-											props.mobileEndAnonymousChatDisabled
-										}
-										shortcut="⇧E"
-									/>
-								</button>
-							)}
-
-							{props.showMobileDeleteAnonymousAccountAction && (
-								<button
-									type="button"
-									className={`sessionMenu__item chatMenuDropdown__item ${
-										props.mobileDeleteAnonymousAccountDisabled
-											? 'sessionMenu__item--disabled chatMenuDropdown__item--disabled'
-											: ''
-									}`}
-									disabled={
-										props.mobileDeleteAnonymousAccountDisabled
-									}
-									onClick={() => {
-										if (
-											props.mobileDeleteAnonymousAccountDisabled
-										) {
-											return;
-										}
-										closeMenu();
-										props.onMobileDeleteAnonymousAccountAction?.();
-									}}
-								>
-									<SessionMenuItemContent
-										icon={<TrashIcon />}
-										title={translate(
-											'sessionHeader.anonymous.deleteAccount.label'
-										)}
-										disabled={
-											props.mobileDeleteAnonymousAccountDisabled
-										}
-										shortcut="Shift+D"
-									/>
-								</button>
-							)}
-
-							{showRequestAdvice && (
-								<div
-									className={`sessionMenu__item chatMenuDropdown__item ${
-										!ADVICE_REQUEST_ENABLED
-											? 'sessionMenu__item--disabled chatMenuDropdown__item--disabled'
-											: ''
-									}`}
-									onClick={() => {
-										if (!ADVICE_REQUEST_ENABLED) {
-											return;
-										}
-										closeMenu();
-									}}
-									data-cy="session-menu-request-advice"
+									data-cy="session-menu-notification-config"
 								>
 									<SessionMenuItemContent
 										icon={
-											<AdviceRequestIcon data-icon-id="ui-icon:persons-two:base" />
+											<NotificationSettingsIcon data-icon-id="ui-icon:notification-settings:base" />
 										}
 										title={translate(
-											'sessionMenu.requestAdvice'
+											'profile.notifications.config.title'
 										)}
-										disabled={!ADVICE_REQUEST_ENABLED}
 									/>
 								</div>
-							)}
 
-							{!hasUserAuthority(
-								AUTHORITIES.ASKER_DEFAULT,
-								userData
-							) &&
-								type !== SESSION_LIST_TYPES.ENQUIRY &&
-								activeSession.isSession &&
-								!props.isSupervisor && (
+								{props.contactSheet && (
+									<ContactSheetRequest
+										key={props.contactSheet.sessionId}
+										{...props.contactSheet}
+										state={contactSheetState}
+									/>
+								)}
+
+								{showArchiveRow && (
 									<>
 										{sessionListTab !==
 										SESSION_LIST_TAB_ARCHIVE ? (
 											<div
 												onClick={handleArchiveSession}
+												aria-keyshortcuts={ariaKeysOf(
+													'archive'
+												)}
 												role="button"
 												tabIndex={0}
 												onKeyDown={(event) => {
@@ -931,14 +1910,15 @@ export const SessionMenu = (props: SessionMenuProps) => {
 													title={translate(
 														'chatFlyout.archive'
 													)}
-													description={translate(
-														'chatFlyout.archiveDescription'
-													)}
+													keys={keysOf('archive')}
 												/>
 											</div>
 										) : (
 											<div
 												onClick={handleDearchiveSession}
+												aria-keyshortcuts={ariaKeysOf(
+													'archive'
+												)}
 												role="button"
 												tabIndex={0}
 												onKeyDown={(event) => {
@@ -959,93 +1939,29 @@ export const SessionMenu = (props: SessionMenuProps) => {
 													title={translate(
 														'chatFlyout.dearchive'
 													)}
-													description={translate(
-														'chatFlyout.dearchiveDescription'
-													)}
+													keys={keysOf('archive')}
 												/>
 											</div>
 										)}
 									</>
 								)}
+							</ChatMenuDropdownLabelledSection>
 
-							{hasUserAuthority(
-								AUTHORITIES.CONSULTANT_DEFAULT,
-								userData
-							) &&
-								type !== SESSION_LIST_TYPES.ENQUIRY &&
-								activeSession.isSession &&
-								!props.isSupervisor && (
-									<DeleteSession
-										chatId={activeSession.item.id}
-										onSuccess={onSuccessDeleteSession}
-									>
-										{(onClick) => (
-											<div
-												onClick={() => {
-													closeMenu();
-													menuTriggerRef.current?.focus();
-													onClick();
-												}}
-												role="button"
-												tabIndex={0}
-												onKeyDown={(event) => {
-													if (
-														event.key === 'Enter' ||
-														event.key === ' '
-													) {
-														event.preventDefault();
-														event.currentTarget.click();
-													}
-												}}
-												className="sessionMenu__item chatMenuDropdown__item"
-											>
-												<SessionMenuItemContent
-													icon={
-														<TrashIcon data-icon-id="ui-icon:trash:base" />
-													}
-													title={translate(
-														'chatFlyout.remove'
-													)}
-													description={translate(
-														'chatFlyout.removeDescription'
-													)}
-												/>
-											</div>
-										)}
-									</DeleteSession>
-								)}
-
-							{activeSession.isGroup && (
-								<SessionMenuFlyoutGroup
-									editGroupChatSettingsLink={
-										editGroupChatSettingsLink
-									}
-									groupChatInfoLink={groupChatInfoLink}
-									onOpenInfo={handleOpenGroupChatInfo}
-									handleLeaveGroupChat={handleLeaveGroupChat}
-									handleStopGroupChat={handleStopGroupChat}
-									bannedUsers={props.bannedUsers}
-									isJoinGroupChatView={
-										props.isJoinGroupChatView
-									}
-								/>
-							)}
-
-							<div className="legalInformationLinks--menu">
-								<LegalLinks
-									legalLinks={legalLinks}
-									params={{ aid: menuAgency?.id }}
+							{legalLinks.length > 0 && (
+								<ChatMenuDropdownFooter
+									label={translate('sessionMenu.legalFooter')}
+									className="legalInformationLinks--menu"
+									data-cy="session-menu-legal-footer"
 								>
-									{(label, url, rawLabel) => {
-										const kind = getLegalLinkKind(
-											label,
-											url,
-											rawLabel
-										);
-										return (
-											<button
-												type="button"
-												className="sessionMenu__item chatMenuDropdown__item"
+									<LegalLinks
+										legalLinks={legalLinks}
+										params={{ aid: menuAgency?.id }}
+										delimiter={
+											<ChatMenuDropdownFooterSeparator />
+										}
+									>
+										{(label, url, rawLabel) => (
+											<ChatMenuDropdownFooterLink
 												onClick={() => {
 													closeMenu();
 													setLegalModal({
@@ -1054,28 +1970,23 @@ export const SessionMenu = (props: SessionMenuProps) => {
 													});
 												}}
 											>
-												<SessionMenuItemContent
-													icon={
-														<LegalLinkMenuIcon
-															title={label}
-															url={url}
-															rawLabel={rawLabel}
-														/>
-													}
-													title={label}
-													description={
-														kind === 'privacy'
-															? translate(
-																	'chatFlyout.privacyPolicyDescription'
-																)
-															: undefined
-													}
-												/>
-											</button>
-										);
-									}}
-								</LegalLinks>
-							</div>
+												{getLegalLinkKind(
+													label,
+													url,
+													rawLabel
+												) === 'privacy'
+													? translate(
+															'chatFlyout.dataProtection'
+														)
+													: label}
+											</ChatMenuDropdownFooterLink>
+										)}
+									</LegalLinks>
+								</ChatMenuDropdownFooter>
+							)}
+
+							{/* No delete: it removed the chat for the advice seeker too
+							    (ORISO-Admin#1518). Counsellors archive instead. */}
 						</ChatMenuDropdown>,
 						document.body
 					)}
@@ -1086,6 +1997,11 @@ export const SessionMenu = (props: SessionMenuProps) => {
 					title={legalModal.title}
 					url={legalModal.url}
 					onClose={() => setLegalModal(null)}
+					/* ORISO-Admin#1490: the advice centre's published text, not
+					   the Träger template; tenant text when no department is known. */
+					{...(legalDepartment
+						? { scope: 'agency' as const, ...legalDepartment }
+						: {})}
 				/>
 			)}
 			{overlayActive && (
@@ -1094,6 +2010,55 @@ export const SessionMenu = (props: SessionMenuProps) => {
 					handleOverlay={handleOverlayAction}
 				/>
 			)}
+			{showRecommendFurtherCounselling && (
+				<output className="sr-only">
+					{recommendationStatus === 'announced' &&
+						translate(
+							'furtherCounselling.recommend.sentAnnouncement'
+						)}
+				</output>
+			)}
+			{recommendDialogOpen && (
+				<RecommendFurtherCounsellingDialog
+					open
+					sessionId={activeSession.item.id}
+					currentTopicId={
+						// SAFETY: only group chats carry a plain string, whose `id` is undefined.
+						(
+							activeSession.item.topic as
+								| TopicSessionInterface
+								| undefined
+						)?.id ?? activeSession.item.mainTopicId
+					}
+					onClose={() => setRecommendDialogOpen(false)}
+					onSent={() => {
+						setRecommendationStatus('sent');
+						setRecommendDialogOpen(false);
+					}}
+				/>
+			)}
+			{showCaseHandover && (
+				<CaseHandoverOffer
+					handover={caseHandover}
+					presentation="dialog"
+				/>
+			)}
+			{keepAccount.dialog}
+			<RestoreRefusedDialog
+				reason={restoreRefusal}
+				onClose={() => setRestoreRefusal(null)}
+			/>
+			<DeleteChatDialog
+				open={deleteChatId !== null && deleteChatId === activeSessionId}
+				windowMs={
+					activeSession.item?.conversationType === 'SELF_HELP'
+						? deletionWindows.groupChat
+						: deletionWindows.session
+				}
+				busy={chatDeletion !== null}
+				onConfirm={handleDeleteChat}
+				onCancel={() => setDeleteChatId(null)}
+			/>
 			<NotificationConfigDialog
 				open={notifConfigOpen}
 				config={notifSettings.notificationConfig}
@@ -1103,6 +2068,7 @@ export const SessionMenu = (props: SessionMenuProps) => {
 				}}
 				onClose={() => setNotifConfigOpen(false)}
 				showEmailLink={hasEmailSettings}
+				role={notificationRole}
 			/>
 		</div>
 	);
@@ -1135,13 +2101,18 @@ const SessionMenuFlyoutGroup = ({
 	// the waiting room and the join view show this menu on phones too (#1499).
 	const isRunning =
 		Boolean(activeSession.item.active) && !isJoinGroupChatView;
+	// A sole moderator must not orphan the group; askers may always leave (#1923).
+	const isCounsellor = hasUserAuthority(
+		AUTHORITIES.CONSULTANT_DEFAULT,
+		userData
+	);
 
 	return (
 		<>
 			{isRunning &&
 				activeSession.item.subscribed &&
 				!bannedUsers?.includes(userData.userName) &&
-				moderators.length > 1 && (
+				(!isCounsellor || moderators.length > 1) && (
 					<div
 						onClick={handleLeaveGroupChat}
 						role="button"
@@ -1196,8 +2167,8 @@ const SessionMenuFlyoutGroup = ({
 						/>
 					</div>
 				)}
-			{isGroupChatOwner(activeSession, userData) &&
-				!activeSession.item.active && (
+			{editGroupChatSettingsLink &&
+				canEditGroupChatSettings(activeSession, userData) && (
 					<Link
 						to={editGroupChatSettingsLink}
 						state={{

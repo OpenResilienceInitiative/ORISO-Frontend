@@ -1,4 +1,4 @@
-// @vitest-environment jsdom
+// @vitest-environment oriso-jsdom
 import { describe, expect, it } from 'vite-plus/test';
 import { getPlatform, getPrimaryModifier } from './platform';
 import { normalizeBinding } from './binding';
@@ -8,12 +8,13 @@ import { deriveNewlineBinding } from './deriveNewline';
 import { resolveComposerShortcutAction } from './resolveComposerShortcut';
 import { resolveMatchedAction } from './resolveAction';
 import { validateShortcutPreferences } from './conflicts';
-import { isCategoryExpanded, toggleExclusiveAccordion } from './accordion';
+import { toggleExclusiveAccordion } from './accordion';
 import { dispatchComposerAction } from '../hooks/useChatComposerShortcuts';
 import {
 	SEND_BINDING_ALT_ENTER,
 	SEND_BINDING_ENTER,
-	SEND_BINDING_PRIMARY_ENTER
+	SEND_BINDING_PRIMARY_ENTER,
+	SEND_BINDING_SHIFT_ENTER
 } from '../constants/sendOptions';
 import type { KeyboardShortcutPreferencesV1, Platform } from '../types';
 
@@ -260,6 +261,62 @@ describe('resolveComposerShortcutAction', () => {
 		).toBe('newline');
 	});
 
+	it('Shift+Enter breaks the line where Enter makes a new line too (#2865)', () => {
+		for (const send of [
+			SEND_BINDING_ALT_ENTER,
+			SEND_BINDING_PRIMARY_ENTER
+		]) {
+			expect(
+				resolveComposerShortcutAction(
+					evt({ key: 'Enter', shiftKey: true }),
+					prefs(send),
+					'windows'
+				)
+			).toBe('newline');
+		}
+	});
+
+	it('Shift+Enter still sends where the person chose it as the send key (#2865)', () => {
+		expect(
+			resolveComposerShortcutAction(
+				evt({ key: 'Enter', shiftKey: true }),
+				prefs(SEND_BINDING_SHIFT_ENTER),
+				'windows'
+			)
+		).toBe('send');
+	});
+
+	it('Shift+Enter breaks the line when no send key is set (#2865)', () => {
+		const p: KeyboardShortcutPreferencesV1 = {
+			version: 1,
+			bindings: { 'chat.sendMessage': null }
+		};
+		expect(
+			resolveComposerShortcutAction(
+				evt({ key: 'Enter', shiftKey: true }),
+				p,
+				'windows'
+			)
+		).toBe('newline');
+	});
+
+	it('Shift+Enter stays a new line where the person chose it for that', () => {
+		const p: KeyboardShortcutPreferencesV1 = {
+			version: 1,
+			bindings: {
+				'chat.sendMessage': SEND_BINDING_ALT_ENTER,
+				'chat.insertNewLine': { key: 'Enter', shift: true }
+			}
+		};
+		expect(
+			resolveComposerShortcutAction(
+				evt({ key: 'Enter', shiftKey: true }),
+				p,
+				'linux'
+			)
+		).toBe('newline');
+	});
+
 	it('ignores disabled, sending, suggestions, IME', () => {
 		const p = prefs(SEND_BINDING_ENTER);
 		expect(
@@ -347,8 +404,6 @@ describe('accordion helpers', () => {
 			'attachments'
 		);
 		expect(toggleExclusiveAccordion('messaging', 'messaging')).toBeNull();
-		expect(isCategoryExpanded('messaging', 'messaging')).toBe(true);
-		expect(isCategoryExpanded(null, 'messaging')).toBe(false);
 	});
 });
 

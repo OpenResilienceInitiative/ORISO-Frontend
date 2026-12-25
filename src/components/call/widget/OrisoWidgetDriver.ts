@@ -32,6 +32,7 @@ import {
 	Capability,
 	type IOpenIDCredentials,
 	type IOpenIDUpdate,
+	type IWidgetApiErrorResponseDataDetails,
 	IRoomEvent,
 	ISendDelayedEventDetails,
 	ISendEventDetails,
@@ -41,7 +42,14 @@ import {
 	UpdateDelayedEventAction,
 	WidgetDriver
 } from 'matrix-widget-api';
-import { EventTimeline, MatrixClient, MatrixEvent } from 'matrix-js-sdk';
+import {
+	EventTimeline,
+	MatrixClient,
+	MatrixError,
+	MatrixEvent
+} from 'matrix-js-sdk';
+import type { SendToDeviceContentMap } from 'matrix-js-sdk/lib/client';
+import type { ToDeviceBatch } from 'matrix-js-sdk/lib/models/ToDeviceMessage';
 
 import {
 	ALLOWED_RECEIVE_ROOM_EVENT_TYPES,
@@ -81,7 +89,7 @@ const isValidOpenIDToken = (token: unknown): token is IOpenIDCredentials => {
 
 export class OrisoWidgetDriver extends WidgetDriver {
 	public constructor(
-		private readonly client: MatrixClient,
+		private client: MatrixClient,
 		/**
 		 * The call room. The driver is bound to a single room on purpose: a call
 		 * widget has no business reading any other conversation, so every request
@@ -90,6 +98,42 @@ export class OrisoWidgetDriver extends WidgetDriver {
 		private readonly roomId: string
 	) {
 		super();
+	}
+
+	/**
+	 * Hand the driver the client a token refresh put in place.
+	 *
+	 * The widget negotiated its capabilities with this channel once, after it
+	 * loaded, and never does again for a document that is already running. So
+	 * a running call keeps its channel and the channel keeps its driver; only
+	 * the client underneath is replaced. Refused for another account or
+	 * device: the call's MatrixRTC membership names this one.
+	 */
+	public setClient(client: MatrixClient): boolean {
+		if (client === this.client) return true;
+		if (
+			client.getUserId() !== this.client.getUserId() ||
+			client.getDeviceId() !== this.client.getDeviceId()
+		) {
+			return false;
+		}
+		this.client = client;
+		return true;
+	}
+
+	/**
+	 * Hands a Matrix error on with its type. Without it the widget reads only
+	 * "Error updating delayed event" and takes a 404 (the server already sent
+	 * our leave) or a 429 for a network error: it retries ten times in about a
+	 * second, then ends the call with "Connection lost". With the type it
+	 * schedules a new delayed event, or waits as long as the server asks.
+	 */
+	public processError(
+		error: Error
+	): IWidgetApiErrorResponseDataDetails | undefined {
+		return error instanceof MatrixError
+			? { matrix_api_error: error.asWidgetApiErrorData() }
+			: undefined;
 	}
 
 	private assertRoom(roomId?: string | null): string {
@@ -305,7 +349,7 @@ export class OrisoWidgetDriver extends WidgetDriver {
 			);
 		}
 
-		// `encryptAndSendToDevice` takes one payload for a set of devices, so
+		// `encryptToDeviceMessages` takes one payload for a set of devices, so
 		// group the map by payload identity rather than sending per device.
 		const byPayload = new Map<
 			string,
@@ -327,14 +371,48 @@ export class OrisoWidgetDriver extends WidgetDriver {
 		});
 
 		await Promise.all(
-			Array.from(byPayload.values()).map(({ devices, payload }) =>
-				this.client.encryptAndSendToDevice(
+			Array.from(byPayload.values()).map(async ({ devices, payload }) => {
+				const batch = await crypto.encryptToDeviceMessages(
 					eventType,
 					devices,
 					payload as any
-				)
-			)
+				);
+				await this.deliverNow(batch);
+			})
 		);
+	}
+
+	/**
+	 * Puts an already encrypted batch on the wire immediately.
+	 *
+	 * `MatrixClient.encryptAndSendToDevice` is deliberately not used for media
+	 * keys: it appends to the client-wide to-device queue, which sends one batch
+	 * per HTTP request in strict order. The room-history key request puts one
+	 * batch per peer device into that queue — hundreds on an account with many
+	 * devices — and a call key behind them reached the peer 30-60 s late, so
+	 * the peer's video stayed black (FE#1828). A call key is time-critical, so
+	 * it skips the line. If the direct send fails it is handed to the queue,
+	 * which retries with backoff, so a flaky connection loses nothing.
+	 */
+	private async deliverNow(batch: ToDeviceBatch): Promise<void> {
+		if (batch.batch.length === 0) return;
+
+		const contentMap: SendToDeviceContentMap = new Map();
+		batch.batch.forEach(({ userId, deviceId, payload }) => {
+			const byDevice = contentMap.get(userId) ?? new Map();
+			byDevice.set(deviceId, payload);
+			contentMap.set(userId, byDevice);
+		});
+
+		try {
+			await this.client.sendToDevice(batch.eventType, contentMap);
+		} catch (error) {
+			console.warn(
+				'[call] direct to-device send failed, queueing for retry:',
+				error
+			);
+			await this.client.queueToDevice(batch);
+		}
 	}
 
 	public async readRoomEvents(

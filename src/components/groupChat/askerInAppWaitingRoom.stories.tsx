@@ -1,6 +1,6 @@
 import * as React from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { expect, userEvent, waitFor } from 'storybook/test';
+import { expect, userEvent, waitFor, within } from 'storybook/test';
 import { JoinGroupChatView } from './JoinGroupChatView';
 import {
 	buildGroupStageListItem,
@@ -19,6 +19,7 @@ import {
 	TProvidedLegalLink
 } from '../../globalState/provider/LegalLinksProvider';
 import { expectWaitingRoomLayout } from '../app/registrationLoader/waitingRoomLayoutContract';
+import { useGroupChatInfoFixture } from './groupChatInfoStoryFixture';
 
 /**
  * #1219 — the self-help group's waiting room as an advice seeker sees it in
@@ -78,6 +79,7 @@ const Stage = ({
 	variant: Variant;
 }) => {
 	const listItem = React.useMemo(() => buildItem(variant), [variant]);
+	useGroupChatInfoFixture(listItem.chat as GroupChatItemInterface);
 	return (
 		<GroupChatStage
 			listItem={listItem}
@@ -113,7 +115,7 @@ const meta = {
 		docs: {
 			description: {
 				component:
-					'#1219 — the self-help group before it starts, as an advice seeker sees it in the app: the same `GroupWaitingRoom` as behind the group link, embedded in the white chat card. "Beitreten" stays visible and locked until the moderator opens the room.'
+					'#1219 — the self-help group before it starts, as an advice seeker sees it in the app: the same `GroupWaitingRoom` as behind the group link, embedded in the white chat card. Since #2812 "Beitreten" is open before the start: pressing it signs the person up, and they enter by themselves once the moderator starts the group.'
 			}
 		}
 	}
@@ -130,7 +132,7 @@ export const Future1440: Story = {
 		await expectCardRoom(canvasElement);
 		await waitFor(() => expect(joinButton(canvasElement)).not.toBeNull());
 		await expect(joinButton(canvasElement)).toHaveTextContent('Beitreten');
-		await expect(joinButton(canvasElement)).toBeDisabled();
+		await expect(joinButton(canvasElement)).toBeEnabled();
 		await expect(
 			canvasElement.querySelector('[data-testid="group-entry-calendar"]')
 		).not.toBeNull();
@@ -143,7 +145,7 @@ export const Future390: Story = {
 	render: () => <Stage layout="mobile" variant="future" />,
 	play: async ({ canvasElement }) => {
 		await expectCardRoom(canvasElement);
-		await expect(joinButton(canvasElement)).toBeDisabled();
+		await expect(joinButton(canvasElement)).toBeEnabled();
 	}
 };
 
@@ -153,7 +155,7 @@ export const NoTime1440: Story = {
 	render: () => <Stage layout="desktop" variant="noTime" />,
 	play: async ({ canvasElement }) => {
 		await expectCardRoom(canvasElement);
-		await expect(joinButton(canvasElement)).toBeDisabled();
+		await expect(joinButton(canvasElement)).toBeEnabled();
 	}
 };
 
@@ -164,6 +166,17 @@ export const Open1440: Story = {
 	play: async ({ canvasElement }) => {
 		await expectCardRoom(canvasElement);
 		await waitFor(() => expect(joinButton(canvasElement)).toBeEnabled());
+		/* #1787, Frank 2026-10-19: a running group says so — calm, grey,
+		   never the red overdue clock. */
+		await expect(
+			within(canvasElement).getByText(/Die Gruppe hat .*begonnen\./)
+		).toBeVisible();
+		await expect(
+			canvasElement.querySelector('[data-cy="group-running"]')
+		).toHaveTextContent('Läuft gerade');
+		await expect(
+			within(canvasElement).queryByText('Die Gruppe beginnt gleich.')
+		).toBeNull();
 	}
 };
 

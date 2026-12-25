@@ -13,7 +13,7 @@ export const budibaseLogout = (signal?: AbortSignal) => {
 			credentials: 'include',
 			signal
 		}).catch((error) => {
-			/* console.error(error); */
+			// Not reported: the failure is ignored here.
 		})
 	);
 };

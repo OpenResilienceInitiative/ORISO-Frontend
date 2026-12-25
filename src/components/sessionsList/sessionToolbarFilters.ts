@@ -1,18 +1,19 @@
 import { getModality, Modality } from '../session/getModality';
-import type {
-	ListItemInterface,
-	TopicSessionInterface
-} from '../../globalState/interfaces/SessionsDataInterface';
+import { getDirectLinkMedium } from '../session/directLinkOrigin';
+import type { ListItemInterface } from '../../globalState/interfaces/SessionsDataInterface';
 import type { ExtendedSessionInterface } from '../../globalState/helpers/stateHelpers';
 import type { IUserDraftItem } from '../../api/apiUserDrafts';
-import { isChatItemUnread } from '../../utils/sessionUnread';
+import { isChatItemUnread, isRoomUnread } from '../../utils/sessionUnread';
 import {
 	getSupervisionListState,
 	hasSupervisionMarker
 } from '../sessionsListItem/supervisionListState';
+import { OTHER_KIND_ID } from '../displayFilter/displayFilterTypes';
+import type { SessionKindId } from '../../utils/displayFilter/sessions';
 import {
-	sessionKeyFromPersonId,
-	sessionSearchKeyOf
+	SessionSearchTextOptions,
+	sessionMatchesPeople,
+	sessionMatchesSearchText
 } from './sessionSearchPeople';
 
 export type SessionToolbarChipFilter =
@@ -40,9 +41,12 @@ export const normalizeSessionToolbarChip = (
 		case 'neu':
 		case 'unread':
 			return 'unread';
+		// FE#2546: the own Direkteinladungen chip is gone; a saved or linked
+		// ?chip=directLinks opens Mail, where these conversations now are.
 		case 'oneToOne':
 		case 'chats':
 		case 'nearby':
+		case 'directLinks':
 			return 'nearby';
 		case 'drafts':
 			return 'drafts';
@@ -74,37 +78,16 @@ export const isInternalGroupChatSession = (
 ): boolean => Boolean(session.isGroup && !isConversationCircleSession(session));
 
 /**
- * Search haystack for the session toolbar. Metadata-only by design —
- * Matrix/E2EE message bodies must never affect list search results.
+ * A conversation that came in through a Direkteinladung: agency counselling
+ * with a direct-link medium (`getDirectLinkMedium`, the row's channel tag).
+ *
+ * FE#2546 (Frank, 2026-11-25): such a conversation is a Mail-Beratung case.
+ * It stays under the "Mail" chip and is classified `oneToOne`; only the row
+ * names the channel (Video / Audio / Chat). This revokes the decision of
+ * 2026-10-30 (FE#1952) that gave it its own "Direktlinks" chip.
  */
-export function buildSessionSearchHaystack(
-	raw: ListItemInterface,
-	extended: ExtendedSessionInterface
-): string {
-	const parts: string[] = [];
-	const item = extended.item;
-
-	if (item?.topic) {
-		parts.push(
-			typeof item.topic === 'string'
-				? item.topic
-				: (item.topic as TopicSessionInterface).name || ''
-		);
-	}
-	if (raw.user?.username) {
-		parts.push(raw.user.username);
-	}
-	if (raw.consultant?.displayName) {
-		parts.push(raw.consultant.displayName);
-	}
-	if (raw.consultant?.username) {
-		parts.push(raw.consultant.username);
-	}
-	if (raw.agency?.name) {
-		parts.push(raw.agency.name);
-	}
-	return parts.filter(Boolean).join(' ');
-}
+export const isDirectLinkSession = (raw: ListItemInterface): boolean =>
+	getDirectLinkMedium(raw) !== undefined;
 
 /**
  * Live-chat / anonymous asker sessions on the registered-enquiry feed.
@@ -115,6 +98,73 @@ export function isAnonymousAskerSession(
 ): boolean {
 	return getModality(raw) === Modality.LIVE_CHAT;
 }
+
+const isSupervisedByMe = (
+	extended: ExtendedSessionInterface,
+	currentUserId: string | undefined
+): boolean =>
+	getSupervisionListState(extended, currentUserId) === 'supervisedByMe';
+
+/**
+ * #2494 *5: the viewer's own case that a colleague supervises. The row keeps
+ * its own kind (1:1, live chat …); only the Supervision chip, its visibility
+ * and its unread count also take it in, so the chip shows both the cases I
+ * supervise and my cases under supervision (Frank, 24 Nov 2026).
+ */
+export const isOwnCaseUnderSupervision = (
+	raw: ListItemInterface,
+	extended: ExtendedSessionInterface,
+	currentUserId: string | undefined
+): boolean =>
+	Boolean(currentUserId) &&
+	String(raw?.consultant?.id ?? '') === String(currentUserId) &&
+	getSupervisionListState(extended, currentUserId) === 'supervisedByOthers';
+
+/**
+ * Exactly one kind per row, evaluated in the spec's order (§5.2): supervision
+ * by backend marker (only if the viewer can supervise) → circle → internal
+ * group → live chat → supervision by legacy fallback (no marker, row owned
+ * by another consultant, only if the viewer can supervise) → one-to-one.
+ * The legacy heuristic runs after the structural group kinds because it
+ * cannot tell a supervised case from a group an eligible consultant merely
+ * subscribes to; and never for askers, whose ordinary chats it would
+ * otherwise call "supervision".
+ *
+ * The display filter (`utils/displayFilter/sessions`) and the Supervision
+ * chip below both use this one function, so they cannot disagree (#1703).
+ */
+export const classifySession = (
+	raw: ListItemInterface,
+	extended: ExtendedSessionInterface,
+	currentUserId: string | undefined,
+	canSupervise: boolean
+): SessionKindId => {
+	if (!raw?.session && !raw?.chat) {
+		return OTHER_KIND_ID;
+	}
+	const marker = hasSupervisionMarker(extended);
+	if (canSupervise && marker && isSupervisedByMe(extended, currentUserId)) {
+		return 'supervision';
+	}
+	if (isConversationCircleSession(extended)) {
+		return 'circle';
+	}
+	if (isInternalGroupChatSession(extended)) {
+		return 'internalGroup';
+	}
+	if (isAnonymousAskerSession(raw, extended)) {
+		return 'liveChat';
+	}
+	if (
+		canSupervise &&
+		!marker &&
+		raw.consultant?.id &&
+		String(raw.consultant.id) !== String(currentUserId || '')
+	) {
+		return 'supervision';
+	}
+	return 'oneToOne';
+};
 
 /**
  * The chat item behind a list entry (group chat wins over 1:1 session) —
@@ -199,6 +249,42 @@ export const draftMatchesSession = (
 	);
 };
 
+/**
+ * Counts only unread private side rooms explicitly assigned to this viewer. The display
+ * filter owns which rows are eligible, so callers pass its unread source.
+ * Legacy ownership guesses and main-room unread state never contribute.
+ */
+export const countUnreadSupervisedSessions = (
+	pairs: ReadonlyArray<{
+		raw: ListItemInterface;
+		extended: ExtendedSessionInterface;
+	}>,
+	currentUserId?: string
+): number =>
+	pairs.filter(
+		({ raw, extended }) =>
+			(getSupervisionListState(extended, currentUserId) ===
+				'supervisedByMe' ||
+				isOwnCaseUnderSupervision(raw, extended, currentUserId)) &&
+			isRoomUnread(extended.item?.supervision?.sideRoomId)
+	).length;
+
+/** Count unread kinds bundled into Other using the same supervision source as its pill. */
+export const countUnreadOtherSessions = (
+	kinds: ReadonlyArray<string>,
+	unreadByKind: Readonly<Record<string, number>>,
+	pairs: Parameters<typeof countUnreadSupervisedSessions>[0],
+	currentUserId?: string
+): number =>
+	kinds.reduce(
+		(total, kind) =>
+			total +
+			(kind === 'supervision'
+				? countUnreadSupervisedSessions(pairs, currentUserId)
+				: (unreadByKind[kind] ?? 0)),
+		0
+	);
+
 export function sessionMatchesToolbar(
 	raw: ListItemInterface,
 	extended: ExtendedSessionInterface,
@@ -214,7 +300,9 @@ export function sessionMatchesToolbar(
 	 * chatting in as soon as the chip flipped — an accepted live chat vanished
 	 * behind the "Chats" chip and could not be reopened (#1404).
 	 */
-	isRouteActive: boolean = false
+	isRouteActive: boolean = false,
+	/** Role labels of the shown language; staff-only internal names. */
+	textOptions?: SessionSearchTextOptions
 ): boolean {
 	const chatItem = getToolbarChatItem(raw);
 
@@ -257,47 +345,23 @@ export function sessionMatchesToolbar(
 			return false;
 		}
 	} else if (effectiveChip === 'supervision') {
-		if (hasSupervisionMarker(extended)) {
-			// ADR-008 list marker: the backend says whether I supervise this row.
-			if (
-				getSupervisionListState(extended, currentUserId) !==
-				'supervisedByMe'
-			) {
-				return false;
-			}
-		} else {
-			// Older backend without the marker: fall back to the heuristic
-			// "any row owned by another consultant". Remove once every
-			// environment sends `session.supervision`.
-			if (!raw.consultant?.id) {
-				return false;
-			}
-			if (String(raw.consultant.id) === String(currentUserId || '')) {
-				// Assigned consultant chats are excluded; only supervised chats remain.
-				return false;
-			}
-		}
-	}
-
-	// Person rows are `<sessionId>:<role>` since #1195 (clients and counsellors
-	// are separate rows), while this axis still filters whole sessions — so the
-	// role suffix is stripped before comparing.
-	const toolbarPersonId = sessionSearchKeyOf(raw, extended);
-	if (selectedPersonIds.length > 0) {
-		const selectedSessionKeys = selectedPersonIds.map(
-			sessionKeyFromPersonId
-		);
+		// Same rule as the display filter (#1703): a colleague's group chat
+		// is never supervision, whatever the marker fallback says. My own
+		// cases under supervision count too (#2494 *5).
 		if (
-			!toolbarPersonId ||
-			!selectedSessionKeys.includes(toolbarPersonId)
+			classifySession(raw, extended, currentUserId, true) !==
+				'supervision' &&
+			!isOwnCaseUnderSupervision(raw, extended, currentUserId)
 		) {
 			return false;
 		}
 	}
 
-	const q = query.trim().toLowerCase();
-	if (!q) {
-		return true;
+	// Person rows are `<role>:<userId>:<agencyId>` (FE#1725); several
+	// selected people combine with OR.
+	if (!sessionMatchesPeople(raw, selectedPersonIds)) {
+		return false;
 	}
-	return buildSessionSearchHaystack(raw, extended).toLowerCase().includes(q);
+
+	return sessionMatchesSearchText(raw, extended, query, textOptions);
 }

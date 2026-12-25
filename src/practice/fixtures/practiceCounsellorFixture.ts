@@ -32,6 +32,7 @@ export const practiceCounsellorFixture = (
 		hasArchive: false,
 		isDisplayNameEditable: false,
 		preferredLanguage: 'de',
+		languages: ['de'],
 		termsAndConditionsConfirmation: '',
 		dataPrivacyConfirmation: '',
 		...overrides

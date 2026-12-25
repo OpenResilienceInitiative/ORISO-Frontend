@@ -7,9 +7,14 @@ import {
 	List,
 	ListItem,
 	ListItemAvatar,
-	NativeSelect,
+	MenuItem,
+	Select,
 	Typography
 } from '@mui/material';
+import { orisoSelectMenuProps } from '../form/orisoInputDesign';
+import { M3Dialog } from '../m3Dialog/M3Dialog';
+import { MessageAvatar } from '../message/MessageAvatar';
+import { personAvatarChoiceOf } from '../../utils/avatarChoice';
 import {
 	apiChangeGroupChatParticipantRole,
 	apiRemoveGroupChatParticipant,
@@ -23,7 +28,29 @@ interface GroupChatRoleManagerProps {
 	participants: UserService.Schemas.GroupChatParticipantDTO[];
 	/** Chat-Info M3 draws the heading on its section card (#1499). */
 	hideHeadline?: boolean;
+	/** Interna: members are colleagues, so the role reads "Kolleg:in". */
+	isInternalGroup?: boolean;
 }
+
+type Participant = UserService.Schemas.GroupChatParticipantDTO;
+
+/**
+ * The person's role in this group in the app's existing words (Frank, 1 Dec
+ * 2026): moderating roles keep their role label; a plain member is a
+ * colleague in an internal group and a counsellor elsewhere.
+ */
+export const participantRoleKey = (
+	role: Participant['role'],
+	isInternalGroup: boolean
+) => {
+	if (role !== 'PARTICIPANT') return `groupChat.roles.${role}`;
+	return isInternalGroup
+		? 'groupChat.info.subscribers.role.colleague'
+		: 'groupChat.info.subscribers.role.consultant';
+};
+
+/** Large enough to recognise the person at the top of the dialog. */
+const HERO_AVATAR_SIZE = 64;
 
 const avatarSx = {
 	width: 40,
@@ -60,11 +87,15 @@ export const GroupChatRoleManager = ({
 	seriesId,
 	currentUserId,
 	participants,
-	hideHeadline = false
+	hideHeadline = false,
+	isInternalGroup = false
 }: GroupChatRoleManagerProps) => {
 	const { t: translate } = useTranslation();
 	const [items, setItems] = React.useState(participants);
 	const [pendingId, setPendingId] = React.useState<string | null>(null);
+	// Interna P0 (1 Dec 2026): removing asks first; one click removed at once.
+	const [confirmRemove, setConfirmRemove] =
+		React.useState<Participant | null>(null);
 	const [error, setError] = React.useState<
 		'update' | 'transfer' | 'remove' | null
 	>(null);
@@ -84,10 +115,37 @@ export const GroupChatRoleManager = ({
 		(item) => item.consultantId === currentUserId && item.role === 'OWNER'
 	);
 
+	// The picker is disabled while its change runs, so focus would fall out
+	// of the row; it returns to the same picker once the request settles.
+	const listRef = React.useRef<HTMLUListElement>(null);
+	const [refocusId, setRefocusId] = React.useState<string | null>(null);
+	React.useEffect(() => {
+		if (pendingId !== null || refocusId === null) return;
+		setRefocusId(null);
+		// Only when focus fell out (the disabled picker dropped it); a user who
+		// moved on keeps their place.
+		const active = document.activeElement;
+		const lost =
+			!active ||
+			active === document.body ||
+			!active.isConnected ||
+			// still on the role menu that is closing
+			!!active.closest('.MuiMenu-root, [role="listbox"]');
+		if (!lost) return;
+		Array.from(
+			listRef.current?.querySelectorAll<HTMLElement>(
+				'[data-role-picker]'
+			) ?? []
+		)
+			.find((node) => node.dataset.rolePicker === refocusId)
+			?.focus();
+	}, [pendingId, refocusId]);
+
 	const updateRole = async (
 		consultantId: string,
 		role: GroupChatParticipantRole
 	) => {
+		setRefocusId(consultantId);
 		setPendingId(consultantId);
 		setError(null);
 		try {
@@ -155,7 +213,7 @@ export const GroupChatRoleManager = ({
 	return (
 		<div className="groupChatInfo__roles">
 			{!hideHeadline && <h4>{translate('groupChat.roles.headline')}</h4>}
-			<List disablePadding>
+			<List disablePadding ref={listRef}>
 				{items.map((participant) => {
 					const isSelf = participant.consultantId === currentUserId;
 					const canManageParticipant =
@@ -199,8 +257,16 @@ export const GroupChatRoleManager = ({
 									{participant.displayName}
 								</Typography>
 								{canManageParticipant ? (
-									<NativeSelect
+									<Select
+										variant="standard"
 										disableUnderline
+										MenuProps={orisoSelectMenuProps}
+										SelectDisplayProps={
+											{
+												'data-role-picker':
+													participant.consultantId
+											} as React.HTMLAttributes<HTMLDivElement>
+										}
 										value={participant.role}
 										disabled={pendingId !== null}
 										inputProps={{
@@ -225,13 +291,13 @@ export const GroupChatRoleManager = ({
 										}}
 									>
 										{EDITABLE_ROLES.map((role) => (
-											<option value={role} key={role}>
+											<MenuItem value={role} key={role}>
 												{translate(
 													`groupChat.roles.${role}`
 												)}
-											</option>
+											</MenuItem>
 										))}
-									</NativeSelect>
+									</Select>
 								) : (
 									<Typography
 										component="span"
@@ -287,9 +353,7 @@ export const GroupChatRoleManager = ({
 											size="small"
 											disabled={pendingId !== null}
 											onClick={() =>
-												void removeParticipant(
-													participant.consultantId
-												)
+												setConfirmRemove(participant)
 											}
 											aria-label={`${translate(
 												'groupChat.roles.remove'
@@ -323,6 +387,61 @@ export const GroupChatRoleManager = ({
 				>
 					{translate(`groupChat.roles.${error}Error`)}
 				</Typography>
+			)}
+			{confirmRemove && (
+				<M3Dialog
+					hero={{
+						media: (
+							<MessageAvatar
+								isGroup
+								isSystemNotification={false}
+								userId={confirmRemove.consultantId}
+								username={confirmRemove.displayName}
+								displayName={confirmRemove.displayName}
+								choice={personAvatarChoiceOf(
+									confirmRemove,
+									true
+								)}
+								size={HERO_AVATAR_SIZE}
+							/>
+						),
+						label: confirmRemove.displayName,
+						detail: translate(
+							participantRoleKey(
+								confirmRemove.role,
+								isInternalGroup
+							)
+						)
+					}}
+					title={translate('groupChat.roles.removeConfirm.question')}
+					description={translate(
+						'groupChat.roles.removeConfirm.description'
+					)}
+					severity="error"
+					width={420}
+					closeLabel={translate('app.close')}
+					onClose={() => setConfirmRemove(null)}
+					actions={[
+						{
+							label: translate('app.cancel'),
+							onClick: () => setConfirmRemove(null),
+							testId: 'group-remove-confirm-cancel'
+						},
+						{
+							label: translate(
+								'groupChat.roles.removeConfirm.submit'
+							),
+							onClick: () => {
+								const { consultantId } = confirmRemove;
+								setConfirmRemove(null);
+								void removeParticipant(consultantId);
+							},
+							primary: true,
+							testId: 'group-remove-confirm-submit'
+						}
+					]}
+					data-testid="group-remove-confirm-dialog"
+				/>
 			)}
 		</div>
 	);

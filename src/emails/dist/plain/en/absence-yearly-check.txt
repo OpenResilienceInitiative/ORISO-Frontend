@@ -1,0 +1,28 @@
+Absences without an end date
+============================
+
+Once a year we list the counsellors of your counselling centre whose absence has no end date. Please check whether their account should be deactivated or deleted.
+
+Counsellor – Absent since
+{{absentCounsellorRowsText}}
+
+Open the counsellors in the Admin:
+{{adminUrl}}
+
+An absence without dates extends itself by one week every Monday until it is ended.
+
+----------------------------------------------------------------
+Counselling content never appears in an email. You only ever see it encrypted, after signing in.
+
+{{orgName}}
+{{orgAddress}}
+{{contactLine}}
+
+{{platformName}} is a service provided by {{orgName}}.
+
+Settings: {{settingsUrl}}
+Privacy: {{privacyUrl}}
+Imprint: {{imprintUrl}}
+Unsubscribe from notifications: {{unsubscribeUrl}}
+
+This email was sent automatically. Please do not reply to it.

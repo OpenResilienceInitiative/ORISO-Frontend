@@ -4,12 +4,17 @@ import { createRequire } from 'node:module';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { productHtmlPlugin, productPages } from './vite-product-html.mjs';
+import {
+	appPrefetchPlugin,
+	localRequirePlugin
+} from './vite-product-webpack-parity.mjs';
 
 const require = createRequire(import.meta.url);
 const repository = path.resolve(
 	path.dirname(fileURLToPath(import.meta.url)),
 	'..'
 );
+const { sassOptions } = require('./sassOptions');
 const canonicalEnv = path.join(repository, 'config/env.js');
 const canonicalPaths = path.join(repository, 'config/paths.js');
 
@@ -63,11 +68,17 @@ export function loadProductEnvironment({
 		raw,
 		paths,
 		define: {
+			// Webpack provides Node's `global`; dependencies of the chat read it.
+			'global': 'globalThis',
 			'process': JSON.stringify({ env: raw }),
 			'process.env': JSON.stringify(raw)
 		},
 		build: {
-			sourcemap: process.env.GENERATE_SOURCEMAP !== 'false',
+			// Production maps are opt-in, as in config/webpack.config.js.
+			sourcemap:
+				mode === 'production'
+					? process.env.GENERATE_SOURCEMAP === 'true'
+					: process.env.GENERATE_SOURCEMAP !== 'false',
 			assetsInlineLimit
 		}
 	};
@@ -101,6 +112,11 @@ export async function createProductConfig(options = {}) {
 		define: environment.define,
 		plugins: [
 			productHtmlPlugin(environment),
+			localRequirePlugin(paths.appSrc),
+			appPrefetchPlugin({
+				appSrc: paths.appSrc,
+				publicPath: paths.publicUrlOrPath
+			}),
 			react(
 				environment.raw.FAST_REFRESH === false
 					? { exclude: /./ }
@@ -155,11 +171,15 @@ export async function createProductConfig(options = {}) {
 						stage: 3,
 						browsers
 					}),
+					// px text sizes → rem (Profil → Anzeige → Textgröße).
+					require('./fontPxToRem'),
 					require('postcss-normalize')()
 				]
 			},
 			preprocessorOptions: {
 				scss: {
+					// charset: false — no byte-order mark inside a joined chunk.
+					...sassOptions,
 					api: 'modern',
 					additionalData: settingsPrefix,
 					loadPaths: [
@@ -184,12 +204,28 @@ export async function createProductConfig(options = {}) {
 				}
 			}
 		},
+		worker: {
+			rolldownOptions: {
+				output: {
+					// Under /static like every hashed file, so a miss is a 404 (proxy).
+					entryFileNames: 'static/js/[name]-[hash].js',
+					chunkFileNames: 'static/js/[name]-[hash].js'
+				}
+			}
+		},
 		build: {
 			outDir: paths.appBuild,
 			emptyOutDir: true,
 			manifest: true,
 			...environment.build,
 			target: ['chrome111', 'firefox114', 'safari16.4'],
+			// postcss-preset-env above already prefixes and lowers CSS. The default
+			// minifier does it again and changes the result: with a target it splits
+			// a selector list that holds a selector browsers do not know, so the
+			// Internet Explorer notice (_banner.scss) shows in every browser; with
+			// none it drops `-webkit-backdrop-filter`, which Safari 17 needs.
+			cssMinify: 'esbuild',
+			cssTarget: false,
 			rolldownOptions: {
 				input: Object.fromEntries(
 					productPages.map((name) => [

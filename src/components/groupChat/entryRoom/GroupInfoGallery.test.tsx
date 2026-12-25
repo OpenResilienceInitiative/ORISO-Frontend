@@ -1,4 +1,4 @@
-// @vitest-environment jsdom
+// @vitest-environment oriso-jsdom
 
 import * as React from 'react';
 import {
@@ -34,12 +34,14 @@ const { GroupInfoGallery } = await import('./GroupInfoGallery');
 const stubReducedMotion = (matches: boolean) =>
 	vi.stubGlobal(
 		'matchMedia',
-		vi.fn().mockReturnValue({
-			matches,
-			media: '(prefers-reduced-motion: reduce)',
+		vi.fn().mockImplementation((query: string) => ({
+			matches: query === '(prefers-reduced-motion: reduce)' && matches,
+			media: query,
 			addEventListener: vi.fn(),
-			removeEventListener: vi.fn()
-		} as unknown as MediaQueryList)
+			removeEventListener: vi.fn(),
+			addListener: vi.fn(),
+			removeListener: vi.fn()
+		}))
 	);
 
 describe('GroupInfoGallery', () => {
@@ -101,19 +103,12 @@ describe('GroupInfoGallery', () => {
 		expect(onBack).toHaveBeenCalledTimes(1);
 	});
 
-	it('offers the calendar action only when the caller can handle it', () => {
+	it('shows only the cards — the dates have their own view (#1689)', () => {
 		stubReducedMotion(true);
-		const { rerender } = render(<GroupInfoGallery onBack={vi.fn()} />);
-		expect(screen.queryByTestId('group-info-appointments')).toBeNull();
-
-		const onOpenAppointments = vi.fn();
-		rerender(
-			<GroupInfoGallery
-				onBack={vi.fn()}
-				onOpenAppointments={onOpenAppointments}
-			/>
-		);
-		fireEvent.click(screen.getByTestId('group-info-appointments'));
-		expect(onOpenAppointments).toHaveBeenCalledTimes(1);
+		const { container } = render(<GroupInfoGallery onBack={vi.fn()} />);
+		expect(
+			container.querySelector('[data-cy="group-info-upcoming"]')
+		).toBeNull();
+		expect(screen.queryByText('Nächste Termine')).toBeNull();
 	});
 });

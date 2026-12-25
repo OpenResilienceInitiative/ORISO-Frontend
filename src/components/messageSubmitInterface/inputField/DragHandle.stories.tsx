@@ -1,7 +1,7 @@
 import * as React from 'react';
 import { useState } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { expect, waitFor, within } from 'storybook/test';
+import { expect, userEvent, waitFor, within } from 'storybook/test';
 import { DragHandle } from './DragHandle';
 import { getComposerHeightBounds, stepComposerHeight } from './composerResize';
 import '../messageSubmitInterface.styles.scss';
@@ -45,8 +45,43 @@ export const Idle: Story = {
 	args: { ariaLabel: 'Drag to resize composer' }
 };
 
+/** FE#1134: held, the pill wears the active colour (`$handle-grabbed-color`). */
 export const Touched: Story = {
-	args: { ariaLabel: 'Drag to resize composer', touched: true }
+	args: { ariaLabel: 'Drag to resize composer', touched: true },
+	play: async ({ canvasElement }) => {
+		const pill = canvasElement.querySelector('.dragHandle__pill')!;
+		const probe = document.createElement('span');
+		probe.style.color = 'var(--m3-primary, #a5000a)';
+		canvasElement.appendChild(probe);
+		const active = getComputedStyle(probe).color;
+		probe.remove();
+		await waitFor(() =>
+			expect(getComputedStyle(pill).backgroundColor).toBe(active)
+		);
+		// Frank (03.12., *2): a plain white halo, no outline ring.
+		await expect(getComputedStyle(pill).boxShadow).toContain(
+			'rgb(255, 255, 255)'
+		);
+		await expect(getComputedStyle(pill).outlineStyle).toBe('none');
+	}
+};
+
+/** Frank (03.12., *2): keyboard focus wears the same white halo, no outline. */
+export const KeyboardFocus: Story = {
+	args: { ariaLabel: 'Drag to resize composer' },
+	play: async ({ canvasElement }) => {
+		const handle = canvasElement.querySelector<HTMLElement>('.dragHandle')!;
+		const pill = canvasElement.querySelector('.dragHandle__pill')!;
+		await userEvent.tab();
+		await expect(handle).toHaveFocus();
+		await waitFor(() =>
+			expect(getComputedStyle(pill).boxShadow).toContain(
+				'rgb(255, 255, 255)'
+			)
+		);
+		await expect(getComputedStyle(handle).outlineStyle).toBe('none');
+		await expect(getComputedStyle(pill).outlineStyle).toBe('none');
+	}
 };
 
 /** T31: the phone placement — the pill centred on the card's top edge. */
@@ -135,19 +170,13 @@ export const KeyboardResize: Story = {
 };
 
 /**
- * T50 (Frank, 06.09.): while a composer is focused ("selected") its field
- * wears the 2 px `primary-container` border (#597) — and the pill on its
- * edge takes THAT colour instead of staying the pale `primary-fixed-dim`
- * on an active field.
- *
- * The rule lives in `dragHandle.styles.scss`
- * (`.textarea__wrapper-send-message--selected .dragHandle__pill`), so all it
- * needs is the composer shell around it. Until now the state was only
- * visible in `Templates/ConsultantSessionStage` "(a4)" at 1440 px — two
- * levels away from the atom it belongs to.
+ * Frank, 02.12.2026 (replaces *4 of 01.12.): a focused ("selected")
+ * composer puts its 2 px `primary` focus ring on the field, and the pill on
+ * its edge takes the same active colour, so the active composer reads as
+ * one piece (`dragHandle.styles.scss`). At rest the pill stays neutral.
  */
 export const OnAFocusedComposer: Story = {
-	name: 'Focused composer — pill in the active border colour (T50)',
+	name: 'Focused composer — field ring and pill in the active colour',
 	args: { ariaLabel: 'Drag to resize composer' },
 	render: (args) => (
 		<div className="session" style={{ position: 'absolute', inset: 0 }}>
@@ -174,24 +203,30 @@ export const OnAFocusedComposer: Story = {
 			const n = Number.parseInt(hex.trim().replace('#', ''), 16);
 			return `rgb(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255})`;
 		};
-		const active = toRgb(root.getPropertyValue('--m3-primary-container'));
+		const active = toRgb(root.getPropertyValue('--m3-primary'));
 		const pale = toRgb(root.getPropertyValue('--m3-primary-fixed-dim'));
 		await expect(active).not.toBe(pale);
-		// The field really is in its selected state (#597: 2 px border) …
-		await expect(getComputedStyle(field).borderTopWidth).toBe('2px');
-		await expect(getComputedStyle(field).borderTopColor).toBe(active);
-		// … and the pill wears the same colour, not the pale one (the
-		// surface fades in over 150 ms).
-		await waitFor(async () => {
-			await expect(getComputedStyle(pill).backgroundColor).toBe(active);
-		});
-		await expect(getComputedStyle(pill).backgroundColor).not.toBe(pale);
+		// The 2 px active border sits on the composer frame. On a phone it
+		// sits on the field instead, so exactly one of them carries it.
+		const frame = field.closest<HTMLElement>(
+			'.textarea__wrapper-send-message'
+		)!;
+		const frameStyle = getComputedStyle(frame);
+		const fieldStyle = getComputedStyle(field);
+		const outline =
+			frameStyle.borderTopWidth === '2px' ? frameStyle : fieldStyle;
+		await expect(outline.borderTopWidth).toBe('2px');
+		await expect(outline.borderTopColor).toBe(active);
+		// … and the pill on its edge takes the same active colour.
+		await waitFor(() =>
+			expect(getComputedStyle(pill).backgroundColor).toBe(active)
+		);
 	}
 };
 
-/** For comparison: the same pill on a resting composer stays pale. */
+/** For comparison: the same pill on a resting composer stays neutral grey. */
 export const OnARestingComposer: Story = {
-	name: 'Resting composer — pill stays pale (T50 counter-check)',
+	name: 'Resting composer — pill stays neutral',
 	args: { ariaLabel: 'Drag to resize composer' },
 	render: (args) => (
 		<div className="session" style={{ position: 'absolute', inset: 0 }}>
@@ -216,8 +251,13 @@ export const OnARestingComposer: Story = {
 			const n = Number.parseInt(hex.trim().replace('#', ''), 16);
 			return `rgb(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255})`;
 		};
+		// A tool, not a state: the resting pill is the neutral outline grey.
+		const resting =
+			root.getPropertyValue('--oriso-drag-handle').trim() ||
+			root.getPropertyValue('--m3-outline').trim() ||
+			'#747878';
 		await expect(getComputedStyle(pill).backgroundColor).toBe(
-			toRgb(root.getPropertyValue('--m3-primary-fixed-dim'))
+			toRgb(resting)
 		);
 	}
 };

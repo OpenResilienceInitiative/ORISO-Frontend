@@ -16,6 +16,7 @@ import { describe, expect, it } from 'vite-plus/test';
 
 import {
 	CALL_IDENTITY_EVENT_TYPE,
+	animalNameOf,
 	type CallIdentity,
 	ownCallIdentity
 } from './callIdentity';
@@ -29,13 +30,29 @@ const EVENT_TYPE = 'org.oriso.call.identity';
  * everybody turns into initials.
  */
 const ON_THE_WIRE = {
-	animal: { kind: 'animal', file: 'fox.svg', bg: '#165E83', ink: '#ffffff' },
-	motif: { kind: 'motif', file: 'owl.svg', bg: '#a5000a', ink: '#ffffff' },
+	animal: {
+		kind: 'animal',
+		file: 'fox.svg',
+		bg: '#165E83',
+		ink: '#ffffff',
+		name: 'ruhiger Fuchs 432',
+		role: 'asker'
+	},
+	motif: {
+		kind: 'motif',
+		file: 'owl.svg',
+		bg: '#a5000a',
+		ink: '#ffffff',
+		name: 'Beratung Nord',
+		role: 'counsellor'
+	},
 	initials: {
 		kind: 'initials',
 		bg: '#a5000a',
 		ink: '#ffffff',
-		initials: 'SP'
+		initials: 'SP',
+		name: 'Susanne Pfeiffer',
+		role: 'counsellor'
 	}
 } as const;
 
@@ -47,14 +64,17 @@ describe('the record that crosses into the call', () => {
 	it('produces exactly the animal shape the fork accepts', () => {
 		const identity = ownCallIdentity({
 			userId: '@anon:oriso.test',
-			userData: {},
-			isConsultant: false,
-			brand: { primary: '#a5000a', onPrimary: '#ffffff' }
+			userData: { displayName: 'ruhiger Fuchs 432' },
+			isConsultant: false
 		});
 		expect(Object.keys(identity).sort()).toEqual(
 			Object.keys(ON_THE_WIRE.animal).sort()
 		);
 		expect(identity.kind).toBe('animal');
+		// The value, not only the key. Comparing `Object.keys` pins the shape
+		// and lets any pseudonym through, which is the half of the contract
+		// the fork actually puts on a tile.
+		expect(identity.name).toBe(ON_THE_WIRE.animal.name);
 		expect(identity.file).toMatch(/^[a-z0-9][a-z0-9_-]*\.svg$/i);
 		expect(identity.bg).toMatch(/^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i);
 		expect(identity.ink).toMatch(/^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i);
@@ -63,9 +83,12 @@ describe('the record that crosses into the call', () => {
 	it('produces exactly the motif shape the fork accepts', () => {
 		const identity = ownCallIdentity({
 			userId: '@berater:oriso.test',
-			userData: { avatarKind: 'ICON', avatarId: 'owl' },
-			isConsultant: true,
-			brand: { primary: '#a5000a', onPrimary: '#ffffff' }
+			userData: {
+				avatarKind: 'ICON',
+				avatarId: 'owl',
+				displayName: 'Beratung Nord'
+			},
+			isConsultant: true
 		});
 		expect(identity).toEqual(ON_THE_WIRE.motif);
 	});
@@ -74,10 +97,95 @@ describe('the record that crosses into the call', () => {
 		const identity = ownCallIdentity({
 			userId: '@berater:oriso.test',
 			userData: { displayName: 'Susanne Pfeiffer' },
-			isConsultant: true,
-			brand: { primary: '#a5000a', onPrimary: '#ffffff' }
+			isConsultant: true
 		});
 		expect(identity).toEqual(ON_THE_WIRE.initials);
+	});
+
+	/*
+	 * The name is the field the fork is strictest about, and for a reason
+	 * that only shows up across the two repositories: it REFUSES a name that
+	 * is a bare Matrix id, because that is the value it exists to replace.
+	 * A host that let one through would publish a record the call silently
+	 * downgrades — everybody back to `@someone:oriso.org` — with both suites
+	 * green. So the shape is pinned from this side too.
+	 */
+	it('never publishes a name the fork would refuse', () => {
+		const identity = ownCallIdentity({
+			userId: '@anon:oriso.test',
+			userData: { userName: '@anon:oriso.test' },
+			isConsultant: false
+		});
+		// Call design S1: not the login name either. Without a public name an
+		// advice seeker is called by their animal.
+		expect(identity.name).toBe(animalNameOf(identity.file));
+		expect(identity.name).toMatch(/^\p{Lu}/u);
+		expect(identity.name).not.toMatch(/^@[^:\s]+:[^\s]+$/);
+	});
+
+	/*
+	 * ADR-002 §2: the published identity is the public display name. A
+	 * counsellor's legal name is staff data, and the advice seeker is in
+	 * this call — so the record that reaches them must not carry it, even
+	 * when the user data this is built from does.
+	 */
+	it('never puts a counsellor´s legal name on the wire', () => {
+		const identity = ownCallIdentity({
+			userId: '@berater:oriso.test',
+			userData: {
+				displayName: 'Beratung Nord',
+				firstName: 'Susanne',
+				lastName: 'Pfeiffer'
+			},
+			isConsultant: true
+		});
+		expect(identity.name).toBe('Beratung Nord');
+	});
+
+	/*
+	 * The case that can actually fail: a counsellor record with legal name
+	 * parts and no public name. The call names them by role, never by the
+	 * legal name and never by the login name (call design S1).
+	 */
+	it('names a counsellor by role rather than by a legal or login name', () => {
+		const identity = ownCallIdentity({
+			userId: '@krusty.clown_at_openresilience.cc:oriso.test',
+			userData: {
+				firstName: 'Susanne',
+				lastName: 'Pfeiffer',
+				userName: 'krusty.clown_at_openresilience.cc'
+			},
+			isConsultant: true
+		});
+		expect(identity.name).toBe('Beratung');
+		expect(identity.role).toBe('counsellor');
+		// The letters are a different exposure and stay: two initials on a
+		// coloured circle are what the chat shows this counsellor too.
+		expect(identity.initials).toBe('SP');
+	});
+
+	/*
+	 * Always a name, so the fork never falls back to the local part of the
+	 * Matrix id (`shownNameFor`), which is the raw login name.
+	 */
+	it('always names an advice seeker, by their animal when nothing else', () => {
+		const identity = ownCallIdentity({
+			userId: '@anon:oriso.test',
+			userData: {},
+			isConsultant: false
+		});
+		expect(identity.name).toBeTruthy();
+		expect(identity.name).toBe(animalNameOf(identity.file));
+		expect(identity.role).toBe('asker');
+	});
+
+	it('refuses a display name that is only a login name', () => {
+		const identity = ownCallIdentity({
+			userId: '@hugo:oriso.test',
+			userData: { displayName: 'hugo.simpson_at_trail.ist' },
+			isConsultant: false
+		});
+		expect(identity.name).toBe(animalNameOf(identity.file));
 	});
 
 	it('never spells a colour the way the rest of the app does', () => {
@@ -88,8 +196,7 @@ describe('the record that crosses into the call', () => {
 		const identity = ownCallIdentity({
 			userId: '@anon:oriso.test',
 			userData: {},
-			isConsultant: false,
-			brand: { primary: '#a5000a', onPrimary: '#ffffff' }
+			isConsultant: false
 		}) as CallIdentity & { iconColor?: string };
 		expect(identity.iconColor).toBeUndefined();
 		expect(identity.ink).toBeDefined();

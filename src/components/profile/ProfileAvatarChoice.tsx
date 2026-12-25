@@ -6,20 +6,25 @@ import {
 	hasUserAuthority,
 	NotificationsContext,
 	NOTIFICATION_TYPE_ERROR,
-	UserDataContext
+	UserDataContext,
+	useTenant
 } from '../../globalState';
 import { useUserMutate } from '../../hooks/useUserMutate';
 import { useOwnAvatarUserId } from '../../hooks/useOwnAvatarUserId';
-import {
-	ALL_ANIMAL_FILES,
-	generateAvatarForUser
-} from '../../utils/pseudonymGenerator';
+import { askerAvatarOf } from '../../utils/askerName';
 import {
 	avatarIdOfFile,
 	chosenAvatarOf,
-	COUNSELLOR_MOTIF_FILES
+	counsellorChoiceOf,
+	counsellorMotifFilesOf
 } from '../../utils/avatarChoice';
-import { AvatarPicker } from './AvatarPicker/AvatarPicker';
+import {
+	activeAskerAvatarSet,
+	activeCounsellorAvatarSet,
+	avatarFilesOfSet
+} from '../../utils/avatarSets';
+import { AvatarPicker, INITIALS_TILE } from './AvatarPicker/AvatarPicker';
+import { CounsellorAvatar } from '../message/CounsellorAvatar';
 import { Text } from '../text/Text';
 
 interface ProfileAvatarChoiceProps {
@@ -29,8 +34,9 @@ interface ProfileAvatarChoiceProps {
 
 /**
  * The existing avatar grid inside General's role-specific data card (#1540, US#1240). Counsellors
- * pick from Admin's motif set, advice seekers an animal; the first tile brings
- * back the default derived from the user id. Saves straight away.
+ * pick initials (their default) or an Admin motif; advice seekers an animal,
+ * where the first tile brings back the default derived from the user id.
+ * Saves straight away.
  */
 export const ProfileAvatarChoice = ({
 	avatarUserId
@@ -44,13 +50,42 @@ export const ProfileAvatarChoice = ({
 		AUTHORITIES.CONSULTANT_DEFAULT,
 		userData
 	);
-	const derived = useMemo(() => generateAvatarForUser(seed), [seed]);
+	// An advice seeker's default is the animal their username names (ADR
+	// "One name for the advice seeker"); a counsellor's stays id-derived.
+	const ownUsername = isConsultant ? undefined : userData?.userName;
+	const derived = useMemo(
+		() => askerAvatarOf({ seed, username: ownUsername }),
+		[seed, ownUsername]
+	);
 	const askerColors = useMemo(
 		() => ({ bg: derived.bg, iconColor: derived.iconColor }),
 		[derived]
 	);
 	const choice = chosenAvatarOf(userData);
-	const saved = choice && choice.kind !== 'initials' ? choice.file : null;
+	// ORISO-Admin#1527: counsellors pick from the set the admin chose; a stored
+	// motif outside it shows as initials until they pick again. A counsellor
+	// who never chose already shows initials everywhere (Frank, 2026-12-01),
+	// so the initials tile is their default and no derived animal is offered.
+	// The set lives in a mirror outside React; subscribing to the tenant
+	// re-renders the picker once the tenant resolves and the mirror holds its set.
+	useTenant();
+	const counsellorSet = activeCounsellorAvatarSet();
+	// An advice seeker picks from the set the admin chose for them. Under
+	// another set than the animals, the "Standard" tile (the animal the
+	// User-ID names) stays only for someone who never picked, so the picture
+	// they have now is still offered.
+	const askerSet = activeAskerAvatarSet();
+	const offersAskerDefault = askerSet === 'animals' || choice === null;
+	let saved: string | null = null;
+	if (isConsultant) {
+		const counsellorChoice = counsellorChoiceOf(choice, counsellorSet);
+		saved =
+			counsellorChoice.kind === 'motif'
+				? counsellorChoice.file
+				: INITIALS_TILE;
+	} else if (choice && choice.kind !== 'initials') {
+		saved = choice.file;
+	}
 	// Shows the pick at once; the reloaded user data takes over afterwards.
 	const [pending, setPending] = useState<string | null | undefined>();
 
@@ -67,12 +102,16 @@ export const ProfileAvatarChoice = ({
 		if (!loading) setPending(undefined);
 	}, [loading, saved]);
 
-	const choose = (file: string | null) => {
+	const choose = (selection: string | null) => {
 		if (loading) return;
-		setPending(file);
-		const avatarId = file ? avatarIdOfFile(file) : '';
+		setPending(selection);
+		if (selection === INITIALS_TILE) {
+			mutate({ avatarKind: 'INITIALS', avatarId: '' });
+			return;
+		}
+		const avatarId = selection ? avatarIdOfFile(selection) : '';
 		mutate(
-			isConsultant && file
+			isConsultant && selection
 				? { avatarKind: 'ICON', avatarId }
 				: { avatarId }
 		);
@@ -87,18 +126,43 @@ export const ProfileAvatarChoice = ({
 			<AvatarPicker
 				layout="grid"
 				role={isConsultant ? 'consultant' : 'asker'}
-				files={isConsultant ? COUNSELLOR_MOTIF_FILES : ALL_ANIMAL_FILES}
+				files={
+					isConsultant
+						? counsellorMotifFilesOf(counsellorSet)
+						: avatarFilesOfSet(askerSet)
+				}
 				value={pending !== undefined ? pending : saved}
 				onChange={choose}
 				label={translate('profile.avatar.label')}
-				defaultTile={{
-					avatar: derived,
-					label: translate('profile.avatar.default'),
-					selected:
-						pending !== undefined
-							? pending === null
-							: choice === null
-				}}
+				defaultTile={
+					isConsultant || !offersAskerDefault
+						? undefined
+						: {
+								avatar: derived,
+								label: translate('profile.avatar.default'),
+								selected:
+									pending !== undefined
+										? pending === null
+										: choice === null
+							}
+				}
+				initialsTile={
+					isConsultant
+						? {
+								label: translate('profile.avatar.initials'),
+								content: (
+									<CounsellorAvatar
+										choice={{ kind: 'initials' }}
+										displayName={userData.displayName}
+										firstName={userData.firstName}
+										lastName={userData.lastName}
+										username={userData.userName}
+										size={52}
+									/>
+								)
+							}
+						: undefined
+				}
 				askerColors={isConsultant ? undefined : askerColors}
 				disabled={loading}
 			/>

@@ -1,18 +1,10 @@
 Your appointment is confirmed
 =============================
 
-We have noted your appointment. There is nothing you need to prepare – just come as you are.
-
-Date: [[${appointmentDate}]]
-Time: [[${appointmentTime}]]
-Type: [[${appointmentType}]]
-Place: [[${locationName}]], [[${locationAddress}]]
+We have noted your appointment. Sign in to see the date, time and place.
 
 View appointment:
 [[${appointmentUrl}]]
-
-Open the address on a map:
-[[${mapUrl}]]
 
 You will get a reminder 24 hours beforehand. You can cancel at any time.
 

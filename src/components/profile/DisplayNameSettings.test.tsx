@@ -1,4 +1,4 @@
-// @vitest-environment jsdom
+// @vitest-environment oriso-jsdom
 import * as React from 'react';
 import { createContext } from 'react';
 import {
@@ -70,7 +70,7 @@ describe('Moved display-name editor', () => {
 		mount();
 		fireEvent.click(
 			screen.getByRole('button', {
-				name: 'profile.data.edit.button.edit'
+				name: 'profile.data.edit.button.changeField'
 			})
 		);
 		fireEvent.change(screen.getByRole('textbox'), {
@@ -103,7 +103,7 @@ describe('Moved display-name editor', () => {
 			const edit = () =>
 				fireEvent.click(
 					screen.getByRole('button', {
-						name: 'profile.data.edit.button.edit'
+						name: 'profile.data.edit.button.changeField'
 					})
 				);
 			edit();
@@ -155,7 +155,7 @@ describe('Moved display-name editor', () => {
 		mount();
 		fireEvent.click(
 			screen.getByRole('button', {
-				name: 'profile.data.edit.button.edit'
+				name: 'profile.data.edit.button.changeField'
 			})
 		);
 		fireEvent.change(screen.getByRole('textbox'), {
@@ -181,7 +181,7 @@ describe('Moved display-name editor', () => {
 		mount();
 		fireEvent.click(
 			screen.getByRole('button', {
-				name: 'profile.data.edit.button.edit'
+				name: 'profile.data.edit.button.changeField'
 			})
 		);
 		fireEvent.click(
@@ -204,7 +204,7 @@ describe('Moved display-name editor', () => {
 		});
 		expect(
 			screen.queryByRole('button', {
-				name: 'profile.data.edit.button.edit'
+				name: 'profile.data.edit.button.changeField'
 			})
 		).toBeNull();
 	});

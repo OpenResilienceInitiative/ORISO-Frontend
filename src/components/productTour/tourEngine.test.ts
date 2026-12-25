@@ -2,6 +2,8 @@ import { ACTIONS, EVENTS, STATUS } from 'react-joyride';
 import { describe, expect, it } from 'vite-plus/test';
 import {
 	effectivePlacement,
+	OPTIONAL_SETTLED_TIMEOUT_MS,
+	targetWaitMs,
 	initialTourRunState,
 	isTourAvailable,
 	mapStepsToJoyride,
@@ -72,6 +74,25 @@ describe('mapStepsToJoyride', () => {
 	});
 });
 
+describe('mapStepsToJoyride interactive', () => {
+	it('lets the focus leave the tooltip on a step the learner works in', () => {
+		const [interactive, plain] = mapStepsToJoyride([
+			{
+				id: 'configure',
+				target: 'a',
+				titleKey: 't',
+				contentKey: 'c',
+				interactive: true
+			},
+			{ id: 'b', target: 'b', titleKey: 't', contentKey: 'c' }
+		]);
+
+		expect(interactive).toMatchObject({ disableFocusTrap: true });
+		expect(interactive).not.toHaveProperty('data');
+		expect(plain).not.toHaveProperty('disableFocusTrap');
+	});
+});
+
 describe('mapStepsToJoyride advanceOn', () => {
 	it('carries advanceOn into the joyride step data so the tooltip can hide Next', () => {
 		const joyrideSteps = mapStepsToJoyride([
@@ -87,7 +108,7 @@ describe('mapStepsToJoyride advanceOn', () => {
 		expect(joyrideSteps[0].data).toEqual({ advanceOn: { type: 'click' } });
 	});
 
-	it('leaves the step data untouched for ordinary steps', () => {
+	it('leaves the step data untouched for a step without advanceOn or hideBack', () => {
 		const joyrideSteps = mapStepsToJoyride([
 			{ id: 'a', target: 'a-target', titleKey: 't', contentKey: 'c' }
 		]);
@@ -127,14 +148,6 @@ describe('mapStepsToJoyride hideBack', () => {
 			advanceOn: { type: 'click' },
 			hideBack: true
 		});
-	});
-
-	it('leaves the step data untouched when hideBack is not set', () => {
-		const joyrideSteps = mapStepsToJoyride([
-			{ id: 'a', target: 'a-target', titleKey: 't', contentKey: 'c' }
-		]);
-
-		expect(joyrideSteps[0]).not.toHaveProperty('data');
 	});
 });
 
@@ -435,6 +448,38 @@ describe('effectivePlacement', () => {
 		).toBe('center');
 	});
 
+	it('centers a tall target with no room above or below (auto, top, bottom)', () => {
+		for (const placement of ['auto', 'top', 'bottom'] as const) {
+			expect(
+				effectivePlacement(
+					placement,
+					{ width: 1280, height: 700 },
+					{ width: 1440, height: 900 }
+				)
+			).toBe('center');
+		}
+	});
+
+	it('keeps a side placement next to a tall but narrow target', () => {
+		expect(
+			effectivePlacement(
+				'right',
+				{ width: 300, height: 700 },
+				{ width: 1440, height: 900 }
+			)
+		).toBe('right');
+	});
+
+	it('keeps auto for a target of moderate height', () => {
+		expect(
+			effectivePlacement(
+				'auto',
+				{ width: 1280, height: 400 },
+				{ width: 1440, height: 900 }
+			)
+		).toBe('auto');
+	});
+
 	it('keeps center as center', () => {
 		expect(
 			effectivePlacement(
@@ -600,6 +645,38 @@ describe('resolveTourSteps', () => {
 		expect(resolveTourSteps(tour(steps), {})).toHaveLength(1);
 	});
 
+	it('keeps an anyOf step when any one of its lists holds (FE#2545)', () => {
+		const video = { flag: 'featureVideoCallsEnabled' };
+		const audio = { flag: 'featureAudioCallsEnabled' };
+		const steps = [
+			step('call', {
+				anyOf: [
+					[team, video],
+					[team, audio]
+				]
+			})
+		];
+		const ids = (flags: Record<string, boolean>) =>
+			resolveTourSteps(tour(steps), { flags }).map((s) => s.id);
+
+		expect(ids({})).toEqual(['call']);
+		expect(ids({ featureVideoCallsEnabled: false })).toEqual(['call']);
+		expect(ids({ featureAudioCallsEnabled: false })).toEqual(['call']);
+		expect(
+			ids({
+				featureVideoCallsEnabled: false,
+				featureAudioCallsEnabled: false
+			})
+		).toEqual([]);
+		expect(ids({ featureTeamDiscussionEnabled: false })).toEqual([]);
+	});
+
+	it('treats an empty anyOf as never holding', () => {
+		expect(resolveTourSteps(tour([step('x', { anyOf: [] })]), {})).toEqual(
+			[]
+		);
+	});
+
 	it('returns no steps when the tour-level condition fails', () => {
 		const supervision = { flag: 'featureSupervisionEnabled' };
 		const t = tour([step('a')], supervision);
@@ -622,5 +699,35 @@ describe('resolveTourSteps', () => {
 
 		expect(once.every((s) => s.when === undefined)).toBe(true);
 		expect(twice.map((s) => s.id)).toEqual(['a', 'no-team']);
+	});
+});
+
+describe('targetWaitMs', () => {
+	it('waits briefly for an optional target on a page that is already there', () => {
+		expect(targetWaitMs({ optional: true }, false, 4000)).toBe(
+			OPTIONAL_SETTLED_TIMEOUT_MS
+		);
+	});
+
+	it('keeps the full wait after navigating or for a required target', () => {
+		expect(targetWaitMs({ optional: true }, true, 4000)).toBe(4000);
+		expect(targetWaitMs({ optional: false }, false, 4000)).toBe(4000);
+		expect(targetWaitMs({}, false, 4000)).toBe(4000);
+	});
+});
+
+describe('mapStepsToJoyride perspective', () => {
+	it('suspends the tour focus trap on a step that opens the perspective preview', () => {
+		const [withPreview] = mapStepsToJoyride([
+			{
+				id: 'call',
+				target: 'a',
+				titleKey: 't',
+				contentKey: 'c',
+				perspective: 'supervisor-video-call'
+			}
+		]);
+
+		expect(withPreview).toMatchObject({ disableFocusTrap: true });
 	});
 });

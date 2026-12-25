@@ -1,4 +1,5 @@
 import { endpoints } from '../resources/scripts/endpoints';
+import { protectedId } from '../components/sessionCookie/protectedSession';
 import {
 	BlockedRequest,
 	createNetworkGuard,
@@ -6,6 +7,16 @@ import {
 } from './networkGuard';
 import { runPracticeRestartHandlers } from './practiceRestart';
 import { isPracticeTourId } from './practiceTourIds';
+import { isPracticeId } from './practiceIds';
+import { clearCaseHandoverSessionOperations } from '../components/caseHandover/caseHandoverOperationStore';
+
+/**
+ * The real handover hook keeps a module-level record of each offer and
+ * request (to retry and to show a pending offer again). Practice cases have
+ * fixed fictional ids, so every new run and every exit forgets them.
+ */
+const forgetPracticeHandoverOperations = () =>
+	clearCaseHandoverSessionOperations(isPracticeId);
 
 /**
  * The practice mode state, in memory only: nothing
@@ -120,6 +131,9 @@ export const enterPracticeMode = ({
 			allowedTourIds: [tourId],
 			tutorialProgressUrl: endpoints.tutorialProgress,
 			tokenRefreshUrl: endpoints.keycloakAccessToken,
+			sessionResumeEnabled: Boolean(protectedId()),
+			liveChatHeartbeatUrl:
+				endpoints.consultantLiveChatAvailabilityHeartbeat,
 			onBlocked: (request) =>
 				blockedListeners.forEach((listener) => listener(request))
 		});
@@ -130,6 +144,7 @@ export const enterPracticeMode = ({
 	epoch += 1;
 	closing = null;
 	notifyHoldListeners();
+	forgetPracticeHandoverOperations();
 	publish({
 		status: 'active',
 		session: { tourId, variant, runId: ++lastRunId }
@@ -144,6 +159,7 @@ export const restartPracticeMode = (): void => {
 	if (snapshot.status !== 'active') {
 		return;
 	}
+	forgetPracticeHandoverOperations();
 	publish({
 		status: 'active',
 		session: { ...snapshot.session, runId: ++lastRunId }
@@ -166,6 +182,7 @@ export const exitPracticeMode = (): void => {
 			}
 		});
 	} finally {
+		forgetPracticeHandoverOperations();
 		guard?.uninstall();
 		guard = null;
 		publish(INACTIVE);

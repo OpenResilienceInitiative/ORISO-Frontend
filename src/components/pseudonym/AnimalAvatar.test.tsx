@@ -1,4 +1,4 @@
-// @vitest-environment jsdom
+// @vitest-environment oriso-jsdom
 import React from 'react';
 import { cleanup, render } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
@@ -68,6 +68,25 @@ describe('AnimalAvatar artwork size (#1059)', () => {
 			'[aria-hidden="true"]'
 		) as HTMLElement;
 		expect(parseFloat(inner.style.width)).toBe(artworkBox(104));
+	});
+
+	it('names the drawn animal in lower case, as the counsellor avatar does (#2346)', () => {
+		const idOf = (file?: string) =>
+			render(
+				<AnimalAvatar
+					avatar={
+						file
+							? avatar(file)
+							: ({ bg: '#fff', iconColor: '#000' } as never)
+					}
+					size={48}
+				/>
+			)
+				.container.querySelector('[data-avatar-id]')
+				?.getAttribute('data-avatar-id') ?? null;
+		expect(idOf('swallow.svg')).toBe('swallow');
+		expect(idOf('Nightingale.svg')).toBe('nightingale');
+		expect(idOf()).toBeNull();
 	});
 
 	it.each([48, 60, 64, 80])(

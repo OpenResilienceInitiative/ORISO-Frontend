@@ -21,15 +21,34 @@ interface TrackedCall {
 
 const TERMINAL_RETRY_DELAYS_MS = [1000, 2000, 4000] as const;
 
+/** Whether `client` may write a call card into `roomRef`; see `begin`. */
+const canWriteCard = (client: MatrixClient, roomRef: string): boolean =>
+	typeof client.getCrypto !== 'function' ||
+	(client.getCrypto() !== undefined &&
+		isMatrixRoomEncrypted(client, roomRef));
+
 /** Keeps room timeline metadata tied to actual MatrixRTC attendance. */
 class CallLifecycleTracker {
 	private readonly calls = new Map<string, TrackedCall>();
+	// Ids of calls this tracker finished; `calls` forgets them. Bounded, newest kept.
+	private readonly finishedCallIds = new Set<string>();
+
+	/**
+	 * The signed-in client cannot write a card into `roomRef` YET: right after
+	 * a page load its crypto and the room's encryption state only arrive with
+	 * the first sync, which takes 20 s and more for an account in hundreds of
+	 * rooms. `false` without a client: nothing that is coming to wait for.
+	 */
+	isWarmingUp(roomRef: string): boolean {
+		const client = getMatrixClientService()?.getClient?.();
+		return !!client && !canWriteCard(client, roomRef);
+	}
 
 	async begin(call: CallData): Promise<void> {
 		if (this.calls.has(call.callId)) return;
 		const first = getMatrixClientService()?.getClient?.();
-		if (!first)
-			throw new Error('Matrix client unavailable for call timeline');
+		// Nobody signed in yet, or a client between two: the caller may wait.
+		if (!first) throw new TimelineClientUnavailableError();
 		/*
 		 * The client this call is tracked on, which can be REPLACED mid-call.
 		 *
@@ -106,13 +125,9 @@ class CallLifecycleTracker {
 		 * must be known to be encrypted too, as `publishCallIdentity` asks.
 		 */
 		const roomRef = call.signalRoomId || call.roomId;
-		const canWrite = (client: MatrixClient): boolean =>
-			typeof client.getCrypto !== 'function' ||
-			(client.getCrypto() !== undefined &&
-				isMatrixRoomEncrypted(client, roomRef));
 		const writer = new CallTimelineMessageService(() => {
 			const live = currentClient();
-			const now = live && canWrite(live) ? live : null;
+			const now = live && canWriteCard(live, roomRef) ? live : null;
 			return now
 				? {
 						sendMessage: (roomId, content, transactionId) =>
@@ -389,6 +404,25 @@ class CallLifecycleTracker {
 	 * must still be rejoinable. "Did we finish it" separates those; "do we
 	 * still know it" does not.
 	 */
+	/** A call this client tracks whose card has reached a terminal state. */
+	hasEnded(callId: string): boolean {
+		const tracked = this.calls.get(callId);
+		return (
+			this.finishedCallIds.has(callId) ||
+			Boolean(tracked && tracked.message.state !== 'running')
+		);
+	}
+
+	/** A call this client tracks that somebody joined and that has not ended. */
+	isAttendedAndRunning(callId: string): boolean {
+		const tracked = this.calls.get(callId);
+		return Boolean(
+			tracked &&
+				tracked.message.startedAt &&
+				tracked.message.state === 'running'
+		);
+	}
+
 	finishIfUnattended(callId: string): boolean {
 		const tracked = this.calls.get(callId);
 		if (!tracked || tracked.message.startedAt) return false;
@@ -436,6 +470,12 @@ class CallLifecycleTracker {
 		 * for as long as the tab stayed open.
 		 */
 		this.calls.delete(callId);
+		this.finishedCallIds.add(callId);
+		if (this.finishedCallIds.size > 200) {
+			this.finishedCallIds.delete(
+				this.finishedCallIds.values().next().value!
+			);
+		}
 	}
 
 	/**

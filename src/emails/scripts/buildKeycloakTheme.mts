@@ -45,7 +45,11 @@ import {
 	emailLogoCellFallbackCss,
 	emailLogoLockup
 } from '../kit/emailAtoms';
-import { emailDefaultBrand } from '../kit/emailTokens';
+import {
+	emailColor,
+	emailDefaultBrand,
+	emailRadius
+} from '../kit/emailTokens';
 import {
 	APP_BASE_URL_ENV,
 	KEYCLOAK_LINK_PATHS,
@@ -76,9 +80,25 @@ const outDir = path.resolve(here, '../dist/keycloak/email');
 const themeDefaults: Record<string, string> = {
 	orisoOrgAddress: '',
 	orisoContactLine: '',
-	orisoPrimaryColor: '#a5000a',
-	orisoAccentColor: '#cc1e1c'
+	// Neutral installation default (ADR-026, TenantService#328 decision 1): a
+	// mail whose Träger and platform have no usable colour is black, not the
+	// colour of whichever Träger the design was first drawn for.
+	orisoPrimaryColor: '#000000',
+	orisoAccentColor: '#000000'
 };
+
+/**
+ * Brand colour keys Keycloak fills per recipient.
+ *
+ * ORISO-Keycloak's `OrisoEmailTemplateProvider` (the default e-mail template
+ * provider, so the OTP mail *and* Keycloak's own flows such as password reset)
+ * puts the recipient's usable Träger colour — else the platform's — into the
+ * model as `orisoBrandColor`, and the button label colour derived from it as
+ * `orisoBrandLabelColor` (ORISO-UserService#1809). Without them the theme
+ * defaults apply.
+ */
+const BRAND_COLOR_KEYS = new Set(['orisoPrimaryColor', 'orisoAccentColor']);
+const BRAND_LABEL_DEFAULT = emailColor.onPrimary;
 
 const requiredThemeProperties: Record<string, string> = {
 	orisoPlatformName: '${env.EMAIL_BRANDING_NAME}',
@@ -109,7 +129,32 @@ const themeLookup = (placeholder: string): string => {
 		return `properties.${key}`;
 	}
 	const fallback = (themeDefaults[key] ?? '').replace(/'/g, "\\'");
-	return `(properties.${key})!'${fallback}'`;
+	const lookup = `(properties.${key})!'${fallback}'`;
+	return BRAND_COLOR_KEYS.has(key) ? `(orisoBrandColor)!(${lookup})` : lookup;
+};
+
+/**
+ * The button label follows the brand colour too: white on a dark fill, a dark
+ * tone on a light one (e.g. a yellow Träger), as `orisoBrandLabelColor`.
+ *
+ * The kit draws the label in the fixed `emailColor.onPrimary`; only Keycloak
+ * knows the fill per recipient, so only this build swaps it, and it fails if
+ * the kit's button no longer matches.
+ */
+const BUTTON_LABEL_STYLE = `color:${emailColor.onPrimary};text-decoration:none;border-radius:${emailRadius.pill}px;`;
+const withBrandLabel = (html: string, buttons: number): string => {
+	const found = html.split(BUTTON_LABEL_STYLE).length - 1;
+	if (found !== buttons) {
+		throw new Error(
+			`Keycloak theme: expected ${buttons} button label(s) styled ` +
+				`"${BUTTON_LABEL_STYLE}", found ${found}; update withBrandLabel.`
+		);
+	}
+	return html
+		.split(BUTTON_LABEL_STYLE)
+		.join(
+			`color:\${(orisoBrandLabelColor)!'${BRAND_LABEL_DEFAULT}'};text-decoration:none;border-radius:${emailRadius.pill}px;`
+		);
 };
 
 /** Which mails Keycloak sends, and what it calls the values they need. */
@@ -488,7 +533,10 @@ const run = async () => {
 			// surrounding Configuration sets one is not ours to assume.
 			'<#ftl output_format="HTML">\n' +
 				finish(
-					renderEmailHtml(skeleton, options),
+					withBrandLabel(
+						renderEmailHtml(skeleton, options),
+						skeleton.cta ? 1 : 0
+					),
 					template.variables,
 					messageArgs,
 					true

@@ -4,6 +4,7 @@ import {
 	replaceTenantSettings,
 	setTenantSettings
 } from '../../utils/tenantSettingsHelper';
+import { setActiveAvatarSets } from '../../utils/avatarSets';
 import {
 	TenantDataInterface,
 	TenantDataSettingsInterface
@@ -23,6 +24,7 @@ export function TenantProvider(props) {
 	// flag the previous one set must not survive into the next session.
 	const setSettings = useCallback((tenant) => {
 		replaceTenantSettings(tenant?.settings);
+		setActiveAvatarSets(tenant?.theming);
 		setTenant(tenant);
 	}, []);
 

@@ -92,6 +92,22 @@ export const timelineUnreadByKind = (
 	return counts;
 };
 
+/**
+ * Unread rows per kind as the chip badges count them (#594). A dedicated
+ * chip opens its kind's raw rows — the per-event-type list only narrows
+ * "Alle" — so its badge counts those same rows. A hidden kind has no chip
+ * and counts nothing.
+ */
+export const timelineChipUnreadByKind = (
+	rows: ReadonlyArray<TimelineFilterableRow>,
+	filter: DisplayFilter
+): Partial<Record<TimelineKindId, number>> =>
+	timelineUnreadByKind(
+		rows.filter(
+			(row) => resolveKindSetting(filter, timelineKindOf(row)).show
+		)
+	);
+
 /** Client-only rows (incoming calls, toasts) the server never counts. */
 export const isLocalTimelineRow = (row: { id: string }): boolean =>
 	row.id.startsWith('local-');

@@ -24,6 +24,11 @@ interface AskerMessageTransportDispatch {
 }
 
 export interface EnquirySubmissionGuard {
+	matchesSubmittedDraft: (
+		eventId: string,
+		html: string,
+		sentNow: boolean
+	) => boolean;
 	markFailed: () => void;
 	markSucceeded: () => void;
 	tryStart: () => boolean;
@@ -165,7 +170,15 @@ export const dispatchAskerMessageTransport = async ({
 
 export const createEnquirySubmissionGuard = (): EnquirySubmissionGuard => {
 	let state: 'idle' | 'inFlight' | 'submitted' = 'idle';
+	// Only the event ID is durable. A retry after a failed finalization
+	// must not clear a different draft or one from a previous page visit.
+	let accepted: { eventId: string; html: string } | null = null;
 	return {
+		matchesSubmittedDraft: (eventId, html, sentNow) => {
+			if (sentNow && eventId !== accepted?.eventId)
+				accepted = { eventId, html };
+			return accepted?.eventId === eventId && accepted.html === html;
+		},
 		tryStart: () => {
 			if (state !== 'idle') {
 				return false;
@@ -174,6 +187,7 @@ export const createEnquirySubmissionGuard = (): EnquirySubmissionGuard => {
 			return true;
 		},
 		markSucceeded: () => {
+			accepted = null;
 			state = 'submitted';
 		},
 		markFailed: () => {
@@ -253,4 +267,38 @@ export const resolveEnquiryMatrixRoom = async ({
 		}
 		await sleep(pollIntervalMs);
 	}
+};
+
+interface InitialEnquiryMatrixEventInput {
+	message: string;
+	attachment?: File | null;
+	transactionId: string;
+	sendText: (
+		message: string,
+		transactionId: string
+	) => Promise<{ event_id?: string; eventId?: string }>;
+	sendFile: (
+		file: File,
+		caption: string | undefined
+	) => Promise<{ event_id?: string; eventId?: string }>;
+}
+
+/**
+ * The first enquiry message is one Matrix event whose ID the backend
+ * finalizes. With a staged file that event is the file, carrying the text as
+ * its caption (as every other attachment send does), so text and image arrive
+ * together. Before this the file was ignored and left in the composer (B3).
+ */
+export const sendInitialEnquiryMatrixEvent = ({
+	message,
+	attachment,
+	transactionId,
+	sendText,
+	sendFile
+}: InitialEnquiryMatrixEventInput) => {
+	if (attachment) {
+		const caption = message.trim() ? message : undefined;
+		return sendFile(attachment, caption);
+	}
+	return sendText(message, transactionId);
 };

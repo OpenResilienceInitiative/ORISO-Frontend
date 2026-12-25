@@ -302,6 +302,591 @@
 		"usage": "app-used"
 	},
 	{
+		"id": "client-avatar:geometry-arch-1:base",
+		"family": "geometry-arch-1",
+		"state": "base",
+		"role": "default",
+		"kind": "client-avatar",
+		"size": null,
+		"fileName": "geometry-arch-1.svg",
+		"sourcePath": "public/static/anon-animals/geometry-arch-1.svg",
+		"exportNames": [],
+		"usageFiles": ["src/utils/avatarSets.ts"],
+		"usage": "app-used"
+	},
+	{
+		"id": "client-avatar:geometry-circle-1:base",
+		"family": "geometry-circle-1",
+		"state": "base",
+		"role": "default",
+		"kind": "client-avatar",
+		"size": null,
+		"fileName": "geometry-circle-1.svg",
+		"sourcePath": "public/static/anon-animals/geometry-circle-1.svg",
+		"exportNames": [],
+		"usageFiles": ["src/utils/avatarSets.ts"],
+		"usage": "app-used"
+	},
+	{
+		"id": "client-avatar:geometry-circle-2:base",
+		"family": "geometry-circle-2",
+		"state": "base",
+		"role": "default",
+		"kind": "client-avatar",
+		"size": null,
+		"fileName": "geometry-circle-2.svg",
+		"sourcePath": "public/static/anon-animals/geometry-circle-2.svg",
+		"exportNames": [],
+		"usageFiles": ["src/utils/avatarSets.ts"],
+		"usage": "app-used"
+	},
+	{
+		"id": "client-avatar:geometry-circle-3:base",
+		"family": "geometry-circle-3",
+		"state": "base",
+		"role": "default",
+		"kind": "client-avatar",
+		"size": null,
+		"fileName": "geometry-circle-3.svg",
+		"sourcePath": "public/static/anon-animals/geometry-circle-3.svg",
+		"exportNames": [],
+		"usageFiles": ["src/utils/avatarSets.ts"],
+		"usage": "app-used"
+	},
+	{
+		"id": "client-avatar:geometry-cone-1:base",
+		"family": "geometry-cone-1",
+		"state": "base",
+		"role": "default",
+		"kind": "client-avatar",
+		"size": null,
+		"fileName": "geometry-cone-1.svg",
+		"sourcePath": "public/static/anon-animals/geometry-cone-1.svg",
+		"exportNames": [],
+		"usageFiles": ["src/utils/avatarSets.ts"],
+		"usage": "app-used"
+	},
+	{
+		"id": "client-avatar:geometry-cone-2:base",
+		"family": "geometry-cone-2",
+		"state": "base",
+		"role": "default",
+		"kind": "client-avatar",
+		"size": null,
+		"fileName": "geometry-cone-2.svg",
+		"sourcePath": "public/static/anon-animals/geometry-cone-2.svg",
+		"exportNames": [],
+		"usageFiles": ["src/utils/avatarSets.ts"],
+		"usage": "app-used"
+	},
+	{
+		"id": "client-avatar:geometry-cross-1:base",
+		"family": "geometry-cross-1",
+		"state": "base",
+		"role": "default",
+		"kind": "client-avatar",
+		"size": null,
+		"fileName": "geometry-cross-1.svg",
+		"sourcePath": "public/static/anon-animals/geometry-cross-1.svg",
+		"exportNames": [],
+		"usageFiles": ["src/utils/avatarSets.ts"],
+		"usage": "app-used"
+	},
+	{
+		"id": "client-avatar:geometry-cross-2:base",
+		"family": "geometry-cross-2",
+		"state": "base",
+		"role": "default",
+		"kind": "client-avatar",
+		"size": null,
+		"fileName": "geometry-cross-2.svg",
+		"sourcePath": "public/static/anon-animals/geometry-cross-2.svg",
+		"exportNames": [],
+		"usageFiles": ["src/utils/avatarSets.ts"],
+		"usage": "app-used"
+	},
+	{
+		"id": "client-avatar:geometry-cube-1:base",
+		"family": "geometry-cube-1",
+		"state": "base",
+		"role": "default",
+		"kind": "client-avatar",
+		"size": null,
+		"fileName": "geometry-cube-1.svg",
+		"sourcePath": "public/static/anon-animals/geometry-cube-1.svg",
+		"exportNames": [],
+		"usageFiles": ["src/utils/avatarSets.ts"],
+		"usage": "app-used"
+	},
+	{
+		"id": "client-avatar:geometry-cube-2:base",
+		"family": "geometry-cube-2",
+		"state": "base",
+		"role": "default",
+		"kind": "client-avatar",
+		"size": null,
+		"fileName": "geometry-cube-2.svg",
+		"sourcePath": "public/static/anon-animals/geometry-cube-2.svg",
+		"exportNames": [],
+		"usageFiles": ["src/utils/avatarSets.ts"],
+		"usage": "app-used"
+	},
+	{
+		"id": "client-avatar:geometry-cube-3:base",
+		"family": "geometry-cube-3",
+		"state": "base",
+		"role": "default",
+		"kind": "client-avatar",
+		"size": null,
+		"fileName": "geometry-cube-3.svg",
+		"sourcePath": "public/static/anon-animals/geometry-cube-3.svg",
+		"exportNames": [],
+		"usageFiles": ["src/utils/avatarSets.ts"],
+		"usage": "app-used"
+	},
+	{
+		"id": "client-avatar:geometry-drop-1:base",
+		"family": "geometry-drop-1",
+		"state": "base",
+		"role": "default",
+		"kind": "client-avatar",
+		"size": null,
+		"fileName": "geometry-drop-1.svg",
+		"sourcePath": "public/static/anon-animals/geometry-drop-1.svg",
+		"exportNames": [],
+		"usageFiles": ["src/utils/avatarSets.ts"],
+		"usage": "app-used"
+	},
+	{
+		"id": "client-avatar:geometry-drop-2:base",
+		"family": "geometry-drop-2",
+		"state": "base",
+		"role": "default",
+		"kind": "client-avatar",
+		"size": null,
+		"fileName": "geometry-drop-2.svg",
+		"sourcePath": "public/static/anon-animals/geometry-drop-2.svg",
+		"exportNames": [],
+		"usageFiles": ["src/utils/avatarSets.ts"],
+		"usage": "app-used"
+	},
+	{
+		"id": "client-avatar:geometry-geometric-1:base",
+		"family": "geometry-geometric-1",
+		"state": "base",
+		"role": "default",
+		"kind": "client-avatar",
+		"size": null,
+		"fileName": "geometry-geometric-1.svg",
+		"sourcePath": "public/static/anon-animals/geometry-geometric-1.svg",
+		"exportNames": [],
+		"usageFiles": ["src/utils/avatarSets.ts"],
+		"usage": "app-used"
+	},
+	{
+		"id": "client-avatar:geometry-geometric-2:base",
+		"family": "geometry-geometric-2",
+		"state": "base",
+		"role": "default",
+		"kind": "client-avatar",
+		"size": null,
+		"fileName": "geometry-geometric-2.svg",
+		"sourcePath": "public/static/anon-animals/geometry-geometric-2.svg",
+		"exportNames": [],
+		"usageFiles": ["src/utils/avatarSets.ts"],
+		"usage": "app-used"
+	},
+	{
+		"id": "client-avatar:geometry-geometric-3:base",
+		"family": "geometry-geometric-3",
+		"state": "base",
+		"role": "default",
+		"kind": "client-avatar",
+		"size": null,
+		"fileName": "geometry-geometric-3.svg",
+		"sourcePath": "public/static/anon-animals/geometry-geometric-3.svg",
+		"exportNames": [],
+		"usageFiles": ["src/utils/avatarSets.ts"],
+		"usage": "app-used"
+	},
+	{
+		"id": "client-avatar:geometry-half-circle-1:base",
+		"family": "geometry-half-circle-1",
+		"state": "base",
+		"role": "default",
+		"kind": "client-avatar",
+		"size": null,
+		"fileName": "geometry-half-circle-1.svg",
+		"sourcePath": "public/static/anon-animals/geometry-half-circle-1.svg",
+		"exportNames": [],
+		"usageFiles": ["src/utils/avatarSets.ts"],
+		"usage": "app-used"
+	},
+	{
+		"id": "client-avatar:geometry-half-circle-2:base",
+		"family": "geometry-half-circle-2",
+		"state": "base",
+		"role": "default",
+		"kind": "client-avatar",
+		"size": null,
+		"fileName": "geometry-half-circle-2.svg",
+		"sourcePath": "public/static/anon-animals/geometry-half-circle-2.svg",
+		"exportNames": [],
+		"usageFiles": ["src/utils/avatarSets.ts"],
+		"usage": "app-used"
+	},
+	{
+		"id": "client-avatar:geometry-heart-1:base",
+		"family": "geometry-heart-1",
+		"state": "base",
+		"role": "default",
+		"kind": "client-avatar",
+		"size": null,
+		"fileName": "geometry-heart-1.svg",
+		"sourcePath": "public/static/anon-animals/geometry-heart-1.svg",
+		"exportNames": [],
+		"usageFiles": ["src/utils/avatarSets.ts"],
+		"usage": "app-used"
+	},
+	{
+		"id": "client-avatar:geometry-hexagon-1:base",
+		"family": "geometry-hexagon-1",
+		"state": "base",
+		"role": "default",
+		"kind": "client-avatar",
+		"size": null,
+		"fileName": "geometry-hexagon-1.svg",
+		"sourcePath": "public/static/anon-animals/geometry-hexagon-1.svg",
+		"exportNames": [],
+		"usageFiles": ["src/utils/avatarSets.ts"],
+		"usage": "app-used"
+	},
+	{
+		"id": "client-avatar:geometry-hexagon-2:base",
+		"family": "geometry-hexagon-2",
+		"state": "base",
+		"role": "default",
+		"kind": "client-avatar",
+		"size": null,
+		"fileName": "geometry-hexagon-2.svg",
+		"sourcePath": "public/static/anon-animals/geometry-hexagon-2.svg",
+		"exportNames": [],
+		"usageFiles": ["src/utils/avatarSets.ts"],
+		"usage": "app-used"
+	},
+	{
+		"id": "client-avatar:geometry-oval-1:base",
+		"family": "geometry-oval-1",
+		"state": "base",
+		"role": "default",
+		"kind": "client-avatar",
+		"size": null,
+		"fileName": "geometry-oval-1.svg",
+		"sourcePath": "public/static/anon-animals/geometry-oval-1.svg",
+		"exportNames": [],
+		"usageFiles": ["src/utils/avatarSets.ts"],
+		"usage": "app-used"
+	},
+	{
+		"id": "client-avatar:geometry-oval-2:base",
+		"family": "geometry-oval-2",
+		"state": "base",
+		"role": "default",
+		"kind": "client-avatar",
+		"size": null,
+		"fileName": "geometry-oval-2.svg",
+		"sourcePath": "public/static/anon-animals/geometry-oval-2.svg",
+		"exportNames": [],
+		"usageFiles": ["src/utils/avatarSets.ts"],
+		"usage": "app-used"
+	},
+	{
+		"id": "client-avatar:geometry-pentagon-1:base",
+		"family": "geometry-pentagon-1",
+		"state": "base",
+		"role": "default",
+		"kind": "client-avatar",
+		"size": null,
+		"fileName": "geometry-pentagon-1.svg",
+		"sourcePath": "public/static/anon-animals/geometry-pentagon-1.svg",
+		"exportNames": [],
+		"usageFiles": ["src/utils/avatarSets.ts"],
+		"usage": "app-used"
+	},
+	{
+		"id": "client-avatar:geometry-pentagon-2:base",
+		"family": "geometry-pentagon-2",
+		"state": "base",
+		"role": "default",
+		"kind": "client-avatar",
+		"size": null,
+		"fileName": "geometry-pentagon-2.svg",
+		"sourcePath": "public/static/anon-animals/geometry-pentagon-2.svg",
+		"exportNames": [],
+		"usageFiles": ["src/utils/avatarSets.ts"],
+		"usage": "app-used"
+	},
+	{
+		"id": "client-avatar:geometry-pie-1:base",
+		"family": "geometry-pie-1",
+		"state": "base",
+		"role": "default",
+		"kind": "client-avatar",
+		"size": null,
+		"fileName": "geometry-pie-1.svg",
+		"sourcePath": "public/static/anon-animals/geometry-pie-1.svg",
+		"exportNames": [],
+		"usageFiles": ["src/utils/avatarSets.ts"],
+		"usage": "app-used"
+	},
+	{
+		"id": "client-avatar:geometry-pie-2:base",
+		"family": "geometry-pie-2",
+		"state": "base",
+		"role": "default",
+		"kind": "client-avatar",
+		"size": null,
+		"fileName": "geometry-pie-2.svg",
+		"sourcePath": "public/static/anon-animals/geometry-pie-2.svg",
+		"exportNames": [],
+		"usageFiles": ["src/utils/avatarSets.ts"],
+		"usage": "app-used"
+	},
+	{
+		"id": "client-avatar:geometry-pipe-1:base",
+		"family": "geometry-pipe-1",
+		"state": "base",
+		"role": "default",
+		"kind": "client-avatar",
+		"size": null,
+		"fileName": "geometry-pipe-1.svg",
+		"sourcePath": "public/static/anon-animals/geometry-pipe-1.svg",
+		"exportNames": [],
+		"usageFiles": ["src/utils/avatarSets.ts"],
+		"usage": "app-used"
+	},
+	{
+		"id": "client-avatar:geometry-pipe-2:base",
+		"family": "geometry-pipe-2",
+		"state": "base",
+		"role": "default",
+		"kind": "client-avatar",
+		"size": null,
+		"fileName": "geometry-pipe-2.svg",
+		"sourcePath": "public/static/anon-animals/geometry-pipe-2.svg",
+		"exportNames": [],
+		"usageFiles": ["src/utils/avatarSets.ts"],
+		"usage": "app-used"
+	},
+	{
+		"id": "client-avatar:geometry-polygon-1:base",
+		"family": "geometry-polygon-1",
+		"state": "base",
+		"role": "default",
+		"kind": "client-avatar",
+		"size": null,
+		"fileName": "geometry-polygon-1.svg",
+		"sourcePath": "public/static/anon-animals/geometry-polygon-1.svg",
+		"exportNames": [],
+		"usageFiles": ["src/utils/avatarSets.ts"],
+		"usage": "app-used"
+	},
+	{
+		"id": "client-avatar:geometry-rectangle-1:base",
+		"family": "geometry-rectangle-1",
+		"state": "base",
+		"role": "default",
+		"kind": "client-avatar",
+		"size": null,
+		"fileName": "geometry-rectangle-1.svg",
+		"sourcePath": "public/static/anon-animals/geometry-rectangle-1.svg",
+		"exportNames": [],
+		"usageFiles": ["src/utils/avatarSets.ts"],
+		"usage": "app-used"
+	},
+	{
+		"id": "client-avatar:geometry-rhombus-1:base",
+		"family": "geometry-rhombus-1",
+		"state": "base",
+		"role": "default",
+		"kind": "client-avatar",
+		"size": null,
+		"fileName": "geometry-rhombus-1.svg",
+		"sourcePath": "public/static/anon-animals/geometry-rhombus-1.svg",
+		"exportNames": [],
+		"usageFiles": ["src/utils/avatarSets.ts"],
+		"usage": "app-used"
+	},
+	{
+		"id": "client-avatar:geometry-rhombus-2:base",
+		"family": "geometry-rhombus-2",
+		"state": "base",
+		"role": "default",
+		"kind": "client-avatar",
+		"size": null,
+		"fileName": "geometry-rhombus-2.svg",
+		"sourcePath": "public/static/anon-animals/geometry-rhombus-2.svg",
+		"exportNames": [],
+		"usageFiles": ["src/utils/avatarSets.ts"],
+		"usage": "app-used"
+	},
+	{
+		"id": "client-avatar:geometry-square-1:base",
+		"family": "geometry-square-1",
+		"state": "base",
+		"role": "default",
+		"kind": "client-avatar",
+		"size": null,
+		"fileName": "geometry-square-1.svg",
+		"sourcePath": "public/static/anon-animals/geometry-square-1.svg",
+		"exportNames": [],
+		"usageFiles": ["src/utils/avatarSets.ts"],
+		"usage": "app-used"
+	},
+	{
+		"id": "client-avatar:geometry-square-2:base",
+		"family": "geometry-square-2",
+		"state": "base",
+		"role": "default",
+		"kind": "client-avatar",
+		"size": null,
+		"fileName": "geometry-square-2.svg",
+		"sourcePath": "public/static/anon-animals/geometry-square-2.svg",
+		"exportNames": [],
+		"usageFiles": ["src/utils/avatarSets.ts"],
+		"usage": "app-used"
+	},
+	{
+		"id": "client-avatar:geometry-square-3:base",
+		"family": "geometry-square-3",
+		"state": "base",
+		"role": "default",
+		"kind": "client-avatar",
+		"size": null,
+		"fileName": "geometry-square-3.svg",
+		"sourcePath": "public/static/anon-animals/geometry-square-3.svg",
+		"exportNames": [],
+		"usageFiles": ["src/utils/avatarSets.ts"],
+		"usage": "app-used"
+	},
+	{
+		"id": "client-avatar:geometry-square-4:base",
+		"family": "geometry-square-4",
+		"state": "base",
+		"role": "default",
+		"kind": "client-avatar",
+		"size": null,
+		"fileName": "geometry-square-4.svg",
+		"sourcePath": "public/static/anon-animals/geometry-square-4.svg",
+		"exportNames": [],
+		"usageFiles": ["src/utils/avatarSets.ts"],
+		"usage": "app-used"
+	},
+	{
+		"id": "client-avatar:geometry-star-1:base",
+		"family": "geometry-star-1",
+		"state": "base",
+		"role": "default",
+		"kind": "client-avatar",
+		"size": null,
+		"fileName": "geometry-star-1.svg",
+		"sourcePath": "public/static/anon-animals/geometry-star-1.svg",
+		"exportNames": [],
+		"usageFiles": ["src/utils/avatarSets.ts"],
+		"usage": "app-used"
+	},
+	{
+		"id": "client-avatar:geometry-star-2:base",
+		"family": "geometry-star-2",
+		"state": "base",
+		"role": "default",
+		"kind": "client-avatar",
+		"size": null,
+		"fileName": "geometry-star-2.svg",
+		"sourcePath": "public/static/anon-animals/geometry-star-2.svg",
+		"exportNames": [],
+		"usageFiles": ["src/utils/avatarSets.ts"],
+		"usage": "app-used"
+	},
+	{
+		"id": "client-avatar:geometry-trapezoid-1:base",
+		"family": "geometry-trapezoid-1",
+		"state": "base",
+		"role": "default",
+		"kind": "client-avatar",
+		"size": null,
+		"fileName": "geometry-trapezoid-1.svg",
+		"sourcePath": "public/static/anon-animals/geometry-trapezoid-1.svg",
+		"exportNames": [],
+		"usageFiles": ["src/utils/avatarSets.ts"],
+		"usage": "app-used"
+	},
+	{
+		"id": "client-avatar:geometry-trapezoid-2:base",
+		"family": "geometry-trapezoid-2",
+		"state": "base",
+		"role": "default",
+		"kind": "client-avatar",
+		"size": null,
+		"fileName": "geometry-trapezoid-2.svg",
+		"sourcePath": "public/static/anon-animals/geometry-trapezoid-2.svg",
+		"exportNames": [],
+		"usageFiles": ["src/utils/avatarSets.ts"],
+		"usage": "app-used"
+	},
+	{
+		"id": "client-avatar:geometry-trefoil-1:base",
+		"family": "geometry-trefoil-1",
+		"state": "base",
+		"role": "default",
+		"kind": "client-avatar",
+		"size": null,
+		"fileName": "geometry-trefoil-1.svg",
+		"sourcePath": "public/static/anon-animals/geometry-trefoil-1.svg",
+		"exportNames": [],
+		"usageFiles": ["src/utils/avatarSets.ts"],
+		"usage": "app-used"
+	},
+	{
+		"id": "client-avatar:geometry-trefoil-2:base",
+		"family": "geometry-trefoil-2",
+		"state": "base",
+		"role": "default",
+		"kind": "client-avatar",
+		"size": null,
+		"fileName": "geometry-trefoil-2.svg",
+		"sourcePath": "public/static/anon-animals/geometry-trefoil-2.svg",
+		"exportNames": [],
+		"usageFiles": ["src/utils/avatarSets.ts"],
+		"usage": "app-used"
+	},
+	{
+		"id": "client-avatar:geometry-triangle-1:base",
+		"family": "geometry-triangle-1",
+		"state": "base",
+		"role": "default",
+		"kind": "client-avatar",
+		"size": null,
+		"fileName": "geometry-triangle-1.svg",
+		"sourcePath": "public/static/anon-animals/geometry-triangle-1.svg",
+		"exportNames": [],
+		"usageFiles": ["src/utils/avatarSets.ts"],
+		"usage": "app-used"
+	},
+	{
+		"id": "client-avatar:geometry-triangle-2:base",
+		"family": "geometry-triangle-2",
+		"state": "base",
+		"role": "default",
+		"kind": "client-avatar",
+		"size": null,
+		"fileName": "geometry-triangle-2.svg",
+		"sourcePath": "public/static/anon-animals/geometry-triangle-2.svg",
+		"exportNames": [],
+		"usageFiles": ["src/utils/avatarSets.ts"],
+		"usage": "app-used"
+	},
+	{
 		"id": "client-avatar:giraffe:base",
 		"family": "giraffe",
 		"state": "base",
@@ -481,7 +1066,7 @@
 		"sourcePath": "public/static/anon-animals/magpie.svg",
 		"exportNames": [],
 		"usageFiles": [
-			"src/components/profile/AvatarPicker/AvatarPicker.tsx",
+			"src/components/calendar/calendarStoryData.ts",
 			"src/utils/anonName/data.ts"
 		],
 		"usage": "app-used"
@@ -561,7 +1146,10 @@
 		"fileName": "owl.svg",
 		"sourcePath": "public/static/anon-animals/owl.svg",
 		"exportNames": [],
-		"usageFiles": ["src/utils/anonName/data.ts"],
+		"usageFiles": [
+			"src/practice/preview/scenes/appointmentVideo.tsx",
+			"src/utils/anonName/data.ts"
+		],
 		"usage": "app-used"
 	},
 	{
@@ -601,6 +1189,1995 @@
 		"sourcePath": "public/static/anon-animals/penguin.svg",
 		"exportNames": [],
 		"usageFiles": ["src/utils/anonName/data.ts"],
+		"usage": "app-used"
+	},
+	{
+		"id": "client-avatar:person-1089458:base",
+		"family": "person-1089458",
+		"state": "base",
+		"role": "default",
+		"kind": "client-avatar",
+		"size": null,
+		"fileName": "person-1089458.svg",
+		"sourcePath": "public/static/anon-animals/person-1089458.svg",
+		"exportNames": [],
+		"usageFiles": ["src/utils/avatarSets.ts"],
+		"usage": "app-used"
+	},
+	{
+		"id": "client-avatar:person-1089459:base",
+		"family": "person-1089459",
+		"state": "base",
+		"role": "default",
+		"kind": "client-avatar",
+		"size": null,
+		"fileName": "person-1089459.svg",
+		"sourcePath": "public/static/anon-animals/person-1089459.svg",
+		"exportNames": [],
+		"usageFiles": ["src/utils/avatarSets.ts"],
+		"usage": "app-used"
+	},
+	{
+		"id": "client-avatar:person-1089460:base",
+		"family": "person-1089460",
+		"state": "base",
+		"role": "default",
+		"kind": "client-avatar",
+		"size": null,
+		"fileName": "person-1089460.svg",
+		"sourcePath": "public/static/anon-animals/person-1089460.svg",
+		"exportNames": [],
+		"usageFiles": ["src/utils/avatarSets.ts"],
+		"usage": "app-used"
+	},
+	{
+		"id": "client-avatar:person-1089461:base",
+		"family": "person-1089461",
+		"state": "base",
+		"role": "default",
+		"kind": "client-avatar",
+		"size": null,
+		"fileName": "person-1089461.svg",
+		"sourcePath": "public/static/anon-animals/person-1089461.svg",
+		"exportNames": [],
+		"usageFiles": ["src/utils/avatarSets.ts"],
+		"usage": "app-used"
+	},
+	{
+		"id": "client-avatar:person-1089462:base",
+		"family": "person-1089462",
+		"state": "base",
+		"role": "default",
+		"kind": "client-avatar",
+		"size": null,
+		"fileName": "person-1089462.svg",
+		"sourcePath": "public/static/anon-animals/person-1089462.svg",
+		"exportNames": [],
+		"usageFiles": ["src/utils/avatarSets.ts"],
+		"usage": "app-used"
+	},
+	{
+		"id": "client-avatar:person-1089463:base",
+		"family": "person-1089463",
+		"state": "base",
+		"role": "default",
+		"kind": "client-avatar",
+		"size": null,
+		"fileName": "person-1089463.svg",
+		"sourcePath": "public/static/anon-animals/person-1089463.svg",
+		"exportNames": [],
+		"usageFiles": ["src/utils/avatarSets.ts"],
+		"usage": "app-used"
+	},
+	{
+		"id": "client-avatar:person-1089464:base",
+		"family": "person-1089464",
+		"state": "base",
+		"role": "default",
+		"kind": "client-avatar",
+		"size": null,
+		"fileName": "person-1089464.svg",
+		"sourcePath": "public/static/anon-animals/person-1089464.svg",
+		"exportNames": [],
+		"usageFiles": ["src/utils/avatarSets.ts"],
+		"usage": "app-used"
+	},
+	{
+		"id": "client-avatar:person-1089465:base",
+		"family": "person-1089465",
+		"state": "base",
+		"role": "default",
+		"kind": "client-avatar",
+		"size": null,
+		"fileName": "person-1089465.svg",
+		"sourcePath": "public/static/anon-animals/person-1089465.svg",
+		"exportNames": [],
+		"usageFiles": ["src/utils/avatarSets.ts"],
+		"usage": "app-used"
+	},
+	{
+		"id": "client-avatar:person-1089466:base",
+		"family": "person-1089466",
+		"state": "base",
+		"role": "default",
+		"kind": "client-avatar",
+		"size": null,
+		"fileName": "person-1089466.svg",
+		"sourcePath": "public/static/anon-animals/person-1089466.svg",
+		"exportNames": [],
+		"usageFiles": ["src/utils/avatarSets.ts"],
+		"usage": "app-used"
+	},
+	{
+		"id": "client-avatar:person-1089467:base",
+		"family": "person-1089467",
+		"state": "base",
+		"role": "default",
+		"kind": "client-avatar",
+		"size": null,
+		"fileName": "person-1089467.svg",
+		"sourcePath": "public/static/anon-animals/person-1089467.svg",
+		"exportNames": [],
+		"usageFiles": ["src/utils/avatarSets.ts"],
+		"usage": "app-used"
+	},
+	{
+		"id": "client-avatar:person-1089472:base",
+		"family": "person-1089472",
+		"state": "base",
+		"role": "default",
+		"kind": "client-avatar",
+		"size": null,
+		"fileName": "person-1089472.svg",
+		"sourcePath": "public/static/anon-animals/person-1089472.svg",
+		"exportNames": [],
+		"usageFiles": ["src/utils/avatarSets.ts"],
+		"usage": "app-used"
+	},
+	{
+		"id": "client-avatar:person-1089476:base",
+		"family": "person-1089476",
+		"state": "base",
+		"role": "default",
+		"kind": "client-avatar",
+		"size": null,
+		"fileName": "person-1089476.svg",
+		"sourcePath": "public/static/anon-animals/person-1089476.svg",
+		"exportNames": [],
+		"usageFiles": ["src/utils/avatarSets.ts"],
+		"usage": "app-used"
+	},
+	{
+		"id": "client-avatar:person-1089477:base",
+		"family": "person-1089477",
+		"state": "base",
+		"role": "default",
+		"kind": "client-avatar",
+		"size": null,
+		"fileName": "person-1089477.svg",
+		"sourcePath": "public/static/anon-animals/person-1089477.svg",
+		"exportNames": [],
+		"usageFiles": ["src/utils/avatarSets.ts"],
+		"usage": "app-used"
+	},
+	{
+		"id": "client-avatar:person-1089478:base",
+		"family": "person-1089478",
+		"state": "base",
+		"role": "default",
+		"kind": "client-avatar",
+		"size": null,
+		"fileName": "person-1089478.svg",
+		"sourcePath": "public/static/anon-animals/person-1089478.svg",
+		"exportNames": [],
+		"usageFiles": ["src/utils/avatarSets.ts"],
+		"usage": "app-used"
+	},
+	{
+		"id": "client-avatar:person-1089479:base",
+		"family": "person-1089479",
+		"state": "base",
+		"role": "default",
+		"kind": "client-avatar",
+		"size": null,
+		"fileName": "person-1089479.svg",
+		"sourcePath": "public/static/anon-animals/person-1089479.svg",
+		"exportNames": [],
+		"usageFiles": ["src/utils/avatarSets.ts"],
+		"usage": "app-used"
+	},
+	{
+		"id": "client-avatar:person-1089481:base",
+		"family": "person-1089481",
+		"state": "base",
+		"role": "default",
+		"kind": "client-avatar",
+		"size": null,
+		"fileName": "person-1089481.svg",
+		"sourcePath": "public/static/anon-animals/person-1089481.svg",
+		"exportNames": [],
+		"usageFiles": ["src/utils/avatarSets.ts"],
+		"usage": "app-used"
+	},
+	{
+		"id": "client-avatar:person-1089484:base",
+		"family": "person-1089484",
+		"state": "base",
+		"role": "default",
+		"kind": "client-avatar",
+		"size": null,
+		"fileName": "person-1089484.svg",
+		"sourcePath": "public/static/anon-animals/person-1089484.svg",
+		"exportNames": [],
+		"usageFiles": ["src/utils/avatarSets.ts"],
+		"usage": "app-used"
+	},
+	{
+		"id": "client-avatar:person-1089485:base",
+		"family": "person-1089485",
+		"state": "base",
+		"role": "default",
+		"kind": "client-avatar",
+		"size": null,
+		"fileName": "person-1089485.svg",
+		"sourcePath": "public/static/anon-animals/person-1089485.svg",
+		"exportNames": [],
+		"usageFiles": ["src/utils/avatarSets.ts"],
+		"usage": "app-used"
+	},
+	{
+		"id": "client-avatar:person-1089486:base",
+		"family": "person-1089486",
+		"state": "base",
+		"role": "default",
+		"kind": "client-avatar",
+		"size": null,
+		"fileName": "person-1089486.svg",
+		"sourcePath": "public/static/anon-animals/person-1089486.svg",
+		"exportNames": [],
+		"usageFiles": ["src/utils/avatarSets.ts"],
+		"usage": "app-used"
+	},
+	{
+		"id": "client-avatar:person-1089487:base",
+		"family": "person-1089487",
+		"state": "base",
+		"role": "default",
+		"kind": "client-avatar",
+		"size": null,
+		"fileName": "person-1089487.svg",
+		"sourcePath": "public/static/anon-animals/person-1089487.svg",
+		"exportNames": [],
+		"usageFiles": ["src/utils/avatarSets.ts"],
+		"usage": "app-used"
+	},
+	{
+		"id": "client-avatar:person-1089488:base",
+		"family": "person-1089488",
+		"state": "base",
+		"role": "default",
+		"kind": "client-avatar",
+		"size": null,
+		"fileName": "person-1089488.svg",
+		"sourcePath": "public/static/anon-animals/person-1089488.svg",
+		"exportNames": [],
+		"usageFiles": ["src/utils/avatarSets.ts"],
+		"usage": "app-used"
+	},
+	{
+		"id": "client-avatar:person-1089490:base",
+		"family": "person-1089490",
+		"state": "base",
+		"role": "default",
+		"kind": "client-avatar",
+		"size": null,
+		"fileName": "person-1089490.svg",
+		"sourcePath": "public/static/anon-animals/person-1089490.svg",
+		"exportNames": [],
+		"usageFiles": ["src/utils/avatarSets.ts"],
+		"usage": "app-used"
+	},
+	{
+		"id": "client-avatar:person-1089491:base",
+		"family": "person-1089491",
+		"state": "base",
+		"role": "default",
+		"kind": "client-avatar",
+		"size": null,
+		"fileName": "person-1089491.svg",
+		"sourcePath": "public/static/anon-animals/person-1089491.svg",
+		"exportNames": [],
+		"usageFiles": ["src/utils/avatarSets.ts"],
+		"usage": "app-used"
+	},
+	{
+		"id": "client-avatar:person-1089492:base",
+		"family": "person-1089492",
+		"state": "base",
+		"role": "default",
+		"kind": "client-avatar",
+		"size": null,
+		"fileName": "person-1089492.svg",
+		"sourcePath": "public/static/anon-animals/person-1089492.svg",
+		"exportNames": [],
+		"usageFiles": ["src/utils/avatarSets.ts"],
+		"usage": "app-used"
+	},
+	{
+		"id": "client-avatar:person-1089493:base",
+		"family": "person-1089493",
+		"state": "base",
+		"role": "default",
+		"kind": "client-avatar",
+		"size": null,
+		"fileName": "person-1089493.svg",
+		"sourcePath": "public/static/anon-animals/person-1089493.svg",
+		"exportNames": [],
+		"usageFiles": ["src/utils/avatarSets.ts"],
+		"usage": "app-used"
+	},
+	{
+		"id": "client-avatar:person-1089494:base",
+		"family": "person-1089494",
+		"state": "base",
+		"role": "default",
+		"kind": "client-avatar",
+		"size": null,
+		"fileName": "person-1089494.svg",
+		"sourcePath": "public/static/anon-animals/person-1089494.svg",
+		"exportNames": [],
+		"usageFiles": ["src/utils/avatarSets.ts"],
+		"usage": "app-used"
+	},
+	{
+		"id": "client-avatar:person-1089495:base",
+		"family": "person-1089495",
+		"state": "base",
+		"role": "default",
+		"kind": "client-avatar",
+		"size": null,
+		"fileName": "person-1089495.svg",
+		"sourcePath": "public/static/anon-animals/person-1089495.svg",
+		"exportNames": [],
+		"usageFiles": ["src/utils/avatarSets.ts"],
+		"usage": "app-used"
+	},
+	{
+		"id": "client-avatar:person-1089496:base",
+		"family": "person-1089496",
+		"state": "base",
+		"role": "default",
+		"kind": "client-avatar",
+		"size": null,
+		"fileName": "person-1089496.svg",
+		"sourcePath": "public/static/anon-animals/person-1089496.svg",
+		"exportNames": [],
+		"usageFiles": ["src/utils/avatarSets.ts"],
+		"usage": "app-used"
+	},
+	{
+		"id": "client-avatar:person-1089497:base",
+		"family": "person-1089497",
+		"state": "base",
+		"role": "default",
+		"kind": "client-avatar",
+		"size": null,
+		"fileName": "person-1089497.svg",
+		"sourcePath": "public/static/anon-animals/person-1089497.svg",
+		"exportNames": [],
+		"usageFiles": ["src/utils/avatarSets.ts"],
+		"usage": "app-used"
+	},
+	{
+		"id": "client-avatar:person-1089499:base",
+		"family": "person-1089499",
+		"state": "base",
+		"role": "default",
+		"kind": "client-avatar",
+		"size": null,
+		"fileName": "person-1089499.svg",
+		"sourcePath": "public/static/anon-animals/person-1089499.svg",
+		"exportNames": [],
+		"usageFiles": ["src/utils/avatarSets.ts"],
+		"usage": "app-used"
+	},
+	{
+		"id": "client-avatar:person-1089500:base",
+		"family": "person-1089500",
+		"state": "base",
+		"role": "default",
+		"kind": "client-avatar",
+		"size": null,
+		"fileName": "person-1089500.svg",
+		"sourcePath": "public/static/anon-animals/person-1089500.svg",
+		"exportNames": [],
+		"usageFiles": ["src/utils/avatarSets.ts"],
+		"usage": "app-used"
+	},
+	{
+		"id": "client-avatar:person-1089501:base",
+		"family": "person-1089501",
+		"state": "base",
+		"role": "default",
+		"kind": "client-avatar",
+		"size": null,
+		"fileName": "person-1089501.svg",
+		"sourcePath": "public/static/anon-animals/person-1089501.svg",
+		"exportNames": [],
+		"usageFiles": ["src/utils/avatarSets.ts"],
+		"usage": "app-used"
+	},
+	{
+		"id": "client-avatar:person-1089502:base",
+		"family": "person-1089502",
+		"state": "base",
+		"role": "default",
+		"kind": "client-avatar",
+		"size": null,
+		"fileName": "person-1089502.svg",
+		"sourcePath": "public/static/anon-animals/person-1089502.svg",
+		"exportNames": [],
+		"usageFiles": ["src/utils/avatarSets.ts"],
+		"usage": "app-used"
+	},
+	{
+		"id": "client-avatar:person-1089504:base",
+		"family": "person-1089504",
+		"state": "base",
+		"role": "default",
+		"kind": "client-avatar",
+		"size": null,
+		"fileName": "person-1089504.svg",
+		"sourcePath": "public/static/anon-animals/person-1089504.svg",
+		"exportNames": [],
+		"usageFiles": ["src/utils/avatarSets.ts"],
+		"usage": "app-used"
+	},
+	{
+		"id": "client-avatar:person-1089505:base",
+		"family": "person-1089505",
+		"state": "base",
+		"role": "default",
+		"kind": "client-avatar",
+		"size": null,
+		"fileName": "person-1089505.svg",
+		"sourcePath": "public/static/anon-animals/person-1089505.svg",
+		"exportNames": [],
+		"usageFiles": ["src/utils/avatarSets.ts"],
+		"usage": "app-used"
+	},
+	{
+		"id": "client-avatar:person-1089508:base",
+		"family": "person-1089508",
+		"state": "base",
+		"role": "default",
+		"kind": "client-avatar",
+		"size": null,
+		"fileName": "person-1089508.svg",
+		"sourcePath": "public/static/anon-animals/person-1089508.svg",
+		"exportNames": [],
+		"usageFiles": ["src/utils/avatarSets.ts"],
+		"usage": "app-used"
+	},
+	{
+		"id": "client-avatar:person-1089509:base",
+		"family": "person-1089509",
+		"state": "base",
+		"role": "default",
+		"kind": "client-avatar",
+		"size": null,
+		"fileName": "person-1089509.svg",
+		"sourcePath": "public/static/anon-animals/person-1089509.svg",
+		"exportNames": [],
+		"usageFiles": ["src/utils/avatarSets.ts"],
+		"usage": "app-used"
+	},
+	{
+		"id": "client-avatar:person-1089510:base",
+		"family": "person-1089510",
+		"state": "base",
+		"role": "default",
+		"kind": "client-avatar",
+		"size": null,
+		"fileName": "person-1089510.svg",
+		"sourcePath": "public/static/anon-animals/person-1089510.svg",
+		"exportNames": [],
+		"usageFiles": ["src/utils/avatarSets.ts"],
+		"usage": "app-used"
+	},
+	{
+		"id": "client-avatar:person-1089511:base",
+		"family": "person-1089511",
+		"state": "base",
+		"role": "default",
+		"kind": "client-avatar",
+		"size": null,
+		"fileName": "person-1089511.svg",
+		"sourcePath": "public/static/anon-animals/person-1089511.svg",
+		"exportNames": [],
+		"usageFiles": ["src/utils/avatarSets.ts"],
+		"usage": "app-used"
+	},
+	{
+		"id": "client-avatar:person-1089513:base",
+		"family": "person-1089513",
+		"state": "base",
+		"role": "default",
+		"kind": "client-avatar",
+		"size": null,
+		"fileName": "person-1089513.svg",
+		"sourcePath": "public/static/anon-animals/person-1089513.svg",
+		"exportNames": [],
+		"usageFiles": ["src/utils/avatarSets.ts"],
+		"usage": "app-used"
+	},
+	{
+		"id": "client-avatar:person-1089515:base",
+		"family": "person-1089515",
+		"state": "base",
+		"role": "default",
+		"kind": "client-avatar",
+		"size": null,
+		"fileName": "person-1089515.svg",
+		"sourcePath": "public/static/anon-animals/person-1089515.svg",
+		"exportNames": [],
+		"usageFiles": ["src/utils/avatarSets.ts"],
+		"usage": "app-used"
+	},
+	{
+		"id": "client-avatar:person-1089518:base",
+		"family": "person-1089518",
+		"state": "base",
+		"role": "default",
+		"kind": "client-avatar",
+		"size": null,
+		"fileName": "person-1089518.svg",
+		"sourcePath": "public/static/anon-animals/person-1089518.svg",
+		"exportNames": [],
+		"usageFiles": ["src/utils/avatarSets.ts"],
+		"usage": "app-used"
+	},
+	{
+		"id": "client-avatar:person-1089519:base",
+		"family": "person-1089519",
+		"state": "base",
+		"role": "default",
+		"kind": "client-avatar",
+		"size": null,
+		"fileName": "person-1089519.svg",
+		"sourcePath": "public/static/anon-animals/person-1089519.svg",
+		"exportNames": [],
+		"usageFiles": ["src/utils/avatarSets.ts"],
+		"usage": "app-used"
+	},
+	{
+		"id": "client-avatar:person-1089520:base",
+		"family": "person-1089520",
+		"state": "base",
+		"role": "default",
+		"kind": "client-avatar",
+		"size": null,
+		"fileName": "person-1089520.svg",
+		"sourcePath": "public/static/anon-animals/person-1089520.svg",
+		"exportNames": [],
+		"usageFiles": ["src/utils/avatarSets.ts"],
+		"usage": "app-used"
+	},
+	{
+		"id": "client-avatar:person-1089521:base",
+		"family": "person-1089521",
+		"state": "base",
+		"role": "default",
+		"kind": "client-avatar",
+		"size": null,
+		"fileName": "person-1089521.svg",
+		"sourcePath": "public/static/anon-animals/person-1089521.svg",
+		"exportNames": [],
+		"usageFiles": ["src/utils/avatarSets.ts"],
+		"usage": "app-used"
+	},
+	{
+		"id": "client-avatar:person-1089522:base",
+		"family": "person-1089522",
+		"state": "base",
+		"role": "default",
+		"kind": "client-avatar",
+		"size": null,
+		"fileName": "person-1089522.svg",
+		"sourcePath": "public/static/anon-animals/person-1089522.svg",
+		"exportNames": [],
+		"usageFiles": ["src/utils/avatarSets.ts"],
+		"usage": "app-used"
+	},
+	{
+		"id": "client-avatar:person-1089523:base",
+		"family": "person-1089523",
+		"state": "base",
+		"role": "default",
+		"kind": "client-avatar",
+		"size": null,
+		"fileName": "person-1089523.svg",
+		"sourcePath": "public/static/anon-animals/person-1089523.svg",
+		"exportNames": [],
+		"usageFiles": ["src/utils/avatarSets.ts"],
+		"usage": "app-used"
+	},
+	{
+		"id": "client-avatar:person-1089525:base",
+		"family": "person-1089525",
+		"state": "base",
+		"role": "default",
+		"kind": "client-avatar",
+		"size": null,
+		"fileName": "person-1089525.svg",
+		"sourcePath": "public/static/anon-animals/person-1089525.svg",
+		"exportNames": [],
+		"usageFiles": ["src/utils/avatarSets.ts"],
+		"usage": "app-used"
+	},
+	{
+		"id": "client-avatar:person-1089526:base",
+		"family": "person-1089526",
+		"state": "base",
+		"role": "default",
+		"kind": "client-avatar",
+		"size": null,
+		"fileName": "person-1089526.svg",
+		"sourcePath": "public/static/anon-animals/person-1089526.svg",
+		"exportNames": [],
+		"usageFiles": ["src/utils/avatarSets.ts"],
+		"usage": "app-used"
+	},
+	{
+		"id": "client-avatar:person-1089527:base",
+		"family": "person-1089527",
+		"state": "base",
+		"role": "default",
+		"kind": "client-avatar",
+		"size": null,
+		"fileName": "person-1089527.svg",
+		"sourcePath": "public/static/anon-animals/person-1089527.svg",
+		"exportNames": [],
+		"usageFiles": ["src/utils/avatarSets.ts"],
+		"usage": "app-used"
+	},
+	{
+		"id": "client-avatar:person-1089528:base",
+		"family": "person-1089528",
+		"state": "base",
+		"role": "default",
+		"kind": "client-avatar",
+		"size": null,
+		"fileName": "person-1089528.svg",
+		"sourcePath": "public/static/anon-animals/person-1089528.svg",
+		"exportNames": [],
+		"usageFiles": ["src/utils/avatarSets.ts"],
+		"usage": "app-used"
+	},
+	{
+		"id": "client-avatar:person-1089529:base",
+		"family": "person-1089529",
+		"state": "base",
+		"role": "default",
+		"kind": "client-avatar",
+		"size": null,
+		"fileName": "person-1089529.svg",
+		"sourcePath": "public/static/anon-animals/person-1089529.svg",
+		"exportNames": [],
+		"usageFiles": ["src/utils/avatarSets.ts"],
+		"usage": "app-used"
+	},
+	{
+		"id": "client-avatar:person-1089531:base",
+		"family": "person-1089531",
+		"state": "base",
+		"role": "default",
+		"kind": "client-avatar",
+		"size": null,
+		"fileName": "person-1089531.svg",
+		"sourcePath": "public/static/anon-animals/person-1089531.svg",
+		"exportNames": [],
+		"usageFiles": ["src/utils/avatarSets.ts"],
+		"usage": "app-used"
+	},
+	{
+		"id": "client-avatar:person-1089533:base",
+		"family": "person-1089533",
+		"state": "base",
+		"role": "default",
+		"kind": "client-avatar",
+		"size": null,
+		"fileName": "person-1089533.svg",
+		"sourcePath": "public/static/anon-animals/person-1089533.svg",
+		"exportNames": [],
+		"usageFiles": ["src/utils/avatarSets.ts"],
+		"usage": "app-used"
+	},
+	{
+		"id": "client-avatar:person-1089545:base",
+		"family": "person-1089545",
+		"state": "base",
+		"role": "default",
+		"kind": "client-avatar",
+		"size": null,
+		"fileName": "person-1089545.svg",
+		"sourcePath": "public/static/anon-animals/person-1089545.svg",
+		"exportNames": [],
+		"usageFiles": ["src/utils/avatarSets.ts"],
+		"usage": "app-used"
+	},
+	{
+		"id": "client-avatar:person-1089548:base",
+		"family": "person-1089548",
+		"state": "base",
+		"role": "default",
+		"kind": "client-avatar",
+		"size": null,
+		"fileName": "person-1089548.svg",
+		"sourcePath": "public/static/anon-animals/person-1089548.svg",
+		"exportNames": [],
+		"usageFiles": ["src/utils/avatarSets.ts"],
+		"usage": "app-used"
+	},
+	{
+		"id": "client-avatar:person-1091062:base",
+		"family": "person-1091062",
+		"state": "base",
+		"role": "default",
+		"kind": "client-avatar",
+		"size": null,
+		"fileName": "person-1091062.svg",
+		"sourcePath": "public/static/anon-animals/person-1091062.svg",
+		"exportNames": [],
+		"usageFiles": ["src/utils/avatarSets.ts"],
+		"usage": "app-used"
+	},
+	{
+		"id": "client-avatar:person-1091064:base",
+		"family": "person-1091064",
+		"state": "base",
+		"role": "default",
+		"kind": "client-avatar",
+		"size": null,
+		"fileName": "person-1091064.svg",
+		"sourcePath": "public/static/anon-animals/person-1091064.svg",
+		"exportNames": [],
+		"usageFiles": ["src/utils/avatarSets.ts"],
+		"usage": "app-used"
+	},
+	{
+		"id": "client-avatar:person-1091065:base",
+		"family": "person-1091065",
+		"state": "base",
+		"role": "default",
+		"kind": "client-avatar",
+		"size": null,
+		"fileName": "person-1091065.svg",
+		"sourcePath": "public/static/anon-animals/person-1091065.svg",
+		"exportNames": [],
+		"usageFiles": ["src/utils/avatarSets.ts"],
+		"usage": "app-used"
+	},
+	{
+		"id": "client-avatar:person-1091067:base",
+		"family": "person-1091067",
+		"state": "base",
+		"role": "default",
+		"kind": "client-avatar",
+		"size": null,
+		"fileName": "person-1091067.svg",
+		"sourcePath": "public/static/anon-animals/person-1091067.svg",
+		"exportNames": [],
+		"usageFiles": ["src/utils/avatarSets.ts"],
+		"usage": "app-used"
+	},
+	{
+		"id": "client-avatar:person-1091069:base",
+		"family": "person-1091069",
+		"state": "base",
+		"role": "default",
+		"kind": "client-avatar",
+		"size": null,
+		"fileName": "person-1091069.svg",
+		"sourcePath": "public/static/anon-animals/person-1091069.svg",
+		"exportNames": [],
+		"usageFiles": ["src/utils/avatarSets.ts"],
+		"usage": "app-used"
+	},
+	{
+		"id": "client-avatar:person-1091070:base",
+		"family": "person-1091070",
+		"state": "base",
+		"role": "default",
+		"kind": "client-avatar",
+		"size": null,
+		"fileName": "person-1091070.svg",
+		"sourcePath": "public/static/anon-animals/person-1091070.svg",
+		"exportNames": [],
+		"usageFiles": ["src/utils/avatarSets.ts"],
+		"usage": "app-used"
+	},
+	{
+		"id": "client-avatar:person-1091071:base",
+		"family": "person-1091071",
+		"state": "base",
+		"role": "default",
+		"kind": "client-avatar",
+		"size": null,
+		"fileName": "person-1091071.svg",
+		"sourcePath": "public/static/anon-animals/person-1091071.svg",
+		"exportNames": [],
+		"usageFiles": ["src/utils/avatarSets.ts"],
+		"usage": "app-used"
+	},
+	{
+		"id": "client-avatar:person-1091073:base",
+		"family": "person-1091073",
+		"state": "base",
+		"role": "default",
+		"kind": "client-avatar",
+		"size": null,
+		"fileName": "person-1091073.svg",
+		"sourcePath": "public/static/anon-animals/person-1091073.svg",
+		"exportNames": [],
+		"usageFiles": ["src/utils/avatarSets.ts"],
+		"usage": "app-used"
+	},
+	{
+		"id": "client-avatar:person-1091074:base",
+		"family": "person-1091074",
+		"state": "base",
+		"role": "default",
+		"kind": "client-avatar",
+		"size": null,
+		"fileName": "person-1091074.svg",
+		"sourcePath": "public/static/anon-animals/person-1091074.svg",
+		"exportNames": [],
+		"usageFiles": ["src/utils/avatarSets.ts"],
+		"usage": "app-used"
+	},
+	{
+		"id": "client-avatar:person-1091075:base",
+		"family": "person-1091075",
+		"state": "base",
+		"role": "default",
+		"kind": "client-avatar",
+		"size": null,
+		"fileName": "person-1091075.svg",
+		"sourcePath": "public/static/anon-animals/person-1091075.svg",
+		"exportNames": [],
+		"usageFiles": ["src/utils/avatarSets.ts"],
+		"usage": "app-used"
+	},
+	{
+		"id": "client-avatar:person-1091076:base",
+		"family": "person-1091076",
+		"state": "base",
+		"role": "default",
+		"kind": "client-avatar",
+		"size": null,
+		"fileName": "person-1091076.svg",
+		"sourcePath": "public/static/anon-animals/person-1091076.svg",
+		"exportNames": [],
+		"usageFiles": ["src/utils/avatarSets.ts"],
+		"usage": "app-used"
+	},
+	{
+		"id": "client-avatar:person-1091079:base",
+		"family": "person-1091079",
+		"state": "base",
+		"role": "default",
+		"kind": "client-avatar",
+		"size": null,
+		"fileName": "person-1091079.svg",
+		"sourcePath": "public/static/anon-animals/person-1091079.svg",
+		"exportNames": [],
+		"usageFiles": ["src/utils/avatarSets.ts"],
+		"usage": "app-used"
+	},
+	{
+		"id": "client-avatar:person-1091081:base",
+		"family": "person-1091081",
+		"state": "base",
+		"role": "default",
+		"kind": "client-avatar",
+		"size": null,
+		"fileName": "person-1091081.svg",
+		"sourcePath": "public/static/anon-animals/person-1091081.svg",
+		"exportNames": [],
+		"usageFiles": ["src/utils/avatarSets.ts"],
+		"usage": "app-used"
+	},
+	{
+		"id": "client-avatar:person-1091082:base",
+		"family": "person-1091082",
+		"state": "base",
+		"role": "default",
+		"kind": "client-avatar",
+		"size": null,
+		"fileName": "person-1091082.svg",
+		"sourcePath": "public/static/anon-animals/person-1091082.svg",
+		"exportNames": [],
+		"usageFiles": ["src/utils/avatarSets.ts"],
+		"usage": "app-used"
+	},
+	{
+		"id": "client-avatar:person-1091084:base",
+		"family": "person-1091084",
+		"state": "base",
+		"role": "default",
+		"kind": "client-avatar",
+		"size": null,
+		"fileName": "person-1091084.svg",
+		"sourcePath": "public/static/anon-animals/person-1091084.svg",
+		"exportNames": [],
+		"usageFiles": ["src/utils/avatarSets.ts"],
+		"usage": "app-used"
+	},
+	{
+		"id": "client-avatar:person-1091085:base",
+		"family": "person-1091085",
+		"state": "base",
+		"role": "default",
+		"kind": "client-avatar",
+		"size": null,
+		"fileName": "person-1091085.svg",
+		"sourcePath": "public/static/anon-animals/person-1091085.svg",
+		"exportNames": [],
+		"usageFiles": ["src/utils/avatarSets.ts"],
+		"usage": "app-used"
+	},
+	{
+		"id": "client-avatar:person-1091086:base",
+		"family": "person-1091086",
+		"state": "base",
+		"role": "default",
+		"kind": "client-avatar",
+		"size": null,
+		"fileName": "person-1091086.svg",
+		"sourcePath": "public/static/anon-animals/person-1091086.svg",
+		"exportNames": [],
+		"usageFiles": ["src/utils/avatarSets.ts"],
+		"usage": "app-used"
+	},
+	{
+		"id": "client-avatar:person-1091088:base",
+		"family": "person-1091088",
+		"state": "base",
+		"role": "default",
+		"kind": "client-avatar",
+		"size": null,
+		"fileName": "person-1091088.svg",
+		"sourcePath": "public/static/anon-animals/person-1091088.svg",
+		"exportNames": [],
+		"usageFiles": ["src/utils/avatarSets.ts"],
+		"usage": "app-used"
+	},
+	{
+		"id": "client-avatar:person-1091090:base",
+		"family": "person-1091090",
+		"state": "base",
+		"role": "default",
+		"kind": "client-avatar",
+		"size": null,
+		"fileName": "person-1091090.svg",
+		"sourcePath": "public/static/anon-animals/person-1091090.svg",
+		"exportNames": [],
+		"usageFiles": ["src/utils/avatarSets.ts"],
+		"usage": "app-used"
+	},
+	{
+		"id": "client-avatar:person-1091091:base",
+		"family": "person-1091091",
+		"state": "base",
+		"role": "default",
+		"kind": "client-avatar",
+		"size": null,
+		"fileName": "person-1091091.svg",
+		"sourcePath": "public/static/anon-animals/person-1091091.svg",
+		"exportNames": [],
+		"usageFiles": ["src/utils/avatarSets.ts"],
+		"usage": "app-used"
+	},
+	{
+		"id": "client-avatar:person-1091092:base",
+		"family": "person-1091092",
+		"state": "base",
+		"role": "default",
+		"kind": "client-avatar",
+		"size": null,
+		"fileName": "person-1091092.svg",
+		"sourcePath": "public/static/anon-animals/person-1091092.svg",
+		"exportNames": [],
+		"usageFiles": ["src/utils/avatarSets.ts"],
+		"usage": "app-used"
+	},
+	{
+		"id": "client-avatar:person-1091093:base",
+		"family": "person-1091093",
+		"state": "base",
+		"role": "default",
+		"kind": "client-avatar",
+		"size": null,
+		"fileName": "person-1091093.svg",
+		"sourcePath": "public/static/anon-animals/person-1091093.svg",
+		"exportNames": [],
+		"usageFiles": ["src/utils/avatarSets.ts"],
+		"usage": "app-used"
+	},
+	{
+		"id": "client-avatar:person-1091094:base",
+		"family": "person-1091094",
+		"state": "base",
+		"role": "default",
+		"kind": "client-avatar",
+		"size": null,
+		"fileName": "person-1091094.svg",
+		"sourcePath": "public/static/anon-animals/person-1091094.svg",
+		"exportNames": [],
+		"usageFiles": ["src/utils/avatarSets.ts"],
+		"usage": "app-used"
+	},
+	{
+		"id": "client-avatar:person-1091095:base",
+		"family": "person-1091095",
+		"state": "base",
+		"role": "default",
+		"kind": "client-avatar",
+		"size": null,
+		"fileName": "person-1091095.svg",
+		"sourcePath": "public/static/anon-animals/person-1091095.svg",
+		"exportNames": [],
+		"usageFiles": ["src/utils/avatarSets.ts"],
+		"usage": "app-used"
+	},
+	{
+		"id": "client-avatar:person-1091096:base",
+		"family": "person-1091096",
+		"state": "base",
+		"role": "default",
+		"kind": "client-avatar",
+		"size": null,
+		"fileName": "person-1091096.svg",
+		"sourcePath": "public/static/anon-animals/person-1091096.svg",
+		"exportNames": [],
+		"usageFiles": ["src/utils/avatarSets.ts"],
+		"usage": "app-used"
+	},
+	{
+		"id": "client-avatar:person-1091097:base",
+		"family": "person-1091097",
+		"state": "base",
+		"role": "default",
+		"kind": "client-avatar",
+		"size": null,
+		"fileName": "person-1091097.svg",
+		"sourcePath": "public/static/anon-animals/person-1091097.svg",
+		"exportNames": [],
+		"usageFiles": ["src/utils/avatarSets.ts"],
+		"usage": "app-used"
+	},
+	{
+		"id": "client-avatar:person-1091098:base",
+		"family": "person-1091098",
+		"state": "base",
+		"role": "default",
+		"kind": "client-avatar",
+		"size": null,
+		"fileName": "person-1091098.svg",
+		"sourcePath": "public/static/anon-animals/person-1091098.svg",
+		"exportNames": [],
+		"usageFiles": ["src/utils/avatarSets.ts"],
+		"usage": "app-used"
+	},
+	{
+		"id": "client-avatar:person-1091101:base",
+		"family": "person-1091101",
+		"state": "base",
+		"role": "default",
+		"kind": "client-avatar",
+		"size": null,
+		"fileName": "person-1091101.svg",
+		"sourcePath": "public/static/anon-animals/person-1091101.svg",
+		"exportNames": [],
+		"usageFiles": ["src/utils/avatarSets.ts"],
+		"usage": "app-used"
+	},
+	{
+		"id": "client-avatar:person-1091102:base",
+		"family": "person-1091102",
+		"state": "base",
+		"role": "default",
+		"kind": "client-avatar",
+		"size": null,
+		"fileName": "person-1091102.svg",
+		"sourcePath": "public/static/anon-animals/person-1091102.svg",
+		"exportNames": [],
+		"usageFiles": ["src/utils/avatarSets.ts"],
+		"usage": "app-used"
+	},
+	{
+		"id": "client-avatar:person-1091104:base",
+		"family": "person-1091104",
+		"state": "base",
+		"role": "default",
+		"kind": "client-avatar",
+		"size": null,
+		"fileName": "person-1091104.svg",
+		"sourcePath": "public/static/anon-animals/person-1091104.svg",
+		"exportNames": [],
+		"usageFiles": ["src/utils/avatarSets.ts"],
+		"usage": "app-used"
+	},
+	{
+		"id": "client-avatar:person-1091105:base",
+		"family": "person-1091105",
+		"state": "base",
+		"role": "default",
+		"kind": "client-avatar",
+		"size": null,
+		"fileName": "person-1091105.svg",
+		"sourcePath": "public/static/anon-animals/person-1091105.svg",
+		"exportNames": [],
+		"usageFiles": ["src/utils/avatarSets.ts"],
+		"usage": "app-used"
+	},
+	{
+		"id": "client-avatar:person-1091107:base",
+		"family": "person-1091107",
+		"state": "base",
+		"role": "default",
+		"kind": "client-avatar",
+		"size": null,
+		"fileName": "person-1091107.svg",
+		"sourcePath": "public/static/anon-animals/person-1091107.svg",
+		"exportNames": [],
+		"usageFiles": ["src/utils/avatarSets.ts"],
+		"usage": "app-used"
+	},
+	{
+		"id": "client-avatar:person-1091109:base",
+		"family": "person-1091109",
+		"state": "base",
+		"role": "default",
+		"kind": "client-avatar",
+		"size": null,
+		"fileName": "person-1091109.svg",
+		"sourcePath": "public/static/anon-animals/person-1091109.svg",
+		"exportNames": [],
+		"usageFiles": ["src/utils/avatarSets.ts"],
+		"usage": "app-used"
+	},
+	{
+		"id": "client-avatar:person-1091110:base",
+		"family": "person-1091110",
+		"state": "base",
+		"role": "default",
+		"kind": "client-avatar",
+		"size": null,
+		"fileName": "person-1091110.svg",
+		"sourcePath": "public/static/anon-animals/person-1091110.svg",
+		"exportNames": [],
+		"usageFiles": ["src/utils/avatarSets.ts"],
+		"usage": "app-used"
+	},
+	{
+		"id": "client-avatar:person-1091111:base",
+		"family": "person-1091111",
+		"state": "base",
+		"role": "default",
+		"kind": "client-avatar",
+		"size": null,
+		"fileName": "person-1091111.svg",
+		"sourcePath": "public/static/anon-animals/person-1091111.svg",
+		"exportNames": [],
+		"usageFiles": ["src/utils/avatarSets.ts"],
+		"usage": "app-used"
+	},
+	{
+		"id": "client-avatar:person-1091112:base",
+		"family": "person-1091112",
+		"state": "base",
+		"role": "default",
+		"kind": "client-avatar",
+		"size": null,
+		"fileName": "person-1091112.svg",
+		"sourcePath": "public/static/anon-animals/person-1091112.svg",
+		"exportNames": [],
+		"usageFiles": ["src/utils/avatarSets.ts"],
+		"usage": "app-used"
+	},
+	{
+		"id": "client-avatar:person-1091113:base",
+		"family": "person-1091113",
+		"state": "base",
+		"role": "default",
+		"kind": "client-avatar",
+		"size": null,
+		"fileName": "person-1091113.svg",
+		"sourcePath": "public/static/anon-animals/person-1091113.svg",
+		"exportNames": [],
+		"usageFiles": ["src/utils/avatarSets.ts"],
+		"usage": "app-used"
+	},
+	{
+		"id": "client-avatar:person-1091114:base",
+		"family": "person-1091114",
+		"state": "base",
+		"role": "default",
+		"kind": "client-avatar",
+		"size": null,
+		"fileName": "person-1091114.svg",
+		"sourcePath": "public/static/anon-animals/person-1091114.svg",
+		"exportNames": [],
+		"usageFiles": ["src/utils/avatarSets.ts"],
+		"usage": "app-used"
+	},
+	{
+		"id": "client-avatar:person-1091115:base",
+		"family": "person-1091115",
+		"state": "base",
+		"role": "default",
+		"kind": "client-avatar",
+		"size": null,
+		"fileName": "person-1091115.svg",
+		"sourcePath": "public/static/anon-animals/person-1091115.svg",
+		"exportNames": [],
+		"usageFiles": ["src/utils/avatarSets.ts"],
+		"usage": "app-used"
+	},
+	{
+		"id": "client-avatar:person-1091116:base",
+		"family": "person-1091116",
+		"state": "base",
+		"role": "default",
+		"kind": "client-avatar",
+		"size": null,
+		"fileName": "person-1091116.svg",
+		"sourcePath": "public/static/anon-animals/person-1091116.svg",
+		"exportNames": [],
+		"usageFiles": ["src/utils/avatarSets.ts"],
+		"usage": "app-used"
+	},
+	{
+		"id": "client-avatar:person-1091118:base",
+		"family": "person-1091118",
+		"state": "base",
+		"role": "default",
+		"kind": "client-avatar",
+		"size": null,
+		"fileName": "person-1091118.svg",
+		"sourcePath": "public/static/anon-animals/person-1091118.svg",
+		"exportNames": [],
+		"usageFiles": ["src/utils/avatarSets.ts"],
+		"usage": "app-used"
+	},
+	{
+		"id": "client-avatar:person-1091119:base",
+		"family": "person-1091119",
+		"state": "base",
+		"role": "default",
+		"kind": "client-avatar",
+		"size": null,
+		"fileName": "person-1091119.svg",
+		"sourcePath": "public/static/anon-animals/person-1091119.svg",
+		"exportNames": [],
+		"usageFiles": ["src/utils/avatarSets.ts"],
+		"usage": "app-used"
+	},
+	{
+		"id": "client-avatar:person-1091120:base",
+		"family": "person-1091120",
+		"state": "base",
+		"role": "default",
+		"kind": "client-avatar",
+		"size": null,
+		"fileName": "person-1091120.svg",
+		"sourcePath": "public/static/anon-animals/person-1091120.svg",
+		"exportNames": [],
+		"usageFiles": ["src/utils/avatarSets.ts"],
+		"usage": "app-used"
+	},
+	{
+		"id": "client-avatar:person-1091121:base",
+		"family": "person-1091121",
+		"state": "base",
+		"role": "default",
+		"kind": "client-avatar",
+		"size": null,
+		"fileName": "person-1091121.svg",
+		"sourcePath": "public/static/anon-animals/person-1091121.svg",
+		"exportNames": [],
+		"usageFiles": ["src/utils/avatarSets.ts"],
+		"usage": "app-used"
+	},
+	{
+		"id": "client-avatar:person-1091122:base",
+		"family": "person-1091122",
+		"state": "base",
+		"role": "default",
+		"kind": "client-avatar",
+		"size": null,
+		"fileName": "person-1091122.svg",
+		"sourcePath": "public/static/anon-animals/person-1091122.svg",
+		"exportNames": [],
+		"usageFiles": ["src/utils/avatarSets.ts"],
+		"usage": "app-used"
+	},
+	{
+		"id": "client-avatar:person-1091123:base",
+		"family": "person-1091123",
+		"state": "base",
+		"role": "default",
+		"kind": "client-avatar",
+		"size": null,
+		"fileName": "person-1091123.svg",
+		"sourcePath": "public/static/anon-animals/person-1091123.svg",
+		"exportNames": [],
+		"usageFiles": ["src/utils/avatarSets.ts"],
+		"usage": "app-used"
+	},
+	{
+		"id": "client-avatar:person-1091124:base",
+		"family": "person-1091124",
+		"state": "base",
+		"role": "default",
+		"kind": "client-avatar",
+		"size": null,
+		"fileName": "person-1091124.svg",
+		"sourcePath": "public/static/anon-animals/person-1091124.svg",
+		"exportNames": [],
+		"usageFiles": ["src/utils/avatarSets.ts"],
+		"usage": "app-used"
+	},
+	{
+		"id": "client-avatar:person-1091125:base",
+		"family": "person-1091125",
+		"state": "base",
+		"role": "default",
+		"kind": "client-avatar",
+		"size": null,
+		"fileName": "person-1091125.svg",
+		"sourcePath": "public/static/anon-animals/person-1091125.svg",
+		"exportNames": [],
+		"usageFiles": ["src/utils/avatarSets.ts"],
+		"usage": "app-used"
+	},
+	{
+		"id": "client-avatar:person-1091127:base",
+		"family": "person-1091127",
+		"state": "base",
+		"role": "default",
+		"kind": "client-avatar",
+		"size": null,
+		"fileName": "person-1091127.svg",
+		"sourcePath": "public/static/anon-animals/person-1091127.svg",
+		"exportNames": [],
+		"usageFiles": ["src/utils/avatarSets.ts"],
+		"usage": "app-used"
+	},
+	{
+		"id": "client-avatar:person-1091128:base",
+		"family": "person-1091128",
+		"state": "base",
+		"role": "default",
+		"kind": "client-avatar",
+		"size": null,
+		"fileName": "person-1091128.svg",
+		"sourcePath": "public/static/anon-animals/person-1091128.svg",
+		"exportNames": [],
+		"usageFiles": ["src/utils/avatarSets.ts"],
+		"usage": "app-used"
+	},
+	{
+		"id": "client-avatar:person-1091130:base",
+		"family": "person-1091130",
+		"state": "base",
+		"role": "default",
+		"kind": "client-avatar",
+		"size": null,
+		"fileName": "person-1091130.svg",
+		"sourcePath": "public/static/anon-animals/person-1091130.svg",
+		"exportNames": [],
+		"usageFiles": ["src/utils/avatarSets.ts"],
+		"usage": "app-used"
+	},
+	{
+		"id": "client-avatar:person-1091131:base",
+		"family": "person-1091131",
+		"state": "base",
+		"role": "default",
+		"kind": "client-avatar",
+		"size": null,
+		"fileName": "person-1091131.svg",
+		"sourcePath": "public/static/anon-animals/person-1091131.svg",
+		"exportNames": [],
+		"usageFiles": ["src/utils/avatarSets.ts"],
+		"usage": "app-used"
+	},
+	{
+		"id": "client-avatar:person-1091132:base",
+		"family": "person-1091132",
+		"state": "base",
+		"role": "default",
+		"kind": "client-avatar",
+		"size": null,
+		"fileName": "person-1091132.svg",
+		"sourcePath": "public/static/anon-animals/person-1091132.svg",
+		"exportNames": [],
+		"usageFiles": ["src/utils/avatarSets.ts"],
+		"usage": "app-used"
+	},
+	{
+		"id": "client-avatar:person-1091138:base",
+		"family": "person-1091138",
+		"state": "base",
+		"role": "default",
+		"kind": "client-avatar",
+		"size": null,
+		"fileName": "person-1091138.svg",
+		"sourcePath": "public/static/anon-animals/person-1091138.svg",
+		"exportNames": [],
+		"usageFiles": ["src/utils/avatarSets.ts"],
+		"usage": "app-used"
+	},
+	{
+		"id": "client-avatar:person-1091139:base",
+		"family": "person-1091139",
+		"state": "base",
+		"role": "default",
+		"kind": "client-avatar",
+		"size": null,
+		"fileName": "person-1091139.svg",
+		"sourcePath": "public/static/anon-animals/person-1091139.svg",
+		"exportNames": [],
+		"usageFiles": ["src/utils/avatarSets.ts"],
+		"usage": "app-used"
+	},
+	{
+		"id": "client-avatar:person-1091140:base",
+		"family": "person-1091140",
+		"state": "base",
+		"role": "default",
+		"kind": "client-avatar",
+		"size": null,
+		"fileName": "person-1091140.svg",
+		"sourcePath": "public/static/anon-animals/person-1091140.svg",
+		"exportNames": [],
+		"usageFiles": ["src/utils/avatarSets.ts"],
+		"usage": "app-used"
+	},
+	{
+		"id": "client-avatar:person-1091141:base",
+		"family": "person-1091141",
+		"state": "base",
+		"role": "default",
+		"kind": "client-avatar",
+		"size": null,
+		"fileName": "person-1091141.svg",
+		"sourcePath": "public/static/anon-animals/person-1091141.svg",
+		"exportNames": [],
+		"usageFiles": ["src/utils/avatarSets.ts"],
+		"usage": "app-used"
+	},
+	{
+		"id": "client-avatar:person-1091142:base",
+		"family": "person-1091142",
+		"state": "base",
+		"role": "default",
+		"kind": "client-avatar",
+		"size": null,
+		"fileName": "person-1091142.svg",
+		"sourcePath": "public/static/anon-animals/person-1091142.svg",
+		"exportNames": [],
+		"usageFiles": ["src/utils/avatarSets.ts"],
+		"usage": "app-used"
+	},
+	{
+		"id": "client-avatar:person-1091144:base",
+		"family": "person-1091144",
+		"state": "base",
+		"role": "default",
+		"kind": "client-avatar",
+		"size": null,
+		"fileName": "person-1091144.svg",
+		"sourcePath": "public/static/anon-animals/person-1091144.svg",
+		"exportNames": [],
+		"usageFiles": ["src/utils/avatarSets.ts"],
+		"usage": "app-used"
+	},
+	{
+		"id": "client-avatar:person-1091145:base",
+		"family": "person-1091145",
+		"state": "base",
+		"role": "default",
+		"kind": "client-avatar",
+		"size": null,
+		"fileName": "person-1091145.svg",
+		"sourcePath": "public/static/anon-animals/person-1091145.svg",
+		"exportNames": [],
+		"usageFiles": ["src/utils/avatarSets.ts"],
+		"usage": "app-used"
+	},
+	{
+		"id": "client-avatar:person-1091146:base",
+		"family": "person-1091146",
+		"state": "base",
+		"role": "default",
+		"kind": "client-avatar",
+		"size": null,
+		"fileName": "person-1091146.svg",
+		"sourcePath": "public/static/anon-animals/person-1091146.svg",
+		"exportNames": [],
+		"usageFiles": ["src/utils/avatarSets.ts"],
+		"usage": "app-used"
+	},
+	{
+		"id": "client-avatar:person-1091147:base",
+		"family": "person-1091147",
+		"state": "base",
+		"role": "default",
+		"kind": "client-avatar",
+		"size": null,
+		"fileName": "person-1091147.svg",
+		"sourcePath": "public/static/anon-animals/person-1091147.svg",
+		"exportNames": [],
+		"usageFiles": ["src/utils/avatarSets.ts"],
+		"usage": "app-used"
+	},
+	{
+		"id": "client-avatar:person-1091148:base",
+		"family": "person-1091148",
+		"state": "base",
+		"role": "default",
+		"kind": "client-avatar",
+		"size": null,
+		"fileName": "person-1091148.svg",
+		"sourcePath": "public/static/anon-animals/person-1091148.svg",
+		"exportNames": [],
+		"usageFiles": ["src/utils/avatarSets.ts"],
+		"usage": "app-used"
+	},
+	{
+		"id": "client-avatar:person-1091149:base",
+		"family": "person-1091149",
+		"state": "base",
+		"role": "default",
+		"kind": "client-avatar",
+		"size": null,
+		"fileName": "person-1091149.svg",
+		"sourcePath": "public/static/anon-animals/person-1091149.svg",
+		"exportNames": [],
+		"usageFiles": ["src/utils/avatarSets.ts"],
+		"usage": "app-used"
+	},
+	{
+		"id": "client-avatar:person-1091150:base",
+		"family": "person-1091150",
+		"state": "base",
+		"role": "default",
+		"kind": "client-avatar",
+		"size": null,
+		"fileName": "person-1091150.svg",
+		"sourcePath": "public/static/anon-animals/person-1091150.svg",
+		"exportNames": [],
+		"usageFiles": ["src/utils/avatarSets.ts"],
+		"usage": "app-used"
+	},
+	{
+		"id": "client-avatar:person-1091151:base",
+		"family": "person-1091151",
+		"state": "base",
+		"role": "default",
+		"kind": "client-avatar",
+		"size": null,
+		"fileName": "person-1091151.svg",
+		"sourcePath": "public/static/anon-animals/person-1091151.svg",
+		"exportNames": [],
+		"usageFiles": ["src/utils/avatarSets.ts"],
+		"usage": "app-used"
+	},
+	{
+		"id": "client-avatar:person-1091152:base",
+		"family": "person-1091152",
+		"state": "base",
+		"role": "default",
+		"kind": "client-avatar",
+		"size": null,
+		"fileName": "person-1091152.svg",
+		"sourcePath": "public/static/anon-animals/person-1091152.svg",
+		"exportNames": [],
+		"usageFiles": ["src/utils/avatarSets.ts"],
+		"usage": "app-used"
+	},
+	{
+		"id": "client-avatar:person-1091156:base",
+		"family": "person-1091156",
+		"state": "base",
+		"role": "default",
+		"kind": "client-avatar",
+		"size": null,
+		"fileName": "person-1091156.svg",
+		"sourcePath": "public/static/anon-animals/person-1091156.svg",
+		"exportNames": [],
+		"usageFiles": ["src/utils/avatarSets.ts"],
+		"usage": "app-used"
+	},
+	{
+		"id": "client-avatar:person-1091158:base",
+		"family": "person-1091158",
+		"state": "base",
+		"role": "default",
+		"kind": "client-avatar",
+		"size": null,
+		"fileName": "person-1091158.svg",
+		"sourcePath": "public/static/anon-animals/person-1091158.svg",
+		"exportNames": [],
+		"usageFiles": ["src/utils/avatarSets.ts"],
+		"usage": "app-used"
+	},
+	{
+		"id": "client-avatar:person-1091160:base",
+		"family": "person-1091160",
+		"state": "base",
+		"role": "default",
+		"kind": "client-avatar",
+		"size": null,
+		"fileName": "person-1091160.svg",
+		"sourcePath": "public/static/anon-animals/person-1091160.svg",
+		"exportNames": [],
+		"usageFiles": ["src/utils/avatarSets.ts"],
+		"usage": "app-used"
+	},
+	{
+		"id": "client-avatar:person-1091161:base",
+		"family": "person-1091161",
+		"state": "base",
+		"role": "default",
+		"kind": "client-avatar",
+		"size": null,
+		"fileName": "person-1091161.svg",
+		"sourcePath": "public/static/anon-animals/person-1091161.svg",
+		"exportNames": [],
+		"usageFiles": ["src/utils/avatarSets.ts"],
+		"usage": "app-used"
+	},
+	{
+		"id": "client-avatar:person-1091162:base",
+		"family": "person-1091162",
+		"state": "base",
+		"role": "default",
+		"kind": "client-avatar",
+		"size": null,
+		"fileName": "person-1091162.svg",
+		"sourcePath": "public/static/anon-animals/person-1091162.svg",
+		"exportNames": [],
+		"usageFiles": ["src/utils/avatarSets.ts"],
+		"usage": "app-used"
+	},
+	{
+		"id": "client-avatar:person-1091169:base",
+		"family": "person-1091169",
+		"state": "base",
+		"role": "default",
+		"kind": "client-avatar",
+		"size": null,
+		"fileName": "person-1091169.svg",
+		"sourcePath": "public/static/anon-animals/person-1091169.svg",
+		"exportNames": [],
+		"usageFiles": ["src/utils/avatarSets.ts"],
+		"usage": "app-used"
+	},
+	{
+		"id": "client-avatar:person-1091179:base",
+		"family": "person-1091179",
+		"state": "base",
+		"role": "default",
+		"kind": "client-avatar",
+		"size": null,
+		"fileName": "person-1091179.svg",
+		"sourcePath": "public/static/anon-animals/person-1091179.svg",
+		"exportNames": [],
+		"usageFiles": ["src/utils/avatarSets.ts"],
+		"usage": "app-used"
+	},
+	{
+		"id": "client-avatar:person-1091180:base",
+		"family": "person-1091180",
+		"state": "base",
+		"role": "default",
+		"kind": "client-avatar",
+		"size": null,
+		"fileName": "person-1091180.svg",
+		"sourcePath": "public/static/anon-animals/person-1091180.svg",
+		"exportNames": [],
+		"usageFiles": ["src/utils/avatarSets.ts"],
+		"usage": "app-used"
+	},
+	{
+		"id": "client-avatar:person-1091183:base",
+		"family": "person-1091183",
+		"state": "base",
+		"role": "default",
+		"kind": "client-avatar",
+		"size": null,
+		"fileName": "person-1091183.svg",
+		"sourcePath": "public/static/anon-animals/person-1091183.svg",
+		"exportNames": [],
+		"usageFiles": ["src/utils/avatarSets.ts"],
+		"usage": "app-used"
+	},
+	{
+		"id": "client-avatar:person-1091185:base",
+		"family": "person-1091185",
+		"state": "base",
+		"role": "default",
+		"kind": "client-avatar",
+		"size": null,
+		"fileName": "person-1091185.svg",
+		"sourcePath": "public/static/anon-animals/person-1091185.svg",
+		"exportNames": [],
+		"usageFiles": ["src/utils/avatarSets.ts"],
+		"usage": "app-used"
+	},
+	{
+		"id": "client-avatar:person-1091186:base",
+		"family": "person-1091186",
+		"state": "base",
+		"role": "default",
+		"kind": "client-avatar",
+		"size": null,
+		"fileName": "person-1091186.svg",
+		"sourcePath": "public/static/anon-animals/person-1091186.svg",
+		"exportNames": [],
+		"usageFiles": ["src/utils/avatarSets.ts"],
+		"usage": "app-used"
+	},
+	{
+		"id": "client-avatar:person-1091187:base",
+		"family": "person-1091187",
+		"state": "base",
+		"role": "default",
+		"kind": "client-avatar",
+		"size": null,
+		"fileName": "person-1091187.svg",
+		"sourcePath": "public/static/anon-animals/person-1091187.svg",
+		"exportNames": [],
+		"usageFiles": ["src/utils/avatarSets.ts"],
+		"usage": "app-used"
+	},
+	{
+		"id": "client-avatar:person-1091188:base",
+		"family": "person-1091188",
+		"state": "base",
+		"role": "default",
+		"kind": "client-avatar",
+		"size": null,
+		"fileName": "person-1091188.svg",
+		"sourcePath": "public/static/anon-animals/person-1091188.svg",
+		"exportNames": [],
+		"usageFiles": ["src/utils/avatarSets.ts"],
+		"usage": "app-used"
+	},
+	{
+		"id": "client-avatar:person-1091189:base",
+		"family": "person-1091189",
+		"state": "base",
+		"role": "default",
+		"kind": "client-avatar",
+		"size": null,
+		"fileName": "person-1091189.svg",
+		"sourcePath": "public/static/anon-animals/person-1091189.svg",
+		"exportNames": [],
+		"usageFiles": ["src/utils/avatarSets.ts"],
+		"usage": "app-used"
+	},
+	{
+		"id": "client-avatar:person-1091190:base",
+		"family": "person-1091190",
+		"state": "base",
+		"role": "default",
+		"kind": "client-avatar",
+		"size": null,
+		"fileName": "person-1091190.svg",
+		"sourcePath": "public/static/anon-animals/person-1091190.svg",
+		"exportNames": [],
+		"usageFiles": ["src/utils/avatarSets.ts"],
+		"usage": "app-used"
+	},
+	{
+		"id": "client-avatar:person-1091193:base",
+		"family": "person-1091193",
+		"state": "base",
+		"role": "default",
+		"kind": "client-avatar",
+		"size": null,
+		"fileName": "person-1091193.svg",
+		"sourcePath": "public/static/anon-animals/person-1091193.svg",
+		"exportNames": [],
+		"usageFiles": ["src/utils/avatarSets.ts"],
+		"usage": "app-used"
+	},
+	{
+		"id": "client-avatar:person-1091212:base",
+		"family": "person-1091212",
+		"state": "base",
+		"role": "default",
+		"kind": "client-avatar",
+		"size": null,
+		"fileName": "person-1091212.svg",
+		"sourcePath": "public/static/anon-animals/person-1091212.svg",
+		"exportNames": [],
+		"usageFiles": ["src/utils/avatarSets.ts"],
+		"usage": "app-used"
+	},
+	{
+		"id": "client-avatar:person-1091213:base",
+		"family": "person-1091213",
+		"state": "base",
+		"role": "default",
+		"kind": "client-avatar",
+		"size": null,
+		"fileName": "person-1091213.svg",
+		"sourcePath": "public/static/anon-animals/person-1091213.svg",
+		"exportNames": [],
+		"usageFiles": ["src/utils/avatarSets.ts"],
+		"usage": "app-used"
+	},
+	{
+		"id": "client-avatar:person-1091214:base",
+		"family": "person-1091214",
+		"state": "base",
+		"role": "default",
+		"kind": "client-avatar",
+		"size": null,
+		"fileName": "person-1091214.svg",
+		"sourcePath": "public/static/anon-animals/person-1091214.svg",
+		"exportNames": [],
+		"usageFiles": ["src/utils/avatarSets.ts"],
+		"usage": "app-used"
+	},
+	{
+		"id": "client-avatar:person-1091216:base",
+		"family": "person-1091216",
+		"state": "base",
+		"role": "default",
+		"kind": "client-avatar",
+		"size": null,
+		"fileName": "person-1091216.svg",
+		"sourcePath": "public/static/anon-animals/person-1091216.svg",
+		"exportNames": [],
+		"usageFiles": ["src/utils/avatarSets.ts"],
+		"usage": "app-used"
+	},
+	{
+		"id": "client-avatar:person-1091217:base",
+		"family": "person-1091217",
+		"state": "base",
+		"role": "default",
+		"kind": "client-avatar",
+		"size": null,
+		"fileName": "person-1091217.svg",
+		"sourcePath": "public/static/anon-animals/person-1091217.svg",
+		"exportNames": [],
+		"usageFiles": ["src/utils/avatarSets.ts"],
+		"usage": "app-used"
+	},
+	{
+		"id": "client-avatar:person-1091218:base",
+		"family": "person-1091218",
+		"state": "base",
+		"role": "default",
+		"kind": "client-avatar",
+		"size": null,
+		"fileName": "person-1091218.svg",
+		"sourcePath": "public/static/anon-animals/person-1091218.svg",
+		"exportNames": [],
+		"usageFiles": ["src/utils/avatarSets.ts"],
+		"usage": "app-used"
+	},
+	{
+		"id": "client-avatar:person-1091219:base",
+		"family": "person-1091219",
+		"state": "base",
+		"role": "default",
+		"kind": "client-avatar",
+		"size": null,
+		"fileName": "person-1091219.svg",
+		"sourcePath": "public/static/anon-animals/person-1091219.svg",
+		"exportNames": [],
+		"usageFiles": ["src/utils/avatarSets.ts"],
+		"usage": "app-used"
+	},
+	{
+		"id": "client-avatar:person-1091220:base",
+		"family": "person-1091220",
+		"state": "base",
+		"role": "default",
+		"kind": "client-avatar",
+		"size": null,
+		"fileName": "person-1091220.svg",
+		"sourcePath": "public/static/anon-animals/person-1091220.svg",
+		"exportNames": [],
+		"usageFiles": ["src/utils/avatarSets.ts"],
+		"usage": "app-used"
+	},
+	{
+		"id": "client-avatar:person-1091224:base",
+		"family": "person-1091224",
+		"state": "base",
+		"role": "default",
+		"kind": "client-avatar",
+		"size": null,
+		"fileName": "person-1091224.svg",
+		"sourcePath": "public/static/anon-animals/person-1091224.svg",
+		"exportNames": [],
+		"usageFiles": ["src/utils/avatarSets.ts"],
+		"usage": "app-used"
+	},
+	{
+		"id": "client-avatar:person-1091225:base",
+		"family": "person-1091225",
+		"state": "base",
+		"role": "default",
+		"kind": "client-avatar",
+		"size": null,
+		"fileName": "person-1091225.svg",
+		"sourcePath": "public/static/anon-animals/person-1091225.svg",
+		"exportNames": [],
+		"usageFiles": ["src/utils/avatarSets.ts"],
+		"usage": "app-used"
+	},
+	{
+		"id": "client-avatar:person-1091226:base",
+		"family": "person-1091226",
+		"state": "base",
+		"role": "default",
+		"kind": "client-avatar",
+		"size": null,
+		"fileName": "person-1091226.svg",
+		"sourcePath": "public/static/anon-animals/person-1091226.svg",
+		"exportNames": [],
+		"usageFiles": ["src/utils/avatarSets.ts"],
+		"usage": "app-used"
+	},
+	{
+		"id": "client-avatar:person-1091228:base",
+		"family": "person-1091228",
+		"state": "base",
+		"role": "default",
+		"kind": "client-avatar",
+		"size": null,
+		"fileName": "person-1091228.svg",
+		"sourcePath": "public/static/anon-animals/person-1091228.svg",
+		"exportNames": [],
+		"usageFiles": ["src/utils/avatarSets.ts"],
+		"usage": "app-used"
+	},
+	{
+		"id": "client-avatar:person-1091229:base",
+		"family": "person-1091229",
+		"state": "base",
+		"role": "default",
+		"kind": "client-avatar",
+		"size": null,
+		"fileName": "person-1091229.svg",
+		"sourcePath": "public/static/anon-animals/person-1091229.svg",
+		"exportNames": [],
+		"usageFiles": ["src/utils/avatarSets.ts"],
+		"usage": "app-used"
+	},
+	{
+		"id": "client-avatar:person-1091235:base",
+		"family": "person-1091235",
+		"state": "base",
+		"role": "default",
+		"kind": "client-avatar",
+		"size": null,
+		"fileName": "person-1091235.svg",
+		"sourcePath": "public/static/anon-animals/person-1091235.svg",
+		"exportNames": [],
+		"usageFiles": ["src/utils/avatarSets.ts"],
 		"usage": "app-used"
 	},
 	{
@@ -980,7 +3557,10 @@
 		"fileName": "owl.svg",
 		"sourcePath": "src/components/pseudonym/animals/owl.svg",
 		"exportNames": [],
-		"usageFiles": ["src/utils/anonName/data.ts"],
+		"usageFiles": [
+			"src/practice/preview/scenes/appointmentVideo.tsx",
+			"src/utils/anonName/data.ts"
+		],
 		"usage": "app-used"
 	},
 	{
@@ -1085,7 +3665,8 @@
 		"sourcePath": "src/resources/img/icons/add-circle.svg",
 		"exportNames": [],
 		"usageFiles": [
-			"src/components/conversationCreate/circle/CircleSettingsView.tsx"
+			"src/components/conversationCreate/circle/CircleSettingsView.tsx",
+			"src/components/conversationCreate/directLink/DirectLinkCard.tsx"
 		],
 		"usage": "app-used"
 	},
@@ -1099,7 +3680,10 @@
 		"fileName": "add-shield.svg",
 		"sourcePath": "src/resources/img/icons/add-shield.svg",
 		"exportNames": ["AddShieldIcon"],
-		"usageFiles": ["src/resources/img/icons.ts"],
+		"usageFiles": [
+			"src/components/sessionMenu/SessionMenu.tsx",
+			"src/resources/img/icons.ts"
+		],
 		"usage": "app-used"
 	},
 	{
@@ -1140,7 +3724,6 @@
 		"exportNames": ["AppleIcon"],
 		"usageFiles": [
 			"src/components/twoFactorAuth/TwoFactorSetupDialog.tsx",
-			"src/containers/bookings/components/AddCalendar/addCalendar.tsx",
 			"src/resources/img/icons.ts"
 		],
 		"usage": "app-used"
@@ -1155,8 +3738,8 @@
 		"fileName": "arrow_right_24px.svg",
 		"sourcePath": "src/resources/img/icons/arrow_right_24px.svg",
 		"exportNames": [],
-		"usageFiles": ["src/components/session/session.styles.scss"],
-		"usage": "app-used"
+		"usageFiles": [],
+		"usage": "catalogued-only"
 	},
 	{
 		"id": "ui-icon:arrow-double-down:base",
@@ -1198,12 +3781,13 @@
 		"sourcePath": "src/resources/img/icons/arrow-down.svg",
 		"exportNames": ["ArrowDownIcon"],
 		"usageFiles": [
-			"src/components/profile/NotificationSettings/NotificationConfigDialog.tsx",
+			"src/components/notificationsCenter/NotificationsCenter.tsx",
+			"src/components/profile/NotificationSettings/ToneControls.tsx",
 			"src/components/select/LanguageSelectDropdown.tsx",
 			"src/components/select/select.styles.scss",
 			"src/components/select/select2.styles.scss",
 			"src/components/select/SelectDropdown.tsx",
-			"src/containers/bookings/components/BookingDescription/bookingDescription.tsx",
+			"src/components/sessionsList/timeline/AppointmentPennant.tsx",
 			"src/resources/img/icons.ts"
 		],
 		"usage": "app-used"
@@ -1218,7 +3802,16 @@
 		"fileName": "arrow-forward.svg",
 		"sourcePath": "src/resources/img/icons/arrow-forward.svg",
 		"exportNames": ["ArrowForwardIcon"],
-		"usageFiles": ["src/resources/img/icons.ts"],
+		"usageFiles": [
+			"src/components/calendar/CalendarView.tsx",
+			"src/components/furtherCounselling/FurtherCounsellingNoticeBody.tsx",
+			"src/components/furtherCounselling/RecommendFurtherCounsellingDialog.tsx",
+			"src/components/message/MessageItemComponent.tsx",
+			"src/components/messageForward/ForwardSelectionBar.tsx",
+			"src/components/messageForward/ForwardTargetDialog.tsx",
+			"src/components/sessionMenu/SessionMenu.tsx",
+			"src/resources/img/icons.ts"
+		],
 		"usage": "app-used"
 	},
 	{
@@ -1235,6 +3828,8 @@
 			"src/components/chatStage/PanelHeader.tsx",
 			"src/components/conversationCreate/BackPill.tsx",
 			"src/components/datepicker/datepicker.styles.scss",
+			"src/components/deletedAskerSession/DeletedAskerNotice.tsx",
+			"src/components/hoverScrollArrows/HoverScrollArrows.tsx",
 			"src/components/legalContent/LegalAnchorChips.tsx",
 			"src/components/profile/Profile.tsx",
 			"src/components/sessionHeader/GroupChatHeader/index.tsx",
@@ -1270,8 +3865,8 @@
 		"sourcePath": "src/resources/img/icons/arrow-right.svg",
 		"exportNames": ["ArrowRightIcon"],
 		"usageFiles": [
-			"src/components/call/notes/Gespraechsnotizen.tsx",
 			"src/components/datepicker/datepicker.styles.scss",
+			"src/components/hoverScrollArrows/HoverScrollArrows.tsx",
 			"src/components/legalContent/LegalAnchorChips.tsx",
 			"src/components/mobile/linkMenu/LinkMenu.tsx",
 			"src/resources/img/icons.ts"
@@ -1289,10 +3884,9 @@
 		"sourcePath": "src/resources/img/icons/arrow-up-light.svg",
 		"exportNames": ["ArrowUpIcon"],
 		"usageFiles": [
-			"src/components/profile/NotificationSettings/NotificationConfigDialog.tsx",
+			"src/components/profile/NotificationSettings/ToneControls.tsx",
 			"src/components/select/LanguageSelectDropdown.tsx",
 			"src/components/select/SelectDropdown.tsx",
-			"src/containers/bookings/components/BookingDescription/bookingDescription.tsx",
 			"src/resources/img/icons.ts"
 		],
 		"usage": "app-used"
@@ -1307,10 +3901,8 @@
 		"fileName": "arrow-up.svg",
 		"sourcePath": "src/resources/img/icons/arrow-up.svg",
 		"exportNames": [],
-		"usageFiles": [
-			"src/containers/bookings/components/BookingDescription/bookingDescription.tsx"
-		],
-		"usage": "app-used"
+		"usageFiles": [],
+		"usage": "catalogued-only"
 	},
 	{
 		"id": "ui-icon:arrows-lr:base",
@@ -1399,8 +3991,11 @@
 		"fileName": "audio-off.svg",
 		"sourcePath": "src/resources/img/icons/audio-off.svg",
 		"exportNames": [],
-		"usageFiles": [],
-		"usage": "catalogued-only"
+		"usageFiles": [
+			"src/components/call/states/MinimizedCallDock.tsx",
+			"src/practice/PracticeCallStage.tsx"
+		],
+		"usage": "app-used"
 	},
 	{
 		"id": "ui-icon:audio-on:base",
@@ -1413,9 +4008,9 @@
 		"sourcePath": "src/resources/img/icons/audio-on.svg",
 		"exportNames": [],
 		"usageFiles": [
-			"src/components/messageSubmitInterface/messageSubmitInterfaceComponent.tsx",
 			"src/components/sessionsListItem/SessionListItemLastMessage.tsx",
-			"src/components/sessionsListItem/sessionsListItem.styles.scss"
+			"src/components/sessionsListItem/sessionsListItem.styles.scss",
+			"src/practice/PracticeCallStage.tsx"
 		],
 		"usage": "app-used"
 	},
@@ -1432,6 +4027,23 @@
 		"usageFiles": [
 			"src/components/app/NavigationBar.tsx",
 			"src/components/displayFilter/DisplayFilterKindTable.tsx"
+		],
+		"usage": "app-used"
+	},
+	{
+		"id": "ui-icon:blur:400",
+		"family": "blur",
+		"state": "400",
+		"role": "default",
+		"kind": "ui-icon",
+		"size": null,
+		"fileName": "blur_400.svg",
+		"sourcePath": "src/resources/img/icons/blur_400.svg",
+		"exportNames": [],
+		"usageFiles": [
+			"src/components/selectionReply/PassageBlurBar.tsx",
+			"src/components/selectionReply/SelectionReplyLayer.tsx",
+			"src/components/selectionReply/SelectionReplyToolbar.tsx"
 		],
 		"usage": "app-used"
 	},
@@ -1458,10 +4070,7 @@
 		"fileName": "caldav.svg",
 		"sourcePath": "src/resources/img/icons/caldav.svg",
 		"exportNames": ["CalDav"],
-		"usageFiles": [
-			"src/containers/bookings/components/AddCalendar/addCalendar.tsx",
-			"src/resources/img/icons.ts"
-		],
+		"usageFiles": ["src/resources/img/icons.ts"],
 		"usage": "app-used"
 	},
 	{
@@ -1487,7 +4096,10 @@
 		"fileName": "calendar_outline.svg",
 		"sourcePath": "src/resources/img/icons/calendar_outline.svg",
 		"exportNames": [],
-		"usageFiles": ["src/components/app/RouterConfig.tsx"],
+		"usageFiles": [
+			"src/components/app/RouterConfig.tsx",
+			"src/components/sessionsList/timeline/AppointmentSplitButton.tsx"
+		],
 		"usage": "app-used"
 	},
 	{
@@ -1500,10 +4112,7 @@
 		"fileName": "calendar-cancel.svg",
 		"sourcePath": "src/resources/img/icons/calendar-cancel.svg",
 		"exportNames": [],
-		"usageFiles": [
-			"src/components/message/Appointment.tsx",
-			"src/containers/bookings/components/Event/event.tsx"
-		],
+		"usageFiles": ["src/components/message/Appointment.tsx"],
 		"usage": "app-used"
 	},
 	{
@@ -1516,7 +4125,10 @@
 		"fileName": "calendar-check.svg",
 		"sourcePath": "src/resources/img/icons/calendar-check.svg",
 		"exportNames": [],
-		"usageFiles": ["src/components/message/Appointment.tsx"],
+		"usageFiles": [
+			"src/components/message/Appointment.tsx",
+			"src/components/notificationsCenter/eventDescriptors/icons.tsx"
+		],
 		"usage": "app-used"
 	},
 	{
@@ -1542,10 +4154,8 @@
 		"fileName": "calendar-month-navigation.svg",
 		"sourcePath": "src/resources/img/icons/calendar-month-navigation.svg",
 		"exportNames": [],
-		"usageFiles": [
-			"src/components/messageSubmitInterface/messageSubmitInterfaceComponent.tsx"
-		],
-		"usage": "app-used"
+		"usageFiles": [],
+		"usage": "catalogued-only"
 	},
 	{
 		"id": "ui-icon:calendar-month:base",
@@ -1571,9 +4181,9 @@
 		"sourcePath": "src/resources/img/icons/calendar-plus.svg",
 		"exportNames": [],
 		"usageFiles": [
-			"src/components/sessionMenu/SessionMenu.tsx",
-			"src/containers/bookings/components/BookingEvents/bookingEvents.tsx",
-			"src/containers/bookings/components/NoBookings/noBookingsBooked.tsx"
+			"src/components/p0v2018/SideChatReplyStage.tsx",
+			"src/components/session/SessionItemComponent.tsx",
+			"src/components/sessionMenu/SessionMenu.tsx"
 		],
 		"usage": "app-used"
 	},
@@ -1587,8 +4197,8 @@
 		"fileName": "calendar-reschedule.svg",
 		"sourcePath": "src/resources/img/icons/calendar-reschedule.svg",
 		"exportNames": [],
-		"usageFiles": ["src/containers/bookings/components/Event/event.tsx"],
-		"usage": "app-used"
+		"usageFiles": [],
+		"usage": "catalogued-only"
 	},
 	{
 		"id": "ui-icon:calendar:base",
@@ -1602,7 +4212,6 @@
 		"exportNames": [],
 		"usageFiles": [
 			"src/components/datepicker/datepicker.styles.scss",
-			"src/components/displayFilter/kindOptions.ts",
 			"src/components/groupChat/GroupChatCalendarMenu.tsx",
 			"src/resources/img/icons.ts"
 		],
@@ -1619,7 +4228,6 @@
 		"sourcePath": "src/resources/img/icons/call-off.svg",
 		"exportNames": ["CallOffIcon"],
 		"usageFiles": [
-			"src/components/incomingVideoCall/IncomingVideoCall.tsx",
 			"src/components/message/SystemMessage.tsx",
 			"src/components/notificationsCenter/eventDescriptors/icons.tsx",
 			"src/components/sessionsListItem/SessionListItemVideoCall.tsx",
@@ -1638,7 +4246,7 @@
 		"sourcePath": "src/resources/img/icons/call-on.svg",
 		"exportNames": ["CallOnIcon"],
 		"usageFiles": [
-			"src/components/incomingVideoCall/IncomingVideoCall.tsx",
+			"src/components/message/CallTimelineSystemMessage.tsx",
 			"src/resources/img/icons.ts"
 		],
 		"usage": "app-used"
@@ -1654,14 +4262,21 @@
 		"sourcePath": "src/resources/img/icons/call.svg",
 		"exportNames": [],
 		"usageFiles": [
+			"src/components/call/callFab/CallFab.tsx",
+			"src/components/call/knockNotice/CallKnockNotice.tsx",
+			"src/components/call/states/MinimizedCallDock.tsx",
 			"src/components/displayFilter/displayFilterStoryData.ts",
 			"src/components/displayFilter/kindOptions.ts",
+			"src/components/m3Dialog/M3Dialog.tsx",
 			"src/components/message/VideoChatDetails/index.tsx",
 			"src/components/notificationsCenter/eventDescriptors/icons.tsx",
 			"src/components/notificationsCenter/NotificationsCenter.tsx",
 			"src/components/sessionMenu/SessionMenu.tsx",
 			"src/components/sessionsListItem/SessionListItemComponent.tsx",
-			"src/containers/bookings/components/Event/LocationType/index.tsx"
+			"src/components/sessionsListItem/SessionListItemRunningCall.tsx",
+			"src/practice/PracticeCallStage.tsx",
+			"src/practice/preview/perspectiveScenes.tsx",
+			"src/practice/preview/scenes/appointmentVideo.tsx"
 		],
 		"usage": "app-used"
 	},
@@ -1675,8 +4290,12 @@
 		"fileName": "camera-off.svg",
 		"sourcePath": "src/resources/img/icons/camera-off.svg",
 		"exportNames": [],
-		"usageFiles": [],
-		"usage": "catalogued-only"
+		"usageFiles": [
+			"src/components/call/states/MinimizedCallDock.tsx",
+			"src/components/message/CallTimelineSystemMessage.tsx",
+			"src/practice/PracticeCallStage.tsx"
+		],
+		"usage": "app-used"
 	},
 	{
 		"id": "ui-icon:camera-on:base",
@@ -1689,8 +4308,9 @@
 		"sourcePath": "src/resources/img/icons/camera-on.svg",
 		"exportNames": ["CameraOnIcon"],
 		"usageFiles": [
-			"src/components/incomingVideoCall/IncomingVideoCall.tsx",
-			"src/containers/overview/components/BookingEvent/index.tsx",
+			"src/components/call/states/MinimizedCallDock.tsx",
+			"src/components/message/CallTimelineSystemMessage.tsx",
+			"src/practice/PracticeCallStage.tsx",
 			"src/resources/img/icons.ts"
 		],
 		"usage": "app-used"
@@ -1718,7 +4338,26 @@
 		"fileName": "case_handover_200_24px.svg",
 		"sourcePath": "src/resources/img/icons/case_handover_200_24px.svg",
 		"exportNames": [],
-		"usageFiles": ["src/components/supervisorDialog/SupervisorDialog.tsx"],
+		"usageFiles": [
+			"src/components/caseHandover/CaseHandoverOffer.tsx",
+			"src/components/managePeople/ManagePeopleDialog.tsx",
+			"src/components/notifications/EventNotice.tsx",
+			"src/components/sessionHeader/HeaderPlusMenu.tsx",
+			"src/components/supervisorDialog/SupervisorDialog.tsx"
+		],
+		"usage": "app-used"
+	},
+	{
+		"id": "ui-icon:case-handover:400",
+		"family": "case-handover",
+		"state": "400",
+		"role": "default",
+		"kind": "ui-icon",
+		"size": 24,
+		"fileName": "case_handover_400_24px.svg",
+		"sourcePath": "src/resources/img/icons/case_handover_400_24px.svg",
+		"exportNames": [],
+		"usageFiles": ["src/components/sessionMenu/SessionMenu.tsx"],
 		"usage": "app-used"
 	},
 	{
@@ -1762,9 +4401,12 @@
 		"sourcePath": "src/resources/img/icons/case-handover/case-handover.svg",
 		"exportNames": [],
 		"usageFiles": [
+			"src/components/caseHandover/CaseHandoverAlwaysAskConfirmDialog.tsx",
 			"src/components/caseHandover/CaseHandoverClientCards.tsx",
+			"src/components/caseHandover/CaseHandoverOfferPennant.tsx",
 			"src/components/message/MessageItemComponent.tsx",
-			"src/components/notificationsCenter/eventDescriptors/icons.tsx"
+			"src/components/notificationsCenter/eventDescriptors/icons.tsx",
+			"src/components/sessionsList/SessionsListToolbar.tsx"
 		],
 		"usage": "app-used"
 	},
@@ -1821,6 +4463,19 @@
 		"usage": "app-used"
 	},
 	{
+		"id": "ui-icon:category-search:filled",
+		"family": "category-search",
+		"state": "filled",
+		"role": "selected",
+		"kind": "ui-icon",
+		"size": null,
+		"fileName": "category-search-filled.svg",
+		"sourcePath": "src/resources/img/icons/category-search-filled.svg",
+		"exportNames": [],
+		"usageFiles": ["src/components/conversationCreate/TopicIcon.tsx"],
+		"usage": "app-used"
+	},
+	{
 		"id": "ui-icon:category-search:base",
 		"family": "category-search",
 		"state": "base",
@@ -1831,9 +4486,8 @@
 		"sourcePath": "src/resources/img/icons/category-search.svg",
 		"exportNames": [],
 		"usageFiles": [
-			"src/components/conversationCreate/circle/CircleSettingsView.tsx",
-			"src/components/conversationCreate/CreateConversationView.tsx",
 			"src/components/conversationCreate/ScreenIntro.tsx",
+			"src/components/conversationCreate/TopicIcon.tsx",
 			"src/components/groupChat/GroupChatShareDialog.tsx"
 		],
 		"usage": "app-used"
@@ -1848,10 +4502,7 @@
 		"fileName": "chat-agency-house-heart.svg",
 		"sourcePath": "src/resources/img/icons/chat-agency-house-heart.svg",
 		"exportNames": [],
-		"usageFiles": [
-			"src/components/message/MessageDisplayName.tsx",
-			"src/components/message/MessageItemComponent.tsx"
-		],
+		"usageFiles": ["src/components/message/AgencyLine.tsx"],
 		"usage": "app-used"
 	},
 	{
@@ -1865,8 +4516,7 @@
 		"sourcePath": "src/resources/img/icons/chat-booking.svg",
 		"exportNames": [],
 		"usageFiles": [
-			"src/components/notificationsCenter/eventDescriptors/icons.tsx",
-			"src/containers/bookings/components/Event/LocationType/index.tsx"
+			"src/components/notificationsCenter/eventDescriptors/icons.tsx"
 		],
 		"usage": "app-used"
 	},
@@ -1882,7 +4532,11 @@
 		"exportNames": [],
 		"usageFiles": [
 			"src/components/icons/conversationCreateIcons.ts",
+			"src/components/notifications/EventNotice.tsx",
+			"src/components/notifications/LiveChatMessageNotice.tsx",
+			"src/components/profile/AgencyContactPerson.tsx",
 			"src/components/sessionsList/SessionToolbarFilterIcons.tsx",
+			"src/components/sessionsList/timeline/AppointmentKindGlyph.tsx",
 			"src/components/sessionsListItem/SessionListItemComponent.tsx"
 		],
 		"usage": "app-used"
@@ -1908,12 +4562,41 @@
 		"state": "200",
 		"role": "alternate-outline",
 		"kind": "ui-icon",
+		"size": 32,
+		"fileName": "internal_conversation_200_32.svg",
+		"sourcePath": "src/resources/img/icons/chatroom/internal_conversation_200_32.svg",
+		"exportNames": [],
+		"usageFiles": [
+			"src/components/sessionsListItem/SessionListItemComponent.tsx"
+		],
+		"usage": "app-used"
+	},
+	{
+		"id": "ui-icon:internal-conversation:200",
+		"family": "internal-conversation",
+		"state": "200",
+		"role": "alternate-outline",
+		"kind": "ui-icon",
 		"size": null,
 		"fileName": "internal_conversation_200.svg",
 		"sourcePath": "src/resources/img/icons/chatroom/internal_conversation_200.svg",
 		"exportNames": [],
 		"usageFiles": [
-			"src/components/sessionHeader/ChatroomMainInteractionIcon.tsx",
+			"src/components/sessionHeader/ChatroomMainInteractionIcon.tsx"
+		],
+		"usage": "app-used"
+	},
+	{
+		"id": "ui-icon:internal-conversation:400",
+		"family": "internal-conversation",
+		"state": "400",
+		"role": "default",
+		"kind": "ui-icon",
+		"size": 24,
+		"fileName": "internal_conversation_400_24.svg",
+		"sourcePath": "src/resources/img/icons/chatroom/internal_conversation_400_24.svg",
+		"exportNames": [],
+		"usageFiles": [
 			"src/components/sessionsListItem/SessionListItemComponent.tsx"
 		],
 		"usage": "app-used"
@@ -1944,8 +4627,7 @@
 		"sourcePath": "src/resources/img/icons/chatroom/mail_conv_type_200.svg",
 		"exportNames": [],
 		"usageFiles": [
-			"src/components/sessionHeader/ChatroomMainInteractionIcon.tsx",
-			"src/components/sessionsListItem/SessionListItemComponent.tsx"
+			"src/components/sessionHeader/ChatroomMainInteractionIcon.tsx"
 		],
 		"usage": "app-used"
 	},
@@ -1963,6 +4645,93 @@
 		"usage": "catalogued-only"
 	},
 	{
+		"id": "ui-icon:nearby-counselling:200",
+		"family": "nearby-counselling",
+		"state": "200",
+		"role": "alternate-outline",
+		"kind": "ui-icon",
+		"size": 32,
+		"fileName": "nearby_counselling_200_32.svg",
+		"sourcePath": "src/resources/img/icons/chatroom/nearby_counselling_200_32.svg",
+		"exportNames": [],
+		"usageFiles": [
+			"src/components/sessionsListItem/SessionListItemComponent.tsx"
+		],
+		"usage": "app-used"
+	},
+	{
+		"id": "ui-icon:nearby-counselling:400",
+		"family": "nearby-counselling",
+		"state": "400",
+		"role": "default",
+		"kind": "ui-icon",
+		"size": 32,
+		"fileName": "nearby_counselling_400_32.svg",
+		"sourcePath": "src/resources/img/icons/chatroom/nearby_counselling_400_32.svg",
+		"exportNames": [],
+		"usageFiles": [
+			"src/components/sessionsListItem/SessionListItemComponent.tsx"
+		],
+		"usage": "app-used"
+	},
+	{
+		"id": "ui-icon:self-help-group:200",
+		"family": "self-help-group",
+		"state": "200",
+		"role": "alternate-outline",
+		"kind": "ui-icon",
+		"size": 32,
+		"fileName": "self_help_group_200_32.svg",
+		"sourcePath": "src/resources/img/icons/chatroom/self_help_group_200_32.svg",
+		"exportNames": [],
+		"usageFiles": [
+			"src/components/sessionsListItem/SessionListItemComponent.tsx"
+		],
+		"usage": "app-used"
+	},
+	{
+		"id": "ui-icon:self-help-group:400",
+		"family": "self-help-group",
+		"state": "400",
+		"role": "default",
+		"kind": "ui-icon",
+		"size": 24,
+		"fileName": "self_help_group_400_24.svg",
+		"sourcePath": "src/resources/img/icons/chatroom/self_help_group_400_24.svg",
+		"exportNames": [],
+		"usageFiles": [
+			"src/components/sessionsList/SessionToolbarFilterIcons.tsx",
+			"src/components/sessionsListItem/SessionListItemComponent.tsx"
+		],
+		"usage": "app-used"
+	},
+	{
+		"id": "ui-icon:supervision:200",
+		"family": "supervision",
+		"state": "200",
+		"role": "alternate-outline",
+		"kind": "ui-icon",
+		"size": 32,
+		"fileName": "supervision_200_32.svg",
+		"sourcePath": "src/resources/img/icons/chatroom/supervision_200_32.svg",
+		"exportNames": [],
+		"usageFiles": [],
+		"usage": "catalogued-only"
+	},
+	{
+		"id": "ui-icon:supervision:400",
+		"family": "supervision",
+		"state": "400",
+		"role": "default",
+		"kind": "ui-icon",
+		"size": 24,
+		"fileName": "supervision_400_24.svg",
+		"sourcePath": "src/resources/img/icons/chatroom/supervision_400_24.svg",
+		"exportNames": [],
+		"usageFiles": [],
+		"usage": "catalogued-only"
+	},
+	{
 		"id": "ui-icon:check:base",
 		"family": "check",
 		"state": "base",
@@ -1975,15 +4744,13 @@
 		"usageFiles": [
 			"src/components/animatedIllustration/AnimatedIllustration.tsx",
 			"src/components/banUser/BanUser.tsx",
-			"src/components/call/notes/Gespraechsnotizen.tsx",
 			"src/components/caseHandover/CaseHandoverClientCards.tsx",
 			"src/components/conversationCreate/internal/PersonSelectMenu.tsx",
-			"src/components/erstantwort/ErstantwortEmailOverlay.tsx",
 			"src/components/message/Appointment.tsx",
+			"src/components/notificationsCenter/eventDescriptors/icons.tsx",
 			"src/components/passwordResetRequest/PasswordResetSentView.tsx",
 			"src/components/profile/AskerAboutMeData.tsx",
 			"src/components/profile/DeleteAccount.tsx",
-			"src/components/session/DeleteSession.tsx",
 			"src/components/session/SessionStream.tsx",
 			"src/components/sessionMenu/sessionMenuHelpers.ts"
 		],
@@ -2027,6 +4794,7 @@
 		"exportNames": [],
 		"usageFiles": [
 			"src/components/notice/Notice.tsx",
+			"src/components/notifications/notification.styles.scss",
 			"src/components/notifications/Notification.tsx"
 		],
 		"usage": "app-used"
@@ -2073,7 +4841,16 @@
 		"fileName": "clock.svg",
 		"sourcePath": "src/resources/img/icons/clock.svg",
 		"exportNames": [],
-		"usageFiles": ["src/components/datepicker/datepicker.styles.scss"],
+		"usageFiles": [
+			"src/components/calendar/AskerFreeTimesPanel.tsx",
+			"src/components/calendar/calendarMenus.tsx",
+			"src/components/calendar/CalendarView.tsx",
+			"src/components/calendar/ConsultationHoursDialog.tsx",
+			"src/components/conversationCreate/directLink/MyDirectLinks.tsx",
+			"src/components/datepicker/datepicker.styles.scss",
+			"src/components/temporaryAccount/GuestRetentionDivider.tsx",
+			"src/components/temporaryAccount/TemporaryMessageMarker.tsx"
+		],
 		"usage": "app-used"
 	},
 	{
@@ -2089,6 +4866,7 @@
 		"usageFiles": [
 			"src/components/select/LanguageSelectDropdown.tsx",
 			"src/components/select/SelectDropdown.tsx",
+			"src/components/sessionMenu/SessionMenu.tsx",
 			"src/resources/img/icons.ts"
 		],
 		"usage": "app-used"
@@ -2104,12 +4882,19 @@
 		"sourcePath": "src/resources/img/icons/close.svg",
 		"exportNames": [],
 		"usageFiles": [
+			"src/components/calendar/ConsultationHoursDialog.tsx",
 			"src/components/caseHandover/CaseHandoverClientCards.tsx",
 			"src/components/chatStage/ChannelSwitcherFab.tsx",
 			"src/components/chatStage/PanelHeader.tsx",
 			"src/components/conversationCreate/internal/PersonSelectMenu.tsx",
+			"src/components/erstantwort/NotificationSetupMessage.tsx",
 			"src/components/groupChat/GroupChatAuthorContentFields.tsx",
-			"src/components/groupChat/RuleChipsEditor.tsx"
+			"src/components/groupChat/RuleChipsEditor.tsx",
+			"src/components/notifications/EventNotice.tsx",
+			"src/components/notifications/LiveChatMessageNotice.tsx",
+			"src/components/notifications/NewEnquiryNotice.tsx",
+			"src/components/productTour/launcher/TourLauncherMenu.tsx",
+			"src/components/session/SessionItemComponent.tsx"
 		],
 		"usage": "app-used"
 	},
@@ -2227,10 +5012,7 @@
 		"fileName": "corner-up-left.svg",
 		"sourcePath": "src/resources/img/icons/corner-up-left.svg",
 		"exportNames": [],
-		"usageFiles": [
-			"src/components/notificationsCenter/eventDescriptors/icons.tsx",
-			"src/components/pseudonym/WaitingQueueActionBar.tsx"
-		],
+		"usageFiles": ["src/components/pseudonym/WaitingQueueActionBar.tsx"],
 		"usage": "app-used"
 	},
 	{
@@ -2243,7 +5025,10 @@
 		"fileName": "deleted.svg",
 		"sourcePath": "src/resources/img/icons/deleted.svg",
 		"exportNames": [],
-		"usageFiles": ["src/components/message/MessageItemComponent.tsx"],
+		"usageFiles": [
+			"src/components/message/MessageItemComponent.tsx",
+			"src/components/sessionsList/DeletedAskerAvatar.tsx"
+		],
 		"usage": "app-used"
 	},
 	{
@@ -2302,8 +5087,8 @@
 		"fileName": "devices.svg",
 		"sourcePath": "src/resources/img/icons/devices.svg",
 		"exportNames": [],
-		"usageFiles": [],
-		"usage": "catalogued-only"
+		"usageFiles": ["src/components/erstantwort/NotificationChoiceCard.tsx"],
+		"usage": "app-used"
 	},
 	{
 		"id": "ui-icon:display-filter-appointment:base",
@@ -2349,7 +5134,8 @@
 		"exportNames": [],
 		"usageFiles": [
 			"src/components/displayFilter/displayFilterStoryData.ts",
-			"src/components/displayFilter/kindOptions.ts"
+			"src/components/displayFilter/kindOptions.ts",
+			"src/components/sessionsList/DraftMetadataListItem.tsx"
 		],
 		"usage": "app-used"
 	},
@@ -2447,7 +5233,6 @@
 			"src/components/groupChat/GroupChatCopyLinks.tsx",
 			"src/components/help/HelpVideoCall.tsx",
 			"src/components/profile/ConsultantAgencies.tsx",
-			"src/components/profile/ConsultantInformation.tsx",
 			"src/resources/img/icons.ts"
 		],
 		"usage": "app-used"
@@ -2478,7 +5263,8 @@
 		"usageFiles": [
 			"src/components/generateQrCode/GenerateQrCode.tsx",
 			"src/components/groupChat/GroupChatCalendarMenu.tsx",
-			"src/components/profile/ConsultantStatistics.tsx",
+			"src/components/imageViewer/ImageViewer.tsx",
+			"src/components/message/AttachmentCard.tsx",
 			"src/resources/img/icons.ts"
 		],
 		"usage": "app-used"
@@ -2524,8 +5310,10 @@
 		"exportNames": ["ClosedEnvelopeIcon", "EnvelopeIcon"],
 		"usageFiles": [
 			"src/components/erstantwort/ErstantwortEmailOverlay.tsx",
+			"src/components/erstantwort/NotificationChoiceCard.tsx",
 			"src/components/profile/EmailNotifications/SetEmailModal/index.tsx",
 			"src/components/serviceExplanation/ServiceExplanation.tsx",
+			"src/components/sessionHeader/ContactSheetRequest.tsx",
 			"src/components/sessionsListItem/sessionsListItemHelpers.ts",
 			"src/resources/img/icons.ts"
 		],
@@ -2542,7 +5330,6 @@
 		"sourcePath": "src/resources/img/icons/exclamation-mark.svg",
 		"exportNames": ["ErrorIcon", "InvalidIcon"],
 		"usageFiles": [
-			"src/components/messageSubmitInterface/MessageSubmitInfo.tsx",
 			"src/components/notice/Notice.tsx",
 			"src/components/notifications/Notification.tsx",
 			"src/resources/img/icons.ts"
@@ -2564,6 +5351,7 @@
 			"src/components/login/Login.tsx",
 			"src/components/passwordReset/PasswordReset.tsx",
 			"src/components/passwordResetRequest/SetNewPassword.tsx",
+			"src/components/session/CaseHandoverCurtain.tsx",
 			"src/resources/img/icons.ts"
 		],
 		"usage": "app-used"
@@ -2598,7 +5386,10 @@
 		"fileName": "fab-menu-close.svg",
 		"sourcePath": "src/resources/img/icons/fab-menu-close.svg",
 		"exportNames": [],
-		"usageFiles": ["src/components/chatStage/ChannelSwitcherFab.tsx"],
+		"usageFiles": [
+			"src/components/chatStage/ChannelSwitcherFab.tsx",
+			"src/components/productTour/launcher/TourLauncherMenu.tsx"
+		],
 		"usage": "app-used"
 	},
 	{
@@ -2616,8 +5407,12 @@
 			"src/components/chatStage/ChannelSwitcherFab.tsx",
 			"src/components/chatStage/PanelHeader.tsx",
 			"src/components/message/MessageItemComponent.tsx",
+			"src/components/notificationsCenter/eventDescriptors/icons.tsx",
+			"src/components/selectionReply/SelectionReplyLayer.tsx",
+			"src/components/selectionReply/SelectionReplyToolbar.tsx",
 			"src/components/sessionsList/SessionRailPill.tsx",
-			"src/components/sessionsListItem/SessionListItemLastMessage.tsx"
+			"src/components/sessionsListItem/SessionListItemLastMessage.tsx",
+			"src/components/threadPennants/ThreadPennants.tsx"
 		],
 		"usage": "app-used"
 	},
@@ -2698,7 +5493,7 @@
 		"sourcePath": "src/resources/img/icons/gdpr.svg",
 		"exportNames": ["GdprIcon"],
 		"usageFiles": [
-			"src/components/groupChat/consent/GroupConsentGate.tsx",
+			"src/components/knockWaitDialog/KnockWaitDialog.tsx",
 			"src/components/legalLinks/LegalLinkMenuIcon.tsx",
 			"src/components/legalLinks/LegalLinkModal.tsx",
 			"src/resources/img/icons.ts"
@@ -2734,7 +5529,6 @@
 		"exportNames": ["GoogleCalendar"],
 		"usageFiles": [
 			"src/components/groupChat/GroupChatCalendarMenu.tsx",
-			"src/containers/bookings/components/AddCalendar/addCalendar.tsx",
 			"src/resources/img/icons.ts"
 		],
 		"usage": "app-used"
@@ -2762,8 +5556,10 @@
 		"fileName": "groups.svg",
 		"sourcePath": "src/resources/img/icons/groups.svg",
 		"exportNames": [],
-		"usageFiles": [],
-		"usage": "catalogued-only"
+		"usageFiles": [
+			"src/components/sessionsList/timeline/FutureEntryPill.tsx"
+		],
+		"usage": "app-used"
 	},
 	{
 		"id": "ui-icon:hacker:base",
@@ -2788,10 +5584,7 @@
 		"fileName": "heart.svg",
 		"sourcePath": "src/resources/img/icons/heart.svg",
 		"exportNames": [],
-		"usageFiles": [
-			"src/components/message/MessageDisplayName.tsx",
-			"src/components/message/MessageItemComponent.tsx"
-		],
+		"usageFiles": ["src/components/message/AgencyLine.tsx"],
 		"usage": "app-used"
 	},
 	{
@@ -2836,17 +5629,16 @@
 			"src/components/groupChat/JoinGroupChatView.tsx",
 			"src/components/groupChat/RuleChipsEditor.tsx",
 			"src/components/infoTooltip/InfoTooltip.tsx",
+			"src/components/message/MissingKeyPlaceholder.tsx",
 			"src/components/message/SystemMessage.tsx",
 			"src/components/messageSubmitInterface/MessageSubmitInfo.tsx",
 			"src/components/notice/Notice.tsx",
 			"src/components/notifications/Notification.tsx",
-			"src/components/profile/ConsultantInformation.tsx",
 			"src/components/profile/EmailNotifications/NoEmailSet/index.tsx",
 			"src/components/registration/metaInfo/MetaInfo.tsx",
 			"src/components/sessionMenu/SessionMenu.tsx",
 			"src/components/sessionsListItem/SessionListItemMenu.tsx",
 			"src/components/twoFactorAuth/TwoFactorAuthResendMail.tsx",
-			"src/containers/bookings/components/Event/LocationType/index.tsx",
 			"src/resources/img/icons.ts",
 			"src/utils/anonName/data.ts"
 		],
@@ -2927,6 +5719,19 @@
 		"usage": "catalogued-only"
 	},
 	{
+		"id": "ui-icon:inbox:400",
+		"family": "inbox",
+		"state": "400",
+		"role": "default",
+		"kind": "ui-icon",
+		"size": 24,
+		"fileName": "inbox_outline_400_24px.svg",
+		"sourcePath": "src/resources/img/icons/inbox_outline_400_24px.svg",
+		"exportNames": [],
+		"usageFiles": ["src/components/sessionMenu/SessionMenu.tsx"],
+		"usage": "app-used"
+	},
+	{
 		"id": "sidebar-icon:inbox:outline",
 		"family": "inbox",
 		"state": "outline",
@@ -2936,8 +5741,8 @@
 		"fileName": "inbox_outline.svg",
 		"sourcePath": "src/resources/img/icons/inbox_outline.svg",
 		"exportNames": [],
-		"usageFiles": ["src/components/sessionMenu/SessionMenu.tsx"],
-		"usage": "app-used"
+		"usageFiles": [],
+		"usage": "catalogued-only"
 	},
 	{
 		"id": "ui-icon:inbox:base",
@@ -2950,6 +5755,7 @@
 		"sourcePath": "src/resources/img/icons/inbox.svg",
 		"exportNames": ["InboxIcon"],
 		"usageFiles": [
+			"src/components/deletedAskerSession/DeletedAskerNotice.tsx",
 			"src/components/sessionsListItem/SessionListItemMenu.tsx",
 			"src/resources/img/icons.ts"
 		],
@@ -2998,6 +5804,23 @@
 		"usage": "app-used"
 	},
 	{
+		"id": "ui-icon:jump:base",
+		"family": "jump",
+		"state": "base",
+		"role": "default",
+		"kind": "ui-icon",
+		"size": null,
+		"fileName": "jump.svg",
+		"sourcePath": "src/resources/img/icons/jump.svg",
+		"exportNames": ["JumpIcon"],
+		"usageFiles": [
+			"src/components/notificationsCenter/ActivityEventBar.tsx",
+			"src/components/notificationsCenter/NotificationsCenter.tsx",
+			"src/resources/img/icons.ts"
+		],
+		"usage": "app-used"
+	},
+	{
 		"id": "ui-icon:keyboard-arrow-down:base",
 		"family": "keyboard-arrow-down",
 		"state": "base",
@@ -3008,8 +5831,10 @@
 		"sourcePath": "src/resources/img/icons/keyboard_arrow_down.svg",
 		"exportNames": [],
 		"usageFiles": [
+			"src/components/chatMenuDropdown/ChatMenuDropdown.tsx",
 			"src/components/chatStage/PanelHeader.tsx",
-			"src/components/profile/NotificationSettings/NotificationConfigDialog.tsx",
+			"src/components/profile/NotificationSettings/ToneControls.tsx",
+			"src/components/sessionsList/timeline/AppointmentPennant.tsx",
 			"src/components/splitButton/SplitButton.tsx"
 		],
 		"usage": "app-used"
@@ -3025,7 +5850,9 @@
 		"sourcePath": "src/resources/img/icons/keyboard_arrow_up.svg",
 		"exportNames": [],
 		"usageFiles": [
-			"src/components/profile/NotificationSettings/NotificationConfigDialog.tsx",
+			"src/components/message/message.styles.scss",
+			"src/components/message/MessageItemComponent.tsx",
+			"src/components/profile/NotificationSettings/ToneControls.tsx",
 			"src/components/splitButton/SplitButton.tsx"
 		],
 		"usage": "app-used"
@@ -3132,7 +5959,7 @@
 		"sourcePath": "src/resources/img/icons/location.svg",
 		"exportNames": [],
 		"usageFiles": [
-			"src/containers/bookings/components/Event/LocationType/index.tsx"
+			"src/components/sessionsList/timeline/AppointmentKindGlyph.tsx"
 		],
 		"usage": "app-used"
 	},
@@ -3147,13 +5974,21 @@
 		"sourcePath": "src/resources/img/icons/lock.svg",
 		"exportNames": ["LockIcon"],
 		"usageFiles": [
-			"src/components/call/notes/Gespraechsnotizen.tsx",
+			"src/components/calendar/AskerFreeTimesPanel.tsx",
+			"src/components/calendar/calendarMenus.tsx",
+			"src/components/calendar/CalendarView.tsx",
+			"src/components/calendar/ConsultationHoursDialog.tsx",
+			"src/components/call/states/IncomingCallCard.tsx",
+			"src/components/call/states/MinimizedCallDock.tsx",
+			"src/components/conversationCreate/directLink/MyDirectLinks.tsx",
 			"src/components/datepicker/datepicker.styles.scss",
 			"src/components/login/Login.tsx",
+			"src/components/message/AttachmentCard.tsx",
 			"src/components/passwordResetRequest/SetNewPassword.tsx",
 			"src/components/registration/welcomeScreen/WelcomeScreen.tsx",
 			"src/components/serviceExplanation/ServiceExplanation.tsx",
-			"src/components/session/EncryptionBanner.tsx",
+			"src/components/temporaryAccount/GuestRetentionDivider.tsx",
+			"src/components/temporaryAccount/TemporaryMessageMarker.tsx",
 			"src/resources/img/icons.ts"
 		],
 		"usage": "app-used"
@@ -3195,6 +6030,8 @@
 		"sourcePath": "src/resources/img/icons/maximize-content.svg",
 		"exportNames": ["MaximizeContentIcon"],
 		"usageFiles": [
+			"src/components/call/GroupCallWidget.tsx",
+			"src/components/call/states/MinimizedCallDock.tsx",
 			"src/components/legalContent/LegalTextReader.tsx",
 			"src/resources/img/icons.ts"
 		],
@@ -3223,8 +6060,10 @@
 		"fileName": "messages_outline.svg",
 		"sourcePath": "src/resources/img/icons/messages_outline.svg",
 		"exportNames": [],
-		"usageFiles": [],
-		"usage": "catalogued-only"
+		"usageFiles": [
+			"src/components/notificationsCenter/eventDescriptors/icons.tsx"
+		],
+		"usage": "app-used"
 	},
 	{
 		"id": "ui-icon:minimize-content:base",
@@ -3238,6 +6077,7 @@
 		"exportNames": ["MinimizeContentIcon"],
 		"usageFiles": [
 			"src/components/legalContent/LegalTextReader.tsx",
+			"src/practice/PracticeCallStage.tsx",
 			"src/resources/img/icons.ts"
 		],
 		"usage": "app-used"
@@ -3252,7 +6092,10 @@
 		"fileName": "modality-audio-filled.svg",
 		"sourcePath": "src/resources/img/icons/modality-audio-filled.svg",
 		"exportNames": [],
-		"usageFiles": ["src/components/icons/conversationCreateIcons.ts"],
+		"usageFiles": [
+			"src/components/icons/conversationCreateIcons.ts",
+			"src/components/selectionReply/SelectionReplyPopover.tsx"
+		],
 		"usage": "app-used"
 	},
 	{
@@ -3265,7 +6108,10 @@
 		"fileName": "modality-audio.svg",
 		"sourcePath": "src/resources/img/icons/modality-audio.svg",
 		"exportNames": [],
-		"usageFiles": ["src/components/icons/conversationCreateIcons.ts"],
+		"usageFiles": [
+			"src/components/call/states/IncomingCallCard.tsx",
+			"src/components/icons/conversationCreateIcons.ts"
+		],
 		"usage": "app-used"
 	},
 	{
@@ -3291,7 +6137,13 @@
 		"fileName": "modality-chat.svg",
 		"sourcePath": "src/resources/img/icons/modality-chat.svg",
 		"exportNames": [],
-		"usageFiles": ["src/components/icons/conversationCreateIcons.ts"],
+		"usageFiles": [
+			"src/components/icons/conversationCreateIcons.ts",
+			"src/components/notifications/EventNotice.tsx",
+			"src/components/notifications/LiveChatMessageNotice.tsx",
+			"src/components/profile/AgencyContactPerson.tsx",
+			"src/components/sessionsList/timeline/AppointmentKindGlyph.tsx"
+		],
 		"usage": "app-used"
 	},
 	{
@@ -3318,8 +6170,10 @@
 		"sourcePath": "src/resources/img/icons/modality-video.svg",
 		"exportNames": [],
 		"usageFiles": [
+			"src/components/call/states/IncomingCallCard.tsx",
 			"src/components/icons/conversationCreateIcons.ts",
-			"src/components/sessionMenu/SessionMenu.tsx"
+			"src/components/sessionMenu/SessionMenu.tsx",
+			"src/components/sessionsList/timeline/AppointmentKindGlyph.tsx"
 		],
 		"usage": "app-used"
 	},
@@ -3333,7 +6187,10 @@
 		"fileName": "counsellor_request_400.svg",
 		"sourcePath": "src/resources/img/icons/navigation/counsellor_request_400.svg",
 		"exportNames": [],
-		"usageFiles": ["src/components/app/RouterConfig.tsx"],
+		"usageFiles": [
+			"src/components/app/RouterConfig.tsx",
+			"src/components/notifications/NewEnquiryNotice.tsx"
+		],
 		"usage": "app-used"
 	},
 	{
@@ -3346,7 +6203,10 @@
 		"fileName": "counsellor_request_filled.svg",
 		"sourcePath": "src/resources/img/icons/navigation/counsellor_request_filled.svg",
 		"exportNames": [],
-		"usageFiles": ["src/components/app/RouterConfig.tsx"],
+		"usageFiles": [
+			"src/components/app/RouterConfig.tsx",
+			"src/components/app/sectionFavicon/sectionFaviconSvg.ts"
+		],
 		"usage": "app-used"
 	},
 	{
@@ -3402,6 +6262,32 @@
 		"usage": "catalogued-only"
 	},
 	{
+		"id": "sidebar-icon:schedule:400",
+		"family": "schedule",
+		"state": "400",
+		"role": "default",
+		"kind": "sidebar-icon",
+		"size": null,
+		"fileName": "schedule_400.svg",
+		"sourcePath": "src/resources/img/icons/navigation/schedule_400.svg",
+		"exportNames": [],
+		"usageFiles": [],
+		"usage": "catalogued-only"
+	},
+	{
+		"id": "sidebar-icon:schedule:filled",
+		"family": "schedule",
+		"state": "filled",
+		"role": "selected",
+		"kind": "sidebar-icon",
+		"size": null,
+		"fileName": "schedule_filled.svg",
+		"sourcePath": "src/resources/img/icons/navigation/schedule_filled.svg",
+		"exportNames": [],
+		"usageFiles": [],
+		"usage": "catalogued-only"
+	},
+	{
 		"id": "ui-icon:new-window:base",
 		"family": "new-window",
 		"state": "base",
@@ -3416,9 +6302,34 @@
 			"src/components/help/HelpVideoCall.tsx",
 			"src/components/mobile/linkMenu/LinkMenu.tsx",
 			"src/components/profile/Documentation/index.tsx",
-			"src/components/tools/Tool.tsx",
-			"src/containers/bookings/components/MyCalendar/myCalendar.tsx"
+			"src/components/tools/Tool.tsx"
 		],
+		"usage": "app-used"
+	},
+	{
+		"id": "ui-icon:notice-important:filled",
+		"family": "notice-important",
+		"state": "filled",
+		"role": "selected",
+		"kind": "ui-icon",
+		"size": 48,
+		"fileName": "notice_important_filled_400_48.svg",
+		"sourcePath": "src/resources/img/icons/notice_important_filled_400_48.svg",
+		"exportNames": [],
+		"usageFiles": ["src/components/message/ChatSystemMessageCard.tsx"],
+		"usage": "app-used"
+	},
+	{
+		"id": "ui-icon:notice-important:400",
+		"family": "notice-important",
+		"state": "400",
+		"role": "default",
+		"kind": "ui-icon",
+		"size": 48,
+		"fileName": "notice_important_outline_400_48.svg",
+		"sourcePath": "src/resources/img/icons/notice_important_outline_400_48.svg",
+		"exportNames": [],
+		"usageFiles": ["src/components/message/ChatSystemMessageCard.tsx"],
 		"usage": "app-used"
 	},
 	{
@@ -3432,7 +6343,7 @@
 		"sourcePath": "src/resources/img/icons/notification_audio_off.svg",
 		"exportNames": [],
 		"usageFiles": [
-			"src/components/profile/NotificationSettings/NotificationConfigDialog.tsx"
+			"src/components/profile/NotificationSettings/ToneControls.tsx"
 		],
 		"usage": "app-used"
 	},
@@ -3463,7 +6374,10 @@
 		"exportNames": [],
 		"usageFiles": [
 			"src/components/app/NavigationBar.tsx",
-			"src/components/notificationsCenter/eventDescriptors/icons.tsx"
+			"src/components/caseHandover/CaseHandoverReasonList.tsx",
+			"src/components/erstantwort/NotificationBrowserDialog.tsx",
+			"src/components/notificationsCenter/eventDescriptors/icons.tsx",
+			"src/components/sessionsListItem/SessionFallbackAvatar.tsx"
 		],
 		"usage": "app-used"
 	},
@@ -3493,10 +6407,7 @@
 		"fileName": "office365.svg",
 		"sourcePath": "src/resources/img/icons/office365.svg",
 		"exportNames": ["Office365"],
-		"usageFiles": [
-			"src/containers/bookings/components/AddCalendar/addCalendar.tsx",
-			"src/resources/img/icons.ts"
-		],
+		"usageFiles": ["src/resources/img/icons.ts"],
 		"usage": "app-used"
 	},
 	{
@@ -3509,8 +6420,10 @@
 		"fileName": "open-in-new-tab.svg",
 		"sourcePath": "src/resources/img/icons/open-in-new-tab.svg",
 		"exportNames": [],
-		"usageFiles": [],
-		"usage": "catalogued-only"
+		"usageFiles": [
+			"src/components/notificationsCenter/NotificationsCenter.tsx"
+		],
+		"usage": "app-used"
 	},
 	{
 		"id": "ui-icon:out:base",
@@ -3525,6 +6438,7 @@
 		"usageFiles": [
 			"src/components/profile/Profile.tsx",
 			"src/components/sessionMenu/SessionMenu.tsx",
+			"src/components/sessionsListItem/SessionListItemMenu.tsx",
 			"src/resources/img/icons.ts",
 			"src/utils/anonName/data.ts"
 		],
@@ -3595,10 +6509,7 @@
 		"fileName": "pen-paper.svg",
 		"sourcePath": "src/resources/img/icons/pen-paper.svg",
 		"exportNames": ["FeedbackIcon"],
-		"usageFiles": [
-			"src/components/notificationsCenter/eventDescriptors/icons.tsx",
-			"src/resources/img/icons.ts"
-		],
+		"usageFiles": ["src/resources/img/icons.ts"],
 		"usage": "app-used"
 	},
 	{
@@ -3613,13 +6524,10 @@
 		"exportNames": ["EditIcon", "PenIcon"],
 		"usageFiles": [
 			"src/components/editableData/EditableData.tsx",
+			"src/components/message/MessageItemComponent.tsx",
 			"src/components/notificationsCenter/eventDescriptors/icons.tsx",
-			"src/components/profile/ConsultantInformation.tsx",
-			"src/components/profile/ConsultantPrivateData.tsx",
-			"src/components/profile/DisplayNameSettings.tsx",
 			"src/components/serviceExplanation/ServiceExplanation.tsx",
 			"src/components/sessionsListItem/sessionsListItemHelpers.ts",
-			"src/components/twoFactorAuth/TwoFactorAuth.tsx",
 			"src/resources/img/icons.ts"
 		],
 		"usage": "app-used"
@@ -3647,8 +6555,8 @@
 		"fileName": "person-circle.svg",
 		"sourcePath": "src/resources/img/icons/person-circle.svg",
 		"exportNames": [],
-		"usageFiles": [],
-		"usage": "catalogued-only"
+		"usageFiles": ["src/components/message/MessageItemComponent.tsx"],
+		"usage": "app-used"
 	},
 	{
 		"id": "ui-icon:person:base",
@@ -3662,9 +6570,12 @@
 		"exportNames": ["PersonIcon"],
 		"usageFiles": [
 			"src/components/askerInfo/AskerInfo.tsx",
-			"src/components/login/Login.tsx",
+			"src/components/call/states/IncomingCallCard.tsx",
+			"src/components/call/states/MinimizedCallDock.tsx",
+			"src/components/message/MessageItemComponent.tsx",
 			"src/components/notificationsCenter/eventDescriptors/icons.tsx",
 			"src/components/passwordResetRequest/RequestPasswordResetFormView.tsx",
+			"src/components/sessionsList/timeline/AppointmentPennant.tsx",
 			"src/resources/img/icons.ts"
 		],
 		"usage": "app-used"
@@ -3679,7 +6590,11 @@
 		"fileName": "persons-two-google.svg",
 		"sourcePath": "src/resources/img/icons/persons-two-google.svg",
 		"exportNames": [],
-		"usageFiles": ["src/components/tools/Tool.tsx"],
+		"usageFiles": [
+			"src/components/message/message.styles.scss",
+			"src/components/message/MessageItemComponent.tsx",
+			"src/components/tools/Tool.tsx"
+		],
 		"usage": "app-used"
 	},
 	{
@@ -3692,10 +6607,7 @@
 		"fileName": "persons-two.svg",
 		"sourcePath": "src/resources/img/icons/persons-two.svg",
 		"exportNames": [],
-		"usageFiles": [
-			"src/components/sessionHeader/MemberAvatarStack.tsx",
-			"src/components/sessionMenu/SessionMenu.tsx"
-		],
+		"usageFiles": ["src/components/sessionMenu/SessionMenu.tsx"],
 		"usage": "app-used"
 	},
 	{
@@ -3708,8 +6620,8 @@
 		"fileName": "persons.svg",
 		"sourcePath": "src/resources/img/icons/persons.svg",
 		"exportNames": [],
-		"usageFiles": ["src/components/profile/ConsultantStatistics.tsx"],
-		"usage": "app-used"
+		"usageFiles": [],
+		"usage": "catalogued-only"
 	},
 	{
 		"id": "ui-icon:pin:base",
@@ -3728,6 +6640,19 @@
 		"usage": "app-used"
 	},
 	{
+		"id": "ui-icon:placeholder:base",
+		"family": "placeholder",
+		"state": "base",
+		"role": "default",
+		"kind": "ui-icon",
+		"size": null,
+		"fileName": "placeholder.svg",
+		"sourcePath": "src/resources/img/icons/placeholder.svg",
+		"exportNames": [],
+		"usageFiles": [],
+		"usage": "catalogued-only"
+	},
+	{
 		"id": "ui-icon:play-circle:base",
 		"family": "play-circle",
 		"state": "base",
@@ -3739,7 +6664,7 @@
 		"exportNames": [],
 		"usageFiles": [
 			"src/components/displayFilter/DisplayFilterKindTable.tsx",
-			"src/components/profile/NotificationSettings/NotificationConfigDialog.tsx"
+			"src/components/profile/NotificationSettings/ToneControls.tsx"
 		],
 		"usage": "app-used"
 	},
@@ -3771,12 +6696,12 @@
 		"sourcePath": "src/resources/img/icons/plus.svg",
 		"exportNames": ["NewEnquiryIcon"],
 		"usageFiles": [
-			"src/components/profile/ConsultantStatistics.tsx",
+			"src/components/calendar/ConsultationHoursDialog.tsx",
+			"src/components/p0v2018/SideChatReplyStage.tsx",
+			"src/components/selectionReply/StackCountIcon.tsx",
+			"src/components/session/SessionItemComponent.tsx",
 			"src/components/sessionMenu/SessionMenu.tsx",
-			"src/components/sessionsList/SessionListCreateChat.tsx",
 			"src/components/sessionsListItem/sessionsListItemHelpers.ts",
-			"src/containers/bookings/components/BookingEvents/bookingEvents.tsx",
-			"src/containers/bookings/components/NoBookings/noBookingsBooked.tsx",
 			"src/resources/img/icons.ts"
 		],
 		"usage": "app-used"
@@ -3824,6 +6749,19 @@
 		"usage": "app-used"
 	},
 	{
+		"id": "ui-icon:profil:400",
+		"family": "profil",
+		"state": "400",
+		"role": "default",
+		"kind": "ui-icon",
+		"size": 24,
+		"fileName": "profil_outline_400_24px.svg",
+		"sourcePath": "src/resources/img/icons/profil_outline_400_24px.svg",
+		"exportNames": [],
+		"usageFiles": ["src/components/sessionMenu/SessionMenu.tsx"],
+		"usage": "app-used"
+	},
+	{
 		"id": "sidebar-icon:profil:outline",
 		"family": "profil",
 		"state": "outline",
@@ -3835,8 +6773,7 @@
 		"exportNames": [],
 		"usageFiles": [
 			"src/components/app/navigationSidebarIcons.tsx",
-			"src/components/app/RouterConfig.tsx",
-			"src/components/sessionMenu/SessionMenu.tsx"
+			"src/components/app/RouterConfig.tsx"
 		],
 		"usage": "app-used"
 	},
@@ -3883,6 +6820,47 @@
 			"src/resources/img/icons.ts"
 		],
 		"usage": "app-used"
+	},
+	{
+		"id": "ui-icon:reply-all:base",
+		"family": "reply-all",
+		"state": "base",
+		"role": "default",
+		"kind": "ui-icon",
+		"size": null,
+		"fileName": "reply-all.svg",
+		"sourcePath": "src/resources/img/icons/reply-all.svg",
+		"exportNames": [],
+		"usageFiles": [
+			"src/components/selectionReply/SelectionReplyPopover.tsx"
+		],
+		"usage": "app-used"
+	},
+	{
+		"id": "ui-icon:reply-bubble:base",
+		"family": "reply-bubble",
+		"state": "base",
+		"role": "default",
+		"kind": "ui-icon",
+		"size": null,
+		"fileName": "reply-bubble.svg",
+		"sourcePath": "src/resources/img/icons/reply-bubble.svg",
+		"exportNames": [],
+		"usageFiles": ["src/components/selectionReply/SelectionReplyLayer.tsx"],
+		"usage": "app-used"
+	},
+	{
+		"id": "ui-icon:reply-stack:base",
+		"family": "reply-stack",
+		"state": "base",
+		"role": "default",
+		"kind": "ui-icon",
+		"size": null,
+		"fileName": "reply-stack.svg",
+		"sourcePath": "src/resources/img/icons/reply-stack.svg",
+		"exportNames": [],
+		"usageFiles": [],
+		"usage": "catalogued-only"
 	},
 	{
 		"id": "ui-icon:richtext-toggle:base",
@@ -4005,6 +6983,7 @@
 		"sourcePath": "src/resources/img/icons/self-help-group.svg",
 		"exportNames": [],
 		"usageFiles": [
+			"src/components/calendar/CalendarEntryGlyph.tsx",
 			"src/components/conversationCreate/circle/CircleSettingsView.tsx",
 			"src/components/conversationCreate/CreateConversationView.tsx"
 		],
@@ -4061,10 +7040,8 @@
 		"fileName": "supervision_chats.svg",
 		"sourcePath": "src/resources/img/icons/session-toolbar/supervision_chats.svg",
 		"exportNames": [],
-		"usageFiles": [
-			"src/components/sessionsListItem/SessionListItemComponent.tsx"
-		],
-		"usage": "app-used"
+		"usageFiles": [],
+		"usage": "catalogued-only"
 	},
 	{
 		"id": "ui-icon:settings:base",
@@ -4095,6 +7072,7 @@
 		"usageFiles": [
 			"src/components/message/E2EEActivatedMessage.tsx",
 			"src/components/notificationsCenter/eventDescriptors/icons.tsx",
+			"src/components/sessionMenu/SessionMenu.tsx",
 			"src/resources/img/icons.ts"
 		],
 		"usage": "app-used"
@@ -4111,6 +7089,21 @@
 		"exportNames": [],
 		"usageFiles": [
 			"src/components/sideScrollerFooter/SideScrollerFooter.tsx"
+		],
+		"usage": "app-used"
+	},
+	{
+		"id": "ui-icon:silent:400",
+		"family": "silent",
+		"state": "400",
+		"role": "default",
+		"kind": "ui-icon",
+		"size": 24,
+		"fileName": "silent_400_24px.svg",
+		"sourcePath": "src/resources/img/icons/silent_400_24px.svg",
+		"exportNames": [],
+		"usageFiles": [
+			"src/components/caseHandover/CaseHandoverReasonList.tsx"
 		],
 		"usage": "app-used"
 	},
@@ -4140,11 +7133,7 @@
 		"fileName": "speech-bubble-plus.svg",
 		"sourcePath": "src/resources/img/icons/speech-bubble-plus.svg",
 		"exportNames": ["CreateGroupChatIcon", "SpeechBubblePlusIcon"],
-		"usageFiles": [
-			"src/components/profile/ConsultantStatistics.tsx",
-			"src/components/sessionsList/SessionListCreateChat.tsx",
-			"src/resources/img/icons.ts"
-		],
+		"usageFiles": ["src/resources/img/icons.ts"],
 		"usage": "app-used"
 	},
 	{
@@ -4156,15 +7145,8 @@
 		"size": null,
 		"fileName": "speech-bubble-team.svg",
 		"sourcePath": "src/resources/img/icons/speech-bubble-team.svg",
-		"exportNames": ["SpeechBubbleTeamIcon"],
-		"usageFiles": [
-			"src/components/chatStage/ChannelMenu.tsx",
-			"src/components/chatStage/ChannelSwitcherFab.tsx",
-			"src/components/chatStage/PanelHeader.tsx",
-			"src/components/notificationsCenter/eventDescriptors/icons.tsx",
-			"src/components/session/SessionItemComponent.tsx",
-			"src/resources/img/icons.ts"
-		],
+		"exportNames": [],
+		"usageFiles": ["src/components/teamDiscussion/TeamChatPennant.tsx"],
 		"usage": "app-used"
 	},
 	{
@@ -4182,12 +7164,270 @@
 			"src/components/chatStage/ChannelSwitcherFab.tsx",
 			"src/components/displayFilter/displayFilterStoryData.ts",
 			"src/components/displayFilter/kindOptions.ts",
-			"src/components/notificationsCenter/eventDescriptors/icons.tsx",
-			"src/components/profile/ConsultantStatistics.tsx",
 			"src/components/serviceExplanation/ServiceExplanation.tsx",
 			"src/components/sessionsListItem/sessionsListItemHelpers.ts",
 			"src/resources/img/icons.ts"
 		],
+		"usage": "app-used"
+	},
+	{
+		"id": "ui-icon:stack-count-1:filled",
+		"family": "stack-count-1",
+		"state": "filled",
+		"role": "selected",
+		"kind": "ui-icon",
+		"size": null,
+		"fileName": "stack-count-1-filled.svg",
+		"sourcePath": "src/resources/img/icons/stack-count-1-filled.svg",
+		"exportNames": [],
+		"usageFiles": ["src/components/selectionReply/StackCountIcon.tsx"],
+		"usage": "app-used"
+	},
+	{
+		"id": "ui-icon:stack-count-1:base",
+		"family": "stack-count-1",
+		"state": "base",
+		"role": "default",
+		"kind": "ui-icon",
+		"size": null,
+		"fileName": "stack-count-1.svg",
+		"sourcePath": "src/resources/img/icons/stack-count-1.svg",
+		"exportNames": [],
+		"usageFiles": ["src/components/selectionReply/StackCountIcon.tsx"],
+		"usage": "app-used"
+	},
+	{
+		"id": "ui-icon:stack-count-2:filled",
+		"family": "stack-count-2",
+		"state": "filled",
+		"role": "selected",
+		"kind": "ui-icon",
+		"size": null,
+		"fileName": "stack-count-2-filled.svg",
+		"sourcePath": "src/resources/img/icons/stack-count-2-filled.svg",
+		"exportNames": [],
+		"usageFiles": ["src/components/selectionReply/StackCountIcon.tsx"],
+		"usage": "app-used"
+	},
+	{
+		"id": "ui-icon:stack-count-2:base",
+		"family": "stack-count-2",
+		"state": "base",
+		"role": "default",
+		"kind": "ui-icon",
+		"size": null,
+		"fileName": "stack-count-2.svg",
+		"sourcePath": "src/resources/img/icons/stack-count-2.svg",
+		"exportNames": [],
+		"usageFiles": ["src/components/selectionReply/StackCountIcon.tsx"],
+		"usage": "app-used"
+	},
+	{
+		"id": "ui-icon:stack-count-3:filled",
+		"family": "stack-count-3",
+		"state": "filled",
+		"role": "selected",
+		"kind": "ui-icon",
+		"size": null,
+		"fileName": "stack-count-3-filled.svg",
+		"sourcePath": "src/resources/img/icons/stack-count-3-filled.svg",
+		"exportNames": [],
+		"usageFiles": ["src/components/selectionReply/StackCountIcon.tsx"],
+		"usage": "app-used"
+	},
+	{
+		"id": "ui-icon:stack-count-3:base",
+		"family": "stack-count-3",
+		"state": "base",
+		"role": "default",
+		"kind": "ui-icon",
+		"size": null,
+		"fileName": "stack-count-3.svg",
+		"sourcePath": "src/resources/img/icons/stack-count-3.svg",
+		"exportNames": [],
+		"usageFiles": ["src/components/selectionReply/StackCountIcon.tsx"],
+		"usage": "app-used"
+	},
+	{
+		"id": "ui-icon:stack-count-4:filled",
+		"family": "stack-count-4",
+		"state": "filled",
+		"role": "selected",
+		"kind": "ui-icon",
+		"size": null,
+		"fileName": "stack-count-4-filled.svg",
+		"sourcePath": "src/resources/img/icons/stack-count-4-filled.svg",
+		"exportNames": [],
+		"usageFiles": ["src/components/selectionReply/StackCountIcon.tsx"],
+		"usage": "app-used"
+	},
+	{
+		"id": "ui-icon:stack-count-4:base",
+		"family": "stack-count-4",
+		"state": "base",
+		"role": "default",
+		"kind": "ui-icon",
+		"size": null,
+		"fileName": "stack-count-4.svg",
+		"sourcePath": "src/resources/img/icons/stack-count-4.svg",
+		"exportNames": [],
+		"usageFiles": ["src/components/selectionReply/StackCountIcon.tsx"],
+		"usage": "app-used"
+	},
+	{
+		"id": "ui-icon:stack-count-5:filled",
+		"family": "stack-count-5",
+		"state": "filled",
+		"role": "selected",
+		"kind": "ui-icon",
+		"size": null,
+		"fileName": "stack-count-5-filled.svg",
+		"sourcePath": "src/resources/img/icons/stack-count-5-filled.svg",
+		"exportNames": [],
+		"usageFiles": ["src/components/selectionReply/StackCountIcon.tsx"],
+		"usage": "app-used"
+	},
+	{
+		"id": "ui-icon:stack-count-5:base",
+		"family": "stack-count-5",
+		"state": "base",
+		"role": "default",
+		"kind": "ui-icon",
+		"size": null,
+		"fileName": "stack-count-5.svg",
+		"sourcePath": "src/resources/img/icons/stack-count-5.svg",
+		"exportNames": [],
+		"usageFiles": ["src/components/selectionReply/StackCountIcon.tsx"],
+		"usage": "app-used"
+	},
+	{
+		"id": "ui-icon:stack-count-6:filled",
+		"family": "stack-count-6",
+		"state": "filled",
+		"role": "selected",
+		"kind": "ui-icon",
+		"size": null,
+		"fileName": "stack-count-6-filled.svg",
+		"sourcePath": "src/resources/img/icons/stack-count-6-filled.svg",
+		"exportNames": [],
+		"usageFiles": ["src/components/selectionReply/StackCountIcon.tsx"],
+		"usage": "app-used"
+	},
+	{
+		"id": "ui-icon:stack-count-6:base",
+		"family": "stack-count-6",
+		"state": "base",
+		"role": "default",
+		"kind": "ui-icon",
+		"size": null,
+		"fileName": "stack-count-6.svg",
+		"sourcePath": "src/resources/img/icons/stack-count-6.svg",
+		"exportNames": [],
+		"usageFiles": ["src/components/selectionReply/StackCountIcon.tsx"],
+		"usage": "app-used"
+	},
+	{
+		"id": "ui-icon:stack-count-7:filled",
+		"family": "stack-count-7",
+		"state": "filled",
+		"role": "selected",
+		"kind": "ui-icon",
+		"size": null,
+		"fileName": "stack-count-7-filled.svg",
+		"sourcePath": "src/resources/img/icons/stack-count-7-filled.svg",
+		"exportNames": [],
+		"usageFiles": ["src/components/selectionReply/StackCountIcon.tsx"],
+		"usage": "app-used"
+	},
+	{
+		"id": "ui-icon:stack-count-7:base",
+		"family": "stack-count-7",
+		"state": "base",
+		"role": "default",
+		"kind": "ui-icon",
+		"size": null,
+		"fileName": "stack-count-7.svg",
+		"sourcePath": "src/resources/img/icons/stack-count-7.svg",
+		"exportNames": [],
+		"usageFiles": ["src/components/selectionReply/StackCountIcon.tsx"],
+		"usage": "app-used"
+	},
+	{
+		"id": "ui-icon:stack-count-8:filled",
+		"family": "stack-count-8",
+		"state": "filled",
+		"role": "selected",
+		"kind": "ui-icon",
+		"size": null,
+		"fileName": "stack-count-8-filled.svg",
+		"sourcePath": "src/resources/img/icons/stack-count-8-filled.svg",
+		"exportNames": [],
+		"usageFiles": ["src/components/selectionReply/StackCountIcon.tsx"],
+		"usage": "app-used"
+	},
+	{
+		"id": "ui-icon:stack-count-8:base",
+		"family": "stack-count-8",
+		"state": "base",
+		"role": "default",
+		"kind": "ui-icon",
+		"size": null,
+		"fileName": "stack-count-8.svg",
+		"sourcePath": "src/resources/img/icons/stack-count-8.svg",
+		"exportNames": [],
+		"usageFiles": ["src/components/selectionReply/StackCountIcon.tsx"],
+		"usage": "app-used"
+	},
+	{
+		"id": "ui-icon:stack-count-9:filled",
+		"family": "stack-count-9",
+		"state": "filled",
+		"role": "selected",
+		"kind": "ui-icon",
+		"size": null,
+		"fileName": "stack-count-9-filled.svg",
+		"sourcePath": "src/resources/img/icons/stack-count-9-filled.svg",
+		"exportNames": [],
+		"usageFiles": ["src/components/selectionReply/StackCountIcon.tsx"],
+		"usage": "app-used"
+	},
+	{
+		"id": "ui-icon:stack-count-9-plus:filled",
+		"family": "stack-count-9-plus",
+		"state": "filled",
+		"role": "selected",
+		"kind": "ui-icon",
+		"size": null,
+		"fileName": "stack-count-9-plus-filled.svg",
+		"sourcePath": "src/resources/img/icons/stack-count-9-plus-filled.svg",
+		"exportNames": [],
+		"usageFiles": ["src/components/selectionReply/StackCountIcon.tsx"],
+		"usage": "app-used"
+	},
+	{
+		"id": "ui-icon:stack-count-9-plus:base",
+		"family": "stack-count-9-plus",
+		"state": "base",
+		"role": "default",
+		"kind": "ui-icon",
+		"size": null,
+		"fileName": "stack-count-9-plus.svg",
+		"sourcePath": "src/resources/img/icons/stack-count-9-plus.svg",
+		"exportNames": [],
+		"usageFiles": ["src/components/selectionReply/StackCountIcon.tsx"],
+		"usage": "app-used"
+	},
+	{
+		"id": "ui-icon:stack-count-9:base",
+		"family": "stack-count-9",
+		"state": "base",
+		"role": "default",
+		"kind": "ui-icon",
+		"size": null,
+		"fileName": "stack-count-9.svg",
+		"sourcePath": "src/resources/img/icons/stack-count-9.svg",
+		"exportNames": [],
+		"usageFiles": ["src/components/selectionReply/StackCountIcon.tsx"],
 		"usage": "app-used"
 	},
 	{
@@ -4227,13 +7467,14 @@
 		"sourcePath": "src/resources/img/icons/stack-vertical.svg",
 		"exportNames": ["MenuVerticalIcon"],
 		"usageFiles": [
-			"src/components/call/notes/Gespraechsnotizen.tsx",
 			"src/components/caseHandover/CaseHandoverClientCards.tsx",
 			"src/components/chatMenuDropdown/CompactActionMenu.tsx",
 			"src/components/chatStage/PanelCallActions.tsx",
 			"src/components/conversationCreate/PanelHeader.tsx",
 			"src/components/message/ChatSystemMessageCard.tsx",
+			"src/components/message/message.styles.scss",
 			"src/components/message/MessageItemComponent.tsx",
+			"src/components/notificationsCenter/NotificationsCenter.tsx",
 			"src/components/sessionMenu/SessionMenu.tsx",
 			"src/components/sessionsListItem/SessionListItemMenu.tsx",
 			"src/resources/img/icons.ts"
@@ -4254,7 +7495,8 @@
 			"src/components/chatStage/ChannelSwitcherFab.tsx",
 			"src/components/chatStage/PanelHeader.tsx",
 			"src/components/sessionsList/SessionToolbarFilterIcons.tsx",
-			"src/components/sessionsListItem/SessionListItemComponent.tsx"
+			"src/components/sessionsListItem/SessionListItemComponent.tsx",
+			"src/components/sessionsListItem/SupervisionIconButton.tsx"
 		],
 		"usage": "app-used"
 	},
@@ -4270,8 +7512,13 @@
 		"exportNames": [],
 		"usageFiles": [
 			"src/components/chatStage/ChannelMenu.tsx",
+			"src/components/message/MessageItemComponent.tsx",
+			"src/components/p0v2018/SideChatReplyStage.tsx",
+			"src/components/selectionReply/SelectionReplyLayer.tsx",
+			"src/components/selectionReply/SelectionReplyToolbar.tsx",
 			"src/components/sessionMenu/SessionMenu.tsx",
 			"src/components/sessionsList/SessionRailPill.tsx",
+			"src/components/sessionsList/timeline/AppointmentPennant.tsx",
 			"src/components/supervisorDialog/SupervisorDialog.tsx"
 		],
 		"usage": "app-used"
@@ -4287,6 +7534,60 @@
 		"sourcePath": "src/resources/img/icons/supervision_on_400_24px.svg",
 		"exportNames": [],
 		"usageFiles": ["src/components/chatStage/ChannelSwitcherFab.tsx"],
+		"usage": "app-used"
+	},
+	{
+		"id": "ui-icon:switch-off:400",
+		"family": "switch-off",
+		"state": "400",
+		"role": "default",
+		"kind": "ui-icon",
+		"size": 24,
+		"fileName": "switch_off_400_24px.svg",
+		"sourcePath": "src/resources/img/icons/switch_off_400_24px.svg",
+		"exportNames": [],
+		"usageFiles": [
+			"src/components/caseHandover/CaseHandoverReasonList.tsx"
+		],
+		"usage": "app-used"
+	},
+	{
+		"id": "ui-icon:switch-on:400",
+		"family": "switch-on",
+		"state": "400",
+		"role": "default",
+		"kind": "ui-icon",
+		"size": 24,
+		"fileName": "switch_on_400_24px.svg",
+		"sourcePath": "src/resources/img/icons/switch_on_400_24px.svg",
+		"exportNames": [],
+		"usageFiles": [
+			"src/components/caseHandover/CaseHandoverReasonList.tsx"
+		],
+		"usage": "app-used"
+	},
+	{
+		"id": "ui-icon:team-chat-3p:base",
+		"family": "team-chat-3p",
+		"state": "base",
+		"role": "default",
+		"kind": "ui-icon",
+		"size": null,
+		"fileName": "team-chat-3p.svg",
+		"sourcePath": "src/resources/img/icons/team-chat-3p.svg",
+		"exportNames": ["SpeechBubbleTeamIcon"],
+		"usageFiles": [
+			"src/components/calendar/CalendarEntryGlyph.tsx",
+			"src/components/chatStage/ChannelMenu.tsx",
+			"src/components/chatStage/ChannelSwitcherFab.tsx",
+			"src/components/chatStage/PanelHeader.tsx",
+			"src/components/notificationsCenter/eventDescriptors/icons.tsx",
+			"src/components/selectionReply/SelectionReplyLayer.tsx",
+			"src/components/selectionReply/SelectionReplyToolbar.tsx",
+			"src/components/sessionMenu/SessionMenu.tsx",
+			"src/components/teamDiscussion/TeamDiscussionBadge.tsx",
+			"src/resources/img/icons.ts"
+		],
 		"usage": "app-used"
 	},
 	{
@@ -4314,6 +7615,22 @@
 		"exportNames": [],
 		"usageFiles": [],
 		"usage": "catalogued-only"
+	},
+	{
+		"id": "ui-icon:temporary-clock:base",
+		"family": "temporary-clock",
+		"state": "base",
+		"role": "default",
+		"kind": "ui-icon",
+		"size": null,
+		"fileName": "temporary-clock.svg",
+		"sourcePath": "src/resources/img/icons/temporary-clock.svg",
+		"exportNames": [],
+		"usageFiles": [
+			"src/components/temporaryAccount/GuestRetentionDivider.tsx",
+			"src/components/temporaryAccount/TemporaryMessageMarker.tsx"
+		],
+		"usage": "app-used"
 	},
 	{
 		"id": "ui-icon:timeline-add-call:base",
@@ -4387,7 +7704,8 @@
 		"sourcePath": "src/resources/img/icons/timeline-event-busy.svg",
 		"exportNames": [],
 		"usageFiles": [
-			"src/components/notificationsCenter/eventDescriptors/icons.tsx"
+			"src/components/notificationsCenter/eventDescriptors/icons.tsx",
+			"src/components/sessionsList/timeline/AppointmentSplitButton.tsx"
 		],
 		"usage": "app-used"
 	},
@@ -4416,10 +7734,8 @@
 		"fileName": "timeline-pin-drop.svg",
 		"sourcePath": "src/resources/img/icons/timeline-pin-drop.svg",
 		"exportNames": [],
-		"usageFiles": [
-			"src/components/notificationsCenter/eventDescriptors/icons.tsx"
-		],
-		"usage": "app-used"
+		"usageFiles": [],
+		"usage": "catalogued-only"
 	},
 	{
 		"id": "ui-icon:timeline-request-client:base",
@@ -4462,6 +7778,7 @@
 		"sourcePath": "src/resources/img/icons/timeline-shield-person.svg",
 		"exportNames": [],
 		"usageFiles": [
+			"src/components/message/MessageItemComponent.tsx",
 			"src/components/notificationsCenter/eventDescriptors/icons.tsx"
 		],
 		"usage": "app-used"
@@ -4476,7 +7793,10 @@
 		"fileName": "tools_filled.svg",
 		"sourcePath": "src/resources/img/icons/tools_filled.svg",
 		"exportNames": [],
-		"usageFiles": ["src/components/app/RouterConfig.tsx"],
+		"usageFiles": [
+			"src/addons/addonNavigation.ts",
+			"src/components/app/RouterConfig.tsx"
+		],
 		"usage": "app-used"
 	},
 	{
@@ -4489,7 +7809,14 @@
 		"fileName": "tools_outline.svg",
 		"sourcePath": "src/resources/img/icons/tools_outline.svg",
 		"exportNames": [],
-		"usageFiles": ["src/components/app/RouterConfig.tsx"],
+		"usageFiles": [
+			"src/addons/AddonCalendarPill.tsx",
+			"src/addons/AddonIcon.tsx",
+			"src/addons/addonNavigation.ts",
+			"src/components/app/RouterConfig.tsx",
+			"src/components/calendar/CalendarView.tsx",
+			"src/components/notificationsCenter/eventDescriptors/icons.tsx"
+		],
 		"usage": "app-used"
 	},
 	{
@@ -4531,10 +7858,8 @@
 		"sourcePath": "src/resources/img/icons/trash.svg",
 		"exportNames": ["TrashIcon"],
 		"usageFiles": [
-			"src/components/call/notes/Gespraechsnotizen.tsx",
 			"src/components/editableData/EditableData.tsx",
-			"src/components/sessionMenu/SessionMenu.tsx",
-			"src/components/sessionsListItem/SessionListItemMenu.tsx",
+			"src/components/message/MessageItemComponent.tsx",
 			"src/resources/img/icons.ts"
 		],
 		"usage": "app-used"
@@ -4718,8 +8043,8 @@
 		"fileName": "url.svg",
 		"sourcePath": "src/resources/img/icons/url.svg",
 		"exportNames": [],
-		"usageFiles": [],
-		"usage": "catalogued-only"
+		"usageFiles": ["src/components/sessionMenu/SessionMenu.tsx"],
+		"usage": "app-used"
 	},
 	{
 		"id": "ui-icon:verified:base",
@@ -4744,10 +8069,8 @@
 		"fileName": "video-booking.svg",
 		"sourcePath": "src/resources/img/icons/video-booking.svg",
 		"exportNames": [],
-		"usageFiles": [
-			"src/containers/bookings/components/Event/LocationType/index.tsx"
-		],
-		"usage": "app-used"
+		"usageFiles": [],
+		"usage": "catalogued-only"
 	},
 	{
 		"id": "ui-icon:video-call:base",
@@ -4777,33 +8100,48 @@
 		"sourcePath": "src/resources/img/icons/x.svg",
 		"exportNames": ["CrossMarkIcon", "RemoveIcon", "StopGroupChatIcon"],
 		"usageFiles": [
+			"src/components/app/inboxNavIconPaths.ts",
 			"src/components/call/callIdentity.ts",
+			"src/components/caseHandover/CaseHandoverOffer.tsx",
+			"src/components/caseHandover/CaseHandoverReasonList.tsx",
 			"src/components/chatStage/ChannelMenu.tsx",
 			"src/components/chatStage/ChannelSwitcherFab.tsx",
 			"src/components/chatStage/PanelHeader.tsx",
+			"src/components/deletedAskerSession/DeletedAskerNotice.tsx",
 			"src/components/editableData/EditableData.tsx",
 			"src/components/groupChat/JoinGroupChatView.tsx",
-			"src/components/incomingVideoCall/IncomingVideoCall.tsx",
+			"src/components/imageViewer/ImageViewer.tsx",
 			"src/components/legalContent/LegalTextReader.tsx",
 			"src/components/m3Dialog/M3Dialog.tsx",
+			"src/components/managePeople/ManagePeopleDialog.tsx",
 			"src/components/message/MessageItemComponent.tsx",
+			"src/components/messageForward/ForwardSelectionBar.tsx",
 			"src/components/messageSubmitInterface/messageSubmitInterfaceComponent.tsx",
 			"src/components/notice/Notice.tsx",
+			"src/components/notifications/EventNotice.tsx",
 			"src/components/notifications/Notification.tsx",
+			"src/components/optionStepper/OptionStepper.tsx",
 			"src/components/overlay/Overlay.tsx",
+			"src/components/p0v2018/SideChatReplyStage.tsx",
 			"src/components/productTour/ProductTourTooltip.tsx",
 			"src/components/profile/AskerAboutMeData.tsx",
 			"src/components/profile/NewRequestDialog/NewRequestDialog.tsx",
+			"src/components/selectionReply/SelectionReplyLayer.tsx",
+			"src/components/selectionReply/SelectionReplyToolbar.tsx",
 			"src/components/session/AcceptAssign.tsx",
-			"src/components/session/DeleteSession.tsx",
-			"src/components/session/session.styles.scss",
+			"src/components/session/EnquiryTakenNotice.tsx",
+			"src/components/session/SessionStream.tsx",
+			"src/components/sessionHeader/HeaderPlusMenu.tsx",
 			"src/components/sessionMenu/SessionMenu.tsx",
 			"src/components/sessionMenu/sessionMenuHelpers.ts",
 			"src/components/sessionsList/SessionRailPill.tsx",
 			"src/components/sessionsList/SessionToolbarFilterIcons.tsx",
+			"src/components/sessionsList/timeline/AppointmentPennant.tsx",
 			"src/components/sessionsListItem/SessionListItemComponent.tsx",
 			"src/components/sessionsListItem/SessionListItemMenu.tsx",
+			"src/components/sessionsListItem/SupervisionIconButton.tsx",
 			"src/components/supervisorDialog/SupervisorDialog.tsx",
+			"src/features/personal-display/PersonalDisplayEntry.tsx",
 			"src/resources/img/icons.ts",
 			"src/utils/anonName/data.ts"
 		],
@@ -5361,8 +8699,7 @@
 		"sourcePath": "src/resources/img/registration-md3/icons/t-05-schulden.png",
 		"exportNames": [],
 		"usageFiles": [
-			"src/components/registration/registrationDesign/registrationDesign.ts",
-			"src/resources/img/topics/index.ts"
+			"src/components/registration/registrationDesign/registrationDesign.ts"
 		],
 		"usage": "app-used"
 	},

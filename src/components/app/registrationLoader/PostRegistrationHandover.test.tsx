@@ -1,4 +1,4 @@
-// @vitest-environment jsdom
+// @vitest-environment oriso-jsdom
 import * as React from 'react';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
@@ -82,5 +82,15 @@ describe('PostRegistrationHandover', () => {
 		fireEvent.click(gate());
 		fireEvent.click(gate());
 		expect(onEnter).toHaveBeenCalledTimes(1);
+	});
+
+	it('takes down the still app.html painted through the page load', () => {
+		const still = document.createElement('div');
+		still.id = 'registrationHandoverStill';
+		document.body.append(still);
+
+		renderHandover(false);
+
+		expect(still.isConnected).toBe(false);
 	});
 });

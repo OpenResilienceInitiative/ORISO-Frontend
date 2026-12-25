@@ -1,8 +1,12 @@
 import * as React from 'react';
+import { readUiPreferences } from '../../utils/uiPreferences';
+import { createPortal } from 'react-dom';
+import { useHoldLoginHandover } from '../app/loginHandover';
 import {
 	useCallback,
 	useContext,
 	useEffect,
+	useLayoutEffect,
 	useMemo,
 	useRef,
 	useState
@@ -18,19 +22,27 @@ import {
 } from '../session/sessionHelpers';
 import {
 	AUTHORITIES,
+	APPEND_ENQUIRY_PAGE,
 	buildExtendedSession,
 	ExtendedSessionInterface,
 	getExtendedSession,
 	hasUserAuthority,
+	PATCH_ENQUIRY_ROOMS,
+	REMOVE_ENQUIRY_ROOMS,
 	REMOVE_SESSIONS,
 	SessionsDataContext,
 	SessionTypeContext,
 	SET_SESSIONS,
+	TOUCH_SESSION_ROOM,
 	UPDATE_SESSIONS,
 	UserDataContext,
 	useTenant,
-	ActiveSessionProvider
+	ActiveSessionProvider,
+	NOTIFICATION_TYPE_ERROR,
+	NotificationsContext,
+	TopicsContext
 } from '../../globalState';
+import { mergeEnquiryRows } from '../../globalState/helpers/mergeSessionRows';
 import {
 	ListItemInterface,
 	STATUS_EMPTY,
@@ -38,67 +50,130 @@ import {
 } from '../../globalState/interfaces';
 import { SessionListItemComponent } from '../sessionsListItem/SessionListItemComponent';
 import { SessionsListSkeleton } from '../sessionsListItem/SessionsListItemSkeleton';
+import {
+	caseHandoverMatchedRole,
+	CaseHandoverPersonKind,
+	idsOfSamePerson
+} from './caseHandoverSelectAll';
+import { withdrawOwnCaseHandoverRequest } from '../caseHandover/withdrawOwnCaseHandoverRequest';
 import { getModality, Modality } from '../session/getModality';
 import {
 	apiGetAskerSessionList,
-	apiGetCaseHandoverCandidates,
-	apiGetCaseHandoverReasons,
 	apiGetConsultantSessionList,
-	CaseHandoverReason,
 	FETCH_ERRORS,
 	SESSION_COUNT
 } from '../../api';
 import { useLiveChatAvailable } from '../../utils/liveChatToggle';
+import { usePracticeLiveChatAvailability } from '../../practice/practiceLiveChatAvailability';
+import { usePractice } from '../../practice/PracticeProvider';
+import { PRACTICE_CASE_HANDOVER_TOUR_ID } from '../../practice/practiceTourIds';
 import { isLiveChatChipVisible } from './liveChatChipVisibility';
+import {
+	refreshesLiveChatQueue,
+	useLiveChatQueueRefresh
+} from './liveChatQueueRefresh';
+import { isFinishedLiveChat } from './finishedLiveChat';
 import { isMatrixRoom } from '../../utils/matrixRoomUtils';
 import { Button } from '../button/Button';
 import { CaseHandoverCurtainView } from '../session/CaseHandoverCurtain';
+import { CaseHandoverReasonFullScreen } from './CaseHandoverReasonFullScreen';
+import {
+	caseHandoverExplanationToSend,
+	isCaseHandoverRequestComplete,
+	peopleSearchHintKeys
+} from '../session/caseHandoverHelpers';
+import { useCaseHandoverPaneSlot } from '../caseHandover/CaseHandoverPaneSlot';
+import { CaseHandoverSearchHelp } from './CaseHandoverSearchHelp';
 import './sessionsList.styles';
 import { SCROLL_PAGINATE_THRESHOLD } from './sessionsListConfig';
 import clsx from 'clsx';
 import useUpdatingRef from '../../hooks/useUpdatingRef';
 import { apiGetSessionRoomsByRoomIds } from '../../api/apiGetSessionRooms';
-import { useWatcher } from '../../hooks/useWatcher';
+import {
+	isConsultantAccessDenied,
+	subscribeToConsultantAccountChange
+} from '../../api/consultantListAccess';
+import { captureRoomOwner } from '../../utils/captureRoomOwner';
+import { readRoomEvents, roomIdOf, useRoomLookups } from './useRoomLookups';
+import { useGroupWatcher } from './useGroupWatcher';
 import { useSearchParam } from '../../hooks/useSearchParams';
-import { apiGetChatRoomById } from '../../api/apiGetChatRoomById';
 import { useTranslation } from 'react-i18next';
 import { EmptyListItem } from './EmptyListItem';
+import {
+	classifyListLoadError,
+	ListReloadTarget,
+	listRetryDelay
+} from './listLoadRetry';
 import { matrixLiveEventBridge } from '../../services/matrixLiveEventBridge';
 import { messageEventEmitter } from '../../services/messageEventEmitter';
 import { useForegroundRefresh } from '../../hooks/useForegroundRefresh';
 import {
 	buildArchiveTabPath,
 	buildCreateGroupChatPath,
-	SessionSearchPersonResult,
 	SessionsListToolbar,
 	DisplayFilterKindChip
 } from './SessionsListToolbar';
 import {
+	countUnreadSupervisedSessions,
+	isOwnCaseUnderSupervision,
+	countUnreadOtherSessions,
 	draftMatchesSession,
 	isAnonymousAskerSession,
 	normalizeSessionToolbarChip,
 	sessionMatchesToolbar,
 	SessionToolbarChipFilter
 } from './sessionToolbarFilters';
+import { sessionMatchesAgency, textAxisQuery } from './sessionSearchPeople';
+import { SelectionSearchLayer } from './SelectionSearchLayer';
+import { refineSearchQuery } from './selectionSearchQuery';
 import {
-	buildSearchPeopleResults,
-	sessionMatchesAgencies
-} from './sessionSearchPeople';
+	useCaseHandoverSearch,
+	useSearchPeopleResults
+} from './useCaseHandoverSearch';
+import { useCaseHandoverReasons } from '../caseHandover/useCaseHandoverReasons';
 import { useSessionListViewState } from './SessionListViewStateContext';
-import { apiGetUserDrafts, IUserDraftItem } from '../../api/apiUserDrafts';
+import type { IUserDraftItem } from '../../api/apiUserDrafts';
+import { useRemoteDrafts } from '../../hooks/useRemoteDrafts';
+import { toDraftResumePath } from '../../services/draftNavigation';
 import {
-	DRAFTS_UPDATED_EVENT,
-	hasDraftContent,
-	REMOTE_DRAFT_INDEX_SCOPE
-} from '../../services/draftStore';
-import { FutureTimelinePanel } from './FutureTimelinePanel';
-import { canModerateGroupChat } from '../groupChat/groupChatHelpers';
-import { ChatOccurrence } from '../../api/apiGetChatOccurrences';
+	canEditGroupChatSettings,
+	canModerateGroupChat
+} from '../groupChat/groupChatHelpers';
+import {
+	FutureZone,
+	PULL_RELEASE_PX,
+	type FutureZoneExtraRow,
+	type FutureZoneHandle
+} from './timeline/FutureZone';
+import { AppointmentSplitButton } from './timeline/AppointmentSplitButton';
+import { FUTURE_MONTHS, useFutureEntries } from './timeline/useFutureEntries';
+import { useAddonCalendarEntries } from '../../addons/addonCalendar';
+import { AddonCalendarPill } from '../../addons/AddonCalendarPill';
+import { useAppointmentActions } from './timeline/useAppointmentActions';
+import { AppointmentDateDialog } from './timeline/AppointmentDateDialog';
+import {
+	entriesForList,
+	formatEntryDate,
+	nextEntryBySession,
+	roomKey,
+	type FutureEntry,
+	type TimelineSession
+} from './timeline/timelineModel';
+import { useTimelineSettings } from '../../hooks/useTimelineSettings';
 import { refetchEnquiryListState } from './refetchEnquiryList';
-import { createRefreshThrottle, isRoomInSessions } from './liveListRefresh';
+import {
+	createRefreshThrottle,
+	createRoomRefreshQueue,
+	isRoomInSessions
+} from './liveListRefresh';
 import { countUnreadSessions } from '../../utils/sessionUnread';
 import { useUnreadVersion } from '../../hooks/useUnreadVersion';
-import { useSessionListRail } from './SessionListRailContext';
+import { useActiveListItem } from '../../hooks/useActiveListItem';
+import {
+	useSessionListRail,
+	useSessionListRailWiden
+} from './SessionListRailContext';
+import { IconSearch } from './SessionsListToolbar';
 import { useCaseHandoverBatch } from './useCaseHandoverBatch';
 import { getFormatChipVisibility } from './formatChipVisibility';
 import { useCounsellorAgencyFormats } from '../../hooks/useCounsellorAgencyFormats';
@@ -108,6 +183,9 @@ import {
 	DisplayFilterDialog,
 	DisplayFilterKindOption,
 	isDisplayFilterCustomised,
+	useDisplayFilterEmailColumn,
+	useDisplayFilterBrowserUnavailable,
+	useDisplayFilterBrowserMuted,
 	useDisplayFilterLabels,
 	visiblePillKinds,
 	reconcileActiveKind,
@@ -122,6 +200,7 @@ import {
 	resolveKindSetting
 } from '../displayFilter';
 import { sessionKindRegistry } from '../../utils/displayFilter/sessionKindRegistry';
+import { opensDisplayFilter } from '../displayFilter/displayFilterDeepLink';
 import { NavChatsIcon, NavInboxIcon } from '../app/navigationSidebarIcons';
 import { M3Snackbar } from '../m3Snackbar/M3Snackbar';
 import {
@@ -129,7 +208,6 @@ import {
 	applySessionsFilter,
 	classifyRequest,
 	classifySession,
-	isKindShown,
 	REQUEST_KIND_ORDER,
 	SESSION_KIND_CHIP,
 	PILL_ONLY_SESSION_KINDS,
@@ -137,89 +215,45 @@ import {
 	SessionKindId,
 	sessionPairId
 } from '../../utils/displayFilter/sessions';
-import { isChatItemUnread } from '../../utils/sessionUnread';
+import { isChatItemUnread, isRoomUnread } from '../../utils/sessionUnread';
 import {
 	SESSION_KIND_ICONS,
 	sessionKindLabel
 } from '../displayFilter/kindOptions';
 import { NOTIFICATION_SETTINGS_PATH } from '../profile/notificationSettingsPath';
+import {
+	apiGetDeletedAskerSessions,
+	type DeletedAskerSession
+} from '../../api/apiGetDeletedAskerSessions';
+import { DeletedAskerListItem } from './DeletedAskerListItem';
+import { archiveDeletedAsker } from './archiveDeletedAsker';
+import { buildListRows } from './listRows';
+import { DraftMetadataListItem } from './DraftMetadataListItem';
+import {
+	buildDeletedAskerRows,
+	deletedAskerRowCount,
+	type DeletedAskerRow,
+	deletedAskerTopicName,
+	placeDeletedAskerRows
+} from './deletedAskerRows';
+import {
+	DELETED_ASKER_ARCHIVED_EVENT,
+	deletedAskerPath
+} from './deletedAskerPath';
 
 /** Keep paging while the display filter hides rows and fewer than this are visible (§5.2). */
 const MIN_VISIBLE_SESSION_ROWS = 10;
+
 const SESSIONS_DISPLAY_FILTER_DIALOG_ID = 'sessions-display-filter-dialog';
 
-const withDraftScopeParam = (path: string, draftScopeKey: string) => {
-	const [basePath, queryString = ''] = path.split('?');
-	const query = new URLSearchParams(queryString);
-	query.delete('embeddedNotifications');
-	query.set('draftScopeKey', draftScopeKey);
-	const finalQuery = query.toString();
-	return `${basePath}${finalQuery ? `?${finalQuery}` : ''}`;
+const liveChatArrivalTime = (createDate?: string): number => {
+	if (!createDate) return Number.POSITIVE_INFINITY;
+	// Some API responses omit the UTC suffix on a server timestamp.
+	const withoutTimezone =
+		/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?$/.test(createDate);
+	const arrival = Date.parse(withoutTimezone ? `${createDate}Z` : createDate);
+	return Number.isFinite(arrival) ? arrival : Number.POSITIVE_INFINITY;
 };
-
-const normalizeTimestamp = (value?: string | number | null): number => {
-	if (value === null || value === undefined || value === '') {
-		return 0;
-	}
-
-	if (typeof value === 'number') {
-		return value > 1_000_000_000_000 ? value : value * 1000;
-	}
-
-	const numericValue = Number(value);
-	if (!Number.isNaN(numericValue)) {
-		return numericValue > 1_000_000_000_000
-			? numericValue
-			: numericValue * 1000;
-	}
-
-	const parsed = Date.parse(value);
-	return Number.isNaN(parsed) ? 0 : parsed;
-};
-
-const formatDraftTime = (timestamp?: string | null) => {
-	const time = normalizeTimestamp(timestamp);
-	if (!time) {
-		return '';
-	}
-	const diffMin = Math.max(0, Math.floor((Date.now() - time) / 60000));
-	if (diffMin < 1) return 'now';
-	if (diffMin < 60) return `${diffMin}m`;
-	const diffHours = Math.floor(diffMin / 60);
-	if (diffHours < 24) return `${diffHours}h`;
-	return `${Math.floor(diffHours / 24)}d`;
-};
-
-const DraftMetadataListItem = ({
-	draft,
-	onOpen,
-	translate
-}: {
-	draft: IUserDraftItem;
-	onOpen: (draft: IUserDraftItem) => void;
-	translate: (key: string) => string;
-}) => (
-	<button
-		type="button"
-		className="sessionsListDraftItem"
-		data-cy="sessions-list-draft-item"
-		onClick={() => onOpen(draft)}
-		disabled={!draft.actionPath}
-	>
-		<span className="sessionsListDraftItem__tag">
-			{translate('sessionList.toolbar.chips.drafts')}
-		</span>
-		<span className="sessionsListDraftItem__title">
-			{draft.title || translate('drafts.center.untitledChat')}
-		</span>
-		<span className="sessionsListDraftItem__meta">
-			{formatDraftTime(draft.updatedAt)}
-		</span>
-		<span className="sessionsListDraftItem__hint">
-			{translate('sessionList.toolbar.draftMetadataOnly')}
-		</span>
-	</button>
-);
 
 interface SessionsListProps {
 	defaultLanguage: string;
@@ -234,9 +268,11 @@ export const SessionsList = ({
 }: SessionsListProps) => {
 	const { t: translate } = useTranslation();
 	const isRail = useSessionListRail();
+	const widenRail = useSessionListRailWiden();
 
 	const { groupId: groupIdFromParam, sessionId: sessionIdFromParam } =
 		useParams<{ groupId: string; sessionId: string }>();
+	const { isActive } = useActiveListItem();
 	const navigate = useNavigate();
 	const location = useLocation();
 
@@ -246,7 +282,11 @@ export const SessionsList = ({
 	const internalListRef = useRef<HTMLDivElement | null>(null);
 	const listRef = scrollContainerRef ?? internalListRef;
 
-	const { sessions, dispatch } = useContext(SessionsDataContext);
+	const {
+		sessions,
+		dispatch,
+		ready: sessionsReady
+	} = useContext(SessionsDataContext);
 	const { type, path: listPath } = useContext(SessionTypeContext);
 	const { setSessionListViewState } = useSessionListViewState();
 
@@ -264,11 +304,41 @@ export const SessionsList = ({
 		);
 
 	const [isLoading, setIsLoading] = useState(true);
+	// Right after sign-in the loading screen waits for this first list, so it
+	// does not pop in while the screen fades out (#2272).
+	useHoldLoginHandover(`sessionsList:${type}`, isLoading);
 	const [currentOffset, setCurrentOffset] = useState(0);
+	// Read by the live refresh, so a "load more" does not give it a new
+	// identity and re-run the effects that depend on it (code review, Dec 2026).
+	const currentOffsetRef = useRef(currentOffset);
+	currentOffsetRef.current = currentOffset;
 	const [totalItems, setTotalItems] = useState(0);
+	const hasMoreSessionPages = totalItems > currentOffset + SESSION_COUNT;
 	const [isReloadButtonVisible, setIsReloadButtonVisible] = useState(false);
 	const [isRequestInProgress, setIsRequestInProgress] = useState(false);
+	// Live message events read the list through this ref. Keep it current
+	// with the committed list (layout effect, not a passive one): a message
+	// that arrives between the commit and the passive effects would otherwise
+	// look like it came from an unknown room and refetch the whole list
+	// instead of refreshing its room (#2480).
+	const sessionsRef = useRef(sessions);
+	useLayoutEffect(() => {
+		sessionsRef.current = sessions;
+	}, [sessions]);
+	// A failed load says so, retries on its own with a back-off and, on a
+	// manual click, repeats the page that failed — a first page that never
+	// arrived must not be "continued" with page two (slow-source outage,
+	// 1 Dec 2026).
+	const reloadTargetRef = useRef<ListReloadTarget>('nextPage');
+	const retryAttemptRef = useRef(0);
+	const failListLoad = useCallback((target: ListReloadTarget) => {
+		reloadTargetRef.current = target;
+		setIsLoading(false);
+		setIsReloadButtonVisible(true);
+	}, []);
 	const abortController = useRef<AbortController>(null);
+	const ownsVisibleRooms = useRef<() => boolean>(null);
+	const { startRoomLookup, cancelRoomLookups } = useRoomLookups();
 	const enquiryRefresh = useRef<{
 		controller: AbortController;
 		promise: Promise<void>;
@@ -278,25 +348,30 @@ export const SessionsList = ({
 		Promise.resolve()
 	);
 	const [sessionToolbarSearch, setSessionToolbarSearch] = useState('');
+	const [sessionToolbarSearchOpen, setSessionToolbarSearchOpen] =
+		useState(false);
 	const [sessionToolbarSelectedTopic, setSessionToolbarSelectedTopic] =
 		useState<string | null>(null);
-	const [sessionToolbarSelectedAgencies, setSessionToolbarSelectedAgencies] =
-		useState<string[]>([]);
-	const [sessionToolbarSelectedPeople, setSessionToolbarSelectedPeople] =
-		useState<string[]>([]);
-	const [caseHandoverCandidateSessions, setCaseHandoverCandidateSessions] =
-		useState<ListItemInterface[]>([]);
-	const [userDrafts, setUserDrafts] = useState<IUserDraftItem[]>([]);
+	const [sessionToolbarSelectedAgency, setSessionToolbarSelectedAgency] =
+		useState<string | null>(null);
+	const [filteredOutNoticeDismissed, setFilteredOutNoticeDismissed] =
+		useState(false);
 	const [caseHandoverBatchMode, setCaseHandoverBatchMode] = useState(false);
-	const [caseHandoverReviewOpen, setCaseHandoverReviewOpen] = useState(false);
-	const [caseHandoverWizardStep, setCaseHandoverWizardStep] = useState<
-		'reason' | 'describe'
-	>('reason');
+	const showConsultantToolbarActions =
+		type === SESSION_LIST_TYPES.MY_SESSION &&
+		!hasUserAuthority(AUTHORITIES.ASKER_DEFAULT, userData);
+	const caseHandoverSearch = useCaseHandoverSearch({
+		actorId: userData.userId,
+		enabled: showConsultantToolbarActions,
+		query: sessionToolbarSearch,
+		archived: sessionListTab === SESSION_LIST_TAB_ARCHIVE,
+		keepFound: caseHandoverBatchMode,
+		searchOpen: sessionToolbarSearchOpen
+	});
+	const { invalidateRowStatuses: invalidateCaseHandoverRowStatuses } =
+		caseHandoverSearch;
 	const [caseHandoverSelectedIds, setCaseHandoverSelectedIds] = useState<
 		number[]
-	>([]);
-	const [caseHandoverReasons, setCaseHandoverReasons] = useState<
-		CaseHandoverReason[]
 	>([]);
 	const [caseHandoverReasonCode, setCaseHandoverReasonCode] = useState('');
 	const [caseHandoverExplanation, setCaseHandoverExplanation] = useState('');
@@ -322,9 +397,18 @@ export const SessionsList = ({
 		return null;
 	};
 
+	const { isPractice, tourId } = usePractice();
+	// This exercise starts with the whole fictional mailbox. The real list
+	// still opens with the counsellor's saved favourite when practice ends.
+	const favouriteToolbarChip =
+		isPractice && tourId === PRACTICE_CASE_HANDOVER_TOUR_ID
+			? null
+			: readUiPreferences(userData?.uiPreferences).listFilter;
 	const [sessionToolbarChip, setSessionToolbarChip] =
 		useState<SessionToolbarChipFilter | null>(() => {
-			if (type !== SESSION_LIST_TYPES.ENQUIRY) return readChipFromUrl();
+			if (type !== SESSION_LIST_TYPES.ENQUIRY)
+				// #2558 E3: "Meine Gespräche" opens with the favourite filter.
+				return readChipFromUrl() ?? favouriteToolbarChip;
 			return readChipFromUrl() ?? 'nearby';
 		});
 	/*
@@ -346,29 +430,48 @@ export const SessionsList = ({
 	 * when the sidebar livechat toggle deep-links to the enquiry tab while
 	 * we're already on it.
 	 */
+	/* #2558 E3: arriving at "Meine Gespräche" (first mount or switching from
+	   Anfragen) opens with the favourite filter; only removing `?chip=` from
+	   the URL clears the chip afterwards. Toolbar chips live in the URL. */
+	const chipSyncTypeRef = useRef<string | null>(null);
+	const chipSyncUrlChipRef = useRef<SessionToolbarChipFilter | null>(null);
 	useEffect(() => {
+		const arrived = chipSyncTypeRef.current !== type;
+		const urlChipBefore = chipSyncUrlChipRef.current;
+		const fromUrl = readChipFromUrl();
+		chipSyncTypeRef.current = type;
+		chipSyncUrlChipRef.current = fromUrl;
 		if (
 			type !== SESSION_LIST_TYPES.ENQUIRY &&
 			type !== SESSION_LIST_TYPES.MY_SESSION
 		) {
 			return;
 		}
-		const fromUrl = readChipFromUrl();
-		if (fromUrl && fromUrl !== sessionToolbarChip) {
-			setSessionToolbarChip(fromUrl);
-		} else if (
-			type === SESSION_LIST_TYPES.MY_SESSION &&
-			!fromUrl &&
-			sessionToolbarChip
-		) {
+		if (fromUrl) {
+			if (fromUrl !== sessionToolbarChip) {
+				setSessionToolbarChip(fromUrl);
+			}
+			return;
+		}
+		if (type !== SESSION_LIST_TYPES.MY_SESSION) {
+			// Arriving at Anfragen from Meine Gespräche: the reused list must
+			// not keep the favourite (e.g. "unread", which Anfragen has no chip
+			// for), so enquiries open with their own default (#2558).
+			if (arrived && sessionToolbarChip !== 'nearby') {
+				setSessionToolbarChip('nearby');
+			}
+			return;
+		}
+		if (arrived) {
+			setSessionToolbarChip(favouriteToolbarChip);
+		} else if (urlChipBefore && sessionToolbarChip) {
 			setSessionToolbarChip(null);
 		}
 		/* eslint-disable-next-line react-hooks/exhaustive-deps */
 	}, [location.search, type]);
 
-	useGroupWatcher(isLoading);
+	useGroupWatcher(isLoading, sessionsRef, ownsVisibleRooms, startRoomLookup);
 
-	// If create new group chat
 	const isCreateChatActive = groupIdFromParam === 'createGroupChat';
 
 	/**
@@ -376,7 +479,13 @@ export const SessionsList = ({
 	 * refetch so anonymous enquiries appear/disappear without a reload.
 	 * The flag is also read inside apiGetConsultantSessionList itself.
 	 */
-	const [liveChatAvailable] = useLiveChatAvailable();
+	const realLiveChatAvailability = useLiveChatAvailable(
+		hasUserAuthority(AUTHORITIES.CONSULTANT_DEFAULT, userData)
+	);
+	// FE#2545: in practice, the practice-only availability.
+	const [liveChatAvailable] = usePracticeLiveChatAvailability(
+		realLiveChatAvailability
+	);
 	// #1377 slices 4/5: the user's display filter for this list.
 	const displayFilterSection =
 		type === SESSION_LIST_TYPES.ENQUIRY ? 'requests' : 'sessions';
@@ -389,10 +498,99 @@ export const SessionsList = ({
 		resetSection: resetListDisplayOverride
 	} = useDisplayFilter(displayFilterSection);
 	const displayFilterLabels = useDisplayFilterLabels(displayFilterSection);
+	const displayFilterEmail =
+		useDisplayFilterEmailColumn(displayFilterSection);
+	const displayFilterBrowserUnavailable =
+		useDisplayFilterBrowserUnavailable(displayFilterSection);
+	const displayFilterBrowserMuted =
+		useDisplayFilterBrowserMuted(displayFilterSection);
 	// The kind options are built further down (they need the unread counts);
 	// the toolbar predicate above them reads the latest list through a ref.
-	const [displayFilterOpen, setDisplayFilterOpen] = useState(false);
+	// #2558: the profile's notifications card links here with ?panel=display.
+	const [displayFilterOpen, setDisplayFilterOpen] = useState(() =>
+		opensDisplayFilter(location.search)
+	);
 	const { untilL } = useResponsive();
+
+	const cancelList = useCallback(() => {
+		const previous = abortController.current;
+		abortController.current = null;
+		roomRefreshQueue.current.cancel();
+		cancelRoomLookups();
+		previous?.abort();
+	}, [cancelRoomLookups]);
+
+	const publishFirstPage = useCallback(
+		(
+			controller: AbortController,
+			sessions: ListItemInterface[],
+			mergeExisting = false
+		) => {
+			const ownsList = () =>
+				abortController.current === controller &&
+				!controller.signal.aborted;
+			if (!ownsList()) return false;
+
+			// Abort listeners run synchronously and can start another refresh.
+			cancelRoomLookups();
+			if (!ownsList()) return false;
+			const pending = roomRefreshQueue.current.cancel();
+			// Only the event lookup removes denied rooms. A merge keeps older
+			// rows too. A replacement retires IDs no longer in the list.
+			if (mergeExisting) {
+				for (const id of pending) roomRefreshQueue.current.add(id);
+			} else if (pending.size) {
+				for (const row of sessions) {
+					const id = roomIdOf(row);
+					if (id && pending.has(id)) roomRefreshQueue.current.add(id);
+				}
+			}
+			// A live refresh covers previously loaded pages. A failed next
+			// page can still be missing even after a successful replacement.
+			if (!mergeExisting && reloadTargetRef.current === 'firstPage') {
+				retryAttemptRef.current = 0;
+				setIsReloadButtonVisible(false);
+			}
+			dispatch({
+				type: mergeExisting ? UPDATE_SESSIONS : SET_SESSIONS,
+				ready: true,
+				sessions
+			});
+			// Never look up an interrupted event a second time in the ordinary
+			// room batch, even on a manual retry of the first page.
+			return pending.size
+				? sessions.filter((row) => !pending.has(roomIdOf(row)))
+				: sessions;
+		},
+		[cancelRoomLookups, dispatch]
+	);
+
+	// Room reads belong to the visible rows until a replacement succeeds.
+	// A failed refresh or a page append leaves those rows in place.
+	const beginListRequest = useCallback((offset = 0) => {
+		const previous = abortController.current;
+		setIsRequestInProgress(true);
+		const controller = new AbortController();
+		abortController.current = controller;
+		roomRefreshQueue.current.setRefreshing(offset === 0);
+		previous?.abort();
+		return controller;
+	}, []);
+
+	const invalidateConsultantList = useCallback(() => {
+		cancelList();
+		dispatch({ type: SET_SESSIONS, ready: true, sessions: [] });
+		setCurrentOffset(0);
+		setTotalItems(0);
+		setIsLoading(false);
+		setIsRequestInProgress(false);
+		setIsReloadButtonVisible(false);
+	}, [cancelList, dispatch]);
+
+	useEffect(() => {
+		if (hasUserAuthority(AUTHORITIES.ASKER_DEFAULT, userData)) return;
+		return subscribeToConsultantAccountChange(invalidateConsultantList);
+	}, [invalidateConsultantList, userData]);
 
 	const fetchEnquirySessionsWithAutoPage = useCallback(
 		(
@@ -400,12 +598,32 @@ export const SessionsList = ({
 			initialID?: string,
 			count?: number,
 			signal?: AbortSignal
-		): Promise<{ sessions: ListItemInterface[]; total: number }> => {
+		): Promise<{
+			sessions: ListItemInterface[];
+			total: number;
+			nextOffset: number;
+		}> => {
 			const pageSize = count ?? SESSION_COUNT;
+
+			// A 204 on the first page replaces the list. During an automatic
+			// scan it ends the scan without discarding earlier pages.
+			const fetchOrEmpty = (pageOffset: number) =>
+				fetchPage(pageOffset).catch((error: Error) => {
+					if (classifyListLoadError(error) !== 'empty') throw error;
+					return {
+						sessions: [],
+						total: pageOffset,
+						nextOffset: pageOffset
+					};
+				});
 
 			const fetchPage = (
 				pageOffset: number
-			): Promise<{ sessions: ListItemInterface[]; total: number }> =>
+			): Promise<{
+				sessions: ListItemInterface[];
+				total: number;
+				nextOffset: number;
+			}> =>
 				apiGetConsultantSessionList({
 					type,
 					offset: pageOffset,
@@ -418,13 +636,28 @@ export const SessionsList = ({
 							getExtendedSession(initialID, sessions) ||
 							total <= pageOffset + pageSize
 						) {
-							return { sessions, total };
+							return {
+								sessions,
+								total,
+								nextOffset: pageOffset + pageSize
+							};
 						}
 
-						return fetchPage(pageOffset + pageSize).then(
-							({ sessions: moreSessions, total: nextTotal }) => ({
-								sessions: [...sessions, ...moreSessions],
-								total: nextTotal
+						return fetchOrEmpty(pageOffset + pageSize).then(
+							({
+								sessions: moreSessions,
+								total: nextTotal,
+								nextOffset
+							}) => ({
+								sessions:
+									type === SESSION_LIST_TYPES.ENQUIRY
+										? mergeEnquiryRows(
+												sessions,
+												moreSessions
+											)
+										: [...sessions, ...moreSessions],
+								total: nextTotal,
+								nextOffset
 							})
 						);
 					}
@@ -432,14 +665,22 @@ export const SessionsList = ({
 					if (
 						type !== SESSION_LIST_TYPES.ENQUIRY ||
 						sessions.length === 0 ||
-						total <= pageOffset + sessions.length
+						total <= pageOffset + pageSize
 					) {
-						return { sessions, total };
+						return {
+							sessions,
+							total,
+							nextOffset: pageOffset + pageSize
+						};
 					}
 
 					const chip = sessionToolbarChipRef.current;
 					if (chip !== 'nearby' && chip !== 'liveChat') {
-						return { sessions, total };
+						return {
+							sessions,
+							total,
+							nextOffset: pageOffset + pageSize
+						};
 					}
 
 					const anyMatch = sessions.some((raw) => {
@@ -449,79 +690,113 @@ export const SessionsList = ({
 						);
 						return chip === 'liveChat' ? isAnon : !isAnon;
 					});
-					const pagesFetched =
-						(pageOffset + sessions.length) / SESSION_COUNT;
-					if (anyMatch || pagesFetched >= 10) {
-						return { sessions, total };
+					if (
+						anyMatch ||
+						pageOffset + pageSize >= 10 * SESSION_COUNT
+					) {
+						return {
+							sessions,
+							total,
+							nextOffset: pageOffset + pageSize
+						};
 					}
 
-					return fetchPage(pageOffset + sessions.length).then(
-						({ sessions: moreSessions, total: nextTotal }) => ({
-							sessions: [...sessions, ...moreSessions],
-							total: nextTotal
+					return fetchOrEmpty(pageOffset + pageSize).then(
+						({
+							sessions: moreSessions,
+							total: nextTotal,
+							nextOffset
+						}) => ({
+							sessions: mergeEnquiryRows(sessions, moreSessions),
+							total: nextTotal,
+							nextOffset
 						})
 					);
 				});
 
-			return fetchPage(offset);
+			// Explicit pagination handles a missing last page in loadMoreSessions.
+			return offset === 0 ? fetchOrEmpty(0) : fetchPage(offset);
 		},
 		[sessionListTab, type]
 	);
 
-	const getConsultantSessionList = useCallback(
-		(
-			offset: number,
-			initialID?: string,
-			count?: number
-		): Promise<{ sessions: ListItemInterface[]; total: number }> => {
-			setIsRequestInProgress(true);
-
-			if (abortController.current) {
-				abortController.current.abort();
-			}
-
-			const controller = new AbortController();
-			abortController.current = controller;
-
-			return fetchEnquirySessionsWithAutoPage(
+	const loadConsultantPage = useCallback(
+		({
+			offset = 0,
+			initialID,
+			count,
+			mergeExisting = false
+		}: {
+			offset?: number;
+			initialID?: string;
+			count?: number;
+			mergeExisting?: boolean;
+		} = {}) => {
+			const controller = beginListRequest(offset);
+			const ownsList = () =>
+				abortController.current === controller &&
+				!controller.signal.aborted;
+			const request = fetchEnquirySessionsWithAutoPage(
 				offset,
 				initialID,
 				count,
 				controller.signal
 			)
-				.then(({ sessions, total }) => {
-					// A superseded transport may still resolve after abort. Do not
-					// let its pagination state or rows reach the caller.
-					if (
-						controller.signal.aborted ||
-						abortController.current !== controller
-					) {
-						throw new Error(FETCH_ERRORS.ABORT);
-					}
-					const pageSize = count ?? SESSION_COUNT;
-					const lastLoadedOffset =
-						offset + Math.max(0, sessions.length - pageSize);
-					setCurrentOffset(lastLoadedOffset);
-					setTotalItems(total);
-					return { sessions, total };
-				})
 				.catch((error) => {
-					// Replaced requests no longer own the caller's error UI either.
+					if (!ownsList()) throw new Error(FETCH_ERRORS.ABORT);
+					roomRefreshQueue.current.setRefreshing(false);
 					if (
-						controller.signal.aborted ||
-						abortController.current !== controller
+						error instanceof Error &&
+						isConsultantAccessDenied(error)
 					) {
-						throw new Error(FETCH_ERRORS.ABORT);
+						invalidateConsultantList();
 					}
 					throw error;
 				})
-				.finally(() => {
-					if (abortController.current === controller) {
-						setIsRequestInProgress(false);
+				.then(({ sessions, total, nextOffset }) => {
+					// Accept rows and pagination together. A superseding refresh may
+					// fail and leave the old list, including its next offset, in use.
+					if (!ownsList()) throw new Error(FETCH_ERRORS.ABORT);
+					let roomsToRefresh = sessions;
+					if (offset === 0) {
+						const published = publishFirstPage(
+							controller,
+							sessions,
+							mergeExisting
+						);
+						if (!published) throw new Error(FETCH_ERRORS.ABORT);
+						roomsToRefresh = published;
+					} else {
+						dispatch({
+							type:
+								type === SESSION_LIST_TYPES.ENQUIRY
+									? APPEND_ENQUIRY_PAGE
+									: UPDATE_SESSIONS,
+							ready: true,
+							sessions
+						});
 					}
+					setCurrentOffset(
+						total === 0
+							? 0
+							: Math.max(0, nextOffset - SESSION_COUNT)
+					);
+					setTotalItems(total);
+					return roomsToRefresh;
+				})
+				.finally(() => {
+					if (ownsList()) setIsRequestInProgress(false);
 				});
+			return { controller, request, ownsList };
 		},
-		[fetchEnquirySessionsWithAutoPage]
+		[
+			beginListRequest,
+			dispatch,
+			fetchEnquirySessionsWithAutoPage,
+			invalidateConsultantList,
+			publishFirstPage,
+			type
+		]
 	);
 
 	const refetchEnquiryList = useCallback(() => {
@@ -539,10 +814,7 @@ export const SessionsList = ({
 			running.pending = true;
 			return running.promise;
 		}
-		setIsRequestInProgress(true);
-		abortController.current?.abort();
-		const controller = new AbortController();
-		abortController.current = controller;
+		const controller = beginListRequest();
 		const request = {
 			controller,
 			promise: Promise.resolve(),
@@ -559,13 +831,8 @@ export const SessionsList = ({
 					controller.signal
 				),
 			pageSize: SESSION_COUNT,
-			replaceSessions: (sessions) => {
-				dispatch({
-					type: SET_SESSIONS,
-					ready: true,
-					sessions
-				});
-			},
+			replaceSessions: (sessions) =>
+				publishFirstPage(controller, sessions),
 			setTotalItems,
 			setCurrentOffset
 		}).finally(() => {
@@ -574,6 +841,7 @@ export const SessionsList = ({
 			// A live refresh takes ownership from pending pagination, including
 			// its loading indicator. Older completions cannot unlock a newer request.
 			if (abortController.current === controller) {
+				roomRefreshQueue.current.setRefreshing(false);
 				setIsRequestInProgress(false);
 				setIsLoading(false);
 				if (request.pending && !controller.signal.aborted) {
@@ -582,7 +850,13 @@ export const SessionsList = ({
 			}
 		});
 		return request.promise;
-	}, [currentOffset, dispatch, fetchEnquirySessionsWithAutoPage, type]);
+	}, [
+		beginListRequest,
+		currentOffset,
+		fetchEnquirySessionsWithAutoPage,
+		publishFirstPage,
+		type
+	]);
 	useEffect(() => {
 		latestEnquiryRefresh.current = refetchEnquiryList;
 	}, [refetchEnquiryList]);
@@ -592,18 +866,56 @@ export const SessionsList = ({
 			return Promise.resolve();
 		}
 
-		return getConsultantSessionList(0)
-			.then(({ sessions, total }) => {
-				dispatch({
-					type: SET_SESSIONS,
-					ready: true,
-					sessions
-				});
-				setTotalItems(total);
-				setCurrentOffset(0);
+		// An asker's list comes from the asker endpoint; the counsellor one
+		// answers 403, so every live refresh used to be a silent no-op and a
+		// list that loaded empty right after registration stayed on
+		// "keine aktiven Beratungen" until a reload (OBP 2.1 #3).
+		if (hasUserAuthority(AUTHORITIES.ASKER_DEFAULT, userData)) {
+			// `fresh`: a request still running from the first load was asked
+			// before this signal and must not answer it.
+			return apiGetAskerSessionList({ fresh: true }).then((response) => {
+				// The asker request resolves a failure to an empty list, so an
+				// empty answer may be an error: merge, never wipe loaded rows.
+				// Removals arrive as their own REMOVE_SESSIONS events.
+				const sessions = response?.sessions ?? [];
+				if (sessions.length > 0) {
+					dispatch({
+						type: UPDATE_SESSIONS,
+						ready: true,
+						sessions
+					});
+				}
+			});
+		}
+
+		// Reload every page already shown, not only the first: a live
+		// refresh used to replace "load more" rows with page one, so running
+		// live chats further down vanished when the next guest came in.
+		const { request, ownsList } = loadConsultantPage({
+			count: currentOffsetRef.current + SESSION_COUNT
+		});
+		// The refresh now owns the list request. The request it replaced (the
+		// first page, a chip switch or "load more") may not clear the loading
+		// card any more, so this one must, or a skeleton stays below the rows
+		// as an empty "ghost chat" (#2136).
+		return request
+			.catch((error) => {
+				// This refresh may have replaced the first page. If it fails and
+				// nothing is loaded, staying silent shows "keine aktiven
+				// Beratungen" while the source is only slow.
+				if (
+					!ownsList() ||
+					classifyListLoadError(error) !== 'failed' ||
+					sessionsRef.current.length > 0
+				) {
+					return;
+				}
+				failListLoad('firstPage');
 			})
-			.catch(() => {});
-	}, [dispatch, getConsultantSessionList, type]);
+			.finally(() => {
+				if (ownsList()) setIsLoading(false);
+			});
+	}, [dispatch, failListLoad, loadConsultantPage, type, userData]);
 
 	/*
 	 * Re-run the enquiry fetch when switching Nearby ↔ Live Chat so auto-paging
@@ -628,26 +940,13 @@ export const SessionsList = ({
 		}
 
 		setIsLoading(true);
-		const request = getConsultantSessionList(0);
-		const controller = abortController.current;
+		const { request, ownsList } = loadConsultantPage();
 		request
-			.then(({ sessions }) => {
-				dispatch({
-					type: SET_SESSIONS,
-					ready: true,
-					sessions
-				});
-			})
 			.catch(() => {})
 			.finally(() => {
-				if (
-					abortController.current === controller &&
-					!controller.signal.aborted
-				) {
-					setIsLoading(false);
-				}
+				if (ownsList()) setIsLoading(false);
 			});
-	}, [dispatch, getConsultantSessionList, sessionToolbarChip, type]);
+	}, [loadConsultantPage, sessionToolbarChip, type]);
 
 	const scrollIntoView = useCallback(() => {
 		const activeItem = document.querySelector('.sessionsListItem--active');
@@ -678,40 +977,55 @@ export const SessionsList = ({
 		}
 	}, [initialId, listRef]);
 
+	const roomUpdateType =
+		type === SESSION_LIST_TYPES.ENQUIRY
+			? PATCH_ENQUIRY_ROOMS
+			: UPDATE_SESSIONS;
+
+	const applyRoomUpdates = useCallback(
+		(rows: ListItemInterface[]) => {
+			if (rows.length) dispatch({ type: roomUpdateType, sessions: rows });
+		},
+		[dispatch, roomUpdateType]
+	);
+
 	const refreshLoadedSessionsWithRoomState = useCallback(
-		(loadedSessions: ListItemInterface[]) => {
+		(loadedSessions: ListItemInterface[], controller: AbortController) => {
+			if (controller.signal.aborted || !ownsVisibleRooms.current?.())
+				return Promise.resolve();
+			const lookup = startRoomLookup();
 			const rids = (loadedSessions || [])
-				.map(
-					(session) =>
-						session?.chat?.matrixRoomId ||
-						session?.session?.matrixRoomId
-				)
+				.map(roomIdOf)
 				.filter(Boolean) as string[];
 
-			if (!rids.length) {
+			if (!rids.length || !lookup.isCurrent()) {
 				return Promise.resolve();
 			}
 
-			return apiGetSessionRoomsByRoomIds(rids)
+			return apiGetSessionRoomsByRoomIds(
+				rids,
+				lookup.signal,
+				lookup.isCurrent
+			)
 				.then(({ sessions }) => {
-					if (!sessions?.length) {
+					if (!lookup.isCurrent() || !sessions?.length) {
 						return;
 					}
 
-					dispatch({
-						type: UPDATE_SESSIONS,
-						sessions
-					});
+					applyRoomUpdates(
+						sessions.filter((row) => lookup.accept(roomIdOf(row)))
+					);
 				})
 				.catch(() => {
 					// keep list rendering stable if room-state refresh fails
 				});
 		},
-		[dispatch]
+		[applyRoomUpdates, startRoomLookup]
 	);
 
 	// Initially load first sessions
 	useEffect(() => {
+		ownsVisibleRooms.current = captureRoomOwner();
 		setIsLoading(true);
 		setIsReloadButtonVisible(false);
 		setCurrentOffset(0);
@@ -750,19 +1064,6 @@ export const SessionsList = ({
 					const hasAutoOpened =
 						sessionStorage.getItem(autoOpenKey) === 'true';
 
-					// console.log('🔍 Auto-open check:', {
-					// sessionsCount: sessions?.length,
-					// currentPath,
-					// listPath,
-					// baseListPath,
-					// isOnBaseListPage,
-					// hasAutoOpened,
-					// hasAutoOpenedRef: hasAutoOpenedRef.current,
-					// firstSession,
-					// sessionId,
-					// sessionStructure: firstSession ? Object.keys(firstSession) : null
-					// });
-
 					if (
 						sessions?.length === 1 &&
 						!hasAutoOpened &&
@@ -774,14 +1075,6 @@ export const SessionsList = ({
 						const isEmptyEnquiry =
 							session?.session?.status === STATUS_EMPTY;
 
-						// console.log('✅ Auto-opening session:', {
-						// sessionId,
-						// groupId,
-						// isEmptyEnquiry,
-						// sessionStatus: session?.session?.status,
-						// fullSession: session
-						// });
-
 						if (sessionId !== undefined) {
 							// Mark as auto-opened IMMEDIATELY in both ref and sessionStorage
 							hasAutoOpenedRef.current = true;
@@ -790,7 +1083,6 @@ export const SessionsList = ({
 							if (isEmptyEnquiry) {
 								// Empty enquiry: go to write view
 								const targetPath = `${baseListPath}/write/${sessionId}`;
-								// console.log('🚀 Navigating to write view:', targetPath);
 								navigate(targetPath);
 							} else {
 								const targetPath = `${baseListPath}/session/${sessionId}`;
@@ -804,26 +1096,17 @@ export const SessionsList = ({
 				});
 		} else {
 			// Fetch consulting sessionsData
-			// console.log('🔍 CONSULTANT: Fetching sessions, type:', type);
-			const request = getConsultantSessionList(0, initialId.current);
-			const controller = abortController.current;
+			const { controller, request, ownsList } = loadConsultantPage({
+				initialID: initialId.current,
+				mergeExisting: true
+			});
 			request
-				.then(({ sessions }) => {
-					// console.log('📦 CONSULTANT: Got', sessions?.length, 'sessions');
-					dispatch({
-						type: UPDATE_SESSIONS,
-						ready: true,
-						sessions
-					});
-					return refreshLoadedSessionsWithRoomState(sessions);
-				})
+				.then((sessions) =>
+					refreshLoadedSessionsWithRoomState(sessions, controller)
+				)
 				.then(() => {
-					if (
-						abortController.current !== controller ||
-						controller.signal.aborted
-					) {
-						return;
-					}
+					if (!ownsList()) return;
+					retryAttemptRef.current = 0;
 					setIsLoading(false);
 					if (initialId.current) {
 						setTimeout(() => {
@@ -832,31 +1115,19 @@ export const SessionsList = ({
 					}
 				})
 				.catch((error) => {
-					if (
-						abortController.current !== controller ||
-						controller.signal.aborted ||
-						error.message === FETCH_ERRORS.ABORT
-					) {
+					if (!ownsList() || error.message === FETCH_ERRORS.ABORT) {
 						// No action necessary. Just make sure to NOT set
 						// `isLoading` to false or `isReloadButtonVisible` to true.
 						return;
 					}
 
-					setIsLoading(false);
-					if (error.message === FETCH_ERRORS.EMPTY) {
-						return;
-					} else {
-						setIsReloadButtonVisible(true);
-					}
+					failListLoad('firstPage');
 				});
 		}
 
 		return () => {
-			if (abortController.current) {
-				abortController.current.abort();
-				abortController.current = null;
-			}
-
+			ownsVisibleRooms.current = null;
+			cancelList();
 			dispatch({
 				type: SET_SESSIONS,
 				sessions: [],
@@ -865,8 +1136,9 @@ export const SessionsList = ({
 		};
 		/* eslint-disable */
 	}, [
+		cancelList,
 		dispatch,
-		getConsultantSessionList,
+		loadConsultantPage,
 		initialId,
 		refreshLoadedSessionsWithRoomState,
 		scrollIntoView,
@@ -875,170 +1147,101 @@ export const SessionsList = ({
 	/* eslint-enable */
 
 	const handleRIDs = useCallback(
-		(rids: string[]) => {
-			const loadedSessions = sessions;
-			/*
-			Always try to get each subscription from the backend because closed
-			group chats still listed as sessions but no longer backed by a room
-			 */
-			Promise.all(
-				rids.map((rid) => {
-					// Get session from api
-					return apiGetSessionRoomsByRoomIds([rid])
-						.then(({ sessions }) => {
-							const session = sessions[0];
+		(queued: string[]) => {
+			// A queued notification belongs to the account and practice world
+			// of the displayed list, even before a change event reaches this tab.
+			if (!ownsVisibleRooms.current?.()) return;
+			const loaded = new Map(
+				sessionsRef.current.map((row) => [roomIdOf(row), row])
+			);
+			// A removal can overtake the 300 ms message buffer.
+			const rids = queued.filter((id) => loaded.has(id));
+			if (!rids.length) return;
+			const lookup = startRoomLookup();
+			const requested = new Set(rids);
+			const isCurrent = () =>
+				lookup.isCurrent() &&
+				(type !== SESSION_LIST_TYPES.ENQUIRY ||
+					sessionsRef.current.some((row) =>
+						requested.has(roomIdOf(row))
+					));
 
-							if (!session) {
-								const loadedSession = loadedSessions.find(
-									(s) => s?.chat?.matrixRoomId === rid
-								);
-								// If repetitive group chat reload it by id because groupId has changed
-								if (
-									loadedSession &&
-									getModality(loadedSession) ===
-										Modality.SELF_HELP
-								) {
-									return ['reload', loadedSession.chat.id];
-								}
-								return ['removed', rid];
-							}
-
-							const sessionType = getSessionType(
-								session,
-								userData.userId
-							);
-
-							// If subscription session type has changed add it to remove list for current view
-							if (
-								sessionTypes.indexOf(sessionType) < 0 ||
-								(sessionType === SESSION_TYPE_ARCHIVED &&
-									sessionListTab !==
-										SESSION_LIST_TAB_ARCHIVE) ||
-								(sessionType !== SESSION_TYPE_ARCHIVED &&
-									sessionListTab === SESSION_LIST_TAB_ARCHIVE)
-							) {
-								return ['removed', rid];
-							}
-
-							return ['insert', session];
-						})
-						.catch(() => {
-							const loadedSession = loadedSessions.find(
-								(s) => s?.chat?.matrixRoomId === rid
-							);
-							// If repetitive group chat reload it by id because groupId has changed
-							if (
-								loadedSession &&
-								getModality(loadedSession) ===
-									Modality.SELF_HELP
-							) {
-								return ['reload', loadedSession.chat.id];
-							}
-							return ['removed', rid];
-						});
-				})
-			).then((sessions) => {
-				const updatedSessions = sessions
-					.filter(([event]) => event === 'insert')
-					.map(([, s]) => s);
-
-				if (updatedSessions.length > 0) {
-					dispatch({
-						type: UPDATE_SESSIONS,
-						sessions: updatedSessions as ListItemInterface[]
-					});
+			return readRoomEvents(rids, lookup.signal, isCurrent).then(
+				({ found, denied }) => {
+					if (!isCurrent()) return;
+					const updates: ListItemInterface[] = [];
+					const removed: string[] = [];
+					const reloads: ListItemInterface[] = [];
+					for (const id of rids) {
+						const row = found.get(id);
+						if (row === undefined) continue;
+						const previous = loaded.get(id);
+						if (
+							!row &&
+							!denied.has(id) &&
+							previous?.chat &&
+							getModality(previous) === Modality.SELF_HELP
+						) {
+							reloads.push(previous);
+							continue;
+						}
+						if (!lookup.accept(id, roomIdOf(row))) continue;
+						if (!row) {
+							removed.push(id);
+							continue;
+						}
+						const sessionType = getSessionType(
+							row,
+							userData.userId
+						);
+						const archived = sessionType === SESSION_TYPE_ARCHIVED;
+						if (
+							!sessionTypes.includes(sessionType) ||
+							archived !==
+								(sessionListTab === SESSION_LIST_TAB_ARCHIVE)
+						) {
+							removed.push(id);
+						} else {
+							updates.push(row);
+						}
+					}
+					applyRoomUpdates(updates);
+					if (removed.length) {
+						if (type === SESSION_LIST_TYPES.ENQUIRY) {
+							// Match the original session IDs in case a room was reassigned.
+							dispatch({
+								type: REMOVE_ENQUIRY_ROOMS,
+								sessions: removed.map((id) => loaded.get(id))
+							});
+						} else {
+							dispatch({ type: REMOVE_SESSIONS, ids: removed });
+						}
+					}
+					return lookup.reloadGroups(reloads, applyRoomUpdates);
 				}
-
-				const removedSessions = sessions
-					.filter(([event]) => event === 'removed')
-					.map(([, rid]) => rid);
-
-				if (removedSessions.length > 0) {
-					dispatch({
-						type: REMOVE_SESSIONS,
-						ids: removedSessions as string[]
-					});
-				}
-
-				const reloadedSessions = sessions
-					.filter(([event]) => event === 'reload')
-					.map(([, id]) => id as number);
-
-				if (reloadedSessions.length > 0) {
-					Promise.all(
-						reloadedSessions.map((id) => apiGetChatRoomById(id))
-					).then((sessions) => {
-						dispatch({
-							type: UPDATE_SESSIONS,
-							sessions: sessions.reduce<ListItemInterface[]>(
-								(acc, { sessions }) => acc.concat(sessions),
-								[]
-							)
-						});
-					});
-				}
-			});
+			);
 		},
-		[dispatch, sessionListTab, sessionTypes, sessions, userData.userId]
+		[
+			applyRoomUpdates,
+			dispatch,
+			sessionListTab,
+			sessionTypes,
+			startRoomLookup,
+			type,
+			userData.userId
+		]
 	);
 
 	const handleRIDsRef = useUpdatingRef(handleRIDs);
-	const sessionsRef = useUpdatingRef(sessions);
+
+	// #2480: messages replayed by the Matrix sync arrive in bursts; refresh
+	// their rooms together instead of one request per message.
+	const roomRefreshQueue = useRef(
+		createRoomRefreshQueue((roomIds) => handleRIDsRef.current(roomIds))
+	);
 
 	// #1206: one refetch per burst of messages from rooms this list does not know.
 	const unknownRoomThrottle = useRef(createRefreshThrottle());
-
-	const touchSessionsByRids = useCallback(
-		(ridsWithTimestamp: Array<{ rid: string; timestamp: number }>) => {
-			if (!ridsWithTimestamp.length) {
-				return;
-			}
-
-			const touchedSessions = ridsWithTimestamp
-				.map(({ rid, timestamp }) => {
-					const existingSession = sessions.find(
-						(s) =>
-							s?.chat?.matrixRoomId === rid ||
-							s?.session?.matrixRoomId === rid
-					);
-					if (!existingSession) {
-						return null;
-					}
-
-					const timestampSeconds = Math.floor(timestamp / 1000);
-					if (existingSession.chat) {
-						return {
-							...existingSession,
-							chat: {
-								...existingSession.chat,
-								messageDate: timestampSeconds
-							}
-						};
-					}
-
-					if (existingSession.session) {
-						return {
-							...existingSession,
-							session: {
-								...existingSession.session,
-								messageDate: timestampSeconds
-							}
-						};
-					}
-
-					return null;
-				})
-				.filter(Boolean) as ListItemInterface[];
-
-			if (touchedSessions.length > 0) {
-				dispatch({
-					type: UPDATE_SESSIONS,
-					sessions: touchedSessions
-				});
-			}
-		},
-		[dispatch, sessions]
-	);
 
 	useEffect(() => {
 		const onNewMessageEvent = ({
@@ -1046,15 +1249,21 @@ export const SessionsList = ({
 			timestamp,
 			refreshEnquiryList,
 			refreshSessionList,
-			sessionId
+			sessionId,
+			changedSessionId
 		}: {
 			roomId?: string;
 			timestamp?: number;
 			refreshEnquiryList?: boolean;
 			refreshSessionList?: boolean;
 			sessionId?: number;
+			changedSessionId?: number;
 		}) => {
 			if (sessionId) {
+				const removed = sessionsRef.current.find(
+					(row) => row.session?.id === sessionId
+				);
+				if (removed) startRoomLookup().accept(roomIdOf(removed));
 				dispatch({
 					type: REMOVE_SESSIONS,
 					ids: [sessionId]
@@ -1063,6 +1272,11 @@ export const SessionsList = ({
 
 			if (refreshEnquiryList && type === SESSION_LIST_TYPES.ENQUIRY) {
 				void refetchEnquiryList();
+			}
+
+			const changedId = changedSessionId ?? sessionId;
+			if (changedId !== undefined) {
+				invalidateCaseHandoverRowStatuses([changedId]);
 			}
 
 			if (refreshSessionList && type === SESSION_LIST_TYPES.MY_SESSION) {
@@ -1077,12 +1291,8 @@ export const SessionsList = ({
 				return;
 			}
 
-			// #1206: `touchSessionsByRids` can only update a session this list
-			// already holds — it drops an unknown room. A message from a room
-			// the list has never loaded is exactly the new enquiry (or the
-			// session that just became a chat) the counsellor had to hard-
-			// refresh for, so refetch instead of touching nothing. Throttled so
-			// a burst from the same new room causes one refetch, not ten.
+			// #1206: New enquiries and newly active chats need a list refresh.
+			// Throttle bursts from rooms the list has not seen yet.
 			if (!isRoomInSessions(sessionsRef.current, roomId)) {
 				if (unknownRoomThrottle.current.shouldRefresh()) {
 					void (type === SESSION_LIST_TYPES.ENQUIRY
@@ -1092,24 +1302,15 @@ export const SessionsList = ({
 				return;
 			}
 
-			touchSessionsByRids([
-				{
-					rid: roomId,
-					timestamp: timestamp || Date.now()
-				}
-			]);
-
-			// Refresh the backend room state (lastMessage / messageDate) for
-			// the touched session. Unread state is NOT part of this refetch:
-			// it is derived client-side from the Matrix room (#1147).
-			const touchesLoadedSession = sessionsRef.current.some(
-				(s) =>
-					s?.chat?.matrixRoomId === roomId ||
-					s?.session?.matrixRoomId === roomId
-			);
-			if (touchesLoadedSession) {
-				handleRIDsRef.current([roomId]);
-			}
+			// The reducer applies the timestamp to the latest list. A full row
+			// captured by the listener could overwrite a pending replacement.
+			dispatch({
+				type: TOUCH_SESSION_ROOM,
+				roomId,
+				messageDate: Math.floor((timestamp || Date.now()) / 1000)
+			});
+			// Refresh the last message from the backend. Matrix owns read state.
+			roomRefreshQueue.current.add(roomId);
 		};
 
 		messageEventEmitter.on(onNewMessageEvent);
@@ -1118,11 +1319,10 @@ export const SessionsList = ({
 		};
 	}, [
 		dispatch,
-		handleRIDsRef,
+		invalidateCaseHandoverRowStatuses,
 		refetchEnquiryList,
 		refetchSessionList,
-		sessionsRef,
-		touchSessionsByRids,
+		startRoomLookup,
 		type
 	]);
 
@@ -1134,32 +1334,64 @@ export const SessionsList = ({
 
 	const loadMoreSessions = useCallback(() => {
 		setIsLoading(true);
-		getConsultantSessionList(currentOffset + SESSION_COUNT)
-			.then(({ sessions }) => {
-				dispatch({
-					type: UPDATE_SESSIONS,
-					ready: true,
-					sessions
-				});
-				return refreshLoadedSessionsWithRoomState(sessions);
-			})
+		const { controller, request, ownsList } = loadConsultantPage({
+			offset: currentOffset + SESSION_COUNT
+		});
+		request
+			.then((sessions) =>
+				refreshLoadedSessionsWithRoomState(sessions, controller)
+			)
 			.then(() => {
+				if (!ownsList()) return;
+				retryAttemptRef.current = 0;
 				setIsLoading(false);
 			})
 			.catch((error) => {
-				if (error.message === FETCH_ERRORS.ABORT) {
+				if (!ownsList()) return;
+				const outcome = classifyListLoadError(error);
+				if (outcome === 'ignore') {
 					// No action necessary. Just make sure to NOT set
 					// `isLoading` to false or `isReloadButtonVisible` to true.
 					return;
 				}
-
-				setIsLoading(false);
-				setIsReloadButtonVisible(true);
+				if (outcome === 'empty') {
+					// The last row may have disappeared since the previous page.
+					// Stop automatic scans before releasing the loading guard.
+					setTotalItems(currentOffset + SESSION_COUNT);
+					setIsLoading(false);
+					return;
+				}
+				failListLoad('nextPage');
 			});
 	}, [
 		currentOffset,
-		dispatch,
-		getConsultantSessionList,
+		failListLoad,
+		loadConsultantPage,
+		refreshLoadedSessionsWithRoomState
+	]);
+
+	const reloadFirstPage = useCallback(() => {
+		setIsLoading(true);
+		const { controller, request, ownsList } = loadConsultantPage({
+			initialID: initialId.current
+		});
+		request
+			.then((sessions) =>
+				refreshLoadedSessionsWithRoomState(sessions, controller)
+			)
+			.then(() => {
+				if (!ownsList()) return;
+				setIsLoading(false);
+			})
+			.catch((error) => {
+				const outcome = classifyListLoadError(error);
+				if (outcome === 'ignore' || !ownsList()) return;
+				failListLoad('firstPage');
+			});
+	}, [
+		failListLoad,
+		loadConsultantPage,
+		initialId,
 		refreshLoadedSessionsWithRoomState
 	]);
 
@@ -1187,12 +1419,33 @@ export const SessionsList = ({
 
 	const handleReloadButton = useCallback(() => {
 		setIsReloadButtonVisible(false);
-		loadMoreSessions();
-	}, [loadMoreSessions]);
+		if (reloadTargetRef.current === 'firstPage') {
+			reloadFirstPage();
+		} else {
+			loadMoreSessions();
+		}
+	}, [loadMoreSessions, reloadFirstPage]);
 
-	const showConsultantToolbarActions =
-		type === SESSION_LIST_TYPES.MY_SESSION &&
-		!hasUserAuthority(AUTHORITIES.ASKER_DEFAULT, userData);
+	// The counsellor must not have to notice the outage and click: retry on
+	// our own with a back-off while the button stays available.
+	const handleReloadButtonRef = useRef(handleReloadButton);
+	useEffect(() => {
+		handleReloadButtonRef.current = handleReloadButton;
+	}, [handleReloadButton]);
+	useEffect(() => {
+		if (!isReloadButtonVisible) return;
+		if (reloadTargetRef.current === 'nextPage' && !hasMoreSessionPages) {
+			retryAttemptRef.current = 0;
+			setIsReloadButtonVisible(false);
+			return;
+		}
+		const timer = window.setTimeout(() => {
+			retryAttemptRef.current += 1;
+			handleReloadButtonRef.current();
+		}, listRetryDelay(retryAttemptRef.current));
+		return () => window.clearTimeout(timer);
+	}, [hasMoreSessionPages, isReloadButtonVisible]);
+
 	// One source with the create flow: the list must not offer a filter, or an
 	// entry point, for a format this Träger — or every one of the counsellor's
 	// Beratungsstellen — has switched off.
@@ -1212,114 +1465,23 @@ export const SessionsList = ({
 	const showMySessionToolbar =
 		type === SESSION_LIST_TYPES.MY_SESSION ||
 		type === SESSION_LIST_TYPES.ENQUIRY;
-	const visibleUserDrafts = React.useMemo(
-		() =>
-			userDrafts.filter(
-				(draft) =>
-					draft.scopeKey !== REMOTE_DRAFT_INDEX_SCOPE &&
-					// #976: zero-content rows persisted by older builds still sit
-					// in the backend. They can never be opened, so they must not
-					// keep the drafts badge lit either.
-					hasDraftContent(draft.text)
-			),
-		[userDrafts]
-	);
+	const visibleUserDrafts = useRemoteDrafts(showMySessionToolbar);
+	const sessionToolbarSelectedPeople = caseHandoverSearch.selectedPersonIds;
+	const caseHandoverReasons = useCaseHandoverReasons(caseHandoverBatchMode);
+	// A chosen reason that is no longer offered is dropped.
+	const { reasons: loadedReasons, loaded: reasonsLoaded } =
+		caseHandoverReasons;
 	useEffect(() => {
-		const query = sessionToolbarSearch.trim();
-
-		if (!showConsultantToolbarActions) {
-			setCaseHandoverCandidateSessions([]);
-			return;
-		}
-
-		if (!query) {
-			setCaseHandoverCandidateSessions([]);
-			return;
-		}
-
-		const controller = new AbortController();
-		const timeoutId = window.setTimeout(() => {
-			apiGetCaseHandoverCandidates({
-				query,
-				count: 50,
-				archived: sessionListTab === SESSION_LIST_TAB_ARCHIVE,
-				signal: controller.signal
-			})
-				.then(({ sessions: candidateSessions }) => {
-					setCaseHandoverCandidateSessions(candidateSessions || []);
-				})
-				.catch((error) => {
-					if (error?.message !== FETCH_ERRORS.ABORT) {
-						setCaseHandoverCandidateSessions([]);
-					}
-				});
-		}, 250);
-
-		return () => {
-			window.clearTimeout(timeoutId);
-			controller.abort();
-		};
-	}, [sessionListTab, sessionToolbarSearch, showConsultantToolbarActions]);
-	const loadUserDrafts = useCallback(async () => {
-		if (!showMySessionToolbar) {
-			setUserDrafts([]);
-			return;
-		}
-
-		const response = await apiGetUserDrafts(0, 200).catch(() => null);
-		setUserDrafts(response?.items || []);
-	}, [showMySessionToolbar]);
-
-	useEffect(() => {
-		if (!showMySessionToolbar) {
-			setUserDrafts([]);
-			return;
-		}
-
-		void loadUserDrafts();
-
-		const handleDraftsUpdated = () => {
-			void loadUserDrafts();
-		};
-		const intervalId = window.setInterval(loadUserDrafts, 60000);
-		window.addEventListener('focus', handleDraftsUpdated);
-		window.addEventListener(
-			DRAFTS_UPDATED_EVENT,
-			handleDraftsUpdated as EventListener
+		if (!reasonsLoaded) return;
+		setCaseHandoverReasonCode((current) =>
+			loadedReasons.some((item) => item.code === current) ? current : ''
 		);
-
-		return () => {
-			window.clearInterval(intervalId);
-			window.removeEventListener('focus', handleDraftsUpdated);
-			window.removeEventListener(
-				DRAFTS_UPDATED_EVENT,
-				handleDraftsUpdated as EventListener
-			);
-		};
-	}, [loadUserDrafts, showMySessionToolbar]);
-
-	useEffect(() => {
-		if (!caseHandoverBatchMode) {
-			return;
-		}
-		apiGetCaseHandoverReasons()
-			.then((items) => {
-				setCaseHandoverReasons(items || []);
-				setCaseHandoverReasonCode((current) =>
-					items?.some((item) => item.code === current) ? current : ''
-				);
-			})
-			.catch(() => {
-				setCaseHandoverReasons([]);
-			});
-	}, [caseHandoverBatchMode]);
+	}, [loadedReasons, reasonsLoaded]);
 
 	const handleOpenDraft = useCallback(
 		(draft: IUserDraftItem) => {
-			if (!draft.actionPath) {
-				return;
-			}
-			navigate(withDraftScopeParam(draft.actionPath, draft.scopeKey));
+			const path = toDraftResumePath(draft);
+			if (path) navigate(path);
 		},
 		[navigate]
 	);
@@ -1474,6 +1636,11 @@ export const SessionsList = ({
 		[getLastInteractionTimestamp, type]
 	);
 
+	// Former sessions already in the archive: a chat whose advice seeker is
+	// only marked for deletion stays out of the active list once archived.
+	const [archivedDeletedAskerIds, setArchivedDeletedAskerIds] = useState<
+		ReadonlySet<number>
+	>(() => new Set());
 	const filterSessions = useCallback(
 		(session) => {
 			// Filter group chats: show if consultant is owner OR participant (subscribed)
@@ -1495,28 +1662,41 @@ export const SessionsList = ({
 				}
 				// For other types or askers, show all chats
 				return true;
-				// If the user is marked for deletion we should hide the message from the list
-			} else if (session?.user?.deleted) {
-				return false;
 			}
+			// FE#2974, ADR-049 D1: a chat whose advice seeker deleted it or
+			// their account stays in the counsellor's own list, read-only,
+			// until the server purges it. It no longer vanishes at once. An
+			// unanswered enquiry of a deleted account is no new enquiry: it
+			// stays out of "Anfragen".
 
 			switch (type) {
-				// filter my sessions
 				case SESSION_LIST_TYPES.MY_SESSION:
 					// For askers, show all their sessions (API already filtered by user)
 					// For consultants, API already filters to assigned/supervised sessions
 					if (hasUserAuthority(AUTHORITIES.ASKER_DEFAULT, userData)) {
 						return true; // Askers see all their own sessions
 					}
-					return true;
+					// A finished live chat leaves the counsellor's list: the
+					// server still sends it (status DONE), see finishedLiveChat.
+					// It is in the archive tab, by itself, until its clean-up.
+					return (
+						sessionListTab === SESSION_LIST_TAB_ARCHIVE ||
+						(!isFinishedLiveChat(session) &&
+							!(
+								session?.user?.deleted &&
+								archivedDeletedAskerIds.has(
+									session?.session?.id
+								)
+							))
+					);
 				// only show sessions without an assigned consultant in sessionPreview
 				case SESSION_LIST_TYPES.ENQUIRY:
-					return !session?.consultant?.id;
+					return !session?.consultant?.id && !session?.user?.deleted;
 				default:
 					return true;
 			}
 		},
-		[type, userData]
+		[archivedDeletedAskerIds, type, userData, sessionListTab]
 	);
 
 	const ref_list_array = useRef<any>([]);
@@ -1564,9 +1744,34 @@ export const SessionsList = ({
 			}
 		}
 	};
+	const { candidateSessions, candidateIds } = caseHandoverSearch;
+	// FE#2040: found cases show their select button at once, all unselected.
+	useEffect(() => {
+		if (
+			showCaseHandoverBatchUi &&
+			!caseHandoverBatchMode &&
+			candidateSessions.length > 0
+		) {
+			setCaseHandoverBatchMode(true);
+		}
+	}, [
+		caseHandoverBatchMode,
+		candidateSessions.length,
+		showCaseHandoverBatchUi
+	]);
+	// Finished live chats the server sent on a loaded page but the list drops.
+	// Only an own-conversations list drops them (`filterSessions`).
+	const hidesFinishedLiveChats = React.useMemo(
+		() =>
+			type === SESSION_LIST_TYPES.MY_SESSION &&
+			sessionListTab !== SESSION_LIST_TAB_ARCHIVE &&
+			!hasUserAuthority(AUTHORITIES.ASKER_DEFAULT, userData) &&
+			(sessions || []).some(isFinishedLiveChat),
+		[sessions, type, userData, sessionListTab]
+	);
 	const finalSessionsList = React.useMemo(() => {
 		const baseSessions = (sessions || []).filter(filterSessions);
-		if (caseHandoverCandidateSessions.length === 0) {
+		if (candidateSessions.length === 0) {
 			return baseSessions;
 		}
 
@@ -1576,7 +1781,7 @@ export const SessionsList = ({
 				.filter(Boolean)
 				.map(String)
 		);
-		const candidates = caseHandoverCandidateSessions
+		const candidates = candidateSessions
 			.filter(filterSessions)
 			.filter((session) => {
 				const id = session.session?.id || session.chat?.id;
@@ -1584,7 +1789,7 @@ export const SessionsList = ({
 			});
 
 		return [...candidates, ...baseSessions];
-	}, [caseHandoverCandidateSessions, filterSessions, sessions]);
+	}, [candidateSessions, filterSessions, sessions]);
 	const sessionToolbarPairs = React.useMemo(
 		() =>
 			finalSessionsList.map((raw) => ({
@@ -1595,7 +1800,11 @@ export const SessionsList = ({
 	);
 	const toolbarSearchTopicResults = React.useMemo(() => {
 		const byId = new Map<string, { id: string; label: string }>();
-		sessionToolbarPairs.forEach(({ extended }) => {
+		sessionToolbarPairs.forEach(({ raw, extended }) => {
+			// Topics follow the chosen counselling centre (FE#1725 US13).
+			if (!sessionMatchesAgency(raw, sessionToolbarSelectedAgency)) {
+				return;
+			}
 			const topic = extended?.item?.topic as TopicSessionInterface | null;
 			if (topic?.id !== undefined && topic?.name) {
 				byId.set(String(topic.id), {
@@ -1607,21 +1816,181 @@ export const SessionsList = ({
 		return Array.from(byId.values()).sort((a, b) =>
 			a.label.localeCompare(b.label)
 		);
-	}, [sessionToolbarPairs]);
+	}, [sessionToolbarPairs, sessionToolbarSelectedAgency]);
+	const askerRoleLabel = translate('sessionList.toolbar.search.role.asker');
+	const consultantRoleLabel = translate(
+		'sessionList.toolbar.search.role.consultant'
+	);
+	/** The role labels the People tab shows also count as role words. */
+	const searchRoleLabels = React.useMemo(
+		() => ({ asker: askerRoleLabel, consultant: consultantRoleLabel }),
+		[askerRoleLabel, consultantRoleLabel]
+	);
+	// Counsellors' internal and legal names are for staff only: an advice
+	// seeker sees and searches the public name alone.
+	const showStaffNames = !hasUserAuthority(
+		AUTHORITIES.ASKER_DEFAULT,
+		userData
+	);
+	const searchTextOptions = React.useMemo(
+		() => ({ roleLabels: searchRoleLabels, internalNames: showStaffNames }),
+		[searchRoleLabels, showStaffNames]
+	);
+	const toolbarSearchPeopleResults = useSearchPeopleResults(
+		sessionToolbarPairs,
+		{
+			...searchRoleLabels,
+			unknown: translate('sessionList.user.consultantUnknown')
+		},
+		{
+			id: userData?.userId,
+			name:
+				userData?.displayName ||
+				[userData?.firstName, userData?.lastName]
+					.filter(Boolean)
+					.join(' ') ||
+				userData?.userName
+		},
+		// Only the handover search limits counsellors to takeable ones.
+		showConsultantToolbarActions
+			? caseHandoverSearch.takeableCases
+			: undefined,
+		showStaffNames
+	);
+	const listSearchQuery = textAxisQuery(
+		sessionToolbarSearch,
+		caseHandoverSearch.pickedPeople,
+		searchRoleLabels
+	);
+	const { selectPeople } = caseHandoverSearch;
+	const handleSelectedPeopleChange = useCallback(
+		(ids: string[]) => selectPeople(ids, toolbarSearchPeopleResults),
+		[selectPeople, toolbarSearchPeopleResults]
+	);
+	const handleSelectedAgencyChange = useCallback((id: string | null) => {
+		setSessionToolbarSelectedAgency(id);
+		setSessionToolbarSelectedTopic(null);
+	}, []);
+	const { reset: resetPickedPeople } = caseHandoverSearch;
+	/**
+	 * Clears type, centre, topic and archive-only; `everything` also clears
+	 * text and people (the search's X, US14).
+	 */
+	const clearToolbarFilters = useCallback(
+		(everything: boolean) => {
+			if (everything) {
+				setSessionToolbarSearch('');
+				resetPickedPeople(caseHandoverSelectedIds);
+			}
+			setSessionToolbarSelectedTopic(null);
+			setSessionToolbarSelectedAgency(null);
+			setSessionToolbarChip(null);
+			const params = new URLSearchParams(location.search);
+			params.delete('chip');
+			params.delete('sessionListTab');
+			const search = params.toString() ? `?${params.toString()}` : '';
+			if (location.search !== search) {
+				navigate(
+					{ pathname: location.pathname, search },
+					{ replace: true }
+				);
+			}
+		},
+		[
+			caseHandoverSelectedIds,
+			location.pathname,
+			location.search,
+			navigate,
+			resetPickedPeople
+		]
+	);
+	const resetToolbarSearch = useCallback(
+		() => clearToolbarFilters(true),
+		[clearToolbarFilters]
+	);
+	/** FE#2718: the marked name joins the search as one more term. */
+	const refineSearchWithMarkedText = useCallback(
+		(text: string) =>
+			setSessionToolbarSearch((current) =>
+				refineSearchQuery(current, text)
+			),
+		[]
+	);
+	/** FE#2718: the marked name replaces the search (text and people). */
+	const newSearchWithMarkedText = useCallback(
+		(text: string) => {
+			resetPickedPeople(caseHandoverSelectedIds);
+			setSessionToolbarSearch(text);
+		},
+		[caseHandoverSelectedIds, resetPickedPeople]
+	);
+	const handoverAskerRoleLabel = translate(
+		'caseHandover.batch.menu.askerRole'
+	);
+	const handoverCounsellorRoleLabel = translate(
+		'caseHandover.batch.menu.counsellorRole'
+	);
+	const selectionSearchRoleLabels = useMemo(
+		() => [
+			handoverAskerRoleLabel,
+			handoverCounsellorRoleLabel,
+			askerRoleLabel,
+			consultantRoleLabel
+		],
+		[
+			handoverAskerRoleLabel,
+			handoverCounsellorRoleLabel,
+			askerRoleLabel,
+			consultantRoleLabel
+		]
+	);
 	const isSessionListItemActive = useCallback(
 		(session: ExtendedSessionInterface) =>
-			(session?.rid && session.rid === groupIdFromParam) ||
-			(session?.item?.id !== undefined &&
-				String(session.item.id) === String(sessionIdFromParam || '')),
-		[groupIdFromParam, sessionIdFromParam]
+			isActive({
+				groupId: session?.item?.matrixRoomId,
+				rid: session?.rid,
+				sessionId: session?.item?.id,
+				chatId: session?.isGroup ? session?.item?.id : undefined
+			}),
+		[isActive]
 	);
 	// #1377 §5.2/§5.3: the display filter runs after `filterSessions` and
 	// before the toolbar chip, so the chip refinement composes on top. The
 	// route-active row survives (dimmed) while its kind is hidden. All of it
 	// is memoised: unread/receipt events re-render this list often.
-	const canSupervise =
+	const isEligibleForSupervision =
 		showConsultantToolbarActions &&
 		hasUserAuthority(AUTHORITIES.CONSULTANT_DEFAULT, userData);
+	const canSupervise =
+		isEligibleForSupervision &&
+		sessionToolbarPairs.some(
+			({ raw, extended }) =>
+				classifySession(raw, extended, userData?.userId, true) ===
+				'supervision'
+		);
+	// #2494 *5: a counsellor whose own case is supervised gets the chip too
+	// ("Dynamisch"); "Fest" in Ansicht einstellen keeps it without such a case.
+	const hasOwnCaseUnderSupervision =
+		isEligibleForSupervision &&
+		sessionToolbarPairs.some(({ raw, extended }) =>
+			isOwnCaseUnderSupervision(raw, extended, userData?.userId)
+		);
+	const supervisionChipPinned =
+		isEligibleForSupervision &&
+		type === SESSION_LIST_TYPES.MY_SESSION &&
+		kindPillMode(listDisplayFilter, 'supervision') === 'fixed';
+	/* #2494 *5: the chip has rows (or is pinned), so a chosen "supervision"
+	   chip stays; without this the list cleared it once all pages loaded. */
+	const supervisionRowsLoaded = canSupervise || hasOwnCaseUnderSupervision;
+	const supervisionChipBacked =
+		supervisionRowsLoaded || supervisionChipPinned;
+	const showSupervisionChip =
+		canSupervise ||
+		hasOwnCaseUnderSupervision ||
+		supervisionChipPinned ||
+		(isEligibleForSupervision &&
+			type === SESSION_LIST_TYPES.MY_SESSION &&
+			hasMoreSessionPages);
 	const currentUserId = userData?.userId;
 	const displayFiltered = useMemo(
 		() =>
@@ -1765,10 +2134,15 @@ export const SessionsList = ({
 				case 'archive':
 				case 'appointments':
 					return type === SESSION_LIST_TYPES.MY_SESSION;
-				case 'futureTimeline':
-					return showGroupChip;
 				case 'supervision':
-					return canSupervise;
+					// #2494 *5: listed for every counsellor in "Meine
+					// Gespräche", so "Fest" can be chosen before any case is
+					// supervised; "Dynamisch" decides whether the chip shows.
+					return (
+						showSupervisionChip ||
+						(isEligibleForSupervision &&
+							type === SESSION_LIST_TYPES.MY_SESSION)
+					);
 				default:
 					return true;
 			}
@@ -1797,8 +2171,9 @@ export const SessionsList = ({
 							: undefined,
 					icon: SESSION_KIND_ICONS[kind],
 					unreadCount: unreadByKind[kind] ?? 0,
-					showOnly: kind === 'futureTimeline',
 					modes: kind === 'liveChat',
+					// #2494 *5: Dynamisch / Fest / Aus for the Supervision chip.
+					autoModes: kind === 'supervision',
 					pillOnly: PILL_ONLY_SESSION_KINDS.includes(
 						kind as SessionKindId
 					),
@@ -1814,8 +2189,9 @@ export const SessionsList = ({
 			})
 		);
 	}, [
-		canSupervise,
+		isEligibleForSupervision,
 		rowsByKind,
+		showSupervisionChip,
 		showCreateGroupChatAction,
 		showGroupChip,
 		showInternalGroupChip,
@@ -1852,7 +2228,7 @@ export const SessionsList = ({
 			sessionMatchesToolbar(
 				raw,
 				extended,
-				sessionToolbarSearch,
+				listSearchQuery,
 				sessionToolbarChip === 'other' ? null : sessionToolbarChip,
 				sessionToolbarSelectedPeople,
 				visibleUserDrafts,
@@ -1860,12 +2236,10 @@ export const SessionsList = ({
 				/* #1404: never let the chip hide the conversation that is
 				   open — the same route-active exception the display filter
 				   already makes one layer earlier. */
-				isSessionListItemActive(extended)
+				isSessionListItemActive(extended),
+				searchTextOptions
 			) &&
-			sessionMatchesAgencies(
-				raw,
-				sessionToolbarSelectedAgencies.map(Number)
-			) &&
+			sessionMatchesAgency(raw, sessionToolbarSelectedAgency) &&
 			(!sessionToolbarSelectedTopic ||
 				String(
 					(extended?.item?.topic as TopicSessionInterface | null)
@@ -1878,8 +2252,9 @@ export const SessionsList = ({
 			listDisplayFilter,
 			isSessionListItemActive,
 			sessionToolbarChip,
-			sessionToolbarSearch,
-			sessionToolbarSelectedAgencies,
+			listSearchQuery,
+			searchTextOptions,
+			sessionToolbarSelectedAgency,
 			sessionToolbarSelectedPeople,
 			sessionToolbarSelectedTopic,
 			type,
@@ -1892,12 +2267,48 @@ export const SessionsList = ({
 	);
 	// Sorted as pairs so the rendered row and the hidden-active lookup use
 	// the same id (`sessionPairId`), whatever `item` the extended row holds.
-	const sortedSessionPairs = useMemo(
-		() =>
-			[...sessionToolbarFilteredPairs].sort((left, right) =>
-				sortSessions(left.extended, right.extended)
-			),
-		[sessionToolbarFilteredPairs, sortSessions]
+	const sortedSessionPairs = useMemo(() => {
+		const sorted = [...sessionToolbarFilteredPairs].sort((left, right) =>
+			sortSessions(left.extended, right.extended)
+		);
+		if (type !== SESSION_LIST_TYPES.ENQUIRY) return sorted;
+
+		// Replace only the Live Chat slots in a mixed view. Mail keeps its
+		// existing order without a comparator that changes direction by pair.
+		const isLiveChatRequest = ({
+			raw,
+			extended
+		}: (typeof sorted)[number]) =>
+			extended.isEnquiry && classifyRequest(raw, extended) === 'liveChat';
+		const liveChats = sorted
+			.filter(isLiveChatRequest)
+			.sort((left, right) => {
+				const a = left.extended.item;
+				const b = right.extended.item;
+				const arrivalA = liveChatArrivalTime(a?.createDate);
+				const arrivalB = liveChatArrivalTime(b?.createDate);
+				return arrivalA === arrivalB
+					? (a?.id ?? 0) - (b?.id ?? 0)
+					: arrivalA - arrivalB;
+			});
+		let liveChatIndex = 0;
+		return sorted.map((pair) =>
+			isLiveChatRequest(pair) ? liveChats[liveChatIndex++] : pair
+		);
+	}, [sessionToolbarFilteredPairs, sortSessions, type]);
+	// Guests fall asleep and wake up without a server event: ask again while
+	// the queue is shown (Staging demo, Dec 2026).
+	// A page still loading ("load more", first load) is not cut short.
+	const listBusyRef = useRef(false);
+	listBusyRef.current = isLoading || isRequestInProgress;
+	useLiveChatQueueRefresh(
+		refreshesLiveChatQueue(
+			type === SESSION_LIST_TYPES.ENQUIRY,
+			sessionToolbarChip
+		),
+		() => {
+			if (!listBusyRef.current) void refetchEnquiryList();
+		}
 	);
 	const sortedSessions = useMemo(
 		() => sortedSessionPairs.map(({ extended }) => extended),
@@ -1907,32 +2318,206 @@ export const SessionsList = ({
 		() => sortedSessionPairs.map(sessionPairId),
 		[sortedSessionPairs]
 	);
-	// The future panel is gated by its own show-only kind, never by the row
-	// filter (§5.2): its input is the toolbar-matched set BEFORE the display
-	// filter, so hiding "Circles" does not remove the panel.
-	const futureSourceSessions = useMemo(
-		() =>
-			sessionToolbarPairs
-				.filter(toolbarMatches)
-				.map(({ extended }) => extended)
-				.sort(sortSessions),
-		[sessionToolbarPairs, sortSessions, toolbarMatches]
-	);
-	const handleCaseHandoverSelect = useCallback((sessionId: number) => {
-		setCaseHandoverSelectedIds((current) =>
-			current.includes(sessionId)
-				? current.filter((id) => id !== sessionId)
-				: [...current, sessionId]
-		);
+
+	/*
+	 * ORISO-Frontend#1159: a grey "Gelöschte:r Ratsuchende:r" row where a
+	 * deleted advice-seeker chat used to be. Only in the counsellor's unfiltered
+	 * list: a placeholder matches no chip, search, person, centre or topic.
+	 */
+	// Not in the rail: its pills are tabs, and a placeholder is no tab. The
+	// archive tab lists the placeholders the counsellor moved there.
+	const showDeletedAskerRows = showConsultantToolbarActions && !isRail;
+	const showArchivedDeletedAskers =
+		sessionListTab === SESSION_LIST_TAB_ARCHIVE;
+	const [deletedAskerPlaceholders, setDeletedAskerPlaceholders] = useState<
+		DeletedAskerSession[]
+	>([]);
+	const [deletedAskerReload, setDeletedAskerReload] = useState(0);
+	useEffect(() => {
+		const reload = () => setDeletedAskerReload((count) => count + 1);
+		window.addEventListener(DELETED_ASKER_ARCHIVED_EVENT, reload);
+		return () =>
+			window.removeEventListener(DELETED_ASKER_ARCHIVED_EVENT, reload);
 	}, []);
+	useEffect(() => {
+		if (!showDeletedAskerRows) {
+			setDeletedAskerPlaceholders([]);
+			setArchivedDeletedAskerIds(new Set());
+			return undefined;
+		}
+		const controller = new AbortController();
+		Promise.all([
+			showArchivedDeletedAskers
+				? Promise.resolve([])
+				: apiGetDeletedAskerSessions(controller.signal),
+			apiGetDeletedAskerSessions(controller.signal, { archived: true })
+		]).then(([active, archived]) => {
+			if (controller.signal.aborted) return;
+			setDeletedAskerPlaceholders(
+				showArchivedDeletedAskers ? archived : active
+			);
+			setArchivedDeletedAskerIds(
+				new Set(archived.map((entry) => entry.formerSessionId))
+			);
+		});
+		return () => controller.abort();
+	}, [showDeletedAskerRows, showArchivedDeletedAskers, deletedAskerReload]);
+	const openDeletedAsker = useCallback(
+		(row: DeletedAskerRow) =>
+			navigate(deletedAskerPath(row.formerSessionId)),
+		[navigate]
+	);
+	const archivePathname = useRef<string | null>(null);
+	useLayoutEffect(() => {
+		archivePathname.current = location.pathname;
+		return () => {
+			archivePathname.current = null;
+		};
+	}, [location.pathname]);
+	// Frank, 2026-12-01: archive straight from the card's menu. The list
+	// reloads on the archive event; an open notice of that chat closes.
+	const archiveDeletedAskerRow = useCallback(
+		(row: DeletedAskerRow) =>
+			archiveDeletedAsker(row.formerSessionId).then(() => {
+				if (
+					archivePathname.current ===
+					deletedAskerPath(row.formerSessionId)
+				) {
+					navigate('/sessions/consultant/sessionView');
+				}
+			}),
+		[navigate]
+	);
+	const toolbarNarrowsList =
+		!!sessionToolbarChip ||
+		!!listSearchQuery ||
+		sessionToolbarSelectedPeople.length > 0 ||
+		!!sessionToolbarSelectedAgency ||
+		!!sessionToolbarSelectedTopic;
+	const allTopics = useContext(TopicsContext)?.topics;
+	const deletedAskerPlacement = useMemo(() => {
+		if (!showDeletedAskerRows || toolbarNarrowsList) {
+			return { before: [], trailing: [] };
+		}
+		const markedForDeletion = (sessions ?? [])
+			.filter(
+				(raw: ListItemInterface) =>
+					!raw?.chat &&
+					raw?.user?.deleted &&
+					typeof raw?.session?.id === 'number' &&
+					(showArchivedDeletedAskers ||
+						!archivedDeletedAskerIds.has(raw.session.id))
+			)
+			.map((raw: ListItemInterface) => ({
+				sessionId: raw.session.id,
+				lastInteraction: getLastInteractionTimestamp(
+					buildExtendedSession(raw, groupIdFromParam)
+				),
+				topic: deletedAskerTopicName(raw, allTopics)
+			}));
+		const shownSessionIds = new Set<number>(
+			sortedSessions
+				.filter((session) => !session.isGroup)
+				.map((session) => Number(session.item?.id))
+		);
+		return placeDeletedAskerRows(
+			sortedSessions.map(getLastInteractionTimestamp),
+			buildDeletedAskerRows(
+				deletedAskerPlaceholders,
+				markedForDeletion,
+				shownSessionIds
+			).map((row) => ({ ...row, archived: showArchivedDeletedAskers })),
+			totalItems > currentOffset + SESSION_COUNT
+		);
+	}, [
+		allTopics,
+		archivedDeletedAskerIds,
+		currentOffset,
+		deletedAskerPlaceholders,
+		getLastInteractionTimestamp,
+		groupIdFromParam,
+		sessions,
+		showArchivedDeletedAskers,
+		showDeletedAskerRows,
+		sortedSessions,
+		toolbarNarrowsList,
+		totalItems
+	]);
+	const handleCaseHandoverSelect = useCallback(
+		(sessionId: number) => {
+			// The outcome effect resets the selection to the submitted set; a
+			// toggle made while the request runs would be lost silently.
+			if (caseHandoverBatch.submitting) return;
+			// A chosen case is selection mode. The search turns it on before
+			// any card offers a checkbox (ADR-024 #7: no "select multiple"
+			// entry any more); this only keeps the two in step.
+			setCaseHandoverBatchMode(true);
+			setCaseHandoverSelectedIds((current) =>
+				current.includes(sessionId)
+					? current.filter((id) => id !== sessionId)
+					: [...current, sessionId]
+			);
+		},
+		[caseHandoverBatch.submitting]
+	);
+	// Cards report whether they can be selected; the menu's "Alle Fälle von …"
+	// only marks those (granted and pending cases stay out).
+	const caseHandoverSelectableIds = useRef<Set<number>>(new Set());
+	const handleCaseHandoverSelectable = useCallback(
+		(sessionId: number, selectable: boolean) => {
+			if (selectable) caseHandoverSelectableIds.current.add(sessionId);
+			else caseHandoverSelectableIds.current.delete(sessionId);
+		},
+		[]
+	);
+	const handleCaseHandoverSelectAllOf = useCallback(
+		(session: ListItemInterface, kind: CaseHandoverPersonKind) => {
+			if (caseHandoverBatch.submitting) return;
+			const ids = idsOfSamePerson(
+				sortedSessions,
+				session,
+				kind,
+				caseHandoverSelectableIds.current
+			);
+			setCaseHandoverSelectedIds((current) => [
+				...current,
+				...ids.filter((id) => !current.includes(id))
+			]);
+		},
+		[caseHandoverBatch.submitting, sortedSessions]
+	);
+	const addNotification = useContext(NotificationsContext)?.addNotification;
+	const handleCaseHandoverWithdraw = useCallback(
+		async (sessionId: number) => {
+			try {
+				await withdrawOwnCaseHandoverRequest(sessionId);
+			} catch {
+				// Decided meanwhile (409) or not reachable: say so; the card
+				// keeps "Anfrage zurückziehen" for a retry (idempotent).
+				addNotification?.({
+					notificationType: NOTIFICATION_TYPE_ERROR,
+					title: translate('caseHandover.list.withdrawFailed.title'),
+					text: translate('caseHandover.list.withdrawFailed.text')
+				});
+			} finally {
+				// Either way the card reads its status again.
+				invalidateCaseHandoverRowStatuses([sessionId]);
+			}
+		},
+		[addNotification, invalidateCaseHandoverRowStatuses, translate]
+	);
 	const handleCloseCaseHandoverBatch = useCallback(() => {
+		// close() would drop the operation ids while the request still runs on
+		// the server; the outcome would be lost and a retry would not be idempotent.
+		if (caseHandoverBatch.submitting) return;
 		caseHandoverBatch.close(caseHandoverSelectedIds, true);
 		setCaseHandoverBatchMode(false);
-		setCaseHandoverReviewOpen(false);
 		setCaseHandoverSelectedIds([]);
 		setCaseHandoverExplanation('');
 		setCaseHandoverBatchSummary('');
-	}, [caseHandoverBatch, caseHandoverSelectedIds]);
+		// The focused "Clear selection" button unmounts with the pane.
+		listRef.current?.focus({ preventScroll: true });
+	}, [caseHandoverBatch, caseHandoverSelectedIds, listRef]);
 	useEffect(() => {
 		if (
 			sessionListTab === SESSION_LIST_TAB_ARCHIVE &&
@@ -1941,11 +2526,16 @@ export const SessionsList = ({
 			handleCloseCaseHandoverBatch();
 		}
 	}, [caseHandoverBatchMode, handleCloseCaseHandoverBatch, sessionListTab]);
-	const handleSubmitCaseHandoverBatch = useCallback(() => {
+	const handleSubmitCaseHandoverBatch = useCallback(async () => {
+		const selectedReason = caseHandoverReasons.reasons.find(
+			(reason) => reason.code === caseHandoverReasonCode
+		);
 		if (
 			caseHandoverSelectedIds.length === 0 ||
-			!caseHandoverReasonCode ||
-			!caseHandoverExplanation.trim()
+			!isCaseHandoverRequestComplete(
+				selectedReason,
+				caseHandoverExplanation
+			)
 		) {
 			setCaseHandoverBatchSummary(
 				translate('caseHandover.batch.required')
@@ -1953,16 +2543,25 @@ export const SessionsList = ({
 			return;
 		}
 		setCaseHandoverBatchSummary('');
-		void caseHandoverBatch.submit(
-			caseHandoverSelectedIds,
-			caseHandoverReasonCode,
-			caseHandoverExplanation
-		);
+		try {
+			await caseHandoverBatch.submit(
+				caseHandoverSelectedIds,
+				caseHandoverReasonCode,
+				caseHandoverExplanationToSend(
+					selectedReason,
+					caseHandoverExplanation
+				)
+			);
+		} finally {
+			invalidateCaseHandoverRowStatuses(caseHandoverSelectedIds);
+		}
 	}, [
 		caseHandoverBatch,
 		caseHandoverExplanation,
 		caseHandoverReasonCode,
+		caseHandoverReasons.reasons,
 		caseHandoverSelectedIds,
+		invalidateCaseHandoverRowStatuses,
 		translate
 	]);
 	useEffect(() => {
@@ -1978,10 +2577,6 @@ export const SessionsList = ({
 			})
 		);
 		setCaseHandoverSelectedIds(unresolvedSessionIds);
-		if (unresolvedSessionIds.length === 0) {
-			setCaseHandoverReviewOpen(false);
-			setCaseHandoverWizardStep('reason');
-		}
 		if (granted > 0 || pending > 0) void refetchSessionList();
 	}, [caseHandoverBatch.outcome, refetchSessionList, translate]);
 	useEffect(() => {
@@ -1989,6 +2584,85 @@ export const SessionsList = ({
 			setCaseHandoverBatchSummary(translate('caseHandover.error.failed'));
 		}
 	}, [caseHandoverBatch.error, translate]);
+	/**
+	 * FE#2040: as soon as one case is selected, the reason step is loaded into
+	 * the existing right pane (like an appointment) — no pop-up, no bottom bar.
+	 * Further selected cases are covered by the same reason and text. On small
+	 * screens, where list and pane are not visible together, it sits under the
+	 * list instead.
+	 */
+	const caseHandoverPaneSlot = useCaseHandoverPaneSlot();
+	const caseHandoverPaneOpen =
+		showCaseHandoverBatchUi &&
+		caseHandoverBatchMode &&
+		caseHandoverSelectedIds.length > 0;
+	/**
+	 * ADR-024 #7 Circle Select: the search field's circle opens the reason
+	 * step. Where the right pane shows it, the circle moves focus there; on a
+	 * phone (no right pane beside the list) it opens full screen.
+	 */
+	const caseHandoverPaneRef = useRef<HTMLElement | null>(null);
+	const caseHandoverFullScreen = untilL;
+	const [caseHandoverFullScreenOpen, setCaseHandoverFullScreenOpen] =
+		useState(false);
+	useEffect(() => {
+		if (!caseHandoverPaneOpen) setCaseHandoverFullScreenOpen(false);
+	}, [caseHandoverPaneOpen]);
+	const openCaseHandoverReason = useCallback(() => {
+		if (caseHandoverFullScreen) {
+			setCaseHandoverFullScreenOpen(true);
+			return;
+		}
+		const pane = caseHandoverPaneRef.current;
+		if (!pane) return;
+		pane.focus({ preventScroll: true });
+		pane.scrollIntoView?.({ block: 'nearest' });
+	}, [caseHandoverFullScreen]);
+	const caseHandoverPane = caseHandoverPaneOpen ? (
+		<section
+			ref={caseHandoverPaneRef}
+			className="sessionsList__caseHandoverPane"
+			aria-label={translate('caseHandover.batch.title')}
+			data-cy="case-handover-pane"
+			tabIndex={-1}
+		>
+			<CaseHandoverCurtainView
+				step="reason"
+				reasons={caseHandoverReasons.reasons}
+				reasonCode={caseHandoverReasonCode}
+				explanation={caseHandoverExplanation}
+				isSubmitting={caseHandoverBatch.submitting}
+				reasonsUnavailable={caseHandoverReasons.unavailable}
+				reasonsLoadFailed={caseHandoverReasons.failed}
+				onRetryReasons={caseHandoverReasons.retry}
+				error={caseHandoverBatchSummary || undefined}
+				onStart={() => undefined}
+				onBack={() => undefined}
+				onNext={handleSubmitCaseHandoverBatch}
+				onReasonSelect={setCaseHandoverReasonCode}
+				onExplanationChange={setCaseHandoverExplanation}
+				onSubmit={handleSubmitCaseHandoverBatch}
+				selectionCount={caseHandoverSelectedIds.length}
+				onClearSelection={handleCloseCaseHandoverBatch}
+			/>
+		</section>
+	) : null;
+	/**
+	 * ADR-024 #6 (#2716): until the first case is chosen, the right pane
+	 * explains the step instead of staying empty — on desktop only, where the
+	 * pane stands beside the list (a phone goes through the search circle),
+	 * and never over a conversation that is open there.
+	 */
+	const conversationOpen = !/(?:sessionView|sessionPreview|view)\/?$/.test(
+		location.pathname
+	);
+	const caseHandoverHelpOpen =
+		showCaseHandoverBatchUi &&
+		caseHandoverBatchMode &&
+		caseHandoverSelectedIds.length === 0 &&
+		candidateSessions.length > 0 &&
+		!caseHandoverFullScreen &&
+		!conversationOpen;
 	const unmatchedDrafts = React.useMemo(() => {
 		if (sessionToolbarChip !== 'drafts') {
 			return [];
@@ -2013,6 +2687,36 @@ export const SessionsList = ({
 		sessionToolbarPairs,
 		visibleUserDrafts
 	]);
+	// Every row in drawing order with its place in the one outline
+	// (Frank, 2026-11-25; FE#2598): conversations, deleted cards, drafts.
+	const listRows = useMemo(
+		() =>
+			buildListRows({
+				sessions:
+					!isLoading || finalSessionsList.length > 0
+						? sortedSessions
+						: [],
+				sessionKey: (session) =>
+					`${session.isGroup ? 'chat' : 'session'}:${session.item.id}`,
+				isSessionActive: (session) => isSessionListItemActive(session),
+				placement: deletedAskerPlacement,
+				isDeletedActive: (row) =>
+					location.pathname === deletedAskerPath(row.formerSessionId),
+				drafts: isLoading ? [] : unmatchedDrafts,
+				draftKey: (draft) => draft.scopeKey,
+				showTrailing: !isLoading && !isReloadButtonVisible
+			}),
+		[
+			deletedAskerPlacement,
+			finalSessionsList.length,
+			isLoading,
+			isReloadButtonVisible,
+			isSessionListItemActive,
+			location.pathname,
+			sortedSessions,
+			unmatchedDrafts
+		]
+	);
 	const visibleListItemCount = sortedSessions.length + unmatchedDrafts.length;
 	// Rows per kind over ALL loaded rows (before the display filter): the
 	// Träger switch decides between "deactivated" (rows still exist) and
@@ -2057,6 +2761,18 @@ export const SessionsList = ({
 		if (!sessionToolbarChip) {
 			return;
 		}
+		if (
+			sessionToolbarChip === 'supervision' &&
+			sessionsReady &&
+			!supervisionChipBacked &&
+			(!hasMoreSessionPages || type !== SESSION_LIST_TYPES.MY_SESSION) &&
+			!isLoading &&
+			!isRequestInProgress &&
+			!isReloadButtonVisible
+		) {
+			handleToolbarChipToggle(sessionToolbarChip);
+			return;
+		}
 		const activeKind =
 			displayFilterKinds.find(
 				(kind) => SESSION_KIND_CHIP[kind.id] === sessionToolbarChip
@@ -2073,6 +2789,12 @@ export const SessionsList = ({
 			handleToolbarChipToggle(sessionToolbarChip);
 		}
 	}, [
+		supervisionChipBacked,
+		hasMoreSessionPages,
+		isLoading,
+		isRequestInProgress,
+		isReloadButtonVisible,
+		sessionsReady,
 		displayFilterKinds,
 		handleToolbarChipToggle,
 		listDisplayFilter,
@@ -2120,19 +2842,24 @@ export const SessionsList = ({
 					);
 		const counts: Partial<Record<SessionToolbarChipFilter, number>> = {
 			unread: countUnreadSessions(unreadSource.map((p) => p.raw)),
-			drafts: visibleUserDrafts.length
+			drafts: visibleUserDrafts.length,
+			supervision: countUnreadSupervisedSessions(
+				unreadSource,
+				userData?.userId
+			)
 		};
 		Object.entries(unreadByKind).forEach(([kind, count]) => {
 			const chip = SESSION_KIND_CHIP[kind];
-			if (chip) {
+			if (chip && chip !== 'supervision') {
 				counts[chip] = (counts[chip] ?? 0) + count;
 			}
 		});
 		// Sonstiges bundles the kinds without their own pill (Frank 2026-09-16).
-		kindsUnderOther(listDisplayFilter, displayFilterKinds).forEach(
-			(kind) => {
-				counts.other = (counts.other ?? 0) + (unreadByKind[kind] ?? 0);
-			}
+		counts.other = countUnreadOtherSessions(
+			kindsUnderOther(listDisplayFilter, displayFilterKinds),
+			unreadByKind,
+			unreadSource,
+			userData?.userId
 		);
 		return counts;
 		// eslint-disable-next-line react-hooks/exhaustive-deps
@@ -2143,33 +2870,62 @@ export const SessionsList = ({
 		sessionToolbarPairs,
 		type,
 		unreadByKind,
+		userData?.userId,
 		visibleUserDrafts.length,
 		unreadVersion
 	]);
-	// A page can be entirely hidden (§5.2): keep paging until enough shows.
+	// Filters can hide a whole loaded page, leaving no scroll trigger.
 	useEffect(() => {
+		// Enquiries merge two feeds with their own paging contract. Keep their
+		// existing display-only paging. Only the Supervision chip adds a scan;
+		// ordinary text searches must not fetch the entire conversation history.
+		const ownConversations = type === SESSION_LIST_TYPES.MY_SESSION;
+		const pageSupervisionRows =
+			ownConversations &&
+			sessionToolbarChip === 'supervision' &&
+			!sessionToolbarSearch.trim();
+		const toolbarHidesRows =
+			pageSupervisionRows &&
+			sessionToolbarFilteredPairs.length < displayVisiblePairs.length;
+		const needsSupervisionPage =
+			ownConversations &&
+			sessionToolbarChip === 'supervision' &&
+			// A pinned chip keeps the chip, not the scan: page on until a
+			// supervision row has loaded.
+			!supervisionRowsLoaded;
+		const visibleRows = pageSupervisionRows
+			? sessionToolbarFilteredPairs.length
+			: displayVisiblePairs.length;
 		if (
 			!showMySessionToolbar ||
-			displayFilterHiddenCount === 0 ||
-			displayVisiblePairs.length >= MIN_VISIBLE_SESSION_ROWS ||
+			(displayFilterHiddenCount === 0 &&
+				!hidesFinishedLiveChats &&
+				!toolbarHidesRows &&
+				!needsSupervisionPage) ||
+			visibleRows >= MIN_VISIBLE_SESSION_ROWS ||
 			isLoading ||
 			isRequestInProgress ||
 			isReloadButtonVisible ||
-			totalItems <= currentOffset + SESSION_COUNT
+			!hasMoreSessionPages
 		) {
 			return;
 		}
 		loadMoreSessions();
 	}, [
-		currentOffset,
+		supervisionRowsLoaded,
 		displayFilterHiddenCount,
+		hidesFinishedLiveChats,
 		displayVisiblePairs.length,
+		hasMoreSessionPages,
 		isLoading,
 		isReloadButtonVisible,
 		isRequestInProgress,
 		loadMoreSessions,
+		sessionToolbarChip,
+		sessionToolbarFilteredPairs.length,
+		sessionToolbarSearch,
 		showMySessionToolbar,
-		totalItems
+		type
 	]);
 	useEffect(() => {
 		setSessionListViewState(type, {
@@ -2177,23 +2933,6 @@ export const SessionsList = ({
 			visibleSessionCount: visibleListItemCount
 		});
 	}, [isLoading, setSessionListViewState, type, visibleListItemCount]);
-	/**
-	 * #1195 JOB2/JOB5 — clients and counsellors are separate roles, so a session
-	 * contributes one row per person instead of one row named after the client
-	 * but hard-coded to `Berater:in`.
-	 */
-	const toolbarSearchPeopleResults: SessionSearchPersonResult[] =
-		React.useMemo(
-			() =>
-				buildSearchPeopleResults(sessionToolbarPairs, {
-					asker: translate('sessionList.toolbar.search.role.asker'),
-					consultant: translate(
-						'sessionList.toolbar.search.role.consultant'
-					),
-					unknown: translate('sessionList.user.consultantUnknown')
-				}),
-			[sessionToolbarPairs, translate]
-		);
 	/** #1195 JOB1 — the counsellor's own agencies drive the two-agency filter. */
 	const toolbarSearchAgencyResults = React.useMemo(
 		() =>
@@ -2206,79 +2945,369 @@ export const SessionsList = ({
 			})),
 		[userData]
 	);
-	const showSupervisionChip =
-		showConsultantToolbarActions &&
-		hasUserAuthority(AUTHORITIES.CONSULTANT_DEFAULT, userData);
 	const toolbarFilteredOutAll =
 		showMySessionToolbar &&
 		finalSessionsList.length > 0 &&
 		visibleListItemCount === 0;
-	const futureTimelineSeries = React.useMemo(
+	const hasToolbarSearchFilter = Boolean(
+		sessionToolbarSearch.trim() ||
+			sessionToolbarSelectedPeople.length ||
+			sessionToolbarSelectedTopic ||
+			sessionToolbarSelectedAgency ||
+			sessionToolbarChip
+	);
+	useEffect(() => {
+		setFilteredOutNoticeDismissed(false);
+	}, [
+		sessionToolbarSearch,
+		sessionToolbarSelectedPeople,
+		sessionToolbarSelectedTopic,
+		sessionToolbarSelectedAgency,
+		sessionToolbarChip
+	]);
+	const showFilteredOutNotice =
+		toolbarFilteredOutAll &&
+		hasToolbarSearchFilter &&
+		!filteredOutNoticeDismissed;
+	/** Filters that hide cases besides the search itself (US17). */
+	const hasHidingFilter = Boolean(
+		sessionToolbarSelectedTopic ||
+			sessionToolbarSelectedAgency ||
+			sessionToolbarChip ||
+			sessionListTab === SESSION_LIST_TAB_ARCHIVE
+	);
+	// ADR-021: the planned dates above "Jetzt". Every group series of the
+	// list is loaded once (the chips must not refetch); what shows follows
+	// the visible rows, so a filter applies to both sides of the handle.
+	const { settings: timelineSettings } = useTimelineSettings();
+	const isAskerList = hasUserAuthority(AUTHORITIES.ASKER_DEFAULT, userData);
+	const timelineApplies =
+		type === SESSION_LIST_TYPES.MY_SESSION &&
+		sessionListTab !== SESSION_LIST_TAB_ARCHIVE;
+	// The ultra-thin rail has no zone, only the calendar mark on its pills.
+	const showTimeline = timelineApplies && !isRail;
+	const timelineSeries = React.useMemo<TimelineSession[]>(
 		() =>
-			futureSourceSessions
+			sessionToolbarPairs
+				.map(({ extended }) => extended)
 				.filter(
 					(session) =>
 						session.isGroup &&
 						session.item.repeatCount !== undefined
 				)
-				.map((session) => ({
-					id: session.item.id,
-					canModerate: canModerateGroupChat(session, userData),
-					topic:
+				.map((session) => {
+					const topic =
 						typeof session.item.topic === 'string'
 							? session.item.topic
-							: session.item.topic?.name || 'Group chat'
-				})),
-		// eslint-disable-next-line react-hooks/exhaustive-deps
-		[futureSourceSessions, userData]
-	);
-	const handleDuplicateOccurrence = React.useCallback(
-		(occurrence: ChatOccurrence, topic: string) => {
-			navigate(buildCreateGroupChatPath(sessionListTab || undefined), {
-				state: {
-					duplicateOccurrence: {
+							: session.item.topic?.name || 'Group chat';
+					return {
+						sessionId: session.item.id,
+						title: topic,
+						kind: 'group' as const,
 						topic,
-						start: occurrence.start,
-						duration: occurrence.duration,
-						modality: occurrence.modality
-					}
-				}
-			});
-		},
-		[navigate, sessionListTab]
+						lastActivity: 0,
+						lastMessage: '',
+						matrixRoomId:
+							session.item.matrixRoomId ||
+							session.rid ||
+							undefined,
+						canModerate: canModerateGroupChat(session, userData),
+						canConfigure: canEditGroupChatSettings(
+							session,
+							userData
+						)
+					};
+				}),
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+		[sessionToolbarPairs, userData]
 	);
+	const timelineConversations = React.useMemo<TimelineSession[]>(
+		() =>
+			sessionToolbarPairs
+				.map(({ extended }) => extended)
+				.filter((session) => !session.isGroup)
+				.map((session) => {
+					const topic =
+						typeof session.item.topic === 'string'
+							? session.item.topic
+							: session.item.topic?.name || '';
+					return {
+						sessionId: session.item.id,
+						title:
+							session.consultant?.displayName ||
+							session.user?.username ||
+							session.consultant?.username ||
+							topic,
+						kind: 'one-to-one' as const,
+						topic,
+						lastActivity: 0,
+						lastMessage: '',
+						matrixRoomId:
+							session.item.matrixRoomId ||
+							session.rid ||
+							undefined
+					};
+				}),
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+		[sessionToolbarPairs]
+	);
+	const { entries: futureEntries, markCancelled } = useFutureEntries({
+		series: timelineSeries,
+		conversations: timelineConversations,
+		enabled: timelineApplies
+	});
+	const [movingEntry, setMovingEntry] = useState<FutureEntry | null>(null);
+	const onAppointmentAction = useAppointmentActions({
+		onCancelled: markCancelled,
+		onMove: setMovingEntry
+	});
+	const visibleRooms = React.useMemo(
+		() =>
+			new Set(
+				sortedSessions.map((session) =>
+					roomKey(
+						session.isGroup ? 'group' : 'one-to-one',
+						session.item.id
+					)
+				)
+			),
+		[sortedSessions]
+	);
+	const hasAnyListFilter =
+		hasHidingFilter || sessionToolbarSearch.trim() !== '';
+	const zoneEntries = React.useMemo(
+		() => entriesForList(futureEntries, visibleRooms, hasAnyListFilter),
+		[futureEntries, visibleRooms, hasAnyListFilter]
+	);
+	const addonCalendarEntries = useAddonCalendarEntries({
+		enabled: showTimeline,
+		monthsAhead: FUTURE_MONTHS
+	});
+	// Add-on dates belong to no room, so a list filter hides them like
+	// unmapped appointments.
+	const addonZoneRows = React.useMemo<FutureZoneExtraRow[]>(
+		() =>
+			hasAnyListFilter
+				? []
+				: addonCalendarEntries.map((entry) => ({
+						key: `addon:${entry.addon}:${entry.id}`,
+						start: entry.start,
+						end: entry.end,
+						render: (now: Date) => (
+							<AddonCalendarPill
+								entry={entry}
+								now={now}
+								sessionsBasePath={
+									isAskerList
+										? '/sessions/user/view'
+										: '/sessions/consultant/sessionView'
+								}
+							/>
+						)
+					})),
+		[addonCalendarEntries, hasAnyListFilter, isAskerList]
+	);
+	// Every planned date counts for the clock, whatever the filter shows above.
+	const nextGroupAppointment = React.useMemo(
+		() =>
+			nextEntryBySession(
+				futureEntries.filter((entry) => entry.kind === 'group')
+			),
+		[futureEntries]
+	);
+	const nextConversationAppointment = React.useMemo(
+		() =>
+			nextEntryBySession(
+				futureEntries.filter((entry) => entry.kind === 'one-to-one')
+			),
+		[futureEntries]
+	);
+	const nextAppointmentOf = (session: ExtendedSessionInterface) =>
+		(session.isGroup
+			? nextGroupAppointment
+			: nextConversationAppointment
+		).get(session.item.id);
+	const upcomingLabelOf = (session: ExtendedSessionInterface) => {
+		const next = nextAppointmentOf(session);
+		return next
+			? translate('sessionList.timeline.nextAppointment', {
+					date: formatEntryDate(next.start)
+				})
+			: undefined;
+	};
+	const timelineRole = isAskerList ? 'asker' : 'counsellor';
+	const appointmentActionOf = (session: ExtendedSessionInterface) => {
+		const next = nextAppointmentOf(session);
+		return next
+			? ({
+					openRoom,
+					active,
+					quiet
+				}: {
+					openRoom: () => void;
+					active: boolean;
+					quiet?: boolean;
+				}) => (
+					<AppointmentSplitButton
+						entry={next}
+						role={timelineRole}
+						active={active}
+						fullWidth
+						onOpen={openRoom}
+						onAction={onAppointmentAction}
+						quiet={quiet}
+					/>
+				)
+			: undefined;
+	};
+	const singleTimeline =
+		showTimeline && timelineSettings.scrollModel === 'single';
+	const zoneRef = useRef<FutureZoneHandle>(null);
+	const pullRef = useRef(0);
+	const nowRef = useRef<HTMLDivElement>(null);
+	// The clicked appointment stays marked until another room is opened.
+	const [selectedTwin, setSelectedTwin] = useState<FutureEntry | null>(null);
+	useEffect(() => {
+		setSelectedTwin((current) =>
+			current &&
+			String(current.sessionId) === String(sessionIdFromParam || '')
+				? current
+				: null
+		);
+	}, [sessionIdFromParam, groupIdFromParam]);
+	// Half / almost all of the list are stops: measured on the whole column,
+	// which does not shrink while the zone opens.
+	const innerWrapperRef = useRef<HTMLDivElement>(null);
+	// The rail keeps the search, as the rail of "Meine Termine" keeps its
+	// search's filter button (Frank, 2026-11-17): one press opens the column
+	// and puts the cursor into the search field.
+	const openSearchFromRail = useCallback(() => {
+		widenRail?.();
+		// After the commit that shows the toolbar again.
+		window.setTimeout(() =>
+			innerWrapperRef.current
+				?.querySelector<HTMLInputElement>(
+					'.sessionsListToolbar__searchInput'
+				)
+				?.focus()
+		);
+	}, [widenRail]);
+	const [timelineListHeight, setTimelineListHeight] = useState(520);
+	useEffect(() => {
+		const el = innerWrapperRef.current;
+		if (!el || !showTimeline || typeof ResizeObserver === 'undefined')
+			return undefined;
+		const observer = new ResizeObserver(() =>
+			setTimelineListHeight(Math.round(el.clientHeight * 0.8))
+		);
+		observer.observe(el);
+		return () => observer.disconnect();
+	}, [showTimeline]);
+
+	// Single timeline: a deliberate pull past the top releases the next stop.
+	const handleTimelineWheel = (e: React.WheelEvent<HTMLDivElement>) => {
+		if (!singleTimeline) return;
+		const el = listRef.current as HTMLDivElement | null;
+		if (!el || el.scrollTop > 0 || e.deltaY >= 0) {
+			pullRef.current = 0;
+			return;
+		}
+		pullRef.current += -e.deltaY;
+		if (pullRef.current >= PULL_RELEASE_PX) {
+			pullRef.current = 0;
+			zoneRef.current?.stepOpen();
+		}
+	};
+	// Frank, 01.12.2026 (A): "Jetzt" is pinned under the filter chips
+	// (sessionsList.styles.scss, `.sessionsList__timeline` sticky), so the
+	// list needs no floating "↑ Jetzt" button to find it again.
+	const handleTimelineScroll = handleListScroll;
+
+	const timelineZone = showTimeline &&
+		zoneEntries.length + addonZoneRows.length > 0 && (
+			<div
+				className="sessionsList__timeline"
+				data-cy="sessions-list-timeline"
+			>
+				<FutureZone
+					ref={zoneRef}
+					nowRef={nowRef}
+					entries={zoneEntries}
+					extraRows={addonZoneRows}
+					role={timelineRole}
+					listHeight={timelineListHeight}
+					initialReveal={timelineSettings.reveal}
+					memoryKey="sessionsList"
+					selectedKey={selectedTwin?.key}
+					onOpen={(entry) => {
+						setSelectedTwin(entry);
+						onAppointmentAction('open', entry);
+					}}
+					onAction={onAppointmentAction}
+					unreadOf={(entry) => isRoomUnread(entry.matrixRoomId)}
+					label={translate('sessionList.timeline.upcoming')}
+					nowLabel={translate('sessionList.timeline.now')}
+				/>
+			</div>
+		);
+
+	const listIsEmpty =
+		!isLoading &&
+		!isCreateChatActive &&
+		!isReloadButtonVisible &&
+		visibleListItemCount === 0 &&
+		// Archived deleted chats alone still fill the "Archiviert" tab.
+		deletedAskerRowCount(deletedAskerPlacement) === 0;
 
 	return (
 		<div
+			ref={innerWrapperRef}
+			data-list-empty={listIsEmpty || undefined}
 			className="sessionsList__innerWrapper"
 			data-tour-target={
 				type === SESSION_LIST_TYPES.ENQUIRY
 					? 'consultant-enquiries-list'
-					: 'consultant-sessions-list'
+					: hasUserAuthority(AUTHORITIES.ASKER_DEFAULT, userData)
+						? 'sessions-list'
+						: 'consultant-sessions-list'
 			}
 		>
-			{/* {showEnquiryFilterChips && (
-				<EnquiryFilterChips
-					translate={translate}
-					activeChip={sessionToolbarChip}
-					onChipToggle={handleToolbarChipToggle}
-					showLiveChatChip={showLiveChatChip}
-					showArchiveChip={
-						resolveKindSetting(listDisplayFilter, 'archive').pill
-					}
-					showCreateChip={
-						resolveKindSetting(listDisplayFilter, 'create').pill
-					}
-				/>
-			)} */}
 			{showMySessionToolbar && (
 				<SessionsListToolbar
 					translate={translate}
 					searchValue={sessionToolbarSearch}
 					onSearchChange={setSessionToolbarSearch}
 					searchPeopleResults={toolbarSearchPeopleResults}
+					searchPeopleStatus={caseHandoverSearch.eligibleStatus}
+					searchPeopleHint={
+						showConsultantToolbarActions
+							? peopleSearchHintKeys(userData?.agencies)
+									.map((key) => translate(key))
+									.join(' ')
+							: undefined
+					}
+					searchPeopleCappedNote={
+						showConsultantToolbarActions &&
+						caseHandoverSearch.eligibleCapped
+							? translate(
+									'sessionList.toolbar.search.handoverPeopleCapped'
+								)
+							: undefined
+					}
+					searchPeopleEligibleOnlyWhenBlank={
+						showConsultantToolbarActions
+					}
+					onSearchOpenChange={setSessionToolbarSearchOpen}
 					selectedPersonIds={sessionToolbarSelectedPeople}
-					onSelectedPersonIdsChange={setSessionToolbarSelectedPeople}
+					selectedPeopleDetails={caseHandoverSearch.pickedPeople}
+					onSelectedPersonIdsChange={handleSelectedPeopleChange}
+					onSearchReset={resetToolbarSearch}
+					caseHandoverSelectionCount={
+						caseHandoverPaneOpen
+							? caseHandoverSelectedIds.length
+							: 0
+					}
+					onCaseHandoverOpen={openCaseHandoverReason}
 					activeChip={isCreateChatActive ? null : sessionToolbarChip}
 					onChipToggle={handleToolbarChipToggle}
 					showConsultantActions={showConsultantToolbarActions}
@@ -2330,10 +3359,8 @@ export const SessionsList = ({
 						onOpen: () => setDisplayFilterOpen(true)
 					}}
 					searchAgencyResults={toolbarSearchAgencyResults}
-					selectedAgencyIds={sessionToolbarSelectedAgencies}
-					onSelectedAgencyIdsChange={
-						setSessionToolbarSelectedAgencies
-					}
+					selectedAgencyId={sessionToolbarSelectedAgency}
+					onSelectedAgencyIdChange={handleSelectedAgencyChange}
 					searchTopicResults={toolbarSearchTopicResults}
 					selectedTopicId={sessionToolbarSelectedTopic}
 					onSelectedTopicIdChange={setSessionToolbarSelectedTopic}
@@ -2386,6 +3413,35 @@ export const SessionsList = ({
 			)}
 			{showMySessionToolbar && (
 				<M3Snackbar
+					open={showFilteredOutNotice}
+					message={translate(
+						'sessionList.toolbar.search.filteredOutAll'
+					)}
+					role="status"
+					action={
+						hasHidingFilter
+							? {
+									label: translate(
+										'sessionList.toolbar.search.removeFiltersKeepSearch'
+									),
+									onClick: () => clearToolbarFilters(false),
+									testId: 'session-search-filtered-out-reset'
+								}
+							: {
+									label: translate(
+										'sessionList.toolbar.search.clear'
+									),
+									onClick: resetToolbarSearch,
+									testId: 'session-search-filtered-out-reset'
+								}
+					}
+					onClose={() => setFilteredOutNoticeDismissed(true)}
+					closeLabel={displayFilterLabels.dialogLabels.close}
+					testId="session-search-filtered-out-notice"
+				/>
+			)}
+			{showMySessionToolbar && (
+				<M3Snackbar
 					open={deactivatedNotice !== null}
 					message={deactivatedNotice}
 					role="status"
@@ -2407,11 +3463,30 @@ export const SessionsList = ({
 					}
 					open={displayFilterOpen}
 					fullScreen={untilL}
-					onClose={() => setDisplayFilterOpen(false)}
+					onClose={() => {
+						setDisplayFilterOpen(false);
+						// Drop the profile's deep link so a reload stays closed.
+						if (opensDisplayFilter(location.search)) {
+							const params = new URLSearchParams(location.search);
+							params.delete('panel');
+							const search = params.toString();
+							navigate(
+								{
+									pathname: location.pathname,
+									search: search ? `?${search}` : ''
+								},
+								{ replace: true }
+							);
+						}
+					}}
 					kinds={displayFilterKinds}
+					email={displayFilterEmail}
+					browserUnavailableReason={displayFilterBrowserUnavailable}
+					browserMutedNotice={displayFilterBrowserMuted}
 					value={listDisplayFilter}
 					canReset={listDisplayOverride !== null}
-					readOnly={displayFilterReadOnly || !canEditDisplayFilter}
+					canWrite={canEditDisplayFilter}
+					readOnly={displayFilterReadOnly}
 					showAutoRead={type === SESSION_LIST_TYPES.MY_SESSION}
 					onChange={setListDisplayOverride}
 					onReset={resetListDisplayOverride}
@@ -2422,21 +3497,11 @@ export const SessionsList = ({
 					labels={displayFilterLabels.dialogLabels}
 				/>
 			)}
-			{showMySessionToolbar &&
-				futureTimelineSeries.length > 0 &&
-				(type !== SESSION_LIST_TYPES.MY_SESSION ||
-					isKindShown(listDisplayFilter, 'futureTimeline')) && (
-					<FutureTimelinePanel
-						series={futureTimelineSeries}
-						consultantId={userData.userId}
-						includeAppointments={sessionToolbarChip === null}
-						onDuplicateOccurrence={handleDuplicateOccurrence}
-					/>
-				)}
+			{!singleTimeline && timelineZone}
 			{showCaseHandoverBatchUi &&
 				caseHandoverBatchMode &&
 				caseHandoverBatchSummary &&
-				!caseHandoverReviewOpen && (
+				!caseHandoverPaneOpen && (
 					<div className="sessionsList__caseHandoverBatch">
 						<div
 							className="sessionsList__caseHandoverBatchSummary"
@@ -2447,71 +3512,38 @@ export const SessionsList = ({
 						</div>
 					</div>
 				)}
-			{showCaseHandoverBatchUi &&
-				caseHandoverBatchMode &&
-				caseHandoverReviewOpen && (
-					<div
-						className="sessionsList__caseHandoverWizardOverlay"
-						role="dialog"
-						aria-modal="true"
-						aria-label={translate('caseHandover.batch.title')}
-					>
-						<div className="sessionsList__caseHandoverWizardShell">
-							<div className="sessionsList__caseHandoverWizardBar">
-								<strong>
-									{translate('caseHandover.batch.title')}
-								</strong>
-								<span>
-									{translate(
-										'caseHandover.batch.selectedCount',
-										{
-											count: caseHandoverSelectedIds.length
-										}
-									)}
-								</span>
-								<button
-									type="button"
-									className="sessionsList__caseHandoverWizardClose"
-									onClick={() => {
-										caseHandoverBatch.close(
-											caseHandoverSelectedIds
-										);
-										setCaseHandoverReviewOpen(false);
-										setCaseHandoverWizardStep('reason');
-										setCaseHandoverBatchSummary('');
-									}}
-								>
-									{translate('caseHandover.batch.cancel')}
-								</button>
-							</div>
-							<CaseHandoverCurtainView
-								step={caseHandoverWizardStep}
-								reasons={caseHandoverReasons}
-								reasonCode={caseHandoverReasonCode}
-								explanation={caseHandoverExplanation}
-								isSubmitting={caseHandoverBatch.submitting}
-								error={
-									caseHandoverReviewOpen &&
-									caseHandoverBatchSummary
-										? caseHandoverBatchSummary
-										: undefined
-								}
-								onStart={() =>
-									setCaseHandoverWizardStep('reason')
-								}
-								onBack={() =>
-									setCaseHandoverWizardStep('reason')
-								}
-								onNext={() =>
-									setCaseHandoverWizardStep('describe')
-								}
-								onReasonSelect={setCaseHandoverReasonCode}
-								onExplanationChange={setCaseHandoverExplanation}
-								onSubmit={handleSubmitCaseHandoverBatch}
-							/>
-						</div>
-					</div>
+			{caseHandoverPaneOpen &&
+				caseHandoverPaneSlot &&
+				!caseHandoverFullScreen &&
+				createPortal(caseHandoverPane, caseHandoverPaneSlot)}
+			{caseHandoverHelpOpen &&
+				caseHandoverPaneSlot &&
+				createPortal(
+					<CaseHandoverSearchHelp userId={userData.userId} />,
+					caseHandoverPaneSlot
 				)}
+			{caseHandoverPaneOpen && caseHandoverFullScreen && (
+				<CaseHandoverReasonFullScreen
+					open={caseHandoverFullScreenOpen}
+					title={translate('caseHandover.batch.title')}
+					closeLabel={translate('app.close')}
+					onClose={() => setCaseHandoverFullScreenOpen(false)}
+				>
+					{caseHandoverPane}
+				</CaseHandoverReasonFullScreen>
+			)}
+			{isRail && showMySessionToolbar && widenRail && (
+				<button
+					type="button"
+					className="sessionsList__railSearch"
+					aria-label={translate('sessionList.toolbar.search.label')}
+					title={translate('sessionList.toolbar.search.label')}
+					onClick={openSearchFromRail}
+					data-cy="session-list-rail-search"
+				>
+					<IconSearch />
+				</button>
+			)}
 			<div className="sessionsList__scrollArea">
 				<div
 					className={clsx('sessionsList__scrollContainer', {
@@ -2520,23 +3552,72 @@ export const SessionsList = ({
 						'sessionRailList': isRail
 					})}
 					ref={listRef}
-					role={isRail ? 'tablist' : undefined}
-					aria-orientation={isRail ? 'vertical' : undefined}
-					aria-label={
-						isRail
-							? translate('sessionList.view.headline')
+					tabIndex={-1}
+					data-tour-target={
+						showCaseHandoverBatchUi &&
+						caseHandoverBatchMode &&
+						!sessionToolbarSearchOpen &&
+						sortedSessionPairs.some(
+							({ raw }) =>
+								raw.session && candidateIds.has(raw.session.id)
+						)
+							? 'case-handover-search-ready'
 							: undefined
 					}
-					onScroll={handleListScroll}
+					// Rail pills are tabs; full cards hold their own buttons (menu,
+					// mail, call), which a tab may not contain, so they are list
+					// items (#1338).
+					role={isRail ? 'tablist' : 'list'}
+					aria-orientation={isRail ? 'vertical' : undefined}
+					aria-label={translate('sessionList.view.headline')}
+					onScroll={handleTimelineScroll}
+					onWheel={handleTimelineWheel}
 				>
-					{(!isLoading || finalSessionsList.length > 0) &&
-						sortedSessions.map(
-							(
-								activeSession: ExtendedSessionInterface,
-								index
-							) => (
+					{singleTimeline && timelineZone}
+					{/* FE#2718: a name marked on a found card refines the
+					    search or starts a new one (desktop only). */}
+					<SelectionSearchLayer
+						enabled={
+							showConsultantToolbarActions &&
+							caseHandoverBatchMode
+						}
+						roleLabels={selectionSearchRoleLabels}
+						onRefine={refineSearchWithMarkedText}
+						onNewSearch={newSearchWithMarkedText}
+					>
+						{listRows.map((row) => {
+							if (row.kind === 'deletedAsker') {
+								return (
+									<DeletedAskerListItem
+										key={row.key}
+										row={row.row}
+										locale={defaultLanguage}
+										translate={translate}
+										isActive={row.active}
+										onOpen={openDeletedAsker}
+										onArchive={archiveDeletedAskerRow}
+										grouped={!isRail}
+										edges={row.edges}
+									/>
+								);
+							}
+							if (row.kind === 'draft') {
+								return (
+									<DraftMetadataListItem
+										key={row.key}
+										draft={row.draft}
+										onOpen={handleOpenDraft}
+										translate={translateKey}
+										locale={defaultLanguage}
+										grouped={!isRail}
+										edges={row.edges}
+									/>
+								);
+							}
+							const { index, session: activeSession } = row;
+							return (
 								<ActiveSessionProvider
-									key={`${activeSession.isGroup ? 'chat' : 'session'}:${activeSession.item.id}`}
+									key={row.key}
 									activeSession={activeSession}
 								>
 									<div
@@ -2549,9 +3630,12 @@ export const SessionsList = ({
 										{hiddenActiveRowIds.has(
 											sortedSessionIds[index]
 										) && (
+											// Announced like a status, without a
+											// status role inside the list (#1338).
 											<p
 												className="sessionsList__hiddenActiveRowHint"
-												role="status"
+												aria-live="polite"
+												aria-atomic="true"
 											>
 												{translate(
 													'notifications.displayFilter.hiddenActiveRow'
@@ -2559,6 +3643,15 @@ export const SessionsList = ({
 											</p>
 										)}
 										<SessionListItemComponent
+											caseHandoverRowStatus={
+												typeof activeSession.item.id ===
+												'number'
+													? caseHandoverSearch.getRowStatus(
+															activeSession.item
+																.id
+														)
+													: undefined
+											}
 											defaultLanguage={defaultLanguage}
 											itemRef={(el) =>
 												(ref_list_array.current[index] =
@@ -2572,17 +3665,29 @@ export const SessionsList = ({
 											}
 											index={index}
 											isBeforeActive={
-												!!sortedSessions[index + 1] &&
-												isSessionListItemActive(
-													sortedSessions[index + 1]
-												)
+												row.edges.isBeforeActive
 											}
 											isAfterActive={
-												!!sortedSessions[index - 1] &&
-												isSessionListItemActive(
-													sortedSessions[index - 1]
-												)
+												row.edges.isAfterActive
 											}
+											grouped={!isRail}
+											upcomingAppointment={upcomingLabelOf(
+												activeSession
+											)}
+											upcomingAppointmentModality={
+												nextAppointmentOf(activeSession)
+													?.modality
+											}
+											appointmentAction={appointmentActionOf(
+												activeSession
+											)}
+											datePlacement={
+												timelineSettings.pastDate
+											}
+											isGroupStart={
+												row.edges.isGroupStart
+											}
+											isGroupEnd={row.edges.isGroupEnd}
 											caseHandoverBatchMode={
 												caseHandoverBatchMode
 											}
@@ -2592,40 +3697,56 @@ export const SessionsList = ({
 											onCaseHandoverSelect={
 												handleCaseHandoverSelect
 											}
-											onCaseHandoverBatchStart={() => {
-												setCaseHandoverBatchMode(true);
-												setCaseHandoverReviewOpen(
-													false
-												);
-												setCaseHandoverBatchSummary('');
-											}}
-											onCaseHandoverBatchConfirm={() =>
-												setCaseHandoverReviewOpen(true)
+											onCaseHandoverSelectable={
+												handleCaseHandoverSelectable
 											}
-											onCaseHandoverBatchClose={
+											onCaseHandoverSelectAllOf={(kind) =>
+												handleCaseHandoverSelectAllOf(
+													activeSession,
+													kind
+												)
+											}
+											onCaseHandoverClearSelection={
 												handleCloseCaseHandoverBatch
+											}
+											onCaseHandoverWithdraw={
+												handleCaseHandoverWithdraw
+											}
+											caseHandoverMatchedRole={
+												caseHandoverBatchMode
+													? caseHandoverMatchedRole(
+															activeSession,
+															{
+																selectedPersonIds:
+																	sessionToolbarSelectedPeople,
+																query: sessionToolbarSearch
+															}
+														)
+													: undefined
 											}
 										/>
 									</div>
 								</ActiveSessionProvider>
-							)
-						)}
-
-					{!isLoading &&
-						sessionToolbarChip === 'drafts' &&
-						unmatchedDrafts.map((draft) => (
-							<DraftMetadataListItem
-								key={draft.scopeKey}
-								draft={draft}
-								onOpen={handleOpenDraft}
-								translate={translateKey}
-							/>
-						))}
+							);
+						})}
+					</SelectionSearchLayer>
 
 					{isLoading && <SessionsListSkeleton />}
 
 					{isReloadButtonVisible && (
-						<div className="sessionsList__reloadWrapper">
+						<div
+							className="sessionsList__reloadWrapper"
+							role="listitem"
+						>
+							<p
+								className="sessionsList__reloadNotice"
+								role="status"
+								data-testid="sessions-list-reload-notice"
+							>
+								{translate(
+									'sessionList.reloadButton.autoRetry'
+								)}
+							</p>
 							<Button
 								item={{
 									label: translate(
@@ -2642,127 +3763,34 @@ export const SessionsList = ({
 				</div>
 			</div>
 
-			{!isLoading &&
-				!isCreateChatActive &&
-				!isReloadButtonVisible &&
-				visibleListItemCount === 0 && (
-					<EmptyListItem
-						headlineOverride={
-							toolbarFilteredOutAll
-								? translate(
-										'sessionList.toolbar.emptyFilterResult'
-									)
-								: undefined
-						}
-						sessionListTab={sessionListTab}
-						type={type}
-					/>
-				)}
+			{/* No right pane mounted (standalone list): under the list. Phones
+			    open it full screen from the search circle instead. */}
+			{caseHandoverPaneOpen &&
+				!caseHandoverPaneSlot &&
+				!caseHandoverFullScreen &&
+				caseHandoverPane}
+
+			{/* Not in the rail: 80 px set the sentence one letter per line
+			    (Frank, 2026-11-17); the rail's search button stays. */}
+			{listIsEmpty && !isRail && (
+				<EmptyListItem
+					headlineOverride={
+						toolbarFilteredOutAll
+							? translate('sessionList.toolbar.emptyFilterResult')
+							: undefined
+					}
+					sessionListTab={sessionListTab}
+					type={type}
+				/>
+			)}
+			{movingEntry?.sessionId !== undefined && (
+				<AppointmentDateDialog
+					sessionId={movingEntry.sessionId}
+					matrixRoomId={movingEntry.matrixRoomId}
+					entry={movingEntry}
+					onClose={() => setMovingEntry(null)}
+				/>
+			)}
 		</div>
 	);
-};
-
-/*
-Watch for inactive groups because there is no api endpoint
- */
-const useGroupWatcher = (isLoading: boolean) => {
-	const { sessions, dispatch } = useContext(SessionsDataContext);
-	const location = useLocation();
-
-	const hasSessionChanged = useCallback(
-		(newSession) => {
-			const oldSession = sessions.find(
-				(s) => s.chat?.id === newSession.chat.id
-			);
-			return (
-				!oldSession ||
-				oldSession.chat.subscribed !== newSession.chat.subscribed ||
-				oldSession.chat.active !== newSession.chat.active
-			);
-		},
-		[sessions]
-	);
-
-	const refreshInactiveGroupSessions = useCallback(() => {
-		const inactiveGroupSessions = sessions.filter(
-			(s) => !!s.chat && !s.chat.subscribed
-		);
-
-		if ((location?.state as any)?.isEditMode) return;
-
-		if (inactiveGroupSessions.length <= 0) {
-			return;
-		}
-
-		return apiGetSessionRoomsByRoomIds(
-			inactiveGroupSessions.map((s) => s.chat.matrixRoomId)
-		)
-			.then(({ sessions }) => {
-				// Update sessions whose room still exists
-				dispatch({
-					type: UPDATE_SESSIONS,
-					sessions: sessions.filter(hasSessionChanged)
-				});
-
-				// Remove sessions whose room is gone and that are not repetitive chats
-				const removedGroupSessions = inactiveGroupSessions.filter(
-					(inactiveGroupSession) =>
-						!sessions.find(
-							(s) =>
-								s.chat.matrixRoomId ===
-								inactiveGroupSession.chat.matrixRoomId
-						)
-				);
-				if (removedGroupSessions.length > 0) {
-					dispatch({
-						type: REMOVE_SESSIONS,
-						ids: removedGroupSessions
-							.filter(
-								(s) => getModality(s) !== Modality.SELF_HELP
-							)
-							.map((s) => s.chat.matrixRoomId)
-					});
-				}
-
-				// Update repetitive chats by id because groupId has changed
-				const repetitiveGroupSessions = removedGroupSessions.filter(
-					(s) => getModality(s) === Modality.SELF_HELP
-				);
-				if (repetitiveGroupSessions.length > 0) {
-					Promise.all(
-						repetitiveGroupSessions.map((s) =>
-							apiGetChatRoomById(s.chat.id)
-						)
-					).then((sessions) => {
-						dispatch({
-							type: UPDATE_SESSIONS,
-							sessions: sessions.reduce<ListItemInterface[]>(
-								(acc, { sessions }) => acc.concat(sessions),
-								[]
-							)
-						});
-					});
-				}
-			})
-			.catch((e) => {
-				// console.log(e);
-			});
-	}, [dispatch, hasSessionChanged, location?.state, sessions]);
-
-	const [startWatcher, stopWatcher, isWatcherRunning] = useWatcher(
-		refreshInactiveGroupSessions,
-		5000
-	);
-
-	useEffect(() => {
-		if (!isWatcherRunning && !isLoading) {
-			startWatcher();
-		}
-
-		return () => {
-			if (isWatcherRunning) {
-				stopWatcher();
-			}
-		};
-	}, [isLoading, isWatcherRunning, startWatcher, stopWatcher]);
 };

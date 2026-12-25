@@ -36,8 +36,8 @@ export interface LegalLinkButtonProps {
  * A legal link on a public page (stage, stage layout footer).
  *
  * Opens a short platform-level note in a dialog instead of tearing the user
- * out of the login flow into a new tab, with the full binding document one
- * click further.
+ * out of the login flow into a new tab. The note is the whole dialog: no
+ * "open full text" link under it.
  *
  * The note is platform level on purpose: on the stage nobody has chosen a
  * Beratungsstelle yet, so no carrier's text applies. It ships in the

@@ -7,11 +7,19 @@
 	--switch-primary-container: var(--m3-primary-container, #cc1e1c);
 	--switch-on-primary: var(--m3-on-primary, #ffffff);
 	--switch-on-primary-container: var(--m3-on-primary-container, #ffe2de);
-	--switch-surface: #fcf9f9;
-	--switch-surface-container-highest: #e4e2e2;
-	--switch-on-surface: #1b1b1c;
-	--switch-on-surface-variant: #444748;
-	--switch-outline: #747878;
+
+	// Every colour is a scheme role (OrisoScheme sets the --m3-* tokens per
+	// light/dark/contrast); the literal is only the fallback before a scheme
+	// applies. A bare literal here painted the light track in dark mode
+	// (Frank, 2 Dec 2026). Guarded by schemeControlTokens.test.ts.
+	--switch-surface: var(--m3-surface, #fcf9f9);
+	--switch-surface-container-highest: var(
+		--m3-surface-container-highest,
+		#e4e2e2
+	);
+	--switch-on-surface: var(--m3-on-surface, #1b1b1c);
+	--switch-on-surface-variant: var(--m3-on-surface-variant, #444748);
+	--switch-outline: var(--m3-outline, #747878);
 	--switch-focus: var(--m3-secondary, #4c555f);
 
 	align-items: center;
@@ -169,6 +177,7 @@
 
 .switch:hover .input:not(:disabled, :checked) + .track .target {
 	background: rgba(27, 27, 28, 0.08);
+	background: color-mix(in srgb, var(--switch-on-surface) 8%, transparent);
 }
 
 .switch:hover .input:not(:disabled, :checked) + .track .handle {
@@ -192,6 +201,7 @@
 
 .switch:active .input:not(:disabled, :checked) + .track .target {
 	background: rgba(27, 27, 28, 0.1);
+	background: color-mix(in srgb, var(--switch-on-surface) 10%, transparent);
 }
 
 .switch:active .input:not(:disabled):checked + .track .target {
@@ -205,24 +215,28 @@
 }
 
 .input:disabled + .track {
-	background: rgba(224, 227, 227, 0.1);
-	border-color: rgba(27, 27, 28, 0.1);
+	background: color-mix(
+		in srgb,
+		var(--switch-surface-container-highest) 12%,
+		transparent
+	);
+	border-color: color-mix(in srgb, var(--switch-on-surface) 12%, transparent);
 	cursor: not-allowed;
 }
 
 .input:disabled + .track .handle {
-	background: rgba(27, 27, 28, 0.38);
-	color: rgba(252, 249, 249, 0.75);
+	background: color-mix(in srgb, var(--switch-on-surface) 38%, transparent);
+	color: color-mix(in srgb, var(--switch-surface) 75%, transparent);
 }
 
 .input:disabled:checked + .track {
-	background: rgba(27, 27, 28, 0.1);
+	background: color-mix(in srgb, var(--switch-on-surface) 12%, transparent);
 	border-color: transparent;
 }
 
 .input:disabled:checked + .track .handle {
 	background: var(--switch-surface);
-	color: rgba(27, 27, 28, 0.38);
+	color: color-mix(in srgb, var(--switch-on-surface) 38%, transparent);
 }
 
 .disabled {

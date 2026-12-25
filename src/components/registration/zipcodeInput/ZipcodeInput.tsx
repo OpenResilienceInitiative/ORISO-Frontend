@@ -77,8 +77,19 @@ export const ZipcodeInput: FC<{
 					'width': { xs: 132, sm: 152 },
 					'height': { xs: 132, sm: 152 },
 					'mb': 2.5,
-					'color': registrationMd3.primary,
-					'& svg': { width: '100%', height: '100%', display: 'block' }
+					'color': registrationMd3.primaryText,
+					'& svg': {
+						width: '100%',
+						height: '100%',
+						display: 'block'
+					},
+					// W3: below ~670px the full-size pin pushed the digits behind the
+					// fixed footer; reaching them scrolled the pin under the stepper.
+					'@media (max-height: 760px)': {
+						width: 88,
+						height: 88,
+						mb: 1.5
+					}
 				}}
 			>
 				<AgencyCounsellingIcon />

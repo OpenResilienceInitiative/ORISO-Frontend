@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { Box } from '@mui/material';
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
+import { parse, renderedContrast } from '../../call/__storybook__/legibleText';
 import { Stage } from '../../stage/stage';
 import { GlobalComponentContext } from '../../../globalState/provider/GlobalComponentContext';
 import { AgencySpecificContext } from '../../../globalState';
@@ -129,9 +130,14 @@ const expectProgress = async (canvasElement: HTMLElement, fill: number) =>
 /** A retry is clickable, but its bar stays empty: nothing has been checked. */
 const expectRetryNotProgress = async (canvasElement: HTMLElement) => {
 	const button = gate(canvasElement);
+	expect(button).toHaveAttribute('data-cy-state', 'retry');
+	await expect(
+		button.querySelector('[data-cy="handover-gate-track"]')
+	).toBeNull();
 	expect(button).toBeEnabled();
-	const fill = button.querySelector<HTMLElement>('[aria-hidden]')!;
-	expect(parseFloat(getComputedStyle(fill).width)).toBe(0);
+	expect(
+		button.parentElement!.querySelector('progress, [role=progressbar]')
+	).toBeNull();
 };
 
 /* ---------- Video ---------- */
@@ -148,6 +154,53 @@ export const VideoReady: Story = {
 				'ready'
 			)
 		);
+	}
+};
+
+/** FE#2542: knocked, waiting on this page until the counsellor lets in. */
+export const VideoWaitingToBeLetIn: Story = {
+	name: 'Video · angeklopft, wartet auf Einlass',
+	globals: desktop1440Globals,
+	args: {
+		...ready,
+		modality: 'video',
+		joining: true,
+		waiting: true,
+		closing: null,
+		onStopWaiting: fn()
+	},
+	play: async ({ canvasElement, canvas, args }) => {
+		const button = gate(canvasElement);
+		await expect(button.getAttribute('data-cy-state')).toBe('queued');
+		await expect(button).toBeDisabled();
+		await expect(button).toHaveTextContent(
+			'Sie werden gleich hereingelassen'
+		);
+		await expect(
+			canvasElement.querySelector('[data-cy="handover-gate-glow"]')
+		).not.toBeNull();
+		await userEvent.click(
+			canvas.getByRole('button', { name: 'Nicht mehr warten' })
+		);
+		await expect(args.onStopWaiting).toHaveBeenCalledOnce();
+		await expectWaitingRoomLayout(canvasElement);
+	}
+};
+
+/** FE#2542: turned down; the page says so and "Beitreten" knocks again. */
+export const VideoTurnedDown: Story = {
+	name: 'Video · nicht hereingelassen',
+	globals: desktop1440Globals,
+	args: { ...ready, modality: 'video', turnedDown: true, closing: null },
+	play: async ({ canvasElement }) => {
+		const button = gate(canvasElement);
+		await waitFor(() =>
+			expect(button.getAttribute('data-cy-state')).toBe('ready')
+		);
+		await expect(button).toHaveTextContent(
+			'Sie wurden nicht hereingelassen'
+		);
+		await expectWaitingRoomLayout(canvasElement);
 	}
 };
 
@@ -199,6 +252,18 @@ export const VideoPasswordMissing: Story = {
 		await expectWaitingRoomLayout(canvasElement);
 		await expectProgress(canvasElement, 67);
 		await expect(canvas.getByText('Noch offen: Passwort')).toBeVisible();
+		// The User-ID is there: a press on the closed gate pulses "Passwort",
+		// which leaves it alone; "Alle 3" would replace it (Frank, 9 Dec).
+		const key = () => canvas.getByRole('button', { name: 'Passwort' });
+		await expect(key()).not.toHaveAttribute('data-attention');
+		await userEvent.click(gate(canvasElement));
+		await expect(key()).toHaveAttribute('data-attention', 'true');
+		await expect(
+			canvas.getByRole('button', { name: 'Alle 3' })
+		).not.toHaveAttribute('data-attention');
+		await expect(
+			canvas.getByText(/oben „Passwort“ antippen/)
+		).toBeVisible();
 		await userEvent.type(
 			canvasElement.querySelector<HTMLInputElement>(
 				'input[autocomplete="new-password"]'
@@ -231,13 +296,19 @@ export const VideoSwitchesAndSpeaker: Story = {
 		await userEvent.click(mic);
 		await expect(mic).toHaveAttribute('aria-pressed', 'false');
 		await expect(mic).toHaveAccessibleName('Mikrofon');
+		// The test tone opens with the speaker (Frank, 2026-12-05).
+		expect(canvas.queryByTestId('speaker-test')).toBeNull();
+		await userEvent.click(canvas.getByTestId('device-switch-speaker'));
 		await userEvent.click(canvas.getByTestId('speaker-test'));
 		await userEvent.click(
 			await canvas.findByRole('button', { name: 'Ja' })
 		);
+		// The check on the speaker's button says it; the sentence stays
+		// for screen readers only (Frank, 2026-12-07: nothing twice).
+		await expect(canvas.getByTestId('device-done-speaker')).toBeVisible();
 		await expect(
 			canvas.getByText('Ihr Lautsprecher funktioniert.')
-		).toBeVisible();
+		).toBeInTheDocument();
 	}
 };
 
@@ -250,6 +321,51 @@ export const VideoUserIdTooShort: Story = {
 		// The registration's rule (5–30 characters), not "not empty".
 		await expectProgress(canvasElement, 67);
 		await expect(canvas.getByText('Noch offen: User-ID')).toBeVisible();
+	}
+};
+
+export const VideoUserIdGeneratedOnly: Story = {
+	name: 'Video · User-ID generated only',
+	globals: desktop1440Globals,
+	args: {
+		...ready,
+		modality: 'video',
+		initialUsername: 'not-a-suggestion',
+		usernameEditable: false
+	},
+	play: async ({ canvasElement, canvas }) => {
+		await expectWaitingRoomLayout(canvasElement);
+		// The Träger allows no typed names; the suggest buttons still work.
+		const field = canvasElement.querySelector<HTMLInputElement>(
+			'input[autocomplete="username"]'
+		);
+		await expect(field).toHaveAttribute('readonly');
+		const suggest = canvas.getByRole('button', { name: 'User-ID' });
+		await expect(suggest).toBeEnabled();
+		await userEvent.click(suggest);
+		await waitFor(() =>
+			expect(field?.value).toMatch(/^[a-z0-9_]+_[1-9][0-9]{3}$/)
+		);
+	}
+};
+
+export const VideoPostcodeForRegisteredLink: Story = {
+	name: 'Video · postcode for a registered direct link (#1795)',
+	globals: desktop1440Globals,
+	args: { ...ready, modality: 'video', askPostcode: true },
+	play: async ({ canvasElement, canvas }) => {
+		await expectWaitingRoomLayout(canvasElement);
+		// The gate waits for five digits; the field says what it is for.
+		await expectProgress(canvasElement, 75);
+		await expect(
+			canvas.getByText('Noch offen: Postleitzahl')
+		).toBeVisible();
+		const field = canvasElement.querySelector<HTMLInputElement>(
+			'input[autocomplete="postal-code"]'
+		);
+		await userEvent.type(field as HTMLInputElement, '10115');
+		await waitFor(() => expect(field?.value).toBe('10115'));
+		await expectProgress(canvasElement, 100);
 	}
 };
 
@@ -274,6 +390,7 @@ export const VideoChooseDevice: Story = {
 	args: { ...ready, modality: 'video' },
 	play: async ({ canvasElement, canvas }) => {
 		await expectWaitingRoomLayout(canvasElement);
+		await userEvent.click(canvas.getByTestId('device-switch-microphone'));
 		await userEvent.click(canvas.getByTestId('device-picker-microphone'));
 		const menu = within(canvasElement.ownerDocument.body);
 		await userEvent.click(
@@ -291,7 +408,9 @@ export const VideoChangeAvatar: Story = {
 	args: { ...ready, modality: 'video', initialCameraOn: false },
 	play: async ({ canvasElement, canvas }) => {
 		await expectWaitingRoomLayout(canvasElement);
-		const avatar = canvas.getByTestId('call-entry-avatar');
+		// The animal on the preview; the identity block no longer repeats it.
+		expect(canvas.queryByTestId('call-entry-avatar')).toBeNull();
+		const avatar = canvas.getByTestId('video-avatar');
 		const before = avatar.innerHTML;
 		await userEvent.click(canvas.getByRole('button', { name: 'Avatar' }));
 		await waitFor(() => expect(avatar.innerHTML).not.toBe(before));
@@ -305,12 +424,212 @@ export const VideoChangeAvatar: Story = {
 	}
 };
 
+/**
+ * UserService#1662, "Gast wählt": the guest joins without an account by
+ * default (temporary, password hidden, no postcode) or creates one. The
+ * stage plays the part of `DirectLinkCallEntry`, which keeps the choice.
+ */
+const AccountChoiceStage = (
+	args: CallEntryRoomProps & { startWithAccount?: boolean }
+) => {
+	const { startWithAccount = false, ...room } = args;
+	const [temporary, setTemporary] = useState(!startWithAccount);
+	return (
+		<CallEntryRoom
+			{...room}
+			hidePassword={temporary}
+			askPostcode={!temporary}
+			accountChoice={{
+				temporary,
+				onToggle: () => setTemporary((current) => !current)
+			}}
+		/>
+	);
+};
+
+export const VideoGuestChoosesWithoutAccount: Story = {
+	name: 'Video · guest chooses · without account (default, #1662)',
+	globals: desktop1440Globals,
+	args: { ...base, modality: 'video', initialMicHeard: true, micLevel: 0.55 },
+	render: (args) => <AccountChoiceStage {...args} />,
+	play: async ({ canvasElement, canvas }) => {
+		await expectWaitingRoomLayout(canvasElement);
+		await expect(
+			canvas.getByRole('button', { name: 'Konto anlegen' })
+		).toBeVisible();
+		await expect(
+			canvasElement.querySelector('input[autocomplete="postal-code"]')
+		).toBeNull();
+		await gateOpens(canvasElement);
+	}
+};
+
+export const VideoGuestChoosesWithAccount: Story = {
+	name: 'Video · guest chooses · account chosen (#1662)',
+	globals: desktop1440Globals,
+	args: { ...base, modality: 'video', initialMicHeard: true, micLevel: 0.55 },
+	render: (args) => <AccountChoiceStage {...args} />,
+	play: async ({ canvasElement, canvas }) => {
+		await userEvent.click(
+			canvas.getByRole('button', { name: 'Konto anlegen' })
+		);
+		await expect(
+			canvas.getByRole('button', { name: 'Ohne Konto beitreten' })
+		).toBeVisible();
+		await waitFor(() =>
+			expect(
+				canvasElement.querySelector('input[autocomplete="postal-code"]')
+			).not.toBeNull()
+		);
+	}
+};
+
+export const VideoGuestChoosesPhone: Story = {
+	name: 'Video · guest chooses · phone (#1662)',
+	globals: phone390Globals,
+	args: { ...base, modality: 'video', initialMicHeard: true, micLevel: 0.55 },
+	render: (args) => <AccountChoiceStage {...args} />,
+	play: async ({ canvasElement, canvas }) => {
+		await expectWaitingRoomLayout(canvasElement);
+		await expect(
+			canvas.getByRole('button', { name: 'Konto anlegen' })
+		).toBeVisible();
+	}
+};
+
+/**
+ * #2792 (product owner, iPhone, phone language English): the whole room
+ * speaks the phone's language, and the picture with its device checks comes
+ * first, above the bar, before the identity.
+ */
+export const VideoGuestPhoneEnglish: Story = {
+	name: 'Video · guest · phone, English: preview first (#2792)',
+	globals: { ...phone390Globals, locale: 'en' },
+	args: { ...base, modality: 'video', initialMicHeard: true, micLevel: 0.55 },
+	render: (args) => <AccountChoiceStage {...args} />,
+	play: async ({ canvasElement, canvas }) => {
+		await expectWaitingRoomLayout(canvasElement);
+		// For screen readers only: the status line above says it.
+		await expect(
+			await canvas.findByRole('heading', {
+				name: /^Quick picture and sound check/
+			})
+		).toBeInTheDocument();
+		await expect(gate(canvasElement)).toHaveTextContent('Join video call');
+		// No German prototype copy left on an English page.
+		await expect(canvasElement.ownerDocument.body.textContent).not.toMatch(
+			/Sehen und hören|Prüfen Sie|beitreten|Noch offen/
+		);
+		const top = (testId: string) =>
+			canvas.getByTestId(testId).getBoundingClientRect().top;
+		await expect(top('call-entry-media-column')).toBeLessThan(
+			top('call-entry-identity-column')
+		);
+		// The preview is on the first screen, not under the bar.
+		const preview = canvas
+			.getByTestId('video-check')
+			.getBoundingClientRect();
+		await expect(preview.bottom).toBeLessThanOrEqual(
+			gate(canvasElement).getBoundingClientRect().top
+		);
+	}
+};
+
+export const SuggestAllContrast: Story = {
+	name: 'Video · Alle 3 · contrast during attention',
+	args: {
+		...base,
+		initialUsername: '',
+		modality: 'video',
+		initialMicHeard: true,
+		micLevel: 0.3
+	},
+	play: async ({ canvasElement, canvas }) => {
+		const all = await canvas.findByRole('button', { name: 'Alle 3' });
+		await userEvent.click(gate(canvasElement));
+		await expect(all).toHaveAttribute('data-attention', 'true');
+		await waitFor(() => {
+			const style = getComputedStyle(
+				all.querySelector('.registration-suggest-icon')!
+			);
+			expect(style.maskImage).not.toBe('none');
+			expect(style.backgroundColor).toBe(getComputedStyle(all).color);
+			expect(
+				renderedContrast(all, parse(style.backgroundColor)!)
+			).toBeGreaterThanOrEqual(3);
+		});
+	}
+};
+
+export const VideoPhoneGatePointsAtAllThree: Story = {
+	name: 'Video · phone · closed gate points at "Alle 3"',
+	globals: phone390Globals,
+	args: {
+		...base,
+		// No User-ID yet: "Alle 3" fills both and replaces nothing typed.
+		initialUsername: '',
+		modality: 'video',
+		initialMicHeard: true,
+		micLevel: 0.3
+	},
+	play: async ({ canvasElement, canvas }) => {
+		// Frank, 2026-12-08: a press on the closed gate pulses "Alle 3",
+		// the one tap that fills User-ID and password, and brings it into
+		// view. The keyboard gets the same (#2842 review): the closed gate
+		// stays focusable and Enter points at "Alle 3" too.
+		await expectWaitingRoomLayout(canvasElement);
+		gate(canvasElement).focus();
+		await expect(gate(canvasElement)).toHaveFocus();
+		await userEvent.keyboard('{Enter}');
+		const all = canvas.getByRole('button', { name: 'Alle 3' });
+		await expect(all).toHaveAttribute('data-attention', 'true');
+		const box = all.getBoundingClientRect();
+		await expect(box.top).toBeGreaterThanOrEqual(0);
+		await expect(box.bottom).toBeLessThanOrEqual(
+			gate(canvasElement).getBoundingClientRect().top
+		);
+		await userEvent.click(all);
+		await gateOpens(canvasElement);
+		await expect(
+			canvas.getByRole('button', { name: 'Alle 3' })
+		).not.toHaveAttribute('data-attention');
+	}
+};
+
 export const VideoPhone: Story = {
 	name: 'Video · phone',
 	globals: phone390Globals,
 	args: { ...ready, modality: 'video' },
 	play: async ({ canvasElement }) => {
 		await expectWaitingRoomLayout(canvasElement);
+		// Frank, 2026-12-05: no repeated heading, the devices in one row
+		// (the open one shows its device, the others are icons), the four
+		// suggest buttons in one row.
+		const doc = canvasElement.ownerDocument;
+		const rect = (selector: string) =>
+			doc.querySelector<HTMLElement>(selector)!.getBoundingClientRect();
+		await expect(rect('h1').height).toBeLessThanOrEqual(1);
+		const camera = rect('[data-testid="device-picker-camera"]');
+		const microphone = rect('[data-testid="device-switch-microphone"]');
+		const speaker = rect('[data-testid="device-switch-speaker"]');
+		await expect(Math.abs(camera.top - microphone.top)).toBeLessThan(8);
+		await expect(Math.abs(microphone.top - speaker.top)).toBeLessThan(2);
+		await expect(camera.width).toBeGreaterThan(microphone.width * 3);
+		const suggest = Array.from(
+			doc.querySelectorAll<HTMLElement>(
+				'[data-testid="call-entry-suggest-row"] > *'
+			)
+		).map((button) => button.getBoundingClientRect().top);
+		await expect(suggest).toHaveLength(4);
+		await expect(Math.max(...suggest) - Math.min(...suggest)).toBeLessThan(
+			2
+		);
+		// Nothing in the suggest buttons is cut off.
+		doc.querySelectorAll<HTMLElement>(
+			'[data-testid="call-entry-suggest-row"] > *'
+		).forEach((button) =>
+			expect(button.scrollWidth).toBeLessThanOrEqual(button.clientWidth)
+		);
 	}
 };
 
@@ -357,7 +676,11 @@ export const AudioHeardOnceSpeaking: Story = {
 	play: async ({ canvasElement, canvas }) => {
 		await expectWaitingRoomLayout(canvasElement);
 		// A level above the threshold counts as "heard" — real, not a timer.
-		await expect(await canvas.findByText('Wir hören Sie.')).toBeVisible();
+		// The microphone's button carries the check; screen readers hear it.
+		await expect(
+			await canvas.findByTestId('device-done-microphone')
+		).toBeVisible();
+		await expect(canvas.getByText('Wir hören Sie.')).toBeInTheDocument();
 		await expectProgress(canvasElement, 100);
 	}
 };
@@ -392,8 +715,46 @@ export const AudioPhone: Story = {
 	name: 'Audio · phone, speaker question',
 	globals: phone390Globals,
 	args: { ...ready, modality: 'audio', initialSpeakerTest: 'asking' },
-	play: async ({ canvasElement }) => {
+	play: async ({ canvasElement, canvas }) => {
 		await expectWaitingRoomLayout(canvasElement);
+		// Frank, 2026-12-04/07: the checks took the phone's whole height.
+		// The mute switch sits on the animal, no cards repeat the device
+		// row's state, and the pickers share one row.
+		const doc = canvasElement.ownerDocument;
+		const meter = doc
+			.querySelector<HTMLElement>(
+				'[data-testid="voice-check"] [role="meter"]'
+			)!
+			.getBoundingClientRect();
+		const toggle = doc
+			.querySelector<HTMLElement>('[data-testid="toggle-mic"]')!
+			.getBoundingClientRect();
+		await expect(toggle.left).toBeLessThan(meter.right);
+		await expect(toggle.bottom).toBeGreaterThan(
+			meter.top + meter.height / 2
+		);
+		expect(
+			doc.querySelectorAll('[data-testid="voice-check"] li')
+		).toHaveLength(0);
+		expect(canvas.queryByText(/Kopfhörern/)).toBeNull();
+		// One row: the microphone open, the speaker an icon beside it.
+		const mic = doc
+			.querySelector<HTMLElement>(
+				'[data-testid="device-picker-microphone"]'
+			)!
+			.getBoundingClientRect();
+		const speaker = doc
+			.querySelector<HTMLElement>(
+				'[data-testid="device-switch-speaker"]'
+			)!
+			.getBoundingClientRect();
+		await expect(Math.abs(mic.top - speaker.top)).toBeLessThan(8);
+		// The speaker opens with its test; the question waits there.
+		await userEvent.click(canvas.getByTestId('device-switch-speaker'));
+		await expect(canvas.getByTestId('speaker-test-row')).toHaveAttribute(
+			'data-state',
+			'asking'
+		);
 	}
 };
 
@@ -406,27 +767,27 @@ const consentPanel = (canvasElement: HTMLElement) =>
 		'[data-cy="consent-completion"]'
 	);
 
-export const VideoJoinAsksConsent: Story = {
-	name: 'Video · "Beitreten" asks for consent',
-	globals: desktop1440Globals,
-	args: { ...ready, modality: 'video', onJoin: fn() },
-	play: async ({ args, canvasElement }) => {
+export const SignedInSharedCallConsent: Story = {
+	name: 'Shared video call · signed in, consent before joining',
+	globals: phone390Globals,
+	args: {
+		...base,
+		modality: 'video',
+		signedIn: true,
+		initialMicOn: false,
+		initialCameraOn: false,
+		micLevel: 0,
+		onJoin: fn(),
+		closing: null
+	},
+	play: async ({ args, canvas, canvasElement }) => {
 		const body = within(canvasElement.ownerDocument.body);
-		expect(consentPanel(canvasElement)).toBeNull();
-
+		await expectWaitingRoomLayout(canvasElement);
 		await gateOpens(canvasElement);
+		expect(canvas.queryByTestId('call-entry-identity-column')).toBeNull();
 		await userEvent.click(gate(canvasElement));
 		await waitFor(() => expect(consentPanel(canvasElement)).not.toBeNull());
-		await expectWaitingRoomLayout(canvasElement);
 		expect(args.onJoin).not.toHaveBeenCalled();
-
-		// Without the tick the gate explains instead of joining.
-		await userEvent.click(gate(canvasElement));
-		await expect(
-			await body.findByText(/ohne Ihre Zustimmung/)
-		).toBeInTheDocument();
-		expect(args.onJoin).not.toHaveBeenCalled();
-
 		await userEvent.click(body.getByRole('checkbox'));
 		await userEvent.click(gate(canvasElement));
 		expect(args.onJoin).toHaveBeenCalledTimes(1);
@@ -497,13 +858,165 @@ export const VideoConsentNoAgencyPolicy: Story = {
 export const VideoConsentOff: Story = {
 	name: 'Video · consent switched off',
 	globals: desktop1440Globals,
-	args: { ...ready, modality: 'video', consent: false, onJoin: fn() },
+	args: {
+		...ready,
+		modality: 'video',
+		consent: false,
+		onJoin: fn(),
+		closing: null
+	},
 	play: async ({ args, canvasElement }) => {
 		await expectWaitingRoomLayout(canvasElement);
 		await gateOpens(canvasElement);
 		await userEvent.click(gate(canvasElement));
 		expect(consentPanel(canvasElement)).toBeNull();
 		expect(args.onJoin).toHaveBeenCalledTimes(1);
+	}
+};
+
+/* ---------- The closing animation (ORISO-Frontend#1737) ---------- */
+
+const closingRoot = (canvasElement: HTMLElement) =>
+	canvasElement.ownerDocument.querySelector('[data-closing-animation]');
+
+/**
+ * The call itself is not built yet. The room that swaps in marks its main area
+ * with `data-closing-focal="call"`; this stand-in does the same when the join
+ * runs, so the animation can end on it.
+ */
+const joinWithStandInCall = () => {
+	const call = document.createElement('div');
+	call.setAttribute('data-closing-focal', 'call');
+	Object.assign(call.style, {
+		position: 'fixed',
+		left: '20%',
+		top: '20%',
+		width: '60%',
+		height: '40%'
+	});
+	document.body.appendChild(call);
+};
+const removeStandInCall = () =>
+	document
+		.querySelectorAll('[data-closing-focal="call"]')
+		.forEach((call) => call.remove());
+
+export const VideoJoinClosesOverTheCall: Story = {
+	name: 'Video · "Beitreten" closes the screen, then joins',
+	globals: desktop1440Globals,
+	args: {
+		...ready,
+		modality: 'video',
+		consent: false,
+		closing: 'call',
+		onJoin: fn(joinWithStandInCall)
+	},
+	play: async ({ args, canvasElement }) => {
+		const doc = canvasElement.ownerDocument;
+		const onJoin = args.onJoin as ReturnType<typeof fn>;
+		try {
+			await expectWaitingRoomLayout(canvasElement);
+			await gateOpens(canvasElement);
+			await userEvent.click(gate(canvasElement));
+
+			// The red comes first; the room is left only once it covers.
+			expect(closingRoot(canvasElement)).not.toBeNull();
+			expect(onJoin).not.toHaveBeenCalled();
+			await waitFor(() => expect(onJoin).toHaveBeenCalledTimes(1));
+			expect(
+				closingRoot(canvasElement)?.getAttribute('data-closing-phase')
+			).toMatch(/covered|reveal/);
+
+			await waitFor(() => expect(closingRoot(canvasElement)).toBeNull(), {
+				timeout: 6000
+			});
+			// Nothing is left shut, and the gate is back.
+			expect(
+				[...doc.body.children].filter((el) => el.hasAttribute('inert'))
+			).toHaveLength(0);
+			await gateOpens(canvasElement);
+		} finally {
+			removeStandInCall();
+		}
+	}
+};
+
+export const VideoFailedJoinGivesTheRoomBack: Story = {
+	name: 'Video · a join that fails gives the room back at once',
+	globals: desktop1440Globals,
+	args: {
+		...ready,
+		modality: 'video',
+		consent: false,
+		closing: 'call',
+		onJoin: fn(() => false)
+	},
+	play: async ({ args, canvasElement }) => {
+		await expectWaitingRoomLayout(canvasElement);
+		await gateOpens(canvasElement);
+		await userEvent.click(gate(canvasElement));
+		await waitFor(() => expect(args.onJoin).toHaveBeenCalledTimes(1));
+
+		// No call arrives, so there is nothing to wait for: the reveal starts at
+		// once (the wait for a destination is 1.8 s) and ends on the button.
+		await waitFor(
+			() =>
+				expect(
+					closingRoot(canvasElement)?.getAttribute(
+						'data-closing-phase'
+					)
+				).toMatch(/reveal/),
+			{ timeout: 1200 }
+		);
+		await waitFor(() => expect(closingRoot(canvasElement)).toBeNull(), {
+			timeout: 6000
+		});
+		await gateOpens(canvasElement);
+	}
+};
+
+export const VideoConsentFirstThenCloses: Story = {
+	name: 'Video · the consent is asked before anything closes',
+	globals: desktop1440Globals,
+	args: {
+		...ready,
+		modality: 'video',
+		closing: 'call',
+		onJoin: fn(joinWithStandInCall)
+	},
+	play: async ({ args, canvasElement }) => {
+		const body = within(canvasElement.ownerDocument.body);
+		const onJoin = args.onJoin as ReturnType<typeof fn>;
+		try {
+			await expectWaitingRoomLayout(canvasElement);
+			await gateOpens(canvasElement);
+			// "Beitreten" opens the sheet; nothing closes over it.
+			await userEvent.click(gate(canvasElement));
+			await waitFor(() =>
+				expect(consentPanel(canvasElement)).not.toBeNull()
+			);
+			expect(closingRoot(canvasElement)).toBeNull();
+
+			// Without the tick the gate explains; still nothing closes.
+			await userEvent.click(gate(canvasElement));
+			await expect(
+				await body.findByText(/Ohne Ihre Zustimmung/)
+			).toBeInTheDocument();
+			expect(closingRoot(canvasElement)).toBeNull();
+			expect(onJoin).not.toHaveBeenCalled();
+
+			// Ticked, it closes first and joins when covered.
+			await userEvent.click(body.getByRole('checkbox'));
+			await userEvent.click(gate(canvasElement));
+			expect(closingRoot(canvasElement)).not.toBeNull();
+			expect(onJoin).not.toHaveBeenCalled();
+			await waitFor(() => expect(onJoin).toHaveBeenCalledTimes(1));
+			await waitFor(() => expect(closingRoot(canvasElement)).toBeNull(), {
+				timeout: 6000
+			});
+		} finally {
+			removeStandInCall();
+		}
 	}
 };
 
@@ -535,6 +1048,29 @@ export const PermissionDeniedPhone: Story = {
 	},
 	play: async ({ canvasElement }) => {
 		await expectWaitingRoomLayout(canvasElement);
+	}
+};
+
+/** #2792: the steps and the retry say the same words, in the page's language. */
+export const PermissionDeniedPhoneEnglish: Story = {
+	name: 'Blocked · microphone denied, phone, English (#2792)',
+	globals: { ...phone390Globals, locale: 'en' },
+	args: {
+		...base,
+		modality: 'audio',
+		micLevel: 0,
+		blocker: 'permissionDenied'
+	},
+	play: async ({ canvasElement, canvas }) => {
+		await expectWaitingRoomLayout(canvasElement);
+		const notice = within(await canvas.findByTestId('call-notice'));
+		await expect(
+			notice.getByText('Your browser blocked the microphone')
+		).toBeVisible();
+		await expect(
+			notice.getByText('Then choose “Check again”.')
+		).toBeVisible();
+		await expect(gate(canvasElement)).toHaveTextContent('Check again');
 	}
 };
 
@@ -722,7 +1258,7 @@ export const LiveVideoNoWebcam: Story = {
 	render: (args) => <Live {...args} mediaDevices={noWebcam} />,
 	play: async ({ canvasElement, canvas }) => {
 		await expect(
-			await canvas.findByTestId('device-picker-microphone')
+			await canvas.findByTestId('device-switch-microphone')
 		).toHaveAccessibleName('Mikrofon: Headset-Mikrofon');
 		await expectWaitingRoomLayout(canvasElement);
 		await expect(canvas.getByText('Ihre Kamera ist aus')).toBeVisible();
@@ -822,5 +1358,44 @@ export const LiveRetryAfterDenied: Story = {
 		await userEvent.click(gate(canvasElement));
 		await expect(await canvas.findByTestId('voice-check')).toBeVisible();
 		await expectWaitingRoomLayout(canvasElement);
+	}
+};
+
+export const AudioGateHint: Story = {
+	name: 'Audio · Mikrofonhinweis beim Beitritt',
+	globals: phone390Globals,
+	args: {
+		...base,
+		modality: 'audio',
+		signedIn: true,
+		micLevel: 0,
+		onJoin: fn(),
+		closing: null
+	},
+	play: async ({ canvasElement, args }) => {
+		const button = gate(canvasElement);
+		expect(button).toHaveAttribute('aria-disabled', 'true');
+		button.focus();
+		await userEvent.keyboard('{Enter}');
+		expect(
+			await within(button).findByText('Bitte sagen Sie kurz etwas.')
+		).toBeVisible();
+		expect(button).toHaveTextContent('Fast geschafft!');
+		expect(args.onJoin).not.toHaveBeenCalled();
+	}
+};
+export const AudioGateContinue: Story = {
+	...AudioGateHint,
+	name: 'Audio · mit ausgeschaltetem Mikrofon fortfahren',
+	play: async (context) => {
+		await AudioGateHint.play!(context);
+		const { canvasElement, canvas, args } = context;
+		const button = gate(canvasElement);
+		await userEvent.click(canvas.getByTestId('toggle-mic'));
+		await waitFor(() =>
+			expect(button).toHaveAttribute('data-cy-state', 'ready')
+		);
+		expect(button).not.toHaveTextContent('Fast geschafft!');
+		expect(args.onJoin).not.toHaveBeenCalled();
 	}
 };

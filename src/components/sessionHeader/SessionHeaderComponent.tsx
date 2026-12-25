@@ -1,30 +1,43 @@
+import { TeamChatPennant } from '../teamDiscussion/TeamChatPennant';
+import { FittedHeaderTitle } from './FittedHeaderTitle';
 import * as React from 'react';
+import { isDeletedGuest } from '../temporaryAccount/temporaryAccountStore';
 import type { AvatarIdentity } from '../../utils/avatarChoice';
-import { useContext, useEffect, useState, useCallback, useRef } from 'react';
-import { createPortal } from 'react-dom';
+import {
+	useContext,
+	useEffect,
+	useMemo,
+	useState,
+	useCallback,
+	useRef
+} from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import clsx from 'clsx';
-import {
-	SupervisorManagementDialog,
-	SUPERVISOR_DIALOG_TITLE_ID
-} from './SupervisorManagementDialog';
+import { ManagePeopleDialog } from '../managePeople/ManagePeopleDialog';
+import { createSupervisionPeopleSource } from '../managePeople/supervisionPeopleSource';
+import { shareSupervisionHistory } from '../supervisionPanel/supervisionHistoryKeys';
 import { mobileListView } from '../app/navigationHandler';
 import { stripChannelParams } from '../../utils/channelRoute';
-import { apiDeleteSessionAndUser } from '../../api/apiDeleteSessionAndUser';
-import { apiFinishAnonymousConversation } from '../../api/apiFinishAnonymousConversation';
+import { finishLiveChat } from '../session/finishLiveChat';
+import {
+	enterRunningLiveChat,
+	leaveRunningLiveChat,
+	markLiveChatEnded
+} from '../session/liveChatLeave';
+import { liveChatGuestName } from '../session/runningLiveChat';
+import { markGuestLiveChatEnded } from '../session/guestLiveChatEnd';
 import { formatAgencyLineWithI18n } from '../message/messageNameUtils';
-import { FETCH_ERRORS } from '../../api/fetchData';
 import {
 	apiGetSessionSupervisors,
 	SessionSupervisor
 } from '../../api/apiGetSessionSupervisors';
-import { apiAddSessionSupervisor } from '../../api/apiAddSessionSupervisor';
-import { apiRemoveSessionSupervisor } from '../../api/apiRemoveSessionSupervisor';
+import { supervisionSessionIdOf } from '../session/supervisionSessionId';
 import { apiSendMessage } from '../../api/apiSendMessage';
+import { ConversationAppointmentSlot } from '../sessionsList/timeline/ConversationAppointmentSlot';
+import { ConversationNewLinkAction } from '../directInvitation/ConversationNewLinkAction';
 import {
 	NotificationsContext,
-	NOTIFICATION_TYPE_SUCCESS,
-	NOTIFICATION_TYPE_ERROR
+	NOTIFICATION_TYPE_SUCCESS
 } from '../../globalState';
 import {
 	AUTHORITIES,
@@ -43,7 +56,9 @@ import {
 } from '../../globalState/interfaces';
 import {
 	STATUS_ENQUIRY,
-	STATUS_ACTIVE
+	STATUS_ACTIVE,
+	STATUS_FINISHED,
+	STATUS_REJECTED
 } from '../../globalState/interfaces/SessionsDataInterface';
 import {
 	getViewPathForType,
@@ -51,24 +66,31 @@ import {
 	SESSION_LIST_TYPES
 } from '../session/sessionHelpers';
 import { getModality, Modality } from '../session/getModality';
+import { PersonalDisplayEntry } from '../../features/personal-display/PersonalDisplayEntry';
 import { SessionMenu } from '../sessionMenu/SessionMenu';
+import { useDeletionWindows } from '../sessionDeletion/useDeletionWindows';
+import { LiveChatDeletionWindowNote } from '../sessionDeletion/LiveChatDeletionWindowNote';
 import {
 	finishAnonymousChatErrorOverlayItem,
 	finishAnonymousChatSecurityOverlayItem,
-	finishAnonymousChatSuccessOverlayItem,
 	finishAnonymousChatConsultantSecurityOverlayItem,
 	finishAnonymousChatConsultantSuccessOverlayItem
 } from '../sessionMenu/sessionMenuHelpers';
 import { Overlay, OVERLAY_FUNCTIONS, OverlayItem } from '../overlay/Overlay';
+import { emitTourEvent } from '../productTour/tourEvents';
+import { LIVE_CHAT_END_DIALOG_LEFT } from '../productTour/tours/liveChatTour';
 import { logout } from '../logout/logout';
 import { appConfig } from '../../utils/appConfig';
 import { isMatrixRoom } from '../../utils/matrixRoomUtils';
 import {
-	isAnonymousMatrixUsername,
-	resolveAnonymousChatDisplayName
+	resolvePersonName,
+	resolveAssignedAskerDisplayName
 } from '../../utils/anonymousChatDisplayName';
 import { ReactComponent as BackIcon } from '../../resources/img/icons/arrow-left.svg';
-import { ParticipantAvatarStack } from '../message/ParticipantAvatarStack';
+import {
+	HEADER_STACK_PROPS,
+	ParticipantAvatarStack
+} from '../message/ParticipantAvatarStack';
 import { type StackParticipant } from '../message/participantStack';
 import {
 	bumpLastActivity,
@@ -82,8 +104,7 @@ import {
 	type VisibleParticipantRules
 } from '../message/visibleParticipants';
 import { getCurrentMatrixUserId } from '../../utils/matrixSession';
-import { isSystemMatrixUser } from '../../utils/systemMatrixUsers';
-import { ContactSheetRequest } from './ContactSheetRequest';
+import { isTechnicalMatrixUser } from '../../utils/systemMatrixUsers';
 import './sessionHeader.styles';
 import { SessionTopic } from './SessionTopic';
 import { useSearchParam } from '../../hooks/useSearchParams';
@@ -92,15 +113,17 @@ import { GroupChatHeader } from './GroupChatHeader';
 import { useAppConfig } from '../../hooks/useAppConfig';
 import { useResponsive } from '../../hooks/useResponsive';
 import { useTopic } from '../../globalState';
-import { Button, ButtonItem, BUTTON_TYPES } from '../button/Button';
-import { OrisoTextarea } from '../form/OrisoTextarea';
 import { getTenantSettings } from '../../utils/tenantSettingsHelper';
+import {
+	useConversationFeatureSettings,
+	useConversationFeatureSettingsSettled
+} from '../../hooks/useConversationFeatureSettings';
 import { SYSTEM_NOTIFICATION_PREFIX } from '../message/messageConstants';
 import { messageEventEmitter } from '../../services/messageEventEmitter';
 import { useMatrixClient } from '../../globalState/context/MatrixClientContext';
 import { notifyPracticeSupervisorsChanged } from '../../practice';
 import useMeasure from 'react-use-measure';
-import { ResizeObserver } from '@juggle/resize-observer';
+import { ResizeObserverImpl as ResizeObserver } from '../../utils/resizeObserver';
 import {
 	ChatroomConversationIconType,
 	ChatroomMainInteractionIcon
@@ -108,11 +131,31 @@ import {
 import { getSupervisorAddState } from './getSupervisorAddState';
 import { resolveSupervisorDirectoryAgencyId } from './supervisorDirectory';
 import {
-	getConsultantLabel,
-	SupervisorConsultantPicker
-} from './SupervisorConsultantPicker';
-import { useSupervisorConsultantDirectory } from './useSupervisorConsultantDirectory';
-import { resolveRoomHeaderDensity } from './roomHeaderDensity';
+	buildSupervisorSystemMessagePayload,
+	seekerFacingSupervisorName,
+	type SupervisorSystemMessageKind
+} from './supervisorSystemMessage';
+import {
+	fittingStackFaces,
+	resolveRoomHeaderDensity
+} from './roomHeaderDensity';
+import { HeaderPlusMenu } from './HeaderPlusMenu';
+import { canRecommendFurtherCounselling } from '../furtherCounselling/furtherCounsellingRules';
+import { offersCaseHandoverIn } from '../session/caseHandoverHelpers';
+import { useCaseHandoverOffer } from '../caseHandover/useCaseHandoverOffer';
+import { CaseHandoverOffer } from '../caseHandover/CaseHandoverOffer';
+import { CaseHandoverOfferPennant } from '../caseHandover/CaseHandoverOfferPennant';
+import {
+	ThreadPennants,
+	type ThreadPennantsProps
+} from '../threadPennants/ThreadPennants';
+import { useCaseHandoverOfferIndicator } from '../caseHandover/useCaseHandoverOfferIndicator';
+import { isPracticeId, isPracticeRoomId } from '../../practice/practiceIds';
+import {
+	publishableCounsellorTitle,
+	resolveAssignedConsultantLabel
+} from '../session/assignedConsultantLabel';
+import { AddonSessionActions } from '../../addons/AddonSessionActions';
 export interface SessionHeaderProps {
 	consultantAbsent?: SessionConsultantInterface;
 	hasUserInitiatedStopOrLeaveRequest?: React.MutableRefObject<boolean>;
@@ -141,6 +184,28 @@ export interface SessionHeaderProps {
 	 * header reads it.
 	 */
 	hideGroupTopic?: boolean;
+	/** Opens the team conversation from the shared More menu. */
+	onOpenTeamChat?: () => void;
+	teamChatUnreadCount?: number;
+	/** FE#2491: "Weitere Funktionen" → Team-Chat einschalten / ausschalten. */
+	onSwitchTeamChatOn?: () => void;
+	onSwitchTeamChatOff?: () => Promise<void> | void;
+	teamChatToggling?: 'on' | 'off' | null;
+	/**
+	 * FE#2491: the team chat of this enquiry is on — the header carries the
+	 * "Team-Chat" chip, as it carries the supervisors while supervised.
+	 */
+	teamChatIndicator?: { active: boolean; onOpen: () => void };
+	/**
+	 * Frank, 2026-12-04: every thread as its own pennant after the other
+	 * pennants; those that do not fit go into a "+n" menu.
+	 */
+	threadPennants?: ThreadPennantsProps;
+	/**
+	 * FE#2494 *4 (Frank, 30.11.2026): a colleague reading a Teamberatung case
+	 * takes it over from the "+" menu; the advice seeker must agree first.
+	 */
+	teamTakeover?: { pending: boolean; onRequest: () => void };
 }
 
 type SupervisorSnapshot = {
@@ -150,6 +215,12 @@ type SupervisorSnapshot = {
 };
 
 const EMPTY_SUPERVISORS: SessionSupervisor[] = [];
+
+/**
+ * The type pill (76 px with its "+") less the stack's 8 px overlap, plus the
+ * 6 px inset before the name: what the name row spends besides stack + name.
+ */
+const TYPE_PILL_CHROME_WIDTH = 76 - 8 + 6;
 
 export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 	const { t: translate } = useTranslation([
@@ -183,11 +254,23 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 		phone: untilM
 	});
 	const callsInMenu = props.callsInMenu || density.callsInMenu;
+	const addonActionsShown =
+		hasUserAuthority(AUTHORITIES.CONSULTANT_DEFAULT, userData) &&
+		!activeSession.isGroup &&
+		!activeSession.isEnquiry;
+	// The row the stack shares with the name: on a narrow header it shows as
+	// many faces next to the "+N" badge as the name can spare (Frank, 1 Dec).
+	const [usernameRef, usernameBounds] = useMeasure({
+		polyfill: ResizeObserver
+	});
 	const {
+		featureMultipleSupervisorsEnabled = false,
 		featureSupervisionEnabled = true,
 		featureSupervisionAnonymousChatsEnabled = true,
 		featureSupervisionOneOnOneChatsEnabled = true
-	} = getTenantSettings();
+	} = useConversationFeatureSettings(getTenantSettings());
+	const areConversationFeaturesSettled =
+		useConversationFeatureSettingsSettled();
 
 	const contact = getContact(activeSession);
 	const userSessionData = contact?.sessionData;
@@ -212,6 +295,7 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 	const isAnonymousChat = getModality(activeSession) === Modality.LIVE_CHAT;
 	const isSupervisionEnabledForCurrentChat =
 		featureSupervisionEnabled !== false &&
+		Number(activeSession.item.status) !== STATUS_REJECTED &&
 		(isAnonymousChat
 			? featureSupervisionAnonymousChatsEnabled !== false
 			: featureSupervisionOneOnOneChatsEnabled !== false);
@@ -222,19 +306,46 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 		activeSession.consultant?.id &&
 		activeSession.consultant.id !== userData.userId;
 
-	// State for delete account button
-	const [isDeletingAccount, setIsDeletingAccount] = useState(false);
-	const [isAccountDeleted, setIsAccountDeleted] = useState(false);
+	/*
+	 * The header stays mounted when the counsellor moves from one live chat
+	 * to the next, so "finished", "finishing" and "deleted" are kept per
+	 * session id. As plain booleans they carried over: after ending the first
+	 * guest's chat, "Chat beenden" was gone for every following guest
+	 * (Staging demo, Dec 2026).
+	 */
+	const headerSessionId = activeSession.item?.id ?? null;
 
 	// State for anonymous asker end-chat flow
 	const [isEndChatOverlayActive, setIsEndChatOverlayActive] = useState(false);
 	const [endChatOverlayItem, setEndChatOverlayItem] =
 		useState<OverlayItem | null>(null);
-	const [isFinishingChat, setIsFinishingChat] = useState(false);
-	const [isChatFinished, setIsChatFinished] = useState(false);
+	// FE#2974, ADR-044/049: the guest's "Konto löschen" says until when the
+	// counsellor can still read the chat. No password: a guest may have none.
+	const liveChatWindowMs = useDeletionWindows().liveChat;
+	const guestEndChatOverlayItem = useMemo<OverlayItem>(
+		() => ({
+			...finishAnonymousChatSecurityOverlayItem,
+			nestedComponent: (
+				<LiveChatDeletionWindowNote windowMs={liveChatWindowMs} />
+			)
+		}),
+		[liveChatWindowMs]
+	);
+	const [finishingChatSessionId, setFinishingChatSessionId] = useState<
+		number | null
+	>(null);
+	const [finishedChatSessionId, setFinishedChatSessionId] = useState<
+		number | null
+	>(null);
+	const isFinishingChat =
+		headerSessionId !== null && finishingChatSessionId === headerSessionId;
+	const isChatFinished =
+		headerSessionId !== null && finishedChatSessionId === headerSessionId;
 
-	// State for supervisor management
-	const currentSupervisorSessionId = activeSession.item.id ?? null;
+	// State for supervisor management. ADR-008: supervision is per 1:1 case;
+	// a group chat id is no session id (it may name an unrelated case).
+	const supervisionSessionId = supervisionSessionIdOf(activeSession);
+	const currentSupervisorSessionId = supervisionSessionId ?? null;
 	const [supervisorSnapshot, setSupervisorSnapshot] =
 		useState<SupervisorSnapshot>({
 			sessionId: null,
@@ -246,65 +357,42 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 	const supervisors = hasCurrentSupervisorSnapshot
 		? supervisorSnapshot.supervisors
 		: EMPTY_SUPERVISORS;
-	const supervisorLoadState = hasCurrentSupervisorSnapshot
-		? supervisorSnapshot.state
-		: 'loading';
-	const isLoadingSupervisors = supervisorLoadState === 'loading';
 	const [isSupervisorModalOpen, setIsSupervisorModalOpen] = useState(false);
-	const [supervisionReason, setSupervisionReason] = useState<string>('');
-	const [supervisionReasonError, setSupervisionReasonError] = useState(false);
-	const [isAddingSupervisor, setIsAddingSupervisor] = useState(false);
+	// Frank 17.11.2026: on desktop the "+" also offers "Beratung übergeben"
+	// to the assigned counsellor — the same audience and dialog as the ⋮
+	// entry (FE#2250). On the phone the "+" opens the supervision dialog
+	// full screen; the handover stays in the ⋮ entry.
+	const caseHandover = useCaseHandoverOffer();
+	const plusButtonRef = useRef<HTMLElement | null>(null);
+	const [plusMenuOpen, setPlusMenuOpen] = useState(false);
+	const closePlusMenu = useCallback(() => setPlusMenuOpen(false), []);
+	// FE#1960: "Termin anlegen" is a ⋮ menu entry; the appointment slot
+	// below the header owns the dialog and hands its opener up while
+	// creating is possible.
+	const [openCreateAppointment, setOpenCreateAppointment] = useState<
+		(() => void) | undefined
+	>(undefined);
+	const handleCreateAppointmentChange = useCallback(
+		(open?: () => void) => setOpenCreateAppointment(() => open),
+		[]
+	);
+	// #2252: "Neuen Link senden" while an invitation of this chat expired.
+	const [sendNewLink, setSendNewLink] = useState<(() => void) | undefined>(
+		undefined
+	);
+	const handleSendNewLinkChange = useCallback(
+		(open?: () => void) => setSendNewLink(() => open),
+		[]
+	);
 	const supervisorRequestIdRef = useRef(0);
-	const activeSupervisorSessionIdRef = useRef(activeSession.item.id);
+	const activeSupervisorSessionIdRef = useRef(supervisionSessionId);
 	useEffect(() => {
-		activeSupervisorSessionIdRef.current = activeSession.item.id;
-	}, [activeSession.item.id]);
+		activeSupervisorSessionIdRef.current = supervisionSessionId;
+	}, [supervisionSessionId]);
 	const supervisorDirectoryAgencyId = resolveSupervisorDirectoryAgencyId({
 		sessionAgencyId: activeSession.item?.agencyId,
 		metadataAgencyId: activeSession.agency?.id
 	});
-	const {
-		state: supervisorDirectoryState,
-		consultants: availableConsultants,
-		directoryConsultants,
-		selectedConsultantId,
-		selectedConsultant,
-		setSelectedConsultantId
-	} = useSupervisorConsultantDirectory({
-		isOpen: isSupervisionEnabledForCurrentChat && isSupervisorModalOpen,
-		sessionId: activeSession.item.id,
-		agencyId: supervisorDirectoryAgencyId,
-		currentConsultantId: userData.userId,
-		supervisorState: supervisorLoadState,
-		supervisors,
-		onLoadError: () => {
-			addNotification({
-				notificationType: NOTIFICATION_TYPE_ERROR,
-				title: translate(
-					'sessionHeader.supervisor.error.loadConsultants.title'
-				),
-				text: translate(
-					'sessionHeader.supervisor.error.loadConsultants.text'
-				),
-				closeable: true,
-				timeout: 5000
-			});
-		}
-	});
-
-	// Prepare Button for add supervisor
-	const addSupervisorButton: ButtonItem = React.useMemo(
-		() => ({
-			label: isAddingSupervisor
-				? translate('sessionHeader.supervisor.modal.adding')
-				: translate('sessionHeader.supervisor.modal.addButton'),
-			function: '',
-			type: BUTTON_TYPES.PRIMARY,
-			disabled: !selectedConsultant || isAddingSupervisor
-		}),
-		[selectedConsultant, isAddingSupervisor, translate]
-	);
-
 	const [isSubscriberFlyoutOpen, setIsSubscriberFlyoutOpen] = useState(false);
 	const sessionListTab = useSearchParam<SESSION_LIST_TAB>('sessionListTab');
 	const getSessionListTab = () =>
@@ -320,6 +408,26 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 		return `${location.pathname}${stripChannelParams(query ? `?${query}` : '')}`;
 	};
 	const { type, path: listPath } = useContext(SessionTypeContext);
+	/* "Beratung übergeben": the owner of a 1:1 case outside Teamberatung
+	   (FE#2250, FE#2494 *4). Shared by the desktop "+" menu and, on the
+	   phone, the supervision sheet (Frank, 2 Dec 2026). */
+	const canHandOverCase =
+		offersCaseHandoverIn(activeSession, userData?.agencies) &&
+		canRecommendFurtherCounselling({
+			isRejectedCase:
+				Number(activeSession.item.status) === STATUS_REJECTED,
+			isSessionOwner:
+				Boolean(activeSession.consultant?.id) &&
+				String(activeSession.consultant.id) === String(userData.userId),
+			isConsultant: !!hasUserAuthority(
+				AUTHORITIES.CONSULTANT_DEFAULT,
+				userData
+			),
+			isEnquiryList: type === SESSION_LIST_TYPES.ENQUIRY,
+			isSession: Boolean(activeSession.isSession),
+			isGroup: Boolean(activeSession.isGroup),
+			isSupervisor: Boolean(isSupervisor)
+		});
 
 	useEffect(() => {
 		if (isSubscriberFlyoutOpen) {
@@ -334,7 +442,7 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 		const canLoadSupervisors =
 			isSupervisionEnabledForCurrentChat &&
 			hasUserAuthority(AUTHORITIES.CONSULTANT_DEFAULT, userData) &&
-			Boolean(activeSession.item.id);
+			supervisionSessionId !== undefined;
 		if (!canLoadSupervisors) {
 			supervisorRequestIdRef.current += 1;
 			setSupervisorSnapshot({
@@ -346,7 +454,7 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 			return;
 		}
 		loadSupervisors();
-	}, [activeSession.item.id, userData, isSupervisionEnabledForCurrentChat]); // eslint-disable-line react-hooks/exhaustive-deps
+	}, [supervisionSessionId, userData, isSupervisionEnabledForCurrentChat]); // eslint-disable-line react-hooks/exhaustive-deps
 
 	const loadSupervisors = async (): Promise<SessionSupervisor[] | null> => {
 		if (!isSupervisionEnabledForCurrentChat) {
@@ -358,8 +466,8 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 			});
 			return [];
 		}
-		const sessionId = activeSession.item.id;
-		if (!sessionId) return null;
+		const sessionId = supervisionSessionId;
+		if (sessionId === undefined) return null;
 		const requestId = ++supervisorRequestIdRef.current;
 		setSupervisorSnapshot({
 			sessionId,
@@ -381,7 +489,6 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 			});
 			return data;
 		} catch (error) {
-			// console.error('Failed to load supervisors:', error);
 			if (
 				requestId === supervisorRequestIdRef.current &&
 				activeSupervisorSessionIdRef.current === sessionId
@@ -396,33 +503,33 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 		}
 	};
 
-	// Helper function to get consultant name from supervisor
-	const getSupervisorName = (supervisor: SessionSupervisor): string => {
-		const consultant = directoryConsultants.find(
-			(c) => c.consultantId === supervisor.supervisorConsultantId
-		);
-		if (consultant) {
-			return `${consultant.firstName} ${consultant.lastName}`;
-		}
-		// Fallback to username if consultant not found (shouldn't happen, but just in case)
-		return (
-			supervisor.supervisorUsername || supervisor.supervisorConsultantId
-		);
-	};
+	/** The case a supervision change belongs to, fixed when its dialog source is made. */
+	interface SupervisionOrigin {
+		sessionId: number;
+		rid: string;
+		matrixRoomId?: string | null;
+		chatDisplayName: string;
+		actionPath: string;
+	}
 
-	const postSupervisorAddedSystemMessage = async (supervisorName: string) => {
-		const matrixRoomId = isMatrixRoom(activeSession.rid)
-			? activeSession.rid
-			: activeSession.item?.matrixRoomId;
-		if (!matrixRoomId || !activeSession.item.id) {
+	const postSupervisorSystemMessage = async (
+		origin: SupervisionOrigin,
+		kind: SupervisorSystemMessageKind,
+		supervisorName: string | undefined,
+		previousName?: string
+	) => {
+		const matrixRoomId = isMatrixRoom(origin.rid)
+			? origin.rid
+			: origin.matrixRoomId;
+		if (!matrixRoomId || !origin.sessionId) {
 			return;
 		}
-		const payload = JSON.stringify({
-			title: translate('message.supervisionEnabledTitle'),
-			description: translate('message.supervisionEnabledDescription', {
-				name: supervisorName
-			})
-		});
+		const payload = buildSupervisorSystemMessagePayload(
+			kind,
+			supervisorName,
+			translate,
+			previousName
+		);
 		try {
 			const client = matrixClientService?.getClient?.();
 			if (client) {
@@ -434,10 +541,10 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 			}
 			await apiSendMessage(
 				`${SYSTEM_NOTIFICATION_PREFIX}${payload}`,
-				activeSession.rid,
+				origin.rid,
 				false,
 				false,
-				activeSession.item.id,
+				origin.sessionId,
 				matrixRoomId,
 				null,
 				true,
@@ -448,138 +555,127 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 		}
 	};
 
-	const handleAddSupervisor = async () => {
-		if (!selectedConsultant || !activeSession.item.id) return;
-		if (!supervisionReason.trim()) {
-			setSupervisionReasonError(true);
-			addNotification({
-				notificationType: NOTIFICATION_TYPE_ERROR,
-				title: translate(
-					'sessionHeader.supervisor.error.reasonRequired.title'
-				),
-				text: translate(
-					'sessionHeader.supervisor.error.reasonRequired.text'
-				),
-				closeable: true,
-				timeout: 5000
-			});
-			return;
+	const handleSupervisionChanged = async (
+		change: Parameters<
+			NonNullable<
+				Parameters<typeof createSupervisionPeopleSource>[0]['onChanged']
+			>
+		>[0],
+		origin: SupervisionOrigin
+	) => {
+		const { sessionId } = origin;
+		if (!sessionId) return;
+		// The counsellor may have opened another case while the change ran:
+		// the header, the dialog and practice belong to the case on screen.
+		const isOriginOnScreen =
+			activeSupervisorSessionIdRef.current === sessionId;
+		const isPracticeOrigin =
+			isPracticeId(sessionId) || isPracticeRoomId(origin.matrixRoomId);
+		// The practice tour's next step points at the supervision panel, which
+		// the open dialog would cover; real cases keep the dialog open. The
+		// Supervision tour (FE#2545) goes on to the panel ⋮ after a swap too.
+		if (
+			isOriginOnScreen &&
+			(change.kind === 'added' || change.kind === 'replaced') &&
+			isPracticeOrigin
+		) {
+			setIsSupervisorModalOpen(false);
 		}
-		setIsAddingSupervisor(true);
-		const selectedConsultantIdForRequest = selectedConsultant.consultantId;
-		const selectedSupervisorName = getConsultantLabel(selectedConsultant);
-		const chatDisplayName =
-			contact?.username || `Session ${activeSession.item.id}`;
-		try {
-			await apiAddSessionSupervisor(
-				activeSession.item.id,
-				selectedConsultantIdForRequest,
-				supervisionReason
-			);
-			await postSupervisorAddedSystemMessage(selectedSupervisorName);
+		const noteKind: 'add' | 'remove' | 'replace' =
+			change.kind === 'added'
+				? 'add'
+				: change.kind === 'removed'
+					? 'remove'
+					: 'replace';
+		const who =
+			change.kind === 'replaced'
+				? `${change.from} -> ${change.to}`
+				: change.name;
+		// The people dialog has already changed the case; the rest is
+		// non-blocking bookkeeping. The system message handles its own
+		// failure, so the dialog does not wait for the Matrix send.
+		if (change.kind === 'replaced') {
+			// #2494 *6: the server posts the swap notice into the supervision
+			// side room; the case chat gets nothing. The new supervisor
+			// continues that room, so hand them its history keys (MSC4268).
+			// Practice has no keys and nobody real to send them to.
+			if (!isPracticeOrigin)
+				void shareSupervisionHistory(
+					matrixClientService?.getClient?.(),
+					change.sideRoomId,
+					change.supervisorMatrixUserId
+				);
+		} else {
+			// The advice seeker reads this notice (#1486): public name or role.
+			void postSupervisorSystemMessage(
+				origin,
+				change.kind,
+				seekerFacingSupervisorName(change)
+			).catch(() => undefined);
+		}
+		if (isOriginOnScreen) {
 			await loadSupervisors();
 			notifyPracticeSupervisorsChanged();
-			setSelectedConsultantId('');
-			setSupervisionReason('');
-			setSupervisionReasonError(false);
-			addNotification({
-				notificationType: NOTIFICATION_TYPE_SUCCESS,
-				title: translate('sessionHeader.supervisor.success.add.title'),
-				text: `${translate(
-					'sessionHeader.supervisor.success.add.text'
-				)} (${selectedSupervisorName} -> ${chatDisplayName})`,
-				closeable: true,
-				timeout: 5000
-			});
-			addEventNotification({
-				type: NOTIFICATION_TYPE_SUCCESS,
-				eventType: 'supervisor.added',
-				title: translate('sessionHeader.supervisor.success.add.title'),
-				text: `${translate(
-					'sessionHeader.supervisor.success.add.text'
-				)} (${selectedSupervisorName} -> ${chatDisplayName})`,
-				actionPath: getCanonicalConversationActionPath(),
-				actionLabel: translate('notifications.center.open'),
-				sourceSessionId: activeSession.item.id,
-				category: 'system'
-			});
-			// Close modal after successful add
-			setIsSupervisorModalOpen(false);
-		} catch (error) {
-			// console.error('Failed to add supervisor:', error);
-			addNotification({
-				notificationType: NOTIFICATION_TYPE_ERROR,
-				title: translate('sessionHeader.supervisor.error.add.title'),
-				text: translate('sessionHeader.supervisor.error.add.text'),
-				closeable: true,
-				timeout: 5000
-			});
-		} finally {
-			setIsAddingSupervisor(false);
 		}
-	};
-
-	const handleRemoveSupervisor = async (supervisorId: number) => {
-		if (!activeSession.item.id) return;
-		if (
-			!window.confirm(
-				translate('sessionHeader.supervisor.remove.confirm')
-			)
-		) {
-			return;
-		}
-		const supervisorToRemove = supervisors.find(
-			(s) => s.id === supervisorId
+		const title = translate(
+			`sessionHeader.supervisor.success.${noteKind}.title`
 		);
-		const supervisorToRemoveName = supervisorToRemove
-			? getSupervisorName(supervisorToRemove)
-			: String(supervisorId);
-		const chatDisplayName =
-			contact?.username || `Session ${activeSession.item.id}`;
-		try {
-			await apiRemoveSessionSupervisor(
-				activeSession.item.id,
-				supervisorId
-			);
-			await loadSupervisors();
-			addNotification({
-				notificationType: NOTIFICATION_TYPE_SUCCESS,
-				title: translate(
-					'sessionHeader.supervisor.success.remove.title'
-				),
-				text: `${translate(
-					'sessionHeader.supervisor.success.remove.text'
-				)} (${supervisorToRemoveName} <- ${chatDisplayName})`,
-				closeable: true,
-				timeout: 5000
-			});
-			addEventNotification({
-				type: NOTIFICATION_TYPE_SUCCESS,
-				eventType: 'supervisor.removed',
-				title: translate(
-					'sessionHeader.supervisor.success.remove.title'
-				),
-				text: `${translate(
-					'sessionHeader.supervisor.success.remove.text'
-				)} (${supervisorToRemoveName} <- ${chatDisplayName})`,
-				actionPath: getCanonicalConversationActionPath(),
-				actionLabel: translate('notifications.center.open'),
-				sourceSessionId: activeSession.item.id,
-				category: 'system'
-			});
-			// Close modal after successful remove
-			setIsSupervisorModalOpen(false);
-		} catch (error) {
-			// console.error('Failed to remove supervisor:', error);
-			addNotification({
-				notificationType: NOTIFICATION_TYPE_ERROR,
-				title: translate('sessionHeader.supervisor.error.remove.title'),
-				text: translate('sessionHeader.supervisor.error.remove.text'),
-				closeable: true,
-				timeout: 5000
-			});
-		}
+		const text = `${translate(
+			`sessionHeader.supervisor.success.${noteKind}.text`
+		)} (${who} / ${origin.chatDisplayName})`;
+		addNotification({
+			notificationType: NOTIFICATION_TYPE_SUCCESS,
+			title,
+			text,
+			closeable: true,
+			timeout: 5000
+		});
+		addEventNotification({
+			type: NOTIFICATION_TYPE_SUCCESS,
+			eventType: `supervisor.${change.kind}`,
+			title,
+			text,
+			actionPath: origin.actionPath,
+			actionLabel: translate('notifications.center.open'),
+			sourceSessionId: sessionId,
+			category: 'system'
+		});
 	};
+	// The source lives as long as the case; it always calls the latest handler
+	// with the case it was made for.
+	const supervisionChangedRef = useRef(handleSupervisionChanged);
+	supervisionChangedRef.current = handleSupervisionChanged;
+	const supervisionPeopleSource = useMemo(() => {
+		if (supervisionSessionId === undefined) {
+			return null;
+		}
+		const origin: SupervisionOrigin = {
+			sessionId: supervisionSessionId,
+			rid: activeSession.rid,
+			matrixRoomId: activeSession.item?.matrixRoomId,
+			chatDisplayName:
+				resolvePersonName(contact) ||
+				`Session ${activeSession.item.id}`,
+			actionPath: getCanonicalConversationActionPath()
+		};
+		return createSupervisionPeopleSource({
+			allowMultiple: featureMultipleSupervisorsEnabled === true,
+			sessionId: supervisionSessionId,
+			agencyId: supervisorDirectoryAgencyId
+				? String(supervisorDirectoryAgencyId)
+				: null,
+			currentConsultantId: userData?.userId,
+			unknownName: translate('managePeople.supervision.unknownName'),
+			onChanged: (change) => supervisionChangedRef.current(change, origin)
+		});
+		// The origin is fixed per case on purpose.
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [
+		supervisionSessionId,
+		supervisorDirectoryAgencyId,
+		userData?.userId,
+		featureMultipleSupervisorsEnabled
+	]);
 
 	const sessionView = getViewPathForType(type);
 	const userProfileLink = `/sessions/consultant/${sessionView}/${
@@ -593,13 +689,57 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 	const isConsultantUser =
 		hasUserAuthority(AUTHORITIES.CONSULTANT_DEFAULT, userData) ||
 		(userData?.userRoles || []).includes('CONSULTANT');
+	// FE#2494: the counsellor's appointment with the supervisor hangs as a
+	// second pennant; the supervisor's own view has nobody fixed to show.
+	const appointmentSupervisorId =
+		isConsultantUser && !isSupervisor
+			? supervisors.find(
+					(s) =>
+						s.supervisorConsultantId &&
+						s.supervisorConsultantId !== userData.userId
+				)?.supervisorConsultantId
+			: undefined;
 	const isAskerUser =
 		hasUserAuthority(AUTHORITIES.ASKER_DEFAULT, userData) ||
-		hasUserAuthority(AUTHORITIES.ANONYMOUS_DEFAULT, userData) ||
-		(userData?.userRoles || []).includes('USER') ||
-		(userData?.userRoles || []).includes('ANONYMOUS');
+		(userData?.userRoles || []).includes('USER');
 	const isAnonymousAsker =
 		isAnonymousChat && isAskerUser && !isConsultantUser;
+	// The agency line, topic and team chat are for registered users only.
+	const showMetaDetails =
+		hasUserAuthority(AUTHORITIES.ASKER_DEFAULT, userData) ||
+		hasUserAuthority(AUTHORITIES.CONSULTANT_DEFAULT, userData);
+	const isPracticeSession =
+		isPracticeId(activeSession.item.id) ||
+		isPracticeRoomId(activeSession.item.matrixRoomId);
+	// Frank, 2026-12-01: the owner's open handover offer hangs beside the
+	// topic, so "Übergabe anbieten" visibly did something. Only the owner
+	// reads it — the server returns the open offer on the owner's status
+	// alone — and never in a practice room.
+	const showsHandoverOffer =
+		isConsultantUser &&
+		Boolean(activeSession.isSession) &&
+		!activeSession.isGroup &&
+		!activeSession.isEnquiry &&
+		Boolean(activeSession.consultant?.id) &&
+		String(activeSession.consultant?.id) === String(userData?.userId) &&
+		!isPracticeSession &&
+		offersCaseHandoverIn(activeSession, userData?.agencies);
+	const handoverOffer = useCaseHandoverOfferIndicator({
+		sessionId: activeSession.item.id,
+		actorId: userData?.userId,
+		enabled: showsHandoverOffer,
+		dialogOpen: caseHandover.open,
+		dialogOfferStatus: caseHandover.offerStatus
+	});
+	// FE#2494: the appointment pennant also for anonymous advice seekers.
+	const showAppointmentSlot =
+		activeSession.isSession && (isAskerUser || isConsultantUser);
+	const assignedConsultantLabel = resolveAssignedConsultantLabel(
+		activeSession,
+		userData,
+		translate
+	);
+	const isRegisteredAskerSession = assignedConsultantLabel !== undefined;
 	const showEndAnonymousChatButton =
 		isAnonymousAsker && activeSession.isSession && !isChatFinished;
 	const showConsultantEndAnonymousChatButton =
@@ -610,68 +750,125 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 		activeSession.isSession &&
 		!isChatFinished;
 
+	/* One real live chat at a time (product owner, 3 Dec 2026): tell the leave
+	   dialog which running live chat the counsellor is in. Leaving it — to
+	   another chat, the calendar, anywhere — asks what should happen to it. */
+	const runningLiveChatId =
+		!isPracticeSession &&
+		showConsultantEndAnonymousChatButton &&
+		Number(activeSession.item?.status) === STATUS_ACTIVE
+			? (activeSession.item?.id ?? null)
+			: null;
+	const runningLiveChatName = liveChatGuestName(activeSession.user);
+	const runningLiveChatRoomId = activeSession.item?.matrixRoomId;
+	useEffect(() => {
+		if (runningLiveChatId === null) return undefined;
+		enterRunningLiveChat({
+			sessionId: runningLiveChatId,
+			name: runningLiveChatName,
+			roomId: runningLiveChatRoomId
+		});
+		return () => leaveRunningLiveChat(runningLiveChatId);
+	}, [runningLiveChatId, runningLiveChatName, runningLiveChatRoomId]);
+	// Ended by the guest while open: leaving it afterwards asks nothing.
+	const openSessionId = activeSession.item?.id;
+	const openSessionFinished =
+		Number(activeSession.item?.status) === STATUS_FINISHED;
+	useEffect(() => {
+		if (openSessionFinished && openSessionId != null) {
+			markLiveChatEnded(openSessionId);
+		}
+	}, [openSessionFinished, openSessionId]);
+
+	/* The guest's own name, for their place among the room's participants. */
+	const ownGuestName = (() => {
+		if (!isAnonymousAsker) return null;
+		const sessionAlias = resolveAssignedAskerDisplayName(
+			activeSession.user
+		);
+		if (sessionAlias) return sessionAlias;
+		let storedPseudonym: string | null = null;
+		try {
+			storedPseudonym =
+				sessionStorage.getItem(
+					`anonymous-pseudonym-name-${activeSession.item.id}`
+				) || null;
+		} catch {
+			storedPseudonym = null;
+		}
+		return (
+			resolveAssignedAskerDisplayName({
+				displayName: storedPseudonym || undefined
+			}) ||
+			resolvePersonName({
+				username: activeSession.user?.username || userData?.userName
+			})
+		);
+	})();
+
 	const headerContactName = (() => {
+		/* ORISO-UserService#1486: the guest's temporary account is gone. */
+		if (
+			isConsultantUser &&
+			!activeSession.isGroup &&
+			isDeletedGuest(activeSession.user?.temporaryAccount)
+		) {
+			return translate('temporaryAccount.deletedGuest');
+		}
+		// #3107: like every advice seeker, the guest reads who they talk to.
 		if (isAnonymousAsker) {
-			let storedPseudonym: string | null = null;
-			try {
-				storedPseudonym =
-					sessionStorage.getItem(
-						`anonymous-pseudonym-name-${activeSession.item.id}`
-					) || null;
-			} catch {
-				storedPseudonym = null;
-			}
-			const ownPseudonym = resolveAnonymousChatDisplayName(
-				{
-					username: userData?.userName,
-					displayName: userData?.displayName || storedPseudonym
-				},
-				userData?.displayName || storedPseudonym || undefined
-			);
-			if (ownPseudonym) {
-				return ownPseudonym;
-			}
-			const consultantName = resolveAnonymousChatDisplayName(
-				activeSession.consultant
-			);
-			if (consultantName) {
-				return consultantName;
-			}
-			return null;
+			return activeSession.consultant
+				? publishableCounsellorTitle(
+						activeSession.consultant,
+						translate
+					)
+				: null;
 		}
 
 		if (isConsultantUser && isAnonymousChat) {
 			return (
-				resolveAnonymousChatDisplayName(activeSession.user) ||
-				resolveAnonymousChatDisplayName(contact)
+				resolvePersonName(activeSession.user) ||
+				resolvePersonName(contact)
 			);
+		}
+
+		if (isRegisteredAskerSession) {
+			return assignedConsultantLabel;
 		}
 
 		if (hasUserAuthority(AUTHORITIES.ASKER_DEFAULT, userData)) {
-			return (
-				contact?.displayName ||
-				(!isAnonymousMatrixUsername(contact?.username)
-					? contact?.username
-					: null)
-			);
+			return resolvePersonName(contact);
 		}
 
-		return (
-			resolveAnonymousChatDisplayName(contact) ||
-			(!isAnonymousMatrixUsername(contact?.username)
-				? contact?.username
-				: null)
-		);
+		return resolvePersonName(contact);
 	})();
 
-	const headerFallbackLabel = translate('sessionList.user.consultantUnknown');
+	/* FE#2346 review: a contact known only by an account handle (mail,
+	   Matrix id) is never shown by it; outside the enquiry phase the header
+	   names their role instead of "Anfragephase". */
+	/* The other person's role: "Ratsuchende:r" for the counsellor,
+	   "Berater:in" for the advice seeker. */
+	const counterpartRoleLabel = translate(
+		isConsultantUser
+			? 'groupChat.info.subscribers.role.asker'
+			: 'groupChat.info.subscribers.role.consultant'
+	);
+	const headerFallbackLabel =
+		contact && !activeSession.isEnquiry && !activeSession.isGroup
+			? counterpartRoleLabel
+			: translate('sessionList.user.consultantUnknown');
 	const headerTitle = headerContactName || headerFallbackLabel;
-	const headerAvatarDisplayName =
-		headerContactName ||
-		contact?.displayName ||
-		(!isAnonymousMatrixUsername(contact?.username)
-			? contact?.username
-			: undefined);
+	/* Frank, 2 Dec 2026: name over role, as in the supervision panel
+	   header — the counsellor reads "Ratsuchende:r" under the advice
+	   seeker's name, the advice seeker "Berater:in" under the counsellor's.
+	   Only for a named one-to-one counterpart, never for a group. */
+	const headerRoleLabel =
+		!activeSession.isGroup && headerContactName
+			? counterpartRoleLabel
+			: undefined;
+	const headerAvatarDisplayName = isRegisteredAskerSession
+		? assignedConsultantLabel
+		: headerContactName || resolvePersonName(contact) || undefined;
 	/* T4 / FE#1193: the room's participants, latest activity first, live.
 	   Members and their last message come from the Matrix room. The
 	   subscription is scoped to the active room and "last activity" is kept
@@ -699,8 +896,19 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 			setRoomParticipants(
 				toStackParticipants(members, lastActivity, {
 					askerMatrixUserId,
-					askerDisplayName: headerContactName,
-					isSystemUser: isSystemMatrixUser
+					askerDisplayName: isRegisteredAskerSession
+						? undefined
+						: isAnonymousAsker
+							? ownGuestName
+							: headerContactName,
+					// The advice seeker's own session can lack `user`; their
+					// own username names their animal then (#2346).
+					askerUsername:
+						activeSession.user?.username ||
+						(isAskerUser ? userData?.userName : undefined),
+					isSystemUser: isTechnicalMatrixUser,
+					isGroup: Boolean(activeSession.isGroup),
+					moderatorIds: activeSession.item?.moderators
 				})
 			);
 		};
@@ -743,7 +951,15 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 		matrixClientService,
 		activeSession.rid,
 		askerMatrixUserId,
-		headerContactName
+		headerContactName,
+		isAnonymousAsker,
+		ownGuestName,
+		activeSession.user?.username,
+		isAskerUser,
+		userData?.userName,
+		isRegisteredAskerSession,
+		activeSession.isGroup,
+		activeSession.item?.moderators
 	]);
 
 	// ADR-002 silent membership: the room lists every counsellor of the
@@ -760,8 +976,17 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 				isGroup: activeSession.isGroup,
 				marker: supervisionMarker,
 				supervisors,
-				askerIds: [askerMatrixUserId, contact?.username],
+				askerIds: [
+					askerMatrixUserId,
+					isRegisteredAskerSession
+						? userData?.userName
+						: contact?.username
+				],
 				consultant: activeSession.consultant,
+				consultantDisplayName:
+					(isAnonymousAsker
+						? headerContactName
+						: assignedConsultantLabel) ?? undefined,
 				consultantMatrixUserId:
 					activeSession.item?.consultantMatrixUserId,
 				self: {
@@ -777,11 +1002,15 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 		[
 			activeSession.isGroup,
 			activeSession.consultant,
+			assignedConsultantLabel,
+			headerContactName,
+			isAnonymousAsker,
 			activeSession.item?.consultantMatrixUserId,
 			supervisionMarker,
 			supervisors,
 			askerMatrixUserId,
 			contact?.username,
+			isRegisteredAskerSession,
 			userData,
 			matrixClientService
 		]
@@ -828,22 +1057,27 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 	// Without Matrix members (enquiry, offline) the header still shows the
 	// contact: the asker as animal, a counsellor as their chosen avatar when
 	// they picked one (#1047), otherwise the same animal as before.
+	const avatarContact =
+		isRegisteredAskerSession || isAnonymousAsker
+			? activeSession.consultant
+			: contact;
 	const headerParticipants: StackParticipant[] =
 		visibleRoomParticipants.length > 0
 			? visibleRoomParticipants
-			: contact
+			: avatarContact
 				? [
 						{
 							userId:
 								(isAskerUser
 									? activeSession.item?.consultantMatrixUserId
 									: askerMatrixUserId) ||
-								contact.username ||
+								avatarContact.username ||
 								'unknown',
-							username: contact.username || 'User',
+							username: avatarContact.username || 'User',
 							displayName:
 								headerAvatarDisplayName || headerFallbackLabel,
 							isAsker: !isAskerUser,
+							isCounsellor: isAskerUser,
 							// For an advice seeker the contact IS the counsellor,
 							// so their chosen avatar belongs on the header too.
 							avatarKind: isAskerUser
@@ -877,6 +1111,15 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 		setIsEndChatOverlayActive(true);
 	};
 
+	/* The guest gets the same hard choice whoever ended the chat (3 Dec
+	   2026): the conversation view shows `LiveChatEndedDialog` instead of a
+	   "Schließen" overlay that sent them away. */
+	const handOverToGuestEndedDialog = (sessionId: number) => {
+		setIsEndChatOverlayActive(false);
+		setEndChatOverlayItem(null);
+		markGuestLiveChatEnded(sessionId);
+	};
+
 	const handleEndChatOverlayAction = (buttonFunction: string) => {
 		if (buttonFunction === OVERLAY_FUNCTIONS.CLOSE) {
 			setIsEndChatOverlayActive(false);
@@ -892,6 +1135,9 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 			} else {
 				window.location.href = appConfig.urls.toEntry;
 			}
+			// Navigate first so the tour can take the learner to the profile
+			// without the chat's own redirect overwriting that route.
+			emitTourEvent(LIVE_CHAT_END_DIALOG_LEFT);
 			return;
 		}
 
@@ -908,104 +1154,33 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 			return;
 		}
 
-		setIsFinishingChat(true);
+		const sessionId = activeSession.item.id;
+		setFinishingChatSessionId(sessionId);
 		void (async () => {
-			const sessionId = activeSession.item.id;
 			try {
-				await apiFinishAnonymousConversation(sessionId);
-				setIsChatFinished(true);
+				/* Already ended by the guest (409) counts as done in
+				   `finishLiveChat`; every other failure shows the error. */
+				await finishLiveChat(sessionId);
+				markLiveChatEnded(sessionId);
+				setFinishedChatSessionId(sessionId);
+				if (!showConsultantEndAnonymousChatButton) {
+					handOverToGuestEndedDialog(sessionId);
+					return;
+				}
 				setEndChatOverlayItem(
-					showConsultantEndAnonymousChatButton
-						? finishAnonymousChatConsultantSuccessOverlayItem
-						: finishAnonymousChatSuccessOverlayItem
+					finishAnonymousChatConsultantSuccessOverlayItem
 				);
 				if (isConsultantUser) {
 					removeSessionFromSidebar(sessionId);
 				}
-			} catch (error: unknown) {
-				if (
-					error instanceof Error &&
-					error.message === FETCH_ERRORS.CONFLICT
-				) {
-					setIsChatFinished(true);
-					setEndChatOverlayItem(
-						showConsultantEndAnonymousChatButton
-							? finishAnonymousChatConsultantSuccessOverlayItem
-							: finishAnonymousChatSuccessOverlayItem
-					);
-					if (isConsultantUser) {
-						removeSessionFromSidebar(sessionId);
-					}
-					return;
-				}
+			} catch {
 				setEndChatOverlayItem(finishAnonymousChatErrorOverlayItem);
 			} finally {
-				setIsFinishingChat(false);
+				setFinishingChatSessionId((current) =>
+					current === sessionId ? null : current
+				);
 			}
 		})();
-	};
-
-	const handleDeleteAnonymousAccount = async () => {
-		if (isAccountDeleted || isDeletingAccount) {
-			return;
-		}
-
-		if (
-			!window.confirm(
-				translate('sessionHeader.anonymous.deleteAccount.confirm')
-			)
-		) {
-			return;
-		}
-
-		setIsDeletingAccount(true);
-		try {
-			const deletedSessionId = activeSession.item.id;
-			await apiDeleteSessionAndUser(deletedSessionId);
-			setIsAccountDeleted(true);
-			removeSessionFromSidebar(deletedSessionId);
-			addNotification({
-				notificationType: NOTIFICATION_TYPE_SUCCESS,
-				title: translate(
-					'sessionHeader.anonymous.deleteAccount.success.title'
-				),
-				text: `${translate(
-					'sessionHeader.anonymous.deleteAccount.success.text'
-				)} (${contact?.username || 'Anonymous'} | Session ${activeSession.item.id})`,
-				closeable: true,
-				timeout: 5000
-			});
-			addEventNotification({
-				type: NOTIFICATION_TYPE_SUCCESS,
-				eventType: 'anonymous.account.deleted',
-				title: translate(
-					'sessionHeader.anonymous.deleteAccount.success.title'
-				),
-				text: `${translate(
-					'sessionHeader.anonymous.deleteAccount.success.text'
-				)} (${contact?.username || 'Anonymous'} | Session ${activeSession.item.id})`,
-				actionPath: listPath + getSessionListTab(),
-				actionLabel: translate('notifications.center.open'),
-				sourceSessionId: activeSession.item.id,
-				category: 'system'
-			});
-			setTimeout(() => {
-				navigate(listPath + getSessionListTab());
-			}, 2000);
-		} catch (error) {
-			setIsDeletingAccount(false);
-			addNotification({
-				notificationType: NOTIFICATION_TYPE_ERROR,
-				title: translate(
-					'sessionHeader.anonymous.deleteAccount.error.title'
-				),
-				text: translate(
-					'sessionHeader.anonymous.deleteAccount.error.text'
-				),
-				closeable: true,
-				timeout: 5000
-			});
-		}
 	};
 
 	const handleWindowClick = (event) => {
@@ -1042,6 +1217,8 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 				isJoinGroupChatView={props.isJoinGroupChatView}
 				bannedUsers={props.bannedUsers}
 				hideTopic={props.hideGroupTopic}
+				hideBackButton={props.hideBackButton}
+				threadPennants={props.threadPennants}
 			/>
 		);
 	}
@@ -1050,10 +1227,24 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 		activeSession?.agency,
 		translate
 	);
+	const contactSheet =
+		isAskerUser &&
+		!isConsultantUser &&
+		activeSession.isSession &&
+		!isChatFinished &&
+		[STATUS_ENQUIRY, STATUS_ACTIVE].includes(activeSession.item.status) &&
+		activeSession.item.agencyId > 0
+			? { sessionId: activeSession.item.id, email: userData.email }
+			: undefined;
+	const showAskerProfile = isAskerInfoAvailable();
+	const hasConsultantTitle = hasUserAuthority(
+		AUTHORITIES.CONSULTANT_DEFAULT,
+		userData
+	);
 
 	return (
 		<div
-			className="sessionInfo"
+			className="sessionInfo sessionInfo--conversation"
 			ref={paneRef}
 			data-density={density.compact ? 'compact' : 'roomy'}
 		>
@@ -1063,16 +1254,23 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 						to={listPath + getSessionListTab()}
 						onClick={handleBackButton}
 						className="sessionInfo__backButton"
+						aria-label={translate('app.back')}
 					>
 						<BackIcon />
 					</Link>
 				)}
 				<div
+					ref={usernameRef}
 					className={clsx('sessionInfo__username', {
-						'sessionInfo__username--deactivate':
-							!isAskerInfoAvailable()
+						'sessionInfo__username--deactivate': !showAskerProfile
 					})}
 				>
+					{(hasUserAuthority(AUTHORITIES.ASKER_DEFAULT, userData) ||
+						(hasConsultantTitle && !showAskerProfile)) && (
+						<FittedHeaderTitle subtitle={headerRoleLabel}>
+							{headerTitle}
+						</FittedHeaderTitle>
+					)}
 					{(() => {
 						/* The Figma pill always carries the conversation
 						   type. When supervision management is available,
@@ -1094,10 +1292,24 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 								!activeSession.isGroup &&
 								!activeSession.isEnquiry,
 							isSupervisor,
-							isMobile: untilL
+							isSettled: areConversationFeaturesSettled
 						});
 						const canOpenSupervisorModal =
 							supervisorAddState.mode === 'interactive';
+						/* Practice conversations get the same "+" menu: the
+						   handover tour teaches it and the fake backend keeps
+						   every write in memory. */
+						const isPracticeConversation =
+							isPracticeId(activeSession.item.id) ||
+							isPracticeRoomId(activeSession.item.matrixRoomId);
+						const canHandOverHere = !untilL && canHandOverCase;
+						/* With the handover the "+" opens a menu; it never waits
+						   for the supervision answer, the menu entry does. */
+						const teamTakeover = !isPracticeConversation
+							? props.teamTakeover
+							: undefined;
+						const plusOpensMenu =
+							canHandOverHere || Boolean(teamTakeover);
 						/* FE#1115: only an unaccepted enquiry sweeps; empty ones and waiting
 						   live chats keep their avatar stack. No empty slot is reserved. */
 						const isSearchingForConsultant =
@@ -1120,24 +1332,80 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 										!activeSession.isEnquiry
 									}
 									addLabel={translate(
-										supervisorAddState.labelKey
+										plusOpensMenu
+											? 'sessionHeader.supervisor.plusMenu.menuLabel'
+											: supervisorAddState.labelKey
 									)}
+									addPending={
+										!plusOpensMenu &&
+										supervisorAddState.mode === 'pending'
+									}
+									addExpanded={
+										plusOpensMenu ? plusMenuOpen : undefined
+									}
+									handoverAvailable={canHandOverHere}
 									onAddClick={
-										canOpenSupervisorModal
-											? () =>
-													setIsSupervisorModalOpen(
-														true
-													)
-											: undefined
+										plusOpensMenu
+											? (event) => {
+													if (plusMenuOpen) {
+														closePlusMenu();
+														return;
+													}
+													plusButtonRef.current =
+														event.currentTarget;
+													setPlusMenuOpen(true);
+												}
+											: canOpenSupervisorModal
+												? () =>
+														setIsSupervisorModalOpen(
+															true
+														)
+												: undefined
 									}
 								/>
+								{plusOpensMenu && plusMenuOpen && (
+									<HeaderPlusMenu
+										opener={plusButtonRef}
+										supervisionAvailable={
+											canOpenSupervisorModal
+										}
+										supervisionUnavailableLabel={
+											supervisorAddState.mode ===
+											'pending'
+												? undefined
+												: translate(
+														supervisorAddState.labelKey
+													)
+										}
+										onSupervision={() =>
+											setIsSupervisorModalOpen(true)
+										}
+										onHandover={
+											canHandOverHere
+												? caseHandover.handleOpen
+												: undefined
+										}
+										teamTakeover={teamTakeover}
+										onClose={closePlusMenu}
+									/>
+								)}
 								{!isSearchingForConsultant && (
 									<ParticipantAvatarStack
+										{...HEADER_STACK_PROPS}
 										participants={headerParticipants}
 										/* Phone (< 900 px): one avatar + a
 										   compact "+N" — the title keeps the
 										   width it shares with the stack. */
-										maxVisible={density.stackMaxVisible}
+										maxVisible={fittingStackFaces({
+											total: new Set(
+												headerParticipants.map(
+													(p) => p.userId
+												)
+											).size,
+											rowWidth: usernameBounds.width,
+											chromeWidth: TYPE_PILL_CHROME_WIDTH,
+											floor: density.stackMaxVisible
+										})}
 										className="sessionInfo__participants"
 										data-cy="session-header-participants"
 									/>
@@ -1145,22 +1413,33 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 							</div>
 						);
 					})()}
-					{hasUserAuthority(AUTHORITIES.ASKER_DEFAULT, userData) && (
-						<h3 title={headerTitle}>{headerTitle}</h3>
+					{/* Frank, 2 Dec 2026: name and role open the Ratsuchendenprofil,
+					    like the menu row. The visible name leads the accessible
+					    name (label in name); the tooltip says what a click does. */}
+					{hasConsultantTitle && showAskerProfile && (
+						<Link
+							to={userProfileLink}
+							className="sessionInfo__profileLink"
+							aria-label={[
+								headerTitle,
+								headerRoleLabel,
+								translate('sessionHeader.openAskerProfile')
+							]
+								.filter(Boolean)
+								.join(', ')}
+							title={translate('sessionHeader.openAskerProfile')}
+							data-cy="session-header-asker-profile"
+						>
+							<FittedHeaderTitle subtitle={headerRoleLabel}>
+								{headerTitle}
+							</FittedHeaderTitle>
+						</Link>
 					)}
-					{hasUserAuthority(
-						AUTHORITIES.CONSULTANT_DEFAULT,
-						userData
-					) ? (
-						isAskerInfoAvailable() ? (
-							<Link to={userProfileLink}>
-								<h3 title={headerTitle}>{headerTitle}</h3>
-							</Link>
-						) : (
-							<h3 title={headerTitle}>{headerTitle}</h3>
-						)
-					) : null}
 				</div>
+				{addonActionsShown && !density.compact && (
+					<AddonSessionActions />
+				)}
+				{/* FE#2494: the Team-Chat hangs as a pennant beside the topic. */}
 				{/* Anonymous end/delete actions live in SessionMenu on all breakpoints. */}
 				{/* Supervisor Management Button replaced by the "+" overlay on
 				    the avatar stack above. Keeping the render behind a hard
@@ -1207,45 +1486,29 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 							</span>
 						</button>
 					)}
+				<PersonalDisplayEntry placement="conversation" />
 				<SessionMenu
 					hasUserInitiatedStopOrLeaveRequest={
 						props.hasUserInitiatedStopOrLeaveRequest
 					}
 					callsInMenu={callsInMenu}
-					isAskerInfoAvailable={isAskerInfoAvailable()}
+					addonActionsInMenu={addonActionsShown && density.compact}
+					onOpenTeamChat={props.onOpenTeamChat}
+					teamChatUnreadCount={props.teamChatUnreadCount}
+					onSwitchTeamChatOn={props.onSwitchTeamChatOn}
+					onSwitchTeamChatOff={props.onSwitchTeamChatOff}
+					teamChatToggling={props.teamChatToggling}
+					onCreateAppointment={openCreateAppointment}
+					onSendNewLink={sendNewLink}
+					isAskerInfoAvailable={showAskerProfile}
+					contactSheet={contactSheet}
 					bannedUsers={props.bannedUsers}
 					isSupervisor={isSupervisor}
-					showMobileSupervisionAction={
-						untilL &&
-						isSupervisionEnabledForCurrentChat &&
-						hasUserAuthority(
-							AUTHORITIES.CONSULTANT_DEFAULT,
-							userData
-						) &&
-						!activeSession.isGroup &&
-						!isSupervisor &&
-						!activeSession.isEnquiry
-					}
-					onMobileSupervisionAction={() =>
-						setIsSupervisorModalOpen(true)
-					}
-					showMobileDeleteAnonymousAccountAction={
-						hasUserAuthority(
-							AUTHORITIES.CONSULTANT_DEFAULT,
-							userData
-						) &&
-						isAnonymousChat &&
-						!isSupervisor &&
-						!activeSession.isEnquiry
-					}
-					onMobileDeleteAnonymousAccountAction={
-						handleDeleteAnonymousAccount
-					}
-					mobileDeleteAnonymousAccountDisabled={
-						isAccountDeleted || isDeletingAccount
-					}
 					showMobileEndAnonymousChatAction={
 						showEndAnonymousChatButton ||
+						showConsultantEndAnonymousChatButton
+					}
+					endAnonymousChatAsCounsellor={
 						showConsultantEndAnonymousChatButton
 					}
 					onMobileEndAnonymousChatAction={
@@ -1257,10 +1520,11 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 				/>
 			</div>
 
-			{(hasUserAuthority(AUTHORITIES.ASKER_DEFAULT, userData) ||
-				hasUserAuthority(AUTHORITIES.CONSULTANT_DEFAULT, userData)) && (
+			{(showMetaDetails ||
+				showAppointmentSlot ||
+				props.threadPennants) && (
 				<div className="sessionInfo__metaInfo">
-					{agencyLine && (
+					{showMetaDetails && agencyLine && (
 						/*
 						 * The counselling centre with its postcode (#895). The
 						 * postcode is what the advice seeker chose their agency
@@ -1271,328 +1535,131 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 						 * line (not raw agency.name) so an empty API name with a
 						 * tenant i18n override still shows.
 						 */
-						<div className="sessionInfo__metaInfo__content">
+						<div
+							className="sessionInfo__metaInfo__content"
+							title={agencyLine}
+						>
 							{agencyLine}
 						</div>
 					)}
-					{topic?.name && <SessionTopic name={topic.name} />}
+					{showMetaDetails && topic?.name && (
+						<SessionTopic
+							name={topic.name}
+							shortName={topic.titles?.short}
+						/>
+					)}
+					{showMetaDetails && handoverOffer.indicator && (
+						<CaseHandoverOfferPennant
+							indicator={handoverOffer.indicator}
+							onOpen={() => {
+								// A declined offer is answered: the pennant goes,
+								// the dialog offers the case anew.
+								if (
+									handoverOffer.indicator?.kind === 'declined'
+								)
+									handoverOffer.dismiss();
+								caseHandover.handleOpen();
+							}}
+						/>
+					)}
+					{/* FE#2494: the team chat hangs beside the topic as a
+					    pennant; the name row keeps its width for the name. */}
+					{showMetaDetails &&
+						props.teamChatIndicator &&
+						hasUserAuthority(
+							AUTHORITIES.CONSULTANT_DEFAULT,
+							userData
+						) && (
+							<TeamChatPennant
+								active={props.teamChatIndicator.active}
+								onOpen={props.teamChatIndicator.onOpen}
+							/>
+						)}
+					{/* FE#2494: the appointments hang beside the topic. */}
+					{showAppointmentSlot && (
+						<ConversationAppointmentSlot
+							onCreateChange={handleCreateAppointmentChange}
+							supervisorId={appointmentSupervisorId}
+							canChange={
+								// Handover co-access may create too: the backend decides
+								// for a colleague who is not the assigned counsellor.
+								isConsultantUser &&
+								!isChatFinished &&
+								activeSession.item.status === STATUS_ACTIVE
+							}
+						/>
+					)}
+					{/* The threads go along the row after the other pennants. */}
+					{props.threadPennants && (
+						<ThreadPennants {...props.threadPennants} />
+					)}
 				</div>
 			)}
-			{isAskerUser &&
-				!isConsultantUser &&
-				activeSession.isSession &&
-				!isChatFinished &&
-				[STATUS_ENQUIRY, STATUS_ACTIVE].includes(
-					activeSession.item.status
-				) &&
-				activeSession.item.agencyId && (
-					<ContactSheetRequest
-						key={activeSession.item.id}
-						sessionId={activeSession.item.id}
-						email={userData.email}
-					/>
-				)}
+			{activeSession.isSession && isConsultantUser && (
+				<ConversationNewLinkAction
+					sessionId={activeSession.item.id}
+					/* Also archived: the expiry archives the appointment
+					   conversation, and a new link reopens it. The backend
+					   answers only for the invitation's own counsellor. */
+					enabled
+					onChange={handleSendNewLinkChange}
+				/>
+			)}
 
-			{/* Supervisor Management Modal - Rendered via Portal */}
+			<CaseHandoverOffer handover={caseHandover} presentation="dialog" />
+
+			{/* Supervision of this case: the shared "Personen verwalten"
+			    dialog; a bottom sheet on the phone. */}
 			{isSupervisionEnabledForCurrentChat &&
 				isSupervisorModalOpen &&
-				createPortal(
-					<SupervisorManagementDialog
+				supervisionPeopleSource && (
+					<ManagePeopleDialog
+						// A new case starts with a fresh picker.
+						key={activeSession.item.id}
+						open
 						onClose={() => setIsSupervisorModalOpen(false)}
-					>
-						<div>
-							<div
-								style={{
-									display: 'flex',
-									justifyContent: 'space-between',
-									alignItems: 'center',
-									marginBottom: '20px'
-								}}
-							>
-								<h2
-									id={SUPERVISOR_DIALOG_TITLE_ID}
-									style={{ margin: 0 }}
-								>
-									{translate(
-										'sessionHeader.supervisor.modal.title'
-									)}
-								</h2>
-								<button
-									aria-label={translate('app.close')}
-									onClick={() =>
-										setIsSupervisorModalOpen(false)
+						source={supervisionPeopleSource}
+						bottomSheet={untilM}
+						onHandover={
+							canHandOverCase &&
+							!isPracticeId(activeSession.item.id) &&
+							!isPracticeRoomId(activeSession.item.matrixRoomId)
+								? () => {
+										setIsSupervisorModalOpen(false);
+										caseHandover.handleOpen();
 									}
-									style={{
-										background: 'none',
-										border: 'none',
-										fontSize: '24px',
-										cursor: 'pointer',
-										color: '#666'
-									}}
-								>
-									×
-								</button>
-							</div>
-
-							{/* Current Supervisors */}
-							<div style={{ marginBottom: '24px' }}>
-								<h3
-									style={{
-										marginBottom: '12px',
-										fontSize: '16px',
-										fontWeight: '600'
-									}}
-								>
-									{translate(
-										'sessionHeader.supervisor.modal.current'
-									)}
-								</h3>
-								<div
-									style={{
-										marginBottom: '8px',
-										fontSize: '12px',
-										color: '#666'
-									}}
-								>
-									{translate(
-										'sessionHeader.supervisor.modal.note'
-									)}
-								</div>
-								{isLoadingSupervisors ? (
-									<div>
-										{translate(
-											'sessionHeader.supervisor.modal.loading'
-										)}
-									</div>
-								) : supervisors.length === 0 ? (
-									<div style={{ color: '#666' }}>
-										{translate(
-											'sessionHeader.supervisor.modal.noSupervisors'
-										)}
-									</div>
-								) : (
-									<div
-										style={{
-											display: 'flex',
-											flexDirection: 'column',
-											gap: '20px',
-											width: '100%'
-										}}
-									>
-										{supervisors.map((supervisor) => (
-											<div
-												key={supervisor.id}
-												style={{
-													display: 'flex',
-													justifyContent:
-														'space-between',
-													alignItems: 'center',
-													padding: '12px',
-													border: '1px solid #ddd',
-													borderRadius: '4px',
-													marginBottom: '8px',
-													backgroundColor: '#fff'
-												}}
-											>
-												<div style={{ flex: 1 }}>
-													<div
-														style={{
-															fontWeight: '500',
-															fontSize: '14px',
-															color: '#3F373F'
-														}}
-													>
-														{getSupervisorName(
-															supervisor
-														)}
-													</div>
-													<div
-														style={{
-															fontSize: '12px',
-															color: '#666',
-															marginTop: '4px'
-														}}
-													>
-														{translate(
-															'sessionHeader.supervisor.modal.added'
-														)}
-														:{' '}
-														{new Date(
-															supervisor.addedDate
-														).toLocaleDateString()}
-													</div>
-													{supervisor.notes && (
-														<div
-															style={{
-																fontSize:
-																	'12px',
-																color: '#666',
-																marginTop:
-																	'8px',
-																fontStyle:
-																	'normal'
-															}}
-														>
-															<strong>
-																{translate(
-																	'sessionHeader.supervisor.modal.reason'
-																)}
-																:
-															</strong>{' '}
-															{supervisor.notes}
-														</div>
-													)}
-												</div>
-												<button
-													onClick={() =>
-														handleRemoveSupervisor(
-															supervisor.id
-														)
-													}
-													style={{
-														padding: '6px 12px',
-														borderRadius: '4px',
-														border: '1px solid #c62828',
-														backgroundColor:
-															'transparent',
-														color: '#c62828',
-														cursor: 'pointer',
-														fontSize: '12px',
-														fontWeight: '500'
-													}}
-													title={translate(
-														'sessionHeader.supervisor.modal.remove'
-													)}
-												>
-													{translate(
-														'sessionHeader.supervisor.modal.remove'
-													)}
-												</button>
-											</div>
-										))}
-									</div>
-								)}
-							</div>
-
-							{/* Add Supervisor */}
-							<div>
-								<h3
-									style={{
-										marginBottom: '12px',
-										fontSize: '16px',
-										fontWeight: '600'
-									}}
-								>
-									{translate(
-										'sessionHeader.supervisor.modal.add'
-									)}
-								</h3>
-								<SupervisorConsultantPicker
-									state={supervisorDirectoryState}
-									consultants={availableConsultants}
-									selectedConsultantId={selectedConsultantId}
-									onChange={setSelectedConsultantId}
-									labels={{
-										loading: translate(
-											'sessionHeader.supervisor.modal.loadingConsultants'
-										),
-										error: translate(
-											'sessionHeader.supervisor.error.loadConsultants.text'
-										),
-										empty: translate(
-											'sessionHeader.supervisor.modal.noConsultants'
-										),
-										select: translate(
-											'sessionHeader.supervisor.modal.selectConsultant'
-										)
-									}}
-								/>
-								{supervisorDirectoryState === 'ready' &&
-									availableConsultants.length > 0 && (
-										<div>
-											<div style={{ width: '100%' }}>
-												<span
-													style={{ display: 'none' }}
-												>
-													{translate(
-														'sessionHeader.supervisor.modal.reasonLabel'
-													)}
-												</span>
-												<OrisoTextarea
-													fullWidth
-													minRows={5}
-													value={supervisionReason}
-													onChange={(e) => {
-														setSupervisionReason(
-															e.target.value
-														);
-														if (
-															supervisionReasonError &&
-															e.target.value.trim()
-														) {
-															setSupervisionReasonError(
-																false
-															);
-														}
-													}}
-													label={translate(
-														'sessionHeader.supervisor.modal.reasonLabel'
-													)}
-													placeholder={translate(
-														'sessionHeader.supervisor.modal.reasonPlaceholder'
-													)}
-													error={
-														supervisionReasonError
-													}
-													sx={{ mt: 0 }}
-												/>
-												{supervisionReasonError && (
-													<div
-														style={{
-															marginTop: '6px',
-															color: '#c62828',
-															fontSize: '12px'
-														}}
-													>
-														{translate(
-															'sessionHeader.supervisor.modal.reasonError'
-														)}
-													</div>
-												)}
-											</div>
-											<div
-												style={{
-													marginTop: '12px',
-													display: 'flex',
-													justifyContent: 'center'
-												}}
-											>
-												<Button
-													item={addSupervisorButton}
-													buttonHandle={
-														handleAddSupervisor
-													}
-													disabled={
-														!selectedConsultant ||
-														!supervisionReason.trim() ||
-														isAddingSupervisor
-													}
-												/>
-											</div>
-										</div>
-									)}
-							</div>
-						</div>
-					</SupervisorManagementDialog>,
-					document.body
+								: undefined
+						}
+					/>
 				)}
 
 			{isEndChatOverlayActive && endChatOverlayItem && (
 				<Overlay
-					item={endChatOverlayItem}
+					item={
+						endChatOverlayItem ===
+						finishAnonymousChatSecurityOverlayItem
+							? guestEndChatOverlayItem
+							: endChatOverlayItem
+					}
 					handleOverlay={handleEndChatOverlayAction}
+					onPracticeStepSkip={
+						!isFinishingChat &&
+						(endChatOverlayItem ===
+							finishAnonymousChatConsultantSecurityOverlayItem ||
+							endChatOverlayItem ===
+								finishAnonymousChatSecurityOverlayItem) &&
+						isPracticeSession
+							? () =>
+									handleEndChatOverlayAction(
+										OVERLAY_FUNCTIONS.CLOSE
+									)
+							: undefined
+					}
 					handleOverlayClose={() => {
 						if (!isFinishingChat) {
+							if (isChatFinished) {
+								emitTourEvent(LIVE_CHAT_END_DIALOG_LEFT);
+							}
 							setIsEndChatOverlayActive(false);
 							setEndChatOverlayItem(null);
 						}

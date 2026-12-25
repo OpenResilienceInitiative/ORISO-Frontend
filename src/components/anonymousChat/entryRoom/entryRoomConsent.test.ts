@@ -48,6 +48,36 @@ describe('resolveEntryRoomConsent', () => {
 		).toBe(42);
 	});
 
+	it('shows the platform sentence, not the risk warning, when a policy is inherited (#2783)', () => {
+		// Gesprächskreis at agency 52: no consent sentence of its own, but the
+		// Träger's privacy policy governs it. "No policy, own risk" was false.
+		const consent = resolve({
+			department: {
+				status: 'ok',
+				sentence: null,
+				versionId: null,
+				hasPolicy: true
+			}
+		});
+
+		expect(consent.html).toBe(PLATFORM);
+		expect(consent.versionId).toBeNull();
+		expect(consent.readable).toBe(true);
+	});
+
+	it('still warns when no policy governs the department at all (#2783)', () => {
+		expect(
+			resolve({
+				department: {
+					status: 'ok',
+					sentence: null,
+					versionId: null,
+					hasPolicy: false
+				}
+			}).html
+		).toBe(MISSING_POLICY);
+	});
+
 	it('shows the non-blocking risk warning when the department has no wording of its own', () => {
 		const consent = resolve({
 			department: { status: 'ok', sentence: null, versionId: null }
@@ -123,5 +153,31 @@ describe('resolveEntryRoomConsent', () => {
 		});
 
 		expect(consent.html).toContain(LINKS);
+	});
+
+	it('fills the topic and agency the public endpoint left raw', () => {
+		const consent = resolve({
+			department: {
+				status: 'ok',
+				sentence:
+					'Ich stimme {{legal_links}} zu.{{Thema}} {{Beratungsstelle}}',
+				versionId: 7
+			},
+			context: { agencyName: 'Lichteberg', topicName: 'Schulden' }
+		});
+
+		expect(consent.html).toBe(`Ich stimme ${LINKS} zu.Schulden Lichteberg`);
+	});
+
+	it('never shows a token it cannot fill', () => {
+		const consent = resolve({
+			department: {
+				status: 'ok',
+				sentence: 'Ich stimme {{legal_links}} zu. {{Thema}}',
+				versionId: 7
+			}
+		});
+
+		expect(consent.html).not.toMatch(/\{\{|\}\}/);
 	});
 });

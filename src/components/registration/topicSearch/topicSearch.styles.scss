@@ -1,0 +1,9 @@
+/* The listbox selector keeps option spacing above the MUI default. */
+.MuiAutocomplete-listbox
+	.MuiAutocomplete-option.registrationTopicSearch__option {
+	padding-block: 8px;
+}
+
+.MuiAutocomplete-popper .topicSearchField__paper {
+	box-shadow: $menu-elevation;
+}

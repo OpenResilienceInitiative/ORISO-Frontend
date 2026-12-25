@@ -15,6 +15,8 @@ const ICONS: Record<CallDeviceKind, React.ReactNode> = {
 	speaker: <VolumeUpRoundedIcon />
 };
 
+const deviceLabelSize = '0.875rem';
+
 export interface DevicePickerProps {
 	kind: CallDeviceKind;
 	/** Already translated, e.g. "Mikrofon". */
@@ -22,6 +24,10 @@ export interface DevicePickerProps {
 	devices: CallDevice[];
 	selectedId?: string;
 	onSelect: (id: string) => void;
+	/** Replaces the kind's icon, e.g. a crossed camera while it is off. */
+	icon?: React.ReactNode;
+	/** The open kind of `DeviceSwitcher`: tonal, framed in the brand colour. */
+	open?: boolean;
 }
 
 /**
@@ -35,7 +41,9 @@ export const DevicePicker = ({
 	kindLabel,
 	devices,
 	selectedId,
-	onSelect
+	onSelect,
+	icon,
+	open = false
 }: DevicePickerProps) => {
 	const menuId = useId();
 	const [anchor, setAnchor] = useState<HTMLElement | null>(null);
@@ -55,37 +63,43 @@ export const DevicePicker = ({
 				sx={{
 					'minWidth': 0,
 					'flex': '1 1 0',
-					'height': 44,
+					'minHeight': 44,
+					'py': 0.5,
 					'px': 1.5,
 					'gap': 1,
 					'justifyContent': 'flex-start',
 					'borderRadius': '22px',
-					'border': `1px solid ${registrationMd3.outline}`,
+					'border': `1px solid ${
+						open ? registrationMd3.primary : registrationMd3.outline
+					}`,
+					'backgroundColor': open
+						? `color-mix(in srgb, ${registrationMd3.primary} 8%, transparent)`
+						: undefined,
 					'color': registrationMd3.onSurface,
 					'&.Mui-disabled': { color: registrationMd3.onSurface },
 					'&:focus-visible': {
-						outline: `3px solid ${registrationMd3.focusLayer}`,
+						outline: `3px solid ${registrationMd3.outline}`,
 						outlineOffset: 2
 					},
 					'& > svg:first-of-type': {
 						fontSize: 20,
-						color: registrationMd3.primary,
+						color: registrationMd3.primaryText,
 						flexShrink: 0
 					}
 				}}
 			>
-				{ICONS[kind]}
+				{icon ?? ICONS[kind]}
 				<Typography
 					component="span"
 					sx={{
-						fontSize: 14,
+						fontSize: deviceLabelSize,
+						lineHeight: 1.429,
 						minWidth: 0,
-						overflow: 'hidden',
-						textOverflow: 'ellipsis',
-						whiteSpace: 'nowrap'
+						overflowWrap: 'anywhere',
+						textAlign: 'start'
 					}}
 				>
-					{selected?.label ?? '–'}
+					{selected?.label ?? (open ? kindLabel : '–')}
 				</Typography>
 				{choosable && (
 					<Box
@@ -101,6 +115,9 @@ export const DevicePicker = ({
 				anchorEl={anchor}
 				open={Boolean(anchor)}
 				onClose={() => setAnchor(null)}
+				PaperProps={{
+					sx: { backgroundColor: registrationMd3.surfaceContainerLow }
+				}}
 			>
 				{devices.map((device) => (
 					<MenuItem
@@ -110,11 +127,31 @@ export const DevicePicker = ({
 							onSelect(device.id);
 							setAnchor(null);
 						}}
-						sx={{ gap: 1, fontSize: 14 }}
+						sx={{
+							'gap': 1,
+							'fontSize': deviceLabelSize,
+							'lineHeight': 1.429,
+							'color': registrationMd3.onSurface,
+							'overflowWrap': 'anywhere',
+							'&:hover, &.Mui-focusVisible': {
+								backgroundColor:
+									registrationMd3.surfaceContainerHigh,
+								color: registrationMd3.onSurface
+							},
+							'&.Mui-focusVisible': {
+								outlineColor: registrationMd3.onSurface
+							},
+							'&:active, &.Mui-selected, &.Mui-selected:hover, &.Mui-selected.Mui-focusVisible':
+								{
+									backgroundColor: registrationMd3.primary,
+									color: registrationMd3.onPrimary,
+									outlineColor: registrationMd3.onPrimary
+								}
+						}}
 					>
 						<Box
 							component="span"
-							sx={{ width: 20, display: 'flex' }}
+							sx={{ width: 20, display: 'flex', flexShrink: 0 }}
 						>
 							{device.id === selected?.id && (
 								<CheckRoundedIcon sx={{ fontSize: 18 }} />

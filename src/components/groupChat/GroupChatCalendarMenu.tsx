@@ -24,16 +24,25 @@ import icsIcon from '../../resources/img/icons/download.svg';
 import { useTranslation } from 'react-i18next';
 import {
 	buildNeutralGroupChatCalendar,
-	downloadNeutralGroupChatIcs
+	downloadNeutralGroupChatIcs,
+	openNeutralIcs,
+	type GroupChatSeries
 } from './groupChatCalendar';
 
 interface GroupChatCalendarMenuProps {
 	start: Date;
 	durationMinutes: number;
 	eventId: string | number;
+	/** The dates left of the series from `start` on, instead of this one. */
+	series?: GroupChatSeries;
 }
 
 interface GroupChatCalendarPopoverProps extends GroupChatCalendarMenuProps {
+	/**
+	 * #2733: a 1:1 appointment is for the person's own calendar, not for a
+	 * website: its own hint, and the download named for Apple's calendar.
+	 */
+	variant?: 'group' | 'appointment';
 	anchorEl: HTMLElement | null;
 	onClose: () => void;
 	triggerId?: string;
@@ -44,6 +53,8 @@ export const GroupChatCalendarPopover = ({
 	start,
 	durationMinutes,
 	eventId,
+	series,
+	variant = 'group',
 	anchorEl: anchor,
 	onClose: closeMenu,
 	triggerId,
@@ -103,9 +114,10 @@ export const GroupChatCalendarPopover = ({
 				durationMinutes,
 				title,
 				defaultTitle,
-				eventId
+				eventId,
+				series
 			}),
-		[defaultTitle, durationMinutes, eventId, start, title]
+		[defaultTitle, durationMinutes, eventId, series, start, title]
 	);
 
 	return (
@@ -156,16 +168,30 @@ export const GroupChatCalendarPopover = ({
 				</Box>
 				<ChatMenuDropdownItem
 					icon={<img src={icsIcon} alt="" width={20} height={20} />}
-					title={translate('groupChat.calendar.download')}
+					title={translate(
+						variant === 'appointment'
+							? 'groupChat.calendar.downloadApple'
+							: 'groupChat.calendar.download'
+					)}
 					onClick={() => {
-						downloadNeutralGroupChatIcs(calendar.ics);
+						if (variant === 'appointment') {
+							openNeutralIcs(calendar.ics);
+						} else {
+							downloadNeutralGroupChatIcs(calendar.ics);
+						}
 						closeMenu();
 					}}
 				/>
 				<ChatMenuDropdownDivider />
 				<Box sx={{ px: 1, pb: 1 }}>
 					<Typography variant="body2" color="text.secondary">
-						{translate('groupChat.calendar.shareHint')}
+						{translate(
+							variant === 'appointment'
+								? 'groupChat.calendar.privateHint'
+								: series
+									? 'groupChat.calendar.shareHintSeries'
+									: 'groupChat.calendar.shareHint'
+						)}
 					</Typography>
 				</Box>
 				{(
@@ -183,44 +209,71 @@ export const GroupChatCalendarPopover = ({
 							'copyOutlook'
 						]
 					] as const
-				).map(([provider, icon, url, copyLabel]) => (
-					<Box
-						key={provider}
-						sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}
-					>
-						<ChatMenuDropdownItem
-							as="a"
-							href={url}
-							target="_blank"
-							rel="noreferrer"
-							onClick={closeMenu}
-							icon={
-								<img src={icon} alt="" width={20} height={20} />
-							}
-							title={translate(`groupChat.calendar.${provider}`)}
-						/>
-						<Tooltip
-							title={translate(`groupChat.calendar.${copyLabel}`)}
+				)
+					// A series has no Outlook web link (see the builder).
+					.flatMap(([provider, icon, url, copyLabel]) =>
+						url ? [[provider, icon, url, copyLabel] as const] : []
+					)
+					.map(([provider, icon, url, copyLabel]) => (
+						<Box
+							key={provider}
+							sx={{
+								'display': 'flex',
+								'alignItems': 'center',
+								'gap': 0.5,
+								/* The shared menu row is full width and never
+								   shrinks; beside the copy button it must, or
+								   the copy button is pushed out of the menu
+								   (Frank, 2026-11-12: icons cut off). */
+								'& > .chatMenuDropdown__item': {
+									flex: '1 1 auto',
+									minWidth: 0,
+									width: 'auto'
+								}
+							}}
 						>
-							<span>
-								<IconButton
-									aria-label={translate(
-										`groupChat.calendar.${copyLabel}`
-									)}
-									disabled={copyState === 'pending'}
-									onClick={() => void copyLink(url)}
-									sx={{
-										'width': 44,
-										'height': 44,
-										'& svg': { width: 20, height: 20 }
-									}}
-								>
-									<CopyIcon />
-								</IconButton>
-							</span>
-						</Tooltip>
-					</Box>
-				))}
+							<ChatMenuDropdownItem
+								as="a"
+								href={url}
+								target="_blank"
+								rel="noreferrer"
+								onClick={closeMenu}
+								icon={
+									<img
+										src={icon}
+										alt=""
+										width={20}
+										height={20}
+									/>
+								}
+								title={translate(
+									`groupChat.calendar.${provider}`
+								)}
+							/>
+							<Tooltip
+								title={translate(
+									`groupChat.calendar.${copyLabel}`
+								)}
+							>
+								<span>
+									<IconButton
+										aria-label={translate(
+											`groupChat.calendar.${copyLabel}`
+										)}
+										disabled={copyState === 'pending'}
+										onClick={() => void copyLink(url)}
+										sx={{
+											'width': 44,
+											'height': 44,
+											'& svg': { width: 20, height: 20 }
+										}}
+									>
+										<CopyIcon />
+									</IconButton>
+								</span>
+							</Tooltip>
+						</Box>
+					))}
 				{(copyState === 'success' || copyState === 'error') && (
 					<Box sx={{ px: 1, py: 1 }}>
 						<Alert

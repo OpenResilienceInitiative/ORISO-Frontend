@@ -31,7 +31,11 @@ export const useDockedComposerOffset = (
 			);
 		const measure = () => {
 			const parts = composerParts();
+			// No composer (read-only or archived chat, or it went away): the
+			// FAB docks to the pane's bottom-right corner instead of keeping
+			// the fallback height mid-pane (Frank 2026-11-30, *10).
 			if (parts.length === 0) {
+				setOffset(FAB_GAP);
 				return;
 			}
 			const containerBottom = container.getBoundingClientRect().bottom;

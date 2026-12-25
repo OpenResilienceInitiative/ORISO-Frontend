@@ -4,7 +4,10 @@ import { TenantDataInterface } from '../globalState/interfaces';
 import { normalizePreferredLanguage } from '../utils/normalizePreferredLanguage';
 import { FETCH_ERRORS, FETCH_METHODS, fetchData } from './fetchData';
 import { COOKIE_KEY } from '../globalState';
+import { withBotCheck } from './withBotCheck';
 import { apiGetIsUsernameAvailable } from './apiGetIsUsernameAvailable';
+import { isRegistrationRef } from '../addons/registrationAddon';
+import { markRegistrationSignIn } from '../services/twoFactorRecommendationState';
 
 /**
  * Registration creates the chat room and invites every counsellor of the
@@ -29,13 +32,25 @@ export const autoLoginWithDeadline = (
 	props: Parameters<typeof autoLogin>[0]
 ): Promise<any> =>
 	new Promise((resolve, reject) => {
-		const timer = setTimeout(
-			() => reject(new Error(AUTO_LOGIN_TIMEOUT_ERROR)),
-			AUTO_LOGIN_TIMEOUT_MS
-		);
-		autoLogin(props).then(
+		let timedOut = false;
+		const timer = setTimeout(() => {
+			timedOut = true;
+			reject(new Error(AUTO_LOGIN_TIMEOUT_ERROR));
+		}, AUTO_LOGIN_TIMEOUT_MS);
+		autoLogin({
+			...props,
+			isCurrentAttempt: () =>
+				!timedOut && (props.isCurrentAttempt?.() ?? true)
+		}).then(
 			(value) => {
 				clearTimeout(timer);
+				if (timedOut) return;
+				if (value === false || !(props.isCurrentAttempt?.() ?? true)) {
+					reject(new Error('Sign-in cancelled'));
+					return;
+				}
+				// ADR-047: no 2FA recommendation in the sign-in of a new account.
+				markRegistrationSignIn();
 				resolve(value);
 			},
 			(error) => {
@@ -49,16 +64,20 @@ export const autoLoginWithDeadline = (
  * After a timeout only the server knows whether the account exists. A taken
  * User-ID means it does, and the person must be sent to the login, never back
  * to the form. Any doubt (other error, failed check) keeps today's behaviour.
+ *
+ * The gateway can give up before we do: on Dev it answered 504 after 60 s
+ * while the server went on and created the account (13 Oct 2026), and the
+ * form came back with "This User-ID is already taken". That is a timeout too.
  */
+const isTimeout = (error: unknown): boolean =>
+	(error instanceof Error && error.message === FETCH_ERRORS.TIMEOUT) ||
+	(error as { status?: unknown } | null)?.status === 504;
+
 export const accountExistsAfterTimeout = async (
 	error: unknown,
 	username: string | undefined
 ): Promise<boolean> => {
-	if (
-		!(error instanceof Error) ||
-		error.message !== FETCH_ERRORS.TIMEOUT ||
-		!username
-	) {
+	if (!isTimeout(error) || !username) {
 		return false;
 	}
 	try {
@@ -71,6 +90,7 @@ export const accountExistsAfterTimeout = async (
 type RegistrationPayload = {
 	agencyId?: string;
 	username?: string;
+	displayName?: string;
 	password?: string;
 } & Record<string, unknown>;
 
@@ -90,8 +110,17 @@ export const apiPostRegistration = (
 	onAccountCreated?: () => void
 ): Promise<any> => {
 	removeAllCookies([COOKIE_KEY]);
+	const { displayName, registrationRef, ...registrationData } = data;
+	const trimmedDisplayName =
+		typeof displayName === 'string' ? displayName.trim() : '';
 	const requestData: RegistrationPayload = {
-		...data,
+		...registrationData,
+		...(trimmedDisplayName &&
+		data.groupChatId == null &&
+		data.directLinkToken == null
+			? { displayName: trimmedDisplayName }
+			: {}),
+		...(isRegistrationRef(registrationRef) ? { registrationRef } : {}),
 		...(typeof data.password === 'string' && {
 			password: encodeURIComponent(data.password)
 		}),
@@ -102,18 +131,20 @@ export const apiPostRegistration = (
 		})
 	};
 
-	return fetchData({
-		url: url,
-		method: FETCH_METHODS.POST,
-		bodyData: JSON.stringify(requestData),
-		skipAuth: true,
-		timeout: REGISTRATION_TIMEOUT_MS,
-		...(useMultiTenancyWithSingleDomain &&
-			data.agencyId && {
-				headersData: { agencyId: data.agencyId }
-			}),
-		responseHandling: [FETCH_ERRORS.CATCH_ALL_WITH_RESPONSE]
-	}).then(() => {
+	return withBotCheck((altcha) =>
+		fetchData({
+			url: url,
+			method: FETCH_METHODS.POST,
+			bodyData: JSON.stringify({ ...requestData, altcha }),
+			skipAuth: true,
+			timeout: REGISTRATION_TIMEOUT_MS,
+			...(useMultiTenancyWithSingleDomain &&
+				data.agencyId && {
+					headersData: { agencyId: data.agencyId }
+				}),
+			responseHandling: [FETCH_ERRORS.CATCH_ALL_WITH_RESPONSE]
+		})
+	).then(() => {
 		onAccountCreated?.();
 		return autoLoginWithDeadline({
 			username: data.username || '',

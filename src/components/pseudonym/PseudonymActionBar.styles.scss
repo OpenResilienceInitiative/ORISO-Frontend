@@ -12,7 +12,7 @@
 	gap: 2px;
 	width: 100%;
 	padding: 12px 12px calc(12px + env(safe-area-inset-bottom, 0));
-	background: #ffffff;
+	background: var(--m3-surface-container-lowest, #ffffff);
 	box-sizing: border-box;
 }
 
@@ -44,7 +44,7 @@
 	flex: 0 0 auto;
 	border-radius: 20px;
 	background: var(--m3-secondary-container, #646d78);
-	color: #e7effc;
+	color: var(--m3-on-secondary-container, #e7effc);
 	padding: 0 28px 0 64px;
 	position: relative;
 

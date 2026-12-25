@@ -3,10 +3,46 @@ import { Box } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import { translateWithFallback } from '../../../utils/translationFallback';
 import { registrationMd3 } from '../../registration/registrationDesign/registrationDesign';
+import { M3Checkbox } from '../../M3Checkbox';
+import {
+	canPlayOrisoTones,
+	OrisoTone,
+	playOrisoTone,
+	stopOrisoTones,
+	unlockOrisoTones
+} from '../../../utils/sound/orisoTones';
 import BreathingCompanion, {
 	BREATHING_COPY,
-	BreathingCopy
+	BreathingCopy,
+	BreathingPhaseTones,
+	BreathingToggleProps
 } from './BreathingCompanion';
+
+/** ORISO's kit checkbox for the companion's options (its `toggle` slot). */
+export const BreathingKitToggle = (props: BreathingToggleProps) => (
+	<M3Checkbox tone="inherit" {...props} />
+);
+
+/** In, hold, out, rest. */
+const PHASE_TONES: readonly OrisoTone[] = [
+	'breatheIn',
+	'breatheHold',
+	'breatheOut',
+	'breatheRest'
+];
+
+/**
+ * The companion's phase tones are ORISO's shared tones (tones only, Frank,
+ * 9 Dec 2026): soft, a little quieter than an alert.
+ */
+export const orisoBreathingTones: BreathingPhaseTones = {
+	available: canPlayOrisoTones,
+	unlock: unlockOrisoTones,
+	play: (phase) => {
+		playOrisoTone(PHASE_TONES[phase], { volume: 0.8 });
+	},
+	stop: stopOrisoTones
+};
 
 export interface BreathingCompanionHostProps {
 	onClose: () => void;
@@ -92,6 +128,8 @@ export const BreathingCompanionHost = ({
 				onClose={onClose}
 				reducedMotion={reducedMotion}
 				copy={copy}
+				toggle={BreathingKitToggle}
+				phaseTones={orisoBreathingTones}
 			/>
 		</Box>
 	);

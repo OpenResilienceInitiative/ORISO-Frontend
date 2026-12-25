@@ -13,11 +13,35 @@ import {
 import { v4 as uuid } from 'uuid';
 import { t } from 'i18next';
 import { sendNotification } from '../../utils/notificationHelpers';
+import { osNotificationTitleTemplate } from '../../components/notificationsCenter/eventDescriptors/renderEventStrings';
 import { parseJwt } from '../../utils/parseJWT';
 import {
-	IncomingVideoCallProps,
-	NotificationTypeCall
-} from '../../components/incomingVideoCall/IncomingVideoCall';
+	isLiveChatMessageForCounsellor,
+	isLiveChatOpen,
+	liveChatMessageNoticeId,
+	NOTIFICATION_TYPE_LIVE_CHAT_MESSAGE,
+	NotificationTypeLiveChatMessage,
+	upsertLiveChatMessageNotice
+} from '../../components/notifications/LiveChatMessageNotice';
+import {
+	eventNoticeActor,
+	eventNoticeId,
+	eventNoticeKindFor,
+	isEventNoticeTargetOpen,
+	NOTIFICATION_TYPE_EVENT_NOTICE,
+	NotificationTypeEventNotice,
+	upsertEventNotice
+} from '../../components/notifications/EventNotice';
+import {
+	isEnquiryListOpen,
+	isNewEnquiryForCounsellor,
+	NEW_ENQUIRY_NOTICE_ID,
+	NOTIFICATION_TYPE_NEW_ENQUIRY,
+	NotificationTypeNewEnquiry,
+	upsertNewEnquiryNotice
+} from '../../components/notifications/NewEnquiryNotice';
+import { isNotificationSuppressed } from '../../utils/notificationSettings/model';
+import { resolveEventChannelContract } from '../../utils/notificationSettings/occasionChannelContract';
 import {
 	apiClearEventNotifications,
 	apiGetEventNotifications,
@@ -33,14 +57,24 @@ import {
 	getValueFromCookie
 } from '../../components/sessionCookie/accessSessionCookie';
 import { EventActionParams } from '../../components/notificationsCenter/eventDescriptors';
-import { parseEventActionParams } from '../../components/notificationsCenter/notificationActionTarget';
+import {
+	parseEventActionParams,
+	resolveNotificationActionPath
+} from '../../components/notificationsCenter/notificationActionTarget';
+import { toNonEmbeddedPath } from '../../components/notificationsCenter/timelineDrafts';
 import { messageEventEmitter } from '../../services/messageEventEmitter';
 import {
 	installAudioUnlock,
 	playNotificationSound
 } from '../../utils/notificationSettings/soundPlayback';
 import { notificationSettingsStore } from '../../utils/notificationSettings/store';
-import { getEventDescriptor } from '../../components/notificationsCenter/eventDescriptors';
+import {
+	ADDON_NOTIFICATION_EVENT_TYPE,
+	getEventDescriptor
+} from '../../components/notificationsCenter/eventDescriptors';
+import { refreshAddonRegistries } from '../../addons/addonRegistry';
+import { isQuietRepeatKnock } from '../../components/call/knockNotice/waitingGuests';
+import { signedInAccount } from '../../components/call/knockFallback/knockFallback';
 import { displayFilterStore } from '../../utils/displayFilter/store';
 import {
 	isEventMutedByKind,
@@ -56,8 +90,12 @@ import {
 	hiddenUnreadLocalIds,
 	hiddenUnreadServerIds
 } from '../../utils/displayFilter/timeline';
+import { keepUnchangedFeed } from './notificationFeedIdentity';
 
 export const NOTIFICATION_DEFAULT_TIMEOUT = 3000;
+/** Fallback base of a counsellor's chat links, as in the activity feed. */
+const CONSULTANT_SESSIONS_PATH = '/sessions/consultant/sessionPreview';
+const ASKER_SESSIONS_PATH = '/sessions/user/view';
 
 export const NOTIFICATION_TYPE_NONE = 'none';
 export type NotificationTypeNone = typeof NOTIFICATION_TYPE_NONE;
@@ -75,7 +113,9 @@ export const NOTIFICATION_TYPE_SUCCESS = 'success';
 export type NotificationTypeSuccess = typeof NOTIFICATION_TYPE_SUCCESS;
 
 export type NotificationTypes =
-	| NotificationTypeCall
+	| NotificationTypeLiveChatMessage
+	| NotificationTypeNewEnquiry
+	| NotificationTypeEventNotice
 	| NotificationTypeError
 	| NotificationTypeInfo
 	| NotificationTypeWarning
@@ -200,7 +240,7 @@ type NotificationsContextProps = {
 	hiddenUnreadInLoadedPages: number;
 	setNotifications: Function;
 	hasNotification: Function;
-	addNotification: Dispatch<NotificationDefaultType | IncomingVideoCallProps>;
+	addNotification: Dispatch<NotificationDefaultType>;
 	addEventNotification: (event: EventNotificationInput) => void;
 	refreshNotificationFeed: () => void;
 	loadOlderNotifications: () => Promise<void>;
@@ -320,7 +360,10 @@ const mergeNotificationFeed = (
 
 	const byId = new Map(retained.map((item) => [item.id, item]));
 	incoming.forEach((item) => byId.set(item.id, item));
-	return capLocalItems(sortNewestFirst(Array.from(byId.values())));
+	return keepUnchangedFeed(
+		capLocalItems(sortNewestFirst(Array.from(byId.values()))),
+		existing
+	);
 };
 
 /** Session identity survives token refresh, but never account/session replacement. */
@@ -344,6 +387,14 @@ const notificationSessionKey = (token: string | null): string | null => {
 		claims?.tenantId == null ? null : String(claims.tenantId)
 	]);
 };
+
+/**
+ * ORISO-UserService#1510: the Matrix listener often writes a message row before
+ * the mention marks it. The marked row counts as new, so the mention is still
+ * announced, once.
+ */
+const observedEventKey = (event: NotificationFeedItem) =>
+	event.params?.mentioned === true ? `${event.id}:mentioned` : event.id;
 
 export function NotificationsProvider(props) {
 	const [notifications, setNotifications] = useState([]);
@@ -487,6 +538,10 @@ export function NotificationsProvider(props) {
 	notificationFeedRef.current = notificationFeed;
 	// Bumped when a bulk read settles so the per-id pass re-evaluates.
 	const [bulkReadGeneration, setBulkReadGeneration] = useState(0);
+	// Bumped when an ordinary poll lifts a non-empty cooldown, so the per-id
+	// pass retries those rows. It used to re-run only because every poll
+	// handed it a new feed array, which also re-rendered every consumer (#2860).
+	const [cooldownLiftGeneration, setCooldownLiftGeneration] = useState(0);
 
 	// One event-observation path owns sound and OS banners. Initial history is
 	// silent; repeated polls and read-state changes cannot re-announce a row.
@@ -500,7 +555,7 @@ export function NotificationsProvider(props) {
 								item.params?.matrixEventId
 							)
 					)
-					.map((item) => item.id)
+					.map(observedEventKey)
 			);
 			initialFeedTimeRef.current = Math.max(
 				Number.NEGATIVE_INFINITY,
@@ -510,8 +565,14 @@ export function NotificationsProvider(props) {
 		const observed = observedEventIdsRef.current;
 		const { settings, device } = notificationSettingsStore.getState();
 		for (const event of feed) {
-			if (observed.has(event.id)) continue;
-			observed.add(event.id);
+			const eventKey = observedEventKey(event);
+			if (observed.has(eventKey)) continue;
+			// A chat-mention row is marked after the plain row arrived.
+			const markedLate = observed.has(event.id);
+			observed.add(eventKey);
+			if (event.eventType === ADDON_NOTIFICATION_EVENT_TYPE) {
+				refreshAddonRegistries();
+			}
 			const pendingLive = pendingLiveEventIdsRef.current.delete(
 				event.params?.matrixEventId
 			);
@@ -524,6 +585,168 @@ export function NotificationsProvider(props) {
 				continue;
 			const descriptor = getEventDescriptor(event.eventType);
 			const mentioned = event.params?.mentioned === true;
+			// FE#1470: a live-chat message to a counsellor also raises an
+			// in-app pop-up — unless that chat is already on screen, where
+			// the message itself is the signal and a tone would only nag.
+			const liveChat =
+				!markedLate && isLiveChatMessageForCounsellor(event);
+			if (
+				liveChat &&
+				isLiveChatOpen(
+					event,
+					window.location.pathname,
+					document.visibilityState !== 'hidden'
+				)
+			)
+				continue;
+			if (liveChat) {
+				const { area, kind } = resolveEventChannelContract(
+					event.eventType,
+					event.params?.recipientRole,
+					{
+						family: descriptor.family,
+						mentioned,
+						conversationType: event.params?.conversationType
+					}
+				).browser;
+				if (
+					!isNotificationSuppressed(
+						settings,
+						device,
+						descriptor.family
+					) &&
+					settings.notificationConfig[area][kind].banner !== 'off'
+				) {
+					const sessionId = String(event.sourceSessionId);
+					setNotifications((list) =>
+						upsertLiveChatMessageNotice(list, {
+							id: liveChatMessageNoticeId(sessionId),
+							notificationType:
+								NOTIFICATION_TYPE_LIVE_CHAT_MESSAGE,
+							sessionId,
+							roomRef: event.params?.roomRef ?? null,
+							senderName: event.params?.senderName ?? null,
+							count: 1,
+							path: toNonEmbeddedPath(
+								resolveNotificationActionPath(
+									event,
+									CONSULTANT_SESSIONS_PATH
+								)
+							)
+						})
+					);
+				}
+			}
+			// FE#1435: a new enquiry also raises one in-app pop-up card, so a
+			// counsellor in another section notices it. Not while Anfragen is
+			// on screen: the new row appears there by itself (the tone stays).
+			if (
+				isNewEnquiryForCounsellor(event) &&
+				!isEnquiryListOpen(
+					window.location.pathname,
+					document.visibilityState !== 'hidden'
+				)
+			) {
+				const { area, kind } = resolveEventChannelContract(
+					event.eventType,
+					event.params?.recipientRole,
+					{ family: descriptor.family, mentioned }
+				).browser;
+				if (
+					!isNotificationSuppressed(
+						settings,
+						device,
+						descriptor.family
+					) &&
+					settings.notificationConfig[area][kind].banner !== 'off'
+				) {
+					setNotifications((list) =>
+						upsertNewEnquiryNotice(list, {
+							id: NEW_ENQUIRY_NOTICE_ID,
+							notificationType: NOTIFICATION_TYPE_NEW_ENQUIRY,
+							count: 1,
+							path: toNonEmbeddedPath(
+								resolveNotificationActionPath(
+									event,
+									CONSULTANT_SESSIONS_PATH
+								)
+							)
+						})
+					);
+				}
+			}
+			// FE#779: a team-discussion mention, an offered case (counsellor) and
+			// a consent request waiting for the advice seeker's yes also raise
+			// one in-app card per conversation. With that target on screen the
+			// event is completely silent (no card, tone or banner), like a
+			// live chat; elsewhere tone and OS banner follow their rows.
+			const noticeKind = eventNoticeKindFor(event);
+			if (noticeKind) {
+				const threadRootId =
+					noticeKind === 'chatMention'
+						? event.params?.threadRootId
+						: null;
+				if (
+					isEventNoticeTargetOpen(
+						noticeKind,
+						{
+							sessionId: event.sourceSessionId,
+							roomRef: event.params?.roomRef,
+							threadRootId
+						},
+						window.location.pathname,
+						window.location.search,
+						document.visibilityState !== 'hidden'
+					)
+				)
+					continue;
+				const { area, kind } = resolveEventChannelContract(
+					event.eventType,
+					event.params?.recipientRole,
+					{
+						family: descriptor.family,
+						mentioned,
+						conversationType: event.params?.conversationType
+					}
+				).browser;
+				if (
+					!isNotificationSuppressed(
+						settings,
+						device,
+						descriptor.family
+					) &&
+					settings.notificationConfig[area][kind].banner !== 'off'
+				) {
+					const sessionId = String(event.sourceSessionId);
+					setNotifications((list) =>
+						upsertEventNotice(list, {
+							id: eventNoticeId(
+								noticeKind,
+								sessionId,
+								threadRootId
+							),
+							notificationType: NOTIFICATION_TYPE_EVENT_NOTICE,
+							kind: noticeKind,
+							sessionId,
+							roomRef: event.params?.roomRef ?? null,
+							threadRootId: threadRootId ?? null,
+							actorName: eventNoticeActor(noticeKind, event),
+							count: 1,
+							path: toNonEmbeddedPath(
+								resolveNotificationActionPath(
+									event,
+									noticeKind === 'consent'
+										? ASKER_SESSIONS_PATH
+										: CONSULTANT_SESSIONS_PATH
+								)
+							)
+						})
+					);
+				}
+			}
+			// B14: the same person knocking again right after "Ablehnen" stays
+			// in the knock notice, but neither rings nor raises an OS banner.
+			if (isQuietRepeatKnock(event, signedInAccount())) continue;
 			// #1377 "Ton": the user muted this kind of session in the list's
 			// display filter → no sound, whatever the area settings say. Before
 			// the account data is synced the store already holds the local
@@ -548,7 +771,8 @@ export function NotificationsProvider(props) {
 							displayFilter.filters,
 							event.sourceSessionId
 						),
-						event.params?.recipientRole
+						event.params?.recipientRole,
+						event.params?.conversationType
 					);
 				} catch {
 					// Device audio support must not prevent feed or banner delivery.
@@ -558,7 +782,9 @@ export function NotificationsProvider(props) {
 			// copy server text or decrypted counselling content to the lock screen.
 			try {
 				sendNotification(
-					t(descriptor.titleTemplate, { senderDisplayName: '' }),
+					t(osNotificationTitleTemplate(descriptor, event.params), {
+						senderDisplayName: ''
+					}),
 					{
 						family: descriptor.family,
 						eventType: event.eventType,
@@ -603,18 +829,23 @@ export function NotificationsProvider(props) {
 				const stateEvents = items.filter(
 					(item) =>
 						item.eventType === 'request.new' ||
+						item.eventType === 'request.denied' ||
 						item.eventType === 'inquiry.accepted' ||
+						item.eventType === 'case.handover.granted' ||
 						item.eventType === 'waiting_room.client.joined' ||
 						item.eventType === 'conversation.finished'
 				);
 				const observed = observedReconciliationIdsRef.current;
+				const initialReconciliation = observed === null;
 				// Lists may have loaded before a finish appeared in the first feed.
 				// Announcement history is seeded separately, so this stays silent.
 				const newEvents =
 					observed === null
 						? stateEvents.filter(
 								(item) =>
-									item.eventType === 'conversation.finished'
+									item.eventType ===
+										'conversation.finished' ||
+									item.eventType === 'request.denied'
 							)
 						: stateEvents.filter((item) => !observed.has(item.id));
 				observedReconciliationIdsRef.current ??= new Set();
@@ -633,9 +864,12 @@ export function NotificationsProvider(props) {
 						source: 'notification-feed'
 					});
 				}
+				// One list refresh per batch: a first feed can hold up to 50 old denials.
 				if (
 					newEvents.some(
-						(item) => item.eventType === 'conversation.finished'
+						(item) =>
+							item.eventType === 'conversation.finished' ||
+							item.eventType === 'request.denied'
 					)
 				) {
 					messageEventEmitter.emit({
@@ -644,9 +878,14 @@ export function NotificationsProvider(props) {
 						source: 'notification-feed'
 					});
 				}
+				// #2934: a handover changes the counsellor of that one case; the
+				// open chat reloads it so the header and names follow the owner.
 				for (const item of newEvents) {
 					if (
-						item.eventType !== 'inquiry.accepted' ||
+						(item.eventType !== 'inquiry.accepted' &&
+							item.eventType !== 'case.handover.granted' &&
+							(item.eventType !== 'request.denied' ||
+								initialReconciliation)) ||
 						item.sourceSessionId == null
 					)
 						continue;
@@ -701,6 +940,8 @@ export function NotificationsProvider(props) {
 				// subsequent refresh.
 				setOlderNotificationsError(false);
 				if (!reconciliation && seq > cooldownSeqRef.current) {
+					if (cooldownRef.current.size > 0)
+						setCooldownLiftGeneration((value) => value + 1);
 					cooldownRef.current = new Set();
 					if (bulkReadFailedKeyRef.current) {
 						// One retry of a failed bulk read per ordinary poll,
@@ -871,12 +1112,7 @@ export function NotificationsProvider(props) {
 	}, [applyFeedResponse, fetchFeedPage]);
 
 	const addNotification = useCallback(
-		(
-			notification:
-				| NotificationType
-				| NotificationDefaultType
-				| IncomingVideoCallProps
-		) => {
+		(notification: NotificationType | NotificationDefaultType) => {
 			const newNotification = { ...notification };
 			if (!notification.id) {
 				newNotification.id = uuid();
@@ -1210,7 +1446,8 @@ export function NotificationsProvider(props) {
 		notificationFeed,
 		timelineDisplayFilter,
 		markNotificationsReadConfirmed,
-		bulkReadGeneration
+		bulkReadGeneration,
+		cooldownLiftGeneration
 	]);
 
 	const badge = useMemo(
@@ -1466,39 +1703,68 @@ export function NotificationsProvider(props) {
 		settlePendingReads
 	]);
 
+	// One value object per real change (#2860): a fresh object on every render
+	// re-rendered all of the context's consumers, also during a call.
+	const hasUnreadNotifications =
+		unreadNotificationCount > 0 || (unfilteredUnreadTotal ?? 0) > 0;
+	const contextValue = useMemo(
+		() => ({
+			notifications,
+			notificationFeed,
+			unreadNotificationCount,
+			serverUnreadTotal,
+			serverUnreadTotalExcludesHidden,
+			hasUnreadNotifications,
+			timelineDisplayFilter,
+			visibleUnreadCount: badge.visibleUnreadCount,
+			hiddenUnreadInLoadedPages: badge.hiddenServerUnreadInLoadedPages,
+			setNotifications,
+			hasNotification,
+			addNotification,
+			addEventNotification,
+			refreshNotificationFeed: refreshNotificationFeedSafe,
+			loadOlderNotifications,
+			hasOlderNotifications,
+			isLoadingOlderNotifications,
+			olderNotificationsError,
+			removeNotification,
+			markNotificationAsRead,
+			markNotificationsReadConfirmed,
+			isMarkingAllRead,
+			isClearingFeed,
+			markAllNotificationsAsRead,
+			clearNotificationFeed
+		}),
+		[
+			notifications,
+			notificationFeed,
+			unreadNotificationCount,
+			serverUnreadTotal,
+			serverUnreadTotalExcludesHidden,
+			hasUnreadNotifications,
+			timelineDisplayFilter,
+			badge,
+			setNotifications,
+			hasNotification,
+			addNotification,
+			addEventNotification,
+			refreshNotificationFeedSafe,
+			loadOlderNotifications,
+			hasOlderNotifications,
+			isLoadingOlderNotifications,
+			olderNotificationsError,
+			removeNotification,
+			markNotificationAsRead,
+			markNotificationsReadConfirmed,
+			isMarkingAllRead,
+			isClearingFeed,
+			markAllNotificationsAsRead,
+			clearNotificationFeed
+		]
+	);
+
 	return (
-		<NotificationsContext.Provider
-			value={{
-				notifications,
-				notificationFeed,
-				unreadNotificationCount,
-				serverUnreadTotal,
-				serverUnreadTotalExcludesHidden,
-				hasUnreadNotifications:
-					unreadNotificationCount > 0 ||
-					(unfilteredUnreadTotal ?? 0) > 0,
-				timelineDisplayFilter,
-				visibleUnreadCount: badge.visibleUnreadCount,
-				hiddenUnreadInLoadedPages:
-					badge.hiddenServerUnreadInLoadedPages,
-				setNotifications,
-				hasNotification,
-				addNotification,
-				addEventNotification,
-				refreshNotificationFeed: refreshNotificationFeedSafe,
-				loadOlderNotifications,
-				hasOlderNotifications,
-				isLoadingOlderNotifications,
-				olderNotificationsError,
-				removeNotification,
-				markNotificationAsRead,
-				markNotificationsReadConfirmed,
-				isMarkingAllRead,
-				isClearingFeed,
-				markAllNotificationsAsRead,
-				clearNotificationFeed
-			}}
-		>
+		<NotificationsContext.Provider value={contextValue}>
 			{props.children}
 		</NotificationsContext.Provider>
 	);

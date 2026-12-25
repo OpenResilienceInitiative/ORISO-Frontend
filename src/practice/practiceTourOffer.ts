@@ -4,10 +4,8 @@ import { isPracticeTourAvailable } from './practiceTours';
 import { PRACTICE_SUPERVISION_TOUR_ID } from './practiceTourIds';
 
 /**
- * Tenant gates a practice tour needs on top of its own `when`. The Supervision
- * practice case is a one-on-one chat, and in one the "+" is only usable while
- * one-on-one supervision is on too (`SessionHeaderComponent`), so without this
- * the tour would stall on its first step.
+ * The practice supervision case is a one-on-one chat. Its actions are not
+ * available when the tenant disables supervision in one-on-one chats.
  */
 const ONE_ON_ONE_SUPERVISION = {
 	flag: 'featureSupervisionOneOnOneChatsEnabled'

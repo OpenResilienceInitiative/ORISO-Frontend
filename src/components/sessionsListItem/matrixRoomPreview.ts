@@ -1,7 +1,21 @@
+import {
+	getPassageReplies,
+	getPassageRepliesText
+} from '../selectionReply/passageReplyContent';
+import { extractPassageBlurEvents } from '../selectionReply/passageBlurEvents';
 import { stripReplyFallback } from '../../utils/messageRelations';
-import { toMessagePreviewText } from '../../utils/messagePreviewText';
+import {
+	getSystemNotificationPreview,
+	toMessagePreviewText
+} from '../../utils/messagePreviewText';
 import { isErstantwortMessage } from '../erstantwort/erstantwortPayload';
-import { parseMessagePrefixes } from '../message/messageConstants';
+import {
+	type ChatEndedBy,
+	chatEndedText,
+	type LeftChatSessionAsker,
+	parseMessagePrefixes
+} from '../message/messageConstants';
+import { askerNameOf } from '../../utils/askerHandle';
 import {
 	isVoiceMessageFileName,
 	voiceDurationMsFromFileName
@@ -15,7 +29,14 @@ export type MatrixRoomPreviewKind =
 	| 'video'
 	| 'file'
 	| 'encrypted'
-	| 'first_response';
+	| 'first_response'
+	| 'user_left_chat'
+	| 'inquiry_accepted'
+	| 'case_handover_taken_over'
+	| 'case_handover_handed_back'
+	| 'supervision_active'
+	| 'system_notification'
+	| 'blurred';
 
 /**
  * B2 / T24 (Frank: preview prefix): the secondary channel the newest message
@@ -36,7 +57,22 @@ export interface MatrixRoomPreview {
 	 * client did not record it.
 	 */
 	durationMs?: number;
+	/** USER_LEFT_CHAT only: who ended the chat, when the event says so. */
+	endedBy?: ChatEndedBy | null;
+	/** USER_LEFT_CHAT only: the advice seeker's username, when it is a name (#2346). */
+	username?: string;
+	/**
+	 * The text is a system notice's stored description: for the advice
+	 * seeker it may need its counsellor logins replaced (#2934).
+	 */
+	isSystemNotice?: boolean;
 }
+
+/** The list's translate: a fallback text, or the values of a named line. */
+export type PreviewTranslate = (
+	key: string,
+	option?: string | { name: string }
+) => string;
 
 /** A glyph that stands in for a word on the list card's preview line. */
 export type ListPreviewGlyph = 'thread' | 'voice';
@@ -45,6 +81,8 @@ export interface ListPreviewLine {
 	/** Rendered before the text, in this order. */
 	glyphs: ListPreviewGlyph[];
 	text: string;
+	/** See `MatrixRoomPreview.isSystemNotice`. */
+	isSystemNotice?: boolean;
 }
 
 const pad2 = (value: number) => String(value).padStart(2, '0');
@@ -61,13 +99,60 @@ export const formatVoiceDuration = (durationMs: number): string => {
 };
 
 /**
+ * The words for a preview without text of its own. A system notice reads as
+ * the chat words it (MessageItemComponent); the rest use their list label.
+ */
+export const toPreviewKindText = (
+	kind: MatrixRoomPreviewKind,
+	translate: PreviewTranslate,
+	isConsultant: boolean,
+	endedBy: ChatEndedBy | null = null,
+	username?: string,
+	asker?: LeftChatSessionAsker | null
+): string => {
+	if (kind === 'user_left_chat') {
+		return chatEndedText(translate, endedBy, isConsultant, username, asker);
+	}
+	if (kind === 'system_notification') {
+		return translate('message.systemNotificationTitle');
+	}
+	if (kind === 'inquiry_accepted') {
+		return translate('notifications.events.inquiryAccepted.text');
+	}
+	if (kind === 'case_handover_taken_over') {
+		return translate('caseHandover.systemMessage.tookOverTitle');
+	}
+	if (kind === 'case_handover_handed_back') {
+		return translate('caseHandover.systemMessage.handBackTitle');
+	}
+	if (kind === 'supervision_active') {
+		return translate('message.supervisionActive.title');
+	}
+	return translate(`sessionList.preview.${kind}`, kind);
+};
+
+/**
  * The list card's preview line: thread and voice use the chat's glyphs, since a word prefix
  * crowds the line; voice reads as glyph plus length, other channels keep their word prefix.
  */
 export const toListPreviewLine = (
 	preview: MatrixRoomPreview | null,
-	translate: (key: string, fallback?: string) => string
+	translate: PreviewTranslate,
+	isConsultant = false,
+	{
+		roomLoaded = true,
+		asker = null
+	}: {
+		roomLoaded?: boolean;
+		/** The card's own advice seeker: the only person a left-chat line names. */
+		asker?: LeftChatSessionAsker | null;
+	} = {}
 ): ListPreviewLine => {
+	// Nothing read yet is not the same as unreadable: before the first sync
+	// fills the room the card says so instead of calling the message encrypted.
+	if (!preview && !roomLoaded) {
+		return { glyphs: [], text: translate('sessionList.preview.loading') };
+	}
 	if (!preview || preview.kind === 'encrypted') {
 		return {
 			glyphs: [],
@@ -88,12 +173,21 @@ export const toListPreviewLine = (
 	} else if (preview.kind === 'text') {
 		text = preview.text || '';
 	} else {
-		text = translate(`sessionList.preview.${preview.kind}`, preview.kind);
+		text = toPreviewKindText(
+			preview.kind,
+			translate,
+			isConsultant,
+			preview.endedBy,
+			preview.username,
+			asker
+		);
 	}
 	if (preview.channel === 'supervision') {
 		text = `${translate('sessionList.preview.channel.supervision')} ${text}`;
 	}
-	return { glyphs, text };
+	return preview.isSystemNotice
+		? { glyphs, text, isSystemNotice: true }
+		: { glyphs, text };
 };
 
 export const getPreviewLastMessageType = (
@@ -104,6 +198,8 @@ export const getPreviewLastMessageType = (
 
 export interface MatrixPreviewEvent {
 	getType?: () => string;
+	getId?: () => string | undefined;
+	isRedacted?: () => boolean;
 	getClearContent?: () => Record<string, any>;
 	getContent?: () => Record<string, any>;
 	getSender?: () => string;
@@ -169,7 +265,32 @@ export const filterVisibleMatrixPreviewEvents = (
 	});
 };
 
-const toPreview = (event: MatrixPreviewEvent): MatrixRoomPreview | null => {
+/**
+ * Messages with a live moderator blur (#2229). Their preview never shows
+ * text: the blur positions refer to the rendered message, and a preview that
+ * guessed wrong would show the hidden words in the chat list.
+ */
+const blurredMessageIds = (events: MatrixPreviewEvent[]): Set<string> =>
+	new Set(extractPassageBlurEvents(events).map((blur) => blur.targetEventId));
+
+const toPreview = (
+	event: MatrixPreviewEvent,
+	blurred: Set<string> = new Set()
+): MatrixRoomPreview | null => {
+	const preview = toUnblurredPreview(event);
+	const eventId = event.getId?.();
+	if (preview?.text && eventId && blurred.has(eventId)) {
+		return { ...preview, kind: 'blurred', text: null };
+	}
+	return preview;
+};
+
+const toUnblurredPreview = (
+	event: MatrixPreviewEvent
+): MatrixRoomPreview | null => {
+	// Deleted: an encrypted message would read as unreadable from here (#3041).
+	if (event.isRedacted?.()) return null;
+
 	const eventType = event.getType?.();
 	if (eventType === 'm.room.encrypted') {
 		const clearContent = event.getClearContent?.();
@@ -192,10 +313,40 @@ const toPreview = (event: MatrixPreviewEvent): MatrixRoomPreview | null => {
 	return preview;
 };
 
+/**
+ * Answers to marked passages (ADR-022): the list shows what was written —
+ * the composer text, else the first written answer — never the `>` quote
+ * fallback in `body`. Voice-only answers read as a voice message.
+ */
+const toPassageRepliesPreview = (
+	content: Record<string, any>,
+	replies: NonNullable<ReturnType<typeof getPassageReplies>>
+): MatrixRoomPreview | null => {
+	const written =
+		getPassageRepliesText(content) ||
+		replies.find((reply) => reply.text)?.text ||
+		'';
+	const text = toMessagePreviewText(written);
+	if (text) {
+		return { kind: 'text', text };
+	}
+	const clip = replies.find((reply) => reply.audio)?.audio;
+	if (clip) {
+		return { kind: 'voice', text: null, durationMs: clip.durationMs };
+	}
+	// A quote may be collected without its own answer; it is still the latest
+	// message and must not make the list fall back to an older conversation.
+	// Excerpts are plain text. Parsing them as HTML could load remote resources.
+	const quote = (replies[0]?.excerpt || '').replace(/\s+/g, ' ').trim();
+	return quote ? { kind: 'text', text: quote } : null;
+};
+
 const toKindPreview = (
 	content: Record<string, any>
 ): MatrixRoomPreview | null => {
 	const body = `${content.body || ''}`.trim();
+	// MSC2530: with a caption, `body` is the caption and `filename` the name.
+	const fileName = `${content.filename || content.body || ''}`.trim();
 	switch (content.msgtype) {
 		case 'm.text':
 		case 'm.notice':
@@ -203,19 +354,42 @@ const toKindPreview = (
 			if (isErstantwortMessage(body)) {
 				return { kind: 'first_response', text: null };
 			}
+			const systemNotice = getSystemNotificationPreview(body);
+			if (systemNotice === 'user_left_chat') {
+				const parsed = parseMessagePrefixes(body);
+				const endedBy = parsed.systemNotificationEndedBy;
+				const username = askerNameOf(parsed.systemNotificationUsername);
+				const notice: MatrixRoomPreview = {
+					kind: systemNotice,
+					text: null
+				};
+				if (endedBy) notice.endedBy = endedBy;
+				if (username) notice.username = username;
+				return notice;
+			}
+			if (systemNotice) {
+				return { kind: systemNotice, text: null };
+			}
+			const passageReplies = getPassageReplies(content);
+			if (passageReplies) {
+				return toPassageRepliesPreview(content, passageReplies);
+			}
 			const text = toMessagePreviewText(stripReplyFallback(body));
-			return text ? { kind: 'text', text } : null;
+			if (!text) return null;
+			return parseMessagePrefixes(body).isSystemNotification
+				? { kind: 'text', text, isSystemNotice: true }
+				: { kind: 'text', text };
 		}
 		case 'm.audio': {
 			const duration = content.info?.duration;
-			const recorded = isVoiceMessageFileName(body);
+			const recorded = isVoiceMessageFileName(fileName);
 			const durationMs =
 				typeof duration === 'number' &&
 				Number.isFinite(duration) &&
 				duration >= 0
 					? duration
 					: recorded
-						? voiceDurationMsFromFileName(body)
+						? voiceDurationMsFromFileName(fileName)
 						: null;
 			return {
 				kind:
@@ -235,7 +409,7 @@ const toKindPreview = (
 		case 'm.video':
 			return { kind: 'video', text: null };
 		case 'm.file':
-			return { kind: 'file', text: body || null };
+			return { kind: 'file', text: fileName || null };
 		default:
 			return null;
 	}
@@ -247,8 +421,9 @@ export const getLatestMatrixRoomPreview = (
 	const newestFirst = [...events].sort(
 		(a, b) => (b.getTs?.() || 0) - (a.getTs?.() || 0)
 	);
+	const blurred = blurredMessageIds(events);
 	for (const event of newestFirst) {
-		const preview = toPreview(event);
+		const preview = toPreview(event, blurred);
 		if (preview) {
 			return preview;
 		}
@@ -268,8 +443,9 @@ export const getLatestTimedMatrixRoomPreview = (
 	const newestFirst = [...events].sort(
 		(a, b) => (b.getTs?.() || 0) - (a.getTs?.() || 0)
 	);
+	const blurred = blurredMessageIds(events);
 	for (const event of newestFirst) {
-		const preview = toPreview(event);
+		const preview = toPreview(event, blurred);
 		if (preview) {
 			return { ...preview, ts: event.getTs?.() || 0 };
 		}
@@ -303,11 +479,12 @@ export const getRoomPreviewsByChannel = (
 	);
 	let main: TimedRoomPreview | null = null;
 	let thread: TimedRoomPreview | null = null;
+	const blurred = blurredMessageIds(events);
 	for (const event of newestFirst) {
 		if (main && thread) {
 			break;
 		}
-		const preview = toPreview(event);
+		const preview = toPreview(event, blurred);
 		if (!preview) {
 			continue;
 		}

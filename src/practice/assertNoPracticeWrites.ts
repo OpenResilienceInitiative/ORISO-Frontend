@@ -1,6 +1,7 @@
 import {
 	BlockReason,
 	classifyRequest,
+	findAllowlistCandidate,
 	redactUrl,
 	RequestPolicyConfig
 } from './requestPolicy';
@@ -16,9 +17,34 @@ import {
 export interface RecordedNetworkRequest {
 	method: string;
 	url: string;
-	/** Playwright `request.postData()`; null/undefined = not captured. */
+	/**
+	 * Playwright `request.postData()`: `null` = the request had no body;
+	 * omitted (`undefined`) = the body was not captured.
+	 */
 	postData?: string | null;
 }
+
+/**
+ * The body the runtime guard saw for a recorded request. Playwright reports
+ * "no body" as null. Only the heartbeat, whose allowlist entry requires an
+ * empty body, reads that as empty; every other null, and any body that was
+ * not captured at all (omitted), stays `undefined` and is rejected.
+ */
+export const recordedBodyText = (
+	request: RecordedNetworkRequest,
+	config: RequestPolicyConfig
+): string | undefined => {
+	if (typeof request.postData === 'string') {
+		return request.postData;
+	}
+	if (request.postData !== null) {
+		return undefined;
+	}
+	return findAllowlistCandidate(request.method, request.url, config) ===
+		'livechat-heartbeat'
+		? ''
+		: undefined;
+};
 
 export interface PracticeWriteViolation {
 	method: string;
@@ -37,7 +63,7 @@ export const findPracticeWrites = (
 			{
 				method: request.method,
 				url: request.url,
-				bodyText: request.postData ?? undefined
+				bodyText: recordedBodyText(request, config)
 			},
 			config
 		);

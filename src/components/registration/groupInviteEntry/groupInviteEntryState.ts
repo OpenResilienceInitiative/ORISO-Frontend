@@ -1,4 +1,8 @@
-import { parseGroupChatInviteId } from '../../groupChat/groupChatInviteLink';
+import {
+	parseGroupChatInviteId,
+	resolveGroupChatInvite
+} from '../../groupChat/groupChatInviteLink';
+import { getCounsellingDpaFailure } from '../../../api/counsellingDpaFailure';
 /**
  * Self-help group invite entry (#1499, FE#1289): `/login?gcid=<id>&aid=<agency>`
  * brings a newcomer to the designed entry screen (Storybook "0a — Eintritt:
@@ -16,6 +20,20 @@ const INVITE_ENTRY_STEP_NAMES = [
 
 /** Router state of the entry's "Einloggen": show the form, do not bounce back. */
 export const INVITE_LOGIN_STATE = { inviteLogin: true } as const;
+
+export const getGroupInviteLoginProps = (
+	gcid?: string | null,
+	aid?: string | null
+) => {
+	const inviteId = gcid?.trim();
+	if (!inviteId || !parseGroupChatInviteId(inviteId)) return {};
+
+	const params = new URLSearchParams({ gcid: inviteId });
+	const agencyId = aid?.trim();
+	if (agencyId) params.set('aid', agencyId);
+
+	return { loginParams: params.toString(), loginState: INVITE_LOGIN_STATE };
+};
 
 export const isInviteLoginState = (state: unknown): boolean =>
 	Boolean(
@@ -51,7 +69,12 @@ export const getGroupInviteTopicId = (
 	return ids.length === 1 ? ids[0] : null;
 };
 
-export type GroupInviteEntryState = 'none' | 'pending' | 'entry' | 'steps';
+export type GroupInviteEntryState =
+	| 'none'
+	| 'invalid'
+	| 'pending'
+	| 'entry'
+	| 'steps';
 
 export const resolveGroupInviteEntry = ({
 	gcid,
@@ -70,6 +93,10 @@ export const resolveGroupInviteEntry = ({
 }): GroupInviteEntryState => {
 	if (!present(gcid) || !present(aid)) {
 		return 'none';
+	}
+	// Otherwise the join would register an ordinary account with a password nobody saw (#921).
+	if (!parseGroupChatInviteId(gcid)) {
+		return 'invalid';
 	}
 	if (!agency) {
 		return 'steps';
@@ -90,8 +117,9 @@ export const resolveGroupInviteEntry = ({
 
 /**
  * The group a registration joins instead of opening a counselling enquiry
- * (#1499), with the invite token its link carries (`gcid=<id>.<token>`,
- * ORISO-UserService#1237). Only when the person registers at the agency the
+ * (#1499), with the invite token its link carries (ORISO-UserService#1237):
+ * kept for this tab since the first load took it out of the address (#1684),
+ * or still in an old `gcid=<id>.<token>`. Only when the person registers at the agency the
  * link names; an agency picked in the steps is an ordinary counselling
  * registration.
  */
@@ -104,11 +132,28 @@ export const getGroupJoin = ({
 	aid?: string | null;
 	agencyId?: string | number | null;
 }): { chatId: number; inviteToken?: string } | undefined => {
-	const invite = parseGroupChatInviteId(gcid);
+	const invite = resolveGroupChatInvite(gcid);
 	if (!invite || !present(aid) || String(agencyId ?? '') !== aid.trim()) {
 		return undefined;
 	}
 	return invite.inviteToken
 		? { chatId: Number(invite.seriesId), inviteToken: invite.inviteToken }
 		: { chatId: Number(invite.seriesId) };
+};
+
+/**
+ * The server refused the group the registration names: 403 wrong invite token,
+ * 404 unknown group (UserService `GroupInviteRegistration`). A 400 counts only
+ * with its reason, because plain validation errors are 400 too.
+ */
+export const GROUP_INVITE_INVALID_REASON = 'GROUP_INVITE_INVALID';
+
+export const isGroupInviteRefusal = (error: unknown): boolean => {
+	if (!(error instanceof Response) || getCounsellingDpaFailure(error)) {
+		return false;
+	}
+	if (error.status === 400) {
+		return error.headers.get('X-Reason') === GROUP_INVITE_INVALID_REASON;
+	}
+	return error.status === 403 || error.status === 404;
 };

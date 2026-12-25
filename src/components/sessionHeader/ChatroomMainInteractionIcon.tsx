@@ -15,8 +15,19 @@ export type ChatroomConversationIconType =
 
 interface ChatroomMainInteractionIconProps {
 	addLabel?: string;
+	/** The disabled "+" also shows `addLabel` on hover; false names it for screen readers only. */
+	addTooltip?: boolean;
+	/**
+	 * The answer whether "+" can act is still loading: keep the active look
+	 * (no grey flash on every conversation switch) but do nothing yet.
+	 */
+	addPending?: boolean;
 	className?: string;
-	onAddClick?: () => void;
+	onAddClick?: (event: React.MouseEvent<HTMLButtonElement>) => void;
+	/** The "+" opens a menu: its open state for `aria-expanded`. */
+	addExpanded?: boolean;
+	/** The desktop "+" menu includes the case handover action. */
+	handoverAvailable?: boolean;
 	showAddIcon?: boolean;
 	type: ChatroomConversationIconType;
 	/**
@@ -38,6 +49,10 @@ const conversationIconSources: Partial<
 
 export const ChatroomMainInteractionIcon = ({
 	addLabel,
+	addTooltip = true,
+	addPending = false,
+	addExpanded,
+	handoverAvailable = false,
 	className,
 	onAddClick,
 	showAddIcon = false,
@@ -46,12 +61,26 @@ export const ChatroomMainInteractionIcon = ({
 	searchingLabel
 }: ChatroomMainInteractionIconProps) => {
 	const addContent = (
-		<span className="chatroomMainInteractionIcon__addContent">
-			<img
-				src={addIcon}
-				alt=""
+		<span
+			className="chatroomMainInteractionIcon__addContent"
+			data-tour-target={
+				handoverAvailable && !addPending && onAddClick
+					? 'case-handover-offer-trigger'
+					: undefined
+			}
+		>
+			{/* A mask, not an <img>: the glyph takes the fill's `on-` ink, so
+			    it stays dark on the light dark-mode fill (FE#1134). */}
+			<span
 				className="chatroomMainInteractionIcon__addImage"
 				aria-hidden="true"
+				style={
+					// SAFETY: React's style type has no slot for custom properties;
+					// the variable only carries the bundled icon's URL to the mask.
+					{
+						'--chatroom-add-icon-url': `url("${addIcon}")`
+					} as React.CSSProperties
+				}
 			/>
 		</span>
 	);
@@ -70,12 +99,26 @@ export const ChatroomMainInteractionIcon = ({
 			)}
 		>
 			{showAddIcon &&
-				(onAddClick ? (
+				(addPending ? (
+					<button
+						type="button"
+						className="chatroomMainInteractionIcon__add chatroomMainInteractionIcon__add--pending"
+						aria-label={addLabel}
+						aria-disabled="true"
+						aria-busy="true"
+					>
+						{addContent}
+					</button>
+				) : onAddClick ? (
 					<button
 						type="button"
 						className="chatroomMainInteractionIcon__add chatroomMainInteractionIcon__add--interactive"
 						aria-label={addLabel}
 						data-tour-target="session-supervisor-add"
+						aria-haspopup={
+							addExpanded === undefined ? undefined : 'menu'
+						}
+						aria-expanded={addExpanded}
 						onClick={onAddClick}
 					>
 						{addContent}
@@ -87,7 +130,7 @@ export const ChatroomMainInteractionIcon = ({
 						type="button"
 						className="chatroomMainInteractionIcon__add chatroomMainInteractionIcon__add--disabled"
 						aria-label={addLabel}
-						title={addLabel}
+						title={addTooltip ? addLabel : undefined}
 						disabled
 					>
 						{addContent}
@@ -106,6 +149,8 @@ export const ChatroomMainInteractionIcon = ({
 					<span
 						className="chatroomMainInteractionIcon__typeMask"
 						style={
+							// SAFETY: React's style type has no slot for custom properties;
+							// the variable only carries the type icon's URL to the mask.
 							{
 								'--chatroom-main-icon-url': `url("${iconSource}")`
 							} as React.CSSProperties

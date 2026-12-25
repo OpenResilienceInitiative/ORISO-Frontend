@@ -63,11 +63,11 @@ export const resolveComposerShortcutAction = (
 		return 'newline';
 	}
 
-	// In primary/alt send modes, bare Shift+Enter should still be newline
-	// (TipTap default) even though derived newline is plain Enter.
+	// #2865: bare Shift+Enter always breaks the line, unless the person chose
+	// it as their send key (matched above). It used to send where Enter makes
+	// a new line (the default), so a counsellor typing lines with Shift+Enter
+	// sent the first line on its own and lost the rest.
 	if (
-		sendBinding &&
-		!matchesShortcut(event, sendBinding, platform) &&
 		event.key === 'Enter' &&
 		event.shiftKey &&
 		!event.altKey &&

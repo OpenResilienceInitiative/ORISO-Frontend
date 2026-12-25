@@ -7,6 +7,7 @@ import LanguageIcon from '@mui/icons-material/Language';
 import KeyboardArrowDownRoundedIcon from '@mui/icons-material/KeyboardArrowDownRounded';
 import CheckRoundedIcon from '@mui/icons-material/CheckRounded';
 import { LocaleContext } from '../../globalState';
+import { markLocaleChosen } from '../../globalState/provider/LocaleProvider';
 import { setValueInCookie } from '../sessionCookie/accessSessionCookie';
 import './localeSwitchPill.styles';
 
@@ -14,9 +15,10 @@ export interface LocaleSwitchPillProps {
 	/**
 	 * `pill` — the desktop control: globe in a circle, plain language name,
 	 * ISO code, chevron. `circle` — the compact control for the mobile hero:
-	 * a translucent globe button on the red surface.
+	 * a translucent globe button on primary. `circleOnPrimaryContainer` pairs
+	 * the same circle with the on-primary-container foreground.
 	 */
-	variant?: 'pill' | 'circle';
+	variant?: 'pill' | 'circle' | 'circleOnPrimaryContainer';
 	className?: string;
 }
 
@@ -100,6 +102,7 @@ export const LocaleSwitchPill = ({
 			// triggered by the re-render already read it. Same order as in
 			// LocaleSwitch.
 			setValueInCookie('lang', value);
+			markLocaleChosen(value);
 			setLocale(value);
 			setIsOpen(false);
 		},
@@ -123,7 +126,11 @@ export const LocaleSwitchPill = ({
 				type="button"
 				className={clsx(
 					'localeSwitchPill',
-					`localeSwitchPill--${variant}`,
+					variant === 'pill'
+						? 'localeSwitchPill--pill'
+						: 'localeSwitchPill--circle',
+					variant === 'circleOnPrimaryContainer' &&
+						'localeSwitchPill--onPrimaryContainer',
 					className
 				)}
 				aria-haspopup="listbox"

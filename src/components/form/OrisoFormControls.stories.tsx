@@ -1,11 +1,16 @@
 import * as React from 'react';
-import type { Meta, StoryObj } from '@storybook/react';
+import type { Meta, StoryObj } from '@storybook/react-vite';
 import { Box, Stack, Typography } from '@mui/material';
 import { SelectChangeEvent } from '@mui/material/Select';
-import { userEvent, within } from 'storybook/test';
+import { expect, userEvent, waitFor, within } from 'storybook/test';
+import { a11yExcept } from '../../../.storybook/a11yExceptions';
 import i18n from '../../i18n';
 import { OrisoMultiSelect, OrisoSelect } from './OrisoSelect';
 import { OrisoTextarea } from './OrisoTextarea';
+import {
+	drawnOpacity,
+	illegibleLabels
+} from '../call/__storybook__/legibleText';
 
 const options = [
 	{ value: 'live-chat', label: 'Live Chat' },
@@ -236,12 +241,56 @@ export const MultiSelect: Story = {
 	render: () => <MultiSelectStory />
 };
 
+export const MultiSelectBrandContrast: Story = {
+	...MultiSelect,
+	globals: { scheme: 'light' },
+	parameters: { orisoSeed: '#d80000' },
+	play: async ({ canvas, canvasElement, userEvent }) => {
+		const chip = await canvas.findByText('Live Chat', {
+			selector: '.MuiChip-label'
+		});
+		await expect(illegibleLabels(chip)).toEqual([]);
+		const combobox = canvas.getByRole('combobox', { name: 'Chat types' });
+		combobox.focus();
+		await userEvent.keyboard('{Enter}');
+		const menu = await within(canvasElement.ownerDocument.body).findByRole(
+			'listbox'
+		);
+		const option = within(menu).getByRole('option', {
+			name: 'Live Chat',
+			selected: true
+		});
+		await waitFor(() =>
+			expect(
+				within(menu).getByRole('option', {
+					name: 'Internal',
+					selected: true
+				})
+			).toHaveClass('Mui-focusVisible')
+		);
+		await waitFor(() => expect(drawnOpacity(option)).toBe(1));
+		await expect(illegibleLabels(menu)).toEqual([]);
+		const checkbox = option.querySelector('.MuiCheckbox-root.Mui-checked');
+		if (!checkbox)
+			throw new Error('Selected option has no checked indicator');
+		await expect(getComputedStyle(checkbox).color).toBe(
+			getComputedStyle(option).color
+		);
+	}
+};
+
 export const MultiSelectEmpty: Story = {
 	render: () => <SearchableLanguagesStory initialValue={[]} />
 };
 
 export const MultiSelectFiltered: Story = {
 	render: () => <SearchableLanguagesStory initialValue={['de']} />,
+	parameters: {
+		// #1338: MUI gives every Select child role="option", so the search
+		// field's header reads as an option holding a text field. Moving the
+		// search out of the list changes the menu; left for a product decision.
+		a11y: a11yExcept({ 'nested-interactive': ['.MuiListSubheader-root'] })
+	},
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
 		await userEvent.click(canvas.getByRole('combobox'));

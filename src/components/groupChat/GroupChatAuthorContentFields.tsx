@@ -11,7 +11,9 @@ import {
 	GroupChatAuthorContentDraft,
 	normalizeGroupChatLanguages
 } from './groupChatAuthorContent';
+import { OrisoTextarea } from '../form/OrisoTextarea';
 import { RuleChipsEditor } from './RuleChipsEditor';
+import { languageName } from '../../utils/languageName';
 import '../button/button.styles.scss';
 
 interface GroupChatAuthorContentFieldsProps {
@@ -31,7 +33,10 @@ export const GroupChatAuthorContentFields = ({
 	onChange,
 	translationAvailable = true
 }: GroupChatAuthorContentFieldsProps) => {
-	const { t } = useTranslation();
+	const { t, i18n } = useTranslation();
+	/* "Deutsch", "Englisch" — not the bare codes "DE", "EN" (Dev, 2026-12-03). */
+	const nameOf = (language: string) =>
+		languageName(language, i18n.resolvedLanguage || i18n.language);
 	/*
 	 * Languages the author dropped from this circle via the chip's remove
 	 * control (Figma 8467-27977). Tenant configuration is untouched; only this
@@ -60,8 +65,13 @@ export const GroupChatAuthorContentFields = ({
 	 */
 	const rules = value.groupChatRulesTranslations?.[selectedLanguage] || [];
 	const inputSignature = JSON.stringify({ languages, value });
-	const latestInputSignature = useRef(inputSignature);
-	latestInputSignature.current = inputSignature;
+	const latestInputSignature = useRef<string | null>(null);
+	React.useLayoutEffect(() => {
+		latestInputSignature.current = inputSignature;
+		return () => {
+			latestInputSignature.current = null;
+		};
+	}, [inputSignature]);
 	const idPrefix = React.useId().replace(/:/g, '');
 	const tabIdFor = (language: string) =>
 		`${idPrefix}-group-chat-author-tab-${language}`;
@@ -208,7 +218,7 @@ export const GroupChatAuthorContentFields = ({
 									}
 								>
 									{isSelected && <GlobeIcon aria-hidden />}
-									{language.toUpperCase()}
+									{nameOf(language)}
 								</button>
 								{/*
 								 * The source language carries the text every
@@ -226,8 +236,7 @@ export const GroupChatAuthorContentFields = ({
 											aria-label={t(
 												'groupChat.create.authorContent.removeLanguage',
 												{
-													language:
-														language.toUpperCase()
+													language: nameOf(language)
 												}
 											)}
 											onClick={() =>
@@ -269,11 +278,23 @@ export const GroupChatAuthorContentFields = ({
 				id={panelId}
 				aria-labelledby={tabId}
 			>
-				<textarea
+				<OrisoTextarea
+					// Fixed box: 120px on a phone, the column on
+					// desktop; longer text scrolls inside.
+					rows={2}
 					className="createChat__welcomeInput"
-					maxLength={120}
-					aria-label={t('groupChat.create.authorContent.welcome')}
-					placeholder={t('groupChat.create.authorContent.welcome')}
+					fullWidth
+					inputProps={{
+						// A sentence: as a floating label it is cut off on a
+						// phone, so it stays the placeholder (and the name).
+						'aria-label': t(
+							'groupChat.create.authorContent.welcome'
+						),
+						'placeholder': t(
+							'groupChat.create.authorContent.welcome'
+						),
+						'maxLength': 120
+					}}
 					value={
 						value.hintMessageTranslations?.[selectedLanguage] || ''
 					}

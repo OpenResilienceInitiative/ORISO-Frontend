@@ -35,9 +35,9 @@
  */
 import { type MatrixClient } from 'matrix-js-sdk';
 import { isMatrixRoomEncrypted } from '../../utils/matrixRoomEncryption';
+import { counsellorAvatarColoursFrom } from '../../utils/avatarColours';
 import {
 	CALL_IDENTITY_EVENT_TYPE,
-	type BrandPair,
 	type CallIdentity,
 	type IdentitySource,
 	ownCallIdentity,
@@ -103,24 +103,6 @@ export interface PublishOptions {
 }
 
 /**
- * The tenant's brand pair, as the document currently has it.
- *
- * Read from the computed style rather than recomputed from seeds: the seeds
- * live in tenant settings and the engine has already run by the time a call
- * starts, so reading the result is both cheaper and guaranteed to match what
- * the chat beside the call is painting.
- */
-export function brandPairFrom(element: Element | null): BrandPair {
-	if (element === null || typeof getComputedStyle !== 'function')
-		return { primary: '', onPrimary: '' };
-	const style = getComputedStyle(element);
-	return {
-		primary: style.getPropertyValue('--m3-primary'),
-		onPrimary: style.getPropertyValue('--m3-on-primary')
-	};
-}
-
-/**
  * Publish this person's identity into the call room, unless it is already there.
  *
  * Returns what is now published, or null when there was nothing to do or the
@@ -137,9 +119,8 @@ export function brandPairFrom(element: Element | null): BrandPair {
 export async function publishCallIdentity(
 	client: IdentityClient,
 	roomId: string,
-	source: Omit<IdentitySource, 'userId' | 'brand'> & {
+	source: Omit<IdentitySource, 'userId'> & {
 		userId?: string;
-		brand?: BrandPair;
 	},
 	options: PublishOptions = {}
 ): Promise<CallIdentity | null> {
@@ -166,9 +147,9 @@ export async function publishCallIdentity(
 	const identity = ownCallIdentity({
 		...source,
 		userId: seedUserId,
-		brand:
-			source.brand ??
-			brandPairFrom(
+		counsellorColours:
+			source.counsellorColours ??
+			counsellorAvatarColoursFrom(
 				typeof document === 'undefined'
 					? null
 					: document.documentElement
@@ -222,9 +203,8 @@ export async function publishCallIdentity(
 export async function republishCallIdentity(
 	client: IdentityClient,
 	roomId: string,
-	source: Omit<IdentitySource, 'userId' | 'brand'> & {
+	source: Omit<IdentitySource, 'userId'> & {
 		userId?: string;
-		brand?: BrandPair;
 	},
 	options: Omit<PublishOptions, 'force'> = {}
 ): Promise<CallIdentity | null> {

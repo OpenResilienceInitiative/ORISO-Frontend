@@ -156,7 +156,8 @@
 		border-radius: 0.75rem;
 		background: var(--md-sys-color-surface-container, #f3edf7);
 
-		img {
+		img,
+		svg {
 			width: 2.5rem;
 			height: 2.5rem;
 			object-fit: contain;
@@ -210,5 +211,18 @@
 		&__filters {
 			grid-template-columns: 1fr;
 		}
+	}
+}
+
+.iconCatalog__nameTable {
+	border-collapse: collapse;
+	font-size: 0.75rem;
+
+	tbody tr {
+		border-top: 1px solid var(--md-sys-color-outline-variant, #cac4d0);
+	}
+
+	td {
+		padding: 0.25rem;
 	}
 }

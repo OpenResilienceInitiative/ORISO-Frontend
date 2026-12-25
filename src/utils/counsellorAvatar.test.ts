@@ -33,4 +33,14 @@ describe('counsellorInitials', () => {
 			counsellorInitials({ firstName: '\uFB03na', lastName: '\u00DFenz' })
 		).toBe('FF');
 	});
+
+	it('reads initials from letters only, ignoring a bracketed suffix', () => {
+		// Practice names carry "(Übung)": the bracket is no initial.
+		expect(counsellorInitials({ displayName: 'Alex (Übung)' })).toBe('A');
+		expect(counsellorInitials({ displayName: 'Sam Muster (Übung)' })).toBe(
+			'SM'
+		);
+		expect(counsellorInitials({ displayName: '„Kim“ – Team' })).toBe('KT');
+		expect(counsellorInitials({ displayName: '(Übung)' })).toBe('Ü');
+	});
 });

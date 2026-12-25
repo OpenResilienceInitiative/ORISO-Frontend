@@ -15,6 +15,8 @@ import { useSearchParams } from 'react-router-dom';
 import { AgencyDataInterface, TopicsDataInterface } from '../interfaces';
 import { ConsultingTypeInterface } from '../interfaces/ConsultingTypeInterface';
 import { UrlParamsContext } from './UrlParamsProvider';
+import { isCentreLegallyBlocked } from '../../utils/centreLegalBlock';
+import { LocaleContext } from '../context/LocaleContext';
 import { getUrlParameter } from '../../utils/getUrlParameter';
 import { apiGetTopicById } from '../../api/apiGetTopicId';
 import { apiGetAgencyById, apiGetConsultingType } from '../../api';
@@ -26,9 +28,10 @@ import {
 	mergeRegistrationSteps,
 	RegistrationStep,
 	filterRegistrationStepsForDirectLink,
-	getConsultantDirectLinkTopicIds
+	getConsultantDirectLinkTopicIds,
+	getLinkForcedTopicId,
+	resolveDirectLinkZipcode
 } from '../../components/registration/registrationSteps';
-import { getGroupInviteTopicId } from '../../components/registration/groupInviteEntry/groupInviteEntryState';
 import { agencyExcludesTopic } from '../../components/registration/agencyTopicMatch';
 
 export const RegistrationContext = createContext<RegistrationContextInterface>(
@@ -37,21 +40,34 @@ export const RegistrationContext = createContext<RegistrationContextInterface>(
 
 interface SessionStorageData {
 	username: string;
+	displayName?: string;
 	password: string;
 	email?: string;
 	agencyId: number;
+	/** A registration add-on can choose another consulting type than the agency's default. */
+	agencyConsultingType?: number;
 	mainTopicId: number;
 	topicGroupId?: number;
 	topicId?: number;
 	zipcode: string;
 	age?: string;
 	state?: string;
+	/** Set by a registration add-on (`registration.agency-finder`), sent with the registration. */
+	registrationRef?: string;
+	/**
+	 * A picture of the admin-chosen set the User-ID does not name
+	 * (ORISO-Admin#1527). Not part of the registration request: it is
+	 * stored on the account once it exists.
+	 */
+	avatarId?: string;
 }
 
 export interface RegistrationData extends SessionStorageData {
 	agency: AgencyDataInterface;
 	mainTopic: TopicsDataInterface;
 	topic?: TopicsDataInterface;
+	/** The picture the chosen placement showed, so the summary keeps the category-specific one. */
+	topicIcon?: string;
 }
 
 interface RegistrationContextInterface {
@@ -66,10 +82,11 @@ interface RegistrationContextInterface {
 	hasTopicError?: boolean;
 	hasRegistrationDataError?: boolean;
 	retryRegistrationData?: () => void;
+	/** The topic an `aid` link forces (FE#2926); it cannot be removed. */
+	linkForcedTopicId?: number | null;
 }
 
 export const registrationSessionStorageKey = 'registrationData';
-const DIRECT_LINK_POSTCODE = '00000';
 
 export function RegistrationProvider({ children }: PropsWithChildren<{}>) {
 	const getSessionStorageData = (): SessionStorageData =>
@@ -83,6 +100,17 @@ export function RegistrationProvider({ children }: PropsWithChildren<{}>) {
 		);
 
 	const [loading, setLoading] = useState<boolean>(true);
+	// A stored choice whose lookup failed (network, 5xx) is not a choice that is
+	// gone: its ids stay in the saved draft until that choice changes, so a
+	// reload after the outage restores it (#2588).
+	const unresolvedIds = useRef<
+		Partial<
+			Pick<
+				SessionStorageData,
+				'mainTopicId' | 'topicId' | 'agencyId' | 'agencyConsultingType'
+			>
+		>
+	>({});
 	const [disabledNextButton, setDisabledNextButton] = useState<boolean>(true);
 	const [hasTopicError, setHasTopicError] = useState<boolean>(false);
 	const [hasAgencyError, setHasAgencyError] = useState<boolean>(false);
@@ -200,21 +228,62 @@ export function RegistrationProvider({ children }: PropsWithChildren<{}>) {
 		(async () => {
 			const registrationData =
 				getSessionStorageData() as RegistrationData;
+			const lookUp = async <T,>(
+				load: () => Promise<T>,
+				ids: typeof unresolvedIds.current
+			): Promise<T | undefined> => {
+				try {
+					return await load();
+				} catch {
+					Object.assign(unresolvedIds.current, ids);
+					return undefined;
+				}
+			};
 
 			if (registrationData.mainTopicId) {
-				registrationData.mainTopic = await apiGetTopicById(
-					registrationData.mainTopicId
+				registrationData.mainTopic = await lookUp(
+					() => apiGetTopicById(registrationData.mainTopicId),
+					{ mainTopicId: registrationData.mainTopicId }
 				);
 			}
 			if (registrationData.agencyId) {
 				// Load agency
-				registrationData.agency = await apiGetAgencyById(
-					registrationData.agencyId
+				const agency = await lookUp(
+					() =>
+						apiGetAgencyById(
+							registrationData.agencyId,
+							false,
+							true
+						),
+					{
+						agencyId: registrationData.agencyId,
+						agencyConsultingType:
+							registrationData.agencyConsultingType
+					}
 				);
+				registrationData.agency =
+					agency && registrationData.agencyConsultingType != null
+						? {
+								...agency,
+								consultingType:
+									registrationData.agencyConsultingType
+							}
+						: agency;
+				// #3068: a stored pick blocked since then is chosen anew.
+				if (
+					isCentreLegallyBlocked(
+						registrationData.agency,
+						registrationData.mainTopic?.id
+					)
+				) {
+					delete registrationData.agency;
+					delete registrationData.agencyId;
+				}
 			}
 			if (registrationData.topicId) {
-				registrationData.topic = await apiGetTopicById(
-					registrationData.topicId
+				registrationData.topic = await lookUp(
+					() => apiGetTopicById(registrationData.topicId),
+					{ topicId: registrationData.topicId }
 				);
 			}
 
@@ -264,28 +333,51 @@ export function RegistrationProvider({ children }: PropsWithChildren<{}>) {
 
 	const updateRegistrationData = useCallback(
 		(data?: Partial<RegistrationData>) => {
-			setRegistrationData((registrationData) => ({
-				...registrationData,
-				...data
-			}));
+			// A new choice replaces a stored one that could not be looked up.
+			const unresolved = unresolvedIds.current;
+			if (data && 'mainTopic' in data) delete unresolved.mainTopicId;
+			if (data && 'topic' in data) delete unresolved.topicId;
+			if (data && 'agency' in data) {
+				delete unresolved.agencyId;
+				delete unresolved.agencyConsultingType;
+			}
+			setRegistrationData((registrationData) => {
+				const next = { ...registrationData, ...data };
+				// A registration add-on's ref belongs to the agency it came with: it
+				// goes when that agency is cleared or replaced without a new ref.
+				if (
+					!(data && 'registrationRef' in data) &&
+					next.agency?.id !== registrationData?.agency?.id
+				) {
+					next.registrationRef = undefined;
+				}
+				return next;
+			});
 		},
 		[]
 	);
 
 	useEffect(() => {
+		// Keep the saved draft intact while its agency and topic data load.
+		if (loading) return;
+
 		// The password stays in memory only — with free stepper navigation the
 		// account step's values are committed on back-navigation too, and a
 		// plaintext password must never be written to sessionStorage.
 		const { topic, mainTopic, agency, password, ...sessionStorageData } =
 			registrationData || {};
 
+		const unresolved = unresolvedIds.current;
 		setSessionStorageData({
 			...sessionStorageData,
-			topicId: topic?.id,
-			mainTopicId: mainTopic?.id,
-			agencyId: agency?.id
+			topicId: topic?.id ?? unresolved.topicId,
+			mainTopicId: mainTopic?.id ?? unresolved.mainTopicId,
+			agencyId: agency?.id ?? unresolved.agencyId,
+			agencyConsultingType: agency
+				? agency.consultingType
+				: unresolved.agencyConsultingType
 		});
-	}, [registrationData]);
+	}, [loading, registrationData]);
 
 	useEffect(() => {
 		// Check if agency matches preselected topic
@@ -306,16 +398,22 @@ export function RegistrationProvider({ children }: PropsWithChildren<{}>) {
 			getDirectLinkAgency(
 				registrationData?.mainTopic || preselectedTopic
 			);
-		const directLinkZipcode =
-			preselectedZipcode ||
-			(directLinkAgency || preselectedConsultant
-				? DIRECT_LINK_POSTCODE
-				: undefined);
+		const directLinkZipcode = resolveDirectLinkZipcode({
+			urlZipcode: preselectedZipcode,
+			directLinkAgency,
+			consultantAgencies: preselectedConsultant?.agencies
+		});
 
 		updateRegistrationData({
 			...(directLinkZipcode ? { zipcode: directLinkZipcode } : {}),
 			...(directLinkAgency ? { agency: directLinkAgency } : {}),
-			...(preselectedTopic ? { mainTopic: preselectedTopic } : {})
+			// The same topic in another language (refreshed after a language
+			// switch) stays; only a different topic is replaced by the link's.
+			...(preselectedTopic &&
+			registrationData?.mainTopic?.id !== preselectedTopic.id
+				? // A picture from an earlier pick belongs to that other topic.
+					{ mainTopic: preselectedTopic, topicIcon: undefined }
+				: {})
 		});
 
 		setPreselectedSteps(
@@ -324,7 +422,8 @@ export function RegistrationProvider({ children }: PropsWithChildren<{}>) {
 				preselectedConsultant,
 				preselectedTopic,
 				directLinkAgency,
-				directLinkZipcode
+				directLinkZipcode,
+				selectedTopicId: registrationData?.mainTopic?.id
 			})
 		);
 	}, [
@@ -417,7 +516,8 @@ export function RegistrationProvider({ children }: PropsWithChildren<{}>) {
 				? {
 						mainTopic: undefined,
 						mainTopicId: undefined,
-						topicGroupId: undefined
+						topicGroupId: undefined,
+						topicIcon: undefined
 					}
 				: {}),
 			...(clearTopic ? { topic: undefined, topicId: undefined } : {})
@@ -467,38 +567,64 @@ export function RegistrationProvider({ children }: PropsWithChildren<{}>) {
 	]);
 
 	/* A self-help group link (#1499) skips the topic step: the group's agency
-	   has one topic, and that is the group's. Several topics → steps as before. */
+	   has one topic, and that is the group's. Several topics → steps as before.
+	   Frank, 11 Dec 2026 (FE#2926): the same for every `aid` link to an agency
+	   with exactly one topic. A failed load surfaces only on the group invite
+	   (its entry screen waits for it); a plain agency link keeps the topic step,
+	   which then shows that agency's one topic. */
 	const [searchParams] = useSearchParams();
 	const inviteGroupChatId = searchParams.get('gcid');
+	const isGroupInvite = Boolean(inviteGroupChatId?.trim());
+	const locale = useContext(LocaleContext)?.locale;
+	const linkForcedTopicId = getLinkForcedTopicId({
+		agency: preselectedAgency,
+		consultant: preselectedConsultant,
+		topic: preselectedTopic,
+		isGroupInvite
+	});
+	// Which topic, in which language, the link last put in place.
+	const appliedLinkTopic = useRef<string | null>(null);
 	useEffect(() => {
-		if (!inviteGroupChatId?.trim() || !preselectedAgency) {
+		// The restored draft comes first; the link's topic then wins over it.
+		if (loading || linkForcedTopicId == null) {
 			return;
 		}
-		const topicId = getGroupInviteTopicId(preselectedAgency);
-		if (topicId == null || registrationData?.mainTopic?.id === topicId) {
+		const key = `${linkForcedTopicId}:${locale ?? ''}`;
+		if (
+			registrationData?.mainTopic?.id === linkForcedTopicId &&
+			appliedLinkTopic.current === key
+		) {
 			return;
 		}
 
 		let cancelled = false;
 
-		apiGetTopicById(topicId)
+		apiGetTopicById(linkForcedTopicId)
 			.then((mainTopic) => {
 				if (cancelled) return;
 				if (mainTopic) {
-					updateRegistrationData({ mainTopic });
+					appliedLinkTopic.current = key;
+					// A category and picture from an earlier pick do not belong to it.
+					updateRegistrationData({
+						mainTopic,
+						topicGroupId: undefined,
+						topicIcon: undefined
+					});
 				}
-				setInviteTopicFailed(!mainTopic);
+				if (isGroupInvite) setInviteTopicFailed(!mainTopic);
 			})
 			.catch(() => {
-				if (!cancelled) setInviteTopicFailed(true);
+				if (!cancelled && isGroupInvite) setInviteTopicFailed(true);
 			});
 
 		return () => {
 			cancelled = true;
 		};
 	}, [
-		inviteGroupChatId,
-		preselectedAgency,
+		isGroupInvite,
+		linkForcedTopicId,
+		loading,
+		locale,
 		registrationData?.mainTopic?.id,
 		updateRegistrationData,
 		loadAttempt
@@ -516,9 +642,11 @@ export function RegistrationProvider({ children }: PropsWithChildren<{}>) {
 			hasAgencyError,
 			hasTopicError,
 			hasRegistrationDataError: consultingTypeFailed || inviteTopicFailed,
-			retryRegistrationData
+			retryRegistrationData,
+			linkForcedTopicId
 		}),
 		[
+			linkForcedTopicId,
 			consultingTypeFailed,
 			inviteTopicFailed,
 			retryRegistrationData,

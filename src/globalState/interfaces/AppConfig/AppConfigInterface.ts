@@ -45,6 +45,14 @@ export interface AppConfigInterface extends AppSettingsInterface {
 		 * backdrop and not a call.
 		 */
 		atmosphere?: string;
+		/**
+		 * Call design S2: the call draws minimise and full screen in its own
+		 * header and the host hides its corner buttons. On unless set to
+		 * `false` — the kill-switch for an Element Call image that does not
+		 * know `orisoHostChrome` yet and would otherwise show no way to
+		 * minimise.
+		 */
+		hostChrome?: boolean;
 	};
 	/**
 	 * Blocks accounts with the `consultant` realm role from the app login.
@@ -87,6 +95,11 @@ interface ReleaseToggles {
 	enableNewNotifications?: boolean;
 	featureVideoGroupChatsEnabled?: boolean;
 	enableMagicLinksLogin?: boolean;
+	/**
+	 * #2712 "Termine verwalten lassen" in the profile. Off by default until
+	 * UserService serves GET/PUT .../consultants/appointment-delegation.
+	 */
+	enableAppointmentDelegation?: boolean;
 	/**
 	 * #438 MSC4153 "invisible crypto": when on, Megolm keys are shared only with
 	 * cross-signed devices (`OnlySignedDevicesIsolationMode`) — unverified

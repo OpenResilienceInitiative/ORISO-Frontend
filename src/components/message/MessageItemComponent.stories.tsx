@@ -13,6 +13,9 @@ import { ConsultantListContext } from '../../globalState/provider/ConsultantList
 import { ServerSettingsContext } from '../../globalState/provider/ServerSettingsProvider';
 import type { UserDataInterface } from '../../globalState/interfaces';
 import { MessageItemComponent, type MessageItem } from './MessageItemComponent';
+import { SUPERVISOR_FEEDBACK_PREFIX } from './messageConstants';
+import { composerHtmlToTransportMarkup } from '../messageSubmitInterface/composerTransportEncoding';
+import { useSilentAudio } from '../voicePlayer/__storybook__/silentAudio';
 import { buildSupervisionTimeline } from '../session/sessionHelpers';
 import {
 	MOCK_ASKER_MATRIX_ID,
@@ -37,8 +40,11 @@ import {
 	mockVisibilityMessageForViewer
 } from './MessageItemComponent.mocks';
 import {
+	MESSAGE_STORY_BACKGROUND,
 	desktop1440Globals,
 	mobileParameters,
+	phone320Globals,
+	tablet820Globals,
 	phone390Globals,
 	tablet834Globals
 } from './messageStoryShell';
@@ -112,7 +118,7 @@ function MessageItemContextDecorator({
 									padding: compact
 										? '16px 12px'
 										: '24px 16px',
-									background: '#ffffff'
+									background: MESSAGE_STORY_BACKGROUND
 								}}
 							>
 								{children}
@@ -159,12 +165,10 @@ const waitForMessageEnterAnimation = async (canvasElement: HTMLElement) => {
 
 const verifyLongMessageState = async ({
 	canvasElement,
-	expanded,
 	minWidth,
 	maxWidth
 }: {
 	canvasElement: HTMLElement;
-	expanded: boolean;
 	minWidth: number;
 	maxWidth: number;
 }) => {
@@ -184,8 +188,6 @@ const verifyLongMessageState = async ({
 		expect(width).toBeGreaterThanOrEqual(minWidth);
 		expect(width).toBeLessThanOrEqual(maxWidth);
 	});
-
-	if (!expanded) return;
 
 	const collapsedWidth = bubble!.getBoundingClientRect().width;
 	await userEvent.click(showMore);
@@ -261,6 +263,55 @@ export const ClientIn1on1Incoming: Story = {
 		}),
 		...baseHandlers
 	}
+};
+
+/** The colour an element actually sits on: the first opaque ancestor fill. */
+const backdropOf = (element: Element): string => {
+	for (let node = element.parentElement; node; node = node.parentElement) {
+		const fill = getComputedStyle(node).backgroundColor;
+		if (fill && !/rgba\(.*,\s*0\)$/.test(fill) && fill !== 'transparent') {
+			return fill;
+		}
+	}
+	return getComputedStyle(document.body).backgroundColor;
+};
+
+/**
+ * Avatar ring contract (Frontend#1134). The 6 px ring around every message
+ * avatar is cut out of the bubble in the colour of the chat canvas, so it
+ * must follow light and dark. A fixed light ring (#ebe2e2 before) shows as a
+ * white halo on the dark canvas.
+ */
+const avatarRingPlay: Story['play'] = async ({ canvasElement }) => {
+	await waitFor(() =>
+		expect(
+			canvasElement.querySelector('.messageItem__avatar')
+		).not.toBeNull()
+	);
+	const avatar = canvasElement.querySelector(
+		'.messageItem__avatar'
+	) as HTMLElement;
+	const style = getComputedStyle(avatar);
+	// The shared chat avatar frame paints the ring with its own background
+	// through a transparent 6 px border (Frontend#2463).
+	await expect(style.borderTopWidth).toBe('6px');
+	await expect(style.borderTopColor).toBe('rgba(0, 0, 0, 0)');
+	await expect(style.backgroundClip).toBe('border-box');
+	await expect(style.backgroundColor).toBe(backdropOf(avatar.parentElement!));
+};
+
+export const AvatarRingContractLight: Story = {
+	...ClientIn1on1Incoming,
+	name: 'Avatar ring contract · light',
+	globals: { scheme: 'light' },
+	play: avatarRingPlay
+};
+
+export const AvatarRingContractDark: Story = {
+	...ClientIn1on1Incoming,
+	name: 'Avatar ring contract · dark',
+	globals: { scheme: 'dark' },
+	play: avatarRingPlay
 };
 
 export const ClientIn1on1Outgoing: Story = {
@@ -519,6 +570,41 @@ export const NormalMessage: Story = {
 export const EndedCall: Story = {
 	name: 'Ended call with durable attendance',
 	parameters: NormalMessage.parameters,
+	// #1338: the card asks the server whether the call really ended; it did.
+	beforeEach: () => {
+		const realFetch = window.fetch;
+		window.fetch = (async (
+			input: RequestInfo | URL,
+			init?: RequestInit
+		) => {
+			const url = String(
+				typeof input === 'string' || input instanceof URL
+					? input
+					: input.url
+			);
+			if (url.includes('/service/matrix/calls/state')) {
+				return new Response(
+					JSON.stringify({
+						sourceRoomId: '!conversation:example',
+						callId: 'call-story',
+						callRoomId: '!media:example',
+						callType: 'video',
+						invitedAt: Date.parse('2026-09-11T09:00:00Z'),
+						durationSeconds: 125,
+						state: 'ended'
+					}),
+					{
+						status: 200,
+						headers: { 'content-type': 'application/json' }
+					}
+				);
+			}
+			return realFetch(input, init);
+		}) as typeof window.fetch;
+		return () => {
+			window.fetch = realFetch;
+		};
+	},
 	args: {
 		...NormalMessage.args,
 		rid: '!conversation:example',
@@ -539,9 +625,12 @@ export const EndedCall: Story = {
 	},
 	play: async ({ canvas, canvasElement }) => {
 		await waitForMessageEnterAnimation(canvasElement);
+		// #2237: the title is the call type (and topic); the state sits
+		// once, below it.
 		await expect(
-			canvas.getByText(/Videoanruf beendet|Video call ended/)
+			canvas.getByText(/^(Videoanruf|Video call)( · .+)?$/)
 		).toBeVisible();
+		await expect(canvas.getByText(/^(Beendet|Ended)$/)).toBeVisible();
 		const attendance = within(
 			canvas.getByRole('group', { name: /Teilgenommen|Attended/ })
 		);
@@ -593,6 +682,50 @@ export const SystemNotification: Story = {
 	}
 };
 
+/**
+ * FE#2346 follow-up: the counsellor reads who left, by the username of the
+ * session's advice seeker (`swallow_charlie_6032`), not "Benutzer hat den
+ * Chat verlassen". A handle, a deleted account or a notice naming anyone but
+ * the session's advice seeker keeps the role wording (unit tests).
+ */
+export const AdviceSeekerLeftChat: Story = {
+	name: 'Advice seeker left the chat (named by username)',
+	parameters: {
+		// No alias: Storybook merges story parameters into the file's, so the
+		// default asker's alias would otherwise win (alias first).
+		activeSession: mockActiveSession1on1({
+			user: {
+				username: 'swallow_charlie_6032',
+				displayName: '',
+				sessionData: {}
+			}
+		}),
+		userData: mockUserData()
+	},
+	args: {
+		...mockMessageItemComponentProps({
+			isMyMessage: false,
+			userId: 'system',
+			displayName: 'system',
+			username: 'system',
+			message: `[SYSTEM_NOTIFICATION]${JSON.stringify({
+				type: 'USER_LEFT_CHAT',
+				username: 'swallow_charlie_6032',
+				endedBy: 'ADVICE_SEEKER'
+			})}`
+		}),
+		...baseHandlers
+	},
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		// The system card fades in: wait until it is painted, as the other cards do.
+		await waitFor(() =>
+			expect(canvas.getByText(/swallow_charlie_6032/)).toBeVisible()
+		);
+		await expect(canvas.queryByText(/^(Benutzer|User) /)).toBeNull();
+	}
+};
+
 export const CaseHandoverGranted: Story = {
 	name: 'Case handover granted (system card)',
 	parameters: {
@@ -618,6 +751,99 @@ export const CaseHandoverGranted: Story = {
 			await canvas.findByText(/Unplanned absence|Ungeplant abwesend/)
 		).toBeInTheDocument();
 		await expect(canvas.queryByText(/is ill|erkrankt/i)).toBeNull();
+	}
+};
+
+/* ORISO-Frontend#1315: UserService tells the advice seeker once, in her own
+   room, that a supervisor of the counselling centre reads along (standing
+   supervision, ADR-008 addendum 2026-09-05). Wording is a DRAFT until the
+   data protection officer signs it off. */
+const supervisionActiveMessage = (storedWording?: string) =>
+	`[SYSTEM_NOTIFICATION]${JSON.stringify({
+		type: 'SUPERVISION_ACTIVE',
+		agencyName: 'Beratungsstelle Springfield',
+		...(storedWording
+			? { description: storedWording, wording: 'STORED' }
+			: {
+					description:
+						'In dieser Beratung liest bei Beratungsstelle Springfield eine erfahrene Supervisor:in mit.'
+				})
+	})}`;
+
+const SUPERVISION_ACTIVE_STORED =
+	'Bei Beratungsstelle Springfield liest eine Supervisor:in mit (freigegebener Wortlaut der Beratungsstelle).';
+
+const supervisionActiveArgs = (storedWording?: string) => ({
+	...mockMessageItemComponentProps({
+		isMyMessage: false,
+		userId: MOCK_CONSULTANT_MATRIX_ID,
+		displayName: 'Karina P',
+		username: 'karina.p@oriso.invalid',
+		message: supervisionActiveMessage(storedWording)
+	}),
+	...baseHandlers
+});
+
+export const SupervisionActive: Story = {
+	name: 'Supervision active — advice seeker is told (#1315)',
+	parameters: {
+		activeSession: mockActiveSession1on1(),
+		userData: mockUserData(),
+		docs: {
+			description: {
+				story: 'Posted once per conversation when a standing supervisor is attached. The platform info card (`ChatSystemMessageCard`), no Carimat; names the counselling centre only, never the supervisor. Worded here in the reader language and register. DRAFT wording pending the data protection officer.'
+			}
+		}
+	},
+	args: supervisionActiveArgs(),
+	play: async ({ canvas }) => {
+		const card = await canvas.findByTestId('supervision-active-notice');
+		// Message rows fade in; wait for the end of the entry animation.
+		await waitFor(() => expect(card).toBeVisible());
+		await expect(card).toHaveTextContent(
+			/Supervisor:in liest mit|supervisor reads along/i
+		);
+		await expect(card).toHaveTextContent(
+			/(bei|at) Beratungsstelle Springfield/
+		);
+		await expect(canvas.queryByText('Carimat')).toBeNull();
+	}
+};
+
+export const SupervisionActiveStoredWording: Story = {
+	name: 'Supervision active — approved stored wording (#1315)',
+	parameters: {
+		activeSession: mockActiveSession1on1(),
+		userData: mockUserData(),
+		docs: {
+			description: {
+				story: 'An operator stored the approved wording in UserService (`supervision_notice_template`); the server marks it `wording: "STORED"` and the card shows it as sent.'
+			}
+		}
+	},
+	args: supervisionActiveArgs(SUPERVISION_ACTIVE_STORED),
+	play: async ({ canvas }) => {
+		const card = await canvas.findByTestId('supervision-active-notice');
+		await waitFor(() => expect(card).toBeVisible());
+		await expect(card).toHaveTextContent(/freigegebener Wortlaut/);
+	}
+};
+
+export const SupervisionActiveMobile390: Story = {
+	name: 'Supervision active — phone 390 (#1315)',
+	globals: phone390Globals,
+	parameters: {
+		activeSession: mockActiveSession1on1(),
+		userData: mockUserData(),
+		...mobileParameters
+	},
+	args: supervisionActiveArgs(),
+	play: async ({ canvas, canvasElement }) => {
+		const card = await canvas.findByTestId('supervision-active-notice');
+		await waitFor(() => expect(card).toBeVisible());
+		await expect(canvasElement.scrollWidth).toBeLessThanOrEqual(
+			canvasElement.clientWidth + 1
+		);
 	}
 };
 
@@ -678,24 +904,6 @@ export const LongMessage: Story = {
 	}
 };
 
-export const LongMessageCollapsedMobile390: Story = {
-	name: 'Long message — collapsed — mobile 390',
-	globals: phone390Globals,
-	parameters: {
-		activeSession: mockActiveSession1on1(),
-		userData: mockUserData(),
-		...mobileParameters
-	},
-	args: longMessageArgs,
-	play: ({ canvasElement }) =>
-		verifyLongMessageState({
-			canvasElement,
-			expanded: false,
-			minWidth: 280,
-			maxWidth: 350
-		})
-};
-
 export const LongMessageExpandedMobile390: Story = {
 	name: 'Long message — expanded — mobile 390',
 	globals: phone390Globals,
@@ -708,26 +916,8 @@ export const LongMessageExpandedMobile390: Story = {
 	play: ({ canvasElement }) =>
 		verifyLongMessageState({
 			canvasElement,
-			expanded: true,
 			minWidth: 280,
 			maxWidth: 350
-		})
-};
-
-export const LongMessageCollapsedTablet834: Story = {
-	name: 'Long message — collapsed — tablet 834',
-	globals: tablet834Globals,
-	parameters: {
-		activeSession: mockActiveSession1on1(),
-		userData: mockUserData()
-	},
-	args: longMessageArgs,
-	play: ({ canvasElement }) =>
-		verifyLongMessageState({
-			canvasElement,
-			expanded: false,
-			minWidth: 700,
-			maxWidth: 770
 		})
 };
 
@@ -742,26 +932,8 @@ export const LongMessageExpandedTablet834: Story = {
 	play: ({ canvasElement }) =>
 		verifyLongMessageState({
 			canvasElement,
-			expanded: true,
 			minWidth: 700,
 			maxWidth: 770
-		})
-};
-
-export const LongMessageCollapsedDesktop1440: Story = {
-	name: 'Long message — collapsed — desktop 1440',
-	globals: desktop1440Globals,
-	parameters: {
-		activeSession: mockActiveSession1on1(),
-		userData: mockUserData()
-	},
-	args: longMessageArgs,
-	play: ({ canvasElement }) =>
-		verifyLongMessageState({
-			canvasElement,
-			expanded: false,
-			minWidth: 769,
-			maxWidth: 771
 		})
 };
 
@@ -776,7 +948,6 @@ export const LongMessageExpandedDesktop1440: Story = {
 	play: ({ canvasElement }) =>
 		verifyLongMessageState({
 			canvasElement,
-			expanded: true,
 			minWidth: 769,
 			maxWidth: 771
 		})
@@ -1217,19 +1388,21 @@ export const KebabActiveState: Story = {
 		await waitFor(() => {
 			const active = canvasElement.querySelector(
 				'.messageItem__kebabIconActive'
-			) as SVGElement;
+			) as HTMLElement;
 			expect(active).toBeTruthy();
 
 			const rect = active.getBoundingClientRect();
 			expect(Math.round(rect.width)).toBe(28);
 			expect(Math.round(rect.height)).toBe(32);
 
-			// The dots must stay white — this is the exact bit the blanket
-			// `path { fill: #17191c }` used to clobber.
-			const dots = active.querySelectorAll('path[fill="white"]');
-			expect(dots.length).toBeGreaterThan(0);
+			// The dots must take the pill's on-colour — this is the exact bit
+			// the blanket `path { fill: #17191c }` used to clobber.
+			const dots = active.querySelectorAll('circle');
+			expect(dots.length).toBe(3);
+			const onColour = getComputedStyle(active).color;
 			dots.forEach((dot) => {
-				expect(getComputedStyle(dot).fill).toBe('rgb(255, 255, 255)');
+				expect(getComputedStyle(dot).fill).toBe(onColour);
+				expect(getComputedStyle(dot).fill).not.toBe('rgb(23, 25, 28)');
 			});
 		});
 
@@ -1244,6 +1417,104 @@ export const KebabActiveState: Story = {
 			expect(menu.textContent).toMatch(/Reply directly|Direkt antworten/);
 		});
 	}
+};
+
+/** The six recent reactions and the more button remain visible in one line. */
+const checkQuickReactionRow = async ({
+	canvasElement
+}: {
+	canvasElement: HTMLElement;
+}) => {
+	const trigger = canvasElement.querySelector(
+		'.messageItem__kebabButton'
+	) as HTMLElement;
+	expect(trigger).toBeTruthy();
+	await userEvent.click(trigger);
+	const row = await waitFor(() => {
+		const found = document.querySelector(
+			'.messageItem__actionMenuReactions'
+		) as HTMLElement;
+		expect(found).toBeTruthy();
+		expect(found.getBoundingClientRect().top).toBeGreaterThan(0);
+		return found;
+	});
+	const controls = [...row.querySelectorAll('button')];
+	expect(controls).toHaveLength(7);
+	const rowRect = row.getBoundingClientRect();
+	const menuRect = (
+		row.closest('.messageItem__actionMenu') as HTMLElement
+	).getBoundingClientRect();
+	expect(menuRect.left).toBeGreaterThanOrEqual(0);
+	expect(menuRect.right).toBeLessThanOrEqual(window.innerWidth);
+	const triggerRect = trigger.getBoundingClientRect();
+	expect(
+		menuRect.right <= triggerRect.left ||
+			menuRect.left >= triggerRect.right ||
+			menuRect.bottom <= triggerRect.top ||
+			menuRect.top >= triggerRect.bottom
+	).toBe(true);
+	const rects = controls.map((control) => control.getBoundingClientRect());
+	for (let index = 0; index < rects.length; index += 1) {
+		const rect = rects[index];
+		expect(Math.abs(rect.top - rects[0].top)).toBeLessThan(1);
+		expect(rect.width).toBeGreaterThanOrEqual(24);
+		expect(rect.height).toBeGreaterThanOrEqual(24);
+		expect(rect.left).toBeGreaterThanOrEqual(rowRect.left - 0.5);
+		expect(rect.right).toBeLessThanOrEqual(rowRect.right + 0.5);
+		if (index > 0)
+			expect(rect.left).toBeGreaterThanOrEqual(
+				rects[index - 1].right - 0.5
+			);
+	}
+	const more = row.querySelector(
+		'.messageItem__actionMenuReactionMore'
+	) as HTMLElement;
+	more.focus();
+	expect(document.activeElement).toBe(more);
+	await userEvent.keyboard('{Enter}');
+	await waitFor(() =>
+		expect(
+			document.querySelector('[data-testid="emoji-picker-popup"]')
+		).toBeTruthy()
+	);
+	await userEvent.click(more);
+	await waitFor(() =>
+		expect(
+			document.querySelector('[data-testid="emoji-picker-popup"]')
+		).toBeNull()
+	);
+	// Leave nothing open: the next story's accessibility audit must not see
+	// this story's action menu or emoji picker.
+	await userEvent.keyboard('{Escape}');
+	await waitFor(() => {
+		expect(document.querySelector('.messageItem__actionMenu')).toBeNull();
+		expect(document.querySelector('.EmojiPickerReact')).toBeNull();
+	});
+};
+
+export const QuickReactionsDesktop: Story = {
+	...KebabActiveState,
+	name: 'Quick reactions — one row desktop',
+	globals: desktop1440Globals,
+	play: checkQuickReactionRow
+};
+export const QuickReactionsTablet: Story = {
+	...KebabActiveState,
+	name: 'Quick reactions — one row tablet',
+	globals: tablet820Globals,
+	play: checkQuickReactionRow
+};
+export const QuickReactionsMobile: Story = {
+	...KebabActiveState,
+	name: 'Quick reactions — one row mobile',
+	globals: phone390Globals,
+	play: checkQuickReactionRow
+};
+export const QuickReactionsNarrow: Story = {
+	...KebabActiveState,
+	name: 'Quick reactions — one row narrow',
+	globals: phone320Globals,
+	play: checkQuickReactionRow
 };
 
 /**
@@ -1286,17 +1557,19 @@ export const KebabActiveStateOutgoing: Story = {
 		await waitFor(() => {
 			const active = canvasElement.querySelector(
 				'.messageItem__kebabIconActive'
-			) as SVGElement;
+			) as HTMLElement;
 			expect(active).toBeTruthy();
 
 			const rect = active.getBoundingClientRect();
 			expect(Math.round(rect.width)).toBe(28);
 			expect(Math.round(rect.height)).toBe(32);
 
-			const dots = active.querySelectorAll('path[fill="white"]');
-			expect(dots.length).toBeGreaterThan(0);
+			const dots = active.querySelectorAll('circle');
+			expect(dots.length).toBe(3);
+			const onColour = getComputedStyle(active).color;
 			dots.forEach((dot) => {
-				expect(getComputedStyle(dot).fill).toBe('rgb(255, 255, 255)');
+				expect(getComputedStyle(dot).fill).toBe(onColour);
+				expect(getComputedStyle(dot).fill).not.toBe('rgb(23, 25, 28)');
 			});
 		});
 
@@ -1344,7 +1617,27 @@ export const KebabActiveStateOutgoing: Story = {
 			expect(pickerRect.left).toBeGreaterThanOrEqual(0);
 			expect(pickerRect.right).toBeLessThanOrEqual(window.innerWidth);
 		});
+
+		// Close the third-party picker again before the accessibility audit:
+		// its search field carries `aria-controls="epr-search-id"`, which axe
+		// rejects. Whether the audit saw that field depended on how fast the
+		// picker had rendered (the dev run happens to miss it). The menu stays
+		// open, so its own markup is still audited.
+		more.click();
+		await waitFor(() =>
+			expect(
+				document.querySelector('[data-testid="emoji-picker-popup"]')
+			).toBeNull()
+		);
 	}
+};
+
+/** The outgoing trigger also remains accessible at the narrowest supported width. */
+export const QuickReactionsOutgoingNarrow: Story = {
+	...KebabActiveStateOutgoing,
+	name: 'Quick reactions — outgoing one row narrow',
+	globals: phone320Globals,
+	play: checkQuickReactionRow
 };
 
 /**
@@ -1864,8 +2157,7 @@ const consultantWithRealName: ConsultantListEntry[] = [
 /**
  * The leak this issue is about, at the surface an advice seeker reads.
  *
- * An anonymous Live Chat guest is granted `ANONYMOUS_DEFAULT`, not
- * `ASKER_DEFAULT`, so the asker-facing name resolution never ran for them and
+ * The asker-facing name resolution once missed the Live Chat guest, and
  * the bubble fell through to the consultant list — printing the counsellor's
  * legal name ("Karina P") above the message, overriding the public display
  * name the session carries. ADR-002 §2: the published identity is the display
@@ -1891,8 +2183,8 @@ export const AnonymousGuestSeesDisplayName: Story = {
 			displayName: undefined,
 			firstName: undefined,
 			lastName: undefined,
-			grantedAuthorities: [AUTHORITIES.ANONYMOUS_DEFAULT],
-			userRoles: ['ANONYMOUS']
+			grantedAuthorities: [AUTHORITIES.ASKER_DEFAULT],
+			userRoles: ['user']
 		}),
 		consultantList: consultantWithRealName,
 		docs: {
@@ -1941,8 +2233,8 @@ export const AnonymousGuestSeesHistoricalReassignWithoutLegalName: Story = {
 			displayName: undefined,
 			firstName: undefined,
 			lastName: undefined,
-			grantedAuthorities: [AUTHORITIES.ANONYMOUS_DEFAULT],
-			userRoles: ['ANONYMOUS']
+			grantedAuthorities: [AUTHORITIES.ASKER_DEFAULT],
+			userRoles: ['user']
 		}),
 		consultantList: [
 			{
@@ -2010,12 +2302,13 @@ export const AnonymousGuestSeesHistoricalReassignWithoutLegalName: Story = {
 };
 
 /**
- * Same counsellor with no public display name: the bubble falls back to the
- * User-ID — the identity anchor the chat header and the session list already
- * show — and still not to the legal name (#1486).
+ * Same counsellor with no public display name: the bubble shows the neutral
+ * label, like the chat header and the session list, and still not the legal
+ * name (#1486). Since #2934 (product owner, 11 Dec) the advice seeker never
+ * reads a login either; this one is e-mail-shaped.
  */
 export const AnonymousGuestWithoutDisplayNameSeesTheAnchor: Story = {
-	name: 'Identity — no display name falls back to the User-ID, not the real name',
+	name: 'Identity — no display name shows the neutral label, not the login or the real name',
 	parameters: {
 		activeSession: mockActiveSession1on1({
 			consultant: {
@@ -2034,13 +2327,13 @@ export const AnonymousGuestWithoutDisplayNameSeesTheAnchor: Story = {
 			displayName: undefined,
 			firstName: undefined,
 			lastName: undefined,
-			grantedAuthorities: [AUTHORITIES.ANONYMOUS_DEFAULT],
-			userRoles: ['ANONYMOUS']
+			grantedAuthorities: [AUTHORITIES.ASKER_DEFAULT],
+			userRoles: ['user']
 		}),
 		consultantList: consultantWithRealName,
 		docs: {
 			description: {
-				story: 'With the public display name cleared, the counsellor is named by their User-ID. The legal name stays out of the thread entirely.'
+				story: 'With the public display name cleared, the counsellor is shown with the neutral label. Neither the login nor the legal name appears in the thread.'
 			}
 		}
 	},
@@ -2060,7 +2353,60 @@ export const AnonymousGuestWithoutDisplayNameSeesTheAnchor: Story = {
 			expect(canvasElement.querySelector('.messageItem')).not.toBeNull();
 		});
 		await expect(canvasElement.textContent).not.toContain('Karina P');
-		await expect(canvasElement.textContent).toContain('karina p');
+		await expect(canvasElement.textContent).not.toContain('karina.p');
+		await expect(canvasElement.textContent).toMatch(
+			/Beratungsperson|Counsellor/
+		);
+	}
+};
+
+/**
+ * Follow-up to #2963 (review, 11 Dec): a plain login such as "beraterin1" is
+ * not e-mail-shaped, so the shape filter let it through. A counsellor without
+ * a display name has the login as Matrix name; the bubble shows the neutral
+ * label instead.
+ */
+export const AskerSeesNeutralLabelForPlainLogin: Story = {
+	...AnonymousGuestWithoutDisplayNameSeesTheAnchor,
+	name: 'Identity — plain login without display name shows the neutral label',
+	parameters: {
+		...AnonymousGuestWithoutDisplayNameSeesTheAnchor.parameters,
+		activeSession: mockActiveSession1on1({
+			consultant: {
+				consultantId: 'consultant-storybook',
+				id: 'consultant-storybook',
+				username: 'beraterin1',
+				displayName: '',
+				absent: false
+			} as never
+		}),
+		userData: mockUserData({
+			userId: MOCK_ASKER_MATRIX_ID,
+			grantedAuthorities: [AUTHORITIES.ASKER_DEFAULT]
+		})
+	},
+	args: {
+		...AnonymousGuestWithoutDisplayNameSeesTheAnchor.args,
+		displayName: 'beraterin1',
+		username: 'beraterin1'
+	},
+	play: async ({ canvasElement }) => {
+		await waitFor(() => {
+			expect(canvasElement.querySelector('.messageItem')).not.toBeNull();
+		});
+		await expect(canvasElement.textContent).not.toContain('beraterin1');
+		await expect(canvasElement.textContent).toMatch(
+			/Beratungsperson|Counsellor/
+		);
+	}
+};
+
+export const AskerSeesNeutralLabelForPlainLoginMobile: Story = {
+	...AskerSeesNeutralLabelForPlainLogin,
+	globals: { ...phone390Globals, locale: 'de' },
+	parameters: {
+		...AskerSeesNeutralLabelForPlainLogin.parameters,
+		...mobileParameters
 	}
 };
 
@@ -2112,7 +2458,7 @@ export const InternalGroupColleagueName: Story = {
 			expect(canvasElement.querySelector('.messageItem')).not.toBeNull();
 		});
 		await expect(canvasElement.textContent).not.toContain('Angela K');
-		await expect(canvasElement.textContent).toContain('angela k');
+		await expect(canvasElement.textContent).toContain('angela.k');
 	}
 };
 
@@ -2331,24 +2677,19 @@ export const GrantedPreferenceSaveAndReadBack: Story = {
 		const control = await page.findByRole('switch');
 		await expect(control).not.toBeChecked();
 		await userEvent.click(control);
+		// Switching to "ask me every time" asks first (product owner,
+		// 2 Dec 2026): confirm, then the choice is saved and read back.
+		await userEvent.click(
+			await page.findByRole('button', {
+				name: /Ja, jedes Mal fragen|Yes, ask every time/
+			})
+		);
 		await waitFor(() =>
 			expect(page.queryByRole('dialog')).not.toBeInTheDocument()
 		);
 		await userEvent.click(more);
 		await expect(await page.findByRole('switch')).toBeChecked();
 	}
-};
-export const GrantedPreferenceSaveAndReadBackMobile: Story = {
-	...GrantedPreferenceSaveAndReadBack,
-	globals: { ...phone390Globals, locale: 'de' },
-	parameters: {
-		...GrantedPreferenceSaveAndReadBack.parameters,
-		...mobileParameters
-	}
-};
-export const GrantedPreferenceSaveAndReadBackTablet: Story = {
-	...GrantedPreferenceSaveAndReadBack,
-	globals: { ...tablet834Globals, locale: 'de' }
 };
 
 export const InitialAcceptanceWithScopedPreference: Story = {
@@ -2369,26 +2710,53 @@ export const InitialAcceptanceWithScopedPreference: Story = {
 					acceptedAt: '2026-10-09T10:20:00Z'
 				}
 			})
+	},
+	// FE#2400: the switch sits in the notice itself and confirms in place.
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		const control = await canvas.findByRole('switch');
+		await expect(control).toBeChecked();
+		await userEvent.click(control);
+		await userEvent.click(
+			await within(document.body).findByRole('button', {
+				name: 'Ja, jedes Mal fragen'
+			})
+		);
+		// The confirm dialog is still leaving when the saved text arrives.
+		await waitFor(() =>
+			expect(
+				canvas.getByText('Sie werden jetzt immer vorher gefragt')
+			).toBeVisible()
+		);
+		await expect(canvas.getByRole('switch')).not.toBeChecked();
+		await expect(
+			canvasElement.querySelectorAll(
+				'.messageItem__message--systemNotification'
+			)
+		).toHaveLength(1);
 	}
-};
-export const InitialAcceptanceWithScopedPreferenceMobile: Story = {
-	...InitialAcceptanceWithScopedPreference,
-	globals: { ...phone390Globals, locale: 'de' },
-	parameters: {
-		...InitialAcceptanceWithScopedPreference.parameters,
-		...mobileParameters
-	}
-};
-export const InitialAcceptanceWithScopedPreferenceTablet: Story = {
-	...InitialAcceptanceWithScopedPreference,
-	globals: { ...tablet834Globals, locale: 'de' }
 };
 
 // Static entry states: capture these before any save or notification continuation.
 export const InitialAcceptanceDefault: Story = {
 	...InitialAcceptanceWithScopedPreference,
 	name: 'Initial acceptance — default chat notice',
-	play: undefined
+	play: async ({ canvasElement }) => {
+		await waitFor(() => {
+			const avatar = canvasElement.querySelector<HTMLElement>(
+				'.carimatMessageFrame__avatar'
+			)!;
+			const bubble = canvasElement.querySelector<HTMLElement>(
+				'.carimatMessageFrame__bubble'
+			)!;
+			const avatarRect = avatar.getBoundingClientRect();
+			const bubbleRect = bubble.getBoundingClientRect();
+			expect(bubbleRect.left - avatarRect.left).toBeCloseTo(40, 0);
+			expect(bubbleRect.top - avatarRect.top).toBeLessThanOrEqual(44);
+			expect(getComputedStyle(avatar).borderTopWidth).toBe('6px');
+			expect(getComputedStyle(avatar, '::after').content).toBe('none');
+		});
+	}
 };
 export const InitialAcceptanceDefaultMobile: Story = {
 	...InitialAcceptanceDefault,
@@ -2412,6 +2780,128 @@ export const GrantedPreferenceDefaultMobile: Story = {
 export const GrantedPreferenceDefaultTablet: Story = {
 	...GrantedPreferenceDefault,
 	globals: { ...tablet834Globals, locale: 'de' }
+};
+
+/*
+ * #2934, product owner 11 Dec: the case went back to a counsellor who had it
+ * before. The advice seeker reads "Ihre Beratungsperson {Name} ist wieder für
+ * Sie da." — never the absence text of the offer's reason (shown here as the
+ * stored description, which must not appear) and never "Neue Berater:in".
+ */
+export const CaseHandBackForAsker: Story = {
+	...GrantedPreferenceDefault,
+	name: 'Persisted handover — hand-back to the previous counsellor',
+	args: {
+		...GrantedPreferenceDefault.args,
+		message:
+			'[SYSTEM_NOTIFICATION]' +
+			JSON.stringify({
+				type: 'CASE_HANDOVER_GRANTED',
+				handBack: true,
+				// The case owner's configured display name (mockActiveSession1on1).
+				username: 'Karina P',
+				description:
+					'Ihre bisherige Beratungsperson ist vorübergehend abwesend.',
+				handover: {
+					requestId: 43,
+					clientConsent: 'NONE',
+					accessType: 'TAKEOVER'
+				}
+			})
+	},
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		await expect(
+			await canvas.findByText(
+				'Ihre Beratungsperson Karina P ist wieder für Sie da.'
+			)
+		).toBeInTheDocument();
+		await expect(
+			canvas.getAllByText('Ihre Beratungsperson ist wieder für Sie da')
+				.length
+		).toBeGreaterThan(0);
+		await expect(canvasElement.textContent).not.toContain('abwesend');
+		await expect(canvasElement.textContent).not.toContain('Neue Berater');
+	}
+};
+export const CaseHandBackForAskerMobile: Story = {
+	...CaseHandBackForAsker,
+	globals: { ...phone390Globals, locale: 'de' },
+	parameters: { ...CaseHandBackForAsker.parameters, ...mobileParameters }
+};
+/* Without a public display name: neutral, never the login (#2934). */
+export const CaseHandBackForAskerWithoutName: Story = {
+	...CaseHandBackForAsker,
+	name: 'Persisted handover — hand-back, counsellor without public name',
+	args: {
+		...CaseHandBackForAsker.args,
+		message:
+			'[SYSTEM_NOTIFICATION]' +
+			JSON.stringify({
+				type: 'CASE_HANDOVER_GRANTED',
+				handBack: true,
+				// Stored text of the offer's reason: must not be shown.
+				description:
+					'Ihre bisherige Beratungsperson ist vorübergehend abwesend.',
+				handover: {
+					requestId: 44,
+					clientConsent: 'NONE',
+					accessType: 'TAKEOVER'
+				}
+			})
+	},
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		await expect(
+			await canvas.findByText(
+				'Ihre bisherige Beratungsperson ist wieder für Sie da.'
+			)
+		).toBeInTheDocument();
+		await expect(canvasElement.textContent).not.toContain('abwesend');
+		await expect(canvasElement.textContent).not.toContain('Neue Berater');
+	}
+};
+
+/*
+ * Follow-up to #2963 (review, 11 Dec): any room member can post a hand-back
+ * card, and its name may be a plain login. The advice seeker reads the name
+ * only when it is the case owner's configured display name.
+ */
+export const CaseHandBackForAskerLoginName: Story = {
+	...CaseHandBackForAsker,
+	name: 'Persisted handover — hand-back card with a login, neutral wording',
+	args: {
+		...CaseHandBackForAsker.args,
+		message:
+			'[SYSTEM_NOTIFICATION]' +
+			JSON.stringify({
+				type: 'CASE_HANDOVER_GRANTED',
+				handBack: true,
+				username: 'beraterin1',
+				handover: {
+					requestId: 45,
+					clientConsent: 'NONE',
+					accessType: 'TAKEOVER'
+				}
+			})
+	},
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		await expect(
+			await canvas.findByText(
+				'Ihre bisherige Beratungsperson ist wieder für Sie da.'
+			)
+		).toBeInTheDocument();
+		await expect(canvasElement.textContent).not.toContain('beraterin1');
+	}
+};
+export const CaseHandBackForAskerLoginNameMobile: Story = {
+	...CaseHandBackForAskerLoginName,
+	globals: { ...phone390Globals, locale: 'de' },
+	parameters: {
+		...CaseHandBackForAskerLoginName.parameters,
+		...mobileParameters
+	}
 };
 
 export const CoAccessPreferenceDefault: Story = {
@@ -2493,4 +2983,412 @@ export const CoAccessPreferenceDefaultLongestTranslation: Story = {
 export const GrantedPreferenceDefaultRussianLabelStress: Story = {
 	...GrantedPreferenceDefaultMobile,
 	globals: { ...phone390Globals, locale: 'ru' }
+};
+
+const SUPERVISION_NOTE =
+	'Du hast das gut eingeordnet. Frag beim nächsten Mal direkt nach dem Mietvertrag, dann sparst du dir den Umweg.';
+
+/** Feedback aus der Supervision: ruhige Outline, Supervisions-Icon, Kennzeichnung neben der Zeit. */
+export const SupervisorFeedback: Story = {
+	name: 'Feedback aus der Supervision',
+	parameters: {
+		activeSession: mockActiveSession1on1(),
+		userData: mockUserData()
+	},
+	args: {
+		...mockMessageItemComponentProps({
+			isMyMessage: false,
+			userId: MOCK_ASKER_MATRIX_ID,
+			askerMatrixUserId: MOCK_ASKER_MATRIX_ID,
+			message: `${SUPERVISOR_FEEDBACK_PREFIX} ${SUPERVISION_NOTE}`
+		}),
+		...baseHandlers
+	},
+	play: async ({ canvasElement }) => {
+		const tag = canvasElement.querySelector(
+			'.messageItem__feedbackTag'
+		) as HTMLElement;
+		expect(tag?.textContent).toMatch(/Feedback/);
+		// On the time row, not above the text.
+		expect(tag.parentElement?.className).toContain('messageItem__timeRail');
+		expect(
+			canvasElement.querySelector('.messageItem__supervisionAvatar svg')
+		).toBeTruthy();
+		const avatar = canvasElement.querySelector<HTMLElement>(
+			'.messageItem__avatar--supervisor'
+		)!;
+		expect(avatar).not.toBeNull();
+		expect(getComputedStyle(avatar).borderTopWidth).toBe('6px');
+		expect(getComputedStyle(avatar, '::after').content).toBe('none');
+	}
+};
+
+const VoiceNoteMessage = ({
+	seconds,
+	isMyMessage
+}: {
+	seconds: number;
+	isMyMessage: boolean;
+}) => {
+	const src = useSilentAudio(seconds);
+	const name = 'sprachnachricht.webm';
+	return (
+		<MessageItemComponent
+			{...(mockMessageItemComponentProps({
+				isMyMessage,
+				userId: MOCK_ASKER_MATRIX_ID,
+				askerMatrixUserId: MOCK_ASKER_MATRIX_ID,
+				message: ''
+			}) as React.ComponentProps<typeof MessageItemComponent>)}
+			{...baseHandlers}
+			attachments={[
+				{
+					title: name,
+					downloadUrl: src,
+					mediaType: 'audio/webm',
+					size: 48
+				} as never
+			]}
+			file={{ _id: 'voice', name, type: 'audio/webm' } as never}
+		/>
+	);
+};
+
+/** So sieht eine Sprachnachricht versendet im Chat aus, kurz und lang, ein- und ausgehend. */
+export const SentVoiceNotes: Story = {
+	name: 'Sprachnachricht, versendet',
+	parameters: {
+		activeSession: mockActiveSession1on1(),
+		userData: mockUserData()
+	},
+	render: () => (
+		<>
+			<VoiceNoteMessage seconds={6} isMyMessage />
+			<VoiceNoteMessage seconds={14} isMyMessage={false} />
+			<VoiceNoteMessage seconds={95} isMyMessage />
+		</>
+	)
+};
+
+const captionedFile = (isMyMessage: boolean, message: string) => {
+	const props = mockMessageItemComponentProps({
+		isMyMessage,
+		userId: MOCK_ASKER_MATRIX_ID,
+		askerMatrixUserId: MOCK_ASKER_MATRIX_ID,
+		message
+	}) as React.ComponentProps<typeof MessageItemComponent>;
+	return (
+		<MessageItemComponent
+			{...props}
+			{...baseHandlers}
+			attachments={[
+				{
+					title: 'befund.pdf',
+					downloadUrl: 'https://media.storybook.test/befund.pdf',
+					type: 'file',
+					mediaType: 'application/pdf',
+					size: 1_250_000,
+					hasCaption: message !== 'befund.pdf'
+				}
+			]}
+			file={{ name: 'befund.pdf', type: 'application/pdf' }}
+		/>
+	);
+};
+
+/** Was die Empfängerin sieht: eine Nachricht, erst die Datei, darunter der Text. */
+export const FileWithCaption: Story = {
+	name: 'Datei mit Beschriftung, und ohne',
+	parameters: {
+		activeSession: mockActiveSession1on1(),
+		userData: mockUserData()
+	},
+	render: () => (
+		<>
+			{captionedFile(false, 'Bitte Seite 2 lesen')}
+			{captionedFile(true, 'Das ist der **Befund** vom Montag')}
+			{captionedFile(false, 'befund.pdf')}
+		</>
+	),
+	play: async ({ canvasElement }) => {
+		const captions = canvasElement.querySelectorAll(
+			'.messageItem__attachmentCaption'
+		);
+		expect(captions).toHaveLength(2);
+		expect(captions[0].textContent).toBe('Bitte Seite 2 lesen');
+		// The same formatting a text message gets.
+		expect(captions[1].querySelector('strong')?.textContent).toBe('Befund');
+		// Without a caption the name is not repeated as text under the file.
+		expect(canvasElement.textContent).not.toContain('befund.pdfbefund.pdf');
+	}
+};
+
+/**
+ * #2135 battle test: everything the composer can format, sent through the real
+ * send path (`composerHtmlToTransportMarkup`) and shown as it arrives. The
+ * composer and the bubble share `_richTextContent.scss`, so this is also what
+ * the sender saw while writing. The table row lines are what a pasted table
+ * becomes (`flattenPastedTables`).
+ */
+const FORMATTED_COMPOSER_HTML = [
+	'<p style="text-align: left;">Alles, was das Eingabefeld formatiert:</p>',
+	'<h1>Überschrift eins</h1>',
+	'<h2>Überschrift zwei</h2>',
+	'<h3>Überschrift drei</h3>',
+	'<p>Text mit <strong>fett</strong>, <em>kursiv</em>, <u>unterstrichen</u>, <s>durchgestrichen</s> und <code>code</code>.</p>',
+	'<p></p>',
+	'<ol><li><p>Erster Punkt</p></li><li><p>Zweiter Punkt</p><ol><li><p>Unterpunkt</p></li></ol></li><li><p>Dritter Punkt</p></li></ol>',
+	'<ul><li><p>Aufzählung A</p></li><li><p>Aufzählung B</p></li></ul>',
+	'<ul data-type="taskList"><li data-checked="true" data-type="taskItem"><label><input type="checkbox" checked="checked"><span></span></label><div><p>Erledigte Aufgabe</p></div></li><li data-checked="false" data-type="taskItem"><label><input type="checkbox"><span></span></label><div><p>Offene Aufgabe</p></div></li></ul>',
+	'<p>Link: <a target="_blank" rel="noopener noreferrer nofollow" href="https://oriso.org">https://oriso.org</a></p>',
+	'<hr>',
+	'<p>Nach der Linie.</p>',
+	'<blockquote><p>Ein Zitat aus einer Mail</p></blockquote>',
+	'<p>Spalte A | Spalte B</p><p>1 | 2</p>',
+	'<p></p>'
+].join('');
+
+const verifyFormattedMessage = async ({
+	canvasElement
+}: {
+	canvasElement: HTMLElement;
+}) => {
+	const canvas = within(canvasElement);
+	const showMore = canvas.queryByRole('button', {
+		name: /^(Mehr anzeigen|Show more)$/
+	});
+	if (showMore) {
+		await userEvent.click(showMore);
+	}
+	const bubble = canvasElement.querySelector('.messageItem__message');
+	await waitFor(() => expect(bubble?.querySelector('hr')).not.toBeNull());
+	for (const tag of ['h1', 'h2', 'h3', 'ol ol', 'blockquote', 'code']) {
+		expect(bubble?.querySelector(tag)).not.toBeNull();
+	}
+	// The blank line between text keeps one line; the trailing one is dropped.
+	const emptyParagraphs = Array.from(
+		bubble?.querySelectorAll('p:empty') ?? []
+	);
+	expect(emptyParagraphs).toHaveLength(1);
+	expect(emptyParagraphs[0].getBoundingClientRect().height).toBeGreaterThan(
+		0
+	);
+	// A heading reads as a heading, not as a page title.
+	const h1Size = parseFloat(
+		getComputedStyle(bubble?.querySelector('h1') as Element).fontSize
+	);
+	expect(h1Size).toBeLessThanOrEqual(21);
+};
+
+export const FormattedIncoming: Story = {
+	name: 'Formatted message — incoming',
+	globals: desktop1440Globals,
+	parameters: {
+		activeSession: mockActiveSession1on1(),
+		userData: mockUserData()
+	},
+	args: {
+		...mockMessageItemComponentProps({
+			isMyMessage: false,
+			userId: MOCK_ASKER_MATRIX_ID,
+			askerMatrixUserId: MOCK_ASKER_MATRIX_ID,
+			message: composerHtmlToTransportMarkup(FORMATTED_COMPOSER_HTML)
+		}),
+		...baseHandlers
+	},
+	play: verifyFormattedMessage
+};
+
+export const FormattedOutgoing: Story = {
+	name: 'Formatted message — outgoing',
+	globals: desktop1440Globals,
+	parameters: {
+		activeSession: mockActiveSession1on1(),
+		userData: mockUserData()
+	},
+	args: {
+		...mockMessageItemComponentProps({
+			isMyMessage: true,
+			userId: MOCK_CONSULTANT_MATRIX_ID,
+			displayName: 'Karina P',
+			username: 'karina.p@oriso.invalid',
+			message: composerHtmlToTransportMarkup(FORMATTED_COMPOSER_HTML)
+		}),
+		...baseHandlers
+	},
+	play: verifyFormattedMessage
+};
+
+/* ---------------------------------------------------------------------------
+ * AI image check mark (ADR-019). Rooms where the Träger switched the AI image
+ * check on for this chat type show a small safety mark next to the delivery
+ * checks of an image message: quiet while the check runs, brand colour once
+ * the image was cleared. A rejected image never gets here: it stays the
+ * withheld tile of AttachmentGate. Icon supplied by the product owner.
+ * ------------------------------------------------------------------------- */
+
+const aiCheckDemoImage = `data:image/svg+xml;utf8,${encodeURIComponent(
+	'<svg xmlns="http://www.w3.org/2000/svg" width="480" height="320" viewBox="0 0 480 320"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b9d7ea"/><stop offset="1" stop-color="#f3e3c3"/></linearGradient></defs><rect width="480" height="320" fill="url(#g)"/><circle cx="380" cy="80" r="36" fill="#f6c453"/><path d="M0 260 L120 150 L220 240 L320 170 L480 280 L480 320 L0 320 Z" fill="#6f8f6a"/></svg>'
+)}`;
+
+const aiCheckImageAttachment = {
+	title: 'sonnenuntergang.png',
+	downloadUrl: aiCheckDemoImage,
+	type: 'image' as const,
+	mediaType: 'image/svg+xml',
+	width: 480,
+	height: 320
+};
+
+const expectAiImageCheckMark = async (
+	canvasElement: HTMLElement,
+	state: 'approved' | 'checking',
+	label: string
+) => {
+	const canvas = within(canvasElement);
+	// Read out as text; the icon itself is hidden from assistive technology.
+	const mark = (await canvas.findByText(label)).parentElement as HTMLElement;
+	await expect(mark).toHaveClass(`messageItem__aiImageCheck--${state}`);
+	await expect(mark.querySelector('svg')).toHaveAttribute('aria-hidden');
+	// It belongs to the time rail, next to the time and delivery checks.
+	await expect(mark.closest('.messageItem__messageTime')).not.toBeNull();
+};
+
+export const AiImageCheckApprovedIncoming: Story = {
+	name: 'AI image check: cleared (incoming)',
+	parameters: {
+		activeSession: mockActiveSession1on1(),
+		userData: mockUserData()
+	},
+	args: {
+		...mockMessageItemComponentProps({
+			isMyMessage: false,
+			userId: MOCK_ASKER_MATRIX_ID,
+			askerMatrixUserId: MOCK_ASKER_MATRIX_ID,
+			displayName: 'Sanftes Alpaka Kala',
+			username: 'sanftes.alpaka.kala@oriso.invalid',
+			message: '',
+			attachments: [aiCheckImageAttachment],
+			file: { name: 'sonnenuntergang.png', type: 'image/svg+xml' },
+			aiImageCheck: 'approved'
+		}),
+		...baseHandlers
+	},
+	play: async ({ canvasElement }) =>
+		expectAiImageCheckMark(
+			canvasElement,
+			'approved',
+			'Von der KI-Bildprüfung freigegeben'
+		)
+};
+
+export const AiImageCheckApprovedOutgoing: Story = {
+	name: 'AI image check: cleared (outgoing, next to the read checks)',
+	parameters: {
+		activeSession: mockActiveSession1on1(),
+		userData: mockUserData()
+	},
+	args: {
+		...mockMessageItemComponentProps({
+			isMyMessage: true,
+			isNotRead: false,
+			userId: MOCK_CONSULTANT_MATRIX_ID,
+			displayName: 'Karina P',
+			username: 'karina.p@oriso.invalid',
+			message: '',
+			attachments: [aiCheckImageAttachment],
+			file: { name: 'sonnenuntergang.png', type: 'image/svg+xml' },
+			aiImageCheck: 'approved'
+		}),
+		...baseHandlers
+	},
+	play: async ({ canvasElement }) =>
+		expectAiImageCheckMark(
+			canvasElement,
+			'approved',
+			'Von der KI-Bildprüfung freigegeben'
+		)
+};
+
+export const AiImageCheckChecking: Story = {
+	name: 'AI image check: running (quiet mark, nothing cleared yet)',
+	parameters: {
+		activeSession: mockActiveSession1on1(),
+		userData: mockUserData()
+	},
+	args: {
+		...mockMessageItemComponentProps({
+			isMyMessage: true,
+			isNotRead: true,
+			userId: MOCK_CONSULTANT_MATRIX_ID,
+			displayName: 'Karina P',
+			username: 'karina.p@oriso.invalid',
+			message: '',
+			attachments: [aiCheckImageAttachment],
+			file: { name: 'sonnenuntergang.png', type: 'image/svg+xml' },
+			aiImageCheck: 'checking'
+		}),
+		...baseHandlers
+	},
+	play: async ({ canvasElement }) =>
+		expectAiImageCheckMark(
+			canvasElement,
+			'checking',
+			'KI-Bildprüfung läuft'
+		)
+};
+
+export const AiImageCheckSelfHelpGroup: Story = {
+	name: 'AI image check: cleared in a self-help group',
+	parameters: {
+		activeSession: mockActiveSessionGroup(),
+		userData: mockUserData()
+	},
+	args: {
+		...mockMessageItemComponentProps({
+			isMyMessage: false,
+			userId: MOCK_ASKER_MATRIX_ID,
+			askerMatrixUserId: MOCK_ASKER_MATRIX_ID,
+			displayName: 'Sanftes Alpaka Kala',
+			username: 'sanftes.alpaka.kala@oriso.invalid',
+			message: 'Mein Ausblick heute, das hat mir gutgetan.',
+			attachments: [aiCheckImageAttachment],
+			file: { name: 'sonnenuntergang.png', type: 'image/svg+xml' },
+			aiImageCheck: 'approved'
+		}),
+		...baseHandlers
+	},
+	play: async ({ canvasElement }) =>
+		expectAiImageCheckMark(
+			canvasElement,
+			'approved',
+			'Von der KI-Bildprüfung freigegeben'
+		)
+};
+
+export const NoAiImageCheckWhenSwitchedOff: Story = {
+	name: 'AI image check switched off: no mark',
+	parameters: {
+		activeSession: mockActiveSession1on1(),
+		userData: mockUserData()
+	},
+	args: {
+		...mockMessageItemComponentProps({
+			isMyMessage: false,
+			userId: MOCK_ASKER_MATRIX_ID,
+			askerMatrixUserId: MOCK_ASKER_MATRIX_ID,
+			displayName: 'Sanftes Alpaka Kala',
+			username: 'sanftes.alpaka.kala@oriso.invalid',
+			message: '',
+			attachments: [aiCheckImageAttachment],
+			file: { name: 'sonnenuntergang.png', type: 'image/svg+xml' }
+		}),
+		...baseHandlers
+	},
+	play: async ({ canvasElement }) => {
+		await within(canvasElement).findByText(/\d{2}:\d{2}/);
+		await expect(
+			canvasElement.querySelector('.messageItem__aiImageCheck')
+		).toBeNull();
+	}
 };

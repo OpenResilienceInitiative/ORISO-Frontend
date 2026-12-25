@@ -1,7 +1,8 @@
-// @vitest-environment jsdom
+// @vitest-environment oriso-jsdom
 
 import * as React from 'react';
 import {
+	act,
 	cleanup,
 	fireEvent,
 	render,
@@ -24,14 +25,18 @@ import { GlobalComponentContext } from '../../globalState/provider/GlobalCompone
 import { autoLogin, redirectToApp } from '../registration/autoLogin';
 import {
 	applyRedeemSessionCredentials,
-	assignInviteSessionDisplayName,
-	redirectToInviteSession
+	assignInviteSessionDisplayName
 } from './inviteLinkHelpers';
 import { apiGetAnonymousEnquiryDetails } from '../../api/apiGetAnonymousEnquiryDetails';
 import { apiGetInviteLinkContext } from '../../api/apiGetInviteLinkContext';
 import { apiFinishAnonymousConversation } from '../../api/apiFinishAnonymousConversation';
 import { setTokenExpiryInLocalStorage } from '../sessionCookie/accessSessionLocalStorage';
+import { apiPatchUserData } from '../../api/apiPatchUserData';
+import { setActiveAvatarSets } from '../../utils/avatarSets';
 
+vi.mock('../../api/apiPatchUserData', () => ({
+	apiPatchUserData: vi.fn(() => Promise.resolve())
+}));
 vi.mock('../../api/apiRedeemInviteLink', async () => {
 	const actual = await vi.importActual<
 		typeof import('../../api/apiRedeemInviteLink')
@@ -82,8 +87,7 @@ vi.mock('../../api/apiGetInviteLinkContext', () => ({
 }));
 vi.mock('./inviteLinkHelpers', () => ({
 	applyRedeemSessionCredentials: vi.fn(),
-	assignInviteSessionDisplayName: vi.fn(),
-	redirectToInviteSession: vi.fn()
+	assignInviteSessionDisplayName: vi.fn()
 }));
 
 vi.mock('lottie-web', () => ({ default: {} }));
@@ -289,12 +293,46 @@ describe('InviteLink legacy identity', () => {
 				'room 42'
 			)
 		);
-		/* The room replaces the redirect: the guest stays on this page. */
-		expect(redirectToInviteSession).not.toHaveBeenCalled();
 		expect(apiPostRegistration).not.toHaveBeenCalled();
 		expect(screen.queryByLabelText('User-ID')).toBeNull();
 	});
+
+	it('stores the picture of the admin-chosen set for a redeemed guest (ORISO-Admin#1527)', async () => {
+		setActiveAvatarSets({ avatarSetAskers: 'persons' });
+		try {
+			vi.mocked(redeemInviteLink).mockResolvedValue({
+				sessionId: 42,
+				userName: 'anon_1',
+				accessToken: 'access-token',
+				refreshToken: 'refresh-token',
+				expiresIn: 300,
+				refreshExpiresIn: 600
+			});
+			vi.mocked(assignInviteSessionDisplayName).mockResolvedValue(null);
+
+			renderInvite();
+
+			await waitFor(() =>
+				expect(apiPatchUserData).toHaveBeenCalledWith({
+					avatarId: expect.stringMatching(/^person-\d+$/)
+				})
+			);
+		} finally {
+			setActiveAvatarSets(undefined);
+		}
+	});
 });
+
+/* The guest's own sign-in from the first visit (a refresh token only, so a
+   counsellor check on the access token is not involved). */
+const holdGuestSignIn = () => {
+	document.cookie = 'refreshToken=guest-refresh; path=/';
+};
+const dropGuestSignIn = () => {
+	document.cookie =
+		'refreshToken=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT';
+};
+afterEach(dropGuestSignIn);
 
 describe('InviteLink queue entries', () => {
 	beforeEach(() => {
@@ -317,6 +355,7 @@ describe('InviteLink queue entries', () => {
 	it('walks the guest back into the session they already have, instead of taking a second place in the queue', async () => {
 		/* What a reload looks like: the browser still holds the session the
 		   first visit opened, and the server still has it waiting. */
+		holdGuestSignIn();
 		localStorage.setItem('oriso.invite.session.token-123', '42');
 		vi.mocked(apiGetAnonymousEnquiryDetails).mockResolvedValue({
 			numAvailableConsultants: 1,
@@ -334,6 +373,7 @@ describe('InviteLink queue entries', () => {
 	});
 
 	it('retries only the session lookup after a transient failure', async () => {
+		holdGuestSignIn();
 		localStorage.setItem('oriso.invite.session.token-123', '41');
 		vi.mocked(apiGetAnonymousEnquiryDetails)
 			.mockRejectedValueOnce(new Error('TIMEOUT'))
@@ -352,6 +392,7 @@ describe('InviteLink queue entries', () => {
 	});
 
 	it('redeems a fresh session once the remembered one is over', async () => {
+		holdGuestSignIn();
 		localStorage.setItem('oriso.invite.session.token-123', '41');
 		vi.mocked(apiGetAnonymousEnquiryDetails).mockResolvedValue({
 			numAvailableConsultants: 0,
@@ -414,6 +455,7 @@ describe('InviteLink asks who is live before anything is created', () => {
 			)
 		);
 		expect(roomProps.current.invite.consultingTypeId).toBe(1);
+		expect(roomProps.current.invite.tenantId).toBe(1);
 		expect(redeemInviteLink).not.toHaveBeenCalled();
 		expect(applyRedeemSessionCredentials).not.toHaveBeenCalled();
 		expect(
@@ -425,9 +467,15 @@ describe('InviteLink asks who is live before anything is created', () => {
 		renderInvite();
 		await waitFor(() => expect(roomProps.current?.invite?.topicId).toBe(3));
 
-		await expect(roomProps.current.invite.redeem()).resolves.toBe(42);
+		await expect(
+			roomProps.current.invite.redeem('katze_sam_4821')
+		).resolves.toBe(42);
 
-		expect(redeemInviteLink).toHaveBeenCalledWith('token-123');
+		/* The rolled User-ID travels with the redeem and becomes the login. */
+		expect(redeemInviteLink).toHaveBeenCalledWith(
+			'token-123',
+			'katze_sam_4821'
+		);
 		expect(applyRedeemSessionCredentials).toHaveBeenCalled();
 		expect(localStorage.getItem('oriso.invite.session.token-123')).toBe(
 			'42'
@@ -436,17 +484,72 @@ describe('InviteLink asks who is live before anything is created', () => {
 		expect(assignInviteSessionDisplayName).not.toHaveBeenCalled();
 	});
 
-	it('shows the live-chat loader, not the bare registration text, while it looks', async () => {
+	it('withdraws a guest when their sign-in cannot be confirmed after redeem', async () => {
+		renderInvite();
+		await waitFor(() => expect(roomProps.current?.invite?.topicId).toBe(3));
+		vi.mocked(applyRedeemSessionCredentials).mockRejectedValueOnce(
+			new Error('unavailable')
+		);
+		await expect(
+			roomProps.current.invite.redeem('katze_sam_4821')
+		).rejects.toThrow();
+		expect(apiFinishAnonymousConversation).toHaveBeenCalledWith(
+			42,
+			expect.any(String)
+		);
+		expect(
+			localStorage.getItem('oriso.invite.session.token-123')
+		).toBeNull();
+		expect(redeemInviteLink).toHaveBeenCalledTimes(1);
+	});
+
+	it('keeps the room open when the rolled User-ID was taken meanwhile', async () => {
+		renderInvite();
+		await waitFor(() => expect(roomProps.current?.invite?.topicId).toBe(3));
+		const taken = new Response('', { status: 409 });
+		vi.mocked(redeemInviteLink).mockRejectedValueOnce(taken);
+
+		await expect(
+			roomProps.current.invite.redeem('katze_sam_4821')
+		).rejects.toBe(taken);
+
+		/* Not the unusable-invite page: the link is fine, the room rolls again. */
+		expect(screen.getByTestId('live-chat-entry-room')).toBeTruthy();
+		expect(applyRedeemSessionCredentials).not.toHaveBeenCalled();
+	});
+
+	/* ORISO-Helm#99: the link still works, so never the "no longer usable" page. */
+	it('offers another try when the bot check could not be passed', async () => {
+		renderInvite();
+		await waitFor(() => expect(roomProps.current?.invite?.topicId).toBe(3));
+		vi.mocked(redeemInviteLink).mockRejectedValueOnce(
+			new Response('', {
+				status: 400,
+				headers: { 'X-Reason': 'BOT_CHECK_FAILED' }
+			})
+		);
+
+		await act(async () => {
+			await roomProps.current.invite
+				.redeem('katze_sam_4821')
+				.catch(() => undefined);
+		});
+
+		expect(screen.getByText('inviteLink.resume.title')).toBeTruthy();
+		fireEvent.click(
+			screen.getByRole('button', { name: 'Erneut versuchen' })
+		);
+		expect(await screen.findByTestId('live-chat-entry-room')).toBeTruthy();
+	});
+
+	it('shows a neutral loader while checking the invitation', async () => {
 		vi.mocked(apiGetInviteLinkContext).mockReturnValue(
 			new Promise(() => undefined)
 		);
 		renderInvite();
 
-		await waitFor(() =>
-			expect(screen.getByTestId('live-chat-entry-room').textContent).toBe(
-				'room invite ?'
-			)
-		);
+		await screen.findByRole('status');
+		expect(screen.queryByTestId('live-chat-entry-room')).toBeNull();
 		expect(screen.queryByText('Registrierung läuft...')).toBeNull();
 	});
 });
@@ -619,6 +722,7 @@ describe('InviteLink never takes over a counsellor who is signed in', () => {
 	   signed in meanwhile must see the lock, not a guest room running under
 	   her credentials. */
 	it('checks again after walking back into a remembered session', async () => {
+		holdGuestSignIn();
 		localStorage.setItem('oriso.invite.session.token-123', '41');
 		let answer: (value: unknown) => void = () => undefined;
 		vi.mocked(apiGetAnonymousEnquiryDetails).mockReturnValue(
@@ -745,5 +849,89 @@ describe('InviteLink never takes over a counsellor who is signed in', () => {
 			expect(screen.getByTestId('live-chat-entry-room')).toBeTruthy()
 		);
 		expect(screen.queryByText(/als Beraterin angemeldet/)).toBeNull();
+	});
+});
+
+/* ADR-041 (ORISO-Frontend#2346): only the Frontend rolls guest names. When
+   the context lookup fails, the on-arrival redeem still carries a User-ID
+   from the shared generator, and the courtesy name is that same roll. */
+describe('InviteLink on-arrival redeem without a context', () => {
+	/* toRegistrationUsername: `animal_name_1234`, at most 30 characters. */
+	const GENERATOR_HANDLE = /^[a-z0-9]+(?:_[a-z0-9]+)*_[1-9]\d{3}$/;
+
+	const sessionFor = (username?: string) => ({
+		sessionId: 42,
+		userName: username ?? 'missing',
+		accessToken: 'access-token',
+		refreshToken: 'refresh-token',
+		expiresIn: 300,
+		refreshExpiresIn: 600
+	});
+
+	beforeEach(() => {
+		cleanup();
+		vi.clearAllMocks();
+		localStorage.clear();
+		vi.mocked(apiGetInviteLinkContext).mockRejectedValue(
+			new Error('context unavailable')
+		);
+		vi.mocked(assignInviteSessionDisplayName).mockResolvedValue(null);
+		vi.mocked(redeemInviteLink).mockImplementation(
+			async (_token: string, userId?: string) => sessionFor(userId)
+		);
+	});
+
+	it('sends a User-ID rolled by the shared generator with the redeem', async () => {
+		renderInvite();
+
+		await waitFor(() => expect(redeemInviteLink).toHaveBeenCalled());
+		const [token, userId] = vi.mocked(redeemInviteLink).mock.calls[0];
+		expect(token).toBe('token-123');
+		expect(userId).toMatch(GENERATOR_HANDLE);
+		expect(userId!.length).toBeLessThanOrEqual(30);
+		expect(userId).not.toMatch(/^anon/i);
+	});
+
+	/* #2988 (Frank, 11 Dec 2026): one identity. The session alias is the
+	   redeemed User-ID itself — the exact login string — not a three-word
+	   display spelling of the same roll. */
+	it('names the guest with the redeemed User-ID itself, never a second name', async () => {
+		renderInvite();
+
+		await waitFor(() =>
+			expect(assignInviteSessionDisplayName).toHaveBeenCalled()
+		);
+		const userId = vi.mocked(redeemInviteLink).mock.calls[0][1]!;
+		const [, alias] = vi.mocked(assignInviteSessionDisplayName).mock
+			.calls[0];
+		expect(userId).toMatch(GENERATOR_HANDLE);
+		expect(alias).toBe(userId);
+		await waitFor(() =>
+			expect(screen.getByTestId('live-chat-entry-room')).toBeTruthy()
+		);
+		expect(document.body.textContent).not.toMatch(/anon_|Anonymous/);
+	});
+
+	it('rolls again when the name was taken meanwhile (409)', async () => {
+		vi.mocked(redeemInviteLink)
+			.mockRejectedValueOnce(new Response('', { status: 409 }))
+			.mockImplementationOnce(async (_token: string, userId?: string) =>
+				sessionFor(userId)
+			);
+
+		renderInvite();
+
+		await waitFor(() =>
+			expect(screen.getByTestId('live-chat-entry-room').textContent).toBe(
+				'room 42'
+			)
+		);
+		expect(redeemInviteLink).toHaveBeenCalledTimes(2);
+		const [first, second] = vi
+			.mocked(redeemInviteLink)
+			.mock.calls.map(([, userId]) => userId);
+		expect(first).toMatch(GENERATOR_HANDLE);
+		expect(second).toMatch(GENERATOR_HANDLE);
+		expect(second).not.toBe(first);
 	});
 });

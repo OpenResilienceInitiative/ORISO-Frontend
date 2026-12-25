@@ -1,4 +1,4 @@
-// @vitest-environment jsdom
+// @vitest-environment oriso-jsdom
 import React, { useContext } from 'react';
 import i18n from 'i18next';
 import de from '../../resources/i18n/de/common.json';
@@ -333,6 +333,118 @@ describe('NotificationsProvider real-time refresh (#473)', () => {
 			await new Promise((resolve) => setTimeout(resolve, 500));
 			expect(signals).toHaveBeenCalledTimes(1);
 			expect(apiGetEventNotifications).toHaveBeenCalledTimes(3);
+		} finally {
+			messageEventEmitter.off(signals);
+		}
+	});
+
+	it('signals the handed-over session once when a new case.handover.granted arrives (#2934)', async () => {
+		const granted = (id: number, sourceSessionId: number) => ({
+			...feedItem(id, '2026-12-10T12:00:00Z'),
+			eventType: 'case.handover.granted',
+			sourceSessionId
+		});
+		apiGetEventNotifications.mockResolvedValue({
+			items: [granted(1, 4)],
+			unreadCount: 1
+		});
+		const signals = vi.fn();
+		messageEventEmitter.on(signals);
+		try {
+			render(
+				<NotificationsProvider>
+					<PaginationProbe />
+				</NotificationsProvider>
+			);
+			await waitFor(() =>
+				expect(screen.getByTestId('ids').textContent).toBe('1')
+			);
+			// An old handover in the first feed does not reload anything.
+			expect(signals).not.toHaveBeenCalled();
+			apiGetEventNotifications.mockResolvedValue({
+				items: [granted(2, 7), granted(1, 4)],
+				unreadCount: 2
+			});
+			fireEvent.click(screen.getByText('refresh'));
+			await waitFor(() =>
+				expect(signals).toHaveBeenCalledWith({
+					changedSessionId: 7,
+					source: 'notification-feed'
+				})
+			);
+			fireEvent.click(screen.getByText('refresh'));
+			await waitFor(() =>
+				expect(apiGetEventNotifications).toHaveBeenCalledTimes(3)
+			);
+			await new Promise((resolve) => setTimeout(resolve, 500));
+			expect(signals).toHaveBeenCalledTimes(1);
+		} finally {
+			messageEventEmitter.off(signals);
+		}
+	});
+
+	it('reconciles denied enquiry history on initial load and a new denial once without replaying notification banners', async () => {
+		const AnnouncementCount = () => (
+			<output data-testid="denied-banner-count">
+				{useContext(NotificationsContext)!.notifications.length}
+			</output>
+		);
+		const denied = (id: number, sourceSessionId: number) => ({
+			...feedItem(id, '2026-10-08T12:00:00Z'),
+			eventType: 'request.denied',
+			sourceSessionId
+		});
+		apiGetEventNotifications.mockResolvedValue({
+			items: [denied(1, 4711), denied(3, 4713), denied(4, 4714)],
+			unreadCount: 3
+		});
+		const signals = vi.fn();
+		messageEventEmitter.on(signals);
+		try {
+			render(
+				<NotificationsProvider>
+					<PaginationProbe />
+					<AnnouncementCount />
+				</NotificationsProvider>
+			);
+			await waitFor(() =>
+				expect(screen.getByTestId('ids').textContent).toBe('1,3,4')
+			);
+			expect(screen.getByTestId('denied-banner-count').textContent).toBe(
+				'0'
+			);
+			// Old denials in the first feed refresh the lists once, not once each.
+			expect(signals).toHaveBeenCalledTimes(1);
+			expect(signals).toHaveBeenCalledWith({
+				refreshEnquiryList: true,
+				refreshSessionList: true,
+				source: 'notification-feed'
+			});
+			apiGetEventNotifications.mockResolvedValue({
+				items: [
+					denied(2, 4712),
+					denied(1, 4711),
+					denied(3, 4713),
+					denied(4, 4714)
+				],
+				unreadCount: 4
+			});
+			fireEvent.click(screen.getByText('refresh'));
+			await waitFor(() => expect(signals).toHaveBeenCalledTimes(3));
+			expect(signals).toHaveBeenCalledWith({
+				refreshEnquiryList: true,
+				refreshSessionList: true,
+				source: 'notification-feed'
+			});
+			expect(signals).toHaveBeenLastCalledWith({
+				changedSessionId: 4712,
+				source: 'notification-feed'
+			});
+			fireEvent.click(screen.getByText('refresh'));
+			await waitFor(() =>
+				expect(apiGetEventNotifications).toHaveBeenCalledTimes(3)
+			);
+			expect(signals).toHaveBeenCalledTimes(3);
 		} finally {
 			messageEventEmitter.off(signals);
 		}

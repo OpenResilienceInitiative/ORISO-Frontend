@@ -63,10 +63,14 @@ export const PSEUDONYM_TYPICAL = 'sanftes Alpaka Mika';
 export const PSEUDONYM_LONGEST = 'absichtslose Schildkröte Andrea';
 export const LOGIN_NAME_EXAMPLE = 'schildkroete_andrea_1234';
 
+/** Same surface role as the conversation stage. */
+export const MESSAGE_STORY_BACKGROUND =
+	'var(--m3-surface-container-lowest, #ffffff)';
+
 export function MessageStoryShell({
 	children,
 	compact = false,
-	background = '#ffffff'
+	background = MESSAGE_STORY_BACKGROUND
 }: {
 	children: React.ReactNode;
 	compact?: boolean;
@@ -133,6 +137,8 @@ export type MessageStoryParameters = {
 	activeSession?: ExtendedSessionInterface;
 	userData?: UserDataInterface;
 	compactShell?: boolean;
+	/** The group's userservice member list (names, roles, avatar picks). */
+	avatarMembers?: UserService.Schemas.ChatMemberResponseDTO[];
 };
 
 /** Decorator for components that need no session context — layout only. */
@@ -154,6 +160,7 @@ export const withMessageContexts = (
 		compact={Boolean(parameters.compactShell)}
 		activeSession={parameters.activeSession ?? mockActiveSession1on1()}
 		userData={parameters.userData ?? mockUserData()}
+		avatarMembers={parameters.avatarMembers}
 	>
 		<Story />
 	</MessageContextShell>
@@ -173,10 +180,16 @@ export const withMessageContexts = (
 export const mobileParameters = { compactShell: true };
 export const phone390Globals = { viewport: { value: 'phone390' } };
 export const phone375Globals = { viewport: { value: 'phone375' } };
+/** Phone 390 with Safari's bars: the height a waiting room must fit. */
+export const phone390SafariGlobals = { viewport: { value: 'phone390Safari' } };
+/** Smallest phone width the product supports. */
+export const phone320Globals = { viewport: { value: 'phone320' } };
 /** Short viewport (landscape phone / software keyboard): height <= 420px. */
 export const phone390LandscapeGlobals = {
 	viewport: { value: 'phone390Landscape' }
 };
+/** Tablet portrait, 820px wide (iPad Air). */
+export const tablet820Globals = { viewport: { value: 'tablet820' } };
 /** Tablet portrait — still the narrow (<900px) message layout. */
 export const tablet834Globals = { viewport: { value: 'tablet834' } };
 /** Desktop evidence viewport required by the ORISO Storybook gate. */

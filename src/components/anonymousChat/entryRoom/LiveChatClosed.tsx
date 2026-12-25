@@ -76,7 +76,7 @@ export const LiveChatClosed = ({
 						'height': 72,
 						'borderRadius': '50%',
 						'bgcolor': registrationMd3.surfaceContainer,
-						'color': registrationMd3.primary,
+						'color': registrationMd3.primaryText,
 						'display': 'flex',
 						'alignItems': 'center',
 						'justifyContent': 'center',
@@ -120,7 +120,7 @@ export const LiveChatClosed = ({
 									? registrationMd3.selectedLayer
 									: registrationMd3.surfaceContainer,
 								color: day.hours
-									? registrationMd3.primary
+									? registrationMd3.primaryText
 									: registrationMd3.onSurfaceVariant
 							}}
 						>

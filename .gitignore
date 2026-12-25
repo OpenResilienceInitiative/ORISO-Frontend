@@ -9,6 +9,8 @@
 # testing
 /coverage
 /cypress/screenshots
+/cypress/screenshots-quarantine
+/cypress/videos-quarantine
 /cypress/videos
 /playwright-report
 /test-results
@@ -105,6 +107,8 @@ _shots/
 !docs/agent-tasks/2026-09-15_pr1378-coderabbit-timers/**
 !docs/agent-tasks/2026-10-16_call-v2-epic/
 !docs/agent-tasks/2026-10-16_call-v2-epic/**
+!docs/agent-tasks/2026-12-04_b9-no-orphan-devices/
+!docs/agent-tasks/2026-12-04_b9-no-orphan-devices/**
 
 # Portable engineering-skill adapters; shared rules remain routed.
 !docs/agents/
@@ -114,3 +118,14 @@ docs/agents/*
 !docs/agents/triage-labels.md
 .vitest/
 verification-artifacts/
+
+# Understand Anything: generated graphs are published daily as release assets
+# (ORISO-Docs, tag ua-graph-latest) and fetched at runtime - never commit them.
+.understand-anything/knowledge-graph.json
+.understand-anything/meta.json
+.understand-anything/fingerprints.json
+.understand-anything/domain-graph.json
+.understand-anything/diff-overlay.json
+.understand-anything/*.bak*
+.understand-anything/intermediate/
+.understand-anything/tmp/

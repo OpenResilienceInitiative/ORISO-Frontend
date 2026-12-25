@@ -27,12 +27,19 @@ $session-scroll-to-bottom-radius: $button-border-radius !default;
 	min-width: 0;
 	background-color: var(--m3-surface-container-lowest, #ffffff);
 	overflow: hidden;
+
+	// `hidden` still lets focus / `scrollIntoView` scroll the card itself, which
+	// shifts header, timeline and composer up and leaves a blank strip below
+	// the composer. `clip` forbids programmatic scrolling; browsers without it
+	// keep the `hidden` line above.
+	overflow: clip;
 	box-sizing: border-box;
 	transition: border-color 160ms ease;
 
 	@include breakpoint($fromLarge) {
 		margin: var(--session-card-margin, 24px);
-		border: 1px solid var(--oriso-primary-fixed-dim, #ffb4aa);
+		border: 1px solid
+			var(--oriso-outline-rest, var(--oriso-primary-fixed-dim, #ffb4aa));
 		border-radius: var(--session-card-radius, 28px);
 	}
 
@@ -42,8 +49,14 @@ $session-scroll-to-bottom-radius: $button-border-radius !default;
 	}
 
 	// #597: active border when the session/chat chrome is focused/clicked,
-	// but not when the composer text area is selected.
-	&:focus-within:not(:has(.textarea__wrapper-send-message--selected)) {
+	// but not when the composer text area is selected, and not while the
+	// side panel's grip has the focus: then the panel wears the ring and the
+	// card keeps its resting line (FE#1134, Frank 2026-11-30).
+	&:focus-within:not(
+			:has(.textarea__wrapper-send-message--selected),
+			:has(.textarea__wrapper-send-message[data-auto-focused]),
+			:has(.chatStage__panelHandle:is(:focus, [data-dragging='true']))
+		) {
 		@include breakpoint($fromLarge) {
 			border: 2px solid var(--m3-primary-container, #cc1e1c);
 		}
@@ -89,6 +102,12 @@ $session-scroll-to-bottom-radius: $button-border-radius !default;
 		flex: 1; /* Content takes remaining space */
 		min-height: 0;
 		position: relative;
+
+		// Soft top edge under the header pennants (`_timelineTopFade.scss`)
+		// for timelines that are direct children of `.session` (join view).
+		// The ChatStage card's timeline sits in `.chatStage__mainPane` and
+		// gets its fade in `chatStage.styles.scss` (FE#2731).
+		@include timeline-top-fade;
 	}
 
 	.session__content.drag-in-progress * {
@@ -104,8 +123,6 @@ $session-scroll-to-bottom-radius: $button-border-radius !default;
 	}
 
 	.messageSubmit__wrapper {
-		z-index: 2;
-
 		&--withTyping {
 			position: absolute;
 			bottom: 0;
@@ -169,6 +186,7 @@ $session-scroll-to-bottom-radius: $button-border-radius !default;
 	}
 
 	&__acceptance {
+		container-type: inline-size;
 		text-align: center;
 		margin: $grid-base-four 0;
 	}
@@ -187,35 +205,49 @@ $session-scroll-to-bottom-radius: $button-border-radius !default;
 		}
 	}
 
-	&__teamDiscussionAction .button__secondary {
-		display: inline-flex;
+	&__decisionActions {
+		display: flex;
 		align-items: center;
 		justify-content: center;
+		flex-wrap: wrap;
 		gap: $grid-base;
-		color: var(--m3-on-secondary, $white);
-		background-color: var(--m3-secondary, $secondary);
-		border-color: var(--m3-secondary, $secondary);
+		min-inline-size: 0;
+		max-inline-size: 100%;
 
-		&::after {
-			content: '';
-			width: $grid-base-three;
-			height: $grid-base-three;
-			flex-shrink: 0;
-			background-color: currentColor;
-			mask: url('../../resources/img/icons/arrow_right_24px.svg') center /
-				contain no-repeat;
+		.button__wrapper {
+			max-inline-size: 100%;
 		}
 
-		&:hover {
-			background-color: var(--m3-secondary, $secondary);
-			border-color: var(--m3-secondary, $secondary);
+		.button__item {
+			min-inline-size: 0;
+			max-inline-size: 100%;
+			min-block-size: $grid-base-six;
+			block-size: auto;
+			padding: $grid-base;
+			overflow-wrap: anywhere;
 		}
 
-		svg {
-			width: $grid-base-three;
-			height: $grid-base-three;
-			fill: currentColor;
+		.button__primary {
+			padding-inline: clamp(0.625rem, 3cqi, 1.25rem);
 		}
+	}
+
+	&__declineAction .button__link {
+		font-weight: $font-weight-medium;
+		color: var(--m3-on-surface-variant, $tertiary);
+
+		&:not(:disabled):hover {
+			color: var(--m3-on-surface, $tertiary);
+			background-color: var(--m3-surface-container, rgba(0, 0, 0, 0.05));
+		}
+	}
+
+	// FE#2491: a switched-off team chat offers to switch it on where its
+	// composer was.
+	&__teamChatSwitchOn {
+		display: flex;
+		justify-content: center;
+		padding: $grid-base-two $grid-base-three;
 	}
 
 	&__content {
@@ -238,6 +270,9 @@ $session-scroll-to-bottom-radius: $button-border-radius !default;
 		// dead gap under the last one.
 		padding: 16px 16px
 			calc(var(--composer-dock-height, 240px) + #{$grid-base-three});
+
+		// Native focus and scrollIntoView align within the visible timeline.
+		scroll-padding-block-end: var(--composer-dock-height, 0px);
 		background-color: var(--m3-surface-container-lowest, #ffffff);
 
 		@media screen and (width <= 1366px) {
@@ -269,6 +304,25 @@ $session-scroll-to-bottom-radius: $button-border-radius !default;
 		color: $text-low-emphasis;
 	}
 
+	/* P1 v2.0.21 (FE#2926): the forward selection bar sits on top of the
+	   docked composer (measured `--composer-dock-height`, 0 when there is
+	   none), so the composer stays mounted and keeps its draft. */
+	&__forwardBar {
+		position: absolute;
+		right: 0;
+		bottom: var(--composer-dock-height, 0px);
+		left: 0;
+		z-index: 1001;
+		padding: 0 16px 8px;
+	}
+
+	/* Keeps the last rows visible above the bar while picking. */
+	&__content--forwarding {
+		padding-bottom: calc(
+			var(--composer-dock-height, 240px) + #{$grid-base-three} + 72px
+		);
+	}
+
 	&__gameChromeFadeTarget,
 	&__gameInputFadeTarget {
 		opacity: 1;
@@ -286,6 +340,15 @@ $session-scroll-to-bottom-radius: $button-border-radius !default;
 
 	&__gameInputFadeTarget--reveal {
 		animation: session-input-reveal 360ms ease;
+	}
+
+	// The maximised composer is fixed to the visual viewport. Even an
+	// identity transform on this reveal wrapper makes it the containing
+	// block instead, placing the editor outside that viewport.
+	&__gameInputFadeTarget:has(.messageSubmit__wrapper--expanded) {
+		transform: none;
+		animation: none;
+		transition-property: opacity;
 	}
 
 	/* The breathing companion lives inline in the white session content
@@ -358,6 +421,10 @@ $session-scroll-to-bottom-radius: $button-border-radius !default;
 		font-size: 11px;
 		font-weight: 500;
 		color: #cc2d4e;
+
+		html[data-oriso-personal-scheme='dark'] & {
+			color: var(--oriso-primary-text, var(--m3-primary, #ffb4aa));
+		}
 	}
 
 	&__robotIncomingSystemTime {
@@ -379,7 +446,7 @@ $session-scroll-to-bottom-radius: $button-border-radius !default;
 
 	&__robotIncomingCard {
 		align-self: flex-start;
-		background: #ffffff;
+		background: var(--m3-surface-container-lowest, #ffffff);
 		border: 1px solid rgba(233, 152, 168, 0.45);
 		border-radius: 14px;
 		padding: 12px 14px;
@@ -401,6 +468,10 @@ $session-scroll-to-bottom-radius: $button-border-radius !default;
 		font-weight: 600;
 		line-height: 1.22;
 		color: #1f1f1f;
+
+		html[data-oriso-personal-scheme='dark'] & {
+			color: var(--m3-on-surface, #e4e2e2);
+		}
 	}
 
 	&__robotIncomingCardBody {
@@ -408,6 +479,10 @@ $session-scroll-to-bottom-radius: $button-border-radius !default;
 		font-size: 14px;
 		line-height: 1.45;
 		color: #333;
+
+		html[data-oriso-personal-scheme='dark'] & {
+			color: var(--m3-on-surface-variant, #c4c7c8);
+		}
 	}
 
 	&__robotIncomingCardCta {
@@ -418,6 +493,10 @@ $session-scroll-to-bottom-radius: $button-border-radius !default;
 		color: #d12e4f;
 		text-decoration: underline;
 		text-underline-offset: 2px;
+
+		html[data-oriso-personal-scheme='dark'] & {
+			color: var(--oriso-primary-text, var(--m3-primary, #ffb4aa));
+		}
 	}
 
 	&__robotIncomingCardIllustration {
@@ -515,7 +594,7 @@ $session-scroll-to-bottom-radius: $button-border-radius !default;
 		width: 8px;
 		height: 8px;
 		border-radius: 50%;
-		background: #fff;
+		background: var(--m3-surface-container-lowest, #ffffff);
 		animation: robot-typing-wave 0.8s linear infinite;
 	}
 
@@ -551,6 +630,10 @@ $session-scroll-to-bottom-radius: $button-border-radius !default;
 		line-height: 14px;
 		font-weight: 500;
 		padding-left: 4px;
+
+		html[data-oriso-personal-scheme='dark'] & {
+			color: var(--m3-on-surface-variant, #c4c7c8);
+		}
 	}
 
 	&__inlineTypingBubble {
@@ -559,6 +642,10 @@ $session-scroll-to-bottom-radius: $button-border-radius !default;
 		border-radius: 20px;
 		border-bottom-left-radius: 2px;
 		display: inline-block;
+
+		html[data-oriso-personal-scheme='dark'] & {
+			background: var(--m3-surface-container-low, #1b1b1c);
+		}
 	}
 
 	&__inlineTypingDots {
@@ -628,13 +715,16 @@ $session-scroll-to-bottom-radius: $button-border-radius !default;
 	}
 
 	&__anonymousEnquiryClosedNote,
+	&__nobodyLiveNote,
 	&__readOnlyNote {
+		// ReadOnlyComposerNotice is an <output>, which is inline by default.
+		display: block;
 		padding: 16px 24px;
 		text-align: center;
 		font-size: 15px;
 		line-height: 1.4;
 		color: var(--m3-secondary, #4c555f);
-		background-color: #f4f6f9;
+		background-color: var(--m3-surface-container-low, #f4f6f9);
 	}
 
 	&__readOnlyExtend {
@@ -644,7 +734,7 @@ $session-scroll-to-bottom-radius: $button-border-radius !default;
 		border: 0;
 		font-size: 15px;
 		font-weight: 600;
-		color: var(--m3-primary, #a5000a);
+		color: var(--oriso-primary-text, #a5000a);
 		text-decoration: underline;
 		cursor: pointer;
 		background-color: #f4f6f9;
@@ -661,6 +751,15 @@ $session-scroll-to-bottom-radius: $button-border-radius !default;
 		justify-content: center;
 		padding: 0 !important;
 		overflow-y: hidden;
+	}
+
+	/* The group's consent sits where the composer would be (#1689): no
+	   composer reserve, the gate's bar at the card's bottom edge. */
+	&__content--groupConsentGate {
+		display: flex;
+		flex-direction: column;
+		padding: 0 !important;
+		overflow-y: auto;
 	}
 
 	@media screen and (width <= 899px) {
@@ -823,44 +922,8 @@ $session-scroll-to-bottom-radius: $button-border-radius !default;
 	}
 }
 
-/* Thread-panel-UX (#435): per-room list of all threads. */
-.session__threadListBar {
-	position: relative;
-	padding: 4px 16px;
-}
-
-.session__threadListToggle {
-	display: inline-flex;
-	align-items: center;
-	gap: 6px;
-	padding: 4px 12px;
-	border: 1px solid var(--m3-outline-variant, rgba(0, 0, 0, 0.15));
-	border-radius: 999px;
-	background: var(--m3-surface-container, rgba(0, 0, 0, 0.05));
-	font-size: 13px;
-	cursor: pointer;
-
-	&:hover,
-	&:focus-visible,
-	&--active {
-		background: var(--m3-surface-container-high, rgba(0, 0, 0, 0.1));
-	}
-}
-
-.session__threadListUnreadBadge {
-	display: inline-flex;
-	align-items: center;
-	justify-content: center;
-	min-width: 18px;
-	height: 18px;
-	padding: 0 5px;
-	border-radius: 999px;
-	background: var(--m3-primary, #a5000a);
-	color: var(--m3-on-primary, #fff);
-	font-size: 11px;
-	line-height: 1;
-}
-
+/* Thread-panel-UX (#435): the list of all threads; since FE#2848 the
+   "+n" thread pennant's menu in the header. */
 .session__threadListPanel {
 	position: absolute;
 	top: calc(100% + 4px);
@@ -900,6 +963,7 @@ $session-scroll-to-bottom-radius: $button-border-radius !default;
 	border: none;
 	border-bottom: 1px solid var(--m3-outline-variant, rgba(0, 0, 0, 0.08));
 	background: none;
+	color: var(--m3-on-surface, #1b1b1c);
 	text-align: left;
 	cursor: pointer;
 
@@ -910,6 +974,10 @@ $session-scroll-to-bottom-radius: $button-border-radius !default;
 	&:hover,
 	&:focus-visible {
 		background: var(--m3-surface-container, rgba(0, 0, 0, 0.05));
+	}
+
+	&:focus-visible {
+		@include control-focus-ring(-3px);
 	}
 }
 

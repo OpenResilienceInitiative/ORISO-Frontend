@@ -1,0 +1,266 @@
+// #2712 (ADR-023) "Termine verwalten lassen". The mode pills, legends and
+// hints are the shared ones of "Anzeige" (timelineSettings.scss); this file
+// only adds the centre sections, the colleague chips and the note.
+.appointmentDelegation {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+
+	&__intro {
+		margin: 0;
+		color: var(--m3-on-surface-variant, #444748);
+		font-size: 14px;
+		line-height: 20px;
+	}
+
+	&__centre {
+		min-width: 0;
+
+		// Several centres: one section each, divided by a quiet line.
+		& + & {
+			margin-top: 12px;
+			padding-top: 16px;
+			border-top: 1px solid var(--m3-outline-variant, #c4c7c7);
+		}
+	}
+
+	&__centreName {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+		margin: 12px 0 0;
+		color: var(--m3-on-surface, #1b1b1c);
+		font-size: 16px;
+		font-weight: 600;
+		line-height: 24px;
+	}
+
+	&__centreIcon.MuiSvgIcon-root {
+		flex-shrink: 0;
+		color: var(--m3-on-surface-variant, #444748);
+		font-size: 20px;
+	}
+
+	&__group {
+		min-width: 0;
+		margin: 16px 0 0;
+		padding: 0;
+		border: 0;
+	}
+
+	&__groupHead {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		justify-content: space-between;
+		gap: 4px 16px;
+		margin-bottom: 12px;
+	}
+
+	&__hint {
+		flex: 1 1 220px;
+		margin: 0;
+		color: var(--m3-on-surface-variant, #444748);
+		font-size: 13px;
+		line-height: 18px;
+	}
+
+	&__count {
+		flex: 0 0 auto;
+		color: var(--m3-on-surface, #1b1b1c);
+		font-size: 13px;
+		font-weight: 600;
+		line-height: 18px;
+		font-variant-numeric: tabular-nums;
+	}
+
+	&__search {
+		margin: 0;
+	}
+
+	&__searchIcon.MuiSvgIcon-root {
+		margin-right: 8px;
+		color: var(--m3-on-surface-variant, #444748);
+		font-size: 20px;
+	}
+
+	&__chips {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 8px;
+		margin: 12px 0 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	// One colleague: M3 input/filter chip, 32 px, avatar leading.
+	&__person {
+		display: inline-flex;
+		align-items: center;
+		gap: 8px;
+		box-sizing: border-box;
+		max-width: 100%;
+		min-height: 36px;
+		margin: 0;
+		padding: 0 12px 0 4px;
+		border: 1px solid var(--m3-outline-variant, #c4c7c7);
+		border-radius: 18px;
+		background: var(--m3-surface-container-lowest, #fff);
+		color: var(--m3-on-surface, #1b1b1c);
+		font: inherit;
+		font-size: 14px;
+		font-weight: 500;
+		line-height: 20px;
+		text-align: start;
+	}
+
+	&__person--toggle {
+		cursor: pointer;
+
+		&:hover {
+			background: var(--m3-surface-container, #efeded);
+		}
+
+		// The shared keyboard ring (ADR-037), so a surface that sets
+		// `--oriso-focus-ring-color` recolours it too.
+		&:focus-visible {
+			@include control-focus-ring;
+		}
+
+		// Allowed: the quiet card chip with avatar and a check. A wall of
+		// brand-filled chips for a whole centre read as an alarm (tenant
+		// primary-container is a strong red), so the fill stays neutral and
+		// the state is carried by shape and icons, not colour alone.
+		&[aria-pressed='true'] .appointmentDelegation__check {
+			color: var(--m3-on-surface-variant, #444748);
+		}
+
+		// An exception: no fill, dashed line, crossed-out person, struck name.
+		&[aria-pressed='false'] {
+			padding-left: 8px;
+			border-style: dashed;
+			border-color: var(--m3-outline, #747878);
+			background: transparent;
+			color: var(--m3-on-surface-variant, #444748);
+
+			.appointmentDelegation__name {
+				text-decoration: line-through;
+			}
+
+			&:hover {
+				background: var(--m3-surface-container, #efeded);
+			}
+		}
+
+		&:disabled {
+			cursor: progress;
+		}
+	}
+
+	// Selected people: the remove button sits inside the chip's line.
+	&__person--removable {
+		padding-right: 2px;
+	}
+
+	&__avatar {
+		display: inline-flex;
+		flex-shrink: 0;
+		align-items: center;
+		justify-content: center;
+		width: 28px;
+		height: 28px;
+	}
+
+	&__name {
+		min-width: 0;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+
+	&__check.MuiSvgIcon-root,
+	&__personOff.MuiSvgIcon-root {
+		flex-shrink: 0;
+		font-size: 18px;
+	}
+
+	&__remove.MuiIconButton-root {
+		flex-shrink: 0;
+		width: 32px;
+		height: 32px;
+		color: inherit;
+
+		&.Mui-focusVisible {
+			@include control-focus-ring(-2px);
+		}
+	}
+
+	&__empty {
+		display: block;
+		margin: 12px 0 0;
+		color: var(--m3-on-surface-variant, #444748);
+		font-size: 13px;
+		line-height: 18px;
+	}
+
+	// What authorised colleagues can do, and what they never see.
+	&__note {
+		display: flex;
+		align-items: flex-start;
+		gap: 8px;
+		margin: 20px 0 0;
+		padding: 12px;
+		border-radius: 12px;
+		background: var(--m3-surface-container, #efeded);
+		color: var(--m3-on-surface, #1b1b1c);
+		font-size: 13px;
+		line-height: 18px;
+	}
+
+	&__noteIcon.MuiSvgIcon-root {
+		flex-shrink: 0;
+		color: var(--m3-on-surface-variant, #444748);
+		font-size: 18px;
+	}
+}
+
+/* Mode segments (#2712): the label truncates, the icon never shrinks. */
+.appointmentDelegation__modeIcon {
+	flex: none;
+	font-size: 18px !important;
+}
+
+.appointmentDelegation__modeLabel {
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+/* Phone: the stacked segments get a little more room around them. */
+@media (width < 600px) {
+	.appointmentDelegation .appointmentDelegation__modes {
+		margin: 12px 0 4px;
+	}
+}
+
+/* Load / save feedback under the tile (#2712). */
+.appointmentDelegation__status {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 12px;
+	margin: 0;
+	color: var(--m3-on-surface-variant, #444748);
+}
+
+.appointmentDelegation__save {
+	min-height: 20px;
+	margin: 8px 0 0;
+	font-size: 14px;
+	color: var(--m3-on-surface-variant, #444748);
+}
+
+.appointmentDelegation__save--error {
+	color: var(--m3-error, #ba1a1a);
+}

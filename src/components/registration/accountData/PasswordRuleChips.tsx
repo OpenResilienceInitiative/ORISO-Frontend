@@ -26,7 +26,7 @@ export const PasswordRuleChips = ({ password }: { password: string }) => {
 	const { t } = useTranslation();
 	const reduceMotion = useMediaQuery('(prefers-reduced-motion: reduce)');
 	const containerRef = useRef<HTMLDivElement>(null);
-	const lastX = useRef<Map<string, number>>(new Map());
+	const lastX = useRef<Map<string, { x: number; y: number }>>(new Map());
 	const rafs = useRef<Set<number>>(new Set());
 	const rules = passwordCriteria.map((rule, index) => ({
 		...rule,
@@ -47,26 +47,21 @@ export const PasswordRuleChips = ({ password }: { password: string }) => {
 			return;
 		}
 
-		let movedToFront: HTMLElement | null = null;
-
 		container
 			.querySelectorAll<HTMLElement>('[data-password-rule-chip]')
 			.forEach((chip) => {
 				const key = chip.dataset.passwordRuleChip as string;
 				const x = chip.offsetLeft;
-				const previousX = lastX.current.get(key);
+				const y = chip.offsetTop;
+				const previous = lastX.current.get(key);
 
-				lastX.current.set(key, x);
-
-				if (previousX === undefined || previousX === x) {
-					return;
-				}
+				lastX.current.set(key, { x, y });
 
 				if (
-					previousX > x &&
-					(!movedToFront || x < movedToFront.offsetLeft)
+					previous === undefined ||
+					(previous.x === x && previous.y === y)
 				) {
-					movedToFront = chip;
+					return;
 				}
 
 				if (reduceMotion) {
@@ -74,12 +69,14 @@ export const PasswordRuleChips = ({ password }: { password: string }) => {
 				}
 
 				chip.style.transition = 'none';
-				chip.style.transform = `translateX(${previousX - x}px)`;
+				chip.style.transform = `translate(${previous.x - x}px, ${
+					previous.y - y
+				}px)`;
 
 				const id = requestAnimationFrame(() => {
 					rafs.current.delete(id);
 					chip.style.transition = `${spring}, ${colorTransition}`;
-					chip.style.transform = 'translateX(0)';
+					chip.style.transform = 'translate(0, 0)';
 
 					const clearInlineAnimation = (event: TransitionEvent) => {
 						if (event.propertyName !== 'transform') {
@@ -102,22 +99,6 @@ export const PasswordRuleChips = ({ password }: { password: string }) => {
 
 				rafs.current.add(id);
 			});
-
-		if (movedToFront) {
-			const chip = movedToFront as HTMLElement;
-			const left = chip.offsetLeft;
-			const right = left + chip.offsetWidth;
-
-			if (
-				left < container.scrollLeft ||
-				right > container.scrollLeft + container.clientWidth
-			) {
-				container.scrollTo({
-					left: Math.max(0, left - 8),
-					behavior: reduceMotion ? 'auto' : 'smooth'
-				});
-			}
-		}
 	}, [signature, reduceMotion]);
 
 	useEffect(() => {
@@ -133,32 +114,17 @@ export const PasswordRuleChips = ({ password }: { password: string }) => {
 		<Box
 			ref={containerRef}
 			role="list"
-			tabIndex={0}
 			aria-label={t('registration.account.password.criteriaLabel')}
+			// W5: the rules wrap onto a second line; a sideways scroller cut
+			// "1 lowercase letter" off and hid it until scrolled.
 			sx={{
-				'position': 'relative',
-				'display': 'flex',
-				'gap': 1,
-				'mt': 1.5,
-				'pb': 1,
-				'px': '14px',
-				'overflowX': 'auto',
-				'overflowY': 'hidden',
-				'WebkitOverflowScrolling': 'touch',
-				'overscrollBehaviorX': 'contain',
-				'scrollbarWidth': 'thin',
-				'&:focus-visible': {
-					outline: `2px solid ${registrationMd3.focus}`,
-					outlineOffset: 2,
-					borderRadius: 999
-				},
-				'&::-webkit-scrollbar': {
-					height: 6
-				},
-				'&::-webkit-scrollbar-thumb': {
-					backgroundColor: registrationMd3.outlineVariant,
-					borderRadius: 3
-				}
+				position: 'relative',
+				display: 'flex',
+				flexWrap: 'wrap',
+				gap: 1,
+				mt: 1.5,
+				pb: 1,
+				px: '14px'
 			}}
 		>
 			{orderedRules.map((rule) => (

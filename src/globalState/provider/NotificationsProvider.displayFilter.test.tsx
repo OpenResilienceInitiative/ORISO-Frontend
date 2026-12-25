@@ -3,7 +3,7 @@
  * auto-read pass (spec §6.1), the badge operands and the pending-read /
  * request-ordering rules (spec §6.3).
  *
- * @vitest-environment jsdom
+ * @vitest-environment oriso-jsdom
  */
 
 import React, { useContext } from 'react';
@@ -457,9 +457,7 @@ describe('NotificationsProvider × display filter (#1377)', () => {
 		expect(screen.getByTestId('server-total').textContent).toBe('60');
 	});
 
-	// ------------------------------------------------------------------
 	// Slice 7: server-side exclusions and bulk read
-	// ------------------------------------------------------------------
 
 	it('asks the server to exclude the hidden event types and trusts an echoed total as exact', async () => {
 		apiGetEventNotifications.mockImplementation(

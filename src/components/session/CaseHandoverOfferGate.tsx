@@ -9,6 +9,7 @@ import {
 import { FETCH_ERRORS } from '../../api/fetchData';
 import { useCaseHandoverResolutionEvents } from '../caseHandover/useCaseHandoverResolutionEvents';
 import { Loading } from '../app/Loading';
+import { caseHandoverReasonLabel } from '../caseHandover/caseHandoverReasons';
 import { M3Dialog } from '../m3Dialog/M3Dialog';
 
 // For the counsellors an opt-out grant is already in effect; only the advice
@@ -189,6 +190,17 @@ export const CaseHandoverOfferGate = ({
 		return <>{children}</>;
 	}
 
+	// The offering counsellor reaches this route from their own sent, declined
+	// or withdrawn timeline entries. The dialog is the recipient's decision, so
+	// they see their conversation instead; the backend still decides access.
+	if (
+		offer?.direction === 'PUSH' &&
+		offer.initiatorConsultantId === actorId &&
+		offer.recipientConsultantId !== actorId
+	) {
+		return <>{children}</>;
+	}
+
 	if (loading && !offer && !error) {
 		return <Loading />;
 	}
@@ -198,6 +210,8 @@ export const CaseHandoverOfferGate = ({
 		messageKey = `caseHandover.offer.${error}`;
 	} else if (offer?.status === 'RECIPIENT_DECLINED') {
 		messageKey = 'caseHandover.offer.declined';
+	} else if (offer?.status === 'WITHDRAWN') {
+		messageKey = 'caseHandover.offer.withdrawn';
 	} else if (offer?.status === 'PENDING_CLIENT_CONSENT') {
 		messageKey = 'caseHandover.offer.awaitingClientConsent';
 	} else if (offer?.status === 'DENIED') {
@@ -250,6 +264,18 @@ export const CaseHandoverOfferGate = ({
 			}
 		>
 			<p>{t(messageKey)}</p>
+			{messageKey === 'caseHandover.offer.pending' &&
+				(offer?.reasonCode || offer?.reasonLabel) && (
+					<p>
+						{t('caseHandover.offer.pendingReason', {
+							reason: caseHandoverReasonLabel(
+								t,
+								offer.reasonCode,
+								offer.reasonLabel
+							)
+						})}
+					</p>
+				)}
 		</M3Dialog>
 	);
 };

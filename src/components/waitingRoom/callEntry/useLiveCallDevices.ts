@@ -20,11 +20,31 @@ export interface LiveCallDevices {
 	 * microphone, the camera stays off.
 	 */
 	cameraMissing: boolean;
+	/**
+	 * Why the camera is missing: blocked for the site, held by another
+	 * program, or not there. The check says so instead of quietly running
+	 * with the microphone alone (Dev, Frank, 2026-11-21).
+	 */
+	cameraBlocker?: CallEntryBlocker;
+	/**
+	 * The browser has answered at least once (a stream or a blocker). Until
+	 * then `cameraMissing` is only the optimistic default, not a finding.
+	 */
+	settled: boolean;
 	/** Ask the browser again ("Erneut prüfen"). */
 	retry: () => void;
 }
 
 type LiveState = Omit<LiveCallDevices, 'retry'>;
+
+/**
+ * A camera that was just released (the previous stream of this hook, the
+ * profile's check, another tab) can still be held for a moment; asked again
+ * right away, it answers "busy" (Dev, Frank 2026-12-05: dark until switched
+ * off and on). One more try after this pause before the camera counts as
+ * busy.
+ */
+export const CAMERA_BUSY_RETRY_MS = 600;
 
 /** The meter's resolution; smaller changes do not re-render. */
 const LEVEL_STEP = 0.02;
@@ -87,13 +107,15 @@ const constraintFor = (deviceId?: string): MediaTrackConstraints | true =>
 export const useLiveCallDevices = (
 	modality: CallModality,
 	controls: LiveCallControls = DEFAULT_CONTROLS,
-	mediaDevices: MediaDevices | undefined = navigator.mediaDevices
+	mediaDevices: MediaDevices | undefined = navigator.mediaDevices,
+	permissions: Permissions | undefined = navigator.permissions
 ): LiveCallDevices => {
 	const [state, setState] = useState<LiveState>({
 		devices: EMPTY,
 		stream: null,
 		micLevel: 0,
-		cameraMissing: false
+		cameraMissing: false,
+		settled: false
 	});
 	const [attempt, setAttempt] = useState(0);
 	const retry = useCallback(() => setAttempt((count) => count + 1), []);
@@ -115,8 +137,13 @@ export const useLiveCallDevices = (
 
 		const acquire = async (
 			micId?: string,
-			camId?: string
-		): Promise<{ stream: MediaStream; cameraMissing: boolean }> => {
+			camId?: string,
+			busyRetried = false
+		): Promise<{
+			stream: MediaStream;
+			cameraMissing: boolean;
+			cameraError?: unknown;
+		}> => {
 			const audio = constraintFor(micId);
 			if (modality === 'audio') {
 				return {
@@ -137,7 +164,20 @@ export const useLiveCallDevices = (
 				};
 			} catch (error) {
 				// The chosen camera may be unplugged: any camera first.
-				if (camId && isMissing(error)) return acquire(micId, undefined);
+				if (camId && isMissing(error)) {
+					return acquire(micId, undefined, busyRetried);
+				}
+				// Still held from a moment ago: once more after a pause.
+				if (isBusy(error) && !busyRetried && !cancelled) {
+					await new Promise((resolve) =>
+						setTimeout(resolve, CAMERA_BUSY_RETRY_MS)
+					);
+					// Closed during the pause: ask for nothing more, not even
+					// the microphone alone (#2842 review). start() ignores
+					// errors once cancelled.
+					if (cancelled) throw error;
+					return acquire(micId, camId, true);
+				}
 				// The camera is optional: no webcam, a denied or busy camera
 				// must not stop a person who can be heard. The microphone's
 				// own answer decides the blocker.
@@ -146,7 +186,8 @@ export const useLiveCallDevices = (
 						audio,
 						video: false
 					}),
-					cameraMissing: true
+					cameraMissing: true,
+					cameraError: error
 				};
 			}
 		};
@@ -166,17 +207,19 @@ export const useLiveCallDevices = (
 
 		const start = async () => {
 			if (!mediaDevices?.getUserMedia) {
-				setState((s) => ({ ...s, blocker: 'noDevice' }));
+				setState((s) => ({ ...s, blocker: 'noDevice', settled: true }));
 				return;
 			}
 			let cameraMissing: boolean;
+			let cameraError: unknown;
 			try {
-				({ stream, cameraMissing } = await acquireAny());
+				({ stream, cameraMissing, cameraError } = await acquireAny());
 			} catch (error) {
 				if (cancelled) return;
 				setState((s) => ({
 					...s,
-					blocker: blockerFor(error)
+					blocker: blockerFor(error),
+					settled: true
 				}));
 				return;
 			}
@@ -212,11 +255,19 @@ export const useLiveCallDevices = (
 			// An unplugged or revoked webcam: the room shows the animal and
 			// the camera as unavailable; the microphone keeps running, so the
 			// person need not speak again. Choosing a camera asks anew.
+			let cameraBlocker: CallEntryBlocker | undefined = cameraMissing
+				? blockerFor(cameraError)
+				: undefined;
 			live.getVideoTracks().forEach((track) =>
 				track.addEventListener('ended', () => {
 					if (cancelled) return;
 					cameraMissing = true;
-					setState((s) => ({ ...s, cameraMissing: true }));
+					cameraBlocker = 'noDevice';
+					setState((s) => ({
+						...s,
+						cameraMissing: true,
+						cameraBlocker
+					}));
 				})
 			);
 			const tick = () => {
@@ -234,7 +285,14 @@ export const useLiveCallDevices = (
 					s.devices === devices &&
 					Math.abs(s.micLevel - micLevel) < LEVEL_STEP
 						? s
-						: { devices, stream: live, micLevel, cameraMissing }
+						: {
+								devices,
+								stream: live,
+								micLevel,
+								cameraMissing,
+								cameraBlocker,
+								settled: true
+							}
 				);
 				frame = requestAnimationFrame(tick);
 			};
@@ -270,6 +328,34 @@ export const useLiveCallDevices = (
 		return () =>
 			mediaDevices.removeEventListener('devicechange', onDeviceChange);
 	}, [modality, cameraMissing, mediaDevices, retry]);
+
+	// A camera blocked for the site, then allowed in the browser's site
+	// settings: no device is plugged in, so `devicechange` stays silent, and
+	// the check would run without video until a reload (Dev, Frank,
+	// 2026-11-21). The permission's own change event asks again. Browsers
+	// that cannot report the camera permission keep the switch's retry.
+	useEffect(() => {
+		if (modality !== 'video' || !cameraMissing || !permissions?.query) {
+			return;
+		}
+		let status: PermissionStatus | null = null;
+		let stopped = false;
+		const onChange = () => {
+			if (status?.state === 'granted') retry();
+		};
+		permissions
+			.query({ name: 'camera' as PermissionName })
+			.then((answer) => {
+				if (stopped) return;
+				status = answer;
+				status.addEventListener('change', onChange);
+			})
+			.catch(() => undefined);
+		return () => {
+			stopped = true;
+			status?.removeEventListener('change', onChange);
+		};
+	}, [modality, cameraMissing, permissions, retry]);
 
 	// The switches mute the real tracks, not only the icon.
 	useEffect(() => {

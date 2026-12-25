@@ -1,28 +1,34 @@
 import * as React from 'react';
-import { useCallback, useContext, useMemo, useState } from 'react';
-import {
-	apiDeleteTwoFactorAuth,
-	apiPutEmail,
-	FETCH_ERRORS,
-	X_REASON
-} from '../../api';
+import { useCallback, useContext, useMemo, useRef, useState } from 'react';
+import { apiPutEmail, FETCH_ERRORS, X_REASON } from '../../api';
 import { UserDataContext } from '../../globalState';
 import { Button, ButtonItem, BUTTON_TYPES } from '../button/Button';
 import { EditableData } from '../editableData/EditableData';
 import { Text } from '../text/Text';
-import { Overlay, OverlayItem, OVERLAY_FUNCTIONS } from '../overlay/Overlay';
+import { OverlayItem, OVERLAY_FUNCTIONS } from '../overlay/Overlay';
+import { M3Dialog } from '../m3Dialog/M3Dialog';
 import { ReactComponent as CheckIllustration } from '../../resources/img/illustrations/check.svg';
 import { ReactComponent as XIllustration } from '../../resources/img/illustrations/x.svg';
 import { apiDeleteEmail } from '../../api/apiDeleteEmail';
 import { TWO_FACTOR_TYPES } from '../twoFactorAuth/twoFactorAuthConstants';
+import { TwoFactorRemoveDialog } from '../twoFactorAuth/TwoFactorRemoveDialog';
 import { Headline } from '../headline/Headline';
 import { useTranslation } from 'react-i18next';
 import { ProfileAvatarChoice } from './ProfileAvatarChoice';
+import { useAccountEmailCollectionAllowed } from '../../hooks/useAccountEmailCollectionAllowed';
+
+import { useResponsive } from '../../hooks/useResponsive';
+import './askerAboutMeData.styles.scss';
 
 export const AskerAboutMeData = () => {
 	const { t: translate } = useTranslation();
+	const { untilM } = useResponsive();
 
 	const { userData, reloadUserData } = useContext(UserDataContext);
+	/* UserService#1662: a temporary account has no e-mail address until it
+	   is kept; the server refuses to save one. */
+	const temporary = Boolean(userData.temporaryAccount);
+	const emailAllowed = useAccountEmailCollectionAllowed() && !temporary;
 
 	const [isEmailDisabled, setIsEmailDisabled] = useState<boolean>(true);
 	const [overlay, setOverlay] = useState<OverlayItem>(null);
@@ -34,6 +40,10 @@ export const AskerAboutMeData = () => {
 		useState<boolean>(false);
 	const [isEmailNotAvailable, setIsEmailNotAvailable] =
 		useState<boolean>(false);
+	/** The e-mail factor goes first, confirmed with password and code; then this. */
+	const [afterFactorRemoval, setAfterFactorRemoval] = useState<
+		'edit' | 'delete'
+	>();
 
 	const cancelEditButton: ButtonItem = {
 		label: translate('profile.data.edit.button.cancel'),
@@ -51,18 +61,16 @@ export const AskerAboutMeData = () => {
 			),
 			nestedComponent: (
 				<>
-					<Text
-						text={translate(
+					<p>
+						{translate(
 							'twoFactorAuth.email.change.confirmOverlay.copy.1'
 						)}
-						type="infoLargeStandard"
-					/>
-					<Text
-						text={translate(
+					</p>
+					<p>
+						{translate(
 							'twoFactorAuth.email.change.confirmOverlay.copy.2'
 						)}
-						type="infoLargeStandard"
-					/>
+					</p>
 				</>
 			),
 			buttonSet: [
@@ -105,7 +113,6 @@ export const AskerAboutMeData = () => {
 	const overlayConfirm: OverlayItem = useMemo(
 		() => ({
 			headline: translate('profile.unsetEmail.confirmOverlay.headline'),
-			headlineStyleLevel: '1',
 			copy: translate('profile.unsetEmail.confirmOverlay.copy'),
 			nestedComponent: (
 				<ul className="">
@@ -175,6 +182,7 @@ export const AskerAboutMeData = () => {
 	};
 
 	const handleSaveEditButton = () => {
+		if (!emailAllowed) return;
 		if (isEmail2faActive) {
 			setOverlay(overlay2faEmailEdit);
 		} else if (!isRequestInProgress) {
@@ -205,40 +213,47 @@ export const AskerAboutMeData = () => {
 		setOverlay(overlayConfirm);
 	};
 
-	const handleDeleteEmail = useCallback(() => {
-		if (!isRequestInProgress) {
-			setIsRequestInProgress(true);
-			apiDeleteEmail()
-				.then((response) => {
-					setIsRequestInProgress(false);
-					reloadUserData().catch((error) => {
-						/* console.log(error); */
-					});
-					setEmail(null);
-					setOverlay(overlaySuccess);
-				})
-				.catch(() => {
-					setOverlay(overlayError);
-				});
+	const deletionInFlight = useRef(false);
+	const handleDeleteEmail = useCallback(async () => {
+		if (deletionInFlight.current) return;
+		deletionInFlight.current = true;
+		setIsRequestInProgress(true);
+		try {
+			await apiDeleteEmail();
+			setEmail(null);
+			setOverlay(overlaySuccess);
+			await Promise.resolve(reloadUserData()).catch(() => undefined);
+		} catch {
+			setOverlay(overlayError);
+		} finally {
+			deletionInFlight.current = false;
+			setIsRequestInProgress(false);
 		}
-	}, [overlaySuccess, overlayError, isRequestInProgress, reloadUserData]);
+	}, [overlaySuccess, overlayError, reloadUserData]);
+
+	const handleFactorRemoved = async () => {
+		const next = afterFactorRemoval;
+		setAfterFactorRemoval(undefined);
+		await Promise.resolve(reloadUserData()).catch(() => undefined);
+		if (next === 'delete') {
+			await handleDeleteEmail();
+		} else {
+			setIsEmailDisabled(false);
+		}
+	};
 
 	const handleOverlayAction = (buttonFunction: string) => {
 		switch (buttonFunction) {
 			case OVERLAY_FUNCTIONS.CONFIRM_EDIT:
-				const handleConfirm = () => {
-					setIsEmailDisabled(false);
+				if (!emailAllowed) {
 					setOverlay(null);
-				};
+					return;
+				}
+				setOverlay(null);
 				if (isEmail2faActive) {
-					apiDeleteTwoFactorAuth().then(() => {
-						handleConfirm();
-						reloadUserData().catch((error) => {
-							/* console.log(error); */
-						});
-					});
+					setAfterFactorRemoval('edit');
 				} else {
-					handleConfirm();
+					setIsEmailDisabled(false);
 				}
 				break;
 			case OVERLAY_FUNCTIONS.CLOSE:
@@ -246,12 +261,12 @@ export const AskerAboutMeData = () => {
 				setOverlay(null);
 				break;
 			case OVERLAY_FUNCTIONS.DELETE_EMAIL:
+				// Removing an email must not leave an active factor pointing at it.
 				if (isEmail2faActive) {
-					apiDeleteTwoFactorAuth().then(() => {
-						handleDeleteEmail();
-					});
+					setOverlay(null);
+					setAfterFactorRemoval('delete');
 				} else {
-					handleDeleteEmail();
+					void handleDeleteEmail();
 				}
 				break;
 		}
@@ -261,15 +276,17 @@ export const AskerAboutMeData = () => {
 		<div>
 			<div className="profile__content__title">
 				<Headline
-					className="pr--3"
+					className="pr--3 askerAboutMeData__heading"
 					text={translate('profile.data.title.asker')}
 					semanticLevel="5"
 				/>
-				<Text
-					text={translate('profile.data.emailInfo')}
-					type="standard"
-					className="tertiary"
-				/>
+				{emailAllowed && (
+					<Text
+						text={translate('profile.data.emailInfo')}
+						type="standard"
+						className="tertiary"
+					/>
+				)}
 			</div>
 			<ProfileAvatarChoice />
 			<EditableData
@@ -278,25 +295,40 @@ export const AskerAboutMeData = () => {
 				type="text"
 				isDisabled
 			/>
-			<EditableData
-				label={emailLabel}
-				type="email"
-				initialValue={userData.email}
-				isDisabled={isEmailDisabled}
-				isSingleEdit
-				onSingleEditActive={() => {
-					if (isEmail2faActive) {
-						setOverlay(overlay2faEmailEdit);
-					} else {
-						setIsEmailDisabled(false);
-					}
-				}}
-				isSingleClearable={true}
-				onSingleClear={handleSingleClear}
-				onValueIsValid={handleEmailChange}
-				isEmailAlreadyInUse={isEmailNotAvailable}
-			/>
-			{!isEmailDisabled && (
+			{!temporary && (emailAllowed || userData.email) && (
+				<EditableData
+					label={emailLabel}
+					type="email"
+					initialValue={userData.email}
+					isDisabled={!emailAllowed || isEmailDisabled}
+					isSingleEdit={emailAllowed}
+					onSingleEditActive={() => {
+						if (!emailAllowed) return;
+						if (isEmail2faActive) {
+							setOverlay(overlay2faEmailEdit);
+						} else {
+							setIsEmailDisabled(false);
+						}
+					}}
+					isSingleClearable={true}
+					onSingleClear={handleSingleClear}
+					onValueIsValid={handleEmailChange}
+					isEmailAlreadyInUse={isEmailNotAvailable}
+				/>
+			)}
+			{!temporary && !emailAllowed && userData.email && (
+				<Button
+					item={{
+						label: translate(
+							'profile.unsetEmail.confirmOverlay.button.confirm'
+						),
+						type: BUTTON_TYPES.LINK,
+						disabled: isRequestInProgress
+					}}
+					buttonHandle={handleSingleClear}
+				/>
+			)}
+			{emailAllowed && !isEmailDisabled && (
 				<div className="editableData__buttonSet editableData__buttonSet--edit">
 					<Button
 						item={cancelEditButton}
@@ -308,11 +340,38 @@ export const AskerAboutMeData = () => {
 					/>
 				</div>
 			)}
-			{overlay && (
-				<Overlay
-					className="editableData__overlay"
-					item={overlay}
-					handleOverlay={handleOverlayAction}
+			{overlay &&
+				(emailAllowed ||
+					!overlay.buttonSet?.some(
+						(button) =>
+							button.function === OVERLAY_FUNCTIONS.CONFIRM_EDIT
+					)) && (
+					<M3Dialog
+						data-testid="profile-email-dialog"
+						title={overlay.headline}
+						description={overlay.copy}
+						icon={
+							overlay.svg
+								? React.createElement(overlay.svg)
+								: undefined
+						}
+						closable={false}
+						fullScreen={untilM}
+						onClose={() => setOverlay(null)}
+						actions={overlay.buttonSet?.map((button) => ({
+							label: button.label,
+							onClick: () => handleOverlayAction(button.function),
+							primary: button.type === BUTTON_TYPES.PRIMARY
+						}))}
+					>
+						{overlay.nestedComponent}
+					</M3Dialog>
+				)}
+			{afterFactorRemoval && (
+				<TwoFactorRemoveDialog
+					type={TWO_FACTOR_TYPES.EMAIL}
+					onCancel={() => setAfterFactorRemoval(undefined)}
+					onRemoved={() => void handleFactorRemoved()}
 				/>
 			)}
 		</div>

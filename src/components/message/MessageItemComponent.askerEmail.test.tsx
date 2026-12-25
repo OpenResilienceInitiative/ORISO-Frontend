@@ -1,10 +1,11 @@
-// @vitest-environment jsdom
+// @vitest-environment oriso-jsdom
 import * as React from 'react';
 import {
 	cleanup,
 	fireEvent,
 	render,
 	screen,
+	waitFor,
 	within
 } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
@@ -30,15 +31,51 @@ import {
 	mockUserData
 } from './MessageItemComponent.mocks';
 
+import { apiPutSessionData } from '../../api/apiPutSessionData';
+vi.mock('../../api/apiPutSessionData', () => ({
+	apiPutSessionData: vi.fn().mockResolvedValue(undefined)
+}));
+const reloadAliasSession = vi.fn();
+vi.mock('../overlay/Overlay', () => ({
+	OVERLAY_FUNCTIONS: { CLOSE: 'CLOSE' },
+	Overlay: ({
+		item,
+		handleOverlay
+	}: React.ComponentProps<typeof import('../overlay/Overlay').Overlay>) => (
+		<div>
+			{item.nestedComponent}
+			{item.buttonSet?.map((button) => (
+				<button
+					key={button.label}
+					type="button"
+					disabled={button.disabled}
+					onClick={() => handleOverlay(button.function)}
+				>
+					{button.label}
+				</button>
+			))}
+		</div>
+	)
+}));
+
 const preferenceApi = vi.hoisted(() => ({ get: vi.fn(), put: vi.fn() }));
+const ruleApi = vi.hoisted(() =>
+	vi.fn(async () => ({
+		sessionId: 73,
+		rule: 'ALWAYS_ASK',
+		someAccessWithoutAsking: false
+	}))
+);
 vi.mock('../../api/apiCaseHandover', async (original) => ({
 	...(await original<typeof import('../../api/apiCaseHandover')>()),
+	apiGetCaseHandoverConsentRule: ruleApi,
 	apiGetCaseHandoverConsentPreference: preferenceApi.get,
 	apiSaveCaseHandoverConsentPreference: preferenceApi.put
 }));
 
 vi.mock('react-i18next', () => ({
 	useTranslation: () => ({
+		i18n: { language: 'de' },
 		t: (_key: string, fallback?: unknown) =>
 			typeof fallback === 'string' ? fallback : _key
 	})
@@ -98,12 +135,16 @@ const renderErstantwortMessage = (
 	tenant: TenantDataInterface,
 	{
 		raw = erstantwortEvent,
-		account = {},
+		/* The first reply greets the advice seeker; a counsellor sees none of it
+		   (C-W3), so the fixture reads as the advice seeker unless a test says
+		   otherwise. */
+		account = { grantedAuthorities: [AUTHORITIES.ASKER_DEFAULT] },
 		modality = 'AGENCY_COUNSELLING',
 		session = {},
 		agency,
 		timelineMessages,
-		ownEvent = false
+		ownEvent = false,
+		previewMode
 	} = {} as {
 		raw?: string;
 		account?: Record<string, unknown>;
@@ -112,6 +153,7 @@ const renderErstantwortMessage = (
 		agency?: Record<string, unknown>;
 		timelineMessages?: MessageItem[];
 		ownEvent?: boolean;
+		previewMode?: 'read' | 'interactive';
 	}
 ) =>
 	render(
@@ -146,7 +188,7 @@ const renderErstantwortMessage = (
 												...session
 											}
 										},
-										reloadActiveSession: () => {},
+										reloadActiveSession: reloadAliasSession,
 										readActiveSession: () => {}
 									} as any
 								}
@@ -174,6 +216,7 @@ const renderErstantwortMessage = (
 										handleDecryptionErrors={() => {}}
 										handleDecryptionSuccess={() => {}}
 										e2eeParams={mockE2eeParams() as any}
+										previewMode={previewMode}
 									/>
 								)}
 							</ActiveSessionContext.Provider>
@@ -187,6 +230,26 @@ const renderErstantwortMessage = (
 afterEach(() => {
 	cleanup();
 	vi.unstubAllGlobals();
+});
+
+describe('C-W3: the first reply addresses only the advice seeker', () => {
+	it('shows the counsellor nothing of the advice seeker welcome', () => {
+		const { container } = renderErstantwortMessage(tenantWith(true), {
+			account: { grantedAuthorities: [AUTHORITIES.CONSULTANT_DEFAULT] }
+		});
+		expect(screen.queryByText(GREETING_BAUSTEIN_BODY)).toBeNull();
+		expect(screen.queryByText('Wer liest meine Nachricht?')).toBeNull();
+		expect(screen.queryByText(EMAIL_BAUSTEIN_BODY)).toBeNull();
+		expect(container.querySelector('.messageItem--erstantwort')).toBeNull();
+	});
+
+	it('keeps the welcome for the advice seeker', () => {
+		renderErstantwortMessage(tenantWith(true), {
+			account: { grantedAuthorities: [AUTHORITIES.ASKER_DEFAULT] }
+		});
+		expect(screen.getByText(GREETING_BAUSTEIN_BODY)).toBeTruthy();
+		expect(screen.getByText('Wer liest meine Nachricht?')).toBeTruthy();
+	});
 });
 
 describe('MessageItemComponent — Träger switch for the asker e-mail', () => {
@@ -221,10 +284,14 @@ describe('MessageItemComponent — Träger switch for the asker e-mail', () => {
 		expect(screen.getByText(EMAIL_BAUSTEIN_BODY)).toBeTruthy();
 	});
 
-	it('keeps the e-mail Baustein when no tenant is loaded at all', () => {
+	/* Without a tenant nothing allows the advice seeker's e-mail collection
+	   (useAccountEmailCollectionAllowed); the e-mail Baustein only stayed
+	   here while this fixture read as a counsellor. The sequence itself
+	   still renders. */
+	it('still renders the first reply when no tenant is loaded at all', () => {
 		renderErstantwortMessage(undefined as unknown as TenantDataInterface);
 
-		expect(screen.getByText(EMAIL_BAUSTEIN_BODY)).toBeTruthy();
+		expect(screen.getByText(GREETING_BAUSTEIN_BODY)).toBeTruthy();
 	});
 });
 
@@ -270,6 +337,7 @@ it('retains browser-only regular continuation with tenant email disabled', () =>
 it('suppresses repeated setup through the persisted regular call site when email is already active', () => {
 	renderErstantwortMessage(tenantWith(true), {
 		account: {
+			grantedAuthorities: [AUTHORITIES.ASKER_DEFAULT],
 			email: 'asker@example.org',
 			emailNotifications: {
 				emailNotificationsEnabled: true,
@@ -474,7 +542,7 @@ describe('initial acceptance is its own persisted chat event', () => {
 			acceptance: metadata
 		});
 	it.each([undefined, '', '   '])(
-		'uses neutral acceptance copy when description is absent or blank: %j',
+		'states the acceptance once, in the headline, whatever the description: %j',
 		(description) => {
 			renderErstantwortMessage(tenantWith(true), {
 				raw:
@@ -493,12 +561,15 @@ describe('initial acceptance is its own persisted chat event', () => {
 				account: { grantedAuthorities: [AUTHORITIES.ASKER_DEFAULT] }
 			});
 			expect(
-				screen.getByText('notifications.events.inquiryAccepted.text')
+				screen.getByText('caseHandover.accepted.title')
 			).toBeTruthy();
+			expect(
+				screen.queryByText('notifications.events.inquiryAccepted.text')
+			).toBeNull();
 			expect(screen.queryByText('caseHandover.accepted.copy')).toBeNull();
 		}
 	);
-	it('offers scoped settings inside the accepted message rather than the earlier enquiry greeting', async () => {
+	it('shows who can read the counselling inside the accepted message', async () => {
 		preferenceApi.get.mockReset().mockResolvedValue({
 			sessionId: 73,
 			alwaysAskBeforeAdditionalAccess: true
@@ -508,16 +579,14 @@ describe('initial acceptance is its own persisted chat event', () => {
 			session: { id: 73, status: 2 },
 			account: { grantedAuthorities: [AUTHORITIES.ASKER_DEFAULT] }
 		});
-		const action = screen.getByRole('button', {
-			name: 'caseHandover.consent.info.more'
-		});
+		const direct = await screen.findByRole('switch');
+		expect(direct.matches(':checked')).toBe(false);
 		expect(
-			action.closest('.messageItem__message--systemNotification')
+			direct.closest('.messageItem__message--systemNotification')
 		).toBeTruthy();
-		fireEvent.click(action);
-		expect((await screen.findByRole('switch')).matches(':checked')).toBe(
-			true
-		);
+		expect(
+			screen.getByText('caseHandover.acceptedAccess.alwaysAsk')
+		).toBeTruthy();
 		expect(preferenceApi.get).toHaveBeenCalledWith(73);
 		expect(
 			result.container.querySelectorAll(
@@ -540,12 +609,10 @@ describe('initial acceptance is its own persisted chat event', () => {
 			session: { id: 73, status: 2 },
 			account: { grantedAuthorities: [AUTHORITIES.ASKER_DEFAULT] }
 		});
-		expect(
-			screen.getByText('notifications.events.inquiryAccepted.text')
-		).toBeTruthy();
+		expect(screen.getByText('caseHandover.accepted.title')).toBeTruthy();
 		expect(screen.queryByText('Die Anfrage wurde angenommen.')).toBeNull();
 	});
-	it('opens the full three-column explanation, not the reduced dialog', async () => {
+	it('explains advice, cover and access behind "learn more"', async () => {
 		preferenceApi.get.mockReset().mockResolvedValue({
 			sessionId: 73,
 			alwaysAskBeforeAdditionalAccess: true
@@ -556,18 +623,16 @@ describe('initial acceptance is its own persisted chat event', () => {
 			account: { grantedAuthorities: [AUTHORITIES.ASKER_DEFAULT] }
 		});
 		fireEvent.click(
-			screen.getByRole('button', {
+			await screen.findByRole('button', {
 				name: 'caseHandover.consent.info.more'
 			})
 		);
-		await screen.findByRole('switch');
 		const dialog = screen.getByRole('dialog');
 		expect(
 			dialog.querySelectorAll(
 				'.caseHandoverConsentInfo__sections section'
 			)
-		).toHaveLength(3);
-		expect(dialog.querySelector('.caseHandoverConsentInfo')).toBeTruthy();
+		).toHaveLength(2);
 	});
 	it.each([
 		undefined,
@@ -626,7 +691,7 @@ describe('initial acceptance is its own persisted chat event', () => {
 	});
 });
 
-it('keeps initial acceptance in the real chronological message rail on remount, with one notice and no invented first-response action', () => {
+it('keeps initial acceptance in the real chronological message rail on remount, with one notice and no invented first-response action', async () => {
 	const diagnostics = vi.spyOn(console, 'error');
 	try {
 		const message = (id: string, time: number, body: string) =>
@@ -662,13 +727,14 @@ it('keeps initial acceptance in the real chronological message rail on remount, 
 				account: { grantedAuthorities: [AUTHORITIES.ASKER_DEFAULT] }
 			});
 		let result = setup();
-		const check = () => {
+		const check = async () => {
+			await screen.findByRole('button', {
+				name: 'caseHandover.consent.info.more'
+			});
 			const rows = [...result.container.querySelectorAll('.messageItem')];
 			expect(rows.map((row) => row.textContent)).toEqual([
 				expect.stringContaining('Original enquiry'),
-				expect.stringContaining(
-					'notifications.events.inquiryAccepted.text'
-				),
+				expect.stringContaining('caseHandover.accepted.title'),
 				expect.stringContaining('The later answer')
 			]);
 			expect(
@@ -682,10 +748,10 @@ it('keeps initial acceptance in the real chronological message rail on remount, 
 				)
 			).toHaveLength(1);
 		};
-		check();
+		await check();
 		result.unmount();
 		result = setup();
-		check();
+		await check();
 		expect(
 			result.container.querySelector('[topicicon], [topic], [variant]')
 		).toBeNull();
@@ -771,4 +837,234 @@ describe('a takeover notice is a system message for its sender too (#1188)', () 
 
 		expect(container.querySelector('.messageItem--right')).toBeTruthy();
 	});
+});
+
+describe('stored notice text frozen in the session language (#1844)', () => {
+	const notice = (payload: Record<string, unknown>) =>
+		'[SYSTEM_NOTIFICATION]' + JSON.stringify(payload);
+	const accepted = notice({
+		type: 'INQUIRY_ACCEPTED',
+		description:
+			'Die Anfrage wurde angenommen. Sie können das Gespräch beginnen.',
+		acceptance: { sessionId: 73, acceptedAt: '2026-10-09T10:20:00Z' }
+	});
+	const takeover = notice({
+		type: 'CASE_HANDOVER_GRANTED',
+		username: 'Maggie',
+		description: 'Während der Abwesenheit übernimmt Maggie deine Beratung.',
+		handover: {
+			requestId: 7,
+			clientConsent: 'NONE',
+			accessType: 'TAKEOVER'
+		}
+	});
+
+	it('words the acceptance in the counsellor language too', () => {
+		renderErstantwortMessage(tenantWith(true), {
+			raw: accepted,
+			session: { id: 73, status: 2 },
+			account: { grantedAuthorities: [AUTHORITIES.CONSULTANT_DEFAULT] }
+		});
+		expect(
+			screen.getByText('notifications.events.inquiryAccepted.text')
+		).toBeTruthy();
+		expect(screen.queryByText(/Die Anfrage wurde angenommen/)).toBeNull();
+	});
+
+	/* The takeover description is the client-safe text the admin configured for
+	   the reason (UserService resolves it in the session language, built-in
+	   default otherwise). It is what the advice seeker is meant to read, so it
+	   wins over the generic client wording. */
+	it.each([AUTHORITIES.ASKER_DEFAULT, AUTHORITIES.CONSULTANT_DEFAULT])(
+		'shows the admin-configured takeover text for %s',
+		(authority) => {
+			renderErstantwortMessage(tenantWith(true), {
+				raw: takeover,
+				session: { id: 73, status: 2 },
+				account: { grantedAuthorities: [authority] }
+			});
+			expect(
+				screen.getByText(
+					'Während der Abwesenheit übernimmt Maggie deine Beratung.'
+				)
+			).toBeTruthy();
+			expect(
+				screen.queryByText('caseHandover.systemMessage.tookOverBody')
+			).toBeNull();
+		}
+	);
+
+	it.each([AUTHORITIES.ASKER_DEFAULT, AUTHORITIES.CONSULTANT_DEFAULT])(
+		'words a takeover without stored text in the viewer language for %s',
+		(authority) => {
+			renderErstantwortMessage(tenantWith(true), {
+				raw: notice({
+					type: 'CASE_HANDOVER_GRANTED',
+					username: 'Maggie',
+					handover: {
+						requestId: 7,
+						clientConsent: 'NONE',
+						accessType: 'TAKEOVER'
+					}
+				}),
+				session: { id: 73, status: 2 },
+				account: { grantedAuthorities: [authority] }
+			});
+			expect(
+				screen.getByText('caseHandover.systemMessage.tookOverBody')
+			).toBeTruthy();
+		}
+	);
+
+	it('keeps the stored co-access text, which names the granted duration', () => {
+		renderErstantwortMessage(tenantWith(true), {
+			raw: notice({
+				type: 'CASE_HANDOVER_GRANTED',
+				username: 'Maggie',
+				description: 'Maggie can read this session for 4 hours.',
+				handover: {
+					requestId: 7,
+					clientConsent: 'OPT_IN',
+					accessType: 'CO_ACCESS'
+				}
+			}),
+			session: { id: 73, status: 2 },
+			account: { grantedAuthorities: [AUTHORITIES.CONSULTANT_DEFAULT] }
+		});
+		expect(
+			screen.getByText('Maggie can read this session for 4 hours.')
+		).toBeTruthy();
+	});
+});
+
+/* #420: the Activity Timeline preview renders these rows read-only. Their text
+   must stay in the accessibility tree (no `inert` around it); only the write
+   controls go. */
+describe('read-only preview keeps the cards readable, without their controls', () => {
+	const expectReadable = (text: string) => {
+		const node = screen.getByText(text);
+		expect(node.closest('[inert]')).toBeNull();
+		expect(node.closest('[aria-hidden="true"]')).toBeNull();
+	};
+
+	it('embedded in the Activity Timeline (#1824): text without actions or notification setup, even when writable', () => {
+		const result = renderErstantwortMessage(tenantWith(true), {
+			previewMode: 'interactive'
+		});
+		expectReadable(GREETING_BAUSTEIN_BODY);
+		expect(
+			screen.queryByRole('button', { name: 'E-Mail-Adresse angeben' })
+		).toBeNull();
+		expect(
+			result.container.querySelector('.notificationChoiceHost')
+		).toBeNull();
+	});
+
+	it('shows the Erstantwort text, but no action or notification-setup buttons', () => {
+		const result = renderErstantwortMessage(tenantWith(true), {
+			previewMode: 'read'
+		});
+		expectReadable(GREETING_BAUSTEIN_BODY);
+		expectReadable(EMAIL_BAUSTEIN_BODY);
+		expectReadable('Wer liest meine Nachricht?');
+		expect(
+			screen.queryByRole('button', { name: 'E-Mail-Adresse angeben' })
+		).toBeNull();
+		expect(
+			result.container.querySelector('.notificationChoiceHost')
+		).toBeNull();
+		expect(result.container.querySelector('[inert]')).toBeNull();
+	});
+
+	it('shows the case-handover notice text, but no settings button', () => {
+		const result = renderErstantwortMessage(tenantWith(true), {
+			previewMode: 'read',
+			account: { grantedAuthorities: [AUTHORITIES.ASKER_DEFAULT] },
+			session: { id: 73, status: 2 },
+			raw:
+				'[SYSTEM_NOTIFICATION]' +
+				JSON.stringify({
+					type: 'CASE_HANDOVER_GRANTED',
+					description: 'Access has been granted.',
+					handover: {
+						requestId: 42,
+						clientConsent: 'OPT_IN',
+						accessType: 'TAKEOVER'
+					}
+				})
+		});
+		expectReadable('Access has been granted.');
+		expect(
+			screen.queryByRole('button', {
+				name: 'caseHandover.consent.info.more'
+			})
+		).toBeNull();
+		expect(result.container.querySelector('[inert]')).toBeNull();
+	});
+
+	it('shows who can read the counselling, but no settings controls', async () => {
+		const result = renderErstantwortMessage(tenantWith(true), {
+			previewMode: 'read',
+			account: { grantedAuthorities: [AUTHORITIES.ASKER_DEFAULT] },
+			session: { id: 73, status: 2 },
+			raw:
+				'[SYSTEM_NOTIFICATION]' +
+				JSON.stringify({
+					type: 'INQUIRY_ACCEPTED',
+					username: 'public-counsellor',
+					description: 'Your enquiry was accepted.',
+					acceptance: {
+						sessionId: 73,
+						acceptedAt: '2026-10-09T10:20:00Z'
+					}
+				})
+		});
+		await screen.findByText('caseHandover.acceptedAccess.alwaysAsk');
+		expectReadable('caseHandover.acceptedAccess.alwaysAsk');
+		expect(screen.queryByRole('switch')).toBeNull();
+		expect(
+			screen.queryByRole('button', {
+				name: 'caseHandover.consent.info.more'
+			})
+		).toBeNull();
+		expect(result.container.querySelector('[inert]')).toBeNull();
+	});
+});
+
+it('carries the concrete session into display-name actions and refreshes it after saving', async () => {
+	reloadAliasSession.mockClear();
+	renderErstantwortMessage(tenantWith(true), {
+		raw:
+			'[SYSTEM_NOTIFICATION]' +
+			JSON.stringify({
+				type: 'FIRST_RESPONSE',
+				version: 1,
+				bausteine: [
+					{
+						id: 'displayName',
+						body: 'Choose a name',
+						action: {
+							kind: 'SET_DISPLAY_NAME',
+							label: 'Edit alias'
+						}
+					}
+				]
+			}),
+		account: { grantedAuthorities: [AUTHORITIES.ASKER_DEFAULT] },
+		session: { id: 51 }
+	});
+	fireEvent.click(screen.getByRole('button', { name: 'Edit alias' }));
+	fireEvent.change(
+		screen.getByRole('textbox', { name: 'profile.data.displayName' }),
+		{
+			target: { value: 'Alias for this session' }
+		}
+	);
+	fireEvent.click(screen.getByRole('button', { name: 'Übernehmen' }));
+	await waitFor(() =>
+		expect(apiPutSessionData).toHaveBeenCalledWith(51, {
+			displayName: 'Alias for this session'
+		})
+	);
+	await waitFor(() => expect(reloadAliasSession).toHaveBeenCalledOnce());
 });

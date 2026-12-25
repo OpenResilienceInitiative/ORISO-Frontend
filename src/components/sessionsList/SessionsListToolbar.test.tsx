@@ -1,4 +1,4 @@
-// @vitest-environment jsdom
+// @vitest-environment oriso-jsdom
 import React from 'react';
 import { cleanup, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
@@ -374,6 +374,13 @@ describe('SessionsListToolbar chip menu (Frank 2026-09-16)', () => {
 		const other = screen.getByRole('button', { name: 'More (7)' });
 		other.click();
 		expect(onChipToggle).toHaveBeenCalledWith('other');
+	});
+
+	// FE#2546 (Frank, 2026-11-25): direct-invitation conversations are Mail;
+	// the toolbar has no chip of their own any more.
+	it('has no "Direkteinladungen" chip', () => {
+		const { container } = renderMenu({});
+		expect(chipNames(container)).not.toContain('direct-links');
 	});
 
 	it('omits the Sonstiges chip unless the list offers it', () => {

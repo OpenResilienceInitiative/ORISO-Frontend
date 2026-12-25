@@ -20,7 +20,7 @@ describe('new message to the consultant', () => {
 		'%s keeps the mailbox subject and preview neutral with a configured product name',
 		(locale) => {
 			const mail = buildEmail(occasion, locale);
-			const neutral = EMAIL_CONTENT[locale].mitteilung;
+			const neutral = EMAIL_CONTENT[locale]['mitteilung-beratung'];
 			expect(mail.subject).toBe(neutral.subject);
 			expect(mail.subject).toContain('{{platformName}}');
 			expect(mail.preheader).toBe(neutral.preheader);
@@ -28,6 +28,29 @@ describe('new message to the consultant', () => {
 			expect(mail.subject).not.toMatch(
 				/ORISO|{{(?:asker|consultant|topic|case|message)(?!Url)\w*}}/
 			);
+		}
+	);
+
+	// Product decision (ORISO-Frontend#2926): the notification subject names the
+	// Träger with "bei" (at/with the organisation), never "auf" or "von".
+	it.each([
+		['de-sie', 'Neue Nachricht bei {{platformName}}'],
+		['de-du', 'Neue Nachricht bei {{platformName}}'],
+		['en', 'New message at {{platformName}}'],
+		['fr', 'Nouveau message chez {{platformName}}'],
+		['ru', 'Новое сообщение в {{platformName}}'],
+		['ti', 'ሓድሽ መልእኽቲ ኣብ {{platformName}}'],
+		['tr', '{{platformName}} bünyesinde yeni mesaj']
+	] as const)(
+		'%s names the Träger as the place of the new message',
+		(locale, subject) => {
+			for (const id of [
+				occasion,
+				'mitteilung-beratung',
+				'rueckmeldung'
+			] as const) {
+				expect(buildEmail(id, locale).subject).toBe(subject);
+			}
 		}
 	);
 

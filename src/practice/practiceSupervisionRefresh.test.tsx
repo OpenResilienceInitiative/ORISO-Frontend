@@ -1,4 +1,4 @@
-// @vitest-environment jsdom
+// @vitest-environment oriso-jsdom
 import { act, cleanup, renderHook } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vite-plus/test';
 import { enterPracticeMode, exitPracticeMode } from './practiceMode';
@@ -22,7 +22,7 @@ describe('practice supervisor refresh signal', () => {
 	});
 
 	it('changes on every announcement while practising', () => {
-		enterPracticeMode({ tourId: 'consultant-practice-supervision' });
+		enterPracticeMode({ tourId: 'consultant-case-handover' });
 		const { result } = renderHook(() => usePracticeSupervisorsRevision());
 		const before = result.current;
 
@@ -35,7 +35,7 @@ describe('practice supervisor refresh signal', () => {
 	});
 
 	it('falls back to 0 when practice ends', () => {
-		enterPracticeMode({ tourId: 'consultant-practice-supervision' });
+		enterPracticeMode({ tourId: 'consultant-case-handover' });
 		const { result } = renderHook(() => usePracticeSupervisorsRevision());
 		act(() => notifyPracticeSupervisorsChanged());
 		expect(result.current).toBeGreaterThan(0);

@@ -1,0 +1,36 @@
+/*
+ * #1795, variant C (Frank, 2026-11-25): the empty conversation pane with the
+ * turning cup and two small figures. The pane itself is `.session--empty`;
+ * these rules only set the figures.
+ */
+
+.counsellorDashboard {
+	&__figures {
+		color: var(--m3-on-surface-variant, #444748);
+		display: flex;
+		flex-wrap: wrap;
+		font-size: 14px;
+		gap: 4px 24px;
+		justify-content: center;
+		line-height: 20px;
+		margin: 8px 0 0;
+	}
+
+	&__figure {
+		align-items: baseline;
+		display: flex;
+		gap: 4px;
+
+		/* The figure reads first: "5 Aktiv". */
+		dd {
+			color: var(--m3-on-surface, #1a1c1e);
+			font-weight: 500;
+			margin: 0;
+			order: -1;
+		}
+
+		dt {
+			margin: 0;
+		}
+	}
+}

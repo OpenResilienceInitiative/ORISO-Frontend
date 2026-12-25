@@ -32,6 +32,8 @@ const journeyKeys = [
 		'caseHandover.standingPreference.'
 	),
 	...leafKeys(de.caseHandover.consent, 'caseHandover.consent.'),
+	// The objection popup of an opt-out request (product owner, 2 Dec 2026).
+	...leafKeys(de.caseHandover.objectConfirm, 'caseHandover.objectConfirm.'),
 	...leafKeys(de.erstantwort, 'erstantwort.'),
 	...leafKeys(de.furtherSteps.email, 'furtherSteps.email.'),
 	...leafKeys(de.caseHandover.accepted, 'caseHandover.accepted.'),

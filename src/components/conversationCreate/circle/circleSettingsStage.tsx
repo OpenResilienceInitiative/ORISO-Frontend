@@ -1,3 +1,4 @@
+import { M3Dialog } from '../../m3Dialog/M3Dialog';
 import * as React from 'react';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -42,11 +43,16 @@ export const COLLEAGUES: InternalChatPerson[] = [
 const AGENCIES = [{ value: '101', label: 'Caritas Beratungszentrum Köln' }];
 
 export type StageProps = {
+	calendar?: boolean;
+	multipleAgencies?: boolean;
 	layout: 'desktop' | 'mobile';
 	people: InternalChatPerson[];
 	activeLanguages: string[];
 	/** Extra prefill, e.g. a stored repeat count and interval. */
 	prefill?: Partial<CircleSettingsPrefill>;
+	editChatId?: number;
+	/** Topics the counsellor offers; default four. */
+	topics?: string[];
 };
 
 const Rail = ({ layout }: { layout: 'desktop' | 'mobile' }) => {
@@ -111,13 +117,69 @@ const ListColumnStandIn = () => (
 );
 
 const CreateCard = ({
+	multipleAgencies,
+	calendar,
 	layout,
 	people,
 	activeLanguages,
-	prefill
+	prefill,
+	editChatId,
+	topics
 }: StageProps) => {
 	const { t } = useTranslation();
 	const compact = layout === 'mobile';
+	const [agency, setAgency] = React.useState<number | null>(
+		multipleAgencies ? null : 101
+	);
+	const form = (
+		<CircleSettingsView
+			agencyOptions={
+				multipleAgencies
+					? [
+							...AGENCIES,
+							{ value: '102', label: 'Beratungsstelle Nord' }
+						]
+					: AGENCIES
+			}
+			selectedAgency={agency}
+			onAgencyChange={setAgency}
+			activeLanguages={activeLanguages}
+			translationAvailable
+			prefill={{ topic: 'Sucht', modality: 'TEXT', ...prefill }}
+			editChatId={editChatId}
+			topicOptions={
+				topics
+					? topics.map((name) => ({ value: name, label: name }))
+					: TOPICS
+			}
+			people={people}
+			compact={compact || calendar}
+			calendarBack={calendar ? () => undefined : undefined}
+			calendarDone={calendar ? () => undefined : undefined}
+		/>
+	);
+	if (calendar)
+		return (
+			<SessionsDataProvider>
+				<M3Dialog
+					open
+					title={t('groupChat.circle.title')}
+					closeLabel={t('app.close')}
+					width={840}
+					onClose={() => undefined}
+					{...(compact
+						? { motion: 'bottom-sheet' as const, bottomSheet: true }
+						: {})}
+				>
+					<div
+						className="conversationCreate"
+						style={{ height: 'auto' }}
+					>
+						{form}
+					</div>
+				</M3Dialog>
+			</SessionsDataProvider>
+		);
 	return (
 		<SessionsDataProvider>
 			<div className="conversationCreate">
@@ -126,17 +188,7 @@ const CreateCard = ({
 					menuLabel={t('groupChat.format.panelMenu')}
 					menuDisabled
 				/>
-				<CircleSettingsView
-					agencyOptions={AGENCIES}
-					selectedAgency={101}
-					onAgencyChange={() => undefined}
-					activeLanguages={activeLanguages}
-					translationAvailable
-					prefill={{ topic: 'Sucht', modality: 'TEXT', ...prefill }}
-					topicOptions={TOPICS}
-					people={people}
-					compact={compact}
-				/>
+				{form}
 				{compact && (
 					<BackPill
 						label={t('groupChat.format.back')}
@@ -156,7 +208,7 @@ export const CircleSettingsStage = (props: StageProps) =>
 				display: 'flex',
 				gap: 16,
 				height: '100vh',
-				minHeight: 900,
+				minHeight: 0,
 				padding: '16px 16px 16px 0',
 				boxSizing: 'border-box'
 			}}
@@ -174,7 +226,7 @@ export const CircleSettingsStage = (props: StageProps) =>
 				display: 'flex',
 				flexDirection: 'column',
 				height: '100vh',
-				minHeight: 844
+				minHeight: 0
 			}}
 		>
 			<main

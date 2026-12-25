@@ -15,6 +15,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { describe, expect, it } from 'vite-plus/test';
 import { computeOrisoPalette } from './orisoScheme';
+import { wcagContrast } from './wcagContrast';
 import {
 	collectConsumedM3Tokens,
 	deltaE2000,
@@ -55,7 +56,7 @@ const EXACT_CONTRACT_TOKENS: Record<string, string> = {
  *   derives the whole secondary family from one palette instead.
  * - 'Background' (#f3eeee): inconsistent with 'Surface' in the file;
  *   the engine maps background onto the surface role.
- * - Tertiary fixed roles: not consumed anywhere in ORISO. Primary Fixed /
+ * - Unused tertiary fixed roles, except On Tertiary Fixed (timeline body). Primary Fixed /
  *   On Primary Fixed ARE locked — the light brand tint is the chat-bubble
  *   surface of the counselling app; Secondary Fixed since T27 — the menu
  *   organism's hover/selected surface.
@@ -72,6 +73,7 @@ const TOLERANCE_TOKENS: Record<string, string> = {
 	'--m3-on-tertiary': 'On Tertiary',
 	'--m3-tertiary-container': 'Tertiary Container',
 	'--m3-on-tertiary-container': 'On Tertiary Container',
+	'--m3-on-tertiary-fixed': 'On Tertiary Fixed',
 	'--m3-error': 'Error',
 	'--m3-on-error': 'On Error',
 	'--m3-error-container': 'Error Container',
@@ -137,7 +139,11 @@ describe('OrisoScheme golden lock (seed #A5000A, light)', () => {
 	});
 
 	it('emits every value as a #rrggbb hex string', () => {
+		// The overlay scrim is the one translucent role, and its blur a
+		// length (orisoScheme.scrim.test.ts locks both).
+		const scrim = new Set(['--oriso-scrim', '--oriso-scrim-blur']);
 		for (const [token, value] of Object.entries(tokens)) {
+			if (scrim.has(token)) continue;
 			expect(value, token).toMatch(/^#[0-9a-f]{6}$/);
 		}
 	});
@@ -240,4 +246,47 @@ describe('dark scheme preserves the grayish identity', () => {
 		const [r, , b] = rgb(dark['--m3-secondary']);
 		expect(b).toBeGreaterThanOrEqual(r);
 	});
+});
+
+describe('entry-stage brand colours', () => {
+	it.each(['#a5000a', '#1c4f8f', '#f8e71c', '#0b66c3', '#777777'])(
+		'keeps the %s light artwork and a readable dark stage',
+		(primary) => {
+			const role = '--oriso-stage-brand';
+			const stops = [role, role + '-container', role + '-edge'];
+			const light = computeOrisoPalette({ primary }, 'light').tokens;
+			expect(light[role]).toBe(primary);
+			for (const [level, minimum] of [
+				['standard', 4.5],
+				['medium', 5.5],
+				['high', 7]
+			] as const) {
+				const lightLevel = computeOrisoPalette(
+					{ primary },
+					'light',
+					level
+				).tokens;
+				for (const stop of [...stops, role + '-on']) {
+					expect(lightLevel[stop]).toBe(light[stop]);
+				}
+				const dark = computeOrisoPalette(
+					{ primary },
+					'dark',
+					level
+				).tokens;
+				expect(dark[role]).toBe(dark['--m3-primary-fixed']);
+				for (const stop of stops) {
+					expect(
+						wcagContrast(dark[role + '-on'], dark[stop])
+					).toBeGreaterThanOrEqual(minimum);
+				}
+				expect(
+					wcagContrast(
+						dark['--oriso-stage-hero-on'],
+						dark['--oriso-stage-hero']
+					)
+				).toBeGreaterThanOrEqual(minimum);
+			}
+		}
+	);
 });

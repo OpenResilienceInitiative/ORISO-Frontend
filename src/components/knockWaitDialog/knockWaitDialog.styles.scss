@@ -1,0 +1,85 @@
+/* The knock dialog's body: preview, status line, quiet hint. Everything else
+   is the house `M3Dialog`. Selectors start at the dialog root so they outrank
+   the M3 sheet's own (0,2,0) rules regardless of stylesheet order. */
+.m3Dialog.knockWaitDialog {
+	/*
+	 * B14 (Frank, 9 Dec 2026): the house dialog scheme (surface, hero icon,
+	 * primary in the text role) — white is the high-contrast mode only. On
+	 * a phone the decisions stack, full width, one under the other.
+	 */
+	&.m3Dialog--bottomSheet .m3Dialog__actions {
+		flex-direction: column;
+		align-items: stretch;
+
+		.m3Dialog__action {
+			width: 100%;
+			justify-content: center;
+		}
+	}
+
+	/* "Stattdessen Nachricht hinterlassen": the ORISO secondary button,
+	   centred under the status line. */
+	.knockWaitDialog__leave {
+		align-self: center;
+	}
+
+	.m3Dialog__body {
+		display: flex;
+		flex-direction: column;
+		gap: 16px;
+	}
+
+	/* Live line under the preview: what is happening right now. The spinner
+	   flows with the text, so it stays at the first word when a phone wraps
+	   the line. */
+	.knockWaitDialog__status {
+		margin: 0;
+		color: var(--m3-on-surface, #1b1b1c);
+		font-size: 14px;
+		font-weight: 500;
+		letter-spacing: 0.1px;
+		line-height: 20px;
+		text-align: center;
+
+		.MuiCircularProgress-root {
+			margin-right: 8px;
+			color: var(--oriso-primary-text, #a5000a);
+			vertical-align: -3px;
+		}
+	}
+
+	.knockWaitDialog__quiet {
+		margin: 0;
+		color: var(--m3-on-surface-variant, #444748);
+		font-size: 12px;
+		line-height: 16px;
+		text-align: center;
+	}
+
+	.knockWaitDialog__sentence {
+		margin: 0;
+		color: var(--m3-on-surface, #1b1b1c);
+		font-size: 14px;
+		letter-spacing: 0.25px;
+		line-height: 20px;
+
+		a {
+			color: var(--oriso-primary-text, var(--m3-primary, #a5000a));
+			font-weight: 500;
+			text-decoration: underline;
+		}
+	}
+
+	.knockWaitDialog__alert {
+		margin: 0;
+		color: var(--m3-error, #cc0000);
+		font-size: 14px;
+		line-height: 20px;
+	}
+
+	/* Admitted has no button: the footer then holds only the live region, and
+	   its empty action row must not add space under the status line. */
+	.m3Dialog__actions:empty {
+		display: none;
+	}
+}

@@ -5,6 +5,7 @@ import {
 	SupervisorDialog,
 	type SupervisorDialogCopy
 } from './SupervisorDialog';
+import { SPRINGFIELD_COLLEAGUES } from '../form/personSelectStoryData';
 
 const COPY: SupervisorDialogCopy = {
 	title: {
@@ -136,9 +137,163 @@ export const HandoverRecipientFirst: Story = {
 		await openSelect(canvas.getByTestId('supervisor-dialog-person'));
 		await chooseOption(canvas, 'Jonas Lehmann');
 
-		await openSelect(canvas.getByTestId('supervisor-dialog-reason'));
-		await chooseOption(canvas, 'Planned absence');
+		// The reasons are chips, one press (Frank, 1 Dec 2026, *2).
+		await userEvent.click(
+			canvas.getByRole('button', { name: 'Planned absence' })
+		);
+		await expect(
+			canvas.getByRole('button', { name: 'Planned absence' })
+		).toHaveAttribute('aria-pressed', 'true');
 
 		await expect(confirm).toBeEnabled();
 	}
+};
+
+const GERMAN_REASONS = [
+	{ code: 'ADVICE_REQUESTED', label: 'Beratung gewünscht' },
+	{ code: 'PLANNED_ABSENCE', label: 'Geplant abwesend' },
+	{ code: 'UNPLANNED_ABSENCE', label: 'Ungeplant abwesend' },
+	{ code: 'ASSIGNMENT_ENDED', label: 'Zuständigkeit beendet' }
+];
+
+/**
+ * Frank's Dev list (1 Dec 2026): many colleagues, the same name twice. The
+ * picker searches and shows a second line; the reason is one chip.
+ */
+const ManyColleaguesDialog = ({ showExplanation = false } = {}) => {
+	const [explanation, setExplanation] = React.useState('');
+	const [selectedId, setSelectedId] = React.useState('u-hugo-2');
+	const [reason, setReason] = React.useState('PLANNED_ABSENCE');
+	const required = reason === 'PLANNED_ABSENCE';
+	const hasField =
+		showExplanation && (required || reason === 'UNPLANNED_ABSENCE');
+	return (
+		<SupervisorDialog
+			mode="handover"
+			copy={{
+				...COPY,
+				title: { ...COPY.title, handover: 'Beratung übergeben' },
+				description: {
+					...COPY.description,
+					handover:
+						'Bieten Sie diese Beratung einer anderen berechtigten Kolleg:in an.'
+				},
+				personLabel: {
+					...COPY.personLabel,
+					handover: 'Kolleg:in auswählen'
+				},
+				reasonLabel: {
+					...COPY.reasonLabel,
+					handover: 'Grund für die Übergabe'
+				},
+				explanation: {
+					...COPY.explanation,
+					handover:
+						'Die ausgewählte Person entscheidet zuerst. Falls nötig, wird danach die ratsuchende Person gefragt.'
+				},
+				handoverPending:
+					'Bis alle erforderlichen Zustimmungen vorliegen, bleiben Sie zuständig.',
+				confirm: { ...COPY.confirm, handover: 'Übergabe anbieten' },
+				cancel: 'Abbrechen'
+			}}
+			candidates={SPRINGFIELD_COLLEAGUES.map((person) => ({
+				id: person.id,
+				name: person.name,
+				detail: person.secondary,
+				keywords: person.keywords
+			}))}
+			reasons={
+				showExplanation
+					? GERMAN_REASONS.filter(
+							(entry) => entry.code !== 'ADVICE_REQUESTED'
+						)
+					: GERMAN_REASONS
+			}
+			selectedId={selectedId}
+			reason={reason}
+			explanationField={
+				hasField
+					? {
+							label: required
+								? 'Begründung (Pflicht)'
+								: 'Begründung (optional)',
+							value: explanation,
+							required,
+							onChange: setExplanation
+						}
+					: undefined
+			}
+			onSelect={setSelectedId}
+			onReasonChange={(next) => {
+				setReason(next);
+				setExplanation('');
+			}}
+			onConfirm={() => undefined}
+			onClose={() => undefined}
+		/>
+	);
+};
+
+export const HandoverExplanation: Story = {
+	render: () => <ManyColleaguesDialog showExplanation />,
+	play: async () => {
+		const canvas = within(document.body);
+		const confirm = canvas.getByTestId('supervisor-dialog-confirm');
+		const field = canvas.getByRole('textbox', {
+			name: /Begründung .*Pflicht/
+		});
+		await expect(field).toBeRequired();
+		await userEvent.type(field, '  ');
+		await expect(confirm).toBeDisabled();
+		await userEvent.type(field, 'Urlaubsvertretung');
+		await expect(confirm).toBeEnabled();
+		await userEvent.click(
+			canvas.getByRole('button', { name: 'Ungeplant abwesend' })
+		);
+		await expect(
+			canvas.getByRole('textbox', { name: /Begründung .*optional/ })
+		).toHaveValue('');
+		await expect(confirm).toBeEnabled();
+		await userEvent.click(
+			canvas.getByRole('button', { name: 'Zuständigkeit beendet' })
+		);
+		await expect(
+			canvas.queryByRole('textbox', { name: /Begründung/ })
+		).toBeNull();
+		await expect(confirm).toBeEnabled();
+		await userEvent.click(
+			canvas.getByRole('button', { name: 'Geplant abwesend' })
+		);
+		await expect(confirm).toBeDisabled();
+	}
+};
+
+export const HandoverManyColleagues: Story = {
+	name: 'Handover, many colleagues (searchable)',
+	render: () => <ManyColleaguesDialog />
+};
+
+export const HandoverManyColleaguesSearch: Story = {
+	name: 'Handover, search "hugo"',
+	render: () => <ManyColleaguesDialog />,
+	play: async () => {
+		const canvas = within(document.body);
+		const input = canvas.getByRole('combobox', {
+			name: 'Kolleg:in auswählen'
+		});
+		await userEvent.clear(input);
+		await userEvent.type(input, 'hugo');
+		await waitFor(() =>
+			expect(canvas.getAllByTestId('person-select-option')).toHaveLength(
+				2
+			)
+		);
+	}
+};
+
+export const HandoverManyColleaguesDark: Story = {
+	name: 'Handover, many colleagues, dark',
+	globals: { scheme: 'dark' },
+	render: () => <ManyColleaguesDialog />,
+	play: HandoverManyColleaguesSearch.play
 };

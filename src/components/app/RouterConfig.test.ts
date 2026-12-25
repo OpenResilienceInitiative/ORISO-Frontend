@@ -1,9 +1,18 @@
-// @vitest-environment jsdom
+// @vitest-environment oriso-jsdom
 
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import * as React from 'react';
-import { describe, expect, it, vi } from 'vite-plus/test';
+import { matchRoutes } from 'react-router-dom';
+import {
+	afterEach,
+	beforeEach,
+	describe,
+	expect,
+	it,
+	vi
+} from 'vite-plus/test';
+import { toV7Paths } from '../../utils/routeHelpers';
 
 const Stub = () => React.createElement('div');
 // Distinct stubs so the profile-icon assertions below can tell the
@@ -30,25 +39,13 @@ vi.mock('../conversationCreate/CreateConversationView', () => ({
 vi.mock('../groupChat/GroupChatInfo', () => ({ GroupChatInfo: Stub }));
 vi.mock('../tools/ToolsList', () => ({ ToolsList: Stub }));
 vi.mock('../../containers/overview/overview', () => ({ OverviewPage: Stub }));
-vi.mock('../../containers/bookings/components/Booking/booking', () => ({
-	Booking: Stub
-}));
-vi.mock(
-	'../../containers/bookings/components/BookingCancellation/bookingCancellation',
-	() => ({ BookingCancellation: Stub })
-);
-vi.mock(
-	'../../containers/bookings/components/BookingEvents/bookingEvents',
-	() => ({ BookingEvents: Stub })
-);
-vi.mock(
-	'../../containers/bookings/components/BookingReschedule/bookingReschedule',
-	() => ({ BookingReschedule: Stub })
-);
 vi.mock('../notificationsCenter/NotificationsCenter', () => ({
 	NotificationsCenter: Stub
 }));
 vi.mock('../draftsCenter/DraftsCenter', () => ({ DraftsCenter: Stub }));
+vi.mock('../directLinks/DirectLinksMoved', () => ({
+	DirectLinksMoved: Stub
+}));
 vi.mock('../../resources/img/icons/overview_outline.svg', () => ({
 	ReactComponent: Stub
 }));
@@ -126,6 +123,40 @@ describe('RouterConfigConsultant navigation', () => {
 		expect(notificationIndex).toBeGreaterThanOrEqual(0);
 		expect(profileIndex).toBeGreaterThan(notificationIndex);
 	});
+
+	it('shows "Meine Termine" directly before "Mein Profil" (#2328)', () => {
+		const order = RouterConfigConsultant(settings).navigation.map(
+			(item) => item.to
+		);
+
+		expect(order.slice(-3)).toEqual([
+			'/notifications',
+			'/booking/events',
+			'/profile'
+		]);
+	});
+});
+
+describe('"My direct links" moved into the calendar list (*19)', () => {
+	it('has no rail item any more, the old route stays for bookmarks', () => {
+		const routerConfig = RouterConfigConsultant(settings);
+
+		expect(routerConfig.navigation.map((item) => item.to)).not.toContain(
+			'/direct-links'
+		);
+		expect(routerConfig.profileRoutes).toEqual(
+			expect.arrayContaining([
+				expect.objectContaining({ path: '/direct-links', exact: true })
+			])
+		);
+	});
+
+	it('is not offered to askers', () => {
+		const navigation = RouterConfigUser(settings, false).navigation;
+		expect(navigation.map((item) => item.to)).not.toContain(
+			'/direct-links'
+		);
+	});
 });
 
 describe('"My profile" rail icon', () => {
@@ -164,45 +195,128 @@ describe('RouterConfigUser navigation', () => {
 		expect(profileItem.condition).toBeUndefined();
 	});
 
-	it('keeps the Activity Timeline rail item and route but hides it from askers', () => {
+	it('keeps the Activity Timeline rail item and route behind a condition', () => {
 		const routerConfig = RouterConfigUser(settings, false);
 		const timelineItem = routerConfig.navigation.find(
 			(item) => item.to === '/notifications'
 		);
+		const timelineRoute = routerConfig.profileRoutes.find(
+			(route) => route.path === '/notifications'
+		);
 
-		// The rail item must exist — this fails if the route is removed.
+		// Both entries exist — this fails if they are removed. Who may use
+		// them is decided by the condition, tested per role below.
 		expect(timelineItem).toBeDefined();
-
-		// Askers (ASKER_DEFAULT authority) must not see the timeline …
-		const askerData = { grantedAuthorities: ['ASKER_DEFAULT'] };
-		vi.mocked(hasUserAuthority).mockReturnValue(true);
-		expect(timelineItem.condition(askerData)).toBe(false);
-		expect(hasUserAuthority).toHaveBeenCalledWith(
-			'ASKER_DEFAULT',
-			askerData
+		expect(typeof timelineItem.condition).toBe('function');
+		expect(timelineRoute).toEqual(
+			expect.objectContaining({ path: '/notifications', exact: true })
 		);
+	});
 
-		// … while non-asker users do.
-		vi.mocked(hasUserAuthority).mockReturnValue(false);
-		expect(
-			timelineItem.condition({
-				grantedAuthorities: ['CONSULTANT_DEFAULT']
-			})
-		).toBe(true);
+	/* Frank (11 Dec, #2934): advice seekers have no Activity Timeline. On Dev
+	   a seeker still opened /notifications by typing the URL. Without the
+	   route the catch-all sends them to their chats. */
+	describe('Activity Timeline route', () => {
+		const timelineRoute = () =>
+			RouterConfigUser(settings, false).profileRoutes.find(
+				(route) => route.path === '/notifications'
+			);
+		// hasUserAuthority answers from the account's real authorities, so
+		// every case below checks the rule itself, not a blanket mock value.
+		beforeEach(() => {
+			vi.mocked(hasUserAuthority).mockImplementation(
+				(asked: string, user: any) =>
+					!!user?.grantedAuthorities?.includes(asked)
+			);
+		});
+		afterEach(() => {
+			vi.mocked(hasUserAuthority).mockReset();
+			vi.mocked(hasUserAuthority).mockReturnValue(false);
+		});
 
-		// The NotificationsCenter page itself stays reachable via its route.
-		expect(routerConfig.profileRoutes).toEqual(
-			expect.arrayContaining([
-				expect.objectContaining({
-					path: '/notifications',
-					exact: true
+		it('is not registered for a registered advice seeker', () => {
+			expect(
+				timelineRoute().condition({
+					grantedAuthorities: ['ASKER_DEFAULT']
 				})
-			])
-		);
+			).toBe(false);
+		});
+
+		// Fail closed: an account the rule does not recognise as a counsellor
+		// (no authorities, or a renamed seeker role) gets no timeline either.
+		it('is not registered for an account without a known role', () => {
+			expect(timelineRoute().condition({ grantedAuthorities: [] })).toBe(
+				false
+			);
+			expect(
+				timelineRoute().condition({
+					grantedAuthorities: ['SOME_NEW_SEEKER_ROLE']
+				})
+			).toBe(false);
+			expect(timelineRoute().condition(undefined)).toBe(false);
+		});
+
+		it('stays for counsellors, with the same rule as the rail item', () => {
+			const railItem = RouterConfigUser(settings, false).navigation.find(
+				(item) => item.to === '/notifications'
+			);
+			expect(
+				timelineRoute().condition({
+					grantedAuthorities: ['CONSULTANT_DEFAULT']
+				})
+			).toBe(true);
+			expect(railItem.condition).toBe(timelineRoute().condition);
+		});
 	});
 });
 
 describe('RouterConfigConsultant chat info', () => {
+	it('routes an asker group by chat ID independently of a case with the same number', () => {
+		const details = RouterConfigUser(settings, true).detailRoutes.flatMap(
+			(route: Parameters<typeof toV7Paths>[0]) =>
+				toV7Paths(route).map((path) => ({ path }))
+		);
+		const base = '/sessions/user/view';
+
+		expect(matchRoutes(details, `${base}/chat/41`)?.at(-1)?.params).toEqual(
+			{
+				chatId: '41'
+			}
+		);
+		expect(
+			matchRoutes(details, `${base}/session/41`)?.at(-1)?.params
+		).toEqual({ sessionId: '41' });
+	});
+
+	it('routes a consultant group by chat ID independently of a case with the same number', () => {
+		const consultant = RouterConfigConsultant(settings);
+		const detailRoutes = consultant.detailRoutes.flatMap(
+			(route: Parameters<typeof toV7Paths>[0]) =>
+				toV7Paths(route).map((path) => ({ path }))
+		);
+		const base = '/sessions/consultant/sessionView';
+
+		expect(
+			matchRoutes(detailRoutes, `${base}/chat/41`)?.at(-1)?.params
+		).toEqual({
+			chatId: '41'
+		});
+		expect(
+			matchRoutes(detailRoutes, `${base}/session/41`)?.at(-1)?.params
+		).toEqual({ sessionId: '41' });
+		expect(
+			matchRoutes(detailRoutes, `${base}/room/41`)?.at(-1)?.params
+		).toEqual({
+			groupId: 'room',
+			sessionId: '41'
+		});
+		expect(
+			RouterConfigUser(settings, true).detailRoutes
+		).not.toContainEqual(
+			expect.objectContaining({ path: `${base}/chat/:chatId` })
+		);
+	});
+
 	it('provides a group info dialog route for participating askers', () => {
 		const config = RouterConfigUser(settings, true);
 		expect(config.dialogRoutes).toEqual(

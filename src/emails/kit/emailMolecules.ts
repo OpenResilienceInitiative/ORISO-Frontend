@@ -85,10 +85,17 @@ export const emailAuthoredProse = (html: string): string =>
  * The tinted label/value panel: appointment details, the assigned request, the
  * user name to keep. Stacks to one column below the mobile breakpoint.
  */
-export const emailDataPanel = (rows: EmailDataRow[]): string => {
-	const body = rows
-		.map((row, index) => emailDataRowMarkup(row, { first: index === 0 }))
-		.join('');
+export const emailDataPanel = (
+	rows: EmailDataRow[],
+	/** Rows appended as they are, e.g. a list header and a sender's row slot. */
+	extraRows = ''
+): string => {
+	const body =
+		rows
+			.map((row, index) =>
+				emailDataRowMarkup(row, { first: index === 0 })
+			)
+			.join('') + extraRows;
 	return emailBlock(
 		'<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" ' +
 			`bgcolor="${emailColor.surfaceMuted}" style="border-collapse:separate;background-color:${emailColor.surfaceMuted};` +
@@ -172,6 +179,50 @@ export const emailAssurance = (text: string): string =>
 		padding: [16, G, 32, G],
 		style: emailCaptionStyle()
 	});
+
+/**
+ * The data-protection notice an invitation owes its recipient (US#1029): the
+ * invitee did not give their name and address to the platform themselves, so
+ * Art. 14 GDPR / § 16 KDG require telling them who processes it, why, where it
+ * came from and what their rights are, at the latest with this first mail.
+ */
+export interface EmailDataNotice {
+	heading: string;
+	text: string;
+	link: { href: string; label: string };
+}
+
+/**
+ * Marks the notice in the HTML part, so a test on either side of the sync can
+ * prove an invitation carries it without matching translated copy.
+ */
+export const EMAIL_DATA_NOTICE_MARKER = 'data-notice="art14"';
+
+/** The notice as a fine-print row in the card, above the closing assurance. */
+export const emailDataNotice = (notice: EmailDataNotice): string =>
+	emailBlock(
+		`<div ${EMAIL_DATA_NOTICE_MARKER} style="color:${emailColor.onSurface};font-weight:600;">${emailEscape(
+			notice.heading
+		)}</div>` +
+			`<div style="padding-top:4px;">${emailEscape(notice.text)}</div>` +
+			`<div style="padding-top:4px;"><a href="${emailEscape(
+				notice.link.href
+			)}" style="color:${emailColor.onSurfaceVariant};text-decoration:underline;">${emailEscape(
+				notice.link.label
+			)}</a></div>`,
+		{
+			padding: [24, G, 0, G],
+			style: `${emailCaptionStyle()};word-break:break-word`
+		}
+	);
+
+/** The plain-text twin of {@link emailDataNotice}. */
+export const emailDataNoticeText = (notice: EmailDataNotice): string =>
+	[
+		notice.heading,
+		notice.text,
+		`${notice.link.label}: ${notice.link.href}`
+	].join('\n');
 
 export interface EmailFooterContent {
 	/** e.g. "{{platformName}} ist ein Angebot von {{orgName}}." */

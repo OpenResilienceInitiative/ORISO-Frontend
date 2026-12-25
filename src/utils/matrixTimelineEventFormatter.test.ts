@@ -9,8 +9,10 @@ import {
 } from './callLifecycleMessage';
 import {
 	formatMatrixTimelineEvent,
-	extractReactionEvents
+	extractReactionEvents,
+	passageReplyAudioAttachment
 } from './matrixTimelineEventFormatter';
+import { voiceDurationMsFromFileName } from './voiceMessageFileName';
 
 const makeEvent = (content: Record<string, unknown>) => ({
 	getType: () => 'm.room.message',
@@ -385,5 +387,382 @@ describe('formatMatrixTimelineEvent m.image dimensions (WP-4)', () => {
 		expect(selfAssertedSafe.attachments[0]).not.toHaveProperty(
 			'mediaCheckState'
 		);
+	});
+});
+
+describe('formatMatrixTimelineEvent missing-key marker (#1827)', () => {
+	const failure = (reason: string | null) => ({
+		...makeEncryptedEvent(
+			{ msgtype: 'm.bad.encrypted', body: '** Unable to decrypt **' },
+			true
+		),
+		decryptionFailureReason: reason
+	});
+
+	it('marks a message whose key is missing on this device', () => {
+		const formatted = formatMatrixTimelineEvent(
+			failure('MEGOLM_UNKNOWN_INBOUND_SESSION_ID'),
+			null,
+			'Nachricht verschlüsselt'
+		);
+		expect(formatted.undecryptableReason).toBe('missing-key');
+		expect(formatted.msg).toBe('Nachricht verschlüsselt');
+	});
+
+	it('leaves other failures unmarked', () => {
+		const formatted = formatMatrixTimelineEvent(
+			failure('UNKNOWN_ERROR'),
+			null,
+			'Nachricht verschlüsselt'
+		);
+		expect(formatted.undecryptableReason).toBeUndefined();
+	});
+
+	it('leaves readable messages unmarked', () => {
+		const formatted = formatMatrixTimelineEvent(
+			makeEvent({ msgtype: 'm.text', body: 'Hallo' }),
+			null,
+			'Nachricht verschlüsselt'
+		);
+		expect(formatted.undecryptableReason).toBeUndefined();
+	});
+});
+
+describe('a file with a caption (MSC2530)', () => {
+	const fileEvent = (content: Record<string, unknown>) =>
+		formatMatrixTimelineEvent(
+			makeEvent({
+				msgtype: 'm.file',
+				file: { url: 'mxc://hs/file' },
+				info: { mimetype: 'application/pdf', size: 2048 },
+				...content
+			}),
+			null,
+			'encrypted'
+		);
+
+	it('shows the body as text and keeps the name on the file', () => {
+		const message = fileEvent({
+			body: 'Bitte Seite 2 lesen',
+			filename: 'befund.pdf'
+		});
+
+		expect(message?.msg).toBe('Bitte Seite 2 lesen');
+		expect(message?.attachments?.[0]).toMatchObject({
+			title: 'befund.pdf',
+			hasCaption: true
+		});
+		expect(message?.file?.name).toBe('befund.pdf');
+	});
+
+	it('marks no caption when body and filename are the same', () => {
+		const message = fileEvent({
+			body: 'befund.pdf',
+			filename: 'befund.pdf'
+		});
+
+		expect(message?.attachments?.[0].title).toBe('befund.pdf');
+		expect(message?.attachments?.[0].hasCaption).toBeUndefined();
+	});
+
+	it.each([
+		[{ filename: { bad: true }, body: 'safe.pdf' }, 'safe.pdf'],
+		[{ filename: 42, body: { bad: true } }, ''],
+		[{ filename: 'safe.pdf', body: 42 }, 'safe.pdf']
+	])('uses only string filenames and bodies: %j', (content, expected) => {
+		const message = fileEvent(content);
+		expect(message?.attachments?.[0].title).toBe(expected);
+		expect(message?.file?.name).toBe(expected);
+		expect(typeof message?.msg).toBe('string');
+		expect(message?.attachments?.[0].hasCaption).toBeUndefined();
+	});
+
+	it('reads an older event without a filename as before', () => {
+		const message = fileEvent({ body: 'befund.pdf' });
+
+		expect(message?.attachments?.[0].title).toBe('befund.pdf');
+		expect(message?.attachments?.[0].hasCaption).toBeUndefined();
+	});
+});
+
+describe('answered passages (ADR-022, #2202)', () => {
+	const clip = {
+		url: 'mxc://hs/clip',
+		key: {
+			alg: 'A256CTR',
+			ext: true,
+			k: 'k',
+			key_ops: ['encrypt', 'decrypt'],
+			kty: 'oct'
+		},
+		iv: 'iv',
+		hashes: { sha256: 'h' },
+		v: 'v2'
+	};
+	const content = {
+		'msgtype': 'm.text',
+		'body': '> drei Mahnungen\nSchauen wir an.\n\nBis morgen.',
+		'org.oriso.passage_replies': [
+			{
+				event_id: '$client:hs',
+				author: 'Lena',
+				excerpt: 'drei Mahnungen',
+				text: 'Schauen wir an.'
+			},
+			{
+				event_id: '$client:hs',
+				author: 'Lena',
+				excerpt: 'Amtsgericht',
+				audio: { file: clip, mimetype: 'audio/webm', duration_ms: 4200 }
+			}
+		],
+		'org.oriso.passage_replies_text': 'Bis morgen.'
+	};
+
+	it('renders the answers from the list and only the typed text as the message', () => {
+		const formatted = formatMatrixTimelineEvent(
+			makeEvent(content),
+			null,
+			'encrypted'
+		);
+		expect(formatted.msg).toBe('Bis morgen.');
+		expect(formatted.passageReplies).toHaveLength(2);
+		expect(formatted.passageReplies[0]).toMatchObject({
+			eventId: '$client:hs',
+			excerpt: 'drei Mahnungen',
+			text: 'Schauen wir an.'
+		});
+		expect(formatted.passageReplies[1].audio.file.url).toBe(
+			'mxc://hs/clip'
+		);
+		expect(formatted.replyToEventId).toBeUndefined();
+	});
+
+	it('renders a collected quote and separate composer text without a raw fallback', () => {
+		const formatted = formatMatrixTimelineEvent(
+			makeEvent({
+				'msgtype': 'm.text',
+				'body': '> drei Mahnungen\n\nDie schauen wir uns an.',
+				'org.oriso.passage_replies': [
+					{
+						event_id: '$client:hs',
+						author: 'Lena',
+						excerpt: 'drei Mahnungen'
+					}
+				],
+				'org.oriso.passage_replies_text': 'Die schauen wir uns an.'
+			}),
+			null,
+			'encrypted'
+		);
+		expect(formatted.msg).toBe('Die schauen wir uns an.');
+		expect(formatted.passageReplies).toMatchObject([
+			{ eventId: '$client:hs', excerpt: 'drei Mahnungen' }
+		]);
+	});
+
+	it('turns a clip into an encrypted voice attachment with its length', () => {
+		const voice = passageReplyAudioAttachment({
+			file: clip as any,
+			mimetype: 'audio/webm',
+			durationMs: 4200
+		});
+		expect(voice.attachment).toMatchObject({
+			mxcUrl: 'mxc://hs/clip',
+			encryptedFile: clip,
+			mediaType: 'audio/webm'
+		});
+		expect(voiceDurationMsFromFileName(voice.file.name)).toBe(4000);
+	});
+});
+
+describe('lifted blur (#2494 *9)', () => {
+	const room = {
+		getMember: (id: string) =>
+			({
+				// Counsellor 100, advice seeker 0 (UserService power levels).
+				'@karina:hs': { name: 'Karina P', powerLevel: 100 },
+				'@kala:hs': { name: 'Sanftes Alpaka Kala', powerLevel: 0 }
+			})[id],
+		findEventById: (id: string) =>
+			id === '$msg:hs' ? { getSender: () => '@kala:hs' } : undefined
+	};
+	const redaction = (reason?: string, sender = '@karina:hs') => ({
+		getType: () => 'm.room.redaction',
+		getContent: () => (reason ? { reason } : {}),
+		getSender: () => sender,
+		getId: () => '$redaction:hs',
+		getTs: () => 1700000600000
+	});
+
+	it('turns the redaction that lifted a blur into the notice', () => {
+		const formatted = formatMatrixTimelineEvent(
+			redaction('org.oriso.passage_blur.removed $msg:hs'),
+			room,
+			''
+		);
+		expect(formatted).toMatchObject({
+			_id: '$redaction:hs',
+			t: 'blur-removed',
+			u: { _id: '@karina:hs', name: 'Karina P' },
+			blurRemoved: {
+				targetEventId: '$msg:hs',
+				targetSenderId: '@kala:hs',
+				targetSenderName: 'Sanftes Alpaka Kala'
+			}
+		});
+		expect(formatted?.ts.getTime()).toBe(1700000600000);
+	});
+
+	it('shows no notice for a removal the server refused (local echo NOT_SENT)', () => {
+		expect(
+			formatMatrixTimelineEvent(
+				{
+					...redaction('org.oriso.passage_blur.removed $msg:hs'),
+					status: 'not_sent'
+				},
+				room,
+				''
+			)
+		).toBeNull();
+	});
+
+	it('judges the remover by the power held at the removal, not today', () => {
+		const demoted = {
+			...room,
+			getMember: (id: string) =>
+				id === '@karina:hs'
+					? { name: 'Karina P', powerLevel: 0 }
+					: room.getMember(id),
+			findEventById: (id: string) =>
+				id === '$redaction:hs'
+					? { sender: { powerLevel: 100 } }
+					: room.findEventById(id)
+		};
+		expect(
+			formatMatrixTimelineEvent(
+				{
+					...redaction('org.oriso.passage_blur.removed $msg:hs'),
+					sender: { powerLevel: 100 }
+				},
+				demoted,
+				''
+			)?.t
+		).toBe('blur-removed');
+		expect(
+			formatMatrixTimelineEvent(
+				{
+					...makeEvent({}),
+					getType: () => 'm.room.encrypted',
+					isRedacted: () => true,
+					getUnsigned: () => ({
+						redacted_because: {
+							event_id: '$redaction:hs',
+							sender: '@karina:hs',
+							content: {
+								reason: 'org.oriso.passage_blur.removed $msg:hs'
+							}
+						}
+					})
+				},
+				demoted,
+				''
+			)
+		).toBeNull();
+	});
+
+	it('ignores every other redaction', () => {
+		expect(formatMatrixTimelineEvent(redaction(), room, '')).toBeNull();
+		expect(
+			formatMatrixTimelineEvent(redaction('spam'), room, '')
+		).toBeNull();
+	});
+
+	it('shows nothing for the redacted blur itself (not "gelöscht")', () => {
+		const formatted = formatMatrixTimelineEvent(
+			{
+				...makeEvent({}),
+				getType: () => 'm.room.encrypted',
+				isRedacted: () => true,
+				getUnsigned: () => ({
+					redacted_because: {
+						sender: '@karina:hs',
+						content: {
+							reason: 'org.oriso.passage_blur.removed $msg:hs'
+						}
+					}
+				})
+			},
+			room,
+			''
+		);
+		expect(formatted).toBeNull();
+	});
+
+	it('trusts the marker only from a room moderator (no spoofed notice)', () => {
+		expect(
+			formatMatrixTimelineEvent(
+				redaction('org.oriso.passage_blur.removed $msg:hs', '@kala:hs'),
+				room,
+				''
+			)
+		).toBeNull();
+		const ownDeleted = formatMatrixTimelineEvent(
+			{
+				...makeEvent({}),
+				getSender: () => '@kala:hs',
+				isRedacted: () => true,
+				getUnsigned: () => ({
+					redacted_because: {
+						sender: '@kala:hs',
+						content: {
+							reason: 'org.oriso.passage_blur.removed $x:hs'
+						}
+					}
+				})
+			},
+			room,
+			''
+		);
+		expect(ownDeleted?.t).toBe('rm');
+	});
+});
+
+describe('forwarded messages (P1 v2.0.21, FE#2926)', () => {
+	it('carries who wrote a forwarded message and when', () => {
+		const formatted = formatMatrixTimelineEvent(
+			makeEvent({
+				'msgtype': 'm.text',
+				'body': 'Hallo',
+				'org.oriso.forwarded': {
+					senderName: 'Marge Simpson',
+					ts: 1765400000000
+				}
+			}),
+			null,
+			'encrypted'
+		);
+		expect(formatted.forwarded).toEqual({
+			senderName: 'Marge Simpson',
+			ts: 1765400000000
+		});
+	});
+
+	it('marks an m.notice so it cannot be picked for forwarding', () => {
+		const formatted = formatMatrixTimelineEvent(
+			makeEvent({ msgtype: 'm.notice', body: 'Wartung' }),
+			null,
+			'encrypted'
+		);
+		expect(formatted.isNotice).toBe(true);
+	});
+
+	it('an ordinary message is not marked as forwarded', () => {
+		const formatted = formatMatrixTimelineEvent(
+			makeEvent({ msgtype: 'm.text', body: 'Hallo' }),
+			null,
+			'encrypted'
+		);
+		expect(formatted.forwarded).toBeUndefined();
 	});
 });

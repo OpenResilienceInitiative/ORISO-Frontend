@@ -1,4 +1,4 @@
-// @vitest-environment jsdom
+// @vitest-environment oriso-jsdom
 import * as React from 'react';
 import {
 	act,
@@ -81,6 +81,18 @@ const open = () =>
 	fireEvent.click(
 		screen.getByRole('button', { name: 'caseHandover.consent.info.title' })
 	);
+/* Turning "always ask" on asks first (product owner, 2 Dec 2026); turning it
+   off does not. */
+const toggle = async () => {
+	fireEvent.click(await screen.findByRole('switch'));
+	const name = 'caseHandover.alwaysAskConfirm.confirm';
+	const confirm = screen.queryByRole('button', { name });
+	if (!confirm) return;
+	fireEvent.click(confirm);
+	await waitFor(() =>
+		expect(screen.queryByRole('button', { name })).toBeNull()
+	);
+};
 beforeEach(() => {
 	get.mockReset().mockResolvedValue(preference());
 	put.mockReset().mockImplementation(async (_id, value) => preference(value));
@@ -114,17 +126,27 @@ it('offers the optional email setup only after a confirmed stricter preference d
 	get.mockResolvedValueOnce(preference()).mockResolvedValueOnce(
 		preference(true)
 	);
-	render(<StandingAccessSettings sessionId={1} />);
+	render(
+		<StandingAccessSettings
+			conversationType="AGENCY_COUNSELLING"
+			sessionId={1}
+		/>
+	);
 	open();
-	fireEvent.click(await screen.findByRole('switch'));
+	await toggle();
 	await screen.findByText('Notification setup');
 	expect(put).toHaveBeenCalledWith(1, true);
 	expect(get).toHaveBeenCalledTimes(2);
 });
 it('keeps the original setting and shows failure if server readback rejects the change', async () => {
-	render(<StandingAccessSettings sessionId={1} />);
+	render(
+		<StandingAccessSettings
+			conversationType="AGENCY_COUNSELLING"
+			sessionId={1}
+		/>
+	);
 	open();
-	fireEvent.click(await screen.findByRole('switch'));
+	await toggle();
 	await screen.findByRole('alert');
 	expect(screen.getByRole('switch').matches(':checked')).toBe(false);
 	expect(screen.queryByText('Notification setup')).toBeNull();
@@ -134,9 +156,14 @@ it('does not offer setup when email consent notifications are already active', a
 	get.mockResolvedValueOnce(preference()).mockResolvedValueOnce(
 		preference(true)
 	);
-	render(<StandingAccessSettings sessionId={1} />);
+	render(
+		<StandingAccessSettings
+			conversationType="AGENCY_COUNSELLING"
+			sessionId={1}
+		/>
+	);
 	open();
-	fireEvent.click(await screen.findByRole('switch'));
+	await toggle();
 	await act(async () => {});
 	expect(screen.queryByText('Notification setup')).toBeNull();
 	await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
@@ -145,16 +172,26 @@ it('does not recommend notification setup on a confirmed change back to agency b
 	get.mockResolvedValueOnce(preference(true)).mockResolvedValueOnce(
 		preference()
 	);
-	render(<StandingAccessSettings sessionId={1} />);
+	render(
+		<StandingAccessSettings
+			conversationType="AGENCY_COUNSELLING"
+			sessionId={1}
+		/>
+	);
 	open();
-	fireEvent.click(await screen.findByRole('switch'));
+	await toggle();
 	await act(async () => {});
 	expect(put).toHaveBeenCalledWith(1, false);
 	expect(screen.queryByText('Notification setup')).toBeNull();
 });
 it('rejects a response from a different conversation without exposing a setting', async () => {
 	get.mockResolvedValue(preference(true, 2));
-	render(<StandingAccessSettings sessionId={1} />);
+	render(
+		<StandingAccessSettings
+			conversationType="AGENCY_COUNSELLING"
+			sessionId={1}
+		/>
+	);
 	open();
 	await screen.findByRole('alert');
 	expect(screen.queryByRole('switch')).toBeNull();
@@ -167,7 +204,7 @@ it('never recommends email for a live-chat conversation whose email channel is d
 		<StandingAccessSettings sessionId={1} conversationType="LIVE_CHAT" />
 	);
 	open();
-	fireEvent.click(await screen.findByRole('switch'));
+	await toggle();
 	await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
 	expect(screen.queryByText('Notification setup')).toBeNull();
 });
@@ -175,7 +212,12 @@ it('keeps failed loads retryable without issuing a save', async () => {
 	get.mockRejectedValueOnce(new Error('offline')).mockResolvedValueOnce(
 		preference(true)
 	);
-	render(<StandingAccessSettings sessionId={1} />);
+	render(
+		<StandingAccessSettings
+			conversationType="AGENCY_COUNSELLING"
+			sessionId={1}
+		/>
+	);
 	open();
 	await screen.findByRole('alert');
 	expect(screen.queryByRole('switch')).toBeNull();
@@ -187,9 +229,14 @@ it('keeps failed loads retryable without issuing a save', async () => {
 });
 it('keeps a failed PUT from being shown as a successful preference', async () => {
 	put.mockRejectedValueOnce(new Error('forbidden'));
-	render(<StandingAccessSettings sessionId={1} />);
+	render(
+		<StandingAccessSettings
+			conversationType="AGENCY_COUNSELLING"
+			sessionId={1}
+		/>
+	);
 	open();
-	fireEvent.click(await screen.findByRole('switch'));
+	await toggle();
 	await screen.findByRole('alert');
 	expect(screen.getByRole('switch').matches(':checked')).toBe(false);
 	expect(get).toHaveBeenCalledTimes(1);
@@ -203,9 +250,19 @@ it('abandons old conversation readback when navigating to another conversation',
 				complete = resolve;
 			})
 	);
-	const view = render(<StandingAccessSettings sessionId={1} />);
+	const view = render(
+		<StandingAccessSettings
+			conversationType="AGENCY_COUNSELLING"
+			sessionId={1}
+		/>
+	);
 	open();
-	view.rerender(<StandingAccessSettings sessionId={2} />);
+	view.rerender(
+		<StandingAccessSettings
+			conversationType="AGENCY_COUNSELLING"
+			sessionId={2}
+		/>
+	);
 	await act(async () => complete(preference(true)));
 	expect(screen.queryByRole('switch')).toBeNull();
 	expect(screen.queryByText('Notification setup')).toBeNull();
@@ -225,9 +282,20 @@ it('preserves a started channel setup after email readback becomes active so BOT
 	get.mockResolvedValueOnce(preference()).mockResolvedValueOnce(
 		preference(true)
 	);
-	const view = render(<StandingAccessSettings sessionId={1} />);
+	// No channel yet: a message whose account already reaches the person
+	// through the browser starts as its one-line summary (ORISO-Frontend#1700).
+	channels.mockReturnValue({
+		consentEmailActive: false,
+		browserActive: false
+	});
+	const view = render(
+		<StandingAccessSettings
+			conversationType="AGENCY_COUNSELLING"
+			sessionId={1}
+		/>
+	);
 	open();
-	fireEvent.click(await screen.findByRole('switch'));
+	await toggle();
 	fireEvent.click(
 		await screen.findByRole('button', { name: 'Notification setup' })
 	);
@@ -235,27 +303,152 @@ it('preserves a started channel setup after email readback becomes active so BOT
 		consentEmailActive: true,
 		browserActive: false
 	});
-	view.rerender(<StandingAccessSettings sessionId={1} />);
+	view.rerender(
+		<StandingAccessSettings
+			conversationType="AGENCY_COUNSELLING"
+			sessionId={1}
+		/>
+	);
+	// The e-mail is on, so the card is a one-line summary now; the setup stays
+	// mounted (hidden) so a BOTH flow can go on (waiting for its browser step
+	// is covered with the real setup in NotificationSetupMessage.test).
+	expect(screen.getByText('Notification setup')).toBeTruthy();
+});
+it('keeps the e-mail suggestion in full while only another channel reaches the person (ORISO-Frontend#1767 review)', async () => {
+	get.mockResolvedValueOnce(preference()).mockResolvedValueOnce(
+		preference(true)
+	);
+	// Default mock: browser channel active, consent e-mail not. The suggestion
+	// is about the consent e-mail, so the browser alone does not finish it.
+	render(
+		<StandingAccessSettings
+			conversationType="AGENCY_COUNSELLING"
+			sessionId={1}
+		/>
+	);
+	open();
+	await toggle();
+
+	expect(
+		await screen.findByRole('button', { name: 'Notification setup' })
+	).toBeTruthy();
+	expect(
+		screen.queryByRole('button', {
+			name: 'erstantwort.notificationSummary.changeLabel'
+		})
+	).toBeNull();
+});
+it('keeps the e-mail suggestion in full while regular message e-mails are on but consent e-mails are not', async () => {
+	get.mockResolvedValueOnce(preference()).mockResolvedValueOnce(
+		preference(true)
+	);
+	channels.mockReturnValue({
+		emailActive: true,
+		consentEmailActive: false,
+		browserActive: false
+	});
+	render(
+		<StandingAccessSettings
+			conversationType="AGENCY_COUNSELLING"
+			sessionId={1}
+		/>
+	);
+	open();
+	await toggle();
+
+	expect(
+		await screen.findByRole('button', { name: 'Notification setup' })
+	).toBeTruthy();
+	expect(
+		screen.queryByRole('button', {
+			name: 'erstantwort.notificationSummary.changeLabel'
+		})
+	).toBeNull();
+});
+it('draws the e-mail suggestion as a one-line summary once the consent e-mail is on, and can be closed', async () => {
+	get.mockResolvedValueOnce(preference()).mockResolvedValueOnce(
+		preference(true)
+	);
+	channels.mockReturnValue({
+		emailActive: false,
+		consentEmailActive: false,
+		browserActive: false
+	});
+	const view = render(
+		<StandingAccessSettings
+			conversationType="AGENCY_COUNSELLING"
+			sessionId={1}
+		/>
+	);
+	open();
+	await toggle();
+	fireEvent.click(
+		await screen.findByRole('button', { name: 'Notification setup' })
+	);
+	channels.mockReturnValue({
+		emailActive: true,
+		consentEmailActive: true,
+		browserActive: false
+	});
+	view.rerender(
+		<StandingAccessSettings
+			conversationType="AGENCY_COUNSELLING"
+			sessionId={1}
+		/>
+	);
+
+	fireEvent.click(
+		await screen.findByRole('button', {
+			name: 'erstantwort.notificationSummary.changeLabel'
+		})
+	);
 	expect(
 		screen.getByRole('button', { name: 'Notification setup' })
 	).toBeTruthy();
+	fireEvent.click(
+		screen.getByRole('button', {
+			name: 'erstantwort.notificationSummary.dismiss'
+		})
+	);
+	expect(
+		screen.getByRole('button', {
+			name: 'erstantwort.notificationSummary.changeLabel'
+		})
+	).toBeTruthy();
+	view.unmount();
 });
 it('suppresses an unstarted recommendation if the allowed email channel is configured elsewhere', async () => {
 	get.mockResolvedValueOnce(preference()).mockResolvedValueOnce(
 		preference(true)
 	);
-	const view = render(<StandingAccessSettings sessionId={1} />);
+	const view = render(
+		<StandingAccessSettings
+			conversationType="AGENCY_COUNSELLING"
+			sessionId={1}
+		/>
+	);
 	open();
-	fireEvent.click(await screen.findByRole('switch'));
+	await toggle();
 	await screen.findByText('Notification setup');
 	channels.mockReturnValue({ consentEmailActive: true, browserActive: true });
-	view.rerender(<StandingAccessSettings sessionId={1} />);
+	view.rerender(
+		<StandingAccessSettings
+			conversationType="AGENCY_COUNSELLING"
+			sessionId={1}
+		/>
+	);
 	expect(screen.queryByText('Notification setup')).toBeNull();
 });
 
 it('disables the compact action while its current preference load is pending', () => {
 	get.mockImplementationOnce(() => new Promise(() => {}));
-	render(<StandingAccessSettings sessionId={1} compact />);
+	render(
+		<StandingAccessSettings
+			conversationType="AGENCY_COUNSELLING"
+			sessionId={1}
+			compact
+		/>
+	);
 	const action = screen.getByRole('button', {
 		name: 'caseHandover.consent.info.more'
 	});
@@ -273,7 +466,13 @@ it('ignores an old closed load after reopening and confirming a newer preference
 		.mockResolvedValueOnce(preference())
 		.mockResolvedValueOnce(preference(true))
 		.mockResolvedValueOnce(preference(true));
-	render(<StandingAccessSettings sessionId={1} compact />);
+	render(
+		<StandingAccessSettings
+			conversationType="AGENCY_COUNSELLING"
+			sessionId={1}
+			compact
+		/>
+	);
 	const openCompact = () =>
 		fireEvent.click(
 			screen.getByRole('button', {
@@ -284,7 +483,7 @@ it('ignores an old closed load after reopening and confirming a newer preference
 	fireEvent.click(screen.getAllByRole('button', { name: 'app.close' })[0]);
 	await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
 	openCompact();
-	fireEvent.click(await screen.findByRole('switch'));
+	await toggle();
 	await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
 	expect(put).toHaveBeenCalledWith(1, true);
 	openCompact();
@@ -295,7 +494,13 @@ it('ignores an old closed load after reopening and confirming a newer preference
 
 it('returns focus to the exact compact opener after a loading dialog closes', async () => {
 	get.mockImplementationOnce(() => new Promise(() => {}));
-	render(<StandingAccessSettings sessionId={1} compact />);
+	render(
+		<StandingAccessSettings
+			conversationType="AGENCY_COUNSELLING"
+			sessionId={1}
+			compact
+		/>
+	);
 	const opener = screen.getByRole('button', {
 		name: 'caseHandover.consent.info.more'
 	});

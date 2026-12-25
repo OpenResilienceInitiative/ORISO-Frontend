@@ -4,9 +4,7 @@ import { transitionMotion } from './transitionMotion';
 
 export type SlideFrom = 'right' | 'left' | 'below';
 type Breakpoint = 'xs' | 'sm' | 'md' | 'lg' | 'xl';
-export type SlideFromProp =
-	| SlideFrom
-	| Partial<Record<Breakpoint, SlideFrom>>;
+export type SlideFromProp = SlideFrom | Partial<Record<Breakpoint, SlideFrom>>;
 
 const ANIMATION: Record<SlideFrom, string> = {
 	right: 'slideInFromRight',
@@ -14,19 +12,23 @@ const ANIMATION: Record<SlideFrom, string> = {
 	below: 'slideInFromBelow'
 };
 
+/* `backwards`, not `both`: holding the last frame keeps a transform on the
+   view, and a transformed view becomes the containing block of every fixed
+   bar inside it — the entry room's bottom bar then stood 40px left of the
+   screen edge, under the red stage. */
 const animationFor = (from: SlideFrom, ms: number) =>
-	`${ANIMATION[from]} ${ms}ms ${transitionMotion.easeIn} both`;
+	`${ANIMATION[from]} ${ms}ms ${transitionMotion.easeIn} backwards`;
 
 export interface SlideInProps {
-	from: SlideFromProp;
+	'from': SlideFromProp;
 	/** How far it travels; a whole column is `100%`, a step inside it less. */
-	distance?: string;
-	durationMs?: number;
+	'distance'?: string;
+	'durationMs'?: number;
 	/** False renders the view in place, for the one that is simply there first. */
-	animate?: boolean;
-	sx?: SxProps<Theme>;
+	'animate'?: boolean;
+	'sx'?: SxProps<Theme>;
 	'data-cy'?: string;
-	children: React.ReactNode;
+	'children': React.ReactNode;
 }
 
 /**
@@ -77,7 +79,8 @@ export const SlideIn = ({
 					},
 					'@keyframes slideInFromLeft': {
 						from: {
-							transform: 'translateX(calc(var(--slide-distance) * -1))',
+							transform:
+								'translateX(calc(var(--slide-distance) * -1))',
 							opacity: 0
 						},
 						to: { transform: 'none', opacity: 1 }

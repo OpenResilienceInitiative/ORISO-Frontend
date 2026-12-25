@@ -1,9 +1,11 @@
 .orisoMenuBackdrop {
 	position: fixed;
 	inset: 0;
-	background: rgba(255, 255, 255, 0.8);
-	backdrop-filter: blur(2px);
-	-webkit-backdrop-filter: blur(2px);
+
+	/* The scheme's overlay scrim: white in light, dark in dark mode. */
+	background: var(--oriso-scrim);
+	backdrop-filter: blur(var(--oriso-scrim-blur));
+	-webkit-backdrop-filter: blur(var(--oriso-scrim-blur));
 
 	&--animated {
 		animation: oriso-menu-veil 160ms ease-out both;

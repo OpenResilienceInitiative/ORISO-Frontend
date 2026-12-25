@@ -1,3 +1,4 @@
+import type { PerspectiveSceneId } from '../../practice/preview/perspectiveScenes';
 /**
  * Shared ORISO product-tour domain contract.
  *
@@ -42,8 +43,16 @@ export interface TourCondition {
 	equals?: boolean;
 }
 
-/** One condition, or a list that must all hold. */
-export type TourWhen = TourCondition | TourCondition[];
+/**
+ * Any one of several AND lists (FE#2545: "a supervision chat allows audio
+ * or video"). Still data only, so ORISO-Admin can read it.
+ */
+export interface TourAnyOf {
+	anyOf: TourCondition[][];
+}
+
+/** One condition, a list that must all hold, or any one of several lists. */
+export type TourWhen = TourCondition | TourCondition[] | TourAnyOf;
 
 /** Values a tour's conditions are resolved against, once when it starts. */
 export interface TourResolveContext {
@@ -58,6 +67,8 @@ export interface TourResolveContext {
 export type TourAdvanceOn =
 	/** A click on `target` (a tour target name; default the step's own). */
 	| { type: 'click'; target?: string }
+	/** Advance once a control or dialog mounts, including if already open. */
+	| { type: 'target'; target: string }
 	/**
 	 * The location matches `path`: a router pattern such as
 	 * `/sessions/consultant/sessionView/:rid/:id`, optionally with query
@@ -90,17 +101,36 @@ export interface TourStep {
 	optional?: boolean;
 	/** Finish this step without "Next"; see {@link TourAdvanceOn}. */
 	advanceOn?: TourAdvanceOn;
+	/** Focus this control instead of the first matching control in the highlight. */
+	focusTarget?: string;
+	/** Forward step ID to use when the learner skips this action. */
+	skipTo?: string;
 	/**
 	 * Hide "Back" on this step. For the step after an action that cannot be
 	 * undone (the practice accept), where going back would show a screen that
 	 * no longer matches the app.
 	 */
 	hideBack?: boolean;
+	/** Close the open practice dialog before returning to its launcher. */
+	closeDialogOnBack?: boolean;
+	/**
+	 * The learner works inside the highlighted area before pressing Next
+	 * (fields, selects whose menus open in a portal), so the tooltip does
+	 * not trap the focus.
+	 */
+	interactive?: boolean;
 	/**
 	 * Variant condition. The step is dropped from the tour when it fails,
 	 * resolved once at start (`resolveTourSteps`).
 	 */
 	when?: TourWhen;
+	/**
+	 * Optional "how the other side sees it" (P0 Übungen): the step gets a
+	 * button that opens the perspective dialog with this demo scene, or with
+	 * several scenes of one perspective to switch between. Nobody has to open
+	 * it; the tour goes on without it.
+	 */
+	perspective?: PerspectiveSceneId | readonly PerspectiveSceneId[];
 }
 
 export interface TourDefinition {
@@ -121,6 +151,14 @@ export interface TourDefinition {
 	dismissible?: boolean;
 	/** Guided actions cannot be skipped when their required control is absent. */
 	requiredTargetPolicy?: 'skip' | 'stop';
+	/**
+	 * Decide optional steps without a route once, when the tour starts: a
+	 * step whose target is absent then is passed over for the whole run.
+	 * Keeps "Step n of m" stable instead of shrinking mid-tour. Only for
+	 * tours whose route-less optional targets live in the app shell (nav
+	 * rail) or on the start page.
+	 */
+	resolveOptionalAtStart?: boolean;
 }
 
 export interface TourProgress {

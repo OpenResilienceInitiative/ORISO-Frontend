@@ -1,5 +1,6 @@
 import { appendFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
+import { inspect } from 'node:util';
 import { randomUUID } from 'node:crypto';
 import { BaseSequencer } from 'vite-plus/test/node';
 import {
@@ -34,6 +35,7 @@ export default class VerificationReporter {
 		};
 		this.running = new Map();
 		this.completed = new Map();
+		this.readyCounts = new Map();
 		this.eventAnomalies = [];
 		this.reconciled = [];
 		this.counts = {
@@ -50,6 +52,8 @@ export default class VerificationReporter {
 			declaredNeedsData: 0
 		};
 		this.state = 'running';
+		this.nativeRunStarted = false;
+		this.afterPool = { status: 'pending' };
 	}
 	ensureProvenance() {
 		if (this.manifestWritten) return;
@@ -79,6 +83,9 @@ export default class VerificationReporter {
 					provenance: this.provenance,
 					browsers: [...this.browsers.values()],
 					state: this.state,
+					nativeRunReason: this.nativeRunReason ?? null,
+					nativeRunEndErrors: this.nativeRunEndErrors ?? [],
+					afterPool: this.afterPool,
 					...this.counts,
 					executed: this.counts.passed + this.counts.failed,
 					running:
@@ -96,25 +103,9 @@ export default class VerificationReporter {
 							!this.modules.has(this.identity(spec)) ||
 							!this.completedModules.has(this.identity(spec))
 					),
-					inventoryComplete:
-						this.assignmentPlan.valid &&
-						['passed', 'failed'].includes(this.state) &&
-						!(this.unhandledErrors || []).length &&
-						this.modulePlanErrors.length === 0 &&
-						this.assignedSpecifications.every(
-							(spec) =>
-								this.modules.has(this.identity(spec)) &&
-								this.completedModules.has(this.identity(spec))
-						) &&
-						this.running.size === 0 &&
-						this.counts.completedFiles ===
-							this.counts.expectedFiles &&
-						this.counts.expectedTests ===
-							this.counts.passed +
-								this.counts.failed +
-								this.counts.skipped +
-								this.counts.todo,
+					inventoryComplete: this.isInventoryComplete(),
 					eventAnomalies: this.eventAnomalies,
+					unresolvedEventAnomalies: this.unresolvedEventAnomalies(),
 					reconciledTerminalEvents: this.reconciled,
 					unhandledErrors: this.unhandledErrors || []
 				},
@@ -123,8 +114,103 @@ export default class VerificationReporter {
 			)
 		);
 	}
+	failProcess() {
+		// Preserve an earlier nonzero failure; never reset native exit to success.
+		if (process.exitCode == null || Number(process.exitCode) === 0)
+			process.exitCode = 1;
+	}
+	isInventoryComplete() {
+		return (
+			this.afterPool.status === 'checked' &&
+			this.afterPool.errors.length === 0 &&
+			this.assignmentPlan.valid &&
+			['passed', 'failed'].includes(this.state) &&
+			['passed', 'failed'].includes(this.nativeRunReason) &&
+			!(this.unhandledErrors || []).length &&
+			this.unresolvedEventAnomalies().length === 0 &&
+			this.modulePlanErrors.length === 0 &&
+			this.assignedSpecifications.every(
+				(spec) =>
+					this.modules.has(this.identity(spec)) &&
+					this.completedModules.has(this.identity(spec))
+			) &&
+			this.running.size === 0 &&
+			this.counts.completedFiles === this.counts.expectedFiles &&
+			this.counts.expectedTests ===
+				this.counts.passed +
+					this.counts.failed +
+					this.counts.skipped +
+					this.counts.todo
+		);
+	}
 	onInit(context) {
 		this.context = context;
+		if (
+			typeof context?.onClose !== 'function' ||
+			typeof context?.state?.getUnhandledErrors !== 'function'
+		) {
+			this.failProcess();
+			throw new Error('Public native close/error accounting unavailable');
+		}
+		context.onClose(async () => this.finalizeAfterPool());
+	}
+	finalizeAfterPool() {
+		try {
+			const errors = this.context.state.getUnhandledErrors();
+			if (!Array.isArray(errors))
+				throw new Error('Public native error snapshot is not an array');
+			// Set failure before inspection or IO; supplied errors stay separate.
+			if (
+				errors.length ||
+				(this.unhandledErrors || []).length ||
+				this.unresolvedEventAnomalies().length ||
+				this.modulePlanErrors.length
+			)
+				this.failProcess();
+			this.afterPool = {
+				status: 'checked',
+				phase: 'after-pool-before-remaining-project-close-and-final-checks',
+				errors: [...errors],
+				nativeRunEndErrorsInspect: inspect(
+					this.nativeRunEndErrors ?? [],
+					{
+						depth: null,
+						maxArrayLength: null,
+						maxStringLength: null,
+						customInspect: false,
+						getters: false
+					}
+				),
+				errorsInspect: inspect(errors, {
+					depth: null,
+					maxArrayLength: null,
+					maxStringLength: null,
+					customInspect: false,
+					getters: false
+				}),
+				// Native error context is retained verbatim; no invented testcase blame.
+				inventedCaseAttribution: null,
+				exitCodeSnapshotIsFinal: false
+			};
+			// Public initialization/collection without a run must not fabricate a run.
+			if (
+				!this.nativeRunStarted &&
+				!errors.length &&
+				!(this.unhandledErrors || []).length &&
+				!this.unresolvedEventAnomalies().length &&
+				!this.modulePlanErrors.length
+			)
+				return;
+			if (this.state !== 'passed' || !this.isInventoryComplete()) {
+				this.failProcess();
+				this.state = 'failed';
+			}
+			this.save();
+		} catch (error) {
+			// A missing final artifact is a failure even if native cases all passed.
+			this.failProcess();
+			throw error;
+		}
 	}
 	specification(spec) {
 		return {
@@ -177,6 +263,8 @@ export default class VerificationReporter {
 		this.save();
 	}
 	onTestRunStart(specifications) {
+		this.nativeRunStarted = true;
+		this.afterPool = { status: 'pending' };
 		this.inputs = specifications
 			.map((spec) => spec.moduleId)
 			.filter(Boolean);
@@ -262,20 +350,51 @@ export default class VerificationReporter {
 			})}\n`
 		);
 	}
+	testIdentity(test) {
+		return {
+			id: test.id,
+			file: test.module.moduleId,
+			project: this.specification(test.module).project,
+			name: test.fullName
+		};
+	}
+	sameTest(left, right) {
+		return (
+			left &&
+			left.id === right.id &&
+			left.file === right.file &&
+			left.project === right.project &&
+			left.name === right.name
+		);
+	}
+	unresolvedEventAnomalies() {
+		return this.eventAnomalies.filter(
+			(anomaly, index) =>
+				!this.reconciled.some(
+					(record) =>
+						record.anomalyIndex === index &&
+						record.phase === 'public-module-end' &&
+						record.state === 'passed' &&
+						this.sameTest(record, anomaly)
+				)
+		);
+	}
 	onTestCaseReady(test) {
 		this.event('ready', test);
+		const readyIdentity = JSON.stringify(this.testIdentity(test));
+		this.readyCounts.set(
+			readyIdentity,
+			(this.readyCounts.get(readyIdentity) || 0) + 1
+		);
 		if (this.completed.has(test.id)) {
 			this.eventAnomalies.push({
 				event: 'ready-after-result',
-				id: test.id,
-				file: test.module.moduleId,
-				name: test.fullName
+				...this.testIdentity(test),
+				completedAtReady: { ...this.completed.get(test.id) }
 			});
 		} else {
 			this.running.set(test.id, {
-				id: test.id,
-				file: test.module.moduleId,
-				name: test.fullName,
+				...this.testIdentity(test),
 				startedAt: new Date().toISOString()
 			});
 		}
@@ -291,8 +410,7 @@ export default class VerificationReporter {
 		if (browser) this.browsers.set(JSON.stringify(browser), browser);
 		this.event('result', test, { state: result.state });
 		this.completed.set(test.id, {
-			file: test.module.moduleId,
-			name: test.fullName,
+			...this.testIdentity(test),
 			state: result.state
 		});
 		const state =
@@ -320,23 +438,70 @@ export default class VerificationReporter {
 		);
 		this.save();
 	}
-	reconcile(module) {
+	reconcile(module, publicModuleEnd = false) {
+		const moduleIdentity = this.identity(module);
+		if (
+			!this.modules.has(moduleIdentity) ||
+			!this.assignedSpecifications.some(
+				(spec) => this.identity(spec) === moduleIdentity
+			)
+		)
+			return;
 		for (const test of module.children.allTests()) {
-			const state = test.result().state;
-			if (state !== 'pending' && this.running.has(test.id)) {
+			const state = test.result()?.state;
+			const snapshot = this.testIdentity(test);
+			if (
+				this.identity(test.module) !== moduleIdentity ||
+				!['passed', 'failed', 'skipped'].includes(state)
+			)
+				continue;
+			const running = this.running.get(test.id);
+			if (this.sameTest(running, snapshot)) {
 				this.reconciled.push({
-					id: test.id,
-					file: module.moduleId,
-					name: test.fullName,
+					...snapshot,
 					state,
 					evidence: 'terminal module test result'
 				});
 				this.running.delete(test.id);
 			}
+			// A run-end aggregate is not the public module-end proof. Keep all raw
+			// anomalies; only an exact recorded PASS can be resolved here.
+			const recorded = this.completed.get(test.id);
+			if (
+				!publicModuleEnd ||
+				state !== 'passed' ||
+				recorded?.state !== 'passed' ||
+				!this.sameTest(recorded, snapshot) ||
+				this.readyCounts.get(JSON.stringify(snapshot)) !== 1
+			)
+				continue;
+			this.eventAnomalies.forEach((anomaly, anomalyIndex) => {
+				if (
+					!this.sameTest(anomaly, snapshot) ||
+					anomaly.completedAtReady?.state !== 'passed' ||
+					!this.sameTest(anomaly.completedAtReady, anomaly) ||
+					!this.sameTest(anomaly.completedAtReady, snapshot) ||
+					this.reconciled.some(
+						(item) => item.anomalyIndex === anomalyIndex
+					)
+				)
+					return;
+				this.reconciled.push({
+					...snapshot,
+					state,
+					anomalyIndex,
+					evidence:
+						'matching public module snapshot for delayed ready',
+					phase: 'public-module-end',
+					recordedResult: { ...recorded },
+					completedAtReady: { ...anomaly.completedAtReady },
+					publicModuleSnapshot: { ...snapshot, state }
+				});
+			});
 		}
 	}
 	onTestModuleEnd(module) {
-		this.reconcile(module);
+		this.reconcile(module, true);
 		const identity = this.identity(module);
 		if (this.completedModules.has(identity)) {
 			this.modulePlanErrors.push({
@@ -362,6 +527,8 @@ export default class VerificationReporter {
 	onTestRunEnd(modules, errors, reason) {
 		modules.forEach((module) => this.reconcile(module));
 		this.state = reason;
+		this.nativeRunReason = reason;
+		this.nativeRunEndErrors = [...errors];
 		this.unhandledErrors = errors.map((error) => error.message);
 		this.save();
 	}

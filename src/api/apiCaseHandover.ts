@@ -1,5 +1,8 @@
 import { endpoints } from '../resources/scripts/endpoints';
-import { ListItemsResponseInterface } from '../globalState/interfaces';
+import {
+	ListItemInterface,
+	ListItemsResponseInterface
+} from '../globalState/interfaces';
 import {
 	fetchData,
 	FETCH_ERRORS,
@@ -18,24 +21,76 @@ export type CaseHandoverStatusValue =
 	| 'DENIED'
 	| 'CLIENT_CONSENT_DECLINED'
 	| 'RECLAIMED'
+	| 'EXPIRED'
+	/** The offering counsellor took a colleague offer back before it was settled. */
+	| 'WITHDRAWN'
+	/**
+	 * Client-side only, never sent by the server: the decision was refused
+	 * with 409 because the case owner changed after the request was created.
+	 */
+	| 'OWNER_CHANGED'
 	| (string & {});
+
+/** Statuses that end a request; anything else (incl. unknown) stays open. */
+const CLOSED_CASE_HANDOVER_STATUSES: readonly string[] = [
+	'NOT_REQUESTED',
+	'RECIPIENT_DECLINED',
+	'GRANTED',
+	'DENIED',
+	'CLIENT_CONSENT_DECLINED',
+	'RECLAIMED',
+	'EXPIRED',
+	'WITHDRAWN',
+	'OWNER_CHANGED'
+];
+
+/**
+ * A counsellor took back their own access request (PULL) while the advice
+ * seeker's consent was pending. The advice seeker's status carries no
+ * direction, only the audit outcome; staff statuses carry both.
+ */
+export const isWithdrawnAccessRequest = (
+	status: Pick<CaseHandoverStatus, 'status' | 'direction' | 'auditOutcome'>
+) =>
+	status.status === 'WITHDRAWN' &&
+	(status.direction === 'PULL' ||
+		status.auditOutcome === 'ACCESS_REQUEST_WITHDRAWN');
 
 /** Pending requests retain their decision controls and feed acknowledgement. */
 export const isPendingCaseHandoverStatus = (status: CaseHandoverStatusValue) =>
-	status === 'PENDING' ||
-	status === 'PENDING_CLIENT_CONSENT' ||
-	status === 'GRANTED_PENDING_CLIENT_OPTOUT';
+	!CLOSED_CASE_HANDOVER_STATUSES.includes(status);
 
-export type CaseHandoverConsentValue = 'OPT_IN' | 'OPT_OUT' | 'NONE';
+export type CaseHandoverConsentValue = 'OPT_IN' | 'OPT_OUT' | 'NONE' | 'SILENT';
+
+/** Whether the counsellor writes an explanation for a reason (FE#2040). Absent reads as OFF. */
+export type CaseHandoverExplanationLevel = 'OFF' | 'OPTIONAL' | 'REQUIRED';
 
 export interface CaseHandoverReason {
 	code: string;
 	label: string;
+	explanationLevel?: CaseHandoverExplanationLevel;
 	clientConsent?: CaseHandoverConsentValue;
 	clientConsentRequired: boolean;
 	accessAllowed?: boolean;
 	policyAuthority?: string;
 }
+
+export interface CaseHandoverRowStatus {
+	status: CaseHandoverStatusValue;
+	canViewContent: boolean;
+	hasRequest: boolean;
+}
+
+export interface CaseHandoverCandidate extends ListItemInterface {
+	caseHandoverStatus?: CaseHandoverRowStatus | null;
+}
+
+type CaseHandoverCandidatesResponse = Omit<
+	ListItemsResponseInterface,
+	'sessions'
+> & {
+	sessions: CaseHandoverCandidate[];
+};
 
 export interface CaseHandoverStatus {
 	requestId?: number;
@@ -65,6 +120,11 @@ export interface CaseHandoverStatus {
 	expiresAt?: string;
 	/** The viewer holds an open CO_ACCESS they may extend (#200). */
 	canExtend?: boolean;
+	/**
+	 * Only on the owner's own status: the colleague offer they made that is
+	 * still open, so it can be found (and withdrawn) again after a reload.
+	 */
+	openOffer?: CaseHandoverStatus | null;
 }
 
 export interface CaseHandoverBatchResult {
@@ -109,7 +169,7 @@ export const apiGetCaseHandoverCandidates = async ({
 	count?: number;
 	archived?: boolean;
 	signal?: AbortSignal;
-}): Promise<ListItemsResponseInterface> => {
+}): Promise<CaseHandoverCandidatesResponse> => {
 	const params = new URLSearchParams({
 		query,
 		offset: String(offset),
@@ -214,6 +274,13 @@ export const apiCreateCaseHandoverOffer = async (
 export interface CaseHandoverRecipient {
 	consultantId: string;
 	displayName?: string;
+	/**
+	 * Tells two colleagues of the same name apart in the picker. UserService
+	 * does not send these yet (follow-up to the searchable person picker);
+	 * the picker shows them as soon as it does.
+	 */
+	username?: string;
+	agencyName?: string;
 }
 
 export const apiGetCaseHandoverRecipients = async (
@@ -252,6 +319,24 @@ export const apiDecideCaseHandoverRecipient = async (
 		]
 	});
 
+/**
+ * The offering counsellor takes a colleague offer back while it is still open.
+ * Idempotent on the server; 409 means the offer was already settled.
+ */
+export const apiWithdrawCaseHandoverOffer = async (
+	sessionId: number,
+	requestId: number
+): Promise<CaseHandoverStatus> =>
+	fetchData({
+		url: `${endpoints.sessionBase}/${sessionId}/case-handover/${requestId}/withdraw`,
+		method: FETCH_METHODS.POST,
+		responseHandling: [
+			FETCH_SUCCESS.CONTENT,
+			FETCH_ERRORS.FORBIDDEN,
+			FETCH_ERRORS.CONFLICT
+		]
+	});
+
 export const apiDecideCaseHandoverClientConsent = async (
 	sessionId: number,
 	requestId: number,
@@ -264,7 +349,10 @@ export const apiDecideCaseHandoverClientConsent = async (
 		responseHandling: [
 			FETCH_SUCCESS.CONTENT,
 			FETCH_ERRORS.BAD_REQUEST,
-			FETCH_ERRORS.FORBIDDEN
+			FETCH_ERRORS.FORBIDDEN,
+			// 409 is rejected with the response: its X-Reason says whether the
+			// case owner changed (CASE_OWNER_CHANGED) or it was a plain conflict.
+			FETCH_ERRORS.CONFLICT_WITH_RESPONSE
 		]
 	});
 
@@ -309,4 +397,25 @@ export const apiSaveCaseHandoverConsentPreference = (
 			FETCH_ERRORS.FORBIDDEN,
 			FETCH_SUCCESS.CONTENT
 		]
+	});
+
+/** FE#2400: what applies to the advice seeker's conversation now (UserService). */
+export interface CaseHandoverConsentRule {
+	sessionId: number;
+	rule:
+		| 'ASK_BEFORE_ACCESS'
+		| 'INFORM'
+		| 'ALWAYS_ASK'
+		| 'TEAM_COUNSELLING'
+		| 'NO_ADDITIONAL_ACCESS';
+	someAccessWithoutAsking: boolean;
+}
+
+export const apiGetCaseHandoverConsentRule = (
+	sessionId: number
+): Promise<CaseHandoverConsentRule> =>
+	fetchData({
+		url: `${endpoints.sessionBase}/${sessionId}/case-handover/consent-rule`,
+		method: FETCH_METHODS.GET,
+		responseHandling: [FETCH_ERRORS.CATCH_ALL]
 	});

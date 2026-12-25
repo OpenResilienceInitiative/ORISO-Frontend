@@ -3,12 +3,18 @@
  * Do not import from production app code.
  */
 import * as React from 'react';
-import { vi } from 'vite-plus/test';
-import type { MatrixClient } from 'matrix-js-sdk';
+// Storybook's spy works in the browser too; the test runner's `vi` does not.
+import { fn } from 'storybook/test';
+import { EventType, MatrixEvent, type MatrixClient } from 'matrix-js-sdk';
 import { MatrixClientContext } from '../../../globalState/context/MatrixClientContext';
 import { callManager } from '../../../services/CallManager';
 import type { MatrixClientService } from '../../../services/matrixClientService';
 import { GroupCallWidget } from '../GroupCallWidget';
+import {
+	PersonalDisplayContext,
+	type PersonalDisplay
+} from '../../../features/personal-display/PersonalDisplayProvider';
+import type { ContrastLevel } from '../../../utils/theme/orisoScheme';
 
 export const FAKE_ELEMENT_CALL_ROOM_ID =
 	'!sb-element-call:matrix.storybook.test';
@@ -36,10 +42,26 @@ export const makeFakeMatrixClientService = (mode: GroupCallStoryMode) => {
 	const makeClient = () => {
 		const listeners = new Map<string, Set<MatrixListener>>();
 		const membership = mode === 'connecting' ? 'invite' : 'join';
+		const ownMemberEvent = new MatrixEvent({
+			type: EventType.RoomMember,
+			room_id: FAKE_ELEMENT_CALL_ROOM_ID,
+			sender: FAKE_CURRENT_USER_ID,
+			state_key: FAKE_CURRENT_USER_ID,
+			content: { membership }
+		});
 		const room = {
 			getMyMembership: () => membership,
 			getLiveTimeline: () => ({
-				getState: () => ({ getStateEvents: () => [] })
+				getState: () => ({
+					getStateEvents: (type: string, stateKey?: string) => {
+						const memberEvent = type === EventType.RoomMember;
+						if (stateKey === undefined)
+							return memberEvent ? [ownMemberEvent] : [];
+						return memberEvent && stateKey === FAKE_CURRENT_USER_ID
+							? ownMemberEvent
+							: null;
+					}
+				})
 			}),
 			/*
 			 * The identity record is only sent into an ENCRYPTED room — see
@@ -47,6 +69,10 @@ export const makeFakeMatrixClientService = (mode: GroupCallStoryMode) => {
 			 * make the host's refusal look like the host being broken.
 			 */
 			hasEncryptionStateEvent: () => true,
+			// The ringing card names a non-party caller from the room's member
+			// list. Nobody here set a name, so the card keeps its generic line,
+			// as a real room answers for a member it does not know.
+			getMember: () => null,
 			// Who is already here, so the re-announce for a newcomer can tell the
 			// difference between an arrival and everything else.
 			getMembersWithMembership: (which: string) =>
@@ -99,8 +125,8 @@ export const makeFakeMatrixClientService = (mode: GroupCallStoryMode) => {
 			 * so the room's encryption covers it. `sendStateEvent` is kept here
 			 * only so a test can assert it is never used for this again.
 			 */
-			sendEvent: vi.fn().mockResolvedValue({ event_id: '$identity' }),
-			sendStateEvent: vi.fn().mockResolvedValue({ event_id: '$state' }),
+			sendEvent: fn().mockResolvedValue({ event_id: '$identity' }),
+			sendStateEvent: fn().mockResolvedValue({ event_id: '$state' }),
 			getHomeserverUrl: () => STORYBOOK_MATRIX_HS,
 			matrixRTC: { getRoomSession: () => rtcSession },
 			getRoom: (roomId: string) =>
@@ -184,16 +210,18 @@ export const makeFakeMatrixClientService = (mode: GroupCallStoryMode) => {
 };
 
 export const resetCallManager = () => {
+	callManager.rejectWaitingCall();
 	if (callManager.getCurrentCall()) {
 		callManager.endCall(false);
 	}
 };
 
-export const seedIncomingElementCall = () => {
+/** `isVideo: false` rings an audio-only call (#2793). */
+export const seedIncomingElementCall = (isVideo = true) => {
 	resetCallManager();
 	callManager.receiveCall(
 		FAKE_ELEMENT_CALL_ROOM_ID,
-		true,
+		isVideo,
 		FAKE_CALL_ID,
 		FAKE_CALLER_USER_ID,
 		true,
@@ -202,17 +230,48 @@ export const seedIncomingElementCall = () => {
 	);
 };
 
-export type GroupCallStoryMode = 'incoming' | 'connecting' | 'active';
+export type GroupCallStoryMode =
+	| 'incoming'
+	| 'connecting'
+	| 'active'
+	| 'secondCall';
 
 type HarnessProps = {
 	mode: GroupCallStoryMode;
+	/**
+	 * The signed-in person's own scheme and contrast (FE#1134). Left out,
+	 * there is no personal selection, as for a guest.
+	 */
+	display?: { scheme: 'light' | 'dark'; contrast: ContrastLevel };
+	/** `false`: an audio-only call (#2793). Default: a video call. */
+	isVideo?: boolean;
 };
+
+const personalDisplayOf = (
+	display: NonNullable<HarnessProps['display']>
+): PersonalDisplay => ({
+	preferences: {
+		scheme: display.scheme,
+		contrast: display.contrast,
+		textSize: 100
+	},
+	scheme: display.scheme,
+	available: true,
+	showAskerEntry: false,
+	pending: false,
+	setHostActive: () => {},
+	update: () => {}
+});
 
 /**
  * Seeds callManager deterministically, provides MatrixClientContext, and
  * renders the real GroupCallWidget. No production backends.
  */
-export const GroupCallStoryHarness: React.FC<HarnessProps> = ({ mode }) => {
+export const GroupCallStoryHarness: React.FC<HarnessProps> = ({
+	mode,
+	display,
+	isVideo = true
+}) => {
 	const [ready, setReady] = React.useState(false);
 	const matrixClientService = React.useMemo(
 		() => makeFakeMatrixClientService(mode),
@@ -221,10 +280,22 @@ export const GroupCallStoryHarness: React.FC<HarnessProps> = ({ mode }) => {
 
 	React.useEffect(() => {
 		resetCallManager();
-		seedIncomingElementCall();
+		seedIncomingElementCall(isVideo);
 
-		if (mode === 'connecting' || mode === 'active') {
+		if (mode !== 'incoming') {
 			callManager.answerCall();
+		}
+		// A second call rings while the first runs (FE#1904).
+		if (mode === 'secondCall') {
+			callManager.receiveCall(
+				'!sb-second-call:matrix.storybook.test',
+				false,
+				'sb-group-call-2',
+				'@second-caller:matrix.storybook.test',
+				true,
+				'!sb-second-session:matrix.storybook.test',
+				true
+			);
 		}
 
 		setReady(true);
@@ -232,7 +303,7 @@ export const GroupCallStoryHarness: React.FC<HarnessProps> = ({ mode }) => {
 		return () => {
 			resetCallManager();
 		};
-	}, [mode]);
+	}, [mode, isVideo]);
 
 	return (
 		<MatrixClientContext.Provider
@@ -252,7 +323,15 @@ export const GroupCallStoryHarness: React.FC<HarnessProps> = ({ mode }) => {
 				}}
 				data-story-mode={mode}
 			>
-				{ready ? <GroupCallWidget /> : null}
+				{ready && display ? (
+					<PersonalDisplayContext.Provider
+						value={personalDisplayOf(display)}
+					>
+						<GroupCallWidget />
+					</PersonalDisplayContext.Provider>
+				) : ready ? (
+					<GroupCallWidget />
+				) : null}
 			</div>
 		</MatrixClientContext.Provider>
 	);

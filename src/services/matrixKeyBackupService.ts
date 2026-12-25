@@ -1,13 +1,23 @@
 import { withTimeout } from '../utils/promiseTimeout';
 import {
+	clearDraftCryptography,
+	unlockDraftCryptography
+} from './draftCryptography';
+import {
 	readRecoveryRoot,
 	serverBackedSecretStorage
 } from './matrixRecoveryAccountData';
 import type { MatrixClient } from 'matrix-js-sdk';
+import { startConfiguredDeviceDehydration } from './matrixDeviceDehydration';
+import {
+	ensureKeyBackupActive,
+	KEY_BACKUP_ACTIVATION_TIMEOUT_MS
+} from './matrixKeyBackupActivation';
 import {
 	SECRET_STORAGE_ALGORITHM_V1_AES,
 	type SecretStorageKeyDescription,
-	type SecretStorageKeyDescriptionAesV1
+	type SecretStorageKeyDescriptionAesV1,
+	type ServerSideSecretStorage
 } from 'matrix-js-sdk/lib/secret-storage';
 import {
 	decodeRecoveryKey,
@@ -175,6 +185,33 @@ export const validateRecoveryKey = async (
 	return [root[0], bytes];
 };
 
+const restoreDraftKey = async (
+	client: MatrixClient,
+	storage: ServerSideSecretStorage,
+	rootKey: Uint8Array,
+	expectedRootId?: string
+): Promise<void> => {
+	const controller = new AbortController();
+	try {
+		await withTimeout(
+			unlockDraftCryptography(
+				client,
+				storage,
+				rootKey,
+				controller.signal,
+				expectedRootId
+			),
+			5000,
+			'Draft recovery timed out'
+		);
+	} catch {
+		// Drafts remain locked. A secondary account-data failure must not
+		// turn a successful Matrix recovery into a failed recovery.
+	} finally {
+		controller.abort();
+	}
+};
+
 const getCryptoOrThrow = (client: MatrixClient) => {
 	const crypto = client.getCrypto();
 	if (!crypto) {
@@ -265,6 +302,15 @@ export const setUpRecovery = async (client: MatrixClient): Promise<string> => {
 					);
 				}
 			});
+			// FE#2637: park the first dehydrated device while the new key is in scope.
+			await startConfiguredDeviceDehydration(client, 'setup');
+			if (generated.privateKey) {
+				const storage = serverBackedSecretStorage(client, {
+					getSecretStorageKey: (keys, name) =>
+						secretStorageKeyCallback(client, keys, name)
+				});
+				await restoreDraftKey(client, storage, generated.privateKey);
+			}
 			return generated.encodedPrivateKey;
 		},
 		generated.privateKey
@@ -317,6 +363,15 @@ export const recoverWithKey = async (
 		new Map([[rootId, privateKey]]),
 		async () => {
 			await crypto.loadSessionBackupPrivateKeyFromSecretStorage();
+			// #2710: the SDK does not re-check the backup after the key is
+			// cached; activate it now so missing keys are fetched on demand.
+			// Bounded like the sign-in attempt: a stalled lookup must not block
+			// the restore below.
+			await withTimeout(
+				ensureKeyBackupActive(client),
+				KEY_BACKUP_ACTIVATION_TIMEOUT_MS,
+				'Key backup activation timed out'
+			).catch(() => undefined);
 			const result = await crypto.restoreKeyBackup();
 
 			// bootstrapCrossSigning may generate a replacement identity when secrets
@@ -377,6 +432,9 @@ export const recoverWithKey = async (
 					'Existing cross-signing identity could not be imported'
 				);
 			await crypto.crossSignDevice(deviceId);
+			// FE#2637: read the keys parked while no device of ours was running.
+			await startConfiguredDeviceDehydration(client, 'recovery');
+			await restoreDraftKey(client, storage, privateKey, rootId);
 			return { imported: result.imported, total: result.total };
 		}
 	);
@@ -401,5 +459,6 @@ export const resetCryptoIdentity = async (
 	if (!client.clientRunning) {
 		throw new Error('Matrix client was replaced before the reset');
 	}
+	clearDraftCryptography(client);
 	await crypto.resetEncryption(authUploadDeviceSigningKeys);
 };

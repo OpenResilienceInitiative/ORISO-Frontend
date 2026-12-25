@@ -21,7 +21,8 @@ describe('session card geometry', () => {
 
 	it('draws one polygon step per preview line', () => {
 		expect(sessionCardShapeOutside(SESSION_CARD_GEOMETRY)).toBe(
-			'polygon(0 0, 60px 0, 60px 16px, 51px 16px, 51px 32px, 42px 32px, 42px 48px, 0 48px)'
+			// Indents in px, line steps 16/32/48 px in rem (root 16 px).
+			'polygon(0 0, 60px 0, 60px 1rem, 51px 1rem, 51px 2rem, 42px 2rem, 42px 3rem, 0 3rem)'
 		);
 	});
 

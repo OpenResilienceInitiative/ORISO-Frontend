@@ -11,11 +11,14 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import {
 	ClientWidgetApi,
 	type IWidgetApiRequest,
+	type IWidgetApiRequestData,
 	MatrixWidgetType,
 	Widget
 } from 'matrix-widget-api';
 import {
 	ClientEvent,
+	EventTimeline,
+	EventType,
 	MatrixClient,
 	MatrixEvent,
 	RoomEvent,
@@ -23,15 +26,27 @@ import {
 } from 'matrix-js-sdk';
 
 import { OrisoWidgetDriver } from './OrisoWidgetDriver';
+import { callBrandParams } from './callBrand';
+import { reportCallError } from './callErrorReport';
+import { callLockName, holdCallLock } from './callTabLock';
 import {
 	ALLOWED_RECEIVE_ROOM_EVENT_TYPES,
 	ALLOWED_RECEIVE_STATE_EVENT_TYPES,
 	ALLOWED_TO_DEVICE_EVENT_TYPES
 } from './orisoWidgetCapabilities';
+import { useTenant } from '../../../globalState/provider/TenantProvider';
+import { endpoints } from '../../../resources/scripts/endpoints';
 import { getElementCallBaseUrl } from '../../../resources/scripts/runtimeConfig';
 import { appConfig } from '../../../utils/appConfig';
 
+export interface ElementCallAppearance {
+	theme: `${'light' | 'dark'}${'' | '-medium-contrast' | '-high-contrast'}`;
+	fontScale?: number;
+}
+
 export interface ElementCallWidgetOptions {
+	/** Effective display selection from the host, independent of call media. */
+	appearance?: ElementCallAppearance;
 	/** The Matrix room the call takes place in. */
 	roomId: string | null;
 	/** Video or audio-only — Element Call starts with the camera off for audio. */
@@ -42,6 +57,215 @@ export interface ElementCallWidgetOptions {
 	onClose?: () => void;
 	/** Keeps the floating host surface visible when Element Call requests it. */
 	onAlwaysOnScreenChange?: (alwaysOnScreen: boolean) => void;
+	/**
+	 * Who knocks on this call and its "Anklopfen" setting
+	 * (ORISO-ElementCall#109). Sent once the widget is ready and whenever it
+	 * changes. Leave it out where nobody may see knocks (advice seekers).
+	 */
+	knockState?: OrisoKnockState | null;
+	/**
+	 * The person flipped "Anklopfen" in the call. Resolves with the stored
+	 * setting; a rejection tells the call to flip back.
+	 */
+	onSetKnock?: (knock: boolean) => Promise<boolean>;
+	/**
+	 * How the call starts, from the pre-join check (ElementCall#116). On the
+	 * widget URL, so it holds before the call creates any track. Keep it the
+	 * same for the whole call: the URL is rebuilt from it on a token refresh,
+	 * and a different URL navigates the running call.
+	 */
+	callStart?: ElementCallStart | null;
+	/**
+	 * Call design S2 (`orisoHostChrome=1`): the call draws minimise and full
+	 * screen in its own header, and the host shows no window buttons of its
+	 * own over it. The call asks for them with `org.oriso.call.window`.
+	 */
+	hostChrome?: boolean;
+	/** The call's header asked the host window to minimise or toggle full screen. */
+	onWindowCommand?: (command: OrisoWindowCommand) => void;
+	/**
+	 * What the host window is now, sent as `org.oriso.call.window_state` once
+	 * the call is ready and again on every change, so its header button shows
+	 * the right state.
+	 */
+	windowState?: OrisoWindowState | null;
+	/**
+	 * Call design S6b (`orisoCallType`): the kind of conversation, which
+	 * picks the call's first view — `group` starts in the circle, `single`
+	 * in the one-to-one view — whatever the head count at the start.
+	 * Left off the URL when unknown. Read when the address is built and kept
+	 * for the call room (see `hostContextPending`).
+	 */
+	callType?: OrisoCallType | null;
+	/**
+	 * `orisoTopic` (FE#2233): what the call's title calls the conversation —
+	 * a 1:1's Beratungsthema in the app language, a group chat's own name.
+	 * Left off the URL when `null`. Read when the address is built and kept
+	 * for the call room.
+	 */
+	callTopic?: string | null;
+	/**
+	 * `lang` (FE#2233): the app's UI language (`i18n.language`), so the call
+	 * does not follow the browser's. Left off the URL when unknown. Read when
+	 * the address is built and kept for the call room: switching the app's
+	 * language mid-call must not navigate the call.
+	 */
+	language?: string | null;
+	/**
+	 * The conversation behind `callType` and `callTopic` is still being
+	 * looked up. The room is joined meanwhile; only the address waits, so it
+	 * is built once, with the conversation's kind and topic, and never again
+	 * because they arrived late.
+	 */
+	hostContextPending?: boolean;
+	/**
+	 * #2864 (b): the caller's invitation is not out yet. The call room is
+	 * joined meanwhile; Element Call itself starts (its address is built)
+	 * once this turns false, so the other person rings as early as before
+	 * while the window already shows "Verbindet…".
+	 */
+	startPending?: boolean;
+	/**
+	 * Call design S8 (`orisoInvite=1`): this person may hand out a link to
+	 * the running call, so the call shows "Link teilen". Only together with
+	 * `onInviteLink`.
+	 */
+	invite?: boolean;
+	/**
+	 * `org.oriso.call.invite_link`: create or reuse the call's link. Resolves
+	 * with its URL, or `null` when the call cannot be shared right now.
+	 */
+	onInviteLink?: () => Promise<string | null>;
+	/**
+	 * `org.oriso.call.invite_available` (UserService#1662): whether the call
+	 * may still offer its link. `invite` is on the address, which is built
+	 * once; this switches "Link teilen" and "Einladelink senden" off (and on
+	 * again) in the running call without reloading it. Sent once the call is
+	 * ready and on every change, only while `invite` offers a link.
+	 */
+	inviteAvailable?: boolean;
+	/**
+	 * `org.oriso.call.counsellors`: the Matrix ids of the conversation's
+	 * counsellors, from the userservice. The call labels only these
+	 * "Beratung"; a role in a call identity record can be faked. Sent once
+	 * the call is ready and again whenever the list changes; `null` sends
+	 * nothing.
+	 */
+	counsellors?: readonly string[] | null;
+	/**
+	 * `org.oriso.call.host_share`: whether this host draws its share button
+	 * over the call right now. Sent once the call is ready and on every
+	 * change, so the call keeps a place free for it only while it is there;
+	 * `null` sends nothing.
+	 */
+	hostShareShown?: boolean | null;
+	/**
+	 * `org.oriso.call.host_share_place`: the call says where the share
+	 * button goes — right of its ⋮ in a compact header, or the top left
+	 * corner.
+	 */
+	onHostSharePlace?: (place: OrisoHostSharePlace) => void;
+}
+
+/** Where the host's share button goes over the call (`host_share_place`). */
+export type OrisoHostSharePlace = 'header' | 'corner';
+
+const isHostSharePlace = (place: unknown): place is OrisoHostSharePlace =>
+	place === 'header' || place === 'corner';
+
+/**
+ * `orisoCallType` values (call design LEDGER, FE#2233): `single` for a 1:1
+ * conversation, `circle` for a Gesprächskreis (ADR-006 `SELF_HELP`), `group`
+ * for any other group. An Element Call that does not know `circle` yet
+ * treats it as it treats an unknown value.
+ */
+export type OrisoCallType = 'single' | 'circle' | 'group';
+
+/** `org.oriso.call.window` commands (call design LEDGER). */
+export type OrisoWindowCommand = 'minimise' | 'toggle_fullscreen';
+
+const isWindowCommand = (value: unknown): value is OrisoWindowCommand =>
+	value === 'minimise' || value === 'toggle_fullscreen';
+
+/** `org.oriso.call.window_state` payload (call design LEDGER). */
+export interface OrisoWindowState {
+	fullscreen: boolean;
+}
+
+/**
+ * Element Call's start parameters for the pre-join choice
+ * (ORISO-ElementCall#116, `docs/url-params.md` there). Left out, the call
+ * starts as `callIntent` implies, on the browser's default devices.
+ */
+export interface ElementCallStart {
+	/** `audioEnabled`: microphone on or off. */
+	audioEnabled?: boolean;
+	/** `videoEnabled`: camera on or off; `false` never captures the camera. */
+	videoEnabled?: boolean;
+	/** `audioInput`: the microphone, by label. Unknown: default + notice. */
+	audioInput?: string;
+	/** `videoInput`: the camera, by label. Two alike: the first. */
+	videoInput?: string;
+	/**
+	 * `audioOutput`: the speaker, by label (ORISO-ElementCall#198). Absent:
+	 * the browser's default output.
+	 */
+	audioOutput?: string;
+	/**
+	 * `backgroundBlur`: blur the camera background on or off
+	 * (ORISO-ElementCall#198). Absent: Element Call keeps its own setting.
+	 */
+	backgroundBlur?: boolean;
+}
+
+/** The start parameters as URL entries, in a stable order. */
+const callStartParams = (start: ElementCallStart | null | undefined) => {
+	const params: Record<string, string> = {};
+	if (start?.audioEnabled !== undefined)
+		params.audioEnabled = String(start.audioEnabled);
+	if (start?.videoEnabled !== undefined)
+		params.videoEnabled = String(start.videoEnabled);
+	if (start?.audioInput) params.audioInput = start.audioInput;
+	if (start?.videoInput) params.videoInput = start.videoInput;
+	if (start?.audioOutput) params.audioOutput = start.audioOutput;
+	if (start?.backgroundBlur !== undefined)
+		params.backgroundBlur = String(start.backgroundBlur);
+	return params;
+};
+
+/** ORISO's own widget actions, as the fork names them (ORISO-ElementCall#109, `src/widget.ts`). */
+export const ORISO_WIDGET_ACTIONS = {
+	/** toWidget `{ waiting, knock }`; `knock: null` = no link, no switch. */
+	knockState: 'org.oriso.call.knock_state',
+	/** fromWidget `{ knock }`; always answered, with `error` when it did not land. */
+	setKnock: 'org.oriso.call.set_knock',
+	/** fromWidget `{ command }`, answered `{}` (call design S2). */
+	window: 'org.oriso.call.window',
+	/** toWidget `{ fullscreen }` (call design S2). */
+	windowState: 'org.oriso.call.window_state',
+	/** fromWidget `{}`, answered `{ url }` or `{ error }` (call design S8). */
+	inviteLink: 'org.oriso.call.invite_link',
+	/** toWidget `{ userIds }`, answered `{}` (call design S1). */
+	counsellors: 'org.oriso.call.counsellors',
+	/** toWidget `{ available }`, answered `{}` (UserService#1662). */
+	inviteAvailable: 'org.oriso.call.invite_available',
+	/**
+	 * fromWidget `{ video }`, answered `{}` (#2793): `video` is true while
+	 * anyone in the call, this person included, shows a camera picture or
+	 * shares a screen. Sent once joined and again on every change.
+	 */
+	mediaState: 'org.oriso.call.media_state',
+	/** toWidget `{ shown }`, answered `{}` (#211 review). */
+	hostShare: 'org.oriso.call.host_share',
+	/** fromWidget `{ place: 'header' | 'corner' }`, answered `{}`. */
+	hostSharePlace: 'org.oriso.call.host_share_place'
+} as const;
+
+export interface OrisoKnockState {
+	/** People waiting to join this call, >= 0. */
+	waiting: number;
+	/** The call link's "Anklopfen"; `null` when the call has no link to switch. */
+	knock: boolean | null;
 }
 
 export interface ElementCallWidget {
@@ -59,7 +283,48 @@ export interface ElementCallWidget {
 	hangup: () => Promise<void>;
 	/** Set when the call cannot be embedded at all; surface it, do not swallow. */
 	error: Error | null;
+	/** Microphone and camera as the call last reported them; `null` before. */
+	devices: CallDeviceState | null;
+	/**
+	 * Whether the call shows any picture (a camera or a screen share, anyone's),
+	 * as the call last reported it (`org.oriso.call.media_state`); `null`
+	 * until it does, or for a call that does not report it.
+	 */
+	media: CallMediaState | null;
+	/** Asks the call to switch the microphone or camera (`io.element.device_mute`). */
+	setDevices: (
+		change: Partial<CallDeviceState>
+	) => Promise<CallDeviceState | null>;
 }
+
+/** The call's own report of its devices, as Element Call sends it. */
+export interface CallDeviceState {
+	audio_enabled: boolean;
+	video_enabled: boolean;
+}
+
+/** The call's report of what it shows (#2793). */
+export interface CallMediaState {
+	/** Someone's camera is on, or someone shares a screen. */
+	video: boolean;
+}
+
+/** `{ video }` from the call, or `null` when it is not a yes or no. */
+const mediaStateOf = (data: IWidgetApiRequestData): CallMediaState | null => {
+	const video = data?.video;
+	return video === true || video === false ? { video } : null;
+};
+
+const deviceStateOf = (data: unknown): CallDeviceState | null => {
+	const value = data as Partial<CallDeviceState> | null;
+	return typeof value?.audio_enabled === 'boolean' &&
+		typeof value.video_enabled === 'boolean'
+		? {
+				audio_enabled: value.audio_enabled,
+				video_enabled: value.video_enabled
+			}
+		: null;
+};
 
 const widgetIdForRoom = async (
 	roomId: string,
@@ -97,36 +362,288 @@ const releaseIframeDevices = (iframe: HTMLIFrameElement | null): void => {
 	}
 };
 
+export class CallRoomMembershipTimeoutError extends Error {
+	readonly name = 'CallRoomMembershipTimeoutError';
+}
+
+/** Another tab of this browser is in a call as the same Matrix device. */
+export class CallOpenInAnotherTabError extends Error {
+	readonly name = 'CallOpenInAnotherTabError';
+}
+
+const waitForWidgetRoomMembership = (
+	client: MatrixClient,
+	roomId: string,
+	userId: string,
+	signal: AbortSignal
+): Promise<void> => {
+	const isReady = () => {
+		const room = client.getRoom(roomId);
+		if (room?.getMyMembership() !== 'join') return false;
+
+		// The widget receives this state event from OrisoWidgetDriver. The
+		// local Room can exist before its joined state is available to read.
+		return (
+			room
+				.getLiveTimeline()
+				.getState(EventTimeline.FORWARDS)
+				?.getStateEvents(EventType.RoomMember, userId)
+				?.getContent().membership === 'join'
+		);
+	};
+
+	if (signal.aborted) return Promise.reject(signal.reason);
+	if (isReady()) return Promise.resolve();
+
+	return new Promise((resolve, reject) => {
+		const cleanup = () => {
+			clearTimeout(timeout);
+			client.off(ClientEvent.Room, check);
+			client.off(RoomEvent.MyMembership, check);
+			client.off(RoomStateEvent.Events, check);
+			signal.removeEventListener('abort', abort);
+		};
+		const check = () => {
+			if (!isReady()) return;
+			cleanup();
+			resolve();
+		};
+		const abort = () => {
+			cleanup();
+			reject(signal.reason);
+		};
+		const timeout = setTimeout(() => {
+			cleanup();
+			reject(
+				new CallRoomMembershipTimeoutError(
+					'Matrix did not sync the call room membership.'
+				)
+			);
+		}, 20_000);
+
+		client.on(ClientEvent.Room, check);
+		client.on(RoomEvent.MyMembership, check);
+		client.on(RoomStateEvent.Events, check);
+		signal.addEventListener('abort', abort, { once: true });
+		check();
+	});
+};
+
+const sendWindowState = (api: ClientWidgetApi, state: OrisoWindowState) => {
+	void api.transport
+		.send(ORISO_WIDGET_ACTIONS.windowState, {
+			fullscreen: state.fullscreen
+		})
+		.catch(() => {
+			/* an older call without its own window buttons, or it went away */
+		});
+};
+
+const sendCounsellors = (api: ClientWidgetApi, userIds: string[]) => {
+	void api.transport
+		.send(ORISO_WIDGET_ACTIONS.counsellors, { userIds })
+		.catch(() => {
+			/* an older call that labels nobody, or it went away */
+		});
+};
+
+const sendInviteAvailable = (api: ClientWidgetApi, available: boolean) => {
+	void api.transport
+		.send(ORISO_WIDGET_ACTIONS.inviteAvailable, { available })
+		.catch(() => {
+			/* an older call that keeps its link entries, or it went away */
+		});
+};
+
+const sendHostShare = (api: ClientWidgetApi, shown: boolean) => {
+	void api.transport
+		.send(ORISO_WIDGET_ACTIONS.hostShare, { shown })
+		.catch(() => {
+			/* an older call that keeps the corner free, or it went away */
+		});
+};
+
+const sendKnockState = (api: ClientWidgetApi, state: OrisoKnockState) => {
+	void api.transport
+		.send(ORISO_WIDGET_ACTIONS.knockState, {
+			waiting: Math.max(0, Math.floor(state.waiting)),
+			knock: state.knock
+		})
+		.catch(() => {
+			/* an older call without the knock switch, or it went away */
+		});
+};
+
+/**
+ * The call's appearance: the person's own scheme, contrast and text size,
+ * for every call alike — 1:1, Kreis and group, audio and video
+ * (FE#1134, Frank 30 Nov: a dark 1:1 beside a light group call). The
+ * conversation type and the call intent decide the arrangement inside the
+ * call, never its scheme. Pinned on the URL even without a selection, so
+ * Element Call's own default can never restyle the call (FE#900).
+ * Someone without a selection — a guest from a shared link — gets their
+ * device's light or dark (Frank, 30 Nov), and light where the device
+ * says nothing.
+ */
+const deviceScheme = (): ElementCallAppearance['theme'] =>
+	typeof window !== 'undefined' &&
+	window.matchMedia?.('(prefers-color-scheme: dark)')?.matches
+		? 'dark'
+		: 'light';
+
+export const callAppearance = (
+	appearance: ElementCallAppearance | undefined
+) => {
+	const scale = appearance?.fontScale;
+	return {
+		name: appearance?.theme ?? deviceScheme(),
+		fontScale:
+			scale !== undefined && scale >= 0.5 && scale <= 3
+				? scale
+				: undefined
+	};
+};
+
 export const useElementCallWidget = (
 	client: MatrixClient | null,
 	{
 		roomId,
 		isVideo,
+		appearance,
 		skipLobby = true,
 		onClose,
-		onAlwaysOnScreenChange
+		onAlwaysOnScreenChange,
+		knockState = null,
+		onSetKnock,
+		callStart = null,
+		hostChrome = false,
+		onWindowCommand,
+		windowState = null,
+		callType = null,
+		callTopic = null,
+		language = null,
+		hostContextPending = false,
+		startPending = false,
+		invite = false,
+		onInviteLink,
+		inviteAvailable = true,
+		counsellors = null,
+		hostShareShown = null,
+		onHostSharePlace
 	}: ElementCallWidgetOptions
 ): ElementCallWidget => {
+	// By value: an equal choice in a new object must not rebuild the URL.
+	const callStartQuery = new URLSearchParams(
+		callStartParams(callStart)
+	).toString();
 	const [error, setError] = useState<Error | null>(null);
 	const [url, setUrl] = useState<string | null>(null);
 	const [ready, setReady] = useState(false);
+	const [devices, setDeviceState] = useState<CallDeviceState | null>(null);
+	const [media, setMediaState] = useState<CallMediaState | null>(null);
 	const apiRef = useRef<ClientWidgetApi | null>(null);
+	const readyApiRef = useRef<ClientWidgetApi | null>(null);
 	const driverRef = useRef<OrisoWidgetDriver | null>(null);
 	const attachedIframeRef = useRef<HTMLIFrameElement | null>(null);
 	const instanceNonceRef = useRef(globalThis.crypto.randomUUID());
 	const messageGuardRef = useRef<
 		((event: MessageEvent<unknown>) => void) | null
 	>(null);
+	// Read inside the widget's action handlers, which outlive a render.
+	const knockStateRef = useRef<OrisoKnockState | null>(knockState);
+	knockStateRef.current = knockState;
+	const onSetKnockRef = useRef(onSetKnock);
+	onSetKnockRef.current = onSetKnock;
+	const onWindowCommandRef = useRef(onWindowCommand);
+	onWindowCommandRef.current = onWindowCommand;
+	const onInviteLinkRef = useRef(onInviteLink);
+	onInviteLinkRef.current = onInviteLink;
+	const onHostSharePlaceRef = useRef(onHostSharePlace);
+	onHostSharePlaceRef.current = onHostSharePlace;
+	const onCloseRef = useRef(onClose);
+	onCloseRef.current = onClose;
+	const onAlwaysOnScreenChangeRef = useRef(onAlwaysOnScreenChange);
+	onAlwaysOnScreenChangeRef.current = onAlwaysOnScreenChange;
+	// What the open channel was set up for; it stays valid while these hold.
+	const channelRef = useRef<{
+		iframe: HTMLIFrameElement;
+		roomId: string;
+		url: string;
+	} | null>(null);
+	// Without somebody to make the link, the call must not offer one.
+	const offersInvite = invite && !!onInviteLink;
+	// The Träger's brand is read when the URL is built, not watched: a tenant
+	// that resolves again or changes later must not rebuild the address of a
+	// running call (the effect below blanks the URL and would navigate it).
+	const tenant = useTenant();
+	const tenantRef = useRef(tenant);
+	tenantRef.current = tenant;
+	// Frozen per call room: a token refresh hands the effect below a new
+	// client and rebuilds the URL, and a brand read afresh then (the tenant
+	// resolved meanwhile, or its colours changed) would navigate the call.
+	const brandRef = useRef<{
+		roomId: string;
+		params: Record<string, string>;
+	} | null>(null);
+	// The same for the conversation's kind, its topic and the app language
+	// (FE#2233): read when the address is first built for a room, so a
+	// language switch or a late lookup never navigates a running call. Let go
+	// once there is no call room, so the next call starts from what is
+	// current — even in the same room.
+	const hostContext = {
+		callType,
+		callTopic,
+		language,
+		appearance: callAppearance(appearance)
+	};
+	const hostContextRef = useRef(hostContext);
+	hostContextRef.current = hostContext;
+	const frozenHostContextRef = useRef<{
+		roomId: string;
+		context: typeof hostContext;
+	} | null>(null);
 
 	// A widget client cannot join rooms. Gate iframe creation on the host's
 	// membership so Element Call never starts against an invited/unknown room.
 	useEffect(() => {
-		let cancelled = false;
+		const preparation = new AbortController();
+		const { signal } = preparation;
 		setUrl(null);
-		setReady(false);
+		// `ready` belongs to the channel (closeChannel resets it): a running
+		// call keeps its channel through the client refresh that lands here.
 		setError(null);
 
+		if (!roomId) frozenHostContextRef.current = null;
 		if (!client || !roomId) return undefined;
+		const lockUser = client.getUserId();
+		const lockDevice = client.getDeviceId();
+		const callLock =
+			lockUser && lockDevice
+				? holdCallLock(callLockName(lockUser, lockDevice))
+				: null;
+
+		const hostContextFor = (room: string) => {
+			if (frozenHostContextRef.current?.roomId !== room) {
+				frozenHostContextRef.current = {
+					roomId: room,
+					context: { ...hostContextRef.current }
+				};
+			}
+			return frozenHostContextRef.current.context;
+		};
+
+		const brandFor = (room: string) => {
+			if (brandRef.current?.roomId !== room) {
+				brandRef.current = {
+					roomId: room,
+					params: callBrandParams(
+						tenantRef.current,
+						endpoints.tenantServiceBase
+					)
+				};
+			}
+			return brandRef.current.params;
+		};
 
 		const prepare = async () => {
 			try {
@@ -153,13 +670,32 @@ export const useElementCallWidget = (
 				if (client.getRoom(roomId)?.getMyMembership() !== 'join') {
 					await client.joinRoom(roomId);
 				}
-				if (cancelled) return;
+				if (signal.aborted) return;
+				await waitForWidgetRoomMembership(
+					client,
+					roomId,
+					userId,
+					signal
+				);
+				if (signal.aborted) return;
+				// Before the widget exists: a refused tab never joins the call.
+				if (callLock && !(await callLock.granted)) {
+					throw new CallOpenInAnotherTabError(
+						'This call is already open in another tab.'
+					);
+				}
+				if (signal.aborted) return;
 
 				const widgetId = await widgetIdForRoom(
 					roomId,
 					instanceNonceRef.current
 				);
-				if (cancelled) return;
+				if (signal.aborted) return;
+				// Prepared, but the conversation's kind and topic are still
+				// on their way, or the caller's invitation is not out yet
+				// (#2864 b): this effect runs again when they are.
+				if (hostContextPending || startPending) return;
+				const host = hostContextFor(roomId);
 				elementCallUrl.hash = `?${new URLSearchParams({
 					widgetId,
 					parentUrl: window.location.origin,
@@ -175,12 +711,10 @@ export const useElementCallWidget = (
 					// Element Web embedding of the same build would otherwise
 					// get our grove, our backdrop and our animals.
 					orisoDesign: 'true',
-					// The call UI is deliberately dark even though the app
-					// around it is light; app-wide dark is a separate decision
-					// (ACTIVE_SCHEMES). Pin it rather than inheriting Element
-					// Call's own default, which an upstream merge could change
-					// without anything here to point at.
-					theme: 'dark',
+					theme: host.appearance.name,
+					...(host.appearance.fontScale === undefined
+						? {}
+						: { fontScale: String(host.appearance.fontScale) }),
 					skipLobby: String(skipLobby),
 					// Per-participant media E2EE is the ADR-018 default. Element
 					// Call only encrypts LiveKit media when the host asks for it
@@ -195,31 +729,119 @@ export const useElementCallWidget = (
 					...(appConfig?.calls?.atmosphere
 						? { orisoAtmosphere: appConfig.calls.atmosphere }
 						: {}),
+					// Call design S2: the call owns the window buttons.
+					...(hostChrome ? { orisoHostChrome: '1' } : {}),
+					// Call design S6b: the conversation's kind, not its size.
+					...(host.callType ? { orisoCallType: host.callType } : {}),
+					// FE#2233: the call's title names the topic (1:1) or the chat (group).
+					...(host.callTopic ? { orisoTopic: host.callTopic } : {}),
+					// Call design S8: "Link teilen" in the call's header.
+					...(offersInvite ? { orisoInvite: '1' } : {}),
 					intent: 'start_call',
-					callIntent: isVideo ? 'video' : 'audio'
+					callIntent: isVideo ? 'video' : 'audio',
+					// The pre-join choice (ElementCall#116): on/off and the
+					// devices by label, read before any track exists.
+					...Object.fromEntries(new URLSearchParams(callStartQuery)),
+					// The Träger's colours and logo (#2188), appended so every
+					// parameter above keeps its place. Left off the address
+					// where the Träger has set nothing the call may use.
+					...brandFor(roomId),
+					// FE#2233: the app's language, not the browser's. Element
+					// Call reads `lang` from the fragment.
+					...(host.language ? { lang: host.language } : {})
 				}).toString()}`;
 
 				setUrl(elementCallUrl.toString());
 			} catch (err) {
-				if (!cancelled) setError(err as Error);
+				if (!signal.aborted) setError(err as Error);
 			}
 		};
 
 		void prepare();
 		return () => {
-			cancelled = true;
+			preparation.abort();
+			callLock?.release();
 		};
-	}, [client, roomId, isVideo, skipLobby]);
+	}, [
+		client,
+		roomId,
+		isVideo,
+		skipLobby,
+		callStartQuery,
+		hostChrome,
+		hostContextPending,
+		startPending,
+		offersInvite
+	]);
+
+	// Tear the channel down — leaking a ClientWidgetApi keeps a postMessage
+	// listener alive against a dead iframe.
+	const closeChannel = useCallback(() => {
+		readyApiRef.current = null;
+		channelRef.current = null;
+		setReady(false);
+		if (apiRef.current) {
+			apiRef.current.stop();
+			apiRef.current = null;
+			driverRef.current = null;
+		}
+		if (messageGuardRef.current) {
+			window.removeEventListener(
+				'message',
+				messageGuardRef.current,
+				true
+			);
+			messageGuardRef.current = null;
+		}
+	}, []);
 
 	const attachIframe = useCallback(
 		(iframe: HTMLIFrameElement | null) => {
-			// Tear down any previous channel first — leaking a ClientWidgetApi
-			// keeps a postMessage listener alive against a dead iframe.
-			if (apiRef.current) {
-				apiRef.current.stop();
-				apiRef.current = null;
-				driverRef.current = null;
+			/*
+			 * The same running iframe keeps its channel.
+			 *
+			 * React re-attaches the same node whenever this callback's identity
+			 * changes, and a token refresh changes it twice: a new `client`, and
+			 * `url` blanked while it is rebuilt. Element Call negotiates its
+			 * capabilities once, after content_loaded, and never again for a
+			 * document that is already running. A fresh ClientWidgetApi on that
+			 * node therefore had none: the keepalive of the call's delayed leave
+			 * event went unanswered, then got "Missing capability", and MatrixRTC
+			 * ended the call — "Verbindung verloren" (Frank on Dev, 1 Dec).
+			 *
+			 * Only with a client, though. A refresh swaps the SDK before it
+			 * announces the new one and never hands this hook null; null means
+			 * the session ended (sign-out, failed start), and a channel kept then
+			 * would go on sending through the removed session.
+			 */
+			const channel = channelRef.current;
+			if (
+				iframe &&
+				channel &&
+				apiRef.current &&
+				channel.iframe === iframe &&
+				channel.roomId === roomId &&
+				(url === null || channel.url === url) &&
+				client &&
+				driverRef.current?.setClient(client) !== false
+			) {
+				attachedIframeRef.current = iframe;
+				return;
 			}
+			if (!iframe && channel && apiRef.current) {
+				// Possibly only a ref replacement: React hands the same node to the
+				// new callback within this commit. Close the channel only if the
+				// node is still detached once that commit has ended.
+				const detached = channel.iframe;
+				attachedIframeRef.current = null;
+				queueMicrotask(() => {
+					if (attachedIframeRef.current === detached) return;
+					if (channelRef.current === channel) closeChannel();
+					releaseIframeDevices(detached);
+				});
+				return;
+			}
+			closeChannel();
 			// Stopping the channel does not stop the call: the iframe document
 			// keeps its camera and microphone tracks, so the capture indicator
 			// stays lit after hanging up until the user reloads the page.
@@ -246,14 +868,6 @@ export const useElementCallWidget = (
 				}
 			}
 			attachedIframeRef.current = null;
-			if (messageGuardRef.current) {
-				window.removeEventListener(
-					'message',
-					messageGuardRef.current,
-					true
-				);
-				messageGuardRef.current = null;
-			}
 
 			if (!iframe) return;
 			/*
@@ -330,17 +944,16 @@ export const useElementCallWidget = (
 			attachedIframeRef.current = iframe;
 			const api = new ClientWidgetApi(widget, iframe, driver);
 			apiRef.current = api;
+			channelRef.current = { iframe, roomId, url };
 			setReady(false);
+			setDeviceState(null);
+			setMediaState(null);
 			api.setViewedRoomId(roomId);
 
 			api.on('ready', () => {
-				if (apiRef.current === api) setReady(true);
-				// Re-assert the same scheme the URL pins (`theme=dark` above):
-				// the ready-time update guards against Element Call defaulting
-				// differently, and must never contradict the URL parameter.
-				void api.updateTheme({ name: 'dark' }).catch(() => {
-					/* the widget may have closed during capability negotiation */
-				});
+				if (apiRef.current !== api) return;
+				readyApiRef.current = api;
+				setReady(true);
 			});
 
 			const handleClose = (
@@ -348,16 +961,50 @@ export const useElementCallWidget = (
 			): void => {
 				event.preventDefault();
 				api.transport.reply(event.detail, {});
-				onClose?.();
+				onCloseRef.current?.();
 			};
 			api.on('action:im.vector.hangup', handleClose);
 			api.on('action:io.element.close', handleClose);
+
+			// The call ended on its error page. Report code and category so
+			// a call that could not connect reaches SigNoz
+			// (ORISO-Frontend#2926); the page stays until the person
+			// closes it, which arrives as `io.element.close`.
+			api.on(
+				'action:org.oriso.call.error',
+				(event: CustomEvent<IWidgetApiRequest>) => {
+					event.preventDefault();
+					api.transport.reply(event.detail, {});
+					reportCallError(event.detail.data);
+				}
+			);
 
 			api.on(
 				'action:io.element.device_mute',
 				(event: CustomEvent<IWidgetApiRequest>) => {
 					event.preventDefault();
+					// The call reports every change; the minimized dock shows it.
+					const reported = deviceStateOf(event.detail.data);
+					if (reported && apiRef.current === api)
+						setDeviceState(reported);
 					api.transport.reply(event.detail, event.detail.data);
+				}
+			);
+			// #2793: whether anyone shows a picture; the phone's floating
+			// panel stays a compact strip without one.
+			api.on(
+				`action:${ORISO_WIDGET_ACTIONS.mediaState}`,
+				(event: CustomEvent<IWidgetApiRequest>) => {
+					event.preventDefault();
+					const reported = mediaStateOf(event.detail.data);
+					if (!reported) {
+						api.transport.reply(event.detail, {
+							error: { message: 'video must be a boolean' }
+						});
+						return;
+					}
+					if (apiRef.current === api) setMediaState(reported);
+					api.transport.reply(event.detail, {});
 				}
 			);
 			api.on(
@@ -365,7 +1012,7 @@ export const useElementCallWidget = (
 				(event: CustomEvent<IWidgetApiRequest>) => {
 					event.preventDefault();
 					const value = event.detail.data.value === true;
-					onAlwaysOnScreenChange?.(value);
+					onAlwaysOnScreenChangeRef.current?.(value);
 					api.transport.reply(event.detail, { success: true });
 				}
 			);
@@ -382,14 +1029,189 @@ export const useElementCallWidget = (
 			]) {
 				api.on(`action:${action}`, acknowledgeLifecycleAction);
 			}
+
+			// Call design S2: minimise and full screen from the call's header.
+			api.on(
+				`action:${ORISO_WIDGET_ACTIONS.window}`,
+				(event: CustomEvent<IWidgetApiRequest>) => {
+					event.preventDefault();
+					const command = (event.detail.data as { command?: unknown })
+						?.command;
+					const handler = onWindowCommandRef.current;
+					if (!isWindowCommand(command) || !handler) {
+						api.transport.reply(event.detail, {
+							error: { message: 'Unknown window command' }
+						});
+						return;
+					}
+					handler(command);
+					api.transport.reply(event.detail, {});
+				}
+			);
+
+			// Where the call wants the host's share button (#211 review).
+			api.on(
+				`action:${ORISO_WIDGET_ACTIONS.hostSharePlace}`,
+				(event: CustomEvent<IWidgetApiRequest>) => {
+					event.preventDefault();
+					// SAFETY: `place` stays unknown; isHostSharePlace checks it below.
+					const place = (event.detail.data as { place?: unknown })
+						?.place;
+					if (!isHostSharePlace(place)) {
+						api.transport.reply(event.detail, {
+							error: { message: 'Unknown share button place' }
+						});
+						return;
+					}
+					onHostSharePlaceRef.current?.(place);
+					api.transport.reply(event.detail, {});
+				}
+			);
+
+			// Call design S8: the call's link, made or reused by the host. The
+			// person who opens it knocks and is let in as before.
+			api.on(
+				`action:${ORISO_WIDGET_ACTIONS.inviteLink}`,
+				(event: CustomEvent<IWidgetApiRequest>) => {
+					event.preventDefault();
+					const handler = onInviteLinkRef.current;
+					const fail = (error: string) =>
+						api.transport.reply(event.detail, { error });
+					if (!handler) {
+						fail('This call has no link to share');
+						return;
+					}
+					handler().then(
+						(url) =>
+							url
+								? api.transport.reply(event.detail, { url })
+								: fail('The link could not be created'),
+						() => fail('The link could not be created')
+					);
+				}
+			);
+
+			// "Anklopfen" belongs to the host's call link (ElementCall#109):
+			// change it there, answer either way, then tell the call the truth.
+			api.on(
+				`action:${ORISO_WIDGET_ACTIONS.setKnock}`,
+				(event: CustomEvent<IWidgetApiRequest>) => {
+					event.preventDefault();
+					const knock = (event.detail.data as { knock?: unknown })
+						?.knock;
+					const handler = onSetKnockRef.current;
+					const fail = (message: string) =>
+						api.transport.reply(event.detail, {
+							error: { message }
+						});
+					if (typeof knock !== 'boolean') {
+						fail('knock must be a boolean');
+						return;
+					}
+					if (!handler || knockStateRef.current?.knock == null) {
+						fail('This call has no link to switch');
+						return;
+					}
+					handler(knock).then(
+						(stored) => {
+							api.transport.reply(event.detail, {});
+							sendKnockState(api, {
+								waiting: knockStateRef.current?.waiting ?? 0,
+								knock: stored
+							});
+						},
+						() => {
+							fail('Anklopfen was not changed');
+							const current = knockStateRef.current;
+							if (current) sendKnockState(api, current);
+						}
+					);
+				}
+			);
 		},
-		[client, onAlwaysOnScreenChange, onClose, roomId, url]
+		[client, closeChannel, roomId, url]
 	);
+
+	// The call keeps the last state it got, so send only on a change — and
+	// again to every newly ready widget.
+	const knockWaiting = knockState?.waiting;
+	const knockSetting = knockState?.knock;
+	useEffect(() => {
+		const api = apiRef.current;
+		if (!ready || !api || knockWaiting === undefined) return;
+		sendKnockState(api, {
+			waiting: knockWaiting,
+			knock: knockSetting ?? null
+		});
+	}, [ready, knockWaiting, knockSetting]);
+
+	const windowFullscreen = windowState?.fullscreen;
+	useEffect(() => {
+		const api = apiRef.current;
+		if (!ready || !api || windowFullscreen === undefined) return;
+		sendWindowState(api, { fullscreen: windowFullscreen });
+	}, [ready, windowFullscreen]);
+
+	// The URL keeps the entry appearance for this room. The ready channel
+	// carries the latest selection, including edits made during negotiation.
+	const { name: liveTheme, fontScale: liveFontScale } =
+		callAppearance(appearance);
+	useEffect(() => {
+		const api = apiRef.current;
+		if (!ready || !api || readyApiRef.current !== api) return;
+		void api
+			.updateTheme({
+				name: liveTheme,
+				...(liveFontScale === undefined
+					? {}
+					: { fontScale: liveFontScale })
+			})
+			.catch(() => {
+				/* the widget may close during capability negotiation */
+			});
+	}, [ready, liveTheme, liveFontScale]);
+
+	// Not part of the address: the call switches its link entries live.
+	useEffect(() => {
+		const api = apiRef.current;
+		if (!ready || !api || !offersInvite) return;
+		sendInviteAvailable(api, inviteAvailable);
+	}, [ready, offersInvite, inviteAvailable]);
+
+	useEffect(() => {
+		const api = apiRef.current;
+		if (!ready || !api || hostShareShown === null) return;
+		sendHostShare(api, hostShareShown);
+	}, [ready, hostShareShown]);
+
+	// By value: the same people in a new array are not a change.
+	const counsellorsKey = counsellors ? JSON.stringify(counsellors) : null;
+	useEffect(() => {
+		const api = apiRef.current;
+		if (!ready || !api || counsellorsKey === null) return;
+		sendCounsellors(api, JSON.parse(counsellorsKey) as string[]);
+	}, [ready, counsellorsKey]);
 
 	const hangup = useCallback(async (): Promise<void> => {
 		if (!apiRef.current) return;
 		await apiRef.current.transport.send('im.vector.hangup', {});
 	}, []);
+
+	const setDevices = useCallback(
+		async (
+			change: Partial<CallDeviceState>
+		): Promise<CallDeviceState | null> => {
+			const api = apiRef.current;
+			if (!api) return null;
+			const reply = await api.transport.send('io.element.device_mute', {
+				...change
+			});
+			const reported = deviceStateOf(reply);
+			if (reported && apiRef.current === api) setDeviceState(reported);
+			return reported;
+		},
+		[]
+	);
 
 	// Push room and to-device traffic into the widget. The widget API only
 	// *answers* requests; anything the widget needs to observe has to be fed.
@@ -548,5 +1370,14 @@ export const useElementCallWidget = (
 		[]
 	);
 
-	return { url, ready, attachIframe, hangup, error };
+	return {
+		url,
+		ready,
+		attachIframe,
+		hangup,
+		error,
+		devices,
+		media,
+		setDevices
+	};
 };

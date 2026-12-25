@@ -1,4 +1,4 @@
-// @vitest-environment jsdom
+// @vitest-environment oriso-jsdom
 import { beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 import {
 	APP_STORAGE_PREFIX,
@@ -9,6 +9,14 @@ import {
 	purgeLegacyDraftStorage,
 	RETAINED_STORAGE_PREFIXES
 } from './clientStorageHygiene';
+
+const { sealLegacy } = vi.hoisted(() => ({
+	sealLegacy: vi.fn(async () => undefined)
+}));
+vi.mock('./pendingRecoveryKeyStore', async (importOriginal) => ({
+	...(await importOriginal<typeof import('./pendingRecoveryKeyStore')>()),
+	sealLegacyParkedRecoveryKeys: sealLegacy
+}));
 
 const installStorageMock = (property: 'localStorage' | 'sessionStorage') => {
 	const backing = new Map<string, string>();
@@ -117,6 +125,14 @@ describe('clientStorageHygiene (#1071)', () => {
 			).toBe('123');
 		});
 
+		it('seals plaintext recovery keys that older builds left behind', () => {
+			sealLegacy.mockClear();
+
+			purgeAppWebStorage();
+
+			expect(sealLegacy).toHaveBeenCalledTimes(1);
+		});
+
 		it('drops a parked key the login password protects', () => {
 			localStorage.setItem(
 				'oriso.pendingRecoveryKey.@ned:oriso',
@@ -140,7 +156,8 @@ describe('clientStorageHygiene (#1071)', () => {
 				'oriso.pendingRecoveryKey.',
 				'oriso.recoverySetupInFlight.',
 				'oriso.lastOpenSession.',
-				'oriso.feedbackMailHint.'
+				'oriso.feedbackMailHint.',
+				'oriso.sideChatIntro.'
 			]);
 		});
 

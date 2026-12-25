@@ -13,12 +13,11 @@ const consultantDefaults = {
 	isAsker: false,
 	isConsultant: true,
 	isSupervisionEnabled: true,
-	isSupervisor: false,
-	isMobile: false
+	isSupervisor: false
 };
 
 describe('getSupervisorAddState', () => {
-	it('is interactive for a desktop consultant with supervision enabled', () => {
+	it('is interactive for a consultant with supervision enabled, on desktop and phone alike', () => {
 		expect(getSupervisorAddState(consultantDefaults)).toEqual({
 			mode: 'interactive',
 			labelKey: 'sessionHeader.supervisor.modal.title'
@@ -35,15 +34,6 @@ describe('getSupervisorAddState', () => {
 		).toEqual({
 			mode: 'disabled',
 			labelKey: 'sessionHeader.supervisor.add.disabledAsker'
-		});
-	});
-
-	it('is disabled with the mobile label for a consultant below the L breakpoint', () => {
-		expect(
-			getSupervisorAddState({ ...consultantDefaults, isMobile: true })
-		).toEqual({
-			mode: 'disabled',
-			labelKey: 'sessionHeader.supervisor.add.disabledMobile'
 		});
 	});
 
@@ -80,16 +70,46 @@ describe('getSupervisorAddState', () => {
 		});
 	});
 
-	it('prefers the mobile reason over generic unavailability only when supervision could otherwise act', () => {
-		expect(
-			getSupervisorAddState({
-				...consultantDefaults,
-				isMobile: true,
-				isSupervisionEnabled: false
-			})
-		).toEqual({
-			mode: 'disabled',
-			labelKey: 'sessionHeader.supervisor.add.disabledUnavailable'
+	describe('while the agency answer is still loading (no grey flash)', () => {
+		it('is pending, not disabled, for a consultant', () => {
+			expect(
+				getSupervisorAddState({
+					...consultantDefaults,
+					isSupervisionEnabled: false,
+					isSettled: false
+				})
+			).toEqual({
+				mode: 'pending',
+				labelKey: 'sessionHeader.supervisor.modal.title'
+			});
+		});
+
+		it('stays disabled for a supervisor and for an asker', () => {
+			expect(
+				getSupervisorAddState({
+					...consultantDefaults,
+					isSupervisor: true,
+					isSettled: false
+				}).mode
+			).toBe('disabled');
+			expect(
+				getSupervisorAddState({
+					...consultantDefaults,
+					isAsker: true,
+					isConsultant: false,
+					isSettled: false
+				}).mode
+			).toBe('disabled');
+		});
+
+		it('is the settled answer once the agency has answered', () => {
+			expect(
+				getSupervisorAddState({
+					...consultantDefaults,
+					isSupervisionEnabled: false,
+					isSettled: true
+				}).labelKey
+			).toBe('sessionHeader.supervisor.add.disabledUnavailable');
 		});
 	});
 });

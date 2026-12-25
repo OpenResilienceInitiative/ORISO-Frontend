@@ -1,4 +1,4 @@
-// @vitest-environment jsdom
+// @vitest-environment oriso-jsdom
 import * as React from 'react';
 import { createRef } from 'react';
 import { cleanup, render, waitFor } from '@testing-library/react';
@@ -35,6 +35,11 @@ vi.mock('react-i18next', () => ({
 	})
 }));
 
+vi.mock('./inputField/ComposerFormatMenus', () => ({
+	ComposerSelectionFormatMenu: () => null,
+	SlashFormatList: () => null
+}));
+
 vi.mock('@tiptap/react', () => ({
 	EditorContent: () => null,
 	useEditor: (options: any) => {
@@ -69,6 +74,7 @@ describe('TipTapComposer destroyed editor lifecycle', () => {
 		await waitFor(() => expect(ref.current).toBeTruthy());
 		mocks.editor.isDestroyed = true;
 		expect(() => ref.current!.clear()).not.toThrow();
+		expect(ref.current!.getHTML()).toBeUndefined();
 		expect(() => ref.current!.isActionActive('bold')).not.toThrow();
 		expect(ref.current!.isActionActive('bold')).toBe(false);
 		expect(() =>

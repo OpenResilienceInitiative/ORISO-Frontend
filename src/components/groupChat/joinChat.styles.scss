@@ -82,16 +82,20 @@
 		min-height: $grid-base-six;
 	}
 
+	// One after the other, never both: the outgoing rule fades out in 0.2s,
+	// the incoming one waits those 0.2s and then fades in. Fading both at once
+	// drew the two rules over each other, half visible (Frank, 04.12.2026).
 	&__rule {
 		grid-area: 1 / 1;
 		margin: 0;
 		opacity: 0;
 		pointer-events: none;
-		transition: opacity 0.4s ease;
+		transition: opacity 0.2s ease;
 
 		&--active {
 			opacity: 1;
 			pointer-events: auto;
+			transition: opacity 0.2s ease 0.2s;
 		}
 	}
 
@@ -125,25 +129,20 @@
 		}
 	}
 
-	// Footer row (#1499): calendar | main button | motion switch when the box is
-	// wide enough for all three at full size, main button first and the two
-	// secondary controls under it otherwise (phone, or a narrow column next to
-	// the chat info). 50rem = two side columns that fit the longest calendar
-	// label (~16 rem) plus the main button.
+	// Keep the gate centred when the calendar fits beside it.
 	&__actions {
 		display: grid;
 		grid-template-columns: minmax(0, 1fr);
 		grid-template-areas:
 			'main'
-			'start'
-			'end';
+			'start';
 		gap: $grid-base-two;
 		align-items: center;
 		justify-items: center;
 
 		@container joinChatFooter (min-width: 50rem) {
 			grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-			grid-template-areas: 'start main end';
+			grid-template-areas: 'start main .';
 		}
 	}
 
@@ -161,14 +160,6 @@
 
 		@include breakpoint($fromLarge) {
 			width: min(100%, 22rem);
-		}
-	}
-
-	&__actionsEnd {
-		grid-area: end;
-
-		@container joinChatFooter (min-width: 50rem) {
-			justify-self: end;
 		}
 	}
 }

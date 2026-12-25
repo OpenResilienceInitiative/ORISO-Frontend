@@ -1,4 +1,4 @@
-// @vitest-environment jsdom
+// @vitest-environment oriso-jsdom
 import * as React from 'react';
 import { renderHook, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vite-plus/test';
@@ -64,6 +64,47 @@ const iconHrefs = () =>
 	Array.from(
 		document.querySelectorAll<HTMLLinkElement>("link[rel~='icon']")
 	).map((link) => link.getAttribute('href'));
+
+describe('guest call entry', () => {
+	const session = '/sessions/user/view/session/9';
+	it.each([
+		{ pathname: session, scheme: 'dark' as const },
+		{ pathname: '/login', scheme: undefined }
+	])(
+		'releases the system canvas on $pathname with scheme $scheme',
+		(next) => {
+			const root = document.documentElement;
+			root.dataset.orisoCallEntry = '';
+			mocks.apiGetTenantTheming.mockResolvedValue(tenantResponse(''));
+			try {
+				const { rerender } = renderHook(
+					({
+						pathname,
+						scheme
+					}: {
+						pathname: string;
+						scheme?: 'dark';
+					}) =>
+						useTenantTheming({
+							scheme,
+							location: { pathname, search: '' }
+						}),
+					{
+						wrapper,
+						initialProps: { pathname: session, scheme: undefined }
+					}
+				);
+				expect(root.dataset.orisoCallEntry).toBe('');
+				rerender(next);
+				expect(root.dataset.orisoPersonalScheme).toBe(next.scheme);
+				expect(root.dataset.orisoCallEntry).toBeUndefined();
+			} finally {
+				delete root.dataset.orisoCallEntry;
+				delete root.dataset.orisoPersonalScheme;
+			}
+		}
+	);
+});
 
 describe('useTenantTheming – branding favicon', () => {
 	beforeEach(() => {
@@ -177,6 +218,94 @@ describe('useTenantTheming – Theme Builder preview seeds', () => {
 		await waitFor(() => expect(appliedPrimary()).not.toBe(''));
 	});
 
+	it('lets the locale bootstrap fetch the tenant without writing over the app palette', async () => {
+		document.documentElement.style.setProperty('--m3-primary', '#abcdef');
+		document.documentElement.dataset.orisoPersonalScheme = 'dark';
+		mocks.apiGetTenantTheming.mockResolvedValue(tenantResponse(''));
+		renderHook(() => useTenantTheming({ ownsPalette: false }), { wrapper });
+		await waitFor(() =>
+			expect(mocks.apiGetTenantTheming).toHaveBeenCalled()
+		);
+		expect(appliedPrimary()).toBe('#abcdef');
+		expect(document.documentElement.dataset.orisoPersonalScheme).toBe(
+			'dark'
+		);
+		delete document.documentElement.dataset.orisoPersonalScheme;
+	});
+
+	it('applies the selected level and restores the isolated preview at the next route', () => {
+		location.subdomain = '';
+		mocks.apiGetTenantTheming.mockResolvedValue({
+			id: 7,
+			name: 'Beratung'
+		});
+		const { rerender } = renderHook(
+			({
+				pathname,
+				search,
+				scheme
+			}: {
+				pathname: string;
+				search: string;
+				scheme?: 'light' | 'dark';
+			}) =>
+				useTenantTheming({
+					location: { pathname, search },
+					scheme,
+					contrast: 'high'
+				}),
+			{
+				wrapper,
+				initialProps: {
+					pathname: '/sessions/user/view',
+					search: '',
+					scheme: 'dark'
+				}
+			}
+		);
+		expect(document.documentElement.dataset.orisoContrastLevel).toBe(
+			'high'
+		);
+		rerender({
+			pathname: '/theme-demo',
+			search: '?themePreviewPrimary=0061ff',
+			scheme: 'dark'
+		});
+		expect(
+			document.documentElement.dataset.orisoContrastLevel
+		).toBeUndefined();
+		expect(appliedPrimary()).not.toBe('');
+		rerender({ pathname: '/login', search: '', scheme: undefined });
+		expect(
+			document.documentElement.dataset.orisoContrastLevel
+		).toBeUndefined();
+		expect(appliedPrimary()).toBe('');
+	});
+
+	it('updates preview drafts in place and clears them on the next route', async () => {
+		location.subdomain = '';
+		mocks.apiGetTenantTheming.mockResolvedValue({
+			id: 7,
+			name: 'Beratung'
+		});
+		window.history.replaceState({}, '', '/login');
+		const { rerender } = renderHook(() => useTenantTheming(), { wrapper });
+		expect(appliedPrimary()).toBe('');
+
+		setSearch('?themePreviewPrimary=0061ff');
+		rerender();
+		const blue = appliedPrimary();
+		expect(blue).not.toBe('');
+
+		setSearch('?themePreviewPrimary=a5000a');
+		rerender();
+		expect(appliedPrimary()).not.toBe(blue);
+
+		window.history.replaceState({}, '', '/login');
+		rerender();
+		expect(appliedPrimary()).toBe('');
+	});
+
 	it('applies the URL seeds when the tenant has no stored theming', async () => {
 		mocks.apiGetTenantTheming.mockResolvedValue({
 			id: 7,
@@ -232,16 +361,126 @@ describe('useTenantTheming – Theme Builder preview seeds', () => {
 		);
 		expect(appliedPrimary()).toBe('');
 	});
+});
 
-	it('still applies preview seeds on /theme-demo', async () => {
-		mocks.apiGetTenantTheming.mockResolvedValue({
-			id: 7,
-			name: 'Beratung'
-		});
-		setSearch('?themePreviewPrimary=0061ff');
+/**
+ * #1788: a changed or failed link-selected centre must not leave the previous
+ * centre's title, favicon, theme-color and palette behind.
+ */
+describe('useTenantTheming – restore default look (#1788)', () => {
+	const primary = () =>
+		document.documentElement.style.getPropertyValue('--m3-primary');
+	const themeColor = () =>
+		document
+			.querySelector("meta[name='theme-color']")
+			?.getAttribute('content') ?? null;
 
-		renderHook(() => useTenantTheming(), { wrapper });
+	const setAid = (aid: string) =>
+		window.history.replaceState({}, '', `/login?aid=${aid}`);
 
-		await waitFor(() => expect(appliedPrimary()).not.toBe(''));
+	beforeEach(() => {
+		mocks.apiGetTenantTheming.mockReset();
+		document.documentElement.removeAttribute('style');
+		document.title = 'ORISO';
+		document.head.innerHTML = `
+			<title>ORISO</title>
+			<meta name="theme-color" content="#000000" />
+			<link rel="icon" type="image/png" sizes="32x32" href="/favicon.ico" />
+		`;
+		location.subdomain = 'beratung';
+		setAid('1');
+	});
+
+	const renderWithAid = () => {
+		let rerender: () => void = () => undefined;
+		const result = renderHook(() => useTenantTheming(), { wrapper });
+		rerender = () => result.rerender();
+		return { ...result, rerender };
+	};
+
+	it('restores the default look when the next lookup fails', async () => {
+		mocks.apiGetTenantTheming.mockResolvedValueOnce(
+			tenantResponse(STORED_ICO)
+		);
+		const { rerender } = renderWithAid();
+		await waitFor(() => expect(document.title).toBe('Beratung'));
+		expect(primary()).not.toBe('');
+
+		mocks.apiGetTenantTheming.mockRejectedValueOnce(new Error('nope'));
+		setAid('2');
+		rerender();
+
+		await waitFor(() => expect(document.title).toBe('ORISO'));
+		expect(themeColor()).toBe('#000000');
+		expect(iconHrefs()).toEqual(['/favicon.ico']);
+		const icon = document.querySelector("link[rel~='icon']");
+		expect(icon?.getAttribute('sizes')).toBe('32x32');
+		expect(icon?.getAttribute('type')).toBe('image/png');
+		expect(primary()).toBe('');
+	});
+
+	it('restores the default look as soon as the aid changes', async () => {
+		mocks.apiGetTenantTheming.mockResolvedValueOnce(
+			tenantResponse(STORED_ICO)
+		);
+		const { rerender } = renderWithAid();
+		await waitFor(() => expect(document.title).toBe('Beratung'));
+
+		let release: (value: unknown) => void = () => undefined;
+		mocks.apiGetTenantTheming.mockReturnValueOnce(
+			new Promise((resolve) => {
+				release = resolve;
+			})
+		);
+		setAid('2');
+		rerender();
+
+		await waitFor(() => expect(document.title).toBe('ORISO'));
+		expect(primary()).toBe('');
+		release({ id: 8, name: 'Zweite Stelle' });
+		await waitFor(() => expect(document.title).toBe('Zweite Stelle'));
+	});
+
+	it('keeps the Theme Builder preview palette when the aid changes and the lookup fails', async () => {
+		window.history.replaceState(
+			{},
+			'',
+			'/theme-demo?themePreviewPrimary=0061ff&aid=1'
+		);
+		mocks.apiGetTenantTheming.mockResolvedValueOnce(
+			tenantResponse(STORED_ICO)
+		);
+		const { rerender } = renderWithAid();
+		await waitFor(() => expect(primary()).not.toBe(''));
+		const preview = primary();
+
+		mocks.apiGetTenantTheming.mockRejectedValueOnce(new Error('nope'));
+		window.history.replaceState(
+			{},
+			'',
+			'/theme-demo?themePreviewPrimary=0061ff&aid=2'
+		);
+		rerender();
+
+		await waitFor(() =>
+			expect(mocks.apiGetTenantTheming).toHaveBeenCalledTimes(2)
+		);
+		await waitFor(() => expect(document.title).toBe('ORISO'));
+		expect(primary()).toBe(preview);
+	});
+
+	it('leaves the single-centre link untouched', async () => {
+		mocks.apiGetTenantTheming.mockResolvedValue(tenantResponse(STORED_ICO));
+		const { rerender } = renderWithAid();
+		await waitFor(() => expect(document.title).toBe('Beratung'));
+
+		rerender();
+
+		await waitFor(() =>
+			expect(mocks.apiGetTenantTheming).toHaveBeenCalled()
+		);
+		expect(document.title).toBe('Beratung');
+		expect(themeColor()).toBe('#123456');
+		expect(primary()).not.toBe('');
 	});
 });

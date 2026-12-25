@@ -69,6 +69,16 @@ export const formatShortcut = (
 								? n.key.toUpperCase()
 								: n.key;
 
+	if (
+		symbolic &&
+		platform === 'mac' &&
+		n.ctrl &&
+		n.alt &&
+		!n.meta &&
+		!n.shift
+	) {
+		return `⌃⌥${keyLabel}`;
+	}
 	parts.push(keyLabel);
 	return parts.join('+');
 };

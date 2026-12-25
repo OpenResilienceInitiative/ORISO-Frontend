@@ -1,4 +1,4 @@
-// @vitest-environment jsdom
+// @vitest-environment oriso-jsdom
 import * as React from 'react';
 import {
 	cleanup,
@@ -224,12 +224,15 @@ describe('AccountData with its real completion footer', () => {
 				screen.getByRole('region', { name: 'Datenschutz' })
 			).queryByRole('heading')
 		).toBeNull();
-		expect(primary.disabled).toBe(true);
+		expect(primary.getAttribute('aria-disabled')).toBe('true');
 		expect((checkbox as HTMLInputElement).checked).toBe(false);
 		fireEvent.click(primary);
+		expect(document.activeElement).toBe(checkbox);
 		expect(onRegister).not.toHaveBeenCalled();
 		fireEvent.click(checkbox);
-		await waitFor(() => expect(primary.disabled).toBe(false));
+		await waitFor(() =>
+			expect(primary.getAttribute('aria-disabled')).toBeNull()
+		);
 		fireEvent.click(primary);
 		expect(onRegister).toHaveBeenCalledTimes(1);
 	});

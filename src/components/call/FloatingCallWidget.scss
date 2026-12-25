@@ -2,7 +2,8 @@
 .call-modal-backdrop {
 	position: fixed;
 	inset: 0;
-	background: rgba(0, 0, 0, 0.45);
+	background: var(--oriso-scrim);
+	backdrop-filter: blur(var(--oriso-scrim-blur));
 	z-index: 9999;
 }
 
@@ -39,6 +40,7 @@
 		left: 0 !important;
 		width: 100vw;
 		height: 100vh;
+		height: 100dvh;
 		border-radius: 0;
 
 		.call-header {
@@ -47,6 +49,7 @@
 
 		.call-video-area {
 			min-height: calc(100vh - 180px);
+			min-height: calc(100dvh - 180px);
 		}
 	}
 

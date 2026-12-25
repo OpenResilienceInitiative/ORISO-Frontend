@@ -38,8 +38,14 @@ const conditionHolds = (
 ): boolean =>
 	(ctx.flags?.[condition.flag] !== false) === (condition.equals ?? true);
 
-const whenHolds = (when: TourWhen | undefined, ctx: TourResolveContext) =>
-	when === undefined || [when].flat().every((c) => conditionHolds(c, ctx));
+const allHold = (conditions: TourCondition[], ctx: TourResolveContext) =>
+	conditions.every((c) => conditionHolds(c, ctx));
+
+const whenHolds = (when: TourWhen | undefined, ctx: TourResolveContext) => {
+	if (when === undefined) return true;
+	if ('anyOf' in when) return when.anyOf.some((all) => allHold(all, ctx));
+	return allHold([when].flat(), ctx);
+};
 
 /** Tour-level condition only; steps are not looked at. */
 export const isTourAvailable = (
@@ -61,9 +67,23 @@ export const resolveTourSteps = (
 	if (!isTourAvailable(tour, ctx)) {
 		return [];
 	}
-	return tour.steps
-		.filter((step) => whenHolds(step.when, ctx))
-		.map(({ when: _when, ...step }) => step);
+	const available = tour.steps.filter((step) => whenHolds(step.when, ctx));
+	const availableIds = new Set(available.map(({ id }) => id));
+	return available.map(({ when: _when, ...step }) => {
+		if (!step.skipTo || availableIds.has(step.skipTo)) return step;
+		// If a feature-filtered destination is missing, continue at the
+		// first surviving step after that destination.
+		const destination = tour.steps.findIndex(
+			({ id }) => id === step.skipTo
+		);
+		const fallback =
+			destination < 0
+				? undefined
+				: tour.steps
+						.slice(destination + 1)
+						.find(({ id }) => availableIds.has(id))?.id;
+		return { ...step, skipTo: fallback };
+	});
 };
 
 export const mapStepsToJoyride = (steps: TourStep[]): Step[] =>
@@ -73,14 +93,24 @@ export const mapStepsToJoyride = (steps: TourStep[]): Step[] =>
 		placement: step.placement ?? (step.target ? 'bottom' : 'center'),
 		title: step.titleKey,
 		content: step.contentKey,
-		// An action step requires keyboard access to the highlighted app UI.
-		...(step.advanceOn && { disableFocusTrap: true }),
+		// An action step requires keyboard access to the highlighted app UI; a
+		// step with a perspective preview opens a dialog outside the tooltip
+		// that keeps its own focus scope (and the step's X reachable).
+		...((step.advanceOn || step.interactive || step.perspective) && {
+			disableFocusTrap: true
+		}),
 		// Read by the tooltip: no Next on a self-advancing step, no Back after
 		// an action that cannot be undone.
-		...((step.advanceOn || step.hideBack) && {
+		...((step.advanceOn ||
+			step.hideBack ||
+			step.perspective ||
+			step.skipTo) && {
 			data: {
 				...(step.advanceOn && { advanceOn: step.advanceOn }),
-				...(step.hideBack && { hideBack: true })
+				...(step.hideBack && { hideBack: true }),
+				...(step.skipTo && { skipTo: step.skipTo }),
+				// The optional "how the other side sees it" button.
+				...(step.perspective && { perspective: step.perspective })
 			}
 		})
 	}));
@@ -112,8 +142,18 @@ export const effectivePlacement = (
 	} else {
 		coverage = Math.min(widthCoverage, heightCoverage);
 	}
-	return coverage >= 0.85 ? 'center' : placement;
+	// A tall target leaves no room above or below it, so a top/bottom/auto
+	// tooltip lands off-screen (seen on Dev with the profile and settings
+	// cards, FE#2340): show it centred over the target instead.
+	const tall =
+		placement !== 'left' &&
+		placement !== 'right' &&
+		heightCoverage >= TALL_TARGET_HEIGHT_SHARE;
+	return coverage >= 0.85 || tall ? 'center' : placement;
 };
+
+/** Share of the viewport height above which a target counts as tall. */
+export const TALL_TARGET_HEIGHT_SHARE = 0.6;
 
 export interface TourRunState {
 	status: TourStatus;
@@ -239,3 +279,20 @@ export const reduceTourCallback = (
 
 	return { state: next, events };
 };
+
+/**
+ * How long to wait for a step's target. An optional step on a page that is
+ * already there (no navigation for this step) gets a short wait: its target
+ * either rendered already or does not exist for this account or viewport, so
+ * several skipped steps in a row must not each cost the full timeout.
+ */
+export const OPTIONAL_SETTLED_TIMEOUT_MS = 600;
+
+export const targetWaitMs = (
+	step: Pick<TourStep, 'optional'>,
+	navigated: boolean,
+	baseMs: number
+): number =>
+	step.optional && !navigated
+		? Math.min(baseMs, OPTIONAL_SETTLED_TIMEOUT_MS)
+		: baseMs;

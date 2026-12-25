@@ -1,0 +1,36 @@
+/* ADR-023: an informative round mark. Same 32px circle as the action marks
+   (`.teamDiscussionBadge`), but it never reacts on its own: default cursor,
+   no hover change. Its row may react as a whole. */
+.infoMark {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	flex-shrink: 0;
+	box-sizing: border-box;
+	width: 32px;
+	height: 32px;
+	border-radius: 50%;
+	cursor: default;
+
+	svg {
+		width: 20px;
+		height: 20px;
+		fill: currentColor;
+		pointer-events: none;
+	}
+}
+
+.infoMark--neutral {
+	background: var(--m3-surface-container-lowest, #fff);
+	color: var(--m3-on-surface-variant, #4c555f);
+}
+
+.infoMark--supervision {
+	background: var(--m3-secondary-container, #e8e6f0);
+	color: var(--m3-on-secondary-container, #4f5864);
+}
+
+/* A list row's trailing slot resets its children to `height: auto`. */
+.sessionCard .sessionCard__trailing > .infoMark {
+	height: 32px;
+}

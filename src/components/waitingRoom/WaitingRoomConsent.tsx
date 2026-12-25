@@ -51,6 +51,13 @@ export const useWaitingRoomConsent = ({
 	const [missing, setMissing] = useState(false);
 	const inputRef = useRef<HTMLInputElement>(null);
 	const accepted = acceptedBinding !== null && acceptedBinding === binding;
+	const check = () => {
+		if (!accepted) {
+			setMissing(true);
+			inputRef.current?.focus();
+		}
+		return accepted;
+	};
 
 	return {
 		accepted,
@@ -71,13 +78,15 @@ export const useWaitingRoomConsent = ({
 		 * error state.
 		 */
 		guard: (onAgreed: () => void) => {
-			if (!accepted) {
-				setMissing(true);
-				inputRef.current?.focus();
-				return;
+			if (check()) {
+				onAgreed();
 			}
-			onAgreed();
 		},
+		/**
+		 * The same question without an action behind it, for a button that asks
+		 * before anything starts (the closing animation must not close on a "no").
+		 */
+		check,
 		label: (
 			<Typography
 				component="div"
@@ -85,7 +94,7 @@ export const useWaitingRoomConsent = ({
 					'fontSize': 14,
 					'lineHeight': '20px',
 					'fontWeight': 600,
-					'& a': { color: registrationMd3.primary }
+					'& a': { color: registrationMd3.primaryText }
 				}}
 			>
 				{renderConsentHtml(sanitizeConsentHtml(consentHtml))}
@@ -103,9 +112,12 @@ export interface WaitingRoomConsentPanelProps {
 	subtitle?: string;
 	/** Default: the waving hand of the live chat. */
 	icon?: React.ReactNode;
-	/** The round X: nobody is left with one choice (Frank, 2026-09-05). */
-	declineLabel: string;
-	onDecline: () => void;
+	/**
+	 * The round X: nobody is left with one choice (Frank, 2026-09-05).
+	 * Without `onDecline` there is none, e.g. in a dialog that has its own X.
+	 */
+	declineLabel?: string;
+	onDecline?: () => void;
 	/** Shown under the box when the button was pressed without consent. */
 	missingText: string;
 	/** Ties the checkbox to its error; unique per page. */
@@ -134,7 +146,7 @@ export const WaitingRoomConsentPanel = ({
 			heading,
 			icon,
 			subtitle,
-			trailingAction: (
+			trailingAction: onDecline && (
 				<ButtonBase
 					aria-label={declineLabel}
 					onClick={() => {

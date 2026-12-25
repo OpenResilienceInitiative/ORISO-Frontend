@@ -1,9 +1,14 @@
-// @vitest-environment jsdom
+// @vitest-environment oriso-jsdom
 
 import * as React from 'react';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 import { LegalLinkButton } from './LegalLinkButton';
+
+// The operator has maintained no note of their own here.
+vi.mock('../../api/apiGetPlatformLegalNote', () => ({
+	apiGetPlatformLegalNote: () => Promise.resolve({})
+}));
 
 const tenant = {
 	content: {} as Record<string, unknown>
@@ -37,17 +42,22 @@ afterEach(() => {
 });
 
 describe('LegalLinkButton', () => {
-	it('opens the note instead of a new tab', () => {
+	it('opens the note instead of a new tab', async () => {
+		// No carrier text is authored here. The note ships in the catalogue, so
+		// there is no empty-dialog case and no reason to bounce the visitor into
+		// a new tab.
 		const open = vi.spyOn(window, 'open').mockImplementation(() => null);
 
 		renderButton();
 		fireEvent.click(screen.getByRole('button', { name: 'Impressum' }));
 
 		expect(open).not.toHaveBeenCalled();
-		expect(screen.getByText('login.legal.platform.impressum')).toBeTruthy();
+		expect(
+			await screen.findByText('login.legal.platform.impressum')
+		).toBeTruthy();
 	});
 
-	it('shows the platform note, not the carrier text', () => {
+	it('shows the platform note, not the carrier text', async () => {
 		// A carrier text exists — and must still not be shown here, because on
 		// this surface the visitor has not chosen a Beratungsstelle.
 		tenant.content = { impressum: '<p>Angaben gemäß § 5 TMG</p>' };
@@ -55,11 +65,13 @@ describe('LegalLinkButton', () => {
 		renderButton();
 		fireEvent.click(screen.getByRole('button', { name: 'Impressum' }));
 
-		expect(screen.getByText('login.legal.platform.impressum')).toBeTruthy();
+		expect(
+			await screen.findByText('login.legal.platform.impressum')
+		).toBeTruthy();
 		expect(screen.queryByText(/Angaben gemäß/)).toBeNull();
 	});
 
-	it('picks the privacy note from the untranslated key', () => {
+	it('picks the privacy note from the untranslated key', async () => {
 		renderButton(
 			'Politique de confidentialité',
 			'login.legal.infoText.dataprotection'
@@ -69,35 +81,20 @@ describe('LegalLinkButton', () => {
 		);
 
 		expect(
-			screen.getByText('login.legal.platform.dataprotection')
+			await screen.findByText('login.legal.platform.dataprotection')
 		).toBeTruthy();
 	});
 
-	it('keeps the full binding document one click away', () => {
+	it('shows the note without an "open full text" link under it', async () => {
 		renderButton();
 		fireEvent.click(screen.getByRole('button', { name: 'Impressum' }));
 
-		const fullText = screen.getByText('login.legal.platform.fullText');
-		expect(fullText.getAttribute('href')).toBe(
-			'https://example.test/impressum'
-		);
-		expect(fullText.getAttribute('target')).toBe('_blank');
-		expect(fullText.getAttribute('rel')).toBe('noopener noreferrer');
+		const note = await screen.findByTestId('legal-platform');
+		expect(note.querySelector('a')).toBeNull();
+		expect(screen.queryByText('login.legal.platform.fullText')).toBeNull();
 	});
 
-	it('opens the note even when no carrier text is authored', () => {
-		// The note ships in the catalogue, so there is no empty-dialog case and
-		// no reason to bounce the visitor into a new tab.
-		const open = vi.spyOn(window, 'open').mockImplementation(() => null);
-
-		renderButton();
-		fireEvent.click(screen.getByRole('button', { name: 'Impressum' }));
-
-		expect(open).not.toHaveBeenCalled();
-		expect(screen.getByText('login.legal.platform.impressum')).toBeTruthy();
-	});
-
-	it('inline variant is a text hyperlink, not a chip or a new-tab anchor', () => {
+	it('inline variant is a text hyperlink, not a chip or a new-tab anchor', async () => {
 		const open = vi.spyOn(window, 'open').mockImplementation(() => null);
 
 		render(
@@ -123,7 +120,7 @@ describe('LegalLinkButton', () => {
 		fireEvent.click(button);
 		expect(open).not.toHaveBeenCalled();
 		expect(
-			screen.getByText('login.legal.platform.dataprotection')
+			await screen.findByText('login.legal.platform.dataprotection')
 		).toBeTruthy();
 	});
 

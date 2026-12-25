@@ -6,7 +6,6 @@ import {
 	getSetupSteps,
 	getStepIndex,
 	getStepMethod,
-	hasSetupStep,
 	isOtpValid,
 	normalizeOtp
 } from './twoFactorSetupFlow';
@@ -59,11 +58,5 @@ describe('twoFactorSetupFlow', () => {
 		expect(isOtpValid('123456')).toBe(true);
 		expect(isOtpValid('12345')).toBe(false);
 		expect(isOtpValid('12345a')).toBe(false);
-	});
-
-	it('guards unknown setup steps', () => {
-		expect(hasSetupStep('decision')).toBe(true);
-		expect(hasSetupStep('email-success')).toBe(true);
-		expect(hasSetupStep('email-verify')).toBe(false);
 	});
 });

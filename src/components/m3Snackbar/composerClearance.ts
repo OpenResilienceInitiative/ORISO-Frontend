@@ -1,3 +1,5 @@
+import { RefObject, useLayoutEffect } from 'react';
+
 /** A floating notice must leave every visible conversation's input usable. */
 export const COMPOSER_BOTTOM_CLEARANCE_PROPERTY =
 	'--oriso-composer-bottom-clearance';
@@ -48,4 +50,36 @@ export const updateComposerClearance = (
 export const removeComposerClearance = (dock: HTMLElement) => {
 	docks.delete(dock);
 	publishClearance();
+};
+
+/** Gap between a bar and a floating notice above it (M3 16 dp). */
+export const NOTICE_GAP = 16;
+
+/**
+ * A bar at the bottom of a screen ("Anfrage annehmen", the case-handover
+ * bar) keeps floating notices above itself, the way a docked composer does.
+ * `present` re-measures when a conditionally rendered bar appears.
+ */
+export const useBottomBarClearance = (
+	ref: RefObject<HTMLElement | null>,
+	present = true,
+	noticeGap = NOTICE_GAP
+) => {
+	useLayoutEffect(() => {
+		const bar = ref.current;
+		if (!present || !bar) return undefined;
+		const measure = () => updateComposerClearance(bar, noticeGap);
+		measure();
+		const observer =
+			typeof ResizeObserver === 'undefined'
+				? null
+				: new ResizeObserver(measure);
+		observer?.observe(bar);
+		window.addEventListener('resize', measure);
+		return () => {
+			observer?.disconnect();
+			window.removeEventListener('resize', measure);
+			removeComposerClearance(bar);
+		};
+	}, [ref, present, noticeGap]);
 };

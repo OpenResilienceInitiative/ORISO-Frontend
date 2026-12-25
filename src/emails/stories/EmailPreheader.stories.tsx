@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { Meta, StoryObj } from '@storybook/react';
+import { Meta, StoryObj } from '@storybook/react-vite';
 import { EmailInboxLine } from '../preview/EmailInboxLine';
 import { EMAIL_IDS, EMAIL_LOCALES, EMAIL_LOCALE_LABELS } from '../index';
 
@@ -41,7 +41,7 @@ export const NewMessage: Story = {
 };
 
 export const Appointment: Story = {
-	name: 'Termin (with data)',
+	name: 'Appointment (with data)',
 	args: { id: 'termin' }
 };
 
@@ -54,9 +54,4 @@ export const EveryMail: Story = {
 			))}
 		</div>
 	)
-};
-
-export const AsTemplate: Story = {
-	name: 'Template (placeholders)',
-	args: { id: 'termin', filled: false }
 };

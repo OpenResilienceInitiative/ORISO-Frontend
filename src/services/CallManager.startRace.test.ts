@@ -6,17 +6,34 @@ import {
 	it,
 	vi
 } from 'vite-plus/test';
+import i18n from 'i18next';
 
 import { callManager } from './CallManager';
-import { setMatrixClientServiceRef } from './matrixClientRegistry';
+import {
+	getMatrixClientService,
+	setMatrixClientServiceRef
+} from './matrixClientRegistry';
 
 const SOURCE = '!conversation:oriso.example';
 const ROOM = '!call:oriso.example';
+const TIMELINE_POLL_MS = 250;
+
+/** The signed-in client, as right after a page load: crypto not up yet. */
+const warmingClient = () => {
+	const crypto = { ready: false };
+	const client = {
+		...getMatrixClientService()?.getClient(),
+		getCrypto: () => (crypto.ready ? {} : undefined),
+		isRoomEncrypted: () => true
+	};
+	setMatrixClientServiceRef({ getClient: () => client } as never);
+	return crypto;
+};
 
 describe('outgoing call startup ownership', () => {
 	const createRoom = vi.fn();
 	const sendEvent = vi.fn();
-	const invite = vi.fn();
+	const getStateEvent = vi.fn();
 	const leave = vi.fn();
 	const forget = vi.fn();
 	const sendMessage = vi.fn();
@@ -28,7 +45,7 @@ describe('outgoing call startup ownership', () => {
 			'REACT_APP_MATRIXRTC_MEMBERSHIP_READER_USER_ID',
 			'@reader:oriso.example'
 		);
-		invite.mockResolvedValue(undefined);
+		getStateEvent.mockResolvedValue({ membership: 'invite' });
 		sendEvent.mockResolvedValue({ event_id: '$invite' });
 		leave.mockResolvedValue(undefined);
 		forget.mockResolvedValue(undefined);
@@ -37,7 +54,10 @@ describe('outgoing call startup ownership', () => {
 			createRoom,
 			sendEvent,
 			sendMessage,
-			invite,
+			getCapabilities: vi
+				.fn()
+				.mockResolvedValue({ 'm.room_versions': { default: '12' } }),
+			getStateEvent,
 			leave,
 			forget,
 			getUserId: () => '@caller:oriso.example',
@@ -188,7 +208,7 @@ describe('outgoing call startup ownership', () => {
 		callManager.startCall(SOURCE, true, false);
 		callManager.endCall(false);
 		resolveRoom({ room_id: ROOM });
-		await vi.waitFor(() => expect(invite).toHaveBeenCalled());
+		await vi.waitFor(() => expect(getStateEvent).toHaveBeenCalled());
 		await Promise.resolve();
 		expect(callManager.getCurrentCall()).toBeNull();
 		expect(sendEvent).not.toHaveBeenCalled();
@@ -207,6 +227,107 @@ describe('outgoing call startup ownership', () => {
 		await vi.waitFor(() => expect(sendEvent).toHaveBeenCalled());
 		expect(createRoom).toHaveBeenCalledTimes(1);
 		expect(sendEvent).toHaveBeenCalledTimes(1);
+	});
+
+	it('answers true once the invitation is out', async () => {
+		createRoom.mockResolvedValue({ room_id: ROOM });
+		await expect(callManager.startCall(SOURCE, true, false)).resolves.toBe(
+			true
+		);
+		expect(sendEvent).toHaveBeenCalledWith(
+			SOURCE,
+			'org.oriso.call.invite',
+			expect.anything()
+		);
+	});
+
+	it('waits for a client that can write the call card, so the first press starts the call', async () => {
+		/*
+		 * Dev, 4 Dec 2026: pressed soon after the page loaded, "Start video
+		 * call" created a room, then left and forgot it — the client could not
+		 * write the call card yet — and only the second press worked.
+		 */
+		createRoom.mockResolvedValue({ room_id: ROOM });
+		const crypto = warmingClient();
+		vi.useFakeTimers();
+		try {
+			const started = callManager.startCall(SOURCE, true, false);
+			// Longer than the first fix's 7 s of retries; Dev took 20 s+.
+			await vi.advanceTimersByTimeAsync(12_000);
+			expect(createRoom).not.toHaveBeenCalled();
+
+			crypto.ready = true;
+			await vi.advanceTimersByTimeAsync(TIMELINE_POLL_MS);
+			await expect(started).resolves.toBe(true);
+			expect(createRoom).toHaveBeenCalledTimes(1);
+			expect(sendMessage).toHaveBeenCalledTimes(1);
+			expect(leave).not.toHaveBeenCalled();
+			expect(forget).not.toHaveBeenCalled();
+		} finally {
+			vi.useRealTimers();
+		}
+	});
+
+	it('gives up on a client that never gets ready with a translated message, and at once when cancelled', async () => {
+		warmingClient();
+		const notify = vi.fn();
+		const t = vi.spyOn(i18n, 't');
+		vi.useFakeTimers();
+		try {
+			const cancelled = callManager.startCall(SOURCE, true, false);
+			callManager.endCall(false);
+			await vi.advanceTimersByTimeAsync(TIMELINE_POLL_MS);
+			await expect(cancelled).resolves.toBe(false);
+
+			const capped = callManager.startCall(SOURCE, true, false, {
+				notify
+			});
+			await vi.advanceTimersByTimeAsync(45_000);
+			await expect(capped).resolves.toBe(false);
+			expect(notify).toHaveBeenCalledTimes(1);
+			// Not the error's English text (review of #2954).
+			expect(t).toHaveBeenCalledWith('calls.error.unknown');
+			expect(t).toHaveBeenCalledWith(
+				'calls.error.startFailed',
+				expect.anything()
+			);
+			expect(t).not.toHaveBeenCalledWith('calls.error.startFailed', {
+				message: 'Matrix client unavailable for call timeline'
+			});
+			expect(createRoom).not.toHaveBeenCalled();
+		} finally {
+			vi.useRealTimers();
+			t.mockRestore();
+		}
+	});
+
+	it('tells both presses that a cancelled start did not start, and says so once', async () => {
+		/*
+		 * Dev, 4 Dec 2026: the second press of "Start video call" was
+		 * swallowed while the first one ran, the first was then cancelled and
+		 * its new room left and forgotten, and nobody saw anything.
+		 */
+		const notify = vi.fn();
+		let finishCreate!: (response: { room_id: string }) => void;
+		createRoom.mockImplementation(
+			() =>
+				new Promise((resolve) => {
+					finishCreate = resolve;
+				})
+		);
+		const first = callManager.startCall(SOURCE, true, false, { notify });
+		const second = callManager.startCall(SOURCE, true, false, { notify });
+		await vi.waitFor(() => expect(finishCreate).toBeTypeOf('function'));
+
+		callManager.endCall(false);
+		finishCreate({ room_id: ROOM });
+
+		await expect(first).resolves.toBe(false);
+		await expect(second).resolves.toBe(false);
+		expect(createRoom).toHaveBeenCalledTimes(1);
+		await vi.waitFor(() => expect(forget).toHaveBeenCalledWith(ROOM));
+		expect(leave).toHaveBeenCalledWith(ROOM);
+		expect(notify).toHaveBeenCalledTimes(1);
 	});
 
 	it('does not replace a newer incoming call when an old room creation finishes', async () => {
@@ -228,7 +349,7 @@ describe('outgoing call startup ownership', () => {
 			true
 		);
 		resolveRoom({ room_id: ROOM });
-		await vi.waitFor(() => expect(invite).toHaveBeenCalled());
+		await vi.waitFor(() => expect(getStateEvent).toHaveBeenCalled());
 		await Promise.resolve();
 		expect(callManager.getCurrentCall()?.callId).toBe('new-call');
 		expect(sendEvent).not.toHaveBeenCalled();
@@ -314,16 +435,17 @@ describe('outgoing call startup ownership', () => {
 		/*
 		 * The other half of the cleanup, and the half the caller cannot do.
 		 *
-		 * Past `createRoom` three things can throw: the membership reader may
-		 * be unconfigured, its invite can reject, and `inviteSessionMembers`
-		 * throws if any invite failed. Each threw before the room id was
+		 * Reader membership verification and the fallback participant invites
+		 * can fail after creation. The failure occurs before the room id is
 		 * returned, so the caller's `elementCallRoomId` stayed undefined and
 		 * its own cleanup could not run — every retry left another JOINED room
 		 * carrying the plaintext call/source binding and a name that reads
 		 * "Group call for <session room>".
 		 */
 		createRoom.mockResolvedValue({ room_id: ROOM });
-		invite.mockRejectedValue(new Error('reader cannot be invited'));
+		getStateEvent.mockRejectedValue(
+			new Error('reader membership cannot be read')
+		);
 		vi.stubGlobal('alert', vi.fn());
 
 		callManager.startCall(SOURCE, true, true);
@@ -373,7 +495,10 @@ describe('outgoing call startup ownership', () => {
 			createRoom,
 			sendEvent,
 			sendMessage: vi.fn().mockResolvedValue({ event_id: '$root' }),
-			invite,
+			getCapabilities: vi
+				.fn()
+				.mockResolvedValue({ 'm.room_versions': { default: '12' } }),
+			getStateEvent,
 			leave: otherLeave,
 			forget: otherForget,
 			getUserId: () => '@someone-else:oriso.example',
@@ -487,7 +612,10 @@ describe('outgoing call startup ownership', () => {
 				createRoom,
 				sendEvent,
 				sendMessage: vi.fn().mockResolvedValue({ event_id: '$root' }),
-				invite,
+				getCapabilities: vi.fn().mockResolvedValue({
+					'm.room_versions': { default: '12' }
+				}),
+				getStateEvent,
 				leave: otherLeave,
 				forget: otherForget,
 				getUserId: () => '@someone-else:oriso.example',

@@ -2,10 +2,7 @@ import * as React from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { StageLayout } from './StageLayout';
 import { Stage } from '../stage/stage';
-import {
-	BuildIdentity,
-	AuthenticatedBuildIdentityBoundary
-} from '../app/BuildIdentity';
+import { AuthenticatedBuildIdentityBoundary } from '../app/BuildIdentity';
 import { GroupWaitingRoom } from '../groupChat/entryRoom/GroupWaitingRoom';
 import { RegistrationFooter } from '../registrationFooter/RegistrationFooter';
 import { LegalLinksProvider } from '../../globalState/provider/LegalLinksProvider';
@@ -77,9 +74,12 @@ export const Registration: Story = {
 	}
 };
 
-/** Real authenticated identity and stylesheet; no authenticated session is implied. */
 export const Authenticated: Story = {
-	render: () => <BuildIdentity variant="authenticated" />
+	render: () => (
+		<AuthenticatedBuildIdentityBoundary>
+			<p>Authenticated content</p>
+		</AuthenticatedBuildIdentityBoundary>
+	)
 };
 
 /** Actual nested waiting layout and controls; no authenticated session or API is implied. */

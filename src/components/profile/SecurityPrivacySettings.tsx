@@ -1,11 +1,12 @@
 import * as React from 'react';
-import { useContext, useId } from 'react';
+import { useContext, useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import LockOutlinedIcon from '@mui/icons-material/LockOutlined';
 import ShieldOutlinedIcon from '@mui/icons-material/ShieldOutlined';
-import KeyOutlinedIcon from '@mui/icons-material/KeyOutlined';
-import PersonOutlineIcon from '@mui/icons-material/PersonOutline';
+import { ReactComponent as RecoveryKeyIcon } from '../../resources/img/registration-md3/icons/gen-key.svg';
+import { ReactComponent as ProfileIcon } from '../../resources/img/icons/profil_outline.svg';
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
+import VerifiedUserOutlinedIcon from '@mui/icons-material/VerifiedUserOutlined';
 import {
 	AUTHORITIES,
 	hasUserAuthority,
@@ -17,9 +18,13 @@ import {
 	EncryptionSettingsPanel,
 	EncryptionSettingsPanelProps
 } from './EncryptionSettings';
-import { DisplayNameSettings } from './DisplayNameSettings';
+import { AskerDisplayNameSettings } from './AskerDisplayNameSettings';
 import { DeleteAccount } from './DeleteAccount';
 import { ProfileCard } from './ProfileCard';
+import {
+	isKeepableTemporaryAccount,
+	KeepAccountEntry
+} from '../temporaryAccount/KeepAccountEntry';
 import './securityPrivacySettings.styles';
 
 export interface SecurityPrivacySettingsProps {
@@ -34,32 +39,61 @@ export const SecurityPrivacySettings = ({
 	const { t } = useTranslation();
 	const { userData } = useContext(UserDataContext);
 	const id = useId();
-	const consultant = hasUserAuthority(
-		AUTHORITIES.CONSULTANT_DEFAULT,
-		userData
-	);
 	const asker = hasUserAuthority(AUTHORITIES.ASKER_DEFAULT, userData);
+	/* UserService#1662: a guest without an account may keep it; until then
+	   the display names stay hidden (the server refuses changes anyway). */
+	const temporary = Boolean(asker && userData.temporaryAccount);
+	const keepable = temporary && isKeepableTemporaryAccount(userData);
+	/* A temporary account that may not be kept has no card here at all
+	   (no password, no keep offer); without two-factor the group stays out
+	   instead of showing an empty heading. */
+	/* #2558: history sealed under the sign-in password: the recovery card
+	   only shows when something needs doing. It stays mounted (hidden) so
+	   the panel can keep checking and report that. */
+	const passwordSealed = userData.chatRecoveryMode === 'LOGIN_PASSWORD';
+	const [recoveryNeedsAttention, setRecoveryNeedsAttention] = useState(false);
+	const showRecovery = !passwordSealed || recoveryNeedsAttention;
+	const hasAccountCards =
+		!temporary || keepable || Boolean(userData.twoFactorAuth?.isEnabled);
 	return (
 		<div className="securityPrivacySettings">
-			<section aria-labelledby={`${id}-account`}>
-				<h2 id={`${id}-account`} className="headline headline--4">
-					{t('profile.securityPrivacy.account.title')}
-				</h2>
-				<p className="securityPrivacySettings__description">
-					{t('profile.securityPrivacy.account.description')}
-				</p>
-				<div className="profile__cards securityPrivacySettings__cards">
-					<ProfileCard icon={LockOutlinedIcon}>
-						<PasswordReset />
-					</ProfileCard>
-					{userData.twoFactorAuth?.isEnabled && (
-						<ProfileCard icon={ShieldOutlinedIcon}>
-							<TwoFactorAuth />
-						</ProfileCard>
-					)}
-				</div>
-			</section>
-			<section aria-labelledby={`${id}-recovery`}>
+			{hasAccountCards && (
+				<section aria-labelledby={`${id}-account`}>
+					<h2 id={`${id}-account`} className="headline headline--4">
+						{t('profile.securityPrivacy.account.title')}
+					</h2>
+					<p className="securityPrivacySettings__description">
+						{t('profile.securityPrivacy.account.description')}
+					</p>
+					<div className="profile__cards securityPrivacySettings__cards">
+						{keepable && (
+							<ProfileCard icon={VerifiedUserOutlinedIcon}>
+								<KeepAccountEntry />
+							</ProfileCard>
+						)}
+						{/* A temporary account has no password of its own to
+					    change (it was generated at entry); keeping the
+					    account sets one. */}
+						{!temporary && (
+							<ProfileCard icon={LockOutlinedIcon}>
+								<PasswordReset />
+							</ProfileCard>
+						)}
+						{userData.twoFactorAuth?.isEnabled && (
+							<ProfileCard icon={ShieldOutlinedIcon}>
+								<TwoFactorAuth />
+							</ProfileCard>
+						)}
+					</div>
+				</section>
+			)}
+			<section
+				aria-labelledby={`${id}-recovery`}
+				data-tour-target={
+					showRecovery ? 'settings-recovery' : undefined
+				}
+				hidden={!showRecovery}
+			>
 				<h2 id={`${id}-recovery`} className="headline headline--4">
 					{t('profile.securityPrivacy.recovery.title')}
 				</h2>
@@ -67,34 +101,39 @@ export const SecurityPrivacySettings = ({
 					{t('profile.securityPrivacy.recovery.description')}
 				</p>
 				<div className="profile__cards securityPrivacySettings__cards">
-					<ProfileCard icon={KeyOutlinedIcon}>
+					<ProfileCard icon={RecoveryKeyIcon}>
 						<EncryptionSettingsPanel
 							{...encryptionSettingsProps}
 							showHeading={false}
+							onNeedsAttentionChange={setRecoveryNeedsAttention}
 						/>
 					</ProfileCard>
 				</div>
 			</section>
-			<section aria-labelledby={`${id}-privacy`}>
-				<h2 id={`${id}-privacy`} className="headline headline--4">
-					{t('profile.securityPrivacy.privacy.title')}
-				</h2>
-				<p className="securityPrivacySettings__description">
-					{t('profile.securityPrivacy.privacy.description')}
-				</p>
-				<div className="profile__cards securityPrivacySettings__cards">
-					{consultant && (
-						<ProfileCard icon={PersonOutlineIcon}>
-							<DisplayNameSettings />
-						</ProfileCard>
-					)}
-					{asker && (
-						<ProfileCard icon={DeleteOutlineIcon}>
-							<DeleteAccount />
-						</ProfileCard>
-					)}
-				</div>
-			</section>
+			{/* #2734: a counsellor's display name lives in the public-profile card
+			    (Allgemeines), with the picture and the contact link. */}
+			{asker && (
+				<section aria-labelledby={`${id}-privacy`}>
+					<h2 id={`${id}-privacy`} className="headline headline--4">
+						{t('profile.securityPrivacy.privacy.title')}
+					</h2>
+					<p className="securityPrivacySettings__description">
+						{t('profile.securityPrivacy.privacy.description')}
+					</p>
+					<div className="profile__cards securityPrivacySettings__cards">
+						{asker && !temporary && (
+							<ProfileCard icon={ProfileIcon}>
+								<AskerDisplayNameSettings />
+							</ProfileCard>
+						)}
+						{asker && (
+							<ProfileCard icon={DeleteOutlineIcon}>
+								<DeleteAccount />
+							</ProfileCard>
+						)}
+					</div>
+				</section>
+			)}
 		</div>
 	);
 };

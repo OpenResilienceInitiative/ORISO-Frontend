@@ -1,5 +1,6 @@
 import * as React from 'react';
 import { useInsertionEffect } from 'react';
+import { REMOTE_DRAFT_INDEX_SCOPE } from '../../../services/draftStore';
 import {
 	ActiveSessionContext,
 	AUTHORITIES,
@@ -142,6 +143,10 @@ export const buildMockActiveSession = (
 		...overrides
 	}) as any;
 
+/**
+ * A self-help group / event chat (ADR-006 SELF_HELP): the one chat type with
+ * the recipient picker. Explicit `conversationType`, as UserService sends it.
+ */
 export const buildMockGroupSession = () =>
 	({
 		rid: null,
@@ -154,6 +159,7 @@ export const buildMockGroupSession = () =>
 			agencyId: 101,
 			assignedAgencies: [],
 			consultingType: 2,
+			conversationType: 'SELF_HELP',
 			duration: 60,
 			matrixRoomId: '!storybook-group:example.org',
 			hintMessage: '',
@@ -177,6 +183,23 @@ export const buildMockGroupSession = () =>
 		},
 		consultant: storybookConsultant
 	}) as any;
+
+/**
+ * The internal colleagues chat ("Nachricht an die Kolleg:innen", ADR-006
+ * INTERNAL_GROUP): a group chat without a recipient picker.
+ */
+export const buildMockInternalGroupSession = () => {
+	const session = buildMockGroupSession();
+	session.item = {
+		...session.item,
+		id: 9002,
+		conversationType: 'INTERNAL_GROUP',
+		matrixRoomId: '!storybook-internal:example.org',
+		moderators: [],
+		topic: 'Interna Team Springfield'
+	};
+	return session;
+};
 
 /**
  * Room membership for the group story — drives the real recipient split
@@ -203,13 +226,17 @@ export const storybookGroupRoomMembers = [
  * room membership when building the audience options.
  */
 export const buildMockMatrixClientService = (
-	members: Array<{ userId: string; name: string }>
+	members: Array<{ userId: string; name: string; membership?: string }>
 ) =>
 	({
 		getClient: () => ({
 			getRoom: () => ({
 				getMembers: () => members,
-				getJoinedMembers: () => members
+				// Without a membership a member counts as joined.
+				getJoinedMembers: () =>
+					members.filter(
+						(member) => (member.membership ?? 'join') === 'join'
+					)
 			})
 		})
 	}) as any;
@@ -238,9 +265,13 @@ const composerEmptyDraftScopes = new Set([
 	'scope:9001|thread:main'
 ]);
 
+const noAdditionalEmptyDraftScopes: readonly string[] = [];
+
 const ownsComposerSingleDraftRead = (
 	input: RequestInfo | URL,
-	init?: RequestInit
+	init: RequestInit | undefined,
+	emptyDraftIndex: boolean,
+	emptyDraftScopes: ReadonlySet<string>
 ) => {
 	const method =
 		init?.method ?? (input instanceof Request ? input.method : 'GET');
@@ -251,24 +282,42 @@ const ownsComposerSingleDraftRead = (
 	} catch {
 		return false;
 	}
+	const scopeKey = url.searchParams.get('scopeKey');
 	return (
 		url.origin === 'https://api.storybook.test' &&
 		url.pathname === '/service/users/drafts/single' &&
 		url.hash === '' &&
 		[...url.searchParams].length === 1 &&
-		composerEmptyDraftScopes.has(url.searchParams.get('scopeKey') ?? '')
+		scopeKey !== null &&
+		scopeKey !== '' &&
+		(composerEmptyDraftScopes.has(scopeKey) ||
+			(scopeKey === REMOTE_DRAFT_INDEX_SCOPE
+				? emptyDraftIndex
+				: emptyDraftScopes.has(scopeKey)))
 	);
 };
 
 /** Exact no-content read fixture; list reads and all writes keep their owners. */
-export const installComposerSingleDraftFixture = () => {
+export const installComposerSingleDraftFixture = ({
+	emptyDraftIndex = false,
+	emptyDraftScopes = noAdditionalEmptyDraftScopes
+}: {
+	emptyDraftIndex?: boolean;
+	emptyDraftScopes?: readonly string[];
+} = {}) => {
+	const ownedEmptyDraftScopes = new Set(emptyDraftScopes);
 	const delegate = globalThis.fetch;
 	let active = true;
 	const ownedFetch: typeof fetch = function (this: unknown, input, init) {
 		if (
 			active &&
 			globalThis.fetch === ownedFetch &&
-			ownsComposerSingleDraftRead(input, init)
+			ownsComposerSingleDraftRead(
+				input,
+				init,
+				emptyDraftIndex,
+				ownedEmptyDraftScopes
+			)
 		) {
 			return Promise.resolve(new Response(null, { status: 204 }));
 		}
@@ -330,6 +379,12 @@ const installComposerFetchMocks = () => {
 			return jsonResponse(storybookAgencyConsultants);
 		}
 
+		// ORISO-UserService#1486: the story asker is a normal account (404),
+		// so the composer asks no keep-messages question.
+		if (pathname.endsWith('/service/users/temporary-account')) {
+			return new Response(null, { status: 404 });
+		}
+
 		// Supervisors only exist on the 1:1 session fixture. Returning them for
 		// the group chat too would flip the audience selector into supervision
 		// mode and hide the room members.
@@ -363,25 +418,34 @@ export function ComposerStoryDecorator({
 	activeSession,
 	roomMembers,
 	userData,
+	emptyDraftIndex = false,
+	emptyDraftScopes = noAdditionalEmptyDraftScopes,
 	children
 }: {
 	activeSession?: any;
-	roomMembers?: Array<{ userId: string; name: string }>;
+	roomMembers?: Array<{ userId: string; name: string; membership?: string }>;
 	/** Override the signed-in user; defaults to the consultant. Asker-only
 	 *  chrome such as the absence banner needs an asker here. */
 	userData?: any;
+	/** Native DPA send scenarios explicitly declare an absent remote index row. */
+	emptyDraftIndex?: boolean;
+	/** Exact absent single-draft rows owned by the enclosing story scenario. */
+	emptyDraftScopes?: readonly string[];
 	children: React.ReactNode;
 }) {
 	// Insertion effects are paired with committed mounts, including nested
 	// StrictMode, and run before the child's layout-effect API reads.
 	useInsertionEffect(() => {
 		const restoreComposer = installComposerFetchMocks();
-		const restoreDrafts = installComposerSingleDraftFixture();
+		const restoreDrafts = installComposerSingleDraftFixture({
+			emptyDraftIndex,
+			emptyDraftScopes
+		});
 		return () => {
 			restoreDrafts();
 			restoreComposer();
 		};
-	}, []);
+	}, [emptyDraftIndex, emptyDraftScopes]);
 
 	return (
 		<MatrixClientContext.Provider

@@ -1,12 +1,9 @@
 Your appointment has changed
 ============================
 
-Please note the new date and time.
+The appointment has a new date or time.
 
 You are attending this appointment. Sign in to see more information.
-
-Date: [[${appointmentDate}]]
-Time: [[${appointmentTime}]]
 
 View appointment:
 [[${appointmentUrl}]]

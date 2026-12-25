@@ -12,7 +12,7 @@
 const DATABASE = 'oriso-login-handoff';
 const STORE = 'key';
 
-type Entry = { key: CryptoKey; expiresAt: number };
+type Entry = { key: CryptoKey; expiresAt: number; owner?: string };
 
 const open = (): Promise<IDBDatabase> =>
 	new Promise((resolve, reject) => {
@@ -72,6 +72,34 @@ export const putHandoffKey = async (
 	});
 };
 
+/**
+ * Puts the key only if its slot is free (or holds an expired key), in one
+ * transaction, so a concurrent `putHandoffKey` in another tab is never
+ * overwritten. Resolves whether the key was stored.
+ */
+export const addHandoffKey = async (
+	id: string,
+	key: CryptoKey,
+	expiresAt: number,
+	owner?: string
+): Promise<boolean> => {
+	let added = false;
+	await run('readwrite', (store) => {
+		const read = store.get(id);
+		read.onsuccess = () => {
+			// SAFETY: this store only ever holds `Entry` values written by
+			// putHandoffKey/addHandoffKey; a missing id reads as undefined.
+			const current = read.result as Entry | undefined;
+			if (current && current.expiresAt > Date.now()) return;
+			added = true;
+			const entry: Entry = { key, expiresAt, owner };
+			store.put(entry, id);
+		};
+		return read;
+	});
+	return added;
+};
+
 /** Reads and deletes in one transaction: a key is handed out at most once. */
 export const takeHandoffKey = async (id: string): Promise<CryptoKey | null> => {
 	let entry: Entry | undefined;
@@ -94,7 +122,28 @@ export const readHandoffKey = async (id: string): Promise<CryptoKey | null> => {
 	return entry && entry.expiresAt > Date.now() ? entry.key : null;
 };
 
-export const dropHandoffKey = (id: string): void => {
+/** A cancelled writer may only release its own reservation. Check and delete atomically. */
+export const deleteHandoffKey = async (
+	id: string,
+	owner?: string
+): Promise<void> => {
 	if (typeof indexedDB === 'undefined') return;
-	run('readwrite', (store) => store.delete(id)).catch(() => undefined);
+	if (owner === undefined) {
+		await run('readwrite', (store) => store.delete(id));
+		return;
+	}
+	await run('readwrite', (store) => {
+		const read = store.get(id);
+		read.onsuccess = () => {
+			// SAFETY: this store contains only Entry records written above. Missing
+			// records and older records without an owner must never match.
+			const entry = read.result as Entry | undefined;
+			if (entry?.owner === owner) store.delete(id);
+		};
+		return read;
+	});
+};
+
+export const dropHandoffKey = (id: string): void => {
+	void deleteHandoffKey(id).catch(() => undefined);
 };

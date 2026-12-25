@@ -1,0 +1,9 @@
+// A chat timeline's top edge (Frank, 2 Dec 2026, P0). The room header's
+// pennants hang over a transparent strip just above the timeline; a message
+// scrolled up was cut in mid-line there and read as text sliding under the
+// header. The first `$size` of the scroller fade out instead. At the very top
+// the timelines' 16 px padding takes most of it.
+@mixin timeline-top-fade($size: 24px) {
+	-webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 $size);
+	mask-image: linear-gradient(to bottom, transparent 0, #000 $size);
+}

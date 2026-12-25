@@ -1,6 +1,7 @@
-// @vitest-environment jsdom
+// @vitest-environment oriso-jsdom
 import { beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 import {
+	appendTeamArchivedNotice,
 	buildSupervisionTimeline,
 	CHAT_TYPE_GROUP_CHAT,
 	CHAT_TYPE_SINGLE_CHAT,
@@ -10,7 +11,6 @@ import {
 	getViewPathForType,
 	isGroupChat,
 	isMyMessage,
-	isSessionChat,
 	isUserModerator,
 	prepareMessages,
 	SESSION_LIST_TYPES,
@@ -19,6 +19,7 @@ import {
 	SESSION_TYPE_GROUP,
 	SESSION_TYPE_SESSION
 } from './sessionHelpers';
+import { parseMessagePrefixes } from '../message/messageConstants';
 import {
 	STATUS_EMPTY,
 	STATUS_ARCHIVED,
@@ -69,7 +70,6 @@ describe('sessionHelpers', () => {
 			sessionItem.session
 		);
 		expect(getChatItemForSession(groupItem as any)).toBe(groupItem.chat);
-		expect(isSessionChat(sessionItem.session as any)).toBe(true);
 		expect(isGroupChat(groupItem.chat as any)).toBe(true);
 	});
 
@@ -241,6 +241,32 @@ describe('sessionHelpers', () => {
 			);
 		});
 
+		it('carries the side-chat kind so the notice can offer "Nicht mehr einblenden"', () => {
+			const [item] = buildSupervisionTimeline([], {
+				...notice,
+				dismissKind: 'team'
+			});
+			const parsed = parseMessagePrefixes(item.message);
+
+			expect(parsed.systemNotificationDismissKind).toBe('team');
+			expect(parsed.systemNotificationType).toBe('SUPERVISION_NOTICE');
+		});
+
+		it('drops the notice once dismissed, and the first message keeps its day pill', () => {
+			const first = sideRoomMessage('$s1', 'message.today');
+			const timeline = buildSupervisionTimeline([first], {
+				...notice,
+				dismissKind: 'supervision',
+				dismissed: true
+			});
+
+			expect(timeline.map((m) => m._id)).toEqual(['$s1']);
+			expect(timeline[0].messageDate.str).toBe('message.today');
+			expect(
+				buildSupervisionTimeline([], { ...notice, dismissed: true })
+			).toEqual([]);
+		});
+
 		it('treats a missing list like an empty one', () => {
 			expect(buildSupervisionTimeline(undefined, notice)).toHaveLength(1);
 			expect(buildSupervisionTimeline(null, notice)).toHaveLength(1);
@@ -266,6 +292,48 @@ describe('sessionHelpers', () => {
 			expect(timeline[2]).toBe(second);
 			// The notice never inherits the first message's unread flag.
 			expect(timeline[0].isNotRead).toBe(false);
+		});
+	});
+	describe('appendTeamArchivedNotice (Frank, 01.12.)', () => {
+		const roomId = '!team:oriso.invalid';
+		const teamMessage = {
+			_id: '$t1',
+			message: 'Hallo Team',
+			messageDate: { str: 'message.today', date: null },
+			messageTime: '1795000000000',
+			displayName: 'Herb P.',
+			username: 'herb@oriso.invalid',
+			userId: '@herb:oriso.invalid',
+			isNotRead: false,
+			t: null,
+			rid: roomId
+		};
+
+		it('ends the room with the platform info card at the archive time', () => {
+			const timeline = appendTeamArchivedNotice([teamMessage as any], {
+				roomId,
+				archiveDate: '2026-11-24T07:49:25'
+			});
+
+			expect(timeline).toHaveLength(2);
+			const notice = timeline[1];
+			expect(notice._id).toBe('$team-archived-notice');
+			expect(notice.t).toBe('team-archived');
+			expect(notice.rid).toBe(roomId);
+			expect(notice.isNotRead).toBe(false);
+			expect(notice.messageTime).toBe(
+				String(new Date('2026-11-24T07:49:25').getTime())
+			);
+			expect(notice.teamArchiveDate).toBe('2026-11-24T07:49:25');
+		});
+
+		it('falls back to just after the last message without a date', () => {
+			const [, notice] = appendTeamArchivedNotice([teamMessage as any], {
+				roomId
+			});
+			expect(notice.messageTime).toBe('1795000000001');
+			// The ordering time is never passed off as the acceptance date.
+			expect(notice.teamArchiveDate).toBeNull();
 		});
 	});
 });

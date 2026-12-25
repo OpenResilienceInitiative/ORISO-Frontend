@@ -271,6 +271,34 @@ export const supervisionSystemNotice = (
 	};
 };
 
+/** The supervisor before the swap (#2494 *6). */
+export const PREVIOUS_SUPERVISOR_NAME = 'Clara C.';
+
+/**
+ * #2494 *6: the server's notice in the side room after the counsellor
+ * replaced the supervisor. It carries names and the reason only; the app
+ * words it (`supervisorReplacedNotice.ts`). Sent as the counsellor, like
+ * every server notice of this room.
+ */
+export const supervisorReplacedNotice = (
+	reason = 'Clara C. ist ab Dezember in Elternzeit.'
+): MessageItem => ({
+	...message(
+		'$s5',
+		'counsellor',
+		`[SYSTEM_NOTIFICATION]${JSON.stringify({
+			type: 'SUPERVISOR_REPLACED',
+			previousName: PREVIOUS_SUPERVISOR_NAME,
+			newName: SUPERVISOR_NAME,
+			reason,
+			title: 'Supervision gewechselt',
+			description: `${SUPERVISOR_NAME} supervidiert diesen Chat jetzt anstelle von ${PREVIOUS_SUPERVISOR_NAME}.`
+		})}`,
+		'10:02',
+		SUPERVISION_ROOM_ID
+	)
+});
+
 /** The same builder, the same organism — only the room and the words differ. */
 export const teamSystemNotice = (
 	title: string,
@@ -402,6 +430,17 @@ const consultant = {
 	absenceMessage: ''
 };
 
+/**
+ * The counselling centre of the open conversation. Own counsellor messages
+ * print it under the name (#895, `profileSubtitle`), so without it the
+ * stage showed a bare name where the app shows name + Beratungsstelle.
+ */
+export const STAGE_AGENCY = {
+	id: 101,
+	name: 'Beratungsstelle Mainz-Altstadt',
+	postcode: '55116'
+};
+
 const listItem = (
 	id: number,
 	displayName: string,
@@ -410,15 +449,17 @@ const listItem = (
 	postcode: number,
 	lastMessage: string,
 	messageDate: number,
-	extra: Record<string, unknown> = {}
+	extra: Record<string, unknown> = {},
+	agency: typeof STAGE_AGENCY = STAGE_AGENCY
 ): ListItemInterface =>
 	({
 		user: { username, displayName, sessionData: {} },
 		consultant,
 		language: 'de',
+		agency,
 		session: {
 			id,
-			agencyId: 101,
+			agencyId: agency.id,
 			askerMatrixUserId: `@${username}:oriso.invalid`,
 			attachment: null,
 			consultingType: 1,
@@ -438,7 +479,9 @@ const listItem = (
 	}) as unknown as ListItemInterface;
 
 /** The open conversation (row 2 of the list). */
-export const stageListItem = (): ListItemInterface =>
+export const stageListItem = (
+	agency: typeof STAGE_AGENCY = STAGE_AGENCY
+): ListItemInterface =>
 	listItem(
 		SESSION_ID,
 		CLIENT_NAME,
@@ -455,14 +498,18 @@ export const stageListItem = (): ListItemInterface =>
 				counsellorDisplayName: COUNSELLOR_NAME,
 				matrixRoomId: SUPERVISION_ROOM_ID
 			}
-		}
+		},
+		agency
 	);
 
-export const stageSession = (): ExtendedSessionInterface =>
-	buildExtendedSession(stageListItem(), '');
+export const stageSession = (
+	agency: typeof STAGE_AGENCY = STAGE_AGENCY
+): ExtendedSessionInterface => buildExtendedSession(stageListItem(agency), '');
 
 /** Three rows for the list column; the middle one is the open conversation. */
-export const stageListItems = (): ListItemInterface[] => [
+export const stageListItems = (
+	agency: typeof STAGE_AGENCY = STAGE_AGENCY
+): ListItemInterface[] => [
 	listItem(
 		4708,
 		'Ruhiges Yak Kim',
@@ -472,7 +519,7 @@ export const stageListItems = (): ListItemInterface[] => [
 		'Danke, bis nächste Woche dann.',
 		1788502800
 	),
-	stageListItem(),
+	stageListItem(agency),
 	listItem(
 		4702,
 		'Stiller Fuchs Ali',

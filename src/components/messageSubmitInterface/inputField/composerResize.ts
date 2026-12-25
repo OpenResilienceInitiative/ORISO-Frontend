@@ -24,6 +24,10 @@ const MIN_HEIGHT_COMPACT_DESKTOP = 138;
 // field border + 66 px toolbar strip + one 20 px line + 18 px editor inset
 // + 1 px border = 106 px. Flush implies the one-line rule.
 const MIN_HEIGHT_FLUSH_DESKTOP = 106;
+// Reply/edit bar in a flush composer: 16 px inset + 32 px bar + 4 px gap. The
+// stylesheet adds this on top of `--composer-height`, so auto-grow must not
+// count it as chrome too (`--withContextBar` in the composer styles).
+export const FLUSH_CONTEXT_BAR_RESERVE = 52;
 
 /**
  * T41 (Frank, 14.09.): whatever the composer grows to, this much of the
@@ -41,7 +45,10 @@ export interface ComposerHeightBounds {
 	maxHeight: number;
 }
 
-export const COMPOSER_AUTO_GROW_MAX_LINES = 14;
+// Product owner, 03.12.2026 (P0, like Slack): typing grows the field by at
+// most six lines; longer text scrolls inside the field. Fourteen lines filled
+// a phone screen above the keyboard and left no way back to the chat.
+export const COMPOSER_AUTO_GROW_MAX_LINES = 6;
 
 export const calculateAutoComposerHeight = ({
 	contentHeight,
@@ -70,7 +77,7 @@ export const getEffectiveComposerHeight = (
 	minHeight: number
 ): number | null => {
 	if (manualHeight !== null) {
-		return Math.max(manualHeight, autoHeight || minHeight);
+		return Math.max(manualHeight, autoHeight || 0);
 	}
 	if (!autoHeight || autoHeight <= minHeight) {
 		return null;

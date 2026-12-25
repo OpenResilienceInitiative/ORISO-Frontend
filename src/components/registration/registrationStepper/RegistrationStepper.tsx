@@ -264,7 +264,7 @@ export const RegistrationStepper = ({
 										fontSize: { xs: 11, md: 13 },
 										fontWeight: active ? 700 : 600,
 										color: active
-											? registrationMd3.primary
+											? registrationMd3.primaryText
 											: registrationMd3.onSurfaceVariant,
 										lineHeight: 1.15,
 										textAlign: 'center',

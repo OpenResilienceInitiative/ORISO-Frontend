@@ -103,6 +103,12 @@
 	color: var(--m3-on-surface, #1c1b1f);
 }
 
+.carimatMessageFrame__bubble
+	.caseHandoverMessage__body
+	> .messageItem__systemNotificationDescription {
+	color: var(--m3-on-surface-variant, #444748);
+}
+
 .caseHandoverMessage__body .caseHandoverMessage__reason {
 	margin: 0;
 	font-weight: 500;
@@ -385,4 +391,23 @@
 	.messageItem__messageTime {
 		padding-top: 0;
 	}
+}
+
+.caseHandoverAccess__counsellor {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	margin: 8px 0;
+	font-weight: 600;
+}
+
+.caseHandoverAccess__fallback {
+	width: 40px;
+	height: 40px;
+	flex-shrink: 0;
+	color: var(--m3-secondary, #4c555f);
+}
+
+.caseHandoverAccess__rule {
+	display: block;
 }

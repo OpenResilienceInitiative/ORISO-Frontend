@@ -1,55 +1,57 @@
-import { setTokens } from '../auth/auth';
+import { signInGrant } from '../auth/signInGrant';
 import { generateCsrfToken } from '../../utils/generateCsrfToken';
 import { RedeemInviteLinkSessionResponse } from '../../api/apiRedeemInviteLink';
 import { apiPutSessionData } from '../../api/apiPutSessionData';
-import { generatePseudonym } from '../../utils/anonName/engine';
+import { markDeviceSchemeLoad } from '../registration/postRegistrationLoad';
+
+const inviteSessionPath = (sessionId: number | string) =>
+	`/sessions/user/view/session/${sessionId}`;
 
 export const buildInviteSessionAppUrl = (sessionId: number | string): string =>
-	`${window.location.origin}/sessions/user/view/session/${sessionId}`;
+	`${window.location.origin}${inviteSessionPath(sessionId)}`;
 
 /** Apply the identity credentials returned by the invite redeem endpoint. */
-export const applyRedeemSessionCredentials = (
-	data: RedeemInviteLinkSessionResponse
-): void => {
-	setTokens(
-		data.accessToken,
-		data.expiresIn,
-		data.refreshToken,
-		data.refreshExpiresIn
-	);
+export const applyRedeemSessionCredentials = async (
+	data: RedeemInviteLinkSessionResponse,
+	grant = signInGrant(() => true)
+): Promise<void> => {
+	const installed = await grant.accept({
+		access_token: data.accessToken,
+		expires_in: data.expiresIn,
+		refresh_token: data.refreshToken,
+		refresh_expires_in: data.refreshExpiresIn
+	});
+	if (!installed || !grant.isCurrent()) throw new Error('Sign-in replaced');
 	generateCsrfToken(true);
 };
 
-export const redirectToInviteSession = (
-	data: RedeemInviteLinkSessionResponse
-): void => {
-	window.location.href = buildInviteSessionAppUrl(data.sessionId);
+/** Full page load into the session. The guest's account has no display
+ *  choice read yet, so that page keeps the device scheme meanwhile. */
+export const redirectToInviteSession = (sessionId: number | string): void => {
+	markDeviceSchemeLoad(inviteSessionPath(sessionId));
+	window.location.href = buildInviteSessionAppUrl(sessionId);
 };
 
 /**
- * Give the guest an animal display name for a server-created invite session.
+ * Store the guest's login as the session alias of an invite session opened on
+ * arrival (without the entry room's name step).
  *
- * A Live Chat link is redeemed server-side: the backend mints the account
- * itself (`anon_1`, `anon_2`, … from AnonymousUsernameRegistry) and hands back
- * tokens, so the pseudonym the legacy branch rolls client-side is never
- * reached. Nothing else fills the gap — no display name is set anywhere for
- * these accounts — and the counsellor ends up looking at `anon_N` for every
- * guest in the queue.
+ * #2988 (Frank, 11 Dec 2026): a live-chat guest has one identity. The User-ID
+ * the redeem carried (ADR-041, ORISO-Frontend#2346) is the login and the name;
+ * pass it as `login`, exactly as it was sent. A three-word display spelling of
+ * the same roll was a second name, and the server refuses an alias that differs
+ * from the login where the Träger forbids free names.
  *
- * The User-ID stays exactly as the backend minted it: it is the identity
- * anchor and the registry's uniqueness key. Only the human-facing name is
- * added, which is where the animal name is meant to live.
- *
- * Best-effort by design. The name is a courtesy, the session is not: if the
+ * Best-effort by design. The alias is a courtesy, the session is not: if the
  * write fails the guest still gets their chat, and the resolver falls back to
- * the raw User-ID.
+ * the raw User-ID — the same string.
  */
 export const assignInviteSessionDisplayName = async (
 	data: RedeemInviteLinkSessionResponse,
-	locale: string
+	login: string
 ): Promise<string | null> => {
 	try {
-		const { displayName } = generatePseudonym(locale);
+		const displayName = login;
 
 		let timeoutId: ReturnType<typeof setTimeout> | undefined;
 		const storePromise = apiPutSessionData(data.sessionId, { displayName })
@@ -58,7 +60,10 @@ export const assignInviteSessionDisplayName = async (
 		const timeoutPromise = new Promise<boolean>((resolve) => {
 			timeoutId = setTimeout(() => resolve(false), 5_000);
 		});
-		const stored = await Promise.race([storePromise, timeoutPromise]).finally(() => {
+		const stored = await Promise.race([
+			storePromise,
+			timeoutPromise
+		]).finally(() => {
 			if (timeoutId !== undefined) {
 				clearTimeout(timeoutId);
 			}

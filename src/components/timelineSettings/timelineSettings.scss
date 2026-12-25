@@ -1,0 +1,170 @@
+// ADR-021 / #2558: one row of icon tiles per timeline setting in "Anzeige"
+// instead of radio lists. Frank, 2026-12-02: the options of one setting sit
+// side by side (also on a phone), and a heading never looks like its hint.
+.timelineSettings__group {
+	margin: 16px 0 0;
+	padding: 16px 0 0;
+	border: 0;
+	border-top: 1px solid var(--m3-outline-variant, #c4c7c7);
+	min-width: 0;
+	container-type: inline-size;
+}
+
+.timelineSettings__legend {
+	margin-bottom: 12px;
+	padding: 0;
+	color: var(--m3-on-surface, #1e1e1e);
+	font-size: 16px;
+	font-weight: 600;
+	line-height: 24px;
+
+	// Floated, so the legend sits below the group's top rule, not on it.
+	float: left;
+	width: 100%;
+}
+
+// One equal column per option, so the choices read as one set.
+.timelineSettings__pills.MuiToggleButtonGroup-root {
+	display: grid;
+	clear: both;
+	grid-template-columns: repeat(
+		var(--timeline-settings-columns, 3),
+		minmax(0, 1fr)
+	);
+	gap: 8px;
+}
+
+.timelineSettings__pills--2.MuiToggleButtonGroup-root {
+	--timeline-settings-columns: 2;
+}
+
+.timelineSettings__pills--4.MuiToggleButtonGroup-root {
+	--timeline-settings-columns: 4;
+}
+
+.timelineSettings__group
+	.timelineSettings__pills
+	.timelineSettings__pill.MuiToggleButton-root {
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 6px;
+	min-width: 0;
+	min-height: 84px;
+	margin: 0;
+	padding: 14px 8px 10px;
+	border: 1px solid var(--m3-outline, #747878);
+	border-radius: 12px;
+	background: var(--m3-surface-container-lowest, #ffffff);
+	color: var(--m3-on-surface, #1b1b1c);
+	font-size: 13px;
+	font-weight: 500;
+	line-height: 18px;
+	letter-spacing: normal;
+	text-align: center;
+	text-transform: none;
+	box-sizing: border-box;
+
+	&:hover {
+		background: var(--m3-surface-container, #efeded);
+	}
+
+	&.Mui-focusVisible {
+		outline: 2px solid var(--m3-primary, #a5000a);
+		outline-offset: 2px;
+	}
+
+	&.Mui-selected,
+	&.Mui-selected:hover {
+		border-color: transparent;
+
+		// #2558 (Frank, 2026-12-01: "verdammt blass"): the tenant maps
+		// secondary-container to slate grey with pale ink, which read as
+		// disabled. The chosen tile carries the brand colour instead.
+		background: var(--m3-primary, #a5000a);
+		color: var(--m3-on-primary, #ffffff);
+	}
+
+	// Locked only for the ~2 s until the chat connection has synced
+	// (#2558): keep the colours, so the card never flashes pale.
+	&.Mui-disabled {
+		opacity: 1;
+		color: var(--m3-on-surface, #1b1b1c);
+		cursor: progress;
+	}
+
+	&.Mui-selected.Mui-disabled {
+		color: var(--m3-on-primary, #ffffff);
+	}
+}
+
+.timelineSettings__pillIcon.MuiSvgIcon-root {
+	flex-shrink: 0;
+	font-size: 26px;
+}
+
+.timelineSettings__pillLabel {
+	overflow-wrap: break-word;
+}
+
+.timelineSettings__pillCheck.MuiSvgIcon-root {
+	position: absolute;
+	top: 6px;
+	right: 6px;
+	font-size: 16px;
+}
+
+// Narrow card (phone): four tiles go two by two; three tiles stack as
+// full-width rows, icon left, so no label breaks inside a word (Frank,
+// 2026-12-02). Icons stay in both.
+@container (max-width: 440px) {
+	.timelineSettings__pills--4.MuiToggleButtonGroup-root {
+		--timeline-settings-columns: 2;
+	}
+
+	.timelineSettings__pills--3.MuiToggleButtonGroup-root {
+		--timeline-settings-columns: 1;
+	}
+
+	.timelineSettings__group
+		.timelineSettings__pills--3
+		.timelineSettings__pill.MuiToggleButton-root {
+		flex-direction: row;
+		justify-content: flex-start;
+		gap: 12px;
+		min-height: 52px;
+		padding: 8px 40px 8px 16px;
+		text-align: start;
+	}
+
+	.timelineSettings__pills--3 .timelineSettings__pillIcon.MuiSvgIcon-root {
+		font-size: 22px;
+	}
+
+	.timelineSettings__pills--3 .timelineSettings__pillCheck.MuiSvgIcon-root {
+		top: 50%;
+		right: 14px;
+		transform: translateY(-50%);
+		font-size: 20px;
+	}
+}
+
+// The hint is body text with an info mark, so it never reads as a heading.
+.timelineSettings__hint {
+	display: flex;
+	align-items: flex-start;
+	gap: 6px;
+	margin: 10px 0 0;
+	color: var(--m3-on-surface-variant, #444748);
+	font-size: 13px;
+	font-weight: 400;
+	line-height: 18px;
+}
+
+.timelineSettings__hintIcon.MuiSvgIcon-root {
+	flex-shrink: 0;
+	margin-top: 1px;
+	font-size: 16px;
+}

@@ -7,7 +7,11 @@ export interface Consultant {
 	lastName: string;
 	displayName: string;
 	username: string;
+	/** Only on the agency roster, so a mention needs no room membership. */
+	matrixUserId?: string | null;
 	isSupervisor?: boolean;
+	/** The counselling centres of this consultant, when the endpoint delivers them. */
+	agencies?: { id: number; name?: string }[];
 }
 
 /**
@@ -25,7 +29,8 @@ export const fetchAgencyConsultantList = async (
 	return await fetchData({
 		url: url,
 		method: FETCH_METHODS.GET,
-		responseHandling: [FETCH_ERRORS.CATCH_ALL]
+		// A 403 rejects as FORBIDDEN, so the picker can say so.
+		responseHandling: [FETCH_ERRORS.FORBIDDEN, FETCH_ERRORS.CATCH_ALL]
 	});
 };
 

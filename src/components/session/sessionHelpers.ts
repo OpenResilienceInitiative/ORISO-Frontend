@@ -7,6 +7,7 @@ import {
 	STATUS_ENQUIRY
 } from '../../globalState/interfaces';
 
+import { TEAM_ARCHIVED_MESSAGE_TYPE } from '../message/teamArchivedNotice';
 import { MessageItem } from '../message/MessageItemComponent';
 import {
 	formatToDDMMYYYY,
@@ -212,7 +213,21 @@ export const prepareMessages = (messagesData): MessageItem[] => {
 				// Relations foundation (#435): relations survive the mapping.
 				replyToEventId: message.replyToEventId || null,
 				threadRootEventId: message.threadRootEventId || null,
-				isEdited: !!message.isEdited
+				// ADR-022: answered passages survive the mapping too.
+				...(message.passageReplies
+					? { passageReplies: message.passageReplies }
+					: {}),
+				isEdited: !!message.isEdited,
+				// P1 v2.0.21 (FE#2926): "Weitergeleitet" survives the mapping.
+				forwarded: message.forwarded ?? null,
+				isNotice: Boolean(message.isNotice),
+				...(message.undecryptableReason
+					? { undecryptableReason: message.undecryptableReason }
+					: {}),
+				// #2494 *9: "Schwärzung aufgehoben" notice.
+				...(message.blurRemoved
+					? { blurRemoved: message.blurRemoved }
+					: {})
 			};
 		})
 		.filter((item) => {
@@ -241,6 +256,16 @@ export interface SupervisionNoticeInput {
 	/** Localized notice body ("Supervision durch … ist aktiv …"). */
 	description: string;
 	askerMatrixUserId?: string;
+	/**
+	 * Which side chat the notice introduces. Set → the notice carries a
+	 * "Nicht mehr einblenden" button (`sideChatIntroPreference`).
+	 */
+	dismissKind?: 'team' | 'supervision';
+	/**
+	 * The counsellor chose "Nicht mehr einblenden": no notice, the room
+	 * starts with its first message and that message keeps its day pill.
+	 */
+	dismissed?: boolean;
 }
 
 /**
@@ -255,6 +280,9 @@ export const buildSupervisionTimeline = (
 	notice: SupervisionNoticeInput
 ): MessageItem[] => {
 	const list = messages || [];
+	if (notice.dismissed) {
+		return list;
+	}
 	const [first, ...rest] = list;
 	const emptyDate: PrettyDate = { str: '', date: null };
 	// Every field is set explicitly (no cast): the notice used to clone
@@ -279,7 +307,8 @@ export const buildSupervisionTimeline = (
 		message: `[SYSTEM_NOTIFICATION]${JSON.stringify({
 			type: SYSTEM_NOTIFICATION_SUPERVISION_NOTICE,
 			title: notice.title,
-			description: notice.description
+			description: notice.description,
+			...(notice.dismissKind ? { dismissKind: notice.dismissKind } : {})
 		})}`,
 		threadRootEventId: null,
 		replyToEventId: null
@@ -287,6 +316,61 @@ export const buildSupervisionTimeline = (
 	return first
 		? [item, { ...first, messageDate: emptyDate }, ...rest]
 		: [item];
+};
+
+/** Timeline id of the frontend-rendered "team room archived" notice. */
+export const TEAM_ARCHIVED_NOTICE_ID = '$team-archived-notice';
+
+export interface TeamArchivedNoticeInput {
+	/** Matrix id of the team room. */
+	roomId: string;
+	/** Server archive timestamp (`TeamDiscussion.archiveDate`). */
+	archiveDate?: string | null;
+	askerMatrixUserId?: string;
+}
+
+/**
+ * Frank (01.12.): once the enquiry is accepted and the team room archived
+ * (ADR-016), the room ends with a platform notice saying so — the chat's
+ * info card (`TEAM_ARCHIVED_MESSAGE_TYPE` → `ChatSystemMessageCard`),
+ * frontend-rendered, never counted as unread. Placed at the end at the
+ * archive time: it is the last thing that happened in the room.
+ */
+export const appendTeamArchivedNotice = (
+	messages: MessageItem[],
+	notice: TeamArchivedNoticeInput
+): MessageItem[] => {
+	const last = messages[messages.length - 1];
+	const archivedAt = notice.archiveDate
+		? new Date(notice.archiveDate).getTime()
+		: Number.NaN;
+	const lastAt = Number(last?.messageTime);
+	// Ordering only: without an archive date the notice sorts after the last
+	// message, but its date stays unknown (`teamArchiveDate: null`).
+	const messageTime = Number.isFinite(archivedAt)
+		? archivedAt
+		: Number.isFinite(lastAt)
+			? lastAt + 1
+			: Date.now();
+	const item: MessageItem = {
+		_id: TEAM_ARCHIVED_NOTICE_ID,
+		rid: notice.roomId,
+		userId: '@system:oriso',
+		username: 'system',
+		displayName: 'system',
+		askerMatrixUserId: notice.askerMatrixUserId,
+		messageDate: { str: '', date: null },
+		messageTime: String(messageTime),
+		isNotRead: false,
+		t: TEAM_ARCHIVED_MESSAGE_TYPE,
+		teamArchiveDate: Number.isFinite(archivedAt)
+			? notice.archiveDate
+			: null,
+		message: '',
+		threadRootEventId: null,
+		replyToEventId: null
+	};
+	return [...messages, item];
 };
 
 export const selectDisplayName = (userObject) => {

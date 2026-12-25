@@ -1,4 +1,4 @@
-import { Meta, StoryObj } from '@storybook/react';
+import { Meta, StoryObj } from '@storybook/react-vite';
 import { EmailFragment, emailFragmentArgTypes } from '../preview/EmailFragment';
 import { emailDataPanel } from '../kit/emailMolecules';
 
@@ -19,15 +19,6 @@ const meta = {
 
 export default meta;
 type Story = StoryObj<typeof meta>;
-
-export const SingleRow: Story = {
-	args: {
-		fragment: emailDataPanel([
-			{ label: 'Benutzername', value: '{{username}}' }
-		]),
-		width: 700
-	}
-};
 
 export const LongValue: Story = {
 	name: 'Long value (address)',

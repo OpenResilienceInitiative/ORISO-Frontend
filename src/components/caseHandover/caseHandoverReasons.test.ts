@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from 'vite-plus/test';
 import {
 	CASE_HANDOVER_REASON_CODES,
+	caseHandoverReasonConsentMode,
 	caseHandoverReasonLabel,
-	caseHandoverReasonLabelOf,
 	caseHandoverReasonOptionLabel,
 	isKnownCaseHandoverReasonCode,
 	neutralLegacyReasonLabel
@@ -57,15 +57,6 @@ describe('caseHandoverReasons', () => {
 		expect(
 			isKnownCaseHandoverReasonCode('COUNSELLOR_ASKED_FOR_ADVICE')
 		).toBe(false);
-	});
-
-	it('reads code and label off a reason object', () => {
-		expect(
-			caseHandoverReasonLabelOf(translate, {
-				code: 'PLANNED_ABSENCE',
-				label: 'Counsellor is on holiday'
-			})
-		).toBe('t:caseHandover.reason.PLANNED_ABSENCE');
 	});
 
 	// Retired codes read as health statements; show the neutral successor the
@@ -158,6 +149,29 @@ describe('caseHandoverReasons', () => {
 				neutralLegacyReasonLabel(translate, 'Unplanned absence')
 			).toBe('Unplanned absence');
 			expect(neutralLegacyReasonLabel(translate, '')).toBe('');
+		});
+	});
+
+	// The consent mark in the reason picker (FE, PO 2 Dec 2026).
+	describe('consent mode', () => {
+		it.each([
+			[
+				{ clientConsent: 'OPT_IN', clientConsentRequired: false },
+				'OPT_IN'
+			],
+			[
+				{ clientConsent: 'OPT_OUT', clientConsentRequired: true },
+				'OPT_OUT'
+			],
+			[{ clientConsent: 'NONE', clientConsentRequired: true }, 'NONE'],
+			[
+				{ clientConsent: 'SILENT', clientConsentRequired: false },
+				'SILENT'
+			],
+			[{ clientConsentRequired: true }, 'OPT_IN'],
+			[{ clientConsentRequired: false }, 'NONE']
+		] as const)('reads %o as %s', (reason, mode) => {
+			expect(caseHandoverReasonConsentMode(reason)).toBe(mode);
 		});
 	});
 });

@@ -3,7 +3,7 @@ import {
 	consumeLoginRecoveryPassword,
 	stageLoginRecoveryPassword
 } from '../../services/loginRecoveryHandoff';
-// @vitest-environment jsdom
+// @vitest-environment oriso-jsdom
 import { beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 import {
 	autoLogin,
@@ -119,6 +119,26 @@ describe('autoLogin', () => {
 			await consumeLoginRecoveryPassword(matrixResponse.userId)
 		).toBeNull();
 	});
+	it('ignores a delayed token exchange after the form invalidates that attempt', async () => {
+		let active = true;
+		let complete!: (data: typeof keycloakResponse) => void;
+		vi.mocked(getKeycloakAccessToken).mockReturnValueOnce(
+			new Promise((resolve) => {
+				complete = resolve;
+			})
+		);
+		const attempt = autoLogin({
+			username: 'fixture',
+			password: 'fixture',
+			isCurrentAttempt: () => active
+		});
+		active = false;
+		complete(keycloakResponse);
+		await attempt;
+		expect(setTokens).not.toHaveBeenCalled();
+		expect(getMatrixAccessToken).not.toHaveBeenCalled();
+	});
+
 	it('clears a stale handoff and never stages credentials when OTP is required or rejected', async () => {
 		await stageLoginRecoveryPassword(
 			matrixResponse.userId,
@@ -133,6 +153,20 @@ describe('autoLogin', () => {
 		expect(
 			await consumeLoginRecoveryPassword(matrixResponse.userId)
 		).toBeNull();
+		expect(getMatrixAccessToken).not.toHaveBeenCalled();
+	});
+
+	it('checks the tenant before persisting a grant or starting Matrix', async () => {
+		mockAppConfig.useTenantService = true;
+		vi.mocked(parseJwt).mockReturnValue({ tenantId: 31 });
+		await expect(
+			autoLogin({
+				username: 'synthetic',
+				password: 'synthetic-password',
+				tenantData: { id: 32, settings: {} } as any
+			})
+		).rejects.toThrow('UNAUTHORIZED');
+		expect(setTokens).not.toHaveBeenCalled();
 		expect(getMatrixAccessToken).not.toHaveBeenCalled();
 	});
 
@@ -235,6 +269,25 @@ describe('autoLogin', () => {
 			'secret!',
 			null
 		);
+	});
+
+	it('starts a fresh sign-in for the 2FA recommendation (ADR-047)', async () => {
+		localStorage.setItem(
+			'oriso.twoFactorRecommendation.enquirySent.asker-a',
+			'1'
+		);
+
+		await autoLogin({
+			username: 'shanzae@example.com',
+			password: 'secret!',
+			tenantData: { settings: {} } as any
+		});
+
+		expect(
+			localStorage.getItem(
+				'oriso.twoFactorRecommendation.enquirySent.asker-a'
+			)
+		).toBeNull();
 	});
 
 	it('throws unauthorized when tenant validation fails', async () => {
@@ -409,6 +462,21 @@ describe('redirectToApp restorePath (#1193 Job 3: resume last session)', () => {
 				undefined,
 				null,
 				'https://evil.example/profile/einstellungen/email'
+			)
+		).toBe('/sessions');
+	});
+
+	// #1795: signed in from a direct link, back to that link.
+	it('returns to the direct link the person signed in from', () => {
+		expect(
+			buildAppRedirectPath(undefined, undefined, null, '/invite/Ab_9-x')
+		).toBe('/invite/Ab_9-x');
+		expect(
+			buildAppRedirectPath(
+				undefined,
+				undefined,
+				null,
+				'//evil.example/invite/x'
 			)
 		).toBe('/sessions');
 	});

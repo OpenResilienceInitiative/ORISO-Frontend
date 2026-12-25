@@ -8,12 +8,16 @@
  * compiled legacy palette keeps applying unchanged (UAT-E).
  */
 import {
+	type ContrastLevel,
 	OrisoSchemeName,
 	OrisoSeeds,
-	computeOrisoPalette
+	computeOrisoPalette,
+	normalizeHex
 } from './orisoScheme';
 import { THEME_APPLIED_EVENT } from './themeEvents';
+import { DEFAULT_PRIMARY_SEED } from './orisoTuning';
 
+import { counsellorAvatarTokens } from '../avatarColours';
 export { THEME_APPLIED_EVENT } from './themeEvents';
 
 /**
@@ -27,11 +31,15 @@ export const ACTIVE_SCHEMES: Record<OrisoSchemeName, boolean> = {
 	inverted: false
 };
 
-interface TenantThemingSeedFields {
+export interface TenantThemingSeedFields {
 	primaryColor?: string | null;
 	secondaryColor?: string | null;
 	accent?: string | null;
 	signal?: string | null;
+	/** "Hauptfarbe Dunkelmodus" (FE#1134): Träger override for the dark main colour; derived from `primaryColor` when unset. */
+	darkModeMainColor?: string | null;
+	/** "Akzentfarbe Dunkelmodus" (FE#1134): Träger override for the dark accent colour; derived when unset. */
+	darkModeAccentColor?: string | null;
 }
 
 /**
@@ -67,7 +75,9 @@ export const readTenantSeeds = (
 	return {
 		primary,
 		accent: absentIfBlank(theming?.accent),
-		signal: absentIfBlank(theming?.signal)
+		signal: absentIfBlank(theming?.signal),
+		primaryDark: absentIfBlank(theming?.darkModeMainColor),
+		accentDark: absentIfBlank(theming?.darkModeAccentColor)
 	};
 };
 
@@ -79,6 +89,50 @@ export const computeOrisoSchemes = (
 	dark: computeOrisoPalette(seeds, 'dark').tokens,
 	inverted: computeOrisoPalette(seeds, 'inverted').tokens
 });
+
+/**
+ * Custom properties a tenant palette put on a root, so they can be taken off
+ * again. The preview owns a separate set so tenant resets preserve its
+ * palette (#1788) and leaving the preview can explicitly clear it.
+ */
+type PaletteTokens = WeakMap<HTMLElement, Set<string>>;
+const appliedTokens: PaletteTokens = new WeakMap();
+const previewTokens: PaletteTokens = new WeakMap();
+
+const setPaletteTokens = (
+	root: HTMLElement,
+	tokens: Record<string, string>,
+	registry: PaletteTokens
+) => {
+	const names = new Set(Object.keys(tokens));
+	registry.get(root)?.forEach((name) => {
+		if (!names.has(name)) root.style.removeProperty(name);
+	});
+	Object.entries(tokens).forEach(([name, value]) =>
+		root.style.setProperty(name, value)
+	);
+	registry.set(root, names);
+};
+
+/**
+ * Takes back what `applyTenantPalette` set, so the compiled default palette
+ * applies again (#1788). A Theme Builder preview palette stays.
+ */
+const clearPaletteTokens = (root: HTMLElement, registry: PaletteTokens) => {
+	const names = registry.get(root);
+	if (!names?.size) return;
+
+	names.forEach((name) => root.style.removeProperty(name));
+	registry.delete(root);
+	window.dispatchEvent(new CustomEvent(THEME_APPLIED_EVENT));
+};
+
+export const resetTenantPalette = (root = document.documentElement): void =>
+	clearPaletteTokens(root, appliedTokens);
+
+export const resetThemePreviewPalette = (
+	root = document.documentElement
+): void => clearPaletteTokens(root, previewTokens);
 
 const tryComputePalette = (
 	seeds: OrisoSeeds,
@@ -92,49 +146,55 @@ const tryComputePalette = (
 	}
 };
 
+/** Reports why a stored seed was not used; the call asks without logging. */
+type SeedWarning = (...args: unknown[]) => void;
+
+interface ResolvedTenantPalette {
+	/** The seeds that actually went into the palette, normalised `#rrggbb`. */
+	seeds: OrisoSeeds;
+	tokens: Record<string, string>;
+}
+
 /**
- * Computes the palette from the stored seeds and injects it on the
- * given root element. Returns true when a palette was applied; false
- * keeps the prior static behaviour (no seed, or an invalid stored
- * value — logged, never thrown).
+ * The one place that decides which stored seeds the app paints with, so
+ * `applyTenantPalette` and everything that has to look the same (the video
+ * call, #2188) cannot disagree.
  *
  * Each seed is validated independently (#1256). An empty or invalid
  * accent/signal falls back for that field only; a valid sibling is
  * still applied. Only a missing or invalid primary discards the
  * tenant palette entirely.
  */
-export const applyTenantPalette = (
+const resolveTenantPalette = (
 	theming: TenantThemingSeedFields | null | undefined,
-	root: HTMLElement = document.documentElement
-): boolean => {
+	warn: SeedWarning
+): ResolvedTenantPalette | null => {
 	const seeds = readTenantSeeds(theming);
 	if (!seeds) {
-		return false;
+		return null;
 	}
 
 	const primaryResult = tryComputePalette(
 		{ primary: seeds.primary },
 		(error) => {
-			// eslint-disable-next-line no-console
-			console.warn(
+			warn(
 				'Tenant theming: stored seed is invalid, keeping the default palette.',
 				error
 			);
 		}
 	);
 	if (!primaryResult) {
-		return false;
+		return null;
 	}
 	if (primaryResult.tooPale) {
 		// #143: a near-achromatic seed (chroma < TOO_PALE_CHROMA, e.g.
 		// black or grey) cannot yield distinguishable role colours —
 		// hover/container/shadow tints all collapse into one family.
 		// Keep the compiled default palette instead of injecting it.
-		// eslint-disable-next-line no-console
-		console.warn(
+		warn(
 			`Tenant theming: seed ${seeds.primary} is too pale (chroma < 12), keeping the default palette.`
 		);
-		return false;
+		return null;
 	}
 
 	const resolved: OrisoSeeds = { primary: seeds.primary };
@@ -143,8 +203,7 @@ export const applyTenantPalette = (
 		const accentResult = tryComputePalette(
 			{ primary: seeds.primary, accent: seeds.accent },
 			(error) => {
-				// eslint-disable-next-line no-console
-				console.warn(
+				warn(
 					'Tenant theming: accent seed is invalid, falling back.',
 					error
 				);
@@ -159,8 +218,7 @@ export const applyTenantPalette = (
 		const signalResult = tryComputePalette(
 			{ primary: seeds.primary, signal: seeds.signal },
 			(error) => {
-				// eslint-disable-next-line no-console
-				console.warn(
+				warn(
 					'Tenant theming: signal seed is invalid, falling back.',
 					error
 				);
@@ -171,14 +229,111 @@ export const applyTenantPalette = (
 		}
 	}
 
+	if (seeds.primaryDark !== undefined) {
+		const darkResult = tryComputePalette(
+			{ primary: seeds.primary, primaryDark: seeds.primaryDark },
+			(error) => {
+				warn(
+					'Tenant theming: dark accent override is invalid, computing it.',
+					error
+				);
+			}
+		);
+		if (darkResult) {
+			resolved.primaryDark = seeds.primaryDark;
+		}
+	}
+
+	if (seeds.accentDark !== undefined) {
+		const darkResult = tryComputePalette(
+			{ primary: seeds.primary, accentDark: seeds.accentDark },
+			(error) => {
+				warn(
+					'Tenant theming: dark accent colour override is invalid, computing it.',
+					error
+				);
+			}
+		);
+		if (darkResult) {
+			resolved.accentDark = seeds.accentDark;
+		}
+	}
+
 	const { tokens } =
 		resolved.accent === undefined && resolved.signal === undefined
 			? primaryResult
 			: computeOrisoPalette(resolved, 'light');
 
-	Object.entries(tokens).forEach(([name, value]) => {
-		root.style.setProperty(name, value);
+	// Every seed above already went through the engine, so none of these throw.
+	return {
+		seeds: {
+			primary: normalizeHex(resolved.primary, 'primary'),
+			...(resolved.accent !== undefined && {
+				accent: normalizeHex(resolved.accent, 'accent')
+			}),
+			...(resolved.signal !== undefined && {
+				signal: normalizeHex(resolved.signal, 'signal')
+			}),
+			...(resolved.primaryDark !== undefined && {
+				primaryDark: normalizeHex(resolved.primaryDark, 'primaryDark')
+			}),
+			...(resolved.accentDark !== undefined && {
+				accentDark: normalizeHex(resolved.accentDark, 'accentDark')
+			})
+		},
+		tokens
+	};
+};
+
+/**
+ * The seeds the app applies for this theming, normalised to `#rrggbb`, or
+ * null when it keeps the compiled default palette (no or invalid or too pale
+ * primary). An invalid accent or signal is left out on its own.
+ *
+ * Silent: the app already logged the reason when it applied the palette.
+ * For the video call, which has to hand the Träger's brand to a separate
+ * origin and must never send what the app itself would not paint (#2188).
+ */
+export const resolveTenantSeeds = (
+	theming: TenantThemingSeedFields | null | undefined
+): OrisoSeeds | null => resolveTenantPalette(theming, () => {})?.seeds ?? null;
+
+/**
+ * Computes the palette from the stored seeds and injects it on the
+ * given root element. Returns true when a palette was applied; false
+ * keeps the prior static behaviour (no seed, or an invalid stored
+ * value — logged, never thrown).
+ *
+ * Which seeds count is decided by `resolveTenantPalette`: each is validated
+ * independently (#1256), and only a missing or invalid primary discards the
+ * tenant palette entirely.
+ */
+export const applyTenantPalette = (
+	theming: TenantThemingSeedFields | null | undefined,
+	root: HTMLElement = document.documentElement,
+	scheme: 'light' | 'dark' = 'light',
+	contrast: ContrastLevel = 'standard'
+): boolean => {
+	const palette = resolveTenantPalette(theming, (...args) => {
+		// eslint-disable-next-line no-console
+		console.warn(...args);
 	});
+	const tokens =
+		scheme === 'light' && contrast === 'standard'
+			? palette?.tokens
+			: computeOrisoPalette(
+					palette?.seeds ?? { primary: DEFAULT_PRIMARY_SEED },
+					scheme,
+					contrast
+				).tokens;
+	if (!tokens) return false;
+	setPaletteTokens(
+		root,
+		// Avatars take the configured primary raw, identical in every scheme
+		// and contrast (Frank, 2026-12-01): never the derived --m3-primary.
+		{ ...tokens, ...counsellorAvatarTokens(palette?.seeds.primary) },
+		appliedTokens
+	);
 	window.dispatchEvent(new CustomEvent(THEME_APPLIED_EVENT));
 	return true;
 };
@@ -252,9 +407,7 @@ export const applyPreviewFromLocation = (
 				`Theme preview: seed ${seeds.primary} is too pale (chroma < 12); a stored tenant seed like this would be ignored.`
 			);
 		}
-		Object.entries(tokens).forEach(([name, value]) => {
-			root.style.setProperty(name, value);
-		});
+		setPaletteTokens(root, tokens, previewTokens);
 		window.dispatchEvent(new CustomEvent(THEME_APPLIED_EVENT));
 		return true;
 	} catch (error) {

@@ -1,3 +1,10 @@
+import {
+	getAuthenticatedAccountIdentity,
+	subscribeToAuthenticatedTenant
+} from '../../utils/authenticatedTenant';
+import { UserDataContext } from '../../globalState/context/UserDataContext';
+import { useTenant } from '../../globalState/provider/TenantProvider';
+import { useAccountEmailCollectionAllowed } from '../../hooks/useAccountEmailCollectionAllowed';
 import * as React from 'react';
 import {
 	useCallback,
@@ -74,6 +81,7 @@ import { ReactComponent as ConfirmFilledIcon } from '../../resources/img/icons/t
 // other one in the product. Falls back to a static illustration under
 // prefers-reduced-motion, both in the tenant's brand colour.
 import { CheckAnimation } from '../animatedIllustration/AnimatedIllustration';
+import { TwoFactorRemoveDialog } from './TwoFactorRemoveDialog';
 import './twoFactorSetupDialog.styles.scss';
 
 type IconComponent = React.FunctionComponent<
@@ -162,11 +170,21 @@ interface TwoFactorSetupDialogProps {
 	 *  way on — has to be offered inside it. */
 	onLogout?: () => void;
 	currentType?: TwoFactorType;
-	email?: string;
+	/**
+	 * The account's e-mail. `null` for accounts without one, e.g. converted
+	 * live-chat guests: `/users/data` sends `email: null` (FE#2440).
+	 */
+	email?: string | null;
 	qrCode?: string;
 	secret?: string;
 	onClose: () => void;
+	/** The active factor was removed after its password and code check. */
 	onDisable: () => Promise<void> | void;
+	/**
+	 * The active factor was removed to switch to the other method: refresh the
+	 * account data. The dialog stays open and sets up the new method.
+	 */
+	onFactorRemoved?: () => Promise<void> | void;
 	onSetupAborted?: () => void;
 	onSetupComplete: () => Promise<void> | void;
 	/** Account setup only: this dialog is step 2 of 2, and says so at the top. */
@@ -236,15 +254,19 @@ export const TwoFactorSetupDialog: React.FC<TwoFactorSetupDialogProps> = ({
 	canDisable,
 	onLogout,
 	currentType = TWO_FACTOR_TYPES.NONE,
-	email: initialEmail = '',
+	email: initialEmailProp,
 	qrCode,
 	secret,
 	onClose,
 	onDisable,
+	onFactorRemoved,
 	onSetupAborted,
 	onSetupComplete,
 	showAccountProgress = false
 }) => {
+	// A default parameter only covers `undefined`; `null` must become '' too,
+	// or `initialEmail.trim()` throws and takes the settings page down.
+	const initialEmail = initialEmailProp ?? '';
 	const { t: translate } = useTranslation();
 	const { overlays, addOverlay, removeOverlay } = useContext(ModalContext);
 	const modalId = useRef(
@@ -259,10 +281,83 @@ export const TwoFactorSetupDialog: React.FC<TwoFactorSetupDialogProps> = ({
 	);
 	const [otp, setOtp] = useState('');
 	const [email, setEmail] = useState(initialEmail);
+	const emailCollectionAllowed = useAccountEmailCollectionAllowed();
+	const canUseEmail =
+		emailCollectionAllowed ||
+		Boolean(
+			initialEmail.trim() &&
+				email.trim().toLowerCase() === initialEmail.trim().toLowerCase()
+		);
+	const actorId = useContext(UserDataContext)?.userData?.userId;
+	const tenantId = useTenant()?.id;
+	const emailLifetime = useMemo(
+		() => ({ actorId, tenantId, open }),
+		[actorId, tenantId, open]
+	);
+	const latestEmailLifetime = useRef<object | null>(emailLifetime);
+	latestEmailLifetime.current = emailLifetime;
+	const emailScope = useMemo(
+		() => ({
+			actorId,
+			tenantId,
+			email,
+			initialEmail,
+			emailCollectionAllowed,
+			open
+		}),
+		[actorId, tenantId, email, initialEmail, emailCollectionAllowed, open]
+	);
+	const latestEmailScope = useRef<object | null>(emailScope);
+	const latestEmailRequest = useRef<{
+		lifetime: typeof emailLifetime;
+		committed: boolean;
+	} | null>(null);
+	latestEmailScope.current = emailScope;
+	useEffect(() => {
+		let identity = getAuthenticatedAccountIdentity();
+		return subscribeToAuthenticatedTenant(() => {
+			const next = getAuthenticatedAccountIdentity();
+			if (next !== identity && latestEmailRequest.current) {
+				latestEmailRequest.current = null;
+				setIsRequestInProgress(false);
+			}
+			identity = next;
+		});
+	}, []);
+
+	useEffect(() => {
+		if (
+			latestEmailRequest.current &&
+			(!latestEmailRequest.current.committed ||
+				latestEmailRequest.current.lifetime !== emailLifetime)
+		) {
+			latestEmailRequest.current = null;
+			setIsRequestInProgress(false);
+		}
+	}, [emailScope, emailLifetime]);
+	useEffect(
+		() => () => {
+			latestEmailRequest.current = null;
+		},
+		[]
+	);
+	useEffect(() => {
+		if (
+			!canUseEmail &&
+			!latestEmailRequest.current?.committed &&
+			(step === 'email-select' || step === 'email-connect')
+		) {
+			setEmail(initialEmail);
+			setOtp('');
+			setStep('decision');
+		}
+	}, [canUseEmail, initialEmail, step]);
 	const [errorKey, setErrorKey] = useState('');
 	const [helperKey, setHelperKey] = useState('');
 	const [isRequestInProgress, setIsRequestInProgress] = useState(false);
 	const [isSecretCopied, setIsSecretCopied] = useState(false);
+	/** Removal waiting for its password and code: to disable, or to switch to this method. */
+	const [removal, setRemoval] = useState<TwoFactorSetupMethod | 'disable'>();
 
 	const isTopOverlay =
 		overlays.findIndex((overlay) => overlay.id === modalId.current) === 0;
@@ -324,6 +419,7 @@ export const TwoFactorSetupDialog: React.FC<TwoFactorSetupDialogProps> = ({
 		setHelperKey('');
 		setIsRequestInProgress(false);
 		setIsSecretCopied(false);
+		setRemoval(undefined);
 	}, [currentType, initialEmail, open]);
 
 	const setFetchError = useCallback((error: Error, fallbackKey: string) => {
@@ -331,6 +427,10 @@ export const TwoFactorSetupDialog: React.FC<TwoFactorSetupDialogProps> = ({
 			setErrorKey('twoFactorAuth.setupDialog.error.invalidCode');
 		} else if (error.message === FETCH_ERRORS.PRECONDITION_FAILED) {
 			setErrorKey('twoFactorAuth.setupDialog.error.precondition');
+		} else if (
+			error.message === FETCH_ERRORS.SECOND_FACTOR_ALREADY_ACTIVE
+		) {
+			setErrorKey('twoFactorAuth.setupDialog.error.factorActive');
 		} else if (error.message === FETCH_ERRORS.CONFLICT) {
 			setErrorKey('twoFactorAuth.setupDialog.error.roleDisabled');
 		} else if (error.message === FETCH_ERRORS.TOO_MANY_REQUESTS) {
@@ -348,12 +448,20 @@ export const TwoFactorSetupDialog: React.FC<TwoFactorSetupDialogProps> = ({
 		onClose();
 	}, [canClose, isRequestInProgress, onClose]);
 
-	const chooseMethod = useCallback((method: TwoFactorSetupMethod) => {
-		setSelectedMethod(method);
-		setErrorKey('');
-		setHelperKey('');
-		setStep(getNextSetupStep('decision', method));
-	}, []);
+	const chooseMethod = useCallback(
+		(method: TwoFactorSetupMethod) => {
+			setErrorKey('');
+			setHelperKey('');
+			// The server sets up a new method only once the active one is gone.
+			if (canDisable) {
+				setRemoval(method);
+				return;
+			}
+			setSelectedMethod(method);
+			setStep(getNextSetupStep('decision', method));
+		},
+		[canDisable]
+	);
 
 	const goBack = useCallback(() => {
 		if (isRequestInProgress) {
@@ -366,7 +474,11 @@ export const TwoFactorSetupDialog: React.FC<TwoFactorSetupDialogProps> = ({
 	}, [isRequestInProgress]);
 
 	const finishSetup = useCallback(
-		async (nextStep: TwoFactorSetupStep) => {
+		async (
+			nextStep: TwoFactorSetupStep,
+			isCurrent: () => boolean = () => true
+		) => {
+			if (!isCurrent()) return;
 			setOtp('');
 			setErrorKey('');
 			setHelperKey('');
@@ -377,47 +489,55 @@ export const TwoFactorSetupDialog: React.FC<TwoFactorSetupDialogProps> = ({
 				// 2FA is already active; encourage is best-effort.
 			}
 
+			if (!isCurrent()) return;
 			try {
 				await onSetupComplete();
 			} catch {
 				// The 2FA credential is already active at this point. User data can
 				// still be stale until the next login (especially after changing the
 				// account e-mail), so a failed refresh must not report setup failure.
-				onSetupAborted?.();
+				if (isCurrent()) onSetupAborted?.();
 			}
 
-			setStep(nextStep);
+			if (isCurrent()) setStep(nextStep);
 		},
 		[onSetupAborted, onSetupComplete]
 	);
 
 	const sendEmailActivationCode = useCallback(
 		async (nextStep?: TwoFactorSetupStep) => {
-			if (!isStringValidEmail(email)) {
+			if (!canUseEmail || !isStringValidEmail(email)) {
 				setErrorKey('twoFactorAuth.setupDialog.error.invalidEmail');
 				return;
 			}
 
+			const request = { lifetime: emailLifetime, committed: false };
+			latestEmailRequest.current = request;
+			const isCurrent = () =>
+				latestEmailScope.current === emailScope &&
+				latestEmailRequest.current === request;
 			setIsRequestInProgress(true);
 			setErrorKey('');
 			setHelperKey('');
 
 			try {
 				await apiPutTwoFactorAuthEmail(email);
+				if (!isCurrent()) return;
 				setHelperKey('twoFactorAuth.setupDialog.email.connect.sent');
 				if (nextStep) {
 					setStep(nextStep);
 				}
 			} catch (error) {
+				if (!isCurrent()) return;
 				setFetchError(
 					error as Error,
 					'twoFactorAuth.setupDialog.error.emailSend'
 				);
 			} finally {
-				setIsRequestInProgress(false);
+				if (isCurrent()) setIsRequestInProgress(false);
 			}
 		},
-		[email, setFetchError]
+		[email, canUseEmail, emailScope, emailLifetime, setFetchError]
 	);
 
 	const activateApp = useCallback(async () => {
@@ -449,22 +569,44 @@ export const TwoFactorSetupDialog: React.FC<TwoFactorSetupDialogProps> = ({
 			return;
 		}
 
+		const request = { lifetime: emailLifetime, committed: false };
+		latestEmailRequest.current = request;
+		const isCurrent = () =>
+			latestEmailScope.current === emailScope &&
+			latestEmailRequest.current === request;
+		const isCommittedCurrent = () =>
+			latestEmailLifetime.current === emailLifetime &&
+			latestEmailRequest.current === request;
 		setIsRequestInProgress(true);
 		setErrorKey('');
 
 		try {
+			if (!canUseEmail) return;
 			await apiPostTwoFactorAuthEmailWithCode(otp);
-			await finishSetup('email-success');
+			if (!isCurrent()) return;
+			request.committed = true;
+			await finishSetup('email-success', isCommittedCurrent);
 		} catch (error) {
+			if (!(request.committed ? isCommittedCurrent() : isCurrent()))
+				return;
 			onSetupAborted?.();
 			setFetchError(
 				error as Error,
 				'twoFactorAuth.setupDialog.error.emailSetup'
 			);
 		} finally {
-			setIsRequestInProgress(false);
+			if (request.committed ? isCommittedCurrent() : isCurrent())
+				setIsRequestInProgress(false);
 		}
-	}, [finishSetup, onSetupAborted, otp, setFetchError]);
+	}, [
+		canUseEmail,
+		emailScope,
+		emailLifetime,
+		finishSetup,
+		onSetupAborted,
+		otp,
+		setFetchError
+	]);
 
 	const handlePrimaryAction = useCallback(() => {
 		const nextStep = getNextSetupStep(
@@ -495,18 +637,18 @@ export const TwoFactorSetupDialog: React.FC<TwoFactorSetupDialogProps> = ({
 		step
 	]);
 
-	const handleDisable = useCallback(async () => {
-		setIsRequestInProgress(true);
-		setErrorKey('');
-
-		try {
-			await onDisable();
-		} catch (error) {
-			setErrorKey('twoFactorAuth.setupDialog.error.disable');
-		} finally {
-			setIsRequestInProgress(false);
+	const handleFactorRemoved = useCallback(async () => {
+		setRemoval(undefined);
+		if (!removal) return;
+		if (removal === 'disable') {
+			await Promise.resolve(onDisable()).catch(() => undefined);
+			return;
 		}
-	}, [onDisable]);
+		// The factor is gone either way; a failed refresh only leaves stale data.
+		await Promise.resolve(onFactorRemoved?.()).catch(() => undefined);
+		setSelectedMethod(removal);
+		setStep(getNextSetupStep('decision', removal));
+	}, [onDisable, onFactorRemoved, removal]);
 
 	const handleOtpChange = (event: React.ChangeEvent<HTMLInputElement>) => {
 		setOtp(normalizeOtp(event.target.value));
@@ -514,6 +656,7 @@ export const TwoFactorSetupDialog: React.FC<TwoFactorSetupDialogProps> = ({
 	};
 
 	const handleEmailChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+		if (!emailCollectionAllowed) return;
 		setEmail(event.target.value.trim());
 		setErrorKey('');
 	};
@@ -536,6 +679,8 @@ export const TwoFactorSetupDialog: React.FC<TwoFactorSetupDialogProps> = ({
 
 	const isPrimaryDisabled =
 		isRequestInProgress ||
+		((step === 'email-select' || step === 'email-connect') &&
+			!canUseEmail) ||
 		(step === 'email-select' && !isStringValidEmail(email)) ||
 		((step === 'app-verify' || step === 'email-connect') &&
 			!isOtpValid(otp));
@@ -549,9 +694,33 @@ export const TwoFactorSetupDialog: React.FC<TwoFactorSetupDialogProps> = ({
 					? 'twoFactorAuth.setupDialog.action.close'
 					: 'twoFactorAuth.setupDialog.action.next';
 
+	/* A method that is already active cannot be set up again, so its button is
+	   disabled. A disabled button is silent: say why, next to it. */
+	const activeMethodHintId = 'two-factor-setup-active-method';
+	const activeMethodHintKey =
+		currentType === TWO_FACTOR_TYPES.APP
+			? 'twoFactorAuth.setupDialog.decision.appActive'
+			: currentType === TWO_FACTOR_TYPES.EMAIL
+				? 'twoFactorAuth.setupDialog.decision.emailActive'
+				: null;
+
 	const renderDecision = () => (
 		<div className="twoFactorSetupDialog__decision">
+			{activeMethodHintKey && (
+				<p
+					className="twoFactorSetupDialog__activeHint"
+					id={activeMethodHintId}
+					role="status"
+				>
+					{translate(activeMethodHintKey)}
+				</p>
+			)}
 			<Button
+				aria-describedby={
+					currentType === TWO_FACTOR_TYPES.APP
+						? activeMethodHintId
+						: undefined
+				}
 				className="twoFactorSetupDialog__choiceButton"
 				disabled={
 					isRequestInProgress || currentType === TWO_FACTOR_TYPES.APP
@@ -563,9 +732,15 @@ export const TwoFactorSetupDialog: React.FC<TwoFactorSetupDialogProps> = ({
 				{translate('twoFactorAuth.setupDialog.decision.app')}
 			</Button>
 			<Button
+				aria-describedby={
+					currentType === TWO_FACTOR_TYPES.EMAIL
+						? activeMethodHintId
+						: undefined
+				}
 				className="twoFactorSetupDialog__choiceButton twoFactorSetupDialog__choiceButton--secondary"
 				disabled={
 					isRequestInProgress ||
+					(!emailCollectionAllowed && !initialEmail.trim()) ||
 					currentType === TWO_FACTOR_TYPES.EMAIL
 				}
 				onClick={() => chooseMethod(TWO_FACTOR_TYPES.EMAIL)}
@@ -578,7 +753,10 @@ export const TwoFactorSetupDialog: React.FC<TwoFactorSetupDialogProps> = ({
 				<Button
 					className="twoFactorSetupDialog__choiceButton twoFactorSetupDialog__choiceButton--outline"
 					disabled={isRequestInProgress}
-					onClick={() => void handleDisable()}
+					onClick={() => {
+						setErrorKey('');
+						setRemoval('disable');
+					}}
 					variant="outlined"
 				>
 					{translate('twoFactorAuth.setupDialog.action.disable')}
@@ -713,6 +891,7 @@ export const TwoFactorSetupDialog: React.FC<TwoFactorSetupDialogProps> = ({
 	const renderOtpInput = (labelKey: string) => (
 		<AccountSetupField
 			key={`otp-${labelKey}`}
+			autoComplete="one-time-code"
 			autoFocus
 			errorMessage={errorKey ? translate(errorKey) : ''}
 			id="two-factor-setup-otp"
@@ -742,6 +921,7 @@ export const TwoFactorSetupDialog: React.FC<TwoFactorSetupDialogProps> = ({
 				}
 				hint={translate('twoFactorAuth.setupDialog.email.select.hint')}
 				id="two-factor-setup-email"
+				readOnly={!emailCollectionAllowed || isRequestInProgress}
 				inputMode="email"
 				label={translate(
 					'twoFactorAuth.setupDialog.email.select.input'
@@ -811,6 +991,16 @@ export const TwoFactorSetupDialog: React.FC<TwoFactorSetupDialogProps> = ({
 		return null;
 	}
 
+	if (removal) {
+		return (
+			<TwoFactorRemoveDialog
+				type={currentType}
+				onCancel={() => setRemoval(undefined)}
+				onRemoved={() => void handleFactorRemoved()}
+			/>
+		);
+	}
+
 	return (
 		<Dialog
 			BackdropProps={{
@@ -818,7 +1008,13 @@ export const TwoFactorSetupDialog: React.FC<TwoFactorSetupDialogProps> = ({
 			}}
 			TransitionComponent={Fade}
 			TransitionProps={{ timeout: 180 }}
-			aria-describedby="two-factor-setup-description"
+			aria-describedby={
+				/* The hint is in the DOM before the dialog opens, so its live region may
+				   not be announced; describing the dialog with it makes sure it is read. */
+				step === 'decision' && activeMethodHintKey
+					? `two-factor-setup-description ${activeMethodHintId}`
+					: 'two-factor-setup-description'
+			}
 			aria-labelledby="two-factor-setup-title"
 			className="twoFactorSetupDialog"
 			disableEscapeKeyDown={!canClose}

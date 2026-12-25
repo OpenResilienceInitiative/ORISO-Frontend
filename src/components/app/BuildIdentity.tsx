@@ -6,8 +6,7 @@ import {
 } from '../../resources/scripts/runtimeConfig';
 import { Text } from '../text/Text';
 
-// The shell owns one identity. A nested stage supplies its normal-flow footer
-// as the placement, instead of leaving the fixed shell label behind its bar.
+// A screen with a dedicated footer can supply a place for the build label.
 const BuildIdentityOwnerContext = React.createContext<{
 	setStageTarget: React.RefCallback<HTMLDivElement>;
 } | null>(null);
@@ -15,7 +14,7 @@ const BuildIdentityOwnerContext = React.createContext<{
 export const useBuildIdentityOwner = () =>
 	React.useContext(BuildIdentityOwnerContext);
 
-/** The shell keeps its identity while routes load, fail or render a stage. */
+/** Render the build label in the footer supplied by the active screen. */
 export const AuthenticatedBuildIdentityBoundary = ({
 	children
 }: {
@@ -28,40 +27,52 @@ export const AuthenticatedBuildIdentityBoundary = ({
 	return (
 		<BuildIdentityOwnerContext.Provider value={owner}>
 			{children}
-			{stageTarget ? (
-				createPortal(<BuildIdentity variant="stage" />, stageTarget)
-			) : (
-				<BuildIdentity variant="authenticated" />
-			)}
+			{stageTarget && createPortal(<BuildIdentity />, stageTarget)}
 		</BuildIdentityOwnerContext.Provider>
 	);
 };
 
-/** Same identity contract in the existing public and authenticated renderers. */
-export const BuildIdentity = ({
-	variant
+/** "<platform version> - <short commit>", the text every build label shows. */
+export const formatBuildIdentity = (
+	release: string,
+	commit: string | undefined
+): string =>
+	[release, commit?.slice(0, 7) ?? 'unknown'].filter(Boolean).join(' - ');
+
+/**
+ * The build label itself, without a frame. The navigation shows it below
+ * "Abmelden" after login, so a screenshot names its build (ORISO-Frontend#3023).
+ * The version comes from env.js, written when the container starts; the commit
+ * is fixed in the bundle at build time.
+ */
+export const BuildIdentityLabel = ({
+	className,
+	testId = 'build-identity'
 }: {
-	variant: 'stage' | 'authenticated';
+	className?: string;
+	/** The navigation copy has its own id, so a screen's label stays unique. */
+	testId?: string;
 }) => {
 	const release = getPlatformVersion();
 	const commit = getBuildCommit();
 	if (!release && !commit) return null;
-	const identity = (
+	return (
 		<span
-			data-testid="build-identity"
+			className={className}
+			data-testid={testId}
 			data-platform-version={release}
 			data-build-commit={commit ?? ''}
 		>
-			{[release, commit?.slice(0, 7) ?? 'unknown']
-				.filter(Boolean)
-				.join(' - ')}
+			{formatBuildIdentity(release, commit)}
 		</span>
 	);
-	return variant === 'stage' ? (
+};
+
+export const BuildIdentity = () => {
+	if (!getPlatformVersion() && !getBuildCommit()) return null;
+	return (
 		<Text className="stageLayout__platformVersion" type="infoSmall">
-			{identity}
+			<BuildIdentityLabel />
 		</Text>
-	) : (
-		<div className="app__platformVersion">{identity}</div>
 	);
 };

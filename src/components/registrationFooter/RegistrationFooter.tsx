@@ -7,15 +7,33 @@ import {
 	registrationMotion
 } from '../registration/registrationDesign/registrationDesign';
 import { useKeyboardInset } from '../../utils/useKeyboardInset';
-import { HandoverGateButton } from '../app/registrationLoader/HandoverGateButton';
+import type { HandoverGateState } from '../app/registrationLoader/handoverGate';
+import {
+	HandoverGateButton,
+	type HandoverGateButtonProps
+} from '../app/registrationLoader/HandoverGateButton';
+import { ClosingFocal } from '../transition/closing/closingFocal';
+import { ClosingSwapResult } from '../transition/closing/playClosingAnimation';
 import { useRegistrationCompletionContent } from '../registration/consentCompletion/RegistrationCompletionContext';
 
 export interface RegistrationFooterAction {
 	/** Already translated. This component never calls `t`. */
 	label: string;
-	onClick?: (event: React.MouseEvent<HTMLElement>) => void;
+	/**
+	 * With `closing`, a promise it returns keeps the screen covered until it
+	 * settles (the group room saves the consent, then joins).
+	 */
+	onClick?: (event: React.MouseEvent<HTMLElement>) => ClosingSwapResult;
+	/**
+	 * Asked before the closing animation starts; `false` keeps the person where
+	 * they are. Only meaningful together with `closing`.
+	 */
+	beforeEnter?: () => boolean;
 	disabled?: boolean;
 	busy?: boolean;
+	gateState?: HandoverGateState;
+	onClosedPress?: () => void;
+	promptFor?: HandoverGateButtonProps['promptFor'];
 	status?: string;
 	/**
 	 * Full label for the tooltip when the visible one is truncated. Defaults to
@@ -24,16 +42,25 @@ export interface RegistrationFooterAction {
 	title?: string;
 	/** Overrides the generated `data-testid`. */
 	testId?: string;
+	/** Product-tour anchor (`data-tour-target`) around the action; inert. */
+	tourTarget?: string;
 	/**
 	 * A quiet alternative above the primary action, using only its label width.
 	 */
 	compact?: boolean;
+	alternativeHint?: string;
 	/**
 	 * Render the exit as a round X with the label as its accessible name —
 	 * on a phone the bar has no room for a second word beside a long way
 	 * on (Frank, 2026-09-05: "make here just a round x button").
 	 */
 	round?: boolean;
+	/**
+	 * Where the person arrives after this action. Declared only by the way on
+	 * that leaves the room for a chat or a call; the platform's closing
+	 * animation then plays on the way (ORISO-Frontend#1737).
+	 */
+	closing?: ClosingFocal;
 }
 
 export interface RegistrationFooterProps {
@@ -66,6 +93,13 @@ export interface RegistrationFooterProps {
 	 * card, instead of being fixed to the window (#1219).
 	 */
 	contained?: boolean;
+	/**
+	 * Give `children` their own row above the primary, the way a written
+	 * secondary gets one — for a room whose quiet actions are more than one
+	 * button (the self-help group's calendar row, #1689).
+	 */
+	stacked?: boolean;
+	inlineDesktop?: boolean;
 }
 
 /**
@@ -98,7 +132,9 @@ export const RegistrationFooter = ({
 	children,
 	animateIn = false,
 	consent,
-	contained = false
+	contained = false,
+	inlineDesktop = false,
+	stacked = false
 }: RegistrationFooterProps) => {
 	/* The bar rides above the software keyboard instead of disappearing behind
 	   it — see `useKeyboardInset`. Written as an inline style rather than into
@@ -106,7 +142,13 @@ export const RegistrationFooter = ({
 	   animates, and a new emotion class per frame is a stylesheet insert per
 	   frame. */
 	const keyboardInset = useKeyboardInset();
-	const stackedActions = Boolean(primary && secondary && !secondary.round);
+	const stackedActions =
+		stacked || Boolean(primary && secondary && !secondary.round);
+	const inline = inlineDesktop && stackedActions;
+	const locked =
+		primary?.busy ||
+		primary?.gateState === 'entering' ||
+		primary?.gateState === 'waiting';
 	const completion = useRegistrationCompletionContent();
 	const footerRef = React.useRef<HTMLDivElement>(null);
 	const [footerHeight, setFooterHeight] = React.useState(96);
@@ -153,6 +195,13 @@ export const RegistrationFooter = ({
 					'width': { xs: '100vw', lg: '60vw' },
 					'minHeight': { sm: '96px' },
 					'backgroundColor': 'rgba(255, 255, 255, 0.94)',
+					// Signed in: the personal scheme. Before sign-in: the
+					// device scheme (SystemLoginAppearance, W2/W8).
+					'html[data-oriso-personal-scheme="dark"] &, body[data-oriso-login-dark] &':
+						{
+							backgroundColor:
+								registrationMd3.surfaceContainerLowest
+						},
 					'backdropFilter': 'blur(8px)',
 					'borderTop': `1px solid ${registrationMd3.outlineVariant}`,
 					'display': 'flex',
@@ -187,12 +236,26 @@ export const RegistrationFooter = ({
 					...(contained ? containedSx : {})
 				}}
 			>
-				{consent ?? completion}
+				{primary?.gateState ? (
+					<Box sx={{ display: 'contents' }} inert={locked}>
+						{consent ?? completion}
+					</Box>
+				) : (
+					(consent ?? completion)
+				)}
 				<Box
 					sx={{
 						display: 'flex',
-						alignItems: stackedActions ? 'stretch' : 'center',
-						flexDirection: stackedActions ? 'column' : 'row',
+						alignItems: inline
+							? { xs: 'stretch', lg: 'center' }
+							: stackedActions
+								? 'stretch'
+								: 'center',
+						flexDirection: inline
+							? { xs: 'column', lg: 'row' }
+							: stackedActions
+								? 'column'
+								: 'row',
 						gap: 2,
 						width: '100%',
 						minWidth: 0,
@@ -222,41 +285,82 @@ export const RegistrationFooter = ({
 						</IconButton>
 					)}
 					{primary && secondary && !secondary.round && (
-						<Button
-							variant={secondary.compact ? 'text' : 'outlined'}
-							onClick={secondary.onClick}
-							disabled={secondary.disabled}
-							title={secondary.title ?? secondary.label}
-							data-testid={
-								secondary.testId ??
-								'registration-footer-secondary'
-							}
-							sx={{
-								...footerActionSx,
-								...(secondary.compact
+						<Box
+							sx={
+								secondary.alternativeHint
 									? {
-											flex: '0 0 auto',
-											alignSelf: 'flex-start',
-											minHeight: 36,
-											px: 1.5
+											display: 'flex',
+											alignItems: 'center',
+											flexWrap: 'wrap',
+											color: registrationMd3.onSurfaceVariant,
+											fontSize: 14
 										}
-									: {})
-							}}
+									: { display: 'contents' }
+							}
 						>
-							{secondary.label}
-						</Button>
+							{secondary.alternativeHint && (
+								<span>{secondary.alternativeHint}</span>
+							)}
+							<Button
+								variant={
+									secondary.compact ? 'text' : 'outlined'
+								}
+								onClick={secondary.onClick}
+								disabled={locked || secondary.disabled}
+								title={secondary.title ?? secondary.label}
+								data-testid={
+									secondary.testId ??
+									'registration-footer-secondary'
+								}
+								sx={{
+									...footerActionSx,
+									...(secondary.compact
+										? {
+												flex: '0 0 auto',
+												alignSelf: inline
+													? {
+															xs: 'flex-start',
+															lg: 'center'
+														}
+													: 'flex-start',
+												minHeight: 36,
+												textTransform:
+													secondary.alternativeHint
+														? 'none'
+														: undefined,
+												whiteSpace:
+													secondary.alternativeHint
+														? 'normal'
+														: undefined,
+												px: 1.5
+											}
+										: {})
+								}}
+							>
+								{secondary.label}
+							</Button>
+						</Box>
 					)}
 					{primary && (
-						<Box sx={{ flex: '1 1 0', minWidth: 0 }}>
+						<Box
+							sx={{ flex: '1 1 0', minWidth: 0 }}
+							data-tour-target={primary.tourTarget}
+						>
 							<HandoverGateButton
 								state={
 									primary.busy
 										? 'entering'
-										: primary.disabled
-											? 'preparing'
-											: 'ready'
+										: (primary.gateState ??
+											(primary.disabled
+												? 'preparing'
+												: 'ready'))
 								}
+								promptFor={primary.promptFor}
+								onClosedPress={primary.onClosedPress}
+								disabled={primary.disabled}
 								onEnter={primary.onClick}
+								closing={primary.closing}
+								beforeEnter={primary.beforeEnter}
 								label={primary.label}
 								status={primary.status ?? ''}
 								indeterminate={primary.busy}

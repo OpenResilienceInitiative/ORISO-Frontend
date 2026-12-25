@@ -9,10 +9,8 @@ import { GdprIcon, ImprintIcon } from '../../resources/img/icons';
 import { LegalTextReader } from '../legalContent/LegalTextReader';
 import { useDepartmentLegal } from '../../api/useDepartmentLegal';
 import { useLegalLinkContent } from './useLegalLinkContent';
-import {
-	PLATFORM_LEGAL_FULL_TEXT_KEY,
-	platformLegalNoteKey
-} from './platformLegalNote';
+import { platformLegalNoteKey } from './platformLegalNote';
+import { usePlatformLegalNote } from './usePlatformLegalNote';
 import './legalLinkModal.styles';
 
 type LegalLinkModalProps = {
@@ -22,7 +20,7 @@ type LegalLinkModalProps = {
 	url: string;
 	onClose: () => void;
 	/**
-	 * `'platform'` shows the short platform note plus a link to the full text,
+	 * `'platform'` shows the short platform note on its own,
 	 * for public pages where no Beratungsstelle has been chosen yet.
 	 * `'agency'` loads the department's published Impressum/DPP for the given
 	 * `agencyId`/`topicId` (registration once a Beratungsstelle is chosen).
@@ -74,34 +72,39 @@ export const LegalLinkModal = ({
 		rawLabel
 	);
 	const isAgency = scope === 'agency';
-	const { data: departmentLegal, loading: agencyLoading } =
-		useDepartmentLegal(
-			isAgency ? agencyId : null,
-			isAgency ? topicId : null,
-			{ enabled: isAgency }
-		);
-	/* Agency-scope: the department's published document by kind, falling back
-	   to the tenant text — same rationale as `DepartmentLegalSection`'s consent
-	   variant, so a Beratungsstelle without its own text still gets the
-	   platform operator's. */
+	const {
+		data: departmentLegal,
+		loading: agencyLoading,
+		error: agencyError
+	} = useDepartmentLegal(
+		isAgency ? agencyId : null,
+		isAgency ? topicId : null,
+		{ enabled: isAgency }
+	);
+	/* Agency-scope: only the document the centre published itself. A missing
+	   one is named as missing; the carrier's or platform's text must never
+	   stand in for it (ORISO-Frontend#3068). */
 	const agencyContent =
 		kind === 'privacy'
 			? departmentLegal?.dpp?.content
 			: departmentLegal?.imprint?.content;
-	const content = isAgency ? (agencyContent ?? tenantContent) : tenantContent;
+	const content = isAgency ? agencyContent : tenantContent;
 	const documentTitle = translate(`legal.modal.${kind}.title`);
 
 	const platformNoteFallback =
 		kind === 'privacy'
 			? 'Sie sind hier noch bei keiner Beratungsstelle angemeldet — dieser Hinweis gilt für die Plattform selbst.'
 			: 'Sie sind hier noch bei keiner Beratungsstelle angemeldet — wer die Plattform betreibt, steht im vollständigen Impressum.';
+	const maintainedNote = usePlatformLegalNote(kind, scope === 'platform');
 	const platformNote =
 		scope === 'platform'
-			? translate(platformLegalNoteKey(kind), platformNoteFallback)
+			? (maintainedNote.text ??
+				translate(platformLegalNoteKey(kind), platformNoteFallback))
 			: null;
 
 	return (
 		<M3Dialog
+			className="legalLinkModal"
 			title={documentTitle}
 			icon={kind === 'privacy' ? <GdprIcon /> : <ImprintIcon />}
 			onClose={onClose}
@@ -125,26 +128,28 @@ export const LegalLinkModal = ({
 				}
 			]}
 		>
-			{scope === 'platform' ? (
+			{scope === 'platform' && maintainedNote.loading ? (
+				<CircularProgress
+					size={20}
+					aria-label={translate(
+						'legal.modal.loading',
+						'Der Rechtstext wird geladen …'
+					)}
+					data-testid="legal-loading"
+				/>
+			) : scope === 'platform' ? (
 				<div
 					className="legalLinkModal__platformNote"
 					data-testid="legal-platform"
 				>
-					{platformNote?.split('\n\n').map((paragraph) => (
-						<p key={paragraph}>{paragraph}</p>
-					))}
-					{url && (
-						<p>
-							<LegalFullTextLink
-								url={url}
-								label={translate(
-									PLATFORM_LEGAL_FULL_TEXT_KEY,
-									'Vollständigen Text öffnen'
-								)}
-								onNavigate={onClose}
-							/>
+					{/* The note is the whole answer on a public page: no "open full
+					   text" link under it (Frank, 2026-12-01). */}
+					{platformNote?.split('\n\n').map((paragraph, index) => (
+						// eslint-disable-next-line react/no-array-index-key
+						<p key={index} style={{ whiteSpace: 'pre-line' }}>
+							{paragraph}
 						</p>
-					)}
+					))}
 				</div>
 			) : isAgency && agencyLoading ? (
 				<CircularProgress
@@ -155,6 +160,34 @@ export const LegalLinkModal = ({
 					)}
 					data-testid="legal-loading"
 				/>
+			) : isAgency && agencyError && !departmentLegal ? (
+				/* A failed request is not "no text configured": the agency may well have
+				   its own document, so neither the carrier text nor the "none stored"
+				   note is shown as if it were the answer. */
+				<div
+					className="legalLinkModal__missing"
+					data-testid="legal-load-error"
+					role="alert"
+				>
+					<p>
+						{translate(
+							'legal.modal.loadError.text',
+							'Der Rechtstext konnte nicht geladen werden. Bitte versuchen Sie es später erneut.'
+						)}
+					</p>
+					{url && (
+						<p>
+							<LegalFullTextLink
+								url={url}
+								label={translate(
+									'legal.modal.missing.link',
+									'Zur hinterlegten Adresse'
+								)}
+								onNavigate={onClose}
+							/>
+						</p>
+					)}
+				</div>
 			) : content ? (
 				/* A published legal text gets the reading surface, not a wall of
 				   text: chapter chips, in-place scrolling and a fullscreen mode,

@@ -7,7 +7,9 @@ import React, {
 	useRef
 } from 'react';
 import { EditorContent, useEditor } from '@tiptap/react';
-import { Mark } from '@tiptap/core';
+import useMediaQuery from '@mui/material/useMediaQuery';
+import { Mark, type AnyExtension } from '@tiptap/core';
+import { exitSuggestion } from '@tiptap/suggestion';
 import StarterKit from '@tiptap/starter-kit';
 import Underline from '@tiptap/extension-underline';
 import Link from '@tiptap/extension-link';
@@ -18,12 +20,23 @@ import TaskList from '@tiptap/extension-task-list';
 import TaskItem from '@tiptap/extension-task-item';
 import {
 	createMentionExtension,
+	mentionSuggestionKey,
 	MentionProvider
 } from './inputField/extensions/createMentionExtension';
 import {
 	InsertionMarker,
 	insertionMarkerKey
 } from './inputField/extensions/insertionMarker';
+import {
+	createComposerFormatGateExtension,
+	FORMAT_OF_ACTION,
+	gateExtension,
+	type ComposerFormatGate
+} from './inputField/extensions/composerFormatGate';
+import {
+	useChatComposerDisabledFormats,
+	type ChatComposerFormat
+} from '../message/chatMessageConfig';
 import {
 	FormatBold,
 	FormatListBulleted,
@@ -33,17 +46,24 @@ import {
 	ChevronRight
 } from '@mui/icons-material';
 import { useTranslation } from 'react-i18next';
+import { hasDraftContent } from '../../services/draftStore';
 import { useChatComposerShortcuts } from '../../features/keyboard-shortcuts/hooks/useChatComposerShortcuts';
 import {
 	filesFromDataTransfer,
 	hasComposerFiles
 } from './composerFileDropPaste';
+import { flattenPastedTables } from './flattenPastedTables';
+import { ComposerSelectionFormatMenu } from './inputField/ComposerFormatMenus';
+import {
+	createSlashFormatExtension,
+	slashFormatSuggestionKey
+} from './inputField/extensions/createSlashFormatExtension';
+import {
+	applyQuickComposerFormat,
+	isQuickComposerFormat,
+	type QuickComposerFormat
+} from './inputField/extensions/quickComposerFormats';
 import './TipTapComposer.styles.scss';
-
-const isMentionSuggestionOpen = (): boolean =>
-	!!document.querySelector(
-		'.mentionList__popup .mentionList, .mentionList[role="listbox"]'
-	);
 
 export interface HighlightSnippetPayload {
 	text: string;
@@ -55,7 +75,8 @@ export interface TipTapComposerRef {
 	clear: () => void;
 	focus: () => void;
 	setText: (value: string) => void;
-	getHTML: () => string;
+	/** Undefined until the editor is available. Empty HTML is a live value. */
+	getHTML: () => string | undefined;
 	insertText: (value: string) => void;
 	/** Inserts '@' so the mention suggestion reliably opens. */
 	insertMentionTrigger: () => void;
@@ -73,6 +94,8 @@ export interface TipTapComposerRef {
 
 interface TipTapComposerProps {
 	value: string;
+	/** Conversation, thread, or edit target that owns this value. */
+	valueScope?: string;
 	placeholder: string;
 	showToolbar: boolean;
 	readOnly: boolean;
@@ -184,6 +207,36 @@ const Subscript = Mark.create({
 	}
 });
 
+/**
+ * StarterKit with every format extension behind the platform switches. The
+ * extensions stay registered whatever the switches say: see composerFormatGate.
+ */
+const createGatedStarterKit = (gate: ComposerFormatGate) =>
+	StarterKit.configure({ link: false, underline: false }).extend({
+		addExtensions() {
+			const { parent } = this as unknown as {
+				parent: () => AnyExtension[];
+			};
+			return parent().map((extension) => gateExtension(extension, gate));
+		}
+	});
+
+/** Autolink and link-on-paste both ask `shouldAutoLink`, at the moment they fire. */
+const createGatedLink = (gate: ComposerFormatGate) =>
+	Link.extend({
+		addOptions() {
+			const options = this.parent?.();
+			return {
+				...options,
+				shouldAutoLink: (url: string) =>
+					gate.isEnabled('link') && options.shouldAutoLink(url)
+			};
+		}
+	}).configure({
+		openOnClick: false,
+		autolink: true
+	});
+
 export const TipTapComposer = forwardRef<
 	TipTapComposerRef,
 	TipTapComposerProps
@@ -191,6 +244,7 @@ export const TipTapComposer = forwardRef<
 	(
 		{
 			value,
+			valueScope,
 			placeholder,
 			showToolbar,
 			readOnly,
@@ -209,7 +263,19 @@ export const TipTapComposer = forwardRef<
 		},
 		ref
 	) => {
-		const { t } = useTranslation();
+		const { t, i18n } = useTranslation();
+		// Leave room for the browser's native editing menu on touch devices.
+		const supportsSelectionMenu = useMediaQuery(
+			'(hover: hover) and (pointer: fine)'
+		);
+		const formatMenuLanguage = useRef({
+			t,
+			locale: i18n?.resolvedLanguage
+		});
+		formatMenuLanguage.current = { t, locale: i18n?.resolvedLanguage };
+		const editorAccessibleName =
+			placeholder.trim() ||
+			t('enquiry.write.input.placeholder.groupChat');
 		const isSyncingFromValue = useRef(false);
 		/* The editor's own recent states, as it reported them. `value` comes back
 		   from the parent a render later — under load, several keystrokes later.
@@ -220,9 +286,11 @@ export const TipTapComposer = forwardRef<
 		const ownStates = useRef<string[]>([]);
 		/* #1613: the value the sync last handled, per editor. A re-run for a
 		   new onChange alone carries no news and must not write it back. */
-		const lastSynced = useRef<{ editor: unknown; value?: string } | null>(
-			null
-		);
+		const lastSynced = useRef<{
+			editor: unknown;
+			value: string;
+			valueScope?: string;
+		} | null>(null);
 		const emit = useCallback(
 			(html: string) => {
 				ownStates.current.push(html);
@@ -248,31 +316,55 @@ export const TipTapComposer = forwardRef<
 		const onFilesSelectedRef = useRef(onFilesSelected);
 		onFilesSelectedRef.current = onFilesSelected;
 
+		/* Read at the moment a shortcut or rule fires, so the editor never has to
+		   be rebuilt and its content never has to be reloaded when this changes. */
+		const disabledFormats = useChatComposerDisabledFormats();
+		const disabledFormatsRef = useRef(disabledFormats);
+		disabledFormatsRef.current = disabledFormats;
+		const formatGate = useRef<ComposerFormatGate>({
+			isEnabled: (format: ChatComposerFormat) =>
+				!disabledFormatsRef.current.has(format)
+		}).current;
+
 		const editor = useEditor({
 			extensions: useMemo(
 				() => [
 					// StarterKit v3 bundles Link + Underline; disable them here so the
 					// explicitly-configured standalone extensions below are the only ones
 					// (avoids "Duplicate extension names found: ['link', 'underline']").
-					StarterKit.configure({ link: false, underline: false }),
-					Underline,
-					Superscript,
-					Subscript,
+					createGatedStarterKit(formatGate),
+					gateExtension(Underline, formatGate),
+					gateExtension(Superscript, formatGate),
+					gateExtension(Subscript, formatGate),
 					TextAlign.configure({
 						types: ['heading', 'paragraph'],
 						defaultAlignment: 'left'
 					}),
-					Highlight.configure({ multicolor: true }),
-					Link.configure({
-						openOnClick: false,
-						autolink: true
-					}),
+					gateExtension(
+						Highlight.configure({ multicolor: true }),
+						formatGate
+					),
+					gateExtension(createGatedLink(formatGate), formatGate),
 					Placeholder.configure({
 						placeholder
 					}),
-					TaskList,
-					TaskItem.configure({ nested: true }),
+					gateExtension(TaskList, formatGate),
+					// TaskItem owns the `[ ] ` / `[x] ` markdown input rule, so it is gated too.
+					gateExtension(
+						TaskItem.configure({ nested: true }),
+						formatGate
+					),
+					createComposerFormatGateExtension(formatGate),
 					InsertionMarker,
+					createSlashFormatExtension(formatGate, () => {
+						const { t, locale } = formatMenuLanguage.current;
+						return {
+							locale: locale?.startsWith('de') ? 'de' : 'en',
+							label: t('message.submit.toolbar.slashFormats'),
+							getLabel: (id: QuickComposerFormat) =>
+								t(`message.submit.toolbar.${id}`)
+						};
+					}),
 					...(mentionProvider
 						? [createMentionExtension(mentionProvider)]
 						: [])
@@ -285,6 +377,13 @@ export const TipTapComposer = forwardRef<
 			content: value || '',
 			editable: !readOnly,
 			editorProps: {
+				attributes: {
+					'role': 'textbox',
+					'aria-multiline': 'true',
+					'aria-label': editorAccessibleName
+				},
+				// No table node here: keep pasted tables readable (#2135).
+				transformPastedHTML: flattenPastedTables,
 				handleTextInput: (view, from, to, text) => {
 					const availableLength = getAvailableInputLength(
 						view,
@@ -368,8 +467,11 @@ export const TipTapComposer = forwardRef<
 					}
 					return true;
 				},
-				handleKeyDown: (_, event) => {
-					if (isMentionSuggestionOpen()) {
+				handleKeyDown: (view, event) => {
+					if (
+						mentionSuggestionKey.getState(view.state)?.active ||
+						slashFormatSuggestionKey.getState(view.state)?.active
+					) {
 						return false;
 					}
 					return shortcutHandlerRef.current(event);
@@ -378,7 +480,16 @@ export const TipTapComposer = forwardRef<
 			onFocus: () => {
 				onFocusChange?.(true);
 			},
-			onBlur: () => {
+			onBlur: ({ editor: currentEditor }) => {
+				if (
+					slashFormatSuggestionKey.getState(currentEditor.state)
+						?.active
+				) {
+					exitSuggestion(
+						currentEditor.view,
+						slashFormatSuggestionKey
+					);
+				}
 				onFocusChange?.(false);
 				// Deliberately NOT clearing the insertion marker here (#996):
 				// pressing the mic button blurs the editor, so a blur-clear
@@ -431,13 +542,26 @@ export const TipTapComposer = forwardRef<
 			if (!isEditorReady(editor)) {
 				return;
 			}
+			const previous = lastSynced.current;
+			const sameScope =
+				previous?.editor === editor &&
+				previous.valueScope === valueScope;
+			if (sameScope && previous.value === value) {
+				return;
+			}
+			lastSynced.current = { editor, value, valueScope };
+			if (!sameScope) ownStates.current = [];
+			// Alignment can serialize the same empty paragraph as new HTML
+			// while the parent is still catching up with the first keystroke.
 			if (
-				lastSynced.current?.editor === editor &&
-				lastSynced.current.value === value
+				sameScope &&
+				ownStates.current.length > 0 &&
+				!hasDraftContent(previous.value) &&
+				!hasDraftContent(value) &&
+				editor.state.doc.textContent.trim()
 			) {
 				return;
 			}
-			lastSynced.current = { editor, value };
 			const normalizedValue = (value || '')
 				.replace(/text-align\s*:\s*right/gi, 'text-align: left')
 				.replace(
@@ -478,7 +602,7 @@ export const TipTapComposer = forwardRef<
 			} finally {
 				isSyncingFromValue.current = false;
 			}
-		}, [editor, emit, maxLength, value]);
+		}, [editor, emit, maxLength, value, valueScope]);
 
 		useImperativeHandle(ref, () => ({
 			clear: () => {
@@ -501,7 +625,7 @@ export const TipTapComposer = forwardRef<
 			},
 			getHTML: () => {
 				if (!isEditorReady(editor)) {
-					return '';
+					return undefined;
 				}
 				return editor.getHTML();
 			},
@@ -551,6 +675,15 @@ export const TipTapComposer = forwardRef<
 				const anchorMeta = payload.anchorId
 					? ` [anchor:${payload.anchorId}]`
 					: '';
+				if (!formatGate.isEnabled('highlight')) {
+					editor
+						.chain()
+						.focus()
+						.insertContent(payload.text)
+						.insertContent(anchorMeta)
+						.run();
+					return;
+				}
 				editor
 					.chain()
 					.focus()
@@ -570,6 +703,14 @@ export const TipTapComposer = forwardRef<
 				if (!isEditorReady(editor)) {
 					return;
 				}
+				if (isQuickComposerFormat(action)) {
+					applyQuickComposerFormat(editor, formatGate, action);
+					return;
+				}
+				const format = FORMAT_OF_ACTION[action];
+				if (format && !formatGate.isEnabled(format)) {
+					return;
+				}
 
 				switch (action) {
 					case 'undo':
@@ -577,9 +718,6 @@ export const TipTapComposer = forwardRef<
 						return;
 					case 'redo':
 						editor.chain().focus().redo().run();
-						return;
-					case 'bold':
-						editor.chain().focus().toggleBold().run();
 						return;
 					case 'paragraph':
 						editor.chain().focus().setParagraph().run();
@@ -623,9 +761,6 @@ export const TipTapComposer = forwardRef<
 						return;
 					case 'alignRight':
 						editor.chain().focus().setTextAlign('right').run();
-						return;
-					case 'italic':
-						editor.chain().focus().toggleItalic().run();
 						return;
 					case 'underline':
 						editor.chain().focus().toggleUnderline().run();
@@ -671,12 +806,6 @@ export const TipTapComposer = forwardRef<
 							.focus()
 							.setHighlight({ color: '#b3e5fc' })
 							.run();
-						return;
-					case 'bulletList':
-						editor.chain().focus().toggleBulletList().run();
-						return;
-					case 'orderedList':
-						editor.chain().focus().toggleOrderedList().run();
 						return;
 					case 'strike':
 						editor.chain().focus().toggleStrike().run();
@@ -848,6 +977,13 @@ export const TipTapComposer = forwardRef<
 				className="tiptap-composer"
 				data-tour-target="session-composer"
 			>
+				{!readOnly && supportsSelectionMenu && (
+					<ComposerSelectionFormatMenu
+						editor={editor}
+						gate={formatGate}
+						disabledFormats={disabledFormats}
+					/>
+				)}
 				{showToolbar && (
 					<div className="tiptap-composer__toolbar">
 						<button
@@ -866,60 +1002,86 @@ export const TipTapComposer = forwardRef<
 						>
 							<Redo fontSize="small" />
 						</button>
-						<button
-							type="button"
-							onClick={() =>
-								editor.chain().focus().toggleBold().run()
-							}
-							className={
-								editor.isActive('bold') ? 'is-active' : ''
-							}
-							aria-label={t('message.submit.toolbar.bold')}
-						>
-							<FormatBold fontSize="small" />
-						</button>
-						<button
-							type="button"
-							onClick={() =>
-								editor.chain().focus().toggleBulletList().run()
-							}
-							className={
-								editor.isActive('bulletList') ? 'is-active' : ''
-							}
-							aria-label={t('message.submit.toolbar.bulletList')}
-						>
-							<FormatListBulleted fontSize="small" />
-						</button>
-						<button
-							type="button"
-							onClick={() =>
-								editor.chain().focus().toggleOrderedList().run()
-							}
-							className={
-								editor.isActive('orderedList')
-									? 'is-active'
-									: ''
-							}
-							aria-label={t('message.submit.toolbar.orderedList')}
-						>
-							<FilterList fontSize="small" />
-						</button>
-						<button
-							type="button"
-							onClick={() =>
-								editor
-									.chain()
-									.focus()
-									.toggleLink({ href: '#' })
-									.run()
-							}
-							className={
-								editor.isActive('link') ? 'is-active' : ''
-							}
-							aria-label={t('message.submit.toolbar.link')}
-						>
-							<ChevronRight fontSize="small" />
-						</button>
+						{formatGate.isEnabled('bold') && (
+							<button
+								type="button"
+								onClick={() =>
+									applyQuickComposerFormat(
+										editor,
+										formatGate,
+										'bold'
+									)
+								}
+								className={
+									editor.isActive('bold') ? 'is-active' : ''
+								}
+								aria-label={t('message.submit.toolbar.bold')}
+							>
+								<FormatBold fontSize="small" />
+							</button>
+						)}
+						{formatGate.isEnabled('bulletList') && (
+							<button
+								type="button"
+								onClick={() =>
+									applyQuickComposerFormat(
+										editor,
+										formatGate,
+										'bulletList'
+									)
+								}
+								className={
+									editor.isActive('bulletList')
+										? 'is-active'
+										: ''
+								}
+								aria-label={t(
+									'message.submit.toolbar.bulletList'
+								)}
+							>
+								<FormatListBulleted fontSize="small" />
+							</button>
+						)}
+						{formatGate.isEnabled('orderedList') && (
+							<button
+								type="button"
+								onClick={() =>
+									applyQuickComposerFormat(
+										editor,
+										formatGate,
+										'orderedList'
+									)
+								}
+								className={
+									editor.isActive('orderedList')
+										? 'is-active'
+										: ''
+								}
+								aria-label={t(
+									'message.submit.toolbar.orderedList'
+								)}
+							>
+								<FilterList fontSize="small" />
+							</button>
+						)}
+						{formatGate.isEnabled('link') && (
+							<button
+								type="button"
+								onClick={() =>
+									editor
+										.chain()
+										.focus()
+										.toggleLink({ href: '#' })
+										.run()
+								}
+								className={
+									editor.isActive('link') ? 'is-active' : ''
+								}
+								aria-label={t('message.submit.toolbar.link')}
+							>
+								<ChevronRight fontSize="small" />
+							</button>
+						)}
 					</div>
 				)}
 				<EditorContent

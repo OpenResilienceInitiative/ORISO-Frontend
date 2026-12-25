@@ -1,4 +1,18 @@
-import { isAnonymousMatrixUsername } from '../../utils/anonymousChatDisplayName';
+import { decodeUsername } from '../../utils/encryptionHelpers';
+import { isLoginOf } from '../../utils/isLoginOf';
+
+// Matrix names of anonymous askers are encoded ("enc.mfxg63s7gezte...");
+// shown as they are they read "enc.mfxg63s7gezte" (#1839).
+const decodeEncodedName = (value: string) => {
+	if (!value.startsWith('enc.')) {
+		return value;
+	}
+	try {
+		return decodeUsername(value).trim() || value;
+	} catch {
+		return value;
+	}
+};
 
 const normalizeMatrixLikeValue = (rawValue?: string) => {
 	const value = (rawValue || '').trim();
@@ -17,26 +31,7 @@ const normalizeMatrixLikeValue = (rawValue?: string) => {
 	if (normalized.includes('@')) {
 		normalized = normalized.split('@')[0];
 	}
-	return normalized.trim();
-};
-
-// Technical usernames ("free_bee_frankie_821") must never surface in the chat
-// UI — turn them into a readable name ("free bee frankie") instead. Names
-// that already contain a space are user-configured display names (technical
-// Matrix identifiers cannot contain spaces) — leave their punctuation alone
-// ("Dr. Kim" stays "Dr. Kim").
-const humanizeTechnicalName = (value: string) => {
-	if (/\s/.test(value) || !/[_.]/.test(value)) {
-		return value;
-	}
-	const words = value
-		.split(/[_.]+/)
-		.map((word) => word.trim())
-		.filter(Boolean);
-	if (words.length > 1 && /^\d+$/.test(words[words.length - 1])) {
-		words.pop();
-	}
-	return words.join(' ') || value;
+	return decodeEncodedName(normalized.trim());
 };
 
 /**
@@ -55,6 +50,10 @@ const humanizeTechnicalName = (value: string) => {
  *   3. the real name, and only when the person has neither of the above, so
  *      the line is never blank.
  *
+ * Both names are shown exactly as written (#1209, #1494). Turning
+ * `quiet_otter_6824` into "quiet otter" dropped the digits, so the bubble no
+ * longer matched the header and two people could read the same.
+ *
  * Callers on advice-seeker-facing surfaces must not supply the real name at
  * all; see `MessageItemComponent`.
  */
@@ -64,22 +63,11 @@ const resolvePreferredName = (
 	firstName?: string,
 	lastName?: string
 ) => {
-	const normalizedDisplayName = normalizeMatrixLikeValue(rawDisplayName);
-	if (normalizedDisplayName) {
-		return humanizeTechnicalName(normalizedDisplayName);
-	}
-
-	// An anonymous User-ID is the platform's identity anchor (#1209), not a
-	// technical name to prettify. Humanising it drops the trailing digits, so
-	// every guest in a room collapses to the same bare word — `anon_5` and
-	// `anon_12` both render as "anon" — and the bubble stops matching the
-	// header and the session list, which already show it raw.
-	const normalizedUsername = normalizeMatrixLikeValue(rawUsername);
-	if (isAnonymousMatrixUsername(normalizedUsername)) {
-		return normalizedUsername;
-	}
-	if (normalizedUsername) {
-		return humanizeTechnicalName(normalizedUsername);
+	const name =
+		normalizeMatrixLikeValue(rawDisplayName) ||
+		normalizeMatrixLikeValue(rawUsername);
+	if (name) {
+		return name;
 	}
 
 	// Last resort only: no published name and no identity anchor at all.
@@ -106,25 +94,70 @@ export type IncomingConsultantNameForAsker = {
  *
  * Prefer the session DTO public `displayName` over Matrix member/event names.
  * When that public name is set, omit first/last so `formatMessagePersonName`
- * cannot prefer the legal name. Fallback: Matrix name → event name → username.
+ * cannot prefer the legal name. Without `isPublishableName` (callers outside
+ * the advice seeker's view) the fallback is Matrix name → event name → username.
  *
  * Since #1486 `resolvePreferredName` no longer prefers the legal name either;
  * this helper keeps it from being supplied at all on the asker-facing path.
+ *
+ * #2934: the session's name belongs to the counsellor who owns the case now.
+ * A message from anyone else (the previous owner after a handover, a team
+ * colleague) is labelled with that sender's own Matrix or event name when it
+ * passes `isPublishableName` and is not their login again, or the neutral
+ * label. The username itself is never shown, and the owner without a public
+ * display name gets the neutral label: their Matrix name is their login.
  */
 export const resolveIncomingConsultantNameForAsker = ({
 	sessionConsultantDisplayName,
+	senderIsAssignedConsultant = true,
+	isPublishableName,
+	neutralLabel,
 	matrixDisplayName,
 	eventDisplayName,
-	username
+	username,
+	senderMatrixUserId
 }: {
 	sessionConsultantDisplayName?: string;
+	senderIsAssignedConsultant?: boolean;
+	/** Rejects logins and IDs; without it a non-owner gets the neutral label. */
+	isPublishableName?: (name: string) => boolean;
+	neutralLabel?: string;
 	matrixDisplayName?: string;
 	eventDisplayName?: string;
 	username?: string;
+	/** The sender's Matrix ID; its local part is a login too. */
+	senderMatrixUserId?: string;
 }): IncomingConsultantNameForAsker => {
+	const neutral = (): IncomingConsultantNameForAsker => {
+		const displayName = (neutralLabel || '').trim();
+		return displayName ? { displayName } : {};
+	};
+
+	if (!senderIsAssignedConsultant) {
+		const senderName = [matrixDisplayName, eventDisplayName]
+			.map((candidate) => (candidate || '').trim())
+			.find(
+				(candidate) =>
+					candidate &&
+					isPublishableName?.(candidate) &&
+					!isLoginOf(candidate, {
+						username,
+						matrixUserId: senderMatrixUserId
+					})
+			);
+		return senderName ? { displayName: senderName } : neutral();
+	}
+
 	const publicDisplayName = (sessionConsultantDisplayName || '').trim();
 	if (publicDisplayName) {
 		return { displayName: publicDisplayName };
+	}
+
+	// #2934 follow-up: the owner without a public name is the neutral label.
+	// UserService registers such an account's login as its Matrix name, so no
+	// chat name of theirs may stand in.
+	if (isPublishableName) {
+		return neutral();
 	}
 
 	const matrixName = (matrixDisplayName || '').trim();
@@ -196,6 +229,27 @@ export const resolveOwnConsultantName = ({
  *
  * See OpenResilienceInitiative/ORISO-Frontend#895.
  */
+/** The counselling centre line in its two parts (Frank, 2 Dec 2026). */
+export interface AgencyLineParts {
+	/** Empty when the postcode is missing or the "00000" placeholder. */
+	postcode: string;
+	name: string;
+}
+
+/**
+ * Postcode and name apart, so the postcode can stand in its own chip and only
+ * the name is shortened. Null when there is no name: a postcode alone says
+ * nothing.
+ */
+export const agencyLineParts = (
+	agency?: { postcode?: string | number | null; name?: string | null } | null
+): AgencyLineParts | null => {
+	const name = `${agency?.name ?? ''}`.trim();
+	if (!name) return null;
+	const postcode = `${agency?.postcode ?? ''}`.trim();
+	return { postcode: /^0*$/.test(postcode) ? '' : postcode, name };
+};
+
 export const formatAgencyLine = (
 	agency?: { postcode?: string | number | null; name?: string | null } | null
 ): string => {
@@ -220,6 +274,37 @@ export const formatAgencyLine = (
  *
  * See OpenResilienceInitiative/ORISO-Frontend#895.
  */
+/** Resolves the tenant's name override first, like `formatAgencyLineWithI18n`. */
+const translatedAgency = (
+	agency: {
+		id?: number;
+		postcode?: string | number | null;
+		name?: string | null;
+	},
+	translate: (keys: [string, string], options: { ns: 'agencies' }) => string
+) => ({
+	postcode: agency.postcode,
+	name:
+		agency.id != null
+			? translate([`agency.${agency.id}.name`, agency.name ?? ''], {
+					ns: 'agencies'
+				})
+			: (agency.name ?? '')
+});
+
+export const agencyLinePartsWithI18n = (
+	agency:
+		| {
+				id?: number;
+				postcode?: string | number | null;
+				name?: string | null;
+		  }
+		| null
+		| undefined,
+	translate: (keys: [string, string], options: { ns: 'agencies' }) => string
+): AgencyLineParts | null =>
+	agency ? agencyLineParts(translatedAgency(agency, translate)) : null;
+
 export const formatAgencyLineWithI18n = (
 	agency:
 		| {
@@ -230,18 +315,28 @@ export const formatAgencyLineWithI18n = (
 		| null
 		| undefined,
 	translate: (keys: [string, string], options: { ns: 'agencies' }) => string
-): string => {
-	if (!agency) {
-		return formatAgencyLine(agency);
-	}
-	const name =
-		agency.id != null
-			? translate([`agency.${agency.id}.name`, agency.name ?? ''], {
-					ns: 'agencies'
-				})
-			: (agency.name ?? '');
-	return formatAgencyLine({
-		postcode: agency.postcode,
-		name
-	});
+): string =>
+	formatAgencyLine(agency ? translatedAgency(agency, translate) : agency);
+
+/**
+ * The counsellor's name on a case-handover card (hand-back or takeover). Any
+ * room member can post such a card and its name may be a login, so the advice
+ * seeker reads it only when it is the case owner's configured display name;
+ * otherwise undefined, and the card uses its neutral wording. Counsellors
+ * keep the name as posted.
+ */
+export const resolveCaseCardAdvisorName = ({
+	cardName,
+	caseOwnerPublicName,
+	viewerIsCounsellor
+}: {
+	cardName?: string;
+	caseOwnerPublicName?: string;
+	viewerIsCounsellor: boolean;
+}): string | undefined => {
+	const name = cardName?.trim() || undefined;
+	if (viewerIsCounsellor) return name;
+	return name && caseOwnerPublicName && name === caseOwnerPublicName.trim()
+		? name
+		: undefined;
 };

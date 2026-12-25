@@ -6,6 +6,27 @@ import {
 	reportRuntimeConfigProblems
 } from './components/configurationError/ConfigurationError';
 import { loadChunk } from './utils/chunkLoadRecovery';
+import {
+	protectedId,
+	restoreSession
+} from './components/sessionCookie/protectedSession';
+import { resumeClosingAnimation } from './components/transition/closing/playClosingAnimation';
+import {
+	captureGroupChatInvite,
+	watchGroupChatInviteFragment
+} from './components/groupChat/captureGroupChatInvite';
+
+// ORISO-Frontend#1684: a self-help group invite's secret token leaves the
+// address before the router, any request or the request log can read it. It is
+// kept for this tab; the address keeps only the group number.
+captureGroupChatInvite();
+watchGroupChatInviteFragment();
+
+// ORISO-Frontend#1737: a waiting room that replaced the whole page handed its
+// closing animation over. The cover goes up here, before the (large) app chunk
+// is even requested, and the reveal plays once the chat shows its field. It
+// never waits for the app, and a failure here never stops the app.
+resumeClosingAnimation().catch(() => undefined);
 
 // ORISO-Helm#368: a deployed build never guesses a service URL. The check runs
 // before any app module is evaluated, because some of them read required keys
@@ -23,5 +44,20 @@ if (problems.length > 0) {
 		);
 	}
 } else {
-	void loadChunk(() => import('./startApp'));
+	// The Compound styles go in front of the app's own, which override them.
+	// Asked for first, their stylesheet is linked first with every bundler.
+	const start = () =>
+		loadChunk(() => {
+			const compoundStyles = import('./compound.css');
+			return Promise.all([compoundStyles, import('./startApp')]);
+		});
+	if (protectedId()) {
+		// An invite must not be redeemed as a second guest when an existing
+		// login is temporarily unavailable. Leave the selector intact for retry.
+		void restoreSession().then(start, () => {
+			window.location.replace('/error.500.html');
+		});
+	} else {
+		void start();
+	}
 }

@@ -10,6 +10,7 @@ import {
 	getShortcutDefinition
 } from '../constants/registry';
 import {
+	isFixedDesktopBinding,
 	isReservedBinding,
 	isRiskyBrowserBinding,
 	isUnsafePlainKeyBinding
@@ -62,6 +63,15 @@ export const validateShortcutPreferences = (
 				effective.set(def.id, null);
 			}
 		} else {
+			if (isFixedDesktopBinding(stored, platform)) {
+				conflicts.push({
+					actionId: def.id,
+					type: 'reserved',
+					messageTranslationKey: 'shortcuts.conflicts.reserved'
+				});
+				effective.set(def.id, def.defaultBinding);
+				continue;
+			}
 			const supported = def.supportedBindings.some((b) =>
 				bindingsEqual(b, stored, platform)
 			);
@@ -90,7 +100,10 @@ export const validateShortcutPreferences = (
 		if (!binding) {
 			continue;
 		}
-		if (isReservedBinding(binding, platform)) {
+		if (
+			isReservedBinding(binding, platform) ||
+			isFixedDesktopBinding(binding, platform)
+		) {
 			conflicts.push({
 				actionId,
 				type: 'reserved',

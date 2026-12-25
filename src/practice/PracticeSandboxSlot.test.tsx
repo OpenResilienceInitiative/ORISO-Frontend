@@ -1,4 +1,4 @@
-// @vitest-environment jsdom
+// @vitest-environment oriso-jsdom
 import React from 'react';
 import { act, cleanup, render } from '@testing-library/react';
 import { I18nextProvider } from 'react-i18next';
@@ -21,8 +21,8 @@ import { enterPracticeMode, exitPracticeMode } from './practiceMode';
 import type { PracticeWorld } from './practiceWorld';
 import { createPracticeTestI18n } from './script/scriptTestSupport';
 
-const ACCEPT = 'consultant-practice-accept';
-const SUPERVISION = 'consultant-practice-supervision';
+const ACCEPT = 'consultant-walkthrough';
+const CASE_HANDOVER = 'consultant-case-handover';
 const counsellor = practiceCounsellorFixture();
 let world: PracticeWorld | null = null;
 const WorldProbe = () => {
@@ -79,11 +79,29 @@ describe('PracticeSandboxSlot', () => {
 		);
 	});
 
-	it('starts the Supervision tour on the already accepted case', () => {
-		renderSlot(SUPERVISION);
+	it('starts case handover on an accepted case', () => {
+		renderSlot(CASE_HANDOVER);
 
 		expect(world?.start).toBe('acceptedCase');
 		expect(world?.rest.getCase().session.status).toBe(2);
+	});
+
+	it('starts the Zeitstrahl tour on the accepted case with its timeline entries and draft (FE#2545)', async () => {
+		renderSlot('consultant-timeline');
+
+		expect(world?.start).toBe('timeline');
+		expect(world?.rest.getCase().session.status).toBe(2);
+		expect(world?.timeline?.unreadCount()).toBe(2);
+		const drafts = await window.fetch(
+			new Request(`${endpoints.userDrafts}?page=0&perPage=200`)
+		);
+		expect((await drafts.json()).items).toHaveLength(1);
+	});
+
+	it('gives the other tours no practice timeline', () => {
+		renderSlot(CASE_HANDOVER);
+
+		expect(world?.timeline).toBeNull();
 	});
 
 	it('gives every new run fresh fixtures (a restart is end + enter on the same guard)', async () => {

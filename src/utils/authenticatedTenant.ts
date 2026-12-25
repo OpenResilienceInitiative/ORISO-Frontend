@@ -2,7 +2,20 @@ import {
 	AUTH_SESSION_CHANGE_EVENT,
 	getValueFromCookie
 } from '../components/sessionCookie/accessSessionCookie';
-import { parseJwt } from './parseJWT';
+import { tokenAccount } from './tokenAccount';
+
+// #2860: this is a useSyncExternalStore snapshot, read on every render of
+// every message. Decode each access token once for all identity checks.
+let lastToken: string | null = null;
+let lastAccount: ReturnType<typeof tokenAccount> | null = null;
+const currentAccount = () => {
+	const token = getValueFromCookie('keycloak');
+	if (token !== lastToken) {
+		lastToken = token;
+		lastAccount = token ? tokenAccount(token) : null;
+	}
+	return lastAccount;
+};
 
 /**
  * The tenant the *signed-in* user belongs to, taken from the access token.
@@ -15,24 +28,8 @@ import { parseJwt } from './parseJWT';
  *
  * `null` means "no session": an anonymous visitor, or a token without the claim.
  */
-export const getAuthenticatedTenantId = (): number | null => {
-	const accessToken = getValueFromCookie('keycloak');
-	if (!accessToken) {
-		return null;
-	}
-
-	const claim = parseJwt(accessToken)?.tenantId;
-	// Keycloak serialises the claim as a number on some realms and as a string
-	// on others; both mean the same tenant.
-	const tenantId =
-		typeof claim === 'number'
-			? claim
-			: typeof claim === 'string' && claim.trim() !== ''
-				? Number(claim)
-				: Number.NaN;
-
-	return Number.isFinite(tenantId) && tenantId > 0 ? tenantId : null;
-};
+export const getAuthenticatedTenantId = (): number | null =>
+	currentAccount()?.tenantId ?? null;
 
 /**
  * Notifies when the auth session changes, so tenant-derived state can be
@@ -43,4 +40,14 @@ export const subscribeToAuthenticatedTenant = (listener: () => void) => {
 	window.addEventListener(AUTH_SESSION_CHANGE_EVENT, listener);
 	return () =>
 		window.removeEventListener(AUTH_SESSION_CHANGE_EVENT, listener);
+};
+
+/** Identity scope for async account work; access-token refreshes keep the same key. */
+export const getAuthenticatedAccountIdentity = (): string | null =>
+	currentAccount()?.identity ?? null;
+
+/** A browser preference outlives token refreshes and belongs to one issuer. */
+export const getAuthenticatedPreferenceIdentity = (): string | null => {
+	const account = currentAccount();
+	return account?.issuer ? account.identity : null;
 };

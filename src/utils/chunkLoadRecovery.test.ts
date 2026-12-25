@@ -1,4 +1,4 @@
-// @vitest-environment jsdom
+// @vitest-environment oriso-jsdom
 import {
 	afterEach,
 	beforeEach,
@@ -38,7 +38,8 @@ describe('isChunkLoadError', () => {
 		'Loading chunk 785 failed.',
 		'Loading CSS chunk 265 failed.\n(https://dev.example.org/static/css/265.23045830.chunk.css)',
 		'Failed to fetch dynamically imported module: /static/js/1.js',
-		'Importing a module script failed.'
+		'Importing a module script failed.',
+		'Unable to preload CSS for /static/css/Login-Cx1.css'
 	])('recognises the message %s', (message) => {
 		expect(isChunkLoadError(new Error(message))).toBe(true);
 	});

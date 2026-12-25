@@ -1,4 +1,4 @@
-// @vitest-environment jsdom
+// @vitest-environment oriso-jsdom
 import {
 	afterEach,
 	beforeEach,
@@ -24,9 +24,13 @@ vi.mock('../../utils/tenantSettingsHelper', () => ({
 	})
 }));
 vi.mock('../budibase/budibaseLogout', () => ({ budibaseLogout: vi.fn() }));
-vi.mock('./calcomLogout', () => ({ calcomLogout: vi.fn() }));
+/* An unsigned JWT is all `logout` reads: the realm roles decide whether the
+   counsellor's Live Chat availability has to be switched off (FE#2331). */
+const accessToken = (roles: string[]) =>
+	`e30.${btoa(JSON.stringify({ realm_access: { roles } }))}.sig`;
+const tokens = vi.hoisted(() => ({ current: '' }));
 vi.mock('../sessionCookie/accessSessionCookie', () => ({
-	getValueFromCookie: vi.fn(() => 'access-token'),
+	getValueFromCookie: vi.fn(() => tokens.current),
 	removeAllCookies: vi.fn()
 }));
 vi.mock('../sessionCookie/accessSessionLocalStorage', () => ({
@@ -36,7 +40,8 @@ vi.mock('../../utils/appConfig', () => ({
 	appConfig: { urls: { toEntry: '/' } }
 }));
 vi.mock('../../utils/eventHandler', () => ({
-	callEventListeners: vi.fn().mockResolvedValue(false)
+	callEventListeners: vi.fn().mockResolvedValue(false),
+	EVENT_SESSION_TEARDOWN: 'session_teardown'
 }));
 vi.mock('../../services/matrixClientRegistry', () => ({
 	getMatrixClientService: () => ({
@@ -55,6 +60,7 @@ describe('logout storage sweep (#1071)', () => {
 	beforeEach(() => {
 		vi.resetModules();
 		vi.clearAllMocks();
+		tokens.current = accessToken(['consultant']);
 		localStorage.clear();
 		sessionStorage.clear();
 	});
@@ -78,6 +84,29 @@ describe('logout storage sweep (#1071)', () => {
 		expect(sessionStorage.getItem('registrationSession')).toBeNull();
 		// Not user-scoped: the next person keeps the interface language.
 		expect(localStorage.getItem('i18nextLng')).toBe('de');
+	});
+
+	// B14 review (9 Dec 2026): a counsellor's knock blocks and last decline
+	// text belong to that person, also the copy kept in memory.
+	it('forgets the knock blocks and the last decline text', async () => {
+		const fallback = await import('../call/knockFallback/knockFallback');
+		const until = Date.now() + 600_000;
+		fallback.rememberKnockBlock('@berater:oriso', 294, until);
+		fallback.rememberDeclinePreference('@berater:oriso', {
+			message: 'Bin gleich da',
+			choice: 30,
+			emergency: true
+		});
+		sessionStorage.clear(); // storage blocked: only the memory copy is left
+
+		const { logout } = await import('./logout');
+		await logout(false);
+		await flush();
+
+		expect(fallback.knockBlockedUntil('@berater:oriso', 294)).toBeNull();
+		expect(fallback.readDeclinePreference('@berater:oriso').message).toBe(
+			''
+		);
 	});
 
 	it('expires leftover Matrix SSO handoff cookies', async () => {
@@ -181,6 +210,44 @@ describe('logout storage sweep (#1071)', () => {
 		vi.useRealTimers();
 	});
 
+	describe('Live Chat availability (FE#2331)', () => {
+		it('switches a counsellor off on sign-out', async () => {
+			const { apiSetLiveChatAvailability } = await import(
+				'../../api/apiSetLiveChatAvailability'
+			);
+			const { logout } = await import('./logout');
+			await logout(false);
+			await flush();
+
+			expect(apiSetLiveChatAvailability).toHaveBeenCalledWith(
+				false,
+				expect.any(AbortSignal)
+			);
+		});
+
+		it.each([
+			['a Live Chat guest', ['anonymous']],
+			['an asker', ['user']]
+		])(
+			'does not call the counsellor endpoint for %s',
+			async (_who, roles) => {
+				tokens.current = accessToken(roles);
+				const { apiSetLiveChatAvailability } = await import(
+					'../../api/apiSetLiveChatAvailability'
+				);
+				const { apiKeycloakLogout } = await import(
+					'../../api/apiLogoutKeycloak'
+				);
+				const { logout } = await import('./logout');
+				await logout(false);
+				await flush();
+
+				expect(apiSetLiveChatAvailability).not.toHaveBeenCalled();
+				expect(apiKeycloakLogout).toHaveBeenCalledTimes(1);
+			}
+		);
+	});
+
 	// The Keycloak logout is a POST and the draft flush writes: both would be
 	// blocked while the practice network guard is still on (#1622).
 	describe('while practice mode is on', () => {
@@ -188,7 +255,7 @@ describe('logout storage sweep (#1071)', () => {
 		const startPractice = async () => {
 			const practice = await import('../../practice/practiceMode');
 			practice.enterPracticeMode({
-				tourId: 'consultant-practice-accept'
+				tourId: 'consultant-walkthrough'
 			});
 			started.push(practice.exitPracticeMode);
 			return practice;

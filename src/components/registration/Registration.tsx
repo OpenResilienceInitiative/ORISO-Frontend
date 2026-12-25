@@ -1,5 +1,9 @@
+import { isContextEmailCollectionAllowed } from '../../utils/askerAccountPolicy';
 import { getCounsellingDpaNotification } from '../../utils/counsellingDpaNotification';
-import { Avatar, Box, Button, Chip, Link, Typography } from '@mui/material';
+import { getCounsellingDpaFailure } from '../../api/counsellingDpaFailure';
+import { reportCentreLegalBlock } from '../../utils/centreLegalBlockPopUp';
+import { CentreLegalBlockPopUp } from './CentreLegalBlockPopUp';
+import { Box, Button, Link } from '@mui/material';
 import * as React from 'react';
 import {
 	useState,
@@ -7,6 +11,7 @@ import {
 	useContext,
 	useCallback,
 	useMemo,
+	useRef,
 	useSyncExternalStore,
 	FormEvent
 } from 'react';
@@ -17,10 +22,12 @@ import {
 	useParams,
 	Link as RouterLink
 } from 'react-router-dom';
+import { flushSync } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { Helmet } from 'react-helmet';
 import { StageLayout } from '../../components/stageLayout/StageLayout';
 import { RegistrationHandover } from '../app/registrationLoader/RegistrationHandover';
+import { persistRegistrationHandoverStill } from '../app/registrationLoader/registrationHandoverStill';
 import { StepTransition } from '../transition/StepTransition';
 import {
 	HandoverDepartment,
@@ -32,7 +39,7 @@ import {
 	markHandoverMilestone,
 	resetHandoverProgress
 } from '../app/registrationLoader/handoverProgress';
-import { warmAppChunks } from '../app/appChunks';
+import { warmAppChunks, warmWhenIdle } from '../app/appChunks';
 import useIsFirstVisit from '../../utils/useIsFirstVisit';
 import {
 	RegistrationContext,
@@ -53,18 +60,25 @@ import {
 } from '../../components/registration/autoLogin';
 import { PreselectionBox } from './preselectionBox/PreselectionBox';
 import { endpoints } from '../../resources/scripts/endpoints';
+import { apiGetTopicsData } from '../../api/apiGetTopicsData';
 import {
 	accountExistsAfterTimeout,
 	apiGetAskerSessionList,
-	apiPostRegistration
+	apiPostRegistration,
+	autoLoginWithDeadline
 } from '../../api';
 import { useAppConfig } from '../../hooks/useAppConfig';
+import { toSameOriginRoute } from '../stageLayout/stageLayoutRoutes';
+import { routePathNames } from '../../resources/scripts/config';
 import { REGISTRATION_DATA_VALIDATION } from './registrationDataValidation';
 import {
 	getRegistrationValidationFields,
-	getConsultantDirectLinkTopicIds
+	getConsultantDirectLinkTopicIds,
+	getPreviousStepUrl
 } from './registrationSteps';
 import { getUrlParameter } from '../../utils/getUrlParameter';
+import { normalizeLinkAgencyId } from '../../utils/linkAgencyId';
+import { withAgencyLinkReferer } from '../sessionsList/agencyLinkLabel';
 import { resolveRegistrationConsultingType } from './resolveRegistrationConsultingType';
 import { UrlParamsContext } from '../../globalState/provider/UrlParamsProvider';
 import { RegistrationHeader } from './registrationHeader/RegistrationHeader';
@@ -80,28 +94,41 @@ import { HandoverGateButton } from '../app/registrationLoader/HandoverGateButton
 import {
 	getRegistrationTopicDisplay,
 	getRegistrationTopicIconForGroup,
+	registrationDisabledButtonSx,
 	registrationMd3
 } from './registrationDesign/registrationDesign';
 import { clearAccountDataDraft } from './accountData/accountDataDraft';
+import { keepAskerPicture } from '../../utils/askerSetPicture';
+import { apiPatchUserData } from '../../api/apiPatchUserData';
 import { stageAccountCreatedLogin } from './accountCreatedLogin';
 import {
 	clearRegistrationSubmitting,
+	getTemporaryAccountAwaitingLogin,
 	isRegistrationSubmitting,
 	markRegistrationSubmitting,
+	setTemporaryAccountAwaitingLogin,
 	subscribeRegistrationSubmitting
 } from './registrationSubmission';
 import ArrowBackRoundedIcon from '@mui/icons-material/ArrowBackRounded';
 import ArrowForwardRoundedIcon from '@mui/icons-material/ArrowForwardRounded';
-import CloseRoundedIcon from '@mui/icons-material/CloseRounded';
-import PlaceRoundedIcon from '@mui/icons-material/PlaceRounded';
+import { RegistrationSelectionChips } from './selectionChips/RegistrationSelectionChips';
+import { buildRegistrationSelectionChips } from './selectionChips/buildRegistrationSelectionChips';
+import {
+	rememberGroupInviteJoin,
+	type GroupInviteConsent
+} from '../groupChat/waitingAdmission/groupInviteJoinIntent';
 import { GroupInviteEntry } from './groupInviteEntry/GroupInviteEntry';
+import { useGroupInviteGuestAccountMode } from './groupInviteEntry/useGroupInviteGuestAccountMode';
 import { useGroupJoinHandoverCopy } from '../groupChat/groupJoinHandoverCopy';
 import {
+	GroupInviteInvalid,
 	GroupInviteLoadError,
 	GroupInviteLoading
 } from './groupInviteEntry/GroupInviteLoadError';
 import {
+	getGroupInviteLoginProps,
 	getGroupJoin,
+	isGroupInviteRefusal,
 	resolveGroupInviteEntry
 } from './groupInviteEntry/groupInviteEntryState';
 import { parseGroupChatInviteId } from '../groupChat/groupChatInviteLink';
@@ -178,10 +205,14 @@ export const Registration = () => {
 		availableSteps,
 		registrationConsultingType,
 		hasRegistrationDataError,
-		retryRegistrationData
+		retryRegistrationData,
+		linkForcedTopicId
 	} = useContext(RegistrationContext);
-	const { consultant: preselectedConsultant, agency: urlParamsAgency } =
-		useContext(UrlParamsContext);
+	const {
+		consultant: preselectedConsultant,
+		agency: urlParamsAgency,
+		legallyBlockedAgency
+	} = useContext(UrlParamsContext);
 	const { tenant } = useContext(TenantContext);
 	const { locale } = useContext(LocaleContext);
 
@@ -218,13 +249,25 @@ export const Registration = () => {
 	   it is a decision about *this* screen, not a value that is registered, and
 	   the account draft already carries the minted password across steps. */
 	const groupChatId = getPostRegistrationGroupChatId(location.search);
-	const inviteAgencyId = new URLSearchParams(location.search).get('aid');
+	const inviteAgencyId = normalizeLinkAgencyId(
+		new URLSearchParams(location.search).get('aid')
+	);
 	const isAccountDataStep = step === 'account-data';
+	/* UserService#1662: the circle's guest account mode decides which way in
+	   is offered: TEMPORARY only without an account, PERMANENT only with
+	   one, GUEST_CHOOSES both. `undefined` while it loads. */
+	const circleGuestAccountMode = useGroupInviteGuestAccountMode(
+		groupChatId,
+		inviteAgencyId
+	);
+	const circleGuestChooses = circleGuestAccountMode === 'GUEST_CHOOSES';
 	/* The backend accepts `temporary` only with a valid group invite
 	   (UserService#1247): no `aid`, or another agency, is an ordinary
 	   registration without this way on. */
 	const canJoinTemporarily =
 		isAccountDataStep &&
+		circleGuestAccountMode !== undefined &&
+		circleGuestAccountMode !== 'PERMANENT' &&
 		Boolean(
 			getGroupJoin({
 				gcid: groupChatId,
@@ -240,11 +283,14 @@ export const Registration = () => {
 		isAccountDataStep &&
 		Boolean(parseGroupChatInviteId(groupChatId)) &&
 		!inviteAgencyId?.trim();
-	const showTemporaryToggle = canJoinTemporarily || inviteLinkIncomplete;
+	const showTemporaryToggle =
+		(canJoinTemporarily && circleGuestChooses) || inviteLinkIncomplete;
 	const [temporaryJoinChosen, setTemporaryJoinChosen] =
 		useState<boolean>(false);
 	const temporaryJoin =
-		canJoinTemporarily && !inviteLinkIncomplete && temporaryJoinChosen;
+		canJoinTemporarily &&
+		!inviteLinkIncomplete &&
+		(circleGuestAccountMode === 'TEMPORARY' || temporaryJoinChosen);
 	const temporaryToggleLabel = temporaryJoin
 		? t('registration.account.temporary.toggleOff')
 		: t('registration.account.temporary.toggleOn');
@@ -282,18 +328,26 @@ export const Registration = () => {
 	});
 	/* Someone joining the group through the steps sees the group's words
 	   while the registration runs, not the counselling enquiry's (#1499). */
-	const groupJoinHandoverCopy = useGroupJoinHandoverCopy();
+	const groupJoinHandoverCopy = useGroupJoinHandoverCopy(
+		inviteEntry === 'entry'
+	);
 	/* The entry opens on 0a (temporary join); "Konto anlegen" leads to 0b. */
 	const [inviteWithAccount, setInviteWithAccount] = useState<boolean>(false);
+	const [inviteRefused, setInviteRefused] = useState<boolean>(false);
+	const [inviteRetry, setInviteRetry] = useState(false);
 	/* The minted password is never shown, so nobody can log in again once the
 	   browser is closed; the backend deletes such an account later
 	   (ORISO-UserService#1001). */
+	const entryTemporary =
+		circleGuestAccountMode === 'TEMPORARY' ||
+		(circleGuestChooses && !inviteWithAccount);
 	const joinsTemporarily =
-		inviteEntry === 'entry' ? !inviteWithAccount : temporaryJoin;
-	const toggleInviteWithAccount = useCallback(
-		() => setInviteWithAccount((withAccount) => !withAccount),
-		[]
-	);
+		inviteEntry === 'entry' ? entryTemporary : temporaryJoin;
+	const toggleInviteWithAccount = useCallback(() => {
+		if (isRegistrationSubmitting()) return;
+		setInviteRetry(false);
+		setInviteWithAccount((withAccount) => !withAccount);
+	}, []);
 
 	const checkForStepsWithMissingMandatoryFields =
 		useCallback((): number[] => {
@@ -384,31 +438,30 @@ export const Registration = () => {
 		[availableSteps, makeStepUrl]
 	);
 
+	const toLogin = settings.urls?.toLogin;
+	const loginRoute =
+		(toLogin && toSameOriginRoute(toLogin)) || routePathNames.login;
 	const [prevStepUrl, nextStepUrl] = useMemo(() => {
-		const previousStepName =
-			availableSteps[Math.max(currStepIndex - 1, 0)]?.name ||
-			availableSteps[0]?.name ||
-			'topic-selection';
 		const nextStepName = availableSteps[currStepIndex + 1]?.name;
 		return [
-			makeStepUrl(previousStepName),
+			getPreviousStepUrl(
+				availableSteps,
+				currStepIndex,
+				makeStepUrl,
+				loginRoute
+			),
 			nextStepName ? makeStepUrl(nextStepName) : null
 		];
-	}, [availableSteps, currStepIndex, makeStepUrl]);
+	}, [availableSteps, currStepIndex, makeStepUrl, loginRoute]);
 
 	/* On the step that ends in "Registrieren", fetch the app's code while the
 	   person types, so the waiting room after the document load is not held
 	   up by downloads (#1219). Idle time only: the form comes first. */
 	const onLastStep = inviteEntry === 'entry' || !nextStepUrl;
-	useEffect(() => {
-		if (!onLastStep) return undefined;
-		if (typeof window.requestIdleCallback === 'function') {
-			const handle = window.requestIdleCallback(warmAppChunks);
-			return () => window.cancelIdleCallback(handle);
-		}
-		const timer = window.setTimeout(warmAppChunks, 1000);
-		return () => window.clearTimeout(timer);
-	}, [onLastStep]);
+	useEffect(
+		() => (onLastStep ? warmWhenIdle(warmAppChunks) : undefined),
+		[onLastStep]
+	);
 
 	const mergedRegistrationData = useMemo(
 		() => ({
@@ -417,6 +470,47 @@ export const Registration = () => {
 		}),
 		[registrationData, stepData]
 	);
+
+	/* A catalogue topic (one with an `icon`) arrives in the language it was
+	   fetched in. When the visitor switches language, fetch it again so the
+	   summary follows the switch. Only a fetched match counts as done; a failed
+	   fetch keeps the old copy and is tried again on the next step. */
+	const catalogueTopicId = mergedRegistrationData.mainTopic?.icon
+		? mergedRegistrationData.mainTopic.id
+		: undefined;
+	const [topicCopyLocale, setTopicCopyLocale] = useState(locale);
+	useEffect(() => {
+		if (catalogueTopicId === undefined || topicCopyLocale === locale) {
+			return undefined;
+		}
+		let cancelled = false;
+		(async () => {
+			// LocaleProvider writes the `lang` cookie in its own effect, after this one.
+			await Promise.resolve();
+			const topics = await apiGetTopicsData().catch(() => undefined);
+			const fresh = topics?.find(
+				(topic) => topic.id === catalogueTopicId
+			);
+			if (cancelled || !fresh) return;
+			setTopicCopyLocale(locale);
+			updateRegistrationData?.({ mainTopic: fresh });
+			// A pick not yet committed lives in stepData, which wins the merge.
+			setStepData((pending) =>
+				pending.mainTopic?.id === fresh.id
+					? { ...pending, mainTopic: fresh }
+					: pending
+			);
+		})();
+		return () => {
+			cancelled = true;
+		};
+	}, [
+		catalogueTopicId,
+		currStepIndex,
+		locale,
+		topicCopyLocale,
+		updateRegistrationData
+	]);
 	// Same data the payload reads, so the copy and the request agree.
 	const joinsTheGroup =
 		getGroupJoin({
@@ -439,7 +533,8 @@ export const Registration = () => {
 		selectedTopic?.name ||
 		null;
 	const selectedTopicIcon = selectedTopic
-		? getRegistrationTopicIconForGroup(
+		? mergedRegistrationData.topicIcon ||
+			getRegistrationTopicIconForGroup(
 				selectedTopic,
 				mergedRegistrationData.topicGroupId
 			)
@@ -480,8 +575,10 @@ export const Registration = () => {
 			topic: undefined,
 			topicId: undefined,
 			topicGroupId: undefined,
+			topicIcon: undefined,
 			agency: undefined,
 			agencyId: undefined,
+			registrationRef: undefined,
 			age: undefined,
 			state: undefined
 		});
@@ -490,69 +587,52 @@ export const Registration = () => {
 
 	const onClearPostcodeSelection = useCallback(() => {
 		setStepData({});
+		// Remount the step: its inputs keep local state that would still
+		// show the removed pick (#2833).
+		setClearSelectionVersion((version) => version + 1);
 		setDisabledNextButton?.(true);
 		updateRegistrationData({
 			zipcode: undefined,
 			agency: undefined,
 			agencyId: undefined,
+			registrationRef: undefined,
 			age: undefined,
 			state: undefined
 		});
 		navigate(makeStepUrl('zipcode'));
 	}, [navigate, makeStepUrl, setDisabledNextButton, updateRegistrationData]);
 
-	const footerChips = useMemo<RegistrationFooterChipItem[]>(() => {
-		const chips: RegistrationFooterChipItem[] = [];
-
-		if (selectedTopicLabel) {
-			chips.push({
-				key: 'topic',
-				label: selectedTopicLabel,
-				icon: selectedTopicIcon,
-				onDelete: onClearSelection
-			});
-		} else if (selectedAgency?.name) {
-			chips.push({
-				key: 'agency',
-				label: selectedAgency.name,
-				onDelete: onClearSelection
-			});
-		}
-
-		if (
-			REGISTRATION_DATA_VALIDATION.zipcode.validation(
-				mergedRegistrationData.zipcode
-			)
-		) {
-			chips.push({
-				key: 'zipcode',
-				label: mergedRegistrationData.zipcode,
-				iconNode: <PlaceRoundedIcon />,
-				fixed: true,
-				onDelete: onClearPostcodeSelection
-			});
-		}
-
-		return chips;
-	}, [
-		mergedRegistrationData.zipcode,
-		onClearPostcodeSelection,
-		onClearSelection,
-		selectedAgency?.name,
-		selectedTopicIcon,
-		selectedTopicLabel
-	]);
-
-	/** Header chips are the same picks, plus the a11y label the chip row needs. */
-	const headerChips = useMemo(
+	/** The picks so far, the same chips for the mobile header and the desktop footer. */
+	const selectionChips = useMemo(
 		() =>
-			footerChips.map((chip) => ({
-				...chip,
-				deleteAriaLabel: t('registration.selection.remove', {
-					label: chip.label
-				})
-			})),
-		[footerChips, t]
+			buildRegistrationSelectionChips({
+				topicLabel: selectedTopicLabel,
+				topicIcon: selectedTopicIcon,
+				agencyName: selectedAgency?.name,
+				zipcode: mergedRegistrationData.zipcode,
+				isValidZipcode: (zipcode) =>
+					REGISTRATION_DATA_VALIDATION.zipcode.validation(zipcode),
+				// The topic an `aid` link forces cannot be removed (FE#2926).
+				onClearTopic:
+					linkForcedTopicId != null &&
+					selectedTopic?.id === linkForcedTopicId
+						? undefined
+						: onClearSelection,
+				onClearZipcode: onClearPostcodeSelection,
+				deleteAriaLabel: (label) =>
+					t('registration.selection.remove', { label })
+			}),
+		[
+			mergedRegistrationData.zipcode,
+			onClearPostcodeSelection,
+			onClearSelection,
+			linkForcedTopicId,
+			selectedTopic?.id,
+			selectedAgency?.name,
+			selectedTopicIcon,
+			selectedTopicLabel,
+			t
+		]
 	);
 
 	/* Forward navigation is additionally capped by data validity: once an
@@ -617,7 +697,6 @@ export const Registration = () => {
 		if (inviteEntry === 'entry' || inviteEntry === 'pending') {
 			return;
 		}
-		// Check if mandatory fields from previous steps are missing
 		const missingPreviousSteps = checkForStepsWithMissingMandatoryFields()
 			.sort()
 			.filter((missingStep) => missingStep < currStepIndex);
@@ -664,9 +743,10 @@ export const Registration = () => {
 		registrationData?.mainTopic?.id
 	]);
 
+	const inviteConsentRef = useRef<GroupInviteConsent | undefined>(undefined);
 	const onRegisterClick = useCallback(() => {
 		// Prevent multiple clicks
-		if (isRegistering) {
+		if (isRegistrationSubmitting()) {
 			return;
 		}
 
@@ -683,8 +763,103 @@ export const Registration = () => {
 		});
 		/* The app after the load shows the same words as this frame (#1219). */
 		rememberHandoverGroupJoin(Boolean(groupJoin));
+		/* Everything after a login that worked — the first one after the
+		   registration or a repeated one (#1941). */
+		const awaitingLogin = getTemporaryAccountAwaitingLogin();
+		const acceptedPolicy =
+			awaitingLogin?.groupInviteConsent ?? inviteConsentRef.current;
+		const enterApp = async () => {
+			if (
+				groupJoin &&
+				acceptedPolicy &&
+				acceptedPolicy.agencyId === mergedData.agency?.id
+			)
+				rememberGroupInviteJoin(groupJoin.chatId, acceptedPolicy);
+			markHandoverMilestone('signedIn');
+			/* ORISO-Admin#1527: a picture of the admin-chosen set is not in
+			   the User-ID, so it is stored on the account now, before any
+			   view reads it. Bounded and best-effort: without it the account
+			   shows the animal its name names. */
+			await keepAskerPicture(
+				(id) => apiPatchUserData({ avatarId: id }),
+				mergedData.avatarId
+			);
+			/* Best-effort, every one of them: Web Storage throws when
+			   it is disabled or full (Safari's private mode is the
+			   classic), and none of this is worth not arriving in the
+			   app for. The welcome animation is the only thing lost,
+			   and only if its key is the one that failed. */
+			forgetRegistrationDraft();
+			let sessionId: string | undefined;
+			try {
+				sessionId = getPostRegistrationSessionId(
+					await apiGetAskerSessionList()
+				);
+			} catch {
+				sessionId = undefined;
+			}
+			/* On screen before the still below captures the page: the app's
+			   waiting room on the next page starts from this fill (#3017). */
+			flushSync(() => markHandoverMilestone('sessions'));
+			/* Keep a document load for both registration handover and
+			   the browser's password-save signal (#1208, #1402).
+			   A client-side transition can leave the submitted form
+			   painted while the app URL already shows. The welcome
+			   animation survives via POST_REGISTRATION_LOADER_KEY. */
+			/* A link the registration did not accept (another agency)
+			   joins no group afterwards either: no `gcid` for the app,
+			   so assignment and copy agree. */
+			persistRegistrationHandoverStill();
+			redirectToApp(
+				groupJoin
+					? getPostRegistrationGroupChatId(location.search)
+					: undefined,
+				{
+					sessionId
+				}
+			);
+		};
+		/* A temporary join whose account exists and whose login failed
+		   (#1941): only the login is tried again, with the credentials the
+		   account was created with. Registering again would make a second
+		   account for the same person. */
+		if (awaitingLogin) {
+			resetHandoverProgress();
+			markRegistrationSubmitting();
+			markHandoverMilestone('account');
+			autoLoginWithDeadline({
+				username: awaitingLogin.username,
+				password: awaitingLogin.password,
+				tenantData: tenant
+			}).then(
+				() => {
+					setTemporaryAccountAwaitingLogin(null);
+					return enterApp();
+				},
+				() => {
+					clearRegistrationSubmitting();
+					resetHandoverProgress();
+				}
+			);
+			return;
+		}
+		/* Registration asks for no display name (#2210, ADR-018: it is offered
+		   in the chat). A draft restored from an older version can still carry
+		   one, possibly a password typed into the wrong field (#2073), so it is
+		   dropped here rather than sent unseen. */
+		const {
+			displayName: _restoredDisplayName,
+			avatarId: _pictureStoredAfterwards,
+			...submittable
+		} = mergedData;
 		const data = {
-			...mergedData,
+			...submittable,
+			email: isContextEmailCollectionAllowed(
+				tenant?.settings,
+				groupJoin ? 'SELF_HELP' : 'AGENCY_COUNSELLING'
+			)
+				? mergedData.email
+				: undefined,
 			mainTopicId: selectedTopic?.id?.toString(),
 			topicId: selectedTopic?.id?.toString(),
 			topicIds: selectedTopic?.id ? [selectedTopic.id] : [],
@@ -700,6 +875,14 @@ export const Registration = () => {
 			...(preselectedConsultant && !preselectedConsultant.absent
 				? { consultantId: preselectedConsultant?.consultantId }
 				: {}),
+			/* FE#1870: remember that the person came through the agency link,
+			   so the Erstanfrage can be labelled. Only the channel travels. */
+			...withAgencyLinkReferer({
+				aid: inviteAgencyId,
+				agencyId: mergedData.agency?.id,
+				viaConsultantLink: Boolean(preselectedConsultant),
+				viaGroupJoin: Boolean(groupJoin)
+			}),
 			/* Joining a self-help group is not a request for counselling: the
 			   backend assigns the group and opens no enquiry. */
 			...(groupJoin
@@ -742,40 +925,8 @@ export const Registration = () => {
 					markHandoverMilestone('account');
 				}
 			)
-				.then(async () => {
-					markHandoverMilestone('signedIn');
-					/* Best-effort, every one of them: Web Storage throws when
-					   it is disabled or full (Safari's private mode is the
-					   classic), and none of this is worth not arriving in the
-					   app for. The welcome animation is the only thing lost,
-					   and only if its key is the one that failed. */
-					forgetRegistrationDraft();
-					let sessionId: string | undefined;
-					try {
-						sessionId = getPostRegistrationSessionId(
-							await apiGetAskerSessionList()
-						);
-					} catch {
-						sessionId = undefined;
-					}
-					markHandoverMilestone('sessions');
-					/* Keep a document load for both registration handover and
-					   the browser's password-save signal (#1208, #1402).
-					   A client-side transition can leave the submitted form
-					   painted while the app URL already shows. The welcome
-					   animation survives via POST_REGISTRATION_LOADER_KEY. */
-					/* A link the registration did not accept (another agency)
-					   joins no group afterwards either: no `gcid` for the app,
-					   so assignment and copy agree. */
-					redirectToApp(
-						groupJoin
-							? getPostRegistrationGroupChatId(location.search)
-							: undefined,
-						{ sessionId }
-					);
-				})
+				.then(enterApp)
 				.catch(async (error) => {
-					// console.error('Registration failed:', error);
 					if (
 						accountCreated ||
 						(await accountExistsAfterTimeout(error, data.username))
@@ -789,17 +940,43 @@ export const Registration = () => {
 						   work, and the flag stays set until that load. The
 						   login page is told why the person is there and which
 						   User-ID they chose — never the password (#1533). */
+						if (data.temporary) {
+							/* …except for a temporary join: its password was
+							   minted and never shown, so the login page cannot
+							   let this person in (#1941). The screen offers the
+							   login again instead. */
+							setTemporaryAccountAwaitingLogin({
+								username: data.username || '',
+								password: data.password || '',
+								groupInviteConsent: acceptedPolicy
+							});
+							clearRegistrationSubmitting();
+							resetHandoverProgress();
+							return;
+						}
 						stageAccountCreatedLogin(data.username || '');
 						redirectToLogin();
 						return;
 					}
 					clearRegistrationSubmitting();
 					resetHandoverProgress();
+					if (
+						reportCentreLegalBlock(
+							getCounsellingDpaFailure(error),
+							t
+						)
+					)
+						return;
 					const dpaNotice = getCounsellingDpaNotification(error, t);
 					if (dpaNotice) {
 						addNotification(dpaNotice);
 						return;
 					}
+					if (groupJoin && isGroupInviteRefusal(error)) {
+						setInviteRefused(true);
+						return;
+					}
+					if (groupJoin) setInviteRetry(true);
 					addNotification({
 						notificationType: NOTIFICATION_TYPE_ERROR,
 						title: t('registration.errors.ups.title'),
@@ -827,7 +1004,6 @@ export const Registration = () => {
 		addNotification,
 		t,
 		locale,
-		isRegistering,
 		availableSteps,
 		registrationConsultingType,
 		location.search,
@@ -836,6 +1012,13 @@ export const Registration = () => {
 		joinsTemporarily,
 		inviteLinkIncomplete
 	]);
+
+	const submitGroupInvite = (consent?: GroupInviteConsent) => {
+		if (isRegistrationSubmitting()) return;
+		setInviteRetry(false);
+		inviteConsentRef.current = consent;
+		onRegisterClick();
+	};
 
 	const handleSubmit = useCallback(
 		(e: FormEvent<HTMLFormElement>) => {
@@ -872,12 +1055,49 @@ export const Registration = () => {
 				onEnter={() => undefined}
 				department={handoverDepartment}
 				copy={joinsTheGroup ? groupJoinHandoverCopy : undefined}
+				closing={joinsTheGroup ? null : undefined}
 			/>
 		);
 	}
 
-	if (inviteEntry === 'pending') {
-		return hasRegistrationDataError && retryRegistrationData ? (
+	/* Read during render: the failure that sets it also clears the submit,
+	   and that clear re-renders whichever mount is on screen. Not the account
+	   form — its User-ID is taken by now, by this very account (#1941). */
+	if (getTemporaryAccountAwaitingLogin()) {
+		return (
+			<GroupInviteEntry
+				stage={<Stage hasAnimation={isFirstVisit} />}
+				gcid={groupChatId}
+				aid={inviteAgencyId}
+				temporary={true}
+				loginRetry={true}
+				onToggleTemporary={toggleInviteWithAccount}
+				onChange={setStepData}
+				onJoin={onRegisterClick}
+				joinDisabled={false}
+				busy={isRegistering}
+				agencyName={urlParamsAgency?.name}
+			/>
+		);
+	}
+
+	if (inviteEntry === 'invalid' || inviteRefused) {
+		return (
+			<GroupInviteInvalid
+				stage={<Stage hasAnimation={isFirstVisit} />}
+				gcid={groupChatId}
+				aid={inviteAgencyId}
+			/>
+		);
+	}
+
+	if (
+		inviteEntry === 'pending' ||
+		(inviteEntry === 'entry' && circleGuestAccountMode === undefined)
+	) {
+		return inviteEntry === 'pending' &&
+			hasRegistrationDataError &&
+			retryRegistrationData ? (
 			<GroupInviteLoadError
 				stage={<Stage hasAnimation={isFirstVisit} />}
 				gcid={groupChatId}
@@ -895,26 +1115,36 @@ export const Registration = () => {
 
 	if (inviteEntry === 'entry') {
 		return (
-			<GroupInviteEntry
-				stage={<Stage hasAnimation={isFirstVisit} />}
-				gcid={groupChatId}
-				aid={inviteAgencyId}
-				temporary={!inviteWithAccount}
-				onToggleTemporary={toggleInviteWithAccount}
-				onChange={setStepData}
-				onJoin={onRegisterClick}
-				joinDisabled={Boolean(disabledNextButton) || isRegistering}
-				busy={isRegistering}
-			/>
+			<>
+				<CentreLegalBlockPopUp blocked={legallyBlockedAgency != null} />
+				<GroupInviteEntry
+					stage={<Stage hasAnimation={isFirstVisit} />}
+					gcid={groupChatId}
+					aid={inviteAgencyId}
+					temporary={entryTemporary}
+					onToggleTemporary={
+						circleGuestChooses ? toggleInviteWithAccount : undefined
+					}
+					onChange={setStepData}
+					onJoin={submitGroupInvite}
+					joinState={inviteRetry ? 'retry' : undefined}
+					joinDisabled={Boolean(disabledNextButton) || isRegistering}
+					busy={isRegistering}
+					agencyName={urlParamsAgency?.name}
+				/>
+			</>
 		);
 	}
 
 	return (
 		<>
+			{/* #3068: says why the centre the link names cannot be chosen. */}
+			<CentreLegalBlockPopUp blocked={legallyBlockedAgency != null} />
 			<StageLayout
 				className="stageLayout--registration"
 				showLegalLinks={true}
 				showLoginLink={true}
+				{...getGroupInviteLoginProps(groupChatId, inviteAgencyId)}
 				stage={<Stage hasAnimation={isFirstVisit} />}
 				showRegistrationInfoDrawer={true}
 				mobileHero="bar"
@@ -958,7 +1188,7 @@ export const Registration = () => {
 										clickableStepperStepNames
 									}
 									onStepClick={onStepperClick}
-									chips={headerChips}
+									chips={selectionChips}
 									fullBleed
 								/>
 							</>
@@ -1002,10 +1232,14 @@ export const Registration = () => {
 												minHeight: 0,
 												display: 'flex',
 												flexDirection: 'column',
-												marginBottom: {
-													xs: '144px',
-													sm: '112px'
-												}
+												// The footer already reserves its measured height for the topic list.
+												marginBottom:
+													step === 'topic-selection'
+														? 0
+														: {
+																xs: '144px',
+																sm: '112px'
+															}
 											}}
 										>
 											<Box
@@ -1052,6 +1286,26 @@ export const Registration = () => {
 																}
 																nextStepUrl={
 																	nextStepUrl
+																}
+																prevStepUrl={
+																	currStepIndex >
+																	0
+																		? prevStepUrl
+																		: null
+																}
+																conversationType={
+																	getGroupJoin(
+																		{
+																			gcid: groupChatId,
+																			aid: inviteAgencyId,
+																			agencyId:
+																				registrationData
+																					?.agency
+																					?.id
+																		}
+																	)
+																		? 'SELF_HELP'
+																		: 'AGENCY_COUNSELLING'
 																}
 																temporary={
 																	temporaryJoin
@@ -1113,8 +1367,11 @@ export const Registration = () => {
 														/>
 													)}
 													{!isAccountDataStep && (
-														<RegistrationFooterChips
-															chips={footerChips}
+														<RegistrationSelectionChips
+															placement="footer"
+															chips={
+																selectionChips
+															}
 															selectedPrefix={
 																selectedPrefix
 															}
@@ -1158,10 +1415,7 @@ export const Registration = () => {
 														{isAccountDataStep ? (
 															<RegistrationStepNav
 																prevStepUrl={
-																	currStepIndex ===
-																	0
-																		? null
-																		: prevStepUrl
+																	prevStepUrl
 																}
 																onPrevClick={
 																	onPrevClick
@@ -1246,9 +1500,7 @@ export const Registration = () => {
 													)}
 													<RegistrationStepNav
 														prevStepUrl={
-															currStepIndex === 0
-																? null
-																: prevStepUrl
+															prevStepUrl
 														}
 														onPrevClick={
 															onPrevClick
@@ -1330,167 +1582,6 @@ const RegistrationFooterBackLink = ({
 	</Link>
 );
 
-interface RegistrationFooterChipItem {
-	key: string;
-	label: string;
-	icon?: string;
-	iconNode?: React.ReactElement;
-	fixed?: boolean;
-	onDelete: () => void;
-}
-
-const RegistrationFooterChips = ({
-	chips,
-	selectedPrefix,
-	emptyLabel,
-	mobile = false
-}: {
-	chips: RegistrationFooterChipItem[];
-	selectedPrefix: string;
-	emptyLabel: string;
-	mobile?: boolean;
-}) => {
-	if (chips.length === 0) {
-		return (
-			<Typography
-				data-cy="registration-footer-empty-selection"
-				sx={{
-					fontSize: mobile ? 13 : 13,
-					fontWeight: mobile ? 600 : 400,
-					color: registrationMd3.outline,
-					textAlign: 'center',
-					lineHeight: 1.4,
-					px: mobile ? 1 : 0,
-					mb: mobile ? 1.25 : 0
-				}}
-			>
-				{emptyLabel}
-			</Typography>
-		);
-	}
-
-	const renderChip = (chip: RegistrationFooterChipItem) => (
-		<Chip
-			key={chip.key}
-			avatar={
-				chip.icon ? (
-					<Avatar alt="" sx={{ bgcolor: 'transparent' }}>
-						<Box
-							component="img"
-							src={chip.icon}
-							aria-hidden
-							sx={{
-								position: 'absolute',
-								inset: 0,
-								width: '100%',
-								height: '100%',
-								objectFit: 'cover',
-								filter: 'blur(5px)',
-								transform: 'scale(1.6)'
-							}}
-						/>
-						<Box
-							component="img"
-							src={chip.icon}
-							alt=""
-							sx={{
-								position: 'relative',
-								width: '82%',
-								height: '82%',
-								objectFit: 'contain'
-							}}
-						/>
-					</Avatar>
-				) : undefined
-			}
-			icon={chip.iconNode}
-			label={chip.label}
-			onDelete={chip.onDelete}
-			deleteIcon={<CloseRoundedIcon />}
-			variant="outlined"
-			aria-label={`${selectedPrefix}: ${chip.label}`}
-			sx={{
-				'maxWidth': '100%',
-				'minWidth': chip.fixed ? 0 : 96,
-				'flexShrink': chip.fixed ? 0 : 1,
-				'height': '38px',
-				'borderRadius': '999px',
-				'bgcolor': '#fff',
-				'fontWeight': 600,
-				'fontSize': 14,
-				'borderColor': registrationMd3.outlineVariant,
-				'& .MuiChip-label': {
-					overflow: 'hidden',
-					textOverflow: 'ellipsis',
-					whiteSpace: 'nowrap'
-				},
-				'& .MuiChip-avatar': {
-					width: 26,
-					height: 26
-				},
-				'& .MuiChip-icon': {
-					color: registrationMd3.onSurfaceVariant,
-					ml: 1,
-					fontSize: 20
-				},
-				'& .MuiChip-deleteIcon': {
-					color: registrationMd3.onSurfaceVariant,
-					fontSize: 20
-				}
-			}}
-		/>
-	);
-
-	return (
-		<Box
-			sx={{
-				minWidth: 0,
-				overflow: 'hidden',
-				display: 'flex',
-				flexDirection: mobile ? 'column' : 'row',
-				flexWrap: mobile ? 'wrap' : 'nowrap',
-				justifyContent: 'center',
-				alignItems: 'center',
-				textAlign: mobile ? 'center' : 'left',
-				gap: mobile ? 1 : 1,
-				mb: mobile ? 1.5 : 0,
-				containerType: mobile ? undefined : 'inline-size'
-			}}
-		>
-			<Typography
-				sx={{
-					'fontSize': mobile ? 11 : 13,
-					'fontWeight': mobile ? 700 : 400,
-					'letterSpacing': mobile ? 1 : 0,
-					'textTransform': mobile ? 'uppercase' : 'none',
-					'color': registrationMd3.onSurfaceVariant,
-					'flexShrink': 0,
-					'whiteSpace': 'nowrap',
-					'mb': mobile ? -0.25 : 0,
-					'@container (max-width: 360px)': {
-						display: 'none'
-					}
-				}}
-			>
-				{selectedPrefix}
-				{mobile ? '' : ':'}
-			</Typography>
-			<Box
-				sx={{
-					minWidth: 0,
-					maxWidth: '100%',
-					display: 'flex',
-					flexWrap: mobile ? 'wrap' : 'nowrap',
-					gap: 1,
-					justifyContent: 'center'
-				}}
-			>
-				{chips.map(renderChip)}
-			</Box>
-		</Box>
-	);
-};
-
 const RegistrationFooterPrimaryButton = ({
 	nextStepUrl,
 	disabledNextButton,
@@ -1517,7 +1608,8 @@ const RegistrationFooterPrimaryButton = ({
 		'boxShadow': disabled ? 'none' : '0 6px 18px rgba(164, 38, 46, 0.30)',
 		'&:hover': {
 			boxShadow: disabled ? 'none' : '0 8px 22px rgba(164, 38, 46, 0.40)'
-		}
+		},
+		...registrationDisabledButtonSx
 	};
 
 	return nextStepUrl ? (

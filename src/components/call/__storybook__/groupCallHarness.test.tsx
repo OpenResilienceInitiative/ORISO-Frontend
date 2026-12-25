@@ -1,4 +1,4 @@
-// @vitest-environment jsdom
+// @vitest-environment oriso-jsdom
 
 import React from 'react';
 import {
@@ -24,12 +24,16 @@ import englishCatalogue from '../../../resources/i18n/en/common.json';
 
 import { MatrixClientContext } from '../../../globalState/context/MatrixClientContext';
 import { UserDataContext } from '../../../globalState';
-import { callManager } from '../../../services/CallManager';
+import { callManager, CallData } from '../../../services/CallManager';
 import { GroupCallWidget } from '../GroupCallWidget';
 import { CALL_IDENTITY_EVENT_TYPE } from '../callIdentity';
 import { forgetPublishedIdentity } from '../publishCallIdentity';
+import { rememberJoinMedia } from '../prejoin/callPrejoin';
+import { NotificationsContext } from '../../../globalState/provider/NotificationsProvider';
+import { setAppConfig } from '../../../utils/appConfig';
 import {
 	FAKE_CALL_ID,
+	FAKE_CALLER_USER_ID,
 	FAKE_CURRENT_USER_ID,
 	FAKE_ELEMENT_CALL_ROOM_ID,
 	FAKE_SIGNAL_ROOM_ID,
@@ -42,7 +46,11 @@ import {
 const widgetApiMocks = vi.hoisted(() => ({
 	instances: [] as Array<{
 		stop: ReturnType<typeof vi.fn>;
-		transport: { send: ReturnType<typeof vi.fn> };
+		on: ReturnType<typeof vi.fn>;
+		transport: {
+			send: ReturnType<typeof vi.fn>;
+			reply: ReturnType<typeof vi.fn>;
+		};
 	}>
 }));
 
@@ -73,6 +81,32 @@ vi.mock('matrix-widget-api', async (importOriginal) => {
 		}
 	};
 });
+
+const knockApi = vi.hoisted(() => ({
+	pending: vi.fn().mockResolvedValue([]),
+	shareLink: vi.fn().mockResolvedValue(null)
+}));
+
+const shareLinkApi = vi.hoisted(() => ({
+	create: vi.fn().mockResolvedValue(null)
+}));
+
+vi.mock('../../../api/apiCallShareLink', async (importOriginal) => ({
+	...(await importOriginal<typeof import('../../../api/apiCallShareLink')>()),
+	apiCreateCallShareLink: shareLinkApi.create
+}));
+
+vi.mock('../../../api/apiCallKnocks', async (importOriginal) => ({
+	...(await importOriginal<typeof import('../../../api/apiCallKnocks')>()),
+	apiGetPendingCallKnocks: knockApi.pending
+}));
+
+vi.mock('../../../api/apiCallShareLinkKnock', async (importOriginal) => ({
+	...(await importOriginal<
+		typeof import('../../../api/apiCallShareLinkKnock')
+	>()),
+	apiGetCallShareLinkKnock: knockApi.shareLink
+}));
 
 vi.mock('../../../resources/scripts/runtimeConfig', async (importOriginal) => ({
 	...(await importOriginal<
@@ -108,13 +142,22 @@ describe('GroupCallWidget Storybook harness', () => {
 	});
 
 	beforeEach(() => {
+		// The connecting loader draws on a canvas, which jsdom lacks; the
+		// renderer handles a missing context (as in Loading.test.tsx).
+		vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(
+			null
+		);
 		widgetApiMocks.instances.length = 0;
 		resetCallManager();
+		// These cases drive the host's own corner buttons; the call design's
+		// host chrome (S2) hides them and is covered at the end of the file.
+		setAppConfig({ calls: { hostChrome: false } } as never);
 	});
 
 	afterEach(() => {
 		cleanup();
 		callManager.endCall(false);
+		setAppConfig(null as never);
 	});
 
 	it('leaves locally, tears down listeners and widget API, then clears retained metadata', async () => {
@@ -165,6 +208,628 @@ describe('GroupCallWidget Storybook harness', () => {
 
 		resetCallManager();
 		expect(callManager.getCurrentCall()).toBeNull();
+	});
+
+	it('leaves browser full screen when a second call rings, so its card can be seen', async () => {
+		/*
+		 * The full-screen element sits in the browser's top layer; the ringing
+		 * card is portalled to <body> outside it, and no z-index reaches above
+		 * the top layer (FE#1904 review).
+		 */
+		const exitFullscreen = vi.fn().mockResolvedValue(undefined);
+		Object.defineProperty(document, 'exitFullscreen', {
+			configurable: true,
+			value: exitFullscreen
+		});
+		Object.defineProperty(document, 'fullscreenElement', {
+			configurable: true,
+			get: () => document.body
+		});
+		try {
+			const matrixClientService = makeFakeMatrixClientService('active');
+			seedIncomingElementCall();
+			callManager.answerCall();
+			const view = renderTranslated(
+				<MatrixClientContext.Provider
+					value={{
+						matrixClientService,
+						setMatrixClientService: () => {}
+					}}
+				>
+					<GroupCallWidget />
+				</MatrixClientContext.Provider>
+			);
+			await waitFor(() =>
+				expect(
+					view.container.querySelector('.element-call-iframe')
+				).toBeTruthy()
+			);
+			expect(exitFullscreen).not.toHaveBeenCalled();
+
+			act(() =>
+				callManager.receiveCall(
+					'!second-call:matrix.storybook.test',
+					false,
+					'second-call',
+					'@second:matrix.storybook.test',
+					true,
+					'!second-session:matrix.storybook.test',
+					true
+				)
+			);
+
+			await waitFor(() =>
+				expect(exitFullscreen).toHaveBeenCalledTimes(1)
+			);
+		} finally {
+			callManager.rejectWaitingCall();
+			delete (document as unknown as Record<string, unknown>)
+				.fullscreenElement;
+			delete (document as unknown as Record<string, unknown>)
+				.exitFullscreen;
+		}
+	});
+
+	const renderActiveCall = async (isVideo = true) => {
+		const matrixClientService = makeFakeMatrixClientService('active');
+		seedIncomingElementCall(isVideo);
+		callManager.answerCall();
+		const view = renderTranslated(
+			<MatrixClientContext.Provider
+				value={{
+					matrixClientService,
+					setMatrixClientService: () => {}
+				}}
+			>
+				<GroupCallWidget />
+			</MatrixClientContext.Provider>
+		);
+		const iframe = await waitFor(() => {
+			const found = view.container.querySelector(
+				'.element-call-iframe'
+			) as HTMLIFrameElement | null;
+			expect(found).toBeTruthy();
+			return found!;
+		});
+		return { view, iframe };
+	};
+
+	const ringSecondCall = () =>
+		act(() =>
+			callManager.receiveCall(
+				'!second-call:matrix.storybook.test',
+				false,
+				'second-call',
+				'@second:matrix.storybook.test',
+				true,
+				'!second-session:matrix.storybook.test',
+				true
+			)
+		);
+
+	describe('call design: the window belongs to the call (S2)', () => {
+		beforeEach(() => setAppConfig(null as never));
+
+		const windowAction = (command: unknown) => {
+			const api = widgetApiMocks.instances.at(-1)!;
+			const listener = api.on.mock.calls.find(
+				(call: unknown[]) => call[0] === 'action:org.oriso.call.window'
+			)?.[1] as (event: CustomEvent) => void;
+			const detail = {
+				action: 'org.oriso.call.window',
+				requestId: 'window-1',
+				widgetId: 'widget',
+				data: { command }
+			};
+			act(() =>
+				listener(
+					new CustomEvent('org.oriso.call.window', {
+						cancelable: true,
+						detail
+					})
+				)
+			);
+			return { api, detail };
+		};
+
+		const callReady = async () => {
+			await waitFor(() =>
+				expect(
+					widgetApiMocks.instances
+						.at(-1)
+						?.on.mock.calls.some(
+							([name]: unknown[]) => name === 'ready'
+						)
+				).toBe(true)
+			);
+			const [, ready] = widgetApiMocks.instances
+				.at(-1)!
+				.on.mock.calls.find(([name]: unknown[]) => name === 'ready')!;
+			act(() => (ready as () => void)());
+		};
+
+		/*
+		 * Until the call has started, its header is not there yet and the
+		 * loader covers the box: the loader's × is the only way out, also
+		 * when the call never gets ready (CodeRabbit on #2901).
+		 */
+		it('keeps a way out while the call is still loading', async () => {
+			const { view } = await renderActiveCall();
+			const close = view.getByRole('button', { name: 'Close call' });
+			expect(close.closest('.element-call-pending')).toBeTruthy();
+
+			fireEvent.click(close);
+
+			await waitFor(() =>
+				expect(callManager.hasActiveCall()).toBe(false)
+			);
+		});
+
+		it('asks the call for its header buttons and draws none of its own over it', async () => {
+			const { view, iframe } = await renderActiveCall();
+			await callReady();
+			expect(
+				new URLSearchParams(new URL(iframe.src).hash.slice(2)).get(
+					'orisoHostChrome'
+				)
+			).toBe('1');
+			for (const name of [
+				'Close call',
+				'Minimize call',
+				'Enter full screen'
+			])
+				expect(view.queryByRole('button', { name })).toBeNull();
+			expect(
+				view.container.querySelector('.element-call-autofit')
+			).toBeNull();
+			expect(
+				view.container.querySelector('.group-call-widget--host-chrome')
+			).toBeTruthy();
+		});
+
+		it('tells the call a group conversation is a group (S6b)', async () => {
+			const { iframe } = await renderActiveCall();
+			// The seeded call is a group call.
+			expect(
+				new URLSearchParams(new URL(iframe.src).hash.slice(2)).get(
+					'orisoCallType'
+				)
+			).toBe('group');
+		});
+
+		it('minimises into the dock when the call asks', async () => {
+			const { view } = await renderActiveCall();
+			const { api, detail } = windowAction('minimise');
+			expect(api.transport.reply).toHaveBeenCalledWith(detail, {});
+			expect(
+				await view.findByRole('button', {
+					name: 'Back to the full call'
+				})
+			).toBeTruthy();
+		});
+
+		it('floats in the upper half on a phone, and goes back to full screen (S10)', async () => {
+			const width = window.innerWidth;
+			Object.defineProperty(window, 'innerWidth', {
+				configurable: true,
+				value: 375
+			});
+			try {
+				const { view } = await renderActiveCall();
+				const widgetRoot = () =>
+					view.container.querySelector('.group-call-widget');
+				await waitFor(() =>
+					expect(widgetRoot()?.className).toContain(
+						'group-call-widget--mobile'
+					)
+				);
+
+				const { api } = windowAction('toggle_fullscreen');
+				await waitFor(() =>
+					expect(widgetRoot()?.className).toContain(
+						'group-call-widget--floating'
+					)
+				);
+				expect(
+					view.getByRole('separator', { name: 'Move the call' })
+				).toBeTruthy();
+				act(() =>
+					api.on.mock.calls.find(
+						(call: unknown[]) => call[0] === 'ready'
+					)?.[1]?.(new CustomEvent('ready'))
+				);
+				await waitFor(() =>
+					expect(api.transport.send).toHaveBeenCalledWith(
+						'org.oriso.call.window_state',
+						{ fullscreen: false }
+					)
+				);
+
+				fireEvent.click(
+					view.getByRole('button', { name: 'Enter full screen' })
+				);
+				await waitFor(() =>
+					expect(widgetRoot()?.className).not.toContain(
+						'group-call-widget--floating'
+					)
+				);
+				expect(api.transport.send).toHaveBeenLastCalledWith(
+					'org.oriso.call.window_state',
+					{ fullscreen: true }
+				);
+			} finally {
+				Object.defineProperty(window, 'innerWidth', {
+					configurable: true,
+					value: width
+				});
+			}
+		});
+
+		describe('the floating call on a phone (#2793)', () => {
+			let width = 0;
+			beforeEach(() => {
+				width = window.innerWidth;
+				Object.defineProperty(window, 'innerWidth', {
+					configurable: true,
+					value: 375
+				});
+			});
+			afterEach(() => {
+				Object.defineProperty(window, 'innerWidth', {
+					configurable: true,
+					value: width
+				});
+			});
+
+			const floatCall = async (isVideo: boolean) => {
+				const { view } = await renderActiveCall(isVideo);
+				const widgetRoot = () =>
+					view.container.querySelector('.group-call-widget');
+				await waitFor(() =>
+					expect(widgetRoot()?.className).toContain(
+						'group-call-widget--mobile'
+					)
+				);
+				const { api } = windowAction('toggle_fullscreen');
+				await waitFor(() =>
+					expect(widgetRoot()?.className).toContain(
+						'group-call-widget--floating'
+					)
+				);
+				const report = (action: string, data: unknown) => {
+					const listener = api.on.mock.calls.find(
+						(call: unknown[]) => call[0] === `action:${action}`
+					)?.[1] as (event: CustomEvent) => void;
+					const detail = {
+						action,
+						requestId: `${action}-1`,
+						widgetId: 'widget',
+						data
+					};
+					act(() =>
+						listener(
+							new CustomEvent(action, {
+								cancelable: true,
+								detail
+							})
+						)
+					);
+					return detail;
+				};
+				const compact = () =>
+					widgetRoot()!.className.includes(
+						'group-call-widget--compact-audio'
+					);
+				return { view, api, report, compact };
+			};
+
+			it('an audio call floats as the compact strip', async () => {
+				const { compact } = await floatCall(false);
+				expect(compact()).toBe(true);
+			});
+
+			it('a video call floats as the large panel', async () => {
+				const { compact } = await floatCall(true);
+				expect(compact()).toBe(false);
+			});
+
+			it('grows once the call reports a camera or a shared screen, and shrinks back', async () => {
+				const { api, report, compact } = await floatCall(false);
+				const detail = report('org.oriso.call.media_state', {
+					video: true
+				});
+				expect(api.transport.reply).toHaveBeenCalledWith(detail, {});
+				await waitFor(() => expect(compact()).toBe(false));
+				report('org.oriso.call.media_state', { video: false });
+				await waitFor(() => expect(compact()).toBe(true));
+			});
+
+			it('grows when this person turns a camera on in an audio call', async () => {
+				const { report, compact } = await floatCall(false);
+				report('io.element.device_mute', {
+					audio_enabled: true,
+					video_enabled: true
+				});
+				await waitFor(() => expect(compact()).toBe(false));
+			});
+
+			it('refuses a media report without a boolean', async () => {
+				const { api, report, compact } = await floatCall(false);
+				const detail = report('org.oriso.call.media_state', {
+					video: 'yes'
+				});
+				expect(api.transport.reply).toHaveBeenCalledWith(detail, {
+					error: { message: 'video must be a boolean' }
+				});
+				expect(compact()).toBe(true);
+			});
+
+			it('takes the call back to the whole screen with its button', async () => {
+				const { view } = await floatCall(false);
+				const button = view.getByRole('button', {
+					name: 'Enter full screen'
+				});
+				expect(button.className).toBe('element-call-float-full');
+				expect(button.querySelector('svg')).not.toBeNull();
+			});
+		});
+
+		it('takes the call into browser full screen when it asks', async () => {
+			const requestFullscreen = vi.fn().mockResolvedValue(undefined);
+			const { view } = await renderActiveCall();
+			const container = view.container.querySelector(
+				'.element-call-container'
+			) as HTMLElement & { requestFullscreen: () => Promise<void> };
+			container.requestFullscreen = requestFullscreen;
+			windowAction('toggle_fullscreen');
+			expect(requestFullscreen).toHaveBeenCalled();
+		});
+	});
+
+	it('keeps the second call ringing when the call closes itself during the hangup', async () => {
+		/*
+		 * Element Call may answer the hangup with its own close, which closes
+		 * the surface and moves the waiting call up. The end button's own
+		 * teardown after the handshake must then leave that call alone.
+		 */
+		const { view } = await renderActiveCall();
+		ringSecondCall();
+		const api = widgetApiMocks.instances.at(-1)! as unknown as {
+			on: ReturnType<typeof vi.fn>;
+			transport: { send: ReturnType<typeof vi.fn> };
+		};
+		api.transport.send.mockImplementation(async (action: string) => {
+			if (action !== 'im.vector.hangup') return {};
+			const close = api.on.mock.calls.find(
+				([name]) => name === 'action:io.element.close'
+			)?.[1] as (event: unknown) => void;
+			close({ detail: {}, preventDefault: () => undefined });
+			return {};
+		});
+
+		fireEvent.click(view.getByRole('button', { name: 'Close call' }));
+
+		await waitFor(() =>
+			expect(callManager.getCurrentCall()).toEqual(
+				expect.objectContaining({
+					callId: 'second-call',
+					state: 'ringing'
+				})
+			)
+		);
+		await new Promise((resolve) => setTimeout(resolve, 50));
+		expect(callManager.getCurrentCall()).toEqual(
+			expect.objectContaining({ callId: 'second-call', state: 'ringing' })
+		);
+	});
+
+	it('still ends the running call when the second caller gives up during the hangup', async () => {
+		const { view, iframe } = await renderActiveCall();
+		ringSecondCall();
+		const api = widgetApiMocks.instances.at(-1)! as unknown as {
+			transport: { send: ReturnType<typeof vi.fn> };
+		};
+		api.transport.send.mockImplementation(async (action: string) => {
+			if (action !== 'im.vector.hangup') return {};
+			callManager.endCallIfMatching(
+				'second-call',
+				'!second-session:matrix.storybook.test'
+			);
+			return {};
+		});
+
+		fireEvent.click(
+			await view.findByRole('button', { name: 'End call and answer' })
+		);
+
+		// The person asked for this call to end; it does, with nothing to answer.
+		await waitFor(() => expect(callManager.hasActiveCall()).toBe(false));
+		expect(iframe.src).toBe('about:blank');
+		expect(callManager.getCurrentCall()?.callId).not.toBe('second-call');
+	});
+
+	it('answers only once when "End call and answer" is pressed twice', async () => {
+		const { view } = await renderActiveCall();
+		ringSecondCall();
+		const api = widgetApiMocks.instances.at(-1)! as unknown as {
+			transport: { send: ReturnType<typeof vi.fn> };
+		};
+		let finishHangup: () => void = () => undefined;
+		api.transport.send.mockImplementation((action: string) =>
+			action === 'im.vector.hangup'
+				? new Promise((resolve) => {
+						finishHangup = () => resolve({});
+					})
+				: Promise.resolve({})
+		);
+
+		const answer = await view.findByRole('button', {
+			name: 'End call and answer'
+		});
+		fireEvent.click(answer);
+		fireEvent.click(answer);
+		finishHangup();
+
+		await waitFor(() =>
+			expect(callManager.getCurrentCall()).toEqual(
+				expect.objectContaining({
+					callId: 'second-call',
+					state: 'connecting'
+				})
+			)
+		);
+		const hangups = api.transport.send.mock.calls.filter(
+			([action]) => action === 'im.vector.hangup'
+		);
+		expect(hangups).toHaveLength(1);
+	});
+
+	it('leaves full screen entered while a second call is already ringing', async () => {
+		let fullscreen: Element | null = null;
+		const exitFullscreen = vi.fn().mockResolvedValue(undefined);
+		Object.defineProperty(document, 'exitFullscreen', {
+			configurable: true,
+			value: exitFullscreen
+		});
+		Object.defineProperty(document, 'fullscreenElement', {
+			configurable: true,
+			get: () => fullscreen
+		});
+		try {
+			await renderActiveCall();
+			ringSecondCall();
+			expect(exitFullscreen).not.toHaveBeenCalled();
+
+			fullscreen = document.body;
+			act(() => {
+				document.dispatchEvent(new Event('fullscreenchange'));
+			});
+
+			await waitFor(() =>
+				expect(exitFullscreen).toHaveBeenCalledTimes(1)
+			);
+		} finally {
+			delete (document as unknown as Record<string, unknown>)
+				.fullscreenElement;
+			delete (document as unknown as Record<string, unknown>)
+				.exitFullscreen;
+		}
+	});
+
+	it('mutes on the first press in the dock, before the call reported its devices', async () => {
+		const { view } = await renderActiveCall();
+		const api = widgetApiMocks.instances.at(-1)! as unknown as {
+			transport: { send: ReturnType<typeof vi.fn> };
+		};
+
+		fireEvent.click(view.getByRole('button', { name: 'Minimize call' }));
+		fireEvent.click(
+			await view.findByRole('button', { name: 'Mute', pressed: false })
+		);
+
+		await waitFor(() =>
+			expect(api.transport.send).toHaveBeenCalledWith(
+				'io.element.device_mute',
+				{ audio_enabled: false }
+			)
+		);
+	});
+
+	describe('the choice from the device check (#2016)', () => {
+		const wanted = { audio_enabled: true, video_enabled: false };
+		const lastApi = () =>
+			widgetApiMocks.instances.at(-1)! as unknown as {
+				on: ReturnType<typeof vi.fn>;
+				transport: { send: ReturnType<typeof vi.fn> };
+			};
+
+		const renderReadyCall = async (
+			reply: unknown,
+			addNotification: ReturnType<typeof vi.fn>
+		) => {
+			rememberJoinMedia(FAKE_SIGNAL_ROOM_ID, wanted);
+			const matrixClientService = makeFakeMatrixClientService('active');
+			seedIncomingElementCall();
+			callManager.answerCall();
+			renderTranslated(
+				<NotificationsContext.Provider
+					value={{ addNotification } as never}
+				>
+					<MatrixClientContext.Provider
+						value={{
+							matrixClientService,
+							setMatrixClientService: () => {}
+						}}
+					>
+						<GroupCallWidget />
+					</MatrixClientContext.Provider>
+				</NotificationsContext.Provider>
+			);
+			await waitFor(() =>
+				expect(
+					lastApi().on.mock.calls.some(([name]) => name === 'ready')
+				).toBe(true)
+			);
+			const api = lastApi();
+			api.transport.send.mockResolvedValue(reply);
+			const [, ready] = api.on.mock.calls.find(
+				([name]) => name === 'ready'
+			)!;
+			act(() => ready());
+			return api;
+		};
+
+		const mutes = (api: ReturnType<typeof lastApi>) =>
+			api.transport.send.mock.calls.filter(
+				([action]) => action === 'io.element.device_mute'
+			);
+
+		it('stops once the call confirms it', async () => {
+			const addNotification = vi.fn();
+			const api = await renderReadyCall(wanted, addNotification);
+			await waitFor(() => expect(mutes(api)).toHaveLength(1));
+			await act(() => new Promise((done) => setTimeout(done, 1_200)));
+			expect(mutes(api)).toHaveLength(1);
+			expect(addNotification).not.toHaveBeenCalled();
+		});
+
+		it('warns when the call never confirms it', async () => {
+			const addNotification = vi.fn();
+			const api = await renderReadyCall(
+				{ audio_enabled: true, video_enabled: true },
+				addNotification
+			);
+			await waitFor(
+				() => expect(addNotification).toHaveBeenCalledTimes(1),
+				{ timeout: 4_000 }
+			);
+			expect(mutes(api)).toHaveLength(3);
+			expect(addNotification.mock.calls[0][0].notificationType).toBe(
+				'warning'
+			);
+		});
+	});
+
+	it('moves keyboard focus into the dock when the call is minimized', async () => {
+		const { view } = await renderActiveCall();
+
+		fireEvent.click(view.getByRole('button', { name: 'Minimize call' }));
+
+		const back = await view.findByRole('button', {
+			name: 'Back to the full call'
+		});
+		await waitFor(() => expect(document.activeElement).toBe(back));
+	});
+
+	it('takes keyboard focus back into the call when the dock expands', async () => {
+		const { view, iframe } = await renderActiveCall();
+
+		fireEvent.click(view.getByRole('button', { name: 'Minimize call' }));
+		fireEvent.click(
+			await view.findByRole('button', { name: 'Back to the full call' })
+		);
+
+		await waitFor(() => expect(document.activeElement).toBe(iframe));
 	});
 
 	it('waits for the call to say goodbye before destroying its document', async () => {
@@ -370,11 +1035,14 @@ describe('GroupCallWidget Storybook harness', () => {
 			expect(listenerCount(firstService)).toBe(0);
 			expect(listenerCount(nextService)).toBe(4);
 		});
-		await waitFor(() =>
-			expect(widgetApiMocks.instances[0].stop).toHaveBeenCalled()
-		);
+		// The running call keeps its widget channel: the widget negotiated
+		// its capabilities with it once and never does again, so a new one
+		// would leave the call without them ("Verbindung verloren").
+		expect(widgetApiMocks.instances).toHaveLength(1);
+		expect(widgetApiMocks.instances[0].stop).not.toHaveBeenCalled();
 
 		view.unmount();
+		expect(widgetApiMocks.instances[0].stop).toHaveBeenCalled();
 
 		expect(listenerCount(nextService)).toBe(0);
 		resetCallManager();
@@ -403,6 +1071,257 @@ describe('GroupCallWidget Storybook harness', () => {
 		view.unmount();
 
 		expect(callManager.getCurrentCall()).toBeNull();
+	});
+
+	/*
+	 * B2: from the press of the button to the call's first picture the box
+	 * keeps its size and place, and "Connecting…" stays until the call has
+	 * started instead of an empty frame.
+	 */
+	it('opens "Connecting…" in the box the call then fills', async () => {
+		const view = renderTranslated(
+			<GroupCallStoryHarness mode="connecting" />
+		);
+		const connecting = await waitFor(() => {
+			const box = view.container.querySelector<HTMLElement>(
+				'.element-call-container--connecting'
+			);
+			expect(box).toBeTruthy();
+			return box!;
+		});
+		expect(connecting.querySelector('.connecting-popup')).toBeTruthy();
+		const connectingSize = [
+			connecting.style.width,
+			connecting.style.height
+		];
+		expect(connectingSize[0]).toMatch(/px$/);
+
+		view.rerender(<GroupCallStoryHarness mode="active" />);
+		const call = await waitFor(() => {
+			const box = view.container.querySelector<HTMLElement>(
+				'.element-call-container:not(.element-call-container--connecting)'
+			);
+			expect(box?.querySelector('.element-call-iframe')).toBeTruthy();
+			return box!;
+		});
+		expect([call.style.width, call.style.height]).toEqual(connectingSize);
+	});
+
+	it('keeps "Connecting…" over the call until the call has started', async () => {
+		const view = renderTranslated(<GroupCallStoryHarness mode="active" />);
+		const pending = await waitFor(() => {
+			const overlay = view.container.querySelector(
+				'.element-call-pending'
+			);
+			expect(overlay).toBeTruthy();
+			return overlay!;
+		});
+		expect(pending.hasAttribute('aria-hidden')).toBe(false);
+		expect(pending.className).not.toContain('element-call-pending--done');
+
+		await waitFor(() =>
+			expect(
+				widgetApiMocks.instances
+					.at(-1)
+					?.on.mock.calls.some(
+						([name]: unknown[]) => name === 'ready'
+					)
+			).toBe(true)
+		);
+		const [, ready] = widgetApiMocks.instances
+			.at(-1)!
+			.on.mock.calls.find(([name]: unknown[]) => name === 'ready')!;
+		act(() => (ready as () => void)());
+
+		await waitFor(() =>
+			expect(pending.className).toContain('element-call-pending--done')
+		);
+		expect(pending.getAttribute('aria-hidden')).toBe('true');
+		// Gone once faded, so its drawing does not keep running under the call.
+		await waitFor(() =>
+			expect(
+				view.container.querySelector('.element-call-pending')
+			).toBeNull()
+		);
+	});
+
+	/*
+	 * #2882: CallManager publishes an outgoing start with
+	 * `invitationPending: true` as soon as its room exists, and again
+	 * without it once the invitation is out (a new object each time).
+	 */
+	it('shows "Verbindet…" at once but starts the call only after the invitation', async () => {
+		const matrixClientService = makeFakeMatrixClientService('active');
+		seedIncomingElementCall();
+		callManager.answerCall();
+		const internals = callManager as unknown as {
+			currentCall: CallData | null;
+			notifyListeners(): void;
+		};
+		const call = internals.currentCall!;
+		internals.currentCall = {
+			...call,
+			invitationPending: true
+		} as CallData;
+
+		const view = renderTranslated(
+			<MatrixClientContext.Provider
+				value={{
+					matrixClientService,
+					setMatrixClientService: () => {}
+				}}
+			>
+				<GroupCallWidget />
+			</MatrixClientContext.Provider>
+		);
+		await waitFor(() =>
+			expect(
+				view.container.querySelector(
+					'.element-call-container--connecting'
+				)
+			).toBeTruthy()
+		);
+		await act(async () => {
+			await new Promise((resolve) => setTimeout(resolve, 50));
+		});
+		expect(view.container.querySelector('.element-call-iframe')).toBeNull();
+
+		act(() => {
+			internals.currentCall = {
+				...internals.currentCall!,
+				invitationPending: false
+			} as CallData;
+			internals.notifyListeners();
+		});
+		await waitFor(() =>
+			expect(
+				view.container.querySelector('.element-call-iframe')
+			).toBeTruthy()
+		);
+	});
+
+	/*
+	 * #2901 review: the box can be moved while the call loads. The drag band
+	 * lies above the loader then (`--loading`), and back in its place once
+	 * the call has started.
+	 */
+	it('keeps the drag band above the loader while the call loads', async () => {
+		const view = renderTranslated(<GroupCallStoryHarness mode="active" />);
+		const box = await waitFor(() => {
+			const found = view.container.querySelector(
+				'.element-call-container--loading'
+			);
+			expect(found).toBeTruthy();
+			return found!;
+		});
+		expect(
+			box.querySelector(':scope > .element-call-drag-handle')
+		).toBeTruthy();
+
+		await waitFor(() =>
+			expect(
+				widgetApiMocks.instances
+					.at(-1)
+					?.on.mock.calls.some(
+						([name]: unknown[]) => name === 'ready'
+					)
+			).toBe(true)
+		);
+		const [, ready] = widgetApiMocks.instances
+			.at(-1)!
+			.on.mock.calls.find(([name]: unknown[]) => name === 'ready')!;
+		act(() => (ready as () => void)());
+
+		await waitFor(() =>
+			expect(
+				view.container.querySelector('.element-call-container--loading')
+			).toBeNull()
+		);
+	});
+
+	/*
+	 * CodeRabbit on #2901: leaving and joining an attended group call again
+	 * keeps its call id. The rejoin shows the loader (and its ×) until its
+	 * own `ready`; "started" belongs to one join, not to the call id.
+	 */
+	it('shows the loader again when the same call is left and joined again', async () => {
+		const view = renderTranslated(<GroupCallStoryHarness mode="active" />);
+		const fireReady = async () => {
+			await waitFor(() =>
+				expect(
+					widgetApiMocks.instances
+						.at(-1)
+						?.on.mock.calls.some(
+							([name]: unknown[]) => name === 'ready'
+						)
+				).toBe(true)
+			);
+			const [, ready] = widgetApiMocks.instances
+				.at(-1)!
+				.on.mock.calls.find(([name]: unknown[]) => name === 'ready')!;
+			act(() => (ready as () => void)());
+		};
+		await fireReady();
+		await waitFor(() =>
+			expect(
+				view.container.querySelector('.element-call-pending')
+			).toBeNull()
+		);
+		const internals = callManager as unknown as {
+			currentCall: CallData | null;
+			notifyListeners(): void;
+		};
+		const callId = internals.currentCall!.callId;
+
+		act(() => callManager.leaveCall());
+		await waitFor(() =>
+			expect(
+				view.container.querySelector('.element-call-iframe')
+			).toBeNull()
+		);
+
+		// What CallManager.startCall does for a rejoin of the same group call.
+		act(() => {
+			internals.currentCall = {
+				...internals.currentCall!,
+				isIncoming: false,
+				state: 'connecting'
+			} as CallData;
+			internals.notifyListeners();
+		});
+		await waitFor(() =>
+			expect(
+				view.container.querySelector('.element-call-iframe')
+			).toBeTruthy()
+		);
+		expect(internals.currentCall!.callId).toBe(callId);
+		const pending = view.container.querySelector('.element-call-pending');
+		expect(pending).toBeTruthy();
+		expect(pending!.hasAttribute('aria-hidden')).toBe(false);
+	});
+
+	it('keeps one loader from "Verbindet…" to the running call', async () => {
+		const view = renderTranslated(<GroupCallStoryHarness mode="active" />);
+		// Before the address: the loader in the box, with its own ×.
+		const before = await waitFor(() => {
+			const overlay = view.container.querySelector(
+				'.element-call-pending.connecting-popup'
+			);
+			expect(overlay).toBeTruthy();
+			return overlay!;
+		});
+		expect(before.querySelector('.loading')).toBeTruthy();
+		// The call arrives in the same box, under the same loader: the
+		// drawing goes on instead of starting again.
+		await waitFor(() =>
+			expect(
+				view.container.querySelector('.element-call-iframe')
+			).toBeTruthy()
+		);
+		expect(view.container.querySelector('.element-call-pending')).toBe(
+			before
+		);
+		expect(before.className).not.toContain('connecting-popup');
 	});
 
 	it('reseeds the actual harness without carrying active UI across modes', async () => {
@@ -476,8 +1395,252 @@ describe('what the host adds around the call', () => {
 		seedIncomingElementCall();
 		callManager.answerCall();
 	};
+	// Only a 1:1 session call has a share link (UserService
+	// `CallShareLinkService.requireCounsellorCall`).
+	const activeSessionCall = () => {
+		resetCallManager();
+		callManager.receiveCall(
+			FAKE_ELEMENT_CALL_ROOM_ID,
+			true,
+			FAKE_CALL_ID,
+			FAKE_CALLER_USER_ID,
+			false,
+			FAKE_SIGNAL_ROOM_ID,
+			true
+		);
+		callManager.answerCall();
+	};
 
-	it('gives a counsellor the private notepad beside the stage', async () => {
+	const counsellor = {
+		userId: '@berater:matrix.storybook.test',
+		grantedAuthorities: ['AUTHORIZATION_CONSULTANT_DEFAULT']
+	};
+
+	it("asks for knocks in a counsellor's Element Call call", async () => {
+		knockApi.pending.mockClear();
+		knockApi.shareLink.mockClear();
+		activeSessionCall();
+		withUser(counsellor, makeFakeMatrixClientService('active'));
+		await waitFor(() => expect(knockApi.pending).toHaveBeenCalled());
+		expect(knockApi.shareLink).toHaveBeenCalled();
+	});
+
+	it("asks for a group call's share link too (UserService#1662)", async () => {
+		knockApi.pending.mockClear();
+		knockApi.shareLink.mockClear();
+		activeCall();
+		withUser(counsellor, makeFakeMatrixClientService('active'));
+		await waitFor(() => expect(knockApi.pending).toHaveBeenCalled());
+		await waitFor(() => expect(knockApi.shareLink).toHaveBeenCalled());
+	});
+
+	describe('call design: "Link teilen" in the call (S8)', () => {
+		const iframeUrl = async (view: ReturnType<typeof withUser>) =>
+			new URLSearchParams(
+				new URL(
+					await waitFor(() => {
+						const iframe = view.container.querySelector(
+							'.element-call-iframe'
+						) as HTMLIFrameElement | null;
+						expect(iframe).toBeTruthy();
+						return iframe!.src;
+					})
+				).hash.slice(2)
+			);
+
+		const inviteLink = async () => {
+			await waitFor(() =>
+				expect(widgetApiMocks.instances.length).toBeGreaterThan(0)
+			);
+			const api = widgetApiMocks.instances.at(-1)!;
+			const listener = api.on.mock.calls.find(
+				(call: unknown[]) =>
+					call[0] === 'action:org.oriso.call.invite_link'
+			)?.[1] as (event: CustomEvent) => void;
+			const detail = {
+				action: 'org.oriso.call.invite_link',
+				requestId: 'invite-1',
+				widgetId: 'widget',
+				data: {}
+			};
+			act(() =>
+				listener(
+					new CustomEvent('org.oriso.call.invite_link', {
+						cancelable: true,
+						detail
+					})
+				)
+			);
+			return { api, detail };
+		};
+
+		it('offers a counsellor the link and answers with the call´s link', async () => {
+			shareLinkApi.create.mockReset();
+			shareLinkApi.create.mockResolvedValue({
+				id: 7,
+				url: 'https://app.oriso.test/c/abc',
+				settings: { knock: true, guestAccountMode: 'GUEST_CHOOSES' },
+				temporaryAccountAllowed: true,
+				allowedGuestAccountModes: [
+					'TEMPORARY',
+					'GUEST_CHOOSES',
+					'PERMANENT'
+				]
+			});
+			activeSessionCall();
+			const view = withUser(
+				counsellor,
+				makeFakeMatrixClientService('active')
+			);
+			expect((await iframeUrl(view)).get('orisoInvite')).toBe('1');
+
+			const { api, detail } = await inviteLink();
+			await waitFor(() =>
+				expect(api.transport.reply).toHaveBeenCalledWith(detail, {
+					url: 'https://app.oriso.test/c/abc'
+				})
+			);
+			expect(shareLinkApi.create).toHaveBeenCalledWith({
+				sourceRoomId: FAKE_SIGNAL_ROOM_ID,
+				callId: FAKE_CALL_ID
+			});
+		});
+
+		/*
+		 * #2900 (Frank, 8 Dec 2026): the share button over the call is the one
+		 * place for the call's link (ORISO-ElementCall#233 drops the call's
+		 * own "Gäste" button and invite entries), so it shows for a counsellor
+		 * in every call whose link can be shared, not only where the link may
+		 * create a temporary account.
+		 */
+		it('shows the share button where the link may create no temporary account', async () => {
+			shareLinkApi.create.mockReset();
+			shareLinkApi.create.mockResolvedValue({
+				id: 7,
+				url: 'https://app.oriso.test/c/abc',
+				settings: { knock: true, guestAccountMode: 'PERMANENT' },
+				temporaryAccountAllowed: false,
+				allowedGuestAccountModes: ['PERMANENT']
+			});
+			activeSessionCall();
+			const view = withUser(
+				counsellor,
+				makeFakeMatrixClientService('active')
+			);
+			await iframeUrl(view);
+			const api = widgetApiMocks.instances.at(-1)!;
+			const [, ready] = api.on.mock.calls.find(
+				([name]: unknown[]) => name === 'ready'
+			)!;
+			act(() => (ready as () => void)());
+
+			const button = await view.findByRole('button', {
+				name: 'Share call'
+			});
+			expect(button.closest('.element-call-share')).toBeTruthy();
+		});
+
+		/*
+		 * #2902 review: the button now shows wherever the link can be shared,
+		 * so check the other side of the gate: an advice seeker (as a guest or
+		 * a plain member, without the counsellor authority) never gets it.
+		 */
+		it('shows an advice seeker no share button, even where the link can be shared', async () => {
+			shareLinkApi.create.mockReset();
+			shareLinkApi.create.mockResolvedValue({
+				id: 7,
+				url: 'https://app.oriso.test/c/abc',
+				settings: { knock: true, guestAccountMode: 'PERMANENT' },
+				temporaryAccountAllowed: false,
+				allowedGuestAccountModes: ['PERMANENT']
+			});
+			activeSessionCall();
+			const view = withUser(
+				{
+					userId: '@anon:matrix.storybook.test',
+					grantedAuthorities: []
+				},
+				makeFakeMatrixClientService('active')
+			);
+			await iframeUrl(view);
+			const api = widgetApiMocks.instances.at(-1)!;
+			const [, ready] = api.on.mock.calls.find(
+				([name]: unknown[]) => name === 'ready'
+			)!;
+			act(() => (ready as () => void)());
+			await act(async () => {
+				await new Promise((resolve) => setTimeout(resolve, 50));
+			});
+
+			expect(
+				view.container.querySelector('.element-call-share')
+			).toBeNull();
+			expect(
+				view.queryByRole('button', { name: 'Share call' })
+			).toBeNull();
+			expect(shareLinkApi.create).not.toHaveBeenCalled();
+		});
+
+		it('answers with an error when no link can be made', async () => {
+			shareLinkApi.create.mockReset();
+			shareLinkApi.create.mockResolvedValue(null);
+			activeSessionCall();
+			withUser(counsellor, makeFakeMatrixClientService('active'));
+			const { api, detail } = await inviteLink();
+			await waitFor(
+				() =>
+					expect(api.transport.reply).toHaveBeenCalledWith(detail, {
+						error: expect.any(String)
+					}),
+				{ timeout: 3000 }
+			);
+		});
+
+		it('offers the link in a group call as well (UserService#1662)', async () => {
+			activeCall();
+			const view = withUser(
+				counsellor,
+				makeFakeMatrixClientService('active')
+			);
+			expect((await iframeUrl(view)).get('orisoInvite')).toBe('1');
+		});
+
+		it('offers an advice seeker no link', async () => {
+			activeCall();
+			const view = withUser(
+				{
+					userId: '@anon:matrix.storybook.test',
+					grantedAuthorities: []
+				},
+				makeFakeMatrixClientService('active')
+			);
+			expect((await iframeUrl(view)).has('orisoInvite')).toBe(false);
+		});
+	});
+
+	it('asks for no knocks in a legacy call, which shows no widget', async () => {
+		knockApi.pending.mockClear();
+		knockApi.shareLink.mockClear();
+		resetCallManager();
+		callManager.receiveCall(
+			FAKE_ELEMENT_CALL_ROOM_ID,
+			true,
+			FAKE_CALL_ID,
+			'@caller:matrix.storybook.test',
+			true,
+			FAKE_SIGNAL_ROOM_ID,
+			false
+		);
+		callManager.answerCall();
+		withUser(counsellor, makeFakeMatrixClientService('active'));
+		await act(async () => {});
+		expect(knockApi.pending).not.toHaveBeenCalled();
+		expect(knockApi.shareLink).not.toHaveBeenCalled();
+	});
+
+	it('keeps no notepad of its own beside the call', async () => {
+		// "Meine Gesprächsnotiz" lives inside the call now (ElementCall#112);
+		// a second, older notepad in the host would show two of them.
 		const service = makeFakeMatrixClientService('active');
 		activeCall();
 		const view = withUser(
@@ -492,9 +1655,7 @@ describe('what the host adds around the call', () => {
 				view.container.querySelector('.element-call-iframe')
 			).toBeTruthy()
 		);
-		expect(
-			view.container.querySelector('.element-call-notes')
-		).toBeTruthy();
+		expect(view.container.querySelector('.element-call-notes')).toBeFalsy();
 	});
 
 	it('keeps announcing who it is until the send can be encrypted', async () => {
@@ -592,88 +1753,27 @@ describe('what the host adds around the call', () => {
 		});
 	}, 40000);
 
-	const counsellorWithStage = async (
-		innerWidth: number,
-		innerHeight: number
-	) => {
-		const was = {
-			width: window.innerWidth,
-			height: window.innerHeight
-		};
-		window.innerWidth = innerWidth;
-		window.innerHeight = innerHeight;
-		try {
-			const service = makeFakeMatrixClientService('active');
-			activeCall();
-			const view = withUser(
-				{
-					userId: '@berater:matrix.storybook.test',
-					grantedAuthorities: ['AUTHORIZATION_CONSULTANT_DEFAULT']
-				},
-				service
-			);
-			await waitFor(() =>
-				expect(
-					view.container.querySelector('.element-call-iframe')
-				).toBeTruthy()
-			);
-			return view.container.querySelector('.element-call-container');
-		} finally {
-			// Restored even when `waitFor` rejects: the enclosing cleanup does
-			// not touch the viewport, so a failure here would leak these
-			// dimensions into every later render in this file.
-			window.innerWidth = was.width;
-			window.innerHeight = was.height;
-		}
-	};
-
-	it('marks a stage too narrow to seat the notepad beside the call', async () => {
-		/*
-		 * The stage is a floating window, not the page.
-		 *
-		 * Opening the notepad made it a 320px flex sibling of the iframe, and
-		 * the only thing that decided whether to do that instead of laying it
-		 * over the stage was a VIEWPORT media query at 1280px. The stage's own
-		 * width is `stageSize` — autofit scales it to the screen and the
-		 * resize handles take it down to 280px — so a wide screen with a small
-		 * stage took the side-by-side branch and squeezed the call to a sliver,
-		 * or overflowed the panel out of a shell that clips.
-		 *
-		 * 700x300 is a desktop viewport (the mobile view starts at 640) whose
-		 * autofit stage is 436px wide: too narrow for 320 + the 280px minimum
-		 * the resizer allows for the call.
-		 */
-		const container = await counsellorWithStage(700, 300);
-		expect(container?.getAttribute('data-narrow-stage')).toBe('true');
-	});
-
-	it('leaves a stage with room for both alone', async () => {
-		// The other half of the test above: the marker has to be a
-		// measurement and not simply always on, or it would move the panel
-		// over the stage on every screen and undo the dock the handoff draws.
-		const container = await counsellorWithStage(1600, 900);
-		expect(container?.getAttribute('data-narrow-stage')).toBeNull();
-	});
-
-	it('never offers the notepad to an advice seeker', async () => {
-		// The panel is a counsellor's scratchpad. Offering it to a seeker
-		// would suggest the centre keeps notes on them, in a product whose
-		// whole promise is that it does not.
+	it('calls a counsellor without a public name by their role in the app language', async () => {
+		forgetPublishedIdentity();
 		const service = makeFakeMatrixClientService('active');
+		const client = service.getClient() as unknown as {
+			sendEvent: ReturnType<typeof vi.fn>;
+		};
 		activeCall();
-		const view = withUser(
+		withUser(
 			{
-				userId: '@suchende:matrix.storybook.test',
-				grantedAuthorities: []
+				userId: '@berater:matrix.storybook.test',
+				grantedAuthorities: ['AUTHORIZATION_CONSULTANT_DEFAULT']
 			},
 			service
 		);
 		await waitFor(() =>
-			expect(
-				view.container.querySelector('.element-call-iframe')
-			).toBeTruthy()
+			expect(client.sendEvent).toHaveBeenCalledWith(
+				FAKE_ELEMENT_CALL_ROOM_ID,
+				CALL_IDENTITY_EVENT_TYPE,
+				expect.objectContaining({ name: 'Counselling' })
+			)
 		);
-		expect(view.container.querySelector('.element-call-notes')).toBeFalsy();
 	});
 
 	it('announces the own identity to the call room, in the timeline', async () => {

@@ -1,0 +1,22 @@
+// Standard 48px card avatar for a chat without a known consulting type
+// (FE#2598 *6): neutral circle, bell from the icon set.
+.sessionFallbackAvatar {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	flex-shrink: 0;
+	width: 48px;
+	height: 48px;
+	border-radius: 50%;
+	background: var(--m3-surface-container-highest, #e4e2e2);
+	color: var(--m3-on-surface-variant, #534341);
+
+	svg {
+		width: 22px;
+		height: 22px;
+
+		path {
+			fill: currentColor;
+		}
+	}
+}

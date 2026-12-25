@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vite-plus/test';
 import {
 	AVATAR_STACK_METRICS,
+	getVisibleGroupMembers,
 	computeVisibleAvatarCount,
 	getLastActivityByUserId,
 	sortMembersByActivity
@@ -94,9 +95,9 @@ describe('computeVisibleAvatarCount (Job 2: overlap with +N fallback)', () => {
 	const { avatarSize, overlap, chipWidth } = AVATAR_STACK_METRICS;
 	const step = avatarSize - overlap;
 
-	it('applies the Figma cap when the width is unknown', () => {
+	it('applies the header cap (three faces) when the width is unknown', () => {
 		expect(computeVisibleAvatarCount(2, null)).toBe(2);
-		expect(computeVisibleAvatarCount(27, undefined)).toBe(4);
+		expect(computeVisibleAvatarCount(27, undefined)).toBe(3);
 		expect(computeVisibleAvatarCount(0, 500)).toBe(0);
 	});
 
@@ -109,18 +110,41 @@ describe('computeVisibleAvatarCount (Job 2: overlap with +N fallback)', () => {
 		expect(computeVisibleAvatarCount(3, 500)).toBe(3);
 	});
 
-	it('never exceeds the cap even with plenty of room: 27 members → 4 + "+23"', () => {
-		expect(computeVisibleAvatarCount(27, 5000)).toBe(4);
+	it('never exceeds the cap even with plenty of room: 27 members → 3 + "+24"', () => {
+		expect(computeVisibleAvatarCount(27, 5000)).toBe(3);
 	});
 
 	it('collapses the tail into the chip as the width shrinks', () => {
-		// 4 avatars + chip need avatarSize + 3*step + chipWidth - overlap.
-		const fourPlusChip = avatarSize + 3 * step + chipWidth - overlap;
-		expect(computeVisibleAvatarCount(27, fourPlusChip)).toBe(4);
-		expect(computeVisibleAvatarCount(27, fourPlusChip - 1)).toBe(3);
-		const onePlusChip = avatarSize + chipWidth - overlap;
+		// 3 faces + badge overhang need avatarSize + 2*step + chipWidth.
+		const threePlusBadge = avatarSize + 2 * step + chipWidth;
+		expect(computeVisibleAvatarCount(27, threePlusBadge)).toBe(3);
+		expect(computeVisibleAvatarCount(27, threePlusBadge - 1)).toBe(2);
+		const onePlusChip = avatarSize + chipWidth;
 		expect(computeVisibleAvatarCount(27, onePlusChip)).toBe(1);
-		// Only the chip fits → 0 avatars, chip shows the full count.
+		// Nothing fits → 0 (MemberAvatarStack still keeps one face under the badge).
 		expect(computeVisibleAvatarCount(27, onePlusChip - 1)).toBe(0);
+	});
+});
+
+describe('getVisibleGroupMembers', () => {
+	it('filters technical senders before header ordering and overflow', () => {
+		const members = [
+			member('@bart:x', 'Bart'),
+			member('@agency-12-service:x', 'Agency'),
+			member('@group-chat-system-40:x', 'System'),
+			member('@homer:x', 'Homer')
+		];
+		const visible = getVisibleGroupMembers(
+			members,
+			new Map([
+				['@homer:x', 5],
+				['@group-chat-system-40:x', 10]
+			])
+		);
+		expect(visible.map((item) => item.userId)).toEqual([
+			'@homer:x',
+			'@bart:x'
+		]);
+		expect(computeVisibleAvatarCount(visible.length, null)).toBe(2);
 	});
 });

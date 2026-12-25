@@ -67,6 +67,32 @@ const staffAssurance =
 const securityAssurance =
 	'Wir fragen Sie nie per E-Mail nach Ihrem Passwort. Geben Sie diesen Link an niemanden weiter.';
 
+/**
+ * Data-protection notice for invitees (US#1029), Art. 14 GDPR / § 16 KDG.
+ * PROVISIONAL, pending legal review (Daniel): Frank chose to ship this draft
+ * on 10 Dec 2026. This constant is the one place to swap the wording for
+ * this language; the German source.
+ */
+const inviteDataNotice = {
+	heading: 'Hinweis zum Datenschutz (Art. 14 DSGVO / § 16 KDG)',
+	text: '{{dataControllerName}} hat uns Ihren Namen und Ihre dienstliche E-Mail-Adresse übermittelt, damit Sie ein Konto auf {{offeringName}} erhalten. Verantwortlich für diese Verarbeitung ist {{dataControllerName}}. Wir nutzen die Daten nur, um Ihnen diese Einladung zu senden und Ihr Konto einzurichten. Nehmen Sie die Einladung nicht an, werden die Einladungsdaten 90 Tage nach Ablauf gelöscht. Sie haben das Recht auf Auskunft, Berichtigung, Löschung, Einschränkung der Verarbeitung und Widerspruch sowie das Recht, sich bei der zuständigen Datenschutzaufsicht zu beschweren.',
+	link: {
+		href: '{{privacyUrl}}',
+		label: 'Mehr dazu in der Datenschutzerklärung'
+	}
+};
+
+/**
+ * The same notice for `konto-einrichten`, the setup link for an account an
+ * administrator already created: the account stays, so this variant promises
+ * no deletion date and points to the privacy policy instead. Also PROVISIONAL,
+ * pending legal review (Daniel).
+ */
+const accountSetupDataNotice = {
+	...inviteDataNotice,
+	text: '{{dataControllerName}} hat uns Ihren Namen und Ihre dienstliche E-Mail-Adresse übermittelt, damit Sie ein Konto auf {{offeringName}} erhalten. Verantwortlich für diese Verarbeitung ist {{dataControllerName}}. Wir nutzen die Daten, um Ihnen diese E-Mail zu senden und Ihr Konto bereitzustellen. Wie lange sie gespeichert werden, steht in der Datenschutzerklärung. Sie haben das Recht auf Auskunft, Berichtigung, Löschung, Einschränkung der Verarbeitung und Widerspruch sowie das Recht, sich bei der zuständigen Datenschutzaufsicht zu beschweren.'
+};
+
 const codeAssurance =
 	'Wir fragen Sie nie per E-Mail nach Ihrem Passwort. Geben Sie diesen Code an niemanden weiter.';
 
@@ -97,7 +123,7 @@ export const deSie: Record<EmailId, EmailContent> = {
 	},
 
 	'neue-nachricht-beratung': {
-		subject: 'Neue Nachricht auf {{platformName}}',
+		subject: 'Neue Nachricht bei {{platformName}}',
 		preheader: 'Bitte melden Sie sich an.',
 		headline: 'Eine neue Nachricht für Sie',
 		paragraphs: [
@@ -145,24 +171,13 @@ export const deSie: Record<EmailId, EmailContent> = {
 	},
 
 	'termin': {
-		subject: 'Ihr Termin am {{appointmentDate}}',
-		preheader:
-			'{{appointmentDate}}, {{appointmentTime}} Uhr – {{appointmentType}}.',
+		subject: 'Ihr Termin ist bestätigt',
+		preheader: 'Datum, Uhrzeit und Ort sehen Sie nach der Anmeldung.',
 		headline: 'Ihr Termin ist bestätigt',
 		paragraphs: [
-			'Wir haben Ihren Termin notiert. Sie brauchen nichts vorzubereiten – kommen Sie einfach, wie Sie sind.'
-		],
-		panel: [
-			{ label: 'Datum', value: '{{appointmentDate}}' },
-			{ label: 'Uhrzeit', value: '{{appointmentTime}} Uhr' },
-			{ label: 'Art', value: '{{appointmentType}}' },
-			{ label: 'Ort', value: '{{locationName}}<br>{{locationAddress}}' }
+			'Wir haben Ihren Termin notiert. Datum, Uhrzeit und Ort sehen Sie, wenn Sie sich anmelden.'
 		],
 		cta: { label: 'Termin ansehen', href: '{{appointmentUrl}}' },
-		secondaryAction: {
-			label: 'Adresse auf der Karte öffnen',
-			href: '{{mapUrl}}'
-		},
 		footnote:
 			'Sie erhalten 24 Stunden vorher eine Erinnerung. Absagen ist jederzeit möglich.',
 		assurance,
@@ -316,7 +331,7 @@ export const deSie: Record<EmailId, EmailContent> = {
 	},
 
 	'rueckmeldung': {
-		subject: 'Neue Nachricht auf {{platformName}}',
+		subject: 'Neue Nachricht bei {{platformName}}',
 		preheader: 'Bitte melden Sie sich an.',
 		headline: 'Neue Rückmeldung im Fachaustausch',
 		paragraphs: [
@@ -331,7 +346,17 @@ export const deSie: Record<EmailId, EmailContent> = {
 	},
 
 	'mitteilung': {
-		subject: 'Neue Nachricht auf {{platformName}}',
+		subject: 'Sie haben eine neue Nachricht',
+		preheader: 'Bitte melden Sie sich an.',
+		headline: '{{messageHeadline}}',
+		paragraphs: ['{{messageBody}}'],
+		cta: { label: 'Zu {{platformName}}', href: '{{loginUrl}}' },
+		assurance,
+		footer
+	},
+
+	'mitteilung-beratung': {
+		subject: 'Neue Nachricht bei {{platformName}}',
 		preheader: 'Bitte melden Sie sich an.',
 		headline: '{{messageHeadline}}',
 		paragraphs: ['{{messageBody}}'],
@@ -352,6 +377,7 @@ export const deSie: Record<EmailId, EmailContent> = {
 		cta: { label: 'Passwort festlegen', href: '{{setupUrl}}' },
 		footnote:
 			'Wenn Sie diese Einrichtung nicht erwartet haben, verwenden Sie den Link nicht und wenden Sie sich an Ihre Administration.',
+		dataNotice: accountSetupDataNotice,
 		assurance: securityAssurance,
 		footer: { ...securityFooter, offeredBy: platformOfferedBy }
 	},
@@ -466,6 +492,10 @@ export const deSie: Record<EmailId, EmailContent> = {
 		// knows: with one, UserService fills the "never pass this link on"
 		// line and the invitation note; without one (a plain notice such as
 		// "contract signed") the line is dropped and the note is neutral.
+		// US#1029: UserService fills this with the notice below for an
+		// invitation only; a plain notice in this frame gets nothing.
+		dataNotice: inviteDataNotice,
+		dataNoticeSlot: '{{dataNoticeBlock}}',
 		assuranceSlot: '{{assuranceBlock}}',
 		footer: {
 			...securityFooter,
@@ -568,6 +598,46 @@ export const deSie: Record<EmailId, EmailContent> = {
 		footnote:
 			'Diese E-Mail enthält bewusst weder Thema noch Namen oder Teilnehmende.',
 		assurance,
+		footer
+	},
+
+	// A colleague proposes a new time for one of the recipient's appointments
+	// (calendar, ADR-032). Names only the proposing counsellor, never the
+	// advice seeker or anything from the conversation.
+	'calendar-move-proposal': {
+		subject: 'Vorschlag: Termin verschieben',
+		preheader:
+			'{{proposerName}} schlägt eine neue Zeit für einen Ihrer Termine vor.',
+		headline: 'Vorschlag: Termin verschieben',
+		paragraphs: [
+			'{{proposerName}} schlägt vor, einen Ihrer Termine zu verschieben. Den bisherigen und den vorgeschlagenen Zeitpunkt sehen Sie nach der Anmeldung im Kalender.',
+			'Sie können den Vorschlag im Kalender annehmen oder ablehnen. Bis dahin bleibt der Termin, wo er ist.'
+		],
+		cta: { label: 'Im Kalender ansehen', href: '{{calendarUrl}}' },
+		assurance: staffAssurance,
+		footer
+	},
+
+	// Once a year, the counselling-centre admin's list of counsellors whose
+	// absence has no end date (#2500). Names counsellors only, never an
+	// advice seeker; UserService builds the rows from the absence-row fragment.
+	'absence-yearly-check': {
+		subject: 'Fachkräfte mit einer Abwesenheit ohne Enddatum',
+		preheader:
+			'Abwesenheiten ohne Enddatum in Ihrer Beratungsstelle: {{absentCount}}.',
+		headline: 'Abwesenheiten ohne Enddatum',
+		paragraphs: [
+			'Einmal im Jahr listen wir die Fachkräfte Ihrer Beratungsstelle auf, deren Abwesenheit kein Enddatum hat. Bitte prüfen Sie, ob ihr Konto deaktiviert oder gelöscht werden soll.'
+		],
+		listSlot: {
+			header: ['Fachkraft', 'Abwesend seit'],
+			html: '{{absentCounsellorRowsHtml}}',
+			text: '{{absentCounsellorRowsText}}'
+		},
+		cta: { label: 'Fachkräfte im Admin öffnen', href: '{{adminUrl}}' },
+		footnote:
+			'Eine Abwesenheit ohne Datum verlängert sich jeden Montag um eine Woche, bis sie beendet wird.',
+		assurance: staffAssurance,
 		footer
 	}
 };

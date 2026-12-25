@@ -1,4 +1,4 @@
-// @vitest-environment jsdom
+// @vitest-environment oriso-jsdom
 
 import * as React from 'react';
 import {
@@ -149,6 +149,12 @@ describe('Login registration keeps the group invitation (#1499)', () => {
 
 	it('hands the same invitation URL to the stage layout link', () => {
 		renderInviteLogin();
+
+		expectInvite(stageLayoutProps.registrationUrl);
+	});
+
+	it('names the agency by its number when the link carries stray characters behind it', () => {
+		renderInviteLogin('?gcid=1017&aid=42de');
 
 		expectInvite(stageLayoutProps.registrationUrl);
 	});

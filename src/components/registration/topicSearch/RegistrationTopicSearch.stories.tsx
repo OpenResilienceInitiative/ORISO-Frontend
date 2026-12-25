@@ -92,7 +92,7 @@ export const NoResults: Story = {
 
 export const MobileBar: Story = {
 	args: { tone: 'onPrimary' },
-	parameters: { viewport: { defaultViewport: 'mobile1' } },
+	globals: { viewport: { value: 'mobile1', isRotated: false } },
 	render: (args) => (
 		<Box sx={{ minHeight: 420 }}>
 			<Box

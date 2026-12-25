@@ -16,12 +16,15 @@ export interface SwitchProps
 	titleKey?: string;
 	descriptionKey?: string;
 	showIcon?: boolean;
+	/** A product tour anchor on the whole row (title, switch, description). */
+	tourTarget?: string;
 }
 
 export const Switch = ({
 	titleKey,
 	descriptionKey,
 	showIcon = true,
+	tourTarget,
 	className,
 	checked,
 	onChange,
@@ -40,7 +43,12 @@ export const Switch = ({
 		.join(' ');
 
 	const switchControl = (
-		<label className={switchClassName}>
+		<label
+			className={switchClassName}
+			data-tour-target={
+				!titleKey && !descriptionKey ? tourTarget : undefined
+			}
+		>
 			<input
 				{...props}
 				aria-label={props['aria-label'] || title}
@@ -66,7 +74,7 @@ export const Switch = ({
 	}
 
 	return (
-		<div className="mb--2">
+		<div className="mb--2" data-tour-target={tourTarget}>
 			<div className="flex flex--jc-sb ">
 				<Text text={title} type="standard" />
 				{switchControl}

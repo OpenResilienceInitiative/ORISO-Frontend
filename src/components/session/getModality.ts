@@ -1,6 +1,7 @@
 import {
 	GroupChatItemInterface,
 	ListItemInterface,
+	REGISTRATION_TYPE_REGISTERED,
 	SessionItemInterface
 } from '../../globalState/interfaces/SessionsDataInterface';
 
@@ -23,10 +24,13 @@ const isModality = (value: unknown): value is Modality =>
 	typeof value === 'string' &&
 	(Object.values(Modality) as string[]).includes(value);
 
-type ConversationItem = Partial<SessionItemInterface> &
+type ConversationItem = Partial<
+	Omit<SessionItemInterface, 'registrationType'>
+> &
 	Partial<GroupChatItemInterface> & {
 		askerUserName?: string;
 		conversationType?: string;
+		registrationType?: string | null;
 		teamSession?: boolean;
 	};
 
@@ -38,12 +42,6 @@ export type ModalityInput =
 			isSession?: boolean;
 			user?: { username?: string | null };
 	  };
-
-// Historical accounts: live-chat used to mint Anonymous-<timestamp> handles;
-// topic-based invite still uses anon_N. Newer guests get animal User-IDs.
-const isAnonymousUsername = (username?: string | null): boolean =>
-	typeof username === 'string' &&
-	(username.startsWith('Anonymous-') || username.startsWith('anon_'));
 
 const isAnonymousPostcode = (postcode?: number | string | null): boolean => {
 	if (postcode === null || postcode === undefined) {
@@ -73,7 +71,6 @@ export const getModalityIfKnown = (
 	const listItem =
 		item && !('item' in item) ? (item as ListItemInterface) : undefined;
 	const activeItem = activeSession?.item;
-	const user = activeSession?.user ?? listItem?.user;
 	const session = (
 		activeItem && !activeSession?.isGroup ? activeItem : listItem?.session
 	) as
@@ -108,12 +105,21 @@ export const getModalityIfKnown = (
 		if (session.teamSession === true) {
 			return Modality.INTERNAL_GROUP;
 		}
+		const registrationType = session.registrationType as string | undefined;
+		if (registrationType === REGISTRATION_TYPE_ANONYMOUS) {
+			/* Never from the username (ORISO-Frontend#2347): guests and
+			   registered users both carry rolled animal User-IDs, and a
+			   registered name may start with "anon". Legacy anon_N guests
+			   keep registrationType ANONYMOUS on their session. */
+			return Modality.LIVE_CHAT;
+		}
+		/* An explicit REGISTERED beats the placeholder postcode: direct-link
+		   and invite-link accounts register with 00000 too, and the backend
+		   stamps such sessions AGENCY_COUNSELLING (SessionService.saveSession).
+		   The postcode only decides when the registration type is missing. */
 		if (
-			(session.registrationType as string) ===
-				REGISTRATION_TYPE_ANONYMOUS ||
-			isAnonymousPostcode(session.postcode) ||
-			isAnonymousUsername(session.askerUserName) ||
-			isAnonymousUsername(user?.username)
+			registrationType !== REGISTRATION_TYPE_REGISTERED &&
+			isAnonymousPostcode(session.postcode)
 		) {
 			return Modality.LIVE_CHAT;
 		}

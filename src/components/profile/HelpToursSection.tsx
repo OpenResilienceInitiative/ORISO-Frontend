@@ -1,14 +1,30 @@
 import * as React from 'react';
+import { useContext } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Headline } from '../headline/Headline';
 import { TourOverviewSection } from '../productTour/TourOverviewSection';
-import { PracticeOverviewSection } from '../../practice/PracticeOverviewSection';
+import {
+	AUTHORITIES,
+	hasUserAuthority,
+	UserDataContext
+} from '../../globalState';
 import { EnableWalkthrough } from './EnableWalkthrough';
+import { TourLauncherSwitch } from './TourLauncherSwitch';
 import './helpTours.styles.scss';
 
-/** One Help card owns the introduction preference and every manual learning option. */
+/**
+ * One Help card owns the learning preferences and every manual learning
+ * option. Counsellors also get the auto-start switch; every role gets the "?"
+ * launcher switch and its own tours. The practice runs from the tour cards
+ * themselves (FE#2545: the Einführung absorbed the last practice card).
+ */
 export const HelpToursSection = () => {
 	const { t: translate } = useTranslation();
+	const { userData } = useContext(UserDataContext);
+	const isConsultant = hasUserAuthority(
+		AUTHORITIES.CONSULTANT_DEFAULT,
+		userData
+	);
 	return (
 		<div className="helpTours">
 			<div className="profile__content__title">
@@ -17,9 +33,9 @@ export const HelpToursSection = () => {
 					semanticLevel="2"
 				/>
 			</div>
-			<EnableWalkthrough embedded />
+			{isConsultant && <EnableWalkthrough embedded />}
+			<TourLauncherSwitch />
 			<TourOverviewSection embedded />
-			<PracticeOverviewSection embedded />
 		</div>
 	);
 };

@@ -37,7 +37,7 @@
 		}
 
 		.disabled {
-			background-color: $white;
+			background-color: var(--m3-surface-container-lowest, #ffffff);
 			border: 1px solid $black-10-opacity;
 		}
 
@@ -45,4 +45,21 @@
 			margin: 0;
 		}
 	}
+}
+
+/* Planned absence: optional first and last day (ORISO-Frontend#2303). */
+.absenceForm__dates {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+	gap: 12px;
+	width: 100%;
+	margin: 12px 0 4px;
+}
+
+.absenceForm__status {
+	font-weight: $font-weight-bold;
+}
+
+.absenceForm__error {
+	color: var(--m3-error, #b3261e);
 }

@@ -1,4 +1,4 @@
-// @vitest-environment jsdom
+// @vitest-environment oriso-jsdom
 import * as React from 'react';
 import {
 	act,
@@ -20,7 +20,10 @@ import { ResolvedBaustein } from './erstantwortResolve';
 
 vi.mock('react-i18next', () => ({
 	useTranslation: () => ({
-		t: (_key: string, fallback?: string) => fallback ?? _key
+		t: (key: string, fallback?: string) =>
+			key === 'erstantwort.whoReadsAlong.headline'
+				? 'Wer Ihre Nachricht liest'
+				: (fallback ?? key)
 	})
 }));
 
@@ -49,6 +52,24 @@ const runSequence = () =>
 	});
 
 describe('ErstantwortSequence', () => {
+	it('labels a stored disclosure without a headline and shows its original text', () => {
+		const body =
+			'Unser Team hat diesen Hinweis zu Ihrer Anfrage gespeichert.';
+		render(
+			<ErstantwortSequence
+				bausteine={[{ id: 'whoReadsAlong', body }]}
+				skipAnimation
+			/>
+		);
+
+		const question = screen.getByText('Wer Ihre Nachricht liest');
+		fireEvent.click(question);
+		expect(question.closest('details')?.open).toBe(true);
+		expect(screen.getByText(body).closest('details')).toBe(
+			question.closest('details')
+		);
+	});
+
 	it('keeps frozen FAQ wording available inside expandable chat content', () => {
 		render(<ErstantwortSequence bausteine={bausteine} skipAnimation />);
 		const question = screen.getByText('Wann Sie eine Antwort erhalten');
@@ -102,6 +123,79 @@ describe('ErstantwortSequence', () => {
 		render(<ErstantwortSequence bausteine={bausteine} skipAnimation />);
 
 		expect(screen.getAllByText('Carimat')).toHaveLength(1);
+	});
+
+	it('renders the welcome card and the e-mail card as two Carimat messages (Frank, 04.12.)', () => {
+		const { container } = render(
+			<ErstantwortSequence bausteine={bausteine} skipAnimation />
+		);
+
+		const messages = container.querySelectorAll('.erstantwort__message');
+		expect(messages).toHaveLength(2);
+		expect(
+			messages[1].classList.contains('carimatMessageFrame--continued')
+		).toBe(true);
+		expect(
+			messages[1].querySelector('.carimatMessageFrame__avatar')
+		).not.toBeNull();
+		expect(
+			screen.getByTestId('erstantwort-sequence').getAttribute('aria-live')
+		).toBe('polite');
+	});
+
+	it('shows typing dots for one short beat before each message, then none', () => {
+		render(<ErstantwortSequence bausteine={bausteine} />);
+
+		expect(screen.getByTestId('erstantwort-typing')).toBeTruthy();
+		act(() => {
+			vi.advanceTimersByTime(450);
+		});
+		expect(
+			screen.getByText('Schön, dass Sie sich gemeldet haben.')
+		).toBeTruthy();
+		expect(screen.getByTestId('erstantwort-typing')).toBeTruthy();
+		act(() => {
+			vi.advanceTimersByTime(450);
+		});
+		expect(
+			screen.getByText('Sie können eine E-Mail-Adresse hinterlegen.')
+		).toBeTruthy();
+		expect(screen.queryByTestId('erstantwort-typing')).toBeNull();
+	});
+
+	it('keeps the typing dots out of the live region announcement', () => {
+		render(<ErstantwortSequence bausteine={bausteine} />);
+
+		expect(
+			screen.getByTestId('erstantwort-typing').getAttribute('aria-hidden')
+		).toBe('true');
+		expect(
+			screen.queryByRole('img', { name: 'typingIndicator.aria' })
+		).toBeNull();
+	});
+
+	it('shows everything at once, without dots, under reduced motion', () => {
+		const original = window.matchMedia;
+		window.matchMedia = ((query: string) => ({
+			matches: query.includes('prefers-reduced-motion'),
+			media: query,
+			addEventListener: () => undefined,
+			removeEventListener: () => undefined
+		})) as unknown as typeof window.matchMedia;
+		const { container } = render(
+			<ErstantwortSequence bausteine={bausteine} />
+		);
+
+		expect(
+			container.querySelectorAll('.erstantwort__message')
+		).toHaveLength(2);
+		expect(screen.queryByTestId('erstantwort-typing')).toBeNull();
+		expect(
+			screen
+				.getByTestId('erstantwort-sequence')
+				.classList.contains('erstantwort--enter')
+		).toBe(false);
+		window.matchMedia = original;
 	});
 
 	it('renders an action Baustein as a real button and calls back with its kind', () => {

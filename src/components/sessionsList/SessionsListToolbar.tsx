@@ -1,6 +1,11 @@
 import * as React from 'react';
 import { Link } from 'react-router-dom';
 import clsx from 'clsx';
+import { emitTourEvent } from '../productTour/tourEvents';
+import {
+	SESSIONS_SEARCH_CLOSED,
+	SESSIONS_SEARCH_OPENED
+} from '../productTour/tours/caseHandoverTour';
 import { SESSION_LIST_TAB_ARCHIVE } from '../session/sessionHelpers';
 import {
 	ArchiveFilterIcon,
@@ -24,11 +29,14 @@ import {
 	SessionSearchTypeOption
 } from './SessionSearchPanel';
 import {
+	agencyMatches,
 	filterSearchPeople,
+	searchTextMatches,
 	SessionSearchPersonResult
 } from './sessionSearchPeople';
 import { DisplayFilterButton } from '../displayFilter/DisplayFilterButton';
 import { ReactComponent as OtherKindIcon } from '../../resources/img/icons/display-filter-other.svg';
+import { ReactComponent as CaseHandoverIcon } from '../../resources/img/icons/case-handover/case-handover.svg';
 import { FilterChipRow } from '../displayFilter/FilterChipRow';
 import { FilterChip as MenuChip } from '../displayFilter/FilterChip';
 import { ChipView, orderChipKinds } from '../displayFilter/displayFilterTypes';
@@ -68,15 +76,39 @@ interface SessionsListToolbarProps {
 	searchValue: string;
 	onSearchChange: (value: string) => void;
 	searchPeopleResults?: SessionSearchPersonOption[];
+	/**
+	 * Case handover: loading state of the eligible colleagues behind
+	 * `searchPeopleResults` and the hint why a colleague may be missing
+	 * (FE#1152). Both are omitted where no colleagues are offered.
+	 */
+	searchPeopleStatus?: 'idle' | 'loading' | 'ready' | 'error';
+	searchPeopleHint?: string;
+	/** Says that the eligible colleagues were loaded only up to a limit. */
+	searchPeopleCappedNote?: string;
+	/**
+	 * Case handover: a blank search lists only the eligible colleagues; own
+	 * clients and the signed-in counsellor need a search text (FE#1152).
+	 */
+	searchPeopleEligibleOnlyWhenBlank?: boolean;
+	/** Told whenever the search menu opens or closes. */
+	onSearchOpenChange?: (open: boolean) => void;
 	selectedPersonIds?: string[];
+	/**
+	 * The picked people as remembered when picked, so a pick that has no
+	 * row in the current results (no cases in this scope, failed lookup)
+	 * still shows as a removable pill.
+	 */
+	selectedPeopleDetails?: SessionSearchPersonOption[];
 	onSelectedPersonIdsChange?: (ids: string[]) => void;
 	/**
-	 * Agencies the signed-in counsellor belongs to (#1195 JOB1). Multi-select,
-	 * so a counsellor in two agencies can filter along both at once.
+	 * Agencies the signed-in counsellor belongs to. The panel adds the agencies
+	 * of the people found; one agency at a time (FE#1725 US11/US12).
 	 */
 	searchAgencyResults?: SessionSearchAgencyOption[];
-	selectedAgencyIds?: string[];
-	onSelectedAgencyIdsChange?: (ids: string[]) => void;
+	selectedAgencyId?: string | null;
+	onSelectedAgencyIdChange?: (id: string | null) => void;
+	/** The X and "clear": resets text, people, type, centre, topic and archive-only. */
+	onSearchReset?: () => void;
 	/** Topic options for the "Counselling centre" tab (radio single-select). */
 	searchTopicResults?: SessionSearchTopicOption[];
 	selectedTopicId?: string | null;
@@ -90,6 +122,14 @@ interface SessionsListToolbarProps {
 	onSearchArchiveOnlyChange?: (archiveOnly: boolean) => void;
 	/** Confirm the current search selection (checkmark button / Enter). */
 	onSearchConfirm?: () => void;
+	/**
+	 * ADR-024 #7 Circle Select: how many cases are chosen for a handover.
+	 * From one case on, the check circle becomes the handover button with
+	 * this count and stays in the field while the menu is closed.
+	 */
+	caseHandoverSelectionCount?: number;
+	/** Opens the reason step for the chosen cases (right pane or full screen). */
+	onCaseHandoverOpen?: () => void;
 	activeChip: SessionToolbarChipFilter | null;
 	onChipToggle: (chip: SessionToolbarChipFilter) => void;
 	showConsultantActions: boolean;
@@ -136,6 +176,12 @@ interface SessionsListToolbarProps {
 	/** Pill of the Erstellen row (display filter); the Träger gate stays `showCreateGroupChatAction`. */
 	showCreateChip?: boolean;
 }
+
+/**
+ * FE#1725 US15/16: outside the search, only elements marked with this
+ * attribute (case cards and their menu, the bulk bar) keep the panel open.
+ */
+export const SEARCH_KEEP_OPEN_ATTRIBUTE = 'data-search-keep-open';
 
 export const IconMenuDots = () => (
 	<svg
@@ -202,6 +248,8 @@ type FilterChipConfig = {
 	labelKey: string;
 	Icon: React.ComponentType<SessionToolbarFilterIconProps>;
 	dataCy: string;
+	/** Product-tour anchor on this chip (inert `data-tour-target`). */
+	tourTarget?: string;
 };
 
 const FILTER_CHIPS: FilterChipConfig[] = [
@@ -215,7 +263,8 @@ const FILTER_CHIPS: FilterChipConfig[] = [
 		id: 'drafts',
 		labelKey: 'sessionList.toolbar.chips.drafts',
 		Icon: DraftFilterIcon,
-		dataCy: 'sessions-list-chip-drafts'
+		dataCy: 'sessions-list-chip-drafts',
+		tourTarget: 'sessions-drafts-chip'
 	},
 	{
 		id: 'nearby',
@@ -227,7 +276,8 @@ const FILTER_CHIPS: FilterChipConfig[] = [
 		id: 'liveChat',
 		labelKey: 'sessionList.toolbar.chips.liveChat',
 		Icon: LiveChatFilterIcon,
-		dataCy: 'sessions-list-chip-live-chat'
+		dataCy: 'sessions-list-chip-live-chat',
+		tourTarget: 'livechat-queue'
 	},
 	{
 		id: 'internalGroup',
@@ -239,7 +289,9 @@ const FILTER_CHIPS: FilterChipConfig[] = [
 		id: 'supervision',
 		labelKey: 'sessionList.toolbar.chips.supervision',
 		Icon: SupervisionFilterIcon,
-		dataCy: 'sessions-list-chip-supervision'
+		dataCy: 'sessions-list-chip-supervision',
+		// FE#2545: the Supervision topic tour shows where supervised cases are.
+		tourTarget: 'sessions-supervision-chip'
 	},
 	{
 		id: 'groups',
@@ -298,20 +350,30 @@ const FilterChip = ({
 			onClick={onClick}
 			onDeactivatedClick={onDeactivatedClick}
 			data-cy={chip.dataCy}
+			tourTarget={chip.tourTarget}
 		/>
 	);
 };
+
+const SEARCH_PANEL_CLOSE_MS = 120;
 
 export const SessionsListToolbar = ({
 	translate,
 	searchValue,
 	onSearchChange,
 	searchPeopleResults = [],
+	searchPeopleStatus = 'idle',
+	searchPeopleHint,
+	searchPeopleCappedNote,
+	searchPeopleEligibleOnlyWhenBlank = false,
+	onSearchOpenChange,
 	selectedPersonIds = [],
+	selectedPeopleDetails = [],
 	onSelectedPersonIdsChange,
 	searchAgencyResults = [],
-	selectedAgencyIds = [],
-	onSelectedAgencyIdsChange,
+	selectedAgencyId = null,
+	onSelectedAgencyIdChange,
+	onSearchReset,
 	searchTopicResults = [],
 	selectedTopicId = null,
 	onSelectedTopicIdChange,
@@ -321,6 +383,8 @@ export const SessionsListToolbar = ({
 	searchArchiveOnly = false,
 	onSearchArchiveOnlyChange,
 	onSearchConfirm,
+	caseHandoverSelectionCount = 0,
+	onCaseHandoverOpen,
 	activeChip,
 	onChipToggle,
 	showConsultantActions,
@@ -366,38 +430,114 @@ export const SessionsListToolbar = ({
 	);
 
 	/**
-	 * JOB7 — selection state must not remove rows. The list previously
-	 * collapsed to the current selection whenever the query was empty (and
-	 * toggling a person clears the query), so a second person could never be
-	 * picked. The 10-per-page cap now lives in the panel's auto-pagination.
+	 * Selection never removes rows (JOB7); the text and, when chosen, the
+	 * counselling centre narrow them. Paging lives in the panel.
 	 */
-	const filteredPeople = React.useMemo(
-		() => filterSearchPeople(searchPeopleResults, searchValue),
-		[searchPeopleResults, searchValue]
+	const askerRoleLabel = translate('sessionList.toolbar.search.role.asker');
+	const consultantRoleLabel = translate(
+		'sessionList.toolbar.search.role.consultant'
 	);
+	const foundPeople = React.useMemo(
+		() =>
+			filterSearchPeople(searchPeopleResults, searchValue, {
+				eligibleOnlyWhenBlank: searchPeopleEligibleOnlyWhenBlank,
+				// The role labels shown in the rows count as role words.
+				roleLabels: {
+					asker: askerRoleLabel,
+					consultant: consultantRoleLabel
+				}
+			}),
+		[
+			askerRoleLabel,
+			consultantRoleLabel,
+			searchPeopleEligibleOnlyWhenBlank,
+			searchPeopleResults,
+			searchValue
+		]
+	);
+	const filteredPeople = React.useMemo(
+		() =>
+			foundPeople.filter((person) =>
+				agencyMatches(person.agencyId, selectedAgencyId)
+			),
+		[foundPeople, selectedAgencyId]
+	);
+	/** Last known label per agency, so the chosen one keeps its name. */
+	const agencyLabelsRef = React.useRef(new Map<string, string>());
+	/**
+	 * My agencies plus the agencies of the people found (FE#1725 US11); the
+	 * chosen agency stays an option while chosen.
+	 */
+	const agencyOptions = React.useMemo(() => {
+		const labels = agencyLabelsRef.current;
+		const byId = new Map<string, SessionSearchAgencyOption>();
+		const add = (id: string, label?: string) => {
+			if (label) labels.set(id, label);
+			if (!byId.has(id)) {
+				byId.set(id, {
+					id,
+					label:
+						labels.get(id) ||
+						translate('sessionList.toolbar.search.agencyFallback', {
+							id
+						})
+				});
+			}
+		};
+		searchAgencyResults.forEach((agency) => {
+			labels.set(agency.id, agency.label);
+			byId.set(agency.id, agency);
+		});
+		[...foundPeople, ...searchPeopleResults].forEach((person) => {
+			if (
+				person.agencyId !== undefined &&
+				person.agencyId !== null &&
+				person.agencyName
+			) {
+				labels.set(String(person.agencyId), person.agencyName);
+			}
+		});
+		foundPeople.forEach((person) => {
+			if (person.agencyId !== undefined && person.agencyId !== null) {
+				add(String(person.agencyId), person.agencyName);
+			}
+		});
+		if (selectedAgencyId) add(selectedAgencyId);
+		return Array.from(byId.values());
+	}, [
+		foundPeople,
+		searchAgencyResults,
+		searchPeopleResults,
+		selectedAgencyId,
+		translate
+	]);
 	const selectedPeople = React.useMemo(
 		() =>
 			selectedPersonIds
-				.map((id) =>
-					searchPeopleResults.find((entry) => entry.id === id)
+				.map(
+					(id) =>
+						searchPeopleResults.find((entry) => entry.id === id) ??
+						selectedPeopleDetails.find((entry) => entry.id === id)
 				)
 				.filter(
 					(entry): entry is SessionSearchPersonResult =>
 						entry !== undefined
 				),
-		[selectedPersonIds, searchPeopleResults]
+		[selectedPeopleDetails, selectedPersonIds, searchPeopleResults]
 	);
 
+	/**
+	 * Typed text narrows the topics when it names one; a person or role
+	 * lookup leaves the topic list whole.
+	 */
 	const filteredTopics = React.useMemo(() => {
-		const needle = searchValue.trim().toLowerCase();
-		if (!needle) {
-			return searchTopicResults;
-		}
-		return searchTopicResults.filter((topic) =>
-			`${topic.label} ${topic.subtitle || ''}`
-				.toLowerCase()
-				.includes(needle)
+		const matching = searchTopicResults.filter((topic) =>
+			searchTextMatches(
+				`${topic.label} ${topic.subtitle || ''}`,
+				searchValue
+			)
 		);
+		return matching.length > 0 ? matching : searchTopicResults;
 	}, [searchTopicResults, searchValue]);
 
 	const hasTypedQuery = searchValue.trim().length > 0;
@@ -406,6 +546,7 @@ export const SessionsListToolbar = ({
 		hasSelectedPeople ||
 		Boolean(selectedTopicId) ||
 		Boolean(selectedTypeId) ||
+		Boolean(selectedAgencyId) ||
 		searchArchiveOnly;
 	/** Figma Section 07: checkmark hidden while nothing was typed/selected. */
 	const canConfirmSearch = hasTypedQuery || hasSearchSelection;
@@ -417,19 +558,97 @@ export const SessionsListToolbar = ({
 		setIsSearchViewOpen(false);
 	}, [canConfirmSearch, onSearchConfirm]);
 	const showSearchDropdown = isSearchViewOpen;
+	// ADR-024 #7: the circle carries the handover selection as soon as one
+	// case is chosen. While the open menu has a search to confirm, the check
+	// stays beside it, so a refined search is never swallowed by the reason
+	// step (Shazia on #2708).
+	const showCaseHandoverCircle =
+		caseHandoverSelectionCount > 0 && Boolean(onCaseHandoverOpen);
+	const showConfirmBesideCircle =
+		showCaseHandoverCircle && showSearchDropdown && canConfirmSearch;
+	const openCaseHandover = React.useCallback(() => {
+		setIsSearchViewOpen(false);
+		onCaseHandoverOpen?.();
+	}, [onCaseHandoverOpen]);
+	React.useEffect(() => {
+		onSearchOpenChange?.(showSearchDropdown);
+	}, [onSearchOpenChange, showSearchDropdown]);
+	// FE#2545: a tour waiting for the found cases moves on once the menu no
+	// longer covers the list. Read through a ref: only the close counts.
+	const searchedRef = React.useRef(false);
+	// Declared before the effect below, so it runs first in the same commit.
+	React.useEffect(() => {
+		searchedRef.current = hasTypedQuery || hasSelectedPeople;
+	}, [hasTypedQuery, hasSelectedPeople]);
+	const wasSearchOpenRef = React.useRef(false);
+	React.useEffect(() => {
+		if (!wasSearchOpenRef.current && isSearchViewOpen) {
+			emitTourEvent(SESSIONS_SEARCH_OPENED);
+		}
+		if (
+			wasSearchOpenRef.current &&
+			!isSearchViewOpen &&
+			searchedRef.current
+		) {
+			emitTourEvent(SESSIONS_SEARCH_CLOSED);
+		}
+		wasSearchOpenRef.current = isSearchViewOpen;
+	}, [isSearchViewOpen]);
+	// The panel stays mounted for its closing motion.
+	const [searchPanelMounted, setSearchPanelMounted] = React.useState(false);
+	React.useEffect(() => {
+		if (isSearchViewOpen) {
+			setSearchPanelMounted(true);
+			return undefined;
+		}
+		const timer = window.setTimeout(
+			() => setSearchPanelMounted(false),
+			SEARCH_PANEL_CLOSE_MS
+		);
+		return () => window.clearTimeout(timer);
+	}, [isSearchViewOpen]);
+	const searchPanelClosing = !isSearchViewOpen && searchPanelMounted;
+	const keepClosedOnFocusRef = React.useRef(false);
+	const closeSearchOnEscape = (event: React.KeyboardEvent) => {
+		if (event.key !== 'Escape' || !isSearchViewOpen) {
+			return;
+		}
+		event.stopPropagation();
+		setIsSearchViewOpen(false);
+		// The field is where the search started; returning there must not reopen it.
+		if (document.activeElement !== searchInputRef.current) {
+			keepClosedOnFocusRef.current = true;
+			searchInputRef.current?.focus();
+		}
+	};
 	const reopenSearchIfActive = React.useCallback(() => {
 		setIsSearchViewOpen(true);
 	}, []);
+	const resetSearch = React.useCallback(() => {
+		onSearchReset?.();
+		setIsSearchViewOpen(false);
+	}, [onSearchReset]);
 
+	/*
+	 * FE#1725 US15/16: a pointer-down anywhere else (empty list area,
+	 * navigation) closes the panel; cards and the bulk bar keep it open.
+	 */
 	React.useEffect(() => {
 		const handleOutsidePointer = (event: MouseEvent | TouchEvent) => {
 			if (!searchRootRef.current) {
 				return;
 			}
 			const target = event.target as Node | null;
-			if (target && !searchRootRef.current.contains(target)) {
-				setIsSearchViewOpen(false);
+			if (!target || searchRootRef.current.contains(target)) {
+				return;
 			}
+			if (
+				target instanceof Element &&
+				target.closest(`[${SEARCH_KEEP_OPEN_ATTRIBUTE}]`)
+			) {
+				return;
+			}
+			setIsSearchViewOpen(false);
 		};
 
 		document.addEventListener('mousedown', handleOutsidePointer);
@@ -532,11 +751,18 @@ export const SessionsListToolbar = ({
 
 	return (
 		<div className="sessionsListToolbar" data-cy="sessions-list-toolbar">
-			<div className="sessionsListToolbar__search" ref={searchRootRef}>
+			{/* Escape bubbles here from the field and from the panel's controls. */}
+			{/* eslint-disable-next-line jsx-a11y/no-static-element-interactions */}
+			<div
+				className="sessionsListToolbar__search"
+				ref={searchRootRef}
+				data-tour-target="sessions-search"
+				onKeyDown={closeSearchOnEscape}
+			>
 				<div
 					className={clsx('sessionsListToolbar__searchInner', {
 						'sessionsListToolbar__searchInner--attached':
-							showSearchDropdown
+							showSearchDropdown || searchPanelClosing
 					})}
 				>
 					{/* Frank 2026-09-16: the display-filter button lives in the
@@ -555,7 +781,11 @@ export const SessionsListToolbar = ({
 											'sessionList.toolbar.search.toggle'
 										)
 							}
-							onClick={() => setIsSearchViewOpen((prev) => !prev)}
+							onClick={() =>
+								showSearchDropdown
+									? resetSearch()
+									: setIsSearchViewOpen(true)
+							}
 						>
 							{showSearchDropdown ? (
 								<IconClose />
@@ -564,7 +794,10 @@ export const SessionsListToolbar = ({
 							)}
 						</button>
 					) : (
-						<span className="sessionsListToolbar__iconButton sessionsListToolbar__iconButton--filter">
+						<span
+							className="sessionsListToolbar__iconButton sessionsListToolbar__iconButton--filter"
+							data-tour-target="sessions-display-filter"
+						>
 							<DisplayFilterButton
 								icon={displayFilter.icon}
 								label={displayFilter.label}
@@ -626,7 +859,13 @@ export const SessionsListToolbar = ({
 							)}
 							value={searchValue}
 							onChange={(e) => onSearchChange(e.target.value)}
-							onFocus={() => setIsSearchViewOpen(true)}
+							onFocus={() => {
+								if (keepClosedOnFocusRef.current) {
+									keepClosedOnFocusRef.current = false;
+									return;
+								}
+								setIsSearchViewOpen(true);
+							}}
 							onClick={reopenSearchIfActive}
 							onKeyDown={(event) => {
 								if (event.key === 'Enter') {
@@ -639,7 +878,59 @@ export const SessionsListToolbar = ({
 							ref={searchInputRef}
 						/>
 					</div>
-					{showSearchDropdown && canConfirmSearch ? (
+					{showCaseHandoverCircle && !showSearchDropdown && (
+						<button
+							type="button"
+							className="sessionsListToolbar__searchActionButton sessionsListToolbar__searchActionButton--beforeHandover"
+							onClick={resetSearch}
+							aria-label={translate(
+								'sessionList.toolbar.search.clear'
+							)}
+						>
+							<IconClose />
+						</button>
+					)}
+					{showConfirmBesideCircle && (
+						<button
+							type="button"
+							className="sessionsListToolbar__searchConfirmButton sessionsListToolbar__searchConfirmButton--beforeHandover"
+							onClick={confirmSearch}
+							aria-label={translate(
+								'sessionList.toolbar.search.confirm'
+							)}
+							data-cy="sessions-list-search-confirm"
+						>
+							<IconCheck />
+						</button>
+					)}
+					{showCaseHandoverCircle ? (
+						// ADR-024 #7: the circle carries the selection; Enter
+						// in the field and the check beside it confirm the search.
+						<button
+							type="button"
+							className="sessionsListToolbar__searchConfirmButton sessionsListToolbar__searchConfirmButton--handover"
+							onClick={openCaseHandover}
+							aria-label={translate(
+								'caseHandover.batch.openReason',
+								{ count: caseHandoverSelectionCount }
+							)}
+							data-cy="sessions-list-search-handover"
+						>
+							<CaseHandoverIcon
+								className="sessionsListToolbar__searchHandoverIcon"
+								aria-hidden
+								focusable="false"
+							/>
+							<span
+								className="sessionsListToolbar__searchHandoverCount"
+								aria-hidden
+							>
+								{caseHandoverSelectionCount > 99
+									? '99+'
+									: caseHandoverSelectionCount}
+							</span>
+						</button>
+					) : showSearchDropdown && canConfirmSearch ? (
 						<button
 							type="button"
 							className="sessionsListToolbar__searchConfirmButton"
@@ -651,17 +942,11 @@ export const SessionsListToolbar = ({
 						>
 							<IconCheck />
 						</button>
-					) : hasTypedQuery || hasSelectedPeople ? (
+					) : hasTypedQuery || hasSearchSelection ? (
 						<button
 							type="button"
 							className="sessionsListToolbar__searchActionButton"
-							onClick={() => {
-								onSearchChange('');
-								setSelectedPersonIds([]);
-								onSelectedTopicIdChange?.(null);
-								onSelectedTypeIdChange?.(null);
-								setIsSearchViewOpen(false);
-							}}
+							onClick={resetSearch}
 							aria-label={translate(
 								'sessionList.toolbar.search.clear'
 							)}
@@ -677,8 +962,9 @@ export const SessionsListToolbar = ({
 						</div>
 					)}
 				</div>
-				{showSearchDropdown && (
+				{(showSearchDropdown || searchPanelClosing) && (
 					<SessionSearchPanel
+						closing={searchPanelClosing}
 						labels={{
 							refineHint: translate(
 								'sessionList.toolbar.search.refineHint'
@@ -698,11 +984,29 @@ export const SessionsListToolbar = ({
 							emptyPeople: translate(
 								'sessionList.toolbar.search.emptyPeople'
 							),
+							peopleLoading: translate(
+								'sessionList.toolbar.search.peopleLoading'
+							),
+							peopleLoadError: translate(
+								'sessionList.toolbar.search.peopleLoadError'
+							),
 							emptyTypes: translate(
 								'sessionList.toolbar.search.emptyTypes'
 							),
 							emptyTopics: translate(
 								'sessionList.toolbar.search.emptyTopics'
+							),
+							agencyGroup: translate(
+								'sessionList.toolbar.search.agencyGroup'
+							),
+							topicGroup: translate(
+								'sessionList.toolbar.search.topicGroup'
+							),
+							internalName: translate(
+								'sessionList.toolbar.search.internalName'
+							),
+							publicName: translate(
+								'sessionList.toolbar.search.publicName'
 							)
 						}}
 						activeTab={searchTab}
@@ -712,14 +1016,17 @@ export const SessionsListToolbar = ({
 							onSearchArchiveOnlyChange?.(next)
 						}
 						people={filteredPeople}
+						peopleStatus={searchPeopleStatus}
+						peopleHint={searchPeopleHint}
+						peopleCappedNote={searchPeopleCappedNote}
 						selectedPersonIds={selectedPersonIds}
 						onPersonToggle={(personId) => {
+							// The typed text stays (FE#1725 US3).
 							setSelectedPersonIds((prev) =>
 								prev.includes(personId)
 									? prev.filter((id) => id !== personId)
 									: [...prev, personId]
 							);
-							onSearchChange('');
 							setIsSearchViewOpen(true);
 							requestAnimationFrame(() =>
 								searchInputRef.current?.focus()
@@ -731,16 +1038,10 @@ export const SessionsListToolbar = ({
 						topics={filteredTopics}
 						selectedTopicId={selectedTopicId}
 						onTopicSelect={(id) => onSelectedTopicIdChange?.(id)}
-						agencies={searchAgencyResults}
-						selectedAgencyIds={selectedAgencyIds}
-						onAgencyToggle={(agencyId) =>
-							onSelectedAgencyIdsChange?.(
-								selectedAgencyIds.includes(agencyId)
-									? selectedAgencyIds.filter(
-											(id) => id !== agencyId
-										)
-									: [...selectedAgencyIds, agencyId]
-							)
+						agencies={agencyOptions}
+						selectedAgencyId={selectedAgencyId}
+						onAgencySelect={(agencyId) =>
+							onSelectedAgencyIdChange?.(agencyId)
 						}
 					/>
 				)}

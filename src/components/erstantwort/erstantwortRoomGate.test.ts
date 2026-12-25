@@ -61,3 +61,35 @@ describe('getErstantwortRenderMode', () => {
 		).toBe('unavailable');
 	});
 });
+
+describe('getErstantwortRenderModeForSession for a counsellor (C-W3)', () => {
+	const session = {
+		item: { conversationType: 'AGENCY_COUNSELLING' },
+		isGroup: false,
+		isSession: true
+	};
+
+	it('hides the advice seeker welcome from a counsellor', () => {
+		expect(
+			getErstantwortRenderModeForSession(true, session, {
+				viewerIsCounsellor: true
+			})
+		).toBe('hidden');
+	});
+
+	it('keeps the sequence for the advice seeker', () => {
+		expect(
+			getErstantwortRenderModeForSession(true, session, {
+				viewerIsCounsellor: false
+			})
+		).toBe('sequence');
+	});
+
+	it('leaves other events alone for a counsellor', () => {
+		expect(
+			getErstantwortRenderModeForSession(false, session, {
+				viewerIsCounsellor: true
+			})
+		).toBe('none');
+	});
+});

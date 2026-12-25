@@ -3,7 +3,6 @@ import {
 	buildGroupChatEditDraft,
 	buildGroupChatSeriesRequest,
 	buildOneOffDuplicateFields,
-	isGroupChatFeatureEnabled,
 	isGroupChatTopicLengthValid,
 	TOPIC_LENGTHS
 } from './createChatHelpers';
@@ -28,23 +27,6 @@ describe('isGroupChatTopicLengthValid', () => {
 
 	it('trims before measuring', () => {
 		expect(isGroupChatTopicLengthValid('  abc  ')).toBe(true);
-	});
-});
-
-describe('isGroupChatFeatureEnabled', () => {
-	it('fails closed unless the tenant explicitly enables group chat v2', () => {
-		expect(isGroupChatFeatureEnabled(undefined)).toBe(false);
-		expect(isGroupChatFeatureEnabled({ settings: undefined })).toBe(false);
-		expect(
-			isGroupChatFeatureEnabled({
-				settings: { featureGroupChatV2Enabled: false }
-			})
-		).toBe(false);
-		expect(
-			isGroupChatFeatureEnabled({
-				settings: { featureGroupChatV2Enabled: true }
-			})
-		).toBe(true);
 	});
 });
 
@@ -101,6 +83,25 @@ describe('buildGroupChatSeriesRequest', () => {
 			chatInterval: 'BIWEEKLY',
 			modality: 'VIDEO'
 		});
+	});
+
+	it('sends the circle’s guest account mode (UserService#1662)', () => {
+		const request = buildGroupChatSeriesRequest({
+			topic: 'Peer support',
+			agencyId: 17,
+			startDate: '2026-08-04',
+			startTime: '18:30',
+			duration: 60,
+			repeatCount: 1,
+			chatInterval: 'WEEKLY',
+			modality: 'TEXT',
+			timezone: 'Europe/Berlin',
+			hintMessage: '',
+			consultantIds: [],
+			guestAccountMode: 'TEMPORARY'
+		});
+
+		expect(request.guestAccountMode).toBe('TEMPORARY');
 	});
 
 	it('does not submit blank group rules that the API rejects', () => {
@@ -203,6 +204,19 @@ describe('buildGroupChatEditDraft', () => {
 		],
 		assignedAgencies: [{ id: 42 }]
 	};
+
+	/* UserService#1662: the Gesprächskreis guest account mode. */
+	it('carries the guest account mode, GUEST_CHOOSES when the item has none', () => {
+		expect(
+			buildGroupChatEditDraft({
+				...fullSeriesItem,
+				guestAccountMode: 'PERMANENT'
+			}).guestAccountMode
+		).toBe('PERMANENT');
+		expect(buildGroupChatEditDraft(fullSeriesItem).guestAccountMode).toBe(
+			'GUEST_CHOOSES'
+		);
+	});
 
 	it('maps every schedule field, agency and participants from the item', () => {
 		const draft = buildGroupChatEditDraft(fullSeriesItem);

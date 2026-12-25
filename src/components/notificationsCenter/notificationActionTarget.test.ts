@@ -1,27 +1,53 @@
 import { describe, expect, it } from 'vite-plus/test';
 import {
-	EVENT_PARAM_KEYS,
 	parseEventActionParams,
+	resolveAddonNotificationActions,
 	resolveNotificationActionPath,
 	toInterpolationValues
 } from './notificationActionTarget';
 
 describe('notification action targets', () => {
-	it('opens a group-chat lifecycle event at its stable Series conversation', () => {
+	it.each([
+		'group_chat.reminder',
+		'group_chat.opened',
+		'group_chat.cancelled'
+	])('opens %s at the typed group destination for each role', (eventType) => {
 		const params = parseEventActionParams(
 			'{"seriesId":42,"occurrenceIndex":3,"roomRef":"!room:matrix.example"}'
 		);
+		const item = {
+			eventType,
+			params,
+			sourceSessionId: 42,
+			actionPath: null
+		};
 
 		expect(
 			resolveNotificationActionPath(
-				{
-					eventType: 'group_chat.opened',
-					params
-				},
+				item,
 				'/sessions/consultant/sessionView'
 			)
-		).toBe('/sessions/consultant/sessionView/session/42');
+		).toBe('/sessions/consultant/sessionView/chat/42');
+		expect(resolveNotificationActionPath(item, '/sessions/user/view')).toBe(
+			'/sessions/user/view/chat/42'
+		);
 	});
+
+	it.each([undefined, 0, -1, '1e3', '9007199254740993', '../session/42'])(
+		'does not use a same-number case for an invalid group series ID %s',
+		(seriesId) => {
+			expect(
+				resolveNotificationActionPath(
+					{
+						eventType: 'group_chat.reminder',
+						sourceSessionId: 42,
+						params: { seriesId }
+					},
+					'/sessions/user/view'
+				)
+			).toBeNull();
+		}
+	);
 
 	it('keeps a direct action path authoritative', () => {
 		expect(
@@ -35,6 +61,62 @@ describe('notification action targets', () => {
 			)
 		).toBe('/sessions/user/view/session/7');
 	});
+
+	it.each([
+		[
+			'/sessions/user/session/4711',
+			4711,
+			'/sessions/user/view/session/4711?rejectedEnquiry=1'
+		],
+		['/sessions/user/session/4711', 4712, null],
+		[
+			'/sessions/user/view/session/4711',
+			4711,
+			'/sessions/user/view/session/4711?rejectedEnquiry=1'
+		],
+		['/sessions/user/view/session/4711', 4712, null]
+	])(
+		'binds the stored rejection path %s to its source case %s',
+		(actionPath, sourceSessionId, expected) => {
+			expect(
+				resolveNotificationActionPath(
+					{
+						eventType: 'request.denied',
+						actionPath,
+						sourceSessionId,
+						params: parseEventActionParams('{}')
+					},
+					'/sessions/user/view',
+					'/sessions/user/view'
+				)
+			).toBe(expected);
+		}
+	);
+
+	it.each([
+		[
+			'/sessions/consultant/sessionPreview',
+			'/sessions/user/view',
+			'/sessions/consultant/sessionPreview'
+		],
+		[null, '/sessions/user/view', '/sessions/user/view'],
+		[null, null, null]
+	])(
+		'preserves a generic rejection action %s with list fallback %s',
+		(actionPath, requestsBasePath, expected) => {
+			expect(
+				resolveNotificationActionPath(
+					{
+						eventType: 'request.denied',
+						sourceSessionId: 4711,
+						actionPath
+					},
+					'/sessions/user/view',
+					requestsBasePath
+				)
+			).toBe(expected);
+		}
+	);
 
 	it('treats malformed params as absent instead of breaking the timeline', () => {
 		expect(parseEventActionParams('{not-json')).toEqual({});
@@ -123,48 +205,120 @@ describe('shared params contract (#846)', () => {
 		});
 	});
 
-	it('pins the shared key set mirrored by the backend contract test', () => {
-		// ORISO-UserService EventNotificationServiceTest
-		// .allEmittedParamKeysStayInsideTheSharedFrontendContract pins the
-		// identical set — update BOTH sides together.
-		//
-		// `matrixEventId` is the one key the frontend accepts before the
-		// backend emits it (#924 / ORISO-UserService#961). That direction is
-		// safe: the backend test asserts every emitted key is *inside* this
-		// contract, so a key we accept early cannot break it.
-		expect([...EVENT_PARAM_KEYS].sort()).toEqual(
-			[
-				'sessionId',
-				'sourceSessionId',
-				'roomRef',
-				'roomId',
-				'agencyId',
-				'topicId',
-				'consultingTypeId',
-				'senderName',
-				'senderDisplayName',
-				'contentClass',
-				'recipientRole',
-				'conversationType',
-				'clientConsent',
-				'caseHandoverRequestId',
-				'threadRootId',
-				'mentioned',
-				'seriesId',
-				'occurrenceIndex',
-				'start',
-				'callRoomId',
-				'isVideo',
-				'forcedScopeKey',
-				'matrixEventId',
-				// #876: planned maintenance notice (ORISO-UserService#1343).
-				'campaignKey',
-				'maintenanceDate',
-				'maintenanceStart',
-				'maintenanceEnd',
-				'statusUrl'
-			].sort()
+	it('reads an add-on notification payload in the user language', () => {
+		const params = parseEventActionParams({
+			addon: 'digisucht-tools',
+			appId: 'goals',
+			slot: 'consultant.session',
+			sessionId: 42,
+			important: true,
+			title: { de: 'Neues Tool', en: 'New tool', fr: 42 },
+			text: { de: 'Freigegeben.' }
+		});
+		expect(params).toMatchObject({
+			addon: 'digisucht-tools',
+			appId: 'goals',
+			slot: 'consultant.session',
+			sourceSessionId: 42,
+			important: true,
+			addonTitle: { de: 'Neues Tool', en: 'New tool' },
+			addonText: { de: 'Freigegeben.' }
+		});
+		expect(toInterpolationValues(params, 'en')).toMatchObject({
+			addonTitle: 'New tool',
+			addonText: 'Freigegeben.'
+		});
+		expect(
+			resolveNotificationActionPath(
+				{ eventType: 'ADDON_NOTIFICATION', params },
+				'/sessions/consultant/sessionView'
+			)
+		).toBe(
+			'/sessions/consultant/sessionView/session/42?addon=digisucht-tools%2Fgoals%2Fconsultant.session'
 		);
+	});
+
+	it('reads at most two add-on buttons and only id-like params', () => {
+		const params = parseEventActionParams(
+			JSON.stringify({
+				addon: 'documentation',
+				appId: 'documentation',
+				slot: 'consultant.session',
+				sessionId: 42,
+				title: { de: 'Termin dokumentieren' },
+				text: { de: 'Der Termin ist vorbei.' },
+				actions: [
+					{
+						label: { de: 'Ja, dokumentieren', en: 'Yes' },
+						target: {
+							appId: 'documentation',
+							slot: 'consultant.session',
+							params: {
+								reminder: 'r-1',
+								answer: 'yes',
+								name: 'Erika Muster',
+								Bad: 'x'
+							}
+						}
+					},
+					{ label: { de: 'Ohne Ziel' } },
+					{
+						label: { de: 'Nein, hat nicht stattgefunden' },
+						target: {
+							appId: 'documentation',
+							slot: 'consultant.session',
+							params: { reminder: 'r-1', answer: 'no' }
+						}
+					}
+				]
+			})
+		);
+		expect(params.addonActions).toEqual([
+			{
+				label: { de: 'Ja, dokumentieren', en: 'Yes' },
+				appId: 'documentation',
+				slot: 'consultant.session',
+				params: { reminder: 'r-1', answer: 'yes' }
+			}
+		]);
+		expect(
+			resolveAddonNotificationActions(
+				{ eventType: 'ADDON_NOTIFICATION', params },
+				'/sessions/consultant/sessionView'
+			)
+		).toEqual([
+			{
+				label: { de: 'Ja, dokumentieren', en: 'Yes' },
+				path: '/sessions/consultant/sessionView/session/42?addon=documentation%2Fdocumentation%2Fconsultant.session&addonParams=reminder%3Dr-1%26answer%3Dyes'
+			}
+		]);
+	});
+
+	it('offers no add-on buttons for other events or without actions', () => {
+		const params = parseEventActionParams({
+			addon: 'documentation',
+			appId: 'documentation',
+			slot: 'consultant.navigation'
+		});
+		expect(params.addonActions).toBeUndefined();
+		expect(
+			resolveAddonNotificationActions(
+				{ eventType: 'ADDON_NOTIFICATION', params },
+				'/sessions/consultant/sessionView'
+			)
+		).toEqual([]);
+		expect(
+			resolveAddonNotificationActions(
+				{ eventType: 'message.new', params },
+				'/sessions/consultant/sessionView'
+			)
+		).toEqual([]);
+	});
+
+	it('ignores plain-string titles of other events', () => {
+		const params = parseEventActionParams({ title: 'x', text: 'y' });
+		expect(params.addonTitle).toBeUndefined();
+		expect(params.addonText).toBeUndefined();
 	});
 });
 

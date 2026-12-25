@@ -9,7 +9,9 @@ import {
 	hasUserAuthority,
 	useTenant,
 	ActiveSessionContext,
-	ActiveSessionProvider
+	ActiveSessionProvider,
+	SessionsDataContext,
+	REMOVE_SESSIONS
 } from '../../globalState';
 import { isUserModerator, SESSION_LIST_TAB } from '../session/sessionHelpers';
 import { ButtonItem, BUTTON_TYPES } from '../button/Button';
@@ -21,8 +23,9 @@ import {
 } from '../../api';
 import { apiPostBanUser } from '../../api/apiPostBanUser';
 import {
+	canEditGroupChatSettings,
 	canModerateGroupChat,
-	isGroupChatOwner,
+	getStoppedGroupChatRemovalIds,
 	isV2GroupChatSession
 } from './groupChatHelpers';
 import { getGroupChatDate } from '../session/sessionDateHelpers';
@@ -38,11 +41,18 @@ import {
 	mobileDetailView,
 	desktopView
 } from '../app/navigationHandler';
-import { decodeUsername } from '../../utils/encryptionHelpers';
+import {
+	decodeUsername,
+	decodeUsernameSafely
+} from '../../utils/encryptionHelpers';
+import { isEmailShapedLogin } from '../../utils/isEmailShapedLogin';
+import { getModality, Modality } from '../session/getModality';
 import './groupChatInfo.styles';
 import { getCurrentMatrixUserId } from '../../utils/matrixSession';
 import { BanUserOverlay } from '../banUser/BanUser';
+import { BanUserConfirmDialog } from '../banUser/BanUserConfirmDialog';
 import { M3Dialog } from '../m3Dialog/M3Dialog';
+import { usePracticeControlsElement } from '../../practice';
 import { LoadingIndicator } from '../loadingIndicator/LoadingIndicator';
 import { useResponsive } from '../../hooks/useResponsive';
 import { useSession } from '../../hooks/useSession';
@@ -65,6 +75,12 @@ import { GroupChatCalendarMenu } from './GroupChatCalendarMenu';
 import { GroupChatRoleManager } from './GroupChatRoleManager';
 import { getGroupChatPlannedStart } from './groupChatDate';
 import { getGroupChatRepeatLabel } from './groupChatRepeatLabel';
+import { emitTourEvent } from '../productTour/tourEvents';
+import { GROUP_CIRCLE_STOP_DIALOG_LEFT } from '../productTour/tours/groupCircleTour';
+import {
+	participantRole,
+	useGroupChatMemberRoles
+} from './groupChatMemberRoles';
 
 export const GroupChatInfo = ({ dialog = false }: { dialog?: boolean }) => {
 	const settings = useAppConfig();
@@ -82,6 +98,7 @@ export const GroupChatInfo = ({ dialog = false }: { dialog?: boolean }) => {
 	};
 
 	const { userData } = useContext(UserDataContext);
+	const { dispatch: sessionsDispatch } = useContext(SessionsDataContext);
 	const { path: listPath } = useContext(SessionTypeContext);
 
 	const [overlayItem, setOverlayItem] = useState<OverlayItem>(null);
@@ -165,6 +182,11 @@ export const GroupChatInfo = ({ dialog = false }: { dialog?: boolean }) => {
 		setIsV2GroupChat(isV2GroupChatSession(activeSession));
 	}, [activeSession, navigate, listPath, ready, sessionListTab]);
 
+	const showGroupChatError = () => {
+		setOverlayItem(groupChatErrorOverlayItem);
+		setOverlayActive(true);
+	};
+
 	const handleStopGroupChatButton = () => {
 		setOverlayItem(stopGroupChatSecurityOverlayItem);
 		setOverlayActive(true);
@@ -182,6 +204,16 @@ export const GroupChatInfo = ({ dialog = false }: { dialog?: boolean }) => {
 		} else if (buttonFunction === OVERLAY_FUNCTIONS.STOP_GROUP_CHAT) {
 			apiPutGroupChat(activeSession.item.id, GROUP_CHAT_API.STOP)
 				.then(() => {
+					const removedIds = getStoppedGroupChatRemovalIds(
+						activeSession.item
+					);
+					if (removedIds) {
+						sessionsDispatch({
+							type: REMOVE_SESSIONS,
+							isGroup: true,
+							ids: removedIds
+						});
+					}
 					setOverlayItem(stopGroupChatSuccessOverlayItem);
 				})
 				.catch(() => {
@@ -191,25 +223,16 @@ export const GroupChatInfo = ({ dialog = false }: { dialog?: boolean }) => {
 					setIsRequestInProgress(false);
 				});
 		} else if (buttonFunction === OVERLAY_FUNCTIONS.REDIRECT) {
+			// As in the session menu: the practice circle tour's last step
+			// waits until the success dialog is left (FE#2545).
+			if (overlayItem === stopGroupChatSuccessOverlayItem) {
+				emitTourEvent(GROUP_CIRCLE_STOP_DIALOG_LEFT);
+			}
 			setRedirectToSessionsList(true);
 		} else if (buttonFunction === OVERLAY_FUNCTIONS.LOGOUT) {
 			logout();
 		}
 	};
-
-	const getDurationTranslation = useCallback(
-		() =>
-			durationSelectOptionsSet
-				.map((option) => ({
-					...option,
-					label: translate(option.label)
-				}))
-				.filter(
-					(item) =>
-						parseInt(item.value) === activeSession.item.duration
-				)[0].label,
-		[activeSession?.item.duration, translate]
-	);
 
 	const getCreationDate = useCallback(
 		(date: Date) => {
@@ -260,7 +283,13 @@ export const GroupChatInfo = ({ dialog = false }: { dialog?: boolean }) => {
 			matrixUserId: getCurrentMatrixUserId()
 		});
 	const showInviteActions =
-		!!featureGroupChatV2Enabled && isV2GroupChat && isCurrentUserModerator;
+		!!featureGroupChatV2Enabled &&
+		isV2GroupChat &&
+		isCurrentUserModerator &&
+		getModality(activeSession) === Modality.SELF_HELP;
+	const durationOption = durationSelectOptionsSet.find(
+		({ value }) => Number(value) === activeSession.item.duration
+	);
 
 	const preparedSettings: Array<{ label: string; value: string }> = [
 		{
@@ -288,7 +317,7 @@ export const GroupChatInfo = ({ dialog = false }: { dialog?: boolean }) => {
 		},
 		{
 			label: translate('groupChat.info.settings.duration'),
-			value: getDurationTranslation()
+			value: durationOption ? translate(durationOption.label) : ''
 		},
 		{
 			label: translate('groupChat.info.settings.repetition.label'),
@@ -434,6 +463,7 @@ export const GroupChatInfo = ({ dialog = false }: { dialog?: boolean }) => {
 						scheduleOnly={scheduleOnly}
 						embedded={dialog}
 						onBanned={setBannedOverlayName}
+						onBanFailed={showGroupChatError}
 						onShowQr={() => setQrOpen(true)}
 						topic={topic}
 						scheduleSummary={scheduleSummary}
@@ -486,13 +516,16 @@ export const GroupChatInfo = ({ dialog = false }: { dialog?: boolean }) => {
 										activeSession.item.participants
 									}
 									hideHeadline
+									isInternalGroup={
+										getModality(activeSession) ===
+										Modality.INTERNAL_GROUP
+									}
 								/>
 							) : undefined
 						}
 						settings={m3Settings}
 						onEdit={
-							isGroupChatOwner(activeSession, userData) &&
-							!activeSession.item.active
+							canEditGroupChatSettings(activeSession, userData)
 								? () =>
 										navigate(editPath, {
 											state: {
@@ -529,6 +562,9 @@ const GroupChatInfoFrame = ({
 }) => {
 	const { t: translate } = useTranslation();
 	const { fromL } = useResponsive();
+	// Practice keeps the tour step (its X ends practice, its Next goes on)
+	// reachable while the Chat-Info dialog is open.
+	const practiceControls = usePracticeControlsElement(dialog && !hidden);
 	if (!dialog) {
 		return (
 			<div className="session groupChatInfo__card">
@@ -549,6 +585,7 @@ const GroupChatInfoFrame = ({
 				onClose={onClose}
 				width={760}
 				fullScreen={!fromL}
+				reachableOutside={practiceControls}
 				data-testid="group-chat-info-dialog"
 			>
 				{children}
@@ -568,6 +605,7 @@ const GroupChatInfoContent = ({
 	showInviteActions,
 	inviteLink,
 	onBanned,
+	onBanFailed,
 	onShowQr,
 	...props
 }: GroupChatInfoContentProps) =>
@@ -580,19 +618,34 @@ const GroupChatInfoContent = ({
 			showInviteActions={showInviteActions}
 			inviteLink={inviteLink}
 			onBanned={onBanned}
+			onBanFailed={onBanFailed}
 			onShowQr={onShowQr}
 		/>
 	);
+
+const publicCircleParticipantName = (value?: string): string | undefined => {
+	const name = decodeUsernameSafely(value).trim();
+	if (
+		!name ||
+		isEmailShapedLogin(name) ||
+		/^@[^:\s]+:[^\s]+$/.test(name) ||
+		name.startsWith('enc.')
+	) {
+		return undefined;
+	}
+	return name;
+};
 
 /**
  * The M3 Chat-Info with the parts that need the active-session context:
  * room members from Matrix, bans, the QR code and the invite link.
  */
-const GroupChatInfoM3Connected = ({
+export const GroupChatInfoM3Connected = ({
 	isCurrentUserModerator,
 	showInviteActions,
 	inviteLink: { url, copyRegistrationLink },
 	onBanned,
+	onBanFailed,
 	onShowQr,
 	...props
 }: Omit<
@@ -608,6 +661,7 @@ const GroupChatInfoM3Connected = ({
 	showInviteActions: boolean;
 	inviteLink: ReturnType<typeof useGroupChatInviteLink>;
 	onBanned: (name: string) => void;
+	onBanFailed: () => void;
 	onShowQr: () => void;
 }) => {
 	const { t: translate } = useTranslation();
@@ -615,56 +669,122 @@ const GroupChatInfoM3Connected = ({
 	const matrixRoomUsersContext = useMatrixRoomUsers();
 	const users = matrixRoomUsersContext?.users || [];
 	const moderators = matrixRoomUsersContext?.moderators || [];
+	// Everyone sees everyone's role (#107); unknown roles show no badge. The
+	// server lists members of a running chat only.
+	const memberRoles = useGroupChatMemberRoles(
+		activeSession.item.active ? activeSession.item.id : undefined,
+		users.map((user) => user._id).join(',')
+	);
 	const [bannedUsers, setBannedUsers] = useState<string[]>([]);
 	const [menu, setMenu] = useState<{
 		anchor: HTMLElement;
 		participant: GroupChatInfoParticipant;
 	} | null>(null);
+	// Outlives the member menu: the question opens after the menu closes.
+	const [pendingBan, setPendingBan] = useState<{
+		anchor: HTMLElement;
+		participant: GroupChatInfoParticipant;
+	} | null>(null);
 	useEffect(() => {
 		if (activeSession.item.active) {
-			apiGetGroupChatInfo(activeSession.item.id).then((response) => {
-				setBannedUsers(
-					response.bannedUsers
-						? response.bannedUsers.map(decodeUsername)
-						: []
-				);
-			});
+			// The ban list is a nicety: a failed read must not break the page.
+			apiGetGroupChatInfo(activeSession.item.id)
+				.then((response) => {
+					setBannedUsers(
+						response.bannedUsers
+							? response.bannedUsers.map(decodeUsername)
+							: []
+					);
+				})
+				.catch(() => {});
 		}
 	}, [activeSession.item.active, activeSession.item.id]);
 
-	const participants: GroupChatInfoParticipant[] = users.map(
-		(subscriber) => ({
+	const roleLabelOf = (subscriber: (typeof users)[number]) => {
+		const role = participantRole(
+			memberRoles.get(subscriber._id),
+			subscriber.powerLevel
+		);
+		return role
+			? translate(`groupChat.info.subscribers.role.${role}`)
+			: undefined;
+	};
+
+	const protectNames = getModality(activeSession) === Modality.SELF_HELP;
+	const participantNumbers = new Map(
+		(protectNames ? users.map(({ _id }) => _id).sort() : []).map(
+			(id, index) => [id, index + 1]
+		)
+	);
+	const participants: GroupChatInfoParticipant[] = users.map((subscriber) => {
+		// The ban API and the ban list speak the login name.
+		const username = decodeUsernameSafely(subscriber.username);
+		const name = protectNames
+			? (publicCircleParticipantName(subscriber.displayName) ??
+				publicCircleParticipantName(subscriber.username) ??
+				translate('groupChat.info.subscribers.protectedName', {
+					number: participantNumbers.get(subscriber._id)
+				}))
+			: decodeUsername(subscriber.displayName || subscriber.username);
+		return {
 			id: subscriber._id,
-			// The ban API and the ban list speak the login name.
-			username: decodeUsername(subscriber.username),
-			name: subscriber.displayName
-				? decodeUsername(subscriber.displayName)
-				: decodeUsername(subscriber.username),
-			isModerator: moderators.includes(subscriber._id),
+			username,
+			name,
+			// Only advice seekers can be removed: the server refuses anybody
+			// else, so a counsellor's row gets no remove action
+			// (ORISO-Admin#1518 follow-up). While roles are unknown the
+			// action stays, as before.
+			isModerator:
+				moderators.includes(subscriber._id) ||
+				memberRoles.get(subscriber._id) === 'CONSULTANT',
+			roleLabel: roleLabelOf(subscriber),
 			statusLabel:
 				isCurrentUserModerator &&
 				bannedUsers.includes(subscriber.username)
 					? translate('banUser.is.banned')
 					: undefined
-		})
-	);
+		};
+	});
 
 	const banSelected = () => {
 		if (!menu) {
 			return;
 		}
-		const { participant } = menu;
+		setPendingBan(menu);
 		setMenu(null);
+	};
+
+	const cancelBan = () => {
+		const anchor = pendingBan?.anchor;
+		setPendingBan(null);
+		// The menu item that opened the dialog is gone; return focus to ⋮.
+		requestAnimationFrame(() => anchor?.focus());
+	};
+
+	const confirmBan = () => {
+		if (!pendingBan) {
+			return;
+		}
+		const { participant, anchor } = pendingBan;
+		setPendingBan(null);
+		requestAnimationFrame(() => anchor.focus());
 		apiPostBanUser({
 			matrixUserId: participant.id,
 			chatId: activeSession.item.id
-		}).then(() => {
-			setBannedUsers((current) => [
-				...current,
-				participant.username ?? participant.name
-			]);
-			onBanned(participant.username ?? participant.name);
-		});
+		})
+			.then(() => {
+				setBannedUsers((current) => [
+					...current,
+					participant.username ?? participant.name
+				]);
+				onBanned(
+					protectNames
+						? participant.name
+						: (participant.username ?? participant.name)
+				);
+			})
+			// Say so instead of silently keeping the member.
+			.catch(() => onBanFailed());
 	};
 
 	return (
@@ -694,6 +814,11 @@ const GroupChatInfoM3Connected = ({
 					{translate('banUser.ban.trigger')}
 				</MenuItem>
 			</Menu>
+			<BanUserConfirmDialog
+				name={pendingBan?.participant.name ?? null}
+				onCancel={cancelBan}
+				onConfirm={confirmBan}
+			/>
 		</>
 	);
 };

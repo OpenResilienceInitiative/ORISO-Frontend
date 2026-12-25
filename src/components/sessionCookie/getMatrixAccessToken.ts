@@ -1,4 +1,5 @@
-import { createClient, MatrixClient } from 'matrix-js-sdk';
+import type { MatrixClient } from 'matrix-js-sdk';
+import { createBrowserMatrixSdkClient } from '../../services/browserMatrixSdkClient';
 import { endpoints } from '../../resources/scripts/endpoints';
 import { getMatrixHomeserverUrl } from '../../resources/scripts/runtimeConfig';
 import { fetchData, FETCH_ERRORS, FETCH_METHODS } from '../../api/fetchData';
@@ -6,8 +7,7 @@ import {
 	createMatrixErrorAwareLogger,
 	getMatrixClientLogger
 } from '../../utils/matrixLogging';
-import { getValueFromCookie } from './accessSessionCookie';
-import { parseJwt } from '../../utils/parseJWT';
+import { getCurrentAuthSubject } from './currentAuthSubject';
 import { secretStorageKeyCallback } from '../../services/matrixKeyBackupService';
 import {
 	MATRIX_ACCESS_TOKEN_STORAGE_KEY,
@@ -17,6 +17,9 @@ import {
 	MATRIX_USER_ID_STORAGE_KEY
 } from '../../utils/matrixStorageKeys';
 import { registerDeviceSigningPassword } from '../../services/matrixInteractiveAuth';
+import { installSendRoomGuard } from '../../services/matrixSendRoomGuard';
+import { MatrixBootstrapThrottledError } from '../../services/matrixBootstrapRetry';
+import { revokeMatrixToken } from './revokeMatrixToken';
 
 export interface MatrixLoginData {
 	accessToken: string;
@@ -34,7 +37,7 @@ export interface MatrixLoginData {
 	// their client must share Megolm keys to all devices; invisible crypto
 	// (verified-only) would silently make their messages undecryptable for the
 	// consultant. See matrixClientService.initializeClient.
-	isAnonymous?: boolean;
+	isLiveChatGuest?: boolean;
 }
 
 const MATRIX_DEVICE_ID_PREFIX = 'ORISO_WEB_';
@@ -103,35 +106,10 @@ const getOrCreateRequestedDeviceId = (): string => {
 	return deviceId;
 };
 
-const getCurrentAuthSubject = (): string | null => {
-	try {
-		const keycloakToken = getValueFromCookie('keycloak');
-		if (!keycloakToken) {
-			return null;
-		}
-
-		const claims = parseJwt(keycloakToken) as unknown;
-		if (typeof claims !== 'object' || claims === null) {
-			return null;
-		}
-		const authClaims = claims as {
-			exp?: unknown;
-			sub?: unknown;
-		};
-		if (
-			typeof authClaims.sub !== 'string' ||
-			authClaims.sub.length === 0 ||
-			typeof authClaims.exp !== 'number' ||
-			authClaims.exp * 1000 <= Date.now()
-		) {
-			return null;
-		}
-
-		return authClaims.sub;
-	} catch {
-		return null;
-	}
-};
+// Lives in ./currentAuthSubject so teardown can read it without the fetchData -> logout import
+// cycle. Re-exported because its consumers, and the tests that mock it through this module,
+// import it from here; new code imports it from ./currentAuthSubject.
+export { getCurrentAuthSubject };
 
 const getPersistedMatrixLoginData = (): MatrixLoginData | null => {
 	const accessToken = localStorage.getItem(MATRIX_ACCESS_TOKEN_STORAGE_KEY);
@@ -176,16 +154,6 @@ const matrixTokenUrl = (deviceId: string): string =>
 	`${endpoints.matrixAccessToken}${
 		endpoints.matrixAccessToken.includes('?') ? '&' : '?'
 	}deviceId=${encodeURIComponent(deviceId)}`;
-
-/** Ends the session behind a token. Matrix logout deletes that token's device, so only use it on a
- * token of another device or after this browser was signed out. */
-const revokeMatrixToken = (homeserverUrl: string, accessToken: string) =>
-	void fetch(`${homeserverUrl}/_matrix/client/v3/logout`, {
-		method: 'POST',
-		// Survives the navigation that usually follows sign-out.
-		keepalive: true,
-		headers: { Authorization: `Bearer ${accessToken}` }
-	}).catch(() => undefined);
 
 /**
  * The account's Matrix password as of now, for one device-signing UIA. The same call signs this
@@ -251,43 +219,61 @@ const requestMatrixAccessToken = (): Promise<MatrixLoginData> => {
 	return fetchData({
 		url: matrixTokenUrl(requestedDeviceId),
 		method: FETCH_METHODS.GET,
-		responseHandling: [FETCH_ERRORS.CATCH_ALL],
+		responseHandling: [FETCH_ERRORS.CATCH_ALL_WITH_RESPONSE],
 		recoverOnPublicAuthRoute: false
-	}).then((response) => {
-		if (requestedGeneration !== deviceBootstrapGeneration) {
-			throw new Error('Matrix device changed during token bootstrap');
-		}
-		if (getCurrentAuthSubject() !== requestedSubject) {
-			throw new Error('Matrix session changed during token bootstrap');
-		}
-		const homeserverUrl = getMatrixHomeserverUrl();
-		if (!homeserverUrl) {
-			throw new Error(
-				'REACT_APP_MATRIX_HOMESERVER_URL is not configured'
-			);
-		}
-		if (!response.accessToken || !response.userId || !response.deviceId) {
-			throw new Error(
-				'Matrix login did not return a device-bound access token'
-			);
-		}
+	})
+		.catch((error: unknown) => {
+			if (!(error instanceof Response)) throw error;
+			const delay = error.headers.get('Retry-After');
+			if (error.status === 429 && delay && /^\d+$/.test(delay)) {
+				const retryAfterMs = Number(delay) * 1000;
+				if (retryAfterMs > 0 && retryAfterMs <= 2_147_483_647) {
+					throw new MatrixBootstrapThrottledError(retryAfterMs);
+				}
+			}
+			throw new Error(FETCH_ERRORS.CATCH_ALL);
+		})
+		.then((response) => {
+			if (requestedGeneration !== deviceBootstrapGeneration) {
+				throw new Error('Matrix device changed during token bootstrap');
+			}
+			if (getCurrentAuthSubject() !== requestedSubject) {
+				throw new Error(
+					'Matrix session changed during token bootstrap'
+				);
+			}
+			const homeserverUrl = getMatrixHomeserverUrl();
+			if (!homeserverUrl) {
+				throw new Error(
+					'REACT_APP_MATRIX_HOMESERVER_URL is not configured'
+				);
+			}
+			if (
+				!response.accessToken ||
+				!response.userId ||
+				!response.deviceId
+			) {
+				throw new Error(
+					'Matrix login did not return a device-bound access token'
+				);
+			}
 
-		return {
-			accessToken: response.accessToken,
-			deviceGeneration: requestedGeneration,
-			userId: response.userId,
-			deviceId: getOrCreateMatrixDeviceId(
-				response.userId,
-				response.deviceId
-			),
-			homeserverUrl,
-			expiresInMs: response.expiresInMs,
-			uiaPassword: response.uiaPassword,
-			...(requestedSubject
-				? { authenticatedSubject: requestedSubject }
-				: {})
-		};
-	});
+			return {
+				accessToken: response.accessToken,
+				deviceGeneration: requestedGeneration,
+				userId: response.userId,
+				deviceId: getOrCreateMatrixDeviceId(
+					response.userId,
+					response.deviceId
+				),
+				homeserverUrl,
+				expiresInMs: response.expiresInMs,
+				uiaPassword: response.uiaPassword,
+				...(requestedSubject
+					? { authenticatedSubject: requestedSubject }
+					: {})
+			};
+		});
 };
 
 export const getMatrixAccessToken = (
@@ -381,31 +367,36 @@ export const clearPersistedMatrixDeviceId = (userId: string): void => {
 // Helper function to create Matrix client with stored credentials
 export const createMatrixClient = (
 	loginData: MatrixLoginData,
-	onSdkError?: (...messages: unknown[]) => void
+	onSdkError?: (...messages: unknown[]) => void,
+	isStartupActive?: () => boolean
 ): MatrixClient => {
 	const baseLogger = getMatrixClientLogger();
-	const client = createClient({
-		baseUrl: loginData.homeserverUrl,
-		accessToken: loginData.accessToken,
-		userId: loginData.userId,
-		deviceId: loginData.deviceId,
-		fallbackICEServerAllowed: true,
-		logger: onSdkError
-			? createMatrixErrorAwareLogger(baseLogger, onSdkError)
-			: baseLogger,
-		// #437 key backup + recovery: the SDK pulls the secret-storage key
-		// through this callback during setup/recovery flows (one-shot in-memory
-		// cache, never persisted).
-		cryptoCallbacks: {
-			getSecretStorageKey: (keys, name) =>
-				secretStorageKeyCallback(client, keys, name)
-		}
-	});
+	const client = createBrowserMatrixSdkClient(
+		{
+			baseUrl: loginData.homeserverUrl,
+			accessToken: loginData.accessToken,
+			userId: loginData.userId,
+			deviceId: loginData.deviceId,
+			fallbackICEServerAllowed: true,
+			logger: onSdkError
+				? createMatrixErrorAwareLogger(baseLogger, onSdkError)
+				: baseLogger,
+			// #437 key backup + recovery: the SDK pulls the secret-storage key
+			// through this callback during setup/recovery flows (one-shot in-memory
+			// cache, never persisted).
+			cryptoCallbacks: {
+				getSecretStorageKey: (keys, name) =>
+					secretStorageKeyCallback(client, keys, name)
+			}
+		},
+		isStartupActive
+	);
+	// P0: the SDK sends in the clear into a room its store does not hold yet
+	// (fresh client after a token refresh / device recovery, or before the
+	// first sync). Every client must wait for the synced room or refuse.
+	installSendRoomGuard(client);
 
-	if (
-		!loginData.isAnonymous &&
-		(loginData.uiaPassword || loginData.authenticatedSubject)
-	) {
+	if (loginData.uiaPassword || loginData.authenticatedSubject) {
 		// Every token fetch rotates the password, so the one in loginData goes stale; ask anew.
 		registerDeviceSigningPassword(client, loginData.userId, () =>
 			fetchCurrentUiaPassword(client, loginData)

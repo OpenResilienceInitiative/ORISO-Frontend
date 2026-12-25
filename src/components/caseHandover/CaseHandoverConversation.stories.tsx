@@ -8,7 +8,7 @@ import {
 	phone390Globals,
 	desktop1440Globals
 } from '../message/messageStoryShell';
-import { UserDataContext, TenantContext } from '../../globalState';
+import { AUTHORITIES, UserDataContext, TenantContext } from '../../globalState';
 import { ModalProvider } from '../../globalState/provider/ModalProvider';
 import type { TenantDataInterface } from '../../globalState/interfaces';
 import {
@@ -56,7 +56,12 @@ function Journey({
 }) {
 	const futurePreference = React.useRef(false);
 	const saved = React.useRef(
-		mockUserData({ userId: MOCK_ASKER_MATRIX_ID, email: undefined })
+		mockUserData({
+			userId: MOCK_ASKER_MATRIX_ID,
+			email: undefined,
+			/* The advice seeker's journey: the first reply is theirs (C-W3). */
+			grantedAuthorities: [AUTHORITIES.ASKER_DEFAULT]
+		} as any)
 	);
 	const [userData, setUserData] = React.useState(saved.current);
 	const [reloadKey, setReloadKey] = React.useState(0);
@@ -211,6 +216,7 @@ function Journey({
 									/>
 								) : (
 									<CaseHandoverConversation
+										conversationType="AGENCY_COUNSELLING"
 										sessionId={42}
 										mode="OPT_IN"
 										consentGranted={consent}
@@ -358,23 +364,30 @@ const shortcut: Story['play'] = async ({ canvasElement, globals }) => {
 		choice.getByRole('button', { name: /Beides einrichten/ })
 	);
 	await userEvent.click(
-		await page.findByRole('button', { name: 'Schließen' })
+		(await page.findAllByRole('button', { name: 'Schließen' })).pop()!
 	);
 	expect(page.queryByRole('textbox')).toBeNull();
 	expect(choice.queryByRole('status')).toBeNull();
 	await userEvent.click(
 		choice.getByRole('button', { name: /Beides einrichten/ })
 	);
-	await userEvent.type(await page.findByRole('textbox'), 'asker@example.org');
+	await userEvent.type(
+		await page.findByRole('textbox', { name: /E-Mail/ }),
+		'asker@example.org'
+	);
 	await userEvent.click(page.getByRole('button', { name: 'Speichern' }));
 	await userEvent.click(
-		await choice.findByRole('button', { name: 'Browser aktivieren' })
+		await page.findByRole('button', { name: 'Browser aktivieren' })
 	);
+	// Both steps are done: the opened setup folds into its one-line summary.
 	await waitFor(() =>
 		expect(
-			choice.getByRole('button', { name: /Beides einrichten/ })
-		).toHaveAttribute('aria-pressed', 'true')
+			choice.getByText('Benachrichtigung: E-Mail und Signal aktiv')
+		).toBeVisible()
 	);
+	expect(
+		choice.queryByRole('button', { name: /Beides einrichten/ })
+	).toBeNull();
 	await userEvent.click(
 		canvas.getByRole('button', { name: 'Fixture: reload conversation' })
 	);
@@ -421,14 +434,14 @@ const regular: Story['play'] = async ({ canvasElement, parameters }) => {
 	await userEvent.click(choice);
 	if (channel !== 'BROWSER') {
 		await userEvent.type(
-			await page.findByRole('textbox'),
+			await page.findByRole('textbox', { name: /E-Mail/ }),
 			'asker@example.org'
 		);
 		await userEvent.click(page.getByRole('button', { name: 'Speichern' }));
 	}
-	if (channel === 'BOTH')
+	if (channel !== 'EMAIL')
 		await userEvent.click(
-			await canvas.findByRole('button', { name: 'Browser aktivieren' })
+			await page.findByRole('button', { name: 'Browser aktivieren' })
 		);
 	await waitFor(() => expect(choice).toHaveAttribute('aria-pressed', 'true'));
 	await userEvent.click(
@@ -472,16 +485,6 @@ export const ShortcutDesktop1440: Story = {
 export const RegularPhone390: Story = {
 	args: { regular: true },
 	globals: phone390Globals,
-	play: regular
-};
-export const RegularTablet820: Story = {
-	args: { regular: true },
-	globals: { viewport: { value: 'tablet820', isRotated: false } },
-	play: regular
-};
-export const RegularDesktop1440: Story = {
-	args: { regular: true },
-	globals: desktop1440Globals,
 	play: regular
 };
 

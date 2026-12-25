@@ -51,7 +51,7 @@ export { ReactComponent as SendIcon } from '../../resources/img/icons/paper-plan
 export { ReactComponent as ShowPasswordIcon } from '../../resources/img/icons/eye.svg';
 export { ReactComponent as SpeechBubbleIcon } from '../../resources/img/icons/speech-bubble.svg';
 export { ReactComponent as SpeechBubblePlusIcon } from '../../resources/img/icons/speech-bubble-plus.svg';
-export { ReactComponent as SpeechBubbleTeamIcon } from '../../resources/img/icons/speech-bubble-team.svg';
+export { ReactComponent as SpeechBubbleTeamIcon } from '../../resources/img/icons/team-chat-3p.svg';
 export { ReactComponent as StopGroupChatIcon } from '../../resources/img/icons/x.svg';
 export { ReactComponent as ValidIcon } from '../../resources/img/icons/checkmark.svg';
 export { ReactComponent as WarningIcon } from '../../resources/img/icons/i.svg';
@@ -65,6 +65,9 @@ export { ReactComponent as ImprintIcon } from '../../resources/img/icons/imprint
    Admin panel's rich-text card uses for its maximize/restore control. */
 export { ReactComponent as MaximizeContentIcon } from '../../resources/img/icons/maximize-content.svg';
 export { ReactComponent as MinimizeContentIcon } from '../../resources/img/icons/minimize-content.svg';
+/* Jump to the conversation (timeline open action): a curved arrow, not a
+   fullscreen glyph (Frank, 1 Dec). */
+export { ReactComponent as JumpIcon } from '../../resources/img/icons/jump.svg';
 export { ReactComponent as AppleIcon } from '../../resources/img/icons/apple.svg';
 export { ReactComponent as CalDav } from '../../resources/img/icons/caldav.svg';
 export { ReactComponent as GoogleCalendar } from '../../resources/img/icons/googlecalendar.svg';

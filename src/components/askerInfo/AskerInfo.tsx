@@ -20,16 +20,21 @@ import { AskerInfoContent } from './AskerInfoContent';
 import { AskerInfoFooter } from './AskerInfoFooter';
 import { AskerInfoActionProvider } from './askerInfoActionContext';
 import { AnimalAvatar } from '../pseudonym/AnimalAvatar';
-import { generateAvatarForUser } from '../../utils/pseudonymGenerator';
+import { askerAvatarOf } from '../../utils/askerName';
+import { chosenAvatarOf } from '../../utils/avatarChoice';
 
 export const AskerInfo = () => {
 	const { t: translate } = useTranslation();
-	const { groupId: groupIdFromParam } = useParams<{ groupId: string }>();
+	const { groupId: groupIdFromParam, sessionId: sessionIdFromParam } =
+		useParams<{ groupId: string; sessionId: string }>();
 	const navigate = useNavigate();
 
 	const { path: listPath } = useContext(SessionTypeContext);
 
-	const { session: activeSession, ready } = useSession(groupIdFromParam);
+	const { session: activeSession, ready } = useSession(
+		groupIdFromParam ?? null,
+		sessionIdFromParam ? parseInt(sessionIdFromParam) : undefined
+	);
 
 	const sessionListTab = useSearchParam<SESSION_LIST_TAB>('sessionListTab');
 
@@ -48,11 +53,14 @@ export const AskerInfo = () => {
 	// show one animal for a given asker (SessionListItemComponent does this too).
 	const askerAvatar = useMemo(
 		() =>
-			generateAvatarForUser(
-				activeSession?.item?.askerMatrixUserId ||
+			askerAvatarOf({
+				seed:
+					activeSession?.item?.askerMatrixUserId ||
 					activeSession?.user?.username ||
-					'unknown'
-			),
+					'unknown',
+				username: activeSession?.user?.username,
+				choice: chosenAvatarOf(activeSession?.user)
+			}),
 		[activeSession]
 	);
 

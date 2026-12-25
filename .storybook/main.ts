@@ -2,6 +2,7 @@ import type { StorybookConfig } from '@storybook/react-vite';
 import { mergeConfig } from 'vite';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import path from 'node:path';
+import { createRequire } from 'node:module';
 import svgr from 'vite-plugin-svgr';
 
 // PROOF/build-out config (SB10 + Vite). Original SB7/webpack config kept as main.ts.sb7.bak.
@@ -10,6 +11,9 @@ import svgr from 'vite-plugin-svgr';
 const here = path.dirname(fileURLToPath(import.meta.url));
 const srcDir = path.resolve(here, '../src');
 const nodeModules = path.resolve(here, '../node_modules');
+// Same px → rem text step as the app build (config/webpack.config.js), so the
+// Textgröße stories show what the app shows.
+const fontPxToRem = createRequire(import.meta.url)('../config/fontPxToRem.js');
 const settingsMain = path
 	.resolve(srcDir, 'resources/styles/settings.scss')
 	.replace(/\\/g, '/');
@@ -24,6 +28,7 @@ const config: StorybookConfig = {
 		// session list, composer-adjacent pieces) in the catalog instead of only
 		// the first atomic proof batch.
 		'../src/components/**/*.stories.@(ts|tsx)',
+		'../src/addons/**/*.stories.@(ts|tsx)',
 		// The transactional e-mail kit. Kept apart from the in-app component
 		// library on purpose — same design language, completely different
 		// rendering rules (tables, inline styles, no JS).
@@ -47,6 +52,24 @@ const config: StorybookConfig = {
 		'@storybook/addon-vitest'
 	],
 	framework: { name: '@storybook/react-vite', options: {} },
+	// Storybook 11 reads story order from the main config (storySorts), no longer
+	// from parameters.options.storySort in the preview.
+	storySorts: [
+		{
+			order: [
+				'Entry flows',
+				[
+					'Overview',
+					'Postcode counselling',
+					'Live chat',
+					'Self-help groups',
+					'Temporary guests',
+					'Existing account'
+				],
+				'*'
+			]
+		}
+	],
 	async viteFinal(cfg) {
 		return mergeConfig(cfg, {
 			// `../public` is already a staticDir above, and Vite's default
@@ -150,6 +173,7 @@ const config: StorybookConfig = {
 				]
 			},
 			css: {
+				postcss: { plugins: [fontPxToRem()] },
 				preprocessorOptions: {
 					scss: {
 						// mirror config/webpack.config.js: prepend the global settings.scss

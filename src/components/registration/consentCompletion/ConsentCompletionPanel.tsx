@@ -92,7 +92,7 @@ export const ConsentCompletionPanel = ({
 								'display': 'flex',
 								'width': 36,
 								'height': 36,
-								'color': registrationMd3.primary,
+								'color': registrationMd3.primaryText,
 								'& svg': { fontSize: 36 }
 							}}
 						>

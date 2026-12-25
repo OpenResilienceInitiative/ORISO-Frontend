@@ -72,12 +72,23 @@ export const toStackParticipants = (
 	{
 		askerMatrixUserId,
 		askerDisplayName,
-		isSystemUser
+		askerUsername,
+		isSystemUser,
+		isGroup = false,
+		moderatorIds
 	}: {
 		askerMatrixUserId?: string;
 		/** #1209: the asker is named exactly like the header title. */
 		askerDisplayName?: string | null;
+		/**
+		 * The asker's username from the session: it names their animal, as on
+		 * the list card. The Matrix id is a handle and names none (#2346).
+		 */
+		askerUsername?: string | null;
 		isSystemUser: (userId: string) => boolean;
+		/** Group chat: only moderators are staff, everyone else seeks advice. */
+		isGroup?: boolean;
+		moderatorIds?: readonly string[] | null;
 	}
 ): StackParticipant[] =>
 	members
@@ -86,12 +97,17 @@ export const toStackParticipants = (
 			const isAsker = member.userId === askerMatrixUserId;
 			return {
 				userId: member.userId,
-				username: member.userId,
+				username: (isAsker && askerUsername) || member.userId,
 				displayName:
 					(isAsker ? askerDisplayName : undefined) ||
 					member.name ||
 					member.userId,
 				isAsker,
+				// The same rule as a chat bubble's `isUserMessage`: a known
+				// counsellor without a pick shows initials, never an animal.
+				isCounsellor: isGroup
+					? Boolean(moderatorIds?.includes(member.userId))
+					: !isAsker && Boolean(askerMatrixUserId),
 				lastActivity: lastActivity.get(member.userId)
 			};
 		});

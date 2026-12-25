@@ -33,6 +33,10 @@ const RAIL_MARK_COPY: SessionRailMarkLabels = {
 	thread: 'Thread',
 	supervision: 'Supervision',
 	mail: 'Mail',
+	videoCall: 'Videoanruf',
+	audioCall: 'Audioanruf',
+	directLink: 'Direktlink',
+	appointment: 'Nächster Termin: Fr 30. Okt 18:00',
 	unread: 'Ungelesen'
 };
 
@@ -184,9 +188,9 @@ function MixedRail() {
 const meta: Meta<typeof SessionRailPill> = {
 	title: 'Components/Session/List/Session rail pill',
 	component: SessionRailPill,
+	globals: { backgrounds: { value: 'gray' } },
 	parameters: {
 		layout: 'centered',
-		backgrounds: { default: 'gray' },
 		design: [
 			{
 				type: 'figma',
@@ -431,12 +435,14 @@ export const RailMixed: Story = {
 
 		// Round 1 read Frank's "diesen Abstand halten" as the expanded list's
 		// 24 px card rhythm. On the rendered rail he corrected it — "der
-		// Abstand zwischen diesen Pillen ist zu groß" — so 8 px it is.
+		// Abstand zwischen diesen Pillen ist zu groß" — so 8 px. FE#1134
+		// (2026-11-30, after the real app showed 23 px): "höchstens 12,
+		// lieber 10–12" — 10 px.
 		for (let index = 1; index < pills.length; index += 1) {
 			const gap =
 				pills[index].getBoundingClientRect().top -
 				pills[index - 1].getBoundingClientRect().bottom;
-			await expect(Math.round(gap)).toBe(8);
+			await expect(Math.round(gap)).toBe(10);
 		}
 
 		// The pills are NOT all the same height any more: a row carrying more
@@ -474,6 +480,15 @@ export const RailMixed: Story = {
 		await expect(pills[1].classList).toContain('sessionRailPill--active');
 		await expect(pills[1].classList).toContain('sessionRailPill--unread');
 		await expect(getComputedStyle(pills[1]).borderTopWidth).toBe('2px');
+
+		// An unread row keeps the resting line; only the dot says "unread".
+		await expect(pills[4].classList).toContain('sessionRailPill--unread');
+		await expect(pills[4].classList).not.toContain(
+			'sessionRailPill--active'
+		);
+		await expect(getComputedStyle(pills[4]).borderTopColor).toBe(
+			getComputedStyle(pills[3]).borderTopColor
+		);
 	}
 };
 
@@ -766,5 +781,53 @@ export const UnreadCountCapped: Story = {
 		await expect(Math.round(mark.getBoundingClientRect().width)).toBe(24);
 		// The text stays inside its circle — no overflow at three glyphs.
 		await expect(mark.scrollWidth).toBeLessThanOrEqual(mark.clientWidth);
+	}
+};
+
+/**
+ * FE#1952: the collapsed list. A mail conversation keeps its Mail mark; one
+ * that came in through the counsellor's video, audio or chat direct link
+ * shows that instead.
+ */
+export const DirectLinkMarks: Story = {
+	name: 'Pille — Direktlink-Herkunft (FE#1952)',
+	render: () => (
+		<div style={{ display: 'flex', gap: 24 }}>
+			{[undefined, 'VIDEO', 'AUDIO', 'CHAT'].map((medium, index) => (
+				<Pill
+					key={medium ?? 'mail'}
+					name={
+						[
+							'ruhiges_yak',
+							'sonnenblume_47',
+							'blauer_reiher',
+							'stiller_fuchs'
+						][index]
+					}
+					userId={`sb-direct-${index}`}
+					marks={getSessionRailMarks({
+						modality: 'AGENCY_COUNSELLING',
+						unread: index === 1,
+						// Unknown to builds before FE#1952: they show Mail.
+						...({ directLinkMedium: medium } as object)
+					} as Parameters<typeof getSessionRailMarks>[0])}
+					unreadCount={index === 1 ? 1 : undefined}
+				/>
+			))}
+		</div>
+	),
+	play: async ({ canvasElement }) => {
+		const shown = Array.from(
+			canvasElement.querySelectorAll<HTMLElement>(
+				'.sessionRailPill__mark'
+			)
+		).map((mark) => mark.dataset.mark);
+		await expect(shown).toEqual([
+			'mail',
+			'videoCall',
+			'unread',
+			'audioCall',
+			'directLink'
+		]);
 	}
 };

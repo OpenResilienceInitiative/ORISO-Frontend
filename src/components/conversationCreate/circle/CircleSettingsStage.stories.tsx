@@ -2,8 +2,10 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, userEvent, waitFor, within } from 'storybook/test';
 import {
 	desktop1440Globals,
-	phone390Globals
+	phone390Globals,
+	tablet820Globals
 } from '../../message/messageStoryShell';
+import { AuthenticatedBuildIdentityBoundary } from '../../app/BuildIdentity';
 import { CircleSettingsStage, COLLEAGUES } from './circleSettingsStage';
 
 /**
@@ -197,6 +199,78 @@ export const EditorSingleLanguageTenant: Story = {
 	}
 };
 
+export const EditBuildIdentityMobile: Story = {
+	name: 'Schedule editor build identity · 390',
+	globals: phone390Globals,
+	args: {
+		layout: 'mobile',
+		editChatId: 42,
+		prefill: {
+			startDate: '2026-11-14',
+			startTime: '16:00',
+			duration: 60,
+			repeatCount: 2,
+			interval: 'WEEKLY'
+		}
+	},
+	beforeEach: () => {
+		const runtimeWindow: Window & {
+			__ORISO_RUNTIME_CONFIG__?: Record<string, string | undefined>;
+		} = window;
+		const previous = runtimeWindow.__ORISO_RUNTIME_CONFIG__;
+		runtimeWindow.__ORISO_RUNTIME_CONFIG__ = {
+			...previous,
+			REACT_APP_PLATFORM_VERSION: 'v2.0.15'
+		};
+		return () => {
+			runtimeWindow.__ORISO_RUNTIME_CONFIG__ = previous;
+		};
+	},
+	render: (args) => (
+		<AuthenticatedBuildIdentityBoundary>
+			<CircleSettingsStage {...args} />
+		</AuthenticatedBuildIdentityBoundary>
+	),
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		const identity = canvas.getByTestId('build-identity');
+		const editor = canvasElement.querySelector('.circleSettings');
+		const controls = [/^Text$/, /^Deutsch$/].map((name) =>
+			canvas.getByRole('button', { name })
+		);
+		await expect(editor).toContainElement(identity);
+		await expect(
+			getComputedStyle(identity.parentElement!).position
+		).not.toBe('fixed');
+		for (const control of controls) {
+			control.scrollIntoView({ block: 'center' });
+			control.focus();
+			await userEvent.tab();
+			const row = control.closest('.splitButton')!;
+			const toggle = row.querySelector('.splitButton__trailing');
+			await expect(toggle).toHaveFocus();
+			await expect(rect(identity).top).toBeGreaterThanOrEqual(
+				rect(row).bottom
+			);
+		}
+		identity.scrollIntoView({ block: 'end' });
+		await expect(identity).toBeVisible();
+	}
+};
+
+export const EditBuildIdentityTablet: Story = {
+	...EditBuildIdentityMobile,
+	name: 'Schedule editor build identity · 820',
+	globals: tablet820Globals
+};
+
+export const EditBuildIdentityDesktop: Story = {
+	...EditBuildIdentityMobile,
+	name: 'Schedule editor build identity · 1440',
+	globals: desktop1440Globals,
+	args: { ...EditBuildIdentityMobile.args, layout: 'desktop' }
+};
+
 /*
  * Backend stand-in for the wired create flow: the create POST answers with a
  * room, the session refresh returns the Series behind it. Installed per story
@@ -279,28 +353,6 @@ const createAndOpenShareDialog = async (canvasElement: HTMLElement) => {
 	return dialog;
 };
 
-/**
- * #1499 item 5, wired: "Erstellen" on the real form creates the circle and
- * the share dialog opens with the invite link on THIS host (window.location
- * origin, never a configured production URL). The story stops with the
- * dialog open.
- */
-export const CreateOpensShareDialog: Story = {
-	name: 'Create → share dialog (wired) · 1440',
-	globals: desktop1440Globals,
-	args: { layout: 'desktop', people: COLLEAGUES },
-	beforeEach: () => mockCreateBackend().restore,
-	play: async ({ canvasElement }) => {
-		const dialog = await createAndOpenShareDialog(canvasElement);
-		await expect(
-			within(dialog).getByLabelText('Einladungs-Link')
-		).toHaveValue(
-			`${window.location.origin}/login?gcid=4711.Ab3_x-Yz&aid=101`
-		);
-		await expect(within(dialog).getByText('Sucht')).toBeVisible();
-	}
-};
-
 /** The dialog stays until "Fertig"; closing it ends the create flow. */
 export const CreateThenCloseShareDialog: Story = {
 	name: 'Create → share dialog → Fertig (wired) · 1440',
@@ -340,13 +392,6 @@ const typeRuleWithoutPlus = async (canvasElement: HTMLElement) => {
  * was dropped on "Erstellen" without a word. Typing now writes the rule
  * through, and its chip appears while it is being written.
  */
-export const RuleTypedWithoutPlus1440: Story = {
-	name: 'Rule typed without "+" · 1440',
-	globals: desktop1440Globals,
-	args: { layout: 'desktop', people: COLLEAGUES },
-	play: async ({ canvasElement }) => typeRuleWithoutPlus(canvasElement)
-};
-
 export const RuleTypedWithoutPlus390: Story = {
 	name: 'Rule typed without "+" · 390',
 	globals: phone390Globals,
@@ -354,7 +399,12 @@ export const RuleTypedWithoutPlus390: Story = {
 	play: async ({ canvasElement }) => typeRuleWithoutPlus(canvasElement)
 };
 
-/** Wired: the typed rule is in the create request "Erstellen" sends. */
+/**
+ * Wired: the typed rule is in the create request "Erstellen" sends, and the
+ * share dialog opens with the invite link on THIS host (window.location
+ * origin, never a configured production URL). The story stops with the
+ * dialog open.
+ */
 export const RuleTypedWithoutPlusIsCreated: Story = {
 	name: 'Rule typed without "+" → Erstellen sends it (wired) · 1440',
 	globals: desktop1440Globals,
@@ -362,10 +412,141 @@ export const RuleTypedWithoutPlusIsCreated: Story = {
 	beforeEach: () => mockCreateBackend().restore,
 	play: async ({ canvasElement }) => {
 		await typeRuleWithoutPlus(canvasElement);
-		await createAndOpenShareDialog(canvasElement);
+		const dialog = await createAndOpenShareDialog(canvasElement);
 		// The German tab is open, so the rule must arrive under `de`.
 		await expect(
 			lastCreateBody.groupChatRulesTranslations?.de || []
 		).toContain(TYPED_RULE);
+		await expect(
+			within(dialog).getByLabelText('Einladungs-Link')
+		).toHaveValue(
+			`${window.location.origin}/login?aid=101#gc=4711.Ab3_x-Yz`
+		);
+		await expect(within(dialog).getByText('Sucht')).toBeVisible();
 	}
+};
+
+export const CalendarSchedule: Story = {
+	args: {
+		calendar: true,
+		prefill: {
+			modality: 'VIDEO',
+			startDate: '2099-12-03',
+			startTime: '11:15',
+			duration: 45,
+			repeatCount: 1
+		}
+	},
+	globals: desktop1440Globals,
+	play: async ({ canvasElement }) => {
+		const dialog = await page(canvasElement).findByRole('dialog');
+		const video = within(dialog).getByRole('button', { name: /^Video/ });
+		await waitFor(() => expect(video).toBeVisible());
+		const bounds = dialog.getBoundingClientRect();
+		const create = within(dialog).getByRole('button', {
+			name: /Erstellen/i
+		});
+		await expect(create.getBoundingClientRect().bottom).toBeLessThanOrEqual(
+			bounds.bottom + 1
+		);
+		await userEvent.click(video);
+		const menu = await page(canvasElement).findByRole('listbox');
+		await expect(
+			within(menu).getByRole('option', { name: 'Text' })
+		).toBeVisible();
+		await userEvent.click(
+			within(menu).getByRole('option', { name: 'Video' })
+		);
+	}
+};
+/**
+ * Dev, 2026-12-03: the calendar's circle is the create form itself, both
+ * cards at once — no two-step copy. One topic is preselected, and the
+ * repetition menu opens inside the dialog, so an interval can be picked.
+ */
+export const CalendarContent: Story = {
+	args: {
+		calendar: true,
+		topics: ['Schulden'],
+		prefill: {
+			topic: '',
+			startDate: '2099-12-03',
+			startTime: '11:15',
+			duration: 45,
+			repeatCount: 1
+		}
+	},
+	globals: desktop1440Globals,
+	play: async ({ canvasElement }) => {
+		const root = page(canvasElement);
+		const dialog = await root.findByRole('dialog');
+		// The dialog fades in: wait for it, as the other calendar stories do.
+		await waitFor(() =>
+			expect(
+				within(dialog).getByRole('button', { name: /Schulden/ })
+			).toBeVisible()
+		);
+		await expect(
+			within(dialog).queryByRole('button', { name: /weiter|next/i })
+		).toBeNull();
+		// The second card — welcome text, rules, languages — is there at once.
+		await expect(
+			dialog.querySelector('.circleSettings__authorColumn')
+		).toBeVisible();
+		await expect(
+			dialog.querySelector('[data-tour-target="groupchat-circle-create"]')
+		).not.toBeNull();
+		const repeat = dialog.querySelector('.repeatCountField') as HTMLElement;
+		await userEvent.click(
+			within(repeat).getAllByRole('button')[0] as HTMLElement
+		);
+		const menu = await root.findByRole('listbox');
+		await expect(dialog.contains(menu)).toBe(true);
+		await userEvent.click(
+			within(menu).getByRole('option', { name: /wöchentlich|weekly/i })
+		);
+		await expect(repeat).toHaveTextContent(/wöchentlich|weekly/i);
+	}
+};
+export const CalendarSchedulePhone: Story = {
+	...CalendarSchedule,
+	args: { ...CalendarSchedule.args, layout: 'mobile' },
+	globals: phone390Globals
+};
+export const CalendarContentPhone: Story = {
+	...CalendarContent,
+	args: { ...CalendarContent.args, layout: 'mobile' },
+	globals: phone390Globals
+};
+export const CalendarContentDark: Story = {
+	...CalendarContent,
+	globals: { ...desktop1440Globals, scheme: 'dark' }
+};
+
+export const Incomplete: Story = { args: { prefill: { topic: '' } } };
+export const IncompletePhone: Story = {
+	args: { layout: 'mobile', prefill: { topic: '' } }
+};
+export const MissingTopic: Story = {
+	globals: phone390Globals,
+	args: { layout: 'mobile', prefill: { topic: '' } },
+	play: async ({ canvasElement }) => {
+		const root = page(canvasElement);
+		const submit = await root.findByRole('button', { name: /Fehlt noch/ });
+		await expect(submit.getBoundingClientRect().bottom).toBeLessThanOrEqual(
+			canvasElement.ownerDocument.documentElement.clientHeight
+		);
+		await userEvent.click(submit);
+		const topic = root.getByRole('button', { name: 'Thema / Fachbereich' });
+		await expect(topic).toHaveFocus();
+		await userEvent.click(topic);
+		await userEvent.click(
+			await root.findByRole('option', { name: 'Schulden' })
+		);
+		await expect(submit).toHaveAccessibleName('Erstellen');
+	}
+};
+
+export const MultipleAgenciesPhone: Story = {
+	args: { layout: 'mobile', multipleAgencies: true, prefill: { topic: '' } }
 };

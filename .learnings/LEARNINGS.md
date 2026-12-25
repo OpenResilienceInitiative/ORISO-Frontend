@@ -11,12 +11,75 @@ Format:
 - Lesson: <what to do differently next time>
 ```
 
+## 2026-12-23 — Recheck session ownership after each asynchronous login step
+
+- A tab may change accounts during Matrix setup or a profile read. Confirm ownership again before writing or redirecting, and clear the loading screen only for the attempt that opened it. Test guest expiry with browsers that restore session cookies.
+
+## 2026-12-22 — Focus a menu once it is visible
+
+- A menu in a portal can mount hidden while its position is measured. Wait for visibility, then focus its first action. In a story let the menu move focus itself before sending Enter.
+
+## 2026-12-22 — Keep the call room mounted during consent
+
+- The call entry knows which screen owns its consent prompt. Pass that context to the callback because a passive effect can still see the previous screen when the room first mounts.
+- Test the first render and a failed save followed by retry. Check the original room survives and the call only continues after the save succeeds.
+
+## 2026-12-18 — Confirm only the submitted message
+
+- Check the login at dispatch and on retry. Capture the account revision per attempt so a brief switch in another tab cancels the pending send while allowing a new click.
+- Once Matrix accepts the event, keep its receipt. Confirming a cached event must leave text composed later intact. Exercise both the SDK handoff and the separate backend confirmation with delayed promises.
+- When a page supersedes an access check, keep the access decision on the event path. The ordinary room batch enriches rows and cannot remove a denied room.
+
+## 2026-12-18 — Reopening an archived conversation
+
+- Context: An upload and its return to the list can outlive the current chat.
+- Lesson: Bind pending sends to the account that opened the composer. Bind draft cleanup and navigation to that visit and cancel its timer on exit. Test both a silent login change and a switch away and back before the response.
+
+## 2026-12-18 — Keep ownership through a live refresh
+
+- Context: Conversation lists, delayed notifications and inactive groups
+- Lesson: Capture the account when the list loads and check it before sending delayed room IDs. Commit rows and offsets together. When merging into existing rows, resume interrupted access checks for retained rooms outside the incoming page.
+
+## 2026-12-18 — Recheck room reads when the list arrives
+
+- Context: Conversation lists and Matrix message events
+- Lesson: Test a room lookup that starts after the list request and finishes after its replacement. Retire old reads when replacing the rows. Apply message timestamps in the reducer so a listener cannot write back an old row.
+
+## 2026-12-17 — Check HTTP status during API rollouts
+
+- Context: Enquiry badge rollout and `fetchData`
+- Lesson: Require an actual HTTP 404 or 405 before falling back. Match the status with `UNSUPPORTED_ROUTE_RESPONSE`, since a network error may have the same message and `CATCH_ALL_WITH_RESPONSE` would intercept normal 401 handling.
+
+## 2026-10-08 — #1213 approved legal hierarchy reconciliation
+
+- Context: #1213 legal hierarchy and profile modal integration.
+- Lesson: Preserve the shared dialog hierarchy: own Beratungsstelle text first, then Träger text, otherwise the existing missing-text notice and configured address when available. Keep profile modal agency/topic snapshots isolated and reuse the existing raw-label legal-link provider without agency URL parameters.
+
+## 2026-09-01 — do not un-ignore agent-task folders unless asked
+
+- Context: #1213 (`docs/agent-tasks/` already ignored via `docs/agent-tasks/*`)
+- Lesson: Leave new task folders gitignored. Do not add a `.gitignore` negation for the current task unless the user explicitly wants those docs in the PR.
+
+## 2026-09-05 — Storybook FAIL-on-import is a disconnect, not a broken story
+
+- Context: PR #1297 Storybook CI (`scripts/run-storybook-tests.mjs`)
+- Lesson: When Chromium dies mid-collect, Vitest marks the file that was importing `.storybook/vitest.setup.ts` as FAIL (`Failed to fetch dynamically imported module`) even though every `play()` that ran passed. Treat that as infrastructure and retry. Do not latch `FAIL` / `Test Files n failed` as an assertion. The `url.pathToFileURL` Vite lines are noise on every run.
+
+## 2026-09-04 — do not run Frontend `test:unit` and `build` together
+
+- Context: #1194 enquiry phase (`docs/agent-tasks/2026-09-04_1194-enquiry-phase/`)
+- Lesson: `test:unit` (6GB) plus `build` (8GB) in parallel can stall the last Vitest worker (TipTap `emojiInsert.test.tsx` GC thrash). Isolated, that file is 47ms. Run the two gates sequentially. Use `./node_modules/.bin/vitest`, not `npx vitest` (npx may fetch Vitest 5).
+
 ## 2026-08-31 — positional t() second args hide leftover English
 
 - Context: `docs/agent-tasks/2026-08-30_issue-1154-i18n-consistency/` (#1154 audit)
 - Lesson: After dropping `t(key, 'literal')`, still search for `t(key, variable)` whose variable holds DE/EN (preset labels, `phase.charAt(0)…`). A SLICE_FILES scan that only matches quoted literals will call the platform clean while those fallbacks still snap the UI.
 
 ## 2026-08-30 — Storybook retry must drain pipes before `close`
+
+## 2026-12-22 — Check a missing live-chat name choice at each boundary
+
+- Exercise an invite where the landing tenant allows typing and the invite tenant has no setting. Check the original generated name still works. Keep test fixtures explicit about which tenant enabled a feature.
 
 ## 2026-08-02 — PR screenshots need a non-ignored docs path
 
@@ -36,7 +99,7 @@ Format:
 ## 2026-07-14 — orchestration docs must match git-workflow base
 
 - Context: `docs/cursor-orchestrator/2026-07-14_pr-385-review-cursor-docs/` (PR #385 review)
-- Lesson: Keep `goal-loop`, `pr-prep`, `AGENTS.md`, and `git-workflow.mdc` on the same base (`pre-dev`). If orchestration writes under `docs/cursor-orchestrator/`, add a `.gitignore` negation or the trail cannot be committed.
+- Lesson: Keep `goal-loop`, `pr-prep`, `AGENTS.md`, and `git-workflow.mdc` on the same base (`dev`). (Corrected 2026-10-28: `pre-dev` is the Pre-Dev _server's_ branch, never a PR base; `.github/workflows/pr-base-check.yml` enforces it.) If orchestration writes under `docs/cursor-orchestrator/`, add a `.gitignore` negation or the trail cannot be committed.
 
 ## 2026-07-14 — Storybook Vite + MUI `styled_default`
 

@@ -1,0 +1,7 @@
+{
+	"src/components/call/GroupCallWidget.scss": 5,
+	"src/components/message/message.styles.scss": 1,
+	"src/components/sessionHeader/consultantSearchLoader.styles.scss": 3,
+	"src/components/voicePlayer/voicePlayer.styles.scss": 1,
+	"src/practice/practiceCallStage.styles.scss": 1
+}

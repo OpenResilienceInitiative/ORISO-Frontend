@@ -1,6 +1,7 @@
-// @vitest-environment jsdom
+// @vitest-environment oriso-jsdom
 import * as React from 'react';
 import {
+	act,
 	cleanup,
 	fireEvent,
 	render,
@@ -29,10 +30,18 @@ import {
 import { isTabGroup, solveCondition } from '../../utils/tabsHelper';
 import { ProfileCardList } from './ProfileCardList';
 import { profileRoutesHelp } from './profileHelp.routes';
-import { PracticeCards } from '../../practice/PracticeCards';
-import { practiceTours } from '../../practice/practiceTours';
+import { apiGetAgenciesByIds } from '../../api/apiGetAgenciesByIds';
+import { resetCounsellorAgencyFormatsForTests } from '../../hooks/useCounsellorAgencyFormats';
+import { versionedTourProgressRepository } from '../productTour/versionedTourProgressRepository';
+import {
+	consultantMailCounsellingTour,
+	consultantWalkthroughTour
+} from '../productTour/tourDefinitions';
 
 vi.mock('lottie-react', () => ({ default: () => null }));
+vi.mock('../../api/apiGetAgenciesByIds', () => ({
+	apiGetAgenciesByIds: vi.fn()
+}));
 vi.mock('react-i18next', async () => {
 	const { makeTranslate } = await import(
 		'../../practice/practiceTestTranslate'
@@ -47,6 +56,9 @@ interface HelpScenario {
 	platformTours?: boolean;
 	authorities?: string[];
 	supervision?: boolean;
+	oneOnOne?: boolean;
+	circleEnabled?: boolean;
+	agencies?: Array<{ id: number; name: string }>;
 }
 let savedPreference = false;
 
@@ -56,7 +68,10 @@ const renderHelp = ({
 	practiceArea = true,
 	platformTours = true,
 	authorities = [AUTHORITIES.CONSULTANT_DEFAULT],
-	supervision = true
+	supervision = true,
+	oneOnOne = true,
+	circleEnabled = false,
+	agencies = []
 }: HelpScenario = {}) => {
 	const store = createStore();
 	const settings = {
@@ -67,7 +82,9 @@ const renderHelp = ({
 	const Stage = () => {
 		const [ownSwitch, setOwnSwitch] = React.useState(false);
 		const userData = {
+			userId: 'help-user',
 			grantedAuthorities: authorities,
+			agencies,
 			isWalkThroughEnabled: ownSwitch
 		};
 		const elements = profileRoutesHelp(settings as never)
@@ -101,7 +118,11 @@ const renderHelp = ({
 										tenant: {
 											settings: {
 												featureSupervisionEnabled:
-													supervision
+													supervision,
+												featureSupervisionOneOnOneChatsEnabled:
+													oneOnOne,
+												featureSelfHelpGroupsEnabled:
+													circleEnabled
 											}
 										}
 									} as never
@@ -126,6 +147,8 @@ const renderHelp = ({
 
 beforeEach(() => {
 	savedPreference = false;
+	resetCounsellorAgencyFormatsForTests();
+	vi.mocked(apiGetAgenciesByIds).mockResolvedValue([]);
 	vi.stubGlobal(
 		'fetch',
 		vi.fn(async (input: Request) => {
@@ -142,56 +165,46 @@ beforeEach(() => {
 
 afterEach(() => {
 	cleanup();
+	resetCounsellorAgencyFormatsForTests();
+	vi.restoreAllMocks();
 	vi.unstubAllGlobals();
 });
 
 describe('Help learning card', () => {
 	it('presents the learning actions before Video-Call in the Help reading order', async () => {
 		renderHelp({ allHelp: true });
-		await screen.findAllByRole('button', { name: 'Übung starten' });
+		await screen.findByRole('heading', { name: 'Einführung' });
 		const cards = screen.getAllByTestId('profile-card');
 		expect(cards).toHaveLength(2);
 		expect(
 			within(cards[0]).getByRole('heading', { name: 'Meine Rundgänge' })
 		).toBeTruthy();
 		expect(
-			within(cards[0]).getByRole('button', { name: 'Starten' })
-		).toBeTruthy();
+			within(cards[0]).getAllByRole('button', { name: 'Starten' })
+		).not.toHaveLength(0);
 		expect(
 			within(cards[1]).getByRole('heading', { name: 'Video-Call' })
 		).toBeTruthy();
 	});
 
-	it('keeps standalone fictional-data summaries and short Help summaries separate', async () => {
-		render(
-			<PracticeCards
-				tours={practiceTours}
-				isPhone={false}
-				loadProgress={async () => []}
-				onStartTour={() => {}}
-			/>
-		);
-		await screen.findAllByRole('button', { name: 'Übung starten' });
-		expect(
-			screen.getAllByText(/Alle Personen und Inhalte sind erfunden\./)
-		).toHaveLength(2);
-		cleanup();
+	it('has no separate practice cards any more: the Einführung absorbed the last one (FE#2545)', async () => {
 		renderHelp();
-		await screen.findAllByRole('button', { name: 'Übung starten' });
+		await screen.findByRole('heading', { name: 'Einführung' });
 		expect(
-			screen.getByText(
-				'Eine Anfrage annehmen und eine erste Antwort schreiben.'
-			)
-		).toBeTruthy();
-		expect(
-			screen.queryByText(/Alle Personen und Inhalte sind erfunden\./)
+			screen.queryByRole('heading', { name: 'Übungsbereich' })
 		).toBeNull();
-		expect(screen.getByText(/an einem erfundenen Fall/)).toBeTruthy();
+		expect(screen.queryByRole('heading', { name: /^Übung:/ })).toBeNull();
+		expect(
+			screen.queryByRole('button', { name: 'Übung starten' })
+		).toBeNull();
+		expect(
+			screen.queryByRole('list', { name: 'practice.cards.title' })
+		).toBeNull();
 	});
 
 	it('keeps manual learning actions with the auto-start control in one card', async () => {
 		renderHelp();
-		await screen.findAllByRole('button', { name: 'Übung starten' });
+		await screen.findByRole('heading', { name: 'Einführung' });
 		const card = screen
 			.getByRole('heading', { name: 'Meine Rundgänge' })
 			.closest('section')!;
@@ -201,46 +214,164 @@ describe('Help learning card', () => {
 				name: 'Einführung automatisch starten'
 			})
 		).toBeTruthy();
+		// FE#2545: no "Übung:" card any more; the practice runs from the
+		// tour cards (Einführung, Fälle übergeben, …).
 		expect(
-			content.getAllByRole('button', { name: 'Übung starten' })
-		).toHaveLength(2);
+			content.queryByRole('button', { name: 'Übung starten' })
+		).toBeNull();
 		expect(
-			content.getAllByRole('button', { name: 'Starten' })
-		).toHaveLength(1);
+			content.getByRole('heading', { name: 'Fälle übergeben' })
+		).toBeTruthy();
+		// The introduction plus every topic tour of the role, one row each;
+		// the topic packages add more rows, so only the floor is fixed here.
 		expect(
-			content.queryByRole('heading', { name: 'Mail-Beratung' })
+			content.getAllByRole('button', { name: 'Starten' }).length
+		).toBeGreaterThanOrEqual(2);
+		expect(
+			content.getByRole('heading', { name: 'Mail-Beratung' })
+		).toBeTruthy();
+		expect(
+			content.getByRole('switch', { name: 'Rundgang-Knopf anzeigen' })
+		).toBeTruthy();
+	});
+
+	it('gives advice seekers the launcher switch without counsellor-only parts', async () => {
+		renderHelp({ authorities: [AUTHORITIES.ASKER_DEFAULT] });
+		const card = (
+			await screen.findByRole('heading', { name: 'Meine Rundgänge' })
+		).closest('section')!;
+		const content = within(card);
+		expect(
+			content.getByRole('switch', { name: 'Rundgang-Knopf anzeigen' })
+		).toBeTruthy();
+		expect(
+			content.queryByRole('switch', {
+				name: 'Einführung automatisch starten'
+			})
+		).toBeNull();
+		expect(
+			content.queryByRole('heading', { name: 'Einführung' })
+		).toBeNull();
+		expect(
+			content.queryByRole('button', { name: 'Übung starten' })
+		).toBeNull();
+	});
+
+	it('hides the "?" launcher for this user when the switch is turned off', async () => {
+		renderHelp();
+		const toggle = await screen.findByRole('switch', {
+			name: 'Rundgang-Knopf anzeigen'
+		});
+		expect(
+			toggle.getAttribute('aria-checked') ??
+				(toggle as HTMLInputElement).checked.toString()
+		).toBe('true');
+		fireEvent.click(toggle);
+		await waitFor(() =>
+			expect(
+				window.localStorage.getItem(
+					'oriso.tourLauncher.hidden.help-user'
+				)
+			).toBe('true')
+		);
+		fireEvent.click(toggle);
+		await waitFor(() =>
+			expect(
+				window.localStorage.getItem(
+					'oriso.tourLauncher.hidden.help-user'
+				)
+			).toBeNull()
+		);
+	});
+
+	it('says next to the switch when the "?" hides itself', async () => {
+		renderHelp({ authorities: [AUTHORITIES.ASKER_DEFAULT] });
+		const preference = (
+			await screen.findByRole('switch', {
+				name: 'Rundgang-Knopf anzeigen'
+			})
+		).closest<HTMLElement>('[data-testid="tour-launcher-switch"]')!;
+		expect(
+			within(preference).getByText(
+				'Der Knopf „?“ blendet sich von selbst aus, solange ein Gespräch offen ist, ein Rundgang läuft oder die Anrufleiste zu sehen ist.'
+			)
+		).toBeTruthy();
+	});
+
+	it('marks completed tours with a check mark and the date, and offers "Nochmal starten"', async () => {
+		vi.stubGlobal(
+			'fetch',
+			vi.fn(async (input: Request) =>
+				String(input.url).includes('/tutorials/progress')
+					? new Response(
+							JSON.stringify([
+								{
+									tourId: consultantWalkthroughTour.id,
+									tourVersion:
+										consultantWalkthroughTour.version,
+									surface: 'frontend',
+									status: 'completed',
+									completedAt: '2026-07-07T10:00:00Z'
+								},
+								{
+									tourId: consultantMailCounsellingTour.id,
+									tourVersion:
+										consultantMailCounsellingTour.version,
+									surface: 'frontend',
+									status: 'completed'
+								}
+							]),
+							{
+								status: 200,
+								headers: { 'content-type': 'application/json' }
+							}
+						)
+					: new Response('[]', { status: 200 })
+			)
+		);
+		renderHelp({ practiceArea: false });
+		const dated = await screen.findByText('Abgeschlossen am 7. Juli 2026');
+		const datedCard = dated.closest('li')!;
+		expect(
+			within(datedCard).getByTestId('tour-completed-icon')
+		).toBeTruthy();
+		expect(
+			within(datedCard).getByRole('button', { name: 'Nochmal starten' })
+		).toBeTruthy();
+		const undatedCard = screen
+			.getByRole('heading', { name: 'Mail-Beratung' })
+			.closest('li')!;
+		expect(within(undatedCard).getByText('Abgeschlossen')).toBeTruthy();
+		expect(
+			within(undatedCard).getByTestId('tour-completed-icon')
+		).toBeTruthy();
+		expect(
+			screen.queryByRole('button', { name: 'Neu starten' })
 		).toBeNull();
 	});
 
 	it('offers only the introduction when the practice release flag is off', async () => {
 		renderHelp({ practiceArea: false });
-		await screen.findByRole('button', { name: 'Starten' });
+		await screen.findAllByRole('button', { name: 'Starten' });
 		expect(
 			screen.getByRole('heading', { name: 'Einführung' })
 		).toBeTruthy();
 		expect(
-			screen.queryByRole('heading', { name: 'Mail-Beratung' })
-		).toBeNull();
-		expect(
 			screen.queryByRole('heading', { name: 'Übungsbereich' })
+		).toBeNull();
+		// Supervision exists only as practice (FE#2545).
+		expect(
+			screen.queryByRole('heading', { name: 'Supervision' })
 		).toBeNull();
 	});
 
 	it('starts the introduction and each exercise by hand with auto-start off', async () => {
 		const { store } = renderHelp();
-		await screen.findAllByRole('button', { name: 'Übung starten' });
+		await screen.findByRole('heading', { name: 'Einführung' });
 		for (const [heading, action, id] of [
 			['Einführung', 'Starten', 'consultant-walkthrough'],
-			[
-				'Übung: Anfrage annehmen',
-				'Übung starten',
-				'consultant-practice-accept'
-			],
-			[
-				'Übung: Supervision hinzufügen',
-				'Übung starten',
-				'consultant-practice-supervision'
-			]
+			['Fälle übergeben', 'Starten', 'consultant-case-handover'],
+			['Supervision', 'Starten', 'consultant-practice-supervision']
 		]) {
 			const tile = screen
 				.getByRole('heading', { name: heading })
@@ -253,9 +384,60 @@ describe('Help learning card', () => {
 		}
 	});
 
+	it('hides the circle tour until the fetched agency format permits it', async () => {
+		let finish: (value: any[]) => void = () => {};
+		vi.mocked(apiGetAgenciesByIds).mockImplementation(
+			() => new Promise((resolve) => (finish = resolve))
+		);
+		renderHelp({
+			circleEnabled: true,
+			agencies: [{ id: 1, name: 'Practice agency' }]
+		});
+		await waitFor(() =>
+			expect(apiGetAgenciesByIds).toHaveBeenCalledWith([1])
+		);
+		expect(
+			screen.queryByRole('heading', { name: 'Gesprächskreis anlegen' })
+		).toBeNull();
+
+		await act(async () =>
+			finish([
+				{ id: 1, settings: { featureSelfHelpGroupsEnabled: false } }
+			])
+		);
+		expect(
+			screen.queryByRole('heading', { name: 'Gesprächskreis anlegen' })
+		).toBeNull();
+	});
+
+	it('does not resume an interrupted retired Supervision tour', async () => {
+		vi.spyOn(
+			versionedTourProgressRepository,
+			'getProgress'
+		).mockResolvedValue([
+			{
+				tourId: 'consultant-practice-supervision',
+				tourVersion: 2,
+				surface: 'frontend',
+				status: 'in_progress',
+				currentStepId: 'supervisor-swap'
+			}
+		]);
+		renderHelp();
+		const card = (
+			await screen.findByRole('heading', { name: 'Fälle übergeben' })
+		).closest('li')!;
+		await waitFor(() =>
+			expect(
+				within(card).getByRole('button', { name: 'Starten' })
+			).toBeTruthy()
+		);
+		expect(within(card).getByText('Nicht gestartet')).toBeTruthy();
+	});
+
 	it('saves the subordinate auto-start preference while manual options stay available', async () => {
 		renderHelp();
-		await screen.findAllByRole('button', { name: 'Übung starten' });
+		await screen.findByRole('heading', { name: 'Einführung' });
 		const toggle = screen.getByRole('switch', {
 			name: 'Einführung automatisch starten'
 		}) as HTMLInputElement;
@@ -264,48 +446,64 @@ describe('Help learning card', () => {
 		expect(screen.getByText(/^An: Der Einführungsrundgang/)).toBeTruthy();
 		expect(
 			screen
-				.getAllByRole('button', { name: 'Übung starten' })
+				.getAllByRole('button', { name: 'Starten' })
 				.every((button) => !(button as HTMLButtonElement).disabled)
 		).toBe(true);
 	});
 
-	it('hides supervision when the tenant switched it off', async () => {
-		renderHelp({ supervision: false });
-		await screen.findByRole('button', { name: 'Übung starten' });
-		expect(
-			screen.queryByRole('heading', {
-				name: 'Übung: Supervision hinzufügen'
-			})
-		).toBeNull();
-	});
+	it.each([{ supervision: false }, { oneOnOne: false }])(
+		'hides one-to-one Supervision but keeps case handover for tenant settings: %j',
+		async (scenario) => {
+			renderHelp(scenario);
+			await screen.findByRole('heading', { name: 'Einführung' });
+			expect(
+				screen.queryByRole('heading', { name: 'Supervision' })
+			).toBeNull();
+			expect(
+				screen.getByRole('heading', { name: 'Fälle übergeben' })
+			).toBeTruthy();
+		}
+	);
 
-	it.each([
-		{ width: 1199, acceptDisabled: false, supervisionDisabled: true },
-		{ width: 1200, acceptDisabled: false, supervisionDisabled: false },
-		{ width: 390, acceptDisabled: true, supervisionDisabled: true }
-	])(
+	it.each([{ width: 1199 }, { width: 1200 }, { width: 390 }])(
 		'preserves the practice viewport gates at $width px',
-		async ({ width, acceptDisabled, supervisionDisabled }) => {
+		async ({ width }) => {
 			renderHelp({ width });
-			await screen.findAllByRole('button', { name: 'Übung starten' });
+			await screen.findByRole('heading', { name: 'Einführung' });
 			const disabled = (name: string) =>
 				(
 					within(
 						screen.getByRole('heading', { name }).closest('li')!
 					).getByRole('button') as HTMLButtonElement
 				).disabled;
-			expect(disabled('Übung: Anfrage annehmen')).toBe(acceptDisabled);
-			expect(disabled('Übung: Supervision hinzufügen')).toBe(
-				supervisionDisabled
-			);
+			// FE#2545: the Einführung always starts: where its practice
+			// cannot run, its watch-only rendering does. No hint on it.
+			expect(disabled('Einführung')).toBe(false);
+			expect(
+				screen
+					.getByRole('heading', { name: 'Einführung' })
+					.closest('li')!
+					.querySelector('.tourOverview__hint')
+			).toBeNull();
+			// FE#2545: on a narrow viewport the ordinary explanation rendering
+			// remains available; only the interactive practice needs the wide UI.
+			const handover = screen
+				.getByRole('heading', { name: 'Fälle übergeben' })
+				.closest('li')!;
+			expect(disabled('Fälle übergeben')).toBe(false);
+			expect(handover.querySelector('.tourOverview__hint')).toBeNull();
+			expect(disabled('Supervision')).toBe(width < 1200);
+			expect(
+				screen.queryByRole('heading', { name: /^Übung:/ })
+			).toBeNull();
 		}
 	);
 
 	it.each([
 		{ platformTours: false },
-		{ authorities: [AUTHORITIES.ASKER_DEFAULT] }
+		{ authorities: ['AUTHORIZATION_UNKNOWN'] }
 	])(
-		'hides the whole learning card without platform or counsellor access: %j',
+		'hides the whole learning card without platform access or a tour audience: %j',
 		(scenario) => {
 			renderHelp(scenario);
 			expect(

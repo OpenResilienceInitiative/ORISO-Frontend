@@ -47,6 +47,8 @@ interface HistoryFixtureOptions {
 	failFirstHistory?: boolean;
 	coldStart?: boolean;
 	firstHistoryGate?: Promise<void>;
+	/** One membership change inside a full window of 20 messages. */
+	memberInFullWindow?: boolean;
 }
 
 const prepareHistory = async (
@@ -56,7 +58,8 @@ const prepareHistory = async (
 		historicalThread = false,
 		failFirstHistory = false,
 		coldStart = false,
-		firstHistoryGate
+		firstHistoryGate,
+		memberInFullWindow = false
 	}: HistoryFixtureOptions = {}
 ) => {
 	let deliverLiveReply = false;
@@ -189,16 +192,45 @@ const prepareHistory = async (
 														}
 													})
 												)
-											: Array.from(
-													{
-														length:
-															141 - firstMessage
-													},
-													(_, i) =>
-														message(
-															i + firstMessage
-														)
-												),
+											: [
+													...Array.from(
+														{
+															length:
+																141 -
+																firstMessage
+														},
+														(_, i) =>
+															message(
+																i + firstMessage
+															)
+													),
+													...(memberInFullWindow
+														? [
+																{
+																	type: 'm.room.member',
+																	state_key:
+																		'@history-colleague:example.org',
+																	sender: '@history-colleague:example.org',
+																	room_id:
+																		roomId,
+																	origin_server_ts:
+																		Date.UTC(
+																			2026,
+																			9,
+																			14,
+																			12,
+																			5
+																		),
+																	content: {
+																		membership:
+																			'join'
+																	},
+																	event_id:
+																		'$member-joined'
+																}
+															]
+														: [])
+												],
 									prev_batch: `before-${firstMessage}`,
 									limited: true
 								},
@@ -281,8 +313,24 @@ const prepareHistory = async (
 	});
 	await page.route('**/service/**', async (route) => {
 		const path = new URL(route.request().url()).pathname;
-		if (path.endsWith('/supervisors') || path.endsWith('/consultants'))
+		if (
+			path.endsWith('/supervisors') ||
+			path.endsWith('/consultants') ||
+			/\/sessions\/\d+\/appointments$/.test(path) ||
+			// #2252: the header looks for an expired invitation of this chat.
+			(path === '/service/users/directlinks' &&
+				route.request().method() === 'GET')
+		)
 			return route.fulfill({ json: [] });
+		// UserService#1880: the header asks for the appointment summary;
+		// 404 (no summary yet) hides the line.
+		if (/\/sessions\/\d+\/appointments\/summary$/.test(path))
+			return route.fulfill({ status: 404, json: {} });
+		// FE#2676: the header reads the owner's open handover offer.
+		if (/\/sessions\/\d+\/case-handover$/.test(path))
+			return route.fulfill({
+				json: { sessionId: 1718, status: 'NONE', openOffer: null }
+			});
 		if (path.includes('/sessions/room'))
 			return route.fulfill({ json: { sessions: [] } });
 		if (path.includes('/tenant/public'))
@@ -373,6 +421,32 @@ test('top-scroll reveals the complete earlier chat without duplicates or moving 
 	expect(historyPages).toEqual(['before-121', 'before-72', 'before-23']);
 	const unreadDivider = page.locator('.messageItem__divider--lastRead');
 	await expect(unreadDivider).toHaveCount(0);
+	expect(unexpected).toEqual([]);
+	expect(errors).toEqual([]);
+});
+
+test('a membership change in a full window of messages fetches nothing on open', async ({
+	page
+}) => {
+	// Review of #2776: one join, rename or power-level change must not make
+	// a window of 20 messages ask for older history before the reader scrolls.
+	const { unexpected, errors, historyPages } = await prepareHistory(page, {
+		memberInFullWindow: true
+	});
+	await page.goto('/playwright/history-pagination-1718/index.html');
+	const scroll = page.locator('#session-scroll-container');
+	await expect(scroll).toBeVisible({ timeout: 20000 });
+	await expect(page.locator('[data-message-id^="$history-"]')).toHaveCount(
+		20
+	);
+	await expect
+		.poll(() => scroll.evaluate((element) => element.scrollTop))
+		.toBeGreaterThan(100);
+	await page.waitForTimeout(1000);
+	await expect(page.locator('[data-message-id^="$history-"]')).toHaveCount(
+		20
+	);
+	expect(historyPages).toEqual([]);
 	expect(unexpected).toEqual([]);
 	expect(errors).toEqual([]);
 });
@@ -493,10 +567,19 @@ test('cold chat mount waits for initial Matrix sync before deciding history is e
 	expect(errors).toEqual([]);
 });
 
-for (const navigateToNewest of [false, true]) {
-	test(`delayed older history preserves ${navigateToNewest ? 'the reader’s new position at the newest message' : 'a stationary reading anchor'}`, async ({
-		page
-	}) => {
+for (const { navigateToNewest, composerResize, title } of [
+	{ navigateToNewest: false, title: 'a stationary reading anchor' },
+	{
+		navigateToNewest: true,
+		title: 'the reader’s new position at the newest message'
+	},
+	{
+		navigateToNewest: true,
+		composerResize: true,
+		title: 'the reader’s new position after the composer resized'
+	}
+]) {
+	test(`delayed older history preserves ${title}`, async ({ page }) => {
 		let releaseHistory!: () => void;
 		const firstHistoryGate = new Promise<void>((resolve) => {
 			releaseHistory = resolve;
@@ -525,6 +608,22 @@ for (const navigateToNewest of [false, true]) {
 			await expect
 				.poll(() => scroll.evaluate((element) => element.scrollTop))
 				.toBe(0);
+			// The composer republishes its measured height (first measure, an
+			// info bar, auto-grow) while the page is in flight. The bottom
+			// reservation shrinks, so the timeline height changes before the
+			// reader moves — the race CI hit when the first measure was late.
+			if (composerResize)
+				await scroll.evaluate((element) => {
+					const before = element.scrollHeight;
+					element.style.setProperty(
+						'--composer-dock-height',
+						'120px'
+					);
+					if (element.scrollHeight === before)
+						throw new Error(
+							'composer resize did not change height'
+						);
+				});
 			if (navigateToNewest) {
 				await page.mouse.wheel(0, 100000);
 				await expect
@@ -538,6 +637,7 @@ for (const navigateToNewest of [false, true]) {
 					)
 					.toBeLessThanOrEqual(1);
 			}
+
 			const chosenMessage = page.locator(
 				`[data-message-id="$history-${navigateToNewest ? 140 : 121}"]`
 			);

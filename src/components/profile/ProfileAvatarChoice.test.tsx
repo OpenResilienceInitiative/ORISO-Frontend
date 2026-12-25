@@ -1,7 +1,8 @@
-// @vitest-environment jsdom
+// @vitest-environment oriso-jsdom
 
 import * as React from 'react';
 import {
+	act,
 	cleanup,
 	fireEvent,
 	render,
@@ -13,6 +14,7 @@ import de from '../../resources/i18n/de/common.json';
 import { NotificationsContext, UserDataContext } from '../../globalState';
 import { apiPatchUserData } from '../../api/apiPatchUserData';
 import { ProfileAvatarChoice } from './ProfileAvatarChoice';
+import { setActiveAvatarSets } from '../../utils/avatarSets';
 
 // The real German catalogue, so the test reads what the user reads.
 const lookup = (key: string): string =>
@@ -39,9 +41,16 @@ vi.mock('../../globalState', () => {
 		NOTIFICATION_TYPE_ERROR: 'error',
 		AUTHORITIES: { CONSULTANT_DEFAULT: 'AUTHORIZATION_CONSULTANT_DEFAULT' },
 		hasUserAuthority: (authority: string, userData: any) =>
-			!!userData?.grantedAuthorities?.includes(authority)
+			!!userData?.grantedAuthorities?.includes(authority),
+		useTenant: () => react.useContext(TestTenantContext)
 	};
 });
+
+// Stands in for TenantContext: a new value re-renders its subscribers.
+const TestTenantContext = vi.hoisted(() =>
+	// eslint-disable-next-line @typescript-eslint/no-var-requires
+	require('react').createContext(null)
+);
 
 vi.mock('../../api', () => ({ apiPutEmail: vi.fn() }));
 vi.mock('../../api/apiPatchUserData', () => ({
@@ -85,6 +94,7 @@ const tile = (name: string) => screen.getByRole('radio', { name });
 afterEach(() => {
 	cleanup();
 	vi.clearAllMocks();
+	setActiveAvatarSets(undefined);
 });
 
 describe('ProfileAvatarChoice (#878 phase 4, US#1240)', () => {
@@ -101,6 +111,7 @@ describe('ProfileAvatarChoice (#878 phase 4, US#1240)', () => {
 				.classList.contains('avatarPicker--grid')
 		).toBe(true);
 		expect(tile('Standard').getAttribute('aria-checked')).toBe('true');
+		expect(screen.queryByRole('radio', { name: 'Initialen' })).toBeNull();
 
 		fireEvent.click(tile('magpie'));
 
@@ -125,7 +136,7 @@ describe('ProfileAvatarChoice (#878 phase 4, US#1240)', () => {
 		);
 	});
 
-	it('lets a counsellor pick an Admin motif and go back to the default', async () => {
+	it('lets a counsellor pick an Admin motif and go back to initials', async () => {
 		renderChoice({
 			grantedAuthorities: COUNSELLOR,
 			avatarKind: 'ICON',
@@ -143,9 +154,10 @@ describe('ProfileAvatarChoice (#878 phase 4, US#1240)', () => {
 			})
 		);
 
-		fireEvent.click(tile('Standard'));
+		fireEvent.click(tile('Initialen'));
 		await waitFor(() =>
 			expect(apiPatchUserData).toHaveBeenLastCalledWith({
+				avatarKind: 'INITIALS',
 				avatarId: ''
 			})
 		);
@@ -166,29 +178,159 @@ describe('ProfileAvatarChoice (#878 phase 4, US#1240)', () => {
 	});
 });
 
-it('does not label explicit admin initials as Standard, but selects a pending clear', () => {
-	vi.mocked(apiPatchUserData).mockReturnValueOnce(new Promise(() => {}));
-	renderChoice({
-		userId: 'consultant',
-		userName: 'consultant',
-		grantedAuthorities: COUNSELLOR,
+it('lets a supervisor replace a motif with their initials', async () => {
+	const reloadUserData = vi.fn(() => Promise.resolve());
+	renderChoice(
+		{
+			userId: 'supervisor',
+			userName: 'supervisor',
+			displayName: 'ORISO Developer Supervision',
+			grantedAuthorities: COUNSELLOR,
+			isSupervisor: true,
+			avatarKind: 'ICON',
+			avatarId: 'owl'
+		},
+		{ reloadUserData }
+	);
+
+	const initials = tile('Initialen');
+	expect(initials.textContent).toBe('OD');
+	expect(initials.getAttribute('aria-checked')).toBe('false');
+	fireEvent.click(initials);
+
+	await waitFor(() => expect(reloadUserData).toHaveBeenCalled());
+	expect(apiPatchUserData).toHaveBeenCalledWith({
 		avatarKind: 'INITIALS',
-		avatarId: null
+		avatarId: ''
 	});
-	expect(
-		screen
-			.getByRole('radio', { name: 'Standard' })
-			.getAttribute('aria-checked')
-	).toBe('false');
-	expect(screen.getByRole('radio', { name: 'Standard' }).tabIndex).toBe(0);
-	expect(
-		screen.getAllByRole('radio').filter((radio) => radio.tabIndex === 0)
-	).toHaveLength(1);
-	const standard = screen.getByRole('radio', { name: 'Standard' });
-	standard.focus();
-	fireEvent.keyDown(standard, { key: 'ArrowRight' });
-	expect(document.activeElement).toBe(screen.getAllByRole('radio')[1]);
-	fireEvent.click(standard);
-	expect(standard.getAttribute('aria-checked')).toBe('true');
-	expect(apiPatchUserData).toHaveBeenLastCalledWith({ avatarId: '' });
+});
+
+it.each([
+	['never chose', { avatarKind: null, avatarId: null }],
+	['stored initials', { avatarKind: 'INITIALS', avatarId: null }]
+])(
+	'a counsellor who %s starts on their initials, with no derived animal tile (Frank, 2026-12-01)',
+	(_, stored) => {
+		renderChoice({
+			userId: 'bart',
+			userName: 'bart.simpson',
+			displayName: 'Bart Simpson',
+			grantedAuthorities: COUNSELLOR,
+			...stored
+		});
+
+		const initials = tile('Initialen');
+		expect(initials.textContent).toBe('BS');
+		expect(initials.getAttribute('aria-checked')).toBe('true');
+		expect(screen.queryByRole('radio', { name: 'Standard' })).toBeNull();
+		expect(screen.getAllByRole('radio')[0]).toBe(initials);
+		expect(
+			screen.getAllByRole('radio').filter((radio) => radio.tabIndex === 0)
+		).toEqual([initials]);
+	}
+);
+
+it('an advice seeker who never chose keeps the derived animal as Standard', () => {
+	renderChoice({ userId: 'asker', grantedAuthorities: [] });
+
+	expect(tile('Standard').getAttribute('aria-checked')).toBe('true');
+	expect(screen.queryByRole('radio', { name: 'Initialen' })).toBeNull();
+});
+
+describe('counsellor picker follows the avatar set the admin chose (ORISO-Admin#1527)', () => {
+	it('offers only the chosen set and shows initials for a motif outside it', () => {
+		setActiveAvatarSets({ avatarSetCounsellors: 'geometry' });
+		renderChoice({
+			grantedAuthorities: COUNSELLOR,
+			avatarKind: 'ICON',
+			avatarId: 'magpie'
+		});
+
+		expect(screen.queryByRole('radio', { name: 'fox' })).toBeNull();
+		expect(tile('geometry-circle-1')).toBeTruthy();
+		// the stored animal is outside the set: initials until they pick again
+		expect(tile('Initialen').getAttribute('aria-checked')).toBe('true');
+	});
+
+	it('offers no motif at all when the admin chose initials', () => {
+		setActiveAvatarSets({ avatarSetCounsellors: 'initials' });
+		renderChoice({ grantedAuthorities: COUNSELLOR });
+
+		expect(screen.queryByRole('radio', { name: 'fox' })).toBeNull();
+		expect(
+			screen.queryByRole('radio', { name: 'geometry-circle-1' })
+		).toBeNull();
+		expect(tile('Initialen')).toBeTruthy();
+	});
+
+	it('leaves advice seekers on their animals', () => {
+		setActiveAvatarSets({ avatarSetCounsellors: 'geometry' });
+		renderChoice({ avatarId: 'fox' });
+
+		expect(tile('fox').getAttribute('aria-checked')).toBe('true');
+	});
+
+	it('offers advice seekers the set the admin chose for them, without the animal default', () => {
+		setActiveAvatarSets({ avatarSetAskers: 'persons' });
+		renderChoice({ avatarId: 'person-1089458' });
+
+		expect(tile('person-1089458').getAttribute('aria-checked')).toBe(
+			'true'
+		);
+		expect(screen.queryByRole('radio', { name: 'fox' })).toBeNull();
+		expect(screen.queryByRole('radio', { name: 'Standard' })).toBeNull();
+	});
+
+	it('keeps the default for an advice seeker who never picked, so their current animal stays offered', () => {
+		setActiveAvatarSets({ avatarSetAskers: 'geometry' });
+		renderChoice({ grantedAuthorities: [] });
+
+		expect(tile('Standard').getAttribute('aria-checked')).toBe('true');
+		expect(tile('geometry-circle-1')).toBeTruthy();
+		expect(screen.queryByRole('radio', { name: 'fox' })).toBeNull();
+	});
+
+	it('switches to the chosen set once the tenant resolves after the first render', () => {
+		const userData = {
+			grantedAuthorities: COUNSELLOR,
+			avatarKind: 'ICON',
+			avatarId: 'geometry-circle-1'
+		};
+		// Only the tenant context changes: the picker re-renders only if it
+		// subscribes to the tenant.
+		let resolveTenant: (tenant: unknown) => void = () => {};
+		const TenantHost = ({ children }: { children: React.ReactNode }) => {
+			const [tenant, setTenant] = React.useState<unknown>(null);
+			resolveTenant = setTenant;
+			return (
+				<TestTenantContext.Provider value={tenant}>
+					{children}
+				</TestTenantContext.Provider>
+			);
+		};
+		render(
+			<TenantHost>
+				<UserDataContext.Provider
+					value={{
+						userData: userData as any,
+						setUserData: vi.fn(),
+						reloadUserData: vi.fn() as any
+					}}
+				>
+					<ProfileAvatarChoice avatarUserId="@me:oriso.example" />
+				</UserDataContext.Provider>
+			</TenantHost>
+		);
+		// Before the tenant answers: the animals, so the stored motif reads as initials.
+		expect(tile('Initialen').getAttribute('aria-checked')).toBe('true');
+
+		// TenantProvider writes the mirror, then sets the tenant.
+		const theming = { avatarSetCounsellors: 'geometry' };
+		setActiveAvatarSets(theming as any);
+		act(() => resolveTenant({ theming }));
+
+		expect(tile('geometry-circle-1').getAttribute('aria-checked')).toBe(
+			'true'
+		);
+	});
 });

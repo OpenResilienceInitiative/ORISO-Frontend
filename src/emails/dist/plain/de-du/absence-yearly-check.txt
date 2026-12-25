@@ -1,0 +1,28 @@
+Abwesenheiten ohne Enddatum
+===========================
+
+Einmal im Jahr listen wir die Fachkräfte deiner Beratungsstelle auf, deren Abwesenheit kein Enddatum hat. Bitte prüfe, ob ihr Konto deaktiviert oder gelöscht werden soll.
+
+Fachkraft – Abwesend seit
+{{absentCounsellorRowsText}}
+
+Fachkräfte im Admin öffnen:
+{{adminUrl}}
+
+Eine Abwesenheit ohne Datum verlängert sich jeden Montag um eine Woche, bis sie beendet wird.
+
+----------------------------------------------------------------
+Inhalte aus Beratungen stehen nie in einer E-Mail. Du siehst sie ausschließlich verschlüsselt nach der Anmeldung.
+
+{{orgName}}
+{{orgAddress}}
+{{contactLine}}
+
+{{platformName}} ist ein Angebot von {{orgName}}.
+
+Einstellungen: {{settingsUrl}}
+Datenschutz: {{privacyUrl}}
+Impressum: {{imprintUrl}}
+Benachrichtigungen abbestellen: {{unsubscribeUrl}}
+
+Diese E-Mail wurde automatisch versendet. Bitte antworte nicht darauf.

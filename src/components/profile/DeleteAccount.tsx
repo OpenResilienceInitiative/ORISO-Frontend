@@ -1,25 +1,58 @@
 import * as React from 'react';
 import { useState } from 'react';
+import { Box, Typography, useMediaQuery } from '@mui/material';
 import { Button, ButtonItem, BUTTON_TYPES } from '../button/Button';
-import { InputField, InputFieldItem } from '../inputField/InputField';
-import { Overlay, OverlayItem, OVERLAY_FUNCTIONS } from '../overlay/Overlay';
+import { M3Dialog } from '../m3Dialog/M3Dialog';
+import { OrisoTextField } from '../form/OrisoTextField';
 import './deleteAccount.styles';
-import { ReactComponent as CheckIllustration } from '../../resources/img/illustrations/check.svg';
+import { ReactComponent as TrashIcon } from '../../resources/img/icons/trash.svg';
+import { ReactComponent as HourglassIcon } from '../../resources/img/icons/timeline-hourglass-top.svg';
 import { apiDeleteAskerAccount, FETCH_ERRORS } from '../../api';
 import { removeAllCookies } from '../sessionCookie/accessSessionCookie';
 import { useTranslation } from 'react-i18next';
 import { useAppConfig } from '../../hooks/useAppConfig';
-import { clearDeletedMatrixAccountStorage } from '../../services/matrixAccountStorage';
+import {
+	captureMatrixAccountForDeletion,
+	clearDeletedMatrixAccountStorage,
+	isDeletedAccountSessionCurrent,
+	type DeletedMatrixAccount
+} from '../../services/matrixAccountStorage';
+import { useDeletionWindows } from '../sessionDeletion/useDeletionWindows';
+import { errorSnackbarEntry } from '../m3Snackbar/errorSnackbarEntry';
+import { appSnackbarStack } from '../m3Snackbar/snackbarStack';
+import {
+	deletionWindowPhrase,
+	dueAtFrom,
+	formatDeletionLongDay
+} from '../sessionDeletion/deletionWindow';
 
+// #2322: the same failure twice replaces the first pop-up.
+export const DELETE_ACCOUNT_FAILED_ID = 'delete-account-failed';
+
+/**
+ * "Konto löschen" in "Mein Profil". The one place where an advice seeker
+ * confirms a deletion with their password (Frank, ORISO-Frontend#2974): a
+ * registered account always has one. The dialog names the window the server
+ * keeps the chats readable for the counsellor (ADR-049 D1) and, once the
+ * deletion runs, by when the account is gone. A wrong password marks the
+ * field; any other failure closes the dialog and is reported with the app's
+ * error pop-up (#2322).
+ */
 export const DeleteAccount = () => {
 	const settings = useAppConfig();
-	const { t: translate } = useTranslation();
+	const { t: translate, i18n } = useTranslation();
+	const phone = useMediaQuery('(max-width: 599.95px)');
+	const accountWindowMs = useDeletionWindows().account;
 
-	const [isOverlayActive, setIsOverlayActive] = useState<boolean>(false);
+	const [isOpen, setIsOpen] = useState<boolean>(false);
 	const [password, setPassword] = useState<string>('');
-	const [isSuccessOverlay, setIsSuccessOverlay] = useState<boolean>(false);
-	const [isPasswordWarningActive, setIsPasswordWarningActive] =
-		useState<boolean>(false);
+	const [deletion, setDeletion] = useState<{
+		account: DeletedMatrixAccount;
+		cleanupComplete: boolean;
+		/** End of the read window, counted from the confirmation. */
+		dueAt: string | null;
+	} | null>(null);
+	const [passwordWrong, setPasswordWrong] = useState(false);
 	const [isRequestInProgress, setIsRequestInProgress] =
 		useState<boolean>(false);
 
@@ -28,108 +61,234 @@ export const DeleteAccount = () => {
 		type: BUTTON_TYPES.SECONDARY
 	};
 
-	const inputItemPassword: InputFieldItem = {
-		name: 'password',
-		class: 'passwordFields__fieldGroup__input',
-		id: 'passwordInput',
-		type: 'password',
-		label: translate('deleteAccount.confirmOverlay.input.label'),
-		content: password,
-		warningLabel: translate('deleteAccount.confirmOverlay.input.warning'),
-		warningActive: isPasswordWarningActive
-	};
-
-	const handlePasswordInput = (e) => {
-		setPassword(e.target.value);
-		setIsPasswordWarningActive(false);
-	};
-
-	const overlayConfirm: OverlayItem = {
-		headline: translate('deleteAccount.confirmOverlay.headline'),
-		headlineStyleLevel: '1',
-		copy: translate('deleteAccount.confirmOverlay.copy'),
-		nestedComponent: (
-			<>
-				<InputField
-					item={inputItemPassword}
-					inputHandle={handlePasswordInput}
-				/>
-
-				{isPasswordWarningActive && (
-					<span className="deleteAccount__warning">
-						{translate(
-							'deleteAccount.confirmOverlay.input.warning'
-						)}
-					</span>
-				)}
-			</>
-		),
-		buttonSet: [
-			{
-				label: translate('deleteAccount.confirmOverlay.button.confirm'),
-				function: OVERLAY_FUNCTIONS.DELETE_ACCOUNT,
-				type: BUTTON_TYPES.PRIMARY,
-				disabled: password.length === 0
-			},
-			{
-				label: translate('deleteAccount.confirmOverlay.button.deny'),
-				function: OVERLAY_FUNCTIONS.CLOSE,
-				type: BUTTON_TYPES.SECONDARY
-			}
-		]
-	};
-
-	const overlaySuccess: OverlayItem = {
-		headline: translate('deleteAccount.successOverlay.headline'),
-		svg: CheckIllustration,
-		buttonSet: [
-			{
-				label: translate('deleteAccount.successOverlay.button'),
-				function: OVERLAY_FUNCTIONS.REDIRECT,
-				type: BUTTON_TYPES.SECONDARY
-			}
-		]
-	};
-
-	const handleOverlayAction = (buttonFunction: string) => {
-		if (buttonFunction === OVERLAY_FUNCTIONS.CLOSE) {
-			setIsOverlayActive(false);
-		} else if (
-			!isRequestInProgress &&
-			buttonFunction === OVERLAY_FUNCTIONS.DELETE_ACCOUNT
-		) {
-			setIsRequestInProgress(true);
-			apiDeleteAskerAccount(password)
-				.then(async () => {
-					await clearDeletedMatrixAccountStorage();
-					setIsSuccessOverlay(true);
-				})
-				.catch((error) => {
-					if (error.message === FETCH_ERRORS.BAD_REQUEST) {
-						setIsPasswordWarningActive(true);
-						setIsRequestInProgress(false);
-					}
-				});
-		} else if (buttonFunction === OVERLAY_FUNCTIONS.REDIRECT) {
-			removeAllCookies();
-			window.location.href = settings.urls.home;
+	const finishLocalCleanup = async (
+		account: DeletedMatrixAccount,
+		dueAt: string | null
+	) => {
+		try {
+			const cleanupComplete =
+				await clearDeletedMatrixAccountStorage(account);
+			setDeletion({ account, cleanupComplete, dueAt });
+		} catch {
+			setDeletion({ account, cleanupComplete: false, dueAt });
+		} finally {
+			setIsRequestInProgress(false);
 		}
 	};
 
+	const close = () => {
+		if (isRequestInProgress) return;
+		setIsOpen(false);
+		setPasswordWrong(false);
+	};
+
+	const confirm = async () => {
+		if (isRequestInProgress || deletion || password.length === 0) return;
+		const account = captureMatrixAccountForDeletion();
+		setIsRequestInProgress(true);
+		setPasswordWrong(false);
+		appSnackbarStack.dismiss(DELETE_ACCOUNT_FAILED_ID);
+		try {
+			await apiDeleteAskerAccount(password);
+		} catch (error) {
+			setIsRequestInProgress(false);
+			if (
+				error instanceof Error &&
+				error.message === FETCH_ERRORS.BAD_REQUEST
+			) {
+				setPasswordWrong(true);
+				return;
+			}
+			setIsOpen(false);
+			setPassword('');
+			appSnackbarStack.enqueue(
+				errorSnackbarEntry({
+					id: DELETE_ACCOUNT_FAILED_ID,
+					title: translate(
+						'sessionDeletion.deleteAccount.failedTitle'
+					),
+					text: translate('sessionDeletion.deleteAccount.failedText'),
+					t: translate
+				})
+			);
+			return;
+		}
+		setPassword('');
+		await finishLocalCleanup(
+			account,
+			accountWindowMs === null
+				? null
+				: dueAtFrom(Date.now(), accountWindowMs)
+		);
+	};
+
+	const retryCleanup = async () => {
+		if (!deletion || isRequestInProgress) return;
+		setIsRequestInProgress(true);
+		await finishLocalCleanup(deletion.account, deletion.dueAt);
+	};
+
+	const toHome = () => {
+		if (!deletion || isRequestInProgress) return;
+		if (isDeletedAccountSessionCurrent(deletion.account))
+			removeAllCookies();
+		window.location.href = settings.urls.home;
+	};
+
+	const period =
+		accountWindowMs === null
+			? translate('sessionDeletion.unknownWindow')
+			: deletionWindowPhrase(accountWindowMs, translate);
+
+	const cleanupIncomplete = deletion?.cleanupComplete === false;
+	const doneDay = formatDeletionLongDay(deletion?.dueAt, i18n?.language);
+
 	return (
 		<>
-			<div className="deleteAccount">
+			<div
+				className="deleteAccount"
+				data-tour-target="settings-delete-account"
+			>
 				<Button
 					item={deleteAccountButton}
-					buttonHandle={() => setIsOverlayActive(true)}
+					buttonHandle={() => setIsOpen(true)}
 				/>
 			</div>
-			{isOverlayActive && (
-				<Overlay
-					className="deleteAccount__overlay"
-					item={isSuccessOverlay ? overlaySuccess : overlayConfirm}
-					handleOverlay={handleOverlayAction}
-				/>
+			{isOpen && !deletion && (
+				<M3Dialog
+					onClose={close}
+					closeLabel={translate('app.close')}
+					bottomSheet={phone}
+					icon={<TrashIcon aria-hidden="true" focusable="false" />}
+					title={translate('sessionDeletion.deleteAccount.title')}
+					description={translate(
+						'sessionDeletion.deleteAccount.text',
+						{ window: period }
+					)}
+					data-testid="delete-account-dialog"
+					actions={[
+						{
+							label: translate(
+								'sessionDeletion.deleteAccount.cancel'
+							),
+							onClick: close,
+							disabled: isRequestInProgress
+						},
+						{
+							label: translate(
+								'sessionDeletion.deleteAccount.confirm'
+							),
+							onClick: () => void confirm(),
+							primary: true,
+							disabled:
+								password.length === 0 || isRequestInProgress,
+							busy: isRequestInProgress,
+							testId: 'delete-account-confirm'
+						}
+					]}
+				>
+					<Box
+						component="form"
+						noValidate
+						onSubmit={(event: React.FormEvent) => {
+							event.preventDefault();
+							void confirm();
+						}}
+					>
+						<OrisoTextField
+							label={translate(
+								'sessionDeletion.deleteAccount.password'
+							)}
+							type="password"
+							name="password"
+							value={password}
+							onChange={(event) => {
+								setPassword(event.target.value);
+								setPasswordWrong(false);
+							}}
+							autoComplete="current-password"
+							fullWidth
+							margin="normal"
+							error={passwordWrong}
+							helperText={
+								passwordWrong
+									? translate(
+											'sessionDeletion.deleteAccount.passwordWrong'
+										)
+									: undefined
+							}
+						/>
+						{/* Enter submits. */}
+						<button
+							type="submit"
+							hidden
+							aria-hidden
+							tabIndex={-1}
+						/>
+					</Box>
+				</M3Dialog>
+			)}
+			{isOpen && deletion && (
+				<M3Dialog
+					// Escape, backdrop or swipe must not lose the retry.
+					onClose={() => {
+						if (!cleanupIncomplete) toHome();
+					}}
+					closable={false}
+					bottomSheet={phone}
+					icon={
+						<HourglassIcon aria-hidden="true" focusable="false" />
+					}
+					title={translate('sessionDeletion.deleteAccount.doneTitle')}
+					description={
+						doneDay
+							? translate(
+									'sessionDeletion.deleteAccount.doneText',
+									{
+										date: doneDay
+									}
+								)
+							: translate(
+									'sessionDeletion.deleteAccount.doneTextUnknownWindow'
+								)
+					}
+					data-testid="delete-account-done-dialog"
+					actions={[
+						...(cleanupIncomplete && deletion.account.userId
+							? [
+									{
+										label: translate(
+											'deleteAccount.successOverlay.retryCleanup'
+										),
+										onClick: () => void retryCleanup(),
+										disabled: isRequestInProgress,
+										busy: isRequestInProgress
+									}
+								]
+							: []),
+						{
+							label: translate(
+								'sessionDeletion.deleteAccount.toHome'
+							),
+							onClick: toHome,
+							primary: true,
+							disabled: isRequestInProgress,
+							testId: 'delete-account-to-home'
+						}
+					]}
+				>
+					{cleanupIncomplete && (
+						<Typography
+							component="output"
+							variant="body2"
+							display="block"
+						>
+							{translate(
+								'deleteAccount.successOverlay.cleanupIncomplete'
+							)}
+						</Typography>
+					)}
+				</M3Dialog>
 			)}
 		</>
 	);

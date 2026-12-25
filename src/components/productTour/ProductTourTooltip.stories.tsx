@@ -153,3 +153,21 @@ export const TenantThemeTokenProof: Story = {
 		}
 	}
 };
+
+export const WithPerspectiveButton: Story = {
+	name: 'With "how the other side sees it"',
+	args: tooltipProps({
+		step: {
+			title: 'tour.supervision.step.calls.title',
+			content: 'tour.supervision.step.calls.intro',
+			data: { perspective: 'supervisor-video-call' }
+		}
+	}),
+	parameters: {
+		docs: {
+			description: {
+				story: 'P0 Übungen: a step may carry an optional perspective. The button opens the perspective dialog; nobody has to press it, Next works as always.'
+			}
+		}
+	}
+};

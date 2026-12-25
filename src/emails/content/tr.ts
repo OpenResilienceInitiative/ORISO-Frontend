@@ -64,6 +64,32 @@ const staffAssurance =
 const securityAssurance =
 	'Şifrenizi hiçbir zaman e-postayla sormayız. Bu bağlantıyı kimseyle paylaşmayın.';
 
+/**
+ * Data-protection notice for invitees (US#1029), Art. 14 GDPR / § 16 KDG.
+ * PROVISIONAL, pending legal review (Daniel): Frank chose to ship this draft
+ * on 10 Dec 2026. This constant is the one place to swap the wording for
+ * this language; translated from the German source; pending human language review.
+ */
+const inviteDataNotice = {
+	heading: 'Veri koruma bilgilendirmesi (Art. 14 GDPR / § 16 KDG)',
+	text: '{{dataControllerName}}, {{offeringName}} üzerinde bir hesap alabilmeniz için adınızı ve iş e-posta adresinizi bize iletti. Bu işlemeden {{dataControllerName}} sorumludur. Bu verileri yalnızca size bu daveti göndermek ve hesabınızı oluşturmak için kullanırız. Daveti kabul etmezseniz davet verileri, sürenin dolmasından 90 gün sonra silinir. Erişim, düzeltme, silme, işlemenin kısıtlanması ve itiraz haklarına ve yetkili veri koruma denetim makamına şikâyette bulunma hakkına sahipsiniz.',
+	link: {
+		href: '{{privacyUrl}}',
+		label: 'Gizlilik politikasında daha fazla bilgi'
+	}
+};
+
+/**
+ * The same notice for `konto-einrichten`, the setup link for an account an
+ * administrator already created: the account stays, so this variant promises
+ * no deletion date and points to the privacy policy instead. Also PROVISIONAL,
+ * pending legal review (Daniel).
+ */
+const accountSetupDataNotice = {
+	...inviteDataNotice,
+	text: '{{dataControllerName}}, {{offeringName}} üzerinde bir hesap alabilmeniz için adınızı ve iş e-posta adresinizi bize iletti. Bu işlemeden {{dataControllerName}} sorumludur. Bu verileri size bu e-postayı göndermek ve hesabınızı sağlamak için kullanırız. Ne kadar süre saklandıkları gizlilik politikasında belirtilmiştir. Erişim, düzeltme, silme, işlemenin kısıtlanması ve itiraz haklarına ve yetkili veri koruma denetim makamına şikâyette bulunma hakkına sahipsiniz.'
+};
+
 const codeAssurance =
 	'Şifrenizi hiçbir zaman e-postayla sormayız. Bu kodu kimseyle paylaşmayın.';
 
@@ -91,7 +117,7 @@ export const tr: Record<EmailId, EmailContent> = {
 	},
 
 	'neue-nachricht-beratung': {
-		subject: '{{platformName}} üzerinde yeni mesaj',
+		subject: '{{platformName}} bünyesinde yeni mesaj',
 		preheader: 'Lütfen giriş yapın.',
 		headline: 'Sizin için yeni bir mesaj',
 		paragraphs: [
@@ -138,24 +164,13 @@ export const tr: Record<EmailId, EmailContent> = {
 	},
 
 	'termin': {
-		subject: '{{appointmentDate}} tarihli randevunuz',
-		preheader:
-			'{{appointmentDate}}, {{appointmentTime}} – {{appointmentType}}.',
+		subject: 'Randevunuz onaylandı',
+		preheader: 'Tarih, saat ve yeri görmek için giriş yapın.',
 		headline: 'Randevunuz onaylandı',
 		paragraphs: [
-			'Randevunuzu not aldık. Hazırlanmanız gereken bir şey yok – olduğunuz gibi gelin.'
-		],
-		panel: [
-			{ label: 'Tarih', value: '{{appointmentDate}}' },
-			{ label: 'Saat', value: '{{appointmentTime}}' },
-			{ label: 'Tür', value: '{{appointmentType}}' },
-			{ label: 'Yer', value: '{{locationName}}<br>{{locationAddress}}' }
+			'Randevunuzu kaydettik. Tarih, saat ve yeri görmek için giriş yapın.'
 		],
 		cta: { label: 'Randevuyu görüntüle', href: '{{appointmentUrl}}' },
-		secondaryAction: {
-			label: 'Adresi haritada aç',
-			href: '{{mapUrl}}'
-		},
 		footnote:
 			'24 saat önce bir hatırlatma alırsınız. İptal etmek her zaman mümkündür.',
 		assurance,
@@ -309,7 +324,7 @@ export const tr: Record<EmailId, EmailContent> = {
 	},
 
 	'rueckmeldung': {
-		subject: '{{platformName}} üzerinde yeni mesaj',
+		subject: '{{platformName}} bünyesinde yeni mesaj',
 		preheader: 'Lütfen giriş yapın.',
 		headline: 'Uzmanlar arası paylaşımda yeni geri bildirim',
 		paragraphs: [
@@ -323,7 +338,20 @@ export const tr: Record<EmailId, EmailContent> = {
 	},
 
 	'mitteilung': {
-		subject: '{{platformName}} üzerinde yeni mesaj',
+		subject: 'Yeni bir mesajınız var',
+		preheader: 'Lütfen giriş yapın.',
+		headline: '{{messageHeadline}}',
+		paragraphs: ['{{messageBody}}'],
+		cta: {
+			label: '{{platformName}} platformuna git',
+			href: '{{loginUrl}}'
+		},
+		assurance,
+		footer
+	},
+
+	'mitteilung-beratung': {
+		subject: '{{platformName}} bünyesinde yeni mesaj',
 		preheader: 'Lütfen giriş yapın.',
 		headline: '{{messageHeadline}}',
 		paragraphs: ['{{messageBody}}'],
@@ -352,6 +380,7 @@ export const tr: Record<EmailId, EmailContent> = {
 		cta: { label: 'Şifre belirle', href: '{{setupUrl}}' },
 		footnote:
 			'Bu kurulumu beklemiyorsanız bağlantıyı kullanmayın ve yöneticinizle iletişime geçin.',
+		dataNotice: accountSetupDataNotice,
 		assurance: securityAssurance,
 		footer: {
 			...securityFooter,
@@ -469,6 +498,10 @@ export const tr: Record<EmailId, EmailContent> = {
 		paragraphs: [],
 		authoredBody: { html: '{{bodyHtml}}', text: '{{bodyText}}' },
 		actionSlot: '{{ctaBlock}}',
+		// US#1029: UserService fills this with the notice below for an
+		// invitation only; a plain notice in this frame gets nothing.
+		dataNotice: inviteDataNotice,
+		dataNoticeSlot: '{{dataNoticeBlock}}',
 		assuranceSlot: '{{assuranceBlock}}',
 		footer: {
 			...securityFooter,
@@ -570,6 +603,43 @@ export const tr: Record<EmailId, EmailContent> = {
 		footnote:
 			'Bu e-posta kasıtlı olarak konu, ad veya katılımcı bilgisi içermez.',
 		assurance,
+		footer
+	},
+
+	'calendar-move-proposal': {
+		subject: 'Randevu için yeni zaman önerisi',
+		preheader:
+			'{{proposerName}}, randevularınızdan biri için yeni bir zaman öneriyor.',
+		headline: 'Randevu için yeni zaman önerisi',
+		paragraphs: [
+			'{{proposerName}}, randevularınızdan birinin zamanını değiştirmeyi öneriyor. Mevcut ve önerilen zamanı giriş yaptıktan sonra takviminizde görebilirsiniz.',
+			'Öneriyi takviminizde kabul edebilir veya reddedebilirsiniz. O zamana kadar randevu yerinde kalır.'
+		],
+		cta: { label: 'Takvimde görüntüle', href: '{{calendarUrl}}' },
+		assurance: staffAssurance,
+		footer
+	},
+
+	// Once a year, the counselling-centre admin's list of counsellors whose
+	// absence has no end date (#2500). Names counsellors only, never an
+	// advice seeker; UserService builds the rows from the absence-row fragment.
+	'absence-yearly-check': {
+		subject: 'Bitiş tarihi olmayan bir devamsızlığı olan uzmanlar',
+		preheader:
+			'Danışma merkezinizde bitiş tarihi olmayan devamsızlıklar: {{absentCount}}.',
+		headline: 'Bitiş tarihi olmayan devamsızlıklar',
+		paragraphs: [
+			'Yılda bir kez, danışma merkezinizde devamsızlığının bitiş tarihi olmayan uzmanları listeliyoruz. Lütfen hesaplarının devre dışı bırakılması veya silinmesi gerekip gerekmediğini kontrol edin.'
+		],
+		listSlot: {
+			header: ['Uzman', 'Devamsızlık başlangıcı'],
+			html: '{{absentCounsellorRowsHtml}}',
+			text: '{{absentCounsellorRowsText}}'
+		},
+		cta: { label: 'Uzmanları Admin’de aç', href: '{{adminUrl}}' },
+		footnote:
+			'Tarihsiz bir devamsızlık, sona erdirilene kadar her pazartesi bir hafta uzar.',
+		assurance: staffAssurance,
 		footer
 	}
 };

@@ -85,7 +85,29 @@ export const useAnchoredMenuLayout = (
 	return layout;
 };
 
-export const MenuPortal = ({ children }: { children: React.ReactNode }) =>
+/*
+ * In a dialog, popover or bottom sheet the menu goes into the modal's own
+ * surface: a menu in the body would sit under the backdrop, and one beside
+ * the surface is outside the focus trap, which pulls focus back. The menu
+ * is `position: fixed`, so the surface's overflow does not clip it.
+ * Outside a modal this is null, i.e. the body.
+ */
+export const modalRootOf = (element: Element | null) =>
+	element?.closest('.MuiDialog-paper, .MuiPopover-paper, .MuiDrawer-paper') ??
+	element?.closest('.MuiModal-root, .MuiDialog-root') ??
+	null;
+
+export const MenuPortal = ({
+	children,
+	container
+}: {
+	children: React.ReactNode;
+	/**
+	 * Inside a modal surface (dialog, popover, sheet) the menu must sit in the
+	 * modal's own root: above its backdrop, and inside its focus trap.
+	 */
+	container?: Element | null;
+}) =>
 	typeof document === 'undefined'
 		? null
-		: createPortal(children, document.body);
+		: createPortal(children, container ?? document.body);

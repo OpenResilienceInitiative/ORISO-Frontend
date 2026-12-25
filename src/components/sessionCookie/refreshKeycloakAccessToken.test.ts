@@ -1,5 +1,6 @@
-// @vitest-environment jsdom
+// @vitest-environment oriso-jsdom
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
+import { protectedId } from './protectedSession';
 import { refreshKeycloakAccessToken } from './refreshKeycloakAccessToken';
 
 vi.mock('../../resources/scripts/endpoints', () => ({
@@ -13,6 +14,7 @@ vi.mock('./accessSessionCookie', () => ({
 	getValueFromCookie: () => 'stored-refresh-token'
 }));
 
+vi.mock('./protectedSession', () => ({ protectedId: vi.fn(() => null) }));
 const fetchMock = vi.fn();
 
 afterEach(() => {
@@ -21,6 +23,15 @@ afterEach(() => {
 });
 
 describe('refreshKeycloakAccessToken', () => {
+	it('never sends a protected login through the legacy refresh path', async () => {
+		vi.mocked(protectedId).mockReturnValueOnce('a'.repeat(32));
+		vi.stubGlobal('fetch', fetchMock);
+		await expect(refreshKeycloakAccessToken()).rejects.toThrow(
+			'keycloakLogin'
+		);
+		expect(fetchMock).not.toHaveBeenCalled();
+	});
+
 	it('posts the refresh grant with the form content type and without a cache-control header', async () => {
 		fetchMock.mockResolvedValue(
 			new Response(
@@ -42,6 +53,8 @@ describe('refreshKeycloakAccessToken', () => {
 			'https://api.oriso-dev.site/auth/realms/online-beratung/protocol/openid-connect/token'
 		);
 		expect(request.method).toBe('POST');
+		expect(request.credentials).toBe('omit');
+		expect(request.redirect).toBe('error');
 		// the header contract: form content type present, no cache-control
 		expect(request.headers.get('content-type')).toBe(
 			'application/x-www-form-urlencoded'

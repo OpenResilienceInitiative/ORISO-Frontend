@@ -1,4 +1,4 @@
-// @vitest-environment jsdom
+// @vitest-environment oriso-jsdom
 import * as React from 'react';
 import { useEffect, useState } from 'react';
 import { cleanup, render, screen, waitFor } from '@testing-library/react';
@@ -59,7 +59,6 @@ vi.mock('../../utils/tenantSettingsHelper', () => ({
 	})
 }));
 vi.mock('../budibase/budibaseLogout', () => ({ budibaseLogout: vi.fn() }));
-vi.mock('../logout/calcomLogout', () => ({ calcomLogout: vi.fn() }));
 vi.mock('../../services/matrixKeyBackupService', () => ({
 	clearSecretStorageKeys: vi.fn()
 }));

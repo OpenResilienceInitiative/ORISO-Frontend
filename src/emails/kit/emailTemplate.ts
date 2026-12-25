@@ -7,14 +7,17 @@
  * pairs always do.
  */
 
-import { EmailDataRow } from './emailAtoms';
+import { EmailDataRow, emailListRowMarkup } from './emailAtoms';
 import { emailDocument } from './emailDocument';
 import {
+	EmailDataNotice,
 	EmailFooterContent,
 	emailAssurance,
 	emailAuthoredProse,
 	emailCallToAction,
 	emailCodePanel,
+	emailDataNotice,
+	emailDataNoticeText,
 	emailDataPanel,
 	emailFooter,
 	emailFootnote,
@@ -65,6 +68,14 @@ interface EmailContentBase {
 	/** Optional tinted label/value panel between the copy and the button. */
 	panel?: EmailDataRow[];
 	/**
+	 * A two-column list whose rows the sender supplies (#2500), on the same
+	 * tinted panel. `header` is fixed copy; `html` and `text` are
+	 * placeholders the sender expands into rows built from the exported
+	 * `absence-row` fragment. Plain dialect only: the engine dialects would
+	 * escape the rows.
+	 */
+	listSlot?: { header: [string, string]; html: string; text: string };
+	/**
 	 * A one-time code, shown large on its own panel. Mutually exclusive with
 	 * `panel` in practice — a mail that carries a code carries nothing else.
 	 */
@@ -81,6 +92,17 @@ interface EmailContentBase {
 	secondaryAction?: EmailAction;
 	/** The reassuring line under the actions. */
 	footnote?: string;
+	/**
+	 * The data-protection notice an invitation owes its recipient (US#1029).
+	 * Rendered above the closing assurance, unless `dataNoticeSlot` is set.
+	 */
+	dataNotice?: EmailDataNotice;
+	/**
+	 * A placeholder rendered where the notice would stand, for a frame that
+	 * also carries mails without an invitation: the sender expands it into the
+	 * notice (exported from `dataNotice`) or into nothing.
+	 */
+	dataNoticeSlot?: string;
 	footer: EmailFooterContent;
 }
 
@@ -125,6 +147,14 @@ export const renderEmailHtml = (
 		(content.authoredBody
 			? emailAuthoredProse(content.authoredBody.html)
 			: emailProse(content.paragraphs, content.wrapLongTokens)) +
+		(content.listSlot
+			? emailDataPanel(
+					[],
+					emailListRowMarkup(content.listSlot.header, {
+						header: true
+					}) + content.listSlot.html
+				)
+			: '') +
 		(content.panel ? emailDataPanel(content.panel) : '') +
 		(content.code ? emailCodePanel(content.code) : '') +
 		(content.cta ? emailCallToAction(content.cta, brand) : '') +
@@ -133,6 +163,11 @@ export const renderEmailHtml = (
 			? emailSecondaryAction(content.secondaryAction, brand)
 			: '') +
 		(content.footnote ? emailFootnote(content.footnote) : '') +
+		(content.dataNoticeSlot !== undefined
+			? content.dataNoticeSlot
+			: content.dataNotice
+				? emailDataNotice(content.dataNotice)
+				: '') +
 		(content.assuranceSlot !== undefined
 			? content.assuranceSlot
 			: emailAssurance(content.assurance));
@@ -178,6 +213,14 @@ export const renderEmailText = (
 			: content.paragraphs.flatMap((p) => [p, '']))
 	];
 
+	if (content.listSlot) {
+		lines.push(
+			content.listSlot.header.join(' – '),
+			content.listSlot.text,
+			''
+		);
+	}
+
 	if (content.panel) {
 		content.panel.forEach((row) =>
 			lines.push(`${row.label}: ${flatten(row.value)}`)
@@ -206,6 +249,12 @@ export const renderEmailText = (
 	}
 	if (content.footnote) {
 		lines.push(content.footnote, '');
+	}
+
+	if (content.dataNoticeSlot !== undefined) {
+		lines.push(content.dataNoticeSlot, '');
+	} else if (content.dataNotice) {
+		lines.push(emailDataNoticeText(content.dataNotice), '');
 	}
 
 	lines.push(

@@ -1,6 +1,14 @@
+import { useConversationFeatureSettings } from '../../hooks/useConversationFeatureSettings';
 import { CarimatMessageContainer } from '../carimat/CarimatMessageContainer';
-import { NotificationSetup } from '../erstantwort/NotificationSetup';
-import { notificationChannelPolicy } from '../erstantwort/notificationChannelPolicy';
+import { AcceptanceAccessNotice } from '../caseHandover/AcceptanceAccessNotice';
+import { TemporaryMessageMarker } from '../temporaryAccount/TemporaryMessageMarker';
+import {
+	isDeletedGuest,
+	retentionOf,
+	useOwnTemporaryAccount
+} from '../temporaryAccount/temporaryAccountStore';
+import { NotificationSetupMessage } from '../erstantwort/NotificationSetupMessage';
+import { emailCollectionSetupPolicy } from '../erstantwort/notificationChannelPolicy';
 import { CaseHandoverInformationalBody } from '../caseHandover/CaseHandoverInformationalBody';
 import { notificationConversationType } from '../erstantwort/notificationConversationType';
 import { AVATAR_SIZES } from '../pseudonym/avatarSizes';
@@ -13,6 +21,7 @@ import { useMenuEffects } from '../../features/menu-effects/useMenuEffects';
 import * as React from 'react';
 import { useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import sanitizeHtml from 'sanitize-html';
+import { nameTaskListCheckboxes } from './nameTaskListCheckboxes';
 import { PrettyDate } from '../../utils/dateHelpers';
 import { getMatrixClientLogger } from '../../utils/matrixLogging';
 import {
@@ -26,7 +35,8 @@ import {
 } from '../../globalState';
 import { STATUS_ARCHIVED } from '../../globalState/interfaces';
 import { MessageDisplayName } from './MessageDisplayName';
-import { formatToHHMM } from '../../utils/dateHelpers';
+import { formatShortLocalDate, formatToHHMM } from '../../utils/dateHelpers';
+import type { ForwardOrigin } from '../messageForward/forwardContent';
 import { markdownToDraft } from 'markdown-draft-js';
 import { stateToHTML } from 'draft-js-export-html';
 import { convertFromRaw } from 'draft-js';
@@ -38,17 +48,48 @@ import {
 } from '../messageSubmitInterface/richtextHelpers';
 import { VideoCallMessage } from './VideoCallMessage';
 import type { CallLifecycleMessage } from '../../utils/callLifecycleMessage';
+import { shouldShowDeviceCheck } from '../call/prejoin/callPrejoin';
+import type { CallJoinHooks } from '../directLinkEntry/callMessageKnock';
 import { CallTimelineMessage } from './CallTimelineMessage';
-import { apiCallState } from '../../api/apiCallState';
+import { AppointmentNoticeCard } from './AppointmentNoticeMessage';
+import { ChatSystemMessageCard } from './ChatSystemMessageCard';
+import {
+	SYSTEM_NOTIFICATION_SUPERVISION_ACTIVE,
+	supervisionActiveNoticeText
+} from './supervisionActiveNotice';
+import { BLUR_REMOVED_MESSAGE_TYPE } from '../../utils/matrixTimelineEventFormatter';
+import {
+	TEAM_ARCHIVED_MESSAGE_TYPE,
+	teamArchivedNoticeText
+} from './teamArchivedNotice';
+import { recognizeLegacyAppointmentNotice } from './appointmentNotice';
+import { apiCallStateRead } from '../../api/apiCallState';
 import { callManager } from '../../services/CallManager';
+import {
+	callCardMayKnock,
+	joinOrKnock
+} from '../directLinkEntry/callMessageKnock';
+import {
+	shouldAutoJoinCall,
+	takeCallAutoJoin
+} from '../groupChat/waitingAdmission/callAutoJoin';
 import { ErstantwortMessage } from '../erstantwort/ErstantwortMessage';
+import { isJustArrived } from '../erstantwort/erstantwortJustArrived';
+import { SideChatIntroDismissButton } from '../chatStage/SideChatIntroDismissButton';
 import { ErstantwortSequence } from '../erstantwort/ErstantwortSequence';
 import { isErstantwortMessage } from '../erstantwort/erstantwortPayload';
 import { getErstantwortRenderModeForSession } from '../erstantwort/erstantwortRoomGate';
 import { MessageAttachment } from './MessageAttachment';
+import { MessageHtml } from './MessageHtml';
 import type { MediaCheckState } from './MessageAttachment';
+import { passageReplyAudioAttachment } from '../../utils/matrixTimelineEventFormatter';
 import type { ChatAttachment, ChatFile } from './chatAttachmentTypes';
+import { AiImageCheckBadge, type AiImageCheckState } from './AiImageCheckBadge';
 import { getModality, Modality } from '../session/getModality';
+import {
+	isPublishableCounsellorName,
+	publicCounsellorName
+} from '../session/assignedConsultantLabel';
 import {
 	hasMediaInlineDisplayFeature,
 	type MediaChatType
@@ -63,9 +104,15 @@ import { HistoricalReassignMessage } from './ReassignMessage';
 import { MasterKeyLostMessage } from './MasterKeyLostMessage';
 import { ALIAS_MESSAGE_TYPES } from '../../api/apiSendAliasMessage';
 import { useTranslation } from 'react-i18next';
+import {
+	consultantRenamedNoticeText,
+	SYSTEM_NOTIFICATION_CONSULTANT_RENAMED
+} from './consultantRenamedNotice';
+import { supervisorReplacedNoticeText } from './supervisorReplacedNotice';
+import { directInvitationRenewedNoticeText } from './directInvitationRenewedNotice';
 import { ERROR_LEVEL_WARN, TError } from '../../api/apiPostError';
 import { ReactComponent as DeletedIcon } from '../../resources/img/icons/deleted.svg';
-import { ReactComponent as AgencyIcon } from '../../resources/img/icons/chat-agency-house-heart.svg';
+import { AgencyLine } from './AgencyLine';
 import {
 	IBooleanSetting,
 	SETTING_MESSAGE_ALLOWDELETING
@@ -74,11 +121,24 @@ import { Overlay, OVERLAY_FUNCTIONS, OverlayItem } from '../overlay/Overlay';
 import { ReactComponent as XIllustration } from '../../resources/img/illustrations/x.svg';
 import { BUTTON_TYPES } from '../button/Button';
 import { getCurrentMatrixUserId } from '../../utils/matrixSession';
+import { useChatMessageDisplayConfig } from './chatMessageConfig';
 import { VideoChatDetails, VideoChatDetailsAlias } from './VideoChatDetails';
 import { MessageAvatar } from './MessageAvatar';
+import { useSupervisionPerson } from '../supervisionPanel/SupervisionPeopleContext';
+import { ReactComponent as SupervisionGlyph } from '../../resources/img/icons/supervision_nocirc_400_24px.svg';
 import clsx from 'clsx';
 import { ReactComponent as ThreadEntryIcon } from '../../resources/img/icons/fab-menu-thread.svg';
+import { ReactComponent as ArrowForwardIcon } from '../../resources/img/icons/arrow-forward.svg';
+import { ReactComponent as PenIcon } from '../../resources/img/icons/pen.svg';
+import { ReactComponent as TrashIcon } from '../../resources/img/icons/trash.svg';
+import { ReactComponent as PersonsIcon } from '../../resources/img/icons/persons-two-google.svg';
+import { ReactComponent as PersonCircleIcon } from '../../resources/img/icons/person-circle.svg';
+import { ReactComponent as ShieldPersonIcon } from '../../resources/img/icons/timeline-shield-person.svg';
+import { ReactComponent as KeyboardArrowUpIcon } from '../../resources/img/icons/keyboard_arrow_up.svg';
 import {
+	chatEndedText,
+	isClientWordedHandBack,
+	isClientWordedTakeover,
 	parseMessagePrefixes,
 	SYSTEM_NOTIFICATION_USER_LEFT_CHAT,
 	SYSTEM_NOTIFICATION_INQUIRY_ACCEPTED,
@@ -86,6 +146,13 @@ import {
 	SYSTEM_NOTIFICATION_SUPERVISION_NOTICE
 } from './messageConstants';
 import { CaseHandoverSystemMessageBody } from '../caseHandover/CaseHandoverClientCards';
+import { FurtherCounsellingNoticeBody } from '../furtherCounselling/FurtherCounsellingNoticeBody';
+import {
+	FURTHER_COUNSELLING_RECOMMENDED,
+	TOPIC_DUPLICATE_STARTED
+} from '../furtherCounselling/furtherCounsellingNotices';
+import { isTrustedRecommendationSender } from '../furtherCounselling/furtherCounsellingRules';
+import { resolveAssignedAskerDisplayName } from '../../utils/anonymousChatDisplayName';
 import { getVisibleCaseHandoverInternalDetailsForViewer } from '../caseHandover/caseHandoverPrivacy';
 import { neutralLegacyReasonLabel } from '../caseHandover/caseHandoverReasons';
 import { createPortal } from 'react-dom';
@@ -100,11 +167,19 @@ import type { Placement, VirtualElement } from '@floating-ui/dom';
 import { ReactComponent as StackVerticalIcon } from '../../resources/img/icons/stack-vertical.svg';
 import {
 	formatMessagePersonName,
-	formatAgencyLineWithI18n,
+	agencyLinePartsWithI18n,
+	resolveCaseCardAdvisorName,
 	resolveIncomingConsultantNameForAsker,
 	resolveOwnConsultantName
 } from './messageNameUtils';
+import { isVisibleToViewer, viewerRecipientIds } from './messageRecipients';
 import { useMatrixRoomUsers } from '../../hooks/useMatrixRoomUsers';
+import {
+	counsellorLoginMaskFor,
+	isAdviceSeekerViewer,
+	isCounsellorLogin,
+	maskCounsellorLogins
+} from '../../utils/maskCounsellorLogins';
 import { ConsultantListContext } from '../../globalState/provider/ConsultantListProvider';
 import { AggregatedReaction } from '../../utils/messageRelations';
 import { ReactComponent as DeliverySentIcon } from '../../resources/img/icons/delivery-sent.svg';
@@ -126,13 +201,15 @@ import {
 	memberAvatarChoice
 } from '../../utils/sessionAvatarChoice';
 import { chosenAvatarOf, counsellorChoiceOf } from '../../utils/avatarChoice';
-
-/* How recently an Erstantwort event must have arrived for its staged reveal to
-   play. Generous on purpose: the cost of skipping the animation on a genuinely
-   new event is that the person sees the text immediately, while the cost of
-   replaying it on old history is a wall of text re-typing itself every time the
-   list scrolls. */
-const ERSTANTWORT_FRESH_WINDOW_MS = 60_000;
+import {
+	PassageReplyBlocks,
+	type PassageReply
+} from '../selectionReply/PassageReplyBlocks';
+import {
+	applyPassageBlursToHtml,
+	type PassageBlur
+} from '../selectionReply/passageBlur';
+import { isReadOnlyLiveChat } from '../sessionsList/finishedLiveChat';
 
 // Slack-style long-press on the bubble opens the message action menu.
 const LONG_PRESS_MS = 500;
@@ -153,34 +230,11 @@ export const initialDecryptedBody = (
 	message?: string
 ): string | null | undefined => (isE2eeEnabled && message ? null : message);
 
+// Open state (Figma 666:25242): the library kebab on a primary-container pill.
 const ActiveKebabIcon = () => (
-	<svg
-		className="messageItem__kebabIconActive"
-		width="28"
-		height="32"
-		viewBox="0 0 28 32"
-		fill="none"
-		aria-hidden
-	>
-		<g clipPath="url(#active-kebab-clip)">
-			<rect width="28" height="32" rx="14" fill="#CC1E1C" />
-			<rect width="28" height="32" fill="white" fillOpacity="0.08" />
-			<path
-				d="M28 12.4545V32H-6C-6 19.8497 4.43011 10 17.2963 10C21.1552 10 24.795 10.8861 28 12.4545Z"
-				fill="white"
-				fillOpacity="0.1"
-			/>
-			<path
-				d="M13.9997 22.6666C13.5413 22.6666 13.149 22.5034 12.8226 22.177C12.4962 21.8506 12.333 21.4583 12.333 20.9999C12.333 20.5416 12.4962 20.1492 12.8226 19.8228C13.149 19.4964 13.5413 19.3333 13.9997 19.3333C14.458 19.3333 14.8504 19.4964 15.1768 19.8228C15.5031 20.1492 15.6663 20.5416 15.6663 20.9999C15.6663 21.4583 15.5031 21.8506 15.1768 22.177C14.8504 22.5034 14.458 22.6666 13.9997 22.6666ZM13.9997 17.6666C13.5413 17.6666 13.149 17.5034 12.8226 17.177C12.4962 16.8506 12.333 16.4583 12.333 15.9999C12.333 15.5416 12.4962 15.1492 12.8226 14.8228C13.149 14.4964 13.5413 14.3333 13.9997 14.3333C14.458 14.3333 14.8504 14.4964 15.1768 14.8228C15.5031 15.1492 15.6663 15.5416 15.6663 15.9999C15.6663 16.4583 15.5031 16.8506 15.1768 17.177C14.8504 17.5034 14.458 17.6666 13.9997 17.6666ZM13.9997 12.6666C13.5413 12.6666 13.149 12.5034 12.8226 12.177C12.4962 11.8506 12.333 11.4583 12.333 10.9999C12.333 10.5416 12.4962 10.1492 12.8226 9.82284C13.149 9.49645 13.5413 9.33325 13.9997 9.33325C14.458 9.33325 14.8504 9.49645 15.1768 9.82284C15.5031 10.1492 15.6663 10.5416 15.6663 10.9999C15.6663 11.4583 15.5031 11.8506 15.1768 12.177C14.8504 12.5034 14.458 12.6666 13.9997 12.6666Z"
-				fill="white"
-			/>
-		</g>
-		<defs>
-			<clipPath id="active-kebab-clip">
-				<rect width="28" height="32" rx="14" fill="white" />
-			</clipPath>
-		</defs>
-	</svg>
+	<span className="messageItem__kebabIconActive" aria-hidden>
+		<StackVerticalIcon />
+	</span>
 );
 
 const MenuReplyDirectIcon = () => (
@@ -191,71 +245,14 @@ const MenuReplyDirectIcon = () => (
 		/>
 	</svg>
 );
-const MenuReplyThreadIcon = () => (
-	<svg width="20" height="18" viewBox="0 0 20 18" fill="none" aria-hidden>
-		<path
-			d="M13 18V15H9V5H7V8H0V0H7V3H13V0H20V8H13V5H11V13H13V10H20V18H13ZM15 6H18V2H15V6ZM15 16H18V12H15V16ZM2 6H5V2H2V6Z"
-			fill="#4B515A"
-		/>
-	</svg>
-);
-const MenuMarkTextIcon = () => (
-	<svg width="20" height="22" viewBox="0 0 20 22" fill="none" aria-hidden>
-		<path
-			d="M2 22C0.895431 22 0 21.1046 0 20C0 18.8954 0.895431 18 2 18H18C19.1046 18 20 18.8954 20 20C20 21.1046 19.1046 22 18 22H2ZM4 14H5.4L13.2 6.225L11.775 4.8L4 12.6V14ZM2 16V11.75L13.2 0.575C13.3833 0.391667 13.5958 0.25 13.8375 0.15C14.0792 0.05 14.3333 0 14.6 0C14.8667 0 15.125 0.05 15.375 0.15C15.625 0.25 15.85 0.4 16.05 0.6L17.425 2C17.625 2.18333 17.7708 2.4 17.8625 2.65C17.9542 2.9 18 3.15833 18 3.425C18 3.675 17.9542 3.92083 17.8625 4.1625C17.7708 4.40417 17.625 4.625 17.425 4.825L6.25 16H2Z"
-			fill="#4B515A"
-		/>
-	</svg>
-);
-const MenuForwardIcon = () => (
-	<svg width="20" height="14" viewBox="0 0 20 14" fill="none" aria-hidden>
-		<path
-			d="M14 12L12.575 10.6L17.175 6L12.575 1.4L14 0L20 6L14 12ZM0 14V10C0 8.61667 0.483333 7.44167 1.45 6.475C2.43333 5.49167 3.61667 5 5 5H11.175L7.575 1.4L9 0L15 6L9 12L7.575 10.6L11.175 7H5C4.16667 7 3.45833 7.29167 2.875 7.875C2.29167 8.45833 2 9.16667 2 10V14H0Z"
-			fill="#4B515A"
-		/>
-	</svg>
-);
-const MenuEditIcon = () => (
-	<svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden>
-		<path
-			d="M0 18V14.25L13.2 1.05C13.4 0.85 13.6208 0.7 13.8625 0.6C14.1042 0.5 14.3583 0.45 14.625 0.45C14.8917 0.45 15.15 0.5 15.4 0.6C15.65 0.7 15.8667 0.85 16.05 1.05L17.425 2.45C17.625 2.63333 17.7708 2.85 17.8625 3.1C17.9542 3.35 18 3.6 18 3.85C18 4.11667 17.9542 4.37083 17.8625 4.6125C17.7708 4.85417 17.625 5.07083 17.425 5.2625L4.25 18H0ZM2 16H3.4L11.2 8.2L10.525 7.5L9.8 6.8L2 14.6V16Z"
-			fill="#4B515A"
-		/>
-	</svg>
-);
-const MenuDeleteIcon = () => (
-	<svg width="16" height="18" viewBox="0 0 16 18" fill="none" aria-hidden>
-		<path
-			d="M3 18C2.45 18 1.97917 17.8042 1.5875 17.4125C1.19583 17.0208 1 16.55 1 16V3H0V1H5V0H11V1H16V3H15V16C15 16.55 14.8042 17.0208 14.4125 17.4125C14.0208 17.8042 13.55 18 13 18H3ZM13 3H3V16H13V3ZM5 14H7V5H5V14ZM9 14H11V5H9V14Z"
-			fill="#4B515A"
-		/>
-	</svg>
-);
+const MenuReplyThreadIcon = () => <ThreadEntryIcon aria-hidden />;
+const MenuForwardIcon = () => <ArrowForwardIcon aria-hidden />;
+const MenuEditIcon = () => <PenIcon aria-hidden />;
+const MenuDeleteIcon = () => <TrashIcon aria-hidden />;
 
-const VisibilityPeopleIcon = () => (
-	<svg width="22" height="16" viewBox="0 0 22 16" fill="none" aria-hidden>
-		<path
-			d="M0 16V13.2C0 12.6333 0.145833 12.1125 0.4375 11.6375C0.729167 11.1625 1.11667 10.8 1.6 10.55C2.63333 10.0333 3.68333 9.64583 4.75 9.3875C5.81667 9.12917 6.9 9 8 9C9.1 9 10.1833 9.12917 11.25 9.3875C12.3167 9.64583 13.3667 10.0333 14.4 10.55C14.8833 10.8 15.2708 11.1625 15.5625 11.6375C15.8542 12.1125 16 12.6333 16 13.2V16H0ZM18 16V13C18 12.2667 17.7958 11.5625 17.3875 10.8875C16.9792 10.2125 16.4 9.63333 15.65 9.15C16.5 9.25 17.3 9.42083 18.05 9.6625C18.8 9.90417 19.5 10.2 20.15 10.55C20.75 10.8833 21.2083 11.2542 21.525 11.6625C21.8417 12.0708 22 12.5167 22 13V16H18ZM8 8C6.9 8 5.95833 7.60833 5.175 6.825C4.39167 6.04167 4 5.1 4 4C4 2.9 4.39167 1.95833 5.175 1.175C5.95833 0.391667 6.9 0 8 0C9.1 0 10.0417 0.391667 10.825 1.175C11.6083 1.95833 12 2.9 12 4C12 5.1 11.6083 6.04167 10.825 6.825C10.0417 7.60833 9.1 8 8 8ZM18 4C18 5.1 17.6083 6.04167 16.825 6.825C16.0417 7.60833 15.1 8 14 8C13.8167 8 13.5833 7.97917 13.3 7.9375C13.0167 7.89583 12.7833 7.85 12.6 7.8C13.05 7.26667 13.3958 6.675 13.6375 6.025C13.8792 5.375 14 4.7 14 4C14 3.3 13.8792 2.625 13.6375 1.975C13.3958 1.325 13.05 0.733333 12.6 0.2C12.8333 0.116667 13.0667 0.0625 13.3 0.0375C13.5333 0.0125 13.7667 0 14 0C15.1 0 16.0417 0.391667 16.825 1.175C17.6083 1.95833 18 2.9 18 4Z"
-			fill="#4B515A"
-		/>
-	</svg>
-);
+const VisibilityPeopleIcon = () => <PersonsIcon aria-hidden />;
 
-const VisibilityClientIcon = () => (
-	<svg
-		width="14"
-		height="14"
-		viewBox="0 0 14 14"
-		fill="none"
-		xmlns="http://www.w3.org/2000/svg"
-		aria-hidden="true"
-	>
-		<path
-			d="M2.56667 10.0667C3.13333 9.63333 3.76667 9.29167 4.46667 9.04167C5.16667 8.79167 5.9 8.66667 6.66667 8.66667C7.43333 8.66667 8.16667 8.79167 8.86667 9.04167C9.56667 9.29167 10.2 9.63333 10.7667 10.0667C11.1556 9.61111 11.4583 9.09445 11.675 8.51667C11.8917 7.93889 12 7.32222 12 6.66667C12 5.18889 11.4806 3.93056 10.4417 2.89167C9.40278 1.85278 8.14444 1.33333 6.66667 1.33333C5.18889 1.33333 3.93056 1.85278 2.89167 2.89167C1.85278 3.93056 1.33333 5.18889 1.33333 6.66667C1.33333 7.32222 1.44167 7.93889 1.65833 8.51667C1.875 9.09445 2.17778 9.61111 2.56667 10.0667ZM6.66667 7.33333C6.01111 7.33333 5.45833 7.10833 5.00833 6.65833C4.55833 6.20833 4.33333 5.65556 4.33333 5C4.33333 4.34444 4.55833 3.79167 5.00833 3.34167C5.45833 2.89167 6.01111 2.66667 6.66667 2.66667C7.32222 2.66667 7.875 2.89167 8.325 3.34167C8.775 3.79167 9 4.34444 9 5C9 5.65556 8.775 6.20833 8.325 6.65833C7.875 7.10833 7.32222 7.33333 6.66667 7.33333ZM6.66667 13.3333C5.74444 13.3333 4.87778 13.1583 4.06667 12.8083C3.25556 12.4583 2.55 11.9833 1.95 11.3833C1.35 10.7833 0.875 10.0778 0.525 9.26667C0.175 8.45556 0 7.58889 0 6.66667C0 5.74444 0.175 4.87778 0.525 4.06667C0.875 3.25556 1.35 2.55 1.95 1.95C2.55 1.35 3.25556 0.875 4.06667 0.525C4.87778 0.175 5.74444 0 6.66667 0C7.58889 0 8.45556 0.175 9.26667 0.525C10.0778 0.875 10.7833 1.35 11.3833 1.95C11.9833 2.55 12.4583 3.25556 12.8083 4.06667C13.1583 4.87778 13.3333 5.74444 13.3333 6.66667C13.3333 7.58889 13.1583 8.45556 12.8083 9.26667C12.4583 10.0778 11.9833 10.7833 11.3833 11.3833C10.7833 11.9833 10.0778 12.4583 9.26667 12.8083C8.45556 13.1583 7.58889 13.3333 6.66667 13.3333Z"
-			fill="white"
-		/>
-	</svg>
-);
+const VisibilityClientIcon = () => <PersonCircleIcon aria-hidden />;
 
 const VisibilityCounsellorIcon = () => (
 	<svg
@@ -273,39 +270,10 @@ const VisibilityCounsellorIcon = () => (
 	</svg>
 );
 
-const VisibilityModeratorIcon = () => (
-	<svg
-		width="11"
-		height="14"
-		viewBox="0 0 11 14"
-		fill="none"
-		xmlns="http://www.w3.org/2000/svg"
-		aria-hidden="true"
-	>
-		<path
-			d="M3.675 6.65833C3.225 6.20833 3 5.65556 3 5C3 4.34444 3.225 3.79167 3.675 3.34167C4.125 2.89167 4.67778 2.66667 5.33333 2.66667C5.98889 2.66667 6.54167 2.89167 6.99167 3.34167C7.44167 3.79167 7.66667 4.34444 7.66667 5C7.66667 5.65556 7.44167 6.20833 6.99167 6.65833C6.54167 7.10833 5.98889 7.33333 5.33333 7.33333C4.67778 7.33333 4.125 7.10833 3.675 6.65833ZM5.33333 13.3333C3.78889 12.9444 2.51389 12.0583 1.50833 10.675C0.502778 9.29167 0 7.75556 0 6.06667V2L5.33333 0L10.6667 2V6.06667C10.6667 7.75556 10.1639 9.29167 9.15833 10.675C8.15278 12.0583 6.87778 12.9444 5.33333 13.3333ZM5.33333 1.41667L1.33333 2.91667V6.06667C1.33333 6.66667 1.41667 7.25 1.58333 7.81667C1.75 8.38333 1.97778 8.91667 2.26667 9.41667C2.73333 9.18333 3.22222 9 3.73333 8.86667C4.24444 8.73333 4.77778 8.66667 5.33333 8.66667C5.88889 8.66667 6.42222 8.73333 6.93333 8.86667C7.44445 9 7.93333 9.18333 8.4 9.41667C8.68889 8.91667 8.91667 8.38333 9.08333 7.81667C9.25 7.25 9.33333 6.66667 9.33333 6.06667V2.91667L5.33333 1.41667Z"
-			fill="white"
-		/>
-	</svg>
-);
+const VisibilityModeratorIcon = () => <ShieldPersonIcon aria-hidden />;
 
 const ChevronIcon = ({ className }: { className?: string }) => (
-	<svg
-		width="10"
-		height="6"
-		viewBox="0 0 10 6"
-		fill="none"
-		xmlns="http://www.w3.org/2000/svg"
-		className={className}
-	>
-		<path
-			d="M0.800781 4.80005L4.80078 0.800049L8.80078 4.80005"
-			stroke="#4C555F"
-			strokeWidth="1.6"
-			strokeLinecap="round"
-			strokeLinejoin="round"
-		/>
-	</svg>
+	<KeyboardArrowUpIcon className={className} aria-hidden />
 );
 
 export interface VideoCallMessageDTO {
@@ -334,17 +302,69 @@ export interface MessageItem {
 		messageType: ALIAS_MESSAGE_TYPES;
 	};
 	attachments?: ChatAttachment[];
+	/**
+	 * Set only in rooms where the AI image check applies (ADR-019, Träger ×
+	 * chat type): shows the safety mark next to the delivery checks.
+	 */
+	aiImageCheck?: AiImageCheckState;
 	file?: ChatFile;
-	t: null | 'e2e' | 'rm' | 'room-removed-read-only' | 'room-set-read-only';
+	t:
+		| null
+		| 'e2e'
+		| 'rm'
+		| 'room-removed-read-only'
+		| 'room-set-read-only'
+		| 'blur-removed'
+		/* Frontend-rendered: archived Teamberatung (teamArchivedNotice.ts). */
+		| 'team-archived';
+	/**
+	 * `team-archived` only: the server's archive date, or null when unknown.
+	 * Kept apart from `messageTime`, which may be a synthetic ordering time.
+	 */
+	teamArchiveDate?: string | null;
 	rid: string;
 	isVideoActive?: boolean;
 	callLifecycle?: CallLifecycleMessage;
 	/** Relations foundation (#435): id of the replied-to event, if a reply. */
 	replyToEventId?: string | null;
+	/**
+	 * Selection reply: the passage of the replied-to message the sender
+	 * marked. When set, the in-bubble quote shows this passage instead of the
+	 * start of the whole message.
+	 */
+	replyExcerpt?: string | null;
+	/**
+	 * Selection reply: several marked passages answered in this one message,
+	 * each with its own comment (text or voice note).
+	 */
+	passageReplies?: PassageReply[] | null;
+	/**
+	 * #2494 *9: this row is the notice that a blur was lifted (`t` is
+	 * `blur-removed`); whose message is readable again.
+	 */
+	blurRemoved?: {
+		targetEventId?: string | null;
+		/** Matrix ID of that message's sender: the session alias applies. */
+		targetSenderId?: string | null;
+		targetSenderName?: string;
+	};
+	/**
+	 * Passages a moderator blurred: shown as blurred random characters for
+	 * everyone. Positions only, never the hidden text.
+	 */
+	passageBlurs?: PassageBlur[] | null;
 	/** MSC3440: thread root event id when the message is a thread reply. */
 	threadRootEventId?: string | null;
 	/** Editing (m.replace, #435): true when a later m.replace was applied. */
 	isEdited?: boolean;
+	/** An `m.notice` (bot or server notice); never forwarded. */
+	isNotice?: boolean;
+	/** P1 v2.0.21 (FE#2926): this message is a forwarded copy. */
+	forwarded?: ForwardOrigin | null;
+	/** #1827: this device has no room key for the message (not an error). */
+	undecryptableReason?: 'missing-key';
+	/** #1869: sent by a temporary account and deleted together with it. */
+	isTemporary?: boolean;
 }
 
 interface MessageItemComponentProps extends MessageItem {
@@ -364,10 +384,24 @@ interface MessageItemComponentProps extends MessageItem {
 		lastReplyText: string;
 	};
 	onOpenThread?: (opener?: HTMLElement) => void;
+	/**
+	 * FE#2321: false for a supervisor or read-only viewer. They may still
+	 * open an existing thread to read it, but get no "Reply in thread".
+	 */
+	canReplyInThread?: boolean;
 	/** Relations foundation (#435): this message replies to that event. */
 	replyToEventId?: string | null;
 	/** Resolved quote of the replied-to message (author + text), if known. */
 	replyQuote?: { author: string; text: string } | null;
+	/**
+	 * Selection reply: jump back to the quoted passage. When set, the
+	 * in-bubble quote is a button.
+	 */
+	onJumpToReplyQuote?: () => void;
+	/** Selection reply: back from one of `passageReplies` to its passage. */
+	onJumpToPassage?: (reply: PassageReply) => void;
+	/** Moderators: blurred passages are buttons that offer "Remove blur". */
+	canRemovePassageBlur?: boolean;
 	/** Start a direct reply to THIS message (wires the composer). */
 	onReplyDirect?: () => void;
 	/** Start editing THIS message (wires the composer, own messages only). */
@@ -395,6 +429,26 @@ interface MessageItemComponentProps extends MessageItem {
 	) => void;
 	handleDecryptionSuccess: (id: string) => void;
 	e2eeParams: e2eeParams & { subscriptionKeyLost: boolean };
+	/**
+	 * The row is shown in the Activity Timeline preview, outside its
+	 * conversation (#420 / #1824). Undefined in the chat.
+	 * - `read`: nothing in the row may write — no action menu, no reacting,
+	 *   no joining a call, no consent or notification setup. Reading stays.
+	 * - `interactive`: the message actions whose handlers are wired (reply,
+	 *   edit, delete, react, open thread) work as in the chat, but nothing
+	 *   that leaves the Timeline is offered — no call join, no consent or
+	 *   notification setup, no Erstantwort actions, no menu entry without a
+	 *   handler here.
+	 */
+	previewMode?: 'read' | 'interactive';
+	/**
+	 * P1 v2.0.21 (FE#2926): "Nachricht weiterleiten" starts the selection
+	 * with this message. Only wired in internal group chats
+	 * (`messageForward/forwardRules.ts`); without it the entry is not offered.
+	 */
+	onForward?: () => void;
+	/** While messages are picked for forwarding the row has no menu. */
+	selectionMode?: boolean;
 }
 
 export const MessageItemComponent = ({
@@ -411,9 +465,11 @@ export const MessageItemComponent = ({
 	username,
 	askerMatrixUserId,
 	attachments,
+	aiImageCheck,
 	file,
 	isNotRead,
 	t,
+	teamArchiveDate,
 	rid,
 	handleDecryptionErrors,
 	handleDecryptionSuccess,
@@ -427,10 +483,19 @@ export const MessageItemComponent = ({
 	forceShow = false,
 	threadSummary,
 	onOpenThread,
+	canReplyInThread = true,
 	replyToEventId,
 	threadRootEventId,
 	isEdited,
+	isTemporary,
 	replyQuote,
+	replyExcerpt,
+	onJumpToReplyQuote,
+	onJumpToPassage,
+	passageReplies,
+	blurRemoved,
+	passageBlurs,
+	canRemovePassageBlur,
 	onReplyDirect,
 	onEditDirect,
 	onDeleteDirect,
@@ -438,11 +503,22 @@ export const MessageItemComponent = ({
 	onReact,
 	onUnreact,
 	sendFailed,
-	encryptionBroke
+	encryptionBroke,
+	previewMode,
+	onForward,
+	selectionMode = false,
+	forwarded
 }: MessageItemComponentProps) => {
-	const { t: translate } = useTranslation();
-	const { activeSession, avatarMembers = [] } =
-		useContext(ActiveSessionContext);
+	const { t: translate, i18n } = useTranslation();
+	const inPreview = previewMode !== undefined;
+	const readOnly = previewMode === 'read';
+	// Nothing in the preview may lead out of the Timeline (#1824).
+	const blocksLeavingActions = inPreview;
+	const {
+		activeSession,
+		reloadActiveSession,
+		avatarMembers = []
+	} = useContext(ActiveSessionContext);
 	const { userData } = useContext(UserDataContext);
 	const { getSetting } = useContext(ServerSettingsContext);
 	const tenant = useTenant();
@@ -452,42 +528,18 @@ export const MessageItemComponent = ({
 	const [isDeleteRequestInProgress, setIsDeleteRequestInProgress] =
 		useState(false);
 	const consultantContext = useContext(ConsultantListContext);
-	const getComparableRecipientIds = useCallback(
-		(rawValue?: string | null) => {
-			const baseValue = (rawValue || '').trim().toLowerCase();
-			if (!baseValue) {
-				return new Set<string>();
-			}
-			const identifiers = new Set<string>([baseValue]);
-			if (baseValue.startsWith('@')) {
-				const usernameWithDomain = baseValue.slice(1);
-				const [username] = usernameWithDomain.split(':');
-				if (username) {
-					identifiers.add(username);
-					identifiers.add(`@${username}`);
-				}
-			} else {
-				identifiers.add(`@${baseValue}`);
-			}
-			return identifiers;
-		},
-		[]
+	// FE#2344: inside the supervision side room the author is shown exactly
+	// as the panel header shows them (name, role-neutral avatar).
+	const supervisionPerson = useSupervisionPerson(userId);
+	const currentRecipientIdentifiers = useMemo(
+		() =>
+			viewerRecipientIds([
+				getCurrentMatrixUserId(),
+				userData?.userName,
+				userData?.displayName
+			]),
+		[userData?.displayName, userData?.userName]
 	);
-
-	const currentRecipientIdentifiers = useMemo(() => {
-		const matrixUserIdFromSession = getCurrentMatrixUserId();
-		const merged = new Set<string>();
-		[
-			matrixUserIdFromSession,
-			userData?.userName,
-			userData?.displayName
-		].forEach((value) => {
-			getComparableRecipientIds(value).forEach((entry) =>
-				merged.add(entry)
-			);
-		});
-		return merged;
-	}, [getComparableRecipientIds, userData?.displayName, userData?.userName]);
 
 	const [isExpanded, setIsExpanded] = useState(false);
 	const { motionEnabled } = useMenuEffects();
@@ -626,8 +678,11 @@ export const MessageItemComponent = ({
 		string | null | undefined
 	>(() => initialDecryptedBody(isE2eeEnabled, message));
 
-	// Character limit for collapsing messages
-	const MESSAGE_CHAR_LIMIT = 300;
+	// Character limit for collapsing messages; 0 from the platform setting means
+	// never, which no text length can exceed.
+	const { collapseThreshold, widthStyle: messageWidthStyle } =
+		useChatMessageDisplayConfig();
+	const MESSAGE_CHAR_LIMIT = collapseThreshold || Infinity;
 
 	// Reset expanded state only when message ID changes (not when message content changes)
 	useEffect(() => {
@@ -785,7 +840,36 @@ export const MessageItemComponent = ({
 	/* #1188: a system notice belongs to the conversation, not to the account
 	   that happened to post it. Laid out as "mine", the takeover notice lost
 	   its header and sat on the right for the counsellor who took the case. */
-	const isMyMessage = isOwnEvent && !parsedMessage.isSystemNotification;
+	/* Frank, 2 Dec 2026: the further-counselling recommendation is the
+	   counsellor's own act, so it is drawn as their message (right for them,
+	   left with their name for the asker), not as a Carimat platform notice.
+	   Only from the assigned counsellor; anything else stays a notice. */
+	const isCounsellorRecommendation =
+		parsedMessage.systemNotificationFurtherCounselling?.type ===
+			FURTHER_COUNSELLING_RECOMMENDED &&
+		isTrustedRecommendationSender({
+			senderId: userId,
+			consultantMatrixUserId: activeSession?.item?.consultantMatrixUserId
+		});
+	const rendersInCarimatFrame =
+		parsedMessage.isSystemNotification && !isCounsellorRecommendation;
+	const isMyMessage = isOwnEvent && !rendersInCarimatFrame;
+	/* #1869 / ORISO-UserService#1486: messages that go with a temporary
+	   account carry the "Temporär" pill — the guest's own, and on the
+	   counsellor's side the guest's in a 1:1 conversation. */
+	const viewerIsAsker = hasUserAuthority(AUTHORITIES.ASKER_DEFAULT, userData);
+	const { account: ownTemporaryAccount } = useOwnTemporaryAccount(
+		viewerIsAsker && !activeSession?.isGroup
+	);
+	const showTemporaryMarker =
+		Boolean(isTemporary) ||
+		(!parsedMessage.isSystemNotification &&
+			!activeSession?.isGroup &&
+			(isMyMessage
+				? viewerIsAsker && retentionOf(ownTemporaryAccount) === 'delete'
+				: !viewerIsAsker &&
+					retentionOf(activeSession?.user?.temporaryAccount) ===
+						'delete'));
 	const roomUser = useMemo(() => {
 		if (!matrixRoomUsersContext?.users?.length) {
 			return null;
@@ -1183,11 +1267,13 @@ export const MessageItemComponent = ({
 			)
 		);
 		const hasRichHtml =
-			/<(p|h[1-6]|strong|em|u|mark|span|blockquote|ul|ol|li|a|br|img|sup|sub|code|pre)\b/i.test(
+			/<(p|h[1-6]|strong|em|u|mark|span|blockquote|ul|ol|li|a|br|hr|img|sup|sub|code|pre)\b/i.test(
 				preparedMessage
 			);
 		if (hasRichHtml) {
-			return sanitizeHtml(preparedMessage, sanitizeHtmlDefaultOptions);
+			return nameTaskListCheckboxes(
+				sanitizeHtml(preparedMessage, sanitizeHtmlDefaultOptions)
+			);
 		}
 
 		try {
@@ -1249,9 +1335,10 @@ export const MessageItemComponent = ({
 		() => notificationConversationType(activeSession),
 		[activeSession]
 	);
-	const grantNotificationPolicy = notificationChannelPolicy(
+	const grantNotificationPolicy = emailCollectionSetupPolicy(
 		tenant?.settings,
-		erstantwortModality
+		erstantwortModality,
+		userData
 	);
 	useEffect(
 		() => setShowGrantNotifications(false),
@@ -1265,18 +1352,14 @@ export const MessageItemComponent = ({
 	   Decision lives in erstantwortRoomGate.ts. */
 	const erstantwortRenderMode = getErstantwortRenderModeForSession(
 		isErstantwortEvent,
-		activeSession
+		activeSession,
+		{
+			viewerIsCounsellor: hasUserAuthority(
+				AUTHORITIES.CONSULTANT_DEFAULT,
+				userData
+			)
+		}
 	);
-	/* Only a freshly arrived event plays the stagger. The message list mounts and
-	   unmounts items on scroll and on pagination, and ErstantwortSequence resets
-	   `revealed` to 0 on every mount — so without this an event received days ago
-	   types itself out again each time it scrolls into view, and `onFirstReveal`
-	   fires again with it. */
-	const isRecentErstantwortEvent = useMemo(() => {
-		const timestamp = Number(messageTime);
-		if (!Number.isFinite(timestamp) || timestamp <= 0) return false;
-		return Date.now() - timestamp < ERSTANTWORT_FRESH_WINDOW_MS;
-	}, [messageTime]);
 	const isUserLeftChatEvent =
 		parsedMessage.systemNotificationType ===
 		SYSTEM_NOTIFICATION_USER_LEFT_CHAT;
@@ -1286,24 +1369,148 @@ export const MessageItemComponent = ({
 	const isCaseHandoverGrantedEvent =
 		parsedMessage.systemNotificationType ===
 		SYSTEM_NOTIFICATION_CASE_HANDOVER_GRANTED;
+	/* FE#1876. The recommendation card carries a button, so it is drawn only
+	   for the assigned counsellor's event; anything else renders nothing. The two
+	   same-topic notices are plain text for everyone. */
+	const furtherCounsellingNotice =
+		parsedMessage.systemNotificationFurtherCounselling;
+	const isFurtherCounsellingNotice = Boolean(furtherCounsellingNotice);
+	const isUntrustedRecommendation =
+		furtherCounsellingNotice?.type === FURTHER_COUNSELLING_RECOMMENDED &&
+		!isTrustedRecommendationSender({
+			senderId: userId,
+			consultantMatrixUserId: activeSession?.item?.consultantMatrixUserId
+		});
+	const furtherCounsellingTitle = furtherCounsellingNotice
+		? translate(
+				furtherCounsellingNotice.type ===
+					FURTHER_COUNSELLING_RECOMMENDED
+					? 'furtherCounselling.card.title'
+					: furtherCounsellingNotice.type === TOPIC_DUPLICATE_STARTED
+						? 'furtherCounselling.duplicate.startedTitle'
+						: 'furtherCounselling.duplicate.endedTitle'
+			)
+		: '';
 	/* T49: the supervision side room's notice is drawn with the SAME organism
 	   as the main chat's Carimat message (ErstantwortSequence → pseudonymCard),
 	   under the room's name — never with the generic chrome below. */
 	const isSupervisionNoticeEvent =
 		parsedMessage.systemNotificationType ===
 		SYSTEM_NOTIFICATION_SUPERVISION_NOTICE;
-	const userLeftChatEventText = hasUserAuthority(
-		AUTHORITIES.CONSULTANT_DEFAULT,
-		userData
-	)
-		? translate('message.userLeftChat')
-		: translate('message.consultantLeftChat');
+	/* #2346: names only this session's own advice seeker, as the header
+	   does; never in a group, never once the account is deleted. */
+	const userLeftChatEventText = isUserLeftChatEvent
+		? chatEndedText(
+				translate,
+				parsedMessage.systemNotificationEndedBy,
+				hasUserAuthority(AUTHORITIES.CONSULTANT_DEFAULT, userData),
+				parsedMessage.systemNotificationUsername,
+				activeSession?.isGroup ? null : activeSession?.user
+			)
+		: '';
+	/* OBP 2.1 #119: the rename notice carries names only; it is worded here,
+	   in the reader's language, and then drawn by the generic chrome. */
+	const consultantRenamedText =
+		parsedMessage.systemNotificationConsultantRenamed
+			? consultantRenamedNoticeText(
+					parsedMessage.systemNotificationConsultantRenamed,
+					translate
+				)
+			: null;
+	/* #2494 *6: the swap notice carries names and the reason only; it is
+	   worded here, in the reader's language, and drawn by the generic chrome. */
+	const supervisorReplacedText =
+		parsedMessage.systemNotificationSupervisorReplaced
+			? supervisorReplacedNoticeText(
+					parsedMessage.systemNotificationSupervisorReplaced,
+					translate
+				)
+			: null;
+	/* A rename event the parser rejected (blank or unchanged names) draws
+	   nothing — the generic chrome would otherwise show its raw JSON. */
+	const isRejectedConsultantRenamedEvent =
+		parsedMessage.systemNotificationType ===
+			SYSTEM_NOTIFICATION_CONSULTANT_RENAMED && !consultantRenamedText;
+	/* #2252: the "new link" notice carries the link and its end only; it is
+	   worded here and drawn as a notice card with the link. */
+	const parsedRenewedNotice =
+		parsedMessage.systemNotificationDirectInvitationRenewed;
+	/* The backend posts it as the conversation's counsellor; from anyone
+	   else it would be a system-styled card with a foreign link. */
+	const isUntrustedRenewedNotice =
+		Boolean(parsedRenewedNotice) &&
+		!isTrustedRecommendationSender({
+			senderId: userId,
+			consultantMatrixUserId: activeSession?.item?.consultantMatrixUserId
+		});
+	const renewedNotice = isUntrustedRenewedNotice
+		? undefined
+		: parsedRenewedNotice;
+	const renewedText = renewedNotice
+		? directInvitationRenewedNoticeText(
+				renewedNotice,
+				translate,
+				i18n?.language || 'de'
+			)
+		: null;
+	const renewedBody =
+		renewedNotice && renewedText ? (
+			<>
+				{renewedText.description}{' '}
+				{/* A Timeline preview opens nothing: the link is plain text there. */}
+				{blocksLeavingActions ? (
+					<span>{renewedNotice.url}</span>
+				) : (
+					<a
+						href={renewedNotice.url}
+						target="_blank"
+						rel="noopener noreferrer"
+					>
+						{renewedNotice.url}
+					</a>
+				)}
+			</>
+		) : null;
+	/* #2934 (Frank, 11 Dec): notices stored before the fix may name a
+	   counsellor by login. The advice seeker reads the display name or the
+	   neutral label instead; the stored message stays as it is. Only the
+	   server's stored text is masked, in the session language it was written
+	   in; text worded here never carries a login. */
+	const viewerIsAdviceSeeker = isAdviceSeekerViewer(userData);
+	const storedForAdviceSeeker = (text?: string | null) =>
+		text && viewerIsAdviceSeeker && isSystemNotification
+			? maskCounsellorLogins(text, counsellorLoginMaskFor(activeSession))
+			: text;
+	/* For the advice seeker a card name that is a login in any spelling
+	   (also the session counsellor's plain login) is no name at all;
+	   resolveCaseCardAdvisorName then keeps only the case owner's display
+	   name. */
+	const cardAdvisorName =
+		viewerIsAdviceSeeker &&
+		parsedMessage.systemNotificationUsername &&
+		(!isPublishableCounsellorName(
+			parsedMessage.systemNotificationUsername
+		) ||
+			isCounsellorLogin(
+				parsedMessage.systemNotificationUsername,
+				counsellorLoginMaskFor(activeSession)
+			))
+			? undefined
+			: parsedMessage.systemNotificationUsername;
 	const systemNotificationTitle =
-		parsedMessage.systemNotificationTitle ||
+		renewedText?.title ||
+		consultantRenamedText?.title ||
+		supervisorReplacedText?.title ||
+		storedForAdviceSeeker(parsedMessage.systemNotificationTitle) ||
 		translate('message.systemNotificationTitle');
 	const systemNotificationDescription =
-		parsedMessage.systemNotificationDescription ||
-		parsedMessage.cleanedMessage;
+		renewedText?.description ||
+		consultantRenamedText?.description ||
+		supervisorReplacedText?.description ||
+		storedForAdviceSeeker(
+			parsedMessage.systemNotificationDescription ||
+				parsedMessage.cleanedMessage
+		);
 	const systemNotificationReasonLabel = neutralLegacyReasonLabel(
 		translate,
 		parsedMessage.systemNotificationReasonLabel
@@ -1318,14 +1525,53 @@ export const MessageItemComponent = ({
 				explanation: systemNotificationExplanation
 			}
 		);
-	const systemNotificationRawDescription =
-		parsedMessage.systemNotificationDescription;
 	/* The stored description is frozen in the server's language; the header is
-	   translated here, so the body must be too or the bubble mixes languages. */
+	   translated here, so the body must be too or the bubble mixes languages.
+	   That holds for the counsellor's view as well (#1844). */
 	const acceptedDescription = translate(
 		'notifications.events.inquiryAccepted.text'
 	);
-	const renderedMessageWithoutPrefix = renderedMessage;
+	/* A takeover's stored description is the client-safe text the admin
+	   configured for the reason (UserService resolves it in the session
+	   language; never the internal reason or explanation). It is what the
+	   advice seeker is meant to read, so the generic client wording only fills
+	   in when the server sent none. */
+	const caseCardAdvisorName = resolveCaseCardAdvisorName({
+		cardName: cardAdvisorName,
+		caseOwnerPublicName: publicCounsellorName(activeSession?.consultant),
+		viewerIsCounsellor: hasUserAuthority(
+			AUTHORITIES.CONSULTANT_DEFAULT,
+			userData
+		)
+	});
+	const systemNotificationBody = isInquiryAcceptedEvent
+		? acceptedDescription
+		: isClientWordedHandBack(parsedMessage)
+			? caseCardAdvisorName
+				? translate('caseHandover.systemMessage.handBackBody', {
+						advisor: caseCardAdvisorName
+					})
+				: translate('caseHandover.systemMessage.handBackBodyNoName')
+			: isClientWordedTakeover(parsedMessage) &&
+				  !parsedMessage.systemNotificationDescription?.trim()
+				? translate('caseHandover.systemMessage.tookOverBody', {
+						advisor:
+							caseCardAdvisorName ??
+							translate('consultant.assignedLabel')
+					})
+				: storedForAdviceSeeker(
+						parsedMessage.systemNotificationDescription
+					);
+	const renderedMessageWithoutPrefix =
+		renderedMessage && passageBlurs?.length
+			? applyPassageBlursToHtml(renderedMessage, passageBlurs, {
+					label: translate('message.selectionReply.blurredLabel'),
+					removeLabel: canRemovePassageBlur
+						? translate('message.selectionReply.removeBlurLabel')
+						: undefined,
+					seed: _id
+				})
+			: renderedMessage;
 
 	const hasRenderedMessage =
 		renderedMessageWithoutPrefix && renderedMessageWithoutPrefix.length > 0;
@@ -1360,7 +1606,7 @@ export const MessageItemComponent = ({
 	 * then stays away rather than rendering an empty row.
 	 */
 	const agencyLine = useMemo(
-		() => formatAgencyLineWithI18n(activeSession?.agency, translate),
+		() => agencyLinePartsWithI18n(activeSession?.agency, translate),
 		[activeSession?.agency, translate]
 	);
 
@@ -1368,7 +1614,7 @@ export const MessageItemComponent = ({
 		if (isMyMessage) {
 			return 'self';
 		}
-		if (displayName === 'system' || isSystemNotification) {
+		if (displayName === 'system' || rendersInCarimatFrame) {
 			return 'system';
 		}
 		if (isUserMessage()) {
@@ -1403,8 +1649,9 @@ export const MessageItemComponent = ({
 			? 'unchecked'
 			: 'safe';
 	};
+	const effectiveFeatures = useConversationFeatureSettings(tenant?.settings);
 	const attachmentInlineDisplayEnabled = hasMediaInlineDisplayFeature(
-		tenant?.settings,
+		effectiveFeatures,
 		mediaChatType
 	);
 
@@ -1429,9 +1676,18 @@ export const MessageItemComponent = ({
 		alias?.messageType === ALIAS_MESSAGE_TYPES.INITIAL_APPOINTMENT_DEFINED;
 	const isFullWidthMessage =
 		isVideoCallMessage && !videoCallMessage?.eventType;
+	// Archived (as before), or a row of the client room of an ended live
+	// chat (Frank, 11 Dec 2026): read-only. Its side rooms stay writable.
+	const isClientRoomRow =
+		Boolean(rid) &&
+		(rid === activeSession?.rid ||
+			rid === activeSession?.item?.matrixRoomId);
+	const isReadOnlySession =
+		Number(activeSession?.item?.status) === STATUS_ARCHIVED ||
+		(isClientRoomRow && isReadOnlyLiveChat(activeSession));
 	const canDeleteMessage =
 		Boolean(onDeleteDirect) &&
-		activeSession?.item?.status !== STATUS_ARCHIVED &&
+		!isReadOnlySession &&
 		Boolean(
 			getSetting<IBooleanSetting>(SETTING_MESSAGE_ALLOWDELETING)?.value
 		);
@@ -1448,11 +1704,15 @@ export const MessageItemComponent = ({
 						}
 					]
 				: []),
-			{
-				key: 'reply-thread',
-				label: translate('message.menu.replyThread'),
-				icon: <MenuReplyThreadIcon />
-			},
+			...((!inPreview || onOpenThread) && canReplyInThread
+				? [
+						{
+							key: 'reply-thread',
+							label: translate('message.menu.replyThread'),
+							icon: <MenuReplyThreadIcon />
+						}
+					]
+				: []),
 			// Editing (m.replace, #435): own messages only, where a handler
 			// is wired (main timeline; not the thread panel).
 			...(onEditDirect
@@ -1464,16 +1724,17 @@ export const MessageItemComponent = ({
 						}
 					]
 				: []),
-			{
-				key: 'mark-text',
-				label: translate('message.menu.markText'),
-				icon: <MenuMarkTextIcon />
-			},
-			{
-				key: 'forward',
-				label: translate('message.menu.forward'),
-				icon: <MenuForwardIcon />
-			},
+			// P1 v2.0.21 (FE#2926): only where a handler is wired — internal
+			// group chats; a seeker's message never leaves its case.
+			...(onForward && !inPreview
+				? [
+						{
+							key: 'forward',
+							label: translate('message.menu.forward'),
+							icon: <MenuForwardIcon />
+						}
+					]
+				: []),
 			// Delete (#827): Matrix redact handler + allow-deleting + not archived.
 			...(canDeleteMessage
 				? [
@@ -1485,8 +1746,25 @@ export const MessageItemComponent = ({
 					]
 				: [])
 		],
-		[translate, onReplyDirect, onEditDirect, canDeleteMessage]
+		[
+			translate,
+			onReplyDirect,
+			onEditDirect,
+			canDeleteMessage,
+			inPreview,
+			onOpenThread,
+			canReplyInThread,
+			onForward
+		]
 	);
+
+	// #1824: the menu also carries the quick reactions, so a row whose only
+	// action is reacting (a supervisor in the preview) still gets it; a row
+	// with nothing to do shows no menu button and no long-press.
+	const hasMenuActions =
+		!readOnly &&
+		!selectionMode &&
+		(actionMenuItems.length > 0 || Boolean(onReact));
 
 	const handleActionMenuItemClick = useCallback(
 		(actionKey: string) => {
@@ -1501,6 +1779,9 @@ export const MessageItemComponent = ({
 			if (actionKey === 'edit' && onEditDirect) {
 				onEditDirect();
 			}
+			if (actionKey === 'forward' && onForward) {
+				onForward();
+			}
 			if (actionKey === 'delete' && onDeleteDirect) {
 				setDeleteOverlay(true);
 			}
@@ -1510,6 +1791,7 @@ export const MessageItemComponent = ({
 			onReplyDirect,
 			onEditDirect,
 			onDeleteDirect,
+			onForward,
 			closeMessageMenus
 		]
 	);
@@ -1621,11 +1903,26 @@ export const MessageItemComponent = ({
 			computePosition(actionMenuAnchor, menuEl, {
 				strategy: 'fixed',
 				placement: actionMenuPlacement,
-				middleware: [offset(10), flip(), shift({ padding: 12 })]
+				middleware: [
+					offset(10),
+					flip({
+						padding: 12,
+						fallbackPlacements: actionMenuPlacement.startsWith(
+							'left'
+						)
+							? ['right-start', 'bottom-end', 'top-end']
+							: ['left-start', 'bottom-start', 'top-start']
+					}),
+					shift({ padding: 12, crossAxis: true })
+				]
 			}).then(({ x, y, placement }) => {
 				setActionMenuPosition({ left: x, top: y });
 				setActionMenuOrigin(
-					placement.startsWith('left') ? 'right top' : 'left top'
+					placement.startsWith('left')
+						? 'right top'
+						: placement.startsWith('top')
+							? 'left bottom'
+							: 'left top'
 				);
 			});
 		});
@@ -1779,35 +2076,62 @@ export const MessageItemComponent = ({
 	/**
 	 * Who counts as an advice seeker reading this thread (#1486).
 	 *
-	 * `ASKER_DEFAULT` alone missed the anonymous Live Chat guest, who is
-	 * granted `ANONYMOUS_DEFAULT` instead — so the asker-facing name
-	 * resolution never ran for them and the bubble fell through to the
-	 * counsellor's legal name from the consultant list. This is the same test
-	 * `SessionHeaderComponent` already applies, so the bubble and the chat
-	 * header now agree on who is reading.
+	 * A Live Chat guest holds the same `user` role as every advice seeker
+	 * (#3081). Missing them here once showed the counsellor's legal name in
+	 * the bubble. `SessionHeaderComponent` applies the same test.
 	 */
 	const isAskerViewer =
 		hasUserAuthority(AUTHORITIES.ASKER_DEFAULT, userData) ||
-		hasUserAuthority(AUTHORITIES.ANONYMOUS_DEFAULT, userData) ||
-		(userData?.userRoles || []).includes('USER') ||
-		(userData?.userRoles || []).includes('ANONYMOUS');
+		(userData?.userRoles || []).includes('USER');
 	const resolvedIncomingAvatarChoice = activeSession?.isGroup
 		? memberAvatarChoice(userId, avatarMembers)
 		: activeSession
 			? directAvatarChoice(userId, activeSession)
 			: null;
-	// A counsellor always sits on the tenant's primary pair, picked or not.
+	// A counsellor always sits on the Träger's raw brand pair, picked or not.
 	const incomingAvatarChoice = isUserMessage()
 		? resolvedIncomingAvatarChoice
 		: counsellorChoiceOf(resolvedIncomingAvatarChoice);
+	// Matrix profiles hold the login name, so after a reload the event only
+	// carries the username. The group's member list has the public display
+	// name for every participant (OBP 2.1 #12).
+	const groupMemberDisplayName = activeSession?.isGroup
+		? (
+				avatarMembers.find((member) => member._id === userId)
+					?.displayName || ''
+			).trim() || undefined
+		: undefined;
+	// #2934: the session names the counsellor who owns the case now. Only
+	// that counsellor's messages carry it; after a handover the previous
+	// owner's messages keep their own name. Without the owner's Matrix ID a
+	// one-to-one chat keeps the session name, as before.
+	const assignedConsultantMatrixUserId =
+		activeSession?.item?.consultantMatrixUserId;
+	const senderIsAssignedConsultant = assignedConsultantMatrixUserId
+		? userId === assignedConsultantMatrixUserId
+		: !activeSession?.isGroup;
+	// ORISO-UserService#1049: message senders are Matrix ids; the picture is
+	// stored per account, which the session only names for its counsellor.
+	const senderPictureOwnerId =
+		assignedConsultantMatrixUserId &&
+		userId === assignedConsultantMatrixUserId
+			? activeSession?.consultant?.id ||
+				activeSession?.consultant?.consultantId
+			: undefined;
 	const askerIncomingConsultantName =
-		!isMyMessage && isAskerViewer
+		!isMyMessage && isAskerViewer && !isUserMessage()
 			? resolveIncomingConsultantNameForAsker({
-					sessionConsultantDisplayName:
-						activeSession?.consultant?.displayName,
-					matrixDisplayName: roomUser?.displayName,
+					sessionConsultantDisplayName: publicCounsellorName(
+						activeSession?.consultant
+					),
+					senderIsAssignedConsultant,
+					isPublishableName: isPublishableCounsellorName,
+					neutralLabel: translate('consultant.label'),
+					matrixDisplayName:
+						groupMemberDisplayName ?? roomUser?.displayName,
 					eventDisplayName: displayName,
-					username
+					username,
+					senderMatrixUserId: userId
 				})
 			: null;
 	/**
@@ -1821,15 +2145,37 @@ export const MessageItemComponent = ({
 	 * the bubble, the chat header and the session list have in common, so the
 	 * bubble now uses exactly those and passes no name parts at all.
 	 */
-	const resolvedIncomingDisplayName = askerIncomingConsultantName
-		? askerIncomingConsultantName.displayName
-		: !isMyMessage
-			? consultantMatch?.consultantDisplayName ||
-				roomUser?.displayName ||
-				displayName
-			: displayName;
+	// Session aliases belong only to the exact asker of this session. The
+	// Matrix event can still contain the login or a previous session's name.
+	const isSessionAsker = (senderId?: string | null) =>
+		Boolean(activeSession?.item?.askerMatrixUserId) &&
+		senderId === activeSession?.item?.askerMatrixUserId;
+	const deletedGuestLabel = translate('temporaryAccount.deletedGuest');
+	const sessionAskerDeleted =
+		activeSession?.user?.deleted === true ||
+		isDeletedGuest(activeSession?.user?.temporaryAccount);
+	const sessionAskerName = (() => {
+		if (!isSessionAsker(userId)) return null;
+		if (sessionAskerDeleted) return deletedGuestLabel;
+		// Preserve an already anonymized legacy event; it is never identity proof.
+		// The stored session owner above is the only basis for applying this alias.
+		if (username === deletedGuestLabel && displayName === deletedGuestLabel)
+			return displayName;
+		return resolveAssignedAskerDisplayName(activeSession.user);
+	})();
+	const resolvedIncomingDisplayName =
+		sessionAskerName ??
+		(askerIncomingConsultantName
+			? askerIncomingConsultantName.displayName
+			: !isMyMessage
+				? consultantMatch?.consultantDisplayName ||
+					groupMemberDisplayName ||
+					roomUser?.displayName ||
+					displayName
+				: displayName);
+	// A group viewer can still be a counsellor on their own message.
 	const ownConsultantName =
-		isMyMessage && !isUserMessage()
+		isMyMessage && (!isUserMessage() || !isAskerViewer)
 			? resolveOwnConsultantName({
 					displayName: userData?.displayName,
 					firstName: userData?.firstName,
@@ -1837,29 +2183,32 @@ export const MessageItemComponent = ({
 					username: userData?.userName || username
 				})
 			: null;
-	const formattedName = formatMessagePersonName(
-		ownConsultantName?.displayName ?? resolvedIncomingDisplayName,
-		username,
-		// Own messages may still fall back to the viewer's own name — it is
-		// their own screen. Incoming messages never carry one (#1486).
-		ownConsultantName
-			? ownConsultantName.firstName
-			: isMyMessage
-				? userData?.firstName
-				: undefined,
-		ownConsultantName
-			? ownConsultantName.lastName
-			: isMyMessage
-				? userData?.lastName
-				: undefined
-	);
+	const formattedName =
+		supervisionPerson?.name ??
+		sessionAskerName ??
+		formatMessagePersonName(
+			ownConsultantName?.displayName ?? resolvedIncomingDisplayName,
+			username,
+			// Own messages may still fall back to the viewer's own name — it is
+			// their own screen. Incoming messages never carry one (#1486).
+			ownConsultantName
+				? ownConsultantName.firstName
+				: isMyMessage
+					? userData?.firstName
+					: undefined,
+			ownConsultantName
+				? ownConsultantName.lastName
+				: isMyMessage
+					? userData?.lastName
+					: undefined
+		);
 	/**
 	 * Own counsellor messages render outside MessageDisplayName (that
 	 * header is gated by !isMyMessage), so the agency line has to be
 	 * supplied here. Advice-seeker own messages stay one-line.
 	 * See OpenResilienceInitiative/ORISO-Frontend#895 / PR #949.
 	 */
-	const profileSubtitle = isMyMessage && !isUserMessage() ? agencyLine : '';
+	const profileSubtitle = isMyMessage && !isUserMessage() ? agencyLine : null;
 	const isRejectedCallInGroupChat =
 		alias?.messageType === ALIAS_MESSAGE_TYPES.VIDEOCALL &&
 		videoCallMessage?.eventType === 'IGNORED_CALL' &&
@@ -1918,6 +2267,9 @@ export const MessageItemComponent = ({
 		>
 			{formatToHHMM(messageTime)}
 			{deliveryStatusInBubble}
+			{aiImageCheck && t !== 'rm' && (
+				<AiImageCheckBadge state={aiImageCheck} />
+			)}
 			{/* Editing (m.replace, #435): marker next to the bubble timestamp. */}
 			{isEdited && (
 				<span
@@ -1930,7 +2282,33 @@ export const MessageItemComponent = ({
 		</span>
 	) : null;
 
-	// Reactions (Figma 336-12244 / 336-12225): white chips inside the bubble,
+	const threadEntryClassName = clsx(
+		'messageItem__threadButton',
+		isMyMessage && 'messageItem__threadButton--right'
+	);
+	const threadEntryContent = threadSummary ? (
+		<>
+			<ThreadEntryIcon
+				className="messageItem__threadButtonIcon"
+				aria-hidden="true"
+			/>
+			<span className="messageItem__threadButtonMain">
+				{translate('message.thread.replies', {
+					count: threadSummary.replyCount
+				})}
+			</span>
+			{threadSummary.lastReplyText && (
+				<span
+					className="messageItem__threadButtonMeta"
+					data-cy="thread-entry-preview"
+				>
+					{threadSummary.lastReplyText}
+				</span>
+			)}
+		</>
+	) : null;
+
+	// Reactions (Figma 336-12244 / 336-12225): chips inside the bubble,
 	// sharing one rail with the timestamp. Adding happens via the action menu.
 	const reactionChips =
 		reactions && reactions.length > 0 ? (
@@ -1940,31 +2318,49 @@ export const MessageItemComponent = ({
 					isMyMessage && 'messageItem__reactions--right'
 				)}
 			>
-				{reactions.map((reaction) => (
-					<button
-						key={reaction.key}
-						type="button"
-						className={clsx(
-							'messageItem__reactionPill',
-							reaction.ownEventId &&
-								'messageItem__reactionPill--mine'
-						)}
-						onClick={() =>
-							reaction.ownEventId
-								? onUnreact?.(reaction.ownEventId)
-								: onReact?.(reaction.key)
-						}
-						aria-label={translate('message.reaction.count', {
-							key: reaction.key,
-							count: reaction.count
-						})}
-					>
-						<span aria-hidden>{reaction.key}</span>
-						<span className="messageItem__reactionPillCount">
-							{reaction.count}
+				{reactions.map((reaction) => {
+					const pillClassName = clsx(
+						'messageItem__reactionPill',
+						reaction.ownEventId && 'messageItem__reactionPill--mine'
+					);
+					const pillLabel = translate('message.reaction.count', {
+						key: reaction.key,
+						count: reaction.count
+					});
+					const pillContent = (
+						<>
+							<span aria-hidden>{reaction.key}</span>
+							<span className="messageItem__reactionPillCount">
+								{reaction.count}
+							</span>
+						</>
+					);
+					return readOnly ? (
+						<span
+							key={reaction.key}
+							className={pillClassName}
+							role="img"
+							aria-label={pillLabel}
+						>
+							{pillContent}
 						</span>
-					</button>
-				))}
+					) : (
+						<button
+							key={reaction.key}
+							type="button"
+							className={pillClassName}
+							onClick={() =>
+								reaction.ownEventId
+									? onUnreact?.(reaction.ownEventId)
+									: onReact?.(reaction.key)
+							}
+							aria-pressed={Boolean(reaction.ownEventId)}
+							aria-label={pillLabel}
+						>
+							{pillContent}
+						</button>
+					);
+				})}
 			</div>
 		) : null;
 
@@ -1985,28 +2381,41 @@ export const MessageItemComponent = ({
 				isMyMessage && 'messageItem__timeRail--outgoing'
 			)}
 		>
+			{isSupervisorFeedback && (
+				<div className="messageItem__feedbackTag">
+					<SupervisionGlyph aria-hidden="true" focusable="false" />
+					<span className="sr-only">
+						{translate('supervision.panel.kind.supervision')}{' '}
+					</span>
+					{translate('message.feedbackTag')}
+				</div>
+			)}
 			{!isMyMessage && reactionChips}
 			{messageTimeInBubble}
 			{isMyMessage && reactionChips}
 		</div>
 	);
 
-	const MessageBubble = isSystemNotification ? CarimatMessageBubble : 'div';
+	const MessageBubble = rendersInCarimatFrame ? CarimatMessageBubble : 'div';
 
 	const assistantBubbleProps: React.ComponentProps<
 		typeof CarimatMessageBubble
-	> = isSystemNotification
+	> = rendersInCarimatFrame
 		? {
 				variant: 'notice',
 				topic: isCaseHandoverGrantedEvent
 					? translate(
 							persistedHandoverGrant?.accessType === 'CO_ACCESS'
 								? 'caseHandover.consent.info.noticeTitle'
-								: 'caseHandover.systemMessage.tookOverTitle'
+								: isClientWordedHandBack(parsedMessage)
+									? 'caseHandover.systemMessage.handBackTitle'
+									: 'caseHandover.systemMessage.tookOverTitle'
 						)
 					: isInquiryAcceptedEvent
 						? translate('caseHandover.accepted.title')
-						: systemNotificationTitle,
+						: isFurtherCounsellingNotice
+							? furtherCounsellingTitle
+							: systemNotificationTitle,
 				topicIcon: isCaseHandoverGrantedEvent ? (
 					<HandoverTopicIcon />
 				) : isInquiryAcceptedEvent ? (
@@ -2040,6 +2449,7 @@ export const MessageItemComponent = ({
 					<Appointment
 						data={alias.content}
 						messageType={alias.messageType}
+						messageId={_id}
 					/>
 				);
 			case isVideoCallMessage && !videoCallMessage?.eventType:
@@ -2095,7 +2505,7 @@ export const MessageItemComponent = ({
 					<>
 						{!isMyMessage && (
 							<div className="messageItem__header">
-								{isSystemNotification ? (
+								{rendersInCarimatFrame ? (
 									<CarimatHeader
 										subtitle={
 											isCaseHandoverGrantedEvent
@@ -2111,14 +2521,19 @@ export const MessageItemComponent = ({
 									<MessageDisplayName
 										isMyMessage={isMyMessage}
 										isUser={isUserMessage()}
+										resolvedDisplayName={
+											supervisionPerson?.name ??
+											sessionAskerName ??
+											undefined
+										}
 										type={getUsernameType()}
-										subtitle={
+										agency={
 											getUsernameType() ===
 												'consultant' ||
 											(getUsernameType() === 'self' &&
 												!isUserMessage())
 												? agencyLine
-												: ''
+												: null
 										}
 										userId={userId}
 										username={username}
@@ -2169,14 +2584,50 @@ export const MessageItemComponent = ({
 								isMyMessage
 									? 'messageItem__message messageItem__message--myMessage'
 									: 'messageItem__message'
-							} ${isSystemNotification ? 'messageItem__message--systemNotification' : ''} ${isWideMessage ? 'messageItem__message--wide' : ''}`}
-							onPointerDown={handleBubblePointerDown}
-							onPointerMove={handleBubblePointerMove}
-							onPointerUp={cancelLongPress}
-							onPointerLeave={cancelLongPress}
-							onPointerCancel={cancelLongPress}
-							onContextMenu={handleBubbleContextMenu}
+							} ${rendersInCarimatFrame ? 'messageItem__message--systemNotification' : ''} ${isWideMessage ? 'messageItem__message--wide' : ''}`}
+							{...(!hasMenuActions
+								? {}
+								: {
+										onPointerDown: handleBubblePointerDown,
+										onPointerMove: handleBubblePointerMove,
+										onPointerUp: cancelLongPress,
+										onPointerLeave: cancelLongPress,
+										onPointerCancel: cancelLongPress,
+										onContextMenu: handleBubbleContextMenu
+									})}
 						>
+							{forwarded &&
+								!isSystemNotification &&
+								// Forwards exist only between internal group
+								// chats; elsewhere the field is ignored so it
+								// cannot be used to fake an origin.
+								activeSession?.item?.conversationType ===
+									'INTERNAL_GROUP' && (
+									<span
+										className="messageItem__forwarded"
+										data-testid="message-forwarded"
+									>
+										<ArrowForwardIcon
+											aria-hidden
+											className="messageItem__forwardedIcon"
+										/>
+										<span className="messageItem__forwardedText">
+											{translate(
+												'message.forwarded.label',
+												{
+													name: forwarded.senderName,
+													date: formatShortLocalDate(
+														forwarded.ts,
+														i18n.language
+													),
+													time: formatToHHMM(
+														String(forwarded.ts)
+													)
+												}
+											)}
+										</span>
+									</span>
+								)}
 							{isSystemNotification &&
 								(isCaseHandoverGrantedEvent ||
 									isInquiryAcceptedEvent) && (
@@ -2184,21 +2635,21 @@ export const MessageItemComponent = ({
 										{...visibleCaseHandoverInternalDetails}
 									>
 										{isAcceptedNoticeForAsker ? (
-											<CaseHandoverInformationalBody
-												mode="OPT_IN"
-												conversationType={
-													erstantwortModality
-												}
+											<AcceptanceAccessNotice
 												key={`${activeSession.item.id}:${tenant?.id}:${userData?.userId}`}
-												description={
-													acceptedDescription
-												}
 												sessionId={
 													activeSession.item.id
 												}
+												counsellor={
+													activeSession.consultant
+												}
+												agency={activeSession.agency}
+												topic={activeSession.item.topic}
+												readOnly={blocksLeavingActions}
 												onSetupNotifications={
-													grantNotificationPolicy.emailAllowed ||
-													grantNotificationPolicy.browserAllowed
+													!blocksLeavingActions &&
+													(grantNotificationPolicy.emailAllowed ||
+														grantNotificationPolicy.browserAllowed)
 														? () =>
 																setShowGrantNotifications(
 																	true
@@ -2216,14 +2667,16 @@ export const MessageItemComponent = ({
 												}
 												key={`${activeSession.item.id}:${tenant?.id}:${userData?.userId}`}
 												description={
-													systemNotificationRawDescription
+													systemNotificationBody
 												}
 												sessionId={
 													activeSession.item.id
 												}
+												readOnly={blocksLeavingActions}
 												onSetupNotifications={
-													grantNotificationPolicy.emailAllowed ||
-													grantNotificationPolicy.browserAllowed
+													!blocksLeavingActions &&
+													(grantNotificationPolicy.emailAllowed ||
+														grantNotificationPolicy.browserAllowed)
 														? () =>
 																setShowGrantNotifications(
 																	true
@@ -2232,11 +2685,10 @@ export const MessageItemComponent = ({
 												}
 											/>
 										) : (
-											systemNotificationRawDescription && (
+											systemNotificationBody && (
 												<p className="messageItem__systemNotificationDescription">
-													{
-														systemNotificationRawDescription
-													}
+													{renewedBody ??
+														systemNotificationBody}
 												</p>
 											)
 										)}
@@ -2251,44 +2703,138 @@ export const MessageItemComponent = ({
 							 * notice wore three labels. See ORISO-Frontend#892.
 							 */}
 							{isSystemNotification &&
+								furtherCounsellingNotice && (
+									<FurtherCounsellingNoticeBody
+										notice={furtherCounsellingNotice}
+										// As the counsellor's message the card names itself;
+										// as a notice the Carimat header does.
+										showTitle={isCounsellorRecommendation}
+										viewerIsAsker={
+											// The button opens a new enquiry, which leaves the
+											// Timeline: never offered in a preview (#1824).
+											!readOnly &&
+											!blocksLeavingActions &&
+											hasUserAuthority(
+												AUTHORITIES.ASKER_DEFAULT,
+												userData
+											)
+										}
+										// FE#2251: a live-chat person converts the account first.
+										// Decided by the conversation, as SessionItemComponent does:
+										// a guest from a live chat link is a plain user
+										// (ASKER_DEFAULT). An account that is already converted skips the form on the convert page.
+										viewerIsAnonymous={isLiveChatModality}
+										messageId={_id}
+									/>
+								)}
+							{isSystemNotification &&
 								!isCaseHandoverGrantedEvent &&
 								!isInquiryAcceptedEvent &&
+								!isFurtherCounsellingNotice &&
 								systemNotificationDescription && (
 									<div className="messageItem__systemNotificationDescription">
-										{systemNotificationDescription}
+										{renewedBody ??
+											systemNotificationDescription}
 									</div>
 								)}
-							{isSupervisorFeedback && (
-								<div className="messageItem__feedbackTag">
-									{translate('message.feedbackTag')}
-								</div>
-							)}
+							{Boolean(passageReplies?.length) &&
+								!isSystemNotification && (
+									<PassageReplyBlocks
+										replies={passageReplies!}
+										isMyMessage={isMyMessage}
+										onJump={onJumpToPassage}
+										renderAudio={(audio, index) => {
+											const voice =
+												passageReplyAudioAttachment(
+													audio
+												);
+											return (
+												<MessageAttachment
+													key={`passage-audio-${index}`}
+													attachment={
+														voice.attachment
+													}
+													rid={rid}
+													file={voice.file}
+													t="matrix-e2e-file"
+													hasRenderedMessage
+													mediaCheckState={getAttachmentMediaCheckState(
+														voice.attachment
+													)}
+													inlineDisplayEnabled={
+														attachmentInlineDisplayEnabled
+													}
+													isOwnMessage={isMyMessage}
+												/>
+											);
+										}}
+									/>
+								)}
 							{/* Relations foundation (#435): quote of the replied-to
 							    message, rendered from the m.in_reply_to relation. */}
-							{replyToEventId && !isSystemNotification && (
-								<div
-									className={`messageItem__replyQuote ${
-										isMyMessage
-											? 'messageItem__replyQuote--myMessage'
-											: ''
-									}`}
-									aria-label={translate(
-										'message.reply.quoteLabel'
-									)}
-								>
-									<span className="messageItem__replyQuoteAuthor">
-										{replyQuote?.author ||
-											translate(
-												'message.reply.quoteUnknown'
+							{replyToEventId &&
+								!passageReplies?.length &&
+								!isSystemNotification &&
+								(() => {
+									const quoteText =
+										replyExcerpt || replyQuote?.text;
+									const quoteClassName = clsx(
+										'messageItem__replyQuote',
+										isMyMessage &&
+											'messageItem__replyQuote--myMessage',
+										onJumpToReplyQuote &&
+											'messageItem__replyQuote--jump'
+									);
+									const quoteBody = (
+										<>
+											<span className="messageItem__replyQuoteAuthor">
+												{replyQuote?.author ||
+													translate(
+														'message.reply.quoteUnknown'
+													)}
+											</span>
+											{quoteText && (
+												<span className="messageItem__replyQuoteText">
+													{replyExcerpt
+														? `„${quoteText}“`
+														: quoteText}
+												</span>
 											)}
-									</span>
-									{replyQuote?.text && (
-										<span className="messageItem__replyQuoteText">
-											{replyQuote.text}
-										</span>
-									)}
-								</div>
-							)}
+										</>
+									);
+									return onJumpToReplyQuote ? (
+										<button
+											type="button"
+											className={quoteClassName}
+											data-cy="reply-quote-jump"
+											aria-label={translate(
+												'message.reply.jumpToQuote',
+												{
+													author:
+														replyQuote?.author ||
+														translate(
+															'message.reply.quoteUnknown'
+														)
+												}
+											)}
+											onClick={(event) => {
+												event.stopPropagation();
+												onJumpToReplyQuote();
+											}}
+										>
+											{quoteBody}
+										</button>
+									) : (
+										<div
+											className={quoteClassName}
+											aria-label={translate(
+												'message.reply.quoteLabel'
+											)}
+										>
+											{quoteBody}
+										</div>
+									);
+								})()}
 							{!isSystemNotification &&
 								renderedMessageWithoutPrefix &&
 								!attachments &&
@@ -2463,10 +3009,8 @@ export const MessageItemComponent = ({
 
 									return (
 										<>
-											<span
-												dangerouslySetInnerHTML={{
-													__html: displayMessage
-												}}
+											<MessageHtml
+												html={displayMessage}
 											/>
 											{isLongMessage && (
 												<button
@@ -2479,6 +3023,7 @@ export const MessageItemComponent = ({
 														);
 													}}
 													type="button"
+													aria-expanded={isExpanded}
 												>
 													{isExpanded
 														? translate(
@@ -2507,14 +3052,27 @@ export const MessageItemComponent = ({
 										inlineDisplayEnabled={
 											attachmentInlineDisplayEnabled
 										}
+										isOwnMessage={isMyMessage}
 									/>
 								))}
+							{/* MSC2530: the text sent with the file, under it. */}
+							{attachments?.some(
+								(attachment) => attachment.hasCaption
+							) &&
+								renderedMessageWithoutPrefix && (
+									<MessageHtml
+										className="messageItem__attachmentCaption"
+										html={renderedMessageWithoutPrefix}
+									/>
+								)}
 							{/*
 							 * Figma App.Oriso 8498-32373 shows the time rail on system
 							 * notices too — they are messages, so they carry a timestamp
 							 * like every other bubble in the stream.
 							 */}
 							{timeRailInBubble}
+							{/* #1869: own row under the time, never in the time line. */}
+							{showTemporaryMarker && <TemporaryMessageMarker />}
 						</MessageBubble>
 						{showVisibleAudience && !isMyMessage && (
 							<div className="messageItem__visibleOnly">
@@ -2568,21 +3126,14 @@ export const MessageItemComponent = ({
 
 	// Frontend-only recipient visibility: targeted messages are visible only to
 	// selected recipients and the sender.
-	if (parsedMessage.visibleToUserIds.length > 0 && !isMyMessage) {
-		const canCurrentUserSeeMessage = parsedMessage.visibleToUserIds.some(
-			(recipient) => {
-				const recipientIds = getComparableRecipientIds(recipient);
-				for (const id of recipientIds) {
-					if (currentRecipientIdentifiers.has(id)) {
-						return true;
-					}
-				}
-				return false;
-			}
-		);
-		if (!canCurrentUserSeeMessage) {
-			return null;
-		}
+	if (
+		!isMyMessage &&
+		!isVisibleToViewer(
+			parsedMessage.visibleToUserIds,
+			currentRecipientIdentifiers
+		)
+	) {
+		return null;
 	}
 
 	// MSC3440 (#435) / ADR-017 hard cut: thread membership comes ONLY from the
@@ -2609,45 +3160,274 @@ export const MessageItemComponent = ({
 
 	if (
 		hideSystemMessages &&
-		(isSystemNotification || Boolean(alias?.messageType))
+		(isSystemNotification ||
+			Boolean(alias?.messageType) ||
+			t === BLUR_REMOVED_MESSAGE_TYPE ||
+			t === TEAM_ARCHIVED_MESSAGE_TYPE)
 	) {
 		return null;
 	}
 
+	/* Frank (01.12.): an archived Teamberatung ends with a platform notice —
+	   the chat's info card, on the left, written by the platform. */
+	if (t === TEAM_ARCHIVED_MESSAGE_TYPE) {
+		const archived = teamArchivedNoticeText(
+			teamArchiveDate,
+			translate,
+			i18n?.language || 'de'
+		);
+		return (
+			<div className="messageItem" data-message-id={_id}>
+				{getMessageDate()}
+				<ChatSystemMessageCard
+					title={archived.title}
+					timestamp={
+						teamArchiveDate ? formatToHHMM(messageTime) : undefined
+					}
+					dataCy="team-archived-notice"
+				>
+					<p>{archived.text}</p>
+				</ChatSystemMessageCard>
+			</div>
+		);
+	}
+
+	/* ORISO-Frontend#1315: the advice seeker is told once that a supervisor
+	   of the counselling centre reads along. A platform fact, so the chat's
+	   info card — names the counselling centre only, never a person. */
+	const supervisionActive = parsedMessage.systemNotificationSupervisionActive;
+	if (
+		parsedMessage.systemNotificationType ===
+		SYSTEM_NOTIFICATION_SUPERVISION_ACTIVE
+	) {
+		/* UserService posts it as the counsellor into the 1:1 room. The same
+		   card from the advice seeker, or in a group, is not the platform's;
+		   a rejected payload would show raw JSON. Neither draws anything.
+		   The advice seeker's own message is recognised even when the room
+		   does not name her (askerMatrixUserId unset). The sender is not
+		   pinned to the assigned counsellor: the notice is sent once, and a
+		   later handover must not hide it from the advice seeker. */
+		if (
+			!supervisionActive ||
+			activeSession?.isGroup ||
+			isSessionAsker(userId) ||
+			(viewerIsAsker && isOwnEvent)
+		) {
+			return null;
+		}
+		const supervisionActiveText = supervisionActiveNoticeText(
+			supervisionActive,
+			translate
+		);
+		return (
+			<div className="messageItem" data-message-id={_id}>
+				{getMessageDate()}
+				<ChatSystemMessageCard
+					title={supervisionActiveText.title}
+					timestamp={
+						messageTime ? formatToHHMM(messageTime) : undefined
+					}
+					dataCy="supervision-active-notice"
+					testId="supervision-active-notice"
+				>
+					<p>{supervisionActiveText.description}</p>
+				</ChatSystemMessageCard>
+			</div>
+		);
+	}
+
 	if (callLifecycle && callLifecycle.roomRef === rid) {
+		/*
+		 * The card's own answer first. `activeSession.isGroup` describes the
+		 * CLIENT session, which is false for a supervision call inside a 1:1
+		 * one — and a call rejoined as non-group is ended for everybody when
+		 * one person leaves, because `endCall` publishes a remote hangup and
+		 * finalises the lifecycle. The side that started the call wrote what
+		 * it is; cards from before that field existed fall back to the old
+		 * guess. A knock keeps this answer for a join after a reload.
+		 */
+		const callIsGroup =
+			callLifecycle.isGroup ?? Boolean(activeSession?.isGroup);
 		return (
 			<div className="messageItem">
 				{getMessageDate()}
 				<CallTimelineMessage
 					call={callLifecycle}
-					loadState={apiCallState}
+					loadState={apiCallStateRead}
+					/* #2237: let in from the group's waiting room: straight in. */
+					autoJoin={() => shouldAutoJoinCall(activeSession?.item?.id)}
+					onAutoJoined={() =>
+						takeCallAutoJoin(activeSession?.item?.id)
+					}
+					/* #2016: camera and microphone first, as guests get. */
+					deviceCheck={() =>
+						shouldShowDeviceCheck({
+							surface: 'callMessage',
+							mediaSupported: Boolean(
+								navigator.mediaDevices?.getUserMedia
+							),
+							alreadyInCall: callManager.hasActiveCall()
+						})
+					}
 					onJoin={
+						blocksLeavingActions ||
 						isUserBanned ||
-						activeSession?.item?.status === STATUS_ARCHIVED
+						isReadOnlySession
 							? undefined
-							: () =>
-									callManager.joinExistingCall(
-										callLifecycle,
-										/*
-										 * The card's own answer first.
-										 *
-										 * `activeSession.isGroup` describes
-										 * the CLIENT session, which is false
-										 * for a supervision call inside a 1:1
-										 * one — and a call rejoined as
-										 * non-group is ended for everybody
-										 * when one person leaves, because
-										 * `endCall` publishes a remote hangup
-										 * and finalises the lifecycle. The
-										 * side that started the call wrote
-										 * what it is; cards from before that
-										 * field existed fall back to the old
-										 * guess.
-										 */
-										callLifecycle.isGroup ??
-											Boolean(activeSession?.isGroup)
+							: (hooks?: CallJoinHooks) =>
+									/* FE#1893: a direct-link call conversation knocks first;
+									   #2016: the open device check waits for it. */
+									joinOrKnock(
+										activeSession?.item?.id,
+										() =>
+											callManager.joinExistingCall(
+												callLifecycle,
+												callIsGroup
+											),
+										{
+											...hooks,
+											call: callLifecycle,
+											// Kept with the knock: a reload joins in the same mode.
+											isGroup: callIsGroup,
+											// Who the server can gate at all: an advice seeker in a 1:1.
+											asker: callCardMayKnock({
+												isAsker: hasUserAuthority(
+													AUTHORITIES.ASKER_DEFAULT,
+													userData
+												),
+												isGroup: Boolean(
+													activeSession?.isGroup
+												)
+											})
+										}
 									)
 					}
+				/>
+			</div>
+		);
+	}
+
+	/* #2494 *9: a lifted blur is a platform notice, the chat's info card —
+	   on my side when I lifted it, else on the left. */
+	if (t === BLUR_REMOVED_MESSAGE_TYPE) {
+		/* The same alias rules as a bubble (#1486): the session's asker shows
+		   under the session alias or as deleted guest, never the Matrix
+		   login or a previous session's name. */
+		const targetName = isSessionAsker(blurRemoved?.targetSenderId)
+			? sessionAskerDeleted
+				? deletedGuestLabel
+				: (resolveAssignedAskerDisplayName(activeSession?.user) ??
+					undefined)
+			: blurRemoved?.targetSenderName;
+		return (
+			<div className="messageItem" data-message-id={_id}>
+				{getMessageDate()}
+				<ChatSystemMessageCard
+					isMyMessage={isOwnEvent}
+					title={translate('message.blurRemoved.title')}
+					subtitle={
+						isOwnEvent
+							? translate('message.blurRemoved.byMe')
+							: translate('message.blurRemoved.by', {
+									name:
+										formattedName || displayName || username
+								})
+					}
+					timestamp={
+						messageTime ? formatToHHMM(messageTime) : undefined
+					}
+					dataCy="blur-removed-notice"
+				>
+					<p>
+						{targetName
+							? translate('message.blurRemoved.text', {
+									name: targetName
+								})
+							: translate('message.blurRemoved.textAnonymous')}
+					</p>
+				</ChatSystemMessageCard>
+			</div>
+		);
+	}
+
+	/* A 1:1 appointment change (FE#1960 notice): its own card, booked / moved
+	   / cancelled, with the shortcuts this viewer may use. Only from the
+	   conversation's counsellor (or one's own as a counsellor): anyone else
+	   writing the same words keeps an ordinary bubble. Notices from before the
+	   payload are recognised by their sentence. */
+	const appointmentNoticeTrusted =
+		(isOwnEvent &&
+			hasUserAuthority(AUTHORITIES.CONSULTANT_DEFAULT, userData)) ||
+		isTrustedRecommendationSender({
+			senderId: userId,
+			consultantMatrixUserId: activeSession?.item?.consultantMatrixUserId
+		});
+	const appointmentNotice = !appointmentNoticeTrusted
+		? null
+		: parsedMessage.isSystemNotification
+			? parsedMessage.systemNotificationAppointment
+			: attachments?.length
+				? null
+				: recognizeLegacyAppointmentNotice(
+						parsedMessage.cleanedMessage
+					);
+	if (appointmentNotice) {
+		/* #2733 (product owner, 2 Dec 2026): the counsellor sets the
+		   appointment, so the card is their message — their avatar, their
+		   side — not a platform notice with the info icon. */
+		const ownAuthor = isOwnEvent
+			? resolveOwnConsultantName({
+					displayName: userData?.displayName,
+					firstName: userData?.firstName,
+					lastName: userData?.lastName,
+					username: userData?.userName || username
+				})
+			: null;
+		const appointmentAuthorAvatar = (
+			<MessageAvatar
+				isGroup={!!activeSession?.isGroup}
+				isSystemNotification={false}
+				userId={userId}
+				username={username}
+				displayName={
+					ownAuthor?.displayName ?? resolvedIncomingDisplayName
+				}
+				firstName={ownAuthor?.firstName}
+				lastName={ownAuthor?.lastName}
+				pictureOwnerId={
+					!ownAuthor
+						? senderPictureOwnerId
+						: isAskerViewer
+							? undefined
+							: userData?.userId
+				}
+				choice={
+					ownAuthor
+						? counsellorChoiceOf(chosenAvatarOf(userData))
+						: counsellorChoiceOf(resolvedIncomingAvatarChoice)
+				}
+				size={AVATAR_SIZES.message}
+			/>
+		);
+		return (
+			<div className="messageItem" data-message-id={_id}>
+				{getMessageDate()}
+				<AppointmentNoticeCard
+					notice={appointmentNotice}
+					sessionId={
+						activeSession?.isSession &&
+						rid &&
+						rid === activeSession.item?.matrixRoomId
+							? activeSession.item.id
+							: undefined
+					}
+					byName={formattedName || undefined}
+					isMyMessage={isOwnEvent}
+					authorAvatar={appointmentAuthorAvatar}
+					timestamp={
+						messageTime ? formatToHHMM(messageTime) : undefined
+					}
+					readOnly={blocksLeavingActions}
 				/>
 			</div>
 		);
@@ -2659,6 +3439,11 @@ export const MessageItemComponent = ({
 	   as its own staged Carimat sequence, and the surrounding message frame
 	   (avatar, meta line, reactions, delivery ticks) would duplicate what the
 	   sequence already draws. */
+	/* C-W3: the welcome is the advice seeker's; a counsellor sees none of it. */
+	if (erstantwortRenderMode === 'hidden') {
+		return null;
+	}
+
 	if (erstantwortRenderMode === 'sequence') {
 		return (
 			<div
@@ -2667,12 +3452,17 @@ export const MessageItemComponent = ({
 			>
 				{getMessageDate()}
 				<ErstantwortMessage
+					readOnly={blocksLeavingActions}
 					rawMessage={decryptedMessage}
+					messageId={_id}
 					conversationType={erstantwortModality}
+					sessionId={activeSession?.item?.id}
+					displayName={activeSession?.user?.displayName}
+					onDisplayNameSaved={() => void reloadActiveSession?.()}
 					isAskerEmailEnabled={
 						tenant?.settings?.featureAskerEmailEnabled
 					}
-					skipAnimation={!isRecentErstantwortEvent}
+					skipAnimation={!isJustArrived(messageTime)}
 				/>
 			</div>
 		);
@@ -2696,6 +3486,7 @@ export const MessageItemComponent = ({
 	}
 
 	if (isSupervisionNoticeEvent) {
+		const dismissKind = parsedMessage.systemNotificationDismissKind;
 		return (
 			<div
 				className="messageItem messageItem--erstantwort messageItem--supervisionNotice"
@@ -2711,10 +3502,29 @@ export const MessageItemComponent = ({
 							body: systemNotificationDescription
 						}
 					]}
+					slots={
+						dismissKind && !blocksLeavingActions
+							? {
+									'supervision-notice': (
+										<SideChatIntroDismissButton
+											kind={dismissKind}
+										/>
+									)
+								}
+							: undefined
+					}
 					skipAnimation
 				/>
 			</div>
 		);
+	}
+
+	if (
+		isUntrustedRecommendation ||
+		isRejectedConsultantRenamedEvent ||
+		isUntrustedRenewedNotice
+	) {
+		return null;
 	}
 
 	if (isUserLeftChatEvent) {
@@ -2738,7 +3548,7 @@ export const MessageItemComponent = ({
 
 	const withGrantNotifications = (message: React.ReactNode) => (
 		<>
-			{isSystemNotification ? (
+			{rendersInCarimatFrame ? (
 				<CarimatMessageContainer className="carimatPersistedEvent">
 					{message}
 				</CarimatMessageContainer>
@@ -2748,24 +3558,13 @@ export const MessageItemComponent = ({
 			{showGrantNotifications &&
 				(grantNotificationPolicy.emailAllowed ||
 					grantNotificationPolicy.browserAllowed) && (
-					<ErstantwortSequence
-						skipAnimation
+					<NotificationSetupMessage
+						startOpen
 						subtitle={translate('profile.notifications.title')}
-						bausteine={[
-							{ id: 'grantNotifications', headline: '', body: '' }
-						]}
-						slots={{
-							grantNotifications: (
-								<NotificationSetup
-									isEmailEnabled={
-										grantNotificationPolicy.emailAllowed
-									}
-									isBrowserEnabled={
-										grantNotificationPolicy.browserAllowed
-									}
-								/>
-							)
-						}}
+						isEmailEnabled={grantNotificationPolicy.emailAllowed}
+						isBrowserEnabled={
+							grantNotificationPolicy.browserAllowed
+						}
 					/>
 				)}
 		</>
@@ -2776,7 +3575,8 @@ export const MessageItemComponent = ({
 			// Anchor for `?at=<eventId>` (channelRoute.ts): the card scrolls
 			// this bubble into view after the history has loaded.
 			data-message-id={_id}
-			className={`messageItem ${isSystemNotification ? 'carimatMessageFrame' : ''} ${
+			style={messageWidthStyle}
+			className={`messageItem ${rendersInCarimatFrame ? 'carimatMessageFrame' : ''} ${
 				isMyMessage ? 'messageItem--right' : ''
 			} ${isFullWidthMessage ? 'messageItem--full' : ''} ${
 				alias?.messageType &&
@@ -2786,7 +3586,7 @@ export const MessageItemComponent = ({
 			{getMessageDate()}
 			<div
 				className={`
-				messageItem__messageWrap ${isSystemNotification ? 'carimatMessageFrame__row' : ''}
+				messageItem__messageWrap ${rendersInCarimatFrame ? 'carimatMessageFrame__row' : ''}
 				${isMyMessage ? 'messageItem__messageWrap--right' : 'messageItem__messageWrap--left'}
 				${
 					isE2EEActivatedMessage
@@ -2797,36 +3597,79 @@ export const MessageItemComponent = ({
 			>
 				{!alias?.messageType &&
 					!isMyMessage &&
-					!isSystemNotification && (
+					!rendersInCarimatFrame && (
 						<div className="messageItem__sideColumn messageItem__sideColumn--left">
 							<div className="messageItem__sideColumnGroup messageItem__sideColumnGroup--left">
-								<div className="messageItem__avatar">
-									<MessageAvatar
-										isGroup={!!activeSession?.isGroup}
-										isSystemNotification={false}
-										userId={userId}
-										username={username}
-										choice={incomingAvatarChoice}
-										displayName={
-											resolvedIncomingDisplayName
-										}
-										size={AVATAR_SIZES.message}
-									/>
-								</div>
-								<button
-									type="button"
-									className="messageItem__kebabButton messageItem__kebabButton--left"
-									aria-label={translate('message.menu.open')}
-									onClick={(event) =>
-										toggleActionMenu(event, 'left')
-									}
-								>
-									{isActionMenuOpen ? (
-										<ActiveKebabIcon />
-									) : (
-										<StackVerticalIcon className="messageItem__kebabIconDefault" />
+								<div
+									className={clsx(
+										'messageItem__avatar',
+										isSupervisorFeedback &&
+											'messageItem__avatar--supervisor'
 									)}
-								</button>
+								>
+									{supervisionPerson ? (
+										// FE#2344: the same avatar as in the panel
+										// header; the "Feedback" tag in the bubble
+										// still marks the supervisor's message.
+										<MessageAvatar
+											isGroup={!!activeSession?.isGroup}
+											isSystemNotification={false}
+											userId={userId}
+											username={username}
+											choice={supervisionPerson.choice}
+											displayName={supervisionPerson.name}
+											firstName={
+												supervisionPerson.firstName
+											}
+											lastName={
+												supervisionPerson.lastName
+											}
+											size={AVATAR_SIZES.message}
+										/>
+									) : isSupervisorFeedback ? (
+										// In supervision the role matters more than
+										// the face. The name still stands above.
+										<span className="messageItem__supervisionAvatar">
+											<SupervisionGlyph
+												aria-hidden="true"
+												focusable="false"
+											/>
+										</span>
+									) : (
+										<MessageAvatar
+											isGroup={!!activeSession?.isGroup}
+											isSystemNotification={false}
+											userId={userId}
+											username={username}
+											choice={incomingAvatarChoice}
+											pictureOwnerId={
+												senderPictureOwnerId
+											}
+											displayName={
+												resolvedIncomingDisplayName
+											}
+											size={AVATAR_SIZES.message}
+										/>
+									)}
+								</div>
+								{hasMenuActions && (
+									<button
+										type="button"
+										className="messageItem__kebabButton messageItem__kebabButton--left"
+										aria-label={translate(
+											'message.menu.open'
+										)}
+										onClick={(event) =>
+											toggleActionMenu(event, 'left')
+										}
+									>
+										{isActionMenuOpen ? (
+											<ActiveKebabIcon />
+										) : (
+											<StackVerticalIcon className="messageItem__kebabIconDefault" />
+										)}
+									</button>
+								)}
 							</div>
 							{showVisibleAudience && (
 								<button
@@ -2860,29 +3703,33 @@ export const MessageItemComponent = ({
 					)}
 				{!alias?.messageType &&
 					!isMyMessage &&
-					isSystemNotification && (
+					rendersInCarimatFrame && (
 						<CarimatAvatar
 							menu={
-								<button
-									type="button"
-									className="messageItem__kebabButton messageItem__kebabButton--left"
-									aria-label={translate('message.menu.open')}
-									onClick={(event) =>
-										toggleActionMenu(event, 'left')
-									}
-								>
-									{isActionMenuOpen ? (
-										<ActiveKebabIcon />
-									) : (
-										<StackVerticalIcon className="messageItem__kebabIconDefault" />
-									)}
-								</button>
+								hasMenuActions && (
+									<button
+										type="button"
+										className="messageItem__kebabButton messageItem__kebabButton--left"
+										aria-label={translate(
+											'message.menu.open'
+										)}
+										onClick={(event) =>
+											toggleActionMenu(event, 'left')
+										}
+									>
+										{isActionMenuOpen ? (
+											<ActiveKebabIcon />
+										) : (
+											<StackVerticalIcon className="messageItem__kebabIconDefault" />
+										)}
+									</button>
+								)
 							}
 						/>
 					)}
 				{!alias?.messageType &&
 					isMyMessage &&
-					!isSystemNotification && (
+					!rendersInCarimatFrame && (
 						<div className="messageItem__sideColumn messageItem__sideColumn--right">
 							{showVisibleAudience && (
 								<button
@@ -2913,20 +3760,24 @@ export const MessageItemComponent = ({
 								</button>
 							)}
 							<div className="messageItem__sideColumnGroup messageItem__sideColumnGroup--right">
-								<button
-									type="button"
-									className="messageItem__kebabButton messageItem__kebabButton--right"
-									aria-label={translate('message.menu.open')}
-									onClick={(event) =>
-										toggleActionMenu(event, 'right')
-									}
-								>
-									{isActionMenuOpen ? (
-										<ActiveKebabIcon />
-									) : (
-										<StackVerticalIcon className="messageItem__kebabIconDefault" />
-									)}
-								</button>
+								{hasMenuActions && (
+									<button
+										type="button"
+										className="messageItem__kebabButton messageItem__kebabButton--right"
+										aria-label={translate(
+											'message.menu.open'
+										)}
+										onClick={(event) =>
+											toggleActionMenu(event, 'right')
+										}
+									>
+										{isActionMenuOpen ? (
+											<ActiveKebabIcon />
+										) : (
+											<StackVerticalIcon className="messageItem__kebabIconDefault" />
+										)}
+									</button>
+								)}
 								<div className="messageItem__avatar">
 									<MessageAvatar
 										isGroup={!!activeSession?.isGroup}
@@ -2934,26 +3785,46 @@ export const MessageItemComponent = ({
 										userId={userId}
 										username={username}
 										displayName={
+											supervisionPerson?.name ??
+											sessionAskerName ??
 											ownConsultantName?.displayName ??
 											displayName
 										}
 										firstName={
-											ownConsultantName
-												? ownConsultantName.firstName
-												: userData?.firstName
+											supervisionPerson
+												? supervisionPerson.firstName
+												: ownConsultantName
+													? ownConsultantName.firstName
+													: userData?.firstName
 										}
 										lastName={
-											ownConsultantName
-												? ownConsultantName.lastName
-												: userData?.lastName
+											supervisionPerson
+												? supervisionPerson.lastName
+												: ownConsultantName
+													? ownConsultantName.lastName
+													: userData?.lastName
+										}
+										// Only when the avatar shows the viewer as a counsellor
+										// (#1049): not the asker or a supervisor.
+										pictureOwnerId={
+											ownConsultantName &&
+											!isAskerViewer &&
+											!supervisionPerson &&
+											!sessionAskerName
+												? userData?.userId
+												: undefined
 										}
 										size={AVATAR_SIZES.message}
 										choice={
-											isUserMessage()
-												? chosenAvatarOf(userData)
-												: counsellorChoiceOf(
-														chosenAvatarOf(userData)
-													)
+											supervisionPerson
+												? supervisionPerson.choice
+												: isUserMessage()
+													? chosenAvatarOf(userData)
+													: counsellorChoiceOf(
+															chosenAvatarOf(
+																userData
+															)
+														)
 										}
 									/>
 								</div>
@@ -2964,7 +3835,7 @@ export const MessageItemComponent = ({
 				<div
 					className={clsx(
 						'messageItem__content',
-						isSystemNotification && 'carimatMessageFrame__content'
+						rendersInCarimatFrame && 'carimatMessageFrame__content'
 					)}
 				>
 					{messageContent()}
@@ -2976,14 +3847,12 @@ export const MessageItemComponent = ({
 								</div>
 							</div>
 							{profileSubtitle ? (
-								<div className="messageItem__senderInfoSubtitle">
-									<span>{profileSubtitle}</span>
-									<AgencyIcon
-										className="messageItem__senderInfoMetaIcon"
-										aria-hidden="true"
-										focusable="false"
-									/>
-								</div>
+								<AgencyLine
+									agency={profileSubtitle}
+									side="own"
+									className="messageItem__senderInfoSubtitle"
+									iconClassName="messageItem__senderInfoMetaIcon"
+								/>
 							) : null}
 						</div>
 					)}
@@ -2992,16 +3861,26 @@ export const MessageItemComponent = ({
 					{renderMode === 'main' &&
 						threadsEnabled &&
 						!alias?.messageType &&
-						onOpenThread &&
+						(onOpenThread || inPreview) &&
 						threadSummary &&
-						threadSummary.replyCount > 0 && (
+						threadSummary.replyCount > 0 &&
+						(!onOpenThread || readOnly ? (
+							// #420: the preview shows that a thread exists,
+							// without opening it.
+							<div
+								className={clsx(
+									threadEntryClassName,
+									'messageItem__threadButton--static'
+								)}
+								data-cy="thread-entry"
+								title={threadSummary.lastReplyText}
+							>
+								{threadEntryContent}
+							</div>
+						) : (
 							<button
 								type="button"
-								className={clsx(
-									'messageItem__threadButton',
-									isMyMessage &&
-										'messageItem__threadButton--right'
-								)}
+								className={threadEntryClassName}
 								data-cy="thread-entry"
 								aria-label={[
 									translate('message.thread.open'),
@@ -3019,25 +3898,9 @@ export const MessageItemComponent = ({
 									onOpenThread?.(event.currentTarget);
 								}}
 							>
-								<ThreadEntryIcon
-									className="messageItem__threadButtonIcon"
-									aria-hidden="true"
-								/>
-								<span className="messageItem__threadButtonMain">
-									{translate('message.thread.replies', {
-										count: threadSummary.replyCount
-									})}
-								</span>
-								{threadSummary.lastReplyText && (
-									<span
-										className="messageItem__threadButtonMeta"
-										data-cy="thread-entry-preview"
-									>
-										{threadSummary.lastReplyText}
-									</span>
-								)}
+								{threadEntryContent}
 							</button>
-						)}
+						))}
 				</div>
 			</div>
 			{/* Mounted only while a menu is open: one per message would subscribe the whole timeline. */}
@@ -3144,6 +4007,9 @@ export const MessageItemComponent = ({
 											// the picker never covers "Reply
 											// directly" & co.
 											anchorEl={actionMenuRef.current}
+											returnFocusEl={
+												quickEmojiMoreRef.current
+											}
 											placement="right-start"
 											onPick={applyQuickReaction}
 											onClose={() =>

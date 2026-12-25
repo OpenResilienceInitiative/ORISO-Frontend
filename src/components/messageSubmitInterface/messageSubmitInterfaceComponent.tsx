@@ -1,12 +1,17 @@
+import { reportComposerExpanded } from '../../utils/embeddedComposerFullscreen';
+import { useConversationFeatureSettings } from '../../hooks/useConversationFeatureSettings';
 import { getCounsellingDpaFailure } from '../../api/counsellingDpaFailure';
+import { reportCentreLegalBlock } from '../../utils/centreLegalBlockPopUp';
 import { resolveFeedbackMailIntent } from './feedbackMailIntent';
 import { markEnquiryFinalized } from '../../services/recoveryReminderState';
+import { markEnquirySentSinceSignIn } from '../../services/twoFactorRecommendationState';
 import * as React from 'react';
 import {
 	useCallback,
 	useContext,
 	useEffect,
 	useLayoutEffect,
+	useId,
 	useMemo,
 	useRef,
 	useState
@@ -16,10 +21,13 @@ import { useNavigate, useLocation } from 'react-router-dom';
 
 import { SendButton } from './inputField/SendButton';
 import { hasMediaUploadFeature } from '../../utils/mediaUploadHelpers';
-import { usePracticeActive } from '../../practice';
+import { simulatePracticeCallStart, usePracticeActive } from '../../practice';
+import { isPracticeDraftScope } from '../../practice/practiceDraftScopes';
+import { isOpaqueDraftScope } from '../../services/draftCryptography';
 import { getCurrentMatrixUserId } from '../../utils/matrixSession';
 import { isMatrixRoomEncrypted } from '../../utils/matrixRoomEncryption';
 import { apiGetSessionRoomBySessionId } from '../../api/apiGetSessionRooms';
+import { useReopenArchivedAfterSend } from './useReopenArchivedAfterSend';
 import { deriveSendButtonState } from './inputField/sendButtonState';
 import { DragHandle } from './inputField/DragHandle';
 import { scrollTimelineToNewest } from './scrollToNewest';
@@ -40,41 +48,55 @@ import {
 	type SideRoomChannelKind
 } from '../../utils/channelRoute';
 import { EmojiPickerPopup } from './inputField/EmojiPickerPopup';
-import HighlightOffIcon from '@mui/icons-material/HighlightOff';
 import { rememberEmoji } from '../../utils/recentEmojis';
 import { composerHtmlToTransportMarkup } from './composerTransportEncoding';
 import { RecipientSplitButton } from './inputField/RecipientSplitButton';
+import { useAudienceMenuDismissal } from './inputField/useAudienceMenuDismissal';
+import { CrossMarkIcon } from '../../resources/img/icons';
 import { getMenuDirection } from './inputField/menuDirection';
 import {
 	calculateAutoComposerHeight,
 	clampComposerHeight as clampComposerHeightPure,
+	COMPOSER_MOBILE_BREAKPOINT,
+	FLUSH_CONTEXT_BAR_RESERVE,
 	getEffectiveComposerHeight,
 	getComposerHeightBounds as getComposerHeightBoundsPure,
 	stepComposerHeight
 } from './inputField/composerResize';
 import {
 	getExplicitAudienceValues,
+	retainsGroupAudienceSelection,
 	shouldShowAudienceSelector
 } from './audienceSelectorVisibility';
 import { useComposerDock } from './useComposerDock';
+import { useEditorResize } from './useEditorResize';
 import {
 	createEnquirySubmissionGuard,
 	dispatchAskerMessageTransport,
 	resolveAskerMessageTransport,
 	resolveEnquiryMatrixRoom,
-	sendEncryptedInitialEnquiry
+	sendEncryptedInitialEnquiry,
+	sendInitialEnquiryMatrixEvent
 } from './messageEncryptionMode';
 import { resolveAsideTargetRoomId, resolvePrimaryRoomId } from './asideRouting';
+import { useComposerVisit } from './useComposerVisit';
 import { reloadSessionAfterSendIfNeeded } from './sessionRefreshAfterSend';
+import { supervisionSessionIdOf } from '../session/supervisionSessionId';
 import { chatTransportService } from '../../services/chatTransportService';
 import { extractMentionedUserIds } from '../../utils/messageMentions';
-import { isSystemMatrixUser } from '../../utils/systemMatrixUsers';
+import { decodeUsernameSafely } from '../../utils/encryptionHelpers';
 import { SESSION_LIST_TYPES } from '../session/sessionHelpers';
-import { getModality, Modality } from '../session/getModality';
+import {
+	getModality,
+	getModalityIfKnown,
+	Modality
+} from '../session/getModality';
+import { resolveAssignedConsultantLabel } from '../session/assignedConsultantLabel';
 import { STATUS_ENQUIRY } from '../../globalState/interfaces/SessionsDataInterface';
 import {
 	AUDIENCE_ALL,
 	buildAudienceRoster,
+	buildAudienceOptions,
 	classifyAudienceKind,
 	unmatchedMemberKind,
 	createAudienceCollector,
@@ -82,32 +104,46 @@ import {
 	defaultAudienceSelection,
 	reconcileAudienceSelection,
 	restoreAudienceSelection,
+	hasUnresolvedAudienceSelection,
 	audienceOptionsReady,
 	audienceSelectionStorageKeyFor,
 	groupAudienceOptions,
+	resolveMentionCandidates,
+	conversationMentionCandidates,
+	roomMentionMemberIds,
+	roomMemberMentionDirectory,
 	type AudienceKind,
 	type AudienceOption
 } from './audienceOptions';
+import { mentionDirectorySource, mentionScope } from './mentionDirectorySource';
 import {
 	AUTHORITIES,
 	getContact,
 	hasUserAuthority,
-	E2EEContext,
 	SessionTypeContext,
 	useTenant,
 	UserDataContext,
 	ActiveSessionContext
 } from '../../globalState';
+import type { MentionDirectoryState } from './inputField/extensions/MentionList';
 import { useMatrixClient } from '../../globalState/context/MatrixClientContext';
 import { STATUS_ARCHIVED } from '../../globalState/interfaces';
+import { isReadOnlyLiveChat } from '../sessionsList/finishedLiveChat';
 import {
 	fetchAgencyConsultantList,
+	FETCH_ERRORS,
 	apiPutDearchive,
 	apiGetSessionSupervisors,
 	apiSendEnquiry,
 	apiSendMatrixAttachmentMessage,
 	apiSendMessage
 } from '../../api';
+import { ComposerContextBar } from './ComposerContextBar';
+import {
+	ComposerPendingQuotes,
+	CONTEXT_BAR_STEP_PX,
+	type ComposerPendingQuote
+} from './ComposerPendingQuotes';
 import {
 	MessageSubmitInfo,
 	MessageSubmitInfoInterface
@@ -117,28 +153,28 @@ import {
 	getAttachmentSizeMBForKB,
 	isSupportedAttachment
 } from './attachmentHelpers';
-import { ContentState, convertToRaw, EditorState } from 'draft-js';
+import { convertToRaw, type EditorState } from 'draft-js';
 import { draftToMarkdown } from 'markdown-draft-js';
 import { escapeMarkdownChars, INPUT_MAX_LENGTH } from './richtextHelpers';
 import {
+	composerDraftAfterSend,
+	composerHtmlSentWithEnquiry,
+	composerTextTypedDuringSend,
 	resolveComposerMessageSnapshot,
 	shouldPreserveComposerAfterRetry
 } from './composerMessageSnapshot';
-import { ReactComponent as AudioOnIcon } from '../../resources/img/icons/audio-on.svg';
-import { ReactComponent as RemoveIcon } from '../../resources/img/icons/x.svg';
-import { ReactComponent as CalendarMonthIcon } from '../../resources/img/icons/calendar-month-navigation.svg';
 import './emojiPicker.styles';
 import './messageSubmitInterface.styles';
 import clsx from 'clsx';
 import { mobileListView } from '../app/navigationHandler';
-import { Button, ButtonItem, BUTTON_TYPES } from '../button/Button';
-import { Headline } from '../headline/Headline';
 import { useTranslation } from 'react-i18next';
 import {
 	SUPERVISOR_FEEDBACK_PREFIX,
 	buildVisibleToPrefix
 } from '../message/messageConstants';
 import { useE2EE } from '../../hooks/useE2EE';
+import { useLoadRoomMembers } from '../../hooks/useLoadRoomMembers';
+import { useRoomMembershipVersion } from '../../hooks/useRoomMembershipVersion';
 import {
 	apiPostError,
 	ERROR_LEVEL_ERROR,
@@ -155,15 +191,26 @@ import {
 	OVERLAY_E2EE,
 	OVERLAY_REQUEST
 } from '../../globalState/interfaces/AppConfig/OverlaysConfigInterface';
-import { getIconForAttachmentType } from '../message/messageHelpers';
-import { VoicePlayer } from '../voicePlayer/VoicePlayer';
-import { resolveAttachmentForSend } from './resolveAttachmentForSend';
+import { VoiceNoteRow } from '../voicePlayer/VoiceNoteRow';
+import {
+	createVoiceFile,
+	pickVoiceMimeType
+} from '../voicePlayer/voiceRecordingFile';
+import {
+	AttachmentFailureReason,
+	attachmentFailureStatus,
+	classifyAttachmentSendError
+} from './attachmentSendFailure';
+import {
+	ComposerAttachmentCard,
+	deriveComposerAttachmentStatus
+} from './ComposerAttachmentCard';
 import { hasMatrixSessionId, resolveMatrixSessionId } from './matrixSessionId';
 import { TipTapComposer, TipTapComposerRef } from './TipTapComposer';
 import { useImagePreviewUrl } from './useImagePreviewUrl';
 import { HIGHLIGHT_SNIPPET_SELECTED_EVENT } from './highlightSnippetEvents';
 import { isMyMessage } from '../session/sessionHelpers';
-import { transportMarkupToComposerHtml } from './transportMarkupToComposerHtml';
+import { buildEditContext, type EditContext } from '../session/replyQuote';
 import type { MessageItem } from '../message/MessageItemComponent';
 import { useKeyboardShortcuts } from '../../features/keyboard-shortcuts/context/KeyboardShortcutsProvider';
 import {
@@ -174,6 +221,10 @@ import {
 	isImeComposing,
 	matchesShortcut
 } from '../../features/keyboard-shortcuts/utils/match';
+
+import { useGuestRetentionGate } from '../temporaryAccount/useGuestRetentionGate';
+import { M3Snackbar } from '../m3Snackbar/M3Snackbar';
+import { appSnackbarStack } from '../m3Snackbar/snackbarStack';
 
 type AttachmentUploadControl = Pick<XMLHttpRequest, 'abort'>;
 const VOICE_RECORDING_MAX_DURATION_SEC = 180;
@@ -213,10 +264,23 @@ const INFO_TYPES = {
 	ATTACHMENT_QUOTA_REACHED_ERROR: 'ATTACHMENT_QUOTA_REACHED_ERROR',
 	ATTACHMENT_OTHER_ERROR: 'ATTACHMENT_OTHER_ERROR',
 	MESSAGE_SEND_ERROR: 'MESSAGE_SEND_ERROR',
+	AUDIENCE_UNRESOLVED: 'AUDIENCE_UNRESOLVED',
+	AUDIENCE_ATTACHMENT_BLOCKED: 'AUDIENCE_ATTACHMENT_BLOCKED',
 	ENQUIRY_ROOM_UNAVAILABLE: 'ENQUIRY_ROOM_UNAVAILABLE',
 	DPA_RESTRICTED: 'DPA_RESTRICTED',
 	DPA_UNAVAILABLE: 'DPA_UNAVAILABLE',
 	VOICE_RECORDING_ERROR: 'VOICE_RECORDING_ERROR'
+};
+
+/** #3068 goes to the app's error pop-up and leaves the composer without a note. */
+const infoTypeOfDpaFailure = (
+	failure: NonNullable<ReturnType<typeof getCounsellingDpaFailure>>,
+	translate: (key: string) => string
+) => {
+	if (reportCentreLegalBlock(failure, translate)) return '';
+	return failure.retryable
+		? INFO_TYPES.DPA_UNAVAILABLE
+		: INFO_TYPES.DPA_RESTRICTED;
 };
 
 export interface MessageSubmitInterfaceComponentProps {
@@ -224,7 +288,6 @@ export interface MessageSubmitInterfaceComponentProps {
 	onSendButton?: Function;
 	isTyping?: Function;
 	placeholder: string;
-	typingUsers?: string[];
 	language?: string;
 	preselectedFile?: File;
 	handleMessageSendSuccess?: Function;
@@ -259,6 +322,8 @@ export interface MessageSubmitInterfaceComponentProps {
 	 * compact bounds). The phone rests at one line regardless.
 	 */
 	compactHeight?: boolean;
+	/** Message list sharing vertical space with an in-flow composer, such as Activity preview. */
+	inFlowTimelineRef?: React.RefObject<HTMLElement | null>;
 	/**
 	 * T40 (Frank, round 6): dual mode — the composer loses its outer
 	 * frame (border + 24 px radius) and its 16 px inner inset; the field
@@ -291,11 +356,24 @@ export interface MessageSubmitInterfaceComponentProps {
 	replyTo?: { eventId: string; author: string; text: string } | null;
 	onCancelReply?: () => void;
 	/**
+	 * Selection reply: answers to marked passages collected for the next send.
+	 * Each one shows as its own numbered reply bar above the editor.
+	 */
+	pendingQuotes?: ComposerPendingQuote[];
+	onRemovePendingQuote?: (id: string) => void;
+	/**
+	 * Selection reply: the composer's send while answers are collected. All
+	 * collected passages and the typed text (markdown, '' when none) leave
+	 * as ONE message; the send button is ready even while the editor is
+	 * empty.
+	 */
+	onSendPendingQuotes?: (typedText: string) => void;
+	/**
 	 * Editing (m.replace, #435): when set, the composer prefills this
 	 * message's text and the next send edits it in place instead of sending
 	 * a new message.
 	 */
-	editingMessage?: { eventId: string; text: string } | null;
+	editingMessage?: EditContext | null;
 	onCancelEdit?: () => void;
 	mobileUnreadCount?: number;
 	mobileIsScrolledToBottom?: boolean;
@@ -342,6 +420,17 @@ export interface MessageSubmitInterfaceComponentProps {
 		feedbackMailIntent?: boolean;
 	} | null;
 	onRetrySettled?: (requestId: string) => void;
+	/**
+	 * #1824: the conversation's own path, for a composer shown outside it
+	 * (the Activity Timeline preview) — the draft then resumes in the
+	 * conversation, not on the page the composer happened to be on.
+	 */
+	draftActionPath?: string | null;
+	/**
+	 * #1824: sending into an archived conversation re-opens it. The Timeline
+	 * preview must never do that (it leaves the Timeline), so it passes false.
+	 */
+	allowDearchive?: boolean;
 }
 
 /*
@@ -444,12 +533,30 @@ const AudienceModeratorIcon = () => (
 	</svg>
 );
 
+const VOICE_RECORDING_MIN_HEIGHT = 144;
+
+// The height is what the person can see: with the phone keyboard open the
+// visual viewport is far shorter than the window, and a cap taken from the
+// window let a dragged composer cover the whole visible chat (P0, 03.12.2026).
+const getComposerViewport = () => {
+	if (typeof window === 'undefined') {
+		return { width: 1280, height: 800 };
+	}
+	const visibleHeight = window.visualViewport?.height;
+	return {
+		width: window.innerWidth,
+		height:
+			visibleHeight && visibleHeight > 0
+				? Math.min(window.innerHeight, Math.round(visibleHeight))
+				: window.innerHeight
+	};
+};
+
 export const MessageSubmitInterfaceComponent = ({
 	className,
 	onSendButton,
 	isTyping,
 	placeholder,
-	typingUsers,
 	language,
 	preselectedFile,
 	handleMessageSendSuccess: onMessageSendSuccess,
@@ -462,6 +569,7 @@ export const MessageSubmitInterfaceComponent = ({
 	teamDiscussion = false,
 	feedbackMailIntent = false,
 	compactHeight = false,
+	inFlowTimelineRef,
 	flushCorner,
 	accent = 'default',
 	autoFocusEditor = true,
@@ -469,6 +577,9 @@ export const MessageSubmitInterfaceComponent = ({
 	threadParentPreview,
 	replyTo,
 	onCancelReply,
+	pendingQuotes,
+	onRemovePendingQuote,
+	onSendPendingQuotes,
 	editingMessage,
 	onCancelEdit,
 	mobileUnreadCount = 0,
@@ -482,13 +593,14 @@ export const MessageSubmitInterfaceComponent = ({
 	isOwnMessage,
 	onSendError,
 	retryRequest,
-	onRetrySettled
+	onRetrySettled,
+	draftActionPath: draftActionPathOverride = null,
+	allowDearchive = true
 }: MessageSubmitInterfaceComponentProps) => {
 	const { t: translate } = useTranslation();
 
 	// Debug logging
 	useEffect(() => {
-		// console.log('🔥 MessageSubmitInterface MOUNTED');
 		return () => {
 			// console.log('🔥 MessageSubmitInterface UNMOUNTED');
 		};
@@ -508,6 +620,7 @@ export const MessageSubmitInterfaceComponent = ({
 		(event: React.FocusEvent<HTMLDivElement>) => {
 			if (!event.currentTarget.contains(event.relatedTarget as Node)) {
 				clearAutoFocusMark();
+				setIsComposerSelected(false);
 			}
 		},
 		[clearAutoFocusMark]
@@ -516,18 +629,34 @@ export const MessageSubmitInterfaceComponent = ({
 	const audienceMenuRef = useRef<HTMLDivElement>(null);
 	const attachmentInputRef = useRef<HTMLInputElement>(null);
 	const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+	// Bumped when the composer unmounts: a permission prompt or recorder
+	// `stop` event that settles afterwards must not start or keep a take.
+	const voiceLifecycleRef = useRef(0);
+	// A second click while the permission prompt is open must not open a
+	// second stream (the first would keep the microphone on).
+	const voiceStartPendingRef = useRef(false);
+	const voiceReviewRef = useRef<HTMLDivElement>(null);
 	const mediaStreamRef = useRef<MediaStream | null>(null);
 	const voiceRecordingTimerRef = useRef<number | null>(null);
 	const voiceRecordingDurationRef = useRef(0);
 	const voiceRecordingStartedAtRef = useRef<number | null>(null);
 	const voiceDiscardAfterStopRef = useRef(false);
+	// Send pressed mid-recording: the take goes out as soon as it is stopped
+	// (product owner, 3 Dec 2026), instead of opening the review first.
 	const voiceSendAfterStopRef = useRef(false);
+	const [pendingVoiceSend, setPendingVoiceSend] = useState(false);
+	// #1142: a recording is only ever sent from the review. It remembers the
+	// feedback intent of the action that started the recording, so changing
+	// the composer while the take is under review cannot reclassify it.
+	const recordedVoiceRef = useRef<{
+		file: File;
+		feedbackMailIntent: boolean;
+	} | null>(null);
 
 	const { userData } = useContext(UserDataContext);
 	const { activeSession, reloadActiveSession } =
 		useContext(ActiveSessionContext);
 	const { type, path: listPath } = useContext(SessionTypeContext);
-	const { isE2eeEnabled } = useContext(E2EEContext);
 	const { matrixClientService } = useMatrixClient();
 	const resolvedChatSession = useMemo(
 		() => chatTransportService.resolveSession(activeSession),
@@ -536,13 +665,18 @@ export const MessageSubmitInterfaceComponent = ({
 	const enquirySubmissionGuardRef = useRef<ReturnType<
 		typeof createEnquirySubmissionGuard
 	> | null>(null);
-	const enquirySubmissionSessionIdRef = useRef(activeSession.item.id);
+	const enquiryKey = JSON.stringify([
+		userData?.userId,
+		tenant?.id,
+		activeSession.item.id
+	]);
+	const enquirySubmissionKeyRef = useRef(enquiryKey);
 	if (
 		!enquirySubmissionGuardRef.current ||
-		enquirySubmissionSessionIdRef.current !== activeSession.item.id
+		enquirySubmissionKeyRef.current !== enquiryKey
 	) {
 		enquirySubmissionGuardRef.current = createEnquirySubmissionGuard();
-		enquirySubmissionSessionIdRef.current = activeSession.item.id;
+		enquirySubmissionKeyRef.current = enquiryKey;
 	}
 	const enquirySubmissionGuard = enquirySubmissionGuardRef.current;
 
@@ -551,27 +685,65 @@ export const MessageSubmitInterfaceComponent = ({
 		null
 	);
 	const [uploadProgress, setUploadProgress] = useState<number | null>(null);
+	// The file send, from before its first byte until the message is out.
+	// `uploadProgress` cannot say this: it stays 0 while the token is fetched
+	// and the file encrypted.
+	const [isAttachmentSending, setIsAttachmentSending] = useState(false);
+	const isAttachmentSendingRef = useRef(false);
+	const markAttachmentSending = useCallback((sending: boolean) => {
+		isAttachmentSendingRef.current = sending;
+		setIsAttachmentSending(sending);
+	}, []);
+	// A send that failed. The file stays staged, so a retry can pick it up.
+	const [attachmentFailure, setAttachmentFailure] =
+		useState<AttachmentFailureReason | null>(null);
+	// A file refused before any upload. It is shown, but it is never sent.
+	const [attachmentRejection, setAttachmentRejection] = useState<{
+		file: File;
+		reason: Extract<AttachmentFailureReason, 'tooLarge' | 'format'>;
+	} | null>(null);
 	const [isRequestInProgress, setIsRequestInProgress] = useState(false);
+	// The send lock is released 1200 ms after a send. The composer may be
+	// gone by then (chat closed, test torn down), so the release checks this.
+	const isMountedRef = useRef(true);
+	useEffect(() => {
+		isMountedRef.current = true;
+		return () => {
+			isMountedRef.current = false;
+		};
+	}, []);
+	// An archived chat re-opening before a send. Its own flag: unlike
+	// isRequestInProgress it must not pause draft saving, since the user
+	// can keep typing (or switch chats) meanwhile.
+	const [isDearchiving, setIsDearchiving] = useState(false);
+	const dearchivingRef = useRef(false);
+	const holdWhileDearchiving = (pending: Promise<unknown>) => {
+		dearchivingRef.current = true;
+		setIsDearchiving(true);
+		return pending.finally(() => {
+			dearchivingRef.current = false;
+			setIsDearchiving(false);
+		});
+	};
 	const [attachmentUpload, setAttachmentUpload] =
 		useState<AttachmentUploadControl | null>(null);
-	const [editorState, setEditorState] = useState(EditorState.createEmpty());
 	const [composerText, setComposerText] = useState('');
 	const [highlightedSnippet, setHighlightedSnippet] = useState<string | null>(
 		null
 	);
 	const composerRef = useRef<TipTapComposerRef | null>(null);
 	// Rich text mode is permanently on; only the value is needed.
-	const [isRichtextActive] = useState(true);
 	const [isConsultantAbsent, setIsConsultantAbsent] = useState(
 		hasUserAuthority(AUTHORITIES.ASKER_DEFAULT, userData) &&
 			activeSession.consultant?.absent
 	);
 	const [isSessionArchived, setIsSessionArchived] = useState(
-		activeSession.item.status === STATUS_ARCHIVED
+		Number(activeSession.item.status) === STATUS_ARCHIVED
 	);
 	const [isTypingActive, setIsTypingActive] = useState(activeSession.isGroup);
-	const [showAppointmentButton, setShowAppointmentButton] = useState(false);
 	const [isVoiceRecording, setIsVoiceRecording] = useState(false);
+	// The live microphone, for the recorder's level dots.
+	const [voiceStream, setVoiceStream] = useState<MediaStream | null>(null);
 	const [voiceRecordingDurationSec, setVoiceRecordingDurationSec] =
 		useState(0);
 	const [voiceAttachmentDurationSec, setVoiceAttachmentDurationSec] =
@@ -585,33 +757,90 @@ export const MessageSubmitInterfaceComponent = ({
 	 * the composer's growth — both published as CSS variables (T41).
 	 */
 	const dockedWrapperRef = useRef<HTMLDivElement | null>(null);
-	const composerHostHeight = useComposerDock(dockedWrapperRef);
+	const composerHostHeight = useComposerDock(
+		dockedWrapperRef,
+		inFlowTimelineRef
+	);
 	const [emojiPickerAnchorEl, setEmojiPickerAnchorEl] =
 		useState<HTMLElement | null>(null);
 	const [isCompactActionStripOpen, setIsCompactActionStripOpen] =
 		useState(true);
-	const [editingMessageId, setEditingMessageId] = useState<string | null>(
-		null
+	const composerConversationKey = JSON.stringify([
+		activeSession.item.id,
+		targetRoomId ?? resolvedChatSession.matrixRoomId,
+		threadRootId
+	]);
+	const composerConversation = useMemo(
+		() => Symbol(composerConversationKey),
+		[composerConversationKey]
 	);
-	const [isMobileViewport, setIsMobileViewport] = useState<boolean>(() =>
-		typeof window !== 'undefined' ? window.innerWidth <= 899 : false
+	const [keyboardEdit, setKeyboardEdit] = useState<{
+		context: EditContext;
+		conversation: symbol;
+	} | null>(null);
+	const localEdit =
+		keyboardEdit?.conversation === composerConversation
+			? keyboardEdit.context
+			: null;
+	const editingMessageId = localEdit?.eventId ?? null;
+	const activeEdit = editingMessage ?? localEdit;
+	const editTargetEventId = activeEdit?.eventId;
+	const editTransportPrefix = activeEdit?.transportPrefix;
+	const editScope = useMemo(
+		() =>
+			Symbol(`${composerConversation.description}|${editTargetEventId}`),
+		[composerConversation, editTargetEventId]
 	);
+	const currentEditScope = useRef(editScope);
+	useLayoutEffect(() => {
+		currentEditScope.current = editScope;
+		return () => {
+			currentEditScope.current = null;
+		};
+	}, [editScope]);
+	const [composerViewport, setComposerViewport] =
+		useState(getComposerViewport);
+	const isMobileViewport =
+		composerViewport.width <= COMPOSER_MOBILE_BREAKPOINT;
 	const [isExpandedComposer, setIsExpandedComposer] = useState(false);
+	// Inside the Drafts center iframe the embedding page widens the frame.
+	const composerOwnerId = useId();
+	useEffect(() => {
+		reportComposerExpanded(composerOwnerId, isExpandedComposer);
+	}, [composerOwnerId, isExpandedComposer]);
+	useEffect(
+		() => () => reportComposerExpanded(composerOwnerId, false),
+		[composerOwnerId]
+	);
 	const [composerHeight, setComposerHeight] = useState<number | null>(null);
 	const [autoComposerHeight, setAutoComposerHeight] = useState<number | null>(
 		null
 	);
+	const autoComposerHeightRef = useRef<number | null>(null);
+	autoComposerHeightRef.current = autoComposerHeight;
 	// Review B2 N-1: the framed→flush re-frame (side panel opening AFTER
 	// mount) animates the shell height over 240 ms. Measuring during that
 	// transition reads the old chrome and locks a mid-flight height into
 	// `--composer-height`; every ended height transition re-measures.
 	const [composerSettleTick, setComposerSettleTick] = useState(0);
+	const observeEditorContainer = useEditorResize(() =>
+		setComposerSettleTick((tick) => tick + 1)
+	);
+	const setTextareaInputRef = useCallback(
+		(node: HTMLDivElement | null) => {
+			textareaInputRef.current = node;
+			observeEditorContainer(node);
+		},
+		[observeEditorContainer]
+	);
 	const [isComposerResizing, setIsComposerResizing] = useState(false);
 	const [isComposerSelected, setIsComposerSelected] = useState(false);
 	const composerResizeStartRef = useRef<{
 		pointerId: number;
 		startY: number;
 		startHeight: number;
+		previousHeight: number | null;
+		moved: boolean;
 	} | null>(null);
 	const [isAudienceMenuOpen, setIsAudienceMenuOpen] = useState(false);
 	// Only the setter is needed while the audience blur overlay is disabled
@@ -631,7 +860,9 @@ export const MessageSubmitInterfaceComponent = ({
 	 * restore effect would re-run on every option rebuild and overwrite what the
 	 * user just picked — see #894 rule D.
 	 */
-	const restoredAudienceKeyRef = useRef<string | null>(null);
+	const [restoredAudienceKey, setRestoredAudienceKey] = useState<
+		string | null
+	>(null);
 	const [selectedAudienceValues, setSelectedAudienceValues] = useState<
 		string[]
 	>([AUDIENCE_ALL]);
@@ -640,7 +871,14 @@ export const MessageSubmitInterfaceComponent = ({
 		Array<{ id: string; username: string }>
 	>([]);
 	const [agencyConsultantDirectory, setAgencyConsultantDirectory] = useState<
-		Map<string, { displayName: string; username: string }>
+		Map<
+			string,
+			{
+				displayName: string;
+				username: string;
+				matrixUserId?: string | null;
+			}
+		>
 	>(new Map());
 	/**
 	 * Why the mention directory looks the way it does (#993). Every failure
@@ -648,9 +886,8 @@ export const MessageSubmitInterfaceComponent = ({
 	 * without an agency and an agency with no other consultants all produced
 	 * the same blank popup — indistinguishable to the user and to us.
 	 */
-	const [mentionDirectoryState, setMentionDirectoryState] = useState<
-		'loading' | 'ready' | 'error' | 'unavailable'
-	>('loading');
+	const [mentionDirectoryState, setMentionDirectoryState] =
+		useState<MentionDirectoryState>('loading');
 	const [expandedAudienceSections, setExpandedAudienceSections] = useState({
 		clients: true,
 		counsellors: true,
@@ -717,9 +954,8 @@ export const MessageSubmitInterfaceComponent = ({
 
 	const { visible: requestOverlayVisible, overlay: requestOverlay } =
 		useTimeoutOverlay(
-			// Disable the request overlay if upload is in progess because upload progress is shown in the ui already
-			isRequestInProgress &&
-				!(uploadProgress > 0 && uploadProgress < 100),
+			// A file send shows its own state on the card, the whole way.
+			isRequestInProgress && !isAttachmentSending,
 			null,
 			null,
 			null,
@@ -731,11 +967,23 @@ export const MessageSubmitInterfaceComponent = ({
 			hasUserAuthority(AUTHORITIES.ASKER_DEFAULT, userData) &&
 				activeSession.consultant?.absent
 		);
-		setIsSessionArchived(activeSession.item.status === STATUS_ARCHIVED);
+		setIsSessionArchived(
+			Number(activeSession.item.status) === STATUS_ARCHIVED
+		);
 		setIsTypingActive(activeSession.isGroup);
 	}, [activeSession, activeSession.item.status, userData]);
 
 	const draftActionPath = useMemo(() => {
+		if (draftActionPathOverride) {
+			return buildSessionChannelPath(
+				draftActionPathOverride,
+				resolveComposerChannel({
+					threadRootId,
+					targetRoomId,
+					targetChannelKind
+				})
+			);
+		}
 		const params = new URLSearchParams(location.search);
 		params.delete('embeddedNotifications');
 		params.delete('draftScopeKey');
@@ -753,6 +1001,7 @@ export const MessageSubmitInterfaceComponent = ({
 			})
 		);
 	}, [
+		draftActionPathOverride,
 		location.pathname,
 		location.search,
 		targetChannelKind,
@@ -762,6 +1011,51 @@ export const MessageSubmitInterfaceComponent = ({
 
 	const contact = getContact(activeSession);
 	const isAnonymousChat = getModality(activeSession) === Modality.LIVE_CHAT;
+	// An archived live chat stays ended and read-only (Frank, 11 Dec 2026).
+	// The same rule as isArchivedOnServer (getModality), so this tab and the
+	// server check never disagree on what may be re-opened.
+	const isArchivedLiveChat = isSessionArchived && isAnonymousChat;
+	// An ended live chat ("Chat beenden", status 3) is read-only the same
+	// way (Frank, 11 Dec 2026). A restored live chat comes back from the
+	// server as ended (status 3), so it stays read-only too.
+	const isEndedLiveChat = isReadOnlyLiveChat(activeSession);
+	// Notes to its supervision or team side room still go out (and never
+	// re-open it); only the chat with the guest itself is closed. The accent
+	// marks a side-room composer even before its room id has resolved.
+	const isSideRoomComposer =
+		Boolean(targetRoomId) || accent !== 'default' || teamDiscussion;
+	const blocksEndedLiveChatSend =
+		isEndedLiveChat && !isSideRoomComposer && !isSupervisor;
+	const currentChatType: 'anonymous' | 'oneOnOne' | 'group' | 'supervision' =
+		isSupervisor
+			? 'supervision'
+			: activeSession.isGroup
+				? 'group'
+				: isAnonymousChat
+					? 'anonymous'
+					: 'oneOnOne';
+	const isClientUser = useMemo(() => {
+		const hasAskerAuthority = hasUserAuthority(
+			AUTHORITIES.ASKER_DEFAULT,
+			userData
+		);
+		const hasConsultantAuthority = hasUserAuthority(
+			AUTHORITIES.CONSULTANT_DEFAULT,
+			userData
+		);
+		// "Client" here means pure asker only. Whether a counsellor gets the
+		// recipient picker is decided by the chat type (audienceSelectorVisibility).
+		return hasAskerAuthority && !hasConsultantAuthority;
+	}, [userData]);
+	// ADR-006 modality: the recipient picker exists only in the event chat
+	// type (a self-help group's chat, SELF_HELP). An unknown type stays
+	// undefined so the picker fails safe. See audienceSelectorVisibility.
+	const audienceModality = getModalityIfKnown(activeSession);
+	const retainsGroupAudience = retainsGroupAudienceSelection({
+		chatType: currentChatType,
+		modality: audienceModality,
+		isClientUser
+	});
 
 	const draftTitle = useMemo(() => {
 		const topicName =
@@ -771,23 +1065,25 @@ export const MessageSubmitInterfaceComponent = ({
 		return contact?.displayName || contact?.username || topicName || null;
 	}, [activeSession, contact]);
 
+	const draftPractice = usePracticeActive();
 	const forcedDraftScopeKey = useMemo(() => {
-		const params = new URLSearchParams(location.search);
-		const allScopeKeys = params.getAll('draftScopeKey');
-		if (allScopeKeys.length) {
-			return allScopeKeys[allScopeKeys.length - 1];
+		// Both direct drafts and thread drafts belong to their target room.
+		// A stale deep link must not redirect a side-room draft to the case.
+		if (targetRoomId) {
+			return `scope:${targetRoomId}|thread:${threadRootId || 'main'}`;
 		}
-		// B2: the side room's composer keeps its own draft — scoped to the
-		// side room, never to the client room the main composer writes to.
-		return targetRoomId && !threadRootId
-			? `scope:${targetRoomId}|thread:main`
+		const params = new URLSearchParams(location.search);
+		const requested = params.getAll('draftScopeKey').at(-1);
+		return requested &&
+			(isOpaqueDraftScope(requested) ||
+				(draftPractice && isPracticeDraftScope(requested)))
+			? requested
 			: null;
-	}, [location.search, targetRoomId, threadRootId]);
+	}, [draftPractice, location.search, targetRoomId, threadRootId]);
 
 	const loadDraftIntoComposer = useCallback(
 		(loadedState: EditorState, rawDraft?: string) => {
 			try {
-				setEditorState(loadedState);
 				const draftValue = (rawDraft || '').trim();
 				if (draftValue) {
 					// TipTap drafts are saved as HTML now; load raw draft directly to preserve formatting.
@@ -850,7 +1146,9 @@ export const MessageSubmitInterfaceComponent = ({
 	const {
 		onChange: onDraftMessageChange,
 		loaded: draftLoaded,
-		clearDraftMessage
+		clearDraftMessage,
+		draftScope,
+		retireDraftScope
 	} = useDraftMessage(
 		!isRequestInProgress && !isAnonymousEnquiryComposer,
 		loadDraftIntoComposer,
@@ -860,21 +1158,29 @@ export const MessageSubmitInterfaceComponent = ({
 			sessionId: activeSession?.item?.id ?? null,
 			roomRef: activeSession?.rid ?? null,
 			title: draftTitle,
-			forcedScopeKey: forcedDraftScopeKey
+			forcedScopeKey: forcedDraftScopeKey,
+			// A side room's draft never mixes with the client room's (#1824).
+			isolateScope: Boolean(targetRoomId)
 		}
 	);
 
 	const handleComposerChange = useCallback(
 		(nextValue: string) => {
-			setComposerText(nextValue);
+			// The editor (ProseMirror) has already drawn the keystroke itself;
+			// React only follows with the send button, height and counters. As
+			// a transition that render no longer blocks the next keystroke —
+			// typing on phones felt sluggish (performance, 03.12.2026). Sends
+			// read the live editor (`getTypedMarkdownMessage`), and
+			// TipTapComposer ignores a late echo of its own value.
+			React.startTransition(() => setComposerText(nextValue));
 			onDraftMessageChange(nextValue);
-			if (isTyping) {
-				isTyping(!nextValue.trim().length);
+			// An ended live chat takes nothing from its client room's
+			// composer, not even the guest-visible typing signal.
+			if (isTyping && !blocksEndedLiveChatSend) {
+				isTyping(!getPlainTextFromComposerValue(nextValue).trim());
 			}
-			const draftContentState = ContentState.createFromText(nextValue);
-			setEditorState(EditorState.createWithContent(draftContentState));
 		},
-		[isTyping, onDraftMessageChange]
+		[blocksEndedLiveChatSend, isTyping, onDraftMessageChange]
 	);
 
 	useEffect(() => {
@@ -906,8 +1212,12 @@ export const MessageSubmitInterfaceComponent = ({
 	}, []);
 
 	useEffect(() => {
-		if (
+		if (blocksEndedLiveChatSend) {
+			// Everyone in the chat with the guest is told it has ended.
+			setActiveInfo(INFO_TYPES.ARCHIVED);
+		} else if (
 			isSessionArchived &&
+			!isArchivedLiveChat &&
 			hasUserAuthority(AUTHORITIES.CONSULTANT_DEFAULT, userData)
 		) {
 			setActiveInfo(INFO_TYPES.ARCHIVED);
@@ -916,7 +1226,13 @@ export const MessageSubmitInterfaceComponent = ({
 		} else {
 			setActiveInfo(null);
 		}
-	}, [isConsultantAbsent, isSessionArchived, userData]);
+	}, [
+		blocksEndedLiveChatSend,
+		isArchivedLiveChat,
+		isConsultantAbsent,
+		isSessionArchived,
+		userData
+	]);
 
 	const getTypedMarkdownMessage = useCallback(() => {
 		const liveEditorHtml = composerRef.current?.getHTML();
@@ -937,50 +1253,6 @@ export const MessageSubmitInterfaceComponent = ({
 		}
 	}, [activeInfo]); // eslint-disable-line react-hooks/exhaustive-deps
 
-	useEffect(() => {
-		resizeTextarea();
-		const toolbar: HTMLDivElement | null =
-			document.querySelector('.textarea__toolbar');
-		const richtextToggle: HTMLSpanElement | null = document.querySelector(
-			'.textarea__richtextToggle'
-		);
-		if (isRichtextActive) {
-			toolbar?.classList.add('textarea__toolbar--active');
-			richtextToggle?.classList.add('textarea__richtextToggle--active');
-		} else {
-			toolbar?.classList.remove('textarea__toolbar--active');
-			richtextToggle?.classList.remove(
-				'textarea__richtextToggle--active'
-			);
-		}
-	}, [isRichtextActive]); // eslint-disable-line react-hooks/exhaustive-deps
-
-	useEffect(() => {
-		resizeTextarea();
-	}, [attachmentSelected]); // eslint-disable-line react-hooks/exhaustive-deps
-
-	useEffect(() => {
-		const uploadProgressBar = document.querySelector(
-			'.textarea__attachmentSelected__progress'
-		);
-		if (uploadProgressBar && uploadProgress > 0 && uploadProgress <= 100) {
-			uploadProgressBar.setAttribute(
-				'style',
-				`width: ${uploadProgress}%`
-			);
-		}
-	}, [uploadProgress]);
-
-	useEffect(() => {
-		if (hasUserAuthority(AUTHORITIES.CONSULTANT_DEFAULT, userData)) {
-			return;
-		}
-
-		if (activeSession.isEmptyEnquiry) {
-			setShowAppointmentButton(userData.appointmentFeatureEnabled);
-		}
-	}, [activeSession?.isEmptyEnquiry, userData]);
-
 	const removeSelectedAttachment = useCallback(() => {
 		const attachmentInput: any = attachmentInputRef.current;
 		if (attachmentInput) {
@@ -991,14 +1263,36 @@ export const MessageSubmitInterfaceComponent = ({
 	const cleanupAttachment = useCallback(() => {
 		setUploadProgress(0);
 		setAttachmentSelected(null);
+		setAttachmentFailure(null);
+		setAttachmentRejection(null);
 		setAttachmentUpload(null);
 		setVoiceAttachmentDurationSec(0);
+		recordedVoiceRef.current = null;
 		if (voicePreviewUrl) {
 			URL.revokeObjectURL(voicePreviewUrl);
 		}
 		setVoicePreviewUrl(null);
 		removeSelectedAttachment();
 	}, [removeSelectedAttachment, voicePreviewUrl]);
+
+	// The card's file right now. A send that settles late clears the card
+	// only if it still shows what that send took (or nothing): a file staged
+	// meanwhile, maybe in another chat, stays.
+	const attachmentSelectedRef = useRef<File | null>(null);
+	attachmentSelectedRef.current = attachmentSelected;
+	// A refused file shows on the card too, without being selected.
+	const attachmentRejectionRef = useRef(attachmentRejection);
+	attachmentRejectionRef.current = attachmentRejection;
+	const cleanupSentAttachment = useCallback(
+		(sent: File | null) => {
+			const staged = attachmentSelectedRef.current;
+			if ((staged && staged !== sent) || attachmentRejectionRef.current) {
+				return;
+			}
+			cleanupAttachment();
+		},
+		[cleanupAttachment]
+	);
 
 	const cleanupVoiceRecorder = useCallback(() => {
 		if (voiceRecordingTimerRef.current) {
@@ -1018,24 +1312,72 @@ export const MessageSubmitInterfaceComponent = ({
 			mediaStreamRef.current.getTracks().forEach((track) => track.stop());
 			mediaStreamRef.current = null;
 		}
+		setVoiceStream(null);
 	}, []);
 
-	const handleAttachmentUploadError = useCallback(
-		(infoType: string) => {
-			setActiveInfo(infoType);
+	const handleCardlessUploadError = useCallback(
+		(reason: AttachmentFailureReason) => {
+			// Discarding a take while it uploads is not an error to report.
+			if (reason !== 'cancelled') {
+				setActiveInfo(
+					reason === 'serverTooLarge'
+						? INFO_TYPES.ATTACHMENT_SIZE_ERROR
+						: reason === 'format'
+							? INFO_TYPES.ATTACHMENT_FORMAT_ERROR
+							: INFO_TYPES.ATTACHMENT_OTHER_ERROR
+				);
+			}
 			cleanupAttachment();
 			setTimeout(() => setIsRequestInProgress(false), 1200);
 		},
 		[cleanupAttachment]
 	);
 
+	/**
+	 * A failed send never takes anything away: the file stays on the card with
+	 * the reason and a retry, and the draft stays in the editor. A recorded
+	 * voice note has no such card and reports through the info banner. So does a
+	 * file whose chat the person has left: a retry would send it to the wrong one.
+	 */
+	const handleAttachmentSendFailure = useCallback(
+		(
+			error: unknown,
+			attachment: File,
+			cancelled: boolean,
+			withoutCard: boolean
+		) => {
+			const reason = classifyAttachmentSendError(error, cancelled);
+			setUploadProgress(0);
+			if (reason !== 'cancelled') {
+				// Reason and status only: never the file name or the caption.
+				apiPostError({
+					name: 'MatrixAttachmentSendError',
+					message: `Attachment send failed: ${reason}, status ${attachmentFailureStatus(error) ?? 'none'}, ${attachment.size} bytes`,
+					level: ERROR_LEVEL_WARN
+				}).then();
+			}
+			if (withoutCard) {
+				handleCardlessUploadError(reason);
+				return;
+			}
+			setAttachmentFailure(reason);
+			setIsRequestInProgress(false);
+		},
+		[handleCardlessUploadError]
+	);
+
 	const stopVoiceRecording = useCallback(
-		(options?: { discard?: boolean; sendAfterStop?: boolean }) => {
-			voiceDiscardAfterStopRef.current = !!options?.discard;
-			voiceSendAfterStopRef.current = !!options?.sendAfterStop;
+		(options?: { discard?: boolean }) => {
+			// Sticky until `onstop` runs: Cancel after Stop must still win.
+			voiceDiscardAfterStopRef.current =
+				voiceDiscardAfterStopRef.current || !!options?.discard;
 			const recorder = mediaRecorderRef.current;
-			if (recorder && recorder.state !== 'inactive') {
-				recorder.stop();
+			if (recorder) {
+				if (recorder.state !== 'inactive') {
+					recorder.stop();
+				}
+				// An inactive recorder has been stopped already; its
+				// `onstop` reads the flag and cleans up.
 				return;
 			}
 			cleanupVoiceRecorder();
@@ -1043,211 +1385,53 @@ export const MessageSubmitInterfaceComponent = ({
 		[cleanupVoiceRecorder]
 	);
 
-	const scrollEditorToBottom = useCallback(() => {
-		const textInput: any = textareaInputRef.current;
-		if (!textInput) return;
-
-		// Find all possible scrollable elements
-		const editorContent = textInput.querySelector(
-			'.public-DraftEditor-content'
-		);
-		const editorRoot = textInput.querySelector('.DraftEditor-root');
-		const editorContentDiv = textInput.querySelector(
-			'.public-DraftEditor-content > div'
-		);
-
-		// Function to perform the scroll on all possible elements
-		const doScroll = () => {
-			// Scroll the main editor content
-			if (editorContent) {
-				const scrollHeight = editorContent.scrollHeight;
-				const clientHeight = editorContent.clientHeight;
-				if (scrollHeight > clientHeight) {
-					editorContent.scrollTop = scrollHeight + 1000;
-				}
-			}
-
-			// Scroll the editor root container
-			if (editorRoot) {
-				const scrollHeight = editorRoot.scrollHeight;
-				const clientHeight = editorRoot.clientHeight;
-				if (scrollHeight > clientHeight) {
-					editorRoot.scrollTop = scrollHeight + 1000;
-				}
-			}
-
-			// Scroll the textInput container itself
-			if (textInput.scrollHeight > textInput.clientHeight) {
-				textInput.scrollTop = textInput.scrollHeight + 1000;
-			}
-
-			// Try scrollIntoView on the last element as fallback
-			if (editorContentDiv) {
-				const lastChild = editorContentDiv.lastElementChild;
-				if (lastChild) {
-					lastChild.scrollIntoView({
-						behavior: 'auto',
-						block: 'end',
-						inline: 'nearest'
-					});
-				}
-			}
-		};
-
-		// Scroll immediately
-		doScroll();
-
-		// Scroll after DOM update (requestAnimationFrame) - multiple frames for rich text
-		requestAnimationFrame(() => {
-			doScroll();
-			requestAnimationFrame(() => {
-				doScroll();
-				// Extra frames for rich text mode (Draft.js + toolbar needs more time)
-				if (isRichtextActive) {
-					requestAnimationFrame(() => {
-						doScroll();
-						requestAnimationFrame(() => {
-							doScroll();
-							requestAnimationFrame(() => {
-								doScroll();
-							});
-						});
-					});
-				}
-			});
-		});
-
-		// Multiple delayed scrolls to catch late DOM updates
-		// When rich text is active with toolbar, we need even more aggressive scrolling
-		if (isRichtextActive) {
-			setTimeout(() => doScroll(), 0);
-			setTimeout(() => doScroll(), 10);
-			setTimeout(() => doScroll(), 30);
-			setTimeout(() => doScroll(), 50);
-			setTimeout(() => doScroll(), 100);
-			setTimeout(() => doScroll(), 200);
-			setTimeout(() => doScroll(), 400);
-			setTimeout(() => doScroll(), 600);
-			setTimeout(() => doScroll(), 800);
-			setTimeout(() => doScroll(), 1000);
-		} else {
-			setTimeout(() => doScroll(), 10);
-			setTimeout(() => doScroll(), 50);
-			setTimeout(() => doScroll(), 100);
-		}
-	}, [isRichtextActive]);
-
-	// Auto-scroll when editorState changes (especially for Enter key creating new lines in rich text mode)
-	// This useEffect watches for editorState changes and scrolls, catching cases where
-	// handleEditorChange might not trigger scroll properly (e.g., Enter key creating new lines)
-	// Only needed when rich text formatting is active (Draft.js editor)
+	// #1142: a take belongs to the chat it was made in. If the composer is
+	// reused for another session or side channel while a take is recording
+	// or under review, drop it instead of letting Send deliver it there.
+	// Starting a message edit counts as a change too: an edit is never sent
+	// as a voice note.
+	const composerDestinationKey = [
+		// A different account can open the same room in this tab.
+		JSON.stringify([userData?.userId, tenant?.id, draftPractice]),
+		activeSession.item.id,
+		targetRoomId ?? '',
+		threadRootId ?? '',
+		// Supervision routing resolves asynchronously: a take made before it
+		// settled would be sent to the side room with a stale feedback intent.
+		// The side room only matters for a supervisor; for everyone else a
+		// late `supervisionRoomId` leaves the take's route unchanged.
+		isSupervisor ? `supervisor:${supervisionRoomId ?? ''}` : '',
+		editingMessage?.eventId ?? editingMessageId ?? ''
+	].join('|');
+	const voiceDestinationRef = useRef(composerDestinationKey);
 	useEffect(() => {
-		if (editorState && draftLoaded && isRichtextActive) {
-			// Use multiple attempts with longer delays to catch DOM updates at different stages
-			// Enter key especially needs time for Draft.js to render the new line
-			// Rich text mode needs more aggressive scrolling due to Draft.js DOM update delays
-			const timeoutId1 = setTimeout(() => scrollEditorToBottom(), 0);
-			const timeoutId2 = setTimeout(() => scrollEditorToBottom(), 50);
-			const timeoutId3 = setTimeout(() => scrollEditorToBottom(), 150);
-			const timeoutId4 = setTimeout(() => scrollEditorToBottom(), 300);
-			const timeoutId5 = setTimeout(() => scrollEditorToBottom(), 500);
-			const timeoutId6 = setTimeout(() => scrollEditorToBottom(), 700);
-			return () => {
-				clearTimeout(timeoutId1);
-				clearTimeout(timeoutId2);
-				clearTimeout(timeoutId3);
-				clearTimeout(timeoutId4);
-				clearTimeout(timeoutId5);
-				clearTimeout(timeoutId6);
-			};
-		}
-	}, [editorState, draftLoaded, isRichtextActive, scrollEditorToBottom]);
-
-	const resizeTextarea = useCallback(() => {
-		const textInput: any = textareaInputRef.current;
-		if (!textInput) return;
-		// Figma-locked composer uses fixed geometry; avoid runtime inline style overrides.
-		if (composerRef.current) {
+		if (voiceDestinationRef.current === composerDestinationKey) {
 			return;
 		}
-
-		// Check if editor is empty - if so, reset to default height
-		const hasText = editorState.getCurrentContent().hasText();
-
-		// default values
-		let textareaMaxHeight;
-		if (window.innerWidth <= 900) {
-			textareaMaxHeight = 118;
-		} else {
-			textareaMaxHeight = 218;
+		voiceDestinationRef.current = composerDestinationKey;
+		if (mediaRecorderRef.current) {
+			stopVoiceRecording({ discard: true });
 		}
-		const fileHeight = 48;
-
-		// Default min heights from CSS: mobile 88px, desktop 106px
-		const defaultMinHeight = window.innerWidth <= 900 ? 88 : 106;
-
-		// If editor is empty, force it back to default height
-		if (!hasText) {
-			let textInputStyles = `height: ${defaultMinHeight}px !important; max-height: ${defaultMinHeight}px !important; min-height: ${defaultMinHeight}px !important; overflow-y: hidden !important;`;
-			const textInputMarginTop = '';
-			const textInputMarginBottom = attachmentSelected
-				? `margin-bottom: ${fileHeight}px !important;`
-				: '';
-			textInputStyles += ` ${textInputMarginTop} ${textInputMarginBottom}`;
-
-			if (attachmentSelected) {
-				textInputStyles += `border-bottom: none !important; border-bottom-right-radius: 0 !important;`;
-			}
-
-			textInput.setAttribute('style', textInputStyles);
-
-			// Force Draft.js containers to reset height
-			const editorContainer = textInput.querySelector('.ProseMirror');
-			if (editorContainer) {
-				editorContainer.setAttribute(
-					'style',
-					`height: ${defaultMinHeight}px !important; max-height: ${defaultMinHeight}px !important;`
-				);
-			}
-			const editorContentDiv = textInput.querySelector('.ProseMirror p');
-			if (editorContentDiv) {
-				editorContentDiv.setAttribute(
-					'style',
-					`height: auto !important; max-height: none !important;`
-				);
-			}
+		// The same goes for a chosen file, unless it is already on its way: that
+		// send keeps the room it started with.
+		if (!isAttachmentSendingRef.current) {
+			cleanupAttachment();
 			return;
 		}
-
-		// If editor has text, allow it to grow normally
-		const textHeight = document.querySelector('.ProseMirror')?.scrollHeight;
-		let textInputMaxHeight = textareaMaxHeight;
-		textInputMaxHeight = attachmentSelected
-			? textInputMaxHeight - fileHeight
-			: textInputMaxHeight;
-
-		const currentInputHeight =
-			textHeight > textInputMaxHeight ? textInputMaxHeight : textHeight;
-
-		// add input styles
-		const currentOverflow =
-			textHeight <= textareaMaxHeight
-				? 'overflow-y: hidden;'
-				: 'overflow-y: scroll;';
-		const textInputMarginTop = '';
-		const textInputMarginBottom = attachmentSelected
-			? `margin-bottom: ${fileHeight}px;`
-			: '';
-		let textInputStyles = `min-height: ${currentInputHeight}px; ${currentOverflow} ${textInputMarginTop} ${textInputMarginBottom}`;
-		textInputStyles = attachmentSelected
-			? textInputStyles +
-				`border-bottom: none; border-bottom-right-radius: 0;`
-			: textInputStyles;
-		textInput?.setAttribute('style', textInputStyles);
-
-		// Auto-scroll to bottom after resize completes (especially important for bullet lists)
-		scrollEditorToBottom();
-	}, [attachmentSelected, editorState, scrollEditorToBottom]);
+		// Its text belongs to the chat it started in, and the next chat replaces
+		// the editor only if it has a draft of its own. An edit brings its own
+		// text.
+		if (!editingMessage && !editingMessageId) {
+			setComposerText('');
+			composerRef.current?.clear();
+		}
+	}, [
+		composerDestinationKey,
+		stopVoiceRecording,
+		cleanupAttachment,
+		editingMessage,
+		editingMessageId
+	]);
 
 	// Keep chat input ready for direct typing when opening/changing chats.
 	useEffect(() => {
@@ -1288,6 +1472,10 @@ export const MessageSubmitInterfaceComponent = ({
 				composerRef.current?.resetTextAlign();
 				focusEditorInput();
 			});
+			// The app's initial cursor is not an explicit request to expand the dock.
+			if (composerCardRef.current?.hasAttribute(AUTO_FOCUS_ATTRIBUTE)) {
+				setIsComposerSelected(false);
+			}
 		}, autoFocusEditor);
 	}, [
 		activeSession.item.matrixRoomId,
@@ -1303,8 +1491,23 @@ export const MessageSubmitInterfaceComponent = ({
 		return;
 	}, []);
 
+	const captureVisit = useComposerVisit({
+		userId: userData?.userId,
+		tenantId: tenant?.id,
+		practice: draftPractice,
+		conversation: composerConversation,
+		roomId: activeSession.item.matrixRoomId,
+		draftKey: forcedDraftScopeKey,
+		listPath
+	});
+
 	const sendEnquiry = useCallback(
-		async (message) => {
+		async (
+			message,
+			attachment: File | null = null,
+			sentComposerHtml = ''
+		) => {
+			const attempt = captureVisit();
 			if (!enquirySubmissionGuard.tryStart()) {
 				setIsRequestInProgress(false);
 				return;
@@ -1333,10 +1536,14 @@ export const MessageSubmitInterfaceComponent = ({
 					return !!client && isMatrixRoomEncrypted(client, roomId);
 				}
 			});
-			if (roomResolution.status === 'lookup-failed') {
+			if (
+				!attempt.canSend() ||
+				roomResolution.status === 'lookup-failed'
+			) {
 				enquirySubmissionGuard.markFailed();
 				setIsRequestInProgress(false);
-				setActiveInfo(INFO_TYPES.MESSAGE_SEND_ERROR);
+				if (attempt.isVisible())
+					setActiveInfo(INFO_TYPES.MESSAGE_SEND_ERROR);
 				return;
 			}
 			if (roomResolution.status !== 'ready') {
@@ -1357,9 +1564,22 @@ export const MessageSubmitInterfaceComponent = ({
 				return;
 			}
 			const matrixRoomId = roomResolution.roomId;
+			// ADR-047: no 2FA recommendation in the sign-in that sends the
+			// enquiry. Marked on the attempt, so a lost confirmation counts too.
+			markEnquirySentSinceSignIn(userData?.userId ?? '');
 			const submissionUserId = matrixClientService
 				.getClient()
 				?.getUserId();
+			// The permission check and Matrix send can each outlive the login.
+			const requireSender = () => {
+				if (!attempt.canSend())
+					throw new DOMException(
+						'Enquiry send cancelled',
+						'AbortError'
+					);
+			};
+			let sentNow = false;
+			let matchesDraft = true;
 			return sendEncryptedInitialEnquiry({
 				sessionId: activeSession.item.id,
 				onFinalized: () => {
@@ -1373,47 +1593,115 @@ export const MessageSubmitInterfaceComponent = ({
 							activeSession.item.id
 						);
 				},
-				sendEncryptedMatrixMessage: (transactionId) =>
-					matrixClientService.sendMessage(
-						matrixRoomId,
+				sendEncryptedMatrixMessage: async (transactionId) => {
+					requireSender();
+					sentNow = true;
+					return sendInitialEnquiryMatrixEvent({
 						message,
-						undefined,
-						transactionId
-					),
-				finalizeEnquiry: (matrixEventId) =>
-					apiSendEnquiry(
+						attachment,
+						transactionId,
+						sendText: (text, txnId) =>
+							matrixClientService.sendMessage(
+								matrixRoomId,
+								text,
+								{ canSend: attempt.canSend },
+								txnId
+							),
+						// B3: a staged image goes out as the enquiry event
+						// itself, with the text as its caption. Finalizing
+						// the enquiry notifies the agency, so no extra
+						// per-message notification here.
+						sendFile: (file, caption) => {
+							const attachmentOptions: Parameters<
+								typeof apiSendMatrixAttachmentMessage
+							>[2] = {
+								canSend: attempt.canSend,
+								senderDisplayName:
+									userData?.displayName ||
+									userData?.userName ||
+									null
+							};
+							if (caption) {
+								attachmentOptions.caption = caption;
+							}
+							return apiSendMatrixAttachmentMessage(
+								matrixRoomId,
+								file,
+								attachmentOptions,
+								() => Promise.resolve()
+							);
+						}
+					});
+				},
+				finalizeEnquiry: async (matrixEventId) => {
+					matchesDraft = enquirySubmissionGuard.matchesSubmittedDraft(
+						matrixEventId,
+						sentComposerHtml,
+						sentNow
+					);
+					requireSender();
+					return apiSendEnquiry(
 						activeSession.item.id,
 						matrixEventId,
 						language
-					)
+					);
+				}
 			})
 				.then((response) => {
 					enquirySubmissionGuard.markSucceeded();
+					if (!attempt.canConfirm()) return;
 					reloadActiveSession?.();
 					return encryptRoom(
 						setE2EEState,
 						response.matrixRoomId
 					).then(() => {
-						onSendButton && onSendButton(response);
+						if (attempt.canConfirm()) onSendButton?.(response);
 					});
 				})
 				.then(async () => {
-					setEditorState(EditorState.createEmpty());
-					setComposerText('');
-					composerRef.current?.clear();
+					if (!attempt.canConfirm()) return;
+					if (!matchesDraft) {
+						setActiveInfo('');
+						return;
+					}
+					// Dev test 2 Dec 2026: the first enquiry takes seconds to
+					// go out, and the composer stays open meanwhile. Only the
+					// sent text leaves it; what was typed since stays and
+					// becomes the next draft.
+					const typedDuringSend = composerTextTypedDuringSend(
+						composerRef.current?.getHTML(),
+						sentComposerHtml
+					);
+					setComposerText(typedDuringSend);
+					if (typedDuringSend) {
+						composerRef.current?.setText(typedDuringSend);
+					} else {
+						composerRef.current?.clear();
+					}
+					if (attachment) {
+						removeSelectedAttachment();
+						cleanupAttachment();
+					}
 					await clearDraftMessage();
+					if (!attempt.canConfirm()) return;
+					// Read again after the wait: words typed meanwhile belong
+					// in the next draft, not the snapshot from before it.
+					const nextDraft = composerDraftAfterSend(
+						composerRef.current?.getHTML(),
+						sentComposerHtml
+					);
+					if (nextDraft) onDraftMessageChange(nextDraft);
 					setActiveInfo('');
 				})
 				.then(() => setIsRequestInProgress(false))
 				.catch((error) => {
 					enquirySubmissionGuard.markFailed();
 					setIsRequestInProgress(false);
+					if (!attempt.isVisible()) return;
 					const failure = getCounsellingDpaFailure(error);
 					setActiveInfo(
 						failure
-							? failure.retryable
-								? INFO_TYPES.DPA_UNAVAILABLE
-								: INFO_TYPES.DPA_RESTRICTED
+							? infoTypeOfDpaFailure(failure, translate)
 							: INFO_TYPES.MESSAGE_SEND_ERROR
 					);
 					apiPostError({
@@ -1428,17 +1716,33 @@ export const MessageSubmitInterfaceComponent = ({
 		[
 			activeSession.item.agencyId,
 			activeSession.item.id,
+			captureVisit,
 			enquirySubmissionGuard,
 			encryptRoom,
 			language,
 			matrixClientService,
 			onSendButton,
 			clearDraftMessage,
+			onDraftMessageChange,
+			removeSelectedAttachment,
+			cleanupAttachment,
+			userData?.displayName,
+			userData?.userId,
+			userData?.userName,
 			reloadActiveSession,
 			resolvedChatSession.matrixRoomId,
-			setE2EEState
+			setE2EEState,
+			translate
 		]
 	);
+
+	// #2345: after a new message reached the client room, re-open the case
+	// if this tab missed that the other side archived it.
+	const reopenIfArchivedAfterSend = useReopenArchivedAfterSend({
+		allowDearchive,
+		toSideRoom:
+			Boolean(targetRoomId) || teamDiscussion || Boolean(isSupervisor)
+	});
 
 	const handleMessageSendSuccess = useCallback(
 		(preserveComposer = false) => {
@@ -1454,7 +1758,6 @@ export const MessageSubmitInterfaceComponent = ({
 				setIsRequestInProgress(false);
 				return;
 			}
-			setEditorState(EditorState.createEmpty());
 			setComposerText('');
 			composerRef.current?.clear();
 			/**
@@ -1469,33 +1772,23 @@ export const MessageSubmitInterfaceComponent = ({
 			setIsAudienceMenuOpen(false);
 			const draftCleared = clearDraftMessage();
 			setActiveInfo('');
-			// Force reset to default height after clearing - use multiple timeouts to ensure DOM updates
-			setTimeout(() => {
-				resizeTextarea();
-			}, 0);
-			setTimeout(() => {
-				resizeTextarea();
-			}, 50);
-			setTimeout(() => {
-				resizeTextarea();
-			}, 100);
-			setTimeout(() => {
-				resizeTextarea();
-			}, 200);
 			// Loading or saving the next draft must not cross the pending
 			// outgoing PATCH → DELETE, even when transport takes over 1200 ms.
 			void Promise.allSettled([
 				draftCleared,
 				new Promise<void>((resolve) => setTimeout(resolve, 1200))
-			]).then(() => setIsRequestInProgress(false));
+			]).then(() => {
+				if (isMountedRef.current) {
+					setIsRequestInProgress(false);
+				}
+			});
 		},
 		[
 			clearDraftMessage,
 			onMessageSendSuccess,
 			reloadActiveSession,
 			resolvedChatSession.isMatrixSession,
-			resolvedChatSession.matrixRoomId,
-			resizeTextarea
+			resolvedChatSession.matrixRoomId
 		]
 	);
 
@@ -1526,6 +1819,81 @@ export const MessageSubmitInterfaceComponent = ({
 						clientRoomId: resolvedChatSession.matrixRoomId
 					})
 				: undefined;
+			// The keyboard shortcut and message menu update the same Matrix event
+			// through the same rich-text transport.
+			if (editTargetEventId && !retryOfId) {
+				const notificationId = `message-edit-failed-${editTargetEventId}`;
+				try {
+					if (!clientRoomId) {
+						throw new Error(
+							'Cannot edit message: session has no Matrix room'
+						);
+					}
+					await chatTransportService.editTextMessage({
+						matrixRoomId: clientRoomId,
+						targetEventId: editTargetEventId,
+						message
+					});
+				} catch (error) {
+					setIsRequestInProgress(false);
+					if (currentEditScope.current === editScope) {
+						const title = translate(
+							'message.submit.editFailedTitle'
+						);
+						const text = translate('message.submit.editFailedText');
+						appSnackbarStack.enqueue({
+							id: notificationId,
+							announcement: `${title}. ${text}`,
+							render: ({ dismiss }) => (
+								<M3Snackbar
+									placement="inline"
+									tone="error"
+									message={
+										<>
+											<strong>{title}</strong>
+											<br />
+											{text}
+										</>
+									}
+									onClose={dismiss}
+									closeLabel={translate('app.close')}
+								/>
+							)
+						});
+					}
+					const failure = error instanceof Error ? error : null;
+					void apiPostError({
+						name: failure?.name || 'MatrixMessageEditError',
+						message:
+							failure?.message ||
+							'Failed to edit Matrix chat message',
+						stack: failure?.stack,
+						level: ERROR_LEVEL_WARN
+					});
+					return;
+				}
+				appSnackbarStack.dismiss(notificationId);
+				if (currentEditScope.current !== editScope) {
+					setIsRequestInProgress(false);
+					return;
+				}
+				if (editingMessageId) {
+					onLocalMessageEdit?.(editTargetEventId, message);
+				}
+				if (
+					rawMessage !== undefined &&
+					getTypedMarkdownMessage() !== rawMessage
+				) {
+					setIsRequestInProgress(false);
+					return;
+				}
+				onSendButton?.();
+				setKeyboardEdit(null);
+				handleMessageSendSuccess(preserveComposerOnSuccess);
+				onCancelEdit?.();
+				return;
+			}
+
 			// ADR-008: aside messages (supervisor feedback / explicit VISIBLE_TO)
 			// go to the supervision side room, never the client-facing room.
 			const asideRouting = resolveAsideTargetRoomId({
@@ -1537,7 +1905,7 @@ export const MessageSubmitInterfaceComponent = ({
 				// An aside with no side room must never leak into the client
 				// room — abort the send and surface an error instead.
 				setIsRequestInProgress(false);
-				handleAttachmentUploadError(INFO_TYPES.ATTACHMENT_OTHER_ERROR);
+				setActiveInfo(INFO_TYPES.MESSAGE_SEND_ERROR);
 				apiPostError({
 					name: 'SupervisionAsideRoutingError',
 					message:
@@ -1552,53 +1920,38 @@ export const MessageSubmitInterfaceComponent = ({
 				undefined;
 			const getSendMailNotificationStatus = () => !activeSession.isGroup;
 
-			// Editing (m.replace, #435): replaces the target event's content;
-			// no attachments, prefixes, or reply/thread relations apply.
-			if (editingMessage && !retryOfId) {
-				if (!matrixRoomId) {
-					setIsRequestInProgress(false);
-					apiPostError({
-						name: 'MatrixMessageEditError',
-						message:
-							'Cannot edit message: session has no Matrix room',
-						level: ERROR_LEVEL_WARN
-					}).then();
-					return;
-				}
-				await chatTransportService
-					.editTextMessage({
-						matrixRoomId,
-						targetEventId: editingMessage.eventId,
-						message
-					})
-					.then(() => {
-						onSendButton && onSendButton();
-						handleMessageSendSuccess(preserveComposerOnSuccess);
-						onCancelEdit && onCancelEdit();
-					})
-					.catch((error) => {
-						setIsRequestInProgress(false);
-						apiPostError({
-							name: error?.name || 'MatrixMessageEditError',
-							message:
-								error?.message ||
-								'Failed to edit Matrix chat message',
-							stack: error?.stack,
-							level: ERROR_LEVEL_WARN
-						}).then();
-					});
-				return;
-			}
-
+			const hasTextContent = hasMessageContent(message);
+			// The composer stays mounted across chats, and a running send keeps
+			// going after the person has moved on. What it leaves behind must not
+			// touch the chat they are in now.
+			let leftChatDuringSend = false;
 			if (attachment) {
+				const isRecordedVoice =
+					recordedVoiceRef.current?.file === attachment;
 				// Matrix attachments stay on the SDK media path.
 				if (hasMatrixSessionId(matrixSessionId)) {
+					const abortController = new AbortController();
+					const sendDestination = voiceDestinationRef.current;
+					const { canSend, ownsUpload, isVisible } = captureVisit();
+					const stillOwnsUpload = (sent = false) => {
+						if (canSend()) return true;
+						if (!sent && isVisible()) {
+							setUploadProgress(0);
+							setActiveInfo(INFO_TYPES.MESSAGE_SEND_ERROR);
+						} else {
+							cleanupSentAttachment(attachment);
+						}
+						setIsRequestInProgress(false);
+						return false;
+					};
+					if (!stillOwnsUpload()) return;
 					try {
 						if (!matrixRoomId) {
 							throw new Error('Matrix room ID is missing');
 						}
 
-						const abortController = new AbortController();
+						setAttachmentFailure(null);
+						markAttachmentSending(true);
 						setAttachmentUpload({
 							abort: () => abortController.abort()
 						});
@@ -1608,7 +1961,27 @@ export const MessageSubmitInterfaceComponent = ({
 							attachment,
 							{
 								abortController,
+								canSend: ownsUpload,
 								uploadProgress: setUploadProgress,
+								// The draft goes out as the caption of this one
+								// event, so file and text arrive together or not
+								// at all. A recorded voice note carries no text.
+								...(hasTextContent
+									? {
+											caption: message,
+											mentionedUserIds:
+												extractMentionedUserIds(
+													rawMessage ??
+														composerRef.current?.getHTML()
+												)
+										}
+									: {}),
+								...(isRecordedVoice
+									? {}
+									: {
+											replyToEventId:
+												replyTo?.eventId || null
+										}),
 								threadRootId: threadRootId || null,
 								supervisorMessage: !!isSupervisor,
 								feedbackMailIntent: sentFeedbackMailIntent,
@@ -1620,31 +1993,34 @@ export const MessageSubmitInterfaceComponent = ({
 								teamDiscussion
 							}
 						);
-					} catch (error: any) {
-						const status =
-							error?.status ||
-							error?.httpStatus ||
-							error?.statusCode;
-						if (status === 413) {
-							handleAttachmentUploadError(
-								INFO_TYPES.ATTACHMENT_SIZE_ERROR
-							);
-						} else if (status === 415) {
-							handleAttachmentUploadError(
-								INFO_TYPES.ATTACHMENT_FORMAT_ERROR
-							);
-						} else {
-							handleAttachmentUploadError(
-								INFO_TYPES.ATTACHMENT_OTHER_ERROR
-							);
-						}
+					} catch (error: unknown) {
+						if (!stillOwnsUpload()) return;
+						handleAttachmentSendFailure(
+							error,
+							attachment,
+							abortController.signal.aborted,
+							isRecordedVoice ||
+								voiceDestinationRef.current !== sendDestination
+						);
 						return;
+					} finally {
+						markAttachmentSending(false);
+						setAttachmentUpload(null);
+					}
+					if (!stillOwnsUpload(true)) return;
+					leftChatDuringSend =
+						voiceDestinationRef.current !== sendDestination;
+					if (!isRecordedVoice && !leftChatDuringSend) {
+						onCancelReply && onCancelReply();
 					}
 				} else {
 					// Sessions without a Matrix room cannot receive
 					// attachments anymore; uploads go through Matrix media.
-					handleAttachmentUploadError(
-						INFO_TYPES.ATTACHMENT_OTHER_ERROR
+					handleAttachmentSendFailure(
+						new Error('Session has no Matrix room'),
+						attachment,
+						false,
+						isRecordedVoice
 					);
 					return;
 				}
@@ -1654,7 +2030,6 @@ export const MessageSubmitInterfaceComponent = ({
 			// Only send a separate text message if there's text and no attachment
 			// Retry requests carry the preserved original explicitly. Do not depend
 			// on the editor state having committed before deciding whether to send.
-			const hasTextContent = hasMessageContent(message);
 			const shouldSendTextMessage =
 				hasTextContent &&
 				(!attachment || !hasMatrixSessionId(matrixSessionId));
@@ -1665,7 +2040,11 @@ export const MessageSubmitInterfaceComponent = ({
 				// before it is cleared by handleMessageSendSuccess.
 				const mentionedUserIds = retryOfId
 					? retryMentionedUserIds || []
-					: extractMentionedUserIds(composerRef.current?.getHTML());
+					: // The text that is sent, not the composer: it may show
+						// another chat by now (archived chat re-opening).
+						extractMentionedUserIds(
+							rawMessage ?? composerRef.current?.getHTML()
+						);
 				await apiSendMessage(
 					message,
 					sendToRoomWithId,
@@ -1687,11 +2066,24 @@ export const MessageSubmitInterfaceComponent = ({
 					teamDiscussion,
 					sentFeedbackMailIntent
 				)
+					.then(() => {
+						// The message is in the room now, whatever the key
+						// step below does (#2345).
+						reopenIfArchivedAfterSend(
+							isAside ||
+								(matrixRoomId || null) !==
+									(clientRoomId || null)
+						);
+					})
 					.then(() => encryptRoom(setE2EEState))
 					.then(() => {
 						onSendButton && onSendButton();
 						handleMessageSendSuccess(preserveComposerOnSuccess);
-						cleanupAttachment();
+						// A retried text send owns no attachment: it must not
+						// drop a voice take that is under review.
+						if (!retryOfId) {
+							cleanupSentAttachment(attachment);
+						}
 						// Reply context is consumed by the send (#435).
 						if (!retryOfId) {
 							onCancelReply && onCancelReply();
@@ -1702,9 +2094,7 @@ export const MessageSubmitInterfaceComponent = ({
 						const dpaFailure = getCounsellingDpaFailure(error);
 						if (dpaFailure) {
 							setActiveInfo(
-								dpaFailure.retryable
-									? INFO_TYPES.DPA_UNAVAILABLE
-									: INFO_TYPES.DPA_RESTRICTED
+								infoTypeOfDpaFailure(dpaFailure, translate)
 							);
 							return;
 						}
@@ -1743,22 +2133,35 @@ export const MessageSubmitInterfaceComponent = ({
 			} else {
 				// Matrix file upload already sent the message
 				onSendButton && onSendButton();
-				handleMessageSendSuccess();
-				cleanupAttachment();
+				reopenIfArchivedAfterSend(
+					isAside || (matrixRoomId || null) !== (clientRoomId || null)
+				);
+				if (leftChatDuringSend && !preserveComposerOnSuccess) {
+					void retireDraftScope(draftScope);
+				}
+				handleMessageSendSuccess(
+					preserveComposerOnSuccess || leftChatDuringSend
+				);
+				cleanupSentAttachment(attachment);
 			}
 		},
 		[
 			activeSession,
-			cleanupAttachment,
+			captureVisit,
+			cleanupSentAttachment,
+			draftScope,
 			encryptRoom,
 			hasMessageContent,
-			handleAttachmentUploadError,
+			handleAttachmentSendFailure,
 			handleMessageSendSuccess,
+			reopenIfArchivedAfterSend,
+			markAttachmentSending,
 			isSupervisor,
 			matrixClientService,
 			onSendButton,
 			onSendError,
 			resolvedChatSession,
+			retireDraftScope,
 			setE2EEState,
 			supervisionRoomId,
 			targetRoomId,
@@ -1766,7 +2169,12 @@ export const MessageSubmitInterfaceComponent = ({
 			threadRootId,
 			replyTo?.eventId,
 			onCancelReply,
-			editingMessage,
+			editTargetEventId,
+			editScope,
+			editingMessageId,
+			getTypedMarkdownMessage,
+			onLocalMessageEdit,
+			translate,
 			onCancelEdit,
 			userData?.displayName,
 			userData?.firstName,
@@ -1786,32 +2194,48 @@ export const MessageSubmitInterfaceComponent = ({
 				mentionedUserIds: string[];
 				targetRoomId?: string | null;
 				feedbackMailIntent?: boolean;
-			}
+			},
+			/** Leave the composer as it is after the send (it moved on). */
+			keepComposer = false
 		) => {
-			const attachmentInput: any = attachmentInputRef.current;
-			const selectedFile = attachmentInput && attachmentInput.files[0];
-			const attachment = retryOfId
-				? null
-				: resolveAttachmentForSend(
-						preselectedFile,
-						selectedFile,
-						attachmentSelected
-					);
+			// A file refused on the card has to be dealt with first: sending the
+			// text alone next to it would read as if the file had gone too.
+			if (attachmentRejection && !retryOfId) {
+				return null;
+			}
+			// The card is the promise: exactly the file it shows goes out. Every
+			// way in (picker, drop, paste, recording) lands in this one state, so
+			// neither an older pick in the input nor a dropped file already
+			// removed from the card can slip in here.
+			const attachment = retryOfId ? null : attachmentSelected;
 
 			const composerMessageBeforeSend = getTypedMarkdownMessage();
 			const currentTypedMessage =
 				messageOverride ?? composerMessageBeforeSend;
-			const preserveComposerOnSuccess = Boolean(
-				retryOfId &&
-					messageOverride !== undefined &&
-					shouldPreserveComposerAfterRetry(
-						composerMessageBeforeSend,
-						messageOverride
-					)
+			// #1142: a reviewed voice note goes out on its own. Text typed
+			// next to it stays in the composer, it is neither sent with the
+			// recording nor cleared by it.
+			const recordedVoice = recordedVoiceRef.current;
+			const isRecordedVoiceSend = Boolean(
+				!retryOfId && attachment && recordedVoice?.file === attachment
 			);
+			const preserveComposerOnSuccess =
+				keepComposer ||
+				(isRecordedVoiceSend &&
+					hasMessageContent(currentTypedMessage)) ||
+				Boolean(
+					retryOfId &&
+						messageOverride !== undefined &&
+						shouldPreserveComposerAfterRetry(
+							composerMessageBeforeSend,
+							messageOverride
+						)
+				);
+			// A voice note carries no text, so the kept draft's length is moot.
 			if (
+				!isRecordedVoiceSend &&
 				getPlainTextFromComposerValue(currentTypedMessage).length >
-				INPUT_MAX_LENGTH
+					INPUT_MAX_LENGTH
 			) {
 				return null;
 			}
@@ -1824,14 +2248,49 @@ export const MessageSubmitInterfaceComponent = ({
 
 			let message = retryContext
 				? retryContext.transportMessage
-				: composerHtmlToTransportMarkup(currentTypedMessage);
+				: isRecordedVoiceSend
+					? ''
+					: composerHtmlToTransportMarkup(currentTypedMessage);
+			// Editing replaces the original event in this pane's room. The
+			// recipient and aside settings apply to newly composed messages.
+			if (editTargetEventId && !retryOfId) {
+				await sendMessage(
+					editTransportPrefix
+						? `${editTransportPrefix} ${message}`
+						: message,
+					null,
+					false,
+					false,
+					undefined,
+					currentTypedMessage,
+					preserveComposerOnSuccess
+				);
+				return;
+			}
+			if (
+				!retryContext &&
+				retainsGroupAudience &&
+				((audienceSelectionStorageKey &&
+					restoredAudienceKey !== audienceSelectionStorageKey) ||
+					hasUnresolvedAudienceSelection(
+						selectedAudienceValues,
+						audienceOptions
+					))
+			) {
+				setIsRequestInProgress(false);
+				setActiveInfo(INFO_TYPES.AUDIENCE_UNRESOLVED);
+				return null;
+			}
 			let isAside = retryContext?.isAside || false;
-			const sentFeedbackMailIntent = resolveFeedbackMailIntent({
-				explicitFeedbackComposer: feedbackMailIntent,
-				supervisorFeedbackAction: !!isSupervisor,
-				teamDiscussion,
-				retry: retryContext
-			});
+			const sentFeedbackMailIntent =
+				isRecordedVoiceSend && recordedVoice
+					? recordedVoice.feedbackMailIntent
+					: resolveFeedbackMailIntent({
+							explicitFeedbackComposer: feedbackMailIntent,
+							supervisorFeedbackAction: !!isSupervisor,
+							teamDiscussion,
+							retry: retryContext
+						});
 			const prefixParts: string[] = [];
 			// Relations foundation (#435): thread membership travels as the
 			// MSC3440 m.thread relation on the event (see chatTransportService),
@@ -1839,26 +2298,18 @@ export const MessageSubmitInterfaceComponent = ({
 			// prefix keep rendering via the legacy parse fallback.
 			// VISIBLE_TO recipient targeting is an opt-in supervisor/coordinator aside
 			// (ADR-008) and only exists when the audience selector is actually shown —
-			// i.e. there is more than one human counterpart (group / supervision). In a
-			// 1:1 conversation the selector is hidden, so a reply must never carry a
-			// VISIBLE_TO prefix, regardless of any stale selection state.
+			// i.e. a counsellor in an event chat (self-help group, SELF_HELP) with more
+			// than one human counterpart. Everywhere else the selector is hidden, so a
+			// message must never carry a VISIBLE_TO prefix, regardless of any stale
+			// selection state.
 			if (!retryContext) {
 				const humanTargetCount = audienceOptions.filter(
 					(option) => option.value !== AUDIENCE_ALL
 				).length;
-				const sendChatType = isSupervisor
-					? 'supervision'
-					: activeSession.isGroup
-						? 'group'
-						: isAnonymousChat
-							? 'anonymous'
-							: 'oneOnOne';
-				const sendIsClientUser =
-					hasUserAuthority(AUTHORITIES.ASKER_DEFAULT, userData) &&
-					!hasUserAuthority(AUTHORITIES.CONSULTANT_DEFAULT, userData);
 				const explicitAudience = getExplicitAudienceValues({
-					chatType: sendChatType,
-					isClientUser: sendIsClientUser,
+					chatType: currentChatType,
+					modality: audienceModality,
+					isClientUser,
 					targetCount: humanTargetCount,
 					hasAllOption: audienceOptions.some(
 						(option) => option.value === AUDIENCE_ALL
@@ -1866,6 +2317,14 @@ export const MessageSubmitInterfaceComponent = ({
 					selectedValues: selectedAudienceValues
 				});
 				const hasExplicitAudience = explicitAudience.length > 0;
+				// An attachment (a voice note too) carries no VISIBLE_TO: in
+				// the side room every member would receive it. Keep it for a
+				// retry instead of widening the chosen audience.
+				if (hasExplicitAudience && attachment) {
+					setIsRequestInProgress(false);
+					setActiveInfo(INFO_TYPES.AUDIENCE_ATTACHMENT_BLOCKED);
+					return null;
+				}
 				if (hasExplicitAudience) {
 					prefixParts.push(buildVisibleToPrefix(explicitAudience));
 				}
@@ -1890,35 +2349,6 @@ export const MessageSubmitInterfaceComponent = ({
 			// chatTransportService signature.
 			const isEncrypted = false;
 
-			// Shortcut: edit an existing message via Matrix m.replace
-			if (editingMessageId && !retryOfId) {
-				// The shortcut edits a message from this composer, so it must use
-				// the same explicit side-room target as a normal send. Falling back
-				// directly to the active session here would leak supervision edits
-				// into the client room.
-				const editRoomId = resolvePrimaryRoomId({
-					targetRoomId,
-					clientRoomId: resolvedChatSession.matrixRoomId
-				});
-				if (editRoomId && matrixClientService) {
-					try {
-						await matrixClientService.editMessage(
-							editRoomId,
-							editingMessageId,
-							getPlainTextFromComposerValue(message) || message
-						);
-						onLocalMessageEdit?.(editingMessageId, message);
-					} catch {
-						// Editing failed silently — fall through to clear state
-					}
-				}
-				setEditingMessageId(null);
-				setIsRequestInProgress(false);
-				composerRef.current?.clear();
-				setComposerText('');
-				return;
-			}
-
 			const sendCurrentMessage = () =>
 				sendMessage(
 					message,
@@ -1935,7 +2365,15 @@ export const MessageSubmitInterfaceComponent = ({
 				);
 			const handledAskerTransport = await dispatchAskerMessageTransport({
 				transport: askerMessageTransport,
-				sendEnquiry: () => sendEnquiry(message),
+				sendEnquiry: () =>
+					sendEnquiry(
+						message,
+						attachment,
+						composerHtmlSentWithEnquiry(
+							isRecordedVoiceSend,
+							currentTypedMessage
+						)
+					),
 				sendMatrix: sendCurrentMessage,
 				onBlocked: () => {
 					setIsRequestInProgress(false);
@@ -1955,86 +2393,227 @@ export const MessageSubmitInterfaceComponent = ({
 			await sendCurrentMessage();
 		},
 		[
-			activeSession.isGroup,
+			audienceModality,
+			retainsGroupAudience,
+			audienceSelectionStorageKey,
+			restoredAudienceKey,
+			attachmentRejection,
 			attachmentSelected,
 			feedbackMailIntent,
 			teamDiscussion,
 			audienceOptions,
-			editingMessageId,
+			editTargetEventId,
+			editTransportPrefix,
 			getTypedMarkdownMessage,
 			hasMessageContent,
 			askerMessageTransport,
-			isAnonymousChat,
+			currentChatType,
+			isClientUser,
 			isSupervisor,
-			matrixClientService,
-			onLocalMessageEdit,
-			preselectedFile,
-			resolvedChatSession,
 			selectedAudienceValues,
 			sendEnquiry,
-			sendMessage,
-			targetRoomId,
-			userData
+			sendMessage
 		]
 	);
 
+	/* #1869 / ORISO-UserService#1486: a temporary guest whose platform lets
+	   them decide answers "keep my messages?" once, before the first message
+	   or file (uploads and pasted files go out through this button too). */
+	const retentionGate = useGuestRetentionGate(
+		hasUserAuthority(AUTHORITIES.ASKER_DEFAULT, userData) &&
+			!activeSession.isGroup,
+		userData?.temporaryAccount
+	);
+	const handleButtonClickRef = useRef<() => unknown>(() => undefined);
+
 	const handleButtonClick = useCallback(() => {
-		if (uploadProgress || isRequestInProgress) {
+		if (uploadProgress || isRequestInProgress || dearchivingRef.current) {
+			return null;
+		}
+		if (blocksEndedLiveChatSend) {
+			// An ended or archived live chat is never re-opened and never
+			// written to.
+			// Say so on every attempt, before any other prompt, and end a
+			// running take so the microphone does not stay on.
+			if (isVoiceRecording) {
+				voiceSendAfterStopRef.current = false;
+				stopVoiceRecording();
+			}
+			setActiveInfo(INFO_TYPES.ARCHIVED);
+			return null;
+		}
+		if (retentionGate.gate(() => handleButtonClickRef.current())) {
 			return null;
 		}
 		if (isVoiceRecording) {
-			stopVoiceRecording({ sendAfterStop: true });
+			// Send pressed mid-recording ends the take and sends it right
+			// away (product owner, 3 Dec 2026). The recorder's stop button
+			// still opens the review. A discard (chat change, cancel) wins.
+			voiceSendAfterStopRef.current = true;
+			stopVoiceRecording();
+			return null;
+		}
+		// The same guards as every other send: a refused file on the card
+		// blocks it, and so does text past the length limit.
+		if (attachmentRejection) {
 			return null;
 		}
 		if (
+			!recordedVoiceRef.current &&
 			getPlainTextFromComposerValue(getTypedMarkdownMessage()).length >
-			INPUT_MAX_LENGTH
+				INPUT_MAX_LENGTH
 		) {
 			return null;
 		}
-
-		if (isSessionArchived) {
-			apiPutDearchive(activeSession.item.id)
-				.then(prepareAndSendMessage)
-				.then(() => {
-					reloadActiveSession();
-					if (
-						!hasUserAuthority(AUTHORITIES.ASKER_DEFAULT, userData)
-					) {
-						// Short timeout to wait for RC events finished
-						setTimeout(() => {
-							if (window.innerWidth >= 900) {
-								navigate(
-									`${listPath}/${activeSession.item.matrixRoomId}/${activeSession.item.id}`
-								);
-							} else {
-								mobileListView();
-								navigate(listPath);
-							}
-						}, 1000);
-					}
-				})
-				.catch((error) => {
-					// console.error(error);
+		if (isSessionArchived && !allowDearchive) {
+			// #1824: never re-open a conversation from outside it. Collected
+			// quotes wait behind the same gate as every other send.
+			return null;
+		}
+		// Check before handing off either quotes or a file. A login change
+		// in another tab can reach the browser before React updates here.
+		const attempt = captureVisit();
+		if (!attempt.canSend()) {
+			setActiveInfo(INFO_TYPES.MESSAGE_SEND_ERROR);
+			return null;
+		}
+		setActiveInfo((info) =>
+			info === INFO_TYPES.MESSAGE_SEND_ERROR ? null : info
+		);
+		const reopening = isSessionArchived && !isArchivedLiveChat;
+		const reopenAndSend = (send: () => void | Promise<void>) => {
+			// Keep the draft and release the send lock on a failed reopen.
+			// A late failure belongs only to the original chat.
+			const reportFailure = () => {
+				if (attempt.isVisible())
+					setActiveInfo(INFO_TYPES.MESSAGE_SEND_ERROR);
+			};
+			void holdWhileDearchiving(apiPutDearchive(activeSession.item.id))
+				.then(() => (attempt.canSend() ? send() : reportFailure()))
+				.catch(reportFailure);
+		};
+		// An active edit goes out as the edit; the queued quotes wait.
+		const isEditing = Boolean(editingMessage || editingMessageId);
+		const sendsQuotes = Boolean(
+			pendingQuotes?.length && onSendPendingQuotes && !isEditing
+		);
+		if (sendsQuotes && !recordedVoiceRef.current && !attachmentSelected) {
+			// Selection reply: every collected passage and the typed text
+			// leave together, as one message.
+			const typed = getTypedMarkdownMessage();
+			const text = hasMessageContent(typed) ? typed : '';
+			const sendQuotes = () => {
+				onSendPendingQuotes!(text);
+				// Clear only what went out, and only in the chat it went to:
+				// text typed while the chat was re-opening, or another chat
+				// opened meanwhile, stays in the composer and its draft.
+				if (
+					!attempt.isCurrent() ||
+					getTypedMarkdownMessage() !== typed
+				) {
+					return;
+				}
+				setComposerText('');
+				composerRef.current?.clear();
+				void clearDraftMessage();
+			};
+			if (reopening) {
+				reopenAndSend(() => {
+					sendQuotes();
+					if (attempt.isCurrent()) reloadActiveSession();
 				});
+			} else {
+				sendQuotes();
+			}
+			return null;
+		}
+		// A composer voice note or file still goes as its own message,
+		// right after the collected quotes.
+		const sendQuotesAlone = () => {
+			if (sendsQuotes) {
+				onSendPendingQuotes!('');
+			}
+		};
+
+		if (reopening) {
+			// What goes out is what was typed here when send was pressed: the
+			// person may type on, or open another chat, while this one
+			// re-opens, and that text must neither become this file's caption
+			// nor be cleared by it.
+			const typedAtPress = getTypedMarkdownMessage();
+			reopenAndSend(async () => {
+				sendQuotesAlone();
+				const movedOn =
+					!attempt.isCurrent() ||
+					getTypedMarkdownMessage() !== typedAtPress;
+				await prepareAndSendMessage(
+					typedAtPress,
+					undefined,
+					undefined,
+					movedOn
+				);
+				if (!attempt.isCurrent()) return;
+				reloadActiveSession();
+				if (!hasUserAuthority(AUTHORITIES.ASKER_DEFAULT, userData)) {
+					attempt.navigateAfterRefresh(() => {
+						if (window.innerWidth >= 900) {
+							navigate(
+								`${listPath}/${activeSession.item.matrixRoomId}/${activeSession.item.id}`
+							);
+						} else {
+							mobileListView();
+							navigate(listPath);
+						}
+					});
+				}
+			});
 		} else {
+			sendQuotesAlone();
 			prepareAndSendMessage().then();
 		}
 	}, [
 		activeSession.item.matrixRoomId,
 		activeSession.item.id,
+		attachmentRejection,
+		attachmentSelected,
+		blocksEndedLiveChatSend,
+		clearDraftMessage,
+		isArchivedLiveChat,
+		editingMessage,
+		editingMessageId,
+		captureVisit,
 		getTypedMarkdownMessage,
+		hasMessageContent,
 		navigate,
 		isRequestInProgress,
 		isVoiceRecording,
+		onSendPendingQuotes,
+		pendingQuotes,
+		allowDearchive,
 		isSessionArchived,
 		listPath,
 		prepareAndSendMessage,
 		reloadActiveSession,
+		retentionGate,
 		stopVoiceRecording,
 		uploadProgress,
 		userData
 	]);
+	handleButtonClickRef.current = handleButtonClick;
+
+	// The stopped take is on the card now: send it like a reviewed one.
+	useEffect(() => {
+		if (!pendingVoiceSend) {
+			return;
+		}
+		setPendingVoiceSend(false);
+		if (
+			attachmentSelected &&
+			recordedVoiceRef.current?.file === attachmentSelected
+		) {
+			handleButtonClickRef.current();
+		}
+	}, [pendingVoiceSend, attachmentSelected]);
 
 	const handleFormSubmit = useCallback(
 		(event: React.FormEvent<HTMLFormElement>) => {
@@ -2056,6 +2635,12 @@ export const MessageSubmitInterfaceComponent = ({
 		}
 
 		handledRetryRequestRef.current = retryRequest.requestId;
+		if (blocksEndedLiveChatSend && !retryRequest.isAside) {
+			// A retry is a send too: nothing goes into an ended live chat.
+			setActiveInfo(INFO_TYPES.ARCHIVED);
+			onRetrySettled?.(retryRequest.requestId);
+			return;
+		}
 		prepareAndSendMessage(retryRequest.message, retryRequest.failedSendId, {
 			transportMessage: retryRequest.transportMessage,
 			isAside: retryRequest.isAside,
@@ -2070,6 +2655,7 @@ export const MessageSubmitInterfaceComponent = ({
 			})
 			.finally(() => onRetrySettled?.(retryRequest.requestId));
 	}, [
+		blocksEndedLiveChatSend,
 		isRequestInProgress,
 		onRetrySettled,
 		prepareAndSendMessage,
@@ -2078,123 +2664,182 @@ export const MessageSubmitInterfaceComponent = ({
 	]);
 
 	const handleAttachmentSelect = useCallback(() => {
+		if (isAttachmentSendingRef.current) {
+			return;
+		}
 		const attachmentInput: any = attachmentInputRef.current;
 		attachmentInput.click();
 	}, []);
 
 	const displayAttachmentToUpload = useCallback((attachment: File) => {
+		// #1142: the voice review always shows the file that will be
+		// sent. Any other file (upload, drop, paste) replaces the staged
+		// recording; the preview URL is revoked by its effect cleanup.
+		if (recordedVoiceRef.current?.file !== attachment) {
+			recordedVoiceRef.current = null;
+			setVoicePreviewUrl(null);
+			setVoiceAttachmentDurationSec(0);
+		}
 		setAttachmentSelected(attachment);
+		setAttachmentFailure(null);
+		setAttachmentRejection(null);
 		setActiveInfo('');
-		// Clear any existing text in the input when attachment is selected
-		setEditorState(EditorState.createEmpty());
-		setComposerText('');
-		composerRef.current?.clear();
+		// The draft is left alone on purpose: it goes out as the file's caption.
 	}, []);
 
-	const handleLargeAttachments = useCallback(() => {
-		removeSelectedAttachment();
-		setActiveInfo(INFO_TYPES.ATTACHMENT_SIZE_ERROR);
-	}, [removeSelectedAttachment]);
+	const isEditingMessageRef = useRef(false);
+	isEditingMessageRef.current = Boolean(editingMessage || editingMessageId);
 
-	const handleUnsupportedAttachments = useCallback(() => {
-		removeSelectedAttachment();
-		setActiveInfo(INFO_TYPES.ATTACHMENT_FORMAT_ERROR);
-	}, [removeSelectedAttachment]);
+	/**
+	 * Every way a file gets into the composer ends here: picker, a drop or paste
+	 * into the editor, and a drop on the session area. So they all reach the same
+	 * card, with the same checks. These callbacks stay stable: the preselected
+	 * file's effect depends on them, and rerunning it would bring a file back
+	 * that was just removed.
+	 */
+	const stageAttachment = useCallback(
+		(attachment?: File | null) => {
+			// An edit replaces text and has no place for a file, and a running
+			// send keeps the file it started with.
+			if (
+				!attachment ||
+				isAttachmentSendingRef.current ||
+				isEditingMessageRef.current
+			) {
+				return;
+			}
+			const rejection = !isSupportedAttachment(attachment)
+				? 'format'
+				: getAttachmentSizeMBForKB(attachment.size) >
+					  ATTACHMENT_MAX_SIZE_IN_MB
+					? 'tooLarge'
+					: null;
+			if (!rejection) {
+				displayAttachmentToUpload(attachment);
+				return;
+			}
+			// A recording under review has no room for the card. It stays, and
+			// the refusal goes to the info banner.
+			if (recordedVoiceRef.current) {
+				setActiveInfo(
+					rejection === 'format'
+						? INFO_TYPES.ATTACHMENT_FORMAT_ERROR
+						: INFO_TYPES.ATTACHMENT_SIZE_ERROR
+				);
+				return;
+			}
+			setAttachmentSelected(null);
+			setAttachmentFailure(null);
+			setAttachmentRejection({ file: attachment, reason: rejection });
+			setActiveInfo('');
+		},
+		[displayAttachmentToUpload]
+	);
 
 	const handleAttachmentChange = useCallback(() => {
 		const attachmentInput: any = attachmentInputRef.current;
 		const attachment = attachmentInput.files[0];
-		if (!attachment || !isSupportedAttachment(attachment)) {
-			handleUnsupportedAttachments();
-			return;
-		}
-		const attachmentSizeMB = getAttachmentSizeMBForKB(attachment.size);
-		attachmentSizeMB > ATTACHMENT_MAX_SIZE_IN_MB
-			? handleLargeAttachments()
-			: displayAttachmentToUpload(attachment);
-	}, [
-		displayAttachmentToUpload,
-		handleLargeAttachments,
-		handleUnsupportedAttachments
-	]);
+		stageAttachment(attachment);
+		// The card holds the file now. Clearing the input lets the same file be
+		// picked again after removing it.
+		removeSelectedAttachment();
+	}, [removeSelectedAttachment, stageAttachment]);
 
 	/** Files dropped/pasted into the TipTap editor (WP-4): same single-attachment flow. */
 	const handleComposerFilesSelected = useCallback(
-		(files: File[]) => {
-			const attachment = files[0];
-			if (!attachment) {
-				return;
-			}
-			if (!isSupportedAttachment(attachment)) {
-				handleUnsupportedAttachments();
-				return;
-			}
-			const attachmentSizeMB = getAttachmentSizeMBForKB(attachment.size);
-			attachmentSizeMB > ATTACHMENT_MAX_SIZE_IN_MB
-				? handleLargeAttachments()
-				: displayAttachmentToUpload(attachment);
-		},
-		[
-			displayAttachmentToUpload,
-			handleLargeAttachments,
-			handleUnsupportedAttachments
-		]
+		(files: File[]) => stageAttachment(files[0]),
+		[stageAttachment]
 	);
-
-	const handlePreselectedAttachmentChange = useCallback(() => {
-		const attachment = preselectedFile;
-		if (!attachment || !isSupportedAttachment(attachment)) {
-			handleUnsupportedAttachments();
-			return;
-		}
-		const attachmentSizeMB = getAttachmentSizeMBForKB(attachment.size);
-		attachmentSizeMB > ATTACHMENT_MAX_SIZE_IN_MB
-			? handleLargeAttachments()
-			: displayAttachmentToUpload(attachment);
-	}, [
-		displayAttachmentToUpload,
-		handleLargeAttachments,
-		handleUnsupportedAttachments,
-		preselectedFile
-	]);
 
 	useEffect(() => {
 		if (!preselectedFile) return;
-		handlePreselectedAttachmentChange();
-	}, [handlePreselectedAttachmentChange, preselectedFile]);
+		stageAttachment(preselectedFile);
+	}, [preselectedFile, stageAttachment]);
 
 	useEffect(() => {
 		return () => {
+			voiceLifecycleRef.current += 1;
 			cleanupVoiceRecorder();
 		};
 	}, [cleanupVoiceRecorder]);
+
+	// The preview URL pins the recording's Blob until it is revoked. It is
+	// revoked once it is replaced, and here when the composer unmounts.
+	useEffect(() => {
+		if (!voicePreviewUrl) return;
+		return () => URL.revokeObjectURL(voicePreviewUrl);
+	}, [voicePreviewUrl]);
 
 	// Image thumbnail for the pre-send attachment card. Create/revoke are paired
 	// inside the hook's effect so StrictMode's mount → cleanup → mount recreates
 	// a fresh URL instead of leaving the <img> on a revoked blob (broken thumb).
 	const attachmentPreviewUrl = useImagePreviewUrl(attachmentSelected);
 
+	// The file on the card: the staged one, or the one just refused.
+	const attachmentCardFile =
+		attachmentSelected ?? attachmentRejection?.file ?? null;
+	// The card sits on the editor's lower edge and its height depends on the
+	// state and on how far its text wraps, so the editor has to be told.
+	const attachmentCardRef = useRef<HTMLDivElement>(null);
+	const [attachmentCardHeight, setAttachmentCardHeight] = useState(0);
+	useLayoutEffect(() => {
+		const card = attachmentCardRef.current;
+		if (!card) {
+			setAttachmentCardHeight(0);
+			return;
+		}
+		const measure = () => setAttachmentCardHeight(card.offsetHeight);
+		measure();
+		if (typeof ResizeObserver === 'undefined') {
+			return;
+		}
+		const observer = new ResizeObserver(measure);
+		observer.observe(card);
+		return () => observer.disconnect();
+	}, [attachmentCardFile, voicePreviewUrl]);
+
 	const handleAttachmentRemoval = useCallback(() => {
-		if (uploadProgress && attachmentUpload) {
+		if (isAttachmentSendingRef.current && attachmentUpload) {
 			attachmentUpload.abort();
 			setTimeout(() => setIsRequestInProgress(false), 1200);
 		}
 		setActiveInfo('');
 		cleanupAttachment();
-	}, [attachmentUpload, cleanupAttachment, uploadProgress]);
+	}, [attachmentUpload, cleanupAttachment]);
+
+	// Ends in the `cancelled` failure: file and draft stay for another try.
+	const handleAttachmentCancel = useCallback(() => {
+		attachmentUpload?.abort();
+	}, [attachmentUpload]);
+
+	// #1142: after Discard the review card unmounts; hand focus back to the
+	// editor so a keyboard user is not dropped on <body>.
+	const handleVoiceDiscard = useCallback(() => {
+		handleAttachmentRemoval();
+		requestAnimationFrame(() => composerRef.current?.focus());
+	}, [handleAttachmentRemoval]);
 
 	const getMessageSubmitInfo = useCallback((): MessageSubmitInfoInterface => {
 		let infoData;
 		if (activeInfo === INFO_TYPES.ABSENT) {
-			const contact = getContact(activeSession);
+			const consultantLabel = resolveAssignedConsultantLabel(
+				activeSession,
+				userData,
+				translate
+			);
+			const contact =
+				consultantLabel === undefined
+					? getContact(activeSession)
+					: null;
 			infoData = {
 				isInfo: true,
 				infoHeadline: `${
+					consultantLabel ||
 					contact?.displayName ||
 					contact?.username ||
 					translate('sessionList.user.consultantUnknown')
 				} ${translate('consultant.absent.message')} `,
-				infoMessage: activeSession.consultant.absenceMessage
+				infoMessage: activeSession.consultant?.absenceMessage
 			};
 		} else if (activeInfo === INFO_TYPES.ATTACHMENT_SIZE_ERROR) {
 			infoData = {
@@ -2241,6 +2886,19 @@ export const MessageSubmitInterfaceComponent = ({
 				infoHeadline: translate('statusOverlay.error.headline'),
 				infoMessage: translate('statusOverlay.error.text')
 			};
+		} else if (
+			activeInfo === INFO_TYPES.AUDIENCE_UNRESOLVED ||
+			activeInfo === INFO_TYPES.AUDIENCE_ATTACHMENT_BLOCKED
+		) {
+			const key =
+				activeInfo === INFO_TYPES.AUDIENCE_UNRESOLVED
+					? 'message.audience.unresolved'
+					: 'message.audience.attachmentBlocked';
+			infoData = {
+				isInfo: false,
+				infoHeadline: translate(`${key}.headline`),
+				infoMessage: translate(`${key}.text`)
+			};
 		} else if (activeInfo === INFO_TYPES.ENQUIRY_ROOM_UNAVAILABLE) {
 			infoData = {
 				isInfo: false,
@@ -2258,55 +2916,96 @@ export const MessageSubmitInterfaceComponent = ({
 				infoMessage: translate('voice.recording.error.message')
 			};
 		} else if (activeInfo === INFO_TYPES.ARCHIVED) {
-			infoData = {
-				isInfo: true,
-				infoHeadline: translate('archive.submitInfo.headline'),
-				infoMessage: translate('archive.submitInfo.message')
-			};
+			// A live chat is never re-opened by a new message, so it must not
+			// promise that; it says the chat has ended.
+			infoData = isEndedLiveChat
+				? {
+						isInfo: true,
+						infoHeadline: translate('liveChat.ended.title'),
+						infoMessage: translate(
+							'archive.submitInfo.liveChatMessage'
+						)
+					}
+				: {
+						isInfo: true,
+						infoHeadline: translate('archive.submitInfo.headline'),
+						infoMessage: translate('archive.submitInfo.message')
+					};
 		}
 
 		return infoData;
-	}, [activeInfo, activeSession, translate]);
+	}, [activeInfo, activeSession, isEndedLiveChat, translate, userData]);
 
-	const handleBookingButton = useCallback(() => {
-		navigate('/booking/');
-	}, [navigate]);
-
-	const currentChatType: 'anonymous' | 'oneOnOne' | 'group' | 'supervision' =
-		isSupervisor
-			? 'supervision'
-			: activeSession.isGroup
-				? 'group'
-				: isAnonymousChat
-					? 'anonymous'
-					: 'oneOnOne';
 	const isSelfHelpGroup = getModality(activeSession) === Modality.SELF_HELP;
-	// Practice: no uploads and no voice (one gate for buttons, input, paste, shortcuts).
+	const sessionModality = getModality(activeSession);
+	const isInternalGroup = sessionModality === Modality.INTERNAL_GROUP;
+	// Practice never uploads. Its microphone opens a simulation.
 	const isPracticing = usePracticeActive();
+	const effectiveFeatures = useConversationFeatureSettings(tenant?.settings);
+	// The practising case owner writes in the Supervision room, too.
+	const isSupervisionPractice =
+		isPracticing &&
+		!teamDiscussion &&
+		(accent === 'supervision' || currentChatType === 'supervision');
+	const featureChatType = teamDiscussion
+		? 'team'
+		: isSupervisionPractice
+			? 'supervision'
+			: currentChatType;
+	const mediaUploadAllowed = hasMediaUploadFeature(
+		effectiveFeatures,
+		featureChatType
+	);
 	const hasUploadFunctionality =
 		!isPracticing &&
 		askerMessageTransport !== 'enquiry' &&
-		hasMediaUploadFeature(tenant?.settings, currentChatType);
+		mediaUploadAllowed;
 	const {
 		featureVoiceMessagesEnabled = true,
 		featureVoiceMessagesAnonymousChatsEnabled = true,
 		featureVoiceMessagesOneOnOneChatsEnabled = true,
 		featureVoiceMessagesGroupChatsEnabled = true,
-		featureVoiceMessagesSupervisionChatsEnabled = true
-	} = tenant?.settings || {};
+		featureVoiceMessagesSupervisionChatsEnabled = true,
+		featureVoiceMessagesTeamDiscussionsEnabled = true
+	} = effectiveFeatures;
+	// The Supervision exercise offers the microphone under the same media
+	// permissions as the room it teaches.
+	const isVoiceMessageAllowedForChatType =
+		(isPracticing && !isSupervisionPractice) ||
+		((!isSupervisionPractice || mediaUploadAllowed) &&
+			featureVoiceMessagesEnabled !== false &&
+			(featureChatType === 'team'
+				? featureVoiceMessagesTeamDiscussionsEnabled !== false
+				: featureChatType === 'anonymous'
+					? featureVoiceMessagesAnonymousChatsEnabled !== false
+					: featureChatType === 'group'
+						? featureVoiceMessagesGroupChatsEnabled !== false
+						: featureChatType === 'supervision'
+							? featureVoiceMessagesSupervisionChatsEnabled !==
+								false
+							: featureVoiceMessagesOneOnOneChatsEnabled !==
+								false));
+	// A voice note is never sent as an edit (m.replace has no attachment
+	// path): the microphone stays visible but unavailable while editing.
+	const isEditingAnyMessage = Boolean(editingMessage || editingMessageId);
 	const isVoiceMessageEnabledForCurrentChat =
-		featureVoiceMessagesEnabled !== false &&
-		(currentChatType === 'anonymous'
-			? featureVoiceMessagesAnonymousChatsEnabled !== false
-			: currentChatType === 'group'
-				? featureVoiceMessagesGroupChatsEnabled !== false
-				: currentChatType === 'supervision'
-					? featureVoiceMessagesSupervisionChatsEnabled !== false
-					: featureVoiceMessagesOneOnOneChatsEnabled !== false);
+		!isEditingAnyMessage && isVoiceMessageAllowedForChatType;
 
 	const getMatrixRoomId = useCallback(
 		() => resolvedChatSession.matrixRoomId || null,
 		[resolvedChatSession]
+	);
+	// Somebody joining or leaving the room rebuilds the recipients and with
+	// them the @-mention list: in a Gesprächskreis a person who joins after
+	// the composer opened must be offered, one who left must not (#2800).
+	const roomMembershipVersion = useRoomMembershipVersion(
+		matrixClientService,
+		getMatrixRoomId()
+	);
+	// The client syncs with lazyLoadMembers, so a Gesprächskreis entered
+	// directly can lack a silent member until its full membership is loaded.
+	const participantsMembersLoad = useLoadRoomMembers(
+		isSelfHelpGroup ? getMatrixRoomId() : null
 	);
 
 	const deriveLabelFromUserId = useCallback((rawUserId: string) => {
@@ -2349,59 +3048,6 @@ export const MessageSubmitInterfaceComponent = ({
 		[deriveLabelFromUserId]
 	);
 
-	/**
-	 * Fuzzy id expansion, kept only for the @-mention provider below.
-	 *
-	 * The audience selector no longer uses it: it splits an id on
-	 * non-alphanumerics and keeps every token of four or more characters, so
-	 * `@consultant42:example.org` yields `example` — a token every account on the
-	 * homeserver shares. As an identity test that is worthless, which is why
-	 * recipient collection now runs on `audienceIdentityKeys` instead (#894).
-	 *
-	 * The mention provider still matches on these tokens, and inherits the same
-	 * weakness one level down: two counsellors who merely share a surname
-	 * collide, so a pill for `hans.meier` can resolve to `@anna.meier`'s Matrix
-	 * id and mark him as in-room. That belongs to the mention feature (#435)
-	 * rather than to the Send-to selector, so it is reported separately instead
-	 * of being changed here.
-	 */
-	const getComparableAudienceIds = useCallback((rawValue?: string | null) => {
-		const compact = (rawValue || '').trim().toLowerCase();
-		if (!compact) {
-			return new Set<string>();
-		}
-		const ids = new Set<string>();
-		const addVariants = (value: string) => {
-			const normalized = (value || '').trim().toLowerCase();
-			if (!normalized) {
-				return;
-			}
-			ids.add(normalized);
-			ids.add(normalized.replace(/\s+/g, ''));
-			ids.add(normalized.replace(/[^a-z0-9]/gi, ''));
-			normalized
-				.split(/[^a-z0-9]+/gi)
-				.filter(Boolean)
-				.filter((token) => token.length >= 4 && token !== 'enc')
-				.forEach((token) => ids.add(token));
-			const consultantTokenMatches =
-				normalized.match(/consultant\d+/gi) || [];
-			consultantTokenMatches.forEach((token) =>
-				ids.add(token.toLowerCase())
-			);
-		};
-		addVariants(compact);
-		const withoutAt = compact.startsWith('@') ? compact.slice(1) : compact;
-		const localPart = withoutAt.split(':')[0];
-		addVariants(withoutAt);
-		addVariants(localPart);
-		ids.add(`@${withoutAt}`);
-		if (localPart) {
-			ids.add(`@${localPart}`);
-		}
-		return ids;
-	}, []);
-
 	useEffect(() => {
 		setAudienceRefreshTick((prev) => prev + 1);
 		const timeoutA = window.setTimeout(
@@ -2418,8 +3064,10 @@ export const MessageSubmitInterfaceComponent = ({
 		};
 	}, [activeSession?.item?.id, threadRootId]);
 
+	// ADR-008: supervision is per 1:1 case; a group chat id is no session id.
+	const supervisionLookupSessionId = supervisionSessionIdOf(activeSession);
 	useEffect(() => {
-		const sessionId = Number(activeSession?.item?.id);
+		const sessionId = supervisionLookupSessionId;
 		const hasAskerAuthority = hasUserAuthority(
 			AUTHORITIES.ASKER_DEFAULT,
 			userData
@@ -2433,7 +3081,7 @@ export const MessageSubmitInterfaceComponent = ({
 			setSessionSupervisors([]);
 			return;
 		}
-		if (!sessionId || Number.isNaN(sessionId)) {
+		if (!sessionId) {
 			setSessionSupervisors([]);
 			return;
 		}
@@ -2460,7 +3108,7 @@ export const MessageSubmitInterfaceComponent = ({
 		return () => {
 			cancelled = true;
 		};
-	}, [activeSession?.item?.id, isAnonymousChat, userData]);
+	}, [supervisionLookupSessionId, isAnonymousChat, userData]);
 
 	useEffect(() => {
 		const agencyId =
@@ -2474,14 +3122,27 @@ export const MessageSubmitInterfaceComponent = ({
 			userData
 		);
 		const isAskerOnly = hasAskerAuthority && !hasConsultantAuthority;
-		if (isAskerOnly || isAnonymousChat) {
+		const source = mentionDirectorySource({
+			isAskerOnly,
+			modality: sessionModality,
+			agencyId
+		});
+		if (source === 'none') {
 			// Mentions are a counsellor tool; askers and anonymous chats have
 			// no directory by design, not by failure.
 			setAgencyConsultantDirectory(new Map());
 			setMentionDirectoryState('unavailable');
 			return;
 		}
-		if (!agencyId) {
+		if (source === 'room') {
+			// FE#1211: an internal colleague chat has no centre to ask. Its
+			// names are read from the room when the list opens (see
+			// mentionDataRef below), so there is nothing to load here.
+			setAgencyConsultantDirectory(new Map());
+			setMentionDirectoryState('ready');
+			return;
+		}
+		if (source === 'missing') {
 			setAgencyConsultantDirectory(new Map());
 			setMentionDirectoryState('error');
 			apiPostError({
@@ -2501,7 +3162,11 @@ export const MessageSubmitInterfaceComponent = ({
 				}
 				const nextDirectory = new Map<
 					string,
-					{ displayName: string; username: string }
+					{
+						displayName: string;
+						username: string;
+						matrixUserId?: string | null;
+					}
 				>();
 				(Array.isArray(consultants) ? consultants : []).forEach(
 					(consultant) => {
@@ -2512,19 +3177,24 @@ export const MessageSubmitInterfaceComponent = ({
 						}
 						const displayName =
 							`${consultant?.displayName || ''}`.trim();
-						const fallbackName = `${consultant?.firstName || ''} ${
-							consultant?.lastName || ''
-						}`
-							.trim()
-							.replace(/\s+/g, ' ');
-						const username = `${consultant?.username || ''}`.trim();
+						const fallbackName =
+							`${consultant?.firstName || ''} ${consultant?.lastName || ''}`
+								.trim()
+								.replace(/\s+/g, ' ');
+						// #1998: the list sends the stored, encoded name
+						// ("enc.…"); room members carry the plain one in their
+						// Matrix id, so only the decoded name can match them.
+						const username = decodeUsernameSafely(
+							`${consultant?.username || ''}`.trim()
+						);
 						nextDirectory.set(consultantId, {
 							displayName:
 								displayName ||
 								fallbackName ||
 								username ||
 								consultantId,
-							username
+							username,
+							matrixUserId: consultant?.matrixUserId
 						});
 					}
 				);
@@ -2536,7 +3206,12 @@ export const MessageSubmitInterfaceComponent = ({
 					return;
 				}
 				setAgencyConsultantDirectory(new Map());
-				setMentionDirectoryState('error');
+				// A missing permission is not a broken request.
+				setMentionDirectoryState(
+					error?.message === FETCH_ERRORS.FORBIDDEN
+						? 'forbidden'
+						: 'error'
+				);
 				// The consultant list used to be swallowed twice — once in the
 				// api helper, once here — so a 403 looked exactly like an
 				// agency with no other consultants (#993).
@@ -2556,6 +3231,7 @@ export const MessageSubmitInterfaceComponent = ({
 		activeSession?.item?.agencyId,
 		activeSession?.agency?.id,
 		isAnonymousChat,
+		sessionModality,
 		userData
 	]);
 
@@ -2619,14 +3295,6 @@ export const MessageSubmitInterfaceComponent = ({
 			}
 			const memberId = `${member?.userId || ''}`.trim();
 			if (!memberId) {
-				return;
-			}
-			if (
-				isSystemMatrixUser(memberId) ||
-				// Agency provisioning/service bots (@agency-<id>-service) are not
-				// human recipients — never offer them as an audience target.
-				/^@agency-\d+-service:/.test(memberId)
-			) {
 				return;
 			}
 			if (audience.isSelf(memberId)) {
@@ -2755,18 +3423,18 @@ export const MessageSubmitInterfaceComponent = ({
 						option.kind === 'supervisor'
 					)
 			);
-		// The audience selector (and thus any VISIBLE_TO targeting) is meant for
-		// group/supervision conversations with more than one human counterpart.
-		// A 1:1 conversation has no real targets here (the asker is filtered out
-		// by their enc.* member name), so it collapses to zero options and the
-		// selector stays hidden (showAudienceSelector: audienceTargetCount <= 1).
-		const includeAllOption = mapped.length > 1;
-		const nextOptions = includeAllOption
-			? [defaultOption, ...mapped]
-			: mapped;
+		const nextOptions = buildAudienceOptions(
+			mapped,
+			defaultOption,
+			retainsGroupAudience
+		);
 		setAudienceOptions(nextOptions);
 		setSelectedAudienceValues((currentValues) =>
-			reconcileAudienceSelection(currentValues, nextOptions)
+			reconcileAudienceSelection(
+				currentValues,
+				nextOptions,
+				retainsGroupAudience
+			)
 		);
 	}, [
 		type,
@@ -2783,12 +3451,15 @@ export const MessageSubmitInterfaceComponent = ({
 		formatAudiencePersonLabel,
 		getMatrixRoomId,
 		audienceRefreshTick,
+		roomMembershipVersion,
+		participantsMembersLoad,
 		sessionSupervisors,
 		agencyConsultantDirectory,
 		mentionDirectoryState,
 		currentChatType,
 		isSelfHelpGroup,
 		activeSession?.isGroup,
+		retainsGroupAudience,
 		hideSupervisorAudience,
 		translate,
 		userData?.displayName,
@@ -2807,30 +3478,27 @@ export const MessageSubmitInterfaceComponent = ({
 	 */
 	useEffect(() => {
 		setIsAudienceMenuOpen(false);
-		restoredAudienceKeyRef.current = null;
+		setRestoredAudienceKey(null);
 	}, [activeSession?.item?.id, threadRootId]);
 
 	/**
-	 * Restore this chat's stored recipients — once, and only once the option
-	 * list is real.
+	 * Restore this chat's stored recipients once. Groups retain restrictions
+	 * before any human member arrives; a partial roster must never broaden them.
 	 *
 	 * `audienceOptions` starts as a lone `__all__` placeholder and gains the
-	 * actual recipients when the Matrix members load. Restoring against the
-	 * placeholder would match nothing, fall back to "everyone", mark the chat
-	 * as restored, and then skip the real list when it arrives — losing the
-	 * saved selection exactly as the old code did.
+	 * actual recipients when the Matrix members load. Other chat kinds still
+	 * wait for the real list before matching their stored recipients.
 	 */
 	useEffect(() => {
 		if (
 			!audienceSelectionStorageKey ||
-			!audienceOptionsReady(audienceOptions)
+			(!retainsGroupAudience && !audienceOptionsReady(audienceOptions))
 		) {
 			return;
 		}
-		if (restoredAudienceKeyRef.current === audienceSelectionStorageKey) {
+		if (restoredAudienceKey === audienceSelectionStorageKey) {
 			return;
 		}
-		restoredAudienceKeyRef.current = audienceSelectionStorageKey;
 		let saved: string | null = null;
 		try {
 			saved = window.localStorage.getItem(audienceSelectionStorageKey);
@@ -2838,10 +3506,21 @@ export const MessageSubmitInterfaceComponent = ({
 			// Storage can be unavailable (private mode, blocked cookies).
 		}
 		setSelectedAudienceValues(
-			restoreAudienceSelection(saved, audienceOptions) ??
-				defaultAudienceSelection(audienceOptions)
+			restoreAudienceSelection(
+				saved,
+				audienceOptions,
+				retainsGroupAudience
+			) ?? defaultAudienceSelection(audienceOptions)
 		);
-	}, [audienceOptions, audienceSelectionStorageKey]);
+		// Commit the restored key with the selection, so persistence cannot
+		// overwrite a restricted saved choice with the initial Everyone state.
+		setRestoredAudienceKey(audienceSelectionStorageKey);
+	}, [
+		retainsGroupAudience,
+		audienceOptions,
+		audienceSelectionStorageKey,
+		restoredAudienceKey
+	]);
 
 	/**
 	 * Persist the selection — but never before the restore above has run for
@@ -2850,7 +3529,7 @@ export const MessageSubmitInterfaceComponent = ({
 	useEffect(() => {
 		if (
 			!audienceSelectionStorageKey ||
-			restoredAudienceKeyRef.current !== audienceSelectionStorageKey
+			restoredAudienceKey !== audienceSelectionStorageKey
 		) {
 			return;
 		}
@@ -2862,28 +3541,20 @@ export const MessageSubmitInterfaceComponent = ({
 		} catch (_error) {
 			// Ignore quota/storage exceptions.
 		}
-	}, [audienceSelectionStorageKey, selectedAudienceValues]);
+	}, [
+		audienceSelectionStorageKey,
+		selectedAudienceValues,
+		restoredAudienceKey
+	]);
 
+	useAudienceMenuDismissal(
+		isAudienceMenuOpen,
+		audienceMenuRef,
+		setIsAudienceMenuOpen
+	);
 	useEffect(() => {
 		if (!isAudienceMenuOpen) {
 			setAudienceOverlayBounds(null);
-			return;
-		}
-		const handleOutsideClick = (event: MouseEvent) => {
-			const target = event.target as Node | null;
-			if (!target) {
-				return;
-			}
-			if (!audienceMenuRef.current?.contains(target)) {
-				setIsAudienceMenuOpen(false);
-			}
-		};
-		document.addEventListener('mousedown', handleOutsideClick);
-		return () =>
-			document.removeEventListener('mousedown', handleOutsideClick);
-	}, [isAudienceMenuOpen]);
-	useEffect(() => {
-		if (!isAudienceMenuOpen) {
 			return;
 		}
 		const updateAudienceOverlayBounds = () => {
@@ -2933,19 +3604,15 @@ export const MessageSubmitInterfaceComponent = ({
 			.filter(Boolean);
 		return Array.from(new Set(labels));
 	}, [audienceOptions, selectedAudienceValues, translate]);
-	const isClientUser = useMemo(() => {
-		const hasAskerAuthority = hasUserAuthority(
-			AUTHORITIES.ASKER_DEFAULT,
-			userData
-		);
-		const hasConsultantAuthority = hasUserAuthority(
-			AUTHORITIES.CONSULTANT_DEFAULT,
-			userData
-		);
-		// "Client" here means pure asker only; consultant/supervisor views must keep Send-to available.
-		return hasAskerAuthority && !hasConsultantAuthority;
-	}, [userData]);
 	const selectedAudienceChipLabel = useMemo(() => {
+		if (
+			hasUnresolvedAudienceSelection(
+				selectedAudienceValues,
+				audienceOptions
+			)
+		) {
+			return translate('message.audience.menuHeading');
+		}
 		const isAllSelected =
 			selectedAudienceValues.length === 0 ||
 			selectedAudienceValues.includes(AUDIENCE_ALL);
@@ -2958,7 +3625,12 @@ export const MessageSubmitInterfaceComponent = ({
 		return translate('message.audience.multiCount', {
 			count: selectedAudienceLabels.length
 		});
-	}, [selectedAudienceLabels, selectedAudienceValues, translate]);
+	}, [
+		audienceOptions,
+		selectedAudienceLabels,
+		selectedAudienceValues,
+		translate
+	]);
 	const audienceTargetCount = useMemo(
 		() =>
 			audienceOptions.filter((option) => option.value !== AUDIENCE_ALL)
@@ -2968,15 +3640,24 @@ export const MessageSubmitInterfaceComponent = ({
 	const showAudienceSelector = useMemo(() => {
 		return shouldShowAudienceSelector({
 			chatType: currentChatType,
+			modality: audienceModality,
 			isClientUser,
 			targetCount: audienceTargetCount,
+			selectedValues: selectedAudienceValues,
 			hasAllOption: audienceOptions.some(
 				(option) => option.value === AUDIENCE_ALL
 			)
 		});
-	}, [audienceOptions, audienceTargetCount, currentChatType, isClientUser]);
+	}, [
+		audienceModality,
+		audienceOptions,
+		audienceTargetCount,
+		currentChatType,
+		isClientUser,
+		selectedAudienceValues
+	]);
 	useEffect(() => {
-		if (showAudienceSelector) {
+		if (showAudienceSelector || retainsGroupAudience) {
 			return;
 		}
 		setIsAudienceMenuOpen(false);
@@ -2988,7 +3669,11 @@ export const MessageSubmitInterfaceComponent = ({
 				// Storage may be disabled; in-memory reset still keeps routing safe.
 			}
 		}
-	}, [audienceSelectionStorageKey, showAudienceSelector]);
+	}, [
+		retainsGroupAudience,
+		audienceSelectionStorageKey,
+		showAudienceSelector
+	]);
 	/**
 	 * #894 rule C: the symbol follows the recipient's actual role, taken from
 	 * the option that was built for them. It used to be inferred by searching
@@ -3063,23 +3748,30 @@ export const MessageSubmitInterfaceComponent = ({
 		[]
 	);
 
-	const toggleAudienceSelection = useCallback((value: string) => {
-		setSelectedAudienceValues((previousValues) => {
-			if (value === AUDIENCE_ALL) {
-				return [AUDIENCE_ALL];
-			}
-			const withoutAll = previousValues.filter(
-				(entry) => entry !== AUDIENCE_ALL
-			);
-			if (withoutAll.includes(value)) {
-				const nextValues = withoutAll.filter(
-					(entry) => entry !== value
+	// A deliberate pick replaces restored recipients who are no longer in
+	// the room; keeping them would block every send (#1805).
+	const toggleAudienceSelection = useCallback(
+		(value: string) => {
+			setSelectedAudienceValues((previousValues) => {
+				if (value === AUDIENCE_ALL) {
+					return [AUDIENCE_ALL];
+				}
+				const withoutAll = previousValues.filter(
+					(entry) =>
+						entry !== AUDIENCE_ALL &&
+						audienceOptions.some((option) => option.value === entry)
 				);
-				return nextValues.length > 0 ? nextValues : [AUDIENCE_ALL];
-			}
-			return [...withoutAll, value];
-		});
-	}, []);
+				if (withoutAll.includes(value)) {
+					const nextValues = withoutAll.filter(
+						(entry) => entry !== value
+					);
+					return nextValues.length > 0 ? nextValues : [AUDIENCE_ALL];
+				}
+				return [...withoutAll, value];
+			});
+		},
+		[audienceOptions]
+	);
 	const toggleAudienceSectionExpanded = useCallback(
 		(sectionKey: 'clients' | 'counsellors' | 'moderators') => {
 			setExpandedAudienceSections((previousValue) => ({
@@ -3107,7 +3799,13 @@ export const MessageSubmitInterfaceComponent = ({
 					.map((entry) => entry.value);
 				const withoutAll = previousValues.includes(AUDIENCE_ALL)
 					? allVisibleValues
-					: previousValues.filter((value) => value !== AUDIENCE_ALL);
+					: previousValues.filter(
+							(value) =>
+								value !== AUDIENCE_ALL &&
+								audienceOptions.some(
+									(option) => option.value === value
+								)
+						);
 				const hasAllSelected = sectionValues.every((value) =>
 					withoutAll.includes(value)
 				);
@@ -3128,7 +3826,7 @@ export const MessageSubmitInterfaceComponent = ({
 				return isEverythingSelected ? [AUDIENCE_ALL] : nextValues;
 			});
 		},
-		[audienceGroupedSections]
+		[audienceGroupedSections, audienceOptions]
 	);
 
 	const startVoiceRecording = useCallback(async () => {
@@ -3136,7 +3834,9 @@ export const MessageSubmitInterfaceComponent = ({
 			!hasUploadFunctionality ||
 			!isVoiceMessageEnabledForCurrentChat ||
 			attachmentSelected ||
-			uploadProgress
+			uploadProgress ||
+			voiceStartPendingRef.current ||
+			mediaRecorderRef.current
 		) {
 			return;
 		}
@@ -3153,19 +3853,29 @@ export const MessageSubmitInterfaceComponent = ({
 			supervisorFeedbackAction: !!isSupervisor,
 			teamDiscussion
 		});
+		const startedFor = voiceDestinationRef.current;
+		const startedLifecycle = voiceLifecycleRef.current;
+		voiceStartPendingRef.current = true;
 		try {
-			const stream = await navigator.mediaDevices.getUserMedia({
-				audio: true
-			});
+			let stream: MediaStream;
+			try {
+				stream = await navigator.mediaDevices.getUserMedia({
+					audio: true
+				});
+			} finally {
+				voiceStartPendingRef.current = false;
+			}
+			if (
+				voiceDestinationRef.current !== startedFor ||
+				voiceLifecycleRef.current !== startedLifecycle
+			) {
+				// The chat changed or the composer unmounted while the
+				// permission prompt was open.
+				stream.getTracks().forEach((track) => track.stop());
+				return;
+			}
 			mediaStreamRef.current = stream;
-			const mimeTypeCandidates = [
-				'audio/webm;codecs=opus',
-				'audio/ogg;codecs=opus',
-				'audio/webm'
-			];
-			const supportedMimeType = mimeTypeCandidates.find((mimeType) =>
-				MediaRecorder.isTypeSupported(mimeType)
-			);
+			const supportedMimeType = pickVoiceMimeType();
 			const recorder = supportedMimeType
 				? new MediaRecorder(stream, { mimeType: supportedMimeType })
 				: new MediaRecorder(stream);
@@ -3177,9 +3887,14 @@ export const MessageSubmitInterfaceComponent = ({
 				}
 			};
 			recorder.onstop = () => {
+				if (voiceLifecycleRef.current !== startedLifecycle) {
+					// Unmounted before the stop event: keep no take, no URL.
+					stream.getTracks().forEach((track) => track.stop());
+					return;
+				}
 				const discardAfterStop = voiceDiscardAfterStopRef.current;
-				const sendAfterStop = voiceSendAfterStopRef.current;
 				voiceDiscardAfterStopRef.current = false;
+				const sendAfterStop = voiceSendAfterStopRef.current;
 				voiceSendAfterStopRef.current = false;
 				if (discardAfterStop) {
 					cleanupVoiceRecorder();
@@ -3191,49 +3906,23 @@ export const MessageSubmitInterfaceComponent = ({
 				const blob = new Blob(chunks, { type: mimeType });
 				if (blob.size > 0) {
 					const elapsedMs = voiceRecordingStartedAtRef.current
-						? Math.max(
-								1000,
-								Date.now() - voiceRecordingStartedAtRef.current
-							)
-						: Math.max(
-								1000,
-								voiceRecordingDurationRef.current * 1000
-							);
-					const elapsedSec = Math.max(
-						1,
-						Math.round(elapsedMs / 1000)
-					);
-					const extension = mimeType.includes('ogg') ? 'ogg' : 'webm';
-					const voiceFile = new File(
-						[blob],
-						`voice-message-${Date.now()}-s${elapsedSec}-ms${elapsedMs}.${extension}`,
-						{
-							type: mimeType,
-							lastModified: Date.now()
-						}
-					);
+						? Date.now() - voiceRecordingStartedAtRef.current
+						: voiceRecordingDurationRef.current * 1000;
+					const { file: voiceFile, durationSec: elapsedSec } =
+						createVoiceFile(blob, mimeType, elapsedMs);
+					if (voicePreviewUrl) {
+						URL.revokeObjectURL(voicePreviewUrl);
+					}
+					recordedVoiceRef.current = {
+						file: voiceFile,
+						feedbackMailIntent: recordedFeedbackMailIntent
+					};
+					setVoicePreviewUrl(URL.createObjectURL(blob));
+					setVoiceAttachmentDurationSec(elapsedSec);
+					// #1142: a recording never consumes what the user typed.
+					displayAttachmentToUpload(voiceFile);
 					if (sendAfterStop) {
-						setIsRequestInProgress(true);
-						sendMessage(
-							'',
-							voiceFile,
-							isE2eeEnabled,
-							!!isSupervisor,
-							undefined,
-							undefined,
-							false,
-							undefined,
-							undefined,
-							undefined,
-							recordedFeedbackMailIntent
-						);
-					} else {
-						if (voicePreviewUrl) {
-							URL.revokeObjectURL(voicePreviewUrl);
-						}
-						setVoicePreviewUrl(URL.createObjectURL(blob));
-						setVoiceAttachmentDurationSec(elapsedSec);
-						displayAttachmentToUpload(voiceFile);
+						setPendingVoiceSend(true);
 					}
 				}
 				cleanupVoiceRecorder();
@@ -3249,6 +3938,7 @@ export const MessageSubmitInterfaceComponent = ({
 			setVoiceRecordingDurationSec(0);
 			voiceRecordingStartedAtRef.current = Date.now();
 			setIsVoiceRecording(true);
+			setVoiceStream(stream);
 			voiceRecordingTimerRef.current = window.setInterval(() => {
 				setVoiceRecordingDurationSec((value) => {
 					const next = value + 1;
@@ -3272,8 +3962,6 @@ export const MessageSubmitInterfaceComponent = ({
 		displayAttachmentToUpload,
 		cleanupVoiceRecorder,
 		stopVoiceRecording,
-		sendMessage,
-		isE2eeEnabled,
 		isSupervisor,
 		feedbackMailIntent,
 		teamDiscussion,
@@ -3281,28 +3969,26 @@ export const MessageSubmitInterfaceComponent = ({
 	]);
 
 	const toggleVoiceRecording = useCallback(() => {
+		if (isPracticing) {
+			if (isSupervisionPractice && !isVoiceMessageEnabledForCurrentChat) {
+				return;
+			}
+			simulatePracticeCallStart('voice');
+			return;
+		}
 		if (isVoiceRecording) {
 			stopVoiceRecording();
 		} else {
 			startVoiceRecording();
 		}
-	}, [isVoiceRecording, startVoiceRecording, stopVoiceRecording]);
-
-	const bookingButton: ButtonItem = useMemo(
-		() => ({
-			label: translate('message.submit.booking.buttonLabel'),
-			type: BUTTON_TYPES.PRIMARY
-		}),
-		[translate]
-	);
-
-	const getAttachmentIcon = useCallback((type: string) => {
-		const Icon = getIconForAttachmentType(type);
-		if (Icon) {
-			return <Icon aria-hidden="true" focusable="false" />;
-		}
-		return null;
-	}, []);
+	}, [
+		isPracticing,
+		isSupervisionPractice,
+		isVoiceMessageEnabledForCurrentChat,
+		isVoiceRecording,
+		startVoiceRecording,
+		stopVoiceRecording
+	]);
 
 	const isVoiceAttachmentSelected =
 		!!attachmentSelected?.type?.startsWith('audio/');
@@ -3315,19 +4001,23 @@ export const MessageSubmitInterfaceComponent = ({
 	 * pending — through the mic-button blur, through the preview — until it is
 	 * sent or discarded.
 	 */
+	// #1142: Stop unmounts the button that had focus. Move focus to the
+	// review (announced by its group label) instead of dropping it on <body>.
+	const isVoiceReviewOpen = isVoiceAttachmentSelected && !!voicePreviewUrl;
+	// An audio file from the disk is a file with a card, not a recording.
 	const isVoiceInsertionPending =
 		isVoiceRecording || isVoiceAttachmentSelected;
 	useEffect(() => {
+		if (isVoiceReviewOpen) {
+			voiceReviewRef.current?.focus();
+		}
+	}, [isVoiceReviewOpen]);
+	useEffect(() => {
 		composerRef.current?.setInsertionMarker(isVoiceInsertionPending);
 	}, [isVoiceInsertionPending]);
-	const formatRecordingDuration = useCallback((totalSeconds: number) => {
-		const minutes = Math.floor(totalSeconds / 60);
-		const seconds = totalSeconds % 60;
-		return `${String(minutes)}:${String(seconds).padStart(2, '0')}`;
-	}, []);
-	const typedMessage = getTypedMarkdownMessage();
+	// Controls follow the rendered value. Send reads the current editor separately.
 	const typedMessageLength =
-		getPlainTextFromComposerValue(typedMessage).length;
+		getPlainTextFromComposerValue(composerText).length;
 	const isMessageLengthWarning =
 		typedMessageLength >= MESSAGE_LENGTH_WARNING_THRESHOLD;
 	const isMessageOverLimit = typedMessageLength > INPUT_MAX_LENGTH;
@@ -3337,8 +4027,10 @@ export const MessageSubmitInterfaceComponent = ({
 			? translate('message.submit.characterCounter.warning')
 			: '';
 	const canSendMessage =
-		(!!attachmentSelected || hasMessageContent(typedMessage)) &&
-		!isMessageOverLimit;
+		!attachmentRejection &&
+		(!!attachmentSelected || hasMessageContent(composerText)) &&
+		(!isMessageOverLimit ||
+			(isVoiceAttachmentSelected && !!voicePreviewUrl));
 
 	const handleToolbarAction = useCallback((action: string) => {
 		composerRef.current?.runAction(action);
@@ -3368,13 +4060,16 @@ export const MessageSubmitInterfaceComponent = ({
 		!hasMessageContent(composerText) && !attachmentSelected;
 
 	const handleEditLast = useCallback((): boolean => {
-		if (!messages || messages.length === 0) {
+		if (editTargetEventId || !messages?.length) {
 			return false;
 		}
 		const owns = isOwnMessage ?? isMyMessage;
 		for (let i = messages.length - 1; i >= 0; i--) {
 			const msg = messages[i];
-			if (!owns(msg.userId)) {
+			if (
+				!owns(msg.userId) ||
+				(msg.threadRootEventId ?? null) !== (threadRootId ?? null)
+			) {
 				continue;
 			}
 			// Skip deleted (t === 'rm') and aliased (system) messages
@@ -3384,18 +4079,28 @@ export const MessageSubmitInterfaceComponent = ({
 			if (!msg.message?.trim()) {
 				continue;
 			}
-			const composerHtml = transportMarkupToComposerHtml(msg.message);
-			if (!hasMessageContent(composerHtml)) {
+			const edit = buildEditContext(msg);
+			if (!hasMessageContent(edit.text)) {
 				continue;
 			}
-			setEditingMessageId(msg._id);
-			setComposerText(composerHtml);
-			composerRef.current?.setText(composerHtml);
+			setKeyboardEdit({
+				context: edit,
+				conversation: composerConversation
+			});
+			setComposerText(edit.text);
+			composerRef.current?.setText(edit.text);
 			requestAnimationFrame(() => composerRef.current?.focus());
 			return true;
 		}
 		return false;
-	}, [messages, isOwnMessage, hasMessageContent]);
+	}, [
+		messages,
+		isOwnMessage,
+		hasMessageContent,
+		composerConversation,
+		editTargetEventId,
+		threadRootId
+	]);
 
 	const handleCancelEdit = useCallback((): boolean => {
 		if (isEmojiStripOpen) {
@@ -3403,7 +4108,7 @@ export const MessageSubmitInterfaceComponent = ({
 			return true;
 		}
 		if (editingMessageId) {
-			setEditingMessageId(null);
+			setKeyboardEdit(null);
 			setComposerText('');
 			composerRef.current?.clear();
 			requestAnimationFrame(() => composerRef.current?.focus());
@@ -3431,17 +4136,16 @@ export const MessageSubmitInterfaceComponent = ({
 	]);
 
 	const handleUpload = useCallback((): boolean => {
-		if (!hasUploadFunctionality || !!uploadProgress || isVoiceRecording) {
+		if (
+			!hasUploadFunctionality ||
+			isAttachmentSendingRef.current ||
+			isVoiceRecording
+		) {
 			return false;
 		}
 		handleAttachmentSelect();
 		return true;
-	}, [
-		hasUploadFunctionality,
-		uploadProgress,
-		isVoiceRecording,
-		handleAttachmentSelect
-	]);
+	}, [hasUploadFunctionality, isVoiceRecording, handleAttachmentSelect]);
 
 	const handleOpenEmoji = useCallback((): boolean => {
 		if (isEmojiStripOpen) {
@@ -3532,6 +4236,30 @@ export const MessageSubmitInterfaceComponent = ({
 	]);
 	// ── End shortcut handlers ────────────────────────────────────────────────
 
+	// Ignore a pointer click that did not start on the backdrop. Keyboard
+	// activation uses the native button's click with detail zero.
+	const backdropPressRef = useRef(false);
+	const backdropFocusDestinationRef = useRef<string | null>(null);
+	const handleExpandedBackdropClick = (
+		event: React.MouseEvent<HTMLButtonElement>
+	) => {
+		const activatedByKeyboard = event.detail === 0;
+		const shouldClose = activatedByKeyboard || backdropPressRef.current;
+		backdropPressRef.current = false;
+		if (!shouldClose) return;
+		backdropFocusDestinationRef.current = activatedByKeyboard
+			? composerDestinationKey
+			: null;
+		setIsExpandedComposer(false);
+	};
+	useLayoutEffect(() => {
+		if (isExpandedComposer) return;
+		const destination = backdropFocusDestinationRef.current;
+		backdropFocusDestinationRef.current = null;
+		if (destination === composerDestinationKey)
+			composerRef.current?.focus();
+	}, [isExpandedComposer, composerDestinationKey]);
+
 	const toggleExpandedComposer = useCallback(() => {
 		setIsExpandedComposer((prev) => !prev);
 	}, []);
@@ -3557,6 +4285,9 @@ export const MessageSubmitInterfaceComponent = ({
 			position: 'fixed' as const,
 			left: '0',
 			right: '0',
+			// Inline on purpose: it must beat every host's docked wrapper rule
+			// (`.session`, the side panel: 1000). Keep in step with
+			// `$z-index-composer-expanded-backdrop` in settings.scss.
 			zIndex: 4000,
 			pointerEvents: 'none' as const
 		};
@@ -3627,50 +4358,134 @@ export const MessageSubmitInterfaceComponent = ({
 	// once on mount, so its getCandidates closure reads through this ref to
 	// always see the current agency directory and room membership.
 	const mentionDataRef = useRef({
-		directory: agencyConsultantDirectory,
+		readConversationCandidates: ():
+			| ReturnType<typeof conversationMentionCandidates>
+			| undefined => undefined,
+		readDirectory: () => agencyConsultantDirectory,
 		directoryState: mentionDirectoryState,
-		inRoomValues: new Set<string>(),
-		matrixUserIdByComparableId: new Map<string, string>(),
+		readMemberIds: (): string[] => [],
+		reachOutsideRoom: false,
 		selfId: userData?.userId as string | undefined
 	});
+	// #1998: the team discussion has its own room. The audience above belongs
+	// to the enquiry's room and stays empty until the enquiry is accepted, so
+	// there every colleague read as "not in chat" and a mention went out
+	// without its Matrix id. The team room is read when the list opens: this
+	// component does not re-render while someone types, so a snapshot from
+	// the last render can predate the room's members.
+	const teamMentionRoomId = teamDiscussion ? targetRoomId : undefined;
+	// FE#1211: an internal colleague chat names its people from its own room,
+	// read the same way when the list opens.
+	const internalMentionRoomId =
+		!teamMentionRoomId && isInternalGroup
+			? getMatrixRoomId() || undefined
+			: undefined;
+	const liveMentionRoomId = teamMentionRoomId || internalMentionRoomId;
+	useLoadRoomMembers(liveMentionRoomId);
+	// The team room's own joins and leaves, for an open @ list.
+	const liveMentionMembershipVersion = useRoomMembershipVersion(
+		matrixClientService,
+		liveMentionRoomId
+	);
+	const readLiveMentionRoom = () =>
+		liveMentionRoomId
+			? matrixClientService?.getClient?.()?.getRoom?.(liveMentionRoomId)
+			: undefined;
+	const audienceMentionMemberIds = audienceOptions
+		.filter((option) => option.value !== AUDIENCE_ALL)
+		.map((option) => option.value);
+	// A conversation an advice seeker reads (the chat and its threads) only
+	// names people in it — in a 1:1 only the advice seeker. Colleagues stay
+	// mentionable where no advice seeker reads along: side rooms
+	// (supervision, team) and internal colleague chats.
+	const scopeOfMentions = mentionScope({
+		isAskerOnly:
+			hasUserAuthority(AUTHORITIES.ASKER_DEFAULT, userData) &&
+			!hasUserAuthority(AUTHORITIES.CONSULTANT_DEFAULT, userData),
+		modality: sessionModality,
+		isSideRoom: !!targetRoomId || teamDiscussion
+	});
+	const conversationScope =
+		scopeOfMentions === 'participants' || scopeOfMentions === 'counterpart'
+			? scopeOfMentions
+			: undefined;
+	const conversationRoomId = conversationScope ? getMatrixRoomId() : null;
+	const conversationRoom = conversationRoomId
+		? matrixClientService?.getClient?.()?.getRoom?.(conversationRoomId)
+		: undefined;
+	// A group's people are known once its full membership is in (the
+	// client lazy-loads members); a 1:1 needs only the room.
+	const conversationMentionState: 'ready' | 'loading' | 'error' =
+		!conversationRoom
+			? 'loading'
+			: conversationScope !== 'participants' ||
+				  conversationRoom.membersLoaded?.() !== false
+				? 'ready'
+				: participantsMembersLoad === 'failed'
+					? 'error'
+					: 'loading';
 	mentionDataRef.current = {
-		directory: agencyConsultantDirectory,
-		directoryState: mentionDirectoryState,
-		inRoomValues: new Set(
-			audienceOptions
-				.filter((option) => option.value !== AUDIENCE_ALL)
-				.flatMap((option) => [
-					...Array.from(getComparableAudienceIds(option.value)),
-					...Array.from(getComparableAudienceIds(option.label))
-				])
-		),
+		readConversationCandidates: () => {
+			if (scopeOfMentions === 'none') {
+				// Advice seekers and live chats: silent by design.
+				return [];
+			}
+			if (!conversationScope) {
+				return undefined;
+			}
+			const clientRoomId = getMatrixRoomId();
+			const room = clientRoomId
+				? matrixClientService?.getClient?.()?.getRoom?.(clientRoomId)
+				: undefined;
+			return conversationMentionCandidates(
+				audienceOptions,
+				conversationScope,
+				room
+			);
+		},
+		readDirectory: () =>
+			internalMentionRoomId
+				? roomMemberMentionDirectory(
+						readLiveMentionRoom(),
+						getCurrentMatrixUserId()
+					)
+				: agencyConsultantDirectory,
+		// The conversation's own people need no centre list: only "no list
+		// by design" (advice seekers, live chat) still shows as such. Until
+		// the room is in the client (and, for a group, its full membership),
+		// its people are still loading.
+		directoryState:
+			scopeOfMentions === 'none'
+				? 'unavailable'
+				: conversationScope
+					? conversationMentionState
+					: mentionDirectoryState,
 		// Intentional mentions (#435): audienceOptions already resolves room
 		// members to their real Matrix user id (option.value is member.userId
-		// for room members — see the audience-options effect above). Reusing
-		// that instead of a second room-member fetch keeps this a single
-		// source of truth, and only ever a *resolved* member id ends up here.
-		matrixUserIdByComparableId: new Map(
-			audienceOptions
-				.filter(
-					(option) =>
-						option.value !== AUDIENCE_ALL &&
-						/^@[^:@\s]+:.+$/.test(option.value)
-				)
-				.flatMap((option) =>
-					Array.from(
-						new Set([
-							...Array.from(
-								getComparableAudienceIds(option.value)
-							),
-							...Array.from(
-								getComparableAudienceIds(option.label)
-							)
-						])
-					).map((id): [string, string] => [id, option.value])
-				)
-		),
+		// for room members — see the audience-options effect above), so only
+		// a *resolved* member id ends up in a mention.
+		readMemberIds: () =>
+			liveMentionRoomId
+				? roomMentionMemberIds(
+						readLiveMentionRoom(),
+						getCurrentMatrixUserId()
+					)
+				: audienceMentionMemberIds,
+		reachOutsideRoom: !!teamMentionRoomId,
 		selfId: userData?.userId
 	};
+
+	const mentionListenersRef = useRef(new Set<() => void>());
+	// After the render that put the new people into mentionDataRef.
+	useEffect(() => {
+		mentionListenersRef.current.forEach((listener) => listener());
+	}, [
+		audienceOptions,
+		roomMembershipVersion,
+		liveMentionMembershipVersion,
+		participantsMembersLoad,
+		mentionDirectoryState
+	]);
 
 	const mentionProvider = useMemo(
 		() => ({
@@ -3680,28 +4495,35 @@ export const MessageSubmitInterfaceComponent = ({
 			getDirectoryState: () => mentionDataRef.current.directoryState,
 			emptyLabel: translate('message.mention.empty'),
 			unavailableLabel: translate('message.mention.unavailable'),
+			forbiddenLabel: translate('message.mention.forbidden'),
 			loadingLabel: translate('message.mention.loading'),
+			listLabel: translate('message.submit.toolbar.mention'),
+			getCheckLabel: (name: string) =>
+				translate('message.mention.check', { name }),
+			getCheckedLabel: (count: number) =>
+				translate('message.mention.checked', { value: count }),
+			// An open list follows joins and leaves (#2800).
+			subscribe: (listener: () => void) => {
+				mentionListenersRef.current.add(listener);
+				return () => {
+					mentionListenersRef.current.delete(listener);
+				};
+			},
 			getCandidates: () => {
-				const { directory, inRoomValues, matrixUserIdByComparableId } =
-					mentionDataRef.current;
-				return Array.from(directory.entries()).map(
-					([consultantId, info]) => {
-						const comparableIds = getComparableAudienceIds(
-							info.username
-						);
-						const matrixUserId = Array.from(comparableIds)
-							.map((id) => matrixUserIdByComparableId.get(id))
-							.find(Boolean);
-						return {
-							id: consultantId,
-							displayName: info.displayName,
-							username: info.username,
-							matrixUserId,
-							isInRoom: Array.from(comparableIds).some((id) =>
-								inRoomValues.has(id)
-							)
-						};
-					}
+				const {
+					readConversationCandidates,
+					readDirectory,
+					readMemberIds,
+					reachOutsideRoom
+				} = mentionDataRef.current;
+				const conversationCandidates = readConversationCandidates();
+				if (conversationCandidates) {
+					return conversationCandidates;
+				}
+				return resolveMentionCandidates(
+					readDirectory(),
+					readMemberIds(),
+					reachOutsideRoom
 				);
 			}
 		}),
@@ -3724,11 +4546,23 @@ export const MessageSubmitInterfaceComponent = ({
 		if (typeof window === 'undefined') {
 			return;
 		}
-		const handleResize = () =>
-			setIsMobileViewport(window.innerWidth <= 899);
+		const handleResize = () => {
+			const viewport = getComposerViewport();
+			setComposerViewport((previous) =>
+				previous.width === viewport.width &&
+				previous.height === viewport.height
+					? previous
+					: viewport
+			);
+		};
 		handleResize();
 		window.addEventListener('resize', handleResize);
-		return () => window.removeEventListener('resize', handleResize);
+		// The keyboard opening or closing resizes only the visual viewport.
+		window.visualViewport?.addEventListener('resize', handleResize);
+		return () => {
+			window.removeEventListener('resize', handleResize);
+			window.visualViewport?.removeEventListener('resize', handleResize);
+		};
 	}, []);
 	const unreadMobileBadgeCount = Math.max(0, Number(mobileUnreadCount) || 0);
 	const handleMobileBackNavigation = useCallback(() => {
@@ -3745,30 +4579,87 @@ export const MessageSubmitInterfaceComponent = ({
 		scrollTimelineToNewest(figmaToolbarRef.current);
 	}, [onMobileNavigateBottom]);
 
+	const isIdleEmptyComposer =
+		isComposerEmpty &&
+		!isComposerSelected &&
+		!isComposerResizing &&
+		!isExpandedComposer &&
+		!isVoiceRecording &&
+		!replyTo &&
+		!editingMessage &&
+		!pendingQuotes?.length &&
+		composerHeight === null;
+
 	const getComposerHeightBounds = useCallback(
-		() =>
+		(
+			viewport = composerViewport,
+			compact = compactHeight || isIdleEmptyComposer
+		) =>
 			getComposerHeightBoundsPure({
-				viewportWidth: window.innerWidth,
-				viewportHeight: window.innerHeight,
-				compact: compactHeight,
+				viewportWidth: viewport.width,
+				viewportHeight: viewport.height,
+				compact,
 				flush: flushCorner !== undefined,
 				hostHeight: composerHostHeight
 			}),
-		[compactHeight, flushCorner, composerHostHeight]
+		[
+			composerViewport,
+			compactHeight,
+			isIdleEmptyComposer,
+			flushCorner,
+			composerHostHeight
+		]
 	);
+
+	// Only geometry constrains a saved manual height. Focusing an idle editor
+	// changes its resting size without altering the existing drag height.
+	const { minHeight: manualMinHeight, maxHeight: manualMaxHeight } =
+		getComposerHeightBounds(composerViewport, compactHeight);
+	useLayoutEffect(() => {
+		setComposerHeight((height) =>
+			height === null
+				? null
+				: clampComposerHeightPure(height, {
+						minHeight: manualMinHeight,
+						maxHeight: manualMaxHeight
+					})
+		);
+	}, [manualMinHeight, manualMaxHeight]);
 
 	const clampComposerHeight = useCallback(
 		(height: number) =>
-			clampComposerHeightPure(height, getComposerHeightBounds()),
+			clampComposerHeightPure(
+				height,
+				getComposerHeightBounds(getComposerViewport())
+			),
 		[getComposerHeightBounds]
 	);
 
-	const composerMinHeight = getComposerHeightBounds().minHeight;
+	const { minHeight: composerMinHeight, maxHeight: composerMaxHeight } =
+		getComposerHeightBounds();
 	const effectiveComposerHeight = getEffectiveComposerHeight(
 		composerHeight,
 		autoComposerHeight,
 		composerMinHeight
 	);
+	// While recording: one line of text above the voice row, on a phone too.
+	const requestedComposerCardHeight = isVoiceRecording
+		? Math.max(
+				effectiveComposerHeight || composerMinHeight,
+				VOICE_RECORDING_MIN_HEIGHT
+			)
+		: attachmentCardFile && attachmentCardHeight
+			? Math.max(
+					effectiveComposerHeight || composerMinHeight,
+					composerMinHeight + attachmentCardHeight
+				)
+			: isMobileViewport && isComposerSelected && composerHeight === null
+				? Math.max(effectiveComposerHeight || composerMinHeight, 140)
+				: effectiveComposerHeight;
+	const composerCardHeight =
+		requestedComposerCardHeight === null
+			? null
+			: Math.min(requestedComposerCardHeight, composerMaxHeight);
 
 	// A dragged height belongs to one conversation only. Keeping the component
 	// mounted while routing between sessions must not carry that geometry over.
@@ -3780,8 +4671,25 @@ export const MessageSubmitInterfaceComponent = ({
 	// Keep the existing 196/180px baseline, then grow with the rendered TipTap
 	// content up to fourteen lines. Beyond that the editor scrolls, while the
 	// drag handle can still explicitly make the composer taller.
+	const hasPendingQuotes = Boolean(pendingQuotes?.length);
+	// Every bar beyond the first adds one 32px bar + 4px gap to the reserve.
+	const contextBarCount =
+		(pendingQuotes?.length || 0) +
+		(replyTo ? 1 : 0) +
+		(editingMessage ? 1 : 0);
+	const contextStackExtra =
+		hasPendingQuotes && contextBarCount > 1
+			? (contextBarCount - 1) * CONTEXT_BAR_STEP_PX
+			: 0;
+	const hasContextBar = Boolean(
+		replyTo || editingMessage || hasPendingQuotes
+	);
+	const flushContextBarReserve =
+		flushCorner && hasContextBar && !isMobileViewport
+			? FLUSH_CONTEXT_BAR_RESERVE
+			: 0;
 	useLayoutEffect(() => {
-		if (isExpandedComposer) {
+		if (isExpandedComposer || isComposerResizing) {
 			return;
 		}
 		const input = textareaInputRef.current;
@@ -3802,7 +4710,8 @@ export const MessageSubmitInterfaceComponent = ({
 		);
 		const composerChromeHeight =
 			shell.getBoundingClientRect().height -
-			editor.getBoundingClientRect().height;
+			editor.getBoundingClientRect().height -
+			flushContextBarReserve;
 		const bounds = getComposerHeightBounds();
 		const nextHeight = calculateAutoComposerHeight({
 			contentHeight,
@@ -3810,15 +4719,23 @@ export const MessageSubmitInterfaceComponent = ({
 			composerChromeHeight,
 			bounds
 		});
-		setAutoComposerHeight(
-			nextHeight > bounds.minHeight ? nextHeight : null
-		);
+		const nextAutoHeight =
+			nextHeight > bounds.minHeight ? nextHeight : null;
+		// Compared before setting: an updater that returns the same value still
+		// schedules a render, which ran once more on every keystroke.
+		if (autoComposerHeightRef.current !== nextAutoHeight) {
+			autoComposerHeightRef.current = nextAutoHeight;
+			setAutoComposerHeight(nextAutoHeight);
+		}
 	}, [
-		attachmentSelected,
+		attachmentCardFile,
+		attachmentCardHeight,
 		composerSettleTick,
 		composerText,
+		flushContextBarReserve,
 		getComposerHeightBounds,
 		isExpandedComposer,
+		isComposerResizing,
 		isMobileViewport
 	]);
 
@@ -3847,11 +4764,15 @@ export const MessageSubmitInterfaceComponent = ({
 				effectiveComposerHeight ||
 				getComposerHeightBounds().minHeight;
 
+			setComposerHeight(startHeight);
 			composerResizeStartRef.current = {
 				pointerId: e.pointerId,
 				startY: e.clientY,
-				startHeight
+				startHeight,
+				previousHeight: composerHeight,
+				moved: false
 			};
+			target.focus({ preventScroll: true });
 			setIsComposerResizing(true);
 
 			try {
@@ -3865,6 +4786,7 @@ export const MessageSubmitInterfaceComponent = ({
 				}
 
 				const deltaY = event.clientY - start.startY;
+				if (deltaY !== 0) start.moved = true;
 				setComposerHeight(
 					clampComposerHeight(start.startHeight - deltaY)
 				);
@@ -3884,6 +4806,19 @@ export const MessageSubmitInterfaceComponent = ({
 				try {
 					target.releasePointerCapture(e.pointerId);
 				} catch {}
+				const start = composerResizeStartRef.current;
+				if (
+					start &&
+					(!start.moved || event?.type === 'pointercancel')
+				) {
+					// The viewport may have shrunk during the drag: the restored height
+					// must fit the current bounds too.
+					setComposerHeight(
+						start.previousHeight === null
+							? null
+							: clampComposerHeight(start.previousHeight)
+					);
+				}
 				composerResizeStartRef.current = null;
 				setIsComposerResizing(false);
 			};
@@ -3894,11 +4829,31 @@ export const MessageSubmitInterfaceComponent = ({
 		},
 		[
 			clampComposerHeight,
+			composerHeight,
 			effectiveComposerHeight,
 			getComposerHeightBounds,
 			setComposerHeight
 		]
 	);
+
+	const selectComposerFromControl = (
+		event:
+			| React.FocusEvent<HTMLDivElement>
+			| React.MouseEvent<HTMLDivElement>
+	) => {
+		// A pointer press on the resize handle focuses the button for keyboard
+		// access. Its ensuing click must also leave the mobile editor at rest.
+		if (
+			isMobileViewport &&
+			(composerResizeStartRef.current ||
+				('detail' in event && event.detail > 0)) &&
+			event.target instanceof Element &&
+			event.target.closest('.dragHandle')
+		) {
+			return;
+		}
+		setIsComposerSelected(true);
+	};
 
 	const handleComposerResizeKeyDown = useCallback(
 		(e: React.KeyboardEvent<HTMLButtonElement>) => {
@@ -3939,6 +4894,16 @@ export const MessageSubmitInterfaceComponent = ({
 		return <RoomNotFound />;
 	}
 
+	const composerCardVars: React.CSSProperties & {
+		'--composer-max-height': string;
+		'--composer-height'?: string;
+	} = {
+		'--composer-max-height': `${composerMaxHeight}px`
+	};
+	if (composerCardHeight !== null) {
+		composerCardVars['--composer-height'] = `${composerCardHeight}px`;
+	}
+	const composerCardStyle = isExpandedComposer ? undefined : composerCardVars;
 	return (
 		<div
 			ref={dockedWrapperRef}
@@ -3951,7 +4916,13 @@ export const MessageSubmitInterfaceComponent = ({
 			)}
 			style={expandedComposerStyle}
 		>
-			{activeInfo && <MessageSubmitInfo {...getMessageSubmitInfo()} />}
+			{activeInfo && (
+				<MessageSubmitInfo
+					{...getMessageSubmitInfo()}
+					onClose={() => setActiveInfo(null)}
+					closeLabel={translate('app.close')}
+				/>
+			)}
 			{threadRootId && (
 				<div
 					className="messageSubmit__target"
@@ -3979,53 +4950,34 @@ export const MessageSubmitInterfaceComponent = ({
 				</div>
 			)}
 
-			<form className="textarea" onSubmit={handleFormSubmit}>
-				{/* Relations foundation (#435): cancelable reply-quote preview,
-				    docked inside the composer box above the input. */}
-				{replyTo && (
-					<div className="messageSubmit__replyPreview" role="status">
-						<div className="messageSubmit__replyPreviewContent">
-							<span className="messageSubmit__replyPreviewLabel">
-								{translate('message.reply.previewLabel')}{' '}
-								<strong>{replyTo.author}</strong>
-							</span>
-							<span className="messageSubmit__replyPreviewText">
-								{replyTo.text}
-							</span>
-						</div>
-						<button
-							type="button"
-							className="messageSubmit__replyPreviewCancel"
-							onClick={() => onCancelReply && onCancelReply()}
-							aria-label={translate('message.reply.cancel')}
-						>
-							×
-						</button>
-					</div>
-				)}
-				{/* Editing (m.replace, #435): cancelable edit-in-progress banner.
-				    Figma "Reply Bar_v2" (9354:206458 desktop / 18:6713 mobile):
-				    a full-width 32px bar — cancel glyph, emphasized lead, then
-				    the message itself on one ellipsized line. */}
-				{editingMessage && (
-					<div className="messageSubmit__editPreview" role="status">
-						<button
-							type="button"
-							className="messageSubmit__editPreviewCancel"
-							onClick={() => onCancelEdit && onCancelEdit()}
-							aria-label={translate('message.edit.cancel')}
-						>
-							<HighlightOffIcon fontSize="inherit" />
-						</button>
-						<span className="messageSubmit__editPreviewText">
-							<span className="messageSubmit__editPreviewLabel">
-								{translate('message.edit.previewLabel')}
-							</span>{' '}
-							<span className="messageSubmit__editPreviewQuote">
-								{editingMessage.text}
-							</span>
-						</span>
-					</div>
+			<form
+				className="textarea"
+				onSubmit={handleFormSubmit}
+				// On the phone the stacked bars rest above the card, so the
+				// form (not only the card) needs the stack's extra height.
+				style={
+					contextStackExtra
+						? ({
+								'--context-stack-extra': `${contextStackExtra}px`
+							} as React.CSSProperties)
+						: undefined
+				}
+			>
+				{isExpandedComposer && (
+					<button
+						type="button"
+						className="textarea__expandedBackdrop"
+						aria-label={translate(
+							'message.submit.toolbar.minimize'
+						)}
+						onPointerDown={() => {
+							backdropPressRef.current = true;
+						}}
+						onPointerCancel={() => {
+							backdropPressRef.current = false;
+						}}
+						onClick={handleExpandedBackdropClick}
+					/>
 				)}
 				<div
 					className={clsx(
@@ -4039,13 +4991,15 @@ export const MessageSubmitInterfaceComponent = ({
 							'textarea__wrapper-send-message',
 							canSendMessage &&
 								'textarea__wrapper-send-message--ready',
-							isComposerSelected &&
+							(isComposerSelected || isVoiceRecording) &&
 								'textarea__wrapper-send-message--selected',
+							hasContextBar &&
+								'textarea__wrapper-send-message--withContextBar',
 							isExpandedComposer &&
 								'textarea__wrapper-send-message--expanded',
 							isComposerResizing &&
 								'textarea__wrapper-send-message--resizing',
-							compactHeight &&
+							(compactHeight || isIdleEmptyComposer) &&
 								'textarea__wrapper-send-message--compact',
 							flushCorner &&
 								'textarea__wrapper-send-message--flush',
@@ -4057,18 +5011,88 @@ export const MessageSubmitInterfaceComponent = ({
 						ref={composerCardRef}
 						data-flush-corner={flushCorner}
 						data-accent={accent}
+						onFocusCapture={selectComposerFromControl}
 						onPointerDownCapture={clearAutoFocusMark}
-						onKeyDownCapture={clearAutoFocusMark}
+						onClickCapture={selectComposerFromControl}
+						onKeyDownCapture={() => {
+							clearAutoFocusMark();
+							// Every keystroke passes here: setting the same
+							// value still cost a second full render per key
+							// on the phone (performance, 03.12.2026).
+							if (!isComposerSelected) {
+								setIsComposerSelected(true);
+							}
+						}}
 						onBlur={handleComposerCardBlur}
 						onTransitionEnd={handleComposerShellTransitionEnd}
-						style={
-							!isExpandedComposer && effectiveComposerHeight
-								? ({
-										'--composer-height': `${effectiveComposerHeight}px`
-									} as React.CSSProperties)
-								: undefined
-						}
+						style={composerCardStyle}
 					>
+						{/* Relations foundation (#435): what the next send refers to.
+						    Inside the card, between drag handle and editor. */}
+						{(() => {
+							const relationBars = (
+								<>
+									{replyTo && (
+										<ComposerContextBar
+											kind="reply"
+											lead={replyTo.author}
+											quote={replyTo.text}
+											statusLabel={`${translate('message.reply.previewLabel')} ${replyTo.author}`}
+											cancelLabel={translate(
+												'message.reply.cancel'
+											)}
+											onCancel={onCancelReply}
+										/>
+									)}
+									{editingMessage && (
+										<ComposerContextBar
+											kind="edit"
+											lead={translate(
+												'message.edit.previewLabel'
+											)}
+											quote={editingMessage.text}
+											cancelLabel={translate(
+												'message.edit.cancel'
+											)}
+											onCancel={onCancelEdit}
+										/>
+									)}
+								</>
+							);
+							// Selection reply: several bars stack in one
+							// column; a lone reply/edit bar keeps its place.
+							return hasPendingQuotes ? (
+								<ComposerPendingQuotes
+									quotes={pendingQuotes || []}
+									onRemove={onRemovePendingQuote}
+								>
+									{relationBars}
+								</ComposerPendingQuotes>
+							) : (
+								relationBars
+							);
+						})()}
+						{/* Frank (03.11.): on the phone the format tools rest in a
+						    grey box above the card, built like the reply bar. */}
+						{isMobileViewport && !isCompactActionStripOpen && (
+							<div
+								className="messageSubmit__formatTray"
+								data-cy="composer-format-tray"
+								onMouseDown={handleToolbarMouseDown}
+							>
+								<ComposerToolbar
+									direction={composerMenuDirection}
+									isMobile
+									inTray
+									isExpanded={isExpandedComposer}
+									onAction={handleToolbarAction}
+									isActionSelected={isToolbarActionSelected}
+									onCollapse={openCompactActionStrip}
+									onExpandToggle={toggleExpandedComposer}
+									translate={translate}
+								/>
+							</div>
+						)}
 						{/* T6/T16: the drag pill belongs to every docked composer —
 						    main chat, supervision room and thread panel, on the
 						    phone too (the navigator row that carried it is gone). */}
@@ -4077,14 +5101,10 @@ export const MessageSubmitInterfaceComponent = ({
 								onPointerDown={handleComposerResizePointerDown}
 								onKeyDown={handleComposerResizeKeyDown}
 								touched={isComposerResizing}
-								// T31: phone — pill on the card's top edge; T40:
-								// the flush desktop field has no frame above the
-								// field either, so the pill sits on its edge too.
-								position={
-									isMobileViewport || flushCorner
-										? 'edge'
-										: 'inside'
-								}
+								// T31: the pill sits on the card's top edge at every
+								// width; Frank (03.11.): the desktop must not differ
+								// from the phone or from an open side panel (T40).
+								position="edge"
 								ariaLabel={translate(
 									'message.mobileNav.dragToExpand'
 								)}
@@ -4147,28 +5167,7 @@ export const MessageSubmitInterfaceComponent = ({
 													'message.audience.closeMenu'
 												)}
 											>
-												<svg
-													width="32"
-													height="32"
-													viewBox="0 0 32 32"
-													fill="none"
-													xmlns="http://www.w3.org/2000/svg"
-												>
-													<rect
-														width="32"
-														height="32"
-														rx="16"
-														fill="#CC1E1C"
-													/>
-													<path
-														d="M20.0003 12.0001L12.0003 20.0001M12.0003 12.0001L20.0003 20.0001M29.3337 16.0001C29.3337 23.3639 23.3641 29.3334 16.0003 29.3334C8.63653 29.3334 2.66699 23.3639 2.66699 16.0001C2.66699 8.63628 8.63653 2.66675 16.0003 2.66675C23.3641 2.66675 29.3337 8.63628 29.3337 16.0001Z"
-														fill="none"
-														stroke="white"
-														strokeWidth="2"
-														strokeLinecap="round"
-														strokeLinejoin="round"
-													/>
-												</svg>
+												<CrossMarkIcon aria-hidden="true" />
 											</button>
 											<p className="textarea__audienceSelectorMenuSubheading">
 												{translate(
@@ -4458,110 +5457,98 @@ export const MessageSubmitInterfaceComponent = ({
 							<div
 								className={clsx(
 									'textarea__input',
-									attachmentSelected &&
+									attachmentCardFile &&
 										'textarea__input--attachmentMode',
+									isVoiceRecording &&
+										'textarea__input--voiceRecording',
 									editingMessageId &&
 										'textarea__input--editing'
 								)}
-								ref={textareaInputRef}
-								onKeyUp={(e) => {
-									resizeTextarea();
-									// Auto-scroll on Enter key or any key press
-									// Enter key especially needs multiple delayed scrolls to catch DOM updates
-									// Rich text mode needs more aggressive scrolling due to Draft.js DOM update delays
-									if (e.key === 'Enter' && isRichtextActive) {
-										// Multiple delayed scrolls for Enter key in rich text mode to ensure DOM has updated
-										setTimeout(
-											() => scrollEditorToBottom(),
-											0
-										);
-										setTimeout(
-											() => scrollEditorToBottom(),
-											50
-										);
-										setTimeout(
-											() => scrollEditorToBottom(),
-											150
-										);
-										setTimeout(
-											() => scrollEditorToBottom(),
-											300
-										);
-										setTimeout(
-											() => scrollEditorToBottom(),
-											500
-										);
-										setTimeout(
-											() => scrollEditorToBottom(),
-											700
-										);
-									} else if (e.key === 'Enter') {
-										// Enter key in non-rich text mode (simpler, less delays needed)
-										setTimeout(
-											() => scrollEditorToBottom(),
-											0
-										);
-										setTimeout(
-											() => scrollEditorToBottom(),
-											50
-										);
-									} else {
-										setTimeout(
-											() => scrollEditorToBottom(),
-											0
-										);
-									}
-								}}
+								ref={setTextareaInputRef}
+								style={
+									attachmentCardFile && attachmentCardHeight
+										? ({
+												'--composer-attachment-card-height': `${attachmentCardHeight}px`
+											} as React.CSSProperties)
+										: undefined
+								}
+								// Where the closing animation of a waiting room ends
+								// (ORISO-Frontend#1737).
+								data-closing-focal="message-field"
 							>
-								{attachmentSelected ? (
-									<div className="textarea__attachmentMode">
-										<div className="textarea__attachmentModeCard">
-											{attachmentPreviewUrl ? (
-												<img
-													className="textarea__attachmentModeThumb"
-													src={attachmentPreviewUrl}
-													alt={
-														attachmentSelected.name
-													}
-												/>
-											) : (
-												<span className="textarea__attachmentModeIcon">
-													{getAttachmentIcon(
-														attachmentSelected.type
-													)}
-												</span>
-											)}
-											<div className="textarea__attachmentModeInfo">
-												<p className="textarea__attachmentModeName">
-													{attachmentSelected.name}
-												</p>
-												<span className="textarea__attachmentModeMeta">
-													{Math.max(
-														1,
-														Math.round(
-															attachmentSelected.size /
-																1024
-														)
-													)}{' '}
-													KB
-												</span>
-											</div>
-											<button
-												type="button"
-												className="textarea__attachmentModeRemove"
-												onClick={
-													handleAttachmentRemoval
-												}
-												aria-label={translate(
-													'app.remove'
-												)}
-											>
-												<RemoveIcon />
-											</button>
-										</div>
-									</div>
+								{hasUploadFunctionality && isVoiceRecording && (
+									<VoiceNoteRow
+										mode="recording"
+										durationSec={voiceRecordingDurationSec}
+										stream={voiceStream}
+										onStop={() => stopVoiceRecording()}
+										onDiscard={() =>
+											stopVoiceRecording({
+												discard: true
+											})
+										}
+										className="textarea__voiceNoteRow"
+									/>
+								)}
+								{attachmentSelected &&
+								isVoiceAttachmentSelected &&
+								voicePreviewUrl ? (
+									// #996: the same player the sent message uses, so what
+									// you check before sending looks like what the other
+									// side gets.
+									<VoiceNoteRow
+										ref={voiceReviewRef}
+										mode="review"
+										src={voicePreviewUrl}
+										durationSec={
+											voiceAttachmentDurationSec || null
+										}
+										onDiscard={handleVoiceDiscard}
+										className="textarea__voiceNoteRow"
+									/>
 								) : (
 									<>
+										{attachmentCardFile && (
+											<ComposerAttachmentCard
+												ref={attachmentCardRef}
+												className="textarea__attachmentCard"
+												fileName={
+													attachmentCardFile.name
+												}
+												mimeType={
+													attachmentCardFile.type
+												}
+												sizeBytes={
+													attachmentCardFile.size
+												}
+												previewUrl={
+													attachmentPreviewUrl
+												}
+												status={deriveComposerAttachmentStatus(
+													{
+														failure:
+															attachmentRejection?.reason ??
+															attachmentFailure,
+														isSending:
+															isAttachmentSending,
+														progress: uploadProgress
+													}
+												)}
+												hasCaption={hasMessageContent(
+													composerText
+												)}
+												onRemove={
+													handleAttachmentRemoval
+												}
+												onCancel={
+													handleAttachmentCancel
+												}
+												onRetry={handleButtonClick}
+												onChooseAnother={
+													handleAttachmentSelect
+												}
+											/>
+										)}
 										{editingMessageId && (
 											<div
 												className="textarea__editingBanner"
@@ -4590,7 +5577,8 @@ export const MessageSubmitInterfaceComponent = ({
 											className="textarea__figmaToolbar"
 											onMouseDown={handleToolbarMouseDown}
 										>
-											{isCompactActionStripOpen ? (
+											{isCompactActionStripOpen ||
+											isMobileViewport ? (
 												<span className="composerToolbar__menuAnchor composerToolbar__menuAnchor--bar">
 													<DefaultActionBar
 														showBack={
@@ -4609,11 +5597,30 @@ export const MessageSubmitInterfaceComponent = ({
 															unreadMobileBadgeCount
 														}
 														onOpenTools={
-															closeCompactActionStrip
+															isCompactActionStripOpen
+																? closeCompactActionStrip
+																: openCompactActionStrip
+														}
+														isToolsOpen={
+															!isCompactActionStripOpen
+														}
+														isMobile={
+															isMobileViewport
+														}
+														menuDirection={
+															composerMenuDirection
 														}
 														showMic={
-															hasUploadFunctionality &&
-															isVoiceMessageEnabledForCurrentChat
+															(hasUploadFunctionality ||
+																isPracticing) &&
+															isVoiceMessageAllowedForChatType
+														}
+														micUnavailableReason={
+															isEditingAnyMessage
+																? translate(
+																		'message.submit.toolbar.voiceRecording.disabledWhileEditing'
+																	)
+																: undefined
 														}
 														isRecording={
 															isVoiceRecording
@@ -4633,7 +5640,8 @@ export const MessageSubmitInterfaceComponent = ({
 															handleMentionInsert
 														}
 														showAttachment={
-															hasUploadFunctionality
+															hasUploadFunctionality &&
+															!isEditingAnyMessage
 														}
 														onAttachmentClick={
 															handleAttachmentSelect
@@ -4708,14 +5716,15 @@ export const MessageSubmitInterfaceComponent = ({
 										<TipTapComposer
 											ref={composerRef}
 											value={composerText}
+											valueScope={composerDestinationKey}
 											onChange={handleComposerChange}
 											placeholder={placeholder}
 											showToolbar={false}
-											readOnly={!!uploadProgress}
-											maxLength={INPUT_MAX_LENGTH}
-											onFocusChange={
-												setIsComposerSelected
+											readOnly={
+												isAttachmentSending ||
+												!!uploadProgress
 											}
+											maxLength={INPUT_MAX_LENGTH}
 											mentionProvider={mentionProvider}
 											isComposerEmpty={isComposerEmpty}
 											onEditLast={handleEditLast}
@@ -4729,7 +5738,8 @@ export const MessageSubmitInterfaceComponent = ({
 											onSubmitShortcut={() => {
 												if (
 													!uploadProgress &&
-													!isRequestInProgress
+													!isRequestInProgress &&
+													!dearchivingRef.current
 												) {
 													handleButtonClick();
 												}
@@ -4745,129 +5755,29 @@ export const MessageSubmitInterfaceComponent = ({
 									</>
 								)}
 							</div>
-							{hasUploadFunctionality &&
-								(isVoiceRecording ? (
-									<span
-										className={clsx(
-											'textarea__attachmentSelect',
-											'textarea__attachmentSelect--recording'
-										)}
-									>
-										<span className="textarea__voiceRecordingBar">
-											<span className="textarea__voiceRecordingDot"></span>
-											<span className="textarea__voiceRecordingLabel">
-												{translate(
-													'voice.recording.active'
-												)}
-											</span>
-											<span className="textarea__voiceRecordButton__timer">
-												{formatRecordingDuration(
-													voiceRecordingDurationSec
-												)}
-											</span>
-											<button
-												type="button"
-												className="textarea__voiceActionButton textarea__voiceActionButton--cancel"
-												onClick={() =>
-													stopVoiceRecording({
-														discard: true
-													})
-												}
-											>
-												{translate('app.cancel')}
-											</button>
-											<button
-												type="button"
-												className="textarea__voiceActionButton textarea__voiceActionButton--stop"
-												onClick={() =>
-													stopVoiceRecording({
-														sendAfterStop: true
-													})
-												}
-											>
-												{translate('app.stop')}
-											</button>
-										</span>
-									</span>
-								) : attachmentSelected &&
-								  isVoiceAttachmentSelected ? (
-									<div className="textarea__attachmentWrapper">
-										<div className="textarea__voicePreview">
-											<span className="textarea__voicePreview__meta">
-												<AudioOnIcon />
-												<span>
-													{translate(
-														'voice.recording.preview'
-													)}
-												</span>
-												<span className="textarea__voicePreview__duration">
-													{formatRecordingDuration(
-														voiceAttachmentDurationSec
-													)}
-												</span>
-											</span>
-											{voicePreviewUrl && (
-												// #996: the same player the
-												// sent message uses, so what
-												// you check before sending
-												// looks like what the other
-												// side gets.
-												<VoicePlayer
-													src={voicePreviewUrl}
-													durationSec={
-														voiceAttachmentDurationSec ||
-														null
-													}
-													size="sm"
-												/>
-											)}
-											<span className="textarea__attachmentSelected__remove">
-												<RemoveIcon
-													onClick={
-														handleAttachmentRemoval
-													}
-													title={translate(
-														'app.remove'
-													)}
-													aria-label={translate(
-														'app.remove'
-													)}
-												/>
-											</span>
-										</div>
-									</div>
-								) : null)}
 						</span>
 						<div className="textarea__buttons">
 							<SendButton
 								type="submit"
 								onSend={handleButtonClick}
 								state={deriveSendButtonState({
-									hasContent: canSendMessage,
-									isSending: isRequestInProgress,
-									isDisabled:
-										!!uploadProgress || isVoiceRecording
+									hasContent:
+										canSendMessage ||
+										isVoiceRecording ||
+										Boolean(
+											pendingQuotes?.length &&
+												onSendPendingQuotes &&
+												!isEditingAnyMessage &&
+												!attachmentRejection &&
+												!isMessageOverLimit
+										),
+									isSending:
+										isRequestInProgress || isDearchiving,
+									isDisabled: !!uploadProgress
 								})}
 							/>
 						</div>
 					</div>
-					{showAppointmentButton && (
-						<div className="textarea__wrapper-booking">
-							<Headline
-								semanticLevel="5"
-								text={translate(
-									'message.submit.booking.headline'
-								)}
-								className="textarea__wrapper-booking-headline"
-							/>
-							<Button
-								item={bookingButton}
-								isLink={true}
-								buttonHandle={handleBookingButton}
-								customIcon={<CalendarMonthIcon />}
-							/>
-						</div>
-					)}
 				</div>
 				{hasUploadFunctionality && (
 					<input
@@ -4888,6 +5798,7 @@ export const MessageSubmitInterfaceComponent = ({
 			{e2eeOverlayVisible && (
 				<Overlay item={e2eeOverlay} name={OVERLAY_E2EE} />
 			)}
+			{retentionGate.dialog}
 		</div>
 	);
 };

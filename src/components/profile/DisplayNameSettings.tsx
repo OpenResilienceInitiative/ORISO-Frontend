@@ -8,15 +8,29 @@ import {
 	UserDataContext,
 	NOTIFICATION_TYPE_ERROR
 } from '../../globalState';
-import { PenIcon } from '../../resources/img/icons';
 import { Button, ButtonItem, BUTTON_TYPES } from '../button/Button';
 import { EditableData } from '../editableData/EditableData';
 import { apiPatchUserData } from '../../api/apiPatchUserData';
 import { Headline } from '../headline/Headline';
 import { Text } from '../text/Text';
+import { ProfileValueRow } from './ProfileValueRow';
 
-/** The existing consultant editor, moved from General into Privacy. */
-export const DisplayNameSettings = () => {
+interface DisplayNameSettingsProps {
+	/**
+	 * Inside the public-profile card (#2734): the card names the section, so
+	 * only the value row (and its edit state) is rendered.
+	 */
+	embedded?: boolean;
+}
+
+/**
+ * The counsellor's public display name (`displayName`, "Anzeigename"): the
+ * name advice seekers see in the conversation. Not the same as the link name
+ * (`publicSlug`) in the contact link.
+ */
+export const DisplayNameSettings = ({
+	embedded = false
+}: DisplayNameSettingsProps = {}) => {
 	const { t: translate } = useTranslation();
 	const { userData, reloadUserData } = useContext(UserDataContext);
 	const { addNotification } = useContext(NotificationsContext);
@@ -56,7 +70,7 @@ export const DisplayNameSettings = () => {
 		apiPatchUserData({ displayName: editedDisplayName })
 			.then(() => {
 				reloadUserData().catch((error) => {
-					/* console.log(error); */
+					// Not reported: the failure is ignored here.
 				});
 				setInitialDisplayName(editedDisplayName);
 			})
@@ -68,7 +82,6 @@ export const DisplayNameSettings = () => {
 					closeable: true,
 					timeout: 60000
 				});
-				// console.error('Error while patching consultant', error);
 			})
 			.finally(() => {
 				saveInFlight.current = false;
@@ -96,45 +109,46 @@ export const DisplayNameSettings = () => {
 
 	return (
 		<div className="displayNameSettings">
-			<div className="profile__content__title">
-				<div className="flex flex--fd-row flex--jc-sb">
-					<Headline
-						text={translate('profile.data.displayName')}
-						semanticLevel="3"
-						styleLevel="5"
+			{!embedded && (
+				<div className="profile__content__title">
+					<div className="flex flex--fd-row flex--jc-sb">
+						<Headline
+							text={translate('profile.data.displayName')}
+							semanticLevel="3"
+							styleLevel="5"
+						/>
+					</div>
+					<Text
+						text={translate(
+							'profile.securityPrivacy.displayNameDescription'
+						)}
+						type="standard"
+						className="tertiary"
 					/>
-					{isDisplayNameFeatureEnabled && !isEditEnabled && (
-						<button
-							type="button"
-							className="button-as-link tertiary"
-							onClick={() => {
-								setIsEditEnabled(true);
-							}}
-							aria-label={translate(
-								'profile.data.edit.button.edit'
-							)}
-						>
-							<PenIcon />
-						</button>
-					)}
 				</div>
-				<Text
-					text={translate(
-						'profile.securityPrivacy.displayNameDescription'
-					)}
-					type="standard"
-					className="tertiary"
+			)}
+			{/* #2558 B3: value row with "Ändern" instead of the corner pencil. */}
+			{!(isDisplayNameFeatureEnabled && isEditEnabled) && (
+				<ProfileValueRow
+					label={translate('profile.data.displayName')}
+					value={initialDisplayName}
+					onEdit={
+						isDisplayNameFeatureEnabled
+							? () => setIsEditEnabled(true)
+							: undefined
+					}
+					testId="displayName-row"
 				/>
-			</div>
-			<EditableData
-				label={translate('profile.data.displayName')}
-				type="text"
-				initialValue={initialDisplayName}
-				isDisabled={
-					!isDisplayNameFeatureEnabled || !isEditEnabled || isSaving
-				}
-				onValueIsValid={handleValidDisplayName}
-			/>
+			)}
+			{isDisplayNameFeatureEnabled && isEditEnabled && (
+				<EditableData
+					label={translate('profile.data.displayName')}
+					type="text"
+					initialValue={initialDisplayName}
+					isDisabled={isSaving}
+					onValueIsValid={handleValidDisplayName}
+				/>
+			)}
 			{isDisplayNameFeatureEnabled && isEditEnabled && (
 				<div className="editableData__buttonSet editableData__buttonSet--edit">
 					<Button

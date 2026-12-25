@@ -5,7 +5,8 @@ import {
 	EMAIL_LOCALE_RELEASE,
 	EmailId,
 	EmailLocale,
-	buildEmail
+	buildEmail,
+	emailSampleDataNoticeBlock
 } from '../index';
 import {
 	emailColor,
@@ -77,7 +78,16 @@ export const EmailPage: React.FC<EmailPageProps> = ({
 
 	return (
 		<EmailPreview
-			html={built.html}
+			// The invitation's data-protection notice in this page's own language
+			// (US#1029); the shared sample values carry only the German one.
+			html={
+				filled
+					? built.html.replace(
+							'{{dataNoticeBlock}}',
+							emailSampleDataNoticeBlock(locale)
+						)
+					: built.html
+			}
 			width={width}
 			filled={filled}
 			subject={built.subject}
@@ -141,12 +151,16 @@ export const EmailToneRow: React.FC<{
 						fontSize: 12,
 						letterSpacing: 0.5,
 						textTransform: 'uppercase',
-						color: emailColor.onSurfaceVariant
+						color: `var(--m3-on-surface-variant, ${emailColor.onSurfaceVariant})`
 					}}
 				>
 					{EMAIL_LOCALE_LABELS[locale]}
 					{EMAIL_LOCALE_RELEASE[locale] === 'released' ? null : (
-						<span style={{ color: '#a5000a' }}>
+						<span
+							style={{
+								color: 'var(--oriso-primary-text, #a5000a)'
+							}}
+						>
 							{' '}
 							· human review pending
 						</span>

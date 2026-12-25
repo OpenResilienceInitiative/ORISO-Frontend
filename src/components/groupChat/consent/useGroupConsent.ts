@@ -6,10 +6,13 @@ import { apiGetUserData } from '../../../api/apiGetUserData';
 import { UserDataContext } from '../../../globalState/context/UserDataContext';
 import {
 	DepartmentConsentState,
-	resolveEntryRoomConsent
+	resolveEntryRoomConsent,
+	toDepartmentConsentState
 } from '../../anonymousChat/entryRoom/entryRoomConsent';
 import { useGroupDepartment } from './useGroupDepartment';
 import { useConsentSentences } from '../../waitingRoom/useConsentSentences';
+import { groupInviteConsent } from '../waitingAdmission/groupInviteJoinIntent';
+import { useConsentContext } from '../../waitingRoom/useConsentContext';
 
 /**
  * Gate 2 of ADR-022 for a self-help group (#1499): which sentence the client
@@ -50,16 +53,7 @@ export const useGroupConsent = (agencyId?: number | null) => {
 				if (cancelled) return;
 				setAnsweredConsent({
 					key: departmentKey,
-					state:
-						result.status === 'ok'
-							? {
-									status: 'ok',
-									sentence:
-										result.consentText?.sentence ?? null,
-									versionId:
-										result.consentText?.versionId ?? null
-								}
-							: { status: 'unavailable' }
+					state: toDepartmentConsentState(result)
 				});
 			})
 			.catch(() => {
@@ -79,6 +73,7 @@ export const useGroupConsent = (agencyId?: number | null) => {
 
 	const { legalLinksHtml, platformHtml, missingPolicyHtml } =
 		useConsentSentences(agencyId);
+	const names = useConsentContext(department);
 
 	const consent = resolveEntryRoomConsent({
 		hasDepartment: departmentState.status === 'loading' || !!department,
@@ -86,7 +81,8 @@ export const useGroupConsent = (agencyId?: number | null) => {
 		platformHtml,
 		missingPolicyHtml,
 		legalLinksHtml,
-		locale: i18n?.language || 'de'
+		locale: i18n?.language || 'de',
+		context: names.context
 	});
 
 	/**
@@ -115,5 +111,24 @@ export const useGroupConsent = (agencyId?: number | null) => {
 		[userDataContext]
 	);
 
-	return { ...consent, department, record };
+	return {
+		...consent,
+		readable: consent.readable && !names.pending,
+		department,
+		invitePolicy:
+			department && departmentConsent.status === 'ok'
+				? groupInviteConsent(
+						department.agencyId,
+						department.topicId,
+						i18n?.language || 'de',
+						departmentConsent.sentence
+							? {
+									sentence: departmentConsent.sentence,
+									versionId: departmentConsent.versionId
+								}
+							: null
+					)
+				: null,
+		record
+	};
 };

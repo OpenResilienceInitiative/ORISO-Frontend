@@ -1,4 +1,4 @@
-// @vitest-environment jsdom
+// @vitest-environment oriso-jsdom
 import React from 'react';
 import { act, cleanup, renderHook } from '@testing-library/react';
 import { createStore, Provider } from 'jotai';
@@ -18,7 +18,7 @@ const step = (id: string) => ({
 });
 
 const practiceTour = (ids: string[]): TourDefinition => ({
-	id: 'consultant-practice-accept',
+	id: 'consultant-walkthrough',
 	version: 1,
 	surface: 'frontend',
 	audiences: ['consultant'],
@@ -48,9 +48,10 @@ describe('practice tour progress', () => {
 		const { reader } = setup(practiceTour(['a', 'b', 'c', 'd']));
 
 		expect(reader.result.current).toEqual({
-			tourId: 'consultant-practice-accept',
+			tourId: 'consultant-walkthrough',
 			stepIndex: 0,
-			stepCount: 4
+			stepCount: 4,
+			stepId: 'a'
 		});
 	});
 
@@ -86,7 +87,7 @@ describe('practice tour progress', () => {
 	it('does not track a tour that is not a practice tour', () => {
 		const { reader } = setup({
 			...practiceTour(['a']),
-			id: 'consultant-walkthrough'
+			id: 'consultant-profile'
 		});
 
 		expect(reader.result.current).toBeNull();
@@ -96,6 +97,17 @@ describe('practice tour progress', () => {
 		const { reader } = setup(practiceTour([]));
 
 		expect(reader.result.current).toBeNull();
+	});
+
+	it('names the step on screen, and none once Next left it', () => {
+		const { reporter, reader } = setup(practiceTour(['a', 'b', 'c']));
+
+		act(() => reporter.result.current('step_viewed', step('b')));
+		expect(reader.result.current?.stepId).toBe('b');
+
+		act(() => reporter.result.current('step_completed', step('b')));
+		expect(reader.result.current?.stepIndex).toBe(1);
+		expect(reader.result.current?.stepId).toBeUndefined();
 	});
 
 	it('does not track anything without a tour', () => {
@@ -108,7 +120,7 @@ describe('practice tour progress', () => {
 		const { store } = setup(undefined);
 
 		store.set(practiceTourProgressAtom, {
-			tourId: 'consultant-practice-supervision',
+			tourId: 'consultant-case-handover',
 			stepIndex: 1,
 			stepCount: 5
 		});

@@ -1,4 +1,4 @@
-// @vitest-environment jsdom
+// @vitest-environment oriso-jsdom
 import * as React from 'react';
 import {
 	cleanup,
@@ -19,9 +19,16 @@ import {
 } from 'vite-plus/test';
 import { useSession } from '../../hooks/useSession';
 import { apiGetAgenciesByIds } from '../../api/apiGetAgenciesByIds';
-import { apiGetTenantConsultantList } from '../../api/apiGetAgencyConsultantList';
+import { loadInternalChatColleagues } from './internal/loadInternalChatColleagues';
 import { UserDataContext, SessionsDataContext } from '../../globalState';
-import { CreateConversationView } from './CreateConversationView';
+import { apiGetSessionRoomsByRoomIds } from '../../api/apiGetSessionRooms';
+import { apiCreateGroupChat } from '../../api/apiGroupChatSettings';
+import { apiGetTenantAgenciesTopics } from '../../api/apiGetTenantAgenciesTopics';
+import {
+	CalendarCircle,
+	CreateConversationView
+} from './CreateConversationView';
+import { conversationAgency } from '../../test/fixtures/conversationPolicyFixtures';
 import {
 	resetCounsellorAgencyFormatsForTests,
 	useCounsellorAgencyFormats
@@ -57,7 +64,10 @@ vi.mock('../../globalState', async () => {
 	const tenant = {
 		get settings() {
 			return tenantState.settings;
-		}
+		},
+		// These tests pick colleagues from the Träger's directory; the scope
+		// itself is covered in CreateConversationView.internalSubset.test.tsx.
+		internalGroupChat: { recipientScope: { value: 'TENANT' } }
 	};
 	return {
 		UserDataContext,
@@ -78,8 +88,8 @@ vi.mock('../../hooks/useResponsive', () => ({
 	useResponsive: () => ({ fromL: true })
 }));
 vi.mock('../../hooks/useSession', () => ({ useSession: vi.fn() }));
-vi.mock('../../api/apiGetAgencyConsultantList', () => ({
-	apiGetTenantConsultantList: vi.fn().mockResolvedValue([])
+vi.mock('./internal/loadInternalChatColleagues', () => ({
+	loadInternalChatColleagues: vi.fn().mockResolvedValue([])
 }));
 vi.mock('../../resources/img/icons/group-chat-avatar.svg', () => ({
 	ReactComponent: () => null,
@@ -111,10 +121,6 @@ vi.mock('../../resources/img/icons/arrow-left.svg', () => ({
 	default: () => null
 }));
 vi.mock('../../resources/img/icons/persons.svg', () => ({
-	ReactComponent: () => null,
-	default: () => null
-}));
-vi.mock('../../resources/img/illustrations/active-createGroup.svg', () => ({
 	ReactComponent: () => null,
 	default: () => null
 }));
@@ -162,17 +168,6 @@ vi.mock('../../resources/img/icons/language_outline.svg', () => ({
 	ReactComponent: () => null,
 	default: () => null
 }));
-vi.mock(
-	'../../resources/img/illustrations/conversation/internal-team.png',
-	() => ({
-		default: 'internal-team.png'
-	})
-);
-vi.mock('../../resources/img/topics', () => ({
-	getTopicCardImage: () => 'topic.png',
-	hasTopicCardImage: () => false,
-	topicSlug: (value: string) => value
-}));
 vi.mock('../../resources/img/icons/keyboard_arrow_up.svg', () => ({
 	ReactComponent: () => null,
 	default: () => null
@@ -189,14 +184,15 @@ vi.mock('../../resources/img/icons/close.svg', () => ({
 // Route params are controllable per test: edit route carries
 // /:groupId/:sessionId, the create route carries none.
 const routerState = vi.hoisted(() => ({
-	params: { groupId: 'group-1', sessionId: '77' } as Record<string, string>
+	params: { groupId: 'group-1', sessionId: '77' } as Record<string, string>,
+	locationState: null as unknown
 }));
 vi.mock('react-router-dom', async () => {
 	const actual = await vi.importActual<any>('react-router-dom');
 	return {
 		...actual,
 		useNavigate: () => vi.fn(),
-		useLocation: () => ({ state: null }),
+		useLocation: () => ({ state: routerState.locationState }),
 		useParams: () => routerState.params
 	};
 });
@@ -210,7 +206,10 @@ const CounsellorAgencyFormatsProbe = () => {
 };
 
 const renderCreateFlow = (
-	agencies: { id: number; name: string }[] = [{ id: 5, name: 'Agency Five' }]
+	agencies: { id: number; name: string; topicIds?: number[] }[] = [
+		{ id: 5, name: 'Agency Five' }
+	],
+	view = <CreateConversationView />
 ) =>
 	render(
 		<MemoryRouter>
@@ -223,7 +222,7 @@ const renderCreateFlow = (
 				}}
 			>
 				<SessionsDataContext.Provider value={{ dispatch: vi.fn() }}>
-					<CreateConversationView />
+					{view}
 				</SessionsDataContext.Provider>
 			</UserDataContext.Provider>
 		</MemoryRouter>
@@ -245,9 +244,89 @@ describe('CreateConversationView – formats the Träger has switched off', () =
 			read: vi.fn(),
 			ready: true
 		} as any);
-		// Agencies without known settings add no restriction.
-		vi.mocked(apiGetAgenciesByIds).mockResolvedValue([]);
+		// A confirmed legacy agency without settings inherits tenant hard caps.
+		vi.mocked(apiGetAgenciesByIds).mockResolvedValue([
+			{ ...conversationAgency(5), settings: null }
+		]);
 	});
+
+	it.each(['success', 'failure'] as const)(
+		'keeps the calendar dialog open during creation and handles %s',
+		async (outcome) => {
+			tenantState.settings = {
+				featureGroupChatV2Enabled: true,
+				activeLanguages: ['de']
+			};
+			vi.mocked(apiGetTenantAgenciesTopics).mockResolvedValueOnce([
+				{ id: 5, name: 'Peer support' }
+			]);
+			const request =
+				Promise.withResolvers<
+					Awaited<ReturnType<typeof apiCreateGroupChat>>
+				>();
+			vi.mocked(apiCreateGroupChat).mockReturnValueOnce(request.promise);
+			const close = vi.fn();
+			renderCreateFlow(
+				undefined,
+				<CalendarCircle
+					agencies={[{ id: 5, settings: null }]}
+					draft={{
+						names: [],
+						slot: {
+							start: new Date(2099, 0, 5, 14),
+							end: new Date(2099, 0, 5, 15)
+						}
+					}}
+					close={close}
+				/>
+			);
+			// The only topic is set, and both cards show at once: no "Weiter".
+			expect(
+				await screen.findByRole('button', { name: 'Peer support' })
+			).toBeTruthy();
+			expect(
+				screen.queryByRole('button', { name: 'app.next' })
+			).toBeNull();
+			fireEvent.click(
+				screen.getByRole('button', {
+					name: 'groupChat.circle.createLabel'
+				})
+			);
+			expect(apiCreateGroupChat).toHaveBeenCalledOnce();
+			fireEvent.click(screen.getByRole('button', { name: 'app.close' }));
+			expect(close).not.toHaveBeenCalled();
+			if (outcome === 'success') {
+				const matrixRoomId = '!circle:example.test';
+				vi.mocked(apiGetSessionRoomsByRoomIds).mockResolvedValueOnce({
+					sessions: [
+						{
+							chat: {
+								id: 17,
+								inviteToken: 'test-token',
+								matrixRoomId
+							}
+						}
+					]
+				});
+				request.resolve({ matrixRoomId });
+				const share = await screen.findByRole('dialog', {
+					name: /groupChat.shareDialog.title/
+				});
+				fireEvent.click(
+					within(share).getByRole('button', {
+						name: 'groupChat.shareDialog.done'
+					})
+				);
+			} else {
+				request.reject(new Error('create unavailable'));
+				await screen.findByRole('alert');
+				fireEvent.click(
+					screen.getByRole('button', { name: 'app.close' })
+				);
+			}
+			expect(close).toHaveBeenCalledOnce();
+		}
+	);
 
 	it('offers both cards when the Träger has group chats enabled', async () => {
 		tenantState.settings = {
@@ -300,6 +379,53 @@ describe('CreateConversationView – formats the Träger has switched off', () =
 
 		expect(await screen.findByText(CIRCLE_CARD)).toBeTruthy();
 		expect(screen.queryByText(INTERNAL_CARD)).toBeNull();
+	});
+
+	// FE#2545: with the circle as the only format the picker, and with it
+	// the topic choice of screen 1, is skipped. The settings must offer the
+	// topic then, or "Erstellen" can never become ready.
+	it('offers the topic in the settings when the circle is the only format', async () => {
+		tenantState.settings = {
+			featureGroupChatV2Enabled: true,
+			featureInternalGroupChatEnabled: false,
+			featureDirectInviteChatEnabled: false,
+			featureDirectInviteAudioEnabled: false,
+			featureDirectInviteVideoEnabled: false,
+			activeLanguages: ['de']
+		};
+
+		renderCreateFlow();
+
+		expect(
+			await screen.findByText('groupChat.circle.createLabel')
+		).toBeTruthy();
+		expect(
+			screen.getByRole('button', { name: 'groupChat.circle.topicLabel' })
+		).toBeTruthy();
+	});
+	// FE#2744 *6: several advice seekers picked in the calendar's phone
+	// search open the Gesprächskreis with their names as a hint.
+	it('opens the Gesprächskreis with the names from the calendar search', async () => {
+		tenantState.settings = {
+			featureGroupChatV2Enabled: true,
+			activeLanguages: ['de']
+		};
+		routerState.locationState = {
+			circlePreset: { names: ['mutige_eule', 'ruhiges_yak'] }
+		};
+
+		try {
+			renderCreateFlow();
+
+			expect(
+				await screen.findByText('groupChat.circle.createLabel')
+			).toBeTruthy();
+			expect(
+				screen.getByTestId('circle-preset-note').textContent
+			).toContain('groupChat.format.fromCalendarCircle');
+		} finally {
+			routerState.locationState = null;
+		}
 	});
 });
 
@@ -378,13 +504,56 @@ describe('CreateConversationView – formats the Beratungsstelle has switched of
 		expect(screen.getByText(INTERNAL_CARD)).toBeTruthy();
 	});
 
-	it('falls back to the Träger’s answer when the agency settings fail to load', async () => {
+	it('offers no format when agency authority is unavailable', async () => {
 		vi.mocked(apiGetAgenciesByIds).mockRejectedValue(new Error('boom'));
 
 		renderCreateFlow();
 
-		expect(await screen.findByText(CIRCLE_CARD)).toBeTruthy();
-		expect(screen.getByText(INTERNAL_CARD)).toBeTruthy();
+		await waitFor(() => expect(apiGetAgenciesByIds).toHaveBeenCalled());
+		expect(screen.queryByText(CIRCLE_CARD)).toBeNull();
+		expect(screen.queryByText(INTERNAL_CARD)).toBeNull();
+	});
+
+	it('filters circle topics by its own agency independently of internal chat', async () => {
+		vi.mocked(apiGetAgenciesByIds).mockResolvedValue([
+			agencyResponse(1, { featureSelfHelpGroupsEnabled: false }),
+			agencyResponse(2, { featureInternalGroupChatEnabled: false }),
+			agencyResponse(3, { featureInternalGroupChatEnabled: false })
+		]);
+		vi.mocked(apiGetTenantAgenciesTopics).mockResolvedValueOnce([
+			{ id: 1, name: 'Family' },
+			{ id: 2, name: 'School' }
+		]);
+		renderCreateFlow([
+			{ id: 1, name: 'Internal' },
+			{ id: 2, name: 'East', topicIds: [1] },
+			{ id: 3, name: 'West', topicIds: [2] }
+		]);
+		const topic = await screen.findByRole('button', {
+			name: 'groupChat.circle.topicLabel'
+		});
+		expect((topic as HTMLButtonElement).disabled).toBe(true);
+		fireEvent.click(
+			screen.getByRole('button', {
+				name: 'groupChat.create.agencySelect.label'
+			})
+		);
+		expect(screen.queryByRole('option', { name: 'Internal' })).toBeNull();
+		fireEvent.click(await screen.findByRole('option', { name: 'East' }));
+		fireEvent.click(topic);
+		expect(screen.queryByRole('option', { name: 'School' })).toBeNull();
+		fireEvent.click(await screen.findByRole('option', { name: 'Family' }));
+		fireEvent.click(screen.getByRole('button', { name: 'East' }));
+		fireEvent.click(await screen.findByRole('option', { name: 'West' }));
+		fireEvent.click(
+			screen.getByRole('button', { name: 'groupChat.circle.topicLabel' })
+		);
+		fireEvent.click(await screen.findByRole('option', { name: 'School' }));
+		fireEvent.click(screen.getByRole('button', { name: 'School' }));
+		expect(
+			await screen.findByText('groupChat.circle.createLabel')
+		).toBeTruthy();
+		expect(screen.queryByRole('button', { name: 'West' })).toBeNull();
 	});
 
 	it('offers a format only for the agencies that allow it', async () => {
@@ -440,14 +609,14 @@ describe('CreateConversationView – formats the Beratungsstelle has switched of
 		// picked — the colleague list loads for it.
 		expect(screen.queryByRole('combobox')).toBeNull();
 		await waitFor(() =>
-			expect(apiGetTenantConsultantList).toHaveBeenCalled()
+			expect(loadInternalChatColleagues).toHaveBeenCalled()
 		);
 	});
 
 	it('clears selected colleagues when a settings refresh changes the agency', async () => {
-		vi.mocked(apiGetTenantConsultantList).mockResolvedValue([
-			{ consultantId: 'p1', firstName: 'Pat', lastName: 'One' }
-		] as any);
+		vi.mocked(loadInternalChatColleagues).mockResolvedValue([
+			{ consultantId: 'p1', displayName: 'Pat One', agencies: [] }
+		]);
 		vi.mocked(apiGetAgenciesByIds).mockResolvedValue([
 			agencyResponse(1, {
 				featureInternalGroupChatEnabled: true,
@@ -484,7 +653,7 @@ describe('CreateConversationView – formats the Beratungsstelle has switched of
 			await screen.findByRole('option', { name: 'Agency One' })
 		);
 		await waitFor(() =>
-			expect(apiGetTenantConsultantList).toHaveBeenCalled()
+			expect(loadInternalChatColleagues).toHaveBeenCalled()
 		);
 		fireEvent.click(
 			screen.getByRole('button', {

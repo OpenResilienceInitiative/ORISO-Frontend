@@ -1,7 +1,7 @@
-// @vitest-environment jsdom
+// @vitest-environment oriso-jsdom
 import * as React from 'react';
 import { act, cleanup, render } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, useNavigate } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 import { SessionsListWrapper } from './SessionsListWrapper';
 import { UserDataContext } from '../../globalState/context/UserDataContext';
@@ -10,6 +10,7 @@ import {
 	ChatStagePanelProvider,
 	useReportChatStagePanel
 } from '../chatStage/ChatStagePanelContext';
+import { useSessionListRailWiden } from './SessionListRailContext';
 
 /**
  * Review B2 D-4: the list column snaps to the icon rail while a side pane
@@ -19,7 +20,13 @@ import {
  * collapse to a rail beside an ordinary chat.
  */
 vi.mock('./SessionsList', () => ({
-	SessionsList: () => <div data-testid="list" />
+	// Reports whether the rail would offer its search button (onWiden).
+	SessionsList: () => (
+		<div
+			data-testid="list"
+			data-widen={useSessionListRailWiden() ? 'offered' : 'none'}
+		/>
+	)
 }));
 let resizeList: ((width: number) => void) | undefined;
 vi.mock('./ResizableHandle', () => ({
@@ -42,6 +49,30 @@ vi.mock('./sessionsList.styles', () => ({}));
 vi.mock('lottie-react', () => ({ default: () => null }));
 
 const LIST_WIDTH = 420;
+const PATH = '/sessions/consultant/sessionView/1/2';
+
+/**
+ * P0 (Frank, 01.12.2026): only a pane the reader opens inside the current
+ * conversation snaps the list, so every pane here is opened the way the
+ * channel route does it — a PUSH on the same path — before the card reports
+ * it. Arriving with a pane is covered in
+ * `SessionsListWrapper.conversationSwitch.test.tsx`.
+ */
+let navigate: ReturnType<typeof useNavigate> | undefined;
+const NavigateProbe = () => {
+	navigate = useNavigate();
+	return null;
+};
+const openInPlace = (search: string) =>
+	act(() => {
+		navigate!(`${PATH}${search}`);
+	});
+
+let reportPanel: ((panel: 'supervision' | 'thread' | null) => void) | undefined;
+const PanelReporter = () => {
+	reportPanel = useReportChatStagePanel();
+	return null;
+};
 
 const renderAt = (
 	search: string,
@@ -50,21 +81,23 @@ const renderAt = (
 ) => {
 	localStorage.setItem('sessionsList_width', String(listWidth));
 	const utils = render(
-		<MemoryRouter
-			initialEntries={[`/sessions/consultant/sessionView/1/2${search}`]}
-		>
+		<MemoryRouter initialEntries={[PATH]}>
 			<UserDataContext.Provider
 				value={{
 					userData: { userRoles: ['consultant'] } as any,
 					setUserData: () => undefined
 				}}
 			>
-				<ChatStagePanelProvider initialOpenPanel={openPanel}>
+				<ChatStagePanelProvider>
+					<NavigateProbe />
+					<PanelReporter />
 					<SessionsListWrapper sessionTypes={[] as any} />
 				</ChatStagePanelProvider>
 			</UserDataContext.Provider>
 		</MemoryRouter>
 	);
+	openInPlace(search);
+	act(() => reportPanel!(openPanel));
 	const wrapper = utils.container.querySelector<HTMLElement>(
 		'.sessionsList__wrapper'
 	)!;
@@ -89,38 +122,49 @@ const renderWithPanel = (
 ) => {
 	localStorage.setItem('sessionsList_width', String(listWidth));
 	const tree = (panel: 'supervision' | 'thread' | null) => (
-		<MemoryRouter
-			initialEntries={[`/sessions/consultant/sessionView/1/2${search}`]}
-		>
+		<MemoryRouter initialEntries={[PATH]}>
 			<UserDataContext.Provider
 				value={{
 					userData: { userRoles: ['consultant'] } as any,
 					setUserData: () => undefined
 				}}
 			>
-				<ChatStagePanelProvider initialOpenPanel={openPanel}>
+				<ChatStagePanelProvider>
+					<NavigateProbe />
 					<PanelSwitch panel={panel} />
 					<SessionsListWrapper sessionTypes={[] as any} />
 				</ChatStagePanelProvider>
 			</UserDataContext.Provider>
 		</MemoryRouter>
 	);
-	const utils = render(tree(openPanel));
+	const utils = render(tree(null));
 	const wrapperOf = () =>
 		utils.container.querySelector<HTMLElement>('.sessionsList__wrapper')!;
-	return {
-		wrapper: wrapperOf(),
-		rerender: (panel: 'supervision' | 'thread' | null) => {
-			act(() => {
-				utils.rerender(tree(panel));
-			});
-			return wrapperOf();
-		}
+	const rerender = (panel: 'supervision' | 'thread' | null) => {
+		if (panel)
+			openInPlace(
+				panel === 'thread'
+					? '?channel=thread:%24root'
+					: `?channel=${panel}`
+			);
+		act(() => {
+			utils.rerender(tree(panel));
+		});
+		return wrapperOf();
 	};
+	if (openPanel) {
+		openInPlace(search);
+		act(() => {
+			utils.rerender(tree(openPanel));
+		});
+	}
+	return { wrapper: wrapperOf(), rerender };
 };
 
 afterEach(() => {
 	cleanup();
+	navigate = undefined;
+	reportPanel = undefined;
 	viewportWidth = 1280;
 	localStorage.clear();
 });
@@ -222,5 +266,24 @@ describe('SessionsListWrapper rail snap (review B2 D-4)', () => {
 		act(() => resizeList?.(420));
 		const wrapper = rerender('thread');
 		expect(wrapper.style.width).toBe(`${STAGE_LAYOUT.RAIL_WIDTH}px`);
+	});
+
+	it('offers no rail search beside a pane when the list could not leave the rail (CodeRabbit)', () => {
+		viewportWidth = 950;
+		const wrapper = renderAt('?channel=thread', 'thread', 80);
+		expect(
+			wrapper
+				.querySelector('[data-testid="list"]')!
+				.getAttribute('data-widen')
+		).toBe('none');
+	});
+
+	it('offers the rail search when the list has room to open', () => {
+		const wrapper = renderAt('', null, 80);
+		expect(
+			wrapper
+				.querySelector('[data-testid="list"]')!
+				.getAttribute('data-widen')
+		).toBe('offered');
 	});
 });

@@ -1,4 +1,4 @@
-// @vitest-environment jsdom
+// @vitest-environment oriso-jsdom
 /**
  * FE#513 — the "+" add affordance must never render as a dead decorative
  * element: it is either an interactive button or a real disabled button with
@@ -59,6 +59,29 @@ describe('ChatroomMainInteractionIcon', () => {
 		).toBe(false);
 	});
 
+	it('anchors case handover inside the plus button when that action is available', () => {
+		const { container } = render(
+			<ChatroomMainInteractionIcon
+				type="nearby"
+				showAddIcon
+				addLabel="Hinzufügen oder übergeben"
+				handoverAvailable
+				onAddClick={vi.fn()}
+			/>
+		);
+		const plus = screen.getByRole('button', {
+			name: 'Hinzufügen oder übergeben'
+		});
+		const handover = container.querySelector(
+			'[data-tour-target="case-handover-offer-trigger"]'
+		);
+		expect(handover).not.toBeNull();
+		expect(plus.contains(handover)).toBe(true);
+		expect(plus.getAttribute('data-tour-target')).toBe(
+			'session-supervisor-add'
+		);
+	});
+
 	it('renders a disabled button with an honest tooltip when no handler is provided', () => {
 		render(
 			<ChatroomMainInteractionIcon
@@ -79,5 +102,26 @@ describe('ChatroomMainInteractionIcon', () => {
 	it('renders no add affordance at all when showAddIcon is false', () => {
 		render(<ChatroomMainInteractionIcon type="nearby" />);
 		expect(screen.queryByRole('button')).toBeNull();
+	});
+
+	it('keeps the active look while pending and ignores clicks', () => {
+		const onAddClick = vi.fn();
+		render(
+			<ChatroomMainInteractionIcon
+				type="nearby"
+				showAddIcon
+				addPending
+				addLabel="Supervisor verwalten"
+				onAddClick={onAddClick}
+			/>
+		);
+		const button = screen.getByRole('button', {
+			name: 'Supervisor verwalten'
+		});
+		expect(button.getAttribute('aria-disabled')).toBe('true');
+		expect(button.getAttribute('aria-busy')).toBe('true');
+		expect(button.className).not.toContain('--disabled');
+		fireEvent.click(button);
+		expect(onAddClick).not.toHaveBeenCalled();
 	});
 });

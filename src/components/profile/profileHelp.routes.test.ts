@@ -1,4 +1,4 @@
-// @vitest-environment jsdom
+// @vitest-environment oriso-jsdom
 import { describe, expect, it, vi } from 'vite-plus/test';
 import { AUTHORITIES } from '../../globalState';
 import { isTabGroup, solveGroupConditions } from '../../utils/tabsHelper';
@@ -30,8 +30,9 @@ describe('Profile → Help → Tours (#1526)', () => {
 		);
 	});
 
-	it('hides the tours area from advice seekers', () => {
-		expect(solveGroupConditions(toursGroup(true), asker, [])).toBe(false);
+	it('shows the tours area to advice seekers too (their own tours)', () => {
+		expect(solveGroupConditions(toursGroup(true), asker, [])).toBe(true);
+		expect(solveGroupConditions(toursGroup(false), asker, [])).toBe(false);
 	});
 
 	it('mounts the shared learning card nowhere else in the profile', () => {

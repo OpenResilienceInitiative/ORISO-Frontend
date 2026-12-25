@@ -6,6 +6,7 @@
  * The bundled Electron 114 lacks Promise.withResolvers
  * required by the Matrix SDK send scheduler.
  */
+import { ADDON_CONTRACT } from '../../src/addons/addonTypes';
 import { USER_CONSULTANT } from '../support/commands/mockApi';
 import { generateConsultantSession } from '../support/sessions';
 import { SESSION_LIST_TYPES } from '../../src/components/session/sessionHelpers';
@@ -38,6 +39,17 @@ const syntheticText = (text: string | null | undefined) => {
 		next += 1;
 	}
 	return text;
+};
+
+/**
+ * FE#2491 (Frank, 23 Nov): the team chat has no button beside "Annehmen";
+ * it is switched on or opened in "Weitere Funktionen".
+ */
+const openTeamChatFromMenu = (
+	row: 'session-menu-team-chat-on' | 'session-menu-team-chat'
+) => {
+	cy.get('.sessionMenu__icon:visible').first().click();
+	cy.get(`[data-cy="${row}"]`).filter(':visible').first().click();
 };
 
 beforeEach(() => {
@@ -181,6 +193,7 @@ afterEach(function () {
 	);
 });
 
+const enquiryListPath = '/sessions/consultant/sessionPreview';
 const roomId = '!enquiry-1375:matrix.test';
 const teamRoomId = '!team-1375:matrix.test';
 const text =
@@ -241,6 +254,16 @@ describe('Enquiry team panel — actual app with local service fixtures', () => 
 		const width = Number(Cypress.env('enquiryViewportWidth') || 1440);
 		const height = Number(Cypress.env('enquiryViewportHeight') || 1000);
 		cy.viewport(width, height);
+		cy.intercept('GET', '**/service/addons/registry*', {
+			contract: ADDON_CONTRACT,
+			addons: []
+		});
+		cy.intercept('GET', '**/service/users/calendar/proposals*', {
+			sent: [],
+			received: []
+		});
+		cy.intercept('GET', '**/service/users/directlinks*', []);
+		cy.intercept('GET', '**/service/users/sessions/1375/appointments*', []);
 		cy.intercept('**/service/conversations/consultants/availability*', {
 			available: false
 		});
@@ -331,18 +354,62 @@ describe('Enquiry team panel — actual app with local service fixtures', () => 
 			'GET',
 			'**/sessions/1375/team-discussion',
 			archived
-				? { matrixRoomId: teamRoomId, status: 'ARCHIVED' }
+				? {
+						matrixRoomId: teamRoomId,
+						status: 'ARCHIVED',
+						archiveDate: '2026-11-24T07:49:25'
+					}
 				: { statusCode: 204 }
 		).as('readTeam');
 		cy.intercept('POST', '**/sessions/1375/team-discussion', {
 			matrixRoomId: teamRoomId,
 			status: archived ? 'ARCHIVED' : 'OPEN'
 		}).as('openTeam');
+		// FE#2491: an ARCHIVED (or CLOSED) team chat is read through the
+		// read-only join, never the switch-on POST (US#1778).
+		cy.intercept('POST', '**/sessions/1375/team-discussion/join', {
+			matrixRoomId: teamRoomId,
+			status: 'ARCHIVED'
+		}).as('joinTeam');
 		cy.intercept('GET', '**/service/users/chat-series/join-requests', []);
-		cy.fastLogin({ userId: USER_CONSULTANT });
-		cy.visit('/sessions/consultant/sessionPreview');
+		// This spec navigates to the enquiry list itself below. Do not wait for
+		// the disposable /app session-list request during the first cold load;
+		// on slower CI runners it may not start within Cypress' 5 s request
+		// timeout even though the target page loads normally afterwards.
+		cy.fastLogin({
+			userId: USER_CONSULTANT,
+			waitForSessionList: false
+		});
+		// FE#2491: the team chat follows the agency policy. This AgencyService
+		// does not serve the team-chat key yet, which UserService reads as on.
+		// Registered after the login mocks so it wins over their empty list.
+		cy.intercept('GET', '**/service/agencies/1', [
+			{
+				id: 1,
+				name: 'agency name',
+				postcode: '12345',
+				city: 'city',
+				description: null,
+				offline: false,
+				consultingType: 1,
+				settings: { permissionPolicies: {} }
+			}
+		]).as('agencyPolicy');
+		cy.visit(enquiryListPath);
 		cy.get('[data-cy="session-list-item"]').first().click();
-		cy.wait(archived ? '@readTeam' : '@openTeam');
+		cy.wait('@readTeam');
+		if (!archived) {
+			// Opening an enquiry without a team room creates nothing;
+			// "Weitere Funktionen" → Team-Chat einschalten creates it.
+			cy.get('[data-cy="stage-panel"]').should('not.exist');
+			openTeamChatFromMenu('session-menu-team-chat-on');
+			cy.wait('@openTeam');
+			// From now on the room exists: later visits open it, never enable it.
+			cy.intercept('GET', '**/sessions/1375/team-discussion', {
+				matrixRoomId: teamRoomId,
+				status: 'OPEN'
+			}).as('readTeam');
+		}
 		if (width >= 900) {
 			cy.get('[data-cy="stage-main"]').should('contain.text', text);
 			cy.get(
@@ -368,11 +435,16 @@ describe('Enquiry team panel — actual app with local service fixtures', () => 
 			);
 		});
 		if (archived) {
+			// The archive is said plainly: status chip plus the archived
+			// banner with its date — never the generic "no messages yet".
+			cy.get('[data-cy="panel-header-status"]').should(
+				'contain.text',
+				'Archiviert'
+			);
 			cy.get('[data-cy="stage-panel"]')
-				.should(
-					'contain.text',
-					'Noch keine Nachrichten in diesem Gespräch.'
-				)
+				.should('contain.text', '24.11.2026')
+				.and('contain.text', 'nur noch lesbar')
+				.and('not.contain.text', 'Noch keine Nachrichten')
 				.and(
 					'not.contain.text',
 					'Schreiben Sie unten die erste Nachricht'
@@ -549,60 +621,21 @@ describe('Enquiry team panel — actual app with local service fixtures', () => 
 
 		cy.get('.encryption-recovery-notice').should('be.visible');
 
-		cy.get('[data-cy="enquiry-open-team"]')
-			.should('be.visible')
-			.and('contain.text', 'Teambesprechung öffnen');
+		// FE#2491: Accept and Decline only — no team-chat button beside them.
+		cy.get('[data-cy="enquiry-open-team"]').should('not.exist');
 		cy.get('.session__acceptance button').should((buttons) => {
 			expect(buttons).to.have.length(2);
-			expect(buttons[0].getBoundingClientRect().height).to.equal(
-				buttons[1].getBoundingClientRect().height
+			expect(buttons[0].getAttribute('data-tour-target')).to.equal(
+				'enquiry-accept-button'
 			);
-			const accept = buttons[0].getBoundingClientRect();
-			const team = buttons[1].getBoundingClientRect();
-			const footer = buttons[1].closest('.session__acceptance');
-			const footerRect = footer.getBoundingClientRect();
-			const win = buttons[1].ownerDocument.defaultView;
-			const arrow = win.getComputedStyle(buttons[1], '::after');
-			expect(arrow.maskImage, 'supplied SVG arrow mask').to.contain(
-				'arrow_right_24px'
-			);
-			expect(arrow.width, 'arrow width').to.equal('24px');
-			expect(arrow.height, 'arrow height').to.equal('24px');
-			expect(arrow.content, 'decorative arrow has no text').to.equal(
-				'""'
-			);
-			if (width >= 900) {
-				expect(team.top, 'desktop actions share a row').to.equal(
-					accept.top
-				);
-				expect(
-					footerRect.right - team.right,
-					'comfortable right inset'
-				).to.be.closeTo(32, 1);
-			} else if (accept.width + team.width + 16 > footerRect.width - 32) {
-				expect(team.top, 'mobile actions stack').to.be.at.least(
-					accept.bottom
-				);
-				expect(
-					(team.left + team.right) / 2,
-					'mobile team action centered'
-				).to.be.closeTo((footerRect.left + footerRect.right) / 2, 1);
-			} else {
-				expect(team.top, 'tablet actions share a row').to.equal(
-					accept.top
-				);
-				expect(
-					(accept.left + team.right) / 2,
-					'tablet actions centered together'
-				).to.be.closeTo((footerRect.left + footerRect.right) / 2, 1);
-			}
+			expect(buttons[1].textContent.trim()).to.equal('Anfrage ablehnen');
 		});
 		cy.screenshot(`enquiry-main-after-close-${width}`, {
 			capture: 'viewport',
 			scale: true,
 			disableTimersAndAnimations: false
 		});
-		cy.get('[data-cy="enquiry-open-team"]').click();
+		openTeamChatFromMenu('session-menu-team-chat');
 		cy.get('[data-cy="stage-panel"]').should('be.visible');
 		cy.get(closeControl).click();
 		cy.get('[data-cy="stage-panel"]').should('not.exist');
@@ -610,27 +643,57 @@ describe('Enquiry team panel — actual app with local service fixtures', () => 
 		cy.get('[data-cy="stage-main"]').should('contain.text', text);
 		cy.get('[data-cy="stage-panel"]').should('not.exist');
 		// The accepted case can disappear from this colleague's authorized lookup.
-		// Re-register the same `room*` glob used at setup: a later `/1375` or
-		// `room?*` intercept never wins against that stub.
-		cy.intercept('GET', '**/service/users/sessions/room*', {
-			statusCode: 204
-		});
-		cy.intercept('GET', '**/service/users/sessions/room/1375', {
-			statusCode: 204
-		});
-		// Clearing a disappeared enquiry also verifies the handover-access lookup.
-		cy.intercept('GET', '**/service/users/case-handover/candidates?*', {
-			sessions: [],
-			total: 0
-		}).as('emptyHandoverCandidates');
+		cy.location('pathname').should('eq', `${enquiryListPath}/session/1375`);
+		// The list opens the numeric detail. Open its room route to exercise both
+		// lookups when the same enquiry disappears on reload.
+		const roomPath = `${enquiryListPath}/${encodeURIComponent(roomId)}/1375`;
+		cy.visit(roomPath);
+		cy.location('pathname').should('eq', roomPath);
+		cy.get('[data-cy="stage-main"]').should('contain.text', text);
+		cy.intercept(
+			{
+				method: 'GET',
+				pathname: '/service/users/sessions/room',
+				query: {
+					'roomIds[]': new RegExp(
+						`^${Cypress._.escapeRegExp(roomId)}$`
+					)
+				}
+			},
+			{ statusCode: 204 }
+		).as('missingEnquiryRoom');
+		cy.intercept(
+			{ method: 'GET', pathname: '/service/users/sessions/room/1375' },
+			{ statusCode: 204 }
+		).as('missingEnquirySession');
+		cy.intercept(
+			{
+				method: 'GET',
+				pathname: '/service/users/case-handover/candidates',
+				query: { query: '1375' }
+			},
+			{ sessions: [], total: 0 }
+		).as('emptyHandoverCandidates');
+		const requestTimeout = 15000;
 		cy.reload();
-		cy.wait('@emptyHandoverCandidates')
+		cy.wait('@missingEnquiryRoom', { requestTimeout })
+			.its('response.statusCode')
+			.should('eq', 204);
+		cy.wait('@missingEnquirySession', { requestTimeout })
+			.its('response.statusCode')
+			.should('eq', 204);
+		cy.wait('@emptyHandoverCandidates', { requestTimeout })
 			.its('response.statusCode')
 			.should('eq', 200);
-		cy.get('.session__acceptance', { timeout: 12000 }).should('not.exist');
+		cy.location('pathname').should('eq', enquiryListPath);
+		cy.get('.session__acceptance').should('not.exist');
 		cy.get('[data-cy="stage-panel"]').should('not.exist');
+		cy.contains(
+			'[data-cy="stage-main"] .messageItem__content',
+			'ENDE DER ORIGINALANFRAGE'
+		).should('not.exist');
 		// A colleague can accept while this consultant only watches the queue.
-		cy.visit('/sessions/consultant/sessionPreview');
+		cy.visit(enquiryListPath);
 		cy.get('[data-cy="session-list-item"]').should('have.length', 1);
 		cy.intercept(
 			'GET',
@@ -686,7 +749,7 @@ describe('Enquiry team panel — actual app with local service fixtures', () => 
 				});
 			}
 		);
-		cy.visit('/sessions/consultant/sessionPreview');
+		cy.visit(enquiryListPath);
 		cy.get('[data-cy="session-list-item"]').should('have.length', 15);
 		cy.get('.sessionsList__scrollContainer').scrollTo('bottom');
 		cy.wait('@queueMore');
@@ -697,7 +760,7 @@ describe('Enquiry team panel — actual app with local service fixtures', () => 
 		cy.get('[data-cy="session-list-item"]').should('have.length', 30);
 	};
 	it(
-		'shows the complete original enquiry beside its automatic team panel',
+		'shows the complete original enquiry beside the team panel it opens',
 		verifyTeamPanel(false)
 	);
 	it(

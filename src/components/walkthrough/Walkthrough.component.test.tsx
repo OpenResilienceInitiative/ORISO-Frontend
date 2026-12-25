@@ -1,4 +1,4 @@
-// @vitest-environment jsdom
+// @vitest-environment oriso-jsdom
 import React from 'react';
 import { act, cleanup, render, waitFor } from '@testing-library/react';
 import { createStore, Provider } from 'jotai';
@@ -13,7 +13,10 @@ import {
 } from 'vite-plus/test';
 import { apiPatchConsultantData } from '../../api';
 import { AUTHORITIES, TenantContext, UserDataContext } from '../../globalState';
-import { frontendTours } from '../productTour/tourDefinitions';
+import {
+	frontendTours,
+	INTRO_TOUR_VERSION
+} from '../productTour/tourDefinitions';
 import { tourLaunchRequestAtom } from '../productTour/tourLaunchState';
 import { registerTourHostHooks } from '../productTour/tourHostHooks';
 import { versionedTourProgressRepository } from '../productTour/versionedTourProgressRepository';
@@ -23,8 +26,24 @@ import {
 	getPracticeSnapshot
 } from '../../practice/practiceMode';
 import { registerPracticeTourHostHooks } from '../../practice/practiceTourHostHooks';
+import { PRACTICE_MAIL_COUNSELLING_TOUR_ID } from '../../practice/practiceTourIds';
 import { practiceTourProgressAtom } from '../../practice/usePracticeTourProgress';
 import { Walkthrough } from './Walkthrough';
+
+/** The watch-only Einführung's steps; its practice has as many, others. */
+const WATCH_ONLY_STEP_IDS = [
+	'intro',
+	'enquiries',
+	'my-sessions',
+	'search',
+	'view',
+	'create',
+	'archive',
+	'calendar',
+	'profile'
+];
+const stepIds = (tour: { steps: { id: string }[] }) =>
+	tour.steps.map((step) => step.id);
 
 let adapterProps: any = null;
 
@@ -61,7 +80,8 @@ vi.mock('../../hooks/useAppConfig', () => ({
 const renderWalkthrough = (
 	userDataOver: Record<string, any> = {},
 	launchRequest: any = null,
-	tenantSettings?: Record<string, any>
+	tenantSettings?: Record<string, any>,
+	width = 1440
 ) => {
 	const reloadUserData = vi.fn();
 	const userData = {
@@ -72,7 +92,7 @@ const renderWalkthrough = (
 	const store = createStore();
 	store.set(tourLaunchRequestAtom, launchRequest);
 	const utils = render(
-		<ResponsiveContext.Provider value={{ width: 1440 }}>
+		<ResponsiveContext.Provider value={{ width }}>
 			<Provider store={store}>
 				<UserDataContext.Provider
 					value={{ userData, reloadUserData } as any}
@@ -190,7 +210,7 @@ describe('Walkthrough', () => {
 		).mockResolvedValueOnce([
 			{
 				tourId: 'consultant-walkthrough',
-				tourVersion: 1,
+				tourVersion: INTRO_TOUR_VERSION,
 				surface: 'frontend',
 				status: 'completed'
 			}
@@ -212,7 +232,7 @@ describe('Walkthrough', () => {
 			).mockResolvedValueOnce([
 				{
 					tourId: 'consultant-walkthrough',
-					tourVersion: 1,
+					tourVersion: INTRO_TOUR_VERSION,
 					surface: 'frontend',
 					status: status as 'completed' | 'skipped'
 				}
@@ -265,7 +285,7 @@ describe('Walkthrough', () => {
 			versionedTourProgressRepository.saveProgress
 		).toHaveBeenCalledWith({
 			tourId: 'consultant-walkthrough',
-			tourVersion: 1,
+			tourVersion: INTRO_TOUR_VERSION,
 			status: 'in_progress',
 			currentStepId: 'enquiries'
 		});
@@ -298,7 +318,7 @@ describe('Walkthrough', () => {
 			versionedTourProgressRepository.saveProgress
 		).toHaveBeenCalledWith({
 			tourId: 'consultant-walkthrough',
-			tourVersion: 1,
+			tourVersion: INTRO_TOUR_VERSION,
 			status: 'in_progress'
 		});
 	});
@@ -438,7 +458,7 @@ describe('Walkthrough', () => {
 
 		await adapterProps.onTerminalStatus({
 			tourId: 'consultant-walkthrough',
-			tourVersion: 1,
+			tourVersion: INTRO_TOUR_VERSION,
 			status: 'skipped'
 		});
 
@@ -563,18 +583,19 @@ describe('Walkthrough', () => {
 			expect(adapterProps.onEnd).toBeUndefined();
 		});
 
-		it('hands the registered setup and teardown of the running tour to the adapter', async () => {
+		it('hands the registered Mail practice setup and teardown to the adapter', async () => {
+			appConfig.releaseToggles = { enablePracticeArea: true };
 			const setup = vi.fn();
 			const teardown = vi.fn();
 			const unregister = registerTourHostHooks(
-				'consultant-mail-counselling',
+				PRACTICE_MAIL_COUNSELLING_TOUR_ID,
 				{ setup, teardown }
 			);
 			try {
 				renderWalkthrough(
-					{},
+					{ grantedAuthorities: [AUTHORITIES.CONSULTANT_DEFAULT] },
 					{
-						tourId: 'consultant-mail-counselling',
+						tourId: PRACTICE_MAIL_COUNSELLING_TOUR_ID,
 						mode: 'start',
 						requestedAt: 31
 					}
@@ -585,6 +606,31 @@ describe('Walkthrough', () => {
 
 				expect(setup).toHaveBeenCalledTimes(1);
 				expect(teardown).toHaveBeenCalledTimes(1);
+			} finally {
+				unregister();
+			}
+		});
+
+		it('withholds the Mail practice hooks from the watch-only rendering', () => {
+			const unregister = registerTourHostHooks(
+				PRACTICE_MAIL_COUNSELLING_TOUR_ID,
+				{ setup: vi.fn(), teardown: vi.fn() }
+			);
+			try {
+				renderWalkthrough(
+					{ grantedAuthorities: [AUTHORITIES.CONSULTANT_DEFAULT] },
+					{
+						tourId: PRACTICE_MAIL_COUNSELLING_TOUR_ID,
+						mode: 'start',
+						requestedAt: 33
+					}
+				);
+
+				expect(adapterProps.tour.id).toBe(
+					PRACTICE_MAIL_COUNSELLING_TOUR_ID
+				);
+				expect(adapterProps.onBeforeStart).toBeUndefined();
+				expect(adapterProps.onEnd).toBeUndefined();
 			} finally {
 				unregister();
 			}
@@ -618,7 +664,7 @@ describe('Walkthrough', () => {
 			grantedAuthorities: [AUTHORITIES.CONSULTANT_DEFAULT]
 		};
 		const accept = (requestedAt = 40) => ({
-			tourId: 'consultant-practice-accept',
+			tourId: 'consultant-walkthrough',
 			mode: 'start',
 			requestedAt
 		});
@@ -633,18 +679,34 @@ describe('Walkthrough', () => {
 				accept()
 			);
 
-			expect(adapterProps.tour.id).toBe('consultant-practice-accept');
+			expect(adapterProps.tour.id).toBe('consultant-walkthrough');
 			expect(adapterProps.active).toBe(true);
 			expect(adapterProps.tour.dismissible).toBe(false);
 		});
 
-		it('ignores a practice request while the release flag is off', () => {
+		const supervision = (requestedAt = 44) => ({
+			tourId: 'consultant-practice-supervision',
+			mode: 'start',
+			requestedAt
+		});
+
+		it('ignores a practice-only request while the release flag is off', () => {
 			const { queryByTestId } = renderWalkthrough(
+				{ ...consultant, isWalkThroughEnabled: false },
+				supervision()
+			);
+
+			expect(queryByTestId('product-tour-adapter')).toBeNull();
+		});
+
+		it('runs the watch-only Einführung, never its practice, while the release flag is off', () => {
+			renderWalkthrough(
 				{ ...consultant, isWalkThroughEnabled: false },
 				accept()
 			);
 
-			expect(queryByTestId('product-tour-adapter')).toBeNull();
+			expect(stepIds(adapterProps.tour)).toEqual(WATCH_ONLY_STEP_IDS);
+			expect(adapterProps.onBeforeStart).toBeUndefined();
 		});
 
 		it('ignores a practice request while the master switch is off', () => {
@@ -659,34 +721,151 @@ describe('Walkthrough', () => {
 			practiceOn();
 			const { queryByTestId } = renderWalkthrough(
 				{ grantedAuthorities: [AUTHORITIES.ASKER_DEFAULT] },
-				accept()
+				supervision()
 			);
 
 			expect(queryByTestId('product-tour-adapter')).toBeNull();
 		});
 
-		it('ignores a Supervision request when the Träger switched Supervision off', () => {
+		it('never hands the Einführung practice to anybody but a counsellor', () => {
 			practiceOn();
-			const { queryByTestId } = renderWalkthrough(
+			renderWalkthrough(
+				{ grantedAuthorities: [AUTHORITIES.ASKER_DEFAULT] },
+				accept()
+			);
+
+			expect(adapterProps?.tour.steps ?? []).not.toContainEqual(
+				expect.objectContaining({ id: 'open-enquiry' })
+			);
+			expect(adapterProps?.onBeforeStart).toBeUndefined();
+		});
+
+		it('keeps case handover but removes its supervisor steps when Supervision is off', () => {
+			practiceOn();
+			renderWalkthrough(
 				consultant,
 				{
-					tourId: 'consultant-practice-supervision',
+					tourId: 'consultant-case-handover',
 					mode: 'start',
 					requestedAt: 41
 				},
 				{ featureSupervisionEnabled: false }
 			);
 
-			expect(queryByTestId('product-tour-adapter')).toBeNull();
+			expect(adapterProps.tour.dismissible).toBe(false);
+			expect(stepIds(adapterProps.tour)).toContain('request');
+			expect(stepIds(adapterProps.tour)).not.toContain('add-supervisor');
+			expect(stepIds(adapterProps.tour)).not.toContain(
+				'supervisor-reply'
+			);
 		});
 
-		it('never auto-runs a practice tour, whatever the flags say', async () => {
+		it('never auto-runs a practice tour, whatever the flags say: the auto-start is the watch-only Einführung', async () => {
 			practiceOn();
 			renderWalkthrough({ ...consultant, isWalkThroughEnabled: true });
 
 			await waitFor(() => expect(adapterProps).not.toBeNull());
 			expect(adapterProps.tour.id).toBe('consultant-walkthrough');
+			expect(adapterProps.tour.version).toBe(INTRO_TOUR_VERSION);
+			// The watch-only rendering: no practice steps, no practice hooks.
+			expect(adapterProps.tour.dismissible).toBeUndefined();
+			expect(stepIds(adapterProps.tour)).toEqual(WATCH_ONLY_STEP_IDS);
+			expect(adapterProps.onBeforeStart).toBeUndefined();
 		});
+
+		describe('the pointer to the practice on the last watch-only step (FE#2545)', () => {
+			const lastContentKey = () =>
+				adapterProps.tour.steps[adapterProps.tour.steps.length - 1]
+					.contentKey;
+
+			it('points to the practice while the practice area is open, also on a phone', async () => {
+				practiceOn();
+				renderWalkthrough(
+					{ ...consultant, isWalkThroughEnabled: true },
+					null,
+					undefined,
+					390
+				);
+
+				await waitFor(() => expect(adapterProps).not.toBeNull());
+				expect(stepIds(adapterProps.tour)).toEqual(WATCH_ONLY_STEP_IDS);
+				expect(lastContentKey()).toBe(
+					'walkthrough.step.6.introWithPractice'
+				);
+			});
+
+			it('keeps the plain last step while the release flag is off', async () => {
+				renderWalkthrough({
+					...consultant,
+					isWalkThroughEnabled: true
+				});
+
+				await waitFor(() => expect(adapterProps).not.toBeNull());
+				expect(lastContentKey()).toBe('walkthrough.step.6.intro');
+			});
+
+			it('keeps the plain last step for anybody who cannot practise', async () => {
+				practiceOn();
+				renderWalkthrough({
+					grantedAuthorities: [AUTHORITIES.ASKER_DEFAULT],
+					isWalkThroughEnabled: true
+				});
+
+				await waitFor(() => expect(adapterProps).not.toBeNull());
+				expect(lastContentKey()).toBe('walkthrough.step.6.intro');
+			});
+
+			it('leaves the definition itself untouched', async () => {
+				practiceOn();
+				renderWalkthrough({
+					...consultant,
+					isWalkThroughEnabled: true
+				});
+
+				await waitFor(() => expect(adapterProps).not.toBeNull());
+				const profile = frontendTours
+					.find((tour) => tour.id === 'consultant-walkthrough')!
+					.steps.find((step) => step.id === 'profile')!;
+				expect(profile.contentKey).toBe('walkthrough.step.6.intro');
+			});
+		});
+
+		it('auto-starts the Einführung again for who completed version 1 (shows as new)', async () => {
+			vi.mocked(
+				versionedTourProgressRepository.getProgress
+			).mockResolvedValueOnce([
+				{
+					tourId: 'consultant-walkthrough',
+					tourVersion: 1,
+					status: 'completed'
+				} as never
+			]);
+			renderWalkthrough({ ...consultant, isWalkThroughEnabled: true });
+
+			await waitFor(() => expect(adapterProps).not.toBeNull());
+			expect(adapterProps.tour.version).toBe(INTRO_TOUR_VERSION);
+		});
+
+		it.each([
+			{ name: 'the practice area is off', practice: false },
+			{ name: 'the window is narrower than the practice', practice: true }
+		])(
+			'runs the watch-only Einführung on a deliberate start where $name',
+			({ practice }) => {
+				if (practice) practiceOn();
+				renderWalkthrough(
+					consultant,
+					accept(),
+					undefined,
+					practice ? 899 : 1440
+				);
+
+				expect(adapterProps.tour.id).toBe('consultant-walkthrough');
+				expect(stepIds(adapterProps.tour)).toEqual(WATCH_ONLY_STEP_IDS);
+				expect(adapterProps.tour.dismissible).toBeUndefined();
+				expect(adapterProps.onBeforeStart).toBeUndefined();
+			}
+		);
 
 		it('hands the adapter the steps of this tenant, so the count matches what the user walks', () => {
 			practiceOn();
@@ -697,11 +876,14 @@ describe('Walkthrough', () => {
 			expect(
 				adapterProps.tour.steps.map((s: { id: string }) => s.id)
 			).toEqual([
-				'nav-enquiries',
+				'intro',
+				'enquiries',
 				'open-enquiry',
 				'accept',
-				'first-answer',
 				'reply',
+				'answered',
+				'my-sessions',
+				'archive',
 				'done'
 			]);
 		});
@@ -713,9 +895,10 @@ describe('Walkthrough', () => {
 			});
 			await waitFor(() =>
 				expect(store.get(practiceTourProgressAtom)).toEqual({
-					tourId: 'consultant-practice-accept',
+					tourId: 'consultant-walkthrough',
 					stepIndex: 0,
-					stepCount: 6
+					stepCount: 9,
+					stepId: 'intro'
 				})
 			);
 
@@ -729,9 +912,10 @@ describe('Walkthrough', () => {
 			);
 
 			expect(store.get(practiceTourProgressAtom)).toEqual({
-				tourId: 'consultant-practice-accept',
-				stepIndex: 5,
-				stepCount: 6
+				tourId: 'consultant-walkthrough',
+				stepIndex: 8,
+				stepCount: 9,
+				stepId: 'done'
 			});
 		});
 
@@ -747,26 +931,44 @@ describe('Walkthrough', () => {
 			expect(store.get(practiceTourProgressAtom)).toBeNull();
 		});
 
-		it('does not feed the practice banner for the ordinary tours', async () => {
-			practiceOn();
+		it('does not feed the practice banner for watch-only Mail', () => {
 			const { store } = renderWalkthrough(consultant, {
-				tourId: 'consultant-mail-counselling',
+				tourId: PRACTICE_MAIL_COUNSELLING_TOUR_ID,
 				mode: 'start',
 				requestedAt: 42
 			});
 
+			expect(adapterProps.tour.id).toBe(
+				PRACTICE_MAIL_COUNSELLING_TOUR_ID
+			);
 			expect(store.get(practiceTourProgressAtom)).toBeNull();
+		});
+
+		it('feeds the practice banner for Mail practice', () => {
+			practiceOn();
+			const { store } = renderWalkthrough(consultant, {
+				tourId: PRACTICE_MAIL_COUNSELLING_TOUR_ID,
+				mode: 'start',
+				requestedAt: 43
+			});
+
+			expect(store.get(practiceTourProgressAtom)).toEqual({
+				tourId: PRACTICE_MAIL_COUNSELLING_TOUR_ID,
+				stepIndex: 0,
+				stepCount: 4,
+				stepId: 'open'
+			});
 		});
 
 		it('persists progress under the practice tour id', async () => {
 			practiceOn();
 			const { store } = renderWalkthrough(consultant, accept());
 
-			adapterProps.onEvent('step_completed', { id: 'nav-enquiries' });
+			adapterProps.onEvent('step_completed', { id: 'enquiries' });
 			await act(() =>
 				adapterProps.onTerminalStatus({
-					tourId: 'consultant-practice-accept',
-					tourVersion: 1,
+					tourId: 'consultant-walkthrough',
+					tourVersion: INTRO_TOUR_VERSION,
 					status: 'completed'
 				})
 			);
@@ -774,16 +976,16 @@ describe('Walkthrough', () => {
 			expect(
 				versionedTourProgressRepository.saveProgress
 			).toHaveBeenCalledWith({
-				tourId: 'consultant-practice-accept',
-				tourVersion: 1,
+				tourId: 'consultant-walkthrough',
+				tourVersion: INTRO_TOUR_VERSION,
 				status: 'in_progress',
-				currentStepId: 'nav-enquiries'
+				currentStepId: 'enquiries'
 			});
 			expect(
 				versionedTourProgressRepository.saveProgress
 			).toHaveBeenCalledWith(
 				expect.objectContaining({
-					tourId: 'consultant-practice-accept',
+					tourId: 'consultant-walkthrough',
 					status: 'completed'
 				})
 			);
@@ -799,7 +1001,7 @@ describe('Walkthrough', () => {
 
 					await adapterProps.onBeforeStart();
 					expect(getPracticeSnapshot().session?.tourId).toBe(
-						'consultant-practice-accept'
+						'consultant-walkthrough'
 					);
 
 					adapterProps.onEnd();
@@ -816,12 +1018,12 @@ describe('Walkthrough', () => {
 				}
 			});
 
-			it('hands the Supervision tour its own session', async () => {
+			it('hands the case-handover tour its own session', async () => {
 				practiceOn();
 				const unregister = registerPracticeTourHostHooks();
 				try {
 					renderWalkthrough(consultant, {
-						tourId: 'consultant-practice-supervision',
+						tourId: 'consultant-case-handover',
 						mode: 'start',
 						requestedAt: 43
 					});
@@ -829,7 +1031,7 @@ describe('Walkthrough', () => {
 					await adapterProps.onBeforeStart();
 
 					expect(getPracticeSnapshot().session?.tourId).toBe(
-						'consultant-practice-supervision'
+						'consultant-case-handover'
 					);
 				} finally {
 					unregister();

@@ -1,15 +1,107 @@
-// #847: read-only conversation preview inside the timeline detail pane.
+// #847 / #420: read-only conversation preview inside the timeline detail
+// pane, rendered with the chat's own message rows.
 // Colours follow the M3 token contract (var + legacy fallback).
 .conversationPreview {
 	display: flex;
 	flex-direction: column;
-	gap: 12px;
 	width: 100%;
 	height: 100%;
-	overflow-y: auto;
+	min-height: 0;
 	padding: 16px;
 	box-sizing: border-box;
 	text-align: left;
+
+	&__header {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 8px 12px;
+		flex: 0 0 auto;
+		padding-bottom: 12px;
+		border-bottom: 1px solid var(--m3-outline-variant, #c4c7c8);
+	}
+
+	// Keep the avatars, label and read action on one line. The back button
+	// can sit above that row when the open thread's pane is too narrow.
+	&__headerDetails {
+		display: flex;
+		align-items: center;
+		gap: 12px;
+		flex: 1 1 160px;
+		min-inline-size: 0;
+	}
+
+	&__header > &__button {
+		white-space: normal;
+		overflow-wrap: anywhere;
+	}
+
+	// The badge stack reserves no room for the last face's overhang
+	// (48 px face on a 24 px step), so it covered the label's first letter.
+	&__header .participantStack {
+		flex: 0 0 auto;
+		margin-right: calc(
+			var(--participant-size, 40px) - var(--participant-step, 28px)
+		);
+	}
+
+	&__participantLabel {
+		flex: 1 1 auto;
+		min-width: 0;
+		font-size: 14px;
+		color: var(--m3-on-surface-variant, #444748);
+		white-space: nowrap;
+		overflow: hidden;
+		text-overflow: ellipsis;
+	}
+
+	&__iconButton {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		flex: 0 0 auto;
+		width: 40px;
+		height: 40px;
+		padding: 0;
+		border: 0;
+		border-radius: 50%;
+		background: var(--m3-surface-container-high, #eae7e8);
+		color: var(--oriso-primary-text, #a5000a);
+		cursor: pointer;
+
+		svg {
+			font-size: 20px;
+		}
+
+		&:hover {
+			background: var(--m3-surface-container-highest, #e3e2e3);
+		}
+
+		&:focus-visible {
+			outline: 2px solid var(--m3-primary, #a5000a);
+			outline-offset: 2px;
+		}
+
+		// Done: the same circle, quiet — not a control any more.
+		&--done {
+			background: transparent;
+			color: var(--m3-on-surface-variant, #444748);
+			cursor: default;
+
+			&:hover {
+				background: transparent;
+			}
+		}
+	}
+
+	&__messages {
+		display: flex;
+		flex-direction: column;
+		gap: 12px;
+		min-height: 0;
+		overflow-y: auto;
+		flex: 1;
+	}
 
 	&--empty {
 		align-items: center;
@@ -25,58 +117,123 @@
 		max-width: 420px;
 	}
 
-	&__message {
+	// #929: explicit control for older history, above the oldest row.
+	&__history {
 		display: flex;
 		flex-direction: column;
-		align-items: flex-start;
-		max-width: 78%;
+		align-items: center;
+		gap: 4px;
+		padding-bottom: 12px;
+	}
 
-		&--own {
-			align-self: flex-end;
-			align-items: flex-end;
+	// #1824: the writable preview's buttons share the same pill.
+	&__loadOlder,
+	&__button {
+		min-height: 40px;
+		max-width: 100%;
+		padding: 0 16px;
+		border: 1px solid var(--m3-outline, #747878);
+		border-radius: 20px;
+		background: transparent;
+		color: var(--oriso-primary-text, #a5000a);
+		font: inherit;
+		font-size: 14px;
+		font-weight: 500;
+		cursor: pointer;
 
-			// Shared own-message bubble colours from settings.scss — the same
-			// contract message.styles.scss uses for `--myMessage`.
-			.conversationPreview__bubble {
-				background: $message-outgoing-bg;
-				color: $message-outgoing-text;
-			}
+		&:hover:not(:disabled) {
+			background: var(--m3-surface-container-high, #eae7e8);
+		}
+
+		&:focus-visible {
+			outline: 2px solid var(--m3-primary, #a5000a);
+			outline-offset: 2px;
+		}
+
+		&:disabled {
+			cursor: progress;
+			opacity: 0.7;
 		}
 	}
 
-	&__meta {
-		display: flex;
-		gap: 8px;
-		align-items: baseline;
-		margin-bottom: 2px;
-	}
-
-	&__sender {
+	&__historyStart,
+	&__historyError {
+		margin: 0;
 		font-size: 12px;
-		font-weight: 600;
-		color: var(--m3-secondary, #4c555f);
+		line-height: 1.5;
+		text-align: center;
 	}
 
-	&__time {
-		font-size: 11px;
+	&__historyStart {
+		padding-bottom: 12px;
 		color: var(--m3-on-surface-variant, #444748);
 	}
 
-	&__bubble {
-		background: $message-incoming-bg;
-		color: var(--m3-on-surface, #1b1b1c);
-		border-radius: 12px;
-		padding: 8px 12px;
-		font-size: 14px;
-		line-height: 1.5;
-		white-space: pre-wrap;
-		overflow-wrap: anywhere;
+	&__historyError {
+		color: var(--m3-error, #cc0000);
 	}
 
-	&__attachment {
-		display: block;
-		margin-top: 4px;
-		font-size: 13px;
-		color: var(--m3-secondary, #4c555f);
+	// #1824: writable preview — mark-read bar, composer, reply/edit context.
+	&__button {
+		min-height: 32px;
+		padding: 0 12px;
+		white-space: nowrap;
+	}
+
+	&__headerActions {
+		flex: 0 0 auto;
+		margin-left: auto;
+	}
+
+	&__composer {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: flex-end;
+		gap: 8px;
+		flex: 0 0 auto;
+		padding-top: 8px;
+	}
+
+	&__error {
+		flex: 1 0 100%;
+		margin: 0;
+		font-size: 12px;
+		color: var(--m3-error, #cc0000);
+	}
+
+	&__notice--footer {
+		flex: 0 0 auto;
+		max-width: none;
+		padding-top: 8px;
+	}
+
+	// #1824: the chat's composer, in a `.session` scope without the card —
+	// no margin, border or clipping, and docked in the flow, not absolutely.
+	.session.conversationPreview__composerHost {
+		flex: 0 0 auto;
+		min-height: auto;
+		margin-block: 0;
+		padding-top: 8px;
+		border: 0;
+		border-radius: 0;
+		overflow: visible;
+		background: transparent;
+
+		// Phone: edge to edge like the chat's composer, so the toolbar fits.
+		margin-inline: -16px;
+
+		@include breakpoint($fromMedium) {
+			margin-inline: 0;
+		}
+
+		&:focus-within {
+			border: 0;
+		}
+
+		.messageSubmit__wrapper {
+			position: relative;
+			bottom: auto;
+			z-index: auto;
+		}
 	}
 }

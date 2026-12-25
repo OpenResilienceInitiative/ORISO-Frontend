@@ -1,4 +1,4 @@
-// @vitest-environment jsdom
+// @vitest-environment oriso-jsdom
 import React from 'react';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vite-plus/test';
@@ -9,6 +9,10 @@ describe('SessionRailPill accessibility', () => {
 		thread: 'Thread',
 		supervision: 'Supervision',
 		mail: 'Mail',
+		videoCall: 'Video call',
+		audioCall: 'Audio call',
+		directLink: 'Direct link',
+		appointment: 'Nächster Termin: Fr 30. Okt 18:00',
 		unread: 'Unread'
 	};
 

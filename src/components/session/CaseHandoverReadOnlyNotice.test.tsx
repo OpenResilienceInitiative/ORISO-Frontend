@@ -1,4 +1,4 @@
-// @vitest-environment jsdom
+// @vitest-environment oriso-jsdom
 import * as React from 'react';
 import {
 	cleanup,
@@ -132,6 +132,57 @@ describe('CaseHandoverReadOnlyNotice — extending co-access', () => {
 
 		await waitFor(() =>
 			expect(onStatusChange).toHaveBeenCalledWith(expired)
+		);
+	});
+});
+
+describe('CaseHandoverReadOnlyNotice in a Teamberatung centre (FE#2494)', () => {
+	afterEach(cleanup);
+
+	it('names the owner and offers no extension', () => {
+		render(
+			<CaseHandoverReadOnlyNotice
+				ownerName="Ingrid K."
+				sessionId={5}
+				canExtend
+				expiresAt="2026-09-25T07:36:21"
+				onStatusChange={vi.fn()}
+			/>
+		);
+
+		expect(screen.getByRole('status').textContent).toBe(
+			'caseHandover.readOnly.teamNotice'
+		);
+		expect(screen.queryByRole('button')).toBeNull();
+	});
+});
+
+describe('CaseHandoverReadOnlyNotice: Teamberatung takeover (FE#2494 *4)', () => {
+	afterEach(cleanup);
+
+	it('says that the takeover waits for the advice seeker', () => {
+		render(
+			<CaseHandoverReadOnlyNotice ownerName="Marge S." takeoverPending />
+		);
+		expect(screen.getByRole('status').textContent).toContain(
+			'caseHandover.readOnly.teamTakeoverPending'
+		);
+	});
+
+	it('says when the takeover could not be requested', () => {
+		render(
+			<CaseHandoverReadOnlyNotice ownerName="Marge S." takeoverFailed />
+		);
+		expect(screen.getByRole('status').textContent).toContain(
+			'caseHandover.readOnly.teamTakeoverFailed'
+		);
+		expect(screen.queryByRole('alert')).toBeNull();
+	});
+
+	it('shows no takeover line to a co-access viewer', () => {
+		render(<CaseHandoverReadOnlyNotice takeoverPending />);
+		expect(screen.getByRole('status').textContent).not.toContain(
+			'caseHandover.readOnly.teamTakeoverPending'
 		);
 	});
 });

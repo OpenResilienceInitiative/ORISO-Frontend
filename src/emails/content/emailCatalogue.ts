@@ -39,6 +39,8 @@ export const EMAIL_IDS = [
 
 	// The generic mail an administrator can send (#865).
 	'mitteilung',
+	// Counsellor copy of the same notice: the subject names the Träger.
+	'mitteilung-beratung',
 
 	// Account and access (#866).
 	// Existing-account password setup (#1058/#1302), without provisioning.
@@ -63,10 +65,32 @@ export const EMAIL_IDS = [
 	// Privacy-neutral audio/video call lifecycle notifications.
 	'anruf-erinnerung',
 	'anruf-einladung',
-	'anruf-verpasst'
+	'anruf-verpasst',
+
+	// A colleague proposes moving one of the recipient's appointments (ADR-032).
+	'calendar-move-proposal',
+
+	// Once a year, the counselling-centre admin's list of absences without an
+	// end date (#2500).
+	'absence-yearly-check'
 ] as const;
 
 export type EmailId = (typeof EMAIL_IDS)[number];
+
+/**
+ * Ordinary internal chat shares the neutral counsellor message template, but
+ * has its own recipient preference and unsubscribe occasion (UserService#1375).
+ * This mapping is a producer contract, not an additional rendered template.
+ */
+export const INTERNAL_CHAT_EMAIL = {
+	occasion: 'interne-nachricht',
+	template: 'neue-nachricht-beratung',
+	audience: 'consultant'
+} as const;
+
+export type NotificationEmailOccasion =
+	| EmailId
+	| typeof INTERNAL_CHAT_EMAIL.occasion;
 
 /**
  * The variants every occasion ships in.
@@ -247,6 +271,7 @@ export const EMAIL_LABELS: Record<EmailId, string> = {
 	'uebergabe-bestaetigt': 'Übergabe bestätigt',
 	'rueckmeldung': 'Rückmeldung im Fachaustausch',
 	'mitteilung': 'Mitteilung',
+	'mitteilung-beratung': 'Mitteilung für die Beratung',
 	'konto-einrichten': 'Passwort für bestehendes Konto festlegen',
 	'anmeldelink': 'Anmeldelink',
 	'einmalcode': 'Einmalcode',
@@ -259,7 +284,9 @@ export const EMAIL_LABELS: Record<EmailId, string> = {
 	'smtp-test': 'SMTP-Test',
 	'anruf-erinnerung': 'Anruf-Erinnerung',
 	'anruf-einladung': 'Anruf-Einladung',
-	'anruf-verpasst': 'Verpasster Anruf'
+	'anruf-verpasst': 'Verpasster Anruf',
+	'calendar-move-proposal': 'Vorschlag: Termin verschieben',
+	'absence-yearly-check': 'Abwesenheiten ohne Enddatum (Jahresprüfung)'
 };
 
 /**
@@ -270,8 +297,8 @@ export const EMAIL_LABELS: Record<EmailId, string> = {
  * `beraterin-kontakt` and `termin` are the two exceptions, and only because the
  * recipient asked for that information themselves.
  *
- * `admin` is a Träger administrator: someone who configures the platform rather
- * than counselling in it. Their mails may name organisations and systems, but
+ * `admin` is a Träger or counselling-centre administrator: someone who
+ * configures the platform rather than counselling in it. Their mails may name organisations and systems, but
  * still never an advice seeker.
  */
 export const EMAIL_AUDIENCE: Record<EmailId, 'asker' | 'consultant' | 'admin'> =
@@ -300,6 +327,7 @@ export const EMAIL_AUDIENCE: Record<EmailId, 'asker' | 'consultant' | 'admin'> =
 		'uebergabe-bestaetigt': 'consultant',
 		'rueckmeldung': 'consultant',
 		'mitteilung': 'asker',
+		'mitteilung-beratung': 'consultant',
 		'konto-einrichten': 'admin',
 		'anmeldelink': 'asker',
 		'einmalcode': 'asker',
@@ -312,7 +340,9 @@ export const EMAIL_AUDIENCE: Record<EmailId, 'asker' | 'consultant' | 'admin'> =
 		'smtp-test': 'admin',
 		'anruf-erinnerung': 'asker',
 		'anruf-einladung': 'asker',
-		'anruf-verpasst': 'asker'
+		'anruf-verpasst': 'asker',
+		'calendar-move-proposal': 'consultant',
+		'absence-yearly-check': 'admin'
 	};
 
 /**
@@ -356,6 +386,7 @@ export const EMAIL_CLASS: Record<
 	'uebergabe-bestaetigt': 'operational',
 	'rueckmeldung': 'operational',
 	'mitteilung': 'service',
+	'mitteilung-beratung': 'service',
 	'konto-einrichten': 'security',
 	'anmeldelink': 'security',
 	'einmalcode': 'security',
@@ -368,7 +399,9 @@ export const EMAIL_CLASS: Record<
 	'smtp-test': 'service',
 	'anruf-erinnerung': 'personal',
 	'anruf-einladung': 'personal',
-	'anruf-verpasst': 'personal'
+	'anruf-verpasst': 'personal',
+	'calendar-move-proposal': 'operational',
+	'absence-yearly-check': 'operational'
 };
 
 /** Mails whose footer carries no unsubscribe link, because nothing switches them off. */
@@ -386,11 +419,31 @@ export const emailIsUnsubscribable = (id: EmailId): boolean =>
  * text. No engine sends it; emitting a broken file that looks send-ready is
  * worse than emitting none.
  */
-const PLAIN_ONLY: ReadonlySet<EmailId> = new Set(['einladung-freitext']);
+const PLAIN_ONLY: ReadonlySet<EmailId> = new Set([
+	'einladung-freitext',
+	// UserService inserts the list rows as markup (#2500).
+	'absence-yearly-check'
+]);
 
 /** Whether the build emits this mail for the given placeholder dialect. */
 export const emailShipsInDialect = (id: EmailId, dialect: string): boolean =>
 	dialect === 'plain' || !PLAIN_ONLY.has(id);
+
+/**
+ * The mails an invitee receives because an administrator entered their name
+ * and work address (US#1029). Each must carry the data-protection notice
+ * (`dataNotice`); `inviteDataNotice.test.ts` fails when one does not.
+ */
+export const EMAIL_INVITE_IDS = [
+	'einladung-freitext',
+	'konto-einrichten'
+] as const satisfies readonly EmailId[];
+
+const INVITE_DATA_NOTICE_PATHS = [
+	'dataNotice.heading',
+	'dataNotice.text',
+	'dataNotice.link.label'
+] as const;
 
 /**
  * Copy that states something rather than describes something, and therefore
@@ -421,6 +474,10 @@ const EMAIL_PROTECTED_EXTRA: Partial<Record<EmailId, readonly string[]>> = {
 
 	// "Aus Datenschutzgründen können wir ihn nicht wiederherstellen."
 	'willkommen': ['paragraphs.1'],
+
+	// US#1029: the Art. 14 GDPR / § 16 KDG notice owed to an invitee.
+	'einladung-freitext': INVITE_DATA_NOTICE_PATHS,
+	'konto-einrichten': INVITE_DATA_NOTICE_PATHS,
 
 	// The whole contractual statement, minus the shared footer links.
 	'avv-unterschrift': [

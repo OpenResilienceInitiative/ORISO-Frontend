@@ -1,4 +1,5 @@
 import * as React from 'react';
+import { expect, userEvent, waitFor, within } from 'storybook/test';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { LegalLinkButton } from './LegalLinkButton';
 import '../stageLayout/StageLayout.styles.scss';
@@ -9,9 +10,9 @@ import '../stageLayout/StageLayout.styles.scss';
  * Before this, they were `window.open(url, '_blank')`: the configured legal URL
  * points at `/impressum` and `/datenschutz`, which are routes of this very app,
  * so clicking one booted the whole SPA a second time in a new tab. They now open
- * the shared {@link ../m3Dialog/M3Dialog}, the Admin panel's dialog anatomy, and
- * the "open the full text" link inside it is a router navigation whenever the
- * target is same-origin.
+ * the shared {@link ../m3Dialog/M3Dialog}, the Admin panel's dialog anatomy. The
+ * note is the whole dialog: there is no "open the full text" link under it
+ * (Frank, 2026-12-01).
  *
  * Click an entry in the story to see the dialog — it is the real component, with
  * the real platform-level placeholder text from the translation catalogue.
@@ -21,8 +22,7 @@ const meta = {
 	component: LegalLinkButton,
 	parameters: { layout: 'centered' },
 	/* No router here: `.storybook/preview.tsx` already wraps every story in one,
-	   and a nested router throws. That is also why the in-app navigation below
-	   is live in Storybook rather than degrading to a plain link. */
+	   and a nested router throws. */
 	decorators: [
 		(Story) => (
 			/* The footer strip's own class is `position: absolute` inside the
@@ -58,15 +58,27 @@ export const Privacy: Story = {
 	}
 };
 
-/**
- * A deployment that points `REACT_APP_LEGAL_IMPRINT_URL` at the operator's own
- * website. That is genuinely somewhere else, so it still opens a new tab.
- */
-export const ExternalTarget: Story = {
-	args: {
-		label: 'Impressum',
-		rawLabel: 'login.legal.infoText.impressum',
-		url: 'https://traeger.example/impressum',
-		textClassName: 'stageLayout__legalLinksItem'
+export const PrivacyOpen: Story = {
+	...Privacy,
+	play: async ({ canvas, canvasElement }) => {
+		await userEvent.click(canvas.getByRole('button'));
+		const body = within(canvasElement.ownerDocument.body);
+		const paper = await body.findByTestId('legal-modal-privacy');
+		const container = paper.parentElement!;
+		// Model the reduced space available between the mobile browser bars.
+		const previousHeight = container.style.height;
+		try {
+			container.style.height = 'min(100%, 540px)';
+			await waitFor(() => {
+				const frame = container.getBoundingClientRect();
+				const sheet = paper.getBoundingClientRect();
+				expect(sheet.top).toBeGreaterThanOrEqual(frame.top + 15);
+				expect(sheet.bottom).toBeLessThanOrEqual(frame.bottom - 15);
+				expect(body.getByTestId('m3-dialog-close')).toBeVisible();
+				expect(body.getByTestId('legal-modal-confirm')).toBeVisible();
+			});
+		} finally {
+			container.style.height = previousHeight;
+		}
 	}
 };

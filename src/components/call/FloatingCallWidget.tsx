@@ -5,8 +5,10 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import type { MatrixClient } from 'matrix-js-sdk';
 import { callManager, CallData } from '../../services/CallManager';
 import { matrixCallService } from '../../services/matrixCallService';
+import { getMatrixClientService } from '../../services/matrixClientRegistry';
 import { useMatrixClient } from '../../globalState/context/MatrixClientContext';
 import {
 	getAutoFitStageSize,
@@ -21,12 +23,21 @@ import {
 	releaseWindowMediaStream,
 	stopMediaStreamTracks
 } from '../../utils/callMediaStreamCleanup';
+import { useRegisterFloatingSurface } from '../floatingSurfaces/floatingSurfaces';
 import './FloatingCallWidget.scss';
 
 const FLOATING_DEFAULT_WIDTH = 460;
 const FLOATING_DEFAULT_HEIGHT = 560;
 const FLOATING_MIN = { width: 300, height: 400 };
 const DEFAULT_VIDEO_ASPECT = 16 / 9;
+
+const getCallClient = () => getMatrixClientService()?.getClient() ?? null;
+
+// The manager can move to another call without replacing the SDK, and the
+// SDK can be replaced while the manager still points at the same call.
+const isCurrentCall = (callId: string, client: MatrixClient | null) =>
+	callManager.getCurrentCall()?.callId === callId &&
+	getCallClient() === client;
 
 export const FloatingCallWidget: React.FC = () => {
 	const { t } = useTranslation();
@@ -143,7 +154,6 @@ export const FloatingCallWidget: React.FC = () => {
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [videoAspect, callData?.isVideo, isFullscreen, isMinimized]);
 
-	// Subscribe to CallManager
 	useEffect(() => {
 		const unsubscribe = callManager.subscribe((newCallData) => {
 			setCallData(newCallData);
@@ -173,7 +183,6 @@ export const FloatingCallWidget: React.FC = () => {
 		const room = client.getRoom(callData.roomId);
 		if (!room) return;
 
-		// Get room members
 		const members = room.getMembers();
 		const myUserId = client.getUserId();
 
@@ -183,7 +192,6 @@ export const FloatingCallWidget: React.FC = () => {
 		if (otherUser) {
 			const username = otherUser.name || otherUser.userId;
 			const initial = username.replace('@', '').charAt(0).toUpperCase();
-			// console.log('👤 Other user:', username, '→ Initial:', initial);
 			setOtherUserInitial(initial);
 		} else {
 			// Fallback: use callerUserId if incoming
@@ -209,10 +217,12 @@ export const FloatingCallWidget: React.FC = () => {
 
 		// 🚫 SKIP if this is a group call - GroupCallWidget will handle it with LiveKit
 		if (callData.usesElementCall || callData.isGroup) {
-			// console.log('🚫 FloatingCallWidget: Skipping group call (handled by GroupCallWidget)');
 			return;
 		}
 
+		const { callId } = callData;
+		const client = getCallClient();
+		if (!isCurrentCall(callId, client)) return;
 		callInitiatedRef.current = true;
 
 		// The call button pre-requests camera/mic to keep the mobile user
@@ -230,6 +240,11 @@ export const FloatingCallWidget: React.FC = () => {
 				remoteVideoElement: remoteVideoRef.current || undefined
 			})
 			.then((matrixCall) => {
+				if (
+					!isCurrentCall(callId, client) ||
+					matrixCallService.getActiveCall() !== matrixCall
+				)
+					return;
 				matrixCallService.attachMediaElements(
 					localVideoRef.current,
 					remoteVideoRef.current
@@ -237,7 +252,7 @@ export const FloatingCallWidget: React.FC = () => {
 				callManager.setMatrixCall(matrixCall);
 			})
 			.catch((err) => {
-				// console.error("Failed to start call:", err);
+				if (!isCurrentCall(callId, client)) return;
 				alert(
 					t('calls.widget.startFailed', {
 						message: (err as Error).message
@@ -353,20 +368,23 @@ export const FloatingCallWidget: React.FC = () => {
 	// Handlers
 	const handleAnswer = async () => {
 		if (!callData || !callData.isIncoming) return;
+		const { callId } = callData;
+		const client = getCallClient();
+		if (!isCurrentCall(callId, client)) return;
 		try {
-			const client = matrixClientService?.getClient();
 			if (!client) throw new Error('Matrix client not available');
 
 			const calls = client.callEventHandler?.calls;
 			if (!calls) throw new Error('Call handler not available');
 
-			const incomingCall = Array.from(calls.values()).find(
-				(call: any) =>
-					call.roomId === callData.roomId &&
-					call.direction === 'inbound' &&
-					call.state === 'ringing'
-			);
-			if (!incomingCall) throw new Error('No incoming call found');
+			const incomingCall = calls.get(callId);
+			if (
+				!incomingCall ||
+				incomingCall.roomId !== callData.roomId ||
+				incomingCall.direction !== 'inbound' ||
+				incomingCall.state !== 'ringing'
+			)
+				throw new Error('No incoming call found');
 
 			// Request permission within this click gesture (needed on mobile),
 			// then release it immediately — matrixCallService.answerCall() opens
@@ -376,24 +394,38 @@ export const FloatingCallWidget: React.FC = () => {
 				audio: true
 			});
 			stopMediaStreamTracks(stream);
+			if (
+				!isCurrentCall(callId, client) ||
+				client.callEventHandler?.calls.get(callId) !== incomingCall ||
+				incomingCall.state !== 'ringing'
+			)
+				return;
 
 			callManager.answerCall();
 			await matrixCallService.answerCall(
-				incomingCall as any,
+				incomingCall,
 				callData.isVideo,
 				localVideoRef.current || undefined,
 				remoteVideoRef.current || undefined
 			);
+			if (
+				!isCurrentCall(callId, client) ||
+				matrixCallService.getActiveCall() !== incomingCall
+			)
+				return;
 			matrixCallService.attachMediaElements(
 				localVideoRef.current,
 				remoteVideoRef.current
 			);
-			callManager.setMatrixCall(incomingCall as any);
+			callManager.setMatrixCall(incomingCall);
 
 			// 🔥 Force UI re-render to hide Answer/Decline buttons and show call controls
-			setTimeout(() => forceUpdate((prev) => prev + 1), 100);
+			setTimeout(() => {
+				if (isCurrentCall(callId, client))
+					forceUpdate((prev) => prev + 1);
+			}, 100);
 		} catch (err) {
-			// console.error("Failed to answer:", err);
+			if (!isCurrentCall(callId, client)) return;
 			alert(
 				t('calls.widget.answerFailed', {
 					message: (err as Error).message
@@ -421,6 +453,10 @@ export const FloatingCallWidget: React.FC = () => {
 		setIsFullscreen(!isFullscreen);
 		if (!isFullscreen) setIsMinimized(false);
 	};
+	useRegisterFloatingSurface(
+		'call-widget',
+		!!callData && !callData.usesElementCall && !callData.isGroup
+	);
 	// Only render for 1-on-1 calls (not group calls)
 	// Group calls are handled by GroupCallWidget
 	if (!callData || callData.usesElementCall || callData.isGroup) return null;
@@ -666,21 +702,8 @@ export const FloatingCallWidget: React.FC = () => {
 							)}
 
 							{/* Screen share - Hidden for now */}
-							{/* <button className="call-btn" title="Share screen">
-                            <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
-                                <path d="M9 7l5-5v4h6v2h-6v4l-5-5z"/>
-                                <rect x="3" y="15" width="18" height="2" fill="currentColor"/>
-                            </svg>
-                        </button> */}
 
 							{/* More options - Hidden */}
-							{/* <button className="call-btn" title="More options">
-                            <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
-                                <circle cx="6" cy="12" r="2"/>
-                                <circle cx="12" cy="12" r="2"/>
-                                <circle cx="18" cy="12" r="2"/>
-                            </svg>
-                        </button> */}
 
 							{/* Hang up */}
 							<button

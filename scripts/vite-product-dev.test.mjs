@@ -250,7 +250,8 @@ test(
 				break;
 			} catch (error) {
 				if (
-					(error.code !== 'ENOENT' && !(error instanceof SyntaxError)) ||
+					(error.code !== 'ENOENT' &&
+						!(error instanceof SyntaxError)) ||
 					i === 99
 				)
 					throw error;

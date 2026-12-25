@@ -12,8 +12,9 @@
 	   `.MuiDialog-paper` (0,1,0), so it does not matter whether MUI's
 	   stylesheet lands before or after this one in <head>. */
 	.m3Dialog__backdrop {
-		background: rgba(255, 255, 255, 0.8);
-		backdrop-filter: blur(4px);
+		/* The scheme's overlay scrim: white in light, dark in dark mode. */
+		background: var(--oriso-scrim);
+		backdrop-filter: blur(var(--oriso-scrim-blur));
 	}
 
 	.m3Dialog__surface {
@@ -43,6 +44,24 @@
 		   own `overflow-y: auto` on the paper produces a second scrollbar and
 		   the hero icon scrolls away with the text. */
 		overflow: hidden;
+	}
+
+	@media (prefers-reduced-motion: no-preference) {
+		.m3Dialog__surface--bottom-sheet {
+			transform: translateY(1.5rem);
+			transition: transform 160ms cubic-bezier(0.3, 0, 1, 1);
+
+			&.m3Dialog__surface--open {
+				transform: none;
+				transition-duration: 220ms;
+				transition-timing-function: cubic-bezier(0, 0, 0.2, 1);
+
+				// stylelint-disable-next-line scss/at-rule-no-unknown -- valid CSS entry animation
+				@starting-style {
+					transform: translateY(1.5rem);
+				}
+			}
+		}
 	}
 
 	/* Round close affordance so its hover state matches the 28px surface
@@ -117,6 +136,36 @@
 		svg path {
 			fill: currentColor;
 		}
+	}
+
+	/* A dialog about one person: avatar, name and role above the question
+	   (Frank, 1 Dec 2026). The 16px to the title matches the hero icon's. */
+	&__hero {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 4px;
+		margin-bottom: 8px;
+		text-align: center;
+	}
+
+	&__heroMedia {
+		display: inline-flex;
+		margin-bottom: 8px;
+	}
+
+	&__heroLabel {
+		color: var(--m3-on-surface, #1b1b1c);
+		font-size: 16px;
+		font-weight: 500;
+		line-height: 24px;
+		overflow-wrap: anywhere;
+	}
+
+	&__heroDetail {
+		color: var(--m3-on-surface-variant, #444748);
+		font-size: 14px;
+		line-height: 20px;
 	}
 
 	&__title {
@@ -238,6 +287,59 @@
 		&--primary {
 			color: var(--oriso-primary-text, var(--m3-primary, #a5000a));
 		}
+
+		/* Call decisions (FE#2926): the handset on the call fills, the same
+		   tokens as `.call-fab-button`, so a dialog and a call card agree. */
+		&--hangup,
+		&--answer {
+			padding: 10px 18px 10px 14px;
+		}
+
+		&--hangup {
+			background: var(--m3-error-container, #de0077);
+			color: var(--m3-on-error-container, #fff7f7);
+		}
+
+		/* The scheme's ink as the fill, like `--call-answer`. */
+		&--answer {
+			--dialog-call-answer: var(--m3-on-surface, #1b1b1c);
+			--dialog-call-on-answer: var(--m3-surface, #fcf9f9);
+
+			background: var(--dialog-call-answer);
+			color: var(--dialog-call-on-answer);
+		}
+
+		/* Keep the fill on hover (the base tint above would replace it) and
+		   ring in the brand ink: the label colour is near white here. */
+		&--hangup:hover:not(:disabled) {
+			background: var(--m3-error-container, #de0077);
+			filter: brightness(0.92);
+		}
+
+		&--answer:hover:not(:disabled) {
+			background: var(--dialog-call-answer);
+			filter: brightness(0.92);
+		}
+
+		&--hangup:focus-visible,
+		&--answer:focus-visible {
+			outline-color: var(--oriso-primary-text, #a5000a);
+		}
+
+		&--hangup &Handset {
+			transform: rotate(135deg);
+		}
+	}
+
+	&__actionHandset {
+		width: 16px;
+		height: 16px;
+		flex: none;
+
+		path {
+			fill: currentColor;
+			fill-opacity: 1;
+		}
 	}
 
 	/* Error message box. The colour comes from the M3 error ROLE, which the
@@ -324,5 +426,82 @@
 
 	&--fullScreen .m3Dialog__body {
 		overflow-y: auto;
+	}
+
+	/* M3 modal bottom sheet (phones, Frank 2 Dec 2026): anchored to the
+	   bottom edge, reachable with one thumb, as tall as its content and no
+	   taller than 90% of the screen. Declared after the phone, short-viewport
+	   and full-screen rules on purpose: same (0,2,0) selectors, so source
+	   order lets the sheet win. */
+	&--bottomSheet .MuiDialog-container {
+		align-items: flex-end;
+	}
+
+	&--bottomSheet .m3Dialog__surface {
+		width: 100%;
+
+		/* M3: a sheet wider than 640px reads as a slab; on a tablet it stays
+		   centred at that width. */
+		max-width: 640px;
+		max-height: 90vh;
+		max-height: 90dvh;
+		margin: 0;
+		padding: 0 16px calc(16px + env(safe-area-inset-bottom, 0px));
+		border-radius: 28px 28px 0 0;
+		box-shadow: $bottom-sheet-elevation;
+
+		/* The body scrolls, never the sheet: handle, title and ✕ stay put. */
+		overflow: hidden;
+		transition: transform 160ms cubic-bezier(0, 0, 0.2, 1);
+	}
+
+	&--bottomSheet .m3Dialog__body {
+		overflow-y: auto;
+		overscroll-behavior: contain;
+	}
+
+	&--bottomSheet .m3Dialog__close {
+		top: 16px;
+		right: 8px;
+	}
+
+	/* Swiping starts on the handle or the title. `touch-action: none` hands
+	   the vertical gesture to the sheet instead of the page. */
+	&--bottomSheet .m3Dialog__titleBlock {
+		touch-action: none;
+	}
+
+	&__handle {
+		display: flex;
+		height: 24px;
+		flex: 0 0 auto;
+		align-items: flex-start;
+		justify-content: center;
+		padding-top: 12px;
+		box-sizing: content-box;
+		color: var(--m3-outline, #747878);
+		cursor: grab;
+		touch-action: none;
+
+		/* Handle contract (FE#1134): a held handle turns the active colour,
+		   so the thumb knows what it moves. */
+		&:active,
+		&[data-dragging='true'] {
+			color: var(--m3-primary, #a5000a);
+		}
+	}
+
+	/* M3 drag handle: 32 x 4 in the handle's colour. */
+	&__handleBar {
+		display: block;
+		width: 32px;
+		height: 4px;
+		border-radius: 2px;
+		background: currentColor;
+		opacity: 0.6;
+	}
+
+	&__surface--dragging {
+		user-select: none;
 	}
 }

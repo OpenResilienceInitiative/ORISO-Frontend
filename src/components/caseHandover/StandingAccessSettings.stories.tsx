@@ -68,6 +68,10 @@ export const SaveAndReadBack: Story = {
 		const control = await page.findByRole('switch');
 		await expect(control).not.toBeChecked();
 		await userEvent.click(control);
+		// Turning "always ask" on asks first (product owner, 2 Dec 2026).
+		await userEvent.click(
+			await page.findByRole('button', { name: 'Ja, jedes Mal fragen' })
+		);
 		await waitFor(() =>
 			expect(page.queryByRole('dialog')).not.toBeInTheDocument()
 		);

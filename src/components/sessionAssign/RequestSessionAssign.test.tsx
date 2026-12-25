@@ -1,4 +1,4 @@
-// @vitest-environment jsdom
+// @vitest-environment oriso-jsdom
 import * as React from 'react';
 import {
 	cleanup,
@@ -13,9 +13,12 @@ import {
 	describe,
 	expect,
 	it,
+	onTestFinished,
 	vi
 } from 'vite-plus/test';
 import { RequestSessionAssign } from './RequestSessionAssign';
+import { apiSessionAssign, FETCH_ERRORS } from '../../api';
+import { apiSendAliasMessage } from '../../api/apiSendAliasMessage';
 import { AskerInfoActionContext } from '../askerInfo/askerInfoActionContext';
 import {
 	ActiveSessionContext,
@@ -35,7 +38,9 @@ const { navigate, TRANSLATIONS } = vi.hoisted(() => ({
 		'session.assignSelf.overlay.button.cancel': 'Abbrechen',
 		'session.assignSelf.overlay.button.assign': 'Zuweisen',
 		'session.assignOther.overlay.headline.1': 'Zuweisen?',
-		'session.assignOther.overlay.subtitle.noTeam': 'Neu: {{newConsultant}}'
+		'session.assignOther.overlay.headline.2': 'Zugewiesen.',
+		'session.assignOther.overlay.subtitle.noTeam': 'Neu: {{newConsultant}}',
+		'session.assignOther.button.label': 'Schließen'
 	} as Record<string, string>
 }));
 
@@ -45,12 +50,12 @@ vi.mock('react-router-dom', () => ({
 
 vi.mock('react-i18next', () => ({
 	useTranslation: () => ({
-		t: (key: string, options?: Record<string, unknown>) => {
-			const value = TRANSLATIONS[key] ?? key;
-			return typeof options?.newConsultant === 'string'
-				? value.replace('{{newConsultant}}', options.newConsultant)
-				: value;
-		},
+		// Like the app's i18n, this leaves interpolated values unescaped.
+		t: (key: string, options?: Record<string, unknown>) =>
+			(TRANSLATIONS[key] ?? key).replace(
+				/{{(\w+)}}/g,
+				(placeholder, name) => String(options?.[name] ?? placeholder)
+			),
 		i18n: { language: 'de' }
 	})
 }));
@@ -87,10 +92,12 @@ vi.mock('focus-trap-react', () => ({
 
 const CURRENT = { value: 'consultant-1', label: 'Erika Beispiel' };
 const OTHER = { value: 'consultant-2', label: 'Max Mustermann' };
+const WITH_MARKUP = { value: 'consultant-3', label: "Ada <i>O'Lane</i>" };
 
 const consultantList = [
 	{ ...CURRENT, consultantDisplayName: CURRENT.label },
-	{ ...OTHER, consultantDisplayName: OTHER.label }
+	{ ...OTHER, consultantDisplayName: OTHER.label },
+	{ ...WITH_MARKUP, consultantDisplayName: WITH_MARKUP.label }
 ];
 
 const activeSession = {
@@ -105,7 +112,7 @@ const activeSession = {
  * footer's context is handed so the assertions can look at the whole history
  * rather than only the last render.
  */
-const renderAssign = () => {
+const renderAssign = (username = activeSession.user.username) => {
 	const reported: boolean[] = [];
 	const setHasPendingChange = (value: boolean) => {
 		reported.push(value);
@@ -119,7 +126,13 @@ const renderAssign = () => {
 	}
 
 	render(
-		<ActiveSessionContext.Provider value={{ activeSession } as any}>
+		<ActiveSessionContext.Provider
+			value={
+				{
+					activeSession: { ...activeSession, user: { username } }
+				} as any
+			}
+		>
 			<SessionTypeContext.Provider value={{ path: '/sessions' } as any}>
 				<UserDataContext.Provider
 					value={
@@ -211,5 +224,129 @@ describe('RequestSessionAssign — pending-change reporting (#1192)', () => {
 		// ...so the footer must not have been told anything is pending.
 		expect(reported.at(-1)).toBe(false);
 		expect(navigate).not.toHaveBeenCalled();
+	});
+});
+
+/*
+ * #1673: confirming used to post REASSIGN_CONSULTANT to the removed
+ * /service/messages/aliasonly/new endpoint (404). The dropdown now only
+ * serves initial enquiry assignment, so confirming assigns through the
+ * supported session endpoint and never touches the alias API.
+ */
+describe('RequestSessionAssign — confirm assigns through the supported endpoint (#1673)', () => {
+	beforeEach(() => {
+		navigate.mockClear();
+		vi.mocked(apiSessionAssign).mockClear();
+		vi.mocked(apiSendAliasMessage).mockClear();
+	});
+	afterEach(cleanup);
+
+	it('assigns the chosen counsellor via apiSessionAssign, not the removed alias endpoint', async () => {
+		renderAssign();
+
+		await pick(OTHER.label);
+		fireEvent.click(await screen.findByText('Zuweisen'));
+
+		await waitFor(() => {
+			expect(apiSessionAssign).toHaveBeenCalledWith(42, OTHER.value);
+		});
+		expect(apiSendAliasMessage).not.toHaveBeenCalled();
+		expect(await screen.findByText('Zugewiesen.')).toBeTruthy();
+	});
+
+	it('restores the original selection after a conflict and allows a fresh assignment', async () => {
+		vi.mocked(apiSessionAssign).mockRejectedValueOnce(
+			new Error(FETCH_ERRORS.CONFLICT)
+		);
+		renderAssign();
+
+		await pick(OTHER.label);
+		fireEvent.click(await screen.findByText('Zuweisen'));
+
+		await waitFor(() => {
+			expect(screen.queryByText('Zuweisen?')).toBeNull();
+		});
+		expect(screen.queryByText('Zugewiesen.')).toBeNull();
+		expect(screen.getByRole('combobox').textContent).toContain(
+			CURRENT.label
+		);
+		expect(navigate).not.toHaveBeenCalled();
+		expect(apiSessionAssign).toHaveBeenCalledTimes(1);
+
+		await pick(OTHER.label);
+		fireEvent.click(await screen.findByText('Zuweisen'));
+
+		expect(await screen.findByText('Zugewiesen.')).toBeTruthy();
+		expect(apiSessionAssign).toHaveBeenCalledTimes(2);
+		expect(apiSessionAssign).toHaveBeenLastCalledWith(42, OTHER.value);
+	});
+
+	it('sends only one assignment request when confirm is clicked twice while pending', async () => {
+		let resolveAssign: () => void = () => undefined;
+		vi.mocked(apiSessionAssign).mockImplementationOnce(
+			() =>
+				new Promise<void>((resolve) => {
+					resolveAssign = resolve;
+				}) as any
+		);
+		renderAssign();
+
+		await pick(OTHER.label);
+		const confirm = await screen.findByText('Zuweisen');
+		fireEvent.click(confirm);
+		fireEvent.click(confirm);
+
+		expect(apiSessionAssign).toHaveBeenCalledTimes(1);
+
+		resolveAssign();
+		expect(await screen.findByText('Zugewiesen.')).toBeTruthy();
+		expect(apiSessionAssign).toHaveBeenCalledTimes(1);
+	});
+
+	it('does not promise the full message history in the confirmation', async () => {
+		renderAssign();
+
+		await pick(OTHER.label);
+		expect(await screen.findByText('Zuweisen?')).toBeTruthy();
+		expect(screen.queryByText(/Neu:/)).toBeNull();
+	});
+
+	it('returns to the list after the success notice is closed', async () => {
+		renderAssign();
+
+		await pick(OTHER.label);
+		fireEvent.click(await screen.findByText('Zuweisen'));
+		fireEvent.click(await screen.findByText('Schließen'));
+
+		await waitFor(() => {
+			expect(navigate).toHaveBeenCalledWith('/sessions');
+		});
+	});
+});
+
+/*
+ * The overlay prints its headline as HTML and i18n leaves interpolated values
+ * unescaped, so both names have to be escaped before they go in.
+ */
+describe('RequestSessionAssign — names in the confirmation', () => {
+	afterEach(cleanup);
+
+	it('shows markup in a name as plain text', async () => {
+		const headlineKey = 'session.assignOther.overlay.headline.1';
+		const originalHeadline = TRANSLATIONS[headlineKey];
+		onTestFinished(() => {
+			TRANSLATIONS[headlineKey] = originalHeadline;
+		});
+		TRANSLATIONS[headlineKey] = 'Assign {{client}} to {{newConsultant}}?';
+		renderAssign('<b>pwn</b>');
+
+		await pick(WITH_MARKUP.label);
+
+		expect(
+			await screen.findByText(
+				`Assign <b>pwn</b> to ${WITH_MARKUP.label}?`
+			)
+		).toBeTruthy();
+		expect(document.querySelector('b, i')).toBeNull();
 	});
 });

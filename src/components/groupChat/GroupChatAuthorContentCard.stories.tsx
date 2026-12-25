@@ -100,8 +100,8 @@ export const ManyLanguages: Story = {
 	args: { languages: ['de', 'en', 'fr', 'tr', 'ru'] },
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
-		await expect(canvas.getByText('DE')).toBeInTheDocument();
-		await expect(canvas.getByText('RU')).toBeInTheDocument();
+		await expect(canvas.getByText('Deutsch')).toBeInTheDocument();
+		await expect(canvas.getByText('Russisch')).toBeInTheDocument();
 	}
 };
 
@@ -126,12 +126,14 @@ export const RemovingALanguage: Story = {
 	args: { languages: ['de', 'en', 'fr'] },
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
-		await expect(canvas.getByText('FR')).toBeInTheDocument();
+		await expect(canvas.getByText('Französisch')).toBeInTheDocument();
 		await userEvent.click(
-			canvas.getByRole('button', { name: /Sprache FR entfernen/i })
+			canvas.getByRole('button', {
+				name: /Sprache Französisch entfernen/i
+			})
 		);
-		await expect(canvas.queryByText('FR')).toBeNull();
-		await expect(canvas.getByText('DE')).toBeInTheDocument();
+		await expect(canvas.queryByText('Französisch')).toBeNull();
+		await expect(canvas.getByText('Deutsch')).toBeInTheDocument();
 	}
 };
 

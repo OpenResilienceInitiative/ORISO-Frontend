@@ -2,6 +2,11 @@ import { useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { apiPatchUserData } from '../api/apiPatchUserData';
 import { FETCH_ERRORS } from '../api/fetchData';
 import { UserDataContext } from '../globalState/context/UserDataContext';
+import { isPracticeMode } from '../practice/practiceMode';
+import {
+	setPracticeLiveChatViaSidebar,
+	usePracticeLiveChatViaSidebar
+} from '../practice/practiceLiveChatAvailability';
 import {
 	LIVE_CHAT_HEARTBEAT_TIMEOUT_MS,
 	apiGetLiveChatAvailability,
@@ -139,12 +144,13 @@ export interface LiveChatAvailabilityState {
 	lostReason: LiveChatAvailabilityLossReason | null;
 }
 
-/** Hook: visible state always starts from and reconciles with the backend. */
-export const useLiveChatAvailable = (): [
-	boolean,
-	(v: boolean) => Promise<void>,
-	LiveChatAvailabilityState
-] => {
+/**
+ * Hook: visible state always starts from and reconciles with the backend.
+ * `enabled` false for askers: the endpoint is counsellor-only and answers 403.
+ */
+export const useLiveChatAvailable = (
+	enabled = true
+): [boolean, (v: boolean) => Promise<void>, LiveChatAvailabilityState] => {
 	const [active, setActive] = useState(false);
 	const [loading, setLoading] = useState(true);
 	const [pending, setPending] = useState(false);
@@ -153,6 +159,12 @@ export const useLiveChatAvailable = (): [
 		useState<LiveChatAvailabilityLossReason | null>(null);
 
 	useEffect(() => {
+		if (!enabled) {
+			setActive(false);
+			setLoading(false);
+			return undefined;
+		}
+		setLoading(true);
 		let mounted = true;
 		const reconcile = async () => {
 			const requestedAtRevision = availabilityRevision;
@@ -233,7 +245,7 @@ export const useLiveChatAvailable = (): [
 			);
 			window.removeEventListener('storage', onStorage);
 		};
-	}, []);
+	}, [enabled]);
 
 	const update = useCallback(async (nextActive: boolean) => {
 		setPending(true);
@@ -484,6 +496,7 @@ export const useLiveChatViaSidebar = (): [
 	boolean,
 	(active: boolean) => Promise<void>
 ] => {
+	const practicePlacement = usePracticeLiveChatViaSidebar();
 	const userDataContext = useContext(UserDataContext);
 	const userData = userDataContext?.userData;
 	const setUserData = userDataContext?.setUserData;
@@ -507,7 +520,12 @@ export const useLiveChatViaSidebar = (): [
 	}, []);
 
 	useEffect(() => {
-		if (!profileHasField || !readLocalLiveChatViaSidebar()) return;
+		if (
+			isPracticeMode() ||
+			!profileHasField ||
+			!readLocalLiveChatViaSidebar()
+		)
+			return;
 		if (profileValue) {
 			clearLocalLiveChatViaSidebar();
 			notifyLiveChatViaSidebarChange(true);
@@ -541,6 +559,10 @@ export const useLiveChatViaSidebar = (): [
 
 	const update = useCallback(
 		async (next: boolean) => {
+			if (isPracticeMode()) {
+				setPracticeLiveChatViaSidebar(next);
+				return;
+			}
 			const previous = userDataRef.current;
 			const backendKnowsField =
 				typeof previous?.liveChatViaSidebar === 'boolean';
@@ -567,5 +589,5 @@ export const useLiveChatViaSidebar = (): [
 		[setUserData]
 	);
 
-	return [active, update];
+	return [practicePlacement ?? active, update];
 };

@@ -157,12 +157,17 @@ test('maps PUBLIC_URL, BUILD_PATH and extension path through existing path polic
 	);
 });
 
-test('preserves default sourcemap and asset inline controls and explicit overrides', () => {
+test('keeps production sourcemaps opt-in and preserves asset inline controls and explicit overrides', () => {
 	const directory = fixture();
 	assert.deepEqual(inspect(directory).build, {
-		sourcemap: true,
+		sourcemap: false,
 		assetsInlineLimit: 10000
 	});
+	assert.equal(
+		inspect(directory, { GENERATE_SOURCEMAP: 'true' }).build.sourcemap,
+		true
+	);
+	assert.equal(inspect(directory, {}, 'development').build.sourcemap, true);
 	assert.deepEqual(
 		inspect(directory, {
 			GENERATE_SOURCEMAP: 'false',

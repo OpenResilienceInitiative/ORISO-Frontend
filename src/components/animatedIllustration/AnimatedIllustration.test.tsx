@@ -1,7 +1,7 @@
-// @vitest-environment jsdom
+// @vitest-environment oriso-jsdom
 
 import * as React from 'react';
-import { render } from '@testing-library/react';
+import { act, render } from '@testing-library/react';
 import { readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
@@ -11,6 +11,7 @@ import {
 	CheckAnimation,
 	EmailSentAnimation
 } from './AnimatedIllustration';
+import { THEME_APPLIED_EVENT } from '../../utils/theme/themeEvents';
 
 vi.mock('lottie-react', () => ({
 	default: ({ animationData }: { animationData: Record<string, any> }) => (
@@ -117,6 +118,26 @@ describe('AnimatedIllustration', () => {
 		expect(colors).not.toContain('#33cccc');
 	});
 
+	it('updates existing SVG animation roles when the shared palette changes', () => {
+		stubReducedMotion(false);
+		const { container } = render(<CheckAnimation />);
+		const role = '--oriso-lottie-success-accent-color';
+		const html = document.documentElement;
+		try {
+			act(() => {
+				html.style.setProperty(role, '#ffb4aa');
+				window.dispatchEvent(new Event(THEME_APPLIED_EVENT));
+			});
+			expect(
+				container
+					.querySelector('[data-lottie="true"]')
+					?.getAttribute('data-colors')
+			).toContain('#ffb4aa');
+		} finally {
+			html.style.removeProperty(role);
+		}
+	});
+
 	it('renders the static illustration when the user prefers reduced motion', () => {
 		stubReducedMotion(true);
 		const { container, queryByTestId } = render(<CheckAnimation />);
@@ -165,7 +186,12 @@ describe('animation playback policy', () => {
 		);
 
 		expect(hits).toEqual([
-			'src/components/animatedIllustration/AnimatedIllustration.tsx'
+			'src/components/animatedIllustration/AnimatedIllustration.tsx',
+			// The one approved exception (product owner, 10 Dec 2026): the AI
+			// image check scan loops for exactly as long as the check runs, which
+			// has no known duration. Do not add a second entry without the same
+			// explicit decision.
+			'src/components/message/AiImageScanAnimation.tsx'
 		]);
 	});
 

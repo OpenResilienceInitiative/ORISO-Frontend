@@ -26,49 +26,29 @@ $room-header-gap: 6px;
 // end on the same y (T3).
 $room-header-gap-top: 2px;
 
+// Frank, 2 Dec 2026: the avatar circles (48 px with their ring) sat 2 px
+// above the hairline. The row moves 4 px up and keeps 10 px below; the
+// hairline stays on the same y (12 + 2 + 40 + 10 = 64, T3), mirrored in
+// `sidePanel.styles.scss`.
+$room-header-inset-top: 12px;
+$room-header-gap-bottom: 10px;
+$room-header-back-size: 28px;
+$room-header-back-gap: 8px;
+
 .sessionInfo {
+	// Frank, 2 Dec 2026: the pennants (topic, handover, appointments) hang
+	// below the header into the timeline's band; the timeline is a later,
+	// positioned sibling with its own background and painted over the
+	// bubble that peeks out below a pennant ("Übergabe angeboten" was cut
+	// off). The header now stacks above the timeline.
+	position: relative;
+	z-index: 1;
 	display: flex;
 	flex-direction: column;
 	align-items: stretch;
-	padding: $room-header-inset $room-header-inset 0;
+	padding: $room-header-inset-top $room-header-inset 0;
 	background-color: var(--m3-surface-container-lowest, #fff);
 	box-sizing: border-box;
-
-	&__contactSheetRequest {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: 4px 8px;
-		padding: 6px 0 6px 38px;
-		font-size: 12px;
-
-		@media screen and (width < 900px) {
-			padding-left: 0;
-		}
-
-		button {
-			border: 0;
-			border-radius: 12px;
-			padding: 5px 10px;
-			background: var(--m3-secondary-container, #e2e8f0);
-			color: var(--m3-on-secondary-container, #1d2733);
-			cursor: pointer;
-
-			&:disabled {
-				cursor: default;
-				opacity: 0.55;
-			}
-		}
-
-		small {
-			overflow-wrap: anywhere;
-		}
-
-		p {
-			flex-basis: 100%;
-			margin: 0;
-		}
-	}
 
 	@include breakpoint($fromLarge) {
 		align-items: stretch;
@@ -84,8 +64,12 @@ $room-header-gap-top: 2px;
 		align-items: center;
 		box-sizing: content-box;
 		margin-left: 0;
-		padding: $room-header-gap-top 0 $room-header-gap;
-		border-bottom: 1px solid var(--m3-primary-fixed, #ffdad5);
+		padding: $room-header-gap-top 0 $room-header-gap-bottom;
+
+		// FE#1134 (Frank, 2026-11-30): the topic pennants hang from this line,
+		// so it takes their colour in every scheme (light: the same pale
+		// fill as before; dark: the deep pennant instead of a grey break).
+		border-bottom: 1px solid $topic-tag-bg;
 
 		// The action group (calls, menu) never shrinks; the title does.
 		> .sessionMenu__wrapper {
@@ -137,14 +121,18 @@ $room-header-gap-top: 2px;
 		cursor: pointer;
 		position: relative;
 		z-index: 10;
-		width: 28px;
-		height: 28px;
+		width: $room-header-back-size;
+		height: $room-header-back-size;
 		border-radius: 50%;
-		background: rgba(255, 209, 209, 0.6);
+		background: color-mix(
+			in srgb,
+			var(--m3-primary-fixed, #ffd1d1) 60%,
+			transparent
+		);
 		display: inline-flex;
 		align-items: center;
 		justify-content: center;
-		margin-right: 8px;
+		margin-right: $room-header-back-gap;
 
 		@include breakpoint($fromLarge) {
 			display: none;
@@ -178,8 +166,8 @@ $room-header-gap-top: 2px;
 	&__feedbackBackButton,
 	&__backButton {
 		@media screen and (width < 900px) {
-			width: 28px;
-			height: 28px;
+			width: $room-header-back-size;
+			height: $room-header-back-size;
 			background-image: url('../../resources/img/illustrations/default-back.svg');
 			background-size: contain;
 			background-repeat: no-repeat;
@@ -203,6 +191,10 @@ $room-header-gap-top: 2px;
 	}
 
 	&__username {
+		// Align the 48px avatar bottom with the 44px menu outline while
+		// preserving the header row and shifting its title with the avatars.
+		position: relative;
+		top: -2px;
 		cursor: pointer;
 
 		// T4: the participant tooltips hang below the row; the h3 clips
@@ -228,6 +220,13 @@ $room-header-gap-top: 2px;
 			margin-left: 0;
 		}
 
+		// Keep the title visibly separate from inline call controls. Only
+		// where they sit beside it: on a narrow pane the calls live in the
+		// kebab menu, and the title needs every pixel of the row (#2367).
+		&.sessionInfo__username:has(~ .sessionInfo__videoCallButtons) {
+			margin-inline-end: 8px;
+		}
+
 		&--deactivate {
 			cursor: unset;
 		}
@@ -243,8 +242,32 @@ $room-header-gap-top: 2px;
 			overflow: hidden;
 		}
 
+		// Name + role open the Ratsuchendenprofil (Frank, 2 Dec 2026). The
+		// link takes no room of its own: no padding, no margin, so the title
+		// keeps its 6 px after the avatars, and at 200 % in a narrow pane the
+		// link shrinks with the title instead of becoming an 8 px sliver next
+		// to the "+2" (WCAG 2.5.8). The hover tint and the focus ring are
+		// painted outside the box (shadow, outline offset), never moving it.
+		> a.sessionInfo__profileLink {
+			// As wide as the name, not the whole row.
+			flex: 0 1 auto;
+			border-radius: 4px;
+			color: inherit;
+			text-decoration: none;
+
+			&:hover {
+				$tint: var(--m3-surface-container-high, #ebe7e7);
+				background: $tint;
+				box-shadow: 0 0 0 4px $tint;
+			}
+
+			&:focus-visible {
+				@include control-focus-ring(4px);
+			}
+		}
+
 		h3 {
-			color: rgba(0, 0, 0, 0.9);
+			color: var(--m3-on-surface, #1b1b1c);
 			margin: 0;
 			font-size: 22px;
 			font-weight: 500;
@@ -302,7 +325,7 @@ $room-header-gap-top: 2px;
 		}
 
 		h3 {
-			color: rgba(0, 0, 0, 0.9);
+			color: var(--m3-on-surface, #1b1b1c);
 			white-space: nowrap;
 			overflow: hidden;
 			text-overflow: ellipsis;
@@ -364,6 +387,12 @@ $room-header-gap-top: 2px;
 		text-overflow: ellipsis;
 		max-width: 100%;
 		line-height: 1.4;
+
+		// Text participants truncate, but avatar stacks paint their white and
+		// keyboard-focus rings outside the box, including over the type pill.
+		&.participantStack {
+			overflow: visible;
+		}
 
 		&--loading {
 			min-height: 16px;
@@ -492,7 +521,7 @@ $room-header-gap-top: 2px;
 				padding: 0;
 				margin: 0;
 				list-style: none;
-				background-color: $white;
+				background-color: var(--m3-surface-container-lowest, #ffffff);
 				border-radius: 4px;
 				overflow-y: auto;
 			}
@@ -562,9 +591,13 @@ $room-header-gap-top: 2px;
 	}
 
 	&__supervisionButton {
-		border: 1px solid #ffd1d1;
-		background: rgba(255, 209, 209, 0.3);
-		color: #1c1b1f;
+		border: 1px solid var(--m3-primary-fixed, #ffd1d1);
+		background: color-mix(
+			in srgb,
+			var(--m3-primary-fixed, #ffd1d1) 30%,
+			transparent
+		);
+		color: var(--m3-on-surface, #1c1b1f);
 		border-radius: 12px;
 		padding: 4px 12px;
 		font-size: 14px;
@@ -623,8 +656,29 @@ $room-header-gap-top: 2px;
 
 	// T14: the participant stack overlaps the type pill by 8 px (Figma
 	// 1320:38281) and paints above it (`.participantStack` is z-indexed).
-	&__memberStack--single &__participants {
+	&__memberStack &__participants {
 		margin-left: -$stack-pill-overlap;
+	}
+
+	// #107: the stack opens the member view. The link takes over the overlap
+	// so the avatars sit exactly where they sat before.
+	&__participantsLink {
+		display: inline-flex;
+		align-items: center;
+		margin-left: -$stack-pill-overlap;
+		border-radius: 24px;
+		color: inherit;
+		text-decoration: none;
+		cursor: pointer;
+
+		&:focus-visible {
+			outline: 2px solid var(--m3-primary, #a5000a);
+			outline-offset: 2px;
+		}
+	}
+
+	&__memberStack &__participantsLink &__participants {
+		margin-left: 0;
 	}
 
 	// Figma #430 / #1193: "+N" chip for the participants that do not fit the stack.
@@ -672,6 +726,7 @@ $room-header-gap-top: 2px;
 }
 
 .chatroomMainInteractionIcon {
+	/*! text-size: fixed-box - header icons in the fixed 40px row (calls, menu, title share it); not text */
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
@@ -686,14 +741,28 @@ $room-header-gap-top: 2px;
 	box-sizing: border-box;
 
 	&--withAdd {
+		/*! text-size: fixed-box - see .chatroomMainInteractionIcon */
 		min-width: 76px;
 		padding: 0 12px 0 4px;
 		background: var(--m3-secondary-container, #646d78);
+
+		// Dark: the container turns dark, so the type icon and the clock
+		// take its `on-` ink instead of the white surface.
+		html[data-oriso-personal-scheme='dark'] & {
+			--chatroom-main-icon-ink: var(--m3-on-secondary-container, #dae3f0);
+		}
 	}
 
+	// The button is the 32 px circle itself, not a 32 × 40 box around it:
+	// the open menu's scrim cuts its spotlight hole from this element's box
+	// and radius, so a box showed a dark square behind the "+" (Frank,
+	// 2026-12-01). The open state and focus outline follow the circle.
 	&__add {
+		/*! text-size: fixed-box - see .chatroomMainInteractionIcon */
 		width: 32px;
-		height: 40px;
+		height: 32px;
+		border-radius: 50%;
+		align-self: center;
 		border: 0;
 		padding: 0;
 		background: transparent;
@@ -704,16 +773,34 @@ $room-header-gap-top: 2px;
 		color: #fff;
 	}
 
-	&__add--interactive {
+	/* The pending "+" stays focusable, so it shares the focus treatment. */
+	&__add--interactive,
+	&__add--pending {
 		cursor: pointer;
 
+		// A round ring in the pill's own ink (the mail icon's colour), so it
+		// reads against the pill in every scheme and contrast level.
 		&:focus-visible {
-			outline: none;
+			--oriso-focus-ring-color: var(
+				--chatroom-main-icon-ink,
+				var(--m3-surface-container-lowest, #ffffff)
+			);
 
-			.chatroomMainInteractionIcon__addContent {
-				box-shadow: 0 0 0 2px #fff;
+			@include control-focus-ring(1px);
+
+			@media (forced-colors: active) {
+				--oriso-focus-ring-color: CanvasText;
 			}
 		}
+	}
+
+	// Menu open: the circle stays pressed, same shape and size.
+	&__add--interactive[aria-expanded='true'] &__addContent {
+		background: color-mix(
+			in srgb,
+			var(--chatroom-add-fill) 80%,
+			var(--chatroom-add-ink)
+		);
 	}
 
 	// FE#513: house rule "disable, don't hide" — light-grey, honest tooltip.
@@ -722,30 +809,65 @@ $room-header-gap-top: 2px;
 		opacity: 0.45;
 	}
 
+	/* Same look as the active "+" so a conversation switch does not flash
+	   grey; only the cursor says it is not ready yet. */
+	&__add--pending {
+		cursor: progress;
+	}
+
+	// The enabled "+" is a light circle with a dark plus in every scheme.
+	// Before, a white plus sat on the `secondary` circle: in dark that role
+	// is light and the "+" read as disabled (Frank, 2026-11-30), and in
+	// light the circle was only 1.4:1 against the pill. Light takes the
+	// `secondary-fixed` pair, dark the `secondary` pair (calm dark keeps its
+	// fixed roles dark). Plus on circle ≥ 4.5:1, circle on pill ≥ 3:1
+	// (stories "Aktive Beratung", light and dark).
+	--chatroom-add-fill: var(--m3-secondary-fixed, #dae3f0);
+	--chatroom-add-ink: var(--m3-on-secondary-fixed, #141c25);
+
+	html[data-oriso-personal-scheme='dark'] & {
+		--chatroom-add-fill: var(--m3-secondary, #bec7d4);
+		--chatroom-add-ink: var(--m3-on-secondary, #28313b);
+	}
+
 	&__addContent {
+		/*! text-size: fixed-box - see .chatroomMainInteractionIcon */
 		width: 32px;
 		height: 32px;
 		border-radius: 100px;
-		background: var(--m3-secondary, #4c555f);
+		background: var(--chatroom-add-fill);
 		display: inline-flex;
 		align-items: center;
 		justify-content: center;
-		transition:
-			background-color 140ms ease,
-			box-shadow 140ms ease;
+		transition: background-color 140ms ease;
 	}
 
 	&__add--interactive:hover &__addContent {
-		background: #404852;
+		background: color-mix(
+			in srgb,
+			var(--chatroom-add-fill) 88%,
+			var(--chatroom-add-ink)
+		);
 	}
 
 	&__addImage {
+		/*! text-size: fixed-box - see .chatroomMainInteractionIcon */
 		width: 20px;
 		height: 20px;
 		display: block;
+		background: var(--chatroom-add-ink);
+		mask-image: var(--chatroom-add-icon-url);
+		mask-size: contain;
+		mask-position: center;
+		mask-repeat: no-repeat;
+		-webkit-mask-image: var(--chatroom-add-icon-url);
+		-webkit-mask-size: contain;
+		-webkit-mask-position: center;
+		-webkit-mask-repeat: no-repeat;
 	}
 
 	&__type {
+		/*! text-size: fixed-box - see .chatroomMainInteractionIcon */
 		width: 24px;
 		height: 24px;
 		display: inline-flex;
@@ -753,13 +875,21 @@ $room-header-gap-top: 2px;
 		justify-content: center;
 		flex: 0 0 auto;
 		position: relative;
+
+		/* ADR-023: the conversation-type capsule is decoration; it must not
+		   take the title's pointer. */
+		cursor: default;
 	}
 
 	&__typeMask {
+		/*! text-size: fixed-box - see .chatroomMainInteractionIcon */
 		width: 24px;
 		height: 24px;
 		display: block;
-		background: #fff;
+		background: var(
+			--chatroom-main-icon-ink,
+			var(--m3-surface-container-lowest, #ffffff)
+		);
 		mask-image: var(--chatroom-main-icon-url);
 		mask-size: contain;
 		mask-position: center;
@@ -771,6 +901,7 @@ $room-header-gap-top: 2px;
 	}
 
 	&__typeGenerated {
+		/*! text-size: fixed-box - see .chatroomMainInteractionIcon */
 		width: 24px;
 		height: 24px;
 		display: block;
@@ -790,7 +921,10 @@ $room-header-gap-top: 2px;
 			top: 4px;
 			width: 2px;
 			border-radius: 2px;
-			background: #fff;
+			background: var(
+				--chatroom-main-icon-ink,
+				var(--m3-surface-container-lowest, #ffffff)
+			);
 			transform-origin: bottom center;
 		}
 
@@ -816,5 +950,132 @@ $room-header-gap-top: 2px;
 			// to fade in the open rather than on the capsule's edge.
 			--csl-reach: calc(var(--csl-size) * 1.75);
 		}
+	}
+}
+
+// The measured pane can be as narrow as a phone while the viewport is wide.
+.sessionInfo--conversation {
+	container: conversation-header / inline-size;
+
+	--conversation-header-title-size: 1.375rem;
+
+	@media screen and (width < 900px) {
+		--conversation-header-title-size: 1.125rem;
+	}
+
+	.sessionInfo__username > .sessionInfo__memberStack--single {
+		order: -1;
+	}
+
+	.sessionInfo__username h3 {
+		font-size: var(--conversation-header-title-size, 1.125rem);
+	}
+
+	&:not(:has(.sessionInfo__username--groupChat)) .sessionInfo__headerWrapper {
+		height: max(
+			#{$room-header-row},
+			calc(var(--conversation-header-title-size, 1.125rem) * 1.2)
+		);
+	}
+
+	// Name over role: the row grows with a larger personal text size
+	// instead of cutting the role line.
+	// (name 1.25rem + role 1rem; the 48 px avatar ring may overhang as before).
+	.sessionInfo__headerWrapper:has(.fittedHeaderTitle--withSubtitle) {
+		height: max(#{$room-header-row}, 2.25rem);
+	}
+
+	.sessionInfo__metaInfo {
+		box-sizing: border-box;
+		min-inline-size: 0;
+		align-items: flex-start;
+	}
+
+	.sessionInfo__metaInfo__content {
+		display: block;
+		box-sizing: border-box;
+		min-inline-size: 0;
+		max-inline-size: 100%;
+		font-size: 0.75rem;
+		line-height: 1.333;
+		white-space: nowrap;
+		overflow: hidden;
+		text-overflow: ellipsis;
+	}
+
+	&:has(.sessionInfo__username--groupChat) {
+		.sessionInfo__metaInfo {
+			flex-wrap: wrap;
+		}
+
+		.sessionInfo__metaInfo__content {
+			white-space: normal;
+			overflow-wrap: anywhere;
+			overflow: visible;
+			text-overflow: clip;
+		}
+	}
+}
+
+@mixin wrap-conversation-heading {
+	.sessionInfo__headerWrapper {
+		height: auto;
+		min-block-size: $room-header-row;
+
+		.sessionInfo__username h3 {
+			max-inline-size: none;
+			overflow: visible;
+			white-space: normal;
+			overflow-wrap: anywhere;
+			text-overflow: clip;
+		}
+	}
+}
+
+@mixin reflow-conversation-header {
+	@include wrap-conversation-heading;
+
+	.sessionInfo__headerWrapper {
+		flex-wrap: wrap;
+		justify-content: flex-end;
+		row-gap: $room-header-gap;
+
+		> .sessionInfo__username {
+			flex: 1 0
+				calc(100% - $room-header-back-size - $room-header-back-gap);
+			top: 0;
+		}
+
+		.sessionInfo__titleRow {
+			flex-wrap: wrap;
+
+			h3 {
+				flex-basis: 100%;
+			}
+		}
+	}
+}
+
+@container conversation-header (max-width: 22rem) {
+	.sessionInfo--conversation:has(.sessionInfo__username--groupChat) {
+		@include reflow-conversation-header;
+	}
+}
+
+[data-oriso-personal-text-size]:not(
+		[data-oriso-personal-text-size='90'],
+		[data-oriso-personal-text-size='100']
+	)
+	.sessionInfo--conversation:has(.sessionInfo__username--groupChat) {
+	@include wrap-conversation-heading;
+}
+
+@container conversation-header (max-width: 30rem) {
+	[data-oriso-personal-text-size]:not(
+			[data-oriso-personal-text-size='90'],
+			[data-oriso-personal-text-size='100']
+		)
+		.sessionInfo--conversation:has(.sessionInfo__username--groupChat) {
+		@include reflow-conversation-header;
 	}
 }

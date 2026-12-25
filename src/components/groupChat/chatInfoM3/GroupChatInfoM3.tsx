@@ -10,7 +10,6 @@ import {
 	List,
 	ListItem,
 	ListItemAvatar,
-	ListItemIcon,
 	ListItemText,
 	Typography
 } from '@mui/material';
@@ -30,6 +29,16 @@ import ApartmentOutlinedIcon from '@mui/icons-material/ApartmentOutlined';
 import ChatBubbleOutlineRoundedIcon from '@mui/icons-material/ChatBubbleOutlineRounded';
 import PersonOutlineRoundedIcon from '@mui/icons-material/PersonOutlineRounded';
 import HistoryRoundedIcon from '@mui/icons-material/HistoryRounded';
+import {
+	InfoFactRow,
+	SectionHeading,
+	listItemSx,
+	onSurface,
+	onSurfaceVariant,
+	outlinedActionSx,
+	sectionCardSx,
+	type
+} from './chatInfoM3Parts';
 
 /**
  * #1499 item 2 — the group Chat-Info (approved by Frank, 22.09.2026).
@@ -72,6 +81,11 @@ export interface GroupChatInfoParticipant {
 	isModerator?: boolean;
 	/** A short state under the name, e.g. "Gebannt"; also hides the menu. */
 	statusLabel?: string;
+	/**
+	 * Role badge everyone sees (#107), e.g. "Ratsuchende:r", "Berater:in",
+	 * "Supervisor:in". Absent while the role is unknown.
+	 */
+	roleLabel?: string;
 }
 
 export type GroupChatTeamRole = 'OWNER' | 'CO_MODERATOR' | 'PARTICIPANT';
@@ -144,44 +158,18 @@ const initialsOf = (name: string) =>
 		.map((part) => part[0]?.toUpperCase() ?? '')
 		.join('');
 
-// M3 type scale, spelled out once so every text in here uses the same steps.
-const type = {
-	titleLarge: { fontSize: 22, lineHeight: '28px', fontWeight: 400 },
-	headlineSmall: { fontSize: 24, lineHeight: '32px', fontWeight: 400 },
-	titleMedium: { fontSize: 16, lineHeight: '24px', fontWeight: 500 },
-	bodyLarge: { fontSize: 16, lineHeight: '24px', fontWeight: 400 },
-	bodyMedium: { fontSize: 14, lineHeight: '20px', fontWeight: 400 },
-	labelMedium: {
-		fontSize: 12,
-		lineHeight: '16px',
-		fontWeight: 500,
-		letterSpacing: '0.5px'
-	}
+// Same outline chip as the room's status chip; text, not colour, carries
+// the role.
+const roleChipSx = {
+	height: 24,
+	ml: 1,
+	borderRadius: '8px',
+	...type.labelMedium,
+	border: '1px solid var(--m3-outline-variant)',
+	bgcolor: 'transparent',
+	color: 'var(--m3-on-surface-variant)',
+	verticalAlign: 'middle'
 } as const;
-
-const onSurface = 'var(--m3-on-surface)';
-const onSurfaceVariant = 'var(--m3-on-surface-variant)';
-
-const sectionCardSx: SxProps<Theme> = {
-	bgcolor: 'var(--m3-surface-container-low)',
-	borderRadius: '16px',
-	py: 1,
-	minWidth: 0
-};
-
-const sectionHeadSx: SxProps<Theme> = {
-	display: 'flex',
-	alignItems: 'center',
-	justifyContent: 'space-between',
-	gap: 1,
-	minHeight: 48,
-	px: 2
-};
-
-const listItemSx: SxProps<Theme> = {
-	px: 2,
-	minHeight: 56
-};
 
 const avatarSx: SxProps<Theme> = {
 	width: 40,
@@ -190,39 +178,6 @@ const avatarSx: SxProps<Theme> = {
 	color: 'var(--m3-on-surface-variant)',
 	...type.titleMedium
 };
-
-const outlinedActionSx: SxProps<Theme> = {
-	borderRadius: '20px',
-	borderColor: 'var(--m3-outline)',
-	color: 'var(--oriso-primary-text, var(--m3-primary))',
-	textTransform: 'none',
-	fontSize: 14,
-	lineHeight: '20px',
-	fontWeight: 500,
-	px: 2,
-	minHeight: 40
-};
-
-const SectionHeading = ({
-	id,
-	children,
-	trailing
-}: {
-	id: string;
-	children: React.ReactNode;
-	trailing?: React.ReactNode;
-}) => (
-	<Box sx={sectionHeadSx}>
-		<Typography
-			id={id}
-			component="h3"
-			sx={{ ...type.titleMedium, color: onSurface, m: 0 }}
-		>
-			{children}
-		</Typography>
-		{trailing}
-	</Box>
-);
 
 export const GroupChatInfoM3 = ({
 	topic,
@@ -436,6 +391,7 @@ export const GroupChatInfoM3 = ({
 								<Box
 									component="section"
 									aria-labelledby={ids.participants}
+									data-tour-target="groupchat-info-participants"
 									sx={sectionCardSx}
 								>
 									<SectionHeading
@@ -458,6 +414,7 @@ export const GroupChatInfoM3 = ({
 									</SectionHeading>
 									{(onShowQrCode || onCopyInviteLink) && (
 										<Box
+											data-tour-target="groupchat-info-invite"
 											sx={{
 												display: 'flex',
 												flexWrap: 'wrap',
@@ -572,7 +529,25 @@ export const GroupChatInfoM3 = ({
 													</ListItemAvatar>
 													<ListItemText
 														primary={
-															participant.name
+															participant.roleLabel ? (
+																<>
+																	{
+																		participant.name
+																	}
+																	<Chip
+																		size="small"
+																		label={
+																			participant.roleLabel
+																		}
+																		data-cy="participant-role"
+																		sx={
+																			roleChipSx
+																		}
+																	/>
+																</>
+															) : (
+																participant.name
+															)
 														}
 														secondary={
 															participant.statusLabel
@@ -668,6 +643,7 @@ export const GroupChatInfoM3 = ({
 											variant="text"
 											startIcon={<EditOutlinedIcon />}
 											onClick={onEdit}
+											data-tour-target="groupchat-info-edit"
 											sx={{
 												...outlinedActionSx,
 												px: 1.5,
@@ -684,48 +660,14 @@ export const GroupChatInfoM3 = ({
 								{translate('groupChat.info.settings.headline')}
 							</SectionHeading>
 							<List disablePadding>
-								{settings.map((setting) => {
-									const Icon = SETTING_ICONS[setting.key];
-									return (
-										<ListItem
-											key={setting.key}
-											sx={{
-												...listItemSx,
-												alignItems: 'flex-start'
-											}}
-										>
-											<ListItemIcon
-												sx={{
-													minWidth: 40,
-													mt: 1,
-													color: onSurfaceVariant
-												}}
-											>
-												<Icon aria-hidden="true" />
-											</ListItemIcon>
-											<ListItemText
-												primary={setting.label}
-												secondary={setting.value || '–'}
-												primaryTypographyProps={{
-													sx: {
-														...type.labelMedium,
-														color: onSurfaceVariant
-													}
-												}}
-												secondaryTypographyProps={{
-													sx: {
-														...type.bodyLarge,
-														color: onSurface,
-														overflowWrap:
-															'anywhere',
-														whiteSpace: 'pre-line'
-													}
-												}}
-												sx={{ my: 0.75 }}
-											/>
-										</ListItem>
-									);
-								})}
+								{settings.map((setting) => (
+									<InfoFactRow
+										key={setting.key}
+										icon={SETTING_ICONS[setting.key]}
+										label={setting.label}
+										value={setting.value}
+									/>
+								))}
 							</List>
 						</Box>
 					</Box>

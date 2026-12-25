@@ -53,6 +53,11 @@ export interface TimelineFilterState {
 	 */
 	unreadOnly?: boolean;
 	/**
+	 * Only keep entries in which the counsellor was @-mentioned (Frank,
+	 * 2026-11-17: "die Add-Funktion"). Composes like `unreadOnly`.
+	 */
+	mentionsOnly?: boolean;
+	/**
 	 * Kinds whose own pill is off and that therefore travel with the
 	 * Sonstiges chip (Frank 2026-09-16, `kindsUnderOther`).
 	 */
@@ -63,6 +68,7 @@ export interface TimelineFilterState {
 export interface TimelineFilterableItem {
 	eventType?: string | null;
 	readAt?: string | null;
+	params?: { mentioned?: boolean | null } | null;
 }
 
 /**
@@ -101,6 +107,17 @@ const matchesFamily = (
 };
 
 /**
+ * Which feed a family chip reads (#594): the profile display filter only
+ * narrows "Alle" (no chip / `all`); a dedicated family chip reads the raw feed
+ * so its event types stay visible there.
+ */
+export const selectFamilyFeedSource = <T>(
+	visibleFeed: ReadonlyArray<T>,
+	rawFeed: ReadonlyArray<T>,
+	family: TimelineFamilyFilter
+): ReadonlyArray<T> => (family && family !== 'all' ? rawFeed : visibleFeed);
+
+/**
  * The families actually present in the feed, in canonical order. Used to render
  * only the relevant chips (plus "All") instead of every possible family.
  */
@@ -127,6 +144,9 @@ export const filterTimelineItems = <T extends TimelineFilterableItem>(
 			return false;
 		}
 		if (state.unreadOnly && item.readAt) {
+			return false;
+		}
+		if (state.mentionsOnly && item.params?.mentioned !== true) {
 			return false;
 		}
 		if (!query) {

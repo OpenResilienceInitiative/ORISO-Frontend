@@ -1,7 +1,9 @@
 import * as React from 'react';
-import { useContext, useMemo } from 'react';
+import { Suspense, useContext, useMemo } from 'react';
+import { Loading } from './Loading';
 import { Routes, Route, Navigate, Outlet, useLocation } from 'react-router-dom';
 import { RouterConfigUser, RouterConfigConsultant } from './RouterConfig';
+import { SupervisorReturns } from '../managePeople/SupervisorReturns';
 import { AbsenceHandler } from './AbsenceHandler';
 import {
 	UserDataContext,
@@ -10,18 +12,28 @@ import {
 	ConsultingTypesContext,
 	E2EEProvider
 } from '../../globalState';
+import { PersonalDisplayEntry } from '../../features/personal-display/PersonalDisplayEntry';
+import { usePersonalDisplay } from '../../features/personal-display/PersonalDisplayProvider';
 import { NavigationBar } from './NavigationBar';
+import { SectionFavicon } from './sectionFavicon/SectionFavicon';
 import { Header } from '../header/Header';
 import { ReleaseNote } from '../releaseNote/ReleaseNote';
 import { Walkthrough } from '../walkthrough/Walkthrough';
-import { PracticeBanner } from '../../practice/PracticeBanner';
+import { TourLauncherFab } from '../productTour/launcher/TourLauncherFab';
 import { PracticeSurface } from '../../practice/PracticeSurface';
 import { TwoFactorNag } from '../twoFactorAuth/TwoFactorNag';
 import { useAppConfig } from '../../hooks/useAppConfig';
-import { useAskerHasAssignedConsultant } from '../../containers/bookings/hooks/useAskerHasAssignedConsultant';
+import { useAskerHasAssignedConsultant } from '../../hooks/useAskerHasAssignedConsultant';
 import { TermsAndConditions } from '../termsandconditions/TermsAndConditions';
 import NotFound from '../notFound/NotFound';
 import { SessionsZone } from './SessionsZone';
+import { LocaleContext } from '../../globalState';
+import {
+	useAddonRegistry,
+	useAddonRegistryLoader
+} from '../../addons/addonRegistry';
+import { addonNavigationItems } from '../../addons/addonNavigation';
+import { AddonPage } from '../../addons/AddonPage';
 import { toV7Paths } from '../../utils/routeHelpers';
 
 interface RoutingProps {
@@ -29,18 +41,39 @@ interface RoutingProps {
 }
 
 export const Routing = (props: RoutingProps) => {
+	const { available: personalDisplayAvailable } = usePersonalDisplay();
 	const location = useLocation();
 	const settings = useAppConfig();
 	const { userData } = useContext(UserDataContext);
 	const { consultingTypes } = useContext(ConsultingTypesContext);
 	const hasAssignedConsultant = useAskerHasAssignedConsultant();
+	const { locale } = useContext(LocaleContext);
+	useAddonRegistryLoader(userData?.userId);
+	const addonRegistry = useAddonRegistry();
 
 	const routerConfig = useMemo(() => {
-		if (hasUserAuthority(AUTHORITIES.CONSULTANT_DEFAULT, userData)) {
-			return RouterConfigConsultant(settings);
-		}
-		return RouterConfigUser(settings, hasAssignedConsultant);
-	}, [userData, settings, hasAssignedConsultant]);
+		const consultant = hasUserAuthority(
+			AUTHORITIES.CONSULTANT_DEFAULT,
+			userData
+		);
+		const base = consultant
+			? RouterConfigConsultant(settings)
+			: RouterConfigUser(settings, hasAssignedConsultant);
+		const addonItems = addonNavigationItems(
+			addonRegistry.addons,
+			consultant ? 'consultant.navigation' : 'asker.navigation',
+			locale
+		);
+		return addonItems.length === 0
+			? base
+			: { ...base, navigation: [...base.navigation, ...addonItems] };
+	}, [
+		userData,
+		settings,
+		hasAssignedConsultant,
+		addonRegistry.addons,
+		locale
+	]);
 
 	const isConsultant = hasUserAuthority(
 		AUTHORITIES.CONSULTANT_DEFAULT,
@@ -82,7 +115,7 @@ export const Routing = (props: RoutingProps) => {
 				element={
 					<>
 						<Walkthrough />
-						<PracticeBanner />
+						<TourLauncherFab />
 						<E2EEProvider>
 							<div
 								className={`app__wrapper ${
@@ -94,6 +127,15 @@ export const Routing = (props: RoutingProps) => {
 								<NavigationBar
 									routerConfig={routerConfig}
 									onLogout={logout}
+									displayEntry={
+										personalDisplayAvailable &&
+										!useEmbeddedNotificationsLayout ? (
+											<PersonalDisplayEntry />
+										) : undefined
+									}
+								/>
+								<SectionFavicon
+									navigation={routerConfig.navigation}
 								/>
 								<section className="contentWrapper">
 									<Header />
@@ -112,15 +154,23 @@ export const Routing = (props: RoutingProps) => {
 								{hasUserAuthority(
 									AUTHORITIES.CONSULTANT_DEFAULT,
 									userData
-								) && <AbsenceHandler />}
+								) && (
+									<>
+										<AbsenceHandler />
+										{userData?.userId && (
+											<SupervisorReturns
+												key={userData.userId}
+												userId={userData.userId}
+											/>
+										)}
+									</>
+								)}
 								{hasUserAuthority(
 									AUTHORITIES.CONSULTANT_DEFAULT,
 									userData
 								) && <ReleaseNote />}
-								{hasUserAuthority(
-									AUTHORITIES.CONSULTANT_DEFAULT,
-									userData
-								) && <TwoFactorNag />}
+								{/* Counsellor deadline or asker recommendation (ADR-047); it gates itself. */}
+								<TwoFactorNag />
 							</div>
 						</E2EEProvider>
 					</>
@@ -159,10 +209,12 @@ export const Routing = (props: RoutingProps) => {
 							key={`booking-${path}`}
 							path={rel(path)}
 							element={
-								<div className="contentWrapper__booking">
-									<route.component
-										type={route.type || null}
-									/>
+								<div className="contentWrapper__calendar">
+									<Suspense fallback={<Loading />}>
+										<route.component
+											type={route.type || null}
+										/>
+									</Suspense>
 								</div>
 							}
 						/>
@@ -184,6 +236,15 @@ export const Routing = (props: RoutingProps) => {
 						/>
 					))
 				)}
+
+				<Route
+					path="addons/:addonName/:appId"
+					element={
+						<div className="contentWrapper__addon">
+							<AddonPage />
+						</div>
+					}
+				/>
 
 				{/* Temporary route for 404 page testing */}
 				<Route path="404" element={<NotFound />} />

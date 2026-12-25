@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { useEffect, useRef } from 'react';
+import { useCallback } from 'react';
 import { Box, Typography, useMediaQuery } from '@mui/material';
 import MicRoundedIcon from '@mui/icons-material/MicRounded';
 import MicOffRoundedIcon from '@mui/icons-material/MicOffRounded';
@@ -8,7 +8,7 @@ import VideocamOffRoundedIcon from '@mui/icons-material/VideocamOffRounded';
 import PersonRoundedIcon from '@mui/icons-material/PersonRounded';
 import { MicLevelMeter } from './MicLevelMeter';
 import { DeviceToggle } from './DeviceToggle';
-import { callEntryCopy as copy } from './callEntryCopy';
+import { useCallEntryCopy } from './callEntryCopy';
 import { AnimalAvatar } from '../../pseudonym/AnimalAvatar';
 import type { Avatar } from '../../../utils/pseudonymGenerator';
 
@@ -16,6 +16,11 @@ export interface VideoCheckProps {
 	name: string;
 	/** The person's animal: the picture whenever the camera is off. */
 	avatar: Avatar;
+	/**
+	 * Draws the person instead of `avatar`'s animal, e.g. a counsellor's
+	 * initials (Frank, 2026-12-01); `avatar` then only gives the colours.
+	 */
+	face?: (size: number) => React.ReactNode;
 	/** The live camera; without one the tile shows a neutral stand-in. */
 	stream?: MediaStream | null;
 	cameraOn: boolean;
@@ -41,6 +46,7 @@ export interface VideoCheckProps {
 export const VideoCheck = ({
 	name,
 	avatar,
+	face,
 	stream,
 	cameraOn,
 	cameraAvailable = true,
@@ -50,11 +56,29 @@ export const VideoCheck = ({
 	onCameraRetry,
 	onToggleMic
 }: VideoCheckProps) => {
+	const copy = useCallEntryCopy();
 	const phone = useMediaQuery('(max-width: 599.95px)');
-	const videoRef = useRef<HTMLVideoElement>(null);
-	useEffect(() => {
-		if (videoRef.current) videoRef.current.srcObject = stream ?? null;
-	}, [stream, cameraOn]);
+	/*
+	 * Dev, Frank 2026-12-05: the preview sometimes stayed dark until the
+	 * camera was switched off and on again. That remounts this element, so
+	 * the stream is attached whenever the element appears or the stream
+	 * changes (a callback ref, not an effect that only watched the props),
+	 * and playback is started explicitly instead of trusting `autoPlay`.
+	 */
+	const attachVideo = useCallback(
+		(video: HTMLVideoElement | null) => {
+			if (!video) return;
+			if (video.srcObject !== (stream ?? null)) {
+				video.srcObject = stream ?? null;
+			}
+			try {
+				void video.play?.()?.catch?.(() => undefined);
+			} catch {
+				/* jsdom and old browsers: autoPlay still applies. */
+			}
+		},
+		[stream]
+	);
 
 	return (
 		<Box data-testid="video-check">
@@ -82,7 +106,7 @@ export const VideoCheck = ({
 				{cameraOn && stream && (
 					<Box
 						component="video"
-						ref={videoRef}
+						ref={attachVideo}
 						autoPlay
 						muted
 						playsInline
@@ -99,6 +123,7 @@ export const VideoCheck = ({
 				{cameraOn && !stream && (
 					<PersonRoundedIcon
 						aria-hidden
+						data-decorative
 						sx={{
 							position: 'absolute',
 							left: '50%',
@@ -127,16 +152,20 @@ export const VideoCheck = ({
 						}}
 					>
 						<Box aria-hidden data-testid="video-avatar">
-							<AnimalAvatar
-								avatar={avatar}
-								size={phone ? 64 : 88}
-								outline={false}
-							/>
+							{face ? (
+								face(phone ? 64 : 88)
+							) : (
+								<AnimalAvatar
+									avatar={avatar}
+									size={phone ? 64 : 88}
+									outline={false}
+								/>
+							)}
 						</Box>
 						<Typography
 							sx={{
 								display: { xs: 'none', sm: 'block' },
-								fontSize: 14,
+								fontSize: '0.875rem',
 								fontWeight: 500,
 								color: avatar.iconColor
 							}}
@@ -151,17 +180,34 @@ export const VideoCheck = ({
 						position: 'absolute',
 						left: 12,
 						top: 12,
+						maxWidth: 'calc(100% - 24px)',
 						display: 'flex',
 						alignItems: 'center',
 						gap: 1,
 						px: 1.25,
 						py: 0.5,
 						borderRadius: '12px',
-						bgcolor: 'rgba(0,0,0,.45)',
+						/* White text over this scrim stays legible even on white video. */
+						bgcolor: 'rgba(0,0,0,.7)',
 						color: '#fff'
 					}}
 				>
-					<AnimalAvatar avatar={avatar} size={22} outline={false} />
+					{/* Larger since the identity block no longer repeats it
+					    (Frank, 2026-12-05). */}
+					{face ? (
+						face(28)
+					) : (
+						<Box
+							data-testid="video-chip-avatar"
+							sx={{ display: 'flex' }}
+						>
+							<AnimalAvatar
+								avatar={avatar}
+								size={28}
+								outline={false}
+							/>
+						</Box>
+					)}
 					{micOn ? (
 						<MicLevelMeter
 							level={micLevel}
@@ -172,11 +218,13 @@ export const VideoCheck = ({
 						<MicOffRoundedIcon sx={{ fontSize: 18 }} />
 					)}
 					<Typography
+						title={name || undefined}
 						sx={{
-							fontSize: 13,
+							fontSize: '0.8125rem',
 							fontWeight: 600,
 							color: '#fff',
-							maxWidth: 160,
+							minWidth: 0,
+							maxWidth: '10rem',
 							overflow: 'hidden',
 							textOverflow: 'ellipsis',
 							whiteSpace: 'nowrap'

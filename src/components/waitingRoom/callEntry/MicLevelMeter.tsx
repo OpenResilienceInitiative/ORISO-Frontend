@@ -4,6 +4,13 @@ import { registrationMd3 } from '../../registration/registrationDesign/registrat
 
 const SEGMENTS = 8;
 
+/**
+ * The level that lights the first segment. The entry room counts the
+ * microphone as heard from here on, so a meter that moves never sits next to
+ * "Noch offen: Mikrofon" (Dev, 2026-12-03).
+ */
+export const FIRST_SEGMENT_LEVEL = 0.5 / SEGMENTS;
+
 export interface MicLevelMeterProps {
 	/** 0–1, from an AnalyserNode in the app, a fixture in stories. */
 	level: number;

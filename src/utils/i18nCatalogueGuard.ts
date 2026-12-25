@@ -162,7 +162,13 @@ export const findUnknownStaticTranslationKeys = (
 		Object.values(sourceFiles).flatMap(extractStaticTranslationKeys)
 	);
 
+	// A key used with a count resolves to its plural forms (`_one`, `_other`).
+	const pluralBases = new Set(
+		canonicalKeys.flatMap((key) => pluralBase(key) ?? [])
+	);
+	const known = (key: string) => canonical.has(key) || pluralBases.has(key);
+
 	return [...usedKeys]
-		.filter((key) => !canonical.has(key))
+		.filter((key) => !known(key))
 		.sort((a, b) => a.localeCompare(b));
 };

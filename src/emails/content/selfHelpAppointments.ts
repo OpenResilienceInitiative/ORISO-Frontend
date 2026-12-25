@@ -16,11 +16,13 @@ interface OccasionCopy {
 interface LocaleCopy {
 	occasions: Record<Occasion, OccasionCopy>;
 	role: Record<Role, string>;
-	date: string;
-	time: string;
 	open: string;
 }
 
+// ORISO-UserService#1874: e-mail is not end-to-end encrypted and is stored by
+// providers outside ORISO, so these mails name no date, time or kind of
+// appointment — not in the subject, the preheader or the body. The person
+// signs in to see them.
 // German formal is the authored source. Other languages follow the catalogue's
 // provenance/review status; these copies do not assert human review.
 const copy: Record<EmailLocale, LocaleCopy> = {
@@ -28,30 +30,26 @@ const copy: Record<EmailLocale, LocaleCopy> = {
 		occasions: {
 			bestaetigt: {
 				subject: 'Ihr Termin wurde bestätigt',
-				preheader:
-					'Der Termin ist für {{appointmentDate}} um {{appointmentTime}} Uhr vorgesehen.',
+				preheader: 'Datum und Uhrzeit sehen Sie nach der Anmeldung.',
 				headline: 'Ihr Termin steht fest',
 				paragraph: 'Ein Termin wurde für Sie eingetragen.'
 			},
 			verschoben: {
 				subject: 'Ihr Termin wurde verschoben',
-				preheader:
-					'Der neue Termin ist {{appointmentDate}} um {{appointmentTime}} Uhr.',
+				preheader: 'Die neue Zeit sehen Sie nach der Anmeldung.',
 				headline: 'Ihr Termin hat sich geändert',
 				paragraph:
-					'Bitte beachten Sie das neue Datum und die neue Uhrzeit.'
+					'Der Termin hat ein neues Datum oder eine neue Uhrzeit.'
 			},
 			abgesagt: {
 				subject: 'Ihr Termin wurde abgesagt',
-				preheader:
-					'Der Termin am {{appointmentDate}} um {{appointmentTime}} Uhr findet nicht statt.',
+				preheader: 'Einzelheiten sehen Sie nach der Anmeldung.',
 				headline: 'Ihr Termin entfällt',
 				paragraph: 'Der geplante Termin findet nicht statt.'
 			},
 			erinnerung: {
 				subject: 'Erinnerung an Ihren Termin',
-				preheader:
-					'Ihr Termin ist {{appointmentDate}} um {{appointmentTime}} Uhr.',
+				preheader: 'Datum und Uhrzeit sehen Sie nach der Anmeldung.',
 				headline: 'Ihr Termin steht bevor',
 				paragraph:
 					'Dies ist eine Erinnerung an Ihren bevorstehenden Termin.'
@@ -63,37 +61,32 @@ const copy: Record<EmailLocale, LocaleCopy> = {
 			beratung:
 				'Sie begleiten diesen Termin als Fachkraft. Weitere Informationen sehen Sie nach der Anmeldung.'
 		},
-		date: 'Datum',
-		time: 'Uhrzeit',
 		open: 'Termin ansehen'
 	},
 	'de-du': {
 		occasions: {
 			bestaetigt: {
 				subject: 'Dein Termin wurde bestätigt',
-				preheader:
-					'Dein Termin ist {{appointmentDate}} um {{appointmentTime}} Uhr.',
+				preheader: 'Datum und Uhrzeit siehst du nach der Anmeldung.',
 				headline: 'Dein Termin steht fest',
 				paragraph: 'Ein Termin wurde für dich eingetragen.'
 			},
 			verschoben: {
 				subject: 'Dein Termin wurde verschoben',
-				preheader:
-					'Dein neuer Termin ist {{appointmentDate}} um {{appointmentTime}} Uhr.',
+				preheader: 'Die neue Zeit siehst du nach der Anmeldung.',
 				headline: 'Dein Termin hat sich geändert',
-				paragraph: 'Bitte beachte das neue Datum und die neue Uhrzeit.'
+				paragraph:
+					'Der Termin hat ein neues Datum oder eine neue Uhrzeit.'
 			},
 			abgesagt: {
 				subject: 'Dein Termin wurde abgesagt',
-				preheader:
-					'Der Termin am {{appointmentDate}} um {{appointmentTime}} Uhr findet nicht statt.',
+				preheader: 'Mehr siehst du nach der Anmeldung.',
 				headline: 'Dein Termin entfällt',
 				paragraph: 'Der geplante Termin findet nicht statt.'
 			},
 			erinnerung: {
 				subject: 'Erinnerung an deinen Termin',
-				preheader:
-					'Dein Termin ist {{appointmentDate}} um {{appointmentTime}} Uhr.',
+				preheader: 'Datum und Uhrzeit siehst du nach der Anmeldung.',
 				headline: 'Dein Termin steht bevor',
 				paragraph:
 					'Dies ist eine Erinnerung an deinen bevorstehenden Termin.'
@@ -105,37 +98,31 @@ const copy: Record<EmailLocale, LocaleCopy> = {
 			beratung:
 				'Du begleitest diesen Termin als Fachkraft. Mehr siehst du nach der Anmeldung.'
 		},
-		date: 'Datum',
-		time: 'Uhrzeit',
 		open: 'Termin ansehen'
 	},
 	'en': {
 		occasions: {
 			bestaetigt: {
 				subject: 'Your appointment is confirmed',
-				preheader:
-					'Your appointment is on {{appointmentDate}} at {{appointmentTime}}.',
+				preheader: 'Sign in to see the date and time.',
 				headline: 'Your appointment is confirmed',
 				paragraph: 'An appointment has been scheduled for you.'
 			},
 			verschoben: {
 				subject: 'Your appointment has changed',
-				preheader:
-					'The new time is {{appointmentDate}} at {{appointmentTime}}.',
+				preheader: 'Sign in to see the new time.',
 				headline: 'Your appointment has changed',
-				paragraph: 'Please note the new date and time.'
+				paragraph: 'The appointment has a new date or time.'
 			},
 			abgesagt: {
 				subject: 'Your appointment was cancelled',
-				preheader:
-					'The appointment on {{appointmentDate}} at {{appointmentTime}} will not take place.',
+				preheader: 'Sign in for details.',
 				headline: 'Your appointment was cancelled',
 				paragraph: 'The planned appointment will not take place.'
 			},
 			erinnerung: {
 				subject: 'Appointment reminder',
-				preheader:
-					'Your appointment is on {{appointmentDate}} at {{appointmentTime}}.',
+				preheader: 'Sign in to see the date and time.',
 				headline: 'Your appointment is coming up',
 				paragraph: 'This is a reminder about your upcoming appointment.'
 			}
@@ -146,38 +133,32 @@ const copy: Record<EmailLocale, LocaleCopy> = {
 			beratung:
 				'You are supporting this appointment as a counselor. Sign in to see more information.'
 		},
-		date: 'Date',
-		time: 'Time',
 		open: 'View appointment'
 	},
 	'fr': {
 		occasions: {
 			bestaetigt: {
 				subject: 'Votre rendez-vous est confirmé',
-				preheader:
-					'Votre rendez-vous est prévu le {{appointmentDate}} à {{appointmentTime}}.',
+				preheader: 'Connectez-vous pour voir la date et l’heure.',
 				headline: 'Votre rendez-vous est confirmé',
 				paragraph: 'Un rendez-vous a été fixé pour vous.'
 			},
 			verschoben: {
 				subject: 'Votre rendez-vous a été déplacé',
-				preheader:
-					'Le nouvel horaire est le {{appointmentDate}} à {{appointmentTime}}.',
+				preheader: 'Connectez-vous pour voir le nouvel horaire.',
 				headline: 'Votre rendez-vous a changé',
 				paragraph:
-					'Veuillez noter la nouvelle date et la nouvelle heure.'
+					'Le rendez-vous a une nouvelle date ou un nouvel horaire.'
 			},
 			abgesagt: {
 				subject: 'Votre rendez-vous a été annulé',
-				preheader:
-					'Le rendez-vous du {{appointmentDate}} à {{appointmentTime}} n’aura pas lieu.',
+				preheader: 'Connectez-vous pour plus de détails.',
 				headline: 'Votre rendez-vous est annulé',
 				paragraph: 'Le rendez-vous prévu n’aura pas lieu.'
 			},
 			erinnerung: {
 				subject: 'Rappel de votre rendez-vous',
-				preheader:
-					'Votre rendez-vous est le {{appointmentDate}} à {{appointmentTime}}.',
+				preheader: 'Connectez-vous pour voir la date et l’heure.',
 				headline: 'Votre rendez-vous approche',
 				paragraph: 'Voici un rappel de votre prochain rendez-vous.'
 			}
@@ -188,38 +169,31 @@ const copy: Record<EmailLocale, LocaleCopy> = {
 			beratung:
 				'Vous accompagnez ce rendez-vous en tant que professionnel. Connectez-vous pour en savoir plus.'
 		},
-		date: 'Date',
-		time: 'Heure',
 		open: 'Voir le rendez-vous'
 	},
 	'ru': {
 		occasions: {
 			bestaetigt: {
 				subject: 'Ваша встреча подтверждена',
-				preheader:
-					'Встреча состоится {{appointmentDate}} в {{appointmentTime}}.',
+				preheader: 'Войдите, чтобы увидеть дату и время.',
 				headline: 'Встреча подтверждена',
 				paragraph: 'Для Вас назначена встреча.'
 			},
 			verschoben: {
 				subject: 'Время вашей встречи изменилось',
-				preheader:
-					'Новое время: {{appointmentDate}} в {{appointmentTime}}.',
+				preheader: 'Войдите, чтобы увидеть новое время.',
 				headline: 'Встреча перенесена',
-				paragraph:
-					'Пожалуйста, обратите внимание на новую дату и время.'
+				paragraph: 'У встречи новая дата или новое время.'
 			},
 			abgesagt: {
 				subject: 'Ваша встреча отменена',
-				preheader:
-					'Встреча {{appointmentDate}} в {{appointmentTime}} не состоится.',
+				preheader: 'Подробности доступны после входа.',
 				headline: 'Встреча отменена',
 				paragraph: 'Запланированная встреча не состоится.'
 			},
 			erinnerung: {
 				subject: 'Напоминание о встрече',
-				preheader:
-					'Встреча состоится {{appointmentDate}} в {{appointmentTime}}.',
+				preheader: 'Войдите, чтобы увидеть дату и время.',
 				headline: 'Встреча скоро состоится',
 				paragraph: 'Это напоминание о предстоящей встрече.'
 			}
@@ -230,37 +204,31 @@ const copy: Record<EmailLocale, LocaleCopy> = {
 			beratung:
 				'Вы сопровождаете эту встречу как специалист. Войдите в систему, чтобы узнать больше.'
 		},
-		date: 'Дата',
-		time: 'Время',
 		open: 'Посмотреть встречу'
 	},
 	'ti': {
 		occasions: {
 			bestaetigt: {
 				subject: 'ቆጸራኹም ተረጋጊጹ',
-				preheader:
-					'ቆጸራኹም {{appointmentDate}} ሰዓት {{appointmentTime}} እዩ።',
+				preheader: 'ዕለትን ሰዓትን ድሕሪ ምእታው ክትርእዩ ኢኹም።',
 				headline: 'ቆጸራኹም ተረጋጊጹ',
 				paragraph: 'ንዓኹም ቆጸራ ተመዲቡ ኣሎ።'
 			},
 			verschoben: {
 				subject: 'ቆጸራኹም ተቐይሩ',
-				preheader:
-					'ሓድሽ ግዜ፦ {{appointmentDate}} ሰዓት {{appointmentTime}}።',
+				preheader: 'ሓድሽ ግዜ ድሕሪ ምእታው ክትርእዩ ኢኹም።',
 				headline: 'ቆጸራኹም ተቐይሩ',
-				paragraph: 'በጃኹም ነቲ ሓድሽ ዕለትን ሰዓትን ኣስተብህሉ።'
+				paragraph: 'እቲ ቆጸራ ሓድሽ ዕለት ወይ ሰዓት ኣለዎ።'
 			},
 			abgesagt: {
 				subject: 'ቆጸራኹም ተሰሪዙ',
-				preheader:
-					'ናይ {{appointmentDate}} ሰዓት {{appointmentTime}} ቆጸራ ኣይካየድን እዩ።',
+				preheader: 'ዝርዝር ድሕሪ ምእታው ክትርእዩ ኢኹም።',
 				headline: 'ቆጸራኹም ተሰሪዙ',
 				paragraph: 'እቲ ተመዲቡ ዝነበረ ቆጸራ ኣይካየድን እዩ።'
 			},
 			erinnerung: {
 				subject: 'መዘኻኸሪ ቆጸራ',
-				preheader:
-					'ቆጸራኹም {{appointmentDate}} ሰዓት {{appointmentTime}} እዩ።',
+				preheader: 'ዕለትን ሰዓትን ድሕሪ ምእታው ክትርእዩ ኢኹም።',
 				headline: 'ቆጸራኹም ቀሪቡ ኣሎ',
 				paragraph: 'እዚ ናይ ዝመጽእ ቆጸራኹም መዘኻኸሪ እዩ።'
 			}
@@ -269,37 +237,31 @@ const copy: Record<EmailLocale, LocaleCopy> = {
 			teilnahme: 'ኣብዚ ቆጸራ ትሳተፉ ኢኹም። ተወሳኺ ሓበሬታ ንምርኣይ እተዉ።',
 			beratung: 'ነዚ ቆጸራ ከም ኣማኻሪ ትድግፉ ኢኹም። ተወሳኺ ሓበሬታ ንምርኣይ እተዉ።'
 		},
-		date: 'ዕለት',
-		time: 'ሰዓት',
 		open: 'ቆጸራ ርኣዩ'
 	},
 	'tr': {
 		occasions: {
 			bestaetigt: {
 				subject: 'Randevunuz onaylandı',
-				preheader:
-					'Randevunuz {{appointmentDate}} saat {{appointmentTime}} için planlandı.',
+				preheader: 'Tarih ve saati görmek için giriş yapın.',
 				headline: 'Randevunuz onaylandı',
 				paragraph: 'Sizin için bir randevu planlandı.'
 			},
 			verschoben: {
 				subject: 'Randevunuz değiştirildi',
-				preheader:
-					'Yeni zaman: {{appointmentDate}} saat {{appointmentTime}}.',
+				preheader: 'Yeni zamanı görmek için giriş yapın.',
 				headline: 'Randevunuz değişti',
-				paragraph: 'Lütfen yeni tarih ve saati not edin.'
+				paragraph: 'Randevunun tarihi veya saati değişti.'
 			},
 			abgesagt: {
 				subject: 'Randevunuz iptal edildi',
-				preheader:
-					'{{appointmentDate}} saat {{appointmentTime}} randevusu yapılmayacak.',
+				preheader: 'Ayrıntılar için giriş yapın.',
 				headline: 'Randevunuz iptal edildi',
 				paragraph: 'Planlanan randevu yapılmayacak.'
 			},
 			erinnerung: {
 				subject: 'Randevu hatırlatması',
-				preheader:
-					'Randevunuz {{appointmentDate}} saat {{appointmentTime}}.',
+				preheader: 'Tarih ve saati görmek için giriş yapın.',
 				headline: 'Randevunuz yaklaşıyor',
 				paragraph: 'Bu, yaklaşan randevunuz için bir hatırlatmadır.'
 			}
@@ -310,8 +272,6 @@ const copy: Record<EmailLocale, LocaleCopy> = {
 			beratung:
 				'Bu randevuya danışman olarak destek veriyorsunuz. Daha fazla bilgi için giriş yapın.'
 		},
-		date: 'Tarih',
-		time: 'Saat',
 		open: 'Randevuyu görüntüle'
 	}
 };
@@ -338,10 +298,6 @@ export const selfHelpAppointmentContent = (
 				preheader: event.preheader,
 				headline: event.headline,
 				paragraphs: [event.paragraph, wording.role[role]],
-				panel: [
-					{ label: wording.date, value: '{{appointmentDate}}' },
-					{ label: wording.time, value: '{{appointmentTime}}' }
-				],
 				cta: { label: wording.open, href: '{{appointmentUrl}}' },
 				assurance:
 					role === 'teilnahme'

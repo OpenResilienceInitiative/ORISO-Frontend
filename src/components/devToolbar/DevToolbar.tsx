@@ -205,14 +205,16 @@ const LOCAL_STORAGE_SWITCHES: (TLocalStorageSwitches | null)[] = [
 		key: STORAGE_KEY_LOCALE,
 		persistent: false,
 		type: BUTTON,
-		choices: ['cimode', localStorage.getItem(STORAGE_KEY_LOCALE) ?? 'de'],
-		value: localStorage.getItem(STORAGE_KEY_LOCALE) ?? 'de',
+		// The provider no longer stores the active language (#2654); the
+		// document language is the effective one.
+		choices: ['cimode', document.documentElement.lang || 'de'],
+		value: document.documentElement.lang || 'de',
 		description: 'Enable cimode for translation to see translation keys.',
 		postScript: (value) => {
 			i18n.changeLanguage(
 				value === 'cimode'
 					? 'cimode'
-					: (localStorage.getItem(STORAGE_KEY_LOCALE) ?? 'de')
+					: document.documentElement.lang || 'de'
 			);
 		}
 	},

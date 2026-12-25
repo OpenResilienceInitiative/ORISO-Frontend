@@ -1,4 +1,4 @@
-// @vitest-environment jsdom
+// @vitest-environment oriso-jsdom
 import {
 	afterEach,
 	beforeEach,
@@ -8,7 +8,9 @@ import {
 	vi
 } from 'vite-plus/test';
 import {
+	KEY_BACKUP_ACTIVATION_TIMEOUT_MS,
 	initializeChatRecovery,
+	sealRecoveryUnderFirstPassword,
 	startAuthenticatedChatRecovery
 } from './authenticatedChatRecovery';
 import {
@@ -22,6 +24,11 @@ const enroll = vi.hoisted(() => vi.fn());
 const recover = vi.hoisted(() => vi.fn());
 const evidence = vi.hoisted(() => vi.fn());
 const runtimeStatus = vi.hoisted(() => vi.fn());
+const activate = vi.hoisted(() => vi.fn());
+vi.mock('./matrixKeyBackupActivation', async (importOriginal) => ({
+	...(await importOriginal<typeof import('./matrixKeyBackupActivation')>()),
+	ensureKeyBackupActive: activate
+}));
 vi.mock('./recoveryReminderState', async (importOriginal) => ({
 	...(await importOriginal<typeof import('./recoveryReminderState')>()),
 	setRecoveryRuntimeStatus: runtimeStatus
@@ -64,6 +71,80 @@ beforeEach(() => {
 	setup.mockResolvedValue('synthetic-key');
 	recover.mockResolvedValue({ kind: 'not-enrolled' });
 	evidence.mockResolvedValue(false);
+	activate.mockResolvedValue('active');
+});
+describe('key backup activation on sign-in (#2710)', () => {
+	it('activates an existing backup this device can read but does not use yet', async () => {
+		status.mockResolvedValue(healthy);
+		const c = client();
+		await initializeChatRecovery(c, { mode: 'RECOVERY_KEY' }, null);
+		expect(activate).toHaveBeenCalledWith(c);
+		expect(setup).not.toHaveBeenCalled();
+	});
+	it('keeps the reported status when the activation rejects', async () => {
+		status.mockResolvedValue(healthy);
+		activate.mockRejectedValue(new Error('synthetic'));
+		await initializeChatRecovery(client(), { mode: 'RECOVERY_KEY' }, null);
+		expect(activate).toHaveBeenCalledOnce();
+		expect(runtimeStatus).toHaveBeenLastCalledWith(
+			'@synthetic:test',
+			'ready'
+		);
+	});
+	it('does not let a stalled activation hold the status at pending', async () => {
+		vi.useFakeTimers();
+		try {
+			status.mockResolvedValue(healthy);
+			activate.mockReturnValue(new Promise(() => undefined));
+			const run = initializeChatRecovery(
+				client(),
+				{ mode: 'RECOVERY_KEY' },
+				null
+			);
+			await vi.advanceTimersByTimeAsync(KEY_BACKUP_ACTIVATION_TIMEOUT_MS);
+			await expect(run).resolves.toBe('ready');
+			expect(runtimeStatus).not.toHaveBeenCalledWith(
+				'@synthetic:test',
+				'retryable-failure'
+			);
+		} finally {
+			vi.useRealTimers();
+		}
+	});
+	it('leaves a backup this device cannot read to the recovery prompt', async () => {
+		status.mockResolvedValue({ ...healthy, keyStorageOutOfSync: true });
+		await initializeChatRecovery(client(), { mode: 'RECOVERY_KEY' }, null);
+		expect(activate).not.toHaveBeenCalled();
+		expect(runtimeStatus).toHaveBeenLastCalledWith(
+			'@synthetic:test',
+			'needs-recovery-key'
+		);
+	});
+	it('does not activate when the server has no backup', async () => {
+		status.mockResolvedValue({ ...healthy, serverBackupExists: false });
+		await initializeChatRecovery(client(), { mode: 'RECOVERY_KEY' }, null);
+		expect(activate).not.toHaveBeenCalled();
+	});
+	it('reports nothing more when cancelled during the activation', async () => {
+		status.mockResolvedValue(healthy);
+		let cancelled = false;
+		activate.mockImplementation(async () => {
+			cancelled = true;
+			return 'enabled';
+		});
+		await expect(
+			initializeChatRecovery(
+				client(),
+				{ mode: 'RECOVERY_KEY' },
+				null,
+				() => cancelled
+			)
+		).resolves.toBeUndefined();
+		expect(runtimeStatus).toHaveBeenLastCalledWith(
+			'@synthetic:test',
+			'pending'
+		);
+	});
 });
 describe('authenticated setup coordination', () => {
 	it('creates ordinary recovery once and enrolls the exact same key for the immutable password mode', async () => {
@@ -156,6 +237,34 @@ describe('authenticated setup coordination', () => {
 		);
 		expect(setup).not.toHaveBeenCalled();
 		expect(recover).not.toHaveBeenCalled();
+	});
+	it('announces the commit right before setup and before enrolment, and never once cancelled', async () => {
+		const order: string[] = [];
+		setup.mockImplementation(async () => {
+			order.push('setup');
+			return 'synthetic-key';
+		});
+		enroll.mockImplementation(async () => {
+			order.push('enroll');
+		});
+		await initializeChatRecovery(
+			client(),
+			{ mode: 'LOGIN_PASSWORD', revision: 2 },
+			'synthetic-password',
+			() => false,
+			() => order.push('commit')
+		);
+		expect(order).toEqual(['commit', 'setup', 'commit', 'enroll']);
+
+		const onCommit = vi.fn();
+		await initializeChatRecovery(
+			client(),
+			{ mode: 'LOGIN_PASSWORD', revision: 2 },
+			'synthetic-password',
+			() => true,
+			onCommit
+		);
+		expect(onCommit).not.toHaveBeenCalled();
 	});
 });
 
@@ -536,6 +645,221 @@ describe('no password in hand on a device without the backup key (#1741)', () =>
 			expect(
 				await consumeLoginRecoveryPassword('@synthetic:test')
 			).toBeNull();
+		}
+	});
+});
+
+/**
+ * The account-setup gate's password step (#1917): the counsellor has just set
+ * their OWN password for the first time. Recovery is set up and sealed under
+ * it right there, so a second factor still owed afterwards changes nothing for
+ * encryption. Nothing may ever be sealed under the administrator's password,
+ * and nothing here may hold the password change or the logout up.
+ */
+describe('sealing recovery under the first own password', () => {
+	const policy = { mode: 'LOGIN_PASSWORD', revision: 2 } as const;
+
+	it('sets recovery up and seals the key under the new password', async () => {
+		const c = client();
+		const hold = vi.fn((operation: () => Promise<unknown>) => operation());
+
+		const outcome = await sealRecoveryUnderFirstPassword(
+			c,
+			policy,
+			'new-synthetic',
+			hold as any
+		);
+
+		expect(outcome).toBe('ready');
+		expect(hold).toHaveBeenCalledOnce();
+		expect(setup).toHaveBeenCalledOnce();
+		expect(enroll).toHaveBeenCalledOnce();
+		expect(enroll).toHaveBeenCalledWith(
+			c,
+			'new-synthetic',
+			'synthetic-key',
+			2
+		);
+		expect(runtimeStatus).toHaveBeenLastCalledWith(
+			'@synthetic:test',
+			'ready'
+		);
+	});
+
+	it('seals nothing outside the login-password mode', async () => {
+		const outcome = await sealRecoveryUnderFirstPassword(
+			client(),
+			{ mode: 'RECOVERY_KEY' },
+			'new-synthetic'
+		);
+
+		expect(outcome).toBeUndefined();
+		expect(recover).not.toHaveBeenCalled();
+		expect(setup).not.toHaveBeenCalled();
+		expect(enroll).not.toHaveBeenCalled();
+		expect(runtimeStatus).not.toHaveBeenCalled();
+	});
+
+	it('resolves with a retryable status when sealing fails', async () => {
+		enroll.mockRejectedValue(new Error('homeserver unreachable'));
+
+		await expect(
+			sealRecoveryUnderFirstPassword(client(), policy, 'new-synthetic')
+		).resolves.toBe('retryable-failure');
+		expect(runtimeStatus).toHaveBeenLastCalledWith(
+			'@synthetic:test',
+			'retryable-failure'
+		);
+	});
+
+	it('resolves with a retryable status when even the token hold fails', async () => {
+		await expect(
+			sealRecoveryUnderFirstPassword(
+				client(),
+				policy,
+				'new-synthetic',
+				async () => {
+					throw new Error('refresh failed');
+				}
+			)
+		).resolves.toBe('retryable-failure');
+		expect(runtimeStatus).toHaveBeenLastCalledWith(
+			'@synthetic:test',
+			'retryable-failure'
+		);
+	});
+
+	it('stops a run that has not committed yet at its deadline: no root, no parked key', async () => {
+		vi.useFakeTimers();
+		try {
+			let releaseEvidence!: (value: boolean) => void;
+			evidence.mockReturnValue(
+				new Promise<boolean>((resolve) => {
+					releaseEvidence = resolve;
+				})
+			);
+
+			const outcome = sealRecoveryUnderFirstPassword(
+				client(),
+				policy,
+				'new-synthetic',
+				undefined,
+				1000
+			);
+			await vi.advanceTimersByTimeAsync(1000);
+
+			await expect(outcome).resolves.toBe('retryable-failure');
+			expect(runtimeStatus).toHaveBeenLastCalledWith(
+				'@synthetic:test',
+				'retryable-failure'
+			);
+			const reportsAtDeadline = runtimeStatus.mock.calls.length;
+
+			// The gate logs out now; the late run must not commit anything after it.
+			releaseEvidence(false);
+			await vi.runAllTimersAsync();
+
+			expect(setup).not.toHaveBeenCalled();
+			expect(enroll).not.toHaveBeenCalled();
+			expect(getPendingRecoveryKey('@synthetic:test')).toBeNull();
+			expect(runtimeStatus).toHaveBeenCalledTimes(reportsAtDeadline);
+		} finally {
+			vi.useRealTimers();
+		}
+	});
+
+	it('keeps waiting past its deadline once setup has committed, until the key is sealed under the new password', async () => {
+		vi.useFakeTimers();
+		try {
+			let finishSetup!: (key: string) => void;
+			setup.mockReturnValue(
+				new Promise<string>((resolve) => {
+					finishSetup = resolve;
+				})
+			);
+			let finishEnroll!: () => void;
+			enroll.mockReturnValue(
+				new Promise<void>((resolve) => {
+					finishEnroll = resolve;
+				})
+			);
+			const c = client();
+			let settled = false;
+
+			const outcome = sealRecoveryUnderFirstPassword(
+				c,
+				policy,
+				'new-synthetic',
+				undefined,
+				1000
+			).finally(() => {
+				settled = true;
+			});
+			await vi.advanceTimersByTimeAsync(1000);
+			expect(setup).toHaveBeenCalledOnce();
+			expect(settled).toBe(false);
+
+			finishSetup('synthetic-key');
+			await vi.advanceTimersByTimeAsync(0);
+			expect(enroll).toHaveBeenCalledWith(
+				c,
+				'new-synthetic',
+				'synthetic-key',
+				2
+			);
+			expect(settled).toBe(false);
+
+			finishEnroll();
+			await expect(outcome).resolves.toBe('ready');
+			expect(runtimeStatus).toHaveBeenLastCalledWith(
+				'@synthetic:test',
+				'ready'
+			);
+		} finally {
+			vi.useRealTimers();
+		}
+	});
+	it('also waits past its deadline for an envelope write already under way for a parked key', async () => {
+		const { savePendingRecoveryKey } = await import(
+			'./pendingRecoveryKeyStore'
+		);
+		vi.useFakeTimers();
+		try {
+			const c = client();
+			c.secretStorage.getKey.mockResolvedValue(['root', {}]);
+			status.mockResolvedValue(healthy);
+			savePendingRecoveryKey('@synthetic:test', 'waiting-key');
+			let finishEnroll!: () => void;
+			enroll.mockReturnValue(
+				new Promise<void>((resolve) => {
+					finishEnroll = resolve;
+				})
+			);
+			let settled = false;
+
+			const outcome = sealRecoveryUnderFirstPassword(
+				c,
+				policy,
+				'new-synthetic',
+				undefined,
+				1000
+			).finally(() => {
+				settled = true;
+			});
+			await vi.advanceTimersByTimeAsync(1000);
+			expect(setup).not.toHaveBeenCalled();
+			expect(enroll).toHaveBeenCalledWith(
+				c,
+				'new-synthetic',
+				'waiting-key',
+				2
+			);
+			expect(settled).toBe(false);
+
+			finishEnroll();
+			await expect(outcome).resolves.toBe('ready');
+		} finally {
+			vi.useRealTimers();
 		}
 	});
 });

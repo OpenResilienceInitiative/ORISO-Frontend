@@ -43,7 +43,7 @@ const bodySx = {
 const textButtonSx = {
 	textTransform: 'none',
 	borderRadius: '20px',
-	color: 'var(--m3-primary)'
+	color: 'var(--oriso-primary-text, var(--m3-primary))'
 } as const;
 
 const headlineKey: Record<JoinRequestViewState | 'none', string> = {

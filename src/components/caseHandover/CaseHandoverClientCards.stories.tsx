@@ -4,7 +4,7 @@ import { UserDataContext } from '../../globalState/context/UserDataContext';
 import { mockUserData } from '../message/MessageItemComponent.mocks';
 import * as React from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { expect, userEvent, waitFor, within } from 'storybook/test';
+import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
 import { useTranslation } from 'react-i18next';
 import {
 	CaseHandoverAcceptedCard,
@@ -256,15 +256,15 @@ export const PendingClientConsent: Story = {
 		});
 
 		// Figma 9596:35524: the 60px avatar/header layer sits above the chat
-		// container. The bubble starts 40px into the rail and 48px below the
-		// avatar origin, so its square top-left corner is visibly tucked under
+		// container. The bubble starts 40px into the rail and 44px below the
+		// avatar origin (shared avatar frame, #2462), so its square top-left corner is visibly tucked under
 		// the avatar instead of beginning beneath the complete sender block.
 		const railBounds = messageItem!.getBoundingClientRect();
 		const avatarBounds = avatar!.getBoundingClientRect();
 		const bubbleBounds = bubble!.getBoundingClientRect();
 		const senderBounds = sender.getBoundingClientRect();
 		expect(Math.round(bubbleBounds.left - railBounds.left)).toBe(40);
-		expect(Math.round(bubbleBounds.top - avatarBounds.top)).toBe(48);
+		expect(Math.round(bubbleBounds.top - avatarBounds.top)).toBe(44);
 		expect(
 			// 40px content origin + 28px header inset = 68px (60px avatar + 8px clearance).
 			Math.abs(senderBounds.left - railBounds.left - 68)
@@ -432,6 +432,21 @@ export const ActiveClientOptOut: Story = {
 		expect(getComputedStyle(target).display).toBe('flex');
 		expect(getComputedStyle(handle).display).toBe('flex');
 		expect(getComputedStyle(handle).width).toBe('24px');
+
+		// Product owner, 2 Dec 2026: a platform notice (round info icon, not
+		// the Carimat bubble) with one switch; the standing rule moved into
+		// the objection popup.
+		expect(
+			canvasElement.querySelector('[data-cy="chat-system-message"]')
+		).toBeTruthy();
+		expect(canvasElement.querySelector('.carimatMessageFrame')).toBeNull();
+		expect(canvas.getAllByRole('switch')).toHaveLength(1);
+		expect(
+			canvas.queryByRole('switch', {
+				name: 'Always ask before additional access'
+			})
+		).toBeNull();
+		expect(canvas.getByRole('button', { name: 'Learn more' })).toBeTruthy();
 	}
 };
 
@@ -462,13 +477,190 @@ export const ActiveClientOptOutToggle: Story = {
 		// Opt-out starts granted.
 		expect(control).toBeChecked();
 
-		// Withdrawing consent turns the switch off and keeps it off.
+		// Withdrawing consent asks first, then turns the switch off and keeps
+		// it off.
 		await userEvent.click(label);
+		const page = within(canvasElement.ownerDocument.body);
+		await userEvent.click(
+			await page.findByRole('button', { name: 'Yes, object' })
+		);
 		await waitFor(() => expect(control).not.toBeChecked());
+		await waitFor(() => expect(page.queryByRole('dialog')).toBeNull());
 
-		// Granting it again turns the switch back on.
+		// Granting it again turns the switch back on, without asking.
 		await userEvent.click(label);
 		await waitFor(() => expect(control).toBeChecked());
+		expect(page.queryByRole('dialog')).toBeNull();
+	}
+};
+
+/**
+ * Product owner, 2 Dec 2026: switching the opt-out off means deciding every
+ * handover oneself, which can delay the counselling when the counsellor is
+ * absent. The house `M3Dialog` asks first; "Cancel" keeps the switch on and
+ * decides nothing.
+ */
+export const ActiveClientOptOutConfirmOff: Story = {
+	name: 'Active access — client opt-out — switching off asks first',
+	globals: { locale: 'en' },
+	args: { onApprove: fn(), onDecline: fn() },
+	render: (args) => (
+		<Stream>
+			<CaseHandoverConsentCard
+				mode="OPT_OUT"
+				onApprove={args.onApprove}
+				onDecline={args.onDecline}
+			/>
+		</Stream>
+	),
+	play: async ({ args, canvasElement }) => {
+		const canvas = within(canvasElement);
+		const control = canvas.getByRole('switch', {
+			name: 'Allow access for this request'
+		});
+		await userEvent.click(control.closest('label') as HTMLElement);
+
+		const page = within(canvasElement.ownerDocument.body);
+		const dialog = await page.findByRole('dialog', {
+			name: /Object to this handover\?/
+		});
+		await waitFor(() =>
+			expect(
+				within(dialog).getByText(
+					'The switch applies to this request. You can object; this does not undo a takeover that has already been completed.'
+				)
+			).toBeVisible()
+		);
+		// Focus moves into the dialog; the switch has not moved.
+		await waitFor(() =>
+			expect(
+				dialog
+					.closest('.MuiDialog-root')
+					?.contains(canvasElement.ownerDocument.activeElement)
+			).toBe(true)
+		);
+		expect(control).toBeChecked();
+		expect(args.onDecline).not.toHaveBeenCalled();
+		// The case-handover icon on top (house rule for handover popups) and
+		// the standing rule as an unticked option.
+		expect(
+			dialog
+				.closest('.MuiDialog-root')
+				?.querySelector('.m3Dialog__heroIcon svg')
+		).toBeTruthy();
+		expect(
+			await within(dialog).findByRole('checkbox', {
+				name: 'Ask before every access from now on'
+			})
+		).not.toBeChecked();
+
+		await userEvent.click(
+			within(dialog).getByRole('button', { name: 'Cancel' })
+		);
+		await waitFor(() => expect(page.queryByRole('dialog')).toBeNull());
+		expect(control).toBeChecked();
+		expect(args.onDecline).not.toHaveBeenCalled();
+		// Focus returns to the switch.
+		await waitFor(() => expect(control).toHaveFocus());
+	}
+};
+
+/** The confirmation left open in German, for review. */
+export const ActiveClientOptOutConfirmOffGerman: Story = {
+	name: 'Aktiver Zugriff — Opt-out — Ausschalten fragt nach (Deutsch)',
+	globals: { locale: 'de' },
+	args: { onApprove: fn(), onDecline: fn() },
+	render: (args) => (
+		<Stream>
+			<CaseHandoverConsentCard
+				mode="OPT_OUT"
+				onApprove={args.onApprove}
+				onDecline={args.onDecline}
+			/>
+		</Stream>
+	),
+	play: async ({ args, canvasElement }) => {
+		const canvas = within(canvasElement);
+		const control = canvas.getByRole('switch', {
+			name: 'Zugriff für diese Anfrage erlauben'
+		});
+		await userEvent.click(control.closest('label') as HTMLElement);
+		const dialog = await within(
+			canvasElement.ownerDocument.body
+		).findByRole('dialog', {
+			name: /Dieser Übergabe widersprechen\?/
+		});
+		await waitFor(() =>
+			expect(
+				within(dialog).getByRole('button', {
+					name: 'Ja, widersprechen'
+				})
+			).toBeVisible()
+		);
+		expect(
+			within(dialog).getByRole('button', { name: 'Abbrechen' })
+		).toBeVisible();
+		expect(
+			await within(dialog).findByRole('checkbox', {
+				name: 'Künftig vor jedem Zugriff fragen'
+			})
+		).not.toBeChecked();
+		expect(control).toBeChecked();
+		expect(args.onDecline).not.toHaveBeenCalled();
+	}
+};
+
+/**
+ * Product owner, 2 Dec 2026: the standing rule is offered inside the
+ * objection popup and saved only when ticked and the objection confirmed.
+ * "Learn more" then reads the saved rule back.
+ */
+export const ActiveClientOptOutObjectAndAlwaysAsk: Story = {
+	name: 'Active access — client opt-out — object and always ask from now on',
+	globals: { locale: 'en' },
+	args: { onApprove: fn(), onDecline: fn() },
+	render: (args) => (
+		<Stream>
+			<CaseHandoverConsentCard
+				mode="OPT_OUT"
+				onApprove={args.onApprove}
+				onDecline={args.onDecline}
+			/>
+		</Stream>
+	),
+	play: async ({ args, canvasElement }) => {
+		const canvas = within(canvasElement);
+		const page = within(canvasElement.ownerDocument.body);
+		const control = canvas.getByRole('switch', {
+			name: 'Allow access for this request'
+		});
+		await userEvent.click(control.closest('label') as HTMLElement);
+		const dialog = await page.findByRole('dialog', {
+			name: /Object to this handover\?/
+		});
+		await userEvent.click(
+			await within(dialog).findByRole('checkbox', {
+				name: 'Ask before every access from now on'
+			})
+		);
+		await userEvent.click(
+			within(dialog).getByRole('button', { name: 'Yes, object' })
+		);
+		await waitFor(() => expect(page.queryByRole('dialog')).toBeNull());
+		expect(args.onDecline).toHaveBeenCalledOnce();
+		await waitFor(() => expect(control).not.toBeChecked());
+
+		await userEvent.click(
+			canvas.getByRole('button', { name: 'Learn more' })
+		);
+		const info = await page.findByRole('dialog');
+		await waitFor(() =>
+			expect(
+				within(info).getByRole('switch', {
+					name: 'Always ask before additional access'
+				})
+			).toBeChecked()
+		);
 	}
 };
 
@@ -534,6 +726,119 @@ export const PendingClientConsentFailed: Story = {
 			/>
 		</Stream>
 	)
+};
+
+/**
+ * The asker approves in the chat: the same message turns from the decision
+ * prompt into the confirmed outcome — no approve/decline controls and no stale
+ * "could not be sent" error are left behind (ORISO-Frontend#1705).
+ */
+const ApprovalFlow = () => {
+	const [status, setStatus] = React.useState<string | undefined>();
+	return (
+		<Stream compact>
+			<CaseHandoverConsentCard
+				status={status}
+				onApprove={() => setStatus('GRANTED')}
+				onDecline={() => setStatus('CLIENT_CONSENT_DECLINED')}
+				timestamp="12:54"
+			/>
+		</Stream>
+	);
+};
+
+export const PendingToApprovedMobile: Story = {
+	tags: ['device-regression'],
+	name: 'Pending client consent → approved — phone 390',
+	globals: { ...phone390Globals, locale: 'en' },
+	render: () => <ApprovalFlow />,
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		await userEvent.click(
+			canvas.getByRole('button', { name: 'Approve access' })
+		);
+		await waitFor(() =>
+			expect(canvas.getByRole('status')).toHaveTextContent(
+				'Access has been confirmed.'
+			)
+		);
+		expect(canvas.queryByRole('button', { name: 'Approve access' })).toBe(
+			null
+		);
+		expect(canvas.queryByRole('button', { name: 'Decline access' })).toBe(
+			null
+		);
+		expect(canvas.queryByRole('alert')).toBe(null);
+	}
+};
+
+export const PendingToApprovedGermanMobile: Story = {
+	tags: ['device-regression'],
+	name: 'Ausstehende Zustimmung → freigegeben — Telefon 390 (Deutsch)',
+	globals: { ...phone390Globals, locale: 'de' },
+	render: () => <ApprovalFlow />,
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		await userEvent.click(
+			canvas.getByRole('button', { name: 'Zugriff freigeben' })
+		);
+		await waitFor(() =>
+			expect(canvas.getByRole('status')).toHaveTextContent(
+				'Der Zugriff wurde bestätigt.'
+			)
+		);
+		expect(
+			canvas.queryByRole('button', { name: 'Zugriff freigeben' })
+		).toBe(null);
+		expect(
+			canvas.queryByRole('button', { name: 'Zugriff verweigern' })
+		).toBe(null);
+	}
+};
+
+/**
+ * The takeover changed the case owner before the asker answered, so the
+ * decision is refused with 409. The message settles on the closed outcome
+ * instead of keeping the approve/decline controls next to a failure
+ * (ORISO-Frontend#1705).
+ */
+const OwnerChangedFlow = () => {
+	const [status, setStatus] = React.useState<string | undefined>();
+	return (
+		<Stream compact>
+			<CaseHandoverConsentCard
+				status={status}
+				onApprove={() => setStatus('OWNER_CHANGED')}
+				onDecline={() => setStatus('OWNER_CHANGED')}
+				timestamp="12:54"
+			/>
+		</Stream>
+	);
+};
+
+export const SettledAfterOwnerChange: Story = {
+	tags: ['device-regression'],
+	name: 'Settled after the case owner changed — phone 390',
+	globals: { ...phone390Globals, locale: 'en' },
+	render: () => <OwnerChangedFlow />,
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		await userEvent.click(
+			canvas.getByRole('button', { name: 'Approve access' })
+		);
+		await waitFor(() =>
+			expect(canvas.getByRole('status')).toHaveTextContent(
+				'This request is complete. No further decision is pending.'
+			)
+		);
+		expect(canvas.queryByRole('button', { name: 'Approve access' })).toBe(
+			null
+		);
+		expect(canvas.queryByRole('button', { name: 'Decline access' })).toBe(
+			null
+		);
+		expect(canvas.queryByRole('alert')).toBe(null);
+	}
 };
 
 export const PendingClientConsentSubmitting: Story = {
@@ -778,4 +1083,35 @@ export const ConsentDenied: Story = {
 export const ConsentExpired: Story = {
 	...resolvedConsent('EXPIRED'),
 	name: 'Consent — expired request'
+};
+
+/**
+ * The counsellor took back their own access request while consent was
+ * pending (UserService: WITHDRAWN, ACCESS_REQUEST_WITHDRAWN). The advice
+ * seeker reads that nothing changes, not the generic "request complete".
+ */
+export const ConsentRequestWithdrawn: Story = {
+	name: 'Consent — access request withdrawn',
+	globals: { locale: 'de' },
+	render: () => (
+		<Stream>
+			<CaseHandoverConsentCard
+				status="WITHDRAWN"
+				auditOutcome="ACCESS_REQUEST_WITHDRAWN"
+				onApprove={() => {}}
+				onDecline={() => {}}
+			/>
+		</Stream>
+	),
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		await waitFor(() =>
+			expect(canvas.getByRole('status')).toHaveTextContent(
+				'Die Anfrage wurde zurückgezogen. Es ändert sich nichts an Ihrer Beratung.'
+			)
+		);
+		expect(
+			canvas.queryByRole('button', { name: 'Zugriff erlauben' })
+		).toBeNull();
+	}
 };

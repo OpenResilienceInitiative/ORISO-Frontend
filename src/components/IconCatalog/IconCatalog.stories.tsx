@@ -1,7 +1,19 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import * as React from 'react';
 import { useMemo, useState } from 'react';
+import { getEventIcon } from '../notificationsCenter/eventDescriptors/icons';
+import { ReactComponent as PlaceholderIcon } from '../../resources/img/icons/placeholder.svg';
 import catalog from './iconCatalog.generated.json';
+import { AnimalAvatar } from '../pseudonym/AnimalAvatar';
+import { generateAvatarForUser } from '../../utils/pseudonymGenerator';
+import {
+	avatarFilesOfSet,
+	type AskerAvatarSetId
+} from '../../utils/avatarSets';
+import { LANGUAGE_DATA } from '../../utils/anonName/data';
+import { animalFileOfAskerName } from '../../utils/askerName';
+import { toRegistrationUsername } from '../registration/accountData/registrationUsername';
+import { expect } from 'storybook/test';
 import './iconCatalog.styles.scss';
 
 type CatalogEntry = (typeof catalog)[number];
@@ -350,3 +362,245 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Catalog: Story = {};
+
+/** The approved event assets and the supplied, currently unassigned placeholder. */
+export const ApprovedTimelineAssets: Story = {
+	render: () => {
+		const examples = [
+			{
+				label: 'Thread reply',
+				file: 'fab-menu-thread.svg',
+				Icon: getEventIcon('threadReply'),
+				note: 'Existing ORISO library asset; approved for thread replies.'
+			},
+			{
+				label: 'Message',
+				file: 'messages_outline.svg',
+				Icon: getEventIcon('message'),
+				note: 'Existing ORISO outline asset; shared message event glyph.'
+			},
+			{
+				label: 'Scheduled appointment',
+				file: 'calendar-check.svg',
+				Icon: getEventIcon('appointmentScheduled'),
+				note: 'Existing two-colour calendar asset. Preserve the contrasting check.'
+			},
+			{
+				label: 'Placeholder',
+				file: 'placeholder.svg',
+				Icon: PlaceholderIcon,
+				note: 'Supplied by Frank on 2026-10-27; original library provenance unverified. Catalogue example only. Account-deletion assignment remains open.'
+			}
+		];
+		return (
+			<main className="iconCatalog">
+				<header className="iconCatalog__header">
+					<div>
+						<h1>Approved timeline assets</h1>
+						<p>
+							Selected controls use Full; unselected controls use
+							Outline where the pair exists. Missing variants
+							remain later design work. Icons without a selection
+							state do not need a second variant.
+						</p>
+					</div>
+				</header>
+				<section
+					className="iconCatalog__grid"
+					aria-label="Approved icons and supplied placeholder"
+				>
+					{examples.map(({ label, file, Icon, note }) => (
+						<article className="iconCatalog__card" key={file}>
+							<div className="iconCatalog__preview">
+								<Icon aria-hidden="true" />
+							</div>
+							<h2>{label}</h2>
+							<code>{file}</code>
+							<p>{note}</p>
+						</article>
+					))}
+				</section>
+			</main>
+		);
+	},
+	parameters: {
+		docs: {
+			description: {
+				story: 'Confirmed in the interactive icon review. These examples resolve the same event components as the runtime timeline; the placeholder is deliberately not assigned to an event. See Organisms/NotificationsCenter/Approved Event Icons for row, selected and detail rendering.'
+			}
+		}
+	}
+};
+
+const AVATAR_SET_LABELS: Record<AskerAvatarSetId, string> = {
+	animals: 'Tiere (animals)',
+	geometry: 'Geometrie (geometry)',
+	persons: 'Personen (persons)'
+};
+
+/**
+ * ORISO-Admin#1527 / FE#1630: the three avatar sets an admin can choose, each
+ * drawing on a palette colour as the app renders it. All files live flat in
+ * `public/static/anon-animals` (the folder ORISO-ElementCall reads, FE#1825);
+ * the set is in the name: `geometry-*`, `person-*`, everything else an animal.
+ */
+export const AvatarSets: Story = {
+	render: () => (
+		<main className="iconCatalog">
+			<header className="iconCatalog__header">
+				<div>
+					<h1>Avatar sets</h1>
+					<p>
+						Chosen per audience in Admin → Erscheinungsbild.
+						Counsellors may additionally get initials (no drawing).
+						Geometry and persons: Noun Project, Noun Pro licence.
+					</p>
+				</div>
+			</header>
+			{(['animals', 'geometry', 'persons'] as const).map((set) => {
+				const files = avatarFilesOfSet(set);
+				return (
+					<section
+						key={set}
+						aria-label={AVATAR_SET_LABELS[set]}
+						className="iconCatalog__avatarSet"
+					>
+						<h2>
+							{AVATAR_SET_LABELS[set]} · {files.length}
+						</h2>
+						<div
+							style={{
+								display: 'flex',
+								flexWrap: 'wrap',
+								gap: 8
+							}}
+						>
+							{files.map((file) => (
+								<span key={file} title={file}>
+									<AnimalAvatar
+										avatar={{
+											...generateAvatarForUser(file),
+											file
+										}}
+										size={40}
+									/>
+								</span>
+							))}
+						</div>
+					</section>
+				);
+			})}
+		</main>
+	),
+	parameters: {
+		docs: {
+			description: {
+				story: 'Every drawing of every avatar set, rendered through the same AnimalAvatar the chat uses. A missing file shows initials there, so a gap here is a bug.'
+			}
+		}
+	}
+};
+
+/** The animal part of a generated username, without the four-digit suffix. */
+const usernameWordOf = (lang: string, label: string, svg: string) =>
+	toRegistrationUsername({
+		displayName: label,
+		avatar: { file: svg, bg: '#000000', iconColor: '#ffffff' },
+		animalLabel: label,
+		name: LANGUAGE_DATA[lang].names[0]
+	}).replace(/_\d{4}$/, '');
+
+/**
+ * #1849: every name type the username generator rolls, per language, with
+ * the icon the app reads back from the username. A ✗ means the username
+ * names no animal, or a different one, so the surfaces draw another face.
+ */
+export const AnimalNamesPerLanguage: Story = {
+	render: () => {
+		const langs = Object.keys(LANGUAGE_DATA);
+		const files = avatarFilesOfSet('animals');
+		return (
+			<main className="iconCatalog">
+				<header className="iconCatalog__header">
+					<div>
+						<h1>Animal names → icons</h1>
+						<p>
+							Label, then the start of the username the generator
+							builds from it, per language. ✓: the app reads this
+							icon back from the username; ✗: no animal or a
+							different one.
+						</p>
+					</div>
+				</header>
+				<table className="iconCatalog__nameTable">
+					<thead>
+						<tr>
+							<th scope="col">Icon</th>
+							{langs.map((lang) => (
+								<th key={lang} scope="col">
+									{lang}
+								</th>
+							))}
+						</tr>
+					</thead>
+					<tbody>
+						{files.map((svg) => (
+							<tr key={svg}>
+								<th scope="row" title={svg}>
+									<AnimalAvatar
+										avatar={{
+											...generateAvatarForUser(svg),
+											file: svg
+										}}
+										size={32}
+									/>
+									<div>{svg.replace(/\.svg$/, '')}</div>
+								</th>
+								{langs.map((lang) => {
+									const animals = LANGUAGE_DATA[lang].groups
+										.flatMap((group) => group.animals)
+										.filter((animal) => animal.svg === svg);
+									return (
+										<td key={lang}>
+											{animals.map((animal) => {
+												const word = usernameWordOf(
+													lang,
+													animal.label,
+													svg
+												);
+												const ok =
+													animalFileOfAskerName(
+														word
+													) === svg;
+												return (
+													<div
+														key={animal.label}
+														data-name-ok={ok}
+													>
+														{ok ? '✓' : '✗'}{' '}
+														{animal.label} →{' '}
+														<code>{word}</code>
+													</div>
+												);
+											})}
+										</td>
+									);
+								})}
+							</tr>
+						))}
+					</tbody>
+				</table>
+			</main>
+		);
+	},
+	play: async ({ canvasElement }) => {
+		await expect(
+			canvasElement.querySelectorAll('[data-name-ok]').length
+		).toBeGreaterThan(300);
+		await expect(
+			[...canvasElement.querySelectorAll('[data-name-ok="false"]')].map(
+				(node) => node.textContent
+			)
+		).toEqual([]);
+	}
+};

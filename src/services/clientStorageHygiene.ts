@@ -9,7 +9,10 @@
  */
 
 import { getCookieDomain } from '../resources/scripts/runtimeConfig';
-import { purgeParkedRecoveryKeys } from './pendingRecoveryKeyStore';
+import {
+	purgeParkedRecoveryKeys,
+	sealLegacyParkedRecoveryKeys
+} from './pendingRecoveryKeyStore';
 
 /** Namespace every key this app owns is written under. */
 export const APP_STORAGE_PREFIX = 'oriso.';
@@ -45,7 +48,10 @@ export const RETAINED_STORAGE_PREFIXES = [
 	'oriso.lastOpenSession.',
 	// Pending protected-feedback metadata contains IDs only, expires after 24h,
 	// and is retried only after the same Matrix account authenticates again.
-	'oriso.feedbackMailHint.'
+	'oriso.feedbackMailHint.',
+	// "Nicht mehr einblenden" for the side-chat intro hints: user ids and
+	// booleans only, and the choice must still hold at the next login.
+	'oriso.sideChatIntro.'
 ] as const;
 
 /**
@@ -102,6 +108,8 @@ export const purgeLegacyDraftStorage = (): void =>
 export const purgeAppWebStorage = (): void => {
 	// Password-protected copies are conveniences; RECOVERY_KEY-mode keys stay.
 	purgeParkedRecoveryKeys('passwordProtected');
+	// Retained keys must not stay behind in plaintext from older builds.
+	void sealLegacyParkedRecoveryKeys();
 	withStorage(
 		() => window.localStorage,
 		(storage) => {

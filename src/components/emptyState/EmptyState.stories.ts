@@ -1,4 +1,4 @@
-import { Meta, StoryObj } from '@storybook/react';
+import { Meta, StoryObj } from '@storybook/react-vite';
 import { EmptyState } from './EmptyState';
 
 const meta = {
@@ -34,5 +34,13 @@ export const ConversationNothingToDo: Story = {
 	args: {
 		headline: 'Nothing to do right now',
 		variant: 'conversation-nothing-to-do'
+	}
+};
+
+/** #2716: the case-handover search before the first case is chosen. */
+export const CaseHandover: Story = {
+	args: {
+		headline: 'Case handover – how it works',
+		variant: 'case-handover'
 	}
 };

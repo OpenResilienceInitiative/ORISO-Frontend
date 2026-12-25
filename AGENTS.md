@@ -28,6 +28,7 @@
 - Reuse existing design tokens, Sass mixins, and component patterns. Avoid one-off hardcoded CSS for controls, active list states, focus rings, and responsive layout.
 - Preserve Matrix/chat/draft privacy boundaries. Do not move plaintext previews or draft contents into server-visible state.
 - UI changes need accessible focus/keyboard behavior and should not rely on color alone.
+- Outlines and selection rings follow one contract: selected at rest = 1 px quiet ring (`list-group-active`), selected + focused = 2 px in `--m3-primary` (`list-group-active-focused`), same box size; a control in a bordered box's corner stays inside the line with a matching inner corner. When a story shows a ring or a control inside an outline, assert it with `.storybook/outlineAssertions.ts` (`expectSelectionRing`, `expectInsideOutline`); `src/resources/styles/outlineSelectionContract.test.ts` guards the mixins and ratchets literal ring colours and ringless `:focus-visible` (its baseline only shrinks).
 
 ## Waiting rooms: one frame, one bar, one gate
 
@@ -54,6 +55,100 @@ three parts. Do not write a fourth.
 - **After "Registrieren"** the person sees one screen on both sides of the
   document load (#1219). Keep the load — it is how browsers offer to save the
   password (#1208) — and keep both sides identical instead.
+
+## Notices in a chat: one info card, nothing new
+
+A fact the platform reports inside a conversation — a call started or ended,
+a redaction removed, an asker deleted — is one component. Do not design a
+fifth notice.
+
+- **Platform notice:** `ChatSystemMessageCard` (`src/components/message/`):
+  the ordinary incoming-message anatomy with the round info icon. Title =
+  what happened, subtitle "von <Name>", one short sentence in the bubble.
+  Examples: `CallTimelineSystemMessage`, `DeletedAskerNotice`.
+- **An appointment is the counsellor's message, not a platform notice**
+  (product owner, 2 Dec 2026, #2733). `AppointmentNoticeMessage` uses the
+  same card with the author's avatar (`avatar` prop) instead of the info
+  icon: the counsellor who set, moved or cancelled it sees it on their own
+  side (right, no "von"); everyone else sees it from that counsellor (left,
+  their avatar, "von <Name>").
+- **Carimat** (`CarimatMessageFrame`, `ErstantwortSequence`) is the chatbot:
+  guides, onboarding, step by step. Never for a platform fact.
+- **`SystemMessage`** is the skeleton and icon source behind the card, not a
+  design for new notices. No reply quotes, custom cards or banners as notices.
+- **Before building:** Storybook "Chat/System messages/Inventory". Product
+  owner's decision, 24 Nov 2026 (#2494 \*9).
+
+## Session cards: one card, no context colours
+
+A conversation shows up as a session card wherever it is listed — the session
+list, the handover search, supervision, a picker. It is one card. A context
+changes what the card says or which button it carries, never how it looks.
+
+- **Card:** every context renders the real `SessionListItemComponent` (in
+  stories: `RuntimeSessionCard`, `src/components/sessionsListItem/__storybook__/`).
+  No hand-built copy from `SessionCardBody` and class names.
+- **No context colours:** no own fill, border, text colour or avatar for a mode.
+  The card takes the list's colour for its state (read, unread, open). A locked
+  or searched case is still an ordinary card. The one exception, until #2721
+  lands: the silent-member eye (ADR-002) in the avatar slot.
+- **Buttons:** only through `SplitButton` variants (`outlined`, `tonal`,
+  `primary`). Do not repaint a segment; fade a control only when it is disabled.
+- **Text:** every line ends in an ellipsis inside the card; nothing overlaps
+  the action, the marks or a button.
+- **Proof:** every story that shows cards in a special mode runs
+  `expectOrdinarySessionCard` (`.storybook/sessionCardContract.ts`). If it
+  fails, fix the card, not the contract.
+- **Before building:** look at the card in Storybook ("Components/Session/List/
+  SessionListItem"); the mode you need is usually there already.
+
+## Error messages: one pop-up, nothing new
+
+A failed action is reported in exactly one way (Frank, 9 Dec 2026, #2322).
+
+- **Pop-up:** `errorSnackbarEntry` (`src/components/m3Snackbar/`) on
+  `appSnackbarStack`: the M3 snackbar with `tone="error"`, title, one short
+  sentence, outline glyph, close ✕. It stays until dismissed and is an alert.
+- **Never:** the legacy notification toast (`NOTIFICATION_TYPE_ERROR`, the
+  filled magenta X from `icons/x.svg`), a filled error glyph, or an own error
+  box (`<Alert severity="error">`, a red card in the page).
+- **Gate:** `npm run test:error-surfaces` (part of `lint:scripts`) counts the
+  old designs per file; the baseline `scripts/error-surface-baseline.json`
+  only shrinks. After replacing old ones run `npm run lint:error-surfaces:update`.
+- **Before building:** Storybook "Design principles/Error messages".
+
+## Call moments and notices: one card, one handset
+
+Someone rings, waits, knocks or is turned away: that is a call moment, and it
+has one design (product owner, 11 Dec 2026, FE#2926). Do not design another.
+
+- **Rules first:** Storybook "Design principles/Call moments"
+  (`src/designPrinciples/CallMoments.mdx`). It lists every moment, its
+  component and its story.
+- **Decision = handset:** `CallFab` (`src/components/call/callFab/`).
+  `answer` = handset on `--m3-on-surface` (yes, let in, knock again);
+  `hangup` = handset turned down on `--m3-error-container` (no, stop
+  waiting). Never a text link for a call decision. In a `M3Dialog` footer:
+  an action with `call: 'hangup' | 'answer'`.
+- **Ground:** `--m3-surface-container-high` for every call card and pop-up
+  notice. Dark mode comes from the tokens only.
+- **Icons:** only from `src/resources/img/icons/` (`call.svg`,
+  `modality-video.svg`, `modality-chat.svg`, `case_handover_200_24px.svg`, …).
+- **Short confirmations** ("Gespeichert", a short error) go to `M3Snackbar`;
+  pop-up notices (`Notification.tsx`) are for things that need attention.
+- **New moment?** Reuse the card layout (head with label and quiet pill,
+  person row with handsets right, optional foot and body) and add a row to
+  the table on the rules page in the same PR. Stories in light and dark.
+
+## UI baselines set by the product owner
+
+- **Waiting-room step cards are a carousel with arrows and dots** (registration,
+  live chat, self-help group information; `HandoverCarousel`). Do not convert
+  them to a static grid or size them so all cards fit side by side without the
+  product owner. Baseline and rules: Storybook "Design principles/Card
+  carousel" (`src/designPrinciples/CardCarousel.mdx`): 1.5 cards at 1440,
+  same size on screen at any zoom (`vw`), width fixed and height adapts
+  (picture cropped, never text), no dead white above the bar.
 
 ## Validation
 
@@ -91,9 +186,14 @@ delivery rules"). Summary:
   `In review`. Merge only on an explicit, per-PR instruction naming that PR.
 - **Request reviewers in the same step that opens the PR.** A PR without
   requested reviewers is not open for review.
-- **"Pre-Dev is free" means the server, not the branch.** Deploying images,
-  mutating config or data and running E2E on the Pre-Dev server needs no
-  approval; the `dev` _branch_ is review-gated like any shared branch.
+- **Branches:** open PRs against `dev`; `main` is the release branch, and agents
+  never target it (releases are done by Hassan). `ORISO-E2E` also opens PRs
+  against `dev`, and its end-to-end tests run against the Dev environment and
+  in the nightly runs (Frank, 2 Dec 2026; this replaced "integrates into
+  `pre-dev`").
+- **Pre-Dev changes need explicit authorization.** Deploying images, mutating
+  config or data on the Pre-Dev server only happens with an explicit per-task
+  instruction from Frank that names Pre-Dev. Read-only inspection is fine.
 - **Restore what you borrowed.** Record image reference _and_ `imagePullPolicy`
   before swapping anything on Pre-Dev, put both back before reporting done, and
   say so in the report.
@@ -105,15 +205,42 @@ delivery rules"). Summary:
   changed components have stories (no backend needed, and it is reproducible by
   the reviewer); use the running app only when the change needs live data.
   Commit the images under `docs/storybook/issue-<number>-<slug>/` following the
-  existing `NN-before-*.png` / `NN-after-*.png` convention, embed them in the PR
-  body, and post the same evidence as an issue comment. Include a **before** shot
-  whenever the change fixes something visible — an "after" alone does not show
-  that anything was wrong. Label each image with what it actually proves, and do
-  not imply a screenshot demonstrates behaviour it cannot show; say which parts
-  are covered by tests instead.
+  existing `NN-before-*.png` / `NN-after-*.png` convention, put them in the PR
+  body (embedded, or linked to the committed files where the environment cannot
+  embed images), and post the same evidence as an issue comment. Include a
+  **before** shot whenever the change fixes something visible — an "after"
+  alone does not show that anything was wrong. Label each image with what it
+  actually proves, and do not imply a screenshot demonstrates behaviour it
+  cannot show; say which parts are covered by tests instead.
+- **Take Storybook screenshots only with `scripts/storybook-screenshot.mjs`;
+  never send an error page.** `npm run storybook:screenshot -- <story-id>
+<out.png> --viewport phone --globals scheme:dark` waits for the story and its
+  play function, and exits non-zero without writing a file when Storybook shows
+  its red error page, "No Preview" or an empty root. It retries after a reload
+  to ride out HMR while you are still editing. On failure, fix the cause (often
+  a `Foo.ts` next to `Foo.tsx` — Vite takes `.ts` first, `test:ts-tsx-pairs`
+  blocks new pairs — or a missing provider); do not shoot around it.
 - **Never claim a job is done on evidence you did not produce.** If a job needs a
   live environment you cannot reach, say so plainly in the PR and the issue, and
   leave a runnable verification script for a human instead of a completion tick.
+- **Translations: always add new UI text to every locale yourself** (de, en,
+  fr, ru, tr, ti; `de@informal` only when it differs). Never ask whether or who
+  translates; native review comes later (Frank, 2 Dec 2026).
+- **Show progress in the chat, before you push:** every visual change goes
+  into the chat with the person as screenshots, desktop and mobile, each with
+  one or two sentences on what it shows and how it behaves (what a click does,
+  what differs between desktop and mobile). A multi-step flow gets one
+  screenshot per step (a short video where the environment allows). Push only
+  after the person has seen them. The PR and issue still get the images (rule
+  above), but a link there does not replace the chat: cloud sessions cannot
+  embed images in GitHub text (Frank, 2 Dec 2026).
+- **Build on the newest design, never overwrite it.** Before you change a
+  screen, list the open PRs that touch the same files
+  (`gh api repos/<owner>/<repo>/pulls?state=open`, then their files). If one is
+  not merged yet, base your branch on it (merge it in) instead of on `dev`.
+  Never take an older story or component from `dev` as the template when a
+  newer one is in an open PR; on a conflict keep the newer design and add your
+  change on top. Name the PR you built on in your PR (Frank, 2 Dec 2026).
 
 ## Writing issues and pull requests
 
@@ -175,3 +302,17 @@ Reuse existing labels; leave unmapped roles unchanged. See `docs/agents/triage-l
 ### Domain docs
 
 Single-context; shared knowledge stays in the project Core. See `docs/agents/domain.md`.
+
+<!-- BEGIN:storybook-skills -->
+<!-- Storybook updates this section on upgrade. Remove both markers to keep your own edits. -->
+
+## Storybook
+
+For every change to how the UI looks (you create, change, or delete a component, story, style, theme, or design token), follow these steps in order. Each step has a Storybook skill. First invoke the skills of all the steps, before you edit any file. Then follow each skill at its step.
+
+1. `component-docs`: look up the components to reuse, with their props and usage examples, before you edit any file. Also when the user asks about a component's props, API, or usage.
+2. `write-stories`: every component you create or change gets stories.
+3. `test-stories`: run the story tests after every change, the way this skill says, never with a `package.json` test script, and fix what fails. Also when the user asks to run or fix story tests.
+4. `ui-review`: publish a review that shows the user what changed, as your last step. Also when the user asks to see components or stories.
+
+<!-- END:storybook-skills -->
