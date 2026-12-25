@@ -91,6 +91,17 @@ class ShellContract(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.check(self.candidate.replace('injectIntoGlobalHook(window);', 'injectIntoGlobalHook(window); alert(1);'))
 
+    def test_rejects_changed_missing_or_moved_template_inline_script(self):
+        inline = next(item['text'] for item in Shell(self.candidate).scripts
+                      if item['attrs'] == () and item['text'] in self.template)
+        element = '<script>' + inline + '</script>'
+        self.assertEqual(self.candidate.count(element), 1)
+        without = self.candidate.replace(element, '')
+        for changed in [self.candidate.replace(inline, inline + 'alert(1);'), without,
+                        without.replace('</body>', element + '</body>')]:
+            with self.subTest(change=changed[:60]), self.assertRaises(ValueError):
+                self.check(changed)
+
     def test_rejects_non_deferred_legacy_app_before_config(self):
         with self.assertRaises(ValueError):
             self.check(self.legacy.replace('script defer', 'script'), 'legacy')

@@ -135,18 +135,28 @@ def check_shell(response, body, engine, template, plugin, base):
     require(response['headers'].get('content-type') == 'text/html; charset=utf-8', 'Shell MIME')
     require(base == '', 'Unreviewed shell base variant')
     expected = Shell(render_app_template(template, base))
-    require(expected.scripts == [script([('src', '/config.js')], 'body')], 'Unknown canonical script slot')
+    config = script([('src', '/config.js')], 'body')
+    # The template's own inline scripts must arrive unchanged and in order.
+    inline = [item for item in expected.scripts if item != config]
+    require(expected.scripts.count(config) == 1
+            and all(item['attrs'] == () and item['parent'] in [('html', 'head'), ('html', 'body')]
+                    for item in inline), 'Unknown canonical script slot')
+    in_head = [item for item in expected.scripts if item['parent'] == ('html', 'head')]
+    in_body = [item for item in expected.scripts if item['parent'] == ('html', 'body')]
     actual = Shell(body.decode('utf-8', errors='strict'))
     require(actual.tree == expected.tree, 'Canonical shell tree/text/comments differ')
     if engine == 'legacy':
-        wanted = [script([('defer', None), ('src', '/static/js/app.bundle.js')], 'head'),
-                  script([('src', '/config.js')], 'body')]
+        wanted = [*in_head,
+                  script([('defer', None), ('src', '/static/js/app.bundle.js')], 'head'),
+                  *in_body]
         # A classic blocking body config executes before the deferred app bundle.
     elif engine == 'candidate':
         require(response['headers'].get('cache-control') == 'no-cache', 'Shell cache')
         wanted = [script([('src', '/config.js')], 'head'),
                   script([('type', 'module')], 'head', refresh_preamble(plugin, base)),
                   script([('type', 'module'), ('src', '/@vite/client')], 'head'),
+                  *in_head,
+                  *[item for item in in_body if item != config],
                   script([('type', 'module'), ('src', '/src/initApp.js')], 'body')]
     else:
         raise ValueError('Unknown shell engine')
