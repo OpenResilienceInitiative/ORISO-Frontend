@@ -9925,7 +9925,9 @@
 			"lockedNoticeUnknown": "You deleted this chat. It will be removed for good when the deletion period ends.",
 			"undo": "Undo",
 			"undoFailedTitle": "Undo did not work.",
-			"undoFailedText": "Please try again."
+			"undoFailedText": "Please try again.",
+			"undoTooLateTitle": "Undo is no longer possible.",
+			"undoTooLateText": "The deletion period has ended."
 		},
 		"deleteChat": {
 			"menu": "Delete chat",

@@ -10001,7 +10001,9 @@
 			"lockedNoticeUnknown": "Vous avez supprimé ce chat. Il sera définitivement effacé à la fin du délai de suppression.",
 			"undo": "Annuler",
 			"undoFailedTitle": "L'annulation n'a pas fonctionné.",
-			"undoFailedText": "Veuillez réessayer."
+			"undoFailedText": "Veuillez réessayer.",
+			"undoTooLateTitle": "L'annulation n'est plus possible.",
+			"undoTooLateText": "Le délai de suppression est écoulé."
 		},
 		"deleteChat": {
 			"menu": "Supprimer le chat",

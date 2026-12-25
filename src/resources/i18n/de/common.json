@@ -9994,7 +9994,9 @@
 			"lockedNoticeUnknown": "Sie haben diesen Chat gelöscht. Er wird nach Ablauf der Löschfrist endgültig entfernt.",
 			"undo": "Rückgängig machen",
 			"undoFailedTitle": "Rückgängig machen hat nicht geklappt.",
-			"undoFailedText": "Bitte versuchen Sie es erneut."
+			"undoFailedText": "Bitte versuchen Sie es erneut.",
+			"undoTooLateTitle": "Rückgängig machen ist nicht mehr möglich.",
+			"undoTooLateText": "Die Löschfrist ist abgelaufen."
 		},
 		"deleteChat": {
 			"menu": "Chat löschen",
