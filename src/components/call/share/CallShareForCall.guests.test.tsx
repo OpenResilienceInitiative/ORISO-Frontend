@@ -35,7 +35,8 @@ const link = {
 	url: 'https://app.example/invite/abc',
 	settings: { knock: true, guestAccountMode: 'GUEST_CHOOSES' as const },
 	temporaryAccountAllowed: true,
-	allowedGuestAccountModes: ['GUEST_CHOOSES' as const]
+	allowedGuestAccountModes: ['GUEST_CHOOSES' as const],
+	serviceMatrixUserIds: ['@admin:x']
 };
 
 const member = (userId: string, rawDisplayName: string) => ({
@@ -107,6 +108,48 @@ it('lists the guest of the call and removes them through the link', async () => 
 	);
 
 	expect(apiRemoveCallShareGuest).toHaveBeenCalledWith(7, '@guest:x');
+});
+
+/*
+ * #3072: the server's own account observes every call room. In a circle call
+ * it is not in the conversation, so it was listed as a guest named
+ * "matrixadm" before anybody had joined.
+ */
+it("has no guest list while only the server's own account is in the call room", async () => {
+	callRoom = [...conversation, member('@admin:x', 'matrixadm')];
+	render(
+		<CallShareForCall
+			sourceRoomId="!chat:x"
+			callId="c1"
+			layout="desktop"
+			mediaRoomId="!call:x"
+		/>
+	);
+	await openPanel();
+
+	await screen.findByRole('switch', { name: 'calls.share.knock.label' });
+	expect(screen.queryByText('matrixadm')).toBeNull();
+	expect(screen.queryByTestId('call-share-guests')).toBeNull();
+});
+
+it("lists the real guest next to the server's own account", async () => {
+	callRoom = [
+		...conversation,
+		member('@admin:x', 'matrixadm'),
+		member('@guest:x', 'Blauer Otter')
+	];
+	render(
+		<CallShareForCall
+			sourceRoomId="!chat:x"
+			callId="c1"
+			layout="desktop"
+			mediaRoomId="!call:x"
+		/>
+	);
+	await openPanel();
+
+	expect(await screen.findByText('Blauer Otter')).toBeTruthy();
+	expect(screen.queryByText('matrixadm')).toBeNull();
 });
 
 it('drops the row when the call room reports the guest gone', async () => {
