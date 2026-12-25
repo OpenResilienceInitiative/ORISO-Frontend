@@ -1,6 +1,8 @@
 The contract documents are ready for confirmation
 =================================================
 
+Hello{{recipientNameSuffix}},
+
 Contract documents have been prepared for {{tenantName}}.
 
 Please review the documents and confirm them digitally.
