@@ -66,6 +66,7 @@ import {
 	SESSION_LIST_TYPES
 } from '../session/sessionHelpers';
 import { getModality, Modality } from '../session/getModality';
+import { isReadOnlyLiveChatStatus } from '../sessionsList/finishedLiveChat';
 import { PersonalDisplayEntry } from '../../features/personal-display/PersonalDisplayEntry';
 import { SessionMenu } from '../sessionMenu/SessionMenu';
 import { useDeletionWindows } from '../sessionDeletion/useDeletionWindows';
@@ -773,7 +774,9 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 	// Ended by the guest while open: leaving it afterwards asks nothing.
 	const openSessionId = activeSession.item?.id;
 	const openSessionFinished =
-		Number(activeSession.item?.status) === STATUS_FINISHED;
+		Number(activeSession.item?.status) === STATUS_FINISHED ||
+		(isAnonymousChat &&
+			isReadOnlyLiveChatStatus(activeSession.item?.status));
 	useEffect(() => {
 		if (openSessionFinished && openSessionId != null) {
 			markLiveChatEnded(openSessionId);
