@@ -182,17 +182,16 @@ export const IncomingVideoCall: Story = {
 /** FE#2584: a counsellor who cannot talk now sends a ready-made reply. */
 export const IncomingWithQuickReplies: Story = {
 	name: 'Incoming with quick replies',
-	args: { onDecline: fn() },
-	render: (args) => (
+	render: () => (
 		<IncomingCallCard
 			caller={seeker}
 			isVideo
 			quickReplies
 			onAnswer={fn()}
-			onDecline={(args as { onDecline: () => void }).onDecline}
+			onDecline={fn()}
 		/>
 	),
-	play: async ({ args }) => {
+	play: async () => {
 		const body = within(document.body);
 		const toggle = await body.findByRole('button', {
 			name: 'Schnellantwort'

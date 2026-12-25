@@ -9,7 +9,6 @@
  * as a `[SYSTEM_NOTIFICATION]` chat message of the counsellor's own.
  */
 import type { TFunction } from 'i18next';
-import { isString } from 'lodash';
 import { normalizeTimelineLocale } from '../../sessionsList/futureTimelineTime';
 
 export const DECLINE_REPLY_CODES = [
@@ -28,21 +27,21 @@ export interface DeclineReply {
 
 export const SYSTEM_NOTIFICATION_DECLINE_REPLY = 'CALL_DECLINE_REPLY';
 
-const isCode = (value: unknown): value is DeclineReplyCode =>
-	(DECLINE_REPLY_CODES as readonly unknown[]).includes(value);
-
-const toTime = (value: unknown): number | null => {
-	const at = isString(value) ? Date.parse(value) : Number.NaN;
-	return Number.isNaN(at) ? null : at;
-};
+/** What the wire may carry: any string, checked in `declineReplyFrom`. */
+interface DeclineReplySource {
+	replyCode?: string | null;
+	callBackAt?: string | null;
+}
 
 /** The reply on a knock or in a chat message; `null` for none or an unknown one. */
 export const declineReplyFrom = (
-	source: { replyCode?: unknown; callBackAt?: unknown } | null | undefined
-): DeclineReply | null =>
-	source && isCode(source.replyCode)
-		? { code: source.replyCode, callBackAt: toTime(source.callBackAt) }
-		: null;
+	source: DeclineReplySource | null | undefined
+): DeclineReply | null => {
+	const code = DECLINE_REPLY_CODES.find((it) => it === source?.replyCode);
+	if (!code) return null;
+	const at = Date.parse(source?.callBackAt ?? '');
+	return { code, callBackAt: Number.isNaN(at) ? null : at };
+};
 
 /** The two fields as the server and the chat message carry them. */
 export const declineReplyFields = ({ code, callBackAt }: DeclineReply) => ({
@@ -172,13 +171,8 @@ export const buildDeclineReplyPayload = (
 
 /** From the parsed JSON; `null` for any other notice. */
 export const parseDeclineReplyPayload = (
-	payload: unknown
-): DeclineReply | null => {
-	const parsed = payload as {
-		type?: unknown;
-		declineReply?: { replyCode?: unknown; callBackAt?: unknown };
-	} | null;
-	return parsed?.type === SYSTEM_NOTIFICATION_DECLINE_REPLY
-		? declineReplyFrom(parsed.declineReply)
+	payload: { type?: string; declineReply?: DeclineReplySource } | null
+): DeclineReply | null =>
+	payload?.type === SYSTEM_NOTIFICATION_DECLINE_REPLY
+		? declineReplyFrom(payload.declineReply)
 		: null;
-};

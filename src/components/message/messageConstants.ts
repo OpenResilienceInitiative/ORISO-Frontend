@@ -222,6 +222,7 @@ export const parseMessagePrefixes = (message?: string | null) => {
 			systemNotificationDirectInvitationRenewed:
 				null as DirectInvitationRenewedNotice | null,
 			systemNotificationAppointment: null as AppointmentNotice | null,
+			// SAFETY: types the empty-message default; null is a valid value of the field.
 			systemNotificationDeclineReply: null as DeclineReply | null,
 			systemNotificationHandBack: false,
 			systemNotificationDismissKind:

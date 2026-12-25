@@ -519,12 +519,12 @@ export const CallDeclinedWithReply: Story = {
 	},
 	play: async ({ canvasElement }) => {
 		const p = page(canvasElement);
-		await expect(
+		await expectVisible(
 			await p.findByRole('dialog', {
 				description:
 					/^Ich bin gerade in einer Besprechung\. Mein Vorschlag für unser Gespräch: .*15:30\.$/
 			})
-		).toBeVisible();
+		);
 		await expect(p.getByTestId('knock-wait-again')).toBeEnabled();
 	}
 };

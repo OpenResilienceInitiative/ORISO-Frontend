@@ -1,6 +1,6 @@
 import * as React from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { expect } from 'storybook/test';
+import { expect, waitFor } from 'storybook/test';
 import { DeclineReplyMessage } from './DeclineReplyMessage';
 import { UserAvatar } from './UserAvatar';
 
@@ -36,7 +36,10 @@ type Story = StoryObj<typeof meta>;
 
 export const Received: Story = {
 	play: async ({ canvas }) => {
-		await expect(canvas.getByText('Frau Keller')).toBeVisible();
+		// The card fades in.
+		await waitFor(() =>
+			expect(canvas.getByText('Frau Keller')).toBeVisible()
+		);
 		await expect(
 			canvas.getByText(/^Ich bin gerade in einer Besprechung\./)
 		).toBeVisible();
