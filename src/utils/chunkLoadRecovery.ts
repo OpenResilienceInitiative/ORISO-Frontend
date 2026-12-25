@@ -123,9 +123,69 @@ export const reportChunkLoadGaveUp = () => countOutcome('gave_up');
 const wait = (ms: number) =>
 	new Promise<void>((resolve) => window.setTimeout(resolve, ms));
 
+/** Failed stylesheet links, each with the request that replaces it, if any. */
+const failedStylesheets = new Map<HTMLLinkElement, Promise<void> | undefined>();
+let watchingStylesheets = false;
+
+/** Link errors do not bubble, hence the capture phase. */
+const watchStylesheets = () => {
+	if (watchingStylesheets) return;
+	watchingStylesheets = true;
+	document.addEventListener(
+		'error',
+		({ target }) => {
+			if (
+				target instanceof HTMLLinkElement &&
+				target.rel === 'stylesheet' &&
+				target.href.startsWith(`${window.location.origin}/`)
+			) {
+				failedStylesheets.set(target, undefined);
+			}
+		},
+		true
+	);
+};
+
+const requestStylesheetAgain = (failed: HTMLLinkElement) => {
+	const running = failedStylesheets.get(failed);
+	if (running) return running;
+	const link = document.createElement('link');
+	for (const { name, value } of failed.attributes)
+		link.setAttribute(name, value);
+	// Browsers hide the nonce from the attribute.
+	link.nonce = failed.nonce;
+	const request = new Promise<void>((resolve, reject) => {
+		link.addEventListener('load', () => {
+			failedStylesheets.delete(failed);
+			resolve();
+		});
+		link.addEventListener('error', () => {
+			failedStylesheets.delete(failed);
+			reject(new Error(`Unable to preload CSS for ${link.href}`));
+		});
+	});
+	failedStylesheets.set(failed, request);
+	// In the same place, so the order of the styles stays the same.
+	failed.replaceWith(link);
+	return request;
+};
+
+/**
+ * Vite asks for a stylesheet only once per page, even if that request failed.
+ * Repeating the import alone would succeed without the styles and leave the
+ * page unstyled, so the retry requests the failed stylesheets itself.
+ */
+const requestFailedStylesheetsAgain = () =>
+	Promise.all(
+		[...failedStylesheets].flatMap(([link, request]) =>
+			request || link.isConnected ? [requestStylesheetAgain(link)] : []
+		)
+	);
+
 export const loadChunk = async <TModule>(
 	factory: () => Promise<TModule>
 ): Promise<TModule> => {
+	watchStylesheets();
 	try {
 		return await factory();
 	} catch (firstError) {
@@ -134,6 +194,7 @@ export const loadChunk = async <TModule>(
 
 	await wait(CHUNK_RETRY_DELAY_MS);
 	try {
+		await requestFailedStylesheetsAgain();
 		const module = await factory();
 		countOutcome('retry');
 		return module;

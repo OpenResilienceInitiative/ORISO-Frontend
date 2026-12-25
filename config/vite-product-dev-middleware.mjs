@@ -13,6 +13,33 @@ const require = createRequire(import.meta.url);
 const redirectServedPath = require('react-dev-utils/redirectServedPathMiddleware');
 const noopServiceWorker = require('react-dev-utils/noopServiceWorkerMiddleware');
 
+/** The public path without its trailing slash; empty at the root. */
+export const publicBase = (paths) =>
+	new URL(paths.publicUrlOrPath, 'http://local.invalid').pathname.replace(
+		/\/$/,
+		''
+	);
+
+/** A request for a file: when it is missing, the answer is 404, not the app. */
+export const isAssetPath = (pathname, base) =>
+	pathname.startsWith(base + '/static/') ||
+	/\.(?:js|mjs|css|map|wasm|png|jpe?g|svg|ico|woff2?|ttf|txt)$/i.test(
+		pathname
+	);
+
+export const assetNotFound = (res) =>
+	res
+		.status(404)
+		.set('Cache-Control', 'no-store')
+		.type('text')
+		.send('Not found');
+
+/** An address a browser can open: IPv6 in brackets, any wildcard as localhost. */
+export const browserHost = (host) => {
+	if (host === '0.0.0.0' || host === '::') return 'localhost';
+	return ipaddr.IPv6.isValid(host) ? `[${host}]` : host;
+};
+
 export function createDevelopmentMiddleware(
 	environment,
 	{ host, allowedHost }

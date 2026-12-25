@@ -17,6 +17,17 @@ vi.mock('./utils/chunkLoadRecovery', () => ({
 		return loadChunk(...args);
 	}
 }));
+const renderApp = vi.fn();
+let compoundStyles = Promise.resolve();
+vi.mock('./startApp', () => {
+	order.push('startApp requested');
+	return { renderApp };
+});
+vi.mock('./compound.css', async () => {
+	await compoundStyles;
+	return {};
+});
+vi.mock('./resources/styles/styles.scss', () => ({}));
 vi.mock('./components/groupChat/captureGroupChatInvite', () => ({
 	captureGroupChatInvite: () => {
 		order.push('captureInvite');
@@ -63,6 +74,20 @@ describe('initApp', () => {
 	it('takes the group invite token out of the address first', async () => {
 		await start();
 		expect(order[0]).toBe('captureInvite');
+	});
+
+	it('requests the app next to its stylesheets, but renders it only once they are there', async () => {
+		let stylesLoaded = () => {};
+		compoundStyles = new Promise((resolve) => (stylesLoaded = resolve));
+		renderApp.mockReset();
+		await start();
+		const loaded = loadChunk.mock.calls[0][0]();
+		await vi.waitFor(() => expect(order).toContain('startApp requested'));
+		await new Promise((resolve) => setTimeout(resolve, 50));
+		expect(renderApp).not.toHaveBeenCalled();
+		stylesLoaded();
+		await loaded;
+		expect(renderApp).toHaveBeenCalledTimes(1);
 	});
 
 	it('starts the app without waiting for the animation', async () => {

@@ -22,6 +22,22 @@ const { sassOptions } = require('./sassOptions');
 const canonicalEnv = path.join(repository, 'config/env.js');
 const canonicalPaths = path.join(repository, 'config/paths.js');
 
+const commitSha = /^[a-f0-9]{40}$/;
+
+/** The checkout's commit, or undefined for a source tree without Git. */
+function checkoutCommit(root) {
+	try {
+		const commit = execFileSync(
+			'git',
+			['rev-parse', '--verify', 'HEAD^{commit}'],
+			{ cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }
+		).trim();
+		return commitSha.test(commit) ? commit : undefined;
+	} catch {
+		return undefined;
+	}
+}
+
 export function loadProductEnvironment({
 	root = repository,
 	mode = 'production'
@@ -29,20 +45,6 @@ export function loadProductEnvironment({
 	root = realpathSync(root);
 	if (!['production', 'development', 'test'].includes(mode))
 		throw new Error(`Unsupported product environment: ${mode}`);
-	let commit;
-	try {
-		commit = execFileSync(
-			'git',
-			['rev-parse', '--verify', 'HEAD^{commit}'],
-			{ cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }
-		).trim();
-		if (!/^[a-f0-9]{40}$/.test(commit))
-			throw new Error('Invalid checkout SHA');
-	} catch (error) {
-		throw new Error('Product source root must be inside a Git checkout', {
-			cause: error
-		});
-	}
 	// Reuse the existing dotenv order, expansion, shell precedence and public
 	// allowlist. Like the legacy build, this initializes the process environment.
 	process.env.NODE_ENV = mode;
@@ -54,10 +56,14 @@ export function loadProductEnvironment({
 		delete require.cache[require.resolve(canonicalEnv)];
 		const getClientEnvironment = require(canonicalEnv);
 		paths = require(canonicalPaths);
-		raw = {
-			...getClientEnvironment(paths.publicUrlOrPath.slice(0, -1)).raw,
-			REACT_APP_BUILD_COMMIT: commit
-		};
+		raw = getClientEnvironment(paths.publicUrlOrPath.slice(0, -1)).raw;
+		// The checkout wins. A source export or an image without Git builds with
+		// the commit it was given, or unidentified, as the Webpack build does.
+		raw.REACT_APP_BUILD_COMMIT =
+			checkoutCommit(root) ||
+			(commitSha.test(raw.REACT_APP_BUILD_COMMIT)
+				? raw.REACT_APP_BUILD_COMMIT
+				: '');
 	} finally {
 		process.chdir(previousDirectory);
 	}

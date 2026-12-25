@@ -116,19 +116,22 @@ export function renderProductPage(environment, name) {
 		type: errorType ? 'error' : 'app',
 		errorType
 	});
-	if (maintenance) {
-		html = html.replaceAll(
-			'__REACT_APP_ORGANIZATION_ONLINEBERATUNG_URL__',
-			environment.raw.REACT_APP_ORGANIZATION_ONLINEBERATUNG_URL ||
-				environment.raw.REACT_APP_ORGANIZATION_HOME_URL ||
-				'/'
-		);
-	}
 	html = html.replace(/%([A-Za-z_][A-Za-z0-9_]*)%/g, (marker, key) => {
 		if (!publicKey(key) || !Object.hasOwn(environment.raw, key))
 			throw new Error(`Unknown or unresolved public marker: ${marker}`);
 		return String(environment.raw[key]);
 	});
+	// After the markers: a percent-encoded address (`f%C3%BCr`) looks like one.
+	if (maintenance) {
+		const url =
+			environment.raw.REACT_APP_ORGANIZATION_ONLINEBERATUNG_URL ||
+			environment.raw.REACT_APP_ORGANIZATION_HOME_URL ||
+			'/';
+		html = html.replaceAll(
+			'__REACT_APP_ORGANIZATION_ONLINEBERATUNG_URL__',
+			() => url
+		);
+	}
 	if (/<%|__REACT_APP_ORGANIZATION_ONLINEBERATUNG_URL__/.test(html))
 		throw new Error(`Unresolved template marker in ${name}`);
 	if (maintenance) return html;

@@ -131,11 +131,15 @@ test('uses actual checkout SHA despite shell and dotenv commit spoofing', () => 
 	);
 });
 
-test('rejects a source root outside a Git checkout', () => {
-	assert.throws(
-		() => inspect(fixture({}, true)),
-		/Git checkout|not a git repository/i
-	);
+test('builds outside a Git checkout with the given commit, or none', () => {
+	const directory = fixture({}, true);
+	const commit = '1'.repeat(40);
+	const build = (value) =>
+		inspect(directory, value ? { REACT_APP_BUILD_COMMIT: value } : {}).raw
+			.REACT_APP_BUILD_COMMIT;
+	assert.equal(build(commit), commit);
+	assert.equal(build(), '');
+	assert.equal(build('not-a-commit'), '');
 });
 
 test('maps PUBLIC_URL, BUILD_PATH and extension path through existing path policy', () => {

@@ -185,6 +185,24 @@ test('preserves maintenance online URL, home URL and slash fallback', async () =
 	);
 });
 
+test('accepts a percent-encoded or $-bearing maintenance address', async () => {
+	const { renderProductPage } = await html();
+	const address = 'https://example.org/f%C3%BCr?a=$&b';
+	for (const key of [
+		'REACT_APP_ORGANIZATION_ONLINEBERATUNG_URL',
+		'REACT_APP_ORGANIZATION_HOME_URL'
+	]) {
+		const environment = fixture();
+		environment.raw[key] = address;
+		assert.ok(
+			renderProductPage(environment, 'under-construction.html').includes(
+				`href="${address}"`
+			),
+			key
+		);
+	}
+});
+
 test('rejects unknown pages and malformed or duplicate runtime config scripts', async () => {
 	const { renderProductPage, runtimeConfigBeforeModules } = await html();
 	const environment = fixture();

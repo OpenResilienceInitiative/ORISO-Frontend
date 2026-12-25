@@ -12,7 +12,13 @@ import {
 	createProductConfig
 } from './vite-product-config.mjs';
 import { productPages, renderProductPage } from './vite-product-html.mjs';
-import { createDevelopmentMiddleware } from './vite-product-dev-middleware.mjs';
+import {
+	assetNotFound,
+	browserHost,
+	createDevelopmentMiddleware,
+	isAssetPath,
+	publicBase
+} from './vite-product-dev-middleware.mjs';
 
 const require = createRequire(import.meta.url);
 export async function createProductDevServer(options = {}) {
@@ -121,10 +127,7 @@ export async function createProductDevServer(options = {}) {
 		// Custom routes retain their original header/compression/method ownership.
 		app.use(middleware.compression);
 		app.use(middleware.headers);
-		const base = new URL(
-			environment.paths.publicUrlOrPath,
-			'http://local.invalid'
-		).pathname.replace(/\/$/, '');
+		const base = publicBase(environment.paths);
 		app.get(base + '/config.js', (req, res) =>
 			res.sendFile(path.join(environment.paths.appPublic, 'config.js'), {
 				headers: {
@@ -188,18 +191,7 @@ export async function createProductDevServer(options = {}) {
 			// Retain the Product hard-404 asset contract. Only the service-worker
 			// filename follows the observed history -> redirect -> no-op lifecycle.
 			if (req.path.endsWith('/service-worker.js')) return next();
-			if (
-				req.path.startsWith(base + '/static/') ||
-				/\.(?:js|mjs|css|map|wasm|png|jpe?g|svg|ico|woff2?|ttf|txt)$/i.test(
-					req.path
-				)
-			)
-				return res
-					.status(404)
-					.set('Cache-Control', 'no-store')
-					.type('text')
-					.send('Not found');
-			return next();
+			return isAssetPath(req.path, base) ? assetNotFound(res) : next();
 		});
 		app.use(middleware.history);
 		app.use(servePage);
@@ -223,13 +215,7 @@ export async function createProductDevServer(options = {}) {
 			return middleware.redirect(req, res, next);
 		});
 		app.use(middleware.worker);
-		app.use((_req, res) =>
-			res
-				.status(404)
-				.set('Cache-Control', 'no-store')
-				.type('text')
-				.send('Not found')
-		);
+		app.use((_req, res) => assetNotFound(res));
 		await new Promise((resolve, reject) => {
 			server.once('error', reject);
 			server.listen(port, host, () => {
@@ -241,7 +227,7 @@ export async function createProductDevServer(options = {}) {
 		return {
 			server,
 			vite,
-			url: `${tls ? 'https' : 'http'}://${host === '0.0.0.0' ? 'localhost' : host}:${address.port}${base}`,
+			url: `${tls ? 'https' : 'http'}://${browserHost(host)}:${address.port}${base}`,
 			close
 		};
 	} catch (error) {
