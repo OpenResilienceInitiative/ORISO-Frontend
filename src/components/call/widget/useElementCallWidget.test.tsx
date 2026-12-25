@@ -738,6 +738,27 @@ describe('useElementCallWidget', () => {
 			await waitFor(() => expect(result.current.url).not.toBeNull());
 			expect(result.current.url).toBe(first);
 		});
+
+		it('keeps the key rotation it started with through a client refresh', async () => {
+			// FE#3128: the admin's change is for the next call, not this one.
+			setAppConfig({ callKeyRotation: 'LEAVE' } as never);
+			const { result, rerender } = renderHook(
+				({ c }: { c: ReturnType<typeof createClient> }) =>
+					useElementCallWidget(c, {
+						roomId: CALL_ROOM,
+						isVideo: true
+					}),
+				{ initialProps: { c: createClient() } }
+			);
+			await waitFor(() => expect(result.current.url).not.toBeNull());
+			const first = result.current.url;
+			expect(fragmentOf(first!).get('orisoKeyRotation')).toBe('LEAVE');
+
+			setAppConfig({ callKeyRotation: 'NEVER' } as never);
+			rerender({ c: createClient() });
+			await waitFor(() => expect(result.current.url).not.toBeNull());
+			expect(result.current.url).toBe(first);
+		});
 	});
 
 	describe('telling the call its language, kind and topic (FE#2233)', () => {
