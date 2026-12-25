@@ -2879,6 +2879,10 @@
 				"title": "Scheduled maintenance",
 				"text": "On {{maintenanceDate}}, the platform will be unavailable between {{maintenanceStart}} and {{maintenanceEnd}}. Messages you have already written will not be lost."
 			},
+			"sessionDeletionScheduled": {
+				"title": "Chat will be deleted",
+				"text": "An advice seeker deleted this chat or their account. You can still read the history and document it elsewhere if needed, until {{readableUntil}}."
+			},
 			"sessionAskerDeleted": {
 				"title": "Deleted advice seeker",
 				"text": "A chat with an advice seeker was deleted. Personal data and messages are no longer available."

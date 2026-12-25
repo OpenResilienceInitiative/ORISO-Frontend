@@ -1046,6 +1046,38 @@ export const DeletedAdviceSeeker: Story = {
 };
 
 /**
+ * #3064: an advice seeker deleted a chat or their account. The counsellor is
+ * told until when the chat can still be read, and opens it from here.
+ */
+export const DeletionScheduled: Story = {
+	globals: { viewport: { value: 'desktop1440' } },
+	decorators: [
+		withTimelineData([
+			feedItem({
+				id: 'deletion-scheduled-101',
+				eventType: 'session.deletion_scheduled',
+				createdAt: minutesAgo(6),
+				sourceSessionId: '101',
+				title: 'Chat will be deleted',
+				text: 'An advice seeker deleted a chat. You can still read it for a limited time.',
+				params: {
+					readableUntil: new Date(2030, 0, 15, 10, 0).toISOString()
+				}
+			}),
+			...mockFeed.slice(0, 2)
+		])
+	],
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		await waitFor(() =>
+			expect(
+				canvas.getAllByText(/bis 15\.01\.2030, 10:00 Uhr/)[0]
+			).toBeVisible()
+		);
+	}
+};
+
+/**
  * #2500: what a counsellor's absence cancelled. The advice seeker's card opens
  * the conversation; the counsellor's record names the number and opens nothing.
  */
