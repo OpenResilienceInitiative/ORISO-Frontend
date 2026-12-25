@@ -1146,10 +1146,18 @@ export const GroupCallWidget: React.FC = () => {
 			.finally(() => showKnockWait((n) => n + 1));
 	};
 
-	/* FE#2584: only a counsellor, and only in a one-to-one conversation: in a
-	   group the reply would reach everybody. */
-	const offersQuickReplies = (call: CallData) =>
-		isConsultantUser && !call.isGroup;
+	/* FE#2584: only in a one-to-one conversation (in a group the reply would
+	   reach everybody), and only for its assigned counsellor: the reply is a
+	   message in the advice seeker's chat, where a supervisor, who is rung as
+	   well, only reads (see clientComposerPolicy). */
+	const offersQuickReplies = (
+		call: CallData,
+		callConversation: CallConversation | null
+	) =>
+		isConsultantUser &&
+		!call.isGroup &&
+		!!userData?.userId &&
+		callConversation?.consultant?.id === userData.userId;
 	const sendReply = (call: CallData, reply: DeclineReply) => {
 		void sendDeclineReply(
 			{ roomId: call.signalRoomId ?? call.roomId },
@@ -1566,7 +1574,7 @@ export const GroupCallWidget: React.FC = () => {
 				isVideo={callData.isVideo}
 				onAnswer={handleAnswer}
 				onDecline={handleDecline}
-				quickReplies={offersQuickReplies(callData)}
+				quickReplies={offersQuickReplies(callData, conversation)}
 			/>
 		);
 	}
@@ -1624,7 +1632,10 @@ export const GroupCallWidget: React.FC = () => {
 						callManager.rejectWaitingCall();
 						if (reply) sendReply(waitingCall, reply);
 					}}
-					quickReplies={offersQuickReplies(waitingCall)}
+					quickReplies={offersQuickReplies(
+						waitingCall,
+						waitingConversation
+					)}
 				/>
 			)}
 			{isDocked && callStartedAt !== null && (
