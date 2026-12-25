@@ -302,6 +302,13 @@ test(
 		const missing = await fetch(server.url + '/static/missing.js');
 		assert.equal(missing.status, 404);
 		assert.doesNotMatch(await missing.text(), /<html/);
+		// `wait-on` asks for JSON first; only the root answers such a probe.
+		const probe = { headers: { Accept: 'application/json, */*' } };
+		const root = await httpBytes(server.url + '/', probe);
+		assert.equal(root.status, 200);
+		assert.match(root.headers['content-type'], /text\/html/);
+		const other = await httpBytes(server.url + '/unclaimed', probe);
+		assert.equal(other.status, 404);
 	}
 );
 test(

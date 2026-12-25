@@ -39,5 +39,22 @@ const reactDOMWithFindDomNode = Object.assign({}, ReactDOM, { findDOMNode });
 
 // Export a local react-dom wrapper with findDOMNode without mutating the ESM namespace.
 export default reactDOMWithFindDomNode;
-export * from '../node_modules/react-dom/index.js';
+// Named one by one: react-dom is CommonJS, and Vite's development pre-bundling
+// loses the names behind an `export *`. react-dom/client reads the internals.
+export const {
+	__DOM_INTERNALS_DO_NOT_USE_OR_WARN_USERS_THEY_CANNOT_UPGRADE,
+	createPortal,
+	flushSync,
+	preconnect,
+	prefetchDNS,
+	preinit,
+	preinitModule,
+	preload,
+	preloadModule,
+	requestFormReset,
+	unstable_batchedUpdates,
+	useFormState,
+	useFormStatus,
+	version
+} = ReactDOM;
 export { findDOMNode };

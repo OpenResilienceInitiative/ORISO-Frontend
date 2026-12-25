@@ -201,6 +201,14 @@ export async function createProductDevServer(options = {}) {
 		});
 		app.use(middleware.history);
 		app.use(servePage);
+		// The history fallback skips requests that ask for JSON first. `wait-on`
+		// does, and Webpack answered it at the root, so scripts can wait for us.
+		app.use((req, res, next) =>
+			(req.method === 'GET' || req.method === 'HEAD') &&
+			req.path === base + '/'
+				? html(req, res, 'beratung-hilfe.html')
+				: next()
+		);
 		app.use(base || '/', publicFiles);
 		app.use((req, res, next) => {
 			if (req.method !== 'OPTIONS') return next();
