@@ -209,6 +209,15 @@ export async function createProductConfig(options = {}) {
 				}
 			}
 		},
+		// Development only. The pages are virtual, so Vite finds no entry to scan
+		// by itself: it would discover packages while the page loads, and reload.
+		optimizeDeps: {
+			entries: Object.values(paths.appEntryPoints)
+				.filter((file) => file && existsSync(file))
+				.map((file) =>
+					path.relative(paths.appPath, file).split(path.sep).join('/')
+				)
+		},
 		worker: {
 			rolldownOptions: {
 				output: {

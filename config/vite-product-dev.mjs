@@ -99,6 +99,8 @@ export async function createProductDevServer(options = {}) {
 				allowedHosts: middleware.viteAllowedHosts,
 				cors: false,
 				open: false,
+				// Compile the app while the browser starts, not on the first visit.
+				warmup: { clientFiles: ['./src/startApp.tsx'] },
 				strictPort: true
 			}
 		});
