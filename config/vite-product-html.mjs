@@ -146,6 +146,27 @@ export function renderProductPage(environment, name) {
 	return runtimeConfigBeforeModules(html, environment.raw.PUBLIC_URL);
 }
 
+const styleElement = /(<style\b[^>]*>)([\s\S]*?)(<\/style\s*>)/gi;
+
+// Vite sends inline styles through PostCSS (px to rem, prefixes). The Webpack
+// template never did, and first-paint styles must not depend on it: put the
+// page's own text back.
+export function restoreInlineStyles(html, source) {
+	const originals = [...source.matchAll(styleElement)].map(
+		(match) => match[2]
+	);
+	const count = [...html.matchAll(styleElement)].length;
+	if (count !== originals.length)
+		throw new Error(
+			`Expected ${originals.length} inline styles, found ${count}`
+		);
+	let index = 0;
+	return html.replace(
+		styleElement,
+		(_match, open, _text, close) => open + originals[index++] + close
+	);
+}
+
 export function productHtmlPlugin(environment) {
 	const entries = new Map(
 		productPages.map((name) => [
@@ -178,4 +199,28 @@ export function productHtmlPlugin(environment) {
 			}
 		}
 	};
+}
+
+export function inlineStylesPlugins() {
+	// In a build the two hooks run in different phases; the file name links them.
+	const sources = new Map();
+	return [
+		{
+			name: 'oriso-inline-styles-source',
+			transformIndexHtml: {
+				order: 'pre',
+				handler(html, context) {
+					sources.set(context.filename, html);
+				}
+			}
+		},
+		{
+			name: 'oriso-inline-styles-restore',
+			transformIndexHtml: {
+				order: 'post',
+				handler: (html, context) =>
+					restoreInlineStyles(html, sources.get(context.filename))
+			}
+		}
+	];
 }

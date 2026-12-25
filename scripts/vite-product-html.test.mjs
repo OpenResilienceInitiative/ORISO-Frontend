@@ -473,3 +473,19 @@ test('retains five missing required settings in emitted canonical runtime config
 		'https://cypress.example'
 	);
 });
+
+test('keeps the inline first-paint styles as written in the template', async () => {
+	const { restoreInlineStyles } = await html();
+	const source = '<style>a{font-size:12px}</style><style id="b">b{}</style>';
+	assert.equal(
+		restoreInlineStyles(
+			'<i></i><style>a{font-size:0.75rem}</style><style id="b"></style>',
+			source
+		),
+		'<i></i>' + source
+	);
+	assert.throws(
+		() => restoreInlineStyles('<style></style>', source),
+		/Expected 2 inline styles, found 1/
+	);
+});

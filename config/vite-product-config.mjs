@@ -3,7 +3,11 @@ import path from 'node:path';
 import { createRequire } from 'node:module';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { productHtmlPlugin, productPages } from './vite-product-html.mjs';
+import {
+	inlineStylesPlugins,
+	productHtmlPlugin,
+	productPages
+} from './vite-product-html.mjs';
 import {
 	appPrefetchPlugin,
 	localRequirePlugin
@@ -112,6 +116,7 @@ export async function createProductConfig(options = {}) {
 		define: environment.define,
 		plugins: [
 			productHtmlPlugin(environment),
+			...inlineStylesPlugins(),
 			localRequirePlugin(paths.appSrc),
 			appPrefetchPlugin({
 				appSrc: paths.appSrc,

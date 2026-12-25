@@ -530,7 +530,7 @@ test(
 			const denied = await httpBytes(server.url + route, {
 				headers: { Host: 'foreign.parity.invalid' }
 			});
-			assert.equal(denied.status, 200);
+			assert.equal(denied.status, 403);
 			assert.equal(denied.decoded.toString(), 'Invalid Host header');
 		}
 		for (const host of [

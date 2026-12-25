@@ -80,7 +80,7 @@ export function createDevelopmentMiddleware(
 	};
 	const checkHost = (req, res, next) => {
 		if (acceptsHost(req.headers.host)) return next();
-		return res.send('Invalid Host header');
+		return res.status(403).send('Invalid Host header');
 	};
 	const checkUpgrade = (req, socket) => {
 		if (acceptsHost(req.headers.host) && acceptsHost(req.headers.origin)) {

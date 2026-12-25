@@ -43,6 +43,10 @@ def variant(scenario, request):
             and base == '' and left == '/unclaimed/proxy-probe?x=1'
             and request.get('accept') == 'text/html'):
         return 'canonical-app-shell'
+    if (request['axis'] == 'host' and scenario['packageProxy']
+            and request['routeClass'] == 'owned-settings'
+            and request.get('host') == 'foreign.parity.invalid'):
+        return 'refused-foreign-settings'
     return 'strict-comparison'
 
 
@@ -161,6 +165,19 @@ def check_shell(response, body, engine, template, plugin, base):
     else:
         raise ValueError('Unknown shell engine')
     require(actual.scripts == wanted, 'Unexpected script shape/order/inline code')
+
+
+def check_refused_foreign_settings(response, body, engine):
+    # webpack-dev-server 5 runs the settings route before its host check and
+    # answers a foreign host. The candidate must not copy that: it refuses.
+    if engine == 'candidate':
+        require(response['status'] == 403, 'Foreign host must be refused')
+        require(body == b'Invalid Host header', 'Exact host refusal')
+    elif engine == 'legacy':
+        require(response['status'] == 200 and json.loads(body).get('proxyPath') == '/p',
+                'Legacy foreign settings changed; review this variant')
+    else:
+        raise ValueError('Unknown settings engine')
 
 
 def check_missing_worker(response, body, engine, request_path):
@@ -325,6 +342,9 @@ def evaluate(execution, scenarios, fixture, comparison, repository):
                     require_raw_pair(raw[(scenario['id'], request['id'])], request, a, b, bodies)
                     if kind == 'strict-comparison':
                         require(raw[(scenario['id'], request['id'])]['equal'] is True, 'Strict comparison pair differs')
+                    elif kind == 'refused-foreign-settings':
+                        for engine, response in [('legacy', a), ('candidate', b)]:
+                            check_refused_foreign_settings(response, bodies[engine], engine)
                     else:
                         cors = ['access-control-allow-origin', 'access-control-allow-methods', 'access-control-allow-headers']
                         require(all(a['headers'].get(key) == b['headers'].get(key) for key in cors), 'Variant CORS differs')
@@ -342,7 +362,8 @@ def evaluate(execution, scenarios, fixture, comparison, repository):
                     row['failures'].append(str(error))
                 result['rows'].append(row)
                 result['executedPairs'] += 1
-        require(result['variantCounts'] == {'strict-comparison': 78, 'canonical-app-shell': 3, 'safe-missing-worker': 3}, 'Unexpected variant membership')
+        require(result['variantCounts'] == {'strict-comparison': 76, 'canonical-app-shell': 3,
+                                             'safe-missing-worker': 3, 'refused-foreign-settings': 2}, 'Unexpected variant membership')
         require(actual_controls == comparison['controls'] and all(row['passed'] is True for row in actual_controls), 'Actual ten controls differ/fail')
         require(result['executedPairs'] == 84 and result['observedResponses'] == 168, 'Incomplete semantic observations')
         result['observationsComplete'] = True

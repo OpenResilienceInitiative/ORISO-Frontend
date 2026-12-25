@@ -44,12 +44,18 @@ if (problems.length > 0) {
 		);
 	}
 } else {
-	// The Compound styles go in front of the app's own, which override them.
-	// Asked for first, their stylesheet is linked first with every bundler.
+	// The Compound styles go first, then the app-wide base and utility styles;
+	// component styles override both. Asked for in this order, the stylesheets
+	// are linked in this order with every bundler.
 	const start = () =>
 		loadChunk(() => {
 			const compoundStyles = import('./compound.css');
-			return Promise.all([compoundStyles, import('./startApp')]);
+			const baseStyles = import('./resources/styles/styles.scss');
+			return Promise.all([
+				compoundStyles,
+				baseStyles,
+				import('./startApp')
+			]);
 		});
 	if (protectedId()) {
 		// An invite must not be redeemed as a second guest when an existing

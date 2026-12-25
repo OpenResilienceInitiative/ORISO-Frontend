@@ -5,7 +5,8 @@ import json
 import gzip
 import unittest
 
-from conformance import (Shell, check_missing_worker, check_shell, digest,
+from conformance import (Shell, check_missing_worker,
+                         check_refused_foreign_settings, check_shell, digest,
                          refresh_preamble, render_app_template,
                          require_raw_pair, response_inventory, variant)
 
@@ -179,7 +180,17 @@ class InventoryContract(unittest.TestCase):
                 kind = variant(scenario, request)
                 counts[kind] = counts.get(kind, 0) + 1
                 self.assertEqual(variant(scenario, {**request, 'id': 'unrelated-name'}), kind)
-        self.assertEqual(counts, {'strict-comparison': 78, 'canonical-app-shell': 3, 'safe-missing-worker': 3})
+        self.assertEqual(counts, {'strict-comparison': 76, 'canonical-app-shell': 3,
+                                  'safe-missing-worker': 3, 'refused-foreign-settings': 2})
+
+    def test_foreign_settings_must_be_refused_by_the_candidate(self):
+        refusal = b'Invalid Host header'
+        settings = b'{"proxyPath":"/p"}'
+        check_refused_foreign_settings(dict(status=403), refusal, 'candidate')
+        check_refused_foreign_settings(dict(status=200), settings, 'legacy')
+        for status, body in [(200, refusal), (200, settings), (403, settings)]:
+            with self.subTest(status=status, body=body), self.assertRaises(ValueError):
+                check_refused_foreign_settings(dict(status=status), body, 'candidate')
 
     def test_no_generic_html_or_404_variant(self):
         scenario = dict(base='', packageProxy=False)
