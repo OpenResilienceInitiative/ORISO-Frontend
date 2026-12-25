@@ -31,6 +31,8 @@ export interface OptionStepperProps<T> {
 	disabled?: boolean;
 	/** A typed entry at the end of the list. */
 	custom?: { label: string; parse: (text: string) => T | null };
+	/** The list opens over a ringing call, which lies above every dialog. */
+	aboveCalls?: boolean;
 	/** For a test or story to find the field. */
 	fieldTestId?: string;
 }
@@ -47,6 +49,7 @@ export const OptionStepper = <T,>({
 	onChange,
 	disabled = false,
 	custom,
+	aboveCalls = false,
 	fieldTestId
 }: OptionStepperProps<T>) => {
 	const id = useId();
@@ -122,6 +125,8 @@ export const OptionStepper = <T,>({
 			<Popover
 				open={open}
 				anchorEl={fieldRef.current}
+				/* One above `--call-incoming-z` (callStates.scss). */
+				sx={aboveCalls ? { zIndex: 2147483001 } : undefined}
 				/* Dismissed (backdrop, Escape on the list): typed minutes go
 				   too, so they cannot come back on the next open (CodeRabbit). */
 				onClose={() => {

@@ -9,6 +9,8 @@ import PersonIcon from '@mui/icons-material/Person';
 import { CallSurfaceLayer } from './CallSurfaceLayer';
 import { CallFab } from '../callFab/CallFab';
 import { useRegisterFloatingSurface } from '../../floatingSurfaces/floatingSurfaces';
+import { DeclineReplyPicker } from '../declineReply/DeclineReplyPicker';
+import type { DeclineReply } from '../declineReply/declineReply';
 import './callStates.scss';
 
 export interface OngoingCall {
@@ -34,7 +36,10 @@ export interface IncomingCallCardProps {
 	 */
 	ongoingCall?: OngoingCall | null;
 	onAnswer: () => void;
-	onDecline: () => void;
+	/** With `quickReplies`, the reply chosen there, if any. */
+	onDecline: (reply?: DeclineReply) => void;
+	/** FE#2584: offer ready-made replies to the caller. Counsellors only. */
+	quickReplies?: boolean;
 	/**
 	 * Draw the card where it is mounted instead of in the body-level call
 	 * layer, and leave the floating-surface registry alone: the practice
@@ -59,15 +64,21 @@ export const IncomingCallCard: React.FC<IncomingCallCardProps> = ({
 	ongoingCall,
 	onAnswer,
 	onDecline,
+	quickReplies = false,
 	inline = false
 }) => {
 	const { t } = useTranslation();
 	useRegisterFloatingSurface('call-incoming', !inline);
 	const Layer = inline ? React.Fragment : CallSurfaceLayer;
+	const [replyOpen, setReplyOpen] = React.useState(false);
+	const [reply, setReply] = React.useState<DeclineReply | null>(null);
 	const titleId = React.useId();
 	const metaId = React.useId();
 	const modality = isVideo ? t('calls.videoCall') : t('calls.audioCall');
 	const ModalityIcon = isVideo ? VideoIcon : AudioIcon;
+	const declineLabel = reply
+		? t('calls.declineReply.declineAndSend')
+		: t('calls.decline');
 
 	return (
 		<Layer>
@@ -135,16 +146,41 @@ export const IncomingCallCard: React.FC<IncomingCallCardProps> = ({
 					</div>
 				)}
 
+				{quickReplies && (
+					<div className="incoming-call-card__reply">
+						<button
+							type="button"
+							className="incoming-call-card__reply-toggle"
+							aria-expanded={replyOpen}
+							onClick={() => {
+								setReply(null);
+								setReplyOpen(!replyOpen);
+							}}
+							data-testid="incoming-call-quick-reply"
+						>
+							{t('calls.declineReply.label')}
+						</button>
+						{replyOpen && (
+							<DeclineReplyPicker
+								value={reply}
+								onChange={setReply}
+							/>
+						)}
+					</div>
+				)}
+
 				<div className="incoming-call-card__actions">
 					<div className="call-action">
 						<CallFab
 							kind="hangup"
 							size="large"
-							onClick={onDecline}
-							label={t('calls.decline')}
+							onClick={() =>
+								reply ? onDecline(reply) : onDecline()
+							}
+							label={declineLabel}
 						/>
 						<span className="call-action__label" aria-hidden="true">
-							{t('calls.decline')}
+							{declineLabel}
 						</span>
 					</div>
 					<div className="call-action">

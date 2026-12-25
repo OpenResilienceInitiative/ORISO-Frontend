@@ -8104,6 +8104,20 @@
 		}
 	},
 	"calls": {
+		"declineReply": {
+			"label": "Hızlı yanıt",
+			"CANNOT_TALK": "Şu anda konuşamıyorum.",
+			"IN_MEETING": "Şu anda bir toplantıdayım.",
+			"CALL_LATER": "Lütfen daha sonra tekrar arayın.",
+			"callBack": "Geri arama saati",
+			"noTime": "Saat yok",
+			"earlier": "Daha erken",
+			"later": "Daha geç",
+			"suggestion": "Görüşmemiz için önerim: {{time}}.",
+			"declineAndSend": "Reddet ve gönder",
+			"cardTitle": "Şu anda müsait değil",
+			"failedTitle": "Yanıt gönderilmedi"
+		},
 		"answer": "Yanıtla",
 		"reject": "Reddet",
 		"decline": "Reddet",

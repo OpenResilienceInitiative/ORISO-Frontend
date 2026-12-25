@@ -8104,6 +8104,20 @@
 		}
 	},
 	"calls": {
+		"declineReply": {
+			"label": "Réponse rapide",
+			"CANNOT_TALK": "Je ne peux pas parler pour le moment.",
+			"IN_MEETING": "Je suis en réunion en ce moment.",
+			"CALL_LATER": "Veuillez rappeler plus tard.",
+			"callBack": "Rappel à",
+			"noTime": "Pas d’heure",
+			"earlier": "Plus tôt",
+			"later": "Plus tard",
+			"suggestion": "Ma proposition pour notre appel : {{time}}.",
+			"declineAndSend": "Refuser et envoyer",
+			"cardTitle": "Pas disponible pour le moment",
+			"failedTitle": "Réponse non envoyée"
+		},
 		"answer": "Répondre",
 		"reject": "Refuser",
 		"decline": "Refuser",

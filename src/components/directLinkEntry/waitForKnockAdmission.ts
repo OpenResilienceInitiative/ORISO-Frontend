@@ -1,4 +1,8 @@
 import { apiGetOwnCallKnock } from '../../api/apiDirectLinks';
+import {
+	DeclineReply,
+	declineReplyFrom
+} from '../call/declineReply/declineReply';
 import type { AdmissionOutcome } from './directLinkEntryFlow';
 
 /** The counsellor's answer usually comes within seconds. */
@@ -16,6 +20,8 @@ export interface WaitForKnockAdmissionOptions {
 	maxWaitMs?: number;
 	/** The person stopped waiting: resolves `cancelled` at once. */
 	signal?: AbortSignal;
+	/** FE#2584: the quick reply that came with a refusal, before it resolves. */
+	onReply?: (reply: DeclineReply) => void;
 }
 
 /**
@@ -31,7 +37,8 @@ export const waitForKnockAdmission = (
 		getKnock = apiGetOwnCallKnock,
 		pollMs = ENTRY_KNOCK_POLL_MS,
 		maxWaitMs = ENTRY_KNOCK_MAX_WAIT_MS,
-		signal
+		signal,
+		onReply
 	}: WaitForKnockAdmissionOptions = {}
 ): Promise<AdmissionOutcome> =>
 	new Promise((resolve) => {
@@ -55,10 +62,15 @@ export const waitForKnockAdmission = (
 		deadline = setTimeout(() => finish('ended'), maxWaitMs);
 		const poll = async () => {
 			try {
-				const { status } = await getKnock(knockId);
+				const answer = await getKnock(knockId);
+				const { status } = answer;
+				if (done) return;
 				if (status === 'ADMITTED') finish('admitted');
-				else if (status === 'DECLINED') finish('declined');
-				else if (status === 'CANCELLED') finish('cancelled');
+				else if (status === 'DECLINED') {
+					const reply = declineReplyFrom(answer);
+					if (reply) onReply?.(reply);
+					finish('declined');
+				} else if (status === 'CANCELLED') finish('cancelled');
 			} catch (error) {
 				const status = (error as Response | undefined)?.status;
 				if (status === 404) finish('cancelled');

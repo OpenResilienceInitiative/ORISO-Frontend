@@ -504,6 +504,31 @@ export const CallDeclined: Story = {
 	}
 };
 
+/** FE#2584: the counsellor's quick reply, instead of the general sentence. */
+export const CallDeclinedWithReply: Story = {
+	name: 'Call · declined with a quick reply',
+	globals: desktop1440Globals,
+	args: {
+		...call,
+		initialPhase: 'declined',
+		onLeaveMessage: fn(),
+		reply: {
+			code: 'IN_MEETING',
+			callBackAt: new Date(2030, 0, 15, 15, 30).getTime()
+		}
+	},
+	play: async ({ canvasElement }) => {
+		const p = page(canvasElement);
+		await expect(
+			await p.findByRole('dialog', {
+				description:
+					/^Ich bin gerade in einer Besprechung\. Mein Vorschlag für unser Gespräch: .*15:30\.$/
+			})
+		).toBeVisible();
+		await expect(p.getByTestId('knock-wait-again')).toBeEnabled();
+	}
+};
+
 /* ---------- B14: never a dead end — "Nachricht hinterlassen" ---------- */
 
 /** The main button of the dialog: filled, the one to press. */

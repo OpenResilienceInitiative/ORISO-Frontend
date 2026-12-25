@@ -49,6 +49,7 @@ anything that rings, waits, knocks or pops up.
 | Someone waits, no call yet                | `WaitingGuestNoticeHost` → `CallKnockNotice` | Components/Call/Knock notice/Nobody in a call yet |
 | Someone knocks during a call              | `CallKnockNoticeHost` → `CallKnockNotice`    | Components/Call/Knock notice                      |
 | Decline with a message                    | `CallKnockNotice` decline area               | …/Nobody in a call yet → Decline area open        |
+| Decline with a quick reply                | `DeclineReplyPicker` in the card or notice   | …/Call states → Incoming with quick replies       |
 | Advice seeker waits, is declined, blocked | `KnockWaitDialog`                            | Entry flows/Knock wait dialog                     |
 | Guest waits on the link page              | `CallEntryRoom` (bar + hang-up handset)      | Entry flows/Call entry/Device check               |
 | Pop-up notices                            | `Notification`, `EventNotice`, …             | Components/Notifications/…                        |

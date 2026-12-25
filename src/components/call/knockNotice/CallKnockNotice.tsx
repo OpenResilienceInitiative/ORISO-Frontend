@@ -16,6 +16,8 @@ import { OptionStepper } from '../../optionStepper/OptionStepper';
 import { CallFab } from '../callFab/CallFab';
 import { ReactComponent as PhoneIcon } from '../../../resources/img/icons/call.svg';
 import './callKnockNotice.scss';
+import { DeclineReplyPicker } from '../declineReply/DeclineReplyPicker';
+import type { DeclineReply } from '../declineReply/declineReply';
 import { M3Checkbox } from '../../M3Checkbox';
 import { OrisoTextField } from '../../form/OrisoTextField';
 import {
@@ -51,7 +53,16 @@ export interface CallKnockNoticeProps {
 	 * With `declinePreference`, "Ablehnen" first opens the decline area and
 	 * passes what was chosen there (B14). Without it, one click declines.
 	 */
-	onDecline: (knockId: number, decision?: DeclineDecision) => void;
+	onDecline: (
+		knockId: number,
+		decision?: DeclineDecision,
+		reply?: DeclineReply
+	) => void;
+	/**
+	 * FE#2584: ready-made replies. In the decline area where there is one;
+	 * otherwise behind their own quiet button, so "Ablehnen" stays one click.
+	 */
+	quickReplies?: boolean;
 	onAdmitAll: () => void;
 	/** B14: "Ton aus" — silences this knock at once; the notice stays. */
 	onMute?: (knockId: number) => void;
@@ -298,6 +309,7 @@ export const CallKnockNotice = ({
 	onNudge = playKnockTone,
 	onMute,
 	declinePreference,
+	quickReplies = false,
 	blockSupported = false,
 	emergencyNote = false
 }: CallKnockNoticeProps) => {
@@ -320,6 +332,10 @@ export const CallKnockNotice = ({
 	const [message, setMessage] = useState('');
 	const [choice, setChoice] = useState<QuietChoice>(0);
 	const [emergency, setEmergency] = useState(false);
+	/* FE#2584: whose quick replies are open, and the one chosen. */
+	const [replying, setReplying] = useState<number | null>(null);
+	const [reply, setReply] = useState<DeclineReply | null>(null);
+	const replyRef = useRef<HTMLButtonElement | null>(null);
 	/* The area closed under the counsellor (another knock, a changed
 	   answer): say so, and put the focus on "Ablehnen" — but only when it
 	   was in the notice or fell to the page with the area. Somebody typing
@@ -410,9 +426,28 @@ export const CallKnockNotice = ({
 		setMessage(declinePreference.message);
 		setChoice(declinePreference.choice);
 		setEmergency(declinePreference.emergency);
+		setReply(null);
 		setDeclining(current.id);
 	}, isBusy);
 	const nudging = due && !reducedMotion;
+	const quickOnly = quickReplies && !declinePreference;
+	const quickOpen = quickOnly && replying === current.id;
+	const fullArea = Boolean(declinePreference) && declining === current.id;
+	const confirmDecline = guard(() => {
+		const decision = fullArea
+			? {
+					message: message.trim(),
+					choice,
+					emergency: emergencyNote && emergency
+				}
+			: undefined;
+		if (reply) onDecline(current.id, decision, reply);
+		else if (decision) onDecline(current.id, decision);
+		else onDecline(current.id);
+		setDeclining(null);
+		setReplying(null);
+		setReply(null);
+	}, isBusy);
 
 	return (
 		<Box
@@ -607,7 +642,23 @@ export const CallKnockNotice = ({
 			>
 				{areaGone ? t('calls.knock.declineAreaGone') : ''}
 			</Typography>
-			{declinePreference && declining === current.id && (
+			{quickOnly && (
+				<Button
+					ref={replyRef}
+					variant="text"
+					onClick={() => {
+						setReply(null);
+						setReplying(quickOpen ? null : current.id);
+					}}
+					aria-expanded={quickOpen}
+					aria-describedby={nameId}
+					sx={{ ...textAction, mt: 1, mx: -1.5 }}
+					data-testid="call-knock-quick-reply"
+				>
+					{t('calls.declineReply.label')}
+				</Button>
+			)}
+			{(fullArea || quickOpen) && (
 				<Box
 					component="fieldset"
 					aria-label={t('calls.knock.declineArea')}
@@ -616,7 +667,7 @@ export const CallKnockNotice = ({
 						display: 'flex',
 						flexDirection: 'column',
 						gap: 1.5,
-						mt: 1.5,
+						mt: quickOpen ? 0.5 : 1.5,
 						mx: 0,
 						mb: 0,
 						p: 0,
@@ -624,52 +675,68 @@ export const CallKnockNotice = ({
 						minWidth: 0
 					}}
 				>
-					<OrisoTextField
-						label={t('calls.knock.messageLabel')}
-						placeholder={t('calls.knock.messagePlaceholder')}
-						value={message}
-						onChange={(event) => setMessage(event.target.value)}
-						multiline
-						minRows={2}
-						size="small"
-						fullWidth
-						helperText={t('calls.knock.messageHint')}
-					/>
-					{/* Frank, 8 Dec 2026: never ticked by default; the last
-					    setting comes back. */}
-					{emergencyNote && (
-						<M3Checkbox
-							checked={emergency}
-							onChange={setEmergency}
-							label={t('calls.knock.emergency')}
-							dataCy="call-knock-emergency"
+					{quickReplies && (
+						<DeclineReplyPicker
+							value={reply}
+							onChange={setReply}
+							nowMs={nowMs}
 						/>
 					)}
-					<OptionStepper<QuietChoice>
-						label={t('calls.knock.quietLabel')}
-						hint={
-							blockSupported
-								? t('calls.knock.quietHint')
-								: t('calls.knock.quietHintSilent')
-						}
-						value={choice}
-						options={QUIET_CHOICES}
-						format={quietLabel}
-						step={stepQuietChoice}
-						lessLabel={t('calls.knock.quietLess')}
-						moreLabel={t('calls.knock.quietMore')}
-						onChange={setChoice}
-						custom={{
-							label: t('calls.knock.quietCustom'),
-							parse: (text) => {
-								const minutes = Number(text);
-								return Number.isInteger(minutes) && minutes > 0
-									? minutes
-									: null;
-							}
-						}}
-						fieldTestId="call-knock-quiet-value"
-					/>
+					{fullArea && (
+						<>
+							<OrisoTextField
+								label={t('calls.knock.messageLabel')}
+								placeholder={t(
+									'calls.knock.messagePlaceholder'
+								)}
+								value={message}
+								onChange={(event) =>
+									setMessage(event.target.value)
+								}
+								multiline
+								minRows={2}
+								size="small"
+								fullWidth
+								helperText={t('calls.knock.messageHint')}
+							/>
+							{/* Frank, 8 Dec 2026: never ticked by default; the last
+					    setting comes back. */}
+							{emergencyNote && (
+								<M3Checkbox
+									checked={emergency}
+									onChange={setEmergency}
+									label={t('calls.knock.emergency')}
+									dataCy="call-knock-emergency"
+								/>
+							)}
+							<OptionStepper<QuietChoice>
+								label={t('calls.knock.quietLabel')}
+								hint={
+									blockSupported
+										? t('calls.knock.quietHint')
+										: t('calls.knock.quietHintSilent')
+								}
+								value={choice}
+								options={QUIET_CHOICES}
+								format={quietLabel}
+								step={stepQuietChoice}
+								lessLabel={t('calls.knock.quietLess')}
+								moreLabel={t('calls.knock.quietMore')}
+								onChange={setChoice}
+								custom={{
+									label: t('calls.knock.quietCustom'),
+									parse: (text) => {
+										const minutes = Number(text);
+										return Number.isInteger(minutes) &&
+											minutes > 0
+											? minutes
+											: null;
+									}
+								}}
+								fieldTestId="call-knock-quiet-value"
+							/>
+						</>
+					)}
 					<Box
 						sx={{
 							display: 'flex',
@@ -682,8 +749,12 @@ export const CallKnockNotice = ({
 						<Button
 							variant="text"
 							onClick={() => {
+								const opener = quickOpen
+									? replyRef
+									: declineRef;
 								setDeclining(null);
-								declineRef.current?.focus();
+								setReplying(null);
+								opener.current?.focus();
 							}}
 							sx={textAction}
 							data-testid="call-knock-decline-cancel"
@@ -692,14 +763,7 @@ export const CallKnockNotice = ({
 						</Button>
 						<Button
 							variant="text"
-							onClick={guard(() => {
-								onDecline(current.id, {
-									message: message.trim(),
-									choice,
-									emergency: emergencyNote && emergency
-								});
-								setDeclining(null);
-							}, isBusy)}
+							onClick={confirmDecline}
 							aria-disabled={isBusy || undefined}
 							startIcon={
 								<PhoneIcon

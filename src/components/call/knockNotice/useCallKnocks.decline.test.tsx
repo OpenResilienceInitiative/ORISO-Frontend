@@ -11,6 +11,9 @@ vi.mock('../../../utils/observability/knockFallbackTracker', () => ({
 	recordKnockRing: vi.fn()
 }));
 
+const apiSendMessage = vi.hoisted(() => vi.fn().mockResolvedValue(undefined));
+vi.mock('../../../api/apiSendMessage', () => ({ apiSendMessage }));
+
 const { useCallKnocks } = await import('./useCallKnocks');
 const { createFakeCallKnockTransport } = await import(
 	'./fakeCallKnockTransport'
@@ -74,9 +77,32 @@ const announced = (enqueue: ReturnType<typeof vi.fn>) =>
 beforeEach(() => {
 	forgetKnockBlocks();
 	localStorage.clear();
+	apiSendMessage.mockClear();
 });
 
 describe('useCallKnocks decline (B14 review, 9 Dec 2026)', () => {
+	it('a quick reply goes with the refusal even while others wait, but not into the chat (FE#2584)', async () => {
+		const { hook, transport } = setup([knock(1), knock(2)]);
+		const reply = { code: 'IN_MEETING', callBackAt: null } as const;
+		await act(() => hook.result.current.decline(1, undefined, reply));
+		expect(transport.replies).toEqual([{ knockId: 1, reply }]);
+		expect(apiSendMessage).not.toHaveBeenCalled();
+	});
+
+	it('a quick reply is kept in the conversation of the one person knocking (FE#2584)', async () => {
+		const { hook } = setup([knock(1)]);
+		await act(() =>
+			hook.result.current.decline(1, undefined, {
+				code: 'IN_MEETING',
+				callBackAt: null
+			})
+		);
+		expect(apiSendMessage).toHaveBeenCalledOnce();
+		expect(apiSendMessage.mock.calls[0][0]).toContain('IN_MEETING');
+		// Never into an unencrypted room (#2337).
+		expect(apiSendMessage.mock.calls[0].at(-1)).toBe(true);
+	});
+
 	it('a second person knocked meanwhile: the decline goes through, but no message, no block, and it says so', async () => {
 		const { hook, transport, enqueue, send } = setup([
 			knock(86),

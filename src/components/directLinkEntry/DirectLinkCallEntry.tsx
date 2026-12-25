@@ -29,6 +29,7 @@ import {
 	OpenDirectLinkDeps,
 	PendingKnock
 } from './directLinkEntryFlow';
+import type { DeclineReply } from '../call/declineReply/declineReply';
 import { waitForKnockAdmission } from './waitForKnockAdmission';
 import { directLinkRegistration } from './directLinkRegistration';
 import { asksDirectLinkPostcode } from './directLinkPostcode';
@@ -230,6 +231,7 @@ const DirectLinkCallEntryForm = ({
 	const [registered, setRegistered] = useState(false);
 	const hasAccount = signedIn || registered;
 	const [notLetIn, setNotLetIn] = useState<'declined' | 'ended' | null>(null);
+	const [declineReply, setDeclineReply] = useState<DeclineReply | null>(null);
 	const wait = useRef<{ knockId: number; stop: AbortController } | null>(
 		null
 	);
@@ -243,6 +245,7 @@ const DirectLinkCallEntryForm = ({
 		return waitForKnockAdmission(knock.knockId, {
 			getKnock,
 			signal: stop.signal,
+			onReply: setDeclineReply,
 			...(deps.knockPollMs ? { pollMs: deps.knockPollMs } : {})
 		});
 	};
@@ -358,6 +361,7 @@ const DirectLinkCallEntryForm = ({
 		errors.dismiss('call-entry-failed');
 		setJoining(true);
 		setNotLetIn(null);
+		setDeclineReply(null);
 		try {
 			if (!hasAccount) {
 				// Registration resets auth cookies. Never replace a session that
@@ -462,6 +466,7 @@ const DirectLinkCallEntryForm = ({
 				waiting={waiting}
 				onStopWaiting={stopWaiting}
 				turnedDown={notLetIn === 'declined'}
+				declineReply={declineReply}
 				waitEnded={notLetIn === 'ended'}
 				consent={{ html: isSharedCall ? consent.html : '', department }}
 				/* The identity is fixed once created. Only the form skips setup,
