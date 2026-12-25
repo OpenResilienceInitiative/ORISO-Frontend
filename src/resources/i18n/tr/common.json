@@ -49,8 +49,8 @@
 		}
 	},
 	"liveChatConversion": {
-		"title": "Görüşmenizi koruyun",
-		"intro": "Bu hesap için bir parola oluşturun. Canlı sohbetiniz korunur.",
+		"title": "Hesabınızı koruyun",
+		"intro": "Bu hesap için bir parola oluşturun. Hesap korunur. Canlı sohbet, sona erdikten en geç 48 saat sonra silinir.",
 		"keyHelp": "Bu kurtarma anahtarını güvenli bir yerde saklayın. Bu görüşmeyi yeni bir cihazda okumak için anahtara ve parolanıza ihtiyacınız olacak.",
 		"keySaved": "Kurtarma anahtarımı kaydettim",
 		"password": "Parola",
@@ -60,7 +60,7 @@
 		"submit": "Hesabımı oluştur",
 		"readyTitle": "Hesabınız hazır",
 		"loginName": "Giriş adınız:",
-		"readyHelp": "Canlı sohbetiniz bu hesapta kalır. Artık yazılı bir başvuru başlatabilirsiniz.",
+		"readyHelp": "Hesap korunur. Canlı sohbet, sona erdikten en geç 48 saat sonra silinir. Artık yazılı bir başvuru başlatabilirsiniz.",
 		"startRequest": "Yazılı başvuru başlat",
 		"saveError": "Hesap kaydedilemedi. Lütfen aynı parolayla tekrar deneyin.",
 		"statusError": "Hesap durumu kullanılamıyor. Tekrar denemek için sayfayı yenileyin.",
@@ -278,7 +278,7 @@
 		"submitInfo": {
 			"headline": "İstişare toplantısı arşivlenmiştir.",
 			"message": "Siz veya tavsiye isteyen kişi bir mesaj yazar yazmaz, mesaj geçmişi tavsiye isteyen kişiler listesinde otomatik olarak yeniden düzenlenir.",
-			"liveChatMessage": "Sona eren canlı sohbet arşivde okunabilir kalır. Yeni mesaj gönderilemez."
+			"liveChatMessage": "Sona eren canlı sohbet okunabilir kalır. Yeni mesaj gönderilemez."
 		}
 	},
 	"attachments": {
@@ -300,6 +300,7 @@
 				"format": "Bu dosya biçimine izin verilmiyor. jpg, png, pdf, docx, xlsx, webm, ogg ve mp3 kullanılabilir.",
 				"serverTooLarge": "Sunucu bu dosyayı çok büyük olduğu için reddetti. Dosya ve metin burada kalır.",
 				"network": "Bağlantı kesildi. Dosya ve metin burada kalır.",
+				"rateLimited": "Kısa sürede çok fazla dosya gönderildi. Bir dakika sonra yeniden gönderilebilir. Dosya ve metin burada kalır.",
 				"service": "Hizmet şu anda kullanılamıyor. Dosya ve metin burada kalır.",
 				"cancelled": "İptal edildi. Dosya ve metin burada kalır.",
 				"other": "Gönderilemedi. Dosya ve metin burada kalır."
@@ -307,7 +308,9 @@
 		},
 		"download": {
 			"label": "İndir",
-			"aria": "{{name}} dosyasını indir"
+			"aria": "{{name}} dosyasını indir",
+			"hintImage": "Görseli indir",
+			"hintFile": "Dosyayı indir"
 		},
 		"error": {
 			"format": {
@@ -370,6 +373,15 @@
 			"zoomIn": "Yakınlaştır",
 			"zoomOut": "Uzaklaştır",
 			"unavailable": "Bu resim artık mevcut değil."
+		},
+		"aiImageCheck": {
+			"checking": "Yapay zekâ görseli denetliyor …",
+			"notSafe": "Bekletildi: Yapay zekâ görsel denetimi bu görseli güvenli bulmadı.",
+			"uncertain": "Belirsiz. Yapay zekâ görseli kesin olarak sınıflandıramadı.",
+			"unavailable": "Yapay zekâ görsel denetimine şu anda ulaşılamıyor (ağ veya hizmet).",
+			"retry": "Yeniden denetle",
+			"riskyDownload": "Riski size ait olmak üzere indir",
+			"safe": "Görsel güvenli"
 		}
 	},
 	"banner": {
@@ -1197,6 +1209,7 @@
 					"cardOpenAria": "Karşılama mesajını ve sohbet kurallarını okumak için saati çevirin",
 					"cardPage": "{{current}} / {{total}}",
 					"cardPrev": "Önceki sayfa",
+					"dialRemaining": "Kalan süre",
 					"etaDay": "1 gün içinde",
 					"etaDays": "{{count}} gün içinde",
 					"etaHour": "1 saat içinde",
@@ -1216,14 +1229,17 @@
 					"netiquetteLabel": "Sohbet kuralları · kural {{no}}",
 					"netiquetteTitle": "Sohbet kuralları",
 					"overdueCaption": "Bekleyiş biraz tuhaflaşmaya başladı …",
-					"overdueHeadline": "Grup birazdan başlıyor.",
-					"overdueSubtitle": "Moderatör grubu birazdan açacak — lütfen biraz daha bekleyin.",
+					"overdueHeadline": "Moderatör bekleniyor.",
+					"overdueSubtitle": "Grubu moderatör açar.",
+					"delayHeadline": "Başlangıç gecikiyor.",
+					"extendedDelayHeadline": "Grup hâlâ kapalı.",
+					"extendedDelaySubtitle": "Yeni başlangıç saati henüz belli değil.",
+					"sinceScheduledStart": "Planlanan saatten beri",
 					"subtitle": "Bir sayıya tıklayın — arkasında karşılama mesajı ve sohbet kuralları sizi bekliyor.",
 					"subtitleCard": "Saate dokunun, arkasında karşılama ve kurallar.",
 					"subtitleStill": "Karşılama mesajı ve sohbet kuralları sayıların altında.",
 					"timerAriaFuture": "Başlangıca kadar — gün: {{days}}, saat: {{hours}}, dakika: {{minutes}}, saniye: {{seconds}}",
 					"timerAriaOverdue": "Planlanan başlangıçtan bu yana — dakika: {{minutes}}, saniye: {{seconds}}",
-					"toggleLabel": "Animasyonu kapatın",
 					"unitDays": "Gün",
 					"unitHours": "Saat",
 					"unitMinutes": "Dakika",
@@ -1407,6 +1423,9 @@
 			"removeModerator": "{{name}} kişisini kaldır",
 			"saveLabel": "Kaydet",
 			"settingsSubtitle": "Şimdi karşılama metnini, formatı, kuralları, aralıkları ve çemberin öncelikli olarak hangi dilde gerçekleşeceğini ayarlayın.",
+			"stillNeeded": "Eksik alan",
+			"scheduleHeading": "Tarih ve katılım",
+			"rulesHeading": "Karşılama ve kurallar",
 			"settingsTitle": "Sohbet çemberi ayarları",
 			"subtitle": "danışmanlar tarafından yönetilir",
 			"selectModerator": "{{name}} kişisini seç",
@@ -1443,7 +1462,6 @@
 			"join": "Katıl",
 			"more": "Daha fazla bilgi",
 			"moreTitle": "Grup nasıl işler",
-			"motionOff": "Animasyonu kapat",
 			"openHeadline": "Grup başladı.",
 			"noTimeHeadline": "Grup, moderatör açar açmaz başlar.",
 			"moreOpen": "Moderatör grubu açtı. “Katıl” sizi görüşmeye götürür.",
@@ -1615,55 +1633,9 @@
 		"openInNewTab": "Yeni sekmede aç",
 		"safari": "Safari",
 		"videoCall": {
-			"asker": {
-				"headline": "Görüntülü arama",
-				"intro": "Görüntülü aramalara katılmak için desteklenen tarayıcılardan birini kullanarak oturum açmalısınız. Sohbet danışmanlığı hala Firefox ile çalışmaktadır.",
-				"steps": {
-					"1": {
-						"1": "Şu bağlantıyı izleyin: ",
-						"2": " veya ",
-						"3": " (yalnızca macOS ve iOS için kullanılabilir)"
-					},
-					"2": "Desteklenen tarayıcılardan birini indirin.",
-					"3": "Bunu PC/dizüstü/tablet/akıllı telefonunuza yükleyin.",
-					"4": {
-						"1": "Şimdi bu tarayıcı ile çevrimiçi danışmanlık hizmetini açın.",
-						"2": "Çevrimiçi danışmanlığı bu tarayıcılardan biriyle açın."
-					},
-					"5": "Çevrimiçi danışmanlık için kaydolun.",
-					"6": "Danışmanınızdan sizi tekrar aramasını isteyin.",
-					"headline": {
-						"1": "Adım adım talimatlar",
-						"2": "Zaten Google Chrome, Microsoft Edge veya Safari kullanıyor musunuz?"
-					}
-				}
-			},
 			"banner": {
 				"content": "Görüntülü aramaları etkinleştirmek için lütfen farklı bir tarayıcı kullanın.",
 				"more": "Daha fazla bilgi edinin"
-			},
-			"consultant": {
-				"headline": "Görüntülü arama",
-				"intro": "Görüntülü arama yapabilmek için desteklenen tarayıcılardan birini kullanarak giriş yapmalısınız. Sohbet danışmanlığı hala Firefox ile çalışmaktadır.",
-				"steps": {
-					"1": {
-						"1": "Şu bağlantıyı takip edin ",
-						"2": " veya ",
-						"3": " (yalnızca macOS ve iOS için kullanılabilir)"
-					},
-					"2": "Desteklenen tarayıcılardan birini indirin. Bunun için BT sisteminizin desteğine ihtiyacınız olabilir.",
-					"3": "Bunu PC/dizüstü/tablet/akıllı telefonunuza yükleyin.",
-					"4": {
-						"1": "Şimdi bu tarayıcı ile çevrimiçi danışmanlık hizmetini açın.",
-						"2": "Çevrimiçi danışmanlığı bu tarayıcılardan biriyle açın."
-					},
-					"5": "Çevrimiçi danışmanlık için kaydolun.",
-					"6": "Video görüşmesini başlatın.",
-					"headline": {
-						"1": "Adım adım talimatlar",
-						"2": "Zaten Google Chrome, Microsoft Edge veya Safari kullanıyor musunuz?"
-					}
-				}
 			},
 			"elementCall": {
 				"stackLabel": "Tarayıcıda şifreli görüntülü arama",
@@ -2212,6 +2184,7 @@
 			"check": "{{name}} kişisini de seç",
 			"checked": "Seçilen: {{value}}. Eklemek için yanına tıklayın.",
 			"notInChat": "sohbette değil",
+			"forbidden": "Bu sohbette bahsetme kullanılamıyor",
 			"empty": "Kimse bulunamadı",
 			"unavailable": "Liste yüklenemedi",
 			"loading": "Yükleniyor …"
@@ -2255,13 +2228,34 @@
 			"markerTitle": "Mesaj düzenlendi",
 			"previewLabel": "Mesajı düzenle"
 		},
+		"forwarded": {
+			"listTruncated": "Tüm konuşmalar yüklenemedi; burada bir sohbet eksik olabilir.",
+			"loading": "Sohbetler yükleniyor …",
+			"label": "İletildi · {{name}}, {{date}} {{time}}",
+			"selected": "{{count}} seçildi",
+			"action": "İlet",
+			"cancelSelection": "Seçimi bitir",
+			"dialogTitle": "Şuraya ilet",
+			"dialogDescription": "Mesajlar yalnızca dahili sohbetlere gider. Danışanlarla olan sohbetler listede yok.",
+			"dialogCancel": "İptal",
+			"noTargets": "Dahili sohbet bulunamadı.",
+			"successTitle": "İletildi",
+			"successText": "{{count}} mesaj iletildi.",
+			"failedTitle": "İletme başarısız",
+			"failedText": "Mesajlar iletilemedi. Lütfen tekrar deneyin.",
+			"skippedText": "{{count}} mesaj iletilemedi (silinmiş, okunamıyor, karartılmış veya alıntılı).",
+			"selectMessage": "Mesajı seç",
+			"partialText": "Şuraya ulaşmadı: {{names}}. Tekrar “İlet”e basın; ulaşanlar ikinci kez gönderilmez.",
+			"loadFailed": "Sohbetler yüklenemedi. Pencereyi kapatıp tekrar deneyin.",
+			"successText_one": "{{count}} mesaj iletildi.",
+			"skippedText_one": "{{count}} mesaj iletilemedi (silinmiş, okunamıyor, karartılmış veya alıntılı)."
+		},
 		"feedbackTag": "Geri bildirim",
 		"menu": {
 			"open": "Diğer seçenekler",
 			"replyDirect": "Doğrudan yanıtla",
 			"replyThread": "Konuda yanıtla",
 			"edit": "Mesajı düzenle",
-			"markText": "Metni işaretle",
 			"forward": "Mesajı ilet",
 			"delete": "Mesajı sil"
 		},
@@ -2302,6 +2296,7 @@
 		"systemNotification": "Sistem bildirimi",
 		"systemNotificationTitle": "Sistem bildirimi",
 		"userLeftChat": "Kullanıcı sohbetten ayrıldı",
+		"personLeftChat": "{{name}} sohbetten ayrıldı",
 		"consultantLeftChat": "Danışman sohbetten ayrıldı",
 		"youEndedChat": "Sohbeti sonlandırdınız",
 		"chatEnded": "Sohbet sona erdi",
@@ -2452,6 +2447,10 @@
 			"cancel": "İptal",
 			"remove": "Hatırlatıcıyı sil",
 			"notSentYet": "Önizleme: seçiminiz bu cihazda kaydedildi. Hatırlatıcılar, sunucu desteklediğinde gönderilecek."
+		},
+		"aiImageCheck": {
+			"approved": "Yapay zekâ görsel denetiminden geçti",
+			"checking": "Yapay zekâ görsel denetimi sürüyor"
 		}
 	},
 	"navigation": {
@@ -4279,6 +4278,16 @@
 			},
 			"temporary": {
 				"join": "Katıl",
+				"consent": "Lütfen gizlilik bildirimini okuduğunuzu onaylayın.",
+				"missing": "Lütfen kullanıcı kimliğinizi kontrol edin.",
+				"ready": "Misafir olarak katılmaya hazırsınız",
+				"signingIn": "Oturum açılıyor…",
+				"sending": "İsteğiniz gönderiliyor.",
+				"waiting": "İçeri alınmayı bekliyorsunuz",
+				"admission": "Grup yöneticileri sizi içeri alacak.",
+				"retry": "Yeniden dene",
+				"failed": "Oturum açılamadı.",
+				"returnLater": "Daha sonra tekrar gelmek ister misiniz?",
 				"joinGroup": "Gruba katıl",
 				"incompleteLink": "Bu davet bağlantısı eksik olduğundan hesap açmadan katılmak mümkün değil. Lütfen bir hesapla kayıt olun veya yeni bir bağlantı isteyin.",
 				"toggleOff": "Hesap oluştur",
@@ -4365,6 +4374,9 @@
 		},
 		"registering": "Kayıt yapılıyor…",
 		"handover": {
+			"confirmConsent": "Lütfen yukarıdan onay verin.",
+			"almost": "Neredeyse hazır!",
+			"speak": "Lütfen birkaç kelime söyleyin.",
 			"badge": "Kayıtlı",
 			"headline": "Tamamdır.",
 			"subline": "Şimdi sırada şunlar var:",
@@ -4386,6 +4398,9 @@
 				}
 			},
 			"status": {
+				"incomplete": "Eksik bilgi var",
+				"waiting": "İçeri alınmayı bekliyorsunuz",
+				"retry": "Lütfen tekrar deneyin",
 				"preparing": "Görüşme alanınız şifreleniyor …",
 				"verifying": "Kontrol: insan mı, bot mu …",
 				"queued": "Birazdan sıra sizde …",
@@ -4699,6 +4714,10 @@
 					"short": "Opt-out",
 					"text": "Opt-out: Devir hemen gerçekleşir. Danışan bilgilendirilir ve itiraz edebilir."
 				},
+				"SILENT": {
+					"short": "Sessiz",
+					"text": "Sessiz devir. Danışana devirle ilgili mesaj gönderilmez. “Her zaman sor” önceliklidir."
+				},
 				"NONE": {
 					"short": "Bilgilendirme",
 					"text": "Bilgilendirme: Danışan devirden haberdar edilir, ancak itiraz edemez (kullanım koşullarının parçası)."
@@ -4838,6 +4857,15 @@
 					"text": "Arama alanındaki daire, kaç vaka seçtiğinizi gösterir."
 				}
 			}
+		},
+		"acceptedAccess": {
+			"subtitle": "Danışmanlığınızı kimler okuyabilir",
+			"askBeforeAccess": "Başka bir uzman yazışmayı okumadan önce onayınızı isteriz.",
+			"exceptions": "Bazı durumlarda önceden sorulmadan da erişim mümkündür.",
+			"inform": "Danışma merkezinizin diğer uzmanları size önceden sormadan erişim alabilir.",
+			"alwaysAsk": "Artık her zaman önceden size sorulacak",
+			"team": "Bir ekip tarafından danışmanlık alıyorsunuz: danışma merkezinizin ekibindeki uzmanlar danışmanlığınızı okuyabilir.",
+			"withoutAsking": "Önceden sormadan erişim"
 		}
 	},
 	"supervisorDialog": {
@@ -6439,7 +6467,7 @@
 				},
 				"confirm": {
 					"headline": "Hesabınızı gerçekten silmek istiyor musunuz?",
-					"copy": "Sohbet sona erer ve hesabınız silinir. 48 saat sonra kalıcı olarak kaldırılır. Görüşme danışmanda arşivlenmiş olarak kalır.",
+					"copy": "Sohbet sona erer ve hesabınız silinir.",
 					"buttonConfirm": "Hesabı sil",
 					"buttonCancel": "İptal"
 				},
@@ -7176,7 +7204,7 @@
 					"intro": "Alex’e bir vakanızı devretmeyi teklif edin. Ardından Alex’in bir vakasına erişim isteyin. Gerçek bir devirde, gerekli onaylar alınana kadar sorumluluk sizde kalır. Alıştırmadaki kişiler ve vakalar kurgusaldır."
 				},
 				"practiceOffer": {
-					"intro": "Sohbet başlığındaki „Ekle veya devret“ (+) menüsünü açın ve „Danışmanlığı devret“i seçin. Alex’i ve bir neden seçtikten sonra „Devir teklifini gönder“e tıklayın."
+					"intro": "Sohbet başlığındaki „Ekle veya devret“ (+) menüsünü açın ve „Danışmanlığı devret“i seçin. Alex’i ve bir neden seçin. Açıklama zorunluysa hayalî bir örnek yazın. „Devir teklifini gönder“e tıklayın."
 				},
 				"practiceOfferPending": {
 					"title": "Teklif gönderildi",
@@ -7845,7 +7873,14 @@
 		"thursday": "Perşembe",
 		"friday": "Cuma",
 		"saturday": "Cumartesi",
-		"sunday": "Pazar"
+		"sunday": "Pazar",
+		"mondayShort": "Pzt",
+		"tuesdayShort": "Sal",
+		"wednesdayShort": "Çar",
+		"thursdayShort": "Per",
+		"fridayShort": "Cum",
+		"saturdayShort": "Cmt",
+		"sundayShort": "Paz"
 	},
 	"editor": {
 		"anchor": {
@@ -7957,11 +7992,12 @@
 			},
 			"access": {
 				"headline": "Bugünkü adınız.",
-				"subline": "Anonim, hesapsız.",
+				"subline": "Anonim, rastgele bir adla.",
 				"label": "Kullanıcı kimliğiniz",
 				"temporary": "Bu erişim yalnızca bu görüşme için geçerlidir. Sonrasında tüm mesajlarla birlikte en geç 48 saat içinde sileriz. Sıranız gelene kadar bu pencerede kalın.",
 				"reroll": "Yeniden at",
-				"continue": "Bekleme odasına"
+				"continue": "Bekleme odasına",
+				"nameRequired": "Lütfen bir ad girin."
 			},
 			"waiting": {
 				"headline": "Az kaldı.",
@@ -7983,7 +8019,12 @@
 				"decline": "Kabul etme ve sohbetten ayrıl",
 				"declineConfirm": "İptal edip kapatmak istediğinizden emin misiniz?",
 				"start": "Görüşmeyi başlat",
-				"startStatus": "Danışmanınız sizi bekliyor"
+				"startStatus": "Danışmanınız sizi bekliyor",
+				"matchedTitle": "Danışmanınız hazır",
+				"matchedText": "Onay verdikten sonra görüşmeyi başlatabilirsiniz.",
+				"privacyTitle": "Onayınız",
+				"privacyText": "Gizlilik bilgilerini onay kutusunun yanında bulabilirsiniz.",
+				"startFailed": "Görüşme başlatılamadı."
 			},
 			"closed": {
 				"headline": "Canlı sohbet şu anda kapalı.",
@@ -8087,6 +8128,17 @@
 			"answerFailed": "Yanıtlanamadı: {{message}}"
 		},
 		"group": {
+			"moderatorAbsent": "Moderatör görüşmeden ayrıldı.",
+			"endsInSeconds": "Moderatör geri dönmezse görüşme {{seconds}} sn. sonra sona erecek.",
+			"returnHint": "Moderatör dönmezse arama biter. Sohbet açık kalır.",
+			"returnVideo": "Videolu",
+			"returnAudio": "Yalnızca ses",
+			"endCircle": "Aramayı ve sohbeti herkes için bitir",
+			"endCircleWarning": "Herkes aramadan ayrılacak. Geçerli sohbet oturumu kapanacak.",
+			"endCircleConfirm": "Şimdi herkes için bitir",
+			"circleFailed": "İşlem başarısız. Tekrar deneyin.",
+			"resumeCircle": "Tekrar katıl",
+			"dismissNotice": "Kapat",
 			"incomingTitle": "Gelen çağrı",
 			"incomingDescription": "Biri arıyor…",
 			"incomingFrom": "{{name}} arıyor…",
@@ -8167,7 +8219,20 @@
 			"lifetime": "Bağlantı yalnızca bu arama için geçerlidir. Siz kapatır kapatmaz çalışmaz.",
 			"consent": "Misafirler girmeden önce danışma merkezinin gizlilik politikasını ve onayını tek dokunuşla onaylar.",
 			"qrHint": "Aramayı telefonda açmak için telefon kamerasıyla tarayın.",
-			"settingsLive": "Değişiklikler, paylaşılmış olsa bile bu bağlantı için hemen geçerli olur."
+			"settingsLive": "Değişiklikler, paylaşılmış olsa bile bu bağlantı için hemen geçerli olur.",
+			"removedFromCall": "Danışman sizi bu görüşmeden çıkardı. Bu bağlantıyla görüşmeye tekrar katılamazsınız.",
+			"guests": {
+				"label": "Görüşmedeki misafirler",
+				"unnamed": "Misafir",
+				"remove": "Çıkar",
+				"removeNamed": "{{name}} adlı kişiyi görüşmeden çıkar",
+				"confirm": "{{name}} görüşmeden çıkarılsın mı?",
+				"confirmHint": "Kişi görüşmeden hemen ayrılır ve bu bağlantıyla geri dönemez.",
+				"cancel": "İptal",
+				"removing": "Çıkarılıyor …",
+				"removed": "{{name}} görüşmeden çıkarıldı.",
+				"failed": "{{name}} çıkarılamadı. Lütfen tekrar deneyin."
+			}
 		},
 		"knock": {
 			"region": "Bekleyen kişiler",
@@ -8425,6 +8490,17 @@
 		}
 	},
 	"counselling": {
+		"legalTexts": {
+			"blocked": {
+				"title": "Danışmanlık merkezi şu anda kapalı",
+				"text": "Bu danışmanlık merkezi, hukuk ve veri koruma alanındaki bir yenileme nedeniyle geçici olarak kapatıldı. Kendi hukuki metinlerini yayımladığında yeniden yeni başvuru kabul edecek. Lütfen başka bir danışmanlık merkezi seçin veya daha sonra tekrar deneyin. Başlamış danışmanlıklar devam eder."
+			},
+			"counsellor": {
+				"title": "Danışmanlık merkeziniz yeni başvurulara kapalı",
+				"text": "Hukuk ve veri koruma alanındaki bir yenileme nedeniyle kapalı: {{centres}}. Danışanlar merkezi ancak merkezin kendi gizlilik politikası, künyesi ve onay metni yayımlandığında yeniden görür. Lütfen yöneticinize başvurun. Başlamış danışmanlıklar devam eder.",
+				"partlyText": "Bazı konular için kapalı: {{centres}}. Orada yayımlanmış hukuki metinler hâlâ eksik."
+			}
+		},
 		"dpa": {
 			"restricted": {
 				"title": "Yeni danışmanlık şu anda başlatılamıyor",
@@ -8556,7 +8632,7 @@
 			"findAgency": "Danışma merkezi bul",
 			"requested": "Talep gönderildi",
 			"topicUnknown": "başka bir konu",
-			"convertFirstHint": "Görüşmenizi korumak için önce bir hesap oluşturun. Ardından danışma merkezini seçin."
+			"convertFirstHint": "Danışmanlığa devam etmek için önce bir hesap oluşturun. Ardından danışma merkezini seçin."
 		},
 		"duplicate": {
 			"startedTitle": "Aynı konuda başka bir danışmanlık",
@@ -8688,8 +8764,8 @@
 			},
 			"error": {
 				"status": "Katılım olmadı",
-				"title": "Katılım olmadı",
-				"text": "Lütfen tekrar deneyin."
+				"title": "Bağlantı kurulamadı",
+				"text": "Lütfen görüşmeye tekrar katılmayı deneyin."
 			},
 			"cancel": "İptal",
 			"retry": "Tekrar dene",
@@ -9502,6 +9578,7 @@
 			"noticeDaysOption": "{{count}} gün",
 			"noticeDaysOption_one": "{{count}} gün",
 			"slotMinutes": "Randevu süresi",
+			"slotMinutesHint": "Bu görüşme saatinin tüm zaman aralıkları için geçerlidir.",
 			"minutes": "{{count}} dk",
 			"invalid": "Bitiş, başlangıçtan sonra olmalıdır.",
 			"loadFailed": "Yüklenemedi. Tekrar dene",
@@ -9891,5 +9968,70 @@
 		"nextDay": "{{end}} (ertesi gün)",
 		"confirm": "Randevu ertesi gün bitiyor. Doğru mu?",
 		"confirmYes": "Evet, doğru"
+	},
+	"sessionDeletion": {
+		"window": {
+			"minutes_one": "{{count}} dakika içinde",
+			"minutes_other": "{{count}} dakika içinde",
+			"hours_one": "{{count}} saat sonra",
+			"hours_other": "{{count}} saat sonra",
+			"days_one": "{{count}} gün sonra",
+			"days_other": "{{count}} gün sonra"
+		},
+		"unknownWindow": "silme süresi dolduğunda",
+		"dueAt": "{{date}}, saat {{time}}",
+		"counsellor": {
+			"someone": "Danışan kişi",
+			"accountTitle": "{{name}} hesabını sildi",
+			"chatTitle": "{{name}} bu sohbeti sildi",
+			"readableUntil": "Geçmişi {{dueAt}} tarihine kadar okuyabilir ve gerekirse başka bir yerde belgeleyebilirsiniz; sonrasında artık erişiminiz olmaz.",
+			"readableForNow": "Geçmişi silme süresi dolana kadar okuyabilir ve gerekirse başka bir yerde belgeleyebilirsiniz; sonrasında artık erişiminiz olmaz.",
+			"readOnly": "Yalnızca okuma: Artık yanıt verilemez.",
+			"listNote": "{{day}} tarihine kadar okunabilir",
+			"listNoteUnknown": "Silindi, hâlâ okunabilir"
+		},
+		"seeker": {
+			"listNote": "{{day}} tarihinde silinecek",
+			"listNoteUnknown": "Siliniyor",
+			"lockedNotice": "Bu sohbeti sildiniz. {{day}} tarihinde kalıcı olarak kaldırılacak.",
+			"lockedNoticeUnknown": "Bu sohbeti sildiniz. Silme süresi dolduğunda kalıcı olarak kaldırılacak.",
+			"undo": "Geri al",
+			"undoFailedTitle": "Geri alma işe yaramadı.",
+			"undoFailedText": "Lütfen tekrar deneyin.",
+			"undoTooLateTitle": "Geri alma artık mümkün değil.",
+			"undoTooLateText": "Silme süresi doldu."
+		},
+		"deleteChat": {
+			"menu": "Sohbeti sil",
+			"title": "Bu sohbet silinsin mi?",
+			"text": "Sohbet {{window}} kalıcı olarak silinir; o zamana kadar bunu geri alabilirsiniz.",
+			"cancel": "İptal",
+			"confirm": "Sohbeti sil",
+			"failedTitle": "Sohbet silinemedi.",
+			"failedText": "Lütfen tekrar deneyin."
+		},
+		"deleteAccount": {
+			"title": "Hesap silinsin mi?",
+			"text": "Hesabınız ve sohbetleriniz {{window}} kalıcı olarak silinir; o zamana kadar danışmanınız sohbetleri okuyabilir ama artık yanıt veremez.",
+			"password": "Onay için şifre",
+			"passwordWrong": "Şifre doğru değil.",
+			"cancel": "İptal",
+			"confirm": "Hesabı sil",
+			"failedTitle": "Hesap silinemedi.",
+			"failedText": "Lütfen tekrar deneyin.",
+			"doneTitle": "Silme işlemi sürüyor",
+			"doneText": "Hesabınız en geç {{date}} tarihinde tamamen silinmiş olur.",
+			"doneTextUnknownWindow": "Hesabınız silme süresi dolduğunda tamamen silinir.",
+			"toHome": "Ana sayfaya"
+		},
+		"liveChat": {
+			"window": "Danışmanınız sohbeti {{dueAt}} tarihine kadar okuyabilir; sonrasında kalıcı olarak silinir."
+		},
+		"restoreRefused": {
+			"title": "Geri yükleme mümkün değil",
+			"deletionPending": "Danışan kişi bu sohbeti sildi ve bunu yalnızca o geri alabilir.",
+			"accountDeleted": "Danışan kişinin hesabı silindi; geçmiş yalnızca okunabilir.",
+			"ok": "Tamam"
+		}
 	}
 }

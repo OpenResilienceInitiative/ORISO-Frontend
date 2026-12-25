@@ -98,6 +98,11 @@ const validHttpUrl = (value?: string): string => {
 	}
 };
 
+// A deployment switch only. Existing protected sessions can still drain
+// when admission is stopped. Never infer the setting from a hostname.
+export const protectedLoginEnabled = (): boolean =>
+	getRuntimeConfig().REACT_APP_SESSION_MODE === 'active';
+
 export interface ObservabilityRuntimeConfig {
 	enabled: boolean;
 	metricsUrl: string;

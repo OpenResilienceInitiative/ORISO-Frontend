@@ -49,6 +49,12 @@ import {
 	type PassageReplyContentItem
 } from '../components/selectionReply/passageReplyContent';
 import { MATRIX_TYPING_SERVER_TIMEOUT_MS } from './matrixTypingTimeout';
+import {
+	forwardMessages,
+	type ForwardMessagesResult
+} from '../components/messageForward/forwardMessages';
+import type { ForwardMessageContent } from '../components/messageForward/forwardContent';
+import type { RoomMessageEventContent } from 'matrix-js-sdk/lib/@types/events';
 
 const TOKEN_REFRESH_BUFFER_MS = 2 * 60 * 1000;
 const isPreparedSyncState = (state: string | null): boolean =>
@@ -88,10 +94,24 @@ export type OutgoingPassageReply = Omit<PassageReplyContentItem, 'audio'> & {
 	voice?: { file: File; durationMs: number } | null;
 };
 
-export interface MatrixFileMessageOptions extends MatrixFileContentOptions {
+/** Local checks only. Never part of a Matrix event. */
+type SendGuard = {
+	canSend?: () => boolean;
 	abortController?: AbortController;
+};
+
+export interface MatrixFileMessageOptions
+	extends MatrixFileContentOptions,
+		SendGuard {
 	uploadProgress?: (percentUpload: number) => void;
 }
+
+const checkSend = (options?: SendGuard) => {
+	options?.abortController?.signal.throwIfAborted();
+	if (options?.canSend && !options.canSend()) {
+		throw new DOMException('Message send cancelled', 'AbortError');
+	}
+};
 
 /**
  * The Matrix token could not be fetched or refreshed, so the upload never
@@ -302,7 +322,7 @@ export class MatrixClientService {
 		applyDeviceIsolationMode(
 			client,
 			appConfig?.releaseToggles?.enableInvisibleCrypto === true &&
-				loginData.isAnonymous !== true
+				loginData.isLiveChatGuest !== true
 		);
 		// Before startClient: the first device-list query of the initial sync
 		// must already re-decrypt what the SDK refused for an unknown sender.
@@ -322,7 +342,6 @@ export class MatrixClientService {
 				if (!isCurrent()) return;
 
 				if (state === 'PREPARED') {
-					// console.log('✅ Matrix client SYNCED and READY for real-time events!');
 					this.initializeDependentServices(client);
 				}
 
@@ -495,8 +514,9 @@ export class MatrixClientService {
 				// messages undecryptable for the consultant again (#774).
 				const refreshedLoginData: MatrixLoginData = {
 					...loginData,
-					isAnonymous:
-						loginData.isAnonymous ?? this.loginData?.isAnonymous
+					isLiveChatGuest:
+						loginData.isLiveChatGuest ??
+						this.loginData?.isLiveChatGuest
 				};
 				persistMatrixLoginData(refreshedLoginData);
 				await this.initializeSessionClient(refreshedLoginData);
@@ -543,8 +563,9 @@ export class MatrixClientService {
 					return;
 				const recoveredLoginData: MatrixLoginData = {
 					...loginData,
-					isAnonymous:
-						loginData.isAnonymous ?? staleLoginData.isAnonymous
+					isLiveChatGuest:
+						loginData.isLiveChatGuest ??
+						staleLoginData.isLiveChatGuest
 				};
 				persistMatrixLoginData(recoveredLoginData);
 				await this.initializeSessionClient(recoveredLoginData);
@@ -730,22 +751,24 @@ export class MatrixClientService {
 		await waitForJoinedRoom(client, roomId, this.sendRoomWaitOptions);
 	}
 
-	// Send message to a room
 	public async sendMessage(
 		roomId: string,
 		message: string,
-		options?: TextMessageContentOptions & {
-			/** Refuse unless the room is encrypted (#2337: appointment notices). */
-			requireEncryptedRoom?: boolean;
-		},
+		options?: TextMessageContentOptions &
+			SendGuard & {
+				/** Refuse unless the room is encrypted (#2337: appointment notices). */
+				requireEncryptedRoom?: boolean;
+			},
 		transactionId?: string
 	): Promise<any> {
+		checkSend(options);
 		await this.ensureFreshToken();
 
 		// Relations foundation (#435): a reply/thread is the spec relation on the
 		// content (m.relates_to / m.in_reply_to / m.thread), built by the pure helper.
 		const content = buildTextMessageContent(message, options) as any;
 		const sendToRoom = async () => {
+			checkSend(options);
 			const client = this.client;
 			if (!client) {
 				throw new Error('Matrix client not initialized');
@@ -755,6 +778,7 @@ export class MatrixClientService {
 				assertMatrixRoomEncrypted(client, roomId);
 			}
 			await this.refreshTrackedRoomMemberDevices(client, roomId);
+			checkSend(options);
 			// Every real matrix-js-sdk client provides makeTxnId(). The guard also
 			// keeps deliberately minimal test doubles and adapters compatible.
 			const txnId = transactionId || client.makeTxnId?.();
@@ -778,6 +802,101 @@ export class MatrixClientService {
 			await this.refreshMatrixToken();
 			return sendToRoom();
 		}
+	}
+
+	/**
+	 * Forward messages of one room into other rooms (P1 v2.0.21, FE#2926).
+	 * Callers allow this only between internal group chats
+	 * (`messageForward/forwardRules.ts`). Each copy is an ordinary message in
+	 * the target room, so the SDK encrypts it for that room's members; an
+	 * attachment keeps its key and is not uploaded again.
+	 */
+	public async forwardMessages(
+		sourceRoomId: string,
+		eventIds: ReadonlyArray<string>,
+		targetRoomIds: ReadonlyArray<string>,
+		alreadyDelivered?: ReadonlySet<string>
+	): Promise<ForwardMessagesResult> {
+		await this.ensureFreshToken();
+		if (!this.client) {
+			throw new Error('Matrix client not initialized');
+		}
+		// A refreshed client syncs its rooms anew: wait for the source room
+		// (never join it) instead of failing on a not yet hydrated store.
+		const sourceRoom = await waitForJoinedRoom(
+			this.client,
+			sourceRoomId,
+			this.sendRoomWaitOptions
+		);
+		const sendOnce = async (
+			roomId: string,
+			rebuild: () => ForwardMessageContent | null
+		) => {
+			const client = this.client;
+			if (!client) {
+				throw new Error('Matrix client not initialized');
+			}
+			// A forward never joins a room and never goes out unencrypted:
+			// the target must be a room this client already joined and that
+			// carries `m.room.encryption` (the copy may hold a file key).
+			// Waits for sync after a token refresh; a room this client has
+			// not joined is refused once the wait runs out.
+			await waitForJoinedRoom(client, roomId, this.sendRoomWaitOptions);
+			assertMatrixRoomEncrypted(client, roomId);
+			await this.refreshTrackedRoomMemberDevices(client, roomId);
+			// Built again after every wait above, right before the SDK send:
+			// a blur, edit or deletion that landed meanwhile counts.
+			const content = rebuild();
+			if (!content) {
+				return null;
+			}
+			const txnId = client.makeTxnId?.();
+			// SAFETY: `content` is a copy of an `m.room.message` event's own
+			// content (msgtype, body, file, info; built in forwardContent.ts),
+			// which is what the SDK's message content type describes.
+			const message = content as RoomMessageEventContent;
+			try {
+				return await (txnId
+					? client.sendMessage(roomId, message, txnId)
+					: client.sendMessage(roomId, message));
+			} catch (error) {
+				this.dropFailedLocalEcho(client, roomId, txnId, error);
+				throw error;
+			}
+		};
+		return forwardMessages({
+			sourceRoom,
+			// A token refresh replaces the client; the room captured above
+			// then stops syncing. Every re-check reads the room the current
+			// client holds as joined, or keeps the rest back.
+			currentSourceRoom: () => {
+				const room = this.client?.getRoom(sourceRoomId);
+				return room?.getMyMembership() === 'join' ? room : null;
+			},
+			eventIds,
+			targetRoomIds,
+			alreadyDelivered,
+			send: async (roomId, _content, rebuild) => {
+				try {
+					return await sendOnce(roomId, rebuild);
+				} catch (error) {
+					if (!isMatrixExpiredTokenError(error)) {
+						throw error;
+					}
+					await this.refreshMatrixToken();
+					// The replacement client syncs anew: wait for the source
+					// room so the next re-check does not see an empty store.
+					if (this.client) {
+						await waitForJoinedRoom(
+							this.client,
+							sourceRoomId,
+							this.sendRoomWaitOptions
+						);
+					}
+					return sendOnce(roomId, rebuild);
+				}
+			}
+		});
 	}
 
 	// Edit a previously sent message (m.replace)
@@ -909,11 +1028,10 @@ export class MatrixClientService {
 			});
 		// A cancel has to stop the send at every step that is still ours: once
 		// the event is on its way it cannot be taken back.
-		const stopIfCancelled = () =>
-			options.abortController?.signal.throwIfAborted();
+		checkSend(options);
 
 		await withTokenFailureNamed(this.ensureFreshToken());
-		stopIfCancelled();
+		checkSend(options);
 
 		// Token or stale-device recovery can replace this.client between awaits.
 		// Each attempt pins one client so the device-key refresh, the upload and
@@ -926,14 +1044,15 @@ export class MatrixClientService {
 			// Like text: a room the client does not hold yet cannot be
 			// encrypted for, so wait for sync before the upload starts.
 			await this.ensureSyncedRoom(client, roomId);
-			stopIfCancelled();
+			checkSend(options);
 			await this.refreshTrackedRoomMemberDevices(client, roomId);
+			checkSend(options);
 			const content = await this.uploadFileMessageContent(
 				client,
 				file,
 				options
 			);
-			stopIfCancelled();
+			checkSend(options);
 			// Every real matrix-js-sdk client provides makeTxnId(). The guard
 			// keeps minimal test doubles compatible.
 			const txnId = client.makeTxnId?.();
@@ -957,7 +1076,7 @@ export class MatrixClientService {
 			}
 
 			await withTokenFailureNamed(this.refreshMatrixToken());
-			stopIfCancelled();
+			checkSend(options);
 			return sendWithCurrentClient();
 		}
 	}
@@ -1047,7 +1166,6 @@ export class MatrixClientService {
 		return this.client.getRooms();
 	}
 
-	// Get room by ID
 	public getRoom(roomId: string): Room | null {
 		if (!this.client) {
 			return null;
@@ -1098,7 +1216,6 @@ export class MatrixClientService {
 		}
 	}
 
-	// Get room messages
 	public getRoomMessages(roomId: string, limit: number = 50): MatrixEvent[] {
 		if (!this.client) {
 			return [];
@@ -1112,7 +1229,6 @@ export class MatrixClientService {
 		return room.timeline.slice(-limit);
 	}
 
-	// Logout
 	public async logout(): Promise<void> {
 		const client = this.client;
 		this.stopAndCleanup();
@@ -1270,6 +1386,7 @@ export class MatrixClientService {
 	): Promise<Record<string, unknown>> {
 		const dimensions = await getImageDimensions(file);
 		const encryptedAttachment = await encryptMatrixAttachment(file);
+		checkSend(options);
 		const uploadResponse = await client.uploadContent(
 			encryptedAttachment.encryptedBlob,
 			{

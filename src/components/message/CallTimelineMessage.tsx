@@ -1,8 +1,12 @@
+import { apiEndCircle } from '../../api/apiCallState';
+import { rememberJoinMedia } from '../call/prejoin/callPrejoin';
+import { ModeratorReturnNotice } from '../call/ModeratorReturnNotice';
 import * as React from 'react';
 import { groupMemberAvatarOf } from '../../utils/groupMemberAvatar';
 import { personAvatarChoiceOf } from '../../utils/avatarChoice';
 import { useTranslation } from 'react-i18next';
-import { ActiveSessionContext } from '../../globalState';
+import { ActiveSessionContext, UserDataContext } from '../../globalState';
+import { isAdviceSeekerViewer } from '../../utils/maskCounsellorLogins';
 import { TopicsContext } from '../../globalState/provider/TopicsProvider';
 import { getRegistrationTopicDisplay } from '../registration/registrationDesign/registrationDesign';
 import type {
@@ -12,7 +16,7 @@ import type {
 import { callPartyOf } from '../call/callParty';
 import { formatMessagePersonName } from './messageNameUtils';
 import { CallTimelineSystemMessage } from './CallTimelineSystemMessage';
-import { useCallTimelineState } from './useCallTimelineState';
+import { useReconciledCall } from './useCallTimelineState';
 import { CallPrejoinDialog } from '../call/prejoin/CallPrejoinDialog';
 import type {
 	CallJoinHooks,
@@ -51,6 +55,7 @@ export const CallTimelineMessage = ({
 	call: initialCall,
 	onJoin,
 	loadState,
+	endCircle = apiEndCircle,
 	deviceCheck,
 	autoJoin,
 	onAutoJoined
@@ -61,6 +66,7 @@ export const CallTimelineMessage = ({
 	 * closes the check before joining, or hands it a knock to wait on.
 	 */
 	onJoin?: (hooks?: CallJoinHooks) => Promise<CallJoinResult>;
+	endCircle?: typeof apiEndCircle;
 	loadState?: (
 		call: CallLifecycleMessage
 	) => Promise<CallLifecycleMessage | null | typeof CALL_STATE_NOT_FOUND>;
@@ -78,7 +84,7 @@ export const CallTimelineMessage = ({
 	/** The automatic join went through: the mark behind `autoJoin` is used up. */
 	onAutoJoined?: () => void;
 }) => {
-	const call = useCallTimelineState(initialCall, loadState);
+	const { call, confirmed } = useReconciledCall(initialCall, loadState);
 	const { t, i18n } = useTranslation();
 	const [joining, setJoining] = React.useState(false);
 	const [joinFailed, setJoinFailed] = React.useState(false);
@@ -103,15 +109,17 @@ export const CallTimelineMessage = ({
 	};
 	/* The check first; "Jetzt beitreten" closes it — releasing its camera —
 	   and only then joins. */
+	const autoJoinAsked = React.useRef(false);
 	const joinOrCheck = () => {
 		if (!onJoin || joinPending.current) return;
+		autoJoinAsked.current = true;
 		if (deviceCheck?.()) setChecking(true);
 		else void join();
 	};
-	const autoJoinAsked = React.useRef(false);
+	const readyForAutoJoin = !loadState || confirmed;
 	React.useEffect(() => {
 		if (call.state !== 'running' || !onJoin || !autoJoin) return;
-		if (autoJoinAsked.current) return;
+		if (!readyForAutoJoin || autoJoinAsked.current) return;
 		autoJoinAsked.current = true;
 		if (autoJoin()) {
 			void join().then((result) => {
@@ -119,7 +127,7 @@ export const CallTimelineMessage = ({
 			});
 		}
 		// eslint-disable-next-line react-hooks/exhaustive-deps -- once, when the call runs
-	}, [call.state]);
+	}, [call.state, readyForAutoJoin]);
 	// Live presence only means anything while the call is running.
 	const live = call.state === 'running' ? call.present : undefined;
 	// Nobody answered a missed call: its only participant is the caller, who
@@ -154,6 +162,12 @@ export const CallTimelineMessage = ({
 	 */
 	const sessionContext = React.useContext(ActiveSessionContext);
 	const activeSession = sessionContext?.activeSession;
+	const userData = React.useContext(UserDataContext)?.userData;
+	const counsellorLabel = t(
+		isAdviceSeekerViewer(userData)
+			? 'consultant.assignedLabel'
+			: 'consultant.label'
+	);
 	const topics = React.useContext(TopicsContext)?.topics;
 	const partyOf = (userId: string | undefined) =>
 		callPartyOf(
@@ -162,7 +176,8 @@ export const CallTimelineMessage = ({
 				consultant: activeSession.consultant,
 				user: activeSession.user
 			},
-			userId
+			userId,
+			counsellorLabel
 		);
 	const named = call.actorUserId
 		? [...call.participants, ...(call.present ?? [])].find(
@@ -292,6 +307,42 @@ export const CallTimelineMessage = ({
 	const duration = seconds === undefined ? null : formatCallDuration(seconds);
 	return (
 		<>
+			{confirmed &&
+				call.state === 'running' &&
+				call.canResumeAsModerator &&
+				call.moderatorReconnectDeadline &&
+				onJoin && (
+					<ModeratorReturnNotice
+						key={JSON.stringify([
+							call.callId,
+							call.moderatorReconnectDeadline
+						])}
+						deadline={call.moderatorReconnectDeadline}
+						title={headline}
+						onEnd={async () => {
+							if (joinPending.current) return false;
+							joinPending.current = true;
+							try {
+								await endCircle(call);
+								return true;
+							} finally {
+								joinPending.current = false;
+							}
+						}}
+						onReturn={async (video) => {
+							if (joinPending.current) return false;
+							rememberJoinMedia(
+								call.roomRef,
+								{ audio_enabled: true, video_enabled: video },
+								video
+							);
+							const result = await join();
+							if (result !== 'joined')
+								rememberJoinMedia(call.roomRef, null);
+							return result === 'joined';
+						}}
+					/>
+				)}
 			<CallTimelineSystemMessage
 				state={call.state}
 				callType={call.callType}

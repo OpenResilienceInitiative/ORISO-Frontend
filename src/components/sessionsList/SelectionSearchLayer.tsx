@@ -29,7 +29,7 @@ const FOUND_CARD_MARK = '[data-cy="case-handover-who-is-who"]';
  * Never the message line: a message must not become a server query.
  */
 const SEARCHABLE =
-	'.sessionsListItem__username, .sessionsListItem__whoIsWhoLine:not(.sessionsListItem__whoIsWhoLine--hint)';
+	'.sessionsListItem__username, .sessionsListItem__whoIsWhoLine:not(.sessionsListItem__whoIsWhoLine--hint):not([data-role-only])';
 const CONTROL = 'button, input, textarea, select, [contenteditable="true"]';
 
 // Same distances as the chat's reply bar.

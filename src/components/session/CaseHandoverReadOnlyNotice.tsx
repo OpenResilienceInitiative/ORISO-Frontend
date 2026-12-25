@@ -7,6 +7,7 @@ import {
 	CaseHandoverStatus
 } from '../../api/apiCaseHandover';
 import { formatAbsoluteTime } from '../notificationsCenter/timelineTime';
+import { ReadOnlyComposerNotice } from './ReadOnlyComposerNotice';
 
 /**
  * #200: takes the composer's place for a read-only co-access viewer.
@@ -55,14 +56,17 @@ export const CaseHandoverReadOnlyNotice = ({
 			.finally(() => setExtending(false));
 	};
 
+	// FE#2494 *4: a failed request replaces "asked to take over".
+	const takeoverFailedShown = Boolean(ownerName && takeoverFailed);
+	const takeoverPendingShown = Boolean(
+		ownerName && takeoverPending && !takeoverFailed
+	);
+
 	return (
-		<div className="session__pseudonymActionBarSlot">
-			<div
-				className="session__readOnlyNote"
-				role="status"
-				data-cy="case-handover-read-only-notice"
-			>
-				{ownerName
+		<ReadOnlyComposerNotice
+			testId="case-handover-read-only-notice"
+			message={
+				ownerName
 					? translate('caseHandover.readOnly.teamNotice', {
 							name: ownerName
 						})
@@ -70,37 +74,30 @@ export const CaseHandoverReadOnlyNotice = ({
 						? translate('caseHandover.readOnly.noticeUntil', {
 								until
 							})
-						: translate('caseHandover.readOnly.notice')}
-				{ownerName && takeoverPending && (
-					<span
-						className="session__readOnlyNoteDetail"
-						data-cy="case-handover-team-takeover-pending"
-					>
-						{' '}
-						{translate('caseHandover.readOnly.teamTakeoverPending')}
-					</span>
-				)}
-				{ownerName && takeoverFailed && (
-					<span
-						className="session__readOnlyNoteDetail"
-						data-cy="case-handover-team-takeover-failed"
-					>
-						{' '}
-						{translate('caseHandover.readOnly.teamTakeoverFailed')}
-					</span>
-				)}
-			</div>
-			{!ownerName && canExtend && sessionId && onStatusChange && (
-				<button
-					type="button"
-					className="session__readOnlyExtend"
-					onClick={extend}
-					disabled={extending}
-					data-cy="case-handover-extend"
-				>
-					{translate('caseHandover.readOnly.extend')}
-				</button>
-			)}
-		</div>
+						: translate('caseHandover.readOnly.notice')
+			}
+			detail={
+				takeoverFailedShown
+					? translate('caseHandover.readOnly.teamTakeoverFailed')
+					: takeoverPendingShown
+						? translate('caseHandover.readOnly.teamTakeoverPending')
+						: undefined
+			}
+			detailTestId={
+				takeoverFailedShown
+					? 'case-handover-team-takeover-failed'
+					: 'case-handover-team-takeover-pending'
+			}
+			action={
+				!ownerName && canExtend && sessionId && onStatusChange
+					? {
+							label: translate('caseHandover.readOnly.extend'),
+							onClick: extend,
+							busy: extending,
+							testId: 'case-handover-extend'
+						}
+					: undefined
+			}
+		/>
 	);
 };

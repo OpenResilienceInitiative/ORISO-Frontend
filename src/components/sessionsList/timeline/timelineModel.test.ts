@@ -497,7 +497,11 @@ describe('entry menu language (FE#2866)', () => {
 					t
 				),
 				...entryMenu(
-					{ kind: 'one-to-one', canDuplicate: false, requested: true },
+					{
+						kind: 'one-to-one',
+						canDuplicate: false,
+						requested: true
+					},
 					role,
 					t
 				)
@@ -513,9 +517,9 @@ describe('entry menu language (FE#2866)', () => {
 				expect(item.description).not.toContain('menuItems');
 			}
 			for (const key of ['menu', 'menuItems.label']) {
-				expect(t(`sessionList.timeline.appointment.${key}`)).not.toContain(
-					'.'
-				);
+				expect(
+					t(`sessionList.timeline.appointment.${key}`)
+				).not.toContain('.');
 			}
 		}
 	);

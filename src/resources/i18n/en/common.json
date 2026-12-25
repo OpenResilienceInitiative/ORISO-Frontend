@@ -49,8 +49,8 @@
 		}
 	},
 	"liveChatConversion": {
-		"title": "Keep your conversation",
-		"intro": "Create a password for this account. Your Live Chat stays with you.",
+		"title": "Keep your account",
+		"intro": "Create a password for this account. The account stays. The Live Chat is deleted at the latest 48 hours after it has ended.",
 		"keyHelp": "Save this recovery key somewhere safe. You need it and your password to read this conversation on a new device.",
 		"keySaved": "I have saved my recovery key",
 		"password": "Password",
@@ -60,7 +60,7 @@
 		"submit": "Create my account",
 		"readyTitle": "Your account is ready",
 		"loginName": "Your login name:",
-		"readyHelp": "Your Live Chat stays in this account. You can now start a written request.",
+		"readyHelp": "The account stays. The Live Chat is deleted at the latest 48 hours after it has ended. You can now start a written request.",
 		"startRequest": "Start a written request",
 		"saveError": "The account could not be saved. Please retry with the same password.",
 		"statusError": "Account status is unavailable. Reload to try again.",
@@ -275,7 +275,7 @@
 		"submitInfo": {
 			"headline": "The consultation is archived.",
 			"message": "As soon as you or the advice seeker writes a message, the message history is automatically put back into the advice seeker list.",
-			"liveChatMessage": "An ended live chat stays readable in the archive. New messages are not possible."
+			"liveChatMessage": "An ended live chat stays readable. New messages are not possible."
 		}
 	},
 	"attachments": {
@@ -297,6 +297,7 @@
 				"format": "This file format is not allowed. You can use jpg, png, pdf, docx, xlsx, webm, ogg and mp3.",
 				"serverTooLarge": "The server refuses this file as too large. File and text stay here.",
 				"network": "The connection dropped. File and text stay here.",
+				"rateLimited": "Too many files in a short time. It will work again in a minute. File and text stay here.",
 				"service": "The service is not available right now. File and text stay here.",
 				"cancelled": "Cancelled. File and text stay here.",
 				"other": "Sending did not work. File and text stay here."
@@ -304,7 +305,9 @@
 		},
 		"download": {
 			"label": "Download",
-			"aria": "Download {{name}}"
+			"aria": "Download {{name}}",
+			"hintImage": "Download image",
+			"hintFile": "Download file"
 		},
 		"error": {
 			"format": {
@@ -367,6 +370,15 @@
 			"zoomIn": "Zoom in",
 			"zoomOut": "Zoom out",
 			"unavailable": "This image is no longer available."
+		},
+		"aiImageCheck": {
+			"checking": "The AI is checking the image …",
+			"notSafe": "Withheld: the AI image check rated this image as not safe.",
+			"uncertain": "Unclear. The AI could not classify the image with confidence.",
+			"unavailable": "AI image check not reachable right now (network or service).",
+			"retry": "Check again",
+			"riskyDownload": "Download at your own risk",
+			"safe": "Image safe"
 		}
 	},
 	"banner": {
@@ -1163,6 +1175,9 @@
 			"removeModerator": "Remove {{name}}",
 			"saveLabel": "Save",
 			"settingsSubtitle": "Now adjust the welcome text, format, rules, intervals and the language in which the circle will primarily take place.",
+			"stillNeeded": "Still needed",
+			"scheduleHeading": "Schedule and participation",
+			"rulesHeading": "Welcome and rules",
 			"settingsTitle": "Circle settings",
 			"subtitle": "moderated by counsellors",
 			"selectModerator": "Select {{name}}",
@@ -1213,8 +1228,10 @@
 				"headline": "You have successfully created a chat."
 			}
 		},
-		"edit.title": "Chat settings",
-		"edit.subtitle": "Change this series' schedule and content",
+		"edit": {
+			"title": "Chat settings",
+			"subtitle": "Change this series' schedule and content"
+		},
 		"info": {
 			"headline": "Chat-Info",
 			"settings": {
@@ -1285,6 +1302,7 @@
 					"cardOpenAria": "Flip the clock to read the greeting and netiquette",
 					"cardPage": "{{current}} of {{total}}",
 					"cardPrev": "Previous page",
+					"dialRemaining": "Starts in",
 					"etaDay": "in 1 day",
 					"etaDays": "in {{count}} days",
 					"etaHour": "in 1 hour",
@@ -1304,14 +1322,17 @@
 					"netiquetteLabel": "Netiquette · rule {{no}}",
 					"netiquetteTitle": "Netiquette",
 					"overdueCaption": "The wait is getting a little awkward …",
-					"overdueHeadline": "The group starts in a moment.",
-					"overdueSubtitle": "The moderator is about to open the group — please hang on a little longer.",
+					"overdueHeadline": "Waiting for the moderator.",
+					"overdueSubtitle": "The moderator opens the group.",
+					"delayHeadline": "The start is delayed.",
+					"extendedDelayHeadline": "The group is still closed.",
+					"extendedDelaySubtitle": "The new start time is not yet known.",
+					"sinceScheduledStart": "Since scheduled start",
 					"subtitle": "Click a number — the greeting and netiquette are waiting behind it.",
 					"subtitleCard": "Tap the clock, greeting and netiquette behind it.",
 					"subtitleStill": "The greeting and the netiquette are below the numbers.",
 					"timerAriaFuture": "Until the start — days: {{days}}, hours: {{hours}}, minutes: {{minutes}}, seconds: {{seconds}}",
 					"timerAriaOverdue": "Since the planned start — minutes: {{minutes}}, seconds: {{seconds}}",
-					"toggleLabel": "Turn off animation",
 					"unitDays": "Days",
 					"unitHours": "Hours",
 					"unitMinutes": "Minutes",
@@ -1388,7 +1409,11 @@
 			},
 			"text": "If you share this QR code with someone, that person can scan it with their phone camera to join the group. You can also download the code."
 		},
-		"save.button.label": "Save",
+		"save": {
+			"button": {
+				"label": "Save"
+			}
+		},
 		"stopChat": {
 			"securityOverlay": {
 				"button1Label": "End chat",
@@ -1420,7 +1445,6 @@
 			"join": "Join",
 			"more": "Learn more",
 			"moreTitle": "How the group works",
-			"motionOff": "Turn off animation",
 			"openHeadline": "The group has started.",
 			"noTimeHeadline": "The group starts as soon as the moderator opens it.",
 			"moreOpen": "The moderator has opened the group. “Join” takes you into the conversation.",
@@ -1592,55 +1616,9 @@
 		"openInNewTab": "Open in new tab",
 		"safari": "Safari",
 		"videoCall": {
-			"asker": {
-				"headline": "Video Call",
-				"intro": "To participate in video calls, you must log in using one of the supported browsers. The chat consultation still works with Firefox.",
-				"steps": {
-					"1": {
-						"1.1": "Follow the link to ",
-						"1.2": " or ",
-						"1.3": " (only for macOS and iOS available)"
-					},
-					"2": "Download one of the supported browsers",
-					"3": "Install it on your PC/laptop/tablet/smartphone.",
-					"4": {
-						"1": "Now open the online consultation with this browser.",
-						"2": "Open the online consultation with one of these browsers."
-					},
-					"5": "Sign up for online counseling.",
-					"6": "Ask your advisor to call you again.",
-					"headline": {
-						"1": "Step by step guide",
-						"2": "Already have Google Chrome, Microsoft Edge or Safari?"
-					}
-				}
-			},
 			"banner": {
 				"content": "Please use a different browser for video calls to work.",
 				"more": "Learn more"
-			},
-			"consultant": {
-				"headline": "Video Call",
-				"intro": "To perform a video call, you must log in using one of the supported browsers. The chat consultation still works with Firefox.",
-				"steps": {
-					"1": {
-						"1": "Follow the link to ",
-						"2": " or ",
-						"3": " (only for macOS and iOS available)"
-					},
-					"2": "Download one of the supported browsers. You may need the support of your IT for this.",
-					"3": "Install it on your PC/laptop/tablet/smartphone.",
-					"4": {
-						"1": "Now open the online consultation with this browser.",
-						"2": "Open the online consultation with one of these browsers."
-					},
-					"5": "Sign up for online counseling.",
-					"6": "Start the video call.",
-					"headline": {
-						"1": "Step by step guide",
-						"2": "Already have Google Chrome, Microsoft Edge or Safari?"
-					}
-				}
 			},
 			"elementCall": {
 				"stackLabel": "Encrypted video call in your browser",
@@ -2225,6 +2203,7 @@
 			"check": "Also select {{name}}",
 			"checked": "Selected: {{value}}. Click beside the list to insert.",
 			"notInChat": "not in chat",
+			"forbidden": "Mentions are not available for this chat",
 			"empty": "No one found",
 			"unavailable": "The list could not be loaded",
 			"loading": "Loading …"
@@ -2268,13 +2247,34 @@
 			"markerTitle": "Message was edited",
 			"previewLabel": "Edit message"
 		},
+		"forwarded": {
+			"listTruncated": "Not all conversations could be loaded; a chat may be missing here.",
+			"loading": "Loading chats …",
+			"label": "Forwarded · {{name}}, {{date}} {{time}}",
+			"selected": "{{count}} selected",
+			"action": "Forward",
+			"cancelSelection": "End selection",
+			"dialogTitle": "Forward to",
+			"dialogDescription": "Messages only go to internal chats. Chats with advice seekers are not listed.",
+			"dialogCancel": "Cancel",
+			"noTargets": "No internal chats found.",
+			"successTitle": "Forwarded",
+			"successText": "{{count}} messages were forwarded.",
+			"failedTitle": "Forwarding failed",
+			"failedText": "The messages could not be forwarded. Please try again.",
+			"skippedText": "{{count}} messages could not be forwarded (deleted, unreadable, blurred or quoting).",
+			"selectMessage": "Select message",
+			"partialText": "Not delivered to: {{names}}. Press “Forward” again; what already arrived is not sent twice.",
+			"loadFailed": "The chats could not be loaded. Close the window and try again.",
+			"successText_one": "{{count}} message was forwarded.",
+			"skippedText_one": "{{count}} message could not be forwarded (deleted, unreadable, blurred or quoting)."
+		},
 		"feedbackTag": "Feedback",
 		"menu": {
 			"open": "More options",
 			"replyDirect": "Reply directly",
 			"replyThread": "Reply in thread",
 			"edit": "Edit message",
-			"markText": "Mark text",
 			"forward": "Forward message",
 			"delete": "Delete message"
 		},
@@ -2315,6 +2315,7 @@
 		"systemNotification": "System Notification",
 		"systemNotificationTitle": "System notification",
 		"userLeftChat": "User has left the chat",
+		"personLeftChat": "{{name}} has left the chat",
 		"consultantLeftChat": "Consultant has left the chat",
 		"youEndedChat": "You ended the chat",
 		"chatEnded": "The chat has ended",
@@ -2458,6 +2459,10 @@
 			"cancel": "Cancel",
 			"remove": "Delete reminder",
 			"notSentYet": "Preview: your choice is saved on this device. Reminders are sent once the server supports them."
+		},
+		"aiImageCheck": {
+			"approved": "Cleared by the AI image check",
+			"checking": "AI image check in progress"
 		}
 	},
 	"navigation": {
@@ -3975,12 +3980,16 @@
 			"consultingType": {
 				"headline": "Please select a topic",
 				"infoText": "Your consultant is active in several subject areas. Please select your desired subject area.",
-				"select.label": "Topic"
+				"select": {
+					"label": "Topic"
+				}
 			},
 			"topic": {
 				"headline": "Please select a topic",
 				"infoText": "Your consultant is active in several subject areas. Please select your desired subject area.",
-				"select.label": "Topic"
+				"select": {
+					"label": "Topic"
+				}
 			}
 		},
 		"dataProtection": {
@@ -4259,6 +4268,16 @@
 			},
 			"temporary": {
 				"join": "Join",
+				"consent": "Please confirm the privacy notice.",
+				"missing": "Please check your user ID.",
+				"ready": "Ready to join as a guest",
+				"signingIn": "Signing in …",
+				"sending": "Sending your request.",
+				"waiting": "Waiting for admission",
+				"admission": "A group leader will let you in.",
+				"retry": "Try again",
+				"failed": "Sign-in failed.",
+				"returnLater": "Coming back later?",
 				"joinGroup": "Join the group",
 				"incompleteLink": "This invite link is incomplete, so joining without an account is not available. Please register with an account or ask for a new link.",
 				"toggleOff": "Create an account",
@@ -4340,6 +4359,9 @@
 			"progressShort": "Step {{current}}/{{total}}"
 		},
 		"handover": {
+			"confirmConsent": "Please agree above.",
+			"almost": "Almost there!",
+			"speak": "Please say a few words.",
 			"badge": "Registered",
 			"headline": "All done.",
 			"subline": "Here is what happens next:",
@@ -4361,6 +4383,9 @@
 				}
 			},
 			"status": {
+				"incomplete": "Input required",
+				"waiting": "Waiting for admission",
+				"retry": "Please try again",
 				"preparing": "Encrypting your counselling room …",
 				"verifying": "Checking: human or bot …",
 				"queued": "You are next in line …",
@@ -4672,6 +4697,10 @@
 					"short": "Opt-out",
 					"text": "Opt-out: Handover right away. The client is informed and can object."
 				},
+				"SILENT": {
+					"short": "Silent",
+					"text": "Silent handover. The advice seeker receives no message about the handover. “Always ask” takes precedence."
+				},
 				"NONE": {
 					"short": "Informed",
 					"text": "Informed: The client learns about the handover but cannot object (part of the terms of use)."
@@ -4811,6 +4840,15 @@
 					"text": "The circle in the search field shows how many cases you have chosen."
 				}
 			}
+		},
+		"acceptedAccess": {
+			"subtitle": "Who can read your counselling",
+			"askBeforeAccess": "Before another professional may read along, we ask for your consent.",
+			"exceptions": "In certain cases, access is also possible without asking you first.",
+			"inform": "Other professionals at your counselling centre can get access without asking you first.",
+			"alwaysAsk": "You will now always be asked first",
+			"team": "You are counselled by a team: the professionals in your counselling centre's team can read your counselling.",
+			"withoutAsking": "Access without asking first"
 		}
 	},
 	"supervisorDialog": {
@@ -6393,7 +6431,7 @@
 				},
 				"confirm": {
 					"headline": "Do you really want to delete your account?",
-					"copy": "The chat ends and your account is deleted. After 48 hours it is removed for good. The conversation stays archived with the counsellor.",
+					"copy": "The chat ends and your account is deleted.",
 					"buttonConfirm": "Delete account",
 					"buttonCancel": "Cancel"
 				},
@@ -7091,7 +7129,7 @@
 					"intro": "Offer to hand one of your cases over to Alex. Then request access to one of Alex’s cases. In a real handover, you remain responsible until the required approvals are in. The cases and people here are fictional."
 				},
 				"practiceOffer": {
-					"intro": "Open “Add or hand over” (+) in the chat header and choose “Hand over consultation”. Pick Alex and a reason, then click “Send handover offer”."
+					"intro": "Open “Add or hand over” (+) in the chat header and choose “Hand over consultation”. Pick Alex and a reason. If an explanation is required, use a made-up example. Click “Send handover offer”."
 				},
 				"practiceOfferPending": {
 					"title": "Offer sent",
@@ -7760,7 +7798,14 @@
 		"thursday": "Thursday",
 		"friday": "Friday",
 		"saturday": "Saturday",
-		"sunday": "Sunday"
+		"sunday": "Sunday",
+		"mondayShort": "Mon",
+		"tuesdayShort": "Tue",
+		"wednesdayShort": "Wed",
+		"thursdayShort": "Thu",
+		"fridayShort": "Fri",
+		"saturdayShort": "Sat",
+		"sundayShort": "Sun"
 	},
 	"editor": {
 		"anchor": {
@@ -7872,9 +7917,10 @@
 			},
 			"access": {
 				"headline": "Your name for today.",
-				"subline": "Anonymous, no account.",
+				"subline": "Anonymous, with a random name.",
 				"label": "Your user ID",
 				"temporary": "This access is for this conversation only. Afterwards we delete it — with all messages, at the latest after 48 hours. Stay in this window until it is your turn.",
+				"nameRequired": "Please enter a name.",
 				"reroll": "Roll again",
 				"continue": "To the waiting room"
 			},
@@ -7898,6 +7944,11 @@
 				"decline": "Do not agree and leave the chat",
 				"declineConfirm": "Are you sure you want to cancel and close?",
 				"start": "Start the conversation",
+				"matchedTitle": "Your counsellor is ready",
+				"matchedText": "You can start the chat once you have given your consent.",
+				"privacyTitle": "Your consent",
+				"privacyText": "You can find the privacy information next to the checkbox.",
+				"startFailed": "The chat could not be started.",
 				"startStatus": "Your counsellor is waiting for you"
 			},
 			"closed": {
@@ -8002,6 +8053,17 @@
 			"answerFailed": "Failed to answer: {{message}}"
 		},
 		"group": {
+			"moderatorAbsent": "The moderator has left.",
+			"endsInSeconds": "Unless a moderator returns, the call ends in {{seconds}} s.",
+			"returnHint": "If no moderator returns, the call ends. The chat stays open.",
+			"returnVideo": "With video",
+			"returnAudio": "Audio only",
+			"endCircle": "End call and chat for everyone",
+			"endCircleWarning": "Everyone will leave the call. The current chat session will close.",
+			"endCircleConfirm": "End for everyone now",
+			"circleFailed": "Action failed. Please try again.",
+			"resumeCircle": "Rejoin",
+			"dismissNotice": "Dismiss notice",
 			"incomingTitle": "Incoming call",
 			"incomingDescription": "Someone is calling…",
 			"incomingFrom": "{{name}} is calling…",
@@ -8082,7 +8144,20 @@
 			"lifetime": "The link only works for this call. It stops working as soon as you hang up.",
 			"consent": "Before entering, guests confirm the counselling centre’s privacy policy and consent with one tap.",
 			"qrHint": "Scan with a phone camera to open the call there.",
-			"settingsLive": "Changes apply right away to this link, even if it has already been shared."
+			"settingsLive": "Changes apply right away to this link, even if it has already been shared.",
+			"removedFromCall": "The counsellor removed you from this call. You cannot join it again through this link.",
+			"guests": {
+				"label": "Guests in the call",
+				"unnamed": "Guest",
+				"remove": "Remove",
+				"removeNamed": "Remove {{name}} from the call",
+				"confirm": "Remove {{name}} from the call?",
+				"confirmHint": "The person leaves the call at once and cannot come back through this link.",
+				"cancel": "Cancel",
+				"removing": "Removing …",
+				"removed": "{{name}} was removed from the call.",
+				"failed": "{{name}} could not be removed. Please try again."
+			}
 		},
 		"knock": {
 			"region": "People waiting",
@@ -8340,6 +8415,17 @@
 		}
 	},
 	"counselling": {
+		"legalTexts": {
+			"blocked": {
+				"title": "Counselling centre currently blocked",
+				"text": "This counselling centre is temporarily blocked because of a legal and data protection reset. It will accept new enquiries again once it has published its own legal texts. Please choose another counselling centre or try again later. Counselling that has already begun continues."
+			},
+			"counsellor": {
+				"title": "Your counselling centre is blocked for new enquiries",
+				"text": "Blocked because of a legal and data protection reset: {{centres}}. Advice seekers will see the counselling centre again once its own privacy policy, imprint and consent text are published. Please contact your administrator. Counselling that has already begun continues.",
+				"partlyText": "Blocked for some topics: {{centres}}. Published legal texts are still missing there."
+			}
+		},
 		"dpa": {
 			"restricted": {
 				"title": "New counselling is currently restricted",
@@ -8471,7 +8557,7 @@
 			"findAgency": "Find a counselling centre",
 			"requested": "Request sent",
 			"topicUnknown": "another topic",
-			"convertFirstHint": "To keep your conversation, you first create an account. Then you choose the counselling centre."
+			"convertFirstHint": "For further counselling, you first create an account. Then you choose the counselling centre."
 		},
 		"duplicate": {
 			"startedTitle": "Further counselling on the same topic",
@@ -8603,8 +8689,8 @@
 			},
 			"error": {
 				"status": "Joining did not work",
-				"title": "Joining did not work",
-				"text": "Please try again."
+				"title": "We couldn’t connect you",
+				"text": "Please try joining the conversation again."
 			},
 			"cancel": "Cancel",
 			"retry": "Try again",
@@ -9417,6 +9503,7 @@
 			"noticeDaysOption": "{{count}} days",
 			"noticeDaysOption_one": "{{count}} day",
 			"slotMinutes": "Length of an appointment",
+			"slotMinutesHint": "Applies to every time range of these office hours.",
 			"minutes": "{{count}} min",
 			"invalid": "The end must be after the start.",
 			"loadFailed": "Could not be loaded. Try again",
@@ -9444,10 +9531,10 @@
 			"onceTooLate": "Nobody can book this time any more: the booking deadline has passed. Choose a later start or a shorter \"Bookable until\".",
 			"onceTooShort": "The time is shorter than one appointment ({{count}} min). Choose at least that much time.",
 			"onceSave": "Release office hours",
-			"addWindow": "Another time window on {{day}}",
-			"addWindowShort": "Time window",
-			"removeWindow": "Remove time window {{start}}–{{end}} on {{day}}",
-			"removeWindowShort": "Remove time window",
+			"addWindow": "Another time range on {{day}}",
+			"addWindowShort": "Time range",
+			"removeWindow": "Remove time range {{start}}–{{end}} on {{day}}",
+			"removeWindowShort": "Remove time range",
 			"menuItem": "Office hours",
 			"menuHint": "Release once for advice seekers",
 			"bandOnce": "Office hours, once",
@@ -9806,5 +9893,70 @@
 		"nextDay": "{{end}} (the next day)",
 		"confirm": "The appointment ends the next day. Is that right?",
 		"confirmYes": "Yes, that is right"
+	},
+	"sessionDeletion": {
+		"window": {
+			"minutes_one": "in {{count}} minute",
+			"minutes_other": "in {{count}} minutes",
+			"hours_one": "after {{count}} hour",
+			"hours_other": "after {{count}} hours",
+			"days_one": "after {{count}} day",
+			"days_other": "after {{count}} days"
+		},
+		"unknownWindow": "when the deletion period ends",
+		"dueAt": "{{date}}, {{time}}",
+		"counsellor": {
+			"someone": "The advice seeker",
+			"accountTitle": "{{name}} deleted the account",
+			"chatTitle": "{{name}} deleted this chat",
+			"readableUntil": "You can still read the history until {{dueAt}} and document it elsewhere if needed; after that you no longer have access.",
+			"readableForNow": "You can read the history until the deletion period ends and document it elsewhere if needed; after that you no longer have access.",
+			"readOnly": "Read only: replying is no longer possible.",
+			"listNote": "Readable until {{day}}",
+			"listNoteUnknown": "Deleted, still readable"
+		},
+		"seeker": {
+			"listNote": "Will be deleted on {{day}}",
+			"listNoteUnknown": "Being deleted",
+			"lockedNotice": "You deleted this chat. It will be removed for good on {{day}}.",
+			"lockedNoticeUnknown": "You deleted this chat. It will be removed for good when the deletion period ends.",
+			"undo": "Undo",
+			"undoFailedTitle": "Undo did not work.",
+			"undoFailedText": "Please try again.",
+			"undoTooLateTitle": "Undo is no longer possible.",
+			"undoTooLateText": "The deletion period has ended."
+		},
+		"deleteChat": {
+			"menu": "Delete chat",
+			"title": "Delete this chat?",
+			"text": "The chat will be deleted for good {{window}}; until then you can undo this.",
+			"cancel": "Cancel",
+			"confirm": "Delete chat",
+			"failedTitle": "The chat could not be deleted.",
+			"failedText": "Please try again."
+		},
+		"deleteAccount": {
+			"title": "Delete account?",
+			"text": "Your account and your chats will be deleted for good {{window}}; until then your counsellor can still read the chats but can no longer reply.",
+			"password": "Password to confirm",
+			"passwordWrong": "The password is not correct.",
+			"cancel": "Cancel",
+			"confirm": "Delete account",
+			"failedTitle": "The account could not be deleted.",
+			"failedText": "Please try again.",
+			"doneTitle": "Deletion is under way",
+			"doneText": "Your account will be fully deleted by {{date}} at the latest.",
+			"doneTextUnknownWindow": "Your account will be fully deleted when the deletion period ends.",
+			"toHome": "Go to the home page"
+		},
+		"liveChat": {
+			"window": "Your counsellor can still read the chat until {{dueAt}}; after that it is deleted for good."
+		},
+		"restoreRefused": {
+			"title": "Restore not possible",
+			"deletionPending": "The advice seeker deleted this chat, and only they can undo that.",
+			"accountDeleted": "The advice seeker's account is deleted; the history can only be read.",
+			"ok": "OK"
+		}
 	}
 }

@@ -9,6 +9,7 @@ import {
 } from 'vite-plus/test';
 import {
 	handleTokenRefresh,
+	refreshForRequest,
 	hasActiveAuthSession,
 	isInviteRoute,
 	isPublicAuthRoute,
@@ -24,6 +25,7 @@ import {
 } from '../sessionCookie/accessSessionLocalStorage';
 import { logout, teardownLocalSession } from '../logout/logout';
 import { refreshKeycloakAccessToken } from '../sessionCookie/refreshKeycloakAccessToken';
+import * as protectedSession from '../sessionCookie/protectedSession';
 
 vi.mock('../sessionCookie/accessSessionCookie', () => ({
 	getValueFromCookie: vi.fn(),
@@ -216,6 +218,110 @@ describe('auth helpers', () => {
 			'refreshToken',
 			'new-refresh'
 		);
+	});
+
+	it('shares the first expired renewal with an immediate API request', async () => {
+		vi.useFakeTimers();
+		const snapshot = {
+			id: 'a'.repeat(32),
+			access: 'existing',
+			accessUntil: Date.now() - 1,
+			refreshUntil: Date.now() + 600000
+		};
+		const pending = Promise.withResolvers<boolean>();
+		const read = vi
+			.spyOn(protectedSession, 'currentSession')
+			.mockReturnValue(snapshot);
+		const renew = vi
+			.spyOn(protectedSession, 'renewSession')
+			.mockReturnValue(pending.promise);
+		vi.mocked(getTokenExpiryFromLocalStorage).mockImplementation(() => ({
+			accessTokenValidUntilTime: snapshot.accessUntil,
+			refreshTokenValidUntilTime: snapshot.refreshUntil
+		}));
+		try {
+			const init = handleTokenRefresh();
+			const beforeWrite = refreshForRequest();
+			snapshot.accessUntil = Date.now() + 300000;
+			pending.resolve(true);
+			await Promise.all([init, beforeWrite]);
+			expect(renew).toHaveBeenCalledOnce();
+			expect(logout).not.toHaveBeenCalled();
+		} finally {
+			read.mockRestore();
+			renew.mockRestore();
+		}
+	});
+
+	it('shares one renewal when a suspended tab wakes and submits two requests', async () => {
+		vi.useFakeTimers();
+		const snapshot = {
+			id: 'a'.repeat(32),
+			access: 'existing',
+			accessUntil: Date.now() + 300000,
+			refreshUntil: Date.now() + 600000
+		};
+		const pending = Promise.withResolvers<boolean>();
+		const read = vi
+			.spyOn(protectedSession, 'currentSession')
+			.mockReturnValue(snapshot);
+		const renew = vi
+			.spyOn(protectedSession, 'renewSession')
+			.mockReturnValue(pending.promise);
+		vi.mocked(getTokenExpiryFromLocalStorage).mockReturnValue({
+			accessTokenValidUntilTime: snapshot.accessUntil,
+			refreshTokenValidUntilTime: snapshot.refreshUntil
+		});
+		try {
+			await handleTokenRefresh();
+			window.dispatchEvent(new Event('pageshow'));
+			expect(renew).not.toHaveBeenCalled();
+			// A suspended document can miss its timer completely.
+			vi.setSystemTime(snapshot.accessUntil + 100);
+			window.dispatchEvent(new Event('pageshow'));
+			expect(renew).toHaveBeenCalledOnce();
+			const a = refreshForRequest();
+			const b = refreshForRequest();
+			expect(renew).toHaveBeenCalledOnce();
+			pending.resolve(true);
+			await Promise.all([a, b]);
+			expect(logout).not.toHaveBeenCalled();
+		} finally {
+			read.mockRestore();
+			renew.mockRestore();
+		}
+	});
+
+	it('backs off after a temporary server outage without waiting another grant lifetime', async () => {
+		vi.useFakeTimers();
+		const snapshot = {
+			id: 'a'.repeat(32),
+			access: 'existing',
+			accessUntil: Date.now() + 300000,
+			refreshUntil: Date.now() + 600000
+		};
+		const read = vi
+			.spyOn(protectedSession, 'currentSession')
+			.mockReturnValue(snapshot);
+		const renew = vi
+			.spyOn(protectedSession, 'renewSession')
+			.mockRejectedValueOnce(new Error('temporary'))
+			.mockResolvedValueOnce(true);
+		vi.mocked(getTokenExpiryFromLocalStorage).mockReturnValue({
+			accessTokenValidUntilTime: snapshot.accessUntil,
+			refreshTokenValidUntilTime: snapshot.refreshUntil
+		});
+		try {
+			await handleTokenRefresh();
+			await vi.advanceTimersByTimeAsync(290000);
+			expect(renew).toHaveBeenCalledOnce();
+			await vi.advanceTimersByTimeAsync(2000);
+			expect(renew).toHaveBeenCalledTimes(2);
+			expect(logout).not.toHaveBeenCalled();
+		} finally {
+			read.mockRestore();
+			renew.mockRestore();
+		}
 	});
 
 	it('retries temporary refresh failure and logs out at actual expiry', async () => {

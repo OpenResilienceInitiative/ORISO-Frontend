@@ -242,9 +242,17 @@ Cypress.Commands.add('mockApi', () => {
 		overrides['auth'] = auth;
 	});
 
-	cy.intercept('GET', `${endpoints.consultantEnquiriesBase}*`, {}).as(
-		'consultantEnquiriesBase'
-	);
+	cy.intercept('GET', `${endpoints.consultantEnquiriesBase}*`, (req) => {
+		req.reply(
+			req.url.endsWith('/counts')
+				? {
+						registered: { available: true, count: 0 },
+						anonymous: { available: true, count: 0 },
+						uniqueCount: 0
+					}
+				: { sessions: [], total: 0, count: 0, offset: 0 }
+		);
+	}).as('consultantEnquiriesBase');
 
 	cy.intercept('GET', `${endpoints.userDrafts}*`, (req) => {
 		req.reply(getWillReturn('userDrafts'));

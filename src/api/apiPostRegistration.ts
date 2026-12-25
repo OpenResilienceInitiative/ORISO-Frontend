@@ -4,6 +4,7 @@ import { TenantDataInterface } from '../globalState/interfaces';
 import { normalizePreferredLanguage } from '../utils/normalizePreferredLanguage';
 import { FETCH_ERRORS, FETCH_METHODS, fetchData } from './fetchData';
 import { COOKIE_KEY } from '../globalState';
+import { withBotCheck } from './withBotCheck';
 import { apiGetIsUsernameAvailable } from './apiGetIsUsernameAvailable';
 import { isRegistrationRef } from '../addons/registrationAddon';
 import { markRegistrationSignIn } from '../services/twoFactorRecommendationState';
@@ -31,13 +32,23 @@ export const autoLoginWithDeadline = (
 	props: Parameters<typeof autoLogin>[0]
 ): Promise<any> =>
 	new Promise((resolve, reject) => {
-		const timer = setTimeout(
-			() => reject(new Error(AUTO_LOGIN_TIMEOUT_ERROR)),
-			AUTO_LOGIN_TIMEOUT_MS
-		);
-		autoLogin(props).then(
+		let timedOut = false;
+		const timer = setTimeout(() => {
+			timedOut = true;
+			reject(new Error(AUTO_LOGIN_TIMEOUT_ERROR));
+		}, AUTO_LOGIN_TIMEOUT_MS);
+		autoLogin({
+			...props,
+			isCurrentAttempt: () =>
+				!timedOut && (props.isCurrentAttempt?.() ?? true)
+		}).then(
 			(value) => {
 				clearTimeout(timer);
+				if (timedOut) return;
+				if (value === false || !(props.isCurrentAttempt?.() ?? true)) {
+					reject(new Error('Sign-in cancelled'));
+					return;
+				}
 				// ADR-047: no 2FA recommendation in the sign-in of a new account.
 				markRegistrationSignIn();
 				resolve(value);
@@ -120,18 +131,20 @@ export const apiPostRegistration = (
 		})
 	};
 
-	return fetchData({
-		url: url,
-		method: FETCH_METHODS.POST,
-		bodyData: JSON.stringify(requestData),
-		skipAuth: true,
-		timeout: REGISTRATION_TIMEOUT_MS,
-		...(useMultiTenancyWithSingleDomain &&
-			data.agencyId && {
-				headersData: { agencyId: data.agencyId }
-			}),
-		responseHandling: [FETCH_ERRORS.CATCH_ALL_WITH_RESPONSE]
-	}).then(() => {
+	return withBotCheck((altcha) =>
+		fetchData({
+			url: url,
+			method: FETCH_METHODS.POST,
+			bodyData: JSON.stringify({ ...requestData, altcha }),
+			skipAuth: true,
+			timeout: REGISTRATION_TIMEOUT_MS,
+			...(useMultiTenancyWithSingleDomain &&
+				data.agencyId && {
+					headersData: { agencyId: data.agencyId }
+				}),
+			responseHandling: [FETCH_ERRORS.CATCH_ALL_WITH_RESPONSE]
+		})
+	).then(() => {
 		onAccountCreated?.();
 		return autoLoginWithDeadline({
 			username: data.username || '',

@@ -18,6 +18,8 @@ import {
 	useTenant
 } from '../../globalState';
 import { getCounsellingDpaNotification } from '../../utils/counsellingDpaNotification';
+import { getCounsellingDpaFailure } from '../../api/counsellingDpaFailure';
+import { reportCentreLegalBlock } from '../../utils/centreLegalBlockPopUp';
 import { useGroupCallerBan } from './useGroupCallerBan';
 import { mobileListView } from '../app/navigationHandler';
 import { SessionHeaderComponent } from '../sessionHeader/SessionHeaderComponent';
@@ -45,10 +47,7 @@ import { useTranslation } from 'react-i18next';
 import { useTimeoutOverlay } from '../../hooks/useTimeoutOverlay';
 import { OVERLAY_REQUEST } from '../../globalState/interfaces/AppConfig/OverlaysConfigInterface';
 import { WaitingAreaRules } from './WaitingAreaRules';
-import {
-	WaitingAreaCountdown,
-	WaitingAreaMotionToggle
-} from './waitingClock/WaitingAreaCountdown';
+import { WaitingAreaCountdown } from './waitingClock/WaitingAreaCountdown';
 import { usePrefersReducedMotion } from '../../hooks/usePrefersReducedMotion';
 import { GroupChatCalendarMenu } from './GroupChatCalendarMenu';
 import { useGroupChatAuthorContent } from './useGroupChatAuthorContent';
@@ -421,6 +420,13 @@ export const JoinGroupChatView = ({
 					setOverlayActive(true);
 					return false;
 				}
+				if (
+					reportCentreLegalBlock(
+						getCounsellingDpaFailure(error),
+						translate
+					)
+				)
+					return false;
 				const notice = getCounsellingDpaNotification(error, translate, {
 					groupJoin: groupChatApiCall === GROUP_CHAT_API.JOIN
 				});
@@ -551,7 +557,6 @@ export const JoinGroupChatView = ({
 		useGroupWaitingRoomSchedule(activeSession.item);
 	const { showCountdown, showRules, showRulesHeadline } =
 		getGroupChatWaitingAreaVisibility(activeSession, plannedStart);
-	const [animationOff, setAnimationOff] = useState(false);
 	const prefersReducedMotion = usePrefersReducedMotion();
 	const [content, setContent] = useState<HTMLDivElement | null>(null);
 	const clockHeight = useModeratorClockHeight(content);
@@ -559,10 +564,7 @@ export const JoinGroupChatView = ({
 	const canStartChat =
 		hasUserAuthority(AUTHORITIES.CREATE_NEW_CHAT, userData) &&
 		!activeSession.item.active;
-	// Calendar action and motion switch sit in the footer next to the main
-	// button, not above and below the clock: every row stacked around the
-	// clock is height the LED clock cannot have (#1499, Frank: the effect only
-	// works when the clock is big — make room before shrinking it).
+	// Keep the calendar alongside the gate to leave room for the dial.
 	const showCalendar =
 		showCountdown && !!plannedStart && plannedStart.getTime() > Date.now();
 
@@ -713,7 +715,7 @@ export const JoinGroupChatView = ({
 				{/* An author-written greeting is real content, not waiting-room
 				    chrome — it stays visible for internal team chats too. */}
 				{!!authorContent.hintMessage && !showCountdown && (
-					<Text text={authorContent.hintMessage} type="standard" />
+					<Text type="standard">{authorContent.hintMessage}</Text>
 				)}
 				{showCountdown && plannedStart && (
 					<div className="joinChat__waitingBox">
@@ -721,17 +723,11 @@ export const JoinGroupChatView = ({
 							plannedStart={plannedStart}
 							welcomeText={authorContent.hintMessage || undefined}
 							rules={groupChatRules}
-							animationOff={animationOff}
-							onAnimationOffChange={setAnimationOff}
 							audience={
 								canStartChat ? 'moderator' : 'participant'
 							}
 							callKind={moderatorCallKind}
-							hideMotionToggle
-							clockSize="fit"
 							fitHeight={clockHeight}
-							spacing="tight"
-							labelsOutside
 							gap={8}
 						/>
 					</div>
@@ -739,7 +735,7 @@ export const JoinGroupChatView = ({
 				{showRules && (
 					<WaitingAreaRules
 						rules={groupChatRules}
-						animationOff={animationOff}
+						animationOff={prefersReducedMotion}
 						ariaLabel={translate(
 							'groupChat.join.waitingArea.rulesLabel'
 						)}
@@ -796,18 +792,6 @@ export const JoinGroupChatView = ({
 							testingAttribute="group-join-button"
 						/>
 					</div>
-					{showCountdown && plannedStart && (
-						<div className="joinChat__actionsEnd">
-							<WaitingAreaMotionToggle
-								label={translate(
-									'groupChat.join.waitingArea.countdown.toggleLabel'
-								)}
-								checked={animationOff || prefersReducedMotion}
-								disabled={prefersReducedMotion}
-								onChange={setAnimationOff}
-							/>
-						</div>
-					)}
 				</div>
 			</div>
 

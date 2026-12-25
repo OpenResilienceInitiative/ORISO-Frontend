@@ -115,6 +115,24 @@ describe('getLatestMatrixRoomPreview', () => {
 			'FURTHER_STEPS'
 		);
 	});
+	it('skips a deleted message instead of calling it encrypted (#3041)', () => {
+		// What the SDK leaves of a deleted encrypted message.
+		const deleted = {
+			...event('m.room.encrypted', {}, 2),
+			getClearContent: () => null,
+			isRedacted: () => true
+		};
+		expect(
+			getLatestMatrixRoomPreview([
+				event(
+					'm.room.message',
+					{ msgtype: 'm.text', body: 'Earlier answer' },
+					1
+				),
+				deleted
+			])
+		).toEqual({ kind: 'text', text: 'Earlier answer' });
+	});
 	it('shows the newest actual text message instead of a legacy alias', () => {
 		expect(
 			getLatestMatrixRoomPreview([
@@ -480,6 +498,39 @@ describe('preview line of the list card: glyphs, not words', () => {
 			text: null,
 			endedBy: 'ADVICE_SEEKER'
 		});
+	});
+
+	it('names the advice seeker who left by their username (#2346)', () => {
+		const body = `${SYSTEM_NOTIFICATION_PREFIX}${JSON.stringify({
+			type: 'USER_LEFT_CHAT',
+			username: 'swallow_charlie_6032',
+			endedBy: 'ADVICE_SEEKER'
+		})}`;
+		const preview = getLatestMatrixRoomPreview([
+			event('m.room.message', { msgtype: 'm.text', body }, 5)
+		]);
+		const named = (key: string, values?: { name?: string }) =>
+			key === 'message.personLeftChat'
+				? `${values?.name} has left the chat`
+				: translate(key);
+		expect(
+			toListPreviewLine(preview!, named, true, {
+				asker: { username: 'swallow_charlie_6032' }
+			})
+		).toEqual({
+			glyphs: [],
+			text: 'swallow_charlie_6032 has left the chat'
+		});
+		// Only the card's own advice seeker is named; without it, the role.
+		expect(toListPreviewLine(preview!, named, true)).toEqual({
+			glyphs: [],
+			text: translate('message.userLeftChat')
+		});
+		expect(
+			toListPreviewLine(preview!, named, true, {
+				asker: { username: 'swallow_charlie_6032', deleted: true }
+			})
+		).toEqual({ glyphs: [], text: translate('message.userLeftChat') });
 	});
 
 	it('words a system notice without text as the chat does', () => {

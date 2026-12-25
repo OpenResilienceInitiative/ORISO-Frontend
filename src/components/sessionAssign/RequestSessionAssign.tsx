@@ -1,6 +1,7 @@
 import { getCounsellingDpaFailure } from '../../api/counsellingDpaFailure';
 import * as React from 'react';
 import { useContext, useEffect, useRef, useState } from 'react';
+import escape from 'lodash/escape';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Overlay, OVERLAY_FUNCTIONS, OverlayItem } from '../overlay/Overlay';
@@ -98,7 +99,7 @@ export const RequestSessionAssign = (props: { value?: string }) => {
 					setConsultantList(consultants);
 				})
 				.catch((error) => {
-					// console.log(error);
+					// Not reported: the failure is ignored here.
 				});
 		}
 	}, []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -112,8 +113,8 @@ export const RequestSessionAssign = (props: { value?: string }) => {
 		// the guarded handover after the recipient's decision and consent.
 		const assignSession: OverlayItem = {
 			headline: translate('session.assignOther.overlay.headline.1', {
-				client: activeSession.user.username,
-				newConsultant: selected.label
+				client: escape(activeSession.user.username),
+				newConsultant: escape(selected.label)
 			}),
 			buttonSet: [
 				{
@@ -157,7 +158,7 @@ export const RequestSessionAssign = (props: { value?: string }) => {
 				await addNewUsersToEncryptedRoom();
 				await apiDeleteUserFromRoom(sessionId, userId);
 			} catch (e) {
-				// console.log('error encrypting new user key');
+				// Not reported: the failure is ignored here.
 			}
 		}
 	};

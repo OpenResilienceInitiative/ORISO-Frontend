@@ -189,8 +189,6 @@ export class MatrixLiveEventBridge {
 		this.activeCallRecoveryScans = 0;
 		this.setupEventListeners();
 		this.initialized = true;
-
-		// console.log("✅ MatrixLiveEventBridge initialized - listening to Matrix events");
 	}
 
 	/**
@@ -233,7 +231,6 @@ export class MatrixLiveEventBridge {
 		this.client.on(
 			'sync' as any,
 			(state: string, prevState: string | null) => {
-				// console.log("🔄 Matrix sync state:", state, "(previous:", prevState, ")");
 				if (
 					(state === 'PREPARED' || state === 'SYNCING') &&
 					this.activeCallRecoveryScans < 2
@@ -522,8 +519,6 @@ export class MatrixLiveEventBridge {
 		const myUserId = this.client?.getUserId();
 		const isOwnMessage = sender === myUserId;
 
-		// console.log("📬 New message from", sender, "in room", room.roomId);
-
 		// Trigger only metadata needed to refresh/touch lists. Matrix message
 		// bodies stay inside the Matrix session renderer and are never bridged
 		// into legacy LiveService-style events.
@@ -602,20 +597,9 @@ export class MatrixLiveEventBridge {
 			? content.is_video !== false
 			: isVideoCallInvite(content);
 
-		// console.log("═══════════════════════════════════════════════");
-		// console.log("🔔 CALL INVITE EVENT RECEIVED");
-		// console.log("═══════════════════════════════════════════════");
-		// console.log("📞 Call ID:", callId);
-		// console.log("👤 Sender:", sender);
-		// console.log("🏠 Room:", room.roomId);
-		// console.log("⏱️  Age:", ageSeconds, "seconds old");
-		// console.log("═══════════════════════════════════════════════");
-
 		// Active MatrixRTC membership can recover a historical invite that is
 		// still eligible to ring, even after the browser reloads.
 		if (isOld && !hasActiveMatrixRtcMembership && !delayedTimeRemaining) {
-			// console.log("🚫 IGNORING OLD CALL INVITE (from history, not a new call!)");
-			// console.log("═══════════════════════════════════════════════");
 			// A partially synced Element Call room can gain active MatrixRTC
 			// membership on the next sync. Keep that invite recoverable. Legacy
 			// Matrix WebRTC invites have no equivalent active-membership signal and
@@ -628,18 +612,13 @@ export class MatrixLiveEventBridge {
 
 		// CRITICAL: Check if we've already processed this call invite (prevent duplicate!)
 		if (this.processedCallInvites.has(callId)) {
-			// console.log("🚫 DUPLICATE CALL INVITE (already processed)");
-			// console.log("═══════════════════════════════════════════════");
 			return false;
 		}
 
 		// Don't notify for our own call initiations
 		const myUserId = this.client?.getUserId();
-		// console.log("🔍 Checking sender - My ID:", myUserId);
 
 		if (sender === myUserId) {
-			// console.log("🚫 OWN CALL INVITE (not showing notification to myself)");
-			// console.log("═══════════════════════════════════════════════");
 			this.processedCallInvites.add(callId);
 			return false;
 		}
@@ -652,19 +631,10 @@ export class MatrixLiveEventBridge {
 		}
 
 		if (isElementCall) {
-			// console.log("✅ LIVEKIT GROUP CALL DETECTED!");
-			// console.log("📞 From:", sender);
-			// console.log("📞 To me:", myUserId);
-			// console.log("🎥 Is Video:", isVideo);
-			// console.log("🏠 Element Call room:", callRoomId);
-
 			// Mark as processed BEFORE triggering event
 			this.processedCallInvites.add(callId);
-			// console.log("✅ Marked as processed (won't process again)");
 
 			// Use CallManager directly (clean architecture!)
-			// console.log("🔔 CALLING CallManager.receiveCall()");
-			// console.log("═══════════════════════════════════════════════");
 
 			getCallManager().receiveCall(
 				callRoomId,
@@ -678,17 +648,10 @@ export class MatrixLiveEventBridge {
 			return true;
 		}
 
-		// console.log("✅ VALID NEW INCOMING CALL (Matrix WebRTC)!");
-		// console.log("📞 From:", sender);
-		// console.log("📞 To me:", myUserId);
-
 		// Mark as processed BEFORE triggering event
 		this.processedCallInvites.add(callId);
-		// console.log("✅ Marked as processed (won't process again)");
 
 		// Use CallManager directly (clean architecture!)
-		// console.log("🔔 CALLING CallManager.receiveCall()");
-		// console.log("═══════════════════════════════════════════════");
 
 		getCallManager().receiveCall(
 			room.roomId,
@@ -776,25 +739,10 @@ export class MatrixLiveEventBridge {
 	private handleCallHangup(event: MatrixEvent, room: Room): void {
 		const ageSeconds = Math.floor(event.getLocalAge() / 1000);
 
-		// console.log("═══════════════════════════════════════════════");
-		// console.log("📴 CALL HANGUP EVENT RECEIVED");
-		// console.log("═══════════════════════════════════════════════");
-		// console.log("📞 Call ID:", event.getContent().call_id);
-		// console.log("👤 Sender:", event.getSender());
-		// console.log("🏠 Room:", room.roomId);
-		// console.log("⏱️  Age:", ageSeconds, "seconds old");
-		// console.log("═══════════════════════════════════════════════");
-
 		// CRITICAL: Ignore old hangup events (> 10 seconds = from history!)
 		if (ageSeconds > 10) {
-			// console.log("🚫 IGNORING OLD HANGUP EVENT (from history, not a new hangup!)");
-			// console.log("═══════════════════════════════════════════════");
 			return;
 		}
-
-		// console.log("✅ VALID NEW HANGUP EVENT!");
-		// console.log("📴 Call ended by", sender);
-		// console.log("═══════════════════════════════════════════════");
 
 		// A fresh hangup can still belong to a call that ended moments before a
 		// replacement call started. Match the Matrix call_id before mutating the
@@ -814,8 +762,6 @@ export class MatrixLiveEventBridge {
 			this.eventCallbacks.set(eventType, new Set());
 		}
 		this.eventCallbacks.get(eventType)!.add(callback);
-
-		// console.log(`📡 Registered callback for event type: ${eventType}`);
 	}
 
 	/**
@@ -834,12 +780,11 @@ export class MatrixLiveEventBridge {
 	private triggerEvent(eventType: string, eventData: any): void {
 		const callbacks = this.eventCallbacks.get(eventType);
 		if (callbacks && callbacks.size > 0) {
-			// console.log(`🔔 Triggering ${callbacks.size} callback(s) for event: ${eventType}`);
 			callbacks.forEach((callback) => {
 				try {
 					callback(eventData);
 				} catch (error) {
-					// console.error(`❌ Error in event callback for ${eventType}:`, error);
+					// Not reported: the failure is ignored here.
 				}
 			});
 		} else {
@@ -889,8 +834,6 @@ export class MatrixLiveEventBridge {
 	public destroy(): void {
 		this.detach();
 		this.eventCallbacks.clear();
-
-		// console.log("🧹 MatrixLiveEventBridge destroyed");
 	}
 }
 

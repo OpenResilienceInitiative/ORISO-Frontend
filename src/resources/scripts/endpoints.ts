@@ -22,6 +22,13 @@ export const endpoints = {
 		userServiceOrigin +
 		`/service/users/account-invites/${encodeURIComponent(token)}`,
 	agencyConsultants: userServiceOrigin + '/service/users/consultants',
+	/**
+	 * ORISO-UserService#1049. Staff read every picture of their tenant;
+	 * everyone else only a published one.
+	 */
+	consultantPicture: (consultantId: string, asStaff: boolean) =>
+		userServiceOrigin +
+		`/service/${asStaff ? 'useradmin' : 'users'}/consultants/${encodeURIComponent(consultantId)}/picture`,
 	/** #2712: proposed, not in UserService yet (behind enableAppointmentDelegation). */
 	appointmentDelegation:
 		userServiceOrigin + '/service/users/consultants/appointment-delegation',
@@ -32,6 +39,9 @@ export const endpoints = {
 		agencyServiceOrigin +
 		`/service/agencies/${agencyId}/topics/${topicId}/legal`,
 	agencyTopics: agencyServiceOrigin + '/service/agencies/topics',
+	// Topic ids with at least one active agency, read without a login (FE#2926).
+	agencyTopicsAvailable:
+		agencyServiceOrigin + '/service/agencies/topics/available',
 	agenciesByTenant: agencyServiceOrigin + '/service/agencies/by-tenant',
 	additionalEnquiry: userServiceOrigin + '/service/users/askers/session/new',
 	addonRegistry: apiUrl + '/service/addons/registry',
@@ -91,6 +101,9 @@ export const endpoints = {
 	consultingTypeServiceBase:
 		consultingTypeServiceOrigin + '/service/consultingtypes',
 	deleteAskerAccount: userServiceOrigin + '/service/users/account',
+	/** ADR-049 D1: the read windows the server applies to a seeker's deletion
+	 * (UserService#1941). */
+	deletionWindows: userServiceOrigin + '/service/users/deletion-windows',
 	/** #1894: one of the counsellor's own direct links (UserService#1479). */
 	directLink: (linkId: string) =>
 		userServiceOrigin +
@@ -137,6 +150,7 @@ export const endpoints = {
 	passwordResetConfirm:
 		userServiceOrigin + '/service/users/password-reset/confirm',
 	matrixAccessToken: userServiceOrigin + '/service/matrix/me/token',
+	matrixCircleEnd: userServiceOrigin + '/service/matrix/calls/circle/end',
 	matrixCallState: userServiceOrigin + '/service/matrix/calls/state',
 	matrixCallObservations:
 		userServiceOrigin + '/service/matrix/calls/observations',

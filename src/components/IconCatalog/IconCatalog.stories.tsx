@@ -545,10 +545,7 @@ export const AnimalNamesPerLanguage: Story = {
 					</thead>
 					<tbody>
 						{files.map((svg) => (
-							<tr
-								key={svg}
-								style={{ borderTop: '1px solid #ddd' }}
-							>
+							<tr key={svg}>
 								<th scope="row" title={svg}>
 									<AnimalAvatar
 										avatar={{

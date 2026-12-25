@@ -15,6 +15,8 @@ import { useAppConfig } from '../../hooks/useAppConfig';
 
 export const UrlParamsContext = createContext<{
 	agency: AgencyDataInterface | null;
+	/** The link's centre, when it is blocked for new counselling (#3068). */
+	legallyBlockedAgency?: AgencyDataInterface | null;
 	consultingType: ConsultingTypeInterface | null;
 	consultant: ConsultantDataInterface | null;
 	topic: TopicsDataInterface | null;
@@ -23,6 +25,7 @@ export const UrlParamsContext = createContext<{
 	zipcode: string;
 }>({
 	agency: null,
+	legallyBlockedAgency: null,
 	consultingType: null,
 	consultant: null,
 	topic: null,
@@ -39,6 +42,7 @@ export const UrlParamsProvider = ({ children }: PropsWithChildren<{}>) => {
 	);
 	const {
 		agency,
+		legallyBlockedAgency,
 		consultingType,
 		consultant,
 		topic,
@@ -50,6 +54,7 @@ export const UrlParamsProvider = ({ children }: PropsWithChildren<{}>) => {
 	const context = useMemo(
 		() => ({
 			agency,
+			legallyBlockedAgency,
 			consultingType,
 			consultant,
 			topic,
@@ -59,6 +64,7 @@ export const UrlParamsProvider = ({ children }: PropsWithChildren<{}>) => {
 		}),
 		[
 			agency,
+			legallyBlockedAgency,
 			consultingType,
 			consultant,
 			topic,

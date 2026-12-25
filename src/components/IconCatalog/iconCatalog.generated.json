@@ -3807,6 +3807,8 @@
 			"src/components/furtherCounselling/FurtherCounsellingNoticeBody.tsx",
 			"src/components/furtherCounselling/RecommendFurtherCounsellingDialog.tsx",
 			"src/components/message/MessageItemComponent.tsx",
+			"src/components/messageForward/ForwardSelectionBar.tsx",
+			"src/components/messageForward/ForwardTargetDialog.tsx",
 			"src/components/sessionMenu/SessionMenu.tsx",
 			"src/resources/img/icons.ts"
 		],
@@ -4262,10 +4264,10 @@
 		"usageFiles": [
 			"src/components/call/callFab/CallFab.tsx",
 			"src/components/call/knockNotice/CallKnockNotice.tsx",
-			"src/components/call/states/IncomingCallCard.tsx",
 			"src/components/call/states/MinimizedCallDock.tsx",
 			"src/components/displayFilter/displayFilterStoryData.ts",
 			"src/components/displayFilter/kindOptions.ts",
+			"src/components/m3Dialog/M3Dialog.tsx",
 			"src/components/message/VideoChatDetails/index.tsx",
 			"src/components/notificationsCenter/eventDescriptors/icons.tsx",
 			"src/components/notificationsCenter/NotificationsCenter.tsx",
@@ -4792,6 +4794,7 @@
 		"exportNames": [],
 		"usageFiles": [
 			"src/components/notice/Notice.tsx",
+			"src/components/notifications/notification.styles.scss",
 			"src/components/notifications/Notification.tsx"
 		],
 		"usage": "app-used"
@@ -6371,6 +6374,7 @@
 		"exportNames": [],
 		"usageFiles": [
 			"src/components/app/NavigationBar.tsx",
+			"src/components/caseHandover/CaseHandoverReasonList.tsx",
 			"src/components/erstantwort/NotificationBrowserDialog.tsx",
 			"src/components/notificationsCenter/eventDescriptors/icons.tsx",
 			"src/components/sessionsListItem/SessionFallbackAvatar.tsx"
@@ -7810,6 +7814,7 @@
 			"src/addons/AddonIcon.tsx",
 			"src/addons/addonNavigation.ts",
 			"src/components/app/RouterConfig.tsx",
+			"src/components/calendar/CalendarView.tsx",
 			"src/components/notificationsCenter/eventDescriptors/icons.tsx"
 		],
 		"usage": "app-used"
@@ -8110,6 +8115,8 @@
 			"src/components/m3Dialog/M3Dialog.tsx",
 			"src/components/managePeople/ManagePeopleDialog.tsx",
 			"src/components/message/MessageItemComponent.tsx",
+			"src/components/messageForward/ForwardSelectionBar.tsx",
+			"src/components/messageSubmitInterface/messageSubmitInterfaceComponent.tsx",
 			"src/components/notice/Notice.tsx",
 			"src/components/notifications/EventNotice.tsx",
 			"src/components/notifications/Notification.tsx",

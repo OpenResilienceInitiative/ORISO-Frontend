@@ -20,7 +20,7 @@ export type CaseHandoverPersonKind = 'counsellor' | 'asker';
 export interface CaseHandoverPerson {
 	/** Stable identity used to match cases. */
 	key: string;
-	/** What the menu shows: never an `enc.` value, as in the people search. */
+	/** Empty when a name is withheld. Only the UI adds a translated label. */
 	name: string;
 }
 
@@ -37,17 +37,20 @@ export const caseHandoverPersonOf = (
 ): CaseHandoverPerson | undefined => {
 	if (kind === 'counsellor') {
 		const consultant = session?.consultant;
-		const key =
-			consultant?.id || consultant?.consultantId || consultant?.username;
+		const key = [
+			consultant?.id,
+			consultant?.consultantId,
+			consultant?.username
+		].find((value) => value?.trim());
 		if (!key) return undefined;
 		const name =
-			consultant?.displayName ||
-			[consultant?.firstName, consultant?.lastName]
+			consultant?.displayName?.trim() ||
+			[consultant?.firstName?.trim(), consultant?.lastName?.trim()]
 				.filter(Boolean)
 				.join(' ') ||
-			consultant?.username ||
-			key;
-		return { key, name: decodeUsernameSafely(name) };
+			consultant?.username?.trim() ||
+			'';
+		return { key, name: decodeUsernameSafely(name).trim() };
 	}
 	const key = session?.user?.username;
 	if (!key) return undefined;

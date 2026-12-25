@@ -23,10 +23,13 @@ import {
 	redeemInviteLink,
 	RedeemInviteLinkLegacyResponse
 } from '../../api/apiRedeemInviteLink';
+import { isBotCheckFailure } from '../../api/withBotCheck';
 import { apiGetInviteLinkContext } from '../../api/apiGetInviteLinkContext';
 import { apiFinishAnonymousConversation } from '../../api/apiFinishAnonymousConversation';
 import { isConsultantAccessToken } from '../auth/consultantLoginBlock';
 import { hasActiveAuthSession } from '../auth/auth';
+import { signInGrant } from '../auth/signInGrant';
+import { hasPeerSession } from '../sessionCookie/protectedSession';
 import { getValueFromCookie } from '../sessionCookie/accessSessionCookie';
 import { LocaleContext, TenantContext } from '../../globalState';
 import { GlobalComponentContext } from '../../globalState/provider/GlobalComponentContext';
@@ -95,6 +98,11 @@ import {
 } from '../guestAccountMode/guestAccountMode';
 import { DirectLinkJoinConsent } from '../directLinkEntry/DirectLinkJoinConsent';
 import { directLinkRegistration } from '../directLinkEntry/directLinkRegistration';
+import { apiPatchUserData } from '../../api/apiPatchUserData';
+import {
+	askerPictureToStore,
+	keepAskerPicture
+} from '../../utils/askerSetPicture';
 import {
 	asksDirectLinkPostcode,
 	isDirectLinkPostcodeMissing
@@ -348,15 +356,12 @@ export const InviteLink = () => {
 		   consent, so its waiting and "not let in" state survive it. */
 		overCallEntry: boolean;
 	} | null>(null);
-	const statusRef = useRef(status);
-	useEffect(() => {
-		statusRef.current = status;
-	}, [status]);
+	// The call entry can request consent before the first passive effect.
+	// Its caller knows whether the waiting room must stay mounted.
 	const askJoinConsent = useCallback(
-		(conversation: DirectLinkConversation) =>
+		(conversation: DirectLinkConversation, overCallEntry = false) =>
 			new Promise<void>((agreed) => {
 				if (!mountedRef.current) return;
-				const overCallEntry = statusRef.current === 'directCall';
 				setJoinConsent({
 					sessionId: conversation.sessionId,
 					overCallEntry,
@@ -546,6 +551,9 @@ export const InviteLink = () => {
 				   names. Whatever this link turns out to be, an account-creating
 				   redeem must carry a User-ID from the shared generator — the
 				   server refuses one without it and never rolls `anon_…`. */
+				if (hasPeerSession())
+					throw new Error(t('inviteLink.error.generic'));
+				const grant = signInGrant(() => mountedRef.current);
 				const { data, rolled } = await redeemWithRolledName(
 					token,
 					locale
@@ -567,8 +575,21 @@ export const InviteLink = () => {
 					   no hard redirect into the session's gates any more.
 					   The room hands over to the session itself once a
 					   counsellor has accepted and consent is given. */
-					applyRedeemSessionCredentials(data);
+					try {
+						await applyRedeemSessionCredentials(data, grant);
+					} catch {
+						withdrawDiscardedGuest(data);
+						if (!mountedRef.current) return;
+						throw new Error(t('inviteLink.error.generic'));
+					}
 					rememberInviteSession(token, data.sessionId);
+					/* ORISO-Admin#1527: a picture of the admin-chosen set is
+					   not in the User-ID; store it now that the guest is
+					   signed in. Not awaited, like the name below. */
+					void keepAskerPicture(
+						(id) => apiPatchUserData({ avatarId: id }),
+						askerPictureToStore(rolled.identity.avatar)
+					);
 					/* #2988: the alias is the login itself, exactly as
 					   redeemed — one identity, never a second display name.
 					   Not awaited: the room must not wait up to five seconds
@@ -596,7 +617,11 @@ export const InviteLink = () => {
 				}
 				const failure = getCounsellingDpaFailure(err);
 				setDpaFailure(failure);
-				setResumeFailed(err instanceof InviteSessionResumeError);
+				/* ORISO-Helm#99: nothing is wrong with the link, so offer to try again. */
+				setResumeFailed(
+					err instanceof InviteSessionResumeError ||
+						(err instanceof Response && isBotCheckFailure(err))
+				);
 				setStatus('error');
 				setErrorMessage(
 					(await accessErrorText(err, t)) ?? inviteErrorText(err, t)
@@ -614,6 +639,9 @@ export const InviteLink = () => {
 				setStatus('staff');
 				throw new Error('A counsellor is signed in in this browser');
 			}
+			if (hasPeerSession())
+				throw new Error(t('inviteLink.error.generic'));
+			const grant = signInGrant(() => mountedRef.current);
 			let data;
 			try {
 				data = await redeemInviteLink(token, userId);
@@ -635,7 +663,9 @@ export const InviteLink = () => {
 				/* The link itself failed — consumed, withdrawn, or unreachable. Retrying
 			   the name cannot fix that, so this is the unusable-invite page the
 			   on-arrival flow showed, not the room's "name not saved". */
-				setResumeFailed(false);
+				setResumeFailed(
+					err instanceof Response && isBotCheckFailure(err)
+				);
 				setErrorMessage(inviteErrorText(err, t));
 				setStatus('error');
 				throw err;
@@ -657,7 +687,12 @@ export const InviteLink = () => {
 					'A counsellor signed in while the invite was redeemed'
 				);
 			}
-			applyRedeemSessionCredentials(data);
+			try {
+				await applyRedeemSessionCredentials(data, grant);
+			} catch {
+				withdrawDiscardedGuest(data);
+				throw new Error(t('inviteLink.error.generic'));
+			}
 			rememberInviteSession(token, data.sessionId);
 			return data.sessionId;
 		},
@@ -708,6 +743,12 @@ export const InviteLink = () => {
 				false,
 				tenant as any
 			);
+			/* ORISO-Admin#1527: a picture of the admin-chosen set is not in
+			   the User-ID; store it before any view reads the account. */
+			await keepAskerPicture(
+				(id) => apiPatchUserData({ avatarId: id }),
+				askerPictureToStore(identity?.avatar)
+			);
 			if (directLink && token) {
 				/* The account exists and is signed in: the own conversation
 				   with the counsellor, not a new enquiry. "Zum Chat" stays the
@@ -752,6 +793,7 @@ export const InviteLink = () => {
 		}
 	}, [
 		legacyRedeem,
+		identity,
 		username,
 		password,
 		locale,
@@ -854,7 +896,8 @@ export const InviteLink = () => {
 							open: (value, entryWait) =>
 								openDirectLinkConversation(value, {
 									...entryWait,
-									consent: askJoinConsent
+									consent: (conversation) =>
+										askJoinConsent(conversation, true)
 								})
 						}}
 					/>

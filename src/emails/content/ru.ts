@@ -337,6 +337,16 @@ export const ru: Record<EmailId, EmailContent> = {
 	},
 
 	'mitteilung': {
+		subject: 'Для Вас есть новое сообщение',
+		preheader: 'Пожалуйста, войдите в систему.',
+		headline: '{{messageHeadline}}',
+		paragraphs: ['{{messageBody}}'],
+		cta: { label: 'На {{platformName}}', href: '{{loginUrl}}' },
+		assurance,
+		footer
+	},
+
+	'mitteilung-beratung': {
 		subject: 'Новое сообщение в {{platformName}}',
 		preheader: 'Пожалуйста, войдите в систему.',
 		headline: '{{messageHeadline}}',

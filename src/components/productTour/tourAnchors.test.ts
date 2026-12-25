@@ -167,8 +167,7 @@ const anchorContract: Array<{
 	},
 	{
 		anchor: 'groupchat-topic-picker',
-		sourceFile: 'conversationCreate/CreateConversationView.tsx',
-		expected: /tourTarget="groupchat-topic-picker"/
+		sourceFile: 'conversationCreate/CreateConversationView.tsx'
 	},
 	// The Gesprächskreis practice flow (FE#2545).
 	{

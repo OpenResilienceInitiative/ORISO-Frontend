@@ -501,7 +501,7 @@ describe('Help learning card', () => {
 
 	it.each([
 		{ platformTours: false },
-		{ authorities: [AUTHORITIES.ANONYMOUS_DEFAULT] }
+		{ authorities: ['AUTHORIZATION_UNKNOWN'] }
 	])(
 		'hides the whole learning card without platform access or a tour audience: %j',
 		(scenario) => {

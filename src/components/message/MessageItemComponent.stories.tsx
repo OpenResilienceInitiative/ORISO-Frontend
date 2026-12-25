@@ -682,6 +682,50 @@ export const SystemNotification: Story = {
 	}
 };
 
+/**
+ * FE#2346 follow-up: the counsellor reads who left, by the username of the
+ * session's advice seeker (`swallow_charlie_6032`), not "Benutzer hat den
+ * Chat verlassen". A handle, a deleted account or a notice naming anyone but
+ * the session's advice seeker keeps the role wording (unit tests).
+ */
+export const AdviceSeekerLeftChat: Story = {
+	name: 'Advice seeker left the chat (named by username)',
+	parameters: {
+		// No alias: Storybook merges story parameters into the file's, so the
+		// default asker's alias would otherwise win (alias first).
+		activeSession: mockActiveSession1on1({
+			user: {
+				username: 'swallow_charlie_6032',
+				displayName: '',
+				sessionData: {}
+			}
+		}),
+		userData: mockUserData()
+	},
+	args: {
+		...mockMessageItemComponentProps({
+			isMyMessage: false,
+			userId: 'system',
+			displayName: 'system',
+			username: 'system',
+			message: `[SYSTEM_NOTIFICATION]${JSON.stringify({
+				type: 'USER_LEFT_CHAT',
+				username: 'swallow_charlie_6032',
+				endedBy: 'ADVICE_SEEKER'
+			})}`
+		}),
+		...baseHandlers
+	},
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		// The system card fades in: wait until it is painted, as the other cards do.
+		await waitFor(() =>
+			expect(canvas.getByText(/swallow_charlie_6032/)).toBeVisible()
+		);
+		await expect(canvas.queryByText(/^(Benutzer|User) /)).toBeNull();
+	}
+};
+
 export const CaseHandoverGranted: Story = {
 	name: 'Case handover granted (system card)',
 	parameters: {
@@ -2113,8 +2157,7 @@ const consultantWithRealName: ConsultantListEntry[] = [
 /**
  * The leak this issue is about, at the surface an advice seeker reads.
  *
- * An anonymous Live Chat guest is granted `ANONYMOUS_DEFAULT`, not
- * `ASKER_DEFAULT`, so the asker-facing name resolution never ran for them and
+ * The asker-facing name resolution once missed the Live Chat guest, and
  * the bubble fell through to the consultant list — printing the counsellor's
  * legal name ("Karina P") above the message, overriding the public display
  * name the session carries. ADR-002 §2: the published identity is the display
@@ -2140,8 +2183,8 @@ export const AnonymousGuestSeesDisplayName: Story = {
 			displayName: undefined,
 			firstName: undefined,
 			lastName: undefined,
-			grantedAuthorities: [AUTHORITIES.ANONYMOUS_DEFAULT],
-			userRoles: ['ANONYMOUS']
+			grantedAuthorities: [AUTHORITIES.ASKER_DEFAULT],
+			userRoles: ['user']
 		}),
 		consultantList: consultantWithRealName,
 		docs: {
@@ -2190,8 +2233,8 @@ export const AnonymousGuestSeesHistoricalReassignWithoutLegalName: Story = {
 			displayName: undefined,
 			firstName: undefined,
 			lastName: undefined,
-			grantedAuthorities: [AUTHORITIES.ANONYMOUS_DEFAULT],
-			userRoles: ['ANONYMOUS']
+			grantedAuthorities: [AUTHORITIES.ASKER_DEFAULT],
+			userRoles: ['user']
 		}),
 		consultantList: [
 			{
@@ -2284,8 +2327,8 @@ export const AnonymousGuestWithoutDisplayNameSeesTheAnchor: Story = {
 			displayName: undefined,
 			firstName: undefined,
 			lastName: undefined,
-			grantedAuthorities: [AUTHORITIES.ANONYMOUS_DEFAULT],
-			userRoles: ['ANONYMOUS']
+			grantedAuthorities: [AUTHORITIES.ASKER_DEFAULT],
+			userRoles: ['user']
 		}),
 		consultantList: consultantWithRealName,
 		docs: {
@@ -2667,6 +2710,30 @@ export const InitialAcceptanceWithScopedPreference: Story = {
 					acceptedAt: '2026-10-09T10:20:00Z'
 				}
 			})
+	},
+	// FE#2400: the switch sits in the notice itself and confirms in place.
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		const control = await canvas.findByRole('switch');
+		await expect(control).toBeChecked();
+		await userEvent.click(control);
+		await userEvent.click(
+			await within(document.body).findByRole('button', {
+				name: 'Ja, jedes Mal fragen'
+			})
+		);
+		// The confirm dialog is still leaving when the saved text arrives.
+		await waitFor(() =>
+			expect(
+				canvas.getByText('Sie werden jetzt immer vorher gefragt')
+			).toBeVisible()
+		);
+		await expect(canvas.getByRole('switch')).not.toBeChecked();
+		await expect(
+			canvasElement.querySelectorAll(
+				'.messageItem__message--systemNotification'
+			)
+		).toHaveLength(1);
 	}
 };
 
@@ -3150,4 +3217,178 @@ export const FormattedOutgoing: Story = {
 		...baseHandlers
 	},
 	play: verifyFormattedMessage
+};
+
+/* ---------------------------------------------------------------------------
+ * AI image check mark (ADR-019). Rooms where the Träger switched the AI image
+ * check on for this chat type show a small safety mark next to the delivery
+ * checks of an image message: quiet while the check runs, brand colour once
+ * the image was cleared. A rejected image never gets here: it stays the
+ * withheld tile of AttachmentGate. Icon supplied by the product owner.
+ * ------------------------------------------------------------------------- */
+
+const aiCheckDemoImage = `data:image/svg+xml;utf8,${encodeURIComponent(
+	'<svg xmlns="http://www.w3.org/2000/svg" width="480" height="320" viewBox="0 0 480 320"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b9d7ea"/><stop offset="1" stop-color="#f3e3c3"/></linearGradient></defs><rect width="480" height="320" fill="url(#g)"/><circle cx="380" cy="80" r="36" fill="#f6c453"/><path d="M0 260 L120 150 L220 240 L320 170 L480 280 L480 320 L0 320 Z" fill="#6f8f6a"/></svg>'
+)}`;
+
+const aiCheckImageAttachment = {
+	title: 'sonnenuntergang.png',
+	downloadUrl: aiCheckDemoImage,
+	type: 'image' as const,
+	mediaType: 'image/svg+xml',
+	width: 480,
+	height: 320
+};
+
+const expectAiImageCheckMark = async (
+	canvasElement: HTMLElement,
+	state: 'approved' | 'checking',
+	label: string
+) => {
+	const canvas = within(canvasElement);
+	// Read out as text; the icon itself is hidden from assistive technology.
+	const mark = (await canvas.findByText(label)).parentElement as HTMLElement;
+	await expect(mark).toHaveClass(`messageItem__aiImageCheck--${state}`);
+	await expect(mark.querySelector('svg')).toHaveAttribute('aria-hidden');
+	// It belongs to the time rail, next to the time and delivery checks.
+	await expect(mark.closest('.messageItem__messageTime')).not.toBeNull();
+};
+
+export const AiImageCheckApprovedIncoming: Story = {
+	name: 'AI image check: cleared (incoming)',
+	parameters: {
+		activeSession: mockActiveSession1on1(),
+		userData: mockUserData()
+	},
+	args: {
+		...mockMessageItemComponentProps({
+			isMyMessage: false,
+			userId: MOCK_ASKER_MATRIX_ID,
+			askerMatrixUserId: MOCK_ASKER_MATRIX_ID,
+			displayName: 'Sanftes Alpaka Kala',
+			username: 'sanftes.alpaka.kala@oriso.invalid',
+			message: '',
+			attachments: [aiCheckImageAttachment],
+			file: { name: 'sonnenuntergang.png', type: 'image/svg+xml' },
+			aiImageCheck: 'approved'
+		}),
+		...baseHandlers
+	},
+	play: async ({ canvasElement }) =>
+		expectAiImageCheckMark(
+			canvasElement,
+			'approved',
+			'Von der KI-Bildprüfung freigegeben'
+		)
+};
+
+export const AiImageCheckApprovedOutgoing: Story = {
+	name: 'AI image check: cleared (outgoing, next to the read checks)',
+	parameters: {
+		activeSession: mockActiveSession1on1(),
+		userData: mockUserData()
+	},
+	args: {
+		...mockMessageItemComponentProps({
+			isMyMessage: true,
+			isNotRead: false,
+			userId: MOCK_CONSULTANT_MATRIX_ID,
+			displayName: 'Karina P',
+			username: 'karina.p@oriso.invalid',
+			message: '',
+			attachments: [aiCheckImageAttachment],
+			file: { name: 'sonnenuntergang.png', type: 'image/svg+xml' },
+			aiImageCheck: 'approved'
+		}),
+		...baseHandlers
+	},
+	play: async ({ canvasElement }) =>
+		expectAiImageCheckMark(
+			canvasElement,
+			'approved',
+			'Von der KI-Bildprüfung freigegeben'
+		)
+};
+
+export const AiImageCheckChecking: Story = {
+	name: 'AI image check: running (quiet mark, nothing cleared yet)',
+	parameters: {
+		activeSession: mockActiveSession1on1(),
+		userData: mockUserData()
+	},
+	args: {
+		...mockMessageItemComponentProps({
+			isMyMessage: true,
+			isNotRead: true,
+			userId: MOCK_CONSULTANT_MATRIX_ID,
+			displayName: 'Karina P',
+			username: 'karina.p@oriso.invalid',
+			message: '',
+			attachments: [aiCheckImageAttachment],
+			file: { name: 'sonnenuntergang.png', type: 'image/svg+xml' },
+			aiImageCheck: 'checking'
+		}),
+		...baseHandlers
+	},
+	play: async ({ canvasElement }) =>
+		expectAiImageCheckMark(
+			canvasElement,
+			'checking',
+			'KI-Bildprüfung läuft'
+		)
+};
+
+export const AiImageCheckSelfHelpGroup: Story = {
+	name: 'AI image check: cleared in a self-help group',
+	parameters: {
+		activeSession: mockActiveSessionGroup(),
+		userData: mockUserData()
+	},
+	args: {
+		...mockMessageItemComponentProps({
+			isMyMessage: false,
+			userId: MOCK_ASKER_MATRIX_ID,
+			askerMatrixUserId: MOCK_ASKER_MATRIX_ID,
+			displayName: 'Sanftes Alpaka Kala',
+			username: 'sanftes.alpaka.kala@oriso.invalid',
+			message: 'Mein Ausblick heute, das hat mir gutgetan.',
+			attachments: [aiCheckImageAttachment],
+			file: { name: 'sonnenuntergang.png', type: 'image/svg+xml' },
+			aiImageCheck: 'approved'
+		}),
+		...baseHandlers
+	},
+	play: async ({ canvasElement }) =>
+		expectAiImageCheckMark(
+			canvasElement,
+			'approved',
+			'Von der KI-Bildprüfung freigegeben'
+		)
+};
+
+export const NoAiImageCheckWhenSwitchedOff: Story = {
+	name: 'AI image check switched off: no mark',
+	parameters: {
+		activeSession: mockActiveSession1on1(),
+		userData: mockUserData()
+	},
+	args: {
+		...mockMessageItemComponentProps({
+			isMyMessage: false,
+			userId: MOCK_ASKER_MATRIX_ID,
+			askerMatrixUserId: MOCK_ASKER_MATRIX_ID,
+			displayName: 'Sanftes Alpaka Kala',
+			username: 'sanftes.alpaka.kala@oriso.invalid',
+			message: '',
+			attachments: [aiCheckImageAttachment],
+			file: { name: 'sonnenuntergang.png', type: 'image/svg+xml' }
+		}),
+		...baseHandlers
+	},
+	play: async ({ canvasElement }) => {
+		await within(canvasElement).findByText(/\d{2}:\d{2}/);
+		await expect(
+			canvasElement.querySelector('.messageItem__aiImageCheck')
+		).toBeNull();
+	}
 };

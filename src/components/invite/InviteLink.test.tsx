@@ -2,6 +2,7 @@
 
 import * as React from 'react';
 import {
+	act,
 	cleanup,
 	fireEvent,
 	render,
@@ -30,7 +31,12 @@ import { apiGetAnonymousEnquiryDetails } from '../../api/apiGetAnonymousEnquiryD
 import { apiGetInviteLinkContext } from '../../api/apiGetInviteLinkContext';
 import { apiFinishAnonymousConversation } from '../../api/apiFinishAnonymousConversation';
 import { setTokenExpiryInLocalStorage } from '../sessionCookie/accessSessionLocalStorage';
+import { apiPatchUserData } from '../../api/apiPatchUserData';
+import { setActiveAvatarSets } from '../../utils/avatarSets';
 
+vi.mock('../../api/apiPatchUserData', () => ({
+	apiPatchUserData: vi.fn(() => Promise.resolve())
+}));
 vi.mock('../../api/apiRedeemInviteLink', async () => {
 	const actual = await vi.importActual<
 		typeof import('../../api/apiRedeemInviteLink')
@@ -290,6 +296,31 @@ describe('InviteLink legacy identity', () => {
 		expect(apiPostRegistration).not.toHaveBeenCalled();
 		expect(screen.queryByLabelText('User-ID')).toBeNull();
 	});
+
+	it('stores the picture of the admin-chosen set for a redeemed guest (ORISO-Admin#1527)', async () => {
+		setActiveAvatarSets({ avatarSetAskers: 'persons' });
+		try {
+			vi.mocked(redeemInviteLink).mockResolvedValue({
+				sessionId: 42,
+				userName: 'anon_1',
+				accessToken: 'access-token',
+				refreshToken: 'refresh-token',
+				expiresIn: 300,
+				refreshExpiresIn: 600
+			});
+			vi.mocked(assignInviteSessionDisplayName).mockResolvedValue(null);
+
+			renderInvite();
+
+			await waitFor(() =>
+				expect(apiPatchUserData).toHaveBeenCalledWith({
+					avatarId: expect.stringMatching(/^person-\d+$/)
+				})
+			);
+		} finally {
+			setActiveAvatarSets(undefined);
+		}
+	});
 });
 
 /* The guest's own sign-in from the first visit (a refresh token only, so a
@@ -453,6 +484,25 @@ describe('InviteLink asks who is live before anything is created', () => {
 		expect(assignInviteSessionDisplayName).not.toHaveBeenCalled();
 	});
 
+	it('withdraws a guest when their sign-in cannot be confirmed after redeem', async () => {
+		renderInvite();
+		await waitFor(() => expect(roomProps.current?.invite?.topicId).toBe(3));
+		vi.mocked(applyRedeemSessionCredentials).mockRejectedValueOnce(
+			new Error('unavailable')
+		);
+		await expect(
+			roomProps.current.invite.redeem('katze_sam_4821')
+		).rejects.toThrow();
+		expect(apiFinishAnonymousConversation).toHaveBeenCalledWith(
+			42,
+			expect.any(String)
+		);
+		expect(
+			localStorage.getItem('oriso.invite.session.token-123')
+		).toBeNull();
+		expect(redeemInviteLink).toHaveBeenCalledTimes(1);
+	});
+
 	it('keeps the room open when the rolled User-ID was taken meanwhile', async () => {
 		renderInvite();
 		await waitFor(() => expect(roomProps.current?.invite?.topicId).toBe(3));
@@ -466,6 +516,30 @@ describe('InviteLink asks who is live before anything is created', () => {
 		/* Not the unusable-invite page: the link is fine, the room rolls again. */
 		expect(screen.getByTestId('live-chat-entry-room')).toBeTruthy();
 		expect(applyRedeemSessionCredentials).not.toHaveBeenCalled();
+	});
+
+	/* ORISO-Helm#99: the link still works, so never the "no longer usable" page. */
+	it('offers another try when the bot check could not be passed', async () => {
+		renderInvite();
+		await waitFor(() => expect(roomProps.current?.invite?.topicId).toBe(3));
+		vi.mocked(redeemInviteLink).mockRejectedValueOnce(
+			new Response('', {
+				status: 400,
+				headers: { 'X-Reason': 'BOT_CHECK_FAILED' }
+			})
+		);
+
+		await act(async () => {
+			await roomProps.current.invite
+				.redeem('katze_sam_4821')
+				.catch(() => undefined);
+		});
+
+		expect(screen.getByText('inviteLink.resume.title')).toBeTruthy();
+		fireEvent.click(
+			screen.getByRole('button', { name: 'Erneut versuchen' })
+		);
+		expect(await screen.findByTestId('live-chat-entry-room')).toBeTruthy();
 	});
 
 	it('shows a neutral loader while checking the invitation', async () => {

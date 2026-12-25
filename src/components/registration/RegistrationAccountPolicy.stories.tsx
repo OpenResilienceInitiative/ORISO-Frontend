@@ -8,6 +8,11 @@ import {
 } from '../../utils/theme/wcagContrast';
 import i18n from '../../i18n';
 import { AccountData } from './accountData/AccountData';
+import {
+	avatarFilesOfSet,
+	setActiveAvatarSets,
+	type AskerAvatarSetId
+} from '../../utils/avatarSets';
 import { clearAccountDataDraft } from './accountData/accountDataDraft';
 import { TenantContext } from '../../globalState/provider/TenantProvider';
 import { UserDataContext } from '../../globalState/context/UserDataContext';
@@ -296,4 +301,94 @@ export const StoredEmailEditConfirmationDark: Story = {
 export const StoredEmailEditConfirmationLight: Story = {
 	...StoredEmailEditConfirmationDark,
 	globals: { scheme: 'light' }
+};
+
+/**
+ * Sets the admin-chosen set for advice seekers for one story and resets it on
+ * unmount, so the set cannot leak into the next story.
+ */
+const WithAskerSet = ({
+	set,
+	children
+}: {
+	set: AskerAvatarSetId;
+	children: React.ReactNode;
+}) => {
+	setActiveAvatarSets({ avatarSetAskers: set });
+	React.useEffect(() => () => setActiveAvatarSets(undefined), []);
+	return <>{children}</>;
+};
+
+const shownPicture = (canvasElement: HTMLElement) =>
+	canvasElement
+		.querySelector('[data-avatar-id]')
+		?.getAttribute('data-avatar-id');
+
+const expectPictureOfSet = async (
+	canvasElement: HTMLElement,
+	set: AskerAvatarSetId
+) => {
+	await waitFor(() =>
+		expect(
+			avatarFilesOfSet(set).map((file) => file.replace(/\.svg$/, ''))
+		).toContain(shownPicture(canvasElement))
+	);
+};
+
+/**
+ * ORISO-Admin#1527, slice 5 (Frank, 19 Dec 2026): the admin chose Geometrie
+ * for advice seekers. The User-ID stays animal + name + number; the picture
+ * is a shape, and "Avatar" shows another shape.
+ */
+const geometrySetPlay: Story['play'] = async ({ canvasElement }) => {
+	const canvas = within(canvasElement);
+	await expectPictureOfSet(canvasElement, 'geometry');
+	const before = shownPicture(canvasElement);
+	const userId = canvas.getByLabelText(
+		i18n.t('registration.account.username.label')
+	) as HTMLInputElement;
+	await expect(userId.value).toMatch(/^[a-z]+_[a-z0-9_]+_\d{4}$/);
+	await userEvent.click(
+		canvas.getByRole('button', {
+			name: new RegExp(i18n.t('registration.account.suggest.avatar'))
+		})
+	);
+	await expectPictureOfSet(canvasElement, 'geometry');
+	await waitFor(() => expect(shownPicture(canvasElement)).not.toBe(before));
+};
+
+export const AskerGeometrySet390: Story = {
+	decorators: [
+		(Story) => (
+			<WithAskerSet set="geometry">
+				<Story />
+			</WithAskerSet>
+		)
+	],
+	globals: { viewport: { value: 'phone390' } },
+	play: geometrySetPlay
+};
+
+export const AskerGeometrySet834: Story = {
+	decorators: [
+		(Story) => (
+			<WithAskerSet set="geometry">
+				<Story />
+			</WithAskerSet>
+		)
+	],
+	globals: { viewport: { value: 'tablet834' } },
+	play: geometrySetPlay
+};
+
+export const AskerPersonsSet390: Story = {
+	decorators: [
+		(Story) => (
+			<WithAskerSet set="persons">
+				<Story />
+			</WithAskerSet>
+		)
+	],
+	globals: { viewport: { value: 'phone390' } },
+	play: ({ canvasElement }) => expectPictureOfSet(canvasElement, 'persons')
 };

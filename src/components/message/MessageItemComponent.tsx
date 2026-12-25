@@ -1,5 +1,6 @@
 import { useConversationFeatureSettings } from '../../hooks/useConversationFeatureSettings';
 import { CarimatMessageContainer } from '../carimat/CarimatMessageContainer';
+import { AcceptanceAccessNotice } from '../caseHandover/AcceptanceAccessNotice';
 import { TemporaryMessageMarker } from '../temporaryAccount/TemporaryMessageMarker';
 import {
 	isDeletedGuest,
@@ -34,7 +35,8 @@ import {
 } from '../../globalState';
 import { STATUS_ARCHIVED } from '../../globalState/interfaces';
 import { MessageDisplayName } from './MessageDisplayName';
-import { formatToHHMM } from '../../utils/dateHelpers';
+import { formatShortLocalDate, formatToHHMM } from '../../utils/dateHelpers';
+import type { ForwardOrigin } from '../messageForward/forwardContent';
 import { markdownToDraft } from 'markdown-draft-js';
 import { stateToHTML } from 'draft-js-export-html';
 import { convertFromRaw } from 'draft-js';
@@ -82,6 +84,7 @@ import { MessageHtml } from './MessageHtml';
 import type { MediaCheckState } from './MessageAttachment';
 import { passageReplyAudioAttachment } from '../../utils/matrixTimelineEventFormatter';
 import type { ChatAttachment, ChatFile } from './chatAttachmentTypes';
+import { AiImageCheckBadge, type AiImageCheckState } from './AiImageCheckBadge';
 import { getModality, Modality } from '../session/getModality';
 import {
 	isPublishableCounsellorName,
@@ -133,7 +136,7 @@ import { ReactComponent as PersonCircleIcon } from '../../resources/img/icons/pe
 import { ReactComponent as ShieldPersonIcon } from '../../resources/img/icons/timeline-shield-person.svg';
 import { ReactComponent as KeyboardArrowUpIcon } from '../../resources/img/icons/keyboard_arrow_up.svg';
 import {
-	chatEndedTextKey,
+	chatEndedText,
 	isClientWordedHandBack,
 	isClientWordedTakeover,
 	parseMessagePrefixes,
@@ -206,6 +209,7 @@ import {
 	applyPassageBlursToHtml,
 	type PassageBlur
 } from '../selectionReply/passageBlur';
+import { isReadOnlyLiveChat } from '../sessionsList/finishedLiveChat';
 
 // Slack-style long-press on the bubble opens the message action menu.
 const LONG_PRESS_MS = 500;
@@ -242,14 +246,6 @@ const MenuReplyDirectIcon = () => (
 	</svg>
 );
 const MenuReplyThreadIcon = () => <ThreadEntryIcon aria-hidden />;
-const MenuMarkTextIcon = () => (
-	<svg width="20" height="22" viewBox="0 0 20 22" fill="none" aria-hidden>
-		<path
-			d="M2 22C0.895431 22 0 21.1046 0 20C0 18.8954 0.895431 18 2 18H18C19.1046 18 20 18.8954 20 20C20 21.1046 19.1046 22 18 22H2ZM4 14H5.4L13.2 6.225L11.775 4.8L4 12.6V14ZM2 16V11.75L13.2 0.575C13.3833 0.391667 13.5958 0.25 13.8375 0.15C14.0792 0.05 14.3333 0 14.6 0C14.8667 0 15.125 0.05 15.375 0.15C15.625 0.25 15.85 0.4 16.05 0.6L17.425 2C17.625 2.18333 17.7708 2.4 17.8625 2.65C17.9542 2.9 18 3.15833 18 3.425C18 3.675 17.9542 3.92083 17.8625 4.1625C17.7708 4.40417 17.625 4.625 17.425 4.825L6.25 16H2Z"
-			fill="#4B515A"
-		/>
-	</svg>
-);
 const MenuForwardIcon = () => <ArrowForwardIcon aria-hidden />;
 const MenuEditIcon = () => <PenIcon aria-hidden />;
 const MenuDeleteIcon = () => <TrashIcon aria-hidden />;
@@ -306,6 +302,11 @@ export interface MessageItem {
 		messageType: ALIAS_MESSAGE_TYPES;
 	};
 	attachments?: ChatAttachment[];
+	/**
+	 * Set only in rooms where the AI image check applies (ADR-019, Träger ×
+	 * chat type): shows the safety mark next to the delivery checks.
+	 */
+	aiImageCheck?: AiImageCheckState;
 	file?: ChatFile;
 	t:
 		| null
@@ -356,6 +357,10 @@ export interface MessageItem {
 	threadRootEventId?: string | null;
 	/** Editing (m.replace, #435): true when a later m.replace was applied. */
 	isEdited?: boolean;
+	/** An `m.notice` (bot or server notice); never forwarded. */
+	isNotice?: boolean;
+	/** P1 v2.0.21 (FE#2926): this message is a forwarded copy. */
+	forwarded?: ForwardOrigin | null;
 	/** #1827: this device has no room key for the message (not an error). */
 	undecryptableReason?: 'missing-key';
 	/** #1869: sent by a temporary account and deleted together with it. */
@@ -436,6 +441,14 @@ interface MessageItemComponentProps extends MessageItem {
 	 *   handler here.
 	 */
 	previewMode?: 'read' | 'interactive';
+	/**
+	 * P1 v2.0.21 (FE#2926): "Nachricht weiterleiten" starts the selection
+	 * with this message. Only wired in internal group chats
+	 * (`messageForward/forwardRules.ts`); without it the entry is not offered.
+	 */
+	onForward?: () => void;
+	/** While messages are picked for forwarding the row has no menu. */
+	selectionMode?: boolean;
 }
 
 export const MessageItemComponent = ({
@@ -452,6 +465,7 @@ export const MessageItemComponent = ({
 	username,
 	askerMatrixUserId,
 	attachments,
+	aiImageCheck,
 	file,
 	isNotRead,
 	t,
@@ -490,7 +504,10 @@ export const MessageItemComponent = ({
 	onUnreact,
 	sendFailed,
 	encryptionBroke,
-	previewMode
+	previewMode,
+	onForward,
+	selectionMode = false,
+	forwarded
 }: MessageItemComponentProps) => {
 	const { t: translate, i18n } = useTranslation();
 	const inPreview = previewMode !== undefined;
@@ -1380,12 +1397,17 @@ export const MessageItemComponent = ({
 	const isSupervisionNoticeEvent =
 		parsedMessage.systemNotificationType ===
 		SYSTEM_NOTIFICATION_SUPERVISION_NOTICE;
-	const userLeftChatEventText = translate(
-		chatEndedTextKey(
-			parsedMessage.systemNotificationEndedBy,
-			hasUserAuthority(AUTHORITIES.CONSULTANT_DEFAULT, userData)
-		)
-	);
+	/* #2346: names only this session's own advice seeker, as the header
+	   does; never in a group, never once the account is deleted. */
+	const userLeftChatEventText = isUserLeftChatEvent
+		? chatEndedText(
+				translate,
+				parsedMessage.systemNotificationEndedBy,
+				hasUserAuthority(AUTHORITIES.CONSULTANT_DEFAULT, userData),
+				parsedMessage.systemNotificationUsername,
+				activeSession?.isGroup ? null : activeSession?.user
+			)
+		: '';
 	/* OBP 2.1 #119: the rename notice carries names only; it is worded here,
 	   in the reader's language, and then drawn by the generic chrome. */
 	const consultantRenamedText =
@@ -1654,9 +1676,18 @@ export const MessageItemComponent = ({
 		alias?.messageType === ALIAS_MESSAGE_TYPES.INITIAL_APPOINTMENT_DEFINED;
 	const isFullWidthMessage =
 		isVideoCallMessage && !videoCallMessage?.eventType;
+	// Archived (as before), or a row of the client room of an ended live
+	// chat (Frank, 11 Dec 2026): read-only. Its side rooms stay writable.
+	const isClientRoomRow =
+		Boolean(rid) &&
+		(rid === activeSession?.rid ||
+			rid === activeSession?.item?.matrixRoomId);
+	const isReadOnlySession =
+		Number(activeSession?.item?.status) === STATUS_ARCHIVED ||
+		(isClientRoomRow && isReadOnlyLiveChat(activeSession));
 	const canDeleteMessage =
 		Boolean(onDeleteDirect) &&
-		activeSession?.item?.status !== STATUS_ARCHIVED &&
+		!isReadOnlySession &&
 		Boolean(
 			getSetting<IBooleanSetting>(SETTING_MESSAGE_ALLOWDELETING)?.value
 		);
@@ -1693,21 +1724,17 @@ export const MessageItemComponent = ({
 						}
 					]
 				: []),
-			// #1824: no handlers outside the conversation.
-			...(inPreview
-				? []
-				: [
-						{
-							key: 'mark-text',
-							label: translate('message.menu.markText'),
-							icon: <MenuMarkTextIcon />
-						},
+			// P1 v2.0.21 (FE#2926): only where a handler is wired — internal
+			// group chats; a seeker's message never leaves its case.
+			...(onForward && !inPreview
+				? [
 						{
 							key: 'forward',
 							label: translate('message.menu.forward'),
 							icon: <MenuForwardIcon />
 						}
-					]),
+					]
+				: []),
 			// Delete (#827): Matrix redact handler + allow-deleting + not archived.
 			...(canDeleteMessage
 				? [
@@ -1726,7 +1753,8 @@ export const MessageItemComponent = ({
 			canDeleteMessage,
 			inPreview,
 			onOpenThread,
-			canReplyInThread
+			canReplyInThread,
+			onForward
 		]
 	);
 
@@ -1734,7 +1762,9 @@ export const MessageItemComponent = ({
 	// action is reacting (a supervisor in the preview) still gets it; a row
 	// with nothing to do shows no menu button and no long-press.
 	const hasMenuActions =
-		!readOnly && (actionMenuItems.length > 0 || Boolean(onReact));
+		!readOnly &&
+		!selectionMode &&
+		(actionMenuItems.length > 0 || Boolean(onReact));
 
 	const handleActionMenuItemClick = useCallback(
 		(actionKey: string) => {
@@ -1749,6 +1779,9 @@ export const MessageItemComponent = ({
 			if (actionKey === 'edit' && onEditDirect) {
 				onEditDirect();
 			}
+			if (actionKey === 'forward' && onForward) {
+				onForward();
+			}
 			if (actionKey === 'delete' && onDeleteDirect) {
 				setDeleteOverlay(true);
 			}
@@ -1758,6 +1791,7 @@ export const MessageItemComponent = ({
 			onReplyDirect,
 			onEditDirect,
 			onDeleteDirect,
+			onForward,
 			closeMessageMenus
 		]
 	);
@@ -2042,18 +2076,13 @@ export const MessageItemComponent = ({
 	/**
 	 * Who counts as an advice seeker reading this thread (#1486).
 	 *
-	 * `ASKER_DEFAULT` alone missed the anonymous Live Chat guest, who is
-	 * granted `ANONYMOUS_DEFAULT` instead — so the asker-facing name
-	 * resolution never ran for them and the bubble fell through to the
-	 * counsellor's legal name from the consultant list. This is the same test
-	 * `SessionHeaderComponent` already applies, so the bubble and the chat
-	 * header now agree on who is reading.
+	 * A Live Chat guest holds the same `user` role as every advice seeker
+	 * (#3081). Missing them here once showed the counsellor's legal name in
+	 * the bubble. `SessionHeaderComponent` applies the same test.
 	 */
 	const isAskerViewer =
 		hasUserAuthority(AUTHORITIES.ASKER_DEFAULT, userData) ||
-		hasUserAuthority(AUTHORITIES.ANONYMOUS_DEFAULT, userData) ||
-		(userData?.userRoles || []).includes('USER') ||
-		(userData?.userRoles || []).includes('ANONYMOUS');
+		(userData?.userRoles || []).includes('USER');
 	const resolvedIncomingAvatarChoice = activeSession?.isGroup
 		? memberAvatarChoice(userId, avatarMembers)
 		: activeSession
@@ -2081,6 +2110,14 @@ export const MessageItemComponent = ({
 	const senderIsAssignedConsultant = assignedConsultantMatrixUserId
 		? userId === assignedConsultantMatrixUserId
 		: !activeSession?.isGroup;
+	// ORISO-UserService#1049: message senders are Matrix ids; the picture is
+	// stored per account, which the session only names for its counsellor.
+	const senderPictureOwnerId =
+		assignedConsultantMatrixUserId &&
+		userId === assignedConsultantMatrixUserId
+			? activeSession?.consultant?.id ||
+				activeSession?.consultant?.consultantId
+			: undefined;
 	const askerIncomingConsultantName =
 		!isMyMessage && isAskerViewer && !isUserMessage()
 			? resolveIncomingConsultantNameForAsker({
@@ -2230,6 +2267,9 @@ export const MessageItemComponent = ({
 		>
 			{formatToHHMM(messageTime)}
 			{deliveryStatusInBubble}
+			{aiImageCheck && t !== 'rm' && (
+				<AiImageCheckBadge state={aiImageCheck} />
+			)}
 			{/* Editing (m.replace, #435): marker next to the bubble timestamp. */}
 			{isEdited && (
 				<span
@@ -2556,6 +2596,38 @@ export const MessageItemComponent = ({
 										onContextMenu: handleBubbleContextMenu
 									})}
 						>
+							{forwarded &&
+								!isSystemNotification &&
+								// Forwards exist only between internal group
+								// chats; elsewhere the field is ignored so it
+								// cannot be used to fake an origin.
+								activeSession?.item?.conversationType ===
+									'INTERNAL_GROUP' && (
+									<span
+										className="messageItem__forwarded"
+										data-testid="message-forwarded"
+									>
+										<ArrowForwardIcon
+											aria-hidden
+											className="messageItem__forwardedIcon"
+										/>
+										<span className="messageItem__forwardedText">
+											{translate(
+												'message.forwarded.label',
+												{
+													name: forwarded.senderName,
+													date: formatShortLocalDate(
+														forwarded.ts,
+														i18n.language
+													),
+													time: formatToHHMM(
+														String(forwarded.ts)
+													)
+												}
+											)}
+										</span>
+									</span>
+								)}
 							{isSystemNotification &&
 								(isCaseHandoverGrantedEvent ||
 									isInquiryAcceptedEvent) && (
@@ -2563,18 +2635,16 @@ export const MessageItemComponent = ({
 										{...visibleCaseHandoverInternalDetails}
 									>
 										{isAcceptedNoticeForAsker ? (
-											<CaseHandoverInformationalBody
-												mode="OPT_IN"
-												conversationType={
-													erstantwortModality
-												}
+											<AcceptanceAccessNotice
 												key={`${activeSession.item.id}:${tenant?.id}:${userData?.userId}`}
-												description={
-													acceptedDescription
-												}
 												sessionId={
 													activeSession.item.id
 												}
+												counsellor={
+													activeSession.consultant
+												}
+												agency={activeSession.agency}
+												topic={activeSession.item.topic}
 												readOnly={blocksLeavingActions}
 												onSetupNotifications={
 													!blocksLeavingActions &&
@@ -2644,20 +2714,15 @@ export const MessageItemComponent = ({
 											// Timeline: never offered in a preview (#1824).
 											!readOnly &&
 											!blocksLeavingActions &&
-											(hasUserAuthority(
+											hasUserAuthority(
 												AUTHORITIES.ASKER_DEFAULT,
 												userData
-											) ||
-												hasUserAuthority(
-													AUTHORITIES.ANONYMOUS_DEFAULT,
-													userData
-												))
+											)
 										}
 										// FE#2251: a live-chat person converts the account first.
 										// Decided by the conversation, as SessionItemComponent does:
 										// a guest from a live chat link is a plain user
-										// (ASKER_DEFAULT), never ANONYMOUS_DEFAULT. An account that
-										// is already converted skips the form on the convert page.
+										// (ASKER_DEFAULT). An account that is already converted skips the form on the convert page.
 										viewerIsAnonymous={isLiveChatModality}
 										messageId={_id}
 									/>
@@ -3207,7 +3272,7 @@ export const MessageItemComponent = ({
 					onJoin={
 						blocksLeavingActions ||
 						isUserBanned ||
-						activeSession?.item?.status === STATUS_ARCHIVED
+						isReadOnlySession
 							? undefined
 							: (hooks?: CallJoinHooks) =>
 									/* FE#1893: a direct-link call conversation knocks first;
@@ -3329,6 +3394,13 @@ export const MessageItemComponent = ({
 				}
 				firstName={ownAuthor?.firstName}
 				lastName={ownAuthor?.lastName}
+				pictureOwnerId={
+					!ownAuthor
+						? senderPictureOwnerId
+						: isAskerViewer
+							? undefined
+							: userData?.userId
+				}
 				choice={
 					ownAuthor
 						? counsellorChoiceOf(chosenAvatarOf(userData))
@@ -3570,6 +3642,9 @@ export const MessageItemComponent = ({
 											userId={userId}
 											username={username}
 											choice={incomingAvatarChoice}
+											pictureOwnerId={
+												senderPictureOwnerId
+											}
 											displayName={
 												resolvedIncomingDisplayName
 											}
@@ -3728,6 +3803,16 @@ export const MessageItemComponent = ({
 												: ownConsultantName
 													? ownConsultantName.lastName
 													: userData?.lastName
+										}
+										// Only when the avatar shows the viewer as a counsellor
+										// (#1049): not the asker or a supervisor.
+										pictureOwnerId={
+											ownConsultantName &&
+											!isAskerViewer &&
+											!supervisionPerson &&
+											!sessionAskerName
+												? userData?.userId
+												: undefined
 										}
 										size={AVATAR_SIZES.message}
 										choice={

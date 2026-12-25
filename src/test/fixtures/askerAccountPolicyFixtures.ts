@@ -32,8 +32,6 @@ export const accountPolicyTenant = (
 		featureStatisticsEnabled: false,
 		featureToolsEnabled: false,
 		featureToolsOICDToken: '',
-		featureTopicsEnabled: true,
-		topicsInRegistrationEnabled: true,
 		...settings
 	}
 });

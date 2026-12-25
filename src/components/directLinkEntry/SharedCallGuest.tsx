@@ -1,6 +1,6 @@
 import * as React from 'react';
 import { useCallback, useContext, useEffect, useRef, useState } from 'react';
-import { Alert, Box, Button } from '@mui/material';
+import { Alert, Button } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import { generatePath } from 'react-router-dom';
 import {
@@ -13,6 +13,8 @@ import {
 } from '../../api/apiJoinSharedCall';
 import { UserDataContext } from '../../globalState/context/UserDataContext';
 import { callManager } from '../../services/CallManager';
+import { chatTransportService } from '../../services/chatTransportService';
+import { getMatrixClientService } from '../../services/matrixClientRegistry';
 import { ownAskerAvatar } from '../../utils/avatarChoice';
 import {
 	type DeviceChoice,
@@ -27,15 +29,16 @@ import type {
 	CallModality
 } from '../waitingRoom/callEntry/callEntryTypes';
 import { useLiveCallDevices } from '../waitingRoom/callEntry/useLiveCallDevices';
+import { SharedCallClosed } from './SharedCallClosed';
 
 const POLL_MS = 3000;
 const ADMITTED_PAUSE_MS = 1200;
 
 type Knock = { knockId: number; phase: 'waiting' | 'admitted' | 'declined' };
 type Entry =
-	| { state: 'opening' | 'closed' }
+	| { state: 'opening' | 'closed' | 'removed' | 'ended' }
 	| { state: 'knock'; knock: Knock }
-	| { state: 'joined'; callId: string }
+	| { state: 'joined'; callId: string; callRoomId: string }
 	| { state: 'error'; message: string; retry: boolean };
 
 const entryError = (error: unknown): Entry => {
@@ -135,7 +138,11 @@ export const SharedCallGuest = ({
 				if (abort.signal.aborted) return;
 				if (joined !== 'joined')
 					throw new Error('No shared call was opened');
-				setEntry({ state: 'joined', callId });
+				setEntry({
+					state: 'joined',
+					callId,
+					callRoomId: result.seat.callRoomId
+				});
 			} catch (error) {
 				if (abort.signal.aborted) return;
 				/* Dev, 4 Dec 2026: a member of the call's conversation who
@@ -222,17 +229,112 @@ export const SharedCallGuest = ({
 	}, [knock]);
 
 	const joinedCallId = entry.state === 'joined' ? entry.callId : null;
+	const joinedCallRoomId = entry.state === 'joined' ? entry.callRoomId : null;
+	// The answer to "was I removed?" arrives after this view left 'joined'.
+	const mounted = useRef(true);
 	useEffect(() => {
-		if (!joinedCallId) return;
-		return callManager.subscribe((call) => {
+		mounted.current = true;
+		return () => {
+			mounted.current = false;
+		};
+	}, []);
+	/*
+	 * A token refresh replaces the Matrix client and its listeners go with
+	 * it; the room watch below re-attaches (as `useLeaveCallWhenRemoved`).
+	 */
+	const [clientGeneration, setClientGeneration] = useState(0);
+	useEffect(() => {
+		const unsubscribe = getMatrixClientService()?.onClientChange?.(() =>
+			setClientGeneration((generation) => generation + 1)
+		);
+		return () => unsubscribe?.();
+	}, []);
+	useEffect(() => {
+		if (!joinedCallId || !joinedCallRoomId) return;
+		let asked = false;
+		const outOfRoom = () => {
+			const membership =
+				chatTransportService.getMyMatrixRoomMembership(
+					joinedCallRoomId
+				);
+			return membership === 'leave' || membership === 'ban';
+		};
+		/*
+		 * #1052: the call room dropped this guest while they were in the
+		 * call. Either the counsellor removed them, or the call ended for
+		 * everybody; the room says the same in both cases. The server tells
+		 * them apart for the link (403 removed, 410 call over), so it is
+		 * asked once. Never after the guest's own hang-up: that one leaves
+		 * the room only after the call is closed here, and asking then
+		 * could knock again.
+		 */
+		const dropped = () => {
+			if (asked) return;
+			asked = true;
+			setEntry({ state: 'opening' });
+			const current = callManager.getCurrentCall();
+			if (current?.sharedCallGuest && current.callId === joinedCallId)
+				callManager.leaveCall();
+			apiJoinSharedCall(token).then(
+				() => mounted.current && setEntry({ state: 'closed' }),
+				(error) =>
+					mounted.current &&
+					setEntry({
+						state:
+							error instanceof Response && error.status === 403
+								? 'removed'
+								: 'ended'
+					})
+			);
+		};
+		const stopCall = callManager.subscribe((call) => {
+			if (asked) return;
 			if (
 				call?.callId !== joinedCallId ||
 				call.state === 'left' ||
 				call.state === 'ended'
-			)
-				setEntry({ state: 'closed' });
+			) {
+				if (outOfRoom()) dropped();
+				else setEntry({ state: 'ended' });
+			}
 		});
-	}, [joinedCallId]);
+		// Still in the call here: only then is a lost room a removal.
+		const inCall = () => {
+			const current = callManager.getCurrentCall();
+			return (
+				current?.callId === joinedCallId &&
+				current.state !== 'left' &&
+				current.state !== 'ended'
+			);
+		};
+		const stopRoom = chatTransportService.onMatrixRoomLifecycle(
+			joinedCallRoomId,
+			(change) => {
+				if (change.type === 'myMembership' && inCall()) dropped();
+			}
+		);
+		/*
+		 * The watch reports changes only. A removal that landed before it
+		 * attached (right after joining, or on a refreshed client) is read
+		 * here, or once the refreshed client has finished its first sync.
+		 */
+		const checkCurrent = (): boolean => {
+			const known =
+				chatTransportService.getMyMatrixRoomMembership(
+					joinedCallRoomId
+				) !== null;
+			if (known && outOfRoom() && inCall()) dropped();
+			return known;
+		};
+		const stopWaiting = checkCurrent()
+			? undefined
+			: chatTransportService.onMatrixInitialSync(checkCurrent);
+		return () => {
+			stopCall?.();
+			stopRoom?.();
+			stopWaiting?.();
+		};
+	}, [joinedCallId, joinedCallRoomId, token, clientGeneration]);
 
 	if (entry.state === 'opening') return <Loading layout="page" />;
 	if (entry.state === 'knock') {
@@ -254,17 +356,17 @@ export const SharedCallGuest = ({
 		);
 	}
 	return (
-		<Box sx={{ maxWidth: 480, mx: 'auto', p: 3 }}>
+		<SharedCallClosed
+			removed={entry.state === 'removed'}
+			ended={entry.state === 'ended'}
+		>
 			{entry.state === 'error' && (
 				<Alert severity="error">{t(entry.message)}</Alert>
 			)}
 			{entry.state === 'error' && entry.retry && (
 				<Button onClick={retry}>{t('inviteLink.resume.retry')}</Button>
 			)}
-			<Button href="/sessions/user/view">
-				{t('calls.share.openConversations')}
-			</Button>
-		</Box>
+		</SharedCallClosed>
 	);
 };
 
