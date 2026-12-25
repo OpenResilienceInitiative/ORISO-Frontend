@@ -1,6 +1,8 @@
 Die Vertragsunterlagen liegen zur Bestätigung bereit
 ====================================================
 
+Hallo{{recipientNameSuffix}},
+
 Für {{tenantName}} wurden Vertragsunterlagen erstellt.
 
 Bitte prüf die Unterlagen und bestätige sie digital.

@@ -441,6 +441,7 @@ export const tr: Record<EmailId, EmailContent> = {
 		preheader: '{{tenantName}} için sözleşme belgeleri hazır.',
 		headline: 'Sözleşme belgeleri onaylanmaya hazır',
 		paragraphs: [
+			'Merhaba{{recipientNameSuffix}},',
 			'{{tenantName}} için sözleşme belgeleri hazırlandı.',
 			'Lütfen belgeleri inceleyin ve dijital olarak onaylayın.'
 		],

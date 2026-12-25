@@ -431,6 +431,7 @@ export const fr: Record<EmailId, EmailContent> = {
 			'Les documents contractuels pour {{tenantName}} sont disponibles.',
 		headline: 'Les documents contractuels sont prêts à être confirmés',
 		paragraphs: [
+			'Bonjour{{recipientNameSuffix}},',
 			'Des documents contractuels ont été préparés pour {{tenantName}}.',
 			'Veuillez vérifier les documents et les confirmer en ligne.'
 		],

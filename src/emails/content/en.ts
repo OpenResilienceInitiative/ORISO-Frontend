@@ -414,6 +414,7 @@ export const en: Record<EmailId, EmailContent> = {
 		preheader: 'The contract documents for {{tenantName}} are ready.',
 		headline: 'The contract documents are ready for confirmation',
 		paragraphs: [
+			'Hello{{recipientNameSuffix}},',
 			'Contract documents have been prepared for {{tenantName}}.',
 			'Please review the documents and confirm them digitally.'
 		],

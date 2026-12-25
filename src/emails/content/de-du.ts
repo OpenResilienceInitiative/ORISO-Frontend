@@ -418,6 +418,7 @@ export const deDu: Record<EmailId, EmailContent> = {
 		preheader: 'Die Vertragsunterlagen für {{tenantName}} liegen bereit.',
 		headline: 'Die Vertragsunterlagen liegen zur Bestätigung bereit',
 		paragraphs: [
+			'Hallo{{recipientNameSuffix}},',
 			'Für {{tenantName}} wurden Vertragsunterlagen erstellt.',
 			'Bitte prüf die Unterlagen und bestätige sie digital.'
 		],
