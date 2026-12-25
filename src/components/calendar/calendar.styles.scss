@@ -2452,6 +2452,37 @@ $cal-new-pill-hover: color-mix(
 	#{$cal-new-pill}
 );
 
+// FE#2926 (Frank, 21 Dec 2026): one ORISO control height for the header and
+// the date bar, 5 × the 8 px grid, like the header icon buttons of the
+// consultant chat and the compact SplitButton. Phone and tablet are touched
+// and keep 44 px targets (test finding C25). Segments sit in their group
+// with a 4 px inset.
+$cal-control-height: $grid-base * 5;
+$cal-control-touch-height: $grid-base * 5.5;
+$cal-segment-inset: $grid-base * 0.5;
+$cal-segment-height: $cal-control-height - 2 * $cal-segment-inset;
+$cal-control-icon: $grid-base * 2.5;
+
+// A toolbar control: the one height, fully rounded, label-large type.
+@mixin cal-control($height: $cal-control-height) {
+	box-sizing: border-box;
+	height: $height;
+	border-radius: $height * 0.5;
+	font-family: inherit;
+	font-size: $font-size-tertiary;
+	font-weight: $font-weight-medium;
+	line-height: $grid-base * 2.5;
+}
+
+// A round icon button of the toolbar: as wide as it is high.
+@mixin cal-icon-control($size: $cal-control-height) {
+	@include cal-control($size);
+	width: $size;
+	min-width: $size;
+	padding: 0;
+	border-radius: 50%;
+}
+
 .calendarStage {
 	// Anchors the grip's ring overlay (`resize-ring`).
 	position: relative;
@@ -2517,15 +2548,13 @@ $cal-new-pill-hover: color-mix(
 	display: inline-flex;
 	flex: none;
 	align-items: center;
-	gap: 6px;
-	height: 48px;
-	padding: 0 14px 0 12px;
+	gap: $grid-base;
+
+	@include cal-control;
+	padding: 0 $grid-base-two 0 $grid-base * 1.5;
 	border: none;
-	border-radius: 999px;
 	background: $cal-new-pill;
 	color: $cal-new-pill-ink;
-	font: inherit;
-	font-weight: 600;
 	cursor: pointer;
 
 	&:hover {
@@ -2614,18 +2643,15 @@ $cal-new-pill-hover: color-mix(
 	color: var(--m3-on-surface-variant, #444748);
 }
 
-// Full screen and ⋮: white, round, 48 px, a thin edge.
+// Full screen and ⋮: white, round, 40 px, a thin edge.
 .calendarStage__round {
 	display: inline-flex;
 	flex: none;
 	align-items: center;
 	justify-content: center;
-	box-sizing: border-box;
-	width: 48px;
-	height: 48px;
-	padding: 0;
+
+	@include cal-icon-control;
 	border: 1px solid var(--m3-outline-variant, #c4c7c8);
-	border-radius: 50%;
 	background: var(--m3-surface-container-lowest, #ffffff);
 	color: var(--m3-on-surface, #1b1b1c);
 	cursor: pointer;
@@ -2661,26 +2687,33 @@ $cal-new-pill-hover: color-mix(
 	}
 
 	.calendarStage__create {
-		height: 42px;
-		padding: 0 12px;
+		@include cal-control($cal-control-touch-height);
+		padding: 0 $grid-base * 1.5;
 	}
 
 	.calendarStage__createLabel,
-	.calendarStage__viewLabel {
+	.calendarStage__viewSplit .splitButton__label {
 		display: none;
 	}
 
-	.calendarStage__round,
-	.calendarStage__viewButton {
-		height: 42px;
-	}
-
 	.calendarStage__round {
-		width: 42px;
+		@include cal-icon-control($cal-control-touch-height);
 	}
 
-	.calendarStage__viewButton {
-		padding: 0 6px 0 12px;
+	.calendarStage__viewSplit .splitButton__segment {
+		height: $cal-control-touch-height;
+	}
+
+	// The phone's date row is tight: the view's icon alone in its segment,
+	// its ▾ as wide as the control is high. Each segment is its own touch
+	// target, so neither goes below 44 px (test finding C25, #2926).
+	.calendarStage__viewSplit .splitButton__main {
+		min-width: $cal-control-touch-height;
+		padding: 0 $grid-base;
+	}
+
+	.calendarStage__viewSplit .splitButton__trailing {
+		width: $cal-control-touch-height;
 	}
 
 	.calendarStage__avatars .calendarStage__avatar {
@@ -2810,53 +2843,19 @@ $cal-new-pill-hover: color-mix(
 	}
 }
 
-// The view: a white pill with the view's icon, its name and ▾.
-.calendarStage__viewButton {
-	display: inline-flex;
+// The view: the canonical SplitButton (compact, 40 px) with the view's
+// icon and name; both segments open the view menu (FE#2926).
+.calendarStage__viewSplit {
 	flex-shrink: 0;
-	align-items: center;
-	gap: 6px;
-	box-sizing: border-box;
-	height: 48px;
-	padding: 0 10px 0 14px;
-	border: 1px solid var(--m3-outline-variant, #c4c7c8);
-	border-radius: 999px;
-	background: var(--m3-surface-container-lowest, #ffffff);
-	color: var(--m3-on-surface, #1b1b1c);
-	font: inherit;
-	font-size: 14px;
-	font-weight: 500;
-	white-space: nowrap;
-	cursor: pointer;
-
-	&:hover {
-		background: var(--m3-surface-container-low, #f6f3f3);
-	}
-
-	&[aria-expanded='true'] {
-		background: var(--m3-selected-layer, #f5e6e7);
-	}
-
-	&:focus-visible {
-		@include control-focus-ring(2px);
-	}
-}
-
-.calendarStage__viewIcon {
-	display: inline-flex;
-
-	svg {
-		width: 18px;
-		height: 18px;
-	}
 }
 
 // "als Schalter": the same filled segments as the zoom.
 .calendarStage__digits {
 	display: inline-flex;
 	gap: 2px;
-	padding: 4px;
-	border-radius: 999px;
+
+	@include cal-control;
+	padding: $cal-segment-inset;
 	background: var(--m3-surface-container, #f0edee);
 }
 
@@ -2864,22 +2863,19 @@ $cal-new-pill-hover: color-mix(
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
-	min-width: 34px;
-	height: 36px;
-	padding: 0 8px;
+
+	@include cal-control($cal-segment-height);
+	min-width: $cal-segment-height;
+	padding: 0 $grid-base;
 	border: none;
-	border-radius: 999px;
 	background: transparent;
 	color: var(--m3-on-surface-variant, #444748);
-	font: inherit;
-	font-size: 13px;
-	font-weight: 600;
 	font-variant-numeric: tabular-nums;
 	cursor: pointer;
 
 	svg {
-		width: 18px;
-		height: 18px;
+		width: $cal-control-icon;
+		height: $cal-control-icon;
 	}
 
 	&:hover:not([aria-checked='true']) {
@@ -2903,27 +2899,21 @@ $cal-new-pill-hover: color-mix(
 	gap: 10px;
 }
 
-// One filled pill: previous · Heute ▾ · next, "Heute" in light pink.
+// previous · Heute ▾ · next: round icon buttons around the canonical
+// SplitButton, all at the one control height (FE#2926).
 .calendarStage__nav {
 	display: inline-flex;
 	flex: none;
 	align-items: center;
-	gap: 2px;
-	box-sizing: border-box;
-	height: 2.5rem; // grows with the text size, like the pill inside
-	padding: 3px;
-	border-radius: 999px;
-	background: var(--m3-surface-container, #f0edee);
+	gap: $cal-segment-inset;
 }
 
 .calendarStage__navButton {
 	display: grid;
 	place-items: center;
-	min-width: 34px;
-	height: 34px;
-	padding: 0;
+
+	@include cal-icon-control;
 	border: none;
-	border-radius: 999px;
 	background: none;
 	color: var(--m3-on-surface, #1b1b1c);
 	cursor: pointer;
@@ -2937,67 +2927,50 @@ $cal-new-pill-hover: color-mix(
 	}
 }
 
-.calendarStage__todayPair {
-	display: inline-flex;
-	height: 2.125rem; // the buttons inside grow with the text size
-	overflow: hidden;
-	border-radius: 999px;
-	background: var(--m3-primary-fixed-dim, #ffb4aa);
-	color: var(--m3-on-primary-fixed, #410001);
+.calendarStage__todaySplit {
+	flex: none;
 }
 
-.calendarStage__today,
-.calendarStage__jump {
-	display: inline-flex;
-	align-items: center;
-	justify-content: center;
-	height: 34px;
-	border: none;
-	background: none;
-	color: inherit;
-	font: inherit;
-	font-size: 14px;
-	font-weight: 600;
-	cursor: pointer;
+// "Heute ▾" is highlighted on the desktop (Frank, 22 Dec 2026): light pink,
+// deep red in dark mode; hover adds the M3 8 % state layer of its ink. The phone's and tablet's row stays outlined, as before.
+.calendarPage:not(.calendarPage--compact) {
+	.calendarStage__todaySplit .splitButton__segment {
+		border-color: transparent;
+		background: var(--m3-primary-fixed-dim, #ffb4aa);
+		color: var(--m3-on-primary-fixed, #410001);
 
-	&:hover {
-		background: rgba(65, 0, 1, 0.08);
+		&:not(:disabled):hover {
+			background: color-mix(
+				in srgb,
+				currentcolor 8%,
+				var(--m3-primary-fixed-dim, #ffb4aa)
+			);
+		}
 	}
-
-	&:focus-visible {
-		@include control-focus-ring(-2px);
-	}
-}
-
-.calendarStage__today {
-	padding: 0 12px;
-}
-
-.calendarStage__jump {
-	padding: 0 6px;
-	border-left: 1px solid rgba(65, 0, 1, 0.2);
 }
 
 // Phone and tablet are touched: every control of the date bar is at least
 // 44 px (test finding C25).
 .calendarPage--compact {
-	.calendarStage__nav {
-		height: 50px;
-	}
-
 	.calendarStage__navButton {
-		min-width: 44px;
-		height: 44px;
+		@include cal-icon-control($cal-control-touch-height);
 	}
 
-	.calendarStage__todayPair,
-	.calendarStage__today,
-	.calendarStage__jump {
-		height: 44px;
+	.calendarStage__nav {
+		gap: 2px;
 	}
 
-	.calendarStage__jump {
-		min-width: 44px;
+	.calendarStage__todaySplit .splitButton__segment {
+		height: $cal-control-touch-height;
+	}
+
+	// "Heute" a little closer; ▾ stays a 44 px target.
+	.calendarStage__todaySplit .splitButton__main {
+		padding: 0 $grid-base;
+	}
+
+	.calendarStage__todaySplit .splitButton__trailing {
+		width: $cal-control-touch-height;
 	}
 }
 
@@ -3007,8 +2980,8 @@ $cal-new-pill-hover: color-mix(
 	overflow: hidden;
 	min-width: 0;
 	margin: 0 6px;
-	font-size: 18px;
-	font-weight: 600;
+	font-size: $font-size-h4;
+	font-weight: $font-weight-medium;
 	font-variant-numeric: tabular-nums;
 	line-height: 24px;
 	text-overflow: ellipsis;
@@ -3018,7 +2991,7 @@ $cal-new-pill-hover: color-mix(
 		flex-basis: 100%;
 		order: 5;
 		margin: 2px 2px 0;
-		font-size: 16px;
+		font-size: $font-size-h5;
 	}
 }
 
@@ -3029,8 +3002,9 @@ $cal-new-pill-hover: color-mix(
 	flex: none;
 	gap: 2px;
 	margin-left: auto;
-	padding: 3px;
-	border-radius: 999px;
+
+	@include cal-control;
+	padding: $cal-segment-inset;
 	background: var(--m3-surface-container, #f0edee);
 
 	& + & {
@@ -3042,15 +3016,12 @@ $cal-new-pill-hover: color-mix(
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
-	height: 28px;
-	padding: 0 10px;
+
+	@include cal-control($cal-segment-height);
+	padding: 0 $grid-base * 1.5;
 	border: none;
-	border-radius: 999px;
 	background: transparent;
 	color: var(--m3-on-surface-variant, #444748);
-	font: inherit;
-	font-size: 12.5px;
-	font-weight: 600;
 	white-space: nowrap;
 	cursor: pointer;
 
@@ -3069,10 +3040,9 @@ $cal-new-pill-hover: color-mix(
 }
 
 .calendarStage__zoomButton {
-	min-width: 36px;
-	padding: 0 8px;
-	font-size: 18px;
-	font-weight: 500;
+	min-width: $cal-segment-height;
+	padding: 0 $grid-base;
+	font-size: $font-size-h4;
 
 	&:disabled {
 		opacity: 0.38;
@@ -3122,16 +3092,12 @@ $cal-new-pill-hover: color-mix(
 	flex: none;
 	align-items: center;
 	gap: 6px;
-	box-sizing: border-box;
-	height: 34px;
-	padding: 0 12px 0 3px;
+
+	@include cal-control;
+	padding: 0 $grid-base * 1.5 0 5px;
 	border: 1px solid var(--m3-outline-variant, #c4c7c8);
-	border-radius: 999px;
 	background: var(--m3-surface-container-lowest, #ffffff);
 	color: var(--m3-on-surface, #1b1b1c);
-	font: inherit;
-	font-size: 13px;
-	font-weight: 500;
 	white-space: nowrap;
 	cursor: pointer;
 
@@ -3164,7 +3130,6 @@ $cal-new-pill-hover: color-mix(
 	&--more {
 		padding: 0 12px;
 		color: var(--oriso-primary-text, #a5000a);
-		font-weight: 600;
 	}
 }
 
@@ -4613,7 +4578,6 @@ $cal-new-pill-hover: color-mix(
 		font-size: 14px;
 		line-height: 20px;
 	}
-
 	&__media {
 		align-self: flex-start;
 	}
@@ -5248,7 +5212,6 @@ $cal-new-pill-hover: color-mix(
 	border-radius: 50%;
 	font-weight: 600;
 }
-
 // --- FE#2744 *6: the top block on phone and tablet ---
 // At most three rows (Frank, 2 Dec 2026): who and the title with search,
 // "+ Neu" and ⋮; pager, range and view; the kinds with the display
@@ -5298,14 +5261,11 @@ $cal-new-pill-hover: color-mix(
 
 		.calendarStage__round {
 			flex: none;
-			width: 44px;
-			height: 44px;
 		}
 
-		// "+ Neu" stays the one filled button, a size smaller.
+		// "+ Neu" stays the one filled button, at the touch height.
 		.calendarStage__create {
 			gap: 2px;
-			height: 44px;
 			padding: 0 12px 0 8px;
 		}
 
@@ -5325,14 +5285,12 @@ $cal-new-pill-hover: color-mix(
 		.calendarStage__toolbar {
 			flex: 1;
 			flex-wrap: nowrap;
-			gap: 6px;
+			gap: $cal-segment-inset;
 			min-width: 0;
 		}
 
 		.calendarStage__nav {
 			order: -1;
-			height: 44px;
-			padding: 0;
 		}
 
 		.calendarStage__range {
@@ -5348,9 +5306,39 @@ $cal-new-pill-hover: color-mix(
 			margin-left: 0;
 		}
 
-		.calendarStage__viewButton {
+		// FE#2926: the phone's row holds ‹ Heute ▾ ›, "1 Tag | 3 Tage" and
+		// the view side by side without overlapping. ‹ › stay 44 × 44 px
+		// touch targets (C25); the day segments are in label-small.
+		.calendarStage__navButton {
+			width: $cal-control-touch-height;
+			min-width: $cal-control-touch-height;
+		}
+
+		// The room comes from the spacing instead: ‹ Heute ▾ › sit flush
+		// (each a full 44 px target) and "Heute" takes a narrower inset.
+		.calendarStage__nav {
+			gap: 0;
+		}
+
+		.calendarStage__nav .splitButton__main {
+			padding: 0 $grid-base * 0.5;
+		}
+
+		.calendarStage__toolbar {
+			gap: 2px;
+		}
+
+		.calendarStage__segmented {
+			padding: 2px;
+		}
+
+		.calendarStage__segment {
+			padding: 0 2px;
+			font-size: $font-size-secondary;
+		}
+
+		.calendarStage__viewSplit {
 			flex: none;
-			height: 44px;
 		}
 	}
 
@@ -5611,21 +5599,6 @@ $cal-new-pill-hover: color-mix(
 
 		.calendarStage__nav {
 			order: 1;
-			height: 44px;
-			padding: 0;
-			background: none;
-		}
-
-		.calendarStage__todayPair {
-			box-sizing: border-box;
-			height: 44px;
-			border: 1px solid var(--m3-outline-variant, #c4c7c8);
-			background: none;
-			color: var(--m3-on-surface, #1a1c1e);
-		}
-
-		.calendarStage__jump {
-			border-left-color: var(--m3-outline-variant, #c4c7c8);
 		}
 	}
 

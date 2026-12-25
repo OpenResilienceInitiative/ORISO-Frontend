@@ -600,6 +600,44 @@ const findCy = (cy: string) =>
 		return el!;
 	});
 
+/**
+ * #2926 / C25: the date row's ‹ › are 44 × 44 px touch targets on phone and
+ * tablet, and none of the row's controls overlap another.
+ */
+const expectDateRowTargets = async (canvasElement: HTMLElement) => {
+	for (const cy of ['calendar-previous', 'calendar-next']) {
+		const box = (await findCy(cy)).getBoundingClientRect();
+		await expect({
+			cy,
+			w: Math.round(box.width) >= 44,
+			h: Math.round(box.height) >= 44
+		}).toEqual({ cy, w: true, h: true });
+	}
+	const row = canvasElement.querySelector('.calendarStage__dateRow')!;
+	const boxes = [
+		...row.querySelectorAll<HTMLElement>('button, [role="button"]')
+	]
+		.map((el) => ({
+			name: el.getAttribute('aria-label') ?? el.textContent ?? '',
+			box: el.getBoundingClientRect(),
+			el
+		}))
+		.filter(({ box }) => box.width > 0);
+	const overlaps: string[] = [];
+	boxes.forEach((a, i) =>
+		boxes.slice(i + 1).forEach((b) => {
+			if (a.el.contains(b.el) || b.el.contains(a.el)) return;
+			const hit =
+				a.box.left < b.box.right - 1 &&
+				b.box.left < a.box.right - 1 &&
+				a.box.top < b.box.bottom - 1 &&
+				b.box.top < a.box.bottom - 1;
+			if (hit) overlaps.push(`${a.name} / ${b.name}`);
+		})
+	);
+	await expect(overlaps).toEqual([]);
+};
+
 /** The element `findCy` waited for, as a plain lookup. */
 const cyEl = (cy: string) =>
 	document.body.querySelector<HTMLElement>(`[data-cy="${cy}"]`)!;
@@ -1750,6 +1788,17 @@ export const SplitDaysToggle: Story = {
 	}
 };
 
+/** #2926: on the phone the side-by-side date row fits without overlap. */
+export const SplitPhoneDateRow: Story = {
+	name: 'Side by side — phone 390: date row fits, ‹ › 44 px (C25)',
+	args: { ...SplitThreeDays.args, compact: true },
+	globals: phone390Globals,
+	play: async ({ canvasElement }) => {
+		await canvasOf(canvasElement).findByTestId('calendar-split-view');
+		await expectDateRowTargets(canvasElement);
+	}
+};
+
 export const SplitOverflow: Story = {
 	name: 'Side by side — six colleagues, scrolling',
 	args: {
@@ -2436,6 +2485,7 @@ export const ListPhoneUnderBar: Story = {
 	args: { compact: true, initialView: 'list' },
 	globals: phone390Globals,
 	play: async ({ canvasElement }) => {
+		await expectDateRowTargets(canvasElement);
 		// On phone and tablet the avatar in the row is 40 px.
 		const avatar = await waitFor(() => {
 			const found = canvasElement.querySelector<HTMLElement>(
@@ -2570,7 +2620,10 @@ export const PhoneTouchTargets: Story = {
 			'calendar-grid-previous',
 			'calendar-grid-next',
 			'calendar-jump',
-			'calendar-today'
+			'calendar-today',
+			// The view switch's two segments are separate targets (#2926).
+			'calendar-view-menu',
+			'calendar-view-chevron'
 		]) {
 			const el = canvasElement.querySelector(`[data-cy="${id}"]`);
 			await expect({ id, h: tall(el) >= 44, w: wide(el) >= 44 }).toEqual({
@@ -2596,6 +2649,7 @@ export const Tablet: Story = {
 	globals: tablet820Globals,
 	args: { compact: true, phone: false },
 	play: async ({ canvasElement }) => {
+		await expectDateRowTargets(canvasElement);
 		const canvas = canvasOf(canvasElement);
 		await canvas.findByTestId('calendar-view');
 		// The tablet keeps the work week.

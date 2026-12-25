@@ -23,16 +23,8 @@ import {
 	Typography
 } from '@mui/material';
 import ArrowBackRoundedIcon from '@mui/icons-material/ArrowBackRounded';
-import ChatBubbleOutlineIcon from '@mui/icons-material/ChatBubbleOutline';
-import ContentCopyRoundedIcon from '@mui/icons-material/ContentCopyRounded';
-import CheckRoundedIcon from '@mui/icons-material/CheckRounded';
-import EventOutlinedIcon from '@mui/icons-material/EventOutlined';
 import EventRepeatOutlinedIcon from '@mui/icons-material/EventRepeatOutlined';
 import LabelOutlinedIcon from '@mui/icons-material/LabelOutlined';
-import PersonOutlineRoundedIcon from '@mui/icons-material/PersonOutlineRounded';
-import PlaceOutlinedIcon from '@mui/icons-material/PlaceOutlined';
-import ScheduleOutlinedIcon from '@mui/icons-material/ScheduleOutlined';
-import TimerOutlinedIcon from '@mui/icons-material/TimerOutlined';
 import {
 	InfoFactRow,
 	SectionHeading,
@@ -55,6 +47,16 @@ import {
 } from './useEntryLabel';
 import { copyTextToClipboard } from '../../utils/clipboardHelpers';
 import { groupStatusLines } from './groupAppointment';
+import {
+	CalendarIcon,
+	ChatIcon,
+	CheckIcon,
+	CopyIcon,
+	DurationIcon,
+	PersonIcon,
+	PlaceIcon,
+	TimeIcon
+} from './calendarIcons';
 
 /** How long "Link kopiert" stays before the button reads "Link kopieren" again. */
 const COPIED_MS = 2000;
@@ -352,7 +354,7 @@ export const CalendarEntryInfo = ({
 						{onChat && (
 							<Button
 								variant="outlined"
-								startIcon={<ChatBubbleOutlineIcon />}
+								startIcon={<ChatIcon />}
 								onClick={onChat}
 								sx={outlinedActionSx}
 								data-cy="calendar-entry-info-chat"
@@ -392,32 +394,32 @@ export const CalendarEntryInfo = ({
 									/>
 								)}
 								<InfoFactRow
-									icon={EventOutlinedIcon}
+									icon={CalendarIcon}
 									label={t('calendar.info.date')}
 									value={date}
 								/>
 								<InfoFactRow
-									icon={ScheduleOutlinedIcon}
+									icon={TimeIcon}
 									label={t('calendar.info.time')}
 									value={startLine}
 								/>
 								{duration && (
 									<InfoFactRow
-										icon={TimerOutlinedIcon}
+										icon={DurationIcon}
 										label={t('calendar.info.duration')}
 										value={duration}
 									/>
 								)}
 								{withValue && (
 									<InfoFactRow
-										icon={PersonOutlineRoundedIcon}
+										icon={PersonIcon}
 										label={t('calendar.info.with')}
 										value={withValue}
 									/>
 								)}
 								{entry.address && (
 									<InfoFactRow
-										icon={PlaceOutlinedIcon}
+										icon={PlaceIcon}
 										label={t('calendar.details.address')}
 										value={entry.address}
 									/>
@@ -452,9 +454,9 @@ export const CalendarEntryInfo = ({
 											variant="outlined"
 											startIcon={
 												copied ? (
-													<CheckRoundedIcon />
+													<CheckIcon />
 												) : (
-													<ContentCopyRoundedIcon />
+													<CopyIcon />
 												)
 											}
 											onClick={() => void copy()}

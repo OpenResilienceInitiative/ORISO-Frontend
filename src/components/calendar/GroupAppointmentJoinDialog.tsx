@@ -9,7 +9,6 @@
 import * as React from 'react';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import GroupsOutlinedIcon from '@mui/icons-material/GroupsOutlined';
 import { M3Dialog } from '../m3Dialog/M3Dialog';
 import { WaitingRoomBar } from '../waitingRoom/WaitingRoomBar';
 import {
@@ -21,6 +20,7 @@ import { FETCH_ERRORS } from '../../api/fetchData';
 import type { CalendarEntry } from './calendarModel';
 import { joinRefusal, type JoinRefusal } from './groupAppointment';
 import { useRangeFormat } from './useEntryLabel';
+import { GroupsIcon } from './calendarIcons';
 
 /** How often an advice seeker who waits asks again. */
 const RETRY_MS = 10_000;
@@ -96,7 +96,7 @@ export const GroupAppointmentJoinDialog = ({
 			data-testid="calendar-group-join-dialog"
 			title={t('calendar.groupAppointment.join.title')}
 			description={format(entry.start, entry.end)}
-			icon={<GroupsOutlinedIcon />}
+			icon={<GroupsIcon />}
 			width={560}
 			onClose={onClose}
 			closeLabel={t('app.close')}

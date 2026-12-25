@@ -4098,6 +4098,7 @@
 		"exportNames": [],
 		"usageFiles": [
 			"src/components/app/RouterConfig.tsx",
+			"src/components/calendar/calendarIcons.tsx",
 			"src/components/sessionsList/timeline/AppointmentSplitButton.tsx"
 		],
 		"usage": "app-used"
@@ -4531,6 +4532,7 @@
 		"sourcePath": "src/resources/img/icons/chat.svg",
 		"exportNames": [],
 		"usageFiles": [
+			"src/components/calendar/calendarIcons.tsx",
 			"src/components/icons/conversationCreateIcons.ts",
 			"src/components/notifications/EventNotice.tsx",
 			"src/components/notifications/LiveChatMessageNotice.tsx",
@@ -4744,6 +4746,7 @@
 		"usageFiles": [
 			"src/components/animatedIllustration/AnimatedIllustration.tsx",
 			"src/components/banUser/BanUser.tsx",
+			"src/components/calendar/calendarIcons.tsx",
 			"src/components/caseHandover/CaseHandoverClientCards.tsx",
 			"src/components/conversationCreate/internal/PersonSelectMenu.tsx",
 			"src/components/message/Appointment.tsx",
@@ -4882,6 +4885,7 @@
 		"sourcePath": "src/resources/img/icons/close.svg",
 		"exportNames": [],
 		"usageFiles": [
+			"src/components/calendar/calendarIcons.tsx",
 			"src/components/calendar/ConsultationHoursDialog.tsx",
 			"src/components/caseHandover/CaseHandoverClientCards.tsx",
 			"src/components/chatStage/ChannelSwitcherFab.tsx",
@@ -5228,6 +5232,8 @@
 		"sourcePath": "src/resources/img/icons/documents.svg",
 		"exportNames": ["CopyIcon"],
 		"usageFiles": [
+			"src/components/calendar/CalendarEntryInfo.tsx",
+			"src/components/calendar/calendarIcons.tsx",
 			"src/components/E2EEncryptionSupportHelp/E2EEncryptionSupportHelp.tsx",
 			"src/components/groupChat/GroupChatCalendarMenu.tsx",
 			"src/components/groupChat/GroupChatCopyLinks.tsx",
@@ -5557,6 +5563,7 @@
 		"sourcePath": "src/resources/img/icons/groups.svg",
 		"exportNames": [],
 		"usageFiles": [
+			"src/components/calendar/calendarIcons.tsx",
 			"src/components/sessionsList/timeline/FutureEntryPill.tsx"
 		],
 		"usage": "app-used"
@@ -5700,6 +5707,7 @@
 		"sourcePath": "src/resources/img/icons/in.svg",
 		"exportNames": [],
 		"usageFiles": [
+			"src/components/calendar/calendarIcons.tsx",
 			"src/resources/img/icons.ts",
 			"src/utils/anonName/data.ts"
 		],
@@ -5831,12 +5839,39 @@
 		"sourcePath": "src/resources/img/icons/keyboard_arrow_down.svg",
 		"exportNames": [],
 		"usageFiles": [
+			"src/components/calendar/calendarIcons.tsx",
 			"src/components/chatMenuDropdown/ChatMenuDropdown.tsx",
 			"src/components/chatStage/PanelHeader.tsx",
 			"src/components/profile/NotificationSettings/ToneControls.tsx",
 			"src/components/sessionsList/timeline/AppointmentPennant.tsx",
 			"src/components/splitButton/SplitButton.tsx"
 		],
+		"usage": "app-used"
+	},
+	{
+		"id": "ui-icon:keyboard-arrow-left:base",
+		"family": "keyboard-arrow-left",
+		"state": "base",
+		"role": "default",
+		"kind": "ui-icon",
+		"size": null,
+		"fileName": "keyboard_arrow_left.svg",
+		"sourcePath": "src/resources/img/icons/keyboard_arrow_left.svg",
+		"exportNames": [],
+		"usageFiles": ["src/components/calendar/calendarIcons.tsx"],
+		"usage": "app-used"
+	},
+	{
+		"id": "ui-icon:keyboard-arrow-right:base",
+		"family": "keyboard-arrow-right",
+		"state": "base",
+		"role": "default",
+		"kind": "ui-icon",
+		"size": null,
+		"fileName": "keyboard_arrow_right.svg",
+		"sourcePath": "src/resources/img/icons/keyboard_arrow_right.svg",
+		"exportNames": [],
+		"usageFiles": ["src/components/calendar/calendarIcons.tsx"],
 		"usage": "app-used"
 	},
 	{
@@ -6030,6 +6065,7 @@
 		"sourcePath": "src/resources/img/icons/maximize-content.svg",
 		"exportNames": ["MaximizeContentIcon"],
 		"usageFiles": [
+			"src/components/calendar/calendarIcons.tsx",
 			"src/components/call/GroupCallWidget.tsx",
 			"src/components/call/states/MinimizedCallDock.tsx",
 			"src/components/legalContent/LegalTextReader.tsx",
@@ -6076,6 +6112,7 @@
 		"sourcePath": "src/resources/img/icons/minimize-content.svg",
 		"exportNames": ["MinimizeContentIcon"],
 		"usageFiles": [
+			"src/components/calendar/calendarIcons.tsx",
 			"src/components/legalContent/LegalTextReader.tsx",
 			"src/practice/PracticeCallStage.tsx",
 			"src/resources/img/icons.ts"
@@ -6138,6 +6175,7 @@
 		"sourcePath": "src/resources/img/icons/modality-chat.svg",
 		"exportNames": [],
 		"usageFiles": [
+			"src/components/calendar/calendarIcons.tsx",
 			"src/components/icons/conversationCreateIcons.ts",
 			"src/components/notifications/EventNotice.tsx",
 			"src/components/notifications/LiveChatMessageNotice.tsx",
@@ -6358,6 +6396,7 @@
 		"sourcePath": "src/resources/img/icons/notification_audio.svg",
 		"exportNames": [],
 		"usageFiles": [
+			"src/components/calendar/calendarIcons.tsx",
 			"src/components/notificationsCenter/NotificationsCenter.tsx"
 		],
 		"usage": "app-used"
@@ -6509,7 +6548,10 @@
 		"fileName": "pen-paper.svg",
 		"sourcePath": "src/resources/img/icons/pen-paper.svg",
 		"exportNames": ["FeedbackIcon"],
-		"usageFiles": ["src/resources/img/icons.ts"],
+		"usageFiles": [
+			"src/components/calendar/calendarIcons.tsx",
+			"src/resources/img/icons.ts"
+		],
 		"usage": "app-used"
 	},
 	{
@@ -6523,6 +6565,8 @@
 		"sourcePath": "src/resources/img/icons/pen.svg",
 		"exportNames": ["EditIcon", "PenIcon"],
 		"usageFiles": [
+			"src/components/calendar/calendarIcons.tsx",
+			"src/components/calendar/calendarMenus.tsx",
 			"src/components/editableData/EditableData.tsx",
 			"src/components/message/MessageItemComponent.tsx",
 			"src/components/notificationsCenter/eventDescriptors/icons.tsx",
@@ -6570,6 +6614,8 @@
 		"exportNames": ["PersonIcon"],
 		"usageFiles": [
 			"src/components/askerInfo/AskerInfo.tsx",
+			"src/components/calendar/CalendarEntryInfo.tsx",
+			"src/components/calendar/calendarIcons.tsx",
 			"src/components/call/states/IncomingCallCard.tsx",
 			"src/components/call/states/MinimizedCallDock.tsx",
 			"src/components/message/MessageItemComponent.tsx",
@@ -6696,6 +6742,7 @@
 		"sourcePath": "src/resources/img/icons/plus.svg",
 		"exportNames": ["NewEnquiryIcon"],
 		"usageFiles": [
+			"src/components/calendar/calendarIcons.tsx",
 			"src/components/calendar/ConsultationHoursDialog.tsx",
 			"src/components/p0v2018/SideChatReplyStage.tsx",
 			"src/components/selectionReply/StackCountIcon.tsx",
@@ -6758,7 +6805,10 @@
 		"fileName": "profil_outline_400_24px.svg",
 		"sourcePath": "src/resources/img/icons/profil_outline_400_24px.svg",
 		"exportNames": [],
-		"usageFiles": ["src/components/sessionMenu/SessionMenu.tsx"],
+		"usageFiles": [
+			"src/components/calendar/calendarIcons.tsx",
+			"src/components/sessionMenu/SessionMenu.tsx"
+		],
 		"usage": "app-used"
 	},
 	{
@@ -6901,7 +6951,10 @@
 		"fileName": "schedule-duration.svg",
 		"sourcePath": "src/resources/img/icons/schedule-duration.svg",
 		"exportNames": [],
-		"usageFiles": ["src/components/icons/conversationCreateIcons.ts"],
+		"usageFiles": [
+			"src/components/calendar/calendarIcons.tsx",
+			"src/components/icons/conversationCreateIcons.ts"
+		],
 		"usage": "app-used"
 	},
 	{
@@ -6943,7 +6996,10 @@
 		"fileName": "schedule-repeat.svg",
 		"sourcePath": "src/resources/img/icons/schedule-repeat.svg",
 		"exportNames": [],
-		"usageFiles": ["src/components/icons/conversationCreateIcons.ts"],
+		"usageFiles": [
+			"src/components/calendar/calendarIcons.tsx",
+			"src/components/icons/conversationCreateIcons.ts"
+		],
 		"usage": "app-used"
 	},
 	{
@@ -7467,6 +7523,7 @@
 		"sourcePath": "src/resources/img/icons/stack-vertical.svg",
 		"exportNames": ["MenuVerticalIcon"],
 		"usageFiles": [
+			"src/components/calendar/calendarIcons.tsx",
 			"src/components/caseHandover/CaseHandoverClientCards.tsx",
 			"src/components/chatMenuDropdown/CompactActionMenu.tsx",
 			"src/components/chatStage/PanelCallActions.tsx",
@@ -7704,6 +7761,7 @@
 		"sourcePath": "src/resources/img/icons/timeline-event-busy.svg",
 		"exportNames": [],
 		"usageFiles": [
+			"src/components/calendar/calendarIcons.tsx",
 			"src/components/notificationsCenter/eventDescriptors/icons.tsx",
 			"src/components/sessionsList/timeline/AppointmentSplitButton.tsx"
 		],
@@ -7734,8 +7792,8 @@
 		"fileName": "timeline-pin-drop.svg",
 		"sourcePath": "src/resources/img/icons/timeline-pin-drop.svg",
 		"exportNames": [],
-		"usageFiles": [],
-		"usage": "catalogued-only"
+		"usageFiles": ["src/components/calendar/calendarIcons.tsx"],
+		"usage": "app-used"
 	},
 	{
 		"id": "ui-icon:timeline-request-client:base",
@@ -7763,6 +7821,7 @@
 		"sourcePath": "src/resources/img/icons/timeline-schedule.svg",
 		"exportNames": [],
 		"usageFiles": [
+			"src/components/calendar/calendarIcons.tsx",
 			"src/components/notificationsCenter/eventDescriptors/icons.tsx"
 		],
 		"usage": "app-used"
@@ -7858,6 +7917,7 @@
 		"sourcePath": "src/resources/img/icons/trash.svg",
 		"exportNames": ["TrashIcon"],
 		"usageFiles": [
+			"src/components/calendar/calendarIcons.tsx",
 			"src/components/editableData/EditableData.tsx",
 			"src/components/message/MessageItemComponent.tsx",
 			"src/resources/img/icons.ts"
@@ -8043,7 +8103,10 @@
 		"fileName": "url.svg",
 		"sourcePath": "src/resources/img/icons/url.svg",
 		"exportNames": [],
-		"usageFiles": ["src/components/sessionMenu/SessionMenu.tsx"],
+		"usageFiles": [
+			"src/components/calendar/calendarIcons.tsx",
+			"src/components/sessionMenu/SessionMenu.tsx"
+		],
 		"usage": "app-used"
 	},
 	{
@@ -8101,6 +8164,7 @@
 		"exportNames": ["CrossMarkIcon", "RemoveIcon", "StopGroupChatIcon"],
 		"usageFiles": [
 			"src/components/app/inboxNavIconPaths.ts",
+			"src/components/calendar/calendarIcons.tsx",
 			"src/components/call/callIdentity.ts",
 			"src/components/caseHandover/CaseHandoverOffer.tsx",
 			"src/components/caseHandover/CaseHandoverReasonList.tsx",

@@ -9,30 +9,18 @@ import * as React from 'react';
 import { ReactComponent as ClockIcon } from '../../resources/img/icons/clock.svg';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import CheckIcon from '@mui/icons-material/Check';
-import CloseIcon from '@mui/icons-material/Close';
-import EventOutlinedIcon from '@mui/icons-material/EventOutlined';
-import ScheduleOutlinedIcon from '@mui/icons-material/ScheduleOutlined';
 import EventAvailableOutlinedIcon from '@mui/icons-material/EventAvailableOutlined';
 import EventRepeatOutlinedIcon from '@mui/icons-material/EventRepeatOutlined';
 import UndoOutlinedIcon from '@mui/icons-material/UndoOutlined';
 import WbSunnyOutlinedIcon from '@mui/icons-material/WbSunnyOutlined';
 import WorkHistoryOutlinedIcon from '@mui/icons-material/WorkHistoryOutlined';
-import SyncOutlinedIcon from '@mui/icons-material/SyncOutlined';
-import LoginOutlinedIcon from '@mui/icons-material/LoginOutlined';
-import EventBusyOutlinedIcon from '@mui/icons-material/EventBusyOutlined';
-import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
 import PlayArrowOutlinedIcon from '@mui/icons-material/PlayArrowOutlined';
-import ChatBubbleOutlineIcon from '@mui/icons-material/ChatBubbleOutline';
-import TodayOutlinedIcon from '@mui/icons-material/TodayOutlined';
 import RestartAltOutlinedIcon from '@mui/icons-material/RestartAltOutlined';
 import ViewDayIcon from '@mui/icons-material/ViewDay';
 import ViewWeekIcon from '@mui/icons-material/ViewWeek';
 import GridViewOutlinedIcon from '@mui/icons-material/GridViewOutlined';
 import ListIcon from '@mui/icons-material/List';
 import ViewColumnIcon from '@mui/icons-material/ViewColumn';
-import GroupsOutlinedIcon from '@mui/icons-material/GroupsOutlined';
-import EditNoteOutlinedIcon from '@mui/icons-material/EditNoteOutlined';
 import {
 	ChatMenuDropdownDivider,
 	ChatMenuDropdownGroupLabel,
@@ -68,6 +56,19 @@ import {
 	type TimeWindow,
 	type WorkEdge
 } from './calendarWorkingHours';
+import {
+	CalendarCancelIcon,
+	CalendarIcon,
+	ChatIcon,
+	CheckIcon,
+	CloseIcon,
+	DeleteIcon,
+	EditIcon,
+	GroupsIcon,
+	JoinIcon,
+	SyncIcon,
+	TimeIcon
+} from './calendarIcons';
 /** The avatar in a row of the people menu (`.calendarPeopleMenu__avatar`). */
 const PEOPLE_MENU_AVATAR_PX = 28;
 
@@ -184,7 +185,7 @@ const SlotPeopleStep = ({
 				<>
 					<ChatMenuDropdownDivider />
 					<ChatMenuDropdownItem
-						icon={<EditNoteOutlinedIcon fontSize="small" />}
+						icon={<EditIcon fontSize="small" />}
 						title={t('calendar.quick.more')}
 						onClick={onMore}
 						data-cy="calendar-slot-more"
@@ -333,7 +334,7 @@ export const MonthDayMenuContent = ({
 			/>
 			<ChatMenuDropdownItem
 				role="menuitem"
-				icon={<ScheduleOutlinedIcon fontSize="small" />}
+				icon={<TimeIcon fontSize="small" />}
 				title={t('calendar.monthMenu.withTime')}
 				onClick={onWithTime}
 				data-cy="calendar-month-with-time"
@@ -341,7 +342,7 @@ export const MonthDayMenuContent = ({
 			<ChatMenuDropdownDivider />
 			<ChatMenuDropdownItem
 				role="menuitem"
-				icon={<EventOutlinedIcon fontSize="small" />}
+				icon={<CalendarIcon fontSize="small" />}
 				title={t('calendar.monthMenu.appointment')}
 				description={t('calendar.monthMenu.appointmentHint')}
 				onClick={onAppointment}
@@ -646,15 +647,15 @@ export const ACTION_ICON: Record<
 	| 'decline',
 	React.ReactNode
 > = {
-	editMeeting: <EventOutlinedIcon fontSize="small" />,
+	editMeeting: <CalendarIcon fontSize="small" />,
 	accept: <EventAvailableOutlinedIcon fontSize="small" />,
-	decline: <EventBusyOutlinedIcon fontSize="small" />,
-	show: <EventOutlinedIcon fontSize="small" />,
+	decline: <CalendarCancelIcon fontSize="small" />,
+	show: <CalendarIcon fontSize="small" />,
 	start: <PlayArrowOutlinedIcon fontSize="small" />,
-	chat: <ChatBubbleOutlineIcon fontSize="small" />,
-	join: <LoginOutlinedIcon fontSize="small" />,
-	cancel: <EventBusyOutlinedIcon fontSize="small" />,
-	remove: <DeleteOutlineIcon fontSize="small" />
+	chat: <ChatIcon fontSize="small" />,
+	join: <JoinIcon fontSize="small" />,
+	cancel: <CalendarCancelIcon fontSize="small" />,
+	remove: <DeleteIcon fontSize="small" />
 };
 
 export const EntryMenuContent = ({
@@ -1165,7 +1166,7 @@ export const SettingsMenuContent = ({
 				<ChatMenuDropdownItem
 					role="menuitemcheckbox"
 					aria-checked={showGrips}
-					icon={<ScheduleOutlinedIcon fontSize="small" />}
+					icon={<TimeIcon fontSize="small" />}
 					title={t('calendar.settings.grips')}
 					description={t('calendar.settings.gripsSub')}
 					shortcut={<Check on={showGrips} />}
@@ -1205,7 +1206,7 @@ export const SettingsMenuContent = ({
 			{onSync && (
 				<ChatMenuDropdownItem
 					role="menuitem"
-					icon={<SyncOutlinedIcon fontSize="small" />}
+					icon={<SyncIcon fontSize="small" />}
 					title={t('calendar.settings.sync')}
 					onClick={onSync}
 					data-cy="calendar-settings-sync"
@@ -1307,7 +1308,7 @@ export const EdgeMenuContent = ({
 			/>
 			<ChatMenuDropdownItem
 				role="menuitem"
-				icon={<TodayOutlinedIcon fontSize="small" />}
+				icon={<CalendarIcon fontSize="small" />}
 				title={t('calendar.grip.onlyThisDay')}
 				description={long}
 				onClick={() => onChoose('day')}
@@ -1392,7 +1393,7 @@ export const PauseMenuContent = ({
 			/>
 			<ChatMenuDropdownItem
 				role="menuitem"
-				icon={<DeleteOutlineIcon fontSize="small" />}
+				icon={<DeleteIcon fontSize="small" />}
 				title={t('calendar.grip.pauseDelete')}
 				onClick={() => onChoose('delete')}
 				data-cy="calendar-pause-delete"
@@ -1400,7 +1401,7 @@ export const PauseMenuContent = ({
 			{movedTo && (
 				<ChatMenuDropdownItem
 					role="menuitem"
-					icon={<ScheduleOutlinedIcon fontSize="small" />}
+					icon={<TimeIcon fontSize="small" />}
 					title={t('calendar.grip.pauseMove', {
 						start: movedTo.start,
 						end: movedTo.end
@@ -1774,7 +1775,7 @@ export const PeopleMenuContent = ({
 			{onShowAll && ownCentre.length > 0 && (
 				<ChatMenuDropdownItem
 					role="menuitem"
-					icon={<GroupsOutlinedIcon />}
+					icon={<GroupsIcon />}
 					title={t('calendar.people.wholeAgency')}
 					description={ownCentre[0].agencyName}
 					onClick={() => onShowAll(ownCentre.map((c) => c.id))}

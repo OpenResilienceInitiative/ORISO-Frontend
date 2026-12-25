@@ -6,13 +6,12 @@
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 import BlockOutlinedIcon from '@mui/icons-material/BlockOutlined';
-import EventBusyOutlinedIcon from '@mui/icons-material/EventBusyOutlined';
-import ScheduleIcon from '@mui/icons-material/Schedule';
 import { ReactComponent as GroupsIcon } from '../../resources/img/icons/self-help-group.svg';
 import { ReactComponent as TeamChatIcon } from '../../resources/img/icons/team-chat-3p.svg';
 import { AppointmentKindGlyph } from '../sessionsList/timeline/AppointmentKindGlyph';
 import { MODALITY_BY_KIND, type CalendarEntry } from './calendarModel';
 import { countdownMinutes } from './calendarSoonAlarm';
+import { CalendarCancelIcon, TimeIcon } from './calendarIcons';
 
 /** What a filter chip or a glyph stands for. */
 export type CalendarEntryFacet =
@@ -101,7 +100,7 @@ export const CalendarEntryGlyph = ({
 		entry.type === 'absence' ||
 		(colleague && !entry.kind && entry.type !== 'group')
 	)
-		return <EventBusyOutlinedIcon aria-hidden="true" focusable="false" />;
+		return <CalendarCancelIcon aria-hidden="true" focusable="false" />;
 	if (entry.meeting && entry.kind === 'chat')
 		return (
 			<TeamChatIcon
@@ -152,7 +151,7 @@ export const SoonBadge = ({
 	const text = useSoonText(start, now);
 	return (
 		<span className="calendarSoon" data-cy="calendar-soon">
-			<ScheduleIcon className="calendarSoon__icon" aria-hidden />
+			<TimeIcon className="calendarSoon__icon" aria-hidden />
 			<span className="calendarSoon__text">{text}</span>
 		</span>
 	);

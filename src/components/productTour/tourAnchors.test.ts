@@ -260,11 +260,12 @@ const anchorContract: Array<{
 		sourceFile: 'calendar/CalendarPage.tsx'
 	},
 	{
-		// Digits and the pill menu never render together; both carry it.
+		// Digits and the view SplitButton never render together; both carry
+		// it (the SplitButton on its root, FE#2926).
 		anchor: 'calendar-view-switch',
 		sourceFile: 'calendar/CalendarPage.tsx',
 		expected:
-			/data-tour-target="calendar-view-switch"[\s\S]*data-tour-target="calendar-view-switch"/
+			/data-tour-target="calendar-view-switch"[\s\S]*tourTarget="calendar-view-switch"/
 	},
 	{
 		// Only while the quick panel is not hidden.
