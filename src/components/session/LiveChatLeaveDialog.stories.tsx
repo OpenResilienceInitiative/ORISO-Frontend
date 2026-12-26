@@ -12,9 +12,10 @@ import {
 import { phone375Globals } from '../message/messageStoryShell';
 
 /**
- * One live chat per counsellor (product owner, 3 Dec 2026, after the Staging
- * demo). A counsellor who walks away from a running live chat — to another
- * conversation, the calendar, anywhere — is asked what should happen to it:
+ * A counsellor who leaves the conversations with a running live chat, for the
+ * calendar or the profile, is asked what should happen to it. Switching to
+ * another conversation asks nothing: several live chats may run at once
+ * (#3039, `RunningLiveChatsBar`).
  *
  * - **Chat beenden und nächste Person annehmen**: ends it and opens the live
  *   chat queue.
