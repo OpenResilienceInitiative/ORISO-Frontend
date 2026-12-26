@@ -710,6 +710,13 @@ $cal-off-hatch: repeating-linear-gradient(
 	gap: 1px;
 	min-width: 0;
 	padding: 2px 5px;
+	// #2926: an entry fades in when the range's data arrives. No rise in the
+	// grid: the box's place is its time. A dragged copy follows the pointer.
+	@include soft-fade-in(0);
+
+	.fc-event-mirror & {
+		animation: none;
+	}
 }
 
 // FE#2325: a 32 px avatar leads a time-grid box high enough for it; the
@@ -3824,6 +3831,8 @@ $cal-new-pill-hover: color-mix(
 		var(--m3-surface-container-lowest, #ffffff) 72%,
 		transparent
 	);
+	// #2926: the veil and spinner fade in; on load they leave at once.
+	@include soft-fade-in(0);
 }
 
 // Loading failed: the grid stays mounted under the notice, so the chosen
@@ -4993,6 +5002,8 @@ $cal-new-pill-hover: color-mix(
 // insert menu directly.
 .calEntry .calEntry__inner--listRow {
 	position: relative;
+	// #2926: a list row may rise a little as it fades in.
+	@include soft-fade-in;
 }
 
 .calEntry__insert {
@@ -5174,6 +5185,11 @@ $cal-new-pill-hover: color-mix(
 	color: var(--m3-on-surface-variant, #534341);
 	font-size: 14px;
 	line-height: 20px;
+}
+
+.calendarColumn__day {
+	// #2926: a colleague's days fade in once loaded, like the own column.
+	@include soft-fade-in;
 }
 
 .calendarColumn__dayHead {
