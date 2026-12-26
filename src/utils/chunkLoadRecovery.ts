@@ -5,10 +5,10 @@ import { metrics } from '@opentelemetry/api';
  * Keeps a deploy invisible to people who have the app open.
  *
  * Every lazily loaded part of the app (Login, AuthenticatedApp, Registration,
- * SessionView, …) is a webpack chunk named by content hash. After a release
+ * SessionView, …) is a chunk named by content hash. After a release
  * the server only has the new hashes, but a tab that was opened before still
  * runs the previous build and asks for the old ones. The proxy answers 404
- * (proxy/lib/staticServing.js), webpack throws `ChunkLoadError`, and without
+ * (proxy/lib/staticServing.js), the import fails, and without
  * this module the ErrorBoundary sent everyone to error.500.html — the
  * "500 after every release, log out and in again" report. Logging out only
  * helped because it is a full page load that fetches the new shell.
@@ -39,7 +39,9 @@ const CHUNK_ERROR_PATTERNS = [
 	// webpack JS and CSS chunks (mini-css-extract-plugin)
 	'loading chunk',
 	'loading css chunk',
-	// native dynamic import, in case a bundler change ever emits one
+	// Vite's own message for the stylesheet of a lazy chunk
+	'unable to preload css',
+	// native dynamic import, which the Vite build emits
 	'failed to fetch dynamically imported module',
 	'importing a module script failed',
 	'error loading dynamically imported module'
@@ -121,9 +123,69 @@ export const reportChunkLoadGaveUp = () => countOutcome('gave_up');
 const wait = (ms: number) =>
 	new Promise<void>((resolve) => window.setTimeout(resolve, ms));
 
+/** Failed stylesheet links, each with the request that replaces it, if any. */
+const failedStylesheets = new Map<HTMLLinkElement, Promise<void> | undefined>();
+let watchingStylesheets = false;
+
+/** Link errors do not bubble, hence the capture phase. */
+const watchStylesheets = () => {
+	if (watchingStylesheets) return;
+	watchingStylesheets = true;
+	document.addEventListener(
+		'error',
+		({ target }) => {
+			if (
+				target instanceof HTMLLinkElement &&
+				target.rel === 'stylesheet' &&
+				target.href.startsWith(`${window.location.origin}/`)
+			) {
+				failedStylesheets.set(target, undefined);
+			}
+		},
+		true
+	);
+};
+
+const requestStylesheetAgain = (failed: HTMLLinkElement) => {
+	const running = failedStylesheets.get(failed);
+	if (running) return running;
+	const link = document.createElement('link');
+	for (const { name, value } of failed.attributes)
+		link.setAttribute(name, value);
+	// Browsers hide the nonce from the attribute.
+	link.nonce = failed.nonce;
+	const request = new Promise<void>((resolve, reject) => {
+		link.addEventListener('load', () => {
+			failedStylesheets.delete(failed);
+			resolve();
+		});
+		link.addEventListener('error', () => {
+			failedStylesheets.delete(failed);
+			reject(new Error(`Unable to preload CSS for ${link.href}`));
+		});
+	});
+	failedStylesheets.set(failed, request);
+	// In the same place, so the order of the styles stays the same.
+	failed.replaceWith(link);
+	return request;
+};
+
+/**
+ * Vite asks for a stylesheet only once per page, even if that request failed.
+ * Repeating the import alone would succeed without the styles and leave the
+ * page unstyled, so the retry requests the failed stylesheets itself.
+ */
+const requestFailedStylesheetsAgain = () =>
+	Promise.all(
+		[...failedStylesheets].flatMap(([link, request]) =>
+			request || link.isConnected ? [requestStylesheetAgain(link)] : []
+		)
+	);
+
 export const loadChunk = async <TModule>(
 	factory: () => Promise<TModule>
 ): Promise<TModule> => {
+	watchStylesheets();
 	try {
 		return await factory();
 	} catch (firstError) {
@@ -132,6 +194,7 @@ export const loadChunk = async <TModule>(
 
 	await wait(CHUNK_RETRY_DELAY_MS);
 	try {
+		await requestFailedStylesheetsAgain();
 		const module = await factory();
 		countOutcome('retry');
 		return module;

@@ -2,7 +2,6 @@ import './configureMatrixLogging';
 import './polyfill';
 import * as React from 'react';
 import { createRoot } from 'react-dom/client';
-import './compound.css';
 import { App } from './components/app/app';
 import { Stage } from './components/stage/stage';
 import { config, routePathNames } from './resources/scripts/config';
@@ -72,8 +71,9 @@ installAddonShared();
 // React 19 uses createRoot API
 syncLocalTenantCookie();
 
-const container = document.getElementById('appRoot');
-if (container) {
+/** `initApp` calls this once the app-wide stylesheets have loaded. */
+export const renderApp = (container: HTMLElement | null) => {
+	if (!container) return;
 	const root = createRoot(container);
 	root.render(
 		<AppThemeProvider>
@@ -128,4 +128,4 @@ if (container) {
 			/>
 		</AppThemeProvider>
 	);
-}
+};

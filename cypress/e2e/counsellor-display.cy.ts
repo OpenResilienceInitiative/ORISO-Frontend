@@ -120,6 +120,13 @@ describe('Personal display in the counsellor profile', () => {
 				'150'
 			);
 
+			// Buttons fade to the new colours; measure the result, not the fade.
+			cy.get('.profile__cards').should(($cards) => {
+				const running = $cards[0]
+					.getAnimations({ subtree: true })
+					.filter(({ playState }) => playState === 'running');
+				expect(running, 'running transitions').to.have.length(0);
+			});
 			cy.get(card).then(($card) => {
 				const panel = $card[0];
 				const styles = panel.ownerDocument.defaultView;
