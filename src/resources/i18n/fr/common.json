@@ -9972,6 +9972,8 @@
 	},
 	"sessionDeletion": {
 		"window": {
+			"seconds_one": "dans {{count}} seconde",
+			"seconds_other": "dans {{count}} secondes",
 			"minutes_one": "dans {{count}} minute",
 			"minutes_other": "dans {{count}} minutes",
 			"hours_one": "après {{count}} heure",
@@ -10006,10 +10008,23 @@
 			"menu": "Supprimer le chat",
 			"title": "Supprimer ce chat ?",
 			"text": "Le chat sera définitivement supprimé {{window}} ; d'ici là, vous pouvez annuler.",
+			"textNow": "Le chat sera immédiatement et définitivement supprimé. Cette action est irréversible.",
 			"cancel": "Annuler",
 			"confirm": "Supprimer le chat",
 			"failedTitle": "Le chat n'a pas pu être supprimé.",
 			"failedText": "Veuillez réessayer."
+		},
+		"circle": {
+			"title": "Ce cercle de parole a été supprimé",
+			"readableUntil": "Tous les rendez-vous sont annulés. L'historique reste lisible jusqu'au {{dueAt}}, puis il sera définitivement supprimé."
+		},
+		"deleteCircle": {
+			"menu": "Supprimer le cercle de parole",
+			"title": "Supprimer ce cercle de parole ?",
+			"text": "Tous les rendez-vous à venir seront annulés immédiatement et tous les membres du cercle recevront un e-mail. Le chat reste lisible dans les archives et sera définitivement supprimé {{window}}. Cette action est irréversible.",
+			"textNow": "Tous les rendez-vous à venir seront annulés immédiatement et tous les membres du cercle recevront un e-mail. Le chat sera immédiatement et définitivement supprimé. Cette action est irréversible.",
+			"confirm": "Supprimer le cercle",
+			"failedTitle": "Le cercle de parole n'a pas pu être supprimé."
 		},
 		"deleteAccount": {
 			"title": "Supprimer le compte ?",
@@ -10026,7 +10041,7 @@
 			"toHome": "Vers la page d'accueil"
 		},
 		"liveChat": {
-			"window": "Votre conseiller ou conseillère peut encore lire le chat jusqu'au {{dueAt}} ; ensuite, il sera définitivement supprimé."
+			"window": "Votre conseiller ou conseillère peut encore lire le chat après que vous l'avez terminé ; il sera définitivement supprimé {{window}}."
 		},
 		"restoreRefused": {
 			"title": "Restauration impossible",

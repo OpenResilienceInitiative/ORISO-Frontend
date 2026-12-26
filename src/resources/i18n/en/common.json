@@ -9896,6 +9896,8 @@
 	},
 	"sessionDeletion": {
 		"window": {
+			"seconds_one": "in {{count}} second",
+			"seconds_other": "in {{count}} seconds",
 			"minutes_one": "in {{count}} minute",
 			"minutes_other": "in {{count}} minutes",
 			"hours_one": "after {{count}} hour",
@@ -9930,10 +9932,23 @@
 			"menu": "Delete chat",
 			"title": "Delete this chat?",
 			"text": "The chat will be deleted for good {{window}}; until then you can undo this.",
+			"textNow": "The chat will be deleted for good at once. This cannot be undone.",
 			"cancel": "Cancel",
 			"confirm": "Delete chat",
 			"failedTitle": "The chat could not be deleted.",
 			"failedText": "Please try again."
+		},
+		"circle": {
+			"title": "This conversation circle was deleted",
+			"readableUntil": "All dates are cancelled. The history can be read until {{dueAt}} and is then deleted for good."
+		},
+		"deleteCircle": {
+			"menu": "Delete conversation circle",
+			"title": "Delete this conversation circle?",
+			"text": "All upcoming dates will be cancelled at once, and everyone in the circle will get an email. The chat stays readable in the archive and will be deleted for good {{window}}. This cannot be undone.",
+			"textNow": "All upcoming dates will be cancelled at once, and everyone in the circle will get an email. The chat will be deleted for good at once. This cannot be undone.",
+			"confirm": "Delete conversation circle",
+			"failedTitle": "The conversation circle could not be deleted."
 		},
 		"deleteAccount": {
 			"title": "Delete account?",
@@ -9950,7 +9965,7 @@
 			"toHome": "Go to the home page"
 		},
 		"liveChat": {
-			"window": "Your counsellor can still read the chat until {{dueAt}}; after that it is deleted for good."
+			"window": "Your counsellor can still read the chat after you end it; it is deleted for good {{window}}."
 		},
 		"restoreRefused": {
 			"title": "Restore not possible",
