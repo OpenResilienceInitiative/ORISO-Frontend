@@ -688,6 +688,45 @@ describe('decideAutoOpen (review B2 D-3: Back after a deep link must not re-open
 	});
 });
 
+describe('the read-only ended supervisions (FE#2974)', () => {
+	const history = { kind: 'supervision-history' as const };
+	const entry = {
+		routeChannel: null,
+		alreadySettled: false,
+		loadedRootIds: null,
+		hasSupervisionSideRoom: false
+	};
+
+	it('is its own channel, never the supervision room', () => {
+		expect(parseChannel('?channel=supervision-history')).toEqual({
+			channel: history,
+			at: null
+		});
+		expect(serializeChannel(history)).toBe('supervision-history');
+		expect(channelFromId(channelId(history))).toEqual(history);
+		expect(channelsEqual(history, { kind: 'supervision' })).toBe(false);
+	});
+
+	it('never opens by itself on a first visit', () => {
+		expect(
+			decideAutoOpen({
+				...entry,
+				remembered: undefined
+			}).open
+		).toBeNull();
+	});
+
+	it('does not reopen on a later visit, even when it was open last', () => {
+		expect(
+			decideAutoOpen({
+				...entry,
+				remembered: history,
+				hasSupervisionSideRoom: true
+			})
+		).toEqual({ settle: true, open: null });
+	});
+});
+
 describe('stripAtParam (review B2 D-6: at= is consumed after the jump)', () => {
 	it('drops at and keeps the channel and foreign params', () => {
 		expect(stripAtParam('?channel=supervision&at=%24evt&keep=1')).toBe(

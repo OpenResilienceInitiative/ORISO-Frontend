@@ -126,6 +126,9 @@ vi.mock('../../api/apiGetSessionSupervisors', () => ({
 	apiGetSessionSupervisors: (...args: any[]) =>
 		boundary.getSupervisors(...args)
 }));
+vi.mock('../../api/apiGetSupervisionHistory', () => ({
+	apiGetSupervisionHistory: vi.fn(async () => [])
+}));
 vi.mock('../../api/apiGetSessionRooms', () => ({
 	apiGetSessionRoomBySessionId: (...args: any[]) =>
 		boundary.sessionRoom(...args),

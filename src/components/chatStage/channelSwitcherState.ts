@@ -12,7 +12,11 @@
  */
 import { buildChannelMenu } from './channelMenuModel';
 
-export type SecondaryChannelKind = 'supervision' | 'team' | 'thread';
+export type SecondaryChannelKind =
+	| 'supervision'
+	| 'supervision-history'
+	| 'team'
+	| 'thread';
 
 /** T20: the newest message of a channel — orders the threads, feeds the preview. */
 export interface SecondaryChannelLastMessage {

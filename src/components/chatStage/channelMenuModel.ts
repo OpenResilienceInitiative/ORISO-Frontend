@@ -23,7 +23,11 @@ import type {
  * The side rooms in their fixed card order. A thread is not one of these:
  * it lives in the main room and is numbered, not named.
  */
-export const SIDE_ROOM_KINDS = ['supervision', 'team'] as const;
+export const SIDE_ROOM_KINDS = [
+	'supervision',
+	'team',
+	'supervision-history'
+] as const;
 export type SideRoomKind = (typeof SIDE_ROOM_KINDS)[number];
 
 export const isSideRoomKind = (
@@ -91,13 +95,16 @@ export const threadShortcut = (threadNumber: number): string =>
 export const SUPERVISION_SHORTCUT = '⇧S';
 export const TEAM_SHORTCUT = '⇧T';
 
-/** One shortcut per side room; the letter is also the key `resolveMenuShortcut` reads. */
-export const SIDE_ROOM_SHORTCUT: Record<SideRoomKind, string> = {
+/**
+ * One shortcut per side room; the letter is also the key `resolveMenuShortcut`
+ * reads. The read-only ended supervisions have none.
+ */
+export const SIDE_ROOM_SHORTCUT: Partial<Record<SideRoomKind, string>> = {
 	supervision: SUPERVISION_SHORTCUT,
 	team: TEAM_SHORTCUT
 };
 
-const SIDE_ROOM_SHORTCUT_KEY: Record<SideRoomKind, string> = {
+const SIDE_ROOM_SHORTCUT_KEY: Partial<Record<SideRoomKind, string>> = {
 	supervision: 's',
 	team: 't'
 };
@@ -163,7 +170,7 @@ export const buildChannelMenu = (
 		label: channel.label,
 		threadNumber,
 		shortcut: isSideRoomKind(channel.kind)
-			? SIDE_ROOM_SHORTCUT[channel.kind]
+			? (SIDE_ROOM_SHORTCUT[channel.kind] ?? '')
 			: threadNumber === null
 				? ''
 				: threadShortcut(threadNumber),
@@ -201,11 +208,14 @@ export const resolveMenuShortcut = (
 	}
 	const code = event.code ?? '';
 	const typed = event.key.toLowerCase();
-	const sideRoom = SIDE_ROOM_KINDS.find(
-		(kind) =>
-			code === `Key${SIDE_ROOM_SHORTCUT_KEY[kind].toUpperCase()}` ||
-			(!code.startsWith('Key') && typed === SIDE_ROOM_SHORTCUT_KEY[kind])
-	);
+	const sideRoom = SIDE_ROOM_KINDS.find((kind) => {
+		const key = SIDE_ROOM_SHORTCUT_KEY[kind];
+		return (
+			key !== undefined &&
+			(code === `Key${key.toUpperCase()}` ||
+				(!code.startsWith('Key') && typed === key))
+		);
+	});
 	if (sideRoom) {
 		return rows.find((row) => row.kind === sideRoom) ?? null;
 	}

@@ -326,6 +326,21 @@ describe('the team channel in the card (Frank, 09.09.)', () => {
 	});
 });
 
+it('lists the ended supervisions after the live side rooms, without a shortcut (FE#2974)', () => {
+	const history: SecondaryChannel = {
+		id: 'supervision-history',
+		kind: 'supervision-history',
+		label: 'Beendete Supervision'
+	};
+	const rows = buildChannelMenu([history, team, supervision], null);
+	expect(rows.map((row) => row.id)).toEqual([
+		'supervision',
+		'team',
+		'supervision-history'
+	]);
+	expect(rows[2].shortcut).toBe('');
+});
+
 describe('resolveMenuShortcut with two side rooms', () => {
 	const rows = buildChannelMenu([olderThread, team, supervision]);
 

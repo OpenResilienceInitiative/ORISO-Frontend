@@ -6698,6 +6698,14 @@
 		}
 	},
 	"supervision": {
+		"history": {
+			"loadFailed": "Die beendete Supervision konnte nicht geladen werden.",
+			"title": "Beendete Supervision",
+			"notice": {
+				"title": "Nur zum Lesen",
+				"text": "Ratsuchende sehen diesen Chat nicht. Er wird zusammen mit dem Fall gelöscht."
+			}
+		},
 		"panel": {
 			"title": "Supervision",
 			"systemNotice": "Supervision durch {{name}} ist aktiv. Eine andere Supervisorin oder einen anderen Supervisor können Sie über das Plus neben dem Mail-Symbol anfragen.",

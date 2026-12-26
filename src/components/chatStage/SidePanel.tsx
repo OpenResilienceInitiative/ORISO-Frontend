@@ -40,6 +40,11 @@ export interface SidePanelProps {
 	 * value starts at the newest message again.
 	 */
 	'timelineKey'?: string;
+	/**
+	 * Nothing in the messages takes focus (read-only history): the timeline
+	 * takes it itself, so it can be scrolled with the keyboard.
+	 */
+	'timelineFocusable'?: boolean;
 	/** Accessible name of the region, e.g. "Nebenraum: Supervision". */
 	'label': string;
 	'className'?: string;
@@ -58,6 +63,7 @@ export const SidePanel = ({
 	switcher,
 	variant = 'inside',
 	timelineKey,
+	timelineFocusable,
 	label,
 	className,
 	'data-cy': dataCy = 'side-panel',
@@ -129,6 +135,10 @@ export const SidePanel = ({
 					role="log"
 					aria-live="polite"
 					data-cy="side-panel-timeline"
+					{...(timelineFocusable && {
+						'tabIndex': 0,
+						'aria-label': label
+					})}
 				>
 					{hasTimeline ? timeline : emptyState}
 				</div>

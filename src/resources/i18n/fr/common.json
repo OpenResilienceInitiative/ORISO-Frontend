@@ -6665,6 +6665,14 @@
 		}
 	},
 	"supervision": {
+		"history": {
+			"loadFailed": "La supervision terminée n’a pas pu être chargée.",
+			"title": "Supervision terminée",
+			"notice": {
+				"title": "Lecture seule",
+				"text": "La personne conseillée ne voit pas ce chat. Il sera supprimé en même temps que le dossier."
+			}
+		},
 		"panel": {
 			"title": "Supervision",
 			"systemNotice": "La supervision par {{name}} est active. Vous pouvez demander une autre superviseuse ou un autre superviseur via le plus à côté du symbole de courrier.",

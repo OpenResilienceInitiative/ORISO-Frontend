@@ -10,6 +10,7 @@
  * the backend/login fallback (`supervisionPeople.ts`).
  */
 import { useEffect, useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
 	apiGetAgencyConsultantList,
 	type Consultant
@@ -38,6 +39,12 @@ export interface UseSupervisionPeopleInput {
 		supervisorDisplayNames?: readonly string[] | null;
 	} | null;
 	self?: { userId?: string | null; identity?: AvatarIdentity | null };
+	/**
+	 * Matrix ids of everyone who wrote or called in the ended supervisions
+	 * (FE#2974). Whoever is not on the case any more shows by the roster's
+	 * name; without one, e.g. a deleted colleague, by role: never by login.
+	 */
+	formerAuthors?: readonly string[];
 }
 
 type RosterSnapshot = { key: string; roster: Consultant[] };
@@ -48,8 +55,13 @@ export const useSupervisionPeople = ({
 	consultant,
 	supervisors,
 	marker,
-	self
+	self,
+	formerAuthors
 }: UseSupervisionPeopleInput): SupervisionPeople => {
+	const { t: translate } = useTranslation();
+	const formerSupervisor = translate(
+		'groupChat.info.subscribers.role.supervisor'
+	);
 	const rosterKey = enabled && agencyId ? String(agencyId) : '';
 	const [snapshot, setSnapshot] = useState<RosterSnapshot | null>(null);
 
@@ -106,6 +118,29 @@ export const useSupervisionPeople = ({
 				identity: identityOf(supervisor.supervisorConsultantId)
 			});
 		});
+		const onTheCase = new Set(sources.map((source) => source.matrixUserId));
+		formerAuthors?.forEach((matrixUserId) => {
+			if (onTheCase.has(matrixUserId)) return;
+			const entry = roster?.find(
+				(colleague) => colleague.matrixUserId === matrixUserId
+			);
+			sources.push({
+				matrixUserId,
+				role: 'supervisor',
+				consultantId: entry?.consultantId,
+				fallbackName: formerSupervisor,
+				identity: identityOf(entry?.consultantId)
+			});
+		});
 		return resolveSupervisionPeople({ sources, roster: roster ?? [] });
-	}, [enabled, consultant, supervisors, marker, self, roster]);
+	}, [
+		enabled,
+		consultant,
+		supervisors,
+		marker,
+		self,
+		roster,
+		formerAuthors,
+		formerSupervisor
+	]);
 };
