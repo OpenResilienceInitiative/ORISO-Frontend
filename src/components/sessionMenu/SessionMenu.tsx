@@ -84,6 +84,7 @@ import {
 import { logout } from '../logout/logout';
 import { mobileListView } from '../app/navigationHandler';
 import {
+	canDeleteCircle,
 	canEditGroupChatSettings,
 	canModerateGroupChat
 } from '../groupChat/groupChatHelpers';
@@ -164,8 +165,10 @@ import {
 import { RestoreRefusedDialog } from '../sessionDeletion/RestoreRefusedDialog';
 import { DeleteChatDialog } from '../sessionDeletion/DeleteChatDialog';
 import {
+	chatKey,
 	runningChatDeletion,
-	startChatDeletion
+	startChatDeletion,
+	startCircleDeletion
 } from '../sessionDeletion/runningChatDeletions';
 import { useSeekerDeletionWindows } from '../sessionDeletion/useDeletionWindows';
 import { ReactComponent as DeleteChatIcon } from '../../resources/img/icons/trash.svg';
@@ -812,39 +815,48 @@ export const SessionMenu = (props: SessionMenuProps) => {
 		);
 
 	// FE#2974: before the early return, so the hook order never changes.
-	const deletionWindows = useSeekerDeletionWindows(
-		!!hasUserAuthority(AUTHORITIES.ASKER_DEFAULT, userData) &&
-			!hasUserAuthority(AUTHORITIES.CONSULTANT_DEFAULT, userData)
-	);
+	// FE#2730: the owner of a Gesprächskreis deletes it, whether it runs or not.
+	const showDeleteCircleRow =
+		!isPracticing && canDeleteCircle(activeSession, userData);
 	// The chat the delete dialog was opened for. The menu stays mounted when the
 	// open chat changes; the question then goes, so it never hits another chat.
-	const [deleteChatId, setDeleteChatId] = useState<number | null>(null);
+	const [deleteChatKey, setDeleteChatKey] = useState<string | null>(null);
 	// The open chat's running deletion, also one started before leaving the chat.
-	const [chatDeletion, setChatDeletion] = useState<Promise<void> | null>(
-		null
-	);
+	const [chatDeletion, setChatDeletion] = useState<{
+		key: string;
+		request: Promise<void>;
+	} | null>(null);
 	const activeSessionId = activeSession.item?.id;
+	const openIsGroup = Boolean(activeSession.isGroup);
+	const openChatKey = chatKey(openIsGroup, activeSessionId);
+	// FE#2974: asked when a delete dialog opens, so it names today's window.
+	const deletionWindows = useSeekerDeletionWindows(
+		deleteChatKey === openChatKey
+	);
 	useEffect(() => {
-		setDeleteChatId((current) =>
-			current === activeSessionId ? current : null
+		setDeleteChatKey((current) =>
+			current === openChatKey ? current : null
 		);
-		setChatDeletion(runningChatDeletion(activeSessionId) ?? null);
-	}, [activeSessionId]);
+		const request = runningChatDeletion(openChatKey);
+		setChatDeletion(request ? { key: openChatKey, request } : null);
+	}, [openChatKey]);
 	useEffect(() => {
-		if (!chatDeletion) return;
+		if (!chatDeletion || chatDeletion.key !== openChatKey) return;
 		// `reloadActiveSession` loads the chat it was made for, so it must not
 		// run any more once another chat is open.
 		let chatIsOpen = true;
 		const finish = () => {
-			setDeleteChatId(null);
+			setDeleteChatKey(null);
 			setChatDeletion(null);
 		};
-		chatDeletion.then(
+		chatDeletion.request.then(
 			() => {
 				if (!chatIsOpen) return;
 				finish();
-				// The chat comes back read-only, with its deletion date and the undo.
-				reloadActiveSession?.();
+				// A circle moved to the archive; a chat comes back read-only,
+				// with its deletion date and the undo.
+				if (openIsGroup) setRedirectToSessionsList(true);
+				else reloadActiveSession?.();
 			},
 			() => {
 				if (chatIsOpen) finish();
@@ -853,7 +865,7 @@ export const SessionMenu = (props: SessionMenuProps) => {
 		return () => {
 			chatIsOpen = false;
 		};
-	}, [chatDeletion, reloadActiveSession]);
+	}, [chatDeletion, openChatKey, openIsGroup, reloadActiveSession]);
 
 	if (redirectToSessionsList) {
 		mobileListView();
@@ -951,9 +963,9 @@ export const SessionMenu = (props: SessionMenuProps) => {
 		!ownTemporaryAccount && !isLiveChatGuest(userData);
 	// FE#2974, ADR-049 D1/D3: a registered advice seeker deletes one chat.
 	// No password: it waits in the archive and can be undone until then.
-	// Live-chat guests keep "Konto löschen" (ADR-044); group chats are
-	// stopped, not deleted. Until the lookup answers, nobody knows whether
-	// this is a temporary account, so the row waits for it.
+	// Live-chat guests keep "Konto löschen" (ADR-044); a group chat is
+	// deleted by its owner only (FE#2730). Until the lookup answers, nobody
+	// knows whether this is a temporary account, so the row waits for it.
 	const showDeleteChatRow =
 		temporaryAccountStatus === 'ready' &&
 		askerCanWriteLater &&
@@ -967,11 +979,12 @@ export const SessionMenu = (props: SessionMenuProps) => {
 		!pendingDeletion &&
 		activeSession.item?.id !== undefined;
 	const handleDeleteChat = () => {
-		if (deleteChatId === null || deleteChatId !== activeSessionId) return;
-		if (chatDeletion || runningChatDeletion(deleteChatId)) return;
+		if (deleteChatKey !== openChatKey || activeSessionId === undefined)
+			return;
+		if (runningChatDeletion(openChatKey)) return;
 		appSnackbarStack.dismiss(DELETE_CHAT_FAILED_ID);
-		const request = startChatDeletion(deleteChatId);
-		setChatDeletion(request);
+		const request = startChatDeletion(activeSessionId);
+		setChatDeletion({ key: openChatKey, request });
 		request.catch(() => {
 			// #2322: the app's error pop-up, not a line in the dialog.
 			appSnackbarStack.enqueue(
@@ -983,6 +996,39 @@ export const SessionMenu = (props: SessionMenuProps) => {
 				})
 			);
 		});
+	};
+	const handleDeleteCircle = () => {
+		if (deleteChatKey !== openChatKey || activeSessionId === undefined)
+			return;
+		if (runningChatDeletion(openChatKey)) return;
+		const chatId = activeSessionId;
+		const roomId = activeSession.item.matrixRoomId;
+		appSnackbarStack.dismiss(DELETE_CHAT_FAILED_ID);
+		const request = startCircleDeletion(chatId);
+		setChatDeletion({ key: openChatKey, request });
+		request.then(
+			() =>
+				// It moved to the archive: out of this list, whatever is open now.
+				sessionsDispatch({
+					type: REMOVE_SESSIONS,
+					ids: roomId ? [roomId] : [chatId],
+					// Without it a number means a session, not a group.
+					isGroup: true
+				}),
+			() =>
+				appSnackbarStack.enqueue(
+					errorSnackbarEntry({
+						id: DELETE_CHAT_FAILED_ID,
+						title: translate(
+							'sessionDeletion.deleteCircle.failedTitle'
+						),
+						text: translate(
+							'sessionDeletion.deleteChat.failedText'
+						),
+						t: translate
+					})
+				)
+		);
 	};
 	const callButtonsShown = callControlsShown || askerCallInfoShown;
 	const videoButtonShown = callButtonsShown && isVideoCallsEnabled;
@@ -1686,9 +1732,7 @@ export const SessionMenu = (props: SessionMenuProps) => {
 										className="sessionMenu__item chatMenuDropdown__item"
 										onClick={() => {
 											closeMenu();
-											setDeleteChatId(
-												activeSessionId ?? null
-											);
+											setDeleteChatKey(openChatKey);
 										}}
 										data-cy="session-menu-delete-chat"
 									>
@@ -1719,6 +1763,25 @@ export const SessionMenu = (props: SessionMenuProps) => {
 											props.isJoinGroupChatView
 										}
 									/>
+								)}
+
+								{showDeleteCircleRow && (
+									<button
+										type="button"
+										className="sessionMenu__item chatMenuDropdown__item"
+										onClick={() => {
+											closeMenu();
+											setDeleteChatKey(openChatKey);
+										}}
+										data-cy="session-menu-delete-circle"
+									>
+										<SessionMenuItemContent
+											icon={<DeleteChatIcon />}
+											title={translate(
+												'sessionDeletion.deleteCircle.menu'
+											)}
+										/>
+									</button>
 								)}
 							</ChatMenuDropdownLabelledSection>
 
@@ -2049,15 +2112,23 @@ export const SessionMenu = (props: SessionMenuProps) => {
 				onClose={() => setRestoreRefusal(null)}
 			/>
 			<DeleteChatDialog
-				open={deleteChatId !== null && deleteChatId === activeSessionId}
+				open={!openIsGroup && deleteChatKey === openChatKey}
 				windowMs={
 					activeSession.item?.conversationType === 'SELF_HELP'
 						? deletionWindows.groupChat
 						: deletionWindows.session
 				}
-				busy={chatDeletion !== null}
+				busy={chatDeletion?.key === openChatKey}
 				onConfirm={handleDeleteChat}
-				onCancel={() => setDeleteChatId(null)}
+				onCancel={() => setDeleteChatKey(null)}
+			/>
+			<DeleteChatDialog
+				kind="circle"
+				open={openIsGroup && deleteChatKey === openChatKey}
+				windowMs={deletionWindows.groupChat}
+				busy={chatDeletion?.key === openChatKey}
+				onConfirm={handleDeleteCircle}
+				onCancel={() => setDeleteChatKey(null)}
 			/>
 			<NotificationConfigDialog
 				open={notifConfigOpen}

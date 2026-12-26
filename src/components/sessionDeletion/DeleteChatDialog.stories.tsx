@@ -40,9 +40,24 @@ export const Cancel: Story = {
 	}
 };
 
-/** The platform does not publish its window yet. */
+/** The window could not be read: neither a time nor an undo is promised. */
 export const UnknownWindow: Story = {
-	args: { windowMs: null }
+	args: { windowMs: null },
+	play: async () => {
+		await expect(
+			await screen.findByTestId('delete-chat-confirm')
+		).toBeEnabled();
+	}
+};
+
+/** The window is still on its way: nothing can be confirmed yet. */
+export const LoadingWindow: Story = {
+	args: { windowMs: undefined },
+	play: async () => {
+		await expect(
+			await screen.findByTestId('delete-chat-confirm')
+		).toBeDisabled();
+	}
 };
 
 export const Busy: Story = {
@@ -50,5 +65,21 @@ export const Busy: Story = {
 };
 
 export const PhoneDark: Story = {
+	globals: { viewport: { value: 'phone390' }, scheme: 'dark' }
+};
+
+/** #2730: the owner deletes a Gesprächskreis; its dates are cancelled. */
+export const Circle: Story = {
+	args: { kind: 'circle' },
+	play: async ({ userEvent, args }) => {
+		const dialog = await screen.findByRole('dialog');
+		await expect(dialog).toHaveTextContent(/14/);
+		await userEvent.click(screen.getByTestId('delete-chat-confirm'));
+		await expect(args.onConfirm).toHaveBeenCalledOnce();
+	}
+};
+
+export const CirclePhoneDark: Story = {
+	args: { kind: 'circle' },
 	globals: { viewport: { value: 'phone390' }, scheme: 'dark' }
 };

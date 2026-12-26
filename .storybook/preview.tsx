@@ -569,7 +569,8 @@ const storybookApiResponse = (url: URL, method: string): Response | null => {
 	) {
 		return storybookJsonResponse({
 			sessionReadWindow: 'P14D',
-			groupChatReadWindow: 'P14D'
+			groupChatReadWindow: 'P14D',
+			accountReadWindow: 'PT48H'
 		});
 	}
 

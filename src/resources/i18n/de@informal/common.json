@@ -3992,12 +3992,15 @@
 		},
 		"deleteAccount": {
 			"text": "Dein Konto und deine Chats werden {{window}} endgültig gelöscht; bis dahin kann deine Beratung die Chats noch lesen, aber nicht mehr antworten.",
+			"textNow": "Dein Konto und deine Chats werden sofort endgültig gelöscht; deine Beratung kann die Chats dann nicht mehr lesen. Das lässt sich nicht rückgängig machen.",
+			"textUnknown": "Dein Konto und deine Chats werden endgültig gelöscht. Das lässt sich nicht rückgängig machen.",
 			"failedText": "Bitte versuche es erneut.",
 			"doneText": "Dein Konto ist spätestens am {{date}} vollständig gelöscht.",
-			"doneTextUnknownWindow": "Dein Konto wird nach Ablauf der Löschfrist vollständig gelöscht."
+			"doneTextUnknownWindow": "Dein Konto wird vollständig gelöscht.",
+			"doneTextNow": "Dein Konto wird jetzt vollständig gelöscht."
 		},
 		"liveChat": {
-			"window": "Deine Beratung kann den Chat noch bis {{dueAt}} lesen, danach wird er endgültig gelöscht."
+			"window": "Deine Beratung kann den Chat nach dem Beenden noch lesen; er wird {{window}} endgültig gelöscht."
 		}
 	}
 }

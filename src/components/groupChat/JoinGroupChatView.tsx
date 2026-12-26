@@ -158,6 +158,8 @@ export const JoinGroupChatView = ({
 	});
 	const joinBlockedByBan =
 		removedByServer || callerBan === 'BANNED' || callerBan === 'PENDING';
+	// FE#2730: nobody enters or starts a deleted circle, by hand or by itself.
+	const isDeleted = Boolean(activeSession.item.deletionDueAt);
 	const sessionListTab = useSearchParam<SESSION_LIST_TAB>('sessionListTab');
 	const getSessionListTab = () =>
 		`${sessionListTab ? `?sessionListTab=${sessionListTab}` : ''}`;
@@ -341,7 +343,7 @@ export const JoinGroupChatView = ({
 	   keeps the screen covered until it has settled and the session has been
 	   reloaded; `false` says the person stays (ORISO-Frontend#1737). */
 	const handleButtonClick = (): Promise<unknown> | false => {
-		if (joinBlockedByBan) return false;
+		if (joinBlockedByBan || isDeleted) return false;
 		if (bannedUsers.includes(userData.userName)) {
 			setOverlayItem(bannedUserOverlay);
 			setOverlayActive(true);
@@ -468,9 +470,11 @@ export const JoinGroupChatView = ({
 			waitingForAdmission &&
 			waitingForStart === null &&
 			!joinBlockedByBan &&
+			!isDeleted &&
 			!noAccess,
 		attempt: admissionAttempt,
 		onAdmitted: () => {
+			if (isDeleted) return;
 			markCallAutoJoin(activeSession.item.id);
 			void handleButtonClick();
 		},
@@ -498,7 +502,8 @@ export const JoinGroupChatView = ({
 		waitingForStart !== null &&
 		waitingForStart === activeSession.item.id &&
 		Boolean(activeSession.item.active) &&
-		!joinBlockedByBan;
+		!joinBlockedByBan &&
+		!isDeleted;
 	useEffect(() => {
 		if (!enterNow) return;
 		let cancelled = false;
@@ -515,7 +520,7 @@ export const JoinGroupChatView = ({
 		};
 	}, [enterNow, callGroup]);
 	const handleRoomJoin = (): Promise<unknown> | false => {
-		if (noAccess) return false;
+		if (noAccess || isDeleted) return false;
 		if (!callGroup) return handleButtonClick();
 		if (joinBlockedByBan) return false;
 		/* The consent click is the gesture: camera and microphone are asked
@@ -652,14 +657,17 @@ export const JoinGroupChatView = ({
 					joinBlocked={
 						joinBlockedByBan ||
 						noAccess ||
+						isDeleted ||
 						bannedUsers.includes(userData.userName)
 					}
 					joinNotice={
 						callerBan === 'BANNED'
 							? translate('groupChat.removed.overlay.headline')
-							: joinRefusal
-								? translate(JOIN_REFUSAL_TEXT[joinRefusal])
-								: undefined
+							: item.deletionDueAt
+								? translate('sessionDeletion.circle.title')
+								: joinRefusal
+									? translate(JOIN_REFUSAL_TEXT[joinRefusal])
+									: undefined
 					}
 					onJoin={handleRoomJoin}
 					joinBusy={isRequestInProgress}

@@ -4389,14 +4389,16 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 							<EncryptionBanner />
 						</div>
 					)}
-					{pendingDeletion && isConsultantUser && (
-						<PendingDeletionNotice
-							pending={pendingDeletion}
-							name={resolveAssignedAskerDisplayName(
-								activeSession.user
-							)}
-						/>
-					)}
+					{pendingDeletion &&
+						(isConsultantUser ||
+							pendingDeletion.kind === 'circle') && (
+							<PendingDeletionNotice
+								pending={pendingDeletion}
+								name={resolveAssignedAskerDisplayName(
+									activeSession.user
+								)}
+							/>
+						)}
 					{!blocksConversation && (untilXS || enlargedText) && (
 						<KeyBackupRecoveryNoticeSlot />
 					)}
@@ -4892,7 +4894,9 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 						pending={pendingDeletion}
 						viewer={isConsultantUser ? 'counsellor' : 'seeker'}
 						sessionId={activeSession.item?.id}
-						onUndone={() => reloadActiveSession?.()}
+						onUndone={async () => {
+							await reloadActiveSession?.();
+						}}
 					/>
 				)}
 				{isCoAccessViewer && !pendingDeletion && (

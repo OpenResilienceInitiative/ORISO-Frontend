@@ -30,11 +30,14 @@ const isDeletedAskerSession = (
  * The calling counsellor's placeholders from the last 30 days: the active ones,
  * or with `archived` the ones in their archive. Best-effort: the conversation
  * list must keep working when this call fails, so every failure reads as "no
- * placeholders".
+ * placeholders", unless the caller sets `throwOnError` to tell the two apart.
  */
 export const apiGetDeletedAskerSessions = async (
 	signal?: AbortSignal,
-	{ archived = false }: { archived?: boolean } = {}
+	{
+		archived = false,
+		throwOnError = false
+	}: { archived?: boolean; throwOnError?: boolean } = {}
 ): Promise<DeletedAskerSession[]> => {
 	let response: unknown;
 	try {
@@ -46,7 +49,10 @@ export const apiGetDeletedAskerSessions = async (
 			responseHandling: [FETCH_ERRORS.EMPTY, FETCH_ERRORS.CATCH_ALL],
 			...(signal ? { signal } : {})
 		});
-	} catch {
+	} catch (error) {
+		const isEmpty =
+			error instanceof Error && error.message === FETCH_ERRORS.EMPTY;
+		if (throwOnError && !isEmpty) throw error;
 		return [];
 	}
 	return Array.isArray(response)

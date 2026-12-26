@@ -3,13 +3,15 @@
  * after the advice seeker deleted it (`SessionDTO.deletionDueAt`) or deleted
  * their whole account (`SessionUserDTO.isDeleted`). During that window the
  * counsellor keeps reading it, nobody writes, and only the advice seeker can
- * undo a chat deletion.
+ * undo a chat deletion. A deleted Gesprächskreis (ORISO-Frontend#2730) waits
+ * the same way (`UserChatDTO.deletionDueAt`); nobody can undo that, because its
+ * dates are cancelled.
  *
  * An expired direct-link guest also arrives as deleted
  * (`TemporaryAccountDTO.deleted`), but only the guest's account is gone: the
  * chat stays with the counsellor (ADR-029 §5), so nothing is pending there.
  */
-export type PendingDeletionKind = 'chat' | 'account';
+export type PendingDeletionKind = 'chat' | 'account' | 'circle';
 
 export interface PendingDeletion {
 	kind: PendingDeletionKind;
@@ -30,12 +32,13 @@ interface SessionLike {
 	} | null;
 }
 
-/** The pending deletion of a 1:1 chat, or null when nothing is pending. */
+/** The pending deletion of a chat or circle, or null when nothing is pending. */
 export const pendingDeletionOf = (
 	session: SessionLike | null | undefined
 ): PendingDeletion | null => {
-	if (!session || session.isGroup) return null;
+	if (!session) return null;
 	const dueAt = session.item?.deletionDueAt || null;
+	if (session.isGroup) return dueAt ? { kind: 'circle', dueAt } : null;
 	const isExpiredGuest = session.user?.temporaryAccount?.deleted === true;
 	if (session.user?.deleted === true && !isExpiredGuest) {
 		// The account deletion takes all chats after its own window, whatever
