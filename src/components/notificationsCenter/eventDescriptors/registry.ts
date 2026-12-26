@@ -655,6 +655,14 @@ const seeds: EventDescriptor[] = [
 		i18nKey: 'groupChatCancelled',
 		resolveActionTarget: groupChatConversationTarget
 	}),
+	// #2974: the former lead's account was deleted and this person leads now.
+	descriptor('group_chat.taken_over', {
+		family: 'appointments',
+		category: 'system',
+		icon: 'appointment',
+		i18nKey: 'groupChatTakenOver',
+		resolveActionTarget: groupChatConversationTarget
+	}),
 
 	// ----- Platform operations (#876) -----
 	// A planned maintenance notice to counselling-centre admins. System family:

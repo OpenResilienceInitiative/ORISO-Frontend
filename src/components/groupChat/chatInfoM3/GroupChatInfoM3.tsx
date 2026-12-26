@@ -63,6 +63,7 @@ export type GroupChatInfoSettingKey =
 	| 'repetition'
 	| 'agency'
 	| 'hint'
+	| 'lead'
 	| 'creator'
 	| 'createDate';
 
@@ -146,6 +147,7 @@ const SETTING_ICONS: Record<GroupChatInfoSettingKey, React.ElementType> = {
 	repetition: RepeatRoundedIcon,
 	agency: ApartmentOutlinedIcon,
 	hint: ChatBubbleOutlineRoundedIcon,
+	lead: PersonOutlineRoundedIcon,
 	creator: PersonOutlineRoundedIcon,
 	createDate: HistoryRoundedIcon
 };

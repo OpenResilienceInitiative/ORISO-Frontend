@@ -1147,6 +1147,7 @@
 				"agencyLine": "Service de consultation : {{name}}",
 				"createDate": "Date de création",
 				"creator": "Créateur",
+				"lead": "Responsable",
 				"duration": "Durée",
 				"edit": "Modifier",
 				"headline": "Paramètres de chat",
@@ -2801,6 +2802,13 @@
 			"groupChatCancelled": {
 				"title": "Rendez-vous en ligne annulé",
 				"text": "Le rendez-vous en ligne a été annulé."
+			},
+			"groupChatTakenOver": {
+				"title": "Vous êtes la nouvelle personne responsable",
+				"text": "Vous dirigez désormais un cercle de parole. Le compte de la personne responsable précédente a été supprimé.",
+				"teamChat": {
+					"text": "Vous dirigez désormais une discussion de groupe interne. Le compte de la personne responsable précédente a été supprimé."
+				}
 			},
 			"requestDenied": {
 				"title": "Demande refusée",

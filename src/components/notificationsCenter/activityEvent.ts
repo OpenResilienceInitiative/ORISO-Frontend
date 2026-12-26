@@ -169,7 +169,8 @@ export const activityEventRouteIdentity = (
 	if (
 		row?.eventType === 'group_chat.reminder' ||
 		row?.eventType === 'group_chat.opened' ||
-		row?.eventType === 'group_chat.cancelled'
+		row?.eventType === 'group_chat.cancelled' ||
+		row?.eventType === 'group_chat.taken_over'
 	) {
 		return { chatId: isGroupChatId(seriesId) ? String(seriesId) : null };
 	}

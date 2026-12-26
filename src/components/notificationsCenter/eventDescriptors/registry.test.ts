@@ -114,6 +114,7 @@ const EXPECTED_TARGET_KIND: Record<string, string> = {
 	'group_chat.reminder': 'conversation',
 	'group_chat.opened': 'groupChatJoin',
 	'group_chat.cancelled': 'conversation',
+	'group_chat.taken_over': 'conversation',
 	// Figma design review 2026-07-12 — designed types seeded ahead of writers.
 	'request.denied': 'request',
 	'waiting_room.client.joined': 'request',
@@ -152,8 +153,9 @@ describe('WP-06 event-descriptor registry', () => {
 		// + team discussion + first response + conversation finished
 		// + service notice, three offer events, deleted advice seeker,
 		// topic duplicate, direct-invitation renewal, add-on notification
-		// the FE#2494 supervisor swap and the two #2500 absence events = 46.
-		expect(KNOWN_EVENT_TYPES.length).toBe(46);
+		// the FE#2494 supervisor swap and the two #2500 absence events
+		// and the #2974 takeover notice = 47.
+		expect(KNOWN_EVENT_TYPES.length).toBe(47);
 		[
 			'request.new',
 			'request.denied',
@@ -179,6 +181,7 @@ describe('WP-06 event-descriptor registry', () => {
 			'group_chat.reminder',
 			'group_chat.opened',
 			'group_chat.cancelled',
+			'group_chat.taken_over',
 			'appointment.requested',
 			'appointment.scheduled',
 			'appointment.cancelled',

@@ -4,9 +4,39 @@ import {
 	canModerateGroupChat,
 	getGroupChatWaitingAreaVisibility,
 	getStoppedGroupChatRemovalIds,
+	groupChatLeadName,
 	isV2GroupChatSession,
 	shouldShowGroupChatJoinView
 } from './groupChatHelpers';
+
+describe('groupChatLeadName', () => {
+	it('names the current owner, not a co-moderator', () => {
+		expect(
+			groupChatLeadName({
+				participants: [
+					{
+						consultantId: 'a',
+						role: 'CO_MODERATOR',
+						displayName: 'Anna'
+					},
+					{ consultantId: 'b', role: 'OWNER', displayName: ' Ben ' }
+				]
+			})
+		).toBe('Ben');
+	});
+
+	it('names nobody without an owner or without a real name', () => {
+		expect(groupChatLeadName(undefined)).toBeUndefined();
+		expect(groupChatLeadName({ participants: [] })).toBeUndefined();
+		expect(
+			groupChatLeadName({
+				participants: [
+					{ consultantId: 'b', role: 'OWNER', displayName: 'b' }
+				]
+			})
+		).toBeUndefined();
+	});
+});
 
 describe('canModerateGroupChat', () => {
 	it('allows the primary owner and explicitly invited Series moderators only', () => {

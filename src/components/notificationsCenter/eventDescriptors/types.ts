@@ -125,6 +125,8 @@ export interface EventActionParams {
 	accessType?: 'CO_ACCESS' | 'TAKEOVER' | null;
 	/** #2934: the case went back to a counsellor who had it before. */
 	handBack?: boolean;
+	/** #2974: the taken-over group is an internal group chat, not a circle. */
+	teamChat?: boolean;
 	/** Agency the enquiry belongs to (request events). */
 	agencyId?: string | number | null;
 	/** Main topic of the enquiry (request events). */

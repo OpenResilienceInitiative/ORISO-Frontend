@@ -1147,6 +1147,7 @@
 				"agencyLine": "Danışma Merkezi: {{name}}",
 				"createDate": "Oluşturulma tarihi",
 				"creator": "Yaratıcı",
+				"lead": "Sorumlu",
 				"duration": "Süre",
 				"edit": "Düzenle",
 				"headline": "Sohbet ayarları",
@@ -2801,6 +2802,13 @@
 			"groupChatCancelled": {
 				"title": "Çevrimiçi randevu iptal edildi",
 				"text": "Çevrimiçi randevu iptal edildi."
+			},
+			"groupChatTakenOver": {
+				"title": "Yeni sorumlu sizsiniz",
+				"text": "Artık bir sohbet çemberini yönetiyorsunuz. Önceki sorumlunun hesabı silindi.",
+				"teamChat": {
+					"text": "Artık bir dahili grup sohbetini yönetiyorsunuz. Önceki sorumlunun hesabı silindi."
+				}
 			},
 			"requestDenied": {
 				"title": "Talep reddedildi",

@@ -200,17 +200,20 @@ describe('activityEvent (#1824: one place for an activity event’s facts)', () 
 			).toEqual({ sessionId: '7' });
 		});
 
-		it('uses the chat namespace for the series of a circle lifecycle card', () => {
-			expect(
-				activityEventRouteIdentity(
-					row({
-						eventType: 'group_chat.cancelled',
-						sourceSessionId: 99,
-						params: { seriesId: 99 }
-					})
-				)
-			).toEqual({ chatId: '99' });
-		});
+		it.each(['group_chat.cancelled', 'group_chat.taken_over'])(
+			'uses the chat namespace for the series of a %s card',
+			(eventType) => {
+				expect(
+					activityEventRouteIdentity(
+						row({
+							eventType,
+							sourceSessionId: 99,
+							params: { seriesId: 99 }
+						})
+					)
+				).toEqual({ chatId: '99' });
+			}
+		);
 
 		it('falls back to the trailing id of the stored path', () => {
 			expect(

@@ -1251,6 +1251,7 @@
 				"agencyLine": "Beratungsstelle: {{name}}",
 				"createDate": "Erstellungsdatum",
 				"creator": "Ersteller",
+				"lead": "Leitung",
 				"duration": "Dauer",
 				"edit": "Bearbeiten",
 				"headline": "Chatraum Einstellungen",
@@ -2833,6 +2834,13 @@
 			"groupChatCancelled": {
 				"title": "Online-Termin abgesagt",
 				"text": "Der Online-Termin wurde abgesagt."
+			},
+			"groupChatTakenOver": {
+				"title": "Sie haben eine Leitung übernommen",
+				"text": "Sie leiten jetzt einen Gesprächskreis. Das Konto der bisherigen Leitung wurde gelöscht.",
+				"teamChat": {
+					"text": "Sie leiten jetzt einen internen Gruppenchat. Das Konto der bisherigen Leitung wurde gelöscht."
+				}
 			},
 			"requestDenied": {
 				"title": "Anfrage abgelehnt",
