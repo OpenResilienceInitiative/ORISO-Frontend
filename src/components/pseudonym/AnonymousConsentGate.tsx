@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import FocusTrap from 'focus-trap-react';
+import { appFocusTrapStack } from '../../utils/appFocusTrapStack';
 import { useTranslation } from 'react-i18next';
 import { sanitizeConsentHtml } from '../legalContent/legalHtmlSanitizer';
 import htmlParser from '../../resources/scripts/util/htmlParser';
@@ -138,6 +139,7 @@ export const AnonymousConsentGate: React.FC<AnonymousConsentGateProps> = ({
 	return (
 		<FocusTrap
 			focusTrapOptions={{
+				trapStack: appFocusTrapStack,
 				/* The dialog container itself, not the heading: an <h2> is not
 				   focusable, and landing on the container is what makes a
 				   screen reader announce the dialog's name and description
