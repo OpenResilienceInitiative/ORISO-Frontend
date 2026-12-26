@@ -730,6 +730,10 @@ export const InviteLink = () => {
 							password,
 							agencyId: String(legacyRedeem.agencyId),
 							postcode: '00000',
+							/* ORISO-UserService#1050: the request says itself
+							   that it wants an anonymous-style chat; the
+							   placeholder postcode no longer decides that. */
+							anonymousStyle: true,
 							termsAccepted: 'true',
 							preferredLanguage: locale,
 							consultingType:
