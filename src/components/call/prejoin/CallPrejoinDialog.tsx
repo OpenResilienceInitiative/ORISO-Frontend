@@ -119,6 +119,7 @@ const KnockWatch = ({
 		close,
 		messageOffer,
 		blockedUntilMs,
+		reply,
 		leaveMessage
 	} = useDirectLinkKnock(knock, deps, pollMs);
 	useEffect(
@@ -134,6 +135,7 @@ const KnockWatch = ({
 				close,
 				messageOffer,
 				blockedUntilMs,
+				reply,
 				leaveMessage
 			}),
 		[
@@ -148,6 +150,7 @@ const KnockWatch = ({
 			close,
 			messageOffer,
 			blockedUntilMs,
+			reply,
 			leaveMessage
 		]
 	);
@@ -411,6 +414,7 @@ export const CallPrejoinDialog = ({
 						? clockTime(knockState.blockedUntilMs)
 						: undefined
 				}
+				reply={knockState?.reply}
 				onLeaveMessage={gate.leaveMessage}
 				/* From the first second of waiting (FE#2904). */
 				messageOffer={

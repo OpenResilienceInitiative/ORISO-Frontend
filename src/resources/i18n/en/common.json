@@ -8029,6 +8029,20 @@
 		}
 	},
 	"calls": {
+		"declineReply": {
+			"label": "Quick reply",
+			"CANNOT_TALK": "I can’t talk right now.",
+			"IN_MEETING": "I’m in a meeting right now.",
+			"CALL_LATER": "Please call again later.",
+			"callBack": "Call back at",
+			"noTime": "No time",
+			"earlier": "Earlier",
+			"later": "Later",
+			"suggestion": "My suggestion for our call: {{time}}.",
+			"declineAndSend": "Decline and send",
+			"cardTitle": "Not available right now",
+			"failedTitle": "Reply not sent"
+		},
 		"answer": "Answer",
 		"reject": "Reject",
 		"decline": "Decline",

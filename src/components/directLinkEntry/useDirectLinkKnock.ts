@@ -24,6 +24,10 @@ import {
 	rememberKnockBlock,
 	signedInAccount
 } from '../call/knockFallback/knockFallback';
+import {
+	DeclineReply,
+	declineReplyFrom
+} from '../call/declineReply/declineReply';
 import { focusChatComposer } from '../call/askerCallInfo/focusChatComposer';
 import {
 	recordKnockFallbackChosen,
@@ -82,6 +86,8 @@ export interface DirectLinkKnockState {
 	messageOffer: MessageOffer;
 	/** Until when the counsellor blocks knocks; `null` when not. */
 	blockedUntilMs: number | null;
+	/** FE#2584: the counsellor's quick reply with the refusal. */
+	reply: DeclineReply | null;
 	/**
 	 * "Nachricht hinterlassen": withdraws a knock that still waits, closes
 	 * the dialog and puts the cursor into the person's own conversation with
@@ -112,6 +118,7 @@ export const useDirectLinkKnock = (
 	const [gone, setGone] = useState(false);
 	const [inactive, setInactive] = useState(false);
 	const [paused, setPaused] = useState(false);
+	const [reply, setReply] = useState<DeclineReply | null>(null);
 	const knockingAgain = useRef(false);
 	/* B14: a refusal with "Störungen verhindern" blocks knocks until a
 	   time. The server's answer says so; this device remembers it, so a
@@ -147,6 +154,8 @@ export const useDirectLinkKnock = (
 					rememberKnockBlock(account(), current.sessionId, until);
 					setBlockedUntilMs(until);
 				}
+				if (answer.status === 'DECLINED')
+					setReply(declineReplyFrom(answer));
 				if (
 					answer.status === 'ADMITTED' ||
 					answer.status === 'DECLINED'
@@ -213,6 +222,7 @@ export const useDirectLinkKnock = (
 				};
 				rememberPendingKnock(next);
 				setCurrent(next);
+				setReply(null);
 				setNow(Date.now());
 				setPhase((now) => {
 					const waiting = nextKnockWaitPhase(now, 'knockAgain');
@@ -269,6 +279,7 @@ export const useDirectLinkKnock = (
 		knockAgain,
 		close,
 		messageOffer: offer,
+		reply,
 		blockedUntilMs: offer === 'blocked' ? blockedUntilMs : null,
 		leaveMessage
 	};

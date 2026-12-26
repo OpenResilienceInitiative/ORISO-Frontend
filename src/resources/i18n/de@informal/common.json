@@ -3667,6 +3667,9 @@
 		}
 	},
 	"calls": {
+		"declineReply": {
+			"CALL_LATER": "Bitte ruf später noch einmal an."
+		},
 		"admission": {
 			"on": "Gäste warten, bis du sie einlässt."
 		},

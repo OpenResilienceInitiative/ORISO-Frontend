@@ -32,6 +32,25 @@ describe('waitForKnockAdmission (FE#2542)', () => {
 		).resolves.toBe('declined');
 	});
 
+	it('passes on the quick reply before it says "turned down" (FE#2584)', async () => {
+		const onReply = vi.fn();
+		await expect(
+			waitForKnockAdmission(21, {
+				getKnock: vi.fn().mockResolvedValue({
+					status: 'DECLINED',
+					replyCode: 'IN_MEETING',
+					callBackAt: '2026-12-25T14:30:00Z'
+				}),
+				pollMs: 1,
+				onReply
+			})
+		).resolves.toBe('declined');
+		expect(onReply).toHaveBeenCalledWith({
+			code: 'IN_MEETING',
+			callBackAt: Date.parse('2026-12-25T14:30:00Z')
+		});
+	});
+
 	it('ends when the knock was withdrawn elsewhere', async () => {
 		await expect(
 			waitForKnockAdmission(21, {

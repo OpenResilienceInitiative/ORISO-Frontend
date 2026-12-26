@@ -8078,6 +8078,20 @@
 		}
 	},
 	"calls": {
+		"declineReply": {
+			"label": "ቅልጡፍ መልሲ",
+			"CANNOT_TALK": "ሕጂ ክዛረብ ኣይክእልን እየ።",
+			"IN_MEETING": "ሕጂ ኣብ ኣኼባ እየ ዘለኹ።",
+			"CALL_LATER": "በጃኹም ደሓር ደጊምኩም ደውሉ።",
+			"callBack": "ሰዓት ዳግመ ጻውዒት",
+			"noTime": "ሰዓት የለን",
+			"earlier": "ቅድም ኢሉ",
+			"later": "ደሓር",
+			"suggestion": "ንዝርርብና ዘቕርቦ ሰዓት፦ {{time}}።",
+			"declineAndSend": "ኣይትቐበል እሞ ስደድ",
+			"cardTitle": "ሕጂ ክምልስ ኣይክእልን",
+			"failedTitle": "መልሲ ኣይተላእከን"
+		},
 		"answer": "ቪድዮ ጻውዒት ተቐበል",
 		"reject": "ቪድዮ ጻውዒት ምቕባል",
 		"decline": "ቪድዮ ጻውዒት ምቕባል",

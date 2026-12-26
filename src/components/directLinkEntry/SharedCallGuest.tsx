@@ -20,6 +20,10 @@ import {
 	type DeviceChoice,
 	keepDeviceChoice
 } from '../call/prejoin/callPrejoin';
+import {
+	DeclineReply,
+	declineReplyFrom
+} from '../call/declineReply/declineReply';
 import { Loading } from '../app/Loading';
 import { ASKER_SESSION_DETAIL_PATH } from '../app/routePaths';
 import { markCallAutoJoin } from '../groupChat/waitingAdmission/callAutoJoin';
@@ -34,7 +38,12 @@ import { SharedCallClosed } from './SharedCallClosed';
 const POLL_MS = 3000;
 const ADMITTED_PAUSE_MS = 1200;
 
-type Knock = { knockId: number; phase: 'waiting' | 'admitted' | 'declined' };
+type Knock = {
+	knockId: number;
+	phase: 'waiting' | 'admitted' | 'declined';
+	/** FE#2584: the counsellor's quick reply with the refusal. */
+	reply?: DeclineReply | null;
+};
 type Entry =
 	| { state: 'opening' | 'closed' | 'removed' | 'ended' }
 	| { state: 'knock'; knock: Knock }
@@ -183,7 +192,8 @@ export const SharedCallGuest = ({
 		let timer: ReturnType<typeof setTimeout> | undefined;
 		const poll = async () => {
 			try {
-				const { status } = await apiGetOwnCallKnock(knock.knockId);
+				const answer = await apiGetOwnCallKnock(knock.knockId);
+				const { status } = answer;
 				if (!active) return;
 				if (status === 'CANCELLED') {
 					setEntry({ state: 'closed' });
@@ -195,7 +205,8 @@ export const SharedCallGuest = ({
 						knock: {
 							...knock,
 							phase:
-								status === 'ADMITTED' ? 'admitted' : 'declined'
+								status === 'ADMITTED' ? 'admitted' : 'declined',
+							reply: declineReplyFrom(answer)
 						}
 					});
 					return;
@@ -342,6 +353,7 @@ export const SharedCallGuest = ({
 			<SharedCallKnock
 				modality={modality}
 				phase={entry.knock.phase}
+				reply={entry.knock.reply}
 				initialChoice={choice.current ?? MUTED}
 				onChoice={keepChoice}
 				onCancel={() => {
@@ -373,12 +385,14 @@ export const SharedCallGuest = ({
 const SharedCallKnock = ({
 	modality,
 	phase,
+	reply,
 	initialChoice,
 	onChoice,
 	...actions
 }: {
 	modality: CallModality;
 	phase: Knock['phase'];
+	reply?: Knock['reply'];
 	initialChoice: DeviceChoice;
 	onChoice: (choice: DeviceChoice) => void;
 	onCancel: () => void;
@@ -406,6 +420,7 @@ const SharedCallKnock = ({
 		<KnockWaitDialog
 			variant="call"
 			phase={phase}
+			reply={reply}
 			{...actions}
 			media={{
 				modality,

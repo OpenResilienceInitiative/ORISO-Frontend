@@ -5,6 +5,10 @@ import { Box, Button, Typography } from '@mui/material';
 import { EntryRoomShell } from '../../anonymousChat/entryRoom/EntryRoomShell';
 import { WaitingRoomBar } from '../WaitingRoomBar';
 import { HandoverGateButton } from '../../app/registrationLoader/HandoverGateButton';
+import {
+	DeclineReply,
+	declineReplyText
+} from '../../call/declineReply/declineReply';
 import { CallFab } from '../../call/callFab/CallFab';
 import { ClosingFocal } from '../../transition/closing/closingFocal';
 import { ClosingSwapResult } from '../../transition/closing/playClosingAnimation';
@@ -134,6 +138,8 @@ export interface CallEntryRoomProps {
 	onStopWaiting?: () => void;
 	/** The counsellor turned the knock down; "Beitreten" knocks again. */
 	turnedDown?: boolean;
+	/** FE#2584: what the counsellor answered instead, with `turnedDown`. */
+	declineReply?: DeclineReply | null;
 	/** The wait ended without an answer (session over or waited too long). */
 	waitEnded?: boolean;
 	onBlockerAction?: () => void;
@@ -210,6 +216,7 @@ export const CallEntryRoom = ({
 	waiting = false,
 	onStopWaiting,
 	turnedDown = false,
+	declineReply = null,
 	waitEnded = false,
 	onBlockerAction,
 	playTone,
@@ -786,7 +793,13 @@ export const CallEntryRoom = ({
 															'Bitte oben zustimmen.'
 														)
 													: turnedDown
-														? copy.turnedDown
+														? declineReply
+															? declineReplyText(
+																	t,
+																	i18n.language,
+																	declineReply
+																)
+															: copy.turnedDown
 														: waitEnded
 															? copy.waitEnded
 															: copy.allSet

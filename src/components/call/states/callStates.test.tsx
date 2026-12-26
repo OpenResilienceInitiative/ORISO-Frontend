@@ -65,6 +65,57 @@ describe('call states (FE#1904)', () => {
 		expect(screen.getByTestId('transformed').contains(card)).toBe(false);
 	});
 
+	it('offers no quick replies unless asked to, and declines in one click with them', async () => {
+		const onDecline = vi.fn();
+		const { unmount } = renderIn(
+			<IncomingCallCard
+				caller={party}
+				isVideo
+				onAnswer={vi.fn()}
+				onDecline={onDecline}
+			/>
+		);
+		expect(screen.queryByTestId('incoming-call-quick-reply')).toBeNull();
+		unmount();
+		renderIn(
+			<IncomingCallCard
+				caller={party}
+				isVideo
+				quickReplies
+				onAnswer={vi.fn()}
+				onDecline={onDecline}
+			/>
+		);
+		await userEvent.click(screen.getByRole('button', { name: 'Decline' }));
+		expect(onDecline).toHaveBeenCalledWith();
+	});
+
+	it('declines with the quick reply that was chosen (FE#2584)', async () => {
+		const onDecline = vi.fn();
+		renderIn(
+			<IncomingCallCard
+				caller={party}
+				isVideo
+				quickReplies
+				onAnswer={vi.fn()}
+				onDecline={onDecline}
+			/>
+		);
+		await userEvent.click(
+			screen.getByRole('button', { name: 'Quick reply' })
+		);
+		await userEvent.click(
+			screen.getByRole('button', { name: 'I’m in a meeting right now.' })
+		);
+		await userEvent.click(
+			screen.getByRole('button', { name: 'Decline and send' })
+		);
+		expect(onDecline).toHaveBeenCalledWith({
+			code: 'IN_MEETING',
+			callBackAt: null
+		});
+	});
+
 	it('names an unknown caller generically, without a letter avatar', () => {
 		renderIn(
 			<IncomingCallCard

@@ -51,6 +51,7 @@ import type { CallLifecycleMessage } from '../../utils/callLifecycleMessage';
 import { shouldShowDeviceCheck } from '../call/prejoin/callPrejoin';
 import type { CallJoinHooks } from '../directLinkEntry/callMessageKnock';
 import { CallTimelineMessage } from './CallTimelineMessage';
+import { DeclineReplyMessage } from './DeclineReplyMessage';
 import { AppointmentNoticeCard } from './AppointmentNoticeMessage';
 import { ChatSystemMessageCard } from './ChatSystemMessageCard';
 import {
@@ -3371,10 +3372,8 @@ export const MessageItemComponent = ({
 				: recognizeLegacyAppointmentNotice(
 						parsedMessage.cleanedMessage
 					);
-	if (appointmentNotice) {
-		/* #2733 (product owner, 2 Dec 2026): the counsellor sets the
-		   appointment, so the card is their message — their avatar, their
-		   side — not a platform notice with the info icon. */
+	/* The avatar of a card a person wrote themselves. */
+	const noticeAuthorAvatar = () => {
 		const ownAuthor = isOwnEvent
 			? resolveOwnConsultantName({
 					displayName: userData?.displayName,
@@ -3383,7 +3382,7 @@ export const MessageItemComponent = ({
 					username: userData?.userName || username
 				})
 			: null;
-		const appointmentAuthorAvatar = (
+		return (
 			<MessageAvatar
 				isGroup={!!activeSession?.isGroup}
 				isSystemNotification={false}
@@ -3409,6 +3408,31 @@ export const MessageItemComponent = ({
 				size={AVATAR_SIZES.message}
 			/>
 		);
+	};
+
+	/* FE#2584: a counsellor's quick reply to a call. Nothing but one of three
+	   fixed sentences and a time, under the sender's own name. */
+	if (parsedMessage.systemNotificationDeclineReply) {
+		return (
+			<div className="messageItem" data-message-id={_id}>
+				{getMessageDate()}
+				<DeclineReplyMessage
+					reply={parsedMessage.systemNotificationDeclineReply}
+					byName={formattedName || undefined}
+					isMyMessage={isOwnEvent}
+					authorAvatar={noticeAuthorAvatar()}
+					timestamp={
+						messageTime ? formatToHHMM(messageTime) : undefined
+					}
+				/>
+			</div>
+		);
+	}
+
+	if (appointmentNotice) {
+		/* #2733 (product owner, 2 Dec 2026): the counsellor sets the
+		   appointment, so the card is their message — their avatar, their
+		   side — not a platform notice with the info icon. */
 		return (
 			<div className="messageItem" data-message-id={_id}>
 				{getMessageDate()}
@@ -3423,7 +3447,7 @@ export const MessageItemComponent = ({
 					}
 					byName={formattedName || undefined}
 					isMyMessage={isOwnEvent}
-					authorAvatar={appointmentAuthorAvatar}
+					authorAvatar={noticeAuthorAvatar()}
 					timestamp={
 						messageTime ? formatToHHMM(messageTime) : undefined
 					}

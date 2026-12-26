@@ -54,6 +54,7 @@ export const CallKnockNoticeHost = ({
 			   the counsellor is talking to somebody, and the decline area is
 			   for the page notice (Codex review, 9 Dec 2026). */
 			onMute={mute}
+			quickReplies
 		/>
 	);
 
