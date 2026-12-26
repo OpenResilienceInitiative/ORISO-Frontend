@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test';
 import {
+	hasMediaAiScanFeature,
 	hasMediaInlineDisplayFeature,
 	hasMediaUploadFeature
 } from './mediaUploadHelpers';
@@ -72,5 +73,104 @@ describe('hasMediaInlineDisplayFeature', () => {
 		};
 		expect(hasMediaInlineDisplayFeature(settings, 'anonymous')).toBe(false);
 		expect(hasMediaInlineDisplayFeature(settings, 'group')).toBe(true);
+	});
+});
+
+describe('hasMediaAiScanFeature (#2976)', () => {
+	const allOn = {
+		featureMediaAiScanEnabled: true,
+		featureMediaAiScanAnonymousChatsEnabled: true,
+		featureMediaAiScanOneOnOneChatsEnabled: true,
+		featureMediaAiScanGroupChatsEnabled: true,
+		featureMediaAiScanSupervisionChatsEnabled: true,
+		featureMediaAiScanTeamDiscussionsEnabled: true
+	};
+
+	it('is off when nothing is set: the check is opt-in per Träger', () => {
+		expect(hasMediaAiScanFeature(undefined, 'anonymous')).toBe(false);
+		expect(hasMediaAiScanFeature({}, 'group')).toBe(false);
+		// A chat-type switch alone does not turn it on without the master.
+		expect(
+			hasMediaAiScanFeature(
+				{ featureMediaAiScanGroupChatsEnabled: true },
+				'group'
+			)
+		).toBe(false);
+	});
+
+	it('needs the master and the chat-type switch', () => {
+		expect(
+			hasMediaAiScanFeature({ featureMediaAiScanEnabled: true }, 'group')
+		).toBe(false);
+		expect(
+			hasMediaAiScanFeature(
+				{
+					featureMediaAiScanEnabled: true,
+					featureMediaAiScanGroupChatsEnabled: true
+				},
+				'group'
+			)
+		).toBe(true);
+	});
+
+	it('turns off every chat type when the master is off', () => {
+		for (const chatType of [
+			'anonymous',
+			'oneOnOne',
+			'group',
+			'supervision',
+			'team'
+		] as const) {
+			expect(
+				hasMediaAiScanFeature(
+					{ ...allOn, featureMediaAiScanEnabled: false },
+					chatType
+				)
+			).toBe(false);
+		}
+	});
+
+	it('maps each chat type to its own switch, like media upload', () => {
+		const only = (key: keyof typeof allOn) => ({
+			featureMediaAiScanEnabled: true,
+			[key]: true
+		});
+		expect(
+			hasMediaAiScanFeature(
+				only('featureMediaAiScanAnonymousChatsEnabled'),
+				'anonymous'
+			)
+		).toBe(true);
+		expect(
+			hasMediaAiScanFeature(
+				only('featureMediaAiScanOneOnOneChatsEnabled'),
+				'oneOnOne'
+			)
+		).toBe(true);
+		expect(
+			hasMediaAiScanFeature(
+				only('featureMediaAiScanGroupChatsEnabled'),
+				'group'
+			)
+		).toBe(true);
+		expect(
+			hasMediaAiScanFeature(
+				only('featureMediaAiScanSupervisionChatsEnabled'),
+				'supervision'
+			)
+		).toBe(true);
+		expect(
+			hasMediaAiScanFeature(
+				only('featureMediaAiScanTeamDiscussionsEnabled'),
+				'team'
+			)
+		).toBe(true);
+		// …and no other.
+		expect(
+			hasMediaAiScanFeature(
+				only('featureMediaAiScanGroupChatsEnabled'),
+				'anonymous'
+			)
+		).toBe(false);
 	});
 });

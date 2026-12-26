@@ -34,3 +34,17 @@ export const AiImageCheckBadge = ({ state }: AiImageCheckBadgeProps) => {
 		</span>
 	);
 };
+
+/**
+ * "Bild sicher" under a picture the AI image check cleared (#2976). Text and
+ * mark together, so the state never rests on the glyph alone.
+ */
+export const AiImageSafeLabel = () => {
+	const { t: translate } = useTranslation();
+	return (
+		<span className="attachmentCard__aiSafe">
+			<AiImageCheckIcon aria-hidden focusable="false" />
+			{translate('attachments.aiImageCheck.safe')}
+		</span>
+	);
+};

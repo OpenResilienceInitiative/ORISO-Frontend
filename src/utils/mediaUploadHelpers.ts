@@ -79,3 +79,34 @@ export const hasMediaInlineDisplayFeature = (
 			return featureMediaInlineDisplayOneOnOneChatsEnabled !== false;
 	}
 };
+
+/**
+ * Effective "AI image check" value for a chat type (#2976, ADR-019), from the
+ * featureMediaAiScan* family, mapped to chat types exactly like
+ * {@link hasMediaUploadFeature}.
+ *
+ * Unlike upload and inline display, absent flags count as **off**: the check
+ * sends pictures to an external model and is switched on per Träger only
+ * after the operator has a data processing agreement. Both the master and the
+ * chat type's own switch have to be on. Off keeps today's media path exactly.
+ */
+export const hasMediaAiScanFeature = (
+	settings: Partial<TenantDataSettingsInterface> | undefined,
+	chatType: MediaChatType
+): boolean => {
+	if (settings?.featureMediaAiScanEnabled !== true) {
+		return false;
+	}
+	switch (chatType) {
+		case 'anonymous':
+			return settings.featureMediaAiScanAnonymousChatsEnabled === true;
+		case 'group':
+			return settings.featureMediaAiScanGroupChatsEnabled === true;
+		case 'supervision':
+			return settings.featureMediaAiScanSupervisionChatsEnabled === true;
+		case 'team':
+			return settings.featureMediaAiScanTeamDiscussionsEnabled === true;
+		default:
+			return settings.featureMediaAiScanOneOnOneChatsEnabled === true;
+	}
+};

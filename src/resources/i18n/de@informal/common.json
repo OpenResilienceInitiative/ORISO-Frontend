@@ -91,6 +91,11 @@
 			"unchecked": "Bild aus anonymem Chat – noch nicht geprüft",
 			"reveal": "Bild anzeigen",
 			"blocked": "Von der Sicherheitsprüfung blockiert"
+		},
+		"aiImageCheck": {
+			"ownRisk": {
+				"text": "Die KI-Bildprüfung hat „{{name}}“ nicht freigegeben. Die Datei wurde nur auf Viren geprüft und kann verstörende Inhalte zeigen. Du lädst sie auf eigenes Risiko herunter."
+			}
 		}
 	},
 	"banUser": {

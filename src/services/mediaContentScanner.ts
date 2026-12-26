@@ -24,6 +24,8 @@
  * The module is inert until an environment configures a scanner URL.
  */
 import {
+	getMediaScannerAiUrl,
+	getMediaScannerAiVerdictUrl,
 	getMediaScannerUrl,
 	isMediaImageCheckConfigured
 } from '../resources/scripts/runtimeConfig';
@@ -62,10 +64,13 @@ const isTrustedScannerOrigin = (base: string, homeserver: string): boolean => {
 
 const MXC_PREFIX = 'mxc://';
 
-let publicKeyRequest: Promise<string> | null = null;
+/** One public key per scanner deployment: the AI path has its own. */
+const publicKeyRequests = new Map<string, Promise<string>>();
 
-const scannerBaseUrl = (): string =>
-	(getMediaScannerUrl() || '').replace(/\/+$/, '');
+const trimBase = (value: string | undefined): string =>
+	(value || '').replace(/\/+$/, '');
+
+const scannerBaseUrl = (): string => trimBase(getMediaScannerUrl());
 
 /** Whether this environment routes media through a content scanner at all. */
 export const isMediaContentScannerEnabled = (): boolean =>
@@ -130,18 +135,20 @@ const fetchScannerPublicKey = async (base: string): Promise<string> => {
  * tries again rather than staying blocked because of one bad moment.
  */
 const getScannerPublicKey = (base: string): Promise<string> => {
-	if (!publicKeyRequest) {
-		publicKeyRequest = fetchScannerPublicKey(base).catch((error) => {
-			publicKeyRequest = null;
+	let request = publicKeyRequests.get(base);
+	if (!request) {
+		request = fetchScannerPublicKey(base).catch((error) => {
+			publicKeyRequests.delete(base);
 			throw error;
 		});
+		publicKeyRequests.set(base, request);
 	}
-	return publicKeyRequest;
+	return request;
 };
 
 /** Test seam; also lets a re-login pick up a redeployed scanner. */
 export const resetMediaContentScannerSession = (): void => {
-	publicKeyRequest = null;
+	publicKeyRequests.clear();
 };
 
 const sealRequestBody = async (
@@ -171,27 +178,44 @@ const readRejectionReason = async (response: Response): Promise<string> => {
 };
 
 /**
- * Ask the scanner for a file the client cannot show without it.
- *
- * Resolves rather than throws: every caller has to render *something*, and a
- * thrown error is far too easy to swallow into an accidental reveal.
+ * What one scanner deployment answered, before a caller words it as a
+ * verdict. `rejected` is a judgement on the file; `failed` is the scanner (or
+ * the way to it) not judging at all.
  */
-export const downloadScannedEncryptedMedia = async (
-	encryptedFile: MatrixEncryptedFile
-): Promise<MediaScanOutcome> => {
-	const base = scannerBaseUrl();
-	if (!base) {
-		return { verdict: 'error', reason: 'no-scanner-configured' };
-	}
+type ScannerAnswer =
+	| { kind: 'released'; data: ArrayBuffer }
+	| { kind: 'rejected'; reason: string }
+	| { kind: 'failed'; reason: string };
 
+/** The Matrix session the scanner request may use, if it is trusted. */
+const scannerSession = (
+	base: string
+): { client: MatrixClientLike; accessToken: string } | { reason: string } => {
 	const client = getMatrixClientService()?.getClient();
 	const accessToken = client?.getAccessToken();
 	if (!client || !accessToken) {
-		return { verdict: 'error', reason: 'matrix-session-unavailable' };
+		return { reason: 'matrix-session-unavailable' };
 	}
 	if (!isTrustedScannerOrigin(base, client.getHomeserverUrl())) {
-		return { verdict: 'error', reason: 'untrusted-scanner-origin' };
+		return { reason: 'untrusted-scanner-origin' };
 	}
+	return { client, accessToken };
+};
+
+type MatrixClientLike = {
+	getAccessToken: () => string | null;
+	getHomeserverUrl: () => string;
+};
+
+const askScanner = async (
+	base: string,
+	encryptedFile: MatrixEncryptedFile
+): Promise<ScannerAnswer> => {
+	const session = scannerSession(base);
+	if ('reason' in session) {
+		return { kind: 'failed', reason: session.reason };
+	}
+	const { client, accessToken } = session;
 
 	let encryptedBody;
 	try {
@@ -204,7 +228,7 @@ export const downloadScannedEncryptedMedia = async (
 		// Deliberately no unsealed fallback: a preview is not worth handing the
 		// file keys to whatever sits between the client and the scanner.
 		return {
-			verdict: 'error',
+			kind: 'failed',
 			reason: `key-forwarding-unavailable: ${(error as Error)?.message}`
 		};
 	}
@@ -215,7 +239,7 @@ export const downloadScannedEncryptedMedia = async (
 		getMatrixClientService()?.getClient() !== client ||
 		client.getAccessToken() !== accessToken
 	) {
-		return { verdict: 'error', reason: 'matrix-session-unavailable' };
+		return { kind: 'failed', reason: 'matrix-session-unavailable' };
 	}
 
 	let response: Response;
@@ -231,7 +255,7 @@ export const downloadScannedEncryptedMedia = async (
 		});
 	} catch (error) {
 		return {
-			verdict: 'error',
+			kind: 'failed',
 			reason: `scanner-unreachable: ${(error as Error)?.message}`
 		};
 	}
@@ -242,7 +266,7 @@ export const downloadScannedEncryptedMedia = async (
 			ciphertext = await response.arrayBuffer();
 		} catch (error) {
 			return {
-				verdict: 'error',
+				kind: 'failed',
 				reason: `unreadable-response: ${(error as Error)?.message}`
 			};
 		}
@@ -251,21 +275,160 @@ export const downloadScannedEncryptedMedia = async (
 				ciphertext,
 				encryptedFile
 			);
-			return { verdict: 'safe', data };
+			return { kind: 'released', data };
 		} catch {
-			return { verdict: 'error', reason: 'invalid-encrypted-response' };
+			return { kind: 'failed', reason: 'invalid-encrypted-response' };
 		}
 	}
 
 	const reason = await readRejectionReason(response);
 	if (REJECTION_REASONS.includes(reason)) {
-		return { verdict: 'blocked', reason };
+		return { kind: 'rejected', reason };
 	}
 
 	// Everything else — 401/404/500/502, or a body we cannot parse — is the
 	// scanner failing to judge, not the file being cleared.
 	return {
-		verdict: 'error',
+		kind: 'failed',
 		reason: reason || `scan-failed-${response.status}`
 	};
 };
+
+/**
+ * Ask the scanner for a file the client cannot show without it.
+ *
+ * Resolves rather than throws: every caller has to render *something*, and a
+ * thrown error is far too easy to swallow into an accidental reveal.
+ */
+export const downloadScannedEncryptedMedia = async (
+	encryptedFile: MatrixEncryptedFile
+): Promise<MediaScanOutcome> => {
+	const base = scannerBaseUrl();
+	if (!base) {
+		return { verdict: 'error', reason: 'no-scanner-configured' };
+	}
+	const answer = await askScanner(base, encryptedFile);
+	switch (answer.kind) {
+		case 'released':
+			return { verdict: 'safe', data: answer.data };
+		case 'rejected':
+			return { verdict: 'blocked', reason: answer.reason };
+		default:
+			return { verdict: 'error', reason: answer.reason };
+	}
+};
+
+/**
+ * Outcome of the AI image check path (#2976). Each maps to one state in the
+ * chat:
+ *
+ * - `safe`: ClamAV and the AI cleared it; plaintext from the verified download.
+ * - `notSafe`: withheld from everyone. `retryable` when the refusal could not
+ *   be explained (verdict missing or unreadable): it is still withheld
+ *   (fail-closed), but asking again may explain it.
+ * - `uncertain`: the AI could not decide; anyone may fetch it at own risk.
+ * - `unreachable`: nothing judged it (AI path not deployed, down, or the
+ *   check itself unavailable); retry, or fetch it at own risk.
+ */
+export type MediaAiScanOutcome =
+	| { state: 'safe'; data: ArrayBuffer }
+	| { state: 'notSafe'; reason: string; retryable: boolean }
+	| { state: 'uncertain'; reason: string }
+	| { state: 'unreachable'; reason: string };
+
+const AI_VERDICTS = [
+	'clean',
+	'virus',
+	'unsafe',
+	'uncertain',
+	'unavailable'
+] as const;
+type AiVerdict = (typeof AI_VERDICTS)[number];
+
+/** `null` whenever the verdict cannot be read: the caller fails closed. */
+const fetchAiVerdict = async (
+	contentUrl: string | undefined
+): Promise<AiVerdict | null> => {
+	const base = trimBase(getMediaScannerAiVerdictUrl());
+	const mxc = parseMxcUri(contentUrl || '');
+	if (!base || !mxc) {
+		return null;
+	}
+	const session = scannerSession(base);
+	if ('reason' in session) {
+		return null;
+	}
+	try {
+		const response = await fetch(
+			`${base}/${encodeURIComponent(mxc.serverName)}/${encodeURIComponent(mxc.mediaId)}`,
+			{
+				headers: { Authorization: `Bearer ${session.accessToken}` },
+				redirect: 'error'
+			}
+		);
+		if (!response.ok) {
+			return null;
+		}
+		const verdict = (await response.json())?.verdict;
+		return AI_VERDICTS.includes(verdict) ? verdict : null;
+	} catch {
+		return null;
+	}
+};
+
+/**
+ * Fetch a picture through the AI image check path (#2976). Only for rooms
+ * whose Träger switched the check on for the chat type; the recipient's
+ * client decides that. With the path not deployed the picture stays withheld
+ * — never routed through the virus-only scanner behind the person's back.
+ */
+export const downloadAiScannedEncryptedMedia = async (
+	encryptedFile: MatrixEncryptedFile
+): Promise<MediaAiScanOutcome> => {
+	const base = trimBase(getMediaScannerAiUrl());
+	if (!base) {
+		return { state: 'unreachable', reason: 'no-ai-scanner-configured' };
+	}
+	const answer = await askScanner(base, encryptedFile);
+	if (answer.kind === 'released') {
+		return { state: 'safe', data: answer.data };
+	}
+	if (answer.kind === 'failed') {
+		return { state: 'unreachable', reason: answer.reason };
+	}
+	if (answer.reason !== 'MCS_MEDIA_NOT_CLEAN') {
+		// A forbidden file type is a judgement of its own; no verdict to ask.
+		return { state: 'notSafe', reason: answer.reason, retryable: false };
+	}
+	const verdict = await fetchAiVerdict(encryptedFile.url);
+	switch (verdict) {
+		case 'virus':
+		case 'unsafe':
+			return { state: 'notSafe', reason: verdict, retryable: false };
+		case 'uncertain':
+			return { state: 'uncertain', reason: verdict };
+		case 'unavailable':
+			return { state: 'unreachable', reason: 'ai-check-unavailable' };
+		default:
+			// Unknown, unreadable, or "clean" for a file that was refused:
+			// withheld, but it may be asked again.
+			return {
+				state: 'notSafe',
+				reason: `verdict-${verdict ?? 'unavailable'}`,
+				retryable: true
+			};
+	}
+};
+
+/** Whether "download at your own risk" has a virus-checked path to use. */
+export const isOwnRiskDownloadAvailable = (): boolean =>
+	isMediaContentScannerEnabled();
+
+/**
+ * "Download at your own risk" (#2976, amends ADR-019 fail-closed): the same
+ * file through the virus-only scanner. Only offered from the uncertain and
+ * unreachable states, after the person confirmed it.
+ */
+export const downloadOwnRiskEncryptedMedia = (
+	encryptedFile: MatrixEncryptedFile
+): Promise<MediaScanOutcome> => downloadScannedEncryptedMedia(encryptedFile);
