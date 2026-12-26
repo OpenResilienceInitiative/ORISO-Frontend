@@ -422,6 +422,29 @@ describe('useConversationPreview (#1824)', () => {
 		);
 	});
 
+	// The chat shows a deleted circle's history instead of a join view.
+	it('a stopped circle waiting for deletion is read only, not "not joined"', async () => {
+		fakes.useSession.mockReturnValue({
+			session: session({
+				isGroup: true,
+				isSession: false,
+				item: {
+					active: false,
+					subscribed: true,
+					deletionDueAt: '2099-12-25T09:00:00Z'
+				}
+			}),
+			ready: true
+		});
+		const { result } = render(row());
+		await waitFor(() =>
+			expect(result.current?.capabilities).toMatchObject({
+				readOnlyReason: 'pendingDeletion',
+				contentHidden: false
+			})
+		);
+	});
+
 	it('carries the thread of a thread notification', async () => {
 		const { result } = render(
 			row({

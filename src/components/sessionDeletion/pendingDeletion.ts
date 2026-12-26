@@ -3,13 +3,16 @@
  * after the advice seeker deleted it (`SessionDTO.deletionDueAt`) or deleted
  * their whole account (`SessionUserDTO.isDeleted`). During that window the
  * counsellor keeps reading it, nobody writes, and only the advice seeker can
- * undo a chat deletion.
+ * undo a chat deletion. A deleted Gesprächskreis (ORISO-Frontend#2730) waits
+ * the same way (`UserChatDTO.deletionDueAt`); nobody can undo that, because its
+ * dates are cancelled.
  *
  * An expired direct-link guest also arrives as deleted
  * (`TemporaryAccountDTO.deleted`), but only the guest's account is gone: the
- * chat stays with the counsellor (ADR-029 §5), so nothing is pending there.
+ * chat stays with the counsellor (ADR-029 §5), so nothing is pending there. It
+ * is read-only all the same, see `isGuestAccessExpired`.
  */
-export type PendingDeletionKind = 'chat' | 'account';
+export type PendingDeletionKind = 'chat' | 'account' | 'circle';
 
 export interface PendingDeletion {
 	kind: PendingDeletionKind;
@@ -30,14 +33,24 @@ interface SessionLike {
 	} | null;
 }
 
-/** The pending deletion of a 1:1 chat, or null when nothing is pending. */
+/**
+ * The access of a direct-link guest ran out and their account is gone (product
+ * decision of 23 Dec 2026, FE#2974): the counsellor still reads and archives
+ * the chat, but writes nothing more into it, because nobody would read it.
+ */
+export const isGuestAccessExpired = (
+	session: SessionLike | null | undefined
+): boolean =>
+	!session?.isGroup && session?.user?.temporaryAccount?.deleted === true;
+
+/** The pending deletion of a chat or circle, or null when nothing is pending. */
 export const pendingDeletionOf = (
 	session: SessionLike | null | undefined
 ): PendingDeletion | null => {
-	if (!session || session.isGroup) return null;
+	if (!session) return null;
 	const dueAt = session.item?.deletionDueAt || null;
-	const isExpiredGuest = session.user?.temporaryAccount?.deleted === true;
-	if (session.user?.deleted === true && !isExpiredGuest) {
+	if (session.isGroup) return dueAt ? { kind: 'circle', dueAt } : null;
+	if (session.user?.deleted === true && !isGuestAccessExpired(session)) {
 		// The account deletion takes all chats after its own window, whatever
 		// date a chat deletion had set, and the server does not send that end.
 		// A deleted live-chat guest: the live-chat clean-up date is the end.

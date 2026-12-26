@@ -206,6 +206,16 @@ describe('SessionMenu — Weitere Beratung empfehlen', () => {
 		).toBeNull();
 	});
 
+	const guest = (expired: boolean) => ({
+		...oneOnOne(sessionItem(1)),
+		user: { deleted: expired, temporaryAccount: { deleted: expired } }
+	});
+
+	it('is offered while a direct-link guest still has access', () => {
+		renderMenu({ user: counsellor, activeSession: guest(false) });
+		expect(menuText()).toContain(RECOMMEND);
+	});
+
 	it.each([
 		[
 			'another counsellor',
@@ -227,7 +237,26 @@ describe('SessionMenu — Weitere Beratung empfehlen', () => {
 				}
 			}
 		],
-		['the advice seeker', { user: asker }]
+		['the advice seeker', { user: asker }],
+		['the counsellor of an expired guest', { activeSession: guest(true) }],
+		// FE#2974: nobody answers a chat that waits for its deletion.
+		[
+			'the counsellor of a chat the advice seeker deleted',
+			{
+				activeSession: oneOnOne(
+					sessionItem(1, { deletionDueAt: '2099-12-25T09:00:00Z' })
+				)
+			}
+		],
+		[
+			'the counsellor of a deleted account',
+			{
+				activeSession: {
+					...oneOnOne(sessionItem(1)),
+					user: { deleted: true }
+				}
+			}
+		]
 	])('is not offered to %s', (_label, change) => {
 		renderMenu({
 			user: counsellor,

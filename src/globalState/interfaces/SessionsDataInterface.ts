@@ -126,7 +126,8 @@ export interface SessionItemInterface {
 	liveChatDeletionDate?: string;
 	/**
 	 * ORISO-Frontend#2974, ADR-049 D1: end of the read window after the advice
-	 * seeker deleted this chat (ISO); null when no deletion is pending.
+	 * seeker deleted this chat (ISO); null when no deletion is pending. Also a
+	 * Gesprächskreis its owner deleted (ORISO-Frontend#2730).
 	 */
 	deletionDueAt?: string | null;
 	/** ADR-049 D3: who asked for the pending deletion ("ADVICE_SEEKER"). */

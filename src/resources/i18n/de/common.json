@@ -8786,6 +8786,7 @@
 			"title": "Wird mit dem Gastkonto gelöscht"
 		},
 		"deletedGuest": "Gast (gelöscht)",
+		"expiredNotice": "Nur lesen: Der Gastzugang ist abgelaufen. Der Gast kann hier keine Nachrichten mehr lesen.",
 		"signedOutNotice": "Ihr Gastkonto wurde nach dem Gespräch gelöscht. Sie wurden deshalb abgemeldet. Für ein weiteres Gespräch öffnen Sie bitte den Link Ihrer Beratung erneut.",
 		"chip": {
 			"guest": "Gastkonto"
@@ -9965,6 +9966,8 @@
 	},
 	"sessionDeletion": {
 		"window": {
+			"seconds_one": "in {{count}} Sekunde",
+			"seconds_other": "in {{count}} Sekunden",
 			"minutes_one": "in {{count}} Minute",
 			"minutes_other": "in {{count}} Minuten",
 			"hours_one": "nach {{count}} Stunde",
@@ -9999,10 +10002,23 @@
 			"menu": "Chat löschen",
 			"title": "Diesen Chat löschen?",
 			"text": "Der Chat wird {{window}} endgültig gelöscht; bis dahin können Sie das rückgängig machen.",
+			"textNow": "Der Chat wird sofort endgültig gelöscht. Das lässt sich nicht rückgängig machen.",
 			"cancel": "Abbrechen",
 			"confirm": "Chat löschen",
 			"failedTitle": "Der Chat konnte nicht gelöscht werden.",
 			"failedText": "Bitte versuchen Sie es erneut."
+		},
+		"circle": {
+			"title": "Dieser Gesprächskreis wurde gelöscht",
+			"readableUntil": "Alle Termine sind abgesagt. Der Verlauf ist noch bis {{dueAt}} lesbar und wird danach endgültig gelöscht."
+		},
+		"deleteCircle": {
+			"menu": "Gesprächskreis löschen",
+			"title": "Diesen Gesprächskreis löschen?",
+			"text": "Alle kommenden Termine werden sofort abgesagt, und alle im Kreis bekommen eine E-Mail. Der Chat bleibt im Archiv lesbar und wird {{window}} endgültig gelöscht. Das lässt sich nicht rückgängig machen.",
+			"textNow": "Alle kommenden Termine werden sofort abgesagt, und alle im Kreis bekommen eine E-Mail. Der Chat wird sofort endgültig gelöscht. Das lässt sich nicht rückgängig machen.",
+			"confirm": "Gesprächskreis löschen",
+			"failedTitle": "Der Gesprächskreis konnte nicht gelöscht werden."
 		},
 		"deleteAccount": {
 			"title": "Konto löschen?",
@@ -10019,7 +10035,7 @@
 			"toHome": "Zur Startseite"
 		},
 		"liveChat": {
-			"window": "Ihre Beratung kann den Chat noch bis {{dueAt}} lesen, danach wird er endgültig gelöscht."
+			"window": "Ihre Beratung kann den Chat nach dem Beenden noch lesen; er wird {{window}} endgültig gelöscht."
 		},
 		"restoreRefused": {
 			"title": "Wiederherstellen nicht möglich",

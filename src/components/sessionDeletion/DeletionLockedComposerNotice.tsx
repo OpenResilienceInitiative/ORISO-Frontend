@@ -39,7 +39,7 @@ export interface DeletionLockedComposerNoticeProps {
 	viewer: 'counsellor' | 'seeker';
 	sessionId?: number;
 	/** The deletion was undone; the caller reloads the session. */
-	onUndone?: () => void;
+	onUndone?: () => void | Promise<void>;
 }
 
 /**
@@ -57,7 +57,8 @@ export const DeletionLockedComposerNotice = ({
 }: DeletionLockedComposerNoticeProps) => {
 	const { t: translate, i18n } = useTranslation();
 	// The chats whose undo runs. The notice stays mounted when the reader opens
-	// another chat, whose undo must not wait for this one.
+	// another chat, whose undo must not wait for this one. A restored chat stays
+	// so until the reload takes this notice away.
 	const [undoing, setUndoing] = useState<readonly number[]>([]);
 	const busy = sessionId !== undefined && undoing.includes(sessionId);
 	const [now, checkTime] = useNowUntil(pending.dueAt);
@@ -100,12 +101,14 @@ export const DeletionLockedComposerNotice = ({
 		apiPutDearchive(sessionId, [
 			FETCH_ERRORS.CONFLICT_WITH_RESPONSE,
 			FETCH_ERRORS.CATCH_ALL_EXCEPT_UNAUTHORIZED
-		])
-			.then(() => {
-				settled();
-				if (openSessionId.current === sessionId) onUndone();
-			})
-			.catch((error: Response | Error) => {
+		]).then(
+			// Restored: the undo stays busy until the reload takes this notice
+			// away. A failed reload is not a failed undo; never restore twice.
+			() => {
+				if (openSessionId.current !== sessionId) return undefined;
+				return Promise.resolve(onUndone()).catch(() => undefined);
+			},
+			(error: Response | Error) => {
 				settled();
 				const refused = isRefused(error);
 				if (refused) setRefusedFor(sessionId);
@@ -118,14 +121,15 @@ export const DeletionLockedComposerNotice = ({
 						t: translate
 					})
 				);
-			});
+			}
+		);
 	};
 
 	return (
 		<ReadOnlyComposerNotice
 			testId="deletion-locked-notice"
 			message={
-				viewer === 'counsellor'
+				viewer === 'counsellor' || pending.kind === 'circle'
 					? translate('sessionDeletion.counsellor.readOnly')
 					: day
 						? translate('sessionDeletion.seeker.lockedNotice', {
