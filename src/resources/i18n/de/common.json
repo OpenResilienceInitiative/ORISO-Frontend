@@ -828,6 +828,13 @@
 		}
 	},
 	"enquiry": {
+		"acceptBlocked": {
+			"title": "Annehmen ist gerade nicht möglich.",
+			"legalTexts": "Ihre Beratungsstelle hat für dieses Thema noch keine Rechtstexte veröffentlicht. Bitte wenden Sie sich an Ihre Administration.",
+			"inactive": "Ihre Beratungsstelle ist inaktiv geschaltet. Bitte wenden Sie sich an Ihre Administration.",
+			"agreement": "Ihr Träger muss die aktuelle Auftragsverarbeitungsvereinbarung (AVV) noch bestätigen. Bitte wenden Sie sich an Ihre Administration.",
+			"other": "Ihre Beratungsstelle ist derzeit für neue Beratungen gesperrt. Bitte wenden Sie sich an Ihre Administration."
+		},
 		"teamDiscussion": {
 			"open": "Team-Chat öffnen"
 		},
@@ -8055,15 +8062,13 @@
 				"text": "Dieser Link würde Sie hier abmelden und Sie wären nicht mehr live. Öffnen Sie ihn zum Testen bitte in einem privaten Fenster."
 			}
 		},
-		"oneAtATime": {
-			"title": "Laufenden Live-Chat beenden?",
-			"description": "Sie können immer nur einen Live-Chat gleichzeitig führen. Wenn Sie diese Person annehmen, wird Ihr Live-Chat mit {{name}} beendet.",
-			"confirm": "Chat beenden und annehmen",
-			"cancel": "Abbrechen"
+		"running": {
+			"title": "Laufende Live-Chats: {{number}}",
+			"hint": "Bitte beenden Sie Live-Chats, die abgeschlossen sind."
 		},
 		"leave": {
 			"title": "Ihr Live-Chat mit {{name}} läuft noch",
-			"description": "Sie haben den Live-Chat verlassen. Was soll mit ihm passieren? Sie können immer nur einen Live-Chat gleichzeitig führen.",
+			"description": "Sie haben den Live-Chat verlassen. Was soll mit ihm passieren?",
 			"endAndNext": "Chat beenden und nächste Person annehmen",
 			"end": "Chat beenden",
 			"keep": "Chat weiterlaufen lassen",
@@ -8484,6 +8489,10 @@
 		}
 	},
 	"counselling": {
+		"inactive": {
+			"title": "Beratungsstelle ist inaktiv",
+			"text": "Diese Beratungsstelle ist inaktiv geschaltet und nimmt keine neuen Beratungen an. Bereits begonnene Beratungen laufen weiter."
+		},
 		"legalTexts": {
 			"blocked": {
 				"title": "Beratungsstelle derzeit gesperrt",

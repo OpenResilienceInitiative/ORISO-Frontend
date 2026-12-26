@@ -28,6 +28,7 @@ import {
 	apiRejectEnquiry,
 	FETCH_ERRORS
 } from '../../api';
+import { AcceptBlockedNotice } from './AcceptBlockedNotice';
 import { M3Dialog } from '../m3Dialog/M3Dialog';
 import {
 	AUTH_SESSION_CHANGE_EVENT,
@@ -37,9 +38,6 @@ import { usePracticeActive } from '../../practice';
 import { STATUS_REJECTED } from '../../globalState/interfaces';
 import { parseJwt } from '../../utils/parseJWT';
 import { apiAcceptAnonymousEnquiry } from '../../api/apiAcceptAnonymousEnquiry';
-import { finishLiveChat } from './finishLiveChat';
-import { fetchRunningLiveChat, RunningLiveChat } from './runningLiveChat';
-import { askAboutRunningLiveChat, markLiveChatEnded } from './liveChatLeave';
 import { Button, BUTTON_TYPES, ButtonItem } from '../button/Button';
 import { useWatcher } from '../../hooks/useWatcher';
 import { apiGetSessionRoomBySessionId } from '../../api/apiGetSessionRooms';
@@ -95,10 +93,6 @@ export const AcceptAssign = ({
 	const [rejectionRetryable, setRejectionRetryable] = useState(true);
 	// A retryable failure may have saved status 5 already: keep the retry reachable.
 	const [rejectionIncomplete, setRejectionIncomplete] = useState(false);
-	// One live chat per counsellor: the running one the next guest replaces.
-	const [liveChatToEnd, setLiveChatToEnd] = useState<RunningLiveChat | null>(
-		null
-	);
 	const isPractice = usePracticeActive();
 	const requestPending = useRef(false);
 	const mounted = useRef(true);
@@ -309,6 +303,16 @@ export const AcceptAssign = ({
 		[getSessionListTab, navigate]
 	);
 
+	// #3138: a block can start or end while the counsellor looks at the enquiry.
+	const [watchedBlock, setWatchedBlock] = useState<{
+		sessionId: number;
+		reason?: string;
+	}>(null);
+	const acceptBlockedReason =
+		watchedBlock?.sessionId === activeSession.item.id
+			? watchedBlock.reason
+			: activeSession.acceptBlockedReason;
+
 	const updateActiveSession = useCallback(() => {
 		if (abortController.current) {
 			abortController.current.abort();
@@ -322,6 +326,12 @@ export const AcceptAssign = ({
 				const refreshed = sessions.find(
 					(entry) => entry.session?.id === activeSession.item.id
 				);
+				if (!signal.aborted && refreshed) {
+					setWatchedBlock({
+						sessionId: activeSession.item.id,
+						reason: refreshed.acceptBlockedReason
+					});
+				}
 				if (
 					!signal.aborted &&
 					activeSession.isEnquiry &&
@@ -394,67 +404,18 @@ export const AcceptAssign = ({
 		if (
 			isRequestInProgress ||
 			requestPending.current ||
-			showRejectionConfirmation ||
-			liveChatToEnd
+			showRejectionConfirmation
 		) {
 			return null;
 		}
 		requestPending.current = true;
 		setIsRequestInProgress(true);
 
-		if (!isLiveChatEnquiry) {
-			accept(sessionId);
-			return null;
-		}
-
-		/* One live chat per counsellor (product owner, 3 Dec 2026): a running
-		   one is ended first, and only after the counsellor confirms. A failed
-		   lookup does not block the accept: the server decides the queue. */
-		fetchRunningLiveChat(userData?.userId, sessionId)
-			.catch(() => null)
-			.then((running) => {
-				if (!mounted.current) return;
-				if (!running) {
-					accept(sessionId);
-					return;
-				}
-				requestPending.current = false;
-				setIsRequestInProgress(false);
-				setLiveChatToEnd(running);
-			});
+		accept(sessionId);
 		return null;
 	};
 
-	/**
-	 * Accept first, then end the running chat (code review, Dec 2026): if a
-	 * colleague took the guest meanwhile, the counsellor keeps the chat they
-	 * had. If the old chat cannot be ended, the leave dialog asks again.
-	 */
-	const endRunningLiveChatAndAccept = (sessionId: number) => {
-		if (!liveChatToEnd || requestPending.current) return;
-		const running = liveChatToEnd;
-		setLiveChatToEnd(null);
-		requestPending.current = true;
-		setIsRequestInProgress(true);
-		accept(sessionId, () => {
-			finishLiveChat(running.sessionId).then(
-				() => {
-					markLiveChatEnded(running.sessionId);
-					messageEventEmitter.emit({
-						refreshSessionList: true,
-						sessionId: running.sessionId
-					});
-				},
-				() =>
-					askAboutRunningLiveChat({
-						sessionId: running.sessionId,
-						name: running.name
-					})
-			);
-		});
-	};
-
-	const accept = (sessionId: any, afterAccepted?: () => void) => {
+	const accept = (sessionId: any) => {
 		// Live chats assign through the dedicated cross-tenant anonymous path;
 		// registered enquiries keep the existing accept endpoint (#774).
 		const acceptRequest = isLiveChatEnquiry
@@ -463,7 +424,9 @@ export const AcceptAssign = ({
 
 		acceptRequest
 			.then(() => {
-				afterAccepted?.();
+				// The strip of running live chats stays mounted across the
+				// accept, so it has to be told (#3039).
+				messageEventEmitter.emit({ refreshSessionList: true });
 				// The server attached the standing supervisor (if any) inside
 				// the accept request. The conversation may stay mounted on
 				// the same route, so tell its supervisor lookups (#2386).
@@ -555,21 +518,29 @@ export const AcceptAssign = ({
 				>
 					{(activeSession.isEnquiry || canReject) && (
 						<div className="session__decisionActions">
-							{activeSession.isEnquiry && (
-								<Button
-									item={buttonItem}
-									disabled={
-										isRequestInProgress ||
-										showRejectionConfirmation
-									}
-									buttonHandle={() =>
-										handleButtonClick(activeSession.item.id)
-									}
-									// The button itself, not the wrapper: the team action beside
-									// it must not count as a click on "accept" for a tour.
-									tourTarget="enquiry-accept-button"
+							{activeSession.isEnquiry && acceptBlockedReason && (
+								<AcceptBlockedNotice
+									reason={acceptBlockedReason}
 								/>
 							)}
+							{activeSession.isEnquiry &&
+								!acceptBlockedReason && (
+									<Button
+										item={buttonItem}
+										disabled={
+											isRequestInProgress ||
+											showRejectionConfirmation
+										}
+										buttonHandle={() =>
+											handleButtonClick(
+												activeSession.item.id
+											)
+										}
+										// The button itself, not the wrapper: the team action beside
+										// it must not count as a click on "accept" for a tour.
+										tourTarget="enquiry-accept-button"
+									/>
+								)}
 							{canReject && (
 								<Button
 									className="session__declineAction"
@@ -633,35 +604,6 @@ export const AcceptAssign = ({
 				</M3Dialog>
 			)}
 
-			{liveChatToEnd && (
-				<M3Dialog
-					title={translate('liveChat.oneAtATime.title')}
-					description={translate('liveChat.oneAtATime.description', {
-						name: liveChatToEnd.name
-					})}
-					closeLabel={translate('app.close')}
-					onClose={() => {
-						if (!requestPending.current) setLiveChatToEnd(null);
-					}}
-					closable={!isRequestInProgress}
-					actions={[
-						{
-							label: translate('liveChat.oneAtATime.cancel'),
-							onClick: () => setLiveChatToEnd(null),
-							disabled: isRequestInProgress
-						},
-						{
-							label: translate('liveChat.oneAtATime.confirm'),
-							onClick: () =>
-								endRunningLiveChatAndAccept(
-									activeSession.item.id
-								),
-							primary: true,
-							disabled: isRequestInProgress
-						}
-					]}
-				></M3Dialog>
-			)}
 			{requestOverlayVisible && (
 				<Overlay item={requestOverlay} name={OVERLAY_REQUEST} />
 			)}

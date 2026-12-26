@@ -833,6 +833,13 @@
 		}
 	},
 	"enquiry": {
+		"acceptBlocked": {
+			"title": "Şu anda kabul edemezsiniz.",
+			"legalTexts": "Danışmanlık merkeziniz bu konu için hukuki metinlerini henüz yayımlamadı. Lütfen yöneticinize başvurun.",
+			"inactive": "Danışmanlık merkeziniz devre dışı bırakıldı. Lütfen yöneticinize başvurun.",
+			"agreement": "Kuruluşunuzun güncel veri işleme sözleşmesini henüz onaylaması gerekiyor. Lütfen yöneticinize başvurun.",
+			"other": "Danışmanlık merkeziniz şu anda yeni danışmanlıklara kapalı. Lütfen yöneticinize başvurun."
+		},
 		"teamDiscussion": {
 			"open": "Ekip sohbetini aç"
 		},
@@ -8072,17 +8079,15 @@
 		},
 		"leave": {
 			"title": "{{name}} ile canlı sohbetiniz hâlâ devam ediyor",
-			"description": "Canlı sohbetten ayrıldınız. Sohbete ne olsun? Aynı anda yalnızca bir canlı sohbet yürütebilirsiniz.",
+			"description": "Canlı sohbetten ayrıldınız. Sohbete ne olsun?",
 			"endAndNext": "Sohbeti bitir ve sıradaki kişiyi kabul et",
 			"end": "Sohbeti bitir",
 			"keep": "Sohbet devam etsin",
 			"finishFailed": "Canlı sohbet sonlandırılamadı. Lütfen tekrar deneyin."
 		},
-		"oneAtATime": {
-			"title": "Devam eden canlı sohbet bitirilsin mi?",
-			"description": "Aynı anda yalnızca bir canlı sohbet yürütebilirsiniz. Bu kişiyi kabul ederseniz {{name}} ile canlı sohbetiniz sona erecek.",
-			"confirm": "Sohbeti bitir ve kabul et",
-			"cancel": "İptal"
+		"running": {
+			"title": "Devam eden canlı sohbetler: {{number}}",
+			"hint": "Lütfen görüşmesi biten canlı sohbetleri sonlandırın."
 		},
 		"queue": {
 			"asleep": "Uykuda · yer {{time}} korunuyor",
@@ -8490,6 +8495,10 @@
 		}
 	},
 	"counselling": {
+		"inactive": {
+			"title": "Danışmanlık merkezi devre dışı",
+			"text": "Bu danışmanlık merkezi devre dışı bırakıldı ve yeni danışmanlık kabul etmiyor. Başlamış danışmanlıklar devam eder."
+		},
 		"legalTexts": {
 			"blocked": {
 				"title": "Danışmanlık merkezi şu anda kapalı",

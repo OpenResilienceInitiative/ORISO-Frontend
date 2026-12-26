@@ -192,7 +192,7 @@ describe('the conversation reloads after accepting (#3106)', () => {
 		view.rerender(<LiveChatLeaveDialog />);
 		expect(screen.queryByRole('alertdialog')).toBeNull();
 
-		goTo('/sessions/consultant/sessionPreview');
+		goTo('/termine');
 		view.rerender(<LiveChatLeaveDialog />);
 		expect(screen.getByRole('alertdialog')).toBeTruthy();
 	});

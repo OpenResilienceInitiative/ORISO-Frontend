@@ -1,6 +1,7 @@
 // @vitest-environment oriso-jsdom
 import * as React from 'react';
 import {
+	act,
 	cleanup,
 	fireEvent,
 	render,
@@ -53,12 +54,6 @@ vi.mock('../../api', () => ({
 vi.mock('../../api/apiAcceptAnonymousEnquiry', () => ({
 	apiAcceptAnonymousEnquiry: vi.fn()
 }));
-const runningLiveChat = vi.hoisted(() => ({
-	fetch: vi.fn(() => Promise.resolve(null))
-}));
-vi.mock('./runningLiveChat', () => ({
-	fetchRunningLiveChat: runningLiveChat.fetch
-}));
 const finishAnonymous = vi.hoisted(() => vi.fn());
 vi.mock('../../api/apiFinishAnonymousConversation', () => ({
 	apiFinishAnonymousConversation: finishAnonymous
@@ -108,9 +103,16 @@ vi.mock('../../hooks/useE2EEViewElements', () => ({
 vi.mock('../../hooks/useTimeoutOverlay', () => ({
 	useTimeoutOverlay: () => ({ visible: false, overlay: null })
 }));
-const watcher = vi.hoisted(() => ({ start: vi.fn(), running: true }));
+const watcher = vi.hoisted(() => ({
+	start: vi.fn(),
+	running: true,
+	poll: (): unknown => undefined
+}));
 vi.mock('../../hooks/useWatcher', () => ({
-	useWatcher: () => [watcher.start, vi.fn(), watcher.running]
+	useWatcher: (poll: () => unknown) => {
+		watcher.poll = poll;
+		return [watcher.start, vi.fn(), watcher.running];
+	}
 }));
 vi.mock('../../utils/matrixRoomUtils', () => ({
 	resolveSessionRoomRouteId: vi.fn()
@@ -135,9 +137,13 @@ const { apiEnquiryAcceptance } = await import('../../api');
 const { apiAcceptAnonymousEnquiry } = await import(
 	'../../api/apiAcceptAnonymousEnquiry'
 );
-const { ActiveSessionContext } = await import('../../globalState');
+const { apiGetSessionRoomBySessionId } = await import(
+	'../../api/apiGetSessionRooms'
+);
+const { ActiveSessionContext, buildExtendedSession } = await import(
+	'../../globalState'
+);
 const { AcceptAssign } = await import('./AcceptAssign');
-const { onRunningLiveChatLeft } = await import('./liveChatLeave');
 const { useSessionSupervisorsRevision } = await import(
 	'./sessionSupervisorsRefresh'
 );
@@ -162,8 +168,6 @@ afterEach(() => {
 	cleanup();
 	vi.mocked(apiEnquiryAcceptance).mockReset();
 	vi.mocked(apiAcceptAnonymousEnquiry).mockReset();
-	runningLiveChat.fetch.mockReset();
-	runningLiveChat.fetch.mockResolvedValue(null);
 	finishAnonymous.mockReset();
 	watcher.start.mockReset();
 	watcher.running = true;
@@ -285,153 +289,77 @@ describe('AcceptAssign', () => {
 });
 
 /*
- * One live chat per counsellor (product owner, 3 Dec 2026, after the Staging
- * demo): accepting the next guest ends the running chat, after a dialog that
- * says so. Nothing happens before the counsellor confirms.
+ * #3039 (Frank, 24 Dec 2026): counsellors hold several live chats at once
+ * again. Accepting the next guest neither asks about nor ends a running one.
  */
 describe('accepting a live chat while another one runs', () => {
-	const liveChatEnquiry = {
+	it('accepts at once and leaves the running chats alone', async () => {
+		vi.mocked(apiAcceptAnonymousEnquiry).mockResolvedValue(
+			undefined as any
+		);
+		renderAccept({
+			item: { id: 91, conversationType: 'LIVE_CHAT' },
+			isEnquiry: true
+		});
+
+		fireEvent.click(screen.getByText('enquiry.acceptButton.known'));
+		await waitFor(() =>
+			expect(apiAcceptAnonymousEnquiry).toHaveBeenCalledWith(91)
+		);
+		await new Promise((resolve) => setTimeout(resolve, 5));
+		expect(screen.queryByRole('alertdialog')).toBeNull();
+		expect(finishAnonymous).not.toHaveBeenCalled();
+	});
+});
+
+/*
+ * #3138: a waiting live chat the counsellor cannot accept stays visible with
+ * the reason in the place of "Accept".
+ */
+describe('a live chat this counsellor cannot accept', () => {
+	const waiting = {
 		item: { id: 91, conversationType: 'LIVE_CHAT' },
 		isEnquiry: true
 	};
-
-	it('asks first, accepts the next guest, then ends the running chat', async () => {
-		runningLiveChat.fetch.mockResolvedValue({
-			sessionId: 40,
-			name: 'Fuchs'
+	const poll = async (acceptBlockedReason?: string) => {
+		vi.mocked(buildExtendedSession).mockReturnValue({
+			isEnquiry: true
+		} as any);
+		vi.mocked(apiGetSessionRoomBySessionId).mockResolvedValueOnce({
+			sessions: [{ session: { id: 91 }, acceptBlockedReason }]
+		} as any);
+		await act(async () => {
+			await watcher.poll();
 		});
-		finishAnonymous.mockResolvedValue(undefined);
-		vi.mocked(apiAcceptAnonymousEnquiry).mockResolvedValue(
-			undefined as any
+	};
+
+	it.each([
+		['CENTRE_LEGAL_TEXTS_MISSING', 'enquiry.acceptBlocked.legalTexts'],
+		['CENTRE_INACTIVE', 'enquiry.acceptBlocked.inactive'],
+		['DPA_NEW_COUNSELLING_NOT_ALLOWED', 'enquiry.acceptBlocked.agreement'],
+		['A_REASON_OF_A_NEWER_SERVER', 'enquiry.acceptBlocked.other']
+	])('shows why instead of "Accept": %s', (acceptBlockedReason, text) => {
+		renderAccept({ ...waiting, acceptBlockedReason });
+
+		expect(screen.getByRole('status').textContent).toBe(
+			`enquiry.acceptBlocked.title ${text}`
 		);
-		renderAccept(liveChatEnquiry);
-
-		fireEvent.click(screen.getByText('enquiry.acceptButton.known'));
-		const dialog = await screen.findByRole('alertdialog', {
-			name: 'liveChat.oneAtATime.title'
-		});
-		expect(dialog.textContent).toContain('liveChat.oneAtATime.description');
-		expect(runningLiveChat.fetch).toHaveBeenCalledWith(undefined, 91);
-		expect(finishAnonymous).not.toHaveBeenCalled();
-		expect(apiAcceptAnonymousEnquiry).not.toHaveBeenCalled();
-
-		fireEvent.click(screen.getByText('liveChat.oneAtATime.confirm'));
-		await waitFor(() => expect(finishAnonymous).toHaveBeenCalledWith(40));
-		expect(apiAcceptAnonymousEnquiry).toHaveBeenCalledWith(91);
-		// Code review, Dec 2026: the old chat ends only once the new one is
-		// really the counsellor's.
-		expect(
-			vi.mocked(apiAcceptAnonymousEnquiry).mock.invocationCallOrder[0]
-		).toBeLessThan(finishAnonymous.mock.invocationCallOrder[0]);
+		expect(screen.queryByText('enquiry.acceptButton.known')).toBeNull();
 	});
 
-	it('keeps the running chat when a colleague took the next guest meanwhile', async () => {
-		runningLiveChat.fetch.mockResolvedValue({
-			sessionId: 40,
-			name: 'Fuchs'
-		});
-		vi.mocked(apiAcceptAnonymousEnquiry).mockRejectedValue(
-			new Error('CONFLICT')
-		);
-		renderAccept(liveChatEnquiry);
+	it('offers "Accept" as soon as the block is lifted', async () => {
+		renderAccept({ ...waiting, acceptBlockedReason: 'CENTRE_INACTIVE' });
+		await poll(undefined);
 
-		fireEvent.click(screen.getByText('enquiry.acceptButton.known'));
-		await screen.findByRole('alertdialog');
-		fireEvent.click(screen.getByText('liveChat.oneAtATime.confirm'));
-
-		await waitFor(() =>
-			expect(apiAcceptAnonymousEnquiry).toHaveBeenCalledWith(91)
-		);
-		await new Promise((resolve) => setTimeout(resolve, 0));
-		expect(finishAnonymous).not.toHaveBeenCalled();
+		expect(screen.queryByRole('status')).toBeNull();
+		expect(screen.getByText('enquiry.acceptButton.known')).toBeTruthy();
 	});
 
-	it('changes nothing when the counsellor keeps the running chat', async () => {
-		runningLiveChat.fetch.mockResolvedValue({
-			sessionId: 40,
-			name: 'Fuchs'
-		});
-		renderAccept(liveChatEnquiry);
+	it('takes "Accept" away when a block starts meanwhile', async () => {
+		renderAccept(waiting);
+		await poll('CENTRE_INACTIVE');
 
-		fireEvent.click(screen.getByText('enquiry.acceptButton.known'));
-		await screen.findByRole('alertdialog');
-		fireEvent.click(screen.getByText('liveChat.oneAtATime.cancel'));
-
-		await waitFor(() =>
-			expect(screen.queryByRole('alertdialog')).toBeNull()
-		);
-		expect(finishAnonymous).not.toHaveBeenCalled();
-		expect(apiAcceptAnonymousEnquiry).not.toHaveBeenCalled();
-	});
-
-	it('accepts at once when no live chat runs', async () => {
-		runningLiveChat.fetch.mockResolvedValue(null);
-		vi.mocked(apiAcceptAnonymousEnquiry).mockReturnValue(
-			new Promise(() => {})
-		);
-		renderAccept(liveChatEnquiry);
-
-		fireEvent.click(screen.getByText('enquiry.acceptButton.known'));
-		await waitFor(() =>
-			expect(apiAcceptAnonymousEnquiry).toHaveBeenCalledWith(91)
-		);
-		expect(screen.queryByRole('alertdialog')).toBeNull();
-	});
-
-	it('treats an already finished running chat as ended', async () => {
-		runningLiveChat.fetch.mockResolvedValue({
-			sessionId: 40,
-			name: 'Fuchs'
-		});
-		finishAnonymous.mockRejectedValue(new Error('CONFLICT'));
-		vi.mocked(apiAcceptAnonymousEnquiry).mockResolvedValue(
-			undefined as any
-		);
-		const left = vi.fn();
-		const stop = onRunningLiveChatLeft(left);
-		renderAccept(liveChatEnquiry);
-
-		fireEvent.click(screen.getByText('enquiry.acceptButton.known'));
-		await screen.findByRole('alertdialog');
-		fireEvent.click(screen.getByText('liveChat.oneAtATime.confirm'));
-		await waitFor(() => expect(finishAnonymous).toHaveBeenCalledWith(40));
-		await new Promise((resolve) => setTimeout(resolve, 5));
-		expect(left).not.toHaveBeenCalled();
-		stop();
-	});
-
-	it('brings up the leave dialog for the old chat when it could not be ended', async () => {
-		runningLiveChat.fetch.mockResolvedValue({
-			sessionId: 40,
-			name: 'Fuchs'
-		});
-		finishAnonymous.mockRejectedValue(new Error('CATCH_ALL'));
-		vi.mocked(apiAcceptAnonymousEnquiry).mockResolvedValue(
-			undefined as any
-		);
-		const left = vi.fn();
-		const stop = onRunningLiveChatLeft(left);
-		renderAccept(liveChatEnquiry);
-
-		fireEvent.click(screen.getByText('enquiry.acceptButton.known'));
-		await screen.findByRole('alertdialog');
-		fireEvent.click(screen.getByText('liveChat.oneAtATime.confirm'));
-
-		// The new guest is accepted; the old chat still runs, and the
-		// counsellor is asked again what happens to it.
-		await waitFor(() =>
-			expect(left).toHaveBeenCalledWith({ sessionId: 40, name: 'Fuchs' })
-		);
-		expect(apiAcceptAnonymousEnquiry).toHaveBeenCalledWith(91);
-		stop();
-	});
-
-	it('does not look for a running live chat when accepting a registered enquiry', async () => {
-		vi.mocked(apiEnquiryAcceptance).mockReturnValue(new Promise(() => {}));
-		renderAccept();
-
-		fireEvent.click(screen.getByText('enquiry.acceptButton.known'));
-		await waitFor(() => expect(apiEnquiryAcceptance).toHaveBeenCalled());
-		expect(runningLiveChat.fetch).not.toHaveBeenCalled();
+		expect(screen.getByRole('status')).toBeTruthy();
+		expect(screen.queryByText('enquiry.acceptButton.known')).toBeNull();
 	});
 });

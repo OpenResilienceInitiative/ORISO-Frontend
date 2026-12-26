@@ -833,6 +833,13 @@
 		}
 	},
 	"enquiry": {
+		"acceptBlocked": {
+			"title": "Vous ne pouvez pas accepter cette demande pour le moment.",
+			"legalTexts": "Votre centre de conseil n’a pas encore publié ses textes juridiques pour ce thème. Veuillez contacter votre administration.",
+			"inactive": "Votre centre de conseil est désactivé. Veuillez contacter votre administration.",
+			"agreement": "Votre organisme doit encore confirmer l’accord actuel de traitement des données. Veuillez contacter votre administration.",
+			"other": "Votre centre de conseil est actuellement bloqué pour les nouvelles consultations. Veuillez contacter votre administration."
+		},
 		"teamDiscussion": {
 			"open": "Ouvrir le chat d’équipe"
 		},
@@ -8072,17 +8079,15 @@
 		},
 		"leave": {
 			"title": "Votre chat en direct avec {{name}} est toujours en cours",
-			"description": "Vous avez quitté le chat en direct. Que doit-il se passer ? Vous ne pouvez mener qu'un seul chat en direct à la fois.",
+			"description": "Vous avez quitté le chat en direct. Que doit-il se passer ?",
 			"endAndNext": "Terminer le chat et accepter la personne suivante",
 			"end": "Terminer le chat",
 			"keep": "Laisser le chat en cours",
 			"finishFailed": "Le chat en direct n'a pas pu être terminé. Veuillez réessayer."
 		},
-		"oneAtATime": {
-			"title": "Terminer le chat en direct en cours ?",
-			"description": "Vous ne pouvez mener qu'un seul chat en direct à la fois. Si vous acceptez cette personne, votre chat en direct avec {{name}} sera terminé.",
-			"confirm": "Terminer le chat et accepter",
-			"cancel": "Annuler"
+		"running": {
+			"title": "Chats en direct en cours : {{number}}",
+			"hint": "Pensez à terminer les chats en direct dont la conversation est finie."
 		},
 		"queue": {
 			"asleep": "Inactif · place gardée {{time}}",
@@ -8490,6 +8495,10 @@
 		}
 	},
 	"counselling": {
+		"inactive": {
+			"title": "Centre de conseil inactif",
+			"text": "Ce centre de conseil est désactivé et n’accepte pas de nouvelles consultations. Les consultations déjà commencées peuvent continuer."
+		},
 		"legalTexts": {
 			"blocked": {
 				"title": "Centre de conseil actuellement bloqué",

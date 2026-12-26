@@ -664,8 +664,7 @@ describe('counsellor ends one live chat after another', () => {
 		expect(liveChatLeave.enter).toHaveBeenLastCalledWith(
 			expect.objectContaining({
 				sessionId: 6101,
-				name: 'guest6101',
-				roomId: '!room6101:oriso.example'
+				name: 'guest6101'
 			})
 		);
 
@@ -674,8 +673,7 @@ describe('counsellor ends one live chat after another', () => {
 		expect(liveChatLeave.enter).toHaveBeenLastCalledWith(
 			expect.objectContaining({
 				sessionId: 6102,
-				name: 'guest6102',
-				roomId: '!room6102:oriso.example'
+				name: 'guest6102'
 			})
 		);
 

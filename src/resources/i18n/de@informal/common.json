@@ -203,6 +203,12 @@
 		}
 	},
 	"enquiry": {
+		"acceptBlocked": {
+			"legalTexts": "Deine Beratungsstelle hat für dieses Thema noch keine Rechtstexte veröffentlicht. Bitte wende dich an deine Administration.",
+			"inactive": "Deine Beratungsstelle ist inaktiv geschaltet. Bitte wende dich an deine Administration.",
+			"agreement": "Dein Träger muss die aktuelle Auftragsverarbeitungsvereinbarung (AVV) noch bestätigen. Bitte wende dich an deine Administration.",
+			"other": "Deine Beratungsstelle ist derzeit für neue Beratungen gesperrt. Bitte wende dich an deine Administration."
+		},
 		"anonymous": {
 			"infoLabel": {
 				"start": "Starte nun den Chat mit "
@@ -3541,12 +3547,12 @@
 				"text": "Dieser Link würde dich hier abmelden und du wärst nicht mehr live. Öffne ihn zum Testen bitte in einem privaten Fenster."
 			}
 		},
-		"oneAtATime": {
-			"description": "Du kannst immer nur einen Live-Chat gleichzeitig führen. Wenn du diese Person annimmst, wird dein Live-Chat mit {{name}} beendet."
+		"running": {
+			"hint": "Bitte beende Live-Chats, die abgeschlossen sind."
 		},
 		"leave": {
 			"title": "Dein Live-Chat mit {{name}} läuft noch",
-			"description": "Du hast den Live-Chat verlassen. Was soll mit ihm passieren? Du kannst immer nur einen Live-Chat gleichzeitig führen.",
+			"description": "Du hast den Live-Chat verlassen. Was soll mit ihm passieren?",
 			"finishFailed": "Der Live-Chat konnte nicht beendet werden. Bitte versuche es erneut."
 		},
 		"ended": {
