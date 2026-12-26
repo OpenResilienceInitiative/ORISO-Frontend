@@ -25,6 +25,7 @@
  */
 
 import { isPracticeId } from '../practice/practiceIds';
+import { ADDON_PARAMS_PARAM } from '../addons/addonLink';
 
 export type SessionChannel =
 	| { kind: 'supervision' }
@@ -54,6 +55,8 @@ export const CHANNEL_PARAM = 'channel';
 export const AT_PARAM = 'at';
 /** `?addon=<add-on>/<app>`: an add-on side panel, exclusive with a channel. */
 export const ADDON_PANEL_PARAM = 'addon';
+/** `?addonPath=<path>`: the view of the app in the add-on side panel. */
+export const ADDON_PATH_PARAM = 'addonPath';
 export const LEGACY_THREAD_ROOT_PARAM = 'threadRootId';
 export const LEGACY_THREAD_MESSAGE_PARAM = 'threadMessageId';
 /** The stage's id for the supervision channel (`panelForChannel`). */
@@ -170,6 +173,8 @@ export const withChannel = (
 	deleteChannelParams(params);
 	if (channel) {
 		params.delete(ADDON_PANEL_PARAM);
+		params.delete(ADDON_PATH_PARAM);
+		params.delete(ADDON_PARAMS_PARAM);
 		params.set(CHANNEL_PARAM, serializeChannel(channel));
 		if (at) {
 			params.set(AT_PARAM, at);
