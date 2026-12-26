@@ -2869,6 +2869,10 @@
 				"title": "Planlı bakım",
 				"text": "{{maintenanceDate}} tarihinde platform, {{maintenanceStart}} ile {{maintenanceEnd}} arasında erişilemez olacak. Daha önce yazdığınız mesajlar kaybolmaz."
 			},
+			"sessionDeletionScheduled": {
+				"title": "Sohbet silinecek",
+				"text": "Bir danışan bu sohbeti veya hesabını sildi. Geçmişi {{readableUntil}} tarihine kadar okuyabilir ve gerekirse başka bir yerde belgeleyebilirsiniz."
+			},
 			"sessionAskerDeleted": {
 				"title": "Silinmiş danışan",
 				"text": "Bir danışanla yapılan sohbet silindi. Kişisel veriler ve mesajlar artık mevcut değil."

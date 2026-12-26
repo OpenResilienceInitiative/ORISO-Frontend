@@ -127,6 +127,8 @@ const EXPECTED_TARGET_KIND: Record<string, string> = {
 	// #876: a planned maintenance notice links out to the public status page.
 	'service.notice.planned': 'statusPage',
 	'ADDON_NOTIFICATION': 'addon',
+	// #3064: the chat itself, still readable until the date in the text.
+	'session.deletion_scheduled': 'conversation',
 	// #1159: without the producer's notice path there is nothing to open.
 	'session.asker_deleted': 'none'
 };
@@ -153,7 +155,7 @@ describe('WP-06 event-descriptor registry', () => {
 		// + service notice, three offer events, deleted advice seeker,
 		// topic duplicate, direct-invitation renewal, add-on notification
 		// the FE#2494 supervisor swap and the two #2500 absence events = 46.
-		expect(KNOWN_EVENT_TYPES.length).toBe(46);
+		expect(KNOWN_EVENT_TYPES.length).toBe(47);
 		[
 			'request.new',
 			'request.denied',

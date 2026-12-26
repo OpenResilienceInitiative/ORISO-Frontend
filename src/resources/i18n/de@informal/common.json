@@ -806,6 +806,9 @@
 					"text": "Eine Person möchte über deine Direkteinladung in deinen Audioanruf. Tritt dem Anruf bei, um sie einzulassen."
 				}
 			},
+			"sessionDeletionScheduled": {
+				"text": "Eine ratsuchende Person hat diesen Chat oder ihr Konto gelöscht. Du kannst den Verlauf noch lesen und bei Bedarf extern dokumentieren, bis {{readableUntil}} Uhr."
+			},
 			"directInvitationRenewalRequested": {
 				"text": "Eine Person möchte einen neuen Link zu deinem Termin."
 			}

@@ -666,6 +666,15 @@ const seeds: EventDescriptor[] = [
 		i18nKey: 'serviceNoticePlanned',
 		resolveActionTarget: statusPageTarget
 	}),
+	// #3064: an advice seeker deleted a chat or their account; the counsellor
+	// can read the chat until the date in the text. The row opens the chat.
+	descriptor('session.deletion_scheduled', {
+		family: 'system',
+		category: 'system',
+		icon: 'system',
+		i18nKey: 'sessionDeletionScheduled',
+		resolveActionTarget: conversationTarget
+	}),
 	// #1159: an advice seeker's chat was deleted. The row opens the deletion
 	// notice, from where the counsellor archives it.
 	descriptor('session.asker_deleted', {

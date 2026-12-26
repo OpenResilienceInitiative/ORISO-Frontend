@@ -2843,6 +2843,10 @@
 				"title": "ብመደብ ዝተታሕዘ ጽገና",
 				"text": "ኣብ {{maintenanceDate}}፣ እቲ መድረኽ ካብ {{maintenanceStart}} ክሳብ {{maintenanceEnd}} ኣይርከብን። ቅድሚ ሕጂ ዝጸሓፍኩምዎም መልእኽትታት ኣይጠፍኡን።"
 			},
+			"sessionDeletionScheduled": {
+				"title": "ቻት ክስረዝ እዩ",
+				"text": "ደላዪ ምኽሪ ነዚ ቻት ወይ ንሕሳቡ ሰሪዙ። ታሪኽ ክሳብ {{readableUntil}} ከተንብቡን ኣድላዪ እንተኾይኑ ኣብ ካልእ ቦታ ክትሰንዱን ትኽእሉ ኢኹም።"
+			},
 			"sessionAskerDeleted": {
 				"title": "ዝተሰረዘ ደላዪ ምኽሪ",
 				"text": "ምስ ደላዪ ምኽሪ ዝነበረ ቻት ተሰሪዙ። ውልቃዊ ሓበሬታን መልእኽትታትን ድሕሪ ሕጂ ኣይርከቡን።"
