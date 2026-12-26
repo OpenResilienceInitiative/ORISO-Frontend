@@ -459,6 +459,7 @@ export const deSie: Record<EmailId, EmailContent> = {
 		preheader: 'Die Vertragsunterlagen für {{tenantName}} liegen bereit.',
 		headline: 'Die Vertragsunterlagen liegen zur Bestätigung bereit',
 		paragraphs: [
+			'Guten Tag{{recipientNameSuffix}},',
 			'Für {{tenantName}} wurden Vertragsunterlagen erstellt.',
 			'Bitte prüfen Sie die Unterlagen und bestätigen Sie sie digital.'
 		],

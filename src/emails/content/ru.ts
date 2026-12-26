@@ -454,6 +454,7 @@ export const ru: Record<EmailId, EmailContent> = {
 		preheader: 'Договорные документы для {{tenantName}} готовы.',
 		headline: 'Договорные документы готовы к подтверждению',
 		paragraphs: [
+			'Здравствуйте{{recipientNameSuffix}}!',
 			'Для {{tenantName}} подготовлены договорные документы.',
 			'Пожалуйста, проверьте документы и подтвердите их в электронном виде.'
 		],

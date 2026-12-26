@@ -209,6 +209,8 @@ export const EMAIL_SAMPLE_VALUES: Record<string, string> = {
 	agencyName: 'Beratungsstelle Mainz-Neustadt',
 	inviteUrl: 'https://beratung.example.org/einladung?token=1c9d',
 	inviteExpiresAt: '10. August 2026, 23:59',
+	// The salutation's name with its separator; empty when no name is known.
+	recipientNameSuffix: ' Erika Muster',
 	dpaUrl: 'https://beratung.example.org/avv/2026-0044',
 	dpaProvidedAt: '3. August 2026',
 	dpaExpiresAt: '17. August 2026, 23:59',
