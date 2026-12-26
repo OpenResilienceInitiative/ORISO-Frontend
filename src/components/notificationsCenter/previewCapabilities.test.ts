@@ -104,6 +104,75 @@ describe('resolvePreviewCapabilities (#1824: one row per room type)', () => {
 		).toMatchObject({ ...NOTHING, contentHidden: true });
 	});
 
+	describe('expired direct-link guest (Frank, 23 Dec 2026)', () => {
+		const expired = (overrides: Record<string, any> = {}) =>
+			session({
+				user: { deleted: true, temporaryAccount: { deleted: true } },
+				...overrides
+			});
+
+		it.each([
+			['the conversation', {}],
+			['a thread of it', { channelKind: 'thread' as const }],
+			// The counsellor's archive offers "open to reply"; not here.
+			['the archive', { session: expired({ isArchive: true }) }],
+			// Not even a supervisor reacts in it.
+			['a supervisor', { isSupervisorOfSession: true }],
+			['a live chat', { isAnonymousChat: true }]
+		])('%s: read only, says the guest is gone', (_label, overrides) => {
+			expect(
+				resolve(counsellor({ session: expired(), ...overrides }))
+			).toMatchObject({
+				...NOTHING,
+				readOnlyReason: 'guestExpired',
+				contentHidden: false
+			});
+		});
+
+		it.each(['team', 'supervision'] as const)(
+			'keeps the %s room writable: the guest was never part of it',
+			(roomKind) => {
+				expect(
+					resolve(
+						counsellor({
+							session: expired(),
+							roomKind,
+							teamDiscussionOpen: true
+						})
+					)
+				).toMatchObject({
+					composer: true,
+					react: true,
+					manageOwn: true,
+					readOnlyReason: null
+				});
+			}
+		);
+
+		it('keeps the co-access reader their own reason', () => {
+			expect(
+				resolve(
+					counsellor({
+						session: expired(),
+						caseHandover: { canViewContent: true, coAccess: true }
+					})
+				).readOnlyReason
+			).toBe('coAccess');
+		});
+
+		it('stays writable while the guest still has access', () => {
+			expect(
+				resolve(
+					counsellor({
+						session: session({
+							user: { temporaryAccount: { deleted: false } }
+						})
+					})
+				)
+			).toMatchObject({ composer: true, readOnlyReason: null });
+		});
+	});
+
 	it.each(['main', 'team', 'supervision'] as const)(
 		'rejected sessions cannot write in %s rooms',
 		(roomKind) => {

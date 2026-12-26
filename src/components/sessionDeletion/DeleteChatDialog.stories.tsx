@@ -52,3 +52,19 @@ export const Busy: Story = {
 export const PhoneDark: Story = {
 	globals: { viewport: { value: 'phone390' }, scheme: 'dark' }
 };
+
+/** #2730: the owner deletes a Gesprächskreis; its dates are cancelled. */
+export const Circle: Story = {
+	args: { kind: 'circle' },
+	play: async ({ userEvent, args }) => {
+		const dialog = await screen.findByRole('dialog');
+		await expect(dialog).toHaveTextContent(/14/);
+		await userEvent.click(screen.getByTestId('delete-chat-confirm'));
+		await expect(args.onConfirm).toHaveBeenCalledOnce();
+	}
+};
+
+export const CirclePhoneDark: Story = {
+	args: { kind: 'circle' },
+	globals: { viewport: { value: 'phone390' }, scheme: 'dark' }
+};

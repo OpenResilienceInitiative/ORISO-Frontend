@@ -351,7 +351,8 @@ const SessionViewBody = ({ requireRejectedEnquiry = false }) => {
 			isGroup: activeSession.isGroup,
 			active: activeSession.item.active,
 			subscribed: activeSession.item.subscribed,
-			isBanned: bannedUsers.includes(userData.userName)
+			isBanned: bannedUsers.includes(userData.userName),
+			isDeleted: Boolean(activeSession.item.deletionDueAt)
 		})
 	) {
 		return (

@@ -18,12 +18,14 @@ describe('parseIsoDuration', () => {
 		['PT48H', 48 * 60 * 60 * 1000],
 		['PT1M', 60 * 1000],
 		['P1DT12H', 36 * 60 * 60 * 1000],
-		['PT90S', 90 * 1000]
+		['PT90S', 90 * 1000],
+		['PT0S', 0],
+		['PT0.5S', 0]
 	])('reads %s', (value, ms) => {
 		expect(parseIsoDuration(value)).toBe(ms);
 	});
 
-	it.each([undefined, null, '', 'P', 'PT', 'PT0M', '14 days', 'P1W'])(
+	it.each([undefined, null, '', 'P', 'PT', 'OFF', '14 days', 'P1W'])(
 		'has no window for %s',
 		(value) => {
 			expect(parseIsoDuration(value as string)).toBeNull();
@@ -38,6 +40,12 @@ describe('deletionWindowPhrase', () => {
 		);
 		expect(deletionWindowPhrase(5 * 60 * 1000, translate)).toBe(
 			'sessionDeletion.window.minutes {"count":5}'
+		);
+	});
+
+	it('names half a minute in seconds', () => {
+		expect(deletionWindowPhrase(30 * 1000, translate)).toBe(
+			'sessionDeletion.window.seconds {"count":30}'
 		);
 	});
 

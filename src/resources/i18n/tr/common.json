@@ -8792,6 +8792,7 @@
 			"title": "Misafir hesabıyla birlikte silinir"
 		},
 		"deletedGuest": "Misafir (silindi)",
+		"expiredNotice": "Yalnızca okuma: Misafir erişiminin süresi doldu. Misafir buradaki mesajları artık okuyamaz.",
 		"signedOutNotice": "Misafir hesabınız görüşmeden sonra silindi, bu nedenle oturumunuz kapatıldı. Yeni bir görüşme için lütfen danışmanlık hizmetinizin bağlantısını yeniden açın.",
 		"chip": {
 			"guest": "Misafir hesabı"
@@ -9971,6 +9972,8 @@
 	},
 	"sessionDeletion": {
 		"window": {
+			"seconds_one": "{{count}} saniye içinde",
+			"seconds_other": "{{count}} saniye içinde",
 			"minutes_one": "{{count}} dakika içinde",
 			"minutes_other": "{{count}} dakika içinde",
 			"hours_one": "{{count}} saat sonra",
@@ -10005,10 +10008,23 @@
 			"menu": "Sohbeti sil",
 			"title": "Bu sohbet silinsin mi?",
 			"text": "Sohbet {{window}} kalıcı olarak silinir; o zamana kadar bunu geri alabilirsiniz.",
+			"textNow": "Sohbet hemen kalıcı olarak silinir. Bu işlem geri alınamaz.",
 			"cancel": "İptal",
 			"confirm": "Sohbeti sil",
 			"failedTitle": "Sohbet silinemedi.",
 			"failedText": "Lütfen tekrar deneyin."
+		},
+		"circle": {
+			"title": "Bu sohbet çemberi silindi",
+			"readableUntil": "Tüm randevular iptal edildi. Geçmiş {{dueAt}} tarihine kadar okunabilir, sonrasında kalıcı olarak silinir."
+		},
+		"deleteCircle": {
+			"menu": "Sohbet çemberini sil",
+			"title": "Bu sohbet çemberi silinsin mi?",
+			"text": "Gelecek tüm randevular hemen iptal edilir ve çemberdeki herkese e-posta gönderilir. Sohbet arşivde okunabilir kalır ve {{window}} kalıcı olarak silinir. Bu işlem geri alınamaz.",
+			"textNow": "Gelecek tüm randevular hemen iptal edilir ve çemberdeki herkese e-posta gönderilir. Sohbet hemen kalıcı olarak silinir. Bu işlem geri alınamaz.",
+			"confirm": "Çemberi sil",
+			"failedTitle": "Sohbet çemberi silinemedi."
 		},
 		"deleteAccount": {
 			"title": "Hesap silinsin mi?",
@@ -10025,7 +10041,7 @@
 			"toHome": "Ana sayfaya"
 		},
 		"liveChat": {
-			"window": "Danışmanınız sohbeti {{dueAt}} tarihine kadar okuyabilir; sonrasında kalıcı olarak silinir."
+			"window": "Danışmanınız sohbeti siz bitirdikten sonra da okuyabilir; sohbet {{window}} kalıcı olarak silinir."
 		},
 		"restoreRefused": {
 			"title": "Geri yükleme mümkün değil",

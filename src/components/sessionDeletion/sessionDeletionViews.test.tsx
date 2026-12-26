@@ -18,6 +18,7 @@ import {
 	vi
 } from 'vite-plus/test';
 import { apiPutDearchive } from '../../api/apiPutDearchive';
+import { DeleteChatDialog } from './DeleteChatDialog';
 import { PendingDeletionNotice } from './PendingDeletionNotice';
 import {
 	DeletionLockedComposerNotice,
@@ -127,6 +128,36 @@ describe('DeletionLockedComposerNotice', () => {
 			'CATCH_ALL_EXCEPT_UNAUTHORIZED'
 		]);
 		await waitFor(() => expect(onUndone).toHaveBeenCalledOnce());
+	});
+
+	it('keeps the undo busy until the chat is reloaded, and restores only once', async () => {
+		vi.mocked(apiPutDearchive).mockResolvedValue(undefined);
+		let fail: (reason: Error) => void = () => undefined;
+		const onUndone = vi.fn(
+			() =>
+				new Promise<void>((_resolve, reject) => {
+					fail = reject;
+				})
+		);
+		appSnackbarStack.clear();
+		render(
+			<DeletionLockedComposerNotice
+				pending={{ kind: 'chat', dueAt: due }}
+				viewer="seeker"
+				sessionId={7}
+				onUndone={onUndone}
+			/>
+		);
+		const button = screen.getByRole('button') as HTMLButtonElement;
+		fireEvent.click(button);
+		await waitFor(() => expect(onUndone).toHaveBeenCalledOnce());
+		expect(button.disabled).toBe(true);
+		// A failed reload is not a failed undo.
+		await act(async () => fail(new Error('reload')));
+		expect(button.disabled).toBe(true);
+		expect(appSnackbarStack.getSnapshot()).toEqual([]);
+		fireEvent.click(button);
+		expect(apiPutDearchive).toHaveBeenCalledOnce();
 	});
 
 	it.each(['closed', 'another chat'])(
@@ -401,5 +432,55 @@ describe('PendingDeletionListNote', () => {
 		expect(
 			screen.getByText('sessionDeletion.counsellor.listNoteUnknown')
 		).toBeTruthy();
+	});
+});
+
+describe('a deleted Gesprächskreis (#2730)', () => {
+	it('says that it was deleted and until when it can be read', () => {
+		render(
+			<PendingDeletionNotice pending={{ kind: 'circle', dueAt: due }} />
+		);
+		expect(screen.getByText('sessionDeletion.circle.title')).toBeTruthy();
+		expect(
+			screen.getByText(
+				/^sessionDeletion\.circle\.readableUntil:.*25\.12\.2099/
+			)
+		).toBeTruthy();
+	});
+
+	it('is read-only for a member too, without an undo', () => {
+		render(
+			<DeletionLockedComposerNotice
+				pending={{ kind: 'circle', dueAt: due }}
+				viewer="seeker"
+				sessionId={42}
+				onUndone={vi.fn()}
+			/>
+		);
+		expect(
+			screen.getByText('sessionDeletion.counsellor.readOnly')
+		).toBeTruthy();
+		expect(screen.queryByTestId('deletion-undo')).toBeNull();
+	});
+});
+
+describe('DeleteChatDialog with a very short window (UserService#1991)', () => {
+	const dialog = (kind: 'chat' | 'circle', windowMs: number) =>
+		render(
+			<DeleteChatDialog
+				open
+				kind={kind}
+				windowMs={windowMs}
+				onConfirm={vi.fn()}
+				onCancel={vi.fn()}
+			/>
+		);
+
+	it.each([
+		['chat', 'sessionDeletion.deleteChat.textNow'],
+		['circle', 'sessionDeletion.deleteCircle.textNow']
+	] as const)('promises no time to read for a %s at zero', (kind, text) => {
+		dialog(kind, 0);
+		expect(screen.getByText(text)).toBeTruthy();
 	});
 });

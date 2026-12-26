@@ -3997,7 +3997,7 @@
 			"doneTextUnknownWindow": "Dein Konto wird nach Ablauf der Löschfrist vollständig gelöscht."
 		},
 		"liveChat": {
-			"window": "Deine Beratung kann den Chat noch bis {{dueAt}} lesen, danach wird er endgültig gelöscht."
+			"window": "Deine Beratung kann den Chat nach dem Beenden noch lesen; er wird {{window}} endgültig gelöscht."
 		}
 	}
 }

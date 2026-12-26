@@ -960,6 +960,30 @@ export const ArchivedNoComposer: Story = {
 	}
 };
 
+/** Frank, 23 Dec 2026: nobody reads an answer to an expired direct-link guest. */
+export const GuestAccessExpired: Story = {
+	decorators: [writablePreview()],
+	args: {
+		roomId: '!preview:oriso',
+		access: access(readOnly('guestExpired')),
+		onOpenConversation: () => undefined
+	},
+	play: async ({ canvasElement }) => {
+		await expectOpenedWithoutWriting(canvasElement);
+		await expect(
+			within(canvasElement).getByText(
+				/guest access has expired|Gastzugang/i
+			)
+		).toBeVisible();
+		await expect(
+			canvasElement.querySelector('.conversationPreview__composer')
+		).toBeNull();
+		await expect(
+			canvasElement.querySelector('.messageItem__kebabButton')
+		).toBeNull();
+	}
+};
+
 export const CoAccessReadOnly: Story = {
 	decorators: [writablePreview()],
 	args: {

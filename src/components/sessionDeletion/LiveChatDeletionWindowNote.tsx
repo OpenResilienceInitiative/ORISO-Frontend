@@ -1,34 +1,26 @@
 import * as React from 'react';
-import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Text } from '../text/Text';
-import { dueAtFrom, formatDeletionDueAt } from './deletionWindow';
+import { deletionWindowPhrase } from './deletionWindow';
 
 /**
  * ORISO-Frontend#2974, ADR-044/049: the sentence the live-chat guest reads in
- * "Konto löschen" before ending the chat: until when the counsellor can still
- * read it. No password here; a live-chat guest may not have one.
+ * "Konto löschen" before ending the chat: how long the counsellor can still
+ * read it. No date: the window starts only when the guest confirms. No
+ * password here; a live-chat guest may not have one.
  */
 export const LiveChatDeletionWindowNote = ({
-	windowMs,
-	now
+	windowMs
 }: {
 	windowMs: number;
-	/** The moment the dialog opened; defaults to now. */
-	now?: number;
 }) => {
-	const { t: translate, i18n } = useTranslation();
-	const [openedAt] = useState(() => now ?? Date.now());
-	const dueAt = formatDeletionDueAt(
-		dueAtFrom(openedAt, windowMs),
-		i18n.language,
-		translate
-	);
-	if (!dueAt) return null;
+	const { t: translate } = useTranslation();
 	return (
 		<div data-cy="live-chat-deletion-window">
 			<Text
-				text={translate('sessionDeletion.liveChat.window', { dueAt })}
+				text={translate('sessionDeletion.liveChat.window', {
+					window: deletionWindowPhrase(windowMs, translate)
+				})}
 				type="standard"
 			/>
 		</div>
