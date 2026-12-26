@@ -3955,6 +3955,8 @@
 			}
 		},
 		"agencySelection": {
+			"loadError": "Danışma merkezleri yüklenemedi. Lütfen tekrar deneyin.",
+			"loadErrorRetry": "Tekrar dene",
 			"headline": "Bir danışma merkezi seçin",
 			"intro": {
 				"overline": "Neden yakınınızdaki bir danışma merkezi size çevrimiçi olarak da yardımcı oluyor?",

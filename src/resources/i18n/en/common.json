@@ -3941,6 +3941,8 @@
 			}
 		},
 		"agencySelection": {
+			"loadError": "The counseling centers could not be loaded. Please try again.",
+			"loadErrorRetry": "Try again",
 			"headline": "Choose consulting center",
 			"intro": {
 				"overline": "Why does a counseling center near you also help you online?",
