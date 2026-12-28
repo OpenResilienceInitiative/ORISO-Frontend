@@ -6783,6 +6783,7 @@
 	},
 	"inviteLink": {
 		"paused": "Bu bağlantı şu anda duraklatılmıştır.",
+		"appointmentCancelled": "Bu randevu iptal edildi.",
 		"error": {
 			"title": "Bu davet bağlantısı artık kullanılamıyor",
 			"generic": "Davet bağlantısı kullanılamadı",
