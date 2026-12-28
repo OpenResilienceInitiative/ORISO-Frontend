@@ -9,7 +9,8 @@
  *
  * An expired direct-link guest also arrives as deleted
  * (`TemporaryAccountDTO.deleted`), but only the guest's account is gone: the
- * chat stays with the counsellor (ADR-029 §5), so nothing is pending there.
+ * chat stays with the counsellor (ADR-029 §5), so nothing is pending there. It
+ * is read-only all the same, see `isGuestAccessExpired`.
  */
 export type PendingDeletionKind = 'chat' | 'account' | 'circle';
 
@@ -32,6 +33,16 @@ interface SessionLike {
 	} | null;
 }
 
+/**
+ * The access of a direct-link guest ran out and their account is gone (product
+ * decision of 23 Dec 2026, FE#2974): the counsellor still reads and archives
+ * the chat, but writes nothing more into it, because nobody would read it.
+ */
+export const isGuestAccessExpired = (
+	session: SessionLike | null | undefined
+): boolean =>
+	!session?.isGroup && session?.user?.temporaryAccount?.deleted === true;
+
 /** The pending deletion of a chat or circle, or null when nothing is pending. */
 export const pendingDeletionOf = (
 	session: SessionLike | null | undefined
@@ -39,8 +50,7 @@ export const pendingDeletionOf = (
 	if (!session) return null;
 	const dueAt = session.item?.deletionDueAt || null;
 	if (session.isGroup) return dueAt ? { kind: 'circle', dueAt } : null;
-	const isExpiredGuest = session.user?.temporaryAccount?.deleted === true;
-	if (session.user?.deleted === true && !isExpiredGuest) {
+	if (session.user?.deleted === true && !isGuestAccessExpired(session)) {
 		// The account deletion takes all chats after its own window, whatever
 		// date a chat deletion had set, and the server does not send that end.
 		// A deleted live-chat guest: the live-chat clean-up date is the end.

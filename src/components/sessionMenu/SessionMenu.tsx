@@ -157,7 +157,10 @@ import { ReactComponent as RecommendIcon } from '../../resources/img/icons/arrow
 import { ReactComponent as EndDuplicateIcon } from '../../resources/img/icons/close-circle.svg';
 import { apiPutEndTopicDuplicate } from '../../api/apiFurtherCounselling';
 import { FETCH_ERRORS } from '../../api/fetchData';
-import { pendingDeletionOf } from '../sessionDeletion/pendingDeletion';
+import {
+	isGuestAccessExpired,
+	pendingDeletionOf
+} from '../sessionDeletion/pendingDeletion';
 import {
 	RestoreRefusal,
 	restoreRefusalOf
@@ -432,10 +435,18 @@ export const SessionMenu = (props: SessionMenuProps) => {
 		isGroup: Boolean(activeSession.isGroup),
 		isSupervisor: Boolean(props.isSupervisor)
 	});
+	// Frank, 23 Dec 2026: nobody is left to answer once the guest access expired.
+	const isGuestExpired = isGuestAccessExpired(activeSession);
 	// FE#2251: in a live chat only when the counselling centre switched it on.
 	const recommendAllowedInModality = useRecommendAllowedInModality();
+	// FE#2974, ADR-049 D1/D3: a chat the advice seeker deleted, or whose
+	// account they deleted, waits in the archive until it is purged.
+	const pendingDeletion = pendingDeletionOf(activeSession);
 	const showRecommendFurtherCounselling =
-		showRequestAdvice && recommendAllowedInModality;
+		showRequestAdvice &&
+		recommendAllowedInModality &&
+		!isGuestExpired &&
+		!pendingDeletion;
 	const [recommendDialogOpen, setRecommendDialogOpen] = useState(false);
 	const [recommendationStatus, setRecommendationStatus] = useState<
 		'idle' | 'sent' | 'announced'
@@ -465,10 +476,8 @@ export const SessionMenu = (props: SessionMenuProps) => {
 			>[0]['current'],
 			sessions: Array.isArray(sessionList) ? sessionList : []
 		});
-	// FE#2974, ADR-049 D1/D3: a chat the advice seeker deleted waits in the
-	// archive. Nobody but the advice seeker brings it back, so the counsellor
-	// gets neither "Archivieren" nor "Wiederherstellen" for it.
-	const pendingDeletion = pendingDeletionOf(activeSession);
+	// FE#2974: nobody but the advice seeker brings a deleted chat back, so the
+	// counsellor gets neither "Archivieren" nor "Wiederherstellen" for it.
 	const showArchiveRow =
 		!pendingDeletion &&
 		!hasUserAuthority(AUTHORITIES.ASKER_DEFAULT, userData) &&
@@ -936,6 +945,7 @@ export const SessionMenu = (props: SessionMenuProps) => {
 	const hasVideoCallFeatures = () =>
 		!isRejectedCase &&
 		!isEndedLiveChat &&
+		!isGuestExpired &&
 		!pendingDeletion &&
 		hasUserAuthority(AUTHORITIES.CONSULTANT_DEFAULT, userData) &&
 		(activeSession.isSession || activeSession.isGroup) && // 🎯 Enable for both 1-on-1 AND group chats
@@ -1058,7 +1068,13 @@ export const SessionMenu = (props: SessionMenuProps) => {
 
 	const handleStartVideoCall = async (isVideoActivated: boolean = false) => {
 		setOfferedCall(null);
-		if (isRejectedCase || isEndedLiveChat || pendingDeletion) return;
+		if (
+			isRejectedCase ||
+			isEndedLiveChat ||
+			isGuestExpired ||
+			pendingDeletion
+		)
+			return;
 		// The trigger lives in `call/startRoomCall.ts` because the side room needs
 		// the same steps against a different Matrix room. One implementation
 		// serves both callers.
@@ -2106,7 +2122,7 @@ export const SessionMenu = (props: SessionMenuProps) => {
 						)}
 				</output>
 			)}
-			{recommendDialogOpen && (
+			{recommendDialogOpen && !isGuestExpired && (
 				<RecommendFurtherCounsellingDialog
 					open
 					sessionId={activeSession.item.id}
