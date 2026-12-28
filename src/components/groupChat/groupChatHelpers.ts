@@ -37,6 +37,23 @@ export const isGroupChatOwner = (
 	}
 };
 
+/**
+ * The public name of whoever leads the group now, for every participant
+ * (#2974). The server's participant list already applies the naming rule of
+ * the chat; a name it cannot resolve comes as the plain id and is left out.
+ */
+export const groupChatLeadName = (item?: {
+	participants?: {
+		consultantId?: string;
+		role?: string;
+		displayName?: string;
+	}[];
+}): string | undefined => {
+	const lead = item?.participants?.find(({ role }) => role === 'OWNER');
+	const name = lead?.displayName?.trim();
+	return name && name !== lead?.consultantId ? name : undefined;
+};
+
 export const canEditGroupChatSettings = (
 	activeSession: ExtendedSessionInterface,
 	userData?: GroupChatAuthorizationUser

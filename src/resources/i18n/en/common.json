@@ -1239,6 +1239,7 @@
 				"agencyLine": "Agency: {{name}}",
 				"createDate": "Creation date",
 				"creator": "Creator",
+				"lead": "Lead",
 				"duration": "Duration",
 				"edit": "Edit",
 				"headline": "Chatroom Settings",
@@ -2811,6 +2812,13 @@
 			"groupChatCancelled": {
 				"title": "Online appointment cancelled",
 				"text": "The online appointment was cancelled."
+			},
+			"groupChatTakenOver": {
+				"title": "You are the new lead",
+				"text": "You now lead a conversation circle. The account of the previous lead was deleted.",
+				"teamChat": {
+					"text": "You now lead an internal group chat. The account of the previous lead was deleted."
+				}
 			},
 			"requestDenied": {
 				"title": "Request declined",

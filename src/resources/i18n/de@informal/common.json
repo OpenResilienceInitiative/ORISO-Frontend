@@ -736,6 +736,13 @@
 			}
 		},
 		"events": {
+			"groupChatTakenOver": {
+				"title": "Du hast eine Leitung übernommen",
+				"text": "Du leitest jetzt einen Gesprächskreis. Das Konto der bisherigen Leitung wurde gelöscht.",
+				"teamChat": {
+					"text": "Du leitest jetzt einen internen Gruppenchat. Das Konto der bisherigen Leitung wurde gelöscht."
+				}
+			},
 			"requestDenied": {
 				"title": "Anfrage abgelehnt",
 				"text": "Die Klient:innen-Anfrage wurde abgelehnt."

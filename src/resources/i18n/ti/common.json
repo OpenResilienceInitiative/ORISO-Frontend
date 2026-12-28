@@ -1121,6 +1121,7 @@
 				"agencyLine": "ማእከል ምኽሪ: {{name}}",
 				"createDate": "ዕለት ምፍጣር",
 				"creator": "ፈጣሪ",
+				"lead": "መራሒ",
 				"duration": "ንውሓት ግዜ",
 				"edit": "ምዕራይ",
 				"headline": "ቅጥዕታት ዕላል",
@@ -2775,6 +2776,13 @@
 			"groupChatCancelled": {
 				"title": "ናይ ኦንላይን ቆጸራ ተሰሪዙ",
 				"text": "እቲ ናይ ኦንላይን ቆጸራ ተሰሪዙ።"
+			},
+			"groupChatTakenOver": {
+				"title": "ሓድሽ መራሒ ኴንኩም ኣለኹም",
+				"text": "ሕጂ ሓደ ክቢ ዝርርብ ትመርሑ ኣለኹም። ሕሳብ ናይቲ ዝነበረ መራሒ ተደምሲሱ።",
+				"teamChat": {
+					"text": "ሕጂ ሓደ ውሽጣዊ ናይ ጉጅለ ዝርርብ ትመርሑ ኣለኹም። ሕሳብ ናይቲ ዝነበረ መራሒ ተደምሲሱ።"
+				}
 			},
 			"requestDenied": {
 				"title": "ሕቶ ተነጺጉ",
