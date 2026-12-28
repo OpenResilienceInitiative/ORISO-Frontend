@@ -96,6 +96,6 @@ export const overviewSections = (
 		expired: expired
 			.map(invitationRow)
 			.filter((row): row is UpcomingInvitation => row !== null),
-		links: links.filter((link) => !link.appointment)
+		links: linksWithoutAppointment(links)
 	};
 };
