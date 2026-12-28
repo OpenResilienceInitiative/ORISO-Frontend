@@ -9126,10 +9126,12 @@
 			"beepHint": "Un son doux 1 minute avant et 15 secondes avant le début"
 		},
 		"blockerMoved": "Plage bloquée déplacée au {{date}}.",
+		"cancelledInvitation": "Rendez-vous annulé. Le lien d’invitation l’indique désormais.",
 		"cancelled": "Rendez-vous annulé. La personne en quête de conseils est prévenue.",
 		"cancelAsk": {
 			"title": "Annuler le rendez-vous ?",
 			"description": "{{name}}, {{time}}. {{name}} est informé·e tout de suite de l’annulation.",
+			"invitation": "{{time}}. La personne qui ouvre le lien d’invitation lit alors que le rendez-vous est annulé. Aucun message n’est envoyé.",
 			"keep": "Ne pas annuler",
 			"confirm": "Annuler le rendez-vous"
 		},

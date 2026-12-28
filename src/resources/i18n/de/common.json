@@ -9120,10 +9120,12 @@
 			"beepHint": "Ein leiser Ton 1 Minute vorher und 15 Sekunden vor Beginn"
 		},
 		"blockerMoved": "Sperrzeit verschoben auf {{date}}.",
+		"cancelledInvitation": "Termin abgesagt. Der Einladungslink zeigt das jetzt an.",
 		"cancelled": "Termin abgesagt. Die ratsuchende Person wird benachrichtigt.",
 		"cancelAsk": {
 			"title": "Termin absagen?",
 			"description": "{{name}}, {{time}}. {{name}} bekommt sofort eine Nachricht, dass der Termin abgesagt ist.",
+			"invitation": "{{time}}. Wer den Einladungslink öffnet, liest dann, dass der Termin abgesagt ist. Es wird keine Nachricht verschickt.",
 			"keep": "Nicht absagen",
 			"confirm": "Absagen"
 		},
