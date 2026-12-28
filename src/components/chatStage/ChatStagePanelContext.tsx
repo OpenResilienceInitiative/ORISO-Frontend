@@ -16,6 +16,7 @@ import { createContext, useContext, useMemo, useState } from 'react';
 /** Which side pane really is on screen — the list column snaps to it. */
 export type ChatStageOpenPanel =
 	| 'supervision'
+	| 'supervision-history'
 	| 'team'
 	| 'thread'
 	| 'addon'

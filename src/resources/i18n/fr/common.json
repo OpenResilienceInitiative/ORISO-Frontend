@@ -2869,6 +2869,10 @@
 				"title": "Maintenance prévue",
 				"text": "Le {{maintenanceDate}}, la plateforme sera indisponible entre {{maintenanceStart}} et {{maintenanceEnd}}. Les messages déjà écrits ne seront pas perdus."
 			},
+			"sessionDeletionScheduled": {
+				"title": "Le chat va être supprimé",
+				"text": "Une personne en quête de conseil a supprimé ce chat ou son compte. Vous pouvez encore lire l'historique et le documenter ailleurs si nécessaire, jusqu'au {{readableUntil}}."
+			},
 			"sessionAskerDeleted": {
 				"title": "Personne en quête de conseil supprimée",
 				"text": "Un chat avec une personne en quête de conseil a été supprimé. Les données personnelles et les messages ne sont plus disponibles."
@@ -6665,6 +6669,14 @@
 		}
 	},
 	"supervision": {
+		"history": {
+			"loadFailed": "La supervision terminée n’a pas pu être chargée.",
+			"title": "Supervision terminée",
+			"notice": {
+				"title": "Lecture seule",
+				"text": "La personne conseillée ne voit pas ce chat. Il sera supprimé en même temps que le dossier."
+			}
+		},
 		"panel": {
 			"title": "Supervision",
 			"systemNotice": "La supervision par {{name}} est active. Vous pouvez demander une autre superviseuse ou un autre superviseur via le plus à côté du symbole de courrier.",
@@ -6783,6 +6795,7 @@
 	},
 	"inviteLink": {
 		"paused": "Ce lien est actuellement en pause.",
+		"appointmentCancelled": "Ce rendez-vous a été annulé.",
 		"error": {
 			"title": "Ce lien d’invitation ne peut plus être utilisé",
 			"generic": "Le lien d’invitation n’a pas pu être utilisé",
@@ -8072,17 +8085,15 @@
 		},
 		"leave": {
 			"title": "Votre chat en direct avec {{name}} est toujours en cours",
-			"description": "Vous avez quitté le chat en direct. Que doit-il se passer ? Vous ne pouvez mener qu'un seul chat en direct à la fois.",
+			"description": "Vous avez quitté le chat en direct. Que doit-il se passer ?",
 			"endAndNext": "Terminer le chat et accepter la personne suivante",
 			"end": "Terminer le chat",
 			"keep": "Laisser le chat en cours",
 			"finishFailed": "Le chat en direct n'a pas pu être terminé. Veuillez réessayer."
 		},
-		"oneAtATime": {
-			"title": "Terminer le chat en direct en cours ?",
-			"description": "Vous ne pouvez mener qu'un seul chat en direct à la fois. Si vous acceptez cette personne, votre chat en direct avec {{name}} sera terminé.",
-			"confirm": "Terminer le chat et accepter",
-			"cancel": "Annuler"
+		"running": {
+			"title": "Chats en direct en cours : {{number}}",
+			"hint": "Pensez à terminer les chats en direct dont la conversation est finie."
 		},
 		"queue": {
 			"asleep": "Inactif · place gardée {{time}}",
@@ -8792,6 +8803,7 @@
 			"title": "Supprimé avec le compte invité"
 		},
 		"deletedGuest": "Invité (supprimé)",
+		"expiredNotice": "Lecture seule : l'accès invité a expiré. La personne invitée ne peut plus lire de messages ici.",
 		"signedOutNotice": "Votre compte invité a été supprimé après l'entretien. Vous avez donc été déconnecté. Pour un nouvel entretien, veuillez rouvrir le lien de votre service de conseil.",
 		"chip": {
 			"guest": "Compte invité"

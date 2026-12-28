@@ -15,6 +15,7 @@ import {
 	UserDataContext
 } from '../../globalState';
 import { SessionsList } from './SessionsList';
+import { RunningLiveChatsBar } from './RunningLiveChatsBar';
 import './sessionsList.styles';
 import { LanguagesContext } from '../../globalState/provider/LanguagesProvider';
 import { useResponsive } from '../../hooks/useResponsive';
@@ -272,6 +273,7 @@ export const SessionsListWrapper = ({
 			}}
 		>
 			<SessionListRailProvider rail={isIconOnly} onWiden={railWiden}>
+				<RunningLiveChatsBar />
 				<SessionsList
 					defaultLanguage={fixedLanguages[0]}
 					sessionTypes={sessionTypes}

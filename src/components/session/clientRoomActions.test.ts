@@ -6,6 +6,7 @@ const base = {
 	isReadOnlyViewer: false,
 	isReadOnlyLiveChat: false,
 	isDeletionLocked: false,
+	isGuestExpired: false,
 	canWriteThreads: true,
 	canReplyToPassages: true
 };
@@ -53,6 +54,21 @@ describe('what the client room of a conversation still allows', () => {
 			passageReply: false,
 			retry: false
 		});
+	});
+
+	// Frank, 23 Dec 2026: the direct-link guest's account is gone.
+	it('a chat whose guest access expired: nothing', () => {
+		expect(clientRoomActionsFor({ ...base, isGuestExpired: true })).toEqual(
+			{
+				reply: false,
+				edit: false,
+				delete: false,
+				react: false,
+				threadReply: false,
+				passageReply: false,
+				retry: false
+			}
+		);
 	});
 
 	it('a rejected session: no reply, edit, delete, react or retry (unchanged)', () => {
