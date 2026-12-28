@@ -204,6 +204,7 @@ describe('InviteLink legacy identity', () => {
 					username: expect.not.stringMatching(/^Anonymous-/),
 					agencyId: '7',
 					postcode: '00000',
+					anonymousStyle: true,
 					consultingType: '3',
 					mainTopicId: '11',
 					preferredLanguage: 'de'

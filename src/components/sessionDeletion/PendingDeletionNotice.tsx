@@ -14,7 +14,8 @@ export interface PendingDeletionNoticeProps {
 /**
  * ORISO-Frontend#2974, ADR-049 D1: the counsellor's notice at the top of a
  * chat the advice seeker deleted (or whose account they deleted). The chat
- * stays readable until the window ends; the notice says until when.
+ * stays readable until the window ends; the notice says until when. In a
+ * deleted Gesprächskreis everybody reads it (#2730).
  */
 export const PendingDeletionNotice = ({
 	pending,
@@ -23,6 +24,23 @@ export const PendingDeletionNotice = ({
 	const { t: translate, i18n } = useTranslation();
 	const who = name?.trim() || translate('sessionDeletion.counsellor.someone');
 	const dueAt = formatDeletionDueAt(pending.dueAt, i18n.language, translate);
+	if (pending.kind === 'circle') {
+		return (
+			<div className="pendingDeletionNotice">
+				<ChatSystemMessageCard
+					title={translate('sessionDeletion.circle.title')}
+					dataCy="pending-deletion-notice"
+					testId="pending-deletion-notice"
+				>
+					<p className="pendingDeletionNotice__text">
+						{translate('sessionDeletion.circle.readableUntil', {
+							dueAt: dueAt ?? ''
+						})}
+					</p>
+				</ChatSystemMessageCard>
+			</div>
+		);
+	}
 	return (
 		<div className="pendingDeletionNotice">
 			<ChatSystemMessageCard

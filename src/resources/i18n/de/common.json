@@ -2909,6 +2909,10 @@
 				"title": "Geplante Wartung",
 				"text": "Am {{maintenanceDate}} ist die Plattform zwischen {{maintenanceStart}} und {{maintenanceEnd}} Uhr nicht erreichbar. Bereits geschriebene Nachrichten gehen nicht verloren."
 			},
+			"sessionDeletionScheduled": {
+				"title": "Chat wird gelöscht",
+				"text": "Eine ratsuchende Person hat diesen Chat oder ihr Konto gelöscht. Sie können den Verlauf noch lesen und bei Bedarf extern dokumentieren, bis {{readableUntil}} Uhr."
+			},
 			"sessionAskerDeleted": {
 				"title": "Gelöschte:r Ratsuchende:r",
 				"text": "Ein Chat mit einer ratsuchenden Person wurde gelöscht. Persönliche Daten und Nachrichten sind nicht mehr verfügbar."
@@ -6706,6 +6710,14 @@
 		}
 	},
 	"supervision": {
+		"history": {
+			"loadFailed": "Die beendete Supervision konnte nicht geladen werden.",
+			"title": "Beendete Supervision",
+			"notice": {
+				"title": "Nur zum Lesen",
+				"text": "Ratsuchende sehen diesen Chat nicht. Er wird zusammen mit dem Fall gelöscht."
+			}
+		},
 		"panel": {
 			"title": "Supervision",
 			"systemNotice": "Supervision durch {{name}} ist aktiv. Eine andere Supervisorin oder einen anderen Supervisor können Sie über das Plus neben dem Mail-Symbol anfragen.",
@@ -6824,6 +6836,7 @@
 	},
 	"inviteLink": {
 		"paused": "Dieser Link ist aktuell pausiert.",
+		"appointmentCancelled": "Dieser Termin wurde abgesagt.",
 		"error": {
 			"title": "Dieser Einladungslink kann nicht mehr verwendet werden",
 			"generic": "Der Einladungslink konnte nicht verwendet werden",
@@ -8063,15 +8076,13 @@
 				"text": "Dieser Link würde Sie hier abmelden und Sie wären nicht mehr live. Öffnen Sie ihn zum Testen bitte in einem privaten Fenster."
 			}
 		},
-		"oneAtATime": {
-			"title": "Laufenden Live-Chat beenden?",
-			"description": "Sie können immer nur einen Live-Chat gleichzeitig führen. Wenn Sie diese Person annehmen, wird Ihr Live-Chat mit {{name}} beendet.",
-			"confirm": "Chat beenden und annehmen",
-			"cancel": "Abbrechen"
+		"running": {
+			"title": "Laufende Live-Chats: {{number}}",
+			"hint": "Bitte beenden Sie Live-Chats, die abgeschlossen sind."
 		},
 		"leave": {
 			"title": "Ihr Live-Chat mit {{name}} läuft noch",
-			"description": "Sie haben den Live-Chat verlassen. Was soll mit ihm passieren? Sie können immer nur einen Live-Chat gleichzeitig führen.",
+			"description": "Sie haben den Live-Chat verlassen. Was soll mit ihm passieren?",
 			"endAndNext": "Chat beenden und nächste Person annehmen",
 			"end": "Chat beenden",
 			"keep": "Chat weiterlaufen lassen",
@@ -8794,6 +8805,7 @@
 			"title": "Wird mit dem Gastkonto gelöscht"
 		},
 		"deletedGuest": "Gast (gelöscht)",
+		"expiredNotice": "Nur lesen: Der Gastzugang ist abgelaufen. Der Gast kann hier keine Nachrichten mehr lesen.",
 		"signedOutNotice": "Ihr Gastkonto wurde nach dem Gespräch gelöscht. Sie wurden deshalb abgemeldet. Für ein weiteres Gespräch öffnen Sie bitte den Link Ihrer Beratung erneut.",
 		"chip": {
 			"guest": "Gastkonto"
@@ -9973,6 +9985,8 @@
 	},
 	"sessionDeletion": {
 		"window": {
+			"seconds_one": "in {{count}} Sekunde",
+			"seconds_other": "in {{count}} Sekunden",
 			"minutes_one": "in {{count}} Minute",
 			"minutes_other": "in {{count}} Minuten",
 			"hours_one": "nach {{count}} Stunde",
@@ -10007,10 +10021,23 @@
 			"menu": "Chat löschen",
 			"title": "Diesen Chat löschen?",
 			"text": "Der Chat wird {{window}} endgültig gelöscht; bis dahin können Sie das rückgängig machen.",
+			"textNow": "Der Chat wird sofort endgültig gelöscht. Das lässt sich nicht rückgängig machen.",
 			"cancel": "Abbrechen",
 			"confirm": "Chat löschen",
 			"failedTitle": "Der Chat konnte nicht gelöscht werden.",
 			"failedText": "Bitte versuchen Sie es erneut."
+		},
+		"circle": {
+			"title": "Dieser Gesprächskreis wurde gelöscht",
+			"readableUntil": "Alle Termine sind abgesagt. Der Verlauf ist noch bis {{dueAt}} lesbar und wird danach endgültig gelöscht."
+		},
+		"deleteCircle": {
+			"menu": "Gesprächskreis löschen",
+			"title": "Diesen Gesprächskreis löschen?",
+			"text": "Alle kommenden Termine werden sofort abgesagt, und alle im Kreis bekommen eine E-Mail. Der Chat bleibt im Archiv lesbar und wird {{window}} endgültig gelöscht. Das lässt sich nicht rückgängig machen.",
+			"textNow": "Alle kommenden Termine werden sofort abgesagt, und alle im Kreis bekommen eine E-Mail. Der Chat wird sofort endgültig gelöscht. Das lässt sich nicht rückgängig machen.",
+			"confirm": "Gesprächskreis löschen",
+			"failedTitle": "Der Gesprächskreis konnte nicht gelöscht werden."
 		},
 		"deleteAccount": {
 			"title": "Konto löschen?",
@@ -10027,7 +10054,7 @@
 			"toHome": "Zur Startseite"
 		},
 		"liveChat": {
-			"window": "Ihre Beratung kann den Chat noch bis {{dueAt}} lesen, danach wird er endgültig gelöscht."
+			"window": "Ihre Beratung kann den Chat nach dem Beenden noch lesen; er wird {{window}} endgültig gelöscht."
 		},
 		"restoreRefused": {
 			"title": "Wiederherstellen nicht möglich",

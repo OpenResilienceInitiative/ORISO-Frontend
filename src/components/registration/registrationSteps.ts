@@ -148,9 +148,10 @@ export const getLinkForcedTopicId = ({
 };
 
 /**
- * The postcode UserService reads as an anonymous Live Chat guest
- * (`AnonymousSessionRegistration`): it clears the privacy confirmation and
- * hides the enquiry from counsellors until an in-chat consent.
+ * The placeholder of a registration without a postcode of its own. It is
+ * never a real postcode. UserService used to read it as an anonymous Live
+ * Chat guest; since ORISO-UserService#1050 only the request's
+ * `anonymousStyle` field says that.
  */
 const GUEST_POSTCODE = '00000';
 

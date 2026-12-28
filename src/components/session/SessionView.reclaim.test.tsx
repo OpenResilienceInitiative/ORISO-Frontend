@@ -68,6 +68,9 @@ vi.mock('./SessionItemComponent', async () => {
 		SessionItemComponent: () => <SessionHeaderComponent bannedUsers={[]} />
 	};
 });
+vi.mock('../../hooks/useMatrixRoomVersion', () => ({
+	useMatrixRoomVersion: () => 0
+}));
 vi.mock('../../globalState/context/MatrixClientContext', () => {
 	const matrixClientService = {
 		getClient: () => ({

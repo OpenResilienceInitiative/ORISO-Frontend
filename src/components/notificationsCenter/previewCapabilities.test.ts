@@ -104,6 +104,136 @@ describe('resolvePreviewCapabilities (#1824: one row per room type)', () => {
 		).toMatchObject({ ...NOTHING, contentHidden: true });
 	});
 
+	describe('chat waiting for its deletion (FE#2974, ADR-049 D1)', () => {
+		const due = '2099-12-25T09:00:00Z';
+		const deleted = (overrides: Record<string, any> = {}) =>
+			session({ item: { deletionDueAt: due }, ...overrides });
+
+		it.each([
+			['the conversation', {}],
+			['a thread of it', { channelKind: 'thread' as const }],
+			['the archive', { session: deleted({ isArchive: true }) }],
+			['a supervisor', { isSupervisorOfSession: true }],
+			[
+				'a deleted account',
+				{ session: session({ user: { deleted: true } }) }
+			],
+			[
+				'a deleted circle',
+				{ session: deleted({ isGroup: true, isSession: false }) }
+			],
+			[
+				'an expired guest who had deleted the chat',
+				{
+					session: deleted({
+						user: {
+							deleted: true,
+							temporaryAccount: { deleted: true }
+						}
+					})
+				}
+			]
+		])('%s: read only, no reaction', (_label, overrides) => {
+			expect(
+				resolve(counsellor({ session: deleted(), ...overrides }))
+			).toMatchObject({
+				...NOTHING,
+				readOnlyReason: 'pendingDeletion',
+				contentHidden: false
+			});
+		});
+
+		it('is read only for the advice seeker who deleted it, too', () => {
+			expect(resolve(asker({ session: deleted() })).readOnlyReason).toBe(
+				'pendingDeletion'
+			);
+		});
+
+		it.each(['team', 'supervision'] as const)(
+			'leaves the %s room to its own rules, as the chat does',
+			(roomKind) => {
+				expect(
+					resolve(
+						counsellor({
+							session: deleted(),
+							roomKind,
+							teamDiscussionOpen: true
+						})
+					)
+				).toMatchObject({ composer: true, readOnlyReason: null });
+			}
+		);
+	});
+
+	describe('expired direct-link guest (Frank, 23 Dec 2026)', () => {
+		const expired = (overrides: Record<string, any> = {}) =>
+			session({
+				user: { deleted: true, temporaryAccount: { deleted: true } },
+				...overrides
+			});
+
+		it.each([
+			['the conversation', {}],
+			['a thread of it', { channelKind: 'thread' as const }],
+			// The counsellor's archive offers "open to reply"; not here.
+			['the archive', { session: expired({ isArchive: true }) }],
+			// Not even a supervisor reacts in it.
+			['a supervisor', { isSupervisorOfSession: true }],
+			['a live chat', { isAnonymousChat: true }]
+		])('%s: read only, says the guest is gone', (_label, overrides) => {
+			expect(
+				resolve(counsellor({ session: expired(), ...overrides }))
+			).toMatchObject({
+				...NOTHING,
+				readOnlyReason: 'guestExpired',
+				contentHidden: false
+			});
+		});
+
+		it.each(['team', 'supervision'] as const)(
+			'keeps the %s room writable: the guest was never part of it',
+			(roomKind) => {
+				expect(
+					resolve(
+						counsellor({
+							session: expired(),
+							roomKind,
+							teamDiscussionOpen: true
+						})
+					)
+				).toMatchObject({
+					composer: true,
+					react: true,
+					manageOwn: true,
+					readOnlyReason: null
+				});
+			}
+		);
+
+		it('keeps the co-access reader their own reason', () => {
+			expect(
+				resolve(
+					counsellor({
+						session: expired(),
+						caseHandover: { canViewContent: true, coAccess: true }
+					})
+				).readOnlyReason
+			).toBe('coAccess');
+		});
+
+		it('stays writable while the guest still has access', () => {
+			expect(
+				resolve(
+					counsellor({
+						session: session({
+							user: { temporaryAccount: { deleted: false } }
+						})
+					})
+				)
+			).toMatchObject({ composer: true, readOnlyReason: null });
+		});
+	});
+
 	it.each(['main', 'team', 'supervision'] as const)(
 		'rejected sessions cannot write in %s rooms',
 		(roomKind) => {
