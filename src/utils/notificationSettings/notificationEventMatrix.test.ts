@@ -138,6 +138,7 @@ const EXPECTED_ROW: Record<
 	'supervisor.replaced': { asker: 'conversations/standard' },
 	'topic_duplicate.started': { consultant: 'conversations/standard' },
 	'service.notice.planned': { consultant: 'conversations/standard' },
+	'session.deletion_scheduled': { consultant: 'conversations/standard' },
 	'session.asker_deleted': { consultant: 'conversations/standard' },
 	'ADDON_NOTIFICATION': {
 		consultant: 'conversations/standard',
