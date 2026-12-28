@@ -552,8 +552,8 @@ export const NavigationBar = ({
 				figmaConsultantNav && 'navigation__wrapper--figma-consultant'
 			)}
 		>
-			{/* One live chat at a time: asks what happens to a running live
-			    chat the counsellor walked away from. */}
+			{/* Asks what happens to a running live chat when the counsellor
+			    leaves the conversations. */}
 			{isConsultant && <LiveChatLeaveDialog />}
 			{/* One tab stop, arrow keys move between the items: the toolbar role
 			    tells assistive technology so (#1338). */}

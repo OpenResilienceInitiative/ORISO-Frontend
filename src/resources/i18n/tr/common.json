@@ -8072,17 +8072,15 @@
 		},
 		"leave": {
 			"title": "{{name}} ile canlı sohbetiniz hâlâ devam ediyor",
-			"description": "Canlı sohbetten ayrıldınız. Sohbete ne olsun? Aynı anda yalnızca bir canlı sohbet yürütebilirsiniz.",
+			"description": "Canlı sohbetten ayrıldınız. Sohbete ne olsun?",
 			"endAndNext": "Sohbeti bitir ve sıradaki kişiyi kabul et",
 			"end": "Sohbeti bitir",
 			"keep": "Sohbet devam etsin",
 			"finishFailed": "Canlı sohbet sonlandırılamadı. Lütfen tekrar deneyin."
 		},
-		"oneAtATime": {
-			"title": "Devam eden canlı sohbet bitirilsin mi?",
-			"description": "Aynı anda yalnızca bir canlı sohbet yürütebilirsiniz. Bu kişiyi kabul ederseniz {{name}} ile canlı sohbetiniz sona erecek.",
-			"confirm": "Sohbeti bitir ve kabul et",
-			"cancel": "İptal"
+		"running": {
+			"title": "Devam eden canlı sohbetler: {{number}}",
+			"hint": "Lütfen görüşmesi biten canlı sohbetleri sonlandırın."
 		},
 		"queue": {
 			"asleep": "Uykuda · yer {{time}} korunuyor",
