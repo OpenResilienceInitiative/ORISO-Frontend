@@ -325,6 +325,12 @@ export const EVENT_CASES: ReadonlyArray<EventCase> = [
 		source: 'ServiceNoticeConfirmation'
 	},
 	{
+		eventType: 'session.deletion_scheduled',
+		recipients: CONSULTANT,
+		emitted: true,
+		source: 'DeletionNoticeService'
+	},
+	{
 		eventType: 'session.asker_deleted',
 		recipients: CONSULTANT,
 		emitted: true,

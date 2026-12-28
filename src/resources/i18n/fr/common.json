@@ -2869,6 +2869,10 @@
 				"title": "Maintenance prévue",
 				"text": "Le {{maintenanceDate}}, la plateforme sera indisponible entre {{maintenanceStart}} et {{maintenanceEnd}}. Les messages déjà écrits ne seront pas perdus."
 			},
+			"sessionDeletionScheduled": {
+				"title": "Le chat va être supprimé",
+				"text": "Une personne en quête de conseil a supprimé ce chat ou son compte. Vous pouvez encore lire l'historique et le documenter ailleurs si nécessaire, jusqu'au {{readableUntil}}."
+			},
 			"sessionAskerDeleted": {
 				"title": "Personne en quête de conseil supprimée",
 				"text": "Un chat avec une personne en quête de conseil a été supprimé. Les données personnelles et les messages ne sont plus disponibles."

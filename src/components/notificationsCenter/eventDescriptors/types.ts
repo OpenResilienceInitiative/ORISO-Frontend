@@ -158,6 +158,8 @@ export interface EventActionParams {
 	maintenanceEnd?: string | null;
 	/** #2500: how many appointments and group dates an absence cancelled. */
 	cancelled?: number | null;
+	/** #3064: until when a deleted chat can still be read (ISO). */
+	readableUntil?: string | null;
 	/** #876 public status page; only http(s) survives parsing. */
 	statusUrl?: string | null;
 	/** ADDON_NOTIFICATION: the add-on, its app and the slot a click opens. */

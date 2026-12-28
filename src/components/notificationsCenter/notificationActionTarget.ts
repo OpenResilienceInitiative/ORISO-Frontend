@@ -73,6 +73,8 @@ export const EVENT_PARAM_KEYS = [
 	'maintenanceStart',
 	'maintenanceEnd',
 	'statusUrl',
+	// #3064: until when a deleted chat can be read (session.deletion_scheduled).
+	'readableUntil',
 	// FE#1952: which call a direct-link knock is for (call.knock.requested).
 	'medium',
 	// ADDON_NOTIFICATION (oriso-addon/v1 contract, section 1).
@@ -254,6 +256,10 @@ export const parseEventActionParams = (raw: unknown): EventActionParams => {
 	if (maintenanceStart) params.maintenanceStart = maintenanceStart;
 	const maintenanceEnd = matching(source.maintenanceEnd, CLOCK_TIME);
 	if (maintenanceEnd) params.maintenanceEnd = maintenanceEnd;
+	const readableUntil = asNullableString(source.readableUntil);
+	if (readableUntil && Number.isFinite(Date.parse(readableUntil))) {
+		params.readableUntil = readableUntil;
+	}
 	const statusUrl = webUrl(source.statusUrl);
 	if (statusUrl) params.statusUrl = statusUrl;
 	const addon = asNullableString(source.addon);
@@ -327,6 +333,20 @@ const formatMaintenanceDate = (iso: string, language?: string): string => {
 	);
 };
 
+/** A moment in the reader's own time zone: "27.12.2026, 10:00". */
+const formatMoment = (iso: string, language?: string): string =>
+	inReaderLocale(
+		(locale) =>
+			new Date(iso).toLocaleString(locale, {
+				day: '2-digit',
+				month: '2-digit',
+				year: 'numeric',
+				hour: '2-digit',
+				minute: '2-digit'
+			}),
+		language
+	);
+
 /**
  * String/number values from parsed params, for i18n interpolation. i18next
  * escapes interpolated values by default, and params never carry message
@@ -356,6 +376,10 @@ export const toInterpolationValues = (
 	// wall clock. Missing values render empty, never as a raw placeholder.
 	values.maintenanceDate = params?.maintenanceDate
 		? formatMaintenanceDate(params.maintenanceDate, language)
+		: '';
+	// #3064: missing renders empty, never as a raw placeholder.
+	values.readableUntil = params?.readableUntil
+		? formatMoment(params.readableUntil, language)
 		: '';
 	values.maintenanceStart ??= '';
 	values.maintenanceEnd ??= '';
