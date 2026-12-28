@@ -72,6 +72,7 @@ import {
 	apiWithdrawCalendarProposal,
 	apiAcceptGroupAppointment,
 	apiCancelGroupAppointment,
+	apiCancelInvitationAppointment,
 	apiCreateGroupAppointment,
 	apiDeclineGroupAppointment,
 	apiGetGroupAppointmentAvailability,
@@ -171,7 +172,8 @@ import {
 	ProposalNoLongerValid,
 	RequestedTimeTaken,
 	withdrawProposal,
-	type MoveProposal
+	type MoveProposal,
+	isUnopenedInvitation
 } from './calendarActions';
 import { publishReceivedProposalCount } from './calendarProposalCount';
 import {
@@ -1184,6 +1186,15 @@ const ScopedCalendar = ({
 					sessionId: meeting.chatId,
 					matrixRoomId: meeting.matrixRoomId
 				});
+			return;
+		}
+		if (isUnopenedInvitation(entry)) {
+			try {
+				await apiCancelInvitationAppointment(entry.id);
+			} finally {
+				// Also after a refusal: the invitation may just have been opened.
+				afterChange();
+			}
 			return;
 		}
 		if (entry.sessionId === undefined) return;

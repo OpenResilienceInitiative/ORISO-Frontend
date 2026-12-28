@@ -42,6 +42,13 @@ export interface EntryActionContext {
 	can: Partial<Record<EntryAction | ExtraCan, boolean>>;
 }
 
+/** The appointment of an invitation nobody opened yet: no conversation yet. */
+export const isUnopenedInvitation = (entry: CalendarEntry): boolean =>
+	entry.type === 'appointment' &&
+	entry.sessionId === undefined &&
+	!entry.meeting &&
+	!entry.group;
+
 /** Main action first, as in the ChatMenuDropdown menus. */
 export const entryActions = (
 	entry: CalendarEntry,

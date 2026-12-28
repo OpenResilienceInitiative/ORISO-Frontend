@@ -9073,10 +9073,12 @@
 			"beepHint": "A soft tone 1 minute before and 15 seconds before the start"
 		},
 		"blockerMoved": "Block moved to {{date}}.",
+		"cancelledInvitation": "Appointment cancelled. The invitation link now says so.",
 		"cancelled": "Appointment cancelled. The advice seeker is notified.",
 		"cancelAsk": {
 			"title": "Cancel the appointment?",
 			"description": "{{name}}, {{time}}. {{name}} is told at once that the appointment is cancelled.",
+			"invitation": "{{time}}. Whoever opens the invitation link then reads that the appointment was cancelled. No message is sent.",
 			"keep": "Keep it",
 			"confirm": "Cancel appointment"
 		},
