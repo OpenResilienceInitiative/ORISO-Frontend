@@ -47,6 +47,7 @@ import { performLeaveQueueDelete } from '../../pseudonym/leaveQueueDelete';
 import { toRegistrationUsername } from '../../registration/accountData/registrationUsername';
 import {
 	askerIdentityInSet,
+	namingSetOf,
 	askerPictureToStore,
 	keepAskerPicture,
 	newAskerIdentity
@@ -300,17 +301,33 @@ const LiveChatEntryRoomContent = ({
 	const [rolledNames, setNames] = useState<GuestName[]>(() =>
 		rollGuestNames(locale)
 	);
-	/* The tenant may resolve after the names were rolled: the User-IDs stay,
-	   the pictures follow its set. */
+	/* The tenant may resolve after the names were rolled: the pictures follow
+	   its set, and under geometry or persons so does the User-ID (colour +
+	   shape or colour + given name, ORISO-Admin#1527). Such a name is never
+	   taken back: sign-in
+	   drops the tenant for a moment, and the card must keep showing the
+	   name the guest chose. */
 	const avatarSet = activeAskerAvatarSet();
-	const names = useMemo(
+	/* The cards as they were when the guest pressed join: the tenant may
+	   resolve while the join waits, and the login, the saved name and the
+	   card must stay the one the guest chose. */
+	const [joiningNames, setJoiningNames] = useState<GuestName[] | null>(null);
+	const mappedNames = useMemo(
 		() =>
-			rolledNames.map((name) => ({
-				...name,
-				identity: askerIdentityInSet(name.identity, avatarSet)
-			})),
-		[rolledNames, avatarSet]
+			rolledNames.map((name) => {
+				const identity = askerIdentityInSet(
+					name.identity,
+					avatarSet,
+					locale
+				);
+				if (identity === name.identity) return name;
+				return namingSetOf(identity) === namingSetOf(name.identity)
+					? { ...name, identity }
+					: { identity, userId: toRegistrationUsername(identity) };
+			}),
+		[rolledNames, avatarSet, locale]
 	);
+	const names = joiningNames ?? mappedNames;
 	const [selectedIndex, setSelectedIndex] = useState(0);
 	const [customDisplayName, setCustomDisplayName] = useState<string | null>(
 		null
@@ -348,6 +365,17 @@ const LiveChatEntryRoomContent = ({
 	   second name. */
 	const redeemedLogin = useRef<GuestName | null>(null);
 	const [redeemedLoginKnown, setRedeemedLoginKnown] = useState(false);
+	/* Names rolled before the tenant resolved to geometry or persons were
+	   renamed to colour + shape or colour + given name above; keep those, so a later fallback cannot bring the
+	   animal names back. Adjusted while rendering, not in an effect, and
+	   never once a login was redeemed. */
+	if (
+		avatarSet !== 'animals' &&
+		!redeemedLoginKnown &&
+		joiningNames === null &&
+		rolledNames.some((name) => namingSetOf(name.identity) !== avatarSet)
+	)
+		setNames(names);
 	const cancelled = useRef(false);
 	useEffect(
 		() => () => {
@@ -472,6 +500,7 @@ const LiveChatEntryRoomContent = ({
 				: (chosen?.userId ?? '')
 		).trim();
 		if (!chosen || !alias || alias.length > 255) return;
+		setJoiningNames(names);
 		setBusy(true);
 		setContinueFailed(false);
 		try {
@@ -522,6 +551,7 @@ const LiveChatEntryRoomContent = ({
 				redeemedLogin.current = chosen;
 				setRedeemedLoginKnown(true);
 				setNames([chosen]);
+				setJoiningNames([chosen]);
 				setSelectedIndex(0);
 				setSessionId(id);
 				/* Door samples describe the door, not this session: from here
@@ -557,6 +587,7 @@ const LiveChatEntryRoomContent = ({
 			   was created, so offer fresh names and let the guest pick again. */
 			if (isTakenGuestName(error)) {
 				if (!cancelled.current) {
+					setJoiningNames(null);
 					setNames(rollGuestNames(locale, [chosen.userId]));
 					setSelectedIndex(0);
 					setContinueFailed(true);
@@ -568,7 +599,11 @@ const LiveChatEntryRoomContent = ({
 			console.error('live chat entry: could not store the name', error);
 			if (!cancelled.current) setContinueFailed(true);
 		} finally {
-			if (!cancelled.current) setBusy(false);
+			if (!cancelled.current) {
+				setBusy(false);
+				/* After the redeem only the login is offered, as it is. */
+				if (redeemedLogin.current === null) setJoiningNames(null);
+			}
 		}
 	}, [
 		busy,
