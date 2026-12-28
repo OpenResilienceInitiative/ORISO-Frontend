@@ -618,10 +618,17 @@ export const MessageSubmitInterfaceComponent = ({
 	}, []);
 	const handleComposerCardBlur = useCallback(
 		(event: React.FocusEvent<HTMLDivElement>) => {
-			if (!event.currentTarget.contains(event.relatedTarget as Node)) {
-				clearAutoFocusMark();
-				setIsComposerSelected(false);
+			const card = event.currentTarget;
+			// Switching windows takes the focus without moving the cursor, and
+			// the browser gives it back: whose cursor it is must not change.
+			if (
+				card.contains(event.relatedTarget as Node) ||
+				card.contains(document.activeElement)
+			) {
+				return;
 			}
+			clearAutoFocusMark();
+			setIsComposerSelected(false);
 		},
 		[clearAutoFocusMark]
 	);
@@ -4849,6 +4856,13 @@ export const MessageSubmitInterfaceComponent = ({
 				('detail' in event && event.detail > 0)) &&
 			event.target instanceof Element &&
 			event.target.closest('.dragHandle')
+		) {
+			return;
+		}
+		// The window came back to the app's own cursor: nobody clicked or typed.
+		if (
+			event.type === 'focus' &&
+			event.currentTarget.hasAttribute(AUTO_FOCUS_ATTRIBUTE)
 		) {
 			return;
 		}
