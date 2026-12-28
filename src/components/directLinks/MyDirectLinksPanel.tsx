@@ -368,7 +368,11 @@ export const MyDirectLinksPanel = ({
 				<MyDirectLinksView
 					state={state}
 					/* FE#2926: once a link has a date it is an appointment. */
-					links={compact ? linksWithoutAppointment(links) : links}
+					links={
+						compact
+							? linksWithoutAppointment(links)
+							: links.filter((link) => !link.appointmentCancelled)
+					}
 					toggleFailed={toggleFailed}
 					onToggle={toggle}
 					pendingIds={pendingIds}
