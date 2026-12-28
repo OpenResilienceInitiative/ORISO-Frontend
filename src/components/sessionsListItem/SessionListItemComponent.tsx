@@ -18,6 +18,7 @@ import { getDisplayablePostcode } from '../sessionsList/sessionClassification';
 import { useSessionListRail } from '../sessionsList/SessionListRailContext';
 import { SessionRailPill } from '../sessionsList/SessionRailPill';
 import { getSessionRailMarks } from '../sessionsList/sessionRailState';
+import { archiveSession, endsChatForGuest } from '../session/archiveSession';
 import { getModality, Modality } from '../session/getModality';
 import {
 	getGroupCircleEnd,
@@ -142,7 +143,6 @@ import { getTenantSettings } from '../../utils/tenantSettingsHelper';
 import { ALIAS_MESSAGE_TYPES } from '../../api/apiSendAliasMessage';
 import { useTranslation } from 'react-i18next';
 import {
-	apiPutArchive,
 	apiPutDearchive,
 	apiPutGroupChat,
 	GROUP_CHAT_API,
@@ -150,6 +150,8 @@ import {
 } from '../../api';
 import { Overlay, OVERLAY_FUNCTIONS } from '../overlay/Overlay';
 import {
+	ARCHIVE_RUNNING_LIVE_CHAT,
+	archiveLiveChatConfirmOverlayItem,
 	archiveSessionSuccessOverlayItem,
 	groupChatErrorOverlayItem,
 	leaveGroupChatSecurityOverlayItem,
@@ -1190,13 +1192,23 @@ export const SessionListItemComponent = ({
 		}
 	};
 
-	// The "archived" confirmation is shown only once the server accepted; a
-	// refusal shows the error and leaves the chat where it is.
 	const handleArchiveSession = () => {
 		setFlyoutOpen(false);
 		if (isRequestInProgress) return;
+		if (endsChatForGuest(activeSession)) {
+			menuIconRef.current?.focus();
+			setOverlayItem(archiveLiveChatConfirmOverlayItem);
+			setOverlayActive(true);
+			return;
+		}
+		archiveCardSession();
+	};
+
+	// The "archived" confirmation is shown only once the server accepted; a
+	// refusal shows the error and leaves the chat where it is.
+	const archiveCardSession = () => {
 		setIsRequestInProgress(true);
-		apiPutArchive(activeSession.item.id)
+		archiveSession(activeSession)
 			.then(() => {
 				// The overlay lives in this card: removing the card now would
 				// unmount it before the confirmation is ever seen.
@@ -1357,6 +1369,8 @@ export const SessionListItemComponent = ({
 			navigate(listPath + getSessionListTab());
 		} else if (buttonFunction === OVERLAY_FUNCTIONS.LOGOUT) {
 			logout();
+		} else if (buttonFunction === ARCHIVE_RUNNING_LIVE_CHAT) {
+			archiveCardSession();
 		} else if (buttonFunction === OVERLAY_FUNCTIONS.ARCHIVE) {
 			// The request already succeeded; this only leaves the archived chat.
 			// Removing the card unmounts this overlay, so it is the last step.

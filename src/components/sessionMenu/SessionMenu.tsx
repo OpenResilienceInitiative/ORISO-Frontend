@@ -58,6 +58,7 @@ import {
 	SESSION_LIST_TAB_ARCHIVE,
 	SESSION_LIST_TYPES
 } from '../session/sessionHelpers';
+import { archiveSession, endsChatForGuest } from '../session/archiveSession';
 import { getModality, Modality } from '../session/getModality';
 import {
 	isFinishedLiveChat,
@@ -65,6 +66,8 @@ import {
 } from '../sessionsList/finishedLiveChat';
 import { Overlay, OVERLAY_FUNCTIONS } from '../overlay/Overlay';
 import {
+	ARCHIVE_RUNNING_LIVE_CHAT,
+	archiveLiveChatConfirmOverlayItem,
 	archiveSessionSuccessOverlayItem,
 	endTopicDuplicateConfirmOverlayItem,
 	endTopicDuplicateErrorOverlayItem,
@@ -75,12 +78,7 @@ import {
 	SWITCH_OFF_TEAM_CHAT,
 	teamChatSwitchOffConfirmOverlayItem
 } from './sessionMenuHelpers';
-import {
-	apiPutArchive,
-	apiPutDearchive,
-	apiPutGroupChat,
-	GROUP_CHAT_API
-} from '../../api';
+import { apiPutDearchive, apiPutGroupChat, GROUP_CHAT_API } from '../../api';
 import { logout } from '../logout/logout';
 import { mobileListView } from '../app/navigationHandler';
 import {
@@ -584,16 +582,28 @@ export const SessionMenu = (props: SessionMenuProps) => {
 		setOverlayActive(true);
 	};
 
-	// The "archived" confirmation is shown only once the server accepted; a
-	// refusal shows the error and leaves the chat where it is.
+	// #3099: the confirmation belongs to the live chat that opened it.
+	const archiveSessionIdRef = useRef<number | undefined>(undefined);
 	const handleArchiveSession = () => {
 		closeMenu();
 		menuTriggerRef.current?.focus();
 		if (isRequestInProgress) return;
+		if (endsChatForGuest(activeSession)) {
+			archiveSessionIdRef.current = activeSession.item.id;
+			setOverlayItem(archiveLiveChatConfirmOverlayItem);
+			setOverlayActive(true);
+			return;
+		}
+		archiveOpenSession();
+	};
+
+	// The "archived" confirmation is shown only once the server accepted; a
+	// refusal shows the error and leaves the chat where it is.
+	const archiveOpenSession = () => {
 		setIsRequestInProgress(true);
 		const sessionId = activeSession.item.id;
 		const sessionGroupId = activeSession.item.matrixRoomId;
-		apiPutArchive(sessionId)
+		archiveSession(activeSession)
 			.then(() => {
 				sessionsDispatch({
 					type: REMOVE_SESSIONS,
@@ -720,6 +730,15 @@ export const SessionMenu = (props: SessionMenuProps) => {
 			closeMenu();
 			mobileListView();
 			navigate(listPath);
+		} else if (buttonFunction === ARCHIVE_RUNNING_LIVE_CHAT) {
+			// Another chat was opened meanwhile: nobody confirmed that one.
+			if (archiveSessionIdRef.current === activeSession.item.id) {
+				archiveOpenSession();
+				return;
+			}
+			setOverlayActive(false);
+			setOverlayItem(null);
+			setIsRequestInProgress(false);
 		} else if (buttonFunction === SWITCH_OFF_TEAM_CHAT) {
 			// The case changed while the confirmation was open: never switch
 			// off the team chat of a case nobody confirmed it for.
