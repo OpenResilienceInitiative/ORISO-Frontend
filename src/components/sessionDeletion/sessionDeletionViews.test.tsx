@@ -188,8 +188,16 @@ describe('DeletionLockedComposerNotice', () => {
 		}
 	);
 
-	it('undoes a second chat while the undo of the first one still runs', () => {
-		vi.mocked(apiPutDearchive).mockReturnValue(new Promise(() => {}));
+	it('keeps the undo of this chat busy when the undo of another chat fails', async () => {
+		appSnackbarStack.clear();
+		let failFirst: (reason: Error) => void = () => undefined;
+		vi.mocked(apiPutDearchive)
+			.mockReturnValueOnce(
+				new Promise<void>((_resolve, reject) => {
+					failFirst = reject;
+				})
+			)
+			.mockReturnValue(new Promise<void>(() => undefined));
 		const notice = (sessionId: number) => (
 			<DeletionLockedComposerNotice
 				pending={{ kind: 'chat', dueAt: due }}
@@ -198,16 +206,20 @@ describe('DeletionLockedComposerNotice', () => {
 				onUndone={vi.fn()}
 			/>
 		);
+		const button = () => screen.getByRole('button') as HTMLButtonElement;
 		const { rerender } = render(notice(7));
-		fireEvent.click(screen.getByRole('button'));
+		fireEvent.click(button());
 		rerender(notice(8));
-		fireEvent.click(screen.getByRole('button'));
-		// Back in the first chat: its undo still runs, so no second request.
+		fireEvent.click(button());
+		// Back on the first chat while both restores are still on their way.
 		rerender(notice(7));
-		fireEvent.click(screen.getByRole('button'));
-		expect(vi.mocked(apiPutDearchive).mock.calls.map(([id]) => id)).toEqual(
-			[7, 8]
-		);
+		expect(button().disabled).toBe(true);
+		rerender(notice(8));
+		await act(async () => failFirst(new Error('CATCH_ALL')));
+		expect(button().disabled).toBe(true);
+		fireEvent.click(button());
+		expect(apiPutDearchive).toHaveBeenCalledTimes(2);
+		appSnackbarStack.clear();
 	});
 
 	it('reports a failed undo with the error pop-up and keeps the button (#2322)', async () => {
@@ -449,7 +461,7 @@ describe('a deleted Gesprächskreis (#2730)', () => {
 	});
 
 	it('is read-only for a member too, without an undo', () => {
-		render(
+		const { container } = render(
 			<DeletionLockedComposerNotice
 				pending={{ kind: 'circle', dueAt: due }}
 				viewer="seeker"
@@ -460,18 +472,23 @@ describe('a deleted Gesprächskreis (#2730)', () => {
 		expect(
 			screen.getByText('sessionDeletion.counsellor.readOnly')
 		).toBeTruthy();
-		expect(screen.queryByTestId('deletion-undo')).toBeNull();
+		expect(container.querySelector('[data-cy="deletion-undo"]')).toBeNull();
+		expect(screen.queryByRole('button')).toBeNull();
 	});
 });
 
 describe('DeleteChatDialog with a very short window (UserService#1991)', () => {
-	const dialog = (kind: 'chat' | 'circle', windowMs: number) =>
+	const dialog = (
+		kind: 'chat' | 'circle',
+		windowMs: number | null | undefined,
+		onConfirm = vi.fn()
+	) =>
 		render(
 			<DeleteChatDialog
 				open
 				kind={kind}
 				windowMs={windowMs}
-				onConfirm={vi.fn()}
+				onConfirm={onConfirm}
 				onCancel={vi.fn()}
 			/>
 		);
@@ -483,4 +500,27 @@ describe('DeleteChatDialog with a very short window (UserService#1991)', () => {
 		dialog(kind, 0);
 		expect(screen.getByText(text)).toBeTruthy();
 	});
+
+	it.each([
+		['chat', 'sessionDeletion.deleteChat.textUnknown'],
+		['circle', 'sessionDeletion.deleteCircle.textUnknown']
+	] as const)(
+		'cannot delete a %s before the window is known, and promises nothing when it stays unknown',
+		(kind, text) => {
+			const onConfirm = vi.fn();
+			const view = dialog(kind, undefined, onConfirm);
+			const confirm = () =>
+				screen.getByTestId('delete-chat-confirm') as HTMLButtonElement;
+			expect(screen.getByText(text)).toBeTruthy();
+			expect(confirm().disabled).toBe(true);
+			fireEvent.click(confirm());
+			expect(onConfirm).not.toHaveBeenCalled();
+			view.unmount();
+
+			dialog(kind, null, onConfirm);
+			expect(screen.getByText(text)).toBeTruthy();
+			fireEvent.click(confirm());
+			expect(onConfirm).toHaveBeenCalledOnce();
+		}
+	);
 });

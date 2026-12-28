@@ -1641,6 +1641,7 @@ export const SessionsList = ({
 	const [archivedDeletedAskerIds, setArchivedDeletedAskerIds] = useState<
 		ReadonlySet<number>
 	>(() => new Set());
+
 	const filterSessions = useCallback(
 		(session) => {
 			// Filter group chats: show if consultant is owner OR participant (subscribed)
@@ -1696,7 +1697,7 @@ export const SessionsList = ({
 					return true;
 			}
 		},
-		[archivedDeletedAskerIds, type, userData, sessionListTab]
+		[type, userData, sessionListTab, archivedDeletedAskerIds]
 	);
 
 	const ref_list_array = useRef<any>([]);
@@ -2340,7 +2341,8 @@ export const SessionsList = ({
 			window.removeEventListener(DELETED_ASKER_ARCHIVED_EVENT, reload);
 	}, []);
 	useEffect(() => {
-		if (!showDeletedAskerRows) {
+		// The rail shows no placeholder, but it drops archived chats too.
+		if (!showConsultantToolbarActions) {
 			setDeletedAskerPlaceholders([]);
 			setArchivedDeletedAskerIds(new Set());
 			return undefined;
@@ -2350,18 +2352,27 @@ export const SessionsList = ({
 			showArchivedDeletedAskers
 				? Promise.resolve([])
 				: apiGetDeletedAskerSessions(controller.signal),
-			apiGetDeletedAskerSessions(controller.signal, { archived: true })
+			// A failed load is not an empty archive: keep the ids we know.
+			apiGetDeletedAskerSessions(controller.signal, {
+				archived: true,
+				throwOnError: true
+			}).catch(() => null)
 		]).then(([active, archived]) => {
 			if (controller.signal.aborted) return;
 			setDeletedAskerPlaceholders(
-				showArchivedDeletedAskers ? archived : active
+				showArchivedDeletedAskers ? (archived ?? []) : active
 			);
+			if (!archived) return;
 			setArchivedDeletedAskerIds(
 				new Set(archived.map((entry) => entry.formerSessionId))
 			);
 		});
 		return () => controller.abort();
-	}, [showDeletedAskerRows, showArchivedDeletedAskers, deletedAskerReload]);
+	}, [
+		showConsultantToolbarActions,
+		showArchivedDeletedAskers,
+		deletedAskerReload
+	]);
 	const openDeletedAsker = useCallback(
 		(row: DeletedAskerRow) =>
 			navigate(deletedAskerPath(row.formerSessionId)),

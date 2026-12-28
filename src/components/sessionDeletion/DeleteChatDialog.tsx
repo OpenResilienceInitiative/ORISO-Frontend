@@ -4,13 +4,18 @@ import { useMediaQuery } from '@mui/material';
 import { ReactComponent as TrashIcon } from '../../resources/img/icons/trash.svg';
 import { M3Dialog } from '../m3Dialog/M3Dialog';
 import { deletionWindowPhrase } from './deletionWindow';
+import type { DeletionWindow } from './useDeletionWindows';
 
 export interface DeleteChatDialogProps {
 	open: boolean;
 	/** `circle`: the owner deletes a Gesprächskreis (#2730); no undo. */
 	kind?: 'chat' | 'circle';
-	/** The configured read window; 0 is immediately, null names no number. */
-	windowMs: number | null;
+	/**
+	 * The configured read window; 0 is immediately. Null is unknown: the text
+	 * promises neither a time nor an undo. Undefined is still loading: the
+	 * same text, and nothing can be confirmed yet.
+	 */
+	windowMs: DeletionWindow;
 	busy?: boolean;
 	onConfirm: () => void;
 	onCancel: () => void;
@@ -39,10 +44,17 @@ export const DeleteChatDialog = ({
 		kind === 'circle'
 			? 'sessionDeletion.deleteCircle'
 			: 'sessionDeletion.deleteChat';
-	const period =
-		windowMs === null
-			? translate('sessionDeletion.unknownWindow')
-			: deletionWindowPhrase(windowMs, translate);
+	const loading = windowMs === undefined;
+	let description: string;
+	if (windowMs === undefined || windowMs === null) {
+		description = translate(`${texts}.textUnknown`);
+	} else if (windowMs === 0) {
+		description = translate(`${texts}.textNow`);
+	} else {
+		description = translate(`${texts}.text`, {
+			window: deletionWindowPhrase(windowMs, translate)
+		});
+	}
 	const cancel = () => {
 		if (!busy) onCancel();
 	};
@@ -53,11 +65,7 @@ export const DeleteChatDialog = ({
 			bottomSheet={phone}
 			icon={<TrashIcon aria-hidden="true" focusable="false" />}
 			title={translate(`${texts}.title`)}
-			description={
-				windowMs === 0
-					? translate(`${texts}.textNow`)
-					: translate(`${texts}.text`, { window: period })
-			}
+			description={description}
 			actions={[
 				{
 					label: translate('sessionDeletion.deleteChat.cancel'),
@@ -69,8 +77,8 @@ export const DeleteChatDialog = ({
 					label: translate(`${texts}.confirm`),
 					onClick: onConfirm,
 					primary: true,
-					busy,
-					disabled: busy,
+					busy: busy || loading,
+					disabled: busy || loading,
 					testId: 'delete-chat-confirm'
 				}
 			]}

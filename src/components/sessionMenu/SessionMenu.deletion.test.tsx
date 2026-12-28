@@ -37,6 +37,7 @@ import { apiPutDearchive } from '../../api';
 import { resetTemporaryAccount } from '../temporaryAccount/temporaryAccountStore';
 import { apiDeleteSessionAndUser } from '../../api/apiDeleteSessionAndUser';
 import { apiDeleteGroupChat } from '../../api/apiDeleteGroupChat';
+import { apiGetDeletionWindows } from '../../api/apiGetDeletionWindows';
 import { SessionMenu } from './SessionMenu';
 import { appSnackbarStack } from '../m3Snackbar/snackbarStack';
 
@@ -120,6 +121,15 @@ const seeker = {
 	grantedAuthorities: [AUTHORITIES.ASKER_DEFAULT]
 };
 
+/** The confirm button, once the dialog knows the window. */
+const readyConfirm = async () => {
+	const confirm = (await screen.findByTestId(
+		'delete-chat-confirm'
+	)) as HTMLButtonElement;
+	await waitFor(() => expect(confirm.disabled).toBe(false));
+	return confirm;
+};
+
 const reload = vi.fn();
 const dispatchSessions = vi.fn();
 
@@ -181,6 +191,7 @@ beforeEach(() => {
 	reload.mockReset();
 	dispatchSessions.mockReset();
 	vi.mocked(apiDeleteGroupChat).mockReset();
+	vi.mocked(apiGetDeletionWindows).mockClear();
 	// A registered person: looked up, and there is no temporary account.
 	resetTemporaryAccount(null, 'ready');
 	vi.mocked(apiPutDearchive).mockReset();
@@ -344,6 +355,30 @@ describe('SessionMenu: a registered advice seeker deletes a chat (FE#2974)', () 
 		);
 	});
 
+	it('waits for the window, so "immediately" is never confirmed as undoable', async () => {
+		let answer!: (dto: object) => void;
+		vi.mocked(apiGetDeletionWindows).mockReturnValueOnce(
+			new Promise<any>((resolve) => {
+				answer = resolve;
+			})
+		);
+		vi.mocked(apiDeleteSessionAndUser).mockResolvedValue(undefined as any);
+		render(<Menu userData={seeker} />);
+		fireEvent.click(entry('sessionDeletion.deleteChat.menu'));
+		const confirm = await screen.findByTestId('delete-chat-confirm');
+		fireEvent.click(confirm);
+		expect(apiDeleteSessionAndUser).not.toHaveBeenCalled();
+		expect(screen.queryByText(/deleteChat\.text:/)).toBeNull();
+
+		answer({ sessionReadWindow: 'PT0S' });
+		await screen.findByText('sessionDeletion.deleteChat.textNow');
+		fireEvent.click(await readyConfirm());
+		expect(apiDeleteSessionAndUser).toHaveBeenCalledWith(7);
+		await waitFor(() =>
+			expect(screen.queryByTestId('delete-chat-dialog')).toBeNull()
+		);
+	});
+
 	it('closes the dialog and reports a failed deletion with the error pop-up (#2322)', async () => {
 		appSnackbarStack.clear();
 		vi.mocked(apiDeleteSessionAndUser).mockRejectedValue(
@@ -352,7 +387,7 @@ describe('SessionMenu: a registered advice seeker deletes a chat (FE#2974)', () 
 		render(<Menu userData={seeker} />);
 
 		fireEvent.click(entry('sessionDeletion.deleteChat.menu'));
-		fireEvent.click(await screen.findByTestId('delete-chat-confirm'));
+		fireEvent.click(await readyConfirm());
 
 		await waitFor(() =>
 			expect(
@@ -401,7 +436,7 @@ describe('SessionMenu: a registered advice seeker deletes a chat (FE#2974)', () 
 		);
 		const view = render(<Menu userData={seeker} />);
 		fireEvent.click(entry('sessionDeletion.deleteChat.menu'));
-		fireEvent.click(await screen.findByTestId('delete-chat-confirm'));
+		fireEvent.click(await readyConfirm());
 
 		const other = {
 			...baseSession,
@@ -435,7 +470,7 @@ describe('SessionMenu: a registered advice seeker deletes a chat (FE#2974)', () 
 			const key = (visit: string) => (remount ? visit : 'menu');
 			const view = render(<Menu key={key('first')} userData={seeker} />);
 			fireEvent.click(entry('sessionDeletion.deleteChat.menu'));
-			fireEvent.click(await screen.findByTestId('delete-chat-confirm'));
+			fireEvent.click(await readyConfirm());
 
 			view.rerender(
 				<Menu key={key('other')} userData={seeker} session={other} />
@@ -443,6 +478,10 @@ describe('SessionMenu: a registered advice seeker deletes a chat (FE#2974)', () 
 			view.rerender(<Menu key={key('back')} userData={seeker} />);
 			fireEvent.click(entry('sessionDeletion.deleteChat.menu'));
 			const confirm = await screen.findByTestId('delete-chat-confirm');
+			// The window is known, so only the running deletion locks it.
+			await screen.findByText(
+				'sessionDeletion.deleteChat.text:sessionDeletion.window.days:14'
+			);
 			expect((confirm as HTMLButtonElement).disabled).toBe(true);
 			fireEvent.click(confirm);
 			expect(apiDeleteSessionAndUser).toHaveBeenCalledOnce();
@@ -464,7 +503,7 @@ describe('SessionMenu: a registered advice seeker deletes a chat (FE#2974)', () 
 		);
 		render(<Menu userData={seeker} />);
 		fireEvent.click(entry('sessionDeletion.deleteChat.menu'));
-		fireEvent.click(await screen.findByTestId('delete-chat-confirm'));
+		fireEvent.click(await readyConfirm());
 
 		fireEvent.click(screen.getByTestId('delete-chat-cancel'));
 		fireEvent.click(screen.getByTestId('m3-dialog-close'));
@@ -555,6 +594,34 @@ describe('SessionMenu: the owner deletes a Gesprächskreis (#2730)', () => {
 		expect(offered()).toBe(false);
 	});
 
+	it('asks for the window when the dialog opens, not once per page', async () => {
+		render(<Menu session={circle} />);
+		expect(apiGetDeletionWindows).not.toHaveBeenCalled();
+		const openDialog = async () => {
+			fireEvent.click(entry('sessionDeletion.deleteCircle.menu'));
+			return screen.findByTestId('delete-chat-dialog');
+		};
+
+		const first = await openDialog();
+		await waitFor(() =>
+			expect(first.textContent).toContain(
+				'sessionDeletion.window.hours:2'
+			)
+		);
+		fireEvent.click(screen.getByTestId('delete-chat-cancel'));
+
+		// An admin set the window to "immediately" in the meantime.
+		vi.mocked(apiGetDeletionWindows).mockResolvedValueOnce({
+			groupChatReadWindow: 'PT0S'
+		});
+		const second = await openDialog();
+		await waitFor(() =>
+			expect(second.textContent).toContain(
+				'sessionDeletion.deleteCircle.textNow'
+			)
+		);
+	});
+
 	it('asks first, names the window, then takes the circle off the list', async () => {
 		vi.mocked(apiDeleteGroupChat).mockResolvedValue(undefined);
 		render(<Menu session={circle} />);
@@ -591,8 +658,7 @@ describe('SessionMenu: the owner deletes a Gesprächskreis (#2730)', () => {
 			/>
 		);
 		fireEvent.click(entry('sessionDeletion.deleteCircle.menu'));
-		await screen.findByTestId('delete-chat-dialog');
-		fireEvent.click(screen.getByTestId('delete-chat-confirm'));
+		fireEvent.click(await readyConfirm());
 		await waitFor(() =>
 			expect(dispatchSessions).toHaveBeenCalledWith({
 				type: 'REMOVE_SESSIONS',
@@ -620,12 +686,56 @@ describe('SessionMenu: the owner deletes a Gesprächskreis (#2730)', () => {
 		expect(apiDeleteGroupChat).not.toHaveBeenCalled();
 	});
 
+	it.each([
+		['the menu stays mounted', false],
+		['the view mounts anew for each chat', true]
+	])(
+		'sends no second request after leaving the circle and coming back: %s',
+		async (_case, remount) => {
+			let finish!: () => void;
+			vi.mocked(apiDeleteGroupChat).mockReturnValueOnce(
+				new Promise<void>((resolve) => {
+					finish = resolve;
+				}) as any
+			);
+			const key = (visit: string) => (remount ? visit : 'menu');
+			const view = render(<Menu key={key('first')} session={circle} />);
+			fireEvent.click(entry('sessionDeletion.deleteCircle.menu'));
+			fireEvent.click(await readyConfirm());
+
+			view.rerender(
+				<Menu
+					key={key('other')}
+					session={{ ...circle, item: { ...circle.item, id: 43 } }}
+				/>
+			);
+			view.rerender(<Menu key={key('back')} session={circle} />);
+			fireEvent.click(entry('sessionDeletion.deleteCircle.menu'));
+			// The window is known, so only the running deletion locks it.
+			await screen.findByText(
+				'sessionDeletion.deleteCircle.text:sessionDeletion.window.hours:2'
+			);
+			const confirm = screen.getByTestId(
+				'delete-chat-confirm'
+			) as HTMLButtonElement;
+			expect(confirm.disabled).toBe(true);
+			fireEvent.click(confirm);
+			expect(apiDeleteGroupChat).toHaveBeenCalledOnce();
+
+			await act(async () => finish());
+			await waitFor(() =>
+				expect(screen.queryByTestId('delete-chat-dialog')).toBeNull()
+			);
+			expect(dispatchSessions).toHaveBeenCalledOnce();
+		}
+	);
+
 	it('keeps the circle and reports a failed deletion', async () => {
 		appSnackbarStack.clear();
 		vi.mocked(apiDeleteGroupChat).mockRejectedValue(new Error('CATCH_ALL'));
 		render(<Menu session={circle} />);
 		fireEvent.click(entry('sessionDeletion.deleteCircle.menu'));
-		fireEvent.click(await screen.findByTestId('delete-chat-confirm'));
+		fireEvent.click(await readyConfirm());
 
 		await waitFor(() =>
 			expect(appSnackbarStack.getSnapshot()[0]?.announcement).toBe(
