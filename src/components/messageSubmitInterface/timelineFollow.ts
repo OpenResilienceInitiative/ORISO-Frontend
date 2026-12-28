@@ -71,6 +71,30 @@ export const shouldClearAtBottomAfterSuppressedFollow = ({
 }): boolean => initialScrollCompleted && !followed && atBottom;
 
 /**
+ * A key that arrives late turns "not available" rows into full messages. The
+ * timeline grows without a new row and without a scroll event, so a reader at
+ * the end would be left above it and every later message would stop following.
+ */
+export const shouldFollowUnlockedRows = ({
+	previousLocked,
+	locked,
+	initialScrollCompleted,
+	atBottom,
+	isComposing
+}: {
+	/** Rows still waiting for their key, before and after this update. */
+	previousLocked: number;
+	locked: number;
+	initialScrollCompleted: boolean;
+	atBottom: boolean;
+	isComposing: boolean;
+}): boolean =>
+	initialScrollCompleted &&
+	locked < previousLocked &&
+	atBottom &&
+	!isComposing;
+
+/**
  * The first paint of a timeline is not unread: the view is about to jump
  * there. Count only arrivals after that scroll has finished.
  */
