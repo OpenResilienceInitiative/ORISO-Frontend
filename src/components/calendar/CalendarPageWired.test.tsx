@@ -194,6 +194,7 @@ vi.mock('../../api/apiCalendar', () => ({
 	apiAcceptColleagueAppointment: vi.fn(() => Promise.resolve({})),
 	apiDeclineColleagueAppointment: vi.fn(() => Promise.resolve()),
 	apiCancelColleagueAppointment: vi.fn(() => Promise.resolve()),
+	apiCancelInvitationAppointment: vi.fn(() => Promise.resolve()),
 	apiGetGroupAppointmentAvailability: vi.fn(() =>
 		Promise.resolve({ digital: true })
 	),
@@ -533,6 +534,23 @@ describe('CalendarPageWired', () => {
 				matrixRoomId: '!pair:oriso'
 			})
 		);
+	});
+
+	it('cancels the appointment of an invitation nobody opened (UserService#2035)', async () => {
+		render(<CalendarPageWired />);
+		await showWeek();
+		await act(() =>
+			props.onCancelAppointment?.({
+				id: 'inv1',
+				type: 'appointment',
+				start: '2026-11-19T09:00:00Z',
+				end: '2026-11-19T10:00:00Z',
+				ownerId: 'me',
+				kind: 'video'
+			})
+		);
+		expect(api.apiCancelInvitationAppointment).toHaveBeenCalledWith('inv1');
+		expect(appointments.apiCancelSessionAppointment).not.toHaveBeenCalled();
 	});
 
 	it('answers and cancels an appointment with a colleague (FE#2305)', async () => {

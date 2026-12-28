@@ -299,6 +299,8 @@ const invitationFields = (dto: DirectLinkDTO): Partial<DirectLink> => {
 			end: appointment.endTime
 		};
 	}
+	// The link is dead for good: not one "without appointment" (UserService#2035).
+	if (appointment?.status === 'CANCELLED') fields.appointmentCancelled = true;
 	if (typeof dto.validityAfterEndMinutes === 'number')
 		fields.validityMinutes = dto.validityAfterEndMinutes;
 	if (dto.expiresAt) fields.expiresAt = dto.expiresAt;

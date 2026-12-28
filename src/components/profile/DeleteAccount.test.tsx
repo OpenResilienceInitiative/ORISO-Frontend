@@ -1,6 +1,7 @@
 // @vitest-environment oriso-jsdom
 
 import {
+	act,
 	cleanup,
 	fireEvent,
 	render,
@@ -29,7 +30,7 @@ const calls = vi.hoisted(() => ({
 const config = vi.hoisted(() => ({
 	value: { urls: { home: '#home' } } as Record<string, unknown>
 }));
-const accountWindow = vi.hoisted(() => ({ value: null as number | null }));
+const windows = vi.hoisted(() => ({ get: vi.fn() }));
 
 vi.mock('../../api', () => ({
 	apiDeleteAskerAccount: calls.deleteAccount,
@@ -46,13 +47,8 @@ vi.mock('../sessionCookie/accessSessionCookie', () => ({
 vi.mock('../../hooks/useAppConfig', () => ({
 	useAppConfig: () => config.value
 }));
-// The account window is not published yet (null in the app); the tests set it
-// to show what the dialog says once it is.
-vi.mock('../sessionDeletion/useDeletionWindows', () => ({
-	useDeletionWindows: () => ({
-		account: accountWindow.value,
-		liveChat: 48 * 60 * 60 * 1000
-	})
+vi.mock('../../api/apiGetDeletionWindows', () => ({
+	apiGetDeletionWindows: windows.get
 }));
 vi.mock('react-i18next', () => ({
 	useTranslation: () => ({
@@ -86,8 +82,24 @@ const openDialog = () => {
 	);
 };
 
-const confirmDeletion = () => {
+const DIALOG_TEXT = 'sessionDeletion.deleteAccount.text';
+
+const confirmButton = () =>
+	screen.getByRole('button', {
+		name: 'sessionDeletion.deleteAccount.confirm'
+	}) as HTMLButtonElement;
+
+const windowAnswered = () =>
+	waitFor(() => expect(confirmButton().getAttribute('aria-busy')).toBeNull());
+
+const confirmDeletion = async (shownText?: string) => {
 	openDialog();
+	if (shownText) await screen.findByText(shownText);
+	await windowAnswered();
+	submitPassword();
+};
+
+const submitPassword = () => {
 	fireEvent.change(
 		screen.getByLabelText('sessionDeletion.deleteAccount.password'),
 		{ target: { value: 'synthetic-password' } }
@@ -104,23 +116,24 @@ describe('DeleteAccount', () => {
 	beforeEach(() => {
 		vi.resetAllMocks();
 		config.value = { urls: { home: '#home' } };
-		accountWindow.value = null;
+		// A backend without the field (before ORISO-UserService#2019).
+		windows.get.mockResolvedValue({ sessionReadWindow: 'P14D' });
 		calls.capture.mockReturnValue(capture);
 		calls.deleteAccount.mockResolvedValue(undefined);
 		calls.cleanup.mockResolvedValue(true);
 		calls.isCurrentSession.mockReturnValue(true);
 	});
 
-	it('asks for the password and names the configured window before deleting (FE#2974)', () => {
-		accountWindow.value = 48 * 60 * 60 * 1000;
+	it('asks for the password and names the configured window before deleting (FE#2974)', async () => {
+		windows.get.mockResolvedValue({ accountReadWindow: 'PT48H' });
 		openDialog();
 
 		expect(
 			screen.getByText('sessionDeletion.deleteAccount.title')
 		).toBeTruthy();
 		expect(
-			screen.getByText(
-				'sessionDeletion.deleteAccount.text:sessionDeletion.window.hours:48'
+			await screen.findByText(
+				`${DIALOG_TEXT}:sessionDeletion.window.hours:48`
 			)
 		).toBeTruthy();
 		const confirm = screen.getByRole('button', {
@@ -130,19 +143,112 @@ describe('DeleteAccount', () => {
 		expect(calls.deleteAccount).not.toHaveBeenCalled();
 	});
 
-	it('names no number when the server publishes no window', () => {
+	it.each([
+		['P14D', 'sessionDeletion.window.days:14'],
+		['PT90M', 'sessionDeletion.window.minutes:90'],
+		['PT30S', 'sessionDeletion.window.seconds:30']
+	])('names a window of %s as it is set', async (value, phrase) => {
+		windows.get.mockResolvedValue({ accountReadWindow: value });
 		openDialog();
 
 		expect(
-			screen.getByText(
-				'sessionDeletion.deleteAccount.text:sessionDeletion.unknownWindow'
+			await screen.findByText(`${DIALOG_TEXT}:${phrase}`)
+		).toBeTruthy();
+	});
+
+	it('promises no reading time when the account goes immediately', async () => {
+		windows.get.mockResolvedValue({ accountReadWindow: 'PT0S' });
+		await confirmDeletion('sessionDeletion.deleteAccount.textNow');
+
+		expect(
+			await screen.findByText('sessionDeletion.deleteAccount.doneTextNow')
+		).toBeTruthy();
+	});
+
+	it.each([
+		['the field is missing', () => Promise.resolve({})],
+		[
+			'the value is unreadable',
+			() => Promise.resolve({ accountReadWindow: 'OFF' })
+		],
+		['the request fails', () => Promise.reject(new Error('CATCH_ALL'))]
+	])('promises no reading time when %s', async (_, answer) => {
+		windows.get.mockImplementation(answer);
+		openDialog();
+		// Confirm only after the answer has arrived, or the fallback is untested.
+		await act(async () => {
+			await Promise.allSettled([windows.get.mock.results[0].value]);
+		});
+		expect(
+			screen.getByText('sessionDeletion.deleteAccount.textUnknown')
+		).toBeTruthy();
+		submitPassword();
+
+		expect(windows.get).toHaveBeenCalled();
+		expect(
+			await screen.findByText(
+				'sessionDeletion.deleteAccount.doneTextUnknownWindow'
 			)
 		).toBeTruthy();
 	});
 
+	it('cannot be confirmed before the window is known', async () => {
+		let answer!: (dto: object) => void;
+		windows.get.mockReturnValueOnce(
+			new Promise((resolve) => {
+				answer = resolve;
+			})
+		);
+		openDialog();
+		submitPassword();
+		// Enter in the password field takes the same way.
+		fireEvent.submit(
+			screen
+				.getByLabelText('sessionDeletion.deleteAccount.password')
+				.closest('form')!
+		);
+
+		expect(confirmButton().disabled).toBe(true);
+		expect(
+			screen.getByText('sessionDeletion.deleteAccount.textUnknown')
+		).toBeTruthy();
+		expect(calls.deleteAccount).not.toHaveBeenCalled();
+
+		await act(async () => answer({ accountReadWindow: 'PT0S' }));
+		expect(
+			screen.getByText('sessionDeletion.deleteAccount.textNow')
+		).toBeTruthy();
+		expect(confirmButton().disabled).toBe(false);
+		fireEvent.click(confirmButton());
+		expect(calls.deleteAccount).toHaveBeenCalledOnce();
+		await screen.findByText('sessionDeletion.deleteAccount.doneTextNow');
+	});
+
+	it('asks again each time the dialog opens, so a changed setting shows', async () => {
+		windows.get.mockResolvedValueOnce({ accountReadWindow: 'P14D' });
+		openDialog();
+		await screen.findByText(
+			`${DIALOG_TEXT}:sessionDeletion.window.days:14`
+		);
+		fireEvent.click(
+			screen.getByRole('button', {
+				name: 'sessionDeletion.deleteAccount.cancel'
+			})
+		);
+
+		windows.get.mockResolvedValueOnce({ accountReadWindow: 'PT0S' });
+		fireEvent.click(
+			screen.getByRole('button', { name: 'deleteAccount.button.label' })
+		);
+		expect(
+			await screen.findByText('sessionDeletion.deleteAccount.textNow')
+		).toBeTruthy();
+		expect(windows.get).toHaveBeenCalledTimes(2);
+	});
+
 	it('says by when the account is gone once the deletion runs', async () => {
-		accountWindow.value = 14 * 24 * 60 * 60 * 1000;
-		confirmDeletion();
+		windows.get.mockResolvedValue({ accountReadWindow: 'P14D' });
+		await confirmDeletion(`${DIALOG_TEXT}:sessionDeletion.window.days:14`);
 
 		expect(
 			await screen.findByText('sessionDeletion.deleteAccount.doneTitle')
@@ -168,7 +274,7 @@ describe('DeleteAccount', () => {
 		);
 		calls.cleanup.mockReset();
 		calls.cleanup.mockResolvedValueOnce(false).mockResolvedValueOnce(true);
-		confirmDeletion();
+		await confirmDeletion();
 		expect(calls.capture.mock.invocationCallOrder[0]).toBeLessThan(
 			calls.deleteAccount.mock.invocationCallOrder[0]
 		);
@@ -205,7 +311,7 @@ describe('DeleteAccount', () => {
 	it('shows retry after a local exception instead of wedging the result', async () => {
 		calls.cleanup.mockReset();
 		calls.cleanup.mockRejectedValueOnce(new Error('storage unavailable'));
-		confirmDeletion();
+		await confirmDeletion();
 
 		expect(
 			await screen.findByText(
@@ -224,7 +330,7 @@ describe('DeleteAccount', () => {
 	it('stays on the result while the local cleanup is incomplete, so the retry is not lost', async () => {
 		calls.cleanup.mockReset();
 		calls.cleanup.mockResolvedValueOnce(false).mockResolvedValueOnce(true);
-		confirmDeletion();
+		await confirmDeletion();
 		const retry = await screen.findByRole('button', {
 			name: 'deleteAccount.successOverlay.retryCleanup'
 		});
@@ -247,7 +353,7 @@ describe('DeleteAccount', () => {
 
 	it('retains password validation and waits for the server before cleanup', async () => {
 		calls.deleteAccount.mockRejectedValueOnce(new Error('BAD_REQUEST'));
-		confirmDeletion();
+		await confirmDeletion();
 
 		expect(
 			await screen.findByText(
@@ -260,7 +366,7 @@ describe('DeleteAccount', () => {
 	it('reports another server failure with the error pop-up, not in the dialog (#2322)', async () => {
 		appSnackbarStack.clear();
 		calls.deleteAccount.mockRejectedValueOnce(new Error('CATCH_ALL'));
-		confirmDeletion();
+		await confirmDeletion();
 
 		await waitFor(() =>
 			expect(

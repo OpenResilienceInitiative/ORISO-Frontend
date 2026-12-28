@@ -1,4 +1,5 @@
 // @vitest-environment oriso-jsdom
+import { DELETED_ASKER_ARCHIVED_EVENT } from './deletedAskerPath';
 import React from 'react';
 import {
 	cleanup,
@@ -6,7 +7,8 @@ import {
 	render,
 	screen,
 	waitFor,
-	within
+	within,
+	act
 } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, expect, it, vi } from 'vite-plus/test';
@@ -281,23 +283,59 @@ it('keeps a chat whose advice seeker deleted the account in the list while it wa
 	).toBeNull();
 });
 
-it('keeps an archived chat of a deleted account out of the active list (FE#2974)', async () => {
+it('takes a chat of a deleted account off the active list once the counsellor archived it (FE#2974)', async () => {
+	// Archiving keeps a placeholder; the server still sends the chat until it
+	// is purged.
 	getDeletedAskers.mockImplementation(async (_signal, options) =>
 		options?.archived
-			? [{ formerSessionId: 56, deletedAt: '2026-12-10T12:00:00Z' }]
+			? [{ formerSessionId: 53, deletedAt: '2026-12-10T12:00:00Z' }]
 			: []
 	);
-	const open = makeCase(57, 'Ben A.', Date.parse('2026-12-10T12:00:00Z'));
-	const archived = makeCase(56, 'Mia K.', Date.parse('2026-12-10T13:00:00Z'));
+	const archived = makeCase(53, 'Mia K.', Date.parse('2026-12-10T12:00:00Z'));
 	archived.user = { ...archived.user, deleted: true };
-	const sessions = [archived, open];
+	const waiting = makeCase(54, 'Ben T.', Date.parse('2026-12-10T11:00:00Z'));
+	waiting.user = { ...waiting.user, deleted: true };
+	const sessions = [archived, waiting];
 	getList.mockResolvedValue({ sessions, total: sessions.length });
 	const view = renderList(sessions, '/sessions/consultant/sessionView');
 	await waitFor(() =>
 		expect(view.container.querySelector('.skeleton')).toBeNull()
 	);
-	expect(await screen.findByText('Ben A.')).toBeTruthy();
+	expect(await screen.findByText('Ben T.')).toBeTruthy();
 	await waitFor(() => expect(screen.queryByText('Mia K.')).toBeNull());
+});
+
+it('keeps an archived chat off the active list when reloading the archive fails (FE#2974)', async () => {
+	let fails = false;
+	// Like the real call: a failure reads as "none" unless asked to throw.
+	getDeletedAskers.mockImplementation(async (_signal, options) => {
+		if (!options?.archived) return [];
+		if (!fails) {
+			return [{ formerSessionId: 53, deletedAt: '2026-12-10T12:00:00Z' }];
+		}
+		if (options.throwOnError) throw new Error('503');
+		return [];
+	});
+	const archived = makeCase(53, 'Mia K.', Date.parse('2026-12-10T12:00:00Z'));
+	archived.user = { ...archived.user, deleted: true };
+	const other = makeCase(54, 'Ben T.', Date.parse('2026-12-10T11:00:00Z'));
+	const sessions = [archived, other];
+	getList.mockResolvedValue({ sessions, total: sessions.length });
+	const view = renderList(sessions, '/sessions/consultant/sessionView');
+	await waitFor(() =>
+		expect(view.container.querySelector('.skeleton')).toBeNull()
+	);
+	await waitFor(() => expect(screen.queryByText('Mia K.')).toBeNull());
+
+	fails = true;
+	const calls = getDeletedAskers.mock.calls.length;
+	await act(async () => {
+		window.dispatchEvent(new Event(DELETED_ASKER_ARCHIVED_EVENT));
+	});
+	expect(getDeletedAskers.mock.calls.length).toBeGreaterThan(calls);
+
+	expect(screen.getByText('Ben T.')).toBeTruthy();
+	expect(screen.queryByText('Mia K.')).toBeNull();
 });
 
 it('keeps an unanswered enquiry of a deleted account out of "Anfragen" (FE#2974)', async () => {

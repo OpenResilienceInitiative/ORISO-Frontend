@@ -39,4 +39,19 @@ describe('overviewSections', () => {
 			['appointment-older', 'VIDEO']
 		]);
 	});
+
+	it('leaves out a link whose appointment was cancelled (UserService#2035)', () => {
+		const cancelled = {
+			id: 'c',
+			name: 'c',
+			topic: 't',
+			medium: 'VIDEO' as const,
+			temporary: false,
+			active: true,
+			url: 'https://app.example/invite/c',
+			appointmentCancelled: true
+		};
+		const { links } = overviewSections([cancelled], [], 'x');
+		expect(links).toEqual([]);
+	});
 });

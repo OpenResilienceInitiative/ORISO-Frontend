@@ -1147,6 +1147,7 @@
 				"agencyLine": "Service de consultation : {{name}}",
 				"createDate": "Date de création",
 				"creator": "Créateur",
+				"lead": "Responsable",
 				"duration": "Durée",
 				"edit": "Modifier",
 				"headline": "Paramètres de chat",
@@ -2801,6 +2802,13 @@
 			"groupChatCancelled": {
 				"title": "Rendez-vous en ligne annulé",
 				"text": "Le rendez-vous en ligne a été annulé."
+			},
+			"groupChatTakenOver": {
+				"title": "Vous êtes la nouvelle personne responsable",
+				"text": "Vous dirigez désormais un cercle de parole. Le compte de la personne responsable précédente a été supprimé.",
+				"teamChat": {
+					"text": "Vous dirigez désormais une discussion de groupe interne. Le compte de la personne responsable précédente a été supprimé."
+				}
 			},
 			"requestDenied": {
 				"title": "Demande refusée",
@@ -9140,10 +9148,12 @@
 			"beepHint": "Un son doux 1 minute avant et 15 secondes avant le début"
 		},
 		"blockerMoved": "Plage bloquée déplacée au {{date}}.",
+		"cancelledInvitation": "Rendez-vous annulé. Le lien d’invitation l’indique désormais.",
 		"cancelled": "Rendez-vous annulé. La personne en quête de conseils est prévenue.",
 		"cancelAsk": {
 			"title": "Annuler le rendez-vous ?",
 			"description": "{{name}}, {{time}}. {{name}} est informé·e tout de suite de l’annulation.",
+			"invitation": "{{time}}. La personne qui ouvre le lien d’invitation lit alors que le rendez-vous est annulé. Aucun message n’est envoyé.",
 			"keep": "Ne pas annuler",
 			"confirm": "Annuler le rendez-vous"
 		},
@@ -9993,7 +10003,6 @@
 			"days_one": "après {{count}} jour",
 			"days_other": "après {{count}} jours"
 		},
-		"unknownWindow": "à la fin du délai de suppression",
 		"dueAt": "{{date}} à {{time}}",
 		"counsellor": {
 			"someone": "La personne qui demande conseil",
@@ -10021,6 +10030,7 @@
 			"title": "Supprimer ce chat ?",
 			"text": "Le chat sera définitivement supprimé {{window}} ; d'ici là, vous pouvez annuler.",
 			"textNow": "Le chat sera immédiatement et définitivement supprimé. Cette action est irréversible.",
+			"textUnknown": "Le chat sera définitivement supprimé. Cette action est peut-être irréversible.",
 			"cancel": "Annuler",
 			"confirm": "Supprimer le chat",
 			"failedTitle": "Le chat n'a pas pu être supprimé.",
@@ -10035,12 +10045,15 @@
 			"title": "Supprimer ce cercle de parole ?",
 			"text": "Tous les rendez-vous à venir seront annulés immédiatement et tous les membres du cercle recevront un e-mail. Le chat reste lisible dans les archives et sera définitivement supprimé {{window}}. Cette action est irréversible.",
 			"textNow": "Tous les rendez-vous à venir seront annulés immédiatement et tous les membres du cercle recevront un e-mail. Le chat sera immédiatement et définitivement supprimé. Cette action est irréversible.",
+			"textUnknown": "Tous les rendez-vous à venir seront annulés immédiatement et tous les membres du cercle recevront un e-mail. Le chat sera définitivement supprimé. Cette action est irréversible.",
 			"confirm": "Supprimer le cercle",
 			"failedTitle": "Le cercle de parole n'a pas pu être supprimé."
 		},
 		"deleteAccount": {
 			"title": "Supprimer le compte ?",
 			"text": "Votre compte et vos chats seront définitivement supprimés {{window}} ; d'ici là, votre conseiller ou conseillère peut encore lire les chats, mais ne peut plus répondre.",
+			"textNow": "Votre compte et vos chats seront immédiatement et définitivement supprimés ; votre conseiller ou conseillère ne pourra alors plus lire les chats. Cette action est irréversible.",
+			"textUnknown": "Votre compte et vos chats seront définitivement supprimés. Cette action est irréversible.",
 			"password": "Mot de passe pour confirmer",
 			"passwordWrong": "Le mot de passe n'est pas correct.",
 			"cancel": "Annuler",
@@ -10049,7 +10062,8 @@
 			"failedText": "Veuillez réessayer.",
 			"doneTitle": "La suppression est en cours",
 			"doneText": "Votre compte sera entièrement supprimé au plus tard le {{date}}.",
-			"doneTextUnknownWindow": "Votre compte sera entièrement supprimé à la fin du délai de suppression.",
+			"doneTextUnknownWindow": "Votre compte sera entièrement supprimé.",
+			"doneTextNow": "Votre compte est en cours de suppression complète.",
 			"toHome": "Vers la page d'accueil"
 		},
 		"liveChat": {

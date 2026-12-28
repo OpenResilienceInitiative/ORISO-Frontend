@@ -14,6 +14,7 @@ import {
 	buildMatrixCryptoStorePrefix
 } from './matrixCrypto';
 import { clearDeletedAccountRecoveryKey } from './pendingRecoveryKeyStore';
+import { clearStoredDraftKeys } from './draftKeyStore';
 
 const CLEANUP_TIMEOUT_MS = 5000;
 const MATRIX_CRYPTO_STORES = ['matrix-sdk-crypto', 'matrix-sdk-crypto-meta'];
@@ -209,6 +210,9 @@ export const clearDeletedMatrixAccountStorage = async (
 	);
 	const cleanup = [
 		clearDeletedAccountRecoveryKey(userId),
+		clearStoredDraftKeys((entry) => entry.userId === userId).then(
+			() => true
+		),
 		deleteDiscoveredCryptoStores(userId, knownStores),
 		...[...knownStores].map(deleteDatabase)
 	];
