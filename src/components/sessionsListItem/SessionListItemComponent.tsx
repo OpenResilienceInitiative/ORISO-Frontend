@@ -173,6 +173,7 @@ import {
 	showsAgencyLinkLabel
 } from '../sessionsList/agencyLinkLabel';
 import { LegalLinkModal } from '../legalLinks/LegalLinkModal';
+import { getSessionMenuLegalDepartment } from '../sessionMenu/sessionMenuAgency';
 import { TopicTag } from '../topicTag/TopicTag';
 import { UpcomingAppointmentClock } from './UpcomingAppointmentClock';
 import type { EntryModality } from '../sessionsList/timeline/timelineModel';
@@ -438,6 +439,12 @@ export const SessionListItemComponent = ({
 		url: string;
 	} | null>(null);
 	const [isRequestInProgress, setIsRequestInProgress] = useState(false);
+	/* #3068: the card menu opens the centre's own Impressum and
+	   Datenschutzerklärung, as the menu inside the conversation does
+	   (ORISO-Admin#1490). Tenant text only when no department is known. */
+	const legalDepartment = activeSession
+		? getSessionMenuLegalDepartment(activeSession)
+		: null;
 	// FE#781: after acceptance the Team-Besprechung entry point only survives
 	// as read-only archive access, so the menu must know whether a discussion
 	// exists. Resolved lazily on menu open (cached per session by the badge
@@ -2062,6 +2069,9 @@ export const SessionListItemComponent = ({
 						title={legalModal.title}
 						url={legalModal.url}
 						onClose={() => setLegalModal(null)}
+						{...(legalDepartment
+							? { scope: 'agency' as const, ...legalDepartment }
+							: {})}
 					/>
 				)}
 			</>
@@ -2824,6 +2834,9 @@ export const SessionListItemComponent = ({
 					title={legalModal.title}
 					url={legalModal.url}
 					onClose={() => setLegalModal(null)}
+					{...(legalDepartment
+						? { scope: 'agency' as const, ...legalDepartment }
+						: {})}
 				/>
 			)}
 		</div>
