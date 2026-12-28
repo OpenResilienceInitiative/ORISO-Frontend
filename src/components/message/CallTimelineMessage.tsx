@@ -14,6 +14,8 @@ import type {
 	CallLifecycleMessage
 } from '../../utils/callLifecycleMessage';
 import { callPartyOf } from '../call/callParty';
+import { isLoginName } from '../supervisionPanel/supervisionPeople';
+import { SupervisionPeopleContext } from '../supervisionPanel/SupervisionPeopleContext';
 import { formatMessagePersonName } from './messageNameUtils';
 import { CallTimelineSystemMessage } from './CallTimelineSystemMessage';
 import { useReconciledCall } from './useCallTimelineState';
@@ -179,6 +181,22 @@ export const CallTimelineMessage = ({
 			userId,
 			counsellorLabel
 		);
+	/*
+	 * In a supervision side room, the same name and avatar as the messages
+	 * there. Whoever is not listed keeps no name rather than the login that
+	 * the Matrix profile holds.
+	 */
+	const supervisionPeople = React.useContext(SupervisionPeopleContext);
+	const profileName = (
+		userId: string | undefined,
+		name: string | undefined
+	) =>
+		!userId ||
+		!name ||
+		name === userId ||
+		(supervisionPeople.size > 0 && isLoginName(name, userId))
+			? undefined
+			: name;
 	const named = call.actorUserId
 		? [...call.participants, ...(call.present ?? [])].find(
 				(participant) => participant.userId === call.actorUserId
@@ -200,9 +218,10 @@ export const CallTimelineMessage = ({
 	};
 	const memberName = groupMemberName(call.actorUserId);
 	const actorName =
-		partyOf(call.actorUserId)?.name ??
-		memberName ??
-		(named === call.actorUserId ? undefined : named);
+		(call.actorUserId && supervisionPeople.get(call.actorUserId)?.name) ||
+		(partyOf(call.actorUserId)?.name ??
+			memberName ??
+			profileName(call.actorUserId, named));
 	/*
 	 * The date in the language the interface is in, not the browser's.
 	 *
@@ -384,6 +403,15 @@ export const CallTimelineMessage = ({
 				 * is the claim that the id is a NAME.
 				 */
 				participants={shown.map((participant) => {
+					const person = supervisionPeople.get(participant.userId);
+					if (person) {
+						return {
+							...participant,
+							displayName: person.name,
+							username: person.name,
+							choice: person.choice
+						};
+					}
 					const party = partyOf(participant.userId);
 					if (party) return { ...participant, ...party.avatar };
 					// In a group, the public display name first, by the
@@ -393,9 +421,10 @@ export const CallTimelineMessage = ({
 					// decision (#2237).
 					const named =
 						groupMemberName(participant.userId) ??
-						(participant.displayName === participant.userId
-							? undefined
-							: participant.displayName);
+						profileName(
+							participant.userId,
+							participant.displayName
+						);
 					// #1849: in a group the member list knows the username
 					// (the animal), the pick and the role, as the header does.
 					const member = activeSession?.isGroup

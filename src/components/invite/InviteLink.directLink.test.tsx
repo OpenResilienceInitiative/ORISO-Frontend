@@ -119,6 +119,7 @@ const i18nMock = vi.hoisted(() => {
 		'directLink.entry.inactive': 'Dieser Link ist nicht mehr aktiv.',
 		'directLink.entry.callsDisabled': 'Anrufe sind nicht möglich.',
 		'inviteLink.paused': 'Dieser Link ist aktuell pausiert.',
+		'inviteLink.appointmentCancelled': 'Dieser Termin wurde abgesagt.',
 		'directLink.entry.haveAccount': 'Sie haben schon ein Konto? Anmelden',
 		'inviteLink.resume.retry': 'Erneut versuchen',
 		'registration.zipcode.label': 'Ihre Postleitzahl',
@@ -586,6 +587,19 @@ describe('InviteLink with a counsellor direct link (#1795)', () => {
 			expect(redeemInviteLink).not.toHaveBeenCalled();
 		}
 	);
+	it('says that the appointment was cancelled and creates no account (US#2035)', async () => {
+		vi.mocked(apiGetInviteLinkContext).mockRejectedValueOnce(
+			new Response('{"reason":"DIRECT_LINK_APPOINTMENT_CANCELLED"}', {
+				status: 410
+			})
+		);
+		renderInvite();
+
+		expect(
+			await screen.findByText('Dieser Termin wurde abgesagt.')
+		).toBeTruthy();
+		expect(redeemInviteLink).not.toHaveBeenCalled();
+	});
 	it.each([false, true])(
 		'puts a paused live-chat link first (signed in: %s)',
 		async (signedIn) => {

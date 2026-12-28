@@ -2028,6 +2028,24 @@ describe('ConversationPreview (#1824): writable through the chat rows and compos
 			).toBeNull();
 		});
 
+		// FE#2974: the chat waits for its deletion; nobody writes.
+		it('pendingDeletion: says read only, offers no composer and no "open to reply"', () => {
+			conversation();
+			const { container } = open({
+				access: { capabilities: readOnly('pendingDeletion') }
+			});
+			expect(
+				screen.getByText('sessionDeletion.counsellor.readOnly')
+			).toBeTruthy();
+			expect(screen.queryByTestId('chat-composer')).toBeNull();
+			expect(
+				container.querySelector('.messageItem__kebabButton')
+			).toBeNull();
+			expect(
+				screen.queryByRole('button', { name: t('openToReply') })
+			).toBeNull();
+		});
+
 		it.each(['supervisor', 'teamClosed', 'notJoined', 'coAccess'] as const)(
 			'%s: no "open to reply" promise',
 			(reason) => {

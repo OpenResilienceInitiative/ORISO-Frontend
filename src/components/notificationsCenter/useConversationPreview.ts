@@ -23,6 +23,7 @@ import { chatTransportService } from '../../services/chatTransportService';
 import { decodeUsername } from '../../utils/encryptionHelpers';
 import { getTenantSettings } from '../../utils/tenantSettingsHelper';
 import { shouldShowGroupChatJoinView } from '../groupChat/groupChatHelpers';
+import { pendingDeletionOf } from '../sessionDeletion/pendingDeletion';
 import { shouldBlockAnonymousInquiryChat } from '../session/anonymousConsentInvariant';
 import { readAnonymousGateState } from '../session/anonymousGateStorage';
 import {
@@ -324,7 +325,8 @@ export const useConversationPreview = (
 		isGroup: Boolean(session?.isGroup),
 		active: (session?.item as any)?.active,
 		subscribed: (session?.item as any)?.subscribed,
-		isBanned: bannedUsers.includes(userData?.userName)
+		isBanned: bannedUsers.includes(userData?.userName),
+		isDeleted: Boolean(pendingDeletionOf(session))
 	});
 	// A pending lookup hides content. A failed lookup may expose only the
 	// explicitly assigned counsellor's main room, and still forbids writes.
