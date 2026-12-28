@@ -2019,6 +2019,16 @@ export const SessionListItemComponent = ({
 							}
 							trailing={
 								<>
+									{pendingDeletion && (
+										<PendingDeletionListNote
+											pending={pendingDeletion}
+											viewer={
+												isAsker
+													? 'seeker'
+													: 'counsellor'
+											}
+										/>
+									)}
 									{circleEnded && (
 										<span
 											className="sessionsListItem__circleEnded"

@@ -1499,6 +1499,15 @@ describe('SessionListItemComponent: a circle that is over', () => {
 		expect(mark()).toBeNull();
 	});
 
+	it('says when a deleted circle goes (#2730)', () => {
+		renderItem(
+			circle(-2 * HOUR, { deletionDueAt: '2099-12-25T09:00:00Z' })
+		);
+		expect(
+			document.querySelector('[data-cy="pending-deletion-list-note"]')
+		).not.toBeNull();
+	});
+
 	it('never marks an Interna group', () => {
 		renderItem(circle(-2 * HOUR, { conversationType: 'INTERNAL_GROUP' }));
 		expect(mark()).toBeNull();

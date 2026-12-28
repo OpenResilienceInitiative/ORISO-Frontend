@@ -119,7 +119,8 @@ const Borrower = () => {
 const renderSlot = (
 	onCreateChange: (open?: () => void) => void,
 	canChange = true,
-	authority: string = AUTHORITIES.CONSULTANT_DEFAULT
+	authority: string = AUTHORITIES.CONSULTANT_DEFAULT,
+	user?: object
 ) =>
 	render(
 		<UserDataContext.Provider
@@ -137,7 +138,8 @@ const renderSlot = (
 					{
 						activeSession: {
 							item: { id: 4401, matrixRoomId: '!r:x' },
-							rid: '!r:x'
+							rid: '!r:x',
+							user
 						}
 					} as never
 				}
@@ -178,6 +180,20 @@ describe('ConversationAppointmentSlot', () => {
 				'[data-cy="create-conversation-appointment"]'
 			)
 		).toBeNull();
+	});
+
+	// Like the calendar (C1): the notice of a new appointment would be a
+	// message nobody reads. An existing one can still be moved or cancelled.
+	it('offers no new appointment once the guest access expired', async () => {
+		getAppointments.mockResolvedValue([upcoming()]);
+		const onCreateChange = vi.fn();
+		const { container } = renderSlot(onCreateChange, true, undefined, {
+			deleted: true,
+			temporaryAccount: { deleted: true }
+		});
+		await splitButtonLabel(container);
+		expect(onCreateChange).not.toHaveBeenCalledWith(expect.any(Function));
+		expect(screen.getByTestId('loan').textContent).toBe('none');
 	});
 
 	it('opens the create dialog through the opener it hands to the menu', async () => {

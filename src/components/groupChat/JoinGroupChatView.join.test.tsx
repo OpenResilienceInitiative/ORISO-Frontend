@@ -342,6 +342,33 @@ describe('JoinGroupChatView — the embedded room hands its join request back', 
 			expect(apiPutGroupChat).not.toHaveBeenCalled();
 		});
 
+		it('neither waits nor joins once the circle is deleted (#2730)', async () => {
+			const item = { ...videoGroup, active: true };
+			const deleted = { ...item, deletionDueAt: '2099-12-25T09:00:00Z' };
+			const view = (shown: Record<string, unknown>) => (
+				<ActiveSessionContext.Provider
+					value={
+						{
+							activeSession: { item: shown },
+							reloadActiveSession
+						} as never
+					}
+				>
+					<JoinGroupChatView />
+				</ActiveSessionContext.Provider>
+			);
+			const { rerender } = render(view(item));
+			fireEvent.click(screen.getByText('join'));
+			await waitFor(() => expect(admission.options?.enabled).toBe(true));
+
+			rerender(view(deleted));
+			expect(admission.options?.enabled).toBe(false);
+			await act(async () => admission.options?.onAdmitted());
+			fireEvent.click(screen.getByText('join'));
+			expect(joinResult.value).toBe(false);
+			expect(apiPutGroupChat).not.toHaveBeenCalled();
+		});
+
 		it('keeps a text group as it was: agree and join', () => {
 			vi.mocked(apiPutGroupChat).mockResolvedValue(undefined as never);
 			renderIn({ ...state.item, modality: 'TEXT' });
