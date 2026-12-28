@@ -9,6 +9,12 @@ import {
 	type ServerSideSecretStorage
 } from 'matrix-js-sdk/lib/secret-storage';
 import { getDraftAuthSessionIdentity } from './draftAuthSession';
+import {
+	clearStoredDraftKeys,
+	DRAFT_KEY_LIFETIME_MS,
+	getStoredDraftKeys,
+	putStoredDraftKeys
+} from './draftKeyStore';
 import { readRecoveryRoot } from './matrixRecoveryAccountData';
 
 export const DRAFT_KEY_SECRET = 'org.oriso.draft_key.v1';
@@ -84,6 +90,8 @@ export const bindDraftCryptographyClient = (
 	) {
 		// Matrix token renewal replaces the SDK client in this same session.
 		active.client = client;
+		// A restore that failed at page load gets another chance.
+		if (!active.keys) void restoreStoredDraftKeys(active);
 		return;
 	}
 	const wasReady = dropDraftKeys(active);
@@ -97,6 +105,57 @@ export const bindDraftCryptographyClient = (
 		rootId: null
 	};
 	if (wasReady) publish();
+	void restoreStoredDraftKeys(active);
+};
+
+const RESTORE_RETRY_DELAYS_MS = [1000, 5000];
+
+/** After a page load the password is gone; reuse this login's kept keys. */
+const restoreStoredDraftKeys = async (
+	session: DraftSession,
+	attempt = 0
+): Promise<void> => {
+	// An embedded frame borrows the parent's operations and holds no key.
+	if (typeof window !== 'undefined' && window.parent !== window) return;
+	const isStillLocked = () =>
+		active === session && !session.keys && hasCurrentAppIdentity(session);
+	try {
+		const stored = await getStoredDraftKeys();
+		if (!stored || !isStillLocked()) return;
+		if (
+			stored.userId !== session.userId ||
+			stored.appIdentity !== session.appIdentity ||
+			!(stored.expiresAt > Date.now())
+		) {
+			await clearStoredDraftKeys(
+				(entry) =>
+					entry.userId !== session.userId ||
+					entry.appIdentity !== session.appIdentity ||
+					!(entry.expiresAt > Date.now())
+			);
+			return;
+		}
+		const root = await readRecoveryRoot(session.client);
+		if (!isStillLocked()) return;
+		if (root?.[0] !== stored.rootId) {
+			await clearStoredDraftKeys(
+				(entry) => entry.rootId === stored.rootId
+			);
+			return;
+		}
+		session.rootId = stored.rootId;
+		session.keys = stored.keys;
+		session.cryptography = makeCryptography(session);
+		publish();
+	} catch {
+		// Offline or a failing request: try again shortly.
+		const delay = RESTORE_RETRY_DELAYS_MS[attempt];
+		if (delay !== undefined)
+			setTimeout(() => {
+				if (isStillLocked())
+					void restoreStoredDraftKeys(session, attempt + 1);
+			}, delay);
+	}
 };
 
 export const unbindDraftCryptographyClient = (owner: object): void => {
@@ -108,7 +167,13 @@ export const unbindDraftCryptographyClient = (owner: object): void => {
 
 export const clearDraftCryptography = (client: MatrixClient): void => {
 	if (active?.client !== client) return;
+	const { userId, rootId } = active;
 	const wasReady = dropDraftKeys(active);
+	// A tab that already holds the new root must keep its key.
+	void clearStoredDraftKeys(
+		(entry) =>
+			entry.userId === userId && (!rootId || entry.rootId === rootId)
+	);
 	// A different binding also invalidates an unlock already awaiting 4S.
 	active = { ...active, rootId: null };
 	if (wasReady) publish();
@@ -331,5 +396,18 @@ export const unlockDraftCryptography = async (
 	session.rootId = root[0];
 	session.keys = keys;
 	session.cryptography = makeCryptography(session);
+	void putStoredDraftKeys({
+		userId: session.userId,
+		appIdentity: session.appIdentity,
+		rootId: root[0],
+		expiresAt: Date.now() + DRAFT_KEY_LIFETIME_MS,
+		keys
+	}).then(() => {
+		// Signed out while the write was under way, possibly in another tab.
+		if (!hasCurrentAppIdentity(session))
+			return clearStoredDraftKeys(
+				(entry) => entry.appIdentity === session.appIdentity
+			);
+	});
 	publish();
 };
