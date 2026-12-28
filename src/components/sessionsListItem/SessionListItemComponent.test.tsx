@@ -1680,6 +1680,44 @@ describe('SessionListItemComponent — list-card archive', () => {
 		fireEvent.click(screen.getByText('close-overlay'));
 		expect(sessionsDispatch).not.toHaveBeenCalled();
 	});
+
+	describe('of a running live chat (#3099)', () => {
+		const makeLiveChat = () => {
+			const session = makeSession();
+			return {
+				...session,
+				item: { ...session.item, registrationType: 'ANONYMOUS' }
+			};
+		};
+
+		it('asks first; cancel changes nothing', async () => {
+			renderItem(makeLiveChat());
+
+			clickArchive();
+
+			const overlay = await screen.findByTestId('overlay');
+			expect(overlay.textContent).toContain(
+				'chatFlyout.archiveLiveChatDescription'
+			);
+			fireEvent.click(screen.getByText('app.cancel'));
+
+			expect(screen.queryByTestId('overlay')).toBeNull();
+			expect(apiPutArchiveMock).not.toHaveBeenCalled();
+			expect(sessionsDispatch).not.toHaveBeenCalled();
+		});
+
+		it('archives after the confirmation', async () => {
+			apiPutArchiveMock.mockResolvedValue({});
+			renderItem(makeLiveChat());
+
+			clickArchive();
+			fireEvent.click(await screen.findByText('chatFlyout.archive'));
+
+			await screen.findByText('archive.overlay.session.success.copy');
+			expect(apiPutArchiveMock).toHaveBeenCalledTimes(1);
+			expect(apiPutArchiveMock).toHaveBeenCalledWith(202);
+		});
+	});
 });
 
 describe("SessionListItemComponent: the card menu opens the centre's legal texts (#3068)", () => {

@@ -179,6 +179,29 @@ export const archiveSessionSuccessOverlayItem: OverlayItem = {
 	]
 };
 
+/** #3099: action name of the "archive this running live chat" confirmation. */
+export const ARCHIVE_RUNNING_LIVE_CHAT = 'ARCHIVE_RUNNING_LIVE_CHAT';
+
+/** #3099: archiving a running live chat ends it for the guest, so it asks. */
+export const archiveLiveChatConfirmOverlayItem: OverlayItem = {
+	svg: XIllustration,
+	illustrationBackground: 'error',
+	headline: 'chatFlyout.archive',
+	copy: 'chatFlyout.archiveLiveChatDescription',
+	buttonSet: [
+		{
+			label: 'chatFlyout.archive',
+			function: ARCHIVE_RUNNING_LIVE_CHAT,
+			type: BUTTON_TYPES.PRIMARY
+		},
+		{
+			label: 'app.cancel',
+			function: OVERLAY_FUNCTIONS.CLOSE,
+			type: BUTTON_TYPES.SECONDARY
+		}
+	]
+};
+
 export const videoCallErrorOverlayItem: OverlayItem = {
 	svg: ErrorBubbleIllustration,
 	headline: 'videoCall.overlay.unsupported.headline',

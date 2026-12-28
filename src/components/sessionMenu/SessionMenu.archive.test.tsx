@@ -81,11 +81,13 @@ const dispatch = vi.fn();
 const Menu = ({
 	callsInMenu = false,
 	userData = counsellor,
-	status = 2
+	status = 2,
+	item = {}
 }: {
 	callsInMenu?: boolean;
 	userData?: object;
 	status?: number;
+	item?: object;
 }) => (
 	<MemoryRouter>
 		<SessionTypeContext.Provider
@@ -102,7 +104,7 @@ const Menu = ({
 						{
 							activeSession: {
 								...activeSession,
-								item: { ...activeSession.item, status }
+								item: { ...activeSession.item, status, ...item }
 							},
 							reloadActiveSession: vi.fn()
 						} as any
@@ -127,6 +129,7 @@ const Menu = ({
 									}}
 									isAskerInfoAvailable
 									callsInMenu={callsInMenu}
+									keyboardShortcuts={callsInMenu}
 								/>
 							</ModalProvider>
 						</SessionsDataContext.Provider>
@@ -223,5 +226,76 @@ describe('SessionMenu archive', () => {
 			type: 'REMOVE_SESSIONS',
 			ids: ['!practice-2:practice.invalid']
 		});
+	});
+});
+
+describe('SessionMenu archive of a running live chat (#3099)', () => {
+	const liveChat = { id: 31, registrationType: 'ANONYMOUS' };
+	const warning = 'chatFlyout.archiveLiveChatDescription';
+	const button = (name: string) =>
+		Array.from(
+			document.querySelectorAll<HTMLElement>(
+				'#overlay button, .overlay button'
+			)
+		).find((el) => el.textContent?.includes(name)) as HTMLElement;
+
+	it('asks first; cancel changes nothing', async () => {
+		render(<Menu item={liveChat} />);
+
+		clickArchive();
+
+		await waitFor(() => expect(bodyText()).toContain(warning));
+		expect(apiPutArchive).not.toHaveBeenCalled();
+
+		fireEvent.click(button('app.cancel'));
+
+		await waitFor(() => expect(bodyText()).not.toContain(warning));
+		expect(apiPutArchive).not.toHaveBeenCalled();
+		expect(dispatch).not.toHaveBeenCalled();
+	});
+
+	it('asks for the keyboard shortcut too', async () => {
+		vi.spyOn(window.navigator, 'userAgent', 'get').mockReturnValue(
+			'Mozilla/5.0 (Windows NT 10.0; Win64; x64)'
+		);
+		render(<Menu callsInMenu item={liveChat} />);
+
+		fireEvent.keyDown(document.body, {
+			key: 'R',
+			code: 'KeyR',
+			altKey: true,
+			shiftKey: true
+		});
+
+		await waitFor(() => expect(bodyText()).toContain(warning));
+		expect(apiPutArchive).not.toHaveBeenCalled();
+	});
+
+	it('archives after the confirmation', async () => {
+		vi.mocked(apiPutArchive).mockResolvedValue({});
+		render(<Menu item={liveChat} />);
+
+		clickArchive();
+		await waitFor(() => expect(bodyText()).toContain(warning));
+		fireEvent.click(button('chatFlyout.archive'));
+
+		await waitFor(() =>
+			expect(bodyText()).toContain('archive.overlay.session.success.copy')
+		);
+		expect(apiPutArchive).toHaveBeenCalledTimes(1);
+		expect(apiPutArchive).toHaveBeenCalledWith(31);
+	});
+
+	it('never archives another chat than the confirmed one', async () => {
+		const { rerender } = render(<Menu item={liveChat} />);
+		clickArchive();
+		await waitFor(() => expect(bodyText()).toContain(warning));
+
+		rerender(<Menu item={{ ...liveChat, id: 32 }} />);
+		const confirm = button('chatFlyout.archive');
+		if (confirm) fireEvent.click(confirm);
+
+		await waitFor(() => expect(bodyText()).not.toContain(warning));
+		expect(apiPutArchive).not.toHaveBeenCalled();
 	});
 });
