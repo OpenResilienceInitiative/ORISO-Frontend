@@ -24,6 +24,14 @@ export interface WaitingRoomLayoutOptions {
 	 * product owner 2026-10-16): no stage, the bar is the card's last row.
 	 */
 	frame?: boolean | 'card';
+	/**
+	 * `false` for a step that shows no bar: the live chat looking for a live
+	 * counsellor ("Wer ist gerade live?", and the same view after "Ich
+	 * warte"). Only the bar and its gate are not checked; the stage, the
+	 * legal links, the build label and `fitsViewport` still are (#2840:
+	 * that step scrolled by 136 px).
+	 */
+	bar?: boolean;
 	/** The room must show the card carousel (otherwise: if shown, right size). */
 	cards?: boolean;
 	/**
@@ -193,16 +201,8 @@ const checkCardFrame = (canvasElement: HTMLElement): string | null => {
 	return checkGate(doc, footer);
 };
 
-const checkFrame = (canvasElement: HTMLElement): string | null => {
-	const doc = canvasElement.ownerDocument;
-	const viewport = doc.defaultView!.innerWidth;
-	const handover = doc.querySelector<HTMLElement>(
-		'[data-cy="registration-handover"]'
-	);
-	if (handover && getComputedStyle(handover).position === 'fixed') {
-		// The old overlay painted over the stage and the legal links.
-		return 'the handover is a fixed overlay';
-	}
+/** The shared bar: there, as wide as its column, fixed, with its gate. */
+const checkBar = (doc: Document, viewport: number): string | null => {
 	const footer = doc.querySelector<HTMLElement>(
 		'[data-cy="registration-footer"]'
 	);
@@ -219,8 +219,25 @@ const checkFrame = (canvasElement: HTMLElement): string | null => {
 	if (getComputedStyle(footer).position !== 'fixed') {
 		return 'bar is not fixed to the bottom edge';
 	}
-	const gateProblem = checkGate(doc, footer);
-	if (gateProblem) return gateProblem;
+	return checkGate(doc, footer);
+};
+
+const checkFrame = (
+	canvasElement: HTMLElement,
+	options: WaitingRoomLayoutOptions
+): string | null => {
+	const doc = canvasElement.ownerDocument;
+	const viewport = doc.defaultView!.innerWidth;
+	const handover = doc.querySelector<HTMLElement>(
+		'[data-cy="registration-handover"]'
+	);
+	if (handover && getComputedStyle(handover).position === 'fixed') {
+		// The old overlay painted over the stage and the legal links.
+		return 'the handover is a fixed overlay';
+	}
+	// A step without a bar skips the bar and its gate, nothing else.
+	const barProblem = options.bar === false ? null : checkBar(doc, viewport);
+	if (barProblem) return barProblem;
 	const columnLegalRows = [
 		...doc.querySelectorAll<HTMLElement>('.stageLayout__legalLinks')
 	].filter((row) => row.getClientRects().length > 0);
@@ -308,7 +325,7 @@ const check = (
 		? null
 		: options.frame === 'card'
 			? checkCardFrame(canvasElement)
-			: checkFrame(canvasElement)) ??
+			: checkFrame(canvasElement, options)) ??
 	checkCards(canvasElement, options) ??
 	(options.frame === false ? null : checkFit(canvasElement, options)) ??
 	(options.stageNotRed ? checkStageColour(canvasElement) : null);
