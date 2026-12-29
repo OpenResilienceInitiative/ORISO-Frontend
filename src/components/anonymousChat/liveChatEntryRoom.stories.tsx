@@ -267,9 +267,33 @@ const full = (story: string) => ({
 	docs: { description: { story } }
 });
 
+/* A deployed build always prints its build label; Storybook has none unless
+   the story sets one, and without it the label's row cannot be checked. */
+const withBuildLabel = () => {
+	const runtimeWindow: Window & {
+		__ORISO_RUNTIME_CONFIG__?: Record<string, string | undefined>;
+	} = window;
+	const previous = runtimeWindow.__ORISO_RUNTIME_CONFIG__;
+	runtimeWindow.__ORISO_RUNTIME_CONFIG__ = {
+		...previous,
+		REACT_APP_PLATFORM_VERSION: 'v2.0.21'
+	};
+	return () => {
+		runtimeWindow.__ORISO_RUNTIME_CONFIG__ = previous;
+	};
+};
+
+/* This step shows no bar. The build label then stood in the flow with the
+   bar's clearance under it and the room scrolled by 136 px (#2840). */
 export const StepChecking: StoryObj = {
 	name: '0 — Wer ist live?',
 	render: () => <Checking />,
+	beforeEach: withBuildLabel,
+	play: async ({ canvasElement }) =>
+		expectWaitingRoomLayout(canvasElement, {
+			bar: false,
+			fitsViewport: true
+		}),
 	parameters: full(
 		'Das Erste, was der Link zeigt: der Orbital-Loader mittig im weißen Bereich, darunter ein Satz. Noch ist nichts angelegt — kein Konto, kein Platz in der Schlange. In der App: `GET /service/users/invitelinks/{token}/context` (öffentlich) für das Thema, dann `GET /service/conversations/anonymous/availability?topicId=…` (öffentlich). Eine 0 wird nach 1 s ein zweites Mal gefragt, weil der Server einen Fehler als 0 meldet.'
 	)
@@ -278,6 +302,12 @@ export const StepCheckingMobile: StoryObj = {
 	name: '0 — Wer ist live?, mobil',
 	globals: phone375Globals,
 	render: () => <Checking />,
+	beforeEach: withBuildLabel,
+	play: async ({ canvasElement }) =>
+		expectWaitingRoomLayout(canvasElement, {
+			bar: false,
+			fitsViewport: true
+		}),
 	parameters: { layout: 'fullscreen' }
 };
 export const Door: StoryObj = {

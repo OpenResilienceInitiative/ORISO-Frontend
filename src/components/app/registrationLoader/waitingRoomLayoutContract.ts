@@ -24,6 +24,13 @@ export interface WaitingRoomLayoutOptions {
 	 * product owner 2026-10-16): no stage, the bar is the card's last row.
 	 */
 	frame?: boolean | 'card';
+	/**
+	 * `false` for a step that shows no bar: the live chat looking for a live
+	 * counsellor ("Wer ist gerade live?", and the same view after "Ich
+	 * warte"). The bar and its gate are not checked; the build label and
+	 * `fitsViewport` still are (#2840: that step scrolled by 136 px).
+	 */
+	bar?: boolean;
 	/** The room must show the card carousel (otherwise: if shown, right size). */
 	cards?: boolean;
 	/**
@@ -308,7 +315,9 @@ const check = (
 		? null
 		: options.frame === 'card'
 			? checkCardFrame(canvasElement)
-			: checkFrame(canvasElement)) ??
+			: options.bar === false
+				? null
+				: checkFrame(canvasElement)) ??
 	checkCards(canvasElement, options) ??
 	(options.frame === false ? null : checkFit(canvasElement, options)) ??
 	(options.stageNotRed ? checkStageColour(canvasElement) : null);
