@@ -497,9 +497,12 @@ describe('GroupEntryRoom', () => {
 
 			renderRoom(CLIENT);
 
+			// The request goes out in an effect after the waiting text shows.
 			await screen.findByTestId('admission-waiting');
+			await waitFor(() =>
+				expect(apiWaitInGroupChat).toHaveBeenCalledWith(15)
+			);
 			expect(invite.record).toHaveBeenCalledTimes(1);
-			expect(apiWaitInGroupChat).toHaveBeenCalledWith(15);
 			expect(apiPutGroupChat).not.toHaveBeenCalled();
 			expect(shouldAutoJoinCall(15)).toBe(false);
 
@@ -531,9 +534,11 @@ describe('GroupEntryRoom', () => {
 
 			fireEvent.click(retry);
 			await screen.findByTestId('admission-waiting');
+			await waitFor(() =>
+				expect(apiWaitInGroupChat).toHaveBeenCalledTimes(1)
+			);
 			expect(invite.record).toHaveBeenCalledTimes(2);
-			expect(apiWaitInGroupChat).toHaveBeenCalledTimes(1);
-			expect(readGroupInviteJoin(15)).toBeNull();
+			await waitFor(() => expect(readGroupInviteJoin(15)).toBeNull());
 		});
 
 		it('does not enter an ended circle or record a new consent', async () => {
@@ -555,10 +560,11 @@ describe('GroupEntryRoom', () => {
 			submitInvite('older policy');
 			renderRoom(CLIENT);
 
+			// The room drops the old invite in an effect after it shows.
 			await screen.findByTestId('waiting-room');
+			await waitFor(() => expect(readGroupInviteJoin(15)).toBeNull());
 			expect(invite.record).not.toHaveBeenCalled();
 			expect(apiWaitInGroupChat).not.toHaveBeenCalled();
-			expect(readGroupInviteJoin(15)).toBeNull();
 		});
 
 		it('does not reuse another account’s consent', async () => {
