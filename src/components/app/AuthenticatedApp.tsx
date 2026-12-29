@@ -23,7 +23,12 @@ import {
 	LocaleContext,
 	NotificationsContext
 } from '../../globalState';
-import { apiGetConsultingTypes } from '../../api';
+import { apiGetConsultingTypes, apiGetUserData } from '../../api';
+import { FETCH_ERRORS } from '../../api/fetchData';
+import {
+	getErrorCaseForStatus,
+	redirectToErrorPage
+} from '../error/errorHandling';
 import { Loading } from './Loading';
 import { PostRegistrationHandover } from './registrationLoader/PostRegistrationHandover';
 import { canCloseHandover } from './registrationLoader/handoverClose';
@@ -90,6 +95,16 @@ import {
 } from '../auth/consultantLoginBlock';
 import { appConfig } from '../../utils/appConfig';
 
+const START_RETRY_DELAY_MS = 2_000;
+const MAX_SERVER_ERRORS_AT_START = 5;
+
+/** Connection lost or timed out: this says nothing about the login. */
+const hadNoAnswer = (error: Error) =>
+	error.name === 'AbortError' ||
+	error.message === FETCH_ERRORS.TIMEOUT ||
+	error instanceof TypeError ||
+	isTokenRefreshUnavailableError(error);
+
 interface AuthenticatedAppProps {
 	onAppReady: Function;
 	onLogout: Function;
@@ -106,7 +121,7 @@ export const AuthenticatedApp = ({
 }: AuthenticatedAppProps) => {
 	const { releaseToggles } = useAppConfig();
 	const { setConsultingTypes } = useContext(ConsultingTypesContext);
-	const { userData, reloadUserData } = useContext(UserDataContext);
+	const { userData, setUserData } = useContext(UserDataContext);
 	const { locale, setLocale } = useContext(LocaleContext);
 	const { setInformal } = useContext(InformalContext);
 	const { setNotifications } = useContext(NotificationsContext);
@@ -229,6 +244,7 @@ export const AuthenticatedApp = ({
 		setLoading(false);
 	}, [setMatrixClientService]);
 	const [userDataRequested, setUserDataRequested] = useState<boolean>(false);
+	const serverErrorsAtStart = useRef(0);
 	// Freshly-registered askers keep the waiting room they saw before the
 	// document load, while the bootstrap below runs (one-shot flag set just
 	// before the post-registration redirect, cleared after the first commit).
@@ -285,12 +301,46 @@ export const AuthenticatedApp = ({
 					)
 				: Promise.resolve();
 
+			const tryAgain = () => {
+				window.setTimeout(() => {
+					if (mounted.current) setUserDataRequested(false);
+				}, START_RETRY_DELAY_MS);
+			};
+
 			handleTokenRefresh(false)
 				.then(() => {
 					if (!mounted.current) return;
-					Promise.all([reloadUserData(), apiGetConsultingTypes()])
-						.then(([userProfileData, consultingTypes]) => {
-							if (!mounted.current) return null;
+					// Not reloadUserData: that opens the error page at once.
+					const handling = [FETCH_ERRORS.CATCH_ALL_WITH_RESPONSE];
+					Promise.all([
+						apiGetUserData(handling),
+						apiGetConsultingTypes(handling)
+					])
+						.catch((error) => {
+							const status =
+								error instanceof Response ? error.status : 0;
+							const serverError = status >= 500;
+							const temporary = serverError
+								? ++serverErrorsAtStart.current <
+									MAX_SERVER_ERRORS_AT_START
+								: hadNoAnswer(error);
+							if (temporary) {
+								tryAgain();
+								return null;
+							}
+							if (status && mounted.current) {
+								redirectToErrorPage(
+									getErrorCaseForStatus(status)
+								);
+							}
+							// The login is still good when the server is down.
+							if (serverError) return null;
+							throw error;
+						})
+						.then((loaded) => {
+							if (!loaded || !mounted.current) return null;
+							const [userProfileData, consultingTypes] = loaded;
+							setUserData(userProfileData);
 							if (
 								appConfig.blockConsultantAppLogin &&
 								hasUserAuthority(
@@ -429,11 +479,7 @@ export const AuthenticatedApp = ({
 				})
 				.catch((error) => {
 					if (isTokenRefreshUnavailableError(error)) {
-						window.setTimeout(() => {
-							if (mounted.current) {
-								setUserDataRequested(false);
-							}
-						}, 2_000);
+						tryAgain();
 						return;
 					}
 					abandonSession();
@@ -450,7 +496,7 @@ export const AuthenticatedApp = ({
 		setInformal,
 		setLocale,
 		setMatrixClientService,
-		reloadUserData,
+		setUserData,
 		userDataRequested
 	]);
 
