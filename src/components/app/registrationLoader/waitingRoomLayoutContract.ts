@@ -313,6 +313,15 @@ const checkFit = (
 		const scroll = doc.scrollingElement!;
 		const over = scroll.scrollHeight - view.innerHeight;
 		if (over > 1) return `the page scrolls by ${over}px`;
+		// The layout is its own scroll container in the app: below 1200 px
+		// the column stood a header lower and still took the window's
+		// height, so the room scrolled by 60 px while the page did not
+		// (#2840).
+		const layout = doc.querySelector<HTMLElement>(
+			'.stageLayout--waitingRoom'
+		);
+		const inside = layout ? layout.scrollHeight - layout.clientHeight : 0;
+		if (inside > 1) return `the room scrolls by ${inside}px`;
 	}
 	return null;
 };
