@@ -509,6 +509,20 @@
 		flex-shrink: 0;
 
 		/*
+		 * A waiting room fills the window and no more. Below the stage
+		 * breakpoint the brand header stands above the column, so a column
+		 * with the window's full height ended a header lower than the
+		 * window: 60 px of empty scroll area under a step that fits, like
+		 * the live chat looking for a live counsellor (#2840). The column
+		 * takes the height the header leaves; a longer step still grows and
+		 * scrolls.
+		 */
+		.stageLayout--waitingRoom > & {
+			min-height: 0;
+			flex-grow: 1;
+		}
+
+		/*
 		 * From the stage breakpoint up, the content column is only 60vw wide
 		 * but this wrapper still spans the whole width — so it lies on top of
 		 * the red stage and swallows every pointer event over it. Measured:

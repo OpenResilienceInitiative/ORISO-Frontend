@@ -285,9 +285,20 @@ const withBuildLabel = () => {
 
 /* This step shows no bar. The build label then stood in the flow with the
    bar's clearance under it and the room scrolled by 136 px (#2840). */
+/* The app's shell gives the room the window's height (`html, body, .app,
+   .stageLayout { height: 100% }`), which makes the room its own scroll area.
+   Storybook's root has no height, so without this frame a room that is too
+   tall just grows and nothing scrolls (#2840: 60 px went unnoticed). */
+const inAppFrame = (Story: React.ComponentType) => (
+	<div style={{ height: '100vh' }}>
+		<Story />
+	</div>
+);
+
 export const StepChecking: StoryObj = {
 	name: '0 — Wer ist live?',
 	render: () => <Checking />,
+	decorators: [inAppFrame],
 	beforeEach: withBuildLabel,
 	play: async ({ canvasElement }) =>
 		expectWaitingRoomLayout(canvasElement, {
@@ -302,6 +313,7 @@ export const StepCheckingMobile: StoryObj = {
 	name: '0 — Wer ist live?, mobil',
 	globals: phone375Globals,
 	render: () => <Checking />,
+	decorators: [inAppFrame],
 	beforeEach: withBuildLabel,
 	play: async ({ canvasElement }) =>
 		expectWaitingRoomLayout(canvasElement, {
