@@ -305,8 +305,11 @@ export const CircleFromEntry: Story = {
 		await userEvent.click(
 			await body().findByRole('button', { name: 'Weiter' })
 		);
-		await expect(
-			await body().findByRole('button', { name: /Erstellen/i })
-		).toBeVisible();
+		// The dialog may still be fading in: the button is there, but hidden.
+		await waitFor(() =>
+			expect(
+				body().getByRole('button', { name: /Erstellen/i })
+			).toBeVisible()
+		);
 	}
 };
