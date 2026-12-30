@@ -42,10 +42,17 @@ const Frame = ({ children }: { children: React.ReactNode }) => (
 
 const Wired = ({
 	scenario,
-	asSender = false
+	asSender = false,
+	switchState = { aiImageCheckActive: true }
 }: {
 	scenario: AiScannerScenario;
 	asSender?: boolean;
+	switchState?: Pick<
+		React.ComponentProps<typeof MessageAttachment>,
+		| 'aiImageCheckActive'
+		| 'aiImageCheckUnresolved'
+		| 'onRetryAiImageCheckPolicy'
+	>;
 }) => (
 	<Frame>
 		<AiImageCheckScannerFixture scenario={scenario} asSender={asSender}>
@@ -57,7 +64,7 @@ const Wired = ({
 					rid="!storybook-ai-image-check:example.org"
 					mediaCheckState="safe"
 					isOwnMessage={asSender}
-					aiImageCheckActive
+					{...switchState}
 				/>
 			)}
 		</AiImageCheckScannerFixture>
@@ -225,6 +232,31 @@ export const NotDeployed: Story = {
 			)
 		).toBeVisible();
 		// Fail-closed: never shown through the virus-only path on its own.
+		await expect(canvasElement.querySelector('img')).toBeNull();
+	}
+};
+
+export const SettingsUnavailable: Story = {
+	name: 'Einstellungen der Beratungsstelle nicht erreichbar — bleibt gesperrt',
+	args: noArgs,
+	render: () => (
+		<Wired
+			scenario="safe"
+			switchState={{
+				aiImageCheckUnresolved: 'unavailable',
+				onRetryAiImageCheckPolicy: () => undefined
+			}}
+		/>
+	),
+	play: async ({ canvas, canvasElement }) => {
+		await expect(
+			await canvas.findByRole(
+				'button',
+				{ name: 'Erneut prüfen' },
+				fixtureReady
+			)
+		).toBeVisible();
+		// Nobody knows whether the AI check applies: no picture, no scan.
 		await expect(canvasElement.querySelector('img')).toBeNull();
 	}
 };
