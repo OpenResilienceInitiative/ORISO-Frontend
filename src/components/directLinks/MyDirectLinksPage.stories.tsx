@@ -1,7 +1,7 @@
 import * as React from 'react';
 import { useState } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { expect, userEvent, within } from 'storybook/test';
+import { expect, fireEvent, userEvent, within } from 'storybook/test';
 import { Route, Routes } from 'react-router-dom';
 import { TenantContext, UserDataContext } from '../../globalState';
 import { MyDirectLinksPage } from './MyDirectLinksPanel';
@@ -114,7 +114,7 @@ const meta: Meta<typeof PageStory> = {
 		docs: {
 			description: {
 				component:
-					'#1894: the clock navigation entry "Meine Direktlinks". Copy, QR, on/off and edit (name, topic, temporary switch). Links are created only in "Create chat"; the round button leads there. Settings → "Meine Links" shows the same list. Sample data; the app reads UserService GET/PATCH /users/directlinks.'
+					'#1894: the clock navigation entry "Meine Direktlinks". Copy, QR, on/off and edit (name, topic, guest account; FE#2926: a date books an appointment). Links are created only in "Create chat"; the round button leads there. Settings → "Meine Links" shows the same list. Sample data; the app reads UserService GET/PATCH /users/directlinks.'
 			}
 		}
 	}
@@ -190,6 +190,72 @@ export const EditLink: Story = {
 		await expect(
 			within(document.body).queryByTestId('direct-link-edit-dialog')
 		).toBeNull();
+	}
+};
+
+/**
+ * FE#2926 (Frank, 19 Dec 2026): a date set on a link books a real
+ * appointment. No "Nur zur Orientierung" hint; before saving, one sentence
+ * says the link ends after the appointment (24 hours, the shared default).
+ */
+export const EditBooksAppointment: Story = {
+	name: 'Edit: a date books an appointment (FE#2926)',
+	args: { initial: SAMPLE_LINKS },
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		await userEvent.click(
+			await canvas.findByRole('button', {
+				name: /Flyer Schule bearbeiten/
+			})
+		);
+		const dialog = within(
+			within(document.body).getByTestId('direct-link-edit-dialog')
+		);
+		await expect(dialog.queryByText(/Nur zur Orientierung/)).toBeNull();
+		await expect(
+			dialog.queryByTestId('direct-link-edit-validity')
+		).toBeNull();
+		fireEvent.change(dialog.getByLabelText('Termin: Datum und Uhrzeit'), {
+			target: { value: '2026-12-22T14:30' }
+		});
+		await expect(
+			dialog.getByTestId('direct-link-edit-validity')
+		).toHaveTextContent('Der Link gilt bis 24 Stunden nach dem Termin.');
+		await expect(dialog.getByTestId('direct-link-edit-save')).toBeEnabled();
+	}
+};
+
+/**
+ * FE#2926: an old informational note stays as it is. It shows read-only,
+ * is not turned into an appointment and can still be removed.
+ */
+export const EditOldNoteReadOnly: Story = {
+	name: 'Edit: an old date note shows read-only (FE#2926)',
+	args: { initial: SAMPLE_LINKS },
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		await userEvent.click(
+			await canvas.findByRole('button', {
+				name: /Plakat Rathaus bearbeiten/
+			})
+		);
+		const dialog = within(
+			within(document.body).getByTestId('direct-link-edit-dialog')
+		);
+		const note = dialog.getByTestId('direct-link-edit-note');
+		await expect(note).toHaveTextContent(/Notiertes Datum:/);
+		await expect(note.querySelector('input')).toBeNull();
+		await expect(
+			dialog.getByLabelText('Termin: Datum und Uhrzeit')
+		).toHaveValue('');
+		await expect(
+			dialog.getByTestId('direct-link-edit-save')
+		).toBeDisabled();
+		await userEvent.click(
+			dialog.getByRole('button', { name: 'Entfernen' })
+		);
+		await expect(dialog.queryByTestId('direct-link-edit-note')).toBeNull();
+		await expect(dialog.getByTestId('direct-link-edit-save')).toBeEnabled();
 	}
 };
 

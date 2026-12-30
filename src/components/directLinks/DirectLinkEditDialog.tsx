@@ -16,12 +16,22 @@ import {
 	guestAccountModeWithin,
 	offersTemporaryAccount
 } from '../guestAccountMode/guestAccountMode';
+import dayjs from 'dayjs';
 import {
+	formatScheduledAt,
 	toLocalInputValue,
 	toScheduledAt
 } from '../conversationCreate/directLink/directLinkSchedule';
 import { DirectLinkMediumIcon } from '../conversationCreate/directLink/DirectLinkMediumIcon';
-import { DirectLinkUpdate } from '../../api/apiDirectLinks';
+import {
+	DirectLinkUpdate,
+	notifyDirectLinksChanged
+} from '../../api/apiDirectLinks';
+import { notifyAppointmentsChanged } from '../sessionsList/timeline/conversationAppointments';
+import { durationMinutes } from '../directInvitation/InvitationDialog';
+import { directInvitationSettings } from '../directInvitation/directInvitationSettings';
+import { DEFAULT_LINK_SETTINGS } from '../directInvitation/invitationModel';
+import { useValidityLabel } from '../directInvitation/ValidityStepper';
 import './myDirectLinksPage.styles.scss';
 import { useGuestAccountModes } from '../guestAccountMode/useGuestAccountModes';
 
@@ -39,9 +49,50 @@ interface DirectLinkEditDialogProps {
 }
 
 /**
+ * FE#2926: a date and time set here books the link's appointment
+ * (UserService#1969 attaches the first one), with the shared dialog's
+ * length and validity; the link then ends after the appointment.
+ */
+const appointmentChange = (
+	link: DirectLink,
+	startLocal: string
+): DirectLinkUpdate => {
+	const startTime = toScheduledAt(startLocal);
+	if (!startTime) return {};
+	const stored = link.appointment;
+	/* A moved appointment keeps its length; a new one gets the shared
+	   dialog's default (`durationMinutes` without a range). */
+	const minutes = stored
+		? durationMinutes(dayjs(stored.start), dayjs(stored.end))
+		: durationMinutes(null, null);
+	const start = new Date(startTime);
+	return directInvitationSettings({
+		appointment: {
+			start,
+			end: dayjs(start).add(minutes, 'minute').toDate()
+		},
+		link: { ...DEFAULT_LINK_SETTINGS },
+		// Only a first appointment sets the validity; a moved one keeps its own.
+		changed: {
+			appointment: true,
+			validityMinutes: !stored,
+			access: false,
+			knock: false
+		}
+	});
+};
+
+/** FE#2926: after a saved appointment the calendar and its links reload. */
+export const notifyAppointmentSaved = (update: DirectLinkUpdate) => {
+	if (!update.appointment) return;
+	notifyAppointmentsChanged();
+	notifyDirectLinksChanged();
+};
+
+/**
  * #1894: edit name, topic and the guest account mode (UserService#1662)
- * of a direct link;
- * #2142: and its optional, informational date and time.
+ * of a direct link, and (FE#2926) its appointment date and time.
+ * An old informational note (#2142) only shows and can be removed.
  * The medium is fixed after creation (UserService#1479), so it only shows.
  */
 export const DirectLinkEditDialog = ({
@@ -53,7 +104,8 @@ export const DirectLinkEditDialog = ({
 	onClose,
 	onSave
 }: DirectLinkEditDialogProps) => {
-	const { t } = useTranslation();
+	const { t, i18n } = useTranslation();
+	const validityLabel = useValidityLabel();
 	const id = useId();
 	const [name, setName] = useState('');
 	const [topicId, setTopicId] = useState('');
@@ -63,6 +115,7 @@ export const DirectLinkEditDialog = ({
 	const guestAccountModesFor = useGuestAccountModes();
 	const allowedModes = link ? guestAccountModesFor(link.medium) : undefined;
 	const [scheduledLocal, setScheduledLocal] = useState('');
+	const [clearNote, setClearNote] = useState(false);
 	/* A half-typed datetime-local reads as '' with `validity.badInput`;
 	   that must not count as removing the date. */
 	const scheduledRef = useRef<HTMLInputElement | null>(null);
@@ -73,7 +126,8 @@ export const DirectLinkEditDialog = ({
 		setName(link.name);
 		setTopicId(link.topicId != null ? String(link.topicId) : '');
 		setGuestAccountMode(directLinkGuestAccountMode(link));
-		setScheduledLocal(toLocalInputValue(link.scheduledAt));
+		setScheduledLocal(toLocalInputValue(link.appointment?.start));
+		setClearNote(false);
 		setScheduledIncomplete(false);
 	}, [link]);
 
@@ -92,12 +146,16 @@ export const DirectLinkEditDialog = ({
 		// The old switch for a server from before #1662; the mode wins.
 		update.temporary = offersTemporaryAccount(shownMode);
 	}
-	// #2142: an emptied field removes the date; an unchanged one sends nothing.
-	if (scheduledLocal !== toLocalInputValue(link.scheduledAt)) {
-		const scheduledAt = toScheduledAt(scheduledLocal);
-		if (scheduledAt) update.scheduledAt = scheduledAt;
-		else if (link.scheduledAt) update.clearScheduledAt = true;
-	}
+	/* FE#2926: a new or moved date books the appointment; an emptied or
+	   unchanged field sends nothing (an appointment is not removed here). */
+	if (scheduledLocal !== toLocalInputValue(link.appointment?.start))
+		Object.assign(update, appointmentChange(link, scheduledLocal));
+	// #2142: the old note is never re-sent; removing it is still allowed.
+	if (clearNote && link.scheduledAt) update.clearScheduledAt = true;
+	const showNote = Boolean(link.scheduledAt) && !clearNote;
+	const validity = link.appointment
+		? (link.validityMinutes ?? DEFAULT_LINK_SETTINGS.validityMinutes)
+		: DEFAULT_LINK_SETTINGS.validityMinutes;
 	const changed = Object.keys(update).length > 0;
 	const valid =
 		trimmed.length > 0 &&
@@ -156,41 +214,61 @@ export const DirectLinkEditDialog = ({
 					inputProps={{ maxLength: DIRECT_LINK_NAME_MAX }}
 					fullWidth
 				/>
-				<div className="directLinkEditDialog__scheduledRow">
-					<OrisoTextField
-						id={`${id}-scheduled`}
-						type="datetime-local"
-						label={t('directLink.edit.scheduledAt')}
-						value={scheduledLocal}
-						inputRef={scheduledRef}
-						onChange={(event) => {
-							setScheduledLocal(event.target.value);
-							setScheduledIncomplete(
-								Boolean(event.target.validity?.badInput)
-							);
-						}}
-						error={scheduledIncomplete}
-						helperText={t(
-							scheduledIncomplete
-								? 'directLink.card.scheduledAtIncomplete'
-								: 'directLink.card.scheduledAtHint'
-						)}
-						InputLabelProps={{ shrink: true }}
-						fullWidth
-					/>
-					{scheduledLocal && (
+				<OrisoTextField
+					id={`${id}-scheduled`}
+					type="datetime-local"
+					label={t('directLink.edit.scheduledAt')}
+					value={scheduledLocal}
+					inputRef={scheduledRef}
+					onChange={(event) => {
+						setScheduledLocal(event.target.value);
+						setScheduledIncomplete(
+							Boolean(event.target.validity?.badInput)
+						);
+					}}
+					error={scheduledIncomplete}
+					helperText={
+						scheduledIncomplete
+							? t('directLink.card.scheduledAtIncomplete')
+							: undefined
+					}
+					InputLabelProps={{ shrink: true }}
+					fullWidth
+				/>
+				{scheduledLocal && !scheduledIncomplete && (
+					<p
+						className="directLinkEditDialog__validity"
+						data-testid="direct-link-edit-validity"
+					>
+						{validity > 0
+							? t('directLink.edit.validUntil', {
+									validity: validityLabel(validity)
+								})
+							: t('directLink.edit.validUntilEnd')}
+					</p>
+				)}
+				{showNote && (
+					<div
+						className="directLinkEditDialog__scheduledRow"
+						data-testid="direct-link-edit-note"
+					>
+						<span className="directLinkEditDialog__note">
+							{t('directLink.edit.scheduledNote', {
+								date: formatScheduledAt(
+									link.scheduledAt,
+									i18n?.language
+								)
+							})}
+						</span>
 						<button
 							type="button"
 							className="directLinkEditDialog__clear"
-							onClick={() => {
-								setScheduledLocal('');
-								setScheduledIncomplete(false);
-							}}
+							onClick={() => setClearNote(true)}
 						>
 							{t('directLink.edit.clearScheduledAt')}
 						</button>
-					)}
-				</div>
+					</div>
+				)}
 				{topics.length > 1 && (
 					<OrisoSelect
 						id={`${id}-topic`}

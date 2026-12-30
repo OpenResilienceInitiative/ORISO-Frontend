@@ -119,9 +119,10 @@ export interface DirectLinkUpdate extends DirectInvitationSettings {
 	/** UserService#1662: wins over `temporary`; 403 when not allowed. */
 	guestAccountMode?: GuestAccountMode;
 	active?: boolean;
-	/** #2142: a new date and time; absent keeps the old one. */
-	scheduledAt?: string;
-	/** #2142: removes the date and time. */
+	/**
+	 * #2142: removes an old informational date note. FE#2926: no new notes;
+	 * a date books `appointment` instead.
+	 */
 	clearScheduledAt?: boolean;
 }
 

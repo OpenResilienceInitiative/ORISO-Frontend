@@ -254,12 +254,22 @@ describe('My direct links (#1894)', () => {
 		);
 	});
 
-	it('sets, and then removes, the date and time in the edit dialog', async () => {
-		const at = new Date('2099-11-20T14:30').toISOString();
+	/* FE#2926: a date set in the edit dialog books an appointment, and the calendar reloads. */
+	it('books an appointment from the edit dialog and tells the calendar', async () => {
+		const start = new Date('2099-11-20T14:30');
+		const end = new Date('2099-11-20T15:30');
 		vi.mocked(apiUpdateDirectLink).mockResolvedValueOnce({
 			...flyer,
-			scheduledAt: at
+			appointment: {
+				id: 'a1',
+				start: start.toISOString(),
+				end: end.toISOString()
+			}
 		});
+		const appointmentsChanged = vi.fn();
+		const linksChanged = vi.fn();
+		window.addEventListener('oriso:direct-links-changed', linksChanged);
+		const stop = onAppointmentsChanged(appointmentsChanged);
 		renderPage();
 		await screen.findByText('Flyer Schule');
 		fireEvent.click(
@@ -267,7 +277,7 @@ describe('My direct links (#1894)', () => {
 				name: 'directLink.list.edit:Flyer Schule'
 			})
 		);
-		let dialog = await screen.findByTestId('direct-link-edit-dialog');
+		const dialog = await screen.findByTestId('direct-link-edit-dialog');
 		fireEvent.change(
 			within(dialog).getByLabelText('directLink.edit.scheduledAt'),
 			{ target: { value: '2099-11-20T14:30' } }
@@ -275,45 +285,21 @@ describe('My direct links (#1894)', () => {
 		fireEvent.click(within(dialog).getByTestId('direct-link-edit-save'));
 		await waitFor(() =>
 			expect(apiUpdateDirectLink).toHaveBeenCalledWith('7', {
-				scheduledAt: at
+				appointment: {
+					startTime: start.toISOString(),
+					endTime: end.toISOString()
+				},
+				validityAfterEndMinutes: 24 * 60
 			})
 		);
-		await screen.findByTestId('direct-link-scheduled-at');
-
-		vi.mocked(apiUpdateDirectLink).mockResolvedValueOnce(flyer);
-		fireEvent.click(
-			screen.getByRole('button', {
-				name: 'directLink.list.edit:Flyer Schule'
-			})
-		);
-		dialog = await screen.findByTestId('direct-link-edit-dialog');
-		expect(
-			(
-				within(dialog).getByLabelText(
-					'directLink.edit.scheduledAt'
-				) as HTMLInputElement
-			).value
-		).toBe('2099-11-20T14:30');
-		fireEvent.click(
-			within(dialog).getByRole('button', {
-				name: 'directLink.edit.clearScheduledAt'
-			})
-		);
-		fireEvent.click(within(dialog).getByTestId('direct-link-edit-save'));
-		await waitFor(() =>
-			expect(apiUpdateDirectLink).toHaveBeenLastCalledWith('7', {
-				clearScheduledAt: true
-			})
-		);
+		await waitFor(() => expect(appointmentsChanged).toHaveBeenCalled());
+		expect(linksChanged).toHaveBeenCalled();
+		stop();
+		window.removeEventListener('oriso:direct-links-changed', linksChanged);
 	});
 
+	/* FE#2926: the date is the appointment's; a half-typed one sends nothing. */
 	it('keeps the date when the edited date/time is incomplete', async () => {
-		vi.mocked(apiGetOwnDirectLinks).mockResolvedValue([
-			{
-				...flyer,
-				scheduledAt: new Date(2099, 10, 20, 14, 30).toISOString()
-			}
-		]);
 		renderPage();
 		await screen.findByText('Flyer Schule');
 		fireEvent.click(
@@ -325,6 +311,7 @@ describe('My direct links (#1894)', () => {
 		const input = within(dialog).getByLabelText(
 			'directLink.edit.scheduledAt'
 		) as HTMLInputElement;
+		fireEvent.change(input, { target: { value: '2099-11-20T14:30' } });
 		Object.defineProperty(input, 'validity', {
 			configurable: true,
 			value: { badInput: true, valid: false }
