@@ -25,7 +25,8 @@ const COLOUR_FIELDS = [
 	'accent',
 	'signal',
 	'darkModeMainColor',
-	'darkModeAccentColor'
+	'darkModeAccentColor',
+	'greyWarmth'
 ] as const satisfies readonly (keyof TenantThemingSeedFields)[];
 
 /* The platform admin's colours (TenantService#416, tenant 0 with gaps filled
@@ -53,9 +54,14 @@ const withPlatformColours = async (
 	if (!tenant?.theming || readTenantSeeds(tenant.theming)) return tenant;
 	const platform = await fetchPlatformColours();
 	if (!platform) return tenant;
-	const colours: TenantThemingSeedFields = {};
+	// A Träger's own warmth (0 included) stays, as TenantService keeps it.
+	const ownWarmth =
+		'greyWarmth' in tenant.theming && tenant.theming.greyWarmth != null;
+	const colours: Partial<TenantThemingSeedFields> = {};
 	for (const field of COLOUR_FIELDS) {
-		if (field in platform) colours[field] = platform[field];
+		if (!(field in platform) || (field === 'greyWarmth' && ownWarmth))
+			continue;
+		Object.assign(colours, { [field]: platform[field] });
 	}
 	return { ...tenant, theming: { ...tenant.theming, ...colours } };
 };
