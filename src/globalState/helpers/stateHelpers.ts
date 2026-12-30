@@ -30,6 +30,11 @@ export type ExtendedSessionInterface = Omit<
 	type: typeof CHAT_TYPE_GROUP_CHAT | typeof CHAT_TYPE_SINGLE_CHAT;
 	isGroup?: boolean;
 	isSession?: boolean;
+	/**
+	 * The session a group chat is linked to. `item` is the chat there, so this
+	 * is the only trace of it; forwarding reads it (FE#3071).
+	 */
+	linkedSession?: SessionItemInterface;
 	isEnquiry?: boolean;
 	isEmptyEnquiry?: boolean;
 	isNonEmptyEnquiry?: boolean;
@@ -55,6 +60,7 @@ export const buildExtendedSession = (
 		// A group chat can also carry a linked session, but `item` is then the
 		// chat, so session actions would send the chat id to session routes.
 		isSession: !!sessionChat && !groupChat,
+		linkedSession: groupChat ? sessionChat : undefined,
 		isEnquiry:
 			sessionChat &&
 			[STATUS_EMPTY, STATUS_ENQUIRY].includes(sessionChat.status),

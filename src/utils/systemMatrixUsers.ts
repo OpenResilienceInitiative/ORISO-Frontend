@@ -42,6 +42,16 @@ export const isSystemMatrixUser = (
 };
 
 /**
+ * The account that owns the technical session behind every group chat of a
+ * Träger (`group-chat-system[-<tenant>|-default]`, UserService
+ * `CreateChatFacade`), as a Matrix ID or a bare username. Never a person.
+ */
+export const isGroupChatSystemUser = (
+	userId: string | null | undefined
+): boolean =>
+	/^@?group-chat-system(?:-(?:\d+|default))?(?::|$)/.test(userId || '');
+
+/**
  * Technical provisioning identities are never people in headers or recipients.
  * `group-chat-system[-<tenant>|-default]` also arrives as a bare username from
  * the session DTO, so the leading `@` and the homeserver part are optional.
@@ -50,6 +60,5 @@ export const isTechnicalMatrixUser = (
 	userId: string | null | undefined
 ): boolean =>
 	isSystemMatrixUser(userId) ||
-	/^@?(?:group-chat-system(?:-(?:\d+|default))?|agency-\d+-service)(?::|$)/.test(
-		userId || ''
-	);
+	isGroupChatSystemUser(userId) ||
+	/^@?agency-\d+-service(?::|$)/.test(userId || '');

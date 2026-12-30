@@ -20,6 +20,7 @@ import { NotificationsContext } from '../../globalState';
 import { loadMyConversations, MessageForwarding } from './MessageForwarding';
 import { appSnackbarStack } from '../m3Snackbar/snackbarStack';
 import type { ForwardSelection } from './useForwardSelection';
+import { listedInternalChat } from './internalChat.fixtures';
 
 /** Ids of the error pop-ups on the app stack (the one way to report a failure). */
 const errorPopups = () =>
@@ -183,6 +184,28 @@ describe('MessageForwarding (P1 v2.0.21, FE#2926)', () => {
 		expect(addNotification).toHaveBeenCalledWith(
 			expect.objectContaining({ notificationType: 'success' })
 		);
+	});
+
+	it('offers internal chats as UserService lists them, with their technical session (FE#3071)', async () => {
+		render(
+			<MessageForwarding
+				selection={selection(['$1'])}
+				sourceRoomId="!source:x"
+				loadConversations={async () => [
+					listedInternalChat(1, '!source:x', 'Team Nord'),
+					listedInternalChat(2, '!kollegen:x', 'Kollegium')
+				]}
+			/>
+		);
+		fireEvent.click(
+			screen.getByRole('button', { name: /message.forwarded.action/ })
+		);
+		expect(
+			await screen.findByRole('checkbox', { name: 'Kollegium' })
+		).toBeTruthy();
+		expect(
+			screen.queryByRole('checkbox', { name: 'Team Nord' })
+		).toBeNull();
 	});
 
 	it('says so when the forward fails and keeps the selection', async () => {
