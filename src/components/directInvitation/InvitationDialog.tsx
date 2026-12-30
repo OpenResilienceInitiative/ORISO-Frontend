@@ -681,9 +681,12 @@ export const useInvitationForm = ({
 										appointment.end.getTime() !==
 											initial.end!.getTime())
 							),
+							/* A first appointment brings the validity the
+							   dialog shows, chosen or not (FE#2926). */
 							validityMinutes:
 								appointment !== null &&
-								changedLink.validityMinutes,
+								(!initialAppointment ||
+									changedLink.validityMinutes),
 							/* #1560: a stored type the Träger no longer
 							   allows is saved as the one shown. */
 							access:
@@ -853,10 +856,11 @@ export const useInvitationForm = ({
 					)}
 				</section>
 			)}
-			{/* Editing keeps the appointment: the backend cannot drop
-			    one from an invitation, only move it. */}
+			{/* Editing keeps an appointment: the backend cannot drop one
+			    from an invitation, only move it. An invitation without
+			    one can get its first here (FE#2926). */}
 			{isInvitation &&
-				mode !== 'edit' &&
+				(mode !== 'edit' || !initial.start) &&
 				switchRow(
 					'withAppointment',
 					withAppointment,

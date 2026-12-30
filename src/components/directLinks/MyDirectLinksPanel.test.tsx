@@ -1105,13 +1105,31 @@ describe('Links ohne Termin in the calendar (FE#2926, P0 v2.0.21 Termine)', () =
 			})
 		);
 		const dialog = await screen.findByTestId('invitation-dialog');
+		/* The counsellor adds the time; the save must carry it. Without this
+		   step the test passed while the dialog had no time field at all. */
+		fireEvent.click(
+			within(dialog).getByRole('switch', {
+				name: 'directInvitation.dialog.withAppointment'
+			})
+		);
 		fireEvent.click(
 			within(dialog).getByRole('button', {
 				name: 'directInvitation.dialog.saveAction'
 			})
 		);
 
-		await waitFor(() => expect(apiUpdateDirectLink).toHaveBeenCalled());
+		await waitFor(() =>
+			expect(apiUpdateDirectLink).toHaveBeenCalledWith(
+				'21',
+				expect.objectContaining({
+					appointment: {
+						startTime: expect.any(String),
+						endTime: expect.any(String)
+					},
+					validityAfterEndMinutes: 1440
+				})
+			)
+		);
 		await waitFor(() =>
 			expect(screen.queryByText('Einladung ohne Zeit')).toBeNull()
 		);
