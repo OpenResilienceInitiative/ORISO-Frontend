@@ -46,13 +46,13 @@ describe('matrixLogging', () => {
 	it('sets error log level by default', () => {
 		configureMatrixLogging();
 
-		expect(rootSetLevel).toHaveBeenCalledWith('error');
+		expect(rootSetLevel).toHaveBeenCalledWith('error', false);
 	});
 
 	it('sets error log level when verbose logging is disabled', () => {
 		configureMatrixLogging('false');
 
-		expect(rootSetLevel).toHaveBeenCalledWith('error');
+		expect(rootSetLevel).toHaveBeenCalledWith('error', false);
 	});
 
 	it('keeps child loggers at error level in production', () => {
@@ -61,7 +61,7 @@ describe('matrixLogging', () => {
 		const child = getMatrixClientLogger().getChild('sync');
 
 		expect(originalGetChild).toHaveBeenCalledWith('sync');
-		expect(childSetLevel).toHaveBeenCalledWith('error');
+		expect(childSetLevel).toHaveBeenCalledWith('error', false);
 		expect(child).toBeDefined();
 	});
 
