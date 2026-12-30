@@ -391,13 +391,18 @@ export const loadPendingRecoveryKey = (
 
 /**
  * The parked key when it is the only copy (RECOVERY_KEY mode: no expiry, not
- * yet confirmed). A password-protected convenience copy returns null.
+ * yet confirmed). A password-protected convenience copy returns null. Rejects
+ * when such a key is stored but cannot be read now, so nobody deletes it unseen.
  */
 export const loadOnlyCopyRecoveryKey = async (
 	userId: string
 ): Promise<string | null> => {
 	const key = await loadPendingRecoveryKey(userId);
-	return key && cache.get(userId)?.exp === undefined ? key : null;
+	if (key) return cache.get(userId)?.exp === undefined ? key : null;
+	const raw = readItem(`${PENDING_KEY_PREFIX}${userId}`);
+	if (raw && parseEnvelope(raw)?.exp === undefined)
+		throw new Error('the only copy of the recovery key is unreadable');
+	return null;
 };
 
 export const usePendingRecoveryKey = (userId: string): string | null => {

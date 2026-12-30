@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react';
-import { getMatrixClientService } from './matrixClientRegistry';
+import { captureMatrixAccountForDeletion } from './matrixAccountStorage';
 import { loadOnlyCopyRecoveryKey } from './pendingRecoveryKeyStore';
 
 /**
@@ -57,7 +57,8 @@ export const requestLogoutRecoveryKeyReview = (key: string): Promise<boolean> =>
 	});
 
 const decide = async (): Promise<ForgetDeviceDecision> => {
-	const userId = getMatrixClientService()?.getClient()?.getUserId();
+	// The same account the logout will wipe, also before its client has started.
+	const { userId } = captureMatrixAccountForDeletion();
 	const key = userId ? await loadOnlyCopyRecoveryKey(userId) : null;
 	if (!key) return 'forget';
 	// Without a dialog, keep the key: losing it locks the history for good.

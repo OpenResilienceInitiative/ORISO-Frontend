@@ -2,12 +2,13 @@ import { beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 
 const key = vi.hoisted(() => ({ current: null as string | null }));
 vi.mock('./pendingRecoveryKeyStore', () => ({
-	loadOnlyCopyRecoveryKey: vi.fn(async () => key.current)
-}));
-vi.mock('./matrixClientRegistry', () => ({
-	getMatrixClientService: () => ({
-		getClient: () => ({ getUserId: () => '@a:x' })
+	loadOnlyCopyRecoveryKey: vi.fn(async () => {
+		if (key.current === 'unreadable') throw new Error(key.current);
+		return key.current;
 	})
+}));
+vi.mock('./matrixAccountStorage', () => ({
+	captureMatrixAccountForDeletion: () => ({ userId: '@a:x' })
 }));
 
 const flush = async () => {
@@ -32,6 +33,16 @@ describe('decideForgetDevice', () => {
 		await expect(review.decideForgetDevice()).resolves.toBe(
 			'forget-keep-key'
 		);
+	});
+
+	it('keeps a key that cannot be read now', async () => {
+		key.current = 'unreadable';
+		const review = await import('./logoutRecoveryKeyReview');
+		const unregister = review.registerLogoutRecoveryKeyHost();
+		await expect(review.decideForgetDevice()).resolves.toBe(
+			'forget-keep-key'
+		);
+		unregister();
 	});
 
 	it.each([
