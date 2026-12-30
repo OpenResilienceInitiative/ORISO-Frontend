@@ -526,6 +526,11 @@
 	"chat": {
 		"highlightSnippet": {
 			"ready": "ቁራጽ ጽሑፍ ናብ መልስኹም ተወሲኹ"
+		},
+		"startFailed": {
+			"title": "ዕላል ክጽዓን ኣይከኣለን",
+			"text": "ሕጂ መልእኽትታት ከተንብቡ ወይ ክትሰዱ ኣይትኽእሉን ኢኹም።",
+			"retry": "ደጊምኩም ፈትኑ"
 		}
 	},
 	"chatStage": {

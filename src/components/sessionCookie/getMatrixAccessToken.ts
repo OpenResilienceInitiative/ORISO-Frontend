@@ -18,7 +18,11 @@ import {
 } from '../../utils/matrixStorageKeys';
 import { registerDeviceSigningPassword } from '../../services/matrixInteractiveAuth';
 import { installSendRoomGuard } from '../../services/matrixSendRoomGuard';
-import { MatrixBootstrapThrottledError } from '../../services/matrixBootstrapRetry';
+import {
+	ChatLoginFailedError,
+	MatrixBootstrapThrottledError,
+	NoChatForAccountError
+} from '../../services/matrixBootstrapRetry';
 import { revokeMatrixToken } from './revokeMatrixToken';
 
 export interface MatrixLoginData {
@@ -223,7 +227,12 @@ const requestMatrixAccessToken = (): Promise<MatrixLoginData> => {
 		recoverOnPublicAuthRoute: false
 	})
 		.catch((error: unknown) => {
-			if (!(error instanceof Response)) throw error;
+			if (!(error instanceof Response)) {
+				throw new ChatLoginFailedError(
+					error instanceof Error ? error.message : String(error),
+					{ cause: error }
+				);
+			}
 			const delay = error.headers.get('Retry-After');
 			if (error.status === 429 && delay && /^\d+$/.test(delay)) {
 				const retryAfterMs = Number(delay) * 1000;
@@ -231,7 +240,10 @@ const requestMatrixAccessToken = (): Promise<MatrixLoginData> => {
 					throw new MatrixBootstrapThrottledError(retryAfterMs);
 				}
 			}
-			throw new Error(FETCH_ERRORS.CATCH_ALL);
+			if (error.status === 404) {
+				throw new NoChatForAccountError(FETCH_ERRORS.CATCH_ALL);
+			}
+			throw new ChatLoginFailedError(FETCH_ERRORS.CATCH_ALL);
 		})
 		.then((response) => {
 			if (requestedGeneration !== deviceBootstrapGeneration) {
@@ -280,7 +292,7 @@ export const getMatrixAccessToken = (
 	options: MatrixTokenBootstrapOptions = {}
 ): Promise<MatrixLoginData> => {
 	if (isMatrixTokenBootstrapDisabled()) {
-		return Promise.reject(new Error(MATRIX_DISABLED_ERROR));
+		return Promise.reject(new NoChatForAccountError(MATRIX_DISABLED_ERROR));
 	}
 
 	const currentAuthSubject = getCurrentAuthSubject();

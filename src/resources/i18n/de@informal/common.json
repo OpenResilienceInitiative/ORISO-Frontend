@@ -563,6 +563,9 @@
 	"chat": {
 		"highlightSnippet": {
 			"ready": "Textausschnitt zur Antwort hinzugefügt"
+		},
+		"startFailed": {
+			"text": "Du kannst gerade keine Nachrichten lesen oder senden."
 		}
 	},
 	"message": {

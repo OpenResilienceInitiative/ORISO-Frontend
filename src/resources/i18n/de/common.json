@@ -521,6 +521,11 @@
 	"chat": {
 		"highlightSnippet": {
 			"ready": "Textausschnitt zur Antwort hinzugefügt"
+		},
+		"startFailed": {
+			"title": "Chat konnte nicht geladen werden",
+			"text": "Sie können gerade keine Nachrichten lesen oder senden.",
+			"retry": "Erneut versuchen"
 		}
 	},
 	"chatStage": {
