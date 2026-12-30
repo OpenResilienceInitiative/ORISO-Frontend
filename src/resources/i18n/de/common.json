@@ -6055,11 +6055,6 @@
 				"saveError": "Beim Werkzeugwechsel ist ein Problem aufgetreten. Bitte versuche es erneut."
 			},
 			"optionsPlaceholder": "Wähle eine Option...",
-			"share": {
-				"info": "Nur zugewiesene Berater_innen können die Inhalte der Ratsuchenden einsehen. Wenn Sie aus der Teamberatung auf die Inhalte zugreifen, sind die Ratsuchenden nicht vorausgewählt.",
-				"sharedContent": "Zu den geteilten Inhalten",
-				"title": "Sehen Sie hier, welche Inhalte mit Ihnen geteilt wurden."
-			},
 			"title": "Tools"
 		},
 		"header": {
