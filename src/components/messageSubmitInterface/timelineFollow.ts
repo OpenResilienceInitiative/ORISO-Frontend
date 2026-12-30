@@ -82,7 +82,7 @@ export const shouldFollowUnlockedRows = ({
 	atBottom,
 	isComposing
 }: {
-	/** Rows still waiting for their key, before and after this update. */
+	/** Rows that cannot be read yet, before and after this update. */
 	previousLocked: number;
 	locked: number;
 	initialScrollCompleted: boolean;

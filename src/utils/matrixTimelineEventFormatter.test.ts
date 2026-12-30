@@ -416,6 +416,8 @@ describe('formatMatrixTimelineEvent missing-key marker (#1827)', () => {
 			'Nachricht verschlüsselt'
 		);
 		expect(formatted.undecryptableReason).toBeUndefined();
+		// Still a row nobody can read yet: the chat follows it once it opens.
+		expect(formatted.isLocked).toBe(true);
 	});
 
 	it('leaves readable messages unmarked', () => {
@@ -425,6 +427,7 @@ describe('formatMatrixTimelineEvent missing-key marker (#1827)', () => {
 			'Nachricht verschlüsselt'
 		);
 		expect(formatted.undecryptableReason).toBeUndefined();
+		expect(formatted.isLocked).toBeUndefined();
 	});
 });
 

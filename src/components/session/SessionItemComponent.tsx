@@ -2259,7 +2259,7 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 	}, [messages?.length]); // eslint-disable-line
 
 	const lockedRowCount =
-		messages?.filter((message) => message.undecryptableReason).length ?? 0;
+		messages?.filter((message) => message.isLocked).length ?? 0;
 	const previousLockedRows = React.useRef({
 		sessionId: activeSession.item.id,
 		count: lockedRowCount
@@ -2304,6 +2304,24 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 		}
 	}, [lockedRowCount, activeSession.item.id]); // eslint-disable-line
 
+	// The row that says somebody is writing makes the chat longer, too.
+	useEffect(() => {
+		const composing = isComposerBusy(
+			scrollContainerRef.current
+				?.closest('.session')
+				?.querySelector('.textarea__wrapper-send-message') ?? null,
+			document.activeElement
+		);
+		if (
+			shouldShowInlineTypingIndicator &&
+			initialScrollCompleted &&
+			isScrolledToBottom &&
+			!composing
+		) {
+			scrollToEnd(0, false);
+		}
+	}, [shouldShowInlineTypingIndicator]); // eslint-disable-line
+
 	useEffect(() => {
 		if (!isScrolledToBottom) {
 			return;
@@ -2334,21 +2352,26 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 		);
 
 	/* eslint-disable */
-	const handleScroll = useDebouncedCallback((e) => {
+	const loadEarlierMessagesAfterScroll = useDebouncedCallback(() => {
 		if (initialScrollCompleted) loadEarlierMessages();
-		// The ±1 px window this used to require was missed by every composer
-		// resize (auto-grow while typing, the drag handle, an info bar
-		// appearing) and by fractional layout heights — after which the chat
-		// silently stopped following new messages (T41).
-		setIsScrolledToBottom(
-			isTimelineAtBottom({
-				scrollTop: e.target.scrollTop,
-				scrollHeight: e.target.scrollHeight,
-				clientHeight: e.target.clientHeight
-			})
-		);
 	}, 100);
 	/* eslint-enable */
+
+	// Only the reader leaves the end, by scrolling up. Everything else that puts
+	// the end further away is no movement of theirs: a row that opens, older
+	// messages above, somebody who starts writing, a composer resize (T41).
+	// Rows above that get shorter lower `scrollTop` too, but also the height.
+	const lastScroll = useRef({ top: 0, height: 0 });
+	const trackReader = (timeline: HTMLElement) => {
+		const { scrollTop, scrollHeight } = timeline;
+		const { top, height } = lastScroll.current;
+		lastScroll.current = { top: scrollTop, height: scrollHeight };
+		if (isTimelineAtBottom(timeline)) {
+			setIsScrolledToBottom(true);
+		} else if (scrollTop < top && scrollHeight >= height) {
+			setIsScrolledToBottom(false);
+		}
+	};
 
 	/**
 	 * T41: the composer is absolutely positioned over the timeline and the
@@ -4467,7 +4490,10 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 					   M3Dialog's body. */
 					// eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
 					tabIndex={0}
-					onScroll={(e) => handleScroll(e)}
+					onScroll={(e) => {
+						trackReader(e.currentTarget);
+						loadEarlierMessagesAfterScroll();
+					}}
 					onWheel={loadEarlierMessages}
 					onDragEnter={onDragEnter}
 				>

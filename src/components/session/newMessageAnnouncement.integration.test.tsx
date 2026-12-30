@@ -5,9 +5,16 @@
  * chat opens on, older pages or the reader's own messages.
  */
 import React from 'react';
-import { act, render, cleanup } from '@testing-library/react';
+import { act, fireEvent, render, cleanup } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
+import {
+	afterEach,
+	beforeEach,
+	describe,
+	expect,
+	it,
+	vi
+} from 'vite-plus/test';
 import { SessionItemComponent, TypingUser } from './SessionItemComponent';
 import {
 	ActiveSessionContext,
@@ -139,7 +146,7 @@ const activeSession = {
 	}
 } as any;
 
-const chat = (messages: any[]) => (
+const chat = (messages: any[], typingUsers: TypingUser[] = []) => (
 	<MemoryRouter>
 		<NotificationsContext.Provider
 			value={{ addEventNotification: vi.fn() } as any}
@@ -171,7 +178,7 @@ const chat = (messages: any[]) => (
 						}
 					>
 						<SessionItemComponent
-							typingUsers={[] as TypingUser[]}
+							typingUsers={typingUsers}
 							bannedUsers={[]}
 							messages={messages}
 							hasUserInitiatedStopOrLeaveRequest={{
@@ -442,5 +449,139 @@ describe('new message announcement', () => {
 		expect(announced()).toBe(
 			'session.announcement.newMessage|Harbour Lights|Their reply'
 		);
+	});
+});
+
+describe('the newest message while locked rows open', () => {
+	const VIEW = 600;
+	let height = 0;
+	const timeline = () =>
+		document.querySelector<HTMLElement>('#session-scroll-container')!;
+	const fromNewest = () => height - VIEW - timeline().scrollTop;
+	const locked = (id: string) => ({
+		...row(id, ASKER_ID, 'Message encrypted'),
+		isLocked: true
+	});
+	const settle = () =>
+		act(async () => {
+			await new Promise((done) => setTimeout(done, 20));
+		});
+	const update = async (
+		view: ReturnType<typeof render>,
+		newHeight: number,
+		messages: any[]
+	) => {
+		await act(async () => {
+			height = newHeight;
+			view.rerender(chat(messages));
+		});
+		await settle();
+	};
+	const open = async (messages: any[]) => {
+		height = 1000;
+		let view!: ReturnType<typeof render>;
+		await act(async () => {
+			view = render(chat(messages));
+		});
+		await settle();
+		return view;
+	};
+
+	beforeEach(() => {
+		vi.spyOn(Element.prototype, 'scrollHeight', 'get').mockImplementation(
+			() => height
+		);
+		vi.spyOn(Element.prototype, 'clientHeight', 'get').mockImplementation(
+			() => VIEW
+		);
+		vi.spyOn(Element.prototype, 'scrollTo').mockImplementation(function (
+			this: Element,
+			_x?: any,
+			y?: number
+		) {
+			this.scrollTop = Math.min(y ?? 0, height - VIEW);
+			fireEvent.scroll(this);
+		});
+	});
+	afterEach(() => {
+		cleanup();
+		vi.restoreAllMocks();
+	});
+
+	it('stays there when the rows of a chat that just opened become readable', async () => {
+		const view = await open([locked('$1'), locked('$2')]);
+		expect(fromNewest()).toBe(0);
+
+		await update(view, 1600, [
+			row('$1', ASKER_ID, 'Long text'),
+			locked('$2')
+		]);
+		expect(fromNewest()).toBe(0);
+
+		await update(view, 2200, [
+			row('$1', ASKER_ID, 'Long text'),
+			row('$2', ASKER_ID, 'Long text')
+		]);
+		expect(fromNewest()).toBe(0);
+	});
+
+	it('does not take growth after the last scroll for the reader leaving', async () => {
+		const view = await open([locked('$1'), locked('$2')]);
+		// The next row opens between the scroll and the delayed check.
+		height = 1080;
+		await act(async () => {
+			await new Promise((done) => setTimeout(done, 150));
+		});
+
+		await update(view, 1600, [
+			row('$1', ASKER_ID, 'Long text'),
+			locked('$2')
+		]);
+		expect(fromNewest()).toBe(0);
+	});
+
+	it.each([
+		// The "… is writing" row (93 px) stands at the end in both cases.
+		['older messages are put above', 3093, 2400],
+		['rows above get shorter', 960, 267]
+	])('does not let go when %s', async (_case, newHeight, scrollTop) => {
+		const view = await open([locked('$1'), locked('$2')]);
+		height = newHeight;
+		timeline().scrollTop = scrollTop;
+		fireEvent.scroll(timeline());
+		await act(async () => {
+			await new Promise((done) => setTimeout(done, 150));
+		});
+
+		await update(view, newHeight + 500, [
+			row('$1', ASKER_ID, 'Long text'),
+			locked('$2')
+		]);
+		expect(fromNewest()).toBe(0);
+	});
+
+	it('shows the whole row that says somebody is writing', async () => {
+		const messages = [row('$1', ASKER_ID, 'Hello')];
+		const view = await open(messages);
+		await act(async () => {
+			height = 1093;
+			view.rerender(
+				chat(messages, [{ userId: ASKER_ID, name: 'Someone' }])
+			);
+		});
+		await settle();
+		expect(fromNewest()).toBe(0);
+	});
+
+	it('lets a reader go the moment they scroll up', async () => {
+		const view = await open([locked('$1'), locked('$2')]);
+		timeline().scrollTop = 100;
+		fireEvent.scroll(timeline());
+
+		await update(view, 1600, [
+			row('$1', ASKER_ID, 'Long text'),
+			locked('$2')
+		]);
+		expect(timeline().scrollTop).toBe(100);
 	});
 });

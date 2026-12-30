@@ -10,7 +10,12 @@
 import * as React from 'react';
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
-import { initialDecryptedBody } from './MessageItemComponent';
+import {
+	initialDecryptedBody,
+	MessageItemComponent
+} from './MessageItemComponent';
+import { MessageContextShell } from './messageStoryShell';
+import { mockMessageItemComponentProps } from './MessageItemComponent.mocks';
 
 // lottie-web asks for a 2d canvas context at import time, which jsdom does not
 // have. The repo already stubs it this way elsewhere; without it this module
@@ -69,6 +74,33 @@ describe('the body a message starts its first render with', () => {
 	it('does not claim to be pending when there is no message at all', () => {
 		expect(initialDecryptedBody(true, '')).toBe('');
 		expect(initialDecryptedBody(true, undefined)).toBeUndefined();
+	});
+});
+
+describe('a message that becomes readable while it is shown', () => {
+	/* The chat scrolls to the newest message right after this update. Text that
+	   only follows in a second render makes the row grow after that scroll. */
+	it('has its text in the same update', () => {
+		const shown: (string | null)[] = [];
+		const Row = ({ message }: { message: string }) => {
+			const row = React.useRef<HTMLDivElement>(null);
+			React.useLayoutEffect(() => {
+				shown.push(row.current?.textContent ?? null);
+			}, [message]);
+			return (
+				<div ref={row}>
+					<MessageItemComponent
+						{...mockMessageItemComponentProps({ message })}
+					/>
+				</div>
+			);
+		};
+		const { rerender } = render(<Row message="Message encrypted" />, {
+			wrapper: MessageContextShell
+		});
+		rerender(<Row message={PLAIN_BODY} />);
+
+		expect(shown[1]).toContain(PLAIN_BODY);
 	});
 });
 
