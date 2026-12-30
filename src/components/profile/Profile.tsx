@@ -59,6 +59,7 @@ import { useAppConfig } from '../../hooks/useAppConfig';
 import useIsFirstVisit from '../../utils/useIsFirstVisit';
 import LegalLinks from '../legalLinks/LegalLinks';
 import { useBuildIdentityOwner } from '../app/BuildIdentity';
+import { useScrollToTopOnNavigation } from './useScrollToTopOnNavigation';
 import {
 	getBuildCommit,
 	getPlatformVersion
@@ -130,12 +131,7 @@ export const Profile = () => {
 		document.querySelector('.header')?.classList.remove('header--mobile');
 	}, []);
 
-	useEffect(() => {
-		const container = scrollContainer.current;
-		container?.scrollTo(0, 0);
-		// On desktop the first child is the scrolling region.
-		container?.firstElementChild?.scrollTo(0, 0);
-	}, [location]);
+	useScrollToTopOnNavigation(scrollContainer, location);
 
 	useEffect(() => {
 		setMobileMenu(
