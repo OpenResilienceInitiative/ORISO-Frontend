@@ -16,7 +16,11 @@ import {
 } from 'vite-plus/test';
 import { NotificationsContext, UserDataContext } from '../../../globalState';
 import { appSnackbarStack } from '../../m3Snackbar/snackbarStack';
-import { setMatrixClientServiceRef } from '../../../services/matrixClientRegistry';
+import {
+	markSandboxedMatrixClient,
+	setMatrixClientServiceRef,
+	setMatrixStartFailed
+} from '../../../services/matrixClientRegistry';
 import { SYSTEM_NOTIFICATION_PREFIX } from '../../message/messageConstants';
 import { useAppointmentNotice } from './useAppointmentNotice';
 
@@ -56,6 +60,7 @@ afterEach(() => {
 	addNotification.mockReset();
 	appSnackbarStack.clear();
 	setMatrixClientServiceRef(null);
+	setMatrixStartFailed(false);
 	account.identity = 'counsellor-1';
 	account.revision = '1';
 	roomOf.mockReset();
@@ -201,15 +206,107 @@ describe('a notice before the Matrix client is there (FE#2376)', () => {
 		expect(appSnackbarStack.getSnapshot()).toEqual([]);
 	});
 
-	it('says so when no client arrives in time', async () => {
+	it('keeps the notice queued through a slow start (FE#3131)', async () => {
+		vi.useFakeTimers();
+		setMatrixClientServiceRef(null);
+		void notice('moved');
+		await vi.advanceTimersByTimeAsync(90_000);
+		expect(send).not.toHaveBeenCalled();
+		expect(appSnackbarStack.getSnapshot()).toEqual([]);
+		setMatrixClientServiceRef(readyClient);
+		await vi.advanceTimersByTimeAsync(1_000);
+		expect(send).toHaveBeenCalledTimes(1);
+	});
+
+	it('waits for the first sync of a published client', async () => {
+		vi.useFakeTimers();
+		let synced = false;
+		setMatrixClientServiceRef({
+			getClient: () => ({}),
+			hasSynced: () => synced
+		} as never);
+		void notice('moved');
+		await vi.advanceTimersByTimeAsync(40_000);
+		expect(send).not.toHaveBeenCalled();
+		synced = true;
+		await vi.advanceTimersByTimeAsync(1_000);
+		expect(send).toHaveBeenCalledTimes(1);
+	});
+
+	it('does not hold the caller up while chat starts', async () => {
+		vi.useFakeTimers();
+		setMatrixClientServiceRef(null);
+		await expect(notice('moved')).resolves.toBeUndefined();
+		expect(send).not.toHaveBeenCalled();
+		setMatrixClientServiceRef(readyClient);
+		await vi.advanceTimersByTimeAsync(1_000);
+		expect(send).toHaveBeenCalledTimes(1);
+	});
+
+	it('does not send a queued notice to a practice tour', async () => {
+		vi.useFakeTimers();
+		setMatrixClientServiceRef(null);
+		void notice('moved');
+		const tour = { getClient: () => ({}) };
+		markSandboxedMatrixClient(tour);
+		setMatrixClientServiceRef(tour as never);
+		await vi.advanceTimersByTimeAsync(2_000);
+		expect(send).not.toHaveBeenCalled();
+		setMatrixClientServiceRef(readyClient);
+		await vi.advanceTimersByTimeAsync(1_000);
+		expect(send).toHaveBeenCalledTimes(1);
+	});
+
+	it('gives up soon on a client that is lost', async () => {
+		vi.useFakeTimers();
+		setMatrixClientServiceRef({ getClient: () => null } as never);
+		send.mockRejectedValue(new Error('Matrix client not initialized'));
+		void notice('moved');
+		await vi.advanceTimersByTimeAsync(21_000);
+		expect(send).toHaveBeenCalledTimes(1);
+		expect(appSnackbarStack.getSnapshot()).toHaveLength(1);
+	});
+
+	it.each([
+		['chat gave up starting', () => setMatrixStartFailed(true), 1_000],
+		['the wait is over', () => {}, 5 * 60_000 + 1_000]
+	])('says so when %s', async (_, fail, after) => {
 		vi.useFakeTimers();
 		setMatrixClientServiceRef(null);
 		send.mockRejectedValue(new Error('Matrix client not initialized'));
-		const sent = notice('moved');
-		await vi.advanceTimersByTimeAsync(60_000);
-		await sent;
+		void notice('moved');
+		fail();
+		await vi.advanceTimersByTimeAsync(after);
 		expect(send).toHaveBeenCalledTimes(1);
 		expect(appSnackbarStack.getSnapshot()).toHaveLength(1);
+	});
+});
+
+describe('leaving the page before the notice is out (FE#3131)', () => {
+	const leave = () => {
+		const event = new Event('beforeunload', { cancelable: true });
+		window.dispatchEvent(event);
+		return event.defaultPrevented;
+	};
+
+	it('asks first while it is queued, and not once it is sent', async () => {
+		vi.useFakeTimers();
+		setMatrixClientServiceRef(null);
+		void notice('moved');
+		expect(leave()).toBe(true);
+		setMatrixClientServiceRef(readyClient);
+		await vi.advanceTimersByTimeAsync(1_000);
+		expect(leave()).toBe(false);
+	});
+
+	it('does not ask someone who signed out', async () => {
+		vi.useFakeTimers();
+		setMatrixClientServiceRef(null);
+		void notice('moved');
+		account.identity = null;
+		expect(leave()).toBe(false);
+		await vi.advanceTimersByTimeAsync(1_000);
+		expect(send).not.toHaveBeenCalled();
 	});
 });
 
@@ -245,15 +342,14 @@ describe('several notices of one conversation', () => {
 		vi.useFakeTimers();
 		setMatrixClientServiceRef(null);
 		send.mockRejectedValueOnce(new Error('Matrix client not initialized'));
-		const first = notice('declined');
-		await vi.advanceTimersByTimeAsync(19_000);
-		const second = notice('expired');
-		// The first gives up at 20 s; chat arrives a second later.
+		void notice('declined');
+		await vi.advanceTimersByTimeAsync(5 * 60_000 - 1_000);
+		void notice('expired');
+		// The first gives up after 5 min; chat arrives a second later.
 		await vi.advanceTimersByTimeAsync(2_000);
 		setMatrixClientServiceRef(readyClient);
 		send.mockResolvedValue(undefined);
 		await vi.advanceTimersByTimeAsync(1_000);
-		await Promise.all([first, second]);
 		expect(send.mock.calls.map(([message]) => message)).toEqual([
 			'sessionList.timeline.appointment.notice.declined',
 			'sessionList.timeline.appointment.notice.expired'

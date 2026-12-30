@@ -103,6 +103,7 @@ import {
 	onAppointmentsChanged
 } from '../sessionsList/timeline/conversationAppointments';
 import { useAppointmentNotice } from '../sessionsList/timeline/useAppointmentNotice';
+import { holdPageForNotice } from '../sessionsList/timeline/holdPageForNotice';
 import { useTranslation } from 'react-i18next';
 import { notifyDirectLinksChanged } from '../../api/apiDirectLinks';
 import type { DirectLink } from '../conversationCreate/directLink/directLink';
@@ -879,7 +880,7 @@ const ScopedCalendar = ({
 	 * own, as for a 1:1, so nobody learns who else is invited. Failures are
 	 * told once, with how many did not get it.
 	 */
-	const groupNotice = async (
+	const sendGroupNotice = async (
 		kind: 'created' | 'moved' | 'cancelled',
 		sessionIds: number[],
 		start: Date,
@@ -940,12 +941,25 @@ const ScopedCalendar = ({
 			);
 	};
 
+	/**
+	 * Nobody waits for the notices (FE#3131), so the page asks before it is
+	 * left, and a later round follows the earlier one.
+	 */
+	const groupNoticeRound = useRef<Promise<unknown>>(Promise.resolve());
+	const groupNotice = (...args: Parameters<typeof sendGroupNotice>) => {
+		const { release } = holdPageForNotice();
+		groupNoticeRound.current = groupNoticeRound.current
+			.then(() => sendGroupNotice(...args))
+			.finally(release)
+			.catch((error) => console.error('Group notice failed', error));
+	};
+
 	const createGroupAppointment = async (draft: GroupAppointmentDraft) => {
 		const created = await apiCreateGroupAppointment(
 			groupAppointmentToApi(draft)
 		);
 		afterChange();
-		await groupNotice(
+		groupNotice(
 			'created',
 			created?.noticeSessionIds ?? [],
 			draft.start,
@@ -968,7 +982,7 @@ const ScopedCalendar = ({
 			new Date(entry.start).getTime() !== draft.start.getTime() ||
 			new Date(entry.end).getTime() !== draft.end.getTime();
 		if (timeChanged || kindChanged)
-			await groupNotice(
+			groupNotice(
 				'moved',
 				updated?.noticeSessionIds ?? [],
 				draft.start,
@@ -1167,7 +1181,7 @@ const ScopedCalendar = ({
 		if (group) {
 			const cancelled = await apiCancelGroupAppointment(entry.id);
 			afterChange();
-			await groupNotice(
+			groupNotice(
 				'cancelled',
 				cancelled?.noticeSessionIds ?? [],
 				new Date(entry.start),
