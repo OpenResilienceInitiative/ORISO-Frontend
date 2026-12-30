@@ -1,6 +1,6 @@
 import * as React from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { expect, screen } from 'storybook/test';
+import { expect, screen, waitFor } from 'storybook/test';
 import { ActiveSessionContext } from '../../globalState';
 import type { AgencySettingsInterface } from '../../globalState/interfaces';
 import { canonicalAgencySettings } from '../../test/fixtures/conversationPolicyFixtures';
@@ -43,13 +43,14 @@ const Frame = ({ children }: { children: React.ReactNode }) => (
 const Wired = ({
 	scenario,
 	asSender = false,
-	switchState = { aiImageCheckActive: true }
+	switchState = { aiImageCheckActive: true, aiImageCheckConsent: 'given' }
 }: {
 	scenario: AiScannerScenario;
 	asSender?: boolean;
 	switchState?: Pick<
 		React.ComponentProps<typeof MessageAttachment>,
 		| 'aiImageCheckActive'
+		| 'aiImageCheckConsent'
 		| 'aiImageCheckUnresolved'
 		| 'onRetryAiImageCheckPolicy'
 	>;
@@ -236,6 +237,32 @@ export const NotDeployed: Story = {
 	}
 };
 
+export const NotAiChecked: Story = {
+	name: 'Ohne Einwilligung des Absenders — nicht an die KI, „Nicht KI-geprüft“',
+	args: noArgs,
+	render: () => (
+		<Wired
+			// The AI would refuse it, so a picture proves that nobody asked.
+			scenario="unsafe"
+			switchState={{
+				aiImageCheckActive: true,
+				aiImageCheckConsent: 'missing'
+			}}
+		/>
+	),
+	play: async ({ canvas }) => {
+		await expect(
+			await canvas.findByRole(
+				'img',
+				{ name: 'ausblick.png' },
+				fixtureReady
+			)
+		).toBeVisible();
+		await expect(canvas.getByText('Nicht KI-geprüft')).toBeVisible();
+		await expect(canvas.queryByText('Bild sicher')).toBeNull();
+	}
+};
+
 export const SettingsUnavailable: Story = {
 	name: 'Einstellungen der Beratungsstelle nicht erreichbar — bleibt gesperrt',
 	args: noArgs,
@@ -301,10 +328,12 @@ const WithAiCheckPolicy = ({
 
 const InTheChat = ({
 	scenario,
-	own
+	own,
+	senderConsents = true
 }: {
 	scenario: AiScannerScenario;
 	own: boolean;
+	senderConsents?: boolean;
 }) => (
 	<MessageContextShell activeSession={mockActiveSession()}>
 		<WithAiCheckPolicy
@@ -313,7 +342,17 @@ const InTheChat = ({
 				featureMediaAiScanOneOnOneChatsEnabled: true
 			})}
 		>
-			<AiImageCheckScannerFixture scenario={scenario} asSender={own}>
+			<AiImageCheckScannerFixture
+				scenario={scenario}
+				asSender={own}
+				consentOf={
+					senderConsents
+						? own
+							? MOCK_CONSULTANT_MATRIX_ID
+							: MOCK_ASKER_MATRIX_ID
+						: undefined
+				}
+			>
 				{(attachment, file) => (
 					<MessageItemComponent
 						{...mockMessageItemComponentProps({
@@ -364,5 +403,23 @@ export const InChatChecking: Story = {
 			)
 		).parentElement as HTMLElement;
 		await expect(mark).toHaveClass('messageItem__aiImageCheck--checking');
+	}
+};
+
+export const InChatNotAiChecked: Story = {
+	name: 'Im Chat — nicht KI-geprüft, keine Marke (Empfänger)',
+	args: noArgs,
+	render: () => (
+		<InTheChat scenario="unsafe" own={false} senderConsents={false} />
+	),
+	play: async ({ canvas, canvasElement }) => {
+		await canvas.findByRole('img', { name: 'ausblick.png' }, fixtureReady);
+		// The bubble fades in first.
+		await waitFor(() =>
+			expect(canvas.getByText('Nicht KI-geprüft')).toBeVisible()
+		);
+		await expect(
+			canvasElement.querySelector('.messageItem__aiImageCheck')
+		).toBeNull();
 	}
 };

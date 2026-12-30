@@ -1,5 +1,6 @@
 import { useConversationFeatureSettings } from '../../hooks/useConversationFeatureSettings';
 import { useMediaAiScan } from '../../hooks/useMediaAiScan';
+import { useSenderAiConsent } from '../../hooks/useSenderAiConsent';
 import { CarimatMessageContainer } from '../carimat/CarimatMessageContainer';
 import { AcceptanceAccessNotice } from '../caseHandover/AcceptanceAccessNotice';
 import { TemporaryMessageMarker } from '../temporaryAccount/TemporaryMessageMarker';
@@ -1675,12 +1676,28 @@ export const MessageItemComponent = ({
 		sideRoom ?? mediaChatType
 	);
 	const aiImageCheckActive = aiImageScan.state === 'on';
+	// The AI only gets a picture whose sender allowed it when sending and has
+	// not revoked since (product decision, 30 Dec 2026).
+	const senderAiConsent = useSenderAiConsent(
+		aiImageCheckActive &&
+			Boolean(
+				attachments?.some(
+					(attachment) =>
+						attachment.encryptedFile &&
+						(attachment.type === 'image' ||
+							file?.type?.startsWith('image/'))
+				)
+			),
+		rid,
+		userId,
+		messageTime
+	);
 	const [aiImageCheckOutcome, setAiImageCheckOutcome] =
 		useState<AiImageCheckState | null>(null);
-	// An outcome counts only while the check applies to this room.
+	// An outcome counts only while the check applies to this picture.
 	const aiImageCheckMark =
 		aiImageCheck ??
-		(aiImageCheckActive ? aiImageCheckOutcome : null) ??
+		(senderAiConsent.state === 'given' ? aiImageCheckOutcome : null) ??
 		undefined;
 
 	const videoCallMessage: VideoCallMessageDTO = alias?.videoCallMessageDTO;
@@ -3090,6 +3107,12 @@ export const MessageItemComponent = ({
 										}
 										onRetryAiImageCheckPolicy={
 											aiImageScan.retry
+										}
+										aiImageCheckConsent={
+											senderAiConsent.state
+										}
+										onRecheckAiImageCheckConsent={
+											senderAiConsent.recheck
 										}
 										onAiImageCheckChange={
 											setAiImageCheckOutcome

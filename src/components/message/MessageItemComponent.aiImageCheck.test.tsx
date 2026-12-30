@@ -34,6 +34,8 @@ const attachmentProps = vi.hoisted(() => ({
 		aiImageCheckActive?: boolean;
 		aiImageCheckUnresolved?: 'loading' | 'unavailable';
 		onRetryAiImageCheckPolicy?: () => void;
+		aiImageCheckConsent?: 'given' | 'missing' | 'loading';
+		onRecheckAiImageCheckConsent?: () => void;
 		onAiImageCheckChange?: (state: 'checking' | 'approved' | null) => void;
 	}
 }));
@@ -47,6 +49,10 @@ vi.mock('./MessageAttachment', () => ({
 const deployment = vi.hoisted(() => ({
 	aiUrl: '',
 	tenantSettings: {} as Record<string, unknown>
+}));
+const isCoveredBySenderAiConsent = vi.hoisted(() => vi.fn());
+vi.mock('../../services/mediaAiSenderConsent', () => ({
+	isCoveredBySenderAiConsent
 }));
 vi.mock('../../resources/scripts/runtimeConfig', async (original) => ({
 	...(await original<
@@ -112,8 +118,10 @@ const renderRow = (
 		conversationType = 'AGENCY_COUNSELLING',
 		isGroup = false,
 		sideRoom,
-		policy
+		policy,
+		encrypted = false
 	}: {
+		encrypted?: boolean;
 		policy?: Partial<AgencyConversationPolicy>;
 		conversationType?: string;
 		isGroup?: boolean;
@@ -136,13 +144,20 @@ const renderRow = (
 				<MessageItemComponent
 					{...mockMessageItemComponentProps({
 						userId: MOCK_ASKER_MATRIX_ID,
+						rid: '!room:example.org',
+						messageTime: '1767000000000',
 						isMyMessage: true,
 						attachments: [
 							{
 								title: 'photo.png',
 								downloadUrl: '',
 								type: 'image',
-								mediaType: 'image/png'
+								mediaType: 'image/png',
+								...(encrypted && {
+									encryptedFile: {
+										url: 'mxc://hs/media-1'
+									} as never
+								})
 							}
 						],
 						file: { name: 'photo.png', type: 'image/png' }
@@ -159,8 +174,59 @@ describe('MessageItemComponent with the AI image check (#2976)', () => {
 		attachmentProps.last = null;
 		deployment.aiUrl = '';
 		deployment.tenantSettings = {};
+		isCoveredBySenderAiConsent.mockReset();
+		isCoveredBySenderAiConsent.mockResolvedValue(true);
 	});
 	afterEach(cleanup);
+
+	describe('the sender’s consent decides (product decision, 30 Dec 2026)', () => {
+		const checkOn = {
+			featureMediaAiScanEnabled: true,
+			featureMediaAiScanOneOnOneChatsEnabled: true
+		};
+
+		it('asks for the picture’s own sender, room and time', async () => {
+			renderRow(checkOn, { encrypted: true });
+			expect(attachmentProps.last?.aiImageCheckConsent).toBe('loading');
+			await act(async () => {});
+
+			expect(isCoveredBySenderAiConsent).toHaveBeenCalledTimes(1);
+			expect(isCoveredBySenderAiConsent).toHaveBeenCalledWith({
+				roomId: '!room:example.org',
+				senderId: MOCK_ASKER_MATRIX_ID,
+				sentAt: 1767000000000
+			});
+			expect(attachmentProps.last?.aiImageCheckConsent).toBe('given');
+		});
+
+		it('tells the attachment when there is none', async () => {
+			isCoveredBySenderAiConsent.mockResolvedValue(false);
+			renderRow(checkOn, { encrypted: true });
+			await act(async () => {});
+
+			expect(attachmentProps.last?.aiImageCheckConsent).toBe('missing');
+		});
+
+		it('looks it up again when the picture is to be checked again', async () => {
+			renderRow(checkOn, { encrypted: true });
+			await act(async () => {});
+			isCoveredBySenderAiConsent.mockResolvedValue(false);
+
+			act(() => attachmentProps.last?.onRecheckAiImageCheckConsent?.());
+			expect(attachmentProps.last?.aiImageCheckConsent).toBe('loading');
+			await act(async () => {});
+			expect(attachmentProps.last?.aiImageCheckConsent).toBe('missing');
+		});
+
+		it('asks nobody while the check is off or no picture could be sent', async () => {
+			renderRow({}, { encrypted: true });
+			renderRow(checkOn, { encrypted: false });
+			await act(async () => {});
+
+			expect(isCoveredBySenderAiConsent).not.toHaveBeenCalled();
+			expect(attachmentProps.last?.aiImageCheckConsent).toBe('missing');
+		});
+	});
 
 	it('leaves the check off when the Träger did not switch it on', () => {
 		renderRow({});
@@ -216,11 +282,15 @@ describe('MessageItemComponent with the AI image check (#2976)', () => {
 		expect(attachmentProps.last?.aiImageCheckActive).toBe(false);
 	});
 
-	it('puts the safety mark next to the delivery ticks from the real outcome', () => {
-		renderRow({
-			featureMediaAiScanEnabled: true,
-			featureMediaAiScanOneOnOneChatsEnabled: true
-		});
+	it('puts the safety mark next to the delivery ticks from the real outcome', async () => {
+		renderRow(
+			{
+				featureMediaAiScanEnabled: true,
+				featureMediaAiScanOneOnOneChatsEnabled: true
+			},
+			{ encrypted: true }
+		);
+		await act(async () => {});
 		expect(document.querySelector('.messageItem__aiImageCheck')).toBeNull();
 
 		act(() => attachmentProps.last?.onAiImageCheckChange?.('checking'));
