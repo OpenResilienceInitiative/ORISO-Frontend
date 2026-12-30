@@ -32,6 +32,25 @@ describe('avv-unterschrift', () => {
 		}
 	);
 
+	// ORISO-Admin#842: the name typed in the forward dialog reaches the mail.
+	// The sender fills the suffix including its separator (" Erika Muster"), or
+	// leaves it empty, so a missing name still reads as a complete greeting.
+	it.each([
+		['de-sie', 'Guten Tag{{recipientNameSuffix}},'],
+		['de-du', 'Hallo{{recipientNameSuffix}},'],
+		['en', 'Hello{{recipientNameSuffix}},'],
+		['fr', 'Bonjour{{recipientNameSuffix}},'],
+		['ru', 'Здравствуйте{{recipientNameSuffix}}!'],
+		['ti', 'ሰላም{{recipientNameSuffix}}፣'],
+		['tr', 'Merhaba{{recipientNameSuffix}},']
+	] as const)('%s opens with a salutation', (locale, salutation) => {
+		const { html, text } = buildEmail('avv-unterschrift', locale, {
+			dialect: 'plain'
+		});
+		expect(html).toContain(salutation);
+		expect(text).toContain(salutation);
+	});
+
 	it('names the Träger in the subject', () => {
 		const subject = (locale: (typeof EMAIL_LOCALES)[number]) =>
 			buildEmail('avv-unterschrift', locale, { dialect: 'plain' })

@@ -1,6 +1,8 @@
 Les documents contractuels sont prêts à être confirmés
 ======================================================
 
+Bonjour{{recipientNameSuffix}},
+
 Des documents contractuels ont été préparés pour {{tenantName}}.
 
 Veuillez vérifier les documents et les confirmer en ligne.
