@@ -8,7 +8,8 @@ import { registrationMd3 } from '../../registration/registrationDesign/registrat
 import { translateWithFallback } from '../../../utils/translationFallback';
 
 export interface LiveChatClosedProps {
-	onMailCounselling: () => void;
+	/** Absent where writing instead is not offered (FE#2798). */
+	onMailCounselling?: () => void;
 	/**
 	 * „Ich warte" — stay; the room steps on by itself once someone is live. A
 	 * page cannot close a tab the guest opened, so this is waiting, not leaving.
@@ -155,34 +156,47 @@ export const LiveChatClosed = ({
 						color: registrationMd3.onSurfaceVariant
 					}}
 				>
-					{narrow
+					{!onMailCounselling
 						? tr(
-								'textShort',
-								'Schreiben Sie uns — Antwort in zwei Arbeitstagen.'
+								'textNoMail',
+								'Gerade ist niemand im Live-Chat. Bitte kommen Sie während der Öffnungszeiten wieder.'
 							)
-						: tr(
-								'text',
-								'Gerade ist niemand im Live-Chat. Schreiben Sie uns — wir antworten innerhalb von zwei Arbeitstagen.'
-							)}
+						: narrow
+							? tr(
+									'textShort',
+									'Schreiben Sie uns — Antwort in zwei Arbeitstagen.'
+								)
+							: tr(
+									'text',
+									'Gerade ist niemand im Live-Chat. Schreiben Sie uns — wir antworten innerhalb von zwei Arbeitstagen.'
+								)}
 				</Typography>
 			</Box>
 			<RegistrationFooter
-				secondary={{
-					label: tr('wait', 'Ich warte'),
-					/* Never the round close icon, even on a phone: this keeps
+				secondary={
+					onMailCounselling
+						? {
+								label: tr('wait', 'Ich warte'),
+								/* Never the round close icon, even on a phone: this keeps
 					   the page open, and an X would say the opposite. */
-					compact: true,
-					onClick: onLater
-				}}
-				primary={{
-					label: narrow
-						? tr('mailShort', 'Anfrage schreiben')
-						: tr(
-								'mail',
-								'Anfrage an eine Beratungsstelle schreiben'
-							),
-					onClick: onMailCounselling
-				}}
+								compact: true,
+								onClick: onLater
+							}
+						: undefined
+				}
+				primary={
+					onMailCounselling
+						? {
+								label: narrow
+									? tr('mailShort', 'Anfrage schreiben')
+									: tr(
+											'mail',
+											'Anfrage an eine Beratungsstelle schreiben'
+										),
+								onClick: onMailCounselling
+							}
+						: { label: tr('wait', 'Ich warte'), onClick: onLater }
+				}
 			/>
 		</>
 	);

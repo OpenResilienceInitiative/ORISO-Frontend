@@ -19,6 +19,11 @@ import { TopicsContext } from '../../globalState/provider/TopicsProvider';
 
 const dialogProps = vi.fn();
 const navigate = vi.fn();
+const account = vi.hoisted(() => ({ conversionPageUseful: true }));
+
+vi.mock('../liveChatConversion/lastingLiveChatAccount', () => ({
+	useLiveChatAccount: () => account
+}));
 
 vi.mock('react-router-dom', () => ({ useNavigate: () => navigate }));
 
@@ -194,6 +199,20 @@ describe('FurtherCounsellingNoticeBody', () => {
 		).toBeTruthy();
 		expect(screen.queryByRole('button')).toBeNull();
 	});
+	it('offers an anonymous person nothing where keeping the account is off (FE#2798)', () => {
+		account.conversionPageUseful = false;
+		renderBody(recommendation(), true, 'msg-1', true);
+		expect(
+			screen.queryByRole('button', {
+				name: 'furtherCounselling.card.findAgency'
+			})
+		).toBeNull();
+		expect(
+			screen.queryByText('furtherCounselling.card.convertFirstHint')
+		).toBeNull();
+		account.conversionPageUseful = true;
+	});
+
 	it('sends an anonymous live-chat person to the account conversion first (FE#2251)', () => {
 		renderBody(recommendation('Schuldnerberatung'), true, 'msg-1', true);
 		expect(screen.getByText('Schuldnerberatung')).toBeTruthy();

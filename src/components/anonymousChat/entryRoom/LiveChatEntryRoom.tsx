@@ -16,7 +16,7 @@ import {
 import { renderToString } from 'react-dom/server';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { LocaleContext } from '../../../globalState';
+import { LocaleContext, UserDataContext } from '../../../globalState';
 import { LegalLinksContext } from '../../../globalState/provider/LegalLinksProvider';
 import LegalLinks from '../../legalLinks/LegalLinks';
 import { apiGetAnonymousEnquiryDetails } from '../../../api/apiGetAnonymousEnquiryDetails';
@@ -62,6 +62,7 @@ import { LiveChatAccess } from './LiveChatAccess';
 import { LiveChatWaitingRoom } from './LiveChatWaitingRoom';
 import { LiveChatClosed } from './LiveChatClosed';
 import { LiveChatChecking } from './LiveChatChecking';
+import { useLiveChatAccount } from '../../liveChatConversion/lastingLiveChatAccount';
 import { mailTarget } from '../../liveChatConversion/mailTarget';
 import { EntryRoomView } from './EntryRoomView';
 import {
@@ -875,6 +876,15 @@ const LiveChatEntryRoomContent = ({
 		});
 	}, [sessionId]);
 
+	/* Before redemption "write instead" is a new registration. Afterwards it
+	   keeps the guest account, so only where the tenant allows that (FE#2798). */
+	const entryUserId = useContext(UserDataContext)?.userData?.userId;
+	const { conversionPageUseful } = useLiveChatAccount(
+		sessionId !== null,
+		entryUserId
+	);
+	const mailOffered = sessionId === null || conversionPageUseful;
+
 	const goToMail = useCallback(() => {
 		if (sessionId === null) navigate(mailTarget(null));
 		else
@@ -980,7 +990,7 @@ const LiveChatEntryRoomContent = ({
 				)}
 				{closed && (
 					<LiveChatClosed
-						onMailCounselling={goToMail}
+						onMailCounselling={mailOffered ? goToMail : undefined}
 						onLater={() => {
 							/* "Ich warte": without a session there is no queue to
 						   wait in, so the room waits here and steps on by itself. */
@@ -1008,7 +1018,7 @@ const LiveChatEntryRoomContent = ({
 						leaveFailed={leaveFailed}
 						onAccept={() => handleAccept()}
 						onLeave={handleLeave}
-						onMailCounselling={goToMail}
+						onMailCounselling={mailOffered ? goToMail : undefined}
 					/>
 				)}
 			</EntryRoomView>

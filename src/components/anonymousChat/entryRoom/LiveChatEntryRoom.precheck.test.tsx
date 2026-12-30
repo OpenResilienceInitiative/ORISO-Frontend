@@ -58,6 +58,10 @@ vi.mock('../../orbitalTrails/OrbitalTrails', () => ({
 		</div>
 	)
 }));
+const account = vi.hoisted(() => ({ conversionPageUseful: true }));
+vi.mock('../../liveChatConversion/lastingLiveChatAccount', () => ({
+	useLiveChatAccount: () => account
+}));
 vi.mock('../../../api/apiGetConsultantAvailability', () => ({
 	apiGetConsultantAvailability: vi.fn()
 }));
@@ -132,6 +136,27 @@ describe('LiveChatEntryRoom — who is live, before anything is created', () => 
 		expect(navigation).toHaveBeenCalledWith('/live-chat/convert', {
 			state: { topicId: undefined }
 		});
+	});
+
+	it('offers a redeemed guest no written counselling where keeping the account is off (FE#2798)', async () => {
+		account.conversionPageUseful = false;
+		vi.mocked(apiGetConsultantAvailability).mockResolvedValue(live(0));
+		vi.mocked(apiGetAnonymousEnquiryDetails).mockResolvedValue({
+			status: 'NEW',
+			numAvailableConsultants: 0,
+			peopleAhead: 1
+		} as never);
+		sessionStorage.setItem('anonymous-pseudonym-name-42', 'guest');
+		render(<LiveChatEntryRoom sessionId={42} topicSlug="U25" />);
+		await flush(4000);
+		await flush(4000);
+		expect(
+			screen.queryByRole('button', {
+				name: /Anfrage an eine Beratungsstelle schreiben/
+			})
+		).toBeNull();
+		expect(screen.getByRole('button', { name: /Ich warte/ })).toBeTruthy();
+		account.conversionPageUseful = true;
 	});
 
 	it('keeps the name read-only when only the landing tenant allows typing', async () => {

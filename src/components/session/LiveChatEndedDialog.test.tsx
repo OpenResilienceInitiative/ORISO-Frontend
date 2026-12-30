@@ -16,6 +16,18 @@ vi.mock('react-i18next', () => ({
 	useTranslation: () => ({ t: (key: string) => key })
 }));
 vi.mock('../logout/logout', () => ({ logout }));
+const navigate = vi.hoisted(() => vi.fn());
+vi.mock('react-router-dom', () => ({ useNavigate: () => navigate }));
+const account = vi.hoisted(() => ({
+	conversionOffered: false,
+	answered: true
+}));
+vi.mock('../liveChatConversion/lastingLiveChatAccount', () => ({
+	useLiveChatAccount: (enabled: boolean) => ({
+		...account,
+		conversionOffered: enabled && account.conversionOffered
+	})
+}));
 vi.mock('../m3Dialog/M3Dialog', () => ({
 	M3Dialog: (props: any) => {
 		dialogProps.current = props;
@@ -43,6 +55,8 @@ afterEach(() => {
 	cleanup();
 	logout.mockReset();
 	dialogProps.current = null;
+	navigate.mockReset();
+	account.conversionOffered = false;
 });
 
 /* Product owner, 3 Dec 2026: the guest's account is gone with the chat.
@@ -103,5 +117,27 @@ describe('the guest whose live chat ended', () => {
 					.hasAttribute('disabled')
 			).toBe(false)
 		);
+	});
+
+	it('also offers to keep the account where the server allows it (FE#2798)', () => {
+		account.conversionOffered = true;
+		render(<LiveChatEndedDialog endedBy="CONSULTANT" topicId={7} />);
+		const dialog = screen.getByRole('alertdialog');
+		expect(dialog.textContent).toContain('liveChat.ended.keepByCounsellor');
+		expect(dialog.textContent).toContain('liveChat.ended.keepNotice');
+		expect(
+			dialogProps.current.actions.map((action: any) => action.label)
+		).toEqual(['liveChat.ended.logout', 'liveChat.ended.continue']);
+
+		fireEvent.click(screen.getByText('liveChat.ended.continue'));
+		expect(navigate).toHaveBeenCalledWith('/live-chat/convert', {
+			state: { topicId: 7 }
+		});
+	});
+
+	it('does not ask a guest who deleted the account to keep it', () => {
+		account.conversionOffered = true;
+		render(<LiveChatEndedDialog endedBy="ADVICE_SEEKER" />);
+		expect(screen.queryByText('liveChat.ended.continue')).toBeNull();
 	});
 });
