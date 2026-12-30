@@ -127,11 +127,11 @@ function iconOf(svg: SVGSVGElement, place: Place): PagePart | null {
 	const p: Extract<PagePart, { k: 'icon' }>['p'] = [];
 	for (const node of svg.querySelectorAll<SVGGraphicsElement>('path, use')) {
 		if (node.closest('defs, clipPath, mask, symbol')) continue;
-		const shape =
+		const source =
 			node instanceof SVGUseElement
 				? svg.querySelector(node.href.baseVal || 'none')
 				: node;
-		const d = shape?.getAttribute('d');
+		const d = source?.getAttribute('d');
 		const matrix = node.getCTM();
 		if (!d || !matrix) continue;
 		const { fill, stroke, strokeWidth } = getComputedStyle(node);
@@ -156,9 +156,10 @@ function iconOf(svg: SVGSVGElement, place: Place): PagePart | null {
 export function captureLoginPage(root: HTMLElement): LoginPagePicture {
 	const width = window.innerWidth;
 	const height = window.innerHeight;
-	const typed = [...root.querySelectorAll('input')]
-		.map(({ value }) => value.trim().toLowerCase())
-		.filter((value) => value.length > 2);
+	const typed = [...root.querySelectorAll('input')].flatMap(({ value }) => {
+		const words = value.trim().toLowerCase();
+		return words.length > 2 ? [words] : [];
+	});
 	const parts: PagePart[] = [];
 	let pathChars = 0;
 

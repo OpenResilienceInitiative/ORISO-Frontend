@@ -130,7 +130,7 @@ export function startLoginThread(
 							glyphs: scene.glyphs.filter(({ typed }) => !typed)
 						},
 						(_, value) =>
-							typeof value === 'number' ? tenth(value) : value
+							Number.isFinite(value) ? tenth(value) : value
 					)
 				)
 			};

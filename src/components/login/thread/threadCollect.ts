@@ -43,9 +43,7 @@ function primaryInk(press: Element, fill: string) {
 	press.after(probe);
 	const primary = getComputedStyle(probe).color;
 	probe.remove();
-	return (press as HTMLButtonElement).disabled || clear(fill)
-		? primary
-		: fill;
+	return press.matches(':disabled') || clear(fill) ? primary : fill;
 }
 
 /**
@@ -79,7 +77,7 @@ export function collectThreadScene(
 	const outlines = [
 		...(picture === 'code' ? codeRow : pane)!.querySelectorAll('fieldset')
 	]
-		.map((node) => {
+		.flatMap((node) => {
 			const rect = rectOf(
 				node,
 				px(getComputedStyle(node).borderTopLeftRadius)
@@ -87,13 +85,12 @@ export function collectThreadScene(
 			// A fieldset draws its top line through the middle of its legend.
 			const notch = node.querySelector('legend');
 			const lead = (notch?.getBoundingClientRect().height ?? 0) / 2;
-			return {
-				rect: { ...rect, y: rect.y + lead, h: rect.h - lead },
-				notch
-			};
+			const line = { ...rect, y: rect.y + lead, h: rect.h - lead };
+			// The code field waits folded behind the button until it is needed.
+			return seen(line) && line.y + line.h <= button.y + 1
+				? [{ rect: line, notch }]
+				: [];
 		})
-		// The code field waits folded behind the button until it is needed.
-		.filter(({ rect }) => seen(rect) && rect.y + rect.h <= button.y + 1)
 		.sort((a, b) => b.rect.y - a.rect.y);
 	const notches = outlines
 		.map(({ rect, notch }) => {
@@ -138,9 +135,10 @@ export function collectThreadScene(
 	const heading = title && textRect(title);
 	const stage = [
 		...root.querySelectorAll('.stageLayout__stage, .stageMobileHero')
-	]
-		.map((node) => rectOf(node))
-		.filter(seen);
+	].flatMap((node) => {
+		const rect = rectOf(node);
+		return seen(rect) ? [rect] : [];
+	});
 	const onStage = (r: ThreadRect) =>
 		stage.some(
 			(s) => r.x + r.w / 2 < s.x + s.w && r.y + r.h / 2 < s.y + s.h
@@ -151,7 +149,7 @@ export function collectThreadScene(
 		)
 	]
 		.map((node) => rectOf(node, 999))
-		.filter(seen)[0];
+		.find(seen);
 	const claimNode = [
 		...root.querySelectorAll('.stage__claim, .stageMobileHero__claim')
 	].find((node) => seen(rectOf(node)));

@@ -49,9 +49,11 @@ type Scope = {
 	readonly location: { href: string };
 	importScripts?(...urls: string[]): void;
 };
-const scope = globalThis as unknown as Scope;
+/** The worker's own global, which the DOM types describe as a window. */
+declare const self: Scope;
+const scope = self;
 const nextFrame = (callback: () => void) =>
-	typeof scope.requestAnimationFrame === 'function'
+	scope.requestAnimationFrame
 		? scope.requestAnimationFrame(callback)
 		: setTimeout(callback, 16);
 
