@@ -14,10 +14,16 @@ import {
 	loadMediaAiConsent,
 	revokeMediaAiConsent
 } from './mediaAiConsentStore';
+import { isCoveredBySenderAiConsent } from '../../services/mediaAiSenderConsent';
 
 const apiGetMediaAiConsent = vi.fn();
 const apiGiveMediaAiConsent = vi.fn();
 const apiRevokeMediaAiConsent = vi.fn();
+const apiGetMediaAiSenderConsents = vi.fn();
+vi.mock('../../api/apiMediaAiSenderConsents', () => ({
+	apiGetMediaAiSenderConsents: (roomId: string) =>
+		apiGetMediaAiSenderConsents(roomId)
+}));
 vi.mock('../../api/apiMediaAiConsent', () => ({
 	apiGetMediaAiConsent: (roomId: string) => apiGetMediaAiConsent(roomId),
 	apiGiveMediaAiConsent: (roomId: string) => apiGiveMediaAiConsent(roomId),
@@ -70,6 +76,40 @@ describe('media AI consent cache (#2976)', () => {
 		expect(getCachedMediaAiConsent('!a')?.consented).toBe(false);
 		expect(apiGetMediaAiConsent).not.toHaveBeenCalled();
 	});
+
+	// The shared answer about the senders would otherwise stay up to 5 s old.
+	it.each([
+		['revoking', revokeMediaAiConsent, apiRevokeMediaAiConsent],
+		['a failed revoking', revokeMediaAiConsent, apiRevokeMediaAiConsent],
+		['giving', giveMediaAiConsent, apiGiveMediaAiConsent],
+		['logout', async () => forgetMediaAiConsents(), undefined]
+	])(
+		'looks up the consents of the senders again after %s',
+		async (name, change, api) => {
+			const mine = {
+				matrixUserId: '@me:matrix.test',
+				consentedAt: '2026-12-20T10:00:00Z'
+			};
+			const picture = {
+				roomId: '!a',
+				senderId: mine.matrixUserId,
+				sentAt: Date.parse('2026-12-21T10:00:00Z')
+			};
+			apiGetMediaAiSenderConsents.mockResolvedValue([mine]);
+			expect(await isCoveredBySenderAiConsent(picture)).toBe(true);
+			apiGetMediaAiSenderConsents.mockResolvedValue([]);
+			if (name.startsWith('a failed')) {
+				// The server may have stored it before the answer got lost.
+				api?.mockRejectedValue(new Error('offline'));
+			} else {
+				api?.mockResolvedValue(consent('!a', false));
+			}
+
+			await change('!a').catch(() => undefined);
+
+			expect(await isCoveredBySenderAiConsent(picture)).toBe(false);
+		}
+	);
 
 	it('forgets everything on logout', async () => {
 		apiGiveMediaAiConsent.mockResolvedValue(consent('!a', true));

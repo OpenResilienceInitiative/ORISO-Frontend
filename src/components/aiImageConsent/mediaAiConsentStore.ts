@@ -5,6 +5,7 @@ import {
 	apiRevokeMediaAiConsent,
 	type MediaAiConsent
 } from '../../api/apiMediaAiConsent';
+import { forgetSenderAiConsents } from '../../services/mediaAiSenderConsent';
 
 /**
  * #2976: the person's consent to the AI image check, per room, cached in
@@ -38,11 +39,18 @@ export const loadMediaAiConsent = (roomId: string): Promise<MediaAiConsent> => {
 	return read;
 };
 
+/**
+ * A change decides at once which pictures the AI may still get. Also after a
+ * failed request: the server may have stored it before the answer got lost.
+ */
+const change = (roomId: string, request: Promise<MediaAiConsent>) =>
+	request.then(publish).finally(() => forgetSenderAiConsents(roomId));
+
 export const giveMediaAiConsent = (roomId: string) =>
-	apiGiveMediaAiConsent(roomId).then(publish);
+	change(roomId, apiGiveMediaAiConsent(roomId));
 
 export const revokeMediaAiConsent = (roomId: string) =>
-	apiRevokeMediaAiConsent(roomId).then(publish);
+	change(roomId, apiRevokeMediaAiConsent(roomId));
 
 export const subscribeMediaAiConsents = (listener: () => void) => {
 	listeners.add(listener);
@@ -55,6 +63,7 @@ export const subscribeMediaAiConsents = (listener: () => void) => {
 export const forgetMediaAiConsents = () => {
 	consents.clear();
 	reads.clear();
+	forgetSenderAiConsents();
 	listeners.forEach((listener) => listener());
 };
 
