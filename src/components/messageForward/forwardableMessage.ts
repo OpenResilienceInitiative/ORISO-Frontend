@@ -54,3 +54,27 @@ export const isForwardableMessage = (
 	}
 	return Boolean(text.trim()) || Boolean(message.attachments?.length);
 };
+
+/**
+ * #2976: whether a picture may be among the messages. A message this list
+ * does not hold counts as one, so the consent is rather asked once too often.
+ */
+export const mayHoldPicture = (
+	messages:
+		| ReadonlyArray<{
+				_id: string;
+				attachments?: ReadonlyArray<{ type?: string }> | null;
+				file?: { type?: string } | null;
+		  }>
+		| null
+		| undefined,
+	eventIds: ReadonlyArray<string>
+): boolean =>
+	eventIds.some((id) => {
+		const message = messages?.find(({ _id }) => _id === id);
+		return (
+			!message ||
+			Boolean(message.file?.type?.startsWith('image/')) ||
+			Boolean(message.attachments?.some(({ type }) => type === 'image'))
+		);
+	});

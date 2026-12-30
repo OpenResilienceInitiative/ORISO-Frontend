@@ -108,8 +108,12 @@ const Menu = ({
 	callsInMenu = false,
 	userData = counsellor,
 	status = 2,
-	onCreateAppointment
+	onCreateAppointment,
+	isSupervisor,
+	sideRoomIds
 }: {
+	isSupervisor?: boolean;
+	sideRoomIds?: { supervision?: string; team?: string };
 	callsInMenu?: boolean;
 	userData?: object;
 	status?: number;
@@ -156,6 +160,8 @@ const Menu = ({
 									isAskerInfoAvailable
 									callsInMenu={callsInMenu}
 									onCreateAppointment={onCreateAppointment}
+									isSupervisor={isSupervisor}
+									sideRoomIds={sideRoomIds}
 								/>
 							</ModalProvider>
 						</SessionsDataContext.Provider>
@@ -245,5 +251,62 @@ describe('SessionMenu "Einwilligungen" (#2976)', () => {
 			expect(apiRevokeMediaAiConsent).toHaveBeenCalledWith(ROOM)
 		);
 		await waitFor(() => expect(toggle.checked).toBe(false));
+	});
+
+	it('reads the client room of a supervisor under the client chat’s switch', () => {
+		roomSettings.current = {
+			featureMediaAiScanEnabled: true,
+			featureMediaAiScanSupervisionChatsEnabled: true
+		};
+		const view = render(<Menu isSupervisor />);
+		expect(consentsRow()).toBeNull();
+
+		view.unmount();
+		roomSettings.current = {
+			featureMediaAiScanEnabled: true,
+			featureMediaAiScanOneOnOneChatsEnabled: true
+		};
+		render(<Menu isSupervisor />);
+		expect(consentsRow()).not.toBeNull();
+	});
+
+	it('also revokes the consent given in the side rooms', async () => {
+		roomSettings.current = {
+			featureMediaAiScanEnabled: true,
+			featureMediaAiScanSupervisionChatsEnabled: true,
+			featureMediaAiScanTeamDiscussionsEnabled: true
+		};
+		const given = (roomId: string, consented: boolean) => ({
+			roomId,
+			consented,
+			consentedAt: '2026-12-20T10:00:00Z',
+			revokedAt: null
+		});
+		vi.mocked(apiGetMediaAiConsent).mockImplementation(async (roomId) =>
+			given(roomId, true)
+		);
+		vi.mocked(apiRevokeMediaAiConsent).mockImplementation(async (roomId) =>
+			given(roomId, false)
+		);
+		render(
+			<Menu sideRoomIds={{ supervision: '!super:x', team: '!team:x' }} />
+		);
+		fireEvent.click(consentsRow()!);
+
+		// The client room's own switch is off: only the side rooms are listed.
+		expect(await screen.findAllByRole('switch')).toHaveLength(2);
+		const supervision = screen.getByRole<HTMLInputElement>('switch', {
+			name: /chatStage.menu.supervisionChat/
+		});
+		await waitFor(() => expect(supervision.checked).toBe(true));
+		fireEvent.click(supervision);
+
+		await waitFor(() => expect(supervision.checked).toBe(false));
+		expect(apiRevokeMediaAiConsent).toHaveBeenCalledWith('!super:x');
+		expect(
+			screen.getByRole<HTMLInputElement>('switch', {
+				name: /chatStage.menu.teamChat/
+			}).checked
+		).toBe(true);
 	});
 });

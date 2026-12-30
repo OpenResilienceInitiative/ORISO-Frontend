@@ -9997,8 +9997,10 @@
 		"menu": "Einwilligungen",
 		"dialog": {
 			"title": "KI-Bildprüfung in diesem Gespräch",
-			"notice": "Bilder werden vor dem Anzeigen automatisch von einer KI (Mistral, EU, ohne Speicherung) geprüft.",
+			"notice": "Bilder werden vor dem Anzeigen automatisch von einer KI (Mistral, EU) geprüft.",
 			"details": "So bekommt niemand ungewollt verstörende Bilder zu sehen. Sie stimmen einmal für dieses Gespräch zu und können die Einwilligung jederzeit im Menü unter „Einwilligungen“ widerrufen.",
+			"forwardTitle": "KI-Bildprüfung beim Weiterleiten",
+			"forwardDetails": "Sie stimmen für diese Chats zu, bevor das Bild dorthin geht: {{names}}. Sie können die Einwilligung jederzeit im jeweiligen Chat im Menü unter „Einwilligungen“ widerrufen.",
 			"confirm": "Zustimmen und senden"
 		},
 		"consents": {

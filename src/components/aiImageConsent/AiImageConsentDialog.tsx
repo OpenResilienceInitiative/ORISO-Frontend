@@ -11,6 +11,11 @@ export interface AiImageConsentDialogProps {
 	busy?: boolean;
 	onConfirm: () => void;
 	onCancel: () => void;
+	/**
+	 * Forwarding: the names of the chats the picture goes to. Unset for a
+	 * picture sent in the open conversation.
+	 */
+	forwardTo?: string;
 	/** Stories pin the phone presentation; the app reads the viewport. */
 	bottomSheet?: boolean;
 }
@@ -25,6 +30,7 @@ export const AiImageConsentDialog = ({
 	busy = false,
 	onConfirm,
 	onCancel,
+	forwardTo,
 	bottomSheet
 }: AiImageConsentDialogProps) => {
 	const { t: translate } = useTranslation();
@@ -42,7 +48,11 @@ export const AiImageConsentDialog = ({
 					focusable="false"
 				/>
 			}
-			title={translate('aiImageConsent.dialog.title')}
+			title={translate(
+				forwardTo
+					? 'aiImageConsent.dialog.forwardTitle'
+					: 'aiImageConsent.dialog.title'
+			)}
 			description={translate('aiImageConsent.dialog.notice')}
 			actions={[
 				{ label: translate('app.cancel'), onClick: onCancel },
@@ -56,7 +66,11 @@ export const AiImageConsentDialog = ({
 			]}
 		>
 			<p className="aiImageConsent__text">
-				{translate('aiImageConsent.dialog.details')}
+				{forwardTo
+					? translate('aiImageConsent.dialog.forwardDetails', {
+							names: forwardTo
+						})
+					: translate('aiImageConsent.dialog.details')}
 			</p>
 		</M3Dialog>
 	);

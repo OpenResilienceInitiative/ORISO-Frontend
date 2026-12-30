@@ -50,6 +50,7 @@ import {
 } from './sessionHelpers';
 import { getModality, getModalityIfKnown, Modality } from './getModality';
 import { canForwardFromConversation } from '../messageForward/forwardRules';
+import { mayHoldPicture } from '../messageForward/forwardableMessage';
 import { useForwardSelection } from '../messageForward/useForwardSelection';
 import { MessageForwarding } from '../messageForward/MessageForwarding';
 import { composerPlaceholderKey } from './composerPlaceholder';
@@ -4428,6 +4429,12 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 									: undefined
 							}
 							teamChatToggling={props.teamDiscussionToggling}
+							sideRoomIds={{
+								supervision: hasSupervisionSideRoom
+									? supervisionRoomId
+									: undefined,
+								team: hasTeamSideRoom ? teamRoomId : undefined
+							}}
 							teamChatIndicator={
 								teamChatState === 'on'
 									? {
@@ -5090,6 +5097,9 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 							<MessageForwarding
 								selection={forwardSelection}
 								sourceRoomId={resolvedMatrixRoomId}
+								mayHoldPicture={(eventIds) =>
+									mayHoldPicture(props.messages, eventIds)
+								}
 							/>
 						</div>
 					)}

@@ -1,64 +1,85 @@
 import * as React from 'react';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { AiImageConsentsDialog } from './AiImageConsentsDialog';
+import {
+	AiImageConsentRow,
+	AiImageConsentsDialog
+} from './AiImageConsentsDialog';
 import {
 	giveMediaAiConsent,
 	revokeMediaAiConsent,
 	useMediaAiConsent
 } from './mediaAiConsentStore';
-import { appSnackbarStack } from '../m3Snackbar/snackbarStack';
-import { errorSnackbarEntry } from '../m3Snackbar/errorSnackbarEntry';
+import { showAiImageConsentError } from './showAiImageConsentError';
 
-/**
- * #2976: the "Einwilligungen" entry of a session's More menu. `available`
- * only where the AI image check is on for this room; the dialog shows the
- * consent and lets the person give or revoke it.
- */
-export const useAiImageConsentsMenuEntry = (
-	roomId: string | undefined,
-	active: boolean
-) => {
+/** A room of the open conversation the person may post pictures in. */
+export interface AiImageConsentsRoom {
+	roomId: string | undefined;
+	active: boolean;
+	/** Names the room; needed as soon as it is not the only one. */
+	label: string;
+	isMain?: boolean;
+}
+
+const RoomConsentRow = ({
+	roomId,
+	label
+}: {
+	roomId: string;
+	label?: string;
+}) => {
 	const { t: translate } = useTranslation();
-	const [open, setOpen] = useState(false);
 	const [busy, setBusy] = useState(false);
-	const { consent, status } = useMediaAiConsent(roomId, active && open);
+	const { consent, status } = useMediaAiConsent(roomId, true);
 
 	const change = useCallback(
 		(consented: boolean) => {
-			if (!roomId) return;
 			setBusy(true);
 			(consented ? giveMediaAiConsent : revokeMediaAiConsent)(roomId)
-				.catch(() =>
-					appSnackbarStack.enqueue(
-						errorSnackbarEntry({
-							id: 'ai-image-consent-failed',
-							title: translate('aiImageConsent.error.title'),
-							text: translate('aiImageConsent.error.text'),
-							t: translate
-						})
-					)
-				)
+				.catch(() => showAiImageConsentError(translate))
 				.finally(() => setBusy(false));
 		},
 		[roomId, translate]
 	);
 
-	const dialog =
-		active && open ? (
-			<AiImageConsentsDialog
-				open
-				consent={consent}
-				status={status}
-				busy={busy}
-				onChange={change}
-				onClose={() => setOpen(false)}
-			/>
-		) : null;
+	return (
+		<AiImageConsentRow
+			label={label}
+			consent={consent}
+			status={status}
+			busy={busy}
+			onChange={change}
+		/>
+	);
+};
+
+/**
+ * #2976: the "Einwilligungen" entry of a session's More menu. `available`
+ * only where the AI image check is on for one of the conversation's rooms.
+ * The consent is per room, so the supervision and team rooms have their own
+ * row next to the chat with the client.
+ */
+export const useAiImageConsentsMenuEntry = (rooms: AiImageConsentsRoom[]) => {
+	const [open, setOpen] = useState(false);
+	const shown = rooms.filter(({ active, roomId }) => active && roomId);
+	const available = shown.length > 0;
 
 	return {
-		available: active && Boolean(roomId),
+		available,
 		openDialog: () => setOpen(true),
-		dialog
+		dialog:
+			available && open ? (
+				<AiImageConsentsDialog open onClose={() => setOpen(false)}>
+					{shown.map(({ roomId, label, isMain }) => (
+						<RoomConsentRow
+							key={roomId}
+							roomId={roomId!}
+							label={
+								shown.length > 1 || !isMain ? label : undefined
+							}
+						/>
+					))}
+				</AiImageConsentsDialog>
+			) : null
 	};
 };

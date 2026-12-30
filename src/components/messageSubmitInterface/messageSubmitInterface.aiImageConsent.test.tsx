@@ -354,4 +354,36 @@ describe('AI image check consent before the first picture (#2976)', () => {
 		await waitFor(() => expect(sendMock()).toHaveBeenCalledTimes(1));
 		expect(apiGetMediaAiConsent).not.toHaveBeenCalled();
 	});
+
+	it.each([
+		[
+			'the supervision room',
+			{ targetRoomId: '!supervision:example.org', accent: 'supervision' },
+			'featureMediaAiScanSupervisionChatsEnabled',
+			'!supervision:example.org'
+		],
+		[
+			'the client room, also for a supervisor',
+			{ isSupervisor: true },
+			'featureMediaAiScanOneOnOneChatsEnabled',
+			'!case:example.org'
+		]
+	] as const)(
+		'follows the switch of %s the picture goes to',
+		async (_, props, roomSwitch, roomId) => {
+			vi.mocked(apiGetMediaAiConsent).mockResolvedValue(consent(false));
+			mocks.tenantSettings = {
+				featureMediaAiScanEnabled: true,
+				[roomSwitch]: true
+			};
+			const { container } = render(<Composer {...props} />);
+			await pickFile(container, picture());
+
+			await clickSend();
+
+			expect(await screen.findByRole('dialog')).toBeTruthy();
+			expect(apiGetMediaAiConsent).toHaveBeenCalledWith(roomId);
+			expect(sendMock()).not.toHaveBeenCalled();
+		}
+	);
 });

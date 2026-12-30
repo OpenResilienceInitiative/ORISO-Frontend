@@ -7,33 +7,25 @@ import type { MediaAiConsent } from '../../api/apiMediaAiConsent';
 import type { MediaAiConsentStatus } from './mediaAiConsentStore';
 import './aiImageConsent.styles.scss';
 
-export interface AiImageConsentsDialogProps {
-	open: boolean;
+export interface AiImageConsentRowProps {
+	/** The room this consent is for, where the dialog lists several. */
+	label?: string;
 	consent: MediaAiConsent | undefined;
 	status: MediaAiConsentStatus;
 	/** A change is being stored; the switch waits. */
 	busy?: boolean;
 	onChange: (consented: boolean) => void;
-	onClose: () => void;
-	bottomSheet?: boolean;
 }
 
-/**
- * #2976: "Einwilligungen" of one conversation, opened from its More menu.
- * Today it holds one consent, the AI image check; the switch gives or
- * revokes it for this room. Revoked, the next picture asks again.
- */
-export const AiImageConsentsDialog = ({
-	open,
+/** One room's consent to the AI image check: its state and the switch. */
+export const AiImageConsentRow = ({
+	label,
 	consent,
 	status,
 	busy = false,
-	onChange,
-	onClose,
-	bottomSheet
-}: AiImageConsentsDialogProps) => {
+	onChange
+}: AiImageConsentRowProps) => {
 	const { t: translate, i18n } = useTranslation();
-	const { untilM } = useResponsive();
 	const formatDate = (value: string) => {
 		const date = new Date(value);
 		return Number.isNaN(date.getTime())
@@ -56,6 +48,48 @@ export const AiImageConsentsDialog = ({
 								date: formatDate(consent.revokedAt)
 							})
 						: translate('aiImageConsent.consents.notGiven');
+	const title = [translate('aiImageConsent.consents.aiImageCheck'), label]
+		.filter(Boolean)
+		.join(' – ');
+	return (
+		<div className="aiImageConsent__row">
+			<div className="aiImageConsent__rowText">
+				<p className="aiImageConsent__rowTitle">{title}</p>
+				<output className="aiImageConsent__rowState">
+					{stateText}
+				</output>
+			</div>
+			<Switch
+				checked={Boolean(consent?.consented)}
+				disabled={busy || status === 'loading'}
+				aria-label={title}
+				onChange={(checked) => onChange(checked)}
+			/>
+		</div>
+	);
+};
+
+export interface AiImageConsentsDialogProps {
+	open: boolean;
+	onClose: () => void;
+	/** One `AiImageConsentRow` per room of the conversation. */
+	children: React.ReactNode;
+	bottomSheet?: boolean;
+}
+
+/**
+ * #2976: "Einwilligungen" of one conversation, opened from its More menu.
+ * Today it holds the consents to the AI image check, one per room; a switch
+ * gives or revokes it for that room. Revoked, the next picture asks again.
+ */
+export const AiImageConsentsDialog = ({
+	open,
+	onClose,
+	children,
+	bottomSheet
+}: AiImageConsentsDialogProps) => {
+	const { t: translate } = useTranslation();
+	const { untilM } = useResponsive();
 	return (
 		<M3Dialog
 			open={open}
@@ -72,26 +106,11 @@ export const AiImageConsentsDialog = ({
 				}
 			]}
 		>
-			<div className="aiImageConsent__row">
-				<div className="aiImageConsent__rowText">
-					<p className="aiImageConsent__rowTitle">
-						{translate('aiImageConsent.consents.aiImageCheck')}
-					</p>
-					<p className="aiImageConsent__text">
-						{translate('aiImageConsent.dialog.notice')}
-					</p>
-					<output className="aiImageConsent__rowState">
-						{stateText}
-					</output>
-				</div>
-				<Switch
-					checked={Boolean(consent?.consented)}
-					disabled={busy || status === 'loading'}
-					aria-label={translate(
-						'aiImageConsent.consents.aiImageCheck'
-					)}
-					onChange={(checked) => onChange(checked)}
-				/>
+			<div className="aiImageConsent__rows">
+				<p className="aiImageConsent__text">
+					{translate('aiImageConsent.dialog.notice')}
+				</p>
+				{children}
 			</div>
 		</M3Dialog>
 	);

@@ -1,24 +1,31 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, fn, screen, userEvent } from 'storybook/test';
-import { AiImageConsentsDialog } from './AiImageConsentsDialog';
+import {
+	AiImageConsentRow,
+	AiImageConsentsDialog
+} from './AiImageConsentsDialog';
 import { phone390Globals } from '../message/messageStoryShell';
 
 /**
  * #2976: "Einwilligungen" of one conversation, opened from its More menu
  * (see "Organisms/SessionMenu" › "Einwilligungen"). The switch gives or
- * revokes the AI image check consent of this room.
+ * revokes the AI image check consent of this room; a conversation with a
+ * supervision or team room lists one row per room.
  */
 const meta = {
-	component: AiImageConsentsDialog,
+	component: AiImageConsentRow,
 	parameters: { layout: 'fullscreen' },
 	args: {
-		open: true,
+		consent: undefined,
 		status: 'ready',
-		bottomSheet: false,
-		onChange: fn(),
-		onClose: fn()
-	}
-} satisfies Meta<typeof AiImageConsentsDialog>;
+		onChange: fn()
+	},
+	render: (row) => (
+		<AiImageConsentsDialog open bottomSheet={false} onClose={fn()}>
+			<AiImageConsentRow {...row} />
+		</AiImageConsentsDialog>
+	)
+} satisfies Meta<typeof AiImageConsentRow>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;
@@ -67,8 +74,12 @@ export const Revoked: Story = {
 };
 
 export const NotGivenPhone: Story = {
+	render: (row) => (
+		<AiImageConsentsDialog open bottomSheet onClose={fn()}>
+			<AiImageConsentRow {...row} />
+		</AiImageConsentsDialog>
+	),
 	args: {
-		bottomSheet: true,
 		consent: {
 			roomId: ROOM,
 			consented: false,
@@ -90,5 +101,48 @@ export const LoadFailed: Story = {
 		await expect(await screen.findByRole('status')).toHaveTextContent(
 			'Konnte nicht geladen werden'
 		);
+	}
+};
+
+/** A supervised case: the consent of each room is revoked on its own. */
+export const SeveralRooms: Story = {
+	render: ({ onChange }) => (
+		<AiImageConsentsDialog open bottomSheet={false} onClose={fn()}>
+			<AiImageConsentRow
+				label="Beratungschat"
+				status="ready"
+				consent={{
+					roomId: ROOM,
+					consented: false,
+					consentedAt: null,
+					revokedAt: null
+				}}
+				onChange={fn()}
+			/>
+			<AiImageConsentRow
+				label="Supervisionschat"
+				status="ready"
+				consent={{
+					roomId: '!storybook-supervision:example.org',
+					consented: true,
+					consentedAt: '2026-12-20T10:00:00Z',
+					revokedAt: null
+				}}
+				onChange={onChange}
+			/>
+		</AiImageConsentsDialog>
+	),
+	play: async ({ args }) => {
+		await expect(
+			await screen.findByRole('switch', {
+				name: 'KI-Bildprüfung – Beratungschat'
+			})
+		).not.toBeChecked();
+		const supervision = screen.getByRole('switch', {
+			name: 'KI-Bildprüfung – Supervisionschat'
+		});
+		await expect(supervision).toBeChecked();
+		await userEvent.click(supervision);
+		await expect(args.onChange).toHaveBeenCalledWith(false);
 	}
 };

@@ -22,12 +22,22 @@ export const Notice: Story = {
 	play: async ({ args }) => {
 		const dialog = await screen.findByRole('dialog');
 		await expect(dialog).toHaveTextContent(
-			'Bilder werden vor dem Anzeigen automatisch von einer KI (Mistral, EU, ohne Speicherung) geprüft.'
+			'Bilder werden vor dem Anzeigen automatisch von einer KI (Mistral, EU) geprüft.'
 		);
 		await userEvent.click(
 			screen.getByRole('button', { name: 'Zustimmen und senden' })
 		);
 		await expect(args.onConfirm).toHaveBeenCalledTimes(1);
+	}
+};
+
+/** Forwarding a picture: the notice names the chats it goes to. */
+export const NoticeForward: Story = {
+	args: { bottomSheet: false, forwardTo: 'Team Nord, Interna' },
+	play: async () => {
+		await expect(await screen.findByRole('dialog')).toHaveTextContent(
+			'Team Nord, Interna'
+		);
 	}
 };
 

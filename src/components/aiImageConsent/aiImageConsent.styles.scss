@@ -2,12 +2,17 @@
 .aiImageConsent__icon {
 	width: 32px;
 	height: 32px;
-	color: var(--m3-primary, #a5000a);
+	color: var(--oriso-primary-text);
 }
 
 .aiImageConsent__text {
 	margin: 0;
 	color: var(--m3-on-surface-variant, #444748);
+}
+
+.aiImageConsent__rows {
+	display: grid;
+	gap: 16px;
 }
 
 .aiImageConsent__row {

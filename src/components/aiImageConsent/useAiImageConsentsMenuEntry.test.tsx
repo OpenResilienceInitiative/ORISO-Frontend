@@ -41,7 +41,9 @@ const answer = (consented: boolean) => ({
 });
 
 const Harness = ({ active }: { active: boolean }) => {
-	const entry = useAiImageConsentsMenuEntry('!room', active);
+	const entry = useAiImageConsentsMenuEntry([
+		{ roomId: '!room', active, label: 'main', isMain: true }
+	]);
 	return (
 		<>
 			{entry.available && (

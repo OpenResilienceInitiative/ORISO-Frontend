@@ -3997,6 +3997,7 @@
 	},
 	"aiImageConsent": {
 		"dialog": {
+			"forwardDetails": "Du stimmst für diese Chats zu, bevor das Bild dorthin geht: {{names}}. Du kannst die Einwilligung jederzeit im jeweiligen Chat im Menü unter „Einwilligungen“ widerrufen.",
 			"details": "So bekommt niemand ungewollt verstörende Bilder zu sehen. Du stimmst einmal für dieses Gespräch zu und kannst die Einwilligung jederzeit im Menü unter „Einwilligungen“ widerrufen."
 		},
 		"consents": {

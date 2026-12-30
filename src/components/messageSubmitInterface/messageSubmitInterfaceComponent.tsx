@@ -20,10 +20,8 @@ import { createPortal } from 'react-dom';
 import { useNavigate, useLocation } from 'react-router-dom';
 
 import { SendButton } from './inputField/SendButton';
-import {
-	hasMediaAiScanFeature,
-	hasMediaUploadFeature
-} from '../../utils/mediaUploadHelpers';
+import { hasMediaUploadFeature } from '../../utils/mediaUploadHelpers';
+import { useMediaAiScan } from '../../hooks/useMediaAiScan';
 import { useAiImageConsentGate } from '../aiImageConsent/useAiImageConsentGate';
 import { simulatePracticeCallStart, usePracticeActive } from '../../practice';
 import { isPracticeDraftScope } from '../../practice/practiceDraftScopes';
@@ -2986,10 +2984,24 @@ export const MessageSubmitInterfaceComponent = ({
 		!isPracticing &&
 		askerMessageTransport !== 'enquiry' &&
 		mediaUploadAllowed;
+	// #2976: the switch of the room the picture goes to, whoever writes: the
+	// case owner's supervision composer follows the supervision room's.
+	const aiImageScan = useMediaAiScan(
+		tenant?.settings,
+		teamDiscussion
+			? 'team'
+			: accent === 'supervision'
+				? 'supervision'
+				: activeSession.isGroup
+					? 'group'
+					: isAnonymousChat
+						? 'anonymous'
+						: 'oneOnOne'
+	);
+	// Unknown (loading, unavailable) may be on: ask rather than upload.
 	const aiImageConsentGate = useAiImageConsentGate(
 		targetRoomId ?? resolvedChatSession.matrixRoomId,
-		hasUploadFunctionality &&
-			hasMediaAiScanFeature(effectiveFeatures, featureChatType)
+		hasUploadFunctionality && aiImageScan.state !== 'off'
 	);
 	useEffect(() => {
 		aiImageConsentGateRef.current = aiImageConsentGate.gate;

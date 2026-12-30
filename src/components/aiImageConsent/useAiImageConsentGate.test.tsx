@@ -6,6 +6,7 @@
  */
 import * as React from 'react';
 import {
+	act,
 	cleanup,
 	fireEvent,
 	render,
@@ -26,10 +27,11 @@ import { appSnackbarStack } from '../m3Snackbar/snackbarStack';
 
 const apiGetMediaAiConsent = vi.fn();
 const apiGiveMediaAiConsent = vi.fn();
+const apiRevokeMediaAiConsent = vi.fn();
 vi.mock('../../api/apiMediaAiConsent', () => ({
 	apiGetMediaAiConsent: (roomId: string) => apiGetMediaAiConsent(roomId),
 	apiGiveMediaAiConsent: (roomId: string) => apiGiveMediaAiConsent(roomId),
-	apiRevokeMediaAiConsent: vi.fn()
+	apiRevokeMediaAiConsent: (roomId: string) => apiRevokeMediaAiConsent(roomId)
 }));
 vi.mock('react-i18next', () => ({
 	useTranslation: () => ({ t: (key: string) => key })
@@ -48,13 +50,18 @@ const answer = (consented: boolean) => ({
 const Harness = ({
 	active,
 	file,
-	proceed
+	proceed,
+	...props
 }: {
 	active: boolean;
+	roomId?: string;
 	file: File;
 	proceed: () => void;
 }) => {
-	const gate = useAiImageConsentGate('!room', active);
+	const gate = useAiImageConsentGate(
+		'roomId' in props ? props.roomId : '!room',
+		active
+	);
 	return (
 		<>
 			<button
@@ -179,6 +186,93 @@ describe('useAiImageConsentGate (#2976)', () => {
 		);
 
 		await waitFor(() => expect(enqueue).toHaveBeenCalled());
+		expect(proceed).not.toHaveBeenCalled();
+	});
+
+	it('sends no picture while the room is not known, and says so', () => {
+		const enqueue = vi.spyOn(appSnackbarStack, 'enqueue');
+		const proceed = vi.fn();
+		render(
+			<Harness
+				active
+				roomId={undefined}
+				file={picture}
+				proceed={proceed}
+			/>
+		);
+
+		fireEvent.click(screen.getByText('send'));
+
+		expect(proceed).not.toHaveBeenCalled();
+		expect(enqueue).toHaveBeenCalledTimes(1);
+	});
+
+	it('forgets the waiting picture when the person changes the room', async () => {
+		apiGetMediaAiConsent.mockResolvedValue(answer(false));
+		const proceed = vi.fn();
+		const view = render(
+			<Harness active file={picture} proceed={proceed} />
+		);
+		fireEvent.click(screen.getByText('send'));
+		await screen.findByRole('dialog');
+
+		view.rerender(
+			<Harness active roomId="!other" file={picture} proceed={proceed} />
+		);
+
+		await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+		expect(proceed).not.toHaveBeenCalled();
+	});
+
+	it('does not send into another room when the consent is stored late', async () => {
+		apiGetMediaAiConsent.mockResolvedValue(answer(false));
+		apiRevokeMediaAiConsent.mockResolvedValue(answer(false));
+		let store: (value: unknown) => void = () => {};
+		apiGiveMediaAiConsent.mockReturnValue(
+			new Promise((resolve) => {
+				store = resolve;
+			})
+		);
+		const proceed = vi.fn();
+		const view = render(
+			<Harness active file={picture} proceed={proceed} />
+		);
+		fireEvent.click(screen.getByText('send'));
+		fireEvent.click(
+			await screen.findByRole('button', {
+				name: 'aiImageConsent.dialog.confirm'
+			})
+		);
+		view.rerender(
+			<Harness active roomId="!other" file={picture} proceed={proceed} />
+		);
+		await act(async () => store(answer(true)));
+
+		expect(proceed).not.toHaveBeenCalled();
+	});
+
+	it('uploads nothing when the person cancels while the consent is being stored', async () => {
+		apiGetMediaAiConsent.mockResolvedValue(answer(false));
+		apiRevokeMediaAiConsent.mockResolvedValue(answer(false));
+		let store: (value: unknown) => void = () => {};
+		apiGiveMediaAiConsent.mockReturnValue(
+			new Promise((resolve) => {
+				store = resolve;
+			})
+		);
+		const proceed = vi.fn();
+		render(<Harness active file={picture} proceed={proceed} />);
+		fireEvent.click(screen.getByText('send'));
+		fireEvent.click(
+			await screen.findByRole('button', {
+				name: 'aiImageConsent.dialog.confirm'
+			})
+		);
+		fireEvent.click(screen.getByRole('button', { name: 'app.cancel' }));
+		await act(async () => store(answer(true)));
+
+		expect(apiRevokeMediaAiConsent).toHaveBeenCalledWith('!room');
+
 		expect(proceed).not.toHaveBeenCalled();
 	});
 });
