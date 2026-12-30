@@ -24,6 +24,8 @@ export interface CallShareLink {
 	temporaryAccountAllowed: boolean;
 	/** UserService#1662: the select's options. */
 	allowedGuestAccountModes: GuestAccountMode[];
+	/** #3072: the server's own accounts in the call room; never guests. */
+	serviceMatrixUserIds: string[];
 }
 
 /* A server from before #1662 knows only whether temporary accounts are allowed. */
@@ -64,7 +66,13 @@ const parse = (value: unknown): CallShareLink | null => {
 		allowedGuestAccountModes: allowedModes(
 			data,
 			data.temporaryAccountAllowed
-		)
+		),
+		// A server from before #3072 names none.
+		serviceMatrixUserIds: Array.isArray(data.serviceMatrixUserIds)
+			? data.serviceMatrixUserIds
+					.map(String)
+					.filter((id) => id.startsWith('@'))
+			: []
 	};
 };
 

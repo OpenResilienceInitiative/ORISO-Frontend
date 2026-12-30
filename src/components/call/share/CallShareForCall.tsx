@@ -64,8 +64,13 @@ export const CallShareForCall = ({
 	onShownChange,
 	onLinkMissing
 }: CallShareForCallProps) => {
-	const guests = useCallGuests(sourceRoomId, mediaRoomId, clientGeneration);
 	const [link, setLink] = useState<CallShareLink | null>(null);
+	const guests = useCallGuests(
+		sourceRoomId,
+		mediaRoomId,
+		clientGeneration,
+		link?.serviceMatrixUserIds
+	);
 	const [settings, setSettings] = useState<CallShareSettings | null>(null);
 	// Only the latest change may set the switches; older answers are stale.
 	const latest = useRef(0);
