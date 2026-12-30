@@ -75,7 +75,7 @@ describe('startLoginThread', () => {
 		onFail.mockReset();
 	});
 	afterEach(() => {
-		thread.stop(false);
+		thread?.stop(false);
 		document.body.innerHTML = '';
 		vi.useRealTimers();
 		vi.unstubAllGlobals();
@@ -124,6 +124,19 @@ describe('startLoginThread', () => {
 		vi.stubGlobal('innerWidth', window.innerWidth - 200);
 		window.dispatchEvent(new Event('resize'));
 		expect(onFail).toHaveBeenCalledOnce();
+	});
+
+	it('leaves no layer behind when the worker cannot be created', async () => {
+		vi.stubGlobal(
+			'Worker',
+			class {
+				constructor() {
+					throw new Error('blocked');
+				}
+			}
+		);
+		await expect(begin()).rejects.toThrow('blocked');
+		expect(layer()).toBeNull();
 	});
 
 	it('leaves nothing behind once it is stopped', async () => {

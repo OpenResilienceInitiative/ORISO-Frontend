@@ -62,33 +62,41 @@ function paint(
 	layer.width = Math.round(scene.width * scale);
 	layer.height = Math.round(scene.height * scale);
 	document.body.append(layer);
-	const canvas = layer.transferControlToOffscreen();
-	const worker = warm ?? createWorker();
-	warm = null;
-	worker.onmessage = ({ data }: MessageEvent<ThreadFromWorker>) =>
-		onMessage(data);
-	worker.onerror = onError;
-	worker.postMessage(
-		{
-			type: 'start',
-			canvas,
-			scale,
-			scene,
-			picture,
-			pressedAt,
-			timeOrigin: performance.timeOrigin
-		} satisfies ThreadToWorker,
-		[canvas]
-	);
+	let worker: Worker | undefined;
+	try {
+		const canvas = layer.transferControlToOffscreen();
+		worker = warm ?? createWorker();
+		warm = null;
+		worker.onmessage = ({ data }: MessageEvent<ThreadFromWorker>) =>
+			onMessage(data);
+		worker.onerror = onError;
+		worker.postMessage(
+			{
+				type: 'start',
+				canvas,
+				scale,
+				scene,
+				picture,
+				pressedAt,
+				timeOrigin: performance.timeOrigin
+			} satisfies ThreadToWorker,
+			[canvas]
+		);
+	} catch (error) {
+		worker?.terminate();
+		layer.remove();
+		throw error;
+	}
+	const drawing = worker;
 	return {
-		post: (message: ThreadToWorker) => worker.postMessage(message),
+		post: (message: ThreadToWorker) => drawing.postMessage(message),
 		/** Keeps the drawing on the form when the page moves under it. */
 		move: ({ x, y }: { x: number; y: number }) => {
 			layer.style.transform = `translate(${x}px, ${y}px)`;
 		},
 		/** Ends the drawing; the layer fades or goes at once. */
 		close: (fade: boolean) => {
-			worker.terminate();
+			drawing.terminate();
 			if (!fade) {
 				layer.remove();
 				return;
@@ -246,16 +254,20 @@ export function revealLoginCode(form: HTMLElement): () => void {
 			end();
 			return;
 		}
-		layer = paint(
-			scene,
-			'code',
-			performance.now(),
-			({ type }) => {
-				if (type === 'ready') later(show, layReveal(scene).meetAt);
-				else if (type === 'done') end();
-			},
-			end
-		);
+		try {
+			layer = paint(
+				scene,
+				'code',
+				performance.now(),
+				({ type }) => {
+					if (type === 'ready') later(show, layReveal(scene).meetAt);
+					else if (type === 'done') end();
+				},
+				end
+			);
+		} catch {
+			end();
+		}
 	}, ROW_UNFOLDS_MS);
 	return end;
 }

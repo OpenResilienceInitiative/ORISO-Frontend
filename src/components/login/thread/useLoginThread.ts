@@ -12,6 +12,8 @@ import { loginThreadSupport, watchThreadSupport } from './threadSupport';
 import './loginThread.scss';
 
 const load = () => import('./loginThread');
+/** The code field shows itself when the drawing has not loaded by then. */
+const REVEAL_LOADS_WITHIN_MS = 800;
 
 /**
  * What answers a pending sign-in: the red thread, or, where the thread cannot
@@ -81,18 +83,25 @@ export function useLoginThread(
 		row.dataset.reveal = '';
 		let end: (() => void) | undefined;
 		let over = false;
-		void load()
-			.then(({ revealLoginCode }) => {
-				if (!over) end = revealLoginCode(form);
-			})
-			.catch(() => {
-				delete row.dataset.reveal;
-			});
-		return () => {
+		const stop = () => {
 			over = true;
+			window.clearTimeout(deadline);
+			row.removeEventListener('input', stop);
 			end?.();
 			delete row.dataset.reveal;
 		};
+		// The code may still be loading: typing ends the reveal before it has
+		// begun, and a slow network never leaves the field without its outline.
+		row.addEventListener('input', stop);
+		const deadline = window.setTimeout(stop, REVEAL_LOADS_WITHIN_MS);
+		void load()
+			.then(({ revealLoginCode }) => {
+				if (over) return;
+				window.clearTimeout(deadline);
+				end = revealLoginCode(form);
+			})
+			.catch(stop);
+		return stop;
 	}, [ref, reveals]);
 
 	useEffect(() => () => thread.current?.stop(false), []);

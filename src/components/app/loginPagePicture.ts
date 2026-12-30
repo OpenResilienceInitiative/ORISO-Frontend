@@ -161,7 +161,12 @@ export function captureLoginPage(
 ): LoginPagePicture {
 	const width = window.innerWidth;
 	const height = window.innerHeight;
-	const typed = [...root.querySelectorAll('input')].flatMap(({ value }) => {
+	// A text may name the person. Passwords and codes are never read here.
+	const typed = [
+		...root.querySelectorAll<HTMLInputElement>(
+			'input:not([type="password"], [autocomplete="current-password"], [autocomplete="one-time-code"])'
+		)
+	].flatMap(({ value }) => {
 		const words = value.trim().toLowerCase();
 		return words.length > 2 ? [words] : [];
 	});

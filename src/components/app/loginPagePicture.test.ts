@@ -48,6 +48,15 @@ describe('captureLoginPage', () => {
 			expect(sent).not.toContain(secret);
 	});
 
+	it('looks the same whatever the password is', () => {
+		const root = page(`
+			<h2>Anmelden</h2>
+			<input type="password" autocomplete="current-password" />`);
+		const before = captureLoginPage(root, false);
+		root.querySelector('input')!.value = 'Anmelden';
+		expect(captureLoginPage(root, false)).toEqual(before);
+	});
+
 	it('leaves the button out only where the thread goes on', () => {
 		const actions =
 			'<div class="loginForm__actions"><button>Los</button></div>';

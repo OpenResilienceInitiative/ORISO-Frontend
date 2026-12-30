@@ -446,7 +446,9 @@
 					var standing =
 						mark.page &&
 						Array.isArray(mark.page.parts) &&
-						mark.page.width === window.innerWidth
+						mark.page.width === window.innerWidth &&
+						// A browser bar sliding in or out is no reason to drop it.
+						Math.abs(mark.page.height - window.innerHeight) <= 100
 							? mark.page
 							: null;
 					var drawCurtain = function (curtain) {

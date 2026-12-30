@@ -900,6 +900,25 @@ const CodePlay: StoryObj<ThreadArgs>['play'] = async ({ canvasElement }) => {
 	await waitFor(() => expect(layer()).toBeNull(), { timeout: 2000 });
 };
 
+/** The code typed at once: the field takes it and the reveal gives way. */
+const TypeAtOncePlay: StoryObj<ThreadArgs>['play'] = async ({
+	canvasElement
+}) => {
+	const find = (selector: string) => canvasElement.querySelector(selector);
+	await fillIn(canvasElement);
+	await settle();
+	await userEvent.keyboard('{Enter}');
+	await waitFor(() => expect(find('[data-reveal]')).not.toBeNull(), {
+		timeout: 5000,
+		interval: 10
+	});
+	const code = find('#otp') as HTMLInputElement;
+	await userEvent.type(code, '418205');
+	await expect(code).toHaveValue('418205');
+	await expect(find('[data-reveal]')).toBeNull();
+	await waitFor(() => expect(layer()).toBeNull(), { timeout: 1000 });
+};
+
 /** The loop has come round once: it opened the app and began again. */
 const LoopPlay: StoryObj<ThreadArgs>['play'] = async ({
 	args,
@@ -1048,6 +1067,13 @@ export const ThreadCodePhone = threadStory(
 	'Dieselbe Folge auf dem Handy (390 px).',
 	{ secondFactor: 'EMAIL' },
 	{ globals: PHONE }
+);
+
+export const ThreadCodeTypedAtOnce = threadStory(
+	'Roter Faden mit E-Mail-Code — sofort getippt',
+	'Wer den Code sofort eintippt, beendet die Bewegung: Das Feld steht gleich fertig da.',
+	{ secondFactor: 'EMAIL' },
+	{ play: TypeAtOncePlay }
 );
 
 // Always moving: not for the docs page, which shows every story at once.
