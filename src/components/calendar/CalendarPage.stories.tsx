@@ -3411,7 +3411,7 @@ export const WorkingHoursPiece: StoryObj = {
 		// Stored as two windows a day, read back as one day and its pause.
 		await expect(
 			document.querySelectorAll<HTMLInputElement>(
-				'[data-cy="calendar-hours-1"] input[type="time"]'
+				'[data-cy="calendar-hours-1"] input[type="text"]'
 			)[1].value
 		).toBe('18:00');
 		await expect(
