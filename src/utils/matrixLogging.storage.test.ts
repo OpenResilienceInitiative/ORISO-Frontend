@@ -7,8 +7,6 @@ import {
 	resetMatrixLoggingForTests
 } from './matrixLogging';
 
-/* The SDK's real logger: it keeps levels in localStorage by logger name, and
-   a room's logger carries the room id in its name. */
 const storedLevels = () =>
 	Object.keys(window.localStorage).filter((key) =>
 		key.startsWith('loglevel')
