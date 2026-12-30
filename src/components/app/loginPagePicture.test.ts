@@ -41,19 +41,20 @@ describe('captureLoginPage', () => {
 			<p>Code an hugo.simpson gesendet</p>
 			<p class="loginForm__error">Falsches Passwort</p>
 			<span role="status">Zugang prüfen</span>`);
-		const sent = JSON.stringify(captureLoginPage(root));
+		const sent = JSON.stringify(captureLoginPage(root, false));
 		expect(sent).toContain('Anmelden');
 		expect(sent).toContain('Benutzername');
 		for (const secret of ['hugo', 'geheim', 'Falsches', 'Zugang'])
 			expect(sent).not.toContain(secret);
 	});
 
-	it('leaves the button to the thread while it runs', () => {
+	it('leaves the button out only where the thread goes on', () => {
 		const actions =
 			'<div class="loginForm__actions"><button>Los</button></div>';
 		const root = page(actions);
-		expect(JSON.stringify(captureLoginPage(root))).toContain('Los');
-		root.firstElementChild!.classList.add('loginForm--thread');
-		expect(JSON.stringify(captureLoginPage(root))).not.toContain('Los');
+		expect(JSON.stringify(captureLoginPage(root, false))).toContain('Los');
+		expect(JSON.stringify(captureLoginPage(root, true))).not.toContain(
+			'Los'
+		);
 	});
 });

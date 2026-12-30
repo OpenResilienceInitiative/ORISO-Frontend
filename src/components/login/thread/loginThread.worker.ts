@@ -13,7 +13,6 @@ import {
 	REVEAL_END_MS,
 	layReveal,
 	layThread,
-	revealSign,
 	smooth,
 	threadGlow
 } from './threadScene';
@@ -32,8 +31,7 @@ export type ThreadToWorker =
 			timeOrigin: number;
 	  }
 	/** Accepted: signs take the place of the typed values. */
-	| { type: 'seal' }
-	| { type: 'stop' };
+	| { type: 'seal' };
 
 export type ThreadFromWorker =
 	/** `url` and `module`: how the next document starts this worker again. */
@@ -208,7 +206,10 @@ function threadPainter(
 	};
 }
 
-/** The code field: the outline draws itself, six signs flicker and go. */
+/**
+ * The code field: its outline draws itself. Nothing appears inside: the field
+ * is empty and waits for the person, not for more text.
+ */
 function codePainter(
 	ctx: OffscreenCanvasRenderingContext2D,
 	scene: ThreadScene
@@ -256,18 +257,6 @@ function codePainter(
 			ctx.beginPath();
 			ctx.roundRect(field.x, field.y, field.w, field.h, field.r);
 			ctx.fill();
-		}
-		if (scene.code) {
-			const { x, y, size } = scene.code;
-			ctx.font = `500 ${size}px ${MONO}`;
-			ctx.textAlign = 'left';
-			ctx.textBaseline = 'middle';
-			for (let i = 0; i < 6; i++) {
-				const { share, digit } = revealSign(i, t);
-				if (share <= 0) continue;
-				ctx.globalAlpha = 0.6 * share;
-				ctx.fillText(String(digit), x + i * (size * 0.62 + 4), y);
-			}
 		}
 	};
 }

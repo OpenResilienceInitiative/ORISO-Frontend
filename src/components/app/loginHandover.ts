@@ -170,7 +170,7 @@ let detailCap = 0;
 export const LOGIN_HANDOVER_CONTENT_GRACE_MS = 250;
 /**
  * Content is never worth waiting for longer than this after "ready". The
- * sign scene runs meanwhile; on a slow phone the previews took over 8 s to
+ * thread runs on meanwhile; on a slow phone the previews took over 8 s to
  * decrypt (#2774), and an earlier opening showed them change.
  */
 export const LOGIN_HANDOVER_FINISH_MAX_WAIT_MS = 15_000;
@@ -370,20 +370,23 @@ export const persistLoginHandover = (standing?: {
 	const at = Date.now();
 	const scheme = handoverScheme ?? systemScheme();
 	if (sourceCurtain) {
-		try {
-			storage?.setItem(
-				LOGIN_HANDOVER_STORAGE_KEY,
-				JSON.stringify({
-					at,
-					scheme,
-					background: sourceCurtain.panelColor,
-					curtain: sourceCurtain,
-					...standing
-				})
-			);
-			return;
-		} catch {
-			// Try a plain loading mark if storage is full.
+		const mark = {
+			at,
+			scheme,
+			background: sourceCurtain.panelColor,
+			curtain: sourceCurtain
+		};
+		// Over quota: the curtain alone, then a plain loading mark.
+		for (const value of [{ ...mark, ...standing }, mark]) {
+			try {
+				storage?.setItem(
+					LOGIN_HANDOVER_STORAGE_KEY,
+					JSON.stringify(value)
+				);
+				return;
+			} catch {
+				// Try the smaller one.
+			}
 		}
 	}
 	const snapshot = snapshotHandoverScreen();

@@ -58,6 +58,39 @@ describe('login handover state', () => {
 		resetLoginHandoverForTests(false);
 	});
 
+	it('keeps the curtain when the page picture is too large to store', () => {
+		beginLoginHandover({ curtain });
+		const store = Storage.prototype.setItem;
+		const full = vi
+			.spyOn(Storage.prototype, 'setItem')
+			.mockImplementation(function (this: Storage, key, value) {
+				if (value.length > 5000) throw new Error('quota');
+				store.call(this, key, value);
+			});
+		persistLoginHandover({
+			page: {
+				width: 1,
+				height: 1,
+				parts: [
+					{
+						k: 'image',
+						x: 0,
+						y: 0,
+						w: 1,
+						h: 1,
+						src: 'x'.repeat(6000)
+					}
+				]
+			}
+		});
+		full.mockRestore();
+		const kept = JSON.parse(
+			sessionStorage.getItem(LOGIN_HANDOVER_STORAGE_KEY)!
+		);
+		expect(kept.curtain).toEqual(curtain);
+		expect(kept.page).toBeUndefined();
+	});
+
 	it('reads a fresh mark and ignores stale or broken ones', () => {
 		const now = 1_000_000;
 		const storage = (value: string | null) => ({ getItem: () => value });

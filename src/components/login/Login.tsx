@@ -212,12 +212,18 @@ export const Login = () => {
 	);
 	const markLoginThread = loginThread.mark;
 	const readStandingPage = useCallback(() => {
-		const stage =
-			loginFormRef.current?.closest<HTMLElement>('.stageLayout');
-		return {
-			thread: markLoginThread(),
-			...(stage && { page: captureLoginPage(stage) })
-		};
+		// Decoration only: a failure here must never touch an accepted login.
+		try {
+			const stage =
+				loginFormRef.current?.closest<HTMLElement>('.stageLayout');
+			const thread = markLoginThread();
+			return {
+				thread,
+				...(stage && { page: captureLoginPage(stage, Boolean(thread)) })
+			};
+		} catch {
+			return undefined;
+		}
 	}, [markLoginThread]);
 	// How far the sign-in has really got (see `LOGIN_STEPS`).
 	const [stepReached, setStepReached] = useState(0);
@@ -339,7 +345,6 @@ export const Login = () => {
 	const [twoFactorType, setTwoFactorType] = useState<TwoFactorType>(
 		TWO_FACTOR_TYPES.NONE
 	);
-	const codeHintKey = codeHintKeyOf(twoFactorType);
 	// Every e-mail challenge from a password submit mailed a code; the resend
 	// link restarts its wait for it (keyed by `id`). #1338
 	const [emailCodeChallenge, setEmailCodeChallenge] = useState<{
@@ -348,6 +353,10 @@ export const Login = () => {
 		/** No new mail went out: the limit is reached, the last code works. */
 		limitReached?: boolean;
 	}>({ id: 0 });
+	// No new mail went out: "just sent" would be wrong, the notice says why.
+	const codeHintKey = emailCodeChallenge.limitReached
+		? null
+		: codeHintKeyOf(twoFactorType);
 
 	const handleUsernameChange = (event) => {
 		// Typing the name is the earliest sign of a sign-in: fetch the app's
@@ -1166,9 +1175,13 @@ export const Login = () => {
 															? 'tooMany'
 															: undefined
 													}
-													offerNow={Boolean(
-														showLoginError
-													)}
+													offerNow={
+														Boolean(
+															showLoginError
+														) &&
+														labelState ===
+															VALIDITY_INVALID
+													}
 													isPaused={
 														isRequestInProgress
 													}

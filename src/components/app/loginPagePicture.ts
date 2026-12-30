@@ -67,14 +67,13 @@ const LEFT_OUT = [
 	'.loginForm__notice',
 	'.loginForm__magicLinkInfo',
 	'.loginForm__pane--info',
-	'.twoFactorAuthResendMail',
+	'.twoFactorAuthResendMail__status',
+	'.twoFactorAuthResendMail__hint',
 	'.stage__title',
 	'.stage__claim',
 	'.stageMobileHero__headline',
 	'.stageMobileHero__claim',
-	'.stageMobileHero__ring',
-	// The thread stands in for the button.
-	'.loginForm--thread .loginForm__actions'
+	'.stageMobileHero__ring'
 ].join();
 /** app.html paints these surfaces itself. */
 const SURFACES =
@@ -152,8 +151,14 @@ function iconOf(svg: SVGSVGElement, place: Place): PagePart | null {
 	return p.length ? { ...place, k: 'icon', p } : null;
 }
 
-/** Reads the page as it stands. Only measures, changes nothing. */
-export function captureLoginPage(root: HTMLElement): LoginPagePicture {
+/**
+ * Reads the page as it stands. Only measures, changes nothing.
+ * `threadGoesOn`: the thread stands in for the button on the next page too.
+ */
+export function captureLoginPage(
+	root: HTMLElement,
+	threadGoesOn: boolean
+): LoginPagePicture {
 	const width = window.innerWidth;
 	const height = window.innerHeight;
 	const typed = [...root.querySelectorAll('input')].flatMap(({ value }) => {
@@ -165,6 +170,7 @@ export function captureLoginPage(root: HTMLElement): LoginPagePicture {
 
 	const walk = (node: Element, above: number, underlined: boolean) => {
 		if (node.matches(LEFT_OUT) || parts.length >= MAX_PARTS) return;
+		if (threadGoesOn && node.matches('.loginForm__actions')) return;
 		const style = getComputedStyle(node);
 		const opacity = above * Number(style.opacity || 1);
 		if (style.display === 'none' || opacity < 0.02) return;

@@ -35,16 +35,25 @@ const backOf = (node: Element | null): string => {
 	return '#fff';
 };
 
-/** The brand colour; the button itself is grey while it is disabled. */
-function primaryInk(press: Element, fill: string) {
+/** A colour token as the page resolves it at `near`. */
+function resolveInk(near: Element, value: string, fallback: string) {
 	const probe = document.createElement('i');
-	probe.style.cssText =
-		'display:none;color:rgb(165, 0, 10);color:var(--m3-primary, rgb(165, 0, 10))';
-	press.after(probe);
-	const primary = getComputedStyle(probe).color;
+	probe.style.cssText = `display:none;color:${fallback};color:${value}`;
+	near.after(probe);
+	const { color } = getComputedStyle(probe);
 	probe.remove();
-	return press.matches(':disabled') || clear(fill) ? primary : fill;
+	return color;
 }
+
+/** The brand colour; the button itself is grey while it is disabled. */
+const primaryInk = (press: Element, fill: string) =>
+	press.matches(':disabled') || clear(fill)
+		? resolveInk(
+				press,
+				'var(--m3-primary, rgb(165, 0, 10))',
+				'rgb(165, 0, 10)'
+			)
+		: fill;
 
 /**
  * Reads the login page once, after the press: where the button, the fields
@@ -160,9 +169,6 @@ export function collectThreadScene(
 	const lockNode = pane.querySelector('.loginForm__securityTeaserIcon');
 	const lock = lockNode && rectOf(lockNode);
 
-	const codeBox = codeInput && rectOf(codeInput);
-	const codeStyle = codeInput && getComputedStyle(codeInput);
-
 	const glyphs: ThreadGlyph[] = [];
 	const seals: ThreadScene['seals'] = [];
 	const measure = new OffscreenCanvas(1, 1).getContext('2d')!;
@@ -242,14 +248,6 @@ export function collectThreadScene(
 		width,
 		height,
 		button,
-		code:
-			codeBox && codeStyle
-				? {
-						x: codeBox.x + px(codeStyle.paddingLeft),
-						y: codeBox.y + codeBox.h / 2,
-						size: px(codeStyle.fontSize)
-					}
-				: null,
 		fields: outlines.map(({ rect }) => rect),
 		notches,
 		seals,
@@ -260,6 +258,6 @@ export function collectThreadScene(
 		stage,
 		glyphs,
 		ink: primaryInk(press, pressStyle.backgroundColor),
-		stageInk: '#fff'
+		stageInk: resolveInk(press, 'var(--oriso-stage-brand-on, #fff)', '#fff')
 	};
 }

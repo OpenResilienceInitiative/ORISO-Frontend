@@ -38,8 +38,6 @@ export interface ThreadScene {
 	fields: ThreadRect[];
 	/** Labels and texts the thread passes behind: it is not drawn there. */
 	notches: ThreadRect[];
-	/** Where the one-time code will stand, while its field is revealed. */
-	code: { x: number; y: number; size: number } | null;
 	/** Where typed values begin: signs stand there once they are sealed. */
 	seals: { x: number; y: number; size: number; color: string }[];
 	heading: ThreadRect | null;
@@ -197,8 +195,6 @@ export interface SignInThread {
 	sides: ThreadPath[];
 	/** When the two ends meet on top of each field. */
 	meets: number[];
-	/** When the lock is reached. */
-	lockAt: number;
 	/** After this the thread starts again from the button's place. */
 	period: number;
 }
@@ -339,8 +335,6 @@ export function layThread(scene: ThreadScene): SignInThread {
 		FORM_PACE_MAX,
 		Math.max(FORM_PACE, (formLength - half) / FORM_MS)
 	);
-	const formMs = (formLength - half) / formPace + 260;
-	const lockAt = LINE_AT_MS + formMs + TOUR_MS;
 	const sides = pens.map((pen) => {
 		const count = pen.xs.length;
 		const at = new Float32Array(count);
@@ -377,13 +371,12 @@ export function layThread(scene: ThreadScene): SignInThread {
 		meets: meetsAt.map(
 			(s) => sides[1].at[Math.min(sides[1].count - 1, s / SAMPLE)]
 		),
-		lockAt: lock ? reached : lockAt,
 		period: reached + 1500 - LINE_AT_MS
 	};
 }
 
 const REVEAL_MS = 600;
-/** The reveal is over: line faded into the field's own ring, signs gone. */
+/** The reveal is over: the line has faded into the field's own ring. */
 export const REVEAL_END_MS = 1000;
 
 export interface ThreadReveal {
@@ -446,17 +439,6 @@ export function layReveal(scene: ThreadScene): ThreadReveal {
 		);
 	}
 	return { sides: [...sides, ...bottoms], meetAt: REVEAL_MS };
-}
-
-/** The six signs that stand in for the code: how strong and which, at `t`. */
-export function revealSign(index: number, t: number) {
-	const age = t - 200 - index * 45;
-	const share = cipherShare(age, 430);
-	return {
-		share,
-		digit:
-			hash(index * 31 + Math.floor(Math.max(0, age) / 110)) < 0.5 ? 0 : 1
-	};
 }
 
 /** How bright the thread is `age` ms after its head has passed. */

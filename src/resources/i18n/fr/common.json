@@ -2020,11 +2020,6 @@
 		},
 		"warning": {
 			"failed": {
-				"app": {
-					"otp": {
-						"missing": "Veuillez saisir le code de votre application pour l'authentification à deux facteurs."
-					}
-				},
 				"email": {
 					"otp": {
 						"missing": "Veuillez saisir le code figurant dans votre e-mail pour l'authentification à deux facteurs."

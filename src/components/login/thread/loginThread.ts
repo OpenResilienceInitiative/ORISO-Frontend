@@ -20,6 +20,8 @@ const ROW_UNFOLDS_MS = 290;
 /** Slower than this over the first frames: the calm button takes over. */
 const MAX_FRAME_MS = 12;
 const MAX_INTERVAL_MS = 34;
+/** No first frame by then: the closed button must not stand there still. */
+const READY_WITHIN_MS = 1500;
 
 const createWorker = () =>
 	new Worker(new URL('./loginThread.worker.ts', import.meta.url), {
@@ -32,7 +34,12 @@ let warm: Worker | null = null;
 export function warmLoginThread() {
 	if (warm || loginThreadSupport() !== 'thread') return;
 	try {
-		warm = createWorker();
+		const worker = createWorker();
+		// A worker that fails to load before the press must not be used.
+		worker.onerror = () => {
+			if (warm === worker) warm = null;
+		};
+		warm = worker;
 	} catch {
 		warm = null;
 	}
@@ -75,6 +82,10 @@ function paint(
 	);
 	return {
 		post: (message: ThreadToWorker) => worker.postMessage(message),
+		/** Keeps the drawing on the form when the page moves under it. */
+		move: ({ x, y }: { x: number; y: number }) => {
+			layer.style.transform = `translate(${x}px, ${y}px)`;
+		},
 		/** Ends the drawing; the layer fades or goes at once. */
 		close: (fade: boolean) => {
 			worker.terminate();
@@ -109,6 +120,8 @@ export function startLoginThread(
 	if (!scene) return null;
 	let stopped = false;
 	let lineTimer = 0;
+	const start = form.getBoundingClientRect();
+	const shift = { x: 0, y: 0 };
 	let source: { url: string; module: boolean } | undefined;
 	const thread: LoginThread = {
 		seal() {
@@ -122,6 +135,7 @@ export function startLoginThread(
 				worker: source.url,
 				module: source.module,
 				startedAt: Math.round(performance.timeOrigin + pressedAt),
+				shift: { ...shift },
 				// Not what was typed, and not how long it was.
 				scene: JSON.parse(
 					JSON.stringify(
@@ -139,6 +153,9 @@ export function startLoginThread(
 			if (stopped) return;
 			stopped = true;
 			window.clearTimeout(lineTimer);
+			window.clearTimeout(readyTimer);
+			window.removeEventListener('resize', follow);
+			window.removeEventListener('scroll', follow, true);
 			layer.close(restore);
 			delete form.dataset.thread;
 			delete form.dataset.sealed;
@@ -163,6 +180,7 @@ export function startLoginThread(
 			if (stopped) return;
 			if (message.type === 'ready') {
 				source = message;
+				window.clearTimeout(readyTimer);
 				// The button has closed to the line; the layer draws it on.
 				lineTimer = window.setTimeout(
 					() => {
@@ -179,6 +197,21 @@ export function startLoginThread(
 		},
 		fail
 	);
+	const readyTimer = window.setTimeout(fail, READY_WITHIN_MS);
+	// Turned to another width, the fields stand elsewhere: the calm button
+	// takes over. Otherwise the page only moved, e.g. as the keyboard closed.
+	const follow = () => {
+		if (window.innerWidth !== scene.width) {
+			fail();
+			return;
+		}
+		const now = form.getBoundingClientRect();
+		shift.x = tenth(now.x - start.x);
+		shift.y = tenth(now.y - start.y);
+		layer.move(shift);
+	};
+	window.addEventListener('resize', follow);
+	window.addEventListener('scroll', follow, true);
 	return thread;
 }
 

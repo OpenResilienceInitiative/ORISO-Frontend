@@ -9,7 +9,7 @@ import { useEffect, useRef, useState } from 'react';
  * 4. `decrypt` – the password is sealed for this tab, so the app can unlock
  *               the message keys and decrypt the conversations;
  * 5. `session` – the user data load and the app opens.
- * The heading shows the step's word, the button "Step n of 5".
+ * Read out by assistive tech; the calm button shows the step's word.
  */
 export const LOGIN_STEPS = [
 	'secure',

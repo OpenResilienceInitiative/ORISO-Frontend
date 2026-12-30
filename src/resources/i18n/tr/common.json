@@ -2020,11 +2020,6 @@
 		},
 		"warning": {
 			"failed": {
-				"app": {
-					"otp": {
-						"missing": "Lütfen iki faktörlü kimlik doğrulama için uygulamanızdaki kodu girin."
-					}
-				},
 				"email": {
 					"otp": {
 						"missing": "İki faktörlü kimlik doğrulama için lütfen e-postanızdaki kodu girin."

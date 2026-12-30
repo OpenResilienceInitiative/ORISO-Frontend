@@ -74,6 +74,14 @@ const emailChallenge = (extra: Record<string, unknown> = {}) =>
 		}
 	});
 
+const refusedCode = () =>
+	new FetchErrorWithOptions(FETCH_ERRORS.BAD_REQUEST, {
+		data: {
+			error: 'invalid_grant',
+			error_description: 'Invalid user credentials'
+		}
+	});
+
 const flush = () =>
 	act(async () => {
 		await vi.advanceTimersByTimeAsync(0);
@@ -226,11 +234,24 @@ describe('Login e-mail code: resend link (#1338)', () => {
 	it('offers a new code at once when the code was refused', async () => {
 		const { container } = await reachEmailCodeStep();
 		const code = container.querySelector<HTMLInputElement>('#otp')!;
-		vi.mocked(autoLogin).mockRejectedValueOnce(new Error('keycloakLogin'));
+		vi.mocked(autoLogin).mockRejectedValueOnce(refusedCode());
 		fireEvent.change(code, { target: { value: '654321' } });
 		fireEvent.keyUp(code, { key: 'Enter' });
 		await flush();
 		expect(resendButton().textContent).toBe(`${COUNTDOWN} 0:30`);
+	});
+
+	it('does not offer a new code because of an outage', async () => {
+		const { container } = await reachEmailCodeStep();
+		const code = container.querySelector<HTMLInputElement>('#otp')!;
+		vi.mocked(autoLogin).mockRejectedValueOnce(new Error('network'));
+		fireEvent.change(code, { target: { value: '654321' } });
+		fireEvent.keyUp(code, { key: 'Enter' });
+		await flush();
+		expect(
+			screen.getByText('login.warning.failed.unavailable')
+		).toBeTruthy();
+		expect(queryResendButton()).toBeNull();
 	});
 
 	it('offers nothing new while a sign-in is running', async () => {

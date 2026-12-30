@@ -2,14 +2,12 @@ import { describe, expect, it } from 'vite-plus/test';
 import {
 	LINE_AT_MS,
 	LINE_HALF,
-	REVEAL_END_MS,
 	type ThreadGlyph,
 	type ThreadScene,
 	cipherAlong,
 	cipherShare,
 	layReveal,
 	layThread,
-	revealSign,
 	threadGlow
 } from './threadScene';
 
@@ -35,7 +33,6 @@ const scene = (over: Partial<ThreadScene> = {}): ThreadScene => ({
 	],
 	notches: [],
 	seals: [],
-	code: null,
 	heading: { x: 818, y: 175, w: 156, h: 38, r: 0 },
 	pill: { x: 984, y: 12, w: 264, h: 48, r: 999 },
 	claim: { x: 145, y: 304, w: 225, h: 24, r: 0 },
@@ -77,13 +74,12 @@ describe('layThread', () => {
 	});
 
 	it('closes the password field first, the name next, the lock last', () => {
-		const { meets, lockAt, period } = layThread(scene());
+		const { meets, period } = layThread(scene());
 		expect(meets).toHaveLength(2);
 		expect(meets[0]).toBeLessThan(1900);
 		expect(meets[0]).toBeLessThan(meets[1]);
 		expect(meets[1]).toBeLessThan(3000);
-		expect(lockAt).toBeGreaterThan(9000);
-		expect(period).toBeGreaterThan(lockAt - LINE_AT_MS);
+		expect(period).toBeGreaterThan(9000);
 	});
 
 	it('runs without the parts a small or bare page does not have', () => {
@@ -190,10 +186,5 @@ describe('the one-time code', () => {
 			for (let i = 1; i < side.count; i++)
 				expect(side.at[i]).toBeGreaterThanOrEqual(side.at[i - 1]);
 		}
-	});
-
-	it('leaves no sign standing in the field', () => {
-		for (let i = 0; i < 6; i++)
-			expect(revealSign(i, REVEAL_END_MS).share).toBe(0);
 	});
 });

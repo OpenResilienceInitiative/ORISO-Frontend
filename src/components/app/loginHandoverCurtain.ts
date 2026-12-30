@@ -358,6 +358,8 @@ export interface LoginThreadMark {
 	module: boolean;
 	/** Wall-clock time of the press. */
 	startedAt: number;
+	/** How far the page has moved under the drawing since. */
+	shift: { x: number; y: number };
 	/** The thread's geometry, without anything the person typed. */
 	scene: unknown;
 }

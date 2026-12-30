@@ -729,6 +729,17 @@
 						canvas.height = Math.round(standing.height * scale);
 						canvas.style.width = standing.width + 'px';
 						canvas.style.height = standing.height + 'px';
+						if (
+							thread.shift &&
+							within(thread.shift.x, -9999, 9999) &&
+							within(thread.shift.y, -9999, 9999)
+						)
+							canvas.style.transform =
+								'translate(' +
+								thread.shift.x +
+								'px, ' +
+								thread.shift.y +
+								'px)';
 						var worker = new Worker(
 							url,
 							thread.module ? { type: 'module' } : undefined
