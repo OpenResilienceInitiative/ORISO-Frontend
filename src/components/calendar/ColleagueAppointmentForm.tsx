@@ -12,7 +12,6 @@ import * as React from 'react';
 import { useMemo, useState } from 'react';
 import dayjs, { type Dayjs } from 'dayjs';
 import { useTranslation } from 'react-i18next';
-import EventOutlinedIcon from '@mui/icons-material/EventOutlined';
 import { OrisoCalendar } from '../form/OrisoCalendar';
 import { OrisoTimePicker } from '../form/OrisoTimePicker';
 import { M3Dialog } from '../m3Dialog/M3Dialog';
@@ -38,6 +37,7 @@ import { useNextDayConfirmation } from './useNextDayConfirmation';
 // the calendar page (Supervision side chat, FE#2494), where nothing else
 // loads them ("MitDeveloper Supervisor" on Staging, 2026-12-04).
 import './calendar.styles.scss';
+import { CalendarIcon } from './calendarIcons';
 
 const join = (day: Dayjs | null, time: Dayjs | null, original?: Date) => {
 	if (!day || !time) return undefined;
@@ -232,11 +232,7 @@ export const useColleagueAppointmentForm = ({
 		description: timedSlot
 			? format(timedSlot.start, timedSlot.end)
 			: t('calendar.dialog.colleagueDescription'),
-		icon: slot?.kind ? (
-			<FacetIcon facet={slot.kind} />
-		) : (
-			<EventOutlinedIcon />
-		),
+		icon: slot?.kind ? <FacetIcon facet={slot.kind} /> : <CalendarIcon />,
 		width: slot ? 400 : 680,
 		actions: [
 			{ label: t('app.cancel'), onClick: onClose },

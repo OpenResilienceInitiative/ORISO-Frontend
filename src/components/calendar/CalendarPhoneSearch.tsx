@@ -2,9 +2,6 @@ import * as React from 'react';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
-import CloseIcon from '@mui/icons-material/Close';
-import ChatBubbleOutlineIcon from '@mui/icons-material/ChatBubbleOutline';
-import AddIcon from '@mui/icons-material/Add';
 import SearchIcon from '@mui/icons-material/Search';
 import { CalendarEntryGlyph } from './CalendarEntryGlyph';
 import { CalendarPersonAvatar } from './CalendarPersonAvatar';
@@ -23,6 +20,7 @@ import type {
 } from './calendarModel';
 import { groupParticipantsOf, type GroupParticipant } from './groupAppointment';
 import './phoneSearch.styles.scss';
+import { AddIcon, ChatIcon, CloseIcon } from './calendarIcons';
 
 /**
  * How the results are laid out. Three prototypes for FE#2744 checkpoint 6;
@@ -289,10 +287,7 @@ export const CalendarPhoneSearch = ({
 						{c.detail ?? t('calendar.phoneSearch.chat')}
 					</span>
 				</span>
-				<ChatBubbleOutlineIcon
-					className="calPhoneSearch__trailing"
-					aria-hidden
-				/>
+				<ChatIcon className="calPhoneSearch__trailing" aria-hidden />
 			</button>
 			{onCreateWith && c.bookable !== false && (
 				<button

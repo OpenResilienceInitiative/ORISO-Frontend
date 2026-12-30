@@ -16,7 +16,6 @@ import * as React from 'react';
 import { useMemo, useState } from 'react';
 import dayjs, { type Dayjs } from 'dayjs';
 import { useTranslation } from 'react-i18next';
-import GroupsOutlinedIcon from '@mui/icons-material/GroupsOutlined';
 import { OrisoCalendar } from '../form/OrisoCalendar';
 import { OrisoTimePicker } from '../form/OrisoTimePicker';
 import { OrisoTextField } from '../form/OrisoTextField';
@@ -43,6 +42,7 @@ import {
 	type GroupParticipant
 } from './groupAppointment';
 import { useDayLabels, useEntryLabel, useRangeFormat } from './useEntryLabel';
+import { GroupsIcon } from './calendarIcons';
 
 const ONSITE_ONLY: AppointmentKind[] = ['onsite'];
 /** UserService stores at most this many characters. */
@@ -201,7 +201,7 @@ export const GroupAppointmentDialog = ({
 					: 'calendar.groupAppointment.createTitle'
 			)}
 			description={t('calendar.groupAppointment.description')}
-			icon={<GroupsOutlinedIcon />}
+			icon={<GroupsIcon />}
 			width={680}
 			fullScreen={fullScreen}
 			onClose={onClose}
@@ -401,7 +401,7 @@ export const useGroupPickForm = ({
 	return {
 		testId: 'calendar-group-pick-dialog',
 		description: t('calendar.groupAppointment.description'),
-		icon: <GroupsOutlinedIcon />,
+		icon: <GroupsIcon />,
 		width: 680,
 		actions: [
 			{ label: t('app.cancel'), onClick: onClose },

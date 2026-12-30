@@ -12,9 +12,6 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { CircularProgress, Popper, TextField } from '@mui/material';
 import dayjs from 'dayjs';
-import AddIcon from '@mui/icons-material/Add';
-import ScheduleIcon from '@mui/icons-material/Schedule';
-import CloseIcon from '@mui/icons-material/Close';
 import BoltOutlinedIcon from '@mui/icons-material/BoltOutlined';
 import { ListSearchField } from '../listSearchField/ListSearchField';
 import { FilterChipRow } from '../displayFilter/FilterChipRow';
@@ -79,6 +76,7 @@ import {
 	useEntryLabel,
 	useRangeFormat
 } from './useEntryLabel';
+import { AddIcon, CloseIcon, TimeIcon } from './calendarIcons';
 
 /** The quick entry's person chips, as before (one of `AVATAR_SIZE_OPTIONS`). */
 const QUICK_PERSON_AVATAR_PX = 28;
@@ -823,10 +821,7 @@ export const CalendarSidebar = ({
 					className="calendarSide__work"
 					data-tour-target="calendar-working-hours"
 				>
-					<ScheduleIcon
-						className="calendarSide__workIcon"
-						aria-hidden
-					/>
+					<TimeIcon className="calendarSide__workIcon" aria-hidden />
 					<span className="calendarSide__workText">
 						{workingHoursSummary
 							? t('calendar.workingHours.summary', {
@@ -1740,7 +1735,7 @@ export const QuickEntry = ({
 									}}
 									data-cy="calendar-quick-free"
 								>
-									<ScheduleIcon aria-hidden />
+									<TimeIcon aria-hidden />
 									{shortTime(start, now)}
 								</button>
 							))}

@@ -24,7 +24,6 @@ import {
 	type AppointmentDraft,
 	type CalendarEntry
 } from './calendarModel';
-import ScheduleIcon from '@mui/icons-material/Schedule';
 import { Box, Button } from '@mui/material';
 import { m3SnackbarActionSx } from '../m3Snackbar/M3Snackbar';
 import { FacetIcon } from './CalendarEntryGlyph';
@@ -33,6 +32,7 @@ import { calendarLocale } from './calendarLocale';
 import type { DialogForm } from './dialogForm';
 import { clockRange } from './clockRange';
 import { useNextDayConfirmation } from './useNextDayConfirmation';
+import { TimeIcon } from './calendarIcons';
 
 /** Monday first, JavaScript weekday numbers. */
 const WEEKDAYS = [1, 2, 3, 4, 5, 6, 0];
@@ -327,7 +327,7 @@ export const useBlockerForm = ({
 					</p>
 					{onWorkingHours && (
 						<p className="calendarDialog__work">
-							<ScheduleIcon
+							<TimeIcon
 								className="calendarDialog__workIcon"
 								aria-hidden
 							/>

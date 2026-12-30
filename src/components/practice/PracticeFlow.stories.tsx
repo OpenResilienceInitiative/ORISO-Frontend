@@ -1895,7 +1895,13 @@ export const Calendar: Story = {
 					within(viewSwitch).getByRole('radio', { name: 'Woche' })
 				);
 			} else {
-				await userEvent.click(viewSwitch);
+				// The target is the SplitButton (#2926): a person presses its
+				// button, not the frame around it.
+				await userEvent.click(
+					viewSwitch.querySelector<HTMLElement>(
+						'[data-cy="calendar-view-menu"]'
+					) ?? viewSwitch
+				);
 				await userEvent.click(
 					await waitFor(() => {
 						const item = document.querySelector<HTMLElement>(

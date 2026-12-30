@@ -12,10 +12,7 @@
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button, Stack } from '@mui/material';
-import ChatOutlinedIcon from '@mui/icons-material/ChatOutlined';
-import EventBusyOutlinedIcon from '@mui/icons-material/EventBusyOutlined';
 import EventRepeatOutlinedIcon from '@mui/icons-material/EventRepeatOutlined';
-import LinkRoundedIcon from '@mui/icons-material/LinkRounded';
 import { M3Dialog } from '../m3Dialog/M3Dialog';
 import { useInvitationForm } from '../directInvitation/InvitationDialog';
 import { CalendarEntryGlyph } from './CalendarEntryGlyph';
@@ -27,6 +24,7 @@ import {
 	type CalendarEntry
 } from './calendarModel';
 import { useEntryLabel, useRangeFormat } from './useEntryLabel';
+import { CalendarCancelIcon, ChatIcon, LinkIcon } from './calendarIcons';
 
 export interface EditAppointmentDialogProps {
 	open: boolean;
@@ -218,7 +216,7 @@ export const EditAppointmentDialog = ({
 						{onChat && (
 							<Button
 								variant="text"
-								startIcon={<ChatOutlinedIcon />}
+								startIcon={<ChatIcon />}
 								onClick={onChat}
 								sx={{
 									borderRadius: 999,
@@ -231,7 +229,7 @@ export const EditAppointmentDialog = ({
 						{invitationUrl && (
 							<Button
 								variant="outlined"
-								startIcon={<LinkRoundedIcon />}
+								startIcon={<LinkIcon />}
 								onClick={() =>
 									void navigator.clipboard
 										?.writeText(invitationUrl)
@@ -252,7 +250,7 @@ export const EditAppointmentDialog = ({
 							<Button
 								variant="text"
 								color="error"
-								startIcon={<EventBusyOutlinedIcon />}
+								startIcon={<CalendarCancelIcon />}
 								onClick={onCancelAppointment}
 								sx={{
 									borderRadius: 999,

@@ -17,7 +17,6 @@ import * as React from 'react';
 import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { IconButton } from '@mui/material';
-import AddIcon from '@mui/icons-material/Add';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import EventRepeatOutlinedIcon from '@mui/icons-material/EventRepeatOutlined';
 import ViewColumnIcon from '@mui/icons-material/ViewColumn';
@@ -35,6 +34,7 @@ import { CalendarEntryGlyph } from './CalendarEntryGlyph';
 import { ColleagueAvatar } from './CalendarPersonAvatar';
 import { calendarLocale } from './calendarLocale';
 import { useEntryKindLabel, useRangeFormat } from './useEntryLabel';
+import { AddIcon } from './calendarIcons';
 
 export interface BandCardBusy {
 	colleague: Colleague;

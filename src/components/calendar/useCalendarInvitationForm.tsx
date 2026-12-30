@@ -18,7 +18,6 @@
 import * as React from 'react';
 import dayjs from 'dayjs';
 import { useTranslation } from 'react-i18next';
-import EventOutlinedIcon from '@mui/icons-material/EventOutlined';
 import {
 	useInvitationForm,
 	type InvitationDialogInitial
@@ -44,6 +43,7 @@ import {
 import { isPracticeMode } from '../../practice/practiceMode';
 import { PRACTICE_CALENDAR_TOUR_ID } from '../../practice/practiceTourIds';
 import { usePracticeTourProgress } from '../../practice/usePracticeTourProgress';
+import { CalendarIcon } from './calendarIcons';
 
 const DEFAULT_HOUR = 10;
 
@@ -161,11 +161,7 @@ export const useCalendarInvitationForm = ({
 			? format(timedSlot.start, timedSlot.end)
 			: t('calendar.dialog.description'),
 		// Every creation dialog has an icon above its title (Frank, *1).
-		icon: slot?.kind ? (
-			<FacetIcon facet={slot.kind} />
-		) : (
-			<EventOutlinedIcon />
-		),
+		icon: slot?.kind ? <FacetIcon facet={slot.kind} /> : <CalendarIcon />,
 		testIds: {
 			root: 'calendar-appointment-dialog',
 			submit: 'calendar-appointment-save'

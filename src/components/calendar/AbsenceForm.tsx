@@ -14,12 +14,12 @@ import { useId, useState } from 'react';
 import dayjs, { type Dayjs } from 'dayjs';
 import { useTranslation } from 'react-i18next';
 import { FormControlLabel, Radio, RadioGroup } from '@mui/material';
-import EventBusyOutlinedIcon from '@mui/icons-material/EventBusyOutlined';
 import { OrisoDatePicker } from '../form/OrisoDatePicker';
 import { OrisoTextField } from '../form/OrisoTextField';
 import { findConflicts, type CalendarEntry } from './calendarModel';
 import type { DialogForm } from './dialogForm';
 import { calendarLocale } from './calendarLocale';
+import { CalendarCancelIcon } from './calendarIcons';
 
 /** Dated (first to last day) or without dates, extending weekly (#2500). */
 export type AbsenceKind = 'dated' | 'weekly';
@@ -143,7 +143,7 @@ export const useAbsenceForm = ({
 	return {
 		testId: 'calendar-absence-dialog',
 		description: t('calendar.absence.description'),
-		icon: <EventBusyOutlinedIcon aria-hidden="true" focusable="false" />,
+		icon: <CalendarCancelIcon aria-hidden="true" focusable="false" />,
 		width: 680,
 		actions: [
 			{ label: t('app.cancel'), onClick: onClose },

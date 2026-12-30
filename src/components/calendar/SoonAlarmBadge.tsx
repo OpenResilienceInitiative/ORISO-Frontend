@@ -7,8 +7,6 @@
  */
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
-import NotificationsActiveOutlinedIcon from '@mui/icons-material/NotificationsActiveOutlined';
-import ScheduleIcon from '@mui/icons-material/Schedule';
 import VolumeUpOutlinedIcon from '@mui/icons-material/VolumeUpOutlined';
 import { ChatMenuDropdownItem } from '../chatMenuDropdown/ChatMenuDropdown';
 import { useSoonText } from './CalendarEntryGlyph';
@@ -19,6 +17,7 @@ import {
 	type AlarmOutput,
 	type SoonAlarm
 } from './calendarSoonAlarm';
+import { AlarmIcon, TimeIcon } from './calendarIcons';
 
 let output: AlarmOutput = {
 	tone: playAlarmTone,
@@ -87,12 +86,12 @@ export const SoonAlarmBadge = ({
 				}}
 			>
 				{armed ? (
-					<NotificationsActiveOutlinedIcon
+					<AlarmIcon
 						className="calendarSoonButton__icon"
 						aria-hidden
 					/>
 				) : (
-					<ScheduleIcon
+					<TimeIcon
 						className="calendarSoonButton__icon"
 						aria-hidden
 					/>

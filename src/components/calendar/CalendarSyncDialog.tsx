@@ -5,12 +5,12 @@
 import * as React from 'react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import SyncOutlinedIcon from '@mui/icons-material/SyncOutlined';
 import { M3Dialog } from '../m3Dialog/M3Dialog';
 import { OrisoTextField } from '../form/OrisoTextField';
 import { ButtonGroup } from '../buttonGroup/ButtonGroup';
 import { useRangeFormat } from './useEntryLabel';
 import { NEUTRAL_CALENDAR_SUMMARY } from '../../utils/neutralCalendarEvent';
+import { SyncIcon } from './calendarIcons';
 
 export interface CalendarFeed {
 	url: string;
@@ -126,7 +126,7 @@ export const CalendarSyncDialog = ({
 		<M3Dialog
 			open={open}
 			data-testid="calendar-sync-dialog"
-			icon={<SyncOutlinedIcon />}
+			icon={<SyncIcon />}
 			title={t('calendar.syncDialog.title')}
 			description={t('calendar.syncDialog.description')}
 			width={560}

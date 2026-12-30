@@ -8,7 +8,6 @@
 import * as React from 'react';
 import { useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import EventOutlinedIcon from '@mui/icons-material/EventOutlined';
 import { DisplayFilterDialog } from '../displayFilter/DisplayFilterDialog';
 import { useDisplayFilterLabels } from '../displayFilter/useDisplayFilterLabels';
 import { useDisplayFilterEmailColumn } from '../displayFilter/useDisplayFilterEmailColumn';
@@ -28,6 +27,7 @@ import {
 	FACET_ICON_COMPONENT,
 	type CalendarEntryFacet
 } from './CalendarEntryGlyph';
+import { CalendarIcon } from './calendarIcons';
 
 /** Kinds that can have a button in the kind row. */
 export const CALENDAR_CHIP_FACETS: CalendarEntryFacet[] = [
@@ -183,7 +183,7 @@ export const CalendarSettingsDialog = ({
 			columns={{ show: true, sound: false }}
 			email={email}
 			labels={labels}
-			icon={<EventOutlinedIcon />}
+			icon={<CalendarIcon />}
 			fullScreen={fullScreen}
 			id={id}
 		/>
