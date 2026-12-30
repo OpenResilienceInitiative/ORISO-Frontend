@@ -1858,6 +1858,7 @@
 	"twoFactorAuth": {
 		"activate": {
 			"app": {
+				"hint": "Code aus Deiner Authenticator-App eingeben.",
 				"step2": {
 					"copy": "Bitte installiere Dir auf Deinem Smartphone oder Tablet eine passende Authenticator-App, wie zum Beispiel die FreeOTP oder Google Authenticator App. Beide Apps sind im Google Play oder Apple App Store verfügbar.",
 					"title": "Installiere Dir die App"

@@ -233,6 +233,16 @@ describe('Login e-mail code: resend link (#1338)', () => {
 		expect(resendButton().textContent).toBe(`${COUNTDOWN} 0:30`);
 	});
 
+	it('offers nothing new while a sign-in is running', async () => {
+		const { container } = await reachEmailCodeStep();
+		const code = container.querySelector<HTMLInputElement>('#otp')!;
+		vi.mocked(autoLogin).mockReturnValueOnce(new Promise(() => undefined));
+		fireEvent.change(code, { target: { value: '654321' } });
+		fireEvent.keyUp(code, { key: 'Enter' });
+		await elapse(40000);
+		expect(queryResendButton()).toBeNull();
+	});
+
 	it('never mentions an e-mail when the code comes from an app', async () => {
 		await reachEmailCodeStep(emailChallenge({ otpType: 'APP' }));
 		expect(
@@ -241,7 +251,7 @@ describe('Login e-mail code: resend link (#1338)', () => {
 		await elapse(60000);
 		expect(queryResendButton()).toBeNull();
 		expect(
-			screen.getByText('login.warning.failed.app.otp.missing')
+			screen.getByText('twoFactorAuth.activate.app.hint')
 		).toBeTruthy();
 	});
 

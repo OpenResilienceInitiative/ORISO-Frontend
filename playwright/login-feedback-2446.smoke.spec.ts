@@ -69,8 +69,11 @@ async function localLogin(page: Page, origin: string, rejectCode = false) {
 			isDestination &&
 			request.resourceType() === 'script' &&
 			path !== '/config.js' &&
-			// Not the app: the login page loaded this worker already.
-			!path.includes('loginThread')
+			// Not the app: the login page loaded this worker already. Served
+			// module by module in development.
+			!/loginThread\.worker|\/login\/thread\/|\/vite\/client\/env\.mjs/.test(
+				path
+			)
 		) {
 			await destinationScripts.promise;
 		}

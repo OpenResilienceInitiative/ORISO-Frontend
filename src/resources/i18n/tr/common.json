@@ -5585,6 +5585,7 @@
 	"twoFactorAuth": {
 		"activate": {
 			"app": {
+				"hint": "Kimlik doğrulama uygulamanızdaki kodu girin.",
 				"step2": {
 					"copy": "Lütfen akıllı telefonunuza veya tabletinize FreeOTP veya Google Authenticator uygulaması gibi uygun bir kimlik doğrulayıcı uygulaması yükleyin. Her iki uygulama da Google Play veya Apple App Store'da mevcuttur.",
 					"download": {
@@ -5649,7 +5650,7 @@
 				},
 				"resend": {
 					"headline": "Kod yok mu?",
-					"hint": "E-postamızdaki kodu girin.",
+					"hint": "Az önce gönderdiğimiz e-postadaki kodu girin.",
 					"new": "Yeni kod gönder",
 					"sent": "Yeni kod gönderildi",
 					"countdown": "Yeni kod gönder ({{time}})",

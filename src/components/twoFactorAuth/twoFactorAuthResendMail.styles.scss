@@ -2,19 +2,35 @@
 	text-align: left;
 
 	&__offer {
+		display: grid;
+		grid-template-rows: 0fr;
+		opacity: 0;
+
+		&--shown {
+			grid-template-rows: 1fr;
+			opacity: 1;
+
+			@media (prefers-reduced-motion: no-preference) {
+				transition:
+					grid-template-rows 320ms cubic-bezier(0.2, 0, 0, 1),
+					opacity 280ms ease-out 120ms;
+			}
+		}
+	}
+
+	&__offerLine {
 		display: flex;
 		flex-wrap: wrap;
 		align-items: baseline;
 		column-gap: 6px;
-		opacity: 0;
+		min-block-size: 0;
+		overflow: hidden;
+	}
 
-		&--shown {
-			opacity: 1;
-
-			@media (prefers-reduced-motion: no-preference) {
-				transition: opacity 400ms ease-out;
-			}
-		}
+	// Room for the focus ring, which the folded line would clip.
+	&__offer--shown &__offerLine {
+		overflow: clip;
+		overflow-clip-margin: 4px;
 	}
 
 	.text {

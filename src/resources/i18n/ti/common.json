@@ -5559,6 +5559,7 @@
 	"twoFactorAuth": {
 		"activate": {
 			"app": {
+				"hint": "በጃኹም ነቲ ካብ መረጋገጺ ኣፕኩም ዝረኸብኩምዎ ኮድ ኣእትዉ።",
 				"step2": {
 					"copy": "በጃኹም ኣብ ስማርትፎንኩም ወይ ጣብላኹም ምቹእ ናይ መረጋገጺ መተግበሪ ከም FreeOTP ወይ Google Authenticator ኣፕ ጽዓኑ። ክልቲኦም ኣፕስ ኣብ Google Play ወይ Apple App Store ይርከቡ።",
 					"download": {
@@ -5623,7 +5624,7 @@
 				},
 				"resend": {
 					"headline": "ኮድ ኣይበጽሐኩምን?",
-					"hint": "በጃኹም ነቲ ካብ ኢመይልና ዝረኸብኩምዎ ኮድ ኣእትዉ።",
+					"hint": "በጃኹም ነቲ ሕጂ ብኢመይል ዝለኣኽናልኩም ኮድ ኣእትዉ።",
 					"new": "ሓድሽ ኮድ ስደድ",
 					"sent": "ሓድሽ ኮድ ተላኢኹ",
 					"countdown": "ሓድሽ ኮድ ስደድ ({{time}})",

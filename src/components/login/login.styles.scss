@@ -527,13 +527,10 @@ $link-hover-text-decoration: $link-text-decoration !default;
 		}
 	}
 
-	&__emailHint {
-		width: 280px;
-		margin-bottom: $grid-base-three;
-
-		@include breakpoint($fromLarge) {
-			width: 320px;
-		}
+	// As far from the code field below as from the password field above.
+	&__codeHint {
+		width: 100%;
+		margin-bottom: 4px;
 	}
 
 	/* One box shape for every informational line in the form; each state

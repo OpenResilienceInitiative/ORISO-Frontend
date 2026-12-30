@@ -5613,6 +5613,7 @@
 	"twoFactorAuth": {
 		"activate": {
 			"app": {
+				"hint": "Code aus Ihrer Authenticator-App eingeben.",
 				"step2": {
 					"copy": "Bitte installieren Sie sich auf Ihrem Smartphone oder Tablet eine passende Authenticator-App, wie zum Beispiel die FreeOTP oder Google Authenticator App. Beide Apps sind im Google Play oder Apple App Store verfügbar.",
 					"download": {
@@ -5677,7 +5678,7 @@
 				},
 				"resend": {
 					"headline": "Kein Code da?",
-					"hint": "Code aus unserer E-Mail eingeben.",
+					"hint": "Code aus der gerade gesendeten E-Mail eingeben.",
 					"new": "Neuen Code senden",
 					"sent": "Neuer Code gesendet",
 					"countdown": "Neuen Code senden ({{time}})",

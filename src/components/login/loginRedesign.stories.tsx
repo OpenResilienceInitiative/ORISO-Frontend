@@ -384,13 +384,13 @@ const emailCodeStory = (
 
 export const EmailCodeCountdown = emailCodeStory(
 	'E-Mail-Code — ruhig nach dem ersten Code',
-	'Direkt nach der Anmeldung wurde ein Code gemailt. Es steht nur da, was zu tun ist. „Kein Code da? Neuen Code senden“ erscheint erst nach 30 s oder nach einem falschen Code; der Platz ist schon reserviert, damit nichts springt.',
+	'Direkt nach der Anmeldung wurde ein Code gemailt. Es steht nur da, was zu tun ist. „Kein Code da? Neuen Code senden“ erscheint erst nach 30 s oder nach einem falschen Code; bis dahin bleibt darunter kein leerer Platz.',
 	{ resend: 'challenge' },
 	async ({ canvasElement }) => {
 		const canvas = await signInUntilEmailCode(canvasElement);
 		await waitFor(() =>
 			expect(
-				canvas.getByText(/Code aus unserer E-Mail|code from our email/)
+				canvas.getByText(/gerade gesendeten E-Mail|email we just sent/)
 			).toBeVisible()
 		);
 		await expect(
@@ -545,6 +545,7 @@ type SecondFactor = 'none' | 'EMAIL' | 'APP';
  * for a code first when `secondFactor` is set, then holds the token request.
  */
 const HeldSignIn = ({
+	mailWaitSeconds,
 	holdMs,
 	reduceMotion = false,
 	secondFactor = 'none',
@@ -554,6 +555,8 @@ const HeldSignIn = ({
 	reduceMotion?: boolean;
 	/** The password alone is not enough: the stub asks for a code first. */
 	secondFactor?: SecondFactor;
+	/** After how long a new code is offered; 30 s when left out. */
+	mailWaitSeconds?: number;
 	children: React.ReactNode;
 }) => {
 	const [isReady, setIsReady] = React.useState(false);
@@ -580,7 +583,10 @@ const HeldSignIn = ({
 				return jsonResponse(400, {
 					error: 'invalid_grant',
 					error_description: 'Missing totp',
-					otpType: secondFactor
+					otpType: secondFactor,
+					...(mailWaitSeconds !== undefined && {
+						resendAvailableInSeconds: mailWaitSeconds
+					})
 				});
 			}
 			await new Promise((done) => window.setTimeout(done, holdMs));
@@ -606,7 +612,7 @@ const HeldSignIn = ({
 			window.fetch = realFetch;
 			window.matchMedia = realMatchMedia;
 		};
-	}, [holdMs, reduceMotion, secondFactor]);
+	}, [holdMs, mailWaitSeconds, reduceMotion, secondFactor]);
 	return isReady ? <>{children}</> : null;
 };
 
@@ -770,9 +776,11 @@ const inStoryTest = '__vitest_browser__' in globalThis;
  */
 const LoopedSignIn = ({
 	secondFactor,
+	mailWaitSeconds = 0,
 	children
 }: {
 	secondFactor: SecondFactor;
+	mailWaitSeconds?: number;
 	children: React.ReactNode;
 }) => {
 	const host = React.useRef<HTMLDivElement>(null);
@@ -798,7 +806,7 @@ const LoopedSignIn = ({
 				while (!over && !find('.loginForm__otp--active'))
 					await pause(50);
 				// Time to watch the field appear, then the code comes in.
-				await pause(2600);
+				await pause(2600 + mailWaitSeconds * 1000);
 				for (let length = 1; length <= 6 && !over; length++) {
 					typeInto(
 						find<HTMLInputElement>('#otp'),
@@ -818,7 +826,7 @@ const LoopedSignIn = ({
 		return () => {
 			over = true;
 		};
-	}, [round, secondFactor]);
+	}, [mailWaitSeconds, round, secondFactor]);
 	return (
 		<div ref={host} key={round} data-round={round}>
 			{children}
@@ -828,6 +836,7 @@ const LoopedSignIn = ({
 
 type ThreadArgs = {
 	loop: boolean;
+	mailWaitSeconds?: number;
 	loginTakesMs: number;
 	reduceMotion: boolean;
 	secondFactor: SecondFactor;
@@ -933,7 +942,13 @@ const threadStory = (
 		}
 	},
 	parameters: { layout: 'fullscreen', docs: { description: { story } } },
-	render: ({ loginTakesMs, reduceMotion, loop, secondFactor }) => {
+	render: ({
+		loginTakesMs,
+		reduceMotion,
+		loop,
+		secondFactor,
+		mailWaitSeconds
+	}) => {
 		const page = (
 			<ThreadSignIn
 				loginTakesMs={loginTakesMs}
@@ -944,11 +959,15 @@ const threadStory = (
 			<HeldSignIn
 				key={`${loginTakesMs}-${reduceMotion}-${loop}-${secondFactor}`}
 				holdMs={120000}
+				mailWaitSeconds={mailWaitSeconds}
 				reduceMotion={reduceMotion}
 				secondFactor={secondFactor}
 			>
 				{loop ? (
-					<LoopedSignIn secondFactor={secondFactor}>
+					<LoopedSignIn
+						mailWaitSeconds={mailWaitSeconds}
+						secondFactor={secondFactor}
+					>
 						{page}
 					</LoopedSignIn>
 				) : (
@@ -1048,6 +1067,18 @@ export const ThreadCodeLoop = threadStory(
 	LOOPED
 );
 
+export const ThreadCodeLateLoop = threadStory(
+	'Roter Faden mit Code — die E-Mail lässt auf sich warten',
+	'Erst steht nur das Codefeld da. Ist die Wartezeit um (hier 3 statt 30 Sekunden), klappt „Kein Code da? Neuen Code senden“ darunter auf.',
+	{
+		loginTakesMs: 3500,
+		loop: true,
+		secondFactor: 'EMAIL',
+		mailWaitSeconds: 3
+	},
+	LOOPED
+);
+
 /** A story in its own window, scaled to the room there is. */
 const StoryWindow = ({
 	title,
@@ -1124,6 +1155,19 @@ export const ThreadCodeOverview: StoryObj = {
 			<StoryWindow
 				title="Handy"
 				story="thread-code-loop"
+				width={390}
+				height={844}
+			/>
+			<StoryWindow
+				title="E-Mail lässt auf sich warten (3 statt 30 s)"
+				story="thread-code-late-loop"
+				width={1280}
+				height={900}
+			/>
+			<StoryWindow
+				title="App-Code, Handy"
+				story="thread-code-loop"
+				args="&args=secondFactor:APP"
 				width={390}
 				height={844}
 			/>

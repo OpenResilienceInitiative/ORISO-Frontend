@@ -128,6 +128,14 @@ const registrationSheetButtonSx = {
 
 type LoginFieldLabelState = typeof VALIDITY_INVALID | null;
 
+/** Says where the code comes from, and never names the wrong place. */
+const codeHintKeyOf = (type: TwoFactorType) => {
+	if (type === TWO_FACTOR_TYPES.EMAIL)
+		return 'twoFactorAuth.activate.email.resend.hint';
+	if (type === TWO_FACTOR_TYPES.APP) return 'twoFactorAuth.activate.app.hint';
+	return null;
+};
+
 export const Login = () => {
 	type LoginMethod = 'password' | 'magicLink';
 	const settings = useAppConfig();
@@ -331,6 +339,7 @@ export const Login = () => {
 	const [twoFactorType, setTwoFactorType] = useState<TwoFactorType>(
 		TWO_FACTOR_TYPES.NONE
 	);
+	const codeHintKey = codeHintKeyOf(twoFactorType);
 	// Every e-mail challenge from a password submit mailed a code; the resend
 	// link restarts its wait for it (keyed by `id`). #1338
 	const [emailCodeChallenge, setEmailCodeChallenge] = useState<{
@@ -1093,16 +1102,13 @@ export const Login = () => {
 										inert={!isOtpRequired}
 									>
 										<div className="loginForm__otpContent">
-											{twoFactorType ===
-												TWO_FACTOR_TYPES.EMAIL && (
+											{codeHintKey && (
 												<Text
-													className="loginForm__emailHint"
+													className="loginForm__codeHint"
 													type="infoLargeAlternative"
 												>
-													<span>
-														{translate(
-															'twoFactorAuth.activate.email.resend.hint'
-														)}
+													<span id="otpHint">
+														{translate(codeHintKey)}
 													</span>
 												</Text>
 											)}
@@ -1121,19 +1127,15 @@ export const Login = () => {
 														)}
 													</span>
 												}
-												helperText={
-													twoFactorType ===
-													TWO_FACTOR_TYPES.APP
-														? translate(
-																`login.warning.failed.app.otp.missing`
-															)
-														: ''
-												}
 												fullWidth
 												inputProps={{
 													'aria-label': translate(
 														'twoFactorAuth.activate.otp.input.label.text'
 													),
+													'aria-describedby':
+														codeHintKey
+															? 'otpHint'
+															: undefined,
 													'maxLength': OTP_LENGTH,
 													'tabIndex': isOtpRequired
 														? 0
@@ -1167,6 +1169,9 @@ export const Login = () => {
 													offerNow={Boolean(
 														showLoginError
 													)}
+													isPaused={
+														isRequestInProgress
+													}
 													onResend={
 														requestNewEmailCode
 													}
