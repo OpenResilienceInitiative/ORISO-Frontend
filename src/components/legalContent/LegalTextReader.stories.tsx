@@ -98,7 +98,15 @@ export const Standalone: Story = {
 		label: 'Datenschutzerklärung'
 	},
 	render: (args) => (
-		<div style={{ maxWidth: 760, height: '100vh', overflowY: 'auto' }}>
+		<div
+			className="orisoScrollSurface"
+			style={{
+				maxWidth: 760,
+				height: '100vh',
+				overflowY: 'auto',
+				paddingRight: 4
+			}}
+		>
 			<LegalTextReader {...args} />
 		</div>
 	)

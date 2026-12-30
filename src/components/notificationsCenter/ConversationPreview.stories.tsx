@@ -173,6 +173,15 @@ export const FilledConversation: Story = {
 				)
 			).toHaveLength(2)
 		);
+		const messages = canvasElement.querySelector<HTMLElement>(
+			'.conversationPreview__messages'
+		)!;
+		await waitFor(() =>
+			expect(
+				messages.querySelector('.messageItem__avatar')
+			).toBeInTheDocument()
+		);
+		await expect(messages.scrollWidth).toBe(messages.clientWidth);
 		for (const avatar of canvasElement.querySelectorAll(
 			'.conversationPreview__header [data-cy="participant-avatar"]'
 		)) {

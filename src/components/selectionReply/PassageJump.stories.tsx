@@ -28,6 +28,7 @@ function Timeline({ shortened }: { shortened: boolean }) {
 	const [open, setOpen] = useState(!shortened);
 	return (
 		<div
+			className="orisoScrollSurface"
 			data-testid="scroller"
 			role="region"
 			aria-label="Verlauf"

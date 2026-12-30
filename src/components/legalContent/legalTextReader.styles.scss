@@ -189,16 +189,9 @@
 			max-width: 76ch;
 			margin: 0 auto;
 		}
-		scrollbar-color: var(--m3-outline-variant, #c4c7c8) transparent;
-		scrollbar-width: thin;
 
 		&::-webkit-scrollbar {
 			width: 4px;
-		}
-
-		&::-webkit-scrollbar-thumb {
-			border-radius: 4px;
-			background-color: var(--m3-outline-variant, #c4c7c8);
 		}
 	}
 
