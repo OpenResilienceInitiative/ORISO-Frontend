@@ -14,7 +14,10 @@ const isLevelSettable = (target: Logger): target is LevelSettableLogger =>
 
 const setLoggerLevel = (target: Logger, level: LogLevelDesc): void => {
 	if (isLevelSettable(target)) {
-		target.setLevel(level);
+		// `false`: do not store the level. The SDK names a room's logger after
+		// the room, so a stored level leaves the room id in the browser, also
+		// after sign-out.
+		target.setLevel(level, false);
 	}
 };
 
@@ -26,6 +29,17 @@ const isMatrixVerboseLoggingEnabled = (
 	verboseLogging: string | undefined = process.env
 		.REACT_APP_MATRIX_VERBOSE_LOGGING
 ): boolean => verboseLogging === 'true';
+
+/** Removes the levels earlier versions stored, one per chat room. */
+const removeStoredLogLevels = (): void => {
+	try {
+		Object.keys(window.localStorage)
+			.filter((key) => key.startsWith('loglevel:matrix'))
+			.forEach((key) => window.localStorage.removeItem(key));
+	} catch {
+		// No storage in this browser: nothing was stored either.
+	}
+};
 
 const applyProductionLogLevel = (rootLogger: MatrixLogger): void => {
 	setLoggerLevel(rootLogger, PRODUCTION_LOG_LEVEL);
@@ -56,6 +70,7 @@ export const configureMatrixLogging = (
 	}
 
 	configured = true;
+	removeStoredLogLevels();
 	applyProductionLogLevel(logger);
 };
 
