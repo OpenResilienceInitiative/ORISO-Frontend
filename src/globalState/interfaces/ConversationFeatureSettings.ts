@@ -84,4 +84,6 @@ export interface AgencyConversationPolicy {
 	tenantId?: number | null;
 	state: 'loading' | 'ready' | 'unavailable';
 	settings?: import('./UserDataInterface').AgencySettingsInterface | null;
+	/** Asks the agency again; only there after a failed request. */
+	retry?: () => void;
 }

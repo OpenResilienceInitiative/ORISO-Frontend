@@ -94,7 +94,7 @@
 		},
 		"aiImageCheck": {
 			"ownRisk": {
-				"text": "Die KI-Bildprüfung hat „{{name}}“ nicht freigegeben. Die Datei wurde nur auf Viren geprüft und kann verstörende Inhalte zeigen. Du lädst sie auf eigenes Risiko herunter."
+				"text": "Die KI-Bildprüfung hat „{{name}}“ nicht freigegeben. Vor dem Download wird die Datei nur auf Viren geprüft; sie kann verstörende Inhalte zeigen. Du lädst sie auf eigenes Risiko herunter."
 			}
 		}
 	},

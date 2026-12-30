@@ -384,7 +384,7 @@
 			"safe": "Bild sicher",
 			"ownRisk": {
 				"title": "Ungeprüftes Bild herunterladen?",
-				"text": "Die KI-Bildprüfung hat „{{name}}“ nicht freigegeben. Die Datei wurde nur auf Viren geprüft und kann verstörende Inhalte zeigen. Sie laden sie auf eigenes Risiko herunter.",
+				"text": "Die KI-Bildprüfung hat „{{name}}“ nicht freigegeben. Vor dem Download wird die Datei nur auf Viren geprüft; sie kann verstörende Inhalte zeigen. Sie laden sie auf eigenes Risiko herunter.",
 				"confirm": "Auf eigenes Risiko herunterladen",
 				"ready": "Nur auf Viren geprüft – auf eigenes Risiko"
 			}

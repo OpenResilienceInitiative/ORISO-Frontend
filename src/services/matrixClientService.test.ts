@@ -20,6 +20,7 @@ import {
 	MatrixClientService,
 	isMatrixExpiredTokenError
 } from './matrixClientService';
+import { rememberOwnUploadPreview } from '../utils/ownUploadPreviews';
 
 const mockedCrypto = vi.hoisted(() => ({
 	setDeviceIsolationMode: vi.fn()
@@ -45,6 +46,10 @@ vi.mock('../components/sessionCookie/getMatrixAccessToken', () => ({
 	createMatrixClient: vi.fn(() => mockedMatrixClient),
 	getMatrixAccessToken: vi.fn(),
 	persistMatrixLoginData: vi.fn()
+}));
+
+vi.mock('../utils/ownUploadPreviews', () => ({
+	rememberOwnUploadPreview: vi.fn()
 }));
 
 vi.mock('../utils/imageDimensions', () => ({
@@ -1327,6 +1332,49 @@ describe('MatrixClientService', () => {
 			uploadContent.mock.invocationCallOrder[0]
 		);
 		expect(sendMessage).toHaveBeenCalledOnce();
+	});
+
+	const uploadPicture = async (
+		beforeUploadEnds: (service: MatrixClientService) => void
+	) => {
+		let finishUpload: (value: { content_uri: string }) => void = () => {};
+		const uploadContent = vi.fn(
+			() =>
+				new Promise<{ content_uri: string }>((resolve) => {
+					finishUpload = resolve;
+				})
+		);
+		const { client } = createRefreshableClient({
+			uploadContent,
+			sendMessage: vi.fn().mockResolvedValue({ event_id: '$event' }),
+			stopClient: vi.fn(),
+			removeAllListeners: vi.fn()
+		});
+		const service = new MatrixClientService();
+		setClient(service, client);
+		vi.mocked(rememberOwnUploadPreview).mockClear();
+		const sending = service
+			.sendFileMessage('!room:matrix.localhost', stubTextFile())
+			.catch(() => undefined);
+		await vi.waitFor(() => expect(uploadContent).toHaveBeenCalled());
+		beforeUploadEnds(service);
+		finishUpload({ content_uri: 'mxc://server/file' });
+		await sending;
+	};
+
+	it('keeps a preview of the own picture once it is uploaded (#2976)', async () => {
+		await uploadPicture(() => undefined);
+
+		expect(rememberOwnUploadPreview).toHaveBeenCalledWith(
+			'mxc://server/file',
+			expect.anything()
+		);
+	});
+
+	it('keeps no preview of a picture whose upload ends after logout (#2976)', async () => {
+		await uploadPicture((service) => service.stopAndCleanup());
+
+		expect(rememberOwnUploadPreview).not.toHaveBeenCalled();
 	});
 
 	it('reports real uploaded bytes as a percentage', async () => {

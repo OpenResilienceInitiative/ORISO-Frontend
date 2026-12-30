@@ -75,6 +75,23 @@ vi.mock('../../globalState', async (original) => {
 		NotificationsContext: react.createContext({ addNotification: () => {} })
 	};
 });
+// #2976: the real timeline, with its props kept for a look.
+const rowProps = vi.hoisted(() => ({
+	last: null as null | { sideRoom?: string }
+}));
+vi.mock('../session/MessageTimeline', async (original) => {
+	const actual =
+		await original<typeof import('../session/MessageTimeline')>();
+	return {
+		...actual,
+		MessageTimeline: (
+			props: React.ComponentProps<typeof actual.MessageTimeline>
+		) => {
+			rowProps.last = props;
+			return <actual.MessageTimeline {...props} />;
+		}
+	};
+});
 const activeView = vi.hoisted(() => vi.fn(async () => undefined));
 
 // The real chatTransportService imports matrix-js-sdk (heavyweight, hangs the
@@ -1015,6 +1032,21 @@ describe('ConversationPreview (#1824): writable through the chat rows and compos
 			accent: 'team'
 		});
 	});
+
+	it.each([
+		['supervision', 'supervision'],
+		['team', 'team'],
+		['main', undefined]
+	] as const)(
+		'#2976: rows of a %s room follow that room’s AI image check switch',
+		(roomKind, sideRoom) => {
+			conversation();
+			rowProps.last = null;
+			open({ access: { capabilities: capabilities(), roomKind } });
+
+			expect(rowProps.last?.sideRoom).toBe(sideRoom);
+		}
+	);
 
 	it('a successful send reads the conversation — once a receipt went out, and never an active view', async () => {
 		conversation();

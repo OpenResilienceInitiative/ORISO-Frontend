@@ -1410,8 +1410,11 @@ export class MatrixClientService {
 
 		options.uploadProgress?.(100);
 		// #2976: the sender sees their own picture blurred while the AI image
-		// check runs. Memory only, this device only.
-		rememberOwnUploadPreview(uploadResponse.content_uri, file);
+		// check runs. Memory only, this device only — and not for an upload that
+		// ends after logout: its preview would outlive the session.
+		if (this.client === client) {
+			rememberOwnUploadPreview(uploadResponse.content_uri, file);
+		}
 
 		return buildMatrixFileMessageContent(
 			file,

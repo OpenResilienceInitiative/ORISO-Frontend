@@ -1,4 +1,5 @@
 import { useConversationFeatureSettings } from '../../hooks/useConversationFeatureSettings';
+import { useMediaAiScan } from '../../hooks/useMediaAiScan';
 import { CarimatMessageContainer } from '../carimat/CarimatMessageContainer';
 import { TemporaryMessageMarker } from '../temporaryAccount/TemporaryMessageMarker';
 import {
@@ -90,7 +91,6 @@ import {
 	publicCounsellorName
 } from '../session/assignedConsultantLabel';
 import {
-	hasMediaAiScanFeature,
 	hasMediaInlineDisplayFeature,
 	type MediaChatType
 } from '../../utils/mediaUploadHelpers';
@@ -1663,13 +1663,18 @@ export const MessageItemComponent = ({
 	// #2976: the recipient's client picks the check path per room, from the
 	// Träger × chat type switch — mapped like media upload, side rooms
 	// included. The attachment reports the real outcome for the mark.
-	const aiImageCheckActive = hasMediaAiScanFeature(
-		effectiveFeatures,
+	const aiImageScan = useMediaAiScan(
+		tenant?.settings,
 		sideRoom ?? mediaChatType
 	);
+	const aiImageCheckActive = aiImageScan.state === 'on';
 	const [aiImageCheckOutcome, setAiImageCheckOutcome] =
 		useState<AiImageCheckState | null>(null);
-	const aiImageCheckMark = aiImageCheck ?? aiImageCheckOutcome ?? undefined;
+	// An outcome counts only while the check applies to this room.
+	const aiImageCheckMark =
+		aiImageCheck ??
+		(aiImageCheckActive ? aiImageCheckOutcome : null) ??
+		undefined;
 
 	const videoCallMessage: VideoCallMessageDTO = alias?.videoCallMessageDTO;
 	/* ADR-018 retires the FURTHER_STEPS renderer together with the alias path
@@ -3082,6 +3087,15 @@ export const MessageItemComponent = ({
 										}
 										isOwnMessage={isMyMessage}
 										aiImageCheckActive={aiImageCheckActive}
+										aiImageCheckUnresolved={
+											aiImageScan.state === 'loading' ||
+											aiImageScan.state === 'unavailable'
+												? aiImageScan.state
+												: undefined
+										}
+										onRetryAiImageCheckPolicy={
+											aiImageScan.retry
+										}
 										onAiImageCheckChange={
 											setAiImageCheckOutcome
 										}
