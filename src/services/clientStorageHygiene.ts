@@ -51,7 +51,10 @@ export const RETAINED_STORAGE_PREFIXES = [
 	'oriso.feedbackMailHint.',
 	// "Nicht mehr einblenden" for the side-chat intro hints: user ids and
 	// booleans only, and the choice must still hold at the next login.
-	'oriso.sideChatIntro.'
+	'oriso.sideChatIntro.',
+	// "Darstellung" (colour scheme, contrast, text size), keyed per account by
+	// a hash: an accessibility choice that must hold at the next sign-in (#2774).
+	'oriso.personal-display.v1:'
 ] as const;
 
 /**
