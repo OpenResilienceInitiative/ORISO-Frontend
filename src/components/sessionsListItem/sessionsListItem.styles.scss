@@ -1020,17 +1020,19 @@ $card-border-grow: $list-item-selected-border-width - 1px;
 
 	// Frank, 7 Dec 2026: a supervision row names two people, each with a
 	// role.
-	// The name is what the supervisor looks for: the role gives way first.
+	// The role says who is who (#2852): a long name or login ends in an
+	// ellipsis first. The role only gives way once the name is down to its
+	// minimum, so a long translation never leaves the name unreadable.
 	&__personName {
-		flex: 0 1 auto;
-		min-width: 0;
+		flex: 0 10000 auto;
+		min-width: 3.5rem;
 		overflow: hidden;
 		white-space: nowrap;
 		text-overflow: ellipsis;
 	}
 
 	&__personRole {
-		flex: 0 1000 auto;
+		flex: 0 1 auto;
 		min-width: 0;
 		overflow: hidden;
 		text-overflow: ellipsis;
@@ -2146,7 +2148,7 @@ $card-border-grow: $list-item-selected-border-width - 1px;
 	white-space: nowrap;
 }
 
-// The counsellor's line: name and role side by side, the role gives way first.
+// The counsellor's line: name and role side by side, the name truncates first.
 .sessionCard .sessionCard__name > .sessionsListItem__username--people {
 	display: flex;
 	align-items: baseline;
@@ -2154,7 +2156,7 @@ $card-border-grow: $list-item-selected-border-width - 1px;
 }
 
 // The advice seeker's line under the counsellor (supervision row): one line,
-// the role gives way before the name does.
+// the name truncates before the role does.
 .sessionCard .sessionCard__preview > .sessionsListItem__supervisionAsker {
 	display: flex;
 	align-items: baseline;

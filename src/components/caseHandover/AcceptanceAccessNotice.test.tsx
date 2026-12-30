@@ -218,3 +218,18 @@ describe('who can read the accepted counselling (FE#2400)', () => {
 		expect(screen.queryByRole('button')).toBeNull();
 	});
 });
+
+// ORISO-Frontend#1315
+describe('standing supervision on the acceptance card', () => {
+	it('names the supervisor only when the room announced supervision', async () => {
+		answer('ASK_BEFORE_ACCESS');
+		notice({ supervisionActive: true });
+		expect(await screen.findByText(`${K}.askBeforeAccess`)).toBeTruthy();
+		expect(screen.getByText(`${K}.supervision`)).toBeTruthy();
+		cleanup();
+		answer('ASK_BEFORE_ACCESS');
+		notice();
+		expect(await screen.findByText(`${K}.askBeforeAccess`)).toBeTruthy();
+		expect(screen.queryByText(`${K}.supervision`)).toBeNull();
+	});
+});

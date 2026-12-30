@@ -69,6 +69,7 @@ import {
 import { getCurrentMatrixUserId } from '../../utils/matrixSession';
 import { MessageItem } from '../message/MessageItemComponent';
 import { MessageTimeline } from './MessageTimeline';
+import { announcesSupervision } from './announcesSupervision';
 import { newMessageAnnouncement } from './newMessageAnnouncement';
 import { newMessageSenderName } from './newMessageSenderName';
 import { viewerRecipientIds } from '../message/messageRecipients';
@@ -5589,6 +5590,10 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 								threadsEnabled
 								threadRootId={activeThreadRootId}
 								forceShow
+								supervisionAnnounced={announcesSupervision(
+									messages || [],
+									isMyMessageMatrix
+								)}
 								clientName={clientDisplayName}
 								askerMatrixUserIdFor={askerMatrixUserIdFor}
 								isOnlyEnquiry={isOnlyEnquiry}
