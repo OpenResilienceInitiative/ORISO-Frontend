@@ -13,12 +13,12 @@ import {
 	persistLoginHandover,
 	rememberLoginHandoverScheme
 } from '../app/loginHandover';
-import { captureLoginPage } from '../app/loginPagePicture';
 import { LOGIN_STEPS, loginStepKey, useLoginSteps } from './loginSteps';
 import { ProgressBar } from '../progressbar/ProgressBar';
 import { useLoginThread } from './thread/useLoginThread';
 import './loginPending.scss';
 import { holdScroll } from './holdScroll';
+import type { captureLoginPage } from '../app/loginPagePicture';
 import { prefetchAppChunks, warmCryptoEngine } from '../app/appChunks';
 import { readLastOpenSession } from '../../utils/lastOpenSession';
 import {
@@ -210,7 +210,18 @@ export const Login = () => {
 		showFeedback,
 		isOtpRequired
 	);
-	const markLoginThread = loginThread.mark;
+	const { mark: markLoginThread, warm: warmLoginThread } = loginThread;
+	const capturePage = useRef<typeof captureLoginPage | null>(null);
+	// Fetched while the person is in the form, so the press never waits.
+	const warmUp = useCallback(() => {
+		warmLoginThread();
+		if (!capturePage.current)
+			void import('../app/loginPagePicture')
+				.then((module) => {
+					capturePage.current = module.captureLoginPage;
+				})
+				.catch(() => undefined);
+	}, [warmLoginThread]);
 	const readStandingPage = useCallback(() => {
 		// Decoration only: a failure here must never touch an accepted login.
 		try {
@@ -219,7 +230,7 @@ export const Login = () => {
 			const thread = markLoginThread();
 			return {
 				thread,
-				...(stage && { page: captureLoginPage(stage, Boolean(thread)) })
+				page: stage && capturePage.current?.(stage, Boolean(thread))
 			};
 		} catch {
 			return undefined;
@@ -909,7 +920,7 @@ export const Login = () => {
 			>
 				<div
 					ref={loginFormRef}
-					onFocusCapture={loginThread.warm}
+					onFocusCapture={warmUp}
 					className={clsx('loginForm', {
 						'loginForm--securityOpen': isSecurityExplainerOpen,
 						'loginForm--pending': showFeedback,

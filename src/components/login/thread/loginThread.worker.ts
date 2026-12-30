@@ -319,6 +319,5 @@ function start({
 
 scope.onmessage = ({ data }) => {
 	if (data.type === 'start') start(data);
-	else if (data.type === 'seal') sealedAt ||= performance.now();
-	else running = false;
+	else sealedAt ||= performance.now();
 };

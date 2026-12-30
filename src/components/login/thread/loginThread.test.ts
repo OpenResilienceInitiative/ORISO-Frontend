@@ -89,6 +89,13 @@ describe('startLoginThread', () => {
 		expect(FakeWorker.last.terminate).toHaveBeenCalled();
 	});
 
+	it('seals the values even when the first frame is still to come', async () => {
+		const thread = await begin();
+		thread.seal();
+		expect(form.dataset.sealed).toBe('');
+		expect(FakeWorker.last.posted.at(-1)).toEqual({ type: 'seal' });
+	});
+
 	it('gives way when the device draws too slowly', async () => {
 		await begin();
 		FakeWorker.last.say(READY);

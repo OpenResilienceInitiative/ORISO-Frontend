@@ -1,3 +1,5 @@
+import type { ThreadScene } from '../login/thread/threadScene';
+
 interface CurtainRect {
 	x: number;
 	y: number;
@@ -361,5 +363,5 @@ export interface LoginThreadMark {
 	/** How far the page has moved under the drawing since. */
 	shift: { x: number; y: number };
 	/** The thread's geometry, without anything the person typed. */
-	scene: unknown;
+	scene: ThreadScene;
 }

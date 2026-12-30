@@ -343,63 +343,102 @@
 				color: var(--curtain-button-ink, var(--stage-ink));
 				opacity: 1;
 			}
-			/* The login page as it stood, and the thread that goes on over it. */
-			[data-login-curtain-view],
-			[data-login-page],
+			/* The login page as it stood, one half on each side of the seam,
+			   and the thread that goes on over both. */
+			[data-login-curtain-half],
 			[data-login-thread] {
 				position: absolute;
 				inset: 0;
 			}
-			[data-login-page],
-			[data-login-thread] {
-				z-index: 2;
-				pointer-events: none;
+			[data-login-curtain='vertical'] [data-login-curtain-half='form'] {
+				z-index: 1;
 			}
-			[data-login-page] > * {
+			[data-login-page] {
 				position: absolute;
+				z-index: 1;
 				box-sizing: border-box;
 				margin: 0;
 			}
-			[data-login-page] > span {
-				z-index: 1;
+			span[data-login-page] {
+				z-index: 2;
 				white-space: pre;
 				font-family: 'Inter Variable', Arial, sans-serif;
 			}
 			[data-login-thread] {
+				z-index: 2;
 				opacity: 0;
-				transition: opacity 160ms ease-out;
+				transition: opacity 100ms ease-out;
 			}
-			/* The app is ready: the curtain sweeps everything away, left to
-			   right, on the phone top to bottom. The frame moves one way and
-			   its content the other, so the page stands still while it goes.
+			[data-login-thread='on'] {
+				opacity: 1;
+			}
+			/* The app is ready: the thread goes and the curtain parts, to the
+			   left and right, on the phone up and down. Both halves travel the
+			   same distance, so they leave the seam at the same speed (#2774).
 			   Transform only: the compositor keeps it smooth while the app
-			   renders. The time is LOGIN_HANDOVER_SWEEP_MS. */
-			#loginHandoverSplash[data-login-curtain][data-phase='revealing'] {
+			   renders. The time is LOGIN_HANDOVER_OPEN_MS. */
+			#loginHandoverSplash[data-phase='revealing'] {
 				pointer-events: none;
 			}
-			#loginHandoverSplash[data-login-curtain],
-			[data-login-curtain-view] {
-				transition: transform 520ms cubic-bezier(0.65, 0, 0.35, 1);
+			[data-phase='revealing'] [data-login-thread] {
+				opacity: 0;
+			}
+			/* No thread here: a soft light passes over the button, so the page
+			   never stands still while the app loads. */
+			[data-login-wait] {
+				z-index: 3;
+				overflow: hidden;
+				border-radius: 100px;
+			}
+			[data-login-wait='button'] {
+				background: var(--curtain-button, var(--stage-color));
+			}
+			[data-login-wait]::after {
+				position: absolute;
+				inset: 0;
+				background: linear-gradient(
+					90deg,
+					transparent 30%,
+					#ffffff38 50%,
+					transparent 70%
+				);
+				content: '';
+				animation: oriso-login-wait 2400ms ease-in-out infinite;
+			}
+			@keyframes oriso-login-wait {
+				from {
+					transform: translateX(-100%);
+				}
+				to {
+					transform: translateX(100%);
+				}
+			}
+			[data-login-curtain-half] {
+				transition: transform 560ms cubic-bezier(0.5, 0, 0.2, 1);
 				will-change: transform;
 			}
-			[data-login-curtain='horizontal'][data-phase='revealing'] {
-				transform: translateX(100vw);
-			}
 			[data-login-curtain='horizontal'][data-phase='revealing']
-				[data-login-curtain-view] {
+				[data-login-curtain-half='stage'] {
 				transform: translateX(-100vw);
 			}
-			[data-login-curtain='vertical'][data-phase='revealing'] {
-				transform: translateY(100dvh);
+			[data-login-curtain='horizontal'][data-phase='revealing']
+				[data-login-curtain-half='form'] {
+				transform: translateX(100vw);
 			}
 			[data-login-curtain='vertical'][data-phase='revealing']
-				[data-login-curtain-view] {
+				[data-login-curtain-half='stage'] {
 				transform: translateY(-100dvh);
 			}
+			[data-login-curtain='vertical'][data-phase='revealing']
+				[data-login-curtain-half='form'] {
+				transform: translateY(100dvh);
+			}
 			@media (prefers-reduced-motion: reduce) {
-				#loginHandoverSplash[data-login-curtain],
-				[data-login-curtain-view] {
+				[data-login-curtain-half] {
 					transition: none;
+				}
+				[data-login-wait]::after {
+					display: none;
 				}
 			}
 		</style>
@@ -603,12 +642,22 @@
 							});
 						}
 						if (!standing) drawShape('button', curtain.button);
-						var view = document.createElement('div');
-						view.dataset.loginCurtainView = '';
-						view.appendChild(form);
-						view.appendChild(stage);
-						splash.appendChild(view);
-						return view;
+						var halves = {};
+						[form, stage].forEach(function (panel) {
+							var side = panel.dataset.loginCurtainPanel;
+							var half = document.createElement('div');
+							half.dataset.loginCurtainHalf = side;
+							half.appendChild(panel);
+							splash.appendChild(half);
+							halves[side] = half;
+						});
+						// `missing`: the picture left the button to the thread.
+						halves.wait = function (missing) {
+							var box = draw(halves.form, curtain.button);
+							if (box)
+								box.dataset.loginWait = missing ? 'button' : '';
+						};
+						return halves;
 					};
 					var place = function (el, rect) {
 						el.style.position = 'absolute';
@@ -700,18 +749,31 @@
 						if (within(part.o, 0, 1)) el.style.opacity = part.o;
 						return el;
 					};
-					var drawPage = function (view) {
-						var page = document.createElement('div');
-						page.dataset.loginPage = '';
+					// Every part goes with the half of the curtain it stands on.
+					var drawPage = function (halves, curtain) {
+						var across = curtain.axis === 'horizontal';
+						var seam = across
+							? (curtain.split / 100) * window.innerWidth
+							: ((within(curtain.seam, 0, curtain.split)
+									? curtain.seam
+									: curtain.split) /
+									100) *
+								window.innerHeight;
 						standing.parts.slice(0, 120).forEach(function (part) {
 							var el = drawPart(part);
-							if (el) page.appendChild(el);
+							if (!el) return;
+							el.dataset.loginPage = '';
+							var middle = across
+								? part.x + part.w / 2
+								: part.y + part.h / 2;
+							halves[
+								middle < seam ? 'stage' : 'form'
+							].appendChild(el);
 						});
-						view.appendChild(page);
 					};
 					// The same worker as on the login page draws the thread on,
 					// at the same moment of its way, off the main thread.
-					var goOnWithThread = function (view, thread) {
+					var goOnWithThread = function (thread, onFail) {
 						if (
 							!thread ||
 							!thread.scene ||
@@ -721,9 +783,9 @@
 							matchMedia('(prefers-reduced-motion: reduce)')
 								.matches
 						)
-							return;
+							return false;
 						var url = sameOrigin(thread.worker);
-						if (!url) return;
+						if (!url) return false;
 						var scale = Math.min(window.devicePixelRatio || 1, 2);
 						var canvas = document.createElement('canvas');
 						canvas.dataset.loginThread = '';
@@ -746,9 +808,13 @@
 							url,
 							thread.module ? { type: 'module' } : undefined
 						);
+						worker.onerror = function () {
+							canvas.remove();
+							onFail();
+						};
 						worker.onmessage = function (event) {
 							if (event.data && event.data.type === 'ready')
-								canvas.style.opacity = '1';
+								canvas.dataset.loginThread = 'on';
 						};
 						splash.addEventListener(
 							'oriso:login-thread-end',
@@ -756,7 +822,7 @@
 								worker.terminate();
 							}
 						);
-						view.appendChild(canvas);
+						splash.appendChild(canvas);
 						var surface = canvas.transferControlToOffscreen();
 						worker.postMessage(
 							{
@@ -771,16 +837,19 @@
 							},
 							[surface]
 						);
+						return true;
 					};
 					if (mark.curtain) {
-						var view = drawCurtain(mark.curtain);
-						if (standing) {
-							drawPage(view);
-							try {
-								goOnWithThread(view, mark.thread);
-							} catch (e) {
-								// The standing page is enough.
-							}
+						var halves = drawCurtain(mark.curtain);
+						if (standing) drawPage(halves, mark.curtain);
+						var wait = function () {
+							halves.wait(Boolean(standing && mark.thread));
+						};
+						try {
+							if (!standing || !goOnWithThread(mark.thread, wait))
+								wait();
+						} catch (e) {
+							wait();
 						}
 					} else {
 						splash.style.pointerEvents = 'none';

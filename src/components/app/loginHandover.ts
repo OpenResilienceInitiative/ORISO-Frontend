@@ -408,8 +408,8 @@ export const persistLoginHandover = (standing?: {
 	}
 };
 
-/** How long the curtain takes; app.html moves it over the same time. */
-export const LOGIN_HANDOVER_SWEEP_MS = 520;
+/** How long the curtain takes to part; app.html moves it over the same time. */
+export const LOGIN_HANDOVER_OPEN_MS = 560;
 
 /** Tells app.html to stop the thread's worker, then removes the still. */
 const endSplash = (splash: HTMLElement | null) => {
@@ -449,12 +449,9 @@ const clearLoginHandover = (ready: boolean) => {
 			!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
 		) {
 			curtain.dataset.phase = 'revealing';
-			// The curtain sweeps the page and the thread away (app.html). A timer
+			// The curtain parts with the page on it (app.html). A timer
 			// also cleans up when a tab is hidden mid-reveal.
-			window.setTimeout(
-				() => endSplash(curtain),
-				LOGIN_HANDOVER_SWEEP_MS
-			);
+			window.setTimeout(() => endSplash(curtain), LOGIN_HANDOVER_OPEN_MS);
 		} else {
 			removeLoginHandoverSplash();
 		}

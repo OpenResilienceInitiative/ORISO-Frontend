@@ -1,16 +1,10 @@
+import { legendLead, painted, px } from './measure';
 import type {
 	ThreadGlyph,
 	ThreadPicture,
 	ThreadRect,
 	ThreadScene
 } from './threadScene';
-
-const px = (value: string) => parseFloat(value) || 0;
-const clear = (color: string) =>
-	!color ||
-	color === 'transparent' ||
-	/^rgba\(.*,\s*0\)$/.test(color) ||
-	/\/\s*0\)$/.test(color);
 
 const rectOf = (node: Element, r = 0): ThreadRect => {
 	const b = node.getBoundingClientRect();
@@ -30,7 +24,7 @@ const textRect = (node: Element): ThreadRect | null => {
 const backOf = (node: Element | null): string => {
 	for (let n = node; n; n = n.parentElement) {
 		const { backgroundColor } = getComputedStyle(n);
-		if (!clear(backgroundColor)) return backgroundColor;
+		if (painted(backgroundColor)) return backgroundColor;
 	}
 	return '#fff';
 };
@@ -47,7 +41,7 @@ function resolveInk(near: Element, value: string, fallback: string) {
 
 /** The brand colour; the button itself is grey while it is disabled. */
 const primaryInk = (press: Element, fill: string) =>
-	press.matches(':disabled') || clear(fill)
+	press.matches(':disabled') || !painted(fill)
 		? resolveInk(
 				press,
 				'var(--m3-primary, rgb(165, 0, 10))',
@@ -91,9 +85,8 @@ export function collectThreadScene(
 				node,
 				px(getComputedStyle(node).borderTopLeftRadius)
 			);
-			// A fieldset draws its top line through the middle of its legend.
 			const notch = node.querySelector('legend');
-			const lead = (notch?.getBoundingClientRect().height ?? 0) / 2;
+			const lead = legendLead(node);
 			const line = { ...rect, y: rect.y + lead, h: rect.h - lead };
 			// The code field waits folded behind the button until it is needed.
 			return seen(line) && line.y + line.h <= button.y + 1
@@ -171,6 +164,42 @@ export function collectThreadScene(
 
 	const glyphs: ThreadGlyph[] = [];
 	const seals: ThreadScene['seals'] = [];
+	// The page's own words first: they keep their place in the list, and with it
+	// their digits, when the next page gets the scene without the typed ones.
+	const range = document.createRange();
+	// Not the headline: a digit in letters that large reads as a mistake.
+	for (const node of pane.querySelectorAll(
+		'.loginForm__securityTeaser, .loginForm__actions ~ * button'
+	)) {
+		const walker = document.createTreeWalker(node, NodeFilter.SHOW_TEXT);
+		for (let text = walker.nextNode(); text; text = walker.nextNode()) {
+			const parent = text.parentElement!;
+			const style = getComputedStyle(parent);
+			const value = text.nodeValue ?? '';
+			const back = backOf(parent);
+			for (let i = 0; i < value.length; i++) {
+				if (!value[i].trim()) continue;
+				range.setStart(text, i);
+				range.setEnd(text, i + 1);
+				const b = range.getBoundingClientRect();
+				const rect = {
+					x: b.left,
+					y: b.top,
+					w: b.width,
+					h: b.height,
+					r: 0
+				};
+				if (!b.width || !seen({ ...rect, w: 9, h: 9 })) continue;
+				glyphs.push({
+					...rect,
+					size: px(style.fontSize),
+					weight: style.fontWeight,
+					color: style.color,
+					back
+				});
+			}
+		}
+	}
 	const measure = new OffscreenCanvas(1, 1).getContext('2d')!;
 	for (const input of pane.querySelectorAll<HTMLInputElement>('input')) {
 		const box = rectOf(input);
@@ -207,40 +236,6 @@ export function collectThreadScene(
 				typed: true
 			});
 			x += w;
-		}
-	}
-	const range = document.createRange();
-	// Not the headline: a digit in letters that large reads as a mistake.
-	for (const node of pane.querySelectorAll(
-		'.loginForm__securityTeaser, .loginForm__actions ~ * button'
-	)) {
-		const walker = document.createTreeWalker(node, NodeFilter.SHOW_TEXT);
-		for (let text = walker.nextNode(); text; text = walker.nextNode()) {
-			const parent = text.parentElement!;
-			const style = getComputedStyle(parent);
-			const value = text.nodeValue ?? '';
-			const back = backOf(parent);
-			for (let i = 0; i < value.length; i++) {
-				if (!value[i].trim()) continue;
-				range.setStart(text, i);
-				range.setEnd(text, i + 1);
-				const b = range.getBoundingClientRect();
-				const rect = {
-					x: b.left,
-					y: b.top,
-					w: b.width,
-					h: b.height,
-					r: 0
-				};
-				if (!b.width || !seen({ ...rect, w: 9, h: 9 })) continue;
-				glyphs.push({
-					...rect,
-					size: px(style.fontSize),
-					weight: style.fontWeight,
-					color: style.color,
-					back
-				});
-			}
 		}
 	}
 

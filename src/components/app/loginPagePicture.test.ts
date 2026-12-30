@@ -57,6 +57,13 @@ describe('captureLoginPage', () => {
 		expect(captureLoginPage(root, false)).toEqual(before);
 	});
 
+	it('keeps the words of a button the thread has already hidden', () => {
+		const root = page(
+			'<div class="loginForm--thread"><div class="loginForm__actions"><button><span style="opacity: 0">Los</span></button></div></div>'
+		);
+		expect(JSON.stringify(captureLoginPage(root, false))).toContain('Los');
+	});
+
 	it('leaves the button out only where the thread goes on', () => {
 		const actions =
 			'<div class="loginForm__actions"><button>Los</button></div>';

@@ -4,6 +4,7 @@
 // to the calm button where a device turns out too slow.
 import type { LoginThreadMark } from '../../app/loginHandoverCurtain';
 import type { ThreadFromWorker, ThreadToWorker } from './loginThread.worker';
+import { tenth } from './measure';
 import { collectThreadScene } from './threadCollect';
 import {
 	LINE_AT_MS,
@@ -116,8 +117,6 @@ export interface LoginThread {
 	stop(restore: boolean): void;
 }
 
-const tenth = (value: number) => Math.round(value * 10) / 10;
-
 export function startLoginThread(
 	form: HTMLElement,
 	pressedAt: number,
@@ -133,7 +132,8 @@ export function startLoginThread(
 	let source: { url: string; module: boolean } | undefined;
 	const thread: LoginThread = {
 		seal() {
-			if (stopped || !source) return;
+			// Posted before the first frame, it waits in the worker's queue.
+			if (stopped) return;
 			form.dataset.sealed = '';
 			layer.post({ type: 'seal' });
 		},

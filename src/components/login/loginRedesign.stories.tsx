@@ -676,7 +676,7 @@ const AppPlaceholder = () => (
 	</Box>
 );
 
-/** Once sign-in "answers", the curtain sweeps the page away as in the app. */
+/** Once sign-in "answers", the page parts at its seam as in the app. */
 const ThreadSignIn = ({
 	loginTakesMs,
 	secondFactor
@@ -701,25 +701,39 @@ const ThreadSignIn = ({
 				return;
 			timer = window.setTimeout(async () => {
 				const hero = host.querySelector('.stageMobileHero');
-				const gone = hero?.getClientRects().length
-					? 'inset(100% 0 0 0)'
-					: 'inset(0 0 0 100%)';
-				const layer = document.querySelector('.loginThreadLayer');
-				const [animation] = [host, ...(layer ? [layer] : [])].map(
-					(node) =>
-						node.animate(
-							[
-								{ clipPath: 'inset(0 0 0 0)' },
-								{ clipPath: gone }
-							],
-							{
-								duration: 520,
-								easing: 'cubic-bezier(0.65, 0, 0.35, 1)',
-								fill: 'forwards'
-							}
-						)
+				const across = !hero?.getClientRects().length;
+				const far = across ? '100vw, 0' : '0, 100dvh';
+				const near = across ? '-100vw, 0' : '0, -100dvh';
+				document
+					.querySelector('.loginThreadLayer')
+					?.animate([{ opacity: 1 }, { opacity: 0 }], {
+						duration: 100,
+						fill: 'forwards'
+					});
+				host.style.overflow = 'hidden';
+				for (const node of [host, host.querySelector('.stageLayout')])
+					(node as HTMLElement).style.background = 'none';
+				await Promise.all(
+					[...host.querySelectorAll('.stageLayout > *')].map(
+						(node) =>
+							node.animate(
+								{
+									transform: `translate(${
+										node.matches(
+											'.stageMobileHero, .stageLayout__stage'
+										)
+											? near
+											: far
+									})`
+								},
+								{
+									duration: 560,
+									easing: 'cubic-bezier(0.5, 0, 0.2, 1)',
+									fill: 'forwards'
+								}
+							).finished
+					)
 				);
-				await animation.finished;
 				setOpened(true);
 			}, loginTakesMs);
 		});

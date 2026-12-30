@@ -314,20 +314,23 @@ for (const scenario of [
 			await requestedList.promise;
 			await expect(bridge).toBeVisible();
 			await expect(bridge).not.toHaveAttribute('data-phase', 'revealing');
-			// The frame moves away and its content the other way: one wipe.
+			// The two halves part at the seam, each to its own side.
 			const movement = bridge.evaluate((root) => {
 				if (matchMedia('(prefers-reduced-motion: reduce)').matches)
 					return null;
-				const view = root.querySelector('[data-login-curtain-view]')!;
+				const at = (side: string) => {
+					const { x, y } = root
+						.querySelector(`[data-login-curtain-half="${side}"]`)!
+						.getBoundingClientRect();
+					return [x, y];
+				};
 				return new Promise<number[]>((resolve) => {
 					const watcher = new MutationObserver(() => {
 						if (root.getAttribute('data-phase') !== 'revealing')
 							return;
 						watcher.disconnect();
 						window.setTimeout(() => {
-							const frame = root.getBoundingClientRect();
-							const still = view.getBoundingClientRect();
-							resolve([frame.x, frame.y, still.x, still.y]);
+							resolve([...at('stage'), ...at('form')]);
 						}, 260);
 					});
 					watcher.observe(root, {
@@ -343,10 +346,12 @@ for (const scenario of [
 			listResponse.open();
 			const moved = await movement;
 			if (moved) {
-				const [x, y, stillX, stillY] = moved;
-				expect(vertical ? y : x).toBeGreaterThan(5);
-				expect(vertical ? x : y).toBe(0);
-				expect(Math.abs(stillX) + Math.abs(stillY)).toBeLessThan(2);
+				const [stageX, stageY, formX, formY] = moved;
+				expect(vertical ? stageY : stageX).toBeLessThan(-5);
+				expect(vertical ? formY : formX).toBeGreaterThan(5);
+				expect(vertical ? [stageX, formX] : [stageY, formY]).toEqual([
+					0, 0
+				]);
 			}
 			await expect(page).toHaveURL(/\/sessions\/user\/view/);
 			await expect(bridge).toHaveCount(0);

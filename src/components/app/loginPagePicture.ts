@@ -2,6 +2,8 @@
 // script of the app has loaded. Public words, lines, icons and logos only:
 // what a person typed, and any message about them, never leaves the page.
 
+import { legendLead, painted, px, tenth } from '../login/thread/measure';
+
 interface Place {
 	/** CSS pixels in the viewport. */
 	x: number;
@@ -78,13 +80,6 @@ const LEFT_OUT = [
 /** app.html paints these surfaces itself. */
 const SURFACES =
 	'.stageLayout, .stageLayout__stage, .stageMobileHero, .stageLayout__contentWrapper';
-
-const px = (value: string) => parseFloat(value) || 0;
-const tenth = (value: number) => Math.round(value * 10) / 10;
-const painted = (color: string) =>
-	color !== 'transparent' &&
-	!/^rgba\(.*,\s*0\)$/.test(color) &&
-	!/\/\s*0\)$/.test(color);
 
 const placeOf = (b: DOMRect, opacity: number): Place => ({
 	x: tenth(b.x),
@@ -177,7 +172,10 @@ export function captureLoginPage(
 		if (node.matches(LEFT_OUT) || parts.length >= MAX_PARTS) return;
 		if (threadGoesOn && node.matches('.loginForm__actions')) return;
 		const style = getComputedStyle(node);
-		const opacity = above * Number(style.opacity || 1);
+		// The thread hides the button's words; without it they are back.
+		const opacity = node.matches('.loginForm--thread .loginForm__actions *')
+			? above
+			: above * Number(style.opacity || 1);
 		if (style.display === 'none' || opacity < 0.02) return;
 		const underline =
 			underlined || style.textDecorationLine.includes('underline');
@@ -210,11 +208,10 @@ export function captureLoginPage(
 				return;
 			}
 			if (!node.matches(SURFACES)) {
-				// A fieldset draws its top line through the middle of its legend.
 				const legend = node.matches('fieldset')
 					? node.querySelector('legend')?.getBoundingClientRect()
 					: undefined;
-				const lead = (legend?.height ?? 0) / 2;
+				const lead = legend ? legendLead(node) : 0;
 				const lw =
 					style.borderTopStyle === 'none'
 						? 0
