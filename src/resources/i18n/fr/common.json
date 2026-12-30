@@ -6027,11 +6027,6 @@
 				"saveError": "Un problème est survenu lors du changement d'outil. Veuillez réessayer."
 			},
 			"optionsPlaceholder": "Choisis une option...",
-			"share": {
-				"info": "Seuls les conseillers attribués peuvent consulter les contenus des personnes en quête de conseils. Si vous accédez aux contenus depuis le conseil d'équipe, les demandeurs de conseil ne sont pas présélectionnés.",
-				"sharedContent": "Vers les contenus partagés",
-				"title": "Consultez ici les contenus qui ont été partagés avec vous."
-			},
 			"title": "Outils"
 		},
 		"header": {

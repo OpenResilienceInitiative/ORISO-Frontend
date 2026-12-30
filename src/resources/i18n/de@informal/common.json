@@ -2056,10 +2056,6 @@
 			},
 			"options": {
 				"saveError": "Beim Werkzeugwechsel ist ein Problem aufgetreten. Bitte versuche es erneut."
-			},
-			"share": {
-				"info": "Nur zugewiesene Berater_innen können die Inhalte der Ratsuchenden einsehen. Wenn Du aus der Teamberatung auf die Inhalte zugreifst, sind die Ratsuchenden nicht vorausgewählt.",
-				"title": "Sieh hier, welche Inhalte mit Dir geteilt wurden."
 			}
 		}
 	},

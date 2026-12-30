@@ -6027,11 +6027,6 @@
 				"saveError": "Kalıp değiştirilirken bir sorun oluştu. Lütfen tekrar deneyiniz."
 			},
 			"optionsPlaceholder": "Bir seçenek seçin...",
-			"share": {
-				"info": "Tavsiye arayanların içeriğini yalnızca atanmış danışmanlar görüntüleyebilir. İçeriğe ekip danışmanlığı oturumundan erişirseniz, tavsiye arayanlar önceden seçilmez.",
-				"sharedContent": "Paylaşılan içeriğe",
-				"title": "Sizinle hangi içeriklerin paylaşıldığını buradan görebilirsiniz."
-			},
 			"title": "Araçlar"
 		},
 		"header": {
