@@ -71,9 +71,13 @@ vi.mock('../../globalState', async () => {
 	};
 });
 
-vi.mock('../../globalState/context/MatrixClientContext', () => ({
-	useMatrixClient: () => ({ matrixClientService: undefined })
-}));
+vi.mock('../../globalState/context/MatrixClientContext', async () => {
+	const ReactModule = await import('react');
+	return {
+		MatrixClientContext: ReactModule.createContext(null),
+		useMatrixClient: () => ({ matrixClientService: undefined })
+	};
+});
 
 vi.mock('../../globalState/provider/LegalLinksProvider', async () => {
 	const ReactModule = await import('react');
