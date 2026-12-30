@@ -332,37 +332,6 @@ export const DragAndKeyboard: Story = {
 	}
 };
 
-export const HideConfirm: Story = {
-	name: 'Hide, with confirm',
-	args: { defaultOpen: true },
-	parameters: {
-		docs: {
-			description: {
-				story: '"Hilfe-Button ausblenden" asks inside the same row first and says where to undo it; the second press hides the "?". It comes back under Profil → Hilfe → Rundgänge.'
-			}
-		}
-	},
-	play: async ({ canvasElement, args }) => {
-		const canvas = within(canvasElement);
-		const item = await canvas.findByRole('menuitem', {
-			name: 'Hilfe-Button ausblenden'
-		});
-		await userEvent.click(item);
-		await expect(item).toHaveAccessibleName(
-			'Ausblenden? Wieder einblenden unter Hilfe → Rundgänge'
-		);
-		await expect(
-			within(item).getByText('Wieder einblenden unter Hilfe → Rundgänge')
-		).toBeVisible();
-		await expect(args.onHide).not.toHaveBeenCalled();
-		await userEvent.click(item);
-		await expect(args.onHide).toHaveBeenCalledTimes(1);
-		await expect(
-			canvas.queryByRole('button', { name: /Rundgänge/ })
-		).toBeNull();
-	}
-};
-
 export const HideConfirmPending: Story = {
 	name: 'Hide, confirm step (screenshot)',
 	args: { defaultOpen: true },

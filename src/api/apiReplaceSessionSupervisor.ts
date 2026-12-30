@@ -13,7 +13,8 @@ export const apiReplaceSessionSupervisor = async (
 	supervisorId: number,
 	supervisorConsultantId: string,
 	notes: string | undefined,
-	notifyClient: boolean
+	notifyClient: boolean,
+	temporary = false
 ): Promise<SessionSupervisor> =>
 	fetchData({
 		url: `${endpoints.sessionBase}/${sessionId}/supervisors/${supervisorId}`,
@@ -21,6 +22,7 @@ export const apiReplaceSessionSupervisor = async (
 		bodyData: JSON.stringify({
 			supervisorConsultantId,
 			notes: notes || null,
+			temporary,
 			notifyClient
 		}),
 		responseHandling: [FETCH_ERRORS.BAD_REQUEST, FETCH_ERRORS.FORBIDDEN]

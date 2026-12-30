@@ -12,6 +12,9 @@ export interface CallLifecycleParticipant {
 }
 
 export interface CallLifecycleMessage {
+	/** Authenticated state only. Never accept these from a timeline event. */
+	moderatorReconnectDeadline?: number;
+	canResumeAsModerator?: boolean;
 	callId: string;
 	roomRef: string;
 	callRoomId: string;

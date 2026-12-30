@@ -22,6 +22,7 @@ describe('call manager durable timeline', () => {
 	const joinRoom = vi.fn();
 	const leave = vi.fn();
 	const forget = vi.fn();
+	const roomState = vi.fn();
 	const session = Object.assign(new EventEmitter(), {
 		memberships: [] as { sender: string }[]
 	});
@@ -47,6 +48,7 @@ describe('call manager durable timeline', () => {
 			joinRoom,
 			leave,
 			forget,
+			roomState,
 			matrixRTC: { getRoomSession: () => session },
 			createRoom: vi
 				.fn()
@@ -76,11 +78,26 @@ describe('call manager durable timeline', () => {
 		medium: 'VIDEO' as const
 	};
 
+	/** What this user's client knows of the call room; tests move it on. */
+	const mediaRoom = (own: { membership: string; at: number }) => ({
+		getMyMembership: () => own.membership,
+		hasEncryptionStateEvent: () => true,
+		currentState: { getStateEvents: () => ({ getTs: () => own.at }) }
+	});
+	/** The server's room state, with this user's own membership in it. */
+	const ownMembership = (membership: string, at: number) => [
+		{ type: 'm.room.create', state_key: '', origin_server_ts: 1 },
+		{
+			type: 'm.room.member',
+			state_key: '@caller:example',
+			content: { membership },
+			origin_server_ts: at
+		}
+	];
+
 	it('joins and leaves only the encrypted media room of a shared call', async () => {
-		const media = {
-			getMyMembership: () => 'join',
-			hasEncryptionStateEvent: () => true
-		};
+		const media = mediaRoom({ membership: 'join', at: 1000 });
+		roomState.mockResolvedValue(ownMembership('join', 1000));
 		joinRoom.mockImplementation(async (id) => {
 			getRoom.mockImplementation((wanted) =>
 				wanted === id ? media : null
@@ -93,6 +110,7 @@ describe('call manager durable timeline', () => {
 		expect(joinRoom.mock.calls).toEqual([['!media:example']]);
 		expect(callManager.getCurrentCall()).toMatchObject({
 			callId: 'shared-call',
+			guestStateSourceRoomId: sharedCallSeat.sourceRoomId,
 			roomId: '!media:example',
 			isGroup: true
 		});
@@ -101,6 +119,61 @@ describe('call manager durable timeline', () => {
 		callManager.leaveCall();
 		expect(leave.mock.calls).toEqual([['!media:example']]);
 		expect(sendEvent).not.toHaveBeenCalled();
+	});
+
+	/*
+	 * Dev, 23 Dec 2026: a guest who hung up and opened the link again was put
+	 * out of the call. The new page's first sync replays the time before:
+	 * joined, left, and only then the new join.
+	 */
+	it('opens a shared call only once the client has caught up with the new join', async () => {
+		const own = { membership: 'join', at: 1000 };
+		getRoom.mockReturnValueOnce(null).mockReturnValue(mediaRoom(own));
+		roomState.mockResolvedValue(ownMembership('join', 3000));
+		session.memberships = [{ sender: '@counsellor:example' }];
+		const result = vi.fn();
+		const joining = callManager.joinSharedCall(sharedCallSeat).then(result);
+
+		await new Promise((resolve) => setTimeout(resolve, 300));
+		Object.assign(own, { membership: 'leave', at: 2000 });
+		await new Promise((resolve) => setTimeout(resolve, 300));
+		expect(result).not.toHaveBeenCalled();
+		expect(callManager.getCurrentCall()).toBeNull();
+
+		Object.assign(own, { membership: 'join', at: 3000 });
+		await joining;
+		expect(result).toHaveBeenCalledWith('joined');
+		expect(joinRoom).toHaveBeenCalledTimes(1);
+	});
+
+	it('joins again when the client still counts as joined but the server does not', async () => {
+		const own = { membership: 'join', at: 1000 };
+		getRoom.mockReturnValue(mediaRoom(own));
+		// Invited again after the hang-up: the room is closed to this user.
+		roomState.mockRejectedValueOnce(new Error('M_FORBIDDEN'));
+		session.memberships = [{ sender: '@counsellor:example' }];
+		joinRoom.mockImplementation(async () => {
+			roomState.mockResolvedValue(ownMembership('join', 3000));
+			Object.assign(own, { membership: 'join', at: 3000 });
+		});
+		const joining = callManager.joinSharedCall(sharedCallSeat);
+
+		await vi.waitFor(() => expect(roomState).toHaveBeenCalledTimes(1));
+		expect(joinRoom).not.toHaveBeenCalled();
+		Object.assign(own, { membership: 'leave', at: 2000 });
+
+		expect(await joining).toBe('joined');
+		expect(joinRoom).toHaveBeenCalledTimes(1);
+	});
+
+	// A page reloaded during the call: joined all along, no new join comes.
+	it('opens a shared call the user never left without joining again', async () => {
+		getRoom.mockReturnValue(mediaRoom({ membership: 'join', at: 1000 }));
+		roomState.mockResolvedValue(ownMembership('join', 1000));
+		session.memberships = [{ sender: '@counsellor:example' }];
+
+		expect(await callManager.joinSharedCall(sharedCallSeat)).toBe('joined');
+		expect(joinRoom).not.toHaveBeenCalled();
 	});
 
 	it.each([

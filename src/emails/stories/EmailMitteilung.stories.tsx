@@ -16,7 +16,7 @@ const meta = {
 		docs: {
 			description: {
 				component:
-					'The generic mail an administrator composes. The localized inbox subject uses the configured platform name and the preview only asks the recipient to sign in; the operator controls the headline and body inside the mail. The button always goes to the platform.'
+					'The generic mail an administrator composes. Others may see the inbox preview on a phone, so the subject is the neutral new-message one, without any organisation name, and the preview only asks the recipient to sign in; the operator controls the headline and body inside the mail. The button always goes to the platform.'
 			}
 		}
 	}

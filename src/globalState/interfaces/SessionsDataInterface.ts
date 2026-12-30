@@ -120,6 +120,19 @@ export interface SessionItemInterface {
 	messageDate: number;
 	createDate: string;
 	/**
+	 * Archive list only: when the server removes this live chat at the latest
+	 * (ended or archived, ISO 8601). Absent for anything else.
+	 */
+	liveChatDeletionDate?: string;
+	/**
+	 * ORISO-Frontend#2974, ADR-049 D1: end of the read window after the advice
+	 * seeker deleted this chat (ISO); null when no deletion is pending. Also a
+	 * Gesprächskreis its owner deleted (ORISO-Frontend#2730).
+	 */
+	deletionDueAt?: string | null;
+	/** ADR-049 D3: who asked for the pending deletion ("ADVICE_SEEKER"). */
+	deletionRequestedBy?: 'ADVICE_SEEKER' | string | null;
+	/**
 	 * @deprecated Hard-coded to `true` by the backend since the Matrix-native
 	 * refactor — carries no information. Derive unread state from the Matrix
 	 * room via `utils/sessionUnread` (#1147) instead of reading this field.

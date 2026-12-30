@@ -406,9 +406,11 @@ describe('group AVV feedback at the real provider and HTTP boundaries', () => {
 			vi.stubGlobal(
 				'fetch',
 				vi.fn(async (request: Request) => {
-					expect(
-						new URL(request.url).searchParams.get('inviteToken')
-					).toBe('Ab3_x-Yz');
+					/* #1684: the token is a header, never in the URL. */
+					expect(request.url).not.toContain('Ab3_x-Yz');
+					expect(request.headers.get('X-Invite-Token')).toBe(
+						'Ab3_x-Yz'
+					);
 					return new Response('', { status });
 				})
 			);
@@ -627,6 +629,7 @@ describe('group AVV feedback at the real provider and HTTP boundaries', () => {
 				'/sessions/user/view?gcid=19.Ab3_x-Yz'
 			);
 			const requests: string[] = [];
+			const tokens: Array<string | null> = [];
 			vi.stubGlobal(
 				'fetch',
 				vi.fn(async (request: Request) => {
@@ -635,6 +638,7 @@ describe('group AVV feedback at the real provider and HTTP boundaries', () => {
 						'/service/users/chat/19/assign'
 					);
 					requests.push(request.url);
+					tokens.push(request.headers.get('X-Invite-Token'));
 					return requests.length === 1
 						? new Response('', {
 								status,
@@ -664,9 +668,9 @@ describe('group AVV feedback at the real provider and HTTP boundaries', () => {
 			);
 			expect(requests).toHaveLength(2);
 			expect(requests[1]).toBe(requests[0]);
-			expect(new URL(requests[1]).searchParams.get('inviteToken')).toBe(
-				'Ab3_x-Yz'
-			);
+			/* #1684: the retry still sends the token, in the header only. */
+			expect(requests[1]).not.toContain('Ab3_x-Yz');
+			expect(tokens).toEqual(['Ab3_x-Yz', 'Ab3_x-Yz']);
 			await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
 		}
 	);

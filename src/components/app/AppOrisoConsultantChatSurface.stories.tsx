@@ -481,6 +481,10 @@ const runtimeListSessions = () =>
 						: session
 				)
 			: runtimeSessions;
+const runtimeEnquiries = () =>
+	runtimeListSessions().filter(
+		({ session }) => session?.status === STATUS_ENQUIRY
+	);
 
 let appOrisoRoutingFetchMockDepth = 0;
 let appOrisoRoutingOriginalFetch: typeof globalThis.fetch | null = null;
@@ -527,6 +531,17 @@ const installAppOrisoRoutingFetchMocks = () => {
 			return storybookJsonResponse([]);
 		}
 
+		if (
+			pathname === '/service/conversations/consultants/enquiries/counts'
+		) {
+			const total = runtimeEnquiries().length;
+			return storybookJsonResponse({
+				registered: { available: true, count: total },
+				anonymous: { available: true, count: 0 },
+				uniqueCount: total
+			});
+		}
+
 		// The Anfragen list also asks for anonymous live-chat enquiries; none
 		// here, answered like the backend answers an empty feed (204). Unanswered
 		// it logged a console error, which fails the Storybook verification.
@@ -542,10 +557,10 @@ const installAppOrisoRoutingFetchMocks = () => {
 			pathname ===
 				'/service/conversations/consultants/enquiries/registered'
 		) {
-			return storybookJsonResponse({
-				sessions: runtimeListSessions(),
-				total: runtimeListSessions().length
-			});
+			const sessions = pathname.endsWith('/registered')
+				? runtimeEnquiries()
+				: runtimeListSessions();
+			return storybookJsonResponse({ sessions, total: sessions.length });
 		}
 
 		if (

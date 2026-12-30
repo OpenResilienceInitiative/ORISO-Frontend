@@ -210,4 +210,26 @@ describe('useAddonHostProps', () => {
 		rerender({ sessionId: 43 });
 		expect(result.current.api).not.toBe(first.api);
 	});
+
+	it('passes the params of a notification action, an empty object without', () => {
+		const wrapper = ({ children }: PropsWithChildren) =>
+			createElement(MemoryRouter, null, children);
+		const params = { reminder: 'r-1', answer: 'yes' };
+		const { result, rerender } = renderHook(
+			({ given }: { given?: Record<string, string> }) =>
+				useAddonHostProps(
+					addon,
+					addon.apps[0],
+					'consultant.session',
+					{},
+					undefined,
+					given
+				),
+			{ wrapper, initialProps: { given: params } }
+		);
+		expect(result.current.params).toBe(params);
+
+		rerender({ given: undefined });
+		expect(result.current.params).toEqual({});
+	});
 });

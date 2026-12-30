@@ -63,18 +63,18 @@ export const resolveComposerShortcutAction = (
 		return 'newline';
 	}
 
-	// Where Enter makes a new line (primary/alt send modes), bare Shift+Enter
-	// sends as well, as in the call's Schmierzettel (Frank, 2026-12-03).
-	// Where Enter sends, Shift+Enter is the derived newline matched above.
+	// #2865: bare Shift+Enter always breaks the line, unless the person chose
+	// it as their send key (matched above). It used to send where Enter makes
+	// a new line (the default), so a counsellor typing lines with Shift+Enter
+	// sent the first line on its own and lost the rest.
 	if (
-		sendBinding &&
 		event.key === 'Enter' &&
 		event.shiftKey &&
 		!event.altKey &&
 		!event.ctrlKey &&
 		!event.metaKey
 	) {
-		return 'send';
+		return 'newline';
 	}
 
 	return null;

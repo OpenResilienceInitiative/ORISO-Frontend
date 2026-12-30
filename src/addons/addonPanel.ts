@@ -7,6 +7,7 @@ import {
 import { AddonRegistryContext } from './addonRegistryApi';
 import { AddonApp, AddonSlot } from './addonTypes';
 import { ADDON_PANEL_PARAM, withChannel } from '../utils/channelRoute';
+import { ADDON_PARAMS_PARAM } from './addonLink';
 
 export type AddonPanelSlot = Extract<
 	AddonSlot,
@@ -57,6 +58,7 @@ export const withAddonPanel = (
 	panel: AddonPanelRequest | null
 ) => {
 	const params = new URLSearchParams(withChannel(search, null));
+	params.delete(ADDON_PARAMS_PARAM);
 	if (panel) {
 		params.set(ADDON_PANEL_PARAM, addonPanelValue(panel));
 	} else {

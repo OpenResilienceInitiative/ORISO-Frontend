@@ -15,6 +15,7 @@ import {
 	vi
 } from 'vite-plus/test';
 import { NavigationBar } from './NavigationBar';
+import { ENQUIRY_COUNT_MIN_INTERVAL_MS } from './useOpenEnquiryCount';
 import { NavigationStoryProviders } from './navigationStoryHelpers';
 import { NotificationsContext } from '../../globalState/provider/NotificationsProvider';
 import { messageEventEmitter } from '../../services/messageEventEmitter';
@@ -101,6 +102,7 @@ describe('NavigationBar "Anfragen" count (FE#1435)', () => {
 
 	afterEach(() => {
 		cleanup();
+		vi.useRealTimers();
 	});
 
 	describe.each([
@@ -131,34 +133,35 @@ describe('NavigationBar "Anfragen" count (FE#1435)', () => {
 	});
 
 	it('shows no number while nothing is open, and drops it when the last one is taken', async () => {
-		apiGetConsultantEnquiryCount.mockResolvedValue(1);
+		vi.useFakeTimers();
+		apiGetConsultantEnquiryCount
+			.mockResolvedValueOnce(1)
+			.mockResolvedValue(0);
 		const { container } = renderNavigation();
-		await waitFor(() =>
-			expect(
-				enquiriesLink(container).querySelector(
-					'.navigation__item__count'
-				)
-			).not.toBeNull()
-		);
-
-		apiGetConsultantEnquiryCount.mockResolvedValue(0);
-		act(() => {
-			messageEventEmitter.emit({ sessionId: 246 });
+		const badge = () =>
+			enquiriesLink(container).querySelector('.navigation__item__count');
+		await act(async () => {
+			await vi.advanceTimersByTimeAsync(0);
 		});
-		await waitFor(() =>
-			expect(
-				enquiriesLink(container).querySelector(
-					'.navigation__item__count'
-				)
-			).toBeNull()
-		);
-		// Nothing left to take: the new-enquiry pop-up goes as well. It goes in
-		// the effect after the commit that drops the count, not in that commit.
-		await waitFor(() =>
-			expect(removeNotification).toHaveBeenCalledWith(
-				NEW_ENQUIRY_NOTICE_ID,
-				NOTIFICATION_TYPE_NEW_ENQUIRY
-			)
+		expect(badge()?.textContent).toBe('1');
+
+		await act(async () => {
+			messageEventEmitter.emit({ sessionId: 246 });
+			await vi.advanceTimersByTimeAsync(
+				ENQUIRY_COUNT_MIN_INTERVAL_MS - 1
+			);
+		});
+		expect(apiGetConsultantEnquiryCount).toHaveBeenCalledTimes(1);
+		expect(badge()?.textContent).toBe('1');
+
+		await act(async () => {
+			await vi.advanceTimersByTimeAsync(1);
+		});
+		expect(apiGetConsultantEnquiryCount).toHaveBeenCalledTimes(2);
+		expect(badge()).toBeNull();
+		expect(removeNotification).toHaveBeenCalledWith(
+			NEW_ENQUIRY_NOTICE_ID,
+			NOTIFICATION_TYPE_NEW_ENQUIRY
 		);
 	});
 

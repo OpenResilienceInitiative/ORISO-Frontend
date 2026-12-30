@@ -91,15 +91,12 @@ class MatrixCallService {
 
 		// Listen for incoming calls
 		this.client.on('Call.incoming' as any, (call: MatrixCall) => {
-			// console.log('📞 Incoming Matrix WebRTC call from:', call.getOpponentMember()?.name);
 			// Note: LiveKit group calls are handled separately in matrixLiveEventBridge
 			// and won't trigger this event
 			if (this.eventHandlers.onIncomingCall) {
 				this.eventHandlers.onIncomingCall(call);
 			}
 		});
-
-		// console.log('✅ Matrix Call Service initialized');
 	}
 
 	/**
@@ -112,7 +109,6 @@ class MatrixCallService {
 		}
 
 		if (this.activeCall) {
-			// console.warn('⚠️  Active call exists, force clearing it...');
 			try {
 				// Just stop the tracks, don't hangup (which triggers events)
 				const localFeed = this.activeCall.localUsermediaFeed;
@@ -122,23 +118,17 @@ class MatrixCallService {
 						.forEach((track) => track.stop());
 				}
 			} catch (err) {
-				// console.error('❌ Error stopping old tracks:', err);
+				// Not reported: the failure is ignored here.
 			}
 			// Force clear the activeCall reference
 			this.activeCall = null;
-			// console.log('✅ Old call reference cleared');
 		}
 
 		try {
-			// console.log(`📞 Starting ${options.isVideoCall ? 'video' : 'voice'} call in room:`, options.roomId);
-
 			// Wait for Matrix client to sync and find the room
-			// console.log('🔍 Looking for room:', options.roomId);
 			let room = client.getRoom(options.roomId);
 
 			if (!room) {
-				// console.log('⏳ Room not found yet, waiting for sync...');
-
 				// Wait up to 10 seconds for room to appear
 				for (let i = 0; i < 20; i++) {
 					await new Promise((resolve) => setTimeout(resolve, 500));
@@ -149,14 +139,11 @@ class MatrixCallService {
 					}
 					room = client.getRoom(options.roomId);
 					if (room) {
-						// console.log('✅ Room found after waiting!');
 						break;
 					}
 				}
 
 				if (!room) {
-					// console.error('❌ Room still not found after 10 seconds');
-					// console.error('❌ Available rooms:', client.getRooms().map((r: any) => r.roomId));
 					throw new Error(
 						'Room not found. The Matrix client may not have finished syncing, or you may not be a member of this room.'
 					);
@@ -181,11 +168,8 @@ class MatrixCallService {
 				call.placeCall(true, options.isVideoCall)
 			);
 
-			// console.log('✅ Call placed successfully');
-
 			return call;
 		} catch (error) {
-			// console.error('❌ Failed to start call:', error);
 			if (this.client === client && this.eventHandlers.onCallError) {
 				this.eventHandlers.onCallError(error as Error);
 			}
@@ -204,8 +188,6 @@ class MatrixCallService {
 	): Promise<void> {
 		const client = this.client;
 		try {
-			// console.log('📞 Answering call...');
-
 			if (!client) throw new Error('Matrix client not initialized');
 			assertMatrixRoomEncrypted(client, call.roomId);
 
@@ -225,10 +207,7 @@ class MatrixCallService {
 				call.answer(true, isVideoCall)
 			);
 			releaseLateAnswerMedia(call, client, streamsBefore);
-
-			// console.log('✅ Call answered successfully');
 		} catch (error) {
-			// console.error('❌ Failed to answer call:', error);
 			if (this.client === client && this.eventHandlers.onCallError) {
 				this.eventHandlers.onCallError(error as Error);
 			}
@@ -303,12 +282,10 @@ class MatrixCallService {
 	 * Reject an incoming call
 	 */
 	public rejectCall(call: MatrixCall): void {
-		// console.log('📞 Rejecting call...');
 		try {
 			call.reject();
-			// console.log('✅ Call rejected');
 		} catch (error) {
-			// console.error('❌ Error rejecting call:', error);
+			// Not reported: the failure is ignored here.
 		}
 	}
 
@@ -319,7 +296,6 @@ class MatrixCallService {
 		if (this.activeCall) {
 			const isMuted = this.activeCall.isMicrophoneMuted();
 			this.activeCall.setMicrophoneMuted(!isMuted);
-			// console.log(`🎤 Microphone ${!isMuted ? 'muted' : 'unmuted'}`);
 			return !isMuted;
 		}
 		return false;
@@ -332,7 +308,6 @@ class MatrixCallService {
 		if (this.activeCall) {
 			const isVideoMuted = this.activeCall.isLocalVideoMuted();
 			this.activeCall.setLocalVideoMuted(!isVideoMuted);
-			// console.log(`📹 Video ${!isVideoMuted ? 'disabled' : 'enabled'}`);
 			return !isVideoMuted;
 		}
 		return false;
@@ -364,7 +339,6 @@ class MatrixCallService {
 		// Call state changed
 		call.on(CallEvent.State as any, (state: CallState) => {
 			if (this.activeCall !== call) return;
-			// console.log('📞 Call state changed:', state);
 
 			if (this.eventHandlers.onCallStateChanged) {
 				this.eventHandlers.onCallStateChanged(state);
@@ -372,7 +346,6 @@ class MatrixCallService {
 
 			// Handle call end states
 			if (state === CallState.Ended) {
-				// console.log('📞 Call ended');
 				if (this.eventHandlers.onCallEnded) {
 					this.eventHandlers.onCallEnded();
 				}
@@ -383,7 +356,6 @@ class MatrixCallService {
 		// Feeds changed (local/remote streams)
 		call.on(CallEvent.FeedsChanged as any, () => {
 			if (this.activeCall !== call) return;
-			// console.log('📞 Feeds changed');
 			this.bindFeedStreamListeners(call, options);
 			this.handleFeedsChanged(call, options);
 		});
@@ -396,19 +368,15 @@ class MatrixCallService {
 		this.bindFeedStreamListeners(call, options);
 		this.bindPeerConnectionListeners(call, options);
 
-		// Call error
 		call.on(CallEvent.Error as any, (error: Error) => {
 			if (this.activeCall !== call) return;
-			// console.error('📞 Call error:', error);
 			if (this.eventHandlers.onCallError) {
 				this.eventHandlers.onCallError(error);
 			}
 		});
 
-		// Call hangup
 		call.on(CallEvent.Hangup as any, () => {
 			if (this.activeCall !== call) return;
-			// console.log('📞 Call hangup event');
 			if (this.eventHandlers.onCallEnded) {
 				this.eventHandlers.onCallEnded();
 			}
@@ -460,7 +428,7 @@ class MatrixCallService {
 				);
 			}
 		} catch (error) {
-			// console.error('❌ Error handling feeds:', error);
+			// Not reported: the failure is ignored here.
 		}
 	}
 
@@ -594,7 +562,6 @@ class MatrixCallService {
 	public destroy(): void {
 		this.detach();
 		this.eventHandlers = {};
-		// console.log('✅ Matrix Call Service destroyed');
 	}
 }
 

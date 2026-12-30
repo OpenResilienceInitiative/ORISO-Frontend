@@ -26,12 +26,36 @@ export interface RegistrationArtworkEntry {
 	src: string;
 	/** `true` while a slot still shows a stand-in. All finals now, so all false. */
 	pending: boolean;
+	/**
+	 * The rows of the picture that hold words or symbols, as shares of its
+	 * height (0 = top edge, 1 = bottom edge). A card may crop the picture, but
+	 * never through these rows (#2781: in a short window only "Seit wann?" was
+	 * left of "Was? Wo? Seit wann?").
+	 */
+	keep?: ArtworkRows;
 }
 
-const delivered = (src: string): RegistrationArtworkEntry => ({
-	src,
-	pending: false
-});
+/** A band of rows of a picture, as shares of its height. */
+export interface ArtworkRows {
+	top: number;
+	bottom: number;
+}
+
+const delivered = (
+	src: string,
+	keep?: ArtworkRows
+): RegistrationArtworkEntry => {
+	const entry: RegistrationArtworkEntry = { src, pending: false };
+	if (keep) entry.keep = keep;
+	return entry;
+};
+
+/**
+ * The thought bubble's words ("Was? Wo? Seit wann?", rows 122–221 of 648)
+ * and, in the neutral version, its three symbols (rows 139–211), measured in
+ * the files, with a little air around them: rows 117–233.
+ */
+const WRITE_BUBBLE_ROWS: ArtworkRows = { top: 0.18, bottom: 0.36 };
 
 /**
  * Hero of the postcode step, from the ORISO icon master.
@@ -74,8 +98,8 @@ export const selfHelpArtwork = {
 
 /** The three cards of the post-registration handover screen. */
 export const processArtwork = {
-	writeGerman: delivered(processWriteGerman),
-	writeNeutral: delivered(processWriteNeutral),
+	writeGerman: delivered(processWriteGerman, WRITE_BUBBLE_ROWS),
+	writeNeutral: delivered(processWriteNeutral, WRITE_BUBBLE_ROWS),
 	counsellor: delivered(processCounsellor),
 	reply: delivered(processReply)
 } as const;
@@ -86,6 +110,46 @@ export const processArtwork = {
  */
 export const artworkFit = ({ pending }: RegistrationArtworkEntry) =>
 	pending ? ('contain' as const) : ('cover' as const);
+
+/**
+ * Where a cropped motif is anchored (`object-position`). A picture without
+ * words stays centred. One with words is anchored so that its `keep` rows stay
+ * in view for as long as the box is high enough to hold them at all: with the
+ * vertical position `top / (1 - (bottom - top))` the visible rows are exactly
+ * the `keep` rows when the box shows no more than their height, and reach
+ * beyond them on both sides in every higher box. A box that crops the sides
+ * instead (a phone's tall card) shows the full height either way.
+ */
+export const artworkPosition = ({ keep }: RegistrationArtworkEntry) => {
+	if (!keep) return undefined;
+	const y = (keep.top / (1 - (keep.bottom - keep.top))) * 100;
+	return `50% ${+y.toFixed(2)}%`;
+};
+
+/**
+ * The rows of a picture a box shows under `object-fit: cover`, as shares of
+ * the picture's height — the browser's own arithmetic, for the tests and the
+ * stories that prove no word is cropped. `positionY` is the vertical
+ * `object-position` in percent.
+ */
+export const visibleArtworkRows = ({
+	boxWidth,
+	boxHeight,
+	naturalWidth,
+	naturalHeight,
+	positionY
+}: {
+	boxWidth: number;
+	boxHeight: number;
+	naturalWidth: number;
+	naturalHeight: number;
+	positionY: number;
+}): ArtworkRows => {
+	const scale = Math.max(boxWidth / naturalWidth, boxHeight / naturalHeight);
+	const shown = Math.min(1, boxHeight / (naturalHeight * scale));
+	const top = (positionY / 100) * (1 - shown);
+	return { top, bottom: top + shown };
+};
 
 export const hasPendingArtwork = [
 	...Object.values(whyLocalArtwork),

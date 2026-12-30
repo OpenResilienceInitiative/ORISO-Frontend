@@ -7,6 +7,7 @@ export type AttachmentFailureReason =
 	| 'format'
 	| 'serverTooLarge'
 	| 'network'
+	| 'rateLimited'
 	| 'service'
 	| 'cancelled'
 	| 'other';
@@ -64,7 +65,10 @@ export const classifyAttachmentSendError = (
 	if (status === 415) {
 		return 'format';
 	}
-	if (status === 429 || status >= 500) {
+	if (status === 429) {
+		return 'rateLimited';
+	}
+	if (status >= 500) {
 		return 'service';
 	}
 	if (isConnectionProblem(failure)) {

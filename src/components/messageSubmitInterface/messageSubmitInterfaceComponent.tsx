@@ -1,8 +1,10 @@
 import { reportComposerExpanded } from '../../utils/embeddedComposerFullscreen';
 import { useConversationFeatureSettings } from '../../hooks/useConversationFeatureSettings';
 import { getCounsellingDpaFailure } from '../../api/counsellingDpaFailure';
+import { reportCentreLegalBlock } from '../../utils/centreLegalBlockPopUp';
 import { resolveFeedbackMailIntent } from './feedbackMailIntent';
 import { markEnquiryFinalized } from '../../services/recoveryReminderState';
+import { markEnquirySentSinceSignIn } from '../../services/twoFactorRecommendationState';
 import * as React from 'react';
 import {
 	useCallback,
@@ -25,6 +27,7 @@ import { isOpaqueDraftScope } from '../../services/draftCryptography';
 import { getCurrentMatrixUserId } from '../../utils/matrixSession';
 import { isMatrixRoomEncrypted } from '../../utils/matrixRoomEncryption';
 import { apiGetSessionRoomBySessionId } from '../../api/apiGetSessionRooms';
+import { useReopenArchivedAfterSend } from './useReopenArchivedAfterSend';
 import { deriveSendButtonState } from './inputField/sendButtonState';
 import { DragHandle } from './inputField/DragHandle';
 import { scrollTimelineToNewest } from './scrollToNewest';
@@ -49,6 +52,7 @@ import { rememberEmoji } from '../../utils/recentEmojis';
 import { composerHtmlToTransportMarkup } from './composerTransportEncoding';
 import { RecipientSplitButton } from './inputField/RecipientSplitButton';
 import { useAudienceMenuDismissal } from './inputField/useAudienceMenuDismissal';
+import { CrossMarkIcon } from '../../resources/img/icons';
 import { getMenuDirection } from './inputField/menuDirection';
 import {
 	calculateAutoComposerHeight,
@@ -75,12 +79,18 @@ import {
 	sendInitialEnquiryMatrixEvent
 } from './messageEncryptionMode';
 import { resolveAsideTargetRoomId, resolvePrimaryRoomId } from './asideRouting';
+import { useComposerVisit } from './useComposerVisit';
 import { reloadSessionAfterSendIfNeeded } from './sessionRefreshAfterSend';
+import { supervisionSessionIdOf } from '../session/supervisionSessionId';
 import { chatTransportService } from '../../services/chatTransportService';
 import { extractMentionedUserIds } from '../../utils/messageMentions';
 import { decodeUsernameSafely } from '../../utils/encryptionHelpers';
 import { SESSION_LIST_TYPES } from '../session/sessionHelpers';
-import { getModality, Modality } from '../session/getModality';
+import {
+	getModality,
+	getModalityIfKnown,
+	Modality
+} from '../session/getModality';
 import { resolveAssignedConsultantLabel } from '../session/assignedConsultantLabel';
 import { STATUS_ENQUIRY } from '../../globalState/interfaces/SessionsDataInterface';
 import {
@@ -99,12 +109,13 @@ import {
 	audienceSelectionStorageKeyFor,
 	groupAudienceOptions,
 	resolveMentionCandidates,
+	conversationMentionCandidates,
 	roomMentionMemberIds,
 	roomMemberMentionDirectory,
 	type AudienceKind,
 	type AudienceOption
 } from './audienceOptions';
-import { mentionDirectorySource } from './mentionDirectorySource';
+import { mentionDirectorySource, mentionScope } from './mentionDirectorySource';
 import {
 	AUTHORITIES,
 	getContact,
@@ -114,10 +125,13 @@ import {
 	UserDataContext,
 	ActiveSessionContext
 } from '../../globalState';
+import type { MentionDirectoryState } from './inputField/extensions/MentionList';
 import { useMatrixClient } from '../../globalState/context/MatrixClientContext';
 import { STATUS_ARCHIVED } from '../../globalState/interfaces';
+import { isReadOnlyLiveChat } from '../sessionsList/finishedLiveChat';
 import {
 	fetchAgencyConsultantList,
+	FETCH_ERRORS,
 	apiPutDearchive,
 	apiGetSessionSupervisors,
 	apiSendEnquiry,
@@ -160,6 +174,7 @@ import {
 } from '../message/messageConstants';
 import { useE2EE } from '../../hooks/useE2EE';
 import { useLoadRoomMembers } from '../../hooks/useLoadRoomMembers';
+import { useRoomMembershipVersion } from '../../hooks/useRoomMembershipVersion';
 import {
 	apiPostError,
 	ERROR_LEVEL_ERROR,
@@ -255,6 +270,17 @@ const INFO_TYPES = {
 	DPA_RESTRICTED: 'DPA_RESTRICTED',
 	DPA_UNAVAILABLE: 'DPA_UNAVAILABLE',
 	VOICE_RECORDING_ERROR: 'VOICE_RECORDING_ERROR'
+};
+
+/** #3068 goes to the app's error pop-up and leaves the composer without a note. */
+const infoTypeOfDpaFailure = (
+	failure: NonNullable<ReturnType<typeof getCounsellingDpaFailure>>,
+	translate: (key: string) => string
+) => {
+	if (reportCentreLegalBlock(failure, translate)) return '';
+	return failure.retryable
+		? INFO_TYPES.DPA_UNAVAILABLE
+		: INFO_TYPES.DPA_RESTRICTED;
 };
 
 export interface MessageSubmitInterfaceComponentProps {
@@ -575,7 +601,6 @@ export const MessageSubmitInterfaceComponent = ({
 
 	// Debug logging
 	useEffect(() => {
-		// console.log('🔥 MessageSubmitInterface MOUNTED');
 		return () => {
 			// console.log('🔥 MessageSubmitInterface UNMOUNTED');
 		};
@@ -593,10 +618,17 @@ export const MessageSubmitInterfaceComponent = ({
 	}, []);
 	const handleComposerCardBlur = useCallback(
 		(event: React.FocusEvent<HTMLDivElement>) => {
-			if (!event.currentTarget.contains(event.relatedTarget as Node)) {
-				clearAutoFocusMark();
-				setIsComposerSelected(false);
+			const card = event.currentTarget;
+			// Switching windows takes the focus without moving the cursor, and
+			// the browser gives it back: whose cursor it is must not change.
+			if (
+				card.contains(event.relatedTarget as Node) ||
+				card.contains(document.activeElement)
+			) {
+				return;
 			}
+			clearAutoFocusMark();
+			setIsComposerSelected(false);
 		},
 		[clearAutoFocusMark]
 	);
@@ -640,13 +672,18 @@ export const MessageSubmitInterfaceComponent = ({
 	const enquirySubmissionGuardRef = useRef<ReturnType<
 		typeof createEnquirySubmissionGuard
 	> | null>(null);
-	const enquirySubmissionSessionIdRef = useRef(activeSession.item.id);
+	const enquiryKey = JSON.stringify([
+		userData?.userId,
+		tenant?.id,
+		activeSession.item.id
+	]);
+	const enquirySubmissionKeyRef = useRef(enquiryKey);
 	if (
 		!enquirySubmissionGuardRef.current ||
-		enquirySubmissionSessionIdRef.current !== activeSession.item.id
+		enquirySubmissionKeyRef.current !== enquiryKey
 	) {
 		enquirySubmissionGuardRef.current = createEnquirySubmissionGuard();
-		enquirySubmissionSessionIdRef.current = activeSession.item.id;
+		enquirySubmissionKeyRef.current = enquiryKey;
 	}
 	const enquirySubmissionGuard = enquirySubmissionGuardRef.current;
 
@@ -708,7 +745,7 @@ export const MessageSubmitInterfaceComponent = ({
 			activeSession.consultant?.absent
 	);
 	const [isSessionArchived, setIsSessionArchived] = useState(
-		activeSession.item.status === STATUS_ARCHIVED
+		Number(activeSession.item.status) === STATUS_ARCHIVED
 	);
 	const [isTypingActive, setIsTypingActive] = useState(activeSession.isGroup);
 	const [isVoiceRecording, setIsVoiceRecording] = useState(false);
@@ -856,9 +893,8 @@ export const MessageSubmitInterfaceComponent = ({
 	 * without an agency and an agency with no other consultants all produced
 	 * the same blank popup — indistinguishable to the user and to us.
 	 */
-	const [mentionDirectoryState, setMentionDirectoryState] = useState<
-		'loading' | 'ready' | 'error' | 'unavailable'
-	>('loading');
+	const [mentionDirectoryState, setMentionDirectoryState] =
+		useState<MentionDirectoryState>('loading');
 	const [expandedAudienceSections, setExpandedAudienceSections] = useState({
 		clients: true,
 		counsellors: true,
@@ -938,7 +974,9 @@ export const MessageSubmitInterfaceComponent = ({
 			hasUserAuthority(AUTHORITIES.ASKER_DEFAULT, userData) &&
 				activeSession.consultant?.absent
 		);
-		setIsSessionArchived(activeSession.item.status === STATUS_ARCHIVED);
+		setIsSessionArchived(
+			Number(activeSession.item.status) === STATUS_ARCHIVED
+		);
 		setIsTypingActive(activeSession.isGroup);
 	}, [activeSession, activeSession.item.status, userData]);
 
@@ -980,6 +1018,21 @@ export const MessageSubmitInterfaceComponent = ({
 
 	const contact = getContact(activeSession);
 	const isAnonymousChat = getModality(activeSession) === Modality.LIVE_CHAT;
+	// An archived live chat stays ended and read-only (Frank, 11 Dec 2026).
+	// The same rule as isArchivedOnServer (getModality), so this tab and the
+	// server check never disagree on what may be re-opened.
+	const isArchivedLiveChat = isSessionArchived && isAnonymousChat;
+	// An ended live chat ("Chat beenden", status 3) is read-only the same
+	// way (Frank, 11 Dec 2026). A restored live chat comes back from the
+	// server as ended (status 3), so it stays read-only too.
+	const isEndedLiveChat = isReadOnlyLiveChat(activeSession);
+	// Notes to its supervision or team side room still go out (and never
+	// re-open it); only the chat with the guest itself is closed. The accent
+	// marks a side-room composer even before its room id has resolved.
+	const isSideRoomComposer =
+		Boolean(targetRoomId) || accent !== 'default' || teamDiscussion;
+	const blocksEndedLiveChatSend =
+		isEndedLiveChat && !isSideRoomComposer && !isSupervisor;
 	const currentChatType: 'anonymous' | 'oneOnOne' | 'group' | 'supervision' =
 		isSupervisor
 			? 'supervision'
@@ -997,13 +1050,18 @@ export const MessageSubmitInterfaceComponent = ({
 			AUTHORITIES.CONSULTANT_DEFAULT,
 			userData
 		);
-		// "Client" here means pure asker only; consultant/supervisor views must keep Send-to available.
+		// "Client" here means pure asker only. Whether a counsellor gets the
+		// recipient picker is decided by the chat type (audienceSelectorVisibility).
 		return hasAskerAuthority && !hasConsultantAuthority;
 	}, [userData]);
+	// ADR-006 modality: the recipient picker exists only in the event chat
+	// type (a self-help group's chat, SELF_HELP). An unknown type stays
+	// undefined so the picker fails safe. See audienceSelectorVisibility.
+	const audienceModality = getModalityIfKnown(activeSession);
 	const retainsGroupAudience = retainsGroupAudienceSelection({
 		chatType: currentChatType,
-		isClientUser,
-		isGroupSession: !!activeSession?.isGroup
+		modality: audienceModality,
+		isClientUser
 	});
 
 	const draftTitle = useMemo(() => {
@@ -1123,11 +1181,13 @@ export const MessageSubmitInterfaceComponent = ({
 			// TipTapComposer ignores a late echo of its own value.
 			React.startTransition(() => setComposerText(nextValue));
 			onDraftMessageChange(nextValue);
-			if (isTyping) {
+			// An ended live chat takes nothing from its client room's
+			// composer, not even the guest-visible typing signal.
+			if (isTyping && !blocksEndedLiveChatSend) {
 				isTyping(!getPlainTextFromComposerValue(nextValue).trim());
 			}
 		},
-		[isTyping, onDraftMessageChange]
+		[blocksEndedLiveChatSend, isTyping, onDraftMessageChange]
 	);
 
 	useEffect(() => {
@@ -1159,8 +1219,12 @@ export const MessageSubmitInterfaceComponent = ({
 	}, []);
 
 	useEffect(() => {
-		if (
+		if (blocksEndedLiveChatSend) {
+			// Everyone in the chat with the guest is told it has ended.
+			setActiveInfo(INFO_TYPES.ARCHIVED);
+		} else if (
 			isSessionArchived &&
+			!isArchivedLiveChat &&
 			hasUserAuthority(AUTHORITIES.CONSULTANT_DEFAULT, userData)
 		) {
 			setActiveInfo(INFO_TYPES.ARCHIVED);
@@ -1169,7 +1233,13 @@ export const MessageSubmitInterfaceComponent = ({
 		} else {
 			setActiveInfo(null);
 		}
-	}, [isConsultantAbsent, isSessionArchived, userData]);
+	}, [
+		blocksEndedLiveChatSend,
+		isArchivedLiveChat,
+		isConsultantAbsent,
+		isSessionArchived,
+		userData
+	]);
 
 	const getTypedMarkdownMessage = useCallback(() => {
 		const liveEditorHtml = composerRef.current?.getHTML();
@@ -1328,6 +1398,8 @@ export const MessageSubmitInterfaceComponent = ({
 	// Starting a message edit counts as a change too: an edit is never sent
 	// as a voice note.
 	const composerDestinationKey = [
+		// A different account can open the same room in this tab.
+		JSON.stringify([userData?.userId, tenant?.id, draftPractice]),
 		activeSession.item.id,
 		targetRoomId ?? '',
 		threadRootId ?? '',
@@ -1426,12 +1498,23 @@ export const MessageSubmitInterfaceComponent = ({
 		return;
 	}, []);
 
+	const captureVisit = useComposerVisit({
+		userId: userData?.userId,
+		tenantId: tenant?.id,
+		practice: draftPractice,
+		conversation: composerConversation,
+		roomId: activeSession.item.matrixRoomId,
+		draftKey: forcedDraftScopeKey,
+		listPath
+	});
+
 	const sendEnquiry = useCallback(
 		async (
 			message,
 			attachment: File | null = null,
 			sentComposerHtml = ''
 		) => {
+			const attempt = captureVisit();
 			if (!enquirySubmissionGuard.tryStart()) {
 				setIsRequestInProgress(false);
 				return;
@@ -1460,10 +1543,14 @@ export const MessageSubmitInterfaceComponent = ({
 					return !!client && isMatrixRoomEncrypted(client, roomId);
 				}
 			});
-			if (roomResolution.status === 'lookup-failed') {
+			if (
+				!attempt.canSend() ||
+				roomResolution.status === 'lookup-failed'
+			) {
 				enquirySubmissionGuard.markFailed();
 				setIsRequestInProgress(false);
-				setActiveInfo(INFO_TYPES.MESSAGE_SEND_ERROR);
+				if (attempt.isVisible())
+					setActiveInfo(INFO_TYPES.MESSAGE_SEND_ERROR);
 				return;
 			}
 			if (roomResolution.status !== 'ready') {
@@ -1484,9 +1571,22 @@ export const MessageSubmitInterfaceComponent = ({
 				return;
 			}
 			const matrixRoomId = roomResolution.roomId;
+			// ADR-047: no 2FA recommendation in the sign-in that sends the
+			// enquiry. Marked on the attempt, so a lost confirmation counts too.
+			markEnquirySentSinceSignIn(userData?.userId ?? '');
 			const submissionUserId = matrixClientService
 				.getClient()
 				?.getUserId();
+			// The permission check and Matrix send can each outlive the login.
+			const requireSender = () => {
+				if (!attempt.canSend())
+					throw new DOMException(
+						'Enquiry send cancelled',
+						'AbortError'
+					);
+			};
+			let sentNow = false;
+			let matchesDraft = true;
 			return sendEncryptedInitialEnquiry({
 				sessionId: activeSession.item.id,
 				onFinalized: () => {
@@ -1500,8 +1600,10 @@ export const MessageSubmitInterfaceComponent = ({
 							activeSession.item.id
 						);
 				},
-				sendEncryptedMatrixMessage: (transactionId) =>
-					sendInitialEnquiryMatrixEvent({
+				sendEncryptedMatrixMessage: async (transactionId) => {
+					requireSender();
+					sentNow = true;
+					return sendInitialEnquiryMatrixEvent({
 						message,
 						attachment,
 						transactionId,
@@ -1509,7 +1611,7 @@ export const MessageSubmitInterfaceComponent = ({
 							matrixClientService.sendMessage(
 								matrixRoomId,
 								text,
-								undefined,
+								{ canSend: attempt.canSend },
 								txnId
 							),
 						// B3: a staged image goes out as the enquiry event
@@ -1520,6 +1622,7 @@ export const MessageSubmitInterfaceComponent = ({
 							const attachmentOptions: Parameters<
 								typeof apiSendMatrixAttachmentMessage
 							>[2] = {
+								canSend: attempt.canSend,
 								senderDisplayName:
 									userData?.displayName ||
 									userData?.userName ||
@@ -1535,25 +1638,39 @@ export const MessageSubmitInterfaceComponent = ({
 								() => Promise.resolve()
 							);
 						}
-					}),
-				finalizeEnquiry: (matrixEventId) =>
-					apiSendEnquiry(
+					});
+				},
+				finalizeEnquiry: async (matrixEventId) => {
+					matchesDraft = enquirySubmissionGuard.matchesSubmittedDraft(
+						matrixEventId,
+						sentComposerHtml,
+						sentNow
+					);
+					requireSender();
+					return apiSendEnquiry(
 						activeSession.item.id,
 						matrixEventId,
 						language
-					)
+					);
+				}
 			})
 				.then((response) => {
 					enquirySubmissionGuard.markSucceeded();
+					if (!attempt.canConfirm()) return;
 					reloadActiveSession?.();
 					return encryptRoom(
 						setE2EEState,
 						response.matrixRoomId
 					).then(() => {
-						onSendButton && onSendButton(response);
+						if (attempt.canConfirm()) onSendButton?.(response);
 					});
 				})
 				.then(async () => {
+					if (!attempt.canConfirm()) return;
+					if (!matchesDraft) {
+						setActiveInfo('');
+						return;
+					}
 					// Dev test 2 Dec 2026: the first enquiry takes seconds to
 					// go out, and the composer stays open meanwhile. Only the
 					// sent text leaves it; what was typed since stays and
@@ -1573,6 +1690,7 @@ export const MessageSubmitInterfaceComponent = ({
 						cleanupAttachment();
 					}
 					await clearDraftMessage();
+					if (!attempt.canConfirm()) return;
 					// Read again after the wait: words typed meanwhile belong
 					// in the next draft, not the snapshot from before it.
 					const nextDraft = composerDraftAfterSend(
@@ -1586,12 +1704,11 @@ export const MessageSubmitInterfaceComponent = ({
 				.catch((error) => {
 					enquirySubmissionGuard.markFailed();
 					setIsRequestInProgress(false);
+					if (!attempt.isVisible()) return;
 					const failure = getCounsellingDpaFailure(error);
 					setActiveInfo(
 						failure
-							? failure.retryable
-								? INFO_TYPES.DPA_UNAVAILABLE
-								: INFO_TYPES.DPA_RESTRICTED
+							? infoTypeOfDpaFailure(failure, translate)
 							: INFO_TYPES.MESSAGE_SEND_ERROR
 					);
 					apiPostError({
@@ -1606,6 +1723,7 @@ export const MessageSubmitInterfaceComponent = ({
 		[
 			activeSession.item.agencyId,
 			activeSession.item.id,
+			captureVisit,
 			enquirySubmissionGuard,
 			encryptRoom,
 			language,
@@ -1616,12 +1734,22 @@ export const MessageSubmitInterfaceComponent = ({
 			removeSelectedAttachment,
 			cleanupAttachment,
 			userData?.displayName,
+			userData?.userId,
 			userData?.userName,
 			reloadActiveSession,
 			resolvedChatSession.matrixRoomId,
-			setE2EEState
+			setE2EEState,
+			translate
 		]
 	);
+
+	// #2345: after a new message reached the client room, re-open the case
+	// if this tab missed that the other side archived it.
+	const reopenIfArchivedAfterSend = useReopenArchivedAfterSend({
+		allowDearchive,
+		toSideRoom:
+			Boolean(targetRoomId) || teamDiscussion || Boolean(isSupervisor)
+	});
 
 	const handleMessageSendSuccess = useCallback(
 		(preserveComposer = false) => {
@@ -1811,6 +1939,19 @@ export const MessageSubmitInterfaceComponent = ({
 				if (hasMatrixSessionId(matrixSessionId)) {
 					const abortController = new AbortController();
 					const sendDestination = voiceDestinationRef.current;
+					const { canSend, ownsUpload, isVisible } = captureVisit();
+					const stillOwnsUpload = (sent = false) => {
+						if (canSend()) return true;
+						if (!sent && isVisible()) {
+							setUploadProgress(0);
+							setActiveInfo(INFO_TYPES.MESSAGE_SEND_ERROR);
+						} else {
+							cleanupSentAttachment(attachment);
+						}
+						setIsRequestInProgress(false);
+						return false;
+					};
+					if (!stillOwnsUpload()) return;
 					try {
 						if (!matrixRoomId) {
 							throw new Error('Matrix room ID is missing');
@@ -1827,6 +1968,7 @@ export const MessageSubmitInterfaceComponent = ({
 							attachment,
 							{
 								abortController,
+								canSend: ownsUpload,
 								uploadProgress: setUploadProgress,
 								// The draft goes out as the caption of this one
 								// event, so file and text arrive together or not
@@ -1859,6 +2001,7 @@ export const MessageSubmitInterfaceComponent = ({
 							}
 						);
 					} catch (error: unknown) {
+						if (!stillOwnsUpload()) return;
 						handleAttachmentSendFailure(
 							error,
 							attachment,
@@ -1871,6 +2014,7 @@ export const MessageSubmitInterfaceComponent = ({
 						markAttachmentSending(false);
 						setAttachmentUpload(null);
 					}
+					if (!stillOwnsUpload(true)) return;
 					leftChatDuringSend =
 						voiceDestinationRef.current !== sendDestination;
 					if (!isRecordedVoice && !leftChatDuringSend) {
@@ -1929,6 +2073,15 @@ export const MessageSubmitInterfaceComponent = ({
 					teamDiscussion,
 					sentFeedbackMailIntent
 				)
+					.then(() => {
+						// The message is in the room now, whatever the key
+						// step below does (#2345).
+						reopenIfArchivedAfterSend(
+							isAside ||
+								(matrixRoomId || null) !==
+									(clientRoomId || null)
+						);
+					})
 					.then(() => encryptRoom(setE2EEState))
 					.then(() => {
 						onSendButton && onSendButton();
@@ -1948,9 +2101,7 @@ export const MessageSubmitInterfaceComponent = ({
 						const dpaFailure = getCounsellingDpaFailure(error);
 						if (dpaFailure) {
 							setActiveInfo(
-								dpaFailure.retryable
-									? INFO_TYPES.DPA_UNAVAILABLE
-									: INFO_TYPES.DPA_RESTRICTED
+								infoTypeOfDpaFailure(dpaFailure, translate)
 							);
 							return;
 						}
@@ -1989,6 +2140,9 @@ export const MessageSubmitInterfaceComponent = ({
 			} else {
 				// Matrix file upload already sent the message
 				onSendButton && onSendButton();
+				reopenIfArchivedAfterSend(
+					isAside || (matrixRoomId || null) !== (clientRoomId || null)
+				);
 				if (leftChatDuringSend && !preserveComposerOnSuccess) {
 					void retireDraftScope(draftScope);
 				}
@@ -2000,12 +2154,14 @@ export const MessageSubmitInterfaceComponent = ({
 		},
 		[
 			activeSession,
+			captureVisit,
 			cleanupSentAttachment,
 			draftScope,
 			encryptRoom,
 			hasMessageContent,
 			handleAttachmentSendFailure,
 			handleMessageSendSuccess,
+			reopenIfArchivedAfterSend,
 			markAttachmentSending,
 			isSupervisor,
 			matrixClientService,
@@ -2149,17 +2305,18 @@ export const MessageSubmitInterfaceComponent = ({
 			// prefix keep rendering via the legacy parse fallback.
 			// VISIBLE_TO recipient targeting is an opt-in supervisor/coordinator aside
 			// (ADR-008) and only exists when the audience selector is actually shown —
-			// i.e. there is more than one human counterpart (group / supervision). In a
-			// 1:1 conversation the selector is hidden, so a reply must never carry a
-			// VISIBLE_TO prefix, regardless of any stale selection state.
+			// i.e. a counsellor in an event chat (self-help group, SELF_HELP) with more
+			// than one human counterpart. Everywhere else the selector is hidden, so a
+			// message must never carry a VISIBLE_TO prefix, regardless of any stale
+			// selection state.
 			if (!retryContext) {
 				const humanTargetCount = audienceOptions.filter(
 					(option) => option.value !== AUDIENCE_ALL
 				).length;
 				const explicitAudience = getExplicitAudienceValues({
 					chatType: currentChatType,
+					modality: audienceModality,
 					isClientUser,
-					isGroupSession: !!activeSession.isGroup,
 					targetCount: humanTargetCount,
 					hasAllOption: audienceOptions.some(
 						(option) => option.value === AUDIENCE_ALL
@@ -2243,7 +2400,7 @@ export const MessageSubmitInterfaceComponent = ({
 			await sendCurrentMessage();
 		},
 		[
-			activeSession.isGroup,
+			audienceModality,
 			retainsGroupAudience,
 			audienceSelectionStorageKey,
 			restoredAudienceKey,
@@ -2275,13 +2432,21 @@ export const MessageSubmitInterfaceComponent = ({
 		userData?.temporaryAccount
 	);
 	const handleButtonClickRef = useRef<() => unknown>(() => undefined);
-	// The chat this composer shows now; a send that settles later checks it
-	// before it clears anything.
-	const shownSessionIdRef = useRef(activeSession.item.id);
-	shownSessionIdRef.current = activeSession.item.id;
 
 	const handleButtonClick = useCallback(() => {
 		if (uploadProgress || isRequestInProgress || dearchivingRef.current) {
+			return null;
+		}
+		if (blocksEndedLiveChatSend) {
+			// An ended or archived live chat is never re-opened and never
+			// written to.
+			// Say so on every attempt, before any other prompt, and end a
+			// running take so the microphone does not stay on.
+			if (isVoiceRecording) {
+				voiceSendAfterStopRef.current = false;
+				stopVoiceRecording();
+			}
+			setActiveInfo(INFO_TYPES.ARCHIVED);
 			return null;
 		}
 		if (retentionGate.gate(() => handleButtonClickRef.current())) {
@@ -2312,6 +2477,28 @@ export const MessageSubmitInterfaceComponent = ({
 			// quotes wait behind the same gate as every other send.
 			return null;
 		}
+		// Check before handing off either quotes or a file. A login change
+		// in another tab can reach the browser before React updates here.
+		const attempt = captureVisit();
+		if (!attempt.canSend()) {
+			setActiveInfo(INFO_TYPES.MESSAGE_SEND_ERROR);
+			return null;
+		}
+		setActiveInfo((info) =>
+			info === INFO_TYPES.MESSAGE_SEND_ERROR ? null : info
+		);
+		const reopening = isSessionArchived && !isArchivedLiveChat;
+		const reopenAndSend = (send: () => void | Promise<void>) => {
+			// Keep the draft and release the send lock on a failed reopen.
+			// A late failure belongs only to the original chat.
+			const reportFailure = () => {
+				if (attempt.isVisible())
+					setActiveInfo(INFO_TYPES.MESSAGE_SEND_ERROR);
+			};
+			void holdWhileDearchiving(apiPutDearchive(activeSession.item.id))
+				.then(() => (attempt.canSend() ? send() : reportFailure()))
+				.catch(reportFailure);
+		};
 		// An active edit goes out as the edit; the queued quotes wait.
 		const isEditing = Boolean(editingMessage || editingMessageId);
 		const sendsQuotes = Boolean(
@@ -2322,14 +2509,13 @@ export const MessageSubmitInterfaceComponent = ({
 			// leave together, as one message.
 			const typed = getTypedMarkdownMessage();
 			const text = hasMessageContent(typed) ? typed : '';
-			const sentFromSessionId = activeSession.item.id;
 			const sendQuotes = () => {
 				onSendPendingQuotes!(text);
 				// Clear only what went out, and only in the chat it went to:
 				// text typed while the chat was re-opening, or another chat
 				// opened meanwhile, stays in the composer and its draft.
 				if (
-					shownSessionIdRef.current !== sentFromSessionId ||
+					!attempt.isCurrent() ||
 					getTypedMarkdownMessage() !== typed
 				) {
 					return;
@@ -2338,15 +2524,11 @@ export const MessageSubmitInterfaceComponent = ({
 				composerRef.current?.clear();
 				void clearDraftMessage();
 			};
-			if (isSessionArchived) {
-				// Re-open first; the draft stays if that fails. A second
-				// press while it runs must not send the quotes twice.
-				holdWhileDearchiving(apiPutDearchive(activeSession.item.id))
-					.then(() => {
-						sendQuotes();
-						reloadActiveSession();
-					})
-					.catch(() => {});
+			if (reopening) {
+				reopenAndSend(() => {
+					sendQuotes();
+					if (attempt.isCurrent()) reloadActiveSession();
+				});
 			} else {
 				sendQuotes();
 			}
@@ -2360,56 +2542,38 @@ export const MessageSubmitInterfaceComponent = ({
 			}
 		};
 
-		if (isSessionArchived) {
+		if (reopening) {
 			// What goes out is what was typed here when send was pressed: the
 			// person may type on, or open another chat, while this one
 			// re-opens, and that text must neither become this file's caption
 			// nor be cleared by it.
 			const typedAtPress = getTypedMarkdownMessage();
-			const sentFromSessionId = activeSession.item.id;
-			// Hold further presses while the chat re-opens; the send itself
-			// then takes over with isRequestInProgress (prepareAndSendMessage).
-			holdWhileDearchiving(apiPutDearchive(activeSession.item.id))
-				.then(() => {
-					sendQuotesAlone();
-					const movedOn =
-						shownSessionIdRef.current !== sentFromSessionId ||
-						getTypedMarkdownMessage() !== typedAtPress;
-					return prepareAndSendMessage(
-						typedAtPress,
-						undefined,
-						undefined,
-						movedOn
-					);
-				})
-				.then(() => {
-					reloadActiveSession();
-					if (
-						!hasUserAuthority(AUTHORITIES.ASKER_DEFAULT, userData)
-					) {
-						// Short timeout to wait for RC events finished
-						setTimeout(() => {
-							// Someone who opened another chat meanwhile
-							// stays there.
-							if (
-								shownSessionIdRef.current !== sentFromSessionId
-							) {
-								return;
-							}
-							if (window.innerWidth >= 900) {
-								navigate(
-									`${listPath}/${activeSession.item.matrixRoomId}/${activeSession.item.id}`
-								);
-							} else {
-								mobileListView();
-								navigate(listPath);
-							}
-						}, 1000);
-					}
-				})
-				.catch((error) => {
-					// console.error(error);
-				});
+			reopenAndSend(async () => {
+				sendQuotesAlone();
+				const movedOn =
+					!attempt.isCurrent() ||
+					getTypedMarkdownMessage() !== typedAtPress;
+				await prepareAndSendMessage(
+					typedAtPress,
+					undefined,
+					undefined,
+					movedOn
+				);
+				if (!attempt.isCurrent()) return;
+				reloadActiveSession();
+				if (!hasUserAuthority(AUTHORITIES.ASKER_DEFAULT, userData)) {
+					attempt.navigateAfterRefresh(() => {
+						if (window.innerWidth >= 900) {
+							navigate(
+								`${listPath}/${activeSession.item.matrixRoomId}/${activeSession.item.id}`
+							);
+						} else {
+							mobileListView();
+							navigate(listPath);
+						}
+					});
+				}
+			});
 		} else {
 			sendQuotesAlone();
 			prepareAndSendMessage().then();
@@ -2419,9 +2583,12 @@ export const MessageSubmitInterfaceComponent = ({
 		activeSession.item.id,
 		attachmentRejection,
 		attachmentSelected,
+		blocksEndedLiveChatSend,
 		clearDraftMessage,
+		isArchivedLiveChat,
 		editingMessage,
 		editingMessageId,
+		captureVisit,
 		getTypedMarkdownMessage,
 		hasMessageContent,
 		navigate,
@@ -2475,6 +2642,12 @@ export const MessageSubmitInterfaceComponent = ({
 		}
 
 		handledRetryRequestRef.current = retryRequest.requestId;
+		if (blocksEndedLiveChatSend && !retryRequest.isAside) {
+			// A retry is a send too: nothing goes into an ended live chat.
+			setActiveInfo(INFO_TYPES.ARCHIVED);
+			onRetrySettled?.(retryRequest.requestId);
+			return;
+		}
 		prepareAndSendMessage(retryRequest.message, retryRequest.failedSendId, {
 			transportMessage: retryRequest.transportMessage,
 			isAside: retryRequest.isAside,
@@ -2489,6 +2662,7 @@ export const MessageSubmitInterfaceComponent = ({
 			})
 			.finally(() => onRetrySettled?.(retryRequest.requestId));
 	}, [
+		blocksEndedLiveChatSend,
 		isRequestInProgress,
 		onRetrySettled,
 		prepareAndSendMessage,
@@ -2749,15 +2923,25 @@ export const MessageSubmitInterfaceComponent = ({
 				infoMessage: translate('voice.recording.error.message')
 			};
 		} else if (activeInfo === INFO_TYPES.ARCHIVED) {
-			infoData = {
-				isInfo: true,
-				infoHeadline: translate('archive.submitInfo.headline'),
-				infoMessage: translate('archive.submitInfo.message')
-			};
+			// A live chat is never re-opened by a new message, so it must not
+			// promise that; it says the chat has ended.
+			infoData = isEndedLiveChat
+				? {
+						isInfo: true,
+						infoHeadline: translate('liveChat.ended.title'),
+						infoMessage: translate(
+							'archive.submitInfo.liveChatMessage'
+						)
+					}
+				: {
+						isInfo: true,
+						infoHeadline: translate('archive.submitInfo.headline'),
+						infoMessage: translate('archive.submitInfo.message')
+					};
 		}
 
 		return infoData;
-	}, [activeInfo, activeSession, translate, userData]);
+	}, [activeInfo, activeSession, isEndedLiveChat, translate, userData]);
 
 	const isSelfHelpGroup = getModality(activeSession) === Modality.SELF_HELP;
 	const sessionModality = getModality(activeSession);
@@ -2818,6 +3002,18 @@ export const MessageSubmitInterfaceComponent = ({
 		() => resolvedChatSession.matrixRoomId || null,
 		[resolvedChatSession]
 	);
+	// Somebody joining or leaving the room rebuilds the recipients and with
+	// them the @-mention list: in a Gesprächskreis a person who joins after
+	// the composer opened must be offered, one who left must not (#2800).
+	const roomMembershipVersion = useRoomMembershipVersion(
+		matrixClientService,
+		getMatrixRoomId()
+	);
+	// The client syncs with lazyLoadMembers, so a Gesprächskreis entered
+	// directly can lack a silent member until its full membership is loaded.
+	const participantsMembersLoad = useLoadRoomMembers(
+		isSelfHelpGroup ? getMatrixRoomId() : null
+	);
 
 	const deriveLabelFromUserId = useCallback((rawUserId: string) => {
 		if (!rawUserId) {
@@ -2875,8 +3071,10 @@ export const MessageSubmitInterfaceComponent = ({
 		};
 	}, [activeSession?.item?.id, threadRootId]);
 
+	// ADR-008: supervision is per 1:1 case; a group chat id is no session id.
+	const supervisionLookupSessionId = supervisionSessionIdOf(activeSession);
 	useEffect(() => {
-		const sessionId = Number(activeSession?.item?.id);
+		const sessionId = supervisionLookupSessionId;
 		const hasAskerAuthority = hasUserAuthority(
 			AUTHORITIES.ASKER_DEFAULT,
 			userData
@@ -2890,7 +3088,7 @@ export const MessageSubmitInterfaceComponent = ({
 			setSessionSupervisors([]);
 			return;
 		}
-		if (!sessionId || Number.isNaN(sessionId)) {
+		if (!sessionId) {
 			setSessionSupervisors([]);
 			return;
 		}
@@ -2917,7 +3115,7 @@ export const MessageSubmitInterfaceComponent = ({
 		return () => {
 			cancelled = true;
 		};
-	}, [activeSession?.item?.id, isAnonymousChat, userData]);
+	}, [supervisionLookupSessionId, isAnonymousChat, userData]);
 
 	useEffect(() => {
 		const agencyId =
@@ -3015,7 +3213,12 @@ export const MessageSubmitInterfaceComponent = ({
 					return;
 				}
 				setAgencyConsultantDirectory(new Map());
-				setMentionDirectoryState('error');
+				// A missing permission is not a broken request.
+				setMentionDirectoryState(
+					error?.message === FETCH_ERRORS.FORBIDDEN
+						? 'forbidden'
+						: 'error'
+				);
 				// The consultant list used to be swallowed twice — once in the
 				// api helper, once here — so a 403 looked exactly like an
 				// agency with no other consultants (#993).
@@ -3255,6 +3458,8 @@ export const MessageSubmitInterfaceComponent = ({
 		formatAudiencePersonLabel,
 		getMatrixRoomId,
 		audienceRefreshTick,
+		roomMembershipVersion,
+		participantsMembersLoad,
 		sessionSupervisors,
 		agencyConsultantDirectory,
 		mentionDirectoryState,
@@ -3442,8 +3647,8 @@ export const MessageSubmitInterfaceComponent = ({
 	const showAudienceSelector = useMemo(() => {
 		return shouldShowAudienceSelector({
 			chatType: currentChatType,
+			modality: audienceModality,
 			isClientUser,
-			isGroupSession: !!activeSession?.isGroup,
 			targetCount: audienceTargetCount,
 			selectedValues: selectedAudienceValues,
 			hasAllOption: audienceOptions.some(
@@ -3451,7 +3656,7 @@ export const MessageSubmitInterfaceComponent = ({
 			)
 		});
 	}, [
-		activeSession?.isGroup,
+		audienceModality,
 		audienceOptions,
 		audienceTargetCount,
 		currentChatType,
@@ -4160,6 +4365,9 @@ export const MessageSubmitInterfaceComponent = ({
 	// once on mount, so its getCandidates closure reads through this ref to
 	// always see the current agency directory and room membership.
 	const mentionDataRef = useRef({
+		readConversationCandidates: ():
+			| ReturnType<typeof conversationMentionCandidates>
+			| undefined => undefined,
 		readDirectory: () => agencyConsultantDirectory,
 		directoryState: mentionDirectoryState,
 		readMemberIds: (): string[] => [],
@@ -4181,6 +4389,11 @@ export const MessageSubmitInterfaceComponent = ({
 			: undefined;
 	const liveMentionRoomId = teamMentionRoomId || internalMentionRoomId;
 	useLoadRoomMembers(liveMentionRoomId);
+	// The team room's own joins and leaves, for an open @ list.
+	const liveMentionMembershipVersion = useRoomMembershipVersion(
+		matrixClientService,
+		liveMentionRoomId
+	);
 	const readLiveMentionRoom = () =>
 		liveMentionRoomId
 			? matrixClientService?.getClient?.()?.getRoom?.(liveMentionRoomId)
@@ -4188,7 +4401,55 @@ export const MessageSubmitInterfaceComponent = ({
 	const audienceMentionMemberIds = audienceOptions
 		.filter((option) => option.value !== AUDIENCE_ALL)
 		.map((option) => option.value);
+	// A conversation an advice seeker reads (the chat and its threads) only
+	// names people in it — in a 1:1 only the advice seeker. Colleagues stay
+	// mentionable where no advice seeker reads along: side rooms
+	// (supervision, team) and internal colleague chats.
+	const scopeOfMentions = mentionScope({
+		isAskerOnly:
+			hasUserAuthority(AUTHORITIES.ASKER_DEFAULT, userData) &&
+			!hasUserAuthority(AUTHORITIES.CONSULTANT_DEFAULT, userData),
+		modality: sessionModality,
+		isSideRoom: !!targetRoomId || teamDiscussion
+	});
+	const conversationScope =
+		scopeOfMentions === 'participants' || scopeOfMentions === 'counterpart'
+			? scopeOfMentions
+			: undefined;
+	const conversationRoomId = conversationScope ? getMatrixRoomId() : null;
+	const conversationRoom = conversationRoomId
+		? matrixClientService?.getClient?.()?.getRoom?.(conversationRoomId)
+		: undefined;
+	// A group's people are known once its full membership is in (the
+	// client lazy-loads members); a 1:1 needs only the room.
+	const conversationMentionState: 'ready' | 'loading' | 'error' =
+		!conversationRoom
+			? 'loading'
+			: conversationScope !== 'participants' ||
+				  conversationRoom.membersLoaded?.() !== false
+				? 'ready'
+				: participantsMembersLoad === 'failed'
+					? 'error'
+					: 'loading';
 	mentionDataRef.current = {
+		readConversationCandidates: () => {
+			if (scopeOfMentions === 'none') {
+				// Advice seekers and live chats: silent by design.
+				return [];
+			}
+			if (!conversationScope) {
+				return undefined;
+			}
+			const clientRoomId = getMatrixRoomId();
+			const room = clientRoomId
+				? matrixClientService?.getClient?.()?.getRoom?.(clientRoomId)
+				: undefined;
+			return conversationMentionCandidates(
+				audienceOptions,
+				conversationScope,
+				room
+			);
+		},
 		readDirectory: () =>
 			internalMentionRoomId
 				? roomMemberMentionDirectory(
@@ -4196,7 +4457,16 @@ export const MessageSubmitInterfaceComponent = ({
 						getCurrentMatrixUserId()
 					)
 				: agencyConsultantDirectory,
-		directoryState: mentionDirectoryState,
+		// The conversation's own people need no centre list: only "no list
+		// by design" (advice seekers, live chat) still shows as such. Until
+		// the room is in the client (and, for a group, its full membership),
+		// its people are still loading.
+		directoryState:
+			scopeOfMentions === 'none'
+				? 'unavailable'
+				: conversationScope
+					? conversationMentionState
+					: mentionDirectoryState,
 		// Intentional mentions (#435): audienceOptions already resolves room
 		// members to their real Matrix user id (option.value is member.userId
 		// for room members — see the audience-options effect above), so only
@@ -4212,6 +4482,18 @@ export const MessageSubmitInterfaceComponent = ({
 		selfId: userData?.userId
 	};
 
+	const mentionListenersRef = useRef(new Set<() => void>());
+	// After the render that put the new people into mentionDataRef.
+	useEffect(() => {
+		mentionListenersRef.current.forEach((listener) => listener());
+	}, [
+		audienceOptions,
+		roomMembershipVersion,
+		liveMentionMembershipVersion,
+		participantsMembersLoad,
+		mentionDirectoryState
+	]);
+
 	const mentionProvider = useMemo(
 		() => ({
 			selfId: userData?.userId,
@@ -4220,15 +4502,31 @@ export const MessageSubmitInterfaceComponent = ({
 			getDirectoryState: () => mentionDataRef.current.directoryState,
 			emptyLabel: translate('message.mention.empty'),
 			unavailableLabel: translate('message.mention.unavailable'),
+			forbiddenLabel: translate('message.mention.forbidden'),
 			loadingLabel: translate('message.mention.loading'),
 			listLabel: translate('message.submit.toolbar.mention'),
 			getCheckLabel: (name: string) =>
 				translate('message.mention.check', { name }),
 			getCheckedLabel: (count: number) =>
 				translate('message.mention.checked', { value: count }),
+			// An open list follows joins and leaves (#2800).
+			subscribe: (listener: () => void) => {
+				mentionListenersRef.current.add(listener);
+				return () => {
+					mentionListenersRef.current.delete(listener);
+				};
+			},
 			getCandidates: () => {
-				const { readDirectory, readMemberIds, reachOutsideRoom } =
-					mentionDataRef.current;
+				const {
+					readConversationCandidates,
+					readDirectory,
+					readMemberIds,
+					reachOutsideRoom
+				} = mentionDataRef.current;
+				const conversationCandidates = readConversationCandidates();
+				if (conversationCandidates) {
+					return conversationCandidates;
+				}
 				return resolveMentionCandidates(
 					readDirectory(),
 					readMemberIds(),
@@ -4561,6 +4859,13 @@ export const MessageSubmitInterfaceComponent = ({
 		) {
 			return;
 		}
+		// The window came back to the app's own cursor: nobody clicked or typed.
+		if (
+			event.type === 'focus' &&
+			event.currentTarget.hasAttribute(AUTO_FOCUS_ATTRIBUTE)
+		) {
+			return;
+		}
 		setIsComposerSelected(true);
 	};
 
@@ -4876,28 +5181,7 @@ export const MessageSubmitInterfaceComponent = ({
 													'message.audience.closeMenu'
 												)}
 											>
-												<svg
-													width="32"
-													height="32"
-													viewBox="0 0 32 32"
-													fill="none"
-													xmlns="http://www.w3.org/2000/svg"
-												>
-													<rect
-														width="32"
-														height="32"
-														rx="16"
-														fill="#CC1E1C"
-													/>
-													<path
-														d="M20.0003 12.0001L12.0003 20.0001M12.0003 12.0001L20.0003 20.0001M29.3337 16.0001C29.3337 23.3639 23.3641 29.3334 16.0003 29.3334C8.63653 29.3334 2.66699 23.3639 2.66699 16.0001C2.66699 8.63628 8.63653 2.66675 16.0003 2.66675C23.3641 2.66675 29.3337 8.63628 29.3337 16.0001Z"
-														fill="none"
-														stroke="white"
-														strokeWidth="2"
-														strokeLinecap="round"
-														strokeLinejoin="round"
-													/>
-												</svg>
+												<CrossMarkIcon aria-hidden="true" />
 											</button>
 											<p className="textarea__audienceSelectorMenuSubheading">
 												{translate(

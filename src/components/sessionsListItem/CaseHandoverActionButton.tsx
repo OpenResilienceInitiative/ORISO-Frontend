@@ -194,13 +194,14 @@ export const CaseHandoverActionButton = ({
 		};
 	}, [menuOpen]);
 
-	// Keyboard users land on the first item when the menu opens.
+	// The portal mounts hidden until useChatMenuPosition measures it.
+	// Focusing before that leaves the keyboard on the toggle.
 	useEffect(() => {
-		if (!menuOpen) return;
+		if (!menuOpen || menuPosition.visibility !== 'visible') return;
 		menuRef.current
 			?.querySelector<HTMLElement>('[role="menuitem"]')
 			?.focus({ preventScroll: true });
-	}, [menuOpen]);
+	}, [menuOpen, menuPosition.visibility]);
 
 	// Granted/pending cases cannot be requested again, in either mode.
 	const isLocked = state === 'accessGranted' || state === 'awaitingApproval';

@@ -2,9 +2,18 @@ import * as React from 'react';
 import { Button, BUTTON_TYPES } from '../button/Button';
 import { ReactComponent as CalendarICSIcon } from '../../resources/img/icons/calendar-ics.svg';
 import './downloadICSFile.styles';
-import { buildAppointmentIcs } from '../../utils/appointmentIcs';
+import {
+	buildNeutralAppointmentIcs,
+	neutralAppointmentIcsFilename
+} from '../../utils/appointmentIcs';
 import { downloadICSFile } from '../../utils/downloadICSFile';
 
+/**
+ * #2351: only the time goes out. The file is synced to calendars outside
+ * ORISO, so it has no field for a title, note or location of the
+ * conversation; the builder writes the neutral title of the subscription
+ * feed instead.
+ */
 export interface AppointmentInfoICS {
 	/** Start as ISO-8601 string, epoch millis or Date. */
 	start: string | number | Date;
@@ -12,17 +21,23 @@ export interface AppointmentInfoICS {
 	end?: string | number | Date;
 	/** Length in minutes; alternative to `end`. */
 	durationMinutes?: number;
-	title: string;
-	description?: string;
-	location?: string;
 	/** Stable id (e.g. the booking uid) so re-exports update the same event. */
 	uid?: string;
 }
 
 const handleICSAppointment = (appointmentInfo: AppointmentInfoICS) => {
 	try {
-		const ics = buildAppointmentIcs(appointmentInfo);
-		downloadICSFile(appointmentInfo.title || 'appointment', ics);
+		const ics = buildNeutralAppointmentIcs({
+			start: appointmentInfo.start,
+			end: appointmentInfo.end,
+			durationMinutes: appointmentInfo.durationMinutes,
+			uid: appointmentInfo.uid,
+			appUrl: window.location.origin
+		});
+		downloadICSFile(
+			neutralAppointmentIcsFilename(appointmentInfo.start),
+			ics
+		);
 	} catch (error) {
 		// Never let a malformed appointment crash the surrounding message/list.
 		// eslint-disable-next-line no-console

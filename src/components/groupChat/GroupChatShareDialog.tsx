@@ -39,7 +39,7 @@ export interface GroupChatShareDetails {
 export interface GroupChatShareDialogProps {
 	open: boolean;
 	onClose: () => void;
-	/** The invite link (`buildGroupChatInviteLink`, `/login?gcid=<seriesId>`). */
+	/** The invite link (`buildGroupChatInviteLink`, `/login?aid=<agency>#gc=<seriesId>.<token>`). */
 	link: string;
 	details: GroupChatShareDetails;
 	/**

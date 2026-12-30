@@ -121,6 +121,10 @@ afterEach(() => {
 	root.style.removeProperty('--oriso-personal-text-scale');
 	document.body.style.removeProperty('--m3-primary');
 	document.documentElement.style.removeProperty('--m3-primary');
+	root.removeAttribute('data-oriso-system-login');
+	root.removeAttribute('data-oriso-device-scheme-load');
+	delete root.dataset.orisoPersonalScheme;
+	sessionStorage.clear();
 });
 
 describe('system appearance on login', () => {
@@ -278,5 +282,32 @@ describe('system appearance on login', () => {
 			document.documentElement.hasAttribute('data-oriso-system-login')
 		).toBe(false);
 		expect(screen.getByText('light')).not.toBeNull();
+	});
+
+	it('keeps the device scheme after a registration until the personal scheme is in force', async () => {
+		simulateSystemDark(true);
+		sessionStorage.setItem('onlineBeratung_postRegistrationLoader', 'true');
+		const root = document.documentElement;
+		root.setAttribute('data-oriso-system-login', '');
+		render(renderRoute('/app'));
+		expect(root.hasAttribute('data-oriso-system-login')).toBe(true);
+
+		root.dataset.orisoPersonalScheme = 'dark';
+		await act(async () => {});
+		expect(root.hasAttribute('data-oriso-system-login')).toBe(false);
+	});
+
+	it('keeps the device scheme on the load a live chat guest enters the chat with', async () => {
+		simulateSystemDark(true);
+		const root = document.documentElement;
+		// app.html marks that load on its first frame.
+		root.setAttribute('data-oriso-device-scheme-load', '');
+		root.setAttribute('data-oriso-system-login', '');
+		render(renderRoute('/sessions/user/view/session/7'));
+		expect(root.hasAttribute('data-oriso-system-login')).toBe(true);
+
+		root.dataset.orisoPersonalScheme = 'dark';
+		await act(async () => {});
+		expect(root.hasAttribute('data-oriso-system-login')).toBe(false);
 	});
 });

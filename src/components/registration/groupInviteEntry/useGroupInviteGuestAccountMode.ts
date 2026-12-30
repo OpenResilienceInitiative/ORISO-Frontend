@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { apiGetGroupInviteContext } from '../../../api/apiGetGroupInviteContext';
-import { parseGroupChatInviteId } from '../../groupChat/groupChatInviteLink';
+import { resolveGroupChatInvite } from '../../groupChat/groupChatInviteLink';
 import {
 	GuestAccountMode,
 	isGuestAccountMode
@@ -13,7 +13,7 @@ const signedInvite = (
 	gcid: string | null | undefined,
 	aid: string | null | undefined
 ) => {
-	const invite = parseGroupChatInviteId(gcid);
+	const invite = resolveGroupChatInvite(gcid);
 	const agencyId = aid?.trim();
 	return invite?.inviteToken && agencyId
 		? {

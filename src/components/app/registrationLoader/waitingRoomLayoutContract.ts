@@ -24,6 +24,14 @@ export interface WaitingRoomLayoutOptions {
 	 * product owner 2026-10-16): no stage, the bar is the card's last row.
 	 */
 	frame?: boolean | 'card';
+	/**
+	 * `false` for a step that shows no bar: the live chat looking for a live
+	 * counsellor ("Wer ist gerade live?", and the same view after "Ich
+	 * warte"). Only the bar and its gate are not checked; the stage, the
+	 * legal links, the build label and `fitsViewport` still are (#2840:
+	 * that step scrolled by 136 px).
+	 */
+	bar?: boolean;
 	/** The room must show the card carousel (otherwise: if shown, right size). */
 	cards?: boolean;
 	/**
@@ -31,6 +39,13 @@ export interface WaitingRoomLayoutOptions {
 	 * red-dominant (the dots used to be drawn in a fixed red, #1735).
 	 */
 	stageNotRed?: boolean;
+	/**
+	 * The room fits the window: the page does not scroll (Frank, 2026-12-04:
+	 * "dass man nicht wirklich scrollen soll, wenn man es nicht braucht").
+	 * Off for rooms whose content really needs the height (a guest's sign-up
+	 * form under the call check).
+	 */
+	fitsViewport?: boolean;
 	timeoutMs?: number;
 }
 
@@ -186,16 +201,8 @@ const checkCardFrame = (canvasElement: HTMLElement): string | null => {
 	return checkGate(doc, footer);
 };
 
-const checkFrame = (canvasElement: HTMLElement): string | null => {
-	const doc = canvasElement.ownerDocument;
-	const viewport = doc.defaultView!.innerWidth;
-	const handover = doc.querySelector<HTMLElement>(
-		'[data-cy="registration-handover"]'
-	);
-	if (handover && getComputedStyle(handover).position === 'fixed') {
-		// The old overlay painted over the stage and the legal links.
-		return 'the handover is a fixed overlay';
-	}
+/** The shared bar: there, as wide as its column, fixed, with its gate. */
+const checkBar = (doc: Document, viewport: number): string | null => {
 	const footer = doc.querySelector<HTMLElement>(
 		'[data-cy="registration-footer"]'
 	);
@@ -212,8 +219,25 @@ const checkFrame = (canvasElement: HTMLElement): string | null => {
 	if (getComputedStyle(footer).position !== 'fixed') {
 		return 'bar is not fixed to the bottom edge';
 	}
-	const gateProblem = checkGate(doc, footer);
-	if (gateProblem) return gateProblem;
+	return checkGate(doc, footer);
+};
+
+const checkFrame = (
+	canvasElement: HTMLElement,
+	options: WaitingRoomLayoutOptions
+): string | null => {
+	const doc = canvasElement.ownerDocument;
+	const viewport = doc.defaultView!.innerWidth;
+	const handover = doc.querySelector<HTMLElement>(
+		'[data-cy="registration-handover"]'
+	);
+	if (handover && getComputedStyle(handover).position === 'fixed') {
+		// The old overlay painted over the stage and the legal links.
+		return 'the handover is a fixed overlay';
+	}
+	// A step without a bar skips the bar and its gate, nothing else.
+	const barProblem = options.bar === false ? null : checkBar(doc, viewport);
+	if (barProblem) return barProblem;
 	const columnLegalRows = [
 		...doc.querySelectorAll<HTMLElement>('.stageLayout__legalLinks')
 	].filter((row) => row.getClientRects().length > 0);
@@ -249,6 +273,59 @@ const checkFrame = (canvasElement: HTMLElement): string | null => {
 	return null;
 };
 
+/**
+ * Always: the build label never takes a row of its own (it stood under the
+ * column with the bar's clearance below it: a 136 px empty scroll area), and
+ * the live chat's breathing-companion entry is never behind the bar.
+ * With `fitsViewport`: the page itself does not scroll.
+ */
+const checkFit = (
+	canvasElement: HTMLElement,
+	options: WaitingRoomLayoutOptions
+): string | null => {
+	const doc = canvasElement.ownerDocument;
+	const view = doc.defaultView!;
+	const identity = doc.querySelector<HTMLElement>(
+		'.stageLayout--waitingRoom .stageLayout__footer--withIdentity'
+	);
+	if (identity && identity.getClientRects().length > 0) {
+		if (getComputedStyle(identity).position !== 'fixed') {
+			return 'the build label takes a row of its own under the column';
+		}
+		if (identity.getBoundingClientRect().height > 16) {
+			return `the build label is ${identity.getBoundingClientRect().height}px high`;
+		}
+	}
+	const footer = doc.querySelector<HTMLElement>(
+		'[data-cy="registration-footer"]'
+	);
+	const barTop = footer?.getBoundingClientRect().top ?? view.innerHeight;
+	const companion = doc.querySelector<HTMLElement>(
+		'[data-cy="live-chat-companion-entry"]'
+	);
+	if (companion) {
+		const rect = companion.getBoundingClientRect();
+		if (rect.bottom > barTop + 1 || !reachable(doc, companion)) {
+			return 'the breathing-companion entry is behind the bar';
+		}
+	}
+	if (options.fitsViewport) {
+		const scroll = doc.scrollingElement!;
+		const over = scroll.scrollHeight - view.innerHeight;
+		if (over > 1) return `the page scrolls by ${over}px`;
+		// The layout is its own scroll container in the app: below 1200 px
+		// the column stood a header lower and still took the window's
+		// height, so the room scrolled by 60 px while the page did not
+		// (#2840).
+		const layout = doc.querySelector<HTMLElement>(
+			'.stageLayout--waitingRoom'
+		);
+		const inside = layout ? layout.scrollHeight - layout.clientHeight : 0;
+		if (inside > 1) return `the room scrolls by ${inside}px`;
+	}
+	return null;
+};
+
 const check = (
 	canvasElement: HTMLElement,
 	options: WaitingRoomLayoutOptions
@@ -257,8 +334,9 @@ const check = (
 		? null
 		: options.frame === 'card'
 			? checkCardFrame(canvasElement)
-			: checkFrame(canvasElement)) ??
+			: checkFrame(canvasElement, options)) ??
 	checkCards(canvasElement, options) ??
+	(options.frame === false ? null : checkFit(canvasElement, options)) ??
 	(options.stageNotRed ? checkStageColour(canvasElement) : null);
 
 /**
@@ -275,6 +353,9 @@ const check = (
  * - On a desktop the legal links stand once, on the stage; below 1200 px in
  * the header's "Rechtliches" menu, never behind the bar (#1895).
  * - Cards, wherever shown, have the live chat's size.
+ * - The build label is a quiet line in the bar's edge, never a row; the
+ *   breathing-companion entry is never behind the bar; with `fitsViewport`
+ *   the page does not scroll (Frank, 2026-12-04).
  *
  * Plain DOM and plain errors, like `waitingClockStoryChecks.ts`, so this file
  * type-checks with the app and needs no `storybook/test`.

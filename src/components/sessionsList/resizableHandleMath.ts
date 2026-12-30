@@ -30,6 +30,19 @@ export const widthFromPointer = ({
 export const clampWidth = (width: number, minWidth: number, maxWidth: number) =>
 	Math.min(Math.max(width, minWidth), maxWidth);
 
+export interface ExpandedSnap {
+	/** Narrowest expanded width (grows with the text size). */
+	expandedMin: number;
+	/** Midpoint between icon-only and `expandedMin`. */
+	expandedSnap: number;
+}
+
+/** The px bounds of today, used at 100 % text size and by other handles. */
+export const DEFAULT_EXPANDED_SNAP: ExpandedSnap = {
+	expandedMin: SESSIONS_LIST_RESIZE.EXPANDED_MIN_WIDTH,
+	expandedSnap: SESSIONS_LIST_RESIZE.EXPANDED_SNAP_THRESHOLD
+};
+
 /**
  * Session-list rule: never strand the column in the truncated mid-range —
  * it is either the icon rail or at least the expanded minimum (Figma 115).
@@ -37,23 +50,19 @@ export const clampWidth = (width: number, minWidth: number, maxWidth: number) =>
 export const snapSessionsListWidth = (
 	width: number,
 	minWidth: number,
-	maxWidth: number
+	maxWidth: number,
+	{ expandedMin, expandedSnap }: ExpandedSnap = DEFAULT_EXPANDED_SNAP
 ): number => {
-	const {
-		ICON_ONLY_THRESHOLD,
-		SNAP_THRESHOLD,
-		EXPANDED_MIN_WIDTH,
-		EXPANDED_SNAP_THRESHOLD
-	} = SESSIONS_LIST_RESIZE;
+	const { ICON_ONLY_THRESHOLD, SNAP_THRESHOLD } = SESSIONS_LIST_RESIZE;
 	let next = clampWidth(width, minWidth, maxWidth);
 	if (next > minWidth && next < ICON_ONLY_THRESHOLD) {
 		next = next < SNAP_THRESHOLD ? minWidth : ICON_ONLY_THRESHOLD;
 	}
-	if (next > ICON_ONLY_THRESHOLD && next < EXPANDED_MIN_WIDTH) {
+	if (next > ICON_ONLY_THRESHOLD && next < expandedMin) {
 		next =
-			next < EXPANDED_SNAP_THRESHOLD
+			next < expandedSnap
 				? ICON_ONLY_THRESHOLD
-				: EXPANDED_MIN_WIDTH;
+				: Math.min(expandedMin, maxWidth);
 	}
 	return next;
 };

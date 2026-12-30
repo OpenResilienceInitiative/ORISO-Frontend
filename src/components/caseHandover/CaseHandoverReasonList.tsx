@@ -6,6 +6,7 @@ import type {
 	CaseHandoverConsentValue,
 	CaseHandoverReason
 } from '../../api/apiCaseHandover';
+import { ReactComponent as InformIcon } from '../../resources/img/icons/notification_bell.svg';
 import { ReactComponent as SilentIcon } from '../../resources/img/icons/silent_400_24px.svg';
 import { ReactComponent as SwitchOffIcon } from '../../resources/img/icons/switch_off_400_24px.svg';
 import { ReactComponent as SwitchOnIcon } from '../../resources/img/icons/switch_on_400_24px.svg';
@@ -29,7 +30,8 @@ const CONSENT_ICONS: Record<
 > = {
 	OPT_IN: SwitchOnIcon,
 	OPT_OUT: SwitchOffIcon,
-	NONE: SilentIcon
+	NONE: InformIcon,
+	SILENT: SilentIcon
 };
 
 // Pointer events that would otherwise reach the row's <label> and its ripple.

@@ -207,6 +207,7 @@ export const ScheduleRows = ({
 				<>
 					<SplitButton
 						ref={dateRef}
+						id="circleScheduleDate"
 						fullWidth
 						icon={<Date400Icon />}
 						label={
@@ -274,6 +275,7 @@ export const ScheduleRows = ({
 						}}
 						renderTrigger={(openDialog) => (
 							<SplitButton
+								id="circleScheduleTime"
 								fullWidth
 								icon={<StartTime400Icon />}
 								label={

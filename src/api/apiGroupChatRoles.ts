@@ -48,3 +48,15 @@ export const apiRemoveGroupChatParticipant = (
 		method: FETCH_METHODS.DELETE,
 		responseHandling: ROLE_CALL_ERRORS
 	});
+
+/**
+ * #2322: gives every owner and co-moderator of the group the Matrix
+ * moderator level in its room, so each may lift any blur. A room made before
+ * moderators held that level refuses a co-moderator until this has run.
+ */
+export const apiRepairGroupModeratorPower = (seriesId: number): Promise<void> =>
+	fetchData({
+		url: `${endpoints.chatSeriesBase}${seriesId}/moderator-power`,
+		method: FETCH_METHODS.POST,
+		responseHandling: ROLE_CALL_ERRORS
+	});

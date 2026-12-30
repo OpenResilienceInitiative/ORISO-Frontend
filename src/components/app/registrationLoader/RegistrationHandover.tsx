@@ -100,8 +100,7 @@ export const RegistrationHandover = ({
 		forcedState ??
 		(entering ? 'entering' : ready ? 'ready' : slow ? 'slow' : 'preparing');
 
-	/* While waiting the fill is the real share of finished work; once the
-	   gate opens the state's own 100 takes over. */
+	/* Completion is known only once the destination is ready. */
 	const fill =
 		state === 'preparing' || state === 'slow'
 			? (progress ?? milestoneProgress)
@@ -147,7 +146,7 @@ export const RegistrationHandover = ({
 			    column; this box only carries the test hooks. */}
 			<Box
 				data-cy="registration-handover"
-				data-cy-progress={fill ?? 100}
+				data-cy-progress={fill ?? (ready ? 100 : undefined)}
 				sx={{ display: 'contents' }}
 			>
 				<WaitingRoomTemplate

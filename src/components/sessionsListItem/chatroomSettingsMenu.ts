@@ -29,6 +29,11 @@ export interface ChatroomSettingsMenuInput {
 	isArchiveTab: boolean;
 	/** In the archive by itself, read-only: neither archive nor dearchive. */
 	isFinishedLiveChat: boolean;
+	/**
+	 * FE#2974, ADR-049 D3: the advice seeker deleted the chat or the account;
+	 * it waits in the archive and only the advice seeker brings it back.
+	 */
+	isPendingDeletion?: boolean;
 	isAgencyCounselling: boolean;
 	teamDiscussionFeatureEnabled: boolean;
 	hasExistingTeamDiscussion: boolean;
@@ -68,6 +73,7 @@ export const getChatroomSettingsMenuVisibility = ({
 	listType,
 	isArchiveTab,
 	isFinishedLiveChat,
+	isPendingDeletion = false,
 	isAgencyCounselling,
 	teamDiscussionFeatureEnabled,
 	hasExistingTeamDiscussion,
@@ -128,9 +134,15 @@ export const getChatroomSettingsMenuVisibility = ({
 
 	return {
 		showArchive:
-			isOwnEditableSession && !isArchiveTab && !isFinishedLiveChat,
+			isOwnEditableSession &&
+			!isArchiveTab &&
+			!isFinishedLiveChat &&
+			!isPendingDeletion,
 		showDearchive:
-			isOwnEditableSession && isArchiveTab && !isFinishedLiveChat,
+			isOwnEditableSession &&
+			isArchiveTab &&
+			!isFinishedLiveChat &&
+			!isPendingDeletion,
 		showRequestHelp,
 		showChatSettings,
 		showLeaveGroup,

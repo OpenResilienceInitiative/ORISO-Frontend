@@ -27,6 +27,7 @@ import {
 
 import { OrisoWidgetDriver } from './OrisoWidgetDriver';
 import { callBrandParams } from './callBrand';
+import { reportCallError } from './callErrorReport';
 import { callLockName, holdCallLock } from './callTabLock';
 import {
 	ALLOWED_RECEIVE_ROOM_EVENT_TYPES,
@@ -117,6 +118,13 @@ export interface ElementCallWidgetOptions {
 	 * because they arrived late.
 	 */
 	hostContextPending?: boolean;
+	/**
+	 * #2864 (b): the caller's invitation is not out yet. The call room is
+	 * joined meanwhile; Element Call itself starts (its address is built)
+	 * once this turns false, so the other person rings as early as before
+	 * while the window already shows "Verbindet…".
+	 */
+	startPending?: boolean;
 	/**
 	 * Call design S8 (`orisoInvite=1`): this person may hand out a link to
 	 * the running call, so the call shows "Link teilen". Only together with
@@ -515,6 +523,7 @@ export const useElementCallWidget = (
 		callTopic = null,
 		language = null,
 		hostContextPending = false,
+		startPending = false,
 		invite = false,
 		onInviteLink,
 		inviteAvailable = true,
@@ -683,8 +692,9 @@ export const useElementCallWidget = (
 				);
 				if (signal.aborted) return;
 				// Prepared, but the conversation's kind and topic are still
-				// on their way: this effect runs again when they arrive.
-				if (hostContextPending) return;
+				// on their way, or the caller's invitation is not out yet
+				// (#2864 b): this effect runs again when they are.
+				if (hostContextPending || startPending) return;
 				const host = hostContextFor(roomId);
 				elementCallUrl.hash = `?${new URLSearchParams({
 					widgetId,
@@ -760,6 +770,7 @@ export const useElementCallWidget = (
 		callStartQuery,
 		hostChrome,
 		hostContextPending,
+		startPending,
 		offersInvite
 	]);
 
@@ -954,6 +965,19 @@ export const useElementCallWidget = (
 			};
 			api.on('action:im.vector.hangup', handleClose);
 			api.on('action:io.element.close', handleClose);
+
+			// The call ended on its error page. Report code and category so
+			// a call that could not connect reaches SigNoz
+			// (ORISO-Frontend#2926); the page stays until the person
+			// closes it, which arrives as `io.element.close`.
+			api.on(
+				'action:org.oriso.call.error',
+				(event: CustomEvent<IWidgetApiRequest>) => {
+					event.preventDefault();
+					api.transport.reply(event.detail, {});
+					reportCallError(event.detail.data);
+				}
+			);
 
 			api.on(
 				'action:io.element.device_mute',

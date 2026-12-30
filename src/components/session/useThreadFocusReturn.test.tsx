@@ -97,4 +97,90 @@ describe('thread answers opener focus lifecycle', () => {
 		await new Promise((resolve) => requestAnimationFrame(resolve));
 		expect(document.activeElement).toBe(close);
 	});
+
+	it('returns to the header pennant that opened the thread', async () => {
+		function PennantJourney() {
+			const [channel, setChannel] = React.useState<SessionChannel | null>(
+				null
+			);
+			const timelineRef = React.useRef<HTMLDivElement>(null);
+			const remember = useThreadFocusReturn({
+				channel,
+				sessionId: 'first',
+				timelineRef
+			});
+			return (
+				<>
+					<div className="roomThreadPennants">
+						<button
+							data-thread-root="root"
+							onClick={(event) => {
+								remember('root', event.currentTarget);
+								setChannel({ kind: 'thread', rootId: 'root' });
+							}}
+						>
+							Wimpel
+						</button>
+					</div>
+					<div ref={timelineRef} />
+					<button onClick={() => setChannel(null)}>Schließen</button>
+				</>
+			);
+		}
+		render(<PennantJourney />);
+		const pennant = click('Wimpel');
+		click('Schließen');
+		await waitFor(() => expect(document.activeElement).toBe(pennant));
+	});
+
+	it('falls back to "+n" when the pennant moved into the menu on close', async () => {
+		function OverflowJourney() {
+			const [channel, setChannel] = React.useState<SessionChannel | null>(
+				null
+			);
+			// Unpinned on close, the pennant no longer fits and unmounts.
+			const [overflowed, setOverflowed] = React.useState(false);
+			const timelineRef = React.useRef<HTMLDivElement>(null);
+			const remember = useThreadFocusReturn({
+				channel,
+				sessionId: 'first',
+				timelineRef
+			});
+			return (
+				<>
+					<div className="roomThreadPennants">
+						{!overflowed && (
+							<button
+								data-thread-root="root"
+								onClick={(event) => {
+									remember('root', event.currentTarget);
+									setChannel({
+										kind: 'thread',
+										rootId: 'root'
+									});
+								}}
+							>
+								Wimpel
+							</button>
+						)}
+						<button data-cy="session-header-thread-more">+1</button>
+					</div>
+					<div ref={timelineRef} />
+					<button
+						onClick={() => {
+							setChannel(null);
+							setOverflowed(true);
+						}}
+					>
+						Schließen
+					</button>
+				</>
+			);
+		}
+		render(<OverflowJourney />);
+		click('Wimpel');
+		click('Schließen');
+		const more = screen.getByRole('button', { name: '+1' });
+		await waitFor(() => expect(document.activeElement).toBe(more));
+	});
 });

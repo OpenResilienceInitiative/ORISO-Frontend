@@ -21,13 +21,14 @@
 	}
 }
 
-// Desktop rail (#P0 2026-11-25, "Anzeige-Button ist futsch"): the entry sits
-// below "Abmelden" outside the item list, so it gets the rail item recipe
-// itself: 48 px icon slot above an 11 px label, inside the panel. Without it
-// the tertiary button kept its 44 px outlined pill and the label spilled out.
-.navigation__wrapper > .personalDisplayEntry--navigation.button__wrapper {
+// Desktop rail: the entry sits right above "Abmelden" (Frank, 2026-12-04;
+// before, it hung below the item list, #P0 2026-11-25), so it gets the rail
+// item recipe itself: 48 px icon slot above an 11 px label, inside the panel.
+// Without it the tertiary button kept its 44 px outlined pill and the label
+// spilled out.
+.navigation__item__bottom > .personalDisplayEntry--navigation.button__wrapper {
 	align-self: center;
-	margin: 0 0 1rem;
+	margin: 0;
 
 	button {
 		display: flex;

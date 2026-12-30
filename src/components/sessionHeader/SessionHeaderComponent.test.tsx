@@ -63,7 +63,6 @@ vi.mock('../../globalState', async () => {
 	return {
 		AUTHORITIES: {
 			ASKER_DEFAULT: 'AUTHORIZATION_USER_DEFAULT',
-			ANONYMOUS_DEFAULT: 'AUTHORIZATION_ANONYMOUS_DEFAULT',
 			CONSULTANT_DEFAULT: 'AUTHORIZATION_CONSULTANT_DEFAULT'
 		},
 		hasUserAuthority: (authority: string, userData: any) =>
@@ -94,7 +93,7 @@ vi.mock('../../hooks/useResponsive', () => ({
 	useResponsive: () => responsive
 }));
 vi.mock('../../addons/AddonSessionActions', () => ({
-	AddonSessionActions: () => null
+	AddonSessionActions: () => <div data-testid="addon-header-actions" />
 }));
 vi.mock('../sessionMenu/SessionMenu', () => ({
 	SessionMenu: (props: Record<string, any>) => {
@@ -213,75 +212,128 @@ describe('SessionHeaderComponent', () => {
 	});
 });
 
-it('shows the active live-session alias instead of an account alias or stale local cache', () => {
-	const session = mockActiveSession1on1();
-	const userData = mockUserData({
-		userId: 'asker-1',
-		userName: 'unchanged_login_1234',
-		displayName: 'Account alias from another session',
-		grantedAuthorities: ['AUTHORIZATION_USER_DEFAULT']
-	});
-	const renderSession = (id: number, displayName: string) => (
-		<MemoryRouter>
-			<UserDataContext.Provider
-				value={{
-					userData,
-					setUserData: () => {},
-					reloadUserData: async () => userData
-				}}
-			>
-				<ActiveSessionContext.Provider
-					value={{
-						activeSession: {
-							...session,
-							item: {
-								...session.item,
-								id,
-								conversationType: 'LIVE_CHAT'
-							},
-							user: {
-								...session.user,
-								username: 'unchanged_login_1234',
-								displayName
-							}
+describe('SessionHeaderComponent add-on actions', () => {
+	const renderCounsellorHeader = () =>
+		render(
+			<MemoryRouter>
+				<UserDataContext.Provider
+					value={{ userData: mockUserData() } as any}
+				>
+					<ActiveSessionContext.Provider
+						value={
+							{ activeSession: mockActiveSession1on1() } as any
 						}
+					>
+						<SessionHeaderComponent bannedUsers={[]} />
+					</ActiveSessionContext.Provider>
+				</UserDataContext.Provider>
+			</MemoryRouter>
+		);
+
+	it('keeps them as header buttons on a roomy header', () => {
+		renderCounsellorHeader();
+		expect(screen.queryByTestId('addon-header-actions')).not.toBeNull();
+		expect(sessionMenuProps.current?.addonActionsInMenu).toBe(false);
+	});
+
+	it('moves them into the session menu on a phone', () => {
+		responsive.untilL = true;
+		responsive.untilM = true;
+		renderCounsellorHeader();
+		expect(screen.queryByTestId('addon-header-actions')).toBeNull();
+		expect(sessionMenuProps.current?.addonActionsInMenu).toBe(true);
+	});
+});
+
+describe('live-chat guest header (#3107)', () => {
+	const COUNSELLOR_MATRIX_ID = '@berater1:qa.invalid';
+	const renderGuest = (consultant: {
+		displayName?: string;
+		username: string;
+	}) => {
+		const session = mockActiveSession1on1();
+		const userData = mockUserData({
+			userId: 'asker-1',
+			userName: 'fuchs_shin_4211',
+			grantedAuthorities: ['AUTHORIZATION_USER_DEFAULT']
+		});
+		return render(
+			<MemoryRouter>
+				<UserDataContext.Provider
+					value={{
+						userData,
+						setUserData: () => {},
+						reloadUserData: async () => userData
 					}}
 				>
-					<SessionHeaderComponent bannedUsers={[]} />
-				</ActiveSessionContext.Provider>
-			</UserDataContext.Provider>
-		</MemoryRouter>
-	);
-	sessionStorage.setItem(
-		'anonymous-pseudonym-name-3363',
-		'Stale cached alias'
-	);
-	try {
-		const view = render(renderSession(3363, 'First session alias'));
+					<ActiveSessionContext.Provider
+						value={{
+							activeSession: {
+								...session,
+								item: {
+									...session.item,
+									id: 3363,
+									conversationType: 'LIVE_CHAT',
+									consultantMatrixUserId: COUNSELLOR_MATRIX_ID
+								},
+								user: {
+									...session.user,
+									username: 'fuchs_shin_4211',
+									displayName: 'fuchs_shin_4211'
+								},
+								consultant: {
+									...session.consultant,
+									...consultant
+								}
+							}
+						}}
+					>
+						<SessionHeaderComponent bannedUsers={[]} />
+					</ActiveSessionContext.Provider>
+				</UserDataContext.Provider>
+			</MemoryRouter>
+		);
+	};
+
+	it('names the counsellor, not the guest', () => {
+		renderGuest({ displayName: 'Kim Beispiel', username: 'berater1' });
 		expect(
-			screen.getByRole('heading', { name: 'First session alias' })
+			screen.getByRole('heading', { name: 'Kim Beispiel' })
 		).toBeTruthy();
-		view.rerender(renderSession(3364, 'Second session alias'));
 		expect(
-			screen.getByRole('heading', { name: 'Second session alias' })
-		).toBeTruthy();
-		expect(screen.queryByText('First session alias')).toBeNull();
-		expect(
-			screen.queryByText('Account alias from another session')
+			screen.queryByRole('heading', { name: 'fuchs_shin_4211' })
 		).toBeNull();
-		view.rerender(renderSession(3365, ' '));
+	});
+
+	it('shows the neutral label instead of a login', () => {
+		renderGuest({ displayName: 'berater1', username: 'berater1' });
 		expect(
-			screen.getByRole('heading', { name: 'unchanged_login_1234' })
+			screen.getByRole('heading', { name: 'Ihre Beratungsperson' })
 		).toBeTruthy();
-		sessionStorage.setItem('anonymous-pseudonym-name-3365', 'anon_chosen');
-		view.rerender(renderSession(3365, ''));
-		expect(
-			screen.getByRole('heading', { name: 'anon_chosen' })
-		).toBeTruthy();
-	} finally {
-		sessionStorage.removeItem('anonymous-pseudonym-name-3363');
-		sessionStorage.removeItem('anonymous-pseudonym-name-3365');
-	}
+		expect(screen.queryByText('berater1')).toBeNull();
+	});
+
+	it('names both avatars safely: no login, and the guest by their own name', () => {
+		matrixClient.mockReturnValue({
+			getClient: () => ({
+				getRoom: () => ({
+					getJoinedMembers: () => [
+						{ userId: COUNSELLOR_MATRIX_ID, name: 'berater1' },
+						{ userId: MOCK_ASKER_MATRIX_ID, name: 'matrix alias' }
+					]
+				})
+			})
+		});
+		renderGuest({ displayName: 'berater1', username: 'berater1' });
+		const nameOf = (userId: string) =>
+			screen
+				.getAllByRole('img')
+				.find((element) => element.dataset.userId === userId)
+				?.getAttribute('aria-label');
+		expect(nameOf(COUNSELLOR_MATRIX_ID)).toBe('Ihre Beratungsperson');
+		expect(nameOf(MOCK_ASKER_MATRIX_ID)).toBe('fuchs_shin_4211');
+		expect(screen.queryByRole('img', { name: 'berater1' })).toBeNull();
+	});
 });
 
 describe('registered asker public counsellor identity', () => {
@@ -396,12 +448,14 @@ describe('registered asker public counsellor identity', () => {
 		}
 	);
 
+	// Follow-up to #2963: a username is a login, even a plain one like
+	// "nora-p"; without a configured display name the header is neutral.
 	it.each([
 		['Nora P.', login, 'Nora P.'],
-		[undefined, 'nora-p', 'nora-p'],
-		['counsellor@qa.invalid', 'nora-p', 'nora-p']
+		[undefined, 'nora-p', assignedLabel],
+		['counsellor@qa.invalid', 'nora-p', assignedLabel]
 	])(
-		'preserves a public name or chosen pseudonym (%s)',
+		'shows only the configured display name (%s)',
 		(displayName, username, expected) => {
 			renderSession(session(displayName, username));
 
@@ -591,6 +645,7 @@ describe('counsellor ends one live chat after another', () => {
 									item: {
 										...base.item,
 										id,
+										matrixRoomId: `!room${id}:oriso.example`,
 										status: 2,
 										registrationType: 'ANONYMOUS',
 										conversationType: 'LIVE_CHAT'
@@ -606,17 +661,21 @@ describe('counsellor ends one live chat after another', () => {
 		);
 
 		const view = render(renderLiveChat(6101));
-		expect(liveChatLeave.enter).toHaveBeenLastCalledWith({
-			sessionId: 6101,
-			name: 'guest6101'
-		});
+		expect(liveChatLeave.enter).toHaveBeenLastCalledWith(
+			expect.objectContaining({
+				sessionId: 6101,
+				name: 'guest6101'
+			})
+		);
 
 		view.rerender(renderLiveChat(6102));
 		expect(liveChatLeave.leave).toHaveBeenCalledWith(6101);
-		expect(liveChatLeave.enter).toHaveBeenLastCalledWith({
-			sessionId: 6102,
-			name: 'guest6102'
-		});
+		expect(liveChatLeave.enter).toHaveBeenLastCalledWith(
+			expect.objectContaining({
+				sessionId: 6102,
+				name: 'guest6102'
+			})
+		);
 
 		act(() => {
 			sessionMenuProps.current?.onMobileEndAnonymousChatAction();
@@ -637,7 +696,7 @@ describe('a guest ends their own live chat', () => {
 		const base = mockActiveSession1on1();
 		const userData = mockUserData({
 			userId: 'guest-1',
-			grantedAuthorities: ['AUTHORIZATION_ANONYMOUS_DEFAULT']
+			grantedAuthorities: ['AUTHORIZATION_USER_DEFAULT']
 		});
 		render(
 			<MemoryRouter>

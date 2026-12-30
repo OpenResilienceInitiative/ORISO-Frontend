@@ -15,6 +15,7 @@ import {
 	looksLikeBrowserDisconnect,
 	looksLikeImportCrash,
 	resolveShardCount,
+	resolveShardIndexes,
 	runStorybookTests,
 	shouldRetryStorybookRun,
 	storybookShardArgs,
@@ -269,9 +270,42 @@ test('reads the shard count from STORYBOOK_TEST_SHARDS and falls back to the def
 	assert.equal(resolveShardCount({}), DEFAULT_STORYBOOK_SHARDS);
 });
 
+test('STORYBOOK_TEST_PART runs every n-th shard so the parallel CI parts cover each shard once (#3012)', () => {
+	assert.deepEqual(resolveShardIndexes(8, {}), [1, 2, 3, 4, 5, 6, 7, 8]);
+	assert.deepEqual(
+		resolveShardIndexes(8, { STORYBOOK_TEST_PART: ' ' }),
+		[1, 2, 3, 4, 5, 6, 7, 8]
+	);
+	const parts = [1, 2, 3, 4].map((part) =>
+		resolveShardIndexes(8, { STORYBOOK_TEST_PART: `${part}/4` })
+	);
+	assert.deepEqual(parts, [
+		[1, 5],
+		[2, 6],
+		[3, 7],
+		[4, 8]
+	]);
+	assert.deepEqual(
+		parts.flat().sort((a, b) => a - b),
+		[1, 2, 3, 4, 5, 6, 7, 8]
+	);
+	for (const bad of ['0/4', '5/4', '1/0', '1-4', '2', 'x/4']) {
+		assert.throws(
+			() => resolveShardIndexes(8, { STORYBOOK_TEST_PART: bad }),
+			/STORYBOOK_TEST_PART must look like "1\/4"/,
+			bad
+		);
+	}
+});
+
 // Execute the real wrapper against a tiny isolated child executable. This
 // verifies orchestration only; it does not replace the actual Storybook catalog.
-const runControlledShards = async (t, plans, cancelParent = false) => {
+const runControlledShards = async (
+	t,
+	plans,
+	cancelParent = false,
+	extraEnv = {}
+) => {
 	const directory = await mkdtemp(path.join(tmpdir(), 'oriso-shards-'));
 	const eventsPath = path.join(directory, 'events.jsonl');
 	const childPath = path.join(directory, 'node_modules/vitest/vitest.mjs');
@@ -328,7 +362,8 @@ if (plan.waitForParent) {
 				ORISO_SHARD_EVENTS: eventsPath,
 				ORISO_SHARD_SENTINEL: 'retained-value',
 				// Keep simulated shard results out of a real CI step summary.
-				GITHUB_STEP_SUMMARY: ''
+				GITHUB_STEP_SUMMARY: '',
+				...extraEnv
 			},
 			stdio: ['ignore', 'pipe', 'pipe']
 		}
@@ -412,6 +447,42 @@ test(
 		assert.match(
 			result.output,
 			/Storybook infrastructure retries in 4 shard\(s\): 0 browser disconnect\(s\), 0 import crash\(es\)/
+		);
+	}
+);
+
+test(
+	'with STORYBOOK_TEST_PART the wrapper runs only that part of the shards (#3012)',
+	{ timeout: 20_000 },
+	async (t) => {
+		const result = await runControlledShards(
+			t,
+			[
+				{ code: 0, output: 'first shard output\n' },
+				{ code: 0, output: 'second shard output\n' },
+				// Shard 3 belongs to part 1/2: running it here would fail this part.
+				{ code: 9, output: 'FAIL third.story.ts\nTests 1 failed\n' },
+				{ code: 0, output: 'fourth shard output\n' }
+			],
+			false,
+			{ STORYBOOK_TEST_PART: '2/2' }
+		);
+		assert.equal(result.code, 0);
+		assert.deepEqual(
+			result.events.map((event) => [event.event, event.shard]),
+			[
+				['start', 2],
+				['end', 2],
+				['start', 4],
+				['end', 4]
+			]
+		);
+		for (const event of result.events) {
+			assert.ok(event.argv.includes(`--shard=${event.shard}/4`));
+		}
+		assert.match(
+			result.output,
+			/Storybook infrastructure retries in 2 shard\(s\)/
 		);
 	}
 );

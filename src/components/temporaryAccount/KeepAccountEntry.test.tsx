@@ -5,7 +5,8 @@ import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 import { UserDataContext } from '../../globalState/context/UserDataContext';
 import {
 	KeepAccountEntry,
-	isKeepableTemporaryAccount
+	isKeepableTemporaryAccount,
+	useLeaveMessageGate
 } from './KeepAccountEntry';
 
 vi.mock('react-i18next', () => ({
@@ -127,5 +128,63 @@ describe('KeepAccountEntry (UserService#1662)', () => {
 		);
 		fireEvent.click(screen.getByRole('button', { name: 'close' }));
 		expect(reload).not.toHaveBeenCalled();
+	});
+});
+
+/** Shows whether "Nachricht hinterlassen" is offered and what it does. */
+const GateProbe = ({ leave }: { leave: () => void }) => {
+	const gate = useLeaveMessageGate(leave, 'reason');
+	return (
+		<>
+			{gate.leaveMessage && (
+				<button type="button" onClick={gate.leaveMessage}>
+					leave
+				</button>
+			)}
+			{gate.dialog}
+		</>
+	);
+};
+
+const renderGate = (userData: any) => {
+	const leave = vi.fn();
+	render(
+		<UserDataContext.Provider
+			value={{
+				userData,
+				setUserData: vi.fn(),
+				reloadUserData: vi.fn().mockResolvedValue(undefined)
+			}}
+		>
+			<GateProbe leave={leave} />
+		</UserDataContext.Provider>
+	);
+	return leave;
+};
+
+describe('useLeaveMessageGate (B14, link and "Beitreten" alike)', () => {
+	it('a person with an account writes at once', () => {
+		const leave = renderGate(user({ temporaryAccount: false }));
+		fireEvent.click(screen.getByRole('button', { name: 'leave' }));
+		expect(leave).toHaveBeenCalledTimes(1);
+	});
+
+	it('a temporary guest keeps the account first, then writes', () => {
+		const leave = renderGate(user());
+		fireEvent.click(screen.getByRole('button', { name: 'leave' }));
+		expect(leave).not.toHaveBeenCalled();
+		fireEvent.click(screen.getByRole('button', { name: 'kept' }));
+		fireEvent.click(screen.getByRole('button', { name: 'close' }));
+		expect(leave).toHaveBeenCalledTimes(1);
+	});
+
+	it('a temporary guest who may not keep the account is not offered the message', () => {
+		renderGate(user({ temporaryAccountKeepAllowed: false }));
+		expect(screen.queryByRole('button', { name: 'leave' })).toBeNull();
+	});
+
+	it('while the profile is still loading, no message is offered yet: fail closed (CodeRabbit review)', () => {
+		renderGate(null);
+		expect(screen.queryByRole('button', { name: 'leave' })).toBeNull();
 	});
 });

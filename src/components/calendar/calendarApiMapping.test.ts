@@ -38,6 +38,33 @@ describe('calendarApiMapping', () => {
 		});
 	});
 
+	it('keeps the count but strips private group previews on an invitee projection', () => {
+		const dto = {
+			id: 'group',
+			type: 'APPOINTMENT' as const,
+			ownerId: 'owner',
+			start: '',
+			end: '',
+			groupAppointment: true,
+			participantCount: 6,
+			participants: ['A', 'B', 'C', 'D'].map((id) => ({
+				id,
+				displayName: id
+			}))
+		};
+		expect(entryFromApi({ ...dto, invited: false }).participants).toEqual(
+			dto.participants.slice(0, 3)
+		);
+		for (const invited of [true, undefined]) {
+			expect(entryFromApi({ ...dto, invited })).toMatchObject({
+				participantCount: 6,
+				participants: []
+			});
+		}
+		expect(
+			entryFromApi({ ...dto, type: 'BUSY' }).participants
+		).toBeUndefined();
+	});
 	it('marks an advice seeker’s request waiting for confirmation (FE#2287)', () => {
 		const request = entryFromApi({
 			id: 'r1',

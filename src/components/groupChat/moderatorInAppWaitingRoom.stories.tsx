@@ -15,14 +15,7 @@ import {
 import type { GroupChatItemInterface } from '../../globalState/interfaces';
 import { useGroupChatInfoFixture } from './groupChatInfoStoryFixture';
 
-/**
- * The moderator's own waiting room before her circle starts. An audio or
- * video circle starts its call from here ("Video-Call starten"), so the line
- * under the clock names the call; the old "Sie können den Chat starten"
- * offered a chat that this room no longer starts. A text circle keeps
- * "Chat starten" and its line.
- */
-
+/** The action identifies the modality once, below the shared dial. */
 const IN_TWO_DAYS = 2 * 86400 + 3 * 3600;
 
 type Modality = 'VIDEO' | 'AUDIO' | 'TEXT';
@@ -46,12 +39,14 @@ const Stage = ({
 	);
 };
 
-const expectLine = async (canvasElement: HTMLElement, line: string) => {
+const expectStart = async (canvasElement: HTMLElement, label: string) => {
 	const canvas = within(canvasElement);
-	await waitFor(() => expect(canvas.getByText(line)).toBeVisible(), {
-		timeout: 5000
-	});
-	await expect(canvas.queryByText(/den Chat starten/)).toBeNull();
+	await waitFor(
+		() => expect(canvas.getByRole('button', { name: label })).toBeEnabled(),
+		{ timeout: 5000 }
+	);
+	await expect(canvas.getByRole('timer')).toBeVisible();
+	await expect(canvas.queryByText(/sobald Sie bereit sind/)).toBeNull();
 };
 
 const meta = {
@@ -65,7 +60,7 @@ const meta = {
 		docs: {
 			description: {
 				component:
-					'The moderator waits in her circle before it starts. A video or audio circle starts its call from here, so the line under the clock names the call, not the chat.'
+					'The moderator starts the call or chat from the action bar below the dial.'
 			}
 		}
 	}
@@ -79,10 +74,7 @@ export const VideoCircle1440: Story = {
 	globals: desktop1440Globals,
 	render: () => <Stage layout="desktop" modality="VIDEO" />,
 	play: ({ canvasElement }) =>
-		expectLine(
-			canvasElement,
-			'Sie können den Video-Call starten, sobald Sie bereit sind.'
-		)
+		expectStart(canvasElement, 'Video-Call starten')
 };
 
 export const VideoCircle390: Story = {
@@ -97,10 +89,7 @@ export const AudioCircle1440: Story = {
 	globals: desktop1440Globals,
 	render: () => <Stage layout="desktop" modality="AUDIO" />,
 	play: ({ canvasElement }) =>
-		expectLine(
-			canvasElement,
-			'Sie können den Audio-Call starten, sobald Sie bereit sind.'
-		)
+		expectStart(canvasElement, 'Audio-Call starten')
 };
 
 export const TextCircle1440: Story = {

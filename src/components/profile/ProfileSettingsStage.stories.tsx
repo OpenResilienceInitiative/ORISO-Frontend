@@ -109,7 +109,6 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 const desktop1440 = { viewport: { value: 'desktop1440' } };
-const desktop1280 = { viewport: { value: 'desktop1280' } };
 const phone390 = { viewport: { value: 'phone390' } };
 
 const noGlobalAvatarChooser = async (canvasElement: HTMLElement) => {
@@ -159,11 +158,6 @@ export const ConsultantDesktop1440: Story = {
 	decorators: [withStage(consultant)],
 	globals: desktop1440,
 	play: ({ canvasElement }) => noSettingsAvatarChooser(canvasElement)
-};
-
-export const ConsultantDesktop1280: Story = {
-	decorators: [withStage(consultant)],
-	globals: desktop1280
 };
 
 /** Mobile keeps its sub-menu; a group page shows the same cards in one column. */

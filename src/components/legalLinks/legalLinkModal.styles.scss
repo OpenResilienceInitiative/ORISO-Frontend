@@ -1,3 +1,25 @@
+/* iOS browser bars can reduce the visible height after the link opens.
+   Size the paper against the available container, keeping the body scrollable. */
+.m3Dialog.legalLinkModal {
+	.MuiDialog-container {
+		box-sizing: border-box;
+		height: 100dvh;
+		padding-block: max(16px, env(safe-area-inset-top, 0px))
+			max(16px, env(safe-area-inset-bottom, 0px));
+	}
+
+	.m3Dialog__surface {
+		max-height: min(760px, 100%);
+		margin-block: 0;
+	}
+
+	@media (width > 575px) and (height > 420px) {
+		.MuiDialog-container {
+			padding-block: 64px;
+		}
+	}
+}
+
 /* Bodies rendered inside the shared `M3Dialog` sheet. The dialog owns the
    surface, the scrolling and the actions; these rules only shape the text. */
 

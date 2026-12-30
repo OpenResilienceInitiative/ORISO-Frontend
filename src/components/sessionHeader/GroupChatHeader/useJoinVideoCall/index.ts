@@ -22,7 +22,6 @@ export const useJoinVideoCall = () => {
 
 			// Check if already a full URL (starts with /videoanruf/)
 			if (roomIdOrUrl.startsWith('/videoanruf/')) {
-				// console.log('📞 Opening call in new tab with existing URL:', roomIdOrUrl);
 				window.open(roomIdOrUrl, '_blank');
 				return;
 			}
@@ -32,7 +31,6 @@ export const useJoinVideoCall = () => {
 			const callType = videoActivated ? 'video' : 'voice';
 			const callUrl = `/videoanruf/${encodedRoomId}/${callType}`;
 
-			// console.log('📞 Opening call in new tab:', callUrl);
 			window.open(callUrl, '_blank');
 		},
 		[]
@@ -41,7 +39,6 @@ export const useJoinVideoCall = () => {
 	const onJoinConsultantCall = useCallback(
 		(roomId, videoActivated: boolean) => {
 			// MATRIX MIGRATION: Join Matrix call directly
-			// console.log('📞 Joining Matrix call for room:', roomId);
 			openVideoWindow(roomId, videoActivated);
 		},
 		[openVideoWindow]

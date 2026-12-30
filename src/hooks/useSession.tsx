@@ -20,7 +20,10 @@ import {
 	Modality
 } from '../components/session/getModality';
 import { useForegroundRefresh } from './useForegroundRefresh';
-import { messageEventEmitter } from '../services/messageEventEmitter';
+import {
+	isFeedEvent,
+	messageEventEmitter
+} from '../services/messageEventEmitter';
 import type { ExactCounsellingRoom } from '../components/session/topicDuplicateRoomRoute';
 
 const isRegisteredAgencyCounselling = (entry: ListItemInterface): boolean => {
@@ -33,6 +36,11 @@ const isRegisteredAgencyCounselling = (entry: ListItemInterface): boolean => {
 		getModalityIfKnown(entry) === Modality.AGENCY_COUNSELLING
 	);
 };
+
+/** Same request, same object: a background refresh does not re-render callers. */
+const answeredFor =
+	(request: string) => (previous: { request: string } | null) =>
+		previous?.request === request ? previous : { request };
 
 export const useSession = (
 	room: string | ExactCounsellingRoom | null,
@@ -48,6 +56,12 @@ export const useSession = (
 	refresh: () => Promise<void>;
 	read: () => void;
 	ready: boolean;
+	/**
+	 * #2924: the finished lookup answered this request (room, session, chat).
+	 * Until the effect for a new request has run, `session` and `ready` still
+	 * describe the previous one.
+	 */
+	answersCurrentRequest: boolean;
 } => {
 	const exactCaseId = typeof room === 'object' ? room?.caseId : undefined;
 	const rid = typeof room === 'object' ? (room?.roomId ?? null) : room;
@@ -55,7 +69,10 @@ export const useSession = (
 	const sessionId =
 		exactCaseId === undefined ? requestedSessionId : undefined;
 	const chatId = exactCaseId === undefined ? requestedChatId : undefined;
-	const [ready, setReady] = useState(false);
+	// `ready` is "a lookup finished"; it keeps the request it finished for.
+	const requestKey = `${rid}|${sessionId}|${chatId}|${exactCaseId}`;
+	const [answered, setAnswered] = useState<{ request: string } | null>(null);
+	const ready = answered !== null;
 	const [session, setSession] = useState<ExtendedSessionInterface>(null);
 	const repetitiveId = useRef(null);
 	const abortController = useRef<AbortController>(null);
@@ -86,10 +103,10 @@ export const useSession = (
 			}
 
 			setSession(buildExtendedSession(candidate, rid));
-			setReady(true);
+			setAnswered(answeredFor(requestKey));
 			return true;
 		},
-		[rid, sessionId]
+		[rid, sessionId, requestKey]
 	);
 
 	useEffect(() => {
@@ -110,10 +127,8 @@ export const useSession = (
 				inFlight.current.pending = true;
 				return;
 			}
-			// console.log('🔍 useSession.loadSession CALLED:', { rid, sessionId, chatId });
 
 			if (abortController.current) {
-				// console.log('🔍 useSession: Aborting previous request');
 				abortController.current.abort();
 			}
 
@@ -133,12 +148,10 @@ export const useSession = (
 				(sessionId === undefined || sessionId === null) &&
 				(chatId === undefined || chatId === null)
 			) {
-				// console.log('⚠️ useSession: No rid, sessionId, or chatId provided - returning early');
 				return;
 			}
 
 			if (isExactChat) {
-				// console.log('🔍 useSession: Loading by chatId:', chatId);
 				promise = apiGetChatRoomById(chatId, controller.signal);
 			} else if (rid) {
 				const signal = controller.signal;
@@ -158,7 +171,6 @@ export const useSession = (
 					}
 				);
 			} else if (sessionId !== undefined && sessionId !== null) {
-				// console.log('🔍 useSession: Loading by sessionId:', sessionId);
 				const response = apiGetSessionRoomBySessionId(
 					sessionId,
 					controller.signal
@@ -224,7 +236,7 @@ export const useSession = (
 							return;
 						}
 					}
-					if (isCurrent()) setReady(true);
+					if (isCurrent()) setAnswered(answeredFor(requestKey));
 				})
 				.catch(async (e) => {
 					if (!isCurrent() || e.message === FETCH_ERRORS.ABORT) {
@@ -233,7 +245,7 @@ export const useSession = (
 
 					if (requireRejectedEnquiry) {
 						setSession(null);
-						setReady(true);
+						setAnswered(answeredFor(requestKey));
 						return;
 					}
 
@@ -246,14 +258,27 @@ export const useSession = (
 					}
 
 					if (!isExactChat && repetitiveId.current) {
-						return apiGetChatRoomById(repetitiveId.current).then(
-							({ sessions: [session] }) => {
+						return apiGetChatRoomById(
+							repetitiveId.current,
+							controller.signal
+						)
+							.then(({ sessions: [session] }) => {
 								if (!isCurrent()) return;
-								// console.log('✅ useSession: Repetitive session loaded:', session);
 								setSession(buildExtendedSession(session, rid));
-								setReady(true);
-							}
-						);
+								setAnswered(answeredFor(requestKey));
+							})
+							.catch((error) => {
+								// #2924 review: a failed fallback still answers,
+								// so `ready` does not wait for ever.
+								if (
+									!isCurrent() ||
+									error?.message === FETCH_ERRORS.ABORT
+								) {
+									return;
+								}
+								setSession(null);
+								setAnswered(answeredFor(requestKey));
+							});
 					}
 					if (
 						!isExactChat &&
@@ -266,9 +291,8 @@ export const useSession = (
 						return;
 					}
 					if (!isCurrent()) return;
-					// console.log('❌ useSession: Setting session to null');
 					setSession(null);
-					setReady(true);
+					setAnswered(answeredFor(requestKey));
 				})
 				.finally(() => {
 					if (inFlight.current === request) inFlight.current = null;
@@ -287,7 +311,8 @@ export const useSession = (
 			chatId,
 			loadCaseHandoverCandidateSession,
 			requireRejectedEnquiry,
-			exactCaseId
+			exactCaseId,
+			requestKey
 		]
 	);
 
@@ -325,6 +350,25 @@ export const useSession = (
 		return () => messageEventEmitter.off(reconcile);
 	}, [activeSessionId, loadSession, reconcileEnquiry, rid, roomId]);
 
+	// #2934: the counsellor of an open case can change (handover). The feed
+	// names that session; reload it so the header and names follow the owner.
+	// In-app actions (reclaim, accept) refresh the session themselves.
+	useEffect(() => {
+		if (reconcileEnquiry || activeSessionId == null) return;
+		const reloadOnChange = (
+			event: Parameters<typeof messageEventEmitter.emit>[0]
+		) => {
+			if (
+				isFeedEvent(event) &&
+				event.changedSessionId === activeSessionId
+			) {
+				void loadSession(true);
+			}
+		};
+		messageEventEmitter.on(reloadOnChange);
+		return () => messageEventEmitter.off(reloadOnChange);
+	}, [activeSessionId, loadSession, reconcileEnquiry]);
+
 	const readSession = useCallback(() => {
 		if (!session) {
 			return;
@@ -349,7 +393,7 @@ export const useSession = (
 		loadSession();
 
 		return () => {
-			setReady(false);
+			setAnswered(null);
 			setSession(null);
 			if (abortController.current) {
 				abortController.current.abort();
@@ -365,5 +409,12 @@ export const useSession = (
 	const refresh = useCallback(async () => {
 		await loadSession(true);
 	}, [loadSession]);
-	return { session, ready, reload, refresh, read: readSession };
+	return {
+		session,
+		ready,
+		answersCurrentRequest: answered?.request === requestKey,
+		reload,
+		refresh,
+		read: readSession
+	};
 };

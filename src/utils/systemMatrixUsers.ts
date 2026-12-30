@@ -5,18 +5,16 @@
  * recipients or member lists:
  *
  * 1. `@system` — the app's own system-notice sender across every deployment.
- * 2. `@caritas.local` — the pre-ADR-005 Matrix homeserver name. ADR-005
- *    moved the homeserver to `matrix.<domain>`, but accounts provisioned
- *    against the old homeserver survive in older-provisioned rooms, and
- *    some environments may still use `@caritas.local` as their `server_name`.
- *    Removing the filter blindly would silently re-surface those service
- *    accounts as if they were counsellors — see ORISO-Frontend#968 remnant
- *    4. The literal stays until every environment confirms its
- *    `server_name` and legacy accounts have been rotated.
+ * 2. `@notification:caritas.local` — the notification sender of the
+ *    pre-ADR-005 homeserver, which survives in older-provisioned rooms.
+ *    Only that account is filtered, not the whole `caritas.local` server:
+ *    Staging still runs that `server_name`, so its counsellors, supervisors
+ *    and advice seekers carry the same suffix and must stay visible
+ *    (ORISO-Frontend#2830; history in #968 remnant 4).
  *
- * People lists use the additive `isTechnicalMatrixUser` predicate below
- * for reserved group/agency service identities. The legacy predicate stays
- * unchanged for existing transport and crypto callers.
+ * People lists, including the header and side-panel participant stacks,
+ * use the additive `isTechnicalMatrixUser` predicate below for reserved
+ * group/agency service identities.
  */
 
 /**
@@ -27,10 +25,12 @@
  */
 export const LEGACY_MATRIX_HOMESERVER_SUFFIX = ':caritas.local';
 
+const LEGACY_NOTIFICATION_USER = `@notification${LEGACY_MATRIX_HOMESERVER_SUFFIX}`;
+
 /**
- * True for Matrix system accounts (`@system`) and pre-ADR-005 legacy accounts
- * on the `@caritas.local` homeserver. Never true for a human counsellor or
- * advice seeker on the current homeserver.
+ * True for Matrix system accounts (`@system`) and the legacy notification
+ * sender. Never true for a human counsellor or advice seeker, on any
+ * homeserver — including one still named `caritas.local`.
  */
 export const isSystemMatrixUser = (
 	userId: string | null | undefined
@@ -38,10 +38,7 @@ export const isSystemMatrixUser = (
 	if (!userId) {
 		return false;
 	}
-	return (
-		userId.includes('@system') ||
-		userId.endsWith(LEGACY_MATRIX_HOMESERVER_SUFFIX)
-	);
+	return userId.includes('@system') || userId === LEGACY_NOTIFICATION_USER;
 };
 
 /**

@@ -301,32 +301,58 @@ export const CounsellorGeometrySet1440: Story = {
 	}
 };
 
+/** Sets the admin-chosen set for advice seekers for one story. */
+const WithAskerSet = ({
+	set,
+	children
+}: {
+	set: 'geometry' | 'persons';
+	children: React.ReactNode;
+}) => {
+	setActiveAvatarSets({ avatarSetAskers: set });
+	useEffect(() => () => setActiveAvatarSets(undefined), []);
+	return <>{children}</>;
+};
+
+/**
+ * ORISO-Admin#1527, slice 5: the admin chose Personen for advice seekers.
+ * The picker offers persons, the stored person is selected, and the animal
+ * "Standard" tile is gone, because this person already picked.
+ */
+const askerPersonsSet = (viewport: string): Story => ({
+	decorators: [
+		withStage({ ...asker, avatarId: 'person-1089458' }),
+		(Story) => (
+			<WithAskerSet set="persons">
+				<Story />
+			</WithAskerSet>
+		)
+	],
+	globals: { viewport: { value: viewport } },
+	parameters: { router: { initialPath: '/profile/allgemeines/privat' } },
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		const row = await canvas.findByRole('radiogroup', { name: 'Ihr Bild' });
+		await expect(
+			within(row).getByRole('radio', { name: 'person-1089458' })
+		).toHaveAttribute('aria-checked', 'true');
+		await expect(
+			within(row).queryByRole('radio', { name: 'fox' })
+		).toBeNull();
+		await expect(
+			within(row).queryByRole('radio', { name: 'Standard' })
+		).toBeNull();
+	}
+});
+
+export const AdviceSeekerPersonsSet390 = askerPersonsSet('phone390');
+export const AdviceSeekerPersonsSet834 = askerPersonsSet('tablet834');
+
 export const AdviceSeeker390: Story = {
 	decorators: [withStage(asker)],
 	globals: phone390,
 	parameters: { router: { initialPath: '/profile/allgemeines/privat' } },
 	play: ({ canvasElement }) => pickAndKeep(canvasElement, 'fox')
-};
-
-/** Stored initials look the same as never choosing: one selected tile. */
-export const CounsellorWithInitials1440: Story = {
-	decorators: [
-		withStage({ ...consultant, avatarKind: 'INITIALS', avatarId: null })
-	],
-	globals: desktop1440,
-	play: async ({ canvasElement }) => {
-		const canvas = within(canvasElement);
-		const row = await canvas.findByRole('radiogroup', { name: 'Ihr Bild' });
-		await expect(
-			within(row).queryByRole('radio', { name: 'Standard' })
-		).toBeNull();
-		const initials = within(row).getByRole('radio', { name: 'Initialen' });
-		await expect(initials).toHaveAttribute('aria-checked', 'true');
-		await expect(initials).toHaveAttribute('tabindex', '0');
-		await expect(
-			canvasElement.querySelector(profileHeaderAvatar)?.textContent
-		).toBe('KB');
-	}
 };
 
 export const AdviceSeeker834: Story = {

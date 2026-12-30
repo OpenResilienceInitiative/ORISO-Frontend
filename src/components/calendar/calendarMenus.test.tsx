@@ -281,6 +281,25 @@ describe('entry menu — head and actions, prototype v17 (#118, #119)', () => {
 		).toBeNull();
 	});
 
+	it('heads a colleague’s entry with the colleague’s own avatar (US#1849)', () => {
+		const { container } = open(
+			{ ...appointment, ownerId: 'kaya' },
+			{
+				actions: ['propose'],
+				colleague: {
+					id: 'kaya',
+					displayName: 'A. Kaya',
+					avatar: { avatarKind: 'ICON', avatarId: 'owl' }
+				}
+			}
+		);
+		expect(
+			container.querySelector(
+				'.calendarMenu__head [data-testid="calendar-person-avatar"] [data-testid="counsellor-avatar"]'
+			)
+		).not.toBeNull();
+	});
+
 	it('leads a blocker with its kind instead of a person', () => {
 		const { container } = open(
 			{
@@ -453,5 +472,43 @@ describe('calendar colleague picker (FE#2348)', () => {
 			screen.getByRole('menuitemcheckbox', { name: 'Lisa Simpson' })
 				.textContent
 		).not.toContain('lisa.s');
+	});
+});
+
+describe('people menu — colleagues with their own avatars (US#1849)', () => {
+	it('shows the motif a colleague picked, else initials on the counsellor circle', () => {
+		const { container } = render(
+			<PeopleMenuContent
+				colleagues={[
+					{
+						id: 'kaya',
+						displayName: 'A. Kaya',
+						agencyName: 'Nord',
+						relation: 'sameAgency',
+						avatar: { avatarKind: 'ICON', avatarId: 'owl' }
+					},
+					{
+						id: 'demir',
+						displayName: 'E. Demir',
+						agencyName: 'Nord',
+						relation: 'sameAgency'
+					}
+				]}
+				shown={[]}
+				onToggle={vi.fn()}
+			/>
+		);
+		const row = (id: string) =>
+			container.querySelector(`[data-cy="calendar-people-${id}"]`)!;
+		expect(
+			row('kaya').querySelector(
+				'[data-testid="calendar-person-avatar"] [data-testid="counsellor-avatar"]'
+			)
+		).not.toBeNull();
+		const initials = row('demir').querySelector(
+			'.calendarPeopleMenu__avatar'
+		)!;
+		expect(initials.className).toContain('calAvatar--counsellor');
+		expect(initials.textContent).toBe('ED');
 	});
 });

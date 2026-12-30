@@ -100,6 +100,8 @@ interface Setup {
 	agencyFeaturePolicy?: AgencyConversationPolicy;
 	sessionId?: number;
 	isGroup?: boolean;
+	conversationType?: string;
+	user?: object;
 }
 
 const Conversation = ({
@@ -110,7 +112,9 @@ const Conversation = ({
 	isSupervisor = false,
 	agencyFeaturePolicy = ready(),
 	sessionId = SESSION,
-	isGroup = false
+	isGroup = false,
+	conversationType = 'AGENCY_COUNSELLING',
+	user
 }: Setup) => (
 	<SessionTypeContext.Provider
 		value={
@@ -131,6 +135,7 @@ const Conversation = ({
 								isEnquiry: false,
 								rid: ROOM,
 								consultant: { id: 'counsellor' },
+								user,
 								item: {
 									id: sessionId,
 									consultingType: 0,
@@ -139,7 +144,7 @@ const Conversation = ({
 									subscribed: true,
 									status,
 									agencyId: 101,
-									conversationType: 'AGENCY_COUNSELLING'
+									conversationType
 								}
 							},
 							reloadActiveSession: vi.fn(),
@@ -347,6 +352,21 @@ describe('SessionMenu takes up a start request (FE#1050)', () => {
 			],
 			['the person is no counsellor', { userData: asker }, false],
 			['the conversation was rejected', { status: 5 }, false],
+			// Frank, 11 Dec 2026: an ended live chat (also after a restore)
+			// is read-only; no call is started into it.
+			[
+				'the live chat has ended',
+				{ status: 3, conversationType: 'LIVE_CHAT' },
+				false
+			],
+			// Frank, 23 Dec 2026: nobody is left to answer the call.
+			[
+				'the guest access expired',
+				{
+					user: { deleted: true, temporaryAccount: { deleted: true } }
+				},
+				false
+			],
 			[
 				'the counsellor supervises this conversation',
 				{ isSupervisor: true },

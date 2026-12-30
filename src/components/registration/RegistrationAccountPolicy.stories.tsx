@@ -1,3 +1,8 @@
+import {
+	geometryFilesOfFigure,
+	geometryOfAskerName,
+	personsOfAskerName
+} from '../../utils/anonName/setNames';
 import * as React from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { Box } from '@mui/material';
@@ -8,6 +13,11 @@ import {
 } from '../../utils/theme/wcagContrast';
 import i18n from '../../i18n';
 import { AccountData } from './accountData/AccountData';
+import {
+	avatarFilesOfSet,
+	setActiveAvatarSets,
+	type AskerAvatarSetId
+} from '../../utils/avatarSets';
 import { clearAccountDataDraft } from './accountData/accountDataDraft';
 import { TenantContext } from '../../globalState/provider/TenantProvider';
 import { UserDataContext } from '../../globalState/context/UserDataContext';
@@ -296,4 +306,136 @@ export const StoredEmailEditConfirmationDark: Story = {
 export const StoredEmailEditConfirmationLight: Story = {
 	...StoredEmailEditConfirmationDark,
 	globals: { scheme: 'light' }
+};
+
+/**
+ * Sets the admin-chosen set for advice seekers for one story and resets it on
+ * unmount, so the set cannot leak into the next story.
+ */
+const WithAskerSet = ({
+	set,
+	children
+}: {
+	set: AskerAvatarSetId;
+	children: React.ReactNode;
+}) => {
+	setActiveAvatarSets({ avatarSetAskers: set });
+	React.useEffect(() => () => setActiveAvatarSets(undefined), []);
+	return <>{children}</>;
+};
+
+const shownPicture = (canvasElement: HTMLElement) =>
+	canvasElement
+		.querySelector('[data-avatar-id]')
+		?.getAttribute('data-avatar-id');
+
+const expectPictureOfSet = async (
+	canvasElement: HTMLElement,
+	set: AskerAvatarSetId
+) => {
+	await waitFor(() =>
+		expect(
+			avatarFilesOfSet(set).map((file) => file.replace(/\.svg$/, ''))
+		).toContain(shownPicture(canvasElement))
+	);
+};
+
+/**
+ * ORISO-Admin#1527 (Frank, 23 Dec 2026: "wie Admin Vorschau"): the admin
+ * chose Geometrie for advice seekers. The User-ID is colour + shape + number
+ * and the picture is that shape; "Avatar" may change only the shape's
+ * variant, never the shape the name says.
+ */
+const geometrySetPlay: Story['play'] = async ({ canvasElement }) => {
+	const canvas = within(canvasElement);
+	await expectPictureOfSet(canvasElement, 'geometry');
+	const userId = canvas.getByLabelText(
+		i18n.t('registration.account.username.label')
+	) as HTMLInputElement;
+	const named = geometryOfAskerName(userId.value);
+	await expect(named).toBeDefined();
+	const stem = `geometry-${named?.figure.stem}-`;
+	await expect(shownPicture(canvasElement)).toContain(stem);
+	// "Avatar" is offered only for shapes with more than one drawing.
+	const avatarButton = canvas.queryByRole('button', {
+		name: new RegExp(i18n.t('registration.account.suggest.avatar'))
+	});
+	await expect(avatarButton === null).toBe(
+		geometryFilesOfFigure(named?.figure.stem ?? '').length < 2
+	);
+	if (avatarButton) await userEvent.click(avatarButton);
+	await expectPictureOfSet(canvasElement, 'geometry');
+	await expect(shownPicture(canvasElement)).toContain(stem);
+	await expect(geometryOfAskerName(userId.value)).toEqual(named);
+};
+
+export const AskerGeometrySet390: Story = {
+	decorators: [
+		(Story) => (
+			<WithAskerSet set="geometry">
+				<Story />
+			</WithAskerSet>
+		)
+	],
+	globals: { viewport: { value: 'phone390' } },
+	play: geometrySetPlay
+};
+
+export const AskerGeometrySet834: Story = {
+	decorators: [
+		(Story) => (
+			<WithAskerSet set="geometry">
+				<Story />
+			</WithAskerSet>
+		)
+	],
+	globals: { viewport: { value: 'tablet834' } },
+	play: geometrySetPlay
+};
+
+/**
+ * ORISO-Admin#1527 (Frank, 23 Dec 2026: "Blau unverändert"): under Personen
+ * the User-ID is colour + given name + number ("blau_mika_4821") and the
+ * person is drawn on that colour. "Avatar" picks another person and keeps
+ * the name and the colour.
+ */
+const personsSetPlay: Story['play'] = async ({ canvasElement }) => {
+	const canvas = within(canvasElement);
+	await expectPictureOfSet(canvasElement, 'persons');
+	const userId = canvas.getByLabelText(
+		i18n.t('registration.account.username.label')
+	) as HTMLInputElement;
+	const before = userId.value;
+	await expect(personsOfAskerName(before)).toBeDefined();
+	await userEvent.click(
+		canvas.getByRole('button', {
+			name: new RegExp(i18n.t('registration.account.suggest.avatar'))
+		})
+	);
+	await expectPictureOfSet(canvasElement, 'persons');
+	await expect(userId.value).toBe(before);
+};
+
+export const AskerPersonsSet390: Story = {
+	decorators: [
+		(Story) => (
+			<WithAskerSet set="persons">
+				<Story />
+			</WithAskerSet>
+		)
+	],
+	globals: { viewport: { value: 'phone390' } },
+	play: personsSetPlay
+};
+
+export const AskerPersonsSet834: Story = {
+	decorators: [
+		(Story) => (
+			<WithAskerSet set="persons">
+				<Story />
+			</WithAskerSet>
+		)
+	],
+	globals: { viewport: { value: 'tablet834' } },
+	play: personsSetPlay
 };

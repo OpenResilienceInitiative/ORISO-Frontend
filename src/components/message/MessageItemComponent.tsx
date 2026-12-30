@@ -1,5 +1,6 @@
 import { useConversationFeatureSettings } from '../../hooks/useConversationFeatureSettings';
 import { CarimatMessageContainer } from '../carimat/CarimatMessageContainer';
+import { AcceptanceAccessNotice } from '../caseHandover/AcceptanceAccessNotice';
 import { TemporaryMessageMarker } from '../temporaryAccount/TemporaryMessageMarker';
 import {
 	isDeletedGuest,
@@ -34,7 +35,8 @@ import {
 } from '../../globalState';
 import { STATUS_ARCHIVED } from '../../globalState/interfaces';
 import { MessageDisplayName } from './MessageDisplayName';
-import { formatToHHMM } from '../../utils/dateHelpers';
+import { formatShortLocalDate, formatToHHMM } from '../../utils/dateHelpers';
+import type { ForwardOrigin } from '../messageForward/forwardContent';
 import { markdownToDraft } from 'markdown-draft-js';
 import { stateToHTML } from 'draft-js-export-html';
 import { convertFromRaw } from 'draft-js';
@@ -51,6 +53,10 @@ import type { CallJoinHooks } from '../directLinkEntry/callMessageKnock';
 import { CallTimelineMessage } from './CallTimelineMessage';
 import { AppointmentNoticeCard } from './AppointmentNoticeMessage';
 import { ChatSystemMessageCard } from './ChatSystemMessageCard';
+import {
+	SYSTEM_NOTIFICATION_SUPERVISION_ACTIVE,
+	supervisionActiveNoticeText
+} from './supervisionActiveNotice';
 import { BLUR_REMOVED_MESSAGE_TYPE } from '../../utils/matrixTimelineEventFormatter';
 import {
 	TEAM_ARCHIVED_MESSAGE_TYPE,
@@ -68,6 +74,7 @@ import {
 	takeCallAutoJoin
 } from '../groupChat/waitingAdmission/callAutoJoin';
 import { ErstantwortMessage } from '../erstantwort/ErstantwortMessage';
+import { isJustArrived } from '../erstantwort/erstantwortJustArrived';
 import { SideChatIntroDismissButton } from '../chatStage/SideChatIntroDismissButton';
 import { ErstantwortSequence } from '../erstantwort/ErstantwortSequence';
 import { isErstantwortMessage } from '../erstantwort/erstantwortPayload';
@@ -77,7 +84,12 @@ import { MessageHtml } from './MessageHtml';
 import type { MediaCheckState } from './MessageAttachment';
 import { passageReplyAudioAttachment } from '../../utils/matrixTimelineEventFormatter';
 import type { ChatAttachment, ChatFile } from './chatAttachmentTypes';
+import { AiImageCheckBadge, type AiImageCheckState } from './AiImageCheckBadge';
 import { getModality, Modality } from '../session/getModality';
+import {
+	isPublishableCounsellorName,
+	publicCounsellorName
+} from '../session/assignedConsultantLabel';
 import {
 	hasMediaInlineDisplayFeature,
 	type MediaChatType
@@ -124,7 +136,8 @@ import { ReactComponent as PersonCircleIcon } from '../../resources/img/icons/pe
 import { ReactComponent as ShieldPersonIcon } from '../../resources/img/icons/timeline-shield-person.svg';
 import { ReactComponent as KeyboardArrowUpIcon } from '../../resources/img/icons/keyboard_arrow_up.svg';
 import {
-	chatEndedTextKey,
+	chatEndedText,
+	isClientWordedHandBack,
 	isClientWordedTakeover,
 	parseMessagePrefixes,
 	SYSTEM_NOTIFICATION_USER_LEFT_CHAT,
@@ -155,10 +168,18 @@ import { ReactComponent as StackVerticalIcon } from '../../resources/img/icons/s
 import {
 	formatMessagePersonName,
 	agencyLinePartsWithI18n,
+	resolveCaseCardAdvisorName,
 	resolveIncomingConsultantNameForAsker,
 	resolveOwnConsultantName
 } from './messageNameUtils';
+import { isVisibleToViewer, viewerRecipientIds } from './messageRecipients';
 import { useMatrixRoomUsers } from '../../hooks/useMatrixRoomUsers';
+import {
+	counsellorLoginMaskFor,
+	isAdviceSeekerViewer,
+	isCounsellorLogin,
+	maskCounsellorLogins
+} from '../../utils/maskCounsellorLogins';
 import { ConsultantListContext } from '../../globalState/provider/ConsultantListProvider';
 import { AggregatedReaction } from '../../utils/messageRelations';
 import { ReactComponent as DeliverySentIcon } from '../../resources/img/icons/delivery-sent.svg';
@@ -188,6 +209,7 @@ import {
 	applyPassageBlursToHtml,
 	type PassageBlur
 } from '../selectionReply/passageBlur';
+import { isReadOnlyLiveChat } from '../sessionsList/finishedLiveChat';
 
 // Slack-style long-press on the bubble opens the message action menu.
 const LONG_PRESS_MS = 500;
@@ -224,14 +246,6 @@ const MenuReplyDirectIcon = () => (
 	</svg>
 );
 const MenuReplyThreadIcon = () => <ThreadEntryIcon aria-hidden />;
-const MenuMarkTextIcon = () => (
-	<svg width="20" height="22" viewBox="0 0 20 22" fill="none" aria-hidden>
-		<path
-			d="M2 22C0.895431 22 0 21.1046 0 20C0 18.8954 0.895431 18 2 18H18C19.1046 18 20 18.8954 20 20C20 21.1046 19.1046 22 18 22H2ZM4 14H5.4L13.2 6.225L11.775 4.8L4 12.6V14ZM2 16V11.75L13.2 0.575C13.3833 0.391667 13.5958 0.25 13.8375 0.15C14.0792 0.05 14.3333 0 14.6 0C14.8667 0 15.125 0.05 15.375 0.15C15.625 0.25 15.85 0.4 16.05 0.6L17.425 2C17.625 2.18333 17.7708 2.4 17.8625 2.65C17.9542 2.9 18 3.15833 18 3.425C18 3.675 17.9542 3.92083 17.8625 4.1625C17.7708 4.40417 17.625 4.625 17.425 4.825L6.25 16H2Z"
-			fill="#4B515A"
-		/>
-	</svg>
-);
 const MenuForwardIcon = () => <ArrowForwardIcon aria-hidden />;
 const MenuEditIcon = () => <PenIcon aria-hidden />;
 const MenuDeleteIcon = () => <TrashIcon aria-hidden />;
@@ -288,6 +302,11 @@ export interface MessageItem {
 		messageType: ALIAS_MESSAGE_TYPES;
 	};
 	attachments?: ChatAttachment[];
+	/**
+	 * Set only in rooms where the AI image check applies (ADR-019, Träger ×
+	 * chat type): shows the safety mark next to the delivery checks.
+	 */
+	aiImageCheck?: AiImageCheckState;
 	file?: ChatFile;
 	t:
 		| null
@@ -338,6 +357,12 @@ export interface MessageItem {
 	threadRootEventId?: string | null;
 	/** Editing (m.replace, #435): true when a later m.replace was applied. */
 	isEdited?: boolean;
+	/** An `m.notice` (bot or server notice); never forwarded. */
+	isNotice?: boolean;
+	/** P1 v2.0.21 (FE#2926): this message is a forwarded copy. */
+	forwarded?: ForwardOrigin | null;
+	/** The text cannot be read yet: still being opened, or without a key. */
+	isLocked?: boolean;
 	/** #1827: this device has no room key for the message (not an error). */
 	undecryptableReason?: 'missing-key';
 	/** #1869: sent by a temporary account and deleted together with it. */
@@ -418,6 +443,14 @@ interface MessageItemComponentProps extends MessageItem {
 	 *   handler here.
 	 */
 	previewMode?: 'read' | 'interactive';
+	/**
+	 * P1 v2.0.21 (FE#2926): "Nachricht weiterleiten" starts the selection
+	 * with this message. Only wired in internal group chats
+	 * (`messageForward/forwardRules.ts`); without it the entry is not offered.
+	 */
+	onForward?: () => void;
+	/** While messages are picked for forwarding the row has no menu. */
+	selectionMode?: boolean;
 }
 
 export const MessageItemComponent = ({
@@ -434,6 +467,7 @@ export const MessageItemComponent = ({
 	username,
 	askerMatrixUserId,
 	attachments,
+	aiImageCheck,
 	file,
 	isNotRead,
 	t,
@@ -472,7 +506,10 @@ export const MessageItemComponent = ({
 	onUnreact,
 	sendFailed,
 	encryptionBroke,
-	previewMode
+	previewMode,
+	onForward,
+	selectionMode = false,
+	forwarded
 }: MessageItemComponentProps) => {
 	const { t: translate, i18n } = useTranslation();
 	const inPreview = previewMode !== undefined;
@@ -496,42 +533,15 @@ export const MessageItemComponent = ({
 	// FE#2344: inside the supervision side room the author is shown exactly
 	// as the panel header shows them (name, role-neutral avatar).
 	const supervisionPerson = useSupervisionPerson(userId);
-	const getComparableRecipientIds = useCallback(
-		(rawValue?: string | null) => {
-			const baseValue = (rawValue || '').trim().toLowerCase();
-			if (!baseValue) {
-				return new Set<string>();
-			}
-			const identifiers = new Set<string>([baseValue]);
-			if (baseValue.startsWith('@')) {
-				const usernameWithDomain = baseValue.slice(1);
-				const [username] = usernameWithDomain.split(':');
-				if (username) {
-					identifiers.add(username);
-					identifiers.add(`@${username}`);
-				}
-			} else {
-				identifiers.add(`@${baseValue}`);
-			}
-			return identifiers;
-		},
-		[]
+	const currentRecipientIdentifiers = useMemo(
+		() =>
+			viewerRecipientIds([
+				getCurrentMatrixUserId(),
+				userData?.userName,
+				userData?.displayName
+			]),
+		[userData?.displayName, userData?.userName]
 	);
-
-	const currentRecipientIdentifiers = useMemo(() => {
-		const matrixUserIdFromSession = getCurrentMatrixUserId();
-		const merged = new Set<string>();
-		[
-			matrixUserIdFromSession,
-			userData?.userName,
-			userData?.displayName
-		].forEach((value) => {
-			getComparableRecipientIds(value).forEach((entry) =>
-				merged.add(entry)
-			);
-		});
-		return merged;
-	}, [getComparableRecipientIds, userData?.displayName, userData?.userName]);
 
 	const [isExpanded, setIsExpanded] = useState(false);
 	const { motionEnabled } = useMenuEffects();
@@ -825,9 +835,14 @@ export const MessageItemComponent = ({
 		handleDecryptionSuccess
 	]);
 
+	// Text that needs no decryption is shown in the update that brings it. The
+	// state above follows one render later, and the row would grow after the
+	// chat has already scrolled to its end.
+	const messageBody = isE2eeEnabled ? decryptedMessage : message;
+
 	const parsedMessage = useMemo(
-		() => parseMessagePrefixes(decryptedMessage),
-		[decryptedMessage]
+		() => parseMessagePrefixes(messageBody),
+		[messageBody]
 	);
 	/* #1188: a system notice belongs to the conversation, not to the account
 	   that happened to post it. Laid out as "mine", the takeover notice lost
@@ -1295,7 +1310,7 @@ export const MessageItemComponent = ({
 			);
 			return sanitizeHtml(preparedMessage, sanitizeHtmlDefaultOptions);
 		}
-		// `parsedMessage` is itself memoized on `decryptedMessage`, so this one
+		// `parsedMessage` is itself memoized on `messageBody`, so this one
 		// dependency already tracks every change to the decrypted body.
 	}, [parsedMessage.cleanedMessage, translate]);
 
@@ -1320,8 +1335,8 @@ export const MessageItemComponent = ({
 	   rather than fall through to the generic system-notification chrome, which
 	   would show a raw JSON blob. */
 	const isErstantwortEvent = useMemo(
-		() => isErstantwortMessage(decryptedMessage),
-		[decryptedMessage]
+		() => isErstantwortMessage(messageBody),
+		[messageBody]
 	);
 	const erstantwortModality = useMemo(
 		() => notificationConversationType(activeSession),
@@ -1389,12 +1404,17 @@ export const MessageItemComponent = ({
 	const isSupervisionNoticeEvent =
 		parsedMessage.systemNotificationType ===
 		SYSTEM_NOTIFICATION_SUPERVISION_NOTICE;
-	const userLeftChatEventText = translate(
-		chatEndedTextKey(
-			parsedMessage.systemNotificationEndedBy,
-			hasUserAuthority(AUTHORITIES.CONSULTANT_DEFAULT, userData)
-		)
-	);
+	/* #2346: names only this session's own advice seeker, as the header
+	   does; never in a group, never once the account is deleted. */
+	const userLeftChatEventText = isUserLeftChatEvent
+		? chatEndedText(
+				translate,
+				parsedMessage.systemNotificationEndedBy,
+				hasUserAuthority(AUTHORITIES.CONSULTANT_DEFAULT, userData),
+				parsedMessage.systemNotificationUsername,
+				activeSession?.isGroup ? null : activeSession?.user
+			)
+		: '';
 	/* OBP 2.1 #119: the rename notice carries names only; it is worded here,
 	   in the reader's language, and then drawn by the generic chrome. */
 	const consultantRenamedText =
@@ -1458,18 +1478,46 @@ export const MessageItemComponent = ({
 				)}
 			</>
 		) : null;
+	/* #2934 (Frank, 11 Dec): notices stored before the fix may name a
+	   counsellor by login. The advice seeker reads the display name or the
+	   neutral label instead; the stored message stays as it is. Only the
+	   server's stored text is masked, in the session language it was written
+	   in; text worded here never carries a login. */
+	const viewerIsAdviceSeeker = isAdviceSeekerViewer(userData);
+	const storedForAdviceSeeker = (text?: string | null) =>
+		text && viewerIsAdviceSeeker && isSystemNotification
+			? maskCounsellorLogins(text, counsellorLoginMaskFor(activeSession))
+			: text;
+	/* For the advice seeker a card name that is a login in any spelling
+	   (also the session counsellor's plain login) is no name at all;
+	   resolveCaseCardAdvisorName then keeps only the case owner's display
+	   name. */
+	const cardAdvisorName =
+		viewerIsAdviceSeeker &&
+		parsedMessage.systemNotificationUsername &&
+		(!isPublishableCounsellorName(
+			parsedMessage.systemNotificationUsername
+		) ||
+			isCounsellorLogin(
+				parsedMessage.systemNotificationUsername,
+				counsellorLoginMaskFor(activeSession)
+			))
+			? undefined
+			: parsedMessage.systemNotificationUsername;
 	const systemNotificationTitle =
 		renewedText?.title ||
 		consultantRenamedText?.title ||
 		supervisorReplacedText?.title ||
-		parsedMessage.systemNotificationTitle ||
+		storedForAdviceSeeker(parsedMessage.systemNotificationTitle) ||
 		translate('message.systemNotificationTitle');
 	const systemNotificationDescription =
 		renewedText?.description ||
 		consultantRenamedText?.description ||
 		supervisorReplacedText?.description ||
-		parsedMessage.systemNotificationDescription ||
-		parsedMessage.cleanedMessage;
+		storedForAdviceSeeker(
+			parsedMessage.systemNotificationDescription ||
+				parsedMessage.cleanedMessage
+		);
 	const systemNotificationReasonLabel = neutralLegacyReasonLabel(
 		translate,
 		parsedMessage.systemNotificationReasonLabel
@@ -1495,14 +1543,32 @@ export const MessageItemComponent = ({
 	   language; never the internal reason or explanation). It is what the
 	   advice seeker is meant to read, so the generic client wording only fills
 	   in when the server sent none. */
+	const caseCardAdvisorName = resolveCaseCardAdvisorName({
+		cardName: cardAdvisorName,
+		caseOwnerPublicName: publicCounsellorName(activeSession?.consultant),
+		viewerIsCounsellor: hasUserAuthority(
+			AUTHORITIES.CONSULTANT_DEFAULT,
+			userData
+		)
+	});
 	const systemNotificationBody = isInquiryAcceptedEvent
 		? acceptedDescription
-		: isClientWordedTakeover(parsedMessage) &&
-			  !parsedMessage.systemNotificationDescription?.trim()
-			? translate('caseHandover.systemMessage.tookOverBody', {
-					advisor: parsedMessage.systemNotificationUsername
-				})
-			: parsedMessage.systemNotificationDescription;
+		: isClientWordedHandBack(parsedMessage)
+			? caseCardAdvisorName
+				? translate('caseHandover.systemMessage.handBackBody', {
+						advisor: caseCardAdvisorName
+					})
+				: translate('caseHandover.systemMessage.handBackBodyNoName')
+			: isClientWordedTakeover(parsedMessage) &&
+				  !parsedMessage.systemNotificationDescription?.trim()
+				? translate('caseHandover.systemMessage.tookOverBody', {
+						advisor:
+							caseCardAdvisorName ??
+							translate('consultant.assignedLabel')
+					})
+				: storedForAdviceSeeker(
+						parsedMessage.systemNotificationDescription
+					);
 	const renderedMessageWithoutPrefix =
 		renderedMessage && passageBlurs?.length
 			? applyPassageBlursToHtml(renderedMessage, passageBlurs, {
@@ -1523,8 +1589,7 @@ export const MessageItemComponent = ({
 	 * it is known and genuinely empty. Only the first must never be dressed up
 	 * as a finished message.
 	 */
-	const isBodyResolved =
-		decryptedMessage !== null && decryptedMessage !== undefined;
+	const isBodyResolved = messageBody !== null && messageBody !== undefined;
 
 	const getMessageDate = () => {
 		// Defence in depth (N-2): a message without a date must never send
@@ -1617,9 +1682,18 @@ export const MessageItemComponent = ({
 		alias?.messageType === ALIAS_MESSAGE_TYPES.INITIAL_APPOINTMENT_DEFINED;
 	const isFullWidthMessage =
 		isVideoCallMessage && !videoCallMessage?.eventType;
+	// Archived (as before), or a row of the client room of an ended live
+	// chat (Frank, 11 Dec 2026): read-only. Its side rooms stay writable.
+	const isClientRoomRow =
+		Boolean(rid) &&
+		(rid === activeSession?.rid ||
+			rid === activeSession?.item?.matrixRoomId);
+	const isReadOnlySession =
+		Number(activeSession?.item?.status) === STATUS_ARCHIVED ||
+		(isClientRoomRow && isReadOnlyLiveChat(activeSession));
 	const canDeleteMessage =
 		Boolean(onDeleteDirect) &&
-		activeSession?.item?.status !== STATUS_ARCHIVED &&
+		!isReadOnlySession &&
 		Boolean(
 			getSetting<IBooleanSetting>(SETTING_MESSAGE_ALLOWDELETING)?.value
 		);
@@ -1656,21 +1730,17 @@ export const MessageItemComponent = ({
 						}
 					]
 				: []),
-			// #1824: no handlers outside the conversation.
-			...(inPreview
-				? []
-				: [
-						{
-							key: 'mark-text',
-							label: translate('message.menu.markText'),
-							icon: <MenuMarkTextIcon />
-						},
+			// P1 v2.0.21 (FE#2926): only where a handler is wired — internal
+			// group chats; a seeker's message never leaves its case.
+			...(onForward && !inPreview
+				? [
 						{
 							key: 'forward',
 							label: translate('message.menu.forward'),
 							icon: <MenuForwardIcon />
 						}
-					]),
+					]
+				: []),
 			// Delete (#827): Matrix redact handler + allow-deleting + not archived.
 			...(canDeleteMessage
 				? [
@@ -1689,7 +1759,8 @@ export const MessageItemComponent = ({
 			canDeleteMessage,
 			inPreview,
 			onOpenThread,
-			canReplyInThread
+			canReplyInThread,
+			onForward
 		]
 	);
 
@@ -1697,7 +1768,9 @@ export const MessageItemComponent = ({
 	// action is reacting (a supervisor in the preview) still gets it; a row
 	// with nothing to do shows no menu button and no long-press.
 	const hasMenuActions =
-		!readOnly && (actionMenuItems.length > 0 || Boolean(onReact));
+		!readOnly &&
+		!selectionMode &&
+		(actionMenuItems.length > 0 || Boolean(onReact));
 
 	const handleActionMenuItemClick = useCallback(
 		(actionKey: string) => {
@@ -1712,6 +1785,9 @@ export const MessageItemComponent = ({
 			if (actionKey === 'edit' && onEditDirect) {
 				onEditDirect();
 			}
+			if (actionKey === 'forward' && onForward) {
+				onForward();
+			}
 			if (actionKey === 'delete' && onDeleteDirect) {
 				setDeleteOverlay(true);
 			}
@@ -1721,6 +1797,7 @@ export const MessageItemComponent = ({
 			onReplyDirect,
 			onEditDirect,
 			onDeleteDirect,
+			onForward,
 			closeMessageMenus
 		]
 	);
@@ -2005,18 +2082,13 @@ export const MessageItemComponent = ({
 	/**
 	 * Who counts as an advice seeker reading this thread (#1486).
 	 *
-	 * `ASKER_DEFAULT` alone missed the anonymous Live Chat guest, who is
-	 * granted `ANONYMOUS_DEFAULT` instead — so the asker-facing name
-	 * resolution never ran for them and the bubble fell through to the
-	 * counsellor's legal name from the consultant list. This is the same test
-	 * `SessionHeaderComponent` already applies, so the bubble and the chat
-	 * header now agree on who is reading.
+	 * A Live Chat guest holds the same `user` role as every advice seeker
+	 * (#3081). Missing them here once showed the counsellor's legal name in
+	 * the bubble. `SessionHeaderComponent` applies the same test.
 	 */
 	const isAskerViewer =
 		hasUserAuthority(AUTHORITIES.ASKER_DEFAULT, userData) ||
-		hasUserAuthority(AUTHORITIES.ANONYMOUS_DEFAULT, userData) ||
-		(userData?.userRoles || []).includes('USER') ||
-		(userData?.userRoles || []).includes('ANONYMOUS');
+		(userData?.userRoles || []).includes('USER');
 	const resolvedIncomingAvatarChoice = activeSession?.isGroup
 		? memberAvatarChoice(userId, avatarMembers)
 		: activeSession
@@ -2026,14 +2098,46 @@ export const MessageItemComponent = ({
 	const incomingAvatarChoice = isUserMessage()
 		? resolvedIncomingAvatarChoice
 		: counsellorChoiceOf(resolvedIncomingAvatarChoice);
+	// Matrix profiles hold the login name, so after a reload the event only
+	// carries the username. The group's member list has the public display
+	// name for every participant (OBP 2.1 #12).
+	const groupMemberDisplayName = activeSession?.isGroup
+		? (
+				avatarMembers.find((member) => member._id === userId)
+					?.displayName || ''
+			).trim() || undefined
+		: undefined;
+	// #2934: the session names the counsellor who owns the case now. Only
+	// that counsellor's messages carry it; after a handover the previous
+	// owner's messages keep their own name. Without the owner's Matrix ID a
+	// one-to-one chat keeps the session name, as before.
+	const assignedConsultantMatrixUserId =
+		activeSession?.item?.consultantMatrixUserId;
+	const senderIsAssignedConsultant = assignedConsultantMatrixUserId
+		? userId === assignedConsultantMatrixUserId
+		: !activeSession?.isGroup;
+	// ORISO-UserService#1049: message senders are Matrix ids; the picture is
+	// stored per account, which the session only names for its counsellor.
+	const senderPictureOwnerId =
+		assignedConsultantMatrixUserId &&
+		userId === assignedConsultantMatrixUserId
+			? activeSession?.consultant?.id ||
+				activeSession?.consultant?.consultantId
+			: undefined;
 	const askerIncomingConsultantName =
-		!isMyMessage && isAskerViewer
+		!isMyMessage && isAskerViewer && !isUserMessage()
 			? resolveIncomingConsultantNameForAsker({
-					sessionConsultantDisplayName:
-						activeSession?.consultant?.displayName,
-					matrixDisplayName: roomUser?.displayName,
+					sessionConsultantDisplayName: publicCounsellorName(
+						activeSession?.consultant
+					),
+					senderIsAssignedConsultant,
+					isPublishableName: isPublishableCounsellorName,
+					neutralLabel: translate('consultant.label'),
+					matrixDisplayName:
+						groupMemberDisplayName ?? roomUser?.displayName,
 					eventDisplayName: displayName,
-					username
+					username,
+					senderMatrixUserId: userId
 				})
 			: null;
 	/**
@@ -2065,15 +2169,6 @@ export const MessageItemComponent = ({
 			return displayName;
 		return resolveAssignedAskerDisplayName(activeSession.user);
 	})();
-	// Matrix profiles hold the login name, so after a reload the event only
-	// carries the username. The group's member list has the public display
-	// name for every participant (OBP 2.1 #12).
-	const groupMemberDisplayName = activeSession?.isGroup
-		? (
-				avatarMembers.find((member) => member._id === userId)
-					?.displayName || ''
-			).trim() || undefined
-		: undefined;
 	const resolvedIncomingDisplayName =
 		sessionAskerName ??
 		(askerIncomingConsultantName
@@ -2178,6 +2273,9 @@ export const MessageItemComponent = ({
 		>
 			{formatToHHMM(messageTime)}
 			{deliveryStatusInBubble}
+			{aiImageCheck && t !== 'rm' && (
+				<AiImageCheckBadge state={aiImageCheck} />
+			)}
 			{/* Editing (m.replace, #435): marker next to the bubble timestamp. */}
 			{isEdited && (
 				<span
@@ -2315,7 +2413,9 @@ export const MessageItemComponent = ({
 					? translate(
 							persistedHandoverGrant?.accessType === 'CO_ACCESS'
 								? 'caseHandover.consent.info.noticeTitle'
-								: 'caseHandover.systemMessage.tookOverTitle'
+								: isClientWordedHandBack(parsedMessage)
+									? 'caseHandover.systemMessage.handBackTitle'
+									: 'caseHandover.systemMessage.tookOverTitle'
 						)
 					: isInquiryAcceptedEvent
 						? translate('caseHandover.accepted.title')
@@ -2341,10 +2441,10 @@ export const MessageItemComponent = ({
 			case isE2EEActivatedMessage:
 				return <E2EEActivatedMessage />;
 			case isReassignmentMessage:
-				// `decryptedMessage` is the plaintext in E2EE and plain rooms alike.
+				// `messageBody` is the plaintext in E2EE and plain rooms alike.
 				return (
 					<HistoricalReassignMessage
-						message={decryptedMessage || ''}
+						message={messageBody || ''}
 						// Includes anonymous guests: no legal-name lookup (#1486).
 						isAsker={isAskerViewer}
 						isMySession={isMySession}
@@ -2355,6 +2455,7 @@ export const MessageItemComponent = ({
 					<Appointment
 						data={alias.content}
 						messageType={alias.messageType}
+						messageId={_id}
 					/>
 				);
 			case isVideoCallMessage && !videoCallMessage?.eventType:
@@ -2501,6 +2602,38 @@ export const MessageItemComponent = ({
 										onContextMenu: handleBubbleContextMenu
 									})}
 						>
+							{forwarded &&
+								!isSystemNotification &&
+								// Forwards exist only between internal group
+								// chats; elsewhere the field is ignored so it
+								// cannot be used to fake an origin.
+								activeSession?.item?.conversationType ===
+									'INTERNAL_GROUP' && (
+									<span
+										className="messageItem__forwarded"
+										data-testid="message-forwarded"
+									>
+										<ArrowForwardIcon
+											aria-hidden
+											className="messageItem__forwardedIcon"
+										/>
+										<span className="messageItem__forwardedText">
+											{translate(
+												'message.forwarded.label',
+												{
+													name: forwarded.senderName,
+													date: formatShortLocalDate(
+														forwarded.ts,
+														i18n.language
+													),
+													time: formatToHHMM(
+														String(forwarded.ts)
+													)
+												}
+											)}
+										</span>
+									</span>
+								)}
 							{isSystemNotification &&
 								(isCaseHandoverGrantedEvent ||
 									isInquiryAcceptedEvent) && (
@@ -2508,18 +2641,16 @@ export const MessageItemComponent = ({
 										{...visibleCaseHandoverInternalDetails}
 									>
 										{isAcceptedNoticeForAsker ? (
-											<CaseHandoverInformationalBody
-												mode="OPT_IN"
-												conversationType={
-													erstantwortModality
-												}
+											<AcceptanceAccessNotice
 												key={`${activeSession.item.id}:${tenant?.id}:${userData?.userId}`}
-												description={
-													acceptedDescription
-												}
 												sessionId={
 													activeSession.item.id
 												}
+												counsellor={
+													activeSession.consultant
+												}
+												agency={activeSession.agency}
+												topic={activeSession.item.topic}
 												readOnly={blocksLeavingActions}
 												onSetupNotifications={
 													!blocksLeavingActions &&
@@ -2589,20 +2720,15 @@ export const MessageItemComponent = ({
 											// Timeline: never offered in a preview (#1824).
 											!readOnly &&
 											!blocksLeavingActions &&
-											(hasUserAuthority(
+											hasUserAuthority(
 												AUTHORITIES.ASKER_DEFAULT,
 												userData
-											) ||
-												hasUserAuthority(
-													AUTHORITIES.ANONYMOUS_DEFAULT,
-													userData
-												))
+											)
 										}
 										// FE#2251: a live-chat person converts the account first.
 										// Decided by the conversation, as SessionItemComponent does:
 										// a guest from a live chat link is a plain user
-										// (ASKER_DEFAULT), never ANONYMOUS_DEFAULT. An account that
-										// is already converted skips the form on the convert page.
+										// (ASKER_DEFAULT). An account that is already converted skips the form on the convert page.
 										viewerIsAnonymous={isLiveChatModality}
 										messageId={_id}
 									/>
@@ -3006,21 +3132,14 @@ export const MessageItemComponent = ({
 
 	// Frontend-only recipient visibility: targeted messages are visible only to
 	// selected recipients and the sender.
-	if (parsedMessage.visibleToUserIds.length > 0 && !isMyMessage) {
-		const canCurrentUserSeeMessage = parsedMessage.visibleToUserIds.some(
-			(recipient) => {
-				const recipientIds = getComparableRecipientIds(recipient);
-				for (const id of recipientIds) {
-					if (currentRecipientIdentifiers.has(id)) {
-						return true;
-					}
-				}
-				return false;
-			}
-		);
-		if (!canCurrentUserSeeMessage) {
-			return null;
-		}
+	if (
+		!isMyMessage &&
+		!isVisibleToViewer(
+			parsedMessage.visibleToUserIds,
+			currentRecipientIdentifiers
+		)
+	) {
+		return null;
 	}
 
 	// MSC3440 (#435) / ADR-017 hard cut: thread membership comes ONLY from the
@@ -3079,6 +3198,50 @@ export const MessageItemComponent = ({
 		);
 	}
 
+	/* ORISO-Frontend#1315: the advice seeker is told once that a supervisor
+	   of the counselling centre reads along. A platform fact, so the chat's
+	   info card — names the counselling centre only, never a person. */
+	const supervisionActive = parsedMessage.systemNotificationSupervisionActive;
+	if (
+		parsedMessage.systemNotificationType ===
+		SYSTEM_NOTIFICATION_SUPERVISION_ACTIVE
+	) {
+		/* UserService posts it as the counsellor into the 1:1 room. The same
+		   card from the advice seeker, or in a group, is not the platform's;
+		   a rejected payload would show raw JSON. Neither draws anything.
+		   The advice seeker's own message is recognised even when the room
+		   does not name her (askerMatrixUserId unset). The sender is not
+		   pinned to the assigned counsellor: the notice is sent once, and a
+		   later handover must not hide it from the advice seeker. */
+		if (
+			!supervisionActive ||
+			activeSession?.isGroup ||
+			isSessionAsker(userId) ||
+			(viewerIsAsker && isOwnEvent)
+		) {
+			return null;
+		}
+		const supervisionActiveText = supervisionActiveNoticeText(
+			supervisionActive,
+			translate
+		);
+		return (
+			<div className="messageItem" data-message-id={_id}>
+				{getMessageDate()}
+				<ChatSystemMessageCard
+					title={supervisionActiveText.title}
+					timestamp={
+						messageTime ? formatToHHMM(messageTime) : undefined
+					}
+					dataCy="supervision-active-notice"
+					testId="supervision-active-notice"
+				>
+					<p>{supervisionActiveText.description}</p>
+				</ChatSystemMessageCard>
+			</div>
+		);
+	}
+
 	if (callLifecycle && callLifecycle.roomRef === rid) {
 		/*
 		 * The card's own answer first. `activeSession.isGroup` describes the
@@ -3115,7 +3278,7 @@ export const MessageItemComponent = ({
 					onJoin={
 						blocksLeavingActions ||
 						isUserBanned ||
-						activeSession?.item?.status === STATUS_ARCHIVED
+						isReadOnlySession
 							? undefined
 							: (hooks?: CallJoinHooks) =>
 									/* FE#1893: a direct-link call conversation knocks first;
@@ -3237,6 +3400,13 @@ export const MessageItemComponent = ({
 				}
 				firstName={ownAuthor?.firstName}
 				lastName={ownAuthor?.lastName}
+				pictureOwnerId={
+					!ownAuthor
+						? senderPictureOwnerId
+						: isAskerViewer
+							? undefined
+							: userData?.userId
+				}
 				choice={
 					ownAuthor
 						? counsellorChoiceOf(chosenAvatarOf(userData))
@@ -3250,7 +3420,13 @@ export const MessageItemComponent = ({
 				{getMessageDate()}
 				<AppointmentNoticeCard
 					notice={appointmentNotice}
-					sessionId={activeSession?.item?.id}
+					sessionId={
+						activeSession?.isSession &&
+						rid &&
+						rid === activeSession.item?.matrixRoomId
+							? activeSession.item.id
+							: undefined
+					}
 					byName={formattedName || undefined}
 					isMyMessage={isOwnEvent}
 					authorAvatar={appointmentAuthorAvatar}
@@ -3283,7 +3459,7 @@ export const MessageItemComponent = ({
 				{getMessageDate()}
 				<ErstantwortMessage
 					readOnly={blocksLeavingActions}
-					rawMessage={decryptedMessage}
+					rawMessage={messageBody}
 					messageId={_id}
 					conversationType={erstantwortModality}
 					sessionId={activeSession?.item?.id}
@@ -3292,6 +3468,7 @@ export const MessageItemComponent = ({
 					isAskerEmailEnabled={
 						tenant?.settings?.featureAskerEmailEnabled
 					}
+					skipAnimation={!isJustArrived(messageTime)}
 				/>
 			</div>
 		);
@@ -3471,6 +3648,9 @@ export const MessageItemComponent = ({
 											userId={userId}
 											username={username}
 											choice={incomingAvatarChoice}
+											pictureOwnerId={
+												senderPictureOwnerId
+											}
 											displayName={
 												resolvedIncomingDisplayName
 											}
@@ -3629,6 +3809,16 @@ export const MessageItemComponent = ({
 												: ownConsultantName
 													? ownConsultantName.lastName
 													: userData?.lastName
+										}
+										// Only when the avatar shows the viewer as a counsellor
+										// (#1049): not the asker or a supervisor.
+										pictureOwnerId={
+											ownConsultantName &&
+											!isAskerViewer &&
+											!supervisionPerson &&
+											!sessionAskerName
+												? userData?.userId
+												: undefined
 										}
 										size={AVATAR_SIZES.message}
 										choice={

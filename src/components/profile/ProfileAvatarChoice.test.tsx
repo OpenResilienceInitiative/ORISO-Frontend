@@ -270,6 +270,67 @@ describe('counsellor picker follows the avatar set the admin chose (ORISO-Admin#
 		expect(tile('fox').getAttribute('aria-checked')).toBe('true');
 	});
 
+	it('offers advice seekers the set the admin chose for them, without the animal default', () => {
+		setActiveAvatarSets({ avatarSetAskers: 'persons' });
+		renderChoice({ avatarId: 'person-1089458' });
+
+		expect(tile('person-1089458').getAttribute('aria-checked')).toBe(
+			'true'
+		);
+		expect(screen.queryByRole('radio', { name: 'fox' })).toBeNull();
+		expect(screen.queryByRole('radio', { name: 'Standard' })).toBeNull();
+	});
+
+	it('keeps the default for an advice seeker who never picked, so their current animal stays offered', () => {
+		setActiveAvatarSets({ avatarSetAskers: 'geometry' });
+		renderChoice({ grantedAuthorities: [] });
+
+		expect(tile('Standard').getAttribute('aria-checked')).toBe('true');
+		expect(tile('geometry-circle-1')).toBeTruthy();
+		expect(screen.queryByRole('radio', { name: 'fox' })).toBeNull();
+	});
+
+	it('offers a colour + shape name only the drawings of its shape', () => {
+		setActiveAvatarSets({ avatarSetAskers: 'geometry' });
+		renderChoice({
+			grantedAuthorities: [],
+			userName: 'blau_kreis_4821',
+			avatarId: 'geometry-circle-2'
+		});
+
+		expect(tile('geometry-circle-2').getAttribute('aria-checked')).toBe(
+			'true'
+		);
+		expect(tile('geometry-circle-1')).toBeTruthy();
+		expect(
+			screen.queryByRole('radio', { name: 'geometry-square-1' })
+		).toBeNull();
+	});
+
+	it('a stored drawing of another shape leaves the named shape on Standard', () => {
+		setActiveAvatarSets({ avatarSetAskers: 'geometry' });
+		renderChoice({
+			grantedAuthorities: [],
+			userName: 'blau_kreis_4821',
+			avatarId: 'geometry-square-1'
+		});
+
+		expect(tile('Standard').getAttribute('aria-checked')).toBe('true');
+	});
+
+	it('a colour + given name is offered persons, also while the set reads as animals', () => {
+		renderChoice({
+			grantedAuthorities: [],
+			userName: 'blau_mika_4821',
+			avatarId: 'person-1089458'
+		});
+
+		expect(tile('person-1089458').getAttribute('aria-checked')).toBe(
+			'true'
+		);
+		expect(screen.queryByRole('radio', { name: 'fox' })).toBeNull();
+	});
+
 	it('switches to the chosen set once the tenant resolves after the first render', () => {
 		const userData = {
 			grantedAuthorities: COUNSELLOR,

@@ -15,6 +15,7 @@ export function NavigationStoryShell({
 	role,
 	liveChatViaSidebar = true,
 	displayViaSidebar,
+	languageViaSidebar,
 	hasAssignedConsultant = false,
 	tenantSettings,
 	appointmentFeatureEnabled,
@@ -29,6 +30,8 @@ export function NavigationStoryShell({
 	liveChatViaSidebar?: boolean;
 	/** "Anzeige in der Menüleiste"; left out = field absent = pinned. */
 	displayViaSidebar?: boolean | null;
+	/** "Sprache in der Menüleiste"; left out = field absent = pinned. */
+	languageViaSidebar?: boolean | null;
 	/** Show the advice seeker's calendar once a counsellor is assigned. */
 	hasAssignedConsultant?: boolean;
 	/** Träger settings for the story tenant. */
@@ -51,6 +54,7 @@ export function NavigationStoryShell({
 			role={role}
 			liveChatViaSidebar={liveChatViaSidebar}
 			displayViaSidebar={displayViaSidebar}
+			languageViaSidebar={languageViaSidebar}
 			tenantSettings={tenantSettings}
 			appointmentFeatureEnabled={appointmentFeatureEnabled}
 			languageOptions={languageOptions}

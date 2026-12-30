@@ -20,30 +20,29 @@ export const useConsentSentences = (agencyId?: number | null) => {
 	const { t } = useTranslation();
 	const legalLinks = useContext(LegalLinksContext);
 
-	const legalLinksHtml = useMemo(
-		() =>
-			renderToString(
-				<LegalLinks
-					legalLinks={legalLinks}
-					filter={(link) => link.registration}
-					params={{ aid: agencyId ?? null }}
-					delimiter={', '}
-				/>
-			),
-		[legalLinks, agencyId]
-	);
+	// The rendered link labels must follow a language change with the sentence.
+	return useMemo(() => {
+		const legalLinksHtml = renderToString(
+			<LegalLinks
+				legalLinks={legalLinks}
+				filter={(link) => link.registration}
+				params={{ aid: agencyId ?? null }}
+				delimiter={', '}
+			/>
+		);
 
-	return {
-		legalLinksHtml,
-		platformHtml: t('anonymousConsent.label.text', {
-			defaultValue: PLATFORM_SENTENCE,
-			interpolation: { escapeValue: false },
-			legal_links: legalLinksHtml
-		}),
-		missingPolicyHtml: t('anonymousConsent.label.missingPolicy', {
-			defaultValue: MISSING_POLICY_SENTENCE,
-			interpolation: { escapeValue: false },
-			legal_links: legalLinksHtml
-		})
-	};
+		return {
+			legalLinksHtml,
+			platformHtml: t('anonymousConsent.label.text', {
+				defaultValue: PLATFORM_SENTENCE,
+				interpolation: { escapeValue: false },
+				legal_links: legalLinksHtml
+			}),
+			missingPolicyHtml: t('anonymousConsent.label.missingPolicy', {
+				defaultValue: MISSING_POLICY_SENTENCE,
+				interpolation: { escapeValue: false },
+				legal_links: legalLinksHtml
+			})
+		};
+	}, [legalLinks, agencyId, t]);
 };

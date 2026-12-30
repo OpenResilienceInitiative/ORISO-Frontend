@@ -20,6 +20,7 @@
 		}
 
 		&.Mui-selected,
+		&.Mui-selected.Mui-focusVisible,
 		&.Mui-selected:hover {
 			border-radius: $grid-base-two;
 			background: var(--m3-secondary, #4b515a);
@@ -56,6 +57,7 @@
 		font-weight: $font-weight-medium;
 		letter-spacing: 0.5px;
 		white-space: nowrap;
+
 		// ADR-023: the sign acts (it opens its tip), so it reacts like an action mark.
 		cursor: pointer;
 		transition: background-color 120ms ease;

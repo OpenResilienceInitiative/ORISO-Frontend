@@ -5,6 +5,10 @@
  * diagnostics and must never become user-visible chat text.
  */
 export const isUndecryptedRoomEvent = (event: any): boolean => {
+	// A deleted message has nothing left to unlock. The SDK drops its clear
+	// content and falls back to the encrypted type, like a missing key (#3041).
+	if (event?.isRedacted?.()) return false;
+
 	const clearContent = event?.getClearContent?.();
 
 	// Encrypted transport metadata survives successful decryption. Only the
@@ -17,6 +21,30 @@ export const isUndecryptedRoomEvent = (event: any): boolean => {
 		(event?.getType?.() === 'm.room.encrypted' && !clearContent?.msgtype)
 	);
 };
+
+/**
+ * True while the SDK has not finished with the event: it is being decrypted
+ * (or retried), or decryption has not started yet. Such an event counts as
+ * unreadable for display, but it is no evidence that a key is missing: a
+ * new Megolm session's key often reaches this device a moment after the
+ * session's first event (#2858).
+ */
+export const isDecryptionPending = (event: any): boolean =>
+	event?.isBeingDecrypted?.() === true ||
+	event?.shouldAttemptDecryption?.() === true;
+
+/**
+ * How long a message may stay unreadable before the UI says so. A late Megolm
+ * key is normal and the SDK heals itself: after a page load, a new message or a
+ * sign-in on a new device the text often opens within seconds. Shorter than
+ * utdTracker's 5-min "permanent" classification: this is a live UI hint, not a
+ * telemetry verdict.
+ */
+export const DECRYPTION_GRACE_PERIOD_MS = 12 * 1000;
+
+/** Unreadable, and the SDK has finished trying: a failure that stays. */
+export const isSettledDecryptionFailure = (event: any): boolean =>
+	isUndecryptedRoomEvent(event) && !isDecryptionPending(event);
 
 /**
  * SDK failure codes (`DecryptionFailureCode`, matrix-js-sdk) that mean one
@@ -57,6 +85,9 @@ export const isMissingKeyDecryptionFailure = (event: any): boolean =>
 /** i18n node of the missing-key wording; plural keys `title_*`/`hint_*` via `count`. */
 export const MISSING_KEY_COPY_KEY = 'e2ee.message.encryption.missingKey';
 
+/** The key for an unreadable event that names neither session nor event id. */
+export const ANY_FAILED_SESSION = 'unknown';
+
 /**
  * What a history-key request asks about: one entry per Megolm session behind
  * the unreadable events (B10). Many unreadable messages usually share one
@@ -76,7 +107,7 @@ export const failedSessionKeys = (events: readonly unknown[]): string[] => {
 				? `session:${sessionId}`
 				: eventId
 					? `event:${eventId}`
-					: 'unknown'
+					: ANY_FAILED_SESSION
 		);
 	});
 	return Array.from(keys);

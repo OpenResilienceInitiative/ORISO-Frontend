@@ -144,6 +144,36 @@ describe('SpeakerTest', () => {
 		);
 	});
 
+	it('moves the keyboard to a visible target after "Ja" when the check is shown elsewhere', async () => {
+		const Elsewhere = () => {
+			const [state, setState] = React.useState<SpeakerTestState>('idle');
+			const picker = React.useRef<HTMLButtonElement>(null);
+			return (
+				<>
+					<button ref={picker}>Lautsprecher</button>
+					<SpeakerTest
+						state={state}
+						onChange={setState}
+						heardShownElsewhere
+						focusAfterHeard={(from) =>
+							from ? picker.current : null
+						}
+						playTone={() => Promise.resolve()}
+					/>
+				</>
+			);
+		};
+		render(<Elsewhere />);
+		await act(async () => {
+			fireEvent.click(screen.getByTestId('speaker-test'));
+		});
+		fireEvent.click(screen.getByRole('button', { name: 'Ja' }));
+		expect(row().getAttribute('data-state')).toBe('heard');
+		expect(document.activeElement?.textContent).toBe('Lautsprecher');
+		// The sentence is still there for screen readers.
+		expect(row().textContent).toBe('Ihr Lautsprecher funktioniert.');
+	});
+
 	it('moves the keyboard to "Testton abspielen" after "Nein"', async () => {
 		render(<Room playTone={() => Promise.resolve()} />);
 		await act(async () => {

@@ -16,7 +16,11 @@ import { Box, Typography } from '@mui/material';
 import EventOutlinedIcon from '@mui/icons-material/EventOutlined';
 import LinkOffOutlinedIcon from '@mui/icons-material/LinkOffOutlined';
 import PrivacyTipOutlinedIcon from '@mui/icons-material/PrivacyTipOutlined';
-import { buildAppointmentIcs } from '../../utils/appointmentIcs';
+import {
+	appointmentMessageUid,
+	buildNeutralAppointmentIcs,
+	neutralAppointmentIcsFilename
+} from '../../utils/appointmentIcs';
 import { downloadICSFile } from '../../utils/downloadICSFile';
 import { EntryRoomShell } from '../anonymousChat/entryRoom/EntryRoomShell';
 import { WaitingRoomBar } from '../waitingRoom/WaitingRoomBar';
@@ -37,27 +41,24 @@ const KEYS = 'directInvitation.entry';
 const time = (date: Date, locale: string) =>
 	date.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' });
 
-/** "Termin eintragen": the house .ics builder, one event per invitation. */
+/**
+ * "Termin eintragen" (#3005): the file leaves ORISO, so it carries only the
+ * neutral title and the time. The invitation link is the way in, so neither
+ * it nor its token goes into the file; the uid is a hash of the token.
+ */
 export const downloadInvitationIcs = ({
-	title,
 	slot,
-	url,
-	uid
+	token
 }: {
-	title: string;
 	slot: InvitationSlot;
-	url?: string;
-	uid?: string;
+	token: string;
 }) => {
-	const ics = buildAppointmentIcs({
-		title,
+	const ics = buildNeutralAppointmentIcs({
 		start: slot.start,
 		end: slot.end,
-		location: url,
-		description: url,
-		uid
+		uid: appointmentMessageUid(`direct-invitation-${token}`)
 	});
-	downloadICSFile(title || 'appointment', ics);
+	downloadICSFile(neutralAppointmentIcsFilename(slot.start), ics);
 };
 
 /** The round icon above the room's words, as `CallNotice` draws it. */
@@ -354,8 +355,24 @@ export const InvitationConsent = ({
 					/>
 				}
 				primary={{
-					label: t('groupChat.consent.accept'),
+					label:
+						saveFailed && consent.accepted && !busy
+							? t('registration.account.temporary.retry')
+							: t('groupChat.consent.accept'),
 					onClick: agree,
+					busy,
+					gateState: !consent.accepted
+						? 'incomplete'
+						: saveFailed
+							? 'retry'
+							: 'ready',
+					promptFor: !consent.accepted ? 'consent' : undefined,
+					onClosedPress: consent.check,
+					status: busy
+						? t('registration.account.temporary.sending')
+						: !consent.accepted
+							? t('registration.handover.confirmConsent')
+							: '',
 					disabled: busy,
 					testId: 'invitation-consent-accept'
 				}}

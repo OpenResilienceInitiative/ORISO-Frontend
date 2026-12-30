@@ -7,7 +7,6 @@ import {
 	stepLead,
 	type AppointmentReminderDialogProps
 } from './AppointmentReminderDialog';
-import { appointmentReminderApi } from '../../api/appointmentReminder';
 
 vi.mock('react-i18next', () => ({
 	useTranslation: () => ({
@@ -24,7 +23,7 @@ vi.mock('react-i18next', () => ({
 const start = new Date(2026, 11, 2, 18, 0);
 const setup = (props: Partial<AppointmentReminderDialogProps> = {}) => {
 	const onSave = vi.fn();
-	render(
+	const dialog = (updates: Partial<AppointmentReminderDialogProps> = {}) => (
 		<AppointmentReminderDialog
 			open
 			slotText="Mi 2. Dez 18:00–19:00"
@@ -36,9 +35,15 @@ const setup = (props: Partial<AppointmentReminderDialogProps> = {}) => {
 			onSave={onSave}
 			onClose={() => {}}
 			{...props}
+			{...updates}
 		/>
 	);
-	return { onSave };
+	const view = render(dialog());
+	return {
+		onSave,
+		refresh: (updates: Partial<AppointmentReminderDialogProps>) =>
+			view.rerender(dialog(updates))
+	};
 };
 const k = (key: string) => `message.appointmentReminder.${key}`;
 const checkbox = (key: string) =>
@@ -114,11 +119,57 @@ describe('AppointmentReminderDialog (#2733)', () => {
 			screen.getByTestId('appointment-reminder-lead').textContent
 		).toContain(`${k('lead.hours')}:1 ${k('lead.minutes')}:15`);
 	});
+});
 
-	it('says reminders are not sent yet while the server has no endpoint', () => {
-		setup();
-		expect(screen.getByTestId('appointment-reminder-preview')).toBeTruthy();
+it.each([['email'], ['email', 'push']] as const)(
+	'keeps a saved reminder removable when email is disabled: %s',
+	(...channels) => {
+		const onRemove = vi.fn();
+		const { onSave } = setup({
+			emailAvailable: false,
+			initial: {
+				appointmentKey: 'k1',
+				start: start.toISOString(),
+				leadMinutes: 15,
+				channels: [...channels]
+			},
+			onRemove
+		});
+		expect(checkbox('email')).toBeNull();
+		const save = screen.getByTestId(
+			'appointment-reminder-save'
+		) as HTMLButtonElement;
+		if (channels.length === 1) expect(save.disabled).toBe(true);
+		else {
+			act(() => save.click());
+			expect(onSave).toHaveBeenCalledWith(
+				expect.objectContaining({ channels: ['push'] })
+			);
+		}
+		act(() => screen.getByTestId('appointment-reminder-remove').click());
+		expect(onRemove).toHaveBeenCalledOnce();
+	}
+);
+it('preserves the edited push and lead when the tenant withdraws email', () => {
+	const { onSave, refresh } = setup({
+		initial: {
+			appointmentKey: 'k1',
+			start: start.toISOString(),
+			leadMinutes: 60,
+			channels: ['email']
+		}
 	});
+	act(() => checkbox('push')!.click());
+	act(() => screen.getByRole('button', { name: k('earlier') }).click());
+	refresh({ emailAvailable: false });
+	expect(checkbox('email')).toBeNull();
+	expect(checkbox('push')!.checked).toBe(true);
+	refresh({ emailAvailable: true });
+	expect(checkbox('email')!.checked).toBe(false);
+	act(() => screen.getByTestId('appointment-reminder-save').click());
+	expect(onSave).toHaveBeenCalledWith(
+		expect.objectContaining({ channels: ['push'], leadMinutes: 75 })
+	);
 });
 
 describe('stepLead', () => {
@@ -133,19 +184,4 @@ describe('stepLead', () => {
 	] as const)('%i %i → %i', (from, direction, to) =>
 		expect(stepLead(from, direction)).toBe(to)
 	);
-});
-
-describe('appointmentReminderApi (device store until the backend exists)', () => {
-	it('saves, reads and removes a reminder', async () => {
-		const reminder = {
-			appointmentKey: 'x',
-			start: start.toISOString(),
-			leadMinutes: 15,
-			channels: ['push' as const]
-		};
-		await appointmentReminderApi.save(reminder);
-		expect(await appointmentReminderApi.get('x')).toEqual(reminder);
-		await appointmentReminderApi.remove('x');
-		expect(await appointmentReminderApi.get('x')).toBeNull();
-	});
 });

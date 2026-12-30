@@ -6,7 +6,21 @@ import {
 	reportRuntimeConfigProblems
 } from './components/configurationError/ConfigurationError';
 import { loadChunk } from './utils/chunkLoadRecovery';
+import {
+	protectedId,
+	restoreSession
+} from './components/sessionCookie/protectedSession';
 import { resumeClosingAnimation } from './components/transition/closing/playClosingAnimation';
+import {
+	captureGroupChatInvite,
+	watchGroupChatInviteFragment
+} from './components/groupChat/captureGroupChatInvite';
+
+// ORISO-Frontend#1684: a self-help group invite's secret token leaves the
+// address before the router, any request or the request log can read it. It is
+// kept for this tab; the address keeps only the group number.
+captureGroupChatInvite();
+watchGroupChatInviteFragment();
 
 // ORISO-Frontend#1737: a waiting room that replaced the whole page handed its
 // closing animation over. The cover goes up here, before the (large) app chunk
@@ -30,5 +44,14 @@ if (problems.length > 0) {
 		);
 	}
 } else {
-	void loadChunk(() => import('./startApp'));
+	const start = () => loadChunk(() => import('./startApp'));
+	if (protectedId()) {
+		// An invite must not be redeemed as a second guest when an existing
+		// login is temporarily unavailable. Leave the selector intact for retry.
+		void restoreSession().then(start, () => {
+			window.location.replace('/error.500.html');
+		});
+	} else {
+		void start();
+	}
 }

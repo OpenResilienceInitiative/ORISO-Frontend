@@ -4,6 +4,22 @@ $unreadBubbleSize: 8px;
 $unreadBubbleAnimation: count 500ms ease 500ms forwards;
 
 .navigation {
+	// Build label below "Abmelden" (ORISO-Frontend#3023): quiet text in the
+	// flow of the rail, so it can never lie over a page the way the old fixed
+	// label lay over the phone chat (#2775).
+	&__buildIdentity {
+		display: block;
+		box-sizing: border-box;
+		width: 100%;
+		padding: 4px 4px 0;
+		color: var(--m3-on-surface-variant, #4f565d);
+		font-size: 0.625rem;
+		line-height: 1.2;
+		text-align: center;
+		overflow-wrap: anywhere;
+		pointer-events: none;
+	}
+
 	&__wrapper {
 		background-color: #eae7e8;
 		border-right: 2px solid #ffffff;
@@ -1402,5 +1418,53 @@ $unreadBubbleAnimation: count 500ms ease 500ms forwards;
 
 	&--muted {
 		color: var(--oriso-nav-active-foreground, var(--m3-primary, #a5000a));
+	}
+}
+
+/* Optional account items (notification status, Live-Chat, Sprache; Frank,
+   2026-12-04). Outside the desktop rail the group adds no box of its own, so
+   the mobile "Mehr" sheet and the desktop "Mehr" menu list its items as
+   ordinary rows. */
+.navigation__item__extras {
+	display: contents;
+}
+
+@include breakpoint($fromLarge) {
+	.navigation__wrapper--figma-consultant
+		.navigation__item__bottom
+		> .navigation__item__extras {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 9px;
+		width: 100%;
+	}
+
+	/* "Mehr" in a short desktop rail: the rail item recipe of its
+	   neighbours (48 px slot above an 11 px label). */
+	.navigation__wrapper--figma-consultant .navigation__railMore {
+		background: transparent;
+		border: none;
+		padding: 0;
+		cursor: pointer;
+		-webkit-tap-highlight-color: transparent;
+
+		.navigation__icon-slot--more {
+			background: #f6f3f3;
+			pointer-events: none;
+
+			svg {
+				width: 1.5rem;
+				height: 1.5rem;
+				color: currentColor;
+			}
+		}
+
+		&:hover .navigation__icon-slot--more,
+		&[aria-expanded='true'] .navigation__icon-slot--more {
+			background: var(--m3-secondary-container, #dce3ec);
+		}
+
+		/* Keyboard ring: the shared .navigation__item:focus-visible rule. */
 	}
 }

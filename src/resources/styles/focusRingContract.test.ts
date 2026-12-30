@@ -59,11 +59,13 @@ describe('focus ring contract', () => {
 		);
 	});
 
-	it('switches the ring to the white text colour on always-dark notifications', () => {
+	it('rings the grey notification cards in the brand ink (FE#2926)', () => {
+		// The pop-up notices are no longer the always-dark box: they sit on
+		// the scheme's grey, so the ring takes the legible brand text colour.
 		expect(
 			read('src/components/notifications/notification.styles.scss')
 		).toMatch(
-			/background-color: rgba\(0, 0, 0, 0\.7\);[^}]*--oriso-focus-ring-color: #\{\$white\};/
+			/background-color: var\(--m3-surface-container-high, #eae7e8\);[^}]*--oriso-focus-ring-color: var\(--oriso-primary-text, #a5000a\);/
 		);
 	});
 

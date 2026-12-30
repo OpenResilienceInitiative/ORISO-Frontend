@@ -10,7 +10,8 @@ export interface RegistrationSelectionChipInput {
 	/** Only a valid postcode becomes a chip. */
 	zipcode?: string;
 	isValidZipcode: (zipcode?: string) => boolean;
-	onClearTopic: () => void;
+	/** Absent for a topic the link forces (FE#2926): there is no other to pick. */
+	onClearTopic?: () => void;
 	onClearZipcode: () => void;
 	/**
 	 * Usually absent: the consulting centre is changed with its radio on the

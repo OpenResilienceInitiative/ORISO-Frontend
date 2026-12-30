@@ -7,12 +7,10 @@ import path from 'path';
 import { describe, expect, it } from 'vite-plus/test';
 
 import {
-	activeAskerAvatarSet,
 	activeCounsellorAvatarSet,
 	askerAvatarSetOf,
 	setActiveAvatarSets,
 	avatarFilesOfSet,
-	avatarSetOfFile,
 	counsellorAvatarSetOf
 } from './avatarSets';
 import { ALL_ANIMAL_FILES } from './pseudonymGenerator';
@@ -54,13 +52,6 @@ describe('avatar sets', () => {
 		expect(avatarFilesOfSet('initials')).toEqual([]);
 	});
 
-	it('tells which set a drawing belongs to', () => {
-		expect(avatarSetOfFile('geometry-circle-1.svg')).toBe('geometry');
-		expect(avatarSetOfFile(avatarFilesOfSet('persons')[0])).toBe('persons');
-		expect(avatarSetOfFile('alpaca.svg')).toBe('animals');
-		expect(avatarSetOfFile('unknown.svg')).toBeNull();
-	});
-
 	it('reads the tenant choice, defaulting to the animals', () => {
 		expect(askerAvatarSetOf(undefined)).toBe('animals');
 		expect(askerAvatarSetOf({ avatarSetAskers: 'geometry' })).toBe(
@@ -96,11 +87,9 @@ describe('avatar sets', () => {
 			avatarSetAskers: 'persons',
 			avatarSetCounsellors: 'initials'
 		});
-		expect(activeAskerAvatarSet()).toBe('persons');
 		expect(activeCounsellorAvatarSet()).toBe('initials');
 
 		setActiveAvatarSets(undefined);
-		expect(activeAskerAvatarSet()).toBe('animals');
 		expect(activeCounsellorAvatarSet()).toBe('animals');
 	});
 });

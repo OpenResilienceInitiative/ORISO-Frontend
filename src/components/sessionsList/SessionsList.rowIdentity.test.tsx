@@ -1,4 +1,5 @@
 // @vitest-environment oriso-jsdom
+import { DELETED_ASKER_ARCHIVED_EVENT } from './deletedAskerPath';
 import React from 'react';
 import {
 	cleanup,
@@ -6,7 +7,8 @@ import {
 	render,
 	screen,
 	waitFor,
-	within
+	within,
+	act
 } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, expect, it, vi } from 'vite-plus/test';
@@ -22,6 +24,13 @@ import { SESSION_LIST_TYPES } from '../session/sessionHelpers';
 import { SessionsList } from './SessionsList';
 
 const getList = vi.hoisted(() => vi.fn());
+const getDeletedAskers = vi.hoisted(() => vi.fn(async () => []));
+vi.mock('../../api/apiGetDeletedAskerSessions', async (importOriginal) => ({
+	...(await importOriginal<
+		typeof import('../../api/apiGetDeletedAskerSessions')
+	>()),
+	apiGetDeletedAskerSessions: getDeletedAskers
+}));
 vi.mock('../../api', async (importOriginal) => ({
 	...(await importOriginal<typeof import('../../api')>()),
 	apiGetConsultantSessionList: getList,
@@ -51,7 +60,10 @@ vi.mock('../../hooks/useE2EE', () => ({
 }));
 vi.mock('lottie-react', () => ({ default: () => null }));
 vi.mock('react-i18next', () => ({
-	useTranslation: () => ({ t: (key: string) => key })
+	useTranslation: () => ({
+		t: (key: string) => key,
+		i18n: { language: 'de' }
+	})
 }));
 
 afterEach(() => {
@@ -122,7 +134,11 @@ const internalGroup: ListItemInterface = {
 	}
 };
 
-const renderList = (sessions: ListItemInterface[], route: string) =>
+const renderList = (
+	sessions: ListItemInterface[],
+	route: string,
+	type: string = SESSION_LIST_TYPES.MY_SESSION
+) =>
 	render(
 		<MemoryRouter initialEntries={[route]}>
 			<UserDataContext.Provider
@@ -142,8 +158,8 @@ const renderList = (sessions: ListItemInterface[], route: string) =>
 			>
 				<SessionTypeContext.Provider
 					value={{
-						type: SESSION_LIST_TYPES.MY_SESSION,
-						path: '/sessions/consultant/sessionView'
+						type,
+						path: route
 					}}
 				>
 					<SessionsDataContext.Provider
@@ -215,13 +231,13 @@ it('removes an internal group when search has no results after filtering collidi
 });
 
 it('parts a deleted card from its active neighbouring group chat', async () => {
-	const deleted = makeCase(
-		52,
-		'Former client',
-		Date.parse('2026-10-09T12:00:00Z')
+	// A placeholder the backend keeps after the hard deletion (FE#1159).
+	getDeletedAskers.mockImplementation(async (_signal, options) =>
+		options?.archived
+			? []
+			: [{ formerSessionId: 52, deletedAt: '2026-10-09T12:00:00Z' }]
 	);
-	deleted.user = { ...deleted.user, deleted: true };
-	const sessions = [deleted, internalGroup];
+	const sessions = [internalGroup];
 	getList.mockResolvedValue({ sessions, total: sessions.length });
 	const view = renderList(
 		sessions,
@@ -229,6 +245,13 @@ it('parts a deleted card from its active neighbouring group chat', async () => {
 	);
 	await waitFor(() =>
 		expect(view.container.querySelector('.skeleton')).toBeNull()
+	);
+	await waitFor(() =>
+		expect(
+			view.container.querySelector(
+				'[data-cy="sessions-list-deleted-asker-item"]'
+			)
+		).toBeTruthy()
 	);
 	const deletedCard = view.container.querySelector(
 		'[data-cy="sessions-list-deleted-asker-item"]'
@@ -240,4 +263,98 @@ it('parts a deleted card from its active neighbouring group chat', async () => {
 	expect(deletedCard?.classList.contains('sessionsListItem--groupEnd')).toBe(
 		true
 	);
+});
+
+it('keeps a chat whose advice seeker deleted the account in the list while it waits for its deletion (FE#2974)', async () => {
+	getDeletedAskers.mockImplementation(async () => []);
+	const deleted = makeCase(53, 'Mia K.', Date.parse('2026-12-10T12:00:00Z'));
+	deleted.user = { ...deleted.user, deleted: true };
+	const sessions = [deleted];
+	getList.mockResolvedValue({ sessions, total: sessions.length });
+	const view = renderList(sessions, '/sessions/consultant/sessionView');
+	await waitFor(() =>
+		expect(view.container.querySelector('.skeleton')).toBeNull()
+	);
+	expect(await screen.findByText('Mia K.')).toBeTruthy();
+	expect(
+		view.container.querySelector(
+			'[data-cy="sessions-list-deleted-asker-item"]'
+		)
+	).toBeNull();
+});
+
+it('takes a chat of a deleted account off the active list once the counsellor archived it (FE#2974)', async () => {
+	// Archiving keeps a placeholder; the server still sends the chat until it
+	// is purged.
+	getDeletedAskers.mockImplementation(async (_signal, options) =>
+		options?.archived
+			? [{ formerSessionId: 53, deletedAt: '2026-12-10T12:00:00Z' }]
+			: []
+	);
+	const archived = makeCase(53, 'Mia K.', Date.parse('2026-12-10T12:00:00Z'));
+	archived.user = { ...archived.user, deleted: true };
+	const waiting = makeCase(54, 'Ben T.', Date.parse('2026-12-10T11:00:00Z'));
+	waiting.user = { ...waiting.user, deleted: true };
+	const sessions = [archived, waiting];
+	getList.mockResolvedValue({ sessions, total: sessions.length });
+	const view = renderList(sessions, '/sessions/consultant/sessionView');
+	await waitFor(() =>
+		expect(view.container.querySelector('.skeleton')).toBeNull()
+	);
+	expect(await screen.findByText('Ben T.')).toBeTruthy();
+	await waitFor(() => expect(screen.queryByText('Mia K.')).toBeNull());
+});
+
+it('keeps an archived chat off the active list when reloading the archive fails (FE#2974)', async () => {
+	let fails = false;
+	// Like the real call: a failure reads as "none" unless asked to throw.
+	getDeletedAskers.mockImplementation(async (_signal, options) => {
+		if (!options?.archived) return [];
+		if (!fails) {
+			return [{ formerSessionId: 53, deletedAt: '2026-12-10T12:00:00Z' }];
+		}
+		if (options.throwOnError) throw new Error('503');
+		return [];
+	});
+	const archived = makeCase(53, 'Mia K.', Date.parse('2026-12-10T12:00:00Z'));
+	archived.user = { ...archived.user, deleted: true };
+	const other = makeCase(54, 'Ben T.', Date.parse('2026-12-10T11:00:00Z'));
+	const sessions = [archived, other];
+	getList.mockResolvedValue({ sessions, total: sessions.length });
+	const view = renderList(sessions, '/sessions/consultant/sessionView');
+	await waitFor(() =>
+		expect(view.container.querySelector('.skeleton')).toBeNull()
+	);
+	await waitFor(() => expect(screen.queryByText('Mia K.')).toBeNull());
+
+	fails = true;
+	const calls = getDeletedAskers.mock.calls.length;
+	await act(async () => {
+		window.dispatchEvent(new Event(DELETED_ASKER_ARCHIVED_EVENT));
+	});
+	expect(getDeletedAskers.mock.calls.length).toBeGreaterThan(calls);
+
+	expect(screen.getByText('Ben T.')).toBeTruthy();
+	expect(screen.queryByText('Mia K.')).toBeNull();
+});
+
+it('keeps an unanswered enquiry of a deleted account out of "Anfragen" (FE#2974)', async () => {
+	getDeletedAskers.mockImplementation(async () => []);
+	const open = makeCase(54, 'Ben A.', Date.parse('2026-12-10T12:00:00Z'));
+	const deleted = makeCase(55, 'Mia K.', Date.parse('2026-12-10T13:00:00Z'));
+	open.consultant = undefined;
+	deleted.consultant = undefined;
+	deleted.user = { ...deleted.user, deleted: true };
+	const sessions = [open, deleted];
+	getList.mockResolvedValue({ sessions, total: sessions.length });
+	const view = renderList(
+		sessions,
+		'/sessions/consultant/sessionPreview',
+		SESSION_LIST_TYPES.ENQUIRY
+	);
+	await waitFor(() =>
+		expect(view.container.querySelector('.skeleton')).toBeNull()
+	);
+	expect(await screen.findByText('Ben A.')).toBeTruthy();
+	expect(screen.queryByText('Mia K.')).toBeNull();
 });

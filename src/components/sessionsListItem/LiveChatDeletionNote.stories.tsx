@@ -5,28 +5,28 @@ import { LiveChatDeletionNote } from './LiveChatDeletionNote';
 import './sessionsListItem.styles.scss';
 
 /**
- * A finished live chat on the counsellor's archive tab (Staging demo, Dec
- * 2026): it went there by itself, read-only, and the card says by when the
- * server deletes it.
+ * A live chat on the counsellor's archive tab (Dec 2026): it ended or the
+ * counsellor archived it, it stays readable there, and the card says by when
+ * the server removes it (`liveChatDeletionDate`, at the latest 48 hours).
  */
 const meta = {
 	title: 'Components/SessionsListItem/LiveChatDeletionNote',
 	component: LiveChatDeletionNote,
 	tags: ['autodocs'],
-	args: { endedAtSeconds: Date.UTC(2026, 11, 3, 10, 0) / 1000 }
+	args: { deletionDate: '2026-12-06T14:00:00Z' }
 } satisfies Meta<typeof LiveChatDeletionNote>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const WithEndTime: Story = {
+export const WithDeletionDate: Story = {
 	play: async ({ canvasElement }) => {
-		await within(canvasElement).findByText(/05/);
+		await within(canvasElement).findByText(/06/);
 	}
 };
 
-export const WithoutEndTime: Story = {
-	args: { endedAtSeconds: undefined },
+export const WithoutDeletionDate: Story = {
+	args: { deletionDate: undefined },
 	play: async ({ canvasElement }) => {
 		await expect(canvasElement.textContent).toBe('');
 	}

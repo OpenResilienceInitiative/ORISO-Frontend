@@ -22,6 +22,8 @@ export interface CaseHandoverWhoIsWhoLine {
 	text: string;
 	/** The role the search was about: it stands out. */
 	matched: boolean;
+	/** A neutral label cannot be used to refine a name search. */
+	roleOnly?: boolean;
 }
 
 export interface UseCaseHandoverCardInput {
@@ -116,22 +118,35 @@ export const useCaseHandoverCard = ({
 	}, [sessionId, selectable, onSelectable]);
 
 	const selectMenuItems: CaseHandoverMenuItem[] = [];
+	const counsellor = caseHandoverPersonOf(session, 'counsellor');
+	const neutralLabel =
+		counsellor && !counsellor.name
+			? translate('consultant.label')
+			: undefined;
 	const personItem = (kind: CaseHandoverPersonKind) => {
-		const person = caseHandoverPersonOf(session, kind);
+		const person =
+			kind === 'counsellor'
+				? counsellor
+				: caseHandoverPersonOf(session, kind);
 		if (!person) return;
+		const label = kind === 'counsellor' && neutralLabel;
 		selectMenuItems.push({
 			key:
 				kind === 'counsellor'
 					? 'selectAllOfCounsellor'
 					: 'selectAllOfAsker',
-			title: translate('caseHandover.batch.menu.selectAllOf', {
-				name: person.name
-			}),
-			description: translate(
-				kind === 'counsellor'
-					? 'caseHandover.batch.menu.counsellorRole'
-					: 'caseHandover.batch.menu.askerRole'
-			),
+			title: label
+				? translate('caseHandover.searchHelp.tips.allOfPerson.title')
+				: translate('caseHandover.batch.menu.selectAllOf', {
+						name: person.name
+					}),
+			description:
+				label ||
+				translate(
+					kind === 'counsellor'
+						? 'caseHandover.batch.menu.counsellorRole'
+						: 'caseHandover.batch.menu.askerRole'
+				),
 			onSelect: () => onSelectAllOf?.(kind)
 		});
 	};
@@ -143,7 +158,6 @@ export const useCaseHandoverCard = ({
 		onSelect: () => onClearSelection?.()
 	});
 
-	const counsellor = caseHandoverPersonOf(session, 'counsellor');
 	const whoIsWho: CaseHandoverWhoIsWhoLine[] | undefined = batchMode
 		? [
 				{
@@ -155,7 +169,10 @@ export const useCaseHandoverCard = ({
 					? [
 							{
 								kind: 'counsellor' as const,
-								text: `${translate('caseHandover.batch.menu.counsellorRole')}: ${counsellor.name}`,
+								text:
+									neutralLabel ??
+									`${translate('caseHandover.batch.menu.counsellorRole')}: ${counsellor.name}`,
+								roleOnly: !counsellor.name,
 								matched: matchedRole === 'counsellor'
 							}
 						]

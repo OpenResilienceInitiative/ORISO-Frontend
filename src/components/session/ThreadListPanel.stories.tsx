@@ -35,16 +35,9 @@ const meta: Meta<StoryArgs> = {
 					position: 'relative'
 				}}
 			>
-				<div className="session__threadListBar">
-					<button
-						type="button"
-						className="session__threadListToggle session__threadListToggle--active"
-					>
-						Threads
-					</button>
-					<div style={{ position: 'relative' }}>
-						<Story />
-					</div>
+				{/* Since FE#2848 the list is the "+n" thread pennant's menu. */}
+				<div style={{ position: 'relative' }}>
+					<Story />
 				</div>
 			</div>
 		)

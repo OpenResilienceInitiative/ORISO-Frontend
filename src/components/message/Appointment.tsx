@@ -11,6 +11,7 @@ import { ALIAS_MESSAGE_TYPES } from '../../api/apiSendAliasMessage';
 import { useTranslation } from 'react-i18next';
 import { useId, useState } from 'react';
 import { parseAppointmentData } from './appointmentData';
+import { appointmentMessageUid } from '../../utils/appointmentIcs';
 
 interface AppointmentPresentation {
 	headerKey: string;
@@ -69,6 +70,8 @@ const appointmentPresentations: Partial<
 export const Appointment = (param: {
 	data: string;
 	messageType: ALIAS_MESSAGE_TYPES;
+	/** The chat message's id: the calendar event's stable uid (#2351). */
+	messageId?: string;
 }) => {
 	const { t: translate } = useTranslation();
 	const [expanded, setExpanded] = useState(false);
@@ -186,9 +189,11 @@ export const Appointment = (param: {
 					<DownloadICSFile
 						start={parsedData.date}
 						durationMinutes={duration}
-						title={parsedData.title}
-						description={parsedData.note}
-						location={parsedData.location}
+						uid={
+							param.messageId
+								? appointmentMessageUid(param.messageId)
+								: undefined
+						}
 					/>
 				)}
 			</div>

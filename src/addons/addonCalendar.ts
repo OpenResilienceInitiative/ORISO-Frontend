@@ -119,6 +119,91 @@ export const apiGetAddonCalendar = async (
 	}
 };
 
+/** The range in consecutive parts the AddonService accepts. */
+export const splitAddonRange = (
+	from: Date,
+	to: Date
+): { from: Date; to: Date }[] => {
+	const parts: { from: Date; to: Date }[] = [];
+	for (let start = from; start < to; ) {
+		const end = new Date(
+			Math.min(start.getTime() + MAX_RANGE_DAYS * DAY_MS, to.getTime())
+		);
+		parts.push({ from: start, to: end });
+		start = end;
+	}
+	return parts;
+};
+
+const NO_ENTRIES: AddonCalendarEntry[] = [];
+
+const entryKey = (entry: AddonCalendarEntry) => `${entry.addon}:${entry.id}`;
+
+/** {@link apiGetAddonCalendar} for a range of any length; an entry across two parts comes once. */
+export const apiGetAddonCalendarRange = async (
+	from: Date,
+	to: Date
+): Promise<AddonCalendarEntry[]> => {
+	const parts = await Promise.all(
+		splitAddonRange(from, to).map((part) =>
+			apiGetAddonCalendar(part.from, part.to)
+		)
+	);
+	const seen = new Set<string>();
+	return parts
+		.flat()
+		.filter((entry) => {
+			const key = entryKey(entry);
+			if (seen.has(key)) return false;
+			seen.add(key);
+			return true;
+		})
+		.sort((a, b) => a.start.getTime() - b.start.getTime());
+};
+
+/**
+ * Add-on calendar entries for a range. The AddonService computes them on
+ * every request, so they load again whenever the page is back in view: an
+ * edit or deletion in the add-on shows without a reload.
+ */
+export const useAddonCalendarRange = (
+	range: { from: Date; to: Date } | undefined
+): AddonCalendarEntry[] => {
+	const { available } = useAddonRegistry();
+	const [entries, setEntries] = useState<AddonCalendarEntry[]>([]);
+	const [round, setRound] = useState(0);
+	const from = range?.from.getTime();
+	const to = range?.to.getTime();
+
+	useEffect(() => {
+		if (!available) return undefined;
+		const again = () => {
+			if (document.visibilityState === 'visible') setRound((n) => n + 1);
+		};
+		window.addEventListener('focus', again);
+		document.addEventListener('visibilitychange', again);
+		return () => {
+			window.removeEventListener('focus', again);
+			document.removeEventListener('visibilitychange', again);
+		};
+	}, [available]);
+
+	const active = available && from !== undefined && to !== undefined;
+
+	useEffect(() => {
+		if (!active || from === undefined || to === undefined) return undefined;
+		let current = true;
+		apiGetAddonCalendarRange(new Date(from), new Date(to)).then(
+			(loaded) => current && setEntries(loaded)
+		);
+		return () => {
+			current = false;
+		};
+	}, [active, from, to, round]);
+
+	return active ? entries : NO_ENTRIES;
+};
+
 /**
  * Add-on calendar entries from the start of today until `monthsAhead`; loads once an AddonService
  * answered, also when no app is visible outside a case.

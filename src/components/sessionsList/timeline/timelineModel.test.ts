@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { describe, expect, it } from 'vite-plus/test';
 import {
 	entryCountdown,
@@ -12,6 +14,26 @@ import {
 	type TimelineSession,
 	isGone
 } from './timelineModel';
+
+/** A locale's common.json as a key lookup; a missing key comes back as itself. */
+const catalogue = (locale: string) => {
+	const json = JSON.parse(
+		readFileSync(
+			resolve(process.cwd(), `src/resources/i18n/${locale}/common.json`),
+			'utf8'
+		)
+	);
+	return (key: string): string => {
+		const value = key
+			.split('.')
+			.reduce<unknown>(
+				(node, part) => (node as Record<string, unknown>)?.[part],
+				json
+			);
+		return typeof value === 'string' ? value : key;
+	};
+};
+const de = catalogue('de');
 
 const NOW = new Date('2026-10-28T10:00:00');
 const sessions: TimelineSession[] = [
@@ -336,7 +358,7 @@ describe('entries in the real list', () => {
 		};
 
 		it('lets the counsellor confirm or decline it, nothing else', () => {
-			const items = entryMenu(request, 'counsellor');
+			const items = entryMenu(request, 'counsellor', de);
 			expect(items.map((i) => [i.key, i.title, i.disabled])).toEqual([
 				['confirm', 'Termin bestätigen', false],
 				['decline', 'Termin ablehnen', false]
@@ -344,7 +366,7 @@ describe('entries in the real list', () => {
 		});
 
 		it('lets the advice seeker withdraw it through the cancel entry', () => {
-			const items = entryMenu(request, 'asker');
+			const items = entryMenu(request, 'asker', de);
 			expect(items.map((i) => [i.key, i.title, i.disabled])).toEqual([
 				['cancel', 'Anfrage zurückziehen', false]
 			]);
@@ -462,5 +484,56 @@ describe('pill time and countdown', () => {
 			hasEnded({ start: inMinutes(-10), end: inMinutes(-1) }, now)
 		).toBe(true);
 		expect(hasEnded({ start: inMinutes(-1) }, now)).toBe(true);
+	});
+});
+
+describe('entry menu language (FE#2866)', () => {
+	const every = (t: (key: string) => string) =>
+		(['counsellor', 'asker'] as const).flatMap((role) =>
+			(['group', 'one-to-one'] as const).flatMap((kind) => [
+				...entryMenu(
+					{ kind, canDuplicate: true, canConfigure: true },
+					role,
+					t
+				),
+				...entryMenu(
+					{
+						kind: 'one-to-one',
+						canDuplicate: false,
+						requested: true
+					},
+					role,
+					t
+				)
+			])
+		);
+
+	it.each(['de', 'en', 'fr', 'ru', 'ti', 'tr'])(
+		'%s has every entry and the labels',
+		(locale) => {
+			const t = catalogue(locale);
+			for (const item of every(t)) {
+				expect(item.title).not.toContain('menuItems');
+				expect(item.description).not.toContain('menuItems');
+			}
+			for (const key of ['menu', 'menuItems.label']) {
+				expect(
+					t(`sessionList.timeline.appointment.${key}`)
+				).not.toContain('.');
+			}
+		}
+	);
+
+	it('shows English in the English UI and marks unbuilt entries', () => {
+		const items = entryMenu(
+			{ kind: 'one-to-one', canDuplicate: false },
+			'counsellor',
+			catalogue('en')
+		);
+		expect(items.map((i) => [i.title, i.description])).toEqual([
+			['Move appointment', 'Choose a new time.'],
+			['Cancel appointment', 'Cancel only this appointment.'],
+			['Set reminder', 'How early and how insistent (coming soon)']
+		]);
 	});
 });

@@ -736,20 +736,10 @@ export const Phone390: Story = {
 		await expect(
 			canvasElement.querySelector('[data-cy="panel-header-back"]')
 		).not.toBeNull();
-		await expect(
-			canvasElement.querySelector('[data-cy="channel-switcher-fab"]')
-		).not.toBeNull();
-	}
-};
-
-/** #2599: on the phone the back FAB steps aside while the composer has focus. */
-export const Phone390FabHidesWhileTyping: Story = {
-	...Phone390,
-	name: 'Phone 390 — back FAB hides while typing',
-	play: async ({ canvasElement }) => {
 		const fab = () =>
 			canvasElement.querySelector('[data-cy="channel-switcher-fab"]');
-		await waitFor(() => expect(fab()).not.toBeNull());
+		await expect(fab()).not.toBeNull();
+		// The back FAB steps aside while the composer has focus.
 		const editor = await waitFor(() => {
 			const node = canvasElement.querySelector<HTMLElement>(
 				'.textarea__wrapper-send-message [contenteditable="true"]'

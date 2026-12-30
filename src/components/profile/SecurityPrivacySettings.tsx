@@ -3,8 +3,8 @@ import { useContext, useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import LockOutlinedIcon from '@mui/icons-material/LockOutlined';
 import ShieldOutlinedIcon from '@mui/icons-material/ShieldOutlined';
-import KeyOutlinedIcon from '@mui/icons-material/KeyOutlined';
-import PersonOutlineIcon from '@mui/icons-material/PersonOutline';
+import { ReactComponent as RecoveryKeyIcon } from '../../resources/img/registration-md3/icons/gen-key.svg';
+import { ReactComponent as ProfileIcon } from '../../resources/img/icons/profil_outline.svg';
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
 import VerifiedUserOutlinedIcon from '@mui/icons-material/VerifiedUserOutlined';
 import {
@@ -101,7 +101,7 @@ export const SecurityPrivacySettings = ({
 					{t('profile.securityPrivacy.recovery.description')}
 				</p>
 				<div className="profile__cards securityPrivacySettings__cards">
-					<ProfileCard icon={KeyOutlinedIcon}>
+					<ProfileCard icon={RecoveryKeyIcon}>
 						<EncryptionSettingsPanel
 							{...encryptionSettingsProps}
 							showHeading={false}
@@ -122,7 +122,7 @@ export const SecurityPrivacySettings = ({
 					</p>
 					<div className="profile__cards securityPrivacySettings__cards">
 						{asker && !temporary && (
-							<ProfileCard icon={PersonOutlineIcon}>
+							<ProfileCard icon={ProfileIcon}>
 								<AskerDisplayNameSettings />
 							</ProfileCard>
 						)}

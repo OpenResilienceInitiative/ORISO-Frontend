@@ -8,7 +8,8 @@ import type {
 	CalendarColleaguesDTO,
 	CalendarEntryDTO,
 	CalendarProposalDTO,
-	CalendarSyncDTO
+	CalendarSyncDTO,
+	GroupAppointmentCreateDTO
 } from '../../api/apiCalendar';
 import type { MoveProposal } from './calendarActions';
 import type { SessionAppointmentKind } from '../../api/apiSessionAppointments';
@@ -21,7 +22,8 @@ import {
 	type CalendarEntryType,
 	type CalendarVisibility,
 	type Colleague,
-	type ColleagueRelation
+	type ColleagueRelation,
+	type GroupAppointmentDraft
 } from './calendarModel';
 import type { CalendarFeed, CalendarImport } from './CalendarSyncDialog';
 
@@ -58,12 +60,29 @@ export const kindToApi = (kind: AppointmentKind): SessionAppointmentKind =>
  */
 export const entryFromApi = (dto: CalendarEntryDTO): CalendarEntry => {
 	const type = TYPE[dto.type] ?? 'busy';
+	const participantCount = dto.participantCount ?? 0;
+	const isGroupEntry =
+		type === 'group' ||
+		(type === 'appointment' &&
+			(dto.groupAppointment || dto.colleagueId || dto.invitees?.length));
 	return {
 		id: dto.id,
 		type,
 		start: dto.start,
 		end: dto.end,
 		ownerId: dto.ownerId,
+		...(isGroupEntry &&
+			Number.isSafeInteger(participantCount) &&
+			participantCount > 0 && {
+				participantCount,
+				participants:
+					dto.groupAppointment && dto.invited !== false
+						? []
+						: dto.participants?.slice(
+								0,
+								Math.min(3, participantCount)
+							)
+			}),
 		...(type === 'appointment' && {
 			kind: (dto.kind && KIND[dto.kind]) || DEFAULT_APPOINTMENT_KIND
 		}),
@@ -80,6 +99,22 @@ export const entryFromApi = (dto: CalendarEntryDTO): CalendarEntry => {
 		movable: dto.movable === true,
 		...(dto.requested === true && { requested: true }),
 		...(type === 'appointment' &&
+			dto.groupAppointment === true && {
+				group: {
+					invited: dto.invited === true,
+					confirmed: dto.colleagueStatus === 'CONFIRMED',
+					// The people are the organizer's only: an invited advice
+					// seeker never keeps the others, whatever the server sends.
+					...(dto.invited === false &&
+						dto.sessionIds?.length && {
+							sessionIds: dto.sessionIds
+						}),
+					...(dto.invited === false &&
+						dto.invitees?.length && { invitees: dto.invitees })
+				}
+			}),
+		...(type === 'appointment' &&
+			dto.groupAppointment !== true &&
 			(dto.colleagueId || dto.invitees?.length) && {
 				meeting: {
 					colleagueId: dto.colleagueId ?? dto.invitees?.[0]?.id ?? '',
@@ -98,6 +133,17 @@ export const entryFromApi = (dto: CalendarEntryDTO): CalendarEntry => {
 			})
 	};
 };
+
+/** Create and move send the same body (UserService#1845). */
+export const groupAppointmentToApi = (
+	draft: GroupAppointmentDraft
+): GroupAppointmentCreateDTO => ({
+	sessionIds: draft.sessionIds,
+	start: draft.start.toISOString(),
+	end: draft.end.toISOString(),
+	kind: kindToApi(draft.kind),
+	...(draft.title?.trim() && { title: draft.title.trim() })
+});
 
 /**
  * A move proposal as the page knows it. Names UserService leaves out (null

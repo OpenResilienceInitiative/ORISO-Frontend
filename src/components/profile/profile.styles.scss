@@ -785,6 +785,11 @@ $profile-footer-justify-content: center !default;
 		width: 36px;
 		height: 36px;
 		color: var(--m3-secondary, #4d5660);
+
+		// Catalog SVGs carry their own export colours; the card's ink wins.
+		path {
+			fill: currentColor;
+		}
 	}
 
 	.profile__card__body {

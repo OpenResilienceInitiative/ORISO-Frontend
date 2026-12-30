@@ -299,13 +299,6 @@ export const Phone390: Story = {
 	globals: phone390
 };
 
-export const Phone390Dark: Story = {
-	decorators: [InCard],
-	name: 'Phone 390 px, dark',
-	args: { loadStatistics: byPeriod },
-	globals: { ...phone390, ...dark }
-};
-
 export const Desktop1440Dark: Story = {
 	decorators: [InCard],
 	name: 'Desktop, dark',

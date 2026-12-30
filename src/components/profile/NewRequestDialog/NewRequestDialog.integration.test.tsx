@@ -120,6 +120,9 @@ const installHttpBoundary = (status: number, reason: string) => {
 						{ id: 9, name: 'Family counselling' }
 					]);
 				}
+				if (url.pathname === '/service/agencies/topics/available') {
+					return Response.json([7, 9]);
+				}
 				if (url.pathname === '/service/agencies/by-tenant') {
 					expect(['10115', '10117']).toContain(
 						url.searchParams.get('postcode')

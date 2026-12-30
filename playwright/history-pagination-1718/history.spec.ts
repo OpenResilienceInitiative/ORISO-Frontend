@@ -315,6 +315,7 @@ const prepareHistory = async (
 		const path = new URL(route.request().url()).pathname;
 		if (
 			path.endsWith('/supervisors') ||
+			path.endsWith('/supervisors/history') ||
 			path.endsWith('/consultants') ||
 			/\/sessions\/\d+\/appointments$/.test(path) ||
 			// #2252: the header looks for an expired invitation of this chat.
@@ -322,6 +323,10 @@ const prepareHistory = async (
 				route.request().method() === 'GET')
 		)
 			return route.fulfill({ json: [] });
+		// UserService#1880: the header asks for the appointment summary;
+		// 404 (no summary yet) hides the line.
+		if (/\/sessions\/\d+\/appointments\/summary$/.test(path))
+			return route.fulfill({ status: 404, json: {} });
 		// FE#2676: the header reads the owner's open handover offer.
 		if (/\/sessions\/\d+\/case-handover$/.test(path))
 			return route.fulfill({

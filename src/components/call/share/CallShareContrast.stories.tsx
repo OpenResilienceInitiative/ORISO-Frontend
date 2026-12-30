@@ -41,3 +41,21 @@ export const YellowLight = seeded('#f9a825', 'light');
 export const YellowDark = seeded('#f9a825', 'dark');
 export const DefaultDark = seeded(undefined, 'dark');
 export const BlueLight = seeded('#1565c0', 'light');
+
+/*
+ * #2900: in high contrast the panel draws its edge, as the call's menus do,
+ * and every label still reads.
+ */
+export const HighContrast: Story = {
+	globals: {
+		viewport: { value: 'desktop1280' },
+		scheme: 'light',
+		contrast: 'high'
+	},
+	play: async (context) => {
+		await everyLabelReads!(context);
+		const body = context.canvasElement.ownerDocument.body;
+		const paper = body.querySelector<HTMLElement>('.callShare__popover')!;
+		await expect(getComputedStyle(paper).boxShadow).toContain('inset');
+	}
+};

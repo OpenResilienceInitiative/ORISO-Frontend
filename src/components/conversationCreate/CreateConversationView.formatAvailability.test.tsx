@@ -124,10 +124,6 @@ vi.mock('../../resources/img/icons/persons.svg', () => ({
 	ReactComponent: () => null,
 	default: () => null
 }));
-vi.mock('../../resources/img/illustrations/active-createGroup.svg', () => ({
-	ReactComponent: () => null,
-	default: () => null
-}));
 vi.mock('../../resources/img/icons/keyboard_arrow_down.svg', () => ({
 	ReactComponent: () => null,
 	default: () => null
@@ -210,7 +206,9 @@ const CounsellorAgencyFormatsProbe = () => {
 };
 
 const renderCreateFlow = (
-	agencies: { id: number; name: string }[] = [{ id: 5, name: 'Agency Five' }],
+	agencies: { id: number; name: string; topicIds?: number[] }[] = [
+		{ id: 5, name: 'Agency Five' }
+	],
 	view = <CreateConversationView />
 ) =>
 	render(
@@ -514,6 +512,48 @@ describe('CreateConversationView – formats the Beratungsstelle has switched of
 		await waitFor(() => expect(apiGetAgenciesByIds).toHaveBeenCalled());
 		expect(screen.queryByText(CIRCLE_CARD)).toBeNull();
 		expect(screen.queryByText(INTERNAL_CARD)).toBeNull();
+	});
+
+	it('filters circle topics by its own agency independently of internal chat', async () => {
+		vi.mocked(apiGetAgenciesByIds).mockResolvedValue([
+			agencyResponse(1, { featureSelfHelpGroupsEnabled: false }),
+			agencyResponse(2, { featureInternalGroupChatEnabled: false }),
+			agencyResponse(3, { featureInternalGroupChatEnabled: false })
+		]);
+		vi.mocked(apiGetTenantAgenciesTopics).mockResolvedValueOnce([
+			{ id: 1, name: 'Family' },
+			{ id: 2, name: 'School' }
+		]);
+		renderCreateFlow([
+			{ id: 1, name: 'Internal' },
+			{ id: 2, name: 'East', topicIds: [1] },
+			{ id: 3, name: 'West', topicIds: [2] }
+		]);
+		const topic = await screen.findByRole('button', {
+			name: 'groupChat.circle.topicLabel'
+		});
+		expect((topic as HTMLButtonElement).disabled).toBe(true);
+		fireEvent.click(
+			screen.getByRole('button', {
+				name: 'groupChat.create.agencySelect.label'
+			})
+		);
+		expect(screen.queryByRole('option', { name: 'Internal' })).toBeNull();
+		fireEvent.click(await screen.findByRole('option', { name: 'East' }));
+		fireEvent.click(topic);
+		expect(screen.queryByRole('option', { name: 'School' })).toBeNull();
+		fireEvent.click(await screen.findByRole('option', { name: 'Family' }));
+		fireEvent.click(screen.getByRole('button', { name: 'East' }));
+		fireEvent.click(await screen.findByRole('option', { name: 'West' }));
+		fireEvent.click(
+			screen.getByRole('button', { name: 'groupChat.circle.topicLabel' })
+		);
+		fireEvent.click(await screen.findByRole('option', { name: 'School' }));
+		fireEvent.click(screen.getByRole('button', { name: 'School' }));
+		expect(
+			await screen.findByText('groupChat.circle.createLabel')
+		).toBeTruthy();
+		expect(screen.queryByRole('button', { name: 'West' })).toBeNull();
 	});
 
 	it('offers a format only for the agencies that allow it', async () => {

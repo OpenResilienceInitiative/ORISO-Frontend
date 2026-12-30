@@ -1,4 +1,9 @@
 import { ExtendedSessionInterface } from '../../globalState/helpers/stateHelpers';
+import {
+	isGuestAccessExpired,
+	pendingDeletionOf
+} from '../sessionDeletion/pendingDeletion';
+import { isReadOnlyLiveChatStatus } from '../sessionsList/finishedLiveChat';
 
 /**
  * #1824: what a person may do from the Activity Timeline conversation preview,
@@ -26,6 +31,9 @@ export type PreviewReadOnlyReason =
 	| 'notJoined'
 	| 'consentGate'
 	| 'teamClosed'
+	| 'liveChatEnded'
+	| 'guestExpired'
+	| 'pendingDeletion'
 	| 'threadsDisabled';
 
 export interface PreviewCapabilities {
@@ -195,6 +203,29 @@ export const resolvePreviewCapabilities = ({
 		return writable({});
 	}
 
+	// FE#2974, ADR-049 D1: a chat or circle waiting for its deletion stays
+	// readable and nobody writes in it. Before the archive and the expired
+	// guest, as in the chat.
+	if (pendingDeletionOf(session)) {
+		return readOnly('pendingDeletion');
+	}
+
+	// The direct-link guest is gone and reads no answer (Frank, 23 Dec 2026).
+	// Before the archive, which would offer to re-open and reply.
+	if (isGuestAccessExpired(session)) {
+		return readOnly('guestExpired');
+	}
+
+	// An ended or archived live chat (status 3 or 4, also after a restore)
+	// is read-only for good (Frank, 11 Dec 2026): nobody replies or reacts,
+	// and opening it does not change that. Its side rooms stay writable.
+	if (
+		isAnonymousChat &&
+		!session.isGroup &&
+		isReadOnlyLiveChatStatus(session.item?.status)
+	) {
+		return readOnly('liveChatEnded');
+	}
 	if (session.isArchive) {
 		return readOnly('archived');
 	}

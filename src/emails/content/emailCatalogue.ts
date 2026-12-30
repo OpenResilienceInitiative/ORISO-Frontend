@@ -39,6 +39,8 @@ export const EMAIL_IDS = [
 
 	// The generic mail an administrator can send (#865).
 	'mitteilung',
+	// Counsellor copy of the same notice: the subject names the Träger.
+	'mitteilung-beratung',
 
 	// Account and access (#866).
 	// Existing-account password setup (#1058/#1302), without provisioning.
@@ -269,6 +271,7 @@ export const EMAIL_LABELS: Record<EmailId, string> = {
 	'uebergabe-bestaetigt': 'Übergabe bestätigt',
 	'rueckmeldung': 'Rückmeldung im Fachaustausch',
 	'mitteilung': 'Mitteilung',
+	'mitteilung-beratung': 'Mitteilung für die Beratung',
 	'konto-einrichten': 'Passwort für bestehendes Konto festlegen',
 	'anmeldelink': 'Anmeldelink',
 	'einmalcode': 'Einmalcode',
@@ -324,6 +327,7 @@ export const EMAIL_AUDIENCE: Record<EmailId, 'asker' | 'consultant' | 'admin'> =
 		'uebergabe-bestaetigt': 'consultant',
 		'rueckmeldung': 'consultant',
 		'mitteilung': 'asker',
+		'mitteilung-beratung': 'consultant',
 		'konto-einrichten': 'admin',
 		'anmeldelink': 'asker',
 		'einmalcode': 'asker',
@@ -382,6 +386,7 @@ export const EMAIL_CLASS: Record<
 	'uebergabe-bestaetigt': 'operational',
 	'rueckmeldung': 'operational',
 	'mitteilung': 'service',
+	'mitteilung-beratung': 'service',
 	'konto-einrichten': 'security',
 	'anmeldelink': 'security',
 	'einmalcode': 'security',
@@ -425,6 +430,22 @@ export const emailShipsInDialect = (id: EmailId, dialect: string): boolean =>
 	dialect === 'plain' || !PLAIN_ONLY.has(id);
 
 /**
+ * The mails an invitee receives because an administrator entered their name
+ * and work address (US#1029). Each must carry the data-protection notice
+ * (`dataNotice`); `inviteDataNotice.test.ts` fails when one does not.
+ */
+export const EMAIL_INVITE_IDS = [
+	'einladung-freitext',
+	'konto-einrichten'
+] as const satisfies readonly EmailId[];
+
+const INVITE_DATA_NOTICE_PATHS = [
+	'dataNotice.heading',
+	'dataNotice.text',
+	'dataNotice.link.label'
+] as const;
+
+/**
  * Copy that states something rather than describes something, and therefore
  * cannot ship in a machine translation nobody on the team can read.
  *
@@ -453,6 +474,10 @@ const EMAIL_PROTECTED_EXTRA: Partial<Record<EmailId, readonly string[]>> = {
 
 	// "Aus Datenschutzgründen können wir ihn nicht wiederherstellen."
 	'willkommen': ['paragraphs.1'],
+
+	// US#1029: the Art. 14 GDPR / § 16 KDG notice owed to an invitee.
+	'einladung-freitext': INVITE_DATA_NOTICE_PATHS,
+	'konto-einrichten': INVITE_DATA_NOTICE_PATHS,
 
 	// The whole contractual statement, minus the shared footer links.
 	'avv-unterschrift': [

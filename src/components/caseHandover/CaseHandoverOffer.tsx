@@ -48,6 +48,9 @@ export const CaseHandoverOffer = ({
 		reasons,
 		selectedId,
 		reasonCode,
+		explanationLevel,
+		explanation,
+		setExplanation,
 		setSelectedId,
 		setReasonCode,
 		handleClose,
@@ -93,6 +96,20 @@ export const CaseHandoverOffer = ({
 			}))}
 			selectedId={selectedId}
 			reason={reasonCode}
+			explanationField={
+				explanationLevel === 'OFF'
+					? undefined
+					: {
+							value: explanation,
+							required: explanationLevel === 'REQUIRED',
+							label: translate(
+								explanationLevel === 'REQUIRED'
+									? 'caseHandover.explanation.required'
+									: 'caseHandover.explanation.optional'
+							),
+							onChange: setExplanation
+						}
+			}
 			busy={busy}
 			error={error}
 			onSelect={setSelectedId}

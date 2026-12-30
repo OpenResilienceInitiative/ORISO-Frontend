@@ -1,7 +1,12 @@
 import * as React from 'react';
 import { ReactNode, useEffect, useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { CircularProgress } from '@mui/material';
+import {
+	CircularProgress,
+	Radio,
+	RadioGroup,
+	FormControlLabel
+} from '@mui/material';
 import { M3Dialog } from '../m3Dialog/M3Dialog';
 import { OrisoTextField } from '../form/OrisoTextField';
 import { OrisoTextarea } from '../form/OrisoTextarea';
@@ -87,6 +92,7 @@ export const ManagePeopleDialog = ({
 	const [reason, setReason] = useState('');
 	const [reasonMissing, setReasonMissing] = useState(false);
 	/** #2494 *6: tell the advice seeker about a replacement (default yes). */
+	const [temporary, setTemporary] = useState(false);
 	const [notifyClient, setNotifyClient] = useState(true);
 	const [replacing, setReplacing] = useState<ManagedPerson | null>(null);
 	const [confirmingRemove, setConfirmingRemove] = useState<string | null>(
@@ -101,6 +107,7 @@ export const ManagePeopleDialog = ({
 		setReplacing(null);
 		setQuery('');
 		setNotifyClient(true);
+		setTemporary(false);
 	};
 
 	useEffect(() => {
@@ -150,7 +157,7 @@ export const ManagePeopleDialog = ({
 		const input = {
 			...(source.requiresReason ? { reason: trimmed } : {}),
 			...(swapping && source.replaceCanNotifyClient
-				? { notifyClient }
+				? { notifyClient, temporary }
 				: {})
 		};
 		const done = swapping
@@ -377,6 +384,25 @@ export const ManagePeopleDialog = ({
 					</button>
 				</div>
 			</div>
+			{swapping && source.kind === 'supervision' && (
+				<RadioGroup
+					row
+					aria-label={shared('replace.duration')}
+					value={temporary ? 'temporary' : 'permanent'}
+					onChange={(_, choice) =>
+						setTemporary(choice === 'temporary')
+					}
+				>
+					{['permanent', 'temporary'].map((choice) => (
+						<FormControlLabel
+							key={choice}
+							value={choice}
+							control={<Radio />}
+							label={shared('replace.' + choice)}
+						/>
+					))}
+				</RadioGroup>
+			)}
 			<OrisoTextarea
 				fullWidth
 				minRows={3}

@@ -28,6 +28,7 @@ import { GlobalComponentContext } from '../../globalState/provider/GlobalCompone
 import { UrlParamsContext } from '../../globalState/provider/UrlParamsProvider';
 import { clearRegistrationSubmitting } from './registrationSubmission';
 import { readAccountCreatedLogin } from './accountCreatedLogin';
+import { appSnackbarStack } from '../m3Snackbar/snackbarStack';
 
 /**
  * The registration request, controlled by each test. It stays in flight until a
@@ -43,7 +44,7 @@ const {
 } = vi.hoisted(() => {
 	const settle: {
 		resolve?: () => void;
-		reject?: (error: Error) => void;
+		reject?: (error: unknown) => void;
 	} = {};
 	return {
 		settle,
@@ -59,6 +60,14 @@ const {
 		)
 	};
 });
+
+const { patchUserData } = vi.hoisted(() => ({
+	patchUserData: vi.fn(async (..._args: unknown[]) => undefined)
+}));
+
+vi.mock('../../api/apiPatchUserData', () => ({
+	apiPatchUserData: (...args: unknown[]) => patchUserData(...args)
+}));
 
 /** Lottie touches a canvas 2d context at module load; jsdom has none. */
 vi.mock('lottie-react', () => ({ default: () => null }));
@@ -142,7 +151,8 @@ const registrationData = {
 
 const renderAccountStep = (
 	urlParams?: Record<string, unknown>,
-	data: Record<string, unknown> = registrationData
+	data: Record<string, unknown> = registrationData,
+	addNotification: (notification: unknown) => void = () => undefined
 ) => {
 	const screen = (
 		<AppConfigContext.Provider value={{} as any}>
@@ -150,7 +160,7 @@ const renderAccountStep = (
 				value={{ Stage: () => <div /> } as any}
 			>
 				<NotificationsContext.Provider
-					value={{ addNotification: () => undefined } as any}
+					value={{ addNotification } as any}
 				>
 					<TenantContext.Provider value={{ tenant: null } as any}>
 						<LocaleContext.Provider value={{ locale: 'de' } as any}>
@@ -205,6 +215,7 @@ const form = () => document.querySelector('[data-cy="registration-form"]');
 beforeEach(() => {
 	clearRegistrationSubmitting();
 	pendingRegistration.mockClear();
+	patchUserData.mockClear();
 	accountExists.mockClear();
 	redirectToApp.mockClear();
 	redirectToLogin.mockClear();
@@ -391,6 +402,60 @@ describe('registration — a submit that is already in flight', () => {
 	});
 });
 
+describe('registration — the centre is refused for its legal texts (#3068)', () => {
+	const refusal = () =>
+		new Response('', {
+			status: 403,
+			headers: { 'X-Reason': 'CENTRE_LEGAL_TEXTS_MISSING' }
+		});
+	const popUp = () => document.querySelector('[role="alert"]');
+	const submitAndRefuse = async () => {
+		fireEvent.click(registerButton());
+		await waitFor(() => expect(handover()).toBeTruthy());
+		await act(async () => {
+			settle.reject?.(refusal());
+			await Promise.resolve();
+		});
+		await waitFor(() => expect(form()).toBeTruthy());
+	};
+
+	afterEach(() => appSnackbarStack.clear());
+
+	it('says so in the error pop-up, each time, and never in the old toast', async () => {
+		const addNotification = vi.fn();
+		renderAccountStep(undefined, registrationData, addNotification);
+
+		await submitAndRefuse();
+		await waitFor(() =>
+			expect(popUp()?.textContent).toContain(
+				'counselling.legalTexts.blocked.title'
+			)
+		);
+
+		fireEvent.click(popUp()?.querySelector('button') as HTMLElement);
+		await waitFor(() => expect(popUp()).toBeNull());
+
+		await submitAndRefuse();
+		await waitFor(() => expect(popUp()).toBeTruthy());
+		expect(addNotification).not.toHaveBeenCalled();
+	});
+
+	it('says so on the screen that was mounted again mid-submit', async () => {
+		const first = renderAccountStep();
+		fireEvent.click(registerButton());
+		await waitFor(() => expect(handover()).toBeTruthy());
+		first.unmount();
+		renderAccountStep();
+
+		await act(async () => {
+			settle.reject?.(refusal());
+			await Promise.resolve();
+		});
+
+		await waitFor(() => expect(popUp()).toBeTruthy());
+	});
+});
+
 describe('registration — the preselected topic while the account is created', () => {
 	const preselected = () => document.querySelector('[data-cy="preselected"]');
 
@@ -455,5 +520,33 @@ describe('registration — no display name is sent (#2210)', () => {
 		];
 		expect(sent).not.toHaveProperty('displayName');
 		expect(sent.username).toBe('blaue-wolke');
+	});
+});
+
+describe('registration — the picture of the admin-chosen set (ORISO-Admin#1527)', () => {
+	it('stores a shape on the new account before the app opens, never in the registration request', async () => {
+		renderAccountStep(undefined, {
+			...registrationData,
+			avatarId: 'geometry-circle-2'
+		});
+		fireEvent.click(registerButton());
+		await waitFor(() => expect(pendingRegistration).toHaveBeenCalled());
+		expect(pendingRegistration.mock.calls[0][1]).not.toHaveProperty(
+			'avatarId'
+		);
+		await act(async () => settle.resolve?.());
+		await waitFor(() => expect(redirectToApp).toHaveBeenCalled());
+		expect(patchUserData).toHaveBeenCalledWith({
+			avatarId: 'geometry-circle-2'
+		});
+	});
+
+	it('stores nothing for an animal, which the User-ID already names', async () => {
+		renderAccountStep();
+		fireEvent.click(registerButton());
+		await waitFor(() => expect(pendingRegistration).toHaveBeenCalled());
+		await act(async () => settle.resolve?.());
+		await waitFor(() => expect(redirectToApp).toHaveBeenCalled());
+		expect(patchUserData).not.toHaveBeenCalled();
 	});
 });

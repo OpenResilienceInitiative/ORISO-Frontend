@@ -1,4 +1,8 @@
 import { FittedHeaderTitle } from '../FittedHeaderTitle';
+import {
+	ThreadPennants,
+	type ThreadPennantsProps
+} from '../../threadPennants/ThreadPennants';
 import { useConversationFeatureSettings } from '../../../hooks/useConversationFeatureSettings';
 import React, { useContext, useMemo, useRef, useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
@@ -16,11 +20,11 @@ import { SESSION_LIST_TAB } from '../../session/sessionHelpers';
 import { mobileListView } from '../../app/navigationHandler';
 import { BackIcon } from '../../../resources/img/icons';
 import { useTranslation } from 'react-i18next';
-import { decodeUsername } from '../../../utils/encryptionHelpers';
 import { BUTTON_TYPES, Button, ButtonItem } from '../../button/Button';
 import { useMatrixClient } from '../../../globalState/context/MatrixClientContext';
 import { RoomMember } from 'matrix-js-sdk';
 import { MemberAvatarStack, StackMember } from '../MemberAvatarStack';
+import { toGroupStackMembers } from './groupStackMembers';
 import { HEADER_TITLE_MIN_WIDTH } from '../roomHeaderDensity';
 import { chatTransportService } from '../../../services/chatTransportService';
 import {
@@ -48,6 +52,7 @@ import { canInviteToInternalChat } from './internalChatInvite';
 import { GroupCallStartRequest } from './GroupCallStartRequest';
 import { isPracticeMode, openPracticeCallStage } from '../../../practice';
 import { useResponsive } from '../../../hooks/useResponsive';
+import { prewarmRoomEncryption } from '../../../services/prewarmRoomEncryption';
 
 // Width of the title row taken by the type pill (incl. "+" button), the flex
 // gaps and a minimum for the room title; the avatar stack gets the rest.
@@ -71,6 +76,8 @@ interface GroupChatHeaderProps {
 	 * same rule as the 1:1 header in `SessionHeaderComponent`.
 	 */
 	hideBackButton?: boolean;
+	/** Each thread of the group as a pennant below the header line. */
+	threadPennants?: ThreadPennantsProps;
 }
 
 export const GroupChatHeader = ({
@@ -78,11 +85,12 @@ export const GroupChatHeader = ({
 	isJoinGroupChatView,
 	bannedUsers,
 	hideTopic = false,
-	hideBackButton = false
+	hideBackButton = false,
+	threadPennants
 }: GroupChatHeaderProps) => {
 	const { t } = useTranslation(['common', 'consultingTypes', 'agencies']);
 	const { untilM } = useResponsive();
-	const { activeSession } = useContext(ActiveSessionContext);
+	const { activeSession, avatarMembers } = useContext(ActiveSessionContext);
 	const { userData } = useContext(UserDataContext);
 	const notifications = useContext(NotificationsContext);
 	const { matrixClientService } = useMatrixClient();
@@ -228,9 +236,6 @@ export const GroupChatHeader = ({
 			openPracticeCallStage();
 			return;
 		}
-		// console.log("═══════════════════════════════════════════════");
-		// console.log("🎬 GROUP CALL BUTTON CLICKED (GroupChatHeader)!");
-		// console.log("═══════════════════════════════════════════════");
 
 		try {
 			const roomId =
@@ -238,14 +243,12 @@ export const GroupChatHeader = ({
 				activeSession.item.matrixRoomId;
 
 			if (!roomId) {
-				// console.error('❌ No Matrix room ID found for session');
 				alert(t('calls.error.noRoom'));
 				return;
 			}
 
 			// Check HTTPS
 			if (window.location.protocol !== 'https:') {
-				// console.error('❌ Not on HTTPS! Safari requires HTTPS for camera/microphone access');
 				const httpsUrl = window.location.href.replace(
 					'http://',
 					'https://'
@@ -256,37 +259,31 @@ export const GroupChatHeader = ({
 				return;
 			}
 
+			// #2861: share the room key while the permission is asked, so the
+			// call's first encrypted event does not wait for it.
+			prewarmRoomEncryption(roomId);
+
 			// Request media permissions IMMEDIATELY in click handler
-			// console.log('🎤 Requesting media permissions (SYNC with user click)...');
 
 			try {
 				const stream = await navigator.mediaDevices.getUserMedia({
 					video: isVideoActivated,
 					audio: true
 				});
-				// console.log('✅ Media permissions granted!', stream);
 
 				// Group calls render Element Call in an iframe which acquires its
 				// own media (on its own origin). Release this warm-up stream so
 				// the camera/mic don't stay on in the parent page.
 				stopMediaStreamTracks(stream);
 			} catch (mediaError: any) {
-				// console.error('❌ Media permission denied:', mediaError);
-
 				alert(callMediaErrorMessage(mediaError));
 				return;
 			}
 
-			// console.log('📞 Starting call via CallManager with roomId:', roomId);
-			// console.log('🎯 This is a GROUP CHAT - forcing isGroup=true');
-
 			// Use CallManager (works for both 1-on-1 and group calls!)
 			const { callManager } = require('../../../services/CallManager');
 			callManager.startCall(roomId, isVideoActivated, true); // Force isGroup=true for group chats
-
-			// console.log('✅ Call initiated!');
 		} catch (error) {
-			// console.error('💥 ERROR in handleStartVideoCall:', error);
 			alert(
 				t('calls.error.callFailed', {
 					message:
@@ -296,7 +293,6 @@ export const GroupChatHeader = ({
 				})
 			);
 		}
-		// console.log("═══════════════════════════════════════════════");
 	};
 
 	const sessionTabPath = `${
@@ -388,18 +384,8 @@ export const GroupChatHeader = ({
 		[matrixMembers, memberActivity]
 	);
 	const stackMembers: StackMember[] = useMemo(
-		() =>
-			visibleMembers.map((member) => {
-				const userId = member.userId || '';
-				const parsedUsername =
-					userId.split(':')[0]?.replace('@', '') || userId;
-				return {
-					userId: member.userId || parsedUsername,
-					username: parsedUsername,
-					displayName: decodeUsername(member.name || parsedUsername)
-				};
-			}),
-		[visibleMembers]
+		() => toGroupStackMembers(visibleMembers, avatarMembers),
+		[visibleMembers, avatarMembers]
 	);
 
 	return (
@@ -519,6 +505,12 @@ export const GroupChatHeader = ({
 			</div>
 			{/* ADR-021: the next date of the series, below the header line. */}
 			<RoomNextAppointmentSlot />
+			{/* Frank, 2026-12-04: the group's threads hang as pennants too. */}
+			{threadPennants && (
+				<div className="sessionInfo__metaInfo">
+					<ThreadPennants {...threadPennants} />
+				</div>
+			)}
 		</div>
 	);
 };

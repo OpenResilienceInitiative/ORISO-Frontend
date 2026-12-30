@@ -14,7 +14,10 @@ import { GroupChatRoleManager } from '../groupChat/GroupChatRoleManager';
 import BreathingCompanion, {
 	BREATHING_COPY
 } from '../pseudonym/breathingCompanion/BreathingCompanion';
-import { BreathingKitToggle } from '../pseudonym/breathingCompanion/BreathingCompanionHost';
+import {
+	BreathingKitToggle,
+	orisoBreathingTones
+} from '../pseudonym/breathingCompanion/BreathingCompanionHost';
 
 /**
  * Screens whose form controls moved from raw HTML (`<select>`, `<textarea>`,
@@ -100,6 +103,7 @@ export const BreathingOptions: Story = {
 				onClose={fn()}
 				reducedMotion
 				toggle={BreathingKitToggle}
+				phaseTones={orisoBreathingTones}
 			/>
 		</div>
 	),

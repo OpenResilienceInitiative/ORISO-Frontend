@@ -73,6 +73,16 @@ describe('askerName', () => {
 			expect(askerNameOf('   ')).toBe('');
 			expect(askerNameOf(undefined)).toBe('');
 		});
+
+		/* Review of FE#2346 checkpoint: an enc. value that does not decode
+		   is an account handle, not a name. */
+		it.each([
+			'enc.!!!!',
+			'enc.1234',
+			encodeUsername(encodeUsername('kim'))
+		])('never passes on the undecodable value %s', (raw) => {
+			expect(askerNameOf(raw)).toBe('');
+		});
 	});
 
 	describe('askerAvatarOf', () => {
@@ -108,5 +118,16 @@ describe('askerName', () => {
 		expect(slugifyNameFragment('Caballito de mar')).toBe(
 			'caballito_de_mar'
 		);
+	});
+});
+
+describe('an existing typed ID that looks like colour + shape (review on #3104)', () => {
+	it('keeps the animal the person picked', () => {
+		const avatar = askerAvatarOf({
+			seed: 'u-1',
+			username: 'blue_star_1234',
+			choice: { kind: 'animal', file: 'fox.svg' }
+		});
+		expect(avatar.file).toBe('fox.svg');
 	});
 });

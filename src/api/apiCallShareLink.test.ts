@@ -8,6 +8,7 @@ import {
 } from './fetchData';
 import {
 	apiCreateCallShareLink,
+	apiRemoveCallShareGuest,
 	apiUpdateCallShareLink
 } from './apiCallShareLink';
 
@@ -127,4 +128,33 @@ it('throws when the change did not reach the server', async () => {
 			guestAccountMode: 'TEMPORARY'
 		})
 	).rejects.toThrow();
+});
+
+it('removes a guest from the call of this link', async () => {
+	vi.mocked(fetchData).mockResolvedValue(undefined);
+
+	await expect(
+		apiRemoveCallShareGuest(7, '@guest:example')
+	).resolves.toBeUndefined();
+	const call = vi.mocked(fetchData).mock.calls[0][0];
+	expect(call.url).toMatch(
+		/\/service\/matrix\/calls\/share-links\/7\/guests\/remove$/
+	);
+	expect(call.method).toBe(FETCH_METHODS.POST);
+	expect(JSON.parse(call.bodyData as string)).toEqual({
+		matrixUserId: '@guest:example'
+	});
+});
+
+/* 404: no such guest in this call, or the call is over. Nobody was removed. */
+it('throws when nobody was removed', async () => {
+	vi.mocked(fetchData).mockRejectedValue(new Error(FETCH_ERRORS.NO_MATCH));
+
+	await expect(apiRemoveCallShareGuest(7, '@guest:example')).rejects.toThrow(
+		FETCH_ERRORS.NO_MATCH
+	);
+	const call = vi.mocked(fetchData).mock.calls[0][0];
+	expect(call.responseHandling).toEqual(
+		expect.arrayContaining([FETCH_ERRORS.NO_MATCH, FETCH_ERRORS.CATCH_ALL])
+	);
 });

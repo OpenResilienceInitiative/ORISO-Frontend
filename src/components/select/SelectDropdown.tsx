@@ -127,16 +127,8 @@ const colourStyles = (
 	valueContainer: (styles, state) => ({
 		...styles,
 		// Allow valueContainer to expand for multi-select
-		// Increased min-height to make box bigger initially
-		// Added top padding so pills don't touch the label
 		...(state.isMulti
 			? {
-					// minHeight: '80px',
-					// height: 'auto',
-					// paddingTop: '24px',
-					// paddingBottom: '8px',
-					// paddingLeft: '8px',
-					// paddingRight: '8px',
 					flexWrap: 'wrap',
 					alignItems: 'flex-start'
 				}

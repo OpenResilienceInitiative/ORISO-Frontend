@@ -28,6 +28,8 @@ export interface PhoneSearchPerson {
 	/** Tells two people apart: the counselling centre of a colleague. */
 	secondary?: string;
 	avatar?: CalendarPersonAvatar;
+	/** A colleague's own record, for their avatar (US#1849). */
+	colleague?: Colleague;
 	role: 'asker' | 'colleague';
 	/** The person's conversations (an advice seeker can have several). */
 	sessionIds: number[];
@@ -123,6 +125,8 @@ export const peopleOf = ({
 		id: `colleague:${c.id}`,
 		name: c.displayName,
 		secondary: c.agencyShort ?? c.agencyName,
+		// US#1849: drawn as every counsellor (`CalendarPersonAvatar`).
+		colleague: c,
 		role: 'colleague',
 		sessionIds: [],
 		colleagueId: c.id,

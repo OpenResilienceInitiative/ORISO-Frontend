@@ -609,3 +609,15 @@ export const MixedHoverAndFocus: Story = {
 		await userEvent.unhover(avatars[0]);
 	}
 };
+
+export const CalendarPreview: Story = {
+	args: {
+		...ThreeParticipants.args,
+		participantCount: 5,
+		maxVisible: 3,
+		size: 32
+	},
+	play: async ({ canvasElement }) => {
+		await expect(within(canvasElement).getByText('+2')).toBeVisible();
+	}
+};

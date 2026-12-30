@@ -40,6 +40,14 @@ describe('the waiting page’s notice', () => {
 		expect(screen.getByText('liveChat.queue.backActive')).toBeTruthy();
 	});
 
+	/* Review on #2956 (11 Dec 2026): the spoken last-minute warning is gone,
+	   so the words must be on the page and read out at once. */
+	it('warns in words, as an alert, one minute before the access is deleted', () => {
+		render(<QueueIdleNotice {...props} notice="lastMinute" />);
+		const alert = screen.getByRole('alert');
+		expect(alert.textContent).toContain('liveChat.queue.idleLastMinute');
+	});
+
 	it('switches the sounds off, and on again', () => {
 		const onToggleMute = vi.fn();
 		const view = render(

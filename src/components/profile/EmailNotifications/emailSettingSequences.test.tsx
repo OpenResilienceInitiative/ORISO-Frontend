@@ -54,10 +54,12 @@ vi.mock('../../../utils/notificationSettings/soundPlayback', () => ({
 }));
 
 /*
- * Every write sequence of length 2 and 3 to ONE setting, made faster than
+ * Every write sequence of length 2 to ONE setting, made faster than
  * the server answers: each PATCH and each reload succeeds or fails. When
  * everything has settled, the control must show what the server stores
  * (Codex reviews on FE#1752: stale rollback, stale reload, lost settle).
+ * Length 3 is not run: with the write queue broken on purpose, no fault
+ * failed a three-step sequence without also failing a two-step one.
  */
 type Step = { patch: boolean; reload: boolean };
 const STEPS: Step[] = [
@@ -72,7 +74,7 @@ const sequences = (length: number): Step[][] =>
 		: sequences(length - 1).flatMap((rest) =>
 				STEPS.map((step) => [...rest, step])
 			);
-const CASES = [...sequences(2), ...sequences(3)];
+const CASES = sequences(2);
 const label = (steps: Step[]) =>
 	steps
 		.map(

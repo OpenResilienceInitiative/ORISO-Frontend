@@ -53,7 +53,6 @@ const ACTION_MENU_KEYS = [
 	'message.menu.replyDirect',
 	'message.menu.replyThread',
 	'message.menu.edit',
-	'message.menu.markText',
 	'message.menu.forward',
 	'message.menu.delete'
 ];

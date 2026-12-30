@@ -3,11 +3,13 @@
  * Unread axis (#1147) — reactivity for the client-side unread derivation.
  *
  * `useUnreadVersion` bumps whenever the Matrix client reports a change that
- * can flip a room between read and unread (notification counts, receipts),
- * so list consumers re-run `isChatItemUnread` without polling the backend.
+ * can flip a room between read and unread (a room's notification count,
+ * receipts), so list consumers re-run `isChatItemUnread` without polling the
+ * backend.
  */
 
 import React from 'react';
+import { EventEmitter } from 'node:events';
 import {
 	act,
 	cleanup,
@@ -15,7 +17,7 @@ import {
 	screen,
 	renderHook
 } from '@testing-library/react';
-import { RoomEvent } from 'matrix-js-sdk';
+import { ClientEvent, RoomEvent } from 'matrix-js-sdk';
 import { afterEach, describe, expect, it } from 'vite-plus/test';
 import { setMatrixClientServiceRef } from '../services/matrixClientRegistry';
 import { useUnreadVersion } from './useUnreadVersion';
@@ -23,9 +25,29 @@ import { getRoomUnreadCount } from '../utils/sessionUnread';
 
 type Listener = (...args: unknown[]) => void;
 
-const buildFakeClient = () => {
+/** A room as the SDK keeps it: its own emitter and notification count. */
+const buildFakeRoom = (roomId: string, { callRoom = false } = {}) => {
+	const room = Object.assign(new EventEmitter(), {
+		roomId,
+		unread: 0,
+		getUnreadNotificationCount: () => room.unread,
+		currentState: {
+			getStateEvents: (type: string) =>
+				callRoom && type === 'org.oriso.call.binding' ? {} : null
+		},
+		/** What `setUnreadNotificationCount` does: store, then always emit. */
+		setUnread: (count: number) => {
+			room.unread = count;
+			room.emit(RoomEvent.UnreadNotifications);
+		}
+	});
+	return room;
+};
+
+const buildFakeClient = (rooms: ReturnType<typeof buildFakeRoom>[] = []) => {
 	const listeners = new Map<string, Set<Listener>>();
-	return {
+	const known = [...rooms];
+	const client = {
 		on: (event: string, cb: Listener) => {
 			if (!listeners.has(event)) {
 				listeners.set(event, new Set());
@@ -38,8 +60,15 @@ const buildFakeClient = () => {
 		emit: (event: string, ...args: unknown[]) => {
 			listeners.get(event)?.forEach((cb) => cb(...args));
 		},
-		listenerCount: (event: string) => listeners.get(event)?.size ?? 0
+		listenerCount: (event: string) => listeners.get(event)?.size ?? 0,
+		getRooms: () => known,
+		/** The SDK stores a room it learns about, then announces it. */
+		addRoom: (room: ReturnType<typeof buildFakeRoom>) => {
+			known.push(room);
+			client.emit(ClientEvent.Room, room);
+		}
 	};
+	return client;
 };
 
 describe('useUnreadVersion', () => {
@@ -48,18 +77,89 @@ describe('useUnreadVersion', () => {
 		setMatrixClientServiceRef(null);
 	});
 
-	it('bumps when the Matrix client reports changed unread notifications', () => {
-		const client = buildFakeClient();
+	// matrix-js-sdk 38.4 does not forward `Room.UnreadNotifications` to the
+	// client. In an encrypted room the count rises only once a message is
+	// decrypted, and that moment reaches the list only through the room.
+	it('bumps when a room raises its unread count, as after a message is decrypted', () => {
+		const room = buildFakeRoom('!chat:x');
+		const client = buildFakeClient([room]);
 		setMatrixClientServiceRef({ getClient: () => client } as any);
 
 		const { result } = renderHook(() => useUnreadVersion());
 		const initial = result.current;
 
 		act(() => {
-			client.emit(RoomEvent.UnreadNotifications);
+			room.setUnread(1);
 		});
 
 		expect(result.current).not.toBe(initial);
+	});
+
+	// The SDK sets the counts of every room in a sync batch, changed or not.
+	it('ignores a count event that leaves the count unchanged', () => {
+		const room = buildFakeRoom('!chat:x');
+		room.unread = 2;
+		const client = buildFakeClient([room]);
+		setMatrixClientServiceRef({ getClient: () => client } as any);
+
+		const { result } = renderHook(() => useUnreadVersion());
+		const initial = result.current;
+
+		act(() => {
+			room.setUnread(2);
+		});
+		expect(result.current).toBe(initial);
+
+		act(() => {
+			room.setUnread(0);
+		});
+		expect(result.current).not.toBe(initial);
+	});
+
+	it('watches a room the client learns about later', () => {
+		const client = buildFakeClient();
+		setMatrixClientServiceRef({ getClient: () => client } as any);
+		const { result } = renderHook(() => useUnreadVersion());
+		const later = buildFakeRoom('!later:x');
+
+		act(() => {
+			client.addRoom(later);
+		});
+		const beforeMessage = result.current;
+		act(() => {
+			later.setUnread(1);
+		});
+
+		expect(result.current).not.toBe(beforeMessage);
+	});
+
+	it('stops watching a room the client deletes', () => {
+		const room = buildFakeRoom('!gone:x');
+		const client = buildFakeClient([room]);
+		setMatrixClientServiceRef({ getClient: () => client } as any);
+		renderHook(() => useUnreadVersion());
+		expect(room.listenerCount(RoomEvent.UnreadNotifications)).toBe(1);
+
+		act(() => {
+			client.emit(ClientEvent.DeleteRoom, '!gone:x');
+		});
+
+		expect(room.listenerCount(RoomEvent.UnreadNotifications)).toBe(0);
+	});
+
+	it('ignores count changes of a dedicated call room', () => {
+		const callRoom = buildFakeRoom('!call:x', { callRoom: true });
+		const client = buildFakeClient([callRoom]);
+		setMatrixClientServiceRef({ getClient: () => client } as any);
+
+		const { result } = renderHook(() => useUnreadVersion());
+		const initial = result.current;
+
+		act(() => {
+			callRoom.setUnread(3);
+		});
+
+		expect(result.current).toBe(initial);
 	});
 
 	it('bumps when a read receipt arrives (own or another device)', () => {
@@ -81,17 +181,8 @@ describe('useUnreadVersion', () => {
 	it('ignores read receipts of a dedicated call room', () => {
 		const client = buildFakeClient();
 		setMatrixClientServiceRef({ getClient: () => client } as any);
-		const callRoom = {
-			roomId: '!call:x',
-			currentState: {
-				getStateEvents: (type: string) =>
-					type === 'org.oriso.call.binding' ? {} : null
-			}
-		};
-		const chatRoom = {
-			roomId: '!chat:x',
-			currentState: { getStateEvents: () => null }
-		};
+		const callRoom = buildFakeRoom('!call:x', { callRoom: true });
+		const chatRoom = buildFakeRoom('!chat:x');
 
 		const { result } = renderHook(() => useUnreadVersion());
 		const initial = result.current;
@@ -109,29 +200,64 @@ describe('useUnreadVersion', () => {
 		expect(result.current).not.toBe(initial);
 	});
 
-	it('unsubscribes from the client on unmount', () => {
-		const client = buildFakeClient();
+	// Every session card reads the version; one listener per card and room
+	// would grow with cards × rooms.
+	it('shares one set of listeners between all consumers', () => {
+		const room = buildFakeRoom('!chat:x');
+		const client = buildFakeClient([room]);
 		setMatrixClientServiceRef({ getClient: () => client } as any);
 
-		const { unmount } = renderHook(() => useUnreadVersion());
-		expect(client.listenerCount(RoomEvent.UnreadNotifications)).toBe(1);
+		const first = renderHook(() => useUnreadVersion());
+		const second = renderHook(() => useUnreadVersion());
+		expect(client.listenerCount(RoomEvent.Receipt)).toBe(1);
+		expect(room.listenerCount(RoomEvent.UnreadNotifications)).toBe(1);
 
-		unmount();
+		act(() => {
+			room.setUnread(1);
+		});
+		expect(first.result.current).toBe(second.result.current);
 
-		expect(client.listenerCount(RoomEvent.UnreadNotifications)).toBe(0);
+		first.unmount();
+		expect(client.listenerCount(RoomEvent.Receipt)).toBe(1);
+		second.unmount();
 		expect(client.listenerCount(RoomEvent.Receipt)).toBe(0);
 	});
 
+	it('unsubscribes from the client and its rooms on unmount', () => {
+		const room = buildFakeRoom('!chat:x');
+		const client = buildFakeClient([room]);
+		setMatrixClientServiceRef({ getClient: () => client } as any);
+
+		const { unmount } = renderHook(() => useUnreadVersion());
+		expect(client.listenerCount(RoomEvent.Receipt)).toBe(1);
+		expect(client.listenerCount(ClientEvent.Room)).toBe(1);
+
+		unmount();
+
+		expect(client.listenerCount(RoomEvent.Receipt)).toBe(0);
+		expect(client.listenerCount(ClientEvent.Room)).toBe(0);
+		expect(client.listenerCount(ClientEvent.DeleteRoom)).toBe(0);
+		expect(room.listenerCount(RoomEvent.UnreadNotifications)).toBe(0);
+	});
+
 	it('updates the mounted Conversations unread count after the same service replaces its Matrix client', () => {
-		const first = buildFakeClient();
-		const replacement = buildFakeClient();
+		const firstRoom = buildFakeRoom('!live:oriso');
+		const first = buildFakeClient([firstRoom]);
+		const replacementRoom = buildFakeRoom('!live:oriso');
+		const replacement = buildFakeClient([replacementRoom]);
+		const recoveredRoom = buildFakeRoom('!live:oriso');
+		recoveredRoom.unread = 6;
+		const recovered = buildFakeClient([recoveredRoom]);
+		const roomOf = new Map<unknown, ReturnType<typeof buildFakeRoom>>([
+			[first, firstRoom],
+			[replacement, replacementRoom],
+			[recovered, recoveredRoom]
+		]);
 		let client: ReturnType<typeof buildFakeClient> | null = first;
-		let unread = 0;
 		const clientChanges = new Set<Listener>();
 		setMatrixClientServiceRef({
 			getClient: () => client,
-			getRoom: () =>
-				client ? { getUnreadNotificationCount: () => unread } : null,
+			getRoom: () => roomOf.get(client) ?? null,
 			onClientChange: (listener: Listener) => {
 				clientChanges.add(listener);
 				return () => clientChanges.delete(listener);
@@ -149,25 +275,23 @@ describe('useUnreadVersion', () => {
 		expect(screen.getByLabelText('Unread messages').textContent).toBe('0');
 		act(() => {
 			client = replacement;
-			unread = 3;
+			replacementRoom.unread = 3;
 			clientChanges.forEach((listener) => listener(replacement));
 		});
 		expect(screen.getByLabelText('Unread messages').textContent).toBe('3');
 		act(() => {
-			unread = 4;
-			first.emit(RoomEvent.UnreadNotifications);
+			firstRoom.setUnread(4);
 			first.emit(RoomEvent.Receipt);
 		});
 		expect(screen.getByLabelText('Unread messages').textContent).toBe('3');
-		act(() => {
-			unread = 2;
-			replacement.emit(RoomEvent.UnreadNotifications);
-		});
-		expect(screen.getByLabelText('Unread messages').textContent).toBe('2');
-		expect(first.listenerCount(RoomEvent.UnreadNotifications)).toBe(0);
+		expect(firstRoom.listenerCount(RoomEvent.UnreadNotifications)).toBe(0);
 		expect(first.listenerCount(RoomEvent.Receipt)).toBe(0);
 		act(() => {
-			unread = 0;
+			replacementRoom.setUnread(2);
+		});
+		expect(screen.getByLabelText('Unread messages').textContent).toBe('2');
+		act(() => {
+			replacementRoom.unread = 0;
 			replacement.emit(RoomEvent.Receipt);
 		});
 		expect(screen.getByLabelText('Unread messages').textContent).toBe('0');
@@ -175,24 +299,20 @@ describe('useUnreadVersion', () => {
 			client = null;
 			clientChanges.forEach((listener) => listener(null));
 		});
-		expect(replacement.listenerCount(RoomEvent.UnreadNotifications)).toBe(
-			0
-		);
+		expect(
+			replacementRoom.listenerCount(RoomEvent.UnreadNotifications)
+		).toBe(0);
 		expect(replacement.listenerCount(RoomEvent.Receipt)).toBe(0);
-		const recovered = buildFakeClient();
 		act(() => {
 			client = recovered;
-			unread = 6;
 			clientChanges.forEach((listener) => listener(recovered));
 		});
 		expect(screen.getByLabelText('Unread messages').textContent).toBe('6');
 		unmount();
-		expect(recovered.listenerCount(RoomEvent.UnreadNotifications)).toBe(0);
 		expect(recovered.listenerCount(RoomEvent.Receipt)).toBe(0);
-		expect(replacement.listenerCount(RoomEvent.UnreadNotifications)).toBe(
+		expect(recoveredRoom.listenerCount(RoomEvent.UnreadNotifications)).toBe(
 			0
 		);
-		expect(replacement.listenerCount(RoomEvent.Receipt)).toBe(0);
 		expect(clientChanges.size).toBe(0);
 	});
 

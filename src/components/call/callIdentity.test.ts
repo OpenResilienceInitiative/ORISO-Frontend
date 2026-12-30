@@ -61,6 +61,18 @@ describe('what the call is told', () => {
 		});
 	});
 
+	/* Frank, 4 Dec 2026: no placeholder for a legacy guest login either —
+	   anon_7 is that person's username, so the tile says anon_7, not the
+	   animal drawn from a hash. */
+	it('calls a legacy guest by their login, not by an animal name', () => {
+		const identity = ownCallIdentity({
+			userId: SEEKER,
+			userData: { userName: 'anon_7' },
+			isConsultant: false
+		});
+		expect(identity.name).toBe('anon_7');
+	});
+
 	it('keeps the username as the name when the seeker picked another animal', () => {
 		const identity = ownCallIdentity({
 			userId: SEEKER,

@@ -18,7 +18,11 @@ import {
 } from '../../utils/matrixStorageKeys';
 import { registerDeviceSigningPassword } from '../../services/matrixInteractiveAuth';
 import { installSendRoomGuard } from '../../services/matrixSendRoomGuard';
-import { MatrixBootstrapThrottledError } from '../../services/matrixBootstrapRetry';
+import {
+	ChatLoginFailedError,
+	MatrixBootstrapThrottledError,
+	NoChatForAccountError
+} from '../../services/matrixBootstrapRetry';
 import { revokeMatrixToken } from './revokeMatrixToken';
 
 export interface MatrixLoginData {
@@ -37,7 +41,7 @@ export interface MatrixLoginData {
 	// their client must share Megolm keys to all devices; invisible crypto
 	// (verified-only) would silently make their messages undecryptable for the
 	// consultant. See matrixClientService.initializeClient.
-	isAnonymous?: boolean;
+	isLiveChatGuest?: boolean;
 }
 
 const MATRIX_DEVICE_ID_PREFIX = 'ORISO_WEB_';
@@ -223,7 +227,12 @@ const requestMatrixAccessToken = (): Promise<MatrixLoginData> => {
 		recoverOnPublicAuthRoute: false
 	})
 		.catch((error: unknown) => {
-			if (!(error instanceof Response)) throw error;
+			if (!(error instanceof Response)) {
+				throw new ChatLoginFailedError(
+					error instanceof Error ? error.message : String(error),
+					{ cause: error }
+				);
+			}
 			const delay = error.headers.get('Retry-After');
 			if (error.status === 429 && delay && /^\d+$/.test(delay)) {
 				const retryAfterMs = Number(delay) * 1000;
@@ -231,7 +240,10 @@ const requestMatrixAccessToken = (): Promise<MatrixLoginData> => {
 					throw new MatrixBootstrapThrottledError(retryAfterMs);
 				}
 			}
-			throw new Error(FETCH_ERRORS.CATCH_ALL);
+			if (error.status === 404) {
+				throw new NoChatForAccountError(FETCH_ERRORS.CATCH_ALL);
+			}
+			throw new ChatLoginFailedError(FETCH_ERRORS.CATCH_ALL);
 		})
 		.then((response) => {
 			if (requestedGeneration !== deviceBootstrapGeneration) {
@@ -280,7 +292,7 @@ export const getMatrixAccessToken = (
 	options: MatrixTokenBootstrapOptions = {}
 ): Promise<MatrixLoginData> => {
 	if (isMatrixTokenBootstrapDisabled()) {
-		return Promise.reject(new Error(MATRIX_DISABLED_ERROR));
+		return Promise.reject(new NoChatForAccountError(MATRIX_DISABLED_ERROR));
 	}
 
 	const currentAuthSubject = getCurrentAuthSubject();
@@ -396,10 +408,7 @@ export const createMatrixClient = (
 	// first sync). Every client must wait for the synced room or refuse.
 	installSendRoomGuard(client);
 
-	if (
-		!loginData.isAnonymous &&
-		(loginData.uiaPassword || loginData.authenticatedSubject)
-	) {
+	if (loginData.uiaPassword || loginData.authenticatedSubject) {
 		// Every token fetch rotates the password, so the one in loginData goes stale; ask anew.
 		registerDeviceSigningPassword(client, loginData.userId, () =>
 			fetchCurrentUiaPassword(client, loginData)

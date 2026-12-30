@@ -36,6 +36,7 @@ export const CONVERSATION_FEATURE_KEYS = [
 	'featureSelfHelpGroupsEnabled',
 	'featureAnonymousChatEnabled',
 	'featureSupervisionEnabled',
+	'featureMultipleSupervisorsEnabled',
 	'featureSupervisionAnonymousChatsEnabled',
 	'featureSupervisionOneOnOneChatsEnabled',
 	'featureThreadsEnabled',

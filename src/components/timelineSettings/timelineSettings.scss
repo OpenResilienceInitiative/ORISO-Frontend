@@ -1,45 +1,69 @@
-// ADR-021 / #2558: one pill row per timeline setting in "Anzeige", in the
-// profile's card look (M3 filter chips) instead of radio lists.
+// ADR-021 / #2558: one row of icon tiles per timeline setting in "Anzeige"
+// instead of radio lists. Frank, 2026-12-02: the options of one setting sit
+// side by side (also on a phone), and a heading never looks like its hint.
 .timelineSettings__group {
-	margin: 12px 0 0;
-	padding: 0;
+	margin: 16px 0 0;
+	padding: 16px 0 0;
 	border: 0;
+	border-top: 1px solid var(--m3-outline-variant, #c4c7c7);
 	min-width: 0;
+	container-type: inline-size;
 }
 
 .timelineSettings__legend {
-	margin-bottom: 8px;
+	margin-bottom: 12px;
 	padding: 0;
 	color: var(--m3-on-surface, #1e1e1e);
-	font-size: 14px;
+	font-size: 16px;
 	font-weight: 600;
-	line-height: 20px;
+	line-height: 24px;
+
+	// Floated, so the legend sits below the group's top rule, not on it.
+	float: left;
+	width: 100%;
 }
 
+// One equal column per option, so the choices read as one set.
 .timelineSettings__pills.MuiToggleButtonGroup-root {
-	display: flex;
-	flex-wrap: wrap;
+	display: grid;
+	clear: both;
+	grid-template-columns: repeat(
+		var(--timeline-settings-columns, 3),
+		minmax(0, 1fr)
+	);
 	gap: 8px;
 }
 
-// Separate pills (M3 filter chips), not one joined segmented bar.
+.timelineSettings__pills--2.MuiToggleButtonGroup-root {
+	--timeline-settings-columns: 2;
+}
+
+.timelineSettings__pills--4.MuiToggleButtonGroup-root {
+	--timeline-settings-columns: 4;
+}
+
 .timelineSettings__group
 	.timelineSettings__pills
 	.timelineSettings__pill.MuiToggleButton-root {
-	display: inline-flex;
+	position: relative;
+	display: flex;
+	flex-direction: column;
 	align-items: center;
+	justify-content: center;
 	gap: 6px;
-	min-height: 40px;
+	min-width: 0;
+	min-height: 84px;
 	margin: 0;
-	padding: 0 16px 0 10px;
+	padding: 14px 8px 10px;
 	border: 1px solid var(--m3-outline, #747878);
-	border-radius: 20px;
+	border-radius: 12px;
 	background: var(--m3-surface-container-lowest, #ffffff);
 	color: var(--m3-on-surface, #1b1b1c);
-	font-size: 14px;
+	font-size: 13px;
 	font-weight: 500;
-	line-height: 20px;
+	line-height: 18px;
 	letter-spacing: normal;
+	text-align: center;
 	text-transform: none;
 	box-sizing: border-box;
 
@@ -54,12 +78,11 @@
 
 	&.Mui-selected,
 	&.Mui-selected:hover {
-		padding-right: 12px;
 		border-color: transparent;
 
 		// #2558 (Frank, 2026-12-01: "verdammt blass"): the tenant maps
 		// secondary-container to slate grey with pale ink, which read as
-		// disabled. The chosen pill carries the brand colour instead.
+		// disabled. The chosen tile carries the brand colour instead.
 		background: var(--m3-primary, #a5000a);
 		color: var(--m3-on-primary, #ffffff);
 	}
@@ -77,148 +100,71 @@
 	}
 }
 
-.timelineSettings__pillIcon.MuiSvgIcon-root,
-.timelineSettings__pillCheck.MuiSvgIcon-root {
+.timelineSettings__pillIcon.MuiSvgIcon-root {
 	flex-shrink: 0;
-	font-size: 18px;
+	font-size: 26px;
 }
 
-// Long labels ("Termine oben, Gespräche unten") wrap inside the pill at
-// 320 px instead of overflowing the card.
-.timelineSettings__group .timelineSettings__pill.MuiToggleButton-root {
-	max-width: 100%;
-	padding-block: 6px;
-	text-align: start;
+.timelineSettings__pillLabel {
+	overflow-wrap: break-word;
 }
 
-.timelineSettings__intro {
-	display: flex;
-	align-items: flex-start;
-	gap: 16px;
+.timelineSettings__pillCheck.MuiSvgIcon-root {
+	position: absolute;
+	top: 6px;
+	right: 6px;
+	font-size: 16px;
 }
 
-// Sketch of the list for the chosen settings: tokens only, so it follows
-// light, dark and high-contrast schemes.
-.timelineSettingsPreview {
-	display: flex;
-	flex: 0 0 88px;
-	flex-direction: column;
-	gap: 4px;
-	height: 128px;
-	padding: 6px;
-	border: 1px solid var(--m3-outline-variant, #c4c7c7);
-	border-radius: 12px;
-	background: var(--m3-surface-container-lowest, #ffffff);
-	box-sizing: border-box;
-	overflow: hidden;
-}
+// Narrow card (phone): four tiles go two by two; three tiles stack as
+// full-width rows, icon left, so no label breaks inside a word (Frank,
+// 2026-12-02). Icons stay in both.
+@container (max-width: 440px) {
+	.timelineSettings__pills--4.MuiToggleButtonGroup-root {
+		--timeline-settings-columns: 2;
+	}
 
-.timelineSettingsPreview__pane {
-	display: flex;
-	flex-direction: column;
-	gap: 3px;
-	min-height: 0;
-	padding: 3px;
-	border-radius: 6px;
-	background: var(--m3-surface-container, #efeded);
-	overflow: hidden;
+	.timelineSettings__pills--3.MuiToggleButtonGroup-root {
+		--timeline-settings-columns: 1;
+	}
 
-	&:last-child {
-		flex: 1 1 auto;
+	.timelineSettings__group
+		.timelineSettings__pills--3
+		.timelineSettings__pill.MuiToggleButton-root {
+		flex-direction: row;
+		justify-content: flex-start;
+		gap: 12px;
+		min-height: 52px;
+		padding: 8px 40px 8px 16px;
+		text-align: start;
+	}
+
+	.timelineSettings__pills--3 .timelineSettings__pillIcon.MuiSvgIcon-root {
+		font-size: 22px;
+	}
+
+	.timelineSettings__pills--3 .timelineSettings__pillCheck.MuiSvgIcon-root {
+		top: 50%;
+		right: 14px;
+		transform: translateY(-50%);
+		font-size: 20px;
 	}
 }
 
-.timelineSettingsPreview--single .timelineSettingsPreview__pane {
-	flex: 1 1 auto;
-}
-
-.timelineSettingsPreview__pane--upcoming {
-	flex: 0 0 auto;
-	background: var(--m3-primary-container, #ffdad5);
-}
-
-.timelineSettingsPreview__grip {
-	align-self: center;
-	width: 16px;
-	height: 3px;
-	border-radius: 2px;
-	color: var(--m3-on-primary-container, #410001);
-	background: currentcolor;
-	opacity: 0.5;
-}
-
-.timelineSettingsPreview__now {
-	flex: 0 0 auto;
-	height: 0;
-	margin: 2px 0;
-	border-top: 2px dashed var(--m3-primary, #a5000a);
-}
-
-.timelineSettingsPreview__row {
-	display: flex;
-	flex: 0 0 auto;
-	align-items: flex-start;
-	gap: 3px;
-	padding: 3px;
-	border-radius: 4px;
-	background: var(--m3-surface-container-lowest, #ffffff);
-}
-
-.timelineSettingsPreview__row--upcoming {
-	background: var(--m3-primary, #a5000a);
-
-	// Ink on the primary fill: the role is a colour, drawn via currentColor.
-	.timelineSettingsPreview__avatar,
-	.timelineSettingsPreview__text {
-		color: var(--m3-on-primary, #ffffff);
-		background: currentcolor;
-	}
-}
-
-.timelineSettingsPreview__avatar {
-	flex: 0 0 auto;
-	width: 8px;
-	height: 8px;
-	border-radius: 50%;
-	background: var(--m3-outline, #747878);
-}
-
-.timelineSettingsPreview__lines {
-	display: flex;
-	flex: 1 1 auto;
-	flex-direction: column;
-	gap: 2px;
-}
-
-.timelineSettingsPreview__text {
-	height: 2px;
-	border-radius: 1px;
-	background: var(--m3-outline-variant, #c4c7c7);
-
-	&--short {
-		width: 60%;
-	}
-}
-
-.timelineSettingsPreview__dateLine,
-.timelineSettingsPreview__dateCorner {
-	height: 2px;
-	border-radius: 1px;
-	background: var(--m3-primary, #a5000a);
-}
-
-.timelineSettingsPreview__dateLine {
-	width: 45%;
-}
-
-.timelineSettingsPreview__dateCorner {
-	flex: 0 0 auto;
-	width: 10px;
-}
-
+// The hint is body text with an info mark, so it never reads as a heading.
 .timelineSettings__hint {
-	margin: 8px 0 0;
+	display: flex;
+	align-items: flex-start;
+	gap: 6px;
+	margin: 10px 0 0;
 	color: var(--m3-on-surface-variant, #444748);
 	font-size: 13px;
+	font-weight: 400;
 	line-height: 18px;
+}
+
+.timelineSettings__hintIcon.MuiSvgIcon-root {
+	flex-shrink: 0;
+	margin-top: 1px;
+	font-size: 16px;
 }

@@ -97,6 +97,30 @@ describe('useSessionPassageReplies (FE#2494 *7)', () => {
 		expect(result.current.pending).toHaveLength(0);
 	});
 
+	it('tells the session when answers reached the room, not when they failed (#2345)', async () => {
+		sendPassageReplies.mockClear();
+		const onSent = vi.fn();
+		const answer: SelectionAnswer = {
+			passage: { eventId: '$m2', author: 'Lena', text: 'Frage' },
+			text: 'Antwort',
+			voice: null
+		};
+		const { result } = renderHook(() =>
+			useSessionPassageReplies({
+				matrixRoomId: '!room:oriso',
+				canReply: true,
+				onSent
+			})
+		);
+
+		sendPassageReplies.mockRejectedValueOnce(new Error('offline'));
+		await act(() => result.current.sendNow(answer));
+		expect(onSent).not.toHaveBeenCalled();
+
+		await act(() => result.current.sendCollected(''));
+		expect(onSent).toHaveBeenCalledOnce();
+	});
+
 	it('offers nothing without a room', () => {
 		const { result } = renderHook(() =>
 			useSessionPassageReplies({ matrixRoomId: null, canReply: true })

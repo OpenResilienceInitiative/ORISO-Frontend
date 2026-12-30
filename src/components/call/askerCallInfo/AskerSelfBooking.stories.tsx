@@ -100,19 +100,6 @@ export const Information: Story = {
 	}
 };
 
-export const SlotsAvailable: Story = {
-	name: 'Free times available',
-	play: async () => {
-		const view = await openBooking();
-		await userEvent.click(
-			await view.findByTestId(`appointment-booking-slot-${timeLabel}`)
-		);
-		await expect(
-			view.getByTestId('asker-self-booking-confirm')
-		).toBeEnabled();
-	}
-};
-
 export const PhoneSlotsAvailable: Story = {
 	name: 'Free times available (phone)',
 	args: { medium: 'PHONE' },

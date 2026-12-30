@@ -24,7 +24,19 @@ export interface WaitingRoomTemplateProps {
 	 * cards bleed to the phone's edges (the breathing companion brings its own).
 	 */
 	contentBox?: boolean;
-	/** Quiet row under the middle: companion, a written alternative. */
+	/**
+	 * A smaller headline on a phone, so the middle gets the height: the
+	 * breathing companion, which needs every pixel there (Frank,
+	 * 2026-12-04: "saumäßig klein auf dem Telefon").
+	 */
+	compactHeader?: boolean;
+	/**
+	 * One offer between the status line and the middle, where the cards can
+	 * never push it behind the bar: the live chat's breathing companion
+	 * (Frank, 2026-12-04: the cards hid its entry on a phone).
+	 */
+	lead?: React.ReactNode;
+	/** Quiet row under the middle: a written alternative. */
 	aside?: React.ReactNode;
 	/** The bar's content: the gate button. */
 	gate: React.ReactNode;
@@ -51,12 +63,17 @@ export const WaitingRoomTemplate = ({
 	statusEmphasis = false,
 	children,
 	contentBox = true,
+	compactHeader = false,
+	lead,
 	aside,
 	gate,
 	consent
 }: WaitingRoomTemplateProps) => (
 	<>
-		<Box data-cy="waiting-room-template" sx={{ mb: 3 }}>
+		<Box
+			data-cy="waiting-room-template"
+			sx={{ mb: compactHeader ? { xs: 1.5, sm: 3 } : 3 }}
+		>
 			{/* Mounted anew when the words change, so a new headline
 			    ("Fast geschafft." → "Geschafft.") fades in instead of
 			    jumping. */}
@@ -64,8 +81,11 @@ export const WaitingRoomTemplate = ({
 				key={headline}
 				component="h1"
 				sx={{
-					'fontSize': { xs: 30, sm: 34 },
-					'lineHeight': { xs: '36px', sm: '41px' },
+					'fontSize': { xs: compactHeader ? 22 : 30, sm: 34 },
+					'lineHeight': {
+						xs: compactHeader ? '28px' : '36px',
+						sm: '41px'
+					},
 					'fontWeight': 700,
 					'color': registrationMd3.onSurface,
 					'animation': `waitingRoomHeadline ${registrationMotion.standard} ${registrationMotion.easeOut} both`,
@@ -97,6 +117,10 @@ export const WaitingRoomTemplate = ({
 				</Typography>
 			</Box>
 		</Box>
+
+		{lead && (
+			<Box sx={{ display: 'flex', mb: { xs: 2, sm: 3 } }}>{lead}</Box>
+		)}
 
 		{contentBox ? (
 			<Box

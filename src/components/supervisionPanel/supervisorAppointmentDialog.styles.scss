@@ -1,0 +1,6 @@
+// Phone: the full-screen dialog's title steps down from M3 headline-small
+// (24/32) to title-large (22/28), so the short title stays on one line.
+.supervisorAppointmentDialog--compact .m3Dialog__title {
+	font-size: 22px;
+	line-height: 28px;
+}

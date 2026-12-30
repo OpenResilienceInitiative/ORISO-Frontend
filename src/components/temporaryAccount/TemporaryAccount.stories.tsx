@@ -219,16 +219,6 @@ export const GuestDeletedMessagesKept: Story = {
 	}
 };
 
-export const RetentionDividers: Story = {
-	name: 'Counsellor view — divider, both outcomes',
-	render: () => (
-		<div style={{ maxWidth: 600, padding: 24 }}>
-			<GuestRetentionDivider retention="delete" />
-			<GuestRetentionDivider retention="keep" />
-		</div>
-	)
-};
-
 export const KeepMessagesDesktop: Story = {
 	name: '"Keep my messages?" — desktop dialog',
 	globals: desktop1440Globals,

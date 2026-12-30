@@ -3,6 +3,7 @@ import './UserAvatar.styles.scss';
 import { useMemo } from 'react';
 import { AVATAR_SIZES } from '../pseudonym/avatarSizes';
 import { CounsellorAvatar } from './CounsellorAvatar';
+import { useConsultantPicture } from './useConsultantPicture';
 import { AnimalAvatar } from '../pseudonym/AnimalAvatar';
 import { askerAvatarOf } from '../../utils/askerName';
 import type { AvatarChoice } from '../../utils/avatarChoice';
@@ -29,6 +30,11 @@ interface UserAvatarProps {
 	chatOutline?: boolean;
 	/** The avatar the user picked in their profile (#1240); default when absent. */
 	choice?: AvatarChoice | null;
+	/**
+	 * The counsellor's account id when `userId` is something else (a Matrix id);
+	 * their own picture (ORISO-UserService#1049) is looked up with it.
+	 */
+	pictureOwnerId?: string | null;
 }
 
 /**
@@ -46,7 +52,8 @@ export const UserAvatar: React.FC<UserAvatarProps> = ({
 	ring = true,
 	outline = true,
 	chatOutline = false,
-	choice
+	choice,
+	pictureOwnerId
 }) => {
 	const resolvedName = formatMessagePersonName(
 		avatarDisplayName ?? displayName,
@@ -55,6 +62,13 @@ export const UserAvatar: React.FC<UserAvatarProps> = ({
 		lastName
 	);
 	const avatarKey = userId || username || 'unknown';
+	// Advice seekers have no picture: they pick animals. A named counsellor
+	// account needs no saved choice; a bare id only counts with a staff one.
+	const mayHavePicture =
+		choice?.kind !== 'animal' && Boolean(pictureOwnerId || choice);
+	const pictureUrl = useConsultantPicture(
+		mayHavePicture ? (pictureOwnerId ?? userId) : null
+	);
 	const chosenFile = choice?.kind === 'animal' ? choice.file : undefined;
 	// The animal of the pick, else the one the username names (one name,
 	// ADR "One name for the advice seeker"), else the id-derived one.
@@ -86,6 +100,7 @@ export const UserAvatar: React.FC<UserAvatarProps> = ({
 			aria-label={resolvedName || undefined}
 			aria-hidden={resolvedName ? undefined : true}
 			data-testid="user-avatar"
+			data-picture-pending={pictureUrl === undefined || undefined}
 			style={{
 				display: 'inline-flex',
 				alignItems: 'center',
@@ -107,7 +122,17 @@ export const UserAvatar: React.FC<UserAvatarProps> = ({
 						: undefined
 			}}
 		>
-			{choice && choice.kind !== 'animal' ? (
+			{pictureUrl ? (
+				<img
+					data-testid="counsellor-picture"
+					src={pictureUrl}
+					// The wrapper carries the person's name.
+					alt=""
+					width={innerSize}
+					height={innerSize}
+					style={{ borderRadius: '50%', objectFit: 'cover' }}
+				/>
+			) : choice && choice.kind !== 'animal' ? (
 				<CounsellorAvatar
 					choice={choice}
 					displayName={avatarDisplayName ?? displayName}

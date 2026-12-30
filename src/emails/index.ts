@@ -26,6 +26,7 @@ import {
 import {
 	emailAssurance,
 	emailCallToAction,
+	emailDataNotice,
 	emailFootnote
 } from './kit/emailMolecules';
 import {
@@ -98,6 +99,41 @@ export const buildEmail = (
 		html: toEmailDialectHtml(renderEmailHtml(content, options), dialect),
 		text: toEmailDialectText(renderEmailText(content, options), dialect)
 	};
+};
+
+/**
+ * Sample controller for the invitation's data-protection notice (US#1029):
+ * UserService names the mail's sender organisation, so the preview does too.
+ */
+const SAMPLE_DATA_CONTROLLER = emailSampleBrand.orgName;
+
+/**
+ * The notice UserService puts into `{{dataNoticeBlock}}` for an invitation,
+ * already filled: preview substitution is one pass, so the placeholders inside
+ * an inserted block would otherwise stay visible.
+ */
+export const emailSampleDataNoticeBlock = (
+	locale: EmailLocale = 'de-sie'
+): string => {
+	const notice = EMAIL_CONTENT[locale]['einladung-freitext'].dataNotice!;
+	const fill = (value: string): string =>
+		value
+			// Like UserService: a value ending in an abbreviation's dot ("e. V.")
+			// is also the full stop, so the template's own one is dropped.
+			.replace(/\{\{dataControllerName\}\}(\.?)/g, (_, dot: string) =>
+				SAMPLE_DATA_CONTROLLER.endsWith('.')
+					? SAMPLE_DATA_CONTROLLER
+					: SAMPLE_DATA_CONTROLLER + dot
+			)
+			.replace(/\{\{offeringName\}\}/g, 'Online-Beratung');
+	return emailDataNotice({
+		heading: notice.heading,
+		text: fill(notice.text),
+		link: {
+			label: notice.link.label,
+			href: 'https://beratung.example.org/datenschutz'
+		}
+	});
 };
 
 /**
@@ -208,6 +244,11 @@ export const EMAIL_SAMPLE_VALUES: Record<string, string> = {
 	),
 	footerNote:
 		'Diese E-Mail gehört zu Ihrer Einladung und lässt sich nicht abbestellen. Bitte antworten Sie nicht darauf.',
+	// US#1029: who the invitee's data came from, named in the notice. For an
+	// invitation UserService also fills {{dataNoticeBlock}} with the notice;
+	// for a plain notice in this frame it stays empty.
+	dataControllerName: SAMPLE_DATA_CONTROLLER,
+	dataNoticeBlock: emailSampleDataNoticeBlock(),
 
 	// Team and platform operations.
 	teamChangeStatement:

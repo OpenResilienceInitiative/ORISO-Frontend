@@ -46,6 +46,17 @@ export const Inactive: Story = {
 	}
 };
 
+/** One minute before the access is deleted: in words, read out as an alert (review on #2956). */
+export const LastMinute: Story = {
+	args: { notice: 'lastMinute' },
+	play: async ({ canvasElement }) => {
+		const body = within(canvasElement.ownerDocument.body);
+		await expect((await body.findByRole('alert')).textContent).toMatch(
+			/minute/i
+		);
+	}
+};
+
 export const BackActive: Story = { args: { notice: 'back' } };
 
 export const SoundsOff: Story = {

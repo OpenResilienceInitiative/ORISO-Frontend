@@ -54,6 +54,28 @@ export const resolveShardCount = (env = process.env) => {
 		: DEFAULT_STORYBOOK_SHARDS;
 };
 
+/**
+ * CI runs the shards in parallel parts on separate runners (#3012): one runner
+ * needed 26-40 min for all of them and hit its 40-min limit. STORYBOOK_TEST_PART
+ * "i/n" runs every n-th shard starting at shard i, so the n parts together run
+ * each shard exactly once. Unset runs all shards in this process, as before.
+ */
+export const resolveShardIndexes = (shardCount, env = process.env) => {
+	const all = Array.from({ length: shardCount }, (_, offset) => offset + 1);
+	const raw = (env.STORYBOOK_TEST_PART ?? '').trim();
+	if (raw === '') return all;
+	const match = /^(\d+)\/(\d+)$/.exec(raw);
+	const part = match ? Number(match[1]) : Number.NaN;
+	const parts = match ? Number(match[2]) : Number.NaN;
+	// A typo must not run nothing and pass, so it fails loudly instead.
+	if (!(part >= 1 && part <= parts)) {
+		throw new Error(
+			`STORYBOOK_TEST_PART must look like "1/4" (part/parts), got "${raw}"`
+		);
+	}
+	return all.filter((index) => (index - 1) % parts === part - 1);
+};
+
 export const storybookShardArgs = (index, count) =>
 	count > 1
 		? [...storybookVitestArgs, `--shard=${index}/${count}`]
@@ -399,17 +421,18 @@ const reportRetries = (shards, env = process.env) => {
 
 const main = async () => {
 	const shardCount = resolveShardCount();
+	const indexes = resolveShardIndexes(shardCount);
 	const shards = [];
 	try {
-		return await runAllShards(shardCount, shards);
+		return await runAllShards(shardCount, indexes, shards);
 	} finally {
 		reportRetries(shards);
 	}
 };
 
-const runAllShards = async (shardCount, shards) => {
+const runAllShards = async (shardCount, indexes, shards) => {
 	let firstFailure = 0;
-	for (let index = 1; index <= shardCount; index += 1) {
+	for (const index of indexes) {
 		if (shardCount > 1) {
 			console.log(
 				`Storybook component tests: shard ${index}/${shardCount}`

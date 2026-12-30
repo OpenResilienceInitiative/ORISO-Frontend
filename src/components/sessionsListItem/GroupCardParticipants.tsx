@@ -8,7 +8,9 @@ import { useGroupCardMembers } from '../../hooks/useGroupCardMembers';
 import { groupCardParticipants } from './groupCardMemberParticipants';
 
 const AVATAR = AVATAR_SIZES.message;
-const OVERLAP = 24;
+/** Shared with the supervision row's two faces (same width math). */
+export const GROUP_CARD_OVERLAP = 24;
+const OVERLAP = GROUP_CARD_OVERLAP;
 const MAX_FACES = 3;
 
 /** The "+N" badge overhangs the last face (`participantStack--badge`). */

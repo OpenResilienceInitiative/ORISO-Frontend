@@ -20,12 +20,12 @@ import {
 	knockRequesters
 } from './__storybook__/joinRequestFixtures';
 
-/** External API fixture: admission is accepted, while actual group access is still queued. */
 interface AdmissionFailure {
 	status: 403 | 502;
 	reason: 'DPA_NEW_COUNSELLING_NOT_ALLOWED' | 'DPA_POLICY_UNAVAILABLE';
 }
 
+/** Mock API: admission is accepted, but group access is still queued. */
 const queuedApi = (
 	alreadyAccepted: boolean,
 	failure?: AdmissionFailure
@@ -110,14 +110,15 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** Click Let in: 204 accepts the intent, not completed membership. */
+/**
+ * Click Let in, or open Details and choose co-moderation first. The 204
+ * response only accepts the request; membership is not complete yet.
+ */
 export const ModeratorParticipant: Story = { render: () => <Moderator /> };
-/** Open Details and choose co-moderation before accepting the intent. */
-export const ModeratorCoModerator: Story = { render: () => <Moderator /> };
-/** The public own-status resource returns ADMITTING; no second request or withdrawal is valid. */
+/** The requester's own status is ADMITTING, so a second request or a withdrawal is not allowed. */
 export const RequesterAdmitting: Story = { render: () => <Requester /> };
 
-/** Only the exact public refusal/reason pair is rendered through the shared classifier. */
+/** Only the exact public status/reason pair is shown, through the shared error classifier. */
 export const ModeratorRestricted: Story = {
 	render: () => (
 		<Moderator

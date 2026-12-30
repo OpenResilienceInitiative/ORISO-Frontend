@@ -13,8 +13,6 @@ import {
 	isMovable,
 	isSoon,
 	soonEntry,
-	kindFromLocation,
-	neutralFeedEvent,
 	redactForColleague,
 	settleMove,
 	upcomingEntries,
@@ -30,18 +28,6 @@ const entry = (over: Partial<CalendarEntry>): CalendarEntry => ({
 	end: '2026-11-16T10:00:00Z',
 	ownerId: 'me',
 	...over
-});
-
-describe('kindFromLocation', () => {
-	it('maps the stored location values to the four kinds', () => {
-		expect(kindFromLocation('IN_PERSON')).toBe('onsite');
-		expect(kindFromLocation('VIDEO_CALL')).toBe('video');
-		expect(kindFromLocation('LINK')).toBe('video');
-		expect(kindFromLocation('PHONE_CALL')).toBe('phone');
-		expect(kindFromLocation('USER_PHONE')).toBe('phone');
-		expect(kindFromLocation('CHAT')).toBe('chat');
-		expect(kindFromLocation(undefined)).toBeUndefined();
-	});
 });
 
 describe('colleaguesInScope', () => {
@@ -235,21 +221,6 @@ describe('upcomingEntries and isSoon', () => {
 		expect(isSoon(entry({}), now)).toBe(true);
 		expect(isSoon(entry({}), new Date('2026-11-16T08:40:00Z'))).toBe(false);
 		expect(isSoon(entry({}), new Date('2026-11-16T10:00:00Z'))).toBe(false);
-	});
-});
-
-describe('neutralFeedEvent', () => {
-	it('carries no name, kind or note', () => {
-		const event = neutralFeedEvent(
-			entry({ title: 'ruhiges_yak', kind: 'video' }),
-			'https://app.oriso.org/'
-		);
-		expect(event).toEqual({
-			summary: 'ORISO-Termin',
-			start: '2026-11-16T09:00:00Z',
-			end: '2026-11-16T10:00:00Z',
-			url: 'https://app.oriso.org/booking/events'
-		});
 	});
 });
 

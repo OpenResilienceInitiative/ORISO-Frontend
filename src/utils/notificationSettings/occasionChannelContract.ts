@@ -75,6 +75,7 @@ const BROWSER_ASSOCIATIONS: Record<
 	},
 	'rueckmeldung': { kind: 'unmapped' },
 	'mitteilung': { kind: 'unmapped' },
+	'mitteilung-beratung': { kind: 'unmapped' },
 	'konto-einrichten': { kind: 'unmapped' },
 	'anmeldelink': { kind: 'unmapped' },
 	'einmalcode': { kind: 'unmapped' },

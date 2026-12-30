@@ -34,18 +34,18 @@ export const STAFF_JOIN_POLL_MS = 3000;
 export const STAFF_JOIN_NOT_STARTED_POLL_MS = 5000;
 
 /**
- * Which links a counsellor can join: a Direkteinladung for audio or video with
- * an appointment. Every other link keeps the "Sie sind als Beraterin
- * angemeldet" notice: without an appointment each person gets their own
- * conversation, so there is no shared call (the server answers NO_SHARED_CALL).
+ * Which links a counsellor can join: a Direkteinladung for audio or video,
+ * with or without an appointment (product owner, 1 Dec 2026). The medium is
+ * the invitation's own. A chat link and a call share link keep the "Sie sind
+ * als Beraterin angemeldet" notice. Whether a call runs that can be joined is
+ * the server's answer (`CALL_NOT_RUNNING`, `NO_SHARED_CALL`), not the page's.
  */
 export const staffCallMediumOf = (
 	context: InviteLinkContext | null | undefined
 ): 'AUDIO' | 'VIDEO' | null => {
 	const medium = directLinkMediumOf(context);
 	return (medium === 'AUDIO' || medium === 'VIDEO') &&
-		context?.linkKind !== 'CALL' &&
-		Boolean(context?.appointmentStartTime)
+		context?.linkKind !== 'CALL'
 		? medium
 		: null;
 };

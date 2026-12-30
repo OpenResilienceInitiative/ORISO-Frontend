@@ -47,13 +47,19 @@ type Route = {
 	get: unknown[] | number | 'hang';
 	write?: number;
 	reason?: string;
+	/** ADR-042 §5: the history summary; a number answers with that status. */
+	summary?: object | number;
 };
 
-const installFetch = ({ get, write = 200, reason }: Route) => {
+const installFetch = ({ get, write = 200, reason, summary = 404 }: Route) => {
 	const previous = window.fetch;
 	window.fetch = async (input, init) => {
 		const url = typeof input === 'string' ? input : (input as Request).url;
 		const method = init?.method ?? (input as Request).method ?? 'GET';
+		if (/\/appointments\/summary/.test(url))
+			return typeof summary === 'number'
+				? new Response('', { status: summary })
+				: new Response(JSON.stringify(summary), { status: 200 });
 		if (!/\/appointments/.test(url)) return previous(input, init);
 		if (method !== 'GET')
 			return new Response(JSON.stringify(appointment), {
@@ -182,12 +188,63 @@ export const AskerReadsAndCancels: Story = {
 	args: { route: { get: [appointment] }, role: 'asker', canChange: false }
 };
 
+/**
+ * ADR-042 §5: old appointments are deleted, the conversation keeps "Letzter
+ * Termin am <Datum> · <n> Termine" beside its next appointment.
+ */
+export const WithAppointmentHistory: Story = {
+	args: {
+		route: {
+			get: [appointment],
+			summary: { lastAppointmentDate: '2026-11-30', appointmentCount: 3 }
+		},
+		role: 'consultant',
+		canChange: true
+	},
+	play: async ({ canvasElement }) => {
+		await waitFor(() =>
+			expect(
+				canvasElement.querySelector(
+					'[data-cy="conversation-appointment-history"]'
+				)
+			).toHaveTextContent('Letzter Termin am 30.11.2026 · 3 Termine')
+		);
+	}
+};
+
+/** One appointment that took place, nothing planned: the singular, alone. */
+export const OnlyAppointmentHistory: Story = {
+	args: {
+		route: {
+			get: [],
+			summary: { lastAppointmentDate: '2026-09-02', appointmentCount: 1 }
+		},
+		role: 'asker',
+		canChange: false
+	},
+	play: async ({ canvasElement }) => {
+		await waitFor(() =>
+			expect(
+				canvasElement.querySelector(
+					'[data-cy="conversation-appointment-history"]'
+				)
+			).toHaveTextContent('Letzter Termin am 02.09.2026 · 1 Termin')
+		);
+	}
+};
+
 /** A backend without the endpoint: the header stays as it was. */
 export const BackendWithoutEndpoint: Story = {
 	args: { route: { get: 404 }, role: 'consultant', canChange: true },
 	play: async ({ canvasElement }) => {
 		await new Promise((resolve) => setTimeout(resolve, 200));
 		await expect(canvasElement.querySelector('button')).toBeNull();
+		// ADR-042 §5: no summary endpoint either, and no error for it.
+		await expect(
+			canvasElement.querySelector(
+				'[data-cy="conversation-appointment-history"]'
+			)
+		).toBeNull();
 	}
 };
 

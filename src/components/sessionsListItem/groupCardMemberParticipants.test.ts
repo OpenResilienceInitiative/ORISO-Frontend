@@ -15,7 +15,7 @@ describe('group-card human participants (#1806)', () => {
 			member('@system:example.org'),
 			member('@group-chat-system-40:example.org'),
 			member('@agency-40-service:example.org'),
-			member('@old:caritas.local'),
+			member('@notification:caritas.local'),
 			member('@left:example.org', 'Left', 'leave'),
 			member('@invited:example.org', 'Invited', 'invite'),
 			{ userId: '@not-yet-known:example.org', name: 'Unknown membership' }

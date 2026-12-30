@@ -3,6 +3,7 @@ import { Suspense, useContext, useMemo } from 'react';
 import { Loading } from './Loading';
 import { Routes, Route, Navigate, Outlet, useLocation } from 'react-router-dom';
 import { RouterConfigUser, RouterConfigConsultant } from './RouterConfig';
+import { SupervisorReturns } from '../managePeople/SupervisorReturns';
 import { AbsenceHandler } from './AbsenceHandler';
 import {
 	UserDataContext,
@@ -153,15 +154,23 @@ export const Routing = (props: RoutingProps) => {
 								{hasUserAuthority(
 									AUTHORITIES.CONSULTANT_DEFAULT,
 									userData
-								) && <AbsenceHandler />}
+								) && (
+									<>
+										<AbsenceHandler />
+										{userData?.userId && (
+											<SupervisorReturns
+												key={userData.userId}
+												userId={userData.userId}
+											/>
+										)}
+									</>
+								)}
 								{hasUserAuthority(
 									AUTHORITIES.CONSULTANT_DEFAULT,
 									userData
 								) && <ReleaseNote />}
-								{hasUserAuthority(
-									AUTHORITIES.CONSULTANT_DEFAULT,
-									userData
-								) && <TwoFactorNag />}
+								{/* Counsellor deadline or asker recommendation (ADR-047); it gates itself. */}
+								<TwoFactorNag />
 							</div>
 						</E2EEProvider>
 					</>

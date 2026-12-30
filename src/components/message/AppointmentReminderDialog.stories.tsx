@@ -7,8 +7,7 @@ import { phone375Globals } from './messageStoryShell';
  * "Erinnerung" from the ⋮ of an appointment card (#2733): Benachrichtigung
  * and/or E-Mail, and how long before. E-mail is only offered with an address
  * and where the Träger allows it; push that is off shows why and where to
- * turn it on. The server does not send reminders yet — the dialog says so
- * until the UserService endpoint exists (`src/api/appointmentReminder.ts`).
+ * turn it on.
  */
 const meta: Meta<typeof AppointmentReminderDialog> = {
 	title: 'Chat/System messages/Appointment reminder',
@@ -91,4 +90,41 @@ export const PushNotAskedYet: Story = {
 export const Phone: Story = {
 	args: { fullScreen: true, pushState: 'denied' },
 	globals: phone375Globals
+};
+
+export const ServiceUnavailable: Story = {
+	args: { failed: true, pending: true },
+	play: async ({ canvasElement }) => {
+		await waitFor(() =>
+			expect(body(canvasElement).getByRole('alert')).toBeVisible()
+		);
+		await expect(
+			body(canvasElement).getByTestId('appointment-reminder-save')
+		).toBeDisabled();
+	}
+};
+
+export const SavedEmailUnavailable: Story = {
+	args: {
+		emailAvailable: false,
+		initial: {
+			appointmentKey: 'story',
+			start: '2026-12-02T18:00:00Z',
+			leadMinutes: 60,
+			channels: ['email']
+		},
+		onRemove: fn()
+	},
+	play: async ({ canvasElement }) => {
+		const page = body(canvasElement);
+		await expect(
+			await page.findByTestId('appointment-reminder-remove')
+		).toBeEnabled();
+		await expect(
+			page.getByTestId('appointment-reminder-save')
+		).toBeDisabled();
+		await expect(
+			page.queryByRole('checkbox', { name: /E-Mail|Email/ })
+		).not.toBeInTheDocument();
+	}
 };

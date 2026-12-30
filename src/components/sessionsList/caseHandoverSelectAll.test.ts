@@ -27,6 +27,37 @@ const list = [
 ];
 
 describe('caseHandoverPersonOf', () => {
+	it('keeps a withheld counsellor key out of labels and text searches', () => {
+		for (const missing of [null, undefined, '', '  ']) {
+			const row = session(1, 'private-key', 'asker');
+			Object.assign(row.consultant, {
+				displayName: missing,
+				firstName: missing,
+				lastName: missing,
+				username: missing
+			});
+			expect(caseHandoverPersonOf(row, 'counsellor')).toEqual({
+				key: 'private-key',
+				name: ''
+			});
+			expect(caseHandoverMatchedRole(row, { query: 'private-key' })).toBe(
+				'asker'
+			);
+		}
+	});
+
+	it('keeps the permitted full name when the display name is blank', () => {
+		const row = session(1, 'c-1', 'asker');
+		Object.assign(row.consultant, {
+			displayName: '  ',
+			firstName: 'Mia',
+			lastName: 'Winter'
+		});
+		expect(caseHandoverPersonOf(row, 'counsellor')?.name).toBe(
+			'Mia Winter'
+		);
+	});
+
 	it('names the counsellor by display name and the asker by pseudonym', () => {
 		expect(caseHandoverPersonOf(list[0], 'counsellor')).toEqual({
 			key: 'marge',
@@ -64,10 +95,42 @@ describe('caseHandoverPersonOf', () => {
 	it('has no counsellor for an unassigned case', () => {
 		expect(caseHandoverPersonOf(list[4], 'counsellor')).toBeUndefined();
 	});
+
+	it('never groups two unknown owners by a blank identifier', () => {
+		const rows = [1, 2].map((id) => ({
+			item: { id },
+			consultant: { id: ' ', consultantId: '', username: '  ' }
+		}));
+		expect(caseHandoverPersonOf(rows[0], 'counsellor')).toBeUndefined();
+		expect(
+			idsOfSamePerson(rows, rows[0], 'counsellor', new Set([1, 2]))
+		).toEqual([]);
+	});
+
+	it('uses the next real key when an earlier key is blank', () => {
+		const row = { consultant: { id: ' ', consultantId: 'owner' } };
+		expect(caseHandoverPersonOf(row, 'counsellor')).toEqual({
+			key: 'owner',
+			name: ''
+		});
+	});
 });
 
 describe('idsOfSamePerson', () => {
 	const all = new Set([1, 2, 3, 4, 5]);
+
+	it('keeps unnamed owners apart and honours the selectable set', () => {
+		const rows = ['one', 'two', 'one', 'one'].map(
+			(consultantId, index) => ({
+				item: { id: index + 1 },
+				consultant: { consultantId }
+			})
+		);
+		expect(
+			idsOfSamePerson(rows, rows[0], 'counsellor', new Set([1, 2, 4]))
+		).toEqual([1, 4]);
+		expect(idsOfSamePerson(rows, rows[1], 'counsellor', all)).toEqual([2]);
+	});
 
 	it('finds every loaded case of the same counsellor', () => {
 		expect(idsOfSamePerson(list, list[0], 'counsellor', all)).toEqual([

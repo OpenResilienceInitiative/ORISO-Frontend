@@ -17,6 +17,12 @@ vi.mock('./utils/chunkLoadRecovery', () => ({
 		return loadChunk(...args);
 	}
 }));
+vi.mock('./components/groupChat/captureGroupChatInvite', () => ({
+	captureGroupChatInvite: () => {
+		order.push('captureInvite');
+	},
+	watchGroupChatInviteFragment: () => () => undefined
+}));
 vi.mock('./resources/scripts/runtimeConfig', () => ({
 	getRuntimeConfigProblems: () => []
 }));
@@ -46,7 +52,17 @@ describe('initApp', () => {
 
 	it('resumes the closing animation of the previous document, before it loads the app', async () => {
 		await start();
-		expect(order).toEqual(['resume', 'loadChunk']);
+		expect(order.filter((step) => step !== 'captureInvite')).toEqual([
+			'resume',
+			'loadChunk'
+		]);
+	});
+
+	/* #1684: the invite token leaves the address before the router, any
+	   request or the DevToolbar log can read or copy it. */
+	it('takes the group invite token out of the address first', async () => {
+		await start();
+		expect(order[0]).toBe('captureInvite');
 	});
 
 	it('starts the app without waiting for the animation', async () => {

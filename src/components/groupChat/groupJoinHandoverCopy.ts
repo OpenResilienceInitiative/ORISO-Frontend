@@ -8,9 +8,9 @@ import { SELF_HELP_INFO_STEPS } from './entryRoom/GroupInfoGallery';
  * Joining a group opens no counselling enquiry, so nothing here may promise an
  * answer from a counselling centre; the cards are the group's own three.
  */
-export const useGroupJoinHandoverCopy = (): NonNullable<
-	RegistrationHandoverProps['copy']
-> => {
+export const useGroupJoinHandoverCopy = (
+	automaticallyContinues = false
+): NonNullable<RegistrationHandoverProps['copy']> => {
 	const { t } = useTranslation();
 	return useMemo(
 		() => ({
@@ -23,7 +23,12 @@ export const useGroupJoinHandoverCopy = (): NonNullable<
 				'groupChat.joinHandover.encryption',
 				'Verschlüsselt: Was in der Gruppe geschrieben wird, sehen nur ihre Mitglieder.'
 			),
-			cta: t('groupChat.joinHandover.cta', 'Zur Gruppe'),
+			cta: automaticallyContinues
+				? t(
+						'registration.account.temporary.signingIn',
+						'Anmeldung läuft …'
+					)
+				: t('groupChat.joinHandover.cta', 'Zur Gruppe'),
 			status: {
 				preparing: t(
 					'groupChat.joinHandover.status.preparing',
@@ -44,6 +49,6 @@ export const useGroupJoinHandoverCopy = (): NonNullable<
 			},
 			steps: SELF_HELP_INFO_STEPS
 		}),
-		[t]
+		[automaticallyContinues, t]
 	);
 };

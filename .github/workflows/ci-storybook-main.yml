@@ -61,10 +61,15 @@ jobs:
             # fails lint or unit tests. On the PR path the equivalent step is dropped:
             # there "Frontend PR Validation" reports as its own visible check on the
             # same commit, so the reviewer sees the failure before anything merges.
+            #
+            # On `dev` the unit tests are skipped: the PR and the merge queue already
+            # ran them on this code (#3016). `main` and `pre-dev` have no required
+            # checks, so they keep them.
             - name: Run frontend validation and build
               uses: ./.github/actions/node-build
               with:
                   node_version: '22.23.3'
+                  run_unit_tests: ${{ github.ref != 'refs/heads/dev' }}
 
             # The image copies this output instead of rebuilding Storybook inside
             # Docker; see the header of Dockerfile.storybook.

@@ -74,6 +74,26 @@ export const Empty: Story = {
 	}
 };
 
+/**
+ * B14 (Frank, 8 Dec 2026): a guest with a temporary account presses
+ * "Nachricht hinterlassen" at a knock. A message needs an account, so the
+ * dialog says why first; once kept, the cursor goes into the chat.
+ */
+export const ReasonLeaveMessage: Story = {
+	name: 'Before leaving a message at a knock (B14)',
+	args: {
+		reason: 'Eine Nachricht können Sie nur mit einem Konto hinterlassen – nur so lesen Sie später auch die Antwort.'
+	},
+	play: async ({ canvasElement }) => {
+		const page = body(canvasElement);
+		const why = await page.findByText(
+			/Eine Nachricht können Sie nur mit einem Konto hinterlassen/
+		);
+		await waitFor(() => expect(why).toBeVisible());
+		await expect(submit(canvasElement)).toBeDisabled();
+	}
+};
+
 export const EmptyPhone: Story = {
 	name: 'Empty · phone 390',
 	globals: phone390Globals

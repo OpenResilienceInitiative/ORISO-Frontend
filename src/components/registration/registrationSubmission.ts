@@ -1,3 +1,5 @@
+import type { GroupInviteConsent } from '../groupChat/waitingAdmission/groupInviteJoinIntent';
+
 /**
  * Whether an account is being created right now — one value, shared by every
  * mount of the registration screen.
@@ -70,7 +72,11 @@ export const clearRegistrationSubmitting = (): void => {
 	notify();
 };
 
-export type TemporaryAccountLogin = { username: string; password: string };
+export type TemporaryAccountLogin = {
+	username: string;
+	password: string;
+	groupInviteConsent?: GroupInviteConsent;
+};
 
 /**
  * A temporary group join whose account exists but whose automatic login did

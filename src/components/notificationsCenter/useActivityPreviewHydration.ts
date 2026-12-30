@@ -12,7 +12,7 @@ import type { MatrixActivityPreviewLabels } from '../../utils/matrixActivityPrev
 import { useActivityPreviewCache } from './useActivityPreviewCache';
 import { useSideRoomPreviewGate, type SideRoom } from './sideRoomPreviewGate';
 import { useGroupPreviewGate } from './groupPreviewGate';
-import { chatEndedTextKey } from '../message/messageConstants';
+import { chatEndedText } from '../message/messageConstants';
 import {
 	activityEventConversation,
 	describeActivityEvent
@@ -37,6 +37,10 @@ export const useActivityPreviewHydration = (feed: NotificationFeedItem[]) => {
 	const language = i18n.language;
 	const { userData } = useContext(UserDataContext);
 	const sessions = useContext(SessionsDataContext)?.sessions;
+	const isConsultantViewer = hasUserAuthority(
+		AUTHORITIES.CONSULTANT_DEFAULT,
+		userData
+	);
 	const previewLabels = useMemo<MatrixActivityPreviewLabels>(
 		() => ({
 			image: translate('notifications.center.preview.image'),
@@ -45,28 +49,21 @@ export const useActivityPreviewHydration = (feed: NotificationFeedItem[]) => {
 			video: translate('notifications.center.preview.video'),
 			notice: translate('notifications.center.preview.notice'),
 			// System notices read as the chat words them (MessageItemComponent).
-			userLeftChat: hasUserAuthority(
-				AUTHORITIES.CONSULTANT_DEFAULT,
-				userData
-			)
+			userLeftChat: isConsultantViewer
 				? translate('message.userLeftChat')
 				: translate('message.consultantLeftChat'),
 			chatEndedText: (endedBy) =>
-				translate(
-					chatEndedTextKey(
-						endedBy,
-						hasUserAuthority(
-							AUTHORITIES.CONSULTANT_DEFAULT,
-							userData
-						)
-					)
-				),
+				chatEndedText(translate, endedBy, isConsultantViewer),
 			inquiryAccepted: translate(
 				'notifications.events.inquiryAccepted.text'
 			),
 			caseHandoverTakenOver: translate(
 				'caseHandover.systemMessage.tookOverTitle'
 			),
+			caseHandoverHandedBack: translate(
+				'caseHandover.systemMessage.handBackTitle'
+			),
+			supervisionActive: translate('message.supervisionActive.title'),
 			systemNotification: translate('message.systemNotificationTitle'),
 			unsupported: translate('notifications.center.preview.unsupported'),
 			// The chat's own wording for a message this device cannot decrypt.
@@ -79,7 +76,7 @@ export const useActivityPreviewHydration = (feed: NotificationFeedItem[]) => {
 				'notifications.center.preview.eventUnavailable'
 			)
 		}),
-		[translate, userData]
+		[translate, isConsultantViewer]
 	);
 	const candidatePreviewSources = useMemo(
 		() =>
@@ -146,7 +143,20 @@ export const useActivityPreviewHydration = (feed: NotificationFeedItem[]) => {
 							translate,
 							language
 						).text,
-						labels: previewLabels,
+						// #2346: the left-chat line names only this case's asker.
+						labels: session.isGroup
+							? previewLabels
+							: {
+									...previewLabels,
+									chatEndedText: (endedBy, username) =>
+										chatEndedText(
+											translate,
+											endedBy,
+											isConsultantViewer,
+											username,
+											session.user
+										)
+								},
 						sessionId,
 						side,
 						group: session?.isGroup
@@ -164,7 +174,15 @@ export const useActivityPreviewHydration = (feed: NotificationFeedItem[]) => {
 					}
 				];
 			}),
-		[feed, previewLabels, sessions, translate, language, userData?.userId]
+		[
+			feed,
+			previewLabels,
+			sessions,
+			translate,
+			language,
+			userData?.userId,
+			isConsultantViewer
+		]
 	);
 	// Only sessions that could be curtained cost a status request; a group
 	// chat, an enquiry or one's own case previews without one.

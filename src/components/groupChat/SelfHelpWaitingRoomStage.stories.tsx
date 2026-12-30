@@ -203,7 +203,7 @@ export const Overdue1280: Story = {
 	}
 };
 
-/** Days ahead: the 2×2 countdown with the calendar action. */
+/** Upcoming circle with the waiting dial and calendar action. */
 export const Future1440: Story = {
 	name: 'Future · 1440',
 	globals: desktop1440Globals,
@@ -211,6 +211,13 @@ export const Future1440: Story = {
 	play: async ({ canvasElement }) => {
 		await assertCentred(canvasElement);
 	}
+};
+
+export const Future390: Story = {
+	...Future1440,
+	name: 'Future · 390 mobile',
+	globals: phone390Globals,
+	render: () => <Stage layout="mobile" deltaSeconds={FUTURE_SECONDS} />
 };
 
 /** Phone detail view with the M3 bottom navigation bar. */
@@ -459,15 +466,15 @@ export const LightBrandColour390: Story = {
 	play: async ({ canvas }) => {
 		const start = canvas.getByRole('button', { name: 'Chat starten' });
 		await waitFor(() =>
-			expect(
-				wcagContrast(
-					getComputedStyle(start).color,
-					effectiveBackground(start)
-				)
-			).toBeGreaterThanOrEqual(4.5)
+			expect(getComputedStyle(start).backgroundColor).toBe(
+				'rgb(180, 221, 238)'
+			)
 		);
-		await expect(getComputedStyle(start).backgroundColor).toBe(
-			'rgb(180, 221, 238)'
-		);
+		await expect(
+			wcagContrast(
+				getComputedStyle(start).color,
+				effectiveBackground(start)
+			)
+		).toBeGreaterThanOrEqual(4.5);
 	}
 };

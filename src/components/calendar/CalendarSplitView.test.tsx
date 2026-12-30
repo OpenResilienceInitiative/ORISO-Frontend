@@ -778,3 +778,30 @@ describe('CalendarSplitView — scrolls to a chosen time (review 4594744890)', (
 		expect(at18).toBeGreaterThan(px(8 - 7));
 	});
 });
+
+describe('CalendarSplitView — a colleague column shows their own avatar (US#1849)', () => {
+	it('heads the column with the motif the colleague picked', () => {
+		const { container } = render(
+			<CalendarSplitView
+				day={MONDAY}
+				role="consultant"
+				ownerId="me"
+				colleagues={[
+					{
+						id: 'kaya',
+						displayName: 'A. Kaya',
+						avatar: { avatarKind: 'ICON', avatarId: 'owl' }
+					}
+				]}
+				entries={[]}
+				now={new Date(2026, 10, 16, 7)}
+				workingPlan={HOURS}
+			/>
+		);
+		expect(
+			container.querySelector(
+				'[data-cy="calendar-split-column-kaya"] .calendarSplit__head [data-testid="calendar-person-avatar"] [data-testid="counsellor-avatar"]'
+			)
+		).not.toBeNull();
+	});
+});

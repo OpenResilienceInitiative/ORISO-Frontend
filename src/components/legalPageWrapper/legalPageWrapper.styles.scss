@@ -55,14 +55,86 @@
 
 	// Clearly visible warning shown while the tenant legal text is missing
 	// or empty (placeholder state, not legally maintained yet).
+	// Tokens, not the fixed yellow: on the dark theme the light yellow fill
+	// left light text on a light box (Staging, 2026-12-04).
 	&__placeholderNotice {
-		background-color: $yellow-1;
-		border-left: 4px solid $yellow-6;
+		background-color: var(--m3-tertiary-container, $yellow-1);
+		border-left: 4px solid var(--m3-tertiary, $yellow-6);
 		border-radius: 4px;
-		color: var(--m3-on-surface, $primary);
+		color: var(--m3-on-tertiary-container, $primary);
 		font-size: $font-size-primary;
 		font-weight: $font-weight-medium;
 		margin: 0 0 $grid-base-two;
 		padding: $grid-base-two;
+	}
+
+	// Public imprint / privacy page (`kind` given): the same words as the
+	// login popup, set as a reading page — title, the Beratungsstelle first
+	// when the link names one, then the platform. Long tenant texts use the
+	// LegalTextReader (chapter chips, fullscreen); the page itself scrolls.
+	// Only the vertical rhythm: the horizontal padding is the stage layout's
+	// own (on desktop it clears the fixed 40vw stage).
+	&--page .stageLayout__content {
+		padding-top: 48px;
+		padding-bottom: 96px;
+
+		@include breakpoint($fromXLarge) {
+			padding-top: 72px;
+		}
+	}
+
+	&__page {
+		color: var(--m3-on-surface, #1e1e1e);
+		display: flex;
+		flex-direction: column;
+		gap: 32px;
+		max-width: 680px;
+		width: 100%;
+	}
+
+	&__title {
+		color: var(--m3-on-surface, #1e1e1e);
+		font-size: 32px;
+		font-weight: $font-weight-medium;
+		letter-spacing: 0;
+		line-height: 40px;
+		margin: 0;
+	}
+
+	&__section {
+		display: flex;
+		flex-direction: column;
+		gap: 16px;
+
+		& + & {
+			border-top: 1px solid var(--m3-outline-variant, #c4c7c5);
+			padding-top: 32px;
+		}
+	}
+
+	&__sectionTitle {
+		color: var(--m3-on-surface, #1e1e1e);
+		font-size: 22px;
+		font-weight: $font-weight-medium;
+		line-height: 28px;
+		margin: 0;
+	}
+
+	// The platform note reads like the popup's: the platform speaking, in
+	// paragraphs, secondary text colour. No box — it is the content.
+	&__note {
+		color: var(--m3-on-surface-variant, #444748);
+		font-size: 16px;
+		line-height: 1.6;
+		margin: 0;
+
+		p {
+			margin: 0 0 16px;
+			white-space: pre-line;
+		}
+
+		p:last-child {
+			margin-bottom: 0;
+		}
 	}
 }

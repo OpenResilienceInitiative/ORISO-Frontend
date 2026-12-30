@@ -1,0 +1,54 @@
+// Call glass (#2908). The rules are ORISO-ElementCall's
+// docs/design/call-glass.md (accepted by Frank on 9 Dec 2026); the tokens
+// sit on :root in mui-variables-mapping.scss under the same names as Element
+// Call's src/oriso/glass.css, so the minimised call and the call itself are
+// one glass. Storybook: Call/Glass.
+
+// - icons only (bars, strips): `--oriso-glass-bg`, the 72% veil
+// - with text (menus, sheets, the dock's name): `--oriso-glass-bg-text`, 86%
+// - reduced transparency or no backdrop-filter: the surface colour, no veil
+// - medium or high contrast (ORISO setting or the system's): the opaque
+//   canvas with a 1px edge
+
+@mixin call-glass-solid($fill) {
+	background: $fill;
+	-webkit-backdrop-filter: none;
+	backdrop-filter: none;
+	box-shadow: none;
+}
+
+@mixin call-glass-contrast {
+	@include call-glass-solid(var(--m3-surface-container-lowest, Canvas));
+	border: 1px solid var(--m3-outline, CanvasText);
+}
+
+@mixin call-glass($text: false) {
+	@if $text {
+		background: var(--oriso-glass-bg-text);
+	} @else {
+		background: var(--oriso-glass-bg);
+	}
+	color: var(--oriso-glass-ink);
+	-webkit-backdrop-filter: var(--oriso-glass-filter);
+	backdrop-filter: var(--oriso-glass-filter);
+	box-shadow: var(--oriso-glass-shadow);
+
+	@supports not (
+		(backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))
+	) {
+		@include call-glass-solid(var(--m3-surface-container-high, Canvas));
+	}
+
+	@media (prefers-reduced-transparency: reduce) {
+		@include call-glass-solid(var(--m3-surface-container-high, Canvas));
+	}
+
+	@media (prefers-contrast: more), (forced-colors: active) {
+		@include call-glass-contrast;
+	}
+
+	html[data-oriso-contrast-level='medium'] &,
+	html[data-oriso-contrast-level='high'] & {
+		@include call-glass-contrast;
+	}
+}

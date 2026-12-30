@@ -416,6 +416,8 @@ describe('formatMatrixTimelineEvent missing-key marker (#1827)', () => {
 			'Nachricht verschlüsselt'
 		);
 		expect(formatted.undecryptableReason).toBeUndefined();
+		// Still a row nobody can read yet: the chat follows it once it opens.
+		expect(formatted.isLocked).toBe(true);
 	});
 
 	it('leaves readable messages unmarked', () => {
@@ -425,6 +427,7 @@ describe('formatMatrixTimelineEvent missing-key marker (#1827)', () => {
 			'Nachricht verschlüsselt'
 		);
 		expect(formatted.undecryptableReason).toBeUndefined();
+		expect(formatted.isLocked).toBeUndefined();
 	});
 });
 
@@ -725,5 +728,44 @@ describe('lifted blur (#2494 *9)', () => {
 			''
 		);
 		expect(ownDeleted?.t).toBe('rm');
+	});
+});
+
+describe('forwarded messages (P1 v2.0.21, FE#2926)', () => {
+	it('carries who wrote a forwarded message and when', () => {
+		const formatted = formatMatrixTimelineEvent(
+			makeEvent({
+				'msgtype': 'm.text',
+				'body': 'Hallo',
+				'org.oriso.forwarded': {
+					senderName: 'Marge Simpson',
+					ts: 1765400000000
+				}
+			}),
+			null,
+			'encrypted'
+		);
+		expect(formatted.forwarded).toEqual({
+			senderName: 'Marge Simpson',
+			ts: 1765400000000
+		});
+	});
+
+	it('marks an m.notice so it cannot be picked for forwarding', () => {
+		const formatted = formatMatrixTimelineEvent(
+			makeEvent({ msgtype: 'm.notice', body: 'Wartung' }),
+			null,
+			'encrypted'
+		);
+		expect(formatted.isNotice).toBe(true);
+	});
+
+	it('an ordinary message is not marked as forwarded', () => {
+		const formatted = formatMatrixTimelineEvent(
+			makeEvent({ msgtype: 'm.text', body: 'Hallo' }),
+			null,
+			'encrypted'
+		);
+		expect(formatted.forwarded).toBeUndefined();
 	});
 });

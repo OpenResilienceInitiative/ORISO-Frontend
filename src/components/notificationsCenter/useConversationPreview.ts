@@ -23,6 +23,7 @@ import { chatTransportService } from '../../services/chatTransportService';
 import { decodeUsername } from '../../utils/encryptionHelpers';
 import { getTenantSettings } from '../../utils/tenantSettingsHelper';
 import { shouldShowGroupChatJoinView } from '../groupChat/groupChatHelpers';
+import { pendingDeletionOf } from '../sessionDeletion/pendingDeletion';
 import { shouldBlockAnonymousInquiryChat } from '../session/anonymousConsentInvariant';
 import { readAnonymousGateState } from '../session/anonymousGateStorage';
 import {
@@ -69,6 +70,11 @@ export interface ConversationPreviewModel {
 	 * appointment entry then keeps its detail view instead of a blank notice.
 	 */
 	hidesContentSettled: boolean;
+	/**
+	 * #2924: every lookup has answered. Until then the capabilities fail
+	 * closed ("not yours"), which the pane must not show as a verdict.
+	 */
+	settled: boolean;
 	composerTarget: PreviewComposerTarget;
 	/** For the co-access notice (its end date). */
 	caseHandoverStatus: CaseHandoverStatus | null;
@@ -139,10 +145,19 @@ export const useConversationPreview = (
 		[event]
 	);
 	const roomId = visible ? (conversation?.roomId ?? null) : null;
-	const { session, ready: sessionLookupDone } = useSession(
+	const {
+		session,
+		ready: sessionLookupDone,
+		answersCurrentRequest
+	} = useSession(
 		roomId,
 		roomId ? (conversation?.sessionId ?? undefined) : undefined
 	);
+	// #2924: useSession clears its result only in effect cleanup, so the
+	// first render for a new room still carries the previous room's session.
+	// Nothing settles until the lookup has answered the current request
+	// (room and session id: two cards in one room can differ in both).
+	const roomSwitching = !answersCurrentRequest;
 	const sessionId = session?.item?.id as number | undefined;
 	const isConsultant = userData ? isConsultantUser(userData) : undefined;
 	// Same effective platform -> Traeger -> agency result the opened chat uses.
@@ -193,12 +208,13 @@ export const useConversationPreview = (
 		);
 
 	// Read only — the Timeline never creates a team discussion.
-	const { discussion } = useTeamDiscussionChannel({
+	const teamLookup =
+		counselling &&
+		tenant.featureTeamDiscussionEnabled !== false &&
+		getModality(session as any) === Modality.AGENCY_COUNSELLING;
+	const { discussion, resolved: teamLookupDone } = useTeamDiscussionChannel({
 		sessionId,
-		enabled:
-			counselling &&
-			tenant.featureTeamDiscussionEnabled !== false &&
-			getModality(session as any) === Modality.AGENCY_COUNSELLING,
+		enabled: teamLookup,
 		allowCreate: false,
 		teamChannelRequested: false
 	});
@@ -309,7 +325,8 @@ export const useConversationPreview = (
 		isGroup: Boolean(session?.isGroup),
 		active: (session?.item as any)?.active,
 		subscribed: (session?.item as any)?.subscribed,
-		isBanned: bannedUsers.includes(userData?.userName)
+		isBanned: bannedUsers.includes(userData?.userName),
+		isDeleted: Boolean(pendingDeletionOf(session))
 	});
 	// A pending lookup hides content. A failed lookup may expose only the
 	// explicitly assigned counsellor's main room, and still forbids writes.
@@ -333,7 +350,7 @@ export const useConversationPreview = (
 		isAnonymousChat,
 		teamDiscussionOpen: discussion?.status === 'OPEN',
 		threadsEnabled,
-		stillLoading,
+		stillLoading: stillLoading || roomSwitching,
 		supervisorLookupFailed,
 		anonymousGateBlocked,
 		groupJoinBlocked
@@ -342,10 +359,15 @@ export const useConversationPreview = (
 	// #2275 review: a lookup that finished without a session (a foreign case)
 	// settles too, so the entry says why it is hidden and offers no Open.
 	const sessionSettled =
-		Boolean(session?.item) || (Boolean(sessionLookupDone) && !session);
+		!roomSwitching &&
+		(Boolean(session?.item) || (Boolean(sessionLookupDone) && !session));
 	const settled =
 		sessionSettled &&
 		isConsultant !== undefined &&
+		// #2924 review: the tenant features and the team room decide the
+		// room kind; without them a team room reads as "not yours".
+		agencyPolicy?.state !== 'loading' &&
+		(!teamLookup || teamLookupDone !== false) &&
 		caseHandover !== 'loading' &&
 		// A finished lookup settles even when it failed (value null);
 		// `stillLoading` stays fail-closed for the capabilities above.
@@ -359,6 +381,7 @@ export const useConversationPreview = (
 		roomKind,
 		capabilities,
 		hidesContentSettled: settled && capabilities.contentHidden,
+		settled,
 		composerTarget:
 			roomKind === 'supervision'
 				? {

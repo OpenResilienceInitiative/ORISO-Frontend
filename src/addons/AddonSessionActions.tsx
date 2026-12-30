@@ -4,19 +4,48 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { ActiveSessionContext, LocaleContext } from '../globalState';
 import { appTitle, useCaseAddonApps } from './addonRegistry';
+import { badgeText } from './addonLink';
 import { AddonBadge } from './AddonBadge';
 import { AddonIcon } from './AddonIcon';
 import { addonActionId, parseAddonPanel, withAddonPanel } from './addonPanel';
 import './addons.styles';
 
-/** Buttons in the case view header that open the counsellor's add-on apps as side panel. */
-export const AddonSessionActions = () => {
-	const { t: translate } = useTranslation();
+/** The counsellor's add-on apps of the case view header (`consultant.session`). */
+export const useAddonSessionActionApps = () => {
 	const activeSession = useContext(ActiveSessionContext)?.activeSession;
-	const apps = useCaseAddonApps('consultant.session', {
+	return useCaseAddonApps('consultant.session', {
 		agencyId: activeSession?.item?.agencyId,
 		sessionId: activeSession?.item?.id
 	});
+};
+
+/**
+ * What the session menu's button announces while the header actions live in
+ * the menu: the summed badges and, per app with a badge, its title and count.
+ */
+export const useAddonSessionActionsBadge = (inMenu: boolean) => {
+	const { t: translate } = useTranslation();
+	const apps = useAddonSessionActionApps();
+	const locale = useContext(LocaleContext)?.locale ?? 'de';
+	const withBadge = inMenu
+		? apps.filter(({ app }) => badgeText(app.badge))
+		: [];
+	return {
+		count: withBadge.reduce(
+			(sum, { app }) => sum + Math.floor(Number(app.badge)),
+			0
+		),
+		labels: withBadge.map(
+			({ app }) =>
+				`${appTitle(app, locale)}: ${translate('addons.badge', { count: app.badge })}`
+		)
+	};
+};
+
+/** Buttons in the case view header that open the counsellor's add-on apps as side panel. */
+export const AddonSessionActions = () => {
+	const { t: translate } = useTranslation();
+	const apps = useAddonSessionActionApps();
 	const location = useLocation();
 	const navigate = useNavigate();
 	const locale = useContext(LocaleContext)?.locale ?? 'de';

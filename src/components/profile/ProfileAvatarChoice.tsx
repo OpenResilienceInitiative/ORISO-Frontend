@@ -1,3 +1,8 @@
+import {
+	geometryFilesOfFigure,
+	geometryOfAskerName,
+	personsOfAskerName
+} from '../../utils/anonName/setNames';
 import * as React from 'react';
 import { useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -11,15 +16,22 @@ import {
 } from '../../globalState';
 import { useUserMutate } from '../../hooks/useUserMutate';
 import { useOwnAvatarUserId } from '../../hooks/useOwnAvatarUserId';
-import { ALL_ANIMAL_FILES } from '../../utils/pseudonymGenerator';
-import { askerAvatarOf } from '../../utils/askerName';
+import {
+	askerAvatarOf,
+	askerNameOf,
+	storedFileFor
+} from '../../utils/askerName';
 import {
 	avatarIdOfFile,
 	chosenAvatarOf,
 	counsellorChoiceOf,
 	counsellorMotifFilesOf
 } from '../../utils/avatarChoice';
-import { activeCounsellorAvatarSet } from '../../utils/avatarSets';
+import {
+	activeAskerAvatarSet,
+	activeCounsellorAvatarSet,
+	avatarFilesOfSet
+} from '../../utils/avatarSets';
 import { AvatarPicker, INITIALS_TILE } from './AvatarPicker/AvatarPicker';
 import { CounsellorAvatar } from '../message/CounsellorAvatar';
 import { Text } from '../text/Text';
@@ -67,6 +79,28 @@ export const ProfileAvatarChoice = ({
 	// re-renders the picker once the tenant resolves and the mirror holds its set.
 	useTenant();
 	const counsellorSet = activeCounsellorAvatarSet();
+	// An advice seeker picks from the set the admin chose for them. Under
+	// another set than the animals, the "Standard" tile (the animal the
+	// User-ID names) stays only for someone who never picked, so the picture
+	// they have now is still offered.
+	// A colour + given name stays with the persons set, also while the tenant
+	// briefly reads as animals: an animal saved for it would lose the colour.
+	const askerSet = personsOfAskerName(askerNameOf(ownUsername))
+		? 'persons'
+		: activeAskerAvatarSet();
+	// The stored pick as the views use it: for a colour + shape name only a
+	// drawing of that shape (askerAvatarOf), else the named shape shows.
+	const askerPick = isConsultant
+		? undefined
+		: storedFileFor(ownUsername, choice);
+	const offersAskerDefault =
+		askerSet === 'animals' || askerPick === undefined;
+	// A colour + shape name decides the shape: only its drawings are offered,
+	// since a stored drawing of another shape would not show (askerAvatarOf).
+	const namedFigure = geometryOfAskerName(askerNameOf(ownUsername))?.figure;
+	const askerFilesToPick = namedFigure
+		? geometryFilesOfFigure(namedFigure.stem)
+		: avatarFilesOfSet(askerSet);
 	let saved: string | null = null;
 	if (isConsultant) {
 		const counsellorChoice = counsellorChoiceOf(choice, counsellorSet);
@@ -74,8 +108,8 @@ export const ProfileAvatarChoice = ({
 			counsellorChoice.kind === 'motif'
 				? counsellorChoice.file
 				: INITIALS_TILE;
-	} else if (choice && choice.kind !== 'initials') {
-		saved = choice.file;
+	} else if (askerPick !== undefined) {
+		saved = askerPick;
 	}
 	// Shows the pick at once; the reloaded user data takes over afterwards.
 	const [pending, setPending] = useState<string | null | undefined>();
@@ -120,13 +154,13 @@ export const ProfileAvatarChoice = ({
 				files={
 					isConsultant
 						? counsellorMotifFilesOf(counsellorSet)
-						: ALL_ANIMAL_FILES
+						: askerFilesToPick
 				}
 				value={pending !== undefined ? pending : saved}
 				onChange={choose}
 				label={translate('profile.avatar.label')}
 				defaultTile={
-					isConsultant
+					isConsultant || !offersAskerDefault
 						? undefined
 						: {
 								avatar: derived,
@@ -134,7 +168,7 @@ export const ProfileAvatarChoice = ({
 								selected:
 									pending !== undefined
 										? pending === null
-										: choice === null
+										: askerPick === undefined
 							}
 				}
 				initialsTile={

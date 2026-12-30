@@ -19,8 +19,14 @@ it('asks without credentials, with the link’s agency and token, for a bounded 
 	expect(fetchData).toHaveBeenCalledWith(
 		expect.objectContaining({
 			url: expect.stringMatching(
-				/\/service\/users\/chat\/19\/invite-context\?agencyId=7&inviteToken=q2%2FVx$/
+				/\/service\/users\/chat\/19\/invite-context\?agencyId=7$/
 			),
+			/* #1684: the secret is a header, never part of the logged URL. */
+			headersData: {
+				'X-Invite-Token': 'q2/Vx',
+				/* Without it `fetchData` hands back the raw Response, not JSON. */
+				'Content-Type': 'application/json'
+			},
 			method: FETCH_METHODS.GET,
 			skipAuth: true,
 			timeout: expect.any(Number)

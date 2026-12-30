@@ -184,12 +184,15 @@ export const addonNotice = (
 	};
 };
 
+const NO_PARAMS: Record<string, string> = Object.freeze({});
+
 export const useAddonHostProps = (
 	addon: AvailableAddon,
 	app: AddonApp,
 	slot: AddonSlot,
 	placement: AddonPlacement = {},
-	registration?: AddonRegistrationProps
+	registration?: AddonRegistrationProps,
+	params: Record<string, string> = NO_PARAMS
 ): Omit<AddonHostProps, 'domElement'> => {
 	const { userData } = useContext(UserDataContext) ?? {};
 	const { tenant } = useContext(TenantContext) ?? {};
@@ -251,6 +254,7 @@ export const useAddonHostProps = (
 			askerId,
 			api,
 			navigate: goTo,
+			params,
 			notify,
 			...(isRegistration ? { topicId, postcode, complete, back } : {})
 		}),
@@ -272,6 +276,7 @@ export const useAddonHostProps = (
 			askerId,
 			api,
 			goTo,
+			params,
 			notify,
 			themeVersion,
 			isRegistration,

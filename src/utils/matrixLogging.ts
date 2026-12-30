@@ -14,7 +14,8 @@ const isLevelSettable = (target: Logger): target is LevelSettableLogger =>
 
 const setLoggerLevel = (target: Logger, level: LogLevelDesc): void => {
 	if (isLevelSettable(target)) {
-		target.setLevel(level);
+		// Not persisted: the storage key would contain the room id.
+		target.setLevel(level, false);
 	}
 };
 
@@ -26,6 +27,14 @@ const isMatrixVerboseLoggingEnabled = (
 	verboseLogging: string | undefined = process.env
 		.REACT_APP_MATRIX_VERBOSE_LOGGING
 ): boolean => verboseLogging === 'true';
+
+const removeStoredLogLevels = (): void => {
+	try {
+		Object.keys(window.localStorage)
+			.filter((key) => key.startsWith('loglevel:matrix'))
+			.forEach((key) => window.localStorage.removeItem(key));
+	} catch {}
+};
 
 const applyProductionLogLevel = (rootLogger: MatrixLogger): void => {
 	setLoggerLevel(rootLogger, PRODUCTION_LOG_LEVEL);
@@ -56,6 +65,7 @@ export const configureMatrixLogging = (
 	}
 
 	configured = true;
+	removeStoredLogLevels();
 	applyProductionLogLevel(logger);
 };
 

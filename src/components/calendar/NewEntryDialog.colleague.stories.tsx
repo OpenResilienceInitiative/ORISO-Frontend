@@ -1,3 +1,10 @@
+import { useMediaQuery } from 'react-responsive';
+import { COMPACT_MAX_WIDTH } from './calendarViews';
+import { SessionsDataProvider } from '../../globalState/provider/SessionsDataProvider';
+import { CircleSettingsView } from '../conversationCreate/circle/CircleSettingsView';
+import '../conversationCreate/conversationCreate.styles.scss';
+import '../groupChat/createChat.styles.scss';
+import { consultationHoursFromApi } from './calendarConsultationHours';
 import { EditMeetingDialog } from './ColleagueAppointmentForm';
 import * as React from 'react';
 import { useState } from 'react';
@@ -45,6 +52,36 @@ const body = () => within(document.body);
 
 /** As before: a counselling conversation is chosen. */
 export const WithAdviceSeeker: Story = {};
+
+/**
+ * US#1849: the colleague picker shows each colleague as every counsellor
+ * in ORISO: the motif they picked (A. Kaya, owl), else their initials on
+ * the brand circle (E. Demir), never an advice seeker's derived animal.
+ */
+export const ColleaguePickerAvatars: Story = {
+	play: async () => {
+		await userEvent.click(
+			await body().findByRole('radio', { name: 'Kolleg:in' })
+		);
+		await userEvent.click(
+			await body().findByRole('combobox', { name: 'Kolleg:in' })
+		);
+		const avatarOf = async (name: string) =>
+			(
+				await body().findByRole('option', {
+					name: new RegExp(`^${name}`)
+				})
+			).querySelector<HTMLElement>('[data-testid="counsellor-avatar"]');
+		await waitFor(async () =>
+			expect(
+				(await avatarOf('A. Kaya'))?.getAttribute('data-avatar-kind')
+			).toBe('ICON')
+		);
+		await expect(
+			(await avatarOf('E. Demir'))?.getAttribute('data-avatar-kind')
+		).toBe('INITIALS');
+	}
+};
 
 /** "Kolleg:in" chosen: the colleague list replaces "Beratung". */
 export const WithColleague: Story = {
@@ -180,4 +217,99 @@ export const EditTeam: Story = {
 			onClose={fn()}
 		/>
 	)
+};
+
+function EntryPreview({
+	args,
+	circle
+}: {
+	args: React.ComponentProps<typeof NewEntryDialog>;
+	circle: boolean;
+}) {
+	const [open, setOpen] = useState(true);
+	const compact = useMediaQuery({ maxWidth: COMPACT_MAX_WIDTH });
+	return (
+		<SessionsDataProvider>
+			<button type="button" onClick={() => setOpen(true)}>
+				Neuer Eintrag
+			</button>
+			{open && (
+				<NewEntryDialog
+					{...args}
+					fullScreen={compact}
+					open
+					onClose={() => setOpen(false)}
+					consultationHours={consultationHoursFromApi(undefined)}
+					onSaveConsultationHours={fn()}
+					renderCircle={
+						circle
+							? (_slot, back, done) => (
+									<div
+										className="conversationCreate"
+										style={{ height: 'auto' }}
+									>
+										<CircleSettingsView
+											agencyOptions={[
+												{
+													value: '101',
+													label: 'Beratungsstelle'
+												}
+											]}
+											selectedAgency={101}
+											onAgencyChange={fn()}
+											activeLanguages={['de', 'en']}
+											translationAvailable
+											prefill={{
+												topic: 'Sucht',
+												modality: 'VIDEO'
+											}}
+											topicOptions={[
+												{
+													label: 'Sucht',
+													value: 'Sucht'
+												}
+											]}
+											people={[]}
+											compact
+											calendarBack={back}
+											calendarDone={done}
+										/>
+									</div>
+								)
+							: undefined
+					}
+				/>
+			)}
+		</SessionsDataProvider>
+	);
+}
+export const EntryWithoutCircle: Story = {
+	render: (args) => <EntryPreview args={args} circle={false} />
+};
+export const EntryWithCircle: Story = {
+	render: (args) => <EntryPreview args={args} circle />,
+	play: async () => {
+		const choice = await body().findByRole('radio', {
+			name: 'Gesprächskreis'
+		});
+		await userEvent.click(choice);
+		await expect(choice).toHaveAttribute('aria-checked', 'true');
+	}
+};
+export const CircleFromEntry: Story = {
+	render: (args) => <EntryPreview args={args} circle />,
+	play: async () => {
+		await userEvent.click(
+			await body().findByRole('radio', { name: 'Gesprächskreis' })
+		);
+		await userEvent.click(
+			await body().findByRole('button', { name: 'Weiter' })
+		);
+		// The dialog may still be fading in: the button is there, but hidden.
+		await waitFor(() =>
+			expect(
+				body().getByRole('button', { name: /Erstellen/i })
+			).toBeVisible()
+		);
+	}
 };

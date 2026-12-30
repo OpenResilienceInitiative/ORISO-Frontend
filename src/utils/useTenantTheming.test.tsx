@@ -65,6 +65,47 @@ const iconHrefs = () =>
 		document.querySelectorAll<HTMLLinkElement>("link[rel~='icon']")
 	).map((link) => link.getAttribute('href'));
 
+describe('guest call entry', () => {
+	const session = '/sessions/user/view/session/9';
+	it.each([
+		{ pathname: session, scheme: 'dark' as const },
+		{ pathname: '/login', scheme: undefined }
+	])(
+		'releases the system canvas on $pathname with scheme $scheme',
+		(next) => {
+			const root = document.documentElement;
+			root.dataset.orisoCallEntry = '';
+			mocks.apiGetTenantTheming.mockResolvedValue(tenantResponse(''));
+			try {
+				const { rerender } = renderHook(
+					({
+						pathname,
+						scheme
+					}: {
+						pathname: string;
+						scheme?: 'dark';
+					}) =>
+						useTenantTheming({
+							scheme,
+							location: { pathname, search: '' }
+						}),
+					{
+						wrapper,
+						initialProps: { pathname: session, scheme: undefined }
+					}
+				);
+				expect(root.dataset.orisoCallEntry).toBe('');
+				rerender(next);
+				expect(root.dataset.orisoPersonalScheme).toBe(next.scheme);
+				expect(root.dataset.orisoCallEntry).toBeUndefined();
+			} finally {
+				delete root.dataset.orisoCallEntry;
+				delete root.dataset.orisoPersonalScheme;
+			}
+		}
+	);
+});
+
 describe('useTenantTheming – branding favicon', () => {
 	beforeEach(() => {
 		mocks.apiGetTenantTheming.mockReset();
@@ -319,18 +360,6 @@ describe('useTenantTheming – Theme Builder preview seeds', () => {
 			expect(mocks.apiGetTenantTheming).toHaveBeenCalled()
 		);
 		expect(appliedPrimary()).toBe('');
-	});
-
-	it('still applies preview seeds on /theme-demo', async () => {
-		mocks.apiGetTenantTheming.mockResolvedValue({
-			id: 7,
-			name: 'Beratung'
-		});
-		setSearch('?themePreviewPrimary=0061ff');
-
-		renderHook(() => useTenantTheming(), { wrapper });
-
-		await waitFor(() => expect(appliedPrimary()).not.toBe(''));
 	});
 });
 

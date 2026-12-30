@@ -17,7 +17,8 @@ const labels = {
 	notInChatLabel: 'nicht im Chat',
 	emptyLabel: 'Niemand gefunden',
 	unavailableLabel: 'Liste konnte nicht geladen werden',
-	loadingLabel: 'Wird geladen …'
+	loadingLabel: 'Wird geladen …',
+	forbiddenLabel: 'Hier nicht erlaubt'
 };
 
 const candidate: MentionCandidate = {
@@ -29,7 +30,12 @@ const candidate: MentionCandidate = {
 
 const renderList = (
 	items: MentionCandidate[],
-	directoryState: 'loading' | 'ready' | 'error' | 'unavailable' = 'ready'
+	directoryState:
+		| 'loading'
+		| 'ready'
+		| 'error'
+		| 'forbidden'
+		| 'unavailable' = 'ready'
 ) =>
 	render(
 		<MentionList
@@ -48,6 +54,15 @@ describe('MentionList empty states (#993)', () => {
 		expect(
 			screen.getByText('Liste konnte nicht geladen werden')
 		).toBeTruthy();
+	});
+
+	it('says mentions are not available when the server refuses the list', () => {
+		renderList([], 'forbidden');
+
+		expect(screen.getByRole('status').textContent).toBe(
+			'Hier nicht erlaubt'
+		);
+		expect(screen.queryByText('Niemand gefunden')).toBeNull();
 	});
 
 	it('distinguishes "nobody matches" from a failed request', () => {

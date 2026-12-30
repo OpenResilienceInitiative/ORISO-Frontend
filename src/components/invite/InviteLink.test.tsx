@@ -2,6 +2,7 @@
 
 import * as React from 'react';
 import {
+	act,
 	cleanup,
 	fireEvent,
 	render,
@@ -24,15 +25,18 @@ import { GlobalComponentContext } from '../../globalState/provider/GlobalCompone
 import { autoLogin, redirectToApp } from '../registration/autoLogin';
 import {
 	applyRedeemSessionCredentials,
-	assignInviteSessionDisplayName,
-	redirectToInviteSession
+	assignInviteSessionDisplayName
 } from './inviteLinkHelpers';
 import { apiGetAnonymousEnquiryDetails } from '../../api/apiGetAnonymousEnquiryDetails';
 import { apiGetInviteLinkContext } from '../../api/apiGetInviteLinkContext';
 import { apiFinishAnonymousConversation } from '../../api/apiFinishAnonymousConversation';
-import { slugifyNameFragment } from '../../utils/askerName';
 import { setTokenExpiryInLocalStorage } from '../sessionCookie/accessSessionLocalStorage';
+import { apiPatchUserData } from '../../api/apiPatchUserData';
+import { setActiveAvatarSets } from '../../utils/avatarSets';
 
+vi.mock('../../api/apiPatchUserData', () => ({
+	apiPatchUserData: vi.fn(() => Promise.resolve())
+}));
 vi.mock('../../api/apiRedeemInviteLink', async () => {
 	const actual = await vi.importActual<
 		typeof import('../../api/apiRedeemInviteLink')
@@ -83,8 +87,7 @@ vi.mock('../../api/apiGetInviteLinkContext', () => ({
 }));
 vi.mock('./inviteLinkHelpers', () => ({
 	applyRedeemSessionCredentials: vi.fn(),
-	assignInviteSessionDisplayName: vi.fn(),
-	redirectToInviteSession: vi.fn()
+	assignInviteSessionDisplayName: vi.fn()
 }));
 
 vi.mock('lottie-web', () => ({ default: {} }));
@@ -201,6 +204,7 @@ describe('InviteLink legacy identity', () => {
 					username: expect.not.stringMatching(/^Anonymous-/),
 					agencyId: '7',
 					postcode: '00000',
+					anonymousStyle: true,
 					consultingType: '3',
 					mainTopicId: '11',
 					preferredLanguage: 'de'
@@ -290,10 +294,33 @@ describe('InviteLink legacy identity', () => {
 				'room 42'
 			)
 		);
-		/* The room replaces the redirect: the guest stays on this page. */
-		expect(redirectToInviteSession).not.toHaveBeenCalled();
 		expect(apiPostRegistration).not.toHaveBeenCalled();
 		expect(screen.queryByLabelText('User-ID')).toBeNull();
+	});
+
+	it('stores the picture of the admin-chosen set for a redeemed guest (ORISO-Admin#1527)', async () => {
+		setActiveAvatarSets({ avatarSetAskers: 'persons' });
+		try {
+			vi.mocked(redeemInviteLink).mockResolvedValue({
+				sessionId: 42,
+				userName: 'anon_1',
+				accessToken: 'access-token',
+				refreshToken: 'refresh-token',
+				expiresIn: 300,
+				refreshExpiresIn: 600
+			});
+			vi.mocked(assignInviteSessionDisplayName).mockResolvedValue(null);
+
+			renderInvite();
+
+			await waitFor(() =>
+				expect(apiPatchUserData).toHaveBeenCalledWith({
+					avatarId: expect.stringMatching(/^person-\d+$/)
+				})
+			);
+		} finally {
+			setActiveAvatarSets(undefined);
+		}
 	});
 });
 
@@ -458,6 +485,25 @@ describe('InviteLink asks who is live before anything is created', () => {
 		expect(assignInviteSessionDisplayName).not.toHaveBeenCalled();
 	});
 
+	it('withdraws a guest when their sign-in cannot be confirmed after redeem', async () => {
+		renderInvite();
+		await waitFor(() => expect(roomProps.current?.invite?.topicId).toBe(3));
+		vi.mocked(applyRedeemSessionCredentials).mockRejectedValueOnce(
+			new Error('unavailable')
+		);
+		await expect(
+			roomProps.current.invite.redeem('katze_sam_4821')
+		).rejects.toThrow();
+		expect(apiFinishAnonymousConversation).toHaveBeenCalledWith(
+			42,
+			expect.any(String)
+		);
+		expect(
+			localStorage.getItem('oriso.invite.session.token-123')
+		).toBeNull();
+		expect(redeemInviteLink).toHaveBeenCalledTimes(1);
+	});
+
 	it('keeps the room open when the rolled User-ID was taken meanwhile', async () => {
 		renderInvite();
 		await waitFor(() => expect(roomProps.current?.invite?.topicId).toBe(3));
@@ -471,6 +517,30 @@ describe('InviteLink asks who is live before anything is created', () => {
 		/* Not the unusable-invite page: the link is fine, the room rolls again. */
 		expect(screen.getByTestId('live-chat-entry-room')).toBeTruthy();
 		expect(applyRedeemSessionCredentials).not.toHaveBeenCalled();
+	});
+
+	/* ORISO-Helm#99: the link still works, so never the "no longer usable" page. */
+	it('offers another try when the bot check could not be passed', async () => {
+		renderInvite();
+		await waitFor(() => expect(roomProps.current?.invite?.topicId).toBe(3));
+		vi.mocked(redeemInviteLink).mockRejectedValueOnce(
+			new Response('', {
+				status: 400,
+				headers: { 'X-Reason': 'BOT_CHECK_FAILED' }
+			})
+		);
+
+		await act(async () => {
+			await roomProps.current.invite
+				.redeem('katze_sam_4821')
+				.catch(() => undefined);
+		});
+
+		expect(screen.getByText('inviteLink.resume.title')).toBeTruthy();
+		fireEvent.click(
+			screen.getByRole('button', { name: 'Erneut versuchen' })
+		);
+		expect(await screen.findByTestId('live-chat-entry-room')).toBeTruthy();
 	});
 
 	it('shows a neutral loader while checking the invitation', async () => {
@@ -823,23 +893,20 @@ describe('InviteLink on-arrival redeem without a context', () => {
 		expect(userId).not.toMatch(/^anon/i);
 	});
 
-	it('names the guest with the display spelling of the same roll, never anon_', async () => {
+	/* #2988 (Frank, 11 Dec 2026): one identity. The session alias is the
+	   redeemed User-ID itself — the exact login string — not a three-word
+	   display spelling of the same roll. */
+	it('names the guest with the redeemed User-ID itself, never a second name', async () => {
 		renderInvite();
 
 		await waitFor(() =>
 			expect(assignInviteSessionDisplayName).toHaveBeenCalled()
 		);
 		const userId = vi.mocked(redeemInviteLink).mock.calls[0][1]!;
-		const [, , identity] = vi.mocked(assignInviteSessionDisplayName).mock
+		const [, alias] = vi.mocked(assignInviteSessionDisplayName).mock
 			.calls[0];
-		expect(identity?.displayName).toBeTruthy();
-		expect(identity?.displayName).not.toMatch(/anon|Anonym/i);
-		/* Same identity: the handle is built from its animal and name. */
-		expect(
-			userId.startsWith(`${slugifyNameFragment(identity!.animalLabel)}_`)
-		).toBe(true);
-		expect(userId).toContain(slugifyNameFragment(identity!.name));
-		expect(identity!.displayName).toContain(identity!.name);
+		expect(userId).toMatch(GENERATOR_HANDLE);
+		expect(alias).toBe(userId);
 		await waitFor(() =>
 			expect(screen.getByTestId('live-chat-entry-room')).toBeTruthy()
 		);

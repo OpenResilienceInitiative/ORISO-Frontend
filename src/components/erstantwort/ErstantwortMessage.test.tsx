@@ -48,7 +48,7 @@ function setup(
 	messageId?: string,
 	settings: Partial<TenantDataSettingsInterface> = {},
 	capability?: boolean,
-	passSkipAnimation = true
+	passSkipAnimation: boolean | 'animate' = true
 ) {
 	const userData = {
 		email: 'asker@example.org',
@@ -81,9 +81,11 @@ function setup(
 							messageId={messageId}
 							conversationType={conversationType}
 							isAskerEmailEnabled={isAskerEmailEnabled}
-							{...(passSkipAnimation
-								? { skipAnimation: true }
-								: {})}
+							{...(passSkipAnimation === 'animate'
+								? { skipAnimation: false }
+								: passSkipAnimation
+									? { skipAnimation: true }
+									: {})}
 						/>
 					</ModalProvider>
 				</TenantContext.Provider>
@@ -301,6 +303,45 @@ it('draws a persisted first answer as one block on first render and after a remo
 			{},
 			undefined,
 			false
+		);
+		expect(screen.getByText('Body whoReadsAlong')).toBeTruthy();
+		expect(
+			second.container.querySelector('.erstantwort__bubble--typing')
+		).toBeNull();
+	} finally {
+		vi.useRealTimers();
+	}
+});
+
+it('plays the entrance of a just-arrived answer once: reopening the chat within the minute shows it as one block (#2838 review)', () => {
+	vi.useFakeTimers();
+	try {
+		const raw = firstResponse('whoReadsAlong', 'emailNotification');
+		const first = setup(
+			false,
+			undefined,
+			undefined,
+			raw,
+			'$entrance-once',
+			{},
+			undefined,
+			'animate'
+		);
+		expect(
+			first.container.querySelector('.erstantwort__bubble--typing')
+		).not.toBeNull();
+		first.unmount();
+
+		// The person leaves and comes back while the answer is still "new".
+		const second = setup(
+			false,
+			undefined,
+			undefined,
+			raw,
+			'$entrance-once',
+			{},
+			undefined,
+			'animate'
 		);
 		expect(screen.getByText('Body whoReadsAlong')).toBeTruthy();
 		expect(

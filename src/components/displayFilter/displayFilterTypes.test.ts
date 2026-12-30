@@ -14,8 +14,7 @@ import {
 	matchesOtherChip,
 	isKindMuted,
 	kindSoundOverride,
-	kindPillMode,
-	isKindPinned
+	kindPillMode
 } from './displayFilterTypes';
 
 describe('displayFilterTypes (#1377)', () => {
@@ -369,13 +368,11 @@ describe('sound per kind (Frank 2026-09-16: Ton statt In der Liste)', () => {
 			pillMode: 'fixed'
 		});
 		expect(kindPillMode(pinned, 'liveChat')).toBe('fixed');
-		expect(isKindPinned(pinned, 'liveChat')).toBe(true);
 		expect(isDisplayFilterCustomised(pinned, ['liveChat'])).toBe(true);
 		const session = setKindSetting(pinned, 'liveChat', {
 			pillMode: 'session'
 		});
 		expect(kindPillMode(session, 'liveChat')).toBe('session');
-		expect(isKindPinned(session, 'liveChat')).toBe(false);
 		expect(isDisplayFilterCustomised(session, ['liveChat'])).toBe(true);
 		const dynamic = setKindSetting(session, 'liveChat', {
 			pillMode: 'dynamic'
