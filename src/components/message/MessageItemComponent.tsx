@@ -361,6 +361,8 @@ export interface MessageItem {
 	isNotice?: boolean;
 	/** P1 v2.0.21 (FE#2926): this message is a forwarded copy. */
 	forwarded?: ForwardOrigin | null;
+	/** The text cannot be read yet: still being opened, or without a key. */
+	isLocked?: boolean;
 	/** #1827: this device has no room key for the message (not an error). */
 	undecryptableReason?: 'missing-key';
 	/** #1869: sent by a temporary account and deleted together with it. */
@@ -833,9 +835,14 @@ export const MessageItemComponent = ({
 		handleDecryptionSuccess
 	]);
 
+	// Text that needs no decryption is shown in the update that brings it. The
+	// state above follows one render later, and the row would grow after the
+	// chat has already scrolled to its end.
+	const messageBody = isE2eeEnabled ? decryptedMessage : message;
+
 	const parsedMessage = useMemo(
-		() => parseMessagePrefixes(decryptedMessage),
-		[decryptedMessage]
+		() => parseMessagePrefixes(messageBody),
+		[messageBody]
 	);
 	/* #1188: a system notice belongs to the conversation, not to the account
 	   that happened to post it. Laid out as "mine", the takeover notice lost
@@ -1303,7 +1310,7 @@ export const MessageItemComponent = ({
 			);
 			return sanitizeHtml(preparedMessage, sanitizeHtmlDefaultOptions);
 		}
-		// `parsedMessage` is itself memoized on `decryptedMessage`, so this one
+		// `parsedMessage` is itself memoized on `messageBody`, so this one
 		// dependency already tracks every change to the decrypted body.
 	}, [parsedMessage.cleanedMessage, translate]);
 
@@ -1328,8 +1335,8 @@ export const MessageItemComponent = ({
 	   rather than fall through to the generic system-notification chrome, which
 	   would show a raw JSON blob. */
 	const isErstantwortEvent = useMemo(
-		() => isErstantwortMessage(decryptedMessage),
-		[decryptedMessage]
+		() => isErstantwortMessage(messageBody),
+		[messageBody]
 	);
 	const erstantwortModality = useMemo(
 		() => notificationConversationType(activeSession),
@@ -1582,8 +1589,7 @@ export const MessageItemComponent = ({
 	 * it is known and genuinely empty. Only the first must never be dressed up
 	 * as a finished message.
 	 */
-	const isBodyResolved =
-		decryptedMessage !== null && decryptedMessage !== undefined;
+	const isBodyResolved = messageBody !== null && messageBody !== undefined;
 
 	const getMessageDate = () => {
 		// Defence in depth (N-2): a message without a date must never send
@@ -2435,10 +2441,10 @@ export const MessageItemComponent = ({
 			case isE2EEActivatedMessage:
 				return <E2EEActivatedMessage />;
 			case isReassignmentMessage:
-				// `decryptedMessage` is the plaintext in E2EE and plain rooms alike.
+				// `messageBody` is the plaintext in E2EE and plain rooms alike.
 				return (
 					<HistoricalReassignMessage
-						message={decryptedMessage || ''}
+						message={messageBody || ''}
 						// Includes anonymous guests: no legal-name lookup (#1486).
 						isAsker={isAskerViewer}
 						isMySession={isMySession}
@@ -3453,7 +3459,7 @@ export const MessageItemComponent = ({
 				{getMessageDate()}
 				<ErstantwortMessage
 					readOnly={blocksLeavingActions}
-					rawMessage={decryptedMessage}
+					rawMessage={messageBody}
 					messageId={_id}
 					conversationType={erstantwortModality}
 					sessionId={activeSession?.item?.id}
