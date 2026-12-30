@@ -5646,8 +5646,8 @@
 					"valid": "E-posta adresinizi girin"
 				},
 				"resend": {
-					"headline": "İşe yaramadı mı?",
-					"hint": "E-posta adresinize bir kod gönderdik. Lütfen kodu giriniz.",
+					"headline": "Kod yok mu?",
+					"hint": "E-postamızdaki kodu girin.",
 					"new": "Yeni kod gönder",
 					"sent": "Yeni kod gönderildi",
 					"countdown": "Yeni kod gönder ({{time}})",

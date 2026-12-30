@@ -5646,8 +5646,8 @@
 					"valid": "Indiquer l'adresse e-mail"
 				},
 				"resend": {
-					"headline": "Ça n'a pas marché ?",
-					"hint": "Nous vous avons envoyé un code à votre adresse e-mail. Veuillez saisir ce code.",
+					"headline": "Pas de code ?",
+					"hint": "Saisissez le code reçu par e-mail.",
 					"new": "Envoyer un nouveau code",
 					"sent": "Nouveau code envoyé",
 					"countdown": "Envoyer un nouveau code ({{time}})",

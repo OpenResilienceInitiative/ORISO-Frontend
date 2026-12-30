@@ -1881,7 +1881,6 @@
 					"info": "Du kannst nur eine E-Mail-Adresse bei uns hinterlegen. Falls Du die E-Mail-Adresse hier änderst, erhältst Du auf diese E-Mail-Adresse zukünftig auch die Benachrichtigungen."
 				},
 				"resend": {
-					"hint": "Wir haben Dir einen Code an Deine E-Mail-Adresse geschickt. Bitte gib den Code ein.",
 					"failed": "Der Code konnte nicht gesendet werden. Bitte versuch es erneut.",
 					"tooMany": "Zu viele Codes angefordert. Bitte warte einige Minuten, bevor Du einen neuen anforderst."
 				},

@@ -219,8 +219,6 @@
 				position: absolute;
 				inset: 0;
 				overflow: hidden;
-				transition: transform 560ms cubic-bezier(0.5, 0, 0.2, 1);
-				will-change: transform;
 			}
 			[data-login-curtain-panel='stage'] {
 				color: var(--stage-ink);
@@ -344,181 +342,64 @@
 				background: var(--curtain-button, var(--stage-color));
 				color: var(--curtain-button-ink, var(--stage-ink));
 				opacity: 1;
-				/* Gathered, as the login button was when the page changed. */
-				clip-path: inset(0 32% round 100px);
-				animation: oriso-button-breathe 1400ms ease-in-out infinite;
 			}
-			[data-login-curtain-shape='button'] > span {
+			/* The login page as it stood, and the thread that goes on over it. */
+			[data-login-curtain-view],
+			[data-login-page],
+			[data-login-thread] {
 				position: absolute;
 				inset: 0;
-				display: flex;
-				align-items: center;
-				overflow: hidden;
-				font:
-					500 13px/1 ui-monospace,
-					SFMono-Regular,
-					Menlo,
-					monospace;
-				letter-spacing: 0.12em;
-				white-space: nowrap;
 			}
-			[data-login-curtain-shape='button'] > span > span {
-				animation: oriso-button-signs 1600ms linear infinite;
+			[data-login-page],
+			[data-login-thread] {
+				z-index: 2;
+				pointer-events: none;
 			}
-			@keyframes oriso-button-breathe {
-				50% {
-					scale: 1.06;
-				}
+			[data-login-page] > * {
+				position: absolute;
+				box-sizing: border-box;
+				margin: 0;
 			}
-			@keyframes oriso-button-signs {
-				to {
-					transform: translateX(-50%);
-				}
+			[data-login-page] > span {
+				z-index: 1;
+				white-space: pre;
+				font-family: 'Inter Variable', Arial, sans-serif;
 			}
-			/* The curtain stays closed until the app behind it is ready, then
-			   splits open (#2774). Until then the signs keep moving: they turn
-			   in the fields and fall over the panel. Transform and opacity
-			   only, so the compositor keeps them moving while the app's code is
-			   parsed on the main thread. */
+			[data-login-thread] {
+				opacity: 0;
+				transition: opacity 160ms ease-out;
+			}
+			/* The app is ready: the curtain sweeps everything away, left to
+			   right, on the phone top to bottom. The frame moves one way and
+			   its content the other, so the page stands still while it goes.
+			   Transform only: the compositor keeps it smooth while the app
+			   renders. The time is LOGIN_HANDOVER_SWEEP_MS. */
 			#loginHandoverSplash[data-login-curtain][data-phase='revealing'] {
 				pointer-events: none;
 			}
-			/* Ready: the signs stand still, then the curtain parts. Both
-			   halves travel the same distance, so they leave the seam at the
-			   same speed (#2774). */
-			[data-phase='revealing'] [data-login-signs] *,
-			[data-phase='revealing'] [data-login-signs],
-			[data-phase='revealing'] [data-login-curtain-shape='button'],
-			[data-phase='revealing'] [data-login-curtain-shape='button'] * {
-				animation-play-state: paused;
+			#loginHandoverSplash[data-login-curtain],
+			[data-login-curtain-view] {
+				transition: transform 520ms cubic-bezier(0.65, 0, 0.35, 1);
+				will-change: transform;
 			}
-			[data-login-curtain='horizontal'][data-phase='revealing']
-				[data-login-curtain-panel='stage'] {
-				transform: translateX(-100vw);
-			}
-			[data-login-curtain='horizontal'][data-phase='revealing']
-				[data-login-curtain-panel='form'] {
+			[data-login-curtain='horizontal'][data-phase='revealing'] {
 				transform: translateX(100vw);
 			}
-			[data-login-curtain='vertical'][data-phase='revealing']
-				[data-login-curtain-panel='stage'] {
-				transform: translateY(-100dvh);
+			[data-login-curtain='horizontal'][data-phase='revealing']
+				[data-login-curtain-view] {
+				transform: translateX(-100vw);
 			}
-			[data-login-curtain='vertical'][data-phase='revealing']
-				[data-login-curtain-panel='form'] {
+			[data-login-curtain='vertical'][data-phase='revealing'] {
 				transform: translateY(100dvh);
 			}
-			[data-login-signs] {
-				font:
-					13px/1 ui-monospace,
-					SFMono-Regular,
-					Menlo,
-					monospace;
-				white-space: pre;
-				pointer-events: none;
-			}
-			/* A reel of sign lines per field: it steps one line at a time. */
-			[data-login-signs='reel'] {
-				position: absolute;
-				inset: 0 12px;
-				overflow: hidden;
-				color: var(--stage-color);
-			}
-			[data-login-signs='reel'] > span {
-				display: block;
-				line-height: var(--line);
-				animation: oriso-signs-turn var(--turn) steps(5) infinite;
-				will-change: transform;
-			}
-			/* The form's words and icons, turning where they stood. */
-			[data-login-signs='mark'] {
-				position: absolute;
-				overflow: hidden;
-				color: var(--curtain-ink);
-				opacity: 0.8;
-			}
-			[data-login-signs='mark'] > span {
-				display: block;
-				animation: oriso-signs-turn var(--turn) steps(5) infinite;
-				will-change: transform;
-			}
-			/* A scan beam passes over the form now and then, as if each line
-			   were being sealed. */
-			[data-login-signs='scan'] {
-				position: absolute;
-				inset: 0 0 auto;
-				height: 140px;
-				background: linear-gradient(
-					transparent,
-					color-mix(in srgb, var(--stage-color) 16%, transparent) 70%,
-					color-mix(in srgb, var(--stage-color) 45%, transparent) 96%,
-					transparent
-				);
-				animation: oriso-signs-scan 2600ms cubic-bezier(0.45, 0, 0.3, 1)
-					infinite;
-				will-change: transform;
-			}
-			@keyframes oriso-signs-scan {
-				from {
-					transform: translateY(-160px);
-				}
-				to {
-					transform: translateY(110dvh);
-				}
-			}
-			/* Strands of small signs drifting down over the panel. */
-			[data-login-signs='rain'] {
-				position: absolute;
-				inset: 0;
-				overflow: hidden;
-				color: var(--curtain-ink);
-				opacity: 0.3;
-				animation: oriso-signs-swell 1600ms ease-in-out 3s both;
-			}
-			[data-login-signs='rain'] > span {
-				position: absolute;
-				top: 0;
-				font-size: 12px;
-				line-height: 1.15;
-				white-space: pre;
-				animation: oriso-signs-fall var(--fall) linear var(--delay)
-					infinite;
-				will-change: transform;
-			}
-			@keyframes oriso-signs-turn {
-				to {
-					transform: translateY(-83.333%);
-				}
-			}
-			@keyframes oriso-signs-fall {
-				from {
-					transform: translateY(-40vh);
-				}
-				to {
-					transform: translateY(110vh);
-				}
-			}
-			/* A longer wait gets a little livelier: more rain. */
-			@keyframes oriso-signs-swell {
-				to {
-					opacity: 0.5;
-				}
+			[data-login-curtain='vertical'][data-phase='revealing']
+				[data-login-curtain-view] {
+				transform: translateY(-100dvh);
 			}
 			@media (prefers-reduced-motion: reduce) {
-				[data-login-curtain-panel] {
+				#loginHandoverSplash[data-login-curtain],
+				[data-login-curtain-view] {
 					transition: none;
-				}
-				[data-login-signs='reel'] > span,
-				[data-login-signs='mark'] > span,
-				[data-login-signs='scan'],
-				[data-login-curtain-shape='button'],
-				[data-login-curtain-shape='button'] > span > span,
-				[data-login-signs='rain'] {
-					animation: none;
-				}
-				[data-login-signs='rain'],
-				[data-login-signs='scan'] {
-					display: none;
 				}
 			}
 		</style>
@@ -561,6 +442,13 @@
 						'position:fixed;inset:0;z-index:10001;';
 					splash.style.backgroundColor =
 						document.documentElement.style.backgroundColor;
+					// Turned or resized since: the plain curtain is enough.
+					var standing =
+						mark.page &&
+						Array.isArray(mark.page.parts) &&
+						mark.page.width === window.innerWidth
+							? mark.page
+							: null;
 					var drawCurtain = function (curtain) {
 						splash.dataset.loginCurtain = curtain.axis;
 						splash.style.backgroundColor = 'transparent';
@@ -705,15 +593,20 @@
 						};
 						drawCopy('title', curtain.title, '600');
 						drawCopy('claim', curtain.claim, '400');
-						drawShape('sheet', curtain.sheet);
-						if (Array.isArray(curtain.fields)) {
+						// The picture of the page draws these itself.
+						if (!standing) drawShape('sheet', curtain.sheet);
+						if (!standing && Array.isArray(curtain.fields)) {
 							curtain.fields.slice(0, 3).forEach(function (rect) {
 								drawShape('field', rect);
 							});
 						}
-						drawShape('button', curtain.button);
-						splash.appendChild(form);
-						splash.appendChild(stage);
+						if (!standing) drawShape('button', curtain.button);
+						var view = document.createElement('div');
+						view.dataset.loginCurtainView = '';
+						view.appendChild(form);
+						view.appendChild(stage);
+						splash.appendChild(view);
+						return view;
 					};
 					var place = function (el, rect) {
 						el.style.position = 'absolute';
@@ -723,136 +616,159 @@
 						el.style.height = rect.h + 'px';
 						el.style.margin = '0';
 					};
-					// The signs of the login keep moving on the curtain until
-					// the app is ready (#2774): a reel per field, rain over
-					// the panel. Built once; CSS moves them.
-					var SIGNS =
-						'ABCDEFGHKLMNPRSTUVXYZabdefhkmnrstuvxyz0123456789#%&*+=<>/';
-					var signs = function (count) {
-						var out = '';
-						for (var n = 0; n < count; n++)
-							out += SIGNS.charAt(
-								Math.floor(Math.random() * SIGNS.length)
-							);
-						return out;
+					var plainColor = function (value) {
+						return typeof value === 'string' &&
+							/^(?:rgba?|color)\([\w\d.,%\s/-]+\)$/.test(value)
+							? value
+							: '';
 					};
-					var animateSigns = function () {
-						var button = splash.querySelector(
-							"[data-login-curtain-shape='button']"
+					var sameOrigin = function (value) {
+						var url = new URL(value, location.href);
+						return url.origin === location.origin ? url.href : '';
+					};
+					var SVG = 'http://www.w3.org/2000/svg';
+					var drawPart = function (part) {
+						if (
+							!part ||
+							!within(part.x, -9999, 9999) ||
+							!within(part.y, -9999, 9999) ||
+							!within(part.w, 0, 9999) ||
+							!within(part.h, 0, 9999)
+						)
+							return;
+						var el;
+						if (part.k === 'text') {
+							el = document.createElement('span');
+							el.textContent = String(part.t).slice(0, 400);
+							el.style.fontSize = Number(part.f) + 'px';
+							el.style.lineHeight = part.h + 'px';
+							el.style.fontWeight = String(part.b);
+							el.style.color = plainColor(part.c);
+							if (part.s)
+								el.style.letterSpacing = Number(part.s) + 'px';
+							if (part.u) el.style.textDecoration = 'underline';
+						} else if (part.k === 'box') {
+							el = document.createElement('div');
+							el.style.borderRadius = Number(part.r) + 'px';
+							el.style.backgroundColor = plainColor(part.c);
+							if (part.l)
+								el.style.border =
+									Number(part.lw) +
+									'px solid ' +
+									plainColor(part.l);
+						} else if (part.k === 'icon' && Array.isArray(part.p)) {
+							el = document.createElementNS(SVG, 'svg');
+							part.p.forEach(function (shape) {
+								if (!Array.isArray(shape.m)) return;
+								var path = document.createElementNS(
+									SVG,
+									'path'
+								);
+								path.setAttribute('d', String(shape.d));
+								path.setAttribute(
+									'transform',
+									'matrix(' +
+										shape.m.map(Number).join(' ') +
+										')'
+								);
+								path.style.fill = plainColor(shape.c) || 'none';
+								if (shape.s) {
+									path.style.stroke = plainColor(shape.s);
+									path.style.strokeWidth = Number(shape.sw);
+								}
+								el.appendChild(path);
+							});
+						} else if (part.k === 'image') {
+							var src = /^data:image\//.test(part.src)
+								? part.src
+								: sameOrigin(part.src);
+							if (!src) return;
+							el = document.createElement('img');
+							el.alt = '';
+							el.src = src;
+							el.style.objectFit = 'contain';
+							if (/^[a-z\d.%() -]+$/.test(part.q || ''))
+								el.style.filter = part.q;
+						} else return;
+						el.style.left = part.x + 'px';
+						el.style.top = part.y + 'px';
+						// A fallback font may be wider: never wrap or clip.
+						if (part.k !== 'text') el.style.width = part.w + 'px';
+						el.style.height = part.h + 'px';
+						if (within(part.o, 0, 1)) el.style.opacity = part.o;
+						return el;
+					};
+					var drawPage = function (view) {
+						var page = document.createElement('div');
+						page.dataset.loginPage = '';
+						standing.parts.slice(0, 120).forEach(function (part) {
+							var el = drawPart(part);
+							if (el) page.appendChild(el);
+						});
+						view.appendChild(page);
+					};
+					// The same worker as on the login page draws the thread on,
+					// at the same moment of its way, off the main thread.
+					var goOnWithThread = function (view, thread) {
+						if (
+							!thread ||
+							!thread.scene ||
+							typeof thread.worker !== 'string' ||
+							!within(Date.now() - thread.startedAt, 0, 300000) ||
+							typeof OffscreenCanvas === 'undefined' ||
+							matchMedia('(prefers-reduced-motion: reduce)')
+								.matches
+						)
+							return;
+						var url = sameOrigin(thread.worker);
+						if (!url) return;
+						var scale = Math.min(window.devicePixelRatio || 1, 2);
+						var canvas = document.createElement('canvas');
+						canvas.dataset.loginThread = '';
+						canvas.width = Math.round(standing.width * scale);
+						canvas.height = Math.round(standing.height * scale);
+						canvas.style.width = standing.width + 'px';
+						canvas.style.height = standing.height + 'px';
+						var worker = new Worker(
+							url,
+							thread.module ? { type: 'module' } : undefined
 						);
-						if (button) {
-							var band = document.createElement('span');
-							var strip = document.createElement('span');
-							strip.textContent = signs(40);
-							strip.textContent += strip.textContent;
-							band.appendChild(strip);
-							button.appendChild(band);
-						}
-						var decoration = splash.querySelector(
-							'[data-login-curtain-decoration]'
+						worker.onmessage = function (event) {
+							if (event.data && event.data.type === 'ready')
+								canvas.style.opacity = '1';
+						};
+						splash.addEventListener(
+							'oriso:login-thread-end',
+							function () {
+								worker.terminate();
+							}
 						);
-						var marks = Array.isArray(mark.curtain.marks)
-							? mark.curtain.marks.slice(0, 24)
-							: [];
-						for (var m = 0; decoration && m < marks.length; m++) {
-							var word = marks[m];
-							if (
-								!word ||
-								!within(word.x, 0, 100) ||
-								!within(word.y, 0, 100) ||
-								!within(word.w, 0.1, 100) ||
-								!within(word.h, 0.1, 100) ||
-								!within(word.n, 1, 40)
-							)
-								continue;
-							var line = Math.max(
-								10,
-								(word.h * window.innerHeight) / 100
-							);
-							var box = document.createElement('div');
-							box.dataset.loginSigns = 'mark';
-							box.style.left = word.x + '%';
-							box.style.top = word.y + '%';
-							box.style.width = word.w + '%';
-							box.style.height = line + 'px';
-							box.style.fontSize =
-								(within(word.f, 8, 40)
-									? word.f
-									: Math.min(22, Math.max(9, line * 0.72))) +
-								'px';
-							box.style.lineHeight = line + 'px';
-							var turns = document.createElement('span');
-							var rows = [];
-							for (var r = 0; r < 6; r++)
-								rows.push(signs(Math.floor(word.n)));
-							turns.textContent = rows.join('\n');
-							turns.style.setProperty(
-								'--turn',
-								700 + (m % 5) * 160 + 'ms'
-							);
-							box.appendChild(turns);
-							decoration.appendChild(box);
-						}
-						var fields = splash.querySelectorAll(
-							"[data-login-curtain-shape='field']"
+						view.appendChild(canvas);
+						var surface = canvas.transferControlToOffscreen();
+						worker.postMessage(
+							{
+								type: 'start',
+								canvas: surface,
+								scale: scale,
+								scene: thread.scene,
+								picture: 'signIn',
+								sealed: true,
+								pressedAt: thread.startedAt,
+								timeOrigin: 0
+							},
+							[surface]
 						);
-						for (var f = 0; f < fields.length; f++) {
-							var field = fields[f];
-							var reel = document.createElement('div');
-							reel.dataset.loginSigns = 'reel';
-							reel.style.setProperty(
-								'--line',
-								field.getBoundingClientRect().height + 'px'
-							);
-							var strip = document.createElement('span');
-							var lines = [];
-							for (var l = 0; l < 6; l++) lines.push(signs(18));
-							strip.textContent = lines.join('\n');
-							strip.style.setProperty(
-								'--turn',
-								520 + f * 140 + 'ms'
-							);
-							reel.appendChild(strip);
-							field.appendChild(reel);
-						}
-						var panel = splash.querySelector(
-							"[data-login-curtain-panel='form']"
-						);
-						if (!panel) return;
-						var rain = document.createElement('div');
-						rain.dataset.loginSigns = 'rain';
-						var count = Math.min(
-							28,
-							Math.ceil(panel.getBoundingClientRect().width / 56)
-						);
-						for (var i = 0; i < count; i++) {
-							var strand = document.createElement('span');
-							var column = [];
-							for (
-								var c = 0,
-									len = 6 + Math.floor(Math.random() * 7);
-								c < len;
-								c++
-							)
-								column.push(signs(1));
-							strand.textContent = column.join('\n');
-							var fall = 5 + Math.random() * 6;
-							strand.style.left =
-								((i + Math.random() * 0.6) / count) * 100 + '%';
-							strand.style.setProperty('--fall', fall + 's');
-							strand.style.setProperty(
-								'--delay',
-								-Math.random() * fall + 's'
-							);
-							rain.appendChild(strand);
-						}
-						panel.insertBefore(rain, panel.firstChild);
-						var scan = document.createElement('div');
-						scan.dataset.loginSigns = 'scan';
-						panel.appendChild(scan);
 					};
 					if (mark.curtain) {
-						drawCurtain(mark.curtain);
+						var view = drawCurtain(mark.curtain);
+						if (standing) {
+							drawPage(view);
+							try {
+								goOnWithThread(view, mark.thread);
+							} catch (e) {
+								// The standing page is enough.
+							}
+						}
 					} else {
 						splash.style.pointerEvents = 'none';
 					}
@@ -880,10 +796,12 @@
 						splash.appendChild(label);
 					}
 					document.body.appendChild(splash);
-					if (mark.curtain) animateSigns();
 					// Never outlive a failed boot.
 					setTimeout(function () {
 						if (!splash.isConnected) return;
+						splash.dispatchEvent(
+							new Event('oriso:login-thread-end')
+						);
 						splash.remove();
 						document.documentElement.classList.remove(
 							'oriso-login-handover'

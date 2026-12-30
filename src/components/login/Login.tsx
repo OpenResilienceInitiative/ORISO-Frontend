@@ -13,12 +13,11 @@ import {
 	persistLoginHandover,
 	rememberLoginHandoverScheme
 } from '../app/loginHandover';
-import {
-	useLoginMatrixFeedback,
-	warmLoginMatrix
-} from '../app/useLoginMatrixFeedback';
+import { captureLoginPage } from '../app/loginPagePicture';
 import { LOGIN_STEPS, loginStepKey, useLoginSteps } from './loginSteps';
-import { LoginStepWord } from './LoginStepWord';
+import { ProgressBar } from '../progressbar/ProgressBar';
+import { useLoginThread } from './thread/useLoginThread';
+import './loginPending.scss';
 import { holdScroll } from './holdScroll';
 import { prefetchAppChunks, warmCryptoEngine } from '../app/appChunks';
 import { readLastOpenSession } from '../../utils/lastOpenSession';
@@ -31,9 +30,9 @@ import {
 import { appConfig } from '../../utils/appConfig';
 import { Text } from '../text/Text';
 import PersonOutlineIcon from '@mui/icons-material/PersonOutline';
+import VerifiedUserOutlinedIcon from '@mui/icons-material/VerifiedUserOutlined';
 import VpnKeyOutlinedIcon from '@mui/icons-material/VpnKeyOutlined';
 import { ReactComponent as LockIcon } from '../../resources/img/icons/lock.svg';
-import { ReactComponent as VerifiedIcon } from '../../resources/img/icons/verified.svg';
 import { ReactComponent as ShowPasswordIcon } from '../../resources/img/icons/eye.svg';
 import { ReactComponent as HidePasswordIcon } from '../../resources/img/icons/eye-closed.svg';
 import { StageLayout } from '../stageLayout/StageLayout';
@@ -107,10 +106,6 @@ import {
 	readAccountCreatedLogin
 } from '../registration/accountCreatedLogin';
 import { orisoInputColors } from '../form/orisoInputDesign';
-
-// The same run four times: wider than the button, and the strip loops at
-// half its width without a seam.
-const BUTTON_SIGNS = '7K#a=Q2x/Ld8+Ns0e%'.repeat(4);
 
 /**
  * "Zu den Beratungsthemen" inside the sheet (2e): the secondary next to the
@@ -202,13 +197,27 @@ export const Login = () => {
 	const loginFormRef = useRef<HTMLDivElement>(null);
 	const [showFeedback, setShowFeedback] = useState(false);
 	const restoreInputFocus = useRef(false);
-	const matrixRunning = useLoginMatrixFeedback(loginFormRef, showFeedback);
+	const loginThread = useLoginThread(
+		loginFormRef,
+		showFeedback,
+		isOtpRequired
+	);
+	const markLoginThread = loginThread.mark;
+	const readStandingPage = useCallback(() => {
+		const stage =
+			loginFormRef.current?.closest<HTMLElement>('.stageLayout');
+		return {
+			thread: markLoginThread(),
+			...(stage && { page: captureLoginPage(stage) })
+		};
+	}, [markLoginThread]);
 	// How far the sign-in has really got (see `LOGIN_STEPS`).
 	const [stepReached, setStepReached] = useState(0);
 	const step = useLoginSteps(showFeedback, stepReached);
 	const stepWord =
 		step >= 0 ? String(translate(loginStepKey(LOGIN_STEPS[step]))) : '';
-	const gathering = step >= 0;
+	// Where the thread cannot run, the button names the step instead.
+	const stepInButton = stepWord && loginThread.feedback !== 'thread';
 
 	// The 2FA step: while the code is entered, the app's code downloads
 	// (#2774). Only the download: running anything here would make typing
@@ -472,7 +481,7 @@ export const Login = () => {
 				);
 				if (appointment) {
 					leavingForAppRef.current = true;
-					persistLoginHandover();
+					persistLoginHandover(readStandingPage());
 					return redirectToApp(undefined, appointment);
 				}
 
@@ -498,7 +507,7 @@ export const Login = () => {
 					   client-side nav; it has a handover animation to cover
 					   the gap, and login does not. */
 					leavingForAppRef.current = true;
-					persistLoginHandover();
+					persistLoginHandover(readStandingPage());
 					return redirectToApp(gcid, { restorePath, returnTo });
 				}
 			}),
@@ -510,7 +519,8 @@ export const Login = () => {
 			consultant,
 			gcid,
 			returnTo,
-			showConsultantLoginBlockedError
+			showConsultantLoginBlockedError,
+			readStandingPage
 		]
 	);
 
@@ -581,7 +591,7 @@ export const Login = () => {
 			if (!releaseScrollRef.current && loginFormRef.current)
 				releaseScrollRef.current = holdScroll(loginFormRef.current);
 			// The first visit's stage slide ends now, so the form stands in
-			// its final place while the signs run (#2774).
+			// its final place while the thread runs along it (#2774).
 			settleLoginStage(loginFormRef.current?.closest('.stageLayout'));
 			setShowFeedback(true);
 			// Sent over the encrypted connection; Keycloak checks it next.
@@ -690,6 +700,7 @@ export const Login = () => {
 					// Profile and locale requests may outlive the Matrix login.
 					ownsSignIn = signInGrant(isLatestAttempt).isCurrent;
 					setStepReached(2);
+					loginThread.seal();
 					/* One calm screen from here until the app is ready,
 					   instead of the login page flickering underneath the
 					   tenant switch, the Matrix token and the user data. */
@@ -858,14 +869,7 @@ export const Login = () => {
 	return (
 		<>
 			{showFeedback && (
-				<span
-					role="status"
-					className={
-						matrixRunning || stepWord
-							? 'sr-only'
-							: 'loginForm__wait'
-					}
-				>
+				<span role="status" className="sr-only">
 					{stepWord || translate('app.wait')}
 				</span>
 			)}
@@ -887,9 +891,12 @@ export const Login = () => {
 			>
 				<div
 					ref={loginFormRef}
-					onFocusCapture={warmLoginMatrix}
+					onFocusCapture={loginThread.warm}
 					className={clsx('loginForm', {
-						'loginForm--securityOpen': isSecurityExplainerOpen
+						'loginForm--securityOpen': isSecurityExplainerOpen,
+						'loginForm--pending': showFeedback,
+						'loginForm--thread':
+							showFeedback && loginThread.feedback === 'thread'
 					})}
 				>
 					<div
@@ -898,16 +905,7 @@ export const Login = () => {
 						inert={isSecurityExplainerOpen || showFeedback}
 					>
 						<div className="loginForm__headline">
-							<h2>
-								<span>{translate('login.headline')}</span>
-								{stepWord && (
-									<LoginStepWord
-										key={stepWord}
-										text={stepWord}
-										lead={step === 0}
-									/>
-								)}
-							</h2>
+							<h2>{translate('login.headline')}</h2>
 						</div>
 						{accountCreatedLogin && (
 							<div
@@ -1144,10 +1142,11 @@ export const Login = () => {
 												InputProps={{
 													startAdornment: (
 														<InputAdornment position="start">
-															<VerifiedIcon
-																color={
-																	orisoInputColors.onSurfaceVariant
-																}
+															<VerifiedUserOutlinedIcon
+																aria-hidden
+																sx={{
+																	color: orisoInputColors.onSurfaceVariant
+																}}
 															/>
 														</InputAdornment>
 													)
@@ -1165,6 +1164,9 @@ export const Login = () => {
 															? 'tooMany'
 															: undefined
 													}
+													offerNow={Boolean(
+														showLoginError
+													)}
 													onResend={
 														requestNewEmailCode
 													}
@@ -1229,16 +1231,31 @@ export const Login = () => {
 												'login.magicLink.submitLabel'
 											)}
 								</span>
-								{gathering && (
-									// No step counter in the button (#2774):
-									// it gathers into a small pill with
-									// running signs, the curtain carries it on.
+								{stepInButton && (
 									<span
-										className="loginButtonGather"
+										className={clsx(
+											'loginPendingStep',
+											`loginPendingStep--${loginThread.feedback}`
+										)}
 										aria-hidden="true"
-										data-cy="login-button-gather"
+										data-cy="login-step-word"
 									>
-										<span>{BUTTON_SIGNS}</span>
+										<span
+											key={stepWord}
+											className="loginPendingStep__text"
+										>
+											{stepWord} …
+										</span>
+										{loginThread.feedback ===
+											'progress' && (
+											<span className="loginPendingStep__bar">
+												<ProgressBar
+													variant="slim"
+													max={LOGIN_STEPS.length}
+													current={step + 1}
+												/>
+											</span>
+										)}
 									</span>
 								)}
 							</Button>

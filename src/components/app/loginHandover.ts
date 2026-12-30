@@ -1,8 +1,10 @@
 import { useLayoutEffect, useSyncExternalStore } from 'react';
 import {
 	readLoginCurtain,
-	type LoginHandoverCurtain
+	type LoginHandoverCurtain,
+	type LoginThreadMark
 } from './loginHandoverCurtain';
+import type { LoginPagePicture } from './loginPagePicture';
 import {
 	displayStorageKey,
 	parseDisplayPreferences
@@ -48,6 +50,8 @@ interface StoredHandover {
 	at: number;
 	scheme?: LoginHandoverScheme;
 	curtain?: LoginHandoverCurtain;
+	page?: LoginPagePicture;
+	thread?: LoginThreadMark;
 	background?: string;
 	animation?: { src: string; rect: SnapshotRect };
 	label?: { text: string; rect: SnapshotRect; font: string; color: string };
@@ -357,7 +361,11 @@ const snapshotHandoverScreen = (): Omit<StoredHandover, 'at'> => {
  * Right before the document load to the app: lets the next document continue
  * the screen (see `app.html`).
  */
-export const persistLoginHandover = () => {
+export const persistLoginHandover = (standing?: {
+	/** The login page as it stands, for app.html to repaint. */
+	page?: LoginPagePicture;
+	thread?: LoginThreadMark;
+}) => {
 	const storage = getStorage();
 	const at = Date.now();
 	const scheme = handoverScheme ?? systemScheme();
@@ -369,7 +377,8 @@ export const persistLoginHandover = () => {
 					at,
 					scheme,
 					background: sourceCurtain.panelColor,
-					curtain: sourceCurtain
+					curtain: sourceCurtain,
+					...standing
 				})
 			);
 			return;
@@ -396,6 +405,15 @@ export const persistLoginHandover = () => {
 	}
 };
 
+/** How long the curtain takes; app.html moves it over the same time. */
+export const LOGIN_HANDOVER_SWEEP_MS = 520;
+
+/** Tells app.html to stop the thread's worker, then removes the still. */
+const endSplash = (splash: HTMLElement | null) => {
+	splash?.dispatchEvent(new Event('oriso:login-thread-end'));
+	splash?.remove();
+};
+
 const getSplash = () => document.getElementById(LOGIN_HANDOVER_SPLASH_ID);
 
 export const isLoginHandoverDocumentCurtain = () =>
@@ -405,7 +423,7 @@ export const isLoginHandoverDocumentCurtain = () =>
 /** Removes the still that `app.html` painted, once React's screen is up. */
 export const removeLoginHandoverSplash = () => {
 	if (typeof document === 'undefined') return;
-	getSplash()?.remove();
+	endSplash(getSplash());
 };
 
 const clearLoginHandover = (ready: boolean) => {
@@ -428,9 +446,12 @@ const clearLoginHandover = (ready: boolean) => {
 			!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
 		) {
 			curtain.dataset.phase = 'revealing';
-			// The same two panels remain in the new document until their 480 ms
-			// opening ends. A timer also cleans up when a tab is hidden mid-reveal.
-			window.setTimeout(() => curtain.remove(), 480);
+			// The curtain sweeps the page and the thread away (app.html). A timer
+			// also cleans up when a tab is hidden mid-reveal.
+			window.setTimeout(
+				() => endSplash(curtain),
+				LOGIN_HANDOVER_SWEEP_MS
+			);
 		} else {
 			removeLoginHandoverSplash();
 		}

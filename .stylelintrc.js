@@ -13,12 +13,12 @@ module.exports = {
 		// The sign-in animation is owned by another workstream and is migrated there.
 		'oriso/brand-text-contrast': [
 			true,
-			{ ignoreFiles: ['src/components/login/', 'loginMatrix'] }
+			{ ignoreFiles: ['src/components/login/'] }
 		],
 		// Each Material fill carries its own on-ink ("Gast wählt" / "Auflegen", FE#1134).
 		'oriso/paired-ink': [
 			true,
-			{ ignoreFiles: ['src/components/login/', 'loginMatrix'] }
+			{ ignoreFiles: ['src/components/login/'] }
 		],
 		'selector-max-id': 0,
 		'scss/dollar-variable-colon-space-after': 'always-single-line',

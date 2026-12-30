@@ -350,9 +350,11 @@ const signInUntilEmailCode = async (canvasElement: HTMLElement) => {
 	) as HTMLInputElement;
 	await userEvent.type(username, 'berater@example.org');
 	await userEvent.type(password, 'story-only{Enter}');
-	await canvas.findByRole(
-		'button',
-		{ name: /Neuen Code senden|Send new code/ },
+	await waitFor(
+		() =>
+			expect(
+				canvasElement.querySelector('.loginForm__otp--active')
+			).not.toBeNull(),
 		{ timeout: 4000 }
 	);
 	return canvas;
@@ -381,21 +383,21 @@ const emailCodeStory = (
 });
 
 export const EmailCodeCountdown = emailCodeStory(
-	'E-Mail-Code — Wartezeit nach dem ersten Code',
-	'Direkt nach der Anmeldung wurde ein Code gemailt. Der Link zählt 30 s herunter („Neuen Code senden (0:27)“) und sendet in der Zeit nichts — ein Klick bleibt wirkungslos, der Fokus bleibt auf dem Link (`aria-disabled`, nicht `disabled`). Darunter: „Nur der zuletzt gesendete Code gilt.“',
+	'E-Mail-Code — ruhig nach dem ersten Code',
+	'Direkt nach der Anmeldung wurde ein Code gemailt. Es steht nur da, was zu tun ist. „Kein Code da? Neuen Code senden“ erscheint erst nach 30 s oder nach einem falschen Code; der Platz ist schon reserviert, damit nichts springt.',
 	{ resend: 'challenge' },
 	async ({ canvasElement }) => {
 		const canvas = await signInUntilEmailCode(canvasElement);
-		const link = resendLink(canvas);
-		await expect(link).toHaveAttribute('aria-disabled', 'true');
-		await expect(link.textContent).toMatch(/\(0:(30|29|28)\)/);
 		await waitFor(() =>
 			expect(
-				canvas.getByText(
-					/Nur der zuletzt gesendete Code gilt|Only the most recently sent code is valid/
-				)
+				canvas.getByText(/Code aus unserer E-Mail|code from our email/)
 			).toBeVisible()
 		);
+		await expect(
+			canvas.queryByRole('button', {
+				name: /Neuen Code senden|Send new code/
+			})
+		).toBeNull();
 	}
 );
 
@@ -535,31 +537,29 @@ export const SetupIncomplete: StoryObj = {
 	}
 };
 
+type SecondFactor = 'none' | 'EMAIL' | 'APP';
+
 /**
- * Sign-in feedback (#2446): the heading names the real step of the sign-in
- * ("Verbindung sichern", "Zugang prüfen", …), the button counts the steps, and
- * the rest of the form re-encodes calmly into signs. The
- * stub holds the token request for `holdMs` and then rejects it, so the
- * sequence plays on the real form and the form comes back untouched.
- * `pace` stretches the whole timeline (4 = four times slower).
+ * The red thread: the page stays as it is, the button closes to a fine line,
+ * and the line runs on along the form while sign-in is pending. The stub asks
+ * for a code first when `secondFactor` is set, then holds the token request.
  */
 const HeldSignIn = ({
 	holdMs,
-	pace = 1,
 	reduceMotion = false,
+	secondFactor = 'none',
 	children
 }: {
 	holdMs: number;
-	pace?: number;
 	reduceMotion?: boolean;
+	/** The password alone is not enough: the stub asks for a code first. */
+	secondFactor?: SecondFactor;
 	children: React.ReactNode;
 }) => {
 	const [isReady, setIsReady] = React.useState(false);
 	React.useLayoutEffect(() => {
 		const realFetch = window.fetch;
 		const realMatchMedia = window.matchMedia;
-		const root = document.documentElement;
-		root.style.setProperty('--login-matrix-pace', String(pace));
 		window.fetch = (async (
 			input: RequestInfo | URL,
 			init?: RequestInit
@@ -571,6 +571,18 @@ const HeldSignIn = ({
 			);
 			if (!url.includes('/protocol/openid-connect/token'))
 				return realFetch(input as RequestInfo, init);
+			const body =
+				input instanceof Request
+					? await input.clone().text()
+					: String(init?.body ?? '');
+			if (secondFactor !== 'none' && !body.includes('otp=')) {
+				await new Promise((done) => window.setTimeout(done, 1400));
+				return jsonResponse(400, {
+					error: 'invalid_grant',
+					error_description: 'Missing totp',
+					otpType: secondFactor
+				});
+			}
 			await new Promise((done) => window.setTimeout(done, holdMs));
 			return jsonResponse(401, {
 				error: 'invalid_grant',
@@ -593,16 +605,9 @@ const HeldSignIn = ({
 		return () => {
 			window.fetch = realFetch;
 			window.matchMedia = realMatchMedia;
-			root.style.removeProperty('--login-matrix-pace');
 		};
-	}, [holdMs, pace, reduceMotion]);
+	}, [holdMs, reduceMotion, secondFactor]);
 	return isReady ? <>{children}</> : null;
-};
-
-type ReencodeArgs = {
-	holdMs: number;
-	pace: number;
-	reduceMotion: boolean;
 };
 
 const fillIn = async (canvasElement: HTMLElement) => {
@@ -629,195 +634,506 @@ const settle = () =>
 			.map((animation) => animation.finished.catch(() => undefined))
 	);
 
-/** Every line the sequence touches, with its place inside the form. */
-const readLines = (form: HTMLElement) => {
-	const origin = form.getBoundingClientRect();
-	return Array.from(
-		form.querySelectorAll<HTMLElement>(
-			'h2, label, p, .loginForm__actions, .loginForm__register__separator > span, button:not(.loginForm__actions button)'
-		),
-		(node) => {
-			const { x, y, width, height } = node.getBoundingClientRect();
-			return {
-				text: node.innerText,
-				box: [x - origin.x, y - origin.y, width, height]
-			};
-		}
-	).filter(({ text }) => text.trim());
+const AppPlaceholder = () => (
+	<Box
+		aria-hidden
+		sx={{
+			position: 'absolute',
+			inset: 0,
+			display: 'grid',
+			gridTemplateColumns: { xs: '1fr', sm: '88px 360px 1fr' },
+			background: 'var(--m3-surface-container-low, #faf7f7)'
+		}}
+	>
+		<Box
+			sx={{
+				display: { xs: 'none', sm: 'block' },
+				background: 'var(--m3-surface-container, #f3eded)'
+			}}
+		/>
+		<Box sx={{ p: 2, display: 'grid', gap: 1.5, alignContent: 'start' }}>
+			<Typography sx={{ fontWeight: 700, fontSize: 22, mb: 1 }}>
+				Posteingang
+			</Typography>
+			{[0, 1, 2, 3, 4].map((row) => (
+				<Box
+					key={row}
+					sx={{
+						height: 64,
+						borderRadius: 3,
+						background: 'var(--m3-surface-container-lowest, #fff)'
+					}}
+				/>
+			))}
+		</Box>
+		<Box sx={{ display: { xs: 'none', sm: 'block' } }} />
+	</Box>
+);
+
+/** Once sign-in "answers", the curtain sweeps the page away as in the app. */
+const ThreadSignIn = ({
+	loginTakesMs,
+	secondFactor
+}: {
+	loginTakesMs: number;
+	secondFactor: SecondFactor;
+}) => {
+	const page = React.useRef<HTMLDivElement>(null);
+	const [opened, setOpened] = React.useState(false);
+	React.useEffect(() => {
+		const host = page.current;
+		if (!host) return;
+		let timer = 0;
+		const observer = new MutationObserver(() => {
+			if (
+				timer ||
+				!host.querySelector('.loginForm--pending') ||
+				// Asked for a code: only the sign-in with the code opens.
+				(secondFactor !== 'none' &&
+					!host.querySelector<HTMLInputElement>('#otp')?.value)
+			)
+				return;
+			timer = window.setTimeout(async () => {
+				const hero = host.querySelector('.stageMobileHero');
+				const gone = hero?.getClientRects().length
+					? 'inset(100% 0 0 0)'
+					: 'inset(0 0 0 100%)';
+				const layer = document.querySelector('.loginThreadLayer');
+				const [animation] = [host, ...(layer ? [layer] : [])].map(
+					(node) =>
+						node.animate(
+							[
+								{ clipPath: 'inset(0 0 0 0)' },
+								{ clipPath: gone }
+							],
+							{
+								duration: 520,
+								easing: 'cubic-bezier(0.65, 0, 0.35, 1)',
+								fill: 'forwards'
+							}
+						)
+				);
+				await animation.finished;
+				setOpened(true);
+			}, loginTakesMs);
+		});
+		observer.observe(host, {
+			subtree: true,
+			childList: true,
+			attributes: true,
+			attributeFilter: ['class']
+		});
+		return () => {
+			observer.disconnect();
+			window.clearTimeout(timer);
+		};
+	}, [loginTakesMs, secondFactor]);
+	return (
+		<Box
+			sx={{ position: 'relative', height: '100dvh', overflow: 'hidden' }}
+		>
+			<AppPlaceholder />
+			<Box
+				ref={page}
+				data-sign-in={opened ? 'opened' : 'login'}
+				sx={{
+					position: 'relative',
+					height: '100%',
+					overflow: 'auto',
+					background: 'var(--m3-surface-container-low, #faf7f7)'
+				}}
+			>
+				{!opened && <LoginScreen />}
+			</Box>
+		</Box>
+	);
 };
 
-const reencodeStory = (
+const pause = (ms: number) =>
+	new Promise((done) => window.setTimeout(done, ms));
+
+/** Fills a field as the browser would, outside the test tools. */
+const typeInto = (input: HTMLInputElement, value: string) => {
+	Object.getOwnPropertyDescriptor(
+		HTMLInputElement.prototype,
+		'value'
+	)!.set!.call(input, value);
+	input.dispatchEvent(new Event('input', { bubbles: true }));
+};
+
+/** The story tests look at one round; nobody watches the next ones there. */
+const inStoryTest = '__vitest_browser__' in globalThis;
+
+/**
+ * Signs in by itself, again and again, so the sign-in can be watched without
+ * a click. For looking at it; the other stories run once.
+ */
+const LoopedSignIn = ({
+	secondFactor,
+	children
+}: {
+	secondFactor: SecondFactor;
+	children: React.ReactNode;
+}) => {
+	const host = React.useRef<HTMLDivElement>(null);
+	const [round, setRound] = React.useState(1);
+	React.useEffect(() => {
+		let over = false;
+		const run = async () => {
+			const page = host.current!;
+			const find = <T extends HTMLElement>(selector: string) =>
+				page.querySelector<T>(selector)!;
+			while (!over && !find('#passwordInput')) await pause(50);
+			await settle();
+			if (over) return;
+			const name = find<HTMLInputElement>('#username');
+			const word = find<HTMLInputElement>('#passwordInput');
+			typeInto(name, 'berater@example.org');
+			word.focus({ preventScroll: true });
+			typeInto(word, 'story-only');
+			await pause(900);
+			if (over) return;
+			find<HTMLButtonElement>('.loginForm__actions button').click();
+			if (secondFactor !== 'none') {
+				while (!over && !find('.loginForm__otp--active'))
+					await pause(50);
+				// Time to watch the field appear, then the code comes in.
+				await pause(2600);
+				for (let length = 1; length <= 6 && !over; length++) {
+					typeInto(
+						find<HTMLInputElement>('#otp'),
+						'418205'.slice(0, length)
+					);
+					await pause(150);
+				}
+				await pause(500);
+				if (over) return;
+				find<HTMLButtonElement>('.loginForm__actions button').click();
+			}
+			while (!over && !find('[data-sign-in="opened"]')) await pause(100);
+			await pause(1300);
+			if (!over) setRound((done) => done + 1);
+		};
+		if (round === 1 || !inStoryTest) void run();
+		return () => {
+			over = true;
+		};
+	}, [round, secondFactor]);
+	return (
+		<div ref={host} key={round} data-round={round}>
+			{children}
+		</div>
+	);
+};
+
+type ThreadArgs = {
+	loop: boolean;
+	loginTakesMs: number;
+	reduceMotion: boolean;
+	secondFactor: SecondFactor;
+};
+
+const layer = () => document.querySelector('.loginThreadLayer');
+
+const ThreadPlay: StoryObj<ThreadArgs>['play'] = async ({ canvasElement }) => {
+	const find = (selector: string) => canvasElement.querySelector(selector);
+	const button = find('.loginForm__actions button')!;
+	await fillIn(canvasElement);
+	await settle();
+	await userEvent.keyboard('{Enter}');
+	await waitFor(() => expect(find('[data-thread="on"]')).not.toBeNull(), {
+		timeout: 8000
+	});
+	// The heading and the button's own label stay, only the steps are read out.
+	await expect(find('h2')).toHaveTextContent(/Anmelden|Log ?in|Sign in/i);
+	await expect(
+		button.querySelector('[data-cy="login-step-word"]')
+	).toBeNull();
+	await expect(
+		within(canvasElement)
+			.getAllByRole('status')
+			.some((node) => node.textContent)
+	).toBe(true);
+	await waitFor(
+		() => expect(find('[data-sign-in="opened"]')).not.toBeNull(),
+		{ timeout: 10000 }
+	);
+	await waitFor(() => expect(layer()).toBeNull(), { timeout: 2000 });
+};
+
+/** Password, then the code: the field appears, works at once, and opens. */
+const CodePlay: StoryObj<ThreadArgs>['play'] = async ({ canvasElement }) => {
+	const find = (selector: string) => canvasElement.querySelector(selector);
+	await fillIn(canvasElement);
+	await settle();
+	await userEvent.keyboard('{Enter}');
+	await waitFor(
+		() => expect(find('.loginForm__otp--active')).not.toBeNull(),
+		{ timeout: 5000 }
+	);
+	const code = find('#otp') as HTMLInputElement;
+	await waitFor(() => expect(document.activeElement).toBe(code));
+	await waitFor(
+		() => {
+			expect(find('[data-reveal]')).toBeNull();
+			expect(layer()).toBeNull();
+		},
+		{ timeout: 5000 }
+	);
+	await userEvent.type(code, '418205{Enter}');
+	await waitFor(() => expect(find('[data-thread="on"]')).not.toBeNull(), {
+		timeout: 5000
+	});
+	await waitFor(
+		() => expect(find('[data-sign-in="opened"]')).not.toBeNull(),
+		{ timeout: 10000 }
+	);
+	await waitFor(() => expect(layer()).toBeNull(), { timeout: 2000 });
+};
+
+/** The loop has come round once: it opened the app and began again. */
+const LoopPlay: StoryObj<ThreadArgs>['play'] = async ({
+	args,
+	canvasElement
+}) => {
+	await waitFor(
+		() =>
+			expect(
+				canvasElement.querySelector('[data-round="2"]')
+			).not.toBeNull(),
+		{ timeout: args.loginTakesMs + 15000 }
+	);
+};
+
+const threadStory = (
 	name: string,
 	story: string,
-	args: Partial<ReencodeArgs>,
-	extra: Partial<StoryObj<ReencodeArgs>> = {}
-): StoryObj<ReencodeArgs> => ({
+	args: Partial<ThreadArgs>,
+	extra: Partial<StoryObj<ThreadArgs>> = {}
+): StoryObj<ThreadArgs> => ({
 	name,
 	args: {
-		holdMs: 6000,
-		pace: 1,
+		loginTakesMs: 3000,
 		reduceMotion: false,
+		loop: false,
+		secondFactor: 'none',
 		...args
 	},
 	argTypes: {
-		holdMs: {
-			name: 'Anmeldung antwortet nach (ms)',
+		loginTakesMs: {
+			name: 'Anmeldung dauert (ms)',
 			control: { type: 'range', min: 500, max: 20000, step: 500 }
 		},
-		pace: {
-			name: 'Zeitlupe (1 = normal)',
-			control: { type: 'range', min: 1, max: 8, step: 1 }
-		},
-		reduceMotion: { name: 'Reduzierte Bewegung' }
+		reduceMotion: { name: 'Reduzierte Bewegung' },
+		loop: { name: 'Im Loop' },
+		secondFactor: {
+			name: 'Zweiter Faktor',
+			options: ['none', 'EMAIL', 'APP'],
+			control: { type: 'inline-radio' }
+		}
 	},
-	parameters: {
-		layout: 'fullscreen',
-		docs: { description: { story } }
+	parameters: { layout: 'fullscreen', docs: { description: { story } } },
+	render: ({ loginTakesMs, reduceMotion, loop, secondFactor }) => {
+		const page = (
+			<ThreadSignIn
+				loginTakesMs={loginTakesMs}
+				secondFactor={secondFactor}
+			/>
+		);
+		return (
+			<HeldSignIn
+				key={`${loginTakesMs}-${reduceMotion}-${loop}-${secondFactor}`}
+				holdMs={120000}
+				reduceMotion={reduceMotion}
+				secondFactor={secondFactor}
+			>
+				{loop ? (
+					<LoopedSignIn secondFactor={secondFactor}>
+						{page}
+					</LoopedSignIn>
+				) : (
+					page
+				)}
+			</HeldSignIn>
+		);
 	},
-	render: ({ holdMs, pace, reduceMotion }) => (
-		<HeldSignIn
-			key={`${holdMs}-${pace}-${reduceMotion}`}
-			holdMs={holdMs}
-			pace={pace}
-			reduceMotion={reduceMotion}
-		>
-			<LoginScreen />
-		</HeldSignIn>
-	),
+	play: args.secondFactor ? CodePlay : ThreadPlay,
 	...extra
 });
 
-export const ReencodeSignIn = reencodeStory(
-	'Anmelden — Schritt-Wörter und Zeichen',
-	'Benutzername und Passwort eingeben und „Anmelden“ drücken. Die Überschrift nennt sofort den echten Schritt („Verbindung sichern“, dann „Zugang prüfen“, solange der Server Name und Passwort prüft), der Button zieht sich zu einer kleinen Pille mit laufenden Zeichen zusammen. Name und Passwort werden zu Zeichen, danach die übrigen Wörter an zufälligen Stellen, ruhig und langsam. Icons werden zu kleinen Zeichenrastern, Feldränder zu Strichen und Zeichen, und über die helle Fläche ziehen wenige, feine Zeichensträhnen. Nach „Anmeldung antwortet nach“ lehnt der Stub ab: alles blendet sanft aus, und das Formular steht wieder genau so da wie vorher, nur mit der Fehlermeldung.',
-	{ holdMs: 2500 },
-	{
-		play: async ({ canvasElement }) => {
-			const form =
-				canvasElement.querySelector<HTMLElement>('.loginForm')!;
-			const canvas = within(canvasElement);
-			const buttonName = canvas.getByRole('button', {
-				name: /^(Anmelden|Login|Log in|Sign in)$/i
-			});
-			const name = buttonName.textContent;
-			await fillIn(canvasElement);
-			await settle();
-			const before = readLines(form);
-			const visibleBefore = Array.from(
-				form.querySelectorAll('h2, label, button, p'),
-				(node) => [node, node.checkVisibility()] as const
-			);
-			await userEvent.keyboard('{Enter}');
-			// The heading names the first real step at once, the button gathers.
-			const word = () =>
-				form.querySelector('h2 [data-cy="login-step-word"]')
-					?.textContent ?? '';
-			await waitFor(() => expect(word()).not.toBe(''));
-			const first = word();
-			await expect(
-				buttonName.querySelector('[data-cy="login-button-gather"]')
-			).not.toBeNull();
-			await expect(
-				buttonName.querySelector('[data-cy="login-step-word"]')
-			).toBeNull();
-			// Heading and button are not turned into signs; the rest is, on
-			// the real nodes …
-			await waitFor(() =>
-				expect(
-					form.querySelector('label .loginMatrixGlyph')
-				).not.toBeNull()
-			);
-			await expect(form.querySelector('h2 .loginMatrixGlyph')).toBeNull();
-			await expect(
-				buttonName.querySelector('.loginMatrixGlyph')
-			).toBeNull();
-			// … and while the server checks, the next real step follows.
-			await waitFor(() => expect(word()).not.toBe(first), {
-				timeout: 2000
-			});
-			// … with no overlay, no canvas and no layout jump.
-			const panel = form.closest('.stageLayout__contentWrapper') ?? form;
-			await expect(panel.querySelector('canvas')).toBeNull();
-			const during = readLines(form);
-			// Under one pixel: splitting a word into letters drops its kerning
-			// pairs, which can widen a line by a fraction of a pixel.
-			for (const [index, line] of before.entries())
-				for (const [side, value] of line.box.entries())
-					await expect(
-						Math.abs((during[index]?.box[side] ?? NaN) - value)
-					).toBeLessThan(1);
-			// The accessible name never changes: digits are decoration.
-			await expect(buttonName).toHaveAccessibleName(name!);
-			// When the request ends, the page is the static page again.
-			await waitFor(
-				() =>
-					expect(form.querySelector('.loginMatrixGlyph')).toBeNull(),
-				{ timeout: 6000 }
-			);
-			await expect(
-				form.querySelector('[data-cy="login-step-word"]')
-			).toBeNull();
-			await expect(form.querySelector('.loginMatrixRain')).toBeNull();
-			await expect(form.dataset.matrixLeaving).toBeUndefined();
-			const after = readLines(form).filter(({ text }) =>
-				before.some((line) => line.text === text)
-			);
-			await expect(after.map(({ text }) => text)).toEqual(
-				before.map(({ text }) => text)
-			);
-			// The new error message may add a line; every earlier one is back as it was.
-			for (const [node, visible] of visibleBefore)
-				await expect(node.checkVisibility()).toBe(visible);
-			await expect(buttonName).toHaveTextContent(name!);
-		}
-	}
+const TABLET = { viewport: { value: 'tablet820', isRotated: false } };
+const PHONE = { viewport: { value: 'phone390', isRotated: false } };
+
+export const ThreadDesktop = threadStory(
+	'Roter Faden — Desktop',
+	'Die Seite bleibt stehen. Der Button schließt sich zu einer feinen Linie, die um Passwort- und Namensfeld bis unter die Überschrift läuft. Wo sie vorbeikommt, werden einzelne Zeichen kurz zu 0 und 1. Der Vorhang nimmt sie mit.',
+	{}
 );
 
-export const ReencodeDark = reencodeStory(
-	'Anmelden — Schritt-Wörter, dunkles Theme',
-	'Dieselbe Folge im dunklen Theme. Zeichen übernehmen die Textfarbe des Elements; Feldinhalte, Vorhang und die kurzen Zeichen über den Schritt-Wörtern die Primärfarbe des Trägers.',
+export const ThreadDark = threadStory(
+	'Roter Faden — dunkles Theme',
+	'Dieselbe Folge im dunklen Theme.',
 	{},
 	{ globals: { scheme: 'dark' } }
 );
 
-export const ReencodeEnglish = reencodeStory(
-	'Anmelden — Schritt-Wörter, Englisch',
-	'Dieselbe Folge auf Englisch („Securing connection“, „Checking access“, …). Die Zeichen lesen den sichtbaren Text und funktionieren in jeder Sprache; die Schritt-Wörter kommen aus den Übersetzungen.',
+export const ThreadTablet = threadStory(
+	'Roter Faden — Tablet',
+	'Dieselbe Folge auf dem Tablet (820 × 1180).',
 	{},
-	{ globals: { locale: 'en' } }
+	{ globals: TABLET }
 );
 
-export const ReencodePhone = reencodeStory(
-	'Anmelden — Schritt-Wörter, Handy',
-	'Dieselbe Folge auf dem Handy (390 px), mit „Neu hier?“ und „Zu den Beratungsthemen“. Das längste Schritt-Wort passt in eine Zeile, jede Zeile bleibt an ihrem Platz.',
-	{ holdMs: 2500 },
-	{
-		globals: { viewport: { value: 'phone390', isRotated: false } },
-		play: (context) => ReencodeSignIn.play!(context)
-	}
+export const ThreadPhone = threadStory(
+	'Roter Faden — Handy',
+	'Dieselbe Folge auf dem Handy (390 px), der Vorhang öffnet von oben nach unten.',
+	{},
+	{ globals: PHONE }
 );
 
-export const ReencodeReducedMotion = reencodeStory(
-	'Anmelden — reduzierte Bewegung',
-	'Mit „Bewegung reduzieren“ bleiben Text und Feldinhalte stehen, ohne Zeichen und ohne Vorhang. Nur die Schritt-Wörter in Überschrift und Button wechseln, ohne Animation.',
+export const ThreadReducedMotion = threadStory(
+	'Roter Faden — reduzierte Bewegung',
+	'Mit „Bewegung reduzieren“ läuft kein Faden: Der Button nennt still den Schritt.',
 	{ reduceMotion: true },
 	{
 		play: async ({ canvasElement }) => {
 			await fillIn(canvasElement);
 			await userEvent.keyboard('{Enter}');
-			const status = await within(canvasElement).findByRole('status');
-			const word = canvasElement.querySelector(
-				'h2 [data-cy="login-step-word"]'
-			);
-			await expect(word).not.toBeNull();
-			// Screen readers hear the same step the heading shows.
-			await expect(status).toHaveTextContent(word!.textContent!);
-			await expect(
-				canvasElement.querySelector('.loginMatrixGlyph')
-			).toBeNull();
-			await expect(
-				canvasElement.querySelector('.loginMatrixRain')
-			).toBeNull();
+			const word = await waitFor(() => {
+				const node = canvasElement.querySelector(
+					'button [data-cy="login-step-word"]'
+				);
+				expect(node).not.toBeNull();
+				return node!;
+			});
+			await expect(word).toHaveTextContent(/\S/);
+			await expect(layer()).toBeNull();
 		}
 	}
 );
+
+export const ThreadCodeDesktop = threadStory(
+	'Roter Faden mit E-Mail-Code — Desktop',
+	'Nach dem Passwort zeichnet der Faden das neue Feld und übergibt an den Fokusrahmen. Das Feld ist sofort benutzbar; wer tippt, beendet die Bewegung. „Kein Code da?“ erscheint erst nach der Wartezeit oder nach einem falschen Code.',
+	{ secondFactor: 'EMAIL' }
+);
+
+export const ThreadCodeApp = threadStory(
+	'Roter Faden mit App-Code — Desktop',
+	'Mit einem Code aus der Authenticator-App: Von einer E-Mail ist nirgends die Rede.',
+	{ secondFactor: 'APP' }
+);
+
+export const ThreadCodePhone = threadStory(
+	'Roter Faden mit E-Mail-Code — Handy',
+	'Dieselbe Folge auf dem Handy (390 px).',
+	{ secondFactor: 'EMAIL' },
+	{ globals: PHONE }
+);
+
+// Always moving: not for the docs page, which shows every story at once.
+const LOOPED = { play: LoopPlay, tags: ['!autodocs'] };
+
+export const ThreadLoop = threadStory(
+	'Roter Faden — im Loop',
+	'Meldet sich von selbst immer wieder an.',
+	{ loop: true },
+	LOOPED
+);
+
+export const ThreadCodeLoop = threadStory(
+	'Roter Faden mit Code — im Loop',
+	'Meldet sich von selbst immer wieder an, mit Passwort und Code.',
+	{ loginTakesMs: 3500, loop: true, secondFactor: 'EMAIL' },
+	LOOPED
+);
+
+/** A story in its own window, scaled to the room there is. */
+const StoryWindow = ({
+	title,
+	story,
+	args = '',
+	width,
+	height
+}: {
+	title: string;
+	story: string;
+	args?: string;
+	width: number;
+	height: number;
+}) => {
+	const frame = React.useRef<HTMLDivElement>(null);
+	const [scale, setScale] = React.useState(0);
+	React.useLayoutEffect(() => {
+		const node = frame.current!;
+		const fit = () => setScale(Math.min(1, node.clientWidth / width));
+		const observer = new ResizeObserver(fit);
+		observer.observe(node);
+		fit();
+		return () => observer.disconnect();
+	}, [width]);
+	return (
+		<Box component="figure" sx={{ m: 0, minWidth: 0 }}>
+			<Typography
+				component="figcaption"
+				sx={{ fontWeight: 700, fontSize: 18, mb: 1 }}
+			>
+				{title}
+			</Typography>
+			<Box
+				ref={frame}
+				sx={{ height: height * scale, overflow: 'hidden' }}
+			>
+				<Box
+					component="iframe"
+					title={title}
+					src={`iframe.html?id=login-redesign-2d-2e--${story}&viewMode=story${args}`}
+					sx={{
+						width,
+						height,
+						border: 0,
+						transformOrigin: '0 0',
+						transform: `scale(${scale})`
+					}}
+				/>
+			</Box>
+		</Box>
+	);
+};
+
+export const ThreadCodeOverview: StoryObj = {
+	name: 'Roter Faden mit Code — Übersicht im Loop',
+	tags: ['!autodocs', '!test'],
+	parameters: { layout: 'fullscreen' },
+	render: () => (
+		<Box
+			sx={{
+				p: 2.5,
+				display: 'grid',
+				gap: 2.5,
+				gridTemplateColumns: 'minmax(0, 2.4fr) minmax(0, 1fr)',
+				alignItems: 'start'
+			}}
+		>
+			<StoryWindow
+				title="E-Mail-Code"
+				story="thread-code-loop"
+				width={1280}
+				height={900}
+			/>
+			<StoryWindow
+				title="Handy"
+				story="thread-code-loop"
+				width={390}
+				height={844}
+			/>
+			<StoryWindow
+				title="App-Code"
+				story="thread-code-loop"
+				args="&args=secondFactor:APP"
+				width={1280}
+				height={900}
+			/>
+		</Box>
+	)
+};

@@ -5629,8 +5629,8 @@
 					"valid": "Enter e-mail address"
 				},
 				"resend": {
-					"headline": "It did not work?",
-					"hint": "We have sent you a code to your email address. Please enter the code.",
+					"headline": "No code yet?",
+					"hint": "Enter the code from our email.",
 					"new": "Send new code",
 					"sent": "New code sent",
 					"countdown": "Send new code ({{time}})",

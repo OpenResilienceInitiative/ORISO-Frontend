@@ -68,7 +68,9 @@ async function localLogin(page: Page, origin: string, rejectCode = false) {
 		if (
 			isDestination &&
 			request.resourceType() === 'script' &&
-			path !== '/config.js'
+			path !== '/config.js' &&
+			// Not the app: the login page loaded this worker already.
+			!path.includes('loginThread')
 		) {
 			await destinationScripts.promise;
 		}
@@ -195,30 +197,36 @@ for (const scenario of [
 				() => performance.timeOrigin
 			);
 			await submit.click();
-			// The heading names the real step, the button counts (#2446).
+			// The page stays as it is; assistive tech hears the real step (#2446).
 			await expect(
-				page.locator('.loginForm__headline [data-cy="login-step-word"]')
-			).toHaveText('Verbindung sichern');
-			await expect(
-				submit.locator('[data-cy="login-step-word"]')
-			).toHaveText('Schritt 1 von 5');
-			// The token is still pending: the server checks the code next.
-			await expect(
-				page.locator('.loginForm__headline [data-cy="login-step-word"]')
-			).toHaveText('Zugang prüfen');
-			// Step words are decoration: the label stays readable to assistive tech.
-			await expect(submit).toHaveAccessibleName(
-				/anmelden|log ?in|sign in/i
+				page.getByRole('status').filter({ hasText: 'Zugang prüfen' })
+			).toHaveCount(1);
+			await expect(page.locator('.loginForm__headline h2')).toHaveText(
+				'Anmelden'
 			);
-			await expect(submit.locator('.loginMatrixGlyph')).toHaveCount(0);
-			if (phone)
-				await expect(
-					page.locator('label .loginMatrixGlyph[data-digit]').first()
-				).toBeVisible();
+			const form = page.locator('.loginForm');
 			if (scenario === 'reduced motion') {
-				await expect(page.locator('.loginMatrixGlyph')).toHaveCount(0);
-				await expect(page.locator('.loginMatrixRain')).toHaveCount(0);
+				// No thread: the button names the step.
+				await expect(
+					submit.locator('[data-cy="login-step-word"]')
+				).toHaveText(/Zugang prüfen/);
+				await expect(page.locator('.loginThreadLayer')).toHaveCount(0);
+			} else {
+				await expect(form).toHaveAttribute('data-thread', 'on');
+				await expect(page.locator('.loginThreadLayer')).toHaveCount(1);
 			}
+			// Focusing the code may have scrolled the hero's words out of view.
+			const heroInView =
+				!vertical ||
+				(await page
+					.locator('.stageMobileHero')
+					.evaluate((hero) =>
+						[
+							...hero.querySelectorAll(
+								'.stageMobileHero__headline, .stageMobileHero__claim'
+							)
+						].every((n) => n.getBoundingClientRect().top >= 0)
+					));
 			tokenResponse.open();
 			await page.waitForURL('**/app', { waitUntil: 'commit' });
 			expect(await page.evaluate(() => performance.timeOrigin)).not.toBe(
@@ -238,6 +246,20 @@ for (const scenario of [
 			);
 			for (const value of [profile.userName, password, code])
 				expect(stored).not.toContain(value);
+			// The page stands as it was, and the thread goes on over it before
+			// any script of the app has loaded.
+			await expect(
+				bridge
+					.locator('[data-login-page]')
+					.getByText('Passwort', { exact: true })
+			).toBeVisible();
+			await expect(
+				bridge.locator('canvas[data-login-thread]')
+			).toHaveCount(scenario === 'reduced motion' ? 0 : 1);
+			if (scenario !== 'reduced motion')
+				await expect(
+					bridge.locator('canvas[data-login-thread]')
+				).toHaveCSS('opacity', '1');
 			// page.screenshot waits for document.fonts.ready, which itself waits
 			// for the deferred app bundle intentionally held by this test.
 			const capture = await page.context().newCDPSession(page);
@@ -259,23 +281,27 @@ for (const scenario of [
 				);
 			const stage = bridge.locator('[data-login-curtain-panel="stage"]');
 			const bounds = (await stage.boundingBox())!;
-			expect(copyLayout).toHaveLength(2);
-			const [title, claim] = copyLayout;
-			if (phone) expect(title.lines).toBe(1);
-			if (wrappedClaim) {
-				expect(claim.text).toContain('mehr Platz brauchen');
-				expect(claim.lines).toBeGreaterThan(1);
-				expect(claim.rect.bottom).toBeLessThanOrEqual(
-					bounds.y + bounds.height + 1
+			if (heroInView) {
+				expect(copyLayout).toHaveLength(2);
+				const [title, claim] = copyLayout;
+				if (phone) expect(title.lines).toBe(1);
+				if (wrappedClaim) {
+					expect(claim.text).toContain('mehr Platz brauchen');
+					expect(claim.lines).toBeGreaterThan(1);
+					expect(claim.rect.bottom).toBeLessThanOrEqual(
+						bounds.y + bounds.height + 1
+					);
+				}
+				for (const copy of copyLayout) {
+					expect(copy.rect.left).toBeGreaterThanOrEqual(bounds.x - 1);
+					expect(copy.rect.right).toBeLessThanOrEqual(
+						bounds.x + bounds.width + 1
+					);
+				}
+				expect(title.rect.bottom).toBeLessThanOrEqual(
+					claim.rect.top + 1
 				);
 			}
-			for (const copy of copyLayout) {
-				expect(copy.rect.left).toBeGreaterThanOrEqual(bounds.x - 1);
-				expect(copy.rect.right).toBeLessThanOrEqual(
-					bounds.x + bounds.width + 1
-				);
-			}
-			expect(title.rect.bottom).toBeLessThanOrEqual(claim.rect.top + 1);
 			await capture.detach();
 			await writeFile(
 				testInfo.outputPath('before-app-scripts.png'),
@@ -285,38 +311,26 @@ for (const scenario of [
 			await requestedList.promise;
 			await expect(bridge).toBeVisible();
 			await expect(bridge).not.toHaveAttribute('data-phase', 'revealing');
-			const parts = bridge.locator('[data-login-curtain-panel]');
-			const movement = parts.evaluateAll((panels) => {
-				const root = panels[0].parentElement!;
-				const starts = panels.map((el) => el.getBoundingClientRect());
-				return new Promise<number[][]>((resolve) => {
+			// The frame moves away and its content the other way: one wipe.
+			const movement = bridge.evaluate((root) => {
+				if (matchMedia('(prefers-reduced-motion: reduce)').matches)
+					return null;
+				const view = root.querySelector('[data-login-curtain-view]')!;
+				return new Promise<number[]>((resolve) => {
 					const watcher = new MutationObserver(() => {
-						if (root.dataset.phase !== 'revealing') return;
+						if (root.getAttribute('data-phase') !== 'revealing')
+							return;
 						watcher.disconnect();
-						window.setTimeout(
-							() =>
-								resolve(
-									panels.map((el, i) => {
-										const next = el.getBoundingClientRect();
-										return [
-											next.x - starts[i].x,
-											next.y - starts[i].y
-										];
-									})
-								),
-							160
-						);
+						window.setTimeout(() => {
+							const frame = root.getBoundingClientRect();
+							const still = view.getBoundingClientRect();
+							resolve([frame.x, frame.y, still.x, still.y]);
+						}, 260);
 					});
 					watcher.observe(root, {
 						attributes: true,
 						attributeFilter: ['data-phase']
 					});
-					if (
-						matchMedia('(prefers-reduced-motion: reduce)').matches
-					) {
-						watcher.disconnect();
-						resolve([]);
-					}
 				});
 			});
 			// The matrix shell has mounted and the actual first session request is held.
@@ -324,20 +338,18 @@ for (const scenario of [
 				path: testInfo.outputPath('inbox-loading.png')
 			});
 			listResponse.open();
-			const deltas = await movement;
-			if (scenario !== 'reduced motion') {
-				const axis = vertical ? 1 : 0;
-				expect(deltas.some((delta) => delta[axis] > 5)).toBe(true);
-				expect(deltas.some((delta) => delta[axis] < -5)).toBe(true);
-				expect(
-					deltas.every((delta) => Math.abs(delta[1 - axis]) < 1)
-				).toBe(true);
+			const moved = await movement;
+			if (moved) {
+				const [x, y, stillX, stillY] = moved;
+				expect(vertical ? y : x).toBeGreaterThan(5);
+				expect(vertical ? x : y).toBe(0);
+				expect(Math.abs(stillX) + Math.abs(stillY)).toBeLessThan(2);
 			}
 			await expect(page).toHaveURL(/\/sessions\/user\/view/);
 			await expect(bridge).toHaveCount(0);
 			await expect(
-				page.getByText('Anfragen', { exact: true }).first()
-			).toBeVisible();
+				page.getByRole('list', { name: 'Meine Beratungen' })
+			).toBeAttached();
 			expect(
 				await page.evaluate((key) => sessionStorage.getItem(key), mark)
 			).toBeNull();
@@ -360,23 +372,15 @@ test('rejected code restores the real OTP control and focus for retry', async ({
 	);
 	try {
 		await submit.click();
-		await expect(
-			page.locator('.loginForm__headline [data-cy="login-step-word"]')
-		).toHaveText('Verbindung sichern');
-		await expect(
-			page.locator('label .loginMatrixGlyph[data-digit]').first()
-		).toBeVisible();
+		await expect(page.locator('.loginForm')).toHaveAttribute(
+			'data-thread',
+			'on'
+		);
 		tokenResponse.open();
 		await expect(page.locator('.loginForm__error')).toBeVisible();
-		// Everything fades back and is gone: only the error message is new.
-		await expect(page.locator('[data-cy="login-step-word"]')).toHaveCount(
-			0
-		);
-		await expect(page.locator('.loginMatrixGlyph')).toHaveCount(0);
-		await expect(page.locator('.loginMatrixRain')).toHaveCount(0);
-		await expect(
-			page.locator('.loginForm[data-matrix-leaving]')
-		).toHaveCount(0);
+		// The thread is gone and the button is back: only the error is new.
+		await expect(page.locator('.loginThreadLayer')).toHaveCount(0);
+		await expect(page.locator('.loginForm[data-thread]')).toHaveCount(0);
 		await expect(page.locator('.loginForm__headline h2')).toHaveText(
 			'Anmelden'
 		);

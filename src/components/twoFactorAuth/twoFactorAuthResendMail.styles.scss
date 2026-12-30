@@ -1,9 +1,20 @@
 .twoFactorAuthResendMail {
 	text-align: left;
 
-	.bold {
-		margin: 0;
-		font-weight: bold;
+	&__offer {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		column-gap: 6px;
+		opacity: 0;
+
+		&--shown {
+			opacity: 1;
+
+			@media (prefers-reduced-motion: no-preference) {
+				transition: opacity 400ms ease-out;
+			}
+		}
 	}
 
 	.text {
@@ -52,8 +63,7 @@
 
 	// Descendant selectors: they must outrank `.text { margin: 0 }` above.
 	.twoFactorAuthResendMail__hint {
-		// Clear of the link's focus ring.
-		margin-top: 6px;
+		margin-top: 2px;
 		color: var(--m3-on-surface-variant, $tertiary);
 	}
 

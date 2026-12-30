@@ -146,6 +146,11 @@ const resendButton = () =>
 		name: new RegExp(`^(${RESEND}|${COUNTDOWN})`)
 	});
 
+const queryResendButton = () =>
+	screen.queryByRole('button', {
+		name: new RegExp(`^(${RESEND}|${COUNTDOWN})`)
+	});
+
 const status = () => screen.getByRole('status');
 
 beforeEach(() => {
@@ -192,23 +197,52 @@ describe('Login e-mail code: resend link (#1338)', () => {
 		expect(document.activeElement).toBe(code);
 	});
 
-	it('counts down 30 s after the first mail and sends nothing while it runs', async () => {
+	it('keeps quiet while the first mail is on its way, then offers a new code', async () => {
 		await reachEmailCodeStep();
+		await elapse(29000);
+		expect(queryResendButton()).toBeNull();
 
+		await elapse(1000);
+		expect(resendButton().textContent).toBe(RESEND);
+		expect(resendButton().getAttribute('aria-disabled')).not.toBe('true');
+	});
+
+	it('counts down 30 s after a resend and sends nothing while it runs', async () => {
+		await reachEmailCodeStep();
+		await elapse(30000);
+		vi.mocked(autoLogin).mockRejectedValueOnce(emailChallenge());
+		fireEvent.click(resendButton());
+		await flush();
 		expect(resendButton().textContent).toBe(`${COUNTDOWN} 0:30`);
 		expect(resendButton().getAttribute('aria-disabled')).toBe('true');
 
 		fireEvent.click(resendButton());
-		fireEvent.click(resendButton());
 		await flush();
-		expect(autoLogin).toHaveBeenCalledTimes(1);
-
+		expect(autoLogin).toHaveBeenCalledTimes(2);
 		await elapse(3000);
 		expect(resendButton().textContent).toBe(`${COUNTDOWN} 0:27`);
+	});
 
-		await elapse(27000);
-		expect(resendButton().textContent).toBe(RESEND);
-		expect(resendButton().getAttribute('aria-disabled')).not.toBe('true');
+	it('offers a new code at once when the code was refused', async () => {
+		const { container } = await reachEmailCodeStep();
+		const code = container.querySelector<HTMLInputElement>('#otp')!;
+		vi.mocked(autoLogin).mockRejectedValueOnce(new Error('keycloakLogin'));
+		fireEvent.change(code, { target: { value: '654321' } });
+		fireEvent.keyUp(code, { key: 'Enter' });
+		await flush();
+		expect(resendButton().textContent).toBe(`${COUNTDOWN} 0:30`);
+	});
+
+	it('never mentions an e-mail when the code comes from an app', async () => {
+		await reachEmailCodeStep(emailChallenge({ otpType: 'APP' }));
+		expect(
+			screen.queryByText('twoFactorAuth.activate.email.resend.hint')
+		).toBeNull();
+		await elapse(60000);
+		expect(queryResendButton()).toBeNull();
+		expect(
+			screen.getByText('login.warning.failed.app.otp.missing')
+		).toBeTruthy();
 	});
 
 	it('sends one new code on the first click and ignores a quick second click', async () => {
@@ -327,17 +361,22 @@ describe('Login e-mail code: resend link (#1338)', () => {
 			emailChallenge({ resendAvailableInSeconds: 12 })
 		);
 
-		expect(resendButton().textContent).toBe(`${COUNTDOWN} 0:12`);
-		await elapse(12000);
+		await elapse(11000);
+		expect(queryResendButton()).toBeNull();
+		await elapse(1000);
 		expect(resendButton().textContent).toBe(RESEND);
 	});
 
-	it('states that only the most recently sent code is valid', async () => {
+	it('states that only the latest code is valid once there is a second one', async () => {
+		const onlyLatest = 'twoFactorAuth.activate.email.resend.onlyLatest';
 		await reachEmailCodeStep();
+		expect(screen.queryByText(onlyLatest)).toBeNull();
 
-		expect(
-			screen.getByText('twoFactorAuth.activate.email.resend.onlyLatest')
-		).toBeTruthy();
+		await elapse(30000);
+		vi.mocked(autoLogin).mockRejectedValueOnce(emailChallenge());
+		fireEvent.click(resendButton());
+		await flush();
+		expect(screen.getByText(onlyLatest)).toBeTruthy();
 	});
 });
 

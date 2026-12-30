@@ -5674,8 +5674,8 @@
 					"valid": "E-Mail-Adresse angeben"
 				},
 				"resend": {
-					"headline": "Es hat nicht funktioniert?",
-					"hint": "Wir haben Ihnen einen Code an Ihre E-Mail-Adresse geschickt. Bitte geben Sie den Code ein.",
+					"headline": "Kein Code da?",
+					"hint": "Code aus unserer E-Mail eingeben.",
 					"new": "Neuen Code senden",
 					"sent": "Neuer Code gesendet",
 					"countdown": "Neuen Code senden ({{time}})",
