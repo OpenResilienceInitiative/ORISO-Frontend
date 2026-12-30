@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vite-plus/test';
 import {
+	DENIED_GEOMETRY_PAIRS,
 	GEOMETRY_COLOURS,
 	GEOMETRY_FIGURES,
 	generateGeometryPseudonym,
+	geometryFilesOfFigure,
 	geometryPseudonym,
+	offeredFilesOfFigure,
 	geometryOfAskerName,
 	personsOfAskerName,
 	personsPseudonym,
@@ -227,8 +230,6 @@ describe('colour + shape pairs that read as symbols (review on #3104)', () => {
 	const denied = [
 		['yellow', 'star'],
 		['red', 'star'],
-		['pink', 'triangle'],
-		['purple', 'triangle'],
 		['red', 'cross'],
 		['blue', 'cross']
 	];
@@ -243,6 +244,8 @@ describe('colour + shape pairs that read as symbols (review on #3104)', () => {
 		}
 		for (const [colour, figure] of denied)
 			expect(rolled.has(`${colour}+${figure}`)).toBe(false);
+		// No triangle at all, in any colour (product owner, 30 Dec 2026).
+		expect([...rolled].filter((pair) => /triangle/.test(pair))).toEqual([]);
 		// The rest of the table is still in use.
 		expect(rolled.has('yellow+circle')).toBe(true);
 		expect(rolled.has('green+cross')).toBe(true);
@@ -257,5 +260,30 @@ describe('only a generated geometry ID names a shape (review on #3104)', () => {
 		expect(geometryOfAskerName('blue_star_99')).toBeUndefined();
 		expect(geometryOfAskerName('rosa_stern')).toBeUndefined();
 		expect(geometryOfAskerName('blue_star_0123')).toBeUndefined();
+	});
+});
+
+describe('no triangle in any colour (product owner, 30 Dec 2026)', () => {
+	it('denies every colour + triangle pair', () => {
+		for (const colour of GEOMETRY_COLOURS)
+			expect(
+				DENIED_GEOMETRY_PAIRS.has(`${colour.key}+triangle`),
+				colour.key
+			).toBe(true);
+	});
+
+	it('still reads and draws the triangle of an account that already has one', () => {
+		expect(geometryOfAskerName('blau_dreieck_4821')).toMatchObject({
+			colour: { key: 'blue' },
+			figure: { stem: 'triangle' }
+		});
+		expect(geometryFilesOfFigure('triangle')).toEqual([
+			'geometry-triangle-1.svg',
+			'geometry-triangle-2.svg'
+		]);
+		expect(offeredFilesOfFigure('triangle')).toEqual([]);
+		expect(offeredFilesOfFigure('circle')).toEqual(
+			geometryFilesOfFigure('circle')
+		);
 	});
 });

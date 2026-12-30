@@ -248,6 +248,20 @@ describe('geometry: the name is colour + shape + number (Frank, 23 Dec: "wie Adm
 		expect(askerPictureCanChange({ ...one, file: 'owl.svg' })).toBe(true);
 	});
 
+	it('never gives a new identity a triangle, and "Avatar" offers none', () => {
+		for (let i = 0; i < 1000; i++)
+			expect(
+				newAskerIdentity('de', 'geometry').avatar.file
+			).not.toContain('triangle');
+		const triangle = {
+			file: 'geometry-triangle-1.svg',
+			bg: '#1E50A2',
+			iconColor: '#fff'
+		};
+		expect(askerPictureCanChange(triangle)).toBe(false);
+		expect(nextAskerPicture(triangle, 'geometry')).toBe(triangle);
+	});
+
 	it('a geometry draft restored under geometry stays as it was', () => {
 		const draft = newAskerIdentity('de', 'geometry');
 		expect(askerIdentityInSet(draft, 'geometry', 'de')).toBe(draft);
@@ -272,6 +286,24 @@ describe('every view draws the colour and shape the User-ID names', () => {
 				choice: chosenAvatarOf({ avatarId: 'geometry-circle-3' })
 			})
 		).toMatchObject({ file: 'geometry-circle-3.svg', bg: '#1E50A2' });
+	});
+
+	it('an account that already has a triangle keeps its name, colour and drawing', async () => {
+		const { askerAvatarOf } = await import('./askerName');
+		const { chosenAvatarOf } = await import('./avatarChoice');
+		const username = 'blau_dreieck_4821';
+		const seed = `@${username}:oriso`;
+		expect(askerAvatarOf({ seed, username })).toMatchObject({
+			file: 'geometry-triangle-1.svg',
+			bg: '#1E50A2'
+		});
+		expect(
+			askerAvatarOf({
+				seed,
+				username,
+				choice: chosenAvatarOf({ avatarId: 'geometry-triangle-2' })
+			})
+		).toMatchObject({ file: 'geometry-triangle-2.svg', bg: '#1E50A2' });
 	});
 
 	it('a stored drawing of another shape never overrides the shape the name says', async () => {

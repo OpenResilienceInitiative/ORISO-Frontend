@@ -1,6 +1,6 @@
 import {
-	geometryFilesOfFigure,
 	geometryOfAskerName,
+	offeredFilesOfFigure,
 	personsOfAskerName
 } from '../../utils/anonName/setNames';
 import * as React from 'react';
@@ -25,7 +25,8 @@ import {
 	avatarIdOfFile,
 	chosenAvatarOf,
 	counsellorChoiceOf,
-	counsellorMotifFilesOf
+	counsellorMotifFilesOf,
+	withOwnRetiredFile
 } from '../../utils/avatarChoice';
 import {
 	activeAskerAvatarSet,
@@ -99,7 +100,7 @@ export const ProfileAvatarChoice = ({
 	// since a stored drawing of another shape would not show (askerAvatarOf).
 	const namedFigure = geometryOfAskerName(askerNameOf(ownUsername))?.figure;
 	const askerFilesToPick = namedFigure
-		? geometryFilesOfFigure(namedFigure.stem)
+		? offeredFilesOfFigure(namedFigure.stem)
 		: avatarFilesOfSet(askerSet);
 	let saved: string | null = null;
 	if (isConsultant) {
@@ -151,11 +152,12 @@ export const ProfileAvatarChoice = ({
 			<AvatarPicker
 				layout="grid"
 				role={isConsultant ? 'consultant' : 'asker'}
-				files={
+				files={withOwnRetiredFile(
 					isConsultant
 						? counsellorMotifFilesOf(counsellorSet)
-						: askerFilesToPick
-				}
+						: askerFilesToPick,
+					saved
+				)}
 				value={pending !== undefined ? pending : saved}
 				onChange={choose}
 				label={translate('profile.avatar.label')}

@@ -31,7 +31,8 @@ import {
 	personsOfAskerName,
 	geometryFilesOfFigure,
 	geometryOfAskerName,
-	figureStemOfFile
+	figureStemOfFile,
+	offeredFilesOfFigure
 } from './anonName/setNames';
 import { toRegistrationUsername } from '../components/registration/accountData/registrationUsername';
 import { avatarIdOfFile } from './avatarChoice';
@@ -137,7 +138,7 @@ export const nextAskerPicture = (
 	// variant may change.
 	const stem = figureStemOfFile(avatar.file);
 	if (stem) {
-		const variants = others(geometryFilesOfFigure(stem));
+		const variants = others(offeredFilesOfFigure(stem));
 		return variants.length
 			? { ...avatar, file: randomOf(variants) }
 			: avatar;
@@ -154,11 +155,11 @@ export const nextAskerPicture = (
 /**
  * Whether "Avatar" can show another picture. Under geometry it changes only
  * the variant, and some shapes (arch, heart, polygon, rectangle) have one
- * drawing; there the button is not offered.
+ * drawing and the triangle offers none; there the button is not offered.
  */
 export const askerPictureCanChange = (avatar: Avatar): boolean => {
 	const stem = figureStemOfFile(avatar.file);
-	return stem ? geometryFilesOfFigure(stem).length > 1 : true;
+	return stem ? offeredFilesOfFigure(stem).length > 1 : true;
 };
 
 /**

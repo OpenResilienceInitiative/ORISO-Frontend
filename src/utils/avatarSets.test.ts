@@ -11,6 +11,8 @@ import {
 	askerAvatarSetOf,
 	setActiveAvatarSets,
 	avatarFilesOfSet,
+	avatarSetOfFile,
+	RETIRED_GEOMETRY_FILES,
 	counsellorAvatarSetOf
 } from './avatarSets';
 import { ALL_ANIMAL_FILES } from './pseudonymGenerator';
@@ -39,12 +41,24 @@ describe('avatar sets', () => {
 
 	it('lists exactly the shipped geometry and person files', () => {
 		const shipped = fs.readdirSync(ARTWORK_DIR);
-		expect(avatarFilesOfSet('geometry')).toEqual(
-			shipped.filter((f) => f.startsWith('geometry-')).sort()
-		);
+		expect(
+			[...avatarFilesOfSet('geometry'), ...RETIRED_GEOMETRY_FILES].sort()
+		).toEqual(shipped.filter((f) => f.startsWith('geometry-')).sort());
 		expect(avatarFilesOfSet('persons')).toEqual(
 			shipped.filter((f) => f.startsWith('person-')).sort()
 		);
+	});
+
+	it('never offers a triangle, but still draws a stored one (product owner, 30 Dec 2026)', () => {
+		expect(
+			avatarFilesOfSet('geometry').filter((f) => f.includes('triangle'))
+		).toEqual([]);
+		for (const n of [1, 2]) {
+			const file = `geometry-triangle-${n}.svg`;
+			expect(avatarFileOfId(`geometry-triangle-${n}`)).toBe(file);
+			expect(avatarSetOfFile(file)).toBe('geometry');
+			expect(fs.existsSync(path.join(ARTWORK_DIR, file))).toBe(true);
+		}
 	});
 
 	it('keeps the animals as they are and offers no drawing for initials', () => {
