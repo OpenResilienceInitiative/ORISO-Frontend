@@ -529,7 +529,9 @@ export const OrisoTimePicker = ({
 					onChange={(event) => {
 						const text = event.target.value;
 						setInputText(text);
-						if (strictInput && /^\d{1,2}:\d{2}$/.test(text)) {
+						// Two hour digits: "0:00" is someone still typing
+						// the hour. A single digit counts on leaving.
+						if (strictInput && /^\d{2}:\d{2}$/.test(text)) {
 							const typed = dayjs(text, parseFormats, true);
 							if (typed.isValid()) commitInput(text);
 						}

@@ -94,3 +94,25 @@ export const WholeHour: Story = {
 		await expect(args.onChange).toHaveBeenLastCalledWith('17:00');
 	}
 };
+
+export const OnlyTheHourChanged: Story = {
+	args: { value: '08:00' },
+	play: async ({ args, canvas, userEvent }) => {
+		const field = canvas.getByRole('textbox', { name: 'Montag: Von' });
+		// Cursor behind "08": delete the 8, type 9.
+		await userEvent.type(field, '{Backspace}9', {
+			initialSelectionStart: 2,
+			initialSelectionEnd: 2
+		});
+		await expect(field).toHaveValue('09:00');
+		await expect(args.onChange).toHaveBeenLastCalledWith('09:00');
+		// "09" selected, two digits typed over it.
+		await userEvent.type(field, '17', {
+			initialSelectionStart: 0,
+			initialSelectionEnd: 2
+		});
+		await expect(field).toHaveValue('17:00');
+		await expect(args.onChange).toHaveBeenLastCalledWith('17:00');
+		await expect(args.onChange).not.toHaveBeenCalledWith('');
+	}
+};
