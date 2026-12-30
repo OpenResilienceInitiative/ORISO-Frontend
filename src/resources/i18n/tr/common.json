@@ -526,6 +526,11 @@
 	"chat": {
 		"highlightSnippet": {
 			"ready": "Metin alıntısı yanıtınıza eklendi"
+		},
+		"startFailed": {
+			"title": "Sohbet yüklenemedi",
+			"text": "Şu anda mesaj okuyamaz veya gönderemezsiniz.",
+			"retry": "Tekrar deneyin"
 		}
 	},
 	"chatStage": {

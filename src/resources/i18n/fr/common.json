@@ -526,6 +526,11 @@
 	"chat": {
 		"highlightSnippet": {
 			"ready": "Extrait de texte ajouté à votre réponse"
+		},
+		"startFailed": {
+			"title": "Le chat n'a pas pu être chargé",
+			"text": "Vous ne pouvez ni lire ni envoyer de messages pour le moment.",
+			"retry": "Réessayer"
 		}
 	},
 	"chatStage": {

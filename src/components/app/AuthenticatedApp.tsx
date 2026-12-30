@@ -1,7 +1,9 @@
 import { superviseMatrixBootstrap } from '../../services/matrixBootstrapSupervisor';
+import { NoChatForAccountError } from '../../services/matrixBootstrapRetry';
 import { clearLoginRecoveryPassword } from '../../services/loginRecoveryHandoff';
 import { RecoveryKeySaveReminder } from '../E2EEncryptionSupportBanner/RecoveryKeySaveReminder';
 import * as React from 'react';
+import { useTranslation } from 'react-i18next';
 import { Navigate } from 'react-router-dom';
 import { loginPathForEmailPreferences } from '../../utils/emailPreferencesReturn';
 import { useCallback, useContext, useEffect, useRef, useState } from 'react';
@@ -30,6 +32,10 @@ import {
 	redirectToErrorPage
 } from '../error/errorHandling';
 import { Loading } from './Loading';
+import {
+	clearChatStartFailed,
+	showChatStartFailed
+} from './chatStartFailedPopUp';
 import { PostRegistrationHandover } from './registrationLoader/PostRegistrationHandover';
 import { canCloseHandover } from './registrationLoader/handoverClose';
 import {
@@ -119,6 +125,7 @@ export const AuthenticatedApp = ({
 	content,
 	loginPath
 }: AuthenticatedAppProps) => {
+	const { t: translate } = useTranslation();
 	const { releaseToggles } = useAppConfig();
 	const { setConsultingTypes } = useContext(ConsultingTypesContext);
 	const { userData, setUserData } = useContext(UserDataContext);
@@ -447,12 +454,23 @@ export const AuthenticatedApp = ({
 										'Matrix bootstrap failed; continuing with non-chat features',
 										error
 									);
+									// A call guest's page has its own messages.
+									if (
+										!content &&
+										!(
+											error instanceof
+											NoChatForAccountError
+										)
+									) {
+										showChatStartFailed(translate);
+									}
 								}
 							};
 							// The app stops waiting for chat after 15 s, but a slower
 							// start keeps running so sync still begins (#2868). The
 							// pending sign-in password has its own expiry and is still
 							// needed if a resumed client restores keys.
+							clearChatStartFailed();
 							const bootstrap = superviseMatrixBootstrap(
 								startMatrix,
 								{ signal: controller.signal, isCurrent }

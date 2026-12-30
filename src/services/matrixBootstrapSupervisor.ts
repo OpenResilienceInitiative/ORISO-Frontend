@@ -1,4 +1,5 @@
 import {
+	ChatLoginFailedError,
 	MatrixBootstrapThrottledError,
 	retryMatrixBootstrap,
 	waitForRetry
@@ -114,13 +115,16 @@ const runAttempt = (
 
 const runWithOneRestart = async (
 	start: MatrixBootstrapStart,
-	scope: MatrixBootstrapScope
+	scope: MatrixBootstrapScope,
+	stopWaiting: () => void
 ): Promise<void> => {
 	try {
 		await runAttempt(start, scope);
 	} catch (error) {
-		if (!(error instanceof MatrixBootstrapStalledError) || !error.released)
-			throw error;
+		const released =
+			error instanceof MatrixBootstrapStalledError && error.released;
+		if (!released && !(error instanceof ChatLoginFailedError)) throw error;
+		stopWaiting();
 		if (
 			!(await waitForRetry(
 				MATRIX_BOOTSTRAP_RESTART_DELAY_MS,
@@ -138,8 +142,8 @@ const runWithOneRestart = async (
  * Starts the Matrix client for the authenticated app. The app waits at most
  * MATRIX_BOOTSTRAP_WAIT_MS, but a slower start keeps running in the
  * background so the client still begins to sync; a start that hangs before
- * publishing is replaced once; a throttled device login opens the app at
- * once and waits for its advertised time.
+ * publishing, or whose device login fails, is replaced once; a throttled
+ * device login opens the app at once and waits for its advertised time.
  */
 export const superviseMatrixBootstrap = (
 	start: MatrixBootstrapStart,
@@ -155,7 +159,7 @@ export const superviseMatrixBootstrap = (
 	});
 	const connect = async () => {
 		if (!isLive(scope)) return;
-		await runWithOneRestart(start, scope);
+		await runWithOneRestart(start, scope, stopWaiting);
 	};
 	const settled = (async () => {
 		try {

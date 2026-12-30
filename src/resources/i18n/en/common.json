@@ -509,6 +509,11 @@
 	"chat": {
 		"highlightSnippet": {
 			"ready": "Text snippet added to your reply"
+		},
+		"startFailed": {
+			"title": "Chat could not be loaded",
+			"text": "You cannot read or send messages right now.",
+			"retry": "Try again"
 		}
 	},
 	"chatStage": {

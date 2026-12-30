@@ -24,8 +24,12 @@ import { UserDataContext } from '../../globalState';
 import { ModalProvider } from '../../globalState/provider/ModalProvider';
 import { UserDataProvider } from '../../globalState/provider/UserDataProvider';
 import type { UserDataInterface } from '../../globalState/interfaces/UserDataInterface';
-import { MatrixBootstrapThrottledError } from '../../services/matrixBootstrapRetry';
+import {
+	MatrixBootstrapThrottledError,
+	NoChatForAccountError
+} from '../../services/matrixBootstrapRetry';
 import type { MatrixClientService } from '../../services/matrixClientService';
+import { appSnackbarStack } from '../m3Snackbar/snackbarStack';
 import {
 	AUTH_SESSION_CHANGE_EVENT,
 	removeAllCookies,
@@ -343,6 +347,33 @@ describe('authenticated shell sign-out', () => {
 			expect(mocks.setMatrix).not.toHaveBeenCalled();
 		}
 	);
+
+	it.each([
+		['says so when chat cannot start', new Error('CATCH_ALL'), 1],
+		[
+			'stays quiet for an account without chat',
+			new NoChatForAccountError('CATCH_ALL'),
+			0
+		]
+	])('%s (#2868)', async (_name, failure, messages) => {
+		vi.spyOn(console, 'error').mockImplementation(() => {});
+		mocks.getMatrixAccessToken.mockRejectedValueOnce(failure);
+		render(shell(profile));
+		await screen.findByText('Private profile: true');
+
+		const shown = appSnackbarStack.getSnapshot();
+		expect(shown).toHaveLength(messages);
+		if (messages) {
+			render(<>{shown[0].render({ dismiss: vi.fn() })}</>);
+			expect(screen.getByRole('alert').textContent).toContain(
+				'chat.startFailed.title'
+			);
+			expect(
+				screen.getByRole('button', { name: 'chat.startFailed.retry' })
+			).toBeTruthy();
+		}
+		appSnackbarStack.clear();
+	});
 
 	it('keeps the published Matrix client available for normal logout', async () => {
 		const client = {
