@@ -307,6 +307,57 @@ describe('counsellor picker follows the avatar set the admin chose (ORISO-Admin#
 		).toBeNull();
 	});
 
+	const triangles = () =>
+		screen
+			.getAllByRole('radio')
+			.map((radio) => radio.getAttribute('aria-label'))
+			.filter((label) => label?.includes('triangle'));
+
+	it('offers no triangle to anyone who has none', () => {
+		setActiveAvatarSets({
+			avatarSetAskers: 'geometry',
+			avatarSetCounsellors: 'geometry'
+		});
+		renderChoice({ grantedAuthorities: [] });
+		expect(triangles()).toEqual([]);
+		cleanup();
+		renderChoice({ grantedAuthorities: COUNSELLOR });
+		expect(triangles()).toEqual([]);
+	});
+
+	it.each([
+		[
+			'an advice seeker',
+			{
+				grantedAuthorities: [],
+				userName: 'blau_dreieck_4821',
+				avatarId: 'geometry-triangle-2'
+			}
+		],
+		[
+			'a counsellor',
+			{
+				grantedAuthorities: COUNSELLOR,
+				avatarKind: 'ICON',
+				avatarId: 'geometry-triangle-2'
+			}
+		]
+	])(
+		'shows %s only the triangle they already have, as their current picture',
+		(_, userData) => {
+			setActiveAvatarSets({
+				avatarSetAskers: 'geometry',
+				avatarSetCounsellors: 'geometry'
+			});
+			renderChoice(userData);
+
+			expect(triangles()).toEqual(['geometry-triangle-2']);
+			expect(
+				tile('geometry-triangle-2').getAttribute('aria-checked')
+			).toBe('true');
+		}
+	);
+
 	it('a stored drawing of another shape leaves the named shape on Standard', () => {
 		setActiveAvatarSets({ avatarSetAskers: 'geometry' });
 		renderChoice({

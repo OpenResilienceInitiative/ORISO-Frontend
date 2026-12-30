@@ -4,6 +4,7 @@ import {
 	activeCounsellorAvatarSet,
 	allAvatarFiles,
 	avatarFilesOfSet,
+	RETIRED_GEOMETRY_FILES,
 	type AvatarSetId
 } from './avatarSets';
 
@@ -34,6 +35,16 @@ export const COUNSELLOR_MOTIF_FILES = ALL_ANIMAL_FILES.filter(
  */
 export const counsellorMotifFilesOf = (set: AvatarSetId): readonly string[] =>
 	set === 'animals' ? COUNSELLOR_MOTIF_FILES : avatarFilesOfSet(set);
+
+/**
+ * The drawings a picker shows: those on offer, plus the person's own current
+ * picture when it is a retired one, so their profile shows what they have.
+ */
+export const withOwnRetiredFile = (
+	offered: readonly string[],
+	own?: string | null
+): readonly string[] =>
+	own && RETIRED_GEOMETRY_FILES.includes(own) ? [own, ...offered] : offered;
 
 export interface AvatarIdentity {
 	avatarKind?: string | null;
@@ -71,10 +82,13 @@ export const counsellorChoiceOf = (
 	if (choice?.kind === 'initials') return choice;
 	// ORISO-Admin#1527: a motif outside the admin-chosen set is shown as
 	// initials until the counsellor picks again in their profile. The stored
-	// pick is kept, so switching the set back brings it back.
+	// pick is kept, so switching the set back brings it back. A retired
+	// geometry drawing they already have still belongs to its set.
 	if (
 		(choice?.kind === 'motif' || choice?.kind === 'animal') &&
-		counsellorMotifFilesOf(set).includes(choice.file)
+		(counsellorMotifFilesOf(set).includes(choice.file) ||
+			(set === 'geometry' &&
+				RETIRED_GEOMETRY_FILES.includes(choice.file)))
 	)
 		return { kind: 'motif', file: choice.file };
 	return { kind: 'initials' };
