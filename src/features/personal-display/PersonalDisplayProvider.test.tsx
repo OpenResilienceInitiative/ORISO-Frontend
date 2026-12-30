@@ -140,7 +140,7 @@ describe('personal display in the authenticated app', () => {
 	});
 
 	it('does not activate personal settings for an unrelated authority', () => {
-		open('AUTHORIZATION_ANONYMOUS_DEFAULT');
+		open('AUTHORIZATION_UNKNOWN');
 		expect(screen.getByText('pending')).toBeTruthy();
 		expect(screen.queryByText('Quick display menu')).toBeNull();
 	});

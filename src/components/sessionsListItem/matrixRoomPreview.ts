@@ -288,6 +288,9 @@ const toPreview = (
 const toUnblurredPreview = (
 	event: MatrixPreviewEvent
 ): MatrixRoomPreview | null => {
+	// Deleted: an encrypted message would read as unreadable from here (#3041).
+	if (event.isRedacted?.()) return null;
+
 	const eventType = event.getType?.();
 	if (eventType === 'm.room.encrypted') {
 		const clearContent = event.getClearContent?.();

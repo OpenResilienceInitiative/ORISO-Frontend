@@ -118,7 +118,7 @@ class MatrixCallService {
 						.forEach((track) => track.stop());
 				}
 			} catch (err) {
-				// console.error('❌ Error stopping old tracks:', err);
+				// Not reported: the failure is ignored here.
 			}
 			// Force clear the activeCall reference
 			this.activeCall = null;
@@ -285,7 +285,7 @@ class MatrixCallService {
 		try {
 			call.reject();
 		} catch (error) {
-			// console.error('❌ Error rejecting call:', error);
+			// Not reported: the failure is ignored here.
 		}
 	}
 
@@ -368,7 +368,6 @@ class MatrixCallService {
 		this.bindFeedStreamListeners(call, options);
 		this.bindPeerConnectionListeners(call, options);
 
-		// Call error
 		call.on(CallEvent.Error as any, (error: Error) => {
 			if (this.activeCall !== call) return;
 			if (this.eventHandlers.onCallError) {
@@ -376,7 +375,6 @@ class MatrixCallService {
 			}
 		});
 
-		// Call hangup
 		call.on(CallEvent.Hangup as any, () => {
 			if (this.activeCall !== call) return;
 			if (this.eventHandlers.onCallEnded) {
@@ -430,7 +428,7 @@ class MatrixCallService {
 				);
 			}
 		} catch (error) {
-			// console.error('❌ Error handling feeds:', error);
+			// Not reported: the failure is ignored here.
 		}
 	}
 

@@ -395,7 +395,7 @@ describe('LegalLinkModal agency hierarchy (#1213)', () => {
 	});
 
 	it.each(['privacy', 'imprint'] as const)(
-		'uses the carrier %s when the agency has none',
+		'never shows the carrier %s in place of a missing one of the agency (#3068)',
 		(kind) => {
 			mockedContent.mockReturnValue({
 				kind,
@@ -407,8 +407,8 @@ describe('LegalLinkModal agency hierarchy (#1213)', () => {
 				error: null
 			});
 			renderAgency();
-			expect(screen.getByText('Trägertext')).toBeTruthy();
-			expect(screen.queryByTestId('legal-missing')).toBeNull();
+			expect(screen.queryByText('Trägertext')).toBeNull();
+			expect(screen.getByTestId('legal-missing')).toBeTruthy();
 		}
 	);
 

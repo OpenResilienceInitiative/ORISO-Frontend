@@ -655,6 +655,14 @@ const seeds: EventDescriptor[] = [
 		i18nKey: 'groupChatCancelled',
 		resolveActionTarget: groupChatConversationTarget
 	}),
+	// #2974: the former lead's account was deleted and this person leads now.
+	descriptor('group_chat.taken_over', {
+		family: 'appointments',
+		category: 'system',
+		icon: 'appointment',
+		i18nKey: 'groupChatTakenOver',
+		resolveActionTarget: groupChatConversationTarget
+	}),
 
 	// ----- Platform operations (#876) -----
 	// A planned maintenance notice to counselling-centre admins. System family:
@@ -665,6 +673,15 @@ const seeds: EventDescriptor[] = [
 		icon: 'system',
 		i18nKey: 'serviceNoticePlanned',
 		resolveActionTarget: statusPageTarget
+	}),
+	// #3064: an advice seeker deleted a chat or their account; the counsellor
+	// can read the chat until the date in the text. The row opens the chat.
+	descriptor('session.deletion_scheduled', {
+		family: 'system',
+		category: 'system',
+		icon: 'system',
+		i18nKey: 'sessionDeletionScheduled',
+		resolveActionTarget: conversationTarget
 	}),
 	// #1159: an advice seeker's chat was deleted. The row opens the deletion
 	// notice, from where the counsellor archives it.

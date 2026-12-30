@@ -140,9 +140,7 @@ export const isAdviceSeekerViewer = (
 ): boolean =>
 	!hasUserAuthority(AUTHORITIES.CONSULTANT_DEFAULT, userData) &&
 	(hasUserAuthority(AUTHORITIES.ASKER_DEFAULT, userData) ||
-		hasUserAuthority(AUTHORITIES.ANONYMOUS_DEFAULT, userData) ||
-		(userData?.userRoles || []).includes('USER') ||
-		(userData?.userRoles || []).includes('ANONYMOUS'));
+		(userData?.userRoles || []).includes('USER'));
 
 /** The mask for one session: its language and its counsellor. */
 export const counsellorLoginMaskFor = (

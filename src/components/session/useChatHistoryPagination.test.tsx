@@ -66,6 +66,64 @@ it.each([false, true])(
 	}
 );
 
+it('keeps the reading position when the older page was asked for on an empty chat', async () => {
+	const container = document.createElement('div');
+	let height = 400;
+	Object.defineProperties(container, {
+		clientHeight: { value: 400 },
+		scrollHeight: { get: () => height }
+	});
+	container.getBoundingClientRect = () => ({ top: 0 }) as DOMRect;
+	const addRow = (id: string, offset: number, first = false) => {
+		const message = document.createElement('div');
+		message.dataset.messageId = id;
+		message.dataset.offset = String(offset);
+		message.getBoundingClientRect = () => {
+			const top = Number(message.dataset.offset) - container.scrollTop;
+			return { top, bottom: top + 80 } as DOMRect;
+		};
+		if (first) container.prepend(message);
+		else container.append(message);
+		return message;
+	};
+	let resolve!: (hasMore: boolean) => void;
+	const page = new Promise<boolean>((done) => {
+		resolve = done;
+	});
+	const load = vi.fn(() => page);
+	const timeline = { current: container };
+	const { rerender } = renderHook(
+		({ count }) => useChatHistoryPagination(timeline, 1, count, load),
+		{ initialProps: { count: 0 } }
+	);
+	await act(async () => {});
+	expect(load).toHaveBeenCalledTimes(1);
+
+	// The newest messages arrive, open and grow; the reader scrolls up.
+	const oldest = addRow('$20', 0);
+	const reading = addRow('$21', 1000);
+	height = 2000;
+	rerender({ count: 2 });
+	container.scrollTop = 1600;
+	container.dispatchEvent(new Event('scroll'));
+	reading.dataset.offset = '1400';
+	height = 2800;
+	container.scrollTop = 1380;
+	container.dispatchEvent(new Event('scroll'));
+	const chosenTop = reading.getBoundingClientRect().top;
+
+	await act(async () => {
+		addRow('$1', 0, true);
+		oldest.dataset.offset = '3000';
+		reading.dataset.offset = '4400';
+		height = 5800;
+		rerender({ count: 3 });
+		resolve(true);
+		await page;
+	});
+	expect(reading.getBoundingClientRect().top).toBe(chosenTop);
+});
+
 it("does not restore an old page's anchoring over a new page after cancellation", async () => {
 	const container = document.createElement('div');
 	container.style.setProperty('overflow-anchor', 'auto');

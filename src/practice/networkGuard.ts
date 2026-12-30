@@ -159,6 +159,7 @@ export const createNetworkGuard = (
 		allowedTourIds: [...options.allowedTourIds],
 		tutorialProgressUrl: options.tutorialProgressUrl,
 		tokenRefreshUrl: options.tokenRefreshUrl,
+		sessionResumeEnabled: options.sessionResumeEnabled,
 		liveChatHeartbeatUrl: options.liveChatHeartbeatUrl
 	};
 	const blocked: BlockedRequest[] = [];

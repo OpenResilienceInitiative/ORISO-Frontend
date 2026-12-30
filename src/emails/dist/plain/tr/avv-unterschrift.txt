@@ -1,6 +1,8 @@
 Sözleşme belgeleri onaylanmaya hazır
 ====================================
 
+Merhaba{{recipientNameSuffix}},
+
 {{tenantName}} için sözleşme belgeleri hazırlandı.
 
 Lütfen belgeleri inceleyin ve dijital olarak onaylayın.

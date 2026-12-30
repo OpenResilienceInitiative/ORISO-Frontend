@@ -16,6 +16,7 @@ import {
 	describe,
 	expect,
 	it,
+	onTestFinished,
 	vi
 } from 'vite-plus/test';
 
@@ -127,8 +128,12 @@ vi.mock('../app/registrationLoader/HandoverGateButton', () => ({
 vi.mock('../sessionHeader/SessionHeaderComponent', () => ({
 	SessionHeaderComponent: () => null
 }));
+const authorContent = vi.hoisted(() => ({ hintMessage: '' }));
 vi.mock('./useGroupChatAuthorContent', () => ({
-	useGroupChatAuthorContent: () => ({ hintMessage: '', rules: [] })
+	useGroupChatAuthorContent: () => ({
+		hintMessage: authorContent.hintMessage,
+		rules: []
+	})
 }));
 vi.mock('./WaitingAreaRules', () => ({ WaitingAreaRules: () => null }));
 vi.mock('./waitingClock/WaitingAreaCountdown', () => ({
@@ -334,6 +339,33 @@ describe('JoinGroupChatView — the embedded room hands its join request back', 
 			expect(admission.options?.enabled).toBe(false);
 			fireEvent.click(room);
 			expect(admission.options?.enabled).toBe(false);
+			expect(apiPutGroupChat).not.toHaveBeenCalled();
+		});
+
+		it('neither waits nor joins once the circle is deleted (#2730)', async () => {
+			const item = { ...videoGroup, active: true };
+			const deleted = { ...item, deletionDueAt: '2099-12-25T09:00:00Z' };
+			const view = (shown: Record<string, unknown>) => (
+				<ActiveSessionContext.Provider
+					value={
+						{
+							activeSession: { item: shown },
+							reloadActiveSession
+						} as never
+					}
+				>
+					<JoinGroupChatView />
+				</ActiveSessionContext.Provider>
+			);
+			const { rerender } = render(view(item));
+			fireEvent.click(screen.getByText('join'));
+			await waitFor(() => expect(admission.options?.enabled).toBe(true));
+
+			rerender(view(deleted));
+			expect(admission.options?.enabled).toBe(false);
+			await act(async () => admission.options?.onAdmitted());
+			fireEvent.click(screen.getByText('join'));
+			expect(joinResult.value).toBe(false);
 			expect(apiPutGroupChat).not.toHaveBeenCalled();
 		});
 
@@ -1013,6 +1045,46 @@ describe('JoinGroupChatView — the embedded room hands its join request back', 
 		expect((await screen.findByRole('dialog')).textContent).toBe(
 			'groupChat.joinError.noAccess'
 		);
+	});
+
+	it('shows markup in the welcome text of a team chat as plain text', () => {
+		onTestFinished(() => {
+			authorContent.hintMessage = '';
+		});
+		authorContent.hintMessage = 'Welcome <b>team</b>';
+		render(
+			<UserDataContext.Provider
+				value={
+					{
+						userData: {
+							userName: 'counsellor',
+							grantedAuthorities: [
+								'AUTHORIZATION_CREATE_NEW_CHAT'
+							]
+						}
+					} as never
+				}
+			>
+				<ActiveSessionContext.Provider
+					value={
+						{
+							activeSession: {
+								item: {
+									id: 15,
+									active: true,
+									consultingType: 1
+								}
+							},
+							reloadActiveSession
+						} as never
+					}
+				>
+					<JoinGroupChatView />
+				</ActiveSessionContext.Provider>
+			</UserDataContext.Provider>
+		);
+		expect(screen.getByText('Welcome <b>team</b>')).toBeTruthy();
+		expect(document.querySelector('b')).toBeNull();
 	});
 
 	it('tells it the person stays when a banned person presses join', () => {

@@ -561,6 +561,19 @@ const storybookApiResponse = (url: URL, method: string): Response | null => {
 		return storybookJsonResponse([]);
 	}
 
+	// FE#2974, ADR-049 D1: the read windows of an advice seeker's deletion
+	// (UserService GET /users/deletion-windows); the default 14 days.
+	if (
+		url.pathname === '/service/users/deletion-windows' &&
+		method === 'GET'
+	) {
+		return storybookJsonResponse({
+			sessionReadWindow: 'P14D',
+			groupChatReadWindow: 'P14D',
+			accountReadWindow: 'PT48H'
+		});
+	}
+
 	if (url.pathname === '/service/users/data') {
 		return storybookJsonResponse(mockUserData);
 	}

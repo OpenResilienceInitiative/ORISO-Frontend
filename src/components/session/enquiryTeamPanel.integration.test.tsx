@@ -126,6 +126,9 @@ vi.mock('../../api/apiGetSessionSupervisors', () => ({
 	apiGetSessionSupervisors: (...args: any[]) =>
 		boundary.getSupervisors(...args)
 }));
+vi.mock('../../api/apiGetSupervisionHistory', () => ({
+	apiGetSupervisionHistory: vi.fn(async () => [])
+}));
 vi.mock('../../api/apiGetSessionRooms', () => ({
 	apiGetSessionRoomBySessionId: (...args: any[]) =>
 		boundary.sessionRoom(...args),
@@ -178,6 +181,13 @@ vi.mock('../../api/apiUserDrafts', () => ({
 	apiGetUserDraft: async () => null,
 	apiUpsertUserDraft: async () => undefined,
 	apiDeleteUserDraft: async () => undefined
+}));
+// FE#2974: the advice seeker's chat menu reads the deletion windows.
+vi.mock('../../api/apiGetDeletionWindows', () => ({
+	apiGetDeletionWindows: async () => ({
+		sessionReadWindow: 'P14D',
+		groupChatReadWindow: 'P14D'
+	})
 }));
 vi.mock('../../utils/pseudonymGenerator', async (original) => ({
 	...(await original<any>()),

@@ -11,6 +11,8 @@ import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { NotificationsContext, useTenant } from '../globalState';
 import { getCounsellingDpaNotification } from '../utils/counsellingDpaNotification';
+import { getCounsellingDpaFailure } from '../api/counsellingDpaFailure';
+import { reportCentreLegalBlock } from '../utils/centreLegalBlockPopUp';
 import { Button, BUTTON_TYPES } from '../components/button/Button';
 import { useJoinGroupChat } from './useJoinGroupChat';
 import { groupEntryRoomPath } from '../components/groupChat/entryRoom/GroupEntryRoom';
@@ -155,6 +157,8 @@ export const usePendingGroupChatJoin = (
 					return;
 				}
 				setSettled(true);
+				if (reportCentreLegalBlock(getCounsellingDpaFailure(error), t))
+					return;
 				const notice = getCounsellingDpaNotification(error, t, {
 					groupJoin: true
 				});

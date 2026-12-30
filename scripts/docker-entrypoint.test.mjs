@@ -52,6 +52,19 @@ test('writes config.js when every required URL is set', () => {
 	);
 });
 
+test('only the admission mode enters the browser config', () => {
+    const result = runEntrypoint({
+        ...COMPLETE_ENV,
+        APP_SESSION_MODE: 'active',
+        APP_SESSION_REDIS_URL: 'storage-internal',
+        APP_SESSION_ISSUER: 'issuer-internal',
+        APP_SESSION_ORIGIN: 'origin-internal'
+    });
+    assert.equal(result.status, 0, result.stderr);
+    assert.match(result.config, /"REACT_APP_SESSION_MODE": "active"/);
+    assert.doesNotMatch(result.config, /-internal|APP_SESSION_(?:ORIGIN|ISSUER|REDIS_URL)/);
+});
+
 test('accepts the alias keys Helm renders', () => {
 	const result = runEntrypoint({
 		VITE_API_URL: 'https://app.example.org',

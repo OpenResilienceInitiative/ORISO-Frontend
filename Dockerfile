@@ -111,12 +111,13 @@ RUN npm install -g npm@11.18.0 \
 	&& rm -rf /tmp/http-cache-semantics-patch /tmp/http-cache-semantics-4.3.0.tgz \
 	# CVE-2026-140234 to -140240: node-tar PAX/ustar header parsing, fixed only
 	# in tar 8 (8.0.0/8.0.2). No npm release bundles tar 8 yet (npm@12.2.3 still
-	# pins ^7.5.22), and npm 11 cannot unpack packages with it. Stage 8.0.5 here
+	# pins ^7.5.22), and npm 11 cannot unpack packages with it. Stage 8.1.5 here
 	# and swap it in after `npm ci` below; `npm run start` never unpacks anything.
-	&& npm pack tar@8.0.5 \
+	# CVE-2026-162048 and CVE-2026-162092 are fixed in 8.1.5 and 8.1.4.
+	&& npm pack tar@8.1.5 \
 	&& mkdir -p /opt/npm-tar-8 \
-	&& tar -xzf tar-8.0.5.tgz -C /opt/npm-tar-8 \
-	&& rm -f /tmp/tar-8.0.5.tgz \
+	&& tar -xzf tar-8.1.5.tgz -C /opt/npm-tar-8 \
+	&& rm -f /tmp/tar-8.1.5.tgz \
 	&& npm cache clean --force
 
 # Alpine 3.24 BusyBox fixes through CVE-2026-124747 (wget).
@@ -136,7 +137,7 @@ ENV PORT=$PORT
 
 RUN npm ci --ignore-scripts
 
-# Swap npm's tar for the staged 8.0.5 now that npm ci is done (see above), and
+# Swap npm's tar for the staged 8.1.5 now that npm ci is done (see above), and
 # check npm still starts and the new tar loads as CommonJS.
 USER root
 RUN rm -rf /usr/local/lib/node_modules/npm/node_modules/tar \

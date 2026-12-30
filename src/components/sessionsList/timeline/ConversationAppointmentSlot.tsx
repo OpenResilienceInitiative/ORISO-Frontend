@@ -28,6 +28,7 @@ import {
 } from './AppointmentDateDialog';
 import { useDirectLinkMedia } from '../../directLinks/useDirectLinksAllowed';
 import { useResponsive } from '../../../hooks/useResponsive';
+import { isGuestAccessExpired } from '../../sessionDeletion/pendingDeletion';
 import { RoomNextAppointment } from './AppointmentSplitButton';
 import {
 	appointmentToBooking,
@@ -220,8 +221,13 @@ export const ConversationAppointmentSlot = ({
 	const onAction = useAppointmentActions({
 		onMove: (entry) => setDialog({ entry })
 	});
+	// An expired direct-link guest gets no new appointment, as in the calendar
+	// (C1): its notice is a message nobody would read.
 	const canCreate =
-		canChange && sessionId !== undefined && Array.isArray(appointments);
+		canChange &&
+		!isGuestAccessExpired(activeSession) &&
+		sessionId !== undefined &&
+		Array.isArray(appointments);
 	const openCreate = useCallback(() => setDialog({}), []);
 	useEffect(() => {
 		if (!onCreateChange) return undefined;

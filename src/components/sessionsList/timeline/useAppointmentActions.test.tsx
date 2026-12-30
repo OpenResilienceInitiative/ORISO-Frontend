@@ -19,6 +19,8 @@ import { useAppointmentActions } from './useAppointmentActions';
 import { parseMessagePrefixes } from '../../message/messageConstants';
 import { onAppointmentsChanged } from './conversationAppointments';
 import type { FutureEntry } from './timelineModel';
+import { appSnackbarStack } from '../../m3Snackbar/snackbarStack';
+import { setMatrixClientServiceRef } from '../../../services/matrixClientRegistry';
 
 const { cancel, confirm, decline, skip, send, navigate } = vi.hoisted(() => ({
 	cancel: vi.fn(),
@@ -47,6 +49,13 @@ vi.mock('react-i18next', () => ({
 		i18n: { language: 'de', resolvedLanguage: 'de' }
 	})
 }));
+
+// The notice sends at once only with a signed-in Matrix client (FE#2376).
+beforeEach(() => setMatrixClientServiceRef({ getClient: () => ({}) } as never));
+afterEach(() => {
+	setMatrixClientServiceRef(null);
+	appSnackbarStack.clear();
+});
 
 const entry: FutureEntry = {
 	key: 'booking-a',
@@ -115,11 +124,11 @@ describe('useAppointmentActions for a 1:1 appointment', () => {
 	it('a failed notice keeps the cancellation and tells the person', async () => {
 		send.mockRejectedValue(new Error('offline'));
 		const onCancelled = vi.fn();
-		const { run, addNotification } = setup({ onCancelled });
+		const { run } = setup({ onCancelled });
 		run('cancel', entry);
 		await settle();
 		expect(onCancelled).toHaveBeenCalled();
-		expect(addNotification.mock.calls[0][0].title).toBe(
+		expect(appSnackbarStack.getSnapshot()[0].announcement).toContain(
 			'sessionList.timeline.appointment.noticeFailed.title'
 		);
 	});

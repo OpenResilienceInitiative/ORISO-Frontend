@@ -347,7 +347,7 @@ export const LiveChatConversionPage = () => {
 		return (
 			<Box sx={{ maxWidth: 560, mx: 'auto', p: 3 }}>
 				<Typography component="h1" variant="h4">
-					{tr('title', 'Keep your conversation')}
+					{tr('title', 'Keep your account')}
 				</Typography>
 				<Typography>
 					{tr(
@@ -387,7 +387,7 @@ export const LiveChatConversionPage = () => {
 								)
 							: tr(
 									'readyHelp',
-									'Your Live Chat stays in this account. You can now start a written request.'
+									'The account stays. The Live Chat is deleted at the latest 48 hours after it has ended. You can now start a written request.'
 								)}
 					</Typography>
 					{error === 'account' && (
@@ -469,7 +469,7 @@ export const LiveChatConversionPage = () => {
 		return (
 			<Box sx={{ maxWidth: 560, mx: 'auto', p: 3 }}>
 				<Typography component="h1" variant="h4">
-					{tr('title', 'Keep your conversation')}
+					{tr('title', 'Keep your account')}
 				</Typography>
 				<Typography>
 					{tr(
@@ -510,7 +510,7 @@ export const LiveChatConversionPage = () => {
 		<Box sx={{ maxWidth: 560, mx: 'auto', p: 3 }}>
 			<Stack spacing={2}>
 				<Typography component="h1" variant="h4">
-					{tr('title', 'Keep your conversation')}
+					{tr('title', 'Keep your account')}
 				</Typography>
 				{(error === 'status' || error === 'account') && (
 					<Alert severity="error">

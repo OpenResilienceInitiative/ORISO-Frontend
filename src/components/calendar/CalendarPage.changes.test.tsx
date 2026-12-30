@@ -91,7 +91,8 @@ const ENTRY: CalendarEntry = {
 	title: 'mutige_eule',
 	start: new Date(2026, 10, 16, 10).toISOString(),
 	end: new Date(2026, 10, 16, 11).toISOString(),
-	ownerId: 'me'
+	ownerId: 'me',
+	sessionId: 4401
 };
 const START = new Date(2026, 10, 16, 14);
 const END = new Date(2026, 10, 16, 15);
@@ -1239,5 +1240,24 @@ describe('CalendarPage — own appointment opens the edit dialog (#2733)', () =>
 		expect(
 			document.querySelector('[data-cy="calendar-entry-info"]')
 		).not.toBeNull();
+	});
+});
+
+describe('CalendarPage — "Absagen" of an unopened invitation (UserService#2035)', () => {
+	it('promises no message to an advice seeker', async () => {
+		const onCancelAppointment = vi.fn(() => Promise.resolve());
+		page({ initialView: 'week', onCancelAppointment });
+		const unopened = { ...ENTRY, sessionId: undefined };
+		act(() => grid.onEntryOpen?.(unopened, document.body, 'list'));
+		fireEvent.click(
+			document.querySelector(
+				'[data-cy="calendar-entry-cancel"]'
+			) as HTMLElement
+		);
+		expect(screen.getByText('calendar.cancelAsk.invitation')).toBeTruthy();
+		fireEvent.click(screen.getByTestId('calendar-cancel-confirm'));
+		expect(
+			await screen.findByText('calendar.cancelledInvitation')
+		).toBeTruthy();
 	});
 });

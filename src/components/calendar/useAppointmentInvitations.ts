@@ -27,6 +27,7 @@ export const invitationFor = (
 						// A link made for another appointment opens at that
 						// appointment's time: never offer it here.
 						!l.appointment &&
+						!l.appointmentCancelled &&
 						l.active &&
 						!l.expired
 				));

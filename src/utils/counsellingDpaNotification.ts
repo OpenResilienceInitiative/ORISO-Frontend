@@ -1,4 +1,5 @@
 import { getCounsellingDpaFailure } from '../api/counsellingDpaFailure';
+import { CENTRE_LEGAL_BLOCK_KEY } from './centreLegalBlock';
 import type { NotificationDefaultType } from '../globalState/provider/NotificationsProvider';
 
 /**
@@ -14,7 +15,8 @@ export const getCounsellingDpaNotification = (
 	options: { groupJoin?: boolean } = {}
 ): NotificationDefaultType | null => {
 	const failure = getCounsellingDpaFailure(error);
-	if (!failure) return null;
+	/* #3068 has the error pop-up instead: `reportCentreLegalBlock`. */
+	if (!failure || failure.key === CENTRE_LEGAL_BLOCK_KEY) return null;
 	const copyKey =
 		options.groupJoin && failure.key === 'counselling.dpa.restricted'
 			? COPY_KEY_FOR_GROUP_JOIN

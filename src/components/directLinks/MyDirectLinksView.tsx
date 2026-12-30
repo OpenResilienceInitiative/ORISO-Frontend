@@ -122,6 +122,7 @@ export const MyDirectLinksView = ({
 	return (
 		<>
 			<MyDirectLinks
+				className="myDirectLinksPage__list"
 				links={links}
 				onToggle={onToggle}
 				pendingIds={pendingIds}

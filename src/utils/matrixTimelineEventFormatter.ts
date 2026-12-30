@@ -269,6 +269,9 @@ export const formatMatrixTimelineEvent = (
 	if (passageReplies) {
 		baseMessage.passageReplies = passageReplies;
 	}
+	if (isUndecryptedEvent) {
+		baseMessage.isLocked = true;
+	}
 	if (isUndecryptedEvent && isMissingKeyDecryptionFailure(event)) {
 		// #1827: lets the timeline show an honest "not on this device" notice
 		// instead of the generic encrypted-message text.

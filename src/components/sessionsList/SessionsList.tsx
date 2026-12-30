@@ -381,10 +381,26 @@ export const SessionsList = ({
 		actorId: userData.userId
 	});
 	/**
+	 * Live-chat toggle state. When it flips, the enquiry list needs to
+	 * refetch so anonymous enquiries appear/disappear without a reload.
+	 * The flag is also read inside apiGetConsultantSessionList itself.
+	 */
+	const realLiveChatAvailability = useLiveChatAvailable(
+		hasUserAuthority(AUTHORITIES.CONSULTANT_DEFAULT, userData)
+	);
+	// FE#2545: in practice, the practice-only availability.
+	const [liveChatAvailable] = usePracticeLiveChatAvailability(
+		realLiveChatAvailability
+	);
+	// A counsellor who takes live chats sees every kind of enquiry at first:
+	// Mail alone would hide the guest who is waiting for her.
+	const enquiryDefaultChip = liveChatAvailable ? null : 'nearby';
+	const followsEnquiryDefaultRef = useRef(false);
+
+	/**
 	 * Initial chip selection:
 	 *   - enquiry list: honour ?chip=liveChat in the URL (sidebar toggle
-	 *     deep-link), otherwise default to 'nearby' so the tab opens on the
-	 *     registered enquiries feed
+	 *     deep-link), otherwise `enquiryDefaultChip`
 	 *   - my-session list: no default chip
 	 */
 	const readChipFromUrl = (): SessionToolbarChipFilter | null => {
@@ -409,7 +425,7 @@ export const SessionsList = ({
 			if (type !== SESSION_LIST_TYPES.ENQUIRY)
 				// #2558 E3: "Meine Gespräche" opens with the favourite filter.
 				return readChipFromUrl() ?? favouriteToolbarChip;
-			return readChipFromUrl() ?? 'nearby';
+			return readChipFromUrl() ?? enquiryDefaultChip;
 		});
 	/*
 	 * Ref-mirror of the toolbar chip so the memoised `getConsultantSessionList`
@@ -448,6 +464,7 @@ export const SessionsList = ({
 			return;
 		}
 		if (fromUrl) {
+			followsEnquiryDefaultRef.current = false;
 			if (fromUrl !== sessionToolbarChip) {
 				setSessionToolbarChip(fromUrl);
 			}
@@ -457,8 +474,11 @@ export const SessionsList = ({
 			// Arriving at Anfragen from Meine Gespräche: the reused list must
 			// not keep the favourite (e.g. "unread", which Anfragen has no chip
 			// for), so enquiries open with their own default (#2558).
-			if (arrived && sessionToolbarChip !== 'nearby') {
-				setSessionToolbarChip('nearby');
+			// The availability answers after the first render; the default
+			// follows it until she picks a filter herself.
+			if (arrived) followsEnquiryDefaultRef.current = true;
+			if (followsEnquiryDefaultRef.current) {
+				setSessionToolbarChip(enquiryDefaultChip);
 			}
 			return;
 		}
@@ -468,25 +488,12 @@ export const SessionsList = ({
 			setSessionToolbarChip(null);
 		}
 		/* eslint-disable-next-line react-hooks/exhaustive-deps */
-	}, [location.search, type]);
+	}, [location.search, type, enquiryDefaultChip]);
 
 	useGroupWatcher(isLoading, sessionsRef, ownsVisibleRooms, startRoomLookup);
 
-	// If create new group chat
 	const isCreateChatActive = groupIdFromParam === 'createGroupChat';
 
-	/**
-	 * Live-chat toggle state. When it flips, the enquiry list needs to
-	 * refetch so anonymous enquiries appear/disappear without a reload.
-	 * The flag is also read inside apiGetConsultantSessionList itself.
-	 */
-	const realLiveChatAvailability = useLiveChatAvailable(
-		hasUserAuthority(AUTHORITIES.CONSULTANT_DEFAULT, userData)
-	);
-	// FE#2545: in practice, the practice-only availability.
-	const [liveChatAvailable] = usePracticeLiveChatAvailability(
-		realLiveChatAvailability
-	);
 	// #1377 slices 4/5: the user's display filter for this list.
 	const displayFilterSection =
 		type === SESSION_LIST_TYPES.ENQUIRY ? 'requests' : 'sessions';
@@ -1065,19 +1072,6 @@ export const SessionsList = ({
 					const hasAutoOpened =
 						sessionStorage.getItem(autoOpenKey) === 'true';
 
-					// console.log('🔍 Auto-open check:', {
-					// sessionsCount: sessions?.length,
-					// currentPath,
-					// listPath,
-					// baseListPath,
-					// isOnBaseListPage,
-					// hasAutoOpened,
-					// hasAutoOpenedRef: hasAutoOpenedRef.current,
-					// firstSession,
-					// sessionId,
-					// sessionStructure: firstSession ? Object.keys(firstSession) : null
-					// });
-
 					if (
 						sessions?.length === 1 &&
 						!hasAutoOpened &&
@@ -1089,14 +1083,6 @@ export const SessionsList = ({
 						const isEmptyEnquiry =
 							session?.session?.status === STATUS_EMPTY;
 
-						// console.log('✅ Auto-opening session:', {
-						// sessionId,
-						// groupId,
-						// isEmptyEnquiry,
-						// sessionStatus: session?.session?.status,
-						// fullSession: session
-						// });
-
 						if (sessionId !== undefined) {
 							// Mark as auto-opened IMMEDIATELY in both ref and sessionStorage
 							hasAutoOpenedRef.current = true;
@@ -1105,7 +1091,6 @@ export const SessionsList = ({
 							if (isEmptyEnquiry) {
 								// Empty enquiry: go to write view
 								const targetPath = `${baseListPath}/write/${sessionId}`;
-								// console.log('🚀 Navigating to write view:', targetPath);
 								navigate(targetPath);
 							} else {
 								const targetPath = `${baseListPath}/session/${sessionId}`;
@@ -1119,7 +1104,6 @@ export const SessionsList = ({
 				});
 		} else {
 			// Fetch consulting sessionsData
-			// console.log('🔍 CONSULTANT: Fetching sessions, type:', type);
 			const { controller, request, ownsList } = loadConsultantPage({
 				initialID: initialId.current,
 				mergeExisting: true
@@ -1522,6 +1506,7 @@ export const SessionsList = ({
 	const handleToolbarChipToggle = useCallback(
 		(chip: SessionToolbarChipFilter) => {
 			const nextChip = sessionToolbarChip === chip ? null : chip;
+			followsEnquiryDefaultRef.current = false;
 			setSessionToolbarChip(nextChip);
 
 			const baseListPath = listPath || '/sessions/consultant/sessionView';
@@ -1660,6 +1645,12 @@ export const SessionsList = ({
 		[getLastInteractionTimestamp, type]
 	);
 
+	// Former sessions already in the archive: a chat whose advice seeker is
+	// only marked for deletion stays out of the active list once archived.
+	const [archivedDeletedAskerIds, setArchivedDeletedAskerIds] = useState<
+		ReadonlySet<number>
+	>(() => new Set());
+
 	const filterSessions = useCallback(
 		(session) => {
 			// Filter group chats: show if consultant is owner OR participant (subscribed)
@@ -1681,13 +1672,14 @@ export const SessionsList = ({
 				}
 				// For other types or askers, show all chats
 				return true;
-				// If the user is marked for deletion we should hide the message from the list
-			} else if (session?.user?.deleted) {
-				return false;
 			}
+			// FE#2974, ADR-049 D1: a chat whose advice seeker deleted it or
+			// their account stays in the counsellor's own list, read-only,
+			// until the server purges it. It no longer vanishes at once. An
+			// unanswered enquiry of a deleted account is no new enquiry: it
+			// stays out of "Anfragen".
 
 			switch (type) {
-				// filter my sessions
 				case SESSION_LIST_TYPES.MY_SESSION:
 					// For askers, show all their sessions (API already filtered by user)
 					// For consultants, API already filters to assigned/supervised sessions
@@ -1699,16 +1691,22 @@ export const SessionsList = ({
 					// It is in the archive tab, by itself, until its clean-up.
 					return (
 						sessionListTab === SESSION_LIST_TAB_ARCHIVE ||
-						!isFinishedLiveChat(session)
+						(!isFinishedLiveChat(session) &&
+							!(
+								session?.user?.deleted &&
+								archivedDeletedAskerIds.has(
+									session?.session?.id
+								)
+							))
 					);
 				// only show sessions without an assigned consultant in sessionPreview
 				case SESSION_LIST_TYPES.ENQUIRY:
-					return !session?.consultant?.id;
+					return !session?.consultant?.id && !session?.user?.deleted;
 				default:
 					return true;
 			}
 		},
-		[type, userData, sessionListTab]
+		[type, userData, sessionListTab, archivedDeletedAskerIds]
 	);
 
 	const ref_list_array = useRef<any>([]);
@@ -1896,6 +1894,7 @@ export const SessionsList = ({
 			}
 			setSessionToolbarSelectedTopic(null);
 			setSessionToolbarSelectedAgency(null);
+			followsEnquiryDefaultRef.current = false;
 			setSessionToolbarChip(null);
 			const params = new URLSearchParams(location.search);
 			params.delete('chip');
@@ -2344,11 +2343,6 @@ export const SessionsList = ({
 	const [deletedAskerPlaceholders, setDeletedAskerPlaceholders] = useState<
 		DeletedAskerSession[]
 	>([]);
-	// Former sessions already in the archive: a chat whose advice seeker is
-	// only marked for deletion stays out of the active list once archived.
-	const [archivedDeletedAskerIds, setArchivedDeletedAskerIds] = useState<
-		ReadonlySet<number>
-	>(() => new Set());
 	const [deletedAskerReload, setDeletedAskerReload] = useState(0);
 	useEffect(() => {
 		const reload = () => setDeletedAskerReload((count) => count + 1);
@@ -2357,7 +2351,8 @@ export const SessionsList = ({
 			window.removeEventListener(DELETED_ASKER_ARCHIVED_EVENT, reload);
 	}, []);
 	useEffect(() => {
-		if (!showDeletedAskerRows) {
+		// The rail shows no placeholder, but it drops archived chats too.
+		if (!showConsultantToolbarActions) {
 			setDeletedAskerPlaceholders([]);
 			setArchivedDeletedAskerIds(new Set());
 			return undefined;
@@ -2367,18 +2362,27 @@ export const SessionsList = ({
 			showArchivedDeletedAskers
 				? Promise.resolve([])
 				: apiGetDeletedAskerSessions(controller.signal),
-			apiGetDeletedAskerSessions(controller.signal, { archived: true })
+			// A failed load is not an empty archive: keep the ids we know.
+			apiGetDeletedAskerSessions(controller.signal, {
+				archived: true,
+				throwOnError: true
+			}).catch(() => null)
 		]).then(([active, archived]) => {
 			if (controller.signal.aborted) return;
 			setDeletedAskerPlaceholders(
-				showArchivedDeletedAskers ? archived : active
+				showArchivedDeletedAskers ? (archived ?? []) : active
 			);
+			if (!archived) return;
 			setArchivedDeletedAskerIds(
 				new Set(archived.map((entry) => entry.formerSessionId))
 			);
 		});
 		return () => controller.abort();
-	}, [showDeletedAskerRows, showArchivedDeletedAskers, deletedAskerReload]);
+	}, [
+		showConsultantToolbarActions,
+		showArchivedDeletedAskers,
+		deletedAskerReload
+	]);
 	const openDeletedAsker = useCallback(
 		(row: DeletedAskerRow) =>
 			navigate(deletedAskerPath(row.formerSessionId)),
@@ -3289,20 +3293,6 @@ export const SessionsList = ({
 						: 'consultant-sessions-list'
 			}
 		>
-			{/* {showEnquiryFilterChips && (
-				<EnquiryFilterChips
-					translate={translate}
-					activeChip={sessionToolbarChip}
-					onChipToggle={handleToolbarChipToggle}
-					showLiveChatChip={showLiveChatChip}
-					showArchiveChip={
-						resolveKindSetting(listDisplayFilter, 'archive').pill
-					}
-					showCreateChip={
-						resolveKindSetting(listDisplayFilter, 'create').pill
-					}
-				/>
-			)} */}
 			{showMySessionToolbar && (
 				<SessionsListToolbar
 					translate={translate}

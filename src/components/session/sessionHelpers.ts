@@ -109,8 +109,13 @@ export const getViewPathForType = (type: SESSION_LIST_TYPES) => {
 	}
 };
 
+// The newest call wins: an older animation still heading for the height it
+// started with would otherwise drag the view back up after a later jump.
+let latestScrollRun = 0;
+
 export const scrollToEnd = (timeout: number, animation: boolean = false) => {
 	setTimeout(() => {
+		const run = ++latestScrollRun;
 		const container = document.querySelector('#session-scroll-container');
 		const currentHeight = container ? container.scrollHeight : 0;
 		const PADDING = 200;
@@ -123,6 +128,9 @@ export const scrollToEnd = (timeout: number, animation: boolean = false) => {
 			const fpsInterval = 1000 / 60;
 			let next = Date.now();
 			const loop = () => {
+				if (run !== latestScrollRun) {
+					return;
+				}
 				const now = Date.now();
 				if (now - next > fpsInterval) {
 					next = now - ((now - next) % fpsInterval);
@@ -221,6 +229,7 @@ export const prepareMessages = (messagesData): MessageItem[] => {
 				// P1 v2.0.21 (FE#2926): "Weitergeleitet" survives the mapping.
 				forwarded: message.forwarded ?? null,
 				isNotice: Boolean(message.isNotice),
+				isLocked: Boolean(message.isLocked),
 				...(message.undecryptableReason
 					? { undecryptableReason: message.undecryptableReason }
 					: {}),

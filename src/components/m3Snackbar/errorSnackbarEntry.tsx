@@ -7,13 +7,14 @@
 import * as React from 'react';
 import { Box } from '@mui/material';
 import type { TFunction } from 'i18next';
-import { M3Snackbar } from './M3Snackbar';
+import { M3Snackbar, type M3SnackbarAction } from './M3Snackbar';
 import type { SnackbarStackEntryInput } from './snackbarStack';
 
 export const errorSnackbarEntry = ({
 	id,
 	title,
 	text,
+	action,
 	t
 }: {
 	/** The same failure twice replaces the first pop-up instead of stacking. */
@@ -22,6 +23,7 @@ export const errorSnackbarEntry = ({
 	title: string;
 	/** Already translated. */
 	text: string;
+	action?: M3SnackbarAction;
 	t: TFunction | ((key: string) => string);
 }): SnackbarStackEntryInput => ({
 	id,
@@ -46,6 +48,7 @@ export const errorSnackbarEntry = ({
 					</Box>
 				</>
 			}
+			action={action}
 			onClose={dismiss}
 			closeLabel={t('app.close')}
 			sx={{ maxWidth: 'none' }}

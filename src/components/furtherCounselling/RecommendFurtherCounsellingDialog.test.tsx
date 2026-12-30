@@ -73,7 +73,7 @@ afterEach(() => {
 });
 
 describe('RecommendFurtherCounsellingDialog', () => {
-	it('lists every topic, the current one included, and preselects nothing else', async () => {
+	it('lists every topic, and preselects nothing without a current topic', async () => {
 		apiTopics.mockResolvedValue([
 			{ id: 7, name: 'Schulden' },
 			{ id: 9, name: 'Familie' }
@@ -93,6 +93,63 @@ describe('RecommendFurtherCounsellingDialog', () => {
 		expect(
 			screen.getByTestId('recommend-further-counselling-dialog').className
 		).toContain('m3Dialog__surface');
+	});
+
+	it('preselects the topic of the conversation and sends it unchanged', async () => {
+		apiTopics.mockResolvedValue([
+			{ id: 7, name: 'Schulden' },
+			{ id: 9, name: 'Familie' }
+		]);
+		apiRecommend.mockResolvedValue(undefined);
+		renderDialog({ currentTopicId: 9 });
+		await waitFor(() =>
+			expect(
+				screen.getByLabelText<HTMLSelectElement>(
+					'furtherCounselling.recommend.topicLabel'
+				).value
+			).toBe('9')
+		);
+		fireEvent.click(
+			screen.getByRole('button', {
+				name: 'furtherCounselling.recommend.submit'
+			})
+		);
+		await waitFor(() =>
+			expect(apiRecommend).toHaveBeenCalledWith(12, 9, undefined)
+		);
+	});
+
+	it('sends the other topic when the counsellor changes the preselection', async () => {
+		apiTopics.mockResolvedValue([
+			{ id: 7, name: 'Schulden' },
+			{ id: 9, name: 'Familie' }
+		]);
+		apiRecommend.mockResolvedValue(undefined);
+		renderDialog({ currentTopicId: 9 });
+		await screen.findByRole('option', { name: 'Schulden' });
+		fireEvent.change(
+			screen.getByLabelText('furtherCounselling.recommend.topicLabel'),
+			{ target: { value: '7' } }
+		);
+		fireEvent.click(
+			screen.getByRole('button', {
+				name: 'furtherCounselling.recommend.submit'
+			})
+		);
+		await waitFor(() =>
+			expect(apiRecommend).toHaveBeenCalledWith(12, 7, undefined)
+		);
+	});
+
+	it('preselects nothing when the catalogue no longer has the topic', async () => {
+		apiTopics.mockResolvedValue([{ id: 7, name: 'Schulden' }]);
+		renderDialog({ currentTopicId: 9 });
+		await screen.findByRole('option', { name: 'Schulden' });
+		expect(
+			screen.getByRole('button', {
+				name: 'furtherCounselling.recommend.submit'
+			})
+		).toHaveProperty('disabled', true);
 	});
 
 	it('sends topic and trimmed note, then reports success', async () => {

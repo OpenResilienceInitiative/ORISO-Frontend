@@ -38,6 +38,9 @@ $control-hover-elevation: 0 1px 3px rgba(0, 0, 0, 0.3);
 @import './headerCallButtons';
 @import './timelineTopFade';
 
+// Soft fade-in for content that arrives after a load (#2926)
+@import './fadeIn';
+
 // Floating action button — one look for every FAB (channel switcher, tour launcher)
 @import './floatingActionButton';
 

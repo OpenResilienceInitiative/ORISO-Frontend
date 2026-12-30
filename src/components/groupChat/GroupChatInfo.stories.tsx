@@ -377,9 +377,12 @@ export const WiredNoInviteToken: Story = {
 	}
 };
 
-/** An advice seeker sees the members but not the team roles, the creator or the invite ways. */
+/**
+ * An advice seeker sees the members and who leads the group (#2974), but not the other team
+ * roles, the creator or the invite ways.
+ */
 export const WiredAsAsker: Story = {
-	name: 'Wired · advice seeker sees no roles, creator or invite',
+	name: 'Wired · advice seeker sees the lead, no other roles or invite',
 	globals: desktop1440Globals,
 	render: () => <WiredChatInfo layout="desktop" asAsker />,
 	play: async ({ canvas }) => {
@@ -388,7 +391,10 @@ export const WiredAsAsker: Story = {
 			canvas.queryByLabelText('Rolle für Berater Jonas Weber')
 		).toBeNull();
 		await expect(canvas.queryByText('Berater Jonas Weber')).toBeNull();
-		await expect(canvas.queryByText('Beraterin_Admin_1 Sep21')).toBeNull();
+		await expect(
+			canvas.getByText(i18n.t('groupChat.info.settings.lead'))
+		).toBeVisible();
+		await expect(canvas.getByText('Beraterin_Admin_1 Sep21')).toBeVisible();
 		await expect(
 			canvas.queryByRole('button', { name: /QR-Code anzeigen/ })
 		).toBeNull();
@@ -545,9 +551,12 @@ const showsScheduleOnly: Story['play'] = async () => {
 	await expect(
 		dialog.queryByText(i18n.t('groupChat.info.settings.topic'))
 	).toBeNull();
-	await expect(
-		dialog.queryByText(i18n.t('groupChat.info.subscribers.headline'))
-	).toBeNull();
+	for (const key of [
+		'groupChat.info.subscribers.headline',
+		'groupChat.info.settings.lead'
+	]) {
+		await expect(dialog.queryByText(i18n.t(key))).toBeNull();
+	}
 	for (const member of MEMBERS) {
 		await expect(dialog.queryByText(member.name)).toBeNull();
 	}

@@ -292,7 +292,15 @@ describe('consultant reads stay within one account', () => {
 		});
 	};
 	const signIn = (sub = 'first', tenantId = 1, iat = 1) => {
-		document.cookie = `keycloak=h.${btoa(JSON.stringify({ sub, tenantId, iat }))}.s`;
+		// Keep the issuer and login stable when only the token rotates.
+		const claims = {
+			iss: 'https://issuer.test',
+			sid: 'current',
+			sub,
+			tenantId,
+			iat
+		};
+		document.cookie = `keycloak=h.${btoa(JSON.stringify(claims))}.s`;
 	};
 	const list = (signal?: AbortSignal) =>
 		apiGetConsultantSessionList({

@@ -148,6 +148,7 @@ vi.mock('react-i18next', () => ({
 }));
 
 const { GroupEntryRoom } = await import('./GroupEntryRoom');
+const { appSnackbarStack } = await import('../../m3Snackbar/snackbarStack');
 const { rememberGroupInviteJoin, readGroupInviteJoin } = await import(
 	'../waitingAdmission/groupInviteJoinIntent'
 );
@@ -247,6 +248,36 @@ describe('GroupEntryRoom', () => {
 		sessionState.item = { ...sessionState.item, active: false };
 		delete (sessionState.item as Record<string, unknown>).modality;
 		waiting.status = 'WAITING';
+	});
+
+	it('stays usable after the centre was refused for its legal texts (#3068)', async () => {
+		sessionState.item = { ...sessionState.item, active: true };
+		vi.mocked(apiPutGroupChat).mockImplementation(() =>
+			Promise.reject(
+				new Response('', {
+					status: 403,
+					headers: { 'X-Reason': 'CENTRE_LEGAL_TEXTS_MISSING' }
+				})
+			)
+		);
+		renderRoom();
+		fireEvent.click(await screen.findByText('join'));
+		await act(async () => {
+			expect(await joinResult.value).toBe(false);
+		});
+		expect(appSnackbarStack.getSnapshot().map(({ id }) => id)).toEqual([
+			'counselling.legalTexts.blocked'
+		]);
+
+		fireEvent.click(screen.getByText('join'));
+		await waitFor(() => expect(apiPutGroupChat).toHaveBeenCalledTimes(2));
+		await act(async () => {
+			await joinResult.value;
+		});
+		appSnackbarStack.clear();
+		vi.mocked(apiPutGroupChat).mockImplementation(
+			() => Promise.resolve() as never
+		);
 	});
 
 	/* ORISO-UserService#1747 flow 2: someone who came through a video or
@@ -466,9 +497,12 @@ describe('GroupEntryRoom', () => {
 
 			renderRoom(CLIENT);
 
+			// The request goes out in an effect after the waiting text shows.
 			await screen.findByTestId('admission-waiting');
+			await waitFor(() =>
+				expect(apiWaitInGroupChat).toHaveBeenCalledWith(15)
+			);
 			expect(invite.record).toHaveBeenCalledTimes(1);
-			expect(apiWaitInGroupChat).toHaveBeenCalledWith(15);
 			expect(apiPutGroupChat).not.toHaveBeenCalled();
 			expect(shouldAutoJoinCall(15)).toBe(false);
 
@@ -500,9 +534,11 @@ describe('GroupEntryRoom', () => {
 
 			fireEvent.click(retry);
 			await screen.findByTestId('admission-waiting');
+			await waitFor(() =>
+				expect(apiWaitInGroupChat).toHaveBeenCalledTimes(1)
+			);
 			expect(invite.record).toHaveBeenCalledTimes(2);
-			expect(apiWaitInGroupChat).toHaveBeenCalledTimes(1);
-			expect(readGroupInviteJoin(15)).toBeNull();
+			await waitFor(() => expect(readGroupInviteJoin(15)).toBeNull());
 		});
 
 		it('does not enter an ended circle or record a new consent', async () => {
@@ -524,10 +560,11 @@ describe('GroupEntryRoom', () => {
 			submitInvite('older policy');
 			renderRoom(CLIENT);
 
+			// The room drops the old invite in an effect after it shows.
 			await screen.findByTestId('waiting-room');
+			await waitFor(() => expect(readGroupInviteJoin(15)).toBeNull());
 			expect(invite.record).not.toHaveBeenCalled();
 			expect(apiWaitInGroupChat).not.toHaveBeenCalled();
-			expect(readGroupInviteJoin(15)).toBeNull();
 		});
 
 		it('does not reuse another account’s consent', async () => {

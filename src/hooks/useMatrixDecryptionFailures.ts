@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { MatrixEventEvent, type MatrixEvent } from 'matrix-js-sdk';
 import { getMatrixClientService } from '../services/matrixClientRegistry';
+import { DECRYPTION_GRACE_PERIOD_MS } from '../utils/matrixDecryptionFailure';
 
 /**
  * Per-message "encryption broke" detection for the delivery-status UI.
@@ -22,12 +23,6 @@ import { getMatrixClientService } from '../services/matrixClientRegistry';
  * per-room, per-event UI signal — so it lives as a hook scoped to the open
  * conversation, not a global counter. Best-effort: never throws into render.
  */
-
-// Shorter than utdTracker's 5-min "permanent" classification: this is a live
-// UI hint, not a telemetry verdict, so it should appear within seconds of a
-// genuine failure while still riding out ordinary key-arrival latency.
-const GRACE_PERIOD_MS = 12 * 1000;
-
 export const useMatrixDecryptionFailures = (
 	roomId: string | null | undefined
 ): ReadonlySet<string> => {
@@ -122,7 +117,7 @@ export const useMatrixDecryptionFailures = (
 					) {
 						markFailed(eventId);
 					}
-				}, GRACE_PERIOD_MS);
+				}, DECRYPTION_GRACE_PERIOD_MS);
 			}
 		};
 

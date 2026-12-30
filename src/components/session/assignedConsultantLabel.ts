@@ -18,11 +18,8 @@ const isRegisteredAskerOneOnOne = (
 	!session.isGroup &&
 	getModality(session) === Modality.AGENCY_COUNSELLING &&
 	hasUserAuthority(AUTHORITIES.ASKER_DEFAULT, user) &&
-	!hasUserAuthority(AUTHORITIES.ANONYMOUS_DEFAULT, user) &&
 	!hasUserAuthority(AUTHORITIES.CONSULTANT_DEFAULT, user) &&
-	!user?.userRoles?.some(
-		(role) => role === 'ANONYMOUS' || role === 'CONSULTANT'
-	);
+	!user?.userRoles?.includes('CONSULTANT');
 
 /**
  * Whether a counsellor name may be shown to an advice seeker: never a login

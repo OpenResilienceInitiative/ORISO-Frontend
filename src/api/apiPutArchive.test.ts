@@ -10,6 +10,7 @@ vi.mock('./fetchData', () => ({
 	FETCH_METHODS: { PUT: 'PUT' },
 	FETCH_ERRORS: {
 		CATCH_ALL: 'CATCH_ALL',
+		CONFLICT: 'CONFLICT',
 		CATCH_ALL_EXCEPT_UNAUTHORIZED: 'CATCH_ALL_EXCEPT_UNAUTHORIZED'
 	}
 }));
@@ -28,7 +29,7 @@ describe('apiPutArchive', () => {
 		expect(fetchDataMock).toHaveBeenCalledWith({
 			url: '/service/users/sessions/7/archive',
 			method: 'PUT',
-			responseHandling: ['CATCH_ALL_EXCEPT_UNAUTHORIZED']
+			responseHandling: ['CONFLICT', 'CATCH_ALL_EXCEPT_UNAUTHORIZED']
 		});
 	});
 });

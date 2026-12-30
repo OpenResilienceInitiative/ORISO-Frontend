@@ -31,6 +31,22 @@ const stableMocks = vi.hoisted(() => ({
 	getDevToolbarOption: vi.fn(() => '1'),
 	location: { state: {} }
 }));
+const call = vi.hoisted(() => ({
+	active: false,
+	waiting: null as object | null,
+	listeners: new Set<() => void>()
+}));
+
+vi.mock('../../services/CallManager', () => ({
+	callManager: {
+		hasActiveCall: () => call.active,
+		getWaitingCall: () => call.waiting,
+		subscribe: (listener: () => void) => {
+			call.listeners.add(listener);
+			return () => call.listeners.delete(listener);
+		}
+	}
+}));
 
 vi.mock('react-i18next', () => ({
 	useTranslation: () => ({ t: (key: string) => key })
@@ -99,6 +115,7 @@ describe('TwoFactorNag', () => {
 		stableMocks.openTwoFactorSettings.mockClear();
 		stableMocks.appConfig.twofactor.dateTwoFactorObligatory = new Date(0);
 		sessionStorage.clear();
+		call.active = false;
 	});
 
 	it('shows the obligatory nag on top of the current view instead of redirecting (#841)', async () => {
@@ -171,5 +188,21 @@ describe('TwoFactorNag', () => {
 				expect.objectContaining({ function: OVERLAY_FUNCTIONS.CLOSE })
 			])
 		);
+	});
+
+	// Dev, 23 Dec 2026: the call covered the dialog's buttons, and the open
+	// dialog blurred the call.
+	it('waits until the call is over', async () => {
+		call.active = true;
+		renderNag();
+
+		await act(async () => Promise.resolve());
+		expect(overlayMock).not.toHaveBeenCalled();
+
+		act(() => {
+			call.active = false;
+			call.listeners.forEach((listener) => listener());
+		});
+		expect(overlayMock).toHaveBeenCalled();
 	});
 });

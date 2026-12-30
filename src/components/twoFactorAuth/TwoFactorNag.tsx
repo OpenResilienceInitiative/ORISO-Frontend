@@ -18,7 +18,9 @@ import {
 	useEnquirySentSinceSignIn,
 	useTwoFactorRecommendationDismissed
 } from '../../services/twoFactorRecommendationState';
+import { isLiveChatGuest } from '../../utils/liveChatGuest';
 import { useAskerHasEnquiry } from '../../hooks/useAskerHasEnquiry';
+import { useCallInProgress } from '../call/useCallInProgress';
 
 /**
  * ADR-047, option C (product owner, 10 Dec 2026): 2FA stays optional for
@@ -48,6 +50,9 @@ export const TwoFactorNag: React.FC<TwoFactorNagProps> = () => {
 	const { t: translate } = useTranslation();
 	const openTwoFactorSettings = useOpenTwoFactorSettings();
 	const location = useLocation();
+	// The call lies above every dialog and would cover this one's buttons, so
+	// the nag waits until the call is over.
+	const callInProgress = useCallInProgress();
 
 	const settings = useAppConfig();
 	const { userData } = useContext(UserDataContext);
@@ -68,7 +73,7 @@ export const TwoFactorNag: React.FC<TwoFactorNagProps> = () => {
 	// does not bring the recommendation straight back.
 	const isRecommendableAsker =
 		hasUserAuthority(AUTHORITIES.ASKER_DEFAULT, userData) &&
-		!hasUserAuthority(AUTHORITIES.ANONYMOUS_DEFAULT, userData) &&
+		!isLiveChatGuest(userData) &&
 		!userData?.temporaryAccount;
 	useEffect(() => {
 		if (isRecommendableAsker && isSecondFactorActive && askerId)
@@ -186,7 +191,7 @@ export const TwoFactorNag: React.FC<TwoFactorNagProps> = () => {
 		}
 	};
 
-	if (!isShownTwoFactorNag) return <></>;
+	if (!isShownTwoFactorNag || callInProgress) return <></>;
 
 	return (
 		<Overlay

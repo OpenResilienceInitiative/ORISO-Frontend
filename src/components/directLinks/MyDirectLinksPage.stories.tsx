@@ -355,6 +355,12 @@ export const PastLinksFolded: Story = {
 	),
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
+		// #2926: the list fades in; settle it before checking visibility.
+		for (const animation of canvasElement.getAnimations({
+			subtree: true
+		})) {
+			animation.finish();
+		}
 		await expect(canvas.queryByText('Plakat Rathaus')).toBeNull();
 		await expect(canvas.queryByText('Elternabend')).toBeNull();
 		await expect(canvas.getByText('Sprechstunde heute')).toBeVisible();

@@ -115,6 +115,24 @@ describe('getLatestMatrixRoomPreview', () => {
 			'FURTHER_STEPS'
 		);
 	});
+	it('skips a deleted message instead of calling it encrypted (#3041)', () => {
+		// What the SDK leaves of a deleted encrypted message.
+		const deleted = {
+			...event('m.room.encrypted', {}, 2),
+			getClearContent: () => null,
+			isRedacted: () => true
+		};
+		expect(
+			getLatestMatrixRoomPreview([
+				event(
+					'm.room.message',
+					{ msgtype: 'm.text', body: 'Earlier answer' },
+					1
+				),
+				deleted
+			])
+		).toEqual({ kind: 'text', text: 'Earlier answer' });
+	});
 	it('shows the newest actual text message instead of a legacy alias', () => {
 		expect(
 			getLatestMatrixRoomPreview([

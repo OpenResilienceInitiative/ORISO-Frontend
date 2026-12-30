@@ -156,6 +156,20 @@ describe('autoLogin', () => {
 		expect(getMatrixAccessToken).not.toHaveBeenCalled();
 	});
 
+	it('checks the tenant before persisting a grant or starting Matrix', async () => {
+		mockAppConfig.useTenantService = true;
+		vi.mocked(parseJwt).mockReturnValue({ tenantId: 31 });
+		await expect(
+			autoLogin({
+				username: 'synthetic',
+				password: 'synthetic-password',
+				tenantData: { id: 32, settings: {} } as any
+			})
+		).rejects.toThrow('UNAUTHORIZED');
+		expect(setTokens).not.toHaveBeenCalled();
+		expect(getMatrixAccessToken).not.toHaveBeenCalled();
+	});
+
 	// The consultant login block (PR #273 originally blocked EVERY counsellor
 	// because it keyed on the bare `consultant` realm role). isConsultantAccessToken
 	// itself is covered in consultantLoginBlock.test.ts; these lock the autoLogin

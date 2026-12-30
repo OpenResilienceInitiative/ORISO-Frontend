@@ -32,6 +32,8 @@ export const isAskerDisplayNameTypingAllowed = (
 			context !== 'SELF_HELP')
 	)
 		return false;
+	// ADR-041: a live-chat guest uses the generated name unless typing is explicitly enabled.
+	if (context === 'LIVE_CHAT') return settings[nameKeys.LIVE_CHAT] === true;
 	return settings[nameKeys[context]] !== false;
 };
 

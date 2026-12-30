@@ -236,9 +236,6 @@ export const GroupChatHeader = ({
 			openPracticeCallStage();
 			return;
 		}
-		// console.log("═══════════════════════════════════════════════");
-		// console.log("🎬 GROUP CALL BUTTON CLICKED (GroupChatHeader)!");
-		// console.log("═══════════════════════════════════════════════");
 
 		try {
 			const roomId =
@@ -246,14 +243,12 @@ export const GroupChatHeader = ({
 				activeSession.item.matrixRoomId;
 
 			if (!roomId) {
-				// console.error('❌ No Matrix room ID found for session');
 				alert(t('calls.error.noRoom'));
 				return;
 			}
 
 			// Check HTTPS
 			if (window.location.protocol !== 'https:') {
-				// console.error('❌ Not on HTTPS! Safari requires HTTPS for camera/microphone access');
 				const httpsUrl = window.location.href.replace(
 					'http://',
 					'https://'
@@ -269,36 +264,26 @@ export const GroupChatHeader = ({
 			prewarmRoomEncryption(roomId);
 
 			// Request media permissions IMMEDIATELY in click handler
-			// console.log('🎤 Requesting media permissions (SYNC with user click)...');
 
 			try {
 				const stream = await navigator.mediaDevices.getUserMedia({
 					video: isVideoActivated,
 					audio: true
 				});
-				// console.log('✅ Media permissions granted!', stream);
 
 				// Group calls render Element Call in an iframe which acquires its
 				// own media (on its own origin). Release this warm-up stream so
 				// the camera/mic don't stay on in the parent page.
 				stopMediaStreamTracks(stream);
 			} catch (mediaError: any) {
-				// console.error('❌ Media permission denied:', mediaError);
-
 				alert(callMediaErrorMessage(mediaError));
 				return;
 			}
 
-			// console.log('📞 Starting call via CallManager with roomId:', roomId);
-			// console.log('🎯 This is a GROUP CHAT - forcing isGroup=true');
-
 			// Use CallManager (works for both 1-on-1 and group calls!)
 			const { callManager } = require('../../../services/CallManager');
 			callManager.startCall(roomId, isVideoActivated, true); // Force isGroup=true for group chats
-
-			// console.log('✅ Call initiated!');
 		} catch (error) {
-			// console.error('💥 ERROR in handleStartVideoCall:', error);
 			alert(
 				t('calls.error.callFailed', {
 					message:
@@ -308,7 +293,6 @@ export const GroupChatHeader = ({
 				})
 			);
 		}
-		// console.log("═══════════════════════════════════════════════");
 	};
 
 	const sessionTabPath = `${

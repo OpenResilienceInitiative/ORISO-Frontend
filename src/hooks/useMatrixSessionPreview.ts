@@ -62,6 +62,12 @@ export const useMatrixSessionEvents = (
 
 		update();
 		const detach = chatTransportService.onMatrixTimeline(roomId, update);
+		// An own deletion brings no further timeline event: without this the
+		// card keeps showing the deleted text (#3041).
+		const detachRedaction = chatTransportService.onMatrixRedaction(
+			roomId,
+			update
+		);
 		// A room stored without a timeline event of its own (e.g. restored
 		// from the sync cache) is read once the first sync is through.
 		const detachSync = chatTransportService.onMatrixInitialSync(() => {
@@ -69,6 +75,7 @@ export const useMatrixSessionEvents = (
 		});
 		return () => {
 			detach?.();
+			detachRedaction?.();
 			detachSync?.();
 		};
 	}, [enabled, roomId]);
