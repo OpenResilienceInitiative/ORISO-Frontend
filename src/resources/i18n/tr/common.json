@@ -384,7 +384,7 @@
 			"safe": "Görsel güvenli",
 			"ownRisk": {
 				"title": "Kontrol edilmemiş görsel indirilsin mi?",
-				"text": "Yapay zekâ görsel kontrolü “{{name}}” dosyasını onaylamadı. Dosya yalnızca virüslere karşı tarandı ve rahatsız edici içerik gösterebilir. Riski size ait olmak üzere indiriyorsunuz.",
+				"text": "Yapay zekâ görsel kontrolü “{{name}}” dosyasını onaylamadı. Dosya indirilmeden önce yalnızca virüslere karşı taranır ve rahatsız edici içerik gösterebilir. Riski size ait olmak üzere indiriyorsunuz.",
 				"confirm": "Riski size ait olmak üzere indir",
 				"ready": "Yalnızca virüs taraması yapıldı – risk size ait"
 			}

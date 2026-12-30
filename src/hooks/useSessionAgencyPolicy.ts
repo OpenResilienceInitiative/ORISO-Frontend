@@ -1,4 +1,5 @@
 import {
+	useCallback,
 	useEffect,
 	useMemo,
 	useRef,
@@ -23,7 +24,10 @@ export const useSessionAgencyPolicy = (
 		getAuthenticatedTenantId
 	);
 	const hasAgencyId = Number.isSafeInteger(agencyId) && agencyId !== 0;
-	const scope = `${tenantId}|${sessionKey}|${agencyId}`;
+	// A retry after a failed request is a new visit: it reads as loading.
+	const [attempt, setAttempt] = useState(0);
+	const retry = useCallback(() => setAttempt((count) => count + 1), []);
+	const scope = `${tenantId}|${sessionKey}|${agencyId}|${attempt}`;
 	const visit = useRef({ scope, generation: 0 });
 	if (visit.current.scope !== scope) {
 		visit.current.scope = scope;
@@ -86,8 +90,9 @@ export const useSessionAgencyPolicy = (
 			agencyId,
 			tenantId,
 			state: current?.state ?? 'loading',
-			settings: current?.agency?.settings
+			settings: current?.agency?.settings,
+			...(current?.state === 'unavailable' && { retry })
 		};
 		return { agency: current?.agency ?? null, policy };
-	}, [agencyId, tenantId, generation, answer, hasAgencyId]);
+	}, [agencyId, tenantId, generation, answer, hasAgencyId, retry]);
 };

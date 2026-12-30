@@ -6,6 +6,7 @@
  */
 import * as React from 'react';
 import {
+	act,
 	cleanup,
 	fireEvent,
 	render,
@@ -93,22 +94,24 @@ const picture: ChatAttachment = {
 const imageFile = { name: 'photo.png', type: 'image/png' } as never;
 const pdfFile = { name: 'report.pdf', type: 'application/pdf' } as never;
 
+const attachmentUi = (extraProps: Record<string, unknown> = {}) => (
+	<NotificationsContext.Provider
+		value={{ addNotification: vi.fn() } as never}
+	>
+		<MessageAttachment
+			attachment={picture}
+			file={imageFile}
+			hasRenderedMessage
+			rid="room-1"
+			mediaCheckState="safe"
+			// eslint-disable-next-line react/jsx-props-no-spreading
+			{...extraProps}
+		/>
+	</NotificationsContext.Provider>
+);
+
 const renderAttachment = (extraProps: Record<string, unknown> = {}) =>
-	render(
-		<NotificationsContext.Provider
-			value={{ addNotification: vi.fn() } as never}
-		>
-			<MessageAttachment
-				attachment={picture}
-				file={imageFile}
-				hasRenderedMessage
-				rid="room-1"
-				mediaCheckState="safe"
-				// eslint-disable-next-line react/jsx-props-no-spreading
-				{...extraProps}
-			/>
-		</NotificationsContext.Provider>
-	);
+	render(attachmentUi(extraProps));
 
 const bytes = () => new Uint8Array([1, 2, 3]).buffer;
 
@@ -198,7 +201,9 @@ describe('MessageAttachment with the AI image check on (#2976)', () => {
 		await waitFor(() =>
 			expect(downloadAiScannedEncryptedMedia).toHaveBeenCalled()
 		);
-		expect(screen.queryByText('attachments.mediaCheck.unchecked')).toBeNull();
+		expect(
+			screen.queryByText('attachments.mediaCheck.unchecked')
+		).toBeNull();
 	});
 
 	it('shows a safe picture at once, marked safe, opening full screen', async () => {
@@ -266,7 +271,9 @@ describe('MessageAttachment with the AI image check on (#2976)', () => {
 			})
 		).toBeNull();
 		fireEvent.click(
-			screen.getByRole('button', { name: 'attachments.aiImageCheck.retry' })
+			screen.getByRole('button', {
+				name: 'attachments.aiImageCheck.retry'
+			})
 		);
 
 		await waitFor(() =>
@@ -308,7 +315,9 @@ describe('MessageAttachment with the AI image check on (#2976)', () => {
 			})
 		).toBeTruthy();
 		fireEvent.click(
-			screen.getByRole('button', { name: 'attachments.aiImageCheck.retry' })
+			screen.getByRole('button', {
+				name: 'attachments.aiImageCheck.retry'
+			})
 		);
 		await screen.findByRole('progressbar', {
 			name: 'attachments.aiImageCheck.checking'
@@ -385,7 +394,16 @@ describe('MessageAttachment with the AI image check on (#2976)', () => {
 	it('leaves files that are not pictures on the virus-only path', async () => {
 		downloadScannedEncryptedMedia.mockReturnValue(new Promise(() => {}));
 
-		renderAttachment({ aiImageCheckActive: true, file: pdfFile, attachment: { ...picture, type: 'file', title: 'report.pdf', mediaType: 'application/pdf' } });
+		renderAttachment({
+			aiImageCheckActive: true,
+			file: pdfFile,
+			attachment: {
+				...picture,
+				type: 'file',
+				title: 'report.pdf',
+				mediaType: 'application/pdf'
+			}
+		});
 
 		await waitFor(() =>
 			expect(downloadScannedEncryptedMedia).toHaveBeenCalled()
@@ -415,5 +433,173 @@ describe('MessageAttachment with the AI image check on (#2976)', () => {
 				?.getAttribute('title')
 		).toBe('attachments.download.hintImage');
 		expect(onAiImageCheckChange).not.toHaveBeenCalled();
+	});
+
+	describe('while the room’s switch is not known (fail-closed)', () => {
+		it('holds the picture back while the agency policy loads, asking no scanner', async () => {
+			renderAttachment({ aiImageCheckUnresolved: 'loading' });
+			await act(async () => {});
+
+			expect(downloadScannedEncryptedMedia).not.toHaveBeenCalled();
+			expect(downloadAiScannedEncryptedMedia).not.toHaveBeenCalled();
+			expect(screen.queryByRole('img')).toBeNull();
+			expect(screen.getByRole('status').textContent).toContain(
+				'attachments.gate.checkingImage'
+			);
+		});
+
+		it('withholds the picture when the policy is unavailable; retry reads the policy again', async () => {
+			const onRetryAiImageCheckPolicy = vi.fn();
+			renderAttachment({
+				aiImageCheckUnresolved: 'unavailable',
+				onRetryAiImageCheckPolicy
+			});
+
+			await screen.findByText('attachments.aiImageCheck.unavailable');
+			expect(downloadScannedEncryptedMedia).not.toHaveBeenCalled();
+			expect(screen.queryByRole('img')).toBeNull();
+			expect(
+				screen.getByRole('button', {
+					name: 'attachments.aiImageCheck.riskyDownload'
+				})
+			).toBeTruthy();
+			fireEvent.click(
+				screen.getByRole('button', {
+					name: 'attachments.aiImageCheck.retry'
+				})
+			);
+			expect(onRetryAiImageCheckPolicy).toHaveBeenCalledTimes(1);
+			expect(downloadAiScannedEncryptedMedia).not.toHaveBeenCalled();
+		});
+
+		it('offers no retry where there is no policy to read again', async () => {
+			renderAttachment({ aiImageCheckUnresolved: 'unavailable' });
+
+			await screen.findByText('attachments.aiImageCheck.unavailable');
+			expect(
+				screen.queryByRole('button', {
+					name: 'attachments.aiImageCheck.retry'
+				})
+			).toBeNull();
+		});
+
+		it('takes the normal path once the switch turns out to be off', async () => {
+			downloadScannedEncryptedMedia.mockResolvedValue({
+				verdict: 'safe',
+				data: bytes()
+			});
+			const view = renderAttachment({
+				aiImageCheckUnresolved: 'loading'
+			});
+			view.rerender(attachmentUi({ aiImageCheckActive: false }));
+
+			await screen.findByRole('img', { name: 'photo.png' });
+			expect(downloadAiScannedEncryptedMedia).not.toHaveBeenCalled();
+		});
+
+		it('leaves files that are not pictures alone', async () => {
+			downloadScannedEncryptedMedia.mockReturnValue(
+				new Promise(() => {})
+			);
+			renderAttachment({
+				aiImageCheckUnresolved: 'loading',
+				file: pdfFile,
+				attachment: { ...picture, type: 'file', title: 'report.pdf' }
+			});
+
+			await waitFor(() =>
+				expect(downloadScannedEncryptedMedia).toHaveBeenCalled()
+			);
+		});
+	});
+
+	it('never calls a picture safe that only the virus scan released', async () => {
+		downloadScannedEncryptedMedia.mockResolvedValue({
+			verdict: 'safe',
+			data: bytes()
+		});
+		downloadAiScannedEncryptedMedia.mockReturnValue(new Promise(() => {}));
+		const onAiImageCheckChange = vi.fn();
+		const view = renderAttachment({ aiImageCheckActive: false });
+		await screen.findByRole('img', { name: 'photo.png' });
+
+		view.rerender(
+			attachmentUi({ aiImageCheckActive: true, onAiImageCheckChange })
+		);
+
+		await waitFor(() =>
+			expect(downloadAiScannedEncryptedMedia).toHaveBeenCalledTimes(1)
+		);
+		expect(screen.queryByRole('img', { name: 'photo.png' })).toBeNull();
+		expect(screen.queryByText('attachments.aiImageCheck.safe')).toBeNull();
+		expect(onAiImageCheckChange).not.toHaveBeenCalledWith('approved');
+	});
+
+	it('drops a virus-only answer that arrives after the switch turned on', async () => {
+		let answer: (outcome: unknown) => void = () => {};
+		downloadScannedEncryptedMedia.mockReturnValue(
+			new Promise((resolve) => {
+				answer = resolve;
+			})
+		);
+		downloadAiScannedEncryptedMedia.mockReturnValue(new Promise(() => {}));
+		const view = renderAttachment({ aiImageCheckActive: false });
+		await waitFor(() =>
+			expect(downloadScannedEncryptedMedia).toHaveBeenCalled()
+		);
+
+		view.rerender(attachmentUi({ aiImageCheckActive: true }));
+		await act(async () => answer({ verdict: 'safe', data: bytes() }));
+
+		expect(downloadAiScannedEncryptedMedia).toHaveBeenCalledTimes(1);
+		expect(screen.queryByRole('img', { name: 'photo.png' })).toBeNull();
+	});
+
+	it('drops an own-risk download that finishes after "check again" said not safe', async () => {
+		let finishOwnRisk: (outcome: unknown) => void = () => {};
+		downloadOwnRiskEncryptedMedia.mockReturnValue(
+			new Promise((resolve) => {
+				finishOwnRisk = resolve;
+			})
+		);
+		downloadAiScannedEncryptedMedia
+			.mockResolvedValueOnce({
+				state: 'unreachable',
+				reason: 'scan-failed-502'
+			})
+			.mockResolvedValueOnce({
+				state: 'notSafe',
+				reason: 'unsafe',
+				retryable: false
+			});
+		const { container } = renderAttachment({ aiImageCheckActive: true });
+		fireEvent.click(
+			await screen.findByRole('button', {
+				name: 'attachments.aiImageCheck.riskyDownload'
+			})
+		);
+		fireEvent.click(
+			await screen.findByRole('button', {
+				name: 'attachments.aiImageCheck.ownRisk.confirm'
+			})
+		);
+		await waitFor(() =>
+			expect(downloadOwnRiskEncryptedMedia).toHaveBeenCalled()
+		);
+		fireEvent.click(
+			await screen.findByRole('button', {
+				name: 'attachments.aiImageCheck.retry'
+			})
+		);
+		await screen.findByText('attachments.aiImageCheck.notSafe');
+
+		await act(async () =>
+			finishOwnRisk({ verdict: 'safe', data: bytes() })
+		);
+
+		expect(container.querySelector('a[download]')).toBeNull();
+		expect(
+			screen.getByText('attachments.aiImageCheck.notSafe')
+		).toBeTruthy();
 	});
 });

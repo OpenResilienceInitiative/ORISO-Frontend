@@ -67,7 +67,10 @@ import { MessageSubmitInterfaceComponent } from '../messageSubmitInterface/messa
 import { CaseHandoverReadOnlyNotice } from '../session/CaseHandoverReadOnlyNotice';
 import { useConversationActions } from '../session/useConversationActions';
 import { useMatrixTyping } from '../session/useMatrixTyping';
-import type { PreviewCapabilities } from './previewCapabilities';
+import type {
+	PreviewCapabilities,
+	PreviewRoomKind
+} from './previewCapabilities';
 import type { PreviewComposerTarget } from './useConversationPreview';
 import './conversationPreview.styles';
 import { useSettledPreviewAccess } from './useSettledPreviewAccess';
@@ -173,6 +176,8 @@ export interface ConversationPreviewAccess {
 	/** The conversation the room belongs to (the main session for side rooms). */
 	session?: ExtendedSessionInterface | null;
 	caseHandoverStatus?: CaseHandoverStatus | null;
+	/** Which room of the case this is; the AI image check follows it (#2976). */
+	roomKind?: PreviewRoomKind | null;
 	/**
 	 * #2924: `false` while the lookups behind `capabilities` are pending.
 	 * Omitted means settled (callers without a lookup model).
@@ -845,6 +850,12 @@ export const ConversationPreview = ({
 						threadRootId={shownThreadRootId}
 						forceShow={Boolean(shownThreadRootId)}
 						keyPrefix="preview-"
+						sideRoom={
+							access?.roomKind === 'supervision' ||
+							access?.roomKind === 'team'
+								? access.roomKind
+								: undefined
+						}
 						clientName={
 							getContact(activeSession)?.username ||
 							translate('sessionList.user.consultantUnknown')

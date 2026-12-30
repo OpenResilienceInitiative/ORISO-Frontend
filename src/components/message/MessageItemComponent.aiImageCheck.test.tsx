@@ -6,7 +6,14 @@
  */
 import * as React from 'react';
 import { act, cleanup, render, screen } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test';
+import {
+	afterEach,
+	beforeEach,
+	describe,
+	expect,
+	it,
+	vi
+} from 'vite-plus/test';
 import { ActiveSessionContext } from '../../globalState';
 import { MessageItemComponent } from './MessageItemComponent';
 import { MessageContextShell } from './messageStoryShell';
@@ -17,11 +24,16 @@ import {
 } from './MessageItemComponent.mocks';
 import { canonicalAgencySettings } from '../../test/fixtures/conversationPolicyFixtures';
 import type { AgencySettingsInterface } from '../../globalState/interfaces';
-import type { ConversationFeatureSettings } from '../../globalState/interfaces/ConversationFeatureSettings';
+import type {
+	AgencyConversationPolicy,
+	ConversationFeatureSettings
+} from '../../globalState/interfaces/ConversationFeatureSettings';
 
 const attachmentProps = vi.hoisted(() => ({
 	last: null as null | {
 		aiImageCheckActive?: boolean;
+		aiImageCheckUnresolved?: 'loading' | 'unavailable';
+		onRetryAiImageCheckPolicy?: () => void;
 		onAiImageCheckChange?: (state: 'checking' | 'approved' | null) => void;
 	}
 }));
@@ -32,6 +44,16 @@ vi.mock('./MessageAttachment', () => ({
 		return <div data-testid="attachment" />;
 	}
 }));
+const deployment = vi.hoisted(() => ({
+	aiUrl: '',
+	tenantSettings: {} as Record<string, unknown>
+}));
+vi.mock('../../resources/scripts/runtimeConfig', async (original) => ({
+	...(await original<
+		typeof import('../../resources/scripts/runtimeConfig')
+	>()),
+	getMediaScannerAiUrl: () => deployment.aiUrl
+}));
 vi.mock('../../globalState', async (original) => {
 	const react = await import('react');
 	return {
@@ -39,7 +61,7 @@ vi.mock('../../globalState', async (original) => {
 		NotificationsContext: react.createContext({
 			addNotification: () => {}
 		}),
-		useTenant: () => ({ settings: {} })
+		useTenant: () => ({ settings: deployment.tenantSettings })
 	};
 });
 vi.mock('lottie-react', () => ({ default: () => null }));
@@ -59,17 +81,24 @@ const AI_OFF: ConversationFeatureSettings = {
 
 const WithPolicy = ({
 	children,
-	settings
+	settings,
+	policy
 }: {
 	children: React.ReactNode;
 	settings: AgencySettingsInterface;
+	policy?: Partial<AgencyConversationPolicy>;
 }) => {
 	const context = React.useContext(ActiveSessionContext);
 	return (
 		<ActiveSessionContext.Provider
 			value={{
 				...context,
-				agencyFeaturePolicy: { agencyId: 101, state: 'ready', settings }
+				agencyFeaturePolicy: {
+					agencyId: 101,
+					state: 'ready',
+					settings,
+					...policy
+				}
 			}}
 		>
 			{children}
@@ -82,8 +111,10 @@ const renderRow = (
 	{
 		conversationType = 'AGENCY_COUNSELLING',
 		isGroup = false,
-		sideRoom
+		sideRoom,
+		policy
 	}: {
+		policy?: Partial<AgencyConversationPolicy>;
 		conversationType?: string;
 		isGroup?: boolean;
 		sideRoom?: 'supervision' | 'team';
@@ -100,6 +131,7 @@ const renderRow = (
 		>
 			<WithPolicy
 				settings={canonicalAgencySettings({ ...AI_OFF, ...features })}
+				policy={policy}
 			>
 				<MessageItemComponent
 					{...mockMessageItemComponentProps({
@@ -125,6 +157,8 @@ const renderRow = (
 describe('MessageItemComponent with the AI image check (#2976)', () => {
 	beforeEach(() => {
 		attachmentProps.last = null;
+		deployment.aiUrl = '';
+		deployment.tenantSettings = {};
 	});
 	afterEach(cleanup);
 
@@ -165,25 +199,22 @@ describe('MessageItemComponent with the AI image check (#2976)', () => {
 	it.each([
 		['supervision', 'featureMediaAiScanSupervisionChatsEnabled'],
 		['team', 'featureMediaAiScanTeamDiscussionsEnabled']
-	] as const)(
-		'reads the %s side room by its own switch',
-		(sideRoom, key) => {
-			renderRow(
-				{ featureMediaAiScanEnabled: true, [key]: true },
-				{ sideRoom }
-			);
-			expect(attachmentProps.last?.aiImageCheckActive).toBe(true);
-			cleanup();
-			renderRow(
-				{
-					featureMediaAiScanEnabled: true,
-					featureMediaAiScanOneOnOneChatsEnabled: true
-				},
-				{ sideRoom }
-			);
-			expect(attachmentProps.last?.aiImageCheckActive).toBe(false);
-		}
-	);
+	] as const)('reads the %s side room by its own switch', (sideRoom, key) => {
+		renderRow(
+			{ featureMediaAiScanEnabled: true, [key]: true },
+			{ sideRoom }
+		);
+		expect(attachmentProps.last?.aiImageCheckActive).toBe(true);
+		cleanup();
+		renderRow(
+			{
+				featureMediaAiScanEnabled: true,
+				featureMediaAiScanOneOnOneChatsEnabled: true
+			},
+			{ sideRoom }
+		);
+		expect(attachmentProps.last?.aiImageCheckActive).toBe(false);
+	});
 
 	it('puts the safety mark next to the delivery ticks from the real outcome', () => {
 		renderRow({
@@ -198,11 +229,58 @@ describe('MessageItemComponent with the AI image check (#2976)', () => {
 		).not.toBeNull();
 
 		act(() => attachmentProps.last?.onAiImageCheckChange?.('approved'));
-		expect(
-			screen.getByTitle('message.aiImageCheck.approved')
-		).toBeTruthy();
+		expect(screen.getByTitle('message.aiImageCheck.approved')).toBeTruthy();
 
 		act(() => attachmentProps.last?.onAiImageCheckChange?.(null));
 		expect(document.querySelector('.messageItem__aiImageCheck')).toBeNull();
+	});
+
+	describe('while the agency policy is not there yet', () => {
+		it.each(['loading', 'unavailable'] as const)(
+			'reports the switch as open (%s), not as off, where the check exists',
+			(state) => {
+				deployment.aiUrl = 'https://hs.test/_media_ai';
+				const retry = vi.fn();
+				renderRow({}, { policy: { state, settings: null, retry } });
+
+				expect(attachmentProps.last?.aiImageCheckActive).toBe(false);
+				expect(attachmentProps.last?.aiImageCheckUnresolved).toBe(
+					state
+				);
+				expect(attachmentProps.last?.onRetryAiImageCheckPolicy).toBe(
+					retry
+				);
+			}
+		);
+
+		it('waits for the policy of this conversation when another one is still set', () => {
+			deployment.aiUrl = 'https://hs.test/_media_ai';
+			renderRow({}, { policy: { agencyId: 999 } });
+
+			expect(attachmentProps.last?.aiImageCheckUnresolved).toBe(
+				'loading'
+			);
+		});
+
+		it('also waits when the Träger switched the check on but no AI path is set', () => {
+			deployment.tenantSettings = { featureMediaAiScanEnabled: true };
+			renderRow({}, { policy: { state: 'unavailable', settings: null } });
+
+			expect(attachmentProps.last?.aiImageCheckUnresolved).toBe(
+				'unavailable'
+			);
+		});
+
+		it.each(['loading', 'unavailable'] as const)(
+			'keeps today’s path (%s) where the check is neither deployed nor switched on',
+			(state) => {
+				renderRow({}, { policy: { state, settings: null } });
+
+				expect(attachmentProps.last?.aiImageCheckActive).toBe(false);
+				expect(
+					attachmentProps.last?.aiImageCheckUnresolved
+				).toBeUndefined();
+			}
+		);
 	});
 });
