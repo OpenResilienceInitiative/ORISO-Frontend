@@ -34,4 +34,8 @@ export interface AppSettingsInterface {
 	chatMessageMaxWidthDesktop?: string;
 	/** Platform-wide: characters above which a message collapses; "0" = never. Missing means 300. */
 	chatMessageCollapseThreshold?: string;
+	/** FE#3128, platform-wide: when a call changes its keys. Missing means LEAVE. */
+	callKeyRotation?: 'JOIN_AND_LEAVE' | 'JOIN' | 'LEAVE' | 'NEVER' | string;
+	/** FE#3128: devices in a call from which a join keeps the key; "0" = no limit. */
+	callKeyRotationJoinLimit?: string;
 }
