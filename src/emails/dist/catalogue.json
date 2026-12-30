@@ -1653,6 +1653,7 @@
 				"{{tenantName}}",
 				"{{logoHeaderClass}}",
 				"{{logoWordmarkClass}}",
+				"{{recipientNameSuffix}}",
 				"{{dpaProvidedAt}}",
 				"{{dpaExpiresAt}}",
 				"{{dpaUrl}}",

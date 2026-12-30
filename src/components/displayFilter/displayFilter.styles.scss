@@ -277,8 +277,15 @@
 /* Träger switched the format off, rows still exist: locked look, still
    focusable so the click can explain (the chip is not `disabled`). */
 .sessionsListToolbar__chip--deactivated {
-	border-style: dashed;
-	color: var(--m3-on-surface-variant, #444748);
+	/* Both classes: this file may load before the toolbar's own styles. */
+	&.sessionsListToolbar__chip {
+		border-style: dashed;
+	}
+
+	&:not(:link) {
+		color: var(--m3-on-surface-variant, #444748);
+	}
+
 	opacity: 0.62;
 
 	&.sessionsListToolbar__chip--active {
@@ -376,8 +383,9 @@
 }
 
 /* Text view (Frank 2026-09-16): the filter button is a bare 16px glyph, and
-   the compact pills sit closer together. */
-.displayFilterButton--compact {
+   the compact pills sit closer together. Both classes, so it overrides the
+   toolbar chip whichever stylesheet loads first. */
+.displayFilterButton.displayFilterButton--compact {
 	min-height: 28px;
 	min-width: 28px;
 	max-width: 28px;
@@ -418,7 +426,7 @@
 }
 
 /* Filter button in the search field's leading slot (all views). */
-.sessionsListToolbar__iconButton--filter {
+.sessionsListToolbar__iconButton.sessionsListToolbar__iconButton--filter {
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;

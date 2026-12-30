@@ -3496,6 +3496,10 @@ export const ListRowsTimeAndChat: Story = {
 			if (!found) throw new Error('no appointment row yet');
 			return found;
 		});
+		// #2926: list rows fade in; let that finish before checking visibility.
+		for (const animation of row.getAnimations({ subtree: true })) {
+			animation.finish();
+		}
 		await expect(getComputedStyle(row).backgroundColor).toBe(
 			'rgb(255, 255, 255)'
 		);

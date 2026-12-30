@@ -439,6 +439,7 @@ export const ti: Record<EmailId, EmailContent> = {
 		preheader: 'ናይ ውዕል ሰነዳት ን{{tenantName}} ተዳልዮም ኣለዉ።',
 		headline: 'ናይ ውዕል ሰነዳት ንምርግጋጽ ተዳልዮም ኣለዉ',
 		paragraphs: [
+			'ሰላም{{recipientNameSuffix}}፣',
 			'ን{{tenantName}} ናይ ውዕል ሰነዳት ተዳልዮም ኣለዉ።',
 			'በጃኹም ነቶም ሰነዳት መርምሩዎም እሞ ብዲጂታል ኣረጋግጹዎም።'
 		],
