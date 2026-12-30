@@ -382,6 +382,7 @@
 			"retry": "Yeniden denetle",
 			"riskyDownload": "Riski size ait olmak üzere indir",
 			"safe": "Görsel güvenli",
+			"notChecked": "Yapay zekâ ile denetlenmedi",
 			"ownRisk": {
 				"title": "Kontrol edilmemiş görsel indirilsin mi?",
 				"text": "Yapay zekâ görsel kontrolü “{{name}}” dosyasını onaylamadı. Dosya indirilmeden önce yalnızca virüslere karşı taranır ve rahatsız edici içerik gösterebilir. Riski size ait olmak üzere indiriyorsunuz.",

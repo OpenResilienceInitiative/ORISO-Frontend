@@ -12,6 +12,9 @@ import {
 	forgetOwnUploadPreviews,
 	rememberOwnUploadPreview
 } from '../../../utils/ownUploadPreviews';
+import { endpoints } from '../../../resources/scripts/endpoints';
+import type { MediaAiSenderConsent } from '../../../api/apiMediaAiSenderConsents';
+import { forgetSenderAiConsents } from '../../../services/mediaAiSenderConsent';
 import type { ChatAttachment, ChatFile } from '../chatAttachmentTypes';
 
 /**
@@ -28,7 +31,8 @@ import type { ChatAttachment, ChatFile } from '../chatAttachmentTypes';
  * - `down`: the AI path answers 502.
  * - `notDeployed`: no AI path configured although the switch is on.
  *
- * The virus-only path always releases the file (the own-risk download).
+ * The virus-only path always releases the file (the own-risk download, and
+ * a picture whose sender did not allow the AI check).
  */
 export type AiScannerScenario =
 	| 'checking'
@@ -91,7 +95,8 @@ const randomCurve25519PublicKey = () => {
 type ScannerJson =
 	| { public_key: string }
 	| { reason: 'MCS_MEDIA_NOT_CLEAN' }
-	| { verdict: string };
+	| { verdict: string }
+	| MediaAiSenderConsent[];
 
 const json = (body: ScannerJson, status = 200) =>
 	new Response(JSON.stringify(body), {
@@ -111,7 +116,11 @@ interface Encrypted {
 	blob: Blob;
 }
 
-const install = (scenario: AiScannerScenario, encrypted: Encrypted) => {
+const install = (
+	scenario: AiScannerScenario,
+	encrypted: Encrypted,
+	consentOf: string | undefined
+) => {
 	const origin = window.location.origin;
 	const virusBase = `${origin}${STORY_PREFIX}/_matrix/media_proxy/unstable`;
 	const aiBase = `${origin}${STORY_PREFIX}/_media_ai/_matrix/media_proxy/unstable`;
@@ -146,11 +155,24 @@ const install = (scenario: AiScannerScenario, encrypted: Encrypted) => {
 	// scanner only call getClient() on it, and the client answers above.
 	setMatrixClientServiceRef({ getClient: () => client } as never);
 	resetMediaContentScannerSession();
+	forgetSenderAiConsents();
 
 	const publicKey = randomCurve25519PublicKey();
 	const originalFetch = globalThis.fetch;
 	globalThis.fetch = async (input, init) => {
 		const url = input instanceof Request ? input.url : String(input);
+		if (url.startsWith(`${endpoints.mediaAiSenderConsents}?`)) {
+			return json(
+				consentOf
+					? [
+							{
+								matrixUserId: consentOf,
+								consentedAt: '2026-01-01T00:00:00Z'
+							}
+						]
+					: []
+			);
+		}
 		if (!url.startsWith(`${origin}${STORY_PREFIX}`)) {
 			return originalFetch(input, init);
 		}
@@ -188,6 +210,7 @@ const install = (scenario: AiScannerScenario, encrypted: Encrypted) => {
 		window.__ORISO_RUNTIME_CONFIG__ = previousConfig;
 		setMatrixClientServiceRef(previousService);
 		resetMediaContentScannerSession();
+		forgetSenderAiConsents();
 		forgetOwnUploadPreviews();
 	};
 };
@@ -195,15 +218,18 @@ const install = (scenario: AiScannerScenario, encrypted: Encrypted) => {
 /**
  * Renders `children` with an encrypted demo picture once the scanner
  * stand-in is in place. `asSender` also keeps the picture as the sender's own
- * upload, so it shows blurred behind the check.
+ * upload, so it shows blurred behind the check. `consentOf` is the Matrix id
+ * of the one person in the room who allowed the AI check.
  */
 export const AiImageCheckScannerFixture = ({
 	scenario,
 	asSender = false,
+	consentOf,
 	children
 }: {
 	scenario: AiScannerScenario;
 	asSender?: boolean;
+	consentOf?: string;
 	children: (attachment: ChatAttachment, file: ChatFile) => React.ReactNode;
 }) => {
 	const [attachment, setAttachment] = React.useState<ChatAttachment | null>(
@@ -224,7 +250,7 @@ export const AiImageCheckScannerFixture = ({
 				blob
 			};
 			if (cancelled) return;
-			restore = install(scenario, encrypted);
+			restore = install(scenario, encrypted, consentOf);
 			if (asSender) {
 				rememberOwnUploadPreview(MXC, blob);
 			}
@@ -244,6 +270,6 @@ export const AiImageCheckScannerFixture = ({
 			cancelled = true;
 			restore?.();
 		};
-	}, [scenario, asSender]);
+	}, [scenario, asSender, consentOf]);
 	return attachment ? <>{children(attachment, AI_CHECK_DEMO_FILE)}</> : null;
 };

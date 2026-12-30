@@ -382,6 +382,7 @@
 			"retry": "Vérifier à nouveau",
 			"riskyDownload": "Télécharger à vos risques",
 			"safe": "Image sûre",
+			"notChecked": "Non vérifiée par l’IA",
 			"ownRisk": {
 				"title": "Télécharger une image non vérifiée ?",
 				"text": "La vérification d’images par IA n’a pas validé « {{name}} ». Avant le téléchargement, le fichier est seulement analysé contre les virus ; il peut contenir des contenus choquants. Vous le téléchargez à vos risques.",

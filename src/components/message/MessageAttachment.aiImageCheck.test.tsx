@@ -138,7 +138,10 @@ describe('MessageAttachment with the AI image check on (#2976)', () => {
 	it('fetches the picture through the AI path, not the virus-only one', async () => {
 		downloadAiScannedEncryptedMedia.mockReturnValue(new Promise(() => {}));
 
-		renderAttachment({ aiImageCheckActive: true });
+		renderAttachment({
+			aiImageCheckActive: true,
+			aiImageCheckConsent: 'given'
+		});
 
 		await waitFor(() =>
 			expect(downloadAiScannedEncryptedMedia).toHaveBeenCalledWith(
@@ -154,6 +157,7 @@ describe('MessageAttachment with the AI image check on (#2976)', () => {
 
 		const { container } = renderAttachment({
 			aiImageCheckActive: true,
+			aiImageCheckConsent: 'given',
 			onAiImageCheckChange
 		});
 
@@ -177,6 +181,7 @@ describe('MessageAttachment with the AI image check on (#2976)', () => {
 
 		const { container } = renderAttachment({
 			aiImageCheckActive: true,
+			aiImageCheckConsent: 'given',
 			isOwnMessage: true
 		});
 
@@ -195,6 +200,7 @@ describe('MessageAttachment with the AI image check on (#2976)', () => {
 
 		renderAttachment({
 			aiImageCheckActive: true,
+			aiImageCheckConsent: 'given',
 			mediaCheckState: 'unchecked'
 		});
 
@@ -215,6 +221,7 @@ describe('MessageAttachment with the AI image check on (#2976)', () => {
 
 		const { container } = renderAttachment({
 			aiImageCheckActive: true,
+			aiImageCheckConsent: 'given',
 			onAiImageCheckChange
 		});
 
@@ -241,6 +248,7 @@ describe('MessageAttachment with the AI image check on (#2976)', () => {
 
 		const { container } = renderAttachment({
 			aiImageCheckActive: true,
+			aiImageCheckConsent: 'given',
 			onAiImageCheckChange
 		});
 
@@ -262,7 +270,10 @@ describe('MessageAttachment with the AI image check on (#2976)', () => {
 			})
 			.mockReturnValueOnce(new Promise(() => {}));
 
-		renderAttachment({ aiImageCheckActive: true });
+		renderAttachment({
+			aiImageCheckActive: true,
+			aiImageCheckConsent: 'given'
+		});
 
 		await screen.findByText('attachments.aiImageCheck.notSafe');
 		expect(
@@ -287,7 +298,10 @@ describe('MessageAttachment with the AI image check on (#2976)', () => {
 			reason: 'uncertain'
 		});
 
-		renderAttachment({ aiImageCheckActive: true });
+		renderAttachment({
+			aiImageCheckActive: true,
+			aiImageCheckConsent: 'given'
+		});
 
 		await screen.findByText('attachments.aiImageCheck.uncertain');
 		expect(screen.queryByRole('img')).toBeNull();
@@ -306,7 +320,10 @@ describe('MessageAttachment with the AI image check on (#2976)', () => {
 			})
 			.mockReturnValueOnce(new Promise(() => {}));
 
-		renderAttachment({ aiImageCheckActive: true });
+		renderAttachment({
+			aiImageCheckActive: true,
+			aiImageCheckConsent: 'given'
+		});
 
 		await screen.findByText('attachments.aiImageCheck.unavailable');
 		expect(
@@ -335,7 +352,10 @@ describe('MessageAttachment with the AI image check on (#2976)', () => {
 			data: bytes()
 		});
 
-		const { container } = renderAttachment({ aiImageCheckActive: true });
+		const { container } = renderAttachment({
+			aiImageCheckActive: true,
+			aiImageCheckConsent: 'given'
+		});
 
 		fireEvent.click(
 			await screen.findByRole('button', {
@@ -381,7 +401,10 @@ describe('MessageAttachment with the AI image check on (#2976)', () => {
 			reason: 'scan-failed-502'
 		});
 
-		renderAttachment({ aiImageCheckActive: true });
+		renderAttachment({
+			aiImageCheckActive: true,
+			aiImageCheckConsent: 'given'
+		});
 
 		await screen.findByText('attachments.aiImageCheck.unavailable');
 		expect(
@@ -396,6 +419,7 @@ describe('MessageAttachment with the AI image check on (#2976)', () => {
 
 		renderAttachment({
 			aiImageCheckActive: true,
+			aiImageCheckConsent: 'given',
 			file: pdfFile,
 			attachment: {
 				...picture,
@@ -433,6 +457,154 @@ describe('MessageAttachment with the AI image check on (#2976)', () => {
 				?.getAttribute('title')
 		).toBe('attachments.download.hintImage');
 		expect(onAiImageCheckChange).not.toHaveBeenCalled();
+	});
+
+	describe('without the sender’s consent (product decision, 30 Dec 2026)', () => {
+		it.each([
+			['is missing', { aiImageCheckConsent: 'missing' }],
+			['was never looked up', {}]
+		])(
+			'never asks the AI when the consent %s and says so',
+			async (_, consent) => {
+				downloadScannedEncryptedMedia.mockResolvedValue({
+					verdict: 'safe',
+					data: bytes()
+				});
+				const onAiImageCheckChange = vi.fn();
+				renderAttachment({
+					aiImageCheckActive: true,
+					onAiImageCheckChange,
+					...consent
+				});
+
+				await screen.findByRole('img', { name: 'photo.png' });
+				expect(downloadAiScannedEncryptedMedia).not.toHaveBeenCalled();
+				expect(downloadScannedEncryptedMedia).toHaveBeenCalledTimes(1);
+				expect(
+					screen.getByText('attachments.aiImageCheck.notChecked')
+				).toBeTruthy();
+				expect(
+					screen.queryByText('attachments.aiImageCheck.safe')
+				).toBeNull();
+				expect(onAiImageCheckChange).not.toHaveBeenCalledWith(
+					'approved'
+				);
+				expect(onAiImageCheckChange).not.toHaveBeenCalledWith(
+					'checking'
+				);
+			}
+		);
+
+		it('still withholds it when the virus scan refuses it', async () => {
+			downloadScannedEncryptedMedia.mockResolvedValue({
+				verdict: 'blocked',
+				reason: 'virus'
+			});
+			renderAttachment({
+				aiImageCheckActive: true,
+				aiImageCheckConsent: 'missing'
+			});
+
+			await screen.findByText('attachments.mediaCheck.blocked');
+			expect(screen.queryByRole('img')).toBeNull();
+			expect(downloadAiScannedEncryptedMedia).not.toHaveBeenCalled();
+		});
+
+		it('keeps the human reveal of a live-chat picture: no AI looked at it', async () => {
+			renderAttachment({
+				aiImageCheckActive: true,
+				aiImageCheckConsent: 'missing',
+				mediaCheckState: 'unchecked'
+			});
+
+			await screen.findByText('attachments.mediaCheck.unchecked');
+			expect(
+				screen.getByText('attachments.aiImageCheck.notChecked')
+			).toBeTruthy();
+			expect(downloadScannedEncryptedMedia).not.toHaveBeenCalled();
+			expect(downloadAiScannedEncryptedMedia).not.toHaveBeenCalled();
+		});
+
+		it('asks no scanner while the consent is being looked up', async () => {
+			renderAttachment({
+				aiImageCheckActive: true,
+				aiImageCheckConsent: 'loading'
+			});
+			await act(async () => {});
+
+			expect(downloadScannedEncryptedMedia).not.toHaveBeenCalled();
+			expect(downloadAiScannedEncryptedMedia).not.toHaveBeenCalled();
+			expect(screen.getByRole('status').textContent).toContain(
+				'attachments.gate.checkingImage'
+			);
+		});
+
+		it('looks the consent up again before a picture is sent once more', async () => {
+			downloadAiScannedEncryptedMedia.mockResolvedValue({
+				state: 'unreachable',
+				reason: 'scan-failed-502'
+			});
+			downloadScannedEncryptedMedia.mockReturnValue(
+				new Promise(() => {})
+			);
+			const RoomRow = () => {
+				const [consent, setConsent] = React.useState('given');
+				return attachmentUi({
+					aiImageCheckActive: true,
+					aiImageCheckConsent: consent,
+					// Revoked in the meantime.
+					onRecheckAiImageCheckConsent: () => {
+						setConsent('loading');
+						void Promise.resolve().then(() =>
+							setConsent('missing')
+						);
+					}
+				});
+			};
+			render(<RoomRow />);
+
+			fireEvent.click(
+				await screen.findByRole('button', {
+					name: 'attachments.aiImageCheck.retry'
+				})
+			);
+
+			await waitFor(() =>
+				expect(downloadScannedEncryptedMedia).toHaveBeenCalled()
+			);
+			expect(downloadAiScannedEncryptedMedia).toHaveBeenCalledTimes(1);
+		});
+
+		it('marks a picture that is not encrypted, which the AI never gets', async () => {
+			renderAttachment({
+				aiImageCheckActive: true,
+				aiImageCheckConsent: 'given',
+				attachment: {
+					...picture,
+					mxcUrl: undefined,
+					downloadUrl: 'https://media.test/photo.png',
+					encryptedFile: undefined
+				}
+			});
+
+			await screen.findByText('attachments.aiImageCheck.notChecked');
+			expect(downloadAiScannedEncryptedMedia).not.toHaveBeenCalled();
+		});
+
+		it('does not mark a document: the check is for pictures only', async () => {
+			downloadScannedEncryptedMedia.mockReturnValue(
+				new Promise(() => {})
+			);
+			renderAttachment({
+				aiImageCheckActive: true,
+				file: pdfFile,
+				attachment: { ...picture, type: 'file', title: 'report.pdf' }
+			});
+			await act(async () => {});
+			expect(
+				screen.queryByText('attachments.aiImageCheck.notChecked')
+			).toBeNull();
+		});
 	});
 
 	describe('while the room’s switch is not known (fail-closed)', () => {
@@ -524,7 +696,11 @@ describe('MessageAttachment with the AI image check on (#2976)', () => {
 		await screen.findByRole('img', { name: 'photo.png' });
 
 		view.rerender(
-			attachmentUi({ aiImageCheckActive: true, onAiImageCheckChange })
+			attachmentUi({
+				aiImageCheckActive: true,
+				aiImageCheckConsent: 'given',
+				onAiImageCheckChange
+			})
 		);
 
 		await waitFor(() =>
@@ -548,7 +724,12 @@ describe('MessageAttachment with the AI image check on (#2976)', () => {
 			expect(downloadScannedEncryptedMedia).toHaveBeenCalled()
 		);
 
-		view.rerender(attachmentUi({ aiImageCheckActive: true }));
+		view.rerender(
+			attachmentUi({
+				aiImageCheckActive: true,
+				aiImageCheckConsent: 'given'
+			})
+		);
 		await act(async () => answer({ verdict: 'safe', data: bytes() }));
 
 		expect(downloadAiScannedEncryptedMedia).toHaveBeenCalledTimes(1);
@@ -572,7 +753,10 @@ describe('MessageAttachment with the AI image check on (#2976)', () => {
 				reason: 'unsafe',
 				retryable: false
 			});
-		const { container } = renderAttachment({ aiImageCheckActive: true });
+		const { container } = renderAttachment({
+			aiImageCheckActive: true,
+			aiImageCheckConsent: 'given'
+		});
 		fireEvent.click(
 			await screen.findByRole('button', {
 				name: 'attachments.aiImageCheck.riskyDownload'

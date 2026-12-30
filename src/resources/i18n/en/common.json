@@ -379,6 +379,7 @@
 			"retry": "Check again",
 			"riskyDownload": "Download at your own risk",
 			"safe": "Image safe",
+			"notChecked": "Not AI-checked",
 			"ownRisk": {
 				"title": "Download an unchecked picture?",
 				"text": "The AI image check did not clear “{{name}}”. Before the download the file is only scanned for viruses; it may show distressing content. You download it at your own risk.",

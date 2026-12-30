@@ -43,6 +43,7 @@ import {
 } from '../imageViewer/imageGallery';
 import { useImageViewerLauncher } from '../imageViewer/useImageViewerLauncher';
 import type { ChatAttachment, ChatFile } from './chatAttachmentTypes';
+import type { SenderAiConsentState } from '../../hooks/useSenderAiConsent';
 import { voiceDurationMsFromFileName } from '../../utils/voiceMessageFileName';
 import {
 	isVoiceMessageHeard,
@@ -87,6 +88,14 @@ interface MessageAttachmentProps {
 	aiImageCheckUnresolved?: 'loading' | 'unavailable';
 	/** Reads the agency's settings again after they were unavailable. */
 	onRetryAiImageCheckPolicy?: () => void;
+	/**
+	 * Whether the sender allowed the AI check of this picture (product
+	 * decision, 30 Dec 2026). Only `given` sends it to the AI; without it the
+	 * picture takes the virus-only path and is shown as not AI-checked.
+	 */
+	aiImageCheckConsent?: SenderAiConsentState;
+	/** Looks the consent up again before a picture is sent once more. */
+	onRecheckAiImageCheckConsent?: () => void;
 	/** Reports the safety mark for the time rail: checking, approved or none. */
 	onAiImageCheckChange?: (state: AiImageCheckState | null) => void;
 }
@@ -106,19 +115,31 @@ interface AttachmentPreparation {
 }
 
 /**
- * Which way a file has to take before it may be shown. Only encrypted
- * pictures go to the AI image check (#2976) — the scanner path needs the file
- * keys; everything else is `plain`.
+ * - `ai`: through the AI image check (#2976).
+ * - `notAiChecked`: the check is on, but the AI does not get this picture. It
+ *   goes the way of `plain` and says that no AI looked at it.
+ * - `held`: not known yet, nothing is fetched.
+ * - `plain`: everything the check is not about.
  */
-const checkPathOf = (
-	props: MessageAttachmentProps
-): 'plain' | 'ai' | 'held' => {
+type CheckPath = 'plain' | 'ai' | 'notAiChecked' | 'held';
+
+/**
+ * Which way a file has to take before it may be shown. The AI only gets
+ * encrypted pictures (the scanner path needs the file keys), and only with
+ * the sender's consent.
+ */
+const checkPathOf = (props: MessageAttachmentProps): CheckPath => {
 	const isPicture =
 		props.file.type?.startsWith('image/') ||
 		props.attachment.type === 'image';
-	if (!isPicture || !props.attachment.encryptedFile) return 'plain';
-	if (props.aiImageCheckActive) return 'ai';
-	return props.aiImageCheckUnresolved ? 'held' : 'plain';
+	const isEncrypted = Boolean(props.attachment.encryptedFile);
+	if (!isPicture) return 'plain';
+	if (!props.aiImageCheckActive) {
+		return isEncrypted && props.aiImageCheckUnresolved ? 'held' : 'plain';
+	}
+	if (!isEncrypted) return 'notAiChecked';
+	if (props.aiImageCheckConsent === 'loading') return 'held';
+	return props.aiImageCheckConsent === 'given' ? 'ai' : 'notAiChecked';
 };
 
 export const MessageAttachment = (props: MessageAttachmentProps) => {
@@ -156,7 +177,7 @@ const MessageAttachmentContent = ({
 }: {
 	contentProps: MessageAttachmentProps;
 	releaseKey?: string;
-	checkPath: 'plain' | 'ai' | 'held';
+	checkPath: CheckPath;
 }) => {
 	const { t: translate, i18n } = useTranslation();
 	const { addNotification } = React.useContext(NotificationsContext);
@@ -191,7 +212,9 @@ const MessageAttachmentContent = ({
 		'blocked' | 'error' | null
 	>(null);
 	const isAiImageCheck = checkPath === 'ai';
-	// Fail-closed: the room's switch is not known, so nothing is fetched.
+	const isNotAiChecked = checkPath === 'notAiChecked';
+	// Fail-closed: the room's switch or the sender's consent is not known yet,
+	// so nothing is fetched.
 	const isAiCheckOpen = checkPath === 'held';
 	const isAiGated = isAiImageCheck || isAiCheckOpen;
 	/** Outcome of the AI image check when it did not release the picture. */
@@ -548,6 +571,14 @@ const MessageAttachmentContent = ({
 			Number.isFinite(sizeBytes)
 				? ` | ${formatAttachmentSize(sizeBytes, locale)}`
 				: null}
+			{isNotAiChecked && (
+				<>
+					{' | '}
+					<span>
+						{translate('attachments.aiImageCheck.notChecked')}
+					</span>
+				</>
+			)}
 		</>
 	);
 
@@ -560,7 +591,7 @@ const MessageAttachmentContent = ({
 				label: translate('attachments.gate.decrypting')
 			};
 		}
-		if (!isImage || !isMediaImageCheckEnabled()) {
+		if (!isImage || isNotAiChecked || !isMediaImageCheckEnabled()) {
 			return {
 				kind: 'working',
 				label: translate('attachments.gate.checking')
@@ -651,6 +682,8 @@ const MessageAttachmentContent = ({
 			setAiRefusal(null);
 			if (isAiCheckOpen) {
 				props.onRetryAiImageCheckPolicy?.();
+			} else {
+				props.onRecheckAiImageCheckConsent?.();
 			}
 		};
 		const canRetry =
