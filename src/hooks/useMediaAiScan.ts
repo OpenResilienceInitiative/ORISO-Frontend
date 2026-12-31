@@ -6,6 +6,7 @@ import {
 	hasMediaAiScanFeature,
 	type MediaChatType
 } from '../utils/mediaUploadHelpers';
+import { resolveConversationFeatureSettings } from '../utils/conversationFeatureSettings';
 import {
 	useConversationFeatureSettings,
 	useConversationPolicyState
@@ -41,6 +42,9 @@ export const useMediaAiScan = (
 	}
 	const checkCanBeOn =
 		Boolean(getMediaScannerAiUrl()) ||
-		tenant?.featureMediaAiScanEnabled === true;
+		hasMediaAiScanFeature(
+			resolveConversationFeatureSettings(tenant),
+			chatType
+		);
 	return checkCanBeOn ? { state: policyState, retry } : { state: 'off' };
 };

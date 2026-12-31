@@ -4,6 +4,7 @@ import {
 	hasMediaInlineDisplayFeature,
 	hasMediaUploadFeature
 } from './mediaUploadHelpers';
+import type { ConversationFeatureKey } from '../globalState/interfaces/ConversationFeatureSettings';
 
 describe('hasMediaUploadFeature', () => {
 	it('defaults to enabled when settings are missing or empty', () => {
@@ -77,35 +78,20 @@ describe('hasMediaInlineDisplayFeature', () => {
 });
 
 describe('hasMediaAiScanFeature (#2976)', () => {
-	const allOn = {
-		featureMediaAiScanEnabled: true,
-		featureMediaAiScanAnonymousChatsEnabled: true,
-		featureMediaAiScanOneOnOneChatsEnabled: true,
-		featureMediaAiScanGroupChatsEnabled: true,
-		featureMediaAiScanSupervisionChatsEnabled: true,
-		featureMediaAiScanTeamDiscussionsEnabled: true
-	};
-
 	it('is off when nothing is set: the check is opt-in per Träger', () => {
 		expect(hasMediaAiScanFeature(undefined, 'anonymous')).toBe(false);
 		expect(hasMediaAiScanFeature({}, 'group')).toBe(false);
-		// A chat-type switch alone does not turn it on without the master.
-		expect(
-			hasMediaAiScanFeature(
-				{ featureMediaAiScanGroupChatsEnabled: true },
-				'group'
-			)
-		).toBe(false);
 	});
 
-	it('needs the master and the chat-type switch', () => {
+	it("follows the chat type's own switch, not the family switch", () => {
+		// The Admin panel has no control for the family switch.
 		expect(
 			hasMediaAiScanFeature({ featureMediaAiScanEnabled: true }, 'group')
 		).toBe(false);
 		expect(
 			hasMediaAiScanFeature(
 				{
-					featureMediaAiScanEnabled: true,
+					featureMediaAiScanEnabled: false,
 					featureMediaAiScanGroupChatsEnabled: true
 				},
 				'group'
@@ -113,28 +99,8 @@ describe('hasMediaAiScanFeature (#2976)', () => {
 		).toBe(true);
 	});
 
-	it('turns off every chat type when the master is off', () => {
-		for (const chatType of [
-			'anonymous',
-			'oneOnOne',
-			'group',
-			'supervision',
-			'team'
-		] as const) {
-			expect(
-				hasMediaAiScanFeature(
-					{ ...allOn, featureMediaAiScanEnabled: false },
-					chatType
-				)
-			).toBe(false);
-		}
-	});
-
 	it('maps each chat type to its own switch, like media upload', () => {
-		const only = (key: keyof typeof allOn) => ({
-			featureMediaAiScanEnabled: true,
-			[key]: true
-		});
+		const only = (key: ConversationFeatureKey) => ({ [key]: true });
 		expect(
 			hasMediaAiScanFeature(
 				only('featureMediaAiScanAnonymousChatsEnabled'),

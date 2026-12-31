@@ -347,7 +347,7 @@ const InTheChat = ({
 	<MessageContextShell activeSession={mockActiveSession()}>
 		<WithAiCheckPolicy
 			settings={canonicalAgencySettings({
-				featureMediaAiScanEnabled: true,
+				featureMediaAiScanEnabled: false,
 				featureMediaAiScanOneOnOneChatsEnabled: true
 			})}
 		>
