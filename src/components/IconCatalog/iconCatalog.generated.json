@@ -532,7 +532,10 @@
 		"fileName": "geometry-half-circle-2.svg",
 		"sourcePath": "public/static/anon-animals/geometry-half-circle-2.svg",
 		"exportNames": [],
-		"usageFiles": ["src/utils/avatarSets.ts"],
+		"usageFiles": [
+			"src/utils/anonName/setNames.ts",
+			"src/utils/avatarSets.ts"
+		],
 		"usage": "app-used"
 	},
 	{
@@ -3709,7 +3712,27 @@
 		"fileName": "agency.svg",
 		"sourcePath": "src/resources/img/icons/agency.svg",
 		"exportNames": [],
-		"usageFiles": ["src/components/login/LoginSecurityExplainer.tsx"],
+		"usageFiles": [
+			"src/components/conversationCreate/circle/CircleAgencyPicker.tsx",
+			"src/components/login/LoginSecurityExplainer.tsx"
+		],
+		"usage": "app-used"
+	},
+	{
+		"id": "ui-icon:ai-image-check:base",
+		"family": "ai-image-check",
+		"state": "base",
+		"role": "default",
+		"kind": "ui-icon",
+		"size": null,
+		"fileName": "ai-image-check.svg",
+		"sourcePath": "src/resources/img/icons/ai-image-check.svg",
+		"exportNames": [],
+		"usageFiles": [
+			"src/components/aiImageConsent/AiImageConsentDialog.tsx",
+			"src/components/message/AiImageCheckBadge.tsx",
+			"src/components/sessionMenu/SessionMenu.tsx"
+		],
 		"usage": "app-used"
 	},
 	{
@@ -4098,6 +4121,7 @@
 		"exportNames": [],
 		"usageFiles": [
 			"src/components/app/RouterConfig.tsx",
+			"src/components/profile/profileSettings.routes.ts",
 			"src/components/sessionsList/timeline/AppointmentSplitButton.tsx"
 		],
 		"usage": "app-used"
@@ -4685,6 +4709,7 @@
 		"sourcePath": "src/resources/img/icons/chatroom/self_help_group_200_32.svg",
 		"exportNames": [],
 		"usageFiles": [
+			"src/components/call/states/MinimizedCallDock.tsx",
 			"src/components/sessionsListItem/SessionListItemComponent.tsx"
 		],
 		"usage": "app-used"
@@ -4742,16 +4767,18 @@
 		"sourcePath": "src/resources/img/icons/check.svg",
 		"exportNames": [],
 		"usageFiles": [
+			"src/components/aiImageConsent/AiImageConsentDialog.tsx",
 			"src/components/animatedIllustration/AnimatedIllustration.tsx",
 			"src/components/banUser/BanUser.tsx",
 			"src/components/caseHandover/CaseHandoverClientCards.tsx",
 			"src/components/conversationCreate/internal/PersonSelectMenu.tsx",
+			"src/components/message/AiImageCheckBadge.tsx",
 			"src/components/message/Appointment.tsx",
 			"src/components/notificationsCenter/eventDescriptors/icons.tsx",
 			"src/components/passwordResetRequest/PasswordResetSentView.tsx",
 			"src/components/profile/AskerAboutMeData.tsx",
-			"src/components/profile/DeleteAccount.tsx",
 			"src/components/session/SessionStream.tsx",
+			"src/components/sessionMenu/SessionMenu.tsx",
 			"src/components/sessionMenu/sessionMenuHelpers.ts"
 		],
 		"usage": "app-used"
@@ -5756,6 +5783,7 @@
 		"exportNames": ["InboxIcon"],
 		"usageFiles": [
 			"src/components/deletedAskerSession/DeletedAskerNotice.tsx",
+			"src/components/sessionDeletion/RestoreRefusedDialog.tsx",
 			"src/components/sessionsListItem/SessionListItemMenu.tsx",
 			"src/resources/img/icons.ts"
 		],
@@ -5880,7 +5908,10 @@
 		"fileName": "language_outline.svg",
 		"sourcePath": "src/resources/img/icons/language_outline.svg",
 		"exportNames": [],
-		"usageFiles": ["src/components/localeSwitch/LocaleSwitch.tsx"],
+		"usageFiles": [
+			"src/components/localeSwitch/LocaleSwitch.tsx",
+			"src/components/profile/profileSettings.routes.ts"
+		],
 		"usage": "app-used"
 	},
 	{
@@ -6172,6 +6203,7 @@
 		"usageFiles": [
 			"src/components/call/states/IncomingCallCard.tsx",
 			"src/components/icons/conversationCreateIcons.ts",
+			"src/components/profile/profileSettings.routes.ts",
 			"src/components/sessionMenu/SessionMenu.tsx",
 			"src/components/sessionsList/timeline/AppointmentKindGlyph.tsx"
 		],
@@ -6376,6 +6408,7 @@
 			"src/components/caseHandover/CaseHandoverReasonList.tsx",
 			"src/components/erstantwort/NotificationBrowserDialog.tsx",
 			"src/components/notificationsCenter/eventDescriptors/icons.tsx",
+			"src/components/profile/profileSettings.routes.ts",
 			"src/components/sessionsListItem/SessionFallbackAvatar.tsx"
 		],
 		"usage": "app-used"
@@ -6571,6 +6604,7 @@
 			"src/components/askerInfo/AskerInfo.tsx",
 			"src/components/call/states/IncomingCallCard.tsx",
 			"src/components/call/states/MinimizedCallDock.tsx",
+			"src/components/caseHandover/AcceptanceAccessNotice.tsx",
 			"src/components/message/MessageItemComponent.tsx",
 			"src/components/notificationsCenter/eventDescriptors/icons.tsx",
 			"src/components/passwordResetRequest/RequestPasswordResetFormView.tsx",
@@ -6772,7 +6806,8 @@
 		"exportNames": [],
 		"usageFiles": [
 			"src/components/app/navigationSidebarIcons.tsx",
-			"src/components/app/RouterConfig.tsx"
+			"src/components/app/RouterConfig.tsx",
+			"src/components/profile/SecurityPrivacySettings.tsx"
 		],
 		"usage": "app-used"
 	},
@@ -7719,7 +7754,8 @@
 		"sourcePath": "src/resources/img/icons/timeline-hourglass-top.svg",
 		"exportNames": [],
 		"usageFiles": [
-			"src/components/notificationsCenter/eventDescriptors/icons.tsx"
+			"src/components/notificationsCenter/eventDescriptors/icons.tsx",
+			"src/components/profile/DeleteAccount.tsx"
 		],
 		"usage": "app-used"
 	},
@@ -7859,6 +7895,9 @@
 		"usageFiles": [
 			"src/components/editableData/EditableData.tsx",
 			"src/components/message/MessageItemComponent.tsx",
+			"src/components/profile/DeleteAccount.tsx",
+			"src/components/sessionDeletion/DeleteChatDialog.tsx",
+			"src/components/sessionMenu/SessionMenu.tsx",
 			"src/resources/img/icons.ts"
 		],
 		"usage": "app-used"
@@ -8130,6 +8169,7 @@
 			"src/components/session/AcceptAssign.tsx",
 			"src/components/session/EnquiryTakenNotice.tsx",
 			"src/components/session/SessionStream.tsx",
+			"src/components/sessionDeletion/RestoreRefusedDialog.tsx",
 			"src/components/sessionHeader/HeaderPlusMenu.tsx",
 			"src/components/sessionMenu/SessionMenu.tsx",
 			"src/components/sessionMenu/sessionMenuHelpers.ts",
@@ -8265,6 +8305,7 @@
 		"sourcePath": "src/resources/img/registration-md3/icons/gen-key.svg",
 		"exportNames": [],
 		"usageFiles": [
+			"src/components/profile/SecurityPrivacySettings.tsx",
 			"src/components/registration/accountData/AccountData.tsx",
 			"src/components/waitingRoom/callEntry/CallEntryIdentity.tsx"
 		],
