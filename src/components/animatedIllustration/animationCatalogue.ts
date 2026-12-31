@@ -187,17 +187,5 @@ export const animationCatalogue: AnimationCatalogueEntry[] = [
 				source: 'src/components/message/MessageAttachment.tsx'
 			}
 		]
-	},
-	{
-		file: 'Matching-Animation.json',
-		title: 'Matching',
-		fallback: 'none',
-		usedOn: []
-	},
-	{
-		file: 'Matching-Animation.gif',
-		title: 'Matching, as a GIF',
-		fallback: 'none',
-		usedOn: []
 	}
 ];
