@@ -14,7 +14,6 @@ import {
 } from '../../globalState';
 import { ReactComponent as LogoutIcon } from '../../resources/img/icons/out.svg';
 import { ReactComponent as BackIcon } from '../../resources/img/icons/arrow-left.svg';
-import { Text } from '../text/Text';
 import { UserAvatar } from '../message/UserAvatar';
 import { personAvatarChoiceOf } from '../../utils/avatarChoice';
 import { useOwnAvatarUserId } from '../../hooks/useOwnAvatarUserId';
@@ -54,10 +53,9 @@ import {
 	TabType
 } from '../../utils/tabsHelper';
 import { useTranslation } from 'react-i18next';
-import { LegalLinksContext } from '../../globalState/provider/LegalLinksProvider';
 import { useAppConfig } from '../../hooks/useAppConfig';
 import useIsFirstVisit from '../../utils/useIsFirstVisit';
-import LegalLinks from '../legalLinks/LegalLinks';
+import { PlatformLegalLinks } from '../legalLinks/PlatformLegalLinks';
 import { useBuildIdentityOwner } from '../app/BuildIdentity';
 import {
 	getBuildCommit,
@@ -77,7 +75,6 @@ export const Profile = () => {
 	const identityOwner = useBuildIdentityOwner();
 	const showBuildIdentity = Boolean(getPlatformVersion() || getBuildCommit());
 
-	const legalLinks = useContext(LegalLinksContext);
 	const { userData } = useContext(UserDataContext);
 	const { available: personalDisplayAvailable } = usePersonalDisplay();
 	// #1193 Job 4: the profile shows the same animal other participants see in
@@ -603,26 +600,7 @@ export const Profile = () => {
 					 * URL without an agency filter, so the operator's
 					 * platform-level document is returned.
 					 */}
-					<LegalLinks
-						legalLinks={legalLinks}
-						delimiter={
-							<Text
-								type="infoSmall"
-								className="profile__footer__separator"
-								text=" | "
-							/>
-						}
-					>
-						{(label, url) => (
-							<a href={url} target="_blank" rel="noreferrer">
-								<Text
-									className="profile__footer__item"
-									type="infoSmall"
-									text={label}
-								/>
-							</a>
-						)}
-					</LegalLinks>
+					<PlatformLegalLinks />
 					{identityOwner && showBuildIdentity && (
 						<div
 							className="profile__footer__identity"

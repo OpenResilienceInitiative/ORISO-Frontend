@@ -16,6 +16,7 @@ import { PersonalDisplayEntry } from '../../features/personal-display/PersonalDi
 import { usePersonalDisplay } from '../../features/personal-display/PersonalDisplayProvider';
 import { NavigationBar } from './NavigationBar';
 import { SectionFavicon } from './sectionFavicon/SectionFavicon';
+import { PlatformLegalLinks } from '../legalLinks/PlatformLegalLinks';
 import { Header } from '../header/Header';
 import { ReleaseNote } from '../releaseNote/ReleaseNote';
 import { Walkthrough } from '../walkthrough/Walkthrough';
@@ -144,6 +145,11 @@ export const Routing = (props: RoutingProps) => {
 											<Outlet />
 										</PracticeSurface>
 									</div>
+									{!useEmbeddedNotificationsLayout && (
+										<footer className="appLegalFooter">
+											<PlatformLegalLinks />
+										</footer>
+									)}
 								</section>
 								{/* Privacy / data-protection overlay: askers only
 								    (incl. anonymous), not consultants */}

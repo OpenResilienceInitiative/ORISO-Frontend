@@ -416,17 +416,17 @@ const verifyFooter =
 			const identity = identities[0];
 			await expect(identity).toBeVisible();
 			const build = identity.getBoundingClientRect();
-			const links = within(footer).getAllByRole('link');
+			const links = within(footer).getAllByRole('button');
 			await expect(links).toHaveLength(2);
 			for (const [index, link] of links.entries()) {
 				await expect(link).toHaveAccessibleName(
 					footerLabels[locale][index]
 				);
+				// #3117: a dialog, never a new tab.
 				await expect(link).toHaveAttribute(
-					'href',
+					'data-cy-link',
 					`${window.location.origin}${legalDocuments[index].url}`
 				);
-				await expect(link).toHaveAttribute('target', '_blank');
 				const rect = link.getBoundingClientRect();
 				await expect(rect.left).toBeGreaterThanOrEqual(0);
 				await expect(rect.right).toBeLessThanOrEqual(width);
@@ -495,11 +495,12 @@ export const LegalFooterWithoutIdentity: Story = {
 	beforeEach: withPlatformVersion(''),
 	play: async ({ canvasElement }) => {
 		const footer = legalFooter(canvasElement);
-		await expect(within(footer).getAllByRole('link')).toHaveLength(2);
+		await expect(within(footer).getAllByRole('button')).toHaveLength(2);
 		await expect(
 			within(canvasElement).queryByTestId('build-identity')
 		).toBeNull();
-		await expect(footer.children).toHaveLength(3);
+		// The two links travel in one group.
+		await expect(footer.children).toHaveLength(1);
 	}
 };
 
