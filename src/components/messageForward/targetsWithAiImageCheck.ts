@@ -14,7 +14,13 @@ export const targetsWithAiImageCheck = async (
 	targets: ForwardTarget[],
 	tenant: Partial<TenantDataSettingsInterface> | undefined
 ): Promise<ForwardTarget[]> => {
-	if (!getMediaScannerAiUrl() && tenant?.featureMediaAiScanEnabled !== true) {
+	if (
+		!getMediaScannerAiUrl() &&
+		!hasMediaAiScanFeature(
+			resolveConversationFeatureSettings(tenant),
+			'group'
+		)
+	) {
 		return [];
 	}
 	const agencyIds = [

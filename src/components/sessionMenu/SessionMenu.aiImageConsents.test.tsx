@@ -210,7 +210,7 @@ describe('SessionMenu "Einwilligungen" (#2976)', () => {
 
 	it('is absent when the check is on only for another chat type', () => {
 		roomSettings.current = {
-			featureMediaAiScanEnabled: true,
+			featureMediaAiScanEnabled: false,
 			featureMediaAiScanGroupChatsEnabled: true
 		};
 		render(<Menu />);
@@ -219,7 +219,7 @@ describe('SessionMenu "Einwilligungen" (#2976)', () => {
 
 	it('shows the consent of this room and revokes it', async () => {
 		roomSettings.current = {
-			featureMediaAiScanEnabled: true,
+			featureMediaAiScanEnabled: false,
 			featureMediaAiScanOneOnOneChatsEnabled: true
 		};
 		vi.mocked(apiGetMediaAiConsent).mockResolvedValue({
@@ -255,7 +255,7 @@ describe('SessionMenu "Einwilligungen" (#2976)', () => {
 
 	it('reads the client room of a supervisor under the client chat’s switch', () => {
 		roomSettings.current = {
-			featureMediaAiScanEnabled: true,
+			featureMediaAiScanEnabled: false,
 			featureMediaAiScanSupervisionChatsEnabled: true
 		};
 		const view = render(<Menu isSupervisor />);
@@ -263,7 +263,7 @@ describe('SessionMenu "Einwilligungen" (#2976)', () => {
 
 		view.unmount();
 		roomSettings.current = {
-			featureMediaAiScanEnabled: true,
+			featureMediaAiScanEnabled: false,
 			featureMediaAiScanOneOnOneChatsEnabled: true
 		};
 		render(<Menu isSupervisor />);
@@ -272,7 +272,7 @@ describe('SessionMenu "Einwilligungen" (#2976)', () => {
 
 	it('also revokes the consent given in the side rooms', async () => {
 		roomSettings.current = {
-			featureMediaAiScanEnabled: true,
+			featureMediaAiScanEnabled: false,
 			featureMediaAiScanSupervisionChatsEnabled: true,
 			featureMediaAiScanTeamDiscussionsEnabled: true
 		};

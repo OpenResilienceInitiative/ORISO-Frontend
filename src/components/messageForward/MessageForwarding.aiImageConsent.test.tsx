@@ -72,7 +72,7 @@ const chats = async () =>
 const agency = (id: number, on: boolean) => ({
 	id,
 	settings: canonicalAgencySettings({
-		featureMediaAiScanEnabled: on,
+		featureMediaAiScanEnabled: false,
 		featureMediaAiScanGroupChatsEnabled: on
 	})
 });
@@ -261,6 +261,17 @@ describe('forwarding a picture into a chat with the AI image check (#2976)', () 
 		await forwardTo([name], holdsPicture);
 
 		expect(confirmButton()).toBeNull();
+		expect(forwardMessages).toHaveBeenCalledTimes(1);
+	});
+
+	it('asks nothing where the check is on only by the old default', async () => {
+		apiGetAgenciesByIds.mockResolvedValue([
+			{ id: 1, settings: canonicalAgencySettings() }
+		]);
+		await forwardTo(['Team Nord']);
+
+		expect(confirmButton()).toBeNull();
+		expect(consentApi.apiGetMediaAiConsent).not.toHaveBeenCalled();
 		expect(forwardMessages).toHaveBeenCalledTimes(1);
 	});
 

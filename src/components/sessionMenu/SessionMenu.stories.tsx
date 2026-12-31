@@ -1027,7 +1027,7 @@ export const TeamCounsellingActive: Story = {
    type, the menu offers "Einwilligungen": the consent of this room, with a
    switch to revoke or give it. Absent everywhere else. */
 const AI_CHECK_ON = {
-	featureMediaAiScanEnabled: true,
+	featureMediaAiScanEnabled: false,
 	featureMediaAiScanOneOnOneChatsEnabled: true
 };
 const givenConsent = {

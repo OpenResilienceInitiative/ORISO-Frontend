@@ -240,7 +240,7 @@ const clickSend = async () => {
 
 const sendMock = () => vi.mocked(apiSendMatrixAttachmentMessage);
 const AI_ON = {
-	featureMediaAiScanEnabled: true,
+	featureMediaAiScanEnabled: false,
 	featureMediaAiScanOneOnOneChatsEnabled: true
 };
 const consent = (consented: boolean) => ({
@@ -343,8 +343,22 @@ describe('AI image check consent before the first picture (#2976)', () => {
 
 	it('asks nothing while the check is off for the chat type', async () => {
 		mocks.tenantSettings = {
-			featureMediaAiScanEnabled: true,
+			featureMediaAiScanEnabled: false,
 			featureMediaAiScanOneOnOneChatsEnabled: false
+		};
+		const { container } = render(<Composer />);
+		await pickFile(container, picture());
+
+		await clickSend();
+
+		await waitFor(() => expect(sendMock()).toHaveBeenCalledTimes(1));
+		expect(apiGetMediaAiConsent).not.toHaveBeenCalled();
+	});
+
+	it('asks nothing where the check is on only by the old default', async () => {
+		mocks.tenantSettings = {
+			featureMediaAiScanEnabled: true,
+			featureMediaAiScanOneOnOneChatsEnabled: true
 		};
 		const { container } = render(<Composer />);
 		await pickFile(container, picture());
@@ -373,7 +387,7 @@ describe('AI image check consent before the first picture (#2976)', () => {
 		async (_, props, roomSwitch, roomId) => {
 			vi.mocked(apiGetMediaAiConsent).mockResolvedValue(consent(false));
 			mocks.tenantSettings = {
-				featureMediaAiScanEnabled: true,
+				featureMediaAiScanEnabled: false,
 				[roomSwitch]: true
 			};
 			const { container } = render(<Composer {...props} />);
@@ -416,7 +430,7 @@ describe('AI image check consent before the first picture (#2976)', () => {
 
 	it('uploads and asks nothing for a supervisor without a supervision room', async () => {
 		mocks.tenantSettings = {
-			featureMediaAiScanEnabled: true,
+			featureMediaAiScanEnabled: false,
 			featureMediaAiScanSupervisionChatsEnabled: true
 		};
 		const { container } = render(<Composer isSupervisor />);
