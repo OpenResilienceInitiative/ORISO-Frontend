@@ -10,6 +10,7 @@ import {
 	CallKnockScope,
 	scopeQuery
 } from '../components/call/knockNotice/callKnockModel';
+import type { DeclineReplyFields } from '../components/call/declineReply/declineReply';
 
 /* Every call names the statuses it expects: without a `responseHandling`
    an unexpected status would send the whole app to the error page. */
@@ -54,10 +55,15 @@ export const apiAdmitCallKnock = (knockId: number): Promise<CallKnock> =>
 		responseHandling: handled
 	});
 
-export const apiDeclineCallKnock = (knockId: number): Promise<CallKnock> =>
+/** `reply`: a quick reply the waiting person reads (FE#2584). */
+export const apiDeclineCallKnock = (
+	knockId: number,
+	reply?: DeclineReplyFields
+): Promise<CallKnock> =>
 	fetchData({
 		url: `${endpoints.callKnocks}/${knockId}/decline`,
 		method: FETCH_METHODS.POST,
+		...(reply && { bodyData: JSON.stringify(reply) }),
 		responseHandling: handled
 	});
 

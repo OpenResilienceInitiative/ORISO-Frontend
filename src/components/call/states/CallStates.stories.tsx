@@ -178,6 +178,63 @@ export const IncomingVideoCall: Story = {
 		expect(card?.closest('#storybook-root')).toBeNull();
 	}
 };
+
+/** FE#2584: a counsellor who cannot talk now sends a ready-made reply. */
+export const IncomingWithQuickReplies: Story = {
+	name: 'Incoming with quick replies',
+	render: () => (
+		<IncomingCallCard
+			caller={seeker}
+			isVideo
+			quickReplies
+			onAnswer={fn()}
+			onDecline={fn()}
+		/>
+	),
+	play: async () => {
+		const body = within(document.body);
+		const toggle = await body.findByRole('button', {
+			name: 'Schnellantwort'
+		});
+		await userEvent.click(toggle);
+		await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+		const meeting = body.getByRole('button', {
+			name: 'Ich bin gerade in einer Besprechung.'
+		});
+		await userEvent.click(meeting);
+		await expect(meeting).toHaveAttribute('aria-pressed', 'true');
+		await userEvent.click(body.getByRole('button', { name: 'Später' }));
+		await expect(
+			body.getByTestId('decline-reply-time')
+		).not.toHaveTextContent('Keine Uhrzeit');
+		// The list opens over the ringing card, not behind it.
+		await userEvent.click(body.getByTestId('decline-reply-time'));
+		const none = await body.findByRole('option', { name: 'Keine Uhrzeit' });
+		await waitFor(() => {
+			const box = none.getBoundingClientRect();
+			expect(
+				none.contains(
+					document.elementFromPoint(
+						box.left + box.width / 2,
+						box.top + box.height / 2
+					)
+				)
+			).toBe(true);
+		});
+		await userEvent.click(none);
+		await waitFor(() => expect(body.queryByRole('listbox')).toBeNull());
+		await expect(
+			body.getByRole('button', { name: 'Ablehnen und senden' })
+		).toBeVisible();
+		const card = body.getByRole('alertdialog').getBoundingClientRect();
+		await expect(card.bottom).toBeLessThanOrEqual(window.innerHeight);
+	}
+};
+export const IncomingWithQuickRepliesPhone320: Story = {
+	...IncomingWithQuickReplies,
+	name: 'Incoming with quick replies · phone 320',
+	globals: PHONE_320
+};
 export const IncomingVideoCallPhone412: Story = {
 	...IncomingVideoCall,
 	globals: PHONE_412

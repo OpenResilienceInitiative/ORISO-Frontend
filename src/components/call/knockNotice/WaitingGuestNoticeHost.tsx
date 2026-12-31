@@ -104,7 +104,10 @@ const ConversationKnocks = ({
 			busy={busy ?? starting}
 			admitLabel={t('calls.knock.startAndAdmit')}
 			onAdmit={(knockId) => startThen(knockId, () => admit(knockId))}
-			onDecline={(knockId, decision) => void decline(knockId, decision)}
+			onDecline={(knockId, decision, reply) =>
+				void decline(knockId, decision, reply)
+			}
+			quickReplies
 			/* B14 (Frank, 8 Dec 2026): mute, then decline with a message and
 			   "Störungen verhindern". */
 			onMute={mute}

@@ -1,5 +1,6 @@
 import { CallKnock, CallKnockScope, scopeQuery } from './callKnockModel';
 import type { CallKnockTransport } from './callKnockTransport';
+import type { DeclineReply } from '../declineReply/declineReply';
 
 export interface FakeCallKnockTransport extends CallKnockTransport {
 	/** Somebody new knocks (or the list is replaced), as a poll would report it. */
@@ -10,6 +11,8 @@ export interface FakeCallKnockTransport extends CallKnockTransport {
 	pending: () => CallKnock[];
 	/** B14: blocks the counsellor asked for when declining — for assertions. */
 	blocks: { knockId: number; blockedUntil: string }[];
+	/** FE#2584: quick replies sent with a refusal — for assertions. */
+	replies: { knockId: number; reply: DeclineReply }[];
 }
 
 /**
@@ -33,6 +36,7 @@ export const createFakeCallKnockTransport = (
 	>();
 	const decisions: string[] = [];
 	const blocks: { knockId: number; blockedUntil: string }[] = [];
+	const replies: FakeCallKnockTransport['replies'] = [];
 	const inScope = (scope: CallKnockScope) => (knock: CallKnock) =>
 		knock.sessionId ===
 		(scope.sessionId !== undefined
@@ -50,6 +54,7 @@ export const createFakeCallKnockTransport = (
 	return {
 		decisions,
 		blocks,
+		replies,
 		supportsBlock,
 		pending: () => [...pending],
 		setPending: (knocks) => {
@@ -76,6 +81,8 @@ export const createFakeCallKnockTransport = (
 			const waiting = pending.some((knock) => knock.id === knockId);
 			if (options?.blockedUntil && waiting)
 				blocks.push({ knockId, blockedUntil: options.blockedUntil });
+			if (options?.reply && waiting)
+				replies.push({ knockId, reply: options.reply });
 			remove(knockId);
 			return waiting;
 		},

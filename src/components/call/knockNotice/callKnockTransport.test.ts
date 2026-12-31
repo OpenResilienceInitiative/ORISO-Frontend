@@ -52,6 +52,25 @@ describe('createHttpCallKnockTransport (#1892)', () => {
 	beforeEach(() => vi.useFakeTimers());
 	afterEach(() => vi.useRealTimers());
 
+	it('sends a quick reply with the refusal, and no body without one (FE#2584)', async () => {
+		const decline = vi.fn().mockResolvedValue(knock(1, 'DECLINED'));
+		const transport = createHttpCallKnockTransport({
+			api: api({ decline })
+		});
+		await transport.decline(1);
+		expect(decline).toHaveBeenLastCalledWith(1);
+		await transport.decline(1, {
+			reply: {
+				code: 'CALL_LATER',
+				callBackAt: Date.parse('2026-12-25T14:30:00Z')
+			}
+		});
+		expect(decline).toHaveBeenLastCalledWith(1, {
+			replyCode: 'CALL_LATER',
+			callBackAt: '2026-12-25T14:30:00.000Z'
+		});
+	});
+
 	it('reports pending knocks at once and only when they change', async () => {
 		const listPending = vi
 			.fn()

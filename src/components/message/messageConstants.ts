@@ -1,3 +1,7 @@
+import {
+	parseDeclineReplyPayload,
+	type DeclineReply
+} from '../call/declineReply/declineReply';
 import { askerNameOf } from '../../utils/askerHandle';
 import {
 	FurtherCounsellingNotice,
@@ -218,6 +222,8 @@ export const parseMessagePrefixes = (message?: string | null) => {
 			systemNotificationDirectInvitationRenewed:
 				null as DirectInvitationRenewedNotice | null,
 			systemNotificationAppointment: null as AppointmentNotice | null,
+			// SAFETY: types the empty-message default; null is a valid value of the field.
+			systemNotificationDeclineReply: null as DeclineReply | null,
 			systemNotificationHandBack: false,
 			systemNotificationDismissKind:
 				null as SideChatIntroDismissKind | null,
@@ -249,6 +255,7 @@ export const parseMessagePrefixes = (message?: string | null) => {
 	let systemNotificationDirectInvitationRenewed: DirectInvitationRenewedNotice | null =
 		null;
 	let systemNotificationAppointment: AppointmentNotice | null = null;
+	let systemNotificationDeclineReply: DeclineReply | null = null;
 	let systemNotificationHandBack = false;
 	let visibleToUserIds: string[] = [];
 
@@ -351,6 +358,7 @@ export const parseMessagePrefixes = (message?: string | null) => {
 				parseDirectInvitationRenewedNotice(parsed);
 			systemNotificationAppointment =
 				parseAppointmentNoticePayload(parsed);
+			systemNotificationDeclineReply = parseDeclineReplyPayload(parsed);
 			if (
 				systemNotificationType ===
 				SYSTEM_NOTIFICATION_CASE_HANDOVER_GRANTED
@@ -394,6 +402,7 @@ export const parseMessagePrefixes = (message?: string | null) => {
 		systemNotificationSupervisionActive,
 		systemNotificationDirectInvitationRenewed,
 		systemNotificationAppointment,
+		systemNotificationDeclineReply,
 		systemNotificationHandBack,
 		systemNotificationDismissKind,
 		visibleToUserIds

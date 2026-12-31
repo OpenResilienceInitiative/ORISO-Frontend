@@ -20,6 +20,10 @@ import {
 	CallDeviceCheck,
 	CallDeviceCheckProps
 } from '../waitingRoom/callEntry/CallDeviceCheck';
+import {
+	DeclineReply,
+	declineReplyText
+} from '../call/declineReply/declineReply';
 import { KnockWaitPhase, KnockWaitVariant } from './knockWaitPhase';
 
 /**
@@ -99,6 +103,11 @@ export interface KnockWaitDialogProps {
 	 */
 	blockedUntil?: string;
 	/**
+	 * Call variant, `declined` only (FE#2584): the counsellor's ready-made
+	 * reply, said instead of the general refusal.
+	 */
+	reply?: DeclineReply | null;
+	/**
 	 * Call variant (B14): "Nachricht hinterlassen". Given, a refusal offers
 	 * it as the main button, and `messageOffer` offers it while waiting. The
 	 * host withdraws a pending knock and opens the conversation's composer.
@@ -148,9 +157,10 @@ export const KnockWaitDialog = ({
 	sheet,
 	messageOffer = null,
 	onLeaveMessage,
-	blockedUntil
+	blockedUntil,
+	reply = null
 }: KnockWaitDialogProps) => {
-	const { t } = useTranslation();
+	const { t, i18n } = useTranslation();
 	const phone = useMediaQuery('(max-width: 599.95px)');
 	const asSheet = sheet ?? phone;
 	const [busy, setBusy] = useState(false);
@@ -242,6 +252,7 @@ export const KnockWaitDialog = ({
 	/* What the live region says: the knock's state and the host's answer. */
 	let announcement = '';
 	let actions: M3DialogAction[] = [];
+	let replyText = '';
 
 	switch (phase) {
 		case 'ready':
@@ -401,6 +412,10 @@ export const KnockWaitDialog = ({
 			break;
 		case 'declined':
 			title = t('knockWait.declined.title');
+			replyText =
+				isCall && reply
+					? declineReplyText(t, i18n?.language, reply)
+					: '';
 			if (blockedUntil) {
 				/* B14: blocked for a while — no knocking again. The message is
 				   the one way left where it is offered; a guest who may not
@@ -410,11 +425,11 @@ export const KnockWaitDialog = ({
 					time: blockedUntil
 				});
 				if (leaveMessage) {
-					description = announcement = t(
-						'knockWait.blocked.description'
-					);
+					description = announcement =
+						replyText || t('knockWait.blocked.description');
 					actions = [leaveMessage];
 				} else {
+					if (replyText) description = announcement = replyText;
 					actions = [{ ...close, primary: true }];
 				}
 				break;
@@ -422,9 +437,8 @@ export const KnockWaitDialog = ({
 			if (leaveMessage) {
 				/* B14: the message is the way forward; closing and knocking
 				   again stay possible. */
-				description = announcement = t(
-					'knockWait.declined.descriptionCallMessage'
-				);
+				description = announcement =
+					replyText || t('knockWait.declined.descriptionCallMessage');
 				/* The ✕ closes (Frank, 9 Dec 2026): two decisions, in one
 				   row on a desktop, stacked on a phone. */
 				actions = knockAgain
@@ -432,10 +446,12 @@ export const KnockWaitDialog = ({
 					: [leaveMessage];
 				break;
 			}
-			description = announcement = of(
-				t('knockWait.declined.descriptionCall'),
-				t('knockWait.declined.descriptionGroup')
-			);
+			description = announcement =
+				replyText ||
+				of(
+					t('knockWait.declined.descriptionCall'),
+					t('knockWait.declined.descriptionGroup')
+				);
 			actions = knockAgain
 				? [close, knockAgain]
 				: [{ ...close, primary: true }];

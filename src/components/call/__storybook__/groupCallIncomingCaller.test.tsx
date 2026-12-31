@@ -1,7 +1,7 @@
 // @vitest-environment oriso-jsdom
 
 import React from 'react';
-import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import {
 	afterEach,
 	beforeAll,
@@ -34,6 +34,8 @@ vi.mock('../../../api/apiGetSessionRooms', () => ({
 	apiGetSessionRoomsByRoomIds: sessionRooms.byRoomIds
 }));
 
+const ASSIGNED_COUNSELLOR_ID = 'c-1';
+
 const conversationWith = (consultantMatrixUserId: string) => ({
 	sessions: [
 		{
@@ -48,7 +50,8 @@ const conversationWith = (consultantMatrixUserId: string) => ({
 				username: 'bart_getme_2fa',
 				displayName: 'Bart Simpson',
 				absent: false,
-				absenceMessage: ''
+				absenceMessage: '',
+				id: ASSIGNED_COUNSELLOR_ID
 			},
 			user: { username: 'asker', sessionData: {} }
 		}
@@ -73,7 +76,11 @@ const renderIncoming = () =>
 	);
 
 /** The caller's room profile holds their login, as Matrix registers it. */
-const renderRingingWithLogin = (authority: string, isGroup: boolean) => {
+const renderRingingWithLogin = (
+	authority: string,
+	isGroup: boolean,
+	userId?: string
+) => {
 	resetCallManager();
 	callManager.receiveCall(
 		FAKE_ELEMENT_CALL_ROOM_ID,
@@ -93,7 +100,7 @@ const renderRingingWithLogin = (authority: string, isGroup: boolean) => {
 			<UserDataContext.Provider
 				value={
 					{
-						userData: { grantedAuthorities: [authority] }
+						userData: { grantedAuthorities: [authority], userId }
 					} as unknown as React.ContextType<typeof UserDataContext>
 				}
 			>
@@ -189,5 +196,55 @@ describe('GroupCallWidget incoming call', () => {
 
 		expect(screen.getByText(/Caller/)).toBeTruthy();
 		expect(screen.queryByText('Someone is calling…')).toBeNull();
+	});
+
+	// FE#2584: the reply is a message in the advice seeker's own chat, where
+	// only the assigned counsellor writes; a supervisor is rung there too.
+	describe('quick replies', () => {
+		const ring = (userId: string, isGroup = false) =>
+			renderRingingWithLogin(
+				'AUTHORIZATION_CONSULTANT_DEFAULT',
+				isGroup,
+				userId
+			);
+		const quickReply = () =>
+			screen.queryByRole('button', { name: 'Quick reply' });
+
+		it('are offered to the assigned counsellor', async () => {
+			sessionRooms.byRoomIds.mockResolvedValue(
+				conversationWith('@counsellor:matrix.storybook.test')
+			);
+
+			ring(ASSIGNED_COUNSELLOR_ID);
+
+			await waitFor(() => expect(quickReply()).toBeTruthy());
+		});
+
+		it.each([
+			['a supervisor', 'c-supervisor', false],
+			['a group', ASSIGNED_COUNSELLOR_ID, true]
+		])('are not offered to %s', async (_viewer, userId, isGroup) => {
+			const answer = Promise.resolve(
+				conversationWith('@counsellor:matrix.storybook.test')
+			);
+			sessionRooms.byRoomIds.mockReturnValue(answer);
+
+			ring(userId, isGroup);
+			await act(async () => {
+				await answer;
+			});
+
+			expect(screen.getByRole('alertdialog')).toBeTruthy();
+			expect(quickReply()).toBeNull();
+		});
+
+		it('are not offered before the conversation is known', () => {
+			sessionRooms.byRoomIds.mockReturnValue(new Promise(() => {}));
+
+			ring(ASSIGNED_COUNSELLOR_ID);
+
+			expect(screen.getByRole('alertdialog')).toBeTruthy();
+			expect(quickReply()).toBeNull();
+		});
 	});
 });

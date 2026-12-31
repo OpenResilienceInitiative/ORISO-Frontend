@@ -171,6 +171,9 @@ export interface CallKnock {
 	 * verhindern" — no new knock from this conversation until then (ISO).
 	 */
 	blockedUntil?: string | null;
+	/** FE#2584: the counsellor's quick reply when turning the knock down. */
+	replyCode?: string | null;
+	callBackAt?: string | null;
 }
 
 /* Every call names the statuses it expects: without a `responseHandling`

@@ -310,6 +310,50 @@ export const BlockedConversationKnocksSilently: Story = {
 };
 
 /**
+ * FE#2584: "Ablehnen" stays one click; a ready-made reply sits behind its own
+ * quiet button, and the person who knocked reads it where they wait.
+ */
+export const DeclineWithQuickReply: Story = {
+	globals: desktop1440Globals,
+	args: {
+		knocks: ONE,
+		onTransport: (transport) => transports.set(ONE, transport)
+	},
+	play: async ({ canvas }) => {
+		const notice = await canvas.findByTestId('call-knock-notice');
+		await userEvent.click(
+			within(notice).getByRole('button', { name: 'Schnellantwort' })
+		);
+		await userEvent.click(
+			within(notice).getByRole('button', {
+				name: 'Bitte rufen Sie später noch einmal an.'
+			})
+		);
+		await userEvent.click(
+			within(notice).getByTestId('call-knock-decline-confirm')
+		);
+		await waitFor(() =>
+			expect(transports.get(ONE)?.replies).toEqual([
+				{ knockId: 1, reply: { code: 'CALL_LATER', callBackAt: null } }
+			])
+		);
+	}
+};
+
+/** The replies open, before anything is sent. */
+export const QuickRepliesOpen: Story = {
+	globals: desktop1440Globals,
+	args: { knocks: ONE },
+	play: async ({ canvas }) => {
+		await userEvent.click(
+			await canvas.findByRole('button', { name: 'Schnellantwort' })
+		);
+		await userEvent.click(canvas.getByTestId('decline-reply-CANNOT_TALK'));
+		await expect(canvas.getByTestId('decline-reply-time')).toBeVisible();
+	}
+};
+
+/**
  * Keyboard only: page to the second person, turn them down, let the others
  * in at once. Somebody waiting in another conversation is never shown and
  * stays waiting: "Alle einlassen" only works for this call.

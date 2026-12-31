@@ -7,6 +7,11 @@ import {
 } from '../../../api/apiCallKnocks';
 import { FETCH_ERRORS } from '../../../api/fetchData';
 import type { CallKnock, CallKnockScope } from './callKnockModel';
+import {
+	DeclineReply,
+	DeclineReplyFields,
+	declineReplyFields
+} from '../declineReply/declineReply';
 
 /**
  * How call knocks reach the counsellor. One interface, so the notice never
@@ -31,10 +36,11 @@ export interface CallKnockTransport {
 	 * Resolves `true` when this decline happened, `false` when somebody had
 	 * already settled the knock (let in, withdrawn): then nothing else of a
 	 * refusal may follow (Codex review, 9 Dec 2026).
+	 * FE#2584: `reply` is kept on the knock, for this person to read.
 	 */
 	decline: (
 		knockId: number,
-		options?: { blockedUntil?: string }
+		options?: { blockedUntil?: string; reply?: DeclineReply }
 	) => Promise<boolean>;
 	/** Admits everybody waiting for this call only. */
 	admitAll: (scope: CallKnockScope) => Promise<void>;
@@ -50,7 +56,7 @@ export interface CallKnockApi {
 	listPending: (scope: CallKnockScope) => Promise<CallKnock[]>;
 	listAllPending: () => Promise<CallKnock[]>;
 	admit: (knockId: number) => Promise<unknown>;
-	decline: (knockId: number) => Promise<unknown>;
+	decline: (knockId: number, reply?: DeclineReplyFields) => Promise<unknown>;
 	admitAll: (scope: CallKnockScope) => Promise<unknown>;
 }
 
@@ -167,7 +173,12 @@ export const createHttpCallKnockTransport = ({
 		watchAllPending: (onChange) =>
 			watch(() => api.listAllPending(), onChange),
 		admit: (knockId) => settle(api.admit(knockId)),
-		decline: (knockId) => decided(api.decline(knockId)),
+		decline: (knockId, options) =>
+			decided(
+				options?.reply
+					? api.decline(knockId, declineReplyFields(options.reply))
+					: api.decline(knockId)
+			),
 		admitAll: (scope) => settle(api.admitAll(scope))
 	};
 };

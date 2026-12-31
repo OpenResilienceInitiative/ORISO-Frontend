@@ -84,6 +84,10 @@ import { isAdviceSeekerViewer } from '../../utils/maskCounsellorLogins';
 import { callWidgetEntryOf } from './callHostContext';
 import { TopicsContext } from '../../globalState/provider/TopicsProvider';
 import { IncomingCallCard } from './states/IncomingCallCard';
+import type { DeclineReply } from './declineReply/declineReply';
+import { sendDeclineReply } from './declineReply/sendDeclineReply';
+import { errorSnackbarEntry } from '../m3Snackbar/errorSnackbarEntry';
+import { appSnackbarStack } from '../m3Snackbar/snackbarStack';
 import {
 	isKnockingOnCall,
 	readPendingKnock
@@ -1142,9 +1146,41 @@ export const GroupCallWidget: React.FC = () => {
 			.finally(() => showKnockWait((n) => n + 1));
 	};
 
-	const handleDecline = () => {
+	/* FE#2584: only in a one-to-one conversation (in a group the reply would
+	   reach everybody), and only for its assigned counsellor: the reply is a
+	   message in the advice seeker's chat, where a supervisor, who is rung as
+	   well, only reads (see clientComposerPolicy). */
+	const offersQuickReplies = (
+		call: CallData,
+		callConversation: CallConversation | null
+	) =>
+		isConsultantUser &&
+		!call.isGroup &&
+		!!userData?.userId &&
+		callConversation?.consultant?.id === userData.userId;
+	const sendReply = (call: CallData, reply: DeclineReply) => {
+		void sendDeclineReply(
+			{ roomId: call.signalRoomId ?? call.roomId },
+			reply,
+			t,
+			i18n?.language
+		).catch(() =>
+			appSnackbarStack.enqueue(
+				errorSnackbarEntry({
+					id: `decline-reply-failed-${call.callId}`,
+					t,
+					title: t('calls.declineReply.failedTitle'),
+					text: t('calls.knock.declineMessageFailed')
+				})
+			)
+		);
+	};
+
+	const handleDecline = (reply?: DeclineReply) => {
+		const declined = callData;
 		setIsDismissed(true);
 		callManager.endCall();
+		if (declined && reply) sendReply(declined, reply);
 	};
 
 	/*
@@ -1538,6 +1574,7 @@ export const GroupCallWidget: React.FC = () => {
 				isVideo={callData.isVideo}
 				onAnswer={handleAnswer}
 				onDecline={handleDecline}
+				quickReplies={offersQuickReplies(callData, conversation)}
 			/>
 		);
 	}
@@ -1591,7 +1628,14 @@ export const GroupCallWidget: React.FC = () => {
 						avatars: knownParty ? [knownParty.avatar] : []
 					}}
 					onAnswer={handleAnswerWaiting}
-					onDecline={() => callManager.rejectWaitingCall()}
+					onDecline={(reply) => {
+						callManager.rejectWaitingCall();
+						if (reply) sendReply(waitingCall, reply);
+					}}
+					quickReplies={offersQuickReplies(
+						waitingCall,
+						waitingConversation
+					)}
 				/>
 			)}
 			{isDocked && callStartedAt !== null && (

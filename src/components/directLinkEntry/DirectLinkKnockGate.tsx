@@ -355,6 +355,7 @@ export const DirectLinkKnock = ({
 				messageOffer={
 					state.messageOffer === 'waiting' ? 'waiting' : null
 				}
+				reply={state.reply}
 				blockedUntil={
 					state.messageOffer === 'blocked' &&
 					state.blockedUntilMs !== null

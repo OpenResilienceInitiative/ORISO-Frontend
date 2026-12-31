@@ -32,6 +32,8 @@ import {
 	signedInAccount
 } from '../knockFallback/knockFallback';
 import { apiSendMessage } from '../../../api/apiSendMessage';
+import type { DeclineReply } from '../declineReply/declineReply';
+import { sendDeclineReply } from '../declineReply/sendDeclineReply';
 
 /**
  * B14: the counsellor's message from a refusal, as an ordinary encrypted
@@ -88,7 +90,16 @@ export interface CallKnocksState {
 	 * to the person's chat, its minutes block the conversation, and both are
 	 * offered again next time.
 	 */
-	decline: (knockId: number, decision?: DeclinePreference) => Promise<void>;
+	decline: (
+		knockId: number,
+		decision?: DeclinePreference,
+		/**
+		 * FE#2584: a quick reply. It belongs to this one knock, so it goes
+		 * along whoever else is waiting; the chat gets it too where a message
+		 * may go there.
+		 */
+		reply?: DeclineReply
+	) => Promise<void>;
 	admitAll: () => Promise<void>;
 	/** B14: "Ton aus" for this knock; pressed again, the sound is back. */
 	mute: (knockId: number) => void;
@@ -122,7 +133,8 @@ export const useCallKnocks = ({
 	sendDeclineMessage = sendDeclineMessageToChat,
 	adviceSeekers = false
 }: UseCallKnocksOptions): CallKnocksState => {
-	const { t } = useTranslation();
+	const { t, i18n } = useTranslation();
+	const locale = i18n?.language;
 	const [knocks, setKnocks] = useState<CallKnock[]>([]);
 	const knocksRef = useRef<CallKnock[]>([]);
 	knocksRef.current = knocks;
@@ -236,7 +248,11 @@ export const useCallKnocks = ({
 		[decide, transport]
 	);
 	const decline = useCallback(
-		(knockId: number, decision?: DeclinePreference) => {
+		(
+			knockId: number,
+			decision?: DeclinePreference,
+			reply?: DeclineReply
+		) => {
 			const knock = knocksRef.current.find((k) => k.id === knockId);
 			return decide(knockId, async () => {
 				const now = Date.now();
@@ -252,13 +268,11 @@ export const useCallKnocks = ({
 				/* Review (9 Dec 2026): with several people knocking, or in a
 				   shared conversation, the block and the message would reach
 				   somebody else — then a decline stays plain. */
-				const allowed =
-					decision &&
+				const ownChat =
 					canDeclineWithMessage(knocksRef.current) &&
 					// …and that one person is the one being declined.
-					knocksRef.current[0]?.id === knockId
-						? decision
-						: undefined;
+					knocksRef.current[0]?.id === knockId;
+				const allowed = ownChat ? decision : undefined;
 				/* Somebody knocked meanwhile: the decline still goes, the
 				   message and the minutes do not — and the counsellor is
 				   told so, never silently (review, 9 Dec 2026). */
@@ -271,22 +285,38 @@ export const useCallKnocks = ({
 				const until = allowed ? quietUntil(allowed.choice, now) : null;
 				/* The block goes to the server only where it can keep one
 				   (UserService, B14); this device keeps it either way. */
+				const options = {
+					...(until !== null &&
+						transport.supportsBlock && {
+							blockedUntil: new Date(until).toISOString()
+						}),
+					...(reply && { reply })
+				};
 				const declined = await transport.decline(
 					knockId,
-					until !== null && transport.supportsBlock
-						? { blockedUntil: new Date(until).toISOString() }
-						: undefined
+					Object.keys(options).length > 0 ? options : undefined
 				);
 				/* Let in or withdrawn meanwhile: no refusal message and no
 				   block for that person (Codex review, 9 Dec 2026). */
 				/* Settled meanwhile (a colleague let the person in, or they
 				   stopped waiting): not "Abgelehnt" — nothing was sent. */
-				if (hasContent && !declined)
+				if ((hasContent || reply) && !declined)
 					notify(t('calls.knock.declineAlreadySettled'));
 				else if (dropped)
 					notify(t('calls.knock.declineMessageDropped'));
-				if (!declined) return;
-				if (!allowed || !knock) return;
+				if (!declined || !knock) return;
+				/* The person already has the reply where they wait; the
+				   conversation keeps it for later. */
+				if (reply && ownChat && knock.sessionId !== undefined)
+					await sendDeclineReply(
+						{ sessionId: knock.sessionId },
+						reply,
+						t,
+						locale
+					).catch(() =>
+						notify(t('calls.knock.declineMessageFailed'))
+					);
+				if (!allowed) return;
 				if (until !== null)
 					rememberKnockBlock(account, knock.sessionId, until, now);
 				/* Frank, 8 Dec 2026: the emergency numbers go along when the
@@ -310,7 +340,7 @@ export const useCallKnocks = ({
 			});
 		},
 		// eslint-disable-next-line react-hooks/exhaustive-deps -- `who` reads refs
-		[decide, transport, t, notify, adviceSeekers]
+		[decide, transport, t, locale, notify, adviceSeekers]
 	);
 	const mute = useCallback(
 		(knockId: number) =>
