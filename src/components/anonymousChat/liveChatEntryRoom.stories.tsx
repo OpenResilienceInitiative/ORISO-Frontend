@@ -109,11 +109,19 @@ const rollFour = (): GuestName[] => {
 	return picked;
 };
 
-const Access = ({ slideIn = false }: { slideIn?: boolean }) => {
+const Access = ({
+	slideIn = false,
+	...state
+}: {
+	slideIn?: boolean;
+	failed?: boolean;
+	busy?: boolean;
+}) => {
 	const [names, setNames] = React.useState(rollFour);
 	const [selected, setSelected] = React.useState(0);
 	const access = (
 		<LiveChatAccess
+			{...state}
 			names={names}
 			selectedIndex={selected}
 			onSelect={setSelected}
@@ -131,12 +139,14 @@ const Access = ({ slideIn = false }: { slideIn?: boolean }) => {
 	);
 };
 const Waiting = ({
+	startFailed = false,
 	accepted = false,
 	companionStart = false,
 	ahead = 3,
 	nobodyLive = false,
 	consentHtml: consentHtmlOverride
 }: {
+	startFailed?: boolean;
 	accepted?: boolean;
 	companionStart?: boolean;
 	ahead?: number;
@@ -156,6 +166,7 @@ const Waiting = ({
 			}
 		>
 			<LiveChatWaitingRoom
+				startFailed={startFailed}
 				ahead={ahead}
 				accepted={accepted}
 				nobodyLive={nobodyLive}
@@ -256,9 +267,44 @@ const full = (story: string) => ({
 	docs: { description: { story } }
 });
 
+/* A deployed build always prints its build label; Storybook has none unless
+   the story sets one, and without it the label's row cannot be checked. */
+const withBuildLabel = () => {
+	const runtimeWindow: Window & {
+		__ORISO_RUNTIME_CONFIG__?: Record<string, string | undefined>;
+	} = window;
+	const previous = runtimeWindow.__ORISO_RUNTIME_CONFIG__;
+	runtimeWindow.__ORISO_RUNTIME_CONFIG__ = {
+		...previous,
+		REACT_APP_PLATFORM_VERSION: 'v2.0.21'
+	};
+	return () => {
+		runtimeWindow.__ORISO_RUNTIME_CONFIG__ = previous;
+	};
+};
+
+/* This step shows no bar. The build label then stood in the flow with the
+   bar's clearance under it and the room scrolled by 136 px (#2840). */
+/* The app's shell gives the room the window's height (`html, body, .app,
+   .stageLayout { height: 100% }`), which makes the room its own scroll area.
+   Storybook's root has no height, so without this frame a room that is too
+   tall just grows and nothing scrolls (#2840: 60 px went unnoticed). */
+const inAppFrame = (Story: React.ComponentType) => (
+	<div style={{ height: '100vh' }}>
+		<Story />
+	</div>
+);
+
 export const StepChecking: StoryObj = {
 	name: '0 — Wer ist live?',
 	render: () => <Checking />,
+	decorators: [inAppFrame],
+	beforeEach: withBuildLabel,
+	play: async ({ canvasElement }) =>
+		expectWaitingRoomLayout(canvasElement, {
+			bar: false,
+			fitsViewport: true
+		}),
 	parameters: full(
 		'Das Erste, was der Link zeigt: der Orbital-Loader mittig im weißen Bereich, darunter ein Satz. Noch ist nichts angelegt — kein Konto, kein Platz in der Schlange. In der App: `GET /service/users/invitelinks/{token}/context` (öffentlich) für das Thema, dann `GET /service/conversations/anonymous/availability?topicId=…` (öffentlich). Eine 0 wird nach 1 s ein zweites Mal gefragt, weil der Server einen Fehler als 0 meldet.'
 	)
@@ -267,6 +313,13 @@ export const StepCheckingMobile: StoryObj = {
 	name: '0 — Wer ist live?, mobil',
 	globals: phone375Globals,
 	render: () => <Checking />,
+	decorators: [inAppFrame],
+	beforeEach: withBuildLabel,
+	play: async ({ canvasElement }) =>
+		expectWaitingRoomLayout(canvasElement, {
+			bar: false,
+			fitsViewport: true
+		}),
 	parameters: { layout: 'fullscreen' }
 };
 export const Door: StoryObj = {
@@ -317,6 +370,18 @@ export const StepAccessSlidInMobile: StoryObj = {
 	play: async ({ canvasElement }) => expectWaitingRoomLayout(canvasElement),
 	parameters: { layout: 'fullscreen' }
 };
+export const AccessRetry: StoryObj = {
+	parameters: { layout: 'fullscreen' },
+	name: 'Zugang · Name nicht gespeichert',
+	render: () => <Access failed />,
+	play: async ({ canvasElement }) => {
+		const gate = within(canvasElement).getByTestId(
+			'registration-footer-primary'
+		);
+		await expect(gate).toHaveAttribute('data-cy-state', 'retry');
+		await expect(gate).toBeEnabled();
+	}
+};
 export const StepWaiting: StoryObj = {
 	globals: desktop1440Globals,
 	name: 'B — Warteraum: wartet',
@@ -324,7 +389,7 @@ export const StepWaiting: StoryObj = {
 	play: async ({ canvasElement }) =>
 		expectWaitingRoomLayout(canvasElement, { cards: true }),
 	parameters: full(
-		'Eine Seite, drei Stellen ändern sich. Die Punkte sind die Schlange, der Knopf der Ladebalken (drehende Uhr statt Pfeil), die drei Karten das Karussell der Registrierung mit Franks Bildern. In der App: Poll auf `/service/conversations/anonymous/{id}` alle 4 s.'
+		'Die tatsächliche Anzahl der Wartenden steht unter der Überschrift. Die Uhr im gesperrten Button zeigt eine offene Wartezeit. In der App: Poll auf `/service/conversations/anonymous/{id}` alle 4 s.'
 	)
 };
 export const StepWaitingMobile: StoryObj = {
@@ -452,6 +517,7 @@ const verifyAcceptedLayout: NonNullable<StoryObj['play']> = async ({
 			1
 		);
 		expect(checkbox).not.toBeChecked();
+		expect(action).toHaveAttribute('data-cy-state', 'incomplete');
 		expect(Math.abs(labelRect.left - panelRect.left)).toBeLessThan(1);
 		expect(Math.abs(labelRect.width - panelRect.width)).toBeLessThan(1);
 		expect(Math.abs(actionRect.width - panelRect.width)).toBeLessThan(1);
@@ -472,6 +538,38 @@ export const StepAccepted: StoryObj = {
 	parameters: full(
 		'Status `IN_PROGRESS`: die Zeile wird rot, die Datenschutz-Karte des Tenants slidet von unten herein. Der Datenschutz ist eine echte Checkbox: „Gespräch beginnen" ohne Haken startet nichts, sondern zeigt den Fehler (#1341). Das runde X führt in den Verlassen-Dialog, der jetzt „Sind Sie sicher, dass Sie abbrechen wollen und schließen?" fragt. In der App: `apiPatchUserData({dataPrivacyConfirmation, termsAndConditionsConfirmation})`, die drei sessionStorage-Marken, Übergabe in die Session.'
 	)
+};
+export const StartRetry: StoryObj = {
+	parameters: { layout: 'fullscreen' },
+	name: 'Warteraum · Gespräch erneut starten',
+	render: () => <Waiting accepted startFailed />,
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		await userEvent.click(await canvas.findByRole('checkbox'));
+		const retry = canvas.getByRole('button', { name: 'Erneut versuchen' });
+		await expect(retry).toHaveAttribute('data-cy-state', 'retry');
+		await expect(retry).toBeEnabled();
+	}
+};
+export const ConsentReady: StoryObj = {
+	parameters: { layout: 'fullscreen' },
+	name: 'Warteraum · Gespräch bereit',
+	render: () => <Waiting accepted />,
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		const action = await canvas.findByRole('button', {
+			name: /Gespräch beginnen/i
+		});
+		await userEvent.click(action);
+		await expect(action).toHaveAccessibleName('Fast geschafft!');
+		const checkbox = canvas.getByRole('checkbox');
+		await expect(checkbox).toHaveFocus();
+		await userEvent.click(checkbox);
+		await expect(action).toHaveAttribute('data-cy-state', 'ready');
+		await expect(action).toHaveAccessibleName('Gespräch beginnen');
+		await expect(canvas.queryByRole('alert')).toBeNull();
+		await expectWaitingRoomLayout(canvasElement);
+	}
 };
 export const StepAcceptedMissingAgencyPolicy: StoryObj = {
 	name: 'B — Warteraum: Datenschutzerklärung fehlt',

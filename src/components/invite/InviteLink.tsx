@@ -18,15 +18,19 @@ import {
 } from '@mui/material';
 import {
 	isRedeemInviteLinkSessionResponse,
-	isPausedInvite,
+	pausedInviteReason,
+	type PausedInviteReason,
 	isTakenGuestName,
 	redeemInviteLink,
 	RedeemInviteLinkLegacyResponse
 } from '../../api/apiRedeemInviteLink';
+import { isBotCheckFailure } from '../../api/withBotCheck';
 import { apiGetInviteLinkContext } from '../../api/apiGetInviteLinkContext';
 import { apiFinishAnonymousConversation } from '../../api/apiFinishAnonymousConversation';
 import { isConsultantAccessToken } from '../auth/consultantLoginBlock';
 import { hasActiveAuthSession } from '../auth/auth';
+import { signInGrant } from '../auth/signInGrant';
+import { hasPeerSession } from '../sessionCookie/protectedSession';
 import { getValueFromCookie } from '../sessionCookie/accessSessionCookie';
 import { LocaleContext, TenantContext } from '../../globalState';
 import { GlobalComponentContext } from '../../globalState/provider/GlobalComponentContext';
@@ -95,6 +99,11 @@ import {
 } from '../guestAccountMode/guestAccountMode';
 import { DirectLinkJoinConsent } from '../directLinkEntry/DirectLinkJoinConsent';
 import { directLinkRegistration } from '../directLinkEntry/directLinkRegistration';
+import { apiPatchUserData } from '../../api/apiPatchUserData';
+import {
+	askerPictureToStore,
+	keepAskerPicture
+} from '../../utils/askerSetPicture';
 import {
 	asksDirectLinkPostcode,
 	isDirectLinkPostcodeMissing
@@ -260,6 +269,12 @@ export const InviteLink = () => {
 		| 'beforeStart'
 		| 'expired'
 	>('loading');
+	/* ORISO-UserService#2035: a cancelled appointment is not a pause. */
+	const [appointmentCancelled, setAppointmentCancelled] = useState(false);
+	const showRefused = useCallback((reason: PausedInviteReason) => {
+		setAppointmentCancelled(reason === 'DIRECT_LINK_APPOINTMENT_CANCELLED');
+		setStatus('paused');
+	}, []);
 	/* #2252: "Neuen Link anfragen" on the expired page. */
 	const [newLinkRequest, setNewLinkRequest] =
 		useState<NewLinkRequestState>('idle');
@@ -348,15 +363,12 @@ export const InviteLink = () => {
 		   consent, so its waiting and "not let in" state survive it. */
 		overCallEntry: boolean;
 	} | null>(null);
-	const statusRef = useRef(status);
-	useEffect(() => {
-		statusRef.current = status;
-	}, [status]);
+	// The call entry can request consent before the first passive effect.
+	// Its caller knows whether the waiting room must stay mounted.
 	const askJoinConsent = useCallback(
-		(conversation: DirectLinkConversation) =>
+		(conversation: DirectLinkConversation, overCallEntry = false) =>
 			new Promise<void>((agreed) => {
 				if (!mountedRef.current) return;
-				const overCallEntry = statusRef.current === 'directCall';
 				setJoinConsent({
 					sessionId: conversation.sessionId,
 					overCallEntry,
@@ -392,7 +404,7 @@ export const InviteLink = () => {
 				let expired = false;
 				const read = await apiGetInviteLinkContext(token).catch(
 					async (error) => {
-						if (await isPausedInvite(error)) throw error;
+						if (await pausedInviteReason(error)) throw error;
 						/* #2252: an expired or replaced invitation has its own page. */
 						expired = await isExpiredDirectLinkError(error);
 						return null;
@@ -546,6 +558,9 @@ export const InviteLink = () => {
 				   names. Whatever this link turns out to be, an account-creating
 				   redeem must carry a User-ID from the shared generator — the
 				   server refuses one without it and never rolls `anon_…`. */
+				if (hasPeerSession())
+					throw new Error(t('inviteLink.error.generic'));
+				const grant = signInGrant(() => mountedRef.current);
 				const { data, rolled } = await redeemWithRolledName(
 					token,
 					locale
@@ -567,19 +582,26 @@ export const InviteLink = () => {
 					   no hard redirect into the session's gates any more.
 					   The room hands over to the session itself once a
 					   counsellor has accepted and consent is given. */
-					applyRedeemSessionCredentials(data);
+					try {
+						await applyRedeemSessionCredentials(data, grant);
+					} catch {
+						withdrawDiscardedGuest(data);
+						if (!mountedRef.current) return;
+						throw new Error(t('inviteLink.error.generic'));
+					}
 					rememberInviteSession(token, data.sessionId);
-					/* A courtesy name before anyone can look: without it
-					   the queue shows the bare User-ID the server rolled. Not
-					   awaited — there is no page load to race any more, and
-					   the room must not wait up to five seconds on a name
-					   the guest is about to confirm or reroll at its door.
-					   That choice wins over this one. */
-					void assignInviteSessionDisplayName(
-						data,
-						locale,
-						rolled.identity
+					/* ORISO-Admin#1527: a picture of the admin-chosen set is
+					   not in the User-ID; store it now that the guest is
+					   signed in. Not awaited, like the name below. */
+					void keepAskerPicture(
+						(id) => apiPatchUserData({ avatarId: id }),
+						askerPictureToStore(rolled.identity.avatar)
 					);
+					/* #2988: the alias is the login itself, exactly as
+					   redeemed — one identity, never a second display name.
+					   Not awaited: the room must not wait up to five seconds
+					   on a courtesy write, and it offers no other name. */
+					void assignInviteSessionDisplayName(data, rolled.username);
 					setRoomSessionId(data.sessionId);
 					setStatus('room');
 					return;
@@ -596,20 +618,25 @@ export const InviteLink = () => {
 					if (mountedRef.current) setStatus('expired');
 					return;
 				}
-				if (await isPausedInvite(err)) {
-					if (mountedRef.current) setStatus('paused');
+				const paused = await pausedInviteReason(err);
+				if (paused) {
+					if (mountedRef.current) showRefused(paused);
 					return;
 				}
 				const failure = getCounsellingDpaFailure(err);
 				setDpaFailure(failure);
-				setResumeFailed(err instanceof InviteSessionResumeError);
+				/* ORISO-Helm#99: nothing is wrong with the link, so offer to try again. */
+				setResumeFailed(
+					err instanceof InviteSessionResumeError ||
+						(err instanceof Response && isBotCheckFailure(err))
+				);
 				setStatus('error');
 				setErrorMessage(
 					(await accessErrorText(err, t)) ?? inviteErrorText(err, t)
 				);
 			}
 		})();
-	}, [token, locale, resumeAttempt, t, askJoinConsent]);
+	}, [token, locale, resumeAttempt, t, askJoinConsent, showRefused]);
 
 	const redeemForRoom = useCallback(
 		async (userId: string): Promise<number> => {
@@ -620,6 +647,9 @@ export const InviteLink = () => {
 				setStatus('staff');
 				throw new Error('A counsellor is signed in in this browser');
 			}
+			if (hasPeerSession())
+				throw new Error(t('inviteLink.error.generic'));
+			const grant = signInGrant(() => mountedRef.current);
 			let data;
 			try {
 				data = await redeemInviteLink(token, userId);
@@ -632,8 +662,9 @@ export const InviteLink = () => {
 				/* Somebody took the rolled name meanwhile: the link is fine, the room
 			   offers fresh names. */
 				if (isTakenGuestName(err)) throw err;
-				if (await isPausedInvite(err)) {
-					if (mountedRef.current) setStatus('paused');
+				const paused = await pausedInviteReason(err);
+				if (paused) {
+					if (mountedRef.current) showRefused(paused);
 					throw err;
 				}
 				const failure = getCounsellingDpaFailure(err);
@@ -641,7 +672,9 @@ export const InviteLink = () => {
 				/* The link itself failed — consumed, withdrawn, or unreachable. Retrying
 			   the name cannot fix that, so this is the unusable-invite page the
 			   on-arrival flow showed, not the room's "name not saved". */
-				setResumeFailed(false);
+				setResumeFailed(
+					err instanceof Response && isBotCheckFailure(err)
+				);
 				setErrorMessage(inviteErrorText(err, t));
 				setStatus('error');
 				throw err;
@@ -663,11 +696,16 @@ export const InviteLink = () => {
 					'A counsellor signed in while the invite was redeemed'
 				);
 			}
-			applyRedeemSessionCredentials(data);
+			try {
+				await applyRedeemSessionCredentials(data, grant);
+			} catch {
+				withdrawDiscardedGuest(data);
+				throw new Error(t('inviteLink.error.generic'));
+			}
 			rememberInviteSession(token, data.sessionId);
 			return data.sessionId;
 		},
-		[token, t]
+		[token, t, showRefused]
 	);
 
 	const handleReroll = useCallback(() => {
@@ -701,6 +739,10 @@ export const InviteLink = () => {
 							password,
 							agencyId: String(legacyRedeem.agencyId),
 							postcode: '00000',
+							/* ORISO-UserService#1050: the request says itself
+							   that it wants an anonymous-style chat; the
+							   placeholder postcode no longer decides that. */
+							anonymousStyle: true,
 							termsAccepted: 'true',
 							preferredLanguage: locale,
 							consultingType:
@@ -713,6 +755,12 @@ export const InviteLink = () => {
 						}) as any,
 				false,
 				tenant as any
+			);
+			/* ORISO-Admin#1527: a picture of the admin-chosen set is not in
+			   the User-ID; store it before any view reads the account. */
+			await keepAskerPicture(
+				(id) => apiPatchUserData({ avatarId: id }),
+				askerPictureToStore(identity?.avatar)
 			);
 			if (directLink && token) {
 				/* The account exists and is signed in: the own conversation
@@ -730,8 +778,9 @@ export const InviteLink = () => {
 				if (mountedRef.current) setStatus('expired');
 				return;
 			}
-			if (await isPausedInvite(err)) {
-				if (mountedRef.current) setStatus('paused');
+			const paused = await pausedInviteReason(err);
+			if (paused) {
+				if (mountedRef.current) showRefused(paused);
 				return;
 			}
 			const accessText = await accessErrorText(err, t);
@@ -757,7 +806,9 @@ export const InviteLink = () => {
 			setErrorMessage(inviteErrorText(err, t));
 		}
 	}, [
+		showRefused,
 		legacyRedeem,
+		identity,
 		username,
 		password,
 		locale,
@@ -860,7 +911,8 @@ export const InviteLink = () => {
 							open: (value, entryWait) =>
 								openDirectLinkConversation(value, {
 									...entryWait,
-									consent: askJoinConsent
+									consent: (conversation) =>
+										askJoinConsent(conversation, true)
 								})
 						}}
 					/>
@@ -933,7 +985,11 @@ export const InviteLink = () => {
 						role="alert"
 						sx={registrationScreenTitleSx}
 					>
-						{t('inviteLink.paused')}
+						{t(
+							appointmentCancelled
+								? 'inviteLink.appointmentCancelled'
+								: 'inviteLink.paused'
+						)}
 					</Typography>
 				)}
 				{status === 'staff' && (
@@ -1197,7 +1253,6 @@ const InvitationBeforeStartPage = ({
 	/** The person chose the chat before the call opens. */
 	onOpenChat: () => void;
 }) => {
-	const { t } = useTranslation();
 	const start = new Date(context.appointmentStartTime ?? NaN);
 	const end = new Date(context.appointmentEndTime ?? NaN);
 	const opensAtMs = Date.parse(context.callOpensAt ?? '');
@@ -1222,12 +1277,7 @@ const InvitationBeforeStartPage = ({
 			slot={{ start, end }}
 			callOpensAt={new Date(opensAtMs)}
 			onAddToCalendar={() =>
-				downloadInvitationIcs({
-					title: t('directInvitation.entry.beforeStart.title'),
-					slot: { start, end },
-					url: `${window.location.origin}/invite/${token}`,
-					uid: `direct-invitation-${token}`
-				})
+				downloadInvitationIcs({ slot: { start, end }, token })
 			}
 			onOpenChat={onOpenChat}
 		/>

@@ -10,7 +10,6 @@ import { UserDataContext, useTenant } from '../../globalState';
 
 import { Checkbox } from '../checkbox/Checkbox';
 import { apiPatchUserData } from '../../api/apiPatchUserData';
-import { isAnonymousAsker } from './isAnonymousAsker';
 import { hasChanged } from './hasChanged';
 import { logout } from '../logout/logout';
 import { getLegalPrivacyUrl } from '../../resources/scripts/runtimeConfig';
@@ -21,7 +20,6 @@ export const TermsAndConditions = () => {
 	const { t: translate } = useTranslation();
 	const tenantData = useTenant();
 	const { userData } = useContext(UserDataContext);
-	const isAnonymous = isAnonymousAsker(userData);
 	let [viewState, setViewState] = useState({
 		headlineText: '',
 		mainText: '',
@@ -84,9 +82,6 @@ export const TermsAndConditions = () => {
 	];
 
 	useEffect(() => {
-		if (isAnonymous) {
-			return;
-		}
 		// if (
 		// 	hasChanged(
 		// 		tenantData,
@@ -131,6 +126,8 @@ export const TermsAndConditions = () => {
 		// 		buttons: standardButtons(viewState.userConfirmed)
 		// 	});
 		// } else
+		// Live-chat guests never confirmed a version, so nothing counts as changed
+		// for them (#1087).
 		if (hasChanged(tenantData, userData, 'dataPrivacyConfirmation')) {
 			setViewState({
 				headlineText: translate(
@@ -146,9 +143,9 @@ export const TermsAndConditions = () => {
 			});
 		}
 		// eslint-disable-next-line react-hooks/exhaustive-deps
-	}, [isAnonymous, viewState.userConfirmed]);
+	}, [viewState.userConfirmed]);
 
-	if (isAnonymous || !viewState.showOverlay) {
+	if (!viewState.showOverlay) {
 		return null;
 	}
 

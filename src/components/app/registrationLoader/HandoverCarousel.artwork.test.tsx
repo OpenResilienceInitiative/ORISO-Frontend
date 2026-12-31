@@ -50,3 +50,17 @@ it('uses the German illustration only for German and updates when the UI languag
 		);
 	}
 });
+
+/* #2781: in a short window the picture is a low strip. Cropped around its
+   centre it lost the bubble's words; it is anchored on them instead. */
+it('anchors the first card on the words in its picture, the others stay centred', () => {
+	const { container } = render(<HandoverCarousel />);
+	const position = (key: string) =>
+		getComputedStyle(
+			container.querySelector(`[data-cy="handover-card-${key}"] img`)!
+		).objectPosition;
+
+	expect(position('write')).toBe('50% 21.95%');
+	expect(position('counsellor')).toBe('');
+	expect(position('reply')).toBe('');
+});

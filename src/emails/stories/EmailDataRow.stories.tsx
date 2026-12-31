@@ -20,15 +20,6 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const SingleRow: Story = {
-	args: {
-		fragment: emailDataPanel([
-			{ label: 'Benutzername', value: '{{username}}' }
-		]),
-		width: 700
-	}
-};
-
 export const LongValue: Story = {
 	name: 'Long value (address)',
 	args: {

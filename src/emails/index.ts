@@ -26,6 +26,7 @@ import {
 import {
 	emailAssurance,
 	emailCallToAction,
+	emailDataNotice,
 	emailFootnote
 } from './kit/emailMolecules';
 import {
@@ -101,6 +102,41 @@ export const buildEmail = (
 };
 
 /**
+ * Sample controller for the invitation's data-protection notice (US#1029):
+ * UserService names the mail's sender organisation, so the preview does too.
+ */
+const SAMPLE_DATA_CONTROLLER = emailSampleBrand.orgName;
+
+/**
+ * The notice UserService puts into `{{dataNoticeBlock}}` for an invitation,
+ * already filled: preview substitution is one pass, so the placeholders inside
+ * an inserted block would otherwise stay visible.
+ */
+export const emailSampleDataNoticeBlock = (
+	locale: EmailLocale = 'de-sie'
+): string => {
+	const notice = EMAIL_CONTENT[locale]['einladung-freitext'].dataNotice!;
+	const fill = (value: string): string =>
+		value
+			// Like UserService: a value ending in an abbreviation's dot ("e. V.")
+			// is also the full stop, so the template's own one is dropped.
+			.replace(/\{\{dataControllerName\}\}(\.?)/g, (_, dot: string) =>
+				SAMPLE_DATA_CONTROLLER.endsWith('.')
+					? SAMPLE_DATA_CONTROLLER
+					: SAMPLE_DATA_CONTROLLER + dot
+			)
+			.replace(/\{\{offeringName\}\}/g, 'Online-Beratung');
+	return emailDataNotice({
+		heading: notice.heading,
+		text: fill(notice.text),
+		link: {
+			label: notice.link.label,
+			href: 'https://beratung.example.org/datenschutz'
+		}
+	});
+};
+
+/**
  * Sample data for every `{{placeholder}}` the templates use.
  *
  * Preview-only. The values are deliberately fictional: no real counselling
@@ -173,6 +209,8 @@ export const EMAIL_SAMPLE_VALUES: Record<string, string> = {
 	agencyName: 'Beratungsstelle Mainz-Neustadt',
 	inviteUrl: 'https://beratung.example.org/einladung?token=1c9d',
 	inviteExpiresAt: '10. August 2026, 23:59',
+	// The salutation's name with its separator; empty when no name is known.
+	recipientNameSuffix: ' Erika Muster',
 	dpaUrl: 'https://beratung.example.org/avv/2026-0044',
 	dpaProvidedAt: '3. August 2026',
 	dpaExpiresAt: '17. August 2026, 23:59',
@@ -208,6 +246,11 @@ export const EMAIL_SAMPLE_VALUES: Record<string, string> = {
 	),
 	footerNote:
 		'Diese E-Mail gehört zu Ihrer Einladung und lässt sich nicht abbestellen. Bitte antworten Sie nicht darauf.',
+	// US#1029: who the invitee's data came from, named in the notice. For an
+	// invitation UserService also fills {{dataNoticeBlock}} with the notice;
+	// for a plain notice in this frame it stays empty.
+	dataControllerName: SAMPLE_DATA_CONTROLLER,
+	dataNoticeBlock: emailSampleDataNoticeBlock(),
 
 	// Team and platform operations.
 	teamChangeStatement:

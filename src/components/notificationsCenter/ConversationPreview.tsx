@@ -8,12 +8,14 @@ import {
 	useEffect,
 	useLayoutEffect,
 	useMemo,
+	useReducer,
 	useRef,
 	useState
 } from 'react';
 import { useTranslation } from 'react-i18next';
 import { chatTransportService } from '../../services/chatTransportService';
 import { getMatrixClientService } from '../../services/matrixClientRegistry';
+import { MatrixClientContext } from '../../globalState/context/MatrixClientContext';
 import { useMatrixRoomVersion } from '../../hooks/useMatrixRoomVersion';
 import { extractReactionEvents } from '../../utils/matrixTimelineEventFormatter';
 import {
@@ -65,7 +67,10 @@ import { MessageSubmitInterfaceComponent } from '../messageSubmitInterface/messa
 import { CaseHandoverReadOnlyNotice } from '../session/CaseHandoverReadOnlyNotice';
 import { useConversationActions } from '../session/useConversationActions';
 import { useMatrixTyping } from '../session/useMatrixTyping';
-import type { PreviewCapabilities } from './previewCapabilities';
+import type {
+	PreviewCapabilities,
+	PreviewRoomKind
+} from './previewCapabilities';
 import type { PreviewComposerTarget } from './useConversationPreview';
 import './conversationPreview.styles';
 import { useSettledPreviewAccess } from './useSettledPreviewAccess';
@@ -171,6 +176,8 @@ export interface ConversationPreviewAccess {
 	/** The conversation the room belongs to (the main session for side rooms). */
 	session?: ExtendedSessionInterface | null;
 	caseHandoverStatus?: CaseHandoverStatus | null;
+	/** Which room of the case this is; the AI image check follows it (#2976). */
+	roomKind?: PreviewRoomKind | null;
 	/**
 	 * #2924: `false` while the lookups behind `capabilities` are pending.
 	 * Omitted means settled (callers without a lookup model).
@@ -193,6 +200,9 @@ const OPENS_TO_REPLY = new Set(['archived', 'enquiry', 'consentGate']);
 
 const READ_ONLY_TEXT: Partial<Record<string, string>> = {
 	archived: 'notifications.center.preview.archivedOpenToReply',
+	liveChatEnded: 'archive.submitInfo.liveChatMessage',
+	guestExpired: 'temporaryAccount.expiredNotice',
+	pendingDeletion: 'sessionDeletion.counsellor.readOnly',
 	supervisor: 'notifications.center.preview.supervisorNoComposer',
 	notJoined: 'notifications.center.preview.notJoined',
 	teamClosed: 'notifications.center.preview.teamClosed',
@@ -421,21 +431,62 @@ export const ConversationPreview = ({
 	const roomHeld = Boolean(
 		readableRoomId && chatTransportService.getMatrixRoom(readableRoomId)
 	);
-	// #2924: a message card opened while the client's first sync has not
-	// stored the room yet (FE#2694's `isMatrixRoomPending`) shows the loader,
-	// not "not available yet" — for at most MATRIX_ROOM_LOADING_MS, so a sync
-	// that never comes still ends in the notice. No client means no loader.
+	// #2924: a message card shows the loader, not "not available yet", while
+	// the Matrix client has not started yet on a young page (it starts slowly
+	// after a reload, e.g. its crypto set-up; at most MATRIX_ROOM_LOADING_MS
+	// after page load) and then while its first sync has not stored the room
+	// (FE#2694's `isMatrixRoomPending`; MATRIX_ROOM_LOADING_MS per room and
+	// client). Worst case: the start window plus one sync wait. Without a
+	// client on an older page (none configured, start failed or stopped),
+	// the notice shows at once, as before.
+	// The same service useMatrixRoomVersion follows: the context's (its
+	// change re-renders this pane), else the registry's.
+	const matrixClientService =
+		useContext(MatrixClientContext)?.matrixClientService ??
+		getMatrixClientService();
+	const [clientStartWindowOpen, setClientStartWindowOpen] = useState(
+		() => performance.now() < MATRIX_ROOM_LOADING_MS
+	);
+	useEffect(() => {
+		if (!clientStartWindowOpen) return undefined;
+		const timer = setTimeout(
+			() => setClientStartWindowOpen(false),
+			Math.max(0, MATRIX_ROOM_LOADING_MS - performance.now())
+		);
+		return () => clearTimeout(timer);
+	}, [clientStartWindowOpen]);
+	const matrixClientStarting =
+		clientStartWindowOpen && !matrixClientService?.getClient?.();
 	const roomLoading = Boolean(
 		readableRoomId &&
 			!roomHeld &&
-			chatTransportService.isMatrixRoomPending(readableRoomId)
+			(matrixClientStarting ||
+				chatTransportService.isMatrixRoomPending(readableRoomId))
 	);
+	// A client announced after this render (the service had none yet) is
+	// not always a new room version: render again to read it.
+	const [, renderAnnouncedClient] = useReducer(
+		(announcements: number) => announcements + 1,
+		0
+	);
+	useEffect(() => {
+		if (!matrixClientStarting) return undefined;
+		const unsubscribe = matrixClientService?.onClientChange?.(() =>
+			renderAnnouncedClient()
+		);
+		// A client announced between render and this subscription.
+		if (matrixClientService?.getClient?.()) renderAnnouncedClient();
+		return unsubscribe;
+	}, [matrixClientService, matrixClientStarting]);
 	// One wait per room and Matrix client, started once the lookups have
-	// answered (their own quiet wait does not use it up). Another room, or a
-	// replaced client (`matrixRoomVersion`), starts a fresh wait.
+	// answered (their own quiet wait does not use it up). Another room, a
+	// replaced client (`matrixRoomVersion`) or the client appearing after
+	// its start starts a fresh wait.
 	const loadingWait =
 		roomLoading && access?.settled !== false
-			? `${readableRoomId}|${matrixRoomVersion}`
+			? `${readableRoomId}|${matrixRoomVersion}|${
+					matrixClientStarting ? 'starting' : 'syncing'
+				}`
 			: null;
 	const [gaveUpWait, setGaveUpWait] = useState<string | null>(null);
 	if (gaveUpWait !== null && gaveUpWait !== loadingWait) {
@@ -801,6 +852,12 @@ export const ConversationPreview = ({
 						threadRootId={shownThreadRootId}
 						forceShow={Boolean(shownThreadRootId)}
 						keyPrefix="preview-"
+						sideRoom={
+							access?.roomKind === 'supervision' ||
+							access?.roomKind === 'team'
+								? access.roomKind
+								: undefined
+						}
 						clientName={
 							getContact(activeSession)?.username ||
 							translate('sessionList.user.consultantUnknown')

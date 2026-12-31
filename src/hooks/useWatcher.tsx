@@ -1,64 +1,50 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-const DEFAULT_INTERVALL = 2000;
+type Poll = { timer?: number };
 
 export const useWatcher = (
-	fn: () => Promise<any>,
-	intervall?: number
-): [Function, Function, boolean] => {
-	const timerId = useRef(null);
-	const cancelled = useRef(false);
-	const callback = useRef<() => Promise<any>>(fn);
+	fn: () => Promise<void> | void,
+	interval = 2000,
+	{ delayFirst = false } = {}
+): [() => void, () => void, boolean] => {
+	const active = useRef<Poll | null>(null);
+	const callback = useRef(fn);
+	const [isRunning, setIsRunning] = useState(false);
 
 	useEffect(() => {
 		callback.current = fn;
 	}, [fn]);
 
-	const [isRunning, setIsRunning] = useState(false);
-
-	const watcher = useCallback(() => {
-		if (timerId.current) {
-			clearTimeout(timerId.current);
-			timerId.current = null;
-		}
-		const promise = callback.current();
-		if (!promise) {
-			timerId.current = setTimeout(
-				watcher,
-				intervall || DEFAULT_INTERVALL
-			);
-			return;
-		}
-		promise.finally(() => {
-			// On slow requests could still be in progress when timer is already canceled
-			if (cancelled.current) {
-				return;
-			}
-			timerId.current = setTimeout(
-				watcher,
-				intervall || DEFAULT_INTERVALL
-			);
-		});
-	}, [intervall]);
-
-	const startWatcher = useCallback(() => {
-		cancelled.current = false;
-		if (timerId.current) {
-			return;
-		}
-		watcher();
-		setIsRunning(true);
-	}, [watcher]);
-
 	const stopWatcher = useCallback(() => {
-		cancelled.current = true;
-		if (!timerId.current) {
-			return;
-		}
-		clearTimeout(timerId.current);
-		timerId.current = null;
+		if (!active.current) return;
+		window.clearTimeout(active.current.timer);
+		active.current = null;
 		setIsRunning(false);
 	}, []);
+
+	useEffect(() => stopWatcher, [stopWatcher]);
+
+	const startWatcher = useCallback(() => {
+		if (active.current) return;
+		const poll: Poll = {};
+		active.current = poll;
+		setIsRunning(true);
+
+		const schedule = () => {
+			// A previous request may finish after a stop and restart.
+			if (active.current === poll)
+				poll.timer = window.setTimeout(tick, interval);
+		};
+		const tick = () => {
+			if (active.current !== poll) return;
+			const pending = callback.current();
+			if (pending) void pending.then(schedule, schedule);
+			else schedule();
+		};
+
+		if (delayFirst) schedule();
+		else tick();
+	}, [delayFirst, interval]);
 
 	return [startWatcher, stopWatcher, isRunning];
 };

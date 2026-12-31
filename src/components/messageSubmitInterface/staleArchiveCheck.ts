@@ -1,6 +1,8 @@
 import { apiPutDearchive } from '../../api/apiPutDearchive';
 import { apiGetSessionRoomBySessionId } from '../../api/apiGetSessionRooms';
 import { FETCH_ERRORS } from '../../api/fetchData';
+import { withTimeout } from '../../utils/promiseTimeout';
+import { getModality, Modality } from '../session/getModality';
 import { STATUS_ACTIVE, STATUS_ARCHIVED } from '../../globalState/interfaces';
 
 /**
@@ -9,16 +11,19 @@ import { STATUS_ACTIVE, STATUS_ARCHIVED } from '../../globalState/interfaces';
  * counsellor's archive. After a new message from an active 1:1 case has gone
  * out, the tab asks the server once and re-opens the case if it is archived.
  * The message itself is never delayed or held back by this.
+ *
+ * A live chat is never re-opened (Frank, 11 Dec 2026): an archived live chat,
+ * whether the guest is anonymous or registered, stays ended and read-only.
  */
 export const shouldCheckArchiveAfterSend = ({
 	allowDearchive,
-	isSessionArchived,
+	isLiveChat,
 	isGroup,
 	status,
 	toSideRoom = false
 }: {
 	allowDearchive: boolean;
-	isSessionArchived: boolean;
+	isLiveChat: boolean;
 	isGroup?: boolean;
 	status?: unknown;
 	/** The message went to a side room, not to the client. */
@@ -26,21 +31,28 @@ export const shouldCheckArchiveAfterSend = ({
 }): boolean =>
 	allowDearchive &&
 	!toSideRoom &&
-	!isSessionArchived &&
+	!isLiveChat &&
 	!isGroup &&
 	Number(status) === STATUS_ACTIVE;
 
-/** Whether the server has the case archived. A failed read answers "no". */
+/**
+ * Whether the server has the case archived and it may be re-opened. The
+ * server's own copy of the session decides whether it is a live chat, so a
+ * local copy without the conversation type cannot re-open one. A failed read
+ * answers "no".
+ */
 export const isArchivedOnServer = (
 	sessionId: number,
 	fetchSession: typeof apiGetSessionRoomBySessionId = apiGetSessionRoomBySessionId
 ): Promise<boolean> =>
 	fetchSession(sessionId)
-		.then(
-			(response) =>
-				Number(response?.sessions?.[0]?.session?.status) ===
-				STATUS_ARCHIVED
-		)
+		.then((response) => {
+			const fresh = response?.sessions?.[0];
+			return (
+				Number(fresh?.session?.status) === STATUS_ARCHIVED &&
+				getModality(fresh) !== Modality.LIVE_CHAT
+			);
+		})
 		.catch(() => false);
 
 /** Why a re-open failed, read from the thrown value. */
@@ -100,13 +112,7 @@ const runningChecks = new Map<
 /** Test helper: forget running checks between tests. */
 export const resetArchiveChecks = () => runningChecks.clear();
 
-const withTimeout = (pending: Promise<boolean>, ms: number) =>
-	new Promise<boolean>((resolve) => {
-		const timer = setTimeout(() => resolve(false), ms);
-		pending
-			.then(resolve, () => resolve(false))
-			.finally(() => clearTimeout(timer));
-	});
+const CHECK_TIMED_OUT = 'Archive check timed out';
 
 /**
  * Checks after a send whether the case is archived and re-opens it. While a
@@ -134,14 +140,16 @@ export const scheduleArchiveCheck = (
 			onError,
 			timeoutMs = CHECK_TIMEOUT_MS
 		} = check.options;
+		// A check that hangs is given up and counts as "not re-opened".
 		const reopened = await withTimeout(
 			reopenIfArchivedOnServer(sessionId, {
 				fetchSession,
 				dearchive,
 				onError
 			}),
-			timeoutMs
-		);
+			timeoutMs,
+			CHECK_TIMED_OUT
+		).catch(() => false);
 		// Decide and release in the same step, so a send that lands now is
 		// either seen here or starts its own check.
 		if (!reopened && check.again) {

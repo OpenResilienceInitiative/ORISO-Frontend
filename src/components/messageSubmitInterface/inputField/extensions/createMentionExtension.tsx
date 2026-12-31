@@ -27,6 +27,7 @@ export interface MentionProvider {
 	getDirectoryState?: () => MentionDirectoryState;
 	emptyLabel?: string;
 	unavailableLabel?: string;
+	forbiddenLabel?: string;
 	loadingLabel?: string;
 	/** The popup's accessible name. */
 	listLabel?: string;
@@ -184,6 +185,7 @@ export const createMentionExtension = (provider: MentionProvider) => {
 				directoryState: provider.getDirectoryState?.() ?? 'ready',
 				emptyLabel: provider.emptyLabel,
 				unavailableLabel: provider.unavailableLabel,
+				forbiddenLabel: provider.forbiddenLabel,
 				loadingLabel: provider.loadingLabel,
 				listLabel: provider.listLabel,
 				getCheckLabel: provider.getCheckLabel,

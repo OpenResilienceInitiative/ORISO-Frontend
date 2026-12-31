@@ -4,7 +4,8 @@ export interface PassageBlurPermissionInput {
 	activeSession: {
 		isGroup?: boolean;
 		consultant?: { id?: string };
-		item?: { moderators?: string[] };
+		/** For a group, `id` is its chat series. */
+		item?: { id?: number; moderators?: string[] };
 	};
 	userData?: { userId?: string };
 	/** The viewer holds the counsellor role. */

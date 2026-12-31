@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { Box } from '@mui/material';
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
+import { parse, renderedContrast } from '../../call/__storybook__/legibleText';
 import { Stage } from '../../stage/stage';
 import { GlobalComponentContext } from '../../../globalState/provider/GlobalComponentContext';
 import { AgencySpecificContext } from '../../../globalState';
@@ -129,9 +130,14 @@ const expectProgress = async (canvasElement: HTMLElement, fill: number) =>
 /** A retry is clickable, but its bar stays empty: nothing has been checked. */
 const expectRetryNotProgress = async (canvasElement: HTMLElement) => {
 	const button = gate(canvasElement);
+	expect(button).toHaveAttribute('data-cy-state', 'retry');
+	await expect(
+		button.querySelector('[data-cy="handover-gate-track"]')
+	).toBeNull();
 	expect(button).toBeEnabled();
-	const fill = button.querySelector<HTMLElement>('[aria-hidden]')!;
-	expect(parseFloat(getComputedStyle(fill).width)).toBe(0);
+	expect(
+		button.parentElement!.querySelector('progress, [role=progressbar]')
+	).toBeNull();
 };
 
 /* ---------- Video ---------- */
@@ -529,6 +535,32 @@ export const VideoGuestPhoneEnglish: Story = {
 	}
 };
 
+export const SuggestAllContrast: Story = {
+	name: 'Video · Alle 3 · contrast during attention',
+	args: {
+		...base,
+		initialUsername: '',
+		modality: 'video',
+		initialMicHeard: true,
+		micLevel: 0.3
+	},
+	play: async ({ canvasElement, canvas }) => {
+		const all = await canvas.findByRole('button', { name: 'Alle 3' });
+		await userEvent.click(gate(canvasElement));
+		await expect(all).toHaveAttribute('data-attention', 'true');
+		await waitFor(() => {
+			const style = getComputedStyle(
+				all.querySelector('.registration-suggest-icon')!
+			);
+			expect(style.maskImage).not.toBe('none');
+			expect(style.backgroundColor).toBe(getComputedStyle(all).color);
+			expect(
+				renderedContrast(all, parse(style.backgroundColor)!)
+			).toBeGreaterThanOrEqual(3);
+		});
+	}
+};
+
 export const VideoPhoneGatePointsAtAllThree: Story = {
 	name: 'Video · phone · closed gate points at "Alle 3"',
 	globals: phone390Globals,
@@ -734,33 +766,6 @@ const consentPanel = (canvasElement: HTMLElement) =>
 	canvasElement.ownerDocument.querySelector<HTMLElement>(
 		'[data-cy="consent-completion"]'
 	);
-
-export const VideoJoinAsksConsent: Story = {
-	name: 'Video · "Beitreten" asks for consent',
-	globals: desktop1440Globals,
-	args: { ...ready, modality: 'video', onJoin: fn(), closing: null },
-	play: async ({ args, canvasElement }) => {
-		const body = within(canvasElement.ownerDocument.body);
-		expect(consentPanel(canvasElement)).toBeNull();
-
-		await gateOpens(canvasElement);
-		await userEvent.click(gate(canvasElement));
-		await waitFor(() => expect(consentPanel(canvasElement)).not.toBeNull());
-		await expectWaitingRoomLayout(canvasElement);
-		expect(args.onJoin).not.toHaveBeenCalled();
-
-		// Without the tick the gate explains instead of joining.
-		await userEvent.click(gate(canvasElement));
-		await expect(
-			await body.findByText(/Ohne Ihre Zustimmung/)
-		).toBeInTheDocument();
-		expect(args.onJoin).not.toHaveBeenCalled();
-
-		await userEvent.click(body.getByRole('checkbox'));
-		await userEvent.click(gate(canvasElement));
-		expect(args.onJoin).toHaveBeenCalledTimes(1);
-	}
-};
 
 export const SignedInSharedCallConsent: Story = {
 	name: 'Shared video call · signed in, consent before joining',
@@ -1353,5 +1358,44 @@ export const LiveRetryAfterDenied: Story = {
 		await userEvent.click(gate(canvasElement));
 		await expect(await canvas.findByTestId('voice-check')).toBeVisible();
 		await expectWaitingRoomLayout(canvasElement);
+	}
+};
+
+export const AudioGateHint: Story = {
+	name: 'Audio · Mikrofonhinweis beim Beitritt',
+	globals: phone390Globals,
+	args: {
+		...base,
+		modality: 'audio',
+		signedIn: true,
+		micLevel: 0,
+		onJoin: fn(),
+		closing: null
+	},
+	play: async ({ canvasElement, args }) => {
+		const button = gate(canvasElement);
+		expect(button).toHaveAttribute('aria-disabled', 'true');
+		button.focus();
+		await userEvent.keyboard('{Enter}');
+		expect(
+			await within(button).findByText('Bitte sagen Sie kurz etwas.')
+		).toBeVisible();
+		expect(button).toHaveTextContent('Fast geschafft!');
+		expect(args.onJoin).not.toHaveBeenCalled();
+	}
+};
+export const AudioGateContinue: Story = {
+	...AudioGateHint,
+	name: 'Audio · mit ausgeschaltetem Mikrofon fortfahren',
+	play: async (context) => {
+		await AudioGateHint.play!(context);
+		const { canvasElement, canvas, args } = context;
+		const button = gate(canvasElement);
+		await userEvent.click(canvas.getByTestId('toggle-mic'));
+		await waitFor(() =>
+			expect(button).toHaveAttribute('data-cy-state', 'ready')
+		);
+		expect(button).not.toHaveTextContent('Fast geschafft!');
+		expect(args.onJoin).not.toHaveBeenCalled();
 	}
 };

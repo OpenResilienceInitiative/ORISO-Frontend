@@ -23,6 +23,7 @@ import {
 	callAppearance,
 	useElementCallWidget
 } from './useElementCallWidget';
+import { reportCallError } from './callErrorReport';
 import { TenantContext } from '../../../globalState/provider/TenantProvider';
 import { setAppConfig } from '../../../utils/appConfig';
 
@@ -89,6 +90,8 @@ vi.mock('matrix-widget-api', async (importOriginal) => {
 		}
 	};
 });
+
+vi.mock('./callErrorReport', () => ({ reportCallError: vi.fn() }));
 
 vi.mock('../../../resources/scripts/runtimeConfig', () => ({
 	getElementCallBaseUrl: () => 'https://call.oriso.example'
@@ -1190,6 +1193,49 @@ describe('useElementCallWidget', () => {
 		expect(iframe.src).toBe(src);
 	});
 
+	it('answers a call error and hands it to the error report (ORISO-Frontend#2926)', async () => {
+		vi.mocked(reportCallError).mockClear();
+		const onClose = vi.fn();
+		// One client for the whole test: the hook rebuilds its URL whenever the
+		// client changes, so a new client per render kept clearing the URL and
+		// the iframe was often attached while it was null (no widget channel).
+		const client = createClient();
+		const { result } = renderHook(() =>
+			useElementCallWidget(client, {
+				roomId: CALL_ROOM,
+				isVideo: true,
+				onClose
+			})
+		);
+		await waitFor(() => expect(result.current.url).not.toBeNull());
+		const iframe = document.createElement('iframe');
+		iframe.src = result.current.url!;
+		act(() => result.current.attachIframe(iframe));
+		const api = widgetApiMocks.apiInstances[0];
+
+		const request = {
+			action: 'org.oriso.call.error',
+			requestId: 'error-1',
+			widgetId: 'widget',
+			data: {
+				code: 'FAILED_TO_START_LIVEKIT',
+				category: 'NETWORK_CONNECTIVITY'
+			}
+		};
+		const event = new CustomEvent('org.oriso.call.error', {
+			cancelable: true,
+			detail: request
+		});
+		act(() => api.emit('action:org.oriso.call.error', event));
+
+		expect(event.defaultPrevented).toBe(true);
+		expect(api.transport.reply).toHaveBeenCalledWith(request, {});
+		expect(reportCallError).toHaveBeenCalledWith(request.data);
+		// Reporting is all it does: the error page stays until the person
+		// closes it, so the call surface must not close here.
+		expect(onClose).not.toHaveBeenCalled();
+	});
+
 	it('uses the ContentLoaded lifecycle and handles the first-party widget actions', async () => {
 		const onClose = vi.fn();
 		const onAlwaysOnScreenChange = vi.fn();
@@ -1371,7 +1417,9 @@ describe('useElementCallWidget', () => {
 			getRoomId: () => CALL_ROOM,
 			getEffectiveEvent: () => rawEvent,
 			getType: () => 'io.element.call.encryption_keys',
-			getWireType: () => 'm.room.encrypted'
+			getWireType: () => 'm.room.encrypted',
+			getSender: () => '@peer:oriso.example',
+			getContent: () => rawEvent.content
 		};
 		const stateEvent = {
 			...roomEvent,
@@ -1452,7 +1500,15 @@ describe('useElementCallWidget', () => {
 			stateEvent.getEffectiveEvent()
 		);
 		expect(api.feedStateUpdate).toHaveBeenCalledTimes(1);
-		expect(api.feedToDevice).toHaveBeenCalledWith(rawEvent, true);
+		// To-device messages are mapped to the widget API's own shape.
+		expect(api.feedToDevice).toHaveBeenCalledWith(
+			{
+				type: 'io.element.call.encryption_keys',
+				sender: '@peer:oriso.example',
+				content: { key: 'test-key' }
+			},
+			true
+		);
 		expect(api.feedToDevice).toHaveBeenCalledTimes(1);
 	});
 
@@ -1764,7 +1820,7 @@ describe('useElementCallWidget', () => {
 		expect(result.current.ready).toBe(true);
 
 		const after = createClient();
-		(after as any)._unstable_updateDelayedEvent = vi
+		(after as any)._unstable_restartScheduledDelayedEvent = vi
 			.fn()
 			.mockResolvedValue({});
 		const detach = result.current.attachIframe;
@@ -1781,10 +1837,10 @@ describe('useElementCallWidget', () => {
 		expect(result.current.ready).toBe(true);
 
 		// And it now speaks through the refreshed client.
-		await api.driver.updateDelayedEvent('delay-1', 'restart');
+		await api.driver.restartScheduledDelayedEvent('delay-1');
 		expect(
-			(after as any)._unstable_updateDelayedEvent
-		).toHaveBeenCalledWith('delay-1', 'restart');
+			(after as any)._unstable_restartScheduledDelayedEvent
+		).toHaveBeenCalledWith('delay-1');
 	});
 
 	it('ends the widget channel when the session signs out', async () => {

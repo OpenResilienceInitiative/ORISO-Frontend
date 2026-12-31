@@ -53,6 +53,25 @@ const backendFor = (
 	});
 
 describe('FakeRestBackend', () => {
+	it.each([
+		['enquiry', 1, 0],
+		['liveChat', 0, 1],
+		['acceptedCase', 0, 0]
+	] as const)(
+		'serves only practice counts for %s',
+		async (start, registered, anonymous) => {
+			const backend = backendFor({ start });
+			const response = await backend.handle(
+				new Request(`${endpoints.consultantEnquiriesBase}counts`)
+			);
+			expect(await json(response)).toEqual({
+				registered: { available: true, count: registered },
+				anonymous: { available: true, count: anonymous },
+				uniqueCount: registered + anonymous
+			});
+		}
+	);
+
 	it('returns the public agency list contract for the reserved practice agency', async () => {
 		const backend = backendFor();
 		const response = await json(

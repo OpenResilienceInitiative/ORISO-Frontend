@@ -14,6 +14,7 @@ import {
 	buildMatrixCryptoStorePrefix
 } from './matrixCrypto';
 import { clearDeletedAccountRecoveryKey } from './pendingRecoveryKeyStore';
+import { clearStoredDraftKeys } from './draftKeyStore';
 
 const CLEANUP_TIMEOUT_MS = 5000;
 const MATRIX_CRYPTO_STORES = ['matrix-sdk-crypto', 'matrix-sdk-crypto-meta'];
@@ -154,7 +155,9 @@ const deleteDiscoveredCryptoStores = async (
 };
 
 export const clearDeletedMatrixAccountStorage = async (
-	account: DeletedMatrixAccount
+	account: DeletedMatrixAccount,
+	// Explicit logout (#1096) keeps a recovery key it could not show first.
+	{ keepRecoveryKey = false }: { keepRecoveryKey?: boolean } = {}
 ): Promise<boolean> => {
 	const { subject, userId, deviceIds } = account;
 	if (!subject || !userId) return false;
@@ -208,7 +211,10 @@ export const clearDeletedMatrixAccountStorage = async (
 		})
 	);
 	const cleanup = [
-		clearDeletedAccountRecoveryKey(userId),
+		keepRecoveryKey || clearDeletedAccountRecoveryKey(userId),
+		clearStoredDraftKeys((entry) => entry.userId === userId).then(
+			() => true
+		),
 		deleteDiscoveredCryptoStores(userId, knownStores),
 		...[...knownStores].map(deleteDatabase)
 	];

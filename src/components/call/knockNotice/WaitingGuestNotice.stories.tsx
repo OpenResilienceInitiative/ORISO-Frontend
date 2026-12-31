@@ -136,10 +136,10 @@ export const SomebodyWaits: Story = {
 		await expect(
 			within(notice).getByTestId('call-knock-name')
 		).toHaveTextContent('giraffe_alva_3914');
-		// The button says that it starts the call too.
+		// The handset's name says that it starts the call too.
 		await expect(
 			within(notice).getByTestId('call-knock-admit')
-		).not.toHaveTextContent(/^Einlassen$/);
+		).toHaveAttribute('aria-label', 'Anruf starten und einlassen');
 		const box = notice.getBoundingClientRect();
 		await expect(box.right).toBeLessThanOrEqual(window.innerWidth);
 		await expect(box.bottom).toBeLessThanOrEqual(window.innerHeight);

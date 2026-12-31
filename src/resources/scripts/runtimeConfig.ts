@@ -98,6 +98,11 @@ const validHttpUrl = (value?: string): string => {
 	}
 };
 
+// A deployment switch only. Existing protected sessions can still drain
+// when admission is stopped. Never infer the setting from a hostname.
+export const protectedLoginEnabled = (): boolean =>
+	getRuntimeConfig().REACT_APP_SESSION_MODE === 'active';
+
 export interface ObservabilityRuntimeConfig {
 	enabled: boolean;
 	metricsUrl: string;
@@ -195,6 +200,39 @@ export const getRuntimeApiBaseUrl = (): string =>
 export const getMediaScannerUrl = (): string =>
 	stripTrailingSlashes(
 		pickValue('REACT_APP_MEDIA_SCANNER_URL', 'VITE_MEDIA_SCANNER_URL') || ''
+	);
+
+/**
+ * Base URL of the second scanner path that runs ClamAV plus the AI image
+ * check (#2976), e.g.
+ * `https://<domain>/_media_ai/_matrix/media_proxy/unstable`. Same
+ * matrix-content-scanner API as {@link getMediaScannerUrl}, which stays
+ * virus-only.
+ *
+ * Empty means the AI path is not deployed. A room whose Träger switched the
+ * check on then fails closed (the picture stays withheld) — the client never
+ * falls back to the virus-only path on its own.
+ */
+export const getMediaScannerAiUrl = (): string =>
+	stripTrailingSlashes(
+		pickValue(
+			'REACT_APP_MEDIA_SCANNER_AI_URL',
+			'VITE_MEDIA_SCANNER_AI_URL'
+		) || ''
+	);
+
+/**
+ * Base URL of the AI scanner's verdict endpoint (#2976), e.g.
+ * `https://<domain>/_media_ai/verdict`. Asked only after the AI path refused
+ * a file, to tell "not safe" from "not sure" and "check unreachable". Empty
+ * means not deployed: a refusal then counts as not safe (fail-closed).
+ */
+export const getMediaScannerAiVerdictUrl = (): string =>
+	stripTrailingSlashes(
+		pickValue(
+			'REACT_APP_MEDIA_SCANNER_AI_VERDICT_URL',
+			'VITE_MEDIA_SCANNER_AI_VERDICT_URL'
+		) || ''
 	);
 
 /**

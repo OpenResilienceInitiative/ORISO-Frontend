@@ -52,7 +52,11 @@ describe('readableCounsellorName (supervision row, Frank 7 Dec 2026)', () => {
 		).toBe('marge.simpson@trail.ist');
 		expect(
 			readableCounsellorName({
-				consultant: { id: 'c-1', firstName: 'Marge', lastName: 'Simpson' }
+				consultant: {
+					id: 'c-1',
+					firstName: 'Marge',
+					lastName: 'Simpson'
+				}
 			})
 		).toBeNull();
 	});
@@ -133,7 +137,11 @@ describe('supervisionRowPeople', () => {
 		const people = supervisionRowPeople(
 			{
 				...session,
-				consultant: { id: 'c-1', firstName: 'Marge', lastName: 'Simpson' }
+				consultant: {
+					id: 'c-1',
+					firstName: 'Marge',
+					lastName: 'Simpson'
+				}
 			},
 			ROLES
 		);

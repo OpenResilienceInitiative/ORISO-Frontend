@@ -97,8 +97,10 @@ export const AppointmentDateDialog = ({
 		/* A move names where it stood: the entry moved here, or on a retry
 		   the time stored before (the chat card's old → new). */
 		const before = isMove ? entry : timeChanged ? retry?.slot : undefined;
+		let storedId = appointmentId ?? retry?.appointmentId;
 		const announce = () =>
 			sendNotice({
+				appointmentId: storedId,
 				kind: isMove || timeChanged ? 'moved' : 'created',
 				start,
 				end,
@@ -120,19 +122,20 @@ export const AppointmentDateDialog = ({
 					toAppointmentSlot(start, end)
 				);
 			} else {
-				invitation = (
-					await saveAppointmentInvitation({
-						sessionId,
-						slot: appointment,
-						kind: value.kind,
-						link: withInvite ? value.link : null,
-						saved: savedAppointment
-					})
-				).invitation;
+				const result = await saveAppointmentInvitation({
+					sessionId,
+					slot: appointment,
+					kind: value.kind,
+					link: withInvite ? value.link : null,
+					saved: savedAppointment
+				});
+				invitation = result.invitation;
+				storedId = result.appointmentId;
 			}
 		} catch (cause) {
 			setSaving(false);
 			if (cause instanceof InvitationAfterAppointmentError) {
+				storedId = cause.appointmentId;
 				setSavedAppointment({
 					appointmentId: cause.appointmentId,
 					slot: appointment,

@@ -28,7 +28,8 @@
  * floor 12rem, ceiling 90rem. The HEIGHT adapts: the card is never taller
  * than the free height between the headline and the bar (a CSS variable the
  * carousel sets); where that is short, the motif gets lower, never the text,
- * as on phones.
+ * as on phones. It stops at the smallest whole card (`cardMinHeight`); a
+ * window too short for that scrolls.
  *
  * Title, text, badge and paddings inside a card are a share of the window
  * too (`fluid()`, `vw`), so they keep their size at any zoom and stay
@@ -68,11 +69,20 @@ const MAX_CARDS_ACROSS = 2.6;
 /** The motif never shrinks below this strip; the text block keeps its size. */
 export const MOTIF_MIN_HEIGHT_REM = 3;
 /**
- * The card never gets shorter than this, even in a window too short for it
- * (200 % zoom on a laptop: tracked separately). Above it the card is exactly
- * the free height; the text block's reserved empty last line goes first.
+ * From `sm` the strip is also never lower than this share of the card's
+ * width. A motif may carry words (the first card's "Was? Wo? Seit wann?"):
+ * they fill 18 % of the height of a 16:9 picture, which is 10.1 % of the
+ * card's width once the picture is as wide as the card. A 3rem strip on a
+ * wide card (a 1600 px wide window only 400 px high) was lower than that, so
+ * no crop could show all the words (#2781).
  */
-export const CARD_MIN_HEIGHT_REM = 7;
+export const MOTIF_MIN_WIDTH_SHARE = 0.105;
+/**
+ * From `sm`: the height of a card's words at their reserved size, as a design
+ * value (px at 1440): paddings 16 + 20, two title lines of 24, their 6 px
+ * gap, three text lines of 20, the card's two border lines.
+ */
+const CARD_TEXT_DESIGN_PX = 16 + 2 * 24 + 6 + 3 * 20 + 20 + 2;
 /**
  * Phones: the card fills the free height too (Frank, 2026-12-04: "nutzt
  * einfach nicht den Platz"; the cards pushed the encryption note and the
@@ -119,6 +129,35 @@ export const fluid = (designPx: number, maxRem?: number) => {
 		+((designPx / DESIGN_CARD_PX) * CARD_WIDTH_SM_MAX_REM).toFixed(4);
 	return `clamp(${minRem}rem, ${vw}vw, ${max}rem)`;
 };
+
+/**
+ * The lowest motif of a card: the strip, and from `sm` at least the rows a
+ * motif's words need at this card width (`MOTIF_MIN_WIDTH_SHARE`).
+ */
+const motifMinFor = (width: string) =>
+	`max(${MOTIF_MIN_HEIGHT_REM}rem, (${width}) * ${MOTIF_MIN_WIDTH_SHARE})`;
+export const motifMinHeight = {
+	xs: `${MOTIF_MIN_HEIGHT_XS_REM}rem`,
+	sm: motifMinFor(cardWidth.sm)
+};
+export const motifMinHeightPortrait = motifMinFor(cardWidthPortrait);
+
+/**
+ * The smallest whole card: the lowest motif and the words at their reserved
+ * size (two title lines, three text lines). Above it the card is exactly the
+ * free height. A window too short even for this keeps the whole card and
+ * scrolls the page, on a desktop as on a phone (320 × 568): the card used to
+ * shrink to 7rem there and was cut off by its own row, the title half hidden
+ * (#2781, 1280 × 633 at 125 % zoom). Longer copy than the reserved lines
+ * still scrolls inside the card.
+ */
+const cardMinFor = (motifMin: string) =>
+	`calc(${motifMin} + ${fluid(CARD_TEXT_DESIGN_PX)})`;
+export const cardMinHeight = {
+	xs: `${CARD_MIN_HEIGHT_XS_REM}rem`,
+	sm: cardMinFor(motifMinHeight.sm)
+};
+export const cardMinHeightPortrait = cardMinFor(motifMinHeightPortrait);
 
 /** Plain rem for a design value given in px (phones, below `sm`). */
 export const rem = (designPx: number) => `${+(designPx / 16).toFixed(4)}rem`;

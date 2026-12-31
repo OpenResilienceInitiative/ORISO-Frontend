@@ -3,6 +3,7 @@ import { apiGetPublicTenantById } from '../../../api/apiGetTenantTheming';
 import type { TenantDataInterface } from '../../../globalState/interfaces';
 import { useTenant } from '../../../globalState/provider/TenantProvider';
 import { isAskerDisplayNameTypingAllowed } from '../../../utils/askerAccountPolicy';
+import { LiveChatEndedDialog } from '../../session/LiveChatEndedDialog';
 import * as React from 'react';
 import {
 	useCallback,
@@ -44,9 +45,16 @@ import {
 } from './entryRoomConsent';
 import { performLeaveQueueDelete } from '../../pseudonym/leaveQueueDelete';
 import { toRegistrationUsername } from '../../registration/accountData/registrationUsername';
-import { generatePseudonym } from '../../../utils/pseudonymGenerator';
+import {
+	askerIdentityInSet,
+	namingSetOf,
+	askerPictureToStore,
+	keepAskerPicture,
+	newAskerIdentity
+} from '../../../utils/askerSetPicture';
+import { activeAskerAvatarSet } from '../../../utils/avatarSets';
 import type { Pseudonym } from '../../../utils/anonName/engine';
-import { buildInviteSessionAppUrl } from '../../invite/inviteLinkHelpers';
+import { redirectToInviteSession } from '../../invite/inviteLinkHelpers';
 import { translateWithFallback } from '../../../utils/translationFallback';
 import { normalizePreferredLanguage } from '../../../utils/normalizePreferredLanguage';
 import { EntryRoomShell } from './EntryRoomShell';
@@ -101,6 +109,9 @@ const CLOSED_CONFIRMATION_MS = 1000;
    contract). An outage that persists this many samples opens the door as it
    was before the pre-check; the waiting room's poll takes over from there. */
 const UNKNOWN_FALLBACK_FAILURES = 3;
+
+const isEndedStatus = (status: string | undefined): boolean =>
+	status === 'DONE' || status === 'IN_ARCHIVE';
 /* Per sample. A server that accepts and never answers would otherwise hold
    each one for fetchData's 30 s default, and the fallback above by minutes. */
 const AVAILABILITY_SAMPLE_TIMEOUT_MS = 5000;
@@ -139,7 +150,9 @@ const askWhoIsLive = (
 const NAME_CHOICES = 4;
 
 /**
- * One offer: the animal picture and the User-ID that goes with it.
+ * One offer: a picture and the User-ID that goes with it. The User-ID is an
+ * animal one under every avatar set; the picture is the admin-chosen set's
+ * (ORISO-Admin#1527).
  *
  * The door shows the **User-ID**, not the three-word display name (Frank,
  * 2026-09-10: „wichtig ist, dass wir die User IDs nutzen"). Two reasons. It is
@@ -173,7 +186,7 @@ const rollGuestNames = (
 		attempt < NAME_CHOICES * 10 && picked.length < NAME_CHOICES;
 		attempt++
 	) {
-		const identity = generatePseudonym(locale);
+		const identity = newAskerIdentity(locale);
 		const userId = toRegistrationUsername(identity);
 		if (seen.has(userId)) continue;
 		seen.add(userId);
@@ -254,23 +267,67 @@ const LiveChatEntryRoomContent = ({
 			? null
 			: readConfirmedEntryName(givenSessionId)
 	);
+	/* #2988: a session that already exists (redeemed on arrival, or walked
+	   back into after a reload) has its login, and that is the guest's one
+	   name: no names to offer, straight on to the queue. */
 	const [stage, setStage] = useState<'checking' | 'access' | 'waiting'>(() =>
-		givenSessionId === undefined
-			? 'checking'
-			: confirmedName
-				? 'waiting'
-				: 'access'
+		givenSessionId === undefined ? 'checking' : 'waiting'
 	);
 	useEffect(() => {
 		if (confirmedName && sessionId !== null)
 			rememberConfirmedEntryName(sessionId, confirmedName);
 	}, [confirmedName, sessionId]);
+	/* #2988: what "Weiter" did for an existing session besides the name. The
+	   chat behind the room must not ask for a second name, and the account
+	   keeps the language the guest reads (the redeem stores German). Best
+	   effort: a failed PATCH must not keep the guest out of the queue. */
+	useEffect(() => {
+		if (givenSessionId === undefined || confirmedName) return;
+		try {
+			sessionStorage.setItem(
+				`anonymous-pseudonym-${givenSessionId}`,
+				'1'
+			);
+		} catch {
+			/* storage restrictions must not block the queue */
+		}
+		apiPatchUserData({
+			preferredLanguage: normalizePreferredLanguage(locale)
+		}).catch(() => undefined);
+	}, []); // eslint-disable-line react-hooks/exhaustive-deps
 	/* 3 Dec 2026: a guest who closes the browser while waiting keeps their
 	   place for 15 minutes (`guestResumeWindow`). */
 	useGuestResumeWindow(stage === 'waiting' && sessionId !== null);
-	const [names, setNames] = useState<GuestName[]>(() =>
+	const [rolledNames, setNames] = useState<GuestName[]>(() =>
 		rollGuestNames(locale)
 	);
+	/* The tenant may resolve after the names were rolled: the pictures follow
+	   its set, and under geometry or persons so does the User-ID (colour +
+	   shape or colour + given name, ORISO-Admin#1527). Such a name is never
+	   taken back: sign-in
+	   drops the tenant for a moment, and the card must keep showing the
+	   name the guest chose. */
+	const avatarSet = activeAskerAvatarSet();
+	/* The cards as they were when the guest pressed join: the tenant may
+	   resolve while the join waits, and the login, the saved name and the
+	   card must stay the one the guest chose. */
+	const [joiningNames, setJoiningNames] = useState<GuestName[] | null>(null);
+	const mappedNames = useMemo(
+		() =>
+			rolledNames.map((name) => {
+				const identity = askerIdentityInSet(
+					name.identity,
+					avatarSet,
+					locale
+				);
+				if (identity === name.identity) return name;
+				return namingSetOf(identity) === namingSetOf(name.identity)
+					? { ...name, identity }
+					: { identity, userId: toRegistrationUsername(identity) };
+			}),
+		[rolledNames, avatarSet, locale]
+	);
+	const names = joiningNames ?? mappedNames;
 	const [selectedIndex, setSelectedIndex] = useState(0);
 	const [customDisplayName, setCustomDisplayName] = useState<string | null>(
 		null
@@ -286,13 +343,39 @@ const LiveChatEntryRoomContent = ({
 	const [consecutiveUnavailablePolls, setConsecutiveUnavailablePolls] =
 		useState(0);
 	const [accepted, setAccepted] = useState(false);
+	const [ended, setEnded] = useState(false);
+	/* The same for a start that is on its way when the chat ends (#3108). */
+	const hasEnded = useRef(false);
+	const showEnded = useCallback(() => {
+		hasEnded.current = true;
+		setEnded(true);
+	}, []);
+	/* A guest who leaves by themselves is signed out; no ended dialog. */
+	const leaving = useRef(false);
 	const [department, setDepartment] = useState<{
 		agencyId: number;
 		topicId: number;
 	} | null>(null);
 	const [closedDismissed, setClosedDismissed] = useState(false);
+	const [startFailed, setStartFailed] = useState(false);
 	const [leaveFailed, setLeaveFailed] = useState(false);
 	const [continueFailed, setContinueFailed] = useState(false);
+	/* #2988: the User-ID this room redeemed the link under — the login. A
+	   retry after a failed name save keeps it; no other card may become a
+	   second name. */
+	const redeemedLogin = useRef<GuestName | null>(null);
+	const [redeemedLoginKnown, setRedeemedLoginKnown] = useState(false);
+	/* Names rolled before the tenant resolved to geometry or persons were
+	   renamed to colour + shape or colour + given name above; keep those, so a later fallback cannot bring the
+	   animal names back. Adjusted while rendering, not in an effect, and
+	   never once a login was redeemed. */
+	if (
+		avatarSet !== 'animals' &&
+		!redeemedLoginKnown &&
+		joiningNames === null &&
+		rolledNames.some((name) => namingSetOf(name.identity) !== avatarSet)
+	)
+		setNames(names);
 	const cancelled = useRef(false);
 	useEffect(
 		() => () => {
@@ -410,9 +493,14 @@ const LiveChatEntryRoomContent = ({
 	   Asker displayName on account PATCH is not a supported persistence path. */
 	const handleContinue = useCallback(async () => {
 		if (busy) return;
-		const chosen = names[selectedIndex];
-		const alias = selectedName.trim();
+		const chosen = redeemedLogin.current ?? names[selectedIndex];
+		const alias = (
+			nameEditable && customDisplayName !== null
+				? customDisplayName
+				: (chosen?.userId ?? '')
+		).trim();
 		if (!chosen || !alias || alias.length > 255) return;
+		setJoiningNames(names);
 		setBusy(true);
 		setContinueFailed(false);
 		try {
@@ -459,11 +547,24 @@ const LiveChatEntryRoomContent = ({
 				   server-minted `anon_N` account (ORISO-Frontend#2346). */
 				id = await invite.redeem(chosen.userId);
 				if (cancelled.current) return;
+				/* #2988: from here only the login can be the name. */
+				redeemedLogin.current = chosen;
+				setRedeemedLoginKnown(true);
+				setNames([chosen]);
+				setJoiningNames([chosen]);
+				setSelectedIndex(0);
 				setSessionId(id);
 				/* Door samples describe the door, not this session: from here
 				   only the session's own enquiry details may call it closed. */
 				setAvailable(null);
 				setConsecutiveUnavailablePolls(0);
+				/* ORISO-Admin#1527: a picture of the admin-chosen set is not
+				   in the User-ID; store it now that the guest is signed in. */
+				await keepAskerPicture(
+					(avatarId) => apiPatchUserData({ avatarId }),
+					askerPictureToStore(chosen.identity.avatar)
+				);
+				if (cancelled.current) return;
 			}
 			/* One name, everywhere: the counsellor's queue shows the same
 			   string the guest just picked. */
@@ -486,6 +587,7 @@ const LiveChatEntryRoomContent = ({
 			   was created, so offer fresh names and let the guest pick again. */
 			if (isTakenGuestName(error)) {
 				if (!cancelled.current) {
+					setJoiningNames(null);
 					setNames(rollGuestNames(locale, [chosen.userId]));
 					setSelectedIndex(0);
 					setContinueFailed(true);
@@ -497,9 +599,22 @@ const LiveChatEntryRoomContent = ({
 			console.error('live chat entry: could not store the name', error);
 			if (!cancelled.current) setContinueFailed(true);
 		} finally {
-			if (!cancelled.current) setBusy(false);
+			if (!cancelled.current) {
+				setBusy(false);
+				/* After the redeem only the login is offered, as it is. */
+				if (redeemedLogin.current === null) setJoiningNames(null);
+			}
 		}
-	}, [busy, names, selectedIndex, selectedName, sessionId, invite, locale]); // eslint-disable-line react-hooks/exhaustive-deps
+	}, [
+		busy,
+		names,
+		selectedIndex,
+		nameEditable,
+		customDisplayName,
+		sessionId,
+		invite,
+		locale
+	]); // eslint-disable-line react-hooks/exhaustive-deps
 
 	/* Before any session: who is live for this topic, on the public endpoint
 	   that needs no account. An answered zero needs a second look, because the
@@ -556,13 +671,13 @@ const LiveChatEntryRoomContent = ({
 	}, [stage, available, availabilityUnknown]);
 
 	const queueInactivity = useQueueInactivityWarning(
-		stage === 'waiting' && !accepted && sessionId !== null
+		stage === 'waiting' && !accepted && !ended && sessionId !== null
 	);
-	useQueueReadyAnnouncement(accepted);
+	useQueueReadyAnnouncement(accepted && !ended);
 
 	/* B: the queue, every 4 s — same endpoint and cadence the session used. */
 	useEffect(() => {
-		if (stage !== 'waiting' || accepted || sessionId === null)
+		if (stage !== 'waiting' || accepted || ended || sessionId === null)
 			return undefined;
 		let stop = false;
 		/* One poll in flight: overlapping answers could land out of order and
@@ -603,6 +718,8 @@ const LiveChatEntryRoomContent = ({
 						setDepartment((prev) => prev ?? { agencyId, topicId });
 					}
 					if (d?.status === 'IN_PROGRESS') setAccepted(true);
+					if (isEndedStatus(d?.status) && !leaving.current)
+						showEnded();
 				})
 				.catch((error: Error) => {
 					// The access is deleted: the place ran out meanwhile.
@@ -624,7 +741,37 @@ const LiveChatEntryRoomContent = ({
 			stop = true;
 			stopPolling();
 		};
-	}, [stage, accepted, sessionId]);
+	}, [stage, accepted, ended, sessionId, showEnded]);
+
+	/* #3108: accepted, but not started yet. The counsellor may end the chat
+	   meanwhile; the room must not go on saying that they are waiting. Also
+	   while the page is hidden: the guest's sign-in ends with the chat. A
+	   failed poll says nothing and is ignored. */
+	useEffect(() => {
+		if (!accepted || ended || sessionId === null) return undefined;
+		let stop = false;
+		const pollOnce = createSingleFlightPoll();
+		const timer = window.setInterval(
+			() =>
+				pollOnce((signal) =>
+					apiGetAnonymousEnquiryDetails(sessionId, signal)
+						.then((d) => {
+							if (
+								!stop &&
+								!leaving.current &&
+								isEndedStatus(d?.status)
+							)
+								showEnded();
+						})
+						.catch(() => undefined)
+				),
+			POLL_MS
+		);
+		return () => {
+			stop = true;
+			window.clearInterval(timer);
+		};
+	}, [accepted, ended, sessionId, showEnded]);
 
 	/* Fetch as soon as the coordinate is known. A transient failure shows the
 	   non-blocking warning immediately and keeps retrying, so published wording
@@ -660,12 +807,20 @@ const LiveChatEntryRoomContent = ({
 	const handleAccept = useCallback(async () => {
 		if (sessionId === null) return false;
 		if (busy) return false;
+		setStartFailed(false);
 		setBusy(true);
 		try {
+			/* #2988: the language rides along with the consent, so a guest
+			   whose room skipped "Weiter" (an existing session) keeps it even
+			   if the best-effort save on mount failed; this one is retried. */
 			await apiPatchUserData({
 				dataPrivacyConfirmation: true,
-				termsAndConditionsConfirmation: true
+				termsAndConditionsConfirmation: true,
+				preferredLanguage: normalizePreferredLanguage(locale)
 			});
+			/* Ended meanwhile: the ended dialog is up, and going on to the
+			   chat would take it away again. */
+			if (hasEnded.current) return false;
 			/* Pin the agreement to the exact wording that was on screen
 			   (ADR-022 decision 2). The account-level flag above records only
 			   *that* somebody agreed; without this pointer a Träger publishing
@@ -685,27 +840,33 @@ const LiveChatEntryRoomContent = ({
 					/* keep going — the account-level confirmation carries it */
 				}
 			}
+			if (hasEnded.current) return false;
 			mark('inquiry-consent');
 			mark('waiting-dismissed');
-			window.location.href = buildInviteSessionAppUrl(sessionId);
+			redirectToInviteSession(sessionId);
 			/* The page is being replaced: the closing animation keeps its
 			   cover on until it is, instead of opening onto this room again,
 			   and hands it to the next document as the page goes
 			   (closingHandover), which reveals onto the message field. */
 			return new Promise<void>(() => undefined);
 		} catch {
-			if (!cancelled.current) setBusy(false);
+			if (!cancelled.current) {
+				setBusy(false);
+				setStartFailed(true);
+			}
 			// The person stays: the closing animation need not wait for a chat.
 			return false;
 		}
-	}, [busy, sessionId, consent]); // eslint-disable-line react-hooks/exhaustive-deps
+	}, [busy, sessionId, consent, locale]); // eslint-disable-line react-hooks/exhaustive-deps
 
 	const handleLeave = useCallback(async () => {
 		if (sessionId === null) return;
 		setBusy(true);
 		setLeaveFailed(false);
+		leaving.current = true;
 		await performLeaveQueueDelete(sessionId, {
 			onFailure: () => {
+				leaving.current = false;
 				if (!cancelled.current) {
 					setLeaveFailed(true);
 					setBusy(false);
@@ -731,32 +892,37 @@ const LiveChatEntryRoomContent = ({
 		!closedDismissed &&
 		(sessionId === null
 			? stage !== 'waiting' && !busy
-			: stage === 'waiting' && !accepted);
+			: stage === 'waiting' && !accepted && !ended);
 	/* "Ich warte" with a session dismisses the closed page, but the room that is
 	   left must not pretend a counsellor is about to answer (#1270). Driven by
 	   the same confirmed signal as `closed`, so it clears itself the moment the
 	   poll sees somebody live again. */
 	const waitingNobodyLive =
 		nobodyLive && stage === 'waiting' && sessionId !== null && !accepted;
-	const statusLine = closed
-		? tr('status.closed', 'Gerade geschlossen')
-		: stage === 'checking'
-			? closedDismissed
-				? tr('status.waitingForLive', 'Wir warten, bis jemand live ist')
-				: tr('status.checking', 'Wer ist gerade live?')
-			: stage === 'access'
-				? tr('status.access', 'Ihr Zugang für dieses Gespräch')
-				: accepted
+	const statusLine = ended
+		? t('liveChat.ended.title')
+		: closed
+			? tr('status.closed', 'Gerade geschlossen')
+			: stage === 'checking'
+				? closedDismissed
 					? tr(
-							'status.accepted',
-							'Eine Beraterin hat Ihr Gespräch angenommen'
+							'status.waitingForLive',
+							'Wir warten, bis jemand live ist'
 						)
-					: waitingNobodyLive
-						? tr('status.nobodyLive', 'Gerade ist niemand live')
-						: tr(
-								'status.waiting',
-								'Warteraum — freie Beraterin wird gesucht'
-							);
+					: tr('status.checking', 'Wer ist gerade live?')
+				: stage === 'access'
+					? tr('status.access', 'Ihr Zugang für dieses Gespräch')
+					: accepted
+						? tr(
+								'status.accepted',
+								'Eine Beraterin hat Ihr Gespräch angenommen'
+							)
+						: waitingNobodyLive
+							? tr('status.nobodyLive', 'Gerade ist niemand live')
+							: tr(
+									'status.waiting',
+									'Warteraum — freie Beraterin wird gesucht'
+								);
 
 	return (
 		<EntryRoomShell
@@ -796,7 +962,11 @@ const LiveChatEntryRoomContent = ({
 							setSelectedIndex(index);
 							setCustomDisplayName(null);
 						}}
+						rerollDisabled={redeemedLoginKnown}
 						onReroll={() => {
+							/* #2988: the link is redeemed under its login
+							   already; a new set would be a second name. */
+							if (redeemedLogin.current) return;
 							/* A new set, and the first of it taken: the way on
 						   must never need a second click. */
 							setNames(rollGuestNames(locale));
@@ -819,7 +989,8 @@ const LiveChatEntryRoomContent = ({
 						}}
 					/>
 				)}
-				{stage === 'waiting' && !closed && (
+				{/* Ended: nothing left to agree to or to leave (#3108). */}
+				{stage === 'waiting' && !closed && !ended && (
 					<LiveChatWaitingRoom
 						ahead={ahead}
 						nobodyLive={waitingNobodyLive}
@@ -833,6 +1004,7 @@ const LiveChatEntryRoomContent = ({
 						consentHtml={consent.html}
 						department={department}
 						busy={busy}
+						startFailed={startFailed}
 						leaveFailed={leaveFailed}
 						onAccept={() => handleAccept()}
 						onLeave={handleLeave}
@@ -842,6 +1014,7 @@ const LiveChatEntryRoomContent = ({
 			</EntryRoomView>
 			{/* Back here after being too long inactive in the queue. */}
 			<QueueExpiredNotice />
+			{ended && <LiveChatEndedDialog endedBy={null} />}
 			<QueueIdleNotice
 				notice={queueInactivity.notice}
 				minutesLeft={queueInactivity.minutesLeft}

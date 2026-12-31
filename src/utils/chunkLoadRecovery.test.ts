@@ -38,7 +38,8 @@ describe('isChunkLoadError', () => {
 		'Loading chunk 785 failed.',
 		'Loading CSS chunk 265 failed.\n(https://dev.example.org/static/css/265.23045830.chunk.css)',
 		'Failed to fetch dynamically imported module: /static/js/1.js',
-		'Importing a module script failed.'
+		'Importing a module script failed.',
+		'Unable to preload CSS for /static/css/Login-Cx1.css'
 	])('recognises the message %s', (message) => {
 		expect(isChunkLoadError(new Error(message))).toBe(true);
 	});
@@ -172,6 +173,67 @@ describe('stale build recovery', () => {
 			expect(factory).toHaveBeenCalledTimes(2);
 			expect(reload).not.toHaveBeenCalled();
 			expect(mockAdd).toHaveBeenCalledWith(1, { outcome: 'retry' });
+		});
+
+		describe('after a failed stylesheet', () => {
+			const cssError = new Error(
+				'Unable to preload CSS for /static/css/a.css'
+			);
+			const links = () => [
+				...document.head.querySelectorAll<HTMLLinkElement>(
+					'link[rel=stylesheet]'
+				)
+			];
+			const addStylesheet = (name: string) => {
+				const link = document.createElement('link');
+				link.rel = 'stylesheet';
+				link.href = `${originalLocation.origin}/static/css/${name}.css`;
+				document.head.append(link);
+				return link;
+			};
+			// Like Vite: the import fails once, then passes without the styles.
+			const failingOnce = (link: HTMLLinkElement) =>
+				vi
+					.fn()
+					.mockImplementationOnce(async () => {
+						link.dispatchEvent(new Event('error'));
+						throw cssError;
+					})
+					.mockResolvedValue('module');
+
+			beforeEach(() => {
+				vi.useFakeTimers();
+				document.head.replaceChildren();
+			});
+
+			it('requests it again in the same place and waits for it', async () => {
+				const failed = addStylesheet('a');
+				const next = addStylesheet('b');
+				const factory = failingOnce(failed);
+				const result = recovery.loadChunk(factory);
+				await vi.runAllTimersAsync();
+
+				const [again, last] = links();
+				expect(again).not.toBe(failed);
+				expect(again.href).toBe(failed.href);
+				expect(last).toBe(next);
+				expect(factory).toHaveBeenCalledTimes(1);
+
+				again.dispatchEvent(new Event('load'));
+				await expect(result).resolves.toBe('module');
+				expect(reload).not.toHaveBeenCalled();
+			});
+
+			it('reloads once when it is gone for good', async () => {
+				const failed = addStylesheet('a');
+				const result = recovery.loadChunk(failingOnce(failed));
+				result.catch(() => undefined);
+				await vi.advanceTimersByTimeAsync(2000);
+				links()[0].dispatchEvent(new Event('error'));
+				await vi.advanceTimersByTimeAsync(0);
+
+				expect(reload).toHaveBeenCalledTimes(1);
+			});
 		});
 
 		it('reloads once when the chunk is gone for good — the tab still runs the previous build', async () => {

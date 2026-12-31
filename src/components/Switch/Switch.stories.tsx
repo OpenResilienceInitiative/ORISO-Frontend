@@ -8,6 +8,7 @@ const meta = {
 	title: 'Components/Switch',
 	component: Switch,
 	tags: ['autodocs'],
+	args: { onChange: () => {} },
 	parameters: {
 		docs: {
 			description: {

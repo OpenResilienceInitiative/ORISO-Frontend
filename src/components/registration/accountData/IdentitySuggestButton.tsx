@@ -43,21 +43,14 @@ const suggestButtonSx = (filled: boolean, pulse: boolean, round: number) =>
 		'& .MuiButton-startIcon': {
 			mr: 0.625
 		},
-		'& .registration-suggest-icon': {
-			filter: filled ? 'brightness(0) invert(1)' : 'none',
-			transition: 'filter 140ms ease'
-		},
 		'&:hover': filled
 			? {
 					backgroundColor: registrationMd3.primaryDark
 				}
 			: {
-					'color': registrationMd3.onSecondary,
-					'borderColor': registrationMd3.secondary,
-					'backgroundColor': registrationMd3.secondary,
-					'& .registration-suggest-icon': {
-						filter: 'brightness(0) invert(1)'
-					}
+					color: registrationMd3.onSecondary,
+					borderColor: registrationMd3.secondary,
+					backgroundColor: registrationMd3.secondary
 				},
 		'&&:active, &&:active:hover': {
 			'color': registrationMd3.onPrimary,
@@ -66,9 +59,6 @@ const suggestButtonSx = (filled: boolean, pulse: boolean, round: number) =>
 			'backgroundColor': registrationMd3.primary,
 			'& .MuiButton-startIcon, & .MuiButton-endIcon': {
 				color: registrationMd3.onPrimary
-			},
-			'& .registration-suggest-icon': {
-				filter: 'brightness(0) invert(1)'
 			}
 		},
 		'&:focus-visible': {
@@ -109,11 +99,17 @@ export const IdentitySuggestButton = ({
 		onClick={onClick}
 		startIcon={
 			<Box
-				component="img"
+				component="span"
 				className="registration-suggest-icon"
-				src={icon}
-				alt=""
-				sx={{ width: 17, height: 17, flexShrink: 0 }}
+				aria-hidden="true"
+				sx={{
+					width: 17,
+					height: 17,
+					flexShrink: 0,
+					backgroundColor: 'currentColor',
+					mask: `url("${icon}") center / contain no-repeat`,
+					WebkitMask: `url("${icon}") center / contain no-repeat`
+				}}
 			/>
 		}
 		sx={suggestButtonSx(filled || pulse, pulse, pulseRound)}

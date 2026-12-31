@@ -213,3 +213,16 @@
 		}
 	}
 }
+
+.iconCatalog__nameTable {
+	border-collapse: collapse;
+	font-size: 0.75rem;
+
+	tbody tr {
+		border-top: 1px solid var(--md-sys-color-outline-variant, #cac4d0);
+	}
+
+	td {
+		padding: 0.25rem;
+	}
+}

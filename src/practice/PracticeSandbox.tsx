@@ -30,6 +30,7 @@ import {
 	onPracticeExit
 } from './practiceMode';
 import { isPracticeId } from './practiceIds';
+import { registerPracticeFetch } from './practiceListAccess';
 import { isPracticeDraftScope } from './practiceDraftScopes';
 import { PracticeBlockedRequestError } from './networkGuard';
 import { isSafeMethod, redactUrl } from './requestPolicy';
@@ -196,6 +197,11 @@ const ensureInstalled = (world: PracticeWorld, baseFetch?: Fetch) => {
 		inFlight: 0,
 		releaseExitHold: holdPracticeExit()
 	};
+	registerPracticeFetch(patchedFetch, () =>
+		installation?.patchedFetch === patchedFetch && !installation.draining
+			? installation.world
+			: null
+	);
 	window.fetch = patchedFetch;
 	setMatrixClientServiceRef(asService(world));
 	if (isPracticeMode()) {

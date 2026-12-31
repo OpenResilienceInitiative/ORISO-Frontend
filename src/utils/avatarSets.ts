@@ -63,7 +63,15 @@ const GEOMETRY_FILES: readonly string[] = [
 	'geometry-trapezoid-1.svg',
 	'geometry-trapezoid-2.svg',
 	'geometry-trefoil-1.svg',
-	'geometry-trefoil-2.svg',
+	'geometry-trefoil-2.svg'
+];
+
+/**
+ * Drawings no longer offered or rolled, kept only for accounts that already
+ * have one: coloured triangles were badges in the Nazi camps (product owner,
+ * 30 Dec 2026). Do not delete the files, and do not add them back above.
+ */
+export const RETIRED_GEOMETRY_FILES: readonly string[] = [
 	'geometry-triangle-1.svg',
 	'geometry-triangle-2.svg'
 ];
@@ -239,21 +247,27 @@ export const avatarFilesOfSet = (set: AvatarSetId): readonly string[] => {
 	return [];
 };
 
+/** Every geometry drawing the app can show, including the retired ones. */
+export const drawableGeometryFiles = (): readonly string[] => [
+	...GEOMETRY_FILES,
+	...RETIRED_GEOMETRY_FILES
+];
+
 /**
- * Every drawing of every set: what a stored avatar id may point at. A
+ * Every drawing of every set, retired ones included: what a stored avatar id may point at. A
  * function, not a constant: TenantProvider imports this module, and reading
  * the animals at import time would break every test that mocks
  * `pseudonymGenerator` without them.
  */
 export const allAvatarFiles = (): readonly string[] => [
 	...ALL_ANIMAL_FILES,
-	...GEOMETRY_FILES,
+	...drawableGeometryFiles(),
 	...PERSON_FILES
 ];
 
 /** The set a shipped drawing belongs to, or null for a file the app does not ship. */
 export const avatarSetOfFile = (file: string): AskerAvatarSetId | null => {
-	if (GEOMETRY_FILES.includes(file)) return 'geometry';
+	if (drawableGeometryFiles().includes(file)) return 'geometry';
 	if (PERSON_FILES.includes(file)) return 'persons';
 	if (ALL_ANIMAL_FILES.includes(file)) return 'animals';
 	return null;

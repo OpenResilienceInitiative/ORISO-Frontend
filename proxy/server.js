@@ -44,6 +44,10 @@ const createServer = async () => {
 	const { securityHeaders } = require('./lib/securityHeaders');
 	app.use(securityHeaders(process.env.FRONTEND_THEME_PREVIEW_ORIGINS));
 
+	// Keep grants out of the generic parser, compression and SPA fallback.
+	const { registerAppSession } = require('./lib/appSession');
+	registerAppSession(app);
+
 	app.use((await import('compression')).default());
 	app.use(express.json());
 

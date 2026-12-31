@@ -27,6 +27,7 @@ import {
 
 import { OrisoWidgetDriver } from './OrisoWidgetDriver';
 import { callBrandParams } from './callBrand';
+import { reportCallError } from './callErrorReport';
 import { callLockName, holdCallLock } from './callTabLock';
 import {
 	ALLOWED_RECEIVE_ROOM_EVENT_TYPES,
@@ -921,8 +922,9 @@ export const useElementCallWidget = (
 					event.stopImmediatePropagation();
 				}
 			};
-			// matrix-widget-api 1.13's strictOriginCheck compares with the host
-			// origin and therefore rejects a legitimate cross-origin widget. A
+			// matrix-widget-api's strictOriginCheck (still in 1.20) compares with
+			// the host origin and therefore rejects a legitimate cross-origin
+			// widget. A
 			// capture-phase guard gives this channel the correct two-part
 			// boundary: configured origin plus the mounted iframe window.
 			window.addEventListener('message', guardWidgetChannel, true);
@@ -964,6 +966,19 @@ export const useElementCallWidget = (
 			};
 			api.on('action:im.vector.hangup', handleClose);
 			api.on('action:io.element.close', handleClose);
+
+			// The call ended on its error page. Report code and category so
+			// a call that could not connect reaches SigNoz
+			// (ORISO-Frontend#2926); the page stays until the person
+			// closes it, which arrives as `io.element.close`.
+			api.on(
+				'action:org.oriso.call.error',
+				(event: CustomEvent<IWidgetApiRequest>) => {
+					event.preventDefault();
+					api.transport.reply(event.detail, {});
+					reportCallError(event.detail.data);
+				}
+			);
 
 			api.on(
 				'action:io.element.device_mute',
@@ -1312,9 +1327,18 @@ export const useElementCallWidget = (
 			// verification and room-key material that has nothing to do with the
 			// call. Forwarding it wholesale would hand that to a separate origin.
 			if (!ALLOWED_TO_DEVICE_EVENT_TYPES.has(event.getType())) return;
+			const sender = event.getSender();
+			if (!sender) return;
+			// The widget API's own shape, mapped field by field: a
+			// to-device message has no room, id or timestamp to pass on.
+			const message: Parameters<ClientWidgetApi['feedToDevice']>[0] = {
+				type: event.getType(),
+				sender,
+				content: event.getContent()
+			};
 			apiRef.current
 				?.feedToDevice(
-					event.getEffectiveEvent() as never,
+					message,
 					event.getWireType() === 'm.room.encrypted'
 				)
 				.catch(() => {

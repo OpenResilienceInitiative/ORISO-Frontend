@@ -118,13 +118,6 @@ export const LoadError1440: Story = {
 	play: async ({ canvasElement }) => expectRetry(canvasElement)
 };
 
-export const LoadError390: Story = {
-	name: 'Load failed · retry · 390',
-	globals: phone390Globals,
-	render: LoadErrorStory,
-	play: async ({ canvasElement }) => expectRetry(canvasElement)
-};
-
 /* #921: the server refused the group (unknown, other agency, wrong token). */
 const expectInvalid = async (canvasElement: HTMLElement) => {
 	const alert = page(canvasElement).getByRole('alert');

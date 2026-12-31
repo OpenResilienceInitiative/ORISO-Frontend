@@ -114,6 +114,7 @@ const EXPECTED_TARGET_KIND: Record<string, string> = {
 	'group_chat.reminder': 'conversation',
 	'group_chat.opened': 'groupChatJoin',
 	'group_chat.cancelled': 'conversation',
+	'group_chat.taken_over': 'conversation',
 	// Figma design review 2026-07-12 — designed types seeded ahead of writers.
 	'request.denied': 'request',
 	'waiting_room.client.joined': 'request',
@@ -127,6 +128,8 @@ const EXPECTED_TARGET_KIND: Record<string, string> = {
 	// #876: a planned maintenance notice links out to the public status page.
 	'service.notice.planned': 'statusPage',
 	'ADDON_NOTIFICATION': 'addon',
+	// #3064: the chat itself, still readable until the date in the text.
+	'session.deletion_scheduled': 'conversation',
 	// #1159: without the producer's notice path there is nothing to open.
 	'session.asker_deleted': 'none'
 };
@@ -152,8 +155,9 @@ describe('WP-06 event-descriptor registry', () => {
 		// + team discussion + first response + conversation finished
 		// + service notice, three offer events, deleted advice seeker,
 		// topic duplicate, direct-invitation renewal, add-on notification
-		// the FE#2494 supervisor swap and the two #2500 absence events = 46.
-		expect(KNOWN_EVENT_TYPES.length).toBe(46);
+		// the FE#2494 supervisor swap and the two #2500 absence events,
+		// the #3064 scheduled chat deletion and the #2974 takeover notice = 48.
+		expect(KNOWN_EVENT_TYPES.length).toBe(48);
 		[
 			'request.new',
 			'request.denied',
@@ -179,6 +183,7 @@ describe('WP-06 event-descriptor registry', () => {
 			'group_chat.reminder',
 			'group_chat.opened',
 			'group_chat.cancelled',
+			'group_chat.taken_over',
 			'appointment.requested',
 			'appointment.scheduled',
 			'appointment.cancelled',
@@ -481,7 +486,51 @@ describe('WP-06 event-descriptor registry', () => {
 					sourceSessionId: sessionId,
 					sessionsBasePath: '/sessions/consultant/sessionView'
 				})
-			).toEqual({ kind: 'addon', path });
+			).toEqual({ kind: 'addon', path, actions: [] });
+		});
+
+		it('resolves the add-on buttons with their params', () => {
+			const target = descriptor.resolveActionTarget({
+				addon: 'documentation',
+				appId: 'documentation',
+				slot: 'consultant.session',
+				sourceSessionId: 42,
+				sessionsBasePath: '/sessions/consultant/sessionView',
+				addonActions: [
+					{
+						label: { de: 'Ja, dokumentieren' },
+						appId: 'documentation',
+						slot: 'consultant.session',
+						params: { reminder: 'r-1', answer: 'yes' }
+					},
+					{
+						label: { de: 'Zur Übersicht' },
+						appId: 'overview',
+						slot: 'consultant.navigation',
+						params: {}
+					},
+					{
+						label: { de: 'Nirgendwohin' },
+						appId: 'documentation',
+						slot: 'admin.page',
+						params: {}
+					}
+				]
+			});
+			expect(target).toEqual({
+				kind: 'addon',
+				path: '/sessions/consultant/sessionView/session/42?addon=documentation%2Fdocumentation%2Fconsultant.session',
+				actions: [
+					{
+						label: { de: 'Ja, dokumentieren' },
+						path: '/sessions/consultant/sessionView/session/42?addon=documentation%2Fdocumentation%2Fconsultant.session&addonParams=reminder%3Dr-1%26answer%3Dyes'
+					},
+					{
+						label: { de: 'Zur Übersicht' },
+						path: '/addons/documentation/overview'
+					}
+				]
+			});
 		});
 
 		it('renders the add-on text instead of a template', () => {

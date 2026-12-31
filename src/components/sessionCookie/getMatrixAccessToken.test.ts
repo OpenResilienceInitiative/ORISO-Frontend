@@ -15,6 +15,10 @@ import {
 } from './getMatrixAccessToken';
 import { fetchData } from '../../api/fetchData';
 import { getMatrixHomeserverUrl } from '../../resources/scripts/runtimeConfig';
+import {
+	ChatLoginFailedError,
+	NoChatForAccountError
+} from '../../services/matrixBootstrapRetry';
 import { createBrowserMatrixSdkClient } from '../../services/browserMatrixSdkClient';
 import { getMatrixClientLogger } from '../../utils/matrixLogging';
 import { secretStorageKeyCallback } from '../../services/matrixKeyBackupService';
@@ -190,6 +194,29 @@ describe('getMatrixAccessToken', () => {
 			await expect(getMatrixAccessToken()).rejects.toThrow('CATCH_ALL');
 		}
 	);
+
+	it.each([
+		['times out', new Error('TIMEOUT')],
+		['is refused by the server', new Response(null, { status: 503 })]
+	])('marks a login that %s as safe to repeat (#2868)', async (_, error) => {
+		setAuthenticatedSubject('keycloak-user');
+		vi.mocked(fetchData).mockRejectedValueOnce(error);
+
+		await expect(getMatrixAccessToken()).rejects.toBeInstanceOf(
+			ChatLoginFailedError
+		);
+	});
+
+	it('names an account without chat, which no retry can help (#2868)', async () => {
+		setAuthenticatedSubject('keycloak-user');
+		vi.mocked(fetchData).mockRejectedValueOnce(
+			new Response(null, { status: 404 })
+		);
+
+		await expect(getMatrixAccessToken()).rejects.toBeInstanceOf(
+			NoChatForAccountError
+		);
+	});
 
 	it('skips the API call when local live websocket bootstrap is disabled', async () => {
 		vi.stubEnv('REACT_APP_DISABLE_LIVE_WEBSOCKET', '1');

@@ -30,6 +30,12 @@ const open = (
 
 const save = () => screen.getByTestId('calendar-working-hours-save');
 
+// The 24-hour field takes a typed time when it loses focus.
+const type = (field: Element, value: string) => {
+	fireEvent.change(field, { target: { value } });
+	fireEvent.blur(field);
+};
+
 describe('WorkingHoursDialog — the window limit (review 4575297370)', () => {
 	// 14 windows already: three on Monday and Tuesday, two on Wednesday to
 	// Saturday, Sunday off.
@@ -74,15 +80,15 @@ describe('WorkingHoursDialog — a pause per weekday (Frank, prototype v15)', ()
 		)!;
 	const times = (weekday: number) =>
 		pauseOf(weekday).querySelectorAll<HTMLInputElement>(
-			'input[type="time"]'
+			'input[type="text"]'
 		);
 
 	it("gives each day its own pause and saves it as that day's gap", () => {
 		const onSave = vi.fn();
 		open(WEEK, onSave);
 		// Tuesday later, Wednesday without one.
-		fireEvent.change(times(2)[0], { target: { value: '12:30' } });
-		fireEvent.change(times(2)[1], { target: { value: '13:30' } });
+		type(times(2)[0], '12:30');
+		type(times(2)[1], '13:30');
 		fireEvent.click(
 			pauseOf(3).querySelector('input[type="checkbox"]') as HTMLElement
 		);
@@ -101,7 +107,7 @@ describe('WorkingHoursDialog — a pause per weekday (Frank, prototype v15)', ()
 
 	it('refuses a pause outside the working time', () => {
 		open(WEEK);
-		fireEvent.change(times(4)[0], { target: { value: '07:00' } });
+		type(times(4)[0], '07:00');
 		expect(save().hasAttribute('disabled')).toBe(true);
 		expect(
 			screen
@@ -133,7 +139,7 @@ describe('WorkingHoursDialog — "Vom Montag übernehmen" (prototype v17)', () =
 	const timesOf = (weekday: number) =>
 		Array.from(
 			document.querySelectorAll<HTMLInputElement>(
-				`[data-cy="calendar-hours-${weekday}"] input[type="time"], [data-cy="calendar-hours-pause-${weekday}"] input[type="time"]`
+				`[data-cy="calendar-hours-${weekday}"] input[type="text"], [data-cy="calendar-hours-pause-${weekday}"] input[type="text"]`
 			)
 		).map((input) => input.value);
 

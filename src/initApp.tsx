@@ -6,6 +6,10 @@ import {
 	reportRuntimeConfigProblems
 } from './components/configurationError/ConfigurationError';
 import { loadChunk } from './utils/chunkLoadRecovery';
+import {
+	protectedId,
+	restoreSession
+} from './components/sessionCookie/protectedSession';
 import { resumeClosingAnimation } from './components/transition/closing/playClosingAnimation';
 import {
 	captureGroupChatInvite,
@@ -40,5 +44,28 @@ if (problems.length > 0) {
 		);
 	}
 } else {
-	void loadChunk(() => import('./startApp'));
+	// The Compound styles go first, then the app-wide base and utility styles;
+	// component styles override both. Asked for in this order, the stylesheets
+	// are linked in this order with every bundler. All three load side by side,
+	// but the app renders only once both stylesheets are there.
+	const start = () =>
+		loadChunk(async () => {
+			const compoundStyles = import('./compound.css');
+			const baseStyles = import('./resources/styles/styles.scss');
+			const [{ renderApp }] = await Promise.all([
+				import('./startApp'),
+				compoundStyles,
+				baseStyles
+			]);
+			renderApp(document.getElementById('appRoot'));
+		});
+	if (protectedId()) {
+		// An invite must not be redeemed as a second guest when an existing
+		// login is temporarily unavailable. Leave the selector intact for retry.
+		void restoreSession().then(start, () => {
+			window.location.replace('/error.500.html');
+		});
+	} else {
+		void start();
+	}
 }

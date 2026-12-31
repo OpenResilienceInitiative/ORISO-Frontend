@@ -205,3 +205,40 @@ test('the whole login card stays reachable by scrolling on very short viewports'
 	const topics = await page.locator(TOPICS_LINK).boundingBox();
 	expect(topics!.y + topics!.height).toBeLessThanOrEqual(500 + 1);
 });
+
+test('keyboard focus returns to the login teaser after reading the security panel', async ({
+	page
+}) => {
+	await page.setViewportSize({ width: 390, height: 844 });
+	await openLogin(page);
+
+	const teaser = page.locator('[data-cy="login-security-teaser"]');
+	await teaser.press('Enter');
+	const panel = page.locator('[data-cy="login-security-explainer"]');
+	await expect(panel.getByRole('link')).toBeFocused();
+	// Returning before the outgoing transition finishes can mask lost focus.
+	await expect(teaser).toBeHidden();
+	await page.keyboard.press('Tab');
+	await expect(page.locator('[data-cy="login-security-back"]')).toBeFocused();
+	await page.keyboard.press('Space');
+	await expect(teaser).toBeFocused();
+	await expect(panel).toBeHidden();
+});
+
+test('mobile password reset accepts an address after whitespace without sending mail', async ({
+	page
+}) => {
+	await page.setViewportSize({ width: 390, height: 844 });
+	await openLogin(page);
+	await page.locator('.loginForm__passwordReset button').click();
+	await expect(page).toHaveURL(/\/password-reset(\?|$)/);
+	const address = page.locator('#username');
+	const submit = page.locator(
+		'.loginForm__actions button:not(.button-as-link)'
+	);
+	await address.fill('   ');
+	await expect(submit).toBeDisabled();
+	await address.fill('oriso-smoke@example.org');
+	await expect(address).toHaveValue('oriso-smoke@example.org');
+	await expect(submit).toBeEnabled();
+});

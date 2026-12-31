@@ -107,6 +107,9 @@ vi.mock('../../globalState', async () => {
 	};
 });
 
+vi.mock('../../hooks/useMatrixRoomVersion', () => ({
+	useMatrixRoomVersion: () => 0
+}));
 vi.mock('../../globalState/context/MatrixClientContext', () => ({
 	useMatrixClient: () => ({
 		matrixClientService: undefined
@@ -369,7 +372,7 @@ describe('SessionItemComponent — a converted Live Chat account (FE#2330)', () 
 	   back the name card, roll a new name or overwrite the session alias. */
 	it.each([
 		['a session alias', 'giraffe_tarin_7559'],
-		['only a login', undefined]
+		['only a login', '']
 	])(
 		'keeps the name of a guest whose tab was reopened (%s)',
 		async (_label, displayName) => {

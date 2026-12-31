@@ -163,6 +163,32 @@ describe('buildMatrixActivityTextPreview', () => {
 		).toBe('You ended the chat');
 	});
 
+	it('hands the notice username to the chat wording, so it can name the advice seeker (#2346)', () => {
+		const event = {
+			getType: () => 'm.room.message',
+			getContent: () => ({
+				msgtype: 'm.text',
+				body: `[SYSTEM_NOTIFICATION]${JSON.stringify({
+					type: 'USER_LEFT_CHAT',
+					username: 'swallow_charlie_6032',
+					endedBy: 'ADVICE_SEEKER'
+				})}`
+			})
+		};
+		const chatEndedText = (endedBy: string | null, username?: string) =>
+			endedBy === 'ADVICE_SEEKER' && username
+				? `${username} has left the chat`
+				: 'User has left the chat';
+		expect(
+			buildMatrixActivityTextPreview(
+				{ status: 'resolved', event } as any,
+				'Spider',
+				'New message',
+				{ ...labels, chatEndedText }
+			)
+		).toBe('swallow_charlie_6032 has left the chat');
+	});
+
 	it('shows the chat wording for USER_LEFT_CHAT, not its JSON or a sender', () => {
 		const preview = buildMatrixActivityTextPreview(
 			{

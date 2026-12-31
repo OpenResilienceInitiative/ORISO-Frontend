@@ -1,0 +1,12 @@
+/* Spaced like the code step of the setup dialog. The bottom padding keeps the
+   last field's focus ring inside the dialog's scroll area. */
+.twoFactorRemoveDialog__fields {
+	display: flex;
+	flex-direction: column;
+	gap: 16px;
+	padding-bottom: 4px;
+}
+
+.twoFactorRemoveDialog__resend {
+	align-self: flex-start;
+}

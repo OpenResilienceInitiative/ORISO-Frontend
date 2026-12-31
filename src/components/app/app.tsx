@@ -46,6 +46,7 @@ import { WaitingGuestNoticeHost } from '../call/knockNotice/WaitingGuestNoticeHo
 import { legacyVideoAppointmentRoutes } from '../legacyVideoAppointment/LegacyVideoAppointmentRoutes';
 import { lazyWithReload } from '../../utils/chunkLoadRecovery';
 import { loadAuthenticatedApp, loadVideoCall } from './appChunks';
+import { isPostRegistrationLoad } from '../registration/postRegistrationLoad';
 
 const Login = lazyWithReload(() =>
 	import('../login/Login').then((m) => ({ default: m.Login }))
@@ -161,7 +162,13 @@ const RouterWrapper = ({ extraRoutes }: RouterWrapperProps) => {
 						<TenantThemingLoader />
 						<LoginHandoverGate />
 						{startWebsocket && <WebsocketHandler />}
-						<Suspense fallback={<Loading />}>
+						{/* After registering, the app's first frame is the waiting
+						    room the registration showed: no loader before it. */}
+						<Suspense
+							fallback={
+								isPostRegistrationLoad() ? null : <Loading />
+							}
+						>
 							<Routes>
 								{settings.urls.landingpage !== '/' && (
 									<Route

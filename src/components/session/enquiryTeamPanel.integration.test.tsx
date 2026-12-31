@@ -126,6 +126,9 @@ vi.mock('../../api/apiGetSessionSupervisors', () => ({
 	apiGetSessionSupervisors: (...args: any[]) =>
 		boundary.getSupervisors(...args)
 }));
+vi.mock('../../api/apiGetSupervisionHistory', () => ({
+	apiGetSupervisionHistory: vi.fn(async () => [])
+}));
 vi.mock('../../api/apiGetSessionRooms', () => ({
 	apiGetSessionRoomBySessionId: (...args: any[]) =>
 		boundary.sessionRoom(...args),
@@ -178,6 +181,13 @@ vi.mock('../../api/apiUserDrafts', () => ({
 	apiGetUserDraft: async () => null,
 	apiUpsertUserDraft: async () => undefined,
 	apiDeleteUserDraft: async () => undefined
+}));
+// FE#2974: the advice seeker's chat menu reads the deletion windows.
+vi.mock('../../api/apiGetDeletionWindows', () => ({
+	apiGetDeletionWindows: async () => ({
+		sessionReadWindow: 'P14D',
+		groupChatReadWindow: 'P14D'
+	})
 }));
 vi.mock('../../utils/pseudonymGenerator', async (original) => ({
 	...(await original<any>()),
@@ -1540,9 +1550,21 @@ it.each([2, 5])(
 );
 
 it.each([2, 5])(
-	'keeps message history menus but permits reply and reactions only in active cases (status%s)',
+	'permits reply and reactions only in active cases (status%s)',
 	async (status) => {
 		openEnquiry(SESSION_LIST_TYPES.MY_SESSION, { status, seeker: true });
+		if (status === 5) {
+			// P1 v2.0.21: the rejected history had only the dead "Text
+			// markieren" and "Weiterleiten" entries; a row with nothing to
+			// do shows no menu button.
+			await screen.findByText(/Meine vollständige Anfrage/);
+			await waitFor(() =>
+				expect(
+					screen.queryByRole('button', { name: 'message.menu.open' })
+				).toBeNull()
+			);
+			return;
+		}
 		fireEvent.click(
 			await screen.findByRole('button', { name: 'message.menu.open' })
 		);
@@ -1565,9 +1587,11 @@ it.each([2, 5])(
 				screen.queryByRole('group', { name: 'message.reaction.add' })
 			).toBeNull();
 		}
+		// P1 v2.0.21 (Frank): marking text starts from the selection bar,
+		// so the menu no longer offers a "Text markieren" entry.
 		expect(
-			screen.getByRole('menuitem', { name: 'message.menu.markText' })
-		).toBeTruthy();
+			screen.queryByRole('menuitem', { name: 'message.menu.markText' })
+		).toBeNull();
 	},
 	20000
 );

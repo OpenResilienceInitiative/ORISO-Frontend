@@ -14,10 +14,7 @@ import { fileURLToPath } from 'node:url';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 
-const KNOWN_PAIRS = new Set([
-	'src/components/Switch/Switch.stories',
-	'src/components/form/OrisoTextField.stories'
-]);
+const KNOWN_PAIRS = new Set([]);
 
 // Pure: takes repo-relative paths, returns the stems that exist as .ts and .tsx.
 export const findTsTsxPairs = (files) => {

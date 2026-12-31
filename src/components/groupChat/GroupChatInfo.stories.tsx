@@ -19,17 +19,16 @@ import {
 } from './groupChatStageStoryShell';
 import {
 	desktop1440Globals,
-	phone375Globals,
 	phone390Globals,
 	tablet820Globals
 } from '../message/messageStoryShell';
 
 /**
- * #1499 item 2 — the real `GroupChatInfo` route, wired to the approved M3
- * surface (`Chat info/Group`). Data comes from mocked user-service responses
- * and a mocked Matrix member list, so every action runs its production code:
- * calendar menu, QR code, invite link, the ban menu per member, role
- * management and "Bearbeiten" into the settings form.
+ * The real `GroupChatInfo` route on the M3 surface (`Chat info/Group`). Data
+ * comes from mocked user-service responses and a mocked Matrix member list,
+ * so every action runs its production code: calendar menu, QR code, invite
+ * link, the ban menu per member, role management and "Bearbeiten" (Edit) into
+ * the settings form.
  */
 
 const INFO_PATH = `/sessions/consultant/sessionView/${GROUP_STAGE_ROOM_ID}/${GROUP_STAGE_CHAT_ID}/groupChatInfo`;
@@ -80,15 +79,15 @@ const MEMBERS = [
 	{ userId: '@ruhiges-yak-kim:example.org', name: 'ruhiges Yak Kim' }
 ];
 
-/**
- * Installs the mocks during render, before any child effect asks for data,
- * and restores fetch and the Matrix service when the story unmounts.
- */
 type ChatInfoResponse = 'ok' | 'fail' | 'hang';
 
 /** Ban requests the mocked backend received, reset per story. */
 const banRequests: string[] = [];
 
+/**
+ * Installs the mocks during render, before any child effect asks for data,
+ * and restores fetch and the Matrix service when the story unmounts.
+ */
 const useBackendMocks = (
 	listItem: ListItemInterface,
 	bannedUsers: string[] = [],
@@ -330,7 +329,7 @@ export const UnscheduledInternalChatWithoutDuration: Story = {
 	)
 };
 
-/** "Bearbeiten" opens the settings form in edit mode. */
+/** "Bearbeiten" (Edit) opens the settings form in edit mode. */
 export const WiredEdit: Story = {
 	name: 'Wired · Bearbeiten opens the settings form',
 	globals: desktop1440Globals,
@@ -362,7 +361,7 @@ export const Wired390: Story = {
 	}
 };
 
-/** A group without an invite token: no link to copy or scan yet (#1499). */
+/** A group without an invite token: no link to copy or scan yet. */
 export const WiredNoInviteToken: Story = {
 	name: 'Wired · no invite token yet',
 	globals: phone390Globals,
@@ -378,9 +377,12 @@ export const WiredNoInviteToken: Story = {
 	}
 };
 
-/** An advice seeker sees the members but not the team roles, the creator or the invite ways. */
+/**
+ * An advice seeker sees the members and who leads the group (#2974), but not the other team
+ * roles, the creator or the invite ways.
+ */
 export const WiredAsAsker: Story = {
-	name: 'Wired · advice seeker sees no roles, creator or invite',
+	name: 'Wired · advice seeker sees the lead, no other roles or invite',
 	globals: desktop1440Globals,
 	render: () => <WiredChatInfo layout="desktop" asAsker />,
 	play: async ({ canvas }) => {
@@ -389,7 +391,10 @@ export const WiredAsAsker: Story = {
 			canvas.queryByLabelText('Rolle für Berater Jonas Weber')
 		).toBeNull();
 		await expect(canvas.queryByText('Berater Jonas Weber')).toBeNull();
-		await expect(canvas.queryByText('Beraterin_Admin_1 Sep21')).toBeNull();
+		await expect(
+			canvas.getByText(i18n.t('groupChat.info.settings.lead'))
+		).toBeVisible();
+		await expect(canvas.getByText('Beraterin_Admin_1 Sep21')).toBeVisible();
 		await expect(
 			canvas.queryByRole('button', { name: /QR-Code anzeigen/ })
 		).toBeNull();
@@ -407,7 +412,7 @@ export const WiredAsAsker: Story = {
 const desktop1366Globals = { viewport: { value: 'desktop1366' } };
 const desktop1920Globals = { viewport: { value: 'desktop1920' } };
 
-/** The header's "Information & settings" opens on top (#1760); ✕ returns to the chat. */
+/** The header's "Information & settings" opens on top; ✕ returns to the chat. */
 const closesWithTheCrossButton: Story['play'] = async () => {
 	const page = within(document.body);
 	const dialog = await page.findByRole('dialog', {}, { timeout: 5000 });
@@ -427,13 +432,6 @@ const closesWithTheCrossButton: Story['play'] = async () => {
 	await userEvent.click(close);
 	await waitFor(() => expect(page.queryByRole('dialog')).toBeNull());
 	await expect(page.getByText('Chat')).toBeVisible();
-};
-
-export const Dialog1366: Story = {
-	name: 'Dialog · 1366 opens on top, ✕ closes',
-	globals: desktop1366Globals,
-	render: () => <WiredChatInfo layout="desktop" dialog />,
-	play: closesWithTheCrossButton
 };
 
 export const Dialog1920: Story = {
@@ -463,13 +461,6 @@ export const Dialog1920: Story = {
 export const Dialog390: Story = {
 	name: 'Dialog · 390 full screen, ✕ closes',
 	globals: phone390Globals,
-	render: () => <WiredChatInfo layout="mobile" dialog />,
-	play: closesWithTheCrossButton
-};
-
-export const Dialog375: Story = {
-	name: 'Dialog · 375 full screen, ✕ closes',
-	globals: phone375Globals,
 	render: () => <WiredChatInfo layout="mobile" dialog />,
 	play: closesWithTheCrossButton
 };
@@ -543,7 +534,7 @@ const findOpenDialog = async ({ content = true } = {}) => {
 	return within(dialog);
 };
 
-/** Not joined yet (#1760): date, start, duration, repetition and agency; no topic before consent, no members, no invite ways. */
+/** Not joined yet: date, start, duration, repetition and agency; no topic before consent, no members, no invite ways. */
 const showsScheduleOnly: Story['play'] = async () => {
 	const dialog = await findOpenDialog();
 	for (const key of [
@@ -560,9 +551,12 @@ const showsScheduleOnly: Story['play'] = async () => {
 	await expect(
 		dialog.queryByText(i18n.t('groupChat.info.settings.topic'))
 	).toBeNull();
-	await expect(
-		dialog.queryByText(i18n.t('groupChat.info.subscribers.headline'))
-	).toBeNull();
+	for (const key of [
+		'groupChat.info.subscribers.headline',
+		'groupChat.info.settings.lead'
+	]) {
+		await expect(dialog.queryByText(i18n.t(key))).toBeNull();
+	}
 	for (const member of MEMBERS) {
 		await expect(dialog.queryByText(member.name)).toBeNull();
 	}
@@ -718,10 +712,14 @@ export const DialogFocusFromMenu: Story = {
 		);
 		await userEvent.tab();
 		await expect(surface.contains(document.activeElement)).toBe(true);
-		await userEvent.click(
-			dialog.getByRole('button', { name: i18n.t('app.close') })
-		);
+		// ✕ closes the dialog and returns to the chat.
+		const close = dialog.getByRole('button', { name: i18n.t('app.close') });
+		await expect(close).toBeVisible();
+		await userEvent.click(close);
 		await waitFor(() => expect(page.queryByRole('dialog')).toBeNull());
+		await expect(
+			within(canvasElement).getByTestId('chat-route')
+		).toBeVisible();
 		await waitFor(() => expect(document.activeElement).toBe(trigger));
 	}
 };
@@ -769,7 +767,7 @@ export const DialogAskerBanCheckFailed: Story = {
 	}
 };
 
-/** #1923 E — "Bannen" asks first; only the confirm button removes the member. */
+/** "Bannen" (Ban) asks first; only the confirm button removes the member. */
 const banAsksFirst: Story['play'] = async () => {
 	const page = within(document.body);
 	const info = await page.findByRole('dialog', {}, { timeout: 5000 });

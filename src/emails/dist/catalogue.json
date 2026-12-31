@@ -113,27 +113,27 @@
 			"tones": {
 				"de-sie": {
 					"lang": "de",
-					"subject": "Neue Nachricht auf {{platformName}}",
+					"subject": "Neue Nachricht bei {{platformName}}",
 					"preheader": "Bitte melden Sie sich an."
 				},
 				"de-du": {
 					"lang": "de",
-					"subject": "Neue Nachricht auf {{platformName}}",
+					"subject": "Neue Nachricht bei {{platformName}}",
 					"preheader": "Bitte melde dich an."
 				},
 				"en": {
 					"lang": "en",
-					"subject": "New message on {{platformName}}",
+					"subject": "New message at {{platformName}}",
 					"preheader": "Please sign in."
 				},
 				"fr": {
 					"lang": "fr",
-					"subject": "Nouveau message sur {{platformName}}",
+					"subject": "Nouveau message chez {{platformName}}",
 					"preheader": "Veuillez vous connecter."
 				},
 				"ru": {
 					"lang": "ru",
-					"subject": "Новое сообщение на {{platformName}}",
+					"subject": "Новое сообщение в {{platformName}}",
 					"preheader": "Пожалуйста, войдите в систему."
 				},
 				"ti": {
@@ -143,7 +143,7 @@
 				},
 				"tr": {
 					"lang": "tr",
-					"subject": "{{platformName}} üzerinde yeni mesaj",
+					"subject": "{{platformName}} bünyesinde yeni mesaj",
 					"preheader": "Lütfen giriş yapın."
 				}
 			}
@@ -1198,27 +1198,27 @@
 			"tones": {
 				"de-sie": {
 					"lang": "de",
-					"subject": "Neue Nachricht auf {{platformName}}",
+					"subject": "Neue Nachricht bei {{platformName}}",
 					"preheader": "Bitte melden Sie sich an."
 				},
 				"de-du": {
 					"lang": "de",
-					"subject": "Neue Nachricht auf {{platformName}}",
+					"subject": "Neue Nachricht bei {{platformName}}",
 					"preheader": "Bitte melde dich an."
 				},
 				"en": {
 					"lang": "en",
-					"subject": "New message on {{platformName}}",
+					"subject": "New message at {{platformName}}",
 					"preheader": "Please sign in."
 				},
 				"fr": {
 					"lang": "fr",
-					"subject": "Nouveau message sur {{platformName}}",
+					"subject": "Nouveau message chez {{platformName}}",
 					"preheader": "Veuillez vous connecter."
 				},
 				"ru": {
 					"lang": "ru",
-					"subject": "Новое сообщение на {{platformName}}",
+					"subject": "Новое сообщение в {{platformName}}",
 					"preheader": "Пожалуйста, войдите в систему."
 				},
 				"ti": {
@@ -1228,7 +1228,7 @@
 				},
 				"tr": {
 					"lang": "tr",
-					"subject": "{{platformName}} üzerinde yeni mesaj",
+					"subject": "{{platformName}} bünyesinde yeni mesaj",
 					"preheader": "Lütfen giriş yapın."
 				}
 			}
@@ -1251,27 +1251,80 @@
 			"tones": {
 				"de-sie": {
 					"lang": "de",
-					"subject": "Neue Nachricht auf {{platformName}}",
+					"subject": "Sie haben eine neue Nachricht",
 					"preheader": "Bitte melden Sie sich an."
 				},
 				"de-du": {
 					"lang": "de",
-					"subject": "Neue Nachricht auf {{platformName}}",
+					"subject": "Du hast eine neue Nachricht",
 					"preheader": "Bitte melde dich an."
 				},
 				"en": {
 					"lang": "en",
-					"subject": "New message on {{platformName}}",
+					"subject": "You have a new message",
 					"preheader": "Please sign in."
 				},
 				"fr": {
 					"lang": "fr",
-					"subject": "Nouveau message sur {{platformName}}",
+					"subject": "Vous avez un nouveau message",
 					"preheader": "Veuillez vous connecter."
 				},
 				"ru": {
 					"lang": "ru",
-					"subject": "Новое сообщение на {{platformName}}",
+					"subject": "Для Вас есть новое сообщение",
+					"preheader": "Пожалуйста, войдите в систему."
+				},
+				"ti": {
+					"lang": "ti",
+					"subject": "ሓድሽ መልእኽቲ በጺሑኩም ኣሎ",
+					"preheader": "በጃኹም እተዉ።"
+				},
+				"tr": {
+					"lang": "tr",
+					"subject": "Yeni bir mesajınız var",
+					"preheader": "Lütfen giriş yapın."
+				}
+			}
+		},
+		"mitteilung-beratung": {
+			"audience": "consultant",
+			"class": "service",
+			"unsubscribable": true,
+			"placeholders": [
+				"{{logoHeaderClass}}",
+				"{{logoWordmarkClass}}",
+				"{{messageHeadline}}",
+				"{{messageBody}}",
+				"{{loginUrl}}",
+				"{{settingsUrl}}",
+				"{{privacyUrl}}",
+				"{{imprintUrl}}",
+				"{{unsubscribeUrl}}"
+			],
+			"tones": {
+				"de-sie": {
+					"lang": "de",
+					"subject": "Neue Nachricht bei {{platformName}}",
+					"preheader": "Bitte melden Sie sich an."
+				},
+				"de-du": {
+					"lang": "de",
+					"subject": "Neue Nachricht bei {{platformName}}",
+					"preheader": "Bitte melde dich an."
+				},
+				"en": {
+					"lang": "en",
+					"subject": "New message at {{platformName}}",
+					"preheader": "Please sign in."
+				},
+				"fr": {
+					"lang": "fr",
+					"subject": "Nouveau message chez {{platformName}}",
+					"preheader": "Veuillez vous connecter."
+				},
+				"ru": {
+					"lang": "ru",
+					"subject": "Новое сообщение в {{platformName}}",
 					"preheader": "Пожалуйста, войдите в систему."
 				},
 				"ti": {
@@ -1281,7 +1334,7 @@
 				},
 				"tr": {
 					"lang": "tr",
-					"subject": "{{platformName}} üzerinde yeni mesaj",
+					"subject": "{{platformName}} bünyesinde yeni mesaj",
 					"preheader": "Lütfen giriş yapın."
 				}
 			}
@@ -1295,9 +1348,10 @@
 				"{{logoWordmarkClass}}",
 				"{{inviteExpiresAt}}",
 				"{{setupUrl}}",
+				"{{dataControllerName}}",
 				"{{offeringName}}",
-				"{{operatorName}}",
 				"{{privacyUrl}}",
+				"{{operatorName}}",
 				"{{imprintUrl}}"
 			],
 			"tones": {
@@ -1599,6 +1653,7 @@
 				"{{tenantName}}",
 				"{{logoHeaderClass}}",
 				"{{logoWordmarkClass}}",
+				"{{recipientNameSuffix}}",
 				"{{dpaProvidedAt}}",
 				"{{dpaExpiresAt}}",
 				"{{dpaUrl}}",
@@ -1657,6 +1712,7 @@
 				"{{logoWordmarkClass}}",
 				"{{bodyHtml}}",
 				"{{ctaBlock}}",
+				"{{dataNoticeBlock}}",
 				"{{assuranceBlock}}",
 				"{{offeringName}}",
 				"{{operatorName}}",

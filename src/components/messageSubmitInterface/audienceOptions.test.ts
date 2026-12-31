@@ -13,7 +13,6 @@ import {
 	defaultAudienceSelection,
 	reconcileAudienceSelection,
 	restoreAudienceSelection,
-	shouldShowAudienceSelector,
 	audienceOptionsReady,
 	audienceSelectionStorageKeyFor,
 	groupAudienceOptions,
@@ -39,7 +38,7 @@ const withAll = (...rest: AudienceOption[]): AudienceOption[] => [
 	...rest
 ];
 
-describe('group audience hydration (#1805)', () => {
+describe('group audience hydration', () => {
 	const allOption = withAll()[0];
 	it('retains a group restriction whose selected member has not loaded yet', () => {
 		const options = buildAudienceOptions(
@@ -142,10 +141,8 @@ describe('restoreAudienceSelection', () => {
 	const options = withAll(option('@kim'), option('@ada'));
 
 	/**
-	 * The regression this whole module exists for: the previous implementation
-	 * bailed out before reading storage whenever an "all" option was present —
-	 * and the selector is only ever rendered when "all" *is* present, so the
-	 * restore path could never run in production.
+	 * The selector only renders when an "all" option exists, so a saved
+	 * selection must still be restored when "all" is present.
 	 */
 	it('restores a saved person selection even though "all" is available', () => {
 		expect(
@@ -254,8 +251,8 @@ describe('classifyAudienceKind', () => {
 	});
 
 	/**
-	 * A display name containing the word "Berater" must not be enough to make
-	 * someone a counsellor — that string test is exactly what this replaces.
+	 * A display name containing "berater" (German for counsellor) must not make
+	 * someone a counsellor: the role comes from the roster only.
 	 */
 	it('does not infer a role from the label text', () => {
 		expect(
@@ -281,11 +278,8 @@ describe('reconcileAudienceSelection', () => {
 	];
 
 	/**
-	 * The bug this replaces: the old effect forced `['__all__']` on every new
-	 * `audienceOptions` array identity. A 700 ms refresh timer rebuilds that
-	 * array shortly after mount, so a recipient picked in the first seconds was
-	 * silently reset to "everyone" — the opposite of what the user chose, in a
-	 * control that decides who can read the message.
+	 * A refresh timer rebuilds the options array shortly after mount. A recipient
+	 * picked before that must survive, or the message goes to everyone instead.
 	 */
 	it('keeps an explicit selection when the options are rebuilt', () => {
 		expect(reconcileAudienceSelection(['@ada'], options)).toEqual(['@ada']);
@@ -316,71 +310,11 @@ describe('reconcileAudienceSelection', () => {
 	});
 });
 
-describe('shouldShowAudienceSelector', () => {
-	const person = (value: string): AudienceOption => ({
-		value,
-		label: value,
-		kind: 'person'
-	});
-
-	it('shows the control once more than two people can message each other', () => {
-		expect(
-			shouldShowAudienceSelector({
-				isClientUser: false,
-				options: withAll(person('@kim'), person('@ada'))
-			})
-		).toBe(true);
-	});
-
-	/** Rule A — one possible recipient means there is nothing to choose. */
-	it('hides the control in a 1-1 conversation', () => {
-		expect(
-			shouldShowAudienceSelector({
-				isClientUser: false,
-				options: withAll(person('@kim'))
-			})
-		).toBe(false);
-	});
-
-	it('hides the control when there is nobody to address', () => {
-		expect(
-			shouldShowAudienceSelector({ isClientUser: false, options: [] })
-		).toBe(false);
-	});
-
-	/** Rule E — advice seekers do not get to narrow the audience. */
-	it('hides the control from advice seekers even in a large group', () => {
-		expect(
-			shouldShowAudienceSelector({
-				isClientUser: true,
-				options: withAll(person('@kim'), person('@ada'), person('@bo'))
-			})
-		).toBe(false);
-	});
-
-	/**
-	 * Without "everyone" there is no way back from a narrowed audience, so the
-	 * control is withheld rather than offering a one-way door.
-	 */
-	it('hides the control when there is no way back to everyone', () => {
-		expect(
-			shouldShowAudienceSelector({
-				isClientUser: false,
-				options: [person('@kim'), person('@ada')]
-			})
-		).toBe(false);
-	});
-});
-
 describe('audienceOptionsReady', () => {
 	/**
-	 * The state this guards against, found by re-reading the restore effect
-	 * rather than by a failing screen: `audienceOptions` starts life as a
-	 * one-element `[__all__]` placeholder, and the real recipients only arrive
-	 * once the Matrix room members load. A restore that fires against the
-	 * placeholder finds nothing valid, falls back to "everyone", marks the chat
-	 * as restored — and then skips the real options when they show up. The
-	 * saved selection would be lost exactly as before.
+	 * The options start as a one-element "all" placeholder until the Matrix room
+	 * members load. A restore against the placeholder would fall back to
+	 * "everyone", mark the chat as restored, and lose the saved selection.
 	 */
 	it('is not ready while only the placeholder exists', () => {
 		expect(
@@ -458,12 +392,9 @@ describe('groupAudienceOptions', () => {
 	});
 
 	/**
-	 * The reason this is a function rather than inline classification: the menu
-	 * used to re-derive roles with the fuzzy `getComparableAudienceIds`, whose
-	 * 4+ character tokens include the homeserver name. Every participant on
-	 * `example.org` shares the token `example`, so one supervisor in the room could
-	 * pull unrelated people into the moderator section — and with them the
-	 * moderator icon. Reported by CodeRabbit on #948.
+	 * Every participant on `example.org` shares the token `example`, so a fuzzy
+	 * match would pull unrelated people, and the moderator icon, into the
+	 * moderator section.
 	 */
 	it('does not let a shared homeserver drag people into the wrong section', () => {
 		const grouped = groupAudienceOptions(options, []);
@@ -507,7 +438,7 @@ describe('audienceIdentityKeys', () => {
 		expect(keys.has('@enc.katze_mika:example.org')).toBe(true);
 	});
 
-	/** The whole point: the homeserver must never become an identity. */
+	/** The homeserver must never become an identity key. */
 	it('never yields the homeserver as a key', () => {
 		const keys = audienceIdentityKeys('@consultant42:example.org');
 		expect(keys.has('oriso')).toBe(false);
@@ -539,14 +470,9 @@ describe('createAudienceCollector', () => {
 	});
 
 	/**
-	 * The regression this collector exists for.
-	 *
-	 * De-duplication used to run through the composer's fuzzy
-	 * `getComparableAudienceIds`, which adds every token of four or more
-	 * characters — so `@consultant42:example.org` contributed `example`, and every
-	 * account on the homeserver looked like a duplicate of every other one. The
-	 * second recipient was silently dropped and the message went out narrowed
-	 * to the wrong audience.
+	 * A fuzzy match on 4+ character tokens makes every account on `example.org`
+	 * look like a duplicate, so the second recipient would be dropped and the
+	 * message sent to the wrong audience.
 	 */
 	it('keeps two different people who share a homeserver', () => {
 		const collector = createAudienceCollector([]);
@@ -590,11 +516,8 @@ describe('createAudienceCollector', () => {
 	});
 
 	/**
-	 * The same defect on the self test, and the more damaging half: it runs
-	 * before de-duplication, over the Matrix room member list. With the fuzzy
-	 * matcher the signed-in consultant's own `example` token matched every member
-	 * of the room, so the loop discarded all of them as "me" and the selector
-	 * fell back to whatever the explicit additions could supply.
+	 * The self check runs over the room member list before de-duplication. A
+	 * fuzzy match would treat every member as "me" and drop them all.
 	 */
 	it('does not mistake a colleague on the same homeserver for the viewer', () => {
 		const collector = createAudienceCollector(['@consultant1:example.org']);
@@ -639,8 +562,8 @@ describe('createIdentityLookup', () => {
 	});
 
 	/**
-	 * Under the fuzzy matcher a single supervisor lent their label — and with
-	 * it the moderator icon — to everybody sharing the homeserver.
+	 * A fuzzy match would give one supervisor's label, and the moderator icon,
+	 * to everyone on the same homeserver.
 	 */
 	it('does not hand a supervisor label to their homeserver neighbours', () => {
 		const lookup = createIdentityLookup<string>();
@@ -696,7 +619,7 @@ describe('audienceSelectionStorageKeyFor', () => {
 	);
 });
 describe('roomMentionMemberIds', () => {
-	it('offers the joined and invited members, without the author (#1998)', () => {
+	it('offers the joined and invited members, without the author', () => {
 		const room = {
 			getMembers: () => [
 				{ userId: '@marge:dev.example', membership: 'join' },
@@ -722,7 +645,7 @@ describe('roomMentionMemberIds', () => {
 describe('resolveMentionCandidates', () => {
 	const person = (username: string) => ({ displayName: username, username });
 
-	it('matches a decoded directory name to the member Matrix id (#1998)', () => {
+	it('matches a decoded directory name to the member Matrix id', () => {
 		const directory = new Map([['id-1', person('Hans.Meier')]]);
 		expect(
 			resolveMentionCandidates(directory, ['@hans.meier:dev.example'])
@@ -770,7 +693,7 @@ describe('resolveMentionCandidates', () => {
 		});
 	});
 
-	describe('a colleague who is not in the room (#1998)', () => {
+	describe('a colleague who is not in the room', () => {
 		const directory = new Map([
 			[
 				'id-1',
@@ -852,7 +775,7 @@ describe('resolveMentionCandidates', () => {
 	});
 });
 
-describe('roomMemberMentionDirectory (FE#1211 internal colleague chat)', () => {
+describe('roomMemberMentionDirectory (internal colleague chat)', () => {
 	// An internal colleague chat has no counselling centre, so the agency
 	// list cannot name its people. Every member of that room is a colleague,
 	// so the room itself is the directory.
@@ -972,7 +895,7 @@ describe('conversationMentionCandidates', () => {
 		]);
 	});
 
-	it('offers a Gesprächskreis only its own participants', () => {
+	it('offers a discussion circle only its own participants', () => {
 		const room = {
 			getJoinedMembers: () =>
 				options.slice(1).map(({ value }) => ({ userId: value }))

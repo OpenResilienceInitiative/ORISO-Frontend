@@ -1,4 +1,10 @@
 import { isFinishedLiveChat } from '../sessionsList/finishedLiveChat';
+import {
+	counsellorLoginMaskFor,
+	isAdviceSeekerViewer,
+	maskCounsellorLogins
+} from '../../utils/maskCounsellorLogins';
+import { toMessagePreviewText } from '../../utils/messagePreviewText';
 import type { CaseHandoverPersonKind } from '../sessionsList/caseHandoverSelectAll';
 import { useCaseHandoverCard } from './useCaseHandoverCard';
 import { AVATAR_SIZES } from '../pseudonym/avatarSizes';
@@ -12,6 +18,7 @@ import { getDisplayablePostcode } from '../sessionsList/sessionClassification';
 import { useSessionListRail } from '../sessionsList/SessionListRailContext';
 import { SessionRailPill } from '../sessionsList/SessionRailPill';
 import { getSessionRailMarks } from '../sessionsList/sessionRailState';
+import { archiveSession, endsChatForGuest } from '../session/archiveSession';
 import { getModality, Modality } from '../session/getModality';
 import {
 	getGroupCircleEnd,
@@ -20,6 +27,13 @@ import {
 import { useRefreshListWhenLiveChatEnds } from '../sessionsList/endedLiveChatRefresh';
 import { LiveChatQueueSleepBadge } from './LiveChatQueueSleepBadge';
 import { LiveChatDeletionNote } from './LiveChatDeletionNote';
+import { pendingDeletionOf } from '../sessionDeletion/pendingDeletion';
+import { PendingDeletionListNote } from '../sessionDeletion/PendingDeletionListNote';
+import {
+	RestoreRefusal,
+	restoreRefusalOf
+} from '../sessionDeletion/restoreRefusal';
+import { RestoreRefusedDialog } from '../sessionDeletion/RestoreRefusedDialog';
 import {
 	directLinkLabelKey,
 	getDirectLinkMedium,
@@ -129,7 +143,6 @@ import { getTenantSettings } from '../../utils/tenantSettingsHelper';
 import { ALIAS_MESSAGE_TYPES } from '../../api/apiSendAliasMessage';
 import { useTranslation } from 'react-i18next';
 import {
-	apiPutArchive,
 	apiPutDearchive,
 	apiPutGroupChat,
 	GROUP_CHAT_API,
@@ -137,6 +150,8 @@ import {
 } from '../../api';
 import { Overlay, OVERLAY_FUNCTIONS } from '../overlay/Overlay';
 import {
+	ARCHIVE_RUNNING_LIVE_CHAT,
+	archiveLiveChatConfirmOverlayItem,
 	archiveSessionSuccessOverlayItem,
 	groupChatErrorOverlayItem,
 	leaveGroupChatSecurityOverlayItem,
@@ -150,7 +165,7 @@ import {
 import { getGroupChatInfoLink } from '../groupChat/groupChatInfoLink';
 import { internalGroupTag } from './internalGroupTag';
 import { directInvitationTooltip } from './directInvitationMark';
-import { logout } from '../logout/logout';
+import { logoutAndForgetDevice } from '../logout/logout';
 import { clearSelfLeave, markSelfLeave } from '../groupChat/selfLeaveGuard';
 import { mobileListView } from '../app/navigationHandler';
 import { LegalLinksContext } from '../../globalState/provider/LegalLinksProvider';
@@ -160,6 +175,7 @@ import {
 	showsAgencyLinkLabel
 } from '../sessionsList/agencyLinkLabel';
 import { LegalLinkModal } from '../legalLinks/LegalLinkModal';
+import { getSessionMenuLegalDepartment } from '../sessionMenu/sessionMenuAgency';
 import { TopicTag } from '../topicTag/TopicTag';
 import { UpcomingAppointmentClock } from './UpcomingAppointmentClock';
 import type { EntryModality } from '../sessionsList/timeline/timelineModel';
@@ -171,6 +187,7 @@ import {
 	getLatestTimedMatrixRoomPreview,
 	getPreviewLastMessageType,
 	getRoomPreviewsByChannel,
+	type PreviewTranslate,
 	TimedRoomPreview,
 	toListPreviewLine,
 	toPreviewKindText
@@ -196,15 +213,15 @@ import { ListCard, listCardClassName } from '../sessionsList/ListCard';
 
 /**
  * A control inside the card keeps its clicks and keys: the card itself opens
- * the room, the control (an appointment button) must not do that twice.
+ * the room, the control (an appointment button, a dialog) must not do that twice.
  */
 const CardOwnControls = ({
 	className,
 	dataCy,
 	children
 }: {
-	className: string;
-	dataCy: string;
+	className?: string;
+	dataCy?: string;
 	children: React.ReactNode;
 }) => (
 	<div
@@ -424,6 +441,12 @@ export const SessionListItemComponent = ({
 		url: string;
 	} | null>(null);
 	const [isRequestInProgress, setIsRequestInProgress] = useState(false);
+	/* #3068: the card menu opens the centre's own Impressum and
+	   Datenschutzerklärung, as the menu inside the conversation does
+	   (ORISO-Admin#1490). Tenant text only when no department is known. */
+	const legalDepartment = activeSession
+		? getSessionMenuLegalDepartment(activeSession)
+		: null;
 	// FE#781: after acceptance the Team-Besprechung entry point only survives
 	// as read-only archive access, so the menu must know whether a discussion
 	// exists. Resolved lazily on menu open (cached per session by the badge
@@ -463,6 +486,9 @@ export const SessionListItemComponent = ({
 	const [plainTextLastMessage, setPlainTextLastMessage] = useState<
 		string | null
 	>(null);
+	// #2934: whether the Matrix preview text above is a system notice.
+	const [plainTextIsSystemNotice, setPlainTextIsSystemNotice] =
+		useState(false);
 	const matrixRoomId = isMatrixRoomIdHeuristic(sessionItem?.matrixRoomId)
 		? sessionItem?.matrixRoomId
 		: null;
@@ -548,19 +574,23 @@ export const SessionListItemComponent = ({
 		AUTHORITIES.CONSULTANT_DEFAULT,
 		userData
 	);
+	/* #2346: a left-chat line names only this card's own advice seeker,
+	   as the card title names them (never a group, never a deleted guest). */
+	const leftChatAsker = activeSession?.isGroup ? null : activeSession?.user;
 	const matrixPreviewLine = useMemo(
 		() =>
 			isMatrixBackedSession
 				? toListPreviewLine(
 						matrixSessionPreview,
-						translate as (key: string, fallback?: string) => string,
+						translate as PreviewTranslate,
 						isConsultantViewer,
 						{
 							roomLoaded:
 								matrixPreviewEvents.length > 0 ||
 								!chatTransportService.isMatrixRoomPending(
 									matrixRoomId
-								)
+								),
+							asker: leftChatAsker
 						}
 					)
 				: null,
@@ -570,7 +600,8 @@ export const SessionListItemComponent = ({
 			translate,
 			isConsultantViewer,
 			matrixPreviewEvents,
-			matrixRoomId
+			matrixRoomId,
+			leftChatAsker
 		]
 	);
 	// The guest ended or left their live chat: the list drops it at once.
@@ -607,11 +638,16 @@ export const SessionListItemComponent = ({
 			setPlainTextLastMessage(
 				translate('caseHandover.list.hiddenPreview')
 			);
+			setPlainTextIsSystemNotice(false);
 			return;
 		}
 
 		if (matrixPreviewLine) {
 			setPlainTextLastMessage(matrixPreviewLine.text);
+			// Set with its text, so mask and text change in the same render.
+			setPlainTextIsSystemNotice(
+				Boolean(matrixPreviewLine.isSystemNotice)
+			);
 		}
 	}, [caseHandoverContentLocked, matrixPreviewLine, translate]);
 
@@ -749,6 +785,8 @@ export const SessionListItemComponent = ({
 	const isAgencyCounselling =
 		!!activeSession &&
 		getModality(activeSession) === Modality.AGENCY_COUNSELLING;
+	// FE#2974, ADR-049: a chat the advice seeker deleted, waiting in the archive.
+	const pendingDeletion = pendingDeletionOf(activeSession);
 	const chatroomSettingsMenu = getChatroomSettingsMenuVisibility({
 		isAsker,
 		isConsultant: hasUserAuthority(
@@ -762,6 +800,7 @@ export const SessionListItemComponent = ({
 		listType: type,
 		isArchiveTab: sessionListTab === SESSION_LIST_TAB_ARCHIVE,
 		isFinishedLiveChat: isFinishedLiveChat(activeSession),
+		isPendingDeletion: pendingDeletion !== null,
 		isAgencyCounselling,
 		teamDiscussionFeatureEnabled: featureTeamDiscussionEnabled,
 		hasExistingTeamDiscussion,
@@ -868,6 +907,21 @@ export const SessionListItemComponent = ({
 		return parsed.cleanedMessage;
 	}, [plainTextLastMessage, userData?.userName]);
 
+	// #2934: old handover notices may carry a counsellor login (Frank, 11 Dec:
+	// replaced on display for the advice seeker; the stored data stays). Only
+	// system notices: a seeker's own message may hold any address they typed.
+	const viewerIsAdviceSeeker = isAdviceSeekerViewer(userData);
+	const lastMessageIsSystemNotice = isMatrixBackedSession
+		? plainTextIsSystemNotice
+		: parseMessagePrefixes(plainTextLastMessage).isSystemNotification;
+	const maskLoginsFor = useMemo(
+		() =>
+			viewerIsAdviceSeeker && lastMessageIsSystemNotice
+				? counsellorLoginMaskFor(activeSession)
+				: undefined,
+		[viewerIsAdviceSeeker, lastMessageIsSystemNotice, activeSession]
+	);
+
 	// Close dropdown when clicking outside
 	useEffect(() => {
 		const handleClickOutside = (e: MouseEvent) => {
@@ -962,6 +1016,11 @@ export const SessionListItemComponent = ({
 		isBeforeActive,
 		isAfterActive
 	};
+
+	// FE#2974: before the early returns, so the hook order never changes.
+	const [restoreRefusal, setRestoreRefusal] = useState<RestoreRefusal | null>(
+		null
+	);
 
 	if (!activeSession) {
 		return null;
@@ -1140,13 +1199,23 @@ export const SessionListItemComponent = ({
 		}
 	};
 
-	// The "archived" confirmation is shown only once the server accepted; a
-	// refusal shows the error and leaves the chat where it is.
 	const handleArchiveSession = () => {
 		setFlyoutOpen(false);
 		if (isRequestInProgress) return;
+		if (endsChatForGuest(activeSession)) {
+			menuIconRef.current?.focus();
+			setOverlayItem(archiveLiveChatConfirmOverlayItem);
+			setOverlayActive(true);
+			return;
+		}
+		archiveCardSession();
+	};
+
+	// The "archived" confirmation is shown only once the server accepted; a
+	// refusal shows the error and leaves the chat where it is.
+	const archiveCardSession = () => {
 		setIsRequestInProgress(true);
-		apiPutArchive(activeSession.item.id)
+		archiveSession(activeSession)
 			.then(() => {
 				// The overlay lives in this card: removing the card now would
 				// unmount it before the confirmation is ever seen.
@@ -1162,6 +1231,7 @@ export const SessionListItemComponent = ({
 	const handleDearchiveSession = () => {
 		setFlyoutOpen(false);
 		apiPutDearchive(activeSession.item.id, [
+			FETCH_ERRORS.CONFLICT_WITH_RESPONSE,
 			FETCH_ERRORS.CATCH_ALL_EXCEPT_UNAUTHORIZED
 		])
 			.then(() => {
@@ -1177,7 +1247,13 @@ export const SessionListItemComponent = ({
 					}
 				}, 1000);
 			})
-			.catch(() => {
+			.catch((error) => {
+				// ADR-049 D3: the advice seeker deleted the chat or the account.
+				const refusal = restoreRefusalOf(error);
+				if (refusal) {
+					setRestoreRefusal(refusal);
+					return;
+				}
 				setOverlayItem(groupChatErrorOverlayItem);
 				setOverlayActive(true);
 			});
@@ -1292,13 +1368,16 @@ export const SessionListItemComponent = ({
 			if (removalIds) {
 				sessionsDispatch({
 					type: REMOVE_SESSIONS,
+					isGroup: activeSession.isGroup,
 					ids: removalIds
 				});
 			}
 			mobileListView();
 			navigate(listPath + getSessionListTab());
 		} else if (buttonFunction === OVERLAY_FUNCTIONS.LOGOUT) {
-			logout();
+			logoutAndForgetDevice();
+		} else if (buttonFunction === ARCHIVE_RUNNING_LIVE_CHAT) {
+			archiveCardSession();
 		} else if (buttonFunction === OVERLAY_FUNCTIONS.ARCHIVE) {
 			// The request already succeeded; this only leaves the archived chat.
 			// Removing the card unmounts this overlay, so it is the last step.
@@ -1407,12 +1486,21 @@ export const SessionListItemComponent = ({
 				return undefined;
 			}
 			return preview.kind === 'text'
-				? preview.text || undefined
+				? (preview.isSystemNotice &&
+					viewerIsAdviceSeeker &&
+					preview.text
+						? maskCounsellorLogins(
+								preview.text,
+								counsellorLoginMaskFor(activeSession)
+							)
+						: preview.text) || undefined
 				: toPreviewKindText(
 						preview.kind,
-						translate as (key: string, fallback?: string) => string,
+						translate as PreviewTranslate,
 						isConsultantViewer,
-						preview.endedBy
+						preview.endedBy,
+						preview.username,
+						leftChatAsker
 					);
 		};
 		const previewWhen = (preview: TimedRoomPreview | null) =>
@@ -1438,7 +1526,12 @@ export const SessionListItemComponent = ({
 				title: railName,
 				body: isMatrixBackedSession
 					? previewBody(railChannelPreviews?.main ?? null)
-					: displayLastMessage || undefined,
+					: (maskLoginsFor && displayLastMessage
+							? maskCounsellorLogins(
+									toMessagePreviewText(displayLastMessage),
+									maskLoginsFor
+								)
+							: displayLastMessage) || undefined,
 				meta: prettyPrintDate(
 					activeSession.item.messageDate,
 					activeSession.item.createDate
@@ -1511,6 +1604,10 @@ export const SessionListItemComponent = ({
 					chosenAvatarOf(activeSession.consultant)
 				)}
 				avatarDisplayName={activeSession.consultant?.displayName}
+				pictureOwnerId={
+					activeSession.consultant?.id ||
+					activeSession.consultant?.consultantId
+				}
 				size={AVATAR_SIZES.session}
 				ring={false}
 			/>
@@ -1924,6 +2021,7 @@ export const SessionListItemComponent = ({
 										/>
 									) : (
 										<SessionListItemLastMessage
+											maskLoginsFor={maskLoginsFor}
 											lastMessage={
 												displayLastMessage
 													? displayLastMessage
@@ -1942,6 +2040,16 @@ export const SessionListItemComponent = ({
 							}
 							trailing={
 								<>
+									{pendingDeletion && (
+										<PendingDeletionListNote
+											pending={pendingDeletion}
+											viewer={
+												isAsker
+													? 'seeker'
+													: 'counsellor'
+											}
+										/>
+									)}
 									{circleEnded && (
 										<span
 											className="sessionsListItem__circleEnded"
@@ -1966,11 +2074,18 @@ export const SessionListItemComponent = ({
 						handleOverlay={handleOverlayAction}
 					/>
 				)}
+				<RestoreRefusedDialog
+					reason={restoreRefusal}
+					onClose={() => setRestoreRefusal(null)}
+				/>
 				{legalModal && (
 					<LegalLinkModal
 						title={legalModal.title}
 						url={legalModal.url}
 						onClose={() => setLegalModal(null)}
+						{...(legalDepartment
+							? { scope: 'agency' as const, ...legalDepartment }
+							: {})}
 					/>
 				)}
 			</>
@@ -2344,6 +2459,10 @@ export const SessionListItemComponent = ({
 									avatarDisplayName={
 										activeSession.consultant?.displayName
 									}
+									pictureOwnerId={
+										activeSession.consultant?.id ||
+										activeSession.consultant?.consultantId
+									}
 									size="48px"
 									ring={false}
 									outline={false}
@@ -2423,6 +2542,7 @@ export const SessionListItemComponent = ({
 										// message keeps its first line.
 										<div className="sessionsListItem__previewOneLine">
 											<SessionListItemLastMessage
+												maskLoginsFor={maskLoginsFor}
 												lastMessage={displayLastMessage}
 												lastMessageType={null}
 												language={language}
@@ -2436,6 +2556,7 @@ export const SessionListItemComponent = ({
 										caseHandoverInRow && appointmentAction
 									) && (
 										<SessionListItemLastMessage
+											maskLoginsFor={maskLoginsFor}
 											lastMessage={
 												caseHandoverContentLocked
 													? translate(
@@ -2573,21 +2694,32 @@ export const SessionListItemComponent = ({
 										presence={activeSession.queuePresence}
 									/>
 								)}
-								{sessionListTab ===
-									SESSION_LIST_TAB_ARCHIVE && (
-									<LiveChatDeletionNote
-										deletionDate={
-											activeSession.item
-												?.liveChatDeletionDate
-										}
-										endedAtSeconds={
-											isFinishedLiveChat(activeSession)
-												? activeSession.item
-														?.messageDate
-												: undefined
+								{pendingDeletion && (
+									<PendingDeletionListNote
+										pending={pendingDeletion}
+										viewer={
+											isAsker ? 'seeker' : 'counsellor'
 										}
 									/>
 								)}
+								{!pendingDeletion &&
+									sessionListTab ===
+										SESSION_LIST_TAB_ARCHIVE && (
+										<LiveChatDeletionNote
+											deletionDate={
+												activeSession.item
+													?.liveChatDeletionDate
+											}
+											endedAtSeconds={
+												isFinishedLiveChat(
+													activeSession
+												)
+													? activeSession.item
+															?.messageDate
+													: undefined
+											}
+										/>
+									)}
 								{modality === Modality.LIVE_CHAT && (
 									<div
 										className={clsx(
@@ -2701,11 +2833,24 @@ export const SessionListItemComponent = ({
 					handleOverlay={handleOverlayAction}
 				/>
 			)}
+			{/* React passes a dialog's events to the card although it is drawn
+			    outside of it; closing it must not open the chat. */}
+			{restoreRefusal && (
+				<CardOwnControls>
+					<RestoreRefusedDialog
+						reason={restoreRefusal}
+						onClose={() => setRestoreRefusal(null)}
+					/>
+				</CardOwnControls>
+			)}
 			{legalModal && (
 				<LegalLinkModal
 					title={legalModal.title}
 					url={legalModal.url}
 					onClose={() => setLegalModal(null)}
+					{...(legalDepartment
+						? { scope: 'agency' as const, ...legalDepartment }
+						: {})}
 				/>
 			)}
 		</div>

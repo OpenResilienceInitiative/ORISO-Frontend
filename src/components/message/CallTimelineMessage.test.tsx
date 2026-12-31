@@ -1,3 +1,4 @@
+import { takeJoinMedia } from '../call/prejoin/callPrejoin';
 // @vitest-environment oriso-jsdom
 import * as React from 'react';
 import {
@@ -29,6 +30,7 @@ import {
 	ActiveSessionContext,
 	type ExtendedSessionInterface
 } from '../../globalState';
+import { SupervisionPeopleContext } from '../supervisionPanel/SupervisionPeopleContext';
 import { TopicsContext } from '../../globalState/provider/TopicsProvider';
 
 /** The running call a knock from the card records for a reload. */
@@ -95,6 +97,43 @@ it('renders the actual running call through the shared card with named participa
 	expect(screen.getByRole('img', { name: 'Alex Test' })).toBeTruthy();
 	expect(screen.getByRole('img', { name: 'Sam Test' })).toBeTruthy();
 	expect(screen.getByText(/participants\.attended.*2/)).toBeTruthy();
+});
+
+it('names the people of a supervision side room as its messages do', () => {
+	const mona = '@mona_at_trail.ist:example';
+	const call: CallLifecycleMessage = {
+		callId: 'side-room-call',
+		roomRef: '!side:example',
+		callRoomId: '!media:example',
+		callType: 'video',
+		state: 'running',
+		startedAt: '2026-12-01T09:00:00Z',
+		actorUserId: mona,
+		participants: [{ userId: mona, displayName: 'mona_at_trail.ist' }]
+	};
+	const view = render(
+		<SupervisionPeopleContext.Provider
+			value={
+				new Map([
+					[
+						mona,
+						{
+							matrixUserId: mona,
+							role: 'supervisor',
+							name: 'Mona Simpson',
+							choice: { kind: 'initials' }
+						}
+					]
+				])
+			}
+		>
+			<CallTimelineMessage call={call} />
+		</SupervisionPeopleContext.Provider>
+	);
+
+	expect(screen.getByText(/startedBy.*Mona Simpson/)).toBeTruthy();
+	expect(screen.getByRole('img', { name: 'Mona Simpson' })).toBeTruthy();
+	expect(view.container.innerHTML).not.toContain('mona_at');
 });
 
 it('labels the full attendance history after one participant leaves a running call', async () => {
@@ -683,6 +722,45 @@ it('names both parties by the names the session list uses, not the login in thei
 	expect(avatarNames.join(' ')).not.toMatch(/bart_getme/i);
 });
 
+it('calls a counsellor without a public name by the neutral label in the call notice, never the login', () => {
+	const call: CallLifecycleMessage = {
+		callId: 'ended-call-unnamed',
+		roomRef: '!source:example',
+		callRoomId: '!media:example',
+		callType: 'video',
+		state: 'ended',
+		actorUserId: '@bart_getme_2fa:example',
+		participants: [
+			{
+				userId: '@bart_getme_2fa:example',
+				displayName: 'bart_getme_2fa'
+			}
+		]
+	};
+	const activeSession = {
+		item: {
+			askerMatrixUserId: '@dragonfly_kendall_4108:example',
+			consultantMatrixUserId: '@bart_getme_2fa:example'
+		},
+		consultant: { username: 'bart_getme_2fa' },
+		user: { username: 'dragonfly_kendall_4108', sessionData: {} }
+	} as unknown as ExtendedSessionInterface;
+	render(
+		<ActiveSessionContext.Provider value={{ activeSession }}>
+			<CallTimelineMessage call={call} />
+		</ActiveSessionContext.Provider>
+	);
+
+	expect(screen.getByText(/startedBy: consultant\.label/)).toBeTruthy();
+	expect(screen.queryByText(/bart_getme/)).toBeNull();
+	expect(
+		screen
+			.getAllByRole('img')
+			.map((avatar) => avatar.getAttribute('aria-label'))
+			.join(' ')
+	).not.toMatch(/bart_getme/i);
+});
+
 it('names the caller in an internal group chat by the member display name, not the login (OBP 2.1 #32)', () => {
 	const call: CallLifecycleMessage = {
 		callId: 'missed-group-call',
@@ -1111,6 +1189,37 @@ it('joins a running call by itself when the waiting room let the person in', asy
 	expect(autoJoin).toHaveBeenCalledTimes(1);
 });
 
+it('uses admission only for the confirmed live call when an older card still says running', async () => {
+	const current = { ...joinCallRef, participants: [] };
+	const stale = {
+		...current,
+		callId: 'earlier-call',
+		callRoomId: '!previous:example'
+	};
+	const joined: string[] = [];
+	render(
+		<>
+			{[stale, current].map((call) => (
+				<CallTimelineMessage
+					key={call.callId}
+					call={call}
+					loadState={async (card) =>
+						card.callId === stale.callId
+							? { ...card, state: 'ended' }
+							: card
+					}
+					autoJoin={() => true}
+					onJoin={async () => {
+						joined.push(call.callId);
+						return 'joined' as const;
+					}}
+				/>
+			))}
+		</>
+	);
+	await waitFor(() => expect(joined).toEqual(['running-call']));
+});
+
 it('keeps the mark when the automatic join did not go through', async () => {
 	const call: CallLifecycleMessage = {
 		callId: 'stale-call',
@@ -1160,3 +1269,88 @@ it('leaves an ended call and an unmarked one alone', async () => {
 	expect(autoJoin).not.toHaveBeenCalled();
 	expect(onJoin).not.toHaveBeenCalled();
 });
+
+it('draws group-call participants the way the session list does: the username animal, a counsellor without a pick as initials (#1849)', () => {
+	const call: CallLifecycleMessage = {
+		callId: 'running-group-call',
+		roomRef: '!group:example',
+		callRoomId: '!media:example',
+		callType: 'video',
+		state: 'running',
+		participants: [
+			{ userId: '@u-7f3a:example', displayName: 'Charlie' },
+			{ userId: '@c-1:example', displayName: 'Frau Müller' }
+		]
+	};
+	const activeSession = {
+		isGroup: true,
+		item: { moderators: [] }
+	} as unknown as ExtendedSessionInterface;
+	const { container } = render(
+		<ActiveSessionContext.Provider
+			value={{
+				activeSession,
+				avatarMembers: [
+					{
+						_id: '@u-7f3a:example',
+						username: 'swallow_charlie_6032',
+						displayName: 'Charlie',
+						role: 'ADVICE_SEEKER'
+					},
+					{
+						_id: '@c-1:example',
+						username: 'beraterin.mueller',
+						displayName: 'Frau Müller',
+						role: 'CONSULTANT'
+					}
+				]
+			}}
+		>
+			<CallTimelineMessage call={call} />
+		</ActiveSessionContext.Provider>
+	);
+	const animals = [...container.querySelectorAll('[data-avatar-id]')].map(
+		(node) => node.getAttribute('data-avatar-id')
+	);
+	expect(animals).toEqual(['swallow']);
+	const names = screen
+		.getAllByRole('img')
+		.map((avatar) => avatar.getAttribute('aria-label'));
+	expect(names).toEqual(expect.arrayContaining(['Charlie', 'Frau Müller']));
+});
+
+it.each([true, false])(
+	'returns the moderator once with video enabled = %s',
+	async (video) => {
+		const call: CallLifecycleMessage = {
+			callId: 'circle',
+			roomRef: 'source',
+			callRoomId: 'media',
+			callType: 'video',
+			state: 'running',
+			participants: []
+		};
+		const onJoin = vi.fn(async () => 'joined' as const);
+		render(
+			<CallTimelineMessage
+				call={call}
+				loadState={async () => ({
+					...call,
+					moderatorReconnectDeadline: Date.now() + 60000,
+					canResumeAsModerator: true
+				})}
+				onJoin={onJoin}
+			/>
+		);
+		const button = await screen.findByRole('button', {
+			name: video ? 'calls.group.returnVideo' : 'calls.group.returnAudio'
+		});
+		fireEvent.click(button);
+		expect(takeJoinMedia('source')).toEqual({
+			audio_enabled: true,
+			video_enabled: video
+		});
+		expect(onJoin).toHaveBeenCalledTimes(1);
+		await waitFor(() => expect(button.isConnected).toBe(false));
+	}
+);

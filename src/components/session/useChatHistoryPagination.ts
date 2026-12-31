@@ -10,6 +10,8 @@ interface PendingPage {
 	container: HTMLElement;
 	stopTracking: () => void;
 	generation: number;
+	/** The first row when the position was taken; undefined in an empty chat. */
+	oldestId?: string;
 	anchorId?: string;
 	anchorTop?: number;
 	top: number;
@@ -20,10 +22,14 @@ interface PendingPage {
 
 const captureReadingPosition = (container: HTMLElement) => {
 	const visibleTop = container.getBoundingClientRect().top;
-	const anchor = Array.from(
+	const rows = Array.from(
 		container.querySelectorAll<HTMLElement>('[data-message-id]')
-	).find((message) => message.getBoundingClientRect().bottom > visibleTop);
+	);
+	const anchor = rows.find(
+		(message) => message.getBoundingClientRect().bottom > visibleTop
+	);
 	return {
+		oldestId: rows[0]?.dataset.messageId,
 		anchorId: anchor?.dataset.messageId,
 		anchorTop: anchor?.getBoundingClientRect().top,
 		top: container.scrollTop,
@@ -141,14 +147,14 @@ export const useChatHistoryPagination = (
 			hasMore: false
 		};
 		const trackNavigation = () => {
-			if (
-				pending.current !== page ||
-				container.scrollHeight !== page.height
-			)
-				return;
-			// Rebase while the original DOM is still present. A scroll caused by
+			if (pending.current !== page) return;
+			// Rebase until the older page stands above the rows. A scroll caused by
 			// native anchoring after prepend must not replace this chosen position.
-			Object.assign(page, captureReadingPosition(container));
+			// The height is no sign of it: rows grow when they are decrypted, and
+			// the page may have been asked for before the first row was there.
+			const position = captureReadingPosition(container);
+			if (page.oldestId && position.oldestId !== page.oldestId) return;
+			Object.assign(page, position);
 		};
 		pending.current = page;
 		container.addEventListener('scroll', trackNavigation);

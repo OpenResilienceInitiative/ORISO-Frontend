@@ -19,7 +19,7 @@ describe('classifyAttachmentSendError', () => {
 	it.each([
 		[413, 'serverTooLarge'],
 		[415, 'format'],
-		[429, 'service'],
+		[429, 'rateLimited'],
 		[500, 'service'],
 		[502, 'service'],
 		[503, 'service'],
@@ -85,5 +85,6 @@ describe('canRetryAttachment', () => {
 		expect(canRetryAttachment('format')).toBe(false);
 		expect(canRetryAttachment('serverTooLarge')).toBe(false);
 		expect(canRetryAttachment('network')).toBe(true);
+		expect(canRetryAttachment('rateLimited')).toBe(true);
 	});
 });

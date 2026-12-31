@@ -101,9 +101,9 @@ describe('ConsultationHoursDialog (FE#2287)', () => {
 			windows: [{ weekday: 1, start: '09:00', end: '10:00' }]
 		});
 		const monday = screen.getByTestId('consultation-hours-1');
-		fireEvent.change(monday.querySelectorAll('input[type="time"]')[1], {
-			target: { value: '08:00' }
-		});
+		const until = monday.querySelectorAll('input[type="text"]')[1];
+		fireEvent.change(until, { target: { value: '08:00' } });
+		fireEvent.blur(until);
 		expect(screen.getByRole('alert').textContent).toBe(
 			'calendar.consultationHours.invalid'
 		);
@@ -171,8 +171,9 @@ describe('ConsultationHoursDialog (FE#2287)', () => {
 		});
 		const end = screen
 			.getByTestId('consultation-hours-1')
-			.querySelectorAll('input[type="time"]')[1] as HTMLInputElement;
+			.querySelectorAll('input[type="text"]')[1] as HTMLInputElement;
 		fireEvent.change(end, { target: { value: '15:00' } });
+		fireEvent.blur(end);
 
 		expect(
 			(screen.getByTestId('consultation-hours-save') as HTMLButtonElement)
@@ -216,6 +217,55 @@ describe('ConsultationHoursDialog (FE#2287)', () => {
 		expect(onSave.mock.calls[0][0].windows).toEqual([
 			{ weekday: 2, start: '16:00', end: '18:00' }
 		]);
+	});
+
+	it('has one slot length for the whole Sprechzeit, however many ranges (FE#2926)', () => {
+		const onSave = open({
+			...none,
+			windows: [
+				{ weekday: 1, start: '09:00', end: '12:00' },
+				{ weekday: 1, start: '14:00', end: '16:00' },
+				{ weekday: 3, start: '10:00', end: '11:00' }
+			]
+		});
+		fireEvent.click(
+			document.querySelector('[data-cy="consultation-add-3"]')!
+		);
+		expect(
+			screen.getAllByRole('combobox', {
+				name: 'calendar.consultationHours.slotMinutes'
+			})
+		).toHaveLength(1);
+		expect(
+			screen.getByText('calendar.consultationHours.slotMinutesHint')
+		).toBeTruthy();
+		choose('slotMinutes', 'calendar.consultationHours.minutes:30');
+		fireEvent.click(screen.getByTestId('consultation-hours-save'));
+		const saved = onSave.mock.calls[0][0];
+		expect(saved.windows).toHaveLength(4);
+		expect(saved.slotMinutes).toBe(30);
+		expect(saved.windows.every((w: object) => !('slotMinutes' in w))).toBe(
+			true
+		);
+	});
+
+	it('names the "+" button and the remove button "Zeitraum" (FE#2926)', () => {
+		open({
+			...none,
+			windows: [
+				{ weekday: 2, start: '09:00', end: '12:00' },
+				{ weekday: 2, start: '16:00', end: '18:00' }
+			]
+		});
+		expect(
+			document.querySelector('[data-cy="consultation-add-2"]')!
+				.textContent
+		).toBe('calendar.consultationHours.addWindowShort');
+		expect(
+			document
+				.querySelector('[data-cy="consultation-remove-2-0"]')!
+				.getAttribute('title')
+		).toBe('calendar.consultationHours.removeWindowShort');
 	});
 
 	it('offers "Einmalig" only where a one-off can be saved', () => {

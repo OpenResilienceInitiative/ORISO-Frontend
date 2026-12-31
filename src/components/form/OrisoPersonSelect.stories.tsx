@@ -100,24 +100,6 @@ export const SearchAndPickByKeyboard: Story = {
 	}
 };
 
-/** An e-mail finds the person even though the list never prints it. */
-export const SearchByEmail: Story = {
-	render: () => <Picker />,
-	play: async ({ canvasElement }) => {
-		const canvas = within(canvasElement);
-		const body = within(document.body);
-		const input = canvas.getByRole('combobox');
-		await userEvent.click(input);
-		await userEvent.type(input, 'hugo.trail@');
-		await waitFor(() =>
-			expect(body.getAllByTestId('person-select-option')).toHaveLength(1)
-		);
-		await expect(
-			body.getByText('hugo.simpson.trail · Beratungsstelle Süd')
-		).toBeVisible();
-	}
-};
-
 export const NoMatch: Story = {
 	render: () => <Picker />,
 	play: async ({ canvasElement }) => {

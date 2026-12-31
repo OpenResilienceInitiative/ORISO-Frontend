@@ -32,16 +32,21 @@ import {
 	Capability,
 	type IOpenIDCredentials,
 	type IOpenIDUpdate,
+	type IWidgetApiErrorResponseDataDetails,
 	IRoomEvent,
 	ISendDelayedEventDetails,
 	ISendEventDetails,
 	ITurnServer,
 	OpenIDRequestState,
 	SimpleObservable,
-	UpdateDelayedEventAction,
 	WidgetDriver
 } from 'matrix-widget-api';
-import { EventTimeline, MatrixClient, MatrixEvent } from 'matrix-js-sdk';
+import {
+	EventTimeline,
+	MatrixClient,
+	MatrixError,
+	MatrixEvent
+} from 'matrix-js-sdk';
 import type { SendToDeviceContentMap } from 'matrix-js-sdk/lib/client';
 import type { ToDeviceBatch } from 'matrix-js-sdk/lib/models/ToDeviceMessage';
 
@@ -113,6 +118,21 @@ export class OrisoWidgetDriver extends WidgetDriver {
 		}
 		this.client = client;
 		return true;
+	}
+
+	/**
+	 * Hands a Matrix error on with its type. Without it the widget reads only
+	 * "Error updating delayed event" and takes a 404 (the server already sent
+	 * our leave) or a 429 for a network error: it retries ten times in about a
+	 * second, then ends the call with "Connection lost". With the type it
+	 * schedules a new delayed event, or waits as long as the server asks.
+	 */
+	public processError(
+		error: Error
+	): IWidgetApiErrorResponseDataDetails | undefined {
+		return error instanceof MatrixError
+			? { matrix_api_error: error.asWidgetApiErrorData() }
+			: undefined;
 	}
 
 	private assertRoom(roomId?: string | null): string {
@@ -220,8 +240,7 @@ export class OrisoWidgetDriver extends WidgetDriver {
 	 * the network still disappears from the call instead of lingering forever.
 	 */
 	public async sendDelayedEvent(
-		delay: number | null,
-		parentDelayId: string | null,
+		delay: number,
 		eventType: string,
 		content: unknown,
 		stateKey: string | null = null,
@@ -249,23 +268,22 @@ export class OrisoWidgetDriver extends WidgetDriver {
 				);
 			}
 		}
-		const delayOpts =
-			delay !== null
-				? { delay }
-				: { parent_delay_id: parentDelayId as string };
+		// matrix-widget-api >= 1.20 passes no parent delay id: scheduling with
+		// `parent_delay_id` is no longer supported (MSC4140), so only `delay`.
+		const delayOpts = { delay };
 
 		const response =
 			stateKey === null
 				? await this.client._unstable_sendDelayedEvent(
 						targetRoom,
-						delayOpts as any,
+						delayOpts,
 						null,
 						eventType as any,
 						content as any
 					)
 				: await this.client._unstable_sendDelayedStateEvent(
 						targetRoom,
-						delayOpts as any,
+						delayOpts,
 						eventType as any,
 						content as any,
 						stateKey
@@ -274,11 +292,21 @@ export class OrisoWidgetDriver extends WidgetDriver {
 		return { roomId: targetRoom, delayId: response.delay_id };
 	}
 
-	public async updateDelayedEvent(
-		delayId: string,
-		action: UpdateDelayedEventAction
-	): Promise<void> {
-		await this.client._unstable_updateDelayedEvent(delayId, action);
+	/*
+	 * matrix-widget-api >= 1.20 dispatches `update_delayed_event` to one method
+	 * per action. The keepalive (`restart`) keeps the membership alive; `send`
+	 * delivers the "I have left" event now on hang-up; `cancel` drops it.
+	 */
+	public async cancelScheduledDelayedEvent(delayId: string): Promise<void> {
+		await this.client._unstable_cancelScheduledDelayedEvent(delayId);
+	}
+
+	public async restartScheduledDelayedEvent(delayId: string): Promise<void> {
+		await this.client._unstable_restartScheduledDelayedEvent(delayId);
+	}
+
+	public async sendScheduledDelayedEvent(delayId: string): Promise<void> {
+		await this.client._unstable_sendScheduledDelayedEvent(delayId);
 	}
 
 	/**

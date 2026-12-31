@@ -143,6 +143,10 @@ export const ActiveCall: Story = {
 					'roomId=%21sb-element-call%3Amatrix.storybook.test'
 				);
 				expect(iframeUrl.hash).not.toContain('accessToken');
+				// The visible chat outside the desktop call must still accept clicks.
+				expect(
+					canvasElement.querySelector('.call-modal-backdrop')
+				).toBeNull();
 				expect(
 					canvasElement.querySelector(
 						'button.element-call-fullscreen[aria-label]'
@@ -336,14 +340,6 @@ export const GroupCallFollowsDarkHighContrast: Story = {
 	globals: { scheme: 'dark', contrast: 'high' },
 	play: async ({ canvasElement }) =>
 		expectCallTheme(canvasElement, 'dark-high-contrast', 'dark')
-};
-
-/** Without a personal selection (a guest): the pinned light default. */
-export const GroupCallWithoutPersonalScheme: Story = {
-	args: { mode: 'active' },
-	globals: { scheme: 'light', contrast: 'standard' },
-	play: async ({ canvasElement }) =>
-		expectCallTheme(canvasElement, 'light', 'light')
 };
 
 /** The connecting card in the person's dark scheme, not a fixed black. */

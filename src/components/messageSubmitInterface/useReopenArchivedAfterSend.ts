@@ -2,6 +2,7 @@ import { useCallback, useContext } from 'react';
 
 import { apiPostError, ERROR_LEVEL_WARN } from '../../api/apiPostError';
 import { ActiveSessionContext } from '../../globalState';
+import { getModality, Modality } from '../session/getModality';
 import {
 	scheduleArchiveCheck,
 	shouldCheckArchiveAfterSend
@@ -12,7 +13,8 @@ import {
  * shows it as active. Call the returned function after a new message reached
  * the client room: it asks the server and re-opens the case if it is
  * archived, as a send after a reload would. The message is never delayed.
- * Notes to a side room (supervision, team discussion, asides) never re-open.
+ * Notes to a side room (supervision, team discussion, asides) never re-open,
+ * and neither does a live chat.
  */
 export const useReopenArchivedAfterSend = ({
 	allowDearchive = true,
@@ -26,6 +28,9 @@ export const useReopenArchivedAfterSend = ({
 	const sessionId = activeSession?.item?.id;
 	const status = activeSession?.item?.status;
 	const isGroup = activeSession?.isGroup;
+	const isLiveChat =
+		Boolean(activeSession) &&
+		getModality(activeSession) === Modality.LIVE_CHAT;
 
 	return useCallback(
 		(sentToSideRoom = false) => {
@@ -33,7 +38,7 @@ export const useReopenArchivedAfterSend = ({
 				!sessionId ||
 				!shouldCheckArchiveAfterSend({
 					allowDearchive,
-					isSessionArchived: false,
+					isLiveChat,
 					isGroup,
 					status,
 					toSideRoom: toSideRoom || sentToSideRoom
@@ -60,6 +65,7 @@ export const useReopenArchivedAfterSend = ({
 			sessionId,
 			status,
 			isGroup,
+			isLiveChat,
 			reloadActiveSession
 		]
 	);

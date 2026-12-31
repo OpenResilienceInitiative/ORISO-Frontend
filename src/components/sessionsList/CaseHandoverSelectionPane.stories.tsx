@@ -167,15 +167,30 @@ const LONG_NAMES: ListItemInterface[] = listItems.map((item) => ({
 		displayName: `${item.consultant?.displayName} von der Beratungsstelle Mainz-Bingen`
 	}
 }));
-const extendedSessions = listItems.map((item) =>
-	buildExtendedSession(item, '')
-);
+// #3061: two different owners, neither with a name the viewer may see.
+const withheldOwners = listItems.map((item, index): ListItemInterface => {
+	const id =
+		cases[index].counsellor === MARGE
+			? '00000000-0000-4000-8000-000000000001'
+			: '00000000-0000-4000-8000-000000000002';
+	return {
+		...item,
+		consultant: {
+			consultantId: id,
+			id,
+			username: '',
+			absent: false,
+			absenceMessage: ''
+		}
+	};
+});
 
 type BoardProps = {
 	initialSelected?: number[];
 	/** The role the search was about (default: the advice seeker). */
 	matchedRole?: CaseHandoverPersonKind;
 	longNames?: boolean;
+	withheldNames?: boolean;
 	initialReasonCode?: string;
 	listWidth?: number;
 	/** Further cases with a booked appointment (7002 always has one). */
@@ -193,10 +208,16 @@ const SelectionBoard = ({
 	appointmentOn = [],
 	matchedRole,
 	longNames = false,
+	withheldNames = false,
 	onOpenAppointment,
 	onWithdraw
 }: BoardProps) => {
 	seedMatrixRoom(0);
+	const rows = withheldNames
+		? withheldOwners
+		: longNames
+			? LONG_NAMES
+			: listItems;
 	const [selected, setSelected] = useState<number[]>(initialSelected);
 	const [reasonCode, setReasonCode] = useState(initialReasonCode);
 	const [explanation, setExplanation] = useState('');
@@ -215,6 +236,9 @@ const SelectionBoard = ({
 		[]
 	);
 	const selectAllOf = (index: number, kind: CaseHandoverPersonKind) => {
+		const extendedSessions = rows.map((item) =>
+			buildExtendedSession(item, '')
+		);
 		const ids = idsOfSamePerson(
 			extendedSessions,
 			extendedSessions[index],
@@ -265,10 +289,7 @@ const SelectionBoard = ({
 	);
 
 	return (
-		<RuntimeSessionProviders
-			sessions={longNames ? LONG_NAMES : listItems}
-			viewerId={VIEWER_ID}
-		>
+		<RuntimeSessionProviders sessions={rows} viewerId={VIEWER_ID}>
 			<div
 				style={{
 					display: 'flex',
@@ -297,9 +318,7 @@ const SelectionBoard = ({
 							data-testid={`case-${demoCase.id}`}
 						>
 							<RuntimeSessionCard
-								session={
-									(longNames ? LONG_NAMES : listItems)[index]
-								}
+								session={rows[index]}
 								caseHandoverMatchedRole={matchedRole}
 								index={index}
 								grouped
@@ -755,6 +774,54 @@ export const MenuSelectsAllCasesOfCounsellor: Story = {
 			)?.classList
 		).toContain('splitButton--outlined');
 		// Pending and granted cases stay out of the selection.
+		await expect(checkboxOf(canvasElement, 7004)).toBeNull();
+		await expect(checkboxOf(canvasElement, GRANTED_ID)).toBeNull();
+		await expectOrdinarySessionCards(canvasElement);
+	}
+};
+
+/** #3061: the key stays available for selection but is never a label. */
+export const WithheldCounsellor: Story = {
+	args: { withheldNames: true },
+	play: async ({ canvasElement, userEvent }) => {
+		await waitForSelectRows(canvasElement);
+		const card = cardOf(canvasElement, 7001);
+		await expect(
+			card.querySelector('[data-role="counsellor"]')?.textContent
+		).toBe('Beratungsperson');
+		await expect(card.textContent).not.toContain('00000000-');
+		const menu = await openMenuOf(canvasElement, 7001, userEvent);
+		await expect(menu.textContent).not.toContain('00000000-');
+		const action = within(menu).getByRole('menuitem', {
+			name: /Alle Fälle einer Person.*Beratungsperson/
+		});
+		await waitFor(() => expect(action).toBeVisible());
+		await expectOrdinarySessionCards(canvasElement);
+	}
+};
+
+export const WithheldCounsellorMobile: Story = {
+	args: { withheldNames: true, listWidth: 358 },
+	globals: { viewport: { value: 'phone390', isRotated: false } },
+	play: WithheldCounsellor.play
+};
+
+export const SelectOnlyThisWithheldCounsellor: Story = {
+	args: { withheldNames: true },
+	play: async ({ canvasElement, userEvent }) => {
+		await waitForSelectRows(canvasElement);
+		const menu = await openMenuOf(canvasElement, 7001, userEvent);
+		const action = within(menu).getByRole('menuitem', {
+			name: /Alle Fälle einer Person.*Beratungsperson/
+		});
+		await waitFor(() => expect(action).toHaveFocus());
+		await userEvent.keyboard('{Enter}');
+		for (const id of [7001, 7002, 7005]) {
+			await waitFor(() =>
+				expect(checkboxOf(canvasElement, id)!.checked).toBe(true)
+			);
+		}
+		await expect(checkboxOf(canvasElement, 7003)!.checked).toBe(false);
 		await expect(checkboxOf(canvasElement, 7004)).toBeNull();
 		await expect(checkboxOf(canvasElement, GRANTED_ID)).toBeNull();
 		await expectOrdinarySessionCards(canvasElement);

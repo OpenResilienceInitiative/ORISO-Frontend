@@ -33,19 +33,6 @@ export const Empty: Story = {
 	}
 };
 
-/** A valid address enables the primary action. */
-export const ValidAddress: Story = {
-	play: async () => {
-		await userEvent.type(
-			await screen().findByRole('textbox'),
-			'ratsuchend@example.org'
-		);
-		await expect(
-			screen().getByRole('button', { name: /^(Save|Speichern)$/ })
-		).toBeEnabled();
-	}
-};
-
 /** An invalid address says so on the field and keeps saving disabled. */
 export const InvalidAddress: Story = {
 	play: async () => {
@@ -73,9 +60,4 @@ export const WithLoginName: Story = {
 			screen().getByRole('button', { name: /^(Copy|Kopieren)$/ })
 		).toBeEnabled();
 	}
-};
-
-export const WithLoginNameMobile: Story = {
-	...WithLoginName,
-	globals: phone390Globals
 };

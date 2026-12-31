@@ -193,6 +193,15 @@ describe('SelectionSearchLayer (FE#2718)', () => {
 		expect(onCardClick).not.toHaveBeenCalled();
 	});
 
+	it('ignores a partial selection of the neutral counsellor label', async () => {
+		renderLayer();
+		const line = screen.getByTestId('counsellor-1');
+		line.dataset.roleOnly = 'true';
+		line.textContent = 'Beratungsperson';
+		await mark(line, 'Beratung');
+		expect(bar()).toBeNull();
+	});
+
 	it('message text is never offered as a search (privacy)', async () => {
 		renderLayer();
 		await mark(screen.getByTestId('preview-1'));

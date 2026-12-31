@@ -26,6 +26,7 @@ const assignIfPresent = (configKey, ...envKeys) => {
 	}
 };
 
+assignIfPresent('REACT_APP_SESSION_MODE', 'APP_SESSION_MODE');
 assignIfPresent('REACT_APP_API_URL', 'REACT_APP_API_URL', 'VITE_API_URL');
 assignIfPresent('VITE_API_URL', 'VITE_API_URL', 'REACT_APP_API_URL');
 assignIfPresent('REACT_APP_USER_SERVICE_ORIGIN', 'REACT_APP_USER_SERVICE_ORIGIN');
@@ -98,6 +99,18 @@ assignIfPresent(
 	'REACT_APP_MEDIA_SCANNER_IMAGE_CHECK',
 	'REACT_APP_MEDIA_SCANNER_IMAGE_CHECK',
 	'VITE_MEDIA_SCANNER_IMAGE_CHECK'
+);
+// AI image check path (#2976): ClamAV plus the AI check, and its verdict
+// endpoint. Absent means not deployed; rooms with the check on fail closed.
+assignIfPresent(
+	'REACT_APP_MEDIA_SCANNER_AI_URL',
+	'REACT_APP_MEDIA_SCANNER_AI_URL',
+	'VITE_MEDIA_SCANNER_AI_URL'
+);
+assignIfPresent(
+	'REACT_APP_MEDIA_SCANNER_AI_VERDICT_URL',
+	'REACT_APP_MEDIA_SCANNER_AI_VERDICT_URL',
+	'VITE_MEDIA_SCANNER_AI_VERDICT_URL'
 );
 assignIfPresent(
 	'REACT_APP_OTEL_METRICS_URL',

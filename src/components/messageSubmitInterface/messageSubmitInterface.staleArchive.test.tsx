@@ -347,6 +347,49 @@ describe('sending from a tab that missed the archive (#2345)', () => {
 		expect(apiPutDearchive).not.toHaveBeenCalled();
 	});
 
+	it('never re-opens a live chat, for a guest or a registered live-chat user', async () => {
+		serverStatus(STATUS_ARCHIVED);
+		await sendFile({
+			activeSession: {
+				...session,
+				item: { ...session.item, conversationType: 'LIVE_CHAT' }
+			}
+		});
+		cleanup();
+		await sendFile({
+			activeSession: {
+				...session,
+				item: {
+					...session.item,
+					conversationType: undefined as unknown as string,
+					registrationType: 'ANONYMOUS'
+				}
+			}
+		});
+		expect(apiSendMatrixAttachmentMessage).toHaveBeenCalledTimes(2);
+		expect(apiGetSessionRoomBySessionId).not.toHaveBeenCalled();
+		expect(apiPutDearchive).not.toHaveBeenCalled();
+		expect(apiPostError).not.toHaveBeenCalled();
+	});
+
+	it('does not re-open when the server knows the case as a live chat', async () => {
+		vi.mocked(apiGetSessionRoomBySessionId).mockResolvedValue({
+			sessions: [
+				{
+					session: {
+						id: 360,
+						status: STATUS_ARCHIVED,
+						conversationType: 'LIVE_CHAT'
+					}
+				}
+			]
+		} as any);
+		await sendFile();
+		expect(apiGetSessionRoomBySessionId).toHaveBeenCalledWith(360);
+		expect(apiPutDearchive).not.toHaveBeenCalled();
+		expect(apiPostError).not.toHaveBeenCalled();
+	});
+
 	it('does not re-open from a composer that may not re-open', async () => {
 		serverStatus(STATUS_ARCHIVED);
 		await sendFile({ allowDearchive: false });

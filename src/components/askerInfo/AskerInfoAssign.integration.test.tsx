@@ -181,6 +181,9 @@ describe('AskerInfoAssign with the real SupervisorDialog', () => {
 		await waitFor(() =>
 			expect(apiGetCaseHandoverStatus).toHaveBeenCalledTimes(2)
 		);
+		expect(
+			await within(dialog).findByText('caseHandover.offer.conflict')
+		).toBeTruthy();
 
 		expect(within(dialog).getByDisplayValue('New Owner')).toBeTruthy();
 		expect(

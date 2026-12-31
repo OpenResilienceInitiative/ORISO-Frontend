@@ -248,13 +248,6 @@ export const AppointmentOpenPhone: Story = {
 	}
 };
 
-export const AppointmentOpenPhoneDarkEnglish: Story = {
-	name: 'Online appointment open — 390 px, dark, en',
-	decorators: [pane('100%')],
-	globals: { viewport: { value: 'phone390' }, locale: 'en', scheme: 'dark' },
-	play: async ({ canvasElement }) => expectConversationThenJoin(canvasElement)
-};
-
 export const CallOngoingDesktop: Story = {
 	name: 'Call ongoing — desktop, light, de',
 	args: { eventType: 'call.started' },

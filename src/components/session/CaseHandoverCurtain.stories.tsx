@@ -53,15 +53,6 @@ export const SelectReasonWithSelection: Story = {
 	)
 };
 
-export const ConsentReasonSelected: Story = {
-	render: () => (
-		<CurtainPlayground
-			initialStep="reason"
-			initialReasonCode="ADVICE_REQUESTED"
-		/>
-	)
-};
-
 /** FE#2040, level REQUIRED: the text field is required, sending waits for text. */
 export const DescribeReason: Story = {
 	render: () => (

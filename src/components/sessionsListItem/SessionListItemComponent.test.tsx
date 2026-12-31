@@ -6,7 +6,14 @@
  * cannot be reintroduced silently.
  */
 import * as React from 'react';
-import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
+import {
+	afterEach,
+	beforeEach,
+	describe,
+	expect,
+	it,
+	vi
+} from 'vite-plus/test';
 import {
 	cleanup,
 	fireEvent,
@@ -36,6 +43,7 @@ const {
 	groupMembersMock,
 	localeState,
 	apiPutArchiveMock,
+	apiPutDearchiveMock,
 	apiPutGroupChatMock,
 	caseHandoverStatusMock
 } = vi.hoisted(() => ({
@@ -43,6 +51,7 @@ const {
 		Promise.resolve(null)
 	),
 	apiPutArchiveMock: vi.fn(),
+	apiPutDearchiveMock: vi.fn(),
 	apiPutGroupChatMock: vi.fn(),
 	groupMembersMock: vi.fn(() => ({
 		status: 'ready',
@@ -66,18 +75,14 @@ afterEach(() => {
 	sessionsDispatch.mockClear();
 });
 
-// ---------------------------------------------------------------------------
 // Global state: keep real context, only stub the hooks that need values
-// ---------------------------------------------------------------------------
 vi.mock('../../globalState', async (importOriginal) => ({
 	...(await importOriginal<any>()),
 	useConsultingType: () => ({ registration: { autoSelectPostcode: false } }),
 	useTopic: () => null
 }));
 
-// ---------------------------------------------------------------------------
 // Leaf hooks — return minimal stable values
-// ---------------------------------------------------------------------------
 vi.mock('../../hooks/useE2EE', () => ({
 	useE2EE: () => ({
 		key: null,
@@ -117,33 +122,28 @@ vi.mock('../../hooks/useActiveListItem', () => ({
 	useActiveListItem: () => ({ isActive: () => false })
 }));
 
-// ---------------------------------------------------------------------------
 // API stubs
-// ---------------------------------------------------------------------------
 vi.mock('../../api', async (importOriginal) => ({
 	...(await importOriginal<any>()),
 	apiGetCaseHandoverStatus: (sessionId: number) =>
 		caseHandoverStatusMock(sessionId),
 	apiPutArchive: (...args: unknown[]) => apiPutArchiveMock(...args),
 	apiPutGroupChat: (...args: unknown[]) => apiPutGroupChatMock(...args),
-	apiPutDearchive: () => Promise.resolve()
+	apiPutDearchive: (...args: unknown[]) => apiPutDearchiveMock(...args)
 }));
 
-// ---------------------------------------------------------------------------
 // Tenant settings
-// ---------------------------------------------------------------------------
 vi.mock('../../utils/tenantSettingsHelper', () => ({
 	getTenantSettings: () => ({})
 }));
 
-// ---------------------------------------------------------------------------
 // i18n
-// ---------------------------------------------------------------------------
 vi.mock('react-i18next', async () => {
 	const catalogue = (await import('../../resources/i18n/en/common.json'))
 		.default;
 	return {
 		useTranslation: () => ({
+			i18n: { language: 'en' },
 			t: (k: string, opts?: any) => {
 				if (localeState.realEnglish) {
 					const value = k
@@ -162,9 +162,7 @@ vi.mock('react-i18next', async () => {
 	};
 });
 
-// ---------------------------------------------------------------------------
 // Lottie — imported transitively through AnimatedIllustration; crashes in jsdom
-// ---------------------------------------------------------------------------
 vi.mock('../../api/apiCallState', () => ({
 	// Never answers: the card's own word stands (see `useRunningCall`).
 	apiCallState: () => new Promise(() => undefined),
@@ -174,10 +172,9 @@ vi.mock('../../api/apiCallState', () => ({
 vi.mock('lottie-react', () => ({ default: () => null }));
 vi.mock('lottie-web', () => ({ default: {} }));
 
-// ---------------------------------------------------------------------------
 // SVG / image assets
-// ---------------------------------------------------------------------------
 vi.mock('../../resources/img/icons', () => ({
+	CrossMarkIcon: () => <span />,
 	MenuVerticalIcon: () => <span data-testid="menu-vertical-icon" />,
 	ShowPasswordIcon: () => <span data-testid="silent-member-eye" />
 }));
@@ -221,11 +218,11 @@ vi.mock('../../resources/img/illustrations/Team.svg', () => ({
 	default: ''
 }));
 
-// ---------------------------------------------------------------------------
 // Heavy sub-components that import assets or start Matrix subscriptions
-// ---------------------------------------------------------------------------
 vi.mock('../message/UserAvatar', () => ({
-	UserAvatar: () => <span data-testid="user-avatar" />
+	UserAvatar: ({ pictureOwnerId }: { pictureOwnerId?: string }) => (
+		<span data-testid="user-avatar" data-picture-owner={pictureOwnerId} />
+	)
 }));
 vi.mock('../message/MessageAvatar', () => ({
 	MessageAvatar: () => <span data-testid="message-avatar" />
@@ -244,8 +241,16 @@ vi.mock('../teamDiscussion/TeamDiscussionBadge', () => ({
 	getCachedTeamDiscussion: () => Promise.resolve(null)
 }));
 vi.mock('./SessionListItemLastMessage', () => ({
-	SessionListItemLastMessage: ({ lastMessage }: { lastMessage: string }) => (
-		<span>{lastMessage}</span>
+	SessionListItemLastMessage: ({
+		lastMessage,
+		maskLoginsFor
+	}: {
+		lastMessage: string;
+		maskLoginsFor?: unknown;
+	}) => (
+		<span data-masks-logins={maskLoginsFor ? 'yes' : undefined}>
+			{lastMessage}
+		</span>
 	)
 }));
 vi.mock('./SessionListItemAttachment', () => ({
@@ -288,31 +293,45 @@ vi.mock('../overlay/Overlay', () => ({
 		LOGOUT: 'LOGOUT'
 	}
 }));
+/* The legal dialog and the menu's legal entries stay inert unless a test
+   switches `legalMenu.entries` on; then the dialog's props are recorded. */
+const legalMenu = vi.hoisted(() => ({
+	entries: false,
+	modalProps: null as null | Record<string, unknown>
+}));
 vi.mock('../legalLinks/LegalLinkModal', () => ({
-	LegalLinkModal: () => <span />
+	LegalLinkModal: (props: Record<string, unknown>) => {
+		legalMenu.modalProps = props;
+		return <span />;
+	}
 }));
 vi.mock('../legalLinks/LegalLinkMenuIcon', () => ({
 	LegalLinkMenuIcon: () => <span />
 }));
 vi.mock('../legalLinks/LegalLinks', () => ({
-	default: () => <span />
+	default: ({
+		children
+	}: {
+		children: (label: string, url: string, rawLabel: string) => unknown;
+	}) =>
+		legalMenu.entries ? (
+			<>{children('label', '/datenschutz', 'raw.label')}</>
+		) : (
+			<span />
+		)
 }));
 vi.mock('../app/navigationHandler', () => ({
 	mobileListView: vi.fn()
 }));
 
-// ---------------------------------------------------------------------------
 // Capture navigate calls
-// ---------------------------------------------------------------------------
 const mockNavigate = vi.fn();
 vi.mock('react-router-dom', async (importOriginal) => ({
 	...(await importOriginal<any>()),
 	useNavigate: () => mockNavigate
 }));
 
-// ---------------------------------------------------------------------------
 // Fixtures
-// ---------------------------------------------------------------------------
 
 /** Consultant user who owns the group chat. */
 const OWNER_USER_ID = 'consultant-owner-42';
@@ -425,12 +444,14 @@ const renderItem = (
 		rail = false,
 		index = 0,
 		datePlacement,
-		cardProps = {}
+		cardProps = {},
+		route = '/sessions/consultant/sessionView'
 	}: {
 		rail?: boolean;
 		index?: number;
 		datePlacement?: 'corner' | 'line' | 'off';
 		cardProps?: Record<string, unknown>;
+		route?: string;
 	} = {}
 ) => {
 	const sessionTypeValue = {
@@ -450,7 +471,7 @@ const renderItem = (
 	};
 
 	return render(
-		<MemoryRouter initialEntries={['/sessions/consultant/sessionView']}>
+		<MemoryRouter initialEntries={[route]}>
 			<UserDataContext.Provider
 				value={{
 					userData,
@@ -483,9 +504,7 @@ const renderItem = (
 	);
 };
 
-// ---------------------------------------------------------------------------
 // Tests
-// ---------------------------------------------------------------------------
 
 describe('SessionListItemComponent — group-chat Chat settings reachability (#1189)', () => {
 	afterEach(() => {
@@ -1505,10 +1524,95 @@ describe('SessionListItemComponent: a circle that is over', () => {
 		expect(mark()).toBeNull();
 	});
 
+	it('says when a deleted circle goes (#2730)', () => {
+		renderItem(
+			circle(-2 * HOUR, { deletionDueAt: '2099-12-25T09:00:00Z' })
+		);
+		expect(
+			document.querySelector('[data-cy="pending-deletion-list-note"]')
+		).not.toBeNull();
+	});
+
 	it('never marks an Interna group', () => {
 		renderItem(circle(-2 * HOUR, { conversationType: 'INTERNAL_GROUP' }));
 		expect(mark()).toBeNull();
 	});
+});
+
+describe('SessionListItemComponent — deleted advice seeker (FE#2974)', () => {
+	const openMenu = () =>
+		fireEvent.click(
+			screen.getByRole('button', {
+				name: 'groupChat.info.settings.headline'
+			})
+		);
+	const archiveRow = () =>
+		document.querySelector('[data-cy="session-list-menu-archive"]');
+	const withUser = (user: object) => {
+		const session = makeSession() as any;
+		return { ...session, user: { ...session.user, ...user } };
+	};
+
+	it('marks the chat of a deleted account', () => {
+		renderItem(withUser({ deleted: true }));
+		expect(
+			document.querySelector('[data-cy="pending-deletion-list-note"]')
+		).toBeTruthy();
+	});
+
+	it('leaves the chat of an expired direct-link guest as it is, with "Archivieren" (ADR-029 §5)', () => {
+		renderItem(
+			withUser({ deleted: true, temporaryAccount: { deleted: true } })
+		);
+		expect(
+			document.querySelector('[data-cy="pending-deletion-list-note"]')
+		).toBeNull();
+		openMenu();
+		expect(archiveRow()).toBeTruthy();
+	});
+});
+
+describe('SessionListItemComponent — refused restore (FE#2974)', () => {
+	it.each([
+		['the button', () => screen.getByTestId('restore-refused-ok')],
+		['the ✕', () => screen.getByTestId('m3-dialog-close')]
+	])(
+		'closing the explanation with %s does not open the chat',
+		async (_how, control) => {
+			apiPutDearchiveMock.mockRejectedValue(
+				new Response(null, {
+					status: 409,
+					headers: { 'X-Reason': 'SESSION_DELETION_PENDING' }
+				})
+			);
+			renderItem(makeSession(), undefined, {
+				route: '/sessions/consultant/sessionView?sessionListTab=archive'
+			});
+			fireEvent.click(
+				screen.getByRole('button', {
+					name: 'groupChat.info.settings.headline'
+				})
+			);
+			fireEvent.click(
+				document.querySelector(
+					'[data-cy="session-list-menu-dearchive"]'
+				) as HTMLElement
+			);
+			await screen.findByTestId('restore-refused-dialog');
+			mockNavigate.mockClear();
+
+			// The keyboard way sends a keydown first; the card listens to both.
+			fireEvent.keyDown(control(), { key: 'Enter' });
+			fireEvent.click(control());
+
+			await waitFor(() =>
+				expect(
+					screen.queryByTestId('restore-refused-dialog')
+				).toBeNull()
+			);
+			expect(mockNavigate).not.toHaveBeenCalled();
+		}
+	);
 });
 
 describe('SessionListItemComponent — list-card archive', () => {
@@ -1576,6 +1680,108 @@ describe('SessionListItemComponent — list-card archive', () => {
 		fireEvent.click(screen.getByText('close-overlay'));
 		expect(sessionsDispatch).not.toHaveBeenCalled();
 	});
+
+	describe('of a running live chat (#3099)', () => {
+		const makeLiveChat = () => {
+			const session = makeSession();
+			return {
+				...session,
+				item: { ...session.item, registrationType: 'ANONYMOUS' }
+			};
+		};
+
+		it('asks first; cancel changes nothing', async () => {
+			renderItem(makeLiveChat());
+
+			clickArchive();
+
+			const overlay = await screen.findByTestId('overlay');
+			expect(overlay.textContent).toContain(
+				'chatFlyout.archiveLiveChatDescription'
+			);
+			fireEvent.click(screen.getByText('app.cancel'));
+
+			expect(screen.queryByTestId('overlay')).toBeNull();
+			expect(apiPutArchiveMock).not.toHaveBeenCalled();
+			expect(sessionsDispatch).not.toHaveBeenCalled();
+		});
+
+		it('archives after the confirmation', async () => {
+			apiPutArchiveMock.mockResolvedValue({});
+			renderItem(makeLiveChat());
+
+			clickArchive();
+			fireEvent.click(await screen.findByText('chatFlyout.archive'));
+
+			await screen.findByText('archive.overlay.session.success.copy');
+			expect(apiPutArchiveMock).toHaveBeenCalledTimes(1);
+			expect(apiPutArchiveMock).toHaveBeenCalledWith(202);
+		});
+	});
+});
+
+describe("SessionListItemComponent: the card menu opens the centre's legal texts (#3068)", () => {
+	beforeEach(() => {
+		legalMenu.entries = true;
+		legalMenu.modalProps = null;
+	});
+	afterEach(() => {
+		legalMenu.entries = false;
+	});
+
+	const asker = {
+		...makeUserData('asker-1'),
+		grantedAuthorities: [AUTHORITIES.ASKER_DEFAULT]
+	};
+
+	const openFirstLegalEntry = () => {
+		fireEvent.click(
+			screen.getByRole('button', {
+				name: 'groupChat.info.settings.headline'
+			})
+		);
+		fireEvent.click(screen.getAllByText('chatFlyout.privacyPolicy')[0]);
+	};
+
+	it('asks for the text of the centre and topic of a one-to-one conversation', () => {
+		renderItem(makeSession(), asker);
+
+		openFirstLegalEntry();
+
+		expect(legalMenu.modalProps).toMatchObject({
+			scope: 'agency',
+			agencyId: 1,
+			topicId: 1
+		});
+	});
+
+	it('asks for the hosting centre and topic on a group card', () => {
+		const group = makeGroupSession({
+			active: true,
+			assignedAgencies: [{ id: 5, name: 'Beratungsstelle Mitte' }] as any
+		});
+		(group.item as { mainTopicId?: number }).mainTopicId = 7;
+		renderItem(group, asker);
+
+		openFirstLegalEntry();
+
+		expect(legalMenu.modalProps).toMatchObject({
+			scope: 'agency',
+			agencyId: 5,
+			topicId: 7
+		});
+	});
+
+	it('keeps the tenant text when the conversation names no topic', () => {
+		const session = makeSession();
+		delete (session.item as { topic?: unknown }).topic;
+		renderItem(session, asker);
+
+		openFirstLegalEntry();
+
+		expect(legalMenu.modalProps).not.toBeNull();
+		expect(legalMenu.modalProps).not.toHaveProperty('scope');
+	});
 });
 
 describe('SessionListItemComponent — a running call on the list (call design S10)', () => {
@@ -1616,5 +1822,91 @@ describe('SessionListItemComponent — a running call on the list (call design S
 		);
 		renderItem(makeSession());
 		expect(screen.queryByTestId('session-list-running-call')).toBeNull();
+	});
+});
+
+/*
+ * ORISO-Frontend#2934 (Dev, 11 Dec): the advice seeker's case list previewed
+ * an old consent card as "… zugestimmt. herb.powell_at_trail.ist kann diese
+ * Sitzung …". Frank: the login is replaced on display; stored data stays.
+ */
+describe('SessionListItemComponent — counsellor logins in old notices (#2934)', () => {
+	const ROOM = '!session:matrix.example.org';
+	const event = (body: string) => ({
+		getType: () => 'm.room.message',
+		getClearContent: () => ({ msgtype: 'm.text', body }),
+		getContent: () => ({ msgtype: 'm.text', body }),
+		getSender: () => '@system:matrix.example.org',
+		getTs: () => 1700000000000,
+		getId: () => '$notice',
+		isRedacted: () => false
+	});
+	const notice = `[SYSTEM_NOTIFICATION]${JSON.stringify({
+		type: 'CASE_HANDOVER_GRANTED',
+		description:
+			'Du hast einem zeitlich begrenzten Einblick zugestimmt. herb.powell_at_trail.ist kann diese Sitzung für 3 Stunden lesen.'
+	})}`;
+	const seeker = {
+		userId: 'asker-1',
+		userName: 'asker',
+		grantedAuthorities: [AUTHORITIES.ASKER_DEFAULT],
+		agencies: []
+	};
+
+	it('the advice seeker reads the neutral label in a Matrix room preview', () => {
+		matrixPreviewMock.mockImplementation((roomId: string) =>
+			roomId === ROOM ? [event(notice)] : []
+		);
+		const { container } = renderItem(makeSession(), seeker as any);
+		// The last-message line masks (SessionListItemLastMessage tests).
+		expect(
+			container.querySelector('[data-masks-logins="yes"]')?.textContent
+		).toContain('herb.powell_at_trail.ist kann');
+	});
+
+	it("keeps an address in the seeker's own message", () => {
+		matrixPreviewMock.mockImplementation((roomId: string) =>
+			roomId === ROOM
+				? [event('Meine Adresse: sideshow.bob_at_trail.ist')]
+				: []
+		);
+		const { container } = renderItem(makeSession(), seeker as any);
+		expect(container.textContent).toContain('sideshow.bob_at_trail.ist');
+		expect(container.querySelector('[data-masks-logins]')).toBeNull();
+	});
+
+	it('a counsellor still sees the stored text', () => {
+		matrixPreviewMock.mockImplementation((roomId: string) =>
+			roomId === ROOM ? [event(notice)] : []
+		);
+		const { container } = renderItem(makeSession());
+		expect(container.textContent).toContain(
+			'herb.powell_at_trail.ist kann'
+		);
+	});
+});
+
+describe('SessionListItemComponent: counsellor picture (ORISO-UserService#1049)', () => {
+	it('names the picture owner when the session only has consultantId', () => {
+		const counsellor = '11111111-2222-3333-4444-555555555555';
+		renderItem(
+			{
+				...makeSession(),
+				consultant: {
+					consultantId: counsellor,
+					username: 'owner',
+					displayName: 'Owner'
+				}
+			},
+			{
+				...makeUserData(),
+				userId: 'asker-account',
+				grantedAuthorities: [AUTHORITIES.ASKER_DEFAULT]
+			} as any
+		);
+
+		expect(
+			screen.getByTestId('user-avatar').getAttribute('data-picture-owner')
+		).toBe(counsellor);
 	});
 });

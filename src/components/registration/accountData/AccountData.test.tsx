@@ -1,4 +1,8 @@
 // @vitest-environment oriso-jsdom
+import {
+	geometryOfAskerName,
+	personsOfAskerName
+} from '../../../utils/anonName/setNames';
 import * as React from 'react';
 import {
 	cleanup,
@@ -22,6 +26,10 @@ import {
 } from './accountDataDraft';
 import { generatePseudonym } from '../../../utils/pseudonymGenerator';
 import * as pseudonyms from '../../../utils/pseudonymGenerator';
+import {
+	avatarFilesOfSet,
+	setActiveAvatarSets
+} from '../../../utils/avatarSets';
 
 vi.mock('react-i18next', () => ({
 	useTranslation: () => ({
@@ -507,5 +515,143 @@ describe('repeat password matches (W6)', () => {
 			).toContain('orisoFieldFeedback--success')
 		);
 		expect(helper.className).not.toContain('Mui-error');
+	});
+});
+
+describe('the picture comes from the admin-chosen set (ORISO-Admin#1527, slice 5)', () => {
+	afterEach(() => setActiveAvatarSets(undefined));
+
+	it('geometry: shows a shape, names it colour + shape, and hands the shape on to be stored', async () => {
+		setActiveAvatarSets({ avatarSetAskers: 'geometry' });
+		const onChange = vi.fn();
+		renderAccountData(tenantWith({}), {}, false, onChange, 'snackbar');
+		const draft = getAccountDataDraft();
+		expect(avatarFilesOfSet('geometry')).toContain(
+			draft.identity.avatar.file
+		);
+		expect(draft.generatedUsername).toMatch(/^[a-z]+_[a-z0-9_]+_\d{4}$/);
+		expect(geometryOfAskerName(draft.generatedUsername)?.colour.hex).toBe(
+			draft.identity.avatar.bg
+		);
+		fireEvent.click(
+			screen.getByRole('button', {
+				name: /registration.account.suggest.password/
+			})
+		);
+		await waitFor(() =>
+			expect(onChange).toHaveBeenLastCalledWith(
+				expect.objectContaining({
+					avatarId: draft.identity.avatar.file.replace(/\.svg$/, '')
+				})
+			)
+		);
+	});
+
+	it('geometry: a draft rolled under animals is renamed, not kept as an animal name', () => {
+		const identity = generatePseudonym('de');
+		setAccountDataDraft({
+			identity,
+			generatedUsername: 'maus_pat_9080',
+			username: 'maus_pat_9080',
+			password: '',
+			repeatPassword: '',
+			acceptedConsentBinding: null,
+			email: '',
+			twoFactorAuthEnabled: false
+		} as Parameters<typeof setAccountDataDraft>[0]);
+		setActiveAvatarSets({ avatarSetAskers: 'geometry' });
+		renderAccountData(tenantWith({}));
+		const draft = getAccountDataDraft();
+		expect(geometryOfAskerName(draft.generatedUsername)).toBeDefined();
+		expect(geometryOfAskerName(draft.username)).toBeDefined();
+	});
+
+	it('a typed User-ID survives the restore, and the picture follows it', () => {
+		setAccountDataDraft({
+			identity: generatePseudonym('de'),
+			generatedUsername: 'maus_pat_9080',
+			username: 'rot_kreuz_1234',
+			password: '',
+			repeatPassword: '',
+			acceptedConsentBinding: null,
+			email: '',
+			twoFactorAuthEnabled: false
+		} as Parameters<typeof setAccountDataDraft>[0]);
+		renderAccountData(tenantWith({ featureDisplayNameEditable: true }));
+		const draft = getAccountDataDraft();
+		expect(draft.username).toBe('rot_kreuz_1234');
+		expect(draft.identity.avatar.file).toBe('geometry-cross-1.svg');
+	});
+
+	it('geometry: a typed User-ID is kept when the generated one is renamed', () => {
+		setAccountDataDraft({
+			identity: generatePseudonym('de'),
+			generatedUsername: 'maus_pat_9080',
+			username: 'mein_name_77',
+			password: '',
+			repeatPassword: '',
+			acceptedConsentBinding: null,
+			email: '',
+			twoFactorAuthEnabled: false
+		} as Parameters<typeof setAccountDataDraft>[0]);
+		setActiveAvatarSets({ avatarSetAskers: 'geometry' });
+		renderAccountData(tenantWith({ featureDisplayNameEditable: true }));
+		const draft = getAccountDataDraft();
+		expect(geometryOfAskerName(draft.generatedUsername)).toBeDefined();
+		expect(draft.username).toBe('mein_name_77');
+	});
+
+	it('geometry: no "Avatar" button for a shape with one drawing', () => {
+		setActiveAvatarSets({ avatarSetAskers: 'geometry' });
+		renderAccountData(tenantWith({ featureDisplayNameEditable: true }));
+		const field = screen.getByLabelText(
+			/registration.account.username.label/
+		);
+		fireEvent.change(field, { target: { value: 'rot_herz_1234' } });
+		expect(
+			screen.queryByRole('button', {
+				name: /registration.account.suggest.avatar/
+			})
+		).toBeNull();
+		fireEvent.change(field, { target: { value: 'rot_kreis_1234' } });
+		expect(
+			screen.getByRole('button', {
+				name: /registration.account.suggest.avatar/
+			})
+		).toBeTruthy();
+	});
+
+	it('persons: "Avatar" shows another person and leaves the User-ID alone', () => {
+		setActiveAvatarSets({ avatarSetAskers: 'persons' });
+		renderAccountData(tenantWith({}));
+		const before = getAccountDataDraft();
+		fireEvent.click(
+			screen.getByRole('button', {
+				name: /registration.account.suggest.avatar/
+			})
+		);
+		const draft = getAccountDataDraft();
+		expect(avatarFilesOfSet('persons')).toContain(
+			draft.identity.avatar.file
+		);
+		expect(draft.identity.avatar.file).not.toBe(
+			before.identity.avatar.file
+		);
+		expect(draft.generatedUsername).toBe(before.generatedUsername);
+		expect(personsOfAskerName(draft.generatedUsername)?.colour.hex).toBe(
+			draft.identity.avatar.bg
+		);
+	});
+
+	it('animals: nothing is handed on to be stored, as before', async () => {
+		const onChange = vi.fn();
+		renderAccountData(tenantWith({}), {}, false, onChange, 'snackbar');
+		fireEvent.click(
+			screen.getByRole('button', {
+				name: /registration.account.suggest.password/
+			})
+		);
+		await waitFor(() => expect(onChange).toHaveBeenCalled());
+		expect(onChange.mock.lastCall?.[0].avatarId).toBeUndefined();
 	});
 });

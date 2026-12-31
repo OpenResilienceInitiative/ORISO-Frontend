@@ -384,14 +384,6 @@ export const BlurAndReset: Story = {
 
 /* ---------- Viewports and schemes (test running, devices listed) ---------- */
 
-export const Desktop1440: Story = {
-	name: 'Desktop 1440, light',
-	globals: desktop1440,
-	play: async ({ canvasElement }) => {
-		await expectDevicesListed(canvasElement);
-	}
-};
-
 export const Desktop1440Dark: Story = {
 	name: 'Desktop 1440, dark',
 	globals: { ...desktop1440, ...dark },
@@ -403,14 +395,6 @@ export const Desktop1440Dark: Story = {
 export const Phone390: Story = {
 	name: 'Phone 390, light',
 	globals: phone390,
-	play: async ({ canvasElement }) => {
-		await expectDevicesListed(canvasElement);
-	}
-};
-
-export const Phone390Dark: Story = {
-	name: 'Phone 390, dark',
-	globals: { ...phone390, ...dark },
 	play: async ({ canvasElement }) => {
 		await expectDevicesListed(canvasElement);
 	}

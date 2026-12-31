@@ -519,6 +519,35 @@
 		}
 	}
 
+	// An add-on notification's own buttons sit under its active card,
+	// level with the card text (padding 19 + icon 40 + gap 12).
+	&__listRow--withActions {
+		flex-wrap: wrap;
+	}
+
+	&__cardActions {
+		display: flex;
+		flex-basis: 100%;
+		flex-wrap: wrap;
+		gap: 8px;
+		padding-left: 71px;
+	}
+
+	&__cardAction {
+		@include timeline-pill-action(40px, 0 20px, 14px, 8px);
+	}
+
+	&__cardAction--secondary {
+		border: 1px solid var(--m3-outline-variant, #c4c7c7);
+		background: var(--m3-surface-container-lowest, #ffffff);
+		color: var(--m3-secondary, #4c555f);
+
+		&:hover {
+			background: var(--m3-hover-layer, #f9eff0);
+			color: var(--oriso-primary-text, #a5000a);
+		}
+	}
+
 	// Vertical expander pill attached to the active message card
 	// (Figma: filled red pill with the expand glyph).
 	&__expander {

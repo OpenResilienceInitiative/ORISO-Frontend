@@ -20,40 +20,48 @@ describe('countdownMinutes (#2744)', () => {
 	});
 });
 
+/*
+ * Tones only (Frank, 9 Dec 2026), and quiet by default (Frank, 10 Dec 2026):
+ * one tone a minute before, one 15 seconds before. Nothing else: "die
+ * Leute sind ja nicht völlig blöd".
+ */
 describe('alarmCues (#2744)', () => {
-	it('beeps twice at a minute mark', () => {
-		expect(alarmCues('beep', 181, 179)).toEqual([
-			{ kind: 'beep', count: 2 }
-		]);
-		expect(alarmCues('beep', 179, 178)).toEqual([]);
+	it('plays the notice once, one minute before', () => {
+		expect(alarmCues(61, 59)).toEqual([{ kind: 'tone', tone: 'notice' }]);
 	});
 
-	it('speaks the minutes in voice mode', () => {
-		expect(alarmCues('voice', 121, 119)).toEqual([
-			{ kind: 'speak', minutes: 2 }
-		]);
+	it('plays the start tone once, 15 seconds before', () => {
+		expect(alarmCues(16, 14)).toEqual([{ kind: 'tone', tone: 'start' }]);
 	});
 
-	it('gets insistent in the last minute: three beeps every five seconds', () => {
-		expect(alarmCues('beep', 46, 44)).toEqual([{ kind: 'beep', count: 3 }]);
-		expect(alarmCues('beep', 44, 43)).toEqual([]);
+	it('stays quiet at the other minute marks', () => {
+		expect(alarmCues(181, 179)).toEqual([]);
+		expect(alarmCues(121, 119)).toEqual([]);
 	});
 
-	it('marks the start once', () => {
-		expect(alarmCues('beep', 1, -0.5)).toEqual([{ kind: 'start' }]);
+	it('does not tick in the last minute', () => {
+		expect(alarmCues(46, 44)).toEqual([]);
+		expect(alarmCues(31, 29)).toEqual([]);
+	});
+
+	it('plays nothing more when it begins', () => {
+		expect(alarmCues(1, -0.5)).toEqual([]);
 	});
 
 	it('stays quiet before the five minutes', () => {
-		expect(alarmCues('beep', 400, 359)).toEqual([]);
+		expect(alarmCues(400, 359)).toEqual([]);
+	});
+
+	it('plays only the later tone when one tick jumps over both marks', () => {
+		// A throttled background tab can tick once a minute: no chord.
+		expect(alarmCues(70, 10)).toEqual([{ kind: 'tone', tone: 'start' }]);
 	});
 });
 
 describe('createSoonAlarm (#2744)', () => {
 	const setup = (now: { value: Date }) => {
 		const out: AlarmOutput = {
-			beep: vi.fn(),
-			speak: vi.fn(),
-			words: { minutes: (n) => `Noch ${n}`, start: 'Jetzt' },
+			tone: vi.fn(),
 			now: () => now.value
 		};
 		let tick: () => void = () => undefined;
@@ -68,38 +76,65 @@ describe('createSoonAlarm (#2744)', () => {
 		return { out, alarm, tick: () => tick() };
 	};
 
-	it('confirms when armed, rings at the marks and disarms at the start', () => {
+	it('confirms when armed, rings twice and disarms at the start', () => {
 		const now = { value: before(150) };
 		const { out, alarm, tick } = setup(now);
-		alarm.arm('a', START, 'beep');
-		expect(alarm.modeFor('a')).toBe('beep');
-		expect(alarm.modeFor('b')).toBeUndefined();
-		expect(out.beep).toHaveBeenLastCalledWith(1);
-		now.value = before(119);
+		alarm.arm('a', START);
+		expect(alarm.isArmed('a')).toBe(true);
+		expect(alarm.isArmed('b')).toBe(false);
+		expect(out.tone).toHaveBeenLastCalledWith('tick');
+		now.value = before(59);
 		tick();
-		expect(out.beep).toHaveBeenLastCalledWith(2);
+		expect(out.tone).toHaveBeenLastCalledWith('notice');
+		now.value = before(14);
+		tick();
+		expect(out.tone).toHaveBeenLastCalledWith('start');
 		now.value = before(0);
 		tick();
-		expect(out.beep).toHaveBeenLastCalledWith(4);
-		expect(alarm.modeFor('a')).toBeUndefined();
+		// Arm, one minute, 15 seconds: three tones in all.
+		expect(out.tone).toHaveBeenCalledTimes(3);
+		expect(alarm.isArmed('a')).toBe(false);
 	});
 
-	it('speaks in voice mode and can be switched off', () => {
+	it('can be switched off', () => {
 		const now = { value: before(200) };
-		const { out, alarm } = setup(now);
+		const { alarm } = setup(now);
 		const listener = vi.fn();
 		alarm.subscribe(listener);
-		alarm.arm('a', START, 'voice');
-		expect(out.speak).toHaveBeenCalledWith('Noch 4');
+		alarm.arm('a', START);
 		alarm.disarm();
-		expect(alarm.modeFor('a')).toBeUndefined();
+		expect(alarm.isArmed('a')).toBe(false);
 		expect(listener).toHaveBeenCalledTimes(2);
+	});
+
+	it('rings 15 seconds before when armed in the last minute', () => {
+		const now = { value: before(30) };
+		const { out, alarm, tick } = setup(now);
+		alarm.arm('a', START);
+		now.value = before(14);
+		tick();
+		now.value = before(0);
+		tick();
+		expect(vi.mocked(out.tone).mock.calls).toEqual([['tick'], ['start']]);
+	});
+
+	it('still rings once, at the start, when armed after the last mark', () => {
+		const now = { value: before(10) };
+		const { out, alarm, tick } = setup(now);
+		alarm.arm('a', START);
+		now.value = before(5);
+		tick();
+		expect(vi.mocked(out.tone).mock.calls).toEqual([['tick']]);
+		now.value = before(0);
+		tick();
+		expect(vi.mocked(out.tone).mock.calls).toEqual([['tick'], ['start']]);
+		expect(alarm.isArmed('a')).toBe(false);
 	});
 
 	it('does not arm a started appointment', () => {
 		const now = { value: START };
 		const { alarm } = setup(now);
-		alarm.arm('a', START, 'beep');
-		expect(alarm.modeFor('a')).toBeUndefined();
+		alarm.arm('a', START);
+		expect(alarm.isArmed('a')).toBe(false);
 	});
 });

@@ -15,7 +15,13 @@ import {
 import { sessionKindRegistry } from '../../utils/displayFilter/sessionKindRegistry';
 import { forgetKnownAppointments } from '../sessionsList/timeline/conversationAppointments';
 import { forgetReleasedAttachments } from '../message/releasedAttachments';
+import { forgetOwnUploadPreviews } from '../../utils/ownUploadPreviews';
+import { forgetMediaAiConsents } from '../aiImageConsent/mediaAiConsentStore';
 import { forgetKnockBlocks } from '../call/knockFallback/knockFallback';
+import {
+	dropSessionMemory,
+	hasPeerSession
+} from '../sessionCookie/protectedSession';
 import { removeTokenExpiryFromLocalStorage } from '../sessionCookie/accessSessionLocalStorage';
 import { revokePersistedMatrixDevice } from '../sessionCookie/revokeMatrixToken';
 import {
@@ -43,6 +49,14 @@ import {
 	purgeAppWebStorage
 } from '../../services/clientStorageHygiene';
 import { withTimeout } from '../../utils/promiseTimeout';
+import {
+	captureMatrixAccountForDeletion,
+	clearDeletedMatrixAccountStorage
+} from '../../services/matrixAccountStorage';
+import {
+	decideForgetDevice,
+	ForgetDeviceDecision
+} from '../../services/logoutRecoveryKeyReview';
 import { appSnackbarStack } from '../m3Snackbar/snackbarStack';
 import {
 	endPractice,
@@ -105,9 +119,11 @@ const runBoundedLogoutRequest = <Value>(
 export const logout = async (
 	withRedirect: boolean = true,
 	redirectUrl?: string,
-	onLocalSessionEnded?: () => void
+	onLocalSessionEnded?: () => void,
+	// #1096 D2: only an explicit logout forgets the device; see logoutAndForgetDevice.
+	forgetDevice: Exclude<ForgetDeviceDecision, 'cancel'> | null = null
 ) => {
-	if (isRequestInProgress || peerSessionEnded) {
+	if (isRequestInProgress || peerSessionEnded || hasPeerSession()) {
 		return null;
 	}
 	// Claimed before the handlers run: a 401 inside a draft flush calls
@@ -118,6 +134,7 @@ export const logout = async (
 	const sessionScope = getAppSessionScope();
 	const isCurrentSession = () =>
 		!peerSessionEnded &&
+		!hasPeerSession() &&
 		getAppSessionScope()?.identity === sessionScope?.identity;
 
 	// Practice mode's network guard blocks every write, among them the pre-logout
@@ -170,7 +187,21 @@ export const logout = async (
 			);
 		}
 	}
+	// Captured while the Matrix client and the auth cookie still exist.
+	const forgottenAccount = forgetDevice
+		? captureMatrixAccountForDeletion()
+		: null;
 	teardownLocalSession();
+	if (forgottenAccount) {
+		// The client is stopped by now. Shared PCs: the next person must not
+		// inherit this device's keys and sessions (#1096). Awaited before the
+		// redirect, like the server requests.
+		serverRequests.push(
+			clearDeletedMatrixAccountStorage(forgottenAccount, {
+				keepRecoveryKey: forgetDevice === 'forget-keep-key'
+			})
+		);
+	}
 	publishAppSessionEnd(sessionScope);
 	onLocalSessionEnded?.();
 
@@ -185,12 +216,30 @@ export const logout = async (
 	});
 };
 
+/**
+ * A Log out the person chose (button, menu, inactivity sign-out #2469), as
+ * opposed to an expired session or a 401: also deletes this account's Matrix
+ * crypto stores, after showing an unsaved only-copy recovery key once (#1096).
+ * Resolves null when the person stays signed in.
+ */
+export const logoutAndForgetDevice = async (
+	withRedirect: boolean = true,
+	redirectUrl?: string,
+	onLocalSessionEnded?: () => void
+) => {
+	const decision = await decideForgetDevice();
+	if (decision === 'cancel') return null;
+	return logout(withRedirect, redirectUrl, onLocalSessionEnded, decision);
+};
+
 const clearTabSessionRuntime = () => {
 	setMatrixClientServiceRef(null);
 	// User-scoped state must not survive in the next authenticated view.
 	sessionKindRegistry.reset();
 	forgetKnownAppointments();
 	forgetReleasedAttachments();
+	forgetOwnUploadPreviews();
+	forgetMediaAiConsents();
 	// B14: knock blocks, also the in-memory copy (the storage sweep below
 	// takes the last decline text).
 	forgetKnockBlocks();
@@ -201,6 +250,7 @@ const clearTabSessionRuntime = () => {
 export const teardownPeerLocalSession = (): void => {
 	if (peerSessionEnded) return;
 	peerSessionEnded = true;
+	dropSessionMemory();
 	exitPracticeMode();
 	try {
 		getMatrixClientService()?.stopAndCleanup();
@@ -227,6 +277,7 @@ export const teardownPeerLocalSession = (): void => {
  */
 export const teardownLocalSession = (): void => {
 	if (peerSessionEnded) return;
+	if (hasPeerSession()) return teardownPeerLocalSession();
 	// The login form's requests are writes too (#1622). Immediate on purpose:
 	// the session is already gone, nothing practice can still write matters.
 	exitPracticeMode();
@@ -245,7 +296,11 @@ export const teardownLocalSession = (): void => {
 	// does the stored token have to.
 	if (!matrixService) revokePersistedMatrixDevice();
 	LEGACY_MATRIX_LOCAL_STORAGE_KEYS.forEach((key) => {
-		localStorage.removeItem(key);
+		try {
+			localStorage.removeItem(key);
+		} catch {
+			// A refused Web Storage operation must not preserve the sign-in.
+		}
 	});
 	removeAllCookies();
 	clearDraftAuthSessionCache();

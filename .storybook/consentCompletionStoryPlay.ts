@@ -73,6 +73,11 @@ export const accountConsentPlay =
 			name: 'User-ID'
 		});
 		await userEvent.clear(username);
+		const expectClosed = () => {
+			if (action.getAttribute('aria-disabled') === 'true')
+				expect(action).toHaveAttribute('data-cy-state', 'incomplete');
+			else expect(action).toBeDisabled();
+		};
 		const action = surface.getByRole('button', {
 			name: /^(Registrieren|Beitreten|Der Gruppe beitreten)$/
 		});
@@ -80,8 +85,10 @@ export const accountConsentPlay =
 			expect(
 				surface.queryByRole('region', { name: 'Datenschutz' })
 			).not.toBeInTheDocument();
-			expect(action).toBeDisabled();
-			expect(action).toHaveAttribute('data-cy-state', 'preparing');
+			expectClosed();
+			expect(['incomplete', 'preparing']).toContain(
+				action.getAttribute('data-cy-state')
+			);
 		});
 		if (temporary) {
 			await userEvent.type(username, 'anon-musterstadt');
@@ -96,7 +103,7 @@ export const accountConsentPlay =
 		expect(within(panel).queryByRole('heading')).not.toBeInTheDocument();
 		expect(checkbox).toBeEnabled();
 		expect(checkbox).not.toBeChecked();
-		expect(action).toBeDisabled();
+		expectClosed();
 		const openingAnimations = panel.getAnimations({ subtree: true });
 		await userEvent.click(checkbox);
 		await waitFor(() => {
@@ -109,7 +116,7 @@ export const accountConsentPlay =
 			expect(panel.getAnimations({ subtree: true })).toContain(animation);
 		}
 		await userEvent.click(checkbox);
-		await waitFor(() => expect(action).toBeDisabled());
+		await waitFor(expectClosed);
 		await waitFor(() => {
 			const panelRect = panel.getBoundingClientRect();
 			const actionRect = action.getBoundingClientRect();

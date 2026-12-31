@@ -16,7 +16,7 @@ const fetchDataMock = vi.fn();
 vi.mock('./fetchData', () => ({
 	fetchData: (...args: unknown[]) => fetchDataMock(...args),
 	FETCH_METHODS: { GET: 'GET' },
-	FETCH_ERRORS: { CATCH_ALL: 'CATCH_ALL' }
+	FETCH_ERRORS: { CATCH_ALL: 'CATCH_ALL', FORBIDDEN: 'FORBIDDEN' }
 }));
 
 const importModule = async () => await import('./apiGetAgencyConsultantList');
@@ -54,6 +54,19 @@ describe('agency consultant list', () => {
 		const { fetchAgencyConsultantList } = await importModule();
 
 		await expect(fetchAgencyConsultantList('42')).rejects.toThrow('403');
+	});
+
+	it('asks for a refused request (403) to be told apart from a failure', async () => {
+		fetchDataMock.mockResolvedValue([]);
+		const { fetchAgencyConsultantList } = await importModule();
+
+		await fetchAgencyConsultantList('42');
+
+		expect(fetchDataMock).toHaveBeenCalledWith(
+			expect.objectContaining({
+				responseHandling: ['FORBIDDEN', 'CATCH_ALL']
+			})
+		);
 	});
 
 	it('keeps the swallowing variant for callers that only want a list', async () => {

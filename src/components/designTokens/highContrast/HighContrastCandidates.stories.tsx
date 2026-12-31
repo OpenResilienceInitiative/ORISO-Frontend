@@ -53,22 +53,10 @@ export const Overview: Story = {
 	render: () => <HighContrastComparison tenants={[RED_TENANT, BLUE_TENANT]} />
 };
 
-export const RedTenantDesktop1440: Story = {
-	name: 'Red tenant, desktop 1440',
-	globals: desktop1440Globals,
-	render: () => <HighContrastComparison tenants={[RED_TENANT]} />
-};
-
 export const RedTenantPhone390: Story = {
 	name: 'Red tenant, phone 390',
 	globals: phone390Globals,
 	render: () => <HighContrastComparison tenants={[RED_TENANT]} />
-};
-
-export const BlueTenantDesktop1440: Story = {
-	name: 'Blue tenant, desktop 1440',
-	globals: desktop1440Globals,
-	render: () => <HighContrastComparison tenants={[BLUE_TENANT]} />
 };
 
 export const BlueTenantPhone390: Story = {

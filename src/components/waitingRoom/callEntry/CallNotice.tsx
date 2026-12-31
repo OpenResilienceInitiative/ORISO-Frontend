@@ -10,6 +10,7 @@ import {
 	registrationScreenIntroSx,
 	registrationScreenTitleSx
 } from '../../registration/registrationDesign/registrationDesign';
+import { WaitingRoomError } from '../WaitingRoomError';
 import { useCallEntryCopy } from './callEntryCopy';
 import { CallEntryBlocker } from './callEntryTypes';
 
@@ -21,6 +22,11 @@ const ICONS: Record<CallEntryBlocker, React.ReactNode> = {
 	callEnded: <CallEndRoundedIcon />,
 	linkInvalid: <LinkOffRoundedIcon />
 };
+
+export const canRetryDeviceCheck = (blocker: CallEntryBlocker) =>
+	blocker === 'permissionDenied' ||
+	blocker === 'noDevice' ||
+	blocker === 'deviceBusy';
 
 /**
  * What stands in the column when the check cannot run. Each case says what
@@ -36,6 +42,43 @@ export const CallNotice = ({
 	compact?: boolean;
 }) => {
 	const text = useCallEntryCopy().blocker[blocker];
+	const instructions = text.steps.length > 0 && (
+		<Box
+			component="ol"
+			sx={{
+				'textAlign': 'left',
+				'mt': 3,
+				'mx': 'auto',
+				'maxWidth': 420,
+				'pl': 3,
+				'color': registrationMd3.onSurface,
+				'fontSize': compact ? '0.9375rem' : 15,
+				'lineHeight': 1.6,
+				'& li + li': { mt: 1 }
+			}}
+		>
+			{text.steps.map((step) => (
+				<li key={step}>{step}</li>
+			))}
+		</Box>
+	);
+	if (!compact && canRetryDeviceCheck(blocker)) {
+		return (
+			<Box
+				data-testid="call-notice"
+				data-blocker={blocker}
+				sx={{ display: 'contents' }}
+			>
+				<WaitingRoomError
+					title={text.title}
+					body={text.body}
+					icon={ICONS[blocker]}
+				>
+					{instructions}
+				</WaitingRoomError>
+			</Box>
+		);
+	}
 	return (
 		<Box
 			data-testid="call-notice"
@@ -90,26 +133,7 @@ export const CallNotice = ({
 			>
 				{text.body}
 			</Typography>
-			{text.steps.length > 0 && (
-				<Box
-					component="ol"
-					sx={{
-						'textAlign': 'left',
-						'mt': 3,
-						'mx': 'auto',
-						'maxWidth': 420,
-						'pl': 3,
-						'color': registrationMd3.onSurface,
-						'fontSize': compact ? '0.9375rem' : 15,
-						'lineHeight': 1.6,
-						'& li + li': { mt: 1 }
-					}}
-				>
-					{text.steps.map((step) => (
-						<li key={step}>{step}</li>
-					))}
-				</Box>
-			)}
+			{instructions}
 		</Box>
 	);
 };

@@ -18,7 +18,7 @@ const SRC = join(__dirname, '..');
 const REGISTRY = new Set<string>(CONVERSATION_FEATURE_KEYS);
 /** Conversation capability families; any key of these families must be in the registry. */
 const CONVERSATION_FAMILY =
-	/\bfeature(?:Calls|AudioCalls|VideoCalls|VoiceMessages|MediaUpload|MediaInlineDisplay|MediaAiScanTeam|Supervision|TeamDiscussion|Threads|AnonymousChat|GroupChatV2|InternalGroupChat|SelfHelpGroups)[A-Za-z]*Enabled\b/g;
+	/\bfeature(?:Calls|AudioCalls|VideoCalls|VoiceMessages|MediaUpload|MediaInlineDisplay|MediaAiScan|Supervision|TeamDiscussion|Threads|AnonymousChat|GroupChatV2|InternalGroupChat|SelfHelpGroups)[A-Za-z]*Enabled\b/g;
 
 const sourceFiles = (dir: string): string[] =>
 	readdirSync(dir).flatMap((name) => {
@@ -77,6 +77,19 @@ describe('conversation feature registry (#363)', () => {
 				.map((key) => `${key} (${relative(SRC, file)})`)
 		);
 		expect(offenders).toEqual([]);
+	});
+
+	it('registers the whole AI image check family (#2976)', () => {
+		expect(CONVERSATION_FEATURE_KEYS).toEqual(
+			expect.arrayContaining([
+				'featureMediaAiScanEnabled',
+				'featureMediaAiScanAnonymousChatsEnabled',
+				'featureMediaAiScanOneOnOneChatsEnabled',
+				'featureMediaAiScanGroupChatsEnabled',
+				'featureMediaAiScanSupervisionChatsEnabled',
+				'featureMediaAiScanTeamDiscussionsEnabled'
+			])
+		);
 	});
 
 	describe.each(CONVERSATION_FEATURE_KEYS.map((key) => [key]))(

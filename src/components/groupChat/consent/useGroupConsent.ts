@@ -11,6 +11,7 @@ import {
 } from '../../anonymousChat/entryRoom/entryRoomConsent';
 import { useGroupDepartment } from './useGroupDepartment';
 import { useConsentSentences } from '../../waitingRoom/useConsentSentences';
+import { groupInviteConsent } from '../waitingAdmission/groupInviteJoinIntent';
 import { useConsentContext } from '../../waitingRoom/useConsentContext';
 
 /**
@@ -114,6 +115,20 @@ export const useGroupConsent = (agencyId?: number | null) => {
 		...consent,
 		readable: consent.readable && !names.pending,
 		department,
+		invitePolicy:
+			department && departmentConsent.status === 'ok'
+				? groupInviteConsent(
+						department.agencyId,
+						department.topicId,
+						i18n?.language || 'de',
+						departmentConsent.sentence
+							? {
+									sentence: departmentConsent.sentence,
+									versionId: departmentConsent.versionId
+								}
+							: null
+					)
+				: null,
 		record
 	};
 };

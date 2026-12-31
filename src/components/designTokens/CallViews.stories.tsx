@@ -21,6 +21,11 @@
  */
 import * as React from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
+import {
+	callHarnessBase,
+	HarnessMissing,
+	useHarnessPresent
+} from '../../../.storybook/callHarness';
 
 type Situation = 'group' | 'oneOnOne';
 
@@ -34,11 +39,6 @@ interface CallViewArgs {
 	notes: boolean;
 	phone: boolean;
 }
-
-const configuredBase = (
-	(import.meta.env.STORYBOOK_CALL_HARNESS_URL as string | undefined) ||
-	'./call-harness'
-).replace(/\/+$/, '');
 
 /** The harness address for the chosen situation. */
 const harnessUrl = (base: string, args: CallViewArgs): string => {
@@ -60,55 +60,17 @@ const harnessUrl = (base: string, args: CallViewArgs): string => {
 	return `${base}/harness/buehne.html?${query.toString()}`;
 };
 
-/**
- * Whether the built pages are there. Same-origin only: a 404 in a frame
- * would otherwise look like a broken call view.
- */
-const useHarnessPresent = (page: string): boolean | null => {
-	const [present, setPresent] = React.useState<boolean | null>(null);
-	React.useEffect(() => {
-		if (/^https?:/.test(configuredBase)) {
-			setPresent(true);
-			return;
-		}
-		let live = true;
-		fetch(`${configuredBase}/harness/${page}.html`)
-			.then(async (res) =>
-				res.ok ? (await res.text()).includes('visual proof') : false
-			)
-			.catch(() => false)
-			.then((ok) => live && setPresent(ok));
-		return () => {
-			live = false;
-		};
-	}, [page]);
-	return present;
-};
-
 const CallView: React.FC<CallViewArgs> = (args) => {
 	const page = args.situation === 'oneOnOne' ? 'einzelCall' : 'buehne';
 	const present = useHarnessPresent(page);
 	if (present === null) return null;
-	if (!present) {
-		return (
-			<p style={{ padding: 24, maxWidth: '65ch' }}>
-				The call view pages are not part of this Storybook build. CI
-				adds them from ORISO-ElementCall; locally, run{' '}
-				<code>yarn build:harness</code> there and copy{' '}
-				<code>dist-harness</code> to <code>public/call-harness</code>{' '}
-				for <code>npm run storybook</code>, or to{' '}
-				<code>storybook-static/call-harness</code> for a built
-				Storybook. Or set <code>STORYBOOK_CALL_HARNESS_URL</code> to a
-				running harness.
-			</p>
-		);
-	}
+	if (!present) return <HarnessMissing />;
 	const frame = (
 		<iframe
 			// A new frame per address: the pages read their parameters once.
-			key={harnessUrl(configuredBase, args)}
+			key={harnessUrl(callHarnessBase, args)}
 			title="Call view"
-			src={harnessUrl(configuredBase, args)}
+			src={harnessUrl(callHarnessBase, args)}
 			style={{
 				width: args.phone ? 390 : '100%',
 				height: args.phone ? 844 : '100vh',

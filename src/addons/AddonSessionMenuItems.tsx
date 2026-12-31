@@ -13,12 +13,14 @@ import { appTitle, useCaseAddonApps } from './addonRegistry';
 import { localizedText } from './addonLink';
 import { AddonBadge } from './AddonBadge';
 import { AddonIcon } from './AddonIcon';
-import { addonActionId, withAddonPanel } from './addonPanel';
+import { addonActionId, AddonPanelSlot, withAddonPanel } from './addonPanel';
 import './addons.styles';
 
 interface AddonSessionMenuItemsProps {
 	/** Closes the menu before the app opens beside the chat. */
 	onSelect: () => void;
+	/** Defaults to the session menu slot of the viewer's role. */
+	slot?: AddonPanelSlot;
 }
 
 /**
@@ -26,16 +28,19 @@ interface AddonSessionMenuItemsProps {
  * each opens its app in the side panel beside the chat.
  */
 export const AddonSessionMenuItems = ({
-	onSelect
+	onSelect,
+	slot: requestedSlot
 }: AddonSessionMenuItemsProps) => {
 	const activeSession = useContext(ActiveSessionContext)?.activeSession;
 	const userData = useContext(UserDataContext)?.userData;
 	const locale = useContext(LocaleContext)?.locale ?? 'de';
 	const location = useLocation();
 	const navigate = useNavigate();
-	const slot = hasUserAuthority(AUTHORITIES.CONSULTANT_DEFAULT, userData)
-		? 'consultant.session-menu'
-		: 'asker.session-menu';
+	const slot =
+		requestedSlot ??
+		(hasUserAuthority(AUTHORITIES.CONSULTANT_DEFAULT, userData)
+			? 'consultant.session-menu'
+			: 'asker.session-menu');
 	const apps = useCaseAddonApps(slot, {
 		agencyId: activeSession?.item?.agencyId,
 		sessionId: activeSession?.item?.id

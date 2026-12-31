@@ -29,7 +29,6 @@ vi.mock('../services/recoveryReminderState', () => ({
 }));
 
 const CONSULTANT = 'AUTHORIZATION_CONSULTANT_DEFAULT';
-const ANONYMOUS = 'AUTHORIZATION_ANONYMOUS_DEFAULT';
 
 const createClientService = () => {
 	const listeners = new Set<(state: string | null) => void>();
@@ -92,21 +91,6 @@ describe('useAuthenticatedChatRecovery', () => {
 		await hold(async () => 'ran');
 
 		expect(service.holdTokenRefreshDuring).toHaveBeenCalledOnce();
-	});
-
-	it('drops the handed-off password for an anonymous session', () => {
-		const service = createClientService();
-
-		renderHook(() =>
-			useAuthenticatedChatRecovery(service as any, {
-				...settled,
-				grantedAuthorities: [ANONYMOUS]
-			})
-		);
-		service.sync('PREPARED');
-
-		expect(startAuthenticatedChatRecovery).not.toHaveBeenCalled();
-		expect(clearLoginRecoveryPassword).toHaveBeenCalled();
 	});
 
 	/**

@@ -4,6 +4,22 @@ $unreadBubbleSize: 8px;
 $unreadBubbleAnimation: count 500ms ease 500ms forwards;
 
 .navigation {
+	// Build label below "Abmelden" (ORISO-Frontend#3023): quiet text in the
+	// flow of the rail, so it can never lie over a page the way the old fixed
+	// label lay over the phone chat (#2775).
+	&__buildIdentity {
+		display: block;
+		box-sizing: border-box;
+		width: 100%;
+		padding: 4px 4px 0;
+		color: var(--m3-on-surface-variant, #4f565d);
+		font-size: 0.625rem;
+		line-height: 1.2;
+		text-align: center;
+		overflow-wrap: anywhere;
+		pointer-events: none;
+	}
+
 	&__wrapper {
 		background-color: #eae7e8;
 		border-right: 2px solid #ffffff;

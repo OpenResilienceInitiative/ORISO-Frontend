@@ -44,7 +44,7 @@ const isDayDisabled = (day: Dayjs, minDate?: Dayjs, maxDate?: Dayjs) =>
 	);
 
 const dayCellSx = {
-	'width': `${DAY_CELL_SIZE}px`,
+	'width': `min(100%, ${DAY_CELL_SIZE}px)`,
 	'height': `${DAY_CELL_SIZE}px`,
 	'borderRadius': '50%',
 	'color': orisoDateTimeColors.onSurface,
@@ -264,7 +264,9 @@ export const OrisoCalendar = ({
 	return (
 		<Box
 			sx={
-				disableContainer ? { width: '304px' } : orisoCalendarContainerSx
+				disableContainer
+					? { width: 'var(--calendar-embedded-width, 304px)' }
+					: orisoCalendarContainerSx
 			}
 		>
 			{/* Figma docked header: ‹ Month ▾ › on the left, ‹ Year ▾ › right */}
@@ -389,7 +391,7 @@ export const OrisoCalendar = ({
 						role="row"
 						sx={{
 							display: 'grid',
-							gridTemplateColumns: 'repeat(7, 1fr)',
+							gridTemplateColumns: 'repeat(7, minmax(0, 1fr))',
 							justifyItems: 'center',
 							height: `${DAY_CELL_SIZE}px`,
 							alignItems: 'center'
@@ -415,7 +417,8 @@ export const OrisoCalendar = ({
 							role="row"
 							sx={{
 								display: 'grid',
-								gridTemplateColumns: 'repeat(7, 1fr)',
+								gridTemplateColumns:
+									'repeat(7, minmax(0, 1fr))',
 								justifyItems: 'center',
 								marginBottom: '4px'
 							}}

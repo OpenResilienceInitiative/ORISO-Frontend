@@ -5,6 +5,7 @@ import {
 	avatarIdOfFile,
 	chosenAvatarOf,
 	counsellorChoiceOf,
+	counsellorMotifFilesOf,
 	COUNSELLOR_MOTIF_FILES,
 	ownAskerAvatar,
 	personAvatarChoiceOf
@@ -155,6 +156,18 @@ describe('counsellorChoiceOf under an admin-chosen set (ORISO-Admin#1527)', () =
 				'geometry'
 			)
 		).toEqual({ kind: 'motif', file: 'geometry-circle-1.svg' });
+	});
+
+	it('keeps a stored triangle under geometry, though it is offered no more', () => {
+		const triangle = {
+			kind: 'motif' as const,
+			file: 'geometry-triangle-1.svg'
+		};
+		expect(counsellorMotifFilesOf('geometry')).not.toContain(triangle.file);
+		expect(counsellorChoiceOf(triangle, 'geometry')).toEqual(triangle);
+		expect(counsellorChoiceOf(triangle, 'persons')).toEqual({
+			kind: 'initials'
+		});
 	});
 
 	it('shows everyone initials when the admin chose initials', () => {

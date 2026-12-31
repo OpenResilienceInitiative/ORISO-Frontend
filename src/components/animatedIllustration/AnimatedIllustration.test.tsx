@@ -186,7 +186,28 @@ describe('animation playback policy', () => {
 		);
 
 		expect(hits).toEqual([
-			'src/components/animatedIllustration/AnimatedIllustration.tsx'
+			'src/components/animatedIllustration/AnimatedIllustration.tsx',
+			// The one approved exception (product owner, 10 Dec 2026): the AI
+			// image check scan loops for exactly as long as the check runs, which
+			// has no known duration. Do not add a second entry without the same
+			// explicit decision.
+			'src/components/message/AiImageScanAnimation.tsx'
+		]);
+	});
+
+	it('themes every player through useThemedLottie', () => {
+		// Both lottie-react importers above once carried their own palette
+		// subscription and recolouring (#2976). The hook is the one place that
+		// rewrites Lottie colours; the players only decide playback.
+		const hits = scriptFilesUnder('src').filter(
+			(file) =>
+				!/\.test\.tsx?$/.test(file) &&
+				!file.endsWith('lottieColorUtils.ts') &&
+				readFileSync(file, 'utf8').includes('recolorLottieAccent')
+		);
+
+		expect(hits).toEqual([
+			'src/components/animatedIllustration/useThemedLottie.ts'
 		]);
 	});
 

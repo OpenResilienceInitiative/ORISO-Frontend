@@ -99,7 +99,7 @@ describe('PerspectivePreview (P0 Übungen)', () => {
 		);
 		fireEvent.click(screen.getByText('practice.preview.step.ringing'));
 		fireEvent.click(
-			document.querySelector('.call-fab--answer') as HTMLElement
+			document.querySelector('.call-fab-button--answer') as HTMLElement
 		);
 		expect(document.querySelector('.practicePreview__stage')).toBeTruthy();
 	});
@@ -114,7 +114,7 @@ describe('PerspectivePreview (P0 Übungen)', () => {
 		);
 		fireEvent.click(screen.getByText('practice.preview.step.ringing'));
 		const answer = document.querySelector(
-			'.call-fab--answer'
+			'.call-fab-button--answer'
 		) as HTMLElement;
 		answer.focus();
 		fireEvent.click(answer);
@@ -144,7 +144,12 @@ describe('PerspectivePreview (P0 Übungen)', () => {
 		const outside = screen.getByTestId('practice-preview-speed');
 		outside.focus();
 		advance(2500 + 6000);
-		expect(document.querySelector('.call-fab--hangup')).toBeTruthy();
+		// A hang-up handset is on screen: the ringing card's or the stage's.
+		expect(
+			document.querySelector(
+				'.call-fab-button--hangup, .call-fab--hangup'
+			)
+		).toBeTruthy();
 		expect(document.activeElement).toBe(outside);
 	});
 

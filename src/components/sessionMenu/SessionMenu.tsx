@@ -33,6 +33,7 @@ import {
 	NOTIFICATION_TYPE_WARNING
 } from '../../globalState';
 import { STATUS_REJECTED } from '../../globalState/interfaces/SessionsDataInterface';
+import type { TopicSessionInterface } from '../../globalState/interfaces';
 import { startRoomCall } from '../call/startRoomCall';
 import { StartCallRequest, type CallKind } from '../call/startCallIntent';
 import { callRoomName } from '../call/callRoomName';
@@ -57,10 +58,16 @@ import {
 	SESSION_LIST_TAB_ARCHIVE,
 	SESSION_LIST_TYPES
 } from '../session/sessionHelpers';
+import { archiveSession, endsChatForGuest } from '../session/archiveSession';
 import { getModality, Modality } from '../session/getModality';
-import { isFinishedLiveChat } from '../sessionsList/finishedLiveChat';
+import {
+	isFinishedLiveChat,
+	isReadOnlyLiveChat
+} from '../sessionsList/finishedLiveChat';
 import { Overlay, OVERLAY_FUNCTIONS } from '../overlay/Overlay';
 import {
+	ARCHIVE_RUNNING_LIVE_CHAT,
+	archiveLiveChatConfirmOverlayItem,
 	archiveSessionSuccessOverlayItem,
 	endTopicDuplicateConfirmOverlayItem,
 	endTopicDuplicateErrorOverlayItem,
@@ -71,15 +78,11 @@ import {
 	SWITCH_OFF_TEAM_CHAT,
 	teamChatSwitchOffConfirmOverlayItem
 } from './sessionMenuHelpers';
-import {
-	apiPutArchive,
-	apiPutDearchive,
-	apiPutGroupChat,
-	GROUP_CHAT_API
-} from '../../api';
-import { logout } from '../logout/logout';
+import { apiPutDearchive, apiPutGroupChat, GROUP_CHAT_API } from '../../api';
+import { logoutAndForgetDevice } from '../logout/logout';
 import { mobileListView } from '../app/navigationHandler';
 import {
+	canDeleteCircle,
 	canEditGroupChatSettings,
 	canModerateGroupChat
 } from '../groupChat/groupChatHelpers';
@@ -109,6 +112,9 @@ import { useSearchParam } from '../../hooks/useSearchParams';
 import { useTranslation } from 'react-i18next';
 import { ReactComponent as CreateAppointmentIcon } from '../../resources/img/icons/calendar-plus.svg';
 import { ReactComponent as KeepAccountIcon } from '../../resources/img/icons/add-shield.svg';
+import { ReactComponent as AiImageConsentIcon } from '../../resources/img/icons/ai-image-check.svg';
+import { useMediaAiScan } from '../../hooks/useMediaAiScan';
+import { useAiImageConsentsMenuEntry } from '../aiImageConsent/useAiImageConsentsMenuEntry';
 import { useKeepAccountDialog } from '../temporaryAccount/KeepAccountEntry';
 import { ReactComponent as SendNewLinkIcon } from '../../resources/img/icons/url.svg';
 import { LegalLinksContext } from '../../globalState/provider/LegalLinksProvider';
@@ -153,6 +159,27 @@ import { ReactComponent as EndDuplicateIcon } from '../../resources/img/icons/cl
 import { apiPutEndTopicDuplicate } from '../../api/apiFurtherCounselling';
 import { FETCH_ERRORS } from '../../api/fetchData';
 import {
+	isGuestAccessExpired,
+	pendingDeletionOf
+} from '../sessionDeletion/pendingDeletion';
+import {
+	RestoreRefusal,
+	restoreRefusalOf
+} from '../sessionDeletion/restoreRefusal';
+import { RestoreRefusedDialog } from '../sessionDeletion/RestoreRefusedDialog';
+import { DeleteChatDialog } from '../sessionDeletion/DeleteChatDialog';
+import {
+	chatKey,
+	runningChatDeletion,
+	startChatDeletion,
+	startCircleDeletion
+} from '../sessionDeletion/runningChatDeletions';
+import { useSeekerDeletionWindows } from '../sessionDeletion/useDeletionWindows';
+import { ReactComponent as DeleteChatIcon } from '../../resources/img/icons/trash.svg';
+import { errorSnackbarEntry } from '../m3Snackbar/errorSnackbarEntry';
+import { appSnackbarStack } from '../m3Snackbar/snackbarStack';
+
+import {
 	canEndTopicDuplicate,
 	canRecommendFurtherCounselling
 } from '../furtherCounselling/furtherCounsellingRules';
@@ -163,11 +190,15 @@ import { CaseHandoverOffer } from '../caseHandover/CaseHandoverOffer';
 import { useRecommendAllowedInModality } from '../furtherCounselling/useRecommendAllowedInModality';
 import { getGroupChatInfoLink } from '../groupChat/groupChatInfoLink';
 import { AddonSessionMenuItems } from '../../addons/AddonSessionMenuItems';
+import { useAddonSessionActionsBadge } from '../../addons/AddonSessionActions';
 import { useOwnTemporaryAccount } from '../temporaryAccount/temporaryAccountStore';
-import { isAnonymousAsker } from '../termsandconditions/isAnonymousAsker';
+import { isLiveChatGuest } from '../../utils/liveChatGuest';
 import { emitTourEvent } from '../productTour/tourEvents';
 import { GROUP_CIRCLE_STOP_DIALOG_LEFT } from '../productTour/tours/groupCircleTour';
 import { anonymousEndChatLabelKey } from './anonymousEndChatLabel';
+
+// FE#2974: the same failure twice replaces the first pop-up.
+const DELETE_CHAT_FAILED_ID = 'session-delete-chat-failed';
 
 export interface SessionMenuProps {
 	hasUserInitiatedStopOrLeaveRequest: React.MutableRefObject<boolean>;
@@ -187,6 +218,11 @@ export interface SessionMenuProps {
 	 */
 	callsInMenu?: boolean;
 	/**
+	 * The counsellor's add-on header actions become rows of this menu where
+	 * the header is compact (phone, narrow pane); their badges add up on ⋮.
+	 */
+	addonActionsInMenu?: boolean;
+	/**
 	 * FE#1960: opens the 1:1 appointment dialog. Set only while the
 	 * counsellor may create one here and the backend can store it.
 	 */
@@ -204,6 +240,8 @@ export interface SessionMenuProps {
 	onSwitchTeamChatOff?: () => Promise<void> | void;
 	/** The team-chat switch in flight; its row is disabled meanwhile. */
 	teamChatToggling?: 'on' | 'off' | null;
+	/** #2976: the case's side rooms this viewer writes in, for their consents. */
+	sideRoomIds?: { supervision?: string; team?: string };
 	/**
 	 * #2252: "Neuen Link senden" for an expired Direkteinladung of this
 	 * conversation. Set only while there is one.
@@ -253,9 +291,17 @@ export const SessionMenu = (props: SessionMenuProps) => {
 		teamUnreadCount > 0
 			? `${translate('enquiry.teamDiscussion.open')}: ${translate('supervision.panel.unread', { count: teamUnreadCount })}`
 			: '';
-	const menuLabel = [translate('app.menu'), teamUnreadLabel]
+	const addonBadge = useAddonSessionActionsBadge(
+		Boolean(props.addonActionsInMenu)
+	);
+	const menuLabel = [
+		translate('app.menu'),
+		teamUnreadLabel,
+		...addonBadge.labels
+	]
 		.filter(Boolean)
 		.join(', ');
+	const menuBadgeCount = teamUnreadCount + addonBadge.count;
 
 	const legalLinks = useContext(LegalLinksContext);
 
@@ -352,6 +398,43 @@ export const SessionMenu = (props: SessionMenuProps) => {
 	const [notifConfigOpen, setNotifConfigOpen] = useState(false);
 	/* UserService#1662: a guest without an account can keep it from here. */
 	const keepAccount = useKeepAccountDialog();
+	/* #2976: "Einwilligungen" holds the AI image check consent of each room
+	   of this conversation; offered only where the check is on for its chat
+	   type. The room's type counts, not the viewer's role: a supervisor
+	   reads the client chat under the client chat's switch. */
+	const mainAiScan = useMediaAiScan(
+		currentTenantSettings,
+		activeSession.isGroup
+			? 'group'
+			: getModality(activeSession) === Modality.LIVE_CHAT
+				? 'anonymous'
+				: 'oneOnOne'
+	).state;
+	const supervisionAiScan = useMediaAiScan(
+		currentTenantSettings,
+		'supervision'
+	).state;
+	const teamAiScan = useMediaAiScan(currentTenantSettings, 'team').state;
+	const holdsAiConsent = (state: string) =>
+		state === 'on' || state === 'unavailable';
+	const aiImageConsents = useAiImageConsentsMenuEntry([
+		{
+			roomId: activeSession.item?.matrixRoomId ?? undefined,
+			active: holdsAiConsent(mainAiScan),
+			label: translate('chatStage.switcher.mainChat'),
+			isMain: true
+		},
+		{
+			roomId: props.sideRoomIds?.supervision,
+			active: holdsAiConsent(supervisionAiScan),
+			label: translate('chatStage.menu.supervisionChat')
+		},
+		{
+			roomId: props.sideRoomIds?.team,
+			active: holdsAiConsent(teamAiScan),
+			label: translate('chatStage.menu.teamChat')
+		}
+	]);
 	const { settings: notifSettings, updateSettings: updateNotifSettings } =
 		useNotificationSettings();
 	const appConfig = useAppConfig();
@@ -393,10 +476,18 @@ export const SessionMenu = (props: SessionMenuProps) => {
 		isGroup: Boolean(activeSession.isGroup),
 		isSupervisor: Boolean(props.isSupervisor)
 	});
+	// Frank, 23 Dec 2026: nobody is left to answer once the guest access expired.
+	const isGuestExpired = isGuestAccessExpired(activeSession);
 	// FE#2251: in a live chat only when the counselling centre switched it on.
 	const recommendAllowedInModality = useRecommendAllowedInModality();
+	// FE#2974, ADR-049 D1/D3: a chat the advice seeker deleted, or whose
+	// account they deleted, waits in the archive until it is purged.
+	const pendingDeletion = pendingDeletionOf(activeSession);
 	const showRecommendFurtherCounselling =
-		showRequestAdvice && recommendAllowedInModality;
+		showRequestAdvice &&
+		recommendAllowedInModality &&
+		!isGuestExpired &&
+		!pendingDeletion;
 	const [recommendDialogOpen, setRecommendDialogOpen] = useState(false);
 	const [recommendationStatus, setRecommendationStatus] = useState<
 		'idle' | 'sent' | 'announced'
@@ -426,7 +517,10 @@ export const SessionMenu = (props: SessionMenuProps) => {
 			>[0]['current'],
 			sessions: Array.isArray(sessionList) ? sessionList : []
 		});
+	// FE#2974: nobody but the advice seeker brings a deleted chat back, so the
+	// counsellor gets neither "Archivieren" nor "Wiederherstellen" for it.
 	const showArchiveRow =
+		!pendingDeletion &&
 		!hasUserAuthority(AUTHORITIES.ASKER_DEFAULT, userData) &&
 		type !== SESSION_LIST_TYPES.ENQUIRY &&
 		!isRejectedCase &&
@@ -530,16 +624,28 @@ export const SessionMenu = (props: SessionMenuProps) => {
 		setOverlayActive(true);
 	};
 
-	// The "archived" confirmation is shown only once the server accepted; a
-	// refusal shows the error and leaves the chat where it is.
+	// #3099: the confirmation belongs to the live chat that opened it.
+	const archiveSessionIdRef = useRef<number | undefined>(undefined);
 	const handleArchiveSession = () => {
 		closeMenu();
 		menuTriggerRef.current?.focus();
 		if (isRequestInProgress) return;
+		if (endsChatForGuest(activeSession)) {
+			archiveSessionIdRef.current = activeSession.item.id;
+			setOverlayItem(archiveLiveChatConfirmOverlayItem);
+			setOverlayActive(true);
+			return;
+		}
+		archiveOpenSession();
+	};
+
+	// The "archived" confirmation is shown only once the server accepted; a
+	// refusal shows the error and leaves the chat where it is.
+	const archiveOpenSession = () => {
 		setIsRequestInProgress(true);
 		const sessionId = activeSession.item.id;
 		const sessionGroupId = activeSession.item.matrixRoomId;
-		apiPutArchive(sessionId)
+		archiveSession(activeSession)
 			.then(() => {
 				sessionsDispatch({
 					type: REMOVE_SESSIONS,
@@ -554,8 +660,12 @@ export const SessionMenu = (props: SessionMenuProps) => {
 			});
 	};
 
+	const [restoreRefusal, setRestoreRefusal] = useState<RestoreRefusal | null>(
+		null
+	);
 	const handleDearchiveSession = () => {
 		apiPutDearchive(activeSession.item.id, [
+			FETCH_ERRORS.CONFLICT_WITH_RESPONSE,
 			FETCH_ERRORS.CATCH_ALL_EXCEPT_UNAUTHORIZED
 		])
 			.then(() => {
@@ -573,7 +683,14 @@ export const SessionMenu = (props: SessionMenuProps) => {
 					closeMenu();
 				}, 1000);
 			})
-			.catch(() => {
+			.catch((error) => {
+				closeMenu();
+				// ADR-049 D3: the advice seeker deleted the chat or the account.
+				const refusal = restoreRefusalOf(error);
+				if (refusal) {
+					setRestoreRefusal(refusal);
+					return;
+				}
 				setOverlayItem(groupChatErrorOverlayItem);
 				setOverlayActive(true);
 			});
@@ -600,6 +717,7 @@ export const SessionMenu = (props: SessionMenuProps) => {
 					if (removedIds) {
 						sessionsDispatch({
 							type: REMOVE_SESSIONS,
+							isGroup: true,
 							ids: removedIds
 						});
 					}
@@ -637,6 +755,7 @@ export const SessionMenu = (props: SessionMenuProps) => {
 			if (overlayItem === leaveGroupChatSuccessOverlayItem) {
 				sessionsDispatch({
 					type: REMOVE_SESSIONS,
+					isGroup: true,
 					ids: activeSession.item.matrixRoomId
 						? [activeSession.item.matrixRoomId]
 						: [activeSession.item.id]
@@ -644,7 +763,7 @@ export const SessionMenu = (props: SessionMenuProps) => {
 			}
 			setRedirectToSessionsList(true);
 		} else if (buttonFunction === OVERLAY_FUNCTIONS.LOGOUT) {
-			logout();
+			logoutAndForgetDevice();
 		} else if (buttonFunction === OVERLAY_FUNCTIONS.ARCHIVE) {
 			// The request already succeeded; this only leaves the archived chat.
 			setOverlayActive(false);
@@ -653,6 +772,15 @@ export const SessionMenu = (props: SessionMenuProps) => {
 			closeMenu();
 			mobileListView();
 			navigate(listPath);
+		} else if (buttonFunction === ARCHIVE_RUNNING_LIVE_CHAT) {
+			// Another chat was opened meanwhile: nobody confirmed that one.
+			if (archiveSessionIdRef.current === activeSession.item.id) {
+				archiveOpenSession();
+				return;
+			}
+			setOverlayActive(false);
+			setOverlayItem(null);
+			setIsRequestInProgress(false);
 		} else if (buttonFunction === SWITCH_OFF_TEAM_CHAT) {
 			// The case changed while the confirmation was open: never switch
 			// off the team chat of a case nobody confirmed it for.
@@ -751,9 +879,63 @@ export const SessionMenu = (props: SessionMenuProps) => {
 	/* FE#2287: without free time only a registered asker is pointed to the
 	   chat; a temporary (direct-link) or anonymous asker is not. Read before
 	   the redirect below so the hook order never changes. */
-	const { account: ownTemporaryAccount } = useOwnTemporaryAccount(
-		!!hasUserAuthority(AUTHORITIES.ASKER_DEFAULT, userData)
+	const { account: ownTemporaryAccount, status: temporaryAccountStatus } =
+		useOwnTemporaryAccount(
+			!!hasUserAuthority(AUTHORITIES.ASKER_DEFAULT, userData)
+		);
+
+	// FE#2974: before the early return, so the hook order never changes.
+	// FE#2730: the owner of a Gesprächskreis deletes it, whether it runs or not.
+	const showDeleteCircleRow =
+		!isPracticing && canDeleteCircle(activeSession, userData);
+	// The chat the delete dialog was opened for. The menu stays mounted when the
+	// open chat changes; the question then goes, so it never hits another chat.
+	const [deleteChatKey, setDeleteChatKey] = useState<string | null>(null);
+	// The open chat's running deletion, also one started before leaving the chat.
+	const [chatDeletion, setChatDeletion] = useState<{
+		key: string;
+		request: Promise<void>;
+	} | null>(null);
+	const activeSessionId = activeSession.item?.id;
+	const openIsGroup = Boolean(activeSession.isGroup);
+	const openChatKey = chatKey(openIsGroup, activeSessionId);
+	// FE#2974: asked when a delete dialog opens, so it names today's window.
+	const deletionWindows = useSeekerDeletionWindows(
+		deleteChatKey === openChatKey
 	);
+	useEffect(() => {
+		setDeleteChatKey((current) =>
+			current === openChatKey ? current : null
+		);
+		const request = runningChatDeletion(openChatKey);
+		setChatDeletion(request ? { key: openChatKey, request } : null);
+	}, [openChatKey]);
+	useEffect(() => {
+		if (!chatDeletion || chatDeletion.key !== openChatKey) return;
+		// `reloadActiveSession` loads the chat it was made for, so it must not
+		// run any more once another chat is open.
+		let chatIsOpen = true;
+		const finish = () => {
+			setDeleteChatKey(null);
+			setChatDeletion(null);
+		};
+		chatDeletion.request.then(
+			() => {
+				if (!chatIsOpen) return;
+				finish();
+				// A circle moved to the archive; a chat comes back read-only,
+				// with its deletion date and the undo.
+				if (openIsGroup) setRedirectToSessionsList(true);
+				else reloadActiveSession?.();
+			},
+			() => {
+				if (chatIsOpen) finish();
+			}
+		);
+		return () => {
+			chatIsOpen = false;
+		};
+	}, [chatDeletion, openChatKey, openIsGroup, reloadActiveSession]);
 
 	if (redirectToSessionsList) {
 		mobileListView();
@@ -804,8 +986,15 @@ export const SessionMenu = (props: SessionMenuProps) => {
 	const isAudioCallsEnabled = callGates.audio && !isPracticing;
 	const isVideoCallsEnabled = callGates.video && !isPracticing;
 
+	// Frank, 11 Dec 2026: an ended or archived live chat is read-only; no
+	// call goes into it (side rooms have their own controls).
+	const isEndedLiveChat = isReadOnlyLiveChat(activeSession);
+	// FE#2974: neither into a chat that waits for its deletion.
 	const hasVideoCallFeatures = () =>
 		!isRejectedCase &&
+		!isEndedLiveChat &&
+		!isGuestExpired &&
+		!pendingDeletion &&
 		hasUserAuthority(AUTHORITIES.CONSULTANT_DEFAULT, userData) &&
 		(activeSession.isSession || activeSession.isGroup) && // 🎯 Enable for both 1-on-1 AND group chats
 		type !== SESSION_LIST_TYPES.ENQUIRY &&
@@ -827,6 +1016,7 @@ export const SessionMenu = (props: SessionMenuProps) => {
 	const askerCallInfoShown =
 		sessionMenuOwnsCallControls(activeSession.isGroup) &&
 		!isLoadingTenantSettings &&
+		!pendingDeletion &&
 		canAskerSeeCallInfo({
 			isAsker: !!hasUserAuthority(AUTHORITIES.ASKER_DEFAULT, userData),
 			isConsultant: !!hasUserAuthority(
@@ -841,14 +1031,89 @@ export const SessionMenu = (props: SessionMenuProps) => {
 			videoCallAllowed: Boolean(consultingType?.isVideoCallAllowed)
 		});
 	const askerCanWriteLater =
-		!ownTemporaryAccount && !isAnonymousAsker(userData);
+		!ownTemporaryAccount && !isLiveChatGuest(userData);
+	// FE#2974, ADR-049 D1/D3: a registered advice seeker deletes one chat.
+	// No password: it waits in the archive and can be undone until then.
+	// Live-chat guests keep "Konto löschen" (ADR-044); a group chat is
+	// deleted by its owner only (FE#2730). Until the lookup answers, nobody
+	// knows whether this is a temporary account, so the row waits for it.
+	const showDeleteChatRow =
+		temporaryAccountStatus === 'ready' &&
+		askerCanWriteLater &&
+		!!hasUserAuthority(AUTHORITIES.ASKER_DEFAULT, userData) &&
+		!hasUserAuthority(AUTHORITIES.CONSULTANT_DEFAULT, userData) &&
+		Boolean(activeSession.isSession) &&
+		!activeSession.isGroup &&
+		!activeSession.isEnquiry &&
+		!isAnonymousChat &&
+		!isRejectedCase &&
+		!pendingDeletion &&
+		activeSession.item?.id !== undefined;
+	const handleDeleteChat = () => {
+		if (deleteChatKey !== openChatKey || activeSessionId === undefined)
+			return;
+		if (runningChatDeletion(openChatKey)) return;
+		appSnackbarStack.dismiss(DELETE_CHAT_FAILED_ID);
+		const request = startChatDeletion(activeSessionId);
+		setChatDeletion({ key: openChatKey, request });
+		request.catch(() => {
+			// #2322: the app's error pop-up, not a line in the dialog.
+			appSnackbarStack.enqueue(
+				errorSnackbarEntry({
+					id: DELETE_CHAT_FAILED_ID,
+					title: translate('sessionDeletion.deleteChat.failedTitle'),
+					text: translate('sessionDeletion.deleteChat.failedText'),
+					t: translate
+				})
+			);
+		});
+	};
+	const handleDeleteCircle = () => {
+		if (deleteChatKey !== openChatKey || activeSessionId === undefined)
+			return;
+		if (runningChatDeletion(openChatKey)) return;
+		const chatId = activeSessionId;
+		const roomId = activeSession.item.matrixRoomId;
+		appSnackbarStack.dismiss(DELETE_CHAT_FAILED_ID);
+		const request = startCircleDeletion(chatId);
+		setChatDeletion({ key: openChatKey, request });
+		request.then(
+			() =>
+				// It moved to the archive: out of this list, whatever is open now.
+				sessionsDispatch({
+					type: REMOVE_SESSIONS,
+					ids: roomId ? [roomId] : [chatId],
+					// Without it a number means a session, not a group.
+					isGroup: true
+				}),
+			() =>
+				appSnackbarStack.enqueue(
+					errorSnackbarEntry({
+						id: DELETE_CHAT_FAILED_ID,
+						title: translate(
+							'sessionDeletion.deleteCircle.failedTitle'
+						),
+						text: translate(
+							'sessionDeletion.deleteChat.failedText'
+						),
+						t: translate
+					})
+				)
+		);
+	};
 	const callButtonsShown = callControlsShown || askerCallInfoShown;
 	const videoButtonShown = callButtonsShown && isVideoCallsEnabled;
 	const audioButtonShown = callButtonsShown && isAudioCallsEnabled;
 
 	const handleStartVideoCall = async (isVideoActivated: boolean = false) => {
 		setOfferedCall(null);
-		if (isRejectedCase) return;
+		if (
+			isRejectedCase ||
+			isEndedLiveChat ||
+			isGuestExpired ||
+			pendingDeletion
+		)
+			return;
 		// The trigger lives in `call/startRoomCall.ts` because the side room needs
 		// the same steps against a different Matrix room. One implementation
 		// serves both callers.
@@ -1108,12 +1373,13 @@ export const SessionMenu = (props: SessionMenuProps) => {
 							title={translate('app.menu')}
 							aria-hidden="true"
 						/>
-						{teamUnreadCount > 0 && (
+						{menuBadgeCount > 0 && (
 							<span
 								className="sessionMenu__teamUnread"
 								aria-hidden="true"
+								data-cy="session-menu-badge"
 							>
-								{teamUnreadCount > 99 ? '99+' : teamUnreadCount}
+								{menuBadgeCount > 99 ? '99+' : menuBadgeCount}
 							</span>
 						)}
 					</button>
@@ -1133,12 +1399,13 @@ export const SessionMenu = (props: SessionMenuProps) => {
 							title={translate('app.menu')}
 							aria-hidden="true"
 						/>
-						{teamUnreadCount > 0 && (
+						{menuBadgeCount > 0 && (
 							<span
 								className="sessionMenu__teamUnread"
 								aria-hidden="true"
+								data-cy="session-menu-badge"
 							>
-								{teamUnreadCount > 99 ? '99+' : teamUnreadCount}
+								{menuBadgeCount > 99 ? '99+' : menuBadgeCount}
 							</span>
 						)}
 					</button>
@@ -1444,6 +1711,13 @@ export const SessionMenu = (props: SessionMenuProps) => {
 									</Link>
 								)}
 
+								{props.addonActionsInMenu && (
+									<AddonSessionMenuItems
+										slot="consultant.session"
+										onSelect={closeMenu}
+									/>
+								)}
+
 								{!activeSession.isGroup && (
 									<AddonSessionMenuItems
 										onSelect={closeMenu}
@@ -1466,6 +1740,27 @@ export const SessionMenu = (props: SessionMenuProps) => {
 											}
 											title={translate(
 												'guestAccountMode.keep.action'
+											)}
+										/>
+									</button>
+								)}
+
+								{aiImageConsents.available && (
+									<button
+										type="button"
+										className="sessionMenu__item chatMenuDropdown__item"
+										onClick={() => {
+											closeMenu();
+											aiImageConsents.openDialog();
+										}}
+										data-cy="session-menu-consents"
+									>
+										<SessionMenuItemContent
+											icon={
+												<AiImageConsentIcon data-icon-id="ui-icon:ai-image-check:base" />
+											}
+											title={translate(
+												'aiImageConsent.menu'
 											)}
 										/>
 									</button>
@@ -1529,6 +1824,25 @@ export const SessionMenu = (props: SessionMenuProps) => {
 									</button>
 								)}
 
+								{showDeleteChatRow && (
+									<button
+										type="button"
+										className="sessionMenu__item chatMenuDropdown__item"
+										onClick={() => {
+											closeMenu();
+											setDeleteChatKey(openChatKey);
+										}}
+										data-cy="session-menu-delete-chat"
+									>
+										<SessionMenuItemContent
+											icon={<DeleteChatIcon />}
+											title={translate(
+												'sessionDeletion.deleteChat.menu'
+											)}
+										/>
+									</button>
+								)}
+
 								{activeSession.isGroup && (
 									<SessionMenuFlyoutGroup
 										editGroupChatSettingsLink={
@@ -1547,6 +1861,25 @@ export const SessionMenu = (props: SessionMenuProps) => {
 											props.isJoinGroupChatView
 										}
 									/>
+								)}
+
+								{showDeleteCircleRow && (
+									<button
+										type="button"
+										className="sessionMenu__item chatMenuDropdown__item"
+										onClick={() => {
+											closeMenu();
+											setDeleteChatKey(openChatKey);
+										}}
+										data-cy="session-menu-delete-circle"
+									>
+										<SessionMenuItemContent
+											icon={<DeleteChatIcon />}
+											title={translate(
+												'sessionDeletion.deleteCircle.menu'
+											)}
+										/>
+									</button>
 								)}
 							</ChatMenuDropdownLabelledSection>
 
@@ -1846,10 +2179,18 @@ export const SessionMenu = (props: SessionMenuProps) => {
 						)}
 				</output>
 			)}
-			{recommendDialogOpen && (
+			{recommendDialogOpen && !isGuestExpired && (
 				<RecommendFurtherCounsellingDialog
 					open
 					sessionId={activeSession.item.id}
+					currentTopicId={
+						// SAFETY: only group chats carry a plain string, whose `id` is undefined.
+						(
+							activeSession.item.topic as
+								| TopicSessionInterface
+								| undefined
+						)?.id ?? activeSession.item.mainTopicId
+					}
 					onClose={() => setRecommendDialogOpen(false)}
 					onSent={() => {
 						setRecommendationStatus('sent');
@@ -1864,6 +2205,30 @@ export const SessionMenu = (props: SessionMenuProps) => {
 				/>
 			)}
 			{keepAccount.dialog}
+			{aiImageConsents.dialog}
+			<RestoreRefusedDialog
+				reason={restoreRefusal}
+				onClose={() => setRestoreRefusal(null)}
+			/>
+			<DeleteChatDialog
+				open={!openIsGroup && deleteChatKey === openChatKey}
+				windowMs={
+					activeSession.item?.conversationType === 'SELF_HELP'
+						? deletionWindows.groupChat
+						: deletionWindows.session
+				}
+				busy={chatDeletion?.key === openChatKey}
+				onConfirm={handleDeleteChat}
+				onCancel={() => setDeleteChatKey(null)}
+			/>
+			<DeleteChatDialog
+				kind="circle"
+				open={openIsGroup && deleteChatKey === openChatKey}
+				windowMs={deletionWindows.groupChat}
+				busy={chatDeletion?.key === openChatKey}
+				onConfirm={handleDeleteCircle}
+				onCancel={() => setDeleteChatKey(null)}
+			/>
 			<NotificationConfigDialog
 				open={notifConfigOpen}
 				config={notifSettings.notificationConfig}

@@ -117,22 +117,6 @@ export const NarrowPhoneVariants: Story = {
 	play: verifyEmailLogoVariants
 };
 
-export const VeryWideOnPhone: Story = {
-	args: {
-		fragment: emailHeaderBar(emailLogoFixtureBrand(emailLogoFixtures[3])),
-		onCard: false,
-		width: 320
-	}
-};
-
-export const WideBoundaryOnPhone: Story = {
-	args: {
-		fragment: emailHeaderBar(emailLogoFixtureBrand(emailLogoFixtures[2])),
-		onCard: false,
-		width: 320
-	}
-};
-
 export const VeryWideImagesBlocked: Story = {
 	args: {
 		fragment: emailHeaderBar({

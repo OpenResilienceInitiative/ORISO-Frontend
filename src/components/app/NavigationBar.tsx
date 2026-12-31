@@ -33,6 +33,7 @@ import { mobileListView } from './navigationHandler';
 import MoreHorizIcon from '@mui/icons-material/MoreHoriz';
 import { M3Dialog } from '../m3Dialog/M3Dialog';
 import './mobileNavigation.scss';
+import { BuildIdentityLabel } from './BuildIdentity';
 import {
 	displayEntryInMobileBar,
 	mobileBarItems,
@@ -84,6 +85,7 @@ import {
 	useLiveChatAvailabilityLossNotice
 } from './useLiveChatAvailabilityLossNotice';
 import { useLiveChatDpaRestrictionNotice } from './useLiveChatDpaRestrictionNotice';
+import { useCentreLegalBlockNotice } from './useCentreLegalBlockNotice';
 import { LiveChatLeaveDialog } from '../session/LiveChatLeaveDialog';
 import { useOpenEnquiryCount } from './useOpenEnquiryCount';
 import { useOpenProposalCount } from './useOpenProposalCount';
@@ -209,6 +211,8 @@ export const NavigationBar = ({
 	useLiveChatAvailabilityLossNotice(realLiveChatLostReason);
 	// #1704: live, but the provider's agreement turns advice seekers away.
 	useLiveChatDpaRestrictionNotice(isConsultant && realLiveChatAvailable);
+	// #3068: centres hidden until they publish their own legal texts.
+	useCentreLegalBlockNotice(isConsultant, userData?.agencies);
 	const { tenant } = useContext(TenantContext);
 
 	const ref_menu = useRef<any[]>([]);
@@ -527,6 +531,9 @@ export const NavigationBar = ({
 				openEnquiries: openEnquiryCount ?? 0,
 				openProposals: openProposalCount ?? 0,
 				newActivity: visibleUnreadCount,
+				hasActivityTimeline: items.some(
+					(item) => item.to === '/notifications'
+				),
 				pathname: location.pathname
 			});
 	const moreActive = items.some(
@@ -545,8 +552,8 @@ export const NavigationBar = ({
 				figmaConsultantNav && 'navigation__wrapper--figma-consultant'
 			)}
 		>
-			{/* One live chat at a time: asks what happens to a running live
-			    chat the counsellor walked away from. */}
+			{/* Asks what happens to a running live chat when the counsellor
+			    leaves the conversations. */}
 			{isConsultant && <LiveChatLeaveDialog />}
 			{/* One tab stop, arrow keys move between the items: the toolbar role
 			    tells assistive technology so (#1338). */}
@@ -1221,6 +1228,13 @@ export const NavigationBar = ({
 							</>
 						)}
 					</div>
+					{/* Always in view after login on a wide screen, at the foot
+					    of "Mehr" on a phone: screenshots name the build
+					    (ORISO-Frontend#3023). Plain text, never a nav target. */}
+					<BuildIdentityLabel
+						className="navigation__buildIdentity"
+						testId="navigation-build-identity"
+					/>
 				</NavGroup>
 				{!fromL &&
 					displayEntryInMobileBar(isConsultant) &&

@@ -49,12 +49,12 @@ export const LiveChatConversionForm = ({
 		>
 			<Stack spacing={2}>
 				<Typography component="h1" variant="h4">
-					{tr('title', 'Keep your conversation')}
+					{tr('title', 'Keep your account')}
 				</Typography>
 				<Typography>
 					{tr(
 						'intro',
-						'Create a password for this account. Your Live Chat stays with you.'
+						'Create a password for this account. The account stays. The Live Chat is deleted at the latest 48 hours after it has ended.'
 					)}
 				</Typography>
 				<Typography>

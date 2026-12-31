@@ -5,8 +5,13 @@ const requests: RequestLog[] = [];
 export const REQUEST_LOGS_LIMIT = 10;
 export const REQUEST_COLLECTOR_EVENT = 'requestCollector';
 
-// The log is shown in the DevToolbar; a group's invite token is a secret.
-const SECRET_QUERY_KEYS = new Set(['invitetoken']);
+// Both the DevToolbar and error reports use these URLs.
+const SECRET_QUERY_KEYS = new Set([
+	'invitetoken',
+	'roomid',
+	'roomids',
+	'roomids[]'
+]);
 /* #1684: an invite id is `<group>.<token>`; the group number may stay. Old
    links carry it in the query (`gcid`), new ones in the fragment (`gc`). */
 const INVITE_ID_QUERY_KEYS = new Set(['gcid']);
@@ -100,6 +105,6 @@ export const requestCollector = {
 	},
 
 	get() {
-		return requests.reverse();
+		return [...requests].reverse();
 	}
 };

@@ -9,6 +9,9 @@ export const apiPutArchive = async (sessionId: number): Promise<any> => {
 	return fetchData({
 		url: url,
 		method: FETCH_METHODS.PUT,
-		responseHandling: [FETCH_ERRORS.CATCH_ALL_EXCEPT_UNAUTHORIZED]
+		responseHandling: [
+			FETCH_ERRORS.CONFLICT,
+			FETCH_ERRORS.CATCH_ALL_EXCEPT_UNAUTHORIZED
+		]
 	});
 };

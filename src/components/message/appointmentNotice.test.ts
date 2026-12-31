@@ -45,6 +45,35 @@ describe('appointment notice payload', () => {
 		});
 	});
 
+	it('marks a group appointment’s notice; one without the mark is a 1:1 (UserService#1845)', () => {
+		const payload = (groupAppointment?: boolean) =>
+			JSON.parse(
+				buildAppointmentNoticePayload({
+					kind: 'cancelled',
+					start,
+					end,
+					description: 'x',
+					groupAppointment
+				})
+			);
+		expect(parseAppointmentNoticePayload(payload(true))).toEqual({
+			kind: 'cancelled',
+			slot: { start, end },
+			groupAppointment: true
+		});
+		const personal = payload();
+		expect(personal.appointment).not.toHaveProperty('groupAppointment');
+		expect(parseAppointmentNoticePayload(personal)).toEqual({
+			kind: 'cancelled',
+			slot: { start, end }
+		});
+		// Only a real `true` counts.
+		personal.appointment.groupAppointment = 'yes';
+		expect(parseAppointmentNoticePayload(personal)).not.toHaveProperty(
+			'groupAppointment'
+		);
+	});
+
 	it('keeps no old slot on a booking or a cancellation', () => {
 		for (const kind of ['created', 'cancelled'] as const) {
 			const payload = JSON.parse(
@@ -169,6 +198,17 @@ describe('what the card offers', () => {
 		).toEqual(['createNew']);
 	});
 
+	it('offers no 1:1 to book again after a group appointment is cancelled', () => {
+		expect(
+			appointmentNoticeActions({
+				notice: { ...cancelled, groupAppointment: true },
+				canCreate: true,
+				hasUpcoming: false,
+				canOpenCalendar: true
+			})
+		).toEqual([]);
+	});
+
 	it('offers none once another appointment is booked', () => {
 		expect(
 			appointmentNoticeActions({
@@ -245,4 +285,20 @@ describe('the calendar day in the link', () => {
 			expect(parseCalendarDayParam(value)).toBeUndefined();
 		}
 	);
+});
+
+it('preserves a stored appointment ID and rejects an invalid supplied ID instead of treating it as a legacy notice', () => {
+	const payload = JSON.parse(
+		buildAppointmentNoticePayload({
+			kind: 'created',
+			start: new Date('2030-01-01'),
+			description: 'Booked',
+			appointmentId: 'a1'
+		})
+	);
+	expect(parseAppointmentNoticePayload(payload)).toMatchObject({
+		appointmentId: 'a1'
+	});
+	payload.appointment.appointmentId = 42;
+	expect(parseAppointmentNoticePayload(payload)).toBeNull();
 });

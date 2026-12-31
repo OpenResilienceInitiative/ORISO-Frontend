@@ -115,10 +115,6 @@ vi.mock('../../resources/img/icons/persons.svg', () => ({
 	ReactComponent: () => null,
 	default: () => null
 }));
-vi.mock('../../resources/img/illustrations/active-createGroup.svg', () => ({
-	ReactComponent: () => null,
-	default: () => null
-}));
 vi.mock('../../resources/img/icons/keyboard_arrow_down.svg', () => ({
 	ReactComponent: () => null,
 	default: () => null

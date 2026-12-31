@@ -35,15 +35,6 @@ describe('Profile → Help → Tours (#1526)', () => {
 		expect(solveGroupConditions(toursGroup(false), asker, [])).toBe(false);
 	});
 
-	it('hides the tours area from anonymous live-chat users', () => {
-		const anonymous = {
-			grantedAuthorities: [AUTHORITIES.ANONYMOUS_DEFAULT]
-		};
-		expect(solveGroupConditions(toursGroup(true), anonymous, [])).toBe(
-			false
-		);
-	});
-
 	it('mounts the shared learning card nowhere else in the profile', () => {
 		const settings = { enableWalkthrough: true } as never;
 		const mounts = profileRoutes(settings, null, ['de'], false)

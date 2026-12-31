@@ -14,6 +14,39 @@ import { M3Snackbar } from '../m3Snackbar/M3Snackbar';
 describe('M3Dialog', () => {
 	afterEach(cleanup);
 
+	it('draws a call decision as the handset, labelled (FE#2926)', () => {
+		render(
+			<M3Dialog
+				open
+				title="Kurz warten"
+				onClose={() => undefined}
+				actions={[
+					{
+						label: 'Nicht mehr warten',
+						onClick: () => undefined,
+						call: 'hangup',
+						testId: 'stop'
+					},
+					{
+						label: 'Erneut anklopfen',
+						onClick: () => undefined,
+						call: 'answer',
+						testId: 'again'
+					}
+				]}
+			/>
+		);
+		const stop = screen.getByTestId('stop');
+		const again = screen.getByTestId('again');
+		expect(stop.className).toContain('m3Dialog__action--hangup');
+		expect(again.className).toContain('m3Dialog__action--answer');
+		// The words stay visible and are the name; the handset is decoration.
+		expect(stop.textContent).toBe('Nicht mehr warten');
+		expect(stop.querySelector('svg')?.getAttribute('aria-hidden')).toBe(
+			'true'
+		);
+	});
+
 	it('makes a standing notice step aside until it closes', async () => {
 		const screenWith = (open: boolean) => (
 			<>

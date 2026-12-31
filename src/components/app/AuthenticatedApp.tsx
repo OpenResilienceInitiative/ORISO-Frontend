@@ -1,7 +1,9 @@
 import { superviseMatrixBootstrap } from '../../services/matrixBootstrapSupervisor';
+import { NoChatForAccountError } from '../../services/matrixBootstrapRetry';
 import { clearLoginRecoveryPassword } from '../../services/loginRecoveryHandoff';
 import { RecoveryKeySaveReminder } from '../E2EEncryptionSupportBanner/RecoveryKeySaveReminder';
 import * as React from 'react';
+import { useTranslation } from 'react-i18next';
 import { Navigate } from 'react-router-dom';
 import { loginPathForEmailPreferences } from '../../utils/emailPreferencesReturn';
 import { useCallback, useContext, useEffect, useRef, useState } from 'react';
@@ -23,8 +25,17 @@ import {
 	LocaleContext,
 	NotificationsContext
 } from '../../globalState';
-import { apiGetConsultingTypes } from '../../api';
+import { apiGetConsultingTypes, apiGetUserData } from '../../api';
+import { FETCH_ERRORS } from '../../api/fetchData';
+import {
+	getErrorCaseForStatus,
+	redirectToErrorPage
+} from '../error/errorHandling';
 import { Loading } from './Loading';
+import {
+	clearChatStartFailed,
+	showChatStartFailed
+} from './chatStartFailedPopUp';
 import { PostRegistrationHandover } from './registrationLoader/PostRegistrationHandover';
 import { canCloseHandover } from './registrationLoader/handoverClose';
 import {
@@ -48,6 +59,8 @@ import {
 	teardownLocalSession,
 	teardownPeerLocalSession
 } from '../logout/logout';
+import { decideForgetDevice } from '../../services/logoutRecoveryKeyReview';
+import { LogoutRecoveryKeyDialog } from '../logout/LogoutRecoveryKeyDialog';
 import {
 	getAppSessionScope,
 	observeAppSession
@@ -58,6 +71,8 @@ import { requestPermissions } from '../../utils/notificationHelpers';
 import { pruneEndedAppointmentReminders } from '../../api/appointmentReminder';
 import { useNotificationPermission } from '../../hooks/useNotificationPermission';
 import { useAuthenticatedChatRecovery } from '../../hooks/useAuthenticatedChatRecovery';
+import { readGroupInviteJoin } from '../groupChat/waitingAdmission/groupInviteJoinIntent';
+import { parseGroupChatInviteId } from '../groupChat/groupChatInviteLink';
 import { usePendingGroupChatJoin } from '../../hooks/usePendingGroupChatJoin';
 import { useCall } from '../../globalState/provider/CallProvider';
 import { useAppConfig } from '../../hooks/useAppConfig';
@@ -73,6 +88,7 @@ import {
 	persistMatrixLoginData
 } from '../sessionCookie/getMatrixAccessToken';
 import { AUTH_SESSION_CHANGE_EVENT } from '../sessionCookie/accessSessionCookie';
+import { isLiveChatGuest } from '../../utils/liveChatGuest';
 import { withAuthenticatedSessionContext } from './authenticatedMatrixLoginData';
 import { AuthenticatedBuildIdentityBoundary } from './BuildIdentity';
 import { useMatrixClient } from '../../globalState/context/MatrixClientContext';
@@ -86,6 +102,16 @@ import {
 	markConsultantLoginBlocked
 } from '../auth/consultantLoginBlock';
 import { appConfig } from '../../utils/appConfig';
+
+const START_RETRY_DELAY_MS = 2_000;
+const MAX_SERVER_ERRORS_AT_START = 5;
+
+/** Connection lost or timed out: this says nothing about the login. */
+const hadNoAnswer = (error: Error) =>
+	error.name === 'AbortError' ||
+	error.message === FETCH_ERRORS.TIMEOUT ||
+	error instanceof TypeError ||
+	isTokenRefreshUnavailableError(error);
 
 interface AuthenticatedAppProps {
 	onAppReady: Function;
@@ -101,9 +127,10 @@ export const AuthenticatedApp = ({
 	content,
 	loginPath
 }: AuthenticatedAppProps) => {
+	const { t: translate } = useTranslation();
 	const { releaseToggles } = useAppConfig();
 	const { setConsultingTypes } = useContext(ConsultingTypesContext);
-	const { userData, reloadUserData } = useContext(UserDataContext);
+	const { userData, setUserData } = useContext(UserDataContext);
 	const { locale, setLocale } = useContext(LocaleContext);
 	const { setInformal } = useContext(InformalContext);
 	const { setNotifications } = useContext(NotificationsContext);
@@ -226,6 +253,7 @@ export const AuthenticatedApp = ({
 		setLoading(false);
 	}, [setMatrixClientService]);
 	const [userDataRequested, setUserDataRequested] = useState<boolean>(false);
+	const serverErrorsAtStart = useRef(0);
 	// Freshly-registered askers keep the waiting room they saw before the
 	// document load, while the bootstrap below runs (one-shot flag set just
 	// before the post-registration redirect, cleared after the first commit).
@@ -242,11 +270,19 @@ export const AuthenticatedApp = ({
 			readHandoverGroupJoin() ??
 			Boolean(new URLSearchParams(window.location.search).get('gcid'))
 	);
-	const groupJoinHandoverCopy = useGroupJoinHandoverCopy();
+	/* The invite's final form already submitted the join. Keep the shared
+	   handover in its preparing state until routing can show the waiting room. */
+	const [autoContinueGroupJoin] = useState(() => {
+		const invite = new URLSearchParams(window.location.search).get('gcid');
+		const chatId = Number(parseGroupChatInviteId(invite)?.seriesId);
+		return postRegForGroup && Boolean(readGroupInviteJoin(chatId));
+	});
+	const groupJoinHandoverCopy = useGroupJoinHandoverCopy(
+		autoContinueGroupJoin
+	);
 
 	useEffect(() => {
 		// CRITICAL: Clear ALL old notifications on app mount (prevents phantom call notifications!)
-		// console.log('🧹 Clearing all old notifications on app mount...');
 		setNotifications([]);
 	}, [setNotifications]);
 
@@ -274,12 +310,46 @@ export const AuthenticatedApp = ({
 					)
 				: Promise.resolve();
 
+			const tryAgain = () => {
+				window.setTimeout(() => {
+					if (mounted.current) setUserDataRequested(false);
+				}, START_RETRY_DELAY_MS);
+			};
+
 			handleTokenRefresh(false)
 				.then(() => {
 					if (!mounted.current) return;
-					Promise.all([reloadUserData(), apiGetConsultingTypes()])
-						.then(([userProfileData, consultingTypes]) => {
-							if (!mounted.current) return null;
+					// Not reloadUserData: that opens the error page at once.
+					const handling = [FETCH_ERRORS.CATCH_ALL_WITH_RESPONSE];
+					Promise.all([
+						apiGetUserData(handling),
+						apiGetConsultingTypes(handling)
+					])
+						.catch((error) => {
+							const status =
+								error instanceof Response ? error.status : 0;
+							const serverError = status >= 500;
+							const temporary = serverError
+								? ++serverErrorsAtStart.current <
+									MAX_SERVER_ERRORS_AT_START
+								: hadNoAnswer(error);
+							if (temporary) {
+								tryAgain();
+								return null;
+							}
+							if (status && mounted.current) {
+								redirectToErrorPage(
+									getErrorCaseForStatus(status)
+								);
+							}
+							// The login is still good when the server is down.
+							if (serverError) return null;
+							throw error;
+						})
+						.then((loaded) => {
+							if (!loaded || !mounted.current) return null;
+							const [userProfileData, consultingTypes] = loaded;
+							setUserData(userProfileData);
 							if (
 								appConfig.blockConsultantAppLogin &&
 								hasUserAuthority(
@@ -338,10 +408,7 @@ export const AuthenticatedApp = ({
 									await clientService.initializeClient(
 										withAuthenticatedSessionContext(
 											loginData,
-											hasUserAuthority(
-												AUTHORITIES.ANONYMOUS_DEFAULT,
-												userProfileData
-											)
+											isLiveChatGuest(userProfileData)
 										),
 										isActive
 									);
@@ -389,12 +456,23 @@ export const AuthenticatedApp = ({
 										'Matrix bootstrap failed; continuing with non-chat features',
 										error
 									);
+									// A call guest's page has its own messages.
+									if (
+										!content &&
+										!(
+											error instanceof
+											NoChatForAccountError
+										)
+									) {
+										showChatStartFailed(translate);
+									}
 								}
 							};
 							// The app stops waiting for chat after 15 s, but a slower
 							// start keeps running so sync still begins (#2868). The
 							// pending sign-in password has its own expiry and is still
 							// needed if a resumed client restores keys.
+							clearChatStartFailed();
 							const bootstrap = superviseMatrixBootstrap(
 								startMatrix,
 								{ signal: controller.signal, isCurrent }
@@ -421,11 +499,7 @@ export const AuthenticatedApp = ({
 				})
 				.catch((error) => {
 					if (isTokenRefreshUnavailableError(error)) {
-						window.setTimeout(() => {
-							if (mounted.current) {
-								setUserDataRequested(false);
-							}
-						}, 2_000);
+						tryAgain();
 						return;
 					}
 					abandonSession();
@@ -442,7 +516,7 @@ export const AuthenticatedApp = ({
 		setInformal,
 		setLocale,
 		setMatrixClientService,
-		reloadUserData,
+		setUserData,
 		userDataRequested
 	]);
 
@@ -457,7 +531,11 @@ export const AuthenticatedApp = ({
 		else if (!loading) endLoginHandover();
 	}, [appReady, loading]);
 
-	const handleLogout = useCallback(() => {
+	const handleLogout = useCallback(async () => {
+		// The person may still choose to stay signed in (#1096 D5), so this
+		// comes before anything below tears the session down.
+		const forgetDevice = await decideForgetDevice();
+		if (forgetDevice === 'cancel') return;
 		matrixBootstrap.current?.controller.abort();
 		// Synchronously, before the async pre-logout handlers and the storage
 		// purge: a pending display-filter write must not recreate this user's
@@ -466,7 +544,12 @@ export const AuthenticatedApp = ({
 		onLogout();
 		// Logout needs the registered client until it has flushed pending work
 		// and stopped that client. Then the React context can release it too.
-		void logout(true, undefined, () => setMatrixClientService(null));
+		void logout(
+			true,
+			undefined,
+			() => setMatrixClientService(null),
+			forgetDevice
+		);
 	}, [onLogout, setMatrixClientService]);
 
 	/* The gate opens itself after SLOW_AFTER_MS as an escape hatch, so the
@@ -484,7 +567,7 @@ export const AuthenticatedApp = ({
 	useEffect(() => {
 		if (
 			canCloseHandover({
-				entered: handoverEntered,
+				entered: autoContinueGroupJoin || handoverEntered,
 				appReady,
 				groupJoinSettled
 			})
@@ -493,7 +576,7 @@ export const AuthenticatedApp = ({
 			resetHandoverProgress();
 			forgetHandoverDepartment();
 		}
-	}, [handoverEntered, appReady, groupJoinSettled]);
+	}, [autoContinueGroupJoin, handoverEntered, appReady, groupJoinSettled]);
 
 	if (peerExitPath) return null;
 
@@ -508,6 +591,7 @@ export const AuthenticatedApp = ({
 				/* After a group link the gate also waits for the assignment,
 				   so the click lands in the group's entry room. */
 				ready={appReady && groupJoinSettled}
+				forcedState={autoContinueGroupJoin ? 'preparing' : undefined}
 				onEnter={handlePostRegLoaderFinish}
 				copy={postRegForGroup ? groupJoinHandoverCopy : undefined}
 				/* The group's entry room is another waiting room: no message
@@ -539,6 +623,7 @@ export const AuthenticatedApp = ({
 								<Routing logout={handleLogout} />
 							</PracticeLayer>
 						</KeyBackupRecoveryBoundary>
+						<LogoutRecoveryKeyDialog />
 						<M3SnackbarHost />
 						{hasUserAuthority(
 							AUTHORITIES.CONSULTANT_DEFAULT,

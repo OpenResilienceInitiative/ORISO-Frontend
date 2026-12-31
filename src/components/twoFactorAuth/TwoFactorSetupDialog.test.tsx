@@ -69,11 +69,34 @@ vi.mock('../../api', () => ({
 		BAD_REQUEST: 'BAD_REQUEST',
 		CONFLICT: 'CONFLICT',
 		PRECONDITION_FAILED: 'PRECONDITION_FAILED',
+		SECOND_FACTOR_ALREADY_ACTIVE: 'SECOND_FACTOR_ALREADY_ACTIVE',
 		TOO_MANY_REQUESTS: 'TOO_MANY_REQUESTS'
 	}
 }));
 
 vi.mock('./twoFactorSetupDialog.styles.scss', () => ({}));
+
+// The password-and-code step has its own tests; here only who asks for it.
+vi.mock('./TwoFactorRemoveDialog', () => ({
+	TwoFactorRemoveDialog: ({
+		type,
+		onRemoved,
+		onCancel
+	}: {
+		type?: string;
+		onRemoved: () => void;
+		onCancel: () => void;
+	}) => (
+		<div data-testid="remove-factor" data-type={type}>
+			<button type="button" onClick={onRemoved}>
+				confirmed with password and code
+			</button>
+			<button type="button" onClick={onCancel}>
+				cancel removal
+			</button>
+		</div>
+	)
+}));
 
 vi.mock('@mui/material', async () => {
 	const ReactModule = await import('react');
@@ -709,6 +732,81 @@ describe('TwoFactorSetupDialog', () => {
 				})
 				.getAttribute('aria-describedby')
 		).toBeNull();
+	});
+
+	it('disables only after the password and code of the active factor (ORISO-Admin#940)', async () => {
+		const { onDisable } = renderDialog({
+			canDisable: true,
+			currentType: TWO_FACTOR_TYPES.APP
+		});
+
+		await screen.findByText('twoFactorAuth.setupDialog.action.disable');
+		clickButton('twoFactorAuth.setupDialog.action.disable');
+		expect(screen.getByTestId('remove-factor').dataset.type).toBe('APP');
+		expect(onDisable).not.toHaveBeenCalled();
+
+		clickButton('confirmed with password and code');
+		await waitFor(() => expect(onDisable).toHaveBeenCalledTimes(1));
+	});
+
+	it('removes the active factor, confirmed, before switching to the other method', async () => {
+		const onFactorRemoved = vi.fn();
+		renderDialog({
+			canDisable: true,
+			currentType: TWO_FACTOR_TYPES.APP,
+			onFactorRemoved
+		});
+
+		await screen.findByText('twoFactorAuth.setupDialog.decision.email');
+		clickButton('twoFactorAuth.setupDialog.decision.email');
+		expect(screen.getByTestId('remove-factor')).toBeTruthy();
+		expect(apiPutTwoFactorAuthEmailMock).not.toHaveBeenCalled();
+
+		clickButton('confirmed with password and code');
+		expect(
+			await screen.findByLabelText(
+				'twoFactorAuth.setupDialog.email.select.input'
+			)
+		).toBeTruthy();
+		expect(onFactorRemoved).toHaveBeenCalledTimes(1);
+	});
+
+	it('keeps the decision when the removal is cancelled', async () => {
+		renderDialog({ canDisable: true, currentType: TWO_FACTOR_TYPES.APP });
+
+		await screen.findByText('twoFactorAuth.setupDialog.decision.email');
+		clickButton('twoFactorAuth.setupDialog.decision.email');
+		clickButton('cancel removal');
+
+		expect(
+			await screen.findByText('twoFactorAuth.setupDialog.decision.title')
+		).toBeTruthy();
+		expect(screen.queryByTestId('remove-factor')).toBeNull();
+	});
+
+	it('says to remove the active method first when the server still has one', async () => {
+		apiPutTwoFactorAuthAppMock.mockRejectedValue(
+			new Error('SECOND_FACTOR_ALREADY_ACTIVE')
+		);
+		renderDialog();
+
+		await screen.findByText('twoFactorAuth.setupDialog.decision.app');
+		clickButton('twoFactorAuth.setupDialog.decision.app');
+		clickButton('twoFactorAuth.setupDialog.app.install.done');
+		clickButton('twoFactorAuth.setupDialog.action.next');
+		fireEvent.change(
+			await screen.findByLabelText(
+				'twoFactorAuth.setupDialog.app.verify.input'
+			),
+			{ target: { value: '123456' } }
+		);
+		clickButton('twoFactorAuth.setupDialog.action.confirm');
+
+		expect(
+			await screen.findByText(
+				'twoFactorAuth.setupDialog.error.factorActive'
+			)
+		).toBeTruthy();
 	});
 });
 

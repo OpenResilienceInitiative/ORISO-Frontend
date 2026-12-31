@@ -56,7 +56,8 @@ vi.mock('../../api/apiDeleteEmail', () => ({
 }));
 
 vi.mock('../twoFactorAuth/twoFactorAuthConstants', () => ({
-	TWO_FACTOR_TYPES: { EMAIL: 'EMAIL' }
+	OTP_LENGTH: 6,
+	TWO_FACTOR_TYPES: { EMAIL: 'EMAIL', APP: 'APP', NONE: '' }
 }));
 
 vi.mock('../headline/Headline', () => ({
@@ -257,65 +258,127 @@ it('allows safe email removal to be retried after a failed delete', async () => 
 	await waitFor(() => expect(apiDeleteEmailMock).toHaveBeenCalledTimes(2));
 });
 
-it('disables an existing email factor before removing its address when collection is forbidden', async () => {
-	policy.featureAskerEmailEnabled = false;
-	vi.mocked(apiDeleteTwoFactorAuth).mockResolvedValue(undefined);
-	const user = accountPolicyUser({
+const emailFactorUser = (isActive: boolean) =>
+	accountPolicyUser({
 		email: 'old@example.test',
 		twoFactorAuth: {
 			isEnabled: true,
-			isActive: true,
+			isActive,
 			type: 'EMAIL',
 			secret: '',
 			qrCode: '',
 			isShown: false
 		}
 	});
-	render(
+
+/** Reloading returns the account as the server has it after the factor is gone. */
+const WithEmailFactor = ({ children }: { children: React.ReactNode }) => {
+	const [userData, setUserData] = React.useState(emailFactorUser(true));
+	return (
 		<UserDataContext.Provider
 			value={{
-				userData: user,
-				setUserData: vi.fn(),
-				reloadUserData: vi.fn().mockResolvedValue(user)
+				userData,
+				setUserData,
+				reloadUserData: async () => {
+					const reloaded = emailFactorUser(false);
+					setUserData(reloaded);
+					return reloaded;
+				}
 			}}
 		>
-			<AskerAboutMeData />
+			{children}
 		</UserDataContext.Provider>
 	);
+};
+
+/** Password, then the code the server e-mailed, as ORISO-Admin#940 requires. */
+const confirmFactorRemoval = async () => {
+	const dialog = await screen.findByTestId('two-factor-remove-dialog');
+	fireEvent.change(
+		within(dialog).getByLabelText('twoFactorAuth.remove.password'),
+		{ target: { value: 'placeholder' } }
+	);
+	fireEvent.click(
+		within(dialog).getByRole('button', {
+			name: 'twoFactorAuth.remove.sendCode'
+		})
+	);
+	fireEvent.change(
+		await within(dialog).findByLabelText(
+			'twoFactorAuth.setupDialog.app.verify.input'
+		),
+		{ target: { value: '123456' } }
+	);
+	fireEvent.click(
+		within(dialog).getByRole('button', {
+			name: 'twoFactorAuth.setupDialog.action.disable'
+		})
+	);
+};
+
+it('removes an existing email factor, confirmed with password and code, before its address when collection is forbidden', async () => {
+	policy.featureAskerEmailEnabled = false;
+	vi.mocked(apiDeleteTwoFactorAuth)
+		.mockResolvedValueOnce('codeSent')
+		.mockResolvedValueOnce('removed');
+	render(
+		<WithEmailFactor>
+			<AskerAboutMeData />
+		</WithEmailFactor>
+	);
 	confirmRemoval();
+	expect(apiDeleteTwoFactorAuth).not.toHaveBeenCalled();
+	expect(apiDeleteEmailMock).not.toHaveBeenCalled();
+
+	await confirmFactorRemoval();
 	await waitFor(() => expect(apiDeleteEmailMock).toHaveBeenCalledTimes(1));
+	expect(apiDeleteTwoFactorAuth).toHaveBeenNthCalledWith(1, {
+		password: 'placeholder',
+		otp: ''
+	});
+	expect(apiDeleteTwoFactorAuth).toHaveBeenNthCalledWith(2, {
+		password: 'placeholder',
+		otp: '123456'
+	});
 	expect(
-		vi.mocked(apiDeleteTwoFactorAuth).mock.invocationCallOrder[0]
+		vi.mocked(apiDeleteTwoFactorAuth).mock.invocationCallOrder[1]
 	).toBeLessThan(apiDeleteEmailMock.mock.invocationCallOrder[0]);
 });
 
-it('retries the address after an already-successful idempotent factor cleanup', async () => {
+it('keeps the address when the factor removal is cancelled', async () => {
 	policy.featureAskerEmailEnabled = false;
-	vi.mocked(apiDeleteTwoFactorAuth).mockResolvedValue(undefined);
-	apiDeleteEmailMock.mockRejectedValueOnce(new Error('offline'));
-	const user = accountPolicyUser({
-		email: 'old@example.test',
-		twoFactorAuth: {
-			isEnabled: true,
-			isActive: true,
-			type: 'EMAIL',
-			secret: '',
-			qrCode: '',
-			isShown: false
-		}
-	});
 	render(
-		<UserDataContext.Provider
-			value={{
-				userData: user,
-				setUserData: vi.fn(),
-				reloadUserData: vi.fn().mockResolvedValue(user)
-			}}
-		>
+		<WithEmailFactor>
 			<AskerAboutMeData />
-		</UserDataContext.Provider>
+		</WithEmailFactor>
 	);
 	confirmRemoval();
+	fireEvent.click(
+		within(await screen.findByTestId('two-factor-remove-dialog')).getByRole(
+			'button',
+			{ name: 'profile.data.edit.button.cancel' }
+		)
+	);
+	await waitFor(() =>
+		expect(screen.queryByTestId('two-factor-remove-dialog')).toBeNull()
+	);
+	expect(apiDeleteTwoFactorAuth).not.toHaveBeenCalled();
+	expect(apiDeleteEmailMock).not.toHaveBeenCalled();
+});
+
+it('retries only the address once the factor is already removed', async () => {
+	policy.featureAskerEmailEnabled = false;
+	vi.mocked(apiDeleteTwoFactorAuth)
+		.mockResolvedValueOnce('codeSent')
+		.mockResolvedValueOnce('removed');
+	apiDeleteEmailMock.mockRejectedValueOnce(new Error('offline'));
+	render(
+		<WithEmailFactor>
+			<AskerAboutMeData />
+		</WithEmailFactor>
+	);
+	confirmRemoval();
+	await confirmFactorRemoval();
 	await screen.findByRole('heading', {
 		name: 'profile.unsetEmail.errorOverlay.headline'
 	});
@@ -326,6 +389,7 @@ it('retries the address after an already-successful idempotent factor cleanup', 
 	);
 	confirmRemoval();
 	await waitFor(() => expect(apiDeleteEmailMock).toHaveBeenCalledTimes(2));
+	expect(apiDeleteTwoFactorAuth).toHaveBeenCalledTimes(2);
 	expect(
 		screen.getByRole('heading', {
 			name: 'profile.unsetEmail.successOverlay.headline'

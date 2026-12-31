@@ -248,12 +248,6 @@ export const ExpiredPhone: Story = {
 	render: () => <Expired />
 };
 
-export const ExpiredPhoneDark: Story = {
-	name: 'Expired · dark · 390',
-	globals: { ...phone390Globals, scheme: 'dark' },
-	render: () => <Expired />
-};
-
 export const ExpiredEnglish: Story = {
 	name: 'Expired · en · 1440',
 	globals: { ...desktop1440Globals, locale: 'en' },

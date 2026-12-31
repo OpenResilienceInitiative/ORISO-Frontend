@@ -1,12 +1,43 @@
 import { describe, expect, it } from 'vite-plus/test';
 import { getGroupChatPlannedStart } from './groupChatDate';
 import {
+	canDeleteCircle,
 	canModerateGroupChat,
 	getGroupChatWaitingAreaVisibility,
 	getStoppedGroupChatRemovalIds,
+	groupChatLeadName,
 	isV2GroupChatSession,
 	shouldShowGroupChatJoinView
 } from './groupChatHelpers';
+
+describe('groupChatLeadName', () => {
+	it('names the current owner, not a co-moderator', () => {
+		expect(
+			groupChatLeadName({
+				participants: [
+					{
+						consultantId: 'a',
+						role: 'CO_MODERATOR',
+						displayName: 'Anna'
+					},
+					{ consultantId: 'b', role: 'OWNER', displayName: ' Ben ' }
+				]
+			})
+		).toBe('Ben');
+	});
+
+	it('names nobody without an owner or without a real name', () => {
+		expect(groupChatLeadName(undefined)).toBeUndefined();
+		expect(groupChatLeadName({ participants: [] })).toBeUndefined();
+		expect(
+			groupChatLeadName({
+				participants: [
+					{ consultantId: 'b', role: 'OWNER', displayName: 'b' }
+				]
+			})
+		).toBeUndefined();
+	});
+});
 
 describe('canModerateGroupChat', () => {
 	it('allows the primary owner and explicitly invited Series moderators only', () => {
@@ -68,6 +99,21 @@ describe('shouldShowGroupChatJoinView', () => {
 				subscribed: true,
 				isBanned: true
 			})
+		).toBe(true);
+	});
+
+	it('opens a deleted circle for reading, only for its members (#2730)', () => {
+		const deleted = {
+			isGroup: true,
+			active: false,
+			isBanned: false,
+			isDeleted: true
+		};
+		expect(
+			shouldShowGroupChatJoinView({ ...deleted, subscribed: true })
+		).toBe(false);
+		expect(
+			shouldShowGroupChatJoinView({ ...deleted, subscribed: false })
 		).toBe(true);
 	});
 
@@ -204,5 +250,43 @@ describe('getStoppedGroupChatRemovalIds', () => {
 				repetitive: true
 			})
 		).toBeNull();
+	});
+});
+
+describe('canDeleteCircle (#2730)', () => {
+	const circle = (item: object = {}) =>
+		({
+			isGroup: true,
+			consultant: { id: 'owner' },
+			item: { id: 42, conversationType: 'SELF_HELP', ...item }
+		}) as any;
+
+	it('is for the owner only, whether the circle runs or not', () => {
+		expect(canDeleteCircle(circle(), { userId: 'owner' })).toBe(true);
+		expect(
+			canDeleteCircle(circle({ active: true }), { userId: 'owner' })
+		).toBe(true);
+		expect(
+			canDeleteCircle(circle({ moderators: ['moderator'] }), {
+				userId: 'moderator'
+			})
+		).toBe(false);
+		expect(canDeleteCircle(circle(), undefined)).toBe(false);
+	});
+
+	it('is neither for a deleted circle nor for an internal group chat', () => {
+		const owner = { userId: 'owner' };
+		expect(
+			canDeleteCircle(
+				circle({ deletionDueAt: '2099-12-25T09:00:00Z' }),
+				owner
+			)
+		).toBe(false);
+		expect(
+			canDeleteCircle(
+				circle({ conversationType: 'INTERNAL_GROUP' }),
+				owner
+			)
+		).toBe(false);
 	});
 });

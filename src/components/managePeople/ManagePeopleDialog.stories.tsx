@@ -397,13 +397,6 @@ export const SupervisionSwapInOneStep: Story = {
 	play: swapSupervisor
 };
 
-/** The same swap on the phone, full screen. */
-export const PhoneSupervisionSwapInOneStep: Story = {
-	globals: phone390Globals,
-	render: () => <SessionStageDialog options={SUPERVISION_SWAPPABLE} phone />,
-	play: swapSupervisor
-};
-
 /**
  * FE#2494 *6 click-through: the same swap without a scripted play, so a
  * reviewer can walk the steps by hand (Wechseln → pick → reason and
@@ -537,16 +530,6 @@ export const GroupChatWithInvite: Story = {
 	play: async () => {
 		const canvas = dialogCanvas();
 		await canvas.findByRole('heading', { name: 'Personen einladen' });
-	}
-};
-
-/** Phone: the same dialog as a bottom sheet, nothing is desktop-only any more. */
-export const PhoneSupervision: Story = {
-	globals: phone390Globals,
-	render: () => <SessionStageDialog options={SUPERVISION} phone />,
-	play: async () => {
-		const canvas = dialogCanvas();
-		await canvas.findByText('Selma Bouvier');
 	}
 };
 
@@ -783,12 +766,6 @@ export const PhoneSheetNoSupervisorNoHandover: Story = {
 			canvas.queryByRole('button', { name: /Beratung übergeben/ })
 		).toBeNull();
 	}
-};
-
-/** Phone, dark, the empty case. */
-export const PhoneSheetNoSupervisorDark: Story = {
-	...PhoneSheetNoSupervisorNoHandover,
-	globals: { ...phone390Globals, scheme: 'dark' }
 };
 
 const swipeClose = fn();

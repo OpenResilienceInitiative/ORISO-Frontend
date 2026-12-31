@@ -15,7 +15,10 @@ import {
 	it,
 	vi
 } from 'vite-plus/test';
-import { apiPostRegistration } from '../../api/apiPostRegistration';
+import {
+	apiPostRegistration,
+	autoLoginWithDeadline
+} from '../../api/apiPostRegistration';
 import { apiGetUserData } from '../../api/apiGetUserData';
 import { TenantContext } from '../../globalState';
 import type { InviteLinkContext } from '../../api/apiGetInviteLinkContext';
@@ -23,7 +26,8 @@ import type { CallEntryRoomProps } from '../waitingRoom/callEntry/CallEntryRoom'
 import { DirectLinkCallEntry } from './DirectLinkCallEntry';
 
 vi.mock('../../api/apiPostRegistration', () => ({
-	apiPostRegistration: vi.fn()
+	apiPostRegistration: vi.fn(),
+	autoLoginWithDeadline: vi.fn()
 }));
 vi.mock('../../api/apiGetUserData', () => ({
 	apiGetUserData: vi.fn(async () => ({
@@ -207,6 +211,43 @@ describe('entry before a shared call', () => {
 		vi.mocked(apiPostRegistration).mockResolvedValue(undefined);
 	});
 	afterEach(cleanup);
+
+	it('retries only login after account creation, with a single dismiss action', async () => {
+		vi.mocked(apiPostRegistration).mockImplementationOnce(
+			async (_url, _body, _single, _tenant, created) => {
+				created?.();
+				throw new Response(null, { status: 403 });
+			}
+		);
+		vi.mocked(autoLoginWithDeadline).mockResolvedValueOnce(undefined);
+		render(
+			<DirectLinkCallEntry
+				token="shared-token"
+				context={{ ...call, guestAccountMode: 'GUEST_CHOOSES' }}
+				modality="video"
+				deps={{ saveAvatar: async () => undefined }}
+			/>
+		);
+		const join = await screen.findByRole('button', {
+			name: 'Agree and enter'
+		});
+		fireEvent.click(join);
+		fireEvent.click(join);
+		const alert = await screen.findByRole('alert');
+		expect(alert.textContent).toContain(
+			'registration.accountCreated.retry'
+		);
+		expect(alert.querySelectorAll('button')).toHaveLength(1);
+		expect(
+			screen.queryByRole('button', { name: /guestAccountMode.entry/ })
+		).toBeNull();
+		fireEvent.click(join);
+		fireEvent.click(join);
+		await screen.findByText('call-only entry');
+		expect(screen.queryByRole('alert')).toBeNull();
+		expect(apiPostRegistration).toHaveBeenCalledTimes(1);
+		expect(autoLoginWithDeadline).toHaveBeenCalledTimes(1);
+	});
 
 	it('registers a temporary account for this CALL token only after consent', async () => {
 		const open = vi.fn();

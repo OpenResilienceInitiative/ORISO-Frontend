@@ -7,7 +7,7 @@ export interface EntryRoomShellProps {
 	/** Line 1 of the heading — what this link is (already translated). */
 	kicker: string;
 	/** Line 2 — what is happening right now, or who has taken the conversation. */
-	statusLine: string;
+	statusLine?: string;
 	showLoginLink?: boolean;
 	/**
 	 * The department the person registered for — the legal links open its
@@ -54,19 +54,21 @@ export const EntryRoomShell = ({
 			{/* The line changes while the person waits — "eine Beraterin hat
 			    angenommen", "gerade geschlossen". Without a live region a
 			    screen reader never learns about it. */}
-			<Typography
-				role="status"
-				aria-live="polite"
-				sx={{
-					fontSize: { xs: 14, sm: 22, lg: 14 },
-					lineHeight: { sm: 1.3, lg: 'normal' },
-					mt: { sm: 0.5, lg: 0 },
-					fontWeight: 600,
-					color: registrationMd3.onSurface
-				}}
-			>
-				{statusLine}
-			</Typography>
+			{statusLine && (
+				<Typography
+					role="status"
+					aria-live="polite"
+					sx={{
+						fontSize: { xs: 14, sm: 22, lg: 14 },
+						lineHeight: { sm: 1.3, lg: 'normal' },
+						mt: { sm: 0.5, lg: 0 },
+						fontWeight: 600,
+						color: registrationMd3.onSurface
+					}}
+				>
+					{statusLine}
+				</Typography>
+			)}
 		</Box>
 	);
 	return (

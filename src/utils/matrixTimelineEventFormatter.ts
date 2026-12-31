@@ -19,6 +19,10 @@ import type {
 	ChatFile
 } from '../components/message/chatAttachmentTypes';
 import {
+	readForwardOrigin,
+	readForwardOriginEventId
+} from '../components/messageForward/forwardContent';
+import {
 	isMissingKeyDecryptionFailure,
 	isUndecryptedRoomEvent
 } from './matrixDecryptionFailure';
@@ -268,10 +272,29 @@ export const formatMatrixTimelineEvent = (
 	if (passageReplies) {
 		baseMessage.passageReplies = passageReplies;
 	}
+	if (isUndecryptedEvent) {
+		baseMessage.isLocked = true;
+	}
 	if (isUndecryptedEvent && isMissingKeyDecryptionFailure(event)) {
 		// #1827: lets the timeline show an honest "not on this device" notice
 		// instead of the generic encrypted-message text.
 		baseMessage.undecryptableReason = 'missing-key';
+	}
+	// P1 v2.0.21 (FE#2926): a forwarded copy says who wrote it and when.
+	const forwarded = isUndecryptedEvent ? null : readForwardOrigin(content);
+	// A bot or server notice (`m.notice`) is never picked for forwarding.
+	if (!isUndecryptedEvent && content?.msgtype === 'm.notice') {
+		baseMessage.isNotice = true;
+	}
+	if (forwarded) {
+		baseMessage.forwarded = forwarded;
+	}
+	// #2976: also for a marker that is not shown because it can not be read.
+	const forwardOriginEventId = isUndecryptedEvent
+		? undefined
+		: readForwardOriginEventId(content);
+	if (forwardOriginEventId !== undefined) {
+		baseMessage.forwardOriginEventId = forwardOriginEventId;
 	}
 	const callLifecycle = parseCallLifecycleMessage(content);
 	if (callLifecycle) {

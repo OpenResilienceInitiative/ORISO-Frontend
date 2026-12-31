@@ -205,12 +205,6 @@ export const ConsultantDesktopPinned: Story = {
 	}
 };
 
-export const ConsultantDesktopPinnedDark: Story = {
-	...ConsultantDesktopPinned,
-	name: 'Counsellor, desktop rail — pinned, dark',
-	globals: { scheme: 'dark', backgrounds: { value: 'dark' } }
-};
-
 export const AskerDesktopPinned: Story = {
 	name: 'Advice seeker, desktop rail — pinned by default',
 	args: { role: 'asker' },

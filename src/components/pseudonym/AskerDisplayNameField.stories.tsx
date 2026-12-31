@@ -1,6 +1,7 @@
 import * as React from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { Box } from '@mui/material';
+import { isAskerDisplayNameTypingAllowed } from '../../utils/askerAccountPolicy';
 import { expect, fn, userEvent, within } from 'storybook/test';
 import {
 	AskerDisplayNameField,
@@ -56,3 +57,37 @@ export const GeneratedOnly: Story = {
 	}
 };
 export const Saving: Story = { args: { disabled: true } };
+
+export const LiveChatWithoutPolicy: Story = {
+	args: {
+		value: 'katze_mika_1234',
+		editable: isAskerDisplayNameTypingAllowed({}, 'LIVE_CHAT'),
+		onChange: fn()
+	},
+	play: async ({ canvas, userEvent, args }) => {
+		const input = canvas.getByRole('textbox');
+		await userEvent.click(input);
+		await userEvent.keyboard('{Control>}a{/Control}Wunschname');
+		await expect(input).toHaveAttribute('readonly');
+		await expect(input).toHaveValue(args.value);
+		await expect(args.onChange).not.toHaveBeenCalled();
+	}
+};
+
+export const LiveChatWithTypingEnabled: Story = {
+	args: {
+		value: 'katze_mika_1234',
+		editable: isAskerDisplayNameTypingAllowed(
+			{ featureDisplayNameEditableLiveChatEnabled: true },
+			'LIVE_CHAT'
+		),
+		onChange: fn()
+	},
+	play: async ({ canvas, userEvent, args }) => {
+		const input = canvas.getByRole('textbox');
+		await userEvent.click(input);
+		await userEvent.keyboard('{Control>}a{/Control}Wunschname');
+		await expect(input).toHaveValue('Wunschname');
+		await expect(args.onChange).toHaveBeenCalled();
+	}
+};

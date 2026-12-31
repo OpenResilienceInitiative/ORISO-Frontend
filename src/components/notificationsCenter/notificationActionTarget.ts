@@ -1,9 +1,13 @@
-import { localizedText } from '../../addons/addonLink';
+import { localizedText, sanitizeAddonParams } from '../../addons/addonLink';
 import {
 	getEventDescriptor,
 	requiresExactActionPath
 } from './eventDescriptors';
-import { EventActionParams } from './eventDescriptors/types';
+import {
+	AddonActionLink,
+	AddonNotificationAction,
+	EventActionParams
+} from './eventDescriptors/types';
 
 type Identifier = string | number | null;
 
@@ -51,6 +55,7 @@ export const EVENT_PARAM_KEYS = [
 	'accessType',
 	// #2934: the case went back to a counsellor who had it before.
 	'handBack',
+	'teamChat',
 	'threadRootId',
 	'mentioned',
 	'seriesId',
@@ -69,6 +74,8 @@ export const EVENT_PARAM_KEYS = [
 	'maintenanceStart',
 	'maintenanceEnd',
 	'statusUrl',
+	// #3064: until when a deleted chat can be read (session.deletion_scheduled).
+	'readableUntil',
 	// FE#1952: which call a direct-link knock is for (call.knock.requested).
 	'medium',
 	// ADDON_NOTIFICATION (oriso-addon/v1 contract, section 1).
@@ -78,6 +85,9 @@ export const EVENT_PARAM_KEYS = [
 	'important',
 	'title',
 	'text',
+	// At most two buttons of the add-on: label per locale, app, slot and a
+	// few ids as params (never content; the feed is stored in plaintext).
+	'actions',
 	// FE#2252: the invitation a "Neuen Link anfragen" is about
 	// (direct_invitation.renewal_requested), for "Neuen Link senden".
 	'linkId',
@@ -120,7 +130,8 @@ const webUrl = (value: unknown): string | undefined => {
 	}
 };
 
-const localizedTexts = (value: unknown): Record<string, string> | undefined => {
+/** The non-blank string values of an object: texts per locale, or add-on params. */
+const stringEntries = (value: unknown): Record<string, string> | undefined => {
 	if (!value || typeof value !== 'object' || Array.isArray(value)) {
 		return undefined;
 	}
@@ -132,6 +143,20 @@ const localizedTexts = (value: unknown): Record<string, string> | undefined => {
 	);
 	return Object.keys(texts).length ? texts : undefined;
 };
+
+const MAX_ADDON_ACTIONS = 2;
+
+/** An add-on button as UserService stores it, before parsing. */
+interface StoredAddonAction {
+	label?: unknown;
+	target?: unknown;
+}
+
+interface StoredAddonTarget {
+	appId?: unknown;
+	slot?: unknown;
+	params?: unknown;
+}
 
 /** Parse only the known, non-content fields accepted by action-target resolvers. */
 export const parseEventActionParams = (raw: unknown): EventActionParams => {
@@ -200,6 +225,9 @@ export const parseEventActionParams = (raw: unknown): EventActionParams => {
 	if (source.handBack === true) {
 		params.handBack = true;
 	}
+	if (source.teamChat === true) {
+		params.teamChat = true;
+	}
 	const clientConsent = asNullableString(source.clientConsent);
 	if (
 		clientConsent === 'OPT_IN' ||
@@ -232,6 +260,10 @@ export const parseEventActionParams = (raw: unknown): EventActionParams => {
 	if (maintenanceStart) params.maintenanceStart = maintenanceStart;
 	const maintenanceEnd = matching(source.maintenanceEnd, CLOCK_TIME);
 	if (maintenanceEnd) params.maintenanceEnd = maintenanceEnd;
+	const readableUntil = asNullableString(source.readableUntil);
+	if (readableUntil && Number.isFinite(Date.parse(readableUntil))) {
+		params.readableUntil = readableUntil;
+	}
 	const statusUrl = webUrl(source.statusUrl);
 	if (statusUrl) params.statusUrl = statusUrl;
 	const addon = asNullableString(source.addon);
@@ -243,10 +275,33 @@ export const parseEventActionParams = (raw: unknown): EventActionParams => {
 	if (typeof source.important === 'boolean') {
 		params.important = source.important;
 	}
-	const addonTitle = localizedTexts(source.title);
+	const addonTitle = stringEntries(source.title);
 	if (addonTitle) params.addonTitle = addonTitle;
-	const addonText = localizedTexts(source.text);
+	const addonText = stringEntries(source.text);
 	if (addonText) params.addonText = addonText;
+	const addonActions = (Array.isArray(source.actions) ? source.actions : [])
+		.slice(0, MAX_ADDON_ACTIONS)
+		.flatMap((raw): AddonNotificationAction[] => {
+			// Object() turns anything into an object without asserting its shape.
+			const action: StoredAddonAction = Object(raw);
+			const target: StoredAddonTarget = Object(action.target);
+			const label = stringEntries(action.label);
+			const appId = asNullableString(target.appId);
+			const slot = asNullableString(target.slot);
+			return label && appId && slot
+				? [
+						{
+							label,
+							appId,
+							slot,
+							params: sanitizeAddonParams(
+								stringEntries(target.params)
+							)
+						}
+					]
+				: [];
+		});
+	if (addonActions.length) params.addonActions = addonActions;
 	return params;
 };
 
@@ -282,6 +337,20 @@ const formatMaintenanceDate = (iso: string, language?: string): string => {
 	);
 };
 
+/** A moment in the reader's own time zone: "27.12.2026, 10:00". */
+const formatMoment = (iso: string, language?: string): string =>
+	inReaderLocale(
+		(locale) =>
+			new Date(iso).toLocaleString(locale, {
+				day: '2-digit',
+				month: '2-digit',
+				year: 'numeric',
+				hour: '2-digit',
+				minute: '2-digit'
+			}),
+		language
+	);
+
 /**
  * String/number values from parsed params, for i18n interpolation. i18next
  * escapes interpolated values by default, and params never carry message
@@ -297,9 +366,12 @@ export const toInterpolationValues = (
 			values[key] = value;
 		}
 	});
-	// #2934: the only boolean the wording reads; strings are what templates take.
+	// #2934, #2974: the booleans the wording reads; strings are what templates take.
 	if (params?.handBack === true) {
 		values.handBack = 'true';
+	}
+	if (params?.teamChat === true) {
+		values.teamChat = 'true';
 	}
 	// The team-discussion template renders {{senderDisplayName}} — fall back
 	// to the plain sender label, and always define the key so a missing
@@ -311,6 +383,10 @@ export const toInterpolationValues = (
 	// wall clock. Missing values render empty, never as a raw placeholder.
 	values.maintenanceDate = params?.maintenanceDate
 		? formatMaintenanceDate(params.maintenanceDate, language)
+		: '';
+	// #3064: missing renders empty, never as a raw placeholder.
+	values.readableUntil = params?.readableUntil
+		? formatMoment(params.readableUntil, language)
 		: '';
 	values.maintenanceStart ??= '';
 	values.maintenanceEnd ??= '';
@@ -387,3 +463,21 @@ export const resolveEndedCallConversationPath = (
 		{ ...item, eventType: 'call.ended' },
 		sessionsBasePath
 	);
+
+/**
+ * The add-on's own buttons of an add-on notification, each with the path it opens; empty for
+ * every other notification and for add-on notifications without buttons.
+ */
+export const resolveAddonNotificationActions = (
+	item: NotificationActionInput | null | undefined,
+	sessionsBasePath: string
+): AddonActionLink[] => {
+	if (!item) return [];
+	const target = getEventDescriptor(item.eventType).resolveActionTarget({
+		...item.params,
+		actionPath: item.actionPath,
+		sourceSessionId: item.sourceSessionId ?? item.params?.sourceSessionId,
+		sessionsBasePath
+	});
+	return target.kind === 'addon' ? target.actions : [];
+};

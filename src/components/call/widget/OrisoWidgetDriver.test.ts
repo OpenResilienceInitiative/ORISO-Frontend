@@ -11,7 +11,7 @@ import {
 	it,
 	vi
 } from 'vite-plus/test';
-import type { MatrixClient } from 'matrix-js-sdk';
+import { MatrixError, type MatrixClient } from 'matrix-js-sdk';
 
 import { OrisoWidgetDriver } from './OrisoWidgetDriver';
 
@@ -429,20 +429,27 @@ describe('OrisoWidgetDriver', () => {
 
 			const res = await d.sendDelayedEvent(
 				30_000,
-				null,
 				'org.matrix.msc3401.call.member',
 				{ memberships: [] },
 				'@user:oriso.example_ORISO_WEB_test_m.call'
 			);
 
 			expect(res).toEqual({ roomId: CALL_ROOM, delayId: 'delay-1' });
+			expect(
+				client2._unstable_sendDelayedStateEvent
+			).toHaveBeenCalledWith(
+				CALL_ROOM,
+				{ delay: 30_000 },
+				'org.matrix.msc3401.call.member',
+				{ memberships: [] },
+				'@user:oriso.example_ORISO_WEB_test_m.call'
+			);
 		});
 
 		it('refuses to schedule into another room', async () => {
 			await expect(
 				driver.sendDelayedEvent(
 					30_000,
-					null,
 					'm.reaction',
 					{},
 					null,
@@ -451,18 +458,56 @@ describe('OrisoWidgetDriver', () => {
 			).rejects.toThrow(/confined/);
 		});
 
-		it('passes an update straight through to the client', async () => {
+		it.each([
+			[
+				'cancelScheduledDelayedEvent',
+				'_unstable_cancelScheduledDelayedEvent'
+			],
+			[
+				'restartScheduledDelayedEvent',
+				'_unstable_restartScheduledDelayedEvent'
+			],
+			['sendScheduledDelayedEvent', '_unstable_sendScheduledDelayedEvent']
+		] as const)('%s goes to the client', async (method, clientMethod) => {
 			const client2 = createClient({
-				_unstable_updateDelayedEvent: vi.fn().mockResolvedValue({})
+				[clientMethod]: vi.fn().mockResolvedValue({})
 			} as never);
 			const d = new OrisoWidgetDriver(client2, CALL_ROOM);
 
-			await d.updateDelayedEvent('delay-1', 'restart' as never);
+			await d[method]('delay-1');
 
-			expect(client2._unstable_updateDelayedEvent).toHaveBeenCalledWith(
-				'delay-1',
-				'restart'
-			);
+			expect(client2[clientMethod]).toHaveBeenCalledWith('delay-1');
+		});
+
+		// Element Call rebuilds the server's error from this. As a bare message
+		// a late keep-alive (404) or a rate limit (429) ended the call.
+		it.each([
+			[404, 'M_NOT_FOUND', undefined, null],
+			[429, 'M_LIMIT_EXCEEDED', { 'Retry-After': '2' }, 2000]
+		])(
+			'hands a %i from the server on so the call can recover',
+			(status, errcode, headers, retryAfterMs) => {
+				const details = driver.processError(
+					new MatrixError(
+						{ errcode, error: 'refused' },
+						status,
+						undefined,
+						undefined,
+						new Headers(headers)
+					)
+				);
+
+				const rebuilt = MatrixError.fromWidgetApiErrorData(
+					details!.matrix_api_error!
+				);
+				expect(rebuilt.httpStatus).toBe(status);
+				expect(rebuilt.errcode).toBe(errcode);
+				expect(rebuilt.getRetryAfterMs()).toBe(retryAfterMs);
+			}
+		);
+
+		it('adds no Matrix error where there was none', () => {
+			expect(driver.processError(new Error('offline'))).toBeUndefined();
 		});
 	});
 
@@ -750,19 +795,15 @@ describe('downloadFile (MSC4039)', () => {
 
 		it('sends through the refreshed client of the same account and device', async () => {
 			const refreshed = createClient({
-				_unstable_updateDelayedEvent: vi.fn().mockResolvedValue({})
+				_unstable_restartScheduledDelayedEvent: vi
+					.fn()
+					.mockResolvedValue({})
 			} as Partial<MatrixClient>);
 			expect(driver.setClient(refreshed)).toBe(true);
-			await driver.updateDelayedEvent(
-				'delay-1',
-				'restart' as Parameters<
-					OrisoWidgetDriver['updateDelayedEvent']
-				>[1]
-			);
-			expect(refreshed._unstable_updateDelayedEvent).toHaveBeenCalledWith(
-				'delay-1',
-				'restart'
-			);
+			await driver.restartScheduledDelayedEvent('delay-1');
+			expect(
+				refreshed._unstable_restartScheduledDelayedEvent
+			).toHaveBeenCalledWith('delay-1');
 		});
 
 		it('refuses a client of another device: the membership names this one', () => {

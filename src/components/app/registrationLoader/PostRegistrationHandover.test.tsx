@@ -83,4 +83,14 @@ describe('PostRegistrationHandover', () => {
 		fireEvent.click(gate());
 		expect(onEnter).toHaveBeenCalledTimes(1);
 	});
+
+	it('takes down the still app.html painted through the page load', () => {
+		const still = document.createElement('div');
+		still.id = 'registrationHandoverStill';
+		document.body.append(still);
+
+		renderHandover(false);
+
+		expect(still.isConnected).toBe(false);
+	});
 });

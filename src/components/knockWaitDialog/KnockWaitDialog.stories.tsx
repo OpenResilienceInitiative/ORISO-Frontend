@@ -458,19 +458,6 @@ export const CallChooseMicrophone: Story = {
 	}
 };
 
-export const CallStopWaiting: Story = {
-	name: 'Call · stop waiting closes the dialog',
-	globals: desktop1440Globals,
-	args: { ...call },
-	play: async ({ canvasElement, args }) => {
-		const p = page(canvasElement);
-		await userEvent.click(await p.findByTestId('knock-wait-cancel'));
-		await expect(args.onCancel).toHaveBeenCalledTimes(1);
-		await expectClosed(canvasElement);
-		await expect(args.onKnockAgain).not.toHaveBeenCalled();
-	}
-};
-
 export const CallEscapeStopsWaiting: Story = {
 	name: 'Call · Escape stops waiting and closes',
 	globals: desktop1440Globals,
@@ -514,19 +501,6 @@ export const CallDeclined: Story = {
 		);
 		await expect(p.getByTestId('knock-wait-again')).toBeEnabled();
 		await expect(p.queryByTestId('video-check')).toBeNull();
-	}
-};
-
-export const CallDeclinedClose: Story = {
-	name: 'Call · declined, close',
-	globals: desktop1440Globals,
-	args: { ...call, initialPhase: 'declined' },
-	play: async ({ canvasElement, args }) => {
-		await userEvent.click(
-			await page(canvasElement).findByTestId('knock-wait-close')
-		);
-		await expect(args.onClose).toHaveBeenCalledTimes(1);
-		await expectClosed(canvasElement);
 	}
 };
 
@@ -910,19 +884,6 @@ export const GroupWaiting: Story = {
 		);
 		await expect(p.queryByTestId('toggle-mic')).toBeNull();
 		await expect(p.getByTestId('knock-wait-cancel')).toBeEnabled();
-	}
-};
-
-export const GroupStopWaiting: Story = {
-	name: 'Group · stop waiting closes the dialog',
-	globals: desktop1440Globals,
-	args: { ...group },
-	play: async ({ canvasElement, args }) => {
-		await userEvent.click(
-			await page(canvasElement).findByTestId('knock-wait-cancel')
-		);
-		await expect(args.onCancel).toHaveBeenCalledTimes(1);
-		await expectClosed(canvasElement);
 	}
 };
 

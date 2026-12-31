@@ -66,12 +66,6 @@ const expectRealProvider = async (canvasElement: HTMLElement) => {
 		expect(row.expected).toBe(row.calculated);
 	});
 };
-export const RealProviderApplied: Story = {
-	...WithInfoIcon,
-	globals: { scheme: 'light', locale: 'de' },
-	play: async ({ canvasElement }) => expectRealProvider(canvasElement)
-};
-
 export const ComponentOverrideThenRestore: Story = {
 	...WithInfoIcon,
 	globals: { scheme: 'light', locale: 'de' },

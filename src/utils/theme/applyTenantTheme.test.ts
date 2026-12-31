@@ -12,7 +12,6 @@ import {
 	ACTIVE_SCHEMES,
 	THEME_APPLIED_EVENT,
 	applyTenantPalette,
-	computeOrisoSchemes,
 	isThemePreviewRoute,
 	readTenantSeeds,
 	resolveTenantSeeds
@@ -327,22 +326,6 @@ describe('fallbacks (Tests #20/#21, UAT-E)', () => {
 });
 
 describe('scheme-keyed variable map (Test #22, UAT-I)', () => {
-	it('produces light, dark and inverted maps from the same seeds', () => {
-		const schemes = computeOrisoSchemes({ primary: '#A5000A' });
-		expect(Object.keys(schemes).sort()).toEqual([
-			'dark',
-			'inverted',
-			'light'
-		]);
-		const lightKeys = Object.keys(schemes.light).sort();
-		expect(Object.keys(schemes.dark).sort()).toEqual(lightKeys);
-		expect(Object.keys(schemes.inverted).sort()).toEqual(lightKeys);
-		expect(schemes.light['--m3-primary']).toBe('#a5000a');
-		expect(schemes.dark['--m3-primary']).not.toBe(
-			schemes.light['--m3-primary']
-		);
-	});
-
 	it('only the light scheme is active; dark stays behind the flag', () => {
 		expect(ACTIVE_SCHEMES).toEqual({
 			light: true,

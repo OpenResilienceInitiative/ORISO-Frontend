@@ -108,7 +108,7 @@ describe('mapStepsToJoyride advanceOn', () => {
 		expect(joyrideSteps[0].data).toEqual({ advanceOn: { type: 'click' } });
 	});
 
-	it('leaves the step data untouched for ordinary steps', () => {
+	it('leaves the step data untouched for a step without advanceOn or hideBack', () => {
 		const joyrideSteps = mapStepsToJoyride([
 			{ id: 'a', target: 'a-target', titleKey: 't', contentKey: 'c' }
 		]);
@@ -148,14 +148,6 @@ describe('mapStepsToJoyride hideBack', () => {
 			advanceOn: { type: 'click' },
 			hideBack: true
 		});
-	});
-
-	it('leaves the step data untouched when hideBack is not set', () => {
-		const joyrideSteps = mapStepsToJoyride([
-			{ id: 'a', target: 'a-target', titleKey: 't', contentKey: 'c' }
-		]);
-
-		expect(joyrideSteps[0]).not.toHaveProperty('data');
 	});
 });
 

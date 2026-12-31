@@ -98,9 +98,17 @@ const matchPrefix = (
 
 /**
  * True when the capability is one we are willing to grant an embedded call
- * widget. Anything unknown is denied — silently ignoring an unexpected request
- * is safer than granting it, and Element Call degrades visibly rather than
- * doing something unauthorised.
+ * widget.
+ *
+ * MSC4407 sticky events (`org.matrix.msc4407.send/receive.sticky_event`) stay
+ * denied: the host reads call membership only from `call.member` STATE
+ * (`matrixRtcActiveMembership.ts`), which ignores sticky
+ * `org.matrix.msc4143.rtc.member` events. Granting sticky events would let
+ * the widget announce members the host's checks cannot see.
+ *
+ * Anything unknown is denied — silently ignoring an unexpected request is
+ * safer than granting it, and Element Call degrades visibly rather than doing
+ * something unauthorised.
  */
 export const isAllowedWidgetCapability = (
 	capability: string,

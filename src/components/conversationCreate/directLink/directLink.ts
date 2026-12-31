@@ -55,6 +55,8 @@ export interface DirectLink {
 	sessionId?: number;
 	/** #2252: created from a 1:1 ("Weitere Personen per Link einladen"). */
 	joinsExistingSession?: boolean;
+	/** Its appointment was cancelled: the link lets nobody in. */
+	appointmentCancelled?: boolean;
 }
 
 /** The link's guest account mode, also for a link from an older server. */

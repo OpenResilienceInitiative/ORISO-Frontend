@@ -49,12 +49,17 @@ import {
 	SESSION_LIST_TYPES
 } from './sessionHelpers';
 import { getModality, getModalityIfKnown, Modality } from './getModality';
+import { canForwardFromConversation } from '../messageForward/forwardRules';
+import { mayHoldPicture } from '../messageForward/forwardableMessage';
+import { useForwardSelection } from '../messageForward/useForwardSelection';
+import { MessageForwarding } from '../messageForward/MessageForwarding';
 import { composerPlaceholderKey } from './composerPlaceholder';
 import {
 	isComposerBusy,
 	isTimelineAtBottom,
 	shouldClearAtBottomAfterSuppressedFollow,
 	shouldFollowNewMessage,
+	shouldFollowUnlockedRows,
 	unreadCountAfterArrival
 } from '../messageSubmitInterface/timelineFollow';
 import { hasMediaUploadFeature } from '../../utils/mediaUploadHelpers';
@@ -65,6 +70,9 @@ import {
 import { getCurrentMatrixUserId } from '../../utils/matrixSession';
 import { MessageItem } from '../message/MessageItemComponent';
 import { MessageTimeline } from './MessageTimeline';
+import { newMessageAnnouncement } from './newMessageAnnouncement';
+import { newMessageSenderName } from './newMessageSenderName';
+import { viewerRecipientIds } from '../message/messageRecipients';
 import { useThreadFocusReturn } from './useThreadFocusReturn';
 import { useMatrixDecryptionFailures } from '../../hooks/useMatrixDecryptionFailures';
 import { useMatrixRoomUsers } from '../../hooks/useMatrixRoomUsers';
@@ -73,7 +81,10 @@ import {
 	FailedSendTimelineEntry
 } from '../message/FailedSendTimelineEntry';
 import { failedSendBelongsTo } from '../message/failedSendTarget';
-import { useReportChatStagePanel } from '../chatStage/ChatStagePanelContext';
+import {
+	type ChatStageOpenPanel,
+	useReportChatStagePanel
+} from '../chatStage/ChatStagePanelContext';
 import {
 	ReactionEvent,
 	AggregatedReaction,
@@ -161,6 +172,8 @@ import {
 import { enrichSupervisionParticipants } from '../supervisionPanel/supervisionPeople';
 import { SupervisionPeopleContext } from '../supervisionPanel/SupervisionPeopleContext';
 import { useSupervisionPeople } from '../supervisionPanel/useSupervisionPeople';
+import { SupervisionHistoryPanel } from '../supervisionPanel/SupervisionHistoryPanel';
+import { useSupervisionHistory } from '../supervisionPanel/useSupervisionHistory';
 import { apiGetConsultant } from '../../api/apiGetConsultant';
 import {
 	computeThreadSummaries,
@@ -224,6 +237,8 @@ import { useE2EE } from '../../hooks/useE2EE';
 import { MessageSubmitInterfaceSkeleton } from '../messageSubmitInterface/messageSubmitInterfaceSkeleton';
 import { MessageSubmitErrorBoundary } from '../messageSubmitInterface/MessageSubmitErrorBoundary';
 import { buildReplyQuotePreview } from './replyQuote';
+import { clientRoomActionsFor } from './clientRoomActions';
+import { isReadOnlyLiveChat } from '../sessionsList/finishedLiveChat';
 import { EncryptionBanner } from './EncryptionBanner';
 import {
 	apiGetSessionSupervisors,
@@ -233,6 +248,7 @@ import {
 	roomIdForActiveSession,
 	type SupervisionRoomLookup
 } from './supervisionRoomLookup';
+import { supervisionSessionIdOf } from './supervisionSessionId';
 import { apiPatchNotificationActiveView } from '../../api/apiPatchNotificationActiveView';
 import {
 	isNotificationActiveViewRoute,
@@ -335,6 +351,13 @@ import {
 	isTeamCounsellingReader
 } from './caseHandoverHelpers';
 import { CaseHandoverReadOnlyNotice } from './CaseHandoverReadOnlyNotice';
+import {
+	isGuestAccessExpired,
+	pendingDeletionOf
+} from '../sessionDeletion/pendingDeletion';
+import { PendingDeletionNotice } from '../sessionDeletion/PendingDeletionNotice';
+import { DeletionLockedComposerNotice } from '../sessionDeletion/DeletionLockedComposerNotice';
+import { GuestAccessExpiredNotice } from './GuestAccessExpiredNotice';
 import {
 	conversationActionsResetKey,
 	useConversationActions
@@ -464,7 +487,17 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 	const isTeamReader =
 		!isCoAccessViewer &&
 		isTeamCounsellingReader({ activeSession, userData, type });
-	const isReadOnlyViewer = isCoAccessViewer || isTeamReader;
+	// FE#2974, ADR-049 D1: a chat the advice seeker deleted (or whose account
+	// they deleted) waits read-only in the archive until it is purged.
+	const pendingDeletion = useMemo(
+		() => pendingDeletionOf(activeSession),
+		[activeSession]
+	);
+	const isDeletionLocked = pendingDeletion !== null;
+	// Frank, 23 Dec 2026: the direct-link guest is gone and reads no answer.
+	const isGuestExpired = isGuestAccessExpired(activeSession);
+	const isReadOnlyViewer =
+		isCoAccessViewer || isTeamReader || isDeletionLocked || isGuestExpired;
 	// FE#2494 *4 (Frank, 30.11.2026): the reading colleague takes the case
 	// over from the header "+"; the advice seeker has to agree first.
 	const teamTakeover = useTeamTakeover({
@@ -478,9 +511,12 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 	// entries). Aside sends are routed here so the client never receives them.
 	const [supervisionRoomLookup, setSupervisionRoomLookup] =
 		useState<SupervisionRoomLookup | null>(null);
+	// ADR-008: supervision is per 1:1 case. A group chat's id is a chat id
+	// from another sequence and may name an unrelated case.
+	const supervisionLookupSessionId = supervisionSessionIdOf(activeSession);
 	const supervisionRoomId = roomIdForActiveSession(
 		supervisionRoomLookup,
-		activeSession.item.id
+		supervisionLookupSessionId
 	);
 	// Hydrate and observe the side room independently of message arrivals.
 	const { users: supervisionRoomUsers } = useMatrixRoomUsers(
@@ -1098,10 +1134,63 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 		props.onLoadEarlierMessages,
 		historyWindowMayEndShort
 	);
+	// WCAG 4.1.3: one hidden status line tells screen readers about each
+	// message that arrives. Fed only by the arrival effect below, so the
+	// history a chat opens on, older pages, toolbars and cards inside the
+	// timeline are never read out as news.
+	const [arrivalAnnouncement, setArrivalAnnouncement] = useState<{
+		id: string;
+		text: string;
+		/** The message as announced, to notice an edit. */
+		message: string;
+	} | null>(null);
+	// The reader's identities, for messages addressed only to some people,
+	// and whether they read as an advice seeker (the bubble's isAskerViewer).
+	const announcementViewerIds = useMemo(
+		() =>
+			viewerRecipientIds([
+				getCurrentMatrixUserId(),
+				userData?.userName,
+				userData?.displayName
+			]),
+		[userData?.displayName, userData?.userName]
+	);
+	const isAnnouncementViewerAsker =
+		hasUserAuthority(AUTHORITIES.ASKER_DEFAULT, userData) ||
+		(userData?.userRoles || []).includes('USER');
+	// Cleared once spoken, so a reader browsing the page later does not meet
+	// an old "new message" line.
+	useEffect(() => {
+		if (!arrivalAnnouncement) return undefined;
+		const timer = window.setTimeout(
+			() => setArrivalAnnouncement(null),
+			8000
+		);
+		return () => window.clearTimeout(timer);
+	}, [arrivalAnnouncement]);
+	// A moderator may blur part of the message right after it was read
+	// out, or the sender may delete or edit it: the words must not stay in
+	// the page (review, 11 Dec).
+	useEffect(() => {
+		if (!arrivalAnnouncement) return;
+		const announcedRow = messages?.find(
+			(message) => message._id === arrivalAnnouncement.id
+		);
+		if (
+			!announcedRow ||
+			announcedRow.t ||
+			announcedRow.passageBlurs?.length ||
+			announcedRow.message !== arrivalAnnouncement.message
+		) {
+			setArrivalAnnouncement(null);
+		}
+	}, [messages, arrivalAnnouncement]);
 	const previousTimelineTail = useRef<{
 		sessionId: number;
 		id?: string;
 		count: number;
+		/** Every row the reader has had, to tell arrivals from history. */
+		ids: Set<string>;
 	} | null>(null);
 
 	const [isScrolledToBottom, setIsScrolledToBottom] = useState(true);
@@ -1258,7 +1347,7 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 	// case's side room to the new session.
 	useEffect(() => {
 		let cancelled = false;
-		const lookupSessionId = activeSession.item.id;
+		const lookupSessionId = supervisionLookupSessionId;
 		if (!isSupervisionEnabledForCurrentChat) {
 			setIsSupervisor(false);
 			setSupervisionRoomLookup(null);
@@ -1292,7 +1381,6 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 					if (cancelled) {
 						return;
 					}
-					// console.error('Failed to check supervisor status:', error);
 					setIsSupervisor(false);
 					setSupervisionRoomLookup({
 						sessionId: lookupSessionId,
@@ -1309,7 +1397,7 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 			cancelled = true;
 		};
 	}, [
-		activeSession.item.id,
+		supervisionLookupSessionId,
 		isConsultantUser,
 		isSupervisionEnabledForCurrentChat,
 		userData.userId,
@@ -2050,7 +2138,8 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 		previousTimelineTail.current = {
 			sessionId: activeSession.item.id,
 			id: lastId,
-			count: messages.length
+			count: messages.length,
+			ids: new Set(messages.map((message) => message._id))
 		};
 		if (
 			previous?.sessionId === activeSession.item.id &&
@@ -2063,6 +2152,71 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 		const isOwnMessage = isMyMessageMatrix(
 			messages[messages.length - 1]?.userId
 		);
+		// Announce the newest message from someone else among the rows that
+		// just arrived; several can land in one update (review, 11 Dec). An
+		// empty chat counts as opened, so its first message is announced too.
+		// Nothing is read out while a consent or pseudonym gate hides the
+		// chat; the tail above still moves, so passing the gate stays silent.
+		const sameSession = previous?.sessionId === activeSession.item.id;
+		// Another chat's line must not stay in this one.
+		if (!sameSession) setArrivalAnnouncement(null);
+		const chatWasOpen =
+			!blocksConversation &&
+			(initialScrollCompleted || (sameSession && previous?.count === 0));
+		// Rows after the last row the reader already had are new, even when
+		// older history was loaded in the same update or the reader's own
+		// message swapped its local ID for the server's (review, 11 Dec).
+		let lastKnownIndex = -1;
+		if (sameSession && previous) {
+			for (let index = messages.length - 1; index >= 0; index--) {
+				if (previous.ids.has(messages[index]._id)) {
+					lastKnownIndex = index;
+					break;
+				}
+			}
+		}
+		const firstNewIndex = !sameSession
+			? messages.length
+			: lastKnownIndex >= 0
+				? lastKnownIndex + 1
+				: previous?.count === 0
+					? 0
+					: // Nothing the reader had is left: not news, a new window.
+						messages.length;
+		const newRows = chatWasOpen ? messages.slice(firstNewIndex) : [];
+		// The newest row that has something to read out wins; a redacted
+		// or system row after a reply must not silence the reply.
+		for (let index = newRows.length - 1; index >= 0; index--) {
+			const arrived = newRows[index];
+			if (isMyMessageMatrix(arrived.userId)) continue;
+			// The main chat hides thread replies; the thread toast tells.
+			if (isThreadsEnabled && arrived.threadRootEventId) continue;
+			// The same name as on the message (ADR-002: never a login).
+			const senderName = newMessageSenderName({
+				sender: arrived,
+				session: activeSession,
+				viewerIsAsker: isAnnouncementViewerAsker,
+				askerDeleted:
+					activeSession.user?.deleted === true ||
+					// Like the bubble's isDeletedGuest.
+					Boolean(activeSession.user?.temporaryAccount?.deleted),
+				translate
+			});
+			const text = newMessageAnnouncement(
+				arrived,
+				senderName,
+				translate,
+				announcementViewerIds
+			);
+			if (text) {
+				setArrivalAnnouncement({
+					id: arrived._id,
+					text,
+					message: arrived.message
+				});
+				break;
+			}
+		}
 		// Frank (14.09.): a reader who is not writing gets carried to the
 		// newest message; a reader who IS writing keeps their place and the
 		// composer's arrow lights up instead.
@@ -2134,6 +2288,70 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 		}
 	}, [messages?.length]); // eslint-disable-line
 
+	const lockedRowCount =
+		messages?.filter((message) => message.isLocked).length ?? 0;
+	const previousLockedRows = React.useRef({
+		sessionId: activeSession.item.id,
+		count: lockedRowCount
+	});
+	useEffect(() => {
+		const previous = previousLockedRows.current;
+		previousLockedRows.current = {
+			sessionId: activeSession.item.id,
+			count: lockedRowCount
+		};
+		if (previous.sessionId !== activeSession.item.id) {
+			return;
+		}
+		const composing = isComposerBusy(
+			scrollContainerRef.current
+				?.closest('.session')
+				?.querySelector('.textarea__wrapper-send-message') ?? null,
+			document.activeElement
+		);
+		if (
+			shouldFollowUnlockedRows({
+				previousLocked: previous.count,
+				locked: lockedRowCount,
+				initialScrollCompleted,
+				atBottom: isScrolledToBottom,
+				isComposing: composing
+			})
+		) {
+			resetUnreadCount();
+			scrollToEnd(0, false);
+		} else if (
+			composing &&
+			shouldClearAtBottomAfterSuppressedFollow({
+				initialScrollCompleted,
+				followed: false,
+				atBottom: isScrolledToBottom
+			}) &&
+			lockedRowCount < previous.count
+		) {
+			// As for a new row: a growing composer must not scroll a writer.
+			setIsScrolledToBottom(false);
+		}
+	}, [lockedRowCount, activeSession.item.id]); // eslint-disable-line
+
+	// The row that says somebody is writing makes the chat longer, too.
+	useEffect(() => {
+		const composing = isComposerBusy(
+			scrollContainerRef.current
+				?.closest('.session')
+				?.querySelector('.textarea__wrapper-send-message') ?? null,
+			document.activeElement
+		);
+		if (
+			shouldShowInlineTypingIndicator &&
+			initialScrollCompleted &&
+			isScrolledToBottom &&
+			!composing
+		) {
+			scrollToEnd(0, false);
+		}
+	}, [shouldShowInlineTypingIndicator]); // eslint-disable-line
+
 	useEffect(() => {
 		if (!isScrolledToBottom) {
 			return;
@@ -2164,21 +2382,26 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 		);
 
 	/* eslint-disable */
-	const handleScroll = useDebouncedCallback((e) => {
+	const loadEarlierMessagesAfterScroll = useDebouncedCallback(() => {
 		if (initialScrollCompleted) loadEarlierMessages();
-		// The ±1 px window this used to require was missed by every composer
-		// resize (auto-grow while typing, the drag handle, an info bar
-		// appearing) and by fractional layout heights — after which the chat
-		// silently stopped following new messages (T41).
-		setIsScrolledToBottom(
-			isTimelineAtBottom({
-				scrollTop: e.target.scrollTop,
-				scrollHeight: e.target.scrollHeight,
-				clientHeight: e.target.clientHeight
-			})
-		);
 	}, 100);
 	/* eslint-enable */
+
+	// Only the reader leaves the end, by scrolling up. Everything else that puts
+	// the end further away is no movement of theirs: a row that opens, older
+	// messages above, somebody who starts writing, a composer resize (T41).
+	// Rows above that get shorter lower `scrollTop` too, but also the height.
+	const lastScroll = useRef({ top: 0, height: 0 });
+	const trackReader = (timeline: HTMLElement) => {
+		const { scrollTop, scrollHeight } = timeline;
+		const { top, height } = lastScroll.current;
+		lastScroll.current = { top: scrollTop, height: scrollHeight };
+		if (isTimelineAtBottom(timeline)) {
+			setIsScrolledToBottom(true);
+		} else if (scrollTop < top && scrollHeight >= height) {
+			setIsScrolledToBottom(false);
+		}
+	};
 
 	/**
 	 * T41: the composer is absolutely positioned over the timeline and the
@@ -2617,6 +2840,17 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 		!isEmbeddedNotificationsView;
 	const hasSupervisionSideRoom =
 		isSupervisionPanelViewer && !!supervisionRoomId;
+	// FE#2974: the ended supervisions of the case stay readable for the
+	// counsellor, beside a running one or without any.
+	const supervisionHistory = useSupervisionHistory({
+		sessionId: isSupervisionPanelViewer
+			? supervisionLookupSessionId
+			: undefined,
+		open: routeChannel?.kind === 'supervision-history',
+		revision: `${supervisionRoomId ?? ''}:${sessionSupervisorsRevision}`
+	});
+	const hasSupervisionHistory =
+		isSupervisionPanelViewer && supervisionHistory.available;
 	// Teamberatung: the SAME viewer rule as supervision — consultants, never
 	// an asker, never a group, never the embedded notifications view — plus a
 	// resolved room id. `SessionStream` only resolves that id for consultants
@@ -2683,20 +2917,24 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 		},
 		isConsultantUser ? 'consultant' : 'asker'
 	);
-	const openPanel: 'supervision' | 'team' | 'thread' | 'addon' | null =
+	const openPanel: ChatStageOpenPanel =
 		routeChannel?.kind === 'supervision'
 			? hasSupervisionSideRoom
 				? 'supervision'
 				: null
-			: routeChannel?.kind === 'team'
-				? hasTeamSideRoom
-					? 'team'
+			: routeChannel?.kind === 'supervision-history'
+				? hasSupervisionHistory
+					? 'supervision-history'
 					: null
-				: activeThreadRootId && activeThreadRootMessage
-					? 'thread'
-					: openAddonPanel
-						? 'addon'
-						: null;
+				: routeChannel?.kind === 'team'
+					? hasTeamSideRoom
+						? 'team'
+						: null
+					: activeThreadRootId && activeThreadRootMessage
+						? 'thread'
+						: openAddonPanel
+							? 'addon'
+							: null;
 	const sideTypingRoomId =
 		openPanel === 'supervision'
 			? supervisionRoomId
@@ -2707,8 +2945,8 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 	const shownChannelId =
 		openPanel === 'supervision'
 			? channelId({ kind: 'supervision' })
-			: openPanel === 'team'
-				? channelId({ kind: 'team' })
+			: openPanel === 'team' || openPanel === 'supervision-history'
+				? channelId({ kind: openPanel })
 				: openPanel === 'thread' && activeThreadRootId
 					? activeThreadRootId
 					: undefined;
@@ -2720,7 +2958,7 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 		reportShownChannel(
 			openPanel === 'thread' && activeThreadRootId
 				? { kind: 'thread', rootId: activeThreadRootId }
-				: openPanel === 'supervision' || openPanel === 'team'
+				: openPanel && openPanel !== 'addon' && openPanel !== 'thread'
 					? { kind: openPanel }
 					: null
 		);
@@ -2760,10 +2998,17 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 			},
 			{ replace: true }
 		);
-		// messages / supervisionMessages / openPanel are the retry triggers:
+		// The message lists and openPanel are the retry triggers:
 		// they change when the bubble may have appeared.
 		// eslint-disable-next-line react-hooks/exhaustive-deps
-	}, [routeAt, messages, supervisionMessages, openPanel, navigate]);
+	}, [
+		routeAt,
+		messages,
+		supervisionMessages,
+		supervisionHistory.messages,
+		openPanel,
+		navigate
+	]);
 
 	// No param on entry: reopen the last channel of this session; a
 	// remembered close stays closed; nothing remembered → the side room
@@ -3125,6 +3370,14 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 				lastMessage: lastMessageOf(teamMessages)
 			});
 		}
+		if (hasSupervisionHistory) {
+			sideRooms.push({
+				id: channelId({ kind: 'supervision-history' }),
+				kind: 'supervision-history' as const,
+				label: translate('supervision.history.title'),
+				lastMessage: lastMessageOf(supervisionHistory.messages)
+			});
+		}
 		return [...threads, ...sideRooms];
 	}, [
 		isThreadsEnabled,
@@ -3139,6 +3392,8 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 		teamChannelTitle,
 		teamUnreadCount,
 		teamMessages,
+		hasSupervisionHistory,
+		supervisionHistory.messages,
 		lastMessageOf,
 		translate
 	]);
@@ -3199,6 +3454,10 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 				{
 					askerMatrixUserId: activeSession.item?.askerMatrixUserId,
 					askerDisplayName: clientDisplayName,
+					// The username names the animal, as in the header (#2346).
+					askerUsername:
+						activeSession.user?.username ||
+						(isAskerUser ? userData?.userName : undefined),
 					isSystemUser: isTechnicalMatrixUser,
 					isGroup: Boolean(activeSession.isGroup),
 					moderatorIds: activeSession.item?.moderators
@@ -3242,6 +3501,7 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 			supervisionMarker,
 			sessionSupervisors,
 			isSupervisor,
+			isAskerUser,
 			userData,
 			clientDisplayName
 		]
@@ -3289,6 +3549,36 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 		supervisors: sessionSupervisors,
 		marker: supervisionMarker,
 		self: supervisionPeopleSelf
+	});
+	// FE#2974: the ended supervisions name their people the same way.
+	const supervisionHistoryAuthors = useMemo(
+		() =>
+			Array.from(
+				new Set(
+					supervisionHistory.messages.flatMap(
+						({ userId, callLifecycle: call }) => [
+							userId,
+							call?.actorUserId,
+							...(call?.participants ?? []).map(
+								(participant) => participant.userId
+							)
+						]
+					)
+				)
+			).filter(
+				(userId): userId is string =>
+					Boolean(userId) && !isMyMessageMatrix(userId)
+			),
+		[supervisionHistory.messages, isMyMessageMatrix]
+	);
+	const supervisionHistoryPeople = useSupervisionPeople({
+		enabled: hasSupervisionHistory && openPanel === 'supervision-history',
+		agencyId: activeSession.item?.agencyId,
+		consultant: supervisionPeopleConsultant,
+		supervisors: sessionSupervisors,
+		marker: supervisionMarker,
+		self: supervisionPeopleSelf,
+		formerAuthors: supervisionHistoryAuthors
 	});
 	const supervisionParticipants = useMemo(
 		() =>
@@ -3616,16 +3906,29 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 	const supervisionPanelContextValue = useMemo<SupervisionPanelContextValue>(
 		() => ({
 			visible: isSupervisionPanelViewer,
-			available: hasSupervisionSideRoom,
-			isExpanded: openPanel === 'supervision',
+			available: hasSupervisionSideRoom || hasSupervisionHistory,
+			isExpanded:
+				openPanel === 'supervision' ||
+				(!hasSupervisionSideRoom &&
+					openPanel === 'supervision-history'),
 			unreadCount: supervisionUnreadCount,
-			expand: () => openChannel({ kind: 'supervision' }, 'header'),
+			expand: () =>
+				openChannel(
+					{
+						kind:
+							hasSupervisionSideRoom || !hasSupervisionHistory
+								? 'supervision'
+								: 'supervision-history'
+					},
+					'header'
+				),
 			collapse: closeChannel,
 			teamExpanded: openPanel === 'team'
 		}),
 		[
 			isSupervisionPanelViewer,
 			hasSupervisionSideRoom,
+			hasSupervisionHistory,
 			openPanel,
 			supervisionUnreadCount,
 			openChannel,
@@ -3714,13 +4017,24 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 		isReadOnlyViewer,
 		isRejectedSession
 	});
-	const canReplyToPassages =
-		canWriteThreads &&
-		canRenderClientComposer({
-			canWriteMessage,
-			isSupervisor: isSupervisorView,
-			shouldBlockAnonymousInquiryChat: blocksConversation
-		});
+	// Frank, 11 Dec 2026: an ended or archived live chat is read-only; its
+	// client room takes nothing more (side rooms decide their own).
+	const clientRoomActions = clientRoomActionsFor({
+		isRejectedSession,
+		isReadOnlyViewer,
+		isReadOnlyLiveChat: isReadOnlyLiveChat(activeSession),
+		isDeletionLocked,
+		isGuestExpired,
+		canWriteThreads,
+		canReplyToPassages:
+			canWriteThreads &&
+			canRenderClientComposer({
+				canWriteMessage,
+				isSupervisor: isSupervisorView,
+				shouldBlockAnonymousInquiryChat: blocksConversation
+			})
+	});
+	const canReplyToPassages = clientRoomActions.passageReply;
 	const senderDisplayName =
 		userData?.displayName || userData?.userName || null;
 	// #2345: answers to passages reach the client room without the composer's
@@ -3861,6 +4175,26 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 			);
 		}
 	}, []);
+	// P1 v2.0.21 (FE#2926, Frank 11 Dec 2026): forwarding exists only from
+	// one internal group chat to another; a seeker's message never leaves
+	// its case, so every other conversation offers no forward at all.
+	const forwardSelection = useForwardSelection();
+	const canForward =
+		Boolean(resolvedMatrixRoomId) &&
+		!isRejectedSession &&
+		!isReadOnlyViewer &&
+		!isSupervisorView &&
+		canForwardFromConversation(activeSession, {
+			isConsultant: isConsultantUser
+		});
+	const { clear: clearForwardSelection } = forwardSelection;
+	useEffect(() => {
+		clearForwardSelection();
+	}, [resolvedMatrixRoomId, clearForwardSelection]);
+	const handleForwardMessage = useCallback(
+		(message: MessageItem) => forwardSelection.start(message._id),
+		[forwardSelection]
+	);
 	// Moderator blur (#2229): only the room's moderators blur a passage or
 	// lift a blur; everyone in the chat sees it.
 	const passageBlur = useSessionPassageBlur({
@@ -3910,6 +4244,7 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 	const mainComposerShown =
 		!shouldShowGroupConsentGate &&
 		!isRejectedSession &&
+		!isGuestExpired &&
 		!isFinishedLiveChatOfLastingAccount &&
 		!guestLiveChatEnd &&
 		areRobotMessagesComplete &&
@@ -4123,6 +4458,12 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 									: undefined
 							}
 							teamChatToggling={props.teamDiscussionToggling}
+							sideRoomIds={{
+								supervision: hasSupervisionSideRoom
+									? supervisionRoomId
+									: undefined,
+								team: hasTeamSideRoom ? teamRoomId : undefined
+							}}
 							teamChatIndicator={
 								teamChatState === 'on'
 									? {
@@ -4148,6 +4489,18 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 					)}
 				</div>
 
+				<output
+					className="sr-only"
+					aria-live="polite"
+					aria-atomic="true"
+					data-testid="new-message-announcement"
+				>
+					{!blocksConversation && arrivalAnnouncement && (
+						<span key={arrivalAnnouncement.id}>
+							{arrivalAnnouncement.text}
+						</span>
+					)}
+				</output>
 				<div
 					id="session-scroll-container"
 					className={clsx(
@@ -4161,10 +4514,22 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 						shouldShowGroupConsentGate &&
 							'session__content--groupConsentGate',
 						shouldShowPseudonymGate &&
-							'session__content--pseudonymGate'
+							'session__content--pseudonymGate',
+						canForward &&
+							forwardSelection.active &&
+							'session__content--forwarding'
 					)}
 					ref={scrollContainerRef}
-					onScroll={(e) => handleScroll(e)}
+					/* Keyboard users scroll the history even when no row has a
+					   control (a read-only or rejected case has no menus). The
+					   lint rule cannot see that this region scrolls, as in
+					   M3Dialog's body. */
+					// eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
+					tabIndex={0}
+					onScroll={(e) => {
+						trackReader(e.currentTarget);
+						loadEarlierMessagesAfterScroll();
+					}}
 					onWheel={loadEarlierMessages}
 					onDragEnter={onDragEnter}
 				>
@@ -4221,6 +4586,16 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 							<EncryptionBanner />
 						</div>
 					)}
+					{pendingDeletion &&
+						(isConsultantUser ||
+							pendingDeletion.kind === 'circle') && (
+							<PendingDeletionNotice
+								pending={pendingDeletion}
+								name={resolveAssignedAskerDisplayName(
+									activeSession.user
+								)}
+							/>
+						)}
 					{!blocksConversation && (untilXS || enlargedText) && (
 						<KeyBackupRecoveryNoticeSlot />
 					)}
@@ -4439,40 +4814,49 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 												? handleOpenThread
 												: undefined
 										}
-										canReplyInThread={canWriteThreads}
+										canReplyInThread={
+											clientRoomActions.threadReply
+										}
 										resolveReplyQuote={resolveReplyQuote}
 										onReplyDirect={
-											isRejectedSession ||
-											isReadOnlyViewer
-												? undefined
-												: handleReplyDirect
+											clientRoomActions.reply
+												? handleReplyDirect
+												: undefined
 										}
 										onEditDirect={
-											isRejectedSession
-												? undefined
-												: handleEditDirect
+											clientRoomActions.edit
+												? handleEditDirect
+												: undefined
 										}
 										onDeleteDirect={
-											isRejectedSession
-												? undefined
-												: handleDeleteDirect
+											clientRoomActions.delete
+												? handleDeleteDirect
+												: undefined
 										}
 										reactionsFor={getReactionsFor}
 										onReact={
-											isRejectedSession ||
-											isReadOnlyViewer
-												? undefined
-												: handleReact
+											clientRoomActions.react
+												? handleReact
+												: undefined
 										}
 										onUnreact={
-											isRejectedSession ||
-											isReadOnlyViewer
-												? undefined
-												: handleUnreact
+											clientRoomActions.react
+												? handleUnreact
+												: undefined
 										}
 										onJumpToPassage={handleJumpToPassage}
 										canRemovePassageBlur={
 											passageBlur.canBlur
+										}
+										onForward={
+											canForward
+												? handleForwardMessage
+												: undefined
+										}
+										forwardSelection={
+											canForward
+												? forwardSelection
+												: undefined
 										}
 									/>
 								</SelectionReplyLayer>
@@ -4528,7 +4912,7 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 											failed.id
 										}
 										retryDisabled={
-											isRejectedSession ||
+											!clientRoomActions.retry ||
 											Boolean(
 												retryRequest &&
 													retryRequest.failedSendId !==
@@ -4702,7 +5086,22 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 						</div>
 					)}
 
-				{isCoAccessViewer && (
+				{pendingDeletion && (
+					<DeletionLockedComposerNotice
+						pending={pendingDeletion}
+						viewer={isConsultantUser ? 'counsellor' : 'seeker'}
+						sessionId={activeSession.item?.id}
+						onUndone={async () => {
+							await reloadActiveSession?.();
+						}}
+					/>
+				)}
+				{/* A co-access or Teamberatung reader keeps their own notice. */}
+				{isGuestExpired &&
+					!pendingDeletion &&
+					!isCoAccessViewer &&
+					!isTeamReader && <GuestAccessExpiredNotice />}
+				{isCoAccessViewer && !pendingDeletion && (
 					<CaseHandoverReadOnlyNotice
 						expiresAt={props.caseHandoverStatus?.expiresAt}
 						sessionId={activeSession.item?.id}
@@ -4710,7 +5109,7 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 						onStatusChange={props.onCaseHandoverStatusChange}
 					/>
 				)}
-				{isTeamReader && (
+				{isTeamReader && !pendingDeletion && (
 					<CaseHandoverReadOnlyNotice
 						sessionId={activeSession.item?.id}
 						ownerName={pickDisplayOrUsername(
@@ -4720,7 +5119,22 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 						takeoverFailed={teamTakeover?.failed}
 					/>
 				)}
+				{canForward &&
+					forwardSelection.active &&
+					resolvedMatrixRoomId && (
+						<div className="session__forwardBar">
+							<MessageForwarding
+								selection={forwardSelection}
+								sourceRoomId={resolvedMatrixRoomId}
+								mayHoldPicture={(eventIds) =>
+									mayHoldPicture(props.messages, eventIds)
+								}
+							/>
+						</div>
+					)}
 				{!isRejectedSession &&
+					!isDeletionLocked &&
+					!isGuestExpired &&
 					!isFinishedLiveChatOfLastingAccount &&
 					!guestLiveChatEnd &&
 					canRenderClientComposer({
@@ -5228,15 +5642,18 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 								e2eeParams={e2eeParams}
 								decryptionFailures={decryptionFailures}
 								reactionsFor={getReactionsFor}
+								// A thread lives in the client room: an
+								// ended or archived live chat takes no
+								// reaction here either.
 								onReact={
-									isRejectedSession || isReadOnlyViewer
-										? undefined
-										: handleReact
+									clientRoomActions.react
+										? handleReact
+										: undefined
 								}
 								onUnreact={
-									isRejectedSession || isReadOnlyViewer
-										? undefined
-										: handleUnreact
+									clientRoomActions.react
+										? handleUnreact
+										: undefined
 								}
 								onJumpToPassage={handleJumpFromSideRoom}
 								canRemovePassageBlur={passageBlur.canBlur}
@@ -5282,7 +5699,7 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 										retryRequest?.failedSendId === failed.id
 									}
 									retryDisabled={
-										isRejectedSession ||
+										!clientRoomActions.retry ||
 										Boolean(
 											retryRequest &&
 												retryRequest.failedSendId !==
@@ -5294,7 +5711,7 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 					</>
 				}
 				composer={
-					canWriteThreads &&
+					clientRoomActions.threadReply &&
 					!guestLiveChatEnd && (
 						<MessageSubmitInterfaceComponent
 							isTyping={props.isTyping}
@@ -5352,7 +5769,7 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 	const supervisionChrome = supervisionPanelChrome({
 		supervisors: sessionSupervisors,
 		supervisorsSessionId: supervisionRoomLookup?.sessionId,
-		activeSessionId: activeSession.item.id,
+		activeSessionId: supervisionLookupSessionId,
 		viewerUserId: userData?.userId,
 		isSupervisor,
 		messageCount: supervisionMessages?.length ?? 0
@@ -5500,6 +5917,7 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 							authorFor={authorForSupervisionPassage}
 						>
 							<MessageTimeline
+								sideRoom="supervision"
 								keyPrefix="supervision-"
 								onJumpToPassage={handleJumpFromSideRoom}
 								messages={supervisionTimelineMessages}
@@ -5617,6 +6035,30 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 			/>
 		) : null;
 
+	const supervisionHistoryPanel =
+		openPanel === 'supervision-history' ? (
+			<SupervisionHistoryPanel
+				variant={panelVariant}
+				className={`chatStage__panel--${panelVariant}`}
+				failed={supervisionHistory.failed}
+				incomplete={supervisionHistory.incomplete}
+				onRetry={supervisionHistory.retry}
+				people={supervisionHistoryPeople}
+				headerNav={panelHeaderNav}
+				switcher={phoneBackFab}
+				timeline={{
+					messages: supervisionHistory.messages,
+					clientName: clientDisplayName,
+					askerMatrixUserIdFor,
+					isMyMessage: isMyMessageMatrix,
+					handleDecryptionErrors,
+					handleDecryptionSuccess,
+					e2eeParams,
+					decryptionFailures
+				}}
+			/>
+		) : null;
+
 	// Teamberatung (Frank, 09.09.): "eins zu eins diese Gruppen genau wie bei
 	// der Supervision … nur steht dann einfach Teamberatung". Same organism,
 	// same header nav, same composer — its own room, words and members.
@@ -5707,6 +6149,7 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 							authorFor={authorForTeamPassage}
 						>
 							<MessageTimeline
+								sideRoom="team"
 								keyPrefix="team-"
 								onJumpToPassage={handleJumpFromSideRoom}
 								messages={teamTimelineMessages}
@@ -5866,7 +6309,11 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 		) : null;
 
 	const sidePanel =
-		threadPanel ?? supervisionPanel ?? teamPanel ?? addonPanel;
+		threadPanel ??
+		supervisionPanel ??
+		supervisionHistoryPanel ??
+		teamPanel ??
+		addonPanel;
 
 	// Desktop: the panel joins the card (`.chatStage__card--split`) behind
 	// the real `ResizableHandle` (T2). Phone: the panel fills the screen

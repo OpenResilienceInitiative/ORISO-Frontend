@@ -25,3 +25,8 @@ settings.json
 # build context collides with the fresh build-storybook static copy —
 # Node fs.cp throws EEXIST on mkdir storybook-static/releases.
 /storybook-static
+
+# Keep private debug artifacts out of the web root, including prebuilt assets.
+/build/**/*.map
+/build/**/*.map.gz
+/build/**/*.map.br

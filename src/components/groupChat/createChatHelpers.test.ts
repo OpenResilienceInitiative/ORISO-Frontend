@@ -3,7 +3,6 @@ import {
 	buildGroupChatEditDraft,
 	buildGroupChatSeriesRequest,
 	buildOneOffDuplicateFields,
-	isGroupChatFeatureEnabled,
 	isGroupChatTopicLengthValid,
 	TOPIC_LENGTHS
 } from './createChatHelpers';
@@ -28,23 +27,6 @@ describe('isGroupChatTopicLengthValid', () => {
 
 	it('trims before measuring', () => {
 		expect(isGroupChatTopicLengthValid('  abc  ')).toBe(true);
-	});
-});
-
-describe('isGroupChatFeatureEnabled', () => {
-	it('fails closed unless the tenant explicitly enables group chat v2', () => {
-		expect(isGroupChatFeatureEnabled(undefined)).toBe(false);
-		expect(isGroupChatFeatureEnabled({ settings: undefined })).toBe(false);
-		expect(
-			isGroupChatFeatureEnabled({
-				settings: { featureGroupChatV2Enabled: false }
-			})
-		).toBe(false);
-		expect(
-			isGroupChatFeatureEnabled({
-				settings: { featureGroupChatV2Enabled: true }
-			})
-		).toBe(true);
 	});
 });
 

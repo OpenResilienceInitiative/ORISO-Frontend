@@ -20,7 +20,6 @@ import {
 	visibleAreas,
 	type EventCase,
 	type RowVisibility,
-	NOTIFICATION_CHANNELS,
 	NOTIFICATION_ROLES,
 	rowForCase,
 	type NotificationRole,
@@ -130,6 +129,7 @@ const EXPECTED_ROW: Record<
 		consultant: 'timeCritical/appointment',
 		asker: 'timeCritical/appointment'
 	},
+	'group_chat.taken_over': { consultant: 'timeCritical/appointment' },
 	// System family: banner and tone follow the single system switch; the
 	// row below is only where the contract files them.
 	'supervisor.added': { consultant: 'conversations/standard' },
@@ -139,6 +139,7 @@ const EXPECTED_ROW: Record<
 	'supervisor.replaced': { asker: 'conversations/standard' },
 	'topic_duplicate.started': { consultant: 'conversations/standard' },
 	'service.notice.planned': { consultant: 'conversations/standard' },
+	'session.deletion_scheduled': { consultant: 'conversations/standard' },
 	'session.asker_deleted': { consultant: 'conversations/standard' },
 	'ADDON_NOTIFICATION': {
 		consultant: 'conversations/standard',
@@ -300,10 +301,6 @@ describe('row capability: what can fire per dialog row', () => {
 				EXPECTED_POPUP_ROWS[role].includes(row)
 			);
 		}
-	});
-
-	it('knows all three channels', () => {
-		expect(NOTIFICATION_CHANNELS).toEqual(['popup', 'banner', 'sound']);
 	});
 });
 

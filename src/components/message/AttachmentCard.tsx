@@ -30,6 +30,13 @@ export interface AttachmentCardProps {
 	preview?: React.ReactNode;
 	/** Accessible name for the whole card, e.g. "Download report.pdf". */
 	actionLabel: string;
+	/** Hover hint on the trailing action icon, e.g. "Bild herunterladen". */
+	actionHint?: string;
+	/**
+	 * Hides the trailing download glyph. Used when the AI image check cleared a
+	 * picture: it is shown and opened in place, so a download is not the point.
+	 */
+	hideActionIcon?: boolean;
 	blocked?: boolean;
 	className?: string;
 	/**
@@ -62,6 +69,8 @@ export const AttachmentCard = ({
 	meta,
 	preview,
 	actionLabel,
+	actionHint,
+	hideActionIcon = false,
 	blocked = false,
 	className,
 	previewAction
@@ -78,7 +87,7 @@ export const AttachmentCard = ({
 
 	const trailingIcon = blocked ? (
 		<BlockRoundedIcon aria-hidden="true" focusable="false" />
-	) : action.kind === 'download' ? (
+	) : hideActionIcon ? null : action.kind === 'download' ? (
 		<DownloadIcon aria-hidden="true" focusable="false" />
 	) : action.kind === 'unlock' ? (
 		<LockIcon aria-hidden="true" focusable="false" />
@@ -94,7 +103,9 @@ export const AttachmentCard = ({
 				<span className="attachmentCard__meta">{meta}</span>
 			</span>
 			{trailingIcon && (
-				<span className="attachmentCard__action">{trailingIcon}</span>
+				<span className="attachmentCard__action" title={actionHint}>
+					{trailingIcon}
+				</span>
 			)}
 		</>
 	);

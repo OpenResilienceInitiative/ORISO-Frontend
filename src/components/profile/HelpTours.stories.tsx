@@ -534,17 +534,19 @@ export const PracticeCardsPhone: Story = {
 			within(card).getByRole('switch', { name: SWITCH_NAME })
 		).toBeInTheDocument();
 		await expect(within(card).getByText(SWITCH_NAME)).toBeVisible();
+		// The switches render before the carousel has loaded the tour progress.
+		const introduction = await within(card).findByRole('heading', {
+			name: 'Einführung'
+		});
 		// FE#2545: no practice cards; the Einführung still starts on a phone
 		// (its watch-only rendering runs there).
 		await expect(
 			within(card).queryByRole('button', { name: 'Übung starten' })
 		).toBeNull();
 		await expect(
-			within(
-				within(card)
-					.getByRole('heading', { name: 'Einführung' })
-					.closest('li')!
-			).getByRole('button', { name: 'Starten' })
+			within(introduction.closest('li')!).getByRole('button', {
+				name: 'Starten'
+			})
 		).toBeEnabled();
 		// FE#2545: Supervision is a topic tour of the list, not a card, and
 		// exists only as practice: below its width, a hint and no start.

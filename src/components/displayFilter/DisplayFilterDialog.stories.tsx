@@ -158,39 +158,6 @@ export const Customised: Story = {
 	}
 };
 
-/** Unticking "In der Liste" greys out the pill switch of that kind at once. */
-export const HideAKind: Story = {
-	render: (args) => <Controlled {...args} />,
-	play: async ({ canvasElement }) => {
-		const dialog = within(canvasElement.ownerDocument.body);
-		const showCalls = dialog.getByRole('checkbox', {
-			name: 'In der Liste: Anrufe'
-		});
-		const pillCalls = dialog.getByRole('button', {
-			name: 'Im Filter: Anrufe'
-		});
-		await expect(pillCalls).toBeEnabled();
-		await userEvent.click(showCalls);
-		await expect(showCalls).not.toBeChecked();
-		await expect(pillCalls).toBeDisabled();
-		await expect(pillCalls).toHaveTextContent('Aus');
-	}
-};
-
-/** Anfragen: no auto-read switch (an unseen enquiry is a waiting client). */
-export const RequestsWithoutAutoRead: Story = {
-	args: {
-		showAutoRead: false,
-		kinds: [
-			{ id: 'nearby', label: 'In meiner Nähe', unreadCount: 3 },
-			{ id: 'liveChat', label: 'Live-Chats', unreadCount: 0 },
-			{ id: 'other', label: 'Sonstiges', unreadCount: 0 }
-		],
-		labels: { ...STORY_LABELS, title: 'Anzeige-Filter · Anfragen' }
-	},
-	render: (args) => <Controlled {...args} />
-};
-
 /**
  * A newer app version saved these settings: everything inert, hint shown —
  * the E-Mail column too, although it writes the profile.

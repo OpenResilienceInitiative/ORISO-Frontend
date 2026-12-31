@@ -63,6 +63,8 @@ export interface SendTextMessageOptions {
 	senderDisplayName?: string | null;
 	teamDiscussion?: boolean;
 	feedbackMailIntent?: boolean;
+	/** Refuse to send unless the Matrix room is encrypted (#2337). */
+	requireEncryptedRoom?: boolean;
 	matrixClientServiceOverride?: MatrixClientService | null;
 }
 
@@ -177,6 +179,7 @@ class ChatTransportService {
 		senderDisplayName,
 		teamDiscussion,
 		feedbackMailIntent,
+		requireEncryptedRoom,
 		matrixClientServiceOverride
 	}: SendTextMessageOptions): Promise<any> {
 		let resolvedMatrixRoomId = matrixRoomId;
@@ -212,7 +215,8 @@ class ChatTransportService {
 			{
 				replyToEventId: replyToEventId || null,
 				threadRootId: threadRootId || null,
-				mentionedUserIds
+				mentionedUserIds,
+				requireEncryptedRoom
 			}
 		);
 
@@ -433,6 +437,7 @@ class ChatTransportService {
 			matrixRoomId,
 			file,
 			{
+				canSend: options.canSend,
 				abortController: options.abortController,
 				uploadProgress: options.uploadProgress,
 				threadRootId: options.threadRootId,
@@ -441,6 +446,10 @@ class ChatTransportService {
 				mentionedUserIds: options.mentionedUserIds
 			}
 		);
+
+		// Matrix already accepted the event. Keep its receipt, but do not
+		// post metadata or queue mail under a replacement login.
+		if (options.canSend && !options.canSend()) return response;
 
 		const postMessageEventNotification =
 			options.postMessageEventNotification ||
@@ -758,6 +767,11 @@ class ChatTransportService {
 		const room = client.getRoom?.(matrixRoomId);
 		if (room) return room.getMyMembership?.() ?? null;
 		return client.isInitialSyncComplete?.() ? 'leave' : null;
+	}
+
+	/** This user's Matrix id on the current client; `null` without one. */
+	public getMyMatrixUserId(): string | null {
+		return getMatrixClientService()?.getClient?.()?.getUserId?.() ?? null;
 	}
 
 	/**

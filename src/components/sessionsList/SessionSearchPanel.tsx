@@ -221,7 +221,8 @@ const PersonAvatar = ({ person }: { person: SessionSearchPersonOption }) => (
 			<AnimalAvatar
 				avatar={askerAvatarOf({
 					seed: person.avatarSeed || person.id,
-					username: person.lookupQuery
+					username: person.lookupQuery,
+					choice: chosenAvatarOf(person.avatar)
 				})}
 				size={40}
 			/>

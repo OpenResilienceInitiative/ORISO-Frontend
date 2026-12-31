@@ -124,3 +124,22 @@ export async function apiUpdateCallShareLink(
 	if (!link) throw new Error(FETCH_ERRORS.CATCH_ALL);
 	return link.settings;
 }
+
+/**
+ * A counsellor in the call removes a guest from it (UserService#1487): the
+ * seat is taken back, the guest leaves the call room and cannot come back
+ * through the link for this call. Throws when the server did not remove
+ * anybody: the link or call is gone, the person is no guest of this call
+ * (404), or the server did not answer.
+ */
+export async function apiRemoveCallShareGuest(
+	linkId: number,
+	matrixUserId: string
+): Promise<void> {
+	await fetchData({
+		url: `${endpoints.matrixCallShareLinks}/${linkId}/guests/remove`,
+		method: FETCH_METHODS.POST,
+		bodyData: JSON.stringify({ matrixUserId }),
+		responseHandling: [FETCH_ERRORS.NO_MATCH, FETCH_ERRORS.CATCH_ALL]
+	});
+}

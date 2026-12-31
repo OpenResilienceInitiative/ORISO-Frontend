@@ -147,11 +147,6 @@ export const Phone390: Story = {
 	globals: { viewport: { value: 'phone390' } }
 };
 
-export const Phone390Dark: Story = {
-	name: 'Phone 390 px, dark',
-	globals: { viewport: { value: 'phone390' }, scheme: 'dark' }
-};
-
 export const DesktopDark: Story = {
 	name: 'Desktop, dark',
 	globals: { scheme: 'dark' }
@@ -187,34 +182,30 @@ export const HintsFollowTheChoice: Story = {
 	}
 };
 
-/** All 24 combinations (2 layouts × 4 reveals × 3 dates), chosen and stored. */
+/** Every option of every setting is chosen and stored. The three settings
+    are independent, so one pass per option covers what all combinations would. */
 export const AllCombinations: Story = {
-	name: 'All option combinations are chosen and stored',
+	name: 'All options are chosen and stored',
 	play: async ({ canvasElement }) => {
-		for (const scrollModel of TIMELINE_SETTING_OPTIONS.scrollModel) {
-			for (const reveal of TIMELINE_SETTING_OPTIONS.reveal) {
-				for (const pastDate of TIMELINE_SETTING_OPTIONS.pastDate) {
-					const combination = { scrollModel, reveal, pastDate };
-					for (const [key, value] of Object.entries(combination)) {
-						const tile = canvasElement.querySelector(
-							`[data-cy="timelineSettings-${key}-${value}"]`
-						);
-						if (!(tile instanceof HTMLElement)) {
-							throw new Error(`missing tile ${key}=${value}`);
-						}
-						if (tile.getAttribute('aria-pressed') !== 'true') {
-							await userEvent.click(tile);
-						}
-						await waitFor(() =>
-							expect(tile).toHaveAttribute('aria-pressed', 'true')
-						);
-					}
-					await waitFor(() =>
-						expect(
-							timelineSettingsStore.getState().settings
-						).toMatchObject(combination)
-					);
+		for (const [key, values] of Object.entries(TIMELINE_SETTING_OPTIONS)) {
+			for (const value of values) {
+				const tile = canvasElement.querySelector(
+					`[data-cy="timelineSettings-${key}-${value}"]`
+				);
+				if (!(tile instanceof HTMLElement)) {
+					throw new Error(`missing tile ${key}=${value}`);
 				}
+				if (tile.getAttribute('aria-pressed') !== 'true') {
+					await userEvent.click(tile);
+				}
+				await waitFor(() =>
+					expect(tile).toHaveAttribute('aria-pressed', 'true')
+				);
+				await waitFor(() =>
+					expect(
+						timelineSettingsStore.getState().settings
+					).toMatchObject({ [key]: value })
+				);
 			}
 		}
 	}
@@ -223,9 +214,4 @@ export const AllCombinations: Story = {
 export const Phone320: Story = {
 	name: 'Phone 320 px',
 	globals: { viewport: { value: 'phone320' } }
-};
-
-export const Phone320Dark: Story = {
-	name: 'Phone 320 px, dark',
-	globals: { viewport: { value: 'phone320' }, scheme: 'dark' }
 };

@@ -70,7 +70,7 @@ export const DisplayNameSettings = ({
 		apiPatchUserData({ displayName: editedDisplayName })
 			.then(() => {
 				reloadUserData().catch((error) => {
-					/* console.log(error); */
+					// Not reported: the failure is ignored here.
 				});
 				setInitialDisplayName(editedDisplayName);
 			})
@@ -82,7 +82,6 @@ export const DisplayNameSettings = ({
 					closeable: true,
 					timeout: 60000
 				});
-				// console.error('Error while patching consultant', error);
 			})
 			.finally(() => {
 				saveInFlight.current = false;

@@ -2,7 +2,6 @@ import './configureMatrixLogging';
 import './polyfill';
 import * as React from 'react';
 import { createRoot } from 'react-dom/client';
-import './compound.css';
 import { App } from './components/app/app';
 import { Stage } from './components/stage/stage';
 import { config, routePathNames } from './resources/scripts/config';
@@ -10,8 +9,13 @@ import { UrlParamsProvider } from './globalState/provider/UrlParamsProvider';
 import { RegistrationProvider } from './globalState';
 import './resources/styles/mui-variables-mapping.scss';
 import { syncLocalTenantCookie } from './utils/localTenantCookie';
+import { clearStoredDraftKeys } from './services/draftKeyStore';
+import { getValueFromCookie } from './components/sessionCookie/accessSessionCookie';
 import { purgeLegacyDraftStorage } from './services/clientStorageHygiene';
-import { purgeParkedRecoveryKeys } from './services/pendingRecoveryKeyStore';
+import {
+	purgeParkedRecoveryKeys,
+	sealLegacyParkedRecoveryKeys
+} from './services/pendingRecoveryKeyStore';
 import { Navigate } from 'react-router-dom';
 import { Privacy } from './components/legalInformationLinks/Privacy';
 import { Imprint } from './components/legalInformationLinks/Imprint';
@@ -60,6 +64,15 @@ const NewRegistration = () => (
 purgeLegacyDraftStorage();
 // Parked recovery keys the login password protects expire after a week.
 purgeParkedRecoveryKeys('expired');
+// Older builds parked recovery keys in plaintext; seal every account's copy.
+void sealLegacyParkedRecoveryKeys();
+// #3140: a browser closed without sign-out leaves the kept draft key.
+const hasLogin = Boolean(
+	getValueFromCookie('keycloak') || getValueFromCookie('refreshToken')
+);
+void clearStoredDraftKeys(
+	(entry) => !hasLogin || !(entry.expiresAt > Date.now())
+);
 
 // Add-ons render with this React instead of bundling their own (ADR-034).
 installAddonShared();
@@ -67,8 +80,9 @@ installAddonShared();
 // React 19 uses createRoot API
 syncLocalTenantCookie();
 
-const container = document.getElementById('appRoot');
-if (container) {
+/** `initApp` calls this once the app-wide stylesheets have loaded. */
+export const renderApp = (container: HTMLElement | null) => {
+	if (!container) return;
 	const root = createRoot(container);
 	root.render(
 		<AppThemeProvider>
@@ -123,4 +137,4 @@ if (container) {
 			/>
 		</AppThemeProvider>
 	);
-}
+};

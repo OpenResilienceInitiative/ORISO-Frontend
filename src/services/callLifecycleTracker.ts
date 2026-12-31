@@ -267,6 +267,13 @@ class CallLifecycleTracker {
 			const room = client.getRoom(tracked.message.callRoomId);
 			if (!room || !client.matrixRTC) return;
 			const session = client.matrixRTC.getRoomSession(room);
+			/*
+			 * A new session (a token refresh creates a new client, and with it
+			 * new sessions) starts with `memberships = []` and fills it on its
+			 * first async pass in matrix-js-sdk 45. Until that pass, an empty
+			 * list means "not computed yet", not "everybody left".
+			 */
+			let membersKnown = !session.initialMembershipCalculated;
 			const refresh = () => {
 				if (getMatrixClientService()?.getClient?.() !== client) {
 					tracked.stop();
@@ -336,13 +343,45 @@ class CallLifecycleTracker {
 						present: current
 					};
 					this.publish(tracked);
-				} else if (tracked.message.startedAt) {
+				} else if (tracked.message.startedAt && membersKnown) {
 					this.finish(call.callId);
 				}
 			};
-			session.on(MatrixRTCSessionEvent.MembershipsChanged, refresh);
-			detachMembership = () =>
-				session.off(MatrixRTCSessionEvent.MembershipsChanged, refresh);
+			/*
+			 * When is an empty list final?
+			 * - after the first calculation resolves: the SDK resolves with []
+			 *   when there is no live membership, and the tracker trusts that;
+			 * - after any MembershipsChanged: it is emitted with a computed list.
+			 * A REJECTED first calculation leaves it unknown: an answered call
+			 * is not ended on a failure, only on a later computed empty list.
+			 */
+			const onMembershipsChanged = () => {
+				membersKnown = true;
+				refresh();
+			};
+			session.on(
+				MatrixRTCSessionEvent.MembershipsChanged,
+				onMembershipsChanged
+			);
+			let attached = true;
+			detachMembership = () => {
+				attached = false;
+				session.off(
+					MatrixRTCSessionEvent.MembershipsChanged,
+					onMembershipsChanged
+				);
+			};
+			if (!membersKnown)
+				void session.initialMembershipCalculated?.then(
+					() => {
+						if (!attached) return;
+						membersKnown = true;
+						refresh();
+					},
+					() => {
+						/* unknown: wait for the next MembershipsChanged */
+					}
+				);
 			refresh();
 		};
 		client.on?.(ClientEvent.Room, attach);

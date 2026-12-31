@@ -154,7 +154,6 @@ export const FloatingCallWidget: React.FC = () => {
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [videoAspect, callData?.isVideo, isFullscreen, isMinimized]);
 
-	// Subscribe to CallManager
 	useEffect(() => {
 		const unsubscribe = callManager.subscribe((newCallData) => {
 			setCallData(newCallData);
@@ -184,7 +183,6 @@ export const FloatingCallWidget: React.FC = () => {
 		const room = client.getRoom(callData.roomId);
 		if (!room) return;
 
-		// Get room members
 		const members = room.getMembers();
 		const myUserId = client.getUserId();
 
@@ -194,7 +192,6 @@ export const FloatingCallWidget: React.FC = () => {
 		if (otherUser) {
 			const username = otherUser.name || otherUser.userId;
 			const initial = username.replace('@', '').charAt(0).toUpperCase();
-			// console.log('👤 Other user:', username, '→ Initial:', initial);
 			setOtherUserInitial(initial);
 		} else {
 			// Fallback: use callerUserId if incoming
@@ -220,7 +217,6 @@ export const FloatingCallWidget: React.FC = () => {
 
 		// 🚫 SKIP if this is a group call - GroupCallWidget will handle it with LiveKit
 		if (callData.usesElementCall || callData.isGroup) {
-			// console.log('🚫 FloatingCallWidget: Skipping group call (handled by GroupCallWidget)');
 			return;
 		}
 
@@ -257,7 +253,6 @@ export const FloatingCallWidget: React.FC = () => {
 			})
 			.catch((err) => {
 				if (!isCurrentCall(callId, client)) return;
-				// console.error("Failed to start call:", err);
 				alert(
 					t('calls.widget.startFailed', {
 						message: (err as Error).message
@@ -431,7 +426,6 @@ export const FloatingCallWidget: React.FC = () => {
 			}, 100);
 		} catch (err) {
 			if (!isCurrentCall(callId, client)) return;
-			// console.error("Failed to answer:", err);
 			alert(
 				t('calls.widget.answerFailed', {
 					message: (err as Error).message
@@ -708,21 +702,8 @@ export const FloatingCallWidget: React.FC = () => {
 							)}
 
 							{/* Screen share - Hidden for now */}
-							{/* <button className="call-btn" title="Share screen">
-                            <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
-                                <path d="M9 7l5-5v4h6v2h-6v4l-5-5z"/>
-                                <rect x="3" y="15" width="18" height="2" fill="currentColor"/>
-                            </svg>
-                        </button> */}
 
 							{/* More options - Hidden */}
-							{/* <button className="call-btn" title="More options">
-                            <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
-                                <circle cx="6" cy="12" r="2"/>
-                                <circle cx="12" cy="12" r="2"/>
-                                <circle cx="18" cy="12" r="2"/>
-                            </svg>
-                        </button> */}
 
 							{/* Hang up */}
 							<button

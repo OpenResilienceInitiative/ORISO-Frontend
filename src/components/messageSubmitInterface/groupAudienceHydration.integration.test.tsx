@@ -15,6 +15,7 @@ import { I18nextProvider, initReactI18next } from 'react-i18next';
 import { MessageSubmitInterfaceComponent } from './messageSubmitInterfaceComponent';
 import {
 	buildMockGroupSession,
+	buildMockInternalGroupSession,
 	ComposerStoryDecorator,
 	mockComposerUserData
 } from './__storybook__/composerStoryDecorator';
@@ -76,10 +77,12 @@ const system = {
 function Composer({
 	members,
 	user = userData,
+	chat = session,
 	...props
 }: {
 	members: (typeof homer)[];
 	user?: typeof userData;
+	chat?: typeof session;
 } & Partial<React.ComponentProps<typeof MessageSubmitInterfaceComponent>>) {
 	return (
 		<I18nextProvider i18n={i18n}>
@@ -91,7 +94,7 @@ function Composer({
 					}}
 				>
 					<ComposerStoryDecorator
-						activeSession={session}
+						activeSession={chat}
 						userData={user}
 						roomMembers={members}
 					>
@@ -425,80 +428,84 @@ describe('stale stored recipients in a group session (#1805)', () => {
 		expect(screen.queryByRole('alert')).toBeNull();
 	});
 
-	it('block a supervisor send but keep the picker to resolve them', async () => {
+	// Product owner, 11 Dec 2026: the picker exists only in the event chat
+	// itself. The supervision composer next to it has none, so a stale
+	// restriction is dropped and the message goes to the whole side room.
+	it.each([
+		['one counterpart', [system, homer]],
+		['several counterparts', [system, homer, marge]]
+	] as const)(
+		'are dropped in the supervision composer, which has no picker (%s)',
+		async (_label, members) => {
+			const send = vi
+				.spyOn(chatTransportService, 'sendTextMessage')
+				.mockResolvedValue({ event_id: '$synthetic' });
+			storeStaleRecipient();
+			render(
+				<Composer
+					members={[...members]}
+					isSupervisor
+					supervisionRoomId="!synthetic-side:example.org"
+				/>
+			);
+			await sendPrivateDraft();
+			await waitFor(() => expect(send).toHaveBeenCalledOnce());
+			await waitForSendToSettle();
+			expect(
+				document.querySelector('.textarea__audienceSelector')
+			).toBeNull();
+			expect(screen.queryByRole('alert')).toBeNull();
+			expect(send.mock.calls[0][0].matrixRoomId).toBe(
+				'!synthetic-side:example.org'
+			);
+			expect(send.mock.calls[0][0].message).not.toContain('VISIBLE_TO');
+			expect(send.mock.calls[0][0].message).not.toContain('@lisa');
+		}
+	);
+});
+
+describe('internal colleagues chat ("Nachricht an die Kolleg:innen")', () => {
+	const internal = buildMockInternalGroupSession();
+
+	it('shows the picker in the event chat but not in the colleagues chat', async () => {
+		const view = render(<Composer members={[system, homer, marge]} />);
+		await waitFor(() =>
+			expect(
+				document.querySelector('.textarea__audienceSelector')
+			).not.toBeNull()
+		);
+		view.unmount();
+		render(<Composer chat={internal} members={[system, homer, marge]} />);
+		await screen.findByRole('textbox');
+		// Let the roster settle (options rebuild at 700 ms and 1800 ms): a
+		// picker would appear by then, so checking earlier proves nothing.
+		await new Promise((resolve) => setTimeout(resolve, 2500));
+		expect(
+			document.querySelector('.textarea__audienceSelector')
+		).toBeNull();
+		expect(
+			screen.queryByRole('button', {
+				name: i18n.t('message.audience.all')
+			})
+		).toBeNull();
+	}, 15000);
+
+	it('ignores a stale stored restriction and sends to the whole room', async () => {
 		const send = vi
 			.spyOn(chatTransportService, 'sendTextMessage')
 			.mockResolvedValue({ event_id: '$synthetic' });
-		storeStaleRecipient();
-		// One human counterpart: without the restriction no picker would show.
-		render(
-			<Composer
-				members={[system, homer]}
-				isSupervisor
-				supervisionRoomId="!synthetic-side:example.org"
-			/>
+		localStorage.setItem(
+			`oriso.audienceSelection.${internal.item.id}`,
+			JSON.stringify([homer.userId])
 		);
-		const editor = await sendPrivateDraft();
-		const alert = await screen.findByRole('alert');
-		expect(alert.textContent).toContain(
-			i18n.t('message.audience.unresolved.headline')
-		);
-		expect(send).not.toHaveBeenCalled();
-		expect(editor.textContent).toBe('Synthetic private draft');
-		fireEvent.click(
-			screen.getByRole('button', {
-				name: i18n.t('message.audience.menuHeading')
-			})
-		);
-		fireEvent.click(
-			screen.getByRole('button', {
-				name: i18n.t('message.audience.selectAllBottom')
-			})
-		);
-		await userEvent.setup().click(
-			screen.getByRole('button', {
-				name: i18n.t('enquiry.write.input.button.title')
-			})
-		);
+		render(<Composer chat={internal} members={[system, homer, marge]} />);
+		await sendPrivateDraft();
 		await waitFor(() => expect(send).toHaveBeenCalledOnce());
 		await waitForSendToSettle();
+		expect(screen.queryByRole('alert')).toBeNull();
 		expect(send.mock.calls[0][0].matrixRoomId).toBe(
-			'!synthetic-side:example.org'
+			'!storybook-internal:example.org'
 		);
 		expect(send.mock.calls[0][0].message).not.toContain('VISIBLE_TO');
-	});
-
-	it('let a supervisor replace the stale recipient by picking a colleague', async () => {
-		const send = vi
-			.spyOn(chatTransportService, 'sendTextMessage')
-			.mockResolvedValue({ event_id: '$synthetic' });
-		storeStaleRecipient();
-		render(
-			<Composer
-				members={[system, homer, marge]}
-				isSupervisor
-				supervisionRoomId="!synthetic-side:example.org"
-			/>
-		);
-		await sendPrivateDraft();
-		await screen.findByRole('alert');
-		fireEvent.click(
-			screen.getByRole('button', {
-				name: i18n.t('message.audience.menuHeading')
-			})
-		);
-		fireEvent.click(screen.getByRole('button', { name: 'Homer' }));
-		await userEvent.setup().click(
-			screen.getByRole('button', {
-				name: i18n.t('enquiry.write.input.button.title')
-			})
-		);
-		await waitFor(() => expect(send).toHaveBeenCalledOnce());
-		await waitForSendToSettle();
-		expect(send.mock.calls[0][0].matrixRoomId).toBe(
-			'!synthetic-side:example.org'
-		);
-		expect(send.mock.calls[0][0].message).toContain(homer.userId);
-		expect(send.mock.calls[0][0].message).not.toContain('@lisa');
 	});
 });

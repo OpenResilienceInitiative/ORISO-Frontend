@@ -11,11 +11,6 @@ vi.mock('react-i18next', () => ({
 }));
 // Pulled in through the globalState barrel; needs a canvas jsdom lacks.
 vi.mock('lottie-react', () => ({ default: () => null }));
-// The call notification pulls in the video stack, which needs a canvas.
-vi.mock('../incomingVideoCall/IncomingVideoCall', () => ({
-	NOTIFICATION_TYPE_CALL: 'call',
-	IncomingVideoCall: () => null
-}));
 vi.mock('../../resources/img/icons/x.svg', () => ({
 	ReactComponent: () => <svg />
 }));

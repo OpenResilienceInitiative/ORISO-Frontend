@@ -32,6 +32,34 @@ export const UNSET_MEANS_ON_POLICY_KEYS: ReadonlySet<string> = new Set([
 	'featureTeamDiscussionEnabled'
 ]);
 
+const AI_IMAGE_CHECK_CHAT_TYPE_KEYS = CONVERSATION_FEATURE_KEYS.filter(
+	(key) =>
+		key.startsWith('featureMediaAiScan') &&
+		key !== 'featureMediaAiScanEnabled'
+);
+
+/**
+ * #2976, ADR-019: the AI image check is off until an admin decides otherwise,
+ * per chat type. TenantService used to answer "on, suggested" for the whole
+ * family without anybody having chosen it, and the Admin panel saved that
+ * answer back into Träger rows — so neither the value nor `inherited` tells a
+ * choice from the old default. The family switch does: the Admin panel offers
+ * no control for it, so "on, suggested" there can only be the old default.
+ * An enforced "off" on the family switch blocks every chat type.
+ */
+const isAiImageCheckUndecidedOrBlocked = (
+	policies: AgencySettingsInterface['permissionPolicies'] | null | undefined,
+	familySwitch: boolean | undefined
+): boolean => {
+	if (policies == null) return familySwitch === true;
+	const policy = policies.featureMediaAiScanEnabled;
+	const value = readConversationPolicyValue(policy);
+	return (
+		(value === true && policy.mode === 'SUGGESTED') ||
+		(value === false && policy.mode === 'ENFORCED')
+	);
+};
+
 /** Agency policy values are already resolved by the server; never AND them with the parent again. */
 export const resolveConversationFeatureSettings = (
 	tenant: Partial<TenantDataSettingsInterface> | undefined,
@@ -65,6 +93,14 @@ export const resolveConversationFeatureSettings = (
 			if (result[key] === false || own === false) result[key] = false;
 			else if (own === true) result[key] = true;
 		}
+	}
+	if (
+		isAiImageCheckUndecidedOrBlocked(
+			agency?.permissionPolicies,
+			result.featureMediaAiScanEnabled
+		)
+	) {
+		for (const key of AI_IMAGE_CHECK_CHAT_TYPE_KEYS) result[key] = false;
 	}
 	return result;
 };

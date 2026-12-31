@@ -550,7 +550,8 @@ export const CaseHandoverInfoDialog = ({
 	children
 }: {
 	open: boolean;
-	mode: 'OPT_IN' | 'OPT_OUT' | 'NONE';
+	/** Omit when no individual request is meant (acceptance notice). */
+	mode?: 'OPT_IN' | 'OPT_OUT' | 'NONE';
 	takeover?: boolean;
 	onClose: () => void;
 	onSetupNotifications?: () => void;
@@ -594,19 +595,21 @@ export const CaseHandoverInfoDialog = ({
 					<h3>{translate('caseHandover.consent.info.needTitle')}</h3>
 					<p>{translate('caseHandover.consent.info.needCopy')}</p>
 				</section>
-				<section>
-					<UserConsentIcon aria-hidden focusable="false" />
-					<h3>
-						{translate('caseHandover.consent.info.choiceTitle')}
-					</h3>
-					<p>
-						{translate(
-							takeover
-								? 'caseHandover.consent.info.takeover'
-								: `caseHandover.consent.info.${mode}`
-						)}
-					</p>
-				</section>
+				{mode && (
+					<section>
+						<UserConsentIcon aria-hidden focusable="false" />
+						<h3>
+							{translate('caseHandover.consent.info.choiceTitle')}
+						</h3>
+						<p>
+							{translate(
+								takeover
+									? 'caseHandover.consent.info.takeover'
+									: `caseHandover.consent.info.${mode}`
+							)}
+						</p>
+					</section>
+				)}
 				<section>
 					<ProtectedAccessIcon aria-hidden focusable="false" />
 					<h3>

@@ -2,7 +2,6 @@ import * as React from 'react';
 import { useRef, useState } from 'react';
 import { Box, ButtonBase } from '@mui/material';
 import { useTranslation } from 'react-i18next';
-import ScheduleOutlinedIcon from '@mui/icons-material/ScheduleOutlined';
 import SentimentSatisfiedAltOutlinedIcon from '@mui/icons-material/SentimentSatisfiedAltOutlined';
 import { HandoverGateButton } from '../../app/registrationLoader/HandoverGateButton';
 import { ClosingSwapResult } from '../../transition/closing/playClosingAnimation';
@@ -58,6 +57,7 @@ export interface LiveChatWaitingRoomProps {
 	/** Written alternative — the registration. */
 	onMailCounselling: () => void;
 	busy?: boolean;
+	startFailed?: boolean;
 	leaveFailed?: boolean;
 	/** Storybook: open the companion at once. */
 	companionStart?: boolean;
@@ -67,46 +67,6 @@ const CARD_KEYS = ['wait', 'consent', 'anonymous'] as const;
 
 /** Ties the checkbox to its error message via `aria-describedby`. */
 const CONSENT_ERROR_ID = 'liveChatWaitingConsentError';
-
-/** One dot per person ahead; a filled dot is someone who has been called. */
-const QueueDots = ({ ahead, total }: { ahead: number; total: number }) => (
-	<Box
-		aria-hidden
-		sx={{
-			display: 'inline-flex',
-			gap: 0.75,
-			alignItems: 'center',
-			mr: 1.5
-		}}
-	>
-		{Array.from({ length: total }, (_, i) => (
-			<Box
-				key={i}
-				sx={{
-					width: 10,
-					height: 10,
-					borderRadius: '50%',
-					bgcolor:
-						i < total - ahead
-							? registrationMd3.primary
-							: registrationMd3.surfaceContainerHigh,
-					transition: 'background-color 400ms ease'
-				}}
-			/>
-		))}
-	</Box>
-);
-
-/** The arrow's stand-in while the queue moves. */
-const TurningClock = () => (
-	<ScheduleOutlinedIcon
-		sx={{
-			'@keyframes liveChatTurn': { to: { transform: 'rotate(360deg)' } },
-			'animation': 'liveChatTurn 6s linear infinite',
-			'@media (prefers-reduced-motion: reduce)': { animation: 'none' }
-		}}
-	/>
-);
 
 /**
  * The way into the breathing companion: a filled tonal pill, full width on a
@@ -181,7 +141,7 @@ const BreathingMark = () => (
 
 /**
  * B — the waiting room. One page, three things change: the line under the
- * title, the middle, the bar. The bar is the loading bar; consent slides in
+ * title, the middle, the bar. Consent slides in
  * from below the moment a counsellor accepts, carrying the button that
  * starts the chat, with a round X beside it so nobody is left with one
  * choice (Frank, 2026-09-05).
@@ -201,6 +161,7 @@ export const LiveChatWaitingRoom = ({
 	onLeave,
 	onMailCounselling,
 	busy = false,
+	startFailed = false,
 	leaveFailed = false,
 	companionStart = false
 }: LiveChatWaitingRoomProps) => {
@@ -223,11 +184,10 @@ export const LiveChatWaitingRoom = ({
 	   animation and then starts the chat. The dialog's "start chat" presses
 	   this very button, so it cannot walk around either. */
 	const gateRef = useRef<HTMLButtonElement>(null);
-	const handleStart = () => consent.guard(onAccept);
+
 	/* The contract: when counselling starts, unmount. Accepted wins over
 	   whatever the person was doing — the breathing companion included. */
 	const companionOpen = companion && !accepted;
-	const total = Math.max(5, ahead ?? 0);
 
 	const showNobodyLive = nobodyLive && !accepted;
 	const cards: HandoverStep[] = CARD_KEYS.map((key) => ({
@@ -253,6 +213,37 @@ export const LiveChatWaitingRoom = ({
 		}[key]
 	}));
 
+	if (accepted) {
+		cards[0] = {
+			key: 'live-accepted',
+			artwork: liveChatArtwork.wait,
+			titleKey: 'liveChat.entry.waiting.matchedTitle',
+			titleFallback: 'Ihre Beratung ist bereit',
+			textKey: 'liveChat.entry.waiting.matchedText',
+			textFallback:
+				'Sie können das Gespräch beginnen, sobald Sie zugestimmt haben.'
+		};
+		cards[1] = {
+			key: 'live-privacy',
+			artwork: liveChatArtwork.consent,
+			titleKey: 'liveChat.entry.waiting.privacyTitle',
+			titleFallback: 'Ihre Einwilligung',
+			textKey: 'liveChat.entry.waiting.privacyText',
+			textFallback:
+				'Die Hinweise zum Datenschutz finden Sie direkt beim Kästchen.'
+		};
+	}
+	const retry = startFailed && consent.accepted && !busy;
+	const startStatus = busy
+		? t('registration.handover.status.entering')
+		: !consent.accepted
+			? t('registration.handover.confirmConsent', 'Bitte oben zustimmen.')
+			: retry
+				? tr(
+						'startFailed',
+						'Das Gespräch konnte nicht gestartet werden.'
+					)
+				: tr('startStatus', 'Ihre Beraterin wartet auf Sie');
 	const aheadLine = showNobodyLive
 		? tr(
 				'nobodyLive',
@@ -278,11 +269,6 @@ export const LiveChatWaitingRoom = ({
 								'Gerade ist keine Beraterin live.'
 							)
 						: tr('headline', 'Gleich geht es los.')
-				}
-				statusLeading={
-					!accepted && ahead !== null ? (
-						<QueueDots ahead={ahead} total={total} />
-					) : undefined
 				}
 				statusEmphasis={accepted}
 				status={
@@ -364,41 +350,48 @@ export const LiveChatWaitingRoom = ({
 						>
 							<Box sx={{ flex: 1, minWidth: 0 }}>
 								<HandoverGateButton
-									state={busy ? 'entering' : 'ready'}
+									state={
+										busy
+											? 'entering'
+											: !consent.accepted
+												? 'incomplete'
+												: retry
+													? 'retry'
+													: 'ready'
+									}
+									promptFor={
+										!consent.accepted
+											? 'consent'
+											: undefined
+									}
+									onClosedPress={consent.check}
 									buttonRef={gateRef}
 									/* Consent is asked before the closing animation
 									   starts, so the screen never closes on a "no". */
 									beforeEnter={consent.check}
 									onEnter={() => onAccept()}
 									closing="messageField"
-									label={tr('start', 'Gespräch beginnen')}
-									status={tr(
-										'startStatus',
-										'Ihre Beraterin wartet auf Sie'
-									)}
+									label={
+										retry
+											? t(
+													'registration.account.temporary.retry',
+													'Erneut versuchen'
+												)
+											: tr('start', 'Gespräch beginnen')
+									}
+									status={startStatus}
 								/>
 							</Box>
 						</Box>
 					) : (
 						<Box sx={{ width: '100%' }}>
 							<HandoverGateButton
-								state="queued"
-								onEnter={() => undefined}
+								state="waiting"
 								label={tr('bar', 'Warteraum')}
-								status={
-									ahead === null
-										? tr(
-												'barStatusUnknown',
-												'Sie müssen nichts tun'
-											)
-										: tr(
-												'barStatus',
-												`${ahead} vor Ihnen — Sie müssen nichts tun`,
-												{ count: ahead }
-											)
-								}
-								indeterminate
-								icon={<TurningClock />}
+								status={tr(
+									'barStatusUnknown',
+									'Sie müssen nichts tun'
+								)}
 							/>
 						</Box>
 					)
@@ -439,11 +432,7 @@ export const LiveChatWaitingRoom = ({
 					   from inside the dialog is still starting, and consent
 					   that can be walked around is not a consent gate. */
 					setLeaving(false);
-					if (gateRef.current) {
-						gateRef.current.click();
-					} else {
-						handleStart();
-					}
+					if (!busy) gateRef.current?.click();
 				}}
 				onDeleteAccess={() => {
 					void onLeave();
