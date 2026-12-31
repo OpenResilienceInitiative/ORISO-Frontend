@@ -18,7 +18,8 @@ import {
 } from '../utils/matrixEncryptedAttachment';
 
 const VIRUS_BASE = 'https://app.example.org/_matrix/media_proxy/unstable';
-const AI_BASE = 'https://app.example.org/_media_ai/_matrix/media_proxy/unstable';
+const AI_BASE =
+	'https://app.example.org/_media_ai/_matrix/media_proxy/unstable';
 const VERDICT_BASE = 'https://app.example.org/_media_ai/verdict';
 
 const getMediaScannerUrl = vi.fn<() => string>();
@@ -93,9 +94,7 @@ let fetchMock: ReturnType<typeof vi.fn>;
 const importModule = async () => import('./mediaContentScanner');
 
 /** Answers per URL, so the order of requests does not matter. */
-const route = (
-	answers: Record<string, () => Response | Promise<Response>>
-) => {
+const route = (answers: Record<string, () => Response | Promise<Response>>) => {
 	fetchMock.mockImplementation(async (url: string) => {
 		const answer = answers[url];
 		if (!answer) {
@@ -172,33 +171,29 @@ describe('downloadAiScannedEncryptedMedia (#2976)', () => {
 		['virus', 'notSafe'],
 		['uncertain', 'uncertain'],
 		['unavailable', 'unreachable']
-	])(
-		'asks the verdict after a refusal: %s → %s',
-		async (verdict, state) => {
-			const { file } = await approvedAttachment();
-			route({
-				[`${AI_BASE}/public_key`]: () => publicKey('ai-key'),
-				[`${AI_BASE}/download_encrypted`]: notClean,
-				[`${VERDICT_BASE}/oriso.example/abc123`]: () =>
-					json({ verdict })
-			});
-			const { downloadAiScannedEncryptedMedia } = await importModule();
+	])('asks the verdict after a refusal: %s → %s', async (verdict, state) => {
+		const { file } = await approvedAttachment();
+		route({
+			[`${AI_BASE}/public_key`]: () => publicKey('ai-key'),
+			[`${AI_BASE}/download_encrypted`]: notClean,
+			[`${VERDICT_BASE}/oriso.example/abc123`]: () => json({ verdict })
+		});
+		const { downloadAiScannedEncryptedMedia } = await importModule();
 
-			const outcome = await downloadAiScannedEncryptedMedia(file);
+		const outcome = await downloadAiScannedEncryptedMedia(file);
 
-			expect(outcome.state).toBe(state);
-			if (outcome.state === 'notSafe') {
-				expect(outcome.retryable).toBe(false);
-			}
-			const [, request] = fetchMock.mock.calls.find(([url]) =>
-				String(url).startsWith(VERDICT_BASE)
-			)!;
-			expect(request).toMatchObject({
-				redirect: 'error',
-				headers: { Authorization: 'Bearer synthetic-matrix-token' }
-			});
+		expect(outcome.state).toBe(state);
+		if (outcome.state === 'notSafe') {
+			expect(outcome.retryable).toBe(false);
 		}
-	);
+		const [, request] = fetchMock.mock.calls.find(([url]) =>
+			String(url).startsWith(VERDICT_BASE)
+		)!;
+		expect(request).toMatchObject({
+			redirect: 'error',
+			headers: { Authorization: 'Bearer synthetic-matrix-token' }
+		});
+	});
 
 	it.each([
 		['404 unknown', () => new Response(null, { status: 404 })],
@@ -219,7 +214,75 @@ describe('downloadAiScannedEncryptedMedia (#2976)', () => {
 
 			const outcome = await downloadAiScannedEncryptedMedia(file);
 
-			expect(outcome).toMatchObject({ state: 'notSafe', retryable: true });
+			expect(outcome).toMatchObject({
+				state: 'notSafe',
+				retryable: true
+			});
+		}
+	);
+
+	it.each([
+		['request', () => new Promise<Response>(() => {})],
+		[
+			'body',
+			async () =>
+				({
+					ok: true,
+					json: () => new Promise(() => {})
+				}) as Response
+		]
+	])(
+		'stops waiting when the %s of the verdict stalls, and lets it be tried again',
+		async (_, stall) => {
+			const { file } = await approvedAttachment();
+			// Like the browser: aborting rejects whatever is still open.
+			const untilAborted = <T>(
+				signal: AbortSignal,
+				open: Promise<T>
+			): Promise<T> =>
+				Promise.race([
+					open,
+					new Promise<T>((_resolve, reject) => {
+						signal.addEventListener('abort', () =>
+							reject(new DOMException('aborted', 'AbortError'))
+						);
+					})
+				]);
+			let asked: () => void = () => {};
+			const verdictAsked = new Promise<void>((resolve) => {
+				asked = resolve;
+			});
+			route({
+				[`${AI_BASE}/public_key`]: () => publicKey('ai-key'),
+				[`${AI_BASE}/download_encrypted`]: notClean
+			});
+			const others = fetchMock.getMockImplementation()!;
+			fetchMock.mockImplementation(
+				async (url: string, init: RequestInit) => {
+					if (!url.startsWith(VERDICT_BASE)) return others(url, init);
+					asked();
+					const { signal } = init;
+					const response = await untilAborted(signal!, stall());
+					return {
+						ok: response.ok,
+						json: () => untilAborted(signal!, response.json())
+					};
+				}
+			);
+			const { downloadAiScannedEncryptedMedia } = await importModule();
+			vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+			try {
+				const outcome = downloadAiScannedEncryptedMedia(file);
+				await verdictAsked;
+				await vi.advanceTimersByTimeAsync(15_000);
+
+				expect(await outcome).toMatchObject({
+					state: 'notSafe',
+					retryable: true
+				});
+			} finally {
+				vi.useRealTimers();
+			}
 		}
 	);
 
@@ -313,7 +376,9 @@ describe('downloadOwnRiskEncryptedMedia (#2976)', () => {
 
 		expect(outcome.verdict).toBe('safe');
 		expect(
-			fetchMock.mock.calls.some(([url]) => String(url).startsWith(AI_BASE))
+			fetchMock.mock.calls.some(([url]) =>
+				String(url).startsWith(AI_BASE)
+			)
 		).toBe(false);
 	});
 

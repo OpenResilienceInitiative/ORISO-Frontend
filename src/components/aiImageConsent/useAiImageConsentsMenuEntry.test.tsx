@@ -100,6 +100,29 @@ describe('"Einwilligungen" in the session menu (#2976)', () => {
 		).toBeTruthy();
 	});
 
+	it('offers to read again, not to give, when the consent cannot be read', async () => {
+		apiGetMediaAiConsent.mockRejectedValueOnce(new Error('offline'));
+		apiRevokeMediaAiConsent.mockResolvedValue(answer(false));
+		render(<Harness active />);
+		fireEvent.click(screen.getByText('aiImageConsent.menu'));
+		await screen.findByText('aiImageConsent.consents.loadFailed');
+		const toggle = screen.getByRole<HTMLInputElement>('switch');
+		expect(toggle.disabled).toBe(true);
+
+		// The server had the consent all along; now it can be withdrawn.
+		apiGetMediaAiConsent.mockResolvedValue(answer(true));
+		fireEvent.click(
+			screen.getByRole('button', { name: 'message.submit.retry' })
+		);
+		await waitFor(() => expect(toggle.checked).toBe(true));
+		fireEvent.click(toggle);
+
+		await waitFor(() =>
+			expect(apiRevokeMediaAiConsent).toHaveBeenCalledWith('!room')
+		);
+		expect(apiGiveMediaAiConsent).not.toHaveBeenCalled();
+	});
+
 	it('gives the consent from the switch', async () => {
 		apiGetMediaAiConsent.mockResolvedValue({
 			...answer(false),

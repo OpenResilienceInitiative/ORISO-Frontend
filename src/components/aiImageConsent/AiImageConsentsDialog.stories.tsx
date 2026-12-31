@@ -96,11 +96,16 @@ export const NotGivenPhone: Story = {
 };
 
 export const LoadFailed: Story = {
-	args: { consent: undefined, status: 'error' },
-	play: async () => {
+	args: { consent: undefined, status: 'error', onRetry: fn() },
+	play: async ({ args }) => {
 		await expect(await screen.findByRole('status')).toHaveTextContent(
 			'Konnte nicht geladen werden'
 		);
+		await expect(screen.getByRole('switch')).toBeDisabled();
+		await userEvent.click(
+			screen.getByRole('button', { name: 'Erneut versuchen' })
+		);
+		await expect(args.onRetry).toHaveBeenCalled();
 	}
 };
 

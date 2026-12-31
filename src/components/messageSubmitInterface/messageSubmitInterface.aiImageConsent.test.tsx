@@ -363,10 +363,10 @@ describe('AI image check consent before the first picture (#2976)', () => {
 			'!supervision:example.org'
 		],
 		[
-			'the client room, also for a supervisor',
-			{ isSupervisor: true },
-			'featureMediaAiScanOneOnOneChatsEnabled',
-			'!case:example.org'
+			'the supervision room for a supervisor, not the client room',
+			{ isSupervisor: true, supervisionRoomId: '!side:example.org' },
+			'featureMediaAiScanSupervisionChatsEnabled',
+			'!side:example.org'
 		]
 	] as const)(
 		'follows the switch of %s the picture goes to',
@@ -386,4 +386,18 @@ describe('AI image check consent before the first picture (#2976)', () => {
 			expect(sendMock()).not.toHaveBeenCalled();
 		}
 	);
+
+	it('uploads and asks nothing for a supervisor without a supervision room', async () => {
+		mocks.tenantSettings = {
+			featureMediaAiScanEnabled: true,
+			featureMediaAiScanSupervisionChatsEnabled: true
+		};
+		const { container } = render(<Composer isSupervisor />);
+		await pickFile(container, picture());
+
+		await clickSend();
+
+		expect(apiGetMediaAiConsent).not.toHaveBeenCalled();
+		expect(sendMock()).not.toHaveBeenCalled();
+	});
 });

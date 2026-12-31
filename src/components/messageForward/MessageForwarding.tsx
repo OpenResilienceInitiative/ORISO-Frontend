@@ -156,20 +156,31 @@ export const MessageForwarding = ({
 		);
 	}, [loadConversations, sourceRoomId]);
 
+	// #2976: a forwarded picture is checked by the AI in the chat it goes to,
+	// so it needs the same consent as one sent there.
+	const tenantSettings = useTenant()?.settings;
+	const {
+		request: requestConsent,
+		cancel: cancelConsent,
+		dialog: consentDialog
+	} = useAiImageConsentRequest(sourceRoomId);
+	/** Moves on when the person closes: what still waits is not sent. */
+	const forwardAttempt = useRef(0);
+
 	const closeDialog = useCallback(() => {
+		forwardAttempt.current += 1;
+		cancelConsent();
 		loadGeneration.current += 1;
 		loadAbort.current?.abort();
 		setDialogOpen(false);
-	}, []);
+	}, [cancelConsent]);
 
 	const { clear } = selection;
 	const endSelection = useCallback(() => {
 		delivered.current = new Set();
-		loadGeneration.current += 1;
-		loadAbort.current?.abort();
-		setDialogOpen(false);
+		closeDialog();
 		clear();
-	}, [clear]);
+	}, [clear, closeDialog]);
 
 	const send = useCallback(
 		async (offered: ForwardTarget[]) => {
@@ -263,11 +274,6 @@ export const MessageForwarding = ({
 		]
 	);
 
-	// #2976: a forwarded picture is checked by the AI in the chat it goes to,
-	// so it needs the same consent as one sent there.
-	const tenantSettings = useTenant()?.settings;
-	const { request: requestConsent, dialog: consentDialog } =
-		useAiImageConsentRequest(sourceRoomId);
 	const { selectedIds } = selection;
 	const submit = useCallback(
 		async (roomIds: string[]) => {
@@ -279,6 +285,8 @@ export const MessageForwarding = ({
 				return;
 			}
 			if (mayHoldPicture?.(selectedIds) !== false) {
+				forwardAttempt.current += 1;
+				const attempt = forwardAttempt.current;
 				setBusy(true);
 				const checked = await targetsWithAiImageCheck(
 					chosen,
@@ -288,6 +296,9 @@ export const MessageForwarding = ({
 					return;
 				}
 				setBusy(false);
+				if (attempt !== forwardAttempt.current) {
+					return;
+				}
 				if (requestConsent(checked, () => void send(chosen))) {
 					return;
 				}

@@ -4,8 +4,8 @@ import { useTranslation } from 'react-i18next';
 import { AiImageConsentDialog } from './AiImageConsentDialog';
 import { showAiImageConsentError } from './showAiImageConsentError';
 import {
-	getCachedMediaAiConsent,
 	giveMediaAiConsent,
+	isMediaAiConsentGiven,
 	loadMediaAiConsent,
 	revokeMediaAiConsent
 } from './mediaAiConsentStore';
@@ -20,7 +20,8 @@ interface ConsentRequest {
 	proceed: () => void;
 	/** The rooms still to be agreed to, once the notice is open. */
 	missing: AiImageConsentRoom[];
-	cancelled?: boolean;
+	/** Confirmed; the consents are being stored. */
+	storing?: boolean;
 }
 
 /**
@@ -41,12 +42,31 @@ export const useAiImageConsentRequest = (scope: string) => {
 		setMissing([]);
 		setBusy(false);
 	}, []);
-	useEffect(() => reset, [reset, scope]);
+	/**
+	 * Drops what waits. Consents already on their way are taken back in every
+	 * room: nothing was sent, so nothing may rest on them.
+	 */
+	const cancel = useCallback(() => {
+		const current = pending.current;
+		if (!current) return;
+		reset();
+		if (!current.storing) return;
+		current.missing.forEach(({ roomId }) => {
+			revokeMediaAiConsent(roomId).catch(() =>
+				showAiImageConsentError(translate)
+			);
+		});
+	}, [reset, translate]);
+	const cancelRef = useRef(cancel);
+	useEffect(() => {
+		cancelRef.current = cancel;
+	}, [cancel]);
+	useEffect(() => () => cancelRef.current(), [scope]);
 
 	const request = useCallback(
 		(rooms: AiImageConsentRoom[], proceed: () => void) => {
 			const open = rooms.filter(
-				({ roomId }) => !getCachedMediaAiConsent(roomId)?.consented
+				({ roomId }) => !isMediaAiConsentGiven(roomId)
 			);
 			if (open.length === 0) return false;
 			const current: ConsentRequest = { proceed, missing: [] };
@@ -54,7 +74,7 @@ export const useAiImageConsentRequest = (scope: string) => {
 			void Promise.all(
 				open.map(({ roomId }) =>
 					loadMediaAiConsent(roomId).then(
-						({ consented }) => consented,
+						() => isMediaAiConsentGiven(roomId),
 						// Unknown is not "given": ask. Confirming stores it.
 						() => false
 					)
@@ -77,19 +97,12 @@ export const useAiImageConsentRequest = (scope: string) => {
 	const confirm = useCallback(() => {
 		const current = pending.current;
 		if (!current) return;
+		current.storing = true;
 		setBusy(true);
 		Promise.all(
 			current.missing.map(({ roomId }) => giveMediaAiConsent(roomId))
 		).then(
 			() => {
-				if (current.cancelled) {
-					// Cancelled while it was being stored: take it back.
-					current.missing.forEach(({ roomId }) => {
-						revokeMediaAiConsent(roomId).catch(() =>
-							showAiImageConsentError(translate)
-						);
-					});
-				}
 				if (pending.current !== current) return;
 				reset();
 				current.proceed();
@@ -101,11 +114,6 @@ export const useAiImageConsentRequest = (scope: string) => {
 			}
 		);
 	}, [reset, translate]);
-
-	const cancel = useCallback(() => {
-		if (pending.current) pending.current.cancelled = true;
-		reset();
-	}, [reset]);
 
 	const names = missing
 		.map(({ name }) => name)
@@ -122,5 +130,5 @@ export const useAiImageConsentRequest = (scope: string) => {
 			/>
 		) : null;
 
-	return { request, dialog };
+	return { request, cancel, dialog };
 };

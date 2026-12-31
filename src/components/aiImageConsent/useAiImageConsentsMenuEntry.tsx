@@ -30,7 +30,7 @@ const RoomConsentRow = ({
 }) => {
 	const { t: translate } = useTranslation();
 	const [busy, setBusy] = useState(false);
-	const { consent, status } = useMediaAiConsent(roomId, true);
+	const { consent, status, retry } = useMediaAiConsent(roomId, true);
 
 	const change = useCallback(
 		(consented: boolean) => {
@@ -48,6 +48,7 @@ const RoomConsentRow = ({
 			consent={consent}
 			status={status}
 			busy={busy}
+			onRetry={retry}
 			onChange={change}
 		/>
 	);

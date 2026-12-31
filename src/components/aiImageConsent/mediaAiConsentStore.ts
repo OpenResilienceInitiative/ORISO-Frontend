@@ -1,4 +1,4 @@
-import { useEffect, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 import {
 	apiGetMediaAiConsent,
 	apiGiveMediaAiConsent,
@@ -16,24 +16,53 @@ const consents = new Map<string, MediaAiConsent>();
 const reads = new Map<string, Promise<MediaAiConsent>>();
 const listeners = new Set<() => void>();
 
+/** The running change of a room: the next one waits, so the last one counts. */
+const changes = new Map<string, Promise<unknown>>();
+/** Rooms whose consent the person took back; the server may not know yet. */
+const withdrawn = new Set<string>();
+/** How often a room was changed: an answer asked for before is out of date. */
+const versions = new Map<string, number>();
+/** Counts logouts: an answer asked for before belongs to someone else. */
+let login = 0;
+
 const publish = (consent: MediaAiConsent) => {
 	consents.set(consent.roomId, consent);
 	listeners.forEach((listener) => listener());
 	return consent;
 };
 
+const assertSameLogin = (askedIn: number) => {
+	if (askedIn !== login) throw new Error('Logged out meanwhile');
+};
+
 export const getCachedMediaAiConsent = (
 	roomId: string | undefined
 ): MediaAiConsent | undefined => (roomId ? consents.get(roomId) : undefined);
+
+/**
+ * Whether a picture may go out without asking. Not from the moment the person
+ * takes the consent back, even while (or if) the server does not store that.
+ */
+export const isMediaAiConsentGiven = (roomId: string): boolean =>
+	!withdrawn.has(roomId) && consents.get(roomId)?.consented === true;
 
 export const loadMediaAiConsent = (roomId: string): Promise<MediaAiConsent> => {
 	const cached = consents.get(roomId);
 	if (cached) return Promise.resolve(cached);
 	let read = reads.get(roomId);
 	if (!read) {
+		const askedIn = login;
+		const version = versions.get(roomId);
 		read = apiGetMediaAiConsent(roomId)
-			.then(publish)
-			.finally(() => reads.delete(roomId));
+			.then((consent) => {
+				assertSameLogin(askedIn);
+				const newer =
+					versions.get(roomId) !== version && consents.get(roomId);
+				return newer || publish(consent);
+			})
+			.finally(() => {
+				if (reads.get(roomId) === read) reads.delete(roomId);
+			});
 		reads.set(roomId, read);
 	}
 	return read;
@@ -43,14 +72,45 @@ export const loadMediaAiConsent = (roomId: string): Promise<MediaAiConsent> => {
  * A change decides at once which pictures the AI may still get. Also after a
  * failed request: the server may have stored it before the answer got lost.
  */
-const change = (roomId: string, request: Promise<MediaAiConsent>) =>
-	request.then(publish).finally(() => forgetSenderAiConsents(roomId));
+const change = (
+	roomId: string,
+	request: (roomId: string) => Promise<MediaAiConsent>
+): Promise<MediaAiConsent> => {
+	const askedIn = login;
+	versions.set(roomId, (versions.get(roomId) ?? 0) + 1);
+	const run = () => {
+		assertSameLogin(askedIn);
+		return request(roomId);
+	};
+	const before = changes.get(roomId);
+	const changed = (before ? before.then(run, run) : run())
+		.then((consent) => {
+			assertSameLogin(askedIn);
+			return publish(consent);
+		})
+		.finally(() => {
+			if (changes.get(roomId) === changed) changes.delete(roomId);
+			forgetSenderAiConsents(roomId);
+		});
+	changes.set(roomId, changed);
+	return changed;
+};
 
-export const giveMediaAiConsent = (roomId: string) =>
-	change(roomId, apiGiveMediaAiConsent(roomId));
+export const giveMediaAiConsent = (roomId: string) => {
+	const given = change(roomId, apiGiveMediaAiConsent);
+	const version = versions.get(roomId);
+	return given.then((consent) => {
+		// Unless it was taken back again while this was being stored.
+		if (versions.get(roomId) === version) withdrawn.delete(roomId);
+		return consent;
+	});
+};
 
-export const revokeMediaAiConsent = (roomId: string) =>
-	change(roomId, apiRevokeMediaAiConsent(roomId));
+/** Holds back pictures at once; if storing it fails, they ask again. */
+export const revokeMediaAiConsent = (roomId: string) => {
+	withdrawn.add(roomId);
+	return change(roomId, apiRevokeMediaAiConsent);
+};
 
 export const subscribeMediaAiConsents = (listener: () => void) => {
 	listeners.add(listener);
@@ -61,8 +121,12 @@ export const subscribeMediaAiConsents = (listener: () => void) => {
 
 /** Logout and tests. */
 export const forgetMediaAiConsents = () => {
+	login += 1;
 	consents.clear();
 	reads.clear();
+	changes.clear();
+	withdrawn.clear();
+	versions.clear();
 	forgetSenderAiConsents();
 	listeners.forEach((listener) => listener());
 };
@@ -72,6 +136,8 @@ export type MediaAiConsentStatus = 'loading' | 'ready' | 'error';
 export interface MediaAiConsentState {
 	consent: MediaAiConsent | undefined;
 	status: MediaAiConsentStatus;
+	/** Asks the server again after an `error`. */
+	retry: () => void;
 }
 
 /**
@@ -87,7 +153,7 @@ export const useMediaAiConsent = (
 	);
 	const [failedRoom, setFailedRoom] = useState<string | null>(null);
 	useEffect(() => {
-		if (!enabled || !roomId || consent) return;
+		if (!enabled || !roomId || consent || failedRoom === roomId) return;
 		let current = true;
 		loadMediaAiConsent(roomId).catch(() => {
 			if (current) setFailedRoom(roomId);
@@ -95,9 +161,11 @@ export const useMediaAiConsent = (
 		return () => {
 			current = false;
 		};
-	}, [consent, enabled, roomId]);
+	}, [consent, enabled, failedRoom, roomId]);
+	const retry = useCallback(() => setFailedRoom(null), []);
 	return {
 		consent,
+		retry,
 		status: consent ? 'ready' : failedRoom === roomId ? 'error' : 'loading'
 	};
 };

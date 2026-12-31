@@ -345,6 +345,9 @@ const AI_VERDICTS = [
 ] as const;
 type AiVerdict = (typeof AI_VERDICTS)[number];
 
+/** A verdict is a stored answer; one that takes longer is not coming. */
+const VERDICT_TIMEOUT_MS = 15_000;
+
 /** `null` whenever the verdict cannot be read: the caller fails closed. */
 const fetchAiVerdict = async (
 	contentUrl: string | undefined
@@ -358,12 +361,16 @@ const fetchAiVerdict = async (
 	if ('reason' in session) {
 		return null;
 	}
+	// Covers the answer's body too: it can stall as well.
+	const controller = new AbortController();
+	const deadline = setTimeout(() => controller.abort(), VERDICT_TIMEOUT_MS);
 	try {
 		const response = await fetch(
 			`${base}/${encodeURIComponent(mxc.serverName)}/${encodeURIComponent(mxc.mediaId)}`,
 			{
 				headers: { Authorization: `Bearer ${session.accessToken}` },
-				redirect: 'error'
+				redirect: 'error',
+				signal: controller.signal
 			}
 		);
 		if (!response.ok) {
@@ -373,6 +380,8 @@ const fetchAiVerdict = async (
 		return AI_VERDICTS.includes(verdict) ? verdict : null;
 	} catch {
 		return null;
+	} finally {
+		clearTimeout(deadline);
 	}
 };
 

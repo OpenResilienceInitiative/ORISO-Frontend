@@ -2984,14 +2984,20 @@ export const MessageSubmitInterfaceComponent = ({
 		!isPracticing &&
 		askerMessageTransport !== 'enquiry' &&
 		mediaUploadAllowed;
-	// #2976: the switch of the room the picture goes to, whoever writes: the
-	// case owner's supervision composer follows the supervision room's.
+	// #2976: consent and switch of the room the picture goes to, whoever
+	// writes. Everything a supervisor sends goes to the supervision room, by
+	// the same rule as the send itself (ADR-008).
+	const pictureRouting = resolveAsideTargetRoomId({
+		isAside: Boolean(isSupervisor),
+		clientRoomId: targetRoomId ?? resolvedChatSession.matrixRoomId,
+		supervisionRoomId
+	});
 	const aiImageScan = useMediaAiScan(
 		tenant?.settings,
-		teamDiscussion
-			? 'team'
-			: accent === 'supervision'
-				? 'supervision'
+		isSupervisor || (accent === 'supervision' && !teamDiscussion)
+			? 'supervision'
+			: teamDiscussion
+				? 'team'
 				: activeSession.isGroup
 					? 'group'
 					: isAnonymousChat
@@ -3000,8 +3006,11 @@ export const MessageSubmitInterfaceComponent = ({
 	);
 	// Unknown (loading, unavailable) may be on: ask rather than upload.
 	const aiImageConsentGate = useAiImageConsentGate(
-		targetRoomId ?? resolvedChatSession.matrixRoomId,
-		hasUploadFunctionality && aiImageScan.state !== 'off'
+		pictureRouting.targetRoomId ?? undefined,
+		// Without a supervision room the send itself stops, before any upload.
+		hasUploadFunctionality &&
+			aiImageScan.state !== 'off' &&
+			!pictureRouting.abort
 	);
 	useEffect(() => {
 		aiImageConsentGateRef.current = aiImageConsentGate.gate;

@@ -30,7 +30,10 @@ import './message.styles';
  */
 const meta = {
 	component: MessageAttachment,
-	parameters: { layout: 'padded' }
+	parameters: { layout: 'padded' },
+	// Each story answers for the scanner through page-wide stand-ins; on one
+	// Docs page the last story would answer for all of them.
+	tags: ['!autodocs']
 } satisfies Meta<typeof MessageAttachment>;
 
 export default meta;

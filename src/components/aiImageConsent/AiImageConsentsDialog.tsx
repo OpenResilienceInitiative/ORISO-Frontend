@@ -2,6 +2,7 @@ import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 import { M3Dialog } from '../m3Dialog/M3Dialog';
 import { Switch } from '../Switch';
+import { Button, BUTTON_TYPES } from '../button/Button';
 import { useResponsive } from '../../hooks/useResponsive';
 import type { MediaAiConsent } from '../../api/apiMediaAiConsent';
 import type { MediaAiConsentStatus } from './mediaAiConsentStore';
@@ -14,6 +15,8 @@ export interface AiImageConsentRowProps {
 	status: MediaAiConsentStatus;
 	/** A change is being stored; the switch waits. */
 	busy?: boolean;
+	/** Reads the consent again after `status` "error". */
+	onRetry?: () => void;
 	onChange: (consented: boolean) => void;
 }
 
@@ -23,6 +26,7 @@ export const AiImageConsentRow = ({
 	consent,
 	status,
 	busy = false,
+	onRetry,
 	onChange
 }: AiImageConsentRowProps) => {
 	const { t: translate, i18n } = useTranslation();
@@ -58,10 +62,21 @@ export const AiImageConsentRow = ({
 				<output className="aiImageConsent__rowState">
 					{stateText}
 				</output>
+				{status === 'error' && onRetry && (
+					<Button
+						item={{
+							type: BUTTON_TYPES.LINK_INLINE,
+							label: translate('message.submit.retry')
+						}}
+						buttonHandle={onRetry}
+					/>
+				)}
 			</div>
 			<Switch
 				checked={Boolean(consent?.consented)}
-				disabled={busy || status === 'loading'}
+				// Not known is not "not given": the switch must not offer to
+				// give a consent that may be there already.
+				disabled={busy || status !== 'ready'}
 				aria-label={title}
 				onChange={(checked) => onChange(checked)}
 			/>

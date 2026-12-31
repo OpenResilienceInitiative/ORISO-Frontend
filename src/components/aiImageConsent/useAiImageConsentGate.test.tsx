@@ -249,6 +249,40 @@ describe('useAiImageConsentGate (#2976)', () => {
 		await act(async () => store(answer(true)));
 
 		expect(proceed).not.toHaveBeenCalled();
+		// Nothing was sent, so the consent is taken back and asked for again.
+		expect(apiRevokeMediaAiConsent.mock.calls).toEqual([['!room']]);
+		view.rerender(<Harness active file={picture} proceed={proceed} />);
+		fireEvent.click(screen.getByText('send'));
+		await screen.findByRole('dialog');
+		expect(proceed).not.toHaveBeenCalled();
+	});
+
+	it('asks again after a cancelled consent could not be taken back', async () => {
+		apiGetMediaAiConsent.mockResolvedValue(answer(false));
+		apiRevokeMediaAiConsent.mockRejectedValue(new Error('offline'));
+		let store: (value: unknown) => void = () => {};
+		apiGiveMediaAiConsent.mockReturnValue(
+			new Promise((resolve) => {
+				store = resolve;
+			})
+		);
+		const enqueue = vi.spyOn(appSnackbarStack, 'enqueue');
+		const proceed = vi.fn();
+		render(<Harness active file={picture} proceed={proceed} />);
+		fireEvent.click(screen.getByText('send'));
+		fireEvent.click(
+			await screen.findByRole('button', {
+				name: 'aiImageConsent.dialog.confirm'
+			})
+		);
+		fireEvent.click(screen.getByRole('button', { name: 'app.cancel' }));
+		await act(async () => store(answer(true)));
+		expect(enqueue).toHaveBeenCalledTimes(1);
+
+		fireEvent.click(screen.getByText('send'));
+
+		await screen.findByRole('dialog');
+		expect(proceed).not.toHaveBeenCalled();
 	});
 
 	it('uploads nothing when the person cancels while the consent is being stored', async () => {

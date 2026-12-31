@@ -10,7 +10,8 @@ import {
 	cleanup,
 	fireEvent,
 	render,
-	screen
+	screen,
+	waitFor
 } from '@testing-library/react';
 import {
 	afterEach,
@@ -165,6 +166,70 @@ describe('forwarding a picture into a chat with the AI image check (#2976)', () 
 		});
 
 		expect(confirmButton()).toBeNull();
+		expect(forwardMessages).not.toHaveBeenCalled();
+	});
+
+	it.each([
+		[
+			'the target dialog',
+			() =>
+				screen.getByRole('button', {
+					name: 'message.forwarded.dialogCancel'
+				})
+		],
+		[
+			'the selection',
+			() => document.querySelector('.messageForwardBar button')!
+		]
+	])(
+		'forwards nothing once the person closed %s while the consent is read',
+		async (_, closeButton) => {
+			let answer: (value: unknown) => void = () => {};
+			consentApi.apiGetMediaAiConsent.mockReturnValue(
+				new Promise((resolve) => {
+					answer = resolve;
+				})
+			);
+			await forwardTo(['Team Nord']);
+			await waitFor(() =>
+				expect(consentApi.apiGetMediaAiConsent).toHaveBeenCalled()
+			);
+			await act(async () => {
+				fireEvent.click(closeButton());
+			});
+			await act(async () => answer(consent('!nord:x', true)));
+
+			expect(forwardMessages).not.toHaveBeenCalled();
+			expect(confirmButton()).toBeNull();
+		}
+	);
+
+	it('takes back every chat when the person cancels while storing, also if one failed', async () => {
+		apiGetAgenciesByIds.mockResolvedValue([
+			agency(1, true),
+			agency(2, true)
+		]);
+		consentApi.apiRevokeMediaAiConsent.mockImplementation(
+			async (roomId: string) => consent(roomId, false)
+		);
+		let fail: (error: Error) => void = () => {};
+		consentApi.apiGiveMediaAiConsent.mockImplementation((roomId: string) =>
+			roomId === '!nord:x'
+				? Promise.resolve(consent(roomId, true))
+				: new Promise((_, reject) => {
+						fail = reject;
+					})
+		);
+		await forwardTo(['Team Nord', 'Team Süd']);
+		await act(async () => fireEvent.click(confirmButton()!));
+		await act(async () => {
+			fireEvent.click(screen.getByRole('button', { name: 'app.cancel' }));
+		});
+		await act(async () => fail(new Error('500')));
+
+		expect(
+			consentApi.apiRevokeMediaAiConsent.mock.calls.flat().sort()
+		).toEqual(['!nord:x', '!sued:x']);
 		expect(forwardMessages).not.toHaveBeenCalled();
 	});
 

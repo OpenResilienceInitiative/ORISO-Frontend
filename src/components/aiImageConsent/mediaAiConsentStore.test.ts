@@ -11,6 +11,7 @@ import {
 	forgetMediaAiConsents,
 	getCachedMediaAiConsent,
 	giveMediaAiConsent,
+	isMediaAiConsentGiven,
 	loadMediaAiConsent,
 	revokeMediaAiConsent
 } from './mediaAiConsentStore';
@@ -23,6 +24,9 @@ const apiGetMediaAiSenderConsents = vi.fn();
 vi.mock('../../api/apiMediaAiSenderConsents', () => ({
 	apiGetMediaAiSenderConsents: (roomId: string) =>
 		apiGetMediaAiSenderConsents(roomId)
+}));
+vi.mock('../../api/apiMediaAiPictureConsent', () => ({
+	apiGetMediaAiPictureConsent: async () => ({ covered: true })
 }));
 vi.mock('../../api/apiMediaAiConsent', () => ({
 	apiGetMediaAiConsent: (roomId: string) => apiGetMediaAiConsent(roomId),
@@ -93,7 +97,9 @@ describe('media AI consent cache (#2976)', () => {
 			const picture = {
 				roomId: '!a',
 				senderId: mine.matrixUserId,
-				sentAt: Date.parse('2026-12-21T10:00:00Z')
+				sentAt: Date.parse('2026-12-21T10:00:00Z'),
+				eventId: '$picture',
+				contentUri: 'mxc://matrix.test/picture'
 			};
 			apiGetMediaAiSenderConsents.mockResolvedValue([mine]);
 			expect(await isCoveredBySenderAiConsent(picture)).toBe(true);
@@ -118,5 +124,94 @@ describe('media AI consent cache (#2976)', () => {
 		forgetMediaAiConsents();
 
 		expect(getCachedMediaAiConsent('!a')).toBeUndefined();
+	});
+
+	const later = () => {
+		let answer: (value: unknown) => void = () => {};
+		const promise = new Promise((resolve) => {
+			answer = resolve;
+		});
+		return { promise, answer: (value: unknown) => answer(value) };
+	};
+
+	it.each([
+		['read', loadMediaAiConsent, apiGetMediaAiConsent],
+		['given consent', giveMediaAiConsent, apiGiveMediaAiConsent]
+	])(
+		'drops a %s that answers after logout, for the next account',
+		async (_, ask, api) => {
+			const { promise, answer } = later();
+			api.mockReturnValueOnce(promise);
+			const asked = ask('!a');
+			forgetMediaAiConsents();
+			answer(consent('!a', true));
+
+			await expect(asked).rejects.toThrow();
+			expect(getCachedMediaAiConsent('!a')).toBeUndefined();
+			expect(isMediaAiConsentGiven('!a')).toBe(false);
+		}
+	);
+
+	it('shares the read of the new login, not the one from before', async () => {
+		const old = later();
+		const current = later();
+		apiGetMediaAiConsent
+			.mockReturnValueOnce(old.promise)
+			.mockReturnValueOnce(current.promise);
+		const stale = loadMediaAiConsent('!a').catch(() => 'dropped');
+		forgetMediaAiConsents();
+		const first = loadMediaAiConsent('!a');
+		old.answer(consent('!a', true));
+		expect(await stale).toBe('dropped');
+		const second = loadMediaAiConsent('!a');
+		current.answer(consent('!a', false));
+
+		expect((await first).consented).toBe(false);
+		expect((await second).consented).toBe(false);
+		expect(apiGetMediaAiConsent).toHaveBeenCalledTimes(2);
+	});
+
+	it('does not let an earlier read undo a change', async () => {
+		const { promise, answer } = later();
+		apiGetMediaAiConsent.mockReturnValueOnce(promise);
+		apiRevokeMediaAiConsent.mockResolvedValue(consent('!a', false));
+		const read = loadMediaAiConsent('!a');
+		await revokeMediaAiConsent('!a');
+		answer(consent('!a', true));
+
+		expect((await read).consented).toBe(false);
+		expect(getCachedMediaAiConsent('!a')?.consented).toBe(false);
+	});
+
+	it('holds pictures back from the moment of withdrawing, also when storing it fails', async () => {
+		apiGiveMediaAiConsent.mockResolvedValue(consent('!a', true));
+		await giveMediaAiConsent('!a');
+		expect(isMediaAiConsentGiven('!a')).toBe(true);
+		apiRevokeMediaAiConsent.mockRejectedValue(new Error('offline'));
+
+		const revoked = revokeMediaAiConsent('!a').catch(() => 'failed');
+		expect(isMediaAiConsentGiven('!a')).toBe(false);
+		expect(await revoked).toBe('failed');
+		expect(isMediaAiConsentGiven('!a')).toBe(false);
+
+		await giveMediaAiConsent('!a');
+		expect(isMediaAiConsentGiven('!a')).toBe(true);
+	});
+
+	it('withdraws only after a grant still on its way, so the withdrawal counts', async () => {
+		const { promise, answer } = later();
+		apiGiveMediaAiConsent.mockReturnValueOnce(promise);
+		apiRevokeMediaAiConsent.mockResolvedValue(consent('!a', false));
+		const given = giveMediaAiConsent('!a');
+		const revoked = revokeMediaAiConsent('!a');
+		expect(apiRevokeMediaAiConsent).not.toHaveBeenCalled();
+
+		answer(consent('!a', true));
+		await given;
+		expect(isMediaAiConsentGiven('!a')).toBe(false);
+		await revoked;
+
+		expect(apiRevokeMediaAiConsent).toHaveBeenCalledWith('!a');
+		expect(getCachedMediaAiConsent('!a')?.consented).toBe(false);
 	});
 });
