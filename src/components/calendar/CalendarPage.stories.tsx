@@ -1028,13 +1028,30 @@ export const ListDarkReadable: Story = {
 	args: { initialView: 'list' },
 	globals: { scheme: 'dark', backgrounds: { value: 'dark' } },
 	play: async ({ canvasElement }) => {
+		// Both kinds: the free-time pills render before the entries do.
 		const rows = await waitFor(() => {
-			const found = canvasElement.querySelectorAll(
-				'.calEntry--appointment, .calendarQuick__freePill'
+			const entries = canvasElement.querySelectorAll(
+				'.calEntry--appointment'
 			);
-			expect(found.length).toBeGreaterThan(0);
-			return Array.from(found);
+			const pills = canvasElement.querySelectorAll(
+				'.calendarQuick__freePill'
+			);
+			expect(entries.length).toBeGreaterThan(0);
+			expect(pills.length).toBeGreaterThan(0);
+			return [...Array.from(entries), ...Array.from(pills)];
 		});
+		// Entries fade in (#2926) and the reading includes opacity: a row read
+		// mid-fade looks fainter than it ends up, one at opacity 0 is skipped.
+		await Promise.allSettled(
+			canvasElement
+				.getAnimations({ subtree: true })
+				.filter((animation) =>
+					(animation as CSSAnimation).animationName?.startsWith(
+						'oriso-soft-fade-in'
+					)
+				)
+				.map((animation) => animation.finished)
+		);
 		const weak = rows.flatMap((row) =>
 			describeLowContrast(findLowContrastText(row))
 		);
