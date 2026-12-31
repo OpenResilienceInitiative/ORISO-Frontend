@@ -55,7 +55,7 @@ const registerBuildAssetRoutes = async (app, buildPath) => {
 		'/static',
 		serveStatic(path.join(buildPath, 'static'), { maxAge: '1d' })
 	);
-	// A miss under /static MUST be a hard 404. Everything here is named by
+	// A miss under /static MUST be a hard 404. The build files are named by
 	// content hash, so "not found" only happens when the deployed build and
 	// the client's chunk map disagree (rolling update race, stale shell).
 	// Falling through to the SPA shell — the pre-fix behaviour — put HTML
