@@ -283,8 +283,14 @@ export const SettingsUnavailable: Story = {
 				fixtureReady
 			)
 		).toBeVisible();
-		// Nobody knows whether the AI check applies: no picture, no scan.
+		// Nobody knows whether the AI check applies: no picture, no scan, and
+		// no own-risk download past the open question.
 		await expect(canvasElement.querySelector('img')).toBeNull();
+		await expect(
+			canvas.queryByRole('button', {
+				name: 'Auf eigenes Risiko herunterladen'
+			})
+		).toBeNull();
 	}
 };
 

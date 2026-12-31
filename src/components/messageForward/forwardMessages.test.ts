@@ -78,7 +78,8 @@ describe('forwardMessages', () => {
 		]);
 		expect(send.mock.calls[0][1][FORWARD_CONTENT_KEY]).toEqual({
 			senderName: 'Marge Simpson',
-			ts: 1765400001000
+			ts: 1765400001000,
+			eventId: '$1'
 		});
 		expect(send.mock.calls[0][1]['m.mentions']).toEqual({});
 		expect(result).toMatchObject({

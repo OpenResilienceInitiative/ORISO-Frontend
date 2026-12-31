@@ -365,6 +365,11 @@ export interface MessageItem {
 	forwarded?: ForwardOrigin | null;
 	/** The text cannot be read yet: still being opened, or without a key. */
 	isLocked?: boolean;
+	/**
+	 * #2976: Matrix id of the message a forwarded copy was made from; `null`
+	 * when the copy does not say, not set when this is no copy.
+	 */
+	forwardOriginEventId?: string | null;
 	/** #1827: this device has no room key for the message (not an error). */
 	undecryptableReason?: 'missing-key';
 	/** #1869: sent by a temporary account and deleted together with it. */
@@ -517,6 +522,7 @@ export const MessageItemComponent = ({
 	onForward,
 	selectionMode = false,
 	forwarded,
+	forwardOriginEventId,
 	sideRoom
 }: MessageItemComponentProps) => {
 	const { t: translate, i18n } = useTranslation();
@@ -1677,20 +1683,23 @@ export const MessageItemComponent = ({
 	);
 	const aiImageCheckActive = aiImageScan.state === 'on';
 	// The AI only gets a picture whose sender allowed it when sending and has
-	// not revoked since (product decision, 30 Dec 2026).
+	// not revoked since (product decision, 30 Dec 2026). For a forwarded one
+	// that also goes for its first sender (31 Dec 2026).
+	const encryptedPicture = attachments?.find(
+		(attachment) =>
+			attachment.encryptedFile &&
+			(attachment.type === 'image' || file?.type?.startsWith('image/'))
+	)?.encryptedFile;
 	const senderAiConsent = useSenderAiConsent(
-		aiImageCheckActive &&
-			Boolean(
-				attachments?.some(
-					(attachment) =>
-						attachment.encryptedFile &&
-						(attachment.type === 'image' ||
-							file?.type?.startsWith('image/'))
-				)
-			),
-		rid,
-		userId,
-		messageTime
+		aiImageCheckActive && !sendFailed && Boolean(encryptedPicture),
+		{
+			roomId: rid,
+			senderId: userId,
+			messageTime,
+			eventId: _id,
+			contentUri: encryptedPicture?.url,
+			forwardOriginEventId
+		}
 	);
 	const [aiImageCheckOutcome, setAiImageCheckOutcome] =
 		useState<AiImageCheckState | null>(null);

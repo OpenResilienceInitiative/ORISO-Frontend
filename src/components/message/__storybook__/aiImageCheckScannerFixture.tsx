@@ -13,6 +13,7 @@ import {
 	rememberOwnUploadPreview
 } from '../../../utils/ownUploadPreviews';
 import { endpoints } from '../../../resources/scripts/endpoints';
+import type { MediaAiPictureConsent } from '../../../api/apiMediaAiPictureConsent';
 import type { MediaAiSenderConsent } from '../../../api/apiMediaAiSenderConsents';
 import { forgetSenderAiConsents } from '../../../services/mediaAiSenderConsent';
 import type { ChatAttachment, ChatFile } from '../chatAttachmentTypes';
@@ -96,6 +97,7 @@ type ScannerJson =
 	| { public_key: string }
 	| { reason: 'MCS_MEDIA_NOT_CLEAN' }
 	| { verdict: string }
+	| MediaAiPictureConsent
 	| MediaAiSenderConsent[];
 
 const json = (body: ScannerJson, status = 200) =>
@@ -172,6 +174,9 @@ const install = (
 						]
 					: []
 			);
+		}
+		if (url.startsWith(`${endpoints.mediaAiPictureConsent}?`)) {
+			return json({ covered: Boolean(consentOf) });
 		}
 		if (!url.startsWith(`${origin}${STORY_PREFIX}`)) {
 			return originalFetch(input, init);
