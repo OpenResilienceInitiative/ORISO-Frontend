@@ -20,6 +20,7 @@ vi.mock('../../utils/eventHandler', () => ({
 }));
 vi.mock('../../services/matrixClientRegistry', () => ({
 	getMatrixClientService: () => ({
+		getClient: () => null,
 		logout: vi.fn().mockResolvedValue(undefined)
 	}),
 	setMatrixClientServiceRef: vi.fn()

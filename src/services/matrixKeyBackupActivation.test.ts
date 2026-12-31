@@ -1,7 +1,18 @@
-import { describe, expect, it, vi } from 'vite-plus/test';
+import { RustBackupManager } from 'matrix-js-sdk/lib/rust-crypto/backup';
+import {
+	afterEach,
+	beforeEach,
+	describe,
+	expect,
+	it,
+	vi
+} from 'vite-plus/test';
 import {
 	decideKeyBackupActivation,
-	ensureKeyBackupActive
+	ensureKeyBackupActive,
+	KEY_UPLOAD_WAIT_MS,
+	shortenKeyUploadDelay,
+	waitForKeyUpload
 } from './matrixKeyBackupActivation';
 
 /**
@@ -208,5 +219,108 @@ describe('ensureKeyBackupActive', () => {
 		await expect(
 			ensureKeyBackupActive(buildClient(undefined))
 		).resolves.toBe('no-crypto');
+	});
+});
+
+describe('waitForKeyUpload (#1096)', () => {
+	beforeEach(() => vi.useFakeTimers());
+	afterEach(() => vi.useRealTimers());
+
+	const withCounts = (
+		counts: () => { total: number; backedUp: number },
+		overrides: Record<string, unknown> = {}
+	) =>
+		buildCrypto({
+			olmMachine: { roomKeyCounts: vi.fn(async () => counts()) },
+			...overrides
+		});
+
+	it('does not hold up a log out when every key is in the backup', async () => {
+		const crypto = withCounts(() => ({ total: 3, backedUp: 3 }));
+		await waitForKeyUpload(buildClient(crypto));
+		expect(crypto.getKeyBackupInfo).not.toHaveBeenCalled();
+	});
+
+	it('waits until the last key is in the backup', async () => {
+		let backedUp = 2;
+		const done = vi.fn();
+		const waiting = waitForKeyUpload(
+			buildClient(withCounts(() => ({ total: 3, backedUp })))
+		).then(done);
+		await vi.advanceTimersByTimeAsync(1_500);
+		expect(done).not.toHaveBeenCalled();
+		backedUp = 3;
+		await vi.advanceTimersByTimeAsync(300);
+		await waiting;
+		expect(done).toHaveBeenCalled();
+	});
+
+	it('switches the backup on when its key arrives while it waits', async () => {
+		let key: Uint8Array | null = null;
+		const crypto = withCounts(() => ({ total: 1, backedUp: 0 }), {
+			getSessionBackupPrivateKey: vi.fn(async () => key)
+		});
+		const waiting = waitForKeyUpload(buildClient(crypto));
+		await vi.advanceTimersByTimeAsync(1_000);
+		expect(crypto.checkKeyBackupAndEnable).not.toHaveBeenCalled();
+		key = KEY.slice();
+		await vi.advanceTimersByTimeAsync(KEY_UPLOAD_WAIT_MS);
+		await waiting;
+		expect(crypto.checkKeyBackupAndEnable).toHaveBeenCalled();
+	});
+
+	it.each([
+		['the upload never ends', async () => ({ total: 1, backedUp: 0 })],
+		['the key store hangs', () => new Promise<never>(() => {})]
+	])(
+		'lets the person log out after 5 s when %s',
+		async (_, roomKeyCounts) => {
+			const done = vi.fn();
+			void waitForKeyUpload(
+				buildClient(buildCrypto({ olmMachine: { roomKeyCounts } }))
+			).then(done);
+			await vi.advanceTimersByTimeAsync(KEY_UPLOAD_WAIT_MS - 300);
+			expect(done).not.toHaveBeenCalled();
+			await vi.advanceTimersByTimeAsync(600);
+			expect(done).toHaveBeenCalled();
+		}
+	);
+
+	it.each([
+		[
+			'the account has no backup',
+			withCounts(() => ({ total: 1, backedUp: 0 }), {
+				getKeyBackupInfo: vi.fn().mockResolvedValue(null)
+			})
+		],
+		[
+			'the key store fails',
+			withCounts(() => {
+				throw new Error('store closed');
+			})
+		],
+		['the SDK no longer counts keys', buildCrypto()],
+		['the client has no crypto', undefined]
+	])('does not wait when %s', async (_, crypto) => {
+		await expect(
+			waitForKeyUpload(buildClient(crypto))
+		).resolves.toBeUndefined();
+	});
+});
+
+describe('shortenKeyUploadDelay (#1096)', () => {
+	it('makes the SDK upload a new key after 1 s at most', () => {
+		// The real class: an SDK update that drops the setting fails here.
+		const before = RustBackupManager.maxBackupLoopStartDelayMillis;
+		expect(before).toBe(10_000);
+		shortenKeyUploadDelay(
+			buildClient({
+				backupManager: Object.create(RustBackupManager.prototype)
+			})
+		);
+		expect(RustBackupManager.maxBackupLoopStartDelayMillis).toBe(1_000);
+		Object.assign(RustBackupManager, {
+			maxBackupLoopStartDelayMillis: before
+		});
 	});
 });

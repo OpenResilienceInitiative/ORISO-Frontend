@@ -653,11 +653,18 @@ const withStorageRecoverySetupLock = async <T>(
 			clearInterval(heartbeat);
 		}
 	}, SETUP_LOCK_HEARTBEAT_MS);
+	const release = () => {
+		clearInterval(heartbeat);
+		endRecoverySetup(userId, owner);
+	};
+	// Log out leaves the page before `finally` can run. A lock left behind
+	// keeps the whole history locked for the next sign-in.
+	window.addEventListener('pagehide', release);
 	try {
 		return await run();
 	} finally {
-		clearInterval(heartbeat);
-		endRecoverySetup(userId, owner);
+		window.removeEventListener('pagehide', release);
+		release();
 	}
 };
 
