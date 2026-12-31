@@ -15,13 +15,19 @@ const arrival = (raw: ListItemInterface): number => {
 
 /**
  * The guest a counsellor takes next: the earliest live-chat queue entry whose
- * guest is awake. Sleeping guests keep their place but are skipped.
+ * guest is awake. Sleeping guests keep their place but are skipped, and so is a
+ * request this counsellor could not accept (ORISO-Frontend#3138).
  */
 export const firstAwakeLiveChatEnquiry = (
 	sessions: ReadonlyArray<ListItemInterface>
 ): ListItemInterface | null => {
 	const awake = sessions
-		.filter((raw) => raw.queuePresence && !raw.queuePresence.asleep)
+		.filter(
+			(raw) =>
+				raw.queuePresence &&
+				!raw.queuePresence.asleep &&
+				!raw.acceptBlockedReason
+		)
 		.sort(
 			(a, b) =>
 				arrival(a) - arrival(b) ||

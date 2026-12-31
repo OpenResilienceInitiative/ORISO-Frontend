@@ -131,6 +131,46 @@ describe('authoritative counselling failure explanations', () => {
 		).toBeNull();
 	});
 
+	it('names a centre that is switched off (#3138)', () => {
+		expect(
+			getCounsellingDpaFailure(
+				new Response('', {
+					status: 403,
+					headers: { 'X-Reason': 'CENTRE_INACTIVE' }
+				})
+			)
+		).toEqual({ key: 'counselling.inactive', retryable: false });
+	});
+
+	it.each([
+		['de', de],
+		['en', en],
+		['fr', fr],
+		['ru', ru],
+		['ti', ti],
+		['tr', tr]
+	] as const)(
+		'tells counsellors in %s why they cannot accept',
+		(_, texts) => {
+			const { title, ...reasons } = texts.enquiry.acceptBlocked;
+			expect(title).toBeTruthy();
+			expect(Object.keys(reasons).sort()).toEqual([
+				'agreement',
+				'inactive',
+				'legalTexts',
+				'other'
+			]);
+			expect(new Set(Object.values(reasons)).size).toBe(4);
+			expect(texts.counselling.inactive.text).toBeTruthy();
+		}
+	);
+
+	it('addresses counsellors informally where German does (#3138)', () => {
+		for (const text of Object.values(deInformal.enquiry.acceptBlocked)) {
+			expect(text).not.toMatch(/\b(Sie|Ihre?)\b/);
+		}
+	});
+
 	it('does not convert ordinary errors into legal failures', () => {
 		expect(
 			getCounsellingDpaFailure(new Error('connection lost'))

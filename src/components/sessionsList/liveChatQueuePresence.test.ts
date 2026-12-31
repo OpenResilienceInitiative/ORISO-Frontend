@@ -54,6 +54,17 @@ describe('the next guest to take', () => {
 		).toBeNull();
 	});
 
+	it('is never a request this counsellor could not accept', () => {
+		const awake = { asleep: false, secondsUntilRemoved: 900 };
+		const blocked = {
+			...enquiry(1, '2026-12-03T10:00:00Z', awake),
+			acceptBlockedReason: 'CENTRE_INACTIVE'
+		};
+		const free = enquiry(2, '2026-12-03T10:01:00Z', awake);
+		expect(firstAwakeLiveChatEnquiry([blocked, free])).toBe(free);
+		expect(firstAwakeLiveChatEnquiry([blocked])).toBeNull();
+	});
+
 	it('ignores entries that are not live-chat queue entries', () => {
 		expect(
 			firstAwakeLiveChatEnquiry([enquiry(1, '2026-12-03T10:00:00Z')])

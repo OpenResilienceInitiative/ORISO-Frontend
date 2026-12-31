@@ -28,6 +28,11 @@ export interface ListItemInterface {
 	 * is asleep (no longer on the waiting page) and how long the place is held.
 	 */
 	queuePresence?: LiveChatQueuePresence;
+	/**
+	 * Waiting live chats only (#3138): why this counsellor cannot accept it
+	 * right now, such as CENTRE_INACTIVE. Absent when they can.
+	 */
+	acceptBlockedReason?: string;
 }
 
 export interface LiveChatQueuePresence {
